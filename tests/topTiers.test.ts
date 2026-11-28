@@ -1,260 +1,325 @@
-// 0.75: the last `todo` rows of the game tiers (GAMES_TIERS_PLAN) — ff / f content in every game.
+// docs/RESEARCH-TOP-TIERS.md v13 as tests: the §1.5 area guard (closed table, tempo rungs only on rows 4 / 7 / 9 and
+// N15, exactly the listed mixed levels), the tonality row check (0 unresolved, 0 mismatches, the 4 fixed picks), mode
+// views, the "on V" offsets, the cross-instrument check, the chart-tune walking offset, the catalogue floor rule, the
+// per-tier counts of §4, the warm-up cell, the jazz early-opening cap, the cross-area Harris prerequisites, no style gate.
+
 import { describe, expect, it } from 'vitest';
-import { GAME_TIERS, clearsRun, tierDef } from '../src/engine/gameTiers';
-import { genTopic } from '../src/engine/topicKit';
-import { cellMidis, JAZZ_TENSIONS } from '../src/engine/topicsTopTiers';
-import { fretAnswers, fretTarget, ladderOf, rushItem, rushNoReplay } from '../src/engine/rush';
-import { tuningById } from '../src/engine/fretboard';
-import { groupStarts, melodyGame, meterPattern, padForMidi, PAD_SETS, rhythmTimeline } from '../src/engine/memory';
-import { JAZZ_PUZZLE_LEVEL, nextLevel, puzzleAt } from '../src/engine/melodyPuzzle';
-import { droneless, ensureGates, isCheckpoint, levelAt, makeCourse } from '../src/engine/flight';
-import { AMOUNTS, answer, amountShareOf, bandsOf, makeRounds as peakRounds, newSave, THIRD_BANDS } from '../src/engine/peakHunter';
-import { makeRounds as tuneRounds } from '../src/engine/tuneUp';
-import { dayInterval, twoNoteEntry } from '../src/engine/pitchMemory';
-import { accentsOf, GROOVE_FF_PARTS, grooveTierPlan, grooveTierScore, hiddenSwing, matchTapsAt, pocketPartScore, swingPartScore, tempoChangePlan, tempoChangeScore } from '../src/engine/grooveTier';
-import { openingSlice } from '../src/engine/nameTune';
+import '../src/engine/topics';
+import { families, specDrills } from '../src/engine/drills/plan';
+import { harrisPrereqOf, keyLadderPicks, keyWeekCoverage, openKeyRungs, rowAdmitsSpec, rungIdOf, warmOf, type LadderInst } from '../src/engine/drills/keyIndex';
+import { areaOf, AREA_FAMILIES, instAreaOf, tempoRowsAllow, TEMPO_EXCEPTION_LEVELS } from '../src/engine/drills/ladderAreas';
+import { LATER_MINS, openUntil, rungTiers, topRungs, type TopRung } from '../src/engine/drills/topLadder';
+import { classifyOption, rowOfClass } from '../src/engine/drills/tonality';
+import { perTierCounts, realCatalogues } from '../src/engine/measure/sim/realCatalogue';
+import { BASS_STD } from '../src/engine/drills/bass';
+import * as guitarMod from '../src/engine/drills/guitar';
+import type { FamilyDef, LevelDef } from '../src/engine/drills/generate';
 
-describe('no tier is left as todo', () => {
-  it('every tier table row is built', () => {
-    for (const spec of Object.values(GAME_TIERS)) for (const [t, d] of Object.entries(spec.tiers)) expect(d.todo, `${spec.game} ${t}`).toBeUndefined();
-  });
-});
+type Spec = LevelDef['specs'][number];
+const INSTS: LadderInst[] = ['piano', 'guitar', 'bass'];
+const ROWS = ['major', 'minor'] as const;
+const FAMS: Record<LadderInst, FamilyDef[]> = { piano: families('piano'), guitar: families('guitar'), bass: families('bass') };
+const levelOf = (inst: LadderInst, id: string): { fam: string; l: LevelDef } | undefined => {
+  for (const f of FAMS[inst]) for (const l of f.levels) if (l.id === id) return { fam: f.id, l };
+  return undefined;
+};
+const onRow = (r: TopRung, g: 'major' | 'minor') => r.rows === 'b' || (r.rows === 'M') === (g === 'major');
+/** The specs a rung shows on a row: its pick, then the row filter (the build's own rule). */
+const picked = (inst: LadderInst, r: TopRung, g: 'major' | 'minor'): Spec[] => {
+  const e = levelOf(inst, r.id);
+  if (!e) return [];
+  return (r.pick ? e.l.specs.filter(r.pick) : e.l.specs).filter((sp) => rowAdmitsSpec(r, sp, g));
+};
+const sp_ = (sp: Spec) => sp as unknown as { kind: string; option?: number; scale?: string; minor?: boolean };
+const cls = (fam: string, sp: Spec) => classifyOption(fam, sp as never).cls;
+const VIEW_MODE = new Set(['aeolian', 'dorian', 'phrygian', 'lydian', 'mixolydian', 'locrian']);
 
-describe('Interval Sprint ff: cells and jazz names', () => {
-  it('cells: 8 different options, the answer among them, notes in range', () => {
-    for (let s = 0; s < 80; s++) {
-      const q = genTopic('interval-cells', s, 1, 'x');
-      if (q.kind !== 'choice') throw new Error('choice');
-      expect(q.choices.length).toBe(8);
-      expect(new Set(q.choices).size).toBe(8);
-      expect(q.choices).toContain(q.answer);
-      for (const m of cellMidis(q.answer, 60)) {
-        expect(m).toBeGreaterThanOrEqual(55);
-        expect(m).toBeLessThanOrEqual(84);
+describe('§1.5 area guard', () => {
+  it('every level of every table family: 0 unlisted family + kind + option triples', () => {
+    const bad: string[] = [];
+    let specs = 0;
+    for (const inst of INSTS)
+      for (const f of FAMS[inst]) {
+        if (!AREA_FAMILIES.has(f.id)) continue;
+        for (const l of f.levels)
+          for (const sp of l.specs) {
+            specs++;
+            const s = sp_(sp);
+            if (!areaOf(f.id, s.kind, s.option ?? 0, s.scale)) bad.push(`${l.id} ${s.kind}:${s.option ?? ''}`);
+          }
       }
-      const [a, b] = q.answer.split(',').map(Number);
-      expect(b).not.toBe(-a);
+    expect(bad).toEqual([]);
+    expect(specs).toBeGreaterThan(2500);
+  });
+
+  it('the mixed levels are exactly the split list and the "not rungs" list', () => {
+    const mixed = new Set<string>();
+    for (const inst of INSTS)
+      for (const f of FAMS[inst]) {
+        if (!AREA_FAMILIES.has(f.id)) continue;
+        for (const l of f.levels) {
+          const as = new Set(l.specs.map((sp) => { const s = sp_(sp); const a = areaOf(f.id, s.kind, s.option ?? 0, s.scale)!; return a === 'arp-nomax' ? 'arpeggios' : a; }));
+          if (as.size > 1) mixed.add(l.id);
+        }
+      }
+    expect([...mixed].sort()).toEqual(['k-sharm-32', 'g-harris-12', 'g-scales-21', 'b-scale-13', 'b-scale-6', 'scales-12', 'scales-33', 'scales-34', 'k-modes-8', 'k-modes-11', 'arpeggios-14', 'harris-12', 'g-legato-6'].sort());
+  });
+
+  it('every rung: its level exists, every picked option on every row is in one area (its own), tempo rungs only on rows 4 / 7 / 9 and N15', () => {
+    const bad: string[] = [];
+    for (const inst of INSTS)
+      for (const r of topRungs(inst)) {
+        const e = levelOf(inst, r.id);
+        if (!e) { bad.push(`${inst} ${r.id}: no level`); continue; }
+        let shown = 0;
+        for (const g of ROWS) {
+          if (!onRow(r, g)) continue;
+          for (const sp of picked(inst, r, g)) {
+            shown++;
+            const s = sp_(sp);
+            const a = areaOf(e.fam, s.kind, s.option ?? 0, s.scale);
+            if (!a) { bad.push(`${inst} ${r.id} ${s.kind}: unlisted`); continue; }
+            if (instAreaOf(inst, a) !== instAreaOf(inst, r.area)) bad.push(`${inst} ${rungIdOf(r)} ${s.kind}:${s.option ?? ''} is ${a}, rung says ${r.area}`);
+            if ((r.max !== undefined || r.steps) && !tempoRowsAllow(a) && !TEMPO_EXCEPTION_LEVELS.has(r.id)) bad.push(`${inst} ${rungIdOf(r)}: tempo rungs on ${a}`);
+          }
+        }
+        if (!shown) bad.push(`${inst} ${rungIdOf(r)}: shows nothing on its rows`);
+        if (r.max !== undefined && r.max < r.min) bad.push(`${inst} ${r.id}: max < min`);
+        if (r.min < 0 || r.min > 8) bad.push(`${inst} ${r.id}: content tier ${r.min}`);
+      }
+    expect(bad).toEqual([]);
+  });
+
+  it('bass nps rungs only at the RSL tempo steps T2, T3, T5, T8 (never a span)', () => {
+    for (const r of topRungs('bass')) {
+      expect(r.max, r.id).toBeUndefined();
+      for (const t of r.steps ?? []) expect([2, 3, 5, 8], r.id).toContain(t);
     }
   });
-  it('jazz names: root then a compound tension, 8 options', () => {
-    const q = genTopic('interval-cells', 3, 2, 'x');
-    if (q.kind !== 'choice') throw new Error('choice');
-    expect(q.choices.sort()).toEqual([...JAZZ_TENSIONS].sort());
-    const st = q.stimulus[0];
-    if (st.kind !== 'notes') throw new Error('notes');
-    expect(st.midis[1] - st.midis[0]).toBeGreaterThan(12);
-  });
-  it('the ff ladder holds them, and they sound once (no replay)', () => {
-    const def = tierDef('rush-interval', 'ff')!;
-    expect(def.rungs!.some((r) => r.topic === 'interval-cells')).toBe(true);
-    const lad = ladderOf({ mode: 'interval', rungs: def.rungs });
-    const it2 = rushItem({ mode: 'interval', seed: 4, startLevel: 1, rungs: def.rungs }, 0, lad.length);
-    expect(rushNoReplay(it2)).toBe(true);
-    expect(rushNoReplay(rushItem({ mode: 'interval', seed: 4, startLevel: 1 }, 0, 1))).toBe(false);
+
+  it('a picked option never opens before its scale (the later-rung mins per instrument)', () => {
+    const bad: string[] = [];
+    for (const inst of INSTS)
+      for (const r of topRungs(inst))
+        for (const g of ROWS) {
+          if (!onRow(r, g)) continue;
+          const e = levelOf(inst, r.id)!;
+          for (const sp of picked(inst, r, g)) {
+            const c = cls(e.fam, sp);
+            const m = c.startsWith('mode:') ? c.slice(5) : c === 'pminor' ? 'melodic' : null;
+            if (m && m !== 'aeolian' && r.min < LATER_MINS[inst][m as keyof (typeof LATER_MINS)['piano']]) bad.push(`${inst} ${rungIdOf(r)} ${sp_(sp).kind}:${sp_(sp).option} (${c}) at T${r.min}`);
+          }
+        }
+    expect(bad).toEqual([]);
+    // g-harm-1 picks only option 0 (never the Harris options 9–12: line-jazz scales)
+    expect(picked('guitar', topRungs('guitar').find((r) => r.id === 'g-harm-1')!, 'major').map((s) => sp_(s).option)).toEqual([0]);
   });
 });
 
-describe('Fretboard ff: chord tones on a string', () => {
-  it('levels 6–7 name a chord degree on one string, always reachable', () => {
-    for (const tn of ['standard', 'bass', 'drop-d'])
-      for (let lv = 6; lv <= 7; lv++)
-        for (let s = 0; s < 60; s++) {
-          const tuning = tuningById(tn);
-          const t = fretTarget(s * 7919, lv, tuning);
-          expect(t.strings.length).toBe(1);
-          expect(fretAnswers(t, tuning).length).toBeGreaterThan(0);
-          expect(t.name.en).toMatch(/of /);
-          expect(t.name.he.length).toBeGreaterThan(3);
+describe('§1.5 tonality rows', () => {
+  it('every option of every placed level classifies (0 unresolved), and the cross-instrument check holds', () => {
+    const unresolved: string[] = [];
+    const byKO = new Map<string, Map<string, string>>();
+    const SHARED = /^(k-harrisline|g-harrisline|b-harrisline|g-hlfast|k-hlfast|b-hlfast|k-sharm|g-harm|g-harris|k-tpair|g-tpair|b-tpair)$/;
+    for (const inst of INSTS)
+      for (const id of new Set(topRungs(inst).map((r) => r.id))) {
+        const e = levelOf(inst, id)!;
+        for (const sp of e.l.specs) {
+          const c = cls(e.fam, sp);
+          if (rowOfClass(c) === 'unresolved') unresolved.push(`${id} ${sp_(sp).kind}:${sp_(sp).option ?? ''}`);
+          if (SHARED.test(e.fam)) {
+            const s = sp_(sp);
+            const ko = `${s.kind.replace(/^[a-z-]+>/, '')}:${s.option ?? 0}${s.scale ? '/' + s.scale : ''}`;
+            const m = byKO.get(ko) ?? new Map<string, string>();
+            m.set(e.fam, c);
+            byKO.set(ko, m);
+          }
+        }
+      }
+    expect(unresolved).toEqual([]);
+    const disagree = [...byKO].filter(([, m]) => new Set(m.values()).size > 1).map(([k, m]) => `${k}: ${[...m].join(', ')}`);
+    expect(disagree).toEqual([]);
+  });
+
+  it('0 row mismatches: every option a row shows fits it', () => {
+    const bad: string[] = [];
+    for (const inst of INSTS)
+      for (const r of topRungs(inst)) {
+        if (r.tag && (VIEW_MODE.has(r.tag) || r.tag === 'melodic' || r.tag === 'm6dim')) continue;
+        const e = levelOf(inst, r.id)!;
+        for (const g of ROWS) {
+          if (!onRow(r, g)) continue;
+          for (const sp of picked(inst, r, g)) {
+            const row = rowOfClass(cls(e.fam, sp));
+            if (row !== 'both' && row !== g) bad.push(`${inst} ${g} ${rungIdOf(r)} ${sp_(sp).kind}:${sp_(sp).option}`);
+          }
+        }
+      }
+    expect(bad).toEqual([]);
+  });
+
+  it('the 4 live minor-on-major picks are fixed: g-harris-1 options 2 / 3, g-harris-2 option 2, b-barry-1 option 1 sit on the minor rows only', () => {
+    const shown = (inst: LadderInst, id: string, g: 'major' | 'minor') => openKeyRungs(FAMS[inst], 0, g, 8, { instrument: inst }).built.filter((b) => b.rung.id === id).flatMap((b) => b.lvl.specs.map((s) => sp_(s).option ?? 0));
+    expect(shown('guitar', 'g-harris-1', 'major')).not.toContain(2);
+    expect(shown('guitar', 'g-harris-1', 'major')).not.toContain(3);
+    expect(shown('guitar', 'g-harris-1', 'minor')).toEqual(expect.arrayContaining([2, 3]));
+    expect(shown('guitar', 'g-harris-2', 'major')).not.toContain(2);
+    expect(shown('guitar', 'g-harris-2', 'minor')).toContain(2);
+    expect(shown('bass', 'b-barry-1', 'major')).toEqual([0]);
+    expect(shown('bass', 'b-barry-1', 'minor')).toEqual([1]);
+  });
+
+  it('mode views pick only their mode; melodic / m6dim views only minor options', () => {
+    const bad: string[] = [];
+    for (const inst of INSTS)
+      for (const r of topRungs(inst)) {
+        if (!r.tag) continue;
+        const e = levelOf(inst, r.id)!;
+        for (const g of ROWS) {
+          if (!onRow(r, g)) continue;
+          for (const sp of picked(inst, r, g)) {
+            const { cls: c, title } = classifyOption(e.fam, sp as never);
+            if (VIEW_MODE.has(r.tag)) {
+              const ok = c === `mode:${r.tag}` || (r.tag === 'aeolian' && c === 'minor' && !/harmonic|melodic/i.test(title));
+              if (!ok) bad.push(`${inst} ${rungIdOf(r)} ${sp_(sp).kind}:${sp_(sp).option} → ${c}`);
+            } else if ((r.tag === 'melodic' || r.tag === 'm6dim') && c !== 'minor' && c !== 'pminor') bad.push(`${inst} ${rungIdOf(r)} → ${c}`);
+          }
+        }
+      }
+    expect(bad).toEqual([]);
+  });
+
+  it('"on V" rungs carry off: 7, and off: 7 only on rungs built on the dominant', () => {
+    const onV = topRungs('piano').concat(topRungs('guitar'), topRungs('bass')).filter((r) => r.off === 7);
+    expect(onV.map((r) => rungIdOf(r)).sort()).toEqual(['b-scale-9', 'g-scales-21', 'k-modes-3', 'onv:b-scale-13'].sort());
+    for (const r of onV) expect(r.title?.en ?? '', r.id).toMatch(/on the V/);
+    for (const inst of INSTS) for (const r of topRungs(inst)) if (/on the V\b/.test(r.title?.en ?? '')) expect(r.off, r.id).toBe(7);
+    // g-harris-3 / -4 already render on V at key 0: no offset
+    expect(topRungs('guitar').filter((r) => r.id === 'g-harris-3' || r.id === 'g-harris-4').every((r) => !r.off)).toBe(true);
+  });
+});
+
+describe('chart-tune walking offset (b-walk-11 / -13 / -14 / -18)', () => {
+  it('every option renders in the row tonic (minor tunes from the row minor tonic), on its own row', () => {
+    const bad: string[] = [];
+    for (const g of ROWS)
+      for (const root of [0, 2, 7, 10])
+        for (const tier of [4, 7, 8]) {
+          const { built } = openKeyRungs(FAMS.bass, root, g, tier, { instrument: 'bass' });
+          for (const b of built.filter((x) => /^b-walk-(11|13|14|18)$/.test(x.rung.id)))
+            for (let k = 0; k < b.lvl.specs.length; k++)
+              for (const d of specDrills(b.lvl, k, 'fifths-up')) {
+                const std = BASS_STD[(sp_(b.lvl.specs[k]).option ?? 0) % BASS_STD.length];
+                // blues and modal tunes are neutral (both rows: the blues on the row tonic); a minor tune only on a minor row
+                const c = rowOfClass(cls('b-walk', b.lvl.specs[k]));
+                if (!d.tonic || d.tonic.key !== root || (c !== 'both' && !!d.tonic.minor !== (g === 'minor')) || (std.minor && g !== 'minor')) bad.push(`${g} ${root} ${b.rung.id} ${std.id} → ${d.tonic?.key}${d.tonic?.minor ? 'm' : ''}`);
+              }
+        }
+    expect(bad).toEqual([]);
+  });
+  it('the offset keeps the path item ids (the same cell, the same passes)', () => {
+    const path = levelOf('bass', 'b-walk-11')!.l;
+    const { built } = openKeyRungs(FAMS.bass, 5, 'major', 7, { instrument: 'bass' });
+    const b = built.find((x) => x.rung.id === 'b-walk-11')!;
+    const k = 0;
+    const d = specDrills(b.lvl, k, 'fifths-up')[0];
+    const std = BASS_STD[sp_(b.lvl.specs[k]).option ?? 0];
+    const offset = (((5 - std.key) % 12) + 12) % 12;
+    const ref = specDrills({ ...path, specs: [b.lvl.specs[k]].map((s) => { const { stdKey: _x, ...rest } = s as Spec & { stdKey?: number }; return rest; }), keys: [offset] }, 0, 'fifths-up')[0];
+    expect(d.itemId).toBe(ref.itemId);
+  });
+});
+
+describe('§4 catalogue (realCatalogue, the harness input)', () => {
+  // §4 table counts; bass scales T7 is 11, not 10: b-scale-13 is two rungs (Locrian + dim W–H on the row; the bebop
+  // dominant on V with off 7), which §1.5's split requires — the plan's prop.ts counted one.
+  const PLAN: Record<string, number[]> = {
+    'piano/scales': [0, 1, 2, 3, 7, 6, 7, 7, 7], 'piano/arpeggios': [0, 0, 0, 4, 8, 8, 7, 5, 4], 'piano/harmony': [6, 5, 2, 11, 13, 10, 14, 17, 12], 'piano/independence': [0, 2, 4, 9, 4, 3, 4, 6, 3], 'piano/line-jazz': [0, 0, 0, 0, 0, 12, 13, 12, 23],
+    'guitar/scales': [0, 2, 4, 6, 8, 12, 16, 17, 15], 'guitar/arpeggios': [0, 0, 2, 3, 5, 4, 3, 3, 5], 'guitar/harmony': [0, 0, 3, 3, 9, 9, 19, 13, 10], 'guitar/independence': [0, 2, 5, 3, 3, 3, 2, 3, 3], 'guitar/line-jazz': [0, 0, 0, 0, 0, 5, 5, 8, 14],
+    'bass/scales': [5, 4, 8, 9, 5, 13, 10, 11, 13], 'bass/arpeggios': [4, 3, 5, 6, 5, 8, 5, 4, 8], 'bass/walking': [3, 3, 4, 3, 4, 4, 5, 5, 3],
+  };
+  const cats = INSTS.flatMap((i) => realCatalogues(i));
+  it('the per-tier counts match §4', () => {
+    expect(Object.fromEntries(cats.map((c) => [c.name, perTierCounts(c)]))).toEqual(PLAN);
+  });
+  // piano scales T1 holds 1 (the Aeolian from the 6th, scales-17): inherited and unchanged in §4 ("38 (T1, unchanged)"),
+  // which §4's floor list leaves out; every tier the plan adds meets the floor.
+  const INHERITED_LONE = new Set(['piano/scales T1']);
+  it('the floor rule: every non-empty tier >= 2, no lone 1-exercise bottom tier; the tiers below 3 are the listed ones', () => {
+    const below3: string[] = [];
+    for (const c of cats) {
+      const n = perTierCounts(c);
+      n.forEach((x, t) => {
+        if (x === 0 || INHERITED_LONE.has(`${c.name} T${t}`)) return;
+        expect(x, `${c.name} T${t}`).toBeGreaterThanOrEqual(2);
+        if (x < 3) below3.push(`${c.name} T${t}`);
+      });
+    }
+    // §4 lists the five plan tiers at the floor; guitar scales T1 and piano scales T2 (2 each) sit there too (§4's own
+    // counts: the list omits them)
+    expect(below3.sort()).toEqual(['guitar/arpeggios T2', 'guitar/independence T1', 'guitar/independence T6', 'piano/harmony T2', 'piano/independence T1', 'guitar/scales T1', 'piano/scales T2'].sort());
+  });
+  it('every area reaches T8; every exercise is core and in 12 keys', () => {
+    for (const c of cats) {
+      expect(perTierCounts(c).length, c.name).toBe(9);
+      for (const e of c.exercises) {
+        expect(e.available).toBe(true);
+        expect(e.keys).toBe(12);
+      }
+    }
+  });
+});
+
+describe('warm-up, jazz cap, prerequisites, style gate', () => {
+  it('guitar and bass: the warm-up is a rung of its row at that tier (its cell counts), and coverage counts it', () => {
+    for (const inst of ['guitar', 'bass'] as const)
+      for (const g of ROWS)
+        for (let t = inst === 'guitar' ? 1 : 0; t <= 8; t++) {
+          const w = warmOf(inst, g === 'minor', t);
+          const { built } = openKeyRungs(FAMS[inst], 0, g, t, { instrument: inst });
+          const hit = built.find((b) => b.warm);
+          expect(hit?.rung.id, `${inst} ${g} T${t} ${w.id}`).toBe(w.id);
+          const cov = keyWeekCoverage(FAMS[inst], 0, g, t, {}, { instrument: inst });
+          expect(cov.open).toBe(built.filter((b) => b.rung.block !== 'H' || b.rung.tier !== 'rest').length);
+          const picks = keyLadderPicks(FAMS[inst], 0, g, t, {}, { instrument: inst })!;
+          expect(picks.chosenR.some((x) => x.rung.id === w.id && x.lvl.keys[0] === hit!.lvl.keys[0] && x.lvl.specs.length === hit!.lvl.specs.length && JSON.stringify(x.lvl.specs) === JSON.stringify(hit!.lvl.specs)), 'not played twice').toBe(false);
         }
   });
-  it('the ff tier climbs to them', () => {
-    expect(tierDef('rush-fretboard', 'ff')!.rungs!.map((r) => r.level)).toEqual([6, 7, 8, 9]);
-  });
-});
 
-describe('Echo ff and Beat Echo f / ff', () => {
-  it('ff Echo shows no pads; Beat Echo f / ff carry a meter', () => {
-    expect(tierDef('melody', 'ff')?.params?.noPads).toBe(true);
-    expect(tierDef('rhythm', 'f')?.params?.meter).toBe('triplet');
-    expect(tierDef('rhythm', 'ff')?.params?.meter).toBe('odd');
+  it('the jazz focus opens rungs <= T5 early (+1, +2 only once +1 is passed), and T6–T8 rungs at their own tier', () => {
+    const focus = { main: 'jazz' as const, also: [] };
+    const ids = (t: number) => openKeyRungs(FAMS.piano, 0, 'major', t, { focus, items: {} }).built.map((b) => rungIdOf(b.rung));
+    expect(ids(4)).toContain('harris-1'); // T5 jazz rung at T4 (+1)
+    expect(ids(3)).not.toContain('harris-1'); // +2 needs every +1 exercise passed
+    expect(ids(5)).not.toContain('harris-26'); // T6 opens at T6 for everyone
+    expect(ids(6)).not.toContain('k-hlfast-1');
+    expect(ids(8)).toContain('k-hlfast-1');
+    const plain = openKeyRungs(FAMS.piano, 0, 'major', 4, {}).built.map((b) => rungIdOf(b.rung));
+    expect(plain).not.toContain('harris-1');
   });
-  it('odd meters: 8th pulse, every group start sounds, one 16th displacement from 6 pulses', () => {
-    for (let s = 0; s < 40; s++) {
-      const p = meterPattern(s, 9, 110, 'odd');
-      expect(p.bpm).toBe(220);
-      expect(p.groups!.reduce((a, b) => a + b, 0)).toBe(9);
-      for (const g of groupStarts(p)) expect(p.onsets).toContain(g);
-      expect(p.onsets.filter((o) => o % 1 === 0.5).length).toBeLessThanOrEqual(1);
-      expect(p.meter).toMatch(/^[57]\/8/);
-    }
-    expect([...Array(40).keys()].some((s) => meterPattern(s, 9, 110, 'odd').onsets.some((o) => o % 1 === 0.5))).toBe(true);
-  });
-  it('3/4 with triplets, and a grouped count-in', () => {
-    const p = meterPattern(3, 6, 100, 'triplet');
-    expect(p.groups).toEqual([3, 3]);
-    const tl = rhythmTimeline(p);
-    const b = 60 / p.bpm;
-    // count-in of two 3/4 bars, accents on 1 and 4
-    expect(tl.clicks.slice(0, 6).map((c) => c.accent)).toEqual([true, false, false, true, false, false]);
-    expect(tl.responseAt).toBeCloseTo((6 + 6 + 6) * b);
-    expect([...Array(30).keys()].some((s) => meterPattern(s, 6, 100, 'triplet').onsets.some((o) => Math.abs((o % 1) - 1 / 3) < 1e-9))).toBe(true);
-  });
-});
 
-describe('Echo MIDI input (0.76)', () => {
-  it('a MIDI key maps to its pad in any octave; a note off the pads is wrong (null)', () => {
-    const g = melodyGame(7, [...PAD_SETS.full]);
-    g.pads.forEach((p, i) => {
-      expect(padForMidi(g, p.midi)).toBe(i);
-      expect(padForMidi(g, p.midi + 12)).toBe(i);
-      expect(padForMidi(g, p.midi - 24)).toBe(i);
-    });
-    const tonic = g.pads[0].midi;
-    expect(padForMidi(g, tonic + 1)).toBeNull(); // ♭2 is not a pad of the major scale
-    const c = melodyGame(7, [...PAD_SETS.chroma]);
-    for (let k = 0; k < 12; k++) expect(padForMidi(c, c.pads[0].midi + k)).not.toBeNull();
+  it('the Harris harmonisation waits for its scale (planner skip, never a lock: the rung stays open)', () => {
+    const { built } = openKeyRungs(FAMS.piano, 0, 'major', 6, {});
+    const h = built.find((b) => rungIdOf(b.rung) === 'harris:k-sharm-12')!;
+    expect(h).toBeTruthy();
+    expect(h.lvl.specs.some((sp) => harrisPrereqOf('piano', h.rung, sp))).toBe(true);
+    const picks = keyLadderPicks(FAMS.piano, 0, 'major', 6, {}, { rungs: 99 })!;
+    expect(picks.chosenR.some((x) => rungIdOf(x.rung) === 'harris:k-sharm-12')).toBe(false);
+    const gp = openKeyRungs(FAMS.guitar, 0, 'major', 6, { instrument: 'guitar' }).built.find((b) => b.rung.id === 'g-harris-2');
+    expect(gp && harrisPrereqOf('guitar', gp.rung, gp.lvl.specs[0])).toBeTruthy();
   });
-});
 
-describe('Melody Puzzle ff: jazz lines', () => {
-  it('level 9: eight notes inside the octave, tiles for every note', () => {
-    for (let s = 0; s < 40; s++) {
-      const p = puzzleAt(JAZZ_PUZZLE_LEVEL, s);
-      expect(p.answer.length).toBe(8);
-      for (const x of p.answer) expect(x >= 0 && x <= 12).toBe(true);
-      expect(p.tiles.filter((t) => !t.decoy).length).toBe(8);
-      // a chromatic note (bebop) in every line
-      expect(p.answer.some((x) => [1, 3, 6, 8, 10].includes(x))).toBe(true);
-    }
+  it('no style locks: the dead guitarLevelShown / guitarStyleMatch are gone; §4 items are all core', () => {
+    expect('guitarLevelShown' in guitarMod).toBe(false);
+    expect('guitarStyleMatch' in guitarMod).toBe(false);
   });
-  it('the ff tier climbs from 8 into 9; free runs stop at 8', () => {
-    expect(tierDef('melodypuzzle', 'ff')?.levels).toEqual([8, 9]);
-    expect(nextLevel(8, 2, 9).level).toBe(9);
-    expect(nextLevel(8, 2).level).toBe(8);
-  });
-});
 
-describe('Flight ff', () => {
-  it('level 4: no drone, 25 ¢ gates on jazz degrees, stays at 4', () => {
-    const c = makeCourse(5, 4, { low: 55, high: 72 });
-    ensureGates(c, 40);
-    expect(droneless(4)).toBe(true);
-    expect(levelAt(4, 100)).toBe(4);
-    expect(levelAt(1, 100)).toBe(3);
-    for (const g of c.gates) {
-      expect(g.half).toBe(0.25);
-      expect([0, 2, 4, 6, 7, 9, 10]).toContain(g.semis);
-    }
-    expect(isCheckpoint({ v: 1, seed: 1, startLevel: 4, next: 0, passed: 0, lives: 3, x: 0, range: { low: 55, high: 72 } })).toBe(true);
-  });
-});
-
-describe('Peak Hunter ff', () => {
-  it('third-octave neighbours on the loop, the amount asked', () => {
-    expect(bandsOf(4)).toBe(THIRD_BANDS);
-    const rs = peakRounds(9, 4);
-    for (const r of rs) {
-      expect(r.source).toBe('loop');
-      expect(AMOUNTS as readonly number[]).toContain(r.gain);
-    }
-    let s = newSave(9, 4);
-    const right = answer(s, rs, rs[0].freq, rs[0].gain);
-    expect(right.result.points).toBe(100);
-    s = right.save;
-    const wrongAmt = answer(s, rs, rs[1].freq, rs[1].gain === 3 ? 9 : 3);
-    expect(wrongAmt.result.points).toBe(60);
-    expect(amountShareOf(wrongAmt.save.answers)).toBe(0.5);
-    expect(clearsRun('peakhunter', 'ff', 900, { meanOctaves: 0.05, amount: 0.5 })).toBe(false);
-    expect(clearsRun('peakhunter', 'ff', 900, { meanOctaves: 0.05, amount: 0.8 })).toBe(true);
-  });
-});
-
-describe('Tune-up ff: against a chord', () => {
-  it('the chord holds the string an octave up, never the unison', () => {
-    const p = tierDef('tuneup', 'ff')!.params!;
-    for (const r of tuneRounds(3, 8, 'guitar', { lo: Number(p.lo), hi: Number(p.hi) }, !!p.chord)) {
-      expect(r.kind).toBe('chord');
-      expect(r.chord).toContain(r.toneMidi + 12);
-      expect(r.chord).not.toContain(r.toneMidi);
-      expect(Math.abs(r.detune)).toBeGreaterThanOrEqual(4);
-    }
-  });
-});
-
-describe('Pitch Memory ff: two notes', () => {
-  it('both errors kept; the day window reads the larger', () => {
-    const iv = dayInterval('2026-11-11');
-    expect(iv.semis).toBeGreaterThan(2);
-    const e = twoNoteEntry('2026-11-11', 9, 6, iv.semis, -20);
-    expect(e.cents).toBe(-20);
-    expect(e.second).toEqual({ note: (9 + iv.semis) % 12, cents: -20, semis: iv.semis, first: 6 });
-    expect(clearsRun('pitchmemory', 'ff', 80, e)).toBe(false);
-    expect(clearsRun('pitchmemory', 'ff', 90, twoNoteEntry('2026-11-11', 9, 6, iv.semis, -12))).toBe(true);
-  });
-});
-
-describe('Truth or Bluff ff: 5 s per statement', () => {
-  it('the tier carries the clock', () => {
-    expect(tierDef('truefalse', 'ff')?.params?.perMs).toBe(5000);
-  });
-});
-
-describe('Groove ff parts', () => {
-  it('7/8 fade: 7 pulses, accents 2+2+3, scored like the fade', () => {
-    const plan = grooveTierPlan('ff', 'odd');
-    expect(plan.beatsPerBar).toBe(7);
-    expect(accentsOf(plan)).toEqual([0, 2, 4]);
-    const offs = plan.plan.flatMap(() => Array(7).fill(5));
-    expect(grooveTierScore(plan, offs, 60000 / plan.bpm).accuracy).toBeGreaterThan(85);
-    expect(grooveTierPlan('ff', 'slow').bpm).toBe(60);
-  });
-  it('lay back against the band: 30 ms behind it', () => {
-    const good = [...Array(4).fill(0), ...Array(28).fill(30)];
-    expect(pocketPartScore(good).accuracy).toBe(100);
-    const onTop = [...Array(4).fill(0), ...Array(28).fill(0)];
-    expect(pocketPartScore(onTop).accuracy).toBe(0);
-  });
-  it('swing match: close = full marks, 12 % off = none', () => {
-    const h = hiddenSwing(12345);
-    expect(h).toBeGreaterThanOrEqual(0.55);
-    expect(h).toBeLessThanOrEqual(0.72);
-    expect(swingPartScore(0.66, 0.67)).toBe(100);
-    expect(swingPartScore(0.66, 0.54)).toBe(0);
-    expect(swingPartScore(0.66, null)).toBe(0);
-  });
-});
-
-describe('Groove ff: a tempo change to hold (0.76)', () => {
-  it('two old bars, one new click bar, four silent, one back — at the new tempo', () => {
-    expect(GROOVE_FF_PARTS).toContain('tempo');
-    const tp = tempoChangePlan();
-    expect(tp.newBpm).toBe(120);
-    expect(tp.beats).toHaveLength(8 + 4 * 6);
-    expect(tp.beats.filter((b) => !b.on)).toHaveLength(16);
-    // the new beat is ¾ of the old one
-    expect(tp.beats[9].ms - tp.beats[8].ms).toBeCloseTo(500, 5);
-    expect(tp.beats[1].ms - tp.beats[0].ms).toBeCloseTo(666.67, 1);
-  });
-  it('taps at the new tempo score high; staying at the old tempo fails', () => {
-    const tp = tempoChangePlan();
-    const t0 = 1000;
-    const good = tp.beats.map((b, i) => t0 + b.ms + (i % 3) * 6 - 6);
-    expect(tempoChangeScore(tp, matchTapsAt(good, t0, tp.beats.map((b) => b.ms))).accuracy).toBeGreaterThan(85);
-    // kept the old tempo through the change
-    const old = Array.from({ length: 23 }, (_, i) => t0 + i * (60000 / tp.oldBpm));
-    expect(tempoChangeScore(tp, matchTapsAt(old, t0, tp.beats.map((b) => b.ms))).accuracy).toBeLessThan(60);
-  });
-});
-
-describe('Name That Tune f: mid-phrase', () => {
-  it('starts 1–3 notes in, keeps n notes, same for the same salt', () => {
-    const s = { id: 'x', title: { en: 'x', he: 'x' }, source: '', degrees: [1, 2, 3, 4, 5, 6, 7, 8], beats: [1, 1, 1, 1, 1, 1, 1, 1] };
-    const a = openingSlice(s, 4, true, 5);
-    expect(a.degrees.length).toBe(4);
-    expect(a.degrees[0]).toBeGreaterThan(1);
-    expect(a.degrees[0]).toBeLessThanOrEqual(4);
-    expect(openingSlice(s, 4, true, 5)).toEqual(a);
-    expect(openingSlice(s, 4).degrees).toEqual([1, 2, 3, 4]);
-    expect(openingSlice(s, 0).degrees.length).toBe(8);
+  it('rungs open at their content tier and close only above their span', () => {
+    for (const inst of INSTS)
+      for (const r of topRungs(inst)) {
+        const u = openUntil(r);
+        expect(rungTiers(r)[0]).toBe(r.min);
+        if (u !== undefined) expect(u, r.id).toBeGreaterThanOrEqual(r.min);
+      }
   });
 });
