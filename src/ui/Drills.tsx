@@ -19,6 +19,7 @@ import { answerZones, rangeFor, zoneOf, type Rep, type Zones } from '../engine/f
 import { keyLabel, LINE, slipNoted, type T2 as FgT2 } from '../engine/fingering/copy';
 import { ReportLine, SlipWatch } from './FingerReport';
 import { notesPerBeat as npbOf } from '../engine/drills/analyze';
+import { drumTrace } from '../engine/fingering/drums';
 import { fingerCellKey, fingerSigs, inFingerScope } from '../engine/fingering/cell';
 import { cellLastTake, interimCold } from '../engine/fingering/cold';
 import { calibEnabled, syncCalibTraces } from '../cloud/calibUpload';
@@ -1880,6 +1881,11 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
     const fSig = inFingerScope(drill) ? fingerSigs(drill, isOwn(own, drill.itemId) ? own?.[drill.itemId] : null) : null;
     const fCold = interimCold({ lastTakeAt: cellLastTake({ ...items, ...local.current }, fCell), now: Date.now(), soundedToday: soundedToday(fCell) });
     const trace = isDrumDrill(drill) || drill.sung ? null : takeTrace(drill, m, { at: new Date().toISOString(), src: m.src ?? inputSource(drill).src, ...(m.nc ? { nc: true } : {}), kind, piano: pianoTouch(drill), ownFingering: isOwn(own, drill.itemId), ownFingers: own?.[drill.itemId], cell: fCell, cold: fCold, ...(fSig ? { fs: fSig.fs } : {}) });
+    // SPEC-FINGERING F9: a MIDI drum sticking take gets its own v4 trace (the drum per-note log; never pooled)
+    if (isDrumDrill(drill)) {
+      const dt = drumTrace(drill, m, { at: new Date().toISOString(), src: m.src ?? inputSource(drill).src, kind, bpm });
+      if (dt) void recordTrace(dt).then(() => syncCalibTraces());
+    }
     if (trace) {
       // the fingering evidence store (device only, eligible takes only)
       void recordFingerEvidence(trace);
