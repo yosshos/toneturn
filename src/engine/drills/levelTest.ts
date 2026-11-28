@@ -697,6 +697,13 @@ export interface StrandState {
 /** At most this many takes per section (a section is usually 2–3). */
 export const STRAND_TAKES = 4;
 
+/**
+ * The take budget of a section of n steps: four, or five in a section of ten steps or more. From its second step, four
+ * takes can offer at most nine steps (the clean branch has three takes: seven steps above the start); a longer section
+ * (the T7/T8 steps at the end of hands, comping, walking …) gets a fifth take, which only a deep clean climb uses.
+ */
+export const strandTakes = (n: number): number => (n <= 9 ? STRAND_TAKES : STRAND_TAKES + 1);
+
 /** Where a section starts: its second step when it has four or more (one take saved for most players), else the first. */
 export function startState(n: number, prior?: number): StrandState {
   const at = Math.max(0, Math.min(n - 1, prior ?? (n >= 4 ? 1 : 0)));
@@ -715,17 +722,20 @@ export function recordTake(s: StrandState, v: Verdict): StrandState {
 
 /** The next step of the section, or null when its level is known (bracketed, an edge, or out of takes). */
 export function nextStep(s: StrandState, n: number): number | null {
-  if (s.edge !== null || s.takes >= STRAND_TAKES) return null;
+  const left = strandTakes(n) - s.takes;
+  if (s.edge !== null || left <= 0) return null;
   if (s.last === 'almost' && s.retried.includes(s.at) && s.hi > s.at) return s.at;
   if (s.hi - s.lo <= 1) return null;
-  // Clean and nothing missed yet: jump two steps (adaptive tests climb fast); else bisect the bracket. A long section
-  // jumps further, so its top step stays within the four takes (owner 2026-11-19: every step of a section can be reached).
-  if (s.last === 'clean' && s.hi === n) return Math.min(n - 1, s.lo + jumpOf(n));
+  // Clean and nothing missed yet: climb (adaptive tests climb fast); else bisect the bracket. The climb is budgeted so
+  // every step of the section is offered on some path (owner 2026-11-19; tests/levelTestPaths): at least two steps up,
+  // far enough that the takes after this one can still reach the top, never so far that a miss here leaves more steps
+  // below it than those takes can bisect.
+  if (s.last === 'clean' && s.hi === n) {
+    const half = 2 ** (left - 1);
+    return Math.min(n - 1, s.lo + half, Math.max(s.lo + 2, n - half));
+  }
   return Math.floor((s.lo + s.hi) / 2);
 }
-
-/** How far a clean take climbs: two steps, more in a section too long to reach its top in STRAND_TAKES takes. */
-export const jumpOf = (n: number): number => Math.max(2, Math.ceil((n - 2) / (STRAND_TAKES - 1)));
 
 /** Move a state to its next step (or mark it finished with at = −1). */
 export function advance(s: StrandState, n: number): StrandState {

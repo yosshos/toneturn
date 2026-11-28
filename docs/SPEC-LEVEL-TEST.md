@@ -22,7 +22,7 @@ test should work." And earlier: the piano level test should be answered on the k
 2. **One take per step, at the level's own tempo.** Tempo isn't the search dimension: content difficulty is.
 3. **A miss moves on.** A clean take jumps two steps up. After a miss the search bisects between the hardest clean
    step and the easiest missed one, and the section ends once they meet. "Almost" earns one more take at that step,
-   never more. Each section has at most 4 takes (usually 2–3). "Too hard — next" counts as a miss.
+   never more. Each section has at most 4 takes (usually 2–3); a section of 10 steps or more has 5. "Too hard — next" counts as a miss.
 4. **The level is the hardest step beaten** (see *promotion, not full bars*). A step played "almost" twice places
    the player one level below it. Every family of the instrument gets a start level, and anything not proved starts at 1.
 5. **Every take counts** (*everything connects*). Takes go through the same take record as practice: skill map,
@@ -76,6 +76,12 @@ same skill at that level — and every radar axis has a measured section (tests/
 
 - **Search:** a long section climbs further on a clean take (`jumpOf`: two steps, or ⌈(n−2)/3⌉), so its top step is
   reachable within the four takes (before, steps past the 8th of a section were never offered).
+- **Every step reachable (0.146.3):** the climb is budgeted by the takes left (`nextStep`: at least two steps up, at
+  least to n − 2^(left−1), at most lo + 2^(left−1)), so every step is offered on some verdict path and every tier a
+  section covers can be the result (tests/levelTestPaths). From the second step four takes reach at most nine steps,
+  so a section of 10+ steps (hands, comping, walking, lines … with their T7/T8 steps) gets a fifth take
+  (`strandTakes`); only a deep clean climb uses it. Before, bass hands' b-scale-9 / b-scale-14 and 22 other sections'
+  upper steps were never offered.
 - **Piano:** new section *Rhythm and meter* (k-rhythm 1 · 4 odd meters · 6 cross-rhythms). The first steps (k-first)
   are placed by the hands steps and by any step harder than the whole family. The jazz pianist's test shows the core
   hands steps the jazz path keeps (`pathPianoLevels`) — the hands section used to vanish for the jazz emphasis.

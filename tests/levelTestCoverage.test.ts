@@ -3,7 +3,7 @@
 // radar axis has a measured step, every step of a section can be reached in its four takes, and every axis of the
 // voice radar has a section of the voice test.
 import { describe, expect, it } from 'vitest';
-import { advance, jumpOf, recordTake, startState, STRAND_TAKES, strandsFor, type Strand } from '../src/engine/drills/levelTest';
+import { advance, recordTake, startState, STRAND_TAKES, strandsFor, strandTakes, type Strand } from '../src/engine/drills/levelTest';
 import { shownFamilies } from '../src/engine/drills/plan';
 import { ladderFamiliesFor, pathGuitarAddOns, pathPianoLevels } from '../src/engine/ladderFacts';
 import { DEFAULT_DRILL_SETTINGS, type DrillSettings } from '../src/engine/drills/types';
@@ -70,7 +70,7 @@ describe('every radar axis of an instrument course is placed by a measured secti
 });
 
 describe('every step of a section can be reached', () => {
-  it('a clean run climbs to the top step within the four takes, for any section length', () => {
+  it('a clean run climbs to the top step within its takes, for any section length', () => {
     for (let n = 1; n <= 16; n++) {
       let s = startState(n);
       const seen: number[] = [];
@@ -78,14 +78,12 @@ describe('every step of a section can be reached', () => {
         seen.push(s.at);
         s = advance(recordTake(s, 'clean'), n);
       }
-      expect(seen.length, `n=${n}`).toBeLessThanOrEqual(STRAND_TAKES);
+      expect(seen.length, `n=${n}`).toBeLessThanOrEqual(strandTakes(n));
       expect(s.lo, `n=${n}`).toBe(n - 1);
     }
-    expect(jumpOf(5)).toBe(2);
-    expect(jumpOf(8)).toBe(2);
   });
-  it('the sections stay short: at most four takes each, and the new ones three or four', () => {
-    for (const s of SETUPS) for (const st of shownStrands(s)) expect(Math.min(STRAND_TAKES, st.rungs.length)).toBeLessThanOrEqual(4);
+  it('the sections stay short: four takes, five only in a section of ten steps or more', () => {
+    for (const s of SETUPS) for (const st of shownStrands(s)) expect(strandTakes(st.rungs.length)).toBeLessThanOrEqual(st.rungs.length >= 10 ? STRAND_TAKES + 1 : STRAND_TAKES);
   });
 });
 

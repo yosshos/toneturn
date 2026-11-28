@@ -63,7 +63,11 @@ export function fakeTake(drill: Drill, bpm: number, cal: DrillCalibration, patte
     const o = off(i);
     if (o.skip) return;
     const on = at(n.beat) + (o.dt ?? 0);
-    played.push({ pitch: n.pitch + (o.dPitch ?? 0), on, off: on + Math.max(80, (n.dur * 60000) / bpm - 40), vel: 70 + ((i * 13) % 30) });
+    // 'clean' holds each note to just before the next (5 ms): a 40 ms early release read as "silence before the shifts"
+    // on the bass shift items (shiftGap 40 / 60 ms). The other patterns keep the looser release.
+    const durMs = (n.dur * 60000) / bpm;
+    const len = pattern === 'clean' ? Math.max(durMs * 0.85, durMs - 5) : Math.max(80, durMs - 40);
+    played.push({ pitch: n.pitch + (o.dPitch ?? 0), on, off: on + len, vel: 70 + ((i * 13) % 30) });
   });
   return { m: isGuitarDrill(drill) ? analyzeGuitarTake(drill, bpm, played, cal) : analyzeTake(drill, bpm, played, cal), played };
 }
