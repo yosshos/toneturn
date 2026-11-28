@@ -1,7 +1,7 @@
 {
   "name": "toneturn",
   "private": true,
-  "version": "0.145.19",
+  "version": "0.146.0",
   "type": "module",
   "description": "ToneTurn — voice-first ear-training game",
   "scripts": {

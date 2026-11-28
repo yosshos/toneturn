@@ -18,6 +18,12 @@ export interface ChangeEntry {
 /** Newest first. Keep entries short and player-facing. */
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.146.0',
+    date: '2026-11-28',
+    en: ['Piano, guitar and bass now reach the top levels (T7 and T8, Diploma): Harris lines at tempo, the full harmonised-scale track, octaves, polyrhythm, comping while soloing, bass duo lines and walking standards, guitar sequences; guitar and bass levels follow their own instrument syllabi; the first bass levels are fuller so they climb faster; minor key sessions no longer serve major-key options'],
+    he: ['פסנתר, גיטרה ובס מגיעים עכשיו לרמות העליונות (T7 ו־T8, דיפלומה): קווי האריס בטמפו, מסלול ההרמוניזציה המלא, אוקטבות, פוליריתמיקה, ליווי תוך כדי סולו, קווי דואט והליכה על סטנדרטים בבס, וסקוונסים בגיטרה. הרמות בגיטרה ובבס עוקבות אחרי תוכניות הלימוד של הכלי עצמו, הרמות הראשונות בבס מלאות יותר ומתקדמות מהר יותר, וסשן בסולם מינורי כבר לא מגיש אפשרויות של מז׳ור'],
+  },
+  {
     version: '0.145.19',
     date: '2026-11-28',
     en: ['Fast scales keep climbing: at quick tempos (sixteenths around ♩120 and up) every clean take now rises at least one metronome mark instead of repeating the same tempo; and a clean take within 95% of the target now counts toward passing the item, as intended'],
