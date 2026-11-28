@@ -23,10 +23,10 @@ describe('G14: the copy', () => {
     }
   });
   it('the spec\'s wordings', () => {
-    expect(offerLine(100, 'L', D, true)).toEqual({ en: "Above ♩100, your left hand's way down in D major changes. A fingering block next time?", he: "הירידה של יד שמאל ברה מז'ור משתנה מעל ♩100. תרגול אצבוע מרוכז בפעם הבאה?" });
-    expect(slipNoted('L', D)).toEqual({ en: 'Noted: left hand slipped in D major.', he: "נרשם: האצבוע ביד שמאל ברה מז'ור לא יצא נכון." });
+    expect(offerLine(100, 'L', D, true)).toEqual({ en: "Above ♩100, your left hand's way down in D major changes. A fingering block next time?", he: "הירידה של יד שמאל ברה מז׳ור משתנה מעל ♩100. תרגול אצבוע מרוכז בפעם הבאה?" });
+    expect(slipNoted('L', D)).toEqual({ en: 'Noted: left hand slipped in D major.', he: "נרשם: האצבוע ביד שמאל ברה מז׳ור לא יצא נכון." });
     expect(holdLine(116).en).toBe('Held at ♩116 while the fingering settles.');
-    expect(settingsRow({ key: D, hands: ['L'], bpm: 116, fromReport: true, hold: true })).toEqual({ en: 'D major scale · left hand · ♩116 · your report', he: "סולם רה מז'ור · יד שמאל · ♩116 · לפי הדיווח שלך" });
+    expect(settingsRow({ key: D, hands: ['L'], bpm: 116, fromReport: true, hold: true })).toEqual({ en: 'D major scale · left hand · ♩116 · your report', he: "סולם רה מז׳ור · יד שמאל · ♩116 · לפי הדיווח שלך" });
     expect(CHIP).toEqual({ en: 'Positions', he: 'מנחי יד' });
   });
   it('speakable reads "♩116" and "F♯"', () => {

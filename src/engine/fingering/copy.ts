@@ -10,10 +10,10 @@ type Hand = 'R' | 'L';
 
 const KEY_EN = ['C', 'D♭', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B'];
 const KEY_HE = ['דו', 'רה♭', 'רה', 'מי♭', 'מי', 'פה', 'פה♯', 'סול', 'לה♭', 'לה', 'סי♭', 'סי'];
-/** "D major" / "רה מז'ור" (a minor key: "D minor" / "רה מינור"). */
+/** "D major" / "רה מז׳ור" (a minor key: "D minor" / "רה מינור"). */
 export const keyLabel = (pc: number, minor = false): T2 => {
   const k = ((pc % 12) + 12) % 12;
-  return { en: `${KEY_EN[k]} ${minor ? 'minor' : 'major'}`, he: `${KEY_HE[k]} ${minor ? 'מינור' : "מז'ור"}` };
+  return { en: `${KEY_EN[k]} ${minor ? 'minor' : 'major'}`, he: `${KEY_HE[k]} ${minor ? 'מינור' : "מז׳ור"}` };
 };
 const handOf = (h: Hand): T2 => (h === 'L' ? { en: 'left hand', he: 'יד שמאל' } : { en: 'right hand', he: 'יד ימין' });
 const handCap = (h: Hand): T2 => (h === 'L' ? { en: 'Left hand', he: 'יד שמאל' } : { en: 'Right hand', he: 'יד ימין' });
