@@ -588,6 +588,40 @@ describe('round 18 #1: the guard in areas without fresh cells (keyless, few keys
     expect(tierGuardOk(rec(200), 2, 2, TIER_GUARD)).toBe(false); // same quality, longer record: m_c = 67 raw entries per cell
     expect(tierGuardOk(rec(200), 2, 2, { ...TIER_GUARD, weightedDeff: true })).toBe(true);
   });
+  it('structural candidates (a), (b): fresh share, cell cap and practice weight are pure and do what they say', () => {
+    const g = { ...TIER_GUARD, weightedDeff: true };
+    // 18 practised clean checks (nth >= 3, prior 12) and 6 fresh checks (nth < 3, prior 0) that mostly miss
+    const rec: CountingCheck[] = Array.from({ length: 24 }, (_, i) => (i % 4 === 0
+      ? { tier: 2, day: i, cell: `f${i}`, clean: i % 8 === 0, nth: 0, prior: 0 }
+      : { tier: 2, day: i, cell: `p${i % 3}`, clean: true, nth: 3 + i, prior: 12 }));
+    expect(tierGuardOk(rec, 2, 2, g)).toBe(true);
+    expect(tierGuardOk(rec, 2, 2, { ...g, practiceK: 1 })).toBe(false); // the practised cells count less, relative to the fresh misses
+    expect(tierGuardOk(rec, 2, 2, { ...g, freshShare: 1 / 3 })).toBe(false); // fresh evidence is 1/4 of the record
+    expect(tierGuardOk(rec, 2, 2, { ...g, freshShare: 1 / 5 })).toBe(true);
+    const withLook = [...rec, { tier: 2, day: 30, cell: 'p0', clean: true, kind: 'look' as const }];
+    expect(tierGuardOk(withLook, 2, 2, { ...g, freshShare: 1 / 3 })).toBe(true); // waived at a tier with no fresh cell left
+    expect(tierGuardOk(rec, 2, 2, { ...g, cellCap: 1 })).toBe(false); // the 3 practised cells capped at 1 weighted entry each
+  });
+  it('structural candidate (d): the fresh-cell probe logs a cold probe-band take on an unpractised cell; off by default', () => {
+    const L = { ...DEFAULT_LEARNER_FOR_TEST, theta0: 2 };
+    const fix = { rank: { ...RANK_GUARDED, tierGuard: { ...TIER_GUARD, weightedDeff: true } }, planner: { freshProbe: true, probeEverySession: true } };
+    const r = simulate({ catalogue: defaultCatalogue(), learner: L, days: 200, seed: SEED, ...fix });
+    const probes = r.checks.filter((c) => c.kind === 'probe');
+    expect(probes.length).toBeGreaterThan(0);
+    expect(probes.every((c) => c.prior === 0 && c.nth === 0)).toBe(true);
+    expect(new Set(probes.map((c) => c.cell)).size).toBe(probes.length); // one probe per fresh cell
+    expect(simulate({ catalogue: defaultCatalogue(), learner: L, days: 200, seed: SEED }).checks.some((c) => c.kind === 'probe')).toBe(false);
+  }, 60000);
+  it('structural candidate (f): confirmation probes gate a rise the record alone would give; waived where looks are read', () => {
+    const g = { ...TIER_GUARD, weightedDeff: true, confirm: { conf: 0.8, min: 6 } };
+    const rec: CountingCheck[] = Array.from({ length: 20 }, (_, i) => ({ tier: 2, day: i, cell: `c${i % 4}`, clean: true, nth: i, prior: 10 }));
+    const probes = (n: number, clean: number): CountingCheck[] => Array.from({ length: n }, (_, i) => ({ tier: 2, day: 30 + i, cell: `p${i}`, clean: i < clean, kind: 'probe' as const, prior: 0, nth: 0 }));
+    expect(tierGuardOk(rec, 2, 2, { ...g, confirm: undefined })).toBe(true);
+    expect(tierGuardOk(rec, 2, 2, g)).toBe(false); // no probes yet
+    expect(tierGuardOk([...rec, ...probes(6, 2)], 2, 2, g)).toBe(false); // fresh cells say p < 0.5
+    expect(tierGuardOk([...rec, ...probes(6, 6)], 2, 2, g)).toBe(true);
+    expect(tierGuardOk([...rec, { tier: 2, day: 40, cell: 'c0', clean: true, kind: 'look' }], 2, 2, g)).toBe(true); // no fresh cell left
+  });
   it('grid candidate minDaysRecent: the newest halfLife entries must span that many days', () => {
     const rec: CountingCheck[] = Array.from({ length: 30 }, (_, i) => ({ tier: 2, day: i < 6 ? i : 10 + (i % 2), cell: `c${i % 6}`, clean: true }));
     const g = { ...TIER_GUARD, weightedDeff: true };

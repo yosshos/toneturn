@@ -6,11 +6,11 @@
 // Report: docs/MEASURE-V16-REPORT.txt. Every number quoted in SPEC-HOLISTIC-2 v16 §1 / §9.1 / §17.4 comes from it.
 // Usage: npm run measure-v16               (full precision)
 //        npm run measure-v16 -- --quick    (fewer runs)
-//        npm run measure-v16 -- --only=1,d (some sections: 1 1g 1b k d 2 2r 3 4 5 6 w g)
+//        npm run measure-v16 -- --only=1,d (some sections: 1 1g 1b k d 2 2r 3 4 5 6 w g s)
 import {
   climb, daysPerTier, defaultCatalogue, gamingOneExercise, guardRepeatedTest, H10_ON, h10Overshoot, h10Study, PER_AREA_SUPPLY, placementRun, quantile, RANK_FIX, RANK_GUARDED_P80,
   repromotion, RHO_CELL, RHO_DAY, SHARED_SUPPLY, stationaryHonesty, STEADY_LEARNER, syntheticCatalogue, TIER_GUARD, TIER_GUARD_P80, updateRankHW, RANK_GUARDED, variantStudy,
-  wrongDemotion, DEFAULT_LEARNER, DEFAULT_PLANNER, Learner, mulberry32, thetaForP, type DayPicker, type SimOptions, type SupplyOpts, type TierGuard, type AreaCatalogue,
+  wrongDemotion, DEFAULT_LEARNER, DEFAULT_PLANNER, Learner, mulberry32, thetaForP, type DayPicker, type SimOptions, type SupplyOpts, type TierGuard, type AreaCatalogue, type PlannerConfig,
 } from '../src/engine/measure/sim';
 import { realCatalogues } from '../src/engine/measure/sim/realCatalogue';
 
@@ -350,6 +350,69 @@ if (want('g')) {
   const gRows = gArg ? new Set(gArg.slice(8).split(',').map(Number)) : null;
   for (const [i, [name, sim]] of rows.entries()) {
     if (gRows && !gRows.has(i)) continue;
+    const s0 = [0.5, 0.75].map((p) => stationaryHonesty(p, N(100), SEED + 1, { sim }));
+    const s1 = [0.5, 0.75].map((p) => stationaryHonesty(p, N(100), SEED + 1, { sim, lp: ITEM_GAIN }));
+    let fl = 0, n = 0, rises = 0, below = 0;
+    for (const cat of realCatalogues('piano')) {
+      const ts = [...new Set(cat.exercises.map((e) => e.tier))].sort((a, b) => a - b);
+      const r = stationaryHonesty(0.75, N(30), SEED + 2, { sim, cat, startTier: ts[Math.min(1, ts.length - 1)] });
+      fl += r.finalBelowHalfProbe * N(30); n += N(30); rises += r.rises; below += r.risesBelowHalfProbe * r.rises;
+    }
+    const tier: string[] = [];
+    for (const pNext of [0.75, 0.85]) {
+      const all: number[] = [];
+      let reached = 0, k = 0;
+      for (const cat of real) for (const t of daysPerTier(cat, pNext, 3, N(20), SEED + 30, 240, {}, {}, 'V1', sim)) { all.push(...t.days); reached += t.reached * t.days.length; k += t.days.length; }
+      tier.push(`${quantile(all, 0.5)} / ${Math.round(quantile(all, 0.9))}${reached / k < 0.995 ? ` (${pct(reached / k)})` : ''}`);
+    }
+    let stalls = 0, worst = 0;
+    const where: string[] = [];
+    for (const cat of real) {
+      const c = climb(cat, N(20), SEED + 60, 365, STEADY_LEARNER(), {}, 'V1', sim);
+      stalls += c.stalls; worst = Math.max(worst, c.worstStall);
+      if (c.stalls) where.push(`${cat.name} ${c.stalls}`);
+    }
+    const kl = [keyless3, keyless2, keylessReal, oneKey, twoKey].map((cat) => climb(cat, N(20), 4242, 365, STEADY_LEARNER(), {}, 'V1', sim));
+    const harm = realCatalogues('piano').find((c) => c.name === 'piano/harmony')!;
+    const h = h10Study(name, N(60), SEED + 90, { h10: { ...H10_ON, tempo: false }, cat: harm, sim });
+    const f = h10Study(name, N(60), SEED + 90, { h10: { ...H10_ON, tempo: false }, cat: fixedSyn, sim });
+    line(`| ${name} | ${s0.map((x) => pct(x.finalBelowHalfProbe)).join(' / ')} | ${s1.map((x) => pct(x.finalBelowHalfProbe)).join(' / ')} | ${pct(fl / n)} (${pct(below / Math.max(1, rises))}) | ${tier[0]} | ${tier[1]} | ${stalls} / ${real.length * N(20)} (${worst}; ${where.join(', ') || '-'}) | ${kl.map((c) => `${c.stalls} (${c.worstStall})${c.reachedAll < 1 ? ` ${pct(c.reachedAll)}` : ''}`).join(' / ')} | ${h.flatSlope.toFixed(2)}; ${h.meanLag.toFixed(2)} | ${f.flatSlope.toFixed(2)}; ${f.meanLag.toFixed(2)} |`);
+  }
+}
+
+if (want('s')) {
+  line('\n## S. Structural fixes for the item-gain bias, on W1 at P 0.9 (coordinator request, NOT defaults); same seeds and metrics as section G');
+  line('(a) fresh share: >= 1/3 of the weighted record from cells\' first <= 3 counting checks (+ cap: one cell contributes <= 6 weighted entries); waived where the record reads passed-cell looks (tiers with no fresh cell left, e.g. keyless).');
+  line('(b) practice weight: each entry x 1 / (1 + prior visits of its cell / k), rescaled to the same total weight (relative only, so keyless tiers, where every cell is practised, are unaffected).');
+  line('(c) fresh reserve: the guard reserve opens a fresh cell (new key or unplayed exercise) at the guard\'s tier whenever one exists, instead of reusing a working cell there.');
+  line('(d) fresh-cell probe: the reserve\'s fresh cell starts with ONE cold take at the probe band before any practice on it (prior visits 0), logged in the guard record; then it is a normal working cell. "every session" = the probe slot is reserved in every session the guard fails at a tier holding a pass (not only when no working cell sits there). Tiers with no fresh cell left (keyless, few keys) keep the v15 passed-cell looks.');
+  line('(e) probes-only guard: in every session the guard fails at a tier holding a pass, n new cells there each get one cold take at the probe band (no working slot used), and the guard reads ONLY those probes (plus, at tiers with no fresh cell left, the passed-cell looks as in v15); counting checks still drive the item pass and passes.');
+  line('(f) confirmation probes: a rise needs the usual W1 record (probes left out) AND the fresh-cell probes of the tier (all since the tier started, unweighted) at P(p >= 0.5) >= conf with >= min probes; probes (new cells, one cold take at the probe band, no working slot) are played only while the record already passes and the probes do not yet confirm, so fresh cells are spent only where a rise is pending; waived at tiers with no fresh cell left (looks read there).');
+  const W1 = (g: Partial<TierGuard>, pl: Partial<PlannerConfig> = {}): Partial<SimOptions> => ({ rank: { ...RANK_GUARDED, tierGuard: { ...TIER_GUARD, weightedDeff: true, ...g } }, planner: pl });
+  const AC = { freshShare: 1 / 3, freshN: 3, cellCap: 6 };
+  const rows: [string, Partial<SimOptions>][] = [
+    ['W1 P 0.9 (no structural fix)', W1({})],
+    ['(a) fresh share 1/3 + cell cap 6', W1(AC)],
+    ['(b) practice weight k 4', W1({ practiceK: 4 })],
+    ['(c) fresh reserve', W1({}, { reserveFresh: true })],
+    ['(a + cap) + (b k 4) + (c)', W1({ ...AC, practiceK: 4 }, { reserveFresh: true })],
+    ['(d) fresh-cell probe in the reserve', W1({}, { freshProbe: true })],
+    ['(d) fresh-cell probe every session the guard fails', W1({}, { freshProbe: true, probeEverySession: true })],
+    ['(d every session) + (b k 4)', W1({ practiceK: 4 }, { freshProbe: true, probeEverySession: true })],
+    ['(d every session), W1 P 0.93', W1({ conf: 0.93 }, { freshProbe: true, probeEverySession: true })],
+    ['(e) guard on fresh-cell probes only, 2 a session (quick runs only, see text)', W1({ probesOnly: true }, { probesPerSession: 2 })],
+    ['(f) confirmation probes: >= 6, P 0.8; 2 a session', W1({ confirm: { conf: 0.8, min: 6 } }, { confirmProbes: 2 })],
+    ['(f) confirmation probes: >= 6, P 0.8; 4 a session', W1({ confirm: { conf: 0.8, min: 6 } }, { confirmProbes: 4 })],
+    ['(f) confirmation probes: >= 6, P 0.9; 4 a session', W1({ confirm: { conf: 0.9, min: 6 } }, { confirmProbes: 4 })],
+    ['(f) confirmation probes: >= 6, P 0.8, half-life 6 probes; 2 a session', W1({ confirm: { conf: 0.8, min: 6, halfLife: 6 } }, { confirmProbes: 2 })],
+    ['(f) confirmation probes: >= 6, P 0.8, half-life 12 probes; 2 a session', W1({ confirm: { conf: 0.8, min: 6, halfLife: 12 } }, { confirmProbes: 2 })],
+  ];
+  line('| setting | per learner p 0.5 / 0.75, no gain | per learner p 0.5 / 0.75, item gain | real piano per learner (per rise) | days per tier p 0.75 | days per tier p 0.85 | real areas: stalls (longest; where) | keyless / few-key: stalls (longest) | harmony slope; lag | synthetic fixed-tempo slope; lag |');
+  line('|---|---|---|---|---|---|---|---|---|---|');
+  const sArg = process.argv.find((a) => a.startsWith('--srows='));
+  const sRows = sArg ? new Set(sArg.slice(8).split(',').map(Number)) : null;
+  for (const [i, [name, sim]] of rows.entries()) {
+    if (sRows && !sRows.has(i)) continue;
     const s0 = [0.5, 0.75].map((p) => stationaryHonesty(p, N(100), SEED + 1, { sim }));
     const s1 = [0.5, 0.75].map((p) => stationaryHonesty(p, N(100), SEED + 1, { sim, lp: ITEM_GAIN }));
     let fl = 0, n = 0, rises = 0, below = 0;
