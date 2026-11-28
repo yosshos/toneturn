@@ -18,6 +18,12 @@ export interface ChangeEntry {
 /** Newest first. Keep entries short and player-facing. */
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.146.3',
+    date: '2026-11-28',
+    en: ['The playing level test can now reach every step of every section, so strong players are placed at the top levels (a long section may take one extra take when you keep playing cleanly)'],
+    he: ['מבחן רמת הנגינה מגיע עכשיו לכל שלב בכל חלק, כך שנגנים חזקים משובצים גם ברמות העליונות (בחלק ארוך ייתכן ניסיון נוסף אחד כשממשיכים לנגן נקי)'],
+  },
+  {
     version: '0.146.2',
     date: '2026-11-28',
     en: ['Very long staff lines (four octaves in sixteenths) no longer run off the end, the finger row on bass tab no longer overlaps the first number, and the new top-level texts are translated'],
