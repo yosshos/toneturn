@@ -72,6 +72,41 @@ const vfSpelled = (m: number, name: string | undefined, k: PitchClass | null, sh
   return `${name[0].toLowerCase()}${acc[0]}/${Math.round((m - acc[1] - NATURAL_PC[name[0]]) / 12) - 1}`;
 };
 
+type Box = { x: number; y: number; width: number; height: number };
+/** A box (SVG units) sticks out of the visible box (the viewBox) — it would be drawn cut. */
+export const outsideBox = (b: Box, v: Box, tol = 0.5): boolean => b.width > 0 && b.height > 0 && (b.y < v.y - tol || b.y + b.height > v.y + v.height + tol || b.x < v.x - tol || b.x + b.width > v.x + v.width + tol);
+/** A font size attribute in px ('10pt', '12px', '12'); null when unknown. */
+export const fontPx = (s: string | null | undefined): number | null => {
+  const m = /^\s*([\d.]+)\s*(pt|px)?\s*$/.exec(s ?? '');
+  return m ? Number(m[1]) * (m[2] === 'pt' ? 4 / 3 : 1) : null;
+};
+/**
+ * A label's inked box: across, the text's own box; up and down, from its baseline (`y`) to the digits' cap height — not
+ * the font box, whose empty descent band would hide a finger number that is fully readable.
+ */
+export const labelInk = (bb: Box, baseline: number, px: number | null): Box => (px ? { x: bb.x, y: baseline - 0.75 * px, width: bb.width, height: 0.8 * px } : bb);
+/**
+ * Owner 2026-11-28: a label under a note (a finger number: help only, never graded) that would be cut by the staff's
+ * box — the lowest ledger-line notes of a dense hands-together staff, cropped to fit one phone screen — is hidden
+ * instead. Runs after the box is final, so the box keeps its height; `visibility` keeps every other element in place.
+ */
+function hideClippedLabels(svg: SVGSVGElement): void {
+  const v = svg.viewBox?.baseVal;
+  if (!v || !(v.width > 0 && v.height > 0)) return;
+  svg.querySelectorAll<SVGGraphicsElement>('g.vf-annotation').forEach((g) => {
+    try {
+      const t = g.querySelector('text');
+      if (!t || typeof t.getBBox !== 'function') return;
+      if (outsideBox(labelInk(t.getBBox(), Number(t.getAttribute('y')), fontPx(t.getAttribute('font-size'))), v)) {
+        g.setAttribute('visibility', 'hidden');
+        g.setAttribute('data-clipped', '1');
+      }
+    } catch {
+      /* not laid out: leave it */
+    }
+  });
+}
+
 function useSvg(draw: (VF: VF, el: HTMLDivElement) => void | number[], deps: unknown[], fit = false) {
   const ref = useRef<HTMLDivElement>(null);
   const [failed, setFailed] = useState(false);
@@ -111,6 +146,7 @@ function useSvg(draw: (VF: VF, el: HTMLDivElement) => void | number[], deps: unk
               /* not laid out (hidden): keep the full box */
             }
           }
+          hideClippedLabels(svg);
         }
       })
       .catch(() => setFailed(true));
