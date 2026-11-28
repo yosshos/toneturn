@@ -618,6 +618,29 @@ export function stationaryHonesty(p: number, runs: number, seed: number, o: { st
   return { p, startTier: S, trueTier: trueT, finalRankMedian: quantile(finals, 0.5), finalRankP90: quantile(finals, 0.9), pAtFinalRankMedian: quantile(pFinal, 0.5), aboveTrueTier: above / runs, rises: rises.length, risesBelowHalf: below(rises), risesBelowHalfCat: below(risesCat), risesCatMedian: quantile(risesCat, 0.5), risesBelowHalfProbe: below(risesProbe), finalBelowHalf: fb / runs, finalBelowHalfProbe: fbp / runs, finalBelowHalfCat: fbc / runs, finalBelowHalfRested: fbr / runs, finalBelowHalfRestedTier: fbrt / runs, restedMedian: rested.length ? quantile(rested, 0.5) : NaN, anyFalseRise: anyF / runs, anyFalseRiseProbe: anyFp / runs, skipsPerLearner: skips / runs, falseRisesPractisedOk: falsePract.filter((x) => x >= 0.5).length / Math.max(1, falsePract.length), falseRisesPractisedMedian: falsePract.length ? quantile(falsePract, 0.5) : NaN, passes: cellPs.length, passesCellBelowHalf: below(cellPs), passesTierBelowHalf: below(tierPs) };
 }
 
+/** The ability sweep of round 19 #1: p at T2 from 0.5 to 0.9 in steps of 0.05. */
+export const SWEEP_PS = [0.5, 0.55, 0.6, 0.65, 0.7, 0.75, 0.8, 0.85, 0.9];
+
+export interface SweepReport {
+  rows: { p: number; primary: number; secondary: number; finalRankMedian: number; restedMedian: number }[];
+  /** The worst primary over the sweep, and where. */
+  worst: number;
+  worstP: number;
+}
+
+/**
+ * Round 19 #1: the v17 primary scored only at p 0.5 and 0.75 held there and failed between (p 0.65: 15–21 %). The
+ * stationary-honesty primary over a sweep of abilities (p at T2), with the worst point; the §9.1 target is on the worst.
+ */
+export function honestySweep(ps: number[], runs: number, seed: number, o: { cat?: AreaCatalogue; sim?: Partial<SimOptions>; lp?: Partial<LearnerParams> } = {}): SweepReport {
+  const rows = ps.map((p) => {
+    const r = stationaryHonesty(p, runs, seed, o);
+    return { p, primary: r.finalBelowHalfRested, secondary: r.finalBelowHalfProbe, finalRankMedian: r.finalRankMedian, restedMedian: r.restedMedian };
+  });
+  const w = rows.reduce((a, b) => (b.primary > a.primary ? b : a));
+  return { rows, worst: w.primary, worstP: w.p };
+}
+
 // ---------------------------------------------------------------- 8. H10: offered challenge tracks ability (round 17 review #2)
 
 export interface H10Week {
@@ -806,11 +829,20 @@ export function guardRepeatedTest(p: number, g: TierGuard, runs: number, seed: n
     let passed = false;
     let cellEff = 0;
     let dayEff = 0;
+    let run = 0;
+    let runDay = 0;
     for (let i = 0; i < last; i++) {
       if (i % 6 === 0) cellEff = normal(rng) * 0.7;
       if (i % 2 === 0) dayEff = normal(rng) * 0.8;
-      rec.push({ tier: 1, day: Math.floor(i / 2), cell: `c${Math.floor(i / 6)}`, clean: rng() < logistic(mu + cellEff + dayEff) });
-      const ok = tierGuardOk(rec, 1, 1, g);
+      const day = Math.floor(i / 2);
+      rec.push({ tier: 1, day, cell: `c${Math.floor(i / 6)}`, clean: rng() < logistic(mu + cellEff + dayEff) });
+      // v18 candidates: the guard must hold on consecutive tests (holdEvals) or over days (holdDays; 1 test per check here).
+      const raw = tierGuardOk(rec, 1, 1, g);
+      if (raw) {
+        if (run === 0) runDay = day;
+        run++;
+      } else run = 0;
+      const ok = raw && run >= (g.holdEvals ?? 1) && day - runDay >= (g.holdDays ?? 0);
       passed = passed || ok;
       const k = ns.indexOf(i + 1);
       if (k >= 0) {

@@ -186,6 +186,16 @@ export class ItemPassTracker {
   }
 }
 
+/**
+ * §1.4 / §1.6 merge downgrade (v18, round 19 #5): the cold take at `at`, downgraded to warm at merge, was a warm-first
+ * skip of its due check, so on replay it counts as a counting MISS (it enters the V1 share and resets a pending pair),
+ * never as nothing. Returns the take log for replay (`itemPassAt`); a pass that no longer replays is revoked by the caller
+ * under the 24 h rule.
+ */
+export function downgradeTakeAtMerge(takes: Take[], at: number): Take[] {
+  return takes.map((t) => (t.at === at && t.cold && t.firstColdOfDay ? { ...t, clean: false } : t));
+}
+
 /** §1.6 item pass over a whole take log (time order): the time of the pass, or null. */
 export function itemPassAt(takes: Take[], reset: ResetMode = 'anyCold', variant: PassVariant = DEFAULT_PASS_VARIANT, evidence: PassEvidence = DEFAULT_PASS_EVIDENCE, pool?: boolean[]): number | null {
   const tr = new ItemPassTracker(reset, variant, evidence, pool);

@@ -24,6 +24,8 @@ scripts/.measure-v16.mjs
 scripts/.measure-v16.log
 scripts/.measure-v17.mjs
 scripts/.measure-v17.log
+scripts/.measure-v18.mjs
+scripts/.measure-v18.log
 scripts/voice/.inventory.mjs
 scripts/voice/.inventory.log
 scripts/voice/.lines.json

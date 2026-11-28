@@ -71,6 +71,19 @@ export interface TierGuard {
    */
   persist?: number;
   /**
+   * v18 candidate (round 19 #1), alpha spending: the guard's miss allowance shrinks as its record grows. The confidence
+   * needed is 1 − (1 − conf) · min(1, (n0 / n)^k) for a record of n entries (raw count in the range), so a long record that
+   * is re-tested after every session pays for its many looks.
+   */
+  spend?: { n0: number; k: number; max?: number; waiveLooks?: boolean };
+  /**
+   * v18 candidates (round 19 #1), the guard must HOLD: on every evaluation for >= `holdDays` days (from the first
+   * evaluation of an unbroken passing run), or on >= `holdEvals` consecutive evaluations, before rank may rise on it. The
+   * simulator tracks the runs per tier (evaluated after every session) and passes them to `deriveRank` as `held`.
+   */
+  holdDays?: number;
+  holdEvals?: number;
+  /**
    * Candidate (v16 proposed fix, NOT a default): the guard reads only its newest `window` entries. The §1.7 design effect
    * counts raw entries per cell, so in an area with few cells (keyless, few keys) a long record inflates m_c without
    * bound while the recency weights cap the evidence, and P >= 0.9 becomes nearly unreachable (default: the whole record).
@@ -135,16 +148,23 @@ export interface TierGuard {
  * recency-weighted count (`weightedDeff`), bar 0.5, P >= 0.9, half-life 24 checks, >= 6 checks. Rank certifies mastery
  * of the tier's own exercises (cold passes on distinct days under V1 and this guard); transfer to unseen exercises is
  * measured separately (the reading / transfer areas and current form), never by rank.
+ * v18 (round 19 #1, a correction under H14): the sequential correction for the guard's repeated test — the miss allowance
+ * 0.1 shrinks with the record length n (raw entries at lo … t) as sqrt(24 / n) beyond one half-life, so P >= 0.9 up to
+ * 24 entries, 0.929 at 48, 0.95 at 96; waived where the record reads passed-cell looks (tiers with no fresh cell left,
+ * where it brought back keyless stalls and honesty was already within target).
  */
-export const TIER_GUARD: TierGuard = { bar: 0.5, conf: 0.9, halfLife: 24, minChecks: 6, weightedDeff: true };
+export const TIER_GUARD_V17: TierGuard = { bar: 0.5, conf: 0.9, halfLife: 24, minChecks: 6, weightedDeff: true };
+export const TIER_GUARD: TierGuard = { ...TIER_GUARD_V17, spend: { n0: 24, k: 0.5, waiveLooks: true } };
 /** The v16 guard (H14: P >= 0.9 with the raw-count design effect): a selectable variant since v17. */
 export const TIER_GUARD_RAW: TierGuard = { bar: 0.5, conf: 0.9, halfLife: 24, minChecks: 6 };
 /** The v15 guard (P >= 0.8, raw-count design effect): a selectable variant since v16. */
 export const TIER_GUARD_P80: TierGuard = { ...TIER_GUARD_RAW, conf: 0.8 };
 /** W1 at P >= 0.8 (a selectable variant, never a default). */
-export const TIER_GUARD_W1_P80: TierGuard = { ...TIER_GUARD, conf: 0.8 };
+export const TIER_GUARD_W1_P80: TierGuard = { ...TIER_GUARD_V17, conf: 0.8 };
 /** H8 with the tier guard (and the fresh-check re-offer it needs in the planner). The default rank rule. */
 export const RANK_GUARDED: RankOpts = { minTwoExercises: true, keysUnion: true, tierGuard: TIER_GUARD };
+/** H8 with the v17 guard (W1 at P >= 0.9, no v18 sequential correction): the round 19 "before". */
+export const RANK_GUARDED_V17: RankOpts = { minTwoExercises: true, keysUnion: true, tierGuard: TIER_GUARD_V17 };
 /** H8 with the v16 guard (P >= 0.9, raw design effect; variant). */
 export const RANK_GUARDED_RAW: RankOpts = { ...RANK_GUARDED, tierGuard: TIER_GUARD_RAW };
 /** H8 with the v15 guard (P >= 0.8, raw design effect; variant). */
@@ -223,7 +243,8 @@ function guardRecordOk(w: CountingCheck[], g: TierGuard): boolean {
   // Σw / days < 1, and the formula would then claim negatively correlated checks and inflate n_eff above the weighted
   // count (with raw counts entries / days >= 1 always, so the floor changes nothing there).
   const deff = Math.max(g.noDeffFloor ? 0 : 1, designEffect(g.weightedDeff ? s + f : w.length, new Set(w.map((c) => c.day)).size, new Set(w.map((c) => c.cell)).size));
-  return 1 - betaCdf(g.bar, 1 + s / deff, 1 + f / deff) >= g.conf;
+  const conf = g.spend && !(g.spend.waiveLooks && looks) ? Math.min(g.spend.max ?? 1, 1 - (1 - g.conf) * Math.min(1, Math.pow(g.spend.n0 / w.length, g.spend.k))) : g.conf;
+  return 1 - betaCdf(g.bar, 1 + s / deff, 1 + f / deff) >= conf;
 }
 
 /** Tiers that have ≥ 1 available exercise, ascending (§1.3 "non-empty tiers"; §1.7 empty tiers are skipped). */
@@ -301,7 +322,7 @@ export function guardLo(ex: Exercise[], t: number, ceiling: number, o: RankOpts 
   return r && r.downward ? r.lo : t;
 }
 
-export function deriveRank(ex: Exercise[], passes: PassRecord[], ceiling: number, o: RankOpts = DEFAULT_RANK, checks?: CountingCheck[]): number | null {
+export function deriveRank(ex: Exercise[], passes: PassRecord[], ceiling: number, o: RankOpts = DEFAULT_RANK, checks?: CountingCheck[], held?: (t: number) => boolean): number | null {
   const counting = passes.filter((p) => p.countsForRank !== false);
   const tiers = nonEmptyTiers(ex);
   for (let i = tiers.length - 1; i >= 0; i--) {
@@ -319,6 +340,8 @@ export function deriveRank(ex: Exercise[], passes: PassRecord[], ceiling: number
     const keys = new Set(above.filter((p) => p.key !== null).map((p) => p.key));
     if (keys.size < needKeys) continue;
     if (o.tierGuard && checks && !tierGuardOk(checks, lo, t, o.tierGuard)) continue;
+    // v18 candidates: the guard has held long enough (holdDays / holdEvals; tracked by the caller).
+    if (o.tierGuard && checks && held && (o.tierGuard.holdDays || o.tierGuard.holdEvals) && !held(t)) continue;
     return t;
   }
   return null;
@@ -359,9 +382,9 @@ export const RANK_V12: RankOpts = { minTwoExercises: false, keysUnion: false };
 export const DEFAULT_RANK: RankOpts = RANK_GUARDED;
 
 /** §1.7 rank = max(rankHW, derived): never falls. Returns the new high-water. */
-export function updateRankHW(ex: Exercise[], passes: PassRecord[], placedTier: number, rankHW: number | null, o: RankOpts = DEFAULT_RANK, checks?: CountingCheck[]): number | null {
+export function updateRankHW(ex: Exercise[], passes: PassRecord[], placedTier: number, rankHW: number | null, o: RankOpts = DEFAULT_RANK, checks?: CountingCheck[], held?: (t: number) => boolean): number | null {
   const ceiling = entryCeiling(ex, placedTier, rankHW, passedExerciseIds(passes));
-  const d = deriveRank(ex, passes, ceiling, o, checks);
+  const d = deriveRank(ex, passes, ceiling, o, checks, held);
   if (d === null) return rankHW;
   return rankHW === null ? d : Math.max(rankHW, d);
 }
@@ -370,17 +393,31 @@ export function updateRankHW(ex: Exercise[], passes: PassRecord[], placedTier: n
 export const MERGE_REDERIVE_HOURS = 24;
 
 /**
- * §1.4 merge downgrades (v16; owner 2026-11-28): a counting cold check downgraded to warm at merge leaves the guard's
- * record and the V1 share whatever its age (the caller removes it, and any pass it revoked, before calling). If the
- * last rank rise was set within MERGE_REDERIVE_HOURS of `now`, rankHW is re-derived from the pre-rise high-water
- * (`rankBefore`) and the merged record; it may fall back to rankBefore, never below it. An older rise stands. This is a
- * sync correction, not a drop from measurement or a break.
+ * §1.4 merge downgrades (v18, round 19 #5): a counting cold check downgraded to warm at merge means the cell was sounded
+ * (on another device) before its due cold check: by §1.6 that is a warm-first skip, so it stays in the guard record and the
+ * V1 share as a MISS (owner decision H15), whatever its age. Returns the record with that entry (the cell's check at `at`)
+ * turned into a skip miss; an entry not found leaves the record unchanged. (v16–v17 removed it, which made sync timing a
+ * way to stop optionally: play the check offline, sync the earlier warm take only when the check went badly.)
+ */
+export function downgradeCheckAtMerge(record: CountingCheck[], cell: string, at: number): CountingCheck[] {
+  return record.map((c) => (c.cell === cell && c.at === at && c.kind !== 'skip' ? { ...c, clean: false, kind: 'skip' as const } : c));
+}
+
+/**
+ * §1.4 merge downgrades (v16; owner 2026-11-28, H16; v18 two rises): after a merge downgrade (the check is a miss,
+ * `downgradeCheckAtMerge`; a pass it revoked is removed by the caller), if a rank rise was set within MERGE_REDERIVE_HOURS
+ * of `now`, rankHW is re-derived from the rank held before the EARLIEST rise inside that window and the merged record;
+ * it may fall back to that rank, never below it. Rises older than the window stand. A sync correction, not a drop from
+ * measurement or a break. `rises` (oldest first; each with the rank before it) supersedes `riseAt` / `rankBefore`.
  */
 export function rankAfterMergeDowngrade(
   ex: Exercise[], passes: PassRecord[], placedTier: number,
-  rank: { rankHW: number | null; rankBefore: number | null; riseAt: number | null },
+  rank: { rankHW: number | null; rankBefore?: number | null; riseAt?: number | null; rises?: { at: number; from: number | null }[] },
   now: number, o: RankOpts = DEFAULT_RANK, checks?: CountingCheck[],
 ): number | null {
-  if (rank.riseAt === null || now - rank.riseAt > MERGE_REDERIVE_HOURS) return rank.rankHW;
-  return updateRankHW(ex, passes, placedTier, rank.rankBefore, o, checks);
+  const rises = rank.rises ?? (rank.riseAt !== null && rank.riseAt !== undefined ? [{ at: rank.riseAt, from: rank.rankBefore ?? null }] : []);
+  const inWindow = rises.filter((r) => now - r.at <= MERGE_REDERIVE_HOURS);
+  if (!inWindow.length) return rank.rankHW;
+  const earliest = inWindow.reduce((a, b) => (b.at < a.at ? b : a));
+  return updateRankHW(ex, passes, placedTier, earliest.from, o, checks);
 }

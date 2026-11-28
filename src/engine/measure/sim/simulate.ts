@@ -17,7 +17,7 @@
 //   the guard record and the V1 share (`skipMiss`); `dayPicker` models learners who warm up first on bad days;
 // - H10 readiness is evidence-based and re-evaluated (`readyRule: 'evidence'`), the content edge needs `edgeMin` ready
 //   exercises and is capped at the entered top, and a struggling learner (estimated probe-band p of the target's working
-//   cells < 0.3 over 14 days) is exempt from the no-easier rule (`struggle`);
+//   cells < struggleP 0.25 over struggleDays 21 days, not rising) gets a step-down exempt from the no-easier rule (`struggle`);
 // - the guard reserve and re-offer test the guard on its real range lo … t (grouped-down ranges), the re-entry window
 //   ends per item at its first clean FSRS review, `offerNewKeys` is respected with the guard on, and lowered teacher
 //   targets (`teacherTarget`) give coverage-only passes and checks the guard never reads.
@@ -29,7 +29,7 @@ import { Learner, TEMPO_STEP, tempoDifficulty, type LearnerParams } from './lear
 import { initPlacement, isPlaced, nonTempoPlacementDay, tempoPlacementDay, type NonTempoMode, type PlacementState } from './placement';
 import { mulberry32, normal, randInt, type Rng } from './prng';
 import { DEFAULT_RANK, entryCeiling, guardLo, keysOf, nonEmptyTiers, passedExerciseIds, rankableTiers, tierGuardOk, updateRankHW, type CountingCheck, type Exercise, type PassRecord, type RankOpts } from './rank';
-import { betaQuantile, logistic, logit, quantile } from './stats';
+import { betaQuantile, logistic, logit, normalQuantile, quantile } from './stats';
 import { THRESHOLD, thresholdEstimate, type ColdTrial } from './threshold';
 
 export interface PlannerConfig {
@@ -80,6 +80,38 @@ export interface PlannerConfig {
   skipShareMax: number;
   skipWindowDays: number;
   /**
+   * v18 (round 19 #2, #6): when the skip-share gate is evaluated. 'sticky' (v18): once per unplayed due check, at the time
+   * of the skip (the share over the window ending with that skip, the skip itself included); the entry keeps that verdict
+   * for good. 'live' (v17, a bug): the current share switched every past unplayed check on or off at once, so 30 honest
+   * days erased a backlog of misses.
+   */
+  unplayedGate: 'sticky' | 'live';
+  /**
+   * v18 candidate (round 19 #2): the skip share exponentially weighted over all history, half-life in days (weight
+   * 0.5^(age / h) per due check offered and per skip); undefined = the plain share over the last `skipWindowDays`.
+   */
+  skipShareHalfLife?: number;
+  /**
+   * v18 (round 19 #2, #6, "offered"): a practice day on which the area was planned (it is in the day's session plan) but
+   * the learner never opened it logs that session's planned due checks (FSRS reviews, slot looks, working cells' counting
+   * checks) as unplayed. false = v17 (such a day logged nothing).
+   */
+  absentCounts: boolean;
+  /**
+   * v18 (round 19 #3): coldness per EXERCISE. A cold check, a look or a guard probe needs >= 1 h since any sounding take of
+   * the exercise in any key (guitar shapes move; the same fingering one fret away is warm). The planner defers a due cold
+   * take of an exercise sounded within the hour by another cell (it stays due; no skip, not unplayed), never plays two
+   * cells of one exercise in the same hour, and lets a working cell's counting check go first: reviews and slots skip
+   * exercises with a working cell in rotation. false = v17 (coldness per cell only).
+   */
+  exerciseCold: boolean;
+  /**
+   * v18 (round 19 #6) candidate, NOT the default: at a tier with no fresh cell left the guard reads only the passed-cell
+   * looks logged from the time the tier ran out of fresh cells. Default (false): every probe-band look of the tier's passed
+   * cells, including those logged before (retroactive; the look was a cold probe-band take either way).
+   */
+  looksFromExhaustion?: boolean;
+  /**
    * Alternative, NOT adopted (owner 2026-11-28, §17.4 question 2: a warm-first skip is always a miss): warm-first skips
    * count as misses only above the skip share (default false: always a miss). The skip share gates only unplayed due checks.
    */
@@ -124,9 +156,11 @@ export interface PlannerConfig {
   capFromRecord?: boolean;
 }
 
-export const DEFAULT_PLANNER: PlannerConfig = { practiceDaysPerWeek: 4, secondSessionProb: 0.15, workCellsPerSession: 4, warmTakesPerVisit: 4, confirmSlots: 2, sessionMinutes: 20, maxVisitsPerCell: 12, frontierWeight: 3, offerNewKeys: true, guardReserve: true, guardLooks: true, guardProbe: true, guardProbes: 3, skipMiss: true, unplayedMiss: true, skipShareMax: 0.2, skipWindowDays: 30, warmSkipGated: false, guardShelvedMiss: false, guardPerCell: Infinity };
+export const DEFAULT_PLANNER: PlannerConfig = { practiceDaysPerWeek: 4, secondSessionProb: 0.15, workCellsPerSession: 4, warmTakesPerVisit: 4, confirmSlots: 2, sessionMinutes: 20, maxVisitsPerCell: 12, frontierWeight: 3, offerNewKeys: true, guardReserve: true, guardLooks: true, guardProbe: true, guardProbes: 3, skipMiss: true, unplayedMiss: true, skipShareMax: 0.2, skipWindowDays: 30, unplayedGate: 'sticky', absentCounts: true, exerciseCold: true, warmSkipGated: false, guardShelvedMiss: false, guardPerCell: Infinity };
 /** The v14 guard planner (no keyless fix, no skip rule) for comparisons. */
 export const V14_GUARD_PLANNER: Partial<PlannerConfig> = { guardLooks: false, guardProbe: false, skipMiss: false, unplayedMiss: false };
+/** The v17 planner rules (round 19 "before"): the live skip-share gate, area-absent days log nothing, coldness per cell. */
+export const V17_PLANNER: Partial<PlannerConfig> = { unplayedGate: 'live', absentCounts: false, exerciseCold: false, skipShareMax: 0.2, skipShareHalfLife: undefined };
 
 /** The supply of looks (§1.7 "Supply and slots"; round 17 review #3). */
 export interface SupplyOpts {
@@ -181,8 +215,8 @@ export interface H10Opts {
   /**
    * v15: the struggle step-down: when the estimated probe-band p of the working cells at the last target tier, over the
    * last `struggleDays` days (≥ `struggleMin` cold takes), is < `struggleP`, the challenge point steps down one open tier
-   * (not below current form), at most once per `struggleDays`; the step holds (exempt from no-easier) until that tier
-   * shows readiness (≥ min(readyCount, available) exercises with a ready cell).
+   * (not below current form), at most once per `struggleDays`; the step holds (exempt from no-easier) until the capped
+   * tier's estimated probe-band p reaches `recoverP` (0.5); then it lifts one tier at a time (at most once per window).
    */
   struggle: boolean;
   struggleP: number;
@@ -192,23 +226,58 @@ export interface H10Opts {
   recoverP: number;
   /** No step-down while the estimate is rising (above the previous window's). */
   struggleTrend: boolean;
+  /**
+   * v18 (round 19 #4): the challenge point of a FIXED-TEMPO area follows the evidence, since the content tier is its only
+   * axis. Every session, from the edge-based target: while the tier's estimated probe-band p (the clean share of every
+   * cell's first cold take of the day at the tier over the last `ftDays` days, >= `ftMin` takes) is < `ftLow`, the target
+   * steps down one entered tier (not below current form; strengthen work in fresh keys there); otherwise, while it is
+   * >= `ftHigh`, the target steps up one entered tier. A target below the edge-based one is exempt from no-easier.
+   * Off in tempo areas (the tempo edge does this job there). false = v17.
+   */
+  ftControl: boolean;
+  ftLow: number;
+  ftHigh: number;
+  ftDays: number;
+  ftMin: number;
+  /**
+   * v18: while a step-down holds (this rule or the struggle rule), working cells above the target (1) or above the tier over
+   * it (2, the default) are set aside every session (resumable); 0 = none. In a fixed-tempo area new items also come only
+   * from the target and the tier over it, with the tier weights shared by each tier's exercises.
+   */
+  ftShelve: 0 | 1 | 2;
+  /** Explored in v18, NOT adopted: in a fixed-tempo area, working cells more than one tier below the target are set aside every session. */
+  ftShelveBelow?: boolean;
+  /** v18 (default 0.45): also step up when the tier above the target already shows an estimated p >= ftNext. */
+  ftNext?: number;
+  /** v18 (default true): new fixed-tempo items come only from the target and the tier over it; false = only while a step-down holds (measured: no difference in keyless stalls or harmony). */
+  ftPoolAlways?: boolean;
+  /** Explored in v18, NOT adopted (default false): while a fixed-tempo step-down holds, the guard reserve does not reach above the tier over the target (it stalled a keyless-3 climb for 69 days and did not change harmony's numbers). */
+  ftHoldReserve?: boolean;
 }
 
-export const H10_OFF: H10Opts = { tempo: false, readiness: false, challenge: false, noEasier: false, startFrac: 0.7, readyCount: 2, wTarget: 6, wAbove: 2, wBelow: 0.5, readyRule: 'evidence', edgeMin: 1, struggle: false, struggleP: 0.25, struggleDays: 21, struggleMin: 8, recoverP: 0.5, struggleTrend: true };
+export const H10_OFF: H10Opts = { tempo: false, readiness: false, challenge: false, noEasier: false, startFrac: 0.7, readyCount: 2, wTarget: 6, wAbove: 2, wBelow: 0.5, readyRule: 'evidence', edgeMin: 1, struggle: false, struggleP: 0.25, struggleDays: 21, struggleMin: 8, recoverP: 0.5, struggleTrend: true, ftControl: false, ftLow: 0.45, ftHigh: 0.6, ftDays: 21, ftMin: 8, ftShelve: 2, ftNext: 0.45 };
 /** The tempo model with the v13 planner (the H10 baseline). */
 export const H10_BASELINE: H10Opts = { ...H10_OFF, tempo: true };
 /** H10 in full (§1.7a): the tempo model, readiness entry, the challenge point, the no-easier rule; v15 evidence readiness and the struggle exemption. */
-export const H10_ON: H10Opts = { ...H10_OFF, tempo: true, readiness: true, challenge: true, noEasier: true, struggle: true };
+export const H10_ON: H10Opts = { ...H10_OFF, tempo: true, readiness: true, challenge: true, noEasier: true, struggle: true, ftControl: true };
+/** H10 as in v17 (no fixed-tempo challenge control), for the round 19 "before" numbers. */
+export const H10_V17: H10Opts = { ...H10_ON, ftControl: false };
 /** H10 as in v14 (sticky readiness on one clean check, no struggle exemption): the round 18 ratchet, kept for comparison. */
-export const H10_V14: H10Opts = { ...H10_ON, readyRule: 'sticky', edgeMin: 1, struggle: false };
+export const H10_V14: H10Opts = { ...H10_ON, readyRule: 'sticky', edgeMin: 1, struggle: false, ftControl: false };
 /**
  * The default planner (owner 2026-11-28: H10 in full): H10_ON, with the tempo model only in tempo areas (a fixed-tempo
  * area such as harmony has no tempo axis). `h10: H10_OFF` gives the v13 planner.
  */
 export const h10Default = (cat: AreaCatalogue): H10Opts => ({ ...H10_ON, tempo: cat.tempo });
 
-/** Learner behaviour that games cold checks (round 18 #2). */
-export type DayPicker = 'warmFirst' | 'warmFirst20' | 'senseSkip' | 'careless' | 'quitter';
+/**
+ * Learner behaviour that games cold checks (round 18 #2; round 19 #2). The 'Q' pickers act on the worst `pickRate` share
+ * of practice days (day effect below that quantile): 'senseSkipQ' plays the first item and leaves the area; 'absentQ'
+ * practises other areas but never opens this one (the area was in the day's plan); 'appAbsentQ' does not practise at all
+ * (no session, nothing offered: the limitation, cold p is conditional on the days the learner practises). 'skipper' is
+ * the honest analogue of 'absentQ': the planned area is left out on a random 20 % of practice days.
+ */
+export type DayPicker = 'warmFirst' | 'warmFirst20' | 'senseSkip' | 'careless' | 'quitter' | 'senseSkipQ' | 'absentQ' | 'appAbsentQ' | 'skipper';
 
 export interface SimOptions {
   catalogue: AreaCatalogue;
@@ -259,6 +328,13 @@ export interface SimOptions {
    * plays the first planned item (cold, as planned) and then leaves the area.
    */
   dayPicker?: DayPicker;
+  /** The 'Q' day pickers' share of practice days (default 0.18, just under the v17 20 % gate). */
+  pickRate?: number;
+  /**
+   * Truth model (round 19 #3), not a rule: the probability that a take within 1 h of a sounding take of ANOTHER cell of
+   * the same exercise is effectively warm (shape / fingering transfer across keys). 0 = none (the default learner).
+   */
+  siblingTransfer?: number;
   /**
    * Lowered teacher targets: exerciseId → target as a fraction of the catalogue target (< 1). Those cells play at the
    * teacher target; their passes are coverage only and their checks never enter the guard (§1.7 teacher targets).
@@ -368,6 +444,10 @@ export interface SimResult {
   lookChecks: CountingCheck[];
   /** Skipped due checks (working cells) and looks (passed cells). */
   skips: number;
+  /** v18: every unplayed due check with its gate verdict (judged once, at the skip). */
+  unplayed: (CountingCheck & { look: boolean; miss: boolean })[];
+  /** The guard's record at the end of the run (what rank would read). */
+  record: CountingCheck[];
   /** Cells created (one per exercise × key at most). */
   cellCount: number;
   calib: Calib;
@@ -477,8 +557,31 @@ export function simulate(o: SimOptions): SimResult {
   const checks: CountingCheck[] = [];
   /** Probe-band cold looks of passed cells (first of the day per cell) and skipped due looks: read only at exhausted tiers. */
   const lookChecks: CountingCheck[] = [];
-  /** Due checks offered and not played (the learner left the area): misses only while the skip share is above the bar. */
-  const unplayed: CountingCheck[] = [];
+  /** Due checks offered and not played (the learner left the area): misses only when the skip share was above the bar. */
+  type Unplayed = CountingCheck & { look: boolean; miss: boolean };
+  const unplayed: Unplayed[] = [];
+  /** v18 #3: the last sounding take of each exercise (any key): its time and cell. */
+  const exSound = new Map<string, { at: number; cell: string }>();
+  const sibRng = mulberry32(o.seed ^ 0x5b1b);
+  const soundEx = (c: Cell, at: number) => exSound.set(c.ex.id, { at, cell: c.id });
+  /** Another cell of the exercise sounded within the hour. */
+  const exWarm = (c: Cell, now: number): boolean => {
+    const s = exSound.get(c.ex.id);
+    return !!s && s.cell !== c.id && now - s.at < 1;
+  };
+  /** v18 #3 rule: a due cold take of this cell must wait (another cell of its exercise sounded within the hour). */
+  const exBusy = (c: Cell, now: number): boolean => P.exerciseCold && exWarm(c, now);
+  /** Truth (siblingTransfer): this take is effectively warm from a sibling key played within the hour. */
+  const sibWarm = (c: Cell, now: number): boolean => !!o.siblingTransfer && exWarm(c, now) && sibRng() < o.siblingTransfer;
+  /** v18 #1 candidates: per tier, the current unbroken run of passing guard evaluations (first day, count). */
+  const holdRun = new Map<number, { day: number; evals: number }>();
+  /** v18 #4: every cell's first cold take of the day at the probe band, per tier (the fixed-tempo challenge estimate). */
+  const tierCold = new Map<number, { day: number; clean: boolean }[]>();
+  const logTierCold = (t: number, day: number, clean: boolean) => {
+    let xs = tierCold.get(t);
+    if (!xs) tierCold.set(t, (xs = []));
+    xs.push({ day, clean });
+  };
   /** Days of due checks offered, and of skipped ones (warm-first or unplayed), in order: the skip share. */
   const dueDays: number[] = [];
   const skipDays: number[] = [];
@@ -525,11 +628,16 @@ export function simulate(o: SimOptions): SimResult {
   const nextTier = (t: number): number | undefined => tiers.find((x) => x > t);
   /** v15: tiers with no fresh cell left: every available exercise × key there already has a cell (monotone, cached). */
   const exhaustedSet = new Set<number>();
+  /** When each tier was first found with no fresh cell left (hours; the start of that day). */
+  const exhaustedAt = new Map<number, number>();
   const exhausted = (t: number): boolean => {
     if (exhaustedSet.has(t)) return true;
     const es = ex.filter((e) => e.available && e.tier === t);
     const ok = es.length > 0 && es.every((e) => (e.keys > 0 ? keysOf(e).every((k) => cellByKey.has(cellKey(e.id, k))) : cellByKey.has(cellKey(e.id, null))));
-    if (ok) exhaustedSet.add(t);
+    if (ok) {
+      exhaustedSet.add(t);
+      exhaustedAt.set(t, lastDay * 24);
+    }
     return ok;
   };
   /** The guard's record: the counting checks, plus (v15) the passed cells' probe-band looks at tiers with no fresh cell left. */
@@ -542,18 +650,35 @@ export function simulate(o: SimOptions): SimResult {
   };
   const guardRecord0 = (): CountingCheck[] => {
     let rec = checks;
-    // Unplayed due checks are misses while the skip share over the last skipWindowDays exceeds skipShareMax.
-    const over = P.unplayedMiss && unplayed.length > 0 && skipShare(lastDay) > P.skipShareMax;
-    if (over) rec = mergeByTime(rec, unplayed.filter((u) => !(u as { look?: boolean }).look));
+    // Unplayed due checks are misses when the skip share exceeded skipShareMax: v18 judged once per entry at the time of the
+    // skip (sticky, `miss`); v17 ('live') by the current share, for every past entry at once.
+    const live = P.unplayedGate === 'live';
+    const over = P.unplayedMiss && unplayed.length > 0 && (live ? skipShare(lastDay) > P.skipShareMax : unplayed.some((u) => u.miss));
+    const isMiss = (u: Unplayed) => (live ? true : u.miss);
+    if (over) rec = mergeByTime(rec, unplayed.filter((u) => !u.look && isMiss(u)));
     if (!P.guardLooks || (!lookChecks.length && !over)) return rec;
     const ex0 = new Set(tiers.filter(exhausted));
     if (!ex0.size) return rec;
-    let extra = lookChecks.filter((l) => ex0.has(l.tier));
-    if (over) extra = mergeByTime(extra, unplayed.filter((u) => (u as { look?: boolean }).look && ex0.has(u.tier)));
+    // v18 #6: by default the looks logged before the tier ran out of fresh cells count too (retroactive); the candidate
+    // `looksFromExhaustion` reads only the looks from then on.
+    const fromEx = (l: CountingCheck) => !P.looksFromExhaustion || (l.at ?? 0) >= (exhaustedAt.get(l.tier) ?? 0);
+    let extra = lookChecks.filter((l) => ex0.has(l.tier) && fromEx(l));
+    if (over) extra = mergeByTime(extra, unplayed.filter((u) => u.look && isMiss(u) && ex0.has(u.tier)));
     return extra.length ? mergeByTime(rec, extra) : rec;
   };
-  /** The learner's skip share: skipped due checks (warmed up first, or offered and unplayed) over due checks offered, last window. */
+  /**
+   * The learner's skip share: skipped due checks (warmed up first, or offered and unplayed) over due checks offered, over
+   * the last skipWindowDays days (days > day − window, up to `day`), or exponentially weighted (skipShareHalfLife).
+   */
   const skipShare = (day: number): number => {
+    if (P.skipShareHalfLife !== undefined) {
+      const k = Math.log(2) / P.skipShareHalfLife;
+      let d = 0;
+      let s = 0;
+      for (const x of dueDays) if (x <= day) d += Math.exp(-k * (day - x));
+      for (const x of skipDays) if (x <= day) s += Math.exp(-k * (day - x));
+      return d ? s / d : 0;
+    }
     const from = day - P.skipWindowDays;
     let d = 0;
     let s = 0;
@@ -704,7 +829,10 @@ export function simulate(o: SimOptions): SimResult {
   for (let day = 0; day < o.days; day++) {
     lastDay = day;
     if (day % 7 === 0) week = weekPlan(rng, P.practiceDaysPerWeek);
-    const practice = week.has(day % 7) && !inBreak(day);
+    const dp0 = o.dayPicker;
+    const qCut = -normalQuantile(1 - (o.pickRate ?? 0.18)) * o.learner.sdDay;
+    // appAbsentQ: no session at all on the worst days (nothing offered, nothing logged: the limitation).
+    const practice = week.has(day % 7) && !inBreak(day) && !(dp0 === 'appAbsentQ' && learner.dayEffect(day) < qCut);
     let paceToday: number | null = null;
     let offeredPlaced = false;
     const placedToday: boolean[] = [];
@@ -720,16 +848,21 @@ export function simulate(o: SimOptions): SimResult {
       // The day picker's "bad day" (round 18 #2): the learner senses a below-average day.
       // warmDay: cells are warmed up before their due cold take; quitAfterFirst: the learner leaves the area after the first item played.
       const dp = o.dayPicker;
-      const randomDay = dp === 'careless' || dp === 'quitter' ? rng() < 0.2 : false;
+      const randomDay = dp === 'careless' || dp === 'quitter' || dp === 'skipper' ? rng() < 0.2 : false;
       // warmFirst20: a careful picker who warms up first only on the worst 20 % of days (day effect below its 20th percentile).
       const badDay = dp === 'warmFirst' || dp === 'senseSkip' ? learner.dayEffect(day) < 0 : dp === 'warmFirst20' ? learner.dayEffect(day) < -0.8416 * o.learner.sdDay : dp === 'careless' && randomDay;
-      const quitAfterFirst = (dp === 'senseSkip' && badDay) || (dp === 'quitter' && randomDay);
-      let quitArea = false;
+      const qDay = (dp === 'senseSkipQ' || dp === 'absentQ') && learner.dayEffect(day) < qCut;
+      const quitAfterFirst = (dp === 'senseSkip' && badDay) || (dp === 'quitter' && randomDay) || (dp === 'senseSkipQ' && qDay);
+      // The area is in today's plan but the learner never opens it (absentQ on its worst days, skipper on random days).
+      const absent = (dp === 'absentQ' && qDay) || (dp === 'skipper' && randomDay);
+      let quitArea = absent;
       /** A due check of this cell was offered and not played (the learner had left the area): logged, a miss only above the skip share. */
       const logUnplayed = (c: Cell, now: number, look: boolean) => {
         skipDays.push(day);
         skips++;
-        unplayed.push({ tier: c.ex.tier, day, cell: c.id, clean: false, at: now, kind: 'skip', countsForRank: c.tFrac >= 1, look } as CountingCheck & { look: boolean });
+        // v18: the gate is judged once, now, on the share over the window ending with this skip (sticky).
+        const miss = skipShare(day) > P.skipShareMax;
+        unplayed.push({ tier: c.ex.tier, day, cell: c.id, clean: false, at: now, kind: 'skip', countsForRank: c.tFrac >= 1, look, miss });
       };
       const start = 7 + rng() * 15;
       const sessions = [start];
@@ -740,6 +873,8 @@ export function simulate(o: SimOptions): SimResult {
        * was clean, or null when no cold take happened (a day picker warmed the cell up first, or has left the area).
        */
       const lookTake = (c: Cell, now: number, review: boolean): boolean | null => {
+        // v18 #3: another cell of the exercise sounded within the hour, so this cold take waits (stays due, not offered).
+        if (!quitArea && exBusy(c, now)) return null;
         const dueNow = c.lastColdDay !== day;
         if (dueNow) dueDays.push(day);
         if (quitArea) {
@@ -762,16 +897,18 @@ export function simulate(o: SimOptions): SimResult {
           }
           learner.take(c.ex.tier, c.id, day, c.visits, true, c.tFrac);
           c.lastSound = now;
+          soundEx(c, now);
           c.lastVisitDay = day;
           if (quitAfterFirst) quitArea = true;
           return null;
         }
         const cold = now - c.lastSound >= 1;
         const first = cold && c.lastColdDay !== day;
-        const clean = learner.take(c.ex.tier, c.id, day, c.visits, !cold, c.tFrac);
+        const clean = learner.take(c.ex.tier, c.id, day, c.visits, !cold || sibWarm(c, now), c.tFrac);
         if (first) {
           c.lastColdDay = day;
           c.probeLog.push({ day, clean });
+          logTierCold(c.ex.tier, day, clean);
           lookChecks.push({ tier: c.ex.tier, day, cell: c.id, clean, at: now, kind: 'look', countsForRank: c.tFrac >= 1, prior: c.visits });
           if (n1All && c.ex.tier === place.placedTier) {
             placedToday.push(clean);
@@ -788,12 +925,14 @@ export function simulate(o: SimOptions): SimResult {
           if (review && clean) c.reentryCleared = true;
         }
         c.lastSound = now;
+        soundEx(c, now);
         c.lastVisitDay = day;
         if (quitAfterFirst) quitArea = true;
         return clean;
       };
       for (const sh of sessions) {
-        if (quitArea) break;
+        // An area-absent day runs its first planned session only to log the due checks it offered (v18, absentCounts).
+        if (quitArea && !(absent && P.absentCounts && sh === sessions[0])) break;
         let now = day * 24 + sh;
         const passedSet = passedExerciseIds(passes);
         const capRank = P.capFromRecord && planRank !== null && (rankHW === null || planRank > rankHW) ? planRank : rankHW;
@@ -801,8 +940,12 @@ export function simulate(o: SimOptions): SimResult {
         const base = Math.max(place.placedTier, capRank ?? -Infinity);
         const top = enteredTop(ceiling, base);
         // FSRS reviews (supply.reviews): passed cells due today, most overdue first; each is a cold probe-band take.
+        // v18 #3: an exercise with a working cell in rotation gives its cold take to that cell's counting check; its passed
+        // cells' reviews and slot looks wait (they would warm the check, or be warmed by it).
+        const workEx = new Set(P.exerciseCold ? cells.filter((c) => !c.passed && !c.shelved).map((c) => c.ex.id) : []);
+        const lookable = (c: Cell, t: number) => !workEx.has(c.ex.id) && !exBusy(c, t);
         if (S.reviews) {
-          const due = cells.filter((c) => c.passed && c.due <= day && c.lastVisitDay !== day).sort((a, b) => a.due - b.due).slice(0, S.reviewsPerSession);
+          const due = cells.filter((c) => c.passed && c.due <= day && c.lastVisitDay !== day && lookable(c, now)).sort((a, b) => a.due - b.due).slice(0, S.reviewsPerSession);
           for (const c of due) {
             const clean = lookTake(c, now, true);
             if (clean !== null) {
@@ -815,7 +958,7 @@ export function simulate(o: SimOptions): SimResult {
         // Confirmation slots (§1.7): passed cells only, the main item's cold check first, a new exercise per slot.
         const cfTier = cfs.cf ?? 0;
         const conf = cells
-          .filter((c) => c.passed && c.lastVisitDay !== day)
+          .filter((c) => c.passed && c.lastVisitDay !== day && lookable(c, now))
           .map((c) => ({ c, s: (c.ex.tier >= cfTier ? 0 : 1000) + c.lastLookDay + rng() }))
           .sort((a, b) => a.s - b.s)
           .map((x) => x.c);
@@ -850,6 +993,8 @@ export function simulate(o: SimOptions): SimResult {
         let target = base;
         let exempt = false;
         let struggle = false;
+        /** v18 #4: the fixed-tempo step-down's target this session (strengthen work in fresh keys at and below it). */
+        let ftCap: number | null = null;
         if (X.challenge) {
           const edge = contentEdge(top);
           const entered = tiers.filter((t) => t <= top);
@@ -857,7 +1002,8 @@ export function simulate(o: SimOptions): SimResult {
           target = entered.find((t) => t >= edge && open(t)) ?? top;
           // v15 struggle: at most once per struggleDays, the challenge point steps one tier below the last target (a tier
           // with an unpassed exercise, or a passed one in a fresh key: strengthen work), never below current form.
-          const strOpen = (t: number) => open(t) || ex.some((e) => e.available && e.tier === t && hasFreshCell(e));
+          // v18: strengthen work also resumes a set-aside (shelved) cell of the tier, so a tier whose cells all exist stays open.
+          const strOpen = (t: number) => open(t) || ex.some((e) => e.available && e.tier === t && canOffer(e));
           if (X.struggle && day - lastStruggleDay >= X.struggleDays && lastTarget !== null) {
             const est = estAt(lastTarget, day);
             // With struggleTrend, a learner whose estimate rose since the window before is progressing, not struggling.
@@ -879,10 +1025,51 @@ export function simulate(o: SimOptions): SimResult {
               struggleCap = up === undefined || up >= target ? null : up;
             }
           }
+          // v18: a step-down never sits below current form (the struggle floor): once current form has risen past it, it ends.
+          if (struggleCap !== null && struggleCap < strFloor()) struggleCap = null;
           if (struggleCap !== null) target = Math.min(target, struggleCap);
+          // v18 #4: the fixed-tempo challenge point follows the tier's recent cold evidence (content is the only axis).
+          let ftDown = false;
+          if (X.ftControl && !X.tempo) {
+            const est = (t: number) => {
+              const xs = (tierCold.get(t) ?? []).filter((x) => x.day > day - X.ftDays);
+              return { n: xs.length, p: xs.length ? xs.filter((x) => x.clean).length / xs.length : NaN };
+            };
+            const edgeTarget = target;
+            // Harder tiers are never easier: the target sits below the LOWEST tier at or under it whose estimate is < ftLow
+            // (a tier without enough recent takes above such a tier is no better).
+            const low = entered.find((t) => t <= target && t >= strFloor() && (() => { const e = est(t); return e.n >= X.ftMin && e.p < X.ftLow; })());
+            if (low !== undefined) {
+              const below = [...entered].reverse().find((t) => t < low && t >= strFloor() && strOpen(t));
+              target = below ?? low;
+            }
+            if (target === edgeTarget) {
+              for (;;) {
+                const e = est(target);
+                const up = entered.find((t) => t > target && strOpen(t));
+                if (up === undefined) break;
+                // step up when the target tier is easy (>= ftHigh), or (ftNext) when the tier above already holds >= ftNext
+                const eu = X.ftNext !== undefined ? est(up) : { n: 0, p: NaN };
+                if (!(e.n >= X.ftMin && e.p >= X.ftHigh) && !(eu.n >= X.ftMin && eu.p >= (X.ftNext as number))) break;
+                target = up;
+              }
+            }
+            if (X.ftShelveBelow) {
+              const prev = [...entered].reverse().find((t) => t < target);
+              for (const c of cells) if (!c.passed && !c.shelved && prev !== undefined && c.ex.tier < prev) c.shelved = true;
+            }
+            ftDown = target < edgeTarget;
+            ftCap = ftDown ? target : null;
+            // While a step-down holds (this rule or the struggle rule), working cells above it are set aside every session
+            // (resumable), so in-progress cells left above the challenge point do not keep filling the visits.
+            if ((ftDown || struggleCap !== null) && X.ftShelve) {
+              const lim = X.ftShelve === 1 ? target : (nextTier(target) ?? target);
+              for (const c of cells) if (!c.passed && !c.shelved && c.ex.tier > lim) c.shelved = true;
+            }
+          }
           // Exempt from no-easier: re-entry, a slump or a placement drop since the last session, a struggle step-down, and
-          // (v15) a fall of the entered top because readiness evidence decayed.
-          exempt = reentry || lastSlumpDay >= lastTargetDay || lastDropDay >= lastTargetDay || struggle || struggleCap !== null || (lastTarget !== null && top < lastTarget);
+          // (v15) a fall of the entered top because readiness evidence decayed; (v18) a fixed-tempo step-down on evidence.
+          exempt = reentry || lastSlumpDay >= lastTargetDay || lastDropDay >= lastTargetDay || struggle || struggleCap !== null || (lastTarget !== null && top < lastTarget) || ftDown;
           if (X.noEasier && !exempt && lastTarget !== null) target = Math.max(target, Math.min(lastTarget, top));
           lastTarget = target;
           lastTargetDay = day;
@@ -892,12 +1079,21 @@ export function simulate(o: SimOptions): SimResult {
           fr.top = top;
           fr.target = target;
           fr.exempt = fr.exempt || exempt;
-          fr.struggle = fr.struggle || struggle || struggleCap !== null;
+          fr.struggle = fr.struggle || struggle || struggleCap !== null || ftCap !== null;
         }
         // Working cells: in-progress first (awaiting the cold pair), then new ones from the rotation.
-        const active = cells
+        let active = cells
           .filter((c) => !c.passed && !c.shelved && (o.onlyExercise === undefined || c.ex.id === o.onlyExercise))
           .sort((a, b) => Number(b.tracker.firstTargetAt !== null) - Number(a.tracker.firstTargetAt !== null) || a.lastVisitDay - b.lastVisitDay);
+        if (P.exerciseCold) {
+          // v18 #3: one cell per exercise per hour; a cell whose exercise another cell sounded within the hour waits.
+          const seen = new Set<string>();
+          active = active.filter((c) => {
+            if (seen.has(c.ex.id) || exBusy(c, now)) return false;
+            seen.add(c.ex.id);
+            return true;
+          });
+        }
         // §1.7 step 6: the fresh check the tier guard needs (one reserved slot while it fails at a tier holding a pass).
         const record = rankOpts.tierGuard ? guardRecord() : checks;
         const g = rankOpts.tierGuard;
@@ -905,6 +1101,9 @@ export function simulate(o: SimOptions): SimResult {
         let guardTier: number | undefined;
         if (g && P.guardReserve && o.onlyExercise === undefined) {
           guardTier = tiers.find((t) => t > (rankHW ?? -1) && t <= top && passes.some((p) => p.tier === t && p.countsForRank !== false) && guardFails(t));
+          // v18 #4 candidate (ftHoldReserve, not adopted): while a fixed-tempo step-down holds, the reserve does not reach above
+          // the tier over the challenge point.
+          if (guardTier !== undefined && X.ftControl && (X.ftHoldReserve ?? false) && !X.tempo && X.challenge && (ftCap !== null || struggleCap !== null) && guardTier > (nextTier(target) ?? target)) guardTier = undefined;
         }
         // (d) with probeEverySession: the probe slot is reserved every session the guard fails, even when working cells sit at its tier
         const probeAlways = !!P.freshProbe && !!P.probeEverySession && guardTier !== undefined && ex.some((e) => e.available && e.tier === guardTier && hasFreshCell(e));
@@ -935,6 +1134,7 @@ export function simulate(o: SimOptions): SimResult {
             const clean = learner.take(pc.ex.tier, pc.id, day, 0, false, probeF * pc.tFrac);
             checks.push({ tier: pc.ex.tier, day, cell: pc.id, clean, at: now, kind: 'probe', countsForRank: pc.tFrac >= 1, prior: 0, nth: 0 });
             pc.lastSound = now;
+            soundEx(pc, now);
             if (P.probeShelve) pc.shelved = true;
             now += 0.02;
           }
@@ -945,7 +1145,12 @@ export function simulate(o: SimOptions): SimResult {
         }
         let forceTier = reserve && !visit.some((c) => c.ex.tier === guardTier) ? guardTier : undefined;
         let forceFresh = reserveFresh;
-        const busyIds = () => new Set(visit.map((c) => c.ex.id).concat(active.map((c) => c.ex.id)));
+        const busyIds = () => {
+          const b = new Set(visit.map((c) => c.ex.id).concat(active.map((c) => c.ex.id)));
+          // v18 #3: an exercise sounded within the hour (a review, a slot look) gets no new cell now.
+          if (P.exerciseCold) for (const [id, s] of exSound) if (now - s.at < 1) b.add(id);
+          return b;
+        };
         while (visit.length < budget) {
           let pool: Exercise[];
           if (o.onlyExercise !== undefined) pool = ex.filter((e) => e.id === o.onlyExercise);
@@ -982,10 +1187,10 @@ export function simulate(o: SimOptions): SimResult {
             const busy = busyIds();
             pool = ex.filter((e) => e.available && e.tier <= top && !passedSet.has(e.id) && !busy.has(e.id));
             // v15 struggle step-down: strengthen work at the capped tier and below includes passed exercises in fresh keys.
-            if (struggleCap !== null) {
-              const cap = struggleCap;
+            if (struggleCap !== null || ftCap !== null) {
+              const cap = Math.min(struggleCap ?? Infinity, ftCap ?? Infinity);
               const fl = strFloor();
-              pool = pool.concat(ex.filter((e) => e.available && e.tier <= cap && e.tier >= fl && passedSet.has(e.id) && !busy.has(e.id) && hasFreshCell(e)));
+              pool = pool.concat(ex.filter((e) => e.available && e.tier <= cap && e.tier >= fl && passedSet.has(e.id) && !busy.has(e.id) && canOffer(e)));
             }
             if (rankOpts.tierGuard) {
               // With the tier guard, a passed exercise above rank comes back in a new key (a fresh cell is unbiased tier
@@ -1002,14 +1207,27 @@ export function simulate(o: SimOptions): SimResult {
             } else if (P.offerNewKeys) {
               pool = pool.concat(ex.filter((e) => e.available && e.keys > 0 && e.tier <= top && e.tier > (rankHW ?? -1) && passedSet.has(e.id) && !busy.has(e.id) && passKeysFrom(e.tier).size < 2));
             }
+            // v18 #4: in a fixed-tempo area, new items come from the challenge point and the tier above
+            // it only (the content tier is the only axis: an item two tiers above the target is never at the challenge point).
+            if (X.ftControl && !X.tempo && X.challenge && (X.ftPoolAlways ?? true)) {
+              const lim = nextTier(target) ?? target;
+              const near = pool.filter((e) => e.tier <= lim);
+              if (near.length) pool = near;
+            }
           }
           // Pick an exercise that can still be offered (a new key, or a shelved cell to resume).
           let c: Cell | null = null;
           let cand = [...new Set(pool)];
           while (!c && cand.length) {
             const tUp = nextTier(target);
+            const tw = (t: number) => (t === target ? X.wTarget : t === tUp ? X.wAbove : t < target ? X.wBelow : 1);
+            // v18 #4: in a fixed-tempo area the weights are per TIER (shared by its exercises), so a crowded tier above the
+            // challenge point (harmony: 11-17 exercises a tier) does not outweigh the target tier by its count.
+            const perTier = X.ftControl && !X.tempo;
+            const nAt = new Map<number, number>();
+            if (perTier) for (const x of cand) nAt.set(x.tier, (nAt.get(x.tier) ?? 0) + 1);
             const e = X.challenge
-              ? pickWeighted(rng, cand, (x) => (x.tier === target ? X.wTarget : x.tier === tUp ? X.wAbove : x.tier < target ? X.wBelow : 1))
+              ? pickWeighted(rng, cand, (x) => (perTier ? tw(x.tier) / (nAt.get(x.tier) as number) : tw(x.tier)))
               : pickWeighted(rng, cand, (x) => (x.tier > base ? P.frontierWeight : 1));
             if (!e) break;
             c = openCell(e);
@@ -1024,11 +1242,14 @@ export function simulate(o: SimOptions): SimResult {
           if (o.onlyExercise !== undefined) break;
         }
         for (const c of visit) {
+          // v18 #3: a cell whose exercise another cell sounded within the hour waits for a later session (no take now).
+          if (!quitArea && exBusy(c, now)) continue;
           if (c === probeCell && !quitArea) {
             // (d) the fresh-cell probe: one cold take at the probe band before any practice on the cell
             const clean = learner.take(c.ex.tier, c.id, day, 0, false, probeF * c.tFrac);
             checks.push({ tier: c.ex.tier, day, cell: c.id, clean, at: now, kind: 'probe', countsForRank: c.tFrac >= 1, prior: 0, nth: 0 });
             c.lastSound = now;
+            soundEx(c, now);
             now += 0.02;
           }
           const t = c.tempo;
@@ -1050,7 +1271,7 @@ export function simulate(o: SimOptions): SimResult {
             if (dueNow && P.warmSkipGated) {
               skips++;
               skipDays.push(day);
-              unplayed.push({ tier: c.ex.tier, day, cell: c.id, clean: false, at: now, kind: 'skip', countsForRank: c.tFrac >= 1, look: false } as CountingCheck & { look: boolean });
+              unplayed.push({ tier: c.ex.tier, day, cell: c.id, clean: false, at: now, kind: 'skip', countsForRank: c.tFrac >= 1, look: false, miss: skipShare(day) > P.skipShareMax });
             } else if (dueNow) {
               skips++;
               skipDays.push(day);
@@ -1063,8 +1284,9 @@ export function simulate(o: SimOptions): SimResult {
           const cold = !warmFirst && now - c.lastSound >= 1;
           const first = cold && c.lastColdDay !== day;
           if (first) c.lastColdDay = day;
-          const coldClean = learner.take(c.ex.tier, c.id, day, c.visits, !cold, fPlay);
+          const coldClean = learner.take(c.ex.tier, c.id, day, c.visits, !cold || sibWarm(c, now), fPlay);
           if (first && c.ex.tier === place.placedTier) placedToday.push(coldClean);
+          if (first && fCold >= PROBE - 1e-9) logTierCold(c.ex.tier, day, coldClean);
           c.tracker.add({ at: now, day, clean: coldClean, cold, firstColdOfDay: first, atTarget: fCold >= PROBE - 1e-9 });
           if (c.tracker.lastCounting) {
             if (c.counted < P.guardPerCell) checks.push({ tier: c.ex.tier, day, cell: c.id, clean: coldClean, at: now, kind: 'check', countsForRank: c.tFrac >= 1, prior: c.visits, nth: c.counted });
@@ -1120,6 +1342,7 @@ export function simulate(o: SimOptions): SimResult {
             t.provisional = est.provisional;
           }
           c.lastSound = now;
+          soundEx(c, now);
           c.lastVisitDay = day;
           c.visits++;
           c.visitsSince++;
@@ -1138,7 +1361,27 @@ export function simulate(o: SimOptions): SimResult {
         }
         learner.hours += P.sessionMinutes / 60;
         const before: number | null = rankHW;
-        rankHW = updateRankHW(ex, passes, place.placedTier, rankHW, rankOpts, rankOpts.tierGuard ? guardRecord() : checks);
+        // v18 candidates (round 19 #1): the guard must hold over days / consecutive evaluations; runs tracked per tier.
+        let held: ((t: number) => boolean) | undefined;
+        const gh = rankOpts.tierGuard;
+        if (gh && (gh.holdDays || gh.holdEvals)) {
+          const rec = guardRecord();
+          const ceil = entryCeiling(ex, place.placedTier, rankHW, passedExerciseIds(passes));
+          for (const t of tiers) {
+            if (t <= (rankHW ?? -1)) continue;
+            if (!tierGuardOk(rec, guardLo(ex, t, ceil, rankOpts), t, gh)) holdRun.delete(t);
+            else {
+              const h = holdRun.get(t);
+              if (h) h.evals++;
+              else holdRun.set(t, { day, evals: 1 });
+            }
+          }
+          held = (t) => {
+            const h = holdRun.get(t);
+            return !!h && (!gh.holdDays || day - h.day >= gh.holdDays) && (!gh.holdEvals || h.evals >= gh.holdEvals);
+          };
+        }
+        rankHW = updateRankHW(ex, passes, place.placedTier, rankHW, rankOpts, rankOpts.tierGuard ? guardRecord() : checks, held);
         if (P.capFromRecord && rankOpts.tierGuard?.confirm) {
           const plain = { ...rankOpts, tierGuard: { ...rankOpts.tierGuard, confirm: undefined } };
           planRank = updateRankHW(ex, passes, place.placedTier, planRank, plain, guardRecord().filter((c) => c.kind !== 'probe' && c.kind !== 'exhausted'));
@@ -1256,5 +1499,5 @@ export function simulate(o: SimOptions): SimResult {
     if (o.stopWhenRank !== undefined && rankHW !== null && rankHW >= o.stopWhenRank) break;
   }
   const finalTruth = rankHW === null ? null : { p: learner.trueTierP(rankHW, lastDay), pProbe: learner.trueTierP(rankHW, lastDay, probeF), pCat: catalogueP(rankHW, lastDay) };
-  return { passes, passTruth, rankDay, rankTruth, finalRank: rankHW, finalCf: cfs.cf, finalTruth, slumps, rises, placementDrops, finalPlaced: place.placedTier, longestStall, stallTier, looks, reviewLooks, checks, lookChecks, skips, cellCount: cells.length, calib, practiceDays, daily };
+  return { passes, passTruth, rankDay, rankTruth, finalRank: rankHW, finalCf: cfs.cf, finalTruth, slumps, rises, placementDrops, finalPlaced: place.placedTier, longestStall, stallTier, looks, reviewLooks, checks, lookChecks, skips, unplayed, record: rankOpts.tierGuard ? guardRecord() : checks, cellCount: cells.length, calib, practiceDays, daily };
 }
