@@ -4,7 +4,8 @@
 // posterior (§1.7). Pure.
 //
 // Defaults (owner 2026-11-28, SPEC-HOLISTIC-2 v14; v15 rule fixes of round 18): rank = H8 + the tier guard G
-// (RANK_GUARDED; v16: P >= 0.9, the v15 P >= 0.8 = RANK_GUARDED_P80; ungated H8 = RANK_FIX); supply = SHARED_SUPPLY (a per-session slot cap shared across areas + FSRS-review
+// (RANK_GUARDED; v17: W1 = the weighted design effect at P >= 0.9; the v16 raw design effect at P >= 0.9 = RANK_GUARDED_RAW,
+// the v15 P >= 0.8 = RANK_GUARDED_P80, W1 at P >= 0.8 = RANK_GUARDED_W1_P80; ungated H8 = RANK_FIX); supply = SHARED_SUPPLY (a per-session slot cap shared across areas + FSRS-review
 // looks; PER_AREA_SUPPLY = v13); the planner = H10 in full (readiness entry, challenge point, no-easier; the tempo model
 // in tempo areas; H10_OFF = v13).
 // v15 (round 18):

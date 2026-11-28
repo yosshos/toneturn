@@ -518,6 +518,17 @@ export interface StationaryReport {
   finalBelowHalf: number;
   finalBelowHalfProbe: number;
   finalBelowHalfCat: number;
+  /**
+   * v17 PRIMARY honesty metric (owner 2026-11-28, §17.4 option 1: rank certifies mastery of the tier's own exercises):
+   * per learner, the share whose final rank was certified on cells the learner did NOT master — the recency-weighted
+   * mean probe-band p of the cells behind the guard record at lo … t (each cell's own cold p, its cell effect and item
+   * practice included: pRecord), at the rise that set the final rank, is < 0.5. Target <= 10 %.
+   */
+  finalBelowHalfRested: number;
+  /** The same with the cells' cell effects averaged out (pPractised: tier p after each cell's item practice). */
+  finalBelowHalfRestedTier: number;
+  /** Median pRecord at the final rank's rise (learners with a rank). */
+  restedMedian: number;
   /** Per learner: the share with at least one rise at tier p < 0.5 (at target / at the probe band). */
   anyFalseRise: number;
   anyFalseRiseProbe: number;
@@ -562,6 +573,9 @@ export function stationaryHonesty(p: number, runs: number, seed: number, o: { st
   let fb = 0;
   let fbp = 0;
   let fbc = 0;
+  let fbr = 0;
+  let fbrt = 0;
+  const rested: number[] = [];
   let anyF = 0;
   let anyFp = 0;
   let skips = 0;
@@ -576,6 +590,15 @@ export function stationaryHonesty(p: number, runs: number, seed: number, o: { st
       if (res.finalTruth.p < 0.5) fb++;
       if (res.finalTruth.pProbe < 0.5) fbp++;
       if (res.finalTruth.pCat < 0.5) fbc++;
+      // the rise that set the final rank (rank only changes at a rise, each logged in rankTruth)
+      const last = res.rankTruth[res.rankTruth.length - 1];
+      if (last && last.tier === res.finalRank) {
+        if (Number.isFinite(last.pRecord)) {
+          rested.push(last.pRecord);
+          if (last.pRecord < 0.5) fbr++;
+        }
+        if (Number.isFinite(last.pPractised) && last.pPractised < 0.5) fbrt++;
+      }
     }
     if (res.rankTruth.some((u) => u.p < 0.5)) anyF++;
     if (res.rankTruth.some((u) => u.pProbe < 0.5)) anyFp++;
@@ -592,7 +615,7 @@ export function stationaryHonesty(p: number, runs: number, seed: number, o: { st
     }
   }
   const below = (xs: number[]) => xs.filter((x) => x < 0.5).length / Math.max(1, xs.length);
-  return { p, startTier: S, trueTier: trueT, finalRankMedian: quantile(finals, 0.5), finalRankP90: quantile(finals, 0.9), pAtFinalRankMedian: quantile(pFinal, 0.5), aboveTrueTier: above / runs, rises: rises.length, risesBelowHalf: below(rises), risesBelowHalfCat: below(risesCat), risesCatMedian: quantile(risesCat, 0.5), risesBelowHalfProbe: below(risesProbe), finalBelowHalf: fb / runs, finalBelowHalfProbe: fbp / runs, finalBelowHalfCat: fbc / runs, anyFalseRise: anyF / runs, anyFalseRiseProbe: anyFp / runs, skipsPerLearner: skips / runs, falseRisesPractisedOk: falsePract.filter((x) => x >= 0.5).length / Math.max(1, falsePract.length), falseRisesPractisedMedian: falsePract.length ? quantile(falsePract, 0.5) : NaN, passes: cellPs.length, passesCellBelowHalf: below(cellPs), passesTierBelowHalf: below(tierPs) };
+  return { p, startTier: S, trueTier: trueT, finalRankMedian: quantile(finals, 0.5), finalRankP90: quantile(finals, 0.9), pAtFinalRankMedian: quantile(pFinal, 0.5), aboveTrueTier: above / runs, rises: rises.length, risesBelowHalf: below(rises), risesBelowHalfCat: below(risesCat), risesCatMedian: quantile(risesCat, 0.5), risesBelowHalfProbe: below(risesProbe), finalBelowHalf: fb / runs, finalBelowHalfProbe: fbp / runs, finalBelowHalfCat: fbc / runs, finalBelowHalfRested: fbr / runs, finalBelowHalfRestedTier: fbrt / runs, restedMedian: rested.length ? quantile(rested, 0.5) : NaN, anyFalseRise: anyF / runs, anyFalseRiseProbe: anyFp / runs, skipsPerLearner: skips / runs, falseRisesPractisedOk: falsePract.filter((x) => x >= 0.5).length / Math.max(1, falsePract.length), falseRisesPractisedMedian: falsePract.length ? quantile(falsePract, 0.5) : NaN, passes: cellPs.length, passesCellBelowHalf: below(cellPs), passesTierBelowHalf: below(tierPs) };
 }
 
 // ---------------------------------------------------------------- 8. H10: offered challenge tracks ability (round 17 review #2)
