@@ -10,7 +10,7 @@ import {
   childSeed, DEFAULT_RANK, DEFAULT_SUPPLY, H10_OFF, h10Default, simulate, STEADY_LEARNER,
   DEFAULT_LEARNER, guardLo, h10Overshoot, H10_V14, ItemPassTracker, PENDING_MAX_DAYS, V14_GUARD_PLANNER, type CountingCheck,
   DEFAULT_PLANNER, MERGE_REDERIVE_HOURS, RANK_GUARDED_P80, rankAfterMergeDowngrade, TIER_GUARD_P80,
-  RANK_GUARDED_RAW, RANK_GUARDED_W1_P80, TIER_GUARD_RAW, TIER_GUARD_W1_P80,
+  RANK_GUARDED_RAW, RANK_GUARDED_W1_P80, TIER_GUARD_RAW, TIER_GUARD_W1_P80, rankableTiers, thetaForP,
 } from '../src/engine/measure/sim';
 const DEFAULT_LEARNER_FOR_TEST = { ...DEFAULT_LEARNER, rate: 0 };
 import { realCatalogues } from '../src/engine/measure/sim/realCatalogue';
@@ -773,6 +773,19 @@ describe('round 18 #3: H10 readiness and the challenge point', () => {
   }, 300000);
   // v16 (raw deff) failed this (0.58 at 20 learners; lag 0.53 at the v16 piano/harmony). v17 (W1) meets it at the report's
   // 60 learners (MEASURE-V17 section 4: 0.64, lag 0.42), so it is tested at that size.
+  // v17 (coordinator 2026-11-28): real areas are scored from their first non-empty tier (an area that starts well above the
+  // learner opens only through placement or the jazz-opening rules, §1.7a); from T0, piano/arpeggios (T3) and the line-jazz
+  // areas (T5) gave 0.54-0.68 under every guard (MEASURE-V17 4r, reported). The synthetic areas keep starting at T0.
+  it('H10 on the 13 real areas, learners from each area\'s first tier: slope >= 0.7, never above the + 2 cap, target never falls (report set-up, 60 learners)', () => {
+    for (const cat of [...realCatalogues('piano'), ...realCatalogues('guitar'), ...realCatalogues('bass')]) {
+      const first = rankableTiers(cat.exercises)[0];
+      const theta0 = thetaForP(0.6, first, STEADY_LEARNER());
+      const r = h10Study(cat.name, 60, SEED + 90, { cat, h10: { ...H10_ON, tempo: cat.tempo }, lp: { theta0 } });
+      expect(r.flatSlope, cat.name).toBeGreaterThanOrEqual(0.7);
+      expect(r.overCap, cat.name).toBe(0);
+      expect(r.targetFell, cat.name).toBe(0);
+    }
+  }, 900000);
   it('fixed-tempo areas: the flat-rank slope is >= 0.6 with the offer within 0.5 tier of ability (H17; report set-up, 60 learners)', () => {
     const r = h10Study('fixed', 60, SEED + 90, { cat: { ...defaultCatalogue(), name: 'fixed', tempo: false }, h10: { ...H10_ON, tempo: false } });
     expect(r.flatSlope).toBeGreaterThanOrEqual(0.6);

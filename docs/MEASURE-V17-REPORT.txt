@@ -69,6 +69,15 @@ The learners' tiers, fresh-cell p at target / at 0.95 x target: p 0.5: T2 0.50 /
 
 (1244 s)
 
+## 1x. The primary with item gain at a larger sample: 300 learners per row on new seeds (seed + 101), synthetic catalogue, same set-up as section 1
+Per learner, PRIMARY = final rank rests on cells at rested p < 0.5; standard error = sqrt(p (1 - p) / n); the 95 % interval = ± 1.96 SE.
+| rule | item gain | tier p at T2 | n | PRIMARY | SE | 95 % interval | secondary (fresh cell) |
+|---|---|---|---|---|---|---|---|
+| DEFAULT v17 (W1, P 0.9) | 0.3 / 10 takes | 0.5 | 300 | 3.0 % PASS | 1.0 % | 1.1 % – 4.9 % | 20.7 % |
+| DEFAULT v17 (W1, P 0.9) | 0.3 / 10 takes | 0.75 | 300 | 6.3 % PASS | 1.4 % | 3.6 % – 9.1 % | 40.3 % |
+
+(120 s)
+
 ## 1r. Stationary-learner honesty on the 13 real areas (p 0.75 at each area's 2nd non-empty tier; 30 learners per area; 365 days, 4 d/wk)
 Per learner: PRIMARY (rested cells) | rested, cell-averaged | SECONDARY (fresh cell). Pooled over the areas of an instrument and over all 13.
 | rule | item gain | piano (5) | guitar (5) | bass (3) | all 13: primary | all 13: rested cell-averaged | all 13: fresh cell | worst area on the primary |
@@ -313,50 +322,51 @@ Plateaued learners (rate 0, from scratch, tier p at T2 as given), last 90 of 365
 (357 s)
 
 ## 4r. H10 on the 13 real areas (every real area is a tempo area in the T7-T8 build, so the target is slope >= 0.7; no offer above the cap; no target fall)
-"from T0" = the section 4 set-up (tier p 0.6 at T0, placedTier 0), also in areas whose first tier is T3 or T5; "from the first tier" = tier p 0.6 at the area's first non-empty tier (the same +0.15 tiers per practice hour).
+SCORED (v17, coordinator 2026-11-28): "from the first tier" = tier p 0.6 at the area's first non-empty tier (+0.15 tiers per practice hour); an area that starts well above the learner opens only through placement or the jazz-opening rules (§1.7a).
+Reported only: "from T0" = the section 4 set-up (tier p 0.6 at T0, placedTier 0), also in areas whose first tier is T3 or T5. The synthetic areas (section 4) keep starting at T0.
 | area (first tier) | rule | start | flat-rank slope | windows | mean lag | target fell (non-exempt) | days above the +2 cap | median days to top rank |
 |---|---|---|---|---|---|---|---|---|
-| piano/scales (T1) | DEFAULT v17 (W1, P 0.9) | from T0 | 0.84 PASS | 739 | 0.99 | 0.0 % | 0 | 258.5 |
-| piano/scales (T1) | v16 (raw deff, P 0.9) | from T0 | 0.84 PASS | 781 | 0.99 | 0.0 % | 0 | 262 |
+| piano/scales (T1) | DEFAULT v17 (W1, P 0.9) | from T0 | 0.84 (reported) | 739 | 0.99 | 0.0 % | 0 | 258.5 |
+| piano/scales (T1) | v16 (raw deff, P 0.9) | from T0 | 0.84 (reported) | 781 | 0.99 | 0.0 % | 0 | 262 |
 | piano/scales (T1) | DEFAULT v17 (W1, P 0.9) | from the first tier | 0.85 PASS | 533 | 1.04 | 0.0 % | 0 | 225 |
-| piano/arpeggios (T3) | DEFAULT v17 (W1, P 0.9) | from T0 | 0.68 FAIL | 1103 | 0.96 | 0.0 % | 0 | 255.5 |
-| piano/arpeggios (T3) | v16 (raw deff, P 0.9) | from T0 | 0.68 FAIL | 1134 | 0.98 | 0.0 % | 0 | 261 |
+| piano/arpeggios (T3) | DEFAULT v17 (W1, P 0.9) | from T0 | 0.68 (reported) | 1103 | 0.96 | 0.0 % | 0 | 255.5 |
+| piano/arpeggios (T3) | v16 (raw deff, P 0.9) | from T0 | 0.68 (reported) | 1134 | 0.98 | 0.0 % | 0 | 261 |
 | piano/arpeggios (T3) | DEFAULT v17 (W1, P 0.9) | from the first tier | 0.79 PASS | 392 | 1.18 | 0.0 % | 0 | 167 |
-| piano/harmony (T0) | DEFAULT v17 (W1, P 0.9) | from T0 | 0.89 PASS | 640 | 1.28 | 0.0 % | 0 | 258 |
-| piano/harmony (T0) | v16 (raw deff, P 0.9) | from T0 | 0.92 PASS | 676 | 1.26 | 0.0 % | 0 | 263 |
+| piano/harmony (T0) | DEFAULT v17 (W1, P 0.9) | from T0 | 0.89 (reported) | 640 | 1.28 | 0.0 % | 0 | 258 |
+| piano/harmony (T0) | v16 (raw deff, P 0.9) | from T0 | 0.92 (reported) | 676 | 1.26 | 0.0 % | 0 | 263 |
 | piano/harmony (T0) | DEFAULT v17 (W1, P 0.9) | from the first tier | 0.89 PASS | 640 | 1.28 | 0.0 % | 0 | 258 |
-| piano/independence (T1) | DEFAULT v17 (W1, P 0.9) | from T0 | 0.81 PASS | 747 | 0.99 | 0.0 % | 0 | 255.5 |
-| piano/independence (T1) | v16 (raw deff, P 0.9) | from T0 | 0.75 PASS | 752 | 1.02 | 0.0 % | 0 | 256 |
+| piano/independence (T1) | DEFAULT v17 (W1, P 0.9) | from T0 | 0.81 (reported) | 747 | 0.99 | 0.0 % | 0 | 255.5 |
+| piano/independence (T1) | v16 (raw deff, P 0.9) | from T0 | 0.75 (reported) | 752 | 1.02 | 0.0 % | 0 | 256 |
 | piano/independence (T1) | DEFAULT v17 (W1, P 0.9) | from the first tier | 0.90 PASS | 542 | 1.05 | 0.0 % | 0 | 230 |
-| piano/line-jazz (T5) | DEFAULT v17 (W1, P 0.9) | from T0 | 0.54 FAIL | 1433 | 0.59 | 0.0 % | 0 | 263.5 |
-| piano/line-jazz (T5) | v16 (raw deff, P 0.9) | from T0 | 0.54 FAIL | 1471 | 0.59 | 0.0 % | 0 | 259 |
+| piano/line-jazz (T5) | DEFAULT v17 (W1, P 0.9) | from T0 | 0.54 (reported) | 1433 | 0.59 | 0.0 % | 0 | 263.5 |
+| piano/line-jazz (T5) | v16 (raw deff, P 0.9) | from T0 | 0.54 (reported) | 1471 | 0.59 | 0.0 % | 0 | 259 |
 | piano/line-jazz (T5) | DEFAULT v17 (W1, P 0.9) | from the first tier | 0.94 PASS | 202 | 1.12 | 0.0 % | 0 | 108.5 |
-| guitar/scales (T1) | DEFAULT v17 (W1, P 0.9) | from T0 | 0.79 PASS | 768 | 1.14 | 0.0 % | 0 | 261 |
-| guitar/scales (T1) | v16 (raw deff, P 0.9) | from T0 | 0.83 PASS | 809 | 1.12 | 0.0 % | 0 | 258.5 |
+| guitar/scales (T1) | DEFAULT v17 (W1, P 0.9) | from T0 | 0.79 (reported) | 768 | 1.14 | 0.0 % | 0 | 261 |
+| guitar/scales (T1) | v16 (raw deff, P 0.9) | from T0 | 0.83 (reported) | 809 | 1.12 | 0.0 % | 0 | 258.5 |
 | guitar/scales (T1) | DEFAULT v17 (W1, P 0.9) | from the first tier | 0.87 PASS | 602 | 1.16 | 0.0 % | 0 | 230 |
-| guitar/arpeggios (T2) | DEFAULT v17 (W1, P 0.9) | from T0 | 0.74 PASS | 933 | 0.95 | 0.0 % | 0 | 254.5 |
-| guitar/arpeggios (T2) | v16 (raw deff, P 0.9) | from T0 | 0.75 PASS | 989 | 0.96 | 0.0 % | 0 | 257.5 |
+| guitar/arpeggios (T2) | DEFAULT v17 (W1, P 0.9) | from T0 | 0.74 (reported) | 933 | 0.95 | 0.0 % | 0 | 254.5 |
+| guitar/arpeggios (T2) | v16 (raw deff, P 0.9) | from T0 | 0.75 (reported) | 989 | 0.96 | 0.0 % | 0 | 257.5 |
 | guitar/arpeggios (T2) | DEFAULT v17 (W1, P 0.9) | from the first tier | 0.82 PASS | 461 | 0.99 | 0.0 % | 0 | 191 |
-| guitar/harmony (T2) | DEFAULT v17 (W1, P 0.9) | from T0 | 0.75 PASS | 932 | 1.08 | 0.0 % | 0 | 259 |
-| guitar/harmony (T2) | v16 (raw deff, P 0.9) | from T0 | 0.72 PASS | 980 | 1.08 | 0.0 % | 0 | 259.5 |
+| guitar/harmony (T2) | DEFAULT v17 (W1, P 0.9) | from T0 | 0.75 (reported) | 932 | 1.08 | 0.0 % | 0 | 259 |
+| guitar/harmony (T2) | v16 (raw deff, P 0.9) | from T0 | 0.72 (reported) | 980 | 1.08 | 0.0 % | 0 | 259.5 |
 | guitar/harmony (T2) | DEFAULT v17 (W1, P 0.9) | from the first tier | 0.85 PASS | 517 | 1.22 | 0.0 % | 0 | 196.5 |
-| guitar/independence (T1) | DEFAULT v17 (W1, P 0.9) | from T0 | 0.77 PASS | 709 | 1.01 | 0.0 % | 0 | 263 |
-| guitar/independence (T1) | v16 (raw deff, P 0.9) | from T0 | 0.79 PASS | 746 | 1.03 | 0.0 % | 0 | 263 |
+| guitar/independence (T1) | DEFAULT v17 (W1, P 0.9) | from T0 | 0.77 (reported) | 709 | 1.01 | 0.0 % | 0 | 263 |
+| guitar/independence (T1) | v16 (raw deff, P 0.9) | from T0 | 0.79 (reported) | 746 | 1.03 | 0.0 % | 0 | 263 |
 | guitar/independence (T1) | DEFAULT v17 (W1, P 0.9) | from the first tier | 0.88 PASS | 573 | 1.03 | 0.0 % | 0 | 230.5 |
-| guitar/line-jazz (T5) | DEFAULT v17 (W1, P 0.9) | from T0 | 0.55 FAIL | 1449 | 0.52 | 0.0 % | 0 | 253 |
-| guitar/line-jazz (T5) | v16 (raw deff, P 0.9) | from T0 | 0.54 FAIL | 1486 | 0.54 | 0.0 % | 0 | 261 |
+| guitar/line-jazz (T5) | DEFAULT v17 (W1, P 0.9) | from T0 | 0.55 (reported) | 1449 | 0.52 | 0.0 % | 0 | 253 |
+| guitar/line-jazz (T5) | v16 (raw deff, P 0.9) | from T0 | 0.54 (reported) | 1486 | 0.54 | 0.0 % | 0 | 261 |
 | guitar/line-jazz (T5) | DEFAULT v17 (W1, P 0.9) | from the first tier | 0.92 PASS | 240 | 0.95 | 0.0 % | 0 | 102 |
-| bass/scales (T0) | DEFAULT v17 (W1, P 0.9) | from T0 | 0.86 PASS | 697 | 1.20 | 0.0 % | 0 | 260 |
-| bass/scales (T0) | v16 (raw deff, P 0.9) | from T0 | 0.91 PASS | 705 | 1.19 | 0.0 % | 0 | 261.5 |
+| bass/scales (T0) | DEFAULT v17 (W1, P 0.9) | from T0 | 0.86 (reported) | 697 | 1.20 | 0.0 % | 0 | 260 |
+| bass/scales (T0) | v16 (raw deff, P 0.9) | from T0 | 0.91 (reported) | 705 | 1.19 | 0.0 % | 0 | 261.5 |
 | bass/scales (T0) | DEFAULT v17 (W1, P 0.9) | from the first tier | 0.86 PASS | 697 | 1.20 | 0.0 % | 0 | 260 |
-| bass/arpeggios (T0) | DEFAULT v17 (W1, P 0.9) | from T0 | 0.91 PASS | 690 | 1.07 | 0.0 % | 0 | 255 |
-| bass/arpeggios (T0) | v16 (raw deff, P 0.9) | from T0 | 0.90 PASS | 719 | 1.08 | 0.0 % | 0 | 259 |
+| bass/arpeggios (T0) | DEFAULT v17 (W1, P 0.9) | from T0 | 0.91 (reported) | 690 | 1.07 | 0.0 % | 0 | 255 |
+| bass/arpeggios (T0) | v16 (raw deff, P 0.9) | from T0 | 0.90 (reported) | 719 | 1.08 | 0.0 % | 0 | 259 |
 | bass/arpeggios (T0) | DEFAULT v17 (W1, P 0.9) | from the first tier | 0.91 PASS | 690 | 1.07 | 0.0 % | 0 | 255 |
-| bass/walking (T0) | DEFAULT v17 (W1, P 0.9) | from T0 | 0.83 PASS | 632 | 1.05 | 0.0 % | 0 | 262 |
-| bass/walking (T0) | v16 (raw deff, P 0.9) | from T0 | 0.86 PASS | 691 | 1.07 | 0.0 % | 0 | 261 |
+| bass/walking (T0) | DEFAULT v17 (W1, P 0.9) | from T0 | 0.83 (reported) | 632 | 1.05 | 0.0 % | 0 | 262 |
+| bass/walking (T0) | v16 (raw deff, P 0.9) | from T0 | 0.86 (reported) | 691 | 1.07 | 0.0 % | 0 | 261 |
 | bass/walking (T0) | DEFAULT v17 (W1, P 0.9) | from the first tier | 0.83 PASS | 632 | 1.05 | 0.0 % | 0 | 262 |
 
-(557 s)
+(220 s)
 
 ## 5. Placement, gaming, teacher targets and minor rules on the v17 defaults
 - Tempo area: correctly placed corrected 0.0 % PASS; +2 corrected 100.0 % (median first drop day 10); +3 corrected 100.0 %; placed on an empty tier (+3, true T2) corrected 99.0 % (median day 9).

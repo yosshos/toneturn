@@ -14,7 +14,7 @@
 // on 3 areas). Every number quoted in SPEC-HOLISTIC-2 v17 §1 / §9.1 / §17.4 comes from it.
 // Usage: npm run measure-v17               (full precision)
 //        npm run measure-v17 -- --quick    (fewer runs)
-//        npm run measure-v17 -- --only=1,d (some sections: cat 1 1r 1g 1b 1braw k d 2 3 4 4r 5 6)
+//        npm run measure-v17 -- --only=1,d (some sections: cat 1 1x 1r 1g 1b 1braw k d 2 3 4 4r 5 6)
 import {
   climb, daysPerTier, rankableTiers, defaultCatalogue, gamingOneExercise, guardRepeatedTest, H10_ON, h10Overshoot, h10Study, PER_AREA_SUPPLY, placementRun, quantile, RANK_FIX, RANK_GUARDED_P80,
   RANK_GUARDED_RAW, RANK_GUARDED_W1_P80, repromotion, RHO_CELL, RHO_DAY, SHARED_SUPPLY, stationaryHonesty, STEADY_LEARNER, syntheticCatalogue, TIER_GUARD, TIER_GUARD_P80, TIER_GUARD_RAW,
@@ -119,6 +119,19 @@ if (want('1r')) {
     }
   }
   line('(piano / guitar / bass columns: primary / secondary)');
+}
+
+if (want('1x')) {
+  line('\n## 1x. The primary with item gain at a larger sample: 300 learners per row on new seeds (seed + 101), synthetic catalogue, same set-up as section 1');
+  line('Per learner, PRIMARY = final rank rests on cells at rested p < 0.5; standard error = sqrt(p (1 - p) / n); the 95 % interval = ± 1.96 SE.');
+  line('| rule | item gain | tier p at T2 | n | PRIMARY | SE | 95 % interval | secondary (fresh cell) |');
+  line('|---|---|---|---|---|---|---|---|');
+  const n = N(300);
+  for (const p of [0.5, 0.75]) {
+    const r = stationaryHonesty(p, n, SEED + 101, { lp: ITEM_GAIN });
+    const se = Math.sqrt((r.finalBelowHalfRested * (1 - r.finalBelowHalfRested)) / n);
+    line(`| ${NAME_DEF} | 0.3 / 10 takes | ${p} | ${n} | ${pct(r.finalBelowHalfRested)}${tgt(r.finalBelowHalfRested)} | ${pct(se)} | ${pct(Math.max(0, r.finalBelowHalfRested - 1.96 * se))} – ${pct(r.finalBelowHalfRested + 1.96 * se)} | ${pct(r.finalBelowHalfProbe)} |`);
+  }
 }
 
 if (want('1g')) {
@@ -321,7 +334,8 @@ if (want('4')) {
 
 if (want('4r')) {
   line('\n## 4r. H10 on the 13 real areas (every real area is a tempo area in the T7-T8 build, so the target is slope >= 0.7; no offer above the cap; no target fall)');
-  line('"from T0" = the section 4 set-up (tier p 0.6 at T0, placedTier 0), also in areas whose first tier is T3 or T5; "from the first tier" = tier p 0.6 at the area\'s first non-empty tier (the same +0.15 tiers per practice hour).');
+  line('SCORED (v17, coordinator 2026-11-28): "from the first tier" = tier p 0.6 at the area\'s first non-empty tier (+0.15 tiers per practice hour); an area that starts well above the learner opens only through placement or the jazz-opening rules (§1.7a).');
+  line('Reported only: "from T0" = the section 4 set-up (tier p 0.6 at T0, placedTier 0), also in areas whose first tier is T3 or T5. The synthetic areas (section 4) keep starting at T0.');
   line('| area (first tier) | rule | start | flat-rank slope | windows | mean lag | target fell (non-exempt) | days above the +2 cap | median days to top rank |');
   line('|---|---|---|---|---|---|---|---|---|');
   for (const cat of real) {
@@ -330,7 +344,8 @@ if (want('4r')) {
     for (const [rn, sim, start, lp] of [[NAME_DEF, {}, 'from T0', {}], [NAME_RAW, RAW, 'from T0', {}], [NAME_DEF, {}, 'from the first tier', lpFirst]] as [string, Partial<SimOptions>, string, Partial<typeof lpFirst>][]) {
       const r = h10Study(cat.name, N(60), SEED + 90, { h10: { ...H10_ON, tempo: cat.tempo }, cat, sim, lp });
       const ok = r.flatSlope >= 0.7 && r.overCap === 0 && r.targetFell === 0;
-      line(`| ${cat.name} (T${first}) | ${rn} | ${start} | ${r.flatSlope.toFixed(2)} ${ok ? 'PASS' : 'FAIL'} | ${r.flatWindows} | ${r.meanLag.toFixed(2)} | ${pct(r.targetFell)} | ${r.overCap} | ${r.medianDaysToTop} |`);
+      const mark = start === 'from the first tier' ? (ok ? ' PASS' : ' FAIL') : ' (reported)';
+      line(`| ${cat.name} (T${first}) | ${rn} | ${start} | ${r.flatSlope.toFixed(2)}${mark} | ${r.flatWindows} | ${r.meanLag.toFixed(2)} | ${pct(r.targetFell)} | ${r.overCap} | ${r.medianDaysToTop} |`);
     }
   }
 }
