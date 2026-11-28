@@ -210,3 +210,17 @@ describe('the interim cold rule (§9.8 item 7)', () => {
     expect(interimCold({ lastTakeAt: null, now, soundedToday: true })).toBe(false);
   });
 });
+
+describe('G9: input source', () => {
+  it('mic and not-comparable takes have no nl / xs and write no evidence', () => {
+    const d = scale(2);
+    const mic = tr(d, take(d), { src: 'mic' });
+    expect(mic.nl).toBeUndefined();
+    expect(mic.xs).toBeUndefined();
+    expect(rowsOfTrace(mic)).toEqual([]);
+    const nc = tr(d, take(d), { nc: true });
+    expect(nc.nl).toBeUndefined();
+    expect(nc.xs).toBeUndefined();
+    expect(rowsOfTrace(nc)).toEqual([]);
+  });
+});
