@@ -54,6 +54,20 @@ export function recordTrace(t: TakeTrace | null): Promise<unknown> {
   return chain;
 }
 
+/** SPEC-FINGERING §3.4: change one kept trace (the slip mark's Undo removes its label). Serialised with the writes. */
+export function patchTrace(at: string, id: string, fn: (t: TakeTrace) => TakeTrace): Promise<unknown> {
+  chain = chain
+    .then(async () => {
+      const cur = await loadTraces();
+      const k = cur.findIndex((t) => t.at === at && t.id === id);
+      if (k < 0) return;
+      cache = cur.map((t, i) => (i === k ? fn(t) : t));
+      await kv.set('list', cache);
+    })
+    .catch(() => {});
+  return chain;
+}
+
 /** All kept traces as a JSON text (calibration sessions; the owner's export). */
 export async function exportTraces(): Promise<string> {
   return JSON.stringify({ v: 1, exported: new Date().toISOString(), traces: await loadTraces() });

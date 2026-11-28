@@ -8,12 +8,20 @@ import { dailyMinutesOf } from '../engine/practiceSession';
 import { SONGBOOK } from '../content/songbook';
 import { COMMON_CHORDS, keyName as songKeyName, songFit } from '../engine/songChords';
 import { recordTakeAnalysis } from '../storage/analysis';
-import { recordTrace } from '../storage/takeTraces';
-import { recordFingerEvidence } from '../storage/fingerEvidence';
-import { soundedToday } from '../storage/fgDay';
+import { patchTrace, recordTrace } from '../storage/takeTraces';
+import { evidenceNow, loadEvidence, recordFingerEvidence } from '../storage/fingerEvidence';
+import { loadFgDay, patchFgDay, soundedToday } from '../storage/fgDay';
+import { loadShadow, loadZones, saveShadow } from '../storage/fgZones';
+import { addTrace, evidenceEligible } from '../engine/fingering/evidence';
+import { shadowStep } from '../engine/fingering/shadowRun';
+import { addLabel } from '../engine/fingering/shadow';
+import { answerZones, rangeFor, zoneOf, type Rep, type Zones } from '../engine/fingering/reportInput';
+import { keyLabel, LINE, slipNoted, type T2 as FgT2 } from '../engine/fingering/copy';
+import { ReportLine, SlipWatch } from './FingerReport';
+import { notesPerBeat as npbOf } from '../engine/drills/analyze';
 import { fingerCellKey, fingerSigs, inFingerScope } from '../engine/fingering/cell';
 import { cellLastTake, interimCold } from '../engine/fingering/cold';
-import { syncCalibTraces } from '../cloud/calibUpload';
+import { calibEnabled, syncCalibTraces } from '../cloud/calibUpload';
 import { setLastCoachLine } from '../storage/lastCoachLine';
 import { NOTHING, sessionTendency, takeTrace, type TakeKind, type TakeTrace } from '../engine/drills/tendency';
 import { CAL_PRESSES, calFromPresses, checkLevels, refineCal } from '../engine/drills/velCal';
@@ -1131,7 +1139,7 @@ function Hub({ lang, ds, settings, items, head, channelStrip, onFamily, onFamily
           </button>
         ))}
         {onVoice && (
-          <button role="radio" aria-checked={false} className="chip" onClick={onVoice} data-inst="voice">
+          <button role="radio" aria-checked={false} className="btn ghost small" onClick={onVoice} data-inst="voice">
             {lang === 'he' ? 'קול' : 'Voice'}
           </button>
         )}
@@ -1619,6 +1627,70 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
   const hfTimer = useRef<number | null>(null);
   const hfSpeech = useRef<AbortController | null>(null);
   const hfAction = useRef<(() => void) | null>(null);
+  // SPEC-FINGERING F2 / F3 shadow mode (§16.2): on a calibration account only (the server's flag), a neutral label
+  // question at the top straight take when its tempo is in a shadow unit's band, and the any-time slip mark. The take's
+  // trace is recorded once the window closes (with the answer). Every other account: nothing changes.
+  const [calibOn, setCalibOn] = useState(false);
+  useEffect(() => {
+    let live = true;
+    void calibEnabled().then((on) => {
+      if (!live || !on) return;
+      setCalibOn(true);
+      void loadEvidence();
+    });
+    return () => void (live = false);
+  }, []);
+  type FgAsk = { mode: 'shadow' | 'mark'; trace: TakeTrace; units: string[]; ht: boolean; hand?: 'R' | 'L'; zones: Zones; cell: string; key: number; minor: boolean; id: number };
+  const [fgAsk, setFgAsk] = useState<FgAsk | null>(null);
+  const [fgNote, setFgNote] = useState<{ line: FgT2; trace: TakeTrace } | null>(null);
+  /** The next count-in waits while a report window is open (§8.2) or a slip double press is under way. */
+  const fgHold = useRef<{ open: boolean; pending: (() => void) | null }>({ open: false, pending: null });
+  const fgRelease = () => {
+    fgHold.current.open = false;
+    const p = fgHold.current.pending;
+    fgHold.current.pending = null;
+    p?.();
+  };
+  const fgRecord = (t: TakeTrace) => void recordTrace(t).then(() => syncCalibTraces());
+  /** The answer (or none): label the shadow units and the trace, then record it. */
+  const fgClose = (a: FgAsk, rep: Rep | null, mark = false) => {
+    setFgAsk(null);
+    const t: TakeTrace = rep ? { ...a.trace, fg: { ...(a.trace.fg ?? { s: 'straight' }), rep, tp: mark ? 'mark' : 'shadow' } } : a.trace;
+    if (rep && !mark && a.units.length) saveShadow(addLabel(loadShadow(), a.units, { at: a.trace.at, rep, nps: a.trace.ioi > 0 ? 1000 / a.trace.ioi : 0 }));
+    if (!rep && !mark) patchFgDay((d) => ({ ...d, unanswered: d.unanswered + 1 }));
+    if (mark && rep) {
+      patchFgDay((d) => ({ ...d, marks: { ...d.marks, [a.cell]: true } }));
+      setFgNote({ line: slipNoted(rep === 'sR' ? 'R' : rep === 'sL' ? 'L' : null, keyLabel(a.key, a.minor)), trace: t });
+    }
+    fgRecord(t);
+    fgRelease();
+  };
+  // a pending trace is never lost when the run closes mid-window
+  const fgAskRef = useRef<FgAsk | null>(null);
+  fgAskRef.current = fgAsk;
+  useEffect(() => () => void (fgAskRef.current && fgRecord(fgAskRef.current.trace)), []); // eslint-disable-line react-hooks/exhaustive-deps
+  /** After a take on a calibration account: the shadow step, then a question, a slip watch, or nothing. */
+  const fgPlan = (t: TakeTrace, d: Drill): FgAsk | null => {
+    if (!t.fs || !t.cell || t.src !== 'midi' || t.vr || t.kind === 'fingering') return null;
+    const ev = evidenceNow();
+    if (!ev) return null;
+    const now = Date.now();
+    const fd = loadFgDay(now);
+    const st = shadowStep({ trace: t, store: addTrace(ev, t), state: loadShadow(), per: npbOf(d), day: fd.day, topToday: fd.top[t.cell] ?? 0, askedToday: !!fd.shadow[t.cell], rnd: Math.random });
+    saveShadow(st.state);
+    if (st.fired) t.fgShadow = st.fired;
+    const nps = t.ioi > 0 ? 1000 / t.ioi : 0;
+    if (t.verdict === 'clean' && evidenceEligible(t) && nps > (fd.top[t.cell] ?? 0)) patchFgDay((x) => ({ ...x, top: { ...x.top, [t.cell!]: nps } }), now);
+    const pitches = d.notes.map((n) => n.pitch);
+    const zones = answerZones(rangeFor(loadZones(), midi.opts.only ?? midi.devices[0] ?? 'MIDI', midi.opts.octave), { lo: Math.min(...pitches), hi: Math.max(...pitches) });
+    const base = { trace: t, ht: d.spec.hands === 'RL', hand: d.spec.hands === 'RL' ? undefined : d.spec.hands, zones, cell: t.cell, key: d.tonic?.key ?? d.spec.key, minor: !!(d.tonic?.minor ?? d.spec.minor), id: now };
+    if (st.ask.length) {
+      patchFgDay((x) => ({ ...x, asked: x.asked + 1, shadow: { ...x.shadow, [t.cell!]: true } }), now);
+      return { ...base, mode: 'shadow', units: st.ask };
+    }
+    if (!fd.marks[t.cell]) return { ...base, mode: 'mark', units: [] };
+    return null;
+  };
   const hfStop = () => {
     if (hfTimer.current) window.clearTimeout(hfTimer.current);
     hfTimer.current = null;
@@ -1645,7 +1717,9 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
           const a = hfAction.current;
           hfAction.current = null;
           setHf(null);
-          a?.();
+          // SPEC-FINGERING §8.2: an open report window holds the next count-in
+          if (fgHold.current.open) fgHold.current.pending = () => a?.();
+          else a?.();
         }, Math.max(0, COACH_REVIEW_MS - (performance.now() - t0)) + 300);
       });
   };
@@ -1691,6 +1765,41 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
   const [stageRes, setStageRes] = useState<{ m: TakeMetrics; stage: RubatoStage } | null>(null);
   /** §11.3: the last take's stretch band — one small line under the verdict (never hidden; comfort says how to stretch). */
   const [bandTip, setBandTip] = useState<TakeBand | null>(null);
+  // SPEC-FINGERING §8.2 / §3.4 (calibration accounts only): the report line under the verdict, or the slip watch, or the
+  // slip mark's end-line clause with Undo
+  const fgEl = fgAsk ? (
+    fgAsk.mode === 'shadow' ? (
+      <ReportLine key={fgAsk.id} lang={lang} ht={fgAsk.ht} hand={fgAsk.hand} zones={fgAsk.zones} midiOn={midi.enabled} onDone={(r) => fgClose(fgAsk, r)} />
+    ) : (
+      <SlipWatch
+        key={fgAsk.id}
+        zones={fgAsk.zones}
+        onMark={() => fgClose(fgAsk, fgAsk.ht ? 's?' : fgAsk.hand === 'R' ? 'sR' : 'sL', true)}
+        onEnd={() => fgClose(fgAsk, null, true)}
+        onBottom={(on) => (on ? (fgHold.current.open = true) : fgRelease())}
+      />
+    )
+  ) : fgNote ? (
+    <p className="fg-note" data-fg-note="1">
+      <span>{fgNote.line[lang]}</span>{' '}
+      <button
+        type="button"
+        className="btn ghost small"
+        onClick={() => {
+          const t = fgNote.trace;
+          patchFgDay((d) => ({ ...d, marks: { ...d.marks, [t.cell ?? '']: false } }));
+          void patchTrace(t.at, t.id, (x) => {
+            const { fg: _fg, ...rest } = x;
+            return rest;
+          });
+          setFgNote(null);
+        }}
+        data-fg-undo="1"
+      >
+        {LINE.undo[lang]}
+      </button>
+    </p>
+  ) : null;
   const bandEl = bandTip ? (
     <p className={`drill-band b-${bandTip.band}`} data-band={bandTip.band} data-band-reason={bandTip.reason}>
       {bandLine(bandTip)[lang]}
@@ -1722,7 +1831,7 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
   // The coach's one press (start) and its end page: a note does it too.
   useAnyNote(!!coach && (!cStarted || !!cLine?.end), () => (cLine?.end ? onEnd(count.current.takes, count.current.clean) : document.querySelector<HTMLButtonElement>('[data-coach-start]')?.click()));
   // A review waiting (hands-free paused, or off): a note = Next.
-  useAnyNote(!coach && !!drill && !!res && (!hf || hfPaused), () => go(i + 1, true));
+  useAnyNote(!coach && !!drill && !!res && (!hf || hfPaused) && fgAsk?.mode !== 'shadow', () => go(i + 1, true), undefined, { skip: (n) => !!fgAsk && zoneOf(n, fgAsk.zones) !== null });
   if (!drill)
     return (
       <section className="drill-result v-clean">
@@ -1774,9 +1883,16 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
     if (trace) {
       // the fingering evidence store (device only, eligible takes only)
       void recordFingerEvidence(trace);
-      // a calibration account sends it to the server too (a no-op for every other account)
-      void recordTrace(trace).then(() => syncCalibTraces());
       if (coach) cTraces.current.push(trace);
+      // SPEC-FINGERING shadow mode (calibration accounts only): a label question or the slip watch first, then the record
+      setFgNote(null);
+      const fa = calibOn ? fgPlan(trace, drill) : null;
+      if (fa) {
+        if (fa.mode === 'shadow') fgHold.current.open = true;
+        setFgAsk(fa);
+      }
+      // a calibration account sends it to the server too (a no-op for every other account)
+      else fgRecord(trace);
     }
     // BASS_AUDIT A4: a take counts toward the level only at the item's goal / the level's target tempo, never a "Slower" one.
     const st0 = stateOf(drill);
@@ -1879,6 +1995,11 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
   const coachGo = () => {
     if (!coach || !coachRef.current) return;
     cTimer.current = null;
+    // SPEC-FINGERING §8.2: the next count-in waits until the report window closes or is answered
+    if (fgHold.current.open) {
+      fgHold.current.pending = coachGo;
+      return;
+    }
     const t = coachTake(coach, coachRef.current, { ...items, ...local.current }, ds.keyOrder, freeOk);
     setCTake(t);
     setBpm(t.bpm);
@@ -2132,6 +2253,7 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
           {cLine ? cLine.line[lang] : cDemo ? (he ? 'מקשיבים קודם…' : 'Listen first…') : cs.ks && briefFor().open ? '' : announce({ ...cTake, stage }, lang)}
         </p>
         {cLine && !cLine.end && bandEl}
+        {cLine && !cLine.end && fgEl}
         <span className="coach-meta">{stepTx}</span>
         <span className="coach-btns">
           {cLine && !cLine.end && (
@@ -2292,6 +2414,7 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
   return (
     <div className="drill-run" data-drill={drill.itemId} onClickCapture={hfTakeOver}>
       {res && hfBar}
+      {res && fgEl}
       <div className="drill-goal tempo-ladder" data-tempo-step={stage ?? 'tempo'}>
         <span className="tl-count">
           <bdi dir="ltr">
@@ -2996,7 +3119,7 @@ function SongList({ lang, ds, onRun, known, onKnown }: { lang: Lang; ds: DrillSe
               </span>
               <span className="sd-parts">
                 {parts.map((p) => (
-                  <button key={p} className="chip" data-song={sg.id} data-part={p} onClick={() => onRun([songDrill(song, p, inst)])}>
+                  <button key={p} className="btn ghost small" data-song={sg.id} data-part={p} onClick={() => onRun([songDrill(song, p, inst)])}>
                     {PART_NAME[p][lang]}
                   </button>
                 ))}

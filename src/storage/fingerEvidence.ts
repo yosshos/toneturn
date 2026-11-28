@@ -22,6 +22,9 @@ export async function loadEvidence(): Promise<EvidenceStore> {
   return cache;
 }
 
+/** The store as loaded so far (null before the first load): the shadow step reads it synchronously. */
+export const evidenceNow = (): EvidenceStore | null => cache;
+
 /** Add one take's rows (serialised; a no-op for a take that is not evidence). */
 export function recordFingerEvidence(t: TakeTrace | null): Promise<unknown> {
   if (!t) return chain;

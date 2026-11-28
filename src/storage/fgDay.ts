@@ -18,6 +18,8 @@ export interface FgDay {
   played: Record<string, [string, number, number][]>;
   /** A cap visit already opened today (R10-1). */
   capVisit: Record<string, boolean>;
+  /** The cell's highest clean straight tempo today (nps): the top take (touch point 2, shadow labels). */
+  top: Record<string, number>;
 }
 
 const KEY = 'tt.fgDay';
@@ -28,7 +30,7 @@ export const localDay = (t = Date.now()): string => {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 };
 
-export const emptyFgDay = (day: string): FgDay => ({ day, unanswered: 0, asked: 0, sounded: {}, shadow: {}, marks: {}, played: {}, capVisit: {} });
+export const emptyFgDay = (day: string): FgDay => ({ day, unanswered: 0, asked: 0, sounded: {}, shadow: {}, marks: {}, played: {}, capVisit: {}, top: {} });
 
 let mem: FgDay | null = null;
 

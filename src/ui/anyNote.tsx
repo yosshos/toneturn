@@ -10,10 +10,12 @@ const IGNORED = new Set(['Tab', 'Escape', 'Shift', 'Control', 'Alt', 'Meta', 'Ca
 export const ANY_NOTE_ARM_MS = 700;
 
 /** While `on`, the first played note (or key) calls `fire` once. */
-export function useAnyNote(on: boolean, fire: () => void, armMs = ANY_NOTE_ARM_MS, opts: { keys?: boolean } = {}): void {
+export function useAnyNote(on: boolean, fire: () => void, armMs = ANY_NOTE_ARM_MS, opts: { keys?: boolean; /** SPEC-FINGERING §8.3: notes this returns true for never count (report zones) */ skip?: (note: number) => boolean } = {}): void {
   const keys = opts.keys !== false;
   const ref = useRef(fire);
   ref.current = fire;
+  const skipRef = useRef(opts.skip);
+  skipRef.current = opts.skip;
   useEffect(() => {
     if (!on) return;
     let armed = false;
@@ -24,7 +26,7 @@ export function useAnyNote(on: boolean, fire: () => void, armMs = ANY_NOTE_ARM_M
       done = true;
       ref.current();
     };
-    const offMidi = midi.onNote((_m, isOn) => void (isOn && go()));
+    const offMidi = midi.onNote((m, isOn) => void (isOn && !skipRef.current?.(m) && go()));
     const key = (e: KeyboardEvent) => {
       if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || IGNORED.has(e.key)) return;
       const el = e.target as HTMLElement | null;
