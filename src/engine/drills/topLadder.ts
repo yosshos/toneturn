@@ -1,0 +1,429 @@
+// The key ladders T0–T8 of docs/RESEARCH-TOP-TIERS.md v13 §4 (piano, guitar, bass), area by area, as data. Each entry is
+// one rung: its rows, its level, its content tier (`min`, the §1.2 placement), its nps rungs (`max`: one exercise per
+// tier min…max, scale / arpeggio rows only; bass `steps`: only the RSL tempo steps T2, T3, T5, T8), its pick and its
+// place in the Harris order (the rung order inside a tier is the order written here, §1.5).
+//
+// Rows: 'M' the major rows, 'm' the minor rows, 'b' both (one cell, one exercise). On every row the build admits only
+// the picked options whose tonality class fits it (tonality.ts: minor / pminor → minor rows, major → major rows, a mode
+// → the major rows as a view, neutral → both), so a 'b' rung of a mixed level splits by option, and today's minor-on-
+// major picks (g-harris-1 options 2 / 3, g-harris-2 option 2, b-barry-1 option 1) are gone. Tagged mode views (the
+// Aeolian at offset 9, the modes from the root, melodic minor, the minor 6th-dim) keep the rows they had and pick only
+// their mode. Pure data + small builders.
+
+import type { LevelDef } from './generate';
+import type { LadderArea } from './ladderAreas';
+import { tpDec } from './tpairDrills';
+
+type Spec = LevelDef['specs'][number];
+type Block = 'A' | 'S' | 'B' | 'C' | 'D' | 'E' | 'F' | 'G' | 'H' | 'R';
+export type RungRows = 'M' | 'm' | 'b';
+export type TopMode = 'aeolian' | 'melodic' | 'dorian' | 'phrygian' | 'lydian' | 'mixolydian' | 'locrian';
+
+/** One rung of the §4 tables. */
+export interface TopRung {
+  rows: RungRows;
+  fam: string;
+  id: string;
+  min: number;
+  /** nps rungs: one exercise per tier min…max (rows 4 / 7 / 9 of §1.5, and N15). */
+  max?: number;
+  /** Bass: the nps rungs only at these tiers (the RSL tempo steps), above the home tier. */
+  steps?: number[];
+  /** The rung stays open up to this tier (a form a later form replaces); default `max`, else for good. */
+  until?: number;
+  pick?: (sp: Spec) => boolean;
+  area: LadderArea;
+  block: Block;
+  jazz?: boolean;
+  mode?: TopMode;
+  tag?: string;
+  off?: number;
+  title?: { en: string; he: string };
+  /** A view of another row's cell (the bass major row's Aeolian = the minor row's natural minor, one exercise, §2.3): shown, not counted again. */
+  view?: true;
+  /** The bass standards: the key is an offset from the lead sheet, so the rung passes (row tonic − std.key) mod 12. */
+  std?: true;
+}
+
+const T = (en: string, he: string) => ({ en, he });
+const opt = (sp: Spec) => (sp as { option?: number }).option ?? 0;
+const kindOf = (sp: Spec) => String((sp as { kind: string }).kind);
+export const optIs = (...os: number[]) => (sp: Spec) => os.includes(opt(sp));
+export const kindIs = (re: RegExp) => (sp: Spec) => re.test(kindOf(sp));
+const scaleIs = (sc: string) => (sp: Spec) => (sp as { scale?: string }).scale === sc;
+const isMinorSp = (sp: Spec) => !!(sp as { minor?: boolean }).minor;
+const notMinor = (sp: Spec) => !isMinorSp(sp);
+const and = (...ps: ((sp: Spec) => boolean)[]) => (sp: Spec) => ps.every((p) => p(sp));
+const tpairOver = (ids: string[]) => (sp: Spec): boolean => ids.includes(tpDec(opt(sp)).c.id);
+/** The borrowing items' context forms (ii–V–I and turnaround: `bw-iivi*`, `bw-std*`) — the Harris order's step 6 (T8). */
+const ctx = kindIs(/^bw-(iivi|std)/);
+const notCtx = (sp: Spec) => !ctx(sp);
+
+const famOf = (id: string) => id.replace(/-\d+$/, '');
+const BLOCK_OF: Record<string, Block> = { scales: 'A', arpeggios: 'B', 'arp-nomax': 'B', harmony: 'E', independence: 'D', 'line-jazz': 'F', walking: 'E' };
+type X = Partial<Omit<TopRung, 'rows' | 'id' | 'min' | 'area'>>;
+type E = [RungRows, string, number, X?];
+const sec = (area: LadderArea, es: E[], dflt: X = {}): TopRung[] => es.map(([rows, id, min, x]) => ({ rows, fam: famOf(id), id, min, area, block: BLOCK_OF[area], ...dflt, ...(x ?? {}) }));
+const aeol = (x: X = {}): X => ({ mode: 'aeolian', tag: 'aeolian', off: 9, ...x });
+const view = (mode: TopMode, x: X = {}): X => ({ mode, tag: mode, ...x });
+const mel = (x: X = {}): X => ({ mode: 'melodic', tag: 'melodic', ...x });
+const scaleT = { one: T('the scale, one octave, each hand', 'הסולם, אוקטבה אחת, כל יד'), ht: T('the scale, hands together, parallel and contrary', 'הסולם, ידיים יחד, מקבילה ונגדית'), four: T('the scale, 4 octaves hands together', 'הסולם, 4 אוקטבות ידיים יחד'), pos: T('the scale in position', 'הסולם במצב'), all: T('the scale in all five positions', 'הסולם בכל חמשת המצבים'), two: T('the scale over two octaves', 'הסולם בשתי אוקטבות'), it: T('the scale', 'הסולם') };
+
+// ───────────────────────────── piano ─────────────────────────────
+
+const pianoScales = (): TopRung[] =>
+  sec('scales', [
+    ['M', 'scales-4', 2],
+    ['M', 'scales-8', 4, { max: 8, pick: notMinor }],
+    ['m', 'scales-13', 4],
+    ['M', 'control-8', 3],
+    ['M', 'scales-11', 3],
+    ['M', 'scales-17', 1, aeol({ max: 1, pick: scaleIs('natural'), title: scaleT.one })],
+    ['M', 'scales-18', 2, aeol({ max: 5, pick: scaleIs('natural'), title: scaleT.ht })],
+    ['M', 'scales-33', 6, aeol({ max: 8, pick: scaleIs('natural'), title: scaleT.four })],
+    ['M', 'scales-19', 4, view('dorian', { title: scaleT.it })],
+    ['M', 'scales-21', 4, view('mixolydian', { title: scaleT.it })],
+    ['M', 'scales-22', 4, view('lydian', { title: scaleT.it })],
+    ['M', 'scales-24', 5, view('phrygian', { title: scaleT.it })],
+    ['M', 'scales-26', 5, view('locrian', { title: scaleT.it })],
+    ['m', 'scales-18', 4, mel({ max: 5, pick: scaleIs('melodic'), title: scaleT.ht })],
+    ['m', 'scales-35', 5, mel()],
+    ['m', 'scales-33', 6, mel({ max: 8, pick: scaleIs('melodic'), title: scaleT.four })],
+    // T6–T8 (RCM L8–L10)
+    ['M', 'scales-10', 6, { max: 8 }],
+    ['m', 'scales-36', 6, { max: 8 }],
+    ['M', 'scales-32', 6, { max: 8 }],
+    ['M', 'scales-14', 6, { max: 8 }],
+  ]);
+
+const pianoArps = (): TopRung[] =>
+  sec('arpeggios', [
+    ['b', 'arpeggios-8', 3, { max: 5 }],
+    ['b', 'arpeggios-3', 3, { max: 5 }],
+    ['b', 'arpeggios-10', 3, { max: 6 }],
+    ['m', 'arpeggios-11', 3, { max: 6 }],
+    ['b', 'arpeggios-12', 4, { max: 8 }],
+    ['b', 'arpeggios-15', 4, { max: 8 }],
+    ['b', 'arpeggios-16', 4, { max: 8 }],
+    ['b', 'arpeggios-6', 4, { max: 7 }],
+    // N3: broken alternate-note four-note chords on I, V7, vii°7 (RCM L9–10)
+    ['b', 'arpeggios-17', 6, { max: 8 }],
+  ]);
+
+const pianoHarmony = (): TopRung[] => {
+  const s = (n: number, min: number, o: number, x: X = {}): E => [o === 7 ? 'm' : 'M', `k-sharm-${n}`, min, { pick: optIs(o), ...x }];
+  const harris = (n: number): E => ['b', `k-sharm-${n}`, 6, { pick: optIs(9, 10, 11, 12), tag: 'harris', jazz: true }];
+  return sec('harmony', [
+    // the spine (S, every session) and the first cadences
+    s(3, 0, 0, { block: 'S' }), s(7, 0, 0, { block: 'S' }), s(11, 1, 0, { block: 'S' }),
+    s(4, 0, 7, { block: 'S' }), s(8, 0, 7, { block: 'S' }), s(12, 1, 7, { block: 'S' }),
+    ['M', 'k-sharm-3', 1, aeol({ pick: optIs(5), block: 'S' })], ['M', 'k-sharm-7', 1, aeol({ pick: optIs(5), block: 'S' })], ['M', 'k-sharm-11', 1, aeol({ pick: optIs(5), block: 'S' })],
+    ['M', 'cadences-1', 0, { until: 1 }], ['M', 'cadences-2', 2, { until: 3 }],
+    ['m', 'cadences-3', 0, { until: 1, pick: isMinorSp }], ['m', 'cadences-7', 2, { until: 3, pick: isMinorSp }],
+    // T3 (moved from B, §1.5: degree sequences) and the gap fill
+    s(5, 3, 0), ['M', 'k-sharm-5', 3, aeol({ pick: optIs(5) })], s(6, 3, 7), s(45, 3, 0), s(46, 3, 7),
+    s(9, 3, 0), ['M', 'k-sharm-9', 3, aeol({ pick: optIs(5) })], s(10, 3, 7),
+    ['M', 'k-cadlib-1', 3], ['M', 'k-cadlib-2', 3], ['M', 'k-cadlib-3', 3],
+    // T4
+    s(13, 4, 0), ['M', 'k-sharm-13', 4, aeol({ pick: optIs(5) })], s(14, 4, 7), s(43, 4, 0), s(44, 4, 7),
+    ['M', 'k-sharm-11', 4, view('dorian', { pick: optIs(1), block: 'S' })], ['M', 'k-sharm-11', 4, view('mixolydian', { pick: optIs(4), block: 'S' })], ['M', 'k-sharm-11', 4, view('lydian', { pick: optIs(3), block: 'S' })],
+    ['M', 'k-sharm-11', 5, view('phrygian', { pick: optIs(2), block: 'S' })], ['M', 'k-sharm-11', 5, view('locrian', { pick: optIs(6), block: 'S' })],
+    ['m', 'k-sharm-4', 4, mel({ pick: optIs(8), block: 'S' })], ['m', 'k-sharm-8', 4, mel({ pick: optIs(8), block: 'S' })], ['m', 'k-sharm-12', 4, mel({ pick: optIs(8), block: 'S' })],
+    ['M', 'k-cadlib-6', 4, { pick: kindIs(/cad:ii-v-i~/) }], ['m', 'k-cadlib-6', 4, { pick: kindIs(/cad:m-ii-v-i~/) }],
+    // T5
+    s(15, 5, 0), ['M', 'k-sharm-15', 5, aeol({ pick: optIs(5) })], s(16, 5, 7), ['m', 'k-sharm-14', 5, mel({ pick: optIs(8) })], s(47, 5, 0), s(48, 5, 7),
+    ['M', 'k-dimcol-1', 5, { jazz: true }], ['b', 'k-harrisline-8', 5, { jazz: true }],
+    // T6: the 6th-dim harmonisation (arpeggiated → block → drop 2 → drop 3), moving inversions, then first borrowing
+    harris(12), harris(14), harris(16), harris(18),
+    ['m', 'k-sharm-16', 6, mel({ pick: optIs(8) })], s(17, 6, 0), s(18, 6, 7), ['b', 'k-sharm-35', 6, { jazz: true }],
+    ['M', 'k-sharm-19', 6], ['M', 'k-sharm-20', 6],
+    ['M', 'k-cadlib-23', 6, { pick: kindIs(/cad:ii-v-i~/) }], ['M', 'k-cadlib-24', 6, { pick: kindIs(/cad:ii-v-i~/) }], ['M', 'k-cadlib-26', 6, { pick: kindIs(/cad:ii-v-i~/) }],
+    ['b', 'k-harrisline-9', 6, { jazz: true }],
+    // T7: borrowing completed, the elevator, the moves
+    ['M', 'k-sharm-21', 7], ['M', 'k-sharm-23', 7, { pick: notCtx }], ['b', 'k-tpair-3', 7, { jazz: true }], ['M', 'k-sharm-22', 7], ['M', 'k-sharm-24', 7, { pick: notCtx }], ['M', 'k-sharm-25', 7, { pick: notCtx }], ['M', 'k-sharm-38', 7],
+    ['M', 'k-sharm-33', 7], ['m', 'k-sharm-40', 7], ['M', 'k-sharm-34', 7], ['M', 'k-sharm-37', 7], ['M', 'k-sharm-36', 7], ['b', 'k-sharm-41', 7],
+    ['M', 'k-cadlib-17', 7], ['M', 'k-cadlib-18', 7], ['M', 'k-cadlib-20', 7], ['M', 'k-cadlib-21', 7],
+    // T8: the 8 expressions, then in context
+    ['M', 'k-sharm-26', 8], ['M', 'k-sharm-39', 8], ['M', 'k-sharm-30', 8], ['M', 'k-sharm-31', 8],
+    ['M', 'k-sharm-23', 8, { pick: ctx, tag: 'ctx' }], ['M', 'k-sharm-24', 8, { pick: ctx, tag: 'ctx' }], ['M', 'k-sharm-25', 8, { pick: ctx, tag: 'ctx' }],
+    ['m', 'k-sharm-32', 8, { pick: optIs(0) }], ['M', 'k-sharm-42', 8],
+    ['M', 'k-cadlib-22', 8], ['M', 'k-reharm-8', 8], ['M', 'k-reharm-4', 8],
+  ]);
+};
+
+const pianoIndep = (): TopRung[] =>
+  sec('independence', [
+    ['M', 'k-keyx-5', 2], ['M', 'k-keyx-3', 3], ['M', 'k-keyx-1', 3], ['M', 'k-keyx-4', 3], ['M', 'k-keyx-2', 4],
+    ['M', 'fingers-15', 2], ['M', 'fingers-16', 4], ['M', 'fingers-17', 5], ['M', 'fingers-18', 6],
+    ['M', 'k-indep-1', 1], ['M', 'k-indep-3', 2], ['M', 'k-indep-6', 3], ['M', 'k-indep-7', 3],
+    ['M', 'advanced-1', 5], ['M', 'advanced-4', 6, { pick: optIs(0) }],
+    ['m', 'k-keyx-6', 3], ['m', 'k-keyx-7', 3],
+    ['m', 'k-indep-9', 1], ['m', 'k-indep-10', 2], ['m', 'k-indep-11', 3], ['m', 'k-indep-12', 3], ['m', 'advanced-9', 5],
+    // T4 and T6 fills (the 46-day T3→T4 transition on v15)
+    ['b', 'k-indep-4', 4], ['b', 'fingers-8', 4], ['b', 'k-indep-8', 6], ['b', 'fingers-10', 6],
+    // T7: octaves (÷ 0.63; the chromatic octaves fold into N15), polyrhythm, crossing / leaps, velocity, register jumps
+    ['b', 'advanced-3', 7, { pick: (sp) => !scaleIs('chromatic')(sp) }], ['b', 'advanced-6', 7], ['b', 'advanced-8', 7], ['b', 'fingers-13', 7], ['b', 'k-keyx-8', 7],
+    // N15: the chromatic scale in octaves, hands together (nps rungs T7–T8, §1.5 row 10's exception)
+    ['b', 'advanced-10', 7, { max: 8 }],
+    // T8: the RH generated line over a LH walking bass, polyrhythm with moving figures
+    ['b', 'k-indep-13', 8], ['b', 'advanced-11', 8],
+  ]);
+
+const pianoLines = (): TopRung[] =>
+  sec(
+    'line-jazz',
+    [
+      // T5: the 6th-dim scale, the ABCs, the first rules, the enclosure, the bebop-line ladder begins
+      ['b', 'harris-1', 5], ['b', 'k-tpair-1', 5, { pick: tpairOver(['lydian']) }],
+      ['b', 'k-modes-3', 5, { off: 7, title: T('the bebop dominant on the V, each hand, one and two octaves', 'ביבופ דומיננטי על ה־V, כל יד, אוקטבה ושתיים') }],
+      ['b', 'k-harrisline-2', 5], ['b', 'k-harrisline-6', 5], ['b', 'k-harrisline-3', 5], ['b', 'k-harrisline-7', 5], ['b', 'k-harrisline-4', 5],
+      ['b', 'harris-6', 5], ['b', 'k-bebop-1', 5], ['m', 'k-bebop-2', 5], ['b', 'k-bebop-3', 5],
+      // T6
+      ['b', 'k-tpair-2', 6, { pick: tpairOver(['ionian']) }], ['m', 'scales-31', 6, mel({ tag: 'm6dim', title: scaleT.it })], ['b', 'harris-26', 6],
+      ['b', 'k-harrisline-11', 6], ['m', 'k-harrisline-15', 6], ['b', 'k-harrisline-13', 6], ['b', 'k-harrisline-33', 6], ['b', 'k-harrisline-12', 6], ['m', 'k-harrisline-16', 6],
+      ['b', 'k-harrisline-10', 6], ['b', 'k-harrisline-14', 6], ['b', 'k-bebop-4', 6], ['b', 'k-bebop-5', 6],
+      // T7
+      ['b', 'k-harrisline-19', 7], ['b', 'k-harrisline-20', 7], ['b', 'k-harrisline-21', 7], ['b', 'k-harrisline-25', 7], ['b', 'k-harrisline-18', 7],
+      ['b', 'harris-15', 7], ['b', 'harris-19', 7], ['b', 'harris-20', 7], ['b', 'k-tpair-4', 7], ['b', 'k-tpair-5', 7], ['b', 'k-bebop-6', 7], ['b', 'k-bebop-7', 7],
+      // T8: lines at tempo, the expressions' scales, the pivot continued, the outlines, whole forms, comping while soloing
+      ['b', 'k-hlfast-1', 8], ['b', 'k-hlfast-2', 8], ['b', 'k-hlfast-3', 8], ['b', 'k-hlfast-4', 8],
+      ['b', 'k-sharm-27', 8], ['b', 'k-sharm-28', 8], ['b', 'k-sharm-29', 8], ['m', 'k-sharm-32', 8, { pick: optIs(1), tag: 'lines' }],
+      ['b', 'harris-21', 8], ['b', 'harris-22', 8], ['b', 'harris-23', 8], ['b', 'harris-24', 8], ['b', 'harris-17', 8], ['b', 'harris-18', 8], ['b', 'harris-16', 8],
+      ['b', 'k-tpair-11', 8], ['m', 'k-tpair-14', 8],
+      ['b', 'k-harrisline-30', 8], ['b', 'k-harrisline-35', 8], ['b', 'k-harrisline-34', 8], ['b', 'k-harrisline-28', 8],
+      ['b', 'k-bebop-9', 8], ['b', 'k-bebop-11', 8],
+    ],
+    { jazz: true },
+  );
+
+// ───────────────────────────── guitar ─────────────────────────────
+
+const guitarScales = (): TopRung[] =>
+  sec('scales', [
+    ['m', 'g-scales-1', 1, { max: 3 }],
+    ['M', 'g-scales-3', 1, { max: 4 }],
+    ['b', 'g-scales-12', 2, { max: 3 }],
+    ['M', 'g-harm-1', 2, { max: 4, pick: optIs(0) }],
+    ['b', 'g-scales-4', 3, { max: 5 }],
+    ['m', 'g-scales-2', 3, { max: 5 }],
+    ['b', 'g-scales-5', 4, { max: 6 }],
+    ['b', 'g-scales-8', 4, { max: 6 }],
+    ['M', 'g-scales-13', 4, aeol({ max: 6, pick: optIs(5), title: scaleT.pos })],
+    ['m', 'g-scales-13', 4, { max: 6, pick: optIs(7), title: T('Harmonic minor: the scale in position', 'מינור הרמוני: הסולם במצב') }],
+    ['b', 'g-picking-3', 5, { max: 7 }],
+    ['M', 'g-scales-14', 5, view('dorian', { max: 7, pick: optIs(1), title: scaleT.pos })],
+    ['M', 'g-scales-14', 5, view('mixolydian', { max: 7, pick: optIs(4), title: scaleT.pos })],
+    ['M', 'g-scales-16', 5, aeol({ max: 8, title: scaleT.all })],
+    ['m', 'g-scales-17', 5, { max: 8 }],
+    ['b', 'g-scales-11', 5, { max: 8 }],
+    ['M', 'g-scales-15', 6, view('lydian', { max: 8, pick: optIs(3), title: scaleT.pos })],
+    ['M', 'g-scales-15', 6, view('phrygian', { max: 8, pick: optIs(2), title: scaleT.pos })],
+    ['m', 'g-scales-15', 6, mel({ max: 8, pick: optIs(8), title: scaleT.pos })],
+    ['m', 'g-scales-18', 6, mel({ max: 8, title: scaleT.all })],
+    ['b', 'g-scales-9', 6, { max: 8 }],
+    ['b', 'g-scales-6', 6, { max: 8 }],
+    ['b', 'g-scales-10', 7, { max: 8 }],
+    ['M', 'g-scales-7', 7, view('locrian', { max: 8, pick: and(kindIs(/^mode$/), optIs(6)), title: scaleT.pos })],
+    ['b', 'g-scales-19', 7, { max: 8 }],
+    ['b', 'g-scales-20', 7, { max: 8 }],
+    ['b', 'g-scales-21', 7, { max: 8, pick: optIs(23), tag: 'dim', title: T('the diminished scale (whole-half), in position', 'הסולם המוקטן (טון-חצי), במצב') }],
+    ['b', 'g-speed-1', 8],
+  ]);
+
+const guitarArps = (): TopRung[] =>
+  sec('arpeggios', [
+    ['M', 'g-arps-1', 2, { max: 4, pick: notMinor }],
+    ['m', 'g-arps-1', 2, { max: 4, pick: isMinorSp }],
+    ['b', 'g-arps-2', 3, { max: 5 }],
+    ['b', 'g-arps-3', 4, { max: 6 }],
+    ['b', 'g-arps-4', 4, { max: 6 }],
+    ['b', 'g-arps-6', 5, { max: 8 }],
+    ['b', 'g-arps-7', 7, { max: 8 }],
+    ['b', 'g-arps-5', 7, { max: 8 }],
+    ['b', 'g-speed-3', 8],
+    ['b', 'g-speed-4', 8],
+  ]);
+
+const guitarHarmony = (): TopRung[] => {
+  const h = (n: number, min: number, o: number, x: X = {}): E => [o === 7 ? 'm' : 'M', `g-harm-${n}`, min, { pick: optIs(o), ...x }];
+  const cad = (n: number, min: number, minor: boolean): E => [minor ? 'm' : 'M', `g-cadlib-${n}`, min, { pick: kindIs(minor ? /^cad~m-ii-v-i~/ : /^cad~ii-v-i~/) }];
+  return sec('harmony', [
+    ['b', 'g-jblues-2', 2], ['b', 'g-jblues-3', 2], ['b', 'g-jblues-4', 2],
+    h(2, 3, 0, { block: 'S' }), ['M', 'g-jazz-1', 3], ['b', 'g-vl-1', 3],
+    h(2, 4, 7, { block: 'S' }), ['M', 'g-harm-2', 4, aeol({ pick: optIs(5), block: 'S' })],
+    h(4, 4, 0, { block: 'S' }), h(4, 4, 7, { block: 'S' }), ['M', 'g-harm-4', 4, aeol({ pick: optIs(5), block: 'S' })],
+    h(3, 4, 0), h(3, 4, 7), h(15, 4, 0), h(15, 4, 7),
+    h(6, 5, 0, { block: 'S' }), h(6, 5, 7, { block: 'S' }), ['M', 'g-harm-6', 5, aeol({ pick: optIs(5), block: 'S' })],
+    ['M', 'g-harm-6', 5, view('dorian', { pick: optIs(1), block: 'S' })], ['M', 'g-harm-6', 5, view('mixolydian', { pick: optIs(4), block: 'S' })],
+    cad(1, 5, false), cad(1, 5, true), h(5, 5, 0), ['b', 'g-vl-2', 5],
+    ['M', 'g-harm-6', 6, view('lydian', { pick: optIs(3), block: 'S' })], ['M', 'g-harm-6', 6, view('phrygian', { pick: optIs(2), block: 'S' })],
+    ['m', 'g-harm-2', 6, mel({ pick: optIs(8), block: 'S' })], ['m', 'g-harm-4', 6, mel({ pick: optIs(8), block: 'S' })], ['m', 'g-harm-6', 6, mel({ pick: optIs(8), block: 'S' })],
+    ['b', 'g-cadlib-2', 6], ['b', 'g-cadlib-3', 6], cad(4, 6, false), cad(4, 6, true), ['b', 'g-cadlib-5', 6],
+    h(7, 6, 0), h(14, 6, 0), h(14, 6, 7), h(16, 6, 0), h(16, 6, 7), ['b', 'g-vl-3', 6], ['b', 'g-harrisline-8', 6, { jazz: true }],
+    ['b', 'g-tpair-1', 6, { pick: tpairOver(['ionian', 'lydian']), jazz: true }], ['b', 'g-harris-2', 6, { jazz: true }],
+    // T7: g-harm-9 before the borrowing rungs; borrowing finishes before the expressions
+    ['M', 'g-harm-6', 7, view('locrian', { pick: optIs(6), block: 'S' })],
+    ['b', 'g-cadlib-6', 7], ['b', 'g-cadlib-7', 7], ['b', 'g-cadlib-8', 7], cad(9, 7, false),
+    h(8, 7, 0), ['b', 'g-harm-9', 7, { pick: (sp) => (kindOf(sp) === 'hl-d3' && opt(sp) === 0) || kindOf(sp) === 'hl-d24' }],
+    ['b', 'g-harm-10', 7], ['b', 'g-harm-11', 7], ['b', 'g-harm-13', 7, { pick: notCtx }], ['b', 'g-harm-12', 7, { pick: notCtx }],
+    ['b', 'g-harris-13', 7, { pick: kindIs(/^bw-(three|root)$/), jazz: true }], ['b', 'g-harris-7', 7, { jazz: true }],
+    // T8: the 8 expressions / moves, then in context
+    ['b', 'g-harris-11', 8, { jazz: true }], ['b', 'g-harris-12', 8, { pick: (sp) => kindOf(sp) !== 'sf-line', jazz: true }],
+    ['b', 'g-harm-12', 8, { pick: ctx, tag: 'ctx' }], ['b', 'g-harm-13', 8, { pick: ctx, tag: 'ctx' }],
+    ['b', 'g-harris-13', 8, { pick: (sp) => !kindIs(/^bw-(three|root)$/)(sp), tag: 'ctx', jazz: true }],
+    ['b', 'g-cadlib-10', 8], ['b', 'g-tpair-5', 8, { jazz: true }],
+    ['b', 'g-solojazz-1', 8, { jazz: true }], ['b', 'g-solojazz-2', 8, { jazz: true }], ['b', 'g-solojazz-3', 8, { jazz: true }],
+  ]);
+};
+
+const guitarIndep = (): TopRung[] =>
+  sec('independence', [
+    ['b', 'g-picking-1', 1], ['b', 'g-fretting-1', 1],
+    ['b', 'g-legato-1', 2], ['b', 'g-legato-2', 2], ['b', 'g-fretting-2', 2], ['b', 'g-fretting-3', 2], ['b', 'g-picking-2', 2],
+    ['b', 'g-fretting-4', 3], ['b', 'g-legato-3', 3], ['b', 'g-picking-11', 3],
+    ['b', 'g-picking-4', 4], ['b', 'g-legato-4', 4], ['b', 'g-fretting-6', 4],
+    ['b', 'g-fretting-5', 5], ['b', 'g-picking-10', 5], ['b', 'g-legato-9', 5],
+    ['b', 'g-legato-5', 6], ['b', 'g-picking-12', 6],
+    ['b', 'g-legato-7', 7], ['b', 'g-legato-10', 7], ['b', 'g-picking-13', 7],
+    ['b', 'g-speed-2', 8], ['b', 'g-speed-5', 8], ['b', 'g-fusion-2', 8],
+  ]);
+
+const guitarLines = (): TopRung[] =>
+  sec(
+    'line-jazz',
+    [
+      ['b', 'g-harris-1', 5], ['b', 'g-harrisline-10', 5], ['b', 'g-harrisline-3', 5], ['b', 'g-jazz-5', 5], ['b', 'g-bebop-6', 5],
+      ['b', 'g-tpair-2', 6], ['b', 'g-harrisline-1', 6], ['b', 'g-harrisline-2', 6], ['b', 'g-harrisline-4', 6], ['b', 'g-harris-3', 6],
+      ['b', 'g-scales-21', 7, { off: 7, pick: optIs(24), title: T('the bebop dominant on the V, in position', 'ביבופ דומיננטי על ה־V, במצב') }],
+      ['b', 'g-harrisline-6', 7], ['b', 'g-tpair-3', 7], ['b', 'g-tpair-4', 7],
+      ['b', 'g-harris-8', 7], ['b', 'g-harris-9', 7], ['b', 'g-harris-4', 7], ['b', 'g-harris-5', 7],
+      ['b', 'g-harrisline-7', 8], ['b', 'g-tpair-6', 8], ['m', 'g-tpair-7', 8], ['b', 'g-harris-10', 8],
+      ['b', 'g-hlfast-1', 8], ['b', 'g-hlfast-2', 8], ['b', 'g-hlfast-3', 8], ['b', 'g-hlfast-4', 8],
+      ['b', 'g-fusion-1', 8], ['b', 'g-fusion-3', 8], ['b', 'g-fusion-4', 8], ['b', 'g-fusion-5', 8],
+      ['b', 'g-harris-6', 8], ['b', 'g-harris-12', 8, { pick: (sp) => kindOf(sp) === 'sf-line', tag: 'lines' }],
+    ],
+    { jazz: true },
+  );
+
+// ───────────────────────────── bass ─────────────────────────────
+
+const bassScales = (): TopRung[] =>
+  sec('scales', [
+    // T0 (RSL Debut): the major scale (the warm-up), the minor pentatonic; chromatic, permutations, slides
+    ['M', 'b-scale-2', 0, { steps: [2, 3, 5] }],
+    ['m', 'b-scale-1', 0, { steps: [2, 3, 5], pick: optIs(8) }],
+    ['b', 'b-fret-1', 0], ['b', 'b-fret-2', 0], ['b', 'b-legato-1', 0],
+    // T1: natural minor (the minor rows; the major row's Aeolian is a view of it), the major pentatonic
+    ['m', 'b-scale-3', 1, { steps: [2, 3, 5], pick: optIs(5), title: T('Natural minor', 'מינור טבעי') }],
+    ['M', 'b-scale-3', 1, aeol({ pick: optIs(5), view: true, until: 6, title: scaleT.pos })],
+    ['M', 'b-scale-1', 1, { steps: [2, 3], pick: optIs(9) }],
+    ['b', 'b-fret-3', 1], ['b', 'b-legato-2', 1],
+    // T2 (G2–G3): the blues
+    ['b', 'b-scale-3', 2, { steps: [3, 5], pick: optIs(10), tag: 'blues', title: T('The blues scale', 'סולם הבלוז') }],
+    ['b', 'b-pluck-4', 2], ['b', 'b-fret-4', 2], ['b', 'b-pluck-5', 2],
+    // T3 (G4, 8ths)
+    ['M', 'b-scale-6', 3, { pick: optIs(1), tag: '4ths', title: T('The major scale in 4ths', 'הסולם המז׳ורי בקוורטות') }],
+    ['b', 'b-fret-7', 3], ['b', 'b-pluck-6', 3], ['b', 'b-pluck-10', 3],
+    // T4 (G5): harmonic minor
+    ['m', 'b-scale-7', 4, { steps: [5], pick: optIs(6), title: T('Harmonic minor', 'מינור הרמוני') }],
+    ['b', 'b-fret-8', 4], ['b', 'b-pluck-7', 4], ['b', 'b-pluck-11', 4], ['b', 'b-fret-6', 4],
+    // T5 (G6): Dorian / Mixolydian, the five pentatonic positions; the Harris scale language begins
+    ['M', 'b-scale-4', 5, view('dorian', { pick: optIs(1), title: scaleT.pos })],
+    ['M', 'b-scale-4', 5, view('mixolydian', { pick: optIs(4), title: scaleT.pos })],
+    ['m', 'b-scale-10', 5], ['m', 'b-scale-5', 5],
+    ['b', 'b-barry-1', 5, { jazz: true, block: 'F' }], ['b', 'b-harrisline-10', 5, { jazz: true, block: 'F' }], ['b', 'b-barry-3', 5, { jazz: true, block: 'F' }],
+    ['b', 'b-tpair-1', 5, { pick: tpairOver(['ionian', 'lydian']), jazz: true, block: 'F' }],
+    // T6 (G7): Lydian / Phrygian, melodic minor, the major scale over two octaves; rules before devices
+    ['M', 'b-scale-8', 6, view('lydian', { steps: [8], pick: optIs(3), title: scaleT.pos })],
+    ['M', 'b-scale-8', 6, view('phrygian', { steps: [8], pick: optIs(2), title: scaleT.pos })],
+    ['m', 'b-scale-7', 6, mel({ steps: [8], pick: optIs(7), title: scaleT.pos })],
+    ['b', 'b-fret-5', 6, { steps: [8] }],
+    ['b', 'b-tpair-2', 6, { pick: tpairOver(['ionian', 'lydian']), jazz: true, block: 'F' }],
+    ['b', 'b-harrisline-1', 6, { jazz: true, block: 'F' }], ['b', 'b-harrisline-3', 6, { jazz: true, block: 'F' }], ['b', 'b-harrisline-4', 6, { jazz: true, block: 'F' }],
+    ['b', 'b-barry-7', 6, { jazz: true, block: 'F' }], ['b', 'b-barry-8', 6, { jazz: true, block: 'F' }],
+    // T7 (G8): whole-tone / diminished / altered on V, natural minor over two octaves, Locrian, the bebop dominant on V
+    ['b', 'b-scale-9', 7, { steps: [8], off: 7, title: T('Whole-tone, diminished and altered on the V', 'טון שלם, מוקטן ואלטרד על ה־V') }],
+    ['m', 'b-scale-12', 7, { steps: [8], pick: optIs(0), title: T('Natural minor over two octaves', 'מינור טבעי בשתי אוקטבות') }],
+    ['M', 'b-scale-12', 7, aeol({ pick: optIs(0), view: true, title: scaleT.two })],
+    ['b', 'b-scale-13', 7, { pick: optIs(14, 15), title: T('Locrian and the diminished scale (whole-half)', 'לוקרי והסולם המוקטן (טון-חצי)') }],
+    ['b', 'b-scale-13', 7, { pick: optIs(27), off: 7, tag: 'onv', jazz: true, block: 'F', title: T('The bebop dominant on the V', 'ביבופ דומיננטי על ה־V') }],
+    ['b', 'b-harrisline-2', 7, { jazz: true, block: 'F' }], ['b', 'b-harrisline-6', 7, { jazz: true, block: 'F' }], ['b', 'b-harrisline-7', 7, { jazz: true, block: 'F' }],
+    ['b', 'b-barry-5', 7, { jazz: true, block: 'F' }], ['b', 'b-barry-6', 7, { jazz: true, block: 'F' }], ['b', 'b-tpair-3', 7, { jazz: true, block: 'F' }], ['b', 'b-tpair-4', 7, { jazz: true, block: 'F' }],
+    // T8 (diploma, beyond RSL): the melodic- / harmonic-minor modes, two-octave harmonic / melodic, Harris lines at tempo
+    ['b', 'b-scale-14', 8], ['b', 'b-scale-15', 8],
+    ['m', 'b-scale-12', 8, { pick: optIs(1, 2), tag: 'hm', title: T('Harmonic and melodic minor over two octaves', 'מינור הרמוני ומלודי בשתי אוקטבות') }],
+    ['m', 'b-tpair-5', 8, { jazz: true, block: 'F' }],
+    ['b', 'b-hlfast-1', 8, { jazz: true, block: 'F' }], ['b', 'b-hlfast-2', 8, { jazz: true, block: 'F' }], ['b', 'b-hlfast-3', 8, { jazz: true, block: 'F' }],
+  ]);
+
+const bassArps = (): TopRung[] => [
+  ...sec('arpeggios', [
+    ['b', 'b-chord-2', 0], ['b', 'b-chord-3', 0],
+    ['M', 'b-chord-4', 0, { steps: [2, 3], pick: notMinor }],
+    ['m', 'b-chord-4', 0, { steps: [2, 3], pick: isMinorSp }],
+    ['b', 'b-chord-5', 1, { steps: [2, 3], pick: optIs(1), tag: 'inv1', title: T('Triads from the 1st inversion', 'משולשים מההיפוך הראשון') }],
+    ['b', 'b-chord-5', 1, { steps: [2, 3], pick: optIs(2), tag: 'inv2', title: T('Triads from the 2nd inversion', 'משולשים מההיפוך השני') }],
+    ['b', 'b-chord-6', 2, { steps: [3], pick: optIs(2), tag: 'dom7', title: T('Dominant 7th arpeggio', 'ארפג׳יו ספטאקורד דומיננטי') }],
+    ['b', 'b-chord-6', 4, { pick: optIs(0), tag: 'maj7', title: T('maj7 arpeggio', 'ארפג׳יו maj7') }],
+    ['b', 'b-chord-6', 4, { pick: optIs(1), tag: 'm7', title: T('m7 arpeggio', 'ארפג׳יו m7') }],
+    ['b', 'b-chord-7', 4, { steps: [5] }],
+    ['b', 'b-chord-11', 4, { steps: [5, 8] }],
+    ['b', 'b-chord-6', 5, { pick: optIs(3), tag: 'm7b5', title: T('m7♭5 arpeggio', 'ארפג׳יו m7♭5') }],
+    ['b', 'b-chord-6', 5, { pick: optIs(4), tag: 'dim7', title: T('Diminished 7th arpeggio', 'ארפג׳יו ספטאקורד מוקטן') }],
+    ['b', 'b-chord-12', 6, { steps: [8], pick: optIs(0), tag: 'maj9', title: T('9th arpeggio: maj9', 'ארפג׳יו נונה: maj9') }],
+    ['b', 'b-chord-12', 6, { steps: [8], pick: optIs(1), tag: 'm9', title: T('9th arpeggio: m9', 'ארפג׳יו נונה: m9') }],
+    ['b', 'b-chord-12', 6, { steps: [8], pick: optIs(2), tag: 'dom9', title: T('9th arpeggio: 9', 'ארפג׳יו נונה: 9') }],
+    ...([[0, '7♯5'], [1, '7♭5'], [2, '7♯9'], [3, '7♭9']] as const).map(([o, n]): E => ['b', 'b-chord-13', 7, { steps: [8], pick: optIs(o), tag: `alt${o}`, title: T(`Altered arpeggio: ${n}`, `ארפג׳יו אלטרד: ${n}`) }]),
+  ]),
+  // bass degree sequences and chords (§1.5 row 8): never nps rungs
+  ...sec('arp-nomax', [
+    ['M', 'b-scale-6', 1, { pick: optIs(0), block: 'S', title: T('The major scale in diatonic 3rds', 'הסולם המז׳ורי בטרצות דיאטוניות') }],
+    ['M', 'b-chord-17', 3, { pick: notMinor }],
+    ['m', 'b-chord-17', 4, { pick: isMinorSp }],
+    ['M', 'b-chord-15', 5, { block: 'S' }],
+    ['m', 'b-chord-16', 5, { pick: optIs(5), block: 'S' }],
+    ['M', 'b-chord-16', 5, aeol({ pick: optIs(5), view: true, block: 'S', title: T('diatonic 7th arpeggios through the scale', 'ארפג׳יו ספטאקורדים דיאטוניים לאורך הסולם') })],
+    ['m', 'b-chord-16', 5, { pick: optIs(7), tag: 'harm', title: T('Diatonic 7th arpeggios through harmonic minor', 'ארפג׳יו ספטאקורדים דיאטוניים במינור הרמוני') }],
+    ['b', 'b-chord-14', 5],
+    ['M', 'b-chord-18', 6, { pick: notMinor }],
+    ['m', 'b-chord-18', 6, { pick: isMinorSp }],
+  ]),
+];
+
+const bassWalking = (): TopRung[] => {
+  const cad = (n: number, min: number, minor: boolean): E => [minor ? 'm' : 'M', `b-cadlib-${n}`, min, { pick: kindIs(minor ? /^cad~m-ii-v-i~/ : /^cad~ii-v-i~/) }];
+  return sec('walking', [
+    ['b', 'b-chord-1', 0], ['b', 'b-walk-1', 0], ['b', 'b-walk-2', 0],
+    ['b', 'b-chord-8', 1], ['b', 'b-walk-21', 1], ['b', 'b-walk-3', 1],
+    ['b', 'b-chord-9', 2], ['b', 'b-walk-4', 2], ['b', 'b-walk-5', 2], ['b', 'b-chord-10', 2],
+    ['b', 'b-walk-6', 3], ['b', 'b-walk-7', 3], ['b', 'b-walk-8', 3],
+    cad(1, 4, false), cad(1, 4, true), ['b', 'b-walk-14', 4, { std: true }], ['b', 'b-harrisline-8', 4, { jazz: true }],
+    cad(3, 5, false), cad(3, 5, true), ['b', 'b-barry-4', 5, { jazz: true }], ['b', 'b-walk-19', 5],
+    ['b', 'b-cadlib-2', 6], ['b', 'b-cadlib-4', 6], ['b', 'b-walk-10', 6], ['b', 'b-barry-2', 6, { jazz: true }], ['b', 'b-walk-20', 6],
+    ['b', 'b-cadlib-5', 7], ['b', 'b-cadlib-6', 7], ['b', 'b-walk-11', 7, { std: true }], ['b', 'b-walk-13', 7, { std: true }], ['b', 'b-walk-16', 7],
+    ['b', 'b-walk-22', 8], ['b', 'b-walk-23', 8], ['b', 'b-walk-18', 8, { std: true }],
+  ]);
+};
+
+/** Every rung of an instrument's §4 tables (both rows), in teaching order: area by area, the tier order inside. */
+export function topRungs(inst: 'piano' | 'guitar' | 'bass'): TopRung[] {
+  if (inst === 'guitar') return [...guitarScales(), ...guitarHarmony(), ...guitarArps(), ...guitarIndep(), ...guitarLines()];
+  if (inst === 'bass') return [...bassScales(), ...bassArps(), ...bassWalking()];
+  return [...pianoScales(), ...pianoHarmony(), ...pianoArps(), ...pianoIndep(), ...pianoLines()];
+}
+
+/**
+ * The later rungs' mins per instrument (§7): piano unchanged (Aeolian T1, melodic and modes T4, Phrygian / Locrian T5);
+ * guitar and bass by their syllabi — Dorian / Mixolydian G6 → T5, Lydian / Phrygian / melodic minor G7 → T6, Locrian
+ * G8 → T7; the guitar Aeolian T4 (ABRSM G5); the bass major-row Aeolian is a view of the minor row's natural minor (T1).
+ */
+export const LATER_MINS: Record<'piano' | 'guitar' | 'bass', Record<TopMode, number>> = {
+  piano: { aeolian: 1, melodic: 4, dorian: 4, mixolydian: 4, lydian: 4, phrygian: 5, locrian: 5 },
+  guitar: { aeolian: 4, melodic: 6, dorian: 5, mixolydian: 5, lydian: 6, phrygian: 6, locrian: 7 },
+  bass: { aeolian: 1, melodic: 6, dorian: 5, mixolydian: 5, lydian: 6, phrygian: 6, locrian: 7 },
+};
+
+/** The open limit of a rung: `until`, else the top of its nps span, else none. */
+export const openUntil = (r: Pick<TopRung, 'until' | 'max' | 'steps'>): number | undefined => r.until ?? r.max ?? (r.steps?.length ? Math.max(...r.steps) : undefined);
+/** The tiers a rung counts at (one exercise each): its home tier, then its nps rungs (`max` span or bass `steps`). */
+export const rungTiers = (r: Pick<TopRung, 'min' | 'max' | 'steps'>): number[] => (r.steps ? [r.min, ...r.steps.filter((t) => t > r.min)] : r.max !== undefined ? Array.from({ length: r.max - r.min + 1 }, (_, i) => r.min + i) : [r.min]);

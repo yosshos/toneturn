@@ -12,7 +12,7 @@ import { bassFamilies, generateBass } from './bass';
 import { BASS_PROBES } from './bassProbes';
 import { drumFamilies } from './drums';
 import { widenFamilies } from './keys12';
-import { ADDON_FAMILY, examOfGrade, GUITAR_META, guitarAddOnsOf, itemTempo } from './guitarMeta';
+import { ADDON_FAMILY, examOfGrade, GUITAR_META, itemTempo } from './guitarMeta';
 import { generateGuitarTop, guitarTopFamilies, topGrade } from './guitarTop';
 import { core2Levels, generateCore2 } from './guitarCore2';
 import { generateTech, techLevels } from './guitarTech'; // AUDIT-SCALES §4: guitar technique gaps
@@ -2590,7 +2590,7 @@ export function guitarCatalog(): GuitarFamilyDef[] {
       L('g-fretting', 3, 'Spider (two-string crossing)', 'עכביש (מעבר בין שני מיתרים)', [F('cross')], POS_5_TO_1),
       L('g-fretting', 4, 'Chromatic walk up the neck', 'הליכה כרומטית במעלה הצוואר', [F('walk')], [5, 9]),
       L('g-fretting', 5, 'All 24 permutations in 16ths', 'כל 24 התמורות בשש-עשריות', range(24).map((o) => F('spider', { option: o, perBeat: 4 })), [9]),
-      L('g-fretting', 6, 'Stretches', 'מתיחות', [F('stretch', { stretch: true })], [0, 11, 9]),
+      L('g-fretting', 6, 'Stretches', 'מתיחות', [F('stretch', { stretch: true })], [0, 11, 9, 10, 8, 7, 6, 5, 4, 3, 2, 1]),
     ]),
     fam('g-picking', 'Picking', 'פריטה', 'classical', ['all'], [
       L('g-picking', 1, 'Alternate picking on one string', 'פריטה מתחלפת על מיתר אחד', [P('single-string'), P('single-string', { option: 2 })], POS_5_TO_1),
@@ -2879,24 +2879,6 @@ function applyGuitarMeta(f: GuitarFamilyDef): GuitarFamilyDef {
   // Levels in number order (AUDIT-7 #7: g-scales 13–15 are written with the core levels, 8–12 come from the batches).
   levels.sort((a, b) => a.level - b.level);
   return { ...f, levels, ...(famAddOn ? { addOn: famAddOn } : {}) };
-}
-
-/**
- * Guitar levels a player's settings show (GUITAR_DEEPENING §5, owner 2026-11-11): the core always; an add-on family or
- * level only when its add-on is ticked; country levels only with the country flavour (the old style 'country').
- */
-export function guitarLevelShown(f: GuitarFamilyDef, lv: GuitarLevelDef, ds: Pick<DrillSettings, 'guitarAddOns' | 'guitarStyle'>): boolean {
-  const addOns = guitarAddOnsOf(ds);
-  const a = lv.addOn ?? f.addOn;
-  if (a && !addOns.includes(a)) return false;
-  if (lv.country && ds.guitarStyle !== 'country') return false;
-  return true;
-}
-
-/** Is this family / level shown for a guitar style filter? */
-export function guitarStyleMatch(genres: GuitarStyle[] | undefined, style: GuitarStyle | undefined): boolean {
-  if (!style || style === 'all' || !genres) return true;
-  return genres.includes('all') || genres.includes(style);
 }
 
 /**

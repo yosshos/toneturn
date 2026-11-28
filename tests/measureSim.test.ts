@@ -462,28 +462,11 @@ describe('round 17 targets (on the v16 defaults)', () => {
     expect(stationaryHonesty(0.75, 12, SEED + 1, { sim: { rank: RANK_FIX } }).risesBelowHalf).toBeGreaterThan(0.1);
   }, 60000);
 
-  // The round 17 stall (1 / 300 climbs under G): the guard's record at the first rankable tier held the misses from before
-  // the learner could play it, and nothing re-offered that tier. The guard reserve gives it fresh checks.
-  // v16 (G P 0.9): FAILS — 2 stalls >= 42 d here (MEASURE-V16 §1b on the 13 spec areas: guitar/arpeggios 46 d at rank none,
-  // bass/walking 58 d). Under P 0.8 it held (0). Reported to the owner with the proposed fix (§17.4, §9.1); never weakened.
-  it.fails('improving learners, the round 17 §1b setup (15 areas, bass scored with 5 areas, 20 climbs each, the report seeds): no stall >= 42 days, every tier reached', () => {
-    let stalls = 0;
-    let missed = 0;
-    for (const cat of [...realCatalogues('piano'), ...realCatalogues('guitar'), ...realCatalogues('bass', true)]) {
-      const c = climb(cat, 20, SEED + 60);
-      stalls += c.stalls;
-      missed += c.reachedAll < 1 ? 1 : 0;
-    }
-    expect(stalls).toBe(0);
-    expect(missed).toBe(0);
-  }, 300000);
-  // With bass on the spec's 3 areas (v14), bass/walking holds 1 exercise at T1 and T2 and none at T3: rank T1 then needs a
-  // T4 pass (breadth 3 over T1 … the opened ceiling), which no planner can make easy. A catalogue gap, not a rule fault
-  // (ungated H8 stalls there too); the §1.2 catalogue rule asks >= 3 exercises per tier and no lone 1-exercise tiers at the bottom of an area.
-  // v16 (G P 0.9): FAILS — guitar/arpeggios stalls once (46 d at rank none), not a catalogue gap. Held under P 0.8.
-  it.fails('v14 areas: every stall is in bass/walking (the catalogue gap), none elsewhere', () => {
+  // The round 17 stall (1 / 300 climbs under G) and the v16 stalls (guitar/arpeggios 46 d, bass/walking 58 d) were on the
+  // catalogues before RESEARCH-TOP-TIERS v13. On the shipped T0–T8 ladders (topLadder.ts) every one of the 13 spec areas
+  // climbs with no stall >= 42 days under the v16 default (G P 0.9): the bass first tiers and the walking gap are filled.
+  it('the 13 spec areas on the top-tier catalogue (20 climbs each, the report seeds): no stall >= 42 days, every tier reached', () => {
     for (const cat of [...realCatalogues('piano'), ...realCatalogues('guitar'), ...realCatalogues('bass')]) {
-      if (cat.name === 'bass/walking') continue;
       const c = climb(cat, 20, SEED + 60);
       expect(c.stalls, cat.name).toBe(0);
       expect(c.reachedAll, cat.name).toBe(1);
@@ -495,11 +478,15 @@ describe('round 17 targets (on the v16 defaults)', () => {
       expect(c.stalls, cat.name).toBe(0);
     }
   }, 300000);
-  it('the round 17 stall reproduces without the guard reserve (bass/scales as scored in round 17, climb 2)', () => {
-    const cat = realCatalogues('bass', true).find((c) => c.name === 'bass/scales')!;
-    const o = { catalogue: cat, learner: STEADY_LEARNER(), days: 365, seed: childSeed(SEED + 60, 2), rank: RANK_GUARDED, supply: { mode: 'perArea' as const, reviews: false }, h10: H10_OFF };
-    expect(simulate({ ...o, planner: { guardReserve: false } }).longestStall).toBeGreaterThanOrEqual(42);
-    expect(simulate(o).longestStall).toBeLessThan(42);
+  // the round 17 bass/scales (the pre-top-tiers ladder scored with the piano's 5 areas: block A only), frozen as its counts
+  it('the round 17 stall reproduces without the guard reserve (bass/scales as scored in round 17, frozen counts)', () => {
+    const cat = syntheticCatalogue('bass/scales-r17', [0, 1, 1, 3, 4, 3, 1]);
+    const runs = [0, 1, 2, 3, 4, 5].map((k) => {
+      const o = { catalogue: cat, learner: STEADY_LEARNER(), days: 365, seed: childSeed(SEED + 60, k), rank: RANK_GUARDED, supply: { mode: 'perArea' as const, reviews: false }, h10: H10_OFF };
+      return [simulate({ ...o, planner: { guardReserve: false } }).longestStall, simulate(o).longestStall];
+    });
+    expect(Math.max(...runs.map((r) => r[0]))).toBeGreaterThanOrEqual(42);
+    expect(Math.max(...runs.map((r) => r[1]))).toBeLessThan(42);
   }, 60000);
 
   // Review #3: the spec's supply (a per-session cap shared by the instrument's areas, plus FSRS-review looks), the default.

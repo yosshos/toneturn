@@ -7,7 +7,8 @@ import '../src/engine/topics';
 import { families, levelDrills, specDrills } from '../src/engine/drills/plan';
 import { itemIdOf } from '../src/engine/drills/generate';
 import { cellItemIds, cellKey, keyMatrix, type MatrixCell } from '../src/engine/drills/keyMatrix';
-import { AEOLIAN_FROM_TIER, keyLadder, ladderRungs, laterRungs, MELODIC_FROM_TIER, MODES_FROM_TIER, openKeyRungs, rungIdOf, type LadderInst } from '../src/engine/drills/keyIndex';
+import { keyLadder, ladderRungs, laterRungs, melodicFromTier, modesFromTier, openKeyRungs, rungIdOf, type LadderInst } from '../src/engine/drills/keyIndex';
+import { LATER_MINS } from '../src/engine/drills/topLadder';
 import { H_SCALES, hSig, hTonic, spellH } from '../src/engine/drills/harmLadder';
 import { lickRun } from '../src/engine/drills/keyLicks';
 import { todayTechPlan } from '../src/engine/drills/todayPlan';
@@ -60,8 +61,9 @@ describe('ids kept', () => {
 
 describe('the Aeolian inside the major key (from its 6th degree)', () => {
   it('in all 12 keys: the tonic is the major key’s 6th degree, the signature is the major key’s, the items are the catalogue’s', () => {
-    for (const inst of ['piano', 'guitar'] as const) {
-      const cells = keyMatrix(families(inst), 3, {}, { instrument: inst });
+    // the guitar Aeolian opens at T4 (ABRSM G5, RESEARCH-TOP-TIERS §7); its harmonised forms by T5
+    for (const [inst, tier] of [['piano', 3], ['guitar', 5]] as const) {
+      const cells = keyMatrix(families(inst), tier, {}, { instrument: inst });
       for (let r = 0; r < 12; r++) {
         const row = cells.filter((c) => c.group === 'major' && c.root === r);
         const warm = row.find((c) => c.block === 'W')!;
@@ -155,7 +157,8 @@ describe('the guitar and bass ladders', () => {
     for (const inst of ['guitar', 'bass'] as const) {
       const cells = keyMatrix(families(inst), 6, {}, { instrument: inst, jazz: true }).filter((c) => c.group === 'major' && c.root === 0 && !c.mode);
       const blocks = new Set(cells.map((c) => c.block));
-      for (const b of ['W', 'A', 'S', 'B', 'D', 'E', 'F']) expect(blocks.has(b as MatrixCell['block']), `${inst} ${b}`).toBe(true);
+      // bass hands (fingering, shifts, plucking) are scale technique on bass (v15 §1.10): block A, no D
+      for (const b of inst === 'bass' ? ['W', 'A', 'S', 'B', 'E', 'F'] : ['W', 'A', 'S', 'B', 'D', 'E', 'F']) expect(blocks.has(b as MatrixCell['block']), `${inst} ${b}`).toBe(true);
       // the continuous session in a key on this instrument: the warm-up, the spine, a closing visit
       const lad = keyLadder(families(inst), 0, 'major', 3, {}, { instrument: inst })!;
       expect(lad.levels.length).toBeGreaterThan(4);
@@ -179,9 +182,9 @@ describe('behind the tier', () => {
         for (const t of [0, 1, 2, 3]) {
           const rs = rows(t);
           expect(rs.filter((x) => x.mode && x.mode !== 'aeolian'), `${inst} T${t} jazz ${jazz}`).toHaveLength(0);
-          expect(rs.some((x) => x.mode === 'aeolian')).toBe(t >= AEOLIAN_FROM_TIER);
+          expect(rs.some((x) => x.mode === 'aeolian')).toBe(t >= LATER_MINS[inst].aeolian);
         }
-        const t4 = rows(Math.max(MELODIC_FROM_TIER, MODES_FROM_TIER));
+        const t4 = rows(Math.max(melodicFromTier(inst), modesFromTier(inst)));
         expect(t4.some((x) => x.mode === 'melodic' && x.g === 'minor'), inst).toBe(true);
         expect(t4.some((x) => x.mode === 'dorian' && x.g === 'major'), inst).toBe(true);
         expect(t4.filter((x) => x.mode === 'melodic').every((x) => x.g === 'minor')).toBe(true);
@@ -219,7 +222,7 @@ describe('everything connects (XP, league, path, level test, workout) for the ne
   }, 180000);
   it('XP and the league: a take on a new cell earns XP and tags a skill (the league counts XP)', () => {
     const play = (d: Drill): PlayedNote[] => d.notes.map((n) => ({ pitch: n.pitch, on: expTimeMs(d, n.beat, 70), off: expTimeMs(d, n.beat + n.dur * 0.9, 70), vel: 80 }));
-    const picks: [LadderInst, string, number][] = [['piano', 'aeolian:k-keylick-16', 4], ['piano', 'dorian:k-keylick-19', 4], ['piano', 'aeolian:k-sharm-7', 4], ['guitar', 'aeolian:g-harm-4', 4], ['bass', 'aeolian:b-chord-16', 4]];
+    const picks: [LadderInst, string, number][] = [['piano', 'aeolian:k-keylick-16', 4], ['piano', 'dorian:k-keylick-19', 4], ['piano', 'aeolian:k-sharm-7', 4], ['guitar', 'aeolian:g-harm-4', 4], ['bass', 'aeolian:b-chord-16', 5]];
     for (const [inst, rung, t] of picks) {
       const c = keyMatrix(families(inst), t, {}, { instrument: inst }).find((x) => x.root === 2 && x.rung === rung)!;
       expect(c, `${inst} ${rung}`).toBeTruthy();
@@ -242,8 +245,9 @@ describe('everything connects (XP, league, path, level test, workout) for the ne
       for (const p of tt!.plan) expect(p.cell.level.specs.every((s) => (s.family as string).startsWith(inst === 'guitar' ? 'g-' : 'b-'))).toBe(true);
     }
     expect(todayTech({ settings: {} as never, ds: { instrument: 'drums', keyOrder: 'fifths-up' } as unknown as DrillSettings, items: {}, minutes: 20, day: '2026-11-22' })).toBeNull();
-    // the key of the week's cells include the Aeolian in teaching order after the key's own
-    const cells = keyMatrix(families('piano'), 3, {});
+    // the key of the week's cells include the Aeolian in teaching order after the key's own (T2: at T3 the top-tier
+    // ladder's own rungs fill the week's cap before the later rows)
+    const cells = keyMatrix(families('piano'), 2, {});
     const plan = todayTechPlan(cells, { minutes: 600, weekRoot: 5, view: 'key' });
     const wk = plan.filter((p) => p.why === 'week').map((p) => p.cell);
     expect(wk.some((c) => c.mode === 'aeolian')).toBe(true);

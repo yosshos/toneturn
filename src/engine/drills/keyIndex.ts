@@ -14,6 +14,9 @@ import type { Lick } from '../licks';
 import { lickGroup, lickRungLevel } from './lickRungs';
 import { styleOfLevel, type StyleId } from '../styles';
 import { styleTier, type StyleFocus, type StyleTier } from '../styleFocus';
+import { openUntil, topRungs, LATER_MINS, type RungRows, type TopRung } from './topLadder';
+import { classifyOption, rowAdmits } from './tonality';
+import { BASS_STD } from './bass';
 
 type Order = DrillSettings['keyOrder'];
 
@@ -262,6 +265,18 @@ export interface LadderRung {
   /** Block H: the rung's style and its tier in the player's focus (main / also / rest — the rest only for exposure). */
   style?: StyleId;
   tier?: StyleTier;
+  /** RESEARCH-TOP-TIERS §1.5: the area the rung counts in (family + kind + option; ladderAreas.ts). */
+  area?: string;
+  /** The rows the rung sits on ('M' major, 'm' minor, 'b' both: one cell); the row filter admits only fitting options. */
+  rows?: RungRows;
+  /** Bass: the nps rungs only at the RSL tempo steps. */
+  steps?: number[];
+  /** Open up to this tier (a form a later form replaces); default the top of the nps span. */
+  until?: number;
+  /** A view of another row's cell (shown, counted once there). */
+  view?: true;
+  /** The bass standards: the rung passes (row tonic − std.key) mod 12 (the key is an offset from the lead sheet). */
+  std?: true;
 }
 
 /** SPEC-STYLE-FOCUS §5: a styled level opens as a style rung at this technique tier (beginner style rungs from T0). */
@@ -300,11 +315,15 @@ export function styleRungs(fams: FamilyDef[], tier: number, focus?: StyleFocus, 
 /** The instruments with a per-key ladder (drums have no keys: their 70/30 is technique / grooves, fills, trading). */
 export type LadderInst = 'piano' | 'guitar' | 'bass';
 export type KeyMode = 'aeolian' | 'melodic' | 'dorian' | 'phrygian' | 'lydian' | 'mixolydian' | 'locrian';
-/** The Aeolian inside every major key opens just past the first steps (SPEC-DAILY-WORKOUT §1). */
-export const AEOLIAN_FROM_TIER = 1;
-/** Melodic minor (the minor rows) and the modes from the root (the major rows) open at T4 (SPEC-DAILY-WORKOUT §1). */
-export const MELODIC_FROM_TIER = 4;
-export const MODES_FROM_TIER = 4;
+/** The Aeolian inside every major key opens just past the first steps (SPEC-DAILY-WORKOUT §1); piano. Per instrument: LATER_MINS. */
+export const AEOLIAN_FROM_TIER = LATER_MINS.piano.aeolian;
+/** Piano: melodic minor (the minor rows) and the modes from the root (the major rows) open at T4 (SPEC-DAILY-WORKOUT §1).
+ *  Guitar and bass follow their syllabi (RESEARCH-TOP-TIERS §7): Dorian / Mixolydian T5, Lydian / Phrygian / melodic T6, Locrian T7. */
+export const MELODIC_FROM_TIER = LATER_MINS.piano.melodic;
+export const MODES_FROM_TIER = LATER_MINS.piano.dorian;
+/** Per instrument (RESEARCH-TOP-TIERS §7 "later-rung mins"). */
+export const melodicFromTier = (inst: LadderInst): number => LATER_MINS[inst].melodic;
+export const modesFromTier = (inst: LadderInst): number => LATER_MINS[inst].dorian;
 /** The name a later rung's title starts with. */
 export const RUNG_TAG_NAME: Record<string, { en: string; he: string }> = {
   hc: { en: 'By ear: hear and continue', he: 'בשמיעה: לשמוע ולהמשיך' },
@@ -316,130 +335,44 @@ export const RUNG_TAG_NAME: Record<string, { en: string; he: string }> = {
   lydian: { en: 'Lydian', he: 'לידי' },
   mixolydian: { en: 'Mixolydian', he: 'מיקסולידי' },
   locrian: { en: 'Locrian', he: 'לוקרי' },
+  harris: { en: 'The 6th-diminished harmonisation', he: 'ההרמוניזציה בשישית-מוקטן' },
+  ctx: { en: 'In context', he: 'בהקשר' },
 };
 /** A rung's id in its row (the cell's `rung`): the level id, prefixed by its tag. */
 export const rungIdOf = (r: Pick<LadderRung, 'id' | 'tag'>): string => (r.tag ? `${r.tag}:${r.id}` : r.id);
 
 type Spec = LevelDef['specs'][number];
 const optIs = (o: number) => (sp: Spec) => ((sp as { option?: number }).option ?? 0) === o;
-const kindIs = (re: RegExp) => (sp: Spec) => re.test((sp as { kind: string }).kind);
-const scaleIs = (sc: string) => (sp: Spec) => (sp as { scale?: string }).scale === sc;
 const isMinorSp = (sp: Spec) => !!(sp as { minor?: boolean }).minor;
 const T = (en: string, he: string) => ({ en, he });
 
-/** The warm-up scale of a key at a tier, per instrument (the first step of every session). */
-function warmOf(inst: LadderInst, minor: boolean, t: number): { fam: string; id: string; pick?: (sp: Spec) => boolean } {
-  if (inst === 'guitar') return minor ? (t <= 3 ? { fam: 'g-scales', id: 'g-scales-13', pick: optIs(7) } : { fam: 'g-scales', id: 'g-scales-17' }) : { fam: 'g-scales', id: t <= 1 ? 'g-scales-4' : t <= 3 ? 'g-scales-5' : t <= 5 ? 'g-scales-6' : 'g-scales-9' };
-  if (inst === 'bass') return minor ? (t <= 3 ? { fam: 'b-scale', id: 'b-scale-7', pick: optIs(6) } : { fam: 'b-scale', id: 'b-scale-12', pick: optIs(1) }) : t <= 1 ? { fam: 'b-scale', id: 'b-scale-2' } : { fam: 'b-fret', id: 'b-fret-5' };
+/**
+ * The warm-up scale of a key at a tier, per instrument (the first step of every session; RESEARCH-TOP-TIERS §7). The
+ * warm-up cell is the same cell as its rung: it counts for rank and coverage (the rung is only not played twice).
+ */
+export function warmOf(inst: LadderInst, minor: boolean, t: number): { fam: string; id: string; pick?: (sp: Spec) => boolean } {
+  if (inst === 'guitar')
+    return minor
+      ? t <= 3 ? { fam: 'g-scales', id: 'g-scales-1' } : t <= 4 ? { fam: 'g-scales', id: 'g-scales-13', pick: optIs(7) } : { fam: 'g-scales', id: 'g-scales-17' }
+      : { fam: 'g-scales', id: t <= 2 ? 'g-scales-3' : t <= 3 ? 'g-scales-4' : t <= 5 ? 'g-scales-5' : 'g-scales-9' };
+  if (inst === 'bass') {
+    if (!minor) return t <= 5 ? { fam: 'b-scale', id: 'b-scale-2' } : { fam: 'b-fret', id: 'b-fret-5' };
+    if (t <= 0) return { fam: 'b-scale', id: 'b-scale-1', pick: optIs(8) };
+    if (t <= 3) return { fam: 'b-scale', id: 'b-scale-3', pick: optIs(5) };
+    if (t <= 5) return { fam: 'b-scale', id: 'b-scale-7', pick: optIs(6) };
+    if (t <= 6) return { fam: 'b-scale', id: 'b-scale-7', pick: optIs(7) };
+    return { fam: 'b-scale', id: 'b-scale-12', pick: optIs(0) };
+  }
   const id = minor ? (t <= 1 ? 'scales-17' : t <= 3 ? 'scales-5' : t <= 5 ? 'scales-13' : 'scales-33') : t <= 1 ? 'scales-1' : t <= 3 ? 'scales-3' : t <= 5 ? 'scales-8' : 'scales-10';
   return { fam: 'scales', id, pick: minor ? undefined : (sp) => !isMinorSp(sp) };
 }
 
-/**
- * The guitar's ladder of one key (BUILD-PLAN §2 "ladders for guitar and bass", phase 7), the keys ladder's rung
- * structure from the guitar catalogue: A the scale's forms (3 notes per string, CAGED connected, interval sequences),
- * S the harmonised spine (g-harm: 3rds, triads, 7ths along the whole scale, in position), B its other forms (triad
- * shapes and inversions, double stops, block triads on string sets, drop 2), D the hands (finger permutations,
- * alternate picking, hammer-ons / pull-offs, string crossing, 3nps legato, string skipping, sweeps), E the ii–V–I on the
- * neck (shells, triads on string sets, drop 2, rootless), F jazz (Harris's 6th-diminished). No approach-lick block yet:
- * the owner's licks exist on the piano only. Minor: the harmonic-minor rows.
- */
-function guitarRungs(minor: boolean): LadderRung[] {
-  const h = minor ? 7 : 0;
-  const harm = (n: number, min: number, block: 'S' | 'B'): LadderRung => ({ fam: 'g-harm', id: `g-harm-${n}`, min, pick: optIs(h), block });
-  const cad = (n: number, min: number): LadderRung => ({ fam: 'g-cadlib', id: `g-cadlib-${n}`, min, pick: kindIs(minor ? /^cad~m-ii-v-i~/ : /^cad~ii-v-i~/), block: 'E' });
-  return [
-    ...(minor ? [] : [{ fam: 'g-picking', id: 'g-picking-3', min: 2, block: 'A' as const }, { fam: 'g-scales', id: 'g-scales-8', min: 3, block: 'A' as const }, { fam: 'g-scales', id: 'g-scales-10', min: 4, block: 'A' as const }]),
-    harm(2, 0, 'S'),
-    harm(4, 0, 'S'),
-    harm(6, 1, 'S'),
-    ...(minor ? [] : [{ fam: 'g-arps', id: 'g-arps-2', min: 1, block: 'B' as const }, { fam: 'g-arps', id: 'g-arps-3', min: 2, block: 'B' as const }]),
-    harm(3, 3, 'B'),
-    harm(5, 3, 'B'),
-    harm(7, 4, 'B'),
-    ...(minor ? [] : [harm(8, 5, 'B')]),
-    // SPEC-KEY-SESSION §1 B2, B4, B5 (2026-11-23): triad inversions on string sets, 1-2-3-5 cells, 9th arpeggios
-    harm(15, 3, 'B'),
-    harm(14, 4, 'B'),
-    harm(16, 5, 'B'),
-    ...(minor
-      ? [{ fam: 'g-picking', id: 'g-picking-6', min: 5, pick: isMinorSp, block: 'D' as const }]
-      : [
-          { fam: 'g-fretting', id: 'g-fretting-2', min: 0, block: 'D' as const },
-          { fam: 'g-picking', id: 'g-picking-1', min: 0, block: 'D' as const },
-          { fam: 'g-legato', id: 'g-legato-1', min: 1, block: 'D' as const },
-          { fam: 'g-legato', id: 'g-legato-2', min: 1, block: 'D' as const },
-          { fam: 'g-picking', id: 'g-picking-2', min: 1, block: 'D' as const },
-          { fam: 'g-legato', id: 'g-legato-5', min: 3, block: 'D' as const },
-          { fam: 'g-picking', id: 'g-picking-4', min: 3, block: 'D' as const },
-          { fam: 'g-picking', id: 'g-picking-6', min: 5, pick: (sp: Spec) => !isMinorSp(sp), block: 'D' as const },
-        ]),
-    cad(1, 2),
-    ...(minor ? [] : [{ fam: 'g-vl', id: 'g-vl-1', min: 3, block: 'E' as const }]),
-    cad(4, 4),
-    ...(minor ? [] : [cad(9, 6), { fam: 'g-harris', id: 'g-harris-1', min: 5, jazz: true, block: 'F' as const }, { fam: 'g-harris', id: 'g-harris-2', min: 5, jazz: true, block: 'F' as const }]),
-    // F2 triad pairs over the I (the ionian and lydian pairs on the key's root), F3 the bebop dominant on the key's V
-    ...(minor
-      ? []
-      : [
-          { fam: 'g-tpair', id: 'g-tpair-1', min: 5, jazz: true, pick: tpairOver(['ionian', 'lydian']), block: 'F' as const },
-          { fam: 'g-scales', id: 'g-scales-21', off: 7, min: 5, jazz: true, pick: optIs(24), block: 'F' as const, title: T('the bebop dominant on the V, in position', 'ביבופ דומיננטי על ה־V, במצב') },
-        ]),
-  ];
-}
+/** A §4 rung (topLadder.ts) as a ladder rung. */
+const asRung = (r: TopRung): LadderRung => ({ ...r });
+const onRow = (r: TopRung, group: 'major' | 'minor'): boolean => r.rows === 'b' || (r.rows === 'M') === (group === 'major');
 
 /** Triad-pair specs (k-tpair / g-tpair / b-tpair options) whose pair is one of these, on the key's root (over the I). */
-const tpairOver = (ids: string[]) => (sp: LevelDef['specs'][number]): boolean => ids.includes(tpDec((sp as { option?: number }).option ?? 0).c.id);
-
-/**
- * The bass's ladder of one key (phase 7), from the bass catalogue: A the scale's forms (octaves and 10ths, the scale in
- * 4ths), S the spine (the scale in diatonic 3rds, diatonic 7th arpeggios through the scale), B the arpeggios (triads,
- * 7ths, inversions, two octaves, 9ths), D the hands (finger permutations, string skipping, shifts, 16th stamina, accents,
- * the upper register), E the changes (chord tones through a progression, the nearest chord tone, walking a ii–V–I with
- * approach notes, then freely), F jazz (Harris: the 6th-diminished scale, the half-step rules). No approach-lick block.
- */
-function bassRungs(minor: boolean): LadderRung[] {
-  const cad = (n: number, min: number): LadderRung => ({ fam: 'b-cadlib', id: `b-cadlib-${n}`, min, pick: kindIs(minor ? /^cad~m-ii-v-i~/ : /^cad~ii-v-i~/), block: 'E' });
-  if (minor)
-    return [
-      { fam: 'b-chord', id: 'b-chord-16', min: 2, pick: optIs(7), block: 'S' },
-      { fam: 'b-chord', id: 'b-chord-4', min: 2, pick: isMinorSp, block: 'B' },
-      { fam: 'b-chord', id: 'b-chord-17', min: 3, pick: isMinorSp, block: 'B' },
-      { fam: 'b-chord', id: 'b-chord-18', min: 5, pick: isMinorSp, block: 'B' },
-      cad(1, 4),
-      cad(3, 5),
-    ];
-  return [
-    { fam: 'b-fret', id: 'b-fret-7', min: 3, block: 'A' },
-    { fam: 'b-scale', id: 'b-scale-6', tag: '4ths', min: 3, pick: optIs(1), block: 'A', title: T('The major scale in 4ths', 'הסולם המז׳ורי בקוורטות') },
-    { fam: 'b-scale', id: 'b-scale-6', min: 1, pick: (sp) => !(sp as { option?: number }).option, block: 'S', title: T('The major scale in diatonic 3rds', 'הסולם המז׳ורי בטרצות דיאטוניות') },
-    { fam: 'b-chord', id: 'b-chord-15', min: 2, block: 'S' },
-    { fam: 'b-chord', id: 'b-chord-4', min: 0, pick: (sp) => !isMinorSp(sp), block: 'B' },
-    { fam: 'b-chord', id: 'b-chord-6', min: 1, block: 'B' },
-    { fam: 'b-chord', id: 'b-chord-5', min: 2, block: 'B' },
-    { fam: 'b-chord', id: 'b-chord-7', min: 3, block: 'B' },
-    { fam: 'b-chord', id: 'b-chord-11', min: 4, block: 'B' },
-    { fam: 'b-chord', id: 'b-chord-12', min: 5, block: 'B' },
-    // SPEC-KEY-SESSION §1 B4, B5 (2026-11-23): the 1-2-3-5 cells and the 9th arpeggios through the scale
-    { fam: 'b-chord', id: 'b-chord-17', min: 3, pick: (sp) => !isMinorSp(sp), block: 'B' },
-    { fam: 'b-chord', id: 'b-chord-18', min: 5, pick: (sp) => !isMinorSp(sp), block: 'B' },
-    { fam: 'b-fret', id: 'b-fret-2', min: 0, block: 'D' },
-    { fam: 'b-pluck', id: 'b-pluck-4', min: 1, block: 'D' },
-    { fam: 'b-fret', id: 'b-fret-4', min: 2, block: 'D' },
-    { fam: 'b-pluck', id: 'b-pluck-5', min: 2, block: 'D' },
-    { fam: 'b-pluck', id: 'b-pluck-6', min: 3, block: 'D' },
-    { fam: 'b-fret', id: 'b-fret-8', min: 4, block: 'D' },
-    { fam: 'b-chord', id: 'b-chord-8', min: 1, block: 'E' },
-    { fam: 'b-chord', id: 'b-chord-9', min: 2, block: 'E' },
-    cad(1, 4),
-    cad(3, 5),
-    { fam: 'b-barry', id: 'b-barry-1', min: 5, jazz: true, block: 'F' },
-    { fam: 'b-barry', id: 'b-barry-3', min: 5, jazz: true, block: 'F' },
-    // F2 triad pairs over the I (the arpeggiated lydian / ionian pair lines on the key's root)
-    { fam: 'b-tpair', id: 'b-tpair-1', min: 5, jazz: true, pick: tpairOver(['ionian', 'lydian']), block: 'F' },
-    { fam: 'b-tpair', id: 'b-tpair-2', min: 6, jazz: true, pick: tpairOver(['ionian', 'lydian']), block: 'F' },
-  ];
-}
+export const tpairOver = (ids: string[]) => (sp: LevelDef['specs'][number]): boolean => ids.includes(tpDec((sp as { option?: number }).option ?? 0).c.id);
 
 /**
  * The later rungs of a row (BUILD-PLAN phase 7, after the row's own ladder; behind the tier, so a beginner never sees
@@ -453,67 +386,20 @@ function bassRungs(minor: boolean): LadderRung[] {
  * take counts once for the cell, the level, the path and the level test.
  */
 export function laterRungs(group: 'major' | 'minor', inst: LadderInst = 'piano'): LadderRung[] {
-  const A = AEOLIAN_FROM_TIER;
-  const M = MELODIC_FROM_TIER;
-  const D = MODES_FROM_TIER;
-  const aeol = (r: Omit<LadderRung, 'mode' | 'tag' | 'off'>): LadderRung => ({ ...r, min: Math.max(A, r.min), mode: 'aeolian', tag: 'aeolian', off: 9 });
-  const mel = (r: Omit<LadderRung, 'mode' | 'tag'>, tag = 'melodic'): LadderRung => ({ ...r, min: Math.max(M, r.min), mode: 'melodic', tag });
-  const MODES: [KeyMode, number, number][] = [['dorian', 1, D], ['mixolydian', 4, D], ['lydian', 3, D], ['phrygian', 2, D + 1], ['locrian', 6, D + 1]];
-  const scaleT = { one: T('the scale, one octave, each hand', 'הסולם, אוקטבה אחת, כל יד'), ht: T('the scale, hands together, parallel and contrary', 'הסולם, ידיים יחד, מקבילה ונגדית'), four: T('the scale, 4 octaves hands together', 'הסולם, 4 אוקטבות ידיים יחד'), pos: T('the scale in position', 'הסולם במצב'), all: T('the scale in all five positions', 'הסולם בכל חמשת המצבים'), two: T('the scale over two octaves', 'הסולם בשתי אוקטבות'), it: T('the scale', 'הסולם') };
-  if (inst === 'guitar') {
-    if (group === 'minor')
-      return [
-        mel({ fam: 'g-scales', id: 'g-scales-15', min: M, max: 5, pick: optIs(8), block: 'A', title: scaleT.pos }),
-        mel({ fam: 'g-scales', id: 'g-scales-18', min: 6, block: 'A', title: scaleT.all }),
-        ...[2, 4, 6].map((n) => mel({ fam: 'g-harm', id: `g-harm-${n}`, min: M, pick: optIs(8), block: 'S' })),
-        mel({ fam: 'g-harm', id: 'g-harm-7', min: 5, pick: optIs(8), block: 'B' }),
-      ];
-    return [
-      aeol({ fam: 'g-scales', id: 'g-scales-13', min: A, max: 3, pick: optIs(5), block: 'A', title: scaleT.pos }),
-      aeol({ fam: 'g-scales', id: 'g-scales-16', min: 4, block: 'A', title: scaleT.all }),
-      ...([[2, 1, 'S'], [4, 1, 'S'], [6, 1, 'S'], [3, 3, 'B'], [5, 3, 'B'], [7, 4, 'B']] as const).map(([n, min, block]) => aeol({ fam: 'g-harm', id: `g-harm-${n}`, min, pick: optIs(5), block })),
-      ...MODES.flatMap(([mode, o, min]): LadderRung[] => [
-        { fam: 'g-scales', id: o === 6 ? 'g-scales-7' : o === 1 || o === 4 ? 'g-scales-14' : 'g-scales-15', min, pick: o === 6 ? (sp) => kindIs(/^mode$/)(sp) && optIs(6)(sp) : optIs(o), block: 'A', mode, tag: mode, title: scaleT.pos },
-        { fam: 'g-harm', id: 'g-harm-6', min, pick: optIs(o), block: 'S', mode, tag: mode },
-      ]),
-    ];
-  }
-  if (inst === 'bass') {
-    if (group === 'minor')
-      return [mel({ fam: 'b-scale', id: 'b-scale-7', min: M, max: 5, pick: optIs(7), block: 'A', title: scaleT.pos }), mel({ fam: 'b-scale', id: 'b-scale-12', min: 6, pick: optIs(2), block: 'A', title: scaleT.two })];
-    return [
-      aeol({ fam: 'b-scale', id: 'b-scale-3', min: A, max: 2, pick: optIs(5), block: 'A', title: scaleT.pos }),
-      aeol({ fam: 'b-scale', id: 'b-scale-12', min: 3, pick: optIs(0), block: 'A', title: scaleT.two }),
-      aeol({ fam: 'b-chord', id: 'b-chord-16', min: 2, pick: optIs(5), block: 'S', title: T('diatonic 7th arpeggios through the scale', 'ארפג׳יו ספטאקורדים דיאטוניים לאורך הסולם') }),
-      ...MODES.map(([mode, o, min]): LadderRung => ({ fam: 'b-scale', id: o === 6 ? 'b-scale-13' : o === 1 || o === 4 ? 'b-scale-4' : 'b-scale-8', min, pick: optIs(o === 6 ? 14 : o), block: 'A', mode, tag: mode, title: scaleT.pos })),
-    ];
-  }
+  const views = topRungs(inst).filter((r) => r.mode && onRow(r, group)).map(asRung);
+  if (inst !== 'piano') return views;
+  // the piano's approach licks into the later rows (block C: the owner's licks, not an area ladder)
+  const L = LATER_MINS.piano;
   if (group === 'minor')
-    return [
-      mel({ fam: 'scales', id: 'scales-18', min: M, max: 5, pick: scaleIs('melodic'), block: 'A', title: scaleT.ht }),
-      mel({ fam: 'scales', id: 'scales-35', min: 5, block: 'A' }),
-      mel({ fam: 'scales', id: 'scales-33', min: 6, pick: scaleIs('melodic'), block: 'A', title: scaleT.four }),
-      ...[4, 8, 12].map((n) => mel({ fam: 'k-sharm', id: `k-sharm-${n}`, min: M, pick: optIs(8), block: 'S' })),
-      mel({ fam: 'k-sharm', id: 'k-sharm-14', min: 5, pick: optIs(8), block: 'B' }),
-      mel({ fam: 'k-sharm', id: 'k-sharm-16', min: 6, pick: optIs(8), block: 'B' }),
-      mel({ fam: 'k-keylick', id: 'k-keylick-20', min: M, block: 'C', title: T('licks 1 and 2 into the triads and 7th chords', 'ליקים 1 ו־2 אל המשולשים והספטאקורדים') }),
-      // Harris's minor 6th-diminished at the jazz top (a jazz focus opens it two tiers earlier, never below T4)
-      mel({ fam: 'scales', id: 'scales-31', min: 6, jazz: true, block: 'F', title: scaleT.it }, 'm6dim'),
-      mel({ fam: 'k-sharm', id: 'k-sharm-12', min: 6, jazz: true, pick: optIs(10), block: 'F', title: T('the chord and the diminished in turn, arpeggiated', 'האקורד והמוקטן לסירוגין, בארפג׳יו') }, 'm6dim'),
-    ];
+    return [...views, { fam: 'k-keylick', id: 'k-keylick-20', min: L.melodic, block: 'C', mode: 'melodic', tag: 'melodic', title: T('licks 1 and 2 into the triads and 7th chords', 'ליקים 1 ו־2 אל המשולשים והספטאקורדים') }];
+  const aeolC = (id: string, min: number, title: { en: string; he: string }): LadderRung => ({ fam: 'k-keylick', id, min: Math.max(L.aeolian, min), block: 'C', mode: 'aeolian', tag: 'aeolian', off: 9, title });
+  const MODES: [Exclude<KeyMode, 'aeolian' | 'melodic'>, number][] = [['dorian', 1], ['mixolydian', 4], ['lydian', 3], ['phrygian', 2], ['locrian', 6]];
   return [
-    aeol({ fam: 'scales', id: 'scales-17', min: A, max: 1, pick: scaleIs('natural'), block: 'A', title: scaleT.one }),
-    aeol({ fam: 'scales', id: 'scales-18', min: 2, max: 5, pick: scaleIs('natural'), block: 'A', title: scaleT.ht }),
-    aeol({ fam: 'scales', id: 'scales-33', min: 6, pick: scaleIs('natural'), block: 'A', title: scaleT.four }),
-    ...([[3, 1, 'S'], [7, 1, 'S'], [11, 1, 'S'], [5, 3, 'B'], [9, 3, 'B'], [13, 4, 'B'], [15, 5, 'B']] as const).map(([n, min, block]) => aeol({ fam: 'k-sharm', id: `k-sharm-${n}`, min, pick: optIs(5), block })),
-    aeol({ fam: 'k-keylick', id: 'k-keylick-16', min: 2, block: 'C', title: T('approach lick 1 into 3rds, triads and 7th chords', 'ליק גישה 1 אל הטרצות, המשולשים והספטאקורדים') }),
-    aeol({ fam: 'k-keylick', id: 'k-keylick-17', min: 3, block: 'C', title: T('lick 2, the enclosure, into triads and 7th chords', 'ליק 2, כיתור, אל המשולשים והספטאקורדים') }),
-    aeol({ fam: 'k-keylick', id: 'k-keylick-18', min: 4, block: 'C', title: T('lick 3, the long enclosure, into triads and 7th chords', 'ליק 3, הכיתור הארוך, אל המשולשים והספטאקורדים') }),
-    ...MODES.flatMap(([mode, o, min]): LadderRung[] => [
-      { fam: 'scales', id: ({ 1: 'scales-19', 2: 'scales-24', 3: 'scales-22', 4: 'scales-21', 6: 'scales-26' } as Record<number, string>)[o], min, block: 'A', mode, tag: mode, title: scaleT.it },
-      { fam: 'k-sharm', id: 'k-sharm-11', min, pick: optIs(o), block: 'S', mode, tag: mode },
-      { fam: 'k-keylick', id: 'k-keylick-19', min, pick: optIs(o), block: 'C', mode, tag: mode, title: T('approach lick 1 into the 7th chords', 'ליק גישה 1 אל הספטאקורדים') },
-    ]),
+    ...views,
+    aeolC('k-keylick-16', 2, T('approach lick 1 into 3rds, triads and 7th chords', 'ליק גישה 1 אל הטרצות, המשולשים והספטאקורדים')),
+    aeolC('k-keylick-17', 3, T('lick 2, the enclosure, into triads and 7th chords', 'ליק 2, כיתור, אל המשולשים והספטאקורדים')),
+    aeolC('k-keylick-18', 4, T('lick 3, the long enclosure, into triads and 7th chords', 'ליק 3, הכיתור הארוך, אל המשולשים והספטאקורדים')),
+    ...MODES.map(([mode, o]): LadderRung => ({ fam: 'k-keylick', id: 'k-keylick-19', min: L[mode], pick: optIs(o), block: 'C', mode, tag: mode, title: T('approach lick 1 into the 7th chords', 'ליק גישה 1 אל הספטאקורדים') })),
   ];
 }
 
@@ -537,84 +423,15 @@ function earRungs(minor: boolean, inst: LadderInst): LadderRung[] {
 }
 
 function ladderRungsOf(group: 'major' | 'minor', inst: LadderInst): LadderRung[] {
-  if (inst === 'guitar') return guitarRungs(group === 'minor');
-  if (inst === 'bass') return bassRungs(group === 'minor');
+  const area = topRungs(inst).filter((r) => !r.mode && onRow(r, group)).map(asRung);
+  if (inst !== 'piano') return area;
   const minor = group === 'minor';
-  const opt = (o: number) => (sp: LevelDef['specs'][number]) => (sp as { option?: number }).option === o;
-  const sharm = (n: number) => `k-sharm-${minor ? n + 1 : n}`;
-  const so = minor ? 7 : 0;
   const notMinor = (sp: LevelDef['specs'][number]) => !(sp as { minor?: boolean }).minor;
   const isMinor = (sp: LevelDef['specs'][number]) => !!(sp as { minor?: boolean }).minor;
-  return [
-    ...(minor ? [] : [{ fam: 'scales', id: 'scales-4', min: 2, block: 'A' as const }]),
-    { fam: 'scales', id: minor ? 'scales-13' : 'scales-8', min: 4, block: 'A' as const },
-    ...(minor ? [] : [{ fam: 'control', id: 'control-8', min: 3, block: 'A' as const }, { fam: 'scales', id: 'scales-11', min: 3, block: 'A' as const }]),
-    { fam: 'k-sharm', id: sharm(3), min: 0, pick: opt(so), block: 'S' as const },
-    { fam: 'k-sharm', id: sharm(5), min: 3, pick: opt(so), block: 'B' as const },
-    { fam: 'k-sharm', id: sharm(7), min: 0, pick: opt(so), block: 'S' as const },
-    { fam: 'k-sharm', id: sharm(9), min: 3, pick: opt(so), block: 'B' as const },
-    { fam: 'k-sharm', id: sharm(11), min: 1, pick: opt(so), block: 'S' as const },
-    { fam: 'k-sharm', id: sharm(13), min: 4, pick: opt(so), block: 'B' as const },
-    { fam: 'k-sharm', id: sharm(15), min: 5, pick: opt(so), block: 'B' as const },
-    // SPEC-KEY-SESSION §1 B2 (T4+), B4 (T3+), B5 (T5+), 2026-11-23: triad inversions on every degree, the 1-2-3-5 cells,
-    // the 9th arpeggios (k-sharm 43–48: odd major, even harmonic minor)
-    { fam: 'k-sharm', id: sharm(45), min: 3, pick: opt(so), block: 'B' as const },
-    { fam: 'k-sharm', id: sharm(43), min: 4, pick: opt(so), block: 'B' as const },
-    { fam: 'k-sharm', id: sharm(47), min: 5, pick: opt(so), block: 'B' as const },
-    // the owner's approach licks (k-keylick, SPEC-KEY-SESSION §C): lick 1, 2, 3 into the scale degrees, 3rds, triads and 7ths (each hand), then hands together
-    ...([[1, 0], [2, 1], [3, 1], [4, 2], [5, 2], [6, 3], [7, 3], [8, 3], [9, 4], [10, 4], [11, 4], [12, 4], [13, 5], [14, 5], [15, 6]] as const).map(([n, min]) => ({ fam: 'k-keylick', id: `k-keylick-${n}`, min, pick: minor ? isMinor : notMinor, block: 'C' as const })),
-    // more in the key (k-keyx): broken octaves, octave leaps, the canon, bass leaps, the scale over an ostinato
-    ...(minor
-      ? [{ fam: 'k-keyx', id: 'k-keyx-6', min: 3, block: 'D' as const }, { fam: 'k-keyx', id: 'k-keyx-7', min: 3, block: 'D' as const }]
-      : [{ fam: 'k-keyx', id: 'k-keyx-5', min: 2, block: 'D' as const }, { fam: 'k-keyx', id: 'k-keyx-3', min: 3, block: 'D' as const }, { fam: 'k-keyx', id: 'k-keyx-1', min: 3, block: 'D' as const }, { fam: 'k-keyx', id: 'k-keyx-4', min: 3, block: 'D' as const }, { fam: 'k-keyx', id: 'k-keyx-2', min: 4, block: 'D' as const }]),
-    ...(minor ? [] : [
-      { fam: 'fingers', id: 'fingers-15', min: 2, block: 'D' as const },
-      { fam: 'fingers', id: 'fingers-16', min: 4, block: 'D' as const },
-      // D1 Hanon Part I in the key, the number by the tier (fingers-15…18); D2 two voices in one hand (§1b)
-      { fam: 'fingers', id: 'fingers-17', min: 5, block: 'D' as const },
-      { fam: 'fingers', id: 'fingers-18', min: 6, block: 'D' as const },
-      { fam: 'k-indep', id: 'k-indep-1', min: 1, block: 'D' as const },
-      { fam: 'k-indep', id: 'k-indep-3', min: 2, block: 'D' as const },
-      { fam: 'k-indep', id: 'k-indep-6', min: 3, block: 'D' as const },
-      { fam: 'k-indep', id: 'k-indep-7', min: 3, block: 'D' as const },
-      { fam: 'advanced', id: 'advanced-1', min: 5, block: 'D' as const },
-      { fam: 'advanced', id: 'advanced-4', min: 6, pick: (sp: LevelDef['specs'][number]) => (sp as { option?: number }).option === 0, block: 'D' as const },
-    ]),
-    // D2 in a minor row (2026-11-23): the harmonic-minor forms of the same four (k-indep 9–12 mirror 1, 3, 6, 7)
-    ...(minor
-      ? [
-          { fam: 'k-indep', id: 'k-indep-9', min: 1, block: 'D' as const },
-          { fam: 'k-indep', id: 'k-indep-10', min: 2, block: 'D' as const },
-          { fam: 'k-indep', id: 'k-indep-11', min: 3, block: 'D' as const },
-          { fam: 'k-indep', id: 'k-indep-12', min: 3, block: 'D' as const },
-          { fam: 'advanced', id: 'advanced-9', min: 5, block: 'D' as const },
-        ]
-      : []),
-    { fam: 'cadences', id: minor ? 'cadences-3' : 'cadences-1', min: 0, max: 1, pick: minor ? isMinor : undefined, block: 'E' as const },
-    { fam: 'cadences', id: minor ? 'cadences-7' : 'cadences-2', min: 2, max: 3, pick: minor ? isMinor : undefined, block: 'E' as const },
-    { fam: 'k-cadlib', id: 'k-cadlib-6', min: 4, pick: (sp) => /cad:(m-)?ii-v-i~/.test((sp as { kind: string }).kind) && /m-ii/.test((sp as { kind: string }).kind) === minor, block: 'E' as const },
-    // E1 at T6+: the So What voicing (Bill Evans's on "So What", Kind of Blue, 1959: three perfect 4ths and a major 3rd,
-    // D-G-C-F-A on Dm7) and the Kenny Barron voicing (stacked 5ths per hand, LH 1-5-9, RH ♭3-♭7-11) on the key's
-    // ii–V–I — the canonical stacks in chartDrills.ts soWhatOffsets / barronOffsets, with their published sources.
-    // Stated only for the major ii–V–I (no minor So What or Barron is published), so major rows only.
-    ...(minor
-      ? []
-      : [
-          { fam: 'k-cadlib', id: 'k-cadlib-23', min: 6, pick: kindIs(/cad:ii-v-i~/), block: 'E' as const },
-          { fam: 'k-cadlib', id: 'k-cadlib-24', min: 6, pick: kindIs(/cad:ii-v-i~/), block: 'E' as const },
-          { fam: 'k-cadlib', id: 'k-cadlib-26', min: 6, pick: kindIs(/cad:ii-v-i~/), block: 'E' as const },
-        ]),
-    ...(minor ? [] : [{ fam: 'harris', id: 'harris-1', min: 5, jazz: true, block: 'F' as const }, { fam: 'k-dimcol', id: 'k-dimcol-1', min: 5, jazz: true, block: 'F' as const }]),
-    // F2 triad pairs over the I (the lydian pair in root position, then the ionian pair's 5-1-3 permutation, on the key's
-    // root); F3 the bebop scale — the bebop dominant on the key's V (G7 in C), each hand
-    ...(minor
-      ? []
-      : [
-          { fam: 'k-tpair', id: 'k-tpair-1', min: 5, jazz: true, pick: tpairOver(['lydian']), block: 'F' as const },
-          { fam: 'k-tpair', id: 'k-tpair-2', min: 6, jazz: true, pick: tpairOver(['ionian']), block: 'F' as const },
-          { fam: 'k-modes', id: 'k-modes-3', off: 7, min: 5, jazz: true, block: 'F' as const, title: T('the bebop dominant on the V, each hand, one and two octaves', 'ביבופ דומיננטי על ה־V, כל יד, אוקטבה ושתיים') },
-        ]),
-  ];
+  // the owner's approach licks (k-keylick, SPEC-KEY-SESSION §C): lick 1, 2, 3 into the scale degrees, 3rds, triads and
+  // 7ths (each hand), then hands together — block C, outside the area ladders (memorised material)
+  const licks = ([[1, 0], [2, 1], [3, 1], [4, 2], [5, 2], [6, 3], [7, 3], [8, 3], [9, 4], [10, 4], [11, 4], [12, 4], [13, 5], [14, 5], [15, 6]] as const).map(([n, min]): LadderRung => ({ fam: 'k-keylick', id: `k-keylick-${n}`, min, pick: minor ? isMinor : notMinor, block: 'C' }));
+  return [...area, ...licks];
 }
 
 /**
@@ -661,8 +478,37 @@ const oneKeyTitle = (l: LevelDef): { en: string; he: string } => {
  */
 export const jazzFirst = (opts: { jazz?: boolean; focus?: Pick<StyleFocus, 'main'> }): boolean => (opts.focus ? opts.focus.main === 'jazz' : !!opts.jazz);
 
+/** Tags of the mode views: they keep their rows and pick only their mode (the row filter does not apply). */
+const VIEW_TAGS = new Set(['aeolian', 'melodic', 'm6dim', 'dorian', 'phrygian', 'lydian', 'mixolydian', 'locrian']);
+/** Does the row admit this option of the rung (RESEARCH-TOP-TIERS §1.5: by the option's tonality class)? */
+export function rowAdmitsSpec(r: Pick<LadderRung, 'fam' | 'tag' | 'block'>, sp: LevelDef['specs'][number], group: 'major' | 'minor'): boolean {
+  if ((r.tag && VIEW_TAGS.has(r.tag)) || r.block === 'C' || r.block === 'R' || r.block === 'G' || r.block === 'H') return true;
+  return rowAdmits(classifyOption(r.fam, sp as unknown as Parameters<typeof classifyOption>[1]).cls, group);
+}
+
+/** A built rung of a key: its teaching order i, the rung, its level in this key; `warm` = the warm-up's own cell. */
+export type BuiltRung = { i: number; rung: LadderRung; lvl: LevelDef; warm?: true };
+export type OpenKeyOpts = {
+  jazz?: boolean;
+  /** The player's lick pool (vocab.lickPool): block G (piano). */
+  licks?: Lick[];
+  /** The instrument's ladder (default the piano's). */
+  instrument?: LadderInst;
+  /** SPEC-STYLE-FOCUS: the course's style focus — block H's tiers. */
+  focus?: StyleFocus;
+  /** The player's items: the jazz focus opens a rung two tiers early only once every exercise one tier up is passed. */
+  items?: Record<string, ItemState>;
+};
+
+/**
+ * The jazz early opening (RESEARCH-TOP-TIERS §1.3): with a jazz main style a `jazz` rung opens early only if its content
+ * tier is ≤ 5 (T6–T8 open at their own min for everyone), and v15 entry caps it — content ≤ tier + 1, + 2 only once every
+ * exercise at + 1 is passed in this key.
+ */
+const jazzShift = (r: LadderRung, jazz: boolean, plus2: boolean): number => (r.jazz && jazz && r.min <= 5 ? (plus2 ? 2 : 1) : 0);
+
 /** Every rung of a key open at the tier, built for that key: the warm-up scale, then the ladder's rungs (teaching order i). */
-export function openKeyRungs(fams: FamilyDef[], root: number, group: 'major' | 'minor', tier: number, opts: { jazz?: boolean; /** The player's lick pool (vocab.lickPool): block G (piano). */ licks?: Lick[]; /** The instrument's ladder (default the piano's). */ instrument?: LadderInst; /** SPEC-STYLE-FOCUS: the course's style focus — block H's tiers. */ focus?: StyleFocus } = {}): { warm: LevelDef | null; built: { i: number; rung: LadderRung; lvl: LevelDef }[] } {
+export function openKeyRungs(fams: FamilyDef[], root: number, group: 'major' | 'minor', tier: number, opts: OpenKeyOpts = {}): { warm: LevelDef | null; built: BuiltRung[] } {
   const minor = group === 'minor';
   const inst = opts.instrument ?? 'piano';
   const t = Math.max(0, tier);
@@ -671,9 +517,11 @@ export function openKeyRungs(fams: FamilyDef[], root: number, group: 'major' | '
   const make = (fam: string, id: string, pick?: LadderRung['pick'], r?: LadderRung): LevelDef | null => {
     const l = byId(fam, id);
     if (!l) return null;
-    const specs0 = pick ? l.specs.filter(pick) : l.specs;
-    // block R: the same exercise heard first and continued by ear (its own item ids)
-    const specs = r?.ear ? specs0.map((x) => ({ ...x, ear: r.ear })) : specs0;
+    // the rung's pick, then the row filter (only options whose tonality fits the row; mode views keep their pick)
+    const specs0 = (pick ? l.specs.filter(pick) : l.specs).filter((sp) => !r || rowAdmitsSpec(r, sp, group));
+    // block R: the same exercise heard first and continued by ear (its own item ids); the bass standards: each option's
+    // offset from its lead sheet, so the chart sounds in the row's key (the minor tunes from the row's minor tonic)
+    const specs = r?.ear ? specs0.map((x) => ({ ...x, ear: r.ear })) : r?.std ? specs0.map((x) => ({ ...x, stdKey: BASS_STD[((x as { option?: number }).option ?? 0) % BASS_STD.length].key })) : specs0;
     if (!specs.length) return null;
     // a later rung (phase 7): its tag in the level id, its tonic from the row's root (the Aeolian: the 6th degree)
     const tag = r?.tag;
@@ -683,10 +531,22 @@ export function openKeyRungs(fams: FamilyDef[], root: number, group: 'major' | '
     return { ...l, id: `key-${root}-${tag ? `${tag}-` : ''}${l.id}`, title, level: 0, specs, keys: [(((root + (r?.off ?? 0)) % 12) + 12) % 12] };
   };
   const warm = make(w.fam, w.id, w.pick);
-  // the rungs open at this tier (a jazz rung for a jazz focus a tier earlier); the later rungs (phase 7) after the row's own
+  const warmSig = warm ? JSON.stringify(warm.specs) : '';
   const jazz = jazzFirst(opts);
-  const open = [...ladderRungs(group, inst), ...laterRungs(group, inst)].filter((r) => (r.tag || r.id !== w.id) && t >= r.min - (r.jazz && jazz ? 2 : 0) && (r.max === undefined || t <= r.max) && (!r.jazz || jazz || t >= r.min));
-  const built = open.map((r, i) => ({ i, rung: r, lvl: make(r.fam, r.id, r.pick, r) })).filter((x): x is { i: number; rung: LadderRung; lvl: LevelDef } => !!x.lvl);
+  const all = [...ladderRungs(group, inst), ...laterRungs(group, inst)];
+  const opensAt = (r: LadderRung, plus2: boolean) => t >= r.min - jazzShift(r, jazz, plus2) && (openUntil(r) === undefined || t <= openUntil(r)!) && (!r.jazz || jazz || t >= r.min);
+  // + 2 for a jazz focus only once every rung one tier up that the focus opens is passed in this key (v15 entry)
+  let plus2 = false;
+  if (jazz && opts.items) {
+    const up = all.filter((r) => r.min === t + 1 && opensAt(r, false)).map((r) => make(r.fam, r.id, r.pick, r)).filter((l): l is LevelDef => !!l);
+    plus2 = up.length > 0 && up.every((l) => rungNeed(l, opts.items!).s === 2);
+  }
+  const open = all.filter((r) => opensAt(r, plus2));
+  const built: BuiltRung[] = open
+    .map((r, i) => ({ i, rung: r, lvl: make(r.fam, r.id, r.pick, r) }))
+    .filter((x): x is { i: number; rung: LadderRung; lvl: LevelDef } => !!x.lvl)
+    // the warm-up's own rung stays (rank and coverage count it) but is marked so it is not played twice
+    .map((x) => (warm && x.rung.fam === w.fam && x.rung.id === w.id && x.lvl.keys[0] === warm.keys[0] && JSON.stringify(x.lvl.specs) === warmSig ? { ...x, warm: true as const } : x));
   // block G, language in the key (SPEC-DAILY-WORKOUT §6, phase 4): every lick of the pool in this key, after the ladder (piano)
   if (inst === 'piano')
     for (const l of (opts.licks ?? []).filter((x) => lickGroup(x) === group))
@@ -698,6 +558,34 @@ export function openKeyRungs(fams: FamilyDef[], root: number, group: 'major' | '
       if (lvl) built.push({ i: open.length + built.length, rung: r, lvl });
     }
   return { warm, built };
+}
+
+/**
+ * Cross-area Harris prerequisites (RESEARCH-TOP-TIERS §7, v15 §1.6 `established`): each Harris harmonisation option waits
+ * for its scale rung — the 6th-dim harmonisation (k-sharm 12 / 14 / 16 / 18 options 9–12, k-sharm-35; g-harris-2, -7;
+ * g-harm-9's drop 2&4) for the 6th-dim scale, the minor 6th-dim scale, the dominant 6th-dim scales. The planner skips an
+ * option until then; it never locks (the rung stays open and manual play stays open).
+ */
+type Prereq = { fam: string; id: string; pick?: (sp: LevelDef['specs'][number]) => boolean };
+const H_SCALE_OF: Record<number, Prereq> = {
+  9: { fam: 'harris', id: 'harris-1' },
+  10: { fam: 'scales', id: 'scales-31' },
+  11: { fam: 'harris', id: 'harris-26' },
+  12: { fam: 'harris', id: 'harris-26' },
+};
+export function harrisPrereqOf(inst: LadderInst, r: Pick<LadderRung, 'fam' | 'id' | 'tag'>, sp: LevelDef['specs'][number]): Prereq | null {
+  const o = (sp as { option?: number }).option ?? 0;
+  const kind = String((sp as { kind: string }).kind);
+  if (inst === 'piano' && ((r.tag === 'harris' && /^k-sharm-(12|14|16|18)$/.test(r.id)) || r.id === 'k-sharm-35')) return H_SCALE_OF[o] ?? null;
+  if (inst === 'guitar' && (r.id === 'g-harris-2' || r.id === 'g-harris-7' || (r.id === 'g-harm-9' && kind === 'hl-d24'))) return { fam: 'g-harris', id: 'g-harris-1' };
+  return null;
+}
+/** Is a prerequisite scale `established` in this key: every item of it closed (3 clean takes at target on 2 days, a later day). */
+function prereqEstablished(fams: FamilyDef[], root: number, p: Prereq, items: Record<string, ItemState>): boolean {
+  const l = fams.find((f) => f.id === p.fam)?.levels.find((x) => x.id === p.id);
+  if (!l) return true;
+  const specs = p.pick ? l.specs.filter(p.pick) : l.specs;
+  return rungNeed({ ...l, specs, keys: [root] }, items).s === 2;
 }
 
 // ───────────────────────────── the week, the rung just passed, the ceilings (SPEC-KEY-SESSION §1c, §2, §3) ─────────────────────────────
@@ -736,7 +624,7 @@ export interface WeekCoverage {
 export function keyWeekCoverage(fams: FamilyDef[], root: number, group: 'major' | 'minor', tier: number, items: Record<string, ItemState>, opts: Parameters<typeof openKeyRungs>[4] = {}, now: number | string = Date.now()): WeekCoverage {
   return coverageOf(openKeyRungs(fams, root, group, tier, opts).built, items, now);
 }
-function coverageOf(built: { rung: LadderRung; lvl: LevelDef }[], items: Record<string, ItemState>, now: number | string): WeekCoverage {
+function coverageOf(built: BuiltRung[], items: Record<string, ItemState>, now: number | string): WeekCoverage {
   const rows = built.filter((b) => b.rung.block !== 'H' || b.rung.tier !== 'rest').map((b) => ({ rung: b.rung, lvl: b.lvl, visits: rungWeekVisits(b.lvl, items, now) }));
   return { open: rows.length, done: rows.filter((r) => r.visits >= WEEK_VISITS).length, short: rows.filter((r) => r.visits < WEEK_VISITS) };
 }
@@ -775,7 +663,7 @@ export interface RungCeiling {
 export function keyCeilings(fams: FamilyDef[], root: number, group: 'major' | 'minor', tier: number, items: Record<string, ItemState>, opts: Parameters<typeof openKeyRungs>[4] = {}): RungCeiling[] {
   const { warm, built } = openKeyRungs(fams, root, group, tier, opts);
   const out: RungCeiling[] = [];
-  for (const { rung, lvl } of [...(warm ? [{ rung: null, lvl: warm }] : []), ...built.map((b) => ({ rung: b.rung as LadderRung | null, lvl: b.lvl }))]) {
+  for (const { rung, lvl } of [...(warm ? [{ rung: null, lvl: warm }] : []), ...built.filter((b) => !b.warm).map((b) => ({ rung: b.rung as LadderRung | null, lvl: b.lvl }))]) {
     let best: RungCeiling | null = null;
     for (const d of rungDrills(lvl)) {
       const st = items[d.itemId];
@@ -809,7 +697,7 @@ export function keyLadder(fams: FamilyDef[], root: number, group: FacetGroup, ti
 /** The key ladder's picks (keyLadder's rungs before they are laid out): the warm-up scale and the chosen rungs, in teaching order. */
 export function keyLadderPicks(fams: FamilyDef[], root: number, group: FacetGroup, tier: number, items: Record<string, ItemState> = {}, opts: KeyLadderOpts = {}): { warm: LevelDef | null; chosenR: { i: number; rung: LadderRung; lvl: LevelDef }[] } | null {
   if (group !== 'major' && group !== 'minor') return null;
-  const { warm, built } = openKeyRungs(fams, root, group, tier, opts);
+  const { warm, built } = openKeyRungs(fams, root, group, tier, { ...opts, items });
   const now = opts.now ?? Date.now();
   const day = localDay(now);
   const score = (l: LevelDef) => rungNeed(l, items);
@@ -817,7 +705,19 @@ export function keyLadderPicks(fams: FamilyDef[], root: number, group: FacetGrou
   const tierRank = (r: LadderRung) => (r.block !== 'H' ? 0 : r.tier === 'main' ? 0 : r.tier === 'also' ? 1 : 2);
   // §3: among the rungs played below their target, those not yet visited twice this week come first
   const weekShort = (l: LevelDef, s: number) => (s === 1 && rungWeekVisits(l, items, now) >= WEEK_VISITS ? 1 : 0);
+  // the warm-up's own cell is played as the warm-up (not twice); Harris options wait for their scale (never a lock)
+  const inst = opts.instrument ?? 'piano';
+  const ready = (b: BuiltRung): BuiltRung | null => {
+    const specs = b.lvl.specs.filter((sp) => {
+      const p = harrisPrereqOf(inst, b.rung, sp);
+      return !p || prereqEstablished(fams, root, p, items);
+    });
+    return specs.length === b.lvl.specs.length ? b : specs.length ? { ...b, lvl: { ...b.lvl, specs } } : null;
+  };
   const all = built
+    .filter((b) => !b.warm)
+    .map(ready)
+    .filter((b): b is BuiltRung => !!b)
     .filter((b) => b.rung.block !== 'H' || b.rung.tier !== 'rest')
     .map((b) => ({ ...b, sc: score(b.lvl) }))
     .map((b) => ({ ...b, wk: weekShort(b.lvl, b.sc.s) }));

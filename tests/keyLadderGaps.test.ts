@@ -8,8 +8,9 @@ import '../src/engine/topics';
 import { families, specDrills } from '../src/engine/drills/plan';
 import { generate } from '../src/engine/drills/generate';
 import { H_SCALES, hTonic, ladderEvents, spellH } from '../src/engine/drills/harmLadder';
-import { justPassed, keyCeilings, keyLadder, keyWeekCoverage, ladderRungs, openKeyRungs, rungIdOf, rungWeekVisits, WEEK_VISITS, type LadderInst } from '../src/engine/drills/keyIndex';
+import { rowAdmitsSpec, justPassed, keyCeilings, keyLadder, keyWeekCoverage, ladderRungs, openKeyRungs, rungIdOf, rungWeekVisits, WEEK_VISITS, type LadderInst } from '../src/engine/drills/keyIndex';
 import { keyMatrix } from '../src/engine/drills/keyMatrix';
+import { openUntil } from '../src/engine/drills/topLadder';
 import { analyzeTake, expTimeMs } from '../src/engine/drills/analyze';
 import { hasRubato } from '../src/engine/drills/rubato';
 import { drillEvents, drillXp } from '../src/engine/drills/events';
@@ -191,9 +192,11 @@ describe('wired into the ladder of every key (piano, guitar, bass)', () => {
     const d = specDrills(b.lvl, 0, 'fifths-up')[0];
     expect(d.notes.length).toBeGreaterThan(0);
   });
-  it('F: triad pairs over the I and the bebop dominant on the V (a jazz focus from T3, everyone from T5)', () => {
+  it('F: triad pairs over the I and the bebop dominant on the V (a jazz focus from T4, everyone from T5)', () => {
+    // RESEARCH-TOP-TIERS §1.3: the jazz focus opens a rung one tier early (two only once every +1 exercise is passed)
     expect(ids('piano', 'major', 4)).not.toContain('k-tpair-1');
-    expect(ids('piano', 'major', 3, true)).toEqual(expect.arrayContaining(['k-tpair-1', 'k-modes-3']));
+    expect(ids('piano', 'major', 3, true)).not.toContain('k-tpair-1');
+    expect(ids('piano', 'major', 4, true)).toEqual(expect.arrayContaining(['k-tpair-1', 'k-modes-3']));
     expect(ids('piano', 'major', 5)).toEqual(expect.arrayContaining(['k-tpair-1', 'k-modes-3']));
     expect(ids('piano', 'major', 6)).toContain('k-tpair-2');
     const { built } = openKeyRungs(families('piano'), 5, 'major', 6, {});
@@ -202,25 +205,30 @@ describe('wired into the ladder of every key (piano, guitar, bass)', () => {
     const tp = built.find((x) => x.rung.id === 'k-tpair-1')!;
     expect(tp.lvl.keys).toEqual([5]);
     expect(tp.lvl.specs.length).toBeGreaterThan(0);
-    expect(ids('guitar', 'major', 5)).toEqual(expect.arrayContaining(['g-tpair-1', 'g-scales-21']));
+    // guitar re-banded (§4.2): the pair shapes are harmony T6, the bebop dominant on V line-jazz T7
+    expect(ids('guitar', 'major', 6)).toContain('g-tpair-1');
+    expect(ids('guitar', 'major', 7)).toEqual(expect.arrayContaining(['g-tpair-1', 'g-scales-21']));
     expect(ids('bass', 'major', 5)).toEqual(expect.arrayContaining(['b-tpair-1']));
   });
   it('guitar and bass get the same B rungs', () => {
-    expect(ids('guitar', 'major', 5)).toEqual(expect.arrayContaining(['g-harm-14', 'g-harm-15', 'g-harm-16']));
-    expect(ids('guitar', 'minor', 5)).toEqual(expect.arrayContaining(['g-harm-14', 'g-harm-15', 'g-harm-16']));
-    expect(ids('bass', 'major', 5)).toEqual(expect.arrayContaining(['b-chord-17', 'b-chord-18']));
-    expect(ids('bass', 'minor', 5)).toEqual(expect.arrayContaining(['b-chord-17', 'b-chord-18']));
+    // re-banded (§4.2 / §4.3): guitar cells T4, triads and 9ths T6; bass cells T3 (minor T4), 9ths T6
+    expect(ids('guitar', 'major', 6)).toEqual(expect.arrayContaining(['g-harm-14', 'g-harm-15', 'g-harm-16']));
+    expect(ids('guitar', 'minor', 6)).toEqual(expect.arrayContaining(['g-harm-14', 'g-harm-15', 'g-harm-16']));
+    expect(ids('bass', 'major', 6)).toEqual(expect.arrayContaining(['b-chord-17', 'b-chord-18']));
+    expect(ids('bass', 'minor', 6)).toEqual(expect.arrayContaining(['b-chord-17', 'b-chord-18']));
     // the minor rows pick the harmonic-minor option
-    const m = openKeyRungs(families('guitar'), 9, 'minor', 5, { instrument: 'guitar' }).built.find((x) => x.rung.id === 'g-harm-15')!;
+    const m = openKeyRungs(families('guitar'), 9, 'minor', 6, { instrument: 'guitar' }).built.find((x) => x.rung.id === 'g-harm-15')!;
     expect(m.lvl.specs.map((s) => (s as { option?: number }).option)).toEqual([7]);
   });
   it('every rung of the ladders builds in every key (no empty pick), and the matrix holds the new cells', () => {
     for (const inst of ['piano', 'guitar', 'bass'] as const)
       for (const g of ['major', 'minor'] as const) {
-        const want = ladderRungs(g, inst).filter((r) => r.min <= 7);
+        // a both-rows rung whose options all belong to the other row is not on this row (the tonality filter, §1.5)
+        const lv = (r: { fam: string; id: string }) => families(inst).find((f) => f.id === r.fam)?.levels.find((l) => l.id === r.id);
+        const want = ladderRungs(g, inst).filter((r) => r.min <= 7 && (openUntil(r) ?? 99) >= 7 && (lv(r)?.specs ?? []).filter((sp) => !r.pick || r.pick(sp)).some((sp) => rowAdmitsSpec(r, sp, g)));
         for (let root = 0; root < 12; root++) {
           const got = new Set(openKeyRungs(families(inst), root, g, 7, { jazz: true, instrument: inst }).built.map((b) => rungIdOf(b.rung)));
-          for (const r of want) if (r.max === undefined) expect(got.has(rungIdOf(r)), `${inst} ${g} ${root} ${rungIdOf(r)}`).toBe(true);
+          for (const r of want) expect(got.has(rungIdOf(r)), `${inst} ${g} ${root} ${rungIdOf(r)}`).toBe(true);
         }
       }
     const cells = keyMatrix(families('piano'), 6, {}, { jazz: true });

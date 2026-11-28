@@ -97,7 +97,8 @@ describe('jazz rungs a tier earlier come from the focus (§6), the old emphasis 
   });
   it('a jazz main style opens the jazz rungs at a lower tier than a classical one, whatever the old emphasis says', () => {
     const fams = catalog();
-    const ids = (o: Parameters<typeof openKeyRungs>[4]) => new Set(openKeyRungs(fams, 0, 'major', 3, o).built.map((b) => b.lvl.id));
+    // RESEARCH-TOP-TIERS §1.3: one tier early (the T5 jazz rungs at T4); two only once the +1 exercises are passed
+    const ids = (o: Parameters<typeof openKeyRungs>[4]) => new Set(openKeyRungs(fams, 0, 'major', 4, o).built.map((b) => b.lvl.id));
     const jazz = ids({ focus: C('jazz'), jazz: false });
     const classical = ids({ focus: C('classical'), jazz: true });
     expect([...jazz].filter((x) => !classical.has(x)).length).toBeGreaterThan(0);
