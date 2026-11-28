@@ -18,6 +18,12 @@ export interface ChangeEntry {
 /** Newest first. Keep entries short and player-facing. */
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.146.5',
+    date: '2026-11-29',
+    en: ['Grace-note and two-voice reading exercises now fit one phone screen (grace-note runs are paged two lines at a time)'],
+    he: ['תרגילי קריאה עם תווי חן ושני קולות נכנסים עכשיו במסך אחד בטלפון (ריצות עם תווי חן מוצגות שתי שורות בכל עמוד)'],
+  },
+  {
     version: '0.146.4',
     date: '2026-11-28',
     en: ['On dense two-hand lines on a phone, finger numbers that would be cut off are hidden instead of half-shown; the exercise still fits one screen'],
