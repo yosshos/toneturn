@@ -18,6 +18,12 @@ export interface ChangeEntry {
 /** Newest first. Keep entries short and player-facing. */
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.146.2',
+    date: '2026-11-28',
+    en: ['Very long staff lines (four octaves in sixteenths) no longer run off the end, the finger row on bass tab no longer overlaps the first number, and the new top-level texts are translated'],
+    he: ['שורות חמשה ארוכות מאוד (ארבע אוקטבות בשש־עשריות) כבר לא נחתכות בסוף, שורת האצבעות בטאב של הבס כבר לא עולה על המספר הראשון, והטקסטים של הרמות העליונות תורגמו'],
+  },
+  {
     version: '0.146.1',
     date: '2026-11-28',
     en: ['A Fingering coach card in Settings → Learning (the coach itself arrives in a later version); keyboard takes record more detail for it'],
