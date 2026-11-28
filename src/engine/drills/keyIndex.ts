@@ -17,6 +17,7 @@ import { styleTier, type StyleFocus, type StyleTier } from '../styleFocus';
 import { openUntil, topRungs, LATER_MINS, type RungRows, type TopRung } from './topLadder';
 import { classifyOption, rowAdmits } from './tonality';
 import { BASS_STD } from './bass';
+import { STD_LADDER } from './bassNiche2';
 
 type Order = DrillSettings['keyOrder'];
 
@@ -277,6 +278,8 @@ export interface LadderRung {
   view?: true;
   /** The bass standards: the rung passes (row tonic − std.key) mod 12 (the key is an offset from the lead sheet). */
   std?: true;
+  /** Picks by tier (g-harm-1: each scale's option opens with its scale). */
+  pickAt?: (sp: LevelDef['specs'][number], tier: number) => boolean;
 }
 
 /** SPEC-STYLE-FOCUS §5: a styled level opens as a style rung at this technique tier (beginner style rungs from T0). */
@@ -520,10 +523,11 @@ export function openKeyRungs(fams: FamilyDef[], root: number, group: 'major' | '
     const l = byId(fam, id);
     if (!l) return null;
     // the rung's pick, then the row filter (only options whose tonality fits the row; mode views keep their pick)
-    const specs0 = (pick ? l.specs.filter(pick) : l.specs).filter((sp) => !r || rowAdmitsSpec(r, sp, group));
+    const specs0 = (pick ? l.specs.filter(pick) : l.specs).filter((sp) => !r || ((!r.pickAt || r.pickAt(sp, t)) && rowAdmitsSpec(r, sp, group)));
     // block R: the same exercise heard first and continued by ear (its own item ids); the bass standards: each option's
     // offset from its lead sheet, so the chart sounds in the row's key (the minor tunes from the row's minor tonic)
-    const specs = r?.ear ? specs0.map((x) => ({ ...x, ear: r.ear })) : r?.std ? specs0.map((x) => ({ ...x, stdKey: BASS_STD[((x as { option?: number }).option ?? 0) % BASS_STD.length].key })) : specs0;
+    const stdOf = (x: LevelDef['specs'][number]) => { const o = (x as { option?: number }).option ?? 0; return fam === 'b-std' ? STD_LADDER[o % STD_LADDER.length].key : BASS_STD[o % BASS_STD.length].key; };
+    const specs = r?.ear ? specs0.map((x) => ({ ...x, ear: r.ear })) : r?.std ? specs0.map((x) => ({ ...x, stdKey: stdOf(x) })) : specs0;
     if (!specs.length) return null;
     // a later rung (phase 7): its tag in the level id, its tonic from the row's root (the Aeolian: the 6th degree)
     const tag = r?.tag;

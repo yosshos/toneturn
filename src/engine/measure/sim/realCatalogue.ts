@@ -12,6 +12,7 @@
 // §4 item is core (RESEARCH-TOP-TIERS §1.3): available to every learner.
 
 import { rungIdOf, type LadderInst } from '../../drills/keyIndex';
+import { RETIRED_BASS_LEVELS } from '../../drills/plan';
 import { instAreaOf } from '../../drills/ladderAreas';
 import { rungTiers, topRungs } from '../../drills/topLadder';
 import type { AreaCatalogue } from './catalogue';
@@ -27,7 +28,8 @@ export const AREAS_OF: Record<LadderInst, string[]> = {
 export function realCatalogues(inst: LadderInst): AreaCatalogue[] {
   const by = new Map<string, Map<string, Exercise>>(AREAS_OF[inst].map((a) => [a, new Map<string, Exercise>()]));
   for (const r of topRungs(inst)) {
-    if (r.view) continue;
+    // only what builds: a view is counted in its own row; a retired level never builds (its rung would be empty)
+    if (r.view || RETIRED_BASS_LEVELS.includes(r.id)) continue;
     const area = instAreaOf(inst, r.area);
     const m = by.get(area);
     if (!m) continue;

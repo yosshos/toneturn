@@ -101,6 +101,10 @@ export const TONALITY_DECIDED: Record<string, [TonalityClass, string]> = {
   'sixth5:1': ['major', 'the same, drop 2'],
   'sf-comp:0': ['major', 'a C-major turnaround with the important / tritone minors'],
   'h6-approach:0': ['major', 'a half step below each note of C (major)'],
+  // the standards ladder (b-std, STD_LADDER options): decided from the charts in standards.ts
+  'tier:9': ['major', 'Fly Me to the Moon is in C major (its A section opens on vi)'],
+  'tier:36': ['major', 'the bebop form on I–VI7–II7–V7 changes in F: Fmaj7 is home'],
+  'tier:38': ['major', 'Giant Steps: B, G and E♭ major centres, home in B major'],
 };
 
 type SpecLike = Pick<DrillSpec, 'family' | 'kind'> & { option?: number; scale?: string; minor?: boolean } & Record<string, unknown>;

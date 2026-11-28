@@ -510,12 +510,15 @@ export function waltzLevels(L: LFn): GuitarLevelDef[] {
 export function standardsFamily(L: LFn, fam: FamFn): GuitarFamilyDef {
   const ST = spOf('b-std');
   const tier = (t: number) => tierOps(t).map((o) => ST('tier', { option: o, perBeat: STD_LADDER[o].feel === 'walk' ? 1 : 0.5 }));
+  // the key is an offset from the lead sheet: 0 first (the tune's own key), then the other eleven (the all-12-keys rule;
+  // the key ladder's rungs play each tune in the row's key, RESEARCH-TOP-TIERS §1.5)
+  const OFF12 = [0, 5, 10, 3, 8, 1, 6, 11, 4, 9, 2, 7];
   return fam('b-std', 'Standards ladder', 'סולם הסטנדרטים', [
-    L('b-std', 1, 'Tier 1: blues and modal tunes', 'דרגה 1: בלוזים ושירים מודאליים', tier(1), [0], [100, 160], 'quarters / halves'),
-    L('b-std', 2, 'Tier 2: rhythm changes and ii–V tunes', 'דרגה 2: ריתם צ׳יינג׳ס ושירי ii–V', tier(2), [0], [120, 200], 'quarters / halves'),
-    L('b-std', 3, 'Tier 3: minor tunes, bossas and ballads', 'דרגה 3: שירים במינור, בוסות ובלדות', tier(3), [0], [80, 160], 'quarters / halves / bossa'),
-    L('b-std', 4, 'Tier 4: bebop up-tempo', 'דרגה 4: ביבופ בטמפו מהיר', tier(4), [0], [200, 280], 'quarters'),
-    L('b-std', 5, 'Tier 5: Coltrane changes and moving keys', 'דרגה 5: קולטריין צ׳יינג׳ס וסולמות נעים', tier(5), [0], [120, 200], 'quarters'),
+    L('b-std', 1, 'Tier 1: blues and modal tunes', 'דרגה 1: בלוזים ושירים מודאליים', tier(1), OFF12, [100, 160], 'quarters / halves'),
+    L('b-std', 2, 'Tier 2: rhythm changes and ii–V tunes', 'דרגה 2: ריתם צ׳יינג׳ס ושירי ii–V', tier(2), OFF12, [120, 200], 'quarters / halves'),
+    L('b-std', 3, 'Tier 3: minor tunes, bossas and ballads', 'דרגה 3: שירים במינור, בוסות ובלדות', tier(3), OFF12, [80, 160], 'quarters / halves / bossa'),
+    L('b-std', 4, 'Tier 4: bebop up-tempo', 'דרגה 4: ביבופ בטמפו מהיר', tier(4), OFF12, [200, 280], 'quarters'),
+    L('b-std', 5, 'Tier 5: Coltrane changes and moving keys', 'דרגה 5: קולטריין צ׳יינג׳ס וסולמות נעים', tier(5), OFF12, [120, 200], 'quarters'),
   ]);
 }
 

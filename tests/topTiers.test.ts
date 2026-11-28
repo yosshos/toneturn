@@ -11,7 +11,8 @@ import { areaOf, AREA_FAMILIES, instAreaOf, tempoRowsAllow, TEMPO_EXCEPTION_LEVE
 import { LATER_MINS, openUntil, rungTiers, topRungs, type TopRung } from '../src/engine/drills/topLadder';
 import { classifyOption, rowOfClass } from '../src/engine/drills/tonality';
 import { perTierCounts, realCatalogues } from '../src/engine/measure/sim/realCatalogue';
-import { BASS_STD } from '../src/engine/drills/bass';
+import { STD_LADDER } from '../src/engine/drills/bassNiche2';
+import { RETIRED_BASS_LEVELS, shownFamilies } from '../src/engine/drills/plan';
 import * as guitarMod from '../src/engine/drills/guitar';
 import type { FamilyDef, LevelDef } from '../src/engine/drills/generate';
 
@@ -28,8 +29,10 @@ const onRow = (r: TopRung, g: 'major' | 'minor') => r.rows === 'b' || (r.rows ==
 const picked = (inst: LadderInst, r: TopRung, g: 'major' | 'minor'): Spec[] => {
   const e = levelOf(inst, r.id);
   if (!e) return [];
-  return (r.pick ? e.l.specs.filter(r.pick) : e.l.specs).filter((sp) => rowAdmitsSpec(r, sp, g));
+  return (r.pick ? e.l.specs.filter(r.pick) : e.l.specs).filter((sp) => (!r.pickAt || r.pickAt(sp, 8)) && rowAdmitsSpec(r, sp, g));
 };
+/** The tier an option opens at on its rung (a tier-dependent pick: the first tier that admits it). */
+const opensAt = (r: TopRung, sp: Spec) => { if (!r.pickAt) return r.min; for (let t = r.min; t <= 8; t++) if (r.pickAt(sp, t)) return t; return 99; };
 const sp_ = (sp: Spec) => sp as unknown as { kind: string; option?: number; scale?: string; minor?: boolean };
 const cls = (fam: string, sp: Spec) => classifyOption(fam, sp as never).cls;
 const VIEW_MODE = new Set(['aeolian', 'dorian', 'phrygian', 'lydian', 'mixolydian', 'locrian']);
@@ -90,6 +93,35 @@ describe('§1.5 area guard', () => {
     expect(bad).toEqual([]);
   });
 
+  it('every rung builds from what the player is shown: no retired or hidden level, every rung non-empty on some row and key', () => {
+    const shown: Record<LadderInst, FamilyDef[]> = { piano: FAMS.piano, guitar: shownFamilies({ emphasis: 'both', instrument: 'guitar' }), bass: shownFamilies({ emphasis: 'both', instrument: 'bass' }) };
+    const bad: string[] = [];
+    for (const inst of INSTS)
+      for (const r of topRungs(inst)) {
+        if (RETIRED_BASS_LEVELS.includes(r.id)) bad.push(`${inst} ${r.id}: retired`);
+        let ok = false;
+        for (const g of ROWS) {
+          if (!onRow(r, g) || ok) continue;
+          const t = Math.max(r.min, 0);
+          ok = openKeyRungs(shown[inst], 0, g, (r.until ?? r.max ?? t) >= 8 ? 8 : t, { instrument: inst, jazz: true }).built.some((b) => b.rung === undefined ? false : rungIdOf(b.rung) === rungIdOf(r) && b.rung.fam === r.fam);
+        }
+        if (!ok) bad.push(`${inst} ${rungIdOf(r)}: does not build`);
+      }
+    expect(bad).toEqual([]);
+  });
+
+  it('g-harm-1: each scale opens with its scale (§4.2), never the Harris options 9–12', () => {
+    const at = (g: 'major' | 'minor', t: number) => (openKeyRungs(FAMS.guitar, 0, g, t, { instrument: 'guitar' }).built.find((b) => b.rung.id === 'g-harm-1')?.lvl.specs ?? []).map((s) => sp_(s).option ?? 0).sort((a, b) => a - b);
+    expect(at('major', 2)).toEqual([0]);
+    expect(at('major', 4)).toEqual([0, 5]);
+    expect(at('minor', 4)).toEqual([7]);
+    expect(at('major', 5)).toEqual([0, 1, 4, 5]);
+    expect(at('major', 6)).toEqual([0, 1, 2, 3, 4, 5]);
+    expect(at('minor', 6)).toEqual([7, 8]);
+    expect(at('major', 8)).toEqual([0, 1, 2, 3, 4, 5, 6]);
+    expect(at('minor', 3)).toEqual([]);
+  });
+
   it('bass nps rungs only at the RSL tempo steps T2, T3, T5, T8 (never a span)', () => {
     for (const r of topRungs('bass')) {
       expect(r.max, r.id).toBeUndefined();
@@ -107,12 +139,13 @@ describe('§1.5 area guard', () => {
           for (const sp of picked(inst, r, g)) {
             const c = cls(e.fam, sp);
             const m = c.startsWith('mode:') ? c.slice(5) : c === 'pminor' ? 'melodic' : null;
-            if (m && m !== 'aeolian' && r.min < LATER_MINS[inst][m as keyof (typeof LATER_MINS)['piano']]) bad.push(`${inst} ${rungIdOf(r)} ${sp_(sp).kind}:${sp_(sp).option} (${c}) at T${r.min}`);
+            if (m && (m !== 'aeolian' || r.pickAt) && opensAt(r, sp) < LATER_MINS[inst][m as keyof (typeof LATER_MINS)['piano']]) bad.push(`${inst} ${rungIdOf(r)} ${sp_(sp).kind}:${sp_(sp).option} (${c}) at T${r.min}`);
           }
         }
     expect(bad).toEqual([]);
     // g-harm-1 picks only option 0 (never the Harris options 9–12: line-jazz scales)
-    expect(picked('guitar', topRungs('guitar').find((r) => r.id === 'g-harm-1')!, 'major').map((s) => sp_(s).option)).toEqual([0]);
+    const gh = topRungs('guitar').find((r) => r.id === 'g-harm-1')!;
+    expect([...picked('guitar', gh, 'major'), ...picked('guitar', gh, 'minor')].map((s) => sp_(s).option).filter((o) => (o ?? 0) >= 9)).toEqual([]);
   });
 });
 
@@ -199,31 +232,32 @@ describe('§1.5 tonality rows', () => {
   });
 });
 
-describe('chart-tune walking offset (b-walk-11 / -13 / -14 / -18)', () => {
+describe('chart-tune walking offset (the standards ladder b-std, which replaced the retired b-walk-11 / -13 / -14 / -18)', () => {
   it('every option renders in the row tonic (minor tunes from the row minor tonic), on its own row', () => {
     const bad: string[] = [];
     for (const g of ROWS)
       for (const root of [0, 2, 7, 10])
         for (const tier of [4, 7, 8]) {
           const { built } = openKeyRungs(FAMS.bass, root, g, tier, { instrument: 'bass' });
-          for (const b of built.filter((x) => /^b-walk-(11|13|14|18)$/.test(x.rung.id)))
+          for (const b of built.filter((x) => /^b-std-\d$/.test(x.rung.id)))
             for (let k = 0; k < b.lvl.specs.length; k++)
               for (const d of specDrills(b.lvl, k, 'fifths-up')) {
-                const std = BASS_STD[(sp_(b.lvl.specs[k]).option ?? 0) % BASS_STD.length];
+                const std = STD_LADDER[(sp_(b.lvl.specs[k]).option ?? 0) % STD_LADDER.length];
                 // blues and modal tunes are neutral (both rows: the blues on the row tonic); a minor tune only on a minor row
-                const c = rowOfClass(cls('b-walk', b.lvl.specs[k]));
+                const c = rowOfClass(cls('b-std', b.lvl.specs[k]));
                 if (!d.tonic || d.tonic.key !== root || (c !== 'both' && !!d.tonic.minor !== (g === 'minor')) || (std.minor && g !== 'minor')) bad.push(`${g} ${root} ${b.rung.id} ${std.id} → ${d.tonic?.key}${d.tonic?.minor ? 'm' : ''}`);
               }
         }
     expect(bad).toEqual([]);
   });
   it('the offset keeps the path item ids (the same cell, the same passes)', () => {
-    const path = levelOf('bass', 'b-walk-11')!.l;
+    const path = levelOf('bass', 'b-std-1')!.l;
     const { built } = openKeyRungs(FAMS.bass, 5, 'major', 7, { instrument: 'bass' });
-    const b = built.find((x) => x.rung.id === 'b-walk-11')!;
+    const b = built.find((x) => x.rung.id === 'b-std-1')!;
     const k = 0;
     const d = specDrills(b.lvl, k, 'fifths-up')[0];
-    const std = BASS_STD[sp_(b.lvl.specs[k]).option ?? 0];
+    const std = STD_LADDER[sp_(b.lvl.specs[k]).option ?? 0];
+    expect(path.keys).toContain((((5 - std.key) % 12) + 12) % 12); // the path level has that offset: the same item
     const offset = (((5 - std.key) % 12) + 12) % 12;
     const ref = specDrills({ ...path, specs: [b.lvl.specs[k]].map((s) => { const { stdKey: _x, ...rest } = s as Spec & { stdKey?: number }; return rest; }), keys: [offset] }, 0, 'fifths-up')[0];
     expect(d.itemId).toBe(ref.itemId);

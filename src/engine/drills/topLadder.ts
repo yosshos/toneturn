@@ -43,6 +43,8 @@ export interface TopRung {
   view?: true;
   /** The bass standards: the key is an offset from the lead sheet, so the rung passes (row tonic − std.key) mod 12. */
   std?: true;
+  /** Picks that depend on the tier (g-harm-1: each scale's options open with that scale, §4.2). */
+  pickAt?: (sp: Spec, tier: number) => boolean;
 }
 
 const T = (en: string, he: string) => ({ en, he });
@@ -60,6 +62,8 @@ const ctx = kindIs(/^bw-(iivi|std)/);
 const notCtx = (sp: Spec) => !ctx(sp);
 
 const famOf = (id: string) => id.replace(/-\d+$/, '');
+/** g-harm-1 (H_SCALES options): the tier each scale's option opens at (§4.2); options 9–12 never. */
+const G_HARM1_FROM: Record<number, number> = { 0: 2, 5: 4, 7: 4, 1: 5, 4: 5, 2: 6, 3: 6, 8: 6, 6: 7 };
 const BLOCK_OF: Record<string, Block> = { scales: 'A', arpeggios: 'B', 'arp-nomax': 'B', harmony: 'E', independence: 'D', 'line-jazz': 'F', walking: 'E' };
 type X = Partial<Omit<TopRung, 'rows' | 'id' | 'min' | 'area'>>;
 type E = [RungRows, string, number, X?];
@@ -203,7 +207,11 @@ const guitarScales = (): TopRung[] =>
     ['m', 'g-scales-1', 1, { max: 3 }],
     ['M', 'g-scales-3', 1, { max: 4 }],
     ['b', 'g-scales-12', 2, { max: 3 }],
-    ['M', 'g-harm-1', 2, { max: 4, pick: optIs(0) }],
+    // §4.2 g-harm-1's row rule: every scale note by note, each scale's option opening with that scale — the major (0)
+    // from T2 (nps rungs T2–T4), harmonic minor (7) and the Aeolian (5) from T4, Dorian / Mixolydian (1, 4) from T5,
+    // Phrygian / Lydian (2, 3) and melodic minor (8) from T6, Locrian (6) from T7; never the Harris options 9–12
+    // (line-jazz scales). The row filter puts minor options on the minor rows, the modes on the major rows. One cell.
+    ['b', 'g-harm-1', 2, { max: 4, until: 8, pickAt: (sp, t) => (G_HARM1_FROM[opt(sp)] ?? 99) <= t }],
     ['b', 'g-scales-4', 3, { max: 5 }],
     ['m', 'g-scales-2', 3, { max: 5 }],
     ['b', 'g-scales-5', 4, { max: 6 }],
@@ -397,11 +405,16 @@ const bassWalking = (): TopRung[] => {
     ['b', 'b-chord-8', 1], ['b', 'b-walk-21', 1], ['b', 'b-walk-3', 1],
     ['b', 'b-chord-9', 2], ['b', 'b-walk-4', 2], ['b', 'b-walk-5', 2], ['b', 'b-chord-10', 2],
     ['b', 'b-walk-6', 3], ['b', 'b-walk-7', 3], ['b', 'b-walk-8', 3],
-    cad(1, 4, false), cad(1, 4, true), ['b', 'b-walk-14', 4, { std: true }], ['b', 'b-harrisline-8', 4, { jazz: true }],
+    // the walked standards are the standards ladder (b-std; the one-chorus b-walk standards are retired, owner 2026-11-11):
+    // b-std-3 minor tunes, bossas and ballads (for b-walk-14: in 2, ballads, bossa), b-std-1 blues and modal tunes and
+    // b-std-2 rhythm changes and ii–V tunes (for b-walk-11 / -13: a standard from its chart), b-std-5 Coltrane changes and
+    // moving keys (for b-walk-18: forms, cycles, Coltrane). b-std-4 (bebop up-tempo) is a tempo tier: its tempo is the
+    // T7–T8 walking sub-band (the H10 climb), as b-walk-12's is, so not a rung.
+    cad(1, 4, false), cad(1, 4, true), ['b', 'b-std-3', 4, { std: true }], ['b', 'b-harrisline-8', 4, { jazz: true }],
     cad(3, 5, false), cad(3, 5, true), ['b', 'b-barry-4', 5, { jazz: true }], ['b', 'b-walk-19', 5],
     ['b', 'b-cadlib-2', 6], ['b', 'b-cadlib-4', 6], ['b', 'b-walk-10', 6], ['b', 'b-barry-2', 6, { jazz: true }], ['b', 'b-walk-20', 6],
-    ['b', 'b-cadlib-5', 7], ['b', 'b-cadlib-6', 7], ['b', 'b-walk-11', 7, { std: true }], ['b', 'b-walk-13', 7, { std: true }], ['b', 'b-walk-16', 7],
-    ['b', 'b-walk-22', 8], ['b', 'b-walk-23', 8], ['b', 'b-walk-18', 8, { std: true }],
+    ['b', 'b-cadlib-5', 7], ['b', 'b-cadlib-6', 7], ['b', 'b-std-1', 7, { std: true }], ['b', 'b-std-2', 7, { std: true }], ['b', 'b-walk-16', 7],
+    ['b', 'b-walk-22', 8], ['b', 'b-walk-23', 8], ['b', 'b-std-5', 8, { std: true }],
   ]);
 };
 

@@ -20,6 +20,8 @@ const m = (area: LadderArea, kinds: string[]): Row => Object.fromEntries(kinds.m
 
 const TABLE: Record<string, Row> = {
   // 1 walking / groove (bass)
+  // the standards ladder (b-std): walking a standard from its chart, by tune tier
+  'b-std': m('walking', ['tier']),
   'b-walk': m('walking', W('arpwalk blues-chrom blues-waltz chrom cycle dom free lowb r5walk rhythm scaleapp sight-impro skips solo standard two-feel two-four waltz duo')),
   'b-chord': { ...m('walking', W('roots ctline nearest slash')), ...m('arpeggios', W('r5 r58 triad inv sev arp2 arp7x2 arp9 arpalt')), ...m('arp-nomax', W('dia7 dia9 dia1235 hichords')) },
   // 2 harmony / 3 line-jazz / 4 scales (the shared ladder)
