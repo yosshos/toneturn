@@ -2590,7 +2590,7 @@ export function guitarCatalog(): GuitarFamilyDef[] {
       L('g-fretting', 3, 'Spider (two-string crossing)', 'עכביש (מעבר בין שני מיתרים)', [F('cross')], POS_5_TO_1),
       L('g-fretting', 4, 'Chromatic walk up the neck', 'הליכה כרומטית במעלה הצוואר', [F('walk')], [5, 9]),
       L('g-fretting', 5, 'All 24 permutations in 16ths', 'כל 24 התמורות בשש-עשריות', range(24).map((o) => F('spider', { option: o, perBeat: 4 })), [9]),
-      L('g-fretting', 6, 'Stretches', 'מתיחות', [F('stretch', { stretch: true })], [0, 11, 9, 10, 8, 7, 6, 5, 4, 3, 2, 1]),
+      L('g-fretting', 6, 'Stretches', 'מתיחות', [F('stretch', { stretch: true })], [0, 11, 9]),
     ]),
     fam('g-picking', 'Picking', 'פריטה', 'classical', ['all'], [
       L('g-picking', 1, 'Alternate picking on one string', 'פריטה מתחלפת על מיתר אחד', [P('single-string'), P('single-string', { option: 2 })], POS_5_TO_1),

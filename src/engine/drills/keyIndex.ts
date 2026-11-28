@@ -478,6 +478,8 @@ const oneKeyTitle = (l: LevelDef): { en: string; he: string } => {
  */
 export const jazzFirst = (opts: { jazz?: boolean; focus?: Pick<StyleFocus, 'main'> }): boolean => (opts.focus ? opts.focus.main === 'jazz' : !!opts.jazz);
 
+/** Key-neutral finger technique whose key list is a list of neck positions (g-fretting-6, b-fret-6 stretches). */
+const POSITION_FAMS = new Set(['g-fretting', 'b-fret']);
 /** Tags of the mode views: they keep their rows and pick only their mode (the row filter does not apply). */
 const VIEW_TAGS = new Set(['aeolian', 'melodic', 'm6dim', 'dorian', 'phrygian', 'lydian', 'mixolydian', 'locrian']);
 /** Does the row admit this option of the rung (RESEARCH-TOP-TIERS §1.5: by the option's tonality class)? */
@@ -528,7 +530,10 @@ export function openKeyRungs(fams: FamilyDef[], root: number, group: 'major' | '
     const base = r?.title ?? oneKeyTitle(l);
     const name = tag ? RUNG_TAG_NAME[tag] : undefined;
     const title = name ? { en: `${name.en}: ${base.en}`, he: `${name.he}: ${base.he}` } : base;
-    return { ...l, id: `key-${root}-${tag ? `${tag}-` : ''}${l.id}`, title, level: 0, specs, keys: [(((root + (r?.off ?? 0)) % 12) + 12) % 12] };
+    // key-neutral position drills (stretches: the list is of neck positions, not keys) keep a listed position
+    const k0 = (((root + (r?.off ?? 0)) % 12) + 12) % 12;
+    const k = Array.isArray(l.keys) && l.keys.length < 12 && !l.keys.includes(k0) && POSITION_FAMS.has(fam) ? l.keys[root % l.keys.length] : k0;
+    return { ...l, id: `key-${root}-${tag ? `${tag}-` : ''}${l.id}`, title, level: 0, specs, keys: [k] };
   };
   const warm = make(w.fam, w.id, w.pick);
   const warmSig = warm ? JSON.stringify(warm.specs) : '';

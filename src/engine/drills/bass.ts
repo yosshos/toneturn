@@ -2752,7 +2752,7 @@ export function bassFamilies(): GuitarFamilyDef[] {
       L('b-fret', 3, 'Simandl 1-2-4 in low positions', 'סימנדל 1-2-4 במצבים נמוכים', [FR('simandl')], [5, 7, 10], [60, 90], E8),
       L('b-fret', 4, 'Shifts on one string', 'מעברי מצב על מיתר אחד', [FR('one-string'), FR('one-string', { option: 1 })], K6, [50, 90], E8),
       L('b-fret', 5, 'Two-octave scales with position changes', 'סולמות בשתי אוקטבות עם החלפות מצב', [FR('2oct')], 'major', [60, 100], E8),
-      L('b-fret', 6, 'Pivots and stretches', 'פיבוט ומתיחות', [FR('stretch', { stretch: true }), FR('stretch', { option: 1, stretch: true })], K12, [60, 90], E8),
+      L('b-fret', 6, 'Pivots and stretches', 'פיבוט ומתיחות', [FR('stretch', { stretch: true }), FR('stretch', { option: 1, stretch: true })], [5, 7, 8, 9], [60, 90], E8),
       L('b-fret', 7, 'Octaves and 10ths', 'אוקטבות ודצימות', [FR('oct10'), FR('oct10', { option: 1 })], 'major', [80, 120], E8),
       L('b-fret', 8, 'Upper-register fluency', 'שטף באזור הגבוה', [FR('upper')], K6, [60, 100], E8),
     ]),
