@@ -49,7 +49,7 @@ export function FingerCoachCard({ lang, s, onChange, cells = [], onEnd, onOfferA
   const now = Date.now();
   return (
     <section className="set-card" data-fingering-settings="1">
-      <h3 className="intake-sub">{SETTINGS.title[lang]}</h3>
+      <h3 className="fg-title">{SETTINGS.title[lang]}</h3>
       <label className="toggle-row">
         <input type="checkbox" checked={s.fingeringOffer ?? true} onChange={(e) => onChange({ fingeringOffer: e.target.checked })} data-fingering-offer="1" />
         <span>{SETTINGS.offer[lang]}</span>
