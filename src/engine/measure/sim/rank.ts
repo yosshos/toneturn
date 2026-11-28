@@ -40,12 +40,16 @@ export interface CountingCheck {
    * a passed cell (confirmation slot, FSRS review or guard probe), read only at a tier with no fresh cell left (§1.7 step
    * 6); 'skip' = a skipped due check (the cell was sounded that day before, or without, its due cold check): a miss.
    */
-  kind?: 'check' | 'look' | 'skip';
+  kind?: 'check' | 'look' | 'skip' | 'probe';
   /**
    * False = never read by the guard: a check at a lowered teacher target, at a looser voice cents band than the tier
    * requires, or from a not-comparable input (a mic take on a keys item that expects MIDI; SPEC-INPUT-SOURCE R5).
    */
   countsForRank?: boolean;
+  /** v16 structural candidates: the cell's practice visits before this entry (item-practice exposure). */
+  prior?: number;
+  /** v16 structural candidates: how many counting checks the cell had logged before this one (0 = its first). */
+  nth?: number;
 }
 
 /**
@@ -82,6 +86,36 @@ export interface TierGuard {
    * of weight >= 1/2 (the newest `halfLife` entries), so a guard cannot pass on one or two days of recent checks.
    */
   minDaysRecent?: number;
+  /**
+   * Structural candidate (b), NOT a default: each entry's recency weight is multiplied by 1 / (1 + prior / practiceK)
+   * (prior = the cell's practice visits before it), then all weights are rescaled to their original sum, so practised
+   * cells count less RELATIVE to fresh ones without lowering the record's total evidence. Where every cell is practised
+   * (keyless tiers) it changes nothing.
+   */
+  practiceK?: number;
+  /**
+   * Structural candidate (a), NOT a default: at least this share of the (weighted) record must be fresh-cell evidence,
+   * i.e. fresh-cell probes ('probe', candidate (d)) and entries among their cell's first `freshN` counting checks. Waived when the range holds passed-cell
+   * looks (a tier with no fresh cell left, §1.7 step 6), where no fresh evidence exists.
+   */
+  freshShare?: number;
+  /** (a) how many first counting checks per cell count as fresh (default 3). */
+  freshN?: number;
+  /** (a) cap on one cell's weighted contribution (in weighted entries); waived where looks are read, as above. */
+  cellCap?: number;
+  /**
+   * Structural candidate (e), NOT a default: the guard reads only fresh-cell probes ('probe'), plus, at a tier with no
+   * fresh cell left, the passed cells' looks and skips (as in v15). Practised counting checks still drive the item pass.
+   */
+  probesOnly?: boolean;
+  /**
+   * Structural candidate (f), NOT a default: confirmation probes. Besides the usual record (counting checks, probes left
+   * out), a rise needs the tier's fresh-cell probes ('probe', all of them since the tier started, unweighted) to give
+   * P(p >= bar) >= conf with >= min probes. The planner plays such probes only while the record already passes, so the
+   * scarce fresh cells are spent where a rise is pending, and the evidence accumulates instead of being re-rolled.
+   * Waived at a tier with no fresh cell left (the record reads passed-cell looks there), as for (a).
+   */
+  confirm?: { conf: number; min: number; /** recency half-life over probes (default: none, all count equally) */ halfLife?: number };
 }
 /**
  * The default guard (v16; owner 2026-11-28, §17.4 question 1, option B): bar 0.5, P >= 0.9, half-life 24 checks,
@@ -98,7 +132,24 @@ export const RANK_GUARDED_P80: RankOpts = { ...RANK_GUARDED, tierGuard: TIER_GUA
 
 /** Does the pooled counting-check record at tiers lo … t pass the guard? */
 export function tierGuardOk(checks: CountingCheck[], lo: number, t: number, g: TierGuard): boolean {
-  const all = checks.filter((c) => c.tier >= lo && c.tier <= t && c.countsForRank !== false);
+  if (g.confirm) {
+    const inRange = checks.filter((c) => c.tier >= lo && c.tier <= t && c.countsForRank !== false);
+    if (!tierGuardOk(checks.filter((c) => c.kind !== 'probe'), lo, t, { ...g, confirm: undefined })) return false;
+    if (inRange.some((c) => c.kind === 'look')) return true;
+    const pr = inRange.filter((c) => c.kind === 'probe');
+    if (pr.length < g.confirm.min) return false;
+    const hl = g.confirm.halfLife;
+    let s = 0;
+    let f = 0;
+    pr.forEach((c, i) => {
+      const wt = hl ? Math.pow(0.5, (pr.length - 1 - i) / hl) : 1;
+      if (c.clean) s += wt;
+      else f += wt;
+    });
+    return 1 - betaCdf(g.bar, 1 + s, 1 + f) >= g.confirm.conf;
+  }
+  let all = checks.filter((c) => c.tier >= lo && c.tier <= t && c.countsForRank !== false);
+  if (g.probesOnly && !all.some((c) => c.kind === 'look')) all = all.filter((c) => c.kind === 'probe');
   const w = g.window && all.length > g.window ? all.slice(all.length - g.window) : all;
   if (!guardRecordOk(w, g)) return false;
   return !g.persist || guardRecordOk(w.slice(0, Math.max(0, w.length - g.persist)), g);
@@ -109,12 +160,33 @@ function guardRecordOk(w: CountingCheck[], g: TierGuard): boolean {
   if (w.length < g.minChecks) return false;
   if (g.minDays && new Set(w.map((c) => c.day)).size < g.minDays) return false;
   if (g.minDaysRecent && new Set(w.slice(Math.max(0, w.length - g.halfLife)).map((c) => c.day)).size < g.minDaysRecent) return false;
+  let wts = w.map((_, i) => Math.pow(0.5, (w.length - 1 - i) / g.halfLife));
+  if (g.practiceK) {
+    const tot = wts.reduce((a, b) => a + b, 0);
+    const m = wts.map((x, i) => x / (1 + (w[i].prior ?? 0) / g.practiceK!));
+    const tm = m.reduce((a, b) => a + b, 0);
+    wts = tm > 0 ? m.map((x) => (x * tot) / tm) : wts;
+  }
+  const looks = w.some((c) => c.kind === 'look');
+  if (g.cellCap && !looks) {
+    const per = new Map<string, number>();
+    w.forEach((c, i) => per.set(c.cell, (per.get(c.cell) ?? 0) + wts[i]));
+    wts = wts.map((x, i) => {
+      const pc = per.get(w[i].cell)!;
+      return pc > g.cellCap! ? (x * g.cellCap!) / pc : x;
+    });
+  }
+  if (g.freshShare && !looks) {
+    const n = g.freshN ?? 3;
+    const tot = wts.reduce((a, b) => a + b, 0);
+    const fresh = wts.reduce((a, x, i) => a + (w[i].kind === 'probe' || (w[i].nth !== undefined && w[i].nth! < n && w[i].kind !== 'look') ? x : 0), 0);
+    if (tot <= 0 || fresh / tot < g.freshShare) return false;
+  }
   let s = 0;
   let f = 0;
   w.forEach((c, i) => {
-    const wt = Math.pow(0.5, (w.length - 1 - i) / g.halfLife);
-    if (c.clean) s += wt;
-    else f += wt;
+    if (c.clean) s += wts[i];
+    else f += wts[i];
   });
   const deff = designEffect(g.weightedDeff ? s + f : w.length, new Set(w.map((c) => c.day)).size, new Set(w.map((c) => c.cell)).size);
   return 1 - betaCdf(g.bar, 1 + s / deff, 1 + f / deff) >= g.conf;

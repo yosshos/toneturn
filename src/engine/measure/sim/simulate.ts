@@ -90,6 +90,27 @@ export interface PlannerConfig {
   guardShelvedMiss: boolean;
   /** Explored, NOT adopted (default Infinity): only a cell's first `guardPerCell` counting checks enter the guard's record. */
   guardPerCell: number;
+  /**
+   * Structural candidate (c), NOT a default: the guard reserve always opens a FRESH cell at the guard's tier (a new key or
+   * an unplayed exercise) when one exists, instead of reusing a working cell already there; it falls back as before.
+   */
+  reserveFresh?: boolean;
+  /**
+   * Structural candidate (d), NOT a default: the fresh-cell probe. The reserve's fresh cell (as in (c)) starts with one
+   * cold take AT THE PROBE BAND before any practice on it (prior visits 0), logged in the guard's record ('probe'); the
+   * cell then continues as a normal working cell (that day's later takes are warm). This samples rank's estimand
+   * directly: cold p on a fresh cell at the probe band.
+   */
+  freshProbe?: boolean;
+  /** (d) variant: the probe slot is reserved in every session the guard fails at a tier holding a pass, not only when no working cell sits there. */
+  probeEverySession?: boolean;
+  /**
+   * Structural candidate (e), NOT a default: in every session the guard fails at a tier holding a pass, play this many
+   * fresh-cell probes there (each a new cell's first take, cold, at the probe band; one take, no working slot used).
+   */
+  probesPerSession?: number;
+  /** Structural candidate (f), NOT a default: confirmation probes played per session at the lowest tier whose record passes but whose probes do not yet confirm. */
+  confirmProbes?: number;
 }
 
 export const DEFAULT_PLANNER: PlannerConfig = { practiceDaysPerWeek: 4, secondSessionProb: 0.15, workCellsPerSession: 4, warmTakesPerVisit: 4, confirmSlots: 2, sessionMinutes: 20, maxVisitsPerCell: 12, frontierWeight: 3, offerNewKeys: true, guardReserve: true, guardLooks: true, guardProbe: true, guardProbes: 3, skipMiss: true, unplayedMiss: true, skipShareMax: 0.2, skipWindowDays: 30, warmSkipGated: false, guardShelvedMiss: false, guardPerCell: Infinity };
@@ -715,7 +736,7 @@ export function simulate(o: SimOptions): SimResult {
             skips++;
             skipDays.push(day);
             if (P.skipMiss) {
-              lookChecks.push({ tier: c.ex.tier, day, cell: c.id, clean: false, at: now, kind: 'skip', countsForRank: c.tFrac >= 1 });
+              lookChecks.push({ tier: c.ex.tier, day, cell: c.id, clean: false, at: now, kind: 'skip', countsForRank: c.tFrac >= 1, prior: c.visits, nth: c.counted });
               c.probeLog.push({ day, clean: false });
             }
           }
@@ -731,7 +752,7 @@ export function simulate(o: SimOptions): SimResult {
         if (first) {
           c.lastColdDay = day;
           c.probeLog.push({ day, clean });
-          lookChecks.push({ tier: c.ex.tier, day, cell: c.id, clean, at: now, kind: 'look', countsForRank: c.tFrac >= 1 });
+          lookChecks.push({ tier: c.ex.tier, day, cell: c.id, clean, at: now, kind: 'look', countsForRank: c.tFrac >= 1, prior: c.visits });
           if (n1All && c.ex.tier === place.placedTier) {
             placedToday.push(clean);
             offeredPlaced = true;
@@ -864,14 +885,40 @@ export function simulate(o: SimOptions): SimResult {
         if (g && P.guardReserve && o.onlyExercise === undefined) {
           guardTier = tiers.find((t) => t > (rankHW ?? -1) && t <= top && passes.some((p) => p.tier === t && p.countsForRank !== false) && guardFails(t));
         }
-        const reserve = guardTier !== undefined && !active.slice(0, P.workCellsPerSession).some((c) => c.ex.tier === guardTier);
+        // (d) with probeEverySession: the probe slot is reserved every session the guard fails, even when working cells sit at its tier
+        const probeAlways = !!P.freshProbe && !!P.probeEverySession && guardTier !== undefined && ex.some((e) => e.available && e.tier === guardTier && hasFreshCell(e));
+        const reserve = guardTier !== undefined && (probeAlways || !active.slice(0, P.workCellsPerSession).some((c) => c.ex.tier === guardTier));
         let budget = P.workCellsPerSession;
         const visit: Cell[] = active.slice(0, budget - (reserve ? 1 : 0));
-        if (reserve) {
+        const freshAt = (t: number) => ex.some((e) => e.available && e.tier === t && hasFreshCell(e) && !visit.some((c) => c.ex.id === e.id));
+        const reserveFresh = reserve && !!(P.reserveFresh || P.freshProbe) && guardTier !== undefined && freshAt(guardTier);
+        let pickedFresh = false;
+        let probeCell: Cell | null = null;
+        let probeTier: number | undefined = P.probesPerSession ? guardTier : undefined;
+        let nProbes = P.probesPerSession ?? 0;
+        if (P.confirmProbes && g?.confirm && o.onlyExercise === undefined) {
+          const plain = { ...g, confirm: undefined };
+          probeTier = tiers.find((t) => t > (rankHW ?? -1) && t <= top && passes.some((p) => p.tier === t && p.countsForRank !== false) && guardFails(t) && tierGuardOk(record.filter((c) => c.kind !== 'probe'), guardLo(ex, t, ceiling, rankOpts), t, plain));
+          nProbes = P.confirmProbes;
+        }
+        if (nProbes && probeTier !== undefined && !quitArea) {
+          for (let k = 0; k < nProbes; k++) {
+            const fr = ex.filter((e) => e.available && e.tier === probeTier && hasFreshCell(e));
+            if (!fr.length) break;
+            const pc = openCell(fr[randInt(rng, fr.length)]);
+            if (!pc) break;
+            const clean = learner.take(pc.ex.tier, pc.id, day, 0, false, probeF * pc.tFrac);
+            checks.push({ tier: pc.ex.tier, day, cell: pc.id, clean, at: now, kind: 'probe', countsForRank: pc.tFrac >= 1, prior: 0, nth: 0 });
+            pc.lastSound = now;
+            now += 0.02;
+          }
+        }
+        if (reserve && !reserveFresh) {
           const there = active.find((c) => c.ex.tier === guardTier && !visit.includes(c));
           if (there) visit.push(there);
         }
         let forceTier = reserve && !visit.some((c) => c.ex.tier === guardTier) ? guardTier : undefined;
+        let forceFresh = reserveFresh;
         const busyIds = () => new Set(visit.map((c) => c.ex.id).concat(active.map((c) => c.ex.id)));
         while (visit.length < budget) {
           let pool: Exercise[];
@@ -882,6 +929,15 @@ export function simulate(o: SimOptions): SimResult {
             const busy = busyIds();
             const open = ex.filter((e) => e.available && e.tier === ft && !passedSet.has(e.id) && !busy.has(e.id) && canOffer(e));
             pool = open.length ? open : P.offerNewKeys ? ex.filter((e) => e.available && e.tier === ft && passedSet.has(e.id) && !busy.has(e.id) && hasFreshCell(e)) : [];
+            if (forceFresh) {
+              // (c): a fresh cell at the guard's tier, any exercise not in today's visit (a new key of a busy one included)
+              forceFresh = false;
+              const fr = ex.filter((e) => e.available && e.tier === ft && hasFreshCell(e) && !visit.some((c) => c.ex.id === e.id));
+              if (fr.length) {
+                pool = fr;
+                pickedFresh = true;
+              }
+            }
             if (!pool.length) {
               // v15 guard probe: no fresh cell at the guard's tier, so the reserved slot plays a probe-band look of a
               // passed cell there (least recently looked), which the guard reads at such a tier.
@@ -935,9 +991,20 @@ export function simulate(o: SimOptions): SimResult {
           }
           if (!c) break;
           visit.push(c);
+          if (pickedFresh) {
+            pickedFresh = false;
+            if (P.freshProbe && c.visits === 0 && c.counted === 0) probeCell = c;
+          }
           if (o.onlyExercise !== undefined) break;
         }
         for (const c of visit) {
+          if (c === probeCell && !quitArea) {
+            // (d) the fresh-cell probe: one cold take at the probe band before any practice on the cell
+            const clean = learner.take(c.ex.tier, c.id, day, 0, false, probeF * c.tFrac);
+            checks.push({ tier: c.ex.tier, day, cell: c.id, clean, at: now, kind: 'probe', countsForRank: c.tFrac >= 1, prior: 0, nth: 0 });
+            c.lastSound = now;
+            now += 0.02;
+          }
           const t = c.tempo;
           // The cold take's tempo: the staircase, or the pass probe max(staircase, 0.95) once the clean best reached 0.95.
           const fCold = t ? (t.cleanBest >= PROBE ? Math.max(t.stair, PROBE) : t.stair) : 1;
@@ -962,7 +1029,7 @@ export function simulate(o: SimOptions): SimResult {
               skips++;
               skipDays.push(day);
               if (P.skipMiss && c.tracker.addSkip(now, day)) {
-                checks.push({ tier: c.ex.tier, day, cell: c.id, clean: false, at: now, kind: 'skip', countsForRank: c.tFrac >= 1 });
+                checks.push({ tier: c.ex.tier, day, cell: c.id, clean: false, at: now, kind: 'skip', countsForRank: c.tFrac >= 1, prior: c.visits, nth: c.counted });
                 c.probeLog.push({ day, clean: false });
               }
             }
@@ -974,7 +1041,7 @@ export function simulate(o: SimOptions): SimResult {
           if (first && c.ex.tier === place.placedTier) placedToday.push(coldClean);
           c.tracker.add({ at: now, day, clean: coldClean, cold, firstColdOfDay: first, atTarget: fCold >= PROBE - 1e-9 });
           if (c.tracker.lastCounting) {
-            if (c.counted < P.guardPerCell) checks.push({ tier: c.ex.tier, day, cell: c.id, clean: coldClean, at: now, kind: 'check', countsForRank: c.tFrac >= 1 });
+            if (c.counted < P.guardPerCell) checks.push({ tier: c.ex.tier, day, cell: c.id, clean: coldClean, at: now, kind: 'check', countsForRank: c.tFrac >= 1, prior: c.visits, nth: c.counted });
             c.counted++;
           }
           if (first && fCold >= PROBE - 1e-9 && c.tracker.firstTargetAt !== null) c.probeLog.push({ day, clean: coldClean });
