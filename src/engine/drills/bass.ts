@@ -2671,6 +2671,8 @@ export function generateBass(s: DrillSpec, tu: Tuning): Drill {
 /** Bass-friendly key lists: open-string keys first. */
 const K6 = [4, 9, 2, 7, 0, 5];
 const K4 = [4, 9, 2, 7];
+/** All twelve keys, the K6 keys first (the all-12-keys rule: every key rung renders in every key, RESEARCH-TOP-TIERS §4.3). */
+const K12 = [4, 9, 2, 7, 0, 5, 10, 3, 8, 1, 6, 11];
 const ANY = [4, 9];
 const OPEN = [4];
 
@@ -2750,7 +2752,7 @@ export function bassFamilies(): GuitarFamilyDef[] {
       L('b-fret', 3, 'Simandl 1-2-4 in low positions', 'סימנדל 1-2-4 במצבים נמוכים', [FR('simandl')], [5, 7, 10], [60, 90], E8),
       L('b-fret', 4, 'Shifts on one string', 'מעברי מצב על מיתר אחד', [FR('one-string'), FR('one-string', { option: 1 })], K6, [50, 90], E8),
       L('b-fret', 5, 'Two-octave scales with position changes', 'סולמות בשתי אוקטבות עם החלפות מצב', [FR('2oct')], 'major', [60, 100], E8),
-      L('b-fret', 6, 'Pivots and stretches', 'פיבוט ומתיחות', [FR('stretch', { stretch: true }), FR('stretch', { option: 1, stretch: true })], [5, 7, 8, 9], [60, 90], E8),
+      L('b-fret', 6, 'Pivots and stretches', 'פיבוט ומתיחות', [FR('stretch', { stretch: true }), FR('stretch', { option: 1, stretch: true })], K12, [60, 90], E8),
       L('b-fret', 7, 'Octaves and 10ths', 'אוקטבות ודצימות', [FR('oct10'), FR('oct10', { option: 1 })], 'major', [80, 120], E8),
       L('b-fret', 8, 'Upper-register fluency', 'שטף באזור הגבוה', [FR('upper')], K6, [60, 100], E8),
     ]),
@@ -2767,8 +2769,8 @@ export function bassFamilies(): GuitarFamilyDef[] {
       L('b-chord', 10, 'Slash chords and pedal points', 'אקורדי סלאש וצלילי עוגב', [CH('slash'), CH('slash', { option: 1 })], K6, [70, 110], E8),
       // 0.64 (B15): the arpeggios and chords RSL grades 5–8 ask for.
       L('b-chord', 11, 'Two-octave 7th arpeggios', 'ארפג׳יו ספטאקורדים בשתי אוקטבות', [0, 1, 2].map((o) => CH('arp7x2', { option: o })), K6, [60, 100], E8),
-      L('b-chord', 12, '9th arpeggios', 'ארפג׳יו נונות', [0, 1, 2].map((o) => CH('arp9', { option: o })), K6, [60, 100], E8),
-      L('b-chord', 13, 'Altered-dominant arpeggios', 'ארפג׳יו דומיננטיים אלטרד', [0, 1, 2, 3].map((o) => CH('arpalt', { option: o })), K4, [60, 100], E8),
+      L('b-chord', 12, '9th arpeggios', 'ארפג׳יו נונות', [0, 1, 2].map((o) => CH('arp9', { option: o })), K12, [60, 100], E8),
+      L('b-chord', 13, 'Altered-dominant arpeggios', 'ארפג׳יו דומיננטיים אלטרד', [0, 1, 2, 3].map((o) => CH('arpalt', { option: o })), K12, [60, 100], E8),
       L('b-chord', 14, 'High-register chords', 'אקורדים באזור הגבוה', [CH('hichords', { perBeat: 0.5 }), CH('hichords', { perBeat: 0.5, option: 1 })], K6, [60, 90], 'halves'),
       // TECHNIQUE-COVERAGE-AUDIT §4.6 #8: diatonic 7th arpeggios through the key (the hl-7a step of k-sharm / g-harm).
       L('b-chord', 15, 'Diatonic 7th arpeggios through the major scale', 'ארפג׳יו ספטאקורדים דיאטוניים לאורך הסולם המז׳ורי', [CH('dia7', { option: 0 })], 'major', [50, 96], E8),
@@ -2809,16 +2811,16 @@ export function bassFamilies(): GuitarFamilyDef[] {
       L('b-ear', 24, 'Borrowed chords by ear: play the roots', 'אקורדים שאולים בשמיעה: לנגן את השורשים', [EA('mixear', { perBeat: 0.25 }), EA('mixear', { perBeat: 0.25, option: 1 })], all12([0, 5, 7, 10, 3]), [70, 100], 'whole notes'),
     ]),
     fam('b-scale', 'Scales and modes', 'סולמות ומודוסים', [
-      L('b-scale', 1, 'Minor and major pentatonic', 'פנטטוני מינור ומז׳ור', [SC('scale', { option: 8 }), SC('scale', { option: 9 })], K6, [70, 110], E8),
+      L('b-scale', 1, 'Minor and major pentatonic', 'פנטטוני מינור ומז׳ור', [SC('scale', { option: 8 }), SC('scale', { option: 9 })], K12, [70, 110], E8),
       L('b-scale', 2, 'Major scale in position', 'סולם מז׳ור במצב', [SC('scale', { option: 0 })], 'major', [70, 110], E8),
       L('b-scale', 3, 'Natural minor and the blues scale', 'מינור טבעי וסולם בלוז', [SC('scale', { option: 5 }), SC('scale', { option: 10 })], 'major', [70, 110], E8),
       L('b-scale', 4, 'Dorian and Mixolydian, two positions', 'דורי ומיקסולידי, שני מצבים', [SC('scale', { option: 1 }), SC('scale', { option: 4 }), SC('scale', { option: 1, position: 1 }), SC('scale', { option: 4, position: 1 })], 'major', [80, 110], E8),
-      L('b-scale', 5, 'Pentatonic positions linked', 'מצבי הפנטטוני ברצף', [SC('penta5')], K4, [70, 100], E8),
+      L('b-scale', 5, 'Pentatonic positions linked', 'מצבי הפנטטוני ברצף', [SC('penta5')], K12, [70, 100], E8),
       L('b-scale', 6, 'Scales in 3rds and 4ths', 'סולמות בטרצות ובקוורטות', [SC('seq'), SC('seq', { option: 1 })], 'major', [60, 100], E8),
       L('b-scale', 7, 'Harmonic and melodic minor', 'מינור הרמוני ומלודי', [SC('scale', { option: 6 }), SC('scale', { option: 7 })], 'major', [60, 100], E8),
       L('b-scale', 8, 'Lydian and Phrygian', 'לידי ופריגי', [SC('scale', { option: 3 }), SC('scale', { option: 2 })], 'major', [70, 100], E8),
       L('b-scale', 9, 'Whole-tone, diminished and altered', 'טון שלם, מוקטן ואלטרד', [SC('scale', { option: 11 }), SC('scale', { option: 12 }), SC('scale', { option: 13 })], 'major', [70, 100], E8),
-      L('b-scale', 10, 'The five pentatonic positions, one by one', 'חמשת מצבי הפנטטוני, אחד אחד', [0, 1, 2, 3, 4].map((ps) => SC('penta-pos', { position: ps, minor: true })), K4, [70, 100], E8),
+      L('b-scale', 10, 'The five pentatonic positions, one by one', 'חמשת מצבי הפנטטוני, אחד אחד', [0, 1, 2, 3, 4].map((ps) => SC('penta-pos', { position: ps, minor: true })), K12, [70, 100], E8),
       // 0.66: on a 6-string bass only (hidden on 4 / 5 strings, plan.SIX_STRING_LEVELS).
       L('b-scale', 11, 'Three notes per string (6-string)', 'שלושה צלילים למיתר (6 מיתרים)', [SC('nps3', { tuning: 'bass6' }), SC('nps3', { option: 1, tuning: 'bass6' })], K4, [60, 100], E8),
       // §4.6 #8: two-octave minor scales (the minor arpeggios over two octaves are b-chord 7 and 11).
