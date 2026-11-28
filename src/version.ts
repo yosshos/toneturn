@@ -18,6 +18,12 @@ export interface ChangeEntry {
 /** Newest first. Keep entries short and player-facing. */
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.146.1',
+    date: '2026-11-28',
+    en: ['A Fingering coach card in Settings → Learning (the coach itself arrives in a later version); keyboard takes record more detail for it'],
+    he: ['כרטיס מאמן האצבוע בהגדרות ← הלימוד (המאמן עצמו יגיע בגרסה הבאה). ניסיונות במקלדת שומרים יותר פרטים בשבילו'],
+  },
+  {
     version: '0.146.0',
     date: '2026-11-28',
     en: ['Piano, guitar and bass now reach the top levels (T7 and T8, Diploma): Harris lines at tempo, the full harmonised-scale track, octaves, polyrhythm, comping while soloing, bass duo lines and walking standards, guitar sequences; guitar and bass levels follow their own instrument syllabi; the first bass levels are fuller so they climb faster; minor key sessions no longer serve major-key options'],

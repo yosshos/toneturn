@@ -136,5 +136,5 @@ describe('every key-ladder title reaches the voice as words (§6)', () => {
       if (lang === 'en' && /(^|[\s,])I(?=$|[\s,.;:!?])/.test(y) && !/\bI (think|hope|am|can|will)\b/.test(y)) bad.push(`roman I: ${y}`);
     }
     expect(bad).toEqual([]);
-  });
+  }, 120_000); // the whole key ladder in 3 instruments; slow under a full parallel run
 });
