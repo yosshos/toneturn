@@ -55,7 +55,7 @@ export interface CountingCheck {
 /**
  * The rank tier guard G (§1.7 step 6; owner 2026-11-28: the default): rank at t also needs the pooled record of EVERY
  * counting cold check at tiers lo … t (all exercises, keys and shelved cells; recency-weighted, half-life `halfLife`
- * checks; n_eff with the §1.7 day and cell design effect) to give P(p ≥ bar) ≥ conf, with ≥ minChecks checks. Passes
+ * checks; n_eff with the §1.7 day and cell design effect, from the weighted count since v17) to give P(p ≥ bar) ≥ conf, with ≥ minChecks checks. Passes
  * alone can be cherry-picked from the easiest of many cells; this record cannot.
  */
 export interface TierGuard {
@@ -77,10 +77,13 @@ export interface TierGuard {
    */
   window?: number;
   /**
-   * Candidate (v16 proposed fix, NOT a default): the design effect's cluster sizes use the recency-weighted count
+   * W1 (the v16 proposed fix; ON in the default TIER_GUARD since v17, owner 2026-11-28; off = the v16 / v15 variants):
+   * the design effect's cluster sizes use the recency-weighted count
    * (m_d = Σw / days, m_c = Σw / cells) instead of the raw entry count, so they stay bounded as the record grows.
    */
   weightedDeff?: boolean;
+  /** Variant for comparison only: drop the v17 floor of 1 on the design effect (W1 exactly as measured in v16). */
+  noDeffFloor?: boolean;
   /**
    * Candidate (v16 grid, NOT a default): the weighted record must span >= minDaysRecent distinct days among its entries
    * of weight >= 1/2 (the newest `halfLife` entries), so a guard cannot pass on one or two days of recent checks.
@@ -128,17 +131,26 @@ export interface TierGuard {
   };
 }
 /**
- * The default guard (v16; owner 2026-11-28, §17.4 question 1, option B): bar 0.5, P >= 0.9, half-life 24 checks,
- * >= 6 checks. Chosen on the per-learner honesty numbers (the guard is a repeated test, so 0.8 let about 1 plateaued
- * learner in 10, and 1 in 2 with item gain, keep a rank above their cold level at the probe band).
+ * The default guard (v17; owner 2026-11-28, the §17.4 item-gain question, option 1): W1 = the design effect from the
+ * recency-weighted count (`weightedDeff`), bar 0.5, P >= 0.9, half-life 24 checks, >= 6 checks. Rank certifies mastery
+ * of the tier's own exercises (cold passes on distinct days under V1 and this guard); transfer to unseen exercises is
+ * measured separately (the reading / transfer areas and current form), never by rank.
  */
-export const TIER_GUARD: TierGuard = { bar: 0.5, conf: 0.9, halfLife: 24, minChecks: 6 };
-/** The v15 guard (P >= 0.8, approved 2026-11-28 before the per-learner numbers): a selectable variant since v16. */
-export const TIER_GUARD_P80: TierGuard = { ...TIER_GUARD, conf: 0.8 };
+export const TIER_GUARD: TierGuard = { bar: 0.5, conf: 0.9, halfLife: 24, minChecks: 6, weightedDeff: true };
+/** The v16 guard (H14: P >= 0.9 with the raw-count design effect): a selectable variant since v17. */
+export const TIER_GUARD_RAW: TierGuard = { bar: 0.5, conf: 0.9, halfLife: 24, minChecks: 6 };
+/** The v15 guard (P >= 0.8, raw-count design effect): a selectable variant since v16. */
+export const TIER_GUARD_P80: TierGuard = { ...TIER_GUARD_RAW, conf: 0.8 };
+/** W1 at P >= 0.8 (a selectable variant, never a default). */
+export const TIER_GUARD_W1_P80: TierGuard = { ...TIER_GUARD, conf: 0.8 };
 /** H8 with the tier guard (and the fresh-check re-offer it needs in the planner). The default rank rule. */
 export const RANK_GUARDED: RankOpts = { minTwoExercises: true, keysUnion: true, tierGuard: TIER_GUARD };
-/** H8 with the v15 guard at P >= 0.8 (variant). */
+/** H8 with the v16 guard (P >= 0.9, raw design effect; variant). */
+export const RANK_GUARDED_RAW: RankOpts = { ...RANK_GUARDED, tierGuard: TIER_GUARD_RAW };
+/** H8 with the v15 guard (P >= 0.8, raw design effect; variant). */
 export const RANK_GUARDED_P80: RankOpts = { ...RANK_GUARDED, tierGuard: TIER_GUARD_P80 };
+/** H8 with W1 at P >= 0.8 (variant). */
+export const RANK_GUARDED_W1_P80: RankOpts = { ...RANK_GUARDED, tierGuard: TIER_GUARD_W1_P80 };
 
 /** Does the pooled counting-check record at tiers lo … t pass the guard? */
 export function tierGuardOk(checks: CountingCheck[], lo: number, t: number, g: TierGuard): boolean {
@@ -207,7 +219,10 @@ function guardRecordOk(w: CountingCheck[], g: TierGuard): boolean {
     if (c.clean) s += wts[i];
     else f += wts[i];
   });
-  const deff = designEffect(g.weightedDeff ? s + f : w.length, new Set(w.map((c) => c.day)).size, new Set(w.map((c) => c.cell)).size);
+  // v17: the design effect never falls below 1. With the weighted count (W1) a record spread over many days and cells has
+  // Σw / days < 1, and the formula would then claim negatively correlated checks and inflate n_eff above the weighted
+  // count (with raw counts entries / days >= 1 always, so the floor changes nothing there).
+  const deff = Math.max(g.noDeffFloor ? 0 : 1, designEffect(g.weightedDeff ? s + f : w.length, new Set(w.map((c) => c.day)).size, new Set(w.map((c) => c.cell)).size));
   return 1 - betaCdf(g.bar, 1 + s / deff, 1 + f / deff) >= g.conf;
 }
 
