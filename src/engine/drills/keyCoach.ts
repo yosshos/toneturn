@@ -11,6 +11,7 @@ import type { Drill, DrillSettings, ItemState, TakeMetrics } from './types';
 import type { FamilyDef, LevelDef } from './generate';
 import { bandOfBpm, notesPerBeat, thresholds } from './analyze';
 import { hasRubato } from './rubato';
+import { drillInst } from './tierBounds';
 import { newItem, wholeBpm } from './ladder';
 import { itemTargetBpm } from './plan';
 import { bestCleanNps, CLOSING_MIN, comfortKey, comfortNps, FRESH_NPS, kindClean, kindOf, kindPlayed, lastCleanNps, MAELZEL, markStage, markUp, passedElsewhere, playOf, SHARE, snapDown, snapNear, stageDrill, stagePassed, stepCap, stretchTarget, subDrill, targetNps, upLimit, withStage, type StageInfo } from './stages';
@@ -317,7 +318,7 @@ function comfortOf(c: CoachState, l: LevelDef, items: Record<string, ItemState>)
     } else {
       let fresh = ks.scaleComfort > 0 ? ks.scaleComfort * (npb <= 1.01 ? 0.75 : 1) : FRESH_NPS;
       fresh = Math.min(fresh, ks.rungMin[s.rung] ?? Infinity);
-      setComfort(c, s.rung, key, comfortNps(items, key, npb, s.tier, targetNps(l, d), fresh));
+      setComfort(c, s.rung, key, comfortNps(items, key, npb, s.tier, targetNps(l, d), fresh, drillInst(d)));
     }
   }
   return ks.comfort[key];

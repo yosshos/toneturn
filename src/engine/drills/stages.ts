@@ -15,6 +15,7 @@ import { newItem } from './ladder';
 import { keyLadderPicks, type KeyLadderOpts, type LadderRung } from './keyIndex';
 import type { FacetGroup } from './keyFacet';
 import type { PhraseId, T2 } from './coachPhrases';
+import { drillInst, type TierInst } from './tierBounds';
 
 export type StageKind = 'coord' | 'speed';
 export type RungWhat = 'scale' | 'thirds' | 'triads' | 'sevenths' | 'other';
@@ -62,10 +63,20 @@ export interface StageInfo {
 
 // ───────────────────────────── tempo in notes per second (§3) ─────────────────────────────
 
-/** The tier benchmarks (ABRSM scale speeds, tierBounds.ts): a comfort tempo never starts above its tier's. */
+/** The tier benchmarks (ABRSM scale speeds, tierBounds.ts): a comfort tempo never starts above its tier's. Piano. */
 export const BENCH_NPS = [1.8, 2.0, 2.5, 3.3, 4.0, 4.8, 5.3, 5.9, 7.0];
-/** The speed stage's target: the next grade's exam speed (EXAM_NPS.scales one grade up; T7+ the diploma speeds). */
+/** The speed stage's target: the next grade's exam speed (EXAM_NPS.scales one grade up; T7+ the diploma speeds). Piano. */
 export const SPEED_NPS = [2.2, 2.67, 3.47, 4.2, 5.07, 5.33, 5.87, 6.5, 7.5];
+/** Guitar (RESEARCH-TOP-TIERS §2.2): ABRSM Guitar 2019 scale speeds in quavers; T0 and T2 blends and T8 (G8 × 1.2) are [E]. */
+export const GUITAR_BENCH_NPS = [1.3, 1.6, 2.0, 2.67, 3.2, 3.73, 4.2, 4.8, 5.8];
+/** Guitar speed targets: the next bench; T8 × 1.1. */
+export const GUITAR_SPEED_NPS = [1.6, 2.0, 2.67, 3.2, 3.73, 4.2, 4.8, 5.8, 6.4];
+/** Bass (§2.3): RSL Bass 2018 tempo steps (T2 a blend of G2 / G3 [E]; T8 diploma ♩120 8ths [E]). */
+export const BASS_BENCH_NPS = [1.17, 1.17, 1.4, 2.67, 2.67, 3.33, 3.33, 3.33, 4.0];
+/** Bass speed targets: the next RSL step; T8 × 1.1. */
+export const BASS_SPEED_NPS = [1.33, 1.5, 2.67, 3.33, 3.33, 4.0, 4.0, 4.0, 4.4];
+const BENCH_BY: Record<TierInst, number[]> = { piano: BENCH_NPS, guitar: GUITAR_BENCH_NPS, bass: BASS_BENCH_NPS };
+const SPEED_BY: Record<TierInst, number[]> = { piano: SPEED_NPS, guitar: GUITAR_SPEED_NPS, bass: BASS_SPEED_NPS };
 /** A fresh player's pulse: quarters at ♩60. */
 export const FRESH_NPS = 1.0;
 /** The placement probe's pulse (§4.2) — a player who reported more experience is probed a little faster. */
@@ -76,9 +87,14 @@ export const COMFORT = 0.9;
 export const MAX_JUMP = 1.1;
 
 const clampTier = (t: number) => Math.max(0, Math.min(8, Math.round(t)));
-export const benchNps = (tier: number) => BENCH_NPS[clampTier(tier)];
-export const speedNps = (tier: number) => SPEED_NPS[clampTier(tier)];
-export const probeNps = (tier: number) => Math.max(PROBE_NPS, Math.round(0.6 * benchNps(tier) * 100) / 100);
+export const benchNps = (tier: number, inst: TierInst = 'piano') => BENCH_BY[inst][clampTier(tier)];
+export const speedNps = (tier: number, inst: TierInst = 'piano') => SPEED_BY[inst][clampTier(tier)];
+export const probeNps = (tier: number, inst: TierInst = 'piano') => Math.max(PROBE_NPS, Math.round(0.6 * benchNps(tier, inst) * 100) / 100);
+/**
+ * §2.5: an nps rung's target at tier t = the instrument's bench at t × the material's factor (arpeggios: piano 0.78,
+ * guitar 0.8, bass 1.0; blocked octaves: piano 0.63). Piano arpeggios: T3 2.57 … T8 5.46; octaves: T5 3.0 … T8 4.41.
+ */
+export const rungTargetNps = (tier: number, inst: TierInst = 'piano', factor = 1): number => r2(benchNps(tier, inst) * factor);
 const r2 = (x: number) => Math.round(x * 100) / 100;
 
 /** The exercise kind ('scales:scale', 'k-sharm:hl-3b'): the probe runs once per kind, free time once per rung. */
@@ -118,9 +134,9 @@ export function lastCleanNps(items: Record<string, ItemState>, key: string, npb:
  * (1.0 nps, or the scale's comfort this session for a harmonised rung), never above the tier benchmark. Owner 2026-11-26:
  * a player's own clean tempo is never held under the tier benchmark (it kept every session at ♪54 for three days).
  */
-export function comfortNps(items: Record<string, ItemState>, key: string, npb: number, tier: number, target = Infinity, fresh = FRESH_NPS): number {
+export function comfortNps(items: Record<string, ItemState>, key: string, npb: number, tier: number, target = Infinity, fresh = FRESH_NPS, inst: TierInst = 'piano'): number {
   const last = lastCleanNps(items, key, npb);
-  return r2(last > 0 ? Math.min(target, Math.max(0.6, last * COMFORT)) : Math.min(fresh, benchNps(tier), target));
+  return r2(last > 0 ? Math.min(target, Math.max(0.6, last * COMFORT)) : Math.min(fresh, benchNps(tier, inst), target));
 }
 
 /**
@@ -150,7 +166,8 @@ export function bestCleanNps(items: Record<string, ItemState>, key: string, npb:
 export function stretchTarget(level: LevelDef, drill: Drill, items: Record<string, ItemState>): number {
   const own = targetNps(level, drill);
   const best = bestCleanNps(items, comfortKey(drill), notesPerBeat(drill));
-  return r2(Math.max(own, Math.min(SPEED_NPS[SPEED_NPS.length - 1], best * MAX_JUMP)));
+  const top = SPEED_BY[drillInst(drill)];
+  return r2(Math.max(own, Math.min(top[top.length - 1], best * MAX_JUMP)));
 }
 
 /** One metronome mark up from a pulse (notes per second at note value `per`) (owner 2026-11-26: the challenge rises a
@@ -356,8 +373,8 @@ function frettedScale(inst: 'guitar' | 'bass', fams: FamilyDef[], root: number, 
   if (!ok.length) return null;
   // S12: the sentence names are the short stage names (no nested colons); the probe on the second position (§4.2)
   const LONG: Record<string, T2> = { position: T('one position', 'מצב אחד'), positions: T('positions joined', 'מצבים מחוברים'), nps3: T('three notes per string', 'שלושה צלילים במיתר'), neck: T('the whole neck', 'כל הצוואר'), oct2: T('two octaves', 'שתי אוקטבות') };
-  const st: StageDef[] = ok.map(([code, sp, nm, brief, say], i) => ({ code, specs: [sp], kind: 'coord', name: nm, long: LONG[say[0]] ?? { en: nm.en.toLowerCase(), he: nm.he }, brief, say, ...(i === 1 ? { probe: { nps: probeNps(tier), easy: [ok[0][0], code], clean: [ok[0][0]] } } : {}) }));
-  st.push({ code: 'G-S', specs: [ok[0][1]], kind: 'speed', name: T('Speed', 'מהירות'), long: T('the speed', 'המהירות'), brief: T('The speed: one position. The tempo climbs.', 'המהירות: מצב אחד. הטמפו עולה.'), say: ['speed'], target: speedNps(tier) });
+  const st: StageDef[] = ok.map(([code, sp, nm, brief, say], i) => ({ code, specs: [sp], kind: 'coord', name: nm, long: LONG[say[0]] ?? { en: nm.en.toLowerCase(), he: nm.he }, brief, say, ...(i === 1 ? { probe: { nps: probeNps(tier, inst), easy: [ok[0][0], code], clean: [ok[0][0]] } } : {}) }));
+  st.push({ code: 'G-S', specs: [ok[0][1]], kind: 'speed', name: T('Speed', 'מהירות'), long: T('the speed', 'המהירות'), brief: T('The speed: one position. The tempo climbs.', 'המהירות: מצב אחד. הטמפו עולה.'), say: ['speed'], target: speedNps(tier, inst) });
   return { rung: 'scale', title, what: 'scale', stages: st, sub: true };
 }
 
@@ -375,7 +392,7 @@ function frettedHarm(inst: 'guitar' | 'bass', lvl: LevelDef, fams: FamilyDef[], 
     if (b.kind === 'hl-3b' && fams.some((f) => f.id === 'g-harm' && f.levels.some((l) => l.specs.some((x) => x.kind === 'hl-3t'))))
       st.push({ code: 'B-5', specs: [s({ kind: 'hl-3t' })], kind: 'coord', name: T('Double stops', 'כפולים'), long: T('double stops', 'צלילים כפולים'), brief: T('Thirds as double stops.', 'טרצות כצלילים כפולים.'), say: ['doubleStops'] });
   } else st.push({ code: 'B-3', specs: [s({})], kind: 'coord', name: T('In position', 'במצב'), long: T('in position', 'במצב'), brief: T(`${lvl.title.en}.`, `${lvl.title.he}.`), say: ['position'] });
-  st.push({ code: 'B-6', specs: [s({})], kind: 'speed', name: T('Speed', 'מהירות'), long: T('the speed', 'המהירות'), brief: T('The speed: the tempo climbs.', 'המהירות: הטמפו עולה.'), say: ['speed'], target: speedNps(tier) });
+  st.push({ code: 'B-6', specs: [s({})], kind: 'speed', name: T('Speed', 'מהירות'), long: T('the speed', 'המהירות'), brief: T('The speed: the tempo climbs.', 'המהירות: הטמפו עולה.'), say: ['speed'], target: speedNps(tier, inst) });
   return { rung: lvl.id.replace(/^key-\d+-/, ''), title: lvl.title, what, stages: st, sub: true };
 }
 

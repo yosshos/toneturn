@@ -4,7 +4,7 @@
 import { absorbGraces } from './grace';
 import type { Drill, DrillCalibration, DynamicsGoal, ExpNote, Hand, NoteResult, PlayedNote, TakeMetrics, Verdict } from './types';
 import { vlDistance } from './generate';
-import { tierOfNps, tierTiming } from './tierBounds';
+import { drillInst, tierOfNps, tierTiming } from './tierBounds';
 import { hasTimeline, timeMapOf, timelineMs } from './timeline';
 import { analyzeVoiceLeadTake } from './voiceLeadAnalyze';
 import { analyzeHeldChoiceTake } from './ctFreeAnalyze';
@@ -835,7 +835,8 @@ export function analyzeTake(drill: Drill, bpm: number, played0: PlayedNote[], ca
   const ioiMs = 1000 / Math.max(0.1, nps);
   // SPEC-COACH-2 §5: by the player's tier, when it is known (not the bass / voice / phrase limits of their own).
   if (gradeTier >= 0 && !opts.thresholds && !opts.voice && tolK <= 1) {
-    const eff = tierOfNps(nps) > gradeTier ? Math.max(0, gradeTier - 1) : gradeTier;
+    // RESEARCH-TOP-TIERS §2.4: the take's raw tempo on its instrument's table (the arpeggio / octave factor sets content only)
+    const eff = tierOfNps(nps, drillInst(drill)) > gradeTier ? Math.max(0, gradeTier - 1) : gradeTier;
     const share = tierTiming(eff);
     const floor = opts.mic ? 28 : IOI_FLOOR_MS.midi;
     th.sd = Math.min(45, Math.max(floor, share.sd * ioiMs));
