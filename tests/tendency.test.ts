@@ -44,8 +44,10 @@ describe('takeTrace', () => {
     expect(t.ioi).toBeGreaterThan(100);
     expect(Object.keys(t.R!.cls).length).toBeGreaterThan(1);
     // the summary stays compact; the v3 per-note log rides beside it (tests/noteLog.test.ts bounds it)
-    const { nl: _nl, ...summary } = t;
+    const { nl: _nl, xs: _xs, ...summary } = t;
     expect(JSON.stringify(summary).length).toBeLessThan(700);
+    // v4's crossing summary (SPEC-FINGERING F1b) is small too
+    expect(JSON.stringify(_xs ?? {}).length).toBeLessThan(400);
   });
 
   it('a constant latency / lead of 40 ms moves only the global lead, never the position tendencies', () => {

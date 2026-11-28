@@ -16,12 +16,15 @@
 
 import type { Drill, NoteResult, TakeMetrics } from './types';
 import { afterCrossing } from './touch';
+import { crossingXs, timingOnly, type Xs } from '../fingering/xs';
 
 export type Cls = 'xu' | 'xo' | 'top' | 'bot' | 'oct' | 'leap';
 export const CLASSES: readonly Cls[] = ['xu', 'xo', 'top', 'bot', 'oct', 'leap'];
 
 /** §5.3: the kind of a take — what it may change (the rest of the app reads these rules; P1 uses `tendencies`). */
-export type TakeKind = 'normal' | 'retention' | 'challenge' | 'slow' | 'form' | 'remedy' | 'review' | 'probe' | 'free';
+/** SPEC-FINGERING §1.4: `fingering` = a take played as a fingering structure (blocks, position rhythm, a pause rung, a
+ *  crossing cell, drums orchestration): the same zeros as `form`; kept off the item's record by its own path. */
+export type TakeKind = 'normal' | 'retention' | 'challenge' | 'slow' | 'form' | 'remedy' | 'review' | 'probe' | 'free' | 'fingering';
 export const TAKE_KIND: Record<TakeKind, { history: boolean; staircase: boolean; passes: boolean; tendencies: boolean }> = {
   normal: { history: true, staircase: true, passes: true, tendencies: true },
   retention: { history: true, staircase: true, passes: false, tendencies: false },
@@ -32,6 +35,7 @@ export const TAKE_KIND: Record<TakeKind, { history: boolean; staircase: boolean;
   review: { history: true, staircase: false, passes: false, tendencies: true },
   probe: { history: true, staircase: false, passes: true, tendencies: false },
   free: { history: false, staircase: false, passes: false, tendencies: false },
+  fingering: { history: false, staircase: false, passes: false, tendencies: false },
 };
 
 export interface HandTrace {
@@ -90,12 +94,42 @@ export interface NoteLog {
   f: string;
 }
 
-/** The longest per-note log kept (notes): ~2.3 KB at most; a longer take logs its first NOTE_LOG_MAX notes. */
-export const NOTE_LOG_MAX = 96;
+/** The longest per-note log kept (notes): ~2.9 KB at most; a longer take logs its first NOTE_LOG_MAX notes. SPEC-FINGERING
+ *  F1b: 120, so a 4-octave hands-together scale (114 notes) logs whole and keeps its descent. */
+export const NOTE_LOG_MAX = 120;
+
+/** SPEC-FINGERING §15.4: a take's fingering content and its report label. */
+export interface TraceFg {
+  /** The structure: blocks A, position rhythm B, a pause rung C, a crossing cell G, drums orchestration O, or a straight take. */
+  s: 'A' | 'B' | 'C' | 'G' | 'O' | 'straight';
+  /** The pause rung (C). */
+  p?: 0 | 1 | 2 | 3;
+  /** A plan-check take. */
+  plan?: boolean;
+  /** Expected long or pause notes missed (indices), B / C. */
+  map?: number[];
+  /** The report: OK, slipped right / left / hand unknown. */
+  rep?: 'ok' | 'sR' | 'sL' | 's?';
+  /** Which question (or the unasked slip mark) gave it. */
+  tp?: 'cold' | 'top' | 'spot' | 'shadow' | 'mark';
+  /** Played under a fingering hold. */
+  held?: boolean;
+}
+
+/** SPEC-FINGERING §16.2: a shadow flag logged on the trace (never offered). */
+export interface TraceShadow {
+  src: 'T1' | 'T2';
+  group: string;
+  c?: number;
+  delta?: number;
+  t?: number;
+  strength?: number;
+}
 
 export interface TakeTrace {
-  /** 1 = before the descent slope; 2 = with `desc` (2026-11-28); 3 = with the per-note log `nl` (2026-11-28). */
-  v: 1 | 2 | 3;
+  /** 1 = before the descent slope; 2 = with `desc` (2026-11-28); 3 = with the per-note log `nl` (2026-11-28); 4 = with the
+   *  fingering fields `fs`, `vr`, `cell`, `xs`, `to`, `cd` (SPEC-FINGERING F1b). */
+  v: 1 | 2 | 3 | 4;
   id: string;
   fam: string;
   at: string;
@@ -125,6 +159,23 @@ export interface TakeTrace {
   sync?: { up: number | null; down: number | null };
   /** v3: the per-note log (MIDI keys takes only; see NoteLog). */
   nl?: NoteLog;
+  /** v4 (SPEC-FINGERING §2.2): the fingering signature (§1.2) the take was played with. */
+  fs?: string;
+  /** v4: the take's variant / feel / fingering structure when not straight (`drill.spec.variant` when not 'even'; 'A', 'B',
+   *  'C', 'G', 'O' for fingering structures). Absent = straight. */
+  vr?: string;
+  /** v4: the cell key (§1.1): pooling across the cell's items. */
+  cell?: string;
+  /** v4: per hand, the crossing groups' residuals, the local SD and the sites (§1.3), from the full log. */
+  xs?: Xs;
+  /** v4: the cell's cold take (today's cold rule and no fingering sounding mark today, §9.8 item 7). */
+  cd?: boolean;
+  /** v4: a failed take that failed on timing only (every matched note the right key, nothing missed). */
+  to?: boolean;
+  /** v4: fingering content and the report (§15.4). */
+  fg?: TraceFg;
+  /** v4: a shadow flag that fired on this take (§16.2; calibration accounts). */
+  fgShadow?: TraceShadow;
 }
 
 const r1 = (x: number) => Math.round(x * 10) / 10;
@@ -169,7 +220,7 @@ const classedKind = (kind: string | undefined) => kind === 'scale' || /^arp-/.te
 export const isSwing = (drill: Drill): boolean => !!drill.spec.swing || drill.swingRatio !== undefined || !!drill.goal?.bass?.swing || drill.notes.some((n) => n.swing);
 
 /** One take's trace, or null when there is too little to say (fewer than 8 matched notes, free time, no timing). */
-export function takeTrace(drill: Drill, m: TakeMetrics, o: { at: string; src: 'midi' | 'mic'; /** R5: not comparable (kept, never pooled or uploaded) */ nc?: boolean; kind: TakeKind; /** a piano take (guitar / bass are recorded, never pooled in P1) */ piano?: boolean; /** the player uses their own fingering on this item: the suggested crossings say nothing (owner 2026-11-17) */ ownFingering?: boolean; /** the player's own finger numbers per note index (0 = not entered), for the per-note log's expected fingering */ ownFingers?: number[] }): TakeTrace | null {
+export function takeTrace(drill: Drill, m: TakeMetrics, o: { at: string; src: 'midi' | 'mic'; /** R5: not comparable (kept, never pooled or uploaded) */ nc?: boolean; kind: TakeKind; /** a piano take (guitar / bass are recorded, never pooled in P1) */ piano?: boolean; /** the player uses their own fingering on this item: the suggested crossings say nothing (owner 2026-11-17) */ ownFingering?: boolean; /** the player's own finger numbers per note index (0 = not entered), for the per-note log's expected fingering */ ownFingers?: number[]; /** v4: the cell's cold take (SPEC-FINGERING §2.2 `cd`) */ cold?: boolean; /** v4: the fingering signature */ fs?: string; /** v4: the cell key */ cell?: string; /** v4: a fingering structure ('A' | 'B' | 'C' | 'G' | 'O'), or the SP feel id */ vr?: string; /** v4: the fingering content */ fg?: TraceFg }): TakeTrace | null {
   if (drill.untimed || o.kind === 'free') return null;
   const per = m.perNote ?? [];
   // the written single notes of each hand (no other written note of the same hand at the same beat), in score order:
@@ -442,9 +493,14 @@ export function takeTrace(drill: Drill, m: TakeMetrics, o: { at: string; src: 'm
   });
   if (ups.length >= 3 || downs.length >= 3) sync = { up: ups.length >= 3 ? r1(mean(ups)) : null, down: downs.length >= 3 ? r1(mean(downs)) : null };
   // v3: the per-note log — MIDI keys takes only (a piano take, comparable); never a microphone, guitar / bass or nc take
-  const nl = o.src === 'midi' && o.piano !== false && !o.nc ? noteLog(per, lead, o.ownFingering ? (o.ownFingers ?? []) : null) : undefined;
+  const full = o.src === 'midi' && o.piano !== false && !o.nc ? noteLog(per, lead, o.ownFingering ? (o.ownFingers ?? []) : null, Infinity) : undefined;
+  const nl = full && full.h.length > NOTE_LOG_MAX ? truncLog(full, NOTE_LOG_MAX) : full;
+  // v4 (SPEC-FINGERING F1b): the crossing residuals from the FULL log (the stored log may be truncated)
+  const xs = full && classed ? crossingXs(full, { notesPerBeat }) : null;
+  const vr = o.vr ?? (variant !== 'even' ? variant : undefined);
+  const to = m.verdict === 'not' && !!full && timingOnly(full) && per.every((r) => r.played !== null);
   return {
-    v: 3,
+    v: 4,
     id: drill.itemId,
     fam: drill.spec.family,
     at: o.at,
@@ -463,7 +519,19 @@ export function takeTrace(drill: Drill, m: TakeMetrics, o: { at: string; src: 'm
     ...(L ? { L } : {}),
     ...(sync ? { sync } : {}),
     ...(nl ? { nl } : {}),
+    ...(o.fs ? { fs: o.fs } : {}),
+    ...(vr ? { vr } : {}),
+    ...(o.cell ? { cell: o.cell } : {}),
+    ...(xs ? { xs } : {}),
+    ...(o.cold ? { cd: true } : {}),
+    ...(to ? { to: true } : {}),
+    ...(o.fg ? { fg: o.fg } : {}),
   };
+}
+
+/** The first `max` notes of a per-note log (the stored copy of a long take). */
+function truncLog(nl: NoteLog, max: number): NoteLog {
+  return { h: nl.h.slice(0, max), b: nl.b.slice(0, max), e: nl.e.slice(0, max), p: nl.p.slice(0, max), d: nl.d.slice(0, max), v: nl.v.slice(0, max), o: nl.o.slice(0, max), x: nl.x.slice(0, max), f: nl.f.slice(0, max) };
 }
 
 /**
@@ -471,7 +539,7 @@ export function takeTrace(drill: Drill, m: TakeMetrics, o: { at: string; src: 'm
  * NOTE_LOG_MAX. `own` = the player's own numbers by note index when the item is marked own fingering (null = the
  * suggestion is the expected fingering). `perNote[i]` is `drill.notes[i]` (analyze.ts), so the index is the note's. Pure.
  */
-export function noteLog(per: NoteResult[], lead: number, own: number[] | null): NoteLog | undefined {
+export function noteLog(per: NoteResult[], lead: number, own: number[] | null, max = NOTE_LOG_MAX): NoteLog | undefined {
   const idx = per.map((_, i) => i).filter((i) => per[i].exp.hand === 'R' || per[i].exp.hand === 'L');
   if (!idx.length) return undefined;
   const finger = (i: number): number => (own ? (own[i] ?? 0) : (per[i].exp.finger ?? 0));
@@ -504,7 +572,7 @@ export function noteLog(per: NoteResult[], lead: number, own: number[] | null): 
       cls.set(i, '.');
     });
   }
-  const take = idx.slice(0, NOTE_LOG_MAX);
+  const take = idx.slice(0, max);
   const int = (x: number) => Math.round(x);
   const out: NoteLog = { h: '', b: [], e: [], p: [], d: [], v: [], o: [], x: '', f: '' };
   for (const i of take) {

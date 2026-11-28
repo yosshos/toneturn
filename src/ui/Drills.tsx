@@ -9,6 +9,10 @@ import { SONGBOOK } from '../content/songbook';
 import { COMMON_CHORDS, keyName as songKeyName, songFit } from '../engine/songChords';
 import { recordTakeAnalysis } from '../storage/analysis';
 import { recordTrace } from '../storage/takeTraces';
+import { recordFingerEvidence } from '../storage/fingerEvidence';
+import { soundedToday } from '../storage/fgDay';
+import { fingerCellKey, fingerSigs, inFingerScope } from '../engine/fingering/cell';
+import { cellLastTake, interimCold } from '../engine/fingering/cold';
 import { syncCalibTraces } from '../cloud/calibUpload';
 import { setLastCoachLine } from '../storage/lastCoachLine';
 import { NOTHING, sessionTendency, takeTrace, type TakeKind, type TakeTrace } from '../engine/drills/tendency';
@@ -1761,8 +1765,15 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
       ? cTake.challenge ? 'challenge' : cTake.probe ? 'probe' : (ksNow?.warmLeft ?? 0) > 0 ? (ksNow?.review ? 'review' : 'retention') : cTake.kind === 'warmup' ? 'retention' : cTake.kind === 'review' ? 'review' : 'normal'
       : bpm < (stateOf(drill).goalBpm ?? 0) * 0.99 ? 'slow' : 'normal';
     // drums and voice never (their notes are not a pitched line); the input as it really was
-    const trace = isDrumDrill(drill) || drill.sung ? null : takeTrace(drill, m, { at: new Date().toISOString(), src: m.src ?? inputSource(drill).src, ...(m.nc ? { nc: true } : {}), kind, piano: pianoTouch(drill), ownFingering: isOwn(own, drill.itemId), ownFingers: own?.[drill.itemId] });
+    // SPEC-FINGERING F1b (trace v4): the cell, the fingering signature and the cell's cold take (today's rule plus the
+    // interim sounding mark); recorded only — nothing in practice reads them yet
+    const fCell = fingerCellKey(drill);
+    const fSig = inFingerScope(drill) ? fingerSigs(drill, isOwn(own, drill.itemId) ? own?.[drill.itemId] : null) : null;
+    const fCold = interimCold({ lastTakeAt: cellLastTake({ ...items, ...local.current }, fCell), now: Date.now(), soundedToday: soundedToday(fCell) });
+    const trace = isDrumDrill(drill) || drill.sung ? null : takeTrace(drill, m, { at: new Date().toISOString(), src: m.src ?? inputSource(drill).src, ...(m.nc ? { nc: true } : {}), kind, piano: pianoTouch(drill), ownFingering: isOwn(own, drill.itemId), ownFingers: own?.[drill.itemId], cell: fCell, cold: fCold, ...(fSig ? { fs: fSig.fs } : {}) });
     if (trace) {
+      // the fingering evidence store (device only, eligible takes only)
+      void recordFingerEvidence(trace);
       // a calibration account sends it to the server too (a no-op for every other account)
       void recordTrace(trace).then(() => syncCalibTraces());
       if (coach) cTraces.current.push(trace);
