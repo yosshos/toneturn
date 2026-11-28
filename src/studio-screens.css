@@ -1063,8 +1063,17 @@
 /* hands together on a 320 px phone: the box's own side padding goes too, so the system keeps heads of 9 px
    (feedback.css). Only that narrow: at 390 px the same change made a hands-together scale (scales-14) hang the page. */
 @media (max-width: 340px) {
-  :root:root .drill-run .drill-staff.ht {
+  :root:root .drill-run :is(.drill-staff.ht, .drill-staff.graced) {
     padding-inline: 0;
+  }
+}
+/* ...and on a short one (320×720) the box's top and bottom padding and the gap over the pager shrink too: a system with
+   ledger-line chords in both staves (k-read-11's four voices, bass down to E2) came out 6 px taller than the screen in
+   English, where the brief wraps a line more. The heads keep their size; only empty band goes. */
+@media (max-width: 340px) and (max-height: 760px) {
+  :root:root .drill-run .drill-staff.ht {
+    padding-block: 2px;
+    gap: 0;
   }
 }
 :root:root .drill-run .drill-staff .note-staff {
