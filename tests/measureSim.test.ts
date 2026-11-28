@@ -622,6 +622,28 @@ describe('round 18 #1: the guard in areas without fresh cells (keyless, few keys
     expect(tierGuardOk([...rec, ...probes(6, 6)], 2, 2, g)).toBe(true);
     expect(tierGuardOk([...rec, { tier: 2, day: 40, cell: 'c0', clean: true, kind: 'look' }], 2, 2, g)).toBe(true); // no fresh cell left
   });
+  it('(f) round 2: the fallback at a tier with no fresh cell left, and the exhausted marker is never evidence', () => {
+    const g = { ...TIER_GUARD, weightedDeff: true, confirm: { conf: 0.8, min: 6 } };
+    const rec: CountingCheck[] = Array.from({ length: 20 }, (_, i) => ({ tier: 2, day: i, cell: `c${i % 4}`, clean: true, nth: i, prior: 10 }));
+    const probes = (n: number, clean: number): CountingCheck[] => Array.from({ length: n }, (_, i) => ({ tier: 2, day: 30 + i, cell: `p${i}`, clean: i < clean, kind: 'probe' as const, prior: 0, nth: 0 }));
+    const mark: CountingCheck = { tier: 2, day: 40, cell: '', clean: false, kind: 'exhausted', countsForRank: false };
+    expect(tierGuardOk([...rec, ...probes(4, 4), mark], 2, 2, g)).toBe(false); // no fallback: 4 < 6 probes
+    expect(tierGuardOk([...rec, ...probes(4, 4), mark], 2, 2, { ...g, confirm: { ...g.confirm, fallback: 'supply' } })).toBe(true); // min(6, 4)
+    expect(tierGuardOk([...rec, ...probes(4, 1), mark], 2, 2, { ...g, confirm: { ...g.confirm, fallback: 'supply' } })).toBe(false); // the 4 say no
+    expect(tierGuardOk([...rec, mark], 2, 2, { ...g, confirm: { ...g.confirm, fallback: 'waive' } })).toBe(true);
+    expect(tierGuardOk([...rec, mark], 2, 2, { ...TIER_GUARD, weightedDeff: true })).toBe(tierGuardOk(rec, 2, 2, { ...TIER_GUARD, weightedDeff: true }));
+  });
+  it('(f) round 2: shelved probe cells and the cap from the record run; rank still waits for the probes', () => {
+    const L = { ...DEFAULT_LEARNER_FOR_TEST, theta0: 2 };
+    const sim = { rank: { ...RANK_GUARDED, tierGuard: { ...TIER_GUARD, weightedDeff: true, confirm: { conf: 0.8, min: 6 } } }, planner: { confirmProbes: 6, probeShelve: true, capFromRecord: true } };
+    const r = simulate({ catalogue: defaultCatalogue(), learner: L, days: 200, seed: SEED, recordDaily: true, ...sim });
+    expect(r.checks.some((c) => c.kind === 'probe')).toBe(true);
+    // every rank rise has >= 6 probes at that tier logged before it
+    for (const [t, d] of r.rankDay.entries()) {
+      if (t !== r.finalRank) continue;
+      expect(r.checks.filter((c) => c.kind === 'probe' && c.tier === t && c.day <= d).length).toBeGreaterThanOrEqual(6);
+    }
+  }, 60000);
   it('grid candidate minDaysRecent: the newest halfLife entries must span that many days', () => {
     const rec: CountingCheck[] = Array.from({ length: 30 }, (_, i) => ({ tier: 2, day: i < 6 ? i : 10 + (i % 2), cell: `c${i % 6}`, clean: true }));
     const g = { ...TIER_GUARD, weightedDeff: true };

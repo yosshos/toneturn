@@ -111,6 +111,16 @@ export interface PlannerConfig {
   probesPerSession?: number;
   /** Structural candidate (f), NOT a default: confirmation probes played per session at the lowest tier whose record passes but whose probes do not yet confirm. */
   confirmProbes?: number;
+  /** (f) round 2: a probe's cell is shelved right after its probe (resumable later), so probes do not crowd the working cells. */
+  probeShelve?: boolean;
+  /** (f) round 2: also one probe per session at the guard reserve's tier while the record does not yet pass there. */
+  probeOnReserve?: boolean;
+  /**
+   * (f) round 2: the entry ceiling and the + 2 readiness cap follow the record (the high-water of the rank the record
+   * alone would give, probes not required) instead of rankHW, so H10 does not wait for the confirmation probes. Rank,
+   * the permanent number, still waits for them.
+   */
+  capFromRecord?: boolean;
 }
 
 export const DEFAULT_PLANNER: PlannerConfig = { practiceDaysPerWeek: 4, secondSessionProb: 0.15, workCellsPerSession: 4, warmTakesPerVisit: 4, confirmSlots: 2, sessionMinutes: 20, maxVisitsPerCell: 12, frontierWeight: 3, offerNewKeys: true, guardReserve: true, guardLooks: true, guardProbe: true, guardProbes: 3, skipMiss: true, unplayedMiss: true, skipShareMax: 0.2, skipWindowDays: 30, warmSkipGated: false, guardShelvedMiss: false, guardPerCell: Infinity };
@@ -478,6 +488,8 @@ export function simulate(o: SimOptions): SimResult {
   const rankDay = new Map<number, number>();
   const rankTruth: SimResult['rankTruth'] = [];
   let rankHW: number | null = o.rankHW ?? null;
+  /** (f) round 2, capFromRecord: the high-water of the rank the record alone gives (confirmation probes not required). */
+  let planRank: number | null = rankHW;
   const rankOpts = o.rank ?? DEFAULT_RANK;
   const rankable = rankableTiers(ex, rankOpts);
   let place: PlacementState = initPlacement(o.placedTier ?? 0, tiers);
@@ -520,7 +532,14 @@ export function simulate(o: SimOptions): SimResult {
     return ok;
   };
   /** The guard's record: the counting checks, plus (v15) the passed cells' probe-band looks at tiers with no fresh cell left. */
+  /** (f) round 2: with a confirmation fallback, the record carries an 'exhausted' marker per tier with no fresh cell left (never evidence). */
   const guardRecord = (): CountingCheck[] => {
+    const rec = guardRecord0();
+    if (!rankOpts.tierGuard?.confirm?.fallback) return rec;
+    const marks: CountingCheck[] = tiers.filter(exhausted).map((t) => ({ tier: t, day: lastDay, cell: '', clean: false, at: Infinity, kind: 'exhausted', countsForRank: false }));
+    return marks.length ? rec.concat(marks) : rec;
+  };
+  const guardRecord0 = (): CountingCheck[] => {
     let rec = checks;
     // Unplayed due checks are misses while the skip share over the last skipWindowDays exceeds skipShareMax.
     const over = P.unplayedMiss && unplayed.length > 0 && skipShare(lastDay) > P.skipShareMax;
@@ -776,8 +795,9 @@ export function simulate(o: SimOptions): SimResult {
         if (quitArea) break;
         let now = day * 24 + sh;
         const passedSet = passedExerciseIds(passes);
-        const ceiling = entryCeiling(ex, place.placedTier, rankHW, passedSet);
-        const base = Math.max(place.placedTier, rankHW ?? -Infinity);
+        const capRank = P.capFromRecord && planRank !== null && (rankHW === null || planRank > rankHW) ? planRank : rankHW;
+        const ceiling = entryCeiling(ex, place.placedTier, capRank, passedSet);
+        const base = Math.max(place.placedTier, capRank ?? -Infinity);
         const top = enteredTop(ceiling, base);
         // FSRS reviews (supply.reviews): passed cells due today, most overdue first; each is a cold probe-band take.
         if (S.reviews) {
@@ -900,6 +920,10 @@ export function simulate(o: SimOptions): SimResult {
           const plain = { ...g, confirm: undefined };
           probeTier = tiers.find((t) => t > (rankHW ?? -1) && t <= top && passes.some((p) => p.tier === t && p.countsForRank !== false) && guardFails(t) && tierGuardOk(record.filter((c) => c.kind !== 'probe'), guardLo(ex, t, ceiling, rankOpts), t, plain));
           nProbes = P.confirmProbes;
+          if (probeTier === undefined && P.probeOnReserve && guardTier !== undefined) {
+            probeTier = guardTier;
+            nProbes = 1;
+          }
         }
         if (nProbes && probeTier !== undefined && !quitArea) {
           for (let k = 0; k < nProbes; k++) {
@@ -910,6 +934,7 @@ export function simulate(o: SimOptions): SimResult {
             const clean = learner.take(pc.ex.tier, pc.id, day, 0, false, probeF * pc.tFrac);
             checks.push({ tier: pc.ex.tier, day, cell: pc.id, clean, at: now, kind: 'probe', countsForRank: pc.tFrac >= 1, prior: 0, nth: 0 });
             pc.lastSound = now;
+            if (P.probeShelve) pc.shelved = true;
             now += 0.02;
           }
         }
@@ -1113,6 +1138,11 @@ export function simulate(o: SimOptions): SimResult {
         learner.hours += P.sessionMinutes / 60;
         const before: number | null = rankHW;
         rankHW = updateRankHW(ex, passes, place.placedTier, rankHW, rankOpts, rankOpts.tierGuard ? guardRecord() : checks);
+        if (P.capFromRecord && rankOpts.tierGuard?.confirm) {
+          const plain = { ...rankOpts, tierGuard: { ...rankOpts.tierGuard, confirm: undefined } };
+          planRank = updateRankHW(ex, passes, place.placedTier, planRank, plain, guardRecord().filter((c) => c.kind !== 'probe' && c.kind !== 'exhausted'));
+          if (rankHW !== null && (planRank === null || planRank < rankHW)) planRank = rankHW;
+        }
         if (rankHW !== null && rankHW !== before) {
           for (const t of tiers) if (t <= rankHW && !rankDay.has(t)) rankDay.set(t, day);
           // What the guard's record measured: the recency-weighted mean true p of the cells behind its entries at lo … t,
