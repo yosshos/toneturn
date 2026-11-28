@@ -187,8 +187,8 @@ export const COURSE_OPENERS: Record<CourseId, CourseOpenerDef> = {
       title: { he: 'חמש תחנות, ואז רחוק יותר', en: 'Five stops, then further' },
       lead: { he: 'כל יחידה: טכניקה, אוזן וקריאה, קצת מכל אחד.', en: 'Every unit: technique, ear and reading, a little of each.' },
       say: { he: 'הדרך בנויה מתחנות.', en: 'The road is built from stops.' },
-      then: { he: 'ומשם: בלוז, סטנדרטים ופסנתר ג׳אז', en: 'Then the blues, standards and jazz piano' },
-      thenSay: { he: 'ומשם, לבלוז ולסטנדרטים.', en: 'And from there, the blues and the standards.' },
+      then: { he: 'ומשם: סטנדרטים, הרמוניית האריס בפסגה וקווים בטמפו', en: 'Then standards, Harris harmony at the top and lines at tempo' },
+      thenSay: { he: 'ומשם, עד הרמוניית האריס וקווים בטמפו.', en: 'And from there, up to Harris harmony and lines at tempo.' },
       stations: [
         { ref: { family: 'k-first' }, name: { he: 'צעדים ראשונים', en: 'First steps' }, desc: { he: 'ישיבה, אצבעות, חמש אצבעות בדו', en: 'Posture and five fingers in C' }, say: { he: 'מתחילים בצעדים ראשונים ליד הפסנתר.', en: 'You start with first steps at the piano.' }, snd: { n: line([60, 62, 64, 65, 67], 0.16, 0.25) } },
         { ref: { family: 'fingers' }, name: { he: 'עצמאות אצבעות', en: 'Finger independence' }, desc: { he: 'כל אצבע לבד', en: 'Every finger on its own' }, say: { he: 'עצמאות אצבעות.', en: 'Finger independence.' }, snd: { n: line([60, 64, 62, 65, 64, 67], 0.13, 0.2) } },
@@ -239,8 +239,8 @@ export const COURSE_OPENERS: Record<CourseId, CourseOpenerDef> = {
       title: { he: 'חמש תחנות, ואז רחוק יותר', en: 'Five stops, then further' },
       lead: { he: 'כל יחידה: טכניקה, צוואר הגיטרה והאוזן.', en: 'Every unit: technique, the neck and your ear.' },
       say: { he: 'הדרך בנויה מתחנות.', en: 'The road is built from stops.' },
-      then: { he: 'ומשם: בלוז, ליווי ג׳אז ואלתור', en: 'Then the blues, jazz comping and improvising' },
-      thenSay: { he: 'ומשם, עד ליווי ג׳אז.', en: 'And from there, all the way to jazz comping.' },
+      then: { he: 'ומשם: סקוונסים, הרמוניית האריס בפסגה וקווים בטמפו', en: 'Then sequences, Harris harmony at the top and lines at tempo' },
+      thenSay: { he: 'ומשם, עד הרמוניית האריס וקווים בטמפו.', en: 'And from there, up to Harris harmony and lines at tempo on the neck.' },
       stations: [
         { ref: { family: 'g-first' }, name: { he: 'צעדים ראשונים', en: 'First steps' }, desc: { he: 'כיוון, אחיזה, מיתרים פתוחים', en: 'Tuning, holding, open strings' }, say: { he: 'מתחילים בצעדים ראשונים.', en: 'You start with first steps.' }, snd: { n: line([40, 45, 50, 55, 59, 64], 0.14, 0.5, 0.5) } },
         { ref: { family: 'g-chords' }, name: { he: 'אקורדים והחלפות', en: 'Chords & changes' }, desc: { he: 'אקורדים פתוחים, החלפות בזמן', en: 'Open chords, changes in time' }, say: { he: 'אקורדים והחלפות.', en: 'Chords and changes.' }, snd: snd(ch([45, 52, 57, 61, 64], 0, 0.5, 0.5, 0.02), ch([50, 57, 62, 66], 0.55, 0.7, 0.5, 0.02)) },
@@ -288,8 +288,8 @@ export const COURSE_OPENERS: Record<CourseId, CourseOpenerDef> = {
       title: { he: 'חמש תחנות, ואז רחוק יותר', en: 'Five stops, then further' },
       lead: { he: 'כל יחידה: זמן, צוואר הבס והאוזן.', en: 'Every unit: time, the neck and your ear.' },
       say: { he: 'הדרך בנויה מתחנות.', en: 'The road is built from stops.' },
-      then: { he: 'ומשם: גרובים, בלוז, בס מהלך וסטנדרטים', en: 'Then grooves, the blues, walking and standards' },
-      thenSay: { he: 'ומשם, עד בס מהלך על סטנדרטים.', en: 'And from there, all the way to walking the standards.' },
+      then: { he: 'ומשם: גרובים, בס מהלך בפסגה וקו הדואו', en: 'Then grooves, walking at the top and the duo line' },
+      thenSay: { he: 'ומשם, עד בס מהלך בפסגה וקו הדואו.', en: 'And from there, up to walking at the top and the duo line.' },
       stations: [
         { ref: { family: 'b-first' }, name: { he: 'צעדים ראשונים', en: 'First steps' }, desc: { he: 'אחיזה, כיוון, פריטה', en: 'Holding, tuning, plucking' }, say: { he: 'מתחילים בצעדים ראשונים.', en: 'You start with first steps.' }, snd: { n: line([28, 33, 38, 43], 0.25, 0.5, 0.7), bass: true } },
         { ref: { family: 'b-time' }, name: { he: 'זמן וחלוקות', en: 'Time & subdivision' }, desc: { he: 'דופק יציב עם הקליק', en: 'A steady pulse with the click' }, say: { he: 'זמן וחלוקות.', en: 'Time and subdivision.' }, snd: { n: line([36, 36, 36, 36], 0.3, 0.25, 0.7), p: hits([['click', 0], ['click', 1], ['click', 2], ['click', 3]], 0.3, 0.6), bass: true } },
@@ -953,10 +953,63 @@ export function unitThemeOf(course: CourseId, pathTheme: string | undefined, ste
   return best;
 }
 
+/**
+ * RESEARCH-TOP-TIERS §7 "Openers": the new top units of the playing courses get their own what / why — piano and guitar
+ * "Harris harmony at the top" and "Lines at tempo", bass "Walking at the top" and "The duo line", guitar "Sequences".
+ */
+export type TopUnit = 'harris-top' | 'lines-tempo' | 'walk-top' | 'duo' | 'sequences';
+export const TOP_UNIT_COPY: Record<TopUnit, { title: T2; what: T2; whatSay: T2; why: T2 }> = {
+  'harris-top': {
+    title: { he: 'הרמוניית האריס בפסגה', en: 'Harris harmony at the top' },
+    what: { he: 'השאלה, שמונה הביטויים, ואז בתוך שיר.', en: 'Borrowing, the eight expressions, then in a tune.' },
+    whatSay: { he: 'ביחידה הזאת, ההרמוניה של בארי האריס בפסגה.', en: 'This unit: Barry Harris harmony at the top.' },
+    why: { he: 'כך כל אקורד נע, וההרמוניה שרה.', en: 'Every chord moves, and the harmony sings.' },
+  },
+  'lines-tempo': {
+    title: { he: 'קווים בטמפו', en: 'Lines at tempo' },
+    what: { he: 'החוקים והמתארים של האריס, בטמפו ביבופ.', en: 'Harris rules and outlines at bebop tempo.' },
+    whatSay: { he: 'ביחידה הזאת, קווי האריס בטמפו ביבופ.', en: 'This unit: Harris lines at bebop tempo.' },
+    why: { he: 'בטמפו, השפה צריכה להיות באצבעות.', en: 'At tempo, the language has to be in your fingers.' },
+  },
+  'walk-top': {
+    title: { he: 'בס מהלך בפסגה', en: 'Walking at the top' },
+    what: { he: 'הליכה חופשית על תחליפים וצורות ארוכות.', en: 'Free walking over substitutes and long forms.' },
+    whatSay: { he: 'ביחידה הזאת, בס מהלך בפסגה.', en: 'This unit: walking at the top.' },
+    why: { he: 'קו חופשי ובטוח נושא את הלהקה בכל מהלך.', en: 'A free, sure line carries the band through any changes.' },
+  },
+  duo: {
+    title: { he: 'קו הדואו', en: 'The duo line' },
+    what: { he: 'בלי ליווי: כל אקורד נשמע בקו שלכם.', en: 'No comping: every chord sounds in your line.' },
+    whatSay: { he: 'ביחידה הזאת, קו הדואו.', en: 'This unit: the duo line.' },
+    why: { he: 'בדואו, הבס הוא כל ההרמוניה.', en: 'In a duo, the bass is the whole harmony.' },
+  },
+  sequences: {
+    title: { he: 'סקוונסים', en: 'Sequences' },
+    what: { he: 'פריטה ולגאטו בקבוצות של שלושה וארבעה.', en: 'Picked and legato sequences in groups of three and four.' },
+    whatSay: { he: 'ביחידה הזאת, סקוונסים בפריטה ובלגאטו.', en: 'This unit: picked and legato sequences.' },
+    why: { he: 'סקוונסים מחברים מהירות ושליטה.', en: 'Sequences join speed and control.' },
+  },
+};
+/** The families that make a unit a top unit of its course (most of its technique steps in them). */
+const TOP_UNIT_FAMILIES: Partial<Record<CourseId, [TopUnit, RegExp][]>> = {
+  keys: [['lines-tempo', /^(k-hlfast)-/], ['harris-top', /^(k-sharm-(2[1-9]|3\d|4[0-2])|harris-(1[5-9]|2\d))$/]],
+  guitar: [['lines-tempo', /^(g-hlfast)-/], ['harris-top', /^g-harris-(1[0-3]|[7-9])$/], ['sequences', /^g-(picking-1[1-3]|legato-(9|10))$/]],
+  bass: [['duo', /^b-walk-2[23]$/], ['walk-top', /^(b-cadlib-[56]|b-walk-1[1368])$/]],
+};
+/** The top unit a playing course's unit is (its steps' level ids), else undefined: half or more of its level steps. */
+export function topUnitOf(course: CourseId, levelIds: readonly string[]): TopUnit | undefined {
+  const rules = TOP_UNIT_FAMILIES[course];
+  if (!rules || !levelIds.length) return undefined;
+  for (const [u, re] of rules) if (levelIds.filter((id) => re.test(id)).length * 2 >= levelIds.length) return u;
+  return undefined;
+}
+
 /** The unit opener's copy for a course and a unit (theme copy for Ear / Jazz, course copy for the playing courses). */
-export function unitCopy(course: CourseId, theme: string | undefined, section: Section): { what: T2; whatSay: T2; why: T2; whySay: T2; theme: UnitThemeCopy } {
+export function unitCopy(course: CourseId, theme: string | undefined, section: Section, top?: TopUnit): { what: T2; whatSay: T2; why: T2; whySay: T2; theme: UnitThemeCopy } {
   const th = UNIT_THEMES[theme ?? ''] ?? UNIT_THEMES.home;
   const cu = COURSE_UNIT[course];
+  const tu = top && cu ? TOP_UNIT_COPY[top] : undefined;
+  if (tu) return { what: tu.what, whatSay: tu.whatSay, why: tu.why, whySay: tu.why, theme: th };
   if (!cu) return { what: th.what, whatSay: th.whatSay, why: th.why, whySay: th.whySay, theme: th };
   return { what: cu.what, whatSay: cu.whatSay, why: cu.why[section], whySay: cu.why[section], theme: th };
 }
@@ -1011,6 +1064,7 @@ export function openerLines(lang: 'he' | 'en', tasteTitles: T2[]): string[] {
   out.push(...DAY.says, ...Object.values(START.say), START.skipSay, GO.sayReplay, ...tasteTitles.map(GO.say));
   for (const t of Object.values(UNIT_THEMES)) out.push(t.whatSay, t.whySay, t.goalSay);
   for (const cu of Object.values(COURSE_UNIT)) if (cu) out.push(cu.whatSay, ...Object.values(cu.why));
+  for (const tu of Object.values(TOP_UNIT_COPY)) out.push(tu.whatSay, tu.why);
   for (let n = 1; n <= 14; n++) out.push({ he: fill(UNIT_TX.stepsSay.he, { n, m: unitMinutes(n) }), en: fill(UNIT_TX.stepsSay.en, { n, m: unitMinutes(n) }) });
   return [...new Set(out.map((t) => t[lang]))];
 }

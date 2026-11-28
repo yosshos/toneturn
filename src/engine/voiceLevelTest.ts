@@ -16,7 +16,12 @@ type Bi = { en: string; he: string };
 // Owner 2026-11-19 ("the level test must check everything the course covers"): every axis of the voice radar has a
 // measured section — Breath (v-breath: a held note, then breath phrases), Shape (v-dyn: crescendo, messa di voce,
 // terraced dynamics, accents) and Jazz (v-standards: a standard with the band, graded in one take like a song).
-export const VOICE_TEST_FAMILIES = ['v-pitch', 'v-breath', 'v-time', 'v-songs', 'v-ear', 'v-dyn', 'v-sight', 'v-scale', 'v-agility', 'v-arp2', 'v-runs', 'v-jazz1', 'v-impro', 'v-standards', 'v-pop'] as const;
+// RESEARCH-TOP-TIERS §7 (Q11, Q12: voice stays at T7): a T7 probe per voice area and no T8 — every section ends on its
+// family's last level, and the four areas' tops are T7 (pitch v-arp2 2203, time v-time 1113 and agility v-runs 2223 rate
+// above T7 and are capped there; harmony gets v-part, holding one part against the others, 2241–2243, T6–T7).
+export const VOICE_TEST_FAMILIES = ['v-pitch', 'v-breath', 'v-time', 'v-songs', 'v-ear', 'v-dyn', 'v-sight', 'v-scale', 'v-agility', 'v-arp2', 'v-runs', 'v-part', 'v-jazz1', 'v-impro', 'v-standards', 'v-pop'] as const;
+/** The voice course's top tier in the level test (Q11): no T8 probe. */
+export const VOICE_TEST_TOP_TIER = 7;
 
 /** Kinds a single take can't measure here (several takes, free shapes, not measured, or set up by hand). */
 const SKIP: VocalKind[] = ['range', 'vibrato-register', 'scat'];

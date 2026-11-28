@@ -243,7 +243,7 @@ Every warm-peak reader (AM §3.4) moves to a cold reading, and **every move gets
 - **Promotion XP** pays once per tier gained, under the Q6 caps (§3).
 - **Inputs:** passes from any input count toward rank; changing input never lowers rank. Passes and the guard record are not split by input; a not-comparable take never counts (step 6 "Inputs"). That a lenient input can't inflate rank is checked by the SPEC-INPUT-SOURCE guard tests (the expected-MIDI guard and the not-comparable flag, R3/R5) and by the §9 injection tests per input; the synthetic harness does not model input noise (§9.1).
 - **Memorised material never feeds rank or area level** (§1.10, §8.4). **Licks, Encore phrases and repertoire drills** are coverage only for rank: they keep SP §4.2's old pass rule and are memorised material. Rule-generated licks count only as unseen generated licks at sight, under the transfer pass rule (§1.6); they feed the instrument's line-jazz area.
-- **The bar to next** = the passed exercises toward the next tier ("2 of 3", plus the keys). It never moves backward, and it is never full below Master. **It says what is missing:** a learner whose passes are all in one key sees "a second key is needed" (step 4; one key alone can never give rank), and a learner held by the guard sees "more cold checks at this tier" (step 6), never a bar that looks full.
+- **The bar to next** = the passed exercises toward the next tier ("2 of 3", plus the keys). It never moves backward, and it is never full below T8 (Diploma), or below the course's top tier (voice: T7 while Q11 stands); the top tier's bar may show full. **It says what is missing:** a learner whose passes are all in one key sees "a second key is needed" (step 4; one key alone can never give rank), and a learner held by the guard sees "more cold checks at this tier" (step 6), never a bar that looks full.
 - **Calendar time** is about 1–3 weeks per tier, depending on practice. The §9.1 harness reports it per area from the real catalogue, on the v16 defaults (guard at P ≥ 0.9 with the round 18 fixes, H10 planner with the tempo model, shared supply): pooled medians of 13–26 days per tier (p90 22–64 days; 13 areas: piano and guitar 5, bass 3) for learners at a cold p of 0.75–0.85 on the next tier, 3–5 practice days a week.
 - **Guard tests:**
   - one exercise in many keys and hands never raises rank, even on a 1-exercise tier;
@@ -418,9 +418,9 @@ Every warm-peak reader (AM §3.4) moves to a cold reading, and **every move gets
 | T7–8 | ff |
 
   This keeps the 6 names that exist. *(Owner may adjust.)*
-- **Top tiers:** T7–8 has no content today (`LadderRung.min` runs 0–6). Until it does, the DYN table caps at the highest tier with content, so "ff" means the top content tier. Adding T7–8 content is an owner backlog item (§17.5).
+- **Top tiers:** T7–8 content ships per docs/RESEARCH-TOP-TIERS.md v13 (piano, guitar, bass; voice capped at T7, Q11). "ff" (T7–8) is real: `courseDyn` (drills/tiers.ts) maps T → DYN with no cap, and a course's top tier is T8, or T7 for voice (`courseTopTier`). The T-scale names are `T_TIER_NAME` ("T7 (Grade 8)", "T8 (Diploma)"), never the badge ranks.
 - **Friend level** = the course DYN.
-- **The bar to next** = the passed exercises toward the next tier ("2 of 3", plus the keys). It never moves backward, and it is never full below Master (§1.7).
+- **The bar to next** = the passed exercises toward the next tier ("2 of 3", plus the keys). It never moves backward, and it is never full below T8 (Diploma), or below the course's top tier (voice: T7 while Q11 stands); the top tier's bar may show full (§1.7).
 - **Friend comparisons** show level and effort separately (§3).
 - **Repertoire** (an axis beside rank, never mixed into it):
   - **per course:** the hardest difficulty card, plus the number of tunes and pieces completed to the cold memory step and kept up by piece FSRS (§4.3);

@@ -10,7 +10,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProp
 import { courseOf, type CourseId } from '../engine/courses';
 import { LADDER, type SelfReport } from '../engine/courseStart';
 import { THEMES, type PathStep, type Section } from '../engine/path';
-import { courseOpener, DAY, FILM, GO, START, UNIT_TX, UNIT_THEMES, fill, rungOfReport, sndEvents, themeGlyph, unitCopy, unitMinutes, type LanePass, type Snd, type Station, type T2 } from '../content/openers';
+import { courseOpener, DAY, FILM, GO, START, UNIT_TX, UNIT_THEMES, fill, rungOfReport, sndEvents, themeGlyph, unitCopy, unitMinutes, type LanePass, type Snd, type Station, type T2, type TopUnit } from '../content/openers';
 import { FAMILY_GLYPH, TOPIC_GLYPH } from './stepGlyphs';
 import { GLYPHS, PaperGlyph, type GlyphKind } from './Glyph';
 import { Toni, type ToniMood } from './Toni';
@@ -32,6 +32,8 @@ export type OpenerSpec =
       no: number;
       theme?: string;
       section: Section;
+      /** RESEARCH-TOP-TIERS §7: a top unit of a playing course (its own what / why). */
+      top?: TopUnit;
       steps: { title: string; step: PathStep; glyph: GlyphKind | null }[];
       /** Playing courses: the technique / vocal families in the unit (the "why" cards). */
       families: { title: string; glyph: GlyphKind | null }[];
@@ -694,7 +696,7 @@ const U_WHAT: SceneDef = {
   toni: 'listen',
   Body: ({ spec, lang, wide, toni }) => {
     const u = unitSpec(spec);
-    const cp = unitCopy(u.course, u.theme, u.section);
+    const cp = unitCopy(u.course, u.theme, u.section, u.top);
     const geo = laneGeo(cp.theme.demo, cp.theme.base, wide);
     return (
       <>
@@ -723,7 +725,7 @@ const U_WHAT: SceneDef = {
   },
   run: async (c, spec) => {
     const u = unitSpec(spec);
-    const cp = unitCopy(u.course, u.theme, u.section);
+    const cp = unitCopy(u.course, u.theme, u.section, u.top);
     const geo = laneGeo(cp.theme.demo, cp.theme.base, c.wide);
     c.on('.o-eyebrow');
     c.on('.o-hl');
@@ -756,7 +758,7 @@ const U_WHAT: SceneDef = {
   },
   rest: (c, spec) => {
     const u = unitSpec(spec);
-    const cp = unitCopy(u.course, u.theme, u.section);
+    const cp = unitCopy(u.course, u.theme, u.section, u.top);
     const geo = laneGeo(cp.theme.demo, cp.theme.base, c.wide);
     drawPass(c, cp.theme.demo[1], geo);
     const cap = c.q('[data-cap]');
@@ -774,7 +776,7 @@ const U_WHY: SceneDef = {
   toni: 'hint',
   Body: ({ spec, lang, wide, toni }) => {
     const u = unitSpec(spec);
-    const cp = unitCopy(u.course, u.theme, u.section);
+    const cp = unitCopy(u.course, u.theme, u.section, u.top);
     const feeds: { g: GlyphKind | null; t: string }[] = u.families.length >= 2 ? u.families.slice(0, 3).map((f) => ({ g: f.glyph, t: f.title })) : cp.theme.feeds.map((f) => ({ g: f.g, t: f.t[lang] }));
     const hub = u.families.length >= 2 ? courseOf(u.course).glyph : themeGlyph(u.theme);
     return (
@@ -805,7 +807,7 @@ const U_WHY: SceneDef = {
   },
   run: async (c, spec) => {
     const u = unitSpec(spec);
-    const cp = unitCopy(u.course, u.theme, u.section);
+    const cp = unitCopy(u.course, u.theme, u.section, u.top);
     c.on('.o-eyebrow');
     c.on('.o-hl');
     c.on('.o-hub');
@@ -833,7 +835,7 @@ const U_STEPS: SceneDef = {
   toni: 'encouraging',
   Body: ({ spec, lang, wide, onStart }) => {
     const u = unitSpec(spec);
-    const cp = unitCopy(u.course, u.theme, u.section);
+    const cp = unitCopy(u.course, u.theme, u.section, u.top);
     const n = u.steps.length;
     const many = n > 6;
     const btn = (
@@ -869,7 +871,7 @@ const U_STEPS: SceneDef = {
   },
   run: async (c, spec) => {
     const u = unitSpec(spec);
-    const cp = unitCopy(u.course, u.theme, u.section);
+    const cp = unitCopy(u.course, u.theme, u.section, u.top);
     const n = u.steps.length;
     c.on('.o-eyebrow');
     c.on('.o-hl');
