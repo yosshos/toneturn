@@ -40,7 +40,7 @@ export interface CountingCheck {
    * a passed cell (confirmation slot, FSRS review or guard probe), read only at a tier with no fresh cell left (§1.7 step
    * 6); 'skip' = a skipped due check (the cell was sounded that day before, or without, its due cold check): a miss.
    */
-  kind?: 'check' | 'look' | 'skip' | 'probe';
+  kind?: 'check' | 'look' | 'skip' | 'probe' | 'exhausted';
   /**
    * False = never read by the guard: a check at a lowered teacher target, at a looser voice cents band than the tier
    * requires, or from a not-comparable input (a mic take on a keys item that expects MIDI; SPEC-INPUT-SOURCE R5).
@@ -115,7 +115,17 @@ export interface TierGuard {
    * scarce fresh cells are spent where a rise is pending, and the evidence accumulates instead of being re-rolled.
    * Waived at a tier with no fresh cell left (the record reads passed-cell looks there), as for (a).
    */
-  confirm?: { conf: number; min: number; /** recency half-life over probes (default: none, all count equally) */ halfLife?: number };
+  confirm?: {
+    conf: number;
+    min: number;
+    /** recency half-life over probes (default: none, all count equally) */
+    halfLife?: number;
+    /**
+     * At a tier with no fresh cell left (the simulator logs an 'exhausted' marker): 'supply' = the probes needed fall to
+     * the probes the tier gave (none: waived); 'waive' = no probes needed there. Default: none (only looks waive).
+     */
+    fallback?: 'supply' | 'waive';
+  };
 }
 /**
  * The default guard (v16; owner 2026-11-28, §17.4 question 1, option B): bar 0.5, P >= 0.9, half-life 24 checks,
@@ -132,6 +142,15 @@ export const RANK_GUARDED_P80: RankOpts = { ...RANK_GUARDED, tierGuard: TIER_GUA
 
 /** Does the pooled counting-check record at tiers lo … t pass the guard? */
 export function tierGuardOk(checks: CountingCheck[], lo: number, t: number, g: TierGuard): boolean {
+  if (checks.some((c) => c.kind === 'exhausted')) {
+    const exh = checks.some((c) => c.kind === 'exhausted' && c.tier === t);
+    const rest = checks.filter((c) => c.kind !== 'exhausted');
+    if (!g.confirm || !exh || !g.confirm.fallback) return tierGuardOk(rest, lo, t, g);
+    if (!tierGuardOk(rest.filter((c) => c.kind !== 'probe'), lo, t, { ...g, confirm: undefined })) return false;
+    const pr = rest.filter((c) => c.tier >= lo && c.tier <= t && c.countsForRank !== false && c.kind === 'probe');
+    if (g.confirm.fallback === 'waive' || pr.length === 0) return true;
+    return tierGuardOk(rest, lo, t, { ...g, confirm: { ...g.confirm, min: Math.min(g.confirm.min, pr.length), fallback: undefined } });
+  }
   if (g.confirm) {
     const inRange = checks.filter((c) => c.tier >= lo && c.tier <= t && c.countsForRank !== false);
     if (!tierGuardOk(checks.filter((c) => c.kind !== 'probe'), lo, t, { ...g, confirm: undefined })) return false;

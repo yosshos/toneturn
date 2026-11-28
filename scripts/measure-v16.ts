@@ -6,7 +6,7 @@
 // Report: docs/MEASURE-V16-REPORT.txt. Every number quoted in SPEC-HOLISTIC-2 v16 §1 / §9.1 / §17.4 comes from it.
 // Usage: npm run measure-v16               (full precision)
 //        npm run measure-v16 -- --quick    (fewer runs)
-//        npm run measure-v16 -- --only=1,d (some sections: 1 1g 1b k d 2 2r 3 4 5 6 w g s)
+//        npm run measure-v16 -- --only=1,d (some sections: 1 1g 1b k d 2 2r 3 4 5 6 w g s f)
 import {
   climb, daysPerTier, defaultCatalogue, gamingOneExercise, guardRepeatedTest, H10_ON, h10Overshoot, h10Study, PER_AREA_SUPPLY, placementRun, quantile, RANK_FIX, RANK_GUARDED_P80,
   repromotion, RHO_CELL, RHO_DAY, SHARED_SUPPLY, stationaryHonesty, STEADY_LEARNER, syntheticCatalogue, TIER_GUARD, TIER_GUARD_P80, updateRankHW, RANK_GUARDED, variantStudy,
@@ -440,6 +440,67 @@ if (want('s')) {
     const h = h10Study(name, N(60), SEED + 90, { h10: { ...H10_ON, tempo: false }, cat: harm, sim });
     const f = h10Study(name, N(60), SEED + 90, { h10: { ...H10_ON, tempo: false }, cat: fixedSyn, sim });
     line(`| ${name} | ${s0.map((x) => pct(x.finalBelowHalfProbe)).join(' / ')} | ${s1.map((x) => pct(x.finalBelowHalfProbe)).join(' / ')} | ${pct(fl / n)} (${pct(below / Math.max(1, rises))}) | ${tier[0]} | ${tier[1]} | ${stalls} / ${real.length * N(20)} (${worst}; ${where.join(', ') || '-'}) | ${kl.map((c) => `${c.stalls} (${c.worstStall})${c.reachedAll < 1 ? ` ${pct(c.reachedAll)}` : ''}`).join(' / ')} | ${h.flatSlope.toFixed(2)}; ${h.meanLag.toFixed(2)} | ${f.flatSlope.toFixed(2)}; ${f.meanLag.toFixed(2)} |`);
+  }
+}
+
+if (want('f')) {
+  line('\n## F. Confirmation probes (f), round 2 (coordinator request, NOT defaults): W1 at P 0.9 + confirmation probes (>= 6 at P 0.8 unless stated); same seeds and metrics as sections G / S, plus plateaued learners (section 4 setup) for the H10 cap');
+  line('shelve = a probe\'s cell is set aside right after its probe (resumable later), so probes do not crowd the working cells; k a session = probes played per session while the record passes and the probes do not yet confirm;');
+  line('reserve probes = also 1 probe a session at the guard reserve\'s tier while the record does not yet pass there; cap from record = the entry ceiling and the + 2 readiness cap follow the rank the record alone gives (rank still waits for the probes);');
+  line('fallback supply = at a tier with no fresh cell left, the probes needed fall to the probes the tier gave (none: waived).');
+  const CF = (c: object, pl: Partial<PlannerConfig>): Partial<SimOptions> => ({ rank: { ...RANK_GUARDED, tierGuard: { ...TIER_GUARD, weightedDeff: true, confirm: { conf: 0.8, min: 6, ...c } } }, planner: { confirmProbes: 2, ...pl } });
+  const rows: [string, Partial<SimOptions>][] = [
+    ['(f) as in section S: 2 a session', CF({}, {})],
+    ['(f) 2 a session + fallback supply', CF({ fallback: 'supply' }, {})],
+    ['(f) shelve, 2 a session', CF({}, { probeShelve: true })],
+    ['(f) shelve, 3 a session', CF({}, { probeShelve: true, confirmProbes: 3 })],
+    ['(f) shelve, 6 a session (one sitting)', CF({}, { probeShelve: true, confirmProbes: 6 })],
+    ['(f) shelve, 6 a session + cap from record', CF({}, { probeShelve: true, confirmProbes: 6, capFromRecord: true })],
+    ['(f) shelve, 3 a session + reserve probes + cap from record', CF({}, { probeShelve: true, confirmProbes: 3, probeOnReserve: true, capFromRecord: true })],
+    ['(f) shelve, 6 a session + cap from record, probes P 0.9', CF({ conf: 0.9 }, { probeShelve: true, confirmProbes: 6, capFromRecord: true })],
+  ];
+  line('| setting | per learner p 0.5 / 0.75, no gain | per learner p 0.5 / 0.75, item gain | real piano per learner (per rise) | days per tier p 0.75 | days per tier p 0.85 | real areas: stalls (longest; where) | keyless / few-key: stalls (longest) | harmony slope; lag | synthetic fixed-tempo slope; lag | plateaued: offered probe-band p; hopeless days (tempo p 0.5 / 0.75, fixed-tempo p 0.5 / 0.75) |');
+  line('|---|---|---|---|---|---|---|---|---|---|---|');
+  {
+    // the plateaued-learner H10 baseline for this table (no probes)
+    const base: [string, Partial<SimOptions>][] = [['default P 0.9 (raw design effect)', {}], ['W1 P 0.9, no probes', { rank: { ...RANK_GUARDED, tierGuard: { ...TIER_GUARD, weightedDeff: true } } }]];
+    for (const [bn, bs] of base) {
+      const ov0 = [defaultCatalogue(), fixedSyn].flatMap((cat) => [0.5, 0.75].map((p) => h10Overshoot(p, N(60), SEED + 91, { cat, sim: { ...bs, h10: { ...H10_ON, tempo: cat.tempo } } })));
+      line(`Plateaued baseline, ${bn}: offered probe-band p; hopeless days ${ov0.map((r) => `${r.pProbe.toFixed(2)}; ${pct(r.hopeless)}`).join(' / ')}`);
+    }
+  }
+  const fArg = process.argv.find((a) => a.startsWith('--frows='));
+  const fRows = fArg ? new Set(fArg.slice(8).split(',').map(Number)) : null;
+  for (const [i, [name, sim]] of rows.entries()) {
+    if (fRows && !fRows.has(i)) continue;
+    const s0 = [0.5, 0.75].map((p) => stationaryHonesty(p, N(100), SEED + 1, { sim }));
+    const s1 = [0.5, 0.75].map((p) => stationaryHonesty(p, N(100), SEED + 1, { sim, lp: ITEM_GAIN }));
+    let fl = 0, n = 0, rises = 0, below = 0;
+    for (const cat of realCatalogues('piano')) {
+      const ts = [...new Set(cat.exercises.map((e) => e.tier))].sort((a, b) => a - b);
+      const r = stationaryHonesty(0.75, N(30), SEED + 2, { sim, cat, startTier: ts[Math.min(1, ts.length - 1)] });
+      fl += r.finalBelowHalfProbe * N(30); n += N(30); rises += r.rises; below += r.risesBelowHalfProbe * r.rises;
+    }
+    const tier: string[] = [];
+    for (const pNext of [0.75, 0.85]) {
+      const all: number[] = [];
+      let reached = 0, k = 0;
+      for (const cat of real) for (const t of daysPerTier(cat, pNext, 3, N(20), SEED + 30, 240, {}, {}, 'V1', sim)) { all.push(...t.days); reached += t.reached * t.days.length; k += t.days.length; }
+      tier.push(`${quantile(all, 0.5)} / ${Math.round(quantile(all, 0.9))}${reached / k < 0.995 ? ` (${pct(reached / k)})` : ''}`);
+    }
+    let stalls = 0, worst = 0;
+    const where: string[] = [];
+    for (const cat of real) {
+      const c = climb(cat, N(20), SEED + 60, 365, STEADY_LEARNER(), {}, 'V1', sim);
+      stalls += c.stalls; worst = Math.max(worst, c.worstStall);
+      if (c.stalls) where.push(`${cat.name} ${c.stalls}`);
+    }
+    const kl = [keyless3, keyless2, keylessReal, oneKey, twoKey].map((cat) => climb(cat, N(20), 4242, 365, STEADY_LEARNER(), {}, 'V1', sim));
+    const harm = realCatalogues('piano').find((c) => c.name === 'piano/harmony')!;
+    const h = h10Study(name, N(60), SEED + 90, { h10: { ...H10_ON, tempo: false }, cat: harm, sim });
+    const f = h10Study(name, N(60), SEED + 90, { h10: { ...H10_ON, tempo: false }, cat: fixedSyn, sim });
+    const ov = [defaultCatalogue(), fixedSyn].flatMap((cat) => [0.5, 0.75].map((p) => h10Overshoot(p, N(60), SEED + 91, { cat, sim: { ...sim, h10: { ...H10_ON, tempo: cat.tempo } } })));
+    line(`| ${name} | ${s0.map((x) => pct(x.finalBelowHalfProbe)).join(' / ')} | ${s1.map((x) => pct(x.finalBelowHalfProbe)).join(' / ')} | ${pct(fl / n)} (${pct(below / Math.max(1, rises))}) | ${tier[0]} | ${tier[1]} | ${stalls} / ${real.length * N(20)} (${worst}; ${where.join(', ') || '-'}) | ${kl.map((c) => `${c.stalls} (${c.worstStall})${c.reachedAll < 1 ? ` ${pct(c.reachedAll)}` : ''}`).join(' / ')} | ${h.flatSlope.toFixed(2)}; ${h.meanLag.toFixed(2)} | ${f.flatSlope.toFixed(2)}; ${f.meanLag.toFixed(2)} | ${ov.map((r) => `${r.pProbe.toFixed(2)}; ${pct(r.hopeless)}`).join(' / ')} |`);
   }
 }
 
