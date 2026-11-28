@@ -37,6 +37,7 @@ export const BASS_TRACK: Partial<Record<BassFamilyId, 'jazz' | 'prog'>> = {
   'b-barry': 'jazz',
   // Barry Harris lines (BARRY-HARRIS-METHOD Part D, harrisLineDrills.ts).
   'b-harrisline': 'jazz',
+  'b-hlfast': 'jazz',
   // HARMONY-REHARM: the bass reharmonizes (colorDrills.ts).
   'b-counter': 'jazz',
   // Triad pairs on the bass (tpairDrills.ts).

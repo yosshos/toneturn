@@ -247,6 +247,20 @@ export const ART_BASS: Record<string, Art> = {
     det(L(33, 23, 34, 23.6, 'wire', 1.4)),
     rich(H(7.8, 7, 1.6, 'light')),
   ),
+  /** Harris lines at tempo on the bass (b-hlfast): the falling line with speed streaks, over the low strings. */
+  bhlfast: art(
+    'indigo',
+    'pink',
+    ...strip(37.5),
+    H(17, 8, 4.2, 'body'),
+    H(25, 15, 4.2, 'body'),
+    H(33, 22, 4.2, 'body'),
+    H(41, 29, 4.2, 'body'),
+    det(H(37, 25.5, 2.4, 'accent')),
+    L(3, 10, 11, 10, 'accentline', 2),
+    L(3, 17, 17, 17, 'accentline', 2),
+    det(L(3, 24, 23, 24, 'accentline', 2)),
+  ),
   /** The bass's counterline: a tied pair held on top, a line walking up against it, the low string above. */
   bcounter: art(
     'indigo',

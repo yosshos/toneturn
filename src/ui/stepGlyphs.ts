@@ -22,6 +22,8 @@ export const FAMILY_GLYPH: Record<string, GlyphKind> = {
   'k-phrase': 'phrase', 'g-phrase': 'gphrase', 'b-phrase': 'bphrase',
   // Barry Harris lines: a falling line, chord tones on the beat ticks (keys, neck, bass).
   'k-harrisline': 'bhline', 'g-harrisline': 'gbhline', 'b-harrisline': 'bbhline',
+  // RESEARCH-TOP-TIERS: the same lines at bebop tempo (a speed streak before the falling line), piano and bass.
+  'k-hlfast': 'khlfast', 'b-hlfast': 'bhlfast',
   // HARMONY-REHARM: one note many chords, mediants, organ, colour harmony on the neck, the bass reharmonizes.
   'k-ctone': 'ctone', 'g-ctone': 'gctone', 'k-mediant': 'mediant', 'g-color': 'gcolor', 'k-organ': 'organ', 'b-counter': 'bcounter',
   // Triad pairs, deep: two note stacks under a bracket (keys), two shapes on three strings (guitar), a climbing arpeggio (bass).

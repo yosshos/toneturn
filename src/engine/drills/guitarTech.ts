@@ -9,12 +9,13 @@
 import type { Drill, DrillSpec, FamilyId } from './types';
 import type { SpecTemplate } from './generate';
 import { noteAt, type Tuning } from '../fretboard';
-import { finish, t, mod, NAMES, SIG, MAX_FRET, lowFret, type Ev, type GN, type GuitarLevelDef, type T2 } from './guitar';
+import { finish, t, mod, NAMES, SIG, MAX_FRET, lowFret, threeNpsPattern, seqEv, type Ev, type GN, type GuitarLevelDef, type T2 } from './guitar';
 
 export const TECH_KINDS: Record<string, string[]> = {
   'g-scales': ['segovia', 'interval-shapes'],
   'g-lead': ['wes-octaves'],
-  'g-picking': ['hybrid-riff'],
+  'g-picking': ['hybrid-riff', 'seq-pick'],
+  'g-legato': ['seq-legato'],
   'g-rhythm': ['style-riff'],
 };
 const OWN = new Set(Object.entries(TECH_KINDS).flatMap(([f, ks]) => ks.map((k) => `${f}:${k}`)));
@@ -48,8 +49,44 @@ function diagonal(tu: Tuning, pitches: number[], f0: number, s0?: number): GN[] 
   return out;
 }
 
+/**
+ * RESEARCH-TOP-TIERS §4.2 (guitar independence fills): scale sequences on the 3-notes-per-string major pattern of the key.
+ * A run of the pattern's notes is played in groups of n (1-2-3, 2-3-4, … up, then the mirror down), so the string crossings
+ * fall in every place inside a group — outside and inside crossings in turn.
+ *  seq-pick   alternate picking. 0 / 1: two strings (4-3, then 2-1), groups of 3, 8ths (grade 4); 2 / 3: three strings,
+ *             groups of 3 / 4, 8ths (grade 7); 4 / 5: the same in 16ths (grade 8).
+ *  seq-legato pick the first note on each string, hammer up / pull down the rest. 0 / 1: three strings, groups of 3 / 4,
+ *             8ths (grade 6); 2 / 3: the same in 16ths (grade 8).
+ */
+function sequenceDrill(s: DrillSpec, tu: Tuning): Drill {
+  const key = mod(s.key, 12);
+  const o = s.option ?? 0;
+  const legato = s.kind === 'seq-legato';
+  const pat = threeNpsPattern(tu, key, MAJ, 0);
+  const two = !legato && o <= 1;
+  const run = two ? pat.slice(o === 0 ? 6 : 12, o === 0 ? 12 : 18) : pat.slice(0, 9);
+  const n = two ? 3 : legato ? (o % 2 === 0 ? 3 : 4) : o % 2 === 0 ? 3 : 4;
+  const lowOf = new Map<number, number>();
+  for (const x of run) lowOf.set(x.s, Math.min(lowOf.get(x.s) ?? 99, x.f));
+  const g = (x: { s: number; f: number }): GN => ({ s: x.s, f: x.f, pos: lowOf.get(x.s), finger: Math.min(4, Math.max(1, x.f - (lowOf.get(x.s) ?? x.f) + 1)) });
+  const idx: number[] = [];
+  for (let i = 0; i + n <= run.length; i++) for (let k = 0; k < n; k++) idx.push(i + k);
+  for (let i = run.length - 1; i - n + 1 >= 0; i--) for (let k = 0; k < n; k++) idx.push(i - k);
+  idx.push(0);
+  let gns = idx.map((i) => g(run[i]));
+  if (legato) gns = gns.map((x, i) => (i > 0 && gns[i - 1].s === x.s ? { ...x, tech: (x.f > gns[i - 1].f ? 'hammer' : 'pull') as GN['tech'] } : { ...x, stroke: 'D' as const }));
+  else gns = gns.map((x, i) => ({ ...x, stroke: i % 2 === 0 ? ('D' as const) : ('U' as const) }));
+  const pb = s.perBeat ?? 2;
+  const what = two ? T(`Two-string picking sequence, groups of 3, strings ${o === 0 ? '4-3' : '2-1'}`, `רצף פריטה על שני מיתרים, קבוצות של 3, מיתרים ${o === 0 ? '4-3' : '2-1'}`, key)
+    : legato ? T(`Legato sequence, groups of ${n}, 3 notes per string`, `רצף לגאטו, קבוצות של ${n}, 3 צלילים במיתר`, key)
+    : T(`Picked sequence, groups of ${n}, 3 notes per string (inside and outside crossings)`, `רצף בפריטה, קבוצות של ${n}, 3 צלילים במיתר (מעברים פנימיים וחיצוניים)`, key);
+  const sub = pb >= 4 ? t('16ths', 'שש־עשריות') : t('8ths', 'שמיניות');
+  return finish(s, tu, seqEv(gns, 1 / pb), { title: t(`${what.en} · ${sub.en}`, `${what.he} · ${sub.he}`), bpm: Math.round((2.5 * 60) / pb), keySig: SIG[key] });
+}
+
 export function generateTech(s: DrillSpec, tu: Tuning): Drill | null {
   if (!OWN.has(`${s.family}:${s.kind}`)) return null;
+  if (s.kind === 'seq-pick' || s.kind === 'seq-legato') return sequenceDrill(s, tu);
   const key = mod(s.key, 12);
   const o = s.option ?? 0;
   const r6 = lowFret(tu, key, 6);
@@ -276,7 +313,16 @@ export function techLevels(): Partial<Record<FamilyId, GuitarLevelDef[]>> {
       L('g-scales', 12, 'Interval shapes across the strings: 3rds, 4ths, 5ths, 6ths, octaves', 'צורות מרווחים לרוחב המיתרים: טרצות, קוורטות, קווינטות, סקסטות, אוקטבות', [0, 1, 2, 3, 4].map((o) => S('interval-shapes', o)), [60, 100], '8ths', 3),
     ],
     'g-lead': [L('g-lead', 11, 'Octaves, Wes style: thumb, the string between muted', 'אוקטבות בסגנון ווס: אגודל, המיתר שביניהם מושתק', [sp('g-lead')('wes-octaves', 0), sp('g-lead')('wes-octaves', 1)], [60, 110], 'quarters / 8ths', 6)],
-    'g-picking': [L('g-picking', 10, "Hybrid picking and chicken-pickin' in every key", 'פריטה היברידית וצ׳יקן פיקינג בכל הסולמות', [sp('g-picking')('hybrid-riff', 0), sp('g-picking')('hybrid-riff', 1)], [60, 100], '8ths / 16ths', 6)],
+    'g-picking': [L('g-picking', 10, "Hybrid picking and chicken-pickin' in every key", 'פריטה היברידית וצ׳יקן פיקינג בכל הסולמות', [sp('g-picking')('hybrid-riff', 0), sp('g-picking')('hybrid-riff', 1)], [60, 100], '8ths / 16ths', 6),
+      // RESEARCH-TOP-TIERS §4.2: the guitar independence fills — picked scale sequences (T3, T6, T7), all 12 keys, core.
+      L('g-picking', 11, 'Two-string picking sequences in 8ths', 'רצפי פריטה על שני מיתרים בשמיניות', [sp('g-picking')('seq-pick', 0), sp('g-picking')('seq-pick', 1)], [60, 120], '8ths', 4),
+      L('g-picking', 12, 'Picked 3-note-per-string sequences: groups of 3 and 4, 8ths', 'רצפים בפריטה, 3 צלילים במיתר: קבוצות של 3 ו־4, שמיניות', [sp('g-picking')('seq-pick', 2), sp('g-picking')('seq-pick', 3)], [80, 160], '8ths', 7),
+      L('g-picking', 13, 'Picked sequences in 16ths', 'רצפים בפריטה בשש־עשריות', [2, 3].map((o) => ({ ...sp('g-picking')('seq-pick', o + 2), perBeat: 4 })), [70, 130], '16ths', 8),
+    ],
+    'g-legato': [
+      L('g-legato', 9, 'Legato sequences in 8ths: groups of 3 and 4', 'רצפי לגאטו בשמיניות: קבוצות של 3 ו־4', [sp('g-legato')('seq-legato', 0), sp('g-legato')('seq-legato', 1)], [80, 160], '8ths', 6),
+      L('g-legato', 10, 'Legato sequences in 16ths', 'רצפי לגאטו בשש־עשריות', [2, 3].map((o) => ({ ...sp('g-legato')('seq-legato', o), perBeat: 4 })), [70, 130], '16ths', 8),
+    ],
     'g-rhythm': [L('g-rhythm', 11, "Our riffs in five styles: blues shuffle, rock, funk 16ths, metal gallop, chicken-pickin'", "ריפים שלנו בחמישה סגנונות: שאפל בלוז, רוק, פאנק בשש־עשריות, גאלופ מטאל, צ׳יקן פיקינג", [0, 1, 2, 3, 4].map((o) => sp('g-rhythm')('style-riff', o)), [70, 110], '8ths / 16ths', 5)],
   };
 }

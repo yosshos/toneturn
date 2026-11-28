@@ -1622,6 +1622,22 @@ Object.assign(GLYPHS, {
       <path d="M-26 6 H-14 M-24 14 H-10" stroke={I} strokeWidth={2.2} strokeLinecap="round" />
     </>
   ),
+  /** Harris lines at tempo on the piano (k-hlfast): the falling line with a speed streak over two keys. */
+  khlfast: (
+    <>
+      <path d="M-22 -18 L-10 -8 L-2 -12 L8 0 L20 14" {...sw} strokeWidth={2.8} strokeLinejoin="round" />
+      <path d="M-26 4 H-14 M-24 11 H-10" stroke={I} strokeWidth={2.2} strokeLinecap="round" />
+      <path d="M-26 20 H26 M-8 20 V26 M8 20 V26" stroke={I} strokeWidth={1.8} />
+    </>
+  ),
+  /** Harris lines at tempo on the bass (b-hlfast): the falling line with a speed streak under the low string. */
+  bhlfast: (
+    <>
+      <path d="M-26 -24 H26" stroke={I} strokeWidth={3} />
+      <path d="M-22 -12 L-10 -2 L-2 -6 L8 6 L20 20" {...sw} strokeWidth={2.8} strokeLinejoin="round" />
+      <path d="M-26 8 H-14 M-24 15 H-10" stroke={I} strokeWidth={2.2} strokeLinecap="round" />
+    </>
+  ),
   /** PAS rudiments: two crossed sticks over a roll's tremolo slashes. */
   dpas: (
     <>

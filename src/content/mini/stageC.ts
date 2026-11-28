@@ -213,6 +213,9 @@ export const UNITS: Record<string, string> = {
   'tech:g-cmarr': 'guitar-arranging',
   'tech:g-solojazz': 'guitar-arranging',
   'tech:g-hlfast': 'bh-line-devices',
+  // RESEARCH-TOP-TIERS: the piano and bass Harris lines at tempo share the guitar's lesson on the line devices.
+  'tech:k-hlfast': 'bh-line-devices',
+  'tech:b-hlfast': 'bh-line-devices',
   'tech:d-pas': 'drum-rudiments-top',
   'tech:d-stick': 'drum-rudiments-top',
   'tech:d-synco': 'drum-grooves-top',

@@ -30,6 +30,8 @@ export type FamilyId =
   | 'k-phrase'
   // Barry Harris lines (BARRY-HARRIS-METHOD Part D): chromatic scale, outlines, 5-4-3-2, rules, upbeats (harrisLineDrills.ts).
   | 'k-harrisline'
+  // RESEARCH-TOP-TIERS §4.1: Harris lines at bebop tempo on the piano, T8 (harrisLineDrills.ts).
+  | 'k-hlfast'
   // HARMONY-REHARM (colorDrills.ts): one note, many chords; chromatic mediants; organ comping in the Goldings style.
   | 'k-ctone'
   | 'k-mediant'
@@ -188,6 +190,8 @@ export type BassFamilyId =
   | 'b-phrase'
   // Barry Harris lines on the bass (BARRY-HARRIS-METHOD Part D, harrisLineDrills.ts).
   | 'b-harrisline'
+  // RESEARCH-TOP-TIERS §4.3: Harris lines at tempo on the bass, T8 (harrisLineDrills.ts).
+  | 'b-hlfast'
   // HARMONY-REHARM: the bass reharmonizes — pedals, roots of borrowed chords and mediants, the counter-line (colorDrills.ts).
   | 'b-counter'
   // Triad pairs on the bass: arpeggiated pair lines, inversions, ii–V–I, side-slip (tpairDrills.ts).

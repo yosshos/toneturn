@@ -91,7 +91,7 @@ function secondTag(drill: Drill): Tags[number] | null {
   if (f === 'b-odd') return drill.spec.kind === 'displace' ? { skill: 'timing', sub: 'timing/subdivide', w: 0.4 } : { skill: 'meter', sub: 'meter/odd', w: 0.4 };
   if (f === 'b-poly') return drill.tempoMap?.length || drill.spec.kind === 'four3' ? { skill: 'timing', sub: 'timing/subdivide', w: 0.4 } : { skill: 'meter', sub: 'meter/odd', w: 0.4 };
   if (f === 'b-prog') return drill.pulse === 8 ? { skill: 'meter', sub: 'meter/odd', w: 0.3 } : { skill: 'timing', sub: 'timing/steady', w: 0.3 };
-  if (f === 'b-harrisline') return { skill: 'chords', sub: 'chords/barry', w: 0.2 };
+  if (f === 'b-harrisline' || f === 'b-hlfast') return { skill: 'chords', sub: 'chords/barry', w: 0.2 };
   if (f === 'b-barry') return { skill: 'chords', sub: 'chords/barry', w: 0.3 };
   if (f === 'b-jform') return { skill: 'cadences', sub: 'cadences/progression', w: 0.3 };
   if (f === 'b-impro' && (drill.spec.kind === 'trade4' || drill.spec.kind === 'answer')) return { skill: 'improv', sub: 'improv/answer', w: 0.3 };
@@ -158,7 +158,7 @@ function secondTag(drill: Drill): Tags[number] | null {
   // PIANO_JAZZ: Barry Harris harmony, jazz-piano harmony (voicings; reharmonising rates progressions), bebop lines
   // (playing along; trading fours is call and response).
   // Barry Harris lines (harrisLineDrills.ts): lines, so mostly the instrument; a share for Barry Harris.
-  if (f === 'k-harrisline') return { skill: 'chords', sub: 'chords/barry', w: 0.2 };
+  if (f === 'k-harrisline' || f === 'k-hlfast') return { skill: 'chords', sub: 'chords/barry', w: 0.2 };
   if (f === 'k-sixdim') return { skill: 'chords', sub: 'chords/barry', w: 0.3 };
   // Colours of the diminished (dimColours.ts): Harris's half-step moves rate Barry Harris; the other colours extensions.
   // SPEC-KEY-SESSION approach licks: lines through the scale's chords; a share for the chords they outline.

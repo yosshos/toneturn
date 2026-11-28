@@ -27,7 +27,7 @@ import { catalog } from './drills/generate';
 import { guitarCatalog } from './drills/guitar';
 import { VOICE_FAMILIES, vocalLevelByRef } from './voiceFamilies';
 import { DRUM_STAGGER, guitarGradeBase, LEVEL_PLACEMENT, monotoneFamily, voiceItemRating } from './levelPlacement';
-import { B_LEVEL_DIFF, HL_LEVEL_DIFF } from './drills/harrisLineDrills';
+import { B_HLFAST_DIFF, B_LEVEL_DIFF, HL_LEVEL_DIFF, K_HLFAST_DIFF } from './drills/harrisLineDrills';
 import { COLOR_LEVEL_DIFF } from './drills/colorDrills';
 import { SP_LEVEL_DIFF } from './drills/soloPianoDrills';
 import { FIRST_RANK, NEW_FIRST_FAMILIES } from './drills/firstStepsDiff'; // AUDIT-6 Stage B
@@ -662,6 +662,17 @@ const KEYS_JAZZ_LATER: Record<string, number> = { 'k-sixdim': 9, 'k-bebop': 6, '
  * a later-added easier level opens before the harder ones after it). BH-G: the pivot sits at ~1450–1650,
  * between the Harris lines' block chords (harris 7) and the brothers (harris 8).
  */
+/**
+ * RESEARCH-TOP-TIERS (T7–T8): the new rule-generated levels at their plan tier (rating grade = (r − 700) / 90: 1330 → T6,
+ * 1420 → T7, ≥ 1510 → T8) — Harris lines at tempo (piano, bass), N3, N15, polyrhythm with figures, the RH line over a
+ * walking bass, comping while soloing, the bass duo lines. The guitar sequence levels are placed by their grade. They sit at
+ * the end of their families and never squeeze the index spread of the levels before them (spreadOf counts without them).
+ */
+export const TOP_TIER_DIFF: Record<string, number> = {
+  ...K_HLFAST_DIFF, ...B_HLFAST_DIFF,
+  'arpeggios-17': 1400, 'advanced-10': 1450, 'advanced-11': 1560, 'k-indep-13': 1560, 'k-bebop-11': 1760, 'b-walk-22': 1760, 'b-walk-23': 1820,
+};
+const spreadCount = (levels: { id: string }[]): number => levels.filter((l) => !(l.id in TOP_TIER_DIFF)).length;
 export const KEYS_LEVEL_DIFF: Record<string, number> = {
   // AUDIT-DEPTH-3 §0: the Harris levels sat at 980–2170 by index, and the half-step rules (h14) and ii–V–I by the rules
   // (h15) came after the pivot levels that use them. Now the whole family sits inside 980–1760 with the rules first.
@@ -709,6 +720,10 @@ export const KEYS_LEVEL_DIFF: Record<string, number> = {
   ...ODD_LEVEL_DIFF,
   // Barry Harris lines (BARRY-HARRIS-METHOD Part D): each level at its own rating, ~1100–1750, keys and bass.
   ...HL_LEVEL_DIFF, ...B_LEVEL_DIFF,
+  // RESEARCH-TOP-TIERS (T7–T8): the new rule-generated levels at their plan tier (rating grade = (r − 700) / 90: 1330 → T6,
+  // 1420 → T7, ≥ 1510 → T8) — Harris lines at tempo (piano, bass), N3, N15, polyrhythm with figures, the RH line over a
+  // walking bass, comping while soloing, the bass duo lines. The guitar sequence levels are placed by their grade.
+  ...TOP_TIER_DIFF,
   // HARMONY-REHARM (colorDrills.ts): one note many chords, mediants, organ, k-reharm 11–22 and b-counter, ~1050–1800.
   ...COLOR_LEVEL_DIFF,
   // k-reharm 1–10 keep their places (700 + 70 × (6 + i)); the family is placed level by level now (11–22 interleave).
@@ -756,7 +771,11 @@ export const NON_MONOTONE_FAMILIES = [
   // open-string pedal (g-color 13–15, grades 5–6) is placed by grade after the grade 7–9 colour levels.
   'b-ear', 'g-color',
   // TECHNIQUE-COVERAGE-AUDIT §4.6: Hanon Part I (fingers 15–18) sits at its grade, before the later finger levels.
-  'fingers'];
+  'fingers',
+  // RESEARCH-TOP-TIERS §4.2: the guitar sequence fills (g-picking 11–13, g-legato 9–10) sit at their grades 4–8, below later numbers.
+  'g-picking', 'g-legato',
+  // RESEARCH-TOP-TIERS §4.1: N15 (advanced-10, T7) is rated by its tier, below the index-placed advanced 8–9.
+  'advanced'];
 /** Path steps per level for a family of `n` levels starting `later` steps in: LADDER_SPREAD, squeezed under PATH_CAP. */
 export function spreadOf(family: string, n: number, later: number): number {
   const base = LADDER_SPREAD[family] ?? 1;
@@ -835,7 +854,7 @@ function ladderSteps(): PathStep[] {
   const diff = (i: number) => 700 + i * 70;
   for (const f of catalog())
     f.levels.forEach((lv, i) =>
-      out.push({ id: `tech:${lv.id}`, kind: 'tech', ladder: { family: f.id, level: lv.level, ref: lv.id, instrument: 'piano' }, skill: 'instrument', sub: 'instrument/piano-tech', domain: 'instrument', difficulty: Math.min(PATH_CAP, LEVEL_PLACEMENT[lv.id] ?? KEYS_LEVEL_DIFF[lv.id] ?? Math.round(diff(i * spreadOf(f.id, f.levels.length, KEYS_LATER[f.id] ?? 0) + (KEYS_LATER[f.id] ?? 0)))), choices: 0, forPlays: ['keys', 'piano'], title: { en: `${f.title.en} · ${lv.title.en}`, he: `${f.title.he} · ${lv.title.he}` } }),
+      out.push({ id: `tech:${lv.id}`, kind: 'tech', ladder: { family: f.id, level: lv.level, ref: lv.id, instrument: 'piano' }, skill: 'instrument', sub: 'instrument/piano-tech', domain: 'instrument', difficulty: Math.min(PATH_CAP, LEVEL_PLACEMENT[lv.id] ?? KEYS_LEVEL_DIFF[lv.id] ?? Math.round(diff(i * spreadOf(f.id, spreadCount(f.levels), KEYS_LATER[f.id] ?? 0) + (KEYS_LATER[f.id] ?? 0)))), choices: 0, forPlays: ['keys', 'piano'], title: { en: `${f.title.en} · ${lv.title.en}`, he: `${f.title.he} · ${lv.title.he}` } }),
     );
   for (const f of guitarCatalog()) {
     // Drums (0.65): the drum families are path steps of the drums course (forPlays 'drums' → inCourse).
@@ -847,7 +866,7 @@ function ladderSteps(): PathStep[] {
     // AUDIT-6 (levelPlacement.ts): a curated per-level rating wins; then the guitar grade; then the index placement
     // (the drums staggered by family so their families no longer share the same rungs).
     const stagger = inst === 'drums' ? DRUM_STAGGER[f.id] ?? 0 : 0;
-    const gDiff = (lv: { grade?: number; id?: string }, i: number) => Math.min(PATH_CAP, LEVEL_PLACEMENT[lv.id ?? ''] ?? (inst === 'guitar' && lv.grade !== undefined ? guitarPathDifficulty(f.id, lv.grade) : (KEYS_LEVEL_DIFF[lv.id ?? ''] ?? Math.round(diff(i * spreadOf(f.id, f.levels.length, from) + from) + stagger))));
+    const gDiff = (lv: { grade?: number; id?: string }, i: number) => Math.min(PATH_CAP, LEVEL_PLACEMENT[lv.id ?? ''] ?? (inst === 'guitar' && lv.grade !== undefined ? guitarPathDifficulty(f.id, lv.grade) : (KEYS_LEVEL_DIFF[lv.id ?? ''] ?? Math.round(diff(i * spreadOf(f.id, spreadCount(f.levels), from) + from) + stagger))));
     f.levels.forEach((lv, i) =>
       out.push({ id: `tech:${lv.id}`, kind: 'tech', ladder: { family: f.id, level: lv.level, ref: lv.id, instrument: inst }, skill: 'instrument', sub: `instrument/${inst === 'drums' ? 'drum' : inst}-tech`, domain: 'instrument', difficulty: gDiff(lv as { grade?: number; id?: string }, i), choices: 0, forPlays: [...f.instruments], title: { en: `${f.title.en} · ${lv.title.en}`, he: `${f.title.he} · ${lv.title.he}` } }),
     );

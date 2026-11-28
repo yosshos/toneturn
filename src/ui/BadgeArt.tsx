@@ -835,6 +835,14 @@ export const GLYPHS: Record<string, Glyph> = {
       {p('M2 14h5 M3 17h5', false)}
     </>
   ),
+  // RESEARCH-TOP-TIERS §4.1: the piano's Harris lines at tempo — the same falling line over a keyboard edge.
+  'family:k-hlfast': () => (
+    <>
+      {p('M5 3 L9 7 L12 6 L16 11 L20 17', false)}
+      {p('M2 11h5 M3 14h5', false)}
+      {p('M2 21h20 M9 21v-2 M15 21v-2', false)}
+    </>
+  ),
   // HARMONY-REHARM: a held note tied over three chords; two triads a 3rd apart sharing a note; drawbars over a walk.
   'family:k-ctone': () => (
     <>

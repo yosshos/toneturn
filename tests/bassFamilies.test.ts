@@ -8,7 +8,7 @@ import { analyzeGuitarTake, type GFrame } from '../src/engine/drills/guitarAnaly
 import { expTimeMs } from '../src/engine/drills/analyze';
 import type { Drill, PlayedNote } from '../src/engine/drills/types';
 
-const ORDER = ['b-first', 'b-pluck', 'b-time', 'b-fret', 'b-chord', 'b-ear', 'b-scale', 'b-length', 'b-pocket', 'b-read', 'b-posread', 'b-styles', 'b-ghost', 'b-walk', 'b-impro', 'b-swing', 'b-barry', 'b-jform', 'b-latin', 'b-std', 'b-keys', 'b-cadlib', 'b-bebop', 'b-phrase', 'b-tune', 'b-ctx', 'b-solo', 'b-gig', 'b-harrisline', 'b-counter', 'b-tpair', 'b-soul', 'b-nola', 'b-legato', 'b-ext', 'b-pick', 'b-odd', 'b-prog', 'b-poly', 'b-slap', 'b-riff', 'b-feel' /* AUDIT-7 #15 */, 'b-up-pos', 'b-up-arco', 'b-up-scales', 'b-up-pizz', 'b-up-walk', 'b-up-read'];
+const ORDER = ['b-first', 'b-pluck', 'b-time', 'b-fret', 'b-chord', 'b-ear', 'b-scale', 'b-length', 'b-pocket', 'b-read', 'b-posread', 'b-styles', 'b-ghost', 'b-walk', 'b-impro', 'b-swing', 'b-barry', 'b-jform', 'b-latin', 'b-std', 'b-keys', 'b-cadlib', 'b-bebop', 'b-phrase', 'b-tune', 'b-ctx', 'b-solo', 'b-gig', 'b-harrisline', 'b-hlfast', 'b-counter', 'b-tpair', 'b-soul', 'b-nola', 'b-legato', 'b-ext', 'b-pick', 'b-odd', 'b-prog', 'b-poly', 'b-slap', 'b-riff', 'b-feel' /* AUDIT-7 #15 */, 'b-up-pos', 'b-up-arco', 'b-up-scales', 'b-up-pizz', 'b-up-walk', 'b-up-read'];
 const BASS = guitarCatalog().filter((f) => f.id.startsWith('b-'));
 const TUNE_IDS = ['bass', 'bass5', 'bass6', 'bass-dropd'];
 
@@ -17,7 +17,8 @@ describe('bass course families', () => {
     expect(BASS.map((f) => f.id)).toEqual(ORDER);
     for (const f of BASS) {
       expect(f.instruments).toEqual(['bass']);
-      expect(f.levels.length).toBeGreaterThanOrEqual(f.id.startsWith('b-up-') ? 3 : 5);
+      // b-hlfast (RESEARCH-TOP-TIERS §4.3): the three at-tempo rows of the Harris lines, T8 only
+      expect(f.levels.length).toBeGreaterThanOrEqual(f.id.startsWith('b-up-') || f.id === 'b-hlfast' ? 3 : 5);
       expect(f.title.he.length).toBeGreaterThan(0);
     }
     expect(BASS.reduce((n, f) => n + f.levels.length, 0)).toBeGreaterThanOrEqual(118);
@@ -85,8 +86,8 @@ describe('bass course families', () => {
     expect(rock.find((f) => f.id === 'b-styles')!.levels.length).toBe(shownFamilies({ emphasis: 'both', instrument: 'bass' }).find((f) => f.id === 'b-styles')!.levels.length);
     // 21 walking levels (19–20 the jazz waltz, BASS_NICHE_PLAN J5; 21 the first blues walk, AUDIT-7 #2) less the 4 old
     // standards levels retired for the ladder (11/13/14/18, owner 2026-11-11); the low-B one (L17) only on a bass with a low B (N10).
-    expect(shownFamilies({ emphasis: 'both', instrument: 'bass', guitarStyle: 'rock', bassTuning: 'bass5' }).find((f) => f.id === 'b-walk')!.levels.length).toBe(17);
-    expect(rock.find((f) => f.id === 'b-walk')!.levels.length).toBe(16);
+    expect(shownFamilies({ emphasis: 'both', instrument: 'bass', guitarStyle: 'rock', bassTuning: 'bass5' }).find((f) => f.id === 'b-walk')!.levels.length).toBe(19); // + 22–23 the duo lines (RESEARCH-TOP-TIERS)
+    expect(rock.find((f) => f.id === 'b-walk')!.levels.length).toBe(18);
   });
 
   it('the tuning only moves notes: item ids ignore it, withBassTuning rebuilds on the player\'s bass', () => {

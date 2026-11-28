@@ -13,7 +13,7 @@ import { all12 } from './keys12';
 import type { BassGoal, Drill, DrillGoal, DrillSpec, FamilyId, BassFamilyId } from './types';
 import type { SpecTemplate } from './generate';
 import { noteAt, type Tuning } from '../fretboard';
-import { finish, genFretting, rng, mod, clamp, NAMES, SIG, modeInts, SCALES, windowScale, threeNpsPattern, type Ev, type GN, type GuitarFamilyDef, type GuitarLevelDef, type GuitarStyle, type T2 } from './guitar';
+import { finish, genFretting, guitarItemId, rng, mod, clamp, NAMES, SIG, modeInts, SCALES, windowScale, threeNpsPattern, type Ev, type GN, type GuitarFamilyDef, type GuitarLevelDef, type GuitarStyle, type T2 } from './guitar';
 import { parseChart } from '../charts';
 import { walkingBass, hashOf, type BandStyle } from '../band';
 import { bandStyleOf } from './bassBand';
@@ -32,7 +32,7 @@ import { bassPhraseFamily, genBassPhrase } from './phraseDrills'; // phrases by 
 import { bassSoloFamily, genBassSolo } from './soloDrills'; // AUDIT-DEPTH-3 C5–C7
 import { bassCtxFamily, genBassCtx } from './ctxDrills'; // AUDIT-DEPTH-3 #5, #6
 import { bassGigFamily, genBassGig } from './gigDrills'; // AUDIT-DEPTH-3 #11, #12, C8
-import { bassHarrisLineFamily, genBassHarrisLine } from './harrisLineDrills'; // Barry Harris lines (Part D)
+import { bassHarrisLineFamily, bassHlFastFamily, genBassHarrisLine, genBassHlFast } from './harrisLineDrills'; // Barry Harris lines (Part D)
 import { bassCounterFamily, genBassCounter } from './colorDrills'; // HARMONY-REHARM: the bass reharmonizes
 import { bassTpairFamily, genTpairBass } from './tpairDrills'; // triad pairs, deep (2026-11-16)
 import type { LevelExamTag } from './types';
@@ -1346,6 +1346,48 @@ export function feelLine(tu: Tuning, text: string, feel: Feel, seed: string): BN
   return out;
 }
 
+/**
+ * RESEARCH-TOP-TIERS §4.3: the duo line's forms (one or two chords a bar, degrees above the key). 0–2 the ii–V family
+ * (b-walk-22): the major ii–V–I, the minor ii–V–i, iii–VI–ii–V in two-beat changes; 3–5 longer forms (b-walk-23): the
+ * jazz blues, rhythm changes (A section), a ii–V–I cycle through the relative minor.
+ */
+export const DUO_FORMS: { en: string; he: string; bars: [number, Q][][]; minor?: boolean }[] = [
+  { en: 'ii–V–I', he: 'ii–V–I', bars: [[[2, 'm7']], [[7, '7']], [[0, 'maj7']], [[0, 'maj7']]] },
+  { en: 'minor ii–V–i', he: 'ii–V–i מינורי', bars: [[[2, 'm7b5']], [[7, '7']], [[0, 'm7']], [[0, 'm7']]], minor: true },
+  { en: 'iii–VI–ii–V, two beats each', he: 'iii–VI–ii–V, שתי פעמות לכל אחד', bars: [[[4, 'm7'], [9, '7']], [[2, 'm7'], [7, '7']], [[4, 'm7'], [9, '7']], [[2, 'm7'], [7, '7']], [[0, 'maj7']]] },
+  { en: 'the jazz blues', he: 'בלוז ג׳אז', bars: [[[0, '7']], [[5, '7']], [[0, '7']], [[7, 'm7'], [0, '7']], [[5, '7']], [[6, 'dim7']], [[0, '7']], [[9, '7']], [[2, 'm7']], [[7, '7']], [[0, '7'], [9, '7']], [[2, 'm7'], [7, '7']]] },
+  { en: 'rhythm changes, A section', he: 'ריתם צ׳יינג׳ס, חלק A', bars: [[[0, 'maj7'], [9, '7']], [[2, 'm7'], [7, '7']], [[4, 'm7'], [9, '7']], [[2, 'm7'], [7, '7']], [[7, 'm7'], [0, '7']], [[5, 'maj7'], [6, 'dim7']], [[4, 'm7'], [9, '7']], [[2, 'm7'], [7, '7']]] },
+  { en: 'a ii–V–I cycle through the relative minor', he: 'מעגל ii–V–I דרך המינור המקביל', bars: [[[2, 'm7']], [[7, '7']], [[0, 'maj7']], [[5, 'maj7']], [[11, 'm7b5']], [[4, '7']], [[9, 'm7']], [[9, 'm7']]] },
+];
+/** The chord's 3rd and 7th above its root (a diminished 7th's ♭♭7 is its 6th). */
+export const duoGuides = (q: Q): [number, number] => [QI[q][1], QI[q][3] ?? (q === 'M' || q === 'm' ? 11 : 10)];
+/**
+ * The duo line rule (RESEARCH-TOP-TIERS §4.3; SPEC-HOLISTIC-2 §8.8): with no comping, every chord sounds its quality notes —
+ * a chord of a bar or more: the root, the 3rd and the 7th (beats 1–3; beat 4 a chromatic approach into the next root);
+ * a 2-beat chord: the root plus one guide tone, and the other guide tone at that chord's next appearance.
+ */
+export function duoLine(tu: Tuning, key: number, bars: [number, Q][][]): BN[] {
+  const out: BN[] = [];
+  const turn = new Map<string, number>();
+  const flat = bars.flatMap((bar, bi) => bar.map((c, ci) => ({ c, b: bi * 4 + ci * (4 / bar.length), beats: 4 / bar.length })));
+  flat.forEach(({ c, b, beats }, i) => {
+    const R = rootOf(tu, key + c[0]);
+    const [g3, g7] = duoGuides(c[1]);
+    const next = i + 1 < flat.length ? rootOf(tu, key + flat[i + 1].c[0]) : rootOf(tu, key);
+    if (beats >= 4) {
+      out.push({ b, d: 1, p: R, ct: true }, { b: b + 1, d: 1, p: R + g3, ct: true }, { b: b + 2, d: 1, p: R + g7, ct: true });
+      const a = next + (R + g7 > next ? 1 : -1);
+      out.push({ b: b + 3, d: 1, p: a === R + g7 ? next - 1 : a, ct: false });
+    } else {
+      const id = `${c[0]}${c[1]}`;
+      const k = turn.get(id) ?? 0;
+      turn.set(id, k + 1);
+      out.push({ b, d: 1, p: R, ct: true }, { b: b + 1, d: 1, p: R + (k % 2 === 0 ? g3 : g7), ct: true });
+    }
+  });
+  return out;
+}
+
 export function genWalk(s: DrillSpec, tu: Tuning): Drill {
   const key = mod(s.key, 12);
   const op = s.option ?? 0;
@@ -1467,6 +1509,14 @@ export function genWalk(s: DrillSpec, tu: Tuning): Drill {
       const line = refWalk(tu, text, `b-walk:rhythm:${key}`, false);
       line.push(endOn(tu, key, 32, 2));
       return drillOf(s, tu, alt(line), { en: 'Rhythm changes: two chords a bar', he: 'ריתם צ׳יינג׳ס: שני אקורדים בתיבה', chart: bars.map((b) => b.map((c) => chordName(key, c)).join(' ')), goal: { chordTonesOnBeats: true }, drums: { groove: 'swing' } });
+    }
+    case 'duo': {
+      // RESEARCH-TOP-TIERS §4.3 T8: the duo line (bass and one soloist, no comping) — DUO_FORMS, duoLine.
+      const f = DUO_FORMS[Math.min(DUO_FORMS.length - 1, op)];
+      const line = duoLine(tu, key, f.bars);
+      line.push(endOn(tu, key, f.bars.length * 4, 2));
+      const home = f.minor ? key + 3 : key;
+      return drillOf(s, tu, alt(line), { en: `Duo line: ${f.en} — root, 3rd and 7th of every chord`, he: `קו לדואו: ${f.he} — שורש, טרצה וספטימה בכל אקורד`, chart: f.bars.map((b) => b.map((c) => chordName(key, c, home)).join(' ')), goal: { chordTonesOnBeats: true }, evenness: false });
     }
     case 'standard': {
       // One chorus of a standard's changes in the tune's feel (B13 / B18), chart only, judged by the rules. The key is an
@@ -2598,6 +2648,9 @@ export function generateBass(s: DrillSpec, tu: Tuning): Drill {
     // Barry Harris lines (harrisLineDrills.ts).
     case 'b-harrisline':
       return genBassHarrisLine(s, tu);
+    // RESEARCH-TOP-TIERS §4.3: the same lines at tempo (b-hlfast), under their own item ids.
+    case 'b-hlfast':
+      return genBassHlFast(s, tu, guitarItemId);
     // HARMONY-REHARM: pedals, borrowed and mediant roots, the counter-line (colorDrills.ts).
     case 'b-counter':
       return genBassCounter(s, tu);
@@ -2872,6 +2925,10 @@ export function bassFamilies(): GuitarFamilyDef[] {
       // AUDIT-7 #2: the first real walking line over a blues, below 1000 (audit7Placement.ts: between the arpeggio walk
       // and the chromatic approach over ii–V–I), all 12 keys.
       L('b-walk', 21, 'First walking line over a blues: R–3–5 and a half step in', 'קו בס מהלך ראשון על בלוז: R–3–5 וחצי טון פנימה', [WK('blues-chrom', { perBeat: 1 })], 'major', [80, 140], Qn),
+      // RESEARCH-TOP-TIERS §4.3 T8: the duo line (no comping — every chord sounds its quality notes), the ii–V family,
+      // then longer forms; all 12 keys.
+      L('b-walk', 22, 'The duo line over the ii–V family', 'קו לדואו על משפחת ה־ii–V', [0, 1, 2].map((o) => WK('duo', { perBeat: 1, option: o, ...(o === 1 ? { minor: true } : {}) })), 'major', [100, 200], Qn),
+      L('b-walk', 23, 'The duo line over longer forms: the blues, rhythm changes, a cycle', 'קו לדואו על צורות ארוכות: הבלוז, ריתם צ׳יינג׳ס, מעגל', [3, 4, 5].map((o) => WK('duo', { perBeat: 1, option: o })), 'major', [100, 200], Qn),
     ]),
     // 0.66: fills and short solos that land on chord tones — a ladder up to the walk family's two-chorus blues solo.
     fam('b-impro', 'Fills and target notes', 'מעברים וצלילי מטרה', [
@@ -2908,6 +2965,8 @@ export function bassFamilies(): GuitarFamilyDef[] {
     bassGigFamily(L, fam),
     // Barry Harris lines on the bass (jazz track, BARRY-HARRIS-METHOD Part D): harrisLineDrills.ts.
     bassHarrisLineFamily(L, fam),
+    // RESEARCH-TOP-TIERS §4.3: Harris lines at tempo on the bass (T8, jazz track).
+    bassHlFastFamily(L, fam),
     // HARMONY-REHARM: the bass reharmonizes (jazz track) — pedals, borrowed and mediant roots, the counter-line.
     bassCounterFamily(L, fam),
     // Triad pairs, deep (jazz track, owner 2026-11-16): pair lines, inversions, ii–V–I, side-slip (tpairDrills.ts).
