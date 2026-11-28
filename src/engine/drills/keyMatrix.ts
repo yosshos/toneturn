@@ -127,7 +127,7 @@ function matrixShape(fams: FamilyDef[], tier: number, opts: { jazz?: boolean; gr
       const { warm, built } = openKeyRungs(fams, root, group, tier, opts);
       const cell = (level: LevelDef, rung: string, block: MatrixCell['block'], i: number, mode?: KeyMode): CellShape => ({ root, group, rung, block, i, level, ...(mode ? { mode } : {}), drills: cellDrills(level) });
       if (warm) out.push(cell(warm, warm.id.replace(`key-${root}-`, ''), 'W', -1));
-      for (const b of built) out.push({ ...cell(b.lvl, rungIdOf(b.rung), b.rung.block, b.i, b.rung.mode), ...(b.rung.style ? { style: b.rung.style } : {}), ...(b.rung.tier ? { tier: b.rung.tier } : {}) });
+      for (const b of built.filter((x) => !x.warm)) out.push({ ...cell(b.lvl, rungIdOf(b.rung), b.rung.block, b.i, b.rung.mode), ...(b.rung.style ? { style: b.rung.style } : {}), ...(b.rung.tier ? { tier: b.rung.tier } : {}) });
     }
   if (shapeCache.size >= 8) shapeCache.clear();
   shapeCache.set(key, out);

@@ -260,7 +260,7 @@ import { firstWinCourses, markRealDone, markRealOpened, markRealSeen, realMusicC
 import { RealMusicCard, xpGoalOfMinutes } from './CourseStart';
 import { Opener, type OpenerSpec } from './Opener';
 import { stepGlyphOf } from './Path';
-import { courseOpenerSeen, markCourseOpener, markUnitOpener, unitOpenerDue, unitThemeOf } from '../content/openers';
+import { courseOpenerSeen, markCourseOpener, markUnitOpener, topUnitOf, unitOpenerDue, unitThemeOf } from '../content/openers';
 import { CourseGoalLine, CourseSetup, CourseStartHero, CourseWelcome, FirstWeekCard, FirstWin, LevelOfferCard } from './CourseStart';
 import { isYoung } from '../engine/privacy';
 import { overallRating } from '../engine/rating';
@@ -1925,6 +1925,7 @@ export function App() {
       no: unit.no ?? unit.n,
       theme: unitThemeOf(s.activeCourse ?? 'ear', unit.theme, steps.map((y) => y.step), THEMES),
       section: unit.section,
+      top: topUnitOf(s.activeCourse ?? 'ear', steps.flatMap((y) => (y.step.ladder ? [y.step.ladder.ref] : []))),
       steps: steps.map((y) => ({ title: nodeTitle(y.step, s, s.uiLang), step: y.step, glyph: stepGlyphOf(y.step) })),
       families: [...fams.values()],
       replay,

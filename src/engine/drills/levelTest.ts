@@ -80,6 +80,15 @@ const HANDS: Rung[] = [
   r('k-classic-6', 0, { 'k-first': 11, scales: 8, fingers: 7, arpeggios: 7, control: 7, advanced: 3, 'k-sharm': 12, 'k-indep': 5, 'k-keylick': 1, 'k-keyx': 2, 'k-classic': 6, 'k-pedal': 2 }),
   // SPEC-PRACTICE-KEYS §6: aeolian each hand, 1 and 2 octaves (~1540) places the modes on a root.
   r('k-modes-1', 5, { 'k-first': 11, scales: 8, fingers: 7, arpeggios: 7, control: 7, advanced: 3, 'k-sharm': 12, 'k-indep': 5, 'k-keylick': 1, 'k-keyx': 2, 'k-classic': 6, 'k-pedal': 2, 'k-modes': 2 }),
+  // RESEARCH-TOP-TIERS §7: a T7 and a T8 step per area (scales, arpeggios, independence), breadth-first, one take each:
+  // T7 jazz 7ths 3 octaves HT (arpeggios), harmonic minor 4 octaves (scales), leaps and double 6ths (independence);
+  // T8 the chromatic scale in octaves HT (N15), broken alternate-note four-note chords (N3), the modes 4 octaves HT.
+  r('arpeggios-12', 8, { 'k-first': 11, fingers: 7, control: 7, 'k-sharm': 12, 'k-indep': 5, 'k-keylick': 1, 'k-keyx': 2, 'k-classic': 6, 'k-pedal': 2, 'k-modes': 2, scales: 8, advanced: 3, arpeggios: 13 }),
+  r('scales-36', 2, { 'k-first': 11, fingers: 7, control: 7, 'k-sharm': 12, 'k-indep': 5, 'k-keylick': 1, 'k-keyx': 2, 'k-classic': 6, 'k-pedal': 2, 'k-modes': 2, advanced: 3, arpeggios: 13, scales: 36 }),
+  r('advanced-8', 7, { 'k-first': 11, fingers: 7, control: 7, 'k-sharm': 12, 'k-indep': 5, 'k-keylick': 1, 'k-keyx': 2, 'k-classic': 6, 'k-pedal': 2, 'k-modes': 2, arpeggios: 13, scales: 36, advanced: 9 }),
+  r('advanced-10', 0, { 'k-first': 11, fingers: 7, control: 7, 'k-sharm': 12, 'k-indep': 5, 'k-keylick': 1, 'k-keyx': 2, 'k-classic': 6, 'k-pedal': 2, 'k-modes': 2, arpeggios: 13, scales: 36, advanced: 11 }),
+  r('arpeggios-17', 5, { 'k-first': 11, fingers: 7, control: 7, 'k-sharm': 12, 'k-indep': 5, 'k-keylick': 1, 'k-keyx': 2, 'k-classic': 6, 'k-pedal': 2, 'k-modes': 2, arpeggios: 17, scales: 36, advanced: 11 }),
+  r('scales-32', 10, { 'k-first': 11, fingers: 7, control: 7, 'k-sharm': 12, 'k-indep': 5, 'k-keylick': 1, 'k-keyx': 2, 'k-classic': 6, 'k-pedal': 2, 'k-modes': 2, arpeggios: 17, scales: 36, advanced: 11 }),
 ];
 // MEASUREMENT-AUDIT G8: touch is tested before it is placed (control used to be inferred from the hands steps): one
 // level, a crescendo out and back, voicing, the pedal, dynamics in contrary motion, soft at speed. MIDI only — by
@@ -119,6 +128,10 @@ const CHORDS_JAZZ: Rung[] = [
   r('k-keys-7', 9, { 'k-first': 11, cadences: 5, voicings: 10, 'k-sixdim': 5, 'k-reharm': 3, 'k-vl': 7, 'k-theory': 1, 'k-keys': 8, 'k-dimcol': 2, 'k-cadlib': 9 }),
   // AUDIT-DEPTH-3: a phrase of a head in drop 2 with the melody on top (proves harmonising and drop-2 comping of a head).
   r('k-harm-4', 4, { 'k-first': 11, cadences: 5, voicings: 10, 'k-sixdim': 5, 'k-reharm': 3, 'k-vl': 7, 'k-theory': 1, 'k-keys': 8, 'k-dimcol': 2, 'k-harm': 5, 'k-tune': 5, 'k-cadlib': 12 }),
+  // RESEARCH-TOP-TIERS §7: harmony T7 (Harris's diminished moves) and T8 (comping a turnaround and a jazz blues with the
+  // substitutions). k-sharm is numbered off its difficulty, so a step proves the spine only up to the borrowing.
+  r('k-sharm-37', 9, { 'k-first': 11, cadences: 5, voicings: 10, 'k-sixdim': 5, 'k-reharm': 3, 'k-vl': 7, 'k-theory': 1, 'k-keys': 8, 'k-dimcol': 2, 'k-harm': 5, 'k-tune': 5, 'k-cadlib': 12, 'k-sharm': 21 }),
+  r('k-sharm-30', 3, { 'k-first': 11, cadences: 5, voicings: 10, 'k-sixdim': 5, 'k-reharm': 3, 'k-vl': 7, 'k-theory': 1, 'k-keys': 8, 'k-dimcol': 2, 'k-harm': 5, 'k-tune': 5, 'k-cadlib': 12, 'k-sharm': 26 }),
 ];
 const CHORDS_CLASSICAL: Rung[] = [
   r('cadences-1', 7, { cadences: 2 }),
@@ -214,6 +227,9 @@ const LINES: Rung[] = [
   // SPEC-PRACTICE-KEYS §6: dorian ♭2 each hand and hands together (~1640) places the melodic / harmonic minor modes
   // (and the symmetric scales hands together below it, 1600–1630).
   r('k-mmhm-1', 7, { 'k-first': 11, harris: 15, jazz: 7, 'k-bebop': 6, 'k-theory': 3, 'k-vocab': 9, 'k-ctx': 4, 'k-solo': 5, 'k-harrisline': 22, 'k-gig': 1, 'k-tpair': 7, 'k-mmhm': 2 }),
+  // RESEARCH-TOP-TIERS §7: line-jazz T7 (the triplet rules) and T8 (Harris lines at bebop tempo, as guitar's g-hlfast).
+  r('k-harrisline-25', 2, { 'k-first': 11, jazz: 7, 'k-bebop': 6, 'k-theory': 3, 'k-vocab': 9, 'k-ctx': 4, 'k-solo': 5, 'k-gig': 1, 'k-tpair': 7, 'k-mmhm': 2, 'k-harrisline': 26, harris: 20 }),
+  r('k-hlfast-1', 0, { 'k-first': 11, jazz: 7, 'k-bebop': 6, 'k-theory': 3, 'k-vocab': 9, 'k-ctx': 4, 'k-solo': 5, 'k-gig': 1, 'k-tpair': 7, 'k-mmhm': 2, 'k-harrisline': 29, harris: 22, 'k-hlfast': 2 }),
 ];
 
 // Owner 2026-11-19: rhythm & meter (k-rhythm) is a course family of every emphasis that no other step measured —
@@ -253,8 +269,16 @@ const G_HANDS: Rung[] = [
   // g-scales 6 — so it proves g-scales 1–6 and, by difficulty, 8, 9, 12–15 (testedLevelIds).
   r('g-scales-15', 7, { 'g-fretting': 5, 'g-picking': 6, 'g-scales': 7, 'g-arps': 5, 'g-legato': 4, 'g-harm': 3 }),
   r('g-picking-6', 9, { 'g-fretting': 6, 'g-picking': 7, 'g-scales': 8, 'g-arps': 6, 'g-legato': 5, 'g-harm': 5 }),
+  // RESEARCH-TOP-TIERS §7: T7 steps per area — interval sequences (scales), legato shifts (independence), 9 / 13 /
+  // upper-structure arpeggios (arpeggios); T8 3nps at speed (scales), skips and tremolo at speed (independence), sweeps
+  // at speed (arpeggios).
+  r('g-scales-10', 5, { 'g-fretting': 6, 'g-picking': 7, 'g-scales': 11, 'g-arps': 6, 'g-legato': 5, 'g-harm': 5 }),
+  r('g-legato-7', 2, { 'g-fretting': 6, 'g-picking': 7, 'g-scales': 11, 'g-arps': 6, 'g-legato': 8, 'g-harm': 5 }),
+  r('g-arps-7', 10, { 'g-fretting': 6, 'g-picking': 7, 'g-scales': 11, 'g-arps': 7, 'g-legato': 8, 'g-harm': 5 }),
   // STAGE C (AUDIT-6 GA-4): 3nps in 16ths at speed places the speed and fusion families above grade 8.
-  r('g-speed-1', 7, { 'g-fretting': 6, 'g-picking': 9, 'g-scales': 10, 'g-arps': 7, 'g-legato': 7, 'g-harm': 8, 'g-speed': 2, 'g-fusion': 1 }),
+  r('g-speed-1', 7, { 'g-fretting': 6, 'g-picking': 9, 'g-scales': 11, 'g-arps': 7, 'g-legato': 8, 'g-harm': 8, 'g-speed': 2, 'g-fusion': 1 }),
+  r('g-speed-2', 4, { 'g-fretting': 6, 'g-picking': 9, 'g-scales': 11, 'g-arps': 7, 'g-legato': 8, 'g-harm': 8, 'g-speed': 3, 'g-fusion': 1 }),
+  r('g-speed-3', 9, { 'g-fretting': 6, 'g-picking': 9, 'g-scales': 11, 'g-arps': 7, 'g-legato': 8, 'g-harm': 8, 'g-speed': 4, 'g-fusion': 1 }),
 ];
 const G_CHORDS: Rung[] = [
   // AUDIT-6 Stage B: the first chord change (g-first 5) before the open-chord check.
@@ -266,6 +290,9 @@ const G_CHORDS: Rung[] = [
   // Owner 2026-11-19: voice leading on the neck (g-vl) is measured here — triads on string sets, then drop 2 by step.
   r('g-vl-1', 7, { 'g-chords': 7, 'g-vl': 2 }),
   r('g-vl-2', 5, { 'g-chords': 7, 'g-vl': 3 }),
+  // RESEARCH-TOP-TIERS §7: harmony T7 (drop 3 and drop 2&4 along the scale) and T8 (the eight expressions and the moves).
+  r('g-harm-9', 2, { 'g-chords': 7, 'g-vl': 4, 'g-harm': 10 }),
+  r('g-harris-11', 7, { 'g-chords': 7, 'g-vl': 4, 'g-harm': 10, 'g-harris': 12 }),
 ];
 // Meter & cross-rhythm (g-meter, AUDIT-CONTENT-THEORY R-4) sits in the rhythm section by grade: its odd-meter riffs
 // (grade 3) are a step of their own, and the strumming steps around it place it too.
@@ -333,6 +360,8 @@ const G_JAZZ: Rung[] = [
   r('g-solo-3', 0, { 'g-jazz': 10, 'g-harris': 7, 'g-theory': 3, 'g-keys': 9, 'g-bebop': 9, 'g-cmel': 6, 'g-tune': 6, 'g-ctx': 3, 'g-solo': 4, 'g-gig': 1, 'g-cadlib': 7 }),
   // Triad pairs, deep: the hexatonic scale in position (grade 8) places the triad pairs on the neck.
   r('g-tpair-4', 5, { 'g-jazz': 10, 'g-harris': 7, 'g-theory': 3, 'g-keys': 9, 'g-bebop': 9, 'g-cmel': 6, 'g-tune': 6, 'g-ctx': 3, 'g-solo': 4, 'g-gig': 1, 'g-tpair': 5, 'g-cadlib': 7 }),
+  // RESEARCH-TOP-TIERS §7: line-jazz T7 — the pivot arpeggio (g-hlfast-1 below is the T8 step).
+  r('g-harris-8', 9, { 'g-jazz': 10, 'g-harris': 9, 'g-theory': 3, 'g-keys': 9, 'g-bebop': 9, 'g-cmel': 6, 'g-tune': 6, 'g-ctx': 3, 'g-solo': 4, 'g-gig': 1, 'g-tpair': 5, 'g-cadlib': 7 }),
   // STAGE C: Harris lines at bebop tempo places the diploma jazz families (lines at tempo, solo guitar, arranging).
   r('g-hlfast-1', 0, { 'g-jazz': 12, 'g-harris': 10, 'g-theory': 5, 'g-keys': 12, 'g-bebop': 12, 'g-cmel': 6, 'g-tune': 8, 'g-ctx': 8, 'g-solo': 8, 'g-harrisline': 9, 'g-hlfast': 2, 'g-solojazz': 2, 'g-cmarr': 1, 'g-tpair': 5, 'g-cadlib': 10 }),
 ];
@@ -380,6 +409,11 @@ const B_HANDS: Rung[] = [
   // extended techniques (b-ext) — top the hands section.
   r('b-legato-3', 7, { 'b-pluck': 7, 'b-fret': 7, 'b-scale': 6, 'b-length': 4, 'b-up-pos': 6, 'b-up-scales': 2, 'b-legato': 4 }),
   r('b-ext-1', 4, { 'b-pluck': 7, 'b-fret': 7, 'b-scale': 6, 'b-length': 4, 'b-up-pos': 6, 'b-up-scales': 2, 'b-legato': 4, 'b-ext': 2 }),
+  // RESEARCH-TOP-TIERS §7: bass scales T7 (whole-tone / diminished / altered on V, RSL G8) and T8 (the melodic- and
+  // harmonic-minor modes; Harris lines at bebop tempo, the bass's Q6 item in scales).
+  r('b-scale-9', 7, { 'b-pluck': 7, 'b-fret': 7, 'b-length': 4, 'b-up-pos': 6, 'b-up-scales': 2, 'b-legato': 4, 'b-ext': 2, 'b-scale': 10 }),
+  r('b-scale-14', 2, { 'b-pluck': 7, 'b-fret': 7, 'b-length': 4, 'b-up-pos': 6, 'b-up-scales': 2, 'b-legato': 4, 'b-ext': 2, 'b-scale': 15 }),
+  r('b-hlfast-1', 5, { 'b-pluck': 7, 'b-fret': 7, 'b-length': 4, 'b-up-pos': 6, 'b-up-scales': 2, 'b-legato': 4, 'b-ext': 2, 'b-scale': 15, 'b-harrisline': 10, 'b-barry': 8, 'b-hlfast': 2 }),
 ];
 const B_TIME: Rung[] = [
   r('b-time-1', 4, { 'b-time': 2, 'b-pocket': 1 }),
@@ -404,6 +438,9 @@ const B_CHORDS: Rung[] = [
   r('b-chord-6', 7, { 'b-chord': 7, 'b-scale': 3 }),
   r('b-chord-8', 2, { 'b-chord': 9, 'b-scale': 5 }),
   r('b-chord-11', 5, { 'b-chord': 12, 'b-scale': 7 }),
+  // RESEARCH-TOP-TIERS §7: bass arpeggios T7 (7#5, 7b5, 7#9, 7b9, RSL G8). T8 is the same chords at the diploma tempo
+  // (§4.3), which a one-take step at the level's own tempo cannot ask, so the T7 step is the top.
+  r('b-chord-13', 10, { 'b-chord': 14, 'b-scale': 7 }),
 ];
 const B_WALK: Rung[] = [
   r('b-walk-1', 5, { 'b-walk': 2, 'b-swing': 1, 'b-up-walk': 2, 'b-up-pizz': 2 }),
@@ -423,7 +460,10 @@ const B_WALK: Rung[] = [
   // Triad pairs, deep: alternating inversions over two octaves places the triad pairs on the bass.
   r('b-tpair-2', 3, { 'b-walk': 12, 'b-swing': 5, 'b-barry': 5, 'b-keys': 9, 'b-bebop': 7, 'b-tune': 4, 'b-ctx': 3, 'b-solo': 2, 'b-gig': 1, 'b-tpair': 3, 'b-up-walk': 6, 'b-up-pizz': 4, 'b-cadlib': 5 }),
   // Owner 2026-11-19: a standard's AABA form, two-feel to four on the bridge, places the form and standards ladders.
-  r('b-jform-2', 0, { 'b-walk': 12, 'b-swing': 5, 'b-barry': 5, 'b-keys': 9, 'b-bebop': 7, 'b-tune': 4, 'b-ctx': 3, 'b-solo': 2, 'b-gig': 1, 'b-tpair': 3, 'b-up-walk': 6, 'b-up-pizz': 4, 'b-jform': 3, 'b-std': 2, 'b-cadlib': 6 }),
+  // RESEARCH-TOP-TIERS §7: walking T7 (sight-read and improvise the walk) and T8 (forms, cycles, Coltrane changes).
+  r('b-walk-16', 7, { 'b-walk': 17, 'b-swing': 5, 'b-barry': 5, 'b-keys': 9, 'b-bebop': 7, 'b-tune': 4, 'b-ctx': 3, 'b-solo': 2, 'b-gig': 1, 'b-tpair': 3, 'b-up-walk': 6, 'b-up-pizz': 4, 'b-cadlib': 5 }),
+  r('b-jform-2', 0, { 'b-walk': 17, 'b-swing': 5, 'b-barry': 5, 'b-keys': 9, 'b-bebop': 7, 'b-tune': 4, 'b-ctx': 3, 'b-solo': 2, 'b-gig': 1, 'b-tpair': 3, 'b-up-walk': 6, 'b-up-pizz': 4, 'b-jform': 3, 'b-std': 2, 'b-cadlib': 6 }),
+  r('b-walk-18', 5, { 'b-walk': 19, 'b-swing': 5, 'b-barry': 5, 'b-keys': 9, 'b-bebop': 7, 'b-tune': 4, 'b-ctx': 3, 'b-solo': 2, 'b-gig': 1, 'b-tpair': 3, 'b-up-walk': 6, 'b-up-pizz': 4, 'b-jform': 3, 'b-std': 2, 'b-cadlib': 6 }),
 ];
 const B_READING: Rung[] = [
   // AUDIT-6 Stage B: bass TAB (b-first 7) before the bass clef.
@@ -506,6 +546,9 @@ const D_HANDS: Rung[] = [
   r('d-rolls-7', 0, { 'd-strokes': 6, 'd-rolls': 8, 'd-diddles': 5, 'd-time': 6 }),
   // STAGE C (AUDIT-6 DA-10): the buzz roll places the PAS rudiments and the stickings at tempo.
   r('d-pas-1', 0, { 'd-strokes': 8, 'd-rolls': 10, 'd-diddles': 8, 'd-time': 8, 'd-pas': 2, 'd-stick': 2 }),
+  // RESEARCH-TOP-TIERS §6.3, §7: rudiments T7 (pataflafla, the RSL grade-8 set) and T8 (the moving accent).
+  r('d-pas-7', 0, { 'd-strokes': 8, 'd-rolls': 10, 'd-diddles': 8, 'd-time': 8, 'd-pas': 8, 'd-stick': 2 }),
+  r('d-stick-5', 0, { 'd-strokes': 8, 'd-rolls': 10, 'd-diddles': 8, 'd-time': 8, 'd-pas': 8, 'd-stick': 6 }),
 ];
 const D_GROOVES: Rung[] = [
   r('d-rock-1', 0, { 'd-rock': 2, 'd-feet': 1, 'd-time': 2 }),
@@ -515,6 +558,9 @@ const D_GROOVES: Rung[] = [
   r('d-funk-4', 0, { 'd-rock': 8, 'd-feet': 5, 'd-shuffle': 4, 'd-funk': 5, 'd-jazz': 1 }),
   // STAGE C: a linear groove places linear funk, the syncopation interpretations and the odd meters at tempo.
   r('d-linear-1', 0, { 'd-rock': 9, 'd-feet': 6, 'd-shuffle': 6, 'd-funk': 8, 'd-jazz': 4, 'd-linear': 2, 'd-synco': 2, 'd-oddtempo': 1 }),
+  // RESEARCH-TOP-TIERS §6.3, §7: grooves T7 (5/4 at tempo, RSL G8) and T8 (linear funk, d-linear 4).
+  r('d-oddtempo-1', 0, { 'd-rock': 9, 'd-feet': 6, 'd-shuffle': 6, 'd-funk': 8, 'd-jazz': 4, 'd-linear': 2, 'd-synco': 2, 'd-oddtempo': 2 }),
+  r('d-linear-4', 0, { 'd-rock': 9, 'd-feet': 6, 'd-shuffle': 6, 'd-funk': 8, 'd-jazz': 4, 'd-linear': 5, 'd-synco': 2, 'd-oddtempo': 2 }),
 ];
 const D_FILLS: Rung[] = [
   r('d-fills-1', 0, { 'd-fills': 2 }),
@@ -541,6 +587,9 @@ const D_INDEP: Rung[] = [
   r('d-indep-5', 0, { 'd-indep': 6 }),
   // STAGE C: the jazz snare ladder places the independence ladders, brushes and trading.
   r('d-chapin-1', 0, { 'd-indep': 8, 'd-chapin': 2, 'd-brush': 1, 'd-trade': 1 }),
+  // RESEARCH-TOP-TIERS §6.3, §7: coordination T7 (d-chapin 2) and T8 (four-way, d-chapin 6).
+  r('d-chapin-2', 0, { 'd-indep': 8, 'd-chapin': 3, 'd-brush': 1, 'd-trade': 1 }),
+  r('d-chapin-6', 0, { 'd-indep': 8, 'd-chapin': 6, 'd-brush': 1, 'd-trade': 1 }),
 ];
 const D_EAR: Rung[] = [
   r('d-ear-1', 0, { 'd-ear': 2 }),

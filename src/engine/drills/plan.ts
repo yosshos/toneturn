@@ -136,7 +136,10 @@ export function levelDrills(level: LevelDef, order: DrillSettings['keyOrder']): 
 
 /** One spec of a level through all its keys. */
 export function specDrills(level: LevelDef, specIndex: number, order: DrillSettings['keyOrder']): Drill[] {
-  return uniq(levelKeys(level, order).map((key) => gen({ ...level.specs[specIndex], key })));
+  // a bass standard as a key rung (RESEARCH-TOP-TIERS §1.5): its key is an offset from the lead sheet, so the rung's
+  // row tonic becomes (tonic − std.key) mod 12; the marker never reaches the drill (its item id stays the path's)
+  const { stdKey, ...sp } = level.specs[specIndex] as LevelDef['specs'][number] & { stdKey?: number };
+  return uniq(levelKeys(level, order).map((key) => gen({ ...sp, key: stdKey === undefined ? key : (((key - stdKey) % 12) + 12) % 12 })));
 }
 
 // The target tempo of a level's item lives in targetTempo.ts (licks.ts uses it without the catalog's import cycle).

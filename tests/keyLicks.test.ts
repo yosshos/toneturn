@@ -181,8 +181,8 @@ describe('k-keylick: the family, all 12 keys', () => {
 
 describe('k-keyx: more in the key', () => {
   const fam = catalog().find((f) => f.id === 'k-keyx')!;
-  it('7 levels; every item generates in all 12 keys', () => {
-    expect(fam.levels).toHaveLength(7);
+  it('8 levels; every item generates in all 12 keys', () => {
+    expect(fam.levels).toHaveLength(8);
     for (const l of fam.levels)
       for (const s of l.specs)
         for (let key = 0; key < 12; key++) {

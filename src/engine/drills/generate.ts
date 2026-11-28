@@ -18,7 +18,7 @@ import { genKeysVocab, keysVocabFamily } from './vocabDrills'; // AUDIT-GAPS-2: 
 import { genHarmPiano, pianoScaleHarmFamily } from './harmLadder'; // AUDIT-SCALES: harmonization ladder, borrowing
 import { genIndep, indepFamily } from './indepDrills'; // AUDIT-SCALES §3: hand independence
 import { genKeysPhrase, keysPhraseFamily } from './phraseDrills'; // phrases by ear
-import { genHarrisLine, harrisLineFamily } from './harrisLineDrills'; // Barry Harris lines (BARRY-HARRIS-METHOD Part D)
+import { genHarrisLine, genHlFast, harrisLineFamily, hlFastFamily } from './harrisLineDrills'; // Barry Harris lines (BARRY-HARRIS-METHOD Part D)
 import { COLOR_RH_KINDS, colorReharmLevels, ctoneFamily, genColor, mediantFamily, organFamily } from './colorDrills'; // HARMONY-REHARM
 import { genTpairKeys, keysTpairFamily } from './tpairDrills'; // triad pairs, deep (2026-11-16)
 import { dimColourFamily, genDimColours } from './dimColours'; // colours of the diminished (DIM-COLOURS.md)
@@ -857,6 +857,34 @@ function genBroken(s: DrillSpec): Drill {
   return finish(s, buf, ttl, goalOf(s, true), bpmFor(2.0, perBeat));
 }
 
+/**
+ * N3 (RESEARCH-TOP-TIERS §4.1; RCM Levels 9–10): broken four-note chords in the alternate-note pattern — each position of
+ * the chord played 1-3-2-4 (C–G–E–C, E–C–G–E, …), up through the inversions over two octaves and back, hands together an
+ * octave apart, in 16ths. Option 0 the tonic (I with its octave), 1 the dominant 7th (V7), 2 the leading-note diminished
+ * 7th (vii°7). Rule-generated.
+ */
+function genBrokenAlt(s: DrillSpec): Drill {
+  const op = Math.min(2, Math.max(0, s.option ?? 0));
+  const set = [[0, 4, 7], [0, 4, 7, 10], [0, 3, 6, 9]][op];
+  const root = mod(s.key + [0, 7, 11][op], 12);
+  const base = rhBase(root);
+  const handsUsed: Hand[] = s.hands === 'RL' ? ['R', 'L'] : [s.hands];
+  const per = set.length;
+  const pat = [0, 2, 1, 3];
+  // two octaves: every position up to the one an octave above the root (its top note two octaves up)
+  const tops = Array.from({ length: per + 1 }, (_, j) => j);
+  const order = [...tops, ...tops.slice(0, -1).reverse()];
+  const steps: Step[] = [];
+  for (const j of order) for (const q of pat) steps.push(handsUsed.map((h) => ({ pitch: degPitch(h === 'R' ? base : base - 12, set, j + q), hand: h })));
+  steps.push(handsUsed.map((h) => ({ pitch: h === 'R' ? base : base - 12, hand: h })));
+  const perBeat = s.perBeat ?? 4;
+  const buf = new Buf();
+  buf.steps(steps, 1 / perBeat, s.variant, s.dynamics);
+  const nm = [t('I', 'I'), t('V7', 'V7'), t('vii°7', 'vii°7')][op];
+  const ttl = title([t(`${keyLabel(s)} major: broken ${nm.en} in the alternate-note pattern 1-3-2-4`, `${keyLabel(s)} מז׳ור: ${nm.he} שבור בתבנית הצלילים המתחלפים 1-3-2-4`)], s);
+  return finish(s, buf, ttl, goalOf(s, true), bpmFor(4.0, perBeat));
+}
+
 // ───────────────────────────── chord voicing helpers ─────────────────────────────
 
 /** Voice-leading cost between two voicings (sorted pairing when equal sizes, else nearest-note sum / larger size). */
@@ -1571,6 +1599,7 @@ function genAlberti(s: DrillSpec, melody: boolean): Drill {
 // ───────────────────────────── X: advanced (polyrhythm; octaves use genScale) ─────────────────────────────
 
 function genPoly(s: DrillSpec): Drill {
+  if ((s.option ?? 0) >= 4) return genPolyFigures(s);
   // RH : LH. 0 = 3:2, 1 = 4:3, 2 = 2:3 (hands swapped), 3 = 3:4 (hands swapped).
   const [r, l] = (
     [
@@ -1599,6 +1628,41 @@ function genPoly(s: DrillSpec): Drill {
     { evenness: true, hands: true },
     50,
   );
+}
+
+/**
+ * Polyrhythm with moving figures (RESEARCH-TOP-TIERS §4.1, T8): option 4 — the right hand runs the major scale in triplets
+ * (3 a beat) against a left-hand broken chord in 16ths (4 a beat), the chord following I–IV–V7–I a beat each, two bars;
+ * option 5 — swapped: the left hand's scale in 3 against the right hand's broken chords in 4. Rule-generated.
+ */
+function genPolyFigures(s: DrillSpec): Drill {
+  const swapped = (s.option ?? 4) >= 5;
+  const key = mod(s.key, 12);
+  const base = rhBase(key);
+  const buf = new Buf();
+  const scale = [0, 2, 4, 5, 7, 9, 11];
+  const chords = [[0, 4, 7], [5, 9, 12], [7, 11, 14, 17], [0, 4, 7]];
+  const scaleHand: Hand = swapped ? 'L' : 'R';
+  const chordHand: Hand = swapped ? 'R' : 'L';
+  // the LH scale two octaves below the RH so the hands never share a key
+  const scaleBase = swapped ? base - 24 : base;
+  const chordBase = swapped ? base : base - 12;
+  // the scale up two octaves and back part way, in 24 triplet 8ths (8 beats)
+  const run = [...Array.from({ length: 15 }, (_, k) => k), ...Array.from({ length: 9 }, (_, k) => 13 - k)];
+  run.forEach((k, i) => buf.add(i / 3, 1 / 3, [{ pitch: degPitch(scaleBase, scale, k), hand: scaleHand }]));
+  for (let b = 0; b < 8; b++) {
+    const c = chords[b % 4];
+    const fig = [c[0], c[2], c[1], c[2]];
+    fig.forEach((x, i) => buf.add(b + i / 4, 1 / 4, [{ pitch: chordBase + x, hand: chordHand }]));
+  }
+  buf.add(8, 1, [
+    { pitch: base, hand: 'R' },
+    { pitch: base - 12, hand: 'L' },
+  ]);
+  const nm = swapped
+    ? t(`Polyrhythm with figures: LH scale in 3, RH broken chords in 4 · ${keyLabel(s)}`, `פוליריתמיקה עם דמויות: סולם ביד שמאל ב־3, אקורדים שבורים ביד ימין ב־4 · ${keyLabel(s)}`)
+    : t(`Polyrhythm with figures: RH scale in 3, LH broken chords in 4 · ${keyLabel(s)}`, `פוליריתמיקה עם דמויות: סולם ביד ימין ב־3, אקורדים שבורים ביד שמאל ב־4 · ${keyLabel(s)}`);
+  return finish(s, buf, title([nm], { ...s, hands: 'RL' }), { evenness: true, hands: true }, 48);
 }
 
 // ───────────────────────────── H: Barry Harris ─────────────────────────────
@@ -4574,9 +4638,52 @@ function genBebop(s: DrillSpec): Drill {
     const d = finish(hs, buf, title([t(`Left-hand shells, right-hand bebop line: ${form.name.en} in ${keyName(key)}`, `שלדים ביד שמאל, קו ביבופ ביד ימין: ${form.name.he} ב-${keyName(key)}`)], hs), { evenness: false, hands: true, chordTonesOnBeats: true }, 70, 4, SIG[key]);
     return { ...d, chart: chartOf(form.bars, key) };
   }
+  if (s.kind === 'bb-compsolo') return genCompSolo(sp);
   if (s.kind === 'bb-trade') return genTrade(sp);
   if (s.kind === 'bb-form' || s.kind === 'bb-matrix') return genBebopForm(sp);
   throw new Error(`Unknown k-bebop kind: ${s.kind}`);
+}
+
+/** Rootless voicings above the root (Bill Evans types A and B): A = 3-5-7-9, B = 7-9-3-5 (a 6 / 13 on the dominant). */
+const ROOTLESS_AB: Record<string, [number[], number[]]> = {
+  maj7: [[4, 7, 11, 14], [11, 14, 16, 19]],
+  '6': [[4, 7, 9, 14], [9, 14, 16, 19]],
+  m7: [[3, 7, 10, 14], [10, 14, 15, 19]],
+  m6: [[3, 7, 9, 14], [9, 14, 15, 19]],
+  '7': [[4, 9, 10, 14], [10, 14, 16, 21]],
+  hd7: [[3, 6, 10, 14], [10, 14, 15, 18]],
+  dim7: [[3, 6, 9, 12], [9, 12, 15, 18]],
+};
+/**
+ * Comping while soloing (RESEARCH-TOP-TIERS §4.1 T8, SPEC-HOLISTIC-2 §8.8; after k-bebop-7): the left hand comps rootless
+ * voicings in short cells — a 4-beat chord on 1 and the "and" of 2 (the Charleston), a 2-beat chord on its first beat —
+ * each voicing type A or B, whichever moves least from the last; over it the right hand plays a generated bebop line
+ * (the line card). Option 0 ii–V–I, 1 the jazz blues, 2 rhythm changes (A section). Rule-generated.
+ */
+function genCompSolo(s: DrillSpec): Drill {
+  const key = mod(s.key, 12);
+  const op = Math.min(2, Math.max(0, s.option ?? 0));
+  const form = BEBOP_FORMS[['ii-v-i', 'blues', 'rhythm'][op]];
+  const chords = formChords(form.bars, key);
+  const line = bebopLine(chords, `bb-compsolo:${key}:${op}`, { lo: 67, hi: 88, start: 76 });
+  const buf = new Buf();
+  for (const n of line) buf.add(n.beat, n.dur, [{ pitch: n.p, hand: 'R', chordTone: n.ct }]);
+  let prev: number[] = [];
+  let beat = 0;
+  for (const c of chords) {
+    const ab = ROOTLESS_AB[c.q] ?? ROOTLESS_AB['7'];
+    const cands = ab.flatMap((v) => [-12, 0, 12].map((o) => v.map((x) => pitchIn(c.r, 48) + x + o))).filter((v) => v[0] >= 50 && v[v.length - 1] <= 66);
+    const pool = cands.length ? cands : [ab[0].map((x) => pitchIn(c.r, 48) + x)];
+    const v = prev.length ? pool.reduce((a, b) => (vlDistance(b, prev) < vlDistance(a, prev) ? b : a)) : pool.reduce((a, b) => (Math.abs(b[0] - 55) < Math.abs(a[0] - 55) ? b : a));
+    const hits: [number, number][] = c.beats >= 4 ? [[0, 1], [1.5, 0.5]] : [[0, Math.min(1, c.beats)]];
+    for (const [at, len] of hits) buf.add(beat + at, len, v.map((p) => ({ pitch: p, hand: 'L' as Hand, chordTone: true })));
+    prev = v;
+    beat += c.beats;
+  }
+  const hs: DrillSpec = { ...s, hands: 'RL' };
+  const ttl = title([t(`Comping while soloing: LH rootless voicings in short cells, RH bebop line · ${form.name.en} in ${keyName(key)}`, `ליווי תוך כדי סולו: וויסינגים בלי שורש ביד שמאל בתאים קצרים, קו ביבופ ביד ימין · ${form.name.he} ב-${keyName(key)}`)], hs);
+  const d = finish(hs, buf, ttl, { evenness: false, hands: true, chordTonesOnBeats: true }, 70, 4, SIG[key]);
+  return { ...d, chart: chartOf(form.bars, key) };
 }
 
 // ───────────────────────────── whole forms (PIANO_JAZZ P2): AABA, the bridge, minor blues, ballad, Coltrane ─────────────────────────────
@@ -5305,6 +5412,8 @@ function generateRaw(spec: DrillSpec): Drill {
   if (s.family === 'k-ctx') return genKeysCtx(s);
   if (s.family === 'k-gig') return genKeysGig(s);
   if (s.family === 'k-harrisline') return genHarrisLine(s);
+  // RESEARCH-TOP-TIERS §4.1: the Harris line rows at bebop tempo (k-hlfast), under their own item ids.
+  if (s.family === 'k-hlfast') return genHlFast(s, itemIdOf);
   // Solo jazz piano after Jeremy Siskind (SISKIND-SOLO-PIANO Part C): k-lh, k-tex, k-comp, k-impro.
   if (isSoloPianoFamily(s.family)) return genSoloPiano(s);
   // AUDIT-6 Stage B: k-first 4–11 and graded sight-reading (keysFirst.ts).
@@ -5335,6 +5444,8 @@ function generateRaw(spec: DrillSpec): Drill {
       return genArp(s);
     case 'broken':
       return genBroken(s);
+    case 'broken-alt':
+      return genBrokenAlt(s);
     case 'cadence-1':
     case 'cadence-64':
     case 'cadence-ii6':
@@ -5470,6 +5581,19 @@ export const EXAM_NPS = {
   scales: [2.0, 2.2, 2.67, 3.47, 4.2, 5.07, 5.33, 5.87],
   arpeggios: [2.3, 2.1, 2.3, 2.53, 2.93, 3.33, 3.73, 4.4],
 } as const;
+/**
+ * RESEARCH-TOP-TIERS §2.4: exam speeds per instrument, Grades 1–8 then the diploma entry (index 8), notes per second.
+ * - piano: ABRSM as EXAM_NPS, + the diploma (7.5 speed; RCM L10 ♩120 16ths = 8.0 [V]); arpeggios ABRSM, diploma 7.5 × 0.78;
+ * - guitar: ABRSM Guitar 2019 p. 11 in quavers (scales ♩48/56/66/80/96, G6–G8 ♩112/126/144; arpeggios G6–G8 ♩96/104/116,
+ *   below G6 scales × 0.8 [E]); the diploma = grade 8 × 1.2 [E];
+ * - bass: RSL Bass 2018 (70/70/80/90 quarters, 80/80 8ths, 100 8ths G6–G8; arpeggios at scale tempo, × 1.0); diploma ♩120 8ths [E].
+ * The plain EXAM_NPS stays the piano's 8 grades (the piano levels' speeds are built from it).
+ */
+export const EXAM_NPS_INST: Record<'piano' | 'guitar' | 'bass', { scales: readonly number[]; arpeggios: readonly number[] }> = {
+  piano: { scales: [...EXAM_NPS.scales, 7.5], arpeggios: [...EXAM_NPS.arpeggios, 5.85] },
+  guitar: { scales: [1.6, 1.87, 2.2, 2.67, 3.2, 3.73, 4.2, 4.8, 5.76], arpeggios: [1.28, 1.49, 1.76, 2.13, 2.56, 3.2, 3.47, 3.87, 4.61] },
+  bass: { scales: [1.17, 1.33, 1.5, 2.67, 2.67, 3.33, 3.33, 3.33, 4.0], arpeggios: [1.17, 1.33, 1.5, 2.67, 2.67, 3.33, 3.33, 3.33, 4.0] },
+};
 export interface FamilyDef {
   id: FamilyId;
   title: T2;
@@ -5838,6 +5962,9 @@ export function catalog(): FamilyDef[] {
           ar({ kind: 'arp-dom7', hands: 'RL', octaves: 4, perBeat: 4 }),
           ar({ kind: 'arp-dim7', hands: 'RL', octaves: 4, perBeat: 4 }),
         ], 'major', [AN[5], AN[7]]),
+        // N3 (RESEARCH-TOP-TIERS §4.1; RCM Levels 9–10, 16ths ♩80 / ♩96): broken four-note chords on I, V7 and vii°7 in the
+        // alternate-note pattern, hands together — the arpeggio targets T6–T8 (4.13 → 5.46 n/s, factor 0.78).
+        L('arpeggios', 17, 'Broken four-note chords, alternate notes: I, V7, vii°7', 'אקורדים שבורים בני ארבעה צלילים, צלילים מתחלפים: I, V7, vii°7', [0, 1, 2].map((o) => ar({ kind: 'broken-alt', option: o, hands: 'RL', perBeat: 4 })), 'major', [4.13, 5.46]),
       ],
     },
     {
@@ -6131,6 +6258,11 @@ export function catalog(): FamilyDef[] {
           x('octaves', { hands: 'RL', octaves: 2, minor: true }),
           x('double-notes', { hands: 'L', option: 0, minor: true }),
         ], 'minor'),
+        // N15 (RESEARCH-TOP-TIERS §4.1, T7–T8): the chromatic scale in octaves, hands together (RCM L9 16ths ♩60, L10 ♩80);
+        // the octave factor 0.63 sets the content tier, the item climbs from 16ths ♩48 to ♩80.
+        L('advanced', 10, 'The chromatic scale in octaves, hands together', 'הסולם הכרומטי באוקטבות, ידיים יחד', [x('octaves', { hands: 'RL', octaves: 2, scale: 'chromatic', perBeat: 4 })], 'major', [3.2, 5.33]),
+        // Polyrhythm with moving figures (T8): a scale in 3 against a broken chord in 4, then the hands swapped.
+        L('advanced', 11, 'Polyrhythm with moving figures: a scale in 3 against broken chords in 4', 'פוליריתמיקה עם דמויות נעות: סולם ב־3 מול אקורדים שבורים ב־4', [x('polyrhythm', { option: 4 }), x('polyrhythm', { option: 5 })], 'major'),
       ],
     },
     {
@@ -6151,7 +6283,8 @@ export function catalog(): FamilyDef[] {
         ),
         L('harris', 3, 'Triads on every degree', 'משולשים על כל דרגה', [h('h3-triads')], cyc4),
         L('harris', 4, '4-note chords and "3 to 9"', 'אקורדים בני 4 ו-"3 עד 9"', [h('h4-chords'), h('h4-chords', { option: 1 })], cyc4),
-        L('harris', 5, 'Pivots', 'פיבוטים', [h('h5-pivots')], cyc4),
+        // RESEARCH-TOP-TIERS §4.1: not the owner-confirmed pivot arpeggio (BARRY-HARRIS-THEORY §7) — named for what it drills.
+        L('harris', 5, 'Chord tones up, turn at the octave', 'צלילי האקורד למעלה, פנייה באוקטבה', [h('h5-pivots')], cyc4),
         L('harris', 6, 'Half step below, enclosures', 'חצי טון מתחת, כיתורים', [h('h6-approach'), h('h6-approach', { option: 1 })], cyc4),
         L(
           'harris',
@@ -6381,6 +6514,8 @@ export function catalog(): FamilyDef[] {
         JT('k-bebop', 8, 'Trading fours with the band', 'חילופי ארבע עם הלהקה', [0, 1, 2].map((o) => bb('bb-trade', { option: o })), [0, 5, 10, 7], [90, 140]),
         JT('k-bebop', 9, 'Lines over whole forms: rhythm changes AABA, the bridge, the minor blues', 'קווים על צורות שלמות: כל ריתם צ׳יינג׳ס, הגשר, הבלוז המינורי', [0, 1, 2].map((o) => bb('bb-form', { option: o })), [10, 3, 8, 0, 5], [90, 170]),
         JT('k-bebop', 10, 'The Coltrane matrix: lines through keys a major 3rd apart', 'מטריצת קולטריין: קווים בסולמות במרחק טרצה גדולה', [bb('bb-matrix'), bb('bb-matrix', { option: 1 })], [0, 5, 10, 3, 7, 2], [70, 140]),
+        // RESEARCH-TOP-TIERS §4.1 T8 (after k-bebop-7; a new number so every id above keeps its items): comping while soloing.
+        JT('k-bebop', 11, 'Comping while soloing: rootless cells under a bebop line', 'ליווי תוך כדי סולו: תאים בלי שורש מתחת לקו ביבופ', [0, 1, 2].map((o) => bb('bb-compsolo', { option: o, hands: 'RL' })), [0, 5, 10, 3, 8, 1, 6, 11, 4, 9, 2, 7], [70, 140]),
       ],
     },
     {
@@ -6472,6 +6607,8 @@ export function catalog(): FamilyDef[] {
     // Barry Harris lines (docs/research/BARRY-HARRIS-METHOD.md Part D): the chromatic scale, scale outlines, 5-4-3-2,
     // the important arpeggios, seven down to the 3rd, the triplet and miscellaneous rules, upbeats, compose a line.
     harrisLineFamily(),
+    // RESEARCH-TOP-TIERS §4.1: the same lines at bebop tempo (T8), the piano mirror of the guitar's g-hlfast.
+    hlFastFamily(),
     // HARMONY-REHARM (docs/HARMONY-REHARM.md): one note, many chords; chromatic mediants; organ comping (Goldings).
     ctoneFamily(),
     mediantFamily(),

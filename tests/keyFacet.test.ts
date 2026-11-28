@@ -130,8 +130,9 @@ describe('the key session ladder (owner 2026-11-22)', () => {
   it('an advanced player gets block 7ths and drop 2 too; a beginner the one-octave scale', async () => {
     const { keyLadder } = await import('../src/engine/drills/keyIndex');
     const adv = keyLadder(families('piano'), 0, 'major', 5)!.levels.map((l) => l.id);
-    expect(adv).toEqual(expect.arrayContaining(['key-0-scales-8', 'key-0-k-cadlib-6']));
-    expect(adv.some((i) => /k-sharm-(5|9|13|15)$/.test(i))).toBe(true);
+    // RESEARCH-TOP-TIERS §1.5: the harmonised forms are harmony now (one slot a session among the voicings and cadences)
+    expect(adv).toContain('key-0-scales-8');
+    expect(adv.some((i) => /k-sharm-(5|9|13|15|43|45|47)$|k-cadlib-\d+$/.test(i))).toBe(true);
     expect(keyLadder(families('piano'), 0, 'major', 0)!.levels[0].id).toBe('key-0-scales-1');
   });
   it('priority by need: a form played up to its target gives way to one never played; the slowest comes before the faster', async () => {
@@ -144,7 +145,7 @@ describe('the key session ladder (owner 2026-11-22)', () => {
     for (let k = 0; k < first.specs.length; k++) for (const d of specDrills(first, k, 'fifths-up')) items[d.itemId] = { ...blank(d), takes: 4, cleanBpm: itemTargetBpm(d), last: '2026-11-20' };
     const next = keyLadder(families('piano'), 2, 'major', 4, items)!.levels.map((l) => l.id);
     expect(next).not.toContain(first.id);
-    expect(next.some((i) => /k-sharm-(5|9|13)$/.test(i))).toBe(true);
+    expect(next.some((i) => /k-sharm-(5|9|13|43|45)$|k-cadlib-[1-6]$/.test(i))).toBe(true);
     // a minor key ladder stays in harmonic minor and has its own spine
     const am = keyLadder(families('piano'), 9, 'minor', 2)!.levels.map((l) => l.id);
     expect(am).toEqual(expect.arrayContaining(['key-9-k-sharm-4', 'key-9-k-sharm-8', 'key-9-k-sharm-12']));

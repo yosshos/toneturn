@@ -265,6 +265,33 @@ function genKeyX(s: DrillSpec): Drill {
       n.add(len * 0.5, 1, [{ hand: 'L', p: L0, spell: nm(0) }]);
       return drillOf(s, n, t(`${head}: the scale ${o.en}`, `${headHe}: הסולם ${o.he}`), 56, { hands: false }, sig);
     }
+    case 'kx-leaphold': {
+      // SP §15.7 item 37, rung 5 (register jumps): one hand leaps while the other holds a pattern. The leaping hand plays
+      // the bar's triad as a figure on beat 1 (root-3rd-5th in 8ths), then leaps two octaves (small hands: never more)
+      // to land on the next bar's beat 1; the other hand keeps a 1-5-8-5 figure of the same chord in 8ths. I–IV–V–I twice.
+      // Option 0: the RH leaps over the LH pattern; option 1: the LH leaps under the RH pattern.
+      const lhLeaps = (s.option ?? 0) % 100 === 1;
+      const leap: 'R' | 'L' = lhLeaps ? 'L' : 'R';
+      const hold: 'R' | 'L' = lhLeaps ? 'R' : 'L';
+      const degs = [0, 3, 4, 0, 0, 3, 4, 0];
+      // the RH leaps from its own register up two octaves; the LH from an octave below its register up to it, while the
+      // RH holds an octave higher, so the hands never share a key
+      const leapBase = lhLeaps ? (Lt - 12 >= 28 ? Lt - 12 : Lt) : R > 62 ? R - 12 : R;
+      const holdBase = lhLeaps ? R + 12 : Lt - (Lt >= 42 ? 12 : 0);
+      degs.forEach((d, bar) => {
+        const b0 = bar * 4;
+        // the RH leaps two octaves, the LH one (the bass register has no room for two under a held RH)
+        const reg = bar % 2 ? (lhLeaps ? 12 : 24) : 0;
+        const last = bar === degs.length - 1;
+        [0, 2, 4].forEach((k, j) => n.add(b0 + j * 0.5, j === 2 ? (last ? 3 : 1) : 0.5, [{ hand: leap, p: dg(leapBase, d + k) + reg, spell: nm(d + k) }]));
+        [0, 4, 7, 4, 0, 4, 7, 4].forEach((k, j) => {
+          const deg = d + (k === 7 ? 7 : k === 4 ? 4 : 0);
+          n.add(b0 + j * 0.5, last && j === 7 ? 0.5 : 0.5, [{ hand: hold, p: dg(holdBase, deg), spell: nm(deg) }]);
+        });
+      });
+      const who = lhLeaps ? t('the LH leaps an octave, the RH holds its figure', 'יד שמאל קופצת אוקטבה, יד ימין שומרת על הדמות') : t('the RH leaps two octaves, the LH holds its figure', 'יד ימין קופצת שתי אוקטבות, יד שמאל שומרת על הדמות');
+      return drillOf(s, n, t(`${head}: register jumps — ${who.en}`, `${headHe}: קפיצות אוגדן — ${who.he}`), 52, { hands: false, evenness: false }, sig);
+    }
   }
   throw new Error(`Unknown key exercise: ${s.kind}`);
 }
@@ -277,7 +304,7 @@ export function genKeyLicks(s: DrillSpec): Drill {
 
 /** Path difficulty (path.ts KEYS_LEVEL_DIFF): after the harmonised scale's arpeggios (k-sharm 7ths ~1230–1340). */
 export const K_KEYLICK_DIFF: Record<string, number> = Object.fromEntries([1100, 1150, 1210, 1270, 1290, 1330, 1370, 1410, 1430, 1470, 1510, 1550, 1580, 1610, 1640, 1650, 1670, 1690, 1720, 1740].map((d, i) => [`k-keylick-${i + 1}`, d]));
-export const K_KEYX_DIFF: Record<string, number> = Object.fromEntries([1180, 1220, 1260, 1300, 1340, 1360, 1380].map((d, i) => [`k-keyx-${i + 1}`, d]));
+export const K_KEYX_DIFF: Record<string, number> = Object.fromEntries([1180, 1220, 1260, 1300, 1340, 1360, 1380, 1460].map((d, i) => [`k-keyx-${i + 1}`, d]));
 
 export function keyLickFamily(): FamilyDef {
   const levels: LevelDef[] = [];
@@ -323,5 +350,7 @@ export function keyExtraFamily(): FamilyDef {
   LV('The scale over a left-hand ostinato', 'הסולם מעל אוסטינטו ביד שמאל', [x('kx-ost', 'RL'), x('kx-ost3', 'RL')], [50, 100]);
   LV('Harmonic minor: broken octaves and octave leaps', 'מינור הרמוני: אוקטבות שבורות וקפיצות של אוקטבה', [x('kx-boct', 'R', 7), x('kx-boct', 'L', 7), x('kx-leap', 'R', 7), x('kx-leap', 'L', 7)], [50, 104]);
   LV('Harmonic minor: the canon, and the scale over an ostinato', 'מינור הרמוני: הקנון, והסולם מעל אוסטינטו', [x('kx-canon', 'RL', 7), x('kx-canon', 'RL', 107), x('kx-ost', 'RL', 7), x('kx-ost3', 'RL', 7)], [50, 96]);
+  // SP §15.7 item 37 rung 5 (RESEARCH-TOP-TIERS §4.1 piano independence T7): one hand leaps, the other holds a pattern
+  LV('Register jumps: one hand leaps two octaves, the other holds a pattern', 'קפיצות אוגדן: יד אחת קופצת שתי אוקטבות, השנייה שומרת על דמות', [x('kx-leaphold', 'RL', 0), x('kx-leaphold', 'RL', 1)], [50, 96]);
   return { id: 'k-keyx', title: t('More in the key: octaves, leaps, canon, ostinato', 'עוד בסולם: אוקטבות, קפיצות, קנון, אוסטינטו'), style: 'classical', levels };
 }

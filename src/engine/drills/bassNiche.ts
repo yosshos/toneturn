@@ -37,6 +37,7 @@ export const BASS_TRACK: Partial<Record<BassFamilyId, 'jazz' | 'prog'>> = {
   'b-barry': 'jazz',
   // Barry Harris lines (BARRY-HARRIS-METHOD Part D, harrisLineDrills.ts).
   'b-harrisline': 'jazz',
+  'b-hlfast': 'jazz',
   // HARMONY-REHARM: the bass reharmonizes (colorDrills.ts).
   'b-counter': 'jazz',
   // Triad pairs on the bass (tpairDrills.ts).
@@ -1126,12 +1127,12 @@ export function jazzFamilies(L: LFn, fam: FamFn): GuitarFamilyDef[] {
       L('b-swing', 7, 'Very fast: in 2 and in 4', 'מהיר מאוד: בשתיים ובארבע', [SW('two-four', { perBeat: 1 })], [10, 5], [240, 320], 'halves / quarters'),
     ]),
     fam('b-barry', 'Barry Harris on the bass', 'בארי האריס על הבס', [
-      L('b-barry', 1, 'The 6th-diminished scale', 'סולם השש-מוקטן', [BH('sixdim', { swing: true }), BH('sixdim', { swing: true, option: 1 })], [0, 5, 7, 10], [80, 140], 'swung 8ths'),
-      L('b-barry', 2, 'Diminished as a passing chord', 'מוקטן כאקורד עובר', [BH('dimpass', { perBeat: 1 }), BH('dimpass', { perBeat: 1, option: 1 })], [0, 5, 7, 10], [100, 160], Qn),
-      L('b-barry', 3, 'Half-step rules: chord tones on the beats', 'חוקי חצי הטון: צלילי אקורד על הפעמות', [BH('halfstep', { swing: true }), BH('halfstep', { swing: true, option: 1 })], [0, 5, 7, 10, 3], [90, 160], 'swung 8ths'),
-      L('b-barry', 4, 'The rule in a walk: 1 and 3', 'החוק בבס מהלך: 1 ו-3', [BH('walk13', { perBeat: 1 }), BH('walk13', { perBeat: 1, option: 1 })], [0, 5, 7, 10, 3], [110, 180], Qn),
-      L('b-barry', 5, 'Pivots: break the line', 'פיבוט: לשבור את הקו', [BH('pivot', { swing: true })], [0, 5, 7, 10, 3], [100, 160], 'swung 8ths'),
-      L('b-barry', 6, 'A chorus of bebop lines', 'סבב של קווי ביבופ', [BH('bebop', { swing: true }), BH('bebop', { swing: true, option: 1 })], [0, 5, 10, 3], [120, 200], 'swung 8ths'),
+      L('b-barry', 1, 'The 6th-diminished scale', 'סולם השש-מוקטן', [BH('sixdim', { swing: true }), BH('sixdim', { swing: true, option: 1 })], ALL12, [80, 140], 'swung 8ths'),
+      L('b-barry', 2, 'Diminished as a passing chord', 'מוקטן כאקורד עובר', [BH('dimpass', { perBeat: 1 }), BH('dimpass', { perBeat: 1, option: 1 })], ALL12, [100, 160], Qn),
+      L('b-barry', 3, 'Half-step rules: chord tones on the beats', 'חוקי חצי הטון: צלילי אקורד על הפעמות', [BH('halfstep', { swing: true }), BH('halfstep', { swing: true, option: 1 })], ALL12, [90, 160], 'swung 8ths'),
+      L('b-barry', 4, 'The rule in a walk: 1 and 3', 'החוק בבס מהלך: 1 ו-3', [BH('walk13', { perBeat: 1 }), BH('walk13', { perBeat: 1, option: 1 })], ALL12, [110, 180], Qn),
+      L('b-barry', 5, 'Pivots: break the line', 'פיבוט: לשבור את הקו', [BH('pivot', { swing: true })], ALL12, [100, 160], 'swung 8ths'),
+      L('b-barry', 6, 'A chorus of bebop lines', 'סבב של קווי ביבופ', [BH('bebop', { swing: true }), BH('bebop', { swing: true, option: 1 })], ALL12, [120, 200], 'swung 8ths'),
       // BH-G (AUDIT-CONTENT-THEORY §ז.2): the pivot arpeggio, then a descending scale with a pivot inside — all 12 keys,
       // straight 8ths (new technique items start in free time: rubato.ts).
       L('b-barry', 7, 'The pivot: maj7, m7, 7, m7♭5', 'הפיבוט: maj7, ‏m7, ‏7, ‏m7♭5', [0, 1, 2, 3].map((o) => BH('pivot-arp', { option: o })), ALL12, [60, 120], '8ths'),

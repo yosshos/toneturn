@@ -143,8 +143,8 @@ describe('fingering for every scale', () => {
 
 describe('hand independence (k-indep)', () => {
   const fam = CAT.find((f) => f.id === 'k-indep')!;
-  it('12 levels (9–12 the harmonic-minor forms), every item in 12 keys, rubato first, a perfect take is clean', () => {
-    expect(fam.levels).toHaveLength(12);
+  it('13 levels (9–12 the harmonic-minor forms, 13 the RH line over a walking bass), every item in 12 keys, rubato first, a perfect take is clean', () => {
+    expect(fam.levels).toHaveLength(13);
     for (const l of fam.levels) {
       expect(l.keys).toBe('major');
       for (const sp of l.specs)
@@ -283,7 +283,7 @@ describe('wiring', () => {
   it('glyphs, badges, lessons for the new families', () => {
     for (const f of ['k-indep', 'k-sharm', 'g-harm']) expect(FAMILY_GLYPH[f], f).toBeDefined();
     expect(new Set(['k-indep', 'k-sharm', 'g-harm'].map((f) => FAMILY_GLYPH[f])).size).toBe(3);
-    expect(familyLevelCount('k-indep')).toBe(12);
+    expect(familyLevelCount('k-indep')).toBe(13); // RESEARCH-TOP-TIERS: k-indep-13, the RH line over a LH walking bass
     expect(familyLevelCount('k-sharm')).toBe(48);
     expect(familyLevelCount('g-harm')).toBe(16);
     for (const id of ['hand-independence', 'scale-harm', 'bh-four-dim', 'bh-borrow']) expect(MINI_LESSONS[id], id).toBeDefined();

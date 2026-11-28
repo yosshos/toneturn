@@ -99,7 +99,7 @@ export function conceptOf(family: string, kind: string): Concept | null {
   if (family === 'k-comp') return 'comping';
   if (family === 'accomp') return 'stride';
   if (family === 'voicings') return 'rootless';
-  if (/^(harris|k-harrisline|k-bebop|k-vocab|jazz|k-solo|k-sixdim)$/.test(family)) return 'lines';
+  if (/^(harris|k-harrisline|k-hlfast|k-bebop|k-vocab|jazz|k-solo|k-sixdim)$/.test(family)) return 'lines';
   return null;
 }
 

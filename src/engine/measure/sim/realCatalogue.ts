@@ -1,43 +1,46 @@
-// Area catalogues derived from the real key ladder (src/engine/drills/keyIndex.ts LadderRung.min), for SPEC-HOLISTIC-2
-// §9.1 "calendar time per tier per area from the real catalogue". Pure (reads only static ladder definitions).
+// Area catalogues derived from the real key ladders (src/engine/drills/topLadder.ts, the §4 tables of
+// docs/RESEARCH-TOP-TIERS.md v13), for SPEC-HOLISTIC-2 §9.1 "calendar time per tier per area from the real catalogue".
+// Pure (reads only static ladder definitions).
 //
-// Mapping (an assumption; see report): block A → scales; B → arpeggios (the harmonised scale's other forms);
-// S + E → harmony/voicing (harmonised spine, cadences); D → independence/finger; F → line-jazz. Blocks C, G (licks:
-// memorised material, coverage only), H (style rungs, player-dependent) and R (by ear) are left out.
-// Exercise identity = group (major/minor row) + rung id (with tag). A scale rung with a max spans one exercise per nps
-// tier min…max (§1.7: each nps rung is its own exercise); other rungs sit at their min. Every rung is keyed (12 keys).
+// Areas come from the §1.5 table (family + kind + option, ladderAreas.ts), never the old code block: piano and guitar
+// scales / arpeggios / harmony / independence / line-jazz; bass (v15 §1.10) scales (the Harris scale language included),
+// arpeggios / chord tones (degree sequences included), walking / groove. Exercise identity = the rung's cell: one rung on
+// both rows is one exercise (v15 §1.7), a rung on one row carries its row ('major:' / 'minor:'). A rung with nps rungs
+// counts one exercise per tier of its span (`max`) or, on bass, at its RSL steps only (T2, T3, T5, T8). The warm-up cell
+// is its rung, so it counts. Mode views of another row's cell (the bass major-row Aeolian) are not counted twice. Blocks
+// C, G (licks: memorised material, coverage only), H (style rungs, player-dependent) and R (by ear) are left out. Every
+// §4 item is core (RESEARCH-TOP-TIERS §1.3): available to every learner.
 
-import { ladderRungs, laterRungs, rungIdOf, type LadderInst, type LadderRung } from '../../drills/keyIndex';
+import { rungIdOf, type LadderInst } from '../../drills/keyIndex';
+import { RETIRED_BASS_LEVELS } from '../../drills/plan';
+import { instAreaOf } from '../../drills/ladderAreas';
+import { rungTiers, topRungs } from '../../drills/topLadder';
 import type { AreaCatalogue } from './catalogue';
 import type { Exercise } from './rank';
 
-const AREA_OF: Partial<Record<LadderRung['block'], string>> = { A: 'scales', B: 'arpeggios', S: 'harmony', E: 'harmony', D: 'independence', F: 'line-jazz' };
-/**
- * Bass has the spec's 3 laddered level areas (SPEC-HOLISTIC-2 §1.10: scales, arpeggios/chord tones, walking/groove; reading
- * and rhythm/time are not on the key ladder). Mapping (v14): A the scale's forms, D the hands (fingering, shifts, string
- * skipping: scale technique) and F the Harris scale language → scales; S the spine (diatonic 3rds, 7th arpeggios through
- * the scale) and B the arpeggios → arpeggios (chord tones); E the changes (chord tones through a progression, walking a
- * ii–V–I) → walking (walking/groove). Before v14 the harness scored bass with the piano's 5 areas.
- */
-const BASS_AREA_OF: Partial<Record<LadderRung['block'], string>> = { A: 'scales', D: 'scales', F: 'scales', S: 'arpeggios', B: 'arpeggios', E: 'walking' };
+/** The areas of an instrument, in report order. */
+export const AREAS_OF: Record<LadderInst, string[]> = {
+  piano: ['scales', 'arpeggios', 'harmony', 'independence', 'line-jazz'],
+  guitar: ['scales', 'arpeggios', 'harmony', 'independence', 'line-jazz'],
+  bass: ['scales', 'arpeggios', 'walking'],
+};
 
-/** `legacyBassAreas`: score bass with the piano's 5 areas, as the harness did before v14 (to reproduce round 17 runs). */
-export function realCatalogues(inst: LadderInst, legacyBassAreas = false): AreaCatalogue[] {
-  const by = new Map<string, Map<string, Exercise>>();
-  for (const g of ['major', 'minor'] as const) {
-    for (const r of [...ladderRungs(g, inst), ...laterRungs(g, inst)]) {
-      const area = (inst === 'bass' && !legacyBassAreas ? BASS_AREA_OF : AREA_OF)[r.block];
-      if (!area) continue;
-      const m = by.get(area) ?? new Map<string, Exercise>();
-      by.set(area, m);
-      const tiers = r.block === 'A' && r.max !== undefined ? Array.from({ length: r.max - r.min + 1 }, (_, i) => r.min + i) : [r.min];
-      for (const t of tiers) {
-        const id = `${g}:${rungIdOf(r)}${tiers.length > 1 ? `@T${t}` : ''}`;
-        m.set(id, { id, tier: t, keys: 12, available: true });
-      }
+export function realCatalogues(inst: LadderInst): AreaCatalogue[] {
+  const by = new Map<string, Map<string, Exercise>>(AREAS_OF[inst].map((a) => [a, new Map<string, Exercise>()]));
+  for (const r of topRungs(inst)) {
+    // only what builds: a view is counted in its own row; a retired level never builds (its rung would be empty)
+    if (r.view || RETIRED_BASS_LEVELS.includes(r.id)) continue;
+    const area = instAreaOf(inst, r.area);
+    const m = by.get(area);
+    if (!m) continue;
+    const cell = `${r.rows === 'M' ? 'major:' : r.rows === 'm' ? 'minor:' : ''}${rungIdOf(r)}`;
+    const tiers = rungTiers(r);
+    for (const t of tiers) {
+      const id = `${cell}${tiers.length > 1 ? `@T${t}` : ''}`;
+      m.set(id, { id, tier: t, keys: 12, available: true });
     }
   }
-  return [...by.entries()].map(([area, m]) => ({ name: `${inst}/${area}`, exercises: [...m.values()], tempo: area === 'scales' || area === 'arpeggios' || area === 'independence' || area === 'line-jazz' || area === 'walking' }));
+  return [...by.entries()].map(([area, m]) => ({ name: `${inst}/${area}`, exercises: [...m.values()], tempo: true }));
 }
 
 /** Exercises per tier, for the report. */

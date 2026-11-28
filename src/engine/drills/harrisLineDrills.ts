@@ -756,12 +756,13 @@ const G_ROWS: { en: string; he: string; items: [string, number][]; tempo: [numbe
   { en: 'The major and minor rules from every degree', he: 'חוקי המז׳ור והמינור מכל דרגה', items: [['hl-rules', 1], ['hl-rules', 4], ['hl-rules', 7], ['hl-rules', 9], ['hl-rules', 13]], tempo: LINE_TEMPO, sub: '8ths', grade: 7 },
   { en: 'The 5-4-3-2 phrases and the lick', he: 'משפטי 5-4-3-2 והליק', items: [['hl-5432', 0], ['hl-5432', 1], ['hl-5432', 2], ['hl-5432', 3], ['hl-lick', 0], ['hl-lick-outline', 0]], tempo: LINE_TEMPO, sub: '8ths', grade: 8 },
   { ...pick(isVerified('item:hl-3b9'), ['Seven down to the 3rd; 3 to ♭9 over the family', 'שבע למטה לטרצה; 3 עד ♭9 על המשפחה'], ['Seven down to the 3rd', 'שבע למטה לטרצה']), items: [['hl-sevendown', 0], ['hl-sevendown', 1], ['hl-3b9', 0], ['hl-3b9', 1]], tempo: LINE_TEMPO, sub: '8ths', grade: 8 },
+  // g-harrisline-7: grade 8 here, grade 9 in effect (guitarTop.ts GUITAR_GRADE_UP moves it to the diploma band, T8).
   { en: 'The triplet rules and the miscellaneous rule', he: 'חוקי הטריולה והחוק השונה', items: [['hl-triplet', 0], ['hl-triplet', 1], ['hl-triplet', 3], ['hl-misc', 0], ['hl-misc', 3]], tempo: LINE_TEMPO, sub: '8ths and triplets', grade: 8 },
   { ...pick(isVerified('item:hl-feel6'), ['Upbeat comping and feel 6 in 4', 'ליווי על הקצב החלש ולהרגיש 6 בתוך 4'], ['Upbeat comping', 'ליווי על הקצב החלש']), items: [['hl-upbeat', 0], ['hl-upbeat', 1], ['hl-feel6', 0], ['hl-feel6', 1]], tempo: [90, 160], sub: 'upbeats', grade: 7 },
   { en: 'Compose a line over a move, then in a tune', he: 'לחבר קו מעל מהלך, ואז בתוך שיר', items: [['hl-compose', 0], ['hl-compose', 1], ['hl-compose', 2]], tempo: [80, 140], sub: 'free 8ths', grade: 9 },
   { ...pick(isVerified('item:hl-arps-down'), ['Major arpeggios chromatically down; the ABCs in 3rds', 'ארפג׳ים מז׳וריים בירידה כרומטית; האלף־בית בטרצות'], ['The ABCs: note by note, then in 3rds', 'האלף־בית: צליל אחר צליל, ואז בטרצות']), items: [['hl-arps-down', 0], ['hl-arps-down', 1], ['hl-abc', 0], ['hl-abc', 1], ['hl-abc', 2], ['hl-abc', 3]], tempo: LINE_TEMPO, sub: '8ths', grade: 6 },
 ];
-/** The guitar family (the jazz add-on): grades 6 to 9. */
+/** The guitar family (the jazz add-on): grades 6 to 9 (row 7 at grade 9 through GUITAR_GRADE_UP). */
 export function guitarHarrisLineFamily(LT: LTFn, fam: GFamFn): GuitarFamilyDef {
   return fam('g-harrisline', 'Barry Harris lines on guitar', 'הקווים של בארי האריס בגיטרה', 'jazz', ['jazz'], G_ROWS.map((r, i) => LT('g-harrisline', i + 1, r.en, r.he, r.items.map(([kind, option]) => ({ family: 'g-harrisline' as FamilyId, kind, hands: 'R' as const, instrument: 'guitar' as const, option })), HL_KEYS, r.tempo, r.sub, r.grade)));
 }
@@ -863,3 +864,77 @@ export const HL_LEVEL_IDS = {
 };
 /** For the e2e and docs: which keys row each guitar / bass row mirrors (by kind). */
 export const HL_KINDS = [...new Set(HL_ROWS.map((r) => r.kind))];
+
+// ───────────────────────────── k-hlfast / b-hlfast: Harris lines at bebop tempo (RESEARCH-TOP-TIERS §1.4, §4.1, §4.3) ─────────────────────────────
+//
+// The piano and bass mirrors of the guitar's g-hlfast (guitarTop.ts HLFAST_ROWS 1–4): the Harris line rows at bebop tempo,
+// T8 content. Each item names its source family in its kind ("k-harrisline>hl-rules"): the drill is the source row's
+// drill, kept under this family's id and item id, so the at-tempo items climb their own ladder while the source rows (their
+// prerequisite, with the rubato stage) stay as they were. Only the §1.5 row-5 kinds (hl-3b9, hl-chrom, hl-outline, hl-rules,
+// hl-sevendown, hl-triplet); never the 5-4-3-2 phrases, the lick or compose. Items hidden until verified (the chromatic
+// scale, seven down, 3 to ♭9, the blues / Cherokee / How High the Moon / Tunisia outlines) are dropped by gateLevel at the
+// end of each catalogue, and the titles name only what is on show.
+
+/** The at-tempo kinds (§1.5 row 5). */
+export const HLFAST_KINDS = ['hl-3b9', 'hl-chrom', 'hl-outline', 'hl-rules', 'hl-sevendown', 'hl-triplet'] as const;
+type FastRow = { title: (fam: 'keys' | 'bass') => T2; items: [string, number][]; tempo: { keys: [number, number]; bass: [number, number] } };
+const FAST_ROWS: FastRow[] = [
+  {
+    title: () => pick(isVerified('item:hl-chrom'), ["Barry's chromatic scales and the outlines at bebop tempo", 'הסולמות הכרומטיים של בארי והמתארים בטמפו ביבופ'], ['The outlines at bebop tempo', 'המתארים בטמפו ביבופ']),
+    items: [['hl-chrom', 0], ['hl-chrom', 1], ['hl-chrom', 2], ['hl-outline', 0], ['hl-outline', 1]],
+    tempo: { keys: [160, 240], bass: [120, 200] },
+  },
+  {
+    title: () => t('The rules from every degree, at tempo', 'החוקים מכל דרגה, בטמפו'),
+    items: [['hl-rules', 4], ['hl-rules', 9], ['hl-rules', 13]],
+    tempo: { keys: [160, 250], bass: [120, 220] },
+  },
+  {
+    title: () => pick(isVerified('item:hl-sevendown') && isVerified('item:hl-3b9'), ['Seven down, 3 to ♭9 and the triplet rules, at tempo', 'שבע למטה, 3 עד ♭9 וחוקי הטריולה, בטמפו'], ['The triplet rules, at tempo', 'חוקי הטריולה, בטמפו']),
+    items: [['hl-sevendown', 0], ['hl-sevendown', 1], ['hl-3b9', 1], ['hl-triplet', 1], ['hl-triplet', 3]],
+    tempo: { keys: [160, 250], bass: [120, 220] },
+  },
+  {
+    title: () => t('Lines through whole outlines at tempo', 'קווים לאורך מתארים שלמים בטמפו'),
+    items: [2, 3, 4, 5, 6, 7].map((o): [string, number] => ['hl-outline', o]),
+    tempo: { keys: [160, 260], bass: [120, 240] },
+  },
+];
+/** Path ratings (T8: rating grade ≥ 9 on the piano, the top of the bass jazz track). */
+export const K_HLFAST_DIFF: Record<string, number> = Object.fromEntries([1600, 1640, 1680, 1720].map((d, i) => [`k-hlfast-${i + 1}`, d]));
+export const B_HLFAST_DIFF: Record<string, number> = Object.fromEntries([1700, 1760, 1820].map((d, i) => [`b-hlfast-${i + 1}`, d]));
+
+/** The piano family k-hlfast: levels 1–4 (the four g-hlfast rows). */
+export function hlFastFamily(): FamilyDef {
+  return {
+    id: 'k-hlfast',
+    title: t('Harris lines at tempo', 'קווי האריס בטמפו'),
+    style: 'jazz',
+    levels: FAST_ROWS.map((r, i): LevelDef => ({
+      id: `k-hlfast-${i + 1}`,
+      level: i + 1,
+      title: r.title('keys'),
+      specs: r.items.map(([kind, option]) => ({ family: 'k-hlfast' as FamilyId, kind: `k-harrisline>${kind}`, hands: 'R' as const, option, tempo: r.tempo.keys[0] })),
+      keys: HL_KEYS,
+      tempo: r.tempo.keys,
+    })),
+  };
+}
+
+/** The bass family b-hlfast: levels 1–3 (the first three rows; the bass at the top of its jazz track, §4.3). */
+export function bassHlFastFamily(L: BLFn, fam: BFamFn): GuitarFamilyDef {
+  return fam('b-hlfast', 'Harris lines at tempo on the bass', 'קווי האריס בטמפו בבס', FAST_ROWS.slice(0, 3).map((r, i) => L('b-hlfast', i + 1, r.title('bass').en, r.title('bass').he, r.items.map(([kind, option]) => ({ family: 'b-hlfast' as BassFamilyId, kind: `b-harrisline>${kind}`, hands: 'R' as const, instrument: 'bass' as const, option })), HL_KEYS, r.tempo.bass, i === 2 ? '8ths and triplets' : '8ths')));
+}
+
+/** A k-hlfast drill: the source row's drill under this family's id and item id. */
+export function genHlFast(s: DrillSpec, itemId: (s: DrillSpec) => string): Drill {
+  const k = s.kind.indexOf('>');
+  const d = genHarrisLine({ ...s, family: HL_FAMILY, kind: s.kind.slice(k + 1) });
+  return { ...d, spec: { ...d.spec, family: s.family, kind: s.kind }, itemId: itemId(s) };
+}
+/** A b-hlfast drill: the b-harrisline drill under this family's id and item id. */
+export function genBassHlFast(s: DrillSpec, tu: Tuning, itemId: (s: DrillSpec) => string): Drill {
+  const k = s.kind.indexOf('>');
+  const d = genBassHarrisLine({ ...s, family: 'b-harrisline', kind: s.kind.slice(k + 1) }, tu);
+  return { ...d, spec: { ...d.spec, family: s.family, kind: s.kind }, itemId: itemId(s) };
+}

@@ -209,13 +209,38 @@ export function genIndep(s: DrillSpec): Drill {
       n.add(16, 1, 'L', [Lt - 12], { finger: 5 });
       return done(s, n, tk('Held thumb, 8ths over triplets', 'אגודל מוחזק, שמיניות מעל טריולות', s), 50, { holds: 0.8 });
     }
+    case 'ind-walk': {
+      // RESEARCH-TOP-TIERS §4.1 T8: a generated right-hand line over a left-hand walking bass. The LH walks quarters (root,
+      // 3rd, 5th, then a chromatic approach into the next root); the RH plays 8ths — a chord tone on every beat, the scale
+      // step between — rising through the first chord and falling through the next. Option 0 I–vi–ii–V, option 1 ii–V–I–I.
+      const prog: [number, number[]][] = o === 1 ? [[1, [0, 2, 4, 6]], [4, [0, 2, 4, 6]], [0, [0, 2, 4, 6]], [0, [0, 2, 4, 6]]] : [[0, [0, 2, 4, 6]], [5, [0, 2, 4, 6]], [1, [0, 2, 4, 6]], [4, [0, 2, 4, 6]]];
+      const L0 = Lt - 12;
+      prog.forEach(([root, cts], bar) => {
+        const b0 = bar * 4;
+        const nextRoot = deg(L0, prog[(bar + 1) % prog.length][0]);
+        const lh = [deg(L0, root), deg(L0, root + 2), deg(L0, root + 4)];
+        lh.forEach((p, i) => n.add(b0 + i, 1, 'L', [p]));
+        n.add(b0 + 3, 1, 'L', [nextRoot + (lh[2] > nextRoot ? 1 : -1)]);
+        const up = bar % 2 === 0;
+        for (let i = 0; i < 8; i++) {
+          const k = up ? root + i : root + 7 - i;
+          const onBeat = i % 2 === 0;
+          const d = onBeat ? root + cts[up ? i / 2 : 3 - i / 2] : k;
+          n.add(b0 + i * 0.5, 0.5, 'R', [deg(R, d)], { chordTone: onBeat });
+        }
+      });
+      n.add(16, 2, 'R', [R]);
+      n.add(16, 2, 'L', [L0]);
+      const nm = o === 1 ? t('ii–V–I', 'ii–V–I') : t('I–vi–ii–V', 'I–vi–ii–V');
+      return done(s, n, tk(`RH line over a LH walking bass: ${nm.en}`, `קו ביד ימין מעל בס מהלך ביד שמאל: ${nm.he}`, s), 60, { evenness: false, hands: true, chordTonesOnBeats: true });
+    }
   }
   throw new Error(`Unknown hand-independence drill: ${s.kind}`);
 }
 
 /** Path difficulty per level (path.ts KEYS_LEVEL_DIFF). */
 // 9–12: the minor forms of 1, 3, 6, 7 (the key ladder's D2 in a minor row), each just above its major level.
-export const K_INDEP_DIFF: Record<string, number> = Object.fromEntries([1000, 1060, 1120, 1180, 1240, 1290, 1330, 1400, 1030, 1150, 1310, 1350].map((d, i) => [`k-indep-${i + 1}`, d]));
+export const K_INDEP_DIFF: Record<string, number> = Object.fromEntries([1000, 1060, 1120, 1180, 1240, 1290, 1330, 1400, 1030, 1150, 1310, 1350].map((d, i) => [`k-indep-${i + 1}`, d]).concat([['k-indep-13', 1560]]));
 
 export function indepFamily(): FamilyDef {
   const levels: LevelDef[] = [];
@@ -241,5 +266,7 @@ export function indepFamily(): FamilyDef {
   LV('Harmonic minor: two voices in one hand', 'מינור הרמוני: שני קולות ביד אחת', [mi('ind-voices', 'R', 0), mi('ind-voices', 'L', 0), mi('ind-voices', 'R', 1), mi('ind-voices', 'L', 1)], [50, 92], 1150);
   LV('Harmonic minor: legato in one hand, staccato in the other', 'מינור הרמוני: לגאטו ביד אחת, סטקטו בשנייה', [mi('ind-touch', 'RL', 0), mi('ind-touch', 'RL', 1)], [56, 100], 1310);
   LV('Harmonic minor: one hand loud, the other soft', 'מינור הרמוני: יד אחת חזקה, השנייה רכה', [mi('ind-dyn', 'RL', 0), mi('ind-dyn', 'RL', 1)], [56, 96], 1350);
+  // RESEARCH-TOP-TIERS §4.1 T8 (appended, so every level above keeps its id): a generated RH line over a LH walking bass.
+  LV('A right-hand line over a left-hand walking bass', 'קו ביד ימין מעל בס מהלך ביד שמאל', [sp('ind-walk', 'RL', 0), sp('ind-walk', 'RL', 1)], [60, 132], 1560);
   return { id: 'k-indep', title: t('Hand independence', 'עצמאות הידיים'), style: 'classical', levels };
 }

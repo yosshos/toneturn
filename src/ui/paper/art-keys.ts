@@ -324,6 +324,22 @@ export const ART_KEYS: Record<string, Art> = {
     det(L(13, 11, 17.6, 15.4, 'wire', 1.6), L(26.6, 21, 26.8, 21.2, 'wire', 1.6), L(31.6, 25.6, 31.8, 26.6, 'wire', 1.4)),
     rich(E(6.8, 8, 1.6, 0.8, -20, 'light')),
   ),
+  /** Harris lines at tempo (k-hlfast): the falling line of heads, speed streaks before it, on a keyboard strip. */
+  khlfast: art(
+    'lilac',
+    'tan',
+    R(3, 40, 42, 6, 3, 'light'),
+    R(13.8, 41.4, 2.4, 3.4, 1, 'ink'),
+    R(27.4, 41.4, 2.4, 3.4, 1, 'ink'),
+    H(17, 9, 4.4, 'body'),
+    H(25, 17, 4.4, 'body'),
+    H(33, 25, 4.4, 'body'),
+    H(41, 33, 4.4, 'body'),
+    det(H(37, 29, 2.4, 'accent')),
+    L(3, 11, 11, 11, 'accentline', 2),
+    L(3, 18, 17, 18, 'accentline', 2),
+    det(L(3, 25, 23, 25, 'accentline', 2)),
+  ),
   /** One note, many chords: a held note tied across three different chords. */
   ctone: art(
     'lilac',
