@@ -28,8 +28,8 @@ describe('the per-note log (trace v3)', () => {
   const d = scale(0);
   const t = tr(d, take(d));
 
-  it('is version 3, one entry per written note of a hand, in parallel arrays', () => {
-    expect(t.v).toBe(3);
+  it('is version 4 (with the v3 log), one entry per written note of a hand, in parallel arrays', () => {
+    expect(t.v).toBe(4);
     const nl = t.nl!;
     const n = d.notes.filter((x) => x.hand === 'R' || x.hand === 'L').length;
     expect(nl.h.length).toBe(n);
@@ -48,12 +48,16 @@ describe('the per-note log (trace v3)', () => {
     expect(size).toBeLessThan(2048);
   });
 
-  it('caps a long take at NOTE_LOG_MAX notes (~2.3 KB at most)', () => {
+  it('logs a 4-octave hands-together scale whole (SPEC-FINGERING F1b: NOTE_LOG_MAX 120) and caps longer takes', () => {
     const big = scale(0, 4);
     const nl = tr(big, take(big)).nl!;
-    expect(big.notes.length).toBeGreaterThan(NOTE_LOG_MAX);
-    expect(nl.h.length).toBe(NOTE_LOG_MAX);
-    expect(JSON.stringify(nl).length).toBeLessThan(2400);
+    expect(NOTE_LOG_MAX).toBe(120);
+    expect(big.notes.length).toBeLessThanOrEqual(NOTE_LOG_MAX);
+    expect(nl.h.length).toBe(big.notes.length);
+    expect(JSON.stringify(nl).length).toBeLessThan(2900);
+    // a longer line is capped at NOTE_LOG_MAX
+    const long = { ...big, notes: [...big.notes, ...big.notes.map((n) => ({ ...n, beat: n.beat + big.beats }))], beats: big.beats * 2 } as Drill;
+    expect(tr(long, take(long)).nl!.h.length).toBe(NOTE_LOG_MAX);
   });
 
   it('marks the suggested thumb-under at the right note (C major RH: F after 3) and the residual is take-relative', () => {

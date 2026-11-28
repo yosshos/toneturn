@@ -60,6 +60,19 @@ export function syncCalibTraces(): Promise<number> {
   return running;
 }
 
+/** SPEC-FINGERING §16.2: is this a calibration account? The server's own flag (`toneturn_calib_enabled`), asked once a
+ *  session; false when signed out or offline. Never an id or an email in the code. */
+export function calibEnabled(): Promise<boolean> {
+  return (async () => {
+    const sb = supabase();
+    if (!sb) return false;
+    const { data: s } = await sb.auth.getSession();
+    if (!s.session) return false;
+    if (!enabled) enabled = Promise.resolve(sb.rpc('toneturn_calib_enabled')).then((r) => r.data === true, () => false);
+    return enabled;
+  })().catch(() => false);
+}
+
 /** Signed out / another account: ask the server again. */
 export function resetCalibUpload(): void {
   enabled = null;

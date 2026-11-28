@@ -40,3 +40,5 @@ scripts/voice/.voices/
 public/voice/*/manifest.part*.json
 public/voice/*/*.tmp
 scripts/voice/.lines.*.json
+scripts/.measure-fingering-g3.mjs
+scripts/.measure-fingering-g3.log
