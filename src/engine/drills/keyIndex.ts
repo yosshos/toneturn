@@ -574,6 +574,7 @@ export function openKeyRungs(fams: FamilyDef[], root: number, group: 'major' | '
  * for its scale rung — the 6th-dim harmonisation (k-sharm 12 / 14 / 16 / 18 options 9–12, k-sharm-35; g-harris-2, -7;
  * g-harm-9's drop 2&4) for the 6th-dim scale, the minor 6th-dim scale, the dominant 6th-dim scales. The planner skips an
  * option until then; it never locks (the rung stays open and manual play stays open).
+ * TODO(SPEC-HOLISTIC-2 step 1): "established" is approximated for now (see prereqEstablished below).
  */
 type Prereq = { fam: string; id: string; pick?: (sp: LevelDef['specs'][number]) => boolean };
 const H_SCALE_OF: Record<number, Prereq> = {
@@ -589,8 +590,16 @@ export function harrisPrereqOf(inst: LadderInst, r: Pick<LadderRung, 'fam' | 'id
   if (inst === 'guitar' && (r.id === 'g-harris-2' || r.id === 'g-harris-7' || (r.id === 'g-harm-9' && kind === 'hl-d24'))) return { fam: 'g-harris', id: 'g-harris-1' };
   return null;
 }
-/** Is a prerequisite scale `established` in this key: every item of it closed (3 clean takes at target on 2 days, a later day). */
-function prereqEstablished(fams: FamilyDef[], root: number, p: Prereq, items: Record<string, ItemState>): boolean {
+/**
+ * Is a prerequisite scale `established` in this key: every item of it closed (3 clean takes at target on 2 days, a later day).
+ *
+ * TODO(SPEC-HOLISTIC-2 step 1): APPROXIMATION. v15 §1.6 asks for `established`, which has no helper yet; this stands in
+ * as "every item of the scale rung passed (closed, rungNeed s === 2) in this key": the rung's specs (the prereq's pick
+ * when it has one) in this root only, no other key, no 'almost', no decay or recency. Step 1 builds `established` and
+ * replaces this body (and the call in keyLadderPicks' `ready`); tests/topTiers.test.ts "Harris prerequisite: current
+ * approximation" pins the behaviour now, so update that test with the switch.
+ */
+export function prereqEstablished(fams: FamilyDef[], root: number, p: Prereq, items: Record<string, ItemState>): boolean {
   const l = fams.find((f) => f.id === p.fam)?.levels.find((x) => x.id === p.id);
   if (!l) return true;
   const specs = p.pick ? l.specs.filter(p.pick) : l.specs;

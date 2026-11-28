@@ -5,8 +5,9 @@
 
 import { describe, expect, it } from 'vitest';
 import '../src/engine/topics';
-import { families, specDrills } from '../src/engine/drills/plan';
-import { harrisPrereqOf, keyLadderPicks, keyWeekCoverage, openKeyRungs, rowAdmitsSpec, rungIdOf, warmOf, type LadderInst } from '../src/engine/drills/keyIndex';
+import { families, itemTargetBpm, specDrills } from '../src/engine/drills/plan';
+import type { Drill, ItemState } from '../src/engine/drills/types';
+import { harrisPrereqOf, keyLadderPicks, prereqEstablished, keyWeekCoverage, openKeyRungs, rowAdmitsSpec, rungIdOf, warmOf, type LadderInst } from '../src/engine/drills/keyIndex';
 import { areaOf, AREA_FAMILIES, instAreaOf, tempoRowsAllow, TEMPO_EXCEPTION_LEVELS } from '../src/engine/drills/ladderAreas';
 import { LATER_MINS, openUntil, rungTiers, topRungs, type TopRung } from '../src/engine/drills/topLadder';
 import { classifyOption, rowOfClass } from '../src/engine/drills/tonality';
@@ -341,6 +342,33 @@ describe('warm-up, jazz cap, prerequisites, style gate', () => {
     expect(picks.chosenR.some((x) => rungIdOf(x.rung) === 'harris:k-sharm-12')).toBe(false);
     const gp = openKeyRungs(FAMS.guitar, 0, 'major', 6, { instrument: 'guitar' }).built.find((b) => b.rung.id === 'g-harris-2');
     expect(gp && harrisPrereqOf('guitar', gp.rung, gp.lvl.specs[0])).toBeTruthy();
+  });
+
+  // TODO(SPEC-HOLISTIC-2 step 1): pins the stand-in for `established` (keyIndex.ts prereqEstablished, used for
+  // harrisPrereqOf): "every item of the scale rung closed in this key". Step 1 replaces it; update this test then.
+  it('Harris prerequisite: current approximation (every item of the scale rung closed in this key)', () => {
+    const harris1 = levelOf('piano', 'harris-1')!.l;
+    const drillsIn = (root: number) => harris1.specs.flatMap((_, k) => specDrills({ ...harris1, keys: [root] }, k, 'fifths-up'));
+    const closed = (d: Drill, root: number, share = 1): ItemState => {
+      const bpm = Math.ceil(itemTargetBpm(d) * share);
+      return { itemId: d.itemId, family: d.spec.family, key: root, hands: 'R', cleanBpm: bpm, goalBpm: bpm, streak: 3, fails: 0, ewma: { cv: 0, sd: 0, vsd: 0, hands: 0, acc: 1 }, takes: 3, last: '2026-11-02T10:00:00Z', history: [], passLog: ['2026-11-01T10:00:00Z', '2026-11-01T11:00:00Z', '2026-11-02T10:00:00Z'].map((at) => ({ at, bpm })) };
+    };
+    const itemsOf = (ds: Drill[], root: number, share = 1) => Object.fromEntries(ds.map((d) => [d.itemId, closed(d, root, share)]));
+    // k-sharm-12 option 9 (the 6th-dim harmonisation) waits for harris-1 (the 6th-dim scale)
+    const rung = openKeyRungs(FAMS.piano, 0, 'major', 6, {}).built.find((b) => rungIdOf(b.rung) === 'harris:k-sharm-12')!.rung;
+    const p = harrisPrereqOf('piano', rung, { family: 'k-sharm', kind: 'k-sharm', hands: 'R', option: 9 } as unknown as Spec)!;
+    expect(p).toEqual({ fam: 'harris', id: 'harris-1' });
+    const est = (items: Record<string, ItemState>) => prereqEstablished(FAMS.piano, 0, p, items);
+    const inC = drillsIn(0);
+    expect(inC.length).toBeGreaterThan(0);
+    // every item of harris-1 closed in C: established (option 9 may be served)
+    expect(est(itemsOf(inC, 0))).toBe(true);
+    // one item never played: not yet (the planner skips option 9)
+    expect(est(itemsOf(inC.slice(1), 0))).toBe(false);
+    // every item played, but clean only at 90% of its target (below the pass band, not closed): not yet
+    expect(est(itemsOf(inC, 0, 0.9))).toBe(false);
+    // closed in another key (G) only: not yet in C (per key, no transfer)
+    expect(est(itemsOf(drillsIn(7), 7))).toBe(false);
   });
 
   it('no style locks: the dead guitarLevelShown / guitarStyleMatch are gone; §4 items are all core', () => {
