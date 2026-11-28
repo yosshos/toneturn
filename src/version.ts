@@ -18,6 +18,12 @@ export interface ChangeEntry {
 /** Newest first. Keep entries short and player-facing. */
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.146.4',
+    date: '2026-11-28',
+    en: ['On dense two-hand lines on a phone, finger numbers that would be cut off are hidden instead of half-shown; the exercise still fits one screen'],
+    he: ['בשורות צפופות בשתי ידיים בטלפון, מספרי אצבעות שהיו נחתכים מוסתרים במקום להופיע חצויים. התרגיל עדיין נכנס במסך אחד'],
+  },
+  {
     version: '0.146.3',
     date: '2026-11-28',
     en: ['The playing level test can now reach every step of every section, so strong players are placed at the top levels (a long section may take one extra take when you keep playing cleanly)'],
