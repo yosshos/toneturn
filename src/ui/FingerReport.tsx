@@ -3,7 +3,7 @@
 // computer keys / a page turner, or the on-screen tap where nothing else works. No new buttons in MIDI runs.
 import { useEffect, useRef, useState } from 'react';
 import { midi } from '../speech/midi';
-import { LINE } from '../engine/fingering/copy';
+import { CHIP, LINE } from '../engine/fingering/copy';
 import { DECAY_MAX_MS, DECAY_QUIET_MS, onEvent, openWindow, promptKind, slipMarkAt, SLIP_MARK_MS, tick, zoneOf, type Rep, type RepEvent, type RepWindow, type Zones } from '../engine/fingering/reportInput';
 
 /** Feed MIDI notes, the sustain pedal and computer keys as report events; `onHeld` reports the held-key count. */
@@ -157,4 +157,13 @@ export function SlipWatch({ zones, onMark, onEnd, onBottom }: { zones: Zones; on
     }
   });
   return null;
+}
+
+/** §14.5: the chip on fingering takes ("Positions" / "מנחי יד"); the take screen is otherwise unchanged. */
+export function FingerChip({ lang }: { lang: 'he' | 'en' }) {
+  return (
+    <span className="fg-chip" data-fg-chip="1">
+      {CHIP[lang]}
+    </span>
+  );
 }

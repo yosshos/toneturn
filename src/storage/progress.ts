@@ -395,6 +395,13 @@ export interface Settings {
   /** 0.67 (owner 2026-11-10): the Ear course's exam-prep mode (was the separate "Exams" course): exam-weighted path
    *  and workout, mock exams first on Practice, an exam card on Today. */
   examPrep?: boolean;
+  /** SPEC-FINGERING §14.6 / §15.3: Settings → Learning → Fingering coach. "Suggest fingering work" (synced; undefined =
+   *  on): off = no offers at all, and no drum orchestrated pool takes. */
+  fingeringOffer?: boolean;
+  /** SPEC-FINGERING §12.3: the drums orchestrated-take consent (synced; undefined = off). */
+  fingeringOrch?: boolean;
+  /** SPEC-FINGERING §14.6: answer the fingering question by voice — this device only (DEVICE_SETTINGS; default off). */
+  fingeringVoice?: boolean;
   /** SPEC-JAZZ-FOLD (owner 2026-11-19): the courses in "jazz focus" (מיקוד ג׳אז, was the separate Jazz course): the jazz
    *  pack open whatever the background, jazz steps earlier and weighted more (path, workout, Practice). */
   jazzFocus?: import('../engine/courses').CourseId[];
@@ -533,7 +540,7 @@ export const DEVICE_SETTINGS: readonly (keyof Settings)[] = [
   'voiceConsent', 'keepAwake', 'voices', 'haptics', 'textScale', 'volume',
   'tapLatencyMs', 'midiLatencyMs', 'midiBiasMs', 'micLatencyMs', 'drillCal', 'audioLatency', 'soundQuality', 'pianoDetail',
   'midiInput', 'midiPref', 'midiDevice', 'midiOctave', 'midiPedalInvert', 'midiGuitarChannels', 'midiBendRange', 'midiSound', 'midiSoundAsked', 'midiVolume', 'midiCurve',
-  'audioOutput', 'computerKeys', 'micDeviceId', 'headphones', 'drumKit', 'perDevice',
+  'audioOutput', 'computerKeys', 'micDeviceId', 'headphones', 'drumKit', 'perDevice', 'fingeringVoice',
 ];
 
 /** The cloud copy over this device's settings: the person's keys from the cloud, every device key stays as it is here. */
