@@ -254,7 +254,7 @@ export function NoteStaff({ spells, touch, notes, chord, keyPc, labels, clef = '
       const vOf = (i: number): 1 | 2 => (two && vox?.[i] === 2 ? 2 : 1);
       // the width follows the columns: two voices share a column where they start together
       const n = chord ? 1 : two && durs ? onsetColumns(durs, notes.map((_, i) => vOf(i))) : notes.length;
-      const width = Math.max(220, 90 + n * spacing, minWidth ?? 0);
+      let width = Math.max(220, 90 + n * spacing, minWidth ?? 0);
       const renderer = new VF.Renderer(el, VF.Renderer.Backends.SVG);
       renderer.resize(width, 120);
       const ctx = renderer.getContext();
@@ -264,7 +264,7 @@ export function NoteStaff({ spells, touch, notes, chord, keyPc, labels, clef = '
       // Ledger lines as strong as the notes (VexFlow's default #444 at 1.4 px read faint once the staff is scaled down,
       // e.g. Note Rush's C4 above the bass staff).
       stave.setDefaultLedgerLineStyle({ strokeStyle: '#1f1f24', lineWidth: 2.2 });
-      stave.setContext(ctx).draw();
+      // (the stave is drawn once its width is final: below, before the notes)
       // Two voices (0.99): voice 1 stems up, voice 2 stems down, each with its rests above / below the middle line.
       const restKey = (i: number) => (!two ? (clef === 'bass' ? 'd/3' : clef === 'tenor' ? 'a/3' : 'b/4') : vOf(i) === 1 ? (clef === 'bass' ? 'f/3' : clef === 'tenor' ? 'c/4' : 'd/5') : clef === 'bass' ? 'f/2' : clef === 'tenor' ? 'e/3' : 'f/4');
       const sn = chord
@@ -324,7 +324,19 @@ export function NoteStaff({ spells, touch, notes, chord, keyPc, labels, clef = '
       // grouped on its beats (dropping them shifted every group; the Prelude in C beamed across the beat); two voices beam
       // apart, each keeping its stem direction.
       const beams = durs ? groupsV.flatMap((idxs, v) => VF.Beam.generateBeams(idxs.map((i) => sn[i]), { groups: [new VF.Fraction(1, 4)], ...(two ? { stem_direction: v === 0 ? 1 : -1, maintain_stem_directions: true } : {}) })) : [];
-      new VF.Formatter().joinVoices(voices).format(voices, width - (timeSig ? 110 : 90));
+      // A dense line behind a wide clef + key + time signature (a 4-octave scale in 16ths in B♭ minor on a phone) needs
+      // more room than the column spacing gave it: the line widens (in steps of 20, so the two staves of a hands-together
+      // system come out alike) instead of running its last notes past the staff's end, cut off by the box.
+      const fmt = new VF.Formatter().joinVoices(voices);
+      const need = Math.ceil(stave.getNoteStartX() + fmt.preCalculateMinTotalWidth(voices) + 24);
+      if (need > stave.getNoteEndX()) {
+        width = Math.ceil((width + need - stave.getNoteEndX()) / 20) * 20;
+        renderer.resize(width, 120);
+        stave.setWidth(width - 8);
+      }
+      stave.setContext(ctx).draw();
+      const room = stave.getNoteEndX() - stave.getNoteStartX() - 10;
+      fmt.format(voices, Math.max(40, Math.min(width - (timeSig ? 110 : 90), room)));
       voices.forEach((v) => v.draw(ctx, stave));
       beams.forEach((bm) => bm.setContext(ctx).draw());
       /** The next item of the same voice (a tie goes to it). */
@@ -509,8 +521,30 @@ export function TabLine({ cols, marks, strings = 6, bars, at, now, win = 40, spa
           t.setAttribute('text-anchor', anchor);
           t.textContent = txt;
           svgF.appendChild(t);
+          return t;
         };
-        if (bottomLabel) add(strings === 4 ? 30 : 6, bottomLabel, 'tab-row-label', 'start');
+        if (bottomLabel) {
+          const lab = add(strings === 4 ? 30 : 6, bottomLabel, 'tab-row-label', 'start');
+          // a dense line puts its first digit close to the start: the label moves left, then squeezes, never onto the
+          // digit (a bass line of eight 8ths read "fin1ger"; level test T8 shot)
+          const i0 = cols.findIndex((c) => c.bottom);
+          try {
+            const len = lab.getComputedTextLength();
+            const room = (i0 >= 0 ? headX(tn[i0]) : Infinity) - 7;
+            if (len > 0 && Number(lab.getAttribute('x')) + len > room) {
+              const x = Math.max(2, room - len);
+              lab.setAttribute('x', String(x));
+              if (x + len > room) {
+                if (room - x >= 14) {
+                  lab.setAttribute('textLength', String(room - x));
+                  lab.setAttribute('lengthAdjust', 'spacingAndGlyphs');
+                } else lab.remove();
+              }
+            }
+          } catch {
+            /* not laid out: keep it where it is */
+          }
+        }
         tn.forEach((x, i) => cols[i].bottom && add(headX(x), cols[i].bottom!, 'tab-row-digit'));
       }
       // Bass "lock with the kick": a short ink bar under each column the kick lands on.
