@@ -25,7 +25,15 @@ export const AREAS_OF: Record<LadderInst, string[]> = {
   bass: ['scales', 'arpeggios', 'walking'],
 };
 
-export function realCatalogues(inst: LadderInst): AreaCatalogue[] {
+/**
+ * Fixed-tempo areas (SPEC-HOLISTIC-2 §1.2, §1.6, §1.7a; RESEARCH-TOP-TIERS §1.5 "harmony / voicing: never" tempo-gated):
+ * harmony / voicing climbs by content only. The other areas are tempo areas (scales and arpeggios by nps rungs; line-jazz,
+ * independence and bass walking / chord tones with tempo as a sub-band climbed inside the tier, the harness's tempo model).
+ */
+export const FIXED_TEMPO_AREAS = new Set(['harmony']);
+
+/** `allTempo`: score every area as a tempo area (the v17 build, which scored harmony against the spec; round 19 #4). */
+export function realCatalogues(inst: LadderInst, allTempo = false): AreaCatalogue[] {
   const by = new Map<string, Map<string, Exercise>>(AREAS_OF[inst].map((a) => [a, new Map<string, Exercise>()]));
   for (const r of topRungs(inst)) {
     // only what builds: a view is counted in its own row; a retired level never builds (its rung would be empty)
@@ -40,7 +48,7 @@ export function realCatalogues(inst: LadderInst): AreaCatalogue[] {
       m.set(id, { id, tier: t, keys: 12, available: true });
     }
   }
-  return [...by.entries()].map(([area, m]) => ({ name: `${inst}/${area}`, exercises: [...m.values()], tempo: true }));
+  return [...by.entries()].map(([area, m]) => ({ name: `${inst}/${area}`, exercises: [...m.values()], tempo: allTempo || !FIXED_TEMPO_AREAS.has(area) }));
 }
 
 /** Exercises per tier, for the report. */

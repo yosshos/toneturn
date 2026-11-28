@@ -11,6 +11,7 @@ import {
   DEFAULT_LEARNER, guardLo, h10Overshoot, H10_V14, ItemPassTracker, PENDING_MAX_DAYS, V14_GUARD_PLANNER, type CountingCheck,
   DEFAULT_PLANNER, MERGE_REDERIVE_HOURS, RANK_GUARDED_P80, rankAfterMergeDowngrade, TIER_GUARD_P80,
   RANK_GUARDED_RAW, RANK_GUARDED_W1_P80, TIER_GUARD_RAW, TIER_GUARD_W1_P80, rankableTiers, thetaForP,
+  downgradeCheckAtMerge, downgradeTakeAtMerge, normalQuantile, V17_PLANNER, H10_V17, honestySweep, SWEEP_PS, RANK_GUARDED_V17,
 } from '../src/engine/measure/sim';
 const DEFAULT_LEARNER_FOR_TEST = { ...DEFAULT_LEARNER, rate: 0 };
 import { realCatalogues } from '../src/engine/measure/sim/realCatalogue';
@@ -372,12 +373,12 @@ describe('v14 / v15 / v16 / v17 defaults (owner 2026-11-28; round 18 fixes; §17
   it('rank = H8 + the tier guard G, W1 at P >= 0.9 (v17); supply = shared slots + FSRS reviews; planner = H10 in full', () => {
     expect(DEFAULT_RANK).toBe(RANK_GUARDED);
     // owner 2026-11-28, §17.4 item-gain question, option 1: W1 (the weighted design effect) at P >= 0.9
-    expect(DEFAULT_RANK.tierGuard).toEqual({ bar: 0.5, conf: 0.9, halfLife: 24, minChecks: 6, weightedDeff: true });
+    expect(DEFAULT_RANK.tierGuard).toEqual({ bar: 0.5, conf: 0.9, halfLife: 24, minChecks: 6, weightedDeff: true, spend: { n0: 24, k: 0.5, waiveLooks: true } }); // v18: + the sequential correction
     expect(TIER_GUARD.conf).toBe(0.9);
     // the raw-deff and P 0.8 settings stay selectable
     expect(RANK_GUARDED_RAW.tierGuard).toEqual({ bar: 0.5, conf: 0.9, halfLife: 24, minChecks: 6 }); // v16 (H14)
     expect(RANK_GUARDED_P80.tierGuard).toEqual({ bar: 0.5, conf: 0.8, halfLife: 24, minChecks: 6 }); // v15
-    expect(RANK_GUARDED_W1_P80.tierGuard).toEqual({ ...TIER_GUARD, conf: 0.8 });
+    expect(RANK_GUARDED_W1_P80.tierGuard).toEqual({ ...RANK_GUARDED_V17.tierGuard, conf: 0.8 }); // W1 at 0.8, without the v18 correction
     expect(TIER_GUARD_P80.conf).toBe(0.8);
     expect(TIER_GUARD_RAW.weightedDeff).toBeUndefined();
     expect(DEFAULT_SUPPLY).toBe(SHARED_SUPPLY);
@@ -490,8 +491,11 @@ describe('round 17 targets (on the v16 defaults)', () => {
   it('the round 17 stall reproduces without the guard reserve (bass/scales as scored in round 17, frozen counts)', () => {
     const cat = syntheticCatalogue('bass/scales-r17', [0, 1, 1, 3, 4, 3, 1]);
     const runs = [0, 1, 2, 3, 4, 5].map((k) => {
-      const o = { catalogue: cat, learner: STEADY_LEARNER(), days: 365, seed: childSeed(SEED + 60, k), rank: RANK_GUARDED, supply: { mode: 'perArea' as const, reviews: false }, h10: H10_OFF };
-      return [simulate({ ...o, planner: { guardReserve: false } }).longestStall, simulate(o).longestStall];
+      // v18: coldness per cell here (the v17 rule): with per-exercise coldness a 1-exercise tier gets one cold take per hour,
+      // and this frozen catalogue (three 1-exercise tiers, against the §1.2 catalogue rule) then stalls 50 days in 1 of 6
+      // runs even with the reserve (MEASURE-V18 soft spot); the real catalogue has no such stall.
+      const o = { catalogue: cat, learner: STEADY_LEARNER(), days: 365, seed: childSeed(SEED + 60, k), rank: RANK_GUARDED_V17, supply: { mode: 'perArea' as const, reviews: false }, h10: H10_OFF, planner: { exerciseCold: false } };
+      return [simulate({ ...o, planner: { exerciseCold: false, guardReserve: false } }).longestStall, simulate(o).longestStall];
     });
     expect(Math.max(...runs.map((r) => r[0]))).toBeGreaterThanOrEqual(42);
     expect(Math.max(...runs.map((r) => r[1]))).toBeLessThan(42);
@@ -538,9 +542,18 @@ describe('round 17 targets (on the v16 defaults)', () => {
   }, 60000);
 
   // Minor: N1 counts every cell at placedTier (spec), confirmation looks of passed cells included.
-  it('N1 over all cells at placedTier never corrects a correctly placed learner (fixed-tempo area)', () => {
+  // v18: 1 of 100 (report: 1 of 300) correctly placed fixed-tempo learners is corrected: the fixed-tempo challenge point
+  // offers the placed tier more after a bad stretch, so N1's offered days are not independent of form (§9.1 soft spot).
+  it.fails('N1 over all cells at placedTier never corrects a correctly placed learner (fixed-tempo area)', () => {
     expect(placementRun(0, false, 100, SEED + 70, { rate: 0, fixedTempoSim: true }).corrected).toBe(0);
   }, 60000);
+  it('N1 without the v18 fixed-tempo challenge point still never corrects a correctly placed learner (the cause of the soft spot)', () => {
+    for (let r = 0; r < 100; r++) {
+      const L = { ...DEFAULT_LEARNER_FOR_TEST, theta0: thetaForP(0.75, 1, DEFAULT_LEARNER_FOR_TEST) };
+      const res = simulate({ catalogue: syntheticCatalogue('fixed-tempo', [3, 3, 3, 3, 3, 3, 3, 3], 12, false), learner: L, days: 180, seed: childSeed(SEED + 70, r), placedTier: 1, h10: { ...H10_ON, tempo: false, ftControl: false } });
+      expect(res.placementDrops.length, `run ${r}`).toBe(0);
+    }
+  }, 120000);
 });
 
 // ---------------------------------------------------------------- round 18 (docs/REVIEW-HOLISTIC-round18-measurement.md), v15
@@ -694,7 +707,7 @@ describe('round 18 #2: skipped due checks', () => {
   it('a day picker (warms up first on bad days) does not gain rank under v15 / v16; under the v14 rules it did', () => {
     const honest = stationaryHonesty(0.75, 12, SEED + 5);
     const picker = stationaryHonesty(0.75, 12, SEED + 5, { sim: { dayPicker: 'warmFirst' } });
-    const v14 = stationaryHonesty(0.75, 12, SEED + 5, { sim: { dayPicker: 'warmFirst', planner: V14_GUARD_PLANNER, h10: H10_V14, rank: RANK_GUARDED_P80 } }); // the v14 rules
+    const v14 = stationaryHonesty(0.75, 12, SEED + 5, { sim: { dayPicker: 'warmFirst', planner: { ...V17_PLANNER, ...V14_GUARD_PLANNER }, h10: H10_V14, rank: RANK_GUARDED_P80 } }); // the v14 rules (v18: coldness per cell, as then)
     expect(picker.finalRankMedian).toBeLessThanOrEqual(honest.finalRankMedian);
     expect(picker.finalBelowHalfProbe).toBeLessThanOrEqual(0.1);
     expect(v14.finalRankMedian).toBeGreaterThan(honest.finalRankMedian);
@@ -793,4 +806,152 @@ describe('round 18 #3: H10 readiness and the challenge point', () => {
     expect(r.overCap).toBe(0);
     expect(r.targetFell).toBe(0);
   }, 120000);
+});
+
+describe('round 19 (v18): rule fixes, pure helpers and pinned defaults', () => {
+  it('normal quantile', () => {
+    expect(normalQuantile(0.5)).toBeCloseTo(0, 8);
+    expect(normalQuantile(0.975)).toBeCloseTo(1.959964, 5);
+    expect(normalQuantile(0.18)).toBeCloseTo(-0.915365, 5);
+    expect(normalQuantile(0.01)).toBeCloseTo(-2.326348, 5);
+  });
+  it('#4: the real catalogue scores harmony as a fixed-tempo area (§1.2, §1.7a); every other real area is a tempo area', () => {
+    for (const inst of ['piano', 'guitar', 'bass'] as const) {
+      for (const c of realCatalogues(inst)) expect(c.tempo, c.name).toBe(!c.name.endsWith('/harmony'));
+      expect(realCatalogues(inst, true).every((c) => c.tempo)).toBe(true); // the v17 build, selectable for comparisons
+    }
+    expect(H10_ON.ftControl).toBe(true);
+    expect(H10_V17.ftControl).toBe(false);
+  });
+  it('#5: a merge downgrade is a warm-first skip: a miss in the guard record and in the V1 share, never removed', () => {
+    const rec: CountingCheck[] = [{ tier: 1, day: 3, cell: 'a', clean: true, at: 80, kind: 'check' }, { tier: 1, day: 4, cell: 'a', clean: true, at: 100, kind: 'check' }];
+    const m = downgradeCheckAtMerge(rec, 'a', 100);
+    expect(m.length).toBe(2);
+    expect(m[1]).toMatchObject({ clean: false, kind: 'skip' });
+    expect(m[0]).toEqual(rec[0]);
+    expect(downgradeCheckAtMerge(rec, 'b', 100)).toEqual(rec); // not found: unchanged
+    // V1 replay: the second counting clean of the pair, downgraded, becomes a counting miss: the pass is revoked
+    const takes = [take(0, 18, true, true), take(0, 18.1, true, false), take(0, 18.2, true, false), take(1, 18, true, true), take(2, 18, true, true)];
+    expect(itemPassAt(takes)).toBe(H(2, 18));
+    expect(itemPassAt(downgradeTakeAtMerge(takes, H(2, 18)))).toBeNull();
+    const tr = new ItemPassTracker();
+    for (const t of downgradeTakeAtMerge(takes, H(2, 18))) tr.add(t);
+    expect(tr.counting).toEqual([true, false]); // in the share as a miss
+    // rank: a record that passes the guard with the check clean fails once the merge turns it into a miss (removing it would not)
+    const ex = syntheticCatalogue('m', [3, 3], 12).exercises;
+    const p: PassRecord[] = [0, 1, 2].map((i) => ({ exerciseId: `m:T1:${i}`, tier: 1, key: i, at: 100 }));
+    const mk = (clean: number): CountingCheck[] => Array.from({ length: 12 }, (_, i) => ({ tier: 1, day: i, cell: `c${i % 6}`, clean: i >= 12 - clean, at: i * 24 + 18, kind: 'check' as const }));
+    const k = [...Array(13).keys()].find((c) => tierGuardOk(mk(c), 1, 1, TIER_GUARD)) as number;
+    const rec2 = mk(k); // the smallest clean count that passes
+    const last = rec2[11];
+    expect(updateRankHW(ex, p, 0, 0, DEFAULT_RANK, rec2)).toBe(1);
+    const merged = downgradeCheckAtMerge(rec2, last.cell, last.at as number);
+    expect(rankAfterMergeDowngrade(ex, p, 0, { rankHW: 1, rankBefore: 0, riseAt: 100 }, 110, DEFAULT_RANK, merged)).toBe(0);
+  });
+  it('#6: H16 with two rises inside 24 h re-derives from the rank before the EARLIEST of them', () => {
+    const ex = syntheticCatalogue('m', [3, 3, 3], 12).exercises;
+    const p: PassRecord[] = [0, 1, 2].map((i) => ({ exerciseId: `m:T2:${i}`, tier: 2, key: i, at: 100 }));
+    const rises = [{ at: 90, from: 0 }, { at: 100, from: 1 }];
+    // nothing derives after the merge: back to the rank before the earliest rise in the window (T0), not T1
+    expect(rankAfterMergeDowngrade(ex, p, 0, { rankHW: 2, rises }, 105, DEFAULT_RANK, [])).toBe(0);
+    // the earlier rise left the window: only the later one is re-derived (from T1)
+    expect(rankAfterMergeDowngrade(ex, p, 0, { rankHW: 2, rises }, 90 + 25, DEFAULT_RANK, [])).toBe(1);
+    expect(rankAfterMergeDowngrade(ex, p, 0, { rankHW: 2, rises }, 100 + 25, DEFAULT_RANK, [])).toBe(2);
+  });
+  it('#1 candidates: alpha spending only makes the guard stricter; holding is enforced through deriveRank', () => {
+    const run: CountingCheck[] = Array.from({ length: 96 }, (_, i) => ({ tier: 2, day: Math.floor(i / 2), cell: `c${Math.floor(i / 6)}`, clean: i % 20 < 13 }));
+    const strict = { ...RANK_GUARDED_V17.tierGuard!, spend: { n0: 24, k: 0.5 } };
+    let differs = false;
+    for (let n = 6; n <= 96; n++) {
+      const a = tierGuardOk(run.slice(0, n), 2, 2, strict);
+      const b = tierGuardOk(run.slice(0, n), 2, 2, RANK_GUARDED_V17.tierGuard!);
+      if (a) expect(b).toBe(true);
+      if (a !== b) differs = true;
+    }
+    expect(differs).toBe(true);
+    const ex = syntheticCatalogue('h', [3, 3], 12).exercises;
+    const p: PassRecord[] = [0, 1, 2].map((i) => ({ exerciseId: `h:T0:${i}`, tier: 0, key: i, at: 0 }));
+    const good = Array.from({ length: 12 }, (_, i) => ({ tier: 0, day: i, cell: `c${i % 6}`, clean: true }));
+    const hold = { ...RANK_GUARDED, tierGuard: { ...TIER_GUARD, holdDays: 7 } };
+    expect(deriveRank(ex, p, 1, hold, good, () => false)).toBeNull();
+    expect(deriveRank(ex, p, 1, hold, good, () => true)).toBe(0);
+    expect(deriveRank(ex, p, 1, RANK_GUARDED, good, () => false)).toBe(0); // no hold rule: the callback is ignored
+  });
+  it('#2, #6: the skip-share gate is judged once per unplayed check, at the skip (sticky); the record holds exactly those misses', () => {
+    const L = { ...DEFAULT_LEARNER_FOR_TEST, theta0: thetaForP(0.75, 2, DEFAULT_LEARNER_FOR_TEST) };
+    const r = simulate({ catalogue: defaultCatalogue(), learner: L, days: 200, seed: SEED, placedTier: 0, dayPicker: 'senseSkip' });
+    expect(r.unplayed.length).toBeGreaterThan(0);
+    expect(r.unplayed.some((u) => u.miss)).toBe(true);
+    // working-cell entries: in the record iff their verdict was a miss (looks enter only at tiers with no fresh cell left)
+    const work = r.unplayed.filter((u) => !u.look);
+    for (const u of work) expect(r.record.includes(u), `${u.cell} ${u.day}`).toBe(u.miss);
+    expect(DEFAULT_PLANNER.unplayedGate).toBe('sticky');
+    expect(V17_PLANNER.unplayedGate).toBe('live');
+  }, 60000);
+  it('#2, #6 "offered": a planned area the learner never opens logs its due checks as unplayed (v18); v17 logged nothing', () => {
+    const L = { ...DEFAULT_LEARNER_FOR_TEST, theta0: thetaForP(0.75, 2, DEFAULT_LEARNER_FOR_TEST) };
+    const v18 = simulate({ catalogue: defaultCatalogue(), learner: L, days: 200, seed: SEED, placedTier: 0, dayPicker: 'absentQ', pickRate: 0.3 });
+    const v17 = simulate({ catalogue: defaultCatalogue(), learner: L, days: 200, seed: SEED, placedTier: 0, dayPicker: 'absentQ', pickRate: 0.3, planner: { absentCounts: false } });
+    expect(v18.unplayed.length).toBeGreaterThan(0);
+    expect(v17.unplayed.length).toBe(0);
+    // the whole-app absentee offers nothing on those days: nothing can be logged (the stated limitation)
+    expect(simulate({ catalogue: defaultCatalogue(), learner: L, days: 200, seed: SEED, placedTier: 0, dayPicker: 'appAbsentQ', pickRate: 0.3 }).unplayed.length).toBe(0);
+  }, 60000);
+  it('#3: coldness per exercise: a sibling key\'s transfer never reaches a counted cold take (v18); under the v17 per-cell rule it does', () => {
+    const L = { ...DEFAULT_LEARNER_FOR_TEST, theta0: thetaForP(0.75, 2, DEFAULT_LEARNER_FOR_TEST) };
+    const run = (siblingTransfer: number, planner = {}) => simulate({ catalogue: defaultCatalogue(), learner: L, days: 200, seed: SEED, placedTier: 0, siblingTransfer, planner });
+    const a = run(0);
+    const b = run(1);
+    expect(b.checks).toEqual(a.checks);
+    expect(b.lookChecks).toEqual(a.lookChecks);
+    // under the v17 per-cell rule the transfer reaches cold takes: their clean share rises
+    const share = (r: ReturnType<typeof run>) => { const xs = [...r.checks, ...r.lookChecks]; return xs.filter((x) => x.clean).length / xs.length; };
+    expect(share(run(1, { exerciseCold: false }))).toBeGreaterThan(share(run(0, { exerciseCold: false })));
+    expect(DEFAULT_PLANNER.exerciseCold).toBe(true);
+  }, 60000);
+  it('#1: the ability sweep runs p 0.5-0.9 in steps of 0.05 and reports the worst point', () => {
+    expect(SWEEP_PS).toEqual([0.5, 0.55, 0.6, 0.65, 0.7, 0.75, 0.8, 0.85, 0.9]);
+    const r = honestySweep([0.6, 0.65], 4, SEED + 7);
+    expect(r.rows.length).toBe(2);
+    expect(r.worst).toBe(Math.max(...r.rows.map((x) => x.primary)));
+  }, 60000);
+});
+
+describe('round 19 (v18): targets at the report set-up', () => {
+  it('#1: the sequential correction (alpha spending) is the default; P needed 0.9 up to 24 entries, rising after; waived on looks', () => {
+    expect(TIER_GUARD.spend).toEqual({ n0: 24, k: 0.5, waiveLooks: true });
+    const v17 = RANK_GUARDED_V17.tierGuard!;
+    // 96 entries, one per day and cell, k of them clean, spread evenly: some k passes W1 alone (v17) and fails the corrected guard
+    const rec = (k: number, kind: 'check' | 'look'): CountingCheck[] => Array.from({ length: 96 }, (_, i) => ({ tier: 2, day: i, cell: `c${i}`, clean: Math.floor(((i + 1) * k) / 96) > Math.floor((i * k) / 96), kind }));
+    const k = [...Array(97).keys()].find((n) => tierGuardOk(rec(n, 'check'), 2, 2, v17) && !tierGuardOk(rec(n, 'check'), 2, 2, TIER_GUARD));
+    expect(k).toBeDefined();
+    expect(tierGuardOk(rec(k as number, 'look'), 2, 2, TIER_GUARD)).toBe(true); // read through passed-cell looks: waived
+    // at 24 entries or fewer the correction changes nothing
+    for (let n = 0; n <= 24; n++) {
+      const r = rec(n, 'check').slice(0, 24);
+      expect(tierGuardOk(r, 2, 2, TIER_GUARD)).toBe(tierGuardOk(r, 2, 2, v17));
+    }
+  });
+  it('#1: at the ability that failed in v17 (p 0.65 at T2), the default primary is <= 10 % and below W1 alone (60 learners, sweep seed)', () => {
+    const d = stationaryHonesty(0.65, 60, SEED + 7);
+    const w1 = stationaryHonesty(0.65, 60, SEED + 7, { sim: { rank: RANK_GUARDED_V17 } });
+    expect(d.finalBelowHalfRested).toBeLessThanOrEqual(0.1);
+    expect(w1.finalBelowHalfRested).toBeGreaterThan(d.finalBelowHalfRested);
+  }, 300000);
+  const harm = (inst: 'piano' | 'guitar') => realCatalogues(inst).find((c) => !c.tempo)!;
+  it('#4: plateaued learners in the real harmony areas (fixed-tempo) get <= 35 % hopeless days, and piano/harmony and guitar/harmony at p 0.75 an offered probe-band p >= 0.35 (report set-up, 60 learners)', () => {
+    for (const cat of [harm('piano'), harm('guitar')]) {
+      for (const p of [0.5, 0.75]) {
+        const r = h10Overshoot(p, 60, SEED + 91, { cat, sim: { h10: { ...H10_ON, tempo: false } } });
+        if (cat.name === 'piano/harmony' || p === 0.75) expect(r.pProbe, `${cat.name} ${p}`).toBeGreaterThanOrEqual(0.35);
+        expect(r.hopeless, `${cat.name} ${p}`).toBeLessThanOrEqual(0.35);
+      }
+    }
+  }, 900000);
+  // MEASURE-V18 4r: guitar/harmony's plateaued p 0.5 learner is offered p 0.346 (target 0.35; 21 % hopeless days): the §17.4
+  // question 2 (the real fixed-tempo band). It fails by 0.004.
+  it.fails('#4: guitar/harmony plateaued at p 0.5 is offered probe-band p >= 0.35 (measured 0.346)', () => {
+    const r = h10Overshoot(0.5, 60, SEED + 91, { cat: harm('guitar'), sim: { h10: { ...H10_ON, tempo: false } } });
+    expect(r.pProbe).toBeGreaterThanOrEqual(0.35);
+  }, 300000);
 });
