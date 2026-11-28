@@ -289,7 +289,10 @@ export function NoteStaff({ spells, touch, notes, chord, keyPc, labels, clef = '
       const two = !chord && !!vox?.some((v) => v === 2);
       const vOf = (i: number): 1 | 2 => (two && vox?.[i] === 2 ? 2 : 1);
       // the width follows the columns: two voices share a column where they start together
-      const n = chord ? 1 : two && durs ? onsetColumns(durs, notes.map((_, i) => vOf(i))) : notes.length;
+      // a grace note takes a column of its own (as DrillTake's denseOnPhone counts it): without it a bar of graced quarters
+      // was laid out in the 220-unit minimum and blown up on a phone (heads ~13 px, each line ~120 px tall)
+      const graceCols = chord ? 0 : (graces ?? []).reduce((a, g, i) => a + (g?.length && !rests?.[i] ? g.length : 0), 0);
+      const n = (chord ? 1 : two && durs ? onsetColumns(durs, notes.map((_, i) => vOf(i))) : notes.length) + graceCols;
       let width = Math.max(220, 90 + n * spacing, minWidth ?? 0);
       const renderer = new VF.Renderer(el, VF.Renderer.Backends.SVG);
       renderer.resize(width, 120);

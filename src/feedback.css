@@ -302,10 +302,12 @@ html[data-motion='reduced'] .dn-cue-ring { opacity: 1; }
    the pager, inside the score box with no inner scroll */
 /* (the staves are cropped to their music and one bar a system on a phone, so the cap no longer shrinks the heads) */
 .drills-screen[data-drills='run'] .drill-staff.ht .note-staff svg { max-height: 120px; }
-/* the system spends the screen's width: the page's second gutter and the card's inner padding go (one 16 px gutter left) */
+/* the system spends the screen's width: the page's second gutter and the card's inner padding go (one 16 px gutter left).
+   One staff with grace notes too: its lines are laid out ~280 units wide (a grace is a column) and need the same width
+   for heads of 9 px (fingers-9's acciaccatura). */
 @media (max-width: 399px) {
-  .drills-screen[data-drills='run'] .drill-staff.ht { margin-inline: -14px; }
-  .drills-screen[data-drills='run'] .drill-staff.ht .note-staff { padding-inline: 3px; }
+  .drills-screen[data-drills='run'] :is(.drill-staff.ht, .drill-staff.graced) { margin-inline: -14px; }
+  .drills-screen[data-drills='run'] :is(.drill-staff.ht, .drill-staff.graced) .note-staff { padding-inline: 3px; }
 }
 .drills-screen[data-drills='run'] .drill-staff.ht { gap: 4px; }
 .drills-screen[data-drills='run'] .drill-staff.ht .tab-pager { min-height: 36px; }

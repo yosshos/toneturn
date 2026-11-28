@@ -123,9 +123,20 @@ export function denseOnPhone(drill: Drill, bar: number): boolean {
  * and too tall), down to 13 for a bar of sixteenths. Columns = distinct onsets (two voices starting together share one).
  */
 export const HT_UNITS = 300;
-export function htSpacing(items: { at: number }[]): number {
-  const cols = new Set(items.map((x) => Math.round(x.at * 1000))).size;
+/** Grace notes on a line's items: each takes a column of its own (NoteStaff draws them so). */
+const graceColsOf = (items: { n?: { graces?: unknown[] } | null }[]): number => items.reduce((a, x) => a + (x.n?.graces?.length ?? 0), 0);
+export function htSpacing(items: { at: number; n?: { graces?: unknown[] } | null }[]): number {
+  const cols = new Set(items.map((x) => Math.round(x.at * 1000))).size + graceColsOf(items);
   return Math.max(13, Math.min(210, Math.floor((HT_UNITS - 90) / Math.max(1, cols))));
+}
+/**
+ * One staff on a phone with grace notes, `cols` columns in its widest line (a grace is a column): the spacing that keeps
+ * the line ~280 units wide (heads ≥ 9 px in the ~255 px score card at 320 px), as hands together does for its systems;
+ * never wider apart than a plain line (32), never tighter than 22 (the small graces still need the room).
+ */
+export const GRACE_UNITS = 280;
+export function graceSpacing(cols: number): number {
+  return Math.max(22, Math.min(32, Math.floor((GRACE_UNITS - 90) / Math.max(1, cols))));
 }
 
 /** A bass drill (bass course, the old g-bass family, or a bass custom drill). */
@@ -420,7 +431,11 @@ export function DrillStaff({ drill, fingering = false, result, beat = -1, upTo, 
   // Owner 2026-11-28 (the cursor must always be on the note due): a run longer than 8 bars (a chromatic scale over 3
   // octaves, 4 octaves in 8ths) is paged too — it used to show only its first 8 bars, so its last notes were never drawn.
   const long8 = longerThan8Bars(drill);
-  const paged = bass || !!drill.paged || ht || long8;
+  // A one-staff run with grace notes drawn one bar a line on a phone (a grace takes a column, so a bar of graced quarters
+  // is "dense"): its four lines filled the 46vh score box and pushed Play off the screen (fingers-9's acciaccatura,
+  // 79 px) — paged two lines at a time, like a long run.
+  const graceRun = !bass && !ht && phone() && drill.notes.some((n) => n.graces?.length) && denseOnPhone(drill, drill.meter || 4);
+  const paged = bass || !!drill.paged || ht || long8 || graceRun;
   // Owner 2026-11-20 (desktop): one system at a time hid the next line, so the cursor jumped to music never seen —
   // a phone keeps one system (one screen), a wide screen shows the next one too (faded, the look-ahead).
   const winSize = ht && phone() ? 1 : 2;
@@ -475,7 +490,14 @@ export function DrillStaff({ drill, fingering = false, result, beat = -1, upTo, 
     }
     // A short last line (one bar, a held note) is drawn at the same scale as the others: every line of a staff gets at
     // least the widest line's natural width, so the SVG is not stretched to the full width (a 1-bar line came out huge).
-    const evenW = !htPhone && lines.filter(Boolean).length > 1 ? 90 + Math.max(...lines.map((l) => l?.length ?? 0)) * (phone() ? 32 : 44) : undefined;
+    // A grace note takes a column (NoteStaff draws it so). One staff on a phone with graces: every line at the spacing
+    // of the widest one (graceSpacing), cropped to the drawn music like a hands-together system — a bar of graced
+    // quarters used to come out ~120 px tall (fingers-9's acciaccatura).
+    const cols = (l?: typeof all) => (l ?? []).reduce((a, n) => a + 1 + (n.graces?.length ?? 0), 0);
+    const maxCols = Math.max(0, ...lines.map(cols));
+    const graced = !htPhone && phone() && all.some((n) => n.graces?.length);
+    const sp = htPhone ? 0 : graced ? graceSpacing(maxCols) : phone() ? 32 : 44;
+    const evenW = !htPhone && lines.filter(Boolean).length > 1 ? 90 + maxCols * sp : undefined;
     return lines.map((xs, li) => {
       if (!xs || (windowed && !playing && (li < win.from || li >= win.from + winSize))) return null;
       const fing = fingering && xs.some((n) => n.finger);
@@ -509,9 +531,9 @@ export function DrillStaff({ drill, fingering = false, result, beat = -1, upTo, 
           extras={exIdx?.length ? exIdx : undefined}
           now={now}
           ahead={ahead}
-          spacing={htPhone ? htSpacing(items) : phone() ? 32 : 44}
+          spacing={htPhone ? htSpacing(items) : sp}
           minWidth={(lineItems.set(`${clef}${li}`, items.length), sysWidth?.(li) ?? evenW)}
-          fit={htPhone}
+          fit={htPhone || graced}
           key={`${clef}${li}`}
           notes={items.map((x) => (x.n ? x.n.pitch + shift : (x.p ?? 71)))}
           rests={items.map((x) => !x.n && x.p === undefined)}
@@ -567,7 +589,7 @@ export function DrillStaff({ drill, fingering = false, result, beat = -1, upTo, 
     box.scrollTop = Math.max(0, Math.min(y, box.scrollHeight - box.clientHeight));
   });
   return (
-    <div ref={boxRef} className={`drill-staff ${ht ? 'ht' : ''} ${playing ? 'following' : ''}`} data-now-beat={playing ? beat.toFixed(3) : undefined} data-last-onset={drill.notes.length ? Math.max(...drill.notes.map((n) => n.beat)) : 0} data-clef={rhClef} data-hands-together={ht ? 1 : undefined}>
+    <div ref={boxRef} className={`drill-staff ${ht ? 'ht' : ''} ${!ht && phone() && drill.notes.some((n) => n.graces?.length) ? 'graced' : ''} ${playing ? 'following' : ''}`} data-now-beat={playing ? beat.toFixed(3) : undefined} data-last-onset={drill.notes.length ? Math.max(...drill.notes.map((n) => n.beat)) : 0} data-clef={rhClef} data-hands-together={ht ? 1 : undefined}>
       {/* Slice 8: the chords over the staff in the shared chart (compact: four bars a row, the bar being played lit). */}
       {drill.chart && !paged && <ChordChart cells={drill.chart.map((c, i) => ({ chord: c, ...(!result && roles?.[i]?.length ? { dots: roles[i] } : {}) }))} meter={drill.meter || 4} beat={result ? -1 : beat} size="compact" maxRows={2} lang={lang} attrs={{ 'data-song-chart': drill.chart.length }} />}
       {drill.chart &&
