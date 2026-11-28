@@ -6,7 +6,7 @@ import { MAELZEL } from '../drills/stages';
 
 /** ♩ at note value `per` (notes per beat) ↔ notes per second. */
 export const npsOf = (bpm: number, per: number): number => (bpm * per) / 60;
-export const bpmOf = (nps: number, per: number): number => (nps * 60) / per;
+export const bpmOf = (nps: number, per: number): number => Math.round(((nps * 60) / per) * 1e6) / 1e6;
 
 /** The highest Maelzel mark at least 2 ♩ below `bpm` (one mark below; for a mark itself, the previous mark). */
 export function markBelow(bpm: number): number | undefined {
