@@ -16,8 +16,8 @@ import { newItem, wholeBpm } from './ladder';
 import { itemTargetBpm } from './plan';
 import { bestCleanNps, CLOSING_MIN, comfortKey, comfortNps, FRESH_NPS, kindClean, kindOf, kindPlayed, lastCleanNps, MAELZEL, markStage, markUp, passedElsewhere, playOf, SHARE, snapDown, snapNear, stageDrill, stagePassed, stepCap, stretchTarget, subDrill, targetNps, upLimit, withStage, type StageInfo } from './stages';
 import { line, PHRASES, tempoText, type CoachLine, type LinePart, type PhraseId, type T2 } from './coachPhrases';
-import type { CoachBackground, CoachNext, CoachState, CoachTake, FreeOk } from './coach';
-import { easyTake } from './coach';
+import type { CoachBackground, CoachNext, CoachState, CoachTake, FreeOk, ThinClick } from './coach';
+import { easyTake, thinLadder, thinnable, thinSay, withThin } from './coach';
 import { CROSS_RHYTHM_BRIEF, CROSS_RHYTHM_FROM_TIER, hasTripletOnsets, isCrossRhythm } from './crossRhythm';
 
 type Order = DrillSettings['keyOrder'];
@@ -211,6 +211,31 @@ export function chalTarget(at: number, ceil: number): number {
   if (ceil > at * (1 + jump * 0.7)) return (at + ceil) / 2;
   return at * (1 + jump);
 }
+/**
+ * Owner 2026-11-29: the click thins at the target. Once a speed item's climb reaches its target with a clean take, the
+ * next takes on that item hold the target and thin the click instead (coach.ts's ladders: all → 1&3 → 2&4 → 1 → a bar
+ * on / a bar off; 2&4 first when jazz is the main style), one step per clean take; a miss steps back one level; another
+ * item enters one level below the one reached; the teacher's "!" (exact) never thins; the probe, free time, hands apart,
+ * warm-ups, reviews and the closing keep the full click; only `thinnable` drills thin. The ladder done (the bar-off take
+ * clean), the item moves on as it did at its target. The count-in stays full (timeline.ts clickPlan).
+ */
+export const CLICK_PHRASE: Record<ThinClick, PhraseId> = { all: 'clickAll', '13': 'click13', '24': 'click24', one: 'clickOne', gap: 'clickGap' };
+/** The spoken click line, as coach.ts says it (thinSay), sentence-cased: the recorded phrase's text. */
+export const clickLine = (k: ThinClick): T2 => {
+  const s = thinSay(k);
+  const cap = (x: string) => `${x[0].toUpperCase()}${x.slice(1)}.`;
+  return { en: cap(s.en), he: `${s.he}.` };
+};
+/**
+ * The owner's rule "every clean take raises the next one" (2026-11-26), extended 2026-11-29: a raise is the tempo up, OR
+ * the click thinner at the target — the same tempo, a later step of the thin ladder (`jazz`: the jazz order).
+ */
+export function isRaise(a: { nps: number; thin?: ThinClick }, b: { nps: number; thin?: ThinClick }, jazz = false): boolean {
+  if (b.nps > a.nps + 1e-9) return true;
+  const lad = thinLadder(jazz ? { lv: 0, run: 0, jazz: true } : undefined);
+  return Math.abs(b.nps - a.nps) <= 1e-6 && lad.indexOf(b.thin ?? 'all') > lad.indexOf(a.thin ?? 'all');
+}
+
 export const CHAL_GAP = 6;
 export const CHAL_P = 1 / 3;
 export const CHAL_SURE = 4;
@@ -265,6 +290,14 @@ function takeDrill(fam: FamilyDef, c: CoachState): Drill {
   const l = lv(fam, c);
   const h = c.ks!.sep[0];
   return h ? stageDrill({ ...l, specs: [{ ...l.specs[c.spec], hands: h }] }, 0) : stageDrill(l, c.spec);
+}
+
+/** The click level of the take now (CLICK_PHRASE): the item's level while it holds its target, else 0 (every beat). */
+function thinAt(c: CoachState, d: Drill): number {
+  const ks = c.ks!;
+  const t = c.thin;
+  if (!t?.hold || t.id !== d.itemId || ks.probe || ks.free || ks.sep.length || ks.warmLeft > 0 || ks.closing || !thinnable(d)) return 0;
+  return Math.max(0, Math.min(thinLadder(t).length - 1, t.lv));
 }
 
 /**
@@ -337,6 +370,8 @@ function enter(fam: FamilyDef, c: CoachState, step: number, items: Record<string
   const ks = c.ks!;
   c.step = step;
   c.spec = spec;
+  // another stage or item: the click is full again (the level reached stays: the next item enters one below it)
+  if (c.thin?.hold) c.thin = { ...c.thin, hold: false };
   const l = lv(fam, c);
   c.keys = [l.keys === 'major' || l.keys === 'minor' ? 0 : l.keys[0]];
   c.keyIdx = 0;
@@ -387,6 +422,7 @@ function enter(fam: FamilyDef, c: CoachState, step: number, items: Record<string
 function switchSpec(fam: FamilyDef, c: CoachState, spec: number, items: Record<string, ItemState>): void {
   const ks = c.ks!;
   c.spec = spec;
+  if (c.thin?.hold) c.thin = { ...c.thin, hold: false };
   const l = lv(fam, c);
   const d = stageDrill(l, spec);
   ks.target = targetNps(l, d);
@@ -572,6 +608,8 @@ export function ksStart(fam: FamilyDef, items: Record<string, ItemState>, now: n
     carry: 0,
     probe: null,
     minutes: bg.minutes && bg.minutes > 0 ? bg.minutes : KS_MINUTES,
+    // owner 2026-11-29: the click thins at the target (CLICK_PHRASE); a teacher's "!" (exact) keeps the full click
+    ...(bg.exact ? {} : { thin: { lv: 0, run: 0, ...(bg.jazz ? { jazz: true } : {}) } }),
     ks: {
       comfort: {},
       scaleComfort: 0,
@@ -640,8 +678,12 @@ export function ksTake(fam: FamilyDef, c: CoachState, _items: Record<string, Ite
   const ks = c.ks!;
   const level = lv(fam, c);
   const s = inf(level);
-  const drill = takeDrill(fam, c);
-  const base = { drill, level, demo: c.demo && c.spec === 0, kind: 'main' as const, spec: c.spec, stageInfo: s, ...(ks.probe ? { probe: true } : {}), ...(ks.chal?.pending ? { challenge: true } : {}) };
+  const drill0 = takeDrill(fam, c);
+  // owner 2026-11-29: at the target, the click level reached on this item (none on the probe, free time, hands apart)
+  const tl = thinAt(c, drill0);
+  const k = tl > 0 ? thinLadder(c.thin)[tl] : null;
+  const drill = k ? withThin(drill0, k) : drill0;
+  const base = { drill, level, demo: c.demo && c.spec === 0, kind: 'main' as const, spec: c.spec, stageInfo: s, ...(ks.probe ? { probe: true } : {}), ...(ks.chal?.pending ? { challenge: true } : {}), ...(k ? { thin: k, held: true } : {}) };
   if (ks.free && freeOk(drill) && hasRubato(drill)) return { ...base, stage: 'free', bpm: drill.startBpm };
   const nps = npsOf(ks.bpm, ks.per);
   // the item's own ♩ (what the ladder logs): whole, but never rounded out of the pass band (wholeBpm)
@@ -835,6 +877,75 @@ export function ksAfter(fam: FamilyDef, c0: CoachState, take: CoachTake, m: Take
     if (s.code !== 'run' && !ks.passed.includes(baseId(level))) ks.passed.push(baseId(level));
     ks.visitPassed.push(s.long);
     nextStage();
+  };
+  /** A speed item at its target (after its thin ladder, when the click thinned): the next item / stage, as before. */
+  const reachDone = (sayTarget: boolean): void => {
+    const tgt: LinePart[] = sayTarget ? ['target'] : [];
+    if (rotating) {
+      ks.itemDone.push(d.itemId);
+      const rest = level.specs.map((_, k) => k).filter((k) => !ks.itemDone.includes(stageDrill(level, k).itemId));
+      if (!rest.length) {
+        dir = tgt;
+        ks.visitPassed.push(s.long);
+        nextStage();
+      } else {
+        const from = c.spec;
+        switchSpec(fam, c, rest.find((k) => k > c.spec) ?? rest[0], items);
+        dir = [...tgt, ...itemSwitch(level, from, c.spec)];
+        tempo = true;
+      }
+      return;
+    }
+    dir = tgt;
+    specPassed();
+    if (sayTarget && !leave && dir[0] !== 'target') dir = ['target', ...dir];
+  };
+  /**
+   * Owner 2026-11-29 (CLICK_PHRASE): the target reached with a clean take — the item stays at this tempo with the click
+   * one level thinner (another item enters one below the level reached); false: it moves on as before (no thinning here,
+   * a drill that can't thin, a teacher's "!", the closing, a review, a probe, or the takes on this tempo used up).
+   */
+  const thinStart = (): boolean => {
+    const t = c.thin;
+    if (!t || s.closing || ks.closing || ks.review || ks.warmLeft > 0 || take.probe || ks.stepTakes >= STEP_TAKES || !thinnable(stageDrill(level, c.spec))) return false;
+    const lad = thinLadder(t);
+    const ent = Math.max(1, Math.min(lad.length - 1, t.id === d.itemId ? t.lv : t.lv - 1));
+    c.thin = { ...t, id: d.itemId, lv: ent, run: 0, hold: true };
+    // the stage is reached: saved on the item now (the thin takes are extra; a visit that ends meanwhile keeps the pass)
+    if (s.code !== 'run') saveMark(withStage(items[d.itemId] ?? newItem(d), s.code));
+    dir = ['target', 'sameTempo', CLICK_PHRASE[lad[ent]]];
+    return true;
+  };
+  /** A take at the target with the click thinned: clean → one level thinner (the raise), a miss → one level back,
+   *  "almost" holds; the ladder done, a miss at the full click, or the takes on this tempo used up → on, as at the target. */
+  const thinTake = (at: number, here: Pulse): void => {
+    const t = c.thin!;
+    const lad = thinLadder(t);
+    const out = ks.stepTakes >= STEP_TAKES;
+    const done = () => {
+      c.thin = { ...t, hold: false };
+      reachDone(false);
+      // the click comes back on every beat: said (a thinned take just ended)
+      if (t.lv > 0 && !dir.includes('clickAll')) dir = ['clickAll', ...dir];
+    };
+    if (clean) {
+      ks.bad = 0;
+      ks.almost = 0;
+      ks.good = here;
+      ks.best = Math.max(ks.best, at);
+      if (t.lv + 1 < lad.length && !out) {
+        c.thin = { ...t, lv: t.lv + 1, run: 0 };
+        dir = ['sameTempo', CLICK_PHRASE[lad[t.lv + 1]]];
+      } else done();
+      return;
+    }
+    if (out || (verdict === 'miss' && t.lv === 0)) return done();
+    if (verdict === 'almost') {
+      dir = ['hold'];
+      return;
+    }
+    c.thin = { ...t, lv: t.lv - 1, run: 0 };
+    dir = [CLICK_PHRASE[lad[t.lv - 1]]];
   };
   /** Today's limit on this stage (§3.8, #3): the stage stays open (it resumes next session); the visit moves on. */
   const limit = (bpm: number | null) => {
@@ -1041,7 +1152,10 @@ export function ksAfter(fam: FamilyDef, c0: CoachState, take: CoachTake, m: Take
       ks.sessionBest = Math.max(ks.sessionBest, at);
       ks.lastGood[d.itemId] = here;
     }
-    if (ks.warmLeft > 0) {
+    if (c.thin?.hold && c.thin.id === d.itemId && s.kind === 'speed' && ks.warmLeft === 0 && !ks.closing) {
+      // owner 2026-11-29: the item holds its target, the click thins
+      thinTake(at, here);
+    } else if (ks.warmLeft > 0) {
       // a known rung's warm-up, a review: two takes, then the next open stage (or on)
       ks.warmLeft--;
       if (clean) ks.best = Math.max(ks.best, at);
@@ -1105,23 +1219,10 @@ export function ksAfter(fam: FamilyDef, c0: CoachState, take: CoachTake, m: Take
           switchSpec(fam, c, (c.spec + 1) % level.specs.length, items);
           dir = itemSwitch(level, from, c.spec);
           tempo = true;
-        } else if (rotating && (here.bpm >= targetBpm || at >= ks.target - 1e-6)) {
-          ks.itemDone.push(d.itemId);
-          const rest = level.specs.map((_, k) => k).filter((k) => !ks.itemDone.includes(stageDrill(level, k).itemId));
-          if (!rest.length) {
-            dir = ['target'];
-            ks.visitPassed.push(s.long);
-            nextStage();
-          } else {
-            const from = c.spec;
-            switchSpec(fam, c, rest.find((k) => k > c.spec) ?? rest[0], items);
-            dir = ['target', ...itemSwitch(level, from, c.spec)];
-            tempo = true;
-          }
+        } else if ((here.bpm >= targetBpm || at >= ks.target - 1e-6) && thinStart()) {
+          // owner 2026-11-29: the target holds, the click thins (the raise is the thinner click)
         } else if (here.bpm >= targetBpm || at >= ks.target - 1e-6) {
-          dir = ['target'];
-          specPassed();
-          if (!leave && dir[0] !== 'target') dir = ['target', ...dir];
+          reachDone(true);
         } else {
           // owner 2026-11-27 (SPEC-CLIMB-SYNC §1): one graded step for every stage - how clean, from what speed, near the
           // best / a ceiling / the target, after today's climb
@@ -1202,7 +1303,8 @@ export function ksAfter(fam: FamilyDef, c0: CoachState, take: CoachTake, m: Take
    *  challenge well above the climb — never on a new stage, the probe, free time, hands apart, a review or the closing. */
   function maybeChallenge(): void {
     const ch = ks.chal;
-    if (!ch || take.stage !== null || !clean || ks.probe || ks.free || ks.sep.length || ks.warmLeft > 0 || ks.review || ks.closing || newStage) return;
+    // nor while an item holds its target with the click thinning (owner 2026-11-29: no climb past the target)
+    if (!ch || take.stage !== null || !clean || ks.probe || ks.free || ks.sep.length || ks.warmLeft > 0 || ks.review || ks.closing || newStage || c.thin?.hold) return;
     const l = lv(fam, c);
     const s1 = inf(l);
     if (s1.code === 'run' || l !== take.level || c.spec !== take.spec || take.probe || ch.pending) return;
@@ -1245,7 +1347,7 @@ export function ksAfter(fam: FamilyDef, c0: CoachState, take: CoachTake, m: Take
   const verdictLine = line(headX ?? head);
   const lim = limitLine ? join(limitLine, extra ? line(extra) : null) : extra ? line(extra) : null;
   // B3: leaving a rung never says "faster" / "again" first — only the verdict, the limit, the target
-  const keptDir = dir.filter((p) => p === 'target' || p === 'known');
+  const keptDir = dir.filter((p) => p === 'target' || p === 'known' || p === 'clickAll');
 
   // the closing ends the session (B1): its stage passed, at today's limit, its review done, or the time is up
   if (timeUp || (ks.closing && leave)) {

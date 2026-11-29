@@ -14,7 +14,8 @@ import { bandOfBpm, thresholds } from '../src/engine/drills/analyze';
 import { withCeiling } from '../src/engine/drills/itemStatus';
 import { DEFAULT_DRILL_SETTINGS, type ItemState, type TakeMetrics } from '../src/engine/drills/types';
 import { keySessionLadder, MAELZEL, stepCap, subDrill, stagePassed } from '../src/engine/drills/stages';
-import { chalDraw, chalTarget, gradedUp } from '../src/engine/drills/keyCoach';
+import { chalDraw, chalTarget, gradedUp, isRaise } from '../src/engine/drills/keyCoach';
+import type { ThinClick } from '../src/engine/drills/coach';
 import { generate } from '../src/engine/drills/generate';
 import type { DrillSpec } from '../src/engine/drills/types';
 import type { FamilyDef } from '../src/engine/drills/generate';
@@ -54,6 +55,8 @@ interface Row {
   chal: boolean;
   item: string;
   sayHe: string;
+  /** The click of the take (owner 2026-11-29: it thins at the target). */
+  click: ThinClick;
 }
 
 function run(opts: { tier: number; player: Player; minutes?: number; items?: Record<string, ItemState>; maxTakes?: number; now?: number; root?: number }) {
@@ -84,7 +87,7 @@ function run(opts: { tier: number; player: Player; minutes?: number; items?: Rec
     }
     if (nx.ceiling && items[nx.ceiling.itemId]) items[nx.ceiling.itemId] = withCeiling(items[nx.ceiling.itemId], nx.ceiling.bpm, '2026-11-25');
     const sp = d.spec as { hands: string; octaves?: number; motion?: string };
-    rows.push({ n, min: (now - now0) / 60000, visit: s.visit, rung: s.rung, code: s.code, kind: s.kind, hands: sp.hands, oct: String(sp.octaves ?? (d.spec.family === 'k-sharm' ? 2 : '-')), motion: sp.motion ?? 'parallel', per: t.stage === 'free' ? null : (t.play?.per ?? null), bpm: t.stage === 'free' ? null : (t.play?.bpm ?? t.bpm), nps: t.stage === 'free' ? 0 : (t.nps ?? 0), grade: g, said: (nx.line.say ?? []).join(' '), line: nx.line.en, probe, closing: !!s.closing, ckey: `${d.spec.family}:${d.spec.kind}:${d.spec.hands}`, chal: !!t.challenge, item: d.itemId, sayHe: (nx.line.sayHe ?? []).join(' ') });
+    rows.push({ n, min: (now - now0) / 60000, visit: s.visit, rung: s.rung, code: s.code, kind: s.kind, hands: sp.hands, oct: String(sp.octaves ?? (d.spec.family === 'k-sharm' ? 2 : '-')), motion: sp.motion ?? 'parallel', per: t.stage === 'free' ? null : (t.play?.per ?? null), bpm: t.stage === 'free' ? null : (t.play?.bpm ?? t.bpm), nps: t.stage === 'free' ? 0 : (t.nps ?? 0), grade: g, said: (nx.line.say ?? []).join(' '), line: nx.line.en, probe, closing: !!s.closing, ckey: `${d.spec.family}:${d.spec.kind}:${d.spec.hands}`, chal: !!t.challenge, item: d.itemId, sayHe: (nx.line.sayHe ?? []).join(' '), click: t.thin ?? 'all' });
     c = nx.state;
     if (nx.end) {
       ended = true;
@@ -140,7 +143,8 @@ describe('key session 2: the simulator', () => {
     const a6 = scale.filter((r) => r.code === 'A-6');
     expect(a6.length).toBeGreaterThanOrEqual(2);
     expect(a6[a6.length - 1].nps).toBeGreaterThan(a6[0].nps);
-    const pers = a6.filter((r) => !r.chal).map((r) => r.per).filter((p) => p === 2 || p === 3);
+    // (owner 2026-11-29: the takes at the target with a thinner click hold its note value - they are not the climb)
+    const pers = a6.filter((r) => !r.chal && r.click === 'all').map((r) => r.per).filter((p) => p === 2 || p === 3);
     for (let i = 1; i < pers.length; i++) expect(pers[i]).not.toBe(pers[i - 1]);
     // then the harmonised rung, from its probe at B-3
     expect(rows[firstOther].code).toBe('B-3');
@@ -421,6 +425,8 @@ describe('key session: owner 2026-11-26 (the same thing three days at ♪54)', (
     expect(startOf(three)).toBeGreaterThan(startOf(two));
   });
 
+  // The owner's rule "every clean take raises the next one" — extended 2026-11-29 (keyCoach.ts isRaise): a raise is the
+  // tempo up OR the click thinner at the target (the same tempo, the next step of the thin ladder). Nothing else changed.
   it('every clean take raises the next one (at most one metronome mark, ≤ 10 %), and no stage asks for the same take twice', () => {
     const { rows } = run({ tier: 0, player: tight, maxTakes: 12 });
     const pulsed = rows.filter((r) => r.nps > 0);
@@ -512,7 +518,8 @@ describe('fast tempi (spec review 2026-11-28): a clean take is never followed by
         const [a, b] = [p[k - 1], p[k]];
         if (a.item !== b.item || a.code !== b.code || a.kind !== 'speed' || a.chal || b.chal || a.closing !== b.closing || a.probe) continue;
         if ((a.bpm ?? 0) >= MAELZEL[MAELZEL.length - 1] || /Target reached|best for now/i.test(a.line + a.said)) continue;
-        if (b.nps <= a.nps + 1e-9) held.push(`day ${day} #${b.n} ${b.code} ♩${a.bpm}/${a.per} → ♩${b.bpm}/${b.per} "${a.said}"`);
+        // raise = tempo up OR click thinner at the target (owner 2026-11-29, isRaise): a thinned take is not a stall
+        if (!isRaise({ nps: a.nps, thin: a.click }, { nps: b.nps, thin: b.click })) held.push(`day ${day} #${b.n} ${b.code} ♩${a.bpm}/${a.per} → ♩${b.bpm}/${b.per} "${a.said}"`);
       }
     }
     expect(held).toEqual([]);
