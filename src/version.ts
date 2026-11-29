@@ -18,6 +18,12 @@ export interface ChangeEntry {
 /** Newest first. Keep entries short and player-facing. */
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.147.1',
+    date: '2026-11-29',
+    en: ['Key sessions flow better: thirds and other double-note exercises get a hands-together step, a fast four-octave scale no longer speeds up the two-octave one, the coach says why the octaves grew, early levels no longer put three-note figures in triplets, and ii–V–I by ear starts with plain triads before inversions and voicings'],
+    he: ['הסשן בסולם זורם טוב יותר: לטרצות ולתרגילי צלילים כפולים יש שלב בשתי ידיים יחד, סולם מהיר בארבע אוקטבות כבר לא מאיץ את הסולם בשתי אוקטבות, המאמן אומר למה נוספו אוקטבות, ברמות המוקדמות דמויות של שלושה צלילים כבר לא מנוגנות בטריולות, ו־ii–V–I מהאוזן מתחיל במשולשים פשוטים לפני היפוכים וקולות ג׳אז'],
+  },
+  {
     version: '0.147.0',
     date: '2026-11-29',
     en: ['Progress shows your real practice: session minutes are counted in full, minutes add up across your devices, each area shows its grade and the way to the next, and the key cards show clean takes, minutes and best tempo'],
