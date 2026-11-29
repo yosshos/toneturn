@@ -18,6 +18,12 @@ export interface ChangeEntry {
 /** Newest first. Keep entries short and player-facing. */
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.150.0',
+    date: '2026-11-29',
+    en: ['When you play a clean version of a different exercise (contrary instead of parallel, another key), the app tells you what you played, does not count it as a miss, and credits it to the exercise you played', 'Account at the top of the menu: switch account or sign out in one tap', 'One language button that lists every language'],
+    he: ['כשמנגנים בצורה נקייה גרסה אחרת של התרגיל (נגדית במקום מקבילה, סולם אחר), האפליקציה אומרת מה ניגנתם, לא רושמת כישלון, וזוקפת את הנגינה לתרגיל שניגנתם', 'החשבון בראש התפריט: החלפת חשבון או התנתקות בלחיצה אחת', 'כפתור שפה אחד עם כל השפות'],
+  },
+  {
     version: '0.149.1',
     date: '2026-11-29',
     en: ['Calibration accounts: up to three short "you played X?" questions at the end of a session, never mid-run'],
