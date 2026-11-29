@@ -141,8 +141,14 @@ function run(x: DiagInput, now: () => number, t0: number): Omit<DiagResult, 'ms'
       wv: { c: f.case, cls: f.cls, to: f.to, dI: f.dI, dC: f.dC, e: f.e, conf: f.conf, shown: false, src: x.src, ...(f.shadowOnly ? { micShadow: true as const } : {}) },
     };
   }
+  const cap = x.capMs ?? GATE.CAP_MS;
+  const timedOut = (): Omit<DiagResult, 'ms'> => ({ wvN: { c: 'previous-item', to: x.drill.itemId, dI: n.dI ?? 1, dC: 1, e: 0, gate: 'timeout' } });
+  // §3.5 (review note 2): the notes matcher ran out of time — the take is a timeout; the rhythm matcher never fires on it
+  if (n.near?.gate === 'timeout') return { wvN: { c: n.near.case, to: n.near.to, dI: n.near.dI, dC: n.near.dC, e: n.near.e, gate: 'timeout' } };
   // the rhythm matcher (timed takes with a beat), on every site
   const r = matchRhythm({ takeDrill, played: x.played, verdict: x.verdict, src: x.src, clickBpm: x.clickBpm, timed: x.timed, aI: n.aI, dI: n.dI, d4 });
+  // a rhythm fire computed past the hard cap is dropped too (logged as a timeout)
+  if (r && now() - t0 > cap) return timedOut();
   if (r) {
     const to = `${x.drill.itemId}~${r.case}`;
     return {
@@ -151,7 +157,7 @@ function run(x: DiagInput, now: () => number, t0: number): Omit<DiagResult, 'ms'
     };
   }
   if (n.near) return { wvN: { c: n.near.case, to: n.near.to, dI: n.near.dI, dC: n.near.dC, e: n.near.e, gate: n.near.gate }, nearShort: n.near.short, ...(n.near.line ? { nearLine: lineFor(n.near.line) } : {}) };
-  if (now() - t0 > (x.capMs ?? GATE.CAP_MS)) return { wvN: { c: 'previous-item', to: x.drill.itemId, dI: n.dI ?? 1, dC: 1, e: 0, gate: 'timeout' } };
+  if (now() - t0 > cap) return timedOut();
   return {};
 }
 

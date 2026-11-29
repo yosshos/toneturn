@@ -103,8 +103,8 @@ export function EncoreRun({
   const settle = (m: TakeMetrics, st: 'free' | 'quarters' | 'tempo', usedBpm: number, p: PlayedNote[]) => {
     played.current = p;
     // SPEC-DIAGNOSTIC-FEEDBACK Phase 1a (shadow): the take's diagnosis on `m.diag` and a DiagTrace (rhythm only when timed)
-    // the channel as recorded for this phrase (an ear channel for a phrase heard with its notation hidden; Encore has no
-    // memory presentation, so never `unaided` here)
+    // the channel defaultChannel gives this phrase: Encore's phrase drill (phraseDrill: family 'licks') is always shown
+    // with its notation, never hidden-and-heard and never from memory, so this is 'page-known' and D4 leaves it alone
     const dg = shadowDiag({ site: 'encore', drill, takeDrill: st === 'quarters' ? takeDrill : drill, m, played: p, clickBpm: usedBpm, timed: st !== 'free', channel: defaultChannel(drill, stateOf()) });
     const before = all();
     const st0 = stateOf();

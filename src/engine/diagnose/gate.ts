@@ -68,12 +68,8 @@ export function firstFail(g: GateIn): GateId {
   return 'none';
 }
 
-/**
- * How far a candidate fell short of the gate it failed (in that gate's own units: D, coverage or margin); Infinity for
- * the gates that are not a distance (G1, G6, G7, the cap). The calibration label asks about a near miss only within
- * ASK_NEAR of its gate (Phase 1a, coordinator M5).
- */
-export function shortfall(g: GateIn, gate: GateId): number {
+/** One distance gate's own shortfall (≤ 0: it passes), in its units: D, coverage or margin. */
+function gateShort(g: GateIn, gate: 'G2' | 'G3' | 'G4' | 'G5'): number {
   switch (gate) {
     case 'G2':
       return g.dC - Math.min(GATE.G2_ABS, GATE.G2_E * g.e);
@@ -83,9 +79,28 @@ export function shortfall(g: GateIn, gate: GateId): number {
       return GATE.G4 - g.coverage;
     case 'G5':
       return Math.max(GATE.G5_ABS, GATE.G5_E * g.e) - (g.rankOther - g.rankC);
-    default:
-      return Infinity;
   }
+}
+/** The distance gates in firstFail's order (G1, G6 and G7 come before them and are not distances). */
+const DIST_GATES = ['G2', 'G3', 'G4', 'G5'] as const;
+
+/**
+ * How far a candidate fell short of passing: the sum of the shortfalls of the gate it failed and of every later distance
+ * gate that also fails (each in its own units: D, coverage or margin) — a take just past G2 but far from G5 is not near
+ * (review note 1). Infinity for the gates that are not a distance (G1, G6, G7, the cap). The calibration label asks
+ * about a near miss only within ASK_NEAR (Phase 1a, coordinator M5).
+ */
+export function shortfall(g: GateIn, gate: GateId): number {
+  const k = DIST_GATES.indexOf(gate as (typeof DIST_GATES)[number]);
+  if (k < 0) return Infinity;
+  let sum = 0;
+  for (const id of DIST_GATES.slice(k)) {
+    const s = gateShort(g, id);
+    // −∞ passes (G5 with no other case to compete); +∞ / NaN never counts as near
+    if (Number.isNaN(s) || s === Infinity) return Infinity;
+    if (s > 0) sum += s;
+  }
+  return sum;
 }
 /** ⚙ A near miss within this of its failing gate is asked about on a calibration account (target: ≤ 1 in 20 failed takes). */
 export const ASK_NEAR = 0.03;

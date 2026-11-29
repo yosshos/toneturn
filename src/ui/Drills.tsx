@@ -11,10 +11,12 @@ import { COMMON_CHORDS, keyName as songKeyName, songFit } from '../engine/songCh
 import { recordTakeAnalysis } from '../storage/analysis';
 import { patchTrace, recordDiagTrace, recordTrace, withDiagTrace, withLabel, type DiagTrace } from '../storage/takeTraces';
 import { labelAllowed, orderQuestions, poolable, rubatoOnlyDone, stampLate } from './diagPolicy';
-import { clickBpmOf, diagnose, withDiag, type DiagResult, type DiagSite } from '../engine/diagnose';
+import { ASKS_PER_SESSION, clickBpmOf, diagnose, withDiag, type DiagResult, type DiagSite } from '../engine/diagnose';
 import { askOf } from '../engine/diagnose/lines';
 import { noteMatcherScope } from '../engine/diagnose/notes';
 import { DiagLabel, type TakeFrames } from './DiagLabel';
+import { DiagReview, type ReviewAnswer } from './DiagReview';
+import { addCand, answerRow, releaseRow, reviewCandOf, reviewRows, reviewShown, takeEvents, type ReviewRow } from './diagEndReview';
 import { shadowDiag } from './diagSite';
 import { evidenceNow, loadEvidence, recordFingerEvidence } from '../storage/fingerEvidence';
 import { loadFgDay, patchFgDay, soundedToday } from '../storage/fgDay';
@@ -29,7 +31,7 @@ import { notesPerBeat as npbOf } from '../engine/drills/analyze';
 import { drumTrace } from '../engine/fingering/drums';
 import { fingerCellKey, fingerSigs, inFingerScope } from '../engine/fingering/cell';
 import { cellLastTake, interimCold } from '../engine/fingering/cold';
-import { calibEnabled, calibSentAt, syncCalibTraces } from '../cloud/calibUpload';
+import { calibEnabled, calibSentAt, holdCalib, syncCalibTraces, traceKey } from '../cloud/calibUpload';
 import { setLastCoachLine } from '../storage/lastCoachLine';
 import { NOTHING, sessionTendency, takeTrace, type TakeKind, type TakeTrace } from '../engine/drills/tendency';
 import { CAL_PRESSES, calFromPresses, checkLevels, refineCal } from '../engine/drills/velCal';
@@ -1616,7 +1618,9 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
   // between-blocks card follows) — no tap between blocks. Stopped by the player, the end page waits.
   useEffect(() => {
     if (!autoEnd || !cLine?.end || cStopped.current) return;
-    const id = window.setTimeout(() => onEnd(count.current.takes, count.current.clean), COACH_END_MS);
+    // §9.3: a calibration account's end-of-session review gets a little longer (it still goes on by itself)
+    const ms = reviewShown(calibOn, reviewRows(revRef.current, diagAsked.current)) ? DIAG_REVIEW_MS : COACH_END_MS;
+    const id = window.setTimeout(() => onEnd(count.current.takes, count.current.clean), ms);
     return () => window.clearTimeout(id);
   }, [cLine?.end]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
@@ -1665,7 +1669,12 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
     fgHold.current.pending = null;
     p?.();
   };
-  const fgRecord = (t: TakeTrace) => void recordTrace(t).then(() => syncCalibTraces());
+  /** §9.3: end-of-session review answers by trace key — a trace recorded after its row was answered still carries it. */
+  const revLabels = useRef(new Map<string, 'right' | 'wrong'>());
+  const fgRecord = (t: TakeTrace) => {
+    const l = revLabels.current.get(traceKey(t));
+    void recordTrace(l ? withLabel(t, l) : t).then(() => syncCalibTraces());
+  };
   /** The answer (or none): label the shadow units and the trace, then record it. */
   const fgClose = (a: FgAsk, rep: Rep | null, mark = false) => {
     setFgAsk(null);
@@ -1714,8 +1723,13 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
   const diagAskRef = useRef<DiagAsk | null>(null);
   diagAskRef.current = diagAsk;
   const diagAsked = useRef(0);
-  const diagAskOf = (r: DiagResult | null, o: { trace?: TakeTrace; rec?: DiagTrace }): DiagAsk | null => {
-    if (!r || !labelAllowed({ calibOn, handsFree: !!coach || hfOn, asked: diagAsked.current, r })) return null;
+  const diagAskOf = (r: DiagResult | null, o: { trace?: TakeTrace; rec?: DiagTrace }, played?: readonly PlayedNote[]): DiagAsk | null => {
+    if (!r) return null;
+    if (!labelAllowed({ calibOn, handsFree: !!coach || hfOn, asked: diagAsked.current, r })) {
+      // §9.3: never mid-run in hands-free practice — the take waits for the end-of-session review instead
+      if (calibOn && (!!coach || hfOn)) revCollect(r, o, played);
+      return null;
+    }
     const line = r.diag?.line ?? r.nearLine;
     if (!line) return null;
     return { id: Date.now(), ask: askOf(line), ...o };
@@ -1761,6 +1775,59 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
     },
     [], // eslint-disable-line react-hooks/exhaustive-deps
   );
+  // §9.3 (owner 2026-11-29): the end-of-session review. A hands-free take worth a label is recorded at once as always,
+  // but its trace is held back from the upload until its row is answered or dropped (calibUpload.ts holdCalib), so the
+  // labelled trace goes up once under its own time. The best ASKS_PER_SESSION (less the mid-run asks) are kept.
+  const [revCands, setRevCands] = useState<ReviewRow[]>([]);
+  const revRef = useRef<ReviewRow[]>([]);
+  const revDone = useRef(new Set<string>());
+  const revRelease = (row: ReviewRow) => void releaseRow(row);
+  const revCollect = (r: DiagResult, o: { trace?: TakeTrace; rec?: DiagTrace }, played?: readonly PlayedNote[]) => {
+    const t = o.trace ?? o.rec;
+    if (!t) return;
+    const c = reviewCandOf(r, { take: count.current.takes + 1, store: o.trace ? 'trace' : 'diag', id: t.id, at: t.at, ...(played ? { played } : {}) });
+    if (!c) return;
+    const { list, dropped } = addCand(revRef.current, c, ASKS_PER_SESSION - diagAsked.current);
+    if (c.store === 'trace' && list.includes(c)) holdCalib(c);
+    for (const d of dropped) if (d !== c) revRelease(d);
+    revRef.current = list;
+    setRevCands(list);
+  };
+  /** An answer: Yes / No patch the recorded trace by its key (then it uploads); Not sure leaves it unlabelled. */
+  const revAnswer = (row: ReviewRow, a: ReviewAnswer) => {
+    if (revDone.current.has(row.key)) return;
+    revDone.current.add(row.key);
+    void answerRow(row, a, revLabels.current);
+  };
+  // the run closes (or the review is left): every row not answered goes up unlabelled — nothing waits on the review
+  useEffect(
+    () => () => {
+      for (const row of revRef.current) if (!revDone.current.has(row.key)) revRelease(row);
+    },
+    [], // eslint-disable-line react-hooks/exhaustive-deps
+  );
+  const revHear = useRef<AbortController | null>(null);
+  useEffect(() => () => revHear.current?.abort(), []);
+  const revPlay = (row: ReviewRow) => {
+    if (!row.played?.length) return;
+    revHear.current?.abort();
+    const a = new AbortController();
+    revHear.current = a;
+    const { events, length } = takeEvents(row.played);
+    void piano
+      .unlock()
+      .then(() => piano.play(events, length, a.signal))
+      .catch(() => {});
+  };
+  const revRows = reviewRows(revCands, diagAsked.current);
+  const revEl = reviewShown(calibOn, revRows) ? <DiagReview lang={lang} rows={revRows} onAnswer={revAnswer} onHear={revPlay} /> : null;
+  /** A list run's end with a review to show (calibration accounts): a short end page that goes on by itself. */
+  const [listEnd, setListEnd] = useState(false);
+  useEffect(() => {
+    if (!listEnd) return;
+    const id = window.setTimeout(() => onEnd(count.current.takes, count.current.clean), DIAG_REVIEW_MS);
+    return () => window.clearTimeout(id);
+  }, [listEnd]); // eslint-disable-line react-hooks/exhaustive-deps
   /** Phase 1a (shadow): one take's diagnosis — never throws; nothing it returns changes the take. */
   const diagTake = (d: Drill, td: Drill, m: TakeMetrics, played: PlayedNote[], o: { site: DiagSite; clickBpm: number; timed: boolean; frames?: TakeFrames }): DiagResult | null => {
     try {
@@ -1923,11 +1990,12 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
   useAnyNote(!!coach && (!cStarted || !!cLine?.end), () => (cLine?.end ? onEnd(count.current.takes, count.current.clean) : document.querySelector<HTMLButtonElement>('[data-coach-start]')?.click()));
   // A review waiting (hands-free paused, or off): a note = Next.
   useAnyNote(!coach && !!drill && !!res && (!hf || hfPaused) && fgAsk?.mode !== 'shadow', () => go(i + 1, true), undefined, { skip: (n) => !!fgAsk && zoneOf(n, fgAsk.zones) !== null });
-  if (!drill)
+  if (!drill || listEnd)
     return (
-      <section className="drill-result v-clean">
+      <section className="drill-result v-clean" data-run-end={listEnd ? 'review' : undefined}>
         <h2>{tx.keyDone}</h2>
-        <button className="btn primary" onClick={() => onEnd(count.current.takes, count.current.clean)}>
+        {listEnd && revEl}
+        <button className="btn primary" onClick={() => onEnd(count.current.takes, count.current.clean)} data-run-end-back="1">
           {tx.backToLevel}
         </button>
       </section>
@@ -1938,6 +2006,8 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
     setRes(null);
     if (j >= queue.length) {
       if (queueKey) clearQueueAt(queueKey);
+      // §9.3: a calibration account's review at the list's end (a short page that goes on by itself)
+      if (reviewShown(calibOn, reviewRows(revRef.current, diagAsked.current))) return setListEnd(true);
       return onEnd(count.current.takes, count.current.clean);
     }
     // the list's place for the day (opening the same list again continues at this item)
@@ -2001,7 +2071,7 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
       // §9.3: on a diagnosis (a gate pass or a near miss) the calibration account's label question takes the fingering
       // question's place; the trace is recorded with the answer
       // M6: the fingering plan's bookkeeping always runs; only its question waits behind the label
-      const da = diagAskOf(dg, { trace });
+      const da = diagAskOf(dg, { trace }, diagPlayed ?? _played);
       const fa0 = calibOn ? fgPlan(trace, drill) : null;
       const q = orderQuestions(da, fa0);
       const fa = q.show === 'fg' ? fa0 : null;
@@ -2016,7 +2086,7 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
     // §8: a take with no take trace (a voice take, a short take) keeps its diagnosis as a DiagTrace
     else if (dg && (dg.wv || dg.wvN) && !dgKept) {
       const rec = diagRec(drill, dg, drill.sung ? 'voice' : 'drill', m.src ?? inputSource(drill).src);
-      const da = diagAskOf(dg, { rec });
+      const da = diagAskOf(dg, { rec }, drill.sung || isDrumDrill(drill) ? undefined : (diagPlayed ?? _played));
       if (da) diagOpen(da);
       else void recordDiagTrace(rec);
     }
@@ -2175,7 +2245,7 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
     playedFull.current = drill.spec;
     if (sdg && (sdg.wv || sdg.wvN)) {
       const rec = diagRec(drill, sdg, 'stage', m.src ?? inputSource(drill).src);
-      const da = diagAskOf(sdg, { rec });
+      const da = diagAskOf(sdg, { rec }, drill.sung || isDrumDrill(drill) ? undefined : p);
       if (da) diagOpen(da);
       else void recordDiagTrace(rec);
     }
@@ -2293,6 +2363,7 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
           <p className="coach-xp" data-coach-xp={cXp.current}>
             <bdi dir="ltr">+{cXp.current} XP</bdi>
           </p>
+          {revEl}
           {autoEnd && !cStopped.current && (
             <p className="muted" data-coach-auto="1">
               {he ? 'האימון של היום ממשיך מיד…' : "Today's session goes on in a moment…"}
@@ -2739,6 +2810,8 @@ const COACH_REVIEW_MS = 1800;
 const COACH_BRIEF_MS = 4000;
 /** Inside the daily session: how long a run's end summary stays before the session goes on by itself. */
 const COACH_END_MS = 4000;
+/** §9.3: how long an end page with the calibration review stays before it goes on by itself. */
+const DIAG_REVIEW_MS = 12000;
 
 /** A new step: the coach plays it once (cursor running), then the take counts in. Skippable. */
 function CoachDemo({ drill, bpm, lang, onBeat, onDone }: { drill: Drill; bpm: number; lang: Lang; onBeat: (b: number) => void; onDone: () => void }) {
