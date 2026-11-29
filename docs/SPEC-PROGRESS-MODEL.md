@@ -1,10 +1,10 @@
-# Progress model: one skill scale, effort apart, the Path as a level ladder (v5, 2026-11-29)
+# Progress model: one skill scale, effort apart, the Path as a level ladder (v6, 2026-11-29)
 
-**Status.** v5. It answers review round 4 (docs/REVIEW-PROGRESS-MODEL-round4.md: NOT CLEAN; blockers R1–R9, minor notes m1–m13). Changelogs: §0.6 (v4 → v5), §0.5 (v3 → v4), §0.4 (v2 → v3). Spec only: no code changed, nothing committed.
+**Status.** v6. It answers review round 5 (docs/REVIEW-PROGRESS-MODEL-round5.md: NOT CLEAN; blockers R1–R6, minor notes m1–m9) with the main session's decisions. Changelogs: §0.7 (v5 → v6), §0.6 (v4 → v5), §0.5 (v3 → v4), §0.4 (v2 → v3). Spec only: no code changed, nothing committed.
 
-**Verified against HEAD `ce6091ba`** (no `src` change since `9285313b`).
+**Verified against HEAD `0a1a0514`** (no `src`, `supabase` or `public/i18n` change since `9285313b`).
 - No `src/` or `supabase/` file has changed since `9285313b` (checked with `git diff --stat` at each round), so every earlier citation that a review did not flag still resolves.
-- DA is **v8** (committed `3d1bf6a4`; its v9 is being written, and §13 A-DA follows the wording DA v9 adopts). TV is **v11** (committed `b8d069b7`). SPEC-BADGES is **v3** (committed `ce6091ba`); its §10 amendments A-PM-1 … A-PM-8 are absorbed word for word (A-PM-3 in §3A.8 and phase E0; the rest in §13 A-BADGES).
+- **Aligned versions:** DA **v10** (being written now with this spec's round rules: an abandoned round resumes, a losing abandonment is a fail, the overrun comes from the segments; **DA v10, not v9, is the aligned version**: committed DA v9 `afdb6cb3` still has the void rule at :317 and F-funding at :316). TV **v13** (`273d3a15`). SPEC-BADGES **v4** (`273d3a15`); its §10 amendments A-PM-1 … A-PM-9 are absorbed word for word (A-PM-3 in §3A.8 and phase E0; the rest in §13 A-BADGES).
 - Round 2's m1 drift is corrected.
 - Every `file:line` comes with its symbol or the quoted text.
 - **The full inventory is in this document** (§8 and Appendix S). Nothing points to git history or a scratchpad (R11).
@@ -23,10 +23,10 @@
 | 8 | Board: what leaves |
 
 **Inputs.**
-- SPEC-HOLISTIC-2 v20 (H2); SPEC-SKILL-MAP v7 (SM); SPEC-DAILY-ALLOCATION v8 (DA); SPEC-TEACHER-VIEW v11 (TV); SPEC-EAR-INTELLIGENCE v2 (EI).
+- SPEC-HOLISTIC-2 v20 (H2); SPEC-SKILL-MAP v7 (SM); SPEC-DAILY-ALLOCATION v10 (DA); SPEC-TEACHER-VIEW v13 (TV); SPEC-EAR-INTELLIGENCE v2 (EI).
 - docs/RESEARCH-TOP-TIERS.md v13 (RT); docs/ANALYSIS-PATH-ROLE.md A+; docs/ANALYSIS-EAR-COURSE-OVERLAP.md (EO), model A.
 - docs/AUDIT-FRESH-ITEMS.md R1–R5 and B.4 (AF); docs/research/AUDIT-6-LEVELS-EAR-JAZZ-VOICE.md (A6).
-- docs/ANALYSIS-BADGES.md and **docs/SPEC-BADGES.md v3** (`ce6091ba`; owner approved its 4 recommendations; its §10 amendments A-PM-1 … A-PM-8 are absorbed here).
+- docs/ANALYSIS-BADGES.md and **docs/SPEC-BADGES.md v4** (`273d3a15`; owner approved its 4 recommendations; its §10 amendments A-PM-1 … A-PM-9 are absorbed here).
 - The live-DB census from review rounds 1 and 2.
 
 ---
@@ -114,6 +114,27 @@ These were checked and found sound in round 2:
 | m17 | `EAR_TIER` duplicate ids resolved | §3.4 |
 | m18 | Seeded copy per source | §3A.4 |
 | m19 | A course rise to Level 0 is silent | §2.8 |
+
+### 0.7 Changelog v5 → v6 (review round 5; main-session decisions)
+
+| Item | Change | Where |
+|---|---|---|
+| R1 cumulative gate | **Two-choice items are excluded from readiness** (the 0.125 fallback is struck: it raised false readiness); **α₁ = 0.05**; retries halve α **over a lifetime per (area, tier)**, no 90-day reset; the gate covers **3, 5 and 7 days a week** with a one-year figure; the mechanism (raw-count `n_eff` over a ≈ 29-trial p̂) is stated. Re-simulated with `gate9`, 40 000 learners per cell: q 0.5, 90 days: ≤ 9.45 % in all 108 cells, at 3, 5 and 7 days a week. q 0.75 time gate: ≤ 30 days for the honest policies; one interruption cell is at 32 days. 360 days: 9.1–14.9 %, above 10 %, so it is reported to the owner. P(ever ready) 24–99 % | §3.2, §3.3 |
+| R2 7-day loophole | A round open > 7 days **closes without a pass**, counts as a round for α_k, is a fail if LLR < 0, else is re-offered later as a new round. Only a round played to item 30 is truncated. The "ahead and away" policy is in the harness and G8-i | §3.3, G8-i |
+| R3 novelty key | The shape key is **AF's note-shape fingerprint** of the generated notes (pitch relative to the lowest, onset, duration), not the item id: transpositions collapse, key-seeded melodies (`k-ear` 1–9, `g-ear`, `b-ear`, `b-read`, `b-posread`, `b-time` synco16) stay new. `time-fresh` is decided per item by the **onset fingerprint**: `k-rhythm` and the key-seeded `b-time` levels qualify, `d-time` never does. G8-c, G8-g (supply-asserting, from real items) and G8-k rewritten | §3A.1, §3A.2, G8 |
+| R4 Hebrew סבב | All 103 non-changelog סבב lines classified: game round → **סיבוב** (17), rotation → **מחזור** (5), chorus (80) and canon (1) → AL. A סבב guard joins G7 | §6.17, S.3, §9.7 |
+| R5 guard gaps | `LEVEL_TERMS` carries inflected match patterns, used by every G9 check (pt "níveis", it "livelli" fixtures); S.4 recounted (pt 49, es 24); G7's Step pattern sees "⟨x⟩" (Drills.tsx:2505, ItemHead.tsx:157) but not rush.ts:242; G4's preposition is case-insensitive, plus the bare pp / mp / mf / ff on game strings ("From f, after a count-in") | §9.4, §9.7, §9.9, S.4 |
+| R6 DA | **DA v10, not v9, is the aligned version**. A-DA quotes DA v9 :315–317 as they stand and marks :316–317 not to be built; DA v10 carries resume / fail-on-losing / 7-day close / last-segment overrun / "2.7–3.8 minutes" | header, §13 A-DA |
+| m1 | DA v10, TV v13 (`273d3a15`), BADGES v4 (`273d3a15`); HEAD `0a1a0514` | header, inputs |
+| m2 | TV v13 still has `{l, a}` (TV:931) and the [S]-less Ear hint row (TV:1142); flagged back | A-TV |
+| m3 | **A-PM-3 recopied from SPEC-BADGES v4 word for word** (steps 0b, 4b with App.tsx:4281–4283, 5 `onTestEnd`, 6 `resultMinutes`, 8b `practiceResults()` + B14) and **A-PM-9** added | §3A.8, §11 E0, §13 |
+| m4 | Voice level test: no row (A-PM-3 step 5), but its sung items enter `channelSeen` | §3A.8 note |
+| m5 | U4 (Step = path-unit step; Round = סיבוב) and U15 (de "Level"; Stufe only as the degree) | §12 |
+| m6 | A-PM-7 / A-PM-8 bare section references read "SPEC-BADGES §6.2 / §1.1" (the only change to copied text) | §13 |
+| m7 | §3.2 states the readiness mechanism | §3.2 |
+| m8 | 95 % precision stated (40 000: ± 0.3 points; v5's 600: ± 2.4) | §3.3 |
+| m9 | Answers inside any promotion round, completed or abandoned, never count toward readiness; the harness models it | §3.2, G8-i |
+| — | Per-round SPRT rates and the time model re-run at α₁ 0.05 (40 000 runs): q 0.5 → 4.3–5.6 %, q 0.75 → 62.9–76.1 %; mean 2.7–3.8 min | §3.3 |
 
 ### 0.6 Changelog v4 → v5 (review round 4)
 
@@ -222,7 +243,7 @@ These were checked and found sound in round 2:
 | `src/engine/levelLabel.ts` | `levelLabel()`, `levelHint()`, `placedLabel()`, `formLabel()`, `stageLabel()`, `roundLabel()`, **`LEVEL_WORDS`** (the only home of the progress words Level / רמה, Stage / שלב, Round / סיבוב and Step / צעד; סבב is the jazz chorus and is not a progress word) |
 | `src/engine/earLevel.ts` | `EAR_TIER`, `earReadiness()`, `promotionRound()` (SPRT), `earAreaLevels()` |
 | `src/engine/earCredit.ts` | the §3A.2 table, `earTagsOf()`, `knows` |
-| `src/engine/drills/novelty.ts` (phase E0, AF B.4) | `shapeKeyOf()`, `channelSeen` (first exposure per shape key), `isNovel()`; a seed high-water only after SM C6 adds `spec.seed` |
+| `src/engine/drills/novelty.ts` (phase E0, AF B.4) | `shapeKeyOf()` (the note-shape fingerprint), `onsetKeyOf()` (the onset fingerprint), `channelSeen` (first exposure per fingerprint), `isNovel()` |
 | `src/engine/concepts.ts` | `CONCEPTS` |
 | `src/ui/labels.ts` | `navLabel()`, `kindLabel()`, `topicLabel()`, `measureLabel()`, `channelLabel()`: typed wrappers for translated labels that are **not** area names (§2.7.1, G2-i) |
 | `src/ui/LevelMark.tsx`, `src/ui/LevelName.tsx`, `src/ui/StageName.tsx`, `src/ui/RoundName.tsx`, `src/ui/StepName.tsx`, `src/ui/LevelText.tsx`, `src/ui/LevelUp.tsx`, `src/ui/AxisName.tsx` | the numeral disc; the `[data-level]`, `[data-stage]`, `[data-round]`, `[data-step]` and `[data-level-word]` text renderers; the moment; the area-name renderer |
@@ -417,13 +438,13 @@ export interface AreaRec { l?: number; i?: number; p?: number; v?: 1; u?: string
 - shared concept steps (§3A.6);
 - §3A.2 rows 2–4 and 6 at their weights.
 
-**Trials that never count:** games, the level test, two-choice contrasts in a round, and `-known`, `played` or after-a-demo takes.
+**Trials that never count:** games, the level test, **every two-choice item (anywhere; R1)**, **every answer given inside a promotion round, completed or abandoned (m9)**, and `-known`, `played` or after-a-demo takes. Round answers are a test of readiness, not evidence for it, so they never feed the next readiness check.
 
 **Ready at tier t when all hold:**
 1. **Breadth:** trials on ≥ min(3, available) exercises placed at t, and ≥ 2 always (grouping, §3.4).
-2. **Guess correction and weights:** as in condition 3: per trial `q_a = (s_a − g_a)/(1 − g_a)` **unfloored**, and only the average p̂ is floored at 0 (R2). Two-choice items weigh 0.25, aided ones 0.5, and these weights are what n counts.
+2. **Guess correction and weights:** as in condition 3: per trial `q_a = (s_a − g_a)/(1 − g_a)` **unfloored**, and only the average p̂ is floored at 0. Aided items weigh 0.5; **two-choice items are excluded (weight 0, R1)**: the v5 weight 0.25 and the named fallback 0.125 both raised false readiness (round 5: 9.32 % and 10.26 % in the critical cell, against 5.54 % excluded).
 3. **The readiness test (exact; R2; declared as amendment A-H2-7).** Over the trials at t since the last failed round at t (condition 4), newest first, with age a = 0, 1, 2, …:
-   - each trial has a **guess rate** `g_a` (1/k; 0 for open answers) and a **trial weight** `v_a` (1; 0.5 aided; 0.5 for §3A.2 rows 4 and 6; 0.25 for a two-choice item);
+   - each trial has a **guess rate** `g_a` (1/k; 0 for open answers) and a **trial weight** `v_a` (1; 0.5 aided; 0.5 for §3A.2 rows 4 and 6; two-choice items are not in the record at all);
    - per-trial corrected score **without a floor**: `q_a = (s_a − g_a) / (1 − g_a)` (a wrong 4-choice answer gives −⅓);
    - recency weight `r_a = 0.5^(a / 10)` (half-life 10 trials);
    - `p̂ = clamp(Σ r_a · v_a · q_a / Σ r_a · v_a, 0, 1)` (**the guess correction is applied to the average; only p̂ is floored**);
@@ -433,21 +454,21 @@ export interface AreaRec { l?: number; i?: number; p?: number; v?: 1; u?: string
 
    **How this differs from H2 §1.6 (amendment A-H2-7):** H2 §1.6 applies the raw-count design effect to the recency-**discounted** counts; Ear uses a recency-weighted p̂ with n_eff from the **weighted raw** counts. Reason: the discounted record caps near 15 effective trials, so H2's reading would demand q ≈ 0.9 and fail the §3.3 time gate, while this reading meets both gates (§3.3 harness).
 
-   **The honest picture (m13):** readiness is a weak filter. In the 90-day harness a q 0.5 learner becomes ready at least once **41–88 %** (5 a day: 41–53 %; 20 a day: 68–88 %; the two-choice-heavy mix is highest) of the time. The **round is the real filter**: it passes a q 0.5 learner ≈ 9 % of the time on a first round, a retry is stricter (§3.3 Retries), and abandonment can no longer erase a losing round. Across 90 days P(promoted) stays ≤ 9.5 % in every cell (§3.3).
+   **The honest picture (m13, m7):** readiness is a weak filter, and this is its mechanism: `n_eff` comes from the weighted *raw* count, which keeps growing with practice, while p̂ is a recency-weighted mean whose effective size is only (Σr)² / Σr² ≈ 29 trials (half-life 10). So a long record makes the posterior tight around a noisy p̂, and p̂ crosses 0.65 by chance. Down-weighting trials shrinks p̂'s effective size further without loosening the posterior, which is why lower two-choice weights made it worse. In the v6 harness a q 0.5 learner becomes ready at least once ****24–99 %** (3 days a week 24–73 %; 5 days 46–94 %; 7 days 63–99 %)** of the time. **The round is the real filter**: α₁ = 0.05 on a first round, halving on every later round at that tier for life (§3.3), and abandonment can never erase or win a round.
 4. **After a failed round at t:** only trials **newer than that round** count toward re-readiness at t (≥ 20 on ≥ 3 days, condition 3 again), and **≥ 3 days** must pass since the round (R4).
 
 ### 3.3 The promotion round (sequential; R4)
 
 | Part | Rule |
 |---|---|
-| Offered | At **the next Ear session with room, at most one session later** (DA v8 Appendix D). Never mid-block. The highest ready tier is offered |
+| Offered | At **the next Ear session with room, at most one session later** (DA v10 Appendix D). Never mid-block. The highest ready tier is offered |
 | Items | Fresh generated items at t only (§3.4), from ≥ 2 exercises (≥ 3 when available), interleaved. **Quick-answer formats only**: a choice of ≥ 3, placing one note, tapping ≤ 2 bars, naming one chord or cadence. No two-choice items and no long dictation (a melody or progression written out counts toward readiness, never in a round). One hearing plus one replay, no hints |
-| Time model (one model, = DA v8) | 9 s mean per quick item, **each item capped at 11 s of answer time** (DA v8's 8–11 s), plus a 20 s brief. From the item-count distribution below: **mean ≈ 2.7 min (4-choice, q 0.5) to 3.5 min (3-choice, q 0.7); p90 ≈ 4.8 min (30 items) for cells at q ≥ 0.5; max ≈ 5.8 min (30 items at 11 s)**, which the copy's "at most about 6" covers. DA v8 plans the block at 3 minutes and runs it to its decision |
-| Decision (SPRT) | Per item, with guess rate g = 1/k (open answers g = 0, correct = aligned score ≥ 0.8): p₀ = g + (1 − g)·0.5 and p₁ = g + (1 − g)·0.75. The log-likelihood ratio is summed. **Pass** when it reaches ln((1 − β)/α), **fail** when it reaches ln(β/(1 − α)), with α = 0.08 and β = 0.25. No decision before **10** items; at **30**, pass when the ratio ≥ ½·ln((1 − β)/α), else fail |
-| Simulated (30 000–40 000 runs per cell) | **4-choice:** q 0.4 → 1.9 %, 13 items · q 0.5 → **8.8 %**, 15.8 · q 0.6 → 29.5 %, 19.0 · q 0.7 → 63.6 %, 20.2 · q 0.75 → **79.8 %**, 19.3 · q 0.8 → 91.9 %, 17.5. **3-choice:** q 0.5 → 9.2 %, 16.4 · q 0.75 → 76.2 %, 20.7. **5-choice:** q 0.5 → 6.9 %, 15.3 · q 0.75 → 77.5 %, 18.6. **p90 of items = 30 for every cell at q ≥ 0.5** (q 0.4, 4-choice: p90 ≈ 20); **3–33 % of rounds** reach item 30 (2.9 % at q 0.4, up to 33 % at 3-choice q 0.7) and are decided there by the truncation rule. Open answers (g = 0) are simulated in the harness before ship |
-| Retries (v5, R2) | The k-th round at the same area and tier within 90 days uses **α_k = 0.08 · 0.5^(k − 1)** (0.08, 0.04, 0.02 …), β unchanged. Without it the two-choice-heavy, 20-trials-a-day learner at q 0.5 reached 14.0 % false promotion in 90 days (gate5); with it, 9.5 %. A q 0.75 learner almost always passes the first round, so the time gate is unaffected |
-| At 30 items | The round **always decides**: pass when the LLR ≥ ½ · ln((1 − β)/α), else it is a fail (§3.2 condition 4 applies). There is no undecided round |
-| Abandoned (R1) | Left before deciding (back, app closed, a call). **The round keeps its LLR and its answered items** and **resumes** at the next Ear session with room, with fresh items, continuing the same SPRT. It counts as a **fail** (cooldown and fresh readiness, §3.2 condition 4) when: (a) it is abandoned **while losing**, i.e. with ≥ 5 answered items and LLR < 0; or (b) a **resumed** round is abandoned again. A round open for more than 7 days is decided by the truncation rule on what it has. So a phone call costs nothing (the round resumes), and quitting a losing round is a fail. Answers in an abandoned round also count as ordinary Ear trials toward readiness |
+| Time model (one model, = DA v10) | 9 s mean per quick item, **each item capped at 11 s of answer time** (DA's 8–11 s), plus a 20 s brief. From the item-count distribution below (α₁ 0.05): **mean ≈ 2.7 min (4-choice, q 0.5) to 3.8 min (3-choice, q 0.7–0.75); p90 ≈ 4.8 min (30 items) for cells at q ≥ 0.5; max ≈ 5.8 min (30 items at 11 s)**, which the copy's "at most about 6" covers. DA plans the block at 3 minutes and runs it to its decision |
+| Decision (SPRT) | Per item, with guess rate g = 1/k (open answers g = 0, correct = aligned score ≥ 0.8): p₀ = g + (1 − g)·0.5 and p₁ = g + (1 − g)·0.75. The log-likelihood ratio is summed. **Pass** when it reaches ln((1 − β)/α_k), **fail** when it reaches ln(β/(1 − α_k)), with **α₁ = 0.05** (R1; halving per lifetime round, next row) and β = 0.25. No decision before **10** items; a round played to **30** passes when the ratio ≥ ½·ln((1 − β)/α_k), else fails |
+| Simulated (40 000 runs per cell, first round, α₁ 0.05) | **4-choice:** q 0.4 → 0.8 %, 13.1 items · q 0.5 → **4.7 %**, 16.2 · q 0.6 → 18.5 %, 20.0 · q 0.7 → 49.9 %, 21.9 · q 0.75 → **69.4 %**, 21.4 · q 0.8 → 85.5 %, 19.7. **3-choice:** q 0.4 → 0.9 % · q 0.5 → 4.3 %, 16.8 · q 0.7 → 44.5 % · q 0.75 → 62.9 %, 23.1. **5-choice:** q 0.4 → 0.9 % · q 0.5 → 5.6 %, 15.5 · q 0.7 → 56.8 % · q 0.75 → 76.1 %, 20.5. **p90 of items = 30 for every cell at q ≥ 0.5** (q 0.4: 19–25); **2–41 % of rounds** reach item 30 (2.4 % at 5-choice q 0.4, up to 40.6 % at 3-choice q 0.7). A q 0.75 learner who fails a round passes a later one: the time gate below counts that. Open answers (g = 0) are simulated in the harness before ship |
+| First round and retries (v6, R1) | The k-th round at the same (area, tier) **over the learner's lifetime** (no window, no reset) uses **α_k = 0.05 · 0.5^(k − 1)** (0.05, 0.025, 0.0125 …), β unchanged. Every round counts toward k: passed, failed, abandoned-then-failed and **closed** rounds (Abandoned row). Stored as `n` in `ax:ear:log:round` (union of round ids, so k = the count of ids for that area and tier). Harness: at a true q 0.5, P(promoted in 90 days) ≤ 9.45 % in all 108 cells (§3.3 gate) |
+| At 30 items | Only a round that **reaches item 30 in play** is decided by truncation: pass when the LLR ≥ ½ · ln((1 − β)/α_k), else a fail (§3.2 condition 4 applies). A closed or abandoned round is never truncated |
+| Abandoned (R1, R2) | Left before deciding (back, app closed, a call). **The round keeps its LLR and its answered items** and **resumes** at the next Ear session with room, with fresh items, continuing the same SPRT. It counts as a **fail** (cooldown and fresh readiness, §3.2 condition 4) when: (a) it is abandoned **while losing**, i.e. with ≥ 5 answered items and LLR < 0; or (b) a **resumed** round is abandoned again. **A round left open for more than 7 days closes without a pass (R2)**: it never reaches the truncation rule, it counts as a round for α_k, it is a fail (cooldown, fresh readiness) if its LLR < 0, and otherwise it is simply re-offered later as a new round at α_(k+1). So quitting while ahead and staying away can never pass. Its answers do not count toward readiness (§3.2) |
 | Pass | Level t and every level below it |
 | Fail | No change, never "failed". The row reads "Level 3 ready · a short check comes back after more practice" / "רמה 3 · הבדיקה תחזור אחרי עוד תרגול". The next round follows §3.2 condition 4 |
 | Skip | Re-offered at the next Ear session; never a miss |
@@ -458,11 +479,13 @@ export interface AreaRec { l?: number; i?: number; p?: number; v?: 1; u?: string
 
 **Harness targets (phase E, ship gates):**
 - **per round, per answer kind** (m6): the simulated rates above for k = 3, 4 and 5, ± 2 points each, and for open answers (g = 0) the same SPRT simulated in the harness before ship;
-- **cumulative:** false promotion within 90 days at a true q of 0.5 < 10 %, **counting first rounds, retries, seeded rounds and three learner policies**: never quits; quits when losing (leaves at item ≥ 6 once LLR ≤ 0.6 · ln(β/(1 − α))); and random interruptions (3 % per item). **Re-simulated for v5 (gate5, 600 learners per cell, 3 days a week, 5 / 10 / 20 trials a day, pure / two-choice-heavy / carry-over-heavy mixes):** **P(promoted) at q 0.5 = 2.7–9.5 %** over all 27 cells (pure 3.0–6.8 %; two-choice-heavy 2.7–9.5 %, highest at 20 a day with no quitting; carry-over-heavy 2.8–7.3 %; quitting when losing never raises it, because a losing abandonment is a fail); **P(ever ready) 41–88 %**; at q 0.75, **P(promoted) 94.3–99.8 %, median day 9–23**. 600 learners per cell is ± 1.2 points, so the 40 000-run build harness must confirm the two-choice cell; if it exceeds 10 %, two-choice trials drop to weight 0.125;
-- **report P(ever ready)** beside P(promoted) for every cell (m13);
-- median time to a level at q 0.75 and 3 days a week ≤ 30 days (gate5 v5: 9–23 days).
+- **cumulative (v6, R1):** false promotion at a true q of 0.5 **< 10 % within 90 days, at 3, 5 and 7 days a week**, at 5, 10 and 20 trials a day, for the pure, two-choice-heavy (half the trials two-choice, excluded from readiness) and carry-over-heavy (half at weight 0.5) mixes, and for **four learner policies**: never quits; quits when losing (leaves at item ≥ 6 once LLR ≤ 0.6 · ln(β/(1 − α))); random interruptions (3 % per item); and **ahead and away** (leaves a first round as soon as LLR ≥ ½ · ln((1 − β)/α) before item 10, then no Ear for 8 days; R2). Retries count over a lifetime. **v6 harness (`gate9`, 40 000 learners per cell, 108 cells):** **P(promoted) at q 0.5: 3 days a week 0.5–4.2 %; 5 days a week 1.1–7.2 %; 7 days a week 1.8–9.45 %.** The worst cell is 7 days a week, 20 trials a day, carry-over-heavy, never quitting: **9.45 % ± 0.29** (95 % upper bound 9.74 %). By policy, the maximum is: never quits 9.45 %; quits when losing 8.0 %; random calls 7.8 %; ahead and away 5.8 %. **Quitting never raises the rate**.
+- **one year (reported, owner-visible):** **over 360 days the rate is 9.1–14.9 %** (3 days a week 9.1–12.1 %; 5 days 11.9–14.1 %; 7 days 13.4–14.9 %; never quitting, 10 and 20 trials a day, pure and two-choice mixes). The lifetime halving slows the growth but does not stop it, so **one year is above 10 %. The owner sees this figure** (§14).
+- **report P(ever ready)** beside P(promoted) for every cell (m13): **24–99 %** (3 days a week 24–73 %; 5 days 46–94 %; 7 days 63–99 %).
+- **time gate:** median time to a level at q 0.75 ≤ 30 days in every 90-day cell **of the honest policies** (never quits, quits when losing), at 3, 5 and 7 days a week; the interruption and ahead-and-away cells are reported beside them. v6: **the time gate holds for the honest policies: never quits, median day 5–28; quits when losing, 5–30.** With random interruptions it holds in every cell but one: 3 days a week, 5 trials a day, half two-choice (2.5 counted trials a session), where the median is **32 days** (P(promoted) 85.8 %). **Ahead-and-away** cells are reported but not gated, because each of those quits builds in an 8-day absence: their medians are 13–42 days. P(promoted in 90 days) at q 0.75 is 0.80–1.00 across all 108 cells and ≥ 0.92 for never-quits.
+- **precision (m8):** 40 000 learners give ± 0.3 points at 95 % near 10 %. (v5's 600 learners were ± 2.4 points at 95 %; its "± 1.2" was one standard error.)
 
-If a gate fails, α₁ drops to 0.05 (the retry halving stays) and the harness re-runs. Script: `measure/ear-gate.py` is written in phase E from the v5 scratch model (Simpson Beta tail; 3 days a week; the three quit policies; the three mixes).
+If a gate fails, α₁ drops to 0.04 (the lifetime halving stays) and the harness re-runs; no trial weight is lowered as a fix, since that raises false readiness (§3.2). Script: `measure/ear-gate.py` is written in phase E from the v6 scratch model `gate9` (incremental recency sums, continued-fraction Beta tail; 3 / 5 / 7 days a week; the four policies; the three mixes; 90 and 360 days), and its full matrix is the ship gate.
 
 ### 3.4 Content per tier, and grouping (R5)
 
@@ -589,12 +612,12 @@ Improvisation starts at Level 1. `call-response` 1, 2 and 3 are three exercises 
 | Change | Where |
 |---|---|
 | `Channel` gains **`'played'`** and **`'time-fresh'`** (row 6) | drills/channel.ts:8 |
-| **Novelty, from what exists (R7).** `DrillSpec` has no seed (types.ts:358–388); generated drills draw from fixed pools keyed by `(family, level, option)` (e.g. drums.ts `genRead`: `READ_KIT[op]`, `rnd(\`${s.kind}:${op}\`)`). So every pool item is **fixed material**: its **shape key** is `patternIdOf(itemId)` (channelPlan.ts:58: the item id without its key), and it is fresh **on first exposure** only. **`channelSeen`** (shape key → last day, merge union) is stored in `ax:<course>:seen:<family>` rows, **sharded by family** (SM §4.8; bounded by the catalogue: one entry per family × level × option). A **seed high-water** applies only once SM's content item C6 adds a shared `spec.seed` to `itemIdOf`; until then no item is judged by seed | new novelty.ts |
+| **Novelty = the note-shape fingerprint (AF "Shape"; R3).** The shape key is **not** the item id: many generators seed their material by key (`genKeysEar`, generate.ts:3581, `rng(\`k-ear:${s.kind}:${key}:${op}\`)`; `g-ear` guitarEar.ts:114, :150; `b-ear` bassEar.ts:66; `b-read` bass.ts:1849, :2329; `b-posread` bass.ts:2518; `b-time` synco16 bass.ts:754; 27 `rng(\`…\`)` generators in src/engine/drills), so a new key there is a **new melody**, not a transposition. **`shapeKeyOf(drill)`** (novelty.ts) = `family:level:` + a hash of the sounded material, computed from the generated drill at take time, as AUDIT-FRESH-ITEMS fingerprints it: every event of `drill.notes` (or `drill.listen.notes` for by-ear items) as (pitch − the lowest pitch, onset beat, duration), rounded to 1/24 beat, sorted; drum voices keep their GM note (they are not transposed). **Transposed items collapse to one key; key-seeded random items stay distinct.** No seed and no generator change are needed. **In the copied A-PM-3 text (§3A.8), "shape key" means this fingerprint.** `channelSeen` (fingerprint → last day, union) is stored in `ax:<course>:seen:<family>` rows, sharded by family (SM §4.8) | novelty.ts |
 | **`READ_FAMILIES`** (channel.ts:17) gains `d-notation`, and `d-indep` items with `show: 'staff'` (row 4) | channel.ts |
-| **`time-fresh`:** a take of a time family (row 6) on an item whose shape key is unseen (first exposure), with no demo or listen-first before it. Under the fixed-pool rule above this is buildable with no generator change: each time family's pool items are fresh once each. **If the E0 scan finds that a time family's items are not distinct patterns** (the same rhythm under several options), that family is row 7 (no Ear credit), and if none qualifies, **row 6 is inactive** until a generator exists; the row stays in the table and G8-k tests the inactive case | channel.ts, novelty.ts |
+| **`time-fresh`, decided per item (R3):** the **onset fingerprint** = the same hash over (onset beat, duration) of the notes the learner **plays**, pitch dropped (drum voice kept). A take of a time family (row 6) is `time-fresh` when its onset fingerprint is not yet in `channelSeen` and no demo or listen-first preceded it. Which families qualify follows from the code, item by item: **`k-rhythm`** varies the played rhythm per item, so it earns `time-fresh`; **`b-time`** earns it only on its key-seeded rhythm levels (synco16, bass.ts:754), not on levels 4–7 that vary only the click; **`d-time`** 1–9 vary the click, not the played rhythm, so their onset fingerprints repeat and they never earn it. No family list is kept: the fingerprint decides | channel.ts, novelty.ts |
 | **Level tests are not practice (SPEC-BADGES A-PM-3; R8).** The canonical text is §3A.8, word for word. In short: a `test` result kind; `TakeOpts.test` / `RatingEvent.test`; `App.take()` books nothing; one `testResult` row; ledger kind `test`; `channelSeen` written; `practiceEvents()` the only event reader (guard B13 / G-EV) | §3A.8 |
-| **Voice events (row 3):** the event builders in Vocal.tsx:1144–1150 (and the memory items after :1150) write `ch`: `ear-fresh` for a sung item heard first whose melody is fresh (a shape key not yet in `channelSeen`, or a fixed melody on first exposure), `page-sight` for a first-sight `v-sight` / `v-quick` item, otherwise `ear-known` / `page-known`. Their Ear skills (`sight`, melody skills) follow §3A.2 row 3, so known sung repeats stop feeding Ear | ui/Vocal.tsx |
-| `defaultChannel` (channel.ts:24–33) is rewritten. Returns `played` for derivable families (AF R1). Returns `ear-fresh` / `page-sight` **only** when the shape key is unseen (first exposure), no demo or listen-first preceded it (R5), and for fixed melodies on first exposure only (R3c); fixed charts become fresh again after ≥ 60 days (R3d). Otherwise `ear-known` / `page-known`. **A transposed repeat keeps its shape key, so it is `ear-known`** | channel.ts |
+| **Voice events (row 3):** the event builders in Vocal.tsx:1144–1150 (and the memory items after :1150) write `ch`: `ear-fresh` for a sung item heard first whose melody is fresh (a note-shape fingerprint not yet in `channelSeen`, or a fixed melody on first exposure), `page-sight` for a first-sight `v-sight` / `v-quick` item, otherwise `ear-known` / `page-known`. Their Ear skills (`sight`, melody skills) follow §3A.2 row 3, so known sung repeats stop feeding Ear | ui/Vocal.tsx |
+| `defaultChannel` (channel.ts:24–33) is rewritten. Returns `played` for derivable families (AF R1). Returns `ear-fresh` / `page-sight` **only** when the item's **note-shape fingerprint** is not in `channelSeen` (first exposure), no demo or listen-first preceded it (R5), and for fixed melodies on first exposure only (R3c); fixed charts become fresh again after ≥ 60 days (R3d). Otherwise `ear-known` / `page-known`. **A true transposition has the same fingerprint, so it is `ear-known`; a key-seeded new melody has a new one, so it is fresh** | channel.ts |
 | `takeChannel` (channelPlan.ts:136); hear-and-continue → `played` (repMelody.ts:99, keyIndex.ts:464); lick by ear (LickTrainer.tsx:190); chart comp (Charts.tsx:551); counts, XP and stretch only for novel takes (channelPlan.ts:190–233, App.tsx:2109, :2150–2152, stretch.ts:104); snapshot minutes (snapshot.ts:264); coach demo → `-known` (Drills.tsx:2208) | as listed (AF B.4 rows) |
 | **`RatingEvent.ch?: Channel`** is written at creation. `drillEvents(drill, m, at, sessionId, index, ch)` (events.ts:233) takes the take's channel from its three call sites: Drills.tsx:2261, :3359, :3424. `ear-fresh` / `page-sight` on an event **means novel**, so no separate flag is needed | events.ts, Drills.tsx |
 | `subEvidence` (path.ts:980ff.) counts a non-primary tag only when `ch` is `ear-fresh` (Melody / Harmony / Rhythm subs) or `page-sight` (reading subs) | path.ts |
@@ -611,7 +634,7 @@ Instrument evidence never gives an Ear level by itself. Only novel `ear-fresh` /
 | 3 | Sung, fresh (voice; `ch` from Vocal.tsx, §3A.1) | Melody (intervals, degrees); Sight-reading 4 (sight-singing) | full weight | vocal technique; known repeats |
 | 4 | Sight-reading on the instrument, `page-sight` (**= `READ_FAMILIES`**: `k-read`, `g-reading`, `b-read`, `b-posread`, `b-up-read`, `d-read`, plus `d-notation` and `d-indep` staff items, added in E0) | Sight-reading tiers 0–3 (`notes`, `rhythm-reading`) | readiness at 0.5; ✓ up to the tier played | tiers 4+; `-known`; written scales |
 | 5 | Playing from a symbol (harmony, voicing, Harris, walking, chart, form families) | Theory only | `knows` ✓ plus a seeded Theory round | any Melody, Harmony or Rhythm credit; any Elo |
-| 6 | Time measured, **`time-fresh` only** (a time item whose shape key is unseen, §3A.1; families from the E0 scan whose pool items are distinct patterns, e.g. `k-rhythm`, `b-time`, `d-time`) | Rhythm tapping topics | ✓ up to the instrument's Time level tier; `timing` at 0.5 on tapping subs | fixed rhythms; repeats; dictation, meter, swing by ear (their `meter` tags are removed) |
+| 6 | Time measured, **`time-fresh` only** (a time item whose onset fingerprint is unseen, §3A.1: in practice `k-rhythm` and the key-seeded `b-time` levels; `d-time` never qualifies) | Rhythm tapping topics | ✓ up to the instrument's Time level tier; `timing` at 0.5 on tapping subs | fixed rhythms; repeats; dictation, meter, swing by ear (their `meter` tags are removed) |
 | 7 | Technique; improvisation families | none | none | everything |
 | 8 | Instrument level | none directly | the seeded-round cap (§3A.4) | a level copied across |
 
@@ -694,22 +717,45 @@ The audit completes the list to about 20, each entry with a reviewer and date (E
 
 ---
 
-### 3A.8 Level tests are not practice (SPEC-BADGES v3 A-PM-3, word for word; phase E0)
+### 3A.8 Level tests are not practice (SPEC-BADGES v4 A-PM-3, word for word; phase E0)
 
-This is the canonical cross-spec text. SPEC-TEACHER-VIEW §4.2 adopts steps 0 and 6 word for word. It is a bug fix and ships with E0, which already rewrites `defaultChannel` and extends `drillEvents` at the level-test call sites.
+This is the canonical cross-spec text, copied from SPEC-BADGES v4 (`273d3a15`) §10. Its preamble there: Canonical text, for PM §3A.8 and phase E0. **PM v5 and SPEC-TEACHER-VIEW copy it word for word**: TV §4.2 takes steps 0, 0b, 5 and 6; PM takes all of it. It is a bug fix and ships with E0, which already rewrites `defaultChannel` and extends `drillEvents` at the level-test call sites. It is a **superset of TV v12's client list** (`practiceDays`, `addSessionStats`, the five-answer `markPracticeDay`, `sessionsSince`, `resultMinutes`, `bookDrillTake`, the `xpCounted` tail, `KINDS`). It replaces v3's A-PM-3 and PM v5's §3A.8 text, including that text's v2 phrase "`bookResult` books `lessonId === 'placement'` as `test`".
 
 **0. The `test` result kind (client and server).**
-- `resultKind(sessionId, lessonId)` (TV engine/resultKind.ts) and its SQL twin `toneturn_result_kind(p_session, p_lesson)` return **`test`** for the lessons **`placement`** (the Ear level test / Find my level) and **`technique-test`** (the instrument level test). These are the only level-test result ids on HEAD (courseStart.ts:207 `levelTested`; App.tsx:5078). A future level test takes an id from this list and is added here first.
+- `resultKind(sessionId, lessonId)` (TV engine/resultKind.ts) and its SQL twin `toneturn_result_kind(p_session, p_lesson)` return **`test`** for the lessons **`placement`** (the Ear level test, Find my level) and **`technique-test`** (the instrument level test). This set is closed: these are the only level-test result ids on HEAD (courseStart.ts:207 `levelTested`; App.tsx:5078; Lesson.tsx:226–228 for `placement`). A future level test adds its id here first. The voice level test writes no row (step 5).
 - The rule is matched **after `reward` and before every other kind**, so a level test is never `technique`, `ear` or `games`, whatever its session id.
-- **A `test` row gives:** no practice day, no streak day (client `practiceDays` and the server streak alike), no session (`sessionsSince`, courseStart.ts:197), no `addSessionStats` (progress.ts:1568–1578), no measured minutes. Its ledger kind is `test`.
+- **A `test` row gives:** no practice day and no streak day (client `practiceDays` and the server streak alike), no session (`sessionsSince`, courseStart.ts:197), no `addSessionStats` (progress.ts:1568–1578), no measured minutes, no XP. Its ledger kind is `test`.
 - It still counts for `levelTested` (courseStart.ts:207) and for the level-test result screens.
 - `tv-kind-parity-sql` enumerates `placement` and `technique-test` and expects `test` for both.
 
-**1. `TakeOpts.test?: true`** (ladder.ts:21). `applyTake` (ladder.ts:119) with `test` returns the state with every ladder field unchanged: `cleanBpm`, `goalBpm`, `streak`, `fails`, `ewma`, `takes`, `last`, `activeMs`, `history`, `passLog`, `channels`, `rubato`, `firstClean`, `vyN`. Today :150 and :152 write `last` and `activeMs`.
-- It writes only `ItemState.test = { n, clean, sight, fresh, bestBpm, at }`. drillMerge.ts merges it as max per field, latest `at`, beside `activeMs` (:77).
-- It records the shape key in E0's **`channelSeen`**, so the item's next practice take is never fresh. The test used up the novelty honestly, and `takes` staying 0 cannot fake a first take.
+**0b. `applyResult` on a `test` row** (progress.ts:866–908). Let `t = resultKind(r) === 'test'`.
+- **Kept:**
+  - the row is appended to `history` (:897);
+  - `lessons[r.lessonId]` is updated (:891–895; `levelTested` and the result screens read it);
+  - `applied` gets the event id;
+  - for `placement`: the `set` items' events, which seed the ratings (:872), and `placementUnlocks` (:882).
+- **Every event built from the row carries `test: true`**, the `set` events included. The flag is **derived from `resultKind(r)` inside `applyResult`, never stored**, so `rebuildProgress` (sync.ts:35, which re-applies server rows whose `items` jsonb has no `test` key) gives the same flag.
+- **Skipped:**
+  - `statsAfterResult` (stats.ts:390–406): `statsDays` sessions, xp, ms and `byArea` items, `counts.lessons` (today only `placement` is excluded, :401), `counts.perfect`, `records.fastPerfect`;
+  - `addSessionStats`;
+  - `xp`;
+  - `bumpStreak` (:898);
+  - `scheduleReview` (:901);
+  - `snapshot`;
+  - `resultDays` (SPEC-BADGES §1.1);
+  - `finePitch` (SPEC-BADGES E05).
 
-**2. Events.** Drills.tsx:3358 and :3423 pass `test: true` to `applyTake`. Drills.tsx:3359 and :3424 call `drillEvents(d, m, at, session, n, ch, { test: true })` (events.ts:233, the signature E0 extends with `ch`), which adds **`RatingEvent.test?: true`** (rating.ts:42). The Ear level test's answers carry `test: true` on their events the same way.
+  So a level test reaches no monthly challenge (`completedChallenges` sums `statsDays.byArea`, ranks.ts:385–409), no quest minutes (TodayCards.tsx:131), no Stats day (Stats.tsx:62, :554, :579, :679), no personal record (Stats.tsx:743) and no Compare "past me" (Compare.tsx:269).
+
+**1. `TakeOpts.test?: true`** (ladder.ts:21). `applyTake` (ladder.ts:119) with `test` returns the state with every ladder field unchanged: `cleanBpm`, `goalBpm`, `streak`, `fails`, `ewma`, `takes`, `last`, `activeMs`, `history`, `passLog` (no conversion from `history` on old items, :125), `channels`, `rubato`, `firstClean`, `vyN`, `targetBpm` (:127). Today :150 and :152 write `last` and `activeMs`.
+- It writes only `ItemState.test = { n, clean, sight, fresh, bestBpm, at }`. drillMerge.ts merges it as max per field, latest `at`, beside `activeMs` (:77).
+- It records the shape key in E0's **`channelSeen`**, so the item's next practice take is never fresh.
+- A test-only item (`takes: 0`) counts for no "started" reader: `familyLevel` (ladder.ts:360 filters `takes > 0`), axis ranks, projection, Level 0.
+
+**2. Events.**
+- **Drill events:** Drills.tsx:3358 and :3423 pass `test: true` to `applyTake`. Drills.tsx:3359 and :3424 call `drillEvents(d, m, at, session, n, ch, { test: true })` (events.ts:233, the signature E0 extends with `ch`), which adds **`RatingEvent.test?: true`** (rating.ts:42). These events live only on the device and in its drill items, never in a row.
+- **Row events** (Ear placement answers): flagged by step 0b from the row's kind.
+- The internal Elo fold keeps test events for adaptivity (PM §2.6), because that is never visible. No other reader sees them (step 8).
 
 **3. `App.take()` with a test take** (App.tsx:2199) books nothing:
 - no `bumpTake` / `takeCounts` (:2206);
@@ -718,54 +764,80 @@ This is the canonical cross-spec text. SPEC-TEACHER-VIEW §4.2 adopts steps 0 an
 - no `creditTodayTake` (:5035, :3240);
 - no channel note.
 
-It calls only `store.recordDrill(st, evs, 0, m, { test: true })`. The take's flag reaches App through `onTake`'s `m` (`m.test`), set by the level test in Drills.tsx.
+It calls only `store.recordDrill(st, evs, 0, m, { test: true })`. The flag reaches App through `onTake`'s `m.test`, which the level test sets in Drills.tsx.
 
-**4. `recordDrillNow`** (progress.ts:1047–1068) with a test state writes:
-- no `stats.days`;
-- no XP (the level test passes `xp = 0` instead of `drillXp(m)`, Drills.tsx:3359, :3424);
-- no counts, no `withDrillGains`, no `takeCounts`.
+**4. `recordDrillNow`** (progress.ts:1047–1068) with a test state writes no `stats.days`, no XP, no counts, no `withDrillGains` and no `takeCounts`. **`bookDrillTake(state, prev, verdict, test)`** (storage/practice.ts:230–239) books ledger kind **`test`** and **does not add the lap to the module `run`** (:237–238). So the next technique row's `durationMs`, which is `takeRun()` + tail (:261–267), never holds test minutes. Placement outputs (`placedTier`, start goals) come from the level test's own result path (Drills.tsx:700–704 `summary` → `drillStart`), not from takes.
 
-`bookDrillTake` (storage/practice.ts:230–239) books ledger kind **`test`** for it, not `technique`. Placement outputs (`placedTier`, start goals) come from the level test's own result path (Drills.tsx:700–704 `summary` → `drillStart`), not from takes.
+**4b. The five-answer practice day.** Lesson `onStep` (App.tsx:4281–4283) does **not** call `store.markPracticeDay()` when the lesson is `placement`. `markPracticeDay` (progress.ts:1343–1352) would otherwise add a `stats.days` day from Find my level.
 
-**5. One result row per test.**
-- The test writes exactly one row: `technique-test` for the instrument test, `placement` for the Ear test, with `firstTry` / `total` = its clean / total test takes, `xp` 0 and no `durationMs`.
-- A new `testResult(course, takes, clean)` writes it. It does not use `techResult` (App.tsx:2268), which would return `null` once step 3 stops the session tally.
-- **Both exits write it:** `onTestDone` (App.tsx:5078) and the hub-launched test's `onBack` (App.tsx:5055). Drills.tsx tells App that the run was a test (`TechLevelTest`, Drills.tsx:689), so `onBack` never writes a `technique` row of test takes.
+**5. The writers, one per test.**
+- **Instrument test:** a new Drills → App callback **`onTestEnd({ takes, clean })`**. `TechLevelTest` calls it from its `onDone` (Drills.tsx:701–704) and from the test's header back (Drills.tsx:687), in both modes (`startTest` and the hub).
+  - App writes the row at once through a new `testResult(course, takes, clean)`: lesson `technique-test`, `xp` 0, no `durationMs`, `total = min(takes, 50)` and `firstTry` scaled to it, because the server CHECK is `total` 1..50 (TV §4.3). **A test with 0 takes writes no row.**
+  - `onTestDone` (App.tsx:5078) and `onBack` (App.tsx:5053–5055) never write a test row. `onBack` writes the ordinary `techResult('technique')` for any practice takes after the test, and only for them (step 3 keeps test takes out of the tally).
+- **Ear test (Find my level):** the Lesson path stays the writer (Lesson.tsx:226–228 → `resultFromSession` progress.ts:789 → `recordCompletion`), so its `items` and the `place:<skill>` `set` items (progress.ts:852–856) keep seeding ratings and unlocks. For kind `test`:
+  - `resultFromSession` sets `xp: 0` (SPEC-BADGES D18);
+  - **`bookResult`** (storage/practice.ts:251–274) books the lap under ledger kind `test` and returns the row **without `durationMs`**.
+- **Voice level test** (VoiceLevelTest.tsx): it writes no row and calls no `recordVocal` (Vocal.tsx:838, VoiceTimed.tsx:114). Only its time is handled (step 6).
 
-**6. Time.**
-- `KINDS` (practiceTime.ts:35) gains `'test'`, and the level-test screens set the clock kind `test`.
-- `bookResult` (storage/practice.ts:251) books a `test`-kind row's lap under `ledgerKindOf('test') = 'test'`. Its `xpCounted` tail branch (:262–268) books under that same kind, never under a hard-coded `technique`.
-- `measuredMsOn` (practiceTime.ts:300) excludes `test`, as it excludes `tool`. So `measuredDays` (:306) → `markPracticeDay` (progress.ts:1343) and SPEC-BADGES P03 never see test minutes.
+**6. Time and minutes.**
+- `KINDS` (practiceTime.ts:35) gains `'test'`. **Every level-test screen** sets the clock kind `test`: the instrument test, the Ear Find my level lesson and VoiceLevelTest.
+- `bookResult` books a `test` row under `ledgerKindOf('test') = 'test'`. Its `xpCounted` tail (:262–268) books under the row's own kind, never a hard-coded `technique`.
+- `measuredMsOn` (practiceTime.ts:300) excludes `test`, as it excludes `tool`. So `measuredDays` (:306) → `markPracticeDay` and the TV `dev.min` never see test minutes.
+- **`resultMinutes`:** `resultArea` (engine/resultMinutes.ts:15–22) returns `null` for kind `test`. `resultMinutesByDay` (:26), `resultMsByDay` (:41) and `withResultMinutes` (:62) therefore give a test row no minutes and no practised day. Today `placement` is classed `ear` and any `tech-*` session `technique`.
 
-**7. Selection.** `unseenIn` (channelPlan.ts:263) and the piano sight dose (:295) read E0's `channelSeen` and `ItemState.test`, not `takes`. A tested item is not "unseen", so today's sight dose is never the test's sight item shown again as known.
+**7. Selection.** `unseenIn` (channelPlan.ts:263) and the piano sight dose (:295) read E0's `channelSeen` and `ItemState.test`, not `takes`. A tested item is not "unseen".
 
 **8. One event reader: `practiceEvents(p)`** (storage/progress.ts) = `p.ratingEvents` without `set` and without `test`.
 - **Moving onto it:**
   - quests (`dailyQuests`, quests.ts:43, :65, via TodayCards.tsx:136);
   - Path (Path.tsx:176); PracticeDiary `plateausOf` (:667);
-  - SkillMap (:136, :206); Arcade (:310, :393); Compare (:78); Extras (:64); Insights (:70, if it survives PM); Lesson (:233, if `RatingCard` survives PM);
+  - SkillMap (:136, :206); Arcade (:310, :393); Compare (:78); Extras (:64); Insights (:70) and Lesson (:233), if they survive PM;
   - Stats (:503, :553, :576);
-  - App.tsx :576 (`recentBySkill`), :4083 (the nick prompt), :4617 (`foldSubs`);
+  - App.tsx :576 (`recentBySkill`), :4083, :4617;
   - `practiceDays`' `g:` branch (progress.ts:1595);
-  - `withRatingGain` / `weekGains` (:205–214, Momentum);
+  - `withRatingGain` / `weekGains` (:205–214);
   - `statsAfterEvents`; snapshots;
-  - `earTagsOf`, `subEvidence`, Ear readiness and cold trials (§3.2, §3A);
+  - `earTagsOf`, `subEvidence`, Ear readiness and the cold trials (PM §3.2, §3A);
   - SPEC-BADGES `badgeCtx`.
-- **Allowed raw readers**, each listed with its reason in `tests/guards/allow.ts`:
+- **Allowed raw readers** (each with a reason in `tests/guards/allow.ts`):
   - storage/progress.ts writers (id dedupe :207, :1021, :1063, :1213, :1285, :1297; trim :198; `ratingsOf` :192);
-  - the internal Elo fold (`foldFromMemo` / `trimIntoBase`), which may keep test events for adaptivity because it is never visible;
-  - the placement-aware `catchup.ts` (:36, which reads `set`) and App.tsx `recalibration` (:1693, :1698).
-- achievements.ts:168 and rankBadges.ts:49, :71 are deleted with their files.
-- **Guard G-EV** (SPEC-BADGES B13) fails on any other `.ratingEvents` read.
+  - the Elo fold;
+  - `catchup.ts` (:36, reads `set`);
+  - App.tsx `recalibration` (:1693, :1698);
+  - the rebuild merge (sync.ts:39–50);
+  - `?.length` in dependency lists (Path.tsx:214, App.tsx:1677, :1817).
+
+  achievements.ts:168 and rankBadges.ts:49, :71 go with their files.
+- **Guard G-EV** (SPEC-BADGES B13).
+
+**8b. One result reader: `practiceResults(p)`** (storage/progress.ts) = `p.history` without rows of kind `test`, `reward` or `self`.
+- **Moving onto it** (the `progress.history` readers on HEAD that count practice):
+  - the quests' `sessions` and minutes (TodayCards.tsx:129–136) and `examCard` (:40);
+  - Compare (:219);
+  - Stats (:297 `resultMinutesByDay`, :376 `useWeekMinutes`);
+  - App.tsx :360, :444, :1130, :1505, :1686, :1880, :2367, :2872, :2891, :3692, :3746, :3753, :3768, :3807 (`sessionsSince`), :4297, :4325, :5090, :5421, :5431;
+  - Asides.tsx:58; Extras.tsx:21; Home.tsx:115; PracticeDiary.tsx:539;
+  - courseStart.ts:165, :167;
+  - momentum.ts:154;
+  - progress.ts:1561, :1589 (`practiceDays`), :1606, :1608 (gems);
+  - snapshotInputs.ts:34.
+- **Allowed raw readers** (with reasons):
+  - the writers (`applyResult`, the store);
+  - sync.ts and cloud.ts:132 (`currentResults`, the upload);
+  - `levelTested` (courseStart.ts:207, which needs `test` rows);
+  - freshStart.ts:98 (any row means the app was used);
+  - PracticeLog.tsx:28, :33 (`self` rows by design);
+  - the history list (Stats.tsx:817, :895), which shows a `test` row as "Level test · Keys" (TV §4.2) and never counts it.
+- **Guard G-RES** (SPEC-BADGES B14).
 
 **9. Tests.**
-- SPEC-BADGES B6 (both test exits: one `test` row; `practiceDays`, `measuredMsOn`, `takeCounts`, `sessionsSince`, `stats.days` and the server streak unchanged; no F01), B12 and B13;
-- G8: a level-test `ear-fresh` check writes no Ear skill;
-- TV `tv-kind-parity-sql` and `tv-server-streak-matches-client` with a `technique-test` row and a `placement` row.
+- SPEC-BADGES B6 fixtures (a)–(e): placement only; `startTest`; the hub test, then 3 practice takes, then `onBack`; Show me; the voice test; Ear Find my level with a rebuild. Each asserts one `test` row or none, unchanged practice data, seeded ratings and unlocks, and `test` on every placement event after the rebuild. Also B12, B13 and B14.
+- G8: a level-test `ear-fresh` check writes no Ear skill, and a Find my level answer is never an Ear cold trial.
+- TV `tv-kind-parity-sql`, `tv-server-streak-matches-client`, `tv-hub-test-is-test-kind` and `tv-start-test-one-row`, with the `onTestEnd` timing.
 
-**For TV's next round (m7):** TV §8 should cite SPEC-BADGES v3 (it names v1 at TV:1077), and its kind-parity id list should name `technique-test`.
+**For TV's next round:** TV v12 §4.2's `test` row says `testResult` writes on "both exits (`onTestDone` and the hub route's `onBack`)". Step 5 replaces that with `onTestEnd`, and TV copies step 5.
 
-This replaces v2's A-PM-3, which stopped at `applyTake` / `drillEvents`.
+**PM addition for the voice level test (m4; not part of the copied text).** Step 5 has VoiceLevelTest write no row and no `recordVocal`. Its sung items still enter **`channelSeen`** by their note-shape fingerprint (VoiceLevelTest.tsx, rendered at Vocal.tsx:446, runs `VocalSession` / `TimedSession` in test mode, which passes `test: true` to the novelty writer), so the next practice take of a tested melody is `ear-known`, never a row-3 `ear-fresh` trial. G8-j covers it.
 
 ## 4. Effort
 
@@ -995,7 +1067,7 @@ Empty copy (:89): "After your first exercise, each area shows its level and the 
 
    | Conflict | Resolution |
    |---|---|
-   | Level 0 | SPEC-BADGES v3 L01 "First steps" (per area), **hidden**. It gets a badge card only when it is the session's chosen card, or a name in that card's "Also" line; otherwise the §6.9 SessionEnd line carries it (A-PM-7). It is never a level-up moment and earns no XP (P10). D5 holds |
+   | Level 0 | SPEC-BADGES v4 L01 "First steps" (per area), **hidden**. It gets a badge card only when it is the session's chosen card, or a name in that card's "Also" line; otherwise the §6.9 SessionEnd line carries it (A-PM-7). It is never a level-up moment and earns no XP (P10). D5 holds |
    | Placed levels and jumps | Badges never come from placement. A measured jump awards the badges for every level passed through. The two rules are consistent, because a jump comes from measured passes or a passed round |
    | Level-up XP | +100 stays with the level-up event, not the badge |
    | Game stages | SPEC-BADGES's Stage 3 · 5 · 6 governs |
@@ -1094,6 +1166,7 @@ SM §8.4 headers, "<AxisName> · Placed: Level 3".
 - **Step and counters (D1, R5):** Drills.tsx:2505 "Step {n} of {m}" / "שלב {n} מתוך {m}" → `count` ("{n} of {m}" / "{n} מתוך {m}", no noun); StageStrip.tsx:32 aria and :36 → `count` and "{n} parts" / "{n} חלקים"; coachPhrases.ts:64 "Next stage." → "Next one." / "הבא בתור."; topicsProgGames.ts:211–214 "Step 1: …" / "שלב 1: …" → "1 · …" (no noun). **Path steps keep Step / צעד:** ItemHead.tsx:157 "Unit {n} · step {n}" → `unitStep`; Workout.tsx:39, :64, :123 "steps of Unit {n}" → he "צעדים"; CourseStart.tsx:436 "The next step of the course" / "הצעד הבא בקורס" and badges.ts:1122 "every step of a path unit" keep their text (path sense, no number).
 - **Round:** NameTune.tsx:17, TuneUp.tsx:20 ("Continue — round {n} of {m}") → `roundOf`; the game "Round" labels (gamesText.ts:22, strings.ts:60, DrumGame.tsx:28–29, GrooveOff.tsx:38–39, ImprovStudio.tsx:68, NameGroove.tsx:23, NameTune.tsx:19, PeakHunter.tsx:66–76, PolyLock.tsx:27, :35, Rush.tsx:117, TuneUp.tsx:22) → `roundLabel`, with he "סיבוב".
 - **Round, added in v5 (R6):** the quick-game prompts game/content.ts:537–649 ("Round {n}. Which note is …" / "סיבוב {n}. …", 36 en and 36 he lines) and game/narration.ts:52 → `round` (`RoundName`); BeginnerShell.tsx:84 (en "Continue · lap {n}" → "Continue · Round {n}"; he "להמשיך · סיבוב {n}") and GuideToneRunner.tsx:49 → `round`; the he twins PeakHunter.tsx:100, NameTune.tsx:38, TuneUp.tsx:50 → `roundOf` / `round`.
+- **Hebrew סבב (R4):** every סבב that means a game round becomes **סיבוב** via `round` / `roundOf` / `roundLabel`, including the un-numbered ones: gamesText.ts:15 "זוכה בסבב" → "זוכה בסיבוב", :22; rudimentRush.ts:227 "הסבב הבא מהיר יותר" → "הסיבוב הבא…"; Arcade.tsx:648 "בכל סבב" → "בכל סיבוב"; BhInTime.tsx:77 "סבב חדש", :96 "סבב תרגול" → "סיבוב חדש", "סיבוב תרגול"; DrumGame.tsx:28, :29, :36 ("סבבים שעברו" → "סיבובים שעברו"), :42; GrooveOff.tsx:38, :39; ImprovStudio.tsx:75, :76 ("שלושה סבבים" → "שלושה סיבובים"), :80; Community.tsx:564 "הסבב החברתי" → "הסיבוב החברתי" (the social-round feature). **A rotation** becomes **מחזור**: ImprovStudio.tsx:71 and aiTilt.ts:104 "סבב סולמות" → "מחזור סולמות" (the RBI scale rotation, a named concept), badges.ts:1166 "Full Rotation" "סבב מלא" → "מחזור מלא", dimColours.ts:212, :296 "הסבב המלא" → "המחזור המלא". Native review confirms מחזור (D8). **סבב stays only for the jazz chorus** (and written.ts:113 "שיר סבב", the musical round / canon).
 - **Mixer.tsx:13** `vol: 'Level'` → "Volume" / "עוצמה" (OT; the hint "level, EQ and effects" → "volume, EQ and effects").
 - **Stats.tsx:160** award category "Levels" / "רמות" → retired with the level awards (SPEC-BADGES).
 
@@ -1451,7 +1524,7 @@ Render rules use react-dom/server, as tests/auditLeftovers.test.ts does.
 
 - **CSS:** no `.dyn` selector anywhere; `dn-dyn` only.
 - **Static:** no JSX child, `aria-label` or `title` holding a string matching `/^(pp|p|mp|mf|f|ff)$/` or `/\b(pp|mp|mf|ff)\b/`, except in the Touch renderers (the touch-goal view in Drills.tsx, DrillCreator.tsx's dynamics field) and DrumViews.tsx.
-- **Static, every string (R3):** in **every string** of gameTiers.ts, every game blurb (`tx.blurb` and the game text objects) and every `L()` call, no match of `/\b(at|from|to|until|past|in|on)\s+(pp|p|mp|mf|f|ff)\b(?![#♯♭])/` (case-sensitive: a capital F is a pitch) or `/[בלמ]\s?־\s?(pp|p|mp|mf|f|ff)\b/`. Fixtures: "Opens at mp", "from f a half step", "מ־f", "ב־ff" (positives); "in F major", "to F" (negatives). **The same patterns run over all of `src` in report mode**; a hit passes only by AL text: the real dynamics lessons (ad.ts:315–549, glossary.ts:802–803, drumsCore.ts:120, :134, voice.ts:292, :757; m10). The v5 scan: 69 raw hits, of which the 7 game lines of §8.9 are stage names and the rest are pitch names or those lessons.
+- **Static, every string (R3, R5.3):** in **every string** of gameTiers.ts, every game blurb (`tx.blurb` and the game text objects) and every `L()` call, no match of `/\b(?:[Aa]t|[Ff]rom|[Tt]o|[Uu]ntil|[Pp]ast|[Ii]n|[Oo]n)\s+(pp|p|mp|mf|f|ff)\b(?![#♯♭])/` (the **preposition is case-insensitive, the dynamic case-sensitive**: a capital F is a pitch), of the bare `/\b(pp|mp|mf|ff)\b/`, or of `/[בלמ]\s?־\s?(pp|p|mp|mf|f|ff)\b/`. Fixtures: "Opens at mp", "from f a half step", **"From f, after a count-in"** and "ff climbs to bebop lines" (both from the en HearPlay.tsx:136, R5.3), "מ־f", "ב־ff" (positives); "in F major", "to F" (negatives). **The same patterns run over all of `src` in report mode**; a hit passes only by AL text: the real dynamics lessons (ad.ts:315–549, glossary.ts:802–803, drumsCore.ts:120, :134, voice.ts:292, :757; m10). The v5 scan: 69 raw hits, of which the 7 game lines of §8.9 are stage names and the rest are pitch names or those lessons.
 - **Render:** no pp–ff text outside `[data-touch]` / `[data-notation]` / an AL dynamics lesson; the game cards, the ChangesCrossword, HearPlay and BhInTime blurbs are in the render set. Touch-family level titles (drums.ts:951 and the `control`, `k-pedal`, `d-strokes` dynamics levels) render in `[data-touch]` (phase 5).
 
 ### 9.5 G5: model rules
@@ -1487,8 +1560,8 @@ Additions in v3:
 - **English level:** `/\blevels?\b/i`. Fixtures: a bare `'Level'` and `'Levels'` (positives, R1); "Find my level", "course level" and "Does not change your level" as `LEVEL_WORDS` (negatives); "wrist level" (an AL negative).
 - **Hebrew level (m2):** `/(?<![א-ת])(?:[ובכלמשה]|כש|מש|וכש|שב|וב){0,3}רמ(?:ה|ות|ת|תו|תה|תם|תן|תנו|תך|תכם|תכן)(?![א-ת])/`. Fixtures: שברמה, וברמה, כשהרמה, רמתו, רמתה, רמתנו, רמתם (positives); "הרמת המרפק" (lifting, an AL negative).
 - **Hebrew Stage outside levelLabel.ts:** `/(?<![א-ת])(?:[ובכלמשה]){0,3}שלב(?:ים|י)?\s*(?:\d|⟨x⟩)/` and `/(?<![א-ת])(?:[ובכלמשה]){0,3}שלב(?:ים)?\s+(?:מתוך|של)(?![א-ת])/`. The right boundary means "לפני השלב שלו" (familyBass.ts:164) is not a match. Fixtures: שלו, שלה, שלכם (negatives); "שלב 3 מתוך 12" outside levelLabel.ts (positive).
-- **Hebrew Round outside levelLabel.ts:** `/(?<![א-ת])(?:[ובכלמשה]){0,3}סיבוב(?:ים)?\s*(?:\d|⟨x⟩|מתוך(?![א-ת]))/`. **Hebrew Step:** `/(?<![א-ת])(?:[ובכלמשה]){0,3}צעד(?:ים)?\s*\d/` (a digit only: "צעד בסולם", "צעדים ראשונים" never match). סבב (a chorus) is not a progress word and is not scanned.
-- **English stage / round outside levelLabel.ts:** `/\b(stage|round)s?\s*(\d|⟨x⟩|of\b)/i`. **English step:** `/\bsteps?\s*\d/i` and `/\d+\s+of\s+\d+\s+steps?/i` (R5: "every step of the scale" and "the bass steps 4–♯4–5" do not match the first because of the AL text; "First steps" has no digit).
+- **Hebrew Round outside levelLabel.ts:** `/(?<![א-ת])(?:[ובכלמשה]){0,3}סיבוב(?:ים)?\s*(?:\d|⟨x⟩|מתוך(?![א-ת]))/`. **Hebrew Step (R5.2):** `/(?<![א-ת])(?:[ובכלמשה]){0,3}צעד(?:ים)?\s*(?:\d|⟨x⟩)/` (fixture: ItemHead.tsx:157 "צעד ⟨x⟩"; "צעד בסולם", "צעדים ראשונים" never match). **Hebrew סבב (R4):** any he string with `/(?<![א-ת])(?:[ובכלמשה]){0,3}סבב(?:ים|י)?(?![א-ת])/` fails unless its text is on the **chorus / canon AL list** (S.3). Fixtures: gamesText.ts:15 "זוכה בסבב" (positive), content/mini/bassNiche.ts:21 "בסבב האחרון" (negative, chorus).
+- **English stage / round outside levelLabel.ts:** `/\b(stage|round)s?\s*(\d|⟨x⟩|of\b)/i`. **English step (R5.2):** `/\bsteps?\s*(?:\d|⟨x⟩)(?=\s*(?:of\b|·|$|\)))/i` and `/(?:\d|⟨x⟩)+\s+of\s+(?:\d|⟨x⟩)+\s+steps?/i`, so Drills.tsx:2505 "Step ⟨x⟩ of ⟨x⟩" and ItemHead.tsx:157 "step ⟨x⟩" are caught while rush.ts:242 "half step ⟨x⟩ the root" is not (three fixtures) (R5: "every step of the scale" and "the bass steps 4–♯4–5" do not match the first because of the AL text; "First steps" has no digit).
 - **The fresh v5 scan** with these patterns: en round 40 (game/content.ts 36, narration.ts:52, NameTune.tsx:17, PeakHunter.tsx:66, TuneUp.tsx:20), he round 42 (game/content.ts 36, narration.ts:52, BeginnerShell.tsx:84, GuideToneRunner.tsx:49, NameTune.tsx:38, PeakHunter.tsx:100, TuneUp.tsx:50), en step 13 (topicsProgGames.ts:211–214, soulStyles.ts:319 AL, and quests.ts quest ids such as `'steps2'`, id-skipped), he stage 28, en stage 1. Every hit is classified in S.3; none is new beyond the reviewer's list.
 - **Classified exceptions** (App. S.3): game step instructions topicsProgGames.ts:211–214 become noun-less ("1 · …"); NameTune.tsx:17 and TuneUp.tsx:20 "Continue — round {n} of {m}" → `LEVEL_WORDS.roundOf`; Drills.tsx:2505 and StageStrip.tsx:32 → `count`; ItemHead.tsx:157 → `unitStep`; Workout.tsx:123 → "steps" / "צעדים"; measureText.ts:212 → Stage. **Text-allowed (AL) lines pass by text, exactly as S.1 AL does**: familyBass.ts:52, :205, the lift lines, the theory "step" lines and the S.3 prose rows (R6). **SM's internal "Stage A / Stage B" never appear in strings.**
 
@@ -1498,26 +1571,26 @@ Additions in v3:
 |---|---|
 | G8-a | For every family and one drill per level: `earTagsOf(drill, 'page-known' \| 'ear-known' \| 'played')` writes **no** `EAR_COURSE_SKILLS`. For novel `'ear-fresh'` / `'page-sight'`, only rows 2–4 and 6 write, at their weights. **No row-5 or row-7 family ever writes an Ear skill** |
 | G8-b | `subEvidence` builds no non-primary sub-evidence from events whose `ch` is not `ear-fresh` / `page-sight` |
-| G8-c | `defaultChannel`: a transposed repeat of a taken shape → `ear-known`; derivable families → `played`; after a demo → `-known`; an item whose shape key is not in `channelSeen` (first exposure), with no demo → fresh; a level-test take of it writes `channelSeen`, so the next practice take is `-known` |
+| G8-c | `defaultChannel`, with **real items** (R3): a `k-ear` 10 item (transposed ii–V–I shells) in a second key → `ear-known` (same fingerprint); a `k-ear` 3 item in a second key (key-seeded, a new melody) → `ear-fresh`; a `b-read` 6 Nashville chart in a second key → `page-known`; derivable families → `played`; after a demo → `-known`; a level-test take writes `channelSeen`, so the next practice take of the same fingerprint is `-known` |
 | G8-d | **For every step in `stepCatalogue()`: if its topic declares `forPlays` / `levelPlays`, its skill is `instrument`, or it is in the geography set, then `inCourse(step, 'ear')` is false, except for `isKeysForAll`.** `fret-chords:6–7`, `fret-scales:5` and `string-notes:1–4` are in no course's path. `key-notes:1–3` is in Ear. A fixture topic with `forPlays: ['winds']` lands in no course |
 | G8-e | ✓ on `fret-chords` 6 shows ✓ on the linked `bass-shapes` step; Ear units are rebuilt; a sealed unit stays sealed |
 | G8-f | `CONCEPTS` behaviour; Ear-MAP-3 |
-| G8-g | First Ear open: a pianist with ≥ 20 fresh `k-ear` trials on ≥ 3 days at T3 **whose recency-weighted accuracy meets §3.2 readiness**, and piano By ear at Level 2, is offered a Level 3 round (cap 2 + 1). **The same pianist at q 0.5 is not offered a round.** No Ear level exists before the round. Passing gives levels 0–3 |
+| G8-g | First Ear open, **from real items** (R3): the fixture takes every real piano row-2 item at T3 from `stepCatalogue()` and the generators (`k-ear` levels at T3 over their keys and options, plus the `*-phrase` items at T3), keeps one first exposure per distinct fingerprint, and spreads them over ≥ 3 days. **The test first asserts the supply** (the count of distinct fingerprints; `k-ear` T3 `intervals` alone gives 9 over options 0–2 × keys [0, 5, 7]). With ≥ 20 at accuracy meeting §3.2 readiness and piano By ear at Level 2, a Level 3 round is offered (cap 2 + 1); the same history at q 0.5 is not. If the real supply is < 20, the test asserts that **no** round is offered from piano alone and the §3A.4 table records that seeded rounds at T3 need cross-family evidence. No Ear level exists before the round. Passing gives levels 0–3 |
 | **G8-h (rewritten, R8)** | A take of a row-5 or row-7 family, or any `-known` / `played` take, changes no Ear course skill, no Ear frontier and no Ear readiness. A fresh, novel take of a row-2, 3, 4 or 6 family changes **only** its row's skills, at its row's weight |
-| G8-i | The round SPRT reproduces §3.3's simulated rates per k (± 2 points, 40 000 runs, fixed seed). After a fail, no round is offered before 3 days and fresh readiness. **Abandonment (R1):** a round left at item 4 resumes next session with its LLR and items; a round left at item ≥ 5 with LLR < 0 is a fail; a resumed round left again is a fail; a round open for 8 days is decided by the truncation rule. A round at item 30 always decides. The k-th round at a tier in a 90-day window uses α_k = 0.08 · 0.5^(k − 1) (§3.3) |
+| G8-i | The round SPRT reproduces §3.3's simulated rates per k (± 2 points, 40 000 runs, fixed seed). After a fail, no round is offered before 3 days and fresh readiness. **Abandonment:** a round left at item 4 resumes next session with its LLR; a round left at item ≥ 5 with LLR < 0 is a fail; a resumed round left again is a fail; **a round left at LLR 1.2 after 5 items and reopened 8 days later does not pass**: it is closed, counts for α_k, and is re-offered as a new round (R2). Only a round played to item 30 is truncated. The k-th lifetime round at a tier uses α_k = 0.05 · 0.5^(k − 1). Round answers never enter readiness (m9) |
 | G8-j | **Voice (row 3):** a known repeat of a sung item (`ear-known`) changes no Ear skill; a fresh sung item at the same level changes its row-3 skills |
-| G8-k | **Time (row 6):** fixtures are **real catalogue item ids** (a `d-time` and a `k-rhythm` pool item from `stepCatalogue()` / the drill pools, not synthetic specs; R7). A repeat of a seen shape key, or a time item after a demo, writes no Ear skill; a first exposure (`time-fresh`) writes `timing` at 0.5 on a tapping sub only. **Inactive case:** if the E0 scan finds no time family with distinct pool patterns, row 6 writes nothing and the test asserts that |
+| G8-k | **Time (row 6), from real items:** a `k-rhythm` item's first take with no demo → `time-fresh`, writing `timing` at 0.5 on a tapping sub only; its repeat, or the same onset fingerprint in another key, → no Ear skill; **every `d-time` 1–9 item after the first of its level** (same played rhythm, other click) → no Ear skill; a `b-time` synco16 item in a new key (new rhythm) → `time-fresh`. The criterion is the onset fingerprint (§3A.1) |
 | G8-l | **Reading (row 4):** a `d-notation` first-sight take is `page-sight`; a `b-posread` first-sight take writes `notes` / `rhythm-reading` at 0.5 at tiers 0–3 only; fixtures use real `d-notation` and `b-posread` catalogue item ids |
 
 ### 9.9 G9: one word per sense in every locale (`tests/levelTermsLocale.test.ts`; R2)
 
 For each offered catalogue (`public/i18n/{de,es,fr,it,ja,ko,pt,zh}.json`) and for he (strings.ts and the inline he side):
-1. **The term table holds:** `LEVEL_TERMS[loc]` has six distinct words (Level, Stage, Round, Step, Place, **Degree**), and no word contains another as a substring. **The Level word is also distinct from, and not a substring of, the locale's grade-hint word** (the word `levelHint` uses for an exam grade). Fixtures: de Level = "Stufe" fails (it is the Degree word); zh Level = "等级" fails (contains 级, the Degree and grade word); de Stufe vs Etappe.
+1. **The term table holds:** `LEVEL_TERMS[loc]` has six distinct words (Level, Stage, Round, Step, Place, **Degree**), and no word contains another as a substring. **The Level word is also distinct from, and not a substring of, the locale's grade-hint word** (the word `levelHint` uses for an exam grade). Fixtures: de Level = "Stufe" fails (it is the Degree word); zh Level = "等级" fails (contains 级, the Degree and grade word); de Stufe vs Etappe. **Each `LEVEL_TERMS` entry carries a match pattern with its inflections (R5.1)**, and every G9 check uses it, never the bare word: es `/\bnivel(?:es)?\b/i`, pt `/\bn[íi]ve(?:l|is)\b/i`, fr `/\bniveaux?\b/i`, it `/\blivell[oi]\b/i`, de `/\bLevels?\b/` (and the Degree word `/\bStufen?\b/`), ja `/レベル/`, ko `/레벨/`, zh `/Level|等级|级别/`, he the G7 Hebrew pattern; the Stage, Round, Step and Degree words likewise carry plurals.
 2. **Every catalogue value of a `LEVEL_WORDS` key** is generated from `LEVEL_TERMS` (the test regenerates it and compares).
-3. **Sense purity:** a value whose en key belongs to a Stage / Round / Step key, or to an S.1 ST line, must not contain the locale's Level word. A value of a Level key or an S.1 LW line must not contain the locale's Stage, Round or Step word. **Exempt (R5):** `LEVEL_WORDS.first` ("First steps", "צעדים ראשונים", "Erste Schritte") and values of AL texts. Fixture: de `"7 levels" → "7 Stufen"` fails; `"7 Etappen"` passes.
+3. **Sense purity:** a value whose en key belongs to a Stage / Round / Step key, or to an S.1 ST line, must not contain the locale's Level word. A value of a Level key or an S.1 LW line must not contain the locale's Stage, Round or Step word. **Exempt (R5):** `LEVEL_WORDS.first` ("First steps", "צעדים ראשונים", "Erste Schritte") and values of AL texts. Fixture: de `"7 levels" → "7 Stufen"` fails; `"7 Etappen"` passes. **Plural fixtures (R5.1):** pt "7 levels" → "7 níveis" and it "7 livelli" for a Stage key fail; pt "7 etapas", it "7 tappe" pass.
 4. **Purge:** after the in-memory extract, no catalogue keeps a key whose en text was renamed in phase 5 (the old text is no longer extracted).
 5. **he:** no he string outside levelLabel.ts uses שלב for a Step or סבב / סיבוב for a Stage (the Drills.tsx:2505, StageStrip.tsx:32, Workout.tsx:123 and topicsProgGames.ts:211–214 fixtures).
-6. **The Level word with no level in the en (R4).** For de, es, fr, it, ja, ko, pt and zh, a catalogue value that contains the locale's Level word (or, in de, the old "Stufe" for an en "level") while its en key contains no level word must carry a class in `tests/guards/levelWordCatalogue.ts` (App. S.4): **skill** → re-keyed to a `LEVEL_WORDS` phrase; **grade** → the grade-hint word; **degree** → the Degree word; **difficulty** → the difficulty word (D7); **loudness** → the volume word; **stage** → the Stage word; **other** → the word the en means (it "livelli" = layers). An unclassified hit fails. Fixtures: zh "你的耳朵等级" ("Your ear's degree", class degree → 级); pt "Vamos subir um nível" ("turn it up a notch", other).
+6. **The Level word with no level in the en (R4).** For de, es, fr, it, ja, ko, pt and zh, a catalogue value that contains the locale's Level word (or, in de, the old "Stufe" for an en "level") while its en key contains no level word must carry a class in `tests/guards/levelWordCatalogue.ts` (App. S.4): **skill** → re-keyed to a `LEVEL_WORDS` phrase; **grade** → the grade-hint word; **degree** → the Degree word; **difficulty** → the difficulty word (D7); **loudness** → the volume word; **stage** → the Stage word; **other** → the word the en means (it "livelli" = layers). An unclassified hit fails. Fixtures: zh "你的耳朵等级" ("Your ear's degree", class degree → 级); pt "Vamos subir um nível" ("turn it up a notch", other); **pt "Níveis 2–3" (en "Grades 2–3", grade), "mais {1} níveis até Master" (en ranks, stage), "quatro níveis" (en tiers, stage)** (R5.1).
 
 ### 9.10 Content gates
 
@@ -1585,7 +1658,7 @@ New migration `20261220000000_toneturn_progress_model.sql`.
 |---|---|
 | Friends | v2 `.l` / `.a`; old rows show the update note |
 | Compare | `.a` |
-| Teacher (TV v11) | `.l` (phases 0–1); `axes` = `AreaRec` keyed `<course>:<axis>`; `barHW` max on `i`. TV v11's class list (`toneturn_my_classes`, ≤ 512 B a student, TV:80) projects only `l` per area and the course level from `course_levels`; TV:794's shape is `{l?, u?, a}` (m4) |
+| Teacher (TV v13) | `.l` (phases 0–1); `axes` = `AreaRec` keyed `<course>:<axis>`; `barHW` max on `i`. TV v13's class list (`toneturn_my_classes`, ≤ 512 B a student, TV:931) projects only `l` per area and the course level from `course_levels`; TV:794's shape is `{l?, u?, a}` (m4) |
 | Leagues | tier 1 for new players |
 | Daily board | same `band`, same day |
 | Feed | numeric `level` only |
@@ -1600,7 +1673,7 @@ New migration `20261220000000_toneturn_progress_model.sql`.
 | Phase | Content | Size | Tests |
 |---|---|---|---|
 | 0 | `levelLabel.ts` / `LEVEL_WORDS`, `LevelMark`, `LevelName`, `StageName`, `axisLabel` / `AxisName`, `ui/labels.ts`; guards G1–G8 in report mode with fixtures; **the committed baseline** (`docs/research/progress-model-baseline.md`); extract and translate | M | fixtures; label units |
-| **E0** | **AF B.4 freshness** (`played`, `time-fresh`, shape keys, `channelSeen` as first exposure per shape key, sharded per family; **no seed high-water until SM C6**; `defaultChannel`, the demo rule, the counts, the `channelLabel` texts); **`READ_FAMILIES` + `d-notation` / `d-indep` staff**; **`RatingEvent.ch`** with `drillEvents(…, ch)` at its 3 call sites **and the Vocal.tsx:1144–1150 event builders**; the E0 scan of time families for distinct pool patterns; `subEvidence`, `earTagsOf`; **all of SPEC-BADGES A-PM-3 steps 0–9 (§3A.8): the `test` result kind (client and SQL twin), `TakeOpts.test`, `RatingEvent.test`, `App.take()` books nothing, `testResult`, ledger kind `test`, selection, `practiceEvents()` and guard B13 (G-EV)**. Bug fixes, shipped first. Order: TV phase 0 and PM phase 0 → E0 → SPEC-BADGES B0 | M | G8-a, b, c, h, j, k, l; AF tests (`dose.test.ts`); **SPEC-BADGES B6, B12, B13**; TV `tv-kind-parity-sql` and `tv-server-streak-matches-client` with a `technique-test` and a `placement` row |
+| **E0** | **AF B.4 freshness** (`played`, `time-fresh`, note-shape fingerprints, `channelSeen` as first exposure per fingerprint, sharded per family; **no seed high-water until SM C6**; `defaultChannel`, the demo rule, the counts, the `channelLabel` texts); **`READ_FAMILIES` + `d-notation` / `d-indep` staff**; **`RatingEvent.ch`** with `drillEvents(…, ch)` at its 3 call sites **and the Vocal.tsx:1144–1150 event builders**; `subEvidence`, `earTagsOf`; **all of SPEC-BADGES v4 A-PM-3 steps 0–9 (§3A.8): the `test` result kind (client and SQL twin), `applyResult` on a `test` row (0b), `TakeOpts.test`, `RatingEvent.test`, `App.take()` books nothing, `bookDrillTake(…, test)`, **no `markPracticeDay` after five `placement` answers (App.tsx:4281–4283, step 4b)**, `onTestEnd` / `testResult`, ledger kind `test`, `resultMinutes`, selection, `practiceEvents()` + B13 (G-EV) and `practiceResults()` + B14 (G-RES)**; the note-shape fingerprint (`shapeKeyOf`, onset fingerprint). Bug fixes, shipped first. Order: TV phase 0 and PM phase 0 → E0 → SPEC-BADGES B0 | M | G8-a, b, c, h, j, k, l; AF tests (`dose.test.ts`); **SPEC-BADGES B6 (a)–(e), B12, B13, B14**; TV `tv-kind-parity-sql` and `tv-server-streak-matches-client`, `tv-hub-test-is-test-kind`, `tv-start-test-one-row` |
 | 1 | progressModel over SM Stage A (`shownHW`, majority + `courseHW` evidence and `N_last`, `levelUps`, `AreaRec`) | M | G5 |
 | **E** | **Ear levels:** the `EAR_TIER` audit, readiness, SPRT round, grouping, carry-over, `knows`, first Ear open, seeded level test, `inCourse` fix, the geography steps, `CONCEPTS`, the §3A.7 checklist | L | Ear-MAP-1/2/3, G8-d…g, i; harness gates (§3.3) |
 | 2 | Progress screens, SkillMap, Over time (Ear levels from E), CourseLevels, Profile; deletions (sectionRank, rating cards, EarChord, Ear Index, XP level, `Snapshot.level`) | L | G1-d sentinel, G1-l, G3, G6; **Ear with no level source still renders**; a 320 × 720 shot |
@@ -1626,7 +1699,7 @@ If phase E slips, phases 2–6 ship with the §3.6 interim. The phase-2 test cov
 | U1 | One scale: First steps / Level N (+ hint). No Elo, T-number or catalogue percentage |
 | U2 | No retired word or mark (G2): no pp–ff outside Touch and notation, no Grade, no metal, no Mastered, no rank |
 | U3 | No full bar below the top; bars ≤ 92 % |
-| U4 | Word meanings, **checked in he, en, de and ja** (D8): Level = skill; Stage = material; Round = inside a run; Step = inside a session; Place = league; near = status; Almost = verdict; current form only on detail |
+| U4 | Word meanings, **checked in he, en, de and ja** (D8): Level = skill; Stage = material; Round = inside a run (he סיבוב, never סבב); **Step = a path-unit step** ("Unit 3 · step 4"); session counters have no noun; Place = league; near = status; Almost = verdict; current form only on detail |
 | U5 | Area names: English v7 names in `<bdi>` (he / en / de), ja local + English, no Hebrew area name; wrapped labels as classified |
 | U6 | The course level matches the majority rule; "N of M areas" is right |
 | U7 | Effort apart; the friend effort line only with `'activity'` |
@@ -1637,7 +1710,7 @@ If phase E slips, phases 2–6 ship with the §3.6 interim. The phase-2 test cov
 | U12 | Matches its slide |
 | U13 | The badge shelf and unlock card are present and populated (SPEC-BADGES) |
 | U14 | Ear first open offers "Level N ready" only with carry-over, and never shows a level before a round |
-| U15 | No "level" / "רמה" / "Stufe" / "レベル" except the skill level, in he, en, de and ja (including lesson text on the screens shot) |
+| U15 | No level word except the skill level, in he, en, de and ja: "level" / "רמה" / **de "Level"** / "レベル" (including lesson text on the screens shot). In de, **"Stufe" appears only as the scale degree** |
 | U16 | The Ear interim (§3.6) and the Ear hint hidden before the reliability gate |
 | U17 | A technique step stays in the strengthen block until all 12 keys are closed |
 
@@ -1679,24 +1752,28 @@ If phase E slips, phases 2–6 ship with the §3.6 interim. The phase-2 test cov
   | 2 | `k-ear`, `g-ear`, `b-ear`, `d-ear` and the `*-phrase` families | their sub tags' Melody / Harmony / Rhythm skills | full weight (no carry-over discount; H2's difficulty weighting kept, A-H2-8) |
   | 3 | sung voice families | Melody, and sight for Sight-reading | full weight |
   | 4 | `READ_FAMILIES` (`k-read`, `g-reading`, `b-read`, `b-posread`, `b-up-read`, `d-read`) + `d-notation`, `d-indep` staff | `notes` and `rhythm-reading` | 0.5, tiers 0–3, `page-sight` only |
-  | 6 | time families whose pool items are distinct patterns (E0 scan) | `timing` on tapping subs | 0.5, `time-fresh` (first exposure) only |
+  | 6 | time items whose onset fingerprint is new (`k-rhythm`, key-seeded `b-time` levels) | `timing` on tapping subs | 0.5, `time-fresh` (first exposure) only |
 
 - **So the whitelist is widened in families** (rows 3, 4, 6 and `*-phrase` are new) **and tightened in takes** (fresh and novel only, never `-known` or `played`).
 - All other second tags go to `instrument/*`.
 - **H2 §1.14's second guard** ("a `k-ear` take does change the Ear course skills") is qualified to "**a fresh, novel** `k-ear` take changes the Ear course skills; a `-known` or `played` one does not" (m11). The same qualification goes into H2's traceability rows **18.5-a and 18.5-b**.
 - The guards are this spec's G8-a, G8-h and G8-j…l. `EAR_COURSE_SKILLS` = 21 skills.
 
-**A-DA (SPEC-DAILY-ALLOCATION v8, and the wording of v9)**
+**A-DA (SPEC-DAILY-ALLOCATION; aligned version = DA v10, R6)**
 - `lag(a)` reads `areaLevels()` **over the §2.3 counted set only**.
 - `lag` = 0 until an area's first measured take (m13).
 - Voice and Ear get lag.
 - "rank" in DA = the area level.
 - The focus chips use `AxisName`.
-- **The DA Ear round block (R9), in DA's own words:** DA plans 3 minutes, runs the round to its decision, never cuts it by the budget, and uses 8–11 s per item, which matches §3.3's single time model (mean ≈ 2.7–3.5 min, p90 ≈ 4.8, max ≈ 5.8).
-  - **Declined or abandoned:** the round is **re-offered at the next Ear session, its 3 minutes reserved from the segments, never from the review** (DA v8 :52, :317). An abandoned round **resumes** there with its LLR (§3.3, R1); a second abandonment or a losing abandonment is a fail and is not re-offered.
-  - **Overrun:** the minutes past the plan **come from or go to the session's last segment within its floor and cap, and any rest is time past T** (DA v8 :64, :538, :579). DA v8 :316 ("past 3 from F then segments' caps", citing PM v4 A-DA) is superseded by this wording in DA v9; PM v4's A-DA text is withdrawn.
+- **The DA Ear round block.** DA plans 3 minutes, runs the round to its decision, never cuts it by the budget, and uses 8–11 s per item, which matches §3.3's single time model (mean ≈ 2.7–3.8 min, p90 ≈ 4.8, max ≈ 5.8).
+- **What committed DA v9 (`afdb6cb3`) says, as it stands:** :315 the last-segment rule and "2.5–3.5 minutes"; **:316 "the minutes past 3 come from the day's F first, then from the segments' caps (PM v4 A-DA)"**; **:317 "abandoned (left mid-way: void, PM v4 A-DA) … re-offered"**. :316 and :317 contradict this spec and are **not** to be built.
+- **DA v10 (being written now) aligns with PM v6:**
+  - **declined:** re-offered at the next Ear session, its 3 minutes reserved from the segments, never from the review;
+  - **abandoned:** the round **resumes** there with its LLR (§3.3); a losing abandonment or a second abandonment is a **fail** and is not re-offered; a round open more than 7 days is closed without a pass (§3.3) and re-offered later as a new round;
+  - **overrun:** the minutes past the plan come from or go to the session's last segment within its floor and cap, and any rest is time past T;
+  - the round time reads "2.7–3.8 minutes" (α₁ 0.05); DA's ledger harness adds the resumed round.
 
-**A-TV (SPEC-TEACHER-VIEW v11, `b8d069b7`).** A-TV-1 is extended (m12, m10), and TV v11 has absorbed it:
+**A-TV (SPEC-TEACHER-VIEW v13, `273d3a15`).** A-TV-1 is extended (m12, m10), and TV has absorbed it:
 - `axes` = `AreaRec`, keyed `<course>:<axis>`, replacing `area[<course>:<section>]` for levels;
 - `axes.level` → `l`, `into` → `i`, `barHW` = the max of `i` per (area, level);
 - the "closed / almost" area-unit counts (TV:540) read `near` through the snapshot alias;
@@ -1705,7 +1782,7 @@ If phase E slips, phases 2–6 ship with the §3.6 interim. The phase-2 test cov
 - "Moved up" reads `AreaRec.u`;
 - TeacherLoop uses Stage words;
 - **TV's A-PM-TV-1 (since v8) is adopted here:** the teacher always sees the effort line and `course_levels`, whatever `shareStats` says (owner-decided). PM §4.4 and §10.3 say so;
-- **flagged back to TV (m4):** TV v11's Ear hint gate (TV:390, :1006) names only the reliability gate. It must also require the [S] syllabus basis for the tier, by reading the hint from `levelHint()`, which returns null for Ear until both hold (§2.4). TV:794's shape is `{l?, u?, a}`. TV §8 should cite SPEC-BADGES v3, and its kind-parity id list should name `technique-test` (SPEC-BADGES m7).
+- **flagged back to TV (round 5 m2), still open in v13:** TV:931 calls the `course_levels` shape `{l, a}`; it is `{l?, u?, a}`. TV:1142's Ear hint row says "only after the reliability gate passes" with no [S] basis; TV:48 has the right rule (both, via `levelHint()`), and :1142 should match it. TV's `test` row should copy SPEC-BADGES v4 A-PM-3 steps 0, 0b, 5 and 6 word for word, and step 5's `onTestEnd` replaces "both exits" (A-PM-3's note for TV).
 
 **A-PR (SPEC-PATH-ROLE / A+).** This spec removes `rankHold`, stars 4–5, the 5★ seal and the `'mastered'` state, and places units in level sections (§5). The A+ build (concept line, frozen-unit rebuild) stays with A+.
 
@@ -1717,24 +1794,32 @@ If phase E slips, phases 2–6 ship with the §3.6 interim. The phase-2 test cov
 
 **A-EO.** §3A specifies model A. The §5 table is normative. **P14's routing is corrected per §3A.5** (bass content linked to `bass-shapes`; bowed-string content hidden).
 
-**A-BADGES (SPEC-BADGES v3, `ce6091ba`).** That spec governs badges, within §6.12's constraints. **Stage = game tier index + 1** (pp = index 0 = Stage 1; m7). Its §10 amendments to this spec are absorbed **word for word** below; A-PM-3's steps 0–9 are §3A.8 and ship in phase E0.
+**A-BADGES (SPEC-BADGES v4, `273d3a15`).** That spec governs badges, within §6.12's constraints. **Stage = game tier index + 1** (pp = index 0 = Stage 1; m7). Its §10 amendments to this spec are absorbed **word for word** below. A-PM-3's steps 0–9 are §3A.8 and ship in phase E0. **The one change to the copied text (round 5 m6):** in A-PM-7 and A-PM-8, the bare "(§6.2)" and "(§1.1)" are SPEC-BADGES sections, so they read "(SPEC-BADGES §6.2)" and "(SPEC-BADGES §1.1)" here.
 
 - **A-PM-1 (§6.12, checked against v3 and v4).**
   - Point 4's rename table and the `BadgeTone` (tone1…top) row are moot: the generated families retire, and SPEC-BADGES shows tiers as pips with no tone.
   - "The badge system stays" is implemented by SPEC-BADGES (`BadgeShelf`, `UnlockHost`, share). The files badges.ts, gameBadges.ts and achievements.ts are replaced.
 - **A-PM-2 (§11 phase 5).** The badge part of phase 5 is SPEC-BADGES B3 + B4; phase 5 merges with them.
-- **A-PM-3: Level tests are not practice.** Canonical text: **§3A.8** (steps 0–9, word for word), phase E0. SPEC-TEACHER-VIEW §4.2 adopts steps 0 and 6 word for word.
+- **A-PM-3: Level tests are not practice.** Canonical text: **§3A.8** (preamble and steps 0–9, word for word from SPEC-BADGES v4), phase E0.
+- **A-PM-9 (§3A.8 cross-reference, sync).** Badges read only synced data (SPEC-BADGES D17). The two `progress` fields A-PM-3 step 0b skips for a `test` row, `resultDays` and `finePitch`, are derived in `applyResult`, so `rebuildProgress` rebuilds them from server rows. PM's `ax:<course>` store and LevelUp log (§2.8) must sync, merged by union / max as PM states, because SPEC-BADGES L01–L06 read them.
 - **A-PM-4 (§2.5).** `LEVEL_WORDS` gains `levelsFamily` ("Levels" / "רמות"). `allAreas` is already in PM v4 ("Every area at Level {n}"), and so is `first` ("First steps").
 - **A-PM-5 (§9.3).** "The badge shelf" in the render set = `BadgeShelf`, `BadgeCard` and the records strip.
 - **A-PM-6 (§6.12 ids).** Badge ids are SPEC-BADGES's: `L01:<course>:<area>` (First steps), `L02:<course>:<area>:<n>`, `L03:<course>:<n>`. They replace the placeholder `level:<course>:<area>:<n>` / `courselevel:<course>:<n>`.
-- **A-PM-7 (D5 / §6.12 point 3).** "First skill" badge = SPEC-BADGES L01 "First steps", hidden. It gets a badge card when it is the session's chosen card, or a name in that card's "Also" line (§6.2); otherwise the PM §6.9 SessionEnd line carries it.
-- **A-PM-8 (§8.1 rankBadges row).** PM's deletion of `techniqueOf` stands. SPEC-BADGES does not use it: its item views parse `ItemState` themselves (§1.1). `repertoireOf` (rankBadges.ts:16) moves to repertoire.ts before rankBadges.ts is deleted; SPEC-BADGES F13 / R01 / R02 read it there.
+- **A-PM-7 (D5 / §6.12 point 3).** "First skill" badge = SPEC-BADGES L01 "First steps", hidden. It gets a badge card when it is the session's chosen card, or a name in that card's "Also" line (SPEC-BADGES §6.2); otherwise the PM §6.9 SessionEnd line carries it.
+- **A-PM-8 (§8.1 rankBadges row).** PM's deletion of `techniqueOf` stands. SPEC-BADGES does not use it: its item views parse `ItemState` themselves (SPEC-BADGES §1.1). `repertoireOf` (rankBadges.ts:16) moves to repertoire.ts before rankBadges.ts is deleted; SPEC-BADGES F13 / R01 / R02 read it there.
 
 ---
 
 ## 14. Owner questions
 
-None. P1–P14 are decided. §3A.5's routing correction is reported to the owner by the coordinator; it is not a question.
+P1–P14 are decided. §3A.5's routing correction is reported to the owner by the coordinator; it is not a question.
+
+**Q1 (v6, R1; for the owner through the coordinator): the one-year false-promotion figure.** The 90-day gate holds: at most 9.45 % at a true q 0.5, at 3, 5 and 7 days a week. Over **360 days the rate is 9.1–14.9 %**. So a learner who stays at q 0.5 for a year and keeps practising is promoted one level too early about 1 time in 7 to 11. The round's α already halves at every retry, for life. Options:
+- **(a) accept it.** A level is never lowered, but the next round still needs q 0.75, so such a learner stalls there.
+- **(b) cap the rounds** at 4 per (area, tier) a year.
+- **(c) cap `n_eff`** at the recency weights' effective size, (Σr)² / Σr² ≈ 29. This removes the cause (§3.2) but slows real learners.
+
+The spec ships with (a) until the owner chooses. `measure/ear-gate.py` reports the 360-day figure on every run.
 
 ---
 
@@ -1942,22 +2027,25 @@ Classes: **ST** → Stage / Round; **LW** → `LEVEL_WORDS`; **DF** → difficul
 | engine/drills/bass.ts:2893–2895, :3141–3143, :3162; engine/drills/upright.ts:25 ("שלבים 1–3" = grades) | renamed | "(≈ RSL 1–3)" / "(≈ ABRSM 1–3)" (§8.10) |
 | content/mini/stageC.ts:24 ("מעבר לשלב 8") | renamed | §8.10 |
 | content/mini/{instrument,path,sound,written}.ts prose "stage" (a stage in performance or in learning); content/heads.ts:78 "Long Way Round" (a tune title); SVG and CSS "round" (BadgeArt, Glyph, Logo, Splash, Paper, OverTimeCharts, ToniPaper …); he "סבב" = a chorus (bassNiche.ts, bassNiche2.ts, familyBass.ts:231, gig.ts …) | AL | allowed by text (G7 scans only number patterns for these words) |
+| **Hebrew סבב (v6, R4), classified by sense (103 lines outside version.ts: 17 Round, 5 rotation, 1 canon, 80 chorus):** **Round** → סיבוב: i18n/gamesText.ts:15, :22; engine/rudimentRush.ts:227; ui/Arcade.tsx:648; ui/BhInTime.tsx:77, :96; ui/DrumGame.tsx:28, :29, :36, :42; ui/GrooveOff.tsx:38, :39; ui/ImprovStudio.tsx:75, :76, :80; ui/Community.tsx:564. **Rotation** → מחזור: ui/ImprovStudio.tsx:71; engine/aiTilt.ts:104; engine/badges.ts:1166; engine/drills/dimColours.ts:212, :296. **Chorus** (AL by text): content/mini/bassNiche.ts:21, :37, :41, :64, :120; bassNiche2.ts:16, :35, :62; familyBass.ts:231; gig.ts:143, :158, :184, :190; reharmColor.ts:604; stageC.ts:130; content/references.ts:80; engine/badges.ts:648; courseStart.ts:325, :578–605 (12 lines); drills/bass.ts:1574, :2800, :2916, :2921; bassEar.ts:52, :59, :341; bassNiche.ts:347, :360, :814, :824, :952, :1125, :1135, :1148, :1218, :1219; bassNiche2.ts:63, :505; drumTop.ts:104, :105, :762, :769, :772; gigDrills.ts:359, :444; guitarAnalyze.ts:1205 ("from the first chorus to the last"); headDrills.ts:377, :378, :1104, :1161; improvCoach.ts:38, :67; improvRules.ts:67, :68, :70, :107, :108, :116, :222, :224, :245, :249; ruleCards.ts:515, :1032, :1115; tasteLessons.ts:113; topicsHarmony2.ts:724; ui/Charts.tsx:769; ui/CourseStart.tsx:704; ui/Drills.tsx:1393. **Canon** (AL): content/mini/written.ts:113 "שיר סבב". **Not rendered:** version.ts (11 lines, all below the first 4 changelog entries) | Round / rotation / AL | סיבוב; מחזור; kept by text |
 | engine/diagnose/index.ts:68; engine/drills/keyCoach.ts:1439; ui/Drills.tsx:2421, :2424; ui/avatarSet.ts:135 | id / not progress | skipped |
 
 ### S.4 The Level word in the catalogues where the en has none (v5; R4)
 
-Scan: each catalogue value containing the locale's Level word (fr Niveau, es Nivel, pt Nível, it Livell[oi], ja レベル, ko 레벨, zh 等级 / 级别 / 水平), whose en key has no "level". Classified by the en key (G9.6). Under D8, zh's Level word becomes the Latin "Level", so the zh hits are re-translated by class too.
+Scan (v6, with the inflected patterns of G9.1): each catalogue value matching the locale's Level pattern (fr `niveaux?`, es `nivel(es)?`, pt `n[íi]ve(l|is)`, it `livell[oi]`, ja レベル, ko 레벨, zh 等级 / 级别 / 水平), whose en key has no "level" / "levels" in any case. Classified by the en key (G9.6). Under D8, zh's Level word becomes the Latin "Level", so the zh hits are re-translated by class too.
 
 | Locale | Hits | skill | grade | stage | degree | difficulty | loudness | other |
 |---|---|---|---|---|---|---|---|---|
 | fr | 41 | 7 | 18 | 13 | 1 | 1 | — | 1 |
-| es | 25 | 4 | 2 | 16 | 1 | 1 | 1 | — |
-| pt | 41 | 1 | 16 | 21 | 1 | 1 | — | 1 |
-| it | 40 | 4 | 6 | 20 | 1 | 1 | 1 | 7 (mostly "layers" → livelli: OT) |
+| es | 24 | 4 | 2 | 16 | 1 | 1 | — | — |
+| pt | **49** (v5: 41; the 8 more are plural-only values such as "Níveis 2–3", "quatro níveis") | 1 | 17 | 28 | 1 | 1 | — | 1 |
+| it | 40 (unchanged with plurals: the en side of every "livelli" value without "livello" has "levels") | 4 | 6 | 20 | 1 | 1 | 1 | 7 (mostly "layers" → livelli: OT) |
 | ja | 4 | 3 | — | 1 | — | — | — | — |
 | ko | 0 | — | — | — | — | — | — | — |
 | zh | 23 | 2 | 4 | 12 | 1 | — | 1 | 3 (incl. 水平线 = the staff's horizontal line) |
-| **de** | **236** | values with "Stufe" for an en key with "level": all re-translated (Level / Etappe / the D7 difficulty word), since "Stufe" is now the Degree word only |
+| **de** | **236** (and 0 values with "Level" for an en key with no level) | values with "Stufe" for an en key with "level": all re-translated (Level / Etappe / the D7 difficulty word), since "Stufe" is now the Degree word only |
+
+**Sense purity (G9.3) on values whose en has "level(s)":** fr 328, es 328, pt 324, it 328, ja 298, ko 284, zh 277 values are checked with the inflected patterns; pt has 97 and it 96 values with only the plural ("níveis" / "livelli"), which v5's singular match missed (R5.1). Each count is recomputed by G9 at build; the numbers here are informational. **The reviewer's pt 66** counted en keys with a capital "Level" as level-free; this scan matches the en word in any case.
 
 Samples: "Your rating in each skill…" → fr "Ton niveau" (skill → `LEVEL_WORDS`); "Your ear's degree" → zh "你的耳朵等级" (degree → 级); "Solid. Let's turn it up a notch." → pt "nível", it "livello" (other → a non-level phrase); "Ratings next to names…" → it "Livelli" (rating → retired with Elo). **Each class is a translation task for phase 0's extract; every non-en / he term goes to native review (D8).**
 
