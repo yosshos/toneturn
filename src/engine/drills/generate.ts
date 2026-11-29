@@ -47,7 +47,7 @@ import { gateFamilies } from '../verifiedContent';
 import { hearAndContinue } from '../repMelody';
 import type { Drill, DrillGoal, DrillSpec, DrillSwitch, DynamicsGoal, ExpNote, FamilyId, Grace, Hand, KeyOrder, Motion, ScaleType, Variant } from './types';
 // SPEC-SCALE-SWITCHING §3, §4: the switch rungs' line core.
-import { drawTable, drawVaryFor, inRange, majorPcs, majorSpell, MAJOR_INTS, partnerOf, run, sameSet, switchLine, varyEntry, type PartnerKind, type Seg } from './switchLines';
+import { drawTable, drawVaryFor, inRange, majorPcs, majorSpell, MAJOR_INTS, partnerOf, run, sameSet, stayLine, switchLine, varyEntry, type PartnerKind, type Seg } from './switchLines';
 
 type T2 = { en: string; he: string };
 const t = (en: string, he: string): T2 => ({ en, he });
@@ -5516,6 +5516,13 @@ export function genSwitch(s: DrillSpec): Drill {
       rule: 'next',
     };
     if (tl >= 0) sw.tellBeat = r6(tl * unit);
+    // P1 (§5.2): the stay line from the tell on, where it differs from the written line (the measure's stayed / late)
+    if (tl >= 0 && !s.sib) {
+      const st = stayLine(segs, { pitch: line[0].pitch, dir: e.dir }, () => [lo, hi], 'next', sg);
+      const diff: { beat: number; d: number }[] = [];
+      for (let i = tl; i < line.length && line[i].seg === sg; i++) if (st[i].pitch !== line[i].pitch) diff.push({ beat: r6(i * unit), d: st[i].pitch - line[i].pitch });
+      if (diff.length) sw.stay = diff;
+    }
     if (bn.edge) sw.edge = true;
     if (s.kind === 'sw-cycle' && ((from.name === 'G♭' && to.name === 'B') || (from.name === 'B' && to.name === 'G♭'))) sw.seam = true;
     d.switches.push(sw);
@@ -5567,6 +5574,9 @@ function generateRaw(spec: DrillSpec): Drill {
   if (spec.family.startsWith('d-')) return generateDrums(spec);
   if (spec.family.startsWith('g-') || spec.family.startsWith('b-')) return generateGuitar(spec);
   const s: DrillSpec = { ...spec, key: mod(spec.key, 12) };
+  // SPEC-SCALE-SWITCHING P1: the switch rungs by kind (the `k-switch` family's registries come in P2), so a take's drawn
+  // line (`vary`) and the diagnosis siblings (`sib`) regenerate through generate() / gen()
+  if (/^sw-/.test(s.kind)) return genSwitch(s);
   if (s.family === 'k-ear') return genKeysEar(s);
   if (s.family === 'k-sixdim') return genSixDim(s);
   if (s.family === 'k-bebop') return genBebop(s);

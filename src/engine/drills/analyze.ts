@@ -17,6 +17,7 @@ import { analyzeTouch, measureSwing, pianoTouch, swingBand } from './touch';
 import { micTouchGoal, type EnvFrame } from './micTouch';
 import type { PedalEvent } from './pedal';
 import { MT } from '../../i18n/measureText';
+import { measureSwitches, switchFactors, switchWhy } from './switchMeasure';
 
 const mod12 = (n: number): number => ((n % 12) + 12) % 12;
 /** Borrowing feedback: the voices of a 4-note chord, top to bottom. */
@@ -580,6 +581,10 @@ export function analyzeTake(drill: Drill, bpm: number, played0: PlayedNote[], ca
   const ioiRatio: (number | undefined)[] = exp.map(() => undefined);
   const glitches: number[] = [];
   let hesitations = 0;
+  // SPEC-SCALE-SWITCHING §5.3: the bar notes of a switch drill (switch-wait owns their delays, not the crossing glitch)
+  // and each hand's median played IOI (the delay floor)
+  const swBeats = drill.switches?.length ? new Set(drill.switches.map((s) => Math.round(s.beat * 1e4))) : null;
+  const medIoiMs: Partial<Record<Hand, number>> = {};
   const cv: Record<Hand, number | null> = { R: null, L: null };
   const series: Record<Hand, Onset[]> = {
     R: onsetsOf(drill, bpm, 'R', match, played, expT),
@@ -596,13 +601,15 @@ export function analyzeTake(drill: Drill, bpm: number, played0: PlayedNote[], ca
     }
     if (rs.length < 2) continue;
     const med = median(rs.map((x) => x.r));
+    medIoiMs[h] = median(rs.map((x) => x.o.on! - x.prev.on!));
     const fingered = os.some((o) => o.idx.some((i) => exp[i].finger !== undefined));
     for (const x of rs) {
       const rel = med > 0 ? x.r / med : 1;
       for (const i of x.o.idx) ioiRatio[i] = rel;
       if (rel > (opts.voice ? VOICE_TIMING.hesitation : 1.5) * Math.sqrt(tolK)) hesitations++;
       // Thumb crossings are a keyboard idea: on fretted instruments finger 1 is the index (guitar audit 2026-11-17).
-      if (goal.evenness && rel > 1.15 && !isFretted(drill)) {
+      // SPEC-SCALE-SWITCHING §5.3: never at a switch's bar note (no double counting with switch-wait).
+      if (goal.evenness && rel > 1.15 && !isFretted(drill) && !(swBeats && swBeats.has(Math.round(x.o.beat * 1e4)))) {
         const thumb = !fingered || x.o.idx.some((i) => exp[i].finger === 1) || x.prev.idx.some((i) => exp[i].finger === 1);
         if (thumb) glitches.push(x.o.idx[0]);
       }
@@ -1142,6 +1149,39 @@ export function analyzeTake(drill: Drill, bpm: number, played0: PlayedNote[], ca
       en: `${hesitations} hesitation${hesitations === 1 ? '' : 's'}`,
       he: `${hesitations} היסוסים`,
     });
+  // SPEC-SCALE-SWITCHING §5.2–§5.4: the switch measure. A wrong note is read from the played notes within ½ slot of the
+  // written beat: the extras, and also a note the alignment paired with a neighbour (pitch mode matches within ±½ beat,
+  // so a restart's tonic one 8th early is taken by the written tonic next to it); the other hand's note there is not one.
+  const slot = 1 / Math.max(0.25, notesPerBeat(drill));
+  const swm = drill.switches?.length
+    ? (() => {
+        const matchedAt = new Map<number, number>();
+        match.forEach((j, i) => j !== null && matchedAt.set(j, exp[i].beat));
+        const win = (slot / 2) * beatMs + 1e-6;
+        // right here: matched within ½ slot (a match an 8th away is the neighbour's note, not this one)
+        const okHere = (i: number) => ok[i] && match[i] !== null && Math.abs(played[match[i]!].on - T[i]) <= win;
+        return measureSwitches(
+        drill,
+        {
+          ok: okHere,
+          at: (i) => {
+            if (okHere(i)) return played[match[i]!].pitch;
+            const t = T[i];
+            const b = exp[i].beat;
+            const near = played
+              .map((p, j) => ({ p, j }))
+              .filter(({ p, j }) => Math.abs(p.on - t) <= win && !(matchedAt.has(j) && Math.abs(matchedAt.get(j)! - b) < 1e-4))
+              .sort((x, y) => Math.abs(x.p.pitch - exp[i].pitch) - Math.abs(y.p.pitch - exp[i].pitch) || Math.abs(x.p.on - t) - Math.abs(y.p.on - t));
+            return near[0]?.p.pitch ?? (match[i] !== null ? played[match[i]!].pitch : null);
+          },
+          rel: (i) => ioiRatio[i],
+          medMs: (h) => medIoiMs[h],
+        },
+        { mic: opts.mic },
+        );
+      })()
+    : null;
+  if (swm) for (const f of switchFactors(swm)) F.push({ sev: f.sev, en: f.en, he: f.he });
 
   // A2: by microphone every note sounds at velocity 64 with no release, so a loudness / articulation / pedal goal would
   // pass on the notes alone (an "even p" take "in band" at 64). Such a take is not measured and never passes.
@@ -1184,6 +1224,11 @@ export function analyzeTake(drill: Drill, bpm: number, played0: PlayedNote[], ca
       he: `${wrong} שגויים, ${missing} חסרים`,
     };
   else why = { en: 'Almost — one more', he: 'כמעט — עוד אחד' };
+  // SPEC-SCALE-SWITCHING §5.4: the coach line — the first named switch / change miss, else the wait, else the normal why
+  if (swm && verdict !== 'clean') {
+    const sl = switchWhy(drill, swm);
+    if (sl) why = sl;
+  }
 
   // An octave-shifted keyboard (small MIDI keyboards start an octave low or high): most expected notes have a played
   // note at their time, an exact number of octaves away — say so, instead of "everything wrong".
@@ -1257,5 +1302,6 @@ export function analyzeTake(drill: Drill, bpm: number, played0: PlayedNote[], ca
     ...(touch.report.lines.length || touch.report.marks.length ? { touch: touch.report } : {}),
     ...(pedalOut ? { pedal: pedalOut } : {}),
     ...(lvl && pianoTouch(drill, opts.mic) ? { vsdGraded: true } : {}),
+    ...(swm ? { switch: swm } : {}),
   };
 }

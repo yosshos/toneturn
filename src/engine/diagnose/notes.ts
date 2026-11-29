@@ -320,9 +320,10 @@ function contentHashRaw(d: Pick<Drill, 'notes'>): string {
 }
 
 const genCache = new Map<string, Drill | null>();
-/** generate(spec) with a small cache (the same siblings come back take after take). */
+/** generate(spec) with a small cache (the same siblings come back take after take). SPEC-SCALE-SWITCHING §4.2: keyed on
+ *  the drawn line (`vary`, absent = 0: one line) and the sibling (`sib`) too — they are outside the item id. */
 export function gen(s: DrillSpec): Drill | null {
-  const k = itemIdOf(s) + '|' + (s.tempo ?? '');
+  const k = itemIdOf(s) + '|' + (s.tempo ?? '') + '|' + (s.vary ?? 0) + '|' + (s.sib ?? '');
   if (genCache.has(k)) return genCache.get(k)!;
   let d: Drill | null = null;
   try {
