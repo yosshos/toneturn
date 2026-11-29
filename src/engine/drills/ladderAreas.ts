@@ -77,7 +77,7 @@ const TABLE: Record<string, Row> = {
 TABLE.scales = { scale: 'SCALE', jscale: 'scales' };
 
 const CHART: Record<string, [RegExp, LadderArea]> = {
-  'k-cadlib': [/^chart~[^~]+~(barron|close4|drop2|drop3|guide|rootless|shell|sowhat1|sowhat2|stride-tenth|two-hand|walk-lh)~(whole|charleston|four)~comp$/, 'harmony'],
+  'k-cadlib': [/^chart~[^~]+~(barron|close4|drop2|drop3|guide|inv|root|rootless|shell|sowhat1|sowhat2|stride-tenth|two-hand|walk-lh)~(whole|charleston|four)~comp$/, 'harmony'],
   'g-cadlib': [/^cad~[^~]+~(drop2|drop3|rootless|shell)$/, 'harmony'],
   'b-cadlib': [/^cad~[^~]+~(approach|walk|pedal)$/, 'walking'],
 };

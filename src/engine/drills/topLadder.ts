@@ -124,6 +124,11 @@ const pianoHarmony = (): TopRung[] => {
     ['M', 'k-sharm-3', 1, aeol({ pick: optIs(5), block: 'S' })], ['M', 'k-sharm-7', 1, aeol({ pick: optIs(5), block: 'S' })], ['M', 'k-sharm-11', 1, aeol({ pick: optIs(5), block: 'S' })],
     ['M', 'cadences-1', 0, { until: 1 }], ['M', 'cadences-2', 2, { until: 3 }],
     ['m', 'cadences-3', 0, { until: 1, pick: isMinorSp }], ['m', 'cadences-7', 2, { until: 3, pick: isMinorSp }],
+    // AUDIT-KEY-SESSION-FLOW #5: the plain ii–V–I flow (root-position triads → root-position 7ths → inversions), the key
+    // session's way into the cadence voicings below (keyIndex cadPrereqOf gates each step on the one before)
+    ['M', 'k-cadlib-27', 2, { pick: kindIs(/set:iivi-triads~/) }], ['m', 'k-cadlib-27', 2, { pick: kindIs(/set:iivi-m-triads~/) }],
+    ['M', 'k-cadlib-28', 3, { pick: kindIs(/set:iivi-sevenths~/) }], ['m', 'k-cadlib-28', 3, { pick: kindIs(/set:iivi-m-sevenths~/) }],
+    ['M', 'k-cadlib-29', 3, { pick: kindIs(/set:iivi-(triads|sevenths)~/) }], ['m', 'k-cadlib-29', 3, { pick: kindIs(/set:iivi-m-/) }],
     // T3 (moved from B, §1.5: degree sequences) and the gap fill
     s(5, 3, 0), ['M', 'k-sharm-5', 3, aeol({ pick: optIs(5) })], s(6, 3, 7), s(45, 3, 0), s(46, 3, 7),
     s(9, 3, 0), ['M', 'k-sharm-9', 3, aeol({ pick: optIs(5) })], s(10, 3, 7),

@@ -4,7 +4,7 @@ import { catalog, generate } from '../src/engine/drills/generate';
 import { guitarCatalog } from '../src/engine/drills/guitar';
 import { parseChart } from '../src/engine/charts';
 import { keyFacet } from '../src/engine/drills/keyFacet';
-import { chartDrillData } from '../src/engine/drills/chartDrills';
+import { CHART_SETS, chartDrillData } from '../src/engine/drills/chartDrills';
 import type { Drill } from '../src/engine/drills/types';
 
 const fam = (id: string) => [...catalog(), ...guitarCatalog()].find((f) => f.id === id)!;
@@ -51,7 +51,8 @@ describe('the cadence chart library (JAZZ-CADENCE-INVENTORY gap list 1–7)', ()
       expect([...keys].sort((a, b) => a - b), s.kind).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
       // a built-in practice chart that is not a cadence (the Barron's m7 cycle, from C minor)
       const set = s.kind.startsWith('chart~set:');
-      const c = set ? ({ id: s.kind, minor: true } as (typeof CADENCES)[number]) : CADENCES.find((x) => x.id === cadId(s.kind))!;
+      // (the plain ii–V–I sets of AUDIT-KEY-SESSION-FLOW #5 carry their own home: major, or minor)
+      const c = set ? ({ id: s.kind, minor: !!CHART_SETS[s.kind.split('~')[1].slice(4)]?.home?.minor } as (typeof CADENCES)[number]) : CADENCES.find((x) => x.id === cadId(s.kind))!;
       expect(c, s.kind).toBeDefined();
       if (!set) seen.add(c.id);
       for (const key of keys) {
@@ -74,7 +75,7 @@ describe('the cadence chart library (JAZZ-CADENCE-INVENTORY gap list 1–7)', ()
     expect([...seen].sort()).toEqual(CADENCES.filter((c) => !c.slash).map((c) => c.id).sort());
     const kinds = specsOf('k-cadlib').map((x) => x.s.kind.split('~')[2]);
     for (const v of ['shell', 'guide', 'rootless', 'drop2', 'drop3', 'close4', 'two-hand', 'stride-tenth', 'walk-lh', 'sowhat1', 'sowhat2', 'barron']) expect(kinds, v).toContain(v);
-    expect(fam('k-cadlib').levels).toHaveLength(26);
+    expect(fam('k-cadlib').levels).toHaveLength(29);
   });
 
   it('guitar: shells, drop 2, drop 3, rootless over every cadence, in all 12 keys', () => {

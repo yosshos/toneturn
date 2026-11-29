@@ -112,7 +112,9 @@ describe('the key session ladder (owner 2026-11-22)', () => {
     expect(ids[0]).toBe('scales-3');
     // the spine every session, in order: 3rds, triads, 7ths along the whole scale; a cadence; a closing visit to the 3rds
     expect(ids.filter((i) => ['k-sharm-3', 'k-sharm-7', 'k-sharm-11'].includes(i))).toEqual(['k-sharm-3', 'k-sharm-7', 'k-sharm-11']);
-    expect(ids).toContain('cadences-2');
+    // AUDIT-KEY-SESSION-FLOW #5: the cadence is the plain ii–V–I first (I–IV–I6/4–V7–I waits for it or for I–IV–V–I)
+    expect(ids).toContain('k-cadlib-27');
+    expect(ids).not.toContain('cadences-2');
     expect(ids.at(-1)).toBe('k-sharm-3-again');
     // beyond the spine: contrary motion or balance, and Hanon / hand independence in the key
     expect(ids.some((i) => /^(scales-4|scales-11|control-8)$/.test(i))).toBe(true);
@@ -139,7 +141,8 @@ describe('the key session ladder (owner 2026-11-22)', () => {
     const { keyLadder } = await import('../src/engine/drills/keyIndex');
     const { itemTargetBpm } = await import('../src/engine/drills/plan');
     const base = keyLadder(families('piano'), 2, 'major', 4)!;
-    const first = base.levels.find((l) => /k-sharm-(5|9|13)$/.test(l.id))!;
+    // (AUDIT-KEY-SESSION-FLOW #5: in a fresh key the harmony slot opens on the plain ii–V–I)
+    const first = base.levels.find((l) => /k-sharm-(5|9|13)$|k-cadlib-27$/.test(l.id))!;
     // the first harmonised form is played clean at its target in D: the next session picks another form
     const items: Record<string, ItemState> = {};
     for (let k = 0; k < first.specs.length; k++) for (const d of specDrills(first, k, 'fifths-up')) items[d.itemId] = { ...blank(d), takes: 4, cleanBpm: itemTargetBpm(d), last: '2026-11-20' };

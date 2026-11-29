@@ -18,6 +18,7 @@ import { bestCleanNps, CLOSING_MIN, comfortKey, comfortNps, FRESH_NPS, kindClean
 import { line, PHRASES, tempoText, type CoachLine, type LinePart, type PhraseId, type T2 } from './coachPhrases';
 import type { CoachBackground, CoachNext, CoachState, CoachTake, FreeOk } from './coach';
 import { easyTake } from './coach';
+import { CROSS_RHYTHM_BRIEF, CROSS_RHYTHM_FROM_TIER, hasTripletOnsets, isCrossRhythm } from './crossRhythm';
 
 type Order = DrillSettings['keyOrder'];
 
@@ -221,6 +222,13 @@ const baseId = (l: LevelDef) => l.id.replace(/~closing$/, '');
 const visitSteps = (fam: FamilyDef, v: number): number[] => fam.levels.map((l, i) => (l.stage?.visit === v ? i : -1)).filter((i) => i >= 0);
 const visits = (fam: FamilyDef): number => Math.max(...fam.levels.map((l) => l.stage?.visit ?? 0)) + 1;
 const passedNow = (c: CoachState, l: LevelDef, items: Record<string, ItemState>) => c.ks!.passed.includes(baseId(l)) || c.ks!.known.includes(baseId(l)) || stagePassed({ ...l, stage: { ...inf(l), closing: false } }, items);
+/** The flow's key (owner 2026-11-26: the next stage starts one mark above the last clean take): per rung and texture -
+ *  AUDIT-KEY-SESSION-FLOW: double notes / block chords (B-5) climb on their own; the broken form's speed had put double
+ *  thirds at ♩200 quarters. */
+const flowKey = (fam: FamilyDef, s: StageInfo, d: Drill): string => {
+  const first = fam.levels.find((l) => l.stage?.rung === s.rung && !l.stage.closing);
+  return !first || kindOf(stageDrill(first, 0)) === kindOf(d) ? s.rung : `${s.rung}|${kindOf(d)}`;
+};
 /** A stage is open: not passed, and its gate (A-7 after A-6) passed. */
 function isOpen(fam: FamilyDef, c: CoachState, l: LevelDef, items: Record<string, ItemState>): boolean {
   if (passedNow(c, l, items)) return false;
@@ -354,20 +362,24 @@ function enter(fam: FamilyDef, c: CoachState, step: number, items: Record<string
     ks.best = 0;
     ks.meet = 0;
   }
-  const comfort = Math.max(comfortOf(c, l, items), (s.code !== 'run' && ks.flow?.[s.rung]) || 0);
-  // a review at a tempo already played (the target reached) is not a jump: no 10 % cap
-  setPulse(fam, c, at?.nps ?? comfort, at?.per, !!at?.known);
-  if (s.what === 'scale' && !at) ks.scaleComfort = ks.nps;
-  // a stage that only adds range (A-7 after A-6, two octaves after one): k × the tempo reached there, in its note value
+  // a stage that only adds range (A-7 after A-6, two octaves after one, both hands after each hand): at least k × the
+  // tempo reached there, in its note value (the owner's flow, 2026-11-26, keeps every clean take rising: it may start higher)
+  let fromPulse: { nps: number; per: number } | null = null;
   if (!at && s.from) {
     const src = fam.levels.find((x) => x.stage?.rung === s.rung && x.stage.code === s.from!.code && !x.stage.closing);
     if (src) {
       const sd = stageDrill(src, 0);
       const st0 = items[sd.itemId];
       const g = ks.lastGood[sd.itemId] ?? (st0?.cleanBpm ? { nps: npsOf(st0.cleanBpm, notesPerBeat(sd)), per: playOf(sd, npsOf(st0.cleanBpm, notesPerBeat(sd)), s.sub, ks.eighths.includes(comfortKey(sd))).per, bpm: 0 } : null);
-      if (g && g.nps * s.from.k > ks.nps) setPulse(fam, c, g.nps * s.from.k, g.per === 3 ? 2 : g.per);
+      if (g) fromPulse = { nps: g.nps * s.from.k, per: g.per === 3 ? 2 : g.per };
     }
   }
+  const cf = comfortOf(c, l, items);
+  const comfort = Math.max(cf, (s.code !== 'run' && ks.flow?.[flowKey(fam, s, d)]) || 0);
+  // a review at a tempo already played (the target reached) is not a jump: no 10 % cap
+  setPulse(fam, c, at?.nps ?? comfort, at?.per, !!at?.known);
+  if (s.what === 'scale' && !at) ks.scaleComfort = ks.nps;
+  if (fromPulse && fromPulse.nps > ks.nps) setPulse(fam, c, fromPulse.nps, fromPulse.per);
   ks.free = !ks.probe && hasRubato(d) && !ks.cleanRungs.includes(s.rung) && !rungKinds(fam, s.rung).some((k) => kindClean(items, k));
 }
 
@@ -454,9 +466,14 @@ function openVisit(fam: FamilyDef, c: CoachState, v: number, items: Record<strin
       ks.free = false;
       return;
     }
-    review(a6, { nps: stretchTarget(fam.levels[a6], d6, items), known: true }, false);
+    // AUDIT-KEY-SESSION-FLOW #2: a review is at a tempo already played on this item (today's last clean take, else its
+    // best clean one), never above the stretched target - "a short review at the target" had been 10 % above the best
+    const st6 = items[d6.itemId];
+    const played6 = g?.nps ?? (st6?.cleanBpm ? npsOf(st6.cleanBpm, notesPerBeat(d6)) : 0);
+    const revNps = Math.min(stretchTarget(fam.levels[a6], d6, items), played6 || targetNps(fam.levels[a6], d6));
+    review(a6, { nps: revNps, ...(g && g.nps === revNps ? { per: g.per === 3 ? 2 : g.per } : {}), known: true }, false);
     // held under the target by the 10 % rule (a slower take just before): then it is a review at this tempo
-    if (ks.nps < stretchTarget(fam.levels[a6], d6, items) - 0.01) ks.reviewHere = true;
+    if (ks.nps < targetNps(fam.levels[a6], d6) - 0.01) ks.reviewHere = true;
     return;
   }
   const open = idx.filter((i) => playable(fam, c, fam.levels[i], items));
@@ -632,7 +649,11 @@ export function ksTake(fam: FamilyDef, c: CoachState, _items: Record<string, Ite
 }
 
 /** The speed stage alternates eighths and triplet eighths (owner 2026-11-25): items in eighths, once played in eighths. */
-export const canTrip = (d: Drill, s: StageInfo): boolean => s.kind === 'speed' && s.sub && Math.abs(notesPerBeat(d) - 2) < 0.01 && !d.spec.swing;
+/** AUDIT-KEY-SESSION-FLOW #4: never a grouping conflict (pairs / 4-note groups in triplets, a mixed line with its own
+ *  triplets) below CROSS_RHYTHM_FROM_TIER; from there it is the named cross-rhythm variant (crossTrip). */
+export const canTrip = (d: Drill, s: StageInfo): boolean => s.kind === 'speed' && s.sub && Math.abs(notesPerBeat(d) - 2) < 0.01 && !d.spec.swing && !hasTripletOnsets(d) && (!isCrossRhythm(d, 3) || s.tier >= CROSS_RHYTHM_FROM_TIER);
+/** The triplet take of this item is the named cross-rhythm variant (it gets its own brief line). */
+export const crossTrip = (d: Drill, s: StageInfo): boolean => canTrip(d, s) && isCrossRhythm(d, 3);
 
 const NEXT_OF: Record<StageInfo['what'], PhraseId> = { scale: 'nextScale', thirds: 'nextThirds', triads: 'nextTriads', sevenths: 'nextSevenths', other: 'nextOther' };
 /** A rung's short name in the session's last line ("Next time: broken thirds, the speed."). */
@@ -680,6 +701,23 @@ export function specSwitch(a: SwitchSpec, b: SwitchSpec): PhraseId[] {
   else if (a.kind !== b.kind && /^hl-(tb|7b)$/.test(b.kind ?? '')) out.push('blockChords');
   if (!out.length) out.push(/cad/.test(b.family ?? '') ? 'nextVoicing' : 'nextOne');
   return out;
+}
+
+const OCT_EN = ['', 'one', 'two', 'three', 'four'];
+const OCT_HE = ['', 'אחת', 'שתיים', 'שלוש', 'ארבע'];
+/**
+ * AUDIT-KEY-SESSION-FLOW #3 (owner 2026-11-29: "1 to 2 octaves very quickly — fine if intended"): the reason when the
+ * next take of the same rung spans more octaves - the range grows once the smaller range passed (one clean take at the
+ * comfort tempo, owner 2026-11-26). Null when the range does not grow.
+ */
+export function rangeWhy(from: Drill, to: Drill, sameRung: boolean): T2 | null {
+  if (!sameRung || from.spec.kind !== to.spec.kind) return null;
+  const a = (from.spec as { octaves?: number }).octaves ?? 2;
+  const b = (to.spec as { octaves?: number }).octaves ?? 2;
+  if (!(b > a) || a < 1 || b > 4) return null;
+  const en = `${OCT_EN[a][0].toUpperCase()}${OCT_EN[a].slice(1)} ${a === 1 ? 'octave is' : 'octaves are'} steady, so ${OCT_EN[b]} now.`;
+  const he = a === 1 ? `אוקטבה אחת כבר יציבה, אז עכשיו ${OCT_HE[b]}.` : `${a === 2 ? 'שתי' : OCT_HE[a]} אוקטבות כבר יציבות, אז עכשיו ${OCT_HE[b]}.`;
+  return { en, he };
 }
 
 /** The note value a tempo is shown in (#9): the one it would be played in — eighths above ♩120 quarters, eighths over triplets. */
@@ -769,6 +807,10 @@ export function ksAfter(fam: FamilyDef, c0: CoachState, take: CoachTake, m: Take
     if (!say) for (const p of specSwitch(d.spec, lv(fam, c).specs[c.spec] as SwitchSpec)) if (VARIANT_PHRASES.has(p) && !dir.includes(p)) dir.push(p);
     tempo = true;
     if (fam.levels[step] !== take.level) newStage = true;
+    // AUDIT-KEY-SESSION-FLOW #3: more octaves on the same rung is intended (the range stage after a passed one) - the coach
+    // says why. Shown, not spoken: the recorded phrase list has no such line yet
+    const why = rangeWhy(take.drill, stageDrill(lv(fam, c), c.spec), take.level.stage?.rung === inf(lv(fam, c)).rung);
+    if (why) dir.push(why);
   };
   const nextStage = (): void => {
     if (s.closing) {
@@ -914,7 +956,7 @@ export function ksAfter(fam: FamilyDef, c0: CoachState, take: CoachTake, m: Take
           for (const st of markStage(x, items)) saveMark(st);
           if (!ks.passed.includes(baseId(x))) ks.passed.push(baseId(x));
         }
-        ks.flow = { ...(ks.flow ?? {}), [s.rung]: markUp(probeNps, take.play?.per ?? ks.per) };
+        ks.flow = { ...(ks.flow ?? {}), [flowKey(fam, s, d)]: markUp(probeNps, take.play?.per ?? ks.per) };
         if (easy) {
           headX = 'easy';
           dir = ['known'];
@@ -994,7 +1036,7 @@ export function ksAfter(fam: FamilyDef, c0: CoachState, take: CoachTake, m: Take
     }
     if (clean) {
       if (!ks.cleanRungs.includes(s.rung)) ks.cleanRungs.push(s.rung);
-      if (s.code !== 'run') ks.flow = { ...(ks.flow ?? {}), [s.rung]: Math.max(ks.flow?.[s.rung] ?? 0, upFrom(at, per)) };
+      if (s.code !== 'run') ks.flow = { ...(ks.flow ?? {}), [flowKey(fam, s, d)]: Math.max(ks.flow?.[flowKey(fam, s, d)] ?? 0, upFrom(at, per)) };
       ks.bestBy[d.itemId] = Math.max(ks.bestBy[d.itemId] ?? 0, at);
       ks.sessionBest = Math.max(ks.sessionBest, at);
       ks.lastGood[d.itemId] = here;
@@ -1102,10 +1144,12 @@ export function ksAfter(fam: FamilyDef, c0: CoachState, take: CoachTake, m: Take
             setPulse(fam, c, nps, nextPer);
             if (ks.nps <= at + 1e-9 && ks.per === per) dir = ['hold'];
             else {
-              const perPhrase: PhraseId[] = [];
+              const perPhrase: LinePart[] = [];
               if (ks.per !== per) {
                 if (ks.per === 3) {
                   perPhrase.push(ks.tripSaid.includes(s.rung) ? 'tripletsAgain' : 'triplets');
+                  // the named cross-rhythm variant (T7+ only, canTrip): its own brief the first time on the rung
+                  if (!ks.tripSaid.includes(s.rung) && crossTrip(d, s)) perPhrase.push(CROSS_RHYTHM_BRIEF);
                   if (!ks.tripSaid.includes(s.rung)) ks.tripSaid.push(s.rung);
                 } else perPhrase.push(PER_PHRASE[ks.per]);
               }
