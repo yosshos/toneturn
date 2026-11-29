@@ -18,6 +18,12 @@ export interface ChangeEntry {
 /** Newest first. Keep entries short and player-facing. */
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.150.1',
+    date: '2026-11-29',
+    en: ['Spoken answers work in every app language: Spanish, Portuguese, French, Italian, German, Japanese, Korean and Chinese, each with its own note names'],
+    he: ['תשובות בקול עובדות בכל שפות האפליקציה: ספרדית, פורטוגזית, צרפתית, איטלקית, גרמנית, יפנית, קוריאנית וסינית, כל אחת עם שמות התווים שלה'],
+  },
+  {
     version: '0.150.0',
     date: '2026-11-29',
     en: ['When you play a clean version of a different exercise (contrary instead of parallel, another key), the app tells you what you played, does not count it as a miss, and credits it to the exercise you played', 'Account at the top of the menu: switch account or sign out in one tap', 'One language button that lists every language'],
