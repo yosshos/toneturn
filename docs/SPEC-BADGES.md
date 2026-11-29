@@ -1,13 +1,15 @@
-# Badges: 70 measured definitions, one shelf, one quiet moment (v4, 2026-11-29)
+# Badges: 70 measured definitions, one shelf, one quiet moment (v5, 2026-11-29)
 
-**Status.** v4. It answers review round 3 (docs/REVIEW-BADGES-round3.md: NOT CLEAN, blockers R1–R2, majors R3–R4, minor notes 1–18). Changelogs: §0.5 (v3 → v4), §0.4 (v2 → v3), §0.3 (v1 → v2). Spec only: no code was changed. Earlier versions were committed by the coordinator (v2 `62eb9477`, v3 `ce6091ba`); v4 is written in the working tree and not committed by me.
+**Status.** v5. It answers review round 4 (docs/REVIEW-BADGES-round4.md: NOT CLEAN, blockers R1–R4, major R5, minor notes 1–12) and applies the main session's abandoned-test ruling. Changelogs: §0.6 (v4 → v5) down to §0.3 (v1 → v2). Spec only. The coordinator committed v2 (`62eb9477`), v3 (`ce6091ba`) and v4 (`273d3a15`); v5 is in the working tree. The only repo file touched besides this spec is `scripts/badge-pacing-model.mjs` (its header and the T3 label, as allowed this round).
 
-**Verified against HEAD `9ebbdb0a`** (branch `redesign-v2`).
-- `git diff --stat b8d069b7 9ebbdb0a -- src supabase` is empty, so every citation the round-1 to round-3 reviews confirmed stands.
-- New citations were read on this HEAD and are given with their symbol.
+**Verified against HEAD `357ccc4e`** (branch `redesign-v2`).
+- `git diff --stat 9ebbdb0a 357ccc4e -- src supabase` is empty.
+- The working tree also holds the coordinator's **paged results download** (src/cloud/cloud.ts `syncProgress`, `RESULT_PAGE = 500`, a `.range()` loop until a short page; uncommitted, same branch). **This spec relies on it** (§1.1, D17).
+- New citations were read on this tree and are given with their symbol.
 - **Cross-spec basis:**
-  - **SPEC-PROGRESS-MODEL v5** (`aa7e62fb`, "PM"). It holds v3's A-PM-1 … A-PM-8, with A-PM-3 as §3A.8; **v4's A-PM-3 below replaces that text word for word**.
-  - **SPEC-TEACHER-VIEW v12** (`c1645a1e`, "TV"). Its §4.2 kind table has the `test` row, which **v11** (`b8d069b7`) introduced; v10 had none. A-PM-3 below is a superset of TV v12's client reader list.
+  - **SPEC-PROGRESS-MODEL v5** (`aa7e62fb`, committed; its §3A.8 holds v3's A-PM-3); v6 is in progress in the working tree and copies v5's A-PM-3;
+  - **SPEC-TEACHER-VIEW v14** (`357ccc4e`), which already carries the abandoned-test amendment; TV round 14 set the session id `test-<course>-<c|a>-<ts>`, which v5 adopts. The `test` kind exists in TV since v11 (`b8d069b7`).
+- **TV adopts A-PM-3 steps 0, 0b, 5 and 6; PM adopts all of it** (one list; m9).
 
 **Basis.**
 - **docs/ANALYSIS-BADGES.md ("AB").** The owner approved all four recommendations on 2026-11-29:
@@ -23,7 +25,7 @@
   - §6.11 the moment (a shared host, "one card per session");
   - §6.12 (defers to this spec);
   - §9 G-rules; `tests/guards/ast.ts` is PM phase 0's helper, which this spec's guards depend on.
-- **TV v12**, used for:
+- **TV v14**, used for:
   - §4.2's kind table (`resultKind`, the SQL twin `toneturn_result_kind`, `ledgerKindOf`);
   - the three progress operations (`updateProgress`, `mergeSynced`, `replaceProgress`) that replace `saveProgress`.
 - **Owner principles (memory):**
@@ -93,7 +95,7 @@
 | D14 | **"By heart" is measured.** R03 counts a whole piece played clean from memory in a measured run. The hand-ticked memo checklist (practiceMethod.ts:259–272, device-local `tt.tuneMemo.v1`) never counts; it stays a study aid. D02 drops its piece rung. The count stays 70 | R3 (round 2) |
 | D15 | **The card names up to two more of the session's badges** ("Also: …"). F04 and F05 (the owner's examples) rank with L01, ahead of the rest of F | R5 (round 2) |
 | D16 | **Writes go through TV v12's operations:** the badge log is written by `updateProgress(f)`, never by a read-then-put. B0's writers live inside store functions that TV moves to `updateProgress` | m6 (round 2) |
-| D17 | **Badges read only data that syncs.** The badge context reads:<br>• result rows (rebuilt from the server);<br>• fields `applyResult` derives from them (`resultMs`, `finePitch`, `lessons`);<br>• drill items (drillSync, drillMerge.ts);<br>• synced settings (`courseStart`, `improvBest`, `lickBook`, `pathFacts`, `bestLeague`, `purchases`, `dailyMinutes`, `assignDone`, `classLessons`);<br>• one new synced mirror, **`settings.badgeFacts`**, for the measured facts that today live only on one device (vocal passes, bests and range, steady note, Rudiment Rush, evenness, game stages, Pitch Memory, the piece memory run).<br>`statsDays`, `counts`, `sessions`, `vocal`, `gameTiers` and `pitchMemory` are never read directly (§2.3) | R4 (round 3): device-local inputs gave each device its own badges |
+| D17 | **Badges read only data that syncs.** The badge context reads:<br>• **result rows**: all of them, through the **paged download** (`syncProgress`, cloud.ts, `RESULT_PAGE` 500), so the rebuild sees every server row;<br>• fields `applyResult` derives from rows (`resultDays`, `finePitch`, `lessons`);<br>• **the synced streak days** (`toneturn_practised_on`, TV §4.3), the same day set the visible streak uses;<br>• drill items (drillSync, drillMerge.ts; at most 5,000 rows per player);<br>• synced settings (`courseStart`, `improvBest`, `lickBook`, `pathFacts`, `bestLeague`, `purchases`, `dailyMinutes`, `assignDone`, `classLessons`);<br>• **`badgeFacts`**, a new table of its own (`toneturn_badge_facts`, merged per key on the server, §2.3), for the measured facts that today live only on one device.<br>`statsDays`, `counts`, `sessions`, `vocal`, `gameTiers`, `pitchMemory` and a row's local `course` are never read directly (§2.3) | R4 (round 3), R1 / R2 / R5 (round 4) |
 | D18 | **A level test pays no XP.** On HEAD the instrument test pays `drillXp` per take and Find my level pays `s.xp`; v3's A-PM-3 already stopped the first, and v4 stops the second, so league `week_xp` no longer counts a level test | A test places, it is not practice. There are no users, so no learner sees the change. Recorded as a decision (m16) |
 
 ### 0.3 Changelog v1 → v2 (review round 1)
@@ -124,6 +126,29 @@
 | m14 id format | A-PM-6 replaces PM's placeholder ids | §10 |
 | m15 BadgeTone | A-PM-1 checked against PM v3 §6.12 point 4 | §10 |
 
+### 0.6 Changelog v4 → v5 (review round 4, the abandoned-test ruling, TV round 14)
+
+| Item | Fix | Where |
+|---|---|---|
+| R1 row download | Relies on the coordinator's paged `syncProgress` (`RESULT_PAGE` 500, a `.range()` loop). `resultDays` is built from every server row. B10 fixture: 1,200 server rows on a fresh device. Cap-assuming wording removed | header, D17, §1.1, P03, B10 |
+| R2 P05, test takes | A-PM-3 step 4: a test take skips `statsAfterEvents` and `snapshot`, so challenges, `statsHours`, records, peaks and snapshots never move. P05 reads synced per-day area answers: `badgeFacts` `area:<day>:<area>:<device>`, summed over devices | §1.3 P05, §1.4, §2.3, §10 |
+| R3 evidence | `drillDirty` replaced by `badgeEvidence`, a session-scoped device-local set that only local writers append to. Every merge path (`mergeSynced`, drill merge, facts pull, settings pull) runs `origin: 'sync'`. B10 fixture: a drill merge during a session cards nothing | §2.2, B10 |
+| R4 runs without an exit | A-PM-3 step 10: the run's tally persists per device and the pending row is written on `pagehide` / `visibilitychange` and at the next start, idempotent by `sessionId`. Badge days = the streak's own synced days (`toneturn_practised_on`), so P01–P04 agree with the visible streak. Reload fixture | §1.1, P01–P04, §10 |
+| R5 `badgeFacts` | Moved to its own table, `toneturn_badge_facts`, merged per key on the server by one RPC (`max` / `min` / `first`; a tie keeps the earliest `at`). The simpler option: settings are pushed whole, so a settings-merge would need two server changes | §2.3, D17 |
+| Abandoned tests (ruling) and TV round 14 | One row with `complete: false` at ≥ 1 take; 0 takes, no row. The session id `test-<course>-<c\|a>-<ts>` carries course and completeness through sync, read by one parser on client and server. `levelTested` reads only the id. The Ear test's writer is named (`testSessionId('ear', true)`). Second-device fixtures | A-PM-3 step 5, 9b |
+| m1 | `progress.history` readers App.tsx:2984, :2989, :3808 and Friends.tsx:334 classified | step 8b |
+| m2 | a row's course derived by `rowCourse` (the id for test rows), never the local field; F01 uses it | §1.1, F01 |
+| m3 | the abandoned-test ruling | step 5 |
+| m4 | `resultDays` day key = local day of `completedAt`, zone edge stated | §1.1 |
+| m5 | B11 for lower-is-better and uncapped ordinals (numbers from `supply()`) | §1.4, B11 |
+| m6 | the path table labels buildPath `total`, with the eligible counts | §1.2 |
+| m7 | T02's real maximum is 2.0 (`DEFAULT_TARGET_FACTOR` 1.25 × `OVER_MAX` 1.6); tiers ×1.4 · ×1.8 | T02, §1.4 |
+| m8 | status, basis, §2.6 and §3.4 versions; the script's header and T3 label fixed | header, §2.6, §3.4, §7.3, scripts/badge-pacing-model.mjs |
+| m9 | one adoption list: TV takes 0, 0b, 5, 6; PM all | header, §10 |
+| m10 | Drills.tsx:688 (header back), :702–705 (`onDone`) | step 5 |
+| m11 | `badgeFacts` ties keep the earliest `at` | §2.3 |
+| m12 | drill-based count supplies capped at the 5,000-row sync limit | §1.4, B11 |
+
 ### 0.5 Changelog v3 → v4 (review round 3)
 
 | Item | Fix | Where |
@@ -131,7 +156,7 @@
 | R1 test rows | A-PM-3 rewritten as the complete canonical text, a superset of TV v12's client list. New in it:<br>• step 0b: `applyResult` on a `test` row keeps `history`, `lessons`, `applied`, and for `placement` the rating seeds and unlocks. It skips `statsAfterResult`, `addSessionStats`, XP, `bumpStreak`, `scheduleReview`, `snapshot`, `resultDays` and `finePitch`. Every row event gets `test`, derived from the row's kind, so a rebuild keeps it;<br>• step 5: the writers named. Instrument: `testResult` via `onTestEnd`, `total` ≤ 50, no row at 0 takes. Ear: the Lesson path, with `xp` 0 and no `durationMs`. Voice: no row;<br>• step 4b: the five-answer mark (App.tsx:4283) is skipped for placement;<br>• step 6: `resultMinutes` returns null for `test`; every level-test screen books clock kind `test`;<br>• step 8b: `practiceResults()` plus guard G-RES (B14), with the HEAD `history` readers listed and assigned.<br>B6 gains (d) voice and (e) Ear placement with a rebuild | D8, §2.4, §3.5, §10 |
 | R2 B11 | Each tiered def has a value type, `count` or `ordinal` (§1.4). Corrected supplies:<br>• TX 9 (E03 ordinal, tiers kept);<br>• L06 6 courses (tiers 2 · 3);<br>• T01 on drums 708 (tiers 25 · 100 · 250);<br>• D02 = all technique levels + `LICKS`;<br>• V01 / D06 / G01 / S02 ordinal maxima.<br>One `'unbounded'` list, identical in D13, §1.4 and B11, with E01-Ear, B01-Ear and E02-keys added | D13, §1.3, §1.4, B11 |
 | R3 hub test | `onTestEnd` from Drills (`onDone`, header back; both modes). `bookDrillTake(…, test)` does not add to `run`. B6 (b2) = a test, then 3 practice takes, then `onBack` | A-PM-3 steps 4–5, B6, B12 |
-| R4 sync | Badges read only synced data (D17). The log is per device and not synced (D1). A card only for local evidence in this session (§2.2, `origin`). P01 / P02 / P04 / F20 / F21 read **badge days** and P03 reads **`resultDays`**, both derived from server rows. P04 = days at the daily plan. A new synced `settings.badgeFacts` carries the device-local measured facts. `firstClean` merges earliest. Records drop the two device-local rows | D1, D2, D17, §1.1, §1.3, §2.2–§2.3, §4 |
+| R4 sync | Badges read only synced data (D17). The log is per device and not synced (D1). A card only for local evidence in this session (§2.2, `origin`). P01 / P02 / P04 / F20 / F21 read **badge days** and P03 reads **`resultDays`**, both derived from server rows. P04 = days at the daily plan. A new synced `badgeFacts` carries the device-local measured facts. `firstClean` merges earliest. Records drop the two device-local rows | D1, D2, D17, §1.1, §1.3, §2.2–§2.3, §4 |
 | m1 | status and basis lines (v4; PM v5; TV v12, `test` kind since v11) | header |
 | m2, m3 | the model's repo location stated; its stale header and T3 label named for the next script edit | §7.3 |
 | m4 | T3 tolerance ≤ 7 for dedicated and daily | §7.2, §7.3 |
@@ -211,7 +236,10 @@ export interface BadgeDef {
 - **clean(st)**: the item has a clean practice take, i.e. `st.cleanBpm > 0` (types.ts:1173). From B0 test takes never touch `cleanBpm` (D8), so no subtraction is needed.
 - **closed(st)**: `itemPass(st, 0, st.targetBpm).target` (ladder.ts:52) for an item with `targetBpm` (types.ts:1188).
 - **Fresh / sight counts** read `st.channels['ear-fresh' | 'page-sight'].clean` (types.ts:1195), which **PM E0 makes novel-only** (shape key unseen, seed above the high-water, no demo; transposed repeats are known; PM §3A.1).
-- **Badge days** (P01, P02, P04, F20, F21): days of the new **`progress.resultDays: Record<day, { ms: number; n: number }>`**, which `applyResult` writes for every row of a kind other than `test`, `self`, `reward` and `games` (`n + 1`, `ms + durationMs`). A rebuild re-applies every server row (sync.ts:35), so badge days are the same on every device, which the app's `practiceDays` (progress.ts:1587; it also reads local `stats.days`, `daily` and game events) is not. The streak shown in the app keeps its own rule; P01 measures result days only.
+- **Badge days** (P01, P02, P04, F20, F21) = **the streak's own days**: the days `toneturn_practised_on` returns (TV §4.3: a measured row of a kind other than `reward`, `self`, `games` and `test`, or a `dev.practised` day), cached on each sync, plus today's local day once this device's own rule marks it (TV's client `practiceDays`, the same rule). So P01–P04 agree with the streak the app shows, by construction (R4).
+- **`progress.resultDays: Record<day, { ms: number; n: number }>`** (P03, P04, Best week) is written by `applyResult` for every row of a kind other than `test`, `self`, `reward` and `games` (`n + 1`, `ms + durationMs`). The day key is the local day of `completedAt` in the evaluating device's zone (two devices in different zones may key one row differently, an accepted and stated edge). `rebuildProgress` (sync.ts:35) re-applies **every** server row, which the paged download now delivers, so the map is complete on every device. The B10 fixture has 1,200 server rows on a fresh device.
+- **Reliable technique rows (R4).** A drill run's tally and duration persist per device (step 10 of A-PM-3), and the pending row is written on `pagehide` / `visibilitychange: hidden` and at the next start. A run that ends without an exit still gets its row, so drill-only days carry their minutes in `resultDays`.
+- **A row's course** is local-only (the server has no column; sync.ts:11–24, cloud.ts `toRow` / `fromRow`). Badges derive it with `rowCourse(r)`: `parseTestSession` for `test-<course>-<c|a>-<ts>` ids; `my-song-<c>`; `vocal*` → voice; kind `ear` → ear; technique rows → the course of the drill items whose takes fall in the row's session window (synced items). Otherwise null, and the row counts for no course-scoped badge.
 - **Events**: always `practiceEvents(p)` (A-PM-3 step 8): no `set`, no `test`.
 - **Items**: the badge views parse `ItemState` fields themselves (family, key, hands, kind by family shape). They never use `techniqueOf` / `cleanItemsOf`, which PM v4 §8.1 deletes.
 
@@ -254,7 +282,7 @@ export interface BadgeDef {
 
 **Path supply** (`buildPath(courseBase(c, 'student', [], jazz))`, all eligible steps, jazz pack off, which is the lower bound):
 
-| Course | Eligible steps | Concept steps (kinds `topic` + `lesson`) | Topic steps | Units at the longest unit length (10: `UNIT_LEN` path.ts:281, `unitLenOf` :282) |
+| Course | Path steps (buildPath `total`; eligible: keys 452, guitar 262, bass 296, voice 188) | Concept steps (kinds `topic` + `lesson`) | Topic steps | Units at the longest unit length (10: `UNIT_LEN` path.ts:281, `unitLenOf` :282) |
 |---|---|---|---|---|
 | ear | 475 | 466 (437 + 29) | 437 | 47 |
 | keys | 456 | 51 (47 + 4) | 47 | 45 |
@@ -280,16 +308,16 @@ export interface BadgeDef {
 
 | id | en / he | Courses | Trigger | Fact (en) |
 |---|---|---|---|---|
-| F01 | First Session / אימון ראשון | instance per course | `firstWinCourses(settings.courseStart)` includes c (courseStart.ts:565), or the first row of `practiceResults(p)` (A-PM-3 step 8b: no `test`, `self` or `reward` rows) with `course === c` (progress.ts:62, :79). **A level test alone gives no F01** | "{course} · {date}" |
+| F01 | First Session / אימון ראשון | instance per course | `firstWinCourses(settings.courseStart)` includes c (courseStart.ts:565), or the first row of `practiceResults(p)` (A-PM-3 step 8b: no `test`, `self` or `reward` rows) with `rowCourse(r) === c` (§1.1; never the local `course` field; for a row whose kind is `test`, the course would come from its id, but test rows never count for F01). **A level test alone gives no F01** | "{course} · {date}" |
 | F02 | Clean Take / ביצוע נקי | keys, guitar, bass, drums | some item of the course with clean(st) | "{item} · ♩{bpm} · {date}" |
-| F03 | First Closed / נסגר ראשון | all (instance) | instruments: some closed(st); voice: `badgeFacts.vocalPassed` non-empty (D17); Ear: a step at closed (PM §5.1) | "{item} · {date}" |
+| F03 | First Closed / נסגר ראשון | all (instance) | instruments: some closed(st); voice: `badgeFacts` `vocal:<level>` rows non-empty (D17); Ear: a step at closed (PM §5.1) | "{item} · {date}" |
 | F04 | Hands Together / ידיים יחד | keys | an item with `PIANO_FAMILIES.has(st.family)`, `st.hands === 'RL'` (types.ts:1171) and clean(st) | "{item} · {key} · ♩{bpm} · {date}" |
 | F05 | Contrary Motion / תנועה נגדית | keys | as F04, and `st.itemId.split(':')` includes `'contrary'` | "{item} · {key} · ♩{bpm} · {date}" |
 | F06 | First Sight / מבט ראשון | keys, guitar, bass, drums | Σ `channels['page-sight'].clean` ≥ 1 | "{item} · {date}" |
 | F07 | First by Ear / לראשונה בשמיעה | keys, guitar, bass, drums | Σ `channels['ear-fresh'].clean` ≥ 1 (`D4_EAR_FAMILIES`, channel.ts:15) | "{item} · {date}" |
 | F08 | From Memory / מהזיכרון | keys, guitar, bass, drums | some `channels.unaided.clean` ≥ 1 (statusLadder.ts:86) | "{item} · {date}" |
 | F09 | All Twelve Keys / בכל 12 הסולמות | keys, guitar, bass | a `levelLadder` lighting `keys12` with `keys === 12` | "{level} · {date}" |
-| F10 | First Chorus / כורוס ראשון | keys, guitar, bass, voice | `settings.improvBest[l]` ≥ 0.9 (progress.ts:483, synced settings); voice: a `v-scat` level (voiceFamilies.ts:556) in `badgeFacts.vocalPassed` | "{level} · {date}" |
+| F10 | First Chorus / כורוס ראשון | keys, guitar, bass, voice | `settings.improvBest[l]` ≥ 0.9 (progress.ts:483, synced settings); voice: a `v-scat` level (voiceFamilies.ts:556) in `badgeFacts` `vocal:<level>` rows | "{level} · {date}" |
 | F11 | First Transcription / תמלול ראשון | **global** (one key; shown in keys, guitar, bass and ear, because `tx:L<n>` carries no course) | a clean `tx:L<n>` item (badges.ts:719 pattern) | "{level} · {date}" |
 | F12 | First Lick / ליק ראשון | keys, guitar, bass, voice | some `LICKS` l and key k with clean(`items[lickItemId(l, inst, k)]`) (licks.ts:519) | "{lick} · {key} · {date}" |
 | F13 | First Standard / סטנדרט ראשון | all (instance) | `repertoireOf(p)[c].standards` ≥ 1 (rankBadges.ts:16; repertoire.ts:361) | "{tune} · {date}" |
@@ -297,7 +325,7 @@ export interface BadgeDef {
 | F15 | Bend in Tune / בנד מדויק | guitar | a clean `g-lead` item of kind `bend` / `prebend` (badges.ts:785) | "{item} · {date}" |
 | F16 | Walking Line / קו מהלך | bass, guitar | a clean `b-walk` / `b-up-walk` item whose kind ≠ `two-feel`, or `g-bass` kind `walking` | "{item} · ♩{bpm} · {date}" |
 | F17 | First Groove / גרוב ראשון | drums | a clean item of `d-rock`, `d-funk`, `d-shuffle`, `d-jazz`, `d-latin`, `d-mideast`, `d-prog`, or `d-first` with kind `5:rock`. `d-song` (form) is out. `d-brush` and `d-oddtempo` are left out on purpose: they come after a first groove, so the course-change checklist must not flag them | "{item} · ♩{bpm} · {date}" |
-| F18 | Phrase in Tune / משפט מדויק | voice | a `v-pitch` / `v-songs` level (voiceFamilies.ts:537, :539) in `badgeFacts.vocalPassed` | "{level} · {date}" |
+| F18 | Phrase in Tune / משפט מדויק | voice | a `v-pitch` / `v-songs` level (voiceFamilies.ts:537, :539) in `badgeFacts` `vocal:<level>` rows | "{level} · {date}" |
 | F19 | First Dictation / הכתבה ראשונה | ear, voice | one session (event-id prefix) with ≥ 4 non-`set`, non-`test` events of skill `dictation`, ≥ 80 % correct | "{n} right · {date}" |
 | F20 | Three Days Running / שלושה ימים ברצף | all | three consecutive **badge days** (§1.1: days of `resultDays` with n ≥ 1) | "{date}" |
 | F21 | Back at It / חוזרים לשגרה | all | a badge day d0 whose previous badge day is ≥ 8 days earlier, with another badge day in [d0 + 1, d0 + 6]; never the first-ever day | "After {n} days away · {date}" |
@@ -317,18 +345,18 @@ export interface BadgeDef {
 
 | id | en / he | Trigger | Tiers | Fact |
 |---|---|---|---|---|
-| P01 | Streak / רצף | the longest run of consecutive badge days, forgiven by `settings.purchases` freezes exactly as `streakState` does (streak.ts:92; progress.ts:323), run over badge days instead of `practiceDays` | 7 · 30 · 100 · 365 days | "{n} days · {date}" |
+| P01 | Streak / רצף | the longest run of the **streak's own days** (badge days, §1.1), forgiven by `settings.purchases` freezes exactly as `streakState` does (streak.ts:92; progress.ts:323). It is the streak the app shows, so P01 never disagrees with it | 7 · 30 · 100 · 365 days | "{n} days · {date}" |
 | P02 | Steady Weeks / שבועות יציבים | ISO weeks (`weekStart`, practiceTime.ts:309) with ≥ 3 badge days | 3 · 12 · 26 · 52 (AB's tier I 4 → 3: harness, §7.3) | "{n} weeks · {date}" |
-| P03 | Hours Played / שעות נגינה | Σ `resultDays[d].ms` / 3.6 × 10⁶. **`resultDays`** (new, §1.1) is written in `applyResult` from each row's `durationMs` for kinds other than `test`, `self`, `reward` and `games`, the same rows and durations `resultMsByDay` reads (engine/resultMinutes.ts:41). A rebuild re-applies every server row, so the map is synced-derived and the 100-row `history` cap does not matter. **`statsDays.am` (v2–v3) is dropped**: per-device minutes never reach P03 | 5 · 25 · 100 · 500 h | "{n} hours · {date}" |
+| P03 | Hours Played / שעות נגינה | Σ `resultDays[d].ms` / 3.6 × 10⁶. **`resultDays`** (new, §1.1) is written in `applyResult` from each row's `durationMs` for kinds other than `test`, `self`, `reward` and `games`, the same rows and durations `resultMsByDay` reads (engine/resultMinutes.ts:41). `rebuildProgress` re-applies every server row, which the paged download (`syncProgress`, `RESULT_PAGE` 500) delivers, so the map is synced-derived and independent of the local `history` list's length. **`statsDays.am` (v2–v3) is dropped**: per-device minutes never reach P03 | 5 · 25 · 100 · 500 h | "{n} hours · {date}" |
 | P04 | Full Sessions / אימונים מלאים | **days whose measured minutes reach the plan:** badge days with `resultDays[d].ms` ≥ 0.8 × `settings.dailyMinutes` (synced; `dailyMinutesOf`, practiceSession.ts:55). `sessions` (progress.ts:150) are device-local until the DB stores them (sync.ts:76), so they are not read | 30 · 90 · 200 · 365 | "{n} full days · {date}" |
-| P05 | Monthly Challenges / אתגרי החודש | months with a challenge tier ≥ 1 (`completedChallenges`, ranks.ts:401 → `engine/challenges.ts`, PM §6.13) | 1 · 4 · 8 · 12 | "{n} months · {date}" |
+| P05 | Monthly Challenges / אתגרי החודש | months with a challenge tier ≥ 1, computed by `challengeProgress` (ranks.ts:385–409 → `engine/challenges.ts`, PM §6.13) over **synced** per-day area answers: Σ over devices of `badgeFacts` `area:<day>:<area>:<device>` (each device writes its own counted answers, merged max per key, so the sum across devices is exact). `statsDays` is not read. Test takes never reach it (A-PM-3 step 4) | 1 · 4 · 8 · 12 | "{n} months · {date}" |
 
 #### T · Tempo (5)
 
 | id | en / he | Courses | Trigger | Tiers | Fact |
 |---|---|---|---|---|---|
 | T01 | At Target Tempo / בטמפו היעד | keys, guitar, bass, drums | closed items. `count`; supply = the course's items: keys 33,915, guitar 19,042, bass 11,447, **drums 708** (review3 `cnt3.ts`) | keys, guitar, bass 25 · 100 · 250 · 500; **drums 25 · 100 · 250** (0.6 × 708 = 425 drops IV) | "{n} exercises · {date}" |
-| T02 | Tempo Climb / טיפוס בטמפו | keys, guitar, bass, drums | max over items of `cleanBpm / firstClean.bpm`, counting only items whose record day is **≥ 14 days after** `firstClean.at` (new `ItemState.firstClean`, B0) | ×1.5 · ×2 · ×2.5 | "{item} · ♩{from} → ♩{bpm} · {date}" |
+| T02 | Tempo Climb / טיפוס בטמפו | keys, guitar, bass, drums | max over items of `cleanBpm / firstClean.bpm`, counting only items whose record day is **≥ 14 days after** `firstClean.at` (new `ItemState.firstClean`, B0). The default start is target ÷ 1.25 (`DEFAULT_TARGET_FACTOR`, targetTempo.ts:9) and the coach's cap is 1.6 × target (`OVER_MAX`, coach.ts:143), so the ratio is ≤ 2.0 on default items | ×1.4 · ×1.8 (v4's ×2.5 dropped: unreachable on default items) | "{item} · ♩{from} → ♩{bpm} · {date}" |
 | T03 | Beyond the Target / מעבר ליעד | keys, guitar, bass | closed items with `cleanBpm` ≥ 1.25 × `targetBpm`. **Source:** above-target takes come from the coach's `over` mode (coach.ts:143 `OVER_MAX` = 1.6, cap :357), entered past the last step of an item (:619–637). Every closable item can enter it, so supply = closable items (thousands per course, §1.2) | 1 · 10 · 50 · 150 | "{item} · ♩{bpm} · {date}" |
 | T04 | Chord Changes / החלפות אקורדים | guitar | `changesPerMin` (badges.ts:771) | 30 · 45 · 60 a minute | "{n} a minute · {date}" |
 | T05 | Rudiment Speed / מהירות רודימנטים | drums | `badgeFacts.rushBpm` (max), mirrored from `counts.rushBpm` (progress.ts:1206). `ordinal`; Rush rounds step up without a cap (rudimentRush.ts:170) | ♩100 · 120 · 140 | "♩{bpm} · {date}" |
@@ -366,8 +394,8 @@ export interface BadgeDef {
 |---|---|---|---|---|---|
 | R01 | Standards / סטנדרטים | all (instance) | `repertoireOf(p)[c].standards` (repertoire.ts:394) | keys 3 · 6 · 12; guitar 3 · 5 · 8; bass 3 · 6 · 9; drums, voice, ear 2 · 4 | "{tune} · {date}" |
 | R02 | Advanced Piece / יצירה מתקדמת | all (instance) | `repertoireOf(p)[c].advanced` ≥ 1 | single | "{piece} · {date}" |
-| R03 | By Heart / בעל פה | keys (the piece coach is the piano's) | **A measured whole-piece run from memory** (D14): a clean take of the coach's whole-piece chunk (the `join` from bar 0 to the last bar, piece/coach.ts:291, :426) at ≥ the piece's target tempo, played with the score hidden through the new **"From memory" run** (B7), and recorded in **`badgeFacts.pieceMemory: Record<pieceId, { at: string; bars: number; bpm: number }>`** (synced settings; merge: earliest `at`, max `bpm`). The memo checklist never counts. **Off the shelf until the run lands** (B7). `count`, `'unbounded'` (own pieces) | 1 · 3 · 10 | "{piece} · {n} bars · {date}" |
-| R04 | My Song / השיר שלי | all (instance) | `lessons['my-song-<c>'].share` ≥ 0.85 (new; `applyResult`, progress.ts:866, rebuilt from rows), or voice: 1308 (voiceFamilies.ts:397) in `badgeFacts.vocalPassed` | single | "{tune} · {date}" |
+| R03 | By Heart / בעל פה | keys (the piece coach is the piano's) | **A measured whole-piece run from memory** (D14): a clean take of the coach's whole-piece chunk (the `join` from bar 0 to the last bar, piece/coach.ts:291, :426) at ≥ the piece's target tempo, played with the score hidden through the new **"From memory" run** (B7), and recorded in **`badgeFacts` `piece:<pieceId>` rows** (the `badgeFacts` table: `first` row, `max` bpm). The memo checklist never counts. **Off the shelf until the run lands** (B7). `count`, `'unbounded'` (own pieces) | 1 · 3 · 10 | "{piece} · {n} bars · {date}" |
+| R04 | My Song / השיר שלי | all (instance) | `lessons['my-song-<c>'].share` ≥ 0.85 (new; `applyResult`, progress.ts:866, rebuilt from rows), or voice: 1308 (voiceFamilies.ts:397) in `badgeFacts` `vocal:<level>` rows | single | "{tune} · {date}" |
 
 #### E · Hearing & reading (6; header "Hearing & reading" / "שמיעה וקריאה בתווים")
 
@@ -384,7 +412,7 @@ export interface BadgeDef {
 
 | id | en / he | Trigger | Tiers | Fact |
 |---|---|---|---|---|
-| V01 | Singer's Path / דרך הזמר | **cumulative:** tier k needs the refs of milestones 1 … k all in **`badgeFacts.vocalPassed`** (level → first pass date; union, earliest; mirrored by `recordVocal`, progress.ts:1315, whenever `vocal.passed` grows). I [1303], II + [703, 1104, 405], III + [1405, 1503], IV + [1407, 1504, 307] (badges.ts:939–944). Passing III's refs alone gives nothing. `ordinal`, max 4 milestones | I–IV | "{level} · {date}" (milestone names: Song singer · Musician singer · Jazz singer · Jazz artist / זמר שירים · זמר מוזיקאי · זמר ג׳אז · אמן ג׳אז) |
+| V01 | Singer's Path / דרך הזמר | **cumulative:** tier k needs the refs of milestones 1 … k all in **`badgeFacts` `vocal:<level>` rows** (level → first pass date; union, earliest; mirrored by `recordVocal`, progress.ts:1315, whenever `vocal.passed` grows). I [1303], II + [703, 1104, 405], III + [1405, 1503], IV + [1407, 1504, 307] (badges.ts:939–944). Passing III's refs alone gives nothing. `ordinal`, max 4 milestones | I–IV | "{level} · {date}" (milestone names: Song singer · Musician singer · Jazz singer · Jazz artist / זמר שירים · זמר מוזיקאי · זמר ג׳אז · אמן ג׳אז) |
 | V02 | Steady Note / צליל יציב | `badgeFacts.steadySec` ≥ 8 (max), written by `recordVocal` (progress.ts:1315): max `m.duration` with `m.stability` ≤ 12 | single | "{n} s · {date}" |
 | V03 | Octave in Tune / אוקטבה מדויקת | `badgeFacts.vocalOctave` ≥ 0.8 (max), mirrored from `vocal.best['v8-3']` | single | "{date}" |
 | V04 | Range Mapped / מנעד ממופה | `badgeFacts.rangeNotes` ≥ 5 (max), mirrored from `Object.keys(vocal.rangeMap).length` | single | "{date}" |
@@ -393,7 +421,7 @@ export interface BadgeDef {
 
 | id | en / he | Courses | Trigger | Tiers | Fact |
 |---|---|---|---|---|---|
-| G01 | Course Games / משחקי הקורס | instance per course | ≥ 3 games of `COURSE_GAMES[c]` (courseRows.ts:24) at `badgeFacts.gameStage[game]` ≥ tier index 2 / 4 / 5. That mirror (max) is written whenever `gameTiers[game].cleared` rises; the same rule as `tiersCleared` (gameTiers.ts:1296, `DynName` `'mp'` / `'f'` / `'ff'`). `ordinal`, max Stage 6; and ≥ 3 verified games per course (B11) | Stage 3 · 5 · 6 in 3 games | "{n} games · {date}" |
+| G01 | Course Games / משחקי הקורס | instance per course | ≥ 3 games of `COURSE_GAMES[c]` (courseRows.ts:24) at `badgeFacts` `game:<game>` ≥ tier index 2 / 4 / 5. That mirror (max) is written whenever `gameTiers[game].cleared` rises; the same rule as `tiersCleared` (gameTiers.ts:1296, `DynName` `'mp'` / `'f'` / `'ff'`). `ordinal`, max Stage 6; and ≥ 3 verified games per course (B11) | Stage 3 · 5 · 6 in 3 games | "{n} games · {date}" |
 | G02 | (none; `stageLabel(n)`) | per game | `gameClearedIndex` (gameBadges.ts:81) ≥ 2 / 4 / 5 | Stage 3 · 5 · 6 | game page only (D7) |
 
 #### S · Together (5)
@@ -428,12 +456,13 @@ S03 and S04 are off the shelf until their mirrors land (B7).
 | Def | Type | Supply or maximum (per course) | Synced source |
 |---|---|---|---|
 | L06 | count | 6 courses | LevelUp log (PM `ax` store) |
-| P01–P05 | count | `'unbounded'` | `resultDays` (from rows), `settings.purchases`, `settings.dailyMinutes` |
-| T01 | count | items: keys 33,915 · guitar 19,042 · bass 11,447 · drums 708 | drill items |
-| T02 | ordinal | ratio ≤ `OVER_MAX` ÷ start share ≈ 1.6 / 0.6 = 2.67 (coach.ts:143; targetTempo.ts:15–25), so ×2.5 fits | drill items (`firstClean`, merged earliest) |
-| T03 | count | the course's items (as T01) | drill items |
-| T04 | ordinal | changes a minute (♩ × per-beat), no catalogue cap | drill items |
-| T05 | ordinal | Rush tempo, no cap (rudimentRush.ts:170) | `badgeFacts.rushBpm` |
+| P01–P04 | count | `'unbounded'` | streak days (`toneturn_practised_on`), `resultDays` (rows), `settings.purchases`, `settings.dailyMinutes` |
+| P05 | count | `'unbounded'` | `badgeFacts` `area:<day>:<area>:<device>` answer counts, summed over devices |
+| T01 | count | min(items, 5,000 synced drill rows): keys 5,000 · guitar 5,000 · bass 5,000 · drums 708 | drill items |
+| T02 | ordinal | ratio ≤ 1.6 × 1.25 = 2.0 (`OVER_MAX` coach.ts:143 × `DEFAULT_TARGET_FACTOR` targetTempo.ts:9); top tier ×1.8 | drill items (`firstClean`, merged earliest) |
+| T03 | count | as T01 | drill items |
+| T04 | ordinal | `supply` = 1.6 × the highest one-minute item's target ♩ × per-beat (`g-chords` `one-minute`, computed from the catalogue) | drill items |
+| T05 | ordinal | Rush steps up without a cap (rudimentRush.ts:170); `supply` returns the named ceiling `RUSH_CEILING_BPM` = 240 | `badgeFacts.rushBpm` |
 | D01 | count | 12-key levels: 733 · 367 · 414 | drill items |
 | D02 | count | technique levels + `LICKS`: 787 · 436 · 483 · 226 | drill items |
 | D03, D08 | count | `LICKS` 39 | `settings.lickBook`, drill items |
@@ -443,17 +472,19 @@ S03 and S04 are off the shelf until their mirrors land (B7).
 | C01, C02, C03 | count | §1.2 path table | `settings.pathFacts`, events from rows |
 | B01 | count | §1.2 full-week table; Ear `'unbounded'` | drill items, events from rows |
 | R01 | count | standards: 22 · 14 · 16 · 8 · 7 · 7 | rows (`lessons`) |
-| R03 | count | `'unbounded'` (own pieces) | `badgeFacts.pieceMemory` |
+| R03 | count | `'unbounded'` (own pieces) | `badgeFacts` `piece:*` |
 | E01 | count | fresh shapes 51 · 54 · 59 · 29; Ear `'unbounded'` (cold trials) | drill items, events from rows |
 | E02 | count | sight shapes 59 + daily dose (keys `'unbounded'`) · 17 · 42 · 42 | drill items |
 | E03 | ordinal | `TX_LEVELS` 9 | drill items |
 | E04, E05 | ordinal | cents ≥ 0; E05 max level 3 (10¢) | `badgeFacts.pitchMemoryBest`; `finePitch` (from rows) |
 | E06 | count | `'unbounded'` (weekly) | `puzzles` (from rows) |
-| V01 | ordinal | 4 milestones | `badgeFacts.vocalPassed` |
-| G01 | ordinal | Stage 6, ≥ 3 verified games per course | `badgeFacts.gameStage` |
+| V01 | ordinal | 4 milestones | `badgeFacts` `vocal:<level>` rows |
+| G01 | ordinal | Stage 6, ≥ 3 verified games per course | `badgeFacts` `game:*` |
 | S01, S03, S04, S05 | count | `'unbounded'` (social) | friends list, `assignDone`, `classLessons`, `granted` keys |
 | S02 | ordinal | league tier 7 | `settings.bestLeague` |
 | K (11) | ordinal / count as their rules | stage counts of their families | drill items |
+
+**Lower-is-better ordinals** (D05, E04, E05) need their best tier ≥ the minimum reachable value (cv 0, 0¢, 10¢). **Uncapped ordinals** (T04, T05) return a number from `supply()`: a catalogue ceiling or a named physical ceiling. `'unbounded'` stays reserved for the count list below.
 
 **The one `'unbounded'` list** (D13 = this table = B11): P01–P05, S01, S03, S04, S05, E06, D04, R03, E01 on Ear, B01 on Ear, E02 on keys.
 
@@ -482,10 +513,15 @@ export const readLog = (log: BadgeLog | undefined): Record<string, string>;     
 
 - **The shelf, Recent, Next up, the pips and the records all read `readLog(progress.badges)` plus `evaluateBadges`.** They are one source, so they never disagree. Recent orders by earned date.
 - **Each device derives the log; it never syncs** (D1, D17). Two devices therefore earn the same keys with the same evidence dates, because the evidence is synced.
-- **Card candidates** (device-local `sessionStorage` `toneturn.badgeCards`) are the keys `newly` added by an evaluation with **`origin: 'local'`** that also pass two checks:
-  - the key's evidence `at` lies inside this device's current practice session (or local day, outside a session);
-  - **its evidence was written on this device**: a take recorded by this device's `recordDrill` this session (the item id is in `drillDirty`, storage/drillDirty.ts), a result row applied by this device's `recordCompletion` / `recordVocal` (its `sessionId` is in this session's local `applied` additions), or a `badgeFacts` entry this device wrote this session.
-- **Evaluations after `mergeSynced`** carry `origin: 'sync'` and never make candidates. A badge earned on device A yesterday shows on device B as a "new" dot only, never as a card.
+- **Card candidates** (device-local `sessionStorage` `toneturn.badgeCards`) are the keys `newly` added by an evaluation with **`origin: 'local'`** whose **evidence id is in `badgeEvidence`**.
+- **`badgeEvidence`** is a session-scoped, device-local set in `sessionStorage` (`toneturn.badgeEvidence`). Only the local writers append to it, inside their own `updateProgress` section:
+  - `recordDrillNow` adds `item:<itemId>@<take at>` for each practice take (never a test take);
+  - `recordCompletion` and `recordVocal` add `row:<sessionId>`;
+  - each local `badge_facts_put` adds `fact:<key>@<at>`.
+
+  **Nothing pulled or merged ever enters it**: not `mergeSynced`, not the drill merge (drillSync.ts `onMerged`, which also marks items dirty through `repush` / `markAllIfFirst`, so v4's `drillDirty` test was wrong), not the `badgeFacts` pull, not `mergeCloudSettings`.
+- **Every def's `value`** returns its evidence id beside `at` (the take, row or fact that crossed the tier). A key is a candidate only if that id is in `badgeEvidence`.
+- **Every merge path** runs its evaluation with `origin: 'sync'`, which never makes candidates: `mergeSynced`, the drill merge, the `badgeFacts` pull and the settings pull. A badge whose evidence came from device A shows on device B as a "new" dot only. B10 has a fixture for a drill merge during a session.
 - **The "new" dot** reads a device-local `localStorage` `toneturn.badgeSeen` (key → true), set when the shelf is opened. It is not synced.
 
 ### 2.3 Context (`badgeCtx`)
@@ -497,7 +533,7 @@ Built once per evaluation and memoised on the progress object's identity. It hol
 - area and course levels and the `LevelUp` log (PM §2.1–§2.8);
 - ladders from `catalog()`, `guitarCatalog()`, `LICKS`, repLibrary and `settings.drillSettings.keyOrder`;
 - `repertoireOf(p)` (rankBadges.ts:16; it moves to repertoire.ts when PM v4 deletes rankBadges.ts, A-PM-8);
-- `settings.badgeFacts` (D17: vocal, steady note, Rush, evenness, game stages, Pitch Memory best, piece memory), `progress.finePitch` and `progress.resultDays` (both derived from rows);
+- `badgeFacts` (D17: vocal, steady note, Rush, evenness, game stages, Pitch Memory best, piece memory), `progress.finePitch` and `progress.resultDays` (both derived from rows);
 - events only through `practiceEvents(p)`; result rows only through `practiceResults(p)` (A-PM-3 step 8b);
 - **never** `statsDays`, `counts`, `sessions`, `vocal`, `gameTiers`, `pitchMemory` or `stats` (device-local; B3's Proxy rejects them);
 - `pathFacts` steps at near or closed;
@@ -506,17 +542,25 @@ Built once per evaluation and memoised on the progress object's identity. It hol
 
 It reads no Elo (PM §2.6). The `CatalogueView` given to `supply()` holds the drill catalogues, `LICKS`, `REPERTOIRE`, `COURSE_GAMES`, `TX_LEVELS` and `VOICE_FAMILIES`.
 
-**`settings.badgeFacts`** (new, synced with the profile settings, `mergeCloudSettings` progress.ts:550; every entry `{ v, at }` or keyed by id; merged per key):
+**`badgeFacts`** lives in **its own table**, not in settings (R5). The settings blob is pushed whole (`pushSettings`, cloud.ts:162), which would make concurrent devices overwrite each other.
+- **Table:** `toneturn_badge_facts(user_id uuid, key text, v numeric, at timestamptz, rule text check (rule in ('max','min','first')), primary key (user_id, key))`, with RLS so each user reads and writes only their own rows.
+- **Writes:** one RPC, `toneturn_badge_facts_put(p jsonb)`, upserts a batch. On conflict:
+  - `max`: `v = greatest(old, new)`, and `at` is the `at` of the larger `v`, the earliest on a tie;
+  - `min`: the same with `least`;
+  - `first`: keep the row with the earliest `at`.
+- **Merging happens on write, on the server**, so no device can overwrite another. The client pulls all its rows (paged, as results are) on each sync into a device cache, `progress.badgeFacts`, and pushes its own new facts as they happen (queued offline, retried, idempotent).
+- **Key catalogue** (every entry is one row; a tie in `v` keeps the earliest `at`, m11):
 
-| Key | Written by (inside the same flow, via `updateSettings`) | Merge |
+| Key | Written by (the local writer queues a `badge_facts_put`) | Rule |
 |---|---|---|
-| `vocalPassed: Record<level, at>` | `recordVocal` (progress.ts:1315) when `vocal.passed` grows | union, earliest `at` |
-| `vocalOctave`, `rangeNotes`, `steadySec` | `recordVocal` | max `v` (its `at`) |
-| `rushBpm` | `recordGame2` (progress.ts:1191; the :1206 counter) | max |
-| `evenCvTarget` | `recordDrillNow` (the D05 rule) | min |
-| `gameStage: Record<game, { v, at }>` | `applyGameRun` when `cleared` rises | max per game |
-| `pitchMemoryBest` | `recordGame2` (the :1194 log), as the best 7-entry median | min |
-| `pieceMemory: Record<pieceId, { at, bars, bpm }>` | the piece coach's "From memory" run (B7) | earliest `at`, max `bpm` |
+| `vocal:<level>` | `recordVocal` (progress.ts:1315) when `vocal.passed` grows | `first` |
+| `vocalOctave`, `rangeNotes`, `steadySec` | `recordVocal` | `max` |
+| `rushBpm` | `recordGame2` (progress.ts:1191; the :1206 counter) | `max` |
+| `evenCvTarget` | `recordDrillNow` (the D05 rule) | `min` |
+| `game:<game>` | `applyGameRun` when `cleared` rises | `max` |
+| `pitchMemoryBest` | `recordGame2` (the :1194 log), as the best 7-entry median | `min` |
+| `piece:<pieceId>` (`v` = the piece's bars) and `piecebpm:<pieceId>` (`v` = bpm) | the piece coach's "From memory" run (B7) | `first` and `max` |
+| `area:<day>:<area>:<device>` (P05) | `recordDrillNow` and `applyResult`, for counted, non-test items (stats.ts:314 `countedItem`); `<device>` is a random install id in localStorage | `max` (a device's count only grows) |
 
 **The evidence date.** Every def's `value` returns an `at` from synced evidence: a `passLog` / `history` day, a row's `completedAt`, a LevelUp `at`, a badge day, or a `badgeFacts` entry's `at`. There is no "now" fallback (m14), so every device dates a badge alike. A def whose evidence lacks a date fails B3(3).
 
@@ -547,7 +591,7 @@ Every tiered def has a checked `supply()` or a named `'unbounded'` (B11), so a "
 
 - **When:** in the App effect that replaces App.tsx:1788–1817, after the write that changed progress resolves.
 - **How:** inside `requestIdleCallback`, falling back to `setTimeout(…, 0)`. It never runs inside `take()` (App.tsx:2199), so a take's feedback never waits.
-- **Writes:** one TV v10 operation:
+- **Writes:** one TV v14 operation:
 
   ```ts
   updateProgress((p) => {
@@ -557,14 +601,14 @@ Every tiered def has a checked `supply()` or a named `'unbounded'` (B11), so a "
   })
   ```
 
-  `newly` feeds the card candidates (§2.2). There is no `saveProgress` and no `patchProgress`. TV v12 dropped the `patchProgress` alias, so the badge writer is listed directly in `tv-update-progress-all-writers`.
+  `newly` feeds the card candidates (§2.2). There is no `saveProgress` and no `patchProgress`. TV v12 dropped the `patchProgress` alias (kept out in v14), so the badge writer is listed directly in `tv-update-progress-all-writers`.
 - **B0's writers:**
   - `finePitch`, `resultDays` and `lessons[id].share` sit inside `applyResult`;
   - `firstClean` inside `applyTake` (merged earliest-`at` in drillMerge.ts);
   - the `badgeFacts` mirrors inside `recordVocal`, `recordGame2`, `applyGameRun` and `recordDrillNow`.
 
   Their store callers are TV's writers 2, 11, 19 and 23, which run inside `updateProgress`. The `badgeFacts` write is an `updateSettings` issued from the same flow after the progress write resolves.
-- **`origin`**: the effect passes `'local'` after a local write and `'sync'` after `mergeSynced` (§2.2).
+- **`origin`**: the effect passes `'local'` after a local write and `'sync'` after any merge path (§2.2).
 - **Budget:** ≤ 15 ms for 3,000 items (ladders memoised on `drillItems` identity).
 
 ### 2.7 Migration (local; no users, no notices)
@@ -602,7 +646,7 @@ Every tiered def has a checked `supply()` or a named `'unbounded'` (B11), so a "
 - `counts.pitchCents` and `counts.pitchMemoryCents` are no longer read: E05 and E04 use `finePitch` and the `pitchMemory` log.
 - `progress.awards` (progress.ts:126) is dropped.
 - **`resultDays` and `finePitch`** are built by one `rebuildProgress` (sync.ts:35), which re-applies every server row through the new `applyResult`. There is no ledger backfill: per-device minutes never feed P03 (D17).
-- **`badgeFacts` first fill:** each device mirrors its local `vocal`, `counts.rushBpm`, `counts.evenCvTarget` (empty), `gameTiers` and `pitchMemory` into `settings.badgeFacts` once, through `updateSettings`. The merge then joins the devices.
+- **`badgeFacts` first fill:** each device mirrors its local `vocal`, `counts.rushBpm`, `counts.evenCvTarget` (empty), `gameTiers` and `pitchMemory` into `badgeFacts` once, through `updateSettings`. The merge then joins the devices.
 - **Legacy level-test takes** (before A-PM-3) carry no flag and cannot be told apart. They stay as practice data. There are no users, and the owner's accounts re-derive.
 
 **3. One-time cleanup.** `progress.badges` keeps only catalogue keys. A later union with a stale device may re-add retired keys; `readLog` ignores them (D1).
@@ -706,7 +750,7 @@ grep -rlE "engine/(badges|achievements|gameBadges|rankBadges)'|ui/(Badges|BadgeU
 - badges.test.ts and badgeArt.test.ts are rewritten.
 - The course-change checklist item becomes: "check the F06 / F07 / F16 / F17 family lists and the per-course supply tiers (B11) when adding a family".
 
-### 3.4 Alignment with PM v4 and TV v10
+### 3.4 Alignment with PM v5 / v6 and TV v14
 
 | PM v4 / TV v10 | This spec |
 |---|---|
@@ -735,8 +779,8 @@ grep -rlE "engine/(badges|achievements|gameBadges|rankBadges)'|ui/(Badges|BadgeU
 | **B7** hidden | no hidden def in `next`, "Next up" or any locked tile |
 | **B8** no XP | the engine writes no `xp`, `granted`, `paidBonuses` or `weekGains` |
 | **B9** no emoji | no emoji code point in the badge modules |
-| **B10** idempotent, union, device-independent | `badgeLogAfter` twice = once; `merge(a, b) = merge(b, a)`; earliest date wins; unknown keys survive and `readLog` drops them. **Two devices** given the same synced data (rows, drill items, settings) derive the same keys with the same dates. A device-local field changed on one device only (`statsDays`, `counts`, `sessions`, `vocal`, `gameTiers`, `pitchMemory`) changes no key |
-| **B11** every tier reachable (strict) | **Every tiered def declares `type: 'count' \| 'ordinal'` and `supply`**; a tiered def without both fails.<br>• `count`: for each course a def is offered on, every tier ≤ 0.6 × `supply(cat, course)`.<br>• `ordinal`: the top tier ≤ the maximum `supply` returns (TX 9, 4 milestones, 4 conditions, Stage 6, league 7, T02's 2.67).<br>• `'unbounded'` is allowed only for the §1.4 list, checked against one literal list in the test, which D13 and §1.4 also cite.<br>• Path supplies (C01, C02, C03) are computed by `buildPath(courseBase(c, 'student', [], 'off'))`, as `review2/cnt.ts` does; B01's is the full-week supply of §1.2; T01 / T03 / D02 count catalogue items and levels per course (`review3/cnt3.ts`).<br>• Also: G01 has ≥ 3 verified games per offered course; V01 refs are verified levels; D01 / F09 only on courses with 12-key levels; B01 is not offered where a fresh-only area has supply 0 (voice) |
+| **B10** idempotent, union, device-independent | `badgeLogAfter` twice = once; `merge(a, b) = merge(b, a)`; earliest date wins; unknown keys survive and `readLog` drops them. **Two devices** given the same synced data (rows, drill items, settings, `badgeFacts`, streak days) derive the same keys with the same dates. A device-local field changed on one device only (`statsDays`, `counts`, `sessions`, `vocal`, `gameTiers`, `pitchMemory`, a row's local `course`) changes no key. **Fixtures:**<br>• **1,200 server rows on a fresh device:** after `syncProgress`, `resultDays` and the P values equal those built from all 1,200;<br>• **a drill merge during a session** brings device A's newer item: device B's evaluation makes no card candidate, only a dot;<br>• **two devices write `badgeFacts` concurrently** (`vocal:1303` on A, `rushBpm` on B): after both syncs, both rows exist on the server and on each device |
+| **B11** every tier reachable (strict) | **Every tiered def declares `type: 'count' \| 'ordinal'` and `supply`**; a tiered def without both fails.<br>• `count`: for each course a def is offered on, every tier ≤ 0.6 × `supply(cat, course)`.<br>• `ordinal`: the top tier ≤ the maximum `supply` returns (TX 9, 4 milestones, 4 conditions, Stage 6, league 7, T02's 2.0, T04's catalogue ceiling, T05's ♩240). For lower-is-better ordinals (D05, E04, E05) the best tier ≥ the minimum reachable value (cv 0, 0¢, 10¢). `supply()` always returns a number for ordinals.<br>• `count` supplies that come from drill items are capped at the 5,000-row drill sync limit (drill_items_guard.sql).<br>• `'unbounded'` is allowed only for the §1.4 list, checked against one literal list in the test, which D13 and §1.4 also cite.<br>• Path supplies (C01, C02, C03) are computed by `buildPath(courseBase(c, 'student', [], 'off'))`, as `review2/cnt.ts` does; B01's is the full-week supply of §1.2; T01 / T03 / D02 count catalogue items and levels per course (`review3/cnt3.ts`).<br>• Also: G01 has ≥ 3 verified games per offered course; V01 refs are verified levels; D01 / F09 only on courses with 12-key levels; B01 is not offered where a fresh-only area has supply 0 (voice) |
 | **B12** test takes stay out | **`applyTake(…, { test: true })`** leaves `cleanBpm`, `goalBpm`, `streak`, `fails`, `ewma`, `takes`, `last`, `activeMs`, `history`, `passLog` (no conversion from `history` either, ladder.ts:125), `channels`, `rubato`, `firstClean`, `vyN` and **`targetBpm`** (ladder.ts:127) unchanged. It writes only `test` (plus E0's `channelSeen`). **A test-only item** (`takes: 0`) counts for no "started" reader: `familyLevel` (ladder.ts:360 filters `takes > 0`), axis ranks, projection, Level 0. **`drillMerge.ts`** merges `test` (max per field, latest `at`) and `firstClean` (earliest `at`, its `bpm`). `drillEvents(…, { test: true })` events carry `test`. **`App.take()` with a test take** books nothing (A-PM-3 step 3). `recordDrillNow` writes no `stats.days`, XP, counts, `withDrillGains` or `takeCounts`. **`bookDrillTake(…, test)`** books ledger kind `test` and does **not** add to the module `run` (storage/practice.ts:237–238), so no later technique row's `durationMs` holds test minutes. `measuredMsOn` excludes kind `test` |
 | **B13** one event reader (G-EV) | **Static, AST:** no read of `.ratingEvents` in `src/ui/**`, `src/engine/**` or `src/storage/**`, except the reasoned entries in `tests/guards/allow.ts`:<br>• storage/progress.ts writers (id dedupe and trim, `ratingsOf`, `practiceEvents` itself);<br>• the Elo fold (`foldFromMemo` / `trimIntoBase`);<br>• the placement-aware `catchup.ts` and App.tsx `recalibration` (:1693, :1698);<br>• **the rebuild merge**, sync.ts:39–50;<br>• **`?.length` in effect dependency lists**: Path.tsx:214, App.tsx:1677, App.tsx:1817.<br>Everything else reads `practiceEvents(p)` |
 | **B14** one result reader (G-RES) | **Static, AST:** no read of `.history` on a `Progress` value in `src/ui/**` or the visible engines, except the reasoned entries in `tests/guards/allow.ts`: the writers (`applyResult` and the store), the sync merge and upload (sync.ts, cloud.ts:132 `currentResults`), `levelTested` (courseStart.ts:207, which needs `test` rows), `freshStart.ts:98` (any row means the app was used), the practice log screen (PracticeLog.tsx:28, :33, `self` rows only), and the history list (Stats.tsx:817, :895), which shows a `test` row as "Level test · Keys" (TV §4.2). Everything else reads `practiceResults(p)` (A-PM-3 step 8b) |
@@ -755,7 +799,7 @@ Report mode from B0; fail mode from B4.
 | Best week | Best week / השבוע הטוב ביותר: "{h} h {m} min" | the best ISO week of Σ `resultDays[d].ms` (synced; `sessionTotals` is device-local and not read) |
 | Fastest clean | Fastest clean / הנקי המהיר ביותר: "{item}: ♩{bpm}", ≤ 3 | the 3 most-played families: max `cleanBpm` over items at ≥ 95 % of target (practice-only after D8) |
 | Kit records | Kit records / שיאים במערכת | `levelRecord` (drumRecords.ts:19) ≤ 2; "Rudiment Rush: ♩{bpm}" (`badgeFacts.rushBpm`) |
-| Game | Furthest game stage / השלב הרחוק במשחק: "{item}: `stageLabel(n)`" | max `badgeFacts.gameStage` |
+| Game | Furthest game stage / השלב הרחוק במשחק: "{item}: `stageLabel(n)`" | max `badgeFacts` `game:*` |
 
 Every record reads synced data only (D17). The v3 rows "Longest run of right answers" (`records`) and "Longest echo chain" (`games`) read device-local fields, so they are dropped. A row shows only when its value exists and is ≥ 1. With no rows there is no strip.
 
@@ -989,9 +1033,9 @@ The owner's two calibration accounts are checked by a local script, `scripts/bad
 
 ### 7.3 Assumptions model (not evidence)
 
-**The model** lives in the repo at **`scripts/badge-pacing-model.mjs`** (committed with v3). Run it with `node scripts/badge-pacing-model.mjs --unreached --t3`; it is self-contained, with no imports.
-- **Stale in the file:** its header comment still says "SPEC-BADGES v2" / "Run: node pacing2.mjs", and its T3 label says "F counted from week 2", while the code (`nlNoF`) excludes F in every week, as the spec does. Those are text fixes for the next edit of the script (this round touches only the spec).
-- **v4's catalogue changes are not in the v3 model:** synced badge days for P, T01 drums tiers, L06 at two tiers and `resultDays`. None of them moves the early weeks (L06, T01 IV and P04's day rule fall late), so the numbers below stand as assumptions.
+**The model** lives in the repo at **`scripts/badge-pacing-model.mjs`** (committed with v3; header and T3 label refreshed in v5). Run it with `node scripts/badge-pacing-model.mjs --unreached --t3`; it is self-contained, with no imports.
+- The file's header and its T3 label ("non-Level, non-F events, every week") were updated in this round; the code always excluded F in every week, as the spec does.
+- **v4–v5 catalogue changes are not in the model:** the synced streak days for P, T01 drums tiers, L06 at two tiers, `resultDays` and T02 at ×1.4 · ×1.8. None moves the early weeks (L06, T01 IV, P04's day rule and T02's top tier fall late), so the numbers below stand as assumptions.
 
 v3 of the model:
 - has no queue and counts events;
@@ -1070,14 +1114,14 @@ The v2 lever "raise F08 / T02" is deleted: F08 is a single first, and T02 cannot
 | Phase | Content | Tests |
 |---|---|---|
 | **(PM E0)** | freshness + **the `test` kind and test-take flag**, all of A-PM-3 steps 1–9 | **B6, B12, B13**; PM G8-a, b, c, h; TV `tv-kind-parity-sql` with `technique-test` and `placement` → `test` |
-| **B0** | writers: `firstClean` (+ its drillMerge rule), `resultDays`, `lessons[id].share` and `finePitch` (`applyResult`); `steadySec`, `evenCvTarget` (+ `m.bpm`); **`settings.badgeFacts`** with its `mergeCloudSettings` rules and mirrors; the `assignDone` / `classLessons` mirrors stubbed; guards B1–B14 in report mode; extract and translate the strings (8 catalogues) | writer round-trips; merges (`resultDays` rebuilt from rows; `evenCvTarget` min; `finePitch` max / union; every `badgeFacts` key); **fine pitch: 19 of 20 trials at level 2 over 2 days (Wilson lower bound 0.764) gives 25¢; 18 of 20 (0.699) gives nothing; 8 of 8 in one lesson gives nothing**; two devices with the same synced data derive the same badge log (B10) |
+| **B0** | writers: `firstClean` (+ its drillMerge rule), `resultDays`, `lessons[id].share` and `finePitch` (`applyResult`); `steadySec`, `evenCvTarget` (+ `m.bpm`); **`badgeFacts`** with its `mergeCloudSettings` rules and mirrors; the `assignDone` / `classLessons` mirrors stubbed; guards B1–B14 in report mode; extract and translate the strings (8 catalogues) | writer round-trips; merges (`resultDays` rebuilt from rows; `evenCvTarget` min; `finePitch` max / union; every `badgeFacts` key); **fine pitch: 19 of 20 trials at level 2 over 2 days (Wilson lower bound 0.764) gives 25¢; 18 of 20 (0.699) gives nothing; 8 of 8 in one lesson gives nothing**; two devices with the same synced data derive the same badge log (B10) |
 | **B1** | `badgeCatalog.ts` (70 + K) with `supply()`, `badgeEngine.ts` (`badgeCtx`, `evaluateBadges`, `badgeLogAfter`, `readLog`), `badgeRecords.ts` | positive / negative per def (placement, test, demo, known-channel negatives); jumps; tiers passed through; B3 Proxy; B10; B11; ≤ 15 ms |
 | **B2** | `badgeLearners.ts`, `badgePacing.test.ts`, `scripts/badge-pacing-real.ts`; the model copied to `scripts/badge-pacing-model.mjs` | T1–T5 per §7.2 fail modes |
 | **B3** | `BadgeShelf`, `BadgeDisc`, records, `BadgeCard` in `UnlockHost`, SessionEnd line, share, App wiring (§2.6, §6); the LevelUp "Also" line with PM phase 3 | he / en × 320 / 390 / 1280 × light / dark; B2 and B7 renders; contrast.mjs + yellow.mjs; 320 × 720 |
 | **B4** (with B3) | §3 deletions; migration §2.7; tests updated; guards → fail | migration fixture (implied maps only; `even-*` / `lick-10` re-derived); a stale device's union keeps unknown keys and `readLog` ignores them |
 | **B5** | L01–L06 on PM phase 1 (LevelUp log) + phase 3 | a placed L3 learner's measured jump to L4 awards L01 and L02 1–4 (passed through) in one event, with no award at placement |
 | **B6** | the feed with PM phase 6 | P III posts only with `'activity'`; F never; L not duplicated |
-| **B7** | teacher mirrors; S03 / S04 on the shelf. **The piece coach's "From memory" run** (Pieces.tsx: a run of the whole-piece `join` chunk with the score hidden, graded like any chunk; on a clean pass at ≥ target it writes `settings.badgeFacts.pieceMemory[pieceId]` through `updateSettings`); R03 on the shelf | class fixtures; a hidden-score clean whole-piece run writes `pieceMemory`, a shown-score run does not, and memo ticks never do |
+| **B7** | teacher mirrors; S03 / S04 on the shelf. **The piece coach's "From memory" run** (Pieces.tsx: a run of the whole-piece `join` chunk with the score hidden, graded like any chunk; on a clean pass at ≥ target it writes `badgeFacts.pieceMemory[pieceId]` through `updateSettings`); R03 on the shelf | class fixtures; a hidden-score clean whole-piece run writes `pieceMemory`, a shown-score run does not, and memo ticks never do |
 | **UI audit** | PM §12 matrix for the shelf, card, records and share | as PM §12 |
 
 **Everything connects:**
@@ -1101,7 +1145,7 @@ The v2 lever "raise F08 / T02" is deleted: F08 is a single first, and T02 cannot
   - Point 4's rename table and the `BadgeTone` (tone1…top) row are moot: the generated families retire, and SPEC-BADGES shows tiers as pips with no tone.
   - "The badge system stays" is implemented by SPEC-BADGES (`BadgeShelf`, `UnlockHost`, share). The files badges.ts, gameBadges.ts and achievements.ts are replaced.
 - **A-PM-2 (§11 phase 5).** The badge part of phase 5 is SPEC-BADGES B3 + B4; phase 5 merges with them.
-- **A-PM-3: Level tests are not practice.** Canonical text, for PM §3A.8 and phase E0. **PM v5 and SPEC-TEACHER-VIEW copy it word for word**: TV §4.2 takes steps 0, 0b, 5 and 6; PM takes all of it. It is a bug fix and ships with E0, which already rewrites `defaultChannel` and extends `drillEvents` at the level-test call sites. It is a **superset of TV v12's client list** (`practiceDays`, `addSessionStats`, the five-answer `markPracticeDay`, `sessionsSince`, `resultMinutes`, `bookDrillTake`, the `xpCounted` tail, `KINDS`). It replaces v3's A-PM-3 and PM v5's §3A.8 text, including that text's v2 phrase "`bookResult` books `lessonId === 'placement'` as `test`".
+- **A-PM-3: Level tests are not practice, and every measured run gets its row.** Canonical text (v5), for PM §3A.8 and phase E0. **PM v6 copies all of it word for word; TV copies steps 0, 0b, 5 and 6** (one list). It is a bug fix and ships with E0, which already rewrites `defaultChannel` and extends `drillEvents` at the level-test call sites. It is a **superset of TV v14's client list** (`practiceDays`, `addSessionStats`, the five-answer `markPracticeDay`, `sessionsSince`, `resultMinutes`, `bookDrillTake`, the `xpCounted` tail, `KINDS`, `onTestEnd`, `complete: false`), and its session ids follow TV round 14 (`test-<course>-<c|a>-<ts>`). It replaces v4's A-PM-3 and PM v5's §3A.8 text.
 
   **0. The `test` result kind (client and server).**
   - `resultKind(sessionId, lessonId)` (TV engine/resultKind.ts) and its SQL twin `toneturn_result_kind(p_session, p_lesson)` return **`test`** for the lessons **`placement`** (the Ear level test, Find my level) and **`technique-test`** (the instrument level test). This set is closed: these are the only level-test result ids on HEAD (courseStart.ts:207 `levelTested`; App.tsx:5078; Lesson.tsx:226–228 for `placement`). A future level test adds its id here first. The voice level test writes no row (step 5).
@@ -1148,15 +1192,34 @@ The v2 lever "raise F08 / T02" is deleted: F08 is a single first, and T02 cannot
 
   It calls only `store.recordDrill(st, evs, 0, m, { test: true })`. The flag reaches App through `onTake`'s `m.test`, which the level test sets in Drills.tsx.
 
-  **4. `recordDrillNow`** (progress.ts:1047–1068) with a test state writes no `stats.days`, no XP, no counts, no `withDrillGains` and no `takeCounts`. **`bookDrillTake(state, prev, verdict, test)`** (storage/practice.ts:230–239) books ledger kind **`test`** and **does not add the lap to the module `run`** (:237–238). So the next technique row's `durationMs`, which is `takeRun()` + tail (:261–267), never holds test minutes. Placement outputs (`placedTier`, start goals) come from the level test's own result path (Drills.tsx:700–704 `summary` → `drillStart`), not from takes.
+  **4. `recordDrillNow`** (progress.ts:1047–1068) with a test state:
+  - adds the test events to `ratingEvents` (`withEvents`, :1065) for the internal Elo fold only;
+  - **skips `statsAfterEvents`** (:1066), so `addItems` (stats.ts:316–326) puts nothing into `statsDays[day].byArea`, and `statsHours`, `records` and the peaks (`addLevels`) do not move;
+  - **skips `snapshot`** (:1067);
+  - writes no `stats.days`, no XP, no counts, no `withDrillGains`, no `takeCounts` and no `badgeFacts` `area:*` entry.
+
+  So monthly challenges (ranks.ts:385–409), `statsHours`, records and snapshots never move from a test. **`bookDrillTake(state, prev, verdict, test)`** (storage/practice.ts:230–239) books ledger kind **`test`** and **does not add the lap to the module `run`** (:237–238). So the next technique row's `durationMs`, which is `takeRun()` + tail (:261–267), never holds test minutes. Placement outputs (`placedTier`, start goals) come from the level test's own result path (Drills.tsx:700–704 `summary` → `drillStart`), not from takes.
 
   **4b. The five-answer practice day.** Lesson `onStep` (App.tsx:4281–4283) does **not** call `store.markPracticeDay()` when the lesson is `placement`. `markPracticeDay` (progress.ts:1343–1352) would otherwise add a `stats.days` day from Find my level.
 
   **5. The writers, one per test.**
-  - **Instrument test:** a new Drills → App callback **`onTestEnd({ takes, clean })`**. `TechLevelTest` calls it from its `onDone` (Drills.tsx:701–704) and from the test's header back (Drills.tsx:687), in both modes (`startTest` and the hub).
-    - App writes the row at once through a new `testResult(course, takes, clean)`: lesson `technique-test`, `xp` 0, no `durationMs`, `total = min(takes, 50)` and `firstTry` scaled to it, because the server CHECK is `total` 1..50 (TV §4.3). **A test with 0 takes writes no row.**
+  - **Session ids carry course and completeness** (TV round 14). The server row has no `complete` column and the row's `course` is local-only (sync.ts:11–24; cloud.ts `toRow` / `fromRow`), so both would be lost on sync. Every level-test row therefore has the session id **`test-<course>-<c|a>-<ts>`**, where `c` = complete and `a` = abandoned. The Ear test is `test-ear-c-<ts>`.
+    - **One parser, shared by client and SQL:**
+      - client `parseTestSession(id): { course: CourseId; complete: boolean; ts: string } | null` (engine/resultKind.ts, beside `resultKind`), matching `^test-(ear|voice|keys|guitar|bass|drums)-(c|a)-([0-9]+)$`;
+      - its SQL twin `toneturn_test_session(p_session) returns table(course text, complete boolean)` (immutable, internal), used by TV's `tests[*].{day, course, complete}`;
+      - a parity test (`badges-test-session-parity`) runs both over the same ids, including malformed ones, which return null on both sides.
+    - **`testSessionId(course, complete, now)`** is the only builder.
+    - **`levelTested(c, history)`** (courseStart.ts:207) reads `parseTestSession(h.sessionId)`: true iff some row parses with `course === c` and `complete`. It never reads `h.course` or any row field. `sessionsSince` skips rows whose id parses at all.
+  - **Instrument test:** a new Drills → App callback **`onTestEnd({ takes, clean, complete })`**. `TechLevelTest` calls it in both modes (`startTest` and the hub):
+    - from its `onDone` (Drills.tsx:702–705) with `complete: true` (session id `test-<course>-c-<ts>`);
+    - from the test's header back (Drills.tsx:688) with `complete: false` (`test-<course>-a-<ts>`).
+
+    App writes the row at once through a new `testResult(course, takes, clean, complete)`: lesson `technique-test`, `xp` 0, no `durationMs`, `total = min(takes, 50)` and `firstTry` scaled to it, because the server CHECK is `total` 1..50 (TV §4.3).
+    - **An abandoned test with ≥ 1 take** writes its one row with `complete: false`, i.e. the `a` id (main-session ruling, 2026-11-29). **A test with 0 takes writes no row.**
+    - **`levelTested`** reads only `c` ids (above), so an abandoned test keeps the course's level-test offer, on every device after sync.
     - `onTestDone` (App.tsx:5078) and `onBack` (App.tsx:5053–5055) never write a test row. `onBack` writes the ordinary `techResult('technique')` for any practice takes after the test, and only for them (step 3 keeps test takes out of the tally).
-  - **Ear test (Find my level):** the Lesson path stays the writer (Lesson.tsx:226–228 → `resultFromSession` progress.ts:789 → `recordCompletion`), so its `items` and the `place:<skill>` `set` items (progress.ts:852–856) keep seeding ratings and unlocks. For kind `test`:
+  - **Ear test (Find my level):** the named writer is the Lesson path (Lesson.tsx:226–228 → `resultFromSession` progress.ts:789 → `recordCompletion`). For `placement`, the Lesson's `sessionId` is built by `testSessionId('ear', true, now)` (`test-ear-c-<ts>`), so the row's course is `ear` on every device. It is the same writer, so its `items` and the `place:<skill>` `set` items (progress.ts:852–856) keep seeding ratings and unlocks. For kind `test`:
+    - a Find my level left before its end writes no row today (the Lesson records only on finish), so the Ear test has no `a` id;
     - `resultFromSession` sets `xp: 0` (SPEC-BADGES D18);
     - **`bookResult`** (storage/practice.ts:251–274) books the lap under ledger kind `test` and returns the row **without `durationMs`**.
   - **Voice level test** (VoiceLevelTest.tsx): it writes no row and calls no `recordVocal` (Vocal.tsx:838, VoiceTimed.tsx:114). Only its time is handled (step 6).
@@ -1201,12 +1264,13 @@ The v2 lever "raise F08 / T02" is deleted: F08 is a single first, and T02 cannot
     - Asides.tsx:58; Extras.tsx:21; Home.tsx:115; PracticeDiary.tsx:539;
     - courseStart.ts:165, :167;
     - momentum.ts:154;
+    - App.tsx:2984 (`repDueKey`), App.tsx:2989 (`progress.history.length` in a dependency list), Friends.tsx:334 (`CourseXpLine`);
     - progress.ts:1561, :1589 (`practiceDays`), :1606, :1608 (gems);
     - snapshotInputs.ts:34.
   - **Allowed raw readers** (with reasons):
     - the writers (`applyResult`, the store);
     - sync.ts and cloud.ts:132 (`currentResults`, the upload);
-    - `levelTested` (courseStart.ts:207, which needs `test` rows);
+    - `levelTested` (courseStart.ts:207, which needs complete `test` rows) and its call site App.tsx:3808;
     - freshStart.ts:98 (any row means the app was used);
     - PracticeLog.tsx:28, :33 (`self` rows by design);
     - the history list (Stats.tsx:817, :895), which shows a `test` row as "Level test · Keys" (TV §4.2) and never counts it.
@@ -1217,7 +1281,27 @@ The v2 lever "raise F08 / T02" is deleted: F08 is a single first, and T02 cannot
   - G8: a level-test `ear-fresh` check writes no Ear skill, and a Find my level answer is never an Ear cold trial.
   - TV `tv-kind-parity-sql`, `tv-server-streak-matches-client`, `tv-hub-test-is-test-kind` and `tv-start-test-one-row`, with the `onTestEnd` timing.
 
-  **For TV's next round:** TV v12 §4.2's `test` row says `testResult` writes on "both exits (`onTestDone` and the hub route's `onBack`)". Step 5 replaces that with `onTestEnd`, and TV copies step 5.
+  **10. Every measured run gets its row** (R4, round 4).
+  - A technique row is written today only at an exit (`techResult`, App.tsx:2079, :2571, :2598, :2760, :2778, :4776, :4833, :5055, :5146). Its tally (`drillSession`, `drillSessionXp`) lives in React refs and its duration (`run`) in a module variable (storage/practice.ts:237–244), so a closed tab, a PWA swipe-away or a reload loses the row.
+  - **The fix:**
+    - the run gets its `sessionId` (`tech-<ts>`) at its first take;
+    - its tally `{ sessionId, course, takes, clean, xp, ms, startedAt }` is persisted per device in localStorage (`toneturn.techRun`) after every take, inside `recordDrillNow`'s section;
+    - the pending row is written **on `pagehide` and `visibilitychange: hidden`**, and **at the next start** if `toneturn.techRun` holds an unwritten run;
+    - each write goes through `recordCompletion`, which is idempotent by `sessionId` (`applied`), so a flush followed by a normal exit writes the row once. A normal exit writes the same `sessionId` and clears the store.
+  - Test takes never enter this tally (step 3).
+  - **Effect:** drill-only days carry their row, so `resultDays`, the synced streak days and P01–P04 agree with the streak the app shows.
+
+  **9b. Tests added in v5:**
+  - B6 (b1) / (b2) gain an **abandoned case**: a test left by its header back after 2 takes writes one `test-<course>-a-<ts>` row, and `levelTested` stays false. A test left after 0 takes writes nothing.
+  - **Second-device fixtures** (after `syncProgress` on device B, which never saw the tests):
+    - a complete keys test from device A: B's `levelTested('keys')` is true;
+    - an abandoned guitar test from A: B's `levelTested('guitar')` is false, and TV's `tests[*]` shows `guitar`, `complete: false`;
+    - an Ear Find my level from A: its row's `rowCourse` is `ear` on B, and every event on B carries `test`;
+    - a practice row from A: B's F01 for that course comes from `rowCourse`, never from a `course` field (which B's copy lacks).
+  - **A reload fixture:** 20 minutes of drill takes, then a reload with no exit. At the next start there is one `technique` row with those 20 minutes, a badge day and the hours.
+  - **A test-takes-do-not-move fixture:** an instrument test, then `completedChallenges`, `statsHours`, `records`, the peaks and `snapshots` are unchanged.
+
+  **For TV's next round:** TV v14 already has `onTestEnd` and `complete: false`. It copies the v5 wording of step 5: the id `test-<course>-<c|a>-<ts>`, `parseTestSession` / `toneturn_test_session`, and `levelTested` reading the id. It also copies step 0b. Steps 4, 10 and 9b are PM's.
 - **A-PM-9 (§3A.8 cross-reference, sync).** Badges read only synced data (SPEC-BADGES D17). The two `progress` fields A-PM-3 step 0b skips for a `test` row, `resultDays` and `finePitch`, are derived in `applyResult`, so `rebuildProgress` rebuilds them from server rows. PM's `ax:<course>` store and LevelUp log (§2.8) must sync, merged by union / max as PM states, because SPEC-BADGES L01–L06 read them.
 - **A-PM-4 (§2.5).** `LEVEL_WORDS` gains `levelsFamily` ("Levels" / "רמות"). `allAreas` is already in PM v4 ("Every area at Level {n}"), and so is `first` ("First steps").
 - **A-PM-5 (§9.3).** "The badge shelf" in the render set = `BadgeShelf`, `BadgeCard` and the records strip.

@@ -1,9 +1,9 @@
-// SPEC-BADGES v4 §7.3 pacing model (formerly scratchpad pacing2/pacing3.mjs) (assumptions only; the B2 harness on real writers is the evidence).
+// SPEC-BADGES v5 §7.3 pacing model (assumptions only; the B2 harness on real writers is the evidence).
 // Changes from v1 (review R2/R4): no release queue (earned = shown); events counted per week, a LevelUp jump or a
 // multi-tier rise = 1 event; cards = practice days with ≥ 1 event (≤ 1 card a session); fresh / at-sight counts are
 // bounded by the catalogue's real supply per course (supply.ts / supply2.ts on HEAD); First steps per area included;
 // Level badges included; a placed persona; triggers follow the spec's course lists.
-// Run: node pacing2.mjs [--unreached]
+// Run: node scripts/badge-pacing-model.mjs [--unreached] [--t3]
 const WEEKS = 104;
 const COURSES = { keys: 9, guitar: 9, bass: 8, drums: 8, voice: 7, ear: 8 };
 // real supply (HEAD fdef9de5 = e3124be2 for src): fresh shapes (patternIdOf over D4_EAR_FAMILIES), sight shapes over
@@ -209,7 +209,7 @@ for (const p of Object.keys(PERSONAS)) { const f = (r) => r.persona === p; conso
 console.log('\nnon-Level events (Levels and First steps apart): persona wk1/day | wk2-4/wk | m2-3/wk | m4-12/mo | y2/mo | max wk | empty wk1-6 runs | cards max/wk');
 for (const p of Object.keys(PERSONAS)) { const f = (r) => r.persona === p; console.log(`  ${p.padEnd(10)} ${med('n1', f)} | ${med('n2_4', f)} | ${med('n2_3', f)} | ${med('n4_12', f)} | ${med('ny2', f)} | ${mx('nMax', f)} | ${rows.filter((r) => f(r) && r.nEmpty).length}/24 | ${mx('cardMaxPerWk', f)}`); }
 console.log('\nper course (regular):');
-console.log('T3 (non-Level, F counted from week 2) max a week; T4 runs with an empty early week (placed: weeks before the first measured level-up exempt):');
+console.log('T3 (non-Level, non-F events, every week) max a week; T4 runs with an empty early week (placed: weeks before the first measured level-up exempt):');
 for (const p of Object.keys(PERSONAS)) { const f = (r) => r.persona === p; console.log(`  ${p.padEnd(10)} T3 max ${mx('nMax2', f)} | T4 ${rows.filter((r) => f(r) && r.empty4).length}/24`); }
 for (const c of Object.keys(COURSES)) { const f = (r) => r.course === c && r.persona === 'regular'; console.log(`  ${c.padEnd(7)} ${med('wk1', f)} | ${med('wk2_4', f)} | ${med('m2_3', f)} | ${med('m4_12', f)} | ${med('y2', f)} | lv ${med('lvY1', f)} | max ${mx('maxWk', f)}`); }
 console.log('\nsoft-rule misses:', soft.length ? '\n  ' + soft.slice(0, 40).join('\n  ') + (soft.length > 40 ? `\n  … ${soft.length - 40} more` : '') : 'none');
