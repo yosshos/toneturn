@@ -31,7 +31,7 @@ describe('PIANO_JAZZ content', () => {
     expect(CAT.find((f) => f.id === 'k-sixdim')!.levels).toHaveLength(13); // HARRIS_2: + 11–13
     expect(CAT.find((f) => f.id === 'k-bebop')!.levels).toHaveLength(11); // RESEARCH-TOP-TIERS: + 11 comping while soloing
     expect(CAT.find((f) => f.id === 'k-reharm')!.levels).toHaveLength(24); // HARMONY_3: + 9–10; HARMONY-REHARM: + 11–22; AUDIT-DEPTH-3 #2: + 23–24
-    expect(CAT.find((f) => f.id === 'harris')!.levels).toHaveLength(26); // BH-G: + 19–24; AUDIT-SCALES: + 25–26
+    expect(CAT.find((f) => f.id === 'harris')!.levels).toHaveLength(29); // BH-G: + 19–24; AUDIT-SCALES: + 25–26; SPEC-SCALE-SWITCHING P4: + 27–29 (HS1–HS3)
     for (const lv of jazzLevels())
       for (const sp of lv.specs)
         for (let key = 0; key < 12; key++) {

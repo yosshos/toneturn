@@ -198,6 +198,8 @@ const pianoLines = (): TopRung[] =>
       ['b', 'k-hlfast-1', 8], ['b', 'k-hlfast-2', 8], ['b', 'k-hlfast-3', 8], ['b', 'k-hlfast-4', 8],
       ['b', 'k-sharm-27', 8], ['b', 'k-sharm-28', 8], ['b', 'k-sharm-29', 8], ['m', 'k-sharm-32', 8, { pick: optIs(1), tag: 'lines' }],
       ['b', 'harris-21', 8], ['b', 'harris-22', 8], ['b', 'harris-23', 8], ['b', 'harris-24', 8], ['b', 'harris-17', 8], ['b', 'harris-18', 8], ['b', 'harris-16', 8],
+      // SPEC-SCALE-SWITCHING §2.1 (P4): HS1, HS2, HS3 beside harris-16 / -18 (v6 V2: T8)
+      ['b', 'harris-27', 8], ['b', 'harris-28', 8], ['b', 'harris-29', 8],
       ['b', 'k-tpair-11', 8], ['m', 'k-tpair-14', 8],
       ['b', 'k-harrisline-30', 8], ['b', 'k-harrisline-35', 8], ['b', 'k-harrisline-34', 8], ['b', 'k-harrisline-28', 8],
       ['b', 'k-bebop-9', 8], ['b', 'k-bebop-11', 8],

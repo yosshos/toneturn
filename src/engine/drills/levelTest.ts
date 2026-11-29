@@ -230,6 +230,10 @@ const LINES: Rung[] = [
   // RESEARCH-TOP-TIERS §7: line-jazz T7 (the triplet rules) and T8 (Harris lines at bebop tempo, as guitar's g-hlfast).
   r('k-harrisline-25', 2, { 'k-first': 11, jazz: 7, 'k-bebop': 6, 'k-theory': 3, 'k-vocab': 9, 'k-ctx': 4, 'k-solo': 5, 'k-gig': 1, 'k-tpair': 7, 'k-mmhm': 2, 'k-harrisline': 26, harris: 20 }),
   r('k-hlfast-1', 0, { 'k-first': 11, jazz: 7, 'k-bebop': 6, 'k-theory': 3, 'k-vocab': 9, 'k-ctx': 4, 'k-solo': 5, 'k-gig': 1, 'k-tpair': 7, 'k-mmhm': 2, 'k-harrisline': 29, harris: 22, 'k-hlfast': 2 }),
+  // SPEC-SCALE-SWITCHING §6.5 (P4): HS2 (op 4, descending) and HS3 (op 0) at T8 after k-hlfast-1, each with its full
+  // cumulative map; harris-29 is the top harris level, so both place harris 29 (testStart caps a start above the top)
+  r('harris-28', 0, { 'k-first': 11, jazz: 7, 'k-bebop': 6, 'k-theory': 3, 'k-vocab': 9, 'k-ctx': 4, 'k-solo': 5, 'k-gig': 1, 'k-tpair': 7, 'k-mmhm': 2, 'k-harrisline': 29, harris: 29, 'k-hlfast': 2 }, 0),
+  r('harris-29', 0, { 'k-first': 11, jazz: 7, 'k-bebop': 6, 'k-theory': 3, 'k-vocab': 9, 'k-ctx': 4, 'k-solo': 5, 'k-gig': 1, 'k-tpair': 7, 'k-mmhm': 2, 'k-harrisline': 29, harris: 29, 'k-hlfast': 2 }, 0),
 ];
 
 // Owner 2026-11-19: rhythm & meter (k-rhythm) is a course family of every emphasis that no other step measured —

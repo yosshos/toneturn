@@ -269,7 +269,7 @@ describe('§4 catalogue (realCatalogue, the harness input)', () => {
   // §4 table counts; bass scales T7 is 11, not 10: b-scale-13 is two rungs (Locrian + dim W–H on the row; the bebop
   // dominant on V with off 7), which §1.5's split requires — the plan's prop.ts counted one.
   const PLAN: Record<string, number[]> = {
-    'piano/scales': [0, 1, 2, 3, 7, 6, 7, 7, 7], 'piano/arpeggios': [0, 0, 0, 4, 8, 8, 7, 5, 4], 'piano/harmony': [6, 5, 4, 15, 13, 10, 14, 17, 12], 'piano/independence': [0, 2, 4, 9, 4, 3, 4, 6, 3], 'piano/line-jazz': [0, 0, 0, 0, 0, 12, 13, 12, 23],
+    'piano/scales': [0, 1, 2, 3, 7, 6, 7, 7, 7], 'piano/arpeggios': [0, 0, 0, 4, 8, 8, 7, 5, 4], 'piano/harmony': [6, 5, 4, 15, 13, 10, 14, 17, 12], 'piano/independence': [0, 2, 4, 9, 4, 3, 4, 6, 3], 'piano/line-jazz': [0, 0, 0, 0, 0, 12, 13, 12, 26],
     'guitar/scales': [0, 2, 4, 6, 8, 12, 16, 17, 15], 'guitar/arpeggios': [0, 0, 2, 3, 5, 4, 3, 3, 5], 'guitar/harmony': [0, 0, 5, 5, 11, 9, 19, 13, 10], 'guitar/independence': [0, 2, 5, 3, 3, 3, 2, 3, 3], 'guitar/line-jazz': [0, 0, 0, 0, 0, 5, 5, 8, 14],
     'bass/scales': [5, 4, 8, 9, 5, 13, 10, 11, 13], 'bass/arpeggios': [4, 3, 5, 6, 5, 8, 5, 4, 8], 'bass/walking': [3, 3, 4, 3, 4, 4, 5, 5, 3],
   };

@@ -1046,7 +1046,7 @@ describe('round 20 (v20): N1L, the opening rule, the real catalogue as harness i
       'piano/arpeggios': '0 0 0 4 8 8 7 5 4',
       'piano/harmony': '6 5 4 15 13 10 14 17 12',
       'piano/independence': '0 2 4 9 4 3 4 6 3',
-      'piano/line-jazz': '0 0 0 0 0 12 13 12 23',
+      'piano/line-jazz': '0 0 0 0 0 12 13 12 26',
       'guitar/scales': '0 2 4 6 8 12 16 17 15',
       'guitar/arpeggios': '0 0 2 3 5 4 3 3 5',
       'guitar/harmony': '0 0 5 5 11 9 19 13 10',
