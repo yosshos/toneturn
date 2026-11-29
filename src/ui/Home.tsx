@@ -19,7 +19,8 @@ import { UNLOCK_ALL } from './services';
 import { Icon } from './icons';
 import { PaperGlyph, type GlyphKind } from './Glyph';
 import { cutFor } from './paper/Paper';
-import { LangButton } from './LangButton';
+import { LangPicker } from './LangPicker';
+import { activeLocale } from '../i18n/translate';
 import { KeysSoundButton, type KeysSoundProp } from './KeysSound';
 
 
@@ -265,7 +266,7 @@ export function TopBar({ t, lang, streak, onStreak, whatsNew, onMenu, home = fal
         <StreakChip t={t} st={streak} onOpen={onStreak} home={home} />
         <HeaderPwa t={t} lang={lang} />
         {keysSound && <KeysSoundButton {...keysSound} />}
-        <LangButton lang={lang} />
+        <LangPicker compact current={activeLocale() ?? lang} uiLang={lang} />
         {bell}
         <button className={`icon-btn menu-btn ${whatsNew.unseen ? 'has-dot' : ''}`} onClick={onMenu} aria-label={whatsNew.unseen ? `${t.menu} · ${lang === 'he' ? 'יש חדש' : 'something new'}` : t.menu}>
           <Icon k="menu" size={22} />

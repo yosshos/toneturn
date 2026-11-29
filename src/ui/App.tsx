@@ -4415,6 +4415,7 @@ export function App() {
           t={t}
           settings={s}
           user={user}
+          account={<AccountCard t={t} user={user} sync={sync} compact />}
           extra={
             <>
               <WhatsNewButton t={t} lang={s.uiLang} unseen={news.length > 0} onSeen={() => updateSettings({ seenVersion: APP_VERSION })} />

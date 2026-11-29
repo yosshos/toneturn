@@ -100,3 +100,6 @@
 .intake-days-label { font-size: 0.9rem; color: var(--muted, #666); margin-inline-end: 4px; }
 .intake-days .chip { min-width: 40px; }
 .intake-week { margin: 10px 0 0; font-size: 0.9rem; color: var(--muted, #666); text-align: center; }
+
+/* 2026-11-29: one language pill (LangPicker) instead of a two-button row plus a native dropdown */
+.ob-lang-row { display: flex; justify-content: center; width: 100%; margin: 0 0 4px; }

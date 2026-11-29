@@ -18,6 +18,8 @@ interface Props {
   onSettings: (p: Partial<Settings>) => void;
   /** 0.61: what's new and the month review moved here from the top bar. */
   extra?: React.ReactNode;
+  /** 2026-11-29 owner: the account (who is signed in, switch, sign out) sits at the top of the menu, one tap from any screen. */
+  account?: React.ReactNode;
 }
 
 /** The menu rows' symbols (Paper chrome cut, 2026-11-16). */
@@ -38,7 +40,7 @@ const MENU_ICON: Record<string, IconKey> = {
 };
 const MenuIcon = ({ k }: { k: string }) => <Icon k={MENU_ICON[k] ?? 'quaver'} size={20} />;
 
-export function MenuSheet({ t, settings, user, onClose, onNavigate, onSettings, extra }: Props) {
+export function MenuSheet({ t, settings, user, onClose, onNavigate, onSettings, extra, account }: Props) {
   const p = useSyncExternalStore(pwa.subscribe, pwa.get);
   const [checked, setChecked] = useState<null | boolean>(null);
   const [push, setPush] = useState<PushStatus | null>(null);
@@ -73,6 +75,8 @@ export function MenuSheet({ t, settings, user, onClose, onNavigate, onSettings, 
             <Icon k="close" />
           </button>
         </div>
+
+        {account && <div className="menu-account">{account}</div>}
 
         {/* Grouped by what you do (owner 2026-11-08: the old list mixed the level test, settings and tools) */}
         {(

@@ -47,15 +47,31 @@ export function AccountCard({ t, user, sync, compact }: { t: Strings; user: Clou
           {sync === 'syncing' ? t.syncing : sync === 'error' ? t.syncError : sync === 'synced' ? <><Icon k="cloud" /> {t.synced}</> : t.cloudSave}
         </small>
       </div>
-      <button
-        className="btn small"
-        onClick={async () => {
-          await disablePush().catch(() => {}); // reminders belong to the signed-in player
-          await signOut();
-        }}
-      >
-        {t.signOut}
-      </button>
+      <div className="account-actions">
+        {/* switch account: sign out, then Google's account chooser (prompt=select_account) */}
+        <button
+          className="btn small ghost"
+          disabled={busy}
+          onClick={async () => {
+            setBusy(true);
+            await disablePush().catch(() => {});
+            await signOut();
+            await signInWithGoogle().catch(() => setBusy(false)); // redirects
+          }}
+        >
+          {t.switchAccount}
+        </button>
+        <button
+          className="btn small"
+          disabled={busy}
+          onClick={async () => {
+            await disablePush().catch(() => {}); // reminders belong to the signed-in player
+            await signOut();
+          }}
+        >
+          {t.signOut}
+        </button>
+      </div>
     </section>
   );
 }

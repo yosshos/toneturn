@@ -1764,6 +1764,14 @@ select {
   background: var(--bg-2);
   box-shadow: var(--shadow);
 }
+/* 2026-11-29: the account at the top of the menu (who is signed in, switch, sign out) */
+.menu-account .account-card.compact { margin: 0 0 14px; padding: 10px 12px; gap: 10px; }
+.menu-account .account-text { min-width: 0; }
+.menu-account .account-text b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.menu-account .avatar { width: 36px; height: 36px; }
+.menu-account .btn.google { width: 100%; }
+.account-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.account-actions .btn.small.ghost { background: transparent; box-shadow: inset 0 0 0 1px var(--line, rgba(0,0,0,.12)); }
 .account-text {
   display: grid;
   flex: 1;

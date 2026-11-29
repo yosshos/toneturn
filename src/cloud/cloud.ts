@@ -54,7 +54,8 @@ export async function signInWithGoogle() {
   if (!sb) throw new Error('Cloud save is not configured');
   const { error } = await sb.auth.signInWithOAuth({
     provider: 'google',
-    options: { redirectTo: `${location.origin}${location.pathname}` },
+    // always show Google's account chooser (a browser signed in to several Google accounts must not pick one silently)
+    options: { redirectTo: `${location.origin}${location.pathname}`, queryParams: { prompt: 'select_account' } },
   });
   if (error) throw error;
 }
