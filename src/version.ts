@@ -18,6 +18,12 @@ export interface ChangeEntry {
 /** Newest first. Keep entries short and player-facing. */
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.147.0',
+    date: '2026-11-29',
+    en: ['Progress shows your real practice: session minutes are counted in full, minutes add up across your devices, each area shows its grade and the way to the next, and the key cards show clean takes, minutes and best tempo'],
+    he: ['ההתקדמות מראה את האימון האמיתי: דקות הסשן נספרות במלואן, הדקות מצטברות מכל המכשירים, כל תחום מראה את הכיתה שלו ואת הדרך לבאה, וכרטיסי הסולמות מראים נגינות נקיות, דקות וטמפו שיא'],
+  },
+  {
     version: '0.146.7',
     date: '2026-11-29',
     en: ['Scale and arpeggio briefs always say the motion: "in parallel" or "contrary" is in the brief, the title and the spoken cue, and a change of motion, scale type, note value or swing opens the brief'],

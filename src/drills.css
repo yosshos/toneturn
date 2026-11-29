@@ -687,7 +687,7 @@ button.km-cell:focus-visible { outline: 2px solid var(--ink); outline-offset: 1p
 .key-today { display: grid; gap: 8px; }
 /* BUILD-PLAN phase 2: items in today's plan carry a small, quiet mark (the key grid, the key page). */
 .key-card { position: relative; }
-.kc-today { position: absolute; inset-block-start: 6px; inset-inline-end: 8px; font-size: 10px; line-height: 1; padding: 3px 6px; border-radius: 999px; background: color-mix(in srgb, var(--purple) 14%, var(--card)); color: var(--ink); border: 1px solid color-mix(in srgb, var(--purple) 40%, transparent); }
+.kc-today { position: absolute; inset-block-start: 6px; right: 8px; /* physical: the key name (dir=ltr) sits on the left in both directions */ font-size: 10px; line-height: 1; padding: 3px 6px; border-radius: 999px; background: color-mix(in srgb, var(--purple) 14%, var(--card)); color: var(--ink); border: 1px solid color-mix(in srgb, var(--purple) 40%, transparent); }
 .key-card.st-strong .kc-today { background: var(--paper); color: var(--ink); border-color: var(--paper); }
 .today-chip { display: inline-block; margin-inline-start: 6px; font-size: 11px; line-height: 1.2; padding: 1px 7px; border-radius: 999px; background: color-mix(in srgb, var(--purple) 12%, transparent); color: var(--ink); border: 1px solid color-mix(in srgb, var(--purple) 35%, transparent); vertical-align: middle; }
 .kp-today { margin: 2px 0; font-size: 0.85rem; color: var(--ink-dim); display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
