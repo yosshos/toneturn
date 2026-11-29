@@ -31,7 +31,7 @@ import type { Naming } from '../engine/pitch';
 import type { KV } from './kv';
 import { fromLeitner, fsrsInit, fsrsReview, nextInterval, type FsrsCard } from '../engine/fsrs';
 import { bookDrillTake, bookGameRun, bookResult } from './practice';
-import { SHARER_RESULT_ID } from '../engine/encore/sharerBonus';
+import { isXpOnly } from '../engine/xpOnly';
 import { firstRecordOfDay, fourWeeksBonus, mergePaid, momentum, payBonuses, weekGoalBonus, type Bonus, type Momentum, type PaidBonus, type WeekGains } from '../engine/momentum';
 import type { TakeCounts } from '../engine/stretch';
 import { addDay, msByDay, weekStart, type PracticeLedger } from '../engine/practiceTime';
@@ -39,8 +39,9 @@ import { itemStatus, STATUS_ORDER } from '../engine/drills/itemStatus';
 
 /** SPEC-PRACTICE-SESSION §11.4: the lesson id Momentum's XP bonuses ride on (XP for the league, never a practice day). */
 export const BONUS_RESULT_ID = 'momentum-bonus';
-/** Results that carry XP only: not a practice day, not a "good session". */
-const xpOnly = (id: string) => id === SHARER_RESULT_ID || id === BONUS_RESULT_ID;
+/** Results that carry XP only (engine/xpOnly.ts XP_ONLY_IDS: this id and the sharer's): not a practice day, not a
+ *  "good session". */
+const xpOnly = isXpOnly;
 
 /** AUDIT-5 #4: from this day on, only measured practice makes a streak day — minutes logged away from the app (the
  * practice log, the workout's off-app block) still count as practice time, but no longer as a streak day. Days before

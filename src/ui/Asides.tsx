@@ -4,6 +4,7 @@
 // Shown only from 1100 px (CSS); on phones the same information stays where it was.
 import type { Progress } from '../storage/progress';
 import { localDay } from '../storage/progress';
+import { isXpOnly } from '../engine/xpOnly';
 import { dailyPuzzle, scoreGuess, solvedBy, type PChord } from '../engine/progPuzzle';
 
 type Lang = 'en' | 'he';
@@ -52,8 +53,9 @@ export function LessonAside({ lang, index, total, firstTry, answered, title }: {
 export function TodayAside({ lang, progress, streak, puzzleRows, onPuzzle, onDaily, onExams, onImprov }: { lang: Lang; progress: Progress; streak: number; puzzleRows: string[][] | undefined; onPuzzle: () => void; onDaily: () => void; onExams: () => void; onImprov: () => void }) {
   const he = lang === 'he';
   const today = localDay(new Date());
-  // this week (Monday first): practiced days
-  const days = new Set(progress.history.map((h) => localDay(new Date(h.completedAt))));
+  // this week (Monday first): practiced days. XP-only rows (a sharer's bonus can land on a day without practice) are
+  // skipped, as in practiceDays (Appendix A).
+  const days = new Set(progress.history.filter((h) => !isXpOnly(h.lessonId)).map((h) => localDay(new Date(h.completedAt))));
   const now = new Date();
   const monday = new Date(now);
   monday.setDate(now.getDate() - ((now.getDay() + 6) % 7));

@@ -12,6 +12,7 @@
 
 import { applyEvent, DOMAINS, domainOf, overallRating, PROVISIONAL_UNTIL, SKILLS, type DomainId, type RatingEvent, type Ratings, type TrendPoint } from './rating';
 import type { SkillId } from './lesson';
+import { XP_ONLY_IDS } from './xpOnly';
 
 // ======================================================================= types
 
@@ -367,8 +368,9 @@ const changedSkills = (items: { skill: SkillId; tags?: { skill: SkillId }[] }[])
  * Fold one saved result into the long-lived stats (call in applyResult, once per result — applyResult is
  * already idempotent by session id). `after` = ratings after the result's events (based fold).
  */
-/** SPEC-PRACTICE-SESSION §11.4: Momentum's bonuses are XP for the day, never a session, a lesson or a perfect run. */
-const XP_ONLY_RESULTS = new Set(['momentum-bonus']);
+/** SPEC-PRACTICE-SESSION §11.4: Momentum's bonuses (and the sharer's bonus) are XP for the day, never a session, a
+ *  lesson or a perfect run (XP_ONLY_IDS, engine/xpOnly.ts). */
+const XP_ONLY_RESULTS = XP_ONLY_IDS;
 
 /**
  * The stats fields only. Callers pass their whole progress and spread the result back over the progress they just
@@ -768,7 +770,8 @@ export type HistoryRow<T> = { type: 'session'; day: string; s: T; kind: SessionK
 export function historyRows<T extends SessionLike>(history: T[], days: StatsDays | undefined, frame: Frame, today: string, f: { area?: DomainId | 'all'; kind?: SessionKind | 'all' } = {}): HistoryRow<T>[] {
   const r = frameRange(frame, today);
   const out: HistoryRow<T>[] = [];
-  const kept = [...history].sort((a, b) => b.completedAt.localeCompare(a.completedAt));
+  // Appendix A: an XP-only row (a bonus) is never a session ("0/1").
+  const kept = history.filter((h) => !XP_ONLY_IDS.has(h.lessonId)).sort((a, b) => b.completedAt.localeCompare(a.completedAt));
   const oldestKept = kept.length ? localDay(new Date(kept[kept.length - 1].completedAt)) : null;
   for (const s of kept) {
     const day = localDay(new Date(s.completedAt));

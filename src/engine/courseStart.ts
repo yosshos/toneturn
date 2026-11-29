@@ -7,6 +7,7 @@
 // Pure: the per-course state, the stage machine, the migration for existing players, the timing rules, and the
 // content tables (taste lessons, ladders, personal goals). The runnable taste sessions are built in tasteLessons.ts.
 import { normCourse, type CourseId } from './courses';
+import { isXpOnly } from './xpOnly';
 import type { PathFacts, PathUnit, UnitStep } from './path';
 
 export type SelfReport = 'new' | 'bit' | 'well';
@@ -191,12 +192,13 @@ export function migrateCourseStart(m: CourseStartMap | undefined, courses: Cours
 
 // ---------------------------------------------------------------- sessions, the level-test offer, the first week
 
-/** Sessions of this course finished after `since` (its taste counts as session 1 and is at `since`). */
+/** Sessions of this course finished after `since` (its taste counts as session 1 and is at `since`). XP-only rows (a
+ *  bonus) are not sessions (SPEC-DIAGNOSTIC-FEEDBACK Appendix A). */
 export function sessionsSince(history: HistoryLite[], c: CourseId, since: string | undefined): number {
   if (!since) return 0;
   const t = new Date(since).getTime();
   const ids = new Set<string>();
-  for (const h of history) if (normCourse(h.course) === c && new Date(h.completedAt).getTime() > t + 1000) ids.add(h.sessionId ?? h.completedAt);
+  for (const h of history) if (!isXpOnly(h.lessonId) && normCourse(h.course) === c && new Date(h.completedAt).getTime() > t + 1000) ids.add(h.sessionId ?? h.completedAt);
   return ids.size;
 }
 

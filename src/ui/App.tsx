@@ -31,6 +31,7 @@ import { CHALLENGES_ON, challengesMockOn, mockSignedOut, sharerBonusesDue, syncC
 import { syncGifts } from '../cloud/gifts';
 import { syncTakeNotes } from '../cloud/takeNotes';
 import { SHARER_RESULT_ID } from '../engine/encore/sharerBonus';
+import { isXpOnly, lastRealResult, realResultCount, realResults } from '../engine/xpOnly';
 import { EX } from '../i18n/encoreText';
 import { withAssignedPhrase } from '../engine/encore/assign';
 import { TogetherChip } from './encore/Together';
@@ -354,8 +355,10 @@ const courseFactsOf = (s: Settings, p: Progress): ProgressFacts => ({
   activeCourse: s.activeCourse,
   pathFacts: s.pathFacts,
   pathFactsBy: s.pathFactsBy,
-  history: p.history,
-  lessonsDone: Object.values(p.lessons).filter((l) => (l?.completions ?? 0) > 0).length,
+  // Appendix A: an XP-only row (a bonus) never marks a course started: not by its course, nor by a missing course
+  // (taken for the ear course), nor by its lesson entry.
+  history: realResults(p.history),
+  lessonsDone: Object.entries(p.lessons).filter(([id, l]) => !isXpOnly(id) && (l?.completions ?? 0) > 0).length,
   drillFamilies: [...new Set(Object.values(p.drillItems ?? {}).map((x) => x.family as string))],
   vocalPassed: p.vocal?.passed?.length ?? 0,
 });
@@ -438,7 +441,7 @@ export function App() {
   /** Today's practice minutes (about 20 s an answered item). */
   const minutesToday = () => {
     const d = localDay(new Date());
-    return Math.round(progress.history.filter((h) => localDay(new Date(h.completedAt)) === d).reduce((a, h) => a + h.total, 0) / 3);
+    return Math.round(progress.history.filter((h) => !isXpOnly(h.lessonId) && localDay(new Date(h.completedAt)) === d).reduce((a, h) => a + h.total, 0) / 3);
   };
   /** The free tier's cool-down (off unless the owner turned the limit on): true = stopped here. */
   const cooled = () => {
@@ -1499,7 +1502,7 @@ export function App() {
       location.hash = `/teach/a/${encodeURIComponent(a.id)}`;
       return;
     }
-    activeAssign.current = { a, t0: Date.now(), after: progress.history[progress.history.length - 1]?.sessionId ?? null, tally: emptyTally() };
+    activeAssign.current = { a, t0: Date.now(), after: lastRealResult(progress.history)?.sessionId ?? null, tally: emptyTally() };
     // the required channel (§5.2): fetched with the assignment's options (none until the migration is applied)
     void assignOptsFor([a.id]).then((o) => {
       if (activeAssign.current?.a.id === a.id && o[a.id]) activeAssign.current = { ...activeAssign.current, opts: o[a.id] };
@@ -1679,10 +1682,12 @@ export function App() {
     if (recalOffer) updateSettings({ recalSnooze: { ...(settings?.recalSnooze ?? {}), [recalOffer.key]: new Date().toISOString() } });
     setRecalOffer(null);
   };
+  /** Appendix A: the effects below key on the real sessions, not on XP-only rows (a bonus is not a new session). */
+  const realHistoryLen = realResultCount(progress.history);
   const recalSeen = useRef(0);
   useEffect(() => {
-    if (!settings || route === 'lesson' || !progress.history.length || recalSeen.current === progress.history.length) return;
-    recalSeen.current = progress.history.length;
+    if (!settings || route === 'lesson' || !realHistoryLen || recalSeen.current === realHistoryLen) return;
+    recalSeen.current = realHistoryLen;
     const now = new Date();
     const snoozed = Object.entries(settings.recalSnooze ?? {}).filter(([, at]) => now.getTime() - Date.parse(at) < 7 * 864e5).map(([k]) => k);
     const rc = recalibration(progress.ratingEvents ?? [], ratingsOf(progress), now, PLACEMENT_ORDER, snoozed as SkillId[]);
@@ -1699,7 +1704,7 @@ export function App() {
     if (rc.promote.some((k) => unitSkills.includes(k)) && !snoozed.includes('promote:' + (unit?.id ?? ''))) setRecalOffer({ kind: 'promote', key: 'promote:' + (unit?.id ?? '') });
     else if (rc.retest.length && !snoozed.includes('retest:' + rc.retest[0])) setRecalOffer({ kind: 'retest', key: 'retest:' + rc.retest[0], area: rc.retest[0] });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [progress.history.length, route]);
+  }, [realHistoryLen, route]);
 
   // ---- the social round (SPEC-SOCIAL §8): automatic milestone posts, challenge links ----
   /** Post measured milestones (levels, standards, streaks; badges and ranks from the unlock effect) to friends. */
@@ -1711,7 +1716,7 @@ export function App() {
   useEffect(() => {
     if (progressReady && user) feedPost({});
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [progressReady, user, courseLevelsJson, progress.history.length, gems.streak.count]);
+  }, [progressReady, user, courseLevelsJson, realHistoryLen, gems.streak.count]);
   /** A "beat my score" link being played: the game key, its tier, the score to beat and who sent it. */
   const challengeRun = useRef<{ game: string; tier: DynName; score: number; from: string } | null>(null);
   const [challenge, setChallenge] = useState<OpenedChallenge | 'missing' | 'signin' | null | undefined>(undefined);
@@ -1871,7 +1876,8 @@ export function App() {
     drillSession.current = { takes: 0, clean: 0 };
     go('drills');
   };
-  const lastSession = () => progress.history[progress.history.length - 1]?.sessionId ?? null;
+  /** The `after` marker: the last real session (XP-only rows skipped, Appendix A). */
+  const lastSession = () => lastRealResult(progress.history)?.sessionId ?? null;
   /** The brief before a topic exercise (owner, 2026-11-07); automated test runs skip it unless ?brief. */
   const briefFor = (topic: string, level: number, extra: Partial<Brief> = {}): Brief | undefined => {
     const T = TOPIC_GEN[topic];
@@ -2349,7 +2355,7 @@ export function App() {
   /** A lesson / vocal session opened from the repertoire finished: its first-try share is the item's score. */
   const noteRepSession = (p: Progress) => {
     const rp = repOpen.current;
-    const r = p.history[p.history.length - 1];
+    const r = lastRealResult(p.history);
     if (!rp || rp.kind !== 'session' || !r || r.sessionId === rp.after || isRepLesson(r.lessonId) || r.total <= 0) return;
     repOpen.current = null;
     noteRepStyle(rp);
@@ -2803,7 +2809,7 @@ export function App() {
     const m = migrateCourseStart(settings.courseStart, settings.courses?.length ? settings.courses : [settings.activeCourse ?? 'ear'], courseFactsOf(settings, progress));
     if (m !== settings.courseStart) updateCourseStart(() => m);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [progressReady, settings?.courses, settings?.activeCourse, progress.history.length]);
+  }, [progressReady, settings?.courses, settings?.activeCourse, realHistoryLen]);
   // The course-start screen shows only welcome / setup / the first win; anything else goes back to Today.
   useEffect(() => {
     if (route === 'coursestart' && settings && !opener && (cStage === 'done' || (cStage === 'taste' && !csWelcomeAgain))) go('home');
@@ -2854,7 +2860,7 @@ export function App() {
   /** After a session: a path step's stars (P10), or a test-out's ✓ by test (P16). */
   const notePathResult = (p: Progress) => {
     noteRepSession(p);
-    const lastR = p.history[p.history.length - 1];
+    const lastR = lastRealResult(p.history);
     // An assigned lesson / topic just finished: its result goes to the teacher (0.52).
     const asg = activeAssign.current;
     if (asg && (asg.a.kind === 'lesson' || asg.a.kind === 'topic') && lastR && lastR.sessionId !== asg.after && lastR.total > 0) submitAssign(lastR.firstTry / lastR.total, { firstTry: lastR.firstTry, total: lastR.total, xp: lastR.xp });
@@ -2873,7 +2879,7 @@ export function App() {
       if (!lastR.lessonId.includes('domain') && (s.midiInput || settings.instrument === 'keys' || settings.instrument === 'guitar' || settings.instrument === 'bass' || ((settings.intake as Intake | null | undefined)?.plays ?? []).includes('keys'))) techAfterPlacement.current = true;
     }
     const ps = pendingStep.current;
-    const r = p.history[p.history.length - 1];
+    const r = lastRealResult(p.history);
     if (!ps || !r || r.sessionId === ps.after || !settings) return;
     pendingStep.current = null;
     const at = new Date().toISOString();
@@ -3674,7 +3680,7 @@ export function App() {
   /** Credit a finished session to the block in progress (W2, W3). */
   const noteWorkoutResult = (p: Progress, stepId: string | null) => {
     const r = wrunRef.current;
-    const lastR = p.history[p.history.length - 1];
+    const lastR = lastRealResult(p.history);
     if (!r || r.finished || !lastR) return;
     const fromWorkout = workoutPending.current;
     // a live block (the Repertoire review) keeps its session open: its minutes come from the live clock
@@ -4279,7 +4285,7 @@ export function App() {
             notePathResult(p);
             // A course's taste lesson finished: its measured first win (the first one only), then the win screen.
             const tc = slot?.key.startsWith('taste:') ? (slot.key.slice(6) as CourseId) : null;
-            const r = p.history[p.history.length - 1];
+            const r = lastRealResult(p.history);
             if (tc && r) updateCourseStart((m) => markTasteDone(m, tc, { kind: 'lesson', right: r.firstTry, total: r.total, xp: r.xp }, r.completedAt));
             // Day 3's "real music" moment as questions: its measured result (kept once) for the card on Home.
             const rc = slot?.key.startsWith('real:') ? (slot.key.slice(5) as CourseId) : null;
