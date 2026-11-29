@@ -18,6 +18,12 @@ export interface ChangeEntry {
 /** Newest first. Keep entries short and player-facing. */
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.146.7',
+    date: '2026-11-29',
+    en: ['Scale and arpeggio briefs always say the motion: "in parallel" or "contrary" is in the brief, the title and the spoken cue, and a change of motion, scale type, note value or swing opens the brief'],
+    he: ['ההסבר לסולמות וארפג׳ים תמיד אומר את סוג התנועה: "תנועה מקבילה" או "נגדית" מופיע בהסבר, בכותרת ובהנחיה הקולית, ושינוי של תנועה, סוג סולם, ערך תו או סווינג פותח את ההסבר'],
+  },
+  {
     version: '0.146.6',
     date: '2026-11-29',
     en: ['Technique exercises fit one screen on small phones: long titles and task lines are clamped (the full text stays on hover), the score gives up space to the parts under it, and the input line no longer spills past the edge'],
