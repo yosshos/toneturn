@@ -18,6 +18,12 @@ export interface ChangeEntry {
 /** Newest first. Keep entries short and player-facing. */
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.150.2',
+    date: '2026-11-29',
+    en: ['Vocal technique progress (bests, passed levels, range map) is no longer lost when your devices sync', 'Chromatic dominant chains are no longer titled "the family of dominants"'],
+    he: ['ההתקדמות בטכניקה קולית (שיאים, שלבים שעברת, מפת המנעד) כבר לא נמחקת כשהמכשירים מסתנכרנים', 'שרשראות דומיננטים כרומטיות כבר לא נקראות "משפחת הדומיננטים"'],
+  },
+  {
     version: '0.150.1',
     date: '2026-11-29',
     en: ['Spoken answers work in every app language: Spanish, Portuguese, French, Italian, German, Japanese, Korean and Chinese, each with its own note names'],

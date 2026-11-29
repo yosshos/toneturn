@@ -61,6 +61,10 @@ export function rebuildProgress(results: LessonResult[], local?: Progress): Prog
     badges: mergeBadgeLog(local.badges, rebuilt.badges),
     ratingBase: mergeBase(local.ratingBase, rebuilt.ratingBase),
     bests: local.bests,
+    // Vocal technique bests, passed levels, take history and range map live only on this device (the results carry
+    // XP and ratings, not these), so a rebuild must keep them (REVIEW-TEACHER-VIEW round 6, minor 15).
+    vocal: local.vocal,
+    lastTierClear: local.lastTierClear,
     pitchMemory: local.pitchMemory,
     drillItems: local.drillItems,
     gameKeys: local.gameKeys,
