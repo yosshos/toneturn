@@ -18,6 +18,12 @@ export interface ChangeEntry {
 /** Newest first. Keep entries short and player-facing. */
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.146.6',
+    date: '2026-11-29',
+    en: ['Technique exercises fit one screen on small phones: long titles and task lines are clamped (the full text stays on hover), the score gives up space to the parts under it, and the input line no longer spills past the edge'],
+    he: ['תרגילי טכניקה נכנסים במסך אחד גם בטלפונים קטנים: כותרות ושורות משימה ארוכות מקוצרות (הטקסט המלא נשאר במעבר עכבר), אזור התווים מפנה מקום לחלקים שמתחתיו, ושורת הקלט כבר לא גולשת מהמסך'],
+  },
+  {
     version: '0.146.5',
     date: '2026-11-29',
     en: ['Grace-note and two-voice reading exercises now fit one phone screen (grace-note runs are paged two lines at a time)'],
