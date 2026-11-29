@@ -1,43 +1,32 @@
-# Progress model: one skill scale, effort apart, the Path as a level ladder (v2, 2026-11-29)
+# Progress model: one skill scale, effort apart, the Path as a level ladder (v3, 2026-11-29)
 
-**Status.** v2. It answers review round 1 (docs/REVIEW-PROGRESS-MODEL-round1.md: NOT CLEAN; 11 blockers R1–R11 and 14 minor notes). The changelog is §0.3. Spec only: no code was changed and nothing was committed.
+**Status.** v3. It answers review round 2 (docs/REVIEW-PROGRESS-MODEL-round2.md: NOT CLEAN; blockers R1–R11, minor notes m1–m19). The changelog is §0.4. Spec only: no code changed, nothing committed.
 
-**v2 also adds three things:**
-- **The Ear-credit leaks** (docs/ANALYSIS-EAR-COURSE-OVERLAP.md, "EO", §1.3 and §5), now in §3A as bug fixes.
-- **Model A for the Ear overlap**, approved by the owner on 2026-11-29 (EO §6, all four recommendations): §3A, with a course-change checklist.
-- **The badge system stays** (owner): §6.12, with a placeholder for the coming ANALYSIS-BADGES.md.
+**Verified against HEAD `bb64f16b`.**
+- No `src/` or `supabase/` file has changed since `9285313b` (checked with `git diff --stat`), so every v2 citation that round 2 did not flag stands.
+- Round 2's m1 drift is corrected.
+- Every `file:line` comes with its symbol or the quoted text.
+- **The full inventory is in this document** (§8 and Appendix S). Nothing points to git history or a scratchpad (R11).
 
-**Verified against HEAD `9285313b`.**
-- Since v1's `232b3270`, 23 `src` files changed (0.150.2 sync, scale switching, Encore). No line cited below sits in a changed hunk without being re-read.
-- The round-1 M1 drift is corrected.
-- Every `file:line` is given with its symbol.
-- Inventory rows come from the scripted scans in Appendix S, re-run on this HEAD, not from reading by eye.
+**Visual reference (owner-approved).** `docs/prototypes/progress-model.html`, 8 slides:
 
-**Visual reference (owner-approved).** `docs/prototypes/progress-model.html` (untracked), 8 slides:
-
-| Slide | Content |
+| Slide | Shows |
 |---|---|
-| 1 | Board: three questions, one scale each |
-| 2 | Progress, piano: the course-level hero, area rows, the Effort card |
-| 3 | The Path as a level ladder with "Here:" markers |
-| 4 | Skill map: Levels 0–8 as rings, rim = Level 8, dashed course ring |
+| 1 | Board: three questions |
+| 2 | Progress |
+| 3 | Path ladder |
+| 4 | Skill map |
 | 5 | End of a take |
-| 6 | The level-up moment |
-| 7 | The same student as a friend or teacher sees them |
+| 6 | Level-up moment |
+| 7 | Friend / teacher view |
 | 8 | Board: what leaves |
 
 **Inputs.**
-- SPEC-HOLISTIC-2 v20 (H2) §1.
-- SPEC-SKILL-MAP v7 (SM).
-- SPEC-DAILY-ALLOCATION v6 (DA).
-- SPEC-TEACHER-VIEW v7 (TV).
-- SPEC-EAR-INTELLIGENCE v2 (EI).
-- docs/RESEARCH-TOP-TIERS.md v13 (RT).
-- docs/ANALYSIS-PATH-ROLE.md, model A+.
-- docs/ANALYSIS-EAR-COURSE-OVERLAP.md (EO), model A.
-- docs/research/AUDIT-6-LEVELS-EAR-JAZZ-VOICE.md (A6).
-- docs/AUDIT-FRESH-ITEMS.md R1–R5.
-- The live-DB census in review round 1 §R9.
+- SPEC-HOLISTIC-2 v20 (H2); SPEC-SKILL-MAP v7 (SM); SPEC-DAILY-ALLOCATION v7 (DA); SPEC-TEACHER-VIEW v7 (TV); SPEC-EAR-INTELLIGENCE v2 (EI).
+- docs/RESEARCH-TOP-TIERS.md v13 (RT); docs/ANALYSIS-PATH-ROLE.md A+; docs/ANALYSIS-EAR-COURSE-OVERLAP.md (EO), model A.
+- docs/AUDIT-FRESH-ITEMS.md R1–R5 and B.4 (AF); docs/research/AUDIT-6-LEVELS-EAR-JAZZ-VOICE.md (A6).
+- docs/ANALYSIS-BADGES.md, plus **docs/SPEC-BADGES.md (in progress; owner approved its 4 recommendations)**.
+- The live-DB census from review rounds 1 and 2.
 
 ---
 
@@ -47,95 +36,115 @@
 
 | # | Decision | Where |
 |---|---|---|
-| P1 | **Skill has one scale: Level 0–8 per skill-map area.** Level 0 is "First steps" / "צעדים ראשונים"; then "Level 1–8" / "רמה 1–8". Each level carries a small grade hint per instrument (RT §1.2). There are no "Grade" / "כיתה" names. A level rises by the H8 rule and never falls. Current form appears only on detail views, small | §1, §2 |
-| P2 | **Course level** = the highest level that a strict majority of the counted areas have reached. 7 of 8 at Level ≥ 2 gives Level 2; Level 3 needs 5 of 8 | §2.3 |
-| P3 | **Ear has Levels 0–8** by content and a promotion round | §3 |
-| P4 | **Elo is internal only**, never shown. The Ear pollution is fixed (`EAR_COURSE_SKILLS`) | §2.6, §3A |
-| P5 | **Effort = XP, streak, league and Momentum.** League seeding no longer reads rating; Momentum "promotions" means level-ups; the XP "Level N" is retired, so "רמה" means skill only | §4 |
-| P6 | **The Path is a level ladder:** sections are Levels 0–8, a "you are here" marker per area, ✓ = introduced, technique nodes show item status, stars 4–5 retired, the seal no longer needs 5★, model A+ | §5 |
-| P7 | **Retired:** pp–ff as a level, the band words, Bronze–Diamond ranks and their +100 XP, "Your ear's degree", the XP Level N. Rank badges are replaced, **the badge system stays**. "almost" as an item status becomes "near" / "קרוב". pp–ff stays only in Touch drills | §7, §8 |
+| P1 | **One skill scale: Level 0–8 per skill-map area.** "First steps" (0), then "Level 1–8" / "רמה 1–8", with a grade hint per instrument. No "Grade" or "כיתה" names. A level rises by H8 and never falls. Current form appears on detail views only | §1, §2 |
+| P2 | **Course level** = the highest level a strict majority of counted areas have reached | §2.3 |
+| P3 | **Ear: Levels 0–8** by content and a promotion round | §3 |
+| P4 | **Elo is internal only.** The Ear pollution is fixed | §2.6, §3A |
+| P5 | **Effort = XP, streak, league, Momentum.** No league seeding from rating. Momentum promotions are level-ups. XP "Level N" is retired | §4 |
+| P6 | **The Path is a level ladder:** level sections, "you are here" markers, ✓ = introduced, technique nodes show item status, stars 4–5 retired, the seal without 5★, A+ | §5 |
+| P7 | **Retired:** pp–ff as a level (it stays only in Touch drills), the band words, Bronze–Diamond ranks and their +100 XP, "Your ear's degree", XP Level N. "almost" as an item status becomes "near" / "קרוב" | §7, §8 |
 | P8 | **A level-up moment** in practice feedback | §6.11 |
-| P9 | **SM D10 is binding on every screen**, with one `axisLabel()` | §2.7 |
-| P10 | (2026-11-29) **Badges stay and will be enriched:** persistence, firsts such as hands together and contrary motion, tempo rises, new skills. A separate catalogue analysis is under way | §6.12 |
-| P11 | (2026-11-29, EO §6, model A) **First Ear open:** "Level N ready" plus a check of about 2 minutes. Passing gives that level and every level below it. A level is never copied across courses | §3A.4 |
-| P12 | Playing back by ear on an instrument counts as Ear evidence, **for fresh material only** | §3A.2 row 2 |
-| P13 | Playing harmony from chord symbols counts toward **Theory**, not Ear Harmony | §3A.2 row 5 |
-| P14 | Move the 7 geography steps (`fret-chords` 6–7, `fret-scales` 5, `string-notes` 1–4) to Guitar / Bass. `key-notes` 1–3 stays shared in Ear | §3A.5 |
+| P9 | **SM D10 is binding on every screen**, through one `axisLabel()` | §2.7 |
+| P10 | **Badges stay and grow**, now specified in **docs/SPEC-BADGES.md**. The owner approved: 70 badges, **no badge XP**, hidden firsts, persistence measured by steady weeks and hours | §6.12 |
+| P11 | **First Ear open:** "Level N ready" plus a short check. Passing gives that level and every level below it. A level is never copied across courses | §3A.4 |
+| P12 | Playing back by ear on an instrument counts for **fresh material only** | §3A.2 |
+| P13 | Playing harmony from chord symbols counts toward **Theory** only | §3A.2 |
+| P14 | **Instrument-geography steps leave the Ear course.** The intent stands. The routing is corrected to the facts (§3A.5): they go with the instrument they belong to, and the coordinator tells the owner about the correction | §3A.5 |
 
 ### 0.2 Decisions this spec makes (UI and measurement; memory: ui-judgment)
 
-| # | Decision | Why |
-|---|---|---|
-| D1 | **"Level" / "רמה" names only the skill level. A position in material is a "Stage" / "שלב":** drill-family levels ("Stage 3 of 12" / "שלב 3 מתוך 12"), vocal levels, game tiers ("Stage 1–6"), Encore challenge levels, the TrueFalse fact picker, teacher-assignable steps. Rounds inside one run of a game (Rush, Flight) are "Round N" / "סבב N" | R1: one word, one meaning. The he side already says "שלב" for these in PracticeKeys.tsx:406, VoiceLevelTest.tsx:44, PeakHunter.tsx:95 and TranscribeCoach.tsx:35 |
-| D2 | **The "First steps" units and families are renamed "Getting started" / "יוצאים לדרך"** (e.g. "Getting started at the piano" / "יוצאים לדרך בפסנתר"). Their milestone word becomes "under way" / "בדרך" | R1 collision with Level 0 |
-| D3 | Level 0 shows no grade hint. Bars are drawn at most 92 % wide below the top | v1, unchanged |
-| D4 | **Award tiers and the monthly challenge tiers are shown as I · II · III · IV.** Badge titles carry no metal or "Master" word | R4 |
-| D5 | **A Level 0 area level-up gives no moment and no XP:** one quiet line in SessionEnd only. Moments and +100 XP start at Level 1 | M9 |
-| D6 | Hebrew copy is in the plural, as everywhere in the app: "עליתם לרמה 3" | M10 |
+| # | Decision |
+|---|---|
+| D1 | **"Level" / "רמה" names only the skill level.** A position in material is a **Stage** / **שלב**, written "Stage 3 of 12" / "שלב 3 מתוך 12". That covers drill-family levels, vocal levels, game tiers, Encore challenge levels, the TrueFalse difficulty picker and teacher-assignable steps. Progress inside one game run is a **Round** / **סבב** (Rush, Flight) |
+| D2 | **"First steps" units and families are renamed "Getting started" / "יוצאים לדרך".** Their milestone word becomes "under way" / "בדרך" |
+| D3 | Level 0 shows no grade hint. Bars are drawn at most 92 % wide below the top |
+| D4 | Award and monthly-challenge tiers show as I · II · III · IV. No metal and no "Master" word appears in any name |
+| D5 | **A Level 0 rise gives no level-up moment and no XP.** It is one SessionEnd line, and SPEC-BADGES may show its "first skill" badge card (a badge, which earns no XP) |
+| D6 | Hebrew copy uses the plural |
+| D7 | **Difficulty words:** "harder" / "easier", "קשה יותר" / "קל יותר" replace "level" in adaptive banter and difficulty pickers ("Choose topics and how hard") |
 
-### 0.3 Changelog v1 → v2 (review round 1)
+### 0.3 Not changed from v2
+
+These were checked and found sound in round 2:
+- the majority rule;
+- `shownHW`;
+- the R7 / R11 model;
+- `AreaRec` and its size;
+- the axis-id regex;
+- `courseLevelOf`;
+- the privacy row;
+- `EAR_COURSE_SKILLS` = 21;
+- the census;
+- `stepLadder`;
+- the moment and D6.
+
+### 0.4 Changelog v2 → v3 (review round 2)
 
 | Item | Fix | Where |
 |---|---|---|
-| R1 content "Level" labels | D1 and D2. §8.7 lists every site from the scripted scan (Appendix S.1): ~60 content-position labels → Stage; ~25 skill-level copies → `LEVEL_WORDS`; ~20 other meanings (volume, privacy, loudness, quality, strictness) → their own words; "First steps" unit names → Getting started. G7 is a new AST guard over every string literal. The G3 render rule now covers any "Level / רמה + number" text | §0.2, §8.7, §9.7 |
-| R2 Elo displays | §8.8 adds `Snapshot.level` and the "Level, by area" card, PracticeDiary `ratingLine`, the Encore `DiffBadge`, the Tools hints, the strings, the lesson copy and Recap's `RatingCard`. G1-d is now **sentinel-based**: render with unique sentinel Elo values and fail if any appears. A-TV-1 records that TV already drops `profile.level` | §8.8, §9.1, §13 |
-| R3 pp–ff leftovers | Daily bands → "Stages 1–2 · 3–4 · 5–6"; game badges `tier-mf/f/ff`; `TIER_TONE` (badges.ts:1087); gameBadges.ts:74, :110; socialRound.ts:92, :104–110 `LEVEL_ORDER`; the old `level` feed rows (cleanup in §10.2 step 6). G4 is rewritten: tiers.css is games CSS, so **no `.dyn` selector survives**; `data-touch` and `data-notation` are added in phase 5 | §8.9, §9.4 |
-| R4 grade, metal, Mastered | All the cited titles, with renames. G2-b is scoped by AST to the retired maps, so "Start" ("מתחילים"), "Advanced" as a title and "steady" ("יציב") no longer trip it | §8.10, §9.2 |
-| R5 Hebrew / old area names | Every progress-screen site is converted. Navigation, practice-kind, channel and measure labels are classified as **not area names** (§2.7.1). G6 checks ternaries and he render text; ProgressOverTime, PracticeDiary and Insights join the render set | §2.7.1, §8.6, §9.6 |
-| R6 stars and the status ladder | `stepLadder` becomes evidence-based: closed = 3★ **and** secured (spaced, accurate cold answers, no speed) or the area level ≥ the step's tier. Literal returns of 4 / 5 are removed. A-EI-2 strikes EI's 5-star scale; P6 supersedes it and keeps its "no speed" substance, so no new owner OK is needed | §5.1, §13 |
-| R7 level-ups across the epoch | A per-axis `shownHW`; a level-up = `shownHW` rising; `stageAPoint` frozen at the epoch; A-SM-7 aligns the Stage A provisional mark; a new test | §2.2, §2.8, §10.1 |
-| R8 payloads | One `AreaRec` for `course_levels.a` and TV `axes`: `{l, i, p?, v?, u?}`. The size check is recomputed; the privacy row is corrected; the friend card's effort line follows `canSeeActivity`; A-TV-1 re-keys TV `area[]` by axis | §2.10, §6.13, §10.2–10.3 |
-| R9 server | `toneturn_report_rating`, `rating_at`, `toneturn_daily_peers` (filtered by the Ear course level), `toneturn_room_state`; the census baseline | §10.2 |
-| R10 guard accuracy | Every G1 rule is import- or declaration-scoped through the oxc AST (`rolldown/parseAst`, as scripts/i18n-extract.mjs does). The listed false positives and negatives become fixture cases. A T-number render rule is added. Phase 5 is sized (`DynName` in 95 files) and has round-trip tests | §9, §11 |
-| R11 shrinking N | `courseHW` rises only in an update where some area's `shownHW` rose | §2.3 |
-| M1 citation drift | Corrected | throughout |
-| M2 thresholds | Readiness and the round both use q ≥ 0.65. Harness targets include the round pass rate at q 0.6–0.75 | §3.2, §3.3 |
-| M3 H2 test variant | Named an Ear variant, with amendment A-H2-7 | §3.2, §13 |
-| M4 Ear breadth | Single-topic tiers are grouped, or listed as content gaps. Improvisation starts at Level 1. The Sight-reading rows no longer duplicate an id. The grouping rule is stated | §3.4 |
-| M5 Ear evidence sources | The `*-ear` families reach readiness through §3A row 2. Lessons and workout blocks count; games and the level test do not | §3.2 |
-| M6 EI rules | Reliability gate and wide-range rounds, in A-EI-3 | §3.3, §13 |
-| M7 round details | The highest ready tier is offered; the round id is defined; `ready` is derived, not a high-water | §3.3 |
-| M8 First steps fallback | Display only: writes no `courseHW` and fires no moment | §2.3 |
-| M9 Level 0 and double counts | D5. One level-up counts once in Momentum. Badges for skipped levels are awarded | §2.8, §4.3 |
-| M10 register | D6 | §6.11 |
-| M11 prototype gaps | Past sections and "7 of 8 areas" are defined | §5, §6.13 |
-| M12 translation | Phase 0 adds an extract-and-translate step | §11 |
-| M13 Stage A detail | The expanded row shows facts, with no current-form line, until Stage B (except Time and Improvisation) | §6.2 |
-| M14 header | Updated | header |
+| R1 content "level" and other words | Re-scanned (Appendix S): **358 level-word lines in 121 files**, each classified (Stage / LEVEL_WORDS / difficulty / other meaning / retired / allowed). Puzzle medals, `aidsHint`, badge descriptions and "Diminished Mastery" are renamed. **G7 is case-insensitive and Hebrew-prefix aware.** G3 catches "N of M levels" and any level word outside `[data-level]` / `[data-stage]`. G2-c is case-insensitive, scoped to noun uses, with a board-name allowance | §8.7, §8.10, App. S, §9.3, §9.7 |
+| R2 phase order | **Phase E (Ear levels) now runs before the screens.** An interim Ear state is specified anyway, and a phase-2 test renders Ear with no level source | §11, §3.6 |
+| R3 pathMastery | Defined on the cap: strengthen eligibility by item status (technique leaves the queue only at `keys12`, so all 12 keys keep working); fade becomes `stale` on closed steps (re-queued, keeps ✓ and seal); `mastered` → `closed`; the `speed` need is deleted; G1-g covers literals 4 and 5 in any comparison | §5.2 |
+| R4 round size | **A sequential round (SPRT), 10–30 items, about 16–20 on average.** Simulated pass rates: 8.9 % at q 0.5, 80 % at q 0.75. **After a fail, readiness must hold again on fresh trials, with a 3-day cooldown.** The cumulative harness target is false promotion < 10 % within 90 days at q 0.5, retries included | §3.3 |
+| R5 grouping | A round at tier t draws only from exercises placed at t. Thin tiers group with their upper content-bearing neighbour, and a group pays its top tier **once**. A tier with no content of its own is never awarded separately | §3.4 |
+| R6 legacy Ear | **Legacy evidence gives "Level N ready", never a level.** `basis: 'legacy'` and Ear provisional are removed | §10.1 |
+| R7 the 7 steps | Facts corrected: `fret-chords` 6–7 and `fret-scales` 5 are bass content that duplicates `bass-shapes`, so they leave Ear and are **linked** to `bass-shapes` 1–3 by concept id and hidden. `string-notes` 1–4 is bowed-string content (`forPlays: ['strings']`), so it is **hidden** while no course offers strings. `inCourse` is fixed so an instrument-tagged or untagged instrument-geography step is never Ear. A guard is added | §3A.5, §9.8 |
+| R8 H2 §1.14 | A-H2-4 now **states the widening**: H2 §1.14's "never write" sentence and its first guard are struck and replaced by the §3A.2 routes. G8-h is rewritten | §13, §9.8 |
+| R9 E0 buildable | **Phase E0 = AF B.4** (`played` channel, shape-key `channelSeen`, seed high-water, `defaultChannel` rewrite, demo rule) plus the event channel. `ear-fresh` / `page-sight` are written only for novel takes, so **a transposed repeat is `ear-known`**. `drillEvents` gains `ch` at its three call sites | §3A.1, §11 |
+| R10 guard false positives | Fixed with fixtures: the G2-e degree allowance; G2-h scoped to item-status contexts; metal decisions (puzzle medal renamed; frame colour, Wordle colour and gems allowed); typed label wrappers for G2-i; G4 Touch-family titles in `[data-touch]`; G1-f scoped (game `tierOfRating` → `eloToStage`); G7 step allowances | §9 |
+| R11 inventory in doc | v1 §8.1–8.5 re-inlined with every correction; Appendix S holds the scan definitions **and the classified line lists** | §8, App. S |
+| m1 | Drift fixed: generate.ts:6509–6510, Drills.tsx:2593, path.ts:1124, ladder.ts:185 | throughout |
+| m2 | The rating readers are named | §10.2 |
+| m3 | The constraint `toneturn_profiles_course_levels_shape` is altered; the cleaner drops `jazz` and `exam` and adds `drums` | §10.2 |
+| m4 | Step 3 uses a jsonb predicate | §10.2 |
+| m5 | Daily peers key on the existing `band` (same band, same day). The Ear ±1 filter is dropped | §10.2 |
+| m6 | A seeded-cap mapping table, with a no-level rule | §3A.4 |
+| m7 | Release holds under max(N at the last course level-up, N now) | §2.3 |
+| m8 | `stageAFrozen` storage and merge; provisional compares against the shown level at the epoch | §2.2, §2.9 |
+| m9 | `secured` stated truthfully, with n ≥ 5 required | §5.1 |
+| m10 | The Ear hint is hidden everywhere until the reliability gate | §2.4 |
+| m11 | The Ear seal rule | §5.3 |
+| m12 | A-TV-1 extended: `almost` → `near` alias, the step reference, the teacher line governed by TV's privacy floor | §13, §4.4 |
+| m13 | DA lag restricted to the counted set; lag 0 before the first take | §13 |
+| m14 | Badge conflicts resolved, deferring to SPEC-BADGES | §6.12 |
+| m15 | `LevelName` / `StageName` added | §2.1 |
+| m16 | The G7 step allowance; stageC renamed | §9.7, §8.10 |
+| m17 | `EAR_TIER` duplicate ids resolved | §3.4 |
+| m18 | Seeded copy per source | §3A.4 |
+| m19 | A course rise to Level 0 is silent | §2.8 |
 
 ---
 
 ## 1. Definitions
 
-| Concept | Question it answers | Scale | Source | Where it shows | Never means |
+| Concept | Question | Scale | Source | Shows | Never means |
 |---|---|---|---|---|---|
-| **Area level** | How good am I at this area? | First steps, Level 1–8 (voice to 7). It never falls | Instruments: `shownHW` over `axisRanks()` (SM §4.4; Stage A warm, Stage B H8 cold + guard). Ear: passed promotion rounds (§3) | Progress, SkillMap, Path markers, Today, the level-up moment, Friends, teacher, the level test ("Placed") | Effort, Elo, a catalogue percentage, current form |
-| **Course level** | Where does the course stand? | the same, with a course high-water | The area levels by the majority rule (§2.3) | Progress hero, Profile, Friends, teacher, the feed | A separate rating; the best area; an average |
-| **Placed** | Where do I start? | "Placed: Level N" | `placedTier` (H2 §1.3) | A hollow marker; level-test results | A level reached |
-| **Current form** | How am I playing lately? | "Current form: Level N", with a range | H2 §1.7 posterior (Stage B); Time and Improvisation forms (SM §4.6, §5.1); Ear: EI §4.4 range | Detail views only | The level |
-| **Grade hint** | What is that in exam terms? | "≈ ABRSM 5", "≈ RSL 4" | §2.4 | Small, beside a level | A grade or exam result |
-| **Stage** | Where am I in this material? | "Stage 3 of 12"; games "Stage 1–6"; Encore phrase stages | Catalogue order; game tiers; Encore | Practice hubs, games, Encore, assignments | A skill level |
-| **Item status** | Where is this exercise? | new · learning · **near** · closed (+ 12 keys · in my language · in the fingers) | `itemStatus` (itemStatus.ts:16), `statusLadder.ts`; non-technique steps §5.1 | Path nodes, matrix, item page | A level; a take verdict |
-| **Take verdict** | How did this take go? | clean · almost · not yet | the analysers (e.g. diagnose/gate.ts:42) | End of a take (slide 5) | An item status |
-| **Path ✓** | Was this concept introduced? | ✓ | A lesson result, ✓ by evidence, test-out, the §3A carry-over | Path concept nodes | Mastery |
-| **XP / streak / league / Momentum** | Am I putting in the work? | points, days, league chord tones with your place, the weekly ring | §4 | The Effort card and line | Skill |
-| **Repertoire** | What do I know and keep up? | "6 tunes · hardest ≈ ABRSM 4" | SM §7 (the card's hint only) | Progress, Profile | A level |
-| **Touch dynamics** | How loud is this note? | pp…ff | drills/touch.ts | Touch drills only | Skill |
-| **Elo** (internal) | How hard should the next item be? | ≈ 600–1600 | rating.ts | **Nowhere** | Anything on a screen |
+| Area level | How good am I at this area? | First steps, Level 1–8 (voice ≤ 7); never falls | Instruments: `shownHW` over `axisRanks()` (SM §4.4). Ear: passed promotion rounds (§3) | Progress, SkillMap, Path markers, Today, moment, Friends, teacher, level test ("Placed") | effort, Elo, a percentage, current form |
+| Course level | Where does the course stand? | the same | the majority rule (§2.3) | hero, Profile, Friends, teacher, feed | a rating, the best area, an average |
+| Placed | Where do I start? | "Placed: Level N" | `placedTier` (H2 §1.3) | hollow marker, level-test results | a level reached |
+| Current form | How am I playing lately? | "Current form: Level N" | H2 §1.7 (Stage B); Time and Improvisation forms; Ear EI §4.4 | detail views only | the level |
+| Grade hint | In exam terms? | "≈ ABRSM 5" | §2.4 | small, beside a level | a grade or exam result |
+| Stage | Where am I in this material? | "Stage 3 of 12"; games "Stage 1–6" | catalogue order, game tiers, Encore | hubs, games, Encore, assignments | a skill level |
+| Item status | Where is this exercise? | new · learning · **near** · closed (+ keys12 · language · fingers) | `itemStatus` (itemStatus.ts:16); steps §5.1 | path nodes, matrix, item page | a level; a verdict |
+| Take verdict | How did this take go? | clean · almost · not yet | analysers (diagnose/gate.ts:42) | end of a take | an item status |
+| Path ✓ | Was this introduced? | ✓ | lesson, ✓ by evidence, test-out, §3A carry-over | concept nodes | mastery |
+| Effort | Am I putting in the work? | XP, streak days, league (Root 3 5 ♭7 9 ♯11 13) + place, Momentum ring | §4 | Effort card and line | skill |
+| Repertoire | What do I know? | "6 tunes · hardest ≈ ABRSM 4" | SM §7 | Progress, Profile | a level |
+| Touch dynamics | How loud? | pp…ff | drills/touch.ts | Touch drills only | skill |
+| Elo (internal) | How hard next? | ≈ 600–1600 | rating.ts | **nowhere** | anything on screen |
 
 ### 1.1 One word, one meaning
 
-| Word | en / he | Only meaning | Retired meanings (now other words) |
+| Word | en / he | Only meaning | Retired meanings and their new words |
 |---|---|---|---|
-| Level | Level / רמה | the skill level | content positions → Stage / שלב; the XP level; "Overall level" (Elo); game tiers; the drum level; "Privacy level" → Privacy / פרטיות; loudness → Loudness / עוצמה; the mixer level → Volume / עוצמה; the quality tier → Quality setting / הגדרת איכות; "רמת דרישה" → קפדנות |
+| Level | Level / רמה | the skill level | content position → Stage / שלב; difficulty → "how hard" / "קושי" (D7); XP level; "Overall level"; the drum level; "Privacy level" → Privacy / פרטיות; loudness → Loudness / עוצמה; quality tier → Quality setting / הגדרת איכות; "רמת דרישה" → קפדנות |
 | Stage | Stage / שלב | a position in material | — |
-| Round | Round / סבב | progress inside one game run | Rush / Flight "Level up!" |
-| Place | Place / מקום | a position in a league or board | "Rank", "Rank {n}" |
-| Degree | degree / דרגה | the scale degree only | ranks; "הדרגה ב<course>"; the Encore "Grade" / "דרגה"; the setlist tiers → set / סט |
-| near | near / קרוב | the item status | — |
-| almost | Almost / כמעט | the take verdict | the item status |
-| Master, Mastered | — | not used | ranks, badge titles, path "Mastered" → sealed / closed |
-| Grade, metal names | only a board name inside a hint | — | T_TIER_NAME, riff and study titles, Encore, Pieces, award and challenge tiers |
+| Round | Round / סבב | inside one game run | "Level up!" in Rush / Flight |
+| Place | Place / מקום | league or board position | "Rank" |
+| Degree | degree / דרגה | the scale degree | ranks; "הדרגה ב…"; Encore "Grade" / "דרגה"; the setlist tiers → set / סט |
+| near / almost | near / קרוב · Almost / כמעט | item status · take verdict | the status "Almost" |
+| Master(ed) | — | not used | ranks, badge names, path "Mastered" → sealed / closed |
+| Grade, metal names | only a board name inside a hint, or naming an exam board's own grade in lesson prose | — | every other use |
 
 ---
 
@@ -143,74 +152,53 @@
 
 ### 2.1 Modules
 
-| Module | New / changed | Holds |
-|---|---|---|
-| `src/engine/axes.ts` | new (SM phase 1) | the v7 axes, `AXIS_ALIAS`, `LEVEL_HOME`, **`axisLabel()`** |
-| `src/engine/axisRank.ts` | new (SM 2b) | `axisRanks()` |
-| `src/engine/progressModel.ts` | new | `areaLevels()`, `courseLevelOf()`, `levelUps()`, `AreaRec` (§2.10), the hint tables, `courseTop()` |
-| `src/engine/levelLabel.ts` | new | `levelLabel()`, `levelHint()`, `placedLabel()`, `formLabel()`, `stageLabel()`, **`LEVEL_WORDS`**: the only copies of every Level / רמה and Stage / שלב text |
-| `src/engine/earLevel.ts` | new | `EAR_TIER`, `earReadiness()`, `promotionRound()`, `earAreaLevels()` |
-| `src/engine/earCredit.ts` | new | the §3A carry-over table, `earTagsOf(drill, channel, novel)`, the `knows` records |
-| `src/engine/concepts.ts` | new | `CONCEPTS`: one concept id per shared concept (§3A.6) |
-| `src/ui/LevelMark.tsx`, `src/ui/LevelUp.tsx`, `src/ui/AxisName.tsx` | new | the numeral disc, the moment, the area-name renderer |
-
-The new function is `courseLevelOf()`. The old name `courseLevel` is retired, so G1 can forbid it without hitting the new symbol (R10).
+| Module | Holds |
+|---|---|
+| `src/engine/axes.ts` (SM phase 1) | v7 axes, `AXIS_ALIAS`, `LEVEL_HOME`, `axisLabel()` |
+| `src/engine/axisRank.ts` (SM 2b) | `axisRanks()` |
+| `src/engine/progressModel.ts` | `areaLevels()`, `courseLevelOf()`, `levelUps()`, `AreaRec`, `courseTop()`, hint tables |
+| `src/engine/levelLabel.ts` | `levelLabel()`, `levelHint()`, `placedLabel()`, `formLabel()`, `stageLabel()`, `roundLabel()`, **`LEVEL_WORDS`** (the only home of the words Level / רמה / Stage / שלב / Round / סבב) |
+| `src/engine/earLevel.ts` | `EAR_TIER`, `earReadiness()`, `promotionRound()` (SPRT), `earAreaLevels()` |
+| `src/engine/earCredit.ts` | the §3A.2 table, `earTagsOf()`, `knows` |
+| `src/engine/drills/novelty.ts` (phase E0, AF B.4) | `shapeKeyOf()`, `channelSeen`, seed high-water, `isNovel()` |
+| `src/engine/concepts.ts` | `CONCEPTS` |
+| `src/ui/labels.ts` | `navLabel()`, `kindLabel()`, `topicLabel()`, `measureLabel()`, `channelLabel()`: typed wrappers for translated labels that are **not** area names (§2.7.1, G2-i) |
+| `src/ui/LevelMark.tsx`, `src/ui/LevelName.tsx`, `src/ui/StageName.tsx`, `src/ui/LevelUp.tsx`, `src/ui/AxisName.tsx` | the numeral disc; the `[data-level]` and `[data-stage]` text renderers; the moment; the area-name renderer |
 
 ### 2.2 Area level
 
 ```ts
 export interface AreaLevel {
-  course: CourseId; area: string;   // v7 axis id
-  level: number | null;             // the shown level = shownHW; null = none yet
-  top: number;                      // courseTop(): 8, voice 7
-  status: AxisStatus | 'ear-ready' | 'ear-round';
-  placed: number | null;
-  provisional: boolean;             // §2.9
+  course: CourseId; area: string; level: number | null; top: number;
+  status: AxisStatus | 'ear-ready' | 'ear-round'; placed: number | null; provisional: boolean;
   bar: { next: number; have: number; need: number; into: number; missing: string[] } | null;
-  counted: boolean;                 // §2.3
-  basis: 'warm' | 'cold' | 'ear-round' | 'legacy';
-  lastUp: string | null;            // the local day of the last level-up (AreaRec.u)
+  counted: boolean; basis: 'warm' | 'cold' | 'ear-round'; lastUp: string | null;
 }
 ```
 
-**Instrument areas.**
-- **Stage A (before the SM Stage B epoch):** `shown = max(shownHW, axisRanks().rank)`.
-- **Stage B:** `shown = max(shownHW, stageAPointFrozen, axisRanks().rank)`.
-- `shownHW` is stored per axis in `ax:<course>:store` (merge: max) and never falls (P1).
-- `stageAPointFrozen` is the Stage A rank **frozen at the epoch** (R7). After the epoch, warm passes no longer move the display.
+**Instruments.**
+- **Stage A:** shown = max(`shownHW`, `axisRanks().rank`).
+- **Stage B:** shown = max(`shownHW`, `stageAFrozen`, `axisRanks().rank`).
+- **`stageAFrozen[axis]`** is written once per axis, at the device's first Stage B derivation, into `ax:<course>:store`. It equals that device's Stage A rank then. Merge: max. A second device crossing the epoch later with a lower Stage A rank cannot lower it. Since Stage A records are synced and sticky, the devices converge anyway (m8).
+- **`shownAtEpoch[axis]`** = the shown level at that moment, stored the same way. §2.9 uses it.
 - **Technique** = the 2nd-best sub-area (SM §4.3).
-- **The bar** is SM §4.5's: `into` ≤ 0.95, drawn ≤ 92 %, never backward (`barHW`). It may be full only at `top`.
+- **The bar** comes from SM §4.5: `into` ≤ 0.95, drawn ≤ 92 %, never backward. It may be full only at `top`.
 
-**Ear areas:** §3.
+**Ear:** §3.
 
-**No level:** the status lines of SM §8.3 ("Not started yet · plays in: …"). An area without a level never shows "0" or "Level 0".
+**No level:** the SM §8.3 status lines. An area with no level never shows "0".
 
-### 2.3 Course level (the majority rule)
+### 2.3 Course level (majority rule)
 
-**Counted areas.** The v7 axes, minus:
-- Repertoire;
-- `not-measured` areas (Touch over the mic; voice without a mic);
-- `opens-later` (Chord-melody);
-- a gated Improvisation.
-
-`N` = the count, and `lv(a)` = the shown level, or −1 when there is none.
-
-**Rule.** The computed level is the largest `L` in 0…top with `#{a : lv(a) ≥ L} > N / 2`:
-- 8 → 5, 6 → 4, 4 → 3, 2 → 2;
-- 9 → 5, 7 → 4, 5 → 3.
-
-**The high-water (R11).** `courseHW` is stored in `ax:<course>:store` (merge: max). It rises to the computed level **only in an update in which some area's `shownHW` rose**.
-- The shown course level is `courseHW`.
-- If `N` shrinks without new evidence (a style toggle hides Improvisation, a mic device makes Touch `not-measured`), a higher computed value waits. It is applied at the next area level-up, if it still holds then.
-- If `N` grows, `courseHW` keeps the course level from falling.
-
-**Fallback (M8).** Some practice in the course but no majority at L ≥ 0 shows **"First steps"** as display only. It writes no `courseHW` and fires no moment. With no practice: "Your course level appears after your first exercises" / "רמת הקורס תופיע אחרי התרגילים הראשונים".
-
-**Bar to the next course level.** `need = ⌊N/2⌋ + 1` and `have = #{lv ≥ L + 1}`. Copy: "To Level 3: 3 of the 5 areas needed are there" / "לרמה 3: ‏3 מתוך 5 התחומים הדרושים כבר שם". Drawn ≤ 92 %.
-
-**"N of M areas" (slide 7, M11):** the number of counted areas at or above the course level, out of `N` ("7 of 8 areas" / "‏7 מתוך 8 תחומים").
-
-**Examples:**
+- **Counted areas** = the v7 axes minus Repertoire, `not-measured`, `opens-later` and a gated Improvisation. `N` = the number counted; `lv(a)` = the shown level, or −1 when there is none.
+- **Computed level:** the largest `L` with `#{lv ≥ L} > N/2`. The strict majority is 5 of 8, 4 of 6, 3 of 4, 2 of 2, 5 of 9, 4 of 7, 3 of 5.
+- **The high-water (R11, m7).** `courseHW` (`ax:<course>:store`, merge max) rises **only in an update in which some area's `shownHW` rose**, and only to a level that holds under **both** the current N and `N_last` (the N at the last course level-up, stored with `courseHW`).
+  - So a style toggle or a device switch never raises it.
+  - The next real area level-up releases a higher computed level only if that level is a majority under the larger of the two N values.
+- **Fallback (M8):** practice but no majority shows "First steps". This is display only: no `courseHW` write, no moment. With no practice at all: "Your course level appears after your first exercises" / "רמת הקורס תופיע אחרי התרגילים הראשונים".
+- **Bar:** `need = ⌊N/2⌋ + 1`; "To Level 3: 3 of the 5 areas needed are there" / "לרמה 3: ‏3 מתוך 5 התחומים הדרושים כבר שם".
+- **"N of M areas"** counts the areas at or above the course level.
+- **Voice:** top is Level 7.
 
 | Area levels | N | Need | Course |
 |---|---|---|---|
@@ -218,136 +206,117 @@ export interface AreaLevel {
 | 3 3 3 3 3 2 2 1 | 8 | 5 | 3 |
 | 4 4 0 0 – – | 6 | 4 | 0 |
 | 5 5 5 4 4 3 3 3 2 | 9 | 5 | 4 |
-| Guitar with improv gated: 3 3 3 3 2 2 2 (N 8 → 7, no new evidence) | 7 | 4 | stays 2; becomes 3 at the next area level-up |
+| Guitar, Improvisation gated: N 8 → 7, levels 3 3 3 3 2 2 2 | 7 | 4 | stays 2. At the next area level-up it becomes 3 only if 3 also holds for N = 8 (it does not: 4 of 8). It waits for a fifth area at Level 3 |
 
-**Voice** is capped at Level 7 (`courseTopTier`, tiers.ts:33).
+### 2.4 Grade hint
 
-### 2.4 The grade hint
+The hint maps through RT §1.2: L1 ≈ 1, L2 ≈ 2–3, L3 ≈ 4, L4 ≈ 5, L5 ≈ 6, L6 ≈ 7, L7 ≈ 8, L8 = diploma or beyond. Level 0 has no hint.
 
-RT §1.2 step 2 maps the tiers to grades: L1 ≈ 1, L2 ≈ 2–3, L3 ≈ 4, L4 ≈ 5, L5 ≈ 6, L6 ≈ 7, L7 ≈ 8, L8 = diploma or beyond. Level 0 shows no hint (D3).
-
-| Course | Board | L1 … L7 | L8 |
+| Course | Board | L1…L7 | L8 |
 |---|---|---|---|
-| Piano, guitar | ABRSM (Guitar 2019 for guitar) | ≈ ABRSM 1, 2–3, 4, 5, 6, 7, 8 | ≈ ABRSM Diploma |
-| Bass | RSL Bass 2018 | ≈ RSL 1 … 8 | ≈ RSL 8+ |
-| Drums | RSL | ≈ RSL 1 … 8 | ≈ RSL 8+ |
+| Piano, guitar | ABRSM | ≈ ABRSM 1 · 2–3 · 4 · 5 · 6 · 7 · 8 | ≈ ABRSM Diploma |
+| Bass, drums | RSL | ≈ RSL 1 … 8 | ≈ RSL 8+ |
 | Voice | RSL Vocals | ≈ RSL 1 … 8 (L7 is the top) | — |
-| Ear | ABRSM aural tests | ≈ ABRSM 1 … 8 aural | ≈ ABRSM 8+ aural |
+| Ear | ABRSM aural | "Covers the aural content of ABRSM N" / "מכסה את תוכן השמיעה של ABRSM N" | ≈ ABRSM 8+ aural |
 
-- **Ear** (EI owner decision 2): the hint claims content only. "Covers the aural content of ABRSM 5; not an exam result" / "מכסה את תוכן השמיעה של ABRSM 5; לא תוצאת מבחן".
-- **Every hint** carries the tooltip "A rough guide, not a grade or exam result" / "הערכה גסה, לא ציון ולא תוצאת מבחן".
-- **Reused elsewhere** (§8.10): the same `levelHint` text replaces the grade words in content.
-  - Encore difficulty: `gradeOf` (encore/difficulty.ts:478) → T by RT §1.2 → the hint.
-  - Pieces: "by grade" (Pieces.tsx:58) → the hint.
-  - Bass and upright studies: "(≈ RSL 1–3)".
+- **The Ear hint is hidden everywhere** (rows, the moment's line, Path headers, friend and teacher chips) **until the EI §4.6 reliability gate passes** (A-EI-3, m10).
+- Every hint carries the tooltip "A rough guide, not a grade or exam result" / "הערכה גסה, לא ציון ולא תוצאת מבחן".
 
 ### 2.5 `levelLabel()` and `LEVEL_WORDS`
 
 ```ts
-// src/engine/levelLabel.ts — the ONLY file holding the words Level / רמה / Stage / שלב (G7, §9.7)
 export const LEVEL_WORDS = {
   level: { en: 'Level {n}', he: 'רמה {n}' }, first: { en: 'First steps', he: 'צעדים ראשונים' },
   placed: { en: 'Placed: Level {n}', he: 'שיבוץ: רמה {n}' }, form: { en: 'Current form: Level {n}', he: 'הכושר הנוכחי: רמה {n}' },
+  reached: { en: 'You reached Level {n}', he: 'עליתם לרמה {n}' }, ready: { en: 'Level {n} ready', he: 'רמה {n} מוכנה' },
   courseLevel: { en: 'course level', he: 'רמת הקורס' }, yourLevel: { en: 'your level', he: 'הרמה שלכם' },
   atYourLevel: { en: 'at your level', he: 'ברמה שלכם' }, findLevel: { en: 'Find my level', he: 'בדיקת רמה' },
   levelTest: { en: 'Level test', he: 'מבחן רמה' }, levelsOnly: { en: 'Levels only', he: 'רמות בלבד' },
   levelsActivity: { en: 'Levels and activity', he: 'רמות ופעילות' },
   stage: { en: 'Stage {n}', he: 'שלב {n}' }, stageOf: { en: 'Stage {n} of {m}', he: 'שלב {n} מתוך {m}' },
-  stages: { en: 'Stages {a}–{b}', he: 'שלבים {a}–{b}' }, round: { en: 'Round {n}', he: 'סבב {n}' },
-  stageUp: { en: 'Stage up!', he: 'עליתם שלב!' }, nextStage: { en: 'one stage up — rated', he: 'שלב אחד מעל — נמדד' },
-  /* … every other Level / Stage phrase of §6 and §8.7, each once */
+  stagesCount: { en: '{n} stages', he: '{n} שלבים' }, stagesOf: { en: '{a} of {b} stages', he: '{a} מתוך {b} שלבים' },
+  stages: { en: 'Stages {a}–{b}', he: 'שלבים {a}–{b}' }, round: { en: 'Round {n}', he: 'סבב {n}' }, roundUp: { en: 'Round up!', he: 'עליתם סבב!' },
+  /* … every Level / Stage / Round phrase of §6 and Appendix S.1 (classes ST, LW), each exactly once */
 } as const;
-export function levelLabel(level: number, lang: UiLocale, o?: { course?: CourseId; hint?: boolean }): { name: string; short: string; hint?: string; aria: string };
-export function stageLabel(n: number, lang: UiLocale, of?: number): string;
-export function levelHint(course: CourseId, level: number): string | null;
 ```
 
-- Rendered level text sits in an element with `data-level` (a skill level) or `data-stage` (a stage) produced by `LevelMark` or `LevelName`. G3 checks this (§9.3).
-- **Translation (M12):** phase 0 runs `node scripts/i18n-extract.mjs` and fills the 8 catalogues for every new text. "Level {0}" keeps its existing entries ("Stufe {0}"…), now with the skill meaning; "Stage {0}" is new.
+- `LevelName` renders `[data-level=n]`; `StageName` renders `[data-stage=n]`. G3 checks both.
+- **Phase 0 extracts and translates** every new key into the 8 catalogues (memory: i18n-status).
 
 ### 2.6 Elo stays internal
 
-- `courseRating` (courseSocial.ts:124) → **`courseElo`** (rating.ts). It is used for the game openings (gameTiers.ts:1151, :1365) and Ear adaptivity. It is never imported in `src/ui/`.
-- `courseElo('ear')` reads only `EAR_COURSE_SKILLS` (21 skills; H2 §1.14 + sight, expression, improv; amendment A-H2-4).
-- **§3A removes the other pollution path** (drill `secondTag` shares).
-- **Leave the UI:** `overallRating`, `overallHistory`, `earIndex`, `earIndexHistory`, `peakOf`, `ratingChange`, `bandsReached`, `peaks.overall`, `Snapshot.level` (§8.8).
-- `band()` → `eloBand()`, used internally (adaptive.ts:315, recommend.ts:28).
-- **Internal Elo readers that stay** (no display): `runLevelFor`, `modesLevelFor`, `recommendFor`, `puzzleBand`, `weakestSkill`, `recalibration`, `tierInfo` / `socialInfo`. **Their UI copy shows no Elo and no "Level":** Tools.tsx:95 shows "Starts at Stage {n}" (`stageLabel`); Tools.tsx:111 shows a "Suggested" chip.
-- `reportRating` stops (App.tsx:539, cloud/social.ts:182). The server returns null for rating (§10.2).
+- `courseRating` → **`courseElo`** (rating.ts). It serves game openings and Ear adaptivity, and is never imported in `src/ui/`.
+- `courseElo('ear')` reads `EAR_COURSE_SKILLS` (21 skills).
+- **gameTiers.ts's own `tierOfRating` (:31) → `eloToStage`** (R10). Its uses at :1159, :1312 and :1366 are internal.
+- These leave the UI: `overallRating`, `overallHistory`, `earIndex`, `earIndexHistory`, `peakOf`, `ratingChange`, `bandsReached`, `peaks.overall`, `Snapshot.level`.
+- `band()` → `eloBand()`, internal only.
+- **Internal Elo readers that stay:** `runLevelFor`, `modesLevelFor`, `recommendFor`, `puzzleBand`, `weakestSkill`, `recalibration`, `tierInfo` / `socialInfo`, `bandOfTier`. Their UI copy names Stages and "Suggested", never a level.
+- `reportRating` stops; server rating reads return null (§10.2).
 
 ### 2.7 Area names: `axisLabel()` (SM D10, binding)
 
-- `axisLabel(course, axis, loc)` (axes.ts) is the one source. `<AxisName>` is the one renderer: `<bdi dir="ltr" lang="en" translate="no" data-axis="<course>:<axis>">`.
-- ja / ko / zh show a local first line with the English second line (SM §1).
-- `translate="no"` is required: the catalogue keys "Time", "Technique" and others are shared with other texts (de.json "Time" → "Zeit").
-- **The axis table has no Hebrew name field.**
-- **Names:** the v7 names (SM §2). Old names leave (§8.6).
+- `AxisName` renders `<bdi dir="ltr" lang="en" translate="no" data-axis="<course>:<axis>">`. ja / ko / zh show the local name with English beneath.
+- The axis table has **no Hebrew name field**.
+- The v7 names are used everywhere (SM §2).
 
-#### 2.7.1 What is an area name (R5)
+#### 2.7.1 What is an area name
 
-An **area name** is a label that names a v7 axis as an area of skill progress. That covers:
-- a progress row, chip, radar axis, chart series or filter on a progress screen;
-- a Path marker, a level-up kicker, a feed line;
-- a teacher column, a level-test header;
+**An area name** is a label naming a v7 axis as an area of skill progress. That includes:
+- progress rows, chips, radar axes, chart series and filters;
+- Path markers, the moment's kicker, feed lines;
+- teacher columns, level-test headers;
 - the workout focus chip;
-- a Practice-hub group that is defined by the axis map.
+- a Practice-hub group defined by the axis map.
 
-These are **not area names**. They stay translated, but must not use a Hebrew v7 name as their exact text on a progress screen (G6 checks the marker):
+**Not area names.** These stay translated, through a typed wrapper from `src/ui/labels.ts` that the guard recognises (R10):
 
-| Kind | Examples | Rule |
+| Kind | Wrapper | Examples |
 |---|---|---|
-| Navigation | the "Technique" hub (Sidebar.tsx:37, CommandPalette.tsx:22, Arcade.tsx:631–843 tiles), "Repertoire" screen title (Repertoire.tsx:208), continuePlace.ts:42–45 | translated; carries `data-nav` |
-| Practice kind (minutes by activity) | PracticeDiary.tsx:87–94, practiceLog.ts:12–14, Workout.tsx:146 block kinds | translated; carries `data-kind` |
-| Channel (how a take was played) | "By ear / From the page / From memory" (ProgressOverTime.tsx:327, assignChannel.ts:45, channelPlan.ts:179) | translated, but the en text becomes "Heard fresh" / "Read fresh" / "From memory" ("שמיעה חדשה" / "קריאה חדשה" / "מהזיכרון"), so a channel never reads like the By ear / Sight-reading axes; carries `data-channel` |
-| Take measure | "Time", "Pitch", "Rhythm" as score parts (KitRead.tsx:27, VoicingSprint.tsx:35, SingInterval.tsx:29, TranscribeCoach.tsx:36) | translated; carries `data-measure` |
-| Topic filter / lesson group | Drills.tsx:986–998 `TOPIC_NAME`, Learned.tsx `areaNames` (strings.ts:651, :1585) | translated; carries `data-topic` |
-| Course name, glossary, skill names | courses.ts, glossary.ts, `skillNames` | unchanged |
+| Navigation | `navLabel(en, he)` | Sidebar.tsx:37–40; CommandPalette.tsx:22–25; Arcade.tsx hub tiles (:631–:843); Drills.tsx:225 hub `title`; Repertoire.tsx:208; continuePlace.ts:42–45 |
+| Practice kind | `kindLabel(en, he)` | PracticeDiary.tsx:87–94; **PracticeDiary.tsx:44 tabs** ("Time" = the minutes tab); practiceLog.ts:12–14; Workout.tsx:146; practiceMethod.ts:160–179; Stats.tsx:160 award categories |
+| Topic filter / lesson group | `topicLabel(en, he)` | Drills.tsx:986–998 `TOPIC_NAME` (`ear` relabelled "Ear exercises" / "תרגילי שמיעה"); Learned.tsx `areaNames` (strings.ts:651, :1585); PracticeKeys.tsx:52 `comping` (a key-page group) |
+| Take measure | `measureLabel(en, he)` | KitRead.tsx:27, VoicingSprint.tsx:35, SingInterval.tsx:29, TranscribeCoach.tsx:36, Drills.tsx:1393 `GRADE_HE` |
+| Channel | `channelLabel(ch)` | ProgressOverTime.tsx:327; assignChannel.ts:45; channelPlan.ts:179; Drills.tsx:3428. The en text becomes "Heard fresh" / "Read fresh" / "From memory" ("שמיעה חדשה" / "קריאה חדשה" / "מהזיכרון") |
+| Insights section | `navLabel` | Insights.tsx:44 |
 
-**Area-name sites that convert to `AxisName`** (§8.6):
+**Area-name sites converting to `AxisName`:**
 - ProgressOverTime.tsx:331–332, :432–440, :508;
-- Stats.tsx:283–292 (the area kinds of `KIND_NAME`), :446–466, :479–488;
-- levelTest.ts:33–34 (strand headers, SM §8.4);
-- Workout.tsx:180 `focusName` (DA segments);
-- Drills.tsx's Practice-hub group header when it groups by axis.
+- Stats.tsx:283–292 (the area kinds), :446–466, :479–488;
+- levelTest.ts:33–34;
+- Workout.tsx:180 `focusName`;
+- measureText.ts:183 `touchHead`.
 
 ### 2.8 Level-ups
 
-```ts
-export interface LevelUp { id: string; course: CourseId; area: string | '*course'; from: number | null; to: number; at: string; basis: AreaLevel['basis']; rests: { exerciseId: string; key?: number; bpm?: number; keys?: number }[] }
-```
-
-- **A level-up is a rise of an area's `shownHW`** (or a passed Ear round, which raises it), or a rise of `courseHW`.
-  - After the epoch, a Stage B rank rising **below** the shown level is not a level-up (R7).
-- **Not level-ups:** a change of `placedTier`; a Stage B confirmation of a provisional level; the silent first derivation (§10.1).
-- `id` = `<course>:<area>:<to>`, stored in `ax:<course>:log:level` (union by id).
-- **Rewards (§4.3, D5):**
-  - Moment and +100 XP for an area level-up to Level ≥ 1 only.
-  - Level 0 is a SessionEnd line only.
-  - A course level-up adds a line to the area's moment. It earns no XP and counts **zero** in Momentum (only area level-ups count, M9).
-- **Jumps** (e.g. a placed learner passing at Level 3 straight away): one moment for the top level reached. The badge for every level passed through is awarded (M9).
+- **A level-up** is a rise of an area's `shownHW` (a passed Ear round raises it), or a rise of `courseHW`. Its id is `<course>:<area>:<to>`, logged in `ax:<course>:log:level`.
+  - After the epoch, a Stage B rank rising **below** the shown level is not a level-up.
+- **Not level-ups:**
+  - a change of `placedTier`;
+  - a Stage B confirmation;
+  - the silent first derivation;
+  - Ear readiness (including legacy readiness).
+- **Rewards (D5, M9, m19):**
+  - An area rise to Level ≥ 1: the moment and +100 XP.
+  - An area rise to Level 0: a SessionEnd line only.
+  - A course rise adds one line to the area moment that caused it. When that area rise is to Level 0, the course rise is a SessionEnd line too. A course rise earns no XP and counts **0** in Momentum.
+- **Jumps:** a measured jump (several levels at once from passes or a passed Ear round) gives one moment for the top level. SPEC-BADGES awards the level badges passed through. **Placement never awards** (SPEC-BADGES rule).
 
 ### 2.9 Provisional
 
-- `provisional` is true while `basis` is `warm` (Stage A), shown only as a small "provisional" / "זמני" in the expanded row (SM §4.7; A-SM-7 aligns §10.1).
-- After the epoch it is true while the Stage B rank < `stageAPointFrozen`.
-- For Ear it is true while `basis` is `legacy` (§10.1).
-- Chips and the hero never show the mark.
+- `provisional` is true while the basis is `warm` (Stage A). It shows only as a small mark in the expanded row (SM §4.7, A-SM-7).
+- After the epoch it is true while the Stage B rank < `shownAtEpoch` (m8).
+- **Ear is never provisional:** every Ear level comes from a passed round (R6).
 
-### 2.10 `AreaRec`: one record for friends and teachers (R8)
+### 2.10 `AreaRec`
 
 ```ts
-// Shared by course_levels.a (friends) and TV axes (teachers).
 export interface AreaRec { l?: number; i?: number; p?: number; v?: 1; u?: string }
-//  l: shown level 0..8 (absent = none)    i: bar into, 2 dp, 0..0.95 (absent when no bar)
-//  p: placedTier while above l            v: 1 = provisional           u: last level-up local day 'YYYY-MM-DD'
-// course_levels v2: { [course]: { l?: number, u?: string, a: { [axis]: AreaRec } } }
+// course_levels v2: { [course]: { l?: number; u?: string; a: { [axis]: AreaRec } } }
 ```
 
-- **Keys:** v7 axis ids. TV keys `axes` by `<course>:<axis>` (A-TV-1).
-- **Size:** a full record such as `"comping":{"l":8,"i":0.95,"p":8,"v":1,"u":"2026-11-29"}` is about 64 bytes.
-  - 9 piano areas plus the course fields are about 620 bytes.
-  - All 6 courses are at most about 3.4 KB of text.
-  - The check becomes `pg_column_size(course_levels) <= 4096` (jsonb usually stores less).
+- `v` is used for instrument areas only.
+- Keys are v7 axis ids.
+- Size: ≤ ≈ 64 bytes per area, so ≤ ≈ 3.4 KB of text for 6 courses.
 
 ---
 
@@ -355,327 +324,370 @@ export interface AreaRec { l?: number; i?: number; p?: number; v?: 1; u?: string
 
 ### 3.1 Model
 
-- **Content tier per Ear topic level:** the audited `EAR_TIER` table (SM §4.1 `TierEntry`).
-  - Its basis is `syllabus:`, `anchor:` or `owner:`.
-  - A catalogue-rating value may only be a `proposal`.
-  - The referential CI gate is Ear-MAP-1.
-- **Area:** the topic's skill → its SM §2.6 axis.
-- **Level:** the highest tier with a passed promotion round. It never falls.
+- **`EAR_TIER`:** one audited content tier per Ear topic level (SM §4.1 `TierEntry`). The basis is `syllabus:`, `anchor:` or `owner:`; ratings are proposals only (Ear-MAP-1).
+- **Exercises:** an Ear *exercise* = one topic level (as H2 counts exercises).
+- **Level:** the highest tier with a passed round. It never falls. **There is no other way to get an Ear level.**
 - **Placement:** the Ear level test sets `placedTier`, seeded by §3A.4.
 
-### 3.2 Readiness (accumulated data; EI owner decision 4)
+### 3.2 Readiness
 
 **Trials that count:**
 - the cold first 5 trials of a skill / contrast after ≥ 8 h (H2 §1.4) from Ear lessons, path topic steps and the workout's Ear blocks;
-- shared concept steps (§3A row 1);
-- fresh instrument and voice evidence through §3A rows 2–4 and 6, at the weights given there.
+- shared concept steps (§3A.6);
+- §3A.2 rows 2–4 and 6 at their weights.
 
-The `*-ear` families (`k-ear`, `g-ear`, `b-ear`, `d-ear`, `*-phrase`) count through row 2 (M5).
+**Trials that never count:** games, the level test, two-choice contrasts in a round, and `-known`, `played` or after-a-demo takes.
 
-**Trials that do not count:** games (H2 §1.2, EI §6: fluency only), the level test (placement only), `-known` or played takes, and takes after a demo.
+**Ready at tier t when all hold:**
+1. **Breadth:** trials on ≥ min(3, available) exercises placed at t, and ≥ 2 always (grouping, §3.4).
+2. **Guess floor:** q = (s − 1/k)/(1 − 1/k), floored at 0. Two-choice items count at 0.25, aided ones at 0.5.
+3. **The Ear variant of H2 §1.6's test** (A-H2-7). The recency-discounted posterior (half-life 10, the day-cluster design effect) must give **P(q ≥ 0.65) ≥ 0.9**, over **≥ 20 trials on ≥ 3 days**.
+4. **After a failed round at t:** only trials **newer than that round** count toward re-readiness at t (≥ 20 on ≥ 3 days, condition 3 again), and **≥ 3 days** must pass since the round (R4).
 
-**Area `a` is ready at tier `t` when:**
-1. **Breadth:** trials on ≥ min(3, available) topics at `t`, and ≥ 2 always. Grouping as in §3.4.
-2. **Guess floor:** q = (s − 1/k)/(1 − 1/k), floored at 0. Two-choice contrasts count at weight 0.25; aided trials at 0.5.
-3. **The Ear variant of H2 §1.6's test** (A-H2-7). A recency-discounted posterior (half-life 10, the day-clustering design effect) with **P(q ≥ 0.65) ≥ 0.9**, over **≥ 20 trials on ≥ 3 days** (M2, M3).
-
-**Harness targets (phase E, EI E3).** Ship only if all hold:
-- false readiness < 10 % at a true q of 0.5;
-- median time to readiness ≤ 21 days at 3 days a week for q 0.75;
-- **round pass rate ≥ 70 % for learners at a true q of 0.70–0.75, and ≤ 15 % at q 0.55.**
-
-### 3.3 The promotion round (EI §4.5; the Ear checkpoint, A+ §6.5)
+### 3.3 The promotion round (sequential; R4)
 
 | Part | Rule |
 |---|---|
-| Offered | At the next Ear session after an area becomes ready, never mid-block. **The highest ready tier is offered** (M7) |
-| Items | 10, all at `t`, from ≥ 3 topics (or all there are), interleaved, ≥ 2 answer modes where available. Fresh generated items only (AUDIT-FRESH-ITEMS R3). One hearing plus one replay, no hints |
-| Pass | Mean guess-corrected q ≥ **0.65** (4-choice: raw ≥ 7.4, so 8 / 10). Gives level `t` and every level below it |
-| Fail | No change, never "failed". The row reads "Level 3 ready · a short check is next" until a new round. That needs ≥ 1 later day and ≥ 10 more cold trials at `t` |
-| Skip | Offered again at the next Ear session; never a miss |
-| Ids | `ear:<area>:<t>:<localDay>`, at most one per area, tier and day; stored in `ax:ear:log:round` (union) |
-| `ready` | **Derived** each session from the trial log. It is not stored as a high-water; a display cache keeps the latest value (merge by timestamp) |
-| Wide range (A-EI-3) | After a break of ≥ 60 days, or when the EI §4.4 range spans more than one level, a refresh round at the current level is offered. Passing confirms; failing never lowers the level |
-| Reliability (A-EI-3) | EI §4.6's reliability study runs in phase E. Until a test-retest r ≥ 0.8 is measured, **the Ear grade hint is hidden**. The level itself shows, because it rests on passed rounds, not on an estimate |
-| Copy | "A short check: 10 questions, about 2 minutes, no hints." / "בדיקה קצרה: 10 שאלות, בערך 2 דקות, בלי רמזים." · fail: "Not this time. Keep practising and the check comes back." / "לא הפעם. ממשיכים לתרגל, והבדיקה תחזור." |
+| Offered | At the next Ear session after readiness; never mid-block. The highest ready tier is offered |
+| Items | Fresh generated items at t only (§3.4), from ≥ 2 exercises (≥ 3 when available), interleaved, ≥ 2 answer modes where available. **Only items with ≥ 3 choices or open answers**: no two-choice items. One hearing plus one replay, no hints |
+| Decision (SPRT) | Per item, with guess rate g = 1/k (open answers g = 0, correct = aligned score ≥ 0.8): p₀ = g + (1 − g)·0.5 and p₁ = g + (1 − g)·0.75. The log-likelihood ratio is summed. **Pass** when it reaches ln((1 − β)/α), **fail** when it reaches ln(β/(1 − α)), with α = 0.08 and β = 0.25. No decision before **10** items; at **30**, pass when the ratio ≥ ½·ln((1 − β)/α), else fail |
+| Simulated (4-choice, 40 000 runs) | P(pass) and mean items: q 0.4 → 1.9 %, 13 · q 0.5 → **8.9 %**, 16 · q 0.6 → 30 %, 19 · q 0.65 → 46 %, 20 · q 0.7 → 63 %, 20 · q 0.75 → **80 %**, 19 · q 0.8 → 92 %, 17. About 2.5–3.5 minutes |
+| Pass | Level t and every level below it |
+| Fail | No change, never "failed". The row reads "Level 3 ready · a short check comes back after more practice" / "רמה 3 · הבדיקה תחזור אחרי עוד תרגול". The next round follows §3.2 condition 4 |
+| Skip | Re-offered at the next Ear session; never a miss |
+| Ids | `ear:<area>:<t>:<localDay>`, at most one per area, tier and day, stored in `ax:ear:log:round` (union). `ready` is derived each session, not stored as a high-water |
+| Refresh round (A-EI-3) | After ≥ 60 days off, or when the EI range spans > 1 level, a refresh round at the current level is offered. Pass confirms; fail never lowers |
+| Reliability (A-EI-3) | The Ear hint stays hidden until a test-retest r ≥ 0.8 is measured in phase E |
+| Copy | "A short check: about 2–3 minutes, no hints." / "בדיקה קצרה: בערך 2–3 דקות, בלי רמזים." · fail: "Not this time. Keep practising and the check comes back." / "לא הפעם. ממשיכים לתרגל, והבדיקה תחזור." |
 
-### 3.4 Ear content per tier
+**Harness targets (phase E, ship gates):**
+- per round, the simulated rates above, ± 2 points on real item mixes;
+- **cumulative:** false promotion within 90 days at a true q of 0.5, **retries included**, < 10 %;
+- median time to a level at q 0.75 and 3 days a week ≤ 30 days.
 
-- **[S]** marks syllabus rows from A6 §1.2 (ABRSM aural 2024, RCM 2024, ABRSM Jazz). **[A]** marks app anchors, entered in `EAR_TIER` with `anchor:` / `owner:` basis.
-- Mapping: G1 → T1, G2–3 → T2, G4 → T3, G5 → T4, G6 → T5, G7 → T6, G8 → T7, beyond → T8.
+If a gate fails, α drops to 0.05 and the harness re-runs.
 
-**Grouping (M4).** A tier with fewer than 2 available topics is grouped with the next non-empty tier above it (H2 §1.7 step 2). A round over a group lo…hi draws from the whole group. Passing it gives **level lo**. The next round starts at the tier above lo, with fresh items, until the group's top is reached. A group that has no tier above it is `material-top` and listed as a content gap.
+### 3.4 Content per tier, and grouping (R5)
 
-**Melody** (degrees, intervals, pitch, dictation, sequences, transpose, expression)
+**Grouping.**
+- A **content-bearing tier** has ≥ 1 exercise placed at it.
+- A tier with fewer than 2 exercises is **grouped** with the next content-bearing tier above it, repeated until the group holds ≥ 2.
+- A round for a group lo…hi draws only from the group's exercises. **Passing gives hi (the group's top content-bearing tier) once.** The area's next round is for the next tier or group above hi.
+- Tiers inside a group are never awarded separately. A tier with no content is never awarded at all.
+- If nothing is above a single-exercise tier, it groups downward with the tier below. If the area then has no next tier, it is `material-top`.
+- Ear-MAP-2 checks that every group holds ≥ 2 exercises.
 
-| L | Content | Topics | Basis |
+**Tables.**
+- [S] marks syllabus rows (A6 §1.2); [A] marks app anchors. Mapping: G1 → T1, G2–3 → T2, G4 → T3, G5 → T4, G6 → T5, G7 → T6, G8 → T7, beyond → T8.
+- Each topic level has exactly **one** tier (m17).
+
+**Melody**
+
+| L | Content | Exercises | Basis |
 |---|---|---|---|
-| 0 | High and low; same or different; the home note | `basics-*`, `key-notes`, `octave` | [A] |
-| 1 | Spot a change in a short phrase and say where | `basics-samediff`, `sight-read` 2 (re-placed at the audit) | [S] ABRSM G1 C |
-| 2 | Recall a short phrase; 3rds, 4th, 5th, octave, up **and down** | `intervals-all` 1 (+ descending items, a content fix), `staff-dictation` 1 | [S] G2–3 B, RCM L1–3 |
-| 3 | A melody from memory, 4–5 notes; all 12 ascending | `staff-dictation` 2, `figure-out` 1–2, `intervals-all` 2 | [S] G4 A |
-| 4 | Longer recall; harmonic intervals | `staff-dictation` 3–4, `intervals-all` 3 | [S] G5 A |
-| 5 | The upper part of a two-part phrase | `two-part` 1–2, `two-voice` 1 | [S] G6 A |
-| 6 | The lower part; compound intervals | `two-part` 3–6, `intervals-all` 4, `compound-intervals` 1–2 | [S] G7 A, RCM L10 |
-| 7 | The lowest of three parts | **gap** (A6 MISSING); `material-top` at 6 until built | [S] G8 A |
+| 0 | High and low, the home note | `basics-highlow`, `key-notes`, `octave` | [A] |
+| 1 | Same or different; spot a change and say where | `basics-samediff` 1–3, `sight-read` 2 (re-placed at the audit) | [S] ABRSM G1 C |
+| 2 | Recall a short phrase; 3rds, 4th, 5th, octave up and down | `intervals-all` 1 (+ descending items: content fix), `staff-dictation` 1 | [S] G2–3 |
+| 3 | A melody from memory, 4–5 notes; all 12 ascending | `staff-dictation` 2, `figure-out` 1–2, `intervals-all` 2 | [S] G4 |
+| 4 | Longer recall; harmonic intervals | `staff-dictation` 3–4, `intervals-all` 3 | [S] G5 |
+| 5 | The upper part of two | `two-part` 1–2, `two-voice` 1 | [S] G6 |
+| 6 | The lower part; compound intervals | `two-part` 3–6, `intervals-all` 4, `compound-intervals` 1–2 | [S] G7 |
+| 7 | The lowest of three: **no content yet**; Melody is `material-top` at 6 | — | [S] G8 |
 | 8 | Jazz and guide-tone lines; a chorus transcribed | `jazz-dictation`, `guide-line`, `jazz-phrase`, `interval-cells` | [A] owner basis |
 
-**Harmony** (chords, cadences, modes)
+**Harmony**
 
-| L | Content | Topics | Basis |
+| L | Content | Exercises | Basis |
 |---|---|---|---|
 | 0 | Major or minor | `triads` 1, `lesson:major-minor` | [A] |
-| 1 | Major and minor triads, broken and solid | `chord-read` 1 + `triads` 1's solid items (split at the audit) | [S] RCM L1 |
-| 2 | + diminished and augmented; tonality | `triads` 2, `scale-types` 1 | [S] G3 D |
-| 3 | Root, 3rd or 5th; I, IV and V as sounds | `ct-degree` 1, `function-ear` 1 | [S] RCM L3 |
-| 4 | The dominant 7th; I–IV–I, I–V–I | `seventh-chords` 1, `function-ear` 2–3, `grid-dictation` 1 | [S] RCM L5 |
-| 5 | Perfect or imperfect; dim7; I–IV–V, i–iv–i | `cadence-types` 1–2, `where-home`, `seventh-chords` 2, `harmonic-dictation` 1 | [S] G6 C |
-| 6 | Interrupted; modulation to V, IV or the relative | `cadence-types` 3, `modulation` 1–3 | [S] G7 |
-| 7 | Plagal; cadence chords with inversions; modulations from minor | `cadence-types` 4–5, `harmonic-dictation` 3, `chorale-rn` 3–4, `modulation` 4–5 | [S] G8 |
-| 8 | Cadential 6/4, 9ths, 4–5 chord progressions; jazz harmony | `harmonic-dictation` 4–6, `grid-dictation` 3–8, `upper-rootless`, `extensions`, `jazz-changes` | [S] RCM L9–10; [A] |
+| 1 | Major and minor triads on the keys | `chord-read` 1 | [S] RCM L1 |
+| 2 | + diminished and augmented; tonality | `triads` 2, `scale-types` 1 | [S] G3 |
+| 3 | Root, 3rd or 5th; I, IV and V | `ct-degree` 1, `function-ear` 1 | [S] RCM L3 |
+| 4 | The dominant 7th; I–IV–I and I–V–I | `seventh-chords` 1, `function-ear` 2–3, `grid-dictation` 1 | [S] RCM L5 |
+| 5 | Perfect or imperfect; dim7; I–IV–V | `cadence-types` 1–2, `where-home`, `seventh-chords` 2, `harmonic-dictation` 1 | [S] G6 |
+| 6 | Interrupted cadences; modulation to V, IV or the relative | `cadence-types` 3, `modulation` 1–3 | [S] G7 |
+| 7 | Plagal; chords with inversions; modulations from minor | `cadence-types` 4–5, `harmonic-dictation` 3, `chorale-rn` 3–4, `modulation` 4–5 | [S] G8 |
+| 8 | Cadential 6/4, 9ths, progressions; jazz harmony | `harmonic-dictation` 4–6, `grid-dictation` 3–8, `upper-rootless`, `extensions`, `jazz-changes` | [S] RCM L9–10; [A] |
 
-Modes by ear (`scale-types` 2–5): `owner:` basis, proposed at T4–T6.
+Modes by ear (`scale-types` 2–5) enter with `owner:` basis, proposed at T4–T6.
 
-**Rhythm** (rhythm-dictation, timing, tempo, meter, rhythm)
+**Rhythm**
 
-| L | Content | Topics | Basis |
+| L | Content | Exercises | Basis |
 |---|---|---|---|
-| 0 | Keep the beat | `basics-beat` 1 | [S] Initial A |
-| 1 | Pulse with the strong beat; spot a rhythm change | `basics-beat` 2, `rhythm-memory` 1 | [S] G1 A |
-| 2 | 2, 3 or 4 time; which beat changed | `meter-feel` 1–2, `rhythm-errors` 1 | [S] G2–3 A |
-| 3 | Simple rhythm dictation; name the time | `rhythm-build`, `time-signatures` 2 (the performed clap-back is a gap) | [S] G4 |
+| 0 | Keep the beat | `basics-beat` 1 | [S] Initial |
+| 1 | Pulse with the strong beat; a rhythm change | `basics-beat` 2, `rhythm-memory` 1 | [S] G1 |
+| 2 | 2, 3 or 4 time; which beat changed | `meter-feel` 1–2, `rhythm-errors` 1 | [S] G2–3 |
+| 3 | Simple dictation; name the time | `rhythm-build`, `time-signatures` 2 | [S] G4 |
 | 4 | 3/4 and 6/8; tempo changes | `meter-feel` 3, `tempo` 1–2 | [S] RCM L4 |
-| 5–7 | Syncopation; mixed, odd and two-voice rhythm | `time-signatures` 3, `rhythm-memory` 2+ | [A] owner basis |
-| 8 | Polyrhythm to 7:4; swing; micro-timing | the polyrhythm and swing topics | [A] owner basis |
+| 5–7 | Syncopation, mixed and odd meters: `time-signatures` 3 and `rhythm-memory` 2+ are placed at **one** tier each at the audit. Content-less tiers are skipped, so at most 2 levels come from this content | as said | [A] owner basis |
+| 8 | Polyrhythm to 7:4, swing | the polyrhythm and swing topics | [A] |
 
-**Sight-reading** (notes, sight, rhythm-reading)
+**Sight-reading**
 
 | L | Content | Basis |
 |---|---|---|
-| 0 | The treble clef | [A] (the `note-reading` order of gameTiers.ts:143–148 is the anchor; each level id gets one tier at the audit) |
-| 1 | The bass clef | [A] |
-| 2 | The grand staff; rhythm reading in simple time | [A] `rhythm-read` |
-| 3 | Ledger lines in any clef | [A] |
-| 4–5 | Sight-singing 5–6 notes (the `sight` topic, with the sung sight items through §3A row 3): **one group**, single-topic until a second topic exists (gap) | [S] G4–5 B |
-| 6 | The alto clef | [A], syllabus check at the audit |
-| 7 | The tenor clef | [A], syllabus check at the audit |
+| 0 | Treble clef | [A] `note-reading` level for the treble clef |
+| 1 | Bass clef | [A] |
+| 2 | Grand staff; reading rhythm in simple time | [A] `rhythm-read` |
+| 3 | Ledger lines | [A] |
+| 4 | Sight-singing 5–6 notes (`sight-read`; sung sight items via §3A row 3). **Single exercise:** grouped with the next content tier (the alto clef) until a second sight-singing topic exists | [S] G4–5 |
+| 6 | Alto clef | [A], board check at the audit |
+| 7 | Tenor clef | [A] |
 | 8 | Transposing instruments | [A] `transposition` 2–3 |
 
-**Theory** (theory, form). **This includes the Theory credit from §3A row 5.**
+Each `note-reading` level id gets exactly one of these tiers at the audit, anchored on the order at gameTiers.ts:143–148.
+
+**Theory**
 
 | L | Content | Basis |
 |---|---|---|
-| 0–2 | Key signatures up to 2, then 4; major scales; note values | [A] `key-signatures` 1–2, `note-values` |
+| 1 | Note values; key signatures up to 2 | [A] `note-values`, `key-signatures` 1 |
+| 2 | Up to 4; major scales | [A] `key-signatures` 2 |
 | 3 | Up to 6; the relative minor; triads named | [A] `key-signatures` 3, `circle-fifths` 1–2 |
-| 4 | Intervals named; binary, ternary, 12-bar | [S] G6 D for `voice-count` 4, `form` 1–2 |
+| 4 | Intervals named; binary, ternary, 12-bar | [S] G6 D (`voice-count` 4, `form` 1–2) |
 | 5 | Modes and chord-scales; Roman numerals | [A] |
-| 6–7 | Functions, secondary dominants, modulation means, song forms | [A] |
-| 8 | Jazz theory: substitutions; the Harris terms (owner-verified only) | [A] owner basis |
+| 6 | Functions, secondary dominants | [A] `theory-facts` |
+| 7 | Modulation means; song forms | [A] `modulation-means`, `song-form` |
+| 8 | Jazz theory; the Harris terms (owner-verified only) | [A] |
 
-**Improvisation (Ear).** It starts at Level 1; there is no Level 0 (M4).
+Theory has no Level 0. It starts at Level 1 (M4).
 
-| L | Content | Basis |
-|---|---|---|
-| 1–4 | Call and response with chosen answers: `call-response` 1–3 only, so **one group** until a second topic exists (gap) | [A] |
-| 5 | Improvise a 4-bar answer | [S] ABRSM Jazz G5 aural |
-| 6–8 | Answers over changes | [A] owner basis, aligned to SM §4.6 block tiers |
+**Improvisation**
 
-**Needs an owner theory check: none.** [A] rows are content placements in the owner's existing order, checked at the audit (AUDIT-CONTENT-TIERS).
+Improvisation starts at Level 1. `call-response` 1, 2 and 3 are three exercises at tiers 1, 2 and 3 [A]. Tier 1 and tier 2 group (2 exercises; passing gives **L2**). Tier 3 groups with tier 5 (the [S] ABRSM Jazz G5 4-bar answer); passing gives **L5**. Tiers 6–8 cover answers over changes [A]. So four passes of call-and-response can never give Level 4: there is no tier-4 content, and a group pays once.
 
-**Content gaps:**
-- Melody L7;
-- Rhythm L3 clap-back;
-- descending intervals at L2;
-- a second topic for Sight-reading 4–5 and for Improvisation 1–4.
+**Content gaps:** Melody L7; Rhythm L3 clap-back; descending intervals at L2; a second sight-singing topic; Improvisation L4.
 
 ### 3.5 Ear statuses
 
 | State | en | he |
 |---|---|---|
 | ready | Level 3 ready · a short check is next | רמה 3 מוכנה · בדיקה קצרה בהמשך |
-| seeded (§3A.4) | From your piano: Level 3 ready · a 2-minute check | מהפסנתר: רמה 3 מוכנה · בדיקה של 2 דקות |
+| seeded | From your piano / guitar / bass / drums / singing: Level 3 ready (§3A.4) | מהפסנתר / מהגיטרה / מהבס / מהתופים / מהשירה: רמה 3 מוכנה |
+| after a fail | Level 3 · a short check comes back after more practice | רמה 3 · הבדיקה תחזור אחרי עוד תרגול |
 | lapsed | Level 2 · last practised 5 weeks ago | רמה 2 · תרגול אחרון לפני 5 שבועות |
-| range (detail) | Current form: Level 2–3 | הכושר הנוכחי: רמה 2–3 |
+
+### 3.6 Interim Ear state (if phase E slips; R2)
+
+- Ear areas show the §2.2 "no level" status lines.
+- Ear Path sections are labelled by unit only, in today's topic order, with no level headers.
+- The Ear seal keeps today's checkpoint.
+- `course_levels.ear` is omitted.
+- No Ear moment, chips or radar levels are shown.
+- **The phase-2 test renders the Ear course with no level source** and checks every screen in the render set (no "Level", no Elo, no crash).
 
 ---
 
-## 3A. Ear evidence from other courses (model A; owner 2026-11-29) and the two leak fixes
+## 3A. Ear evidence from other courses (model A) and the leak fixes
 
-### 3A.1 The two leaks (bugs, fixed whatever else changes)
+### 3A.1 Leaks and freshness (phase E0)
 
-| # | Leak (EO §1.3) | Code | Fix |
-|---|---|---|---|
-| L1 | **Unfiltered by-ear tags.** The w 0.5 tags of `k-phrase` / `g-phrase` / `b-phrase` (events.ts:46), `d-ear` (:68) and `quality2/3` (:101) pass `subEvidence`'s filter `t.w >= 0.5` (path.ts:986). They can ✓ up to **172 Ear steps** with **no novelty filter** | `subEvidence` (path.ts:980ff.) | `RatingEvent` gains **`ch?: Channel`**, written at creation (`drillEvents`, events.ts:237). `subEvidence` counts a non-primary tag only when `ch` is `ear-fresh` (Melody, Harmony, Rhythm subs) or `page-sight` (reading subs) **and** the take is novel (AUDIT-FRESH-ITEMS R1–R5). Played, `-known` and demo-heard takes add no sub-evidence |
-| L2 | **Technique and harmony shares into Ear Elo.** About 45 played harmony and time families write 0.2–0.4 into chords, cadences, theory, improv, form, meter, timing and rhythm-reading (`secondTag`, events.ts:39–101) | `secondTag` | `secondTag` is replaced by **`earTagsOf(drill, ch, novel)`** (earCredit.ts). It writes an Ear-course skill **only** for §3A.2 rows 2–4 and 6, on fresh takes, at the row's weight. Every other family's second tag goes to an instrument sub-skill (`instrument/<skill>`, H2 §1.14) and never to `EAR_COURSE_SKILLS`. Row 5 writes a `knows` record instead (§3A.3) |
+**L1, the unfiltered tags.** The w 0.5 tags (events.ts:46 `*-phrase`, :68 `d-ear`, :101 `quality2/3`) pass `subEvidence`'s `t.w >= 0.5` (path.ts:986). They can ✓ up to 172 Ear steps.
 
-### 3A.2 The carry-over table (EO §5, normative)
+**L2, technique shares into Ear Elo.** `secondTag` (events.ts:39–101) writes about 45 played families into Ear skills.
 
-**Instrument evidence never gives an Ear level by itself.** Only `page-sight` and `ear-fresh` takes of novel items count. These never count: `-known` takes, played takes, transposed repeats, takes after a demo, and derivable material.
+**Freshness (AF B.4, now part of phase E0):**
 
-| # | Instrument evidence | Ear area | Credit | Never |
+| Change | Where |
+|---|---|
+| `Channel` gains `'played'` | drills/channel.ts:8 |
+| **Shape key** = `patternIdOf` (channelPlan.ts:57) + seed. **`channelSeen`** (shape key → last day) and the per-family **seed high-water** (SM §5.3 `channelSeedHW`) live in `ax:<course>:store` (merge: union / max) | new novelty.ts |
+| `defaultChannel` (channel.ts:24–33) is rewritten. Returns `played` for derivable families (AF R1). Returns `ear-fresh` / `page-sight` **only** when the shape key is unseen, the seed is above the high-water, no demo or listen-first preceded it (R5), and for fixed melodies on first exposure only (R3c); fixed charts become fresh again after ≥ 60 days (R3d). Otherwise `ear-known` / `page-known`. **A transposed repeat keeps its shape key, so it is `ear-known`** | channel.ts |
+| `takeChannel` (channelPlan.ts:136); hear-and-continue → `played` (repMelody.ts:99, keyIndex.ts:464); lick by ear (LickTrainer.tsx:190); chart comp (Charts.tsx:551); counts, XP and stretch only for novel takes (channelPlan.ts:190–233, App.tsx:2109, :2150–2152, stretch.ts:104); snapshot minutes (snapshot.ts:264); coach demo → `-known` (Drills.tsx:2208) | as listed (AF B.4 rows) |
+| **`RatingEvent.ch?: Channel`** is written at creation. `drillEvents(drill, m, at, sessionId, index, ch)` (events.ts:233) takes the take's channel from its three call sites: Drills.tsx:2261, :3359, :3424. `ear-fresh` / `page-sight` on an event **means novel**, so no separate flag is needed | events.ts, Drills.tsx |
+| `subEvidence` (path.ts:980ff.) counts a non-primary tag only when `ch` is `ear-fresh` (Melody / Harmony / Rhythm subs) or `page-sight` (reading subs) | path.ts |
+| `secondTag` → **`earTagsOf(drill, ch)`**. It writes Ear-course skills only for §3A.2 rows 2–4 and 6, on fresh takes, at the row's weight. Every other second tag goes to `instrument/<skill>` | earCredit.ts |
+
+### 3A.2 The carry-over table (normative; EO §5)
+
+Instrument evidence never gives an Ear level by itself. Only novel `ear-fresh` / `page-sight` takes count.
+
+| # | Evidence | Ear area | Credit | Never |
 |---|---|---|---|---|
-| 1 | A shared concept step (§3A.6) | its own area | ✓; its answers are Ear trials | — |
-| 2 | By-ear playing, fresh (`k-ear`, `g-ear`, `b-ear`, `d-ear`, `*-phrase`) | Melody, Harmony, Rhythm by sub tag | Readiness at full weight; ✓ at the same tier. At ≥ 20 trials on ≥ 3 days, a seeded round | repeats in a new key; after a demo; Harmony credit from a melody line |
-| 3 | Sung, fresh (voice) | Melody (intervals, degrees); Sight-reading 4–5 (sight-singing) | Full weight; sight-singing counts directly | vocal technique |
-| 4 | Sight-reading on the instrument, fresh | Sight-reading tiers 0–3 only | Readiness at 0.5; ✓ up to the tier played | tiers 4–5; `-known` reading; written scales |
-| 5 | Playing from a symbol (chord charts, harmony families) | **Theory only** | ✓ on the matching concept, plus a Theory seeded round at the highest such tier. No readiness evidence | any Melody, Harmony or Rhythm credit; any Elo share |
-| 6 | Time measured on the instrument | Rhythm tapping topics only | ✓ up to the instrument's Time level tier; timing readiness at 0.5 | dictation, meter or swing by ear |
-| 7 | Technique | none | none | everything |
-| 8 | Instrument level | none directly | Sets where the seeded round starts (≤ the instrument area level + 1) | a level copied across |
+| 1 | A shared concept step (§3A.6) | its own | ✓; its answers are Ear trials | — |
+| 2 | By-ear playing, fresh (`k-ear`, `g-ear`, `b-ear`, `d-ear`, `k-phrase`, `g-phrase`, `b-phrase`) | Melody, Harmony, Rhythm by sub tag | readiness at full weight; ✓ at the tier; ≥ 20 trials on ≥ 3 days → a seeded round | repeats in a new key; after a demo; Harmony from a melody line |
+| 3 | Sung, fresh (voice) | Melody (intervals, degrees); Sight-reading 4 (sight-singing) | full weight | vocal technique |
+| 4 | Sight-reading on the instrument, fresh (`k-read`, `g-reading`, `b-read`, `d-read`, `d-notation`, `d-indep` staff) | Sight-reading tiers 0–3 (`notes`, `rhythm-reading`) | readiness at 0.5; ✓ up to the tier played | tiers 4+; `-known`; written scales |
+| 5 | Playing from a symbol (harmony, voicing, Harris, walking, chart, form families) | Theory only | `knows` ✓ plus a seeded Theory round | any Melody, Harmony or Rhythm credit; any Elo |
+| 6 | Time measured (`k-rhythm`, `k-odd`, `g-meter`, `b-time`, `b-pocket`, `b-swing`, `d-time`, …) | Rhythm tapping topics | ✓ up to the instrument's Time level tier; `timing` at 0.5 on tapping subs | dictation, meter, swing by ear (their `meter` tags are removed) |
+| 7 | Technique; improvisation families | none | none | everything |
+| 8 | Instrument level | none directly | the seeded-round cap (§3A.4) | a level copied across |
 
-**Concretely**, `earTagsOf` per family. The full table is generated in phase E and checked by G8:
-- `k-ear` / `g-ear` / `b-ear` / `d-ear` / `*-phrase`: row 2.
-- `v-*` sung families: row 3, through the vocal events.
-- `k-read` / `g-reading` / `b-read` / `d-read` / `d-notation` / `d-indep (staff)`: row 4 (`rhythm-reading`, `notes`) at 0.5, `page-sight` only.
-- Time families (`k-rhythm`, `k-odd`, `g-meter`, `b-time`, `b-pocket`, `b-swing`, `d-time`, …): row 6 (`timing` on tapping subs) at 0.5. Their `meter` tags are removed.
-- Harmony / voicing / Harris / walking / form families: row 5 (`knows`).
-- Improvisation families: none for Ear (`improv` stays an instrument sub-skill).
-- Every other family: row 7.
+### 3A.3 `knows` records
 
-### 3A.3 `knows` records (row 5)
+`knows:<conceptId>` = `{tier, at, src}`, written at a harmony or chart Stage A pass on a Theory-mapped concept. It is stored in `ax:ear:store` (union). It gives Theory ✓ and a seeded Theory round. Never Elo, never readiness.
 
-`knows:<conceptId>` = `{tier, at, src}`, written when a harmony or chart drill passes its level (SM §4.3 Stage A pass) on a concept that §3A.6 maps to a Theory concept. It is stored in `ax:ear:store` (merge: union).
+### 3A.4 First Ear open and seeded rounds (P11)
 
-It gives ✓ on the Theory concept step and a seeded Theory round at the highest `knows` tier. It never adds Elo or readiness.
+**When.** At the first Ear open, and whenever new carry-over exists. An area with carry-over (rows 2–6) is offered a check when:
+- it meets §3.2 readiness at tier t from the carry-over plus its own trials; or
+- for rows 2–3, it has ≥ 20 trials on ≥ 3 days at t.
 
-### 3A.4 First Ear open, seeded rounds and the seeded level test (P11)
+**Copy.** One card per course:
+- intro: "Your piano playing already counts here. Check it in about 3 minutes and start higher." / "הנגינה בפסנתר כבר נחשבת כאן. בודקים בכ־3 דקות ומתחילים גבוה יותר.";
+- one row per area: "<AxisName> · From your piano: Level 3 ready" / "<AxisName> · מהפסנתר: רמה 3 מוכנה". The source word follows the evidence (m18): piano, guitar, bass, drums, singing;
+- buttons: "Check now" / "לבדוק עכשיו", "Later" / "אחר כך".
 
-- **When** an instrumentalist opens Ear, for the first time or whenever new carry-over exists, each Ear area with carry-over (rows 2–6) is checked. Credit is offered when either holds:
-  - the area meets §3.2 readiness at a tier `t` from the carry-over plus its own trials;
-  - or, for rows 2–3, it holds ≥ 20 trials on ≥ 3 days at `t`.
+**The cap (row 8, m6).** t ≤ the related instrument area's shown level + 1. If the related area has no level, the cap is Level 1.
 
-  The area then shows "From your piano: Level `t` ready · a 2-minute check" (§3.5) with one tap to the §3.3 round. `t` is capped at the instrument's related area level + 1 (row 8).
-- **Passing** gives level `t` and every level below it. Failing changes nothing. **A level is never copied.**
-- **Theory** uses the `knows` records (row 5) to offer a Theory round the same way.
-- **The Ear level test** (placement) starts each area at the seeded `t` (`placementPriors` gets the carry-over). The ≈ 11 shared ✓ show at once.
-- **Copy:**
-  - intro card "Your piano playing already counts here. Check it in 2 minutes and start higher." / "הנגינה בפסנתר כבר נחשבת כאן. בודקים בשתי דקות ומתחילים גבוה יותר.";
-  - per area "<AxisName> · Level 3 ready";
-  - buttons "Check now" / "לבדוק עכשיו", "Later" / "אחר כך".
+| Ear area | Related area |
+|---|---|
+| Melody, Harmony | that course's By ear (voice: Pitch) |
+| Rhythm (by-ear rows) | By ear |
+| Rhythm (row 6) | that course's Time (bass: Time & groove; drums: Grooves) |
+| Sight-reading | that course's Sight-reading |
+| Theory (row 5) | Harmony & voicings (bass: Lines & harmony; drums: none, cap 1) |
 
-### 3A.5 The 7 geography steps move (P14)
+**Outcome.** Passing gives t and every level below it. Failing follows §3.2 condition 4. A level is never copied.
 
-| Steps | From | To |
+**The Ear level test** starts each area at its seeded t (`placementPriors`).
+
+### 3A.5 The geography steps (P14, corrected to the facts; R7)
+
+| Steps | What they are (topicsInstrument.ts) | v3 rule |
 |---|---|---|
-| `fret-chords` 6–7 (chord shapes on the neck) | Ear | Guitar |
-| `fret-scales` 5 (scales on the neck) | Ear | Guitar and Bass (one shared id) |
-| `string-notes` 1–4 (notes on the fingerboard) | Ear | Guitar and Bass (one shared id) |
-| `key-notes` 1–3 | stays in Ear, shared with the keyboard courses | — |
+| `fret-chords` 6–7 | Bass content ("Bass: root, fifth, octave", "Bass: arpeggio shapes", :376–377). `levelPlays` is `[]` for them (:369), and the comment at :366–367 says they duplicate `bass-shapes` | **Leave Ear; no path.** Linked as `CONCEPTS` members of `bass-shapes` 1–2 |
+| `fret-scales` 5 | Bass walking approach notes, "'bass-shapes' level 3" (:489); `levelPlays` `[]` (:491) | **Leave Ear; no path.** Linked to `bass-shapes` 3 |
+| `string-notes` 1–4 | Bowed strings (`BOWED`, `forPlays: ['strings']`, first position, :265–283) | **Leave Ear. Hidden while no course offers strings** (a learner may pick "strings" in Intake, Intake.tsx:441, but no strings course exists) |
+| `key-notes` 1–3 | keyboard map | stays in Ear, shared (`isKeysForAll`, courses.ts:194) |
 
-**Mechanics.** Course membership (`inCourse`, courses.ts, and the path catalogue filter) drops these topic levels from Ear and adds them to the Guitar / Bass paths. Their `EAR_TIER` entries are removed and they get `contentTierOf` entries instead (SM §4.1). Their skill maps to `instrument/geography`, not to `EAR_COURSE_SKILLS`.
+**`inCourse` fix (courses.ts:190–206).** A step is an *instrument step* when any of these holds:
+- its topic declares `forPlays` or `levelPlays`, even an empty or unmapped entry;
+- its skill is `instrument`;
+- its topic is in the instrument-geography set (`fret-*`, `string-notes`, `key-notes`, `bass-shapes`, …).
 
-**Migration for learners with ✓ on them:**
-- The step ids are unchanged, so `facts.steps` keep the ✓, and it shows in the new course at once.
-- Ear units are rebuilt without them. A sealed Ear unit stays sealed (its badge stays).
-- Their past rating events are refolded with the new skill mapping, so they leave the Ear areas' Elo.
-- No notices (no users yet).
+An instrument step belongs to the courses that `INSTR` maps from its plays, and **to no course** when nothing maps. It is **never** Ear, except for `isKeysForAll`. So an untagged or unmapped instrument-geography topic can never land in Ear again (G8-d).
 
-### 3A.6 One concept id for the true duplicates
+**Migration.**
+- Step ids are unchanged, so `facts.steps` keep their ✓.
+- For a learner with ✓ on `fret-chords` 6–7 or `fret-scales` 5, the linked `bass-shapes` step shows ✓ through `CONCEPTS`.
+- `string-notes` ✓ is kept but has no visible path.
+- Ear units are rebuilt without these steps. A sealed unit stays sealed.
+- Past rating events of these topics are refolded under `instrument/geography`, out of the Ear skills.
+- The coordinator tells the owner about the routing correction. It is not a new owner question.
 
-- `CONCEPTS` (concepts.ts) maps one `conceptId` to its member step ids in every course.
-- **Seeded from EO §2(a):**
-  - `note-values` ↔ `drum-values`;
-  - `time-signatures` ↔ `d-count` 1 and 3;
-  - `note-reading` ↔ `key-read`;
-  - the Ear sight-singing steps ↔ the voice `v-sight` topics;
-  - the audiation steps (`audiation` in topicsHarmony2 ↔ the voice audiation step);
-  - plus the 11 ids already shared.
-- **The audit completes the list** (about 20, from EO's scratch dump `ov/`). Each entry has a reviewer and date (Ear-MAP-3, §9.8).
-- **Behaviour:** ✓ on any member is ✓ on all of them (introduced). Answers count once as Ear trials at the concept's `EAR_TIER`. The step stays in each course where it teaches.
+### 3A.6 Concept ids
 
-### 3A.7 Course-change checklist (memory: course-change-checklist), for Ear, Guitar and Bass
+`CONCEPTS` maps one conceptId to member step ids. Seeded from EO §2(a):
+- `note-values` ↔ `drum-values`;
+- `time-signatures` ↔ `d-count` 1 and 3;
+- `note-reading` ↔ `key-read`;
+- the Ear sight-singing steps ↔ `v-sight`;
+- audiation;
+- `fret-chords` 6–7 / `fret-scales` 5 ↔ `bass-shapes` 1–3 (§3A.5);
+- the 11 ids already shared.
+
+The audit completes the list to about 20, each entry with a reviewer and date (Ear-MAP-3). A ✓ on any member is a ✓ on all of them. Answers count once.
+
+### 3A.7 Course-change checklist (Ear, Guitar, Bass)
 
 | Item | Change |
 |---|---|
-| Course openers | Ear's opener lists the carry-over ("your instrument already counts"). The Guitar / Bass openers list the neck-geography steps |
-| Unit openers | The Ear units that held the 7 steps are rebuilt, and their openers re-derived. The new Guitar / Bass units with them get openers |
-| Skill map / radar | The Ear radar on v7 axes (§6.5). Guitar / Bass: the geography steps feed Technique (SM §3.2) |
-| Level test (course and per area) | The Ear test with the seeded start (§3A.4); the moved steps removed from the Ear strands; the Guitar / Bass strands gain them where SM §8.4 places them |
-| Path | The steps are placed in their new course's level sections (§5) |
-| Guard tests | G8 (§9.8) |
+| Course openers | Ear lists the carry-over. Guitar and Bass are unchanged (no step moves in) |
+| Unit openers | Ear units without the 7 steps are rebuilt and their openers re-derived |
+| Skill map / radar | The Ear radar on v7 axes |
+| Level test | The Ear test with the seeded start; the 7 steps removed from Ear strands |
+| Path | Level sections (§5) |
+| Guards | G8 |
 
 ---
 
 ## 4. Effort
 
-### 4.1 XP "Level N" leaves
-
-- `level.ts` (`levelCost` :4, `LevelInfo` :6, `levelOf` :16) is deleted.
-- `LevelRing` and `PlayerStrip`'s level line (Arcade.tsx:132–170) go. The strip shows "This week 240 XP · 12-day streak" / "השבוע 240 XP · רצף 12 ימים".
-- Recap's `LevelBar` (Recap.tsx:416, called at :254) → `XpLine` "+35 XP · this week 240".
-- The keys `levelN` / `levelUp` / `levelXp` (strings.ts:20–22, :955–957) go.
-
-### 4.2 League
-
-- `firstTier` (league.ts:53) is deleted.
-- `toneturn_league()` places a player with no history at tier 1.
-- The daily-board filter is §10.2 step 5.
-
-### 4.3 Momentum
-
-- `promotions` = area level-ups of Level ≥ 1 (one per `LevelUp` id; course level-ups count 0, M9). It is written from `levelUps()`, replacing App.tsx:1799–1804.
-- `levelUpBonus(course, area, level, week)` replaces `promotionBonus` (momentum.ts:162): +100 XP once per area and level (`BONUS_XP.promotion` 100, `WEEKLY_LIMIT` 2).
-- `WeekGains.rating` (momentum.ts:22, :27, :30; written at storage/progress.ts:214) is removed.
-
-### 4.4 Where effort shows
-
-One Effort card, "Effort · this week" with "Does not change your level" (slide 2). The friend / teacher line follows slide 7, **and only when `canSeeActivity`** (stats.ts:886) allows it (§6.13).
+- **XP "Level N" leaves:**
+  - `level.ts` is deleted;
+  - `LevelRing` and the `PlayerStrip` level line go (Arcade.tsx:132–170);
+  - Recap `LevelBar` (Recap.tsx:416, called at :254) → `XpLine` "+35 XP · this week 240";
+  - the keys `levelN` / `levelUp` / `levelXp` (strings.ts:20–22, :955–957) go.
+- **League:**
+  - `firstTier` (league.ts:53) is deleted;
+  - `toneturn_league()` places new players at tier 1;
+  - daily peers: §10.2.
+- **Momentum:**
+  - `promotions` = area level-ups of Level ≥ 1;
+  - `levelUpBonus` replaces `promotionBonus` (momentum.ts:162), +100 XP once per area and level;
+  - `WeekGains.rating` (momentum.ts:22, :27, :30; storage/progress.ts:214) is removed.
+- **Where effort shows (§4.4):**
+  - The Effort card reads "Effort · this week" with "Does not change your level".
+  - On the **friend** card the effort line shows only when `canSeeActivity` (stats.ts:886).
+  - The **teacher** line follows TV's own privacy floor (TV N9: the teacher sees no less than a friend, plus the disclosed detail), not this rule (m12).
 
 ---
 
 ## 5. The Path as a level ladder (A+)
 
+### 5.0 Rules
+
 | Rule | Detail |
 |---|---|
-| Sections | Levels 0…top, replacing the band sections (`Section` path.ts:114, `sectionOf` :286, `sections` :271–272, :1752–1758). Header: "Level 3 · ≈ ABRSM 4" via `levelLabel` |
-| Placement of steps | By content tier: `contentTierOf` (technique), `EAR_TIER` (Ear), the level a concept introduces (others) |
+| Sections | Levels 0…top. These replace `Section` (path.ts:114), `sectionOf` (:286) and `sections` (:271–272, :1752–1758). Header "Level 3 · ≈ ABRSM 4" (Ear: no hint until the gate) |
+| Step placement | By content tier: `contentTierOf` (technique), `EAR_TIER` (Ear), the level a concept introduces (others) |
 | Units | Inside one section |
-| "Here:" markers | One per counted area, at its level's section (slide 3); hollow at the placed section. Names via `AxisName` |
-| Past sections (M11) | A section below the lowest counted area's level shows "done" / "הושלם", folded, with "N units" (slide 3) |
-| Sections above | Above the highest marker + 1 they fold into "Levels 5 to 8 · open on the way" / "רמות 5 עד 8 · נפתחות בדרך". No locks |
-| Concept nodes | ✓ = introduced: "introduced" / "הוצג", or "concept" / "מושג" before |
-| Technique nodes | Derived from the level's items (`unitStatus`): new · learning · near · closed; never served |
-| Seal | Every concept ✓, every technique node closed, every other step closed (§5.1), and the checkpoint passed (Ear: the promotion round). The badge and +50 XP stay. "Unit sealed" / "היחידה נחתמה" |
+| Markers | One per counted area at its level's section (slide 3); hollow at the placed section |
+| Past sections | A section below the lowest counted area's level shows "done" / "הושלם", folded |
+| Above | Fold into "Levels 5 to 8 · open on the way" |
+| Concept nodes | "introduced" / "הוצג", or "concept" / "מושג" |
+| Technique nodes | Derived (`unitStatus`): new · learning · near · closed |
 | `rankHold` | Deleted |
 
-### 5.1 Stars and the status of non-technique steps (R6)
+### 5.1 Stars and step status
 
-- `masteryStars` (path.ts:1940–1965) returns **0–3 plus `secured: boolean`**. Its literal `MASTER_STARS` and `4` returns go.
-- `secured`:
-  - **Topic steps:** the existing spaced-accuracy rule (≥ 2 sessions ≥ 3 days apart, recent accuracy ≥ 0.85, path.ts:1956–1958), **without** the `fast` term (EI owner decision 1: speed is never required).
-  - **Vocal ladder steps:** the next vocal level is reached (path.ts:1948–1951).
-- `stepLadder(opened, stars, secured, areaAtTier)` (statusLadder.ts:149) gives:
-  - **new** when not opened;
-  - **learning** when opened with stars < 3;
+- `masteryStars` (path.ts:1940–1965) returns **0–3 plus `secured`**. Its `MASTER_STARS` and literal `4` returns go.
+- **`secured`** (m9):
+  - topic steps: ≥ 2 sessions ≥ 3 days apart, **and** ≥ 5 answers on the step's topic with EWMA accuracy ≥ 0.85, **and** no speed term. This replaces path.ts:1956–1961, whose `!ev || ev.n < 5` branch made it vacuous. It is a spaced-accuracy rule, not a cold test;
+  - vocal steps: the next vocal stage is reached (path.ts:1948–1951).
+- `stepLadder(opened, stars, secured, areaAtTier)` (statusLadder.ts:149):
+  - new when not opened;
+  - learning when stars < 3;
   - **near** at 3★;
-  - **closed** at 3★ **and** either `secured` or the step's area level ≥ the step's tier.
+  - **closed** at 3★ with `secured`, or once the step's area level ≥ the step's tier.
+- `levelStars` (plan.ts:180–193) caps at 3; `LEVEL_MAX_STARS` (plan.ts:219) = 3.
 
-  So Ear "closed" counts keep moving (snapshot status, ProgressOverTime, the TV "items closed", stretch.ts).
-- `levelStars` (plan.ts:180–193) caps at 3. Its `5` / `4` returns go, and `LEVEL_MAX_STARS` (plan.ts:219) becomes 3.
-- **Stale comments rewritten:** App.tsx (the `unitMastery` block near :1848), badges.ts:1120, path.ts:139, :1204, stats.ts:61.
+### 5.2 pathMastery under the cap (R3)
+
+| Reader | v3 rule |
+|---|---|
+| `decorateMastery` (pathMastery.ts:63–92) | `state: 'mastered'` → **`'done'` with `status: 'closed'`**. The silver fade becomes **`stale`**: a *closed* step whose recency (`keyMastery.recency`) < `FADE_BELOW` (≈ 30 days unplayed). It keeps its ✓ and its seal, shows a small "refresh" / "לרענון", and re-enters the strengthen queue |
+| `strengthenDrills` (:216–228) | A technique step stays in the strengthen queue **until every key of its level is closed** (the `keys12` rung, `levelLadder`), or while it is `stale`. All 12 keys keep working (memory: all-12-keys) |
+| `strengthenStep` (:231–240) | A topic step stays until `closed`, or while `stale` |
+| `unitMastery` (:115–122) | §5.3 |
+| `nearMastery` / `leadsTo` / `masteryLine` (:172–205) | count closed steps against the §5.3 seal; copy "One more step and unit {name} is sealed" / "עוד צעד אחד, ויחידה {name} נחתמת" |
+| `missingFor` (:137–170) | Needs: `keys` ("2 more keys at the target tempo"), `checks` ("one more spaced session"), `concept`. **The `need: 'speed'` branch (:170) is deleted** |
+| path.ts:1207, :1210 (`ms >= 5 ? 'mastered'`), :1234, :1971, :1973, :2081; workout2.ts:186; repLibrary.ts:318; App.tsx:1858, :3798; openers.ts:1052; Path.tsx:73–75, :118–120, :355, :433–437, :465, :470, :496, :666, :796 | `'mastered'` leaves `StepState` (path.ts:91). Readers test `'done'` and the step's status |
+| Comments | App.tsx near :1848, badges.ts:1120, path.ts:139, :1204, stats.ts:61 are rewritten |
+
+### 5.3 The seal (m11)
+
+- **Instrument units:** every concept ✓, every technique node closed, every other step closed, and the checkpoint passed.
+- **Ear units:** every concept ✓, every step closed, and the checkpoint. **The checkpoint is the promotion round of the unit's main area** (the area holding most of its steps) **at the unit's section level.** If that area already holds that level or higher, the checkpoint is already met and the unit seals as soon as its steps are done.
+- **Rewards:** "Unit sealed" / "היחידה נחתמה", +50 XP (effort). The seal badge belongs to SPEC-BADGES.
 
 ---
 
-## 6. Screens (slide per screen; areas via `AxisName`, levels via `levelLabel`)
+## 6. Screens (each follows its slide; area names via `AxisName`, levels via `LevelName` and `levelLabel`)
 
 ### 6.1 Overview (Stats.tsx `OverviewV2` :368): slide 2
 
-- **Hero:**
-  - `LevelMark` 64;
-  - "Piano · course level" / "פסנתר · רמת הקורס";
-  - the name and hint;
-  - the bar and the §2.3 line.
+- **Hero:** `LevelMark` 64; "Piano · course level" / "פסנתר · רמת הקורס"; the level name and hint; the bar; the §2.3 line.
 - **Areas card:** §6.2, on every course, voice and Ear included.
-- **Effort card** (§4.4).
+- **Effort card:** §4.
 - **Removed:**
-  - the pp–ff chips and "N points to mf" (Stats.tsx:381–401);
-  - the Ear Elo card (`OverviewView` :500–526);
+  - the pp–ff chips and "points to" (:381–401);
+  - `OverviewView`'s Ear Elo card (:500–526);
   - `EarChordCard` and `DomainTiles` (App.tsx:4358–4359).
 
 ### 6.2 Progress by area (AreaProgress.tsx): slide 2
 
-- **Rows:** `AxisName` + definition; the hint; the level pill; the bar; "Next: <exercise>"; "2 of 3 exercises" / "2 מתוך 3 תרגילים". Never "0 of N": "Next: Level 3 · 3 exercises" / "הבא: רמה 3 · 3 תרגילים".
-- **Status lines:**
+**Rows:**
+- `AxisName` + definition;
+- the hint;
+- `LevelName`;
+- the bar;
+- "Next: <exercise>";
+- "2 of 3 exercises" / "2 מתוך 3 תרגילים".
+
+Never "0 of N": "Next: Level 3 · 3 exercises" / "הבא: רמה 3 · 3 תרגילים".
 
 | State | en | he |
 |---|---|---|
@@ -685,690 +697,1044 @@ One Effort card, "Effort · this week" with "Does not change your level" (slide 
 | opens later | Starts at Level 5 · opens after <AxisName> Level 4 | מתחיל ברמה 5 · נפתח אחרי <AxisName> רמה 4 |
 | band ready | Level 5 ready · one take with the band confirms it | רמה 5 מוכנה · נגינה אחת עם הלהקה מאשרת |
 | band not needed | No band take is needed at this level yet | ברמה הזאת עדיין לא צריך נגינה עם להקה |
-| cold checks (B) | More cold checks at this level | עוד בדיקות קרות ברמה הזאת |
+| cold checks (Stage B) | More cold checks at this level | עוד בדיקות קרות ברמה הזאת |
 | new exercise | A new exercise was added at this level | נוסף תרגיל חדש ברמה הזאת |
-| current form (expanded, Stage B; Time and Improvisation in Stage A too) | Current form: Level 2 | הכושר הנוכחי: רמה 2 |
+| current form (expanded; Stage B, and Time and Improvisation in Stage A too) | Current form: Level 2 | הכושר הנוכחי: רמה 2 |
 | top | Level 8 · the top of the scale | רמה 8 · ראש הסולם |
+| Ear ready (§3.5) | Level 3 ready · a short check is next | רמה 3 מוכנה · בדיקה קצרה בהמשך |
 
-- **Stage A expanded row (M13):** the facts ("4 exercises · 2 passed · 1 near the target · ♩96"), "What fed this area" and "Plays in". No current-form line, except Time and Improvisation.
-- **Empty card copy** (AreaProgress.tsx:89): "After your first exercise, each area shows its level and the way to the next one here." / "אחרי התרגיל הראשון יופיעו כאן הרמה והדרך לרמה הבאה בכל תחום."
+**Facts line:** "4 exercises · 2 passed · 1 near the target · ♩96" / "‏4 תרגילים · 2 עברו · 1 קרוב ליעד · ♩96".
+
+**Stage A expanded row (M13):** facts, "What fed this area" and "Plays in". No current-form line, except Time and Improvisation.
+
+Empty copy (:89): "After your first exercise, each area shows its level and the way to the next one here." / "אחרי התרגיל הראשון יופיעו כאן הרמה והדרך לרמה הבאה בכל תחום."
 
 ### 6.3 Over time (ProgressOverTime.tsx)
 
-- The status ladder reads learning → near → closed (:212, :219, :306, :370–377).
-- **"Levels over time"** per area, as step lines from `ax:<course>:log:level`, **including Ear**. It replaces the Elo card "Level, by area" (:396–411, fed by `Snapshot.level`), and the teacher's read-only view shows the same.
-- The "By ear and reading" card (:432–440) becomes "<AxisName By ear> and <AxisName Sight-reading>".
-- The area series (:331–332) and the Improvisation card title (:508) use `AxisName`.
-- Channel labels follow §2.7.1.
-- `TrendDetail` leaves the UI (Stats.tsx:563, SkillMap.tsx:206).
+- Status ladder: learning → near → closed (:212, :219, :306, :370–377).
+- **"Levels over time"** per area, including Ear, replaces "Level, by area" / "From the rating in each area" (:396–411, `Snapshot.level`).
+- The "By ear and reading" card (:432–440) shows `AxisName` By ear and Sight-reading.
+- Series (:331–332) and the Improvisation title (:508) use `AxisName`.
+- Channels use `channelLabel`.
 
-### 6.4 CourseLevels and Profile (CourseLevels.tsx; Profile.tsx:425): slide 7
+### 6.4 CourseLevels and Profile: slide 7
 
-- Chip: `LevelMark` 22 + "Piano · Level 2" / "פסנתר · רמה 2", or "First steps".
+- Chip: `LevelMark` 22 + "Piano · Level 2".
 - aria (CourseLevels.tsx:28): "Your level in each course" / "הרמה בכל קורס".
 
-### 6.5 Skill map (SkillMap.tsx `CourseSectionsMap` :440 and the Ear map): slide 4
+### 6.5 Skill map: slide 4
 
-- Rings 1…top; rim = top.
-- Value = (level + min(into, 0.9)) / top, below the rim until the top level (the Ear radar is capped; R1 v1).
-- The dashed course ring and its key: "Course level 2 · Rim = Level 8".
-- v7 axes for every course, Ear included.
-- Hollow points: placed, band-ready, provisional.
+- **Rings:** Levels 1…top; the rim is the top ring (Level 8; voice Level 7).
+- **Value:** (level + min(into, 0.9)) / top, below the rim until the top level. This also caps the Ear radar, which today can reach 1.0 (Stats.tsx:446).
+- **The dashed course ring:** light #b4530a, dark #ffd43b. Key: "Course level 2 · Rim = Level 8" / "רמת הקורס 2 · השפה = רמה 8".
+- **Axes:** v7 axes for every course, Ear included (Melody, Harmony, Rhythm, Sight-reading, Theory, + Improvisation).
+- **Hollow points:** placed, band-ready, provisional.
+- **The list** under the radar: `AxisName` + `LevelName` per row.
+- **SkillMap.tsx:83–93** (the per-section row facts) → `LEVEL_WORDS`:
+  - "No stages in this course yet" / "עוד אין שלבים בקורס הזה";
+  - "{n} stages closed";
+  - "{a} of {b} stages in progress";
+  - "{n} stages · not started yet".
 - **Removed:**
   - `EarChordCard` (:415–432);
-  - the band words and Elo in rows (:191, :352);
+  - the band and Elo row text (:191, :352);
   - `TrendDetail` (:206).
 
-### 6.6 Path (Path.tsx): slide 3
+### 6.6 Path: slide 3
 
-- §5. **Copy:**
-  - "Level 3 · ≈ ABRSM 4" / "רמה 3 · ≈ ABRSM 4";
-  - "First steps" / "צעדים ראשונים";
-  - "Here: …" / "כאן: …";
-  - "Levels 5 to 8 · open on the way";
-  - "done" / "הושלם";
-  - "3 left" / "נשארו 3";
-  - tags: new · learning · near · closed · introduced · concept.
-- **Replaced:**
-  - `tx.section` (:50, :95);
-  - `SECTIONS` (:130);
-  - later sections (:706–712);
-  - "later: one level deeper" (:52, :97) → "The same ten themes come back, one stage deeper." / "אותם עשרה נושאים חוזרים, שלב אחד עמוק יותר.";
-  - "Mastered", "נשלטו", "היחידה נשלטת", "promo: Rank up" (:75–76, :118–120, :796) → "Sealed", "נחתמו {m}/{n}", "היחידה נחתמה"; `promo` deleted.
+- §5.
+- **Copy:**
+
+  | Item | en | he |
+  |---|---|---|
+  | Section header | Level 3 · ≈ ABRSM 4 | רמה 3 · ≈ ABRSM 4 |
+  | First section | First steps | צעדים ראשונים |
+  | Marker | Here: … | כאן: … |
+  | Folded sections | Levels 5 to 8 · open on the way | רמות 5 עד 8 · נפתחות בדרך |
+  | Past section | done | הושלם |
+  | Unit count | 3 left | נשארו 3 |
+  | Node tags | new · learning · near · closed · introduced · concept | חדש · בלמידה · קרוב · נסגר · הוצג · מושג |
+- **Retired:** `tx.section` (Path.tsx:50, :95), `SECTIONS` (:130), the later-sections block (:706–712).
+- Path.tsx:52 / :97 "one level deeper" → "one stage deeper" / "שלב אחד עמוק יותר".
+- "Mastered" and "נשלט" go (§5.2).
 
 ### 6.7 Today
 
-- One line when an area is ≤ 1 exercise from its next level: "<AxisName> · 1 exercise to Level 3" / "<AxisName> · תרגיל אחד לרמה 3".
-- League "Place 4" (TodayCards.tsx:166, `sx.place`).
+- "<AxisName> · 1 exercise to Level 3" / "<AxisName> · תרגיל אחד לרמה 3".
+- League "Place 4" (TodayCards.tsx:166).
 
 ### 6.8 Recap and lesson end
 
-- `XpLine` replaces `LevelBar`. `RatingCard` (Recap.tsx:10, :269; Lesson.tsx:233; Rating.tsx) is deleted.
-- In its place: the moment (§6.11), or "Harmony · 2 of 3 topics toward Level 3" / "<AxisName> · ‏2 מתוך 3 נושאים לקראת רמה 3", or nothing.
+- `XpLine`.
+- `RatingCard` (Recap.tsx:10, :269; Lesson.tsx:233) is deleted.
+- The moment, or one area line.
 - `practiceNoRating` (strings.ts:451, :1385) → "Practice — not counted toward your level" / "תרגול — לא נספר לרמה".
 
 ### 6.9 SessionEnd
 
-- Milestone `levelUp` (rank 95, big) shows "<AxisName> · Level 3". The Level 0 line: "<AxisName> · First steps reached" / "<AxisName> · הגעתם לצעדים ראשונים" (D5).
-- Momentum: "2 level-ups this week" / "‏2 עליות רמה השבוע".
+- Milestone `levelUp`.
+- Level 0 line: "<AxisName> · First steps reached".
+- Course Level 0 line: "Piano course · First steps".
+- "2 level-ups this week".
 
 ### 6.10 End of a take: slide 5
 
 - Header chip "<AxisName> · Level 3".
-- The verdicts stay clean · almost · not yet.
-- A level-up during a run is queued to the block or session end.
+- Verdicts unchanged.
+- Level-ups are queued.
 
-### 6.11 The level-up moment (LevelUp.tsx): slide 6
+### 6.11 The level-up moment: slide 6
 
 | Part | Rule |
 |---|---|
-| Trigger | `LevelUp` of Level ≥ 1 (§2.8). Shown at the end of a block or session, after a lesson, or after a save outside a session; never during a take, a count-in or a coach run (`useCoachQuiet`) |
+| Trigger | A `LevelUp` to Level ≥ 1 (§2.8). Shown at the end of a block or session, after a lesson, or after a save outside a session. Never during a take, a count-in or a coach run (`useCoachQuiet`) |
 | Several | The highest first; "Also: <AxisName> · Level 3" / "וגם: <AxisName> · רמה 3"; a course line "Piano course level is now Level 3" / "רמת קורס הפסנתר עכשיו רמה 3" |
-| Medal | `LevelMark` 168: paper sheets, numeral, ring closing. ≤ 1.2 s; reduced motion → static. No confetti, no emoji |
-| Text | Kicker "<AxisName> · Piano" / "<AxisName> · פסנתר". Title "You reached Level 3" / **"עליתם לרמה 3"** (D6). Line "About the standard of ABRSM 4. Here is what it took:" / "בערך בגובה ABRSM 4. ככה זה נראה בנגינה:" (Ear: "Covers the aural content of ABRSM 4" / "מכסה את תוכן השמיעה של ABRSM 4") |
-| Facts | Three from `rests` |
+| Medal | `LevelMark` 168: paper sheets stack in, the numeral (lemon on a tangerine edge), a ring closes. ≤ 1.2 s; reduced motion is static. No confetti, no emoji |
+| Text | Kicker "<AxisName> · Piano" / "<AxisName> · פסנתר"; title from `LEVEL_WORDS.reached`: "You reached Level 3" / "עליתם לרמה 3"; line "About the standard of ABRSM 4. Here is what it took:" / "בערך בגובה ABRSM 4. ככה זה נראה בנגינה:". The Ear line is hidden until the reliability gate |
+| Facts | Three, from `rests` (exercise · ♩ or keys) |
 | Next | "Next: Level 4 · <exercise>" / "הבא: רמה 4 · <…>" |
 | Action | "Continue" / "המשך" |
-| XP / Momentum | Written with the `LevelUp`, not when the moment is seen |
-| Overlay | Uses the same overlay host as `BadgeUnlock` (kept, §6.12). The rank variant inside `BadgeUnlock` (:24–25, :160–190) goes |
+| XP / Momentum | Written with the `LevelUp`, not when it is seen |
+| Host | Shared with SPEC-BADGES's unlock card. One card per session; a level-up leads, and a badge becomes one line "Also: <badge>" |
 
-### 6.12 Badges: the system stays (P10)
+### 6.12 Badges: defer to SPEC-BADGES (P10)
 
-**What stays:**
-- the badge shelf (Badges.tsx, Stats.tsx `AwardsView`, `TrophyCase`);
-- the unlock overlay (`BadgeUnlock`, for badges);
-- the share cards;
-- the badge engine (badges.ts, gameBadges.ts, achievements.ts);
-- every badge family not listed below.
+**The badge system stays.** Shelf, unlock card, sharing and engine are specified by **docs/SPEC-BADGES.md**, which supersedes ANALYSIS-BADGES and the badge rows of v1 and v2. This spec only:
 
-**Nothing in this spec removes the shelf or the overlay.**
+1. **Removes the rank-based badges in the same phase as SPEC-BADGES lands its catalogue**, so the shelf never shrinks. The rank-based badges are:
+   - `areaBadges` (badges.ts:195);
+   - `SKILL_LEVELS` (:217–224, :287ff);
+   - `grand-tour`, `renaissance`, `hall-of-fame` (:1146–1148);
+   - `rankedAreas` (:1084);
+   - achievements `area-level` / `overall` (achievements.ts:74, :102, :104);
+   - the shelf's "Area ranks" (Badges.tsx:34, :40, :55–90).
+2. **Fixes the vocabulary SPEC-BADGES must use:**
+   - `levelLabel`, `stageLabel` and `AxisName`;
+   - no metal, "Master" or "Grade" (G2);
+   - tiers I–IV;
+   - game badges at **Stage 3 · 5 · 6** (SPEC-BADGES numbering: Stage n = game tier index n, pp = Stage 1 … ff = Stage 6). v2's "Stage 4 / 5 / 6" mapping is withdrawn.
+3. **Resolves the round-2 conflicts (m14):**
 
-**What leaves** (rank-based only):
-- `areaBadges` (badges.ts:195);
-- `SKILL_LEVELS` (:217–224, :287ff);
-- `grand-tour`, `renaissance`, `hall-of-fame` (:1146–1148);
-- `rankedAreas` (:1084);
-- the achievements `area-level` / `overall` (achievements.ts:74, :102, :104);
-- the shelf's "Area ranks" section (Badges.tsx:34, :40, :55–90).
+   | Conflict | Resolution |
+   |---|---|
+   | Level 0 "new skill" | SPEC-BADGES's L-family "first skill" badge appears as a **badge** card, not a level-up moment, and earns no XP (P10: no badge XP). D5 holds |
+   | Placed levels and jumps | Badges never come from placement. A measured jump awards the badges for every level passed through. The two rules are consistent, because a jump comes from measured passes or a passed round |
+   | Level-up XP | +100 stays with the level-up event, not the badge |
+   | Game stages | SPEC-BADGES's Stage 3 · 5 · 6 governs |
+4. **Renames these titles and descriptions** (the existing generated families retire under SPEC-BADGES; if any survives, it uses these names):
 
-**Renamed:**
-- Game badges: `tier-first`, `tier-mf/f/ff` and `tierc:<c>:<t>` (badges.ts:1087–1100) → "First stage cleared", "Stage 4 / 5 / 6 in any game", "<Course> games · Stage 5 / 6". gameBadges.ts:110 "clear mf" → "clear Stage 4".
-- Metal-free titles (D4):
-
-| From | To |
-|---|---|
-| "Gold Star" | "North Star" |
-| "Master Seal" | "Wax Seal" |
-| "Golden Key" | "Skeleton Key" (badges.ts:313–322) |
-| "Golden Ear", "Golden Throat", "Golden Fader", "Studio Golden Ears" | "Clear Ear", "Open Throat", "Steady Fader", "Studio Ears" (badges.ts:184, :187, :190, :281) |
-| "Harmony Master", "Voice-Leading Master", "Master of Keys" | "Harmony Builder", "Voice-Leading Guide", "All-Keys Traveller" (:596, :624, :657) |
-| "Grade 8 Quick Study" | "Quick Study, Top Set" (:671) |
-| "Bass Riffs Through Grade 3 / 5" | "Bass Riffs, Sets 1–3 / 1–5" (:821) |
-| "Unit Mastered", "Five / Twenty Units Mastered" | "Unit Sealed", "Five / Twenty Units Sealed" / "יחידה נחתמה" (:1122–1124) |
-| `sub: 'Mastered' / 'נכבש!'` | "Secured" / "מבוסס" (:37) |
-| "Golden Trio" | "Top Trio" (:1169) |
-
-  Each he title is renamed in the same commit. The badge analysis may refine every title.
-- `BadgeTone` = `tone1` … `tone5`, `top`, replacing `RankTier` (ranks.ts:35) in `levelTone` (badges.ts:701), `TIER_TONE` (badges.ts:1087) and gameBadges.ts:74.
-- Award tiers (Stats.tsx:161, :220–232) and the monthly challenge tiers (Badges.tsx:44–48) show **I · II · III · IV** (D4).
-
-**Placeholder: per-Level badges and the enriched catalogue.** **To be specified in docs/ANALYSIS-BADGES.md and the badge spec that follows it.** That covers persistence, firsts (hands together, contrary motion…), tempo rises, new skills, and per-Level badges (`level:<course>:<area>:<n>`, `courselevel:<course>:<n>`). This spec fixes only the constraints:
-1. A badge never names a retired scale or word (G2).
-2. A level badge reads `levelLabel` and `AxisName`.
-3. Level badges are awarded for every level passed through, including jumps (§2.8).
-4. The rank badges above are removed in the same phase their replacements land (phase 5), so the shelf never shrinks without the new families.
+   | From | To |
+   |---|---|
+   | "Gold Star", "Master Seal", "Golden Key" (badges.ts:313–322) | "North Star", "Wax Seal", "Skeleton Key" |
+   | SUB_HONOURS desc `Master "…"` (:333) | `Secure "…": 85 % over at least 20 answers` |
+   | "Diminished Mastery" (:583) | "Diminished, Inside Out" |
+   | "Golden Ear", "Golden Throat", "Golden Fader", "Studio Golden Ears" (:184, :187, :190, :281) | "Clear Ear", "Open Throat", "Steady Fader", "Studio Ears" |
+   | "Harmony Master", "Voice-Leading Master", "Master of Keys" (:596, :624, :657) | "Harmony Builder", "Voice-Leading Guide", "All-Keys Traveller" |
+   | "Grade 8 Quick Study" (:671) | "Quick Study, Top Set" |
+   | "Bass Riffs Through Grade 3 / 5" (:821) | "Bass Riffs, Sets 1–3 / 1–5" |
+   | "Unit Mastered", "Five / Twenty Units Mastered" (:1122–1124) | "Unit Sealed", … |
+   | `sub` "Mastered" / "נכבש!" (:37) | "Secured" / "מבוסס" |
+   | "Golden Trio" (:1169), "season:gold-rush" art keys (art-badge.ts:175, BadgeArt.tsx:1818) | "Top Trio", `season:top-rush` |
+   | "Every Bass Level", "reach level N of M", "pass k of its n levels", "Every capstone level", "Every bass level that covers…", "sight-singing level 5", "First Level" (:810, :842, :860, :873, :909, :934, :941, :1000, :1090) | Stage wording via `LEVEL_WORDS` |
+   | `TIER_TONE` (:1087), `levelTone` (:701), gameBadges.ts:74–77, `BIG_TONES` (socialRound.ts:76), BadgeUnlock.tsx:126 metal order | `BadgeTone` tone1…tone5, top |
 
 ### 6.13 Community, Friends, Compare: slide 7
 
 | Element | Rule |
 |---|---|
-| Friend card | `LevelMark` 48 + "Piano · course level" + name + hint + "7 of 8 areas" (§2.3); an area grid (`AxisName`, level, bar from `AreaRec.i`); "Moved up this week: <AxisName> to Level 3" from `AreaRec.u` within the week; Cheer / Challenge |
-| Effort line | Only when `canSeeActivity(share)`; with the default `'levels'`, the line is not shown (R8) |
+| Friend card | `LevelMark` 48 + "Piano · course level" + name + hint + "7 of 8 areas". An area grid (`AxisName`, level, bar from `AreaRec.i`); "Moved up this week: <AxisName> to Level 3" from `AreaRec.u`; Cheer / Challenge |
+| Effort line | Only when `canSeeActivity(share)`. Under the default `'levels'` it is hidden |
 | Course friends | Sorted by `.l`; header "Level in Piano" / "הרמה בפסנתר" (Friends.tsx:352); note "Friends' course levels appear once they update the app." / "רמות הקורס של החברים יופיעו אחרי שהם יעדכנו את האפליקציה." (:357) |
-| Sort | XP only; the "Rating" sort and `RatingBadge` go (Friends.tsx:68–69, :203–241) |
-| Compare | Course and area levels from `.a`. `mySummary` (Compare.tsx:76–84), `CX.overall` (:41), `CX.byLevel` (:67, :327) → "Level" via `LEVEL_WORDS` on course levels, `CX.noFriends` (:68, :235) → "No friends yet." only, `RankCrest` (:358) |
-| Online, Tournament | `RatingBadge` (Online.tsx:229, :297; Tournament.tsx:190) removed |
-| Feed | `rank` rows retired. `level` = `{course, area?, level:number}`, rendered "moved up to Level 3 in Piano" / "עלו לרמה 3 בפסנתר". **Rows whose `level` is not a number render nothing** (R3). `LEVEL_ORDER` (socialRound.ts:92) and the pp–ff diff in `milestonePosts` (:104–110) become numeric |
-| Encore phrase posts | "grade 7" / "דרגה 7" (socialRound.ts:165–169; posted by encore/EncoreRun.tsx:164) → the hint "≈ ABRSM 7" |
-| Empty feed | "No news yet. Levels, badges, standards and streaks you and your friends reach show up here." (Community.tsx:163) |
-| Settings share | SettingsScreen.tsx:1493 "(levels, badges, streaks)" / "(רמות, תגים, רצפים)"; :149 names via `LEVEL_WORDS` |
-| Challenge | Community.tsx:449 "…the same game at the same stage." |
-| Monthly challenge | Moves to `engine/challenges.ts`, keyed by axes, I · II · III tiers |
+| Sort | XP only. The "Rating" sort and `RatingBadge` are removed (Friends.tsx:68–69, :203–241) |
+| Compare | Course and area levels from `.a`; `mySummary`, `CX.overall`, `CX.byLevel` and `RankCrest` are removed; `CX.noFriends` → "No friends yet." |
+| Online, Tournament | `RatingBadge` removed (Online.tsx:229, :297; Tournament.tsx:190) |
+| Feed | `rank` rows are retired. `level` = `{course, area?, level: number}` → "moved up to Level 3 in Piano" / "עלו לרמה 3 בפסנתר". Rows with a non-number `level` render nothing. `LEVEL_ORDER` (socialRound.ts:92) and `milestonePosts` (:104–110) become numeric |
+| Encore posts | "grade 7" (socialRound.ts:165–169; encore/EncoreRun.tsx:164) → the hint |
+| Monthly challenge | → `challenges.ts`, keyed by axis, I · II · III |
 
-### 6.14 Teacher view (TV v7): slide 7
+Copy changes:
+- Community.tsx:163 → "No news yet. Levels, badges, standards and streaks you and your friends reach show up here.";
+- Community.tsx:449 → "same game at the same stage";
+- SettingsScreen.tsx:1493 → "(levels, badges, streaks)" / "(רמות, תגים, רצפים)".
 
-TV reads the course level from `course_levels` v2 `.l` and per-area `AreaRec` from `axes` (A-TV-1), using `levelLabel` and `AxisName`. Classes.tsx:258, :274 (rating column) go. TeacherLoop.tsx:46–57 assign labels: "Stage" / "שלב", "topic stage" / "שלב בנושא", "technique stage" / "שלב בטכניקה". Classes.tsx:500 "רמת דרישה" → "קפדנות".
+### 6.14 Teacher view
+
+- TV reads `course_levels` v2 and `axes` = `AreaRec` (A-TV-1).
+- TeacherLoop.tsx:45–57 → "Topic stage" / "שלב בנושא", "Technique stage" / "שלב בטכניקה", "Stage" / "שלב".
+- TeacherLoop.tsx:701 "Mastered this month" → "Closed this month" / "נסגר החודש".
+- Classes.tsx:258, :274 (the rating column) and :500 ("רמת דרישה" → "קפדנות") change.
 
 ### 6.15 Onboarding and placement
 
-| Text | en | he |
+| Situation | en | he |
 |---|---|---|
-| after placement | You start at Level 3 in <AxisName>. Your level is confirmed as you play. | אתם מתחילים ברמה 3 ב־<AxisName>. הרמה מתאשרת תוך כדי נגינה. |
-| beginner | You start at First steps. | אתם מתחילים בצעדים ראשונים. |
+| After placement | You start at Level 3 in <AxisName>. Your level is confirmed as you play. | אתם מתחילים ברמה 3 ב־<AxisName>. הרמה מתאשרת תוך כדי נגינה. |
+| Beginner | You start at First steps. | אתם מתחילים בצעדים ראשונים. |
 
-"Find my level", "Level test" and "at your level" come from `LEVEL_WORDS`. The coach's "Found your level: <title>" (coach.ts:510, :516) and "That's your level now." (coachPhrases.ts:45) name a content start, so they become "Found your starting point: <title>" / "מצאנו נקודת התחלה: <title>" and "That's your starting point now." / "מכאן ממשיכים.".
+- "Find my level", "Level test" and "at your level" come from `LEVEL_WORDS`. Placement never shows as a reached level.
+- `coach.ts:510`, `:516` "Found your level: <title>" / "מצאנו את הרמה" → "Found your starting point: <title>" / "מצאנו נקודת התחלה: <title>".
+- coachPhrases.ts:45 → "That's your starting point now." / "מכאן ממשיכים.".
+- Drills.tsx:222, :236, :3211, :3224 ("Your technique level is set" / "רמת הטכניקה שלך נקבעה") → "Your starting levels are set" / "רמות ההתחלה שלכם נקבעו" (`LEVEL_WORDS`: placement is a skill level).
+- Path.tsx:573 "sets your starting level in each technique family" → "…in each technique area".
+- VoiceLevelTest.tsx:26 → "Every area starts at First steps — the right place to begin."; :27 'level {n}' → `stageLabel`.
 
 ### 6.16 Level test results
 
-SM §8.4 headers via `AxisName`, "<AxisName> · Placed: Level 3". levelTest.ts:33–34 strand names: "Accompaniment", "Sight-reading".
+SM §8.4 headers, "<AxisName> · Placed: Level 3".
 
-### 6.17 Games, Groove-off, Encore, practice hubs (D1)
+### 6.17 Stage, Round and difficulty words (D1, D7)
 
-- **Drill families:**
-  - Drills.tsx:211 / :225 `level` and :1126 → "Stage 3 / 12" / "שלב 3 / 12";
-  - Drills.tsx:1432 "level tempo" and ladder.ts:172 "Level tempo reached" → "target tempo" / "טמפו היעד";
-  - PracticeKeys.tsx:406 en → "Stage {n} of {m}".
-- **Vocal levels:** `vocalLevel`, `vocalLevelPassed`, `vocalLocked` (strings.ts:845, :861, :1779, :1782, :1795) → "Stage {n}", "Stage passed!" / "עברתם את השלב!", "צריך לעבור את השלב הקודם"; Tools.tsx:92; Stats.tsx:191–192 "Pass {v} vocal stages"; strings.ts:1731.
-- **Games:**
-  - the `level` labels in gamesText.ts:5–6, CaseShell.tsx:73, CompCaller.tsx:78, GameBoard.tsx:21, KitRead.tsx:40, ReharmSpot.tsx:59, :90, RunCatcher.tsx:51, SingInterval.tsx:42, TranscribeRace.tsx:48, :77, VoicingSprint.tsx:45, TierChips.tsx:14–17, ImprovRules.tsx:14–15, LickTrainer.tsx:74, TranscribeCoach.tsx:28 → "Stage";
-  - MelodyPuzzle.tsx:61, :91 → "Start stage", "Stage reached";
-  - Highway.tsx:185 → "Rhythm stage";
-  - GrooveOff.tsx:29 → "Your drum stage" / "השלב שלכם בתופים";
-  - GrooveTrainer.tsx:22–23 → "Stage test" / "מבחן שלב";
-  - Rush.tsx:95, :102 → "Round", "Round reached"; Rush :106 and Flight.tsx:190, :192 → "Round up!" / "עליתם סבב!";
-  - PeakHunter.tsx:61 → "Stage";
-  - quests.ts:70–71 → "stage";
-  - badges.ts:1090 "First Level" → "First stage cleared";
-  - drumGames.ts:411 → "rise with each stage";
-  - the 24 `dyn` sites (v1 §8.2) → `stageLabel`;
-  - App.tsx:5499–5504 toast "Stage 3 cleared — Stage 4 opens" / "עברתם את שלב 3 — נפתח שלב 4".
-- **Daily bands** (gameTiers.ts:1359 `BAND_NAMES`, Tournament.tsx:128–131): "Stages 1–2 · 3–4 · 5–6" / "שלבים 1–2 · 3–4 · 5–6", aria "Stages" / "שלבים". The server key `band` stays ('soft' / 'mid' / 'loud').
-- **Encore:**
-  - Challenge.tsx:450, :715 (`data-level` → `data-stage`), :805, :863, :1133 → "Stage";
-  - LickShare.tsx:53 and studio/shareCard.tsx:81 → "Stage";
-  - the phrase stages (phrase.ts:574);
-  - `DiffBadge` (bits.tsx:85–89) → the hint only ("≈ ABRSM 7"), no number;
-  - Encore.tsx:1005, :1147, :1489 callers;
-  - the sort "Rank" / "דרגה" (:1463) → "Progress" / "התקדמות";
-  - Challenge.tsx:764 "Ranked by" → "Ordered by".
-- **TrueFalse fact picker:** `tfLevelLabel` (strings.ts:417, :1351) → "Stage".
-- **Arcade hubs:** :763 "By type, topic and stage"; :823, :831 "stage by stage"; partner/Depth.tsx:236 "Stages per instrument".
-- **Workout:** Workout.tsx:64 "The family's stages at your level".
-- **Lesson prose** (content/mini):
-  - voice.ts:77, :163, :253, :428 "Level two / three / five / top levels" → "Stage two …";
-  - path.ts:1095, progGames.ts:108, reharmColor.ts:473, rhythm.ts:725, soloRules.ts:115, :141 "level" → "stage";
-  - jazz.ts:1265 "7 levels" → "7 stages";
-  - harris2.ts:310 "The guitar levels" → "The guitar stages";
-  - badges.ts:810, :842, :909, :941, :1000 "reach level N of M" / "Every Bass Level" / "sight-singing level 5" → "stage".
+**Every line in Appendix S.1 class ST** becomes Stage / Round wording via `LEVEL_WORDS`. The visible ones, called out:
+- SkillMap.tsx:83–93; ImprovLevelPage.tsx:57 ("Improvise · stage N"); ImprovStudio.tsx:59, :477, :716; PracticeKeys.tsx:406, :433; Highway.tsx:162, :172, :183, :185;
+- voiceCourseText.ts:10, :11, :38, :41, :42;
+- VoicingSprint.tsx:31, :45; WhichBrother.tsx:219; BhInTime.tsx:43, :65, :74, :96; CompCaller.tsx:56, :78;
+- Rush.tsx:79 ("Start at round"), :95, :102, :106 (Round); Flight.tsx:192 (Round);
+- GameBoard.tsx:21, :25; Games.tsx:47–48; TierChips.tsx:14–17; GrooveOff.tsx:29–30; GrooveTrainer.tsx:22–23 ("Stage test" / "מבחן שלב");
+- strings.ts:395 / :1329 `tfHint` ("Choose topics and how hard", D7), :415 / :1349, :797, :845, :848, :861, :931, :1351, :1731, :1779, :1782, :1795, :1865;
+- repertoire.ts:454 "Technique stage" / "שלב טכניקה";
+- topicsWritten.ts:359 "Rhythm set R{r}" / "מקצבים, סט R{r}";
+- Plans.tsx:18 "every topic and stage";
+- partner/Depth.tsx:197, :236, :260;
+- Arcade.tsx:763, :823, :831;
+- Tools.tsx:104;
+- Workout.tsx:64, :147;
+- encore/Challenge.tsx:450, :715 (`data-level` → `data-stage`), :805, :863, :1133; LickShare.tsx:53; studio/shareCard.tsx:81;
+- badges.ts (§6.12);
+- quests.ts:70–71;
+- game/content.ts:251 "everyone on your puzzle this week. Solved on the first try.";
+- drumGames.ts:411 ("rise with each stage");
+- ladder.ts:185 "Target tempo reached" / "טמפו היעד הושג";
+- Drills.tsx:225, :1149, :1387, :1432, :3100;
+- every lesson-prose line of class ST in content/mini (Appendix S.1).
+
+**Difficulty (class DF):**
+- strings.ts:611 / :1545 `placementLines` → "let's make it harder" / "בואו נקשה קצת", "Too easy? Skipping ahead." / "קל מדי? מדלגים קדימה.", "Two steps at once — you're on fire!" / "שתי קפיצות בבת אחת — אתם בוערים!", "That one was tough — let's try this one again." / "זה היה קשה — בואו ננסה שוב.";
+- voice.ts:948 "and how hard" / "ורמת קושי" → "וקושי";
+- firstStepsMore.ts:173 "at a level that feels slightly easy" → "with music that feels slightly easy" / "עם מוזיקה שמרגישה קצת קלה".
 
 ### 6.18 Insights
 
 - The Ear Index card (Insights.tsx:35, :43, :68–70, :103–110) and the number on the entry (App.tsx:4328) go.
-- An "Ear areas" card (`AxisName` + level) is added for Ear.
-- PracticeDiary's skill plateau line `ratingLine` (PracticeDiary.tsx:103, :348) → "Flat for 3 weeks · <skill>" with no number.
+- An "Ear areas" card (`AxisName` + level) is added.
+- PracticeDiary `ratingLine` (:103, :348) → "Flat for 3 weeks · <skill>" / "ללא שיפור 3 שבועות · <skill>", with no number.
 
 ---
 
 ## 7. Internal keys that stay
 
-| Thing | Internal key (unchanged) | Display |
+| Thing | Key | Display |
 |---|---|---|
-| Touch drills | `Dyn` (touch.ts) | pp…ff, inside `data-touch` |
-| Drum notation dynamics | `dn-dyn` (DrumViews.tsx:426) | pp…ff, inside `data-notation` |
-| Game tiers | 'pp'…'ff' in saves, `toneturn_game_*` boards, `compete.ts`; the type is renamed `GameStageKey` (95 files, mechanical) | "Stage 1–6" |
-| Daily bands | 'soft' / 'mid' / 'loud' (server `band`) | "Stages 1–2 …" |
-| Encore phrase | `PHRASE_STAGES` 0–6 | §6.17 |
-| Groove-off | `stage` 1–6 | §6.17 |
-| Take verdict | 'almost' | "Almost" |
-| Item status | 'almost' → **'near'**; snapshots read `almost` through an alias and write `near` (snapshot.ts:97, :380; progressSeries.ts:160, :210) | "near" |
+| Touch drills | `Dyn` | pp…ff inside `[data-touch]` |
+| Drum notation | `dn-dyn` | pp…ff inside `[data-notation]` |
+| Game tiers | 'pp'…'ff' in saves, boards, compete.ts; type `GameStageKey` (95 files) | Stage 1–6 |
+| Daily bands | 'soft' / 'mid' / 'loud' | "Stages 1–2 · 3–4 · 5–6" |
+| Encore phrase | `PHRASE_STAGES` 0–6 | Stage words |
+| Groove-off | `stage` 1–6 | Stage |
+| Verdict | 'almost' | "Almost" |
+| Item status | 'almost' → 'near' (snapshot alias) | "near" |
+| Path state | 'mastered' → removed (`status: 'closed'`) | — |
+| Puzzle medal | `Medal` 'gold' / 'silver' (adaptive.ts:346, compete.ts:106, server) | "Solved first try" / "נפתר בניסיון הראשון", "Solved" / "נפתר" |
+| Profile frame | `frame-gold` (streak.ts:13), `frameNames.gold` (strings.ts:656, :1590) | allowed: a cosmetic colour (G2-a allow-list) |
 
 ---
 
-## 8. Retirement inventory
+## 8. Retirement inventory (all of it, in this document)
 
-**How it was built.** Rows come from the Appendix S scans on HEAD 9285313b. Each scan's raw hits were classified by hand. **Phase 0 lands the guards in report mode, which prints the live list on every run** (§9), so the build works from the guard's output, not from this table alone.
+How to read it:
+- **§8.1–§8.5** are v1's tables, re-inlined, with every correction applied.
+- **§8.6–§8.10** are the later additions, given in full here.
+- **Appendix S** holds the scan definitions and the classified line lists. In phase 0, the guards' report-mode output is committed as `docs/research/progress-model-baseline.md`; that file is the build's checklist and must match Appendix S.
 
-**Size:** v1's 135 rows (≈ 260 symbols), plus v2's ≈ 190 new rows (§8.6–§8.10), ≈ 325 rows in all.
+**Size:** §8.1–8.5 ≈ 140 rows (≈ 270 symbols); §8.6–8.10 ≈ 200 rows; Appendix S.1 358 lines; S.2 categories 485 raw lines (most are code ids, verbs or scale degrees, classified by rule).
 
-### 8.1–8.5
+### 8.1 Engine
 
-v1's tables stand, with these corrections:
-- **§8.1:**
-  - `TIER_TONE` is badges.ts:1087, not gameBadges.ts (gameBadges.ts:74 is `TIERS`);
-  - `stepLadder` (statusLadder.ts:149) is rewritten (§5.1);
-  - `masteryStars` literal returns (path.ts:1950–1959);
-  - `levelStars` (plan.ts:187–188);
-  - `courseLevel` → `courseLevelOf` (new).
-- **§8.2:**
-  - Recap.tsx:10, :269 `RatingCard`;
-  - BadgeUnlock keeps its badge part; only :24–25 and :160–190 (rank) go;
-  - the M1 line fixes (`RADAR_FAMILIES` Stats.tsx:479, `ap-rank` AreaProgress.tsx:41, `RankShield` BadgeUnlock.tsx:185, GameBoard `dyn` :99, `CX.byLevel` :67 / :327, `CX.noFriends` :68 / :235, `reportRating` App.tsx:539, Insights "Ear Index" :35 / :43, TodayCards place :166, `tierOfRating` tiers.ts:47).
-- **§8.4:** `--tier-*` also lives in features.css.
-- **§8.5:** corrected in §10.2.
+| File:line | Symbol | Action |
+|---|---|---|
+| courseSocial.ts:95–107 | `DYN`, `DynName`, `DYN_NAMES` | delete; games get `GameStageKey` |
+| courseSocial.ts:109–118 | `CourseLevel` | → progressModel |
+| courseSocial.ts:121 | `COURSE_SUB` | move to rating.ts, internal |
+| courseSocial.ts:124 | `courseRating` | → `courseElo` |
+| courseSocial.ts:146, :156 | `courseLevel`, `courseLevels` | delete → `courseLevelOf`, `courseLevelsPayload` |
+| courseSocial.ts:178–200 | `friendsInCourse` pp–ff ranking | numeric |
+| drills/tiers.ts:17–27, :37–41, :47–51, :54–57 | `T_TIER_NAME`, `courseDyn`, `tierOfRating`, `tTierLabel` | delete |
+| drills/tiers.ts:33, :35 | `courseTopTier`, `barMayBeFull` | → progressModel |
+| drills/tiers.ts:79 | `playerTier` | stays internal (G1-k) |
+| gameTiers.ts:31 | `tierOfRating` (game) | → `eloToStage` |
+| gameTiers.ts:1–3, :12, :17–22 | comment, `DynName` import, `DYN_NAMES` | → `GameStageKey`, `STAGE_KEYS` |
+| gameTiers.ts:1359 | `BAND_NAMES` pp–ff | Stage words |
+| sectionRank.ts (whole) | `SectionRank`, `sectionRanks`, `weekBestsOf`, `T_TIER_NAME` re-export | delete (`weekBestsOf` → progressModel) |
+| rating.ts:232–239 | `Band`, `band` | → `eloBand` |
+| rating.ts:261, :287–319 | `OVERALL_WEIGHT`, `OVERALL_PROVISIONAL`, `Overall`, `overallRating` | delete |
+| rating.ts:321–340 | `overallHistory`, `peakOf` | delete |
+| rating.ts:342–364 | `RatingChange`, `ratingChange`, `bandsReached` | delete |
+| rating.ts:369, :375–410 | `EAR_SKILLS`, `earIndex`, `earIndexHistory` | → `EAR_COURSE_SKILLS`; delete the rest |
+| ranks.ts:33–80 | `RankArea`, `RANK_AREAS`, `RankTier`, `RANK_TIERS`, `DIVISIONS`, `MASTER_DIV`, `DIV_BASE`, `DIV_STEP`, `MASTER_AT`, `HOLD_DAYS`, `TIER_NAME`, `AREA_NAME`, `AREA_ICON`, `divFloor`, `divisionFor`, `tierOfDiv`, `romanOfDiv`, `tierStart`, `rankLabel` | delete |
+| ranks.ts:81–260 | `EVIDENCE` … `updateRanks` | delete |
+| ranks.ts:261–352 | `mergeRanks` … `atYourLevel` | delete |
+| ranks.ts:353–409 | the challenge functions | move to `challenges.ts`, keyed by axis |
+| rankBadges.ts | `refreshRanksBadges` → `refreshBadges`; `techniqueOf` deleted | — |
+| level.ts | whole file | delete |
+| league.ts:53, :55–57 | `firstTier`, `CHORD_STEPS`, `chordTierForRating` | delete |
+| momentum.ts:22, :27, :30, :161–162 | `rating`, `promotionBonus` | delete / → `levelUpBonus` |
+| storage/progress.ts:214; sync.ts:30, :60 | rating gain; `mergeRanks`, `ranks` keep-list | delete |
+| path.ts:91 | `StepState` `'mastered'` | delete |
+| path.ts:114, :286, :271–272, :1752–1758 | `Section`, `sectionOf`, `sections` | → level sections |
+| path.ts:1928–1965 | `MASTER_STARS`, literal 4 / 5 | delete (§5.1) |
+| path.ts:1207, :1210, :1234, :1971, :1973, :2081 | `'mastered'` readers | §5.2 |
+| pathMastery.ts:1–7, :22, :63–92, :115–122, :137–170, :172–205, :216–240, :310–319 | header, `FADE_BELOW`, decoration, `unitMastery`, `missingFor` (speed need), counts, strengthen, `rankHold` | §5.2; `rankHold` deleted |
+| plan.ts:187–188, :219 | `levelStars` 4 / 5, `LEVEL_MAX_STARS` | cap 3 |
+| ladderFacts.ts:124 | `TECH_MASTER_STARS` | delete |
+| statusLadder.ts:24–31, :44, :141, :149–151 | `'almost'` rungs; `stepLadder` | → `'near'`; rewrite |
+| itemStatus.ts:13–14, :19, :30–35 | `'almost'` | → `'near'` |
+| snapshot.ts:39–40, :85–93, :97, :131, :299, :380 | `Snapshot.level`, `EAR_AREAS`, `'almost'` | → `earLevel`, axes.ts, `'near'` + alias |
+| earSnapshot.ts:31; progressSeries.ts:156–210, :260 | `earLevels`, `almost`, `levelSeries` | → §3 levels, `near` |
+| stretch.ts:111; workout2.ts:186; repLibrary.ts:318 | `'almost'`, `'mastered'` | → `'near'`, status |
+| courseSections.ts:13–58 | `CourseSection.name`, `COURSE_SECTIONS` | → axes.ts |
+| badges.ts | §6.12 rows | per SPEC-BADGES |
+| achievements.ts:16, :74, :102, :104, :128 | `TierName` metals, `LEVEL_BANDS`, `area-level`, `overall`, `puzzle-gold` | I–IV; delete; "Solved first try" |
+| stats.ts:203, :356, :663–680, :870 | `overallRating` readers, `percentile`, `AreaLevels`, `compareAreas`, `areaLevels` (Elo) | delete |
+| socialRound.ts:5, :76, :92, :104–110, :141–147, :165–169 | `rank` kind, `BIG_TONES`, `LEVEL_ORDER`, `milestonePosts`, the level text, the phrase grade | §6.13 |
+| encore/phrase.ts:574–583 | `RANKS`, `RANK_NAME` | → `PHRASE_STAGES` |
+| grooveOff.ts:17, :27–58 | drum level `DynName` | → `stage` |
+| analysis/profile.ts:109 | Ear Index | delete |
+| events.ts:39–101, :233 | `secondTag`; `drillEvents` signature | → `earTagsOf`; + `ch` |
+| channel.ts:8, :24–33 | `Channel`, `defaultChannel` | + `played`; novelty rule |
+| courses.ts:190–206 | `inCourse` | §3A.5 |
 
-### 8.6 Area names (R5; P9)
+### 8.2 UI
+
+| File:line | Symbol | Action |
+|---|---|---|
+| Stats.tsx:8, :374–401 | `courseLevel`, `DYN` chips, `ov-dyn` | §6.1 |
+| Stats.tsx:18, :500–526, :572–675 | band, `overallRating`, `ps-overall`, `StatsView` | delete |
+| Stats.tsx:97–99, :145, :160–161, :185–192, :207, :220–232, :240–243, :283–292, :441–488 | `SX.overall`, `bestEver`, `better`, award cats, `SX.tiers` metals, `area-level` / `overall` / `vocal-ladder` / `mode-singer` / `puzzle-gold` texts, `TIER_GLYPH`, `areaLevel`, `KIND_NAME`, `courseAxes`, `RADAR_FAMILIES` | §6, §8.6, I–IV |
+| AreaProgress.tsx:6, :19–23, :36–41, :89 | `T_TIER_NAME`, `rankName`, `ap-rank`, empty copy | §6.2 |
+| SkillMap.tsx:9–10, :24–25, :83–93, :191, :206, :352, :415–432, :505 | Elo, band, `sectionRanks`, `rankName`, row facts, `TrendDetail`, `EarChordCard` | §6.5 |
+| CourseLevels.tsx:4, :11–31 | `DynName`, `cl-dyn` | §6.4 |
+| Friends.tsx:5, :16, :68–69, :200–241, :343–380, :389–394 | `RatingBadge`, rating sort, `fr-level`, demo | §6.13 |
+| Compare.tsx:9–16, :41, :54–55, :67–68, :76–84, :235, :313–360 | `overallRating`, `RankCrest`, `divisionFor`, `CX` texts | §6.13 |
+| Rating.tsx (whole); Online.tsx:8, :229, :297; Tournament.tsx:7, :190; Classes.tsx:258, :274 | rating badges and columns | delete |
+| Trends.tsx:9, :179–300; Lesson.tsx:48, :233; Insights.tsx:14, :35, :43, :68–70, :103–110 | rating trends, `ratingChange`, Ear Index | delete |
+| Recap.tsx:10, :254, :269, :416–431 | `RatingCard`, `LevelBar` | delete / `XpLine` |
+| App.tsx:7, :1179–1223, :1713–1719 | `courseLevels` payload | `course_levels` v2 shape (§2.10) |
+| App.tsx:53, :104, :144, :150, :244, :267, :530–540, :1789–1816, :4328, :4358–4359, :4564, :5499–5504 | Ear Index, `EarChordCard`, ranks refresh, `rankHold`, `reportRating`, the promotion bonus, `DomainTiles`, the recal copy, the tier toast | §2, §4, §6 |
+| Arcade.tsx:19, :34–35, :132–170, :280–440, :763, :823, :831, :869 | XP level, rank tiles, hub words, puzzle medal | §4, §6 |
+| Badges.tsx:6–18, :34, :40, :44–48, :55–90 | ranks, metal challenge tiers | SPEC-BADGES, I–IV |
+| BadgeUnlock.tsx:9–14, :24–25, :126, :160–190 | the rank variant | delete (overlay kept) |
+| BadgeArt.tsx:22; studio/StudioArt.tsx:101 | rank types, `RankShield` | `BadgeTone`; delete |
+| Path.tsx:50, :52, :73–76, :95, :97, :118–120, :130, :355, :433–447, :465, :470, :496, :666, :706–712, :778, :796 | section words, mastered, rank-up, later sections | §5, §6.6 |
+| Profile.tsx:425; TierChips.tsx; GameBoard.tsx; the 24 `dyn` sites (App.tsx:5499–5504, CaseShell.tsx:225, :269, Community.tsx:461, CompCaller.tsx:379, :466, Compete.tsx:163, DrumGame.tsx:184, :215, encore/bits.tsx:68, GameBoard.tsx:99, GrooveOff.tsx:156, :198, :229, :278, KitRead.tsx:243, ReharmSpot.tsx:278, RunCatcher.tsx:272, :333, SingInterval.tsx:300, TierChips.tsx:43, :83, :87, :110, :127, :135, TranscribeRace.tsx:350, VoicingSprint.tsx:276) | stage words | `StageName` |
+| encore/bits.tsx:85–89; Encore.tsx:1005, :1147, :1463, :1489; Challenge.tsx:657, :764 | `DiffBadge`, sort, "Ranked by" | hint; Progress; Ordered by |
+| Rush.tsx:79, :95, :102, :106; Flight.tsx:192 | levels | Round |
+| ProgressOverTime.tsx:212, :219, :306, :327, :331–332, :370–377, :396–411, :432–440, :508; PracticeKeys.tsx:52, :250; PracticeDiary.tsx:44, :87–94, :103, :348 | `almost`, channels, area names, the Elo card, `ratingLine` | §6.3, §2.7.1 |
+| Drills.tsx:176, :493 | `playerTier` (tolerance) | stays |
+| Tools.tsx:92, :95, :104, :111 | vocal level, runs hint, path stage, modes star | Stage, Suggested |
+
+### 8.3 String keys (src/i18n/strings.ts)
+
+| Keys | Action |
+|---|---|
+| `levelN`, `levelUp`, `levelXp` (:20–22, :955–957); `bands` (:163, :1097); `overallRating` (:392, :1326); `rating` (:164, :1098); `earChord`, `earChordHint` (:624–625, :1558–1559); `domainsHint` (:30); `trendsHint` (:1533); `bandReached` (:1384) | delete |
+| `aidsHint` (:425, :1359) | → "Auto shows the key or the target note while a skill is new, then fades them out…" / "…כל עוד המיומנות חדשה, ואז מעלים אותם…" (no band word, no threshold) |
+| `puzzleGold` (:154, :1088), `puzzleSilver` (:155), `gemsHint` (:442, :1376 "a gold puzzle") | → "Solved first try this week" / "נפתר בניסיון ראשון השבוע", "Solved this week" / "נפתר השבוע", "20 for a puzzle solved first try" / "20 על חידה שנפתרה בניסיון ראשון" |
+| `practiceNoRating` (:451, :1385); `timedAuto`, `timedOn` (:1076–1077); :1079; `absoluteHint` (:1686) | → §6.8, "scoring" / "הניקוד", "לא נכלל ברמה" |
+| `signInForBoard` (:936); `finalStandings` he (:1310); `peersDaily`, `peersPuzzle` (:773–774, :1707–1708) | "your place today"; "הטבלה הסופית"; "players in your group" / "שחקנים בקבוצה שלכם" |
+| `modesByEarHint` (:819, :1753) "Your level is starred" | → "The suggested one is starred." / "המומלץ מסומן בכוכב." |
+| `placementLines` (:611, :1545) | §6.17 DF |
+| `tfHint` (:395, :1329), `tfLevelLabel` (:417, :1351) | "how hard" / Stage |
+| vocal keys (:797, :845, :848, :861, :1731, :1779, :1782, :1795); `runsWorkshopHint` (:931, :1865) | Stage |
+| :823, :1757 "Master: jazz modes up and down"; :1477 "מאסטרו" | "Jazz modes, up and down"; "מקצוענים" |
+| `yourRank` (:933, :1867) | "You: place {r} · top {p}%" |
+
+### 8.4 CSS classes
+
+| Class | Files |
+|---|---|
+| `ov-chips`, `ov-chip`, `ov-next` | v2.css, progress-overview.css, studio-rest.css, studio.css |
+| `cl-dyn` | v2.css:1630–1631, studio-rest.css:673 |
+| `fr-level` (restyled for the numeral), `fr-sort` | v2.css, studio-rest.css, profile.css |
+| `rating-badge`, `band-*`, `overall-band`, `ps-band`, `ps-overall` | features.css, stats.css, studio-rest.css |
+| `ear-chord`, `in-entry-num` | features.css, drills.css, progress-overview.css |
+| `level-ring`, `lr-bg`, `lr-fg`, `ps-line`, `recap-level`, `rl-badge` | arcade.css, studio.css, studio-rest.css |
+| `rank-crest`, `dt-rank*`, `rank-shield` | arcade.css, badges.css, stats.css, studio-rest.css, studio-elements.css |
+| `tier-bronze` … `tier-master`, `--tier-*` | badges.css, stats.css, features.css |
+| `tone-gold` | arcade.css, mature.css, styles.css |
+| `enc-dyn` | encore.css:38, :191 |
+| **`.dyn`** (game stages; **none survives**) | tiers.css:3, :89; studio-games.css:300, :473 → `.stage` |
+| `later-sections`, `ap-rank` | path.css, progress-overview.css |
+
+### 8.5 Server (§10.2)
+
+| Object | Action |
+|---|---|
+| `toneturn_clean_course_levels` (20261127:22–29) | v2 cleaner; drops `jazz` and `exam`, adds `drums` |
+| `toneturn_profiles_course_levels_shape` (20261127:16–18) | 512 → 4096 |
+| `course_levels` pp–ff values | wiped (jsonb predicate) |
+| `toneturn_league()` (20261121:38–39) | tier 1 |
+| `toneturn_daily_peers` (20261118:213–229) | `band` key |
+| rating in `toneturn_friends`, `toneturn_room_state` (20261117:41–61), `toneturn_my_classes`, `toneturn_daily_peers` | null / removed |
+| `toneturn_report_rating` (20261115:12), `toneturn_profiles.rating`, `rating_provisional`, `rating_peak`, `rating_at` | drop (phase 7) |
+| `toneturn_activity` `rank` rows and non-integer `level` rows | delete |
+
+### 8.6 Area names
 
 | Site | Old | Action |
 |---|---|---|
-| courseSections.ts:26–57 | every name (Dynamics / דינמיקה, Reading / קריאה ×4, Rhythm & groove, Time & groove on drums, Styles & meters, Reading & ear, all the Hebrew names) | → axes.ts (no he names) |
-| snapshot.ts:85–93 `EAR_AREAS` | Ear, Memory, Reading, Expression (+ Hebrew) | → axes.ts Ear axes |
-| Stats.tsx:283–292 `KIND_NAME` area kinds | Technique, Improvisation, Repertoire, Ear and theory (+ Hebrew) | → `AxisName` (Games / Other stay kinds) |
-| Stats.tsx:446–466 `courseAxes` | שמיעה / Ear, זיכרון / Memory, קריאה / Reading, ביטוי / Expression, נשימה / Breath, צבע / Shape, שירים / Songs, ג׳אז / Jazz, … | delete |
+| courseSections.ts:26–57 | all names: Dynamics / דינמיקה, Reading / קריאה ×4, Rhythm & groove / ריתם וגרוב, Time & groove on drums, Styles & meters, Reading & ear, every Hebrew name | → axes.ts (no he names) |
+| snapshot.ts:85–93 `EAR_AREAS` | Ear / שמיעה, Memory / זיכרון, Reading / קריאה, Expression / ביטוי | → the Ear axes in axes.ts |
+| Stats.tsx:283–292 `KIND_NAME` | the area kinds (Technique, Improvisation, Repertoire, Ear and theory) | → `AxisName`; Games / Other become `kindLabel` |
+| Stats.tsx:446–466 `courseAxes` | שמיעה, זיכרון, קריאה, ביטוי, נשימה (Breath), צבע (Shape), שירים (Songs), ג׳אז (Jazz) | delete |
 | Stats.tsx:479–488 `RADAR_FAMILIES` | short names | delete |
-| ProgressOverTime.tsx:331–332 | `he ? 'טכניקה' : 'Technique'`, 'אלתור' | → `AxisName` |
-| ProgressOverTime.tsx:432–440 | "By ear and reading" / "שמיעה וקריאה", 'משמיעה', 'קריאה' / "Reading" | → `AxisName` (By ear, Sight-reading) |
-| ProgressOverTime.tsx:508 | 'אלתור' / 'Improvisation' card title | → `AxisName` |
-| ProgressOverTime.tsx:327 | channel names | → §2.7.1 channel words |
-| Arcade.tsx:366 | 'טכניקה' in rank tiles | deleted with `DomainTiles` |
+| ProgressOverTime.tsx:331–332, :432–440, :508 | ternary Hebrew names; "By ear and reading"; "Reading" | → `AxisName` |
+| ProgressOverTime.tsx:327 | channel names | → `channelLabel` |
+| Arcade.tsx:366 | 'טכניקה' (rank tiles) | deleted with `DomainTiles` |
 | ranks.ts:52–61 `AREA_NAME` | — | delete |
-| levelTest.ts:33–34 | Comping / ליווי, Reading / קריאה | → "Accompaniment", Sight-reading header (SM §8.4) |
-| Workout.tsx:180 `focusName` | Elo domains (טכניקה, שמיעה, קצב, קריאה, קול) | → axis focus via `AxisName` (DA segments) |
-| Drills.tsx:995 | `ear: { en: 'Ear', he: 'שמיעה' }` (topic filter) | stays a topic filter (`data-topic`), relabelled "Ear exercises" / "תרגילי שמיעה", so it never reads as an axis name |
-| measureText.ts:183 `touchHead` | Touch / מגע | → `AxisName` Touch |
-| practiceMethod.ts:160–179 | Technique, Rhythm, Harmony (method sheet sections) | classified as practice kinds (`data-kind`) |
-| PracticeDiary.tsx:87–94, practiceLog.ts:12–14, continuePlace.ts:42–45, Sidebar.tsx:37–40, CommandPalette.tsx:22–25, Arcade.tsx tiles | — | classified as navigation / kind (§2.7.1) |
+| levelTest.ts:33–34 | Comping / ליווי, Reading / קריאה | "Accompaniment", the Sight-reading header |
+| Workout.tsx:180 `focusName` | Elo domains | → `AxisName` |
+| measureText.ts:183 `touchHead` | Touch / מגע | → `AxisName` |
+| Drills.tsx:995 | Ear / שמיעה (topic filter) | `topicLabel('Ear exercises', 'תרגילי שמיעה')` |
+| Navigation, kind, topic, measure and channel sites (§2.7.1 table) | — | wrapped with `navLabel` / `kindLabel` / `topicLabel` / `measureLabel` / `channelLabel` |
 
-### 8.7 "Level" / "רמה" in content and copy (R1)
+### 8.7 Level words
 
-The full scan list is Appendix S.1, 218 literal hits. Classified:
+The full classified list is **Appendix S.1**. Targets per class:
 
-**a) Content position → Stage / Round (D1).** Every site in §6.17.
+| Class | Target |
+|---|---|
+| ST | Stage / Round (§6.17) |
+| LW | moved into `LEVEL_WORDS` (§2.5) |
+| DF | difficulty words (D7) |
+| OT | other words (§1.1) |
+| RT | deleted with its feature |
+| AL | allowed, with its reason (S.1 table) |
 
-**b) Skill-level copy → `LEVEL_WORDS`.** These are allowed, but moved into levelLabel.ts:
-- "Find my level" / "מציאת הרמה" / "בדיקת רמה": strings.ts:546–547, :590, :879–880, :1082, :1407, :1480–1481, :1489–1490, :1507, :1524, :1813; studioText.ts:21; Onboarding.tsx:34, :73; pathNames.ts:238; game/content.ts:238; App.tsx:3897; CommandPalette.tsx:42; CourseStart.tsx:42, :437, :604, :623, :628; Drills.tsx:236, :2567; DrumViews.tsx:673; Path.tsx:107; VoiceLevelTest.tsx:34; Stats.tsx:145; voiceCourseText.ts:61.
-- "Level test" / "מבחן רמה": recordingsText.ts:23, :107; path.ts:1121.
-- "at your level" / "ברמה שלכם": openers.ts:510, :515–516; strings.ts:186, :391; ExtraCharts.tsx:167; PracticeKeys.tsx:145, :211, :333; Workout.tsx:64.
-- Sharing: SettingsScreen.tsx:149 "Levels only / Levels and activity"; Compare.tsx:54–55.
-
-**c) Other meanings, renamed:**
-
-| Site | From | To |
-|---|---|---|
-| measureText.ts:45, :47, :49–51, :125–126, :210, :213–214 | loudness "levels" | "Loudness" / "עוצמה" ("Loudness held: …", "the loudness asks") |
-| Mixer.tsx:13 | vol 'Level', hint "level, EQ" | "Volume" / "עוצמה" |
-| SoundQuality.tsx:229, :285 | "רמת איכות", "לכל רמה" | "Quality setting" / "הגדרת איכות", "לכל הגדרה" |
-| SettingsScreen.tsx:1455 | "Privacy level" / "רמת פרטיות" | "Privacy" / "פרטיות" |
-| Classes.tsx:500 | "רמת דרישה" | "קפדנות" |
-| bassNiche.ts:77–78 | "רמת ג׳אז / פרוג מקצועית" | "סטנדרט ג׳אז / פרוג" |
-| generate.ts:6313 | "רמת עוצמה אחת" | "עוצמה אחת" |
-| gameBadges.ts:31 | "Two Levels" | "Two Dynamics" |
-| sound.ts:155 | "Level itself" | "Loudness itself" |
-| skills.ts:108 | "which level of the beat" | "which layer of the beat" |
-| symmetry.ts:94 | "one level up" / "רמה אחת למעלה" | "one layer up" / "שכבה אחת למעלה" |
-| App.tsx:4564 | "Your {domain} level moved a lot" (Elo recalibration) | "Your answers in <AxisName> moved a lot" / "התשובות שלכם ב־<AxisName> השתנו מאוד" |
-| strings.ts:1545 | "בואו נעלה רמה" | "בואו נקשה קצת" |
-| strings.ts:1753 | "הרמה שלכם מסומנת בכוכב" | "המומלץ מסומן בכוכב" |
-| strings.ts:773–774 | "players at your level" (Elo) | "players near you" / "שחקנים לידכם" |
-| game/content.ts:251 | "everyone at your level this week. Gold on the first try." | "everyone on your puzzle this week. Solved on the first try." |
-| BhInTime.tsx:74, :96 | "לא מעבירים רמה" | "לא מעבירים שלב" |
-| Tools.tsx:104 | "the path already counts that level" | "…that stage" |
-
-**d) Allowed prose, other meaning** (Appendix S.1 allow-list, with reasons):
-- "wrist level" (firstSteps.ts:79);
-- "הרמה" = lifting (familyBass.ts:294, firstStepsMore.ts:242, mini/path.ts:1163, soloPiano.ts:199, pedal.ts:58);
-- "הרמה פופית" (keyMoves.ts:205, keyMoveDrills.ts:76);
-- "הרמת הפזמון" (voiceCourseText.ts:149);
-- 'הרמה בצעד' (badges.ts:658);
-- comments.
-
-**e) "First steps" collision (D2):**
-- openers.ts:155, :193, :245, :294, :343, :394, :599 ("First steps for the ear" → "Getting started by ear" / "יוצאים לדרך בשמיעה");
-- badges.ts:439–441, :833, :900, :926, :956 (milestones → "under way" / "בדרך");
-- improvRules.ts:165;
-- voiceFamilies.ts:565;
-- bassFirst.ts:136, drumFirst.ts:143, guitarFirst.ts:246, keysFirst.ts:398.
-
-  After this, "First steps" / "צעדים ראשונים" exists only in `LEVEL_WORDS`. AreaProgress.tsx:21 "Getting started" / "בתחילת הדרך" is deleted with `rankName`.
-
-**f) Repertoire:** SM §7's "hardest T4" → "hardest ≈ ABRSM 4" (`levelHint` of the card's tier).
-
-### 8.8 Elo displays (R2)
+### 8.8 Elo displays
 
 | Site | Action |
 |---|---|
-| `Snapshot.level` (snapshot.ts:39–40, :131, :299), `earLevels` (earSnapshot.ts:31), snapshotInputs.ts:32, `levelSeries` (progressSeries.ts:260) | → `Snapshot.earLevel: Record<axis, number>` from §3 levels (0–8) |
-| ProgressOverTime.tsx:396–411 "Level, by area" / "From the rating in each area" | → "Levels over time" (§6.3) |
-| PracticeDiary.tsx:103, :348 `ratingLine` (plateau.ts:111, :118 Elo) | → §6.18 |
+| `Snapshot.level` (snapshot.ts:39–40, :131, :299), `earLevels` (earSnapshot.ts:31), snapshotInputs.ts:32, `levelSeries` (progressSeries.ts:260) | → `Snapshot.earLevel: Record<axis, number>` from §3 levels |
+| ProgressOverTime.tsx:396–411 "Level, by area" / "From the rating in each area" | → "Levels over time" |
+| PracticeDiary.tsx:103, :348 `ratingLine` (Elo now / best from plateau.ts:111, :118) | → §6.18 |
 | encore/bits.tsx:85–89 `DiffBadge` "Grade 7 · 1330"; Encore.tsx:1005, :1147, :1489; socialRound.ts:165–169; encore/EncoreRun.tsx:164 | → the hint, no number |
-| Tools.tsx:95, :111 | → §2.6 |
-| strings.ts:164, :1098 `rating`; :451, :1385 `practiceNoRating`; :1533 `trendsHint`; :1076–1077 `timedAuto` / `timedOn` "הדירוג" → "הניקוד"; :1079 → "המהירות משנה את הניקוד"; :1686 `absoluteHint` → "לא נכלל ברמה"; :30 `domainsHint` (deleted); :936 `signInForBoard` → "your place today"; :1310 `finalStandings` he → "הטבלה הסופית"; :155 `puzzleSilver` → "Solved on the second try" | as given |
+| Tools.tsx:95 (`runLevelFor` hint), :111 (`modesLevelFor` star) | "Starts at Stage {n}", "Suggested" |
+| strings.ts keys | §8.3 |
 | content/mini/mySong.ts:101 "דירוג ההכתבה" → "תרגול ההכתבה"; voice.ts:348 "בדירוג הזיכרון המלודי" → "במדידה של הזיכרון המלודי" | rewrite |
 | Recap.tsx:10, :269 `RatingCard` | delete |
 | ShareCards.tsx:65 "No ranking against others" | "No comparison with others" / "בלי השוואה לאחרים" |
 | studioText.ts:42 `place: 'Rank {n}'` | "Place {n}" |
+| `aidsHint` (strings.ts:425, :1359) | §8.3 |
 
-### 8.9 pp–ff leftovers (R3)
+### 8.9 pp–ff
 
 | Site | Action |
 |---|---|
-| gameTiers.ts:1359 `BAND_NAMES`; Tournament.tsx:128–131 | §6.17 |
-| badges.ts:1087–1100 `TIER_TONE`, `tier-first`, `tier-mf/f/ff`, `tierc:*` | §6.12 |
-| gameBadges.ts:74 `TIERS` tones; :110 desc | §6.12 |
-| socialRound.ts:92 `LEVEL_ORDER`, :104–110 | §6.13 |
-| live `level` feed rows with pp–ff payloads (4) and `rank` rows (2) | §10.2 step 6 |
-| tiers.css (games, not Touch), studio-games.css:300, :473 `.dyn` | → `.stage` |
-| Comments documenting game tiers as "pp … ff" (borderControl.ts:4–7, compCaller.ts:8–9, runCatcher.ts:6–8, reharmSpot.ts:5, gameTiers.ts:1–3) | rewritten to "Stage 1–6" |
+| gameTiers.ts:1359 `BAND_NAMES`; Tournament.tsx:128–131 | "Stages 1–2 · 3–4 · 5–6" / "שלבים 1–2 · 3–4 · 5–6"; aria "Stages" / "שלבים" |
+| badges.ts:1087–1100 (`TIER_TONE`, `tier-first`, `tier-mf/f/ff`, `tierc:*`) | SPEC-BADGES (Stage 3 · 5 · 6) |
+| gameBadges.ts:74–77 `TIERS` tones; :110 desc "clear mf" | `BadgeTone`; "clear Stage 4" wording via `stageLabel` |
+| socialRound.ts:92 `LEVEL_ORDER`; :104–110 | numeric |
+| live `level` feed rows with pp–ff (4) and `rank` rows (2) | §10.2 step 6 |
+| tiers.css:3, :89; studio-games.css:300, :473 `.dyn` | → `.stage` (no `.dyn` survives) |
+| the 24 `dyn` render sites (§8.2) | `StageName` |
+| comments documenting tiers as pp…ff (borderControl.ts:4–7, compCaller.ts:8–9, runCatcher.ts:6–8, reharmSpot.ts:5, gameTiers.ts:1–3) | "Stage 1–6" |
+| drums.ts:951 "Three dynamics on cue (p, mf, f)" (a Touch level title) | stays; the Touch family cards (`control`, `k-pedal`, the `d-strokes` dynamics levels) render inside `[data-touch]` |
 
-### 8.10 Grade, metal, Mastered, rank and degree words (R4)
+### 8.10 Grade, metal, Mastered, rank and degree words (display sites)
 
 | Site | From | To |
 |---|---|---|
-| bassRiffFeel.ts:72, :148–152; guitarFirst.ts:226, :274–278 | "Grade N riff(s)" / "ריף לכיתה N" | "Riffs, set N: …" / "ריפים, סט N: …" |
-| bass.ts:2893–2895, :3141–3143, :3162; upright.ts:25 | "(Grades 1–3)", "Grades 1–3 style" / "שלבים 1–3" | "(≈ RSL 1–3)", "(≈ ABRSM 1–3)" for upright |
-| Pieces.tsx:58 | "by grade", 'Grade' | "by difficulty", the hint |
+| bassRiffFeel.ts:72, :143, :148–152; guitarFirst.ts:226, :269, :274–278 | "Grade N riff(s)" / "ריף לכיתה N" | "Riffs, set N: …" / "ריפים, סט N: …" |
+| bass.ts:2893–2895, :3141–3143, :3162; upright.ts:25 | "(Grades 1–3)", "Grades 1–3 style" / "שלבים 1–3" | "(≈ RSL 1–3)"; upright "(≈ ABRSM 1–3)" |
 | Badges.tsx:34, :40, :44–48 | "Area ranks", "Unranked" / "ללא דירוג", Bronze / Silver / Gold challenge tiers | delete; I · II · III |
-| badges.ts:37, :184–190, :281, :313–322, :596, :624, :657, :671, :821, :1122–1124, :1169 | metal / Master / Grade / Mastered titles | §6.12 |
+| badges.ts titles | metal, Master, Grade, Mastered | §6.12 |
 | pathMastery.ts:157, :162, :187–188 | "Mastered: …", "נשלט", "…נשלטת" | "Closed in every key at the target tempo." / "נסגר בכל הסולמות בטמפו היעד"; "Sealed" / "נחתמה" |
-| Path.tsx:75–76, :118–120, :796; App.tsx:1863 | Mastered / נשלט / Rank up | §6.6; "Unit {name} sealed" / "יחידה {name} נחתמה" |
+| Path.tsx:73–76, :118–120, :796; App.tsx:1863 | Mastered / נשלט / Rank up | "Sealed", "נחתמו {m}/{n}", "היחידה נחתמה"; `promo` deleted; "Unit {name} sealed" / "יחידה {name} נחתמה" |
 | TeacherLoop.tsx:701 | "Mastered this month" / "נשלט החודש" | "Closed this month" / "נסגר החודש" |
-| elementsText.ts:11 `toMaster` | "The way to Master" | delete |
-| strings.ts:823, :1757 | "Master: jazz modes up and down" (content title) | "Jazz modes, up and down" / "מודוסים של ג׳אז, למעלה ולמטה" |
-| strings.ts:1477 | "מאסטרו" (pro greeting) | "מקצוענים" |
-| Encore.tsx:1463 | "Rank" / "דרגה" | "Progress" / "התקדמות" |
-| AreaProgress.tsx:89; CourseLevels.tsx:28; Friends.tsx:352, :357; Stats.tsx:381, :397 | "הדרגה…" | §6.2, §6.4, §6.13 |
-| badges.ts:885; content/mini/bassNiche2.ts:16–62 | standards "tiers" = "דרגה / דרגות" | "סט / סטים" ("חמישה סטים של שירים") |
-| SettingsScreen.tsx:1493 | "(רמות, דרגות, רצפים)" | §6.13 |
-| SM's own def (SM §2.1 Sight-reading he) | "בדרגות העליונות" | "בשלבים העליונים" (amendment A-SM-2) |
+| elementsText.ts:11 `toMaster` | — | delete |
+| strings.ts:823, :1757; :1477 | "Master: jazz modes…"; "מאסטרו" | "Jazz modes, up and down" / "מודוסים של ג׳אז, למעלה ולמטה"; "מקצוענים" |
+| AreaProgress.tsx:89; CourseLevels.tsx:28; Friends.tsx:352, :357; Stats.tsx:381, :383, :397 | "הדרגה…" | §6 |
+| SM §2.1 Sight-reading he def | "בדרגות העליונות" | "בשלבים העליונים" (A-SM-2) |
+| content/mini/stageC.ts:24 | "Above grade 8: …" / "מעבר לשלב 8: …" | "Beyond ≈ ABRSM 8: speed and playing outside" / "מעבר ל־≈ ABRSM 8: מהירות ונגינה בחוץ" |
+| content/mini/stageC.ts:198, audit7.ts:60, firstStepsMore.ts:79, :191, scaleWork.ts:143, time2.ts:269, voice.ts:433, :641, :804, drumGames.ts:415, TeacherLoop.tsx:48, custom.ts:550, :1080 | "grade" as a verb ("I grade", "To grade"), or naming an exam board's own grade | allowed by G2-c's verb / board rule. audit7.ts:60 becomes "every ABRSM theory paper of grade one" so the board is named |
+| socialRound.ts:166 | `grade ${g}` | the hint |
+| Pieces.tsx:58 | "by grade", 'Grade' | "by difficulty", the hint |
+| achievements.ts:128; Stats.tsx:207; Arcade.tsx:869; game/content.ts:251 | puzzle "gold" / "זהב" | §7 |
+| ProgPuzzle.tsx:22–23 | "Gold: in the progression, another place" | allowed (G2-a): a Wordle-style colour cue. The en text becomes "Yellow: …", so no metal word shows |
+| strings.ts:1370, :1376 | gems "יהלומים" | allowed: the gems currency |
+| content/mini/bassNiche2.ts:16–62; badges.ts:885 | setlist "דרגה / דרגות" | "סט / סטים" |
+| Encore.tsx:1463 | sort "דרגה" | "התקדמות" |
+| SettingsScreen.tsx:283 | (scale-degree text) | allowed |
+| measureText.ts:39, :49, :205 | "מדרגה" = a step (stairs) | allowed |
+| i18n/elementsText.ts:11; partner/Depth.tsx:149; Insights.tsx:54 (`nearMastery` prop); paper/motion.ts:194; studio/StudioArt.tsx:123, :133 | "Master" | `toMaster` deleted; the rest are code ids or renamed with §5.2 |
 
 ---
 
 ## 9. Leftover guard (CI)
 
-**Engine.** All AST rules parse with **`rolldown/parseAst`** (oxc), the parser scripts/i18n-extract.mjs already uses. One helper, `tests/guards/ast.ts`, exposes:
+**Engine and scope.** AST rules parse with `rolldown/parseAst` (oxc, the parser scripts/i18n-extract.mjs uses). One helper, `tests/guards/ast.ts`, exposes:
 - `importsOf(file)`: resolved specifier → imported names;
 - `exportsOf(file)`;
-- `stringsOf(file)`: StringLiteral, TemplateElement and JSXText, each with its parent context (object key, the ternary branch and its test, the JSX attribute name).
+- `stringsOf(file)`: StringLiteral, TemplateElement and JSXText, each with its context (object key, ternary branch, JSX attribute, call callee).
 
-Render rules server-render with react-dom/server, as tests/auditLeftovers.test.ts does.
+Render rules use react-dom/server, as tests/auditLeftovers.test.ts does.
 
-**Scope.** `src/**/*.{ts,tsx,css}` and `public/i18n/*.json`. Excluded:
-- `src/engine/measure/sim/**`;
-- `src/version.ts`;
-- comments (the AST has none);
-- `tests/**`, `docs/**`;
-- the extractor's SKIP set (dev galleries, e.g. ElementsGallery).
+- **`stringsOf` returns literal text only.** Template interpolations are removed (R1: `${level}` is code). Strings that are object keys, `className` / `data-*` / `key` / `id` attribute values, or match `^[a-z0-9:_./~-]+$` (ids) are skipped.
+- **Scope:** `src/**/*.{ts,tsx,css}` plus `public/i18n/*.json`. Excluded: `measure/sim/**`, `version.ts`, comments, tests, docs and the extractor's SKIP set.
 
-**Fixture files.** `tests/guards/fixtures/*.tsx` hold each listed false positive and false negative. **Each rule must pass its negatives and fail its positives** (R10).
+**Fixtures.** `tests/guards/fixtures/*` holds, for each rule:
+- every false positive and false negative from rounds 1 and 2 as a case;
+- every Appendix S.1 line of classes ST / LW / DF / OT / RT as a positive;
+- every AL line as a negative.
 
-**Modes.** Report mode from phase 0; per-rule fail mode as each phase removes its subject; all rules fail by phase 7.
+**Modes.** Report mode from phase 0; per-rule fail mode as each phase lands.
 
-### 9.1 G1: retired identifiers (`tests/progressModelRetired.test.ts`), import- and declaration-scoped
+### 9.1 G1: identifiers (import- / declaration-scoped)
 
 | Rule | Check | Fixture negatives (must pass) |
 |---|---|---|
-| G1-a | No module exports, and no file imports, any of `RankTier`, `RANK_TIERS`, `RankArea`, `divisionFor`, `rankLabel`, `updateRanks`, `mergeRanks`, `refreshRanksBadges`, `RankShield`, `RankCrest`, `RankChange`, `rankHold`, `areaBoard`, `atYourLevel`; ranks.ts holds only the moved challenge code, or is gone | — |
-| G1-b | No export or import of `DYN`, `DYN_NAMES`, `DynName`, `courseDyn`, `courseLevel`, `courseLevels` from courseSocial.ts or progressModel.ts | `courseLevelOf()` (new); `DYN` in vocal.ts:1392 (a local, not from these modules) |
-| G1-c | No `src/ui/**` import of `band` / `eloBand` / `Band` from rating.ts; no export of `sectionOf`, `SKILL_LEVELS`, `LEVEL_BANDS`, `bands` (strings) | DrillTake.tsx:355 local `band(i)`; BeginnerShell.tsx:219 `cfg.band(`; band copy (ImprovStudio.tsx:713, Tournament.tsx:128, DrillTake.tsx:1351); stretch.ts `Band` (renamed `TakeBand`) |
-| G1-d Elo | (1) No `src/ui/**` import of `overallRating`, `earIndex`, `earIndexHistory`, `overallHistory`, `ratingChange`, `peakOf`, `courseElo`, `domainValue`, `skillsValue`. (2) **Sentinel render:** the render set (§9.3) is rendered with a fixture whose every Elo rating is a unique sentinel (1337, 1213, 987, 1471, 1009, …) and whose `Snapshot` / plateau values derive from them. **No sentinel, nor sentinel ± 0.5 rounding, appears in any HTML.** This catches displays that never import from rating.ts (R2) | ♩ values, XP and years in the fixture are chosen not to collide |
-| G1-e | No file imports from `engine/level`, and the file does not exist | the 15 local `levelOf` helpers |
-| G1-f | No export or import of `T_TIER_NAME`, `tTierLabel`, `tierOfRating`, `sectionRanks`, `SectionRank`, `rankName` | — |
-| G1-g stars | No export of `MASTER_STARS`, `TECH_MASTER_STARS`; `LEVEL_MAX_STARS` === 3; **AST:** in path.ts, plan.ts, statusLadder.ts and pathMastery.ts there is no numeric literal 4 or 5 in a `return` of a star function, or in a comparison with an identifier matching /stars?/i | — |
-| G1-h | The `ItemStatus`, `Rung` and `LadderStep` union types contain no `'almost'` (a type-level check through a .d.ts test); `STATUS_WORD.almost` absent | verdict literals |
-| G1-i | No export of `firstTier`, `chordTierForRating`, `CHORD_STEPS`, `EarChordCard` | App.tsx:1533's local `firstTier` |
-| G1-j | Migrations dated ≥ 20261220: no `p.rating` / `pr.rating` / `rating_at` select; no `'pp','p','mp','mf','f','ff'` whitelist in a course-levels function | earlier migrations |
-| G1-k | The display files (§9.3 render set) import none of `playerTier`, `matrixTierOf`, `priorTier`, `itemTier`, `tierOfNps` | Drills.tsx's tolerance use (not a display file) |
-| G1-l T-numbers | **Render:** no text node matches `/\bT[0-8]\b/` in the render set | — |
+| G1-a | No module exports, and no file imports, `RankTier`, `RANK_TIERS`, `RankArea`, `divisionFor`, `rankLabel`, `updateRanks`, `mergeRanks`, `refreshRanksBadges`, `RankShield`, `RankCrest`, `RankChange`, `rankHold`, `areaBoard`, `atYourLevel` | — |
+| G1-b | No export or import of `DYN`, `DYN_NAMES`, `DynName`, `courseDyn`, `courseLevel`, `courseLevels` from courseSocial.ts / progressModel.ts | `courseLevelOf`; vocal.ts:1392 local `DYN` |
+| G1-c | No `src/ui/**` import of `band` / `eloBand` / `Band` from rating.ts; no export of `sectionOf`, `SKILL_LEVELS`, `LEVEL_BANDS`, `bands` | DrillTake.tsx:355 local `band(i)`; BeginnerShell.tsx:219 `cfg.band(`; band copy (ImprovStudio.tsx:713, Tournament.tsx:128, DrillTake.tsx:1351); stretch.ts `TakeBand` |
+| G1-d | No `src/ui/**` import of `overallRating`, `earIndex`, `earIndexHistory`, `overallHistory`, `ratingChange`, `peakOf`, `courseElo`, `domainValue`, `skillsValue`. **Sentinel render:** every Elo value in the fixture is a unique sentinel (1337, 1213, 987, 1471, 1009, …); none (± rounding) may appear in any rendered HTML | ♩, XP and years chosen not to collide |
+| G1-e | No import from `engine/level`; the file does not exist | 15 local `levelOf` helpers |
+| G1-f | No export or import of `T_TIER_NAME`, `tTierLabel`, `tierOfRating` **from drills/tiers.ts**, nor `sectionRanks`, `SectionRank`, `rankName` | gameTiers' `eloToStage` |
+| G1-g | `MASTER_STARS` and `TECH_MASTER_STARS` are not exported; `LEVEL_MAX_STARS === 3`. In path.ts, pathMastery.ts, plan.ts, statusLadder.ts and ladderFacts.ts, no comparison or return with a numeric literal 4 or 5 whose other operand is an identifier matching `/stars?|^ms$|mstars/i`. `'mastered'` is absent from `StepState` | — |
+| G1-h | `ItemStatus` / `Rung` / `LadderStep` have no `'almost'` (a .d.ts type test); `STATUS_WORD.almost` is absent | verdict literals |
+| G1-i | No export of `firstTier` (league.ts), `chordTierForRating`, `CHORD_STEPS`, `EarChordCard` | App.tsx:1533 local `firstTier` |
+| G1-j | Migrations dated ≥ 20261220: no `p.rating` / `pr.rating` / `rating_at` read; no pp–ff whitelist | earlier migrations |
+| G1-k | Render-set files import none of `playerTier`, `matrixTierOf`, `priorTier`, `itemTier`, `tierOfNps` | Drills.tsx tolerance use |
+| G1-l | Render: no text node matches `/\bT[0-8]\b/` | — |
+| G1-m | `drillEvents` has a `ch` parameter, and Drills.tsx:2261, :3359, :3424 pass it (an AST call check) | — |
 
-### 9.2 G2: retired words (`tests/progressModelStrings.test.ts`), string-AST and catalogue
+### 9.2 G2: words (string AST, case-insensitive unless stated)
 
-Checked with `stringsOf()` on every src string, both ternary branches and every `{en, he}` side, plus `public/i18n/*.json` keys and values.
-
-| Rule | Forbidden | Scoped by |
+| Rule | Forbidden | Allowed (each with a fixture) |
 |---|---|---|
-| G2-a metals | Bronze, Silver, Gold(en), Platinum, Diamond, ארד, כסף (as a tier), זהב, פלטינה, יהלום, as words | allow-list: "Horace Silver" (references.ts:93), content prose naming real things (a closed list in `tests/guards/allow.ts`, each entry with a reason) |
-| G2-a2 master | Master, Mastered, Masters, מאסטר, מאסטרו, נשלט / נשלטת / נשלטו, נכבש | "Mastering" (audio mastering, sound.ts:153); `'masters'` as an id |
-| G2-b band words | the strings Beginner / Developing / Solid / Advanced / מתחילים / מתפתחים / יציבים / מתקדמים **when they are values of a retired map**: object keys `beginner\|developing\|solid\|advanced` in one object literal, or under `bands` / `section` / `SKILL_LEVELS` | not flagged: the "Start" button "מתחילים" (openers.ts:523, :543, :1024; strings.ts:1304; App.tsx:4380; Drills.tsx:2593; MelodyPuzzle.tsx:65; RoadMap.tsx:56); "Advanced" titles (SettingsScreen.tsx:1479, generate.ts:6409, repertoire.ts:29, courseStart.ts:282–294); "יציב" = steady (Trends.tsx:22, topicsStageC.ts:247) |
-| G2-c grade | `/\bGrades?\b/` and `/כית(ה\|ות)\s*\d/`, `דיפלומה`, `Diploma` | `levelHint` tables in levelLabel.ts; `c.grade.*` code identifiers (not strings); "Grade at least one thing" (custom.ts:550, the verb) |
-| G2-d XP level | the old `levelN` / `levelUp` / `levelXp` keys | — |
-| G2-e degree | "Your ear's degree", "הדרגה של האוזן", "הדרגה ב", "{0} points to {1}", "נקודות ל־"; **any `דרגה` / `דרגות` / `הדרגה` in `src/ui/**`, strings.ts, *Text.ts or badges.ts outside the scale-degree allow-list** (the glossary terms, `whichDegree`, `recReview`, `degrees`, drone strings, Flight.tsx:204–206, MelodyPuzzle.tsx:63, Diagnostics.tsx:168, Drills.tsx:232) | content/ and topics files are music prose, allowed |
-| G2-f rank | Rank, Ranked, Unranked, "Rank up", "New rank", "Top rank", "answers to rank", "rank today", דירוג (any form), "ללא דירוג" | `rank` as an identifier or a CSS class (not strings) |
-| G2-g rating words | Rating, "Overall level", "רמה כללית", "Ear Index", "מדד האוזן" | — |
-| G2-h almost | "Almost" / "כמעט" outside the 6 verdict keys (allow-list) | TakeReview.tsx:33, Drills.tsx:3183, :3196 verdicts |
-| G2-i area names | (1) **In he:** a string equal to a Hebrew v7 or retired area name (טכניקה, מגע, זמן, הרמוניה, ליווי, אלתור, משמיעה, קריאה, קריאה מהדף, רפרטואר, זמן וגרוב, קווים והרמוניה, רודימנטים, תיאום, גרובים, מעברים וצורה, גובה, מנגינה, קצב, תיאוריה, דינמיקה, ריתם וגרוב, זיכרון, ביטוי, שמיעה, נשימה, צבע, שירים, ג׳אז, סגנונות ומשקלים, קריאה ואוזן, תיאוריה כתובה) **in a progress-screen file** (§9.3 render-set files) in **any** AST context, ternary branches included. (2) **Catalogues:** in de / es / fr / it / pt.json, the axis-only keys ("Sight-reading", "By ear", "Time & groove", "Chord-melody", "Comping", "Grooves", "Lines & harmony", "Range & agility", "Fills & form", "Harmony & voicings", "Solo piano", "Rudiments", "Coordination") are absent or map to themselves; no catalogue value equals a Hebrew area name | navigation, kind, channel, measure and topic labels carrying `data-nav` / `data-kind` / `data-channel` / `data-measure` / `data-topic` in their file (§2.7.1), checked by the attribute on the same JSX element |
-| G2-j staleness | after an in-memory `i18n-extract`, no catalogue key matches G2-a…g | — |
+| G2-a metals | bronze, silver, gold(en), platinum, diamond; ארד, זהב, פלטינה, יהלום(ים) | "Horace Silver" (references.ts:93); `frameNames.gold` / `frame-gold` (cosmetic colour); gems "יהלומים" (currency) |
+| G2-a2 master | master(s / ed / y), מאסטר(ו), נשלט(ת / ו / ות), נכבש | "Mastering" (audio, sound.ts:153); "stride masters" (soloPiano.ts:151, people); "licks of the great masters" (Encore.tsx:256); `masters` as an id (improvRules.ts:227–272) |
+| G2-b band words | the whole strings Beginner / Developing / Solid / Advanced and מתחילים / מתפתחים / יציבים / מתקדמים / מתפתח / יציב / מתקדם **only as values under the keys `beginner\|developing\|solid\|advanced`, or under `bands` / `section` / `SKILL_LEVELS`**; plus "below Solid" and `"יציבים"` in quotes anywhere | the "Start" button (openers.ts:523, :543, :1024; strings.ts:1304; App.tsx:4380; Drills.tsx:2619; MelodyPuzzle.tsx:65; RoadMap.tsx:56); "Advanced" titles (SettingsScreen.tsx:1479; generate.ts:6409; repertoire.ts:29; courseStart.ts:282–305); "steady" (Trends.tsx:22; topicsStageC.ts:247) |
+| G2-c grade | **case-insensitive** noun uses: `grades?\s*\d`, `\bgrades?\s*(one\|two\|three\|four\|five\|six\|seven\|eight)\b`, `\b(above\|below\|through\|by\|per\|to)\s+grade`, `\bgrade\s+\d`, `כית(ה\|ות)\s*\d`, diploma, דיפלומה | the verb ("I grade", "To grade", "grades the", "Grade at least", custom.ts:550, :1080, TeacherLoop.tsx:48); a string that also names a board (`ABRSM\|RSL\|RCM\|Trinity\|Bagrut\|בגרות`); the `levelHint` tables |
+| G2-d | the old XP keys | — |
+| G2-e degree | `[ובלמש]?ה?דרג(ה\|ות\|ת)` **in progress-screen files (the render-set files) and under rank keys**, unless the same string has a digit, "סולם" / "בסולם", "מדרגה", or sits under `degrees`, `topicNames`, `skillNames`, `areaHints`, `barryLevelNames`, `midiHint`, `previewText`, `whichDegree`, `recReview`, the drone keys or the glossary | the scale-degree strings strings.ts:965, :998, :1039, :1093, :1108–1109, :1275, :1451, :1649, :1663, :1689, :1803, :1805, :1811, :1847, :1853–1858; badges.ts:226, :255, :638; Diagnostics.tsx:168; Drills.tsx:232; Flight.tsx:204, :206; MelodyPuzzle.tsx:63; TranscribeCoach.tsx:34; SettingsScreen.tsx:283; measureText.ts:39, :49, :205 |
+| G2-f rank | rank(s / ed / ing), unranked, דירוג (any prefix) | `rank` ids and CSS (not strings); Intake.tsx `'rank'` step id |
+| G2-g rating | "rating", "Ear Index", "Overall level", "מדד האוזן", "רמה כללית" | — |
+| G2-h almost | "Almost" / "כמעט" **only in item-status contexts**: `STATUS_WORD`, `RUNG_WORD`, ladder rung chips, and `[data-status]` elements in the render set | prose "almost" / "כמעט" anywhere else; the verdict keys |
+| G2-i area names | a Hebrew v7 or retired area name (טכניקה, מגע, זמן, הרמוניה, ליווי, אלתור, משמיעה, קריאה, קריאה מהדף, רפרטואר, זמן וגרוב, קווים והרמוניה, רודימנטים, תיאום, גרובים, מעברים וצורה, גובה, מנגינה, קצב, תיאוריה, דינמיקה, ריתם וגרוב, זיכרון, ביטוי, שמיעה, נשימה, צבע, שירים, ג׳אז, סגנונות ומשקלים, קריאה ואוזן, תיאוריה כתובה) as a string literal in a render-set file **unless it is an argument of `navLabel` / `kindLabel` / `topicLabel` / `measureLabel` / `channelLabel`**. In catalogues, the axis-only keys are absent or map to themselves | the wrapper calls |
+| G2-j | catalogue staleness | — |
 
-### 9.3 G3: one level-label source (`tests/levelLabelSource.test.ts`)
+### 9.3 G3: level-word renders
 
-**Render set** (he and en, fixture learner, instrument and Ear):
-- Overview, AreaProgressCard, SkillMap (instrument and Ear), ProgressOverTime (instrument, Ear, read-only);
+**Render set:**
+- Overview, AreaProgressCard, SkillMap (instrument, Ear, and Ear with no level source), ProgressOverTime (instrument, Ear, read-only);
 - CourseLevelsRow, CourseFriends, the friend card, Compare;
-- Path, Today cards, Recap, SessionEnd, LevelUp, the badge shelf, Insights, PracticeDiary;
+- Path, Today, Recap, SessionEnd, LevelUp, the badge shelf, Insights, PracticeDiary;
 - the Drills hub family card, PracticeKeys, Tools;
-- Encore (library, Challenge), a game result card, TierChips, GameBoard, GrooveOff, Tournament;
-- the level-test results, the teacher student page (TV fixtures).
+- Encore library, Challenge, ImprovStudio, ImprovLevelPage;
+- a game result card, TierChips, GameBoard, GrooveOff, Tournament, Highway;
+- the voice course page (voiceCourseText);
+- the level-test results, the teacher student page.
 
 **Rules:**
-1. Any text node matching `/\b(Levels?|Stages?)\s*\d/`, `/(רמה|שלב)\s*\d/`, "First steps" or "צעדים ראשונים" must sit inside a `[data-level]` or `[data-stage]` element produced by `LevelName` / `LevelMark` / `StageName`. Its text equals `levelLabel` / `stageLabel` for the attribute's value.
-2. **Static (G7, §9.7):** the words live only in levelLabel.ts.
+- Any text node with a level or stage word (G7's patterns), **or** matching `/\d+\s*(of|מתוך)\s*\d+\s*(levels?|stages?|רמות|שלבים)/i`, **or** `/(levels?|stages?|רמות|שלבים)\s*(closed|in progress|not started|נסגרו|בדרך)/i`, must sit inside `[data-level]` / `[data-stage]` from `LevelName` / `StageName` and equal its label.
+- **Any** text node containing `/\blevels?\b/i` or the G7 Hebrew pattern outside those elements fails.
 
-### 9.4 G4: no pp–ff outside Touch and notation (`tests/noDynOutsideTouch.test.ts`)
+### 9.4 G4: pp–ff
 
-- **CSS:** no `.dyn` selector in any stylesheet; `dn-dyn` (notation) is allowed (R3: tiers.css is games CSS).
-- **Static:** no JSX child, `aria-label` or `title` holding a string or template matching `/^(pp|p|mp|mf|f|ff)$/` or `/\b(pp|mp|mf|ff)\b/`, except in Touch drill renderers (the touch-goal view in Drills.tsx, DrillCreator.tsx's dynamics field) and DrumViews.tsx.
-- **Render:** in the render set, no text node `/^(pp|p|mp|mf|f|ff)$/` and no `/\b(pp|mp|mf|ff)\b/` outside `[data-touch]` / `[data-notation]`. Those attributes are **added in phase 5** to the Touch renderers and DrumViews (they do not exist yet).
+- **CSS:** no `.dyn` selector anywhere; `dn-dyn` only.
+- **Static:** no JSX child, `aria-label` or `title` holding a string matching `/^(pp|p|mp|mf|f|ff)$/` or `/\b(pp|mp|mf|ff)\b/`, except in the Touch renderers (the touch-goal view in Drills.tsx, DrillCreator.tsx's dynamics field) and DrumViews.tsx.
+- **Render:** no pp–ff text outside `[data-touch]` / `[data-notation]`. Touch-family level titles (drums.ts:951 and the `control`, `k-pedal`, `d-strokes` dynamics levels) render in `[data-touch]` (phase 5).
 
-### 9.5 G5: model rules (`tests/progressModel.test.ts`)
+### 9.5 G5: model rules
 
-- The §2.3 examples, including guitar N 8 → 7 (no rise without evidence).
-- `courseHW` never drops; the fallback writes nothing.
-- Voice cap 7; the radar value below the rim; bars ≤ 92 %.
-- **R7:** after the epoch, a Stage B rank rising from 2 to 3 under a shown Level 4 writes no `LevelUp`, gives no XP and no Momentum, and fires no moment.
-- **D5:** a Level 0 area level-up gives no moment and no XP.
-- **M9:** one area level-up that lifts the course counts 1 in Momentum.
+- the §2.3 examples;
+- `courseHW` never drops; the fallback writes nothing;
+- voice cap 7; radar value below the rim; bars ≤ 92 %;
+- after the epoch, a Stage B rise below the shown level writes no `LevelUp`, XP, Momentum or moment (R7);
+- a Level 0 rise gives no moment and no XP (D5);
+- one area level-up that lifts the course counts 1 in Momentum (M9).
 
-### 9.6 G6: area names (`tests/axisLabelSource.test.ts`)
+Additions in v3:
+- the m7 case (N 8 → 7 → a level-up of an unrelated area must not release Level 3);
+- the m8 two-device epoch case;
+- the R6 case: legacy readiness never creates a level.
 
-- **Static:** only ui/AxisName.tsx imports the axis table's `name` field. No `.name[lang]`, `.name.he` or `.name.en` read on `COURSE_SECTIONS`, `EAR_AREAS`, `AREA_NAME` or `RADAR_FAMILIES`; those tables are gone (G1).
-- **Render (he, en, de, ja), render set:**
-  - every v7 English axis name sits in `[data-axis][translate="no"]`;
-  - in he, **no text node equals a Hebrew area name** (the G2-i list) outside elements with `data-nav` / `data-kind` / `data-channel` / `data-measure` / `data-topic`;
-  - in de, "Time", "Harmony & voicings" and "Sight-reading" render in English through `AxisName`;
+### 9.6 G6: area names
+
+- **Static:** only ui/AxisName.tsx reads the axis table's `name`. `COURSE_SECTIONS`, `EAR_AREAS`, `AREA_NAME` and `RADAR_FAMILIES` are gone (G1).
+- **Render (he / en / de / ja), render set:**
+  - every English v7 name sits in `[data-axis][translate="no"]`;
+  - in he, no text node equals a Hebrew area name outside elements produced by the label wrappers (`data-label-kind`);
+  - in de, "Time", "Harmony & voicings" and "Sight-reading" render in English;
   - in ja, a local first line plus English.
 
-### 9.7 G7: "Level" / "Stage" words only in levelLabel.ts (`tests/levelWords.test.ts`)
+### 9.7 G7: level and stage words only in levelLabel.ts
 
-`stringsOf()` over all of src, both languages. A string matching any of the following fails unless the file is `src/engine/levelLabel.ts`, or the string is on the Appendix S.1 allow-list (each entry: file, exact string, reason):
-- `/\bLevels?\b/`;
-- `/\blevels?\s+(\d|\{|of\b|by level|up\b|deeper\b)/`;
-- `/\b(your|my|the same|one) level\b/i`;
-- `/\blevel tempo\b/`;
-- `/(^|[^א-ת])ה?רמ(ה|ות|ת|תכם)(?=[^א-ת]|$)/`;
-- `/(^|[^א-ת])שלב(ים)?\s*\d/`.
+`stringsOf()` over all of src, with interpolations stripped. A match fails unless the file is levelLabel.ts or the line is on the **Appendix S.1 AL list** (file, line, exact text, reason):
 
-**Fixture positives:** every R1 site. **Negatives:** the allow-list.
+- **English:** `/\blevels?\b/i`.
+- **Hebrew level:** `/(?<![א-ת])[ובכלמש]?ה?רמ(ה|ות|ת|תכם|תך)(?![א-ת])/`.
+- **Hebrew stage, outside levelLabel.ts:** `/(?<![א-ת])[ובכלמש]?ה?שלב(ים|י)?\s*\d/` and `/[ובכלמש]?ה?שלב(ים)?\s+(מתוך|של)/`.
+  - Allowed: game step instructions topicsProgGames.ts:211–214 ("שלב 1: צליל הבית", en "Step 1: …"); after the rename, stageC.ts:24 no longer matches.
+- **English stage / round:** `/\b(stage|round)s?\s*(\d|of\b)/i` outside levelLabel.ts.
+  - Allowed: SM's internal "Stage A / Stage B" in code ids and comments (not strings).
 
-### 9.8 G8: Ear credit and the moved steps (`tests/earCredit.test.ts`)
+### 9.8 G8: Ear credit, routing, the geography steps
 
 | Rule | Check |
 |---|---|
-| G8-a | For every family in `catalog()` + `guitarCatalog()` and one drill per level: `earTagsOf(drill, 'page-known', false)` writes **no** skill in `EAR_COURSE_SKILLS`. For `'ear-fresh'` / `'page-sight'` novel takes, only the §3A.2 rows 2–4 and 6 families write one, at the row's weight. **No technique family (row 7) and no harmony family (row 5) ever writes an Ear skill** |
-| G8-b | `subEvidence` over events with `ch` = `ear-known`, `page-known`, `unaided`, or a non-novel `ear-fresh` builds no non-primary sub-evidence. A novel `ear-fresh` event does |
-| G8-c | A `played` / derivable take (AUDIT-FRESH-ITEMS R1) adds no readiness trial and no ✓ |
-| G8-d | `stepCatalogue()` for Ear contains none of `fret-chords:6`, `fret-chords:7`, `fret-scales:5`, `string-notes:1…4`. The Guitar catalogue contains all of them; Bass contains `fret-scales:5` and `string-notes:1…4`; `key-notes:1…3` is in Ear |
-| G8-e | A learner with ✓ on a moved step keeps it in the new course; the Ear units are rebuilt without it; a sealed unit stays sealed |
-| G8-f | `CONCEPTS`: ✓ on one member ✓s all of them; their answers count once as Ear trials (Ear-MAP-3: every entry has a reviewer and a date) |
-| G8-g | First Ear open: a pianist with ≥ 20 fresh `k-ear` trials on ≥ 3 days at T3 is offered a Level 3 round (capped at the piano area level + 1). No Ear level exists before the round. Passing gives levels 0–3 |
-| G8-h | A non-`*-ear` drill take changes no Ear course skill, no Ear Index and no Ear frontier (H2 §1.14); a `k-ear` fresh take does |
+| G8-a | For every family and one drill per level: `earTagsOf(drill, 'page-known' \| 'ear-known' \| 'played')` writes **no** `EAR_COURSE_SKILLS`. For novel `'ear-fresh'` / `'page-sight'`, only rows 2–4 and 6 write, at their weights. **No row-5 or row-7 family ever writes an Ear skill** |
+| G8-b | `subEvidence` builds no non-primary sub-evidence from events whose `ch` is not `ear-fresh` / `page-sight` |
+| G8-c | `defaultChannel`: a transposed repeat of a taken shape → `ear-known`; derivable families → `played`; after a demo → `-known`; a generated item above the seed high-water → fresh |
+| G8-d | **For every step in `stepCatalogue()`: if its topic declares `forPlays` / `levelPlays`, its skill is `instrument`, or it is in the geography set, then `inCourse(step, 'ear')` is false, except for `isKeysForAll`.** `fret-chords:6–7`, `fret-scales:5` and `string-notes:1–4` are in no course's path. `key-notes:1–3` is in Ear. A fixture topic with `forPlays: ['winds']` lands in no course |
+| G8-e | ✓ on `fret-chords` 6 shows ✓ on the linked `bass-shapes` step; Ear units are rebuilt; a sealed unit stays sealed |
+| G8-f | `CONCEPTS` behaviour; Ear-MAP-3 |
+| G8-g | First Ear open: a pianist with ≥ 20 fresh `k-ear` trials on ≥ 3 days at T3, and piano By ear at Level 2, is offered a Level 3 round (cap 2 + 1). No Ear level exists before the round. Passing gives levels 0–3 |
+| **G8-h (rewritten, R8)** | A take of a row-5 or row-7 family, or any `-known` / `played` take, changes no Ear course skill, no Ear frontier and no Ear readiness. A fresh, novel take of a row-2, 3, 4 or 6 family changes **only** its row's skills, at its row's weight |
+| G8-i | The round SPRT reproduces §3.3's simulated rates (± 2 points, 40 000 runs, fixed seed). After a fail, no round is offered before 3 days and fresh readiness |
 
 ### 9.9 Content gates
 
-Ear-MAP-1 (`EAR_TIER` basis), Ear-MAP-2 (≥ 2 topics per tier, or grouped and listed), Ear-MAP-3 (`CONCEPTS` entries).
+- **Ear-MAP-1:** `EAR_TIER` basis.
+- **Ear-MAP-2:** every round group has ≥ 2 exercises; no content-less tier is awarded; every topic level has one tier.
+- **Ear-MAP-3:** `CONCEPTS`.
 
 ---
 
 ## 10. Migration
 
-### 10.1 Local (no users, so no notices)
+### 10.1 Local (no users, no notices)
 
 1. **Instruments.**
-   - Stage A records from `passLog` (SM M1–M4).
-   - `shownHW` is seeded with the Stage A rank.
-   - `provisional` = true for the warm basis (expanded row only; A-SM-7).
-2. **The Stage B epoch.**
-   - `stageAPointFrozen` = the Stage A rank at the epoch.
-   - Shown = max(`shownHW`, Stage B rank).
-   - The provisional mark stays until Stage B ≥ the frozen point.
-   - A correction lowers `placedTier` only.
-   - A Stage B rise below the shown level is not a level-up (§2.8).
-3. **Ear.**
-   - Legacy events lack a `cold` flag and a channel; the first trial per skill / contrast per local day stands in for a cold trial.
-   - **Legacy drill events are refolded without their non-row-2–4/6 Ear tags** (§3A.1), and the moved steps' events without Ear skills.
-   - The highest ready tier per area becomes `basis: 'legacy'`, provisional; the next round confirms it.
+   - Stage A records from `passLog` (SM M1–M4); `shownHW` is seeded with the Stage A rank; `provisional` = true for the warm basis (expanded row only).
+   - At the epoch, `stageAFrozen` and `shownAtEpoch` are written (§2.2). Shown = max(`shownHW`, `stageAFrozen`, Stage B).
+   - A correction lowers `placedTier` only. A Stage B rise below the shown level is not a level-up.
+2. **Ear (R6).**
+   - The legacy-event proxy (the first trial per skill / contrast per local day), refolded without the removed Ear tags and without the moved steps' events.
+   - `earReadiness()` runs over it. **A ready area shows "Level N ready · a short check is next". No level is granted.**
    - The old Ear placement becomes `placedTier`.
-4. **Course:** computed. `courseHW` is seeded from the migrated levels (the first derivation counts as evidence).
-5. **Silence:** no `LevelUp`, XP, Momentum or feed post at the first derivation.
-6. **Dropped:** `Progress.ranks`, `peaks.overall`, `promotion:<area>:<div>` paid-bonus keys, `Snapshot.level`. The snapshot `almost` alias stays.
+3. **Course:** computed. `courseHW` is seeded with `N_last` = the current N.
+4. **Silence:** no level-ups, XP or posts at the first derivation.
+5. **Dropped:** `Progress.ranks`, `peaks.overall`, promotion paid-bonus keys, `Snapshot.level`. The snapshot `almost` alias stays.
 
-### 10.2 Server (dry-run first)
+### 10.2 Server
 
-New migration `supabase/migrations/20261220000000_toneturn_progress_model.sql`.
+New migration `20261220000000_toneturn_progress_model.sql`.
 
-**Baseline census (review round 1, live, read-only):**
-- 3 profiles; 1 with `course_levels` (ear mf, guitar pp, voice mp); 2 with a rating;
-- 2 league rows, none above tier 1;
-- 2 `rank` and 4 `level` activity rows;
-- the size check is `pg_column_size(course_levels) <= 512`.
-
-Step 1 re-runs it and must match before step 2.
+**Baseline (live, rounds 1–2):**
+- 3 profiles; 1 with `course_levels`; 2 with a rating;
+- 2 league rows;
+- 2 `rank` and 4 `level` activity rows, all 4 non-integer;
+- the constraint is `toneturn_profiles_course_levels_shape` (`jsonb_typeof = 'object' and pg_column_size(course_levels) <= 512`).
 
 | Step | SQL intent |
 |---|---|
-| 1 | Census (as above) |
-| 2 | `toneturn_clean_course_levels(p)` v2: `{course: {l?: 0..8, u?: date, a: {axis: AreaRec}}}`. Courses: ear, voice, keys, guitar, bass, drums. Voice ≤ 7. Axis keys `^[a-z]{2,16}$`, ≤ 12. `i` in 0..0.95, `p` 0..8, `v` 1, `u` an ISO date; anything else dropped. The size check becomes `<= 4096` |
-| 3 | `update toneturn_profiles set course_levels = '{}' where course_levels::text ~ '"(pp\|p\|mp\|mf\|f\|ff)"'` (expected: 1 row) |
-| 4 | `toneturn_league()`: the new-player branch is `t := 1`; it no longer reads `p.rating` |
-| 5 | `toneturn_daily_peers` (20261118:213): the ±100 rating window becomes **the Ear course level ±1**, `abs(coalesce((p.course_levels->'ear'->>'l')::int, -9) - my_l) <= 1`, applied only when both sides have an Ear level, else no filter (the daily challenge is an Ear game; `toneturn_daily_results` has no course column). The `band` column is kept as the stage-band key |
-| 6 | Delete `toneturn_activity` rows of kind `rank`, and rows of kind `level` whose `payload->>'level'` is not an integer (expected: 2 + 4) |
-| 7 | `toneturn_friends()`, `toneturn_room_state`, the tournament list function and `toneturn_my_classes` (as TV replaces it) return `null::int` for `rating` and `rating_provisional` |
-| 8 | (phase 7, separate migration) drop `toneturn_profiles.rating`, `rating_provisional`, `rating_peak`, `rating_at` and the RPC `toneturn_report_rating` (20261115:12; cloud/social.ts:185) once no function reads them |
+| 1 | Census; it must match the baseline |
+| 2 | `toneturn_clean_course_levels(p)` v2 (`{course: {l?, u?, a: {axis: AreaRec}}}`). Courses: ear, voice, keys, guitar, bass, **drums** (`jazz` and `exam` dropped). Voice ≤ 7; axis `^[a-z]{2,16}$`, ≤ 12 per course; `i` 0..0.95, `p` 0..8, `v` 1, `u` an ISO date. **`alter table toneturn_profiles drop constraint toneturn_profiles_course_levels_shape; add constraint … check (jsonb_typeof(course_levels) = 'object' and pg_column_size(course_levels) <= 4096)`** |
+| 3 | `update toneturn_profiles set course_levels = '{}' where exists (select 1 from jsonb_each(course_levels) e where jsonb_typeof(e.value) = 'string')` (expected: 1 row). A jsonb predicate, so the `AreaRec` key `"p"` is never hit (m4) |
+| 4 | `toneturn_league()`: the new-player branch is `t := 1`, with no read of `p.rating` |
+| 5 | `toneturn_daily_peers(p_day)` (20261118:213–229): **peers = the same `band` on the same day** (the `toneturn_daily_results.band` column). The ±100 rating window is removed (m5) |
+| 6 | `delete from toneturn_activity where kind = 'rank' or (kind = 'level' and (payload->>'level') !~ '^[0-8]$')` (expected: 2 + 4) |
+| 7 | Return `null::int` for `rating` and `rating_provisional` in **`toneturn_friends`, `toneturn_room_state`, `toneturn_my_classes`** (as TV replaces it). After step 5, `toneturn_daily_peers` reads no rating. `toneturn_league` stops reading it at step 4 (m2) |
+| 8 | Phase 7, separate migration: drop `toneturn_profiles.rating`, `rating_provisional`, `rating_peak`, `rating_at` and **`toneturn_report_rating`** (20261115:12; cloud/social.ts:185) |
 
 **Dry run.**
-1. Steps 1–7 inside `begin; … rollback;`.
-2. Check that the census matches and that a v2 round-trip works:
-   - `'{"keys":{"l":2,"a":{"technique":{"l":3,"i":0.42}}}}'` keeps its shape;
+1. Steps 1–7 in `begin; … rollback;`.
+2. Check:
+   - the census;
+   - a v2 round-trip (`'{"keys":{"l":2,"a":{"technique":{"l":3,"i":0.42,"p":4}}}}'` keeps its shape, including `"p"`);
    - `'{"keys":"mf"}'` → `{}`;
-   - a fresh test user gets league tier 1;
-   - the 6 activity rows are counted;
-   - `toneturn_daily_peers` returns rows for users without an Ear level.
+   - league tier 1 for a fresh user;
+   - the 6 activity rows;
+   - `toneturn_daily_peers` returns same-band peers.
 3. Then apply.
 
 ### 10.3 Readers
 
 | Reader | Check |
 |---|---|
-| Friends | v2 `.l` and `.a`; old rows → the update note |
+| Friends | v2 `.l` / `.a`; old rows show the update note |
 | Compare | `.a` |
-| Teacher (TV v7) | `.l` (phases 0–1); `axes` = `AreaRec` keyed `<course>:<axis>` (phase 2); `barHW` max on `i` |
+| Teacher (TV v7) | `.l` (phases 0–1); `axes` = `AreaRec` keyed `<course>:<axis>`; `barHW` max on `i` |
 | Leagues | tier 1 for new players |
-| Daily board | the Ear level window |
+| Daily board | same `band`, same day |
 | Feed | numeric `level` only |
-| Privacy (stats.ts:882–886) | `'levels'` (default): `course_levels` visible, activity hidden. `'activity'`: both. `'nothing'`: neither |
+| Privacy (stats.ts:882–886) | friends: `'levels'` (default) → levels only; `'activity'` → levels and activity; `'nothing'` → neither. Teachers follow TV's floor |
 
 ---
 
-## 11. Build phases
+## 11. Build phases (reordered; R2)
 
-`npx tsc -b` before every commit. Spec-only review rounds before phases B and E.
+`npx tsc -b` before every commit. Spec-only review rounds before phases E and B.
 
 | Phase | Content | Size | Tests |
 |---|---|---|---|
-| 0 | levelLabel.ts (`LEVEL_WORDS`), `LevelMark`, axes.ts `axisLabel` + `AxisName`; guards G1–G8 in **report** mode with their fixtures; **extract + translate** the new strings into the 8 catalogues (M12) | M | guard fixtures; levelLabel unit tests |
-| 1 | progressModel (`shownHW`, majority + `courseHW` evidence rule, `levelUps`, `AreaRec`) over SM Stage A | M | G5 |
-| 2 | Progress screens, SkillMap, Over time (Ear levels), CourseLevels, Profile; delete sectionRank, the rating cards, EarChord, Ear Index, the XP level, `Snapshot.level` | L | G1-d sentinel, G1-l, G3, G6 on these; 320 × 720 shot |
-| 3 | Momentum, the league seed, the moment, SessionEnd, Recap, the feed | M | moment tests, XP once across devices |
-| 4 | Path ladder, `stepLadder`, the 3-star cap, the seal | M | G1-g, path tests |
-| 5 | **Stage words (D1, §6.17, §8.7):** about 60 sites; `GameStageKey` rename in **95 files** (mechanical type rename, no value change); `data-touch` / `data-notation`; `.dyn` → `.stage`; the badge renames and tones (**with the ANALYSIS-BADGES families, so the shelf never shrinks**); `almost` → `near`; "Getting started" (D2); grade titles (§8.10) | **L (~95 + 60 files)** | G2, G4, G7 fail mode; **round-trips:** an old game save with tier 'mf' loads and plays; `submitGameBest` / `gameBoard` (compete.ts) keep 'pp'…'ff' keys; the daily `band` round-trips |
-| 6 | Server migration (dry run, then apply); Friends, Compare, Online, Tournament, Classes | M | v2 round-trip; demo rows |
-| E | Ear levels (§3) **and §3A**: `EAR_TIER` audit, readiness, round, the leak fixes (`ch` on events, `earTagsOf`, `subEvidence`), `knows`, first Ear open, the seeded level test, the moved steps, `CONCEPTS`, the §3A.7 checklist | L | Ear-MAP-1/2/3, G8, the §3.2 harness targets |
-| B | SM Stage B with A-SM-5 / A-SM-7 | M | R7 test (G5) |
-| 7 | All guards in fail mode; drop the rating columns and RPC; the UI audit (§12) | S | all |
+| 0 | `levelLabel.ts` / `LEVEL_WORDS`, `LevelMark`, `LevelName`, `StageName`, `axisLabel` / `AxisName`, `ui/labels.ts`; guards G1–G8 in report mode with fixtures; **the committed baseline** (`docs/research/progress-model-baseline.md`); extract and translate | M | fixtures; label units |
+| **E0** | **AF B.4 freshness** (`played`, shape keys, `channelSeen`, seed high-water, `defaultChannel`, demo rule, the counts), **`RatingEvent.ch`** and `drillEvents(…, ch)` at its 3 call sites, `subEvidence`, `earTagsOf`. Bug fixes, shipped first | M | G8-a, b, c, h; AF tests (`dose.test.ts`) |
+| 1 | progressModel over SM Stage A (`shownHW`, majority + `courseHW` evidence and `N_last`, `levelUps`, `AreaRec`) | M | G5 |
+| **E** | **Ear levels:** the `EAR_TIER` audit, readiness, SPRT round, grouping, carry-over, `knows`, first Ear open, seeded level test, `inCourse` fix, the geography steps, `CONCEPTS`, the §3A.7 checklist | L | Ear-MAP-1/2/3, G8-d…g, i; harness gates (§3.3) |
+| 2 | Progress screens, SkillMap, Over time (Ear levels from E), CourseLevels, Profile; deletions (sectionRank, rating cards, EarChord, Ear Index, XP level, `Snapshot.level`) | L | G1-d sentinel, G1-l, G3, G6; **Ear with no level source still renders**; a 320 × 720 shot |
+| 3 | Momentum, league, the moment, SessionEnd, Recap, feed | M | moment and XP tests |
+| 4 | Path ladder, `stepLadder`, the 3-star cap, pathMastery (§5.2), the seal (§5.3) | M | G1-g; the 12-key strengthen test (a technique step stays queued until `keys12`); stale re-queue |
+| 5 | Stage / Round / difficulty words (Appendix S.1, 187 ST lines in 78 files); `GameStageKey` (95 files); `data-touch` / `data-notation`; `.dyn` → `.stage`; `almost` → `near`; "Getting started"; grade titles; **with SPEC-BADGES's catalogue, which removes the rank badges in the same merge** | L | G2, G4, G7 in fail mode; save, board and band round-trips |
+| 6 | Server migration (dry run, then apply); Friends, Compare, Online, Tournament, Classes | M | `course_levels` v2 round-trip |
+| B | SM Stage B with A-SM-5 / A-SM-7 | M | R7 test |
+| 7 | All guards fail; drop the rating columns and RPC; the UI audit | S | all |
 
-**The leak fixes (§3A.1) are bug fixes.** They may ship ahead of phase E as phase E0: `ch` on events, `earTagsOf`, `subEvidence`, G8-a/b/c/h.
+If phase E slips, phases 2–6 ship with the §3.6 interim. The phase-2 test covers it.
 
 ---
 
-## 12. UI audit (after build)
+## 12. UI audit
 
-- **Who:** two independent agents per round. They read this spec and the prototype only.
-- **Matrix:** the §9.3 render-set screens, plus Ear first open and the seeded round, × he and en × 320, 390 and 1280 × light and dark. Plus de and ja at 390 light, for area names.
+**Who.** Two independent agents per round. They read this spec and the prototype only, and screenshot the running app (`scripts/shots.mjs`, `scripts/ui-sweep.mjs`).
+
+**Matrix.** The §9.3 render-set screens, plus Ear first open, the seeded round, the round itself and the Ear interim, × he and en × 320, 390 and 1280 × light and dark. Plus de and ja at 390 light.
 
 | # | Check |
 |---|---|
-| U1 | One scale: First steps / Level N (+ hint). No Elo number, T-number or catalogue percentage |
-| U2 | No retired word or mark (G2 list), no pp–ff outside Touch / notation, no "Grade", no metal names, no "Mastered" |
+| U1 | One scale: First steps / Level N (+ hint). No Elo, T-number or catalogue percentage |
+| U2 | No retired word or mark (G2): no pp–ff outside Touch and notation, no Grade, no metal, no Mastered, no rank |
 | U3 | No full bar below the top; bars ≤ 92 % |
-| U4 | Word meanings: Level = skill; Stage = material; Round = inside a run; Place = league; near = item status; Almost = verdict; current form only on detail |
-| U5 | Area names: English v7 names in `<bdi>` (he / en / de), ja local + English, no Hebrew area name; nav / kind / channel / measure labels as classified (§2.7.1) |
-| U6 | The course level matches the majority rule from the shown areas; "N of M areas" is correct |
-| U7 | Effort apart; the friend effort line only with `'activity'` sharing |
-| U8 | No discouraging zeros; Level 0 reads "First steps" |
+| U4 | Word meanings: Level = skill; Stage = material; Round = inside a run; Place = league; near = status; Almost = verdict; current form only on detail |
+| U5 | Area names: English v7 names in `<bdi>` (he / en / de), ja local + English, no Hebrew area name; wrapped labels as classified |
+| U6 | The course level matches the majority rule; "N of M areas" is right |
+| U7 | Effort apart; the friend effort line only with `'activity'` |
+| U8 | No discouraging zeros |
 | U9 | `scripts/contrast.mjs` and `scripts/yellow.mjs` pass |
 | U10 | Mature design: no emoji or confetti; the moment ≤ 1.2 s |
-| U11 | The take screen and the moment fit 320 × 720 |
+| U11 | Take screen and moment fit 320 × 720 |
 | U12 | Matches its slide |
-| U13 | The badge shelf and the unlock overlay are present and populated (P10) |
-| U14 | Ear first open offers "Level N ready" only with carry-over evidence, and never shows a level before a round |
+| U13 | The badge shelf and unlock card are present and populated (SPEC-BADGES) |
+| U14 | Ear first open offers "Level N ready" only with carry-over, and never shows a level before a round |
+| U15 | No "level" / "רמה" except the skill level (including in lesson text on the screens shot) |
+| U16 | The Ear interim (§3.6) and the Ear hint hidden before the reliability gate |
+| U17 | A technique step stays in the strengthen block until all 12 keys are closed |
 
-**Pass:**
-- Both agents report zero U1–U5, U13 and U14 findings, and zero U3, U8 and U9 findings, on every cell.
-- At most 3 minor U10–U12 notes in total.
+**Pass.**
+- Both agents report zero U1–U5, U13–U17 findings and zero U3 / U8 / U9 findings on every cell.
+- At most 3 minor U10–U12 notes.
 - Any U1–U5 finding gets a guard fixture before the next round.
+- Rounds repeat until one passes.
 
 ---
 
-## 13. Amendment blocks (the other specs are not edited here)
+## 13. Amendment blocks
 
 **A-SM (SPEC-SKILL-MAP v7)**
-- **A-SM-1 (§2.6; R2-S6, R3-S4):** Ear axes are ranked by §3. The Elo band words and the "current form, not a grade" caption are retired.
-- **A-SM-2 (§4.5, §8.1, §8.3, §2.1):** row text uses `levelLabel` wording ("Level 3 · ≈ ABRSM 4", "placed: Level 3"…). Bars are drawn ≤ 92 %. The Sight-reading he definition reads "בשלבים העליונים".
-- **A-SM-3 (§1):** one `axisLabel()`, rendered only by `AxisName` with `translate="no"`; no he name field; D10 on every screen in §2.7.
+- **A-SM-1 (§2.6; R2-S6, R3-S4):** Ear axes are ranked by §3 (round only). The Elo band words and the "current form, not a grade" caption are retired.
+- **A-SM-2 (§4.5, §8.1, §8.3, §2.1):** row text uses `levelLabel` ("Level 3 · ≈ ABRSM 4", "placed: Level 3"…). Bars are drawn ≤ 92 %. The Sight-reading he definition reads "בשלבים העליונים".
+- **A-SM-3 (§1):** one `axisLabel()`, rendered only by `AxisName` (`translate="no"`); no he name field; D10 on every screen in §2.7.
 - **A-SM-4 (§4.4):** `areaLevels()` wraps `axisRanks()`; Ear `form-only` is retired.
-- **A-SM-5 (§3.8 M5d):** the shown level is max(`shownHW`, `stageAPointFrozen`, Stage B); a correction lowers only `placedTier`.
-- **A-SM-6 (§9):** SM-EAR-1…4 are replaced by Ear-MAP-1/2/3, G8 and the §3 tests.
-- **A-SM-7 (§4.7):** the Stage A "provisional" mark stays in the expanded row only; `stageAPoint` is frozen at the epoch; level-ups follow `shownHW`.
+- **A-SM-5 (§3.8 M5d):** shown = max(`shownHW`, `stageAFrozen`, Stage B). A correction lowers only `placedTier`.
+- **A-SM-6 (§9):** SM-EAR-1…4 are replaced by Ear-MAP-1/2/3, G8 and §3.
+- **A-SM-7 (§4.7):** the Stage A "provisional" mark is in the expanded row only. `stageAPoint` is frozen at the epoch (`stageAFrozen`, merge max). Level-ups follow `shownHW`.
 
 **A-H2 (SPEC-HOLISTIC-2 v20)**
-- **A-H2-1 (§1.10):** course DYN and "friend level = DYN" are retired → the majority rule.
-- **A-H2-2:** T-scale names are retired from the UI ("Level N" + hint); "placed: T5" → "Placed: Level 5".
-- **A-H2-3 (§1.13):** no Elo on the item page.
-- **A-H2-4 (§1.14):** `EAR_COURSE_SKILLS` = the SM §2.6 union (21). `courseElo` is internal. **Also:** drill second tags reach Ear skills only through §3A.2 rows 2–4 and 6 (fresh, novel), which tightens §1.14's `*-ear` whitelist with the channel and novelty conditions.
+- **A-H2-1 (§1.10):** course DYN and "friend level = DYN" are retired; the majority rule replaces them.
+- **A-H2-2:** T-scale names leave the UI ("Level N" + hint); "placed: T5" → "Placed: Level 5".
+- **A-H2-3 (§1.13):** no Elo on the item page; the practice form is a ♩ trend.
 - **A-H2-5 (§1.5):** readers use `areaLevels` / `courseLevelOf`; the Momentum rating term is removed.
 - **A-H2-6 (§1.15):** migration per §10.1.
-- **A-H2-7 (§1.6):** the Ear variant of the reading-and-transfer pass test: guess-corrected q, P(q ≥ 0.65) ≥ 0.9, ≥ 20 trials on ≥ 3 days (§3.2).
+- **A-H2-7 (§1.6):** the Ear variant of the reading-and-transfer test (guess-corrected q, P(q ≥ 0.65) ≥ 0.9, ≥ 20 trials on ≥ 3 days, fresh trials after a failed round).
 
-**A-DA (SPEC-DAILY-ALLOCATION v6):** `lag(a)` reads `areaLevels()` (null = −1), replacing `sectionRanks`; voice and Ear get lag. "rank" in DA means the area level. The workout focus chips use `AxisName`.
+**A-H2-4 (rewritten, R8).** The changes to H2 §1.14:
+- **Struck:** "Other drill and lick events never write Ear course skills" and the first guard test ("a non-`*-ear` drill take changes no Ear course skill …").
+- **Replaced by:** drill events write Ear course skills **only** through this spec's §3A.2 rows 2, 3, 4 and 6, and only on novel `ear-fresh` / `page-sight` takes:
 
-**A-TV (SPEC-TEACHER-VIEW v7):** **A-TV-1:**
-- `axes` = `AreaRec` (§2.10), keyed `<course>:<axis>`, replacing `area[<course>:<section>]` for levels;
-- `axes.level` → `l`, `into` → `i`;
-- `barHW` = the max of `i` per (area, level);
-- TV's removal of the snapshot `level` (TV minor 7) stands and matches §8.8;
+  | Row | Families | Skills written | Weight / limits |
+  |---|---|---|---|
+  | 2 | `k-ear`, `g-ear`, `b-ear`, `d-ear` and the `*-phrase` families | their sub tags' Melody / Harmony / Rhythm skills | full weight |
+  | 3 | sung voice families | Melody, and sight for Sight-reading | full weight |
+  | 4 | reading families (`k-read`, `g-reading`, `b-read`, `d-read`, `d-notation`, `d-indep` staff) | `notes` and `rhythm-reading` | 0.5, tiers 0–3 |
+  | 6 | time families | `timing` on tapping subs | 0.5 |
+
+- **So the whitelist is widened in families** (rows 3, 4, 6 and `*-phrase` are new) **and tightened in takes** (fresh and novel only, never `-known` or `played`).
+- All other second tags go to `instrument/*`.
+- The guards are this spec's G8-a and G8-h. `EAR_COURSE_SKILLS` = 21 skills.
+
+**A-DA (SPEC-DAILY-ALLOCATION v7)**
+- `lag(a)` reads `areaLevels()` **over the §2.3 counted set only**.
+- `lag` = 0 until an area's first measured take (m13).
+- Voice and Ear get lag.
+- "rank" in DA = the area level.
+- The focus chips use `AxisName`.
+- The DA Ear round block follows §3.3 (SPRT, 10–30 items).
+
+**A-TV (SPEC-TEACHER-VIEW v7).** A-TV-1 is extended (m12):
+- `axes` = `AreaRec`, keyed `<course>:<axis>`, replacing `area[<course>:<section>]` for levels;
+- `axes.level` → `l`, `into` → `i`, `barHW` = the max of `i` per (area, level);
+- the "closed / almost" area-unit counts (TV:540) read `near` through the snapshot alias;
+- TV's reference "PM §10.2 step 4" now points at **step 3**;
+- the snapshot `level` field is removed (TV minor 7);
 - "Moved up" reads `AreaRec.u`;
-- TeacherLoop's assign labels use Stage.
+- TeacherLoop uses Stage words;
+- **the teacher's public-profile line follows TV's privacy floor, not PM §4.4's friend rule.** PM §4.4 now says so; TV is unchanged on this point.
 
-**A-PR (SPEC-PATH-ROLE / A+):** this spec removes `rankHold`, stars 4–5 and the 5★ seal, and places units in level sections. The A+ build (concept line, frozen-unit rebuild) stays with A+.
+**A-PR (SPEC-PATH-ROLE / A+).** This spec removes `rankHold`, stars 4–5, the 5★ seal and the `'mastered'` state, and places units in level sections (§5). The A+ build (concept line, frozen-unit rebuild) stays with A+.
 
 **A-EI (SPEC-EAR-INTELLIGENCE v2)**
-- **A-EI-1:** §4.5's round is §3.3; E3 tunes §3.2.
-- **A-EI-2:** owner decision 1 ("the fifth star doesn't require speed") and §4.8 (stars by achieved difficulty) assumed five stars. **P6 (2026-11-29, later, owner) retires stars 4–5.** The substance is kept: speed is never required (`secured` has no `fast` term, §5.1), and achieved difficulty is now the Level. This is applied under P6; no new owner OK is needed.
-- **A-EI-3:** §4.6's reliability gate hides the Ear grade hint until test-retest r ≥ 0.8; §4.5's "round when the range is too wide" is the §3.3 refresh round.
-- **A-EI-4:** §6's shared skill graph and "the coach asks an ear question" stay. Instrument evidence reaches Ear only through §3A.
+- **A-EI-1:** §4.5's round is this spec's §3.3 SPRT, with about 2–3 minutes instead of about 2, because a reliable decision needs about 16–20 items. E3 tunes §3.2–3.3.
+- **A-EI-2:** owner decision 1 and §4.8 assumed five stars. P6 (later, owner) retires stars 4–5. The substance is kept: speed is never required (`secured` has no speed term), and achieved difficulty is now the Level. No new owner OK is needed.
+- **A-EI-3:** §4.6's reliability gate hides the Ear hint until test-retest r ≥ 0.8; §4.5's "round when the range is too wide" is §3.3's refresh round.
+- **A-EI-4:** §6's shared skill graph and the coach's ear question stay. Instrument evidence reaches Ear only through §3A.
 
-**A-EO (ANALYSIS-EAR-COURSE-OVERLAP):** owner-approved model A is specified in §3A. Its §5 table is normative here.
+**A-EO.** §3A specifies model A. The §5 table is normative. **P14's routing is corrected per §3A.5** (bass content linked to `bass-shapes`; bowed-string content hidden).
+
+**A-BADGES (SPEC-BADGES).** That spec governs badges, within §6.12's constraints. Its Stage numbering = game tier index (pp = Stage 1).
 
 ---
 
 ## 14. Owner questions
 
-None. P10–P14 were decided on 2026-11-29. Everything else is a UI or measurement detail decided here (§0.2).
+None. P1–P14 are decided. §3A.5's routing correction is reported to the owner by the coordinator; it is not a question.
 
 ---
 
-## Appendix S. Scans behind the inventory (re-run on HEAD 9285313b)
+## Appendix S. Scans and the classified inventory (re-run on HEAD bb64f16b)
 
-The scripts live in the session scratchpad (`scan.py`; outputs `lv3.txt`, `gr.txt`, `heax.txt`). Phase 0 turns each one into its guard (G7, G2, G2-i / G6), so the lists below are re-derived on every CI run.
+### S.0 Scan definitions
 
-| Scan | Pattern (string literals, comments excluded) | Raw hits | Classified in |
-|---|---|---|---|
-| S.1 Level words | Level/level noun forms, רמה / רמות / רמת | 218 in 85 files | §8.7 a–f, §6.17 |
-| S.2 Grade, metal, Master, rank, degree | Grade(s), כיתה N, metals, Master*, נשלט, rank, דירוג, דרגה, Diploma | 544 (most are scale-degree "דרגה" in content, allowed) | §8.10, §8.8, G2-e allow-list |
-| S.3 Hebrew area-name literals | the G2-i list | 190 | §2.7.1, §8.6 |
-| S.4 pp–ff renders | `className="dyn"`, pp–ff literals, `.dyn` CSS | 33 render sites + 4 CSS | v1 §8.2, §8.9 |
-| S.5 Elo reads in ui | `ratingsOf(`, `.r` on Ratings, `foldFromMemo` | ~40 | §2.6 internal list, §8.8 |
+**A rough literal scanner, used for the baseline.** The guards use the AST.
+- **Strings:** `'…'`, `"…"` and `` `…` `` on one line. Lines starting with `//`, `*` or `/*` are skipped. `${…}` is stripped. Id-like strings are skipped (`^[a-z0-9:_./~-]+$`, or hyphenated lowercase class lists).
+- **Files:** `src/**/*.{ts,tsx}`, excluding `measure/sim`, `version.ts`, `dev/` and galleries.
 
-**The S.1 allow-list (initial):**
-- firstSteps.ts:79 "wrist level";
-- the Hebrew "lifting" forms (familyBass.ts:294, firstStepsMore.ts:242, mini/path.ts:1163, soloPiano.ts:199, pedal.ts:58, keyMoves.ts:205, keyMoveDrills.ts:76, voiceCourseText.ts:149, badges.ts:658);
-- heads.ts:236 (a book title in a comment string).
+| Scan | Pattern | Raw hits → after filters |
+|---|---|---|
+| S.1 level words | EN `/\blevels?\b/i`; HE `(?<![א-ת])[ובכלמש]?ה?רמ(ה\|ות\|ת\|תכם\|תך)(?![א-ת])` | 658 → 505 strings → **358 lines in 121 files** (ST 187, LW 75, DF 4, OT 30, RT 22, AL 40), after removing 14 tokenizer artefacts (strings inside JSDoc type comments and code expressions inside templates: Drills.tsx:1082, :1386, :1566; PracticeKeys.tsx:282; ImprovStudio.tsx:170; Charts.tsx:97, :237; DrillTake.tsx:784; Compete.tsx:79; scaleMatrix.ts:84; TranscribeCoach.tsx:144; topicsJazz.ts:44; topicsHarmony2.ts:381; topicsWritten.ts:844) |
+| S.2 other words | grade (`\bgrades?\b`, כיתה N, diploma), metal, master, rank, band (whole-string), rating, degree (ui / i18n / badges only), almost (whole-string) | grade 50, metal 146, master 88, rank 79, band 62, rating 105, degree 50, almost 154 lines |
 
-Every addition needs a reason and a reviewer.
+### S.1 Level words, classified
+
+Classes: **ST** → Stage / Round; **LW** → `LEVEL_WORDS`; **DF** → difficulty; **OT** → other word; **RT** → deleted with its feature; **AL** → allowed.
+
+**ST (187 lines in 78 files)**
+- `content/mini/bassNiche.ts`: 64
+- `content/mini/bassNiche2.ts`: 75
+- `content/mini/cadenceCharts.ts`: 40, 44
+- `content/mini/drumsCore.ts`: 317, 319, 395, 423, 448
+- `content/mini/drumsMore.ts`: 36
+- `content/mini/familyBass.ts`: 43, 52, 74, 91, 157, 164, 205, 223, 289
+- `content/mini/familyKeysGuitar.ts`: 136, 286
+- `content/mini/firstSteps.ts`: 82
+- `content/mini/firstStepsMore.ts`: 169, 177, 284
+- `content/mini/guitar.ts`: 27
+- `content/mini/harris2.ts`: 310
+- `content/mini/instrument.ts`: 738
+- `content/mini/instrumentCore.ts`: 221, 289
+- `content/mini/jazz.ts`: 649, 783, 831, 1265, 1298
+- `content/mini/licks.ts`: 60
+- `content/mini/path.ts`: 1095, 1178
+- `content/mini/progGames.ts`: 108
+- `content/mini/reharmColor.ts`: 96, 473, 582
+- `content/mini/rhythm.ts`: 725
+- `content/mini/soloRules.ts`: 115, 141
+- `content/mini/theoryEar.ts`: 485, 744, 1072
+- `content/mini/theoryPlay.ts`: 262
+- `content/mini/voice.ts`: 77, 163, 253, 428
+- `content/mini/voiceCourse.ts`: 50, 77, 149, 174, 190, 219, 267
+- `content/voiceCourseText.ts`: 10, 11, 38, 41, 42
+- `engine/badges.ts`: 810, 842, 860, 873, 909, 934, 941, 1000, 1090
+- `engine/drills/coach.ts`: 510, 516 (content start, §6.15)
+- `engine/drills/ladder.ts`: 185
+- `engine/drumGames.ts`: 411
+- `engine/highway.ts`: 83
+- `engine/quests.ts`: 70, 71
+- `engine/repertoire.ts`: 454
+- `engine/socialRound.ts`: 147 (feed level text, §6.13)
+- `engine/topicsWritten.ts`: 359
+- `game/content.ts`: 251
+- `i18n/gamesText.ts`: 5, 6
+- `i18n/strings.ts`: 395, 415, 797, 845, 848, 861, 931, 1329, 1349, 1351, 1731, 1779, 1782, 1795, 1865
+- `partner/Depth.tsx`: 197, 236, 260
+- `ui/Arcade.tsx`: 763, 823, 831
+- `ui/BhInTime.tsx`: 43, 65, 74, 96
+- `ui/CaseShell.tsx`: 73
+- `ui/Charts.tsx`: 170, 171
+- `ui/CommandPalette.tsx`: 67
+- `ui/Community.tsx`: 449
+- `ui/CompCaller.tsx`: 56, 78
+- `ui/Drills.tsx`: 225, 1149, 1387, 1432, 3100
+- `ui/Flight.tsx`: 192
+- `ui/GameBoard.tsx`: 21, 25
+- `ui/Games.tsx`: 47, 48
+- `ui/GrooveOff.tsx`: 29, 30
+- `ui/GrooveTrainer.tsx`: 22, 23
+- `ui/Highway.tsx`: 162, 172, 183, 185
+- `ui/ImprovLevelPage.tsx`: 57
+- `ui/ImprovRules.tsx`: 15
+- `ui/ImprovStudio.tsx`: 59, 477, 716
+- `ui/KitRead.tsx`: 40
+- `ui/LickShare.tsx`: 53
+- `ui/MelodyPuzzle.tsx`: 61, 91
+- `ui/Path.tsx`: 52, 97
+- `ui/Plans.tsx`: 18
+- `ui/PracticeKeys.tsx`: 406, 433
+- `ui/ReharmSpot.tsx`: 90
+- `ui/RunCatcher.tsx`: 51
+- `ui/Rush.tsx`: 79, 95, 102, 106
+- `ui/SettingsScreen.tsx`: 1493
+- `ui/SingInterval.tsx`: 42
+- `ui/SkillMap.tsx`: 83, 89, 92, 93
+- `ui/Stats.tsx`: 160, 191, 192
+- `ui/TeacherLoop.tsx`: 45, 56, 57
+- `ui/TierChips.tsx`: 14, 15, 17
+- `ui/Tools.tsx`: 104
+- `ui/TranscribeRace.tsx`: 77
+- `ui/VoiceLevelTest.tsx`: 26, 27
+- `ui/VoicingSprint.tsx`: 31, 45
+- `ui/WhichBrother.tsx`: 219
+- `ui/Workout.tsx`: 64, 147
+- `ui/encore/Challenge.tsx`: 450, 715, 805, 863, 1133
+- `ui/studio/shareCard.tsx`: 81
+
+**LW (75 lines in 26 files)**
+- `content/mini/voice.ts`: 677
+- `content/openers.ts`: 510, 515, 516
+- `content/voiceCourseText.ts`: 61
+- `engine/drills/coachPhrases.ts`: 45 (becomes a content-start phrase, §6.15)
+- `engine/path.ts`: 1124
+- `engine/pathNames.ts`: 238
+- `game/content.ts`: 238
+- `i18n/recordingsText.ts`: 23, 107
+- `i18n/strings.ts`: 148, 186, 391, 473, 474, 546, 547, 555, 556, 573, 590, 879, 880, 1082, 1120, 1325, 1407, 1408, 1480, 1481, 1489, 1490, 1507, 1524, 1813, 1814
+- `i18n/studioText.ts`: 21, 48
+- `storage/resume.ts`: 79, 96
+- `ui/App.tsx`: 3897
+- `ui/CommandPalette.tsx`: 42
+- `ui/Compare.tsx`: 54, 68 (68: the copy becomes "No friends yet." only)
+- `ui/CourseLevels.tsx`: 28
+- `ui/CourseStart.tsx`: 42, 437, 604, 623, 628
+- `ui/Drills.tsx`: 222, 236, 2593, 3211, 3224
+- `ui/DrumViews.tsx`: 660, 673
+- `ui/ExtraCharts.tsx`: 167
+- `ui/Friends.tsx`: 352, 357
+- `ui/Onboarding.tsx`: 34, 49, 58, 73
+- `ui/Path.tsx`: 62, 107, 573
+- `ui/PracticeKeys.tsx`: 145, 211, 333
+- `ui/SettingsScreen.tsx`: 149
+- `ui/Stats.tsx`: 145
+- `ui/VoiceLevelTest.tsx`: 17, 34
+
+**DF (4 lines in 3 files)**
+- `content/mini/firstStepsMore.ts`: 173
+- `content/mini/voice.ts`: 948
+- `i18n/strings.ts`: 611, 1545
+
+**OT (30 lines in 11 files)**
+- `content/mini/skills.ts`: 108 ("which layer of the beat" / "באיזו שכבה של הפעמה")
+- `content/mini/symmetry.ts`: 94 ("one layer up" / "שכבה אחת למעלה")
+- `engine/drills/bassNiche.ts`: 77, 78 ("סטנדרט ג׳אז / פרוג")
+- `engine/drills/generate.ts`: 6509, 6510 ("One dynamic" / "עוצמה אחת")
+- `engine/gameBadges.ts`: 31 ("Two Dynamics")
+- `i18n/measureText.ts`: 45, 47, 49, 50, 51, 125, 126, 209, 210, 212, 213, 214 (loudness: "Loudness held", "No step between the loudnesses", "the loudness asks"; he "עוצמה" forms)
+- `i18n/strings.ts`: 773, 774, 819, 1707, 1708, 1753 (§8.3)
+- `ui/App.tsx`: 4564 (§8.7 recal copy)
+- `ui/Classes.tsx`: 500 ("קפדנות")
+- `ui/SettingsScreen.tsx`: 1455 ("Privacy" / "פרטיות")
+- `ui/SoundQuality.tsx`: 229, 285 ("Quality setting" / "הגדרת איכות", "לכל הגדרה")
+
+**RT (22 lines in 8 files)**
+- `engine/achievements.ts`: 102, 104
+- `engine/badges.ts`: 36, 296
+- `i18n/strings.ts`: 20, 21, 955, 956, 1359, 1384
+- `ui/Community.tsx`: 163
+- `ui/Compare.tsx`: 41, 55, 67
+- `ui/PracticeDiary.tsx`: 103
+- `ui/ProgressOverTime.tsx`: 397
+- `ui/Stats.tsx`: 97, 185, 187, 381, 383, 397
+
+**AL (40 lines in 25 files)**, each with its reason:
+
+| Lines | Reason |
+|---|---|
+| `content/glossary.ts`: 969 | audio level |
+| `content/mini/basics.ts`: 160 | "level" = flat (contour) |
+| `content/mini/drumsCore.ts`: 126, 136 | stick-height dynamics |
+| `content/mini/familyBass.ts`: 294 | "הרמה" = lift |
+| `content/mini/familyBass.ts`: 318 | the bow's string level |
+| `content/mini/familyKeysGuitar.ts`: 60 | dynamics |
+| `content/mini/firstSteps.ts`: 46, 48, 55, 79, 180 | posture |
+| `content/mini/firstStepsMore.ts`: 242 | lift |
+| `content/mini/instrumentCore.ts`: 424, 425 | dynamics |
+| `content/mini/path.ts`: 1163 | lift |
+| `content/mini/soloPiano.ts`: 199 | lift |
+| `content/mini/sound.ts`: 39, 85, 126, 127, 150, 155 | audio |
+| `content/mini/voice.ts`: 295, 296 | posture |
+| `content/mini/voice.ts`: 755 | dynamics |
+| `content/voiceCourseText.ts`: 149 | lift |
+| `engine/badges.ts`: 658 | lift |
+| `engine/drills/drumAnalyze.ts`: 639 | mic level |
+| `engine/drills/keyMoveDrills.ts`: 76; `engine/keyMoves.ts`: 205 | pop lift |
+| `engine/drills/pedal.ts`: 58 | pedal lift |
+| `engine/topicsHarris2.ts`: 173 | raising a note |
+| `engine/verifiedContent.ts`: 212 | a source note |
+| `i18n/measureText.ts`: 80 | hand position |
+| `i18n/strings.ts`: 780 | drone audio level |
+| `ui/Diagnostics.tsx`: 277 | input level |
+| `ui/Mixer.tsx`: 13; `ui/SettingsScreen.tsx`: 754 | mixer level |
+| `ui/SettingsScreen.tsx`: 1138 | touch curve |
+
+### S.2 Other words: raw scan lines and rules
+
+**Grade (50 lines).**
+
+| Lines | Rule |
+|---|---|
+| audit7.ts:60; firstStepsMore.ts:79, :191; scaleWork.ts:143; stageC.ts:24, :198; time2.ts:269; voice.ts:433, :641, :804; drumGames.ts:415; TeacherLoop.tsx:48; custom.ts:550, :1080 | verb or board uses: allowed. stageC.ts:24 is renamed (§8.10) |
+| badges.ts:442, :671, :821 | renamed (§6.12) |
+| bass.ts:2893–2895, :3141–3143, :3162; bassRiffFeel.ts:72, :143, :148–152; guitarFirst.ts:226, :269, :274–278; upright.ts:25 | renamed (§8.10) |
+| tiers.ts:19–26 | deleted |
+| socialRound.ts:166; Pieces.tsx:58; encore/bits.tsx:88 | the hint |
+
+**Metal (146 lines).**
+
+| Lines | Rule |
+|---|---|
+| badges.ts (77 lines: tone keys and titles), gameBadges.ts:75–77, ranks.ts:35–49, socialRound.ts:76, BadgeUnlock.tsx:126–127, Badges.tsx:45–47, achievements.ts:16, Stats.tsx:161 | → `BadgeTone` / I–IV / SPEC-BADGES |
+| adaptive.ts:346–348, compete.ts:106, storage/progress.ts:1613–1614, achievements.ts:128, Stats.tsx:207, Arcade.tsx:869, Lesson.tsx:231, game/content.ts:251, strings.ts:154–155, :442, :774, :1088, :1376, :1708 | puzzle medal: keys stay, display → "Solved first try" (§7) |
+| game/content.ts:949–1014 | tone `'gold'` → `'amber'` |
+| streak.ts:13–14, strings.ts:656, :1590 | the frame colour: allowed |
+| strings.ts:796–797, :1730–1731 | achievement hint metal words → I–IV |
+| strings.ts:1370 | gems: allowed |
+| references.ts:93 | a person: allowed |
+| ProgPuzzle.tsx:22–23 | "Yellow" |
+| BadgeArt.tsx:1818, :1824, :2020, :2163; paper/art-badge.ts:175 | art keys → `season:top-rush` |
+| Workout.tsx:224 | a CSS hue var `--gold` → `--amber` |
+
+**Master (88 lines).**
+
+| Lines | Rule |
+|---|---|
+| path.ts:91, :1210, :1234, :1971, :1973, :2081; pathMastery.ts:33, :80, :126, :157, :162, :187–188, :200; workout2.ts:186; repLibrary.ts:318; App.tsx:1858, :1863, :3798; openers.ts:1052; Path.tsx:73–75, :118–120, :355, :433, :437, :465, :470, :496, :666, :796; Insights.tsx:54; paper/motion.ts:194; StudioArt.tsx:123, :133 | the `'mastered'` state or copy → §5.2 |
+| badges.ts:37, :218, :223, :319, :333, :583, :596, :624, :657, :701, :943, :1038, :1122–1124, :1148; BadgeArt.tsx:1374, :1875; paper/art-badge.ts:170, :201 | → §6.12 / SPEC-BADGES |
+| ranks.ts:35–36, :50, :71, :75; BadgeUnlock.tsx:126, :166; elementsText.ts:11 | deleted |
+| strings.ts:823, :1477, :1757 | renamed (§8.3) |
+| improvRules.ts:146, :227–272 (`masters` group id) | allowed (id) |
+| soloPiano.ts:151 ("stride masters"), Encore.tsx:256 ("the great masters") | allowed (people) |
+| partner/Depth.tsx:149 | renamed with §5.2 |
+| TeacherLoop.tsx:51, :701 | "what you have closed" / §6.14 |
+| socialRound.ts:76, :169 | → tones / the hint |
+
+**Rank (79 lines).**
+
+| Lines | Rule |
+|---|---|
+| socialRound.ts:5, :68, :104, :141; ranks.ts:77; rankBadges.ts:6; badges.ts:29, :1146; gameBadges.ts:11; storage/progress.ts:128; sync.ts:30; App.tsx:2, :150; Arcade.tsx:34, :286–287, :330–360; AreaProgress.tsx:41, :89; BadgeArt.tsx:22; BadgeUnlock.tsx:9, :14, :24–25, :166; Badges.tsx:18, :34, :40, :67, :93; Compare.tsx:16, :341, :347; Path.tsx:76; ProgressOverTime.tsx:397; StudioArt.tsx:7, :105 | deleted with ranks |
+| strings.ts:30, :936, :1076, :1079, :1098, :1310, :1326, :1385, :1533, :1559, :1686; studioText.ts:42; mySong.ts:101; voice.ts:348; Community.tsx:163; SettingsScreen.tsx:1493; Encore.tsx:1124, :1444–1463; Challenge.tsx:657, :764 | renamed (§8.3, §8.10) |
+| Compete.tsx:60; Friends.tsx:217, :366; Games.tsx:676; Online.tsx:226; Tournament.tsx:188, :502; Intake.tsx:31–32, :210, :554–572; StyleChips.tsx:22 | CSS classes or ids (`rank` = a place number or an Intake step): allowed, not strings shown |
+
+**Band (62 lines).**
+
+| Lines | Rule |
+|---|---|
+| openers.ts:523, :543, :1024; strings.ts:1304; App.tsx:4380; Drills.tsx:2619; MelodyPuzzle.tsx:65; RoadMap.tsx:56 | "Start": allowed |
+| SettingsScreen.tsx:1479; generate.ts:698, :6101, :6409, :6605–6647; repertoire.ts:29; courseStart.ts:282–305; keyLicks.ts:204; keys12.ts:39; tierBounds.ts:73; tonality.ts:19; types.ts:11; topicsSkills.ts:56; analysis/model.ts:481, :491; basics.ts:151 | "Advanced" titles or ids: allowed |
+| Trends.tsx:22; topicsStageC.ts:247 | "steady": allowed |
+| rating.ts:232–237, :359; path.ts:114, :286, :783; Path.tsx:50, :95, :130; strings.ts:163, :1097; badges.ts:218–222, :349; courseSections.ts:26 | deleted / renamed |
+| strings.ts:425, :1359 | `aidsHint` renamed |
+
+**Rating (105 lines).** These are mostly keys and ids (`rating` object fields in code strings, the server column name in cloud/*). The display sites are those in §8.3 and §8.8. G2-g checks text contexts only.
+
+**Degree (50 lines).** See G2-e's allowance list. The non-degree sites are Arcade.tsx:287, AreaProgress.tsx:89, BadgeUnlock.tsx:24–25, :166, Community.tsx:163, CourseLevels.tsx:28, Friends.tsx:352, :357, SettingsScreen.tsx:1493, Stats.tsx:381, :383, :397, Encore.tsx:1463, encore/bits.tsx:88, badges.ts:206, :885, all renamed or deleted.
+
+**Almost (154 lines).** Whole-string "almost" / "כמעט". These are item-status ids (itemStatus.ts, statusLadder.ts, snapshot.ts, progressSeries.ts, stretch.ts, ProgressOverTime.tsx, PracticeKeys.tsx) → `'near'`; take-verdict ids and labels (diagnose/*, analysers, Drills.tsx:3183, :3196, :3312, :3424, TakeReview.tsx:33) → kept; and prose. G2-h checks item-status contexts only.
