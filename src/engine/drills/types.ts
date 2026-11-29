@@ -1008,6 +1008,8 @@ export interface TakeMetrics {
   written?: { ok: number; total: number };
   /** Drums (drumAnalyze.ts): per-limb timing, wrong voices, dynamics, hat, landing. */
   drum?: DrumMetrics;
+  /** SPEC-DIAGNOSTIC-FEEDBACK §3.1: the take's diagnosis (Phase 1a: shadow only — set by the call site, read by nothing). */
+  diag?: import('../diagnose').Diagnosis;
   /** The prog engine (progAnalyze.ts): tempo-ratio checks, unison lock, the road-map report. */
   prog?: import('./progAnalyze').ProgMetrics;
   /** Voice leading (voiceLeadAnalyze.ts): the voicing chosen at each chord and its grade. */

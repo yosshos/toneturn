@@ -10,6 +10,8 @@ import { drillTakeMs } from './takeClock';
 import '../licks.css';
 import { bassTuningOf, type Settings } from '../storage/progress';
 import type { Drill, DrillCalibration, ItemState, PlayedNote, TakeMetrics } from '../engine/drills/types';
+import { withDiag } from '../engine/diagnose';
+import { shadowDiag } from './diagSite';
 import type { RatingEvent } from '../engine/rating';
 import { applyTake, newItem, type LadderResult } from '../engine/drills/ladder';
 import { keyName } from '../engine/drills/generate';
@@ -186,6 +188,9 @@ export function LickRun({ lang, settings, l, inst, queue, items, onTake, onEnd, 
     const st0 = stateOf(drill);
     // the channel: by ear with the notes still hidden = ear (fresh on the item's first take); otherwise read from the page
     const ch = byEar && !earNow.revealed ? (st0.takes ? 'ear-known' : 'ear-fresh') : 'page-known';
+    // SPEC-DIAGNOSTIC-FEEDBACK Phase 1a (shadow): the take's diagnosis on `m.diag` and a DiagTrace; a by-ear take is an
+    // ear take (D4)
+    const dg = shadowDiag({ site: 'lick', drill, m, played: _p, clickBpm: bpm, timed: true, channel: ch });
     const lad = applyTake(st0, m, bpm, new Date().toISOString(), ds, { targetBpm: lickTarget(lick), slower: bpm < (st0.goalBpm ?? 0) * 0.99, channel: ch, activeMs: drillTakeMs(drill, bpm) });
     local.current[drill.itemId] = lad.state;
     const n = count.current.takes++;
@@ -194,7 +199,7 @@ export function LickRun({ lang, settings, l, inst, queue, items, onTake, onEnd, 
     const by = byEar ? { byEar: true, revealed: !!earNow.revealed } : undefined;
     onTake(lad.state, lickEvents(lick, inst, m, bpm, new Date().toISOString(), session.current, n, sub, by), by ? byEarXp(m, by) : lickXp(m), { verdict: m.verdict, hands: 'R', cv: null });
     if (byEar && m.verdict === 'clean') setEar((x) => ({ ...x, [drill.itemId]: { ...earNow, taken: true } }));
-    setRes({ m, lad, bpm });
+    setRes({ m: withDiag(m, dg), lad, bpm });
     setBpm(lad.next.bpm);
     if (hfOn) {
       // the last (or only) lick of the list stays until it reaches its target tempo, climbing; then the run ends
