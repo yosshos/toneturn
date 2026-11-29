@@ -6,16 +6,16 @@
 
 import type { Snapshot } from './snapshot';
 import { addDay, msByDay, weekStart, type PracticeLedger } from './practiceTime';
+import { XP_ONLY_IDS } from './xpOnly';
 
 type ResultLike = { sessionId: string; lessonId: string; completedAt: string; durationMs?: number };
 
-/** Results that carry XP only (Momentum's bonuses, the sharer's bonus): no practice time. */
-const XP_ONLY = new Set(['momentum-bonus', 'challenge-learned']);
 
 /** A result's kind of practice, as the snapshot's minutes name it (snapshot.minuteArea). Null: no practice time. */
 export function resultArea(r: Pick<ResultLike, 'sessionId' | 'lessonId'>): 'technique' | 'repertoire' | 'ear' | 'other' | null {
   const id = r.lessonId;
-  if (XP_ONLY.has(id)) return null;
+  // Results that carry XP only (Momentum's bonuses, the sharer's bonus): no practice time.
+  if (XP_ONLY_IDS.has(id)) return null;
   if (id.startsWith('log:')) return 'other';
   if (r.sessionId.startsWith('tech-') || id === 'technique' || id === 'technique-assign' || id === 'checkpoint-tech' || id.startsWith('tech:') || id.startsWith('vocal')) return 'technique';
   if (id.startsWith('rep:') || id.startsWith('rep-')) return 'repertoire';

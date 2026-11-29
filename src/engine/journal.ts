@@ -5,6 +5,7 @@
 // log, and a "what next" line. Searchable by note text and by what was played.
 
 import { isLog } from './practiceLog';
+import { isXpOnly } from './xpOnly';
 import { summarize, type ItemDay, type JournalNote, type PracticeKind, type PracticeLedger } from './practiceTime';
 
 export interface JournalSession {
@@ -62,6 +63,8 @@ export function journalDays(l: PracticeLedger, history: ResultLike[], dayOf: (is
       get(r.d).items.push({ id, n: r.n, c: r.c, of: r.of, ...(r.b ? { b: r.b } : {}), ...(r.b && b0 > 0 && r.b > b0 ? { gain: r.b - b0 } : {}) });
     }
   for (const h of history) {
+    // Appendix A: an XP-only row (a bonus) is not a diary session.
+    if (isXpOnly(h.lessonId)) continue;
     const d = dayOf(h.completedAt);
     get(d).sessions.push({ sessionId: h.sessionId, lessonId: h.lessonId, at: h.completedAt, firstTry: h.firstTry, total: h.total, ...(h.durationMs ? { ms: h.durationMs } : {}), ...(h.note ? { note: h.note } : {}), offApp: isLog(h.lessonId) });
   }

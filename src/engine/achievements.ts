@@ -7,6 +7,7 @@
 import type { Progress } from '../storage/progress';
 import { practiceDays } from '../storage/progress';
 import { LESSON_ORDER } from './lesson';
+import { isXpOnly, realResultCount } from './xpOnly';
 import { DOMAINS, domainValue, overallRating, type Ratings } from './rating';
 import { foldFromMemo, longestStreak, type AwardEntry, type Awards, type Counts, type CountKey, type PersonalRecords, type Peaks, type RatingBase, type StatsDays, type StatsHours } from './stats';
 
@@ -82,12 +83,13 @@ function areaBest(r: Ratings): number | null {
   return best;
 }
 const historyPerfect = (p: Progress) => p.history.filter((h) => h.total >= 3 && h.firstTry === h.total).length;
-const historyLessons = (p: Progress) => p.history.filter((h) => h.lessonId !== 'placement' && h.lessonId !== 'weekly-puzzle').length;
+// Appendix A: XP-only rows (bonuses) are never a lesson.
+const historyLessons = (p: Progress) => p.history.filter((h) => h.lessonId !== 'placement' && h.lessonId !== 'weekly-puzzle' && !isXpOnly(h.lessonId)).length;
 
 /** The rule table (S14): id, category, source, thresholds. */
 export const RULES: Rule[] = [
   // Practice
-  { id: 'first-lesson', icon: '🎵', cat: 'practice', tiers: [1], source: 'counts.lessons | history', value: (c) => Math.max(cnt(c, 'lessons'), c.p.history.length) },
+  { id: 'first-lesson', icon: '🎵', cat: 'practice', tiers: [1], source: 'counts.lessons | history', value: (c) => Math.max(cnt(c, 'lessons'), realResultCount(c.p.history)) },
   { id: 'ten-lessons', icon: '📚', cat: 'practice', tiers: B4(10, 50, 200, 1000), source: 'counts.lessons', value: (c) => Math.max(cnt(c, 'lessons'), historyLessons(c.p)) },
   { id: 'days', icon: '🔥', cat: 'practice', tiers: B4(7, 30, 100, 365), source: 'statsDays ∪ stats.days', value: (c) => c.days.size },
   { id: 'streak', icon: '⚡', cat: 'practice', tiers: B4(7, 30, 100, 365), source: 'best streak', value: (c) => Math.max(c.x.bestStreak ?? 0, longestStreak(c.days).n, c.p.streak.count) },

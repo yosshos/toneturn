@@ -56,6 +56,7 @@ import { EAR_AREAS } from '../engine/snapshot';
 import { intlTag } from '../i18n/translate';
 import { AreaProgressCard, useWeekMinutes } from './AreaProgress';
 import { resultMinutesByDay } from '../engine/resultMinutes';
+import { isXpOnly } from '../engine/xpOnly';
 
 /** AUDIT-5 #1: the stats days with the practice clock's measured time (lessons, technique, games, songs …). */
 function usePracticeDays(days: StatsDays | undefined): StatsDays | undefined {
@@ -810,7 +811,9 @@ export function InsightsView({ t, lang, progress, folded }: ProgressTabsProps & 
   const inC = compareBuckets(inB);
   const sw = strongWeak(tot.bySkill);
   const r = frameRange(frame, day);
+  // Appendix A: XP-only rows (bonuses) are never a session here.
   const kept = progress.history.filter((h) => {
+    if (isXpOnly(h.lessonId)) return false;
     const d = localDay(new Date(h.completedAt));
     return (r.start === null || d >= r.start) && d <= r.end;
   });
