@@ -1,6 +1,7 @@
 // AUDIT-KEY-SESSION-FLOW #5 on the guitar (owner 2026-11-29): the plain ii–V–I comes before the shells, as on the piano
-// (tests/keySessionFlow.test.ts #5) - g-cadlib 11 (root-position triads) → 12 (root-position 7th grips) → 13 (triads and
-// drop 2 in inversions) → the shells (g-jazz-1, g-cadlib 1–3) and every other cadence voicing.
+// (tests/keySessionFlow.test.ts #5) - g-cadlib 11 (root-position triads) → 12 (root-position 7th grips) → the shells
+// (g-jazz-1, g-cadlib 1–3) → 13 (triads and drop 2 in inversions) → the drop 2 / drop 3 / rootless levels (g-cadlib 4–10):
+// the standard jazz-guitar order, shells before the drop 2 inversions.
 import { describe, expect, it } from 'vitest';
 import '../src/engine/topics';
 import { families, itemTargetBpm, specDrills } from '../src/engine/drills/plan';
@@ -51,12 +52,18 @@ describe('the guitar key session’s first harmony is the plain ii–V–I', () 
         }
   }, 180_000);
 
-  it('the flow: triads → 7th grips → inversions → shells and voicings, each waiting for the one before (this key, or two other keys)', () => {
+  it('the flow: triads → 7th grips → shells → inversions → drop 2 / drop 3 / rootless, each waiting for the one before (this key, or two other keys)', () => {
     const r = (id: string) => openKeyRungs(FAMS, 4, 'major', 8, { jazz: true, instrument: 'guitar' }).built.find((b) => b.rung.id === id)!.rung;
     expect(cadPrereqOf('guitar', r('g-cadlib-11'), 'major')).toBeNull();
     expect(cadPrereqOf('guitar', r('g-cadlib-12'), 'major')![0].id).toBe('g-cadlib-11');
-    expect(cadPrereqOf('guitar', r('g-cadlib-13'), 'major')![0].id).toBe('g-cadlib-12');
-    for (const id of ['g-cadlib-1', 'g-cadlib-2', 'g-cadlib-4', 'g-cadlib-10', 'g-jazz-1']) expect(cadPrereqOf('guitar', r(id), 'major')![0].id, id).toBe('g-cadlib-13');
+    // the shells wait for the grips
+    for (const id of ['g-jazz-1', 'g-cadlib-1', 'g-cadlib-2', 'g-cadlib-3']) expect(cadPrereqOf('guitar', r(id), 'major')!.map((p) => p.id), id).toEqual(['g-cadlib-12']);
+    // the inversions wait for the shells (g-jazz-1's, or the library's on this row's ii–V–I)
+    expect(cadPrereqOf('guitar', r('g-cadlib-13'), 'major')!.map((p) => p.id)).toEqual(['g-jazz-1', 'g-cadlib-1']);
+    // drop 2, drop 3 and rootless wait for the inversions
+    for (const id of ['g-cadlib-4', 'g-cadlib-5', 'g-cadlib-6', 'g-cadlib-7', 'g-cadlib-8', 'g-cadlib-9', 'g-cadlib-10']) expect(cadPrereqOf('guitar', r(id), 'major')!.map((p) => p.id), id).toEqual(['g-cadlib-13']);
+    // (each gated level is what its name says: 1–3 shells, 4–10 drop 2 / drop 3 / rootless)
+    for (let n = 1; n <= 10; n++) expect(String(lvl(`g-cadlib-${n}`).specs[0].kind).split('~')[2], `g-cadlib-${n}`).toBe(n <= 3 ? 'shell' : n <= 6 ? 'drop2' : n <= 8 ? 'drop3' : 'rootless');
     // the minor row waits for the minor forms
     const m = cadPrereqOf('guitar', { fam: 'g-cadlib', id: 'g-cadlib-12' }, 'minor')![0];
     expect(lvl('g-cadlib-11').specs.filter(m.pick!).map((s) => s.kind)).toEqual(['cad~set:iivi-m-triads~triad']);
@@ -74,11 +81,20 @@ describe('the guitar key session’s first harmony is the plain ii–V–I', () 
     expect(cadPrereqMet(FAMS, 4, p12, { ...tri(0), ...tri(7) })).toBe(true);
     const picked = (items: Record<string, ItemState>) => keyLadderPicks(FAMS, 4, 'major', 6, items, { ...OPTS, rungs: 99, now: T0 })!.chosenR.map((x) => x.rung.id);
     expect(picked({})).not.toContain('g-cadlib-12');
-    // the triads closed in E: the grips may come, the inversions and the shells still wait
+    // the triads closed in E: the grips may come, the shells and the inversions still wait
     for (const id of picked(tri(4))) expect(['g-cadlib-13', 'g-cadlib-1', 'g-cadlib-4', 'g-jazz-1']).not.toContain(id);
-    // the triads and the grips closed in E: the inversions may come, the shells still wait
+    // the triads and the grips closed in E: the shells may come, the inversions still wait
     const both = { ...tri(4), ...closedIn(lvl('g-cadlib-12'), 4, /set:iivi-sevenths~/) };
-    for (const id of picked(both)) expect(['g-cadlib-1', 'g-cadlib-4', 'g-jazz-1']).not.toContain(id);
+    expect(cadPrereqMet(FAMS, 4, cadPrereqOf('guitar', { fam: 'g-jazz', id: 'g-jazz-1' }, 'major')!, both)).toBe(true);
+    const p13 = cadPrereqOf('guitar', { fam: 'g-cadlib', id: 'g-cadlib-13' }, 'major')!;
+    expect(cadPrereqMet(FAMS, 4, p13, both)).toBe(false);
+    for (const id of picked(both)) expect(['g-cadlib-13', 'g-cadlib-4']).not.toContain(id);
+    // the shells closed too (g-jazz-1's ii–V–I shells): the inversions may come, drop 2 / drop 3 / rootless still wait
+    const shells = { ...both, ...closedIn(lvlOf('g-jazz', 'g-jazz-1'), 4, /^shells$/) };
+    expect(cadPrereqMet(FAMS, 4, p13, shells)).toBe(true);
+    // (the minor row: the library's minor shells count too)
+    expect(cadPrereqMet(FAMS, 4, cadPrereqOf('guitar', { fam: 'g-cadlib', id: 'g-cadlib-13' }, 'minor')!, closedIn(lvl('g-cadlib-1'), 4, /^cad~m-ii-v-i~/))).toBe(true);
+    for (const id of picked(shells)) expect(['g-cadlib-4', 'g-cadlib-7', 'g-cadlib-9']).not.toContain(id);
   });
 
   it('on the path the plain steps come before the shells', () => {

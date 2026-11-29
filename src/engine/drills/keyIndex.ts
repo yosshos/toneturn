@@ -651,9 +651,9 @@ export function prereqEstablished(fams: FamilyDef[], root: number, p: Prereq, it
  * slash chords"): the key session's harmony flow on the piano - k-cadlib-27 (ii–V–I with root-position triads) →
  * k-cadlib-28 (ii7–V7–Imaj7 in root position) → k-cadlib-29 (both in inversions, voice-led) → every other cadence rung
  * (shells, guide tones, rootless A / B, drop 2 / 3, quartal, Barron …) and the classical I–IV–I6/4–V7–I (its 6/4 is a
- * slash chord, its V a 7th: after I–IV–V–I or the plain triads). On the guitar the same flow: g-cadlib-11 (root-position
- * triads) → g-cadlib-12 (root-position 7th grips) → g-cadlib-13 (triads and drop 2 in inversions) → the shells (g-jazz-1,
- * g-cadlib 1–3) and every other cadence voicing. Returns the rungs any one of which must be established first; null = no
+ * slash chord, its V a 7th: after I–IV–V–I or the plain triads). On the guitar: g-cadlib-11 (root-position triads) →
+ * g-cadlib-12 (root-position 7th grips) → the shells (g-jazz-1, g-cadlib 1–3) → g-cadlib-13 (triads and drop 2 in
+ * inversions) → the drop 2 / drop 3 / rootless levels (g-cadlib 4–10). Returns the rungs any one of which must be established first; null = no
  * prerequisite (the flow's entry, or not a cadence rung).
  */
 export function cadPrereqOf(inst: LadderInst, r: Pick<LadderRung, 'fam' | 'id'>, group: 'major' | 'minor'): Prereq[] | null {
@@ -663,13 +663,22 @@ export function cadPrereqOf(inst: LadderInst, r: Pick<LadderRung, 'fam' | 'id'>,
   const tri = minor ? /set:iivi-m-triads~/ : /set:iivi-triads~/;
   const sev = minor ? /set:iivi-m-sevenths~/ : /set:iivi-sevenths~/;
   if (inst === 'guitar') {
-    // the same flow on the neck (g-cadlib 11 → 12 → 13: root-position triads, root-position 7th grips, triads and drop 2
-    // in inversions), then the shells (g-jazz-1's ii–V–I shells, g-cadlib 1–3) and every other cadence voicing
+    // the flow on the neck, in the standard jazz-guitar order (shells before the drop 2 inversions): g-cadlib-11
+    // (root-position triads) → 12 (root-position 7th grips) → the shells (g-jazz-1's ii–V–I shells, g-cadlib 1–3) →
+    // 13 (triads and drop 2 in inversions) → the 4-note inversion voicings (drop 2, drop 3, rootless: g-cadlib 4–10)
     const all = minor ? /set:iivi-m-/ : /set:iivi-(triads|sevenths)~/;
+    const grips: Prereq = { fam: 'g-cadlib', id: 'g-cadlib-12', pick: k(sev) };
     if (r.id === 'g-cadlib-11') return null;
     if (r.id === 'g-cadlib-12') return [{ fam: 'g-cadlib', id: 'g-cadlib-11', pick: k(tri) }];
-    if (r.id === 'g-cadlib-13') return [{ fam: 'g-cadlib', id: 'g-cadlib-12', pick: k(sev) }];
-    if (r.fam === 'g-cadlib' || r.id === 'g-jazz-1') return [{ fam: 'g-cadlib', id: 'g-cadlib-13', pick: k(all) }];
+    // the shells: g-jazz-1 (its ii–V–I shells; the major row's rung) or, for either row, the library's shells on this
+    // row's ii–V–I (g-cadlib-1)
+    if (r.id === 'g-cadlib-13') return [{ fam: 'g-jazz', id: 'g-jazz-1', pick: k(/^shells$/) }, { fam: 'g-cadlib', id: 'g-cadlib-1', pick: k(minor ? /^cad~m-ii-v-i~/ : /^cad~ii-v-i~/) }];
+    if (r.id === 'g-jazz-1') return [grips];
+    if (r.fam === 'g-cadlib') {
+      const lv = /^g-cadlib-(\d+)$/.exec(r.id);
+      // the shell levels (g-cadlib 1–3) wait for the grips; the drop 2 / drop 3 / rootless levels for the inversions
+      return lv && Number(lv[1]) <= 3 ? [grips] : [{ fam: 'g-cadlib', id: 'g-cadlib-13', pick: k(all) }];
+    }
     return null;
   }
   if (r.fam === 'k-cadlib') {
