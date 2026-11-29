@@ -375,11 +375,13 @@ export interface SimOptions {
   teacherTarget?: Record<string, number>;
   /**
    * v20 (§1.7a, round 20 S3): honour the opening rule (default true): an area whose first non-empty tier is >= 2 tiers above
-   * the learner opens at a gap of 1 (fresh-cell p >= 0.6 one tier below its first tier), unless placed into it. false = v19
+   * the learner opens at a gap of 1 (fresh-cell p >= OPEN_P = 0.75 one tier below its first tier), unless placed into it. false = v19
    * (every area open from day 0: a fixed-tempo area then logged counting misses at its first tier for weeks before the app
    * would have offered it, which slowed its first rise: guitar/harmony).
    */
   openingRule?: boolean;
+  /** The opening rule's threshold (default OPEN_P): the fresh-cell p one tier below the area's first tier that opens it. */
+  openP?: number;
 }
 
 export interface DailyRecord {
@@ -569,8 +571,8 @@ function mergeByTime(a: CountingCheck[], b: CountingCheck[]): CountingCheck[] {
 }
 
 export const PROBE = 0.95;
-/** v20 opening rule: an area opens when the tier below its first non-empty tier reaches this fresh-cell cold p (§1.7a). */
-export const OPEN_P = 0.6;
+/** v20 opening rule: an area opens when the tier below its first non-empty tier reaches this fresh-cell cold p: the learner's working edge is the tier they hold (p >= 0.75, as `trueTier` reads it), and the area opens one tier above it (§1.7a). */
+export const OPEN_P = 0.75;
 const newCalib = (grid: number[]): Calib => ({ n: 0, hits: 0, naiveHits: 0, bias: 0, sq: 0, tierHits: 0, naiveTierHits: 0, tierBias: 0, tierSq: 0, grid: grid.map((rhoC) => ({ rhoC, hits: 0, tierHits: 0 })) });
 const cellKey = (exerciseId: string, key: number | null) => `${exerciseId}|${key}`;
 
@@ -878,7 +880,7 @@ export function simulate(o: SimOptions): SimResult {
   /**
    * v20 (round 20 S3; §1.7a): the opening rule. An area whose first non-empty tier sits >= 2 tiers above the learner is not
    * offered until the learner's working edge is within one tier of it; the harness reads the working edge as the tier
-   * below the first one reaching a fresh-cell cold p of OPEN_P (0.6, the scored H10 start). A placement into the area, a
+   * below the first one reaching a fresh-cell cold p of OPEN_P (0.75: the tier the learner holds, the harness's `trueTier`). A placement into the area, a
    * stored rank or `openingRule: false` (v19: every area open from day 0) opens it at once.
    */
   let opened = o.openingRule === false || !tiers.length || tiers[0] <= 0 || rankHW !== null || (o.placedTier ?? 0) >= tiers[0];
@@ -893,7 +895,7 @@ export function simulate(o: SimOptions): SimResult {
     // appAbsentQ: no session at all on the worst days (nothing offered, nothing logged: the limitation).
     const practiceDay = week.has(day % 7) && !inBreak(day) && !(dp0 === 'appAbsentQ' && learner.dayEffect(day) < qCut);
     // v20 (§1.7a opening rule): an area whose first non-empty tier is >= 2 tiers above the learner opens at a gap of 1.
-    if (!opened && learner.trueTierP(tiers[0] - 1, day) >= OPEN_P - 1e-9) opened = true;
+    if (!opened && learner.trueTierP(tiers[0] - 1, day) >= (o.openP ?? OPEN_P) - 1e-9) opened = true;
     // Before it opens the learner practises the instrument's other areas: ability grows, this area offers nothing.
     if (practiceDay && !opened) learner.hours += P.sessionMinutes / 60;
     const practice = practiceDay && opened;

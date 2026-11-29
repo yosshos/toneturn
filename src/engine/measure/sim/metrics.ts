@@ -792,7 +792,9 @@ export function h10Overshoot(p: number, runs: number, seed: number, o: { cat?: A
   L.theta0 = thetaForP(p, 2, L);
   const acc = { n: 0, rank: 0, edge: 0, target: 0, tier: 0, pOffer: 0, pProbe: 0, hopeless: 0, cap: 0, struggle: 0 };
   for (let r = 0; r < runs; r++) {
-    const res = simulate({ catalogue: cat, learner: L, days, seed: childSeed(seed, r), placedTier: 0, ...o.sim, recordDaily: true });
+    // v20: the plateaued learner is one for whom the area is open (placed into it or opened earlier): the §1.7a opening rule
+    // would otherwise keep a stationary learner below an area's first tier out of it for good (guitar/harmony at p 0.5 at T2).
+    const res = simulate({ catalogue: cat, learner: L, days, seed: childSeed(seed, r), placedTier: 0, openingRule: false, ...o.sim, recordDaily: true });
     for (const d of res.daily) {
       if (d.day < days - tail || !d.frontier) continue;
       const f = d.frontier;

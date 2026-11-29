@@ -161,11 +161,11 @@ if (want('t')) {
 }
 
 if (want('s')) {
-  line('\n## S. The 1-exercise-tier synthetic stall (the frozen round 17 bass/scales, tiers 0 1 1 3 4 3 1: three 1-exercise tiers; the tests/measureSim.test.ts set-up: v17 guard, per-area supply, v13 planner, guard reserve on; 40 climbs, seed + 60)');
+  line('\n## S. The 1-exercise-tier synthetic stall (the frozen round 17 bass/scales, tiers 0 1 1 3 4 3 1: three 1-exercise tiers; the tests/measureSim.test.ts set-up: v17 guard, per-area supply, v13 planner, guard reserve on, every area open from day 0 as then; 40 climbs, seed + 60)');
   const cat = syntheticCatalogue('bass/scales-r17', [0, 1, 1, 3, 4, 3, 1]);
   for (const [rn, pl] of [['coldness per cell (the v18 test set-up)', { exerciseCold: false }], ['per exercise, the v18 planner', { warmAfterCold: false }], [`per exercise, ${NAME_DEF}`, {}], [`per exercise, ${NAME_DEF}, no guard reserve`, { guardReserve: false }]] as const) {
     const st: number[] = [];
-    for (let k = 0; k < N(40); k++) st.push(simulate({ catalogue: cat, learner: STEADY_LEARNER(), days: 365, seed: childSeed(SEED + 60, k), rank: RANK_GUARDED_V17, supply: { mode: 'perArea', reviews: false }, h10: H10_OFF, planner: pl }).longestStall);
+    for (let k = 0; k < N(40); k++) st.push(simulate({ catalogue: cat, learner: STEADY_LEARNER(), days: 365, seed: childSeed(SEED + 60, k), rank: RANK_GUARDED_V17, supply: { mode: 'perArea', reviews: false }, h10: H10_OFF, planner: pl, openingRule: false }).longestStall);
     line(`- ${rn}: stalls >= 42 d ${st.filter((x) => x >= 42).length} / ${st.length}; longest ${Math.max(...st)} d; first 6 runs (the test): ${st.slice(0, 6).join(' / ')}`);
   }
 }
@@ -393,7 +393,7 @@ if (want('4')) {
 }
 
 if (want('4r')) {
-  line('\n## 4r. H10 on the 13 real areas. SCORED from a gap of 1 tier below each area\'s first non-empty tier (the widest gap the §1.7a opening rule allows; areas whose first tier is T0 from T0); from the first tier reported. v19 targets: tempo slope >= 0.7; fixed-tempo (harmony) slope >= 0.55 with lag ± 0.6 (owner 2026-11-29).');
+  line('\n## 4r. H10 on the 13 real areas. SCORED from a gap of 1 tier below each area\'s first non-empty tier (the widest gap the §1.7a opening rule allows; areas whose first tier is T0 from T0); from the first tier reported. Learners start at p 0.6 one tier below the first tier; under the v20 opening rule the area opens (and offers, and is scored) once that tier reaches p 0.75; the v19 rows open it on day 0. Targets: tempo slope >= 0.7; the two harmony areas slope >= 0.55 with lag ± 0.6 (H20).');
   line('Plateaued learners in the fixed-tempo real areas: the section 4 set-up (rate 0, tier p 0.5 / 0.75 at T2, last 90 of 365 days).');
   line('| area (first tier) | rule | start | flat-rank slope | mean lag | target fell | days above cap | plateau p 0.5: offered p; hopeless | plateau p 0.75 |');
   line('|---|---|---|---|---|---|---|---|---|');

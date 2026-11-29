@@ -500,7 +500,7 @@ describe('round 17 targets (on the v16 defaults)', () => {
       // v19: per-exercise coldness (the default) with the cold check first and the working cell after. Under the v18 planner
       // (V18_PLANNER) this frozen catalogue (three 1-exercise tiers) stalled 48 days in 1 of 6 runs even with the reserve;
       // v19 has no stall here (MEASURE-V19 section S).
-      const o = { catalogue: cat, learner: STEADY_LEARNER(), days: 365, seed: childSeed(SEED + 60, k), rank: RANK_GUARDED_V17, supply: { mode: 'perArea' as const, reviews: false }, h10: H10_OFF };
+      const o = { catalogue: cat, learner: STEADY_LEARNER(), days: 365, seed: childSeed(SEED + 60, k), rank: RANK_GUARDED_V17, supply: { mode: 'perArea' as const, reviews: false }, h10: H10_OFF, openingRule: false }; // the frozen round 17 set-up: every area open from day 0
       return [simulate({ ...o, planner: { exerciseCold: false, guardReserve: false } }).longestStall, simulate(o).longestStall, simulate({ ...o, planner: V18_PLANNER }).longestStall];
     });
     expect(Math.max(...runs.map((r) => r[0]))).toBeGreaterThanOrEqual(42);
@@ -1014,10 +1014,10 @@ describe('round 20 (v19): owner decisions 2026-11-29 and the thin-tier fix', () 
 });
 
 describe('round 20 (v20): N1L, the opening rule, the real catalogue as harness input', () => {
-  it('pinned defaults: N1L is the placement correction (H21); the opening rule is on (OPEN_P 0.6)', () => {
+  it('pinned defaults: N1L is the placement correction (H21); the opening rule is on (OPEN_P 0.75)', () => {
     expect(DEFAULT_NON_TEMPO).toBe('N1L');
     expect(NON_TEMPO_MODES).toEqual(['N0', 'N1', 'N2', 'N3', 'N1L']);
-    expect(OPEN_P).toBe(0.6);
+    expect(OPEN_P).toBe(0.75);
   });
   it('the opening rule: guitar/harmony (first tier T2) logs no take before the learner is within a gap of 1; v19 (openingRule false) did', () => {
     const gh = realCatalogues('guitar').find((c) => c.name === 'guitar/harmony')!;
@@ -1025,12 +1025,12 @@ describe('round 20 (v20): N1L, the opening rule, the real catalogue as harness i
     const a = run(true);
     const b = run(false);
     const L = STEADY_LEARNER();
-    // the day the area opens: the learner's fresh-cell p one tier below T2 reaches 0.6 (θ grows with practice hours)
+    // the day the area opens: the learner's fresh-cell p one tier below T2 reaches 0.75 (θ grows with practice hours)
     const firstTake = (r: ReturnType<typeof run>) => Math.min(...r.checks.map((c) => c.day), ...r.lookChecks.map((c) => c.day), Infinity);
     expect(firstTake(b)).toBeLessThan(firstTake(a));
     expect(a.checks.filter((c) => c.day < 14).length).toBe(0);
     expect(b.practiceDays).toBeGreaterThan(a.practiceDays);
-    expect(L.theta0).toBeLessThan(thetaForP(0.6, 1, L));
+    expect(L.theta0).toBeLessThan(thetaForP(0.75, 1, L));
     // an area at the learner's level (first tier T0) opens at once: identical runs
     const bw = realCatalogues('bass').find((c) => c.name === 'bass/walking')!;
     const x = simulate({ catalogue: bw, learner: STEADY_LEARNER(), days: 60, seed: SEED });
@@ -1049,7 +1049,7 @@ describe('round 20 (v20): N1L, the opening rule, the real catalogue as harness i
       'piano/line-jazz': '0 0 0 0 0 12 13 12 23',
       'guitar/scales': '0 2 4 6 8 12 16 17 15',
       'guitar/arpeggios': '0 0 2 3 5 4 3 3 5',
-      'guitar/harmony': '0 0 3 3 9 9 19 13 10',
+      'guitar/harmony': '0 0 5 5 11 9 19 13 10',
       'guitar/independence': '0 2 5 3 3 3 2 3 3',
       'guitar/line-jazz': '0 0 0 0 0 5 5 8 14',
       'bass/scales': '5 4 8 9 5 13 10 11 13',
