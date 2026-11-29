@@ -82,7 +82,7 @@ export function withResultMinutes(all: Record<string, Snapshot>, byDay: Record<s
       continue;
     }
     const p = all[prev];
-    out[day] = { day, status: p.status, tempo: p.tempo, minutes: { ...mins }, channels: p.channels, keys: p.keys, vocab: p.vocab, practised: true, ...(p.ladder ? { ladder: p.ladder } : {}), ...(p.level ? { level: p.level } : {}) };
+    out[day] = { day, status: p.status, tempo: p.tempo, minutes: { ...mins }, channels: p.channels, ...(p.channelsBy ? { channelsBy: p.channelsBy } : {}), keys: p.keys, vocab: p.vocab, practised: true, ...(p.ladder ? { ladder: p.ladder } : {}), ...(p.level ? { level: p.level } : {}) };
   }
   return out;
 }

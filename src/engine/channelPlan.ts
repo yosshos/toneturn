@@ -29,9 +29,12 @@ export interface ChannelSelf {
 export const RATED_COURSES = ['keys', 'guitar', 'bass', 'drums'] as const;
 export const courseOfInstrument = (inst: Instrument | undefined): (typeof RATED_COURSES)[number] => (inst === 'guitar' || inst === 'bass' || inst === 'drums' ? inst : 'keys');
 
-/** The player's channel profile with the course's self-ratings as the prior. */
-export function profileOf(items: Record<string, ItemState>, self?: ChannelSelf): { ear: number | null; reading: number | null } {
-  return channelProfile(items, self ?? {});
+/**
+ * The player's channel profile with the course's self-ratings as the prior. `families`: the course's own families
+ * (courseSections.courseFamilies) — another instrument's takes never count (AUDIT-SKILL-MAP F7).
+ */
+export function profileOf(items: Record<string, ItemState>, self?: ChannelSelf, families?: ReadonlySet<string>): { ear: number | null; reading: number | null } {
+  return channelProfile(items, self ?? {}, families);
 }
 
 // ───────────────────────────── presentation in a run ─────────────────────────────

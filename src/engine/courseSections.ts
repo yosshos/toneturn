@@ -58,6 +58,20 @@ export const COURSE_SECTIONS: Partial<Record<CourseId, CourseSection[]>> = {
   ],
 };
 
+const FAMILY_SETS = new Map<CourseId, ReadonlySet<string>>();
+/**
+ * Every family of an instrument course (the union of its sections; undefined for a course without sections). The
+ * channel numbers (fresh ear takes, sight takes) count only these items, so one instrument's takes never move another
+ * course's By ear / Reading (AUDIT-SKILL-MAP F7). The shared lick book ('licks') is no course's family.
+ */
+export function courseFamilies(course: CourseId): ReadonlySet<string> | undefined {
+  const secs = COURSE_SECTIONS[course];
+  if (!secs) return undefined;
+  let s = FAMILY_SETS.get(course);
+  if (!s) FAMILY_SETS.set(course, (s = new Set(secs.flatMap((x) => x.families))));
+  return s;
+}
+
 /** The section a family belongs to in a course. */
 export const sectionOfFamily = (course: CourseId, family: string): CourseSection | undefined => COURSE_SECTIONS[course]?.find((s) => s.families.includes(family));
 
@@ -81,11 +95,12 @@ export const CHANNEL_FULL_TAKES = 12;
  * BUILD-PLAN-2026-11 §0.2 / SPEC-EAR-AND-READING §4: the "by ear" and "reading" sections keep their families as their
  * content, but their value comes from takes by channel (fresh ear takes, sight takes — channelProfile, measured only,
  * no self-rating). While there are few such takes the channel number is blended with the family-based value, its weight
- * growing to 1 at CHANNEL_FULL_TAKES. Below 3 takes and with no level passed the value stays empty.
+ * growing to 1 at CHANNEL_FULL_TAKES. Below 3 takes and with no level passed the value stays empty. `families`: the
+ * course's families — only its own takes count (AUDIT-SKILL-MAP F7; courseFamilies).
  */
-export function channelAxisValue(which: 'ear' | 'reading', items: Record<string, ItemState>, levels: number | null): number | null {
-  const n = channelCounts(items)[which];
-  const ch = channelProfile(items)[which];
+export function channelAxisValue(which: 'ear' | 'reading', items: Record<string, ItemState>, levels: number | null, families?: ReadonlySet<string>): number | null {
+  const n = channelCounts(items, families)[which];
+  const ch = channelProfile(items, {}, families)[which];
   if (ch === null || n < 3) return levels;
   const w = Math.min(1, n / CHANNEL_FULL_TAKES);
   return levels === null ? ch : w * ch + (1 - w) * levels;
@@ -106,7 +121,7 @@ export function sectionAxes(secs: CourseSection[], items: Record<string, ItemSta
     const levels = done ? done / Math.max(1, lv) : null;
     const timing = sec.timing ? timingScore(items, all) : null;
     const base = levels === null ? timing : timing === null ? levels : (levels + timing) / 2;
-    const v = sec.id === 'byear' ? channelAxisValue('ear', items, base) : sec.id === 'reading' ? channelAxisValue('reading', items, base) : base;
+    const v = sec.id === 'byear' ? channelAxisValue('ear', items, base, all) : sec.id === 'reading' ? channelAxisValue('reading', items, base, all) : base;
     return { id: sec.id, label: sec.name[lang], v, done, levels: lv };
   });
 }
