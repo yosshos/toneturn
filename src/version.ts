@@ -18,6 +18,12 @@ export interface ChangeEntry {
 /** Newest first. Keep entries short and player-facing. */
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.149.1',
+    date: '2026-11-29',
+    en: ['Calibration accounts: up to three short "you played X?" questions at the end of a session, never mid-run'],
+    he: ['חשבונות כיול: עד שלוש שאלות קצרות "ניגנתם X?" בסוף הסשן, אף פעם לא באמצע'],
+  },
+  {
     version: '0.149.0',
     date: '2026-11-29',
     en: ['Guitar: ii–V–I starts with plain triads, then root-position seventh grips, before shells and drop-2 inversions'],
