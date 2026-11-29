@@ -32,9 +32,10 @@ export function rubatoOnlyDone(m: TakeMetrics, bpm: number, p: PlayedNote[]): { 
 
 /** Coordinator M3: a trace joins the session pool (cTraces) and the fingering evidence unless voids are live and it is
  *  void-class. In Phase 1a (DIAG_VOID_LIVE off) every trace pools as before. */
-export function poolable(t: { wv?: { cls: string; fast?: true } } | null | undefined, live = DIAG_VOID_LIVE): boolean {
-  // SPEC-DIAGNOSTIC-FEEDBACK §5.5: a fast-path void is live from 1b′ — never pooled, whatever the flag
-  if (t?.wv?.fast && t.wv.cls === 'void') return false;
+export function poolable(t: { wv?: { cls: string; fast?: true; micShadow?: true } } | null | undefined, live = DIAG_VOID_LIVE): boolean {
+  // SPEC-DIAGNOSTIC-FEEDBACK §5.5: a fast-path void is live from 1b′ — never pooled, whatever the flag (a mic shadow is
+  // graded normally, so it pools)
+  if (t?.wv?.fast && t.wv.cls === 'void' && !t.wv.micShadow) return false;
   return !(live && t?.wv?.cls === 'void');
 }
 

@@ -22,7 +22,7 @@ import { detectable, type CaseId, type DiagClass } from './cases';
 import { creditBpm, creditCheck, type CreditWhy } from './credit';
 import { d4Class, g9Class, GATE, type D4In } from './gate';
 import type { LineParams } from './lines';
-import { align, axisDiff, candidates as realCandidates, clusterCost, expClusters, micCost, noteMatcherScope, oneVoiceOnly, playedClusters, type Cand, type CandCtx } from './notes';
+import { align, axisDiff, candidates as realCandidates, clusterCost, eOf, expClusters, micCost, noteMatcherScope, oneVoiceOnly, playedClusters, type Cand, type CandCtx } from './notes';
 
 /** F3: the pinned correctness gate — only candidates with D(c) ≤ 0.15 are re-graded. Not a cost knob; never raised. */
 export const F3_PIN = 0.15;
@@ -30,8 +30,10 @@ export const F3_PIN = 0.15;
 export const F6B_E = 0.05;
 /** F7: the mic fast path's flag. It was to stay OFF until the YIN-stream probe (tests/diagMicProbe.test.ts, the round
  *  12–14 probe on simulated YIN takes of every F7 case) showed zero false fires. The build's full sweep (2026-11-29):
- *  15,984 takes, 2,276 fires, 0 false — so it is on. The quick sweep in the suite fails if a false fire appears while on. */
-export const MIC_FAST_LIVE = true;
+ *  15,984 takes, 2,276 fires, 0 false. Still shipped OFF (review below); the quick sweep in the suite fails if a false fire appears while on. */
+export const MIC_FAST_LIVE = false;
+// Coordinator review (b5697eb3): the simulated sweep is evidence, not proof — the mic fast path ships OFF and runs in
+// shadow at the call sites (traced `wv.fast` with `shown: false`, no void, no credit) until real sessions say so.
 
 const SHIFTS = [-24, -12, 12, 24];
 type BP = { beat: number; pitch: number };
@@ -141,6 +143,9 @@ export interface FastIn {
   f3?: number;
   /** Reuse the matcher's D(c) by content hash (matchNotes exposes it). */
   dOf?: ReadonlyMap<string, number>;
+  /** §3.5: the clock and the deadline (ms) past which the fast path stops ('timeout': the matcher path). */
+  now?: () => number;
+  deadline?: number;
 }
 
 export interface FastFire {
@@ -160,6 +165,8 @@ export interface FastFire {
   creditWhy: CreditWhy;
   /** R7: a void-class case graded because the day's voids are spent. */
   capped?: boolean;
+  /** §5.5 the H2 fallback applied: graded + line, no credit, and NO `toCell` sounding (the caller checks it). */
+  pending?: boolean;
 }
 export interface FastOut {
   fire?: FastFire;
@@ -203,28 +210,36 @@ function run(x: FastIn): FastOut {
   const cost = mic ? micCost : clusterCost;
   const cands = (x.candidatesOf ?? realCandidates)(I, Id, { prevSpec: x.prevSpec, rotationKey: x.rotationKey, playedPcs: x.played.map((p) => p.pitch) });
   const f3 = x.f3 ?? F3_PIN;
-  const clean: { c: Cand; sd: Drill; e: number; D: number; cov: number; m: TakeMetrics }[] = [];
+  const late = () => !!x.now && x.deadline !== undefined && x.now() > x.deadline;
+  const clean: { c: Cand; sd: Drill; e: number; D: number; m: TakeMetrics }[] = [];
   for (const c of cands) {
+    if (late()) return { stop: 'timeout' };
     // F6a: real siblings only (the pre-cap rules are never candidates)
     if (!c.drill || !c.spec || c.pre) continue;
-    const e = align(E, c.clusters).D;
+    // e between the two generated drills: cached by content hash (notes.ts eOf)
+    const e = eOf(Id, E, c.hash, c.clusters);
     // F6b
     if (e < F6B_E) continue;
-    const a = align(c.clusters, P, cost);
-    const D = x.dOf?.get(c.hash) ?? a.D;
+    // D(c): the matcher's (by content hash) when it ran, else aligned here; coverage only for the winner (below)
+    const D = x.dOf?.get(c.hash) ?? align(c.clusters, P, cost).D;
     // F3, pinned
     if (D > f3) continue;
     // F2 (minor 2): no opts plumbed — skip siblings whose goals need them
     if (needsOpts(c.drill)) continue;
     const sd = subDrill(c.drill, per);
     const m = analyzeTake(sd, x.clickBpm, [...x.played], x.cal, mic ? { mic: true } : {});
-    if (m.verdict === 'clean') clean.push({ c, sd, e, D, cov: a.coverage, m });
+    if (m.verdict === 'clean') clean.push({ c, sd, e, D, m });
   }
   // F2 exactly one; F6c two or more: the matcher path
   if (clean.length !== 1) return { stop: clean.length ? 'F2-multi' : 'F2-none', nClean: clean.length };
-  const { c, sd, e, D, cov, m } = clean[0];
+  if (late()) return { stop: 'timeout' };
+  const { c, sd, e, D, m } = clean[0];
+  const cov = align(c.clusters, P, cost).coverage;
   const spec = c.spec!;
-  // F4 exactness, from the re-grade itself
+  // F4 exactness, from the re-grade itself. It leans on analyzeTake: a `clean` verdict needs every expected note matched
+  // and `wrong === 0` (analyze.ts accClean, ~l.1158: `accuracy >= 1 - EPS && wrong === 0`), so extras inside the window
+  // already block it; the checks below make the "one played note per expected note, exact pitch" reading explicit, and
+  // must be revisited if that rule ever loosens (the Harris / k-bebop branch, chord sets, grace absorption).
   const use = new Map<PlayedNote, { pitch: number; beat: number }[]>();
   for (const r of m.perNote) {
     if (!r.played) continue;
@@ -295,5 +310,5 @@ function run(x: FastIn): FastOut {
   });
   const credit = why === 'ok' ? { itemId: to, bpm: creditBpm(x.clickBpm, per, c.drill!) } : null;
   const dI = align(E, P, cost).D;
-  return { stop: 'fire', fire: { case: c.case, cls, to, toCell, line: c.line, sibSpec: spec, sibDrill: c.drill!, dI: r3(dI), dC: r3(D), e: r3(e), credit, creditWhy: why, ...(capped ? { capped } : {}) } };
+  return { stop: 'fire', fire: { case: c.case, cls, to, toCell, line: c.line, sibSpec: spec, sibDrill: c.drill!, dI: r3(dI), dC: r3(D), e: r3(e), credit, creditWhy: why, ...(capped ? { capped } : {}), ...(pending ? { pending } : {}) } };
 }

@@ -120,12 +120,13 @@ export function BriefLine({ brief, lang, back = false }: { brief: TaskBrief; lan
  * The run's brief gate: which task kind the player last played or was briefed on, and the kinds briefed in this run.
  * `prop(brief)` says whether the take's brief is open; Ready marks the kind seen.
  */
-export function useBriefGate(initial: string | null = null): { prop: (b: TaskBrief) => BriefProp; seen: (kind: string) => void; last: string | null; reopen: (kind: string) => void } {
+export function useBriefGate(initial: string | null = null): { prop: (b: TaskBrief) => BriefProp; seen: (kind: string) => void; last: string | null; reopen: (kind: string) => void; clearReopen: () => void } {
   const [st, setSt] = useState<GateState>(() => gateStart(initial));
   return {
     last: st.last,
     seen: (kind) => setSt((s) => gateSeen(s, kind)),
     reopen: (kind) => setSt((s) => gateReopen(s, kind)),
+    clearReopen: () => setSt((s) => gateClear(s)),
     prop: (b) => gateProp(st, b, () => setSt((s) => gateSeen(s, b.kind))),
   };
 }
@@ -146,6 +147,11 @@ export function gateSeen(s: GateState, kind: string): GateState {
 /** SPEC-DIAGNOSTIC-FEEDBACK §5.3 `reopen(kind)`: the brief opens for that kind even on a repeat ('none') or a return
  *  ('compact'), and it never auto-starts. */
 export const gateReopen = (s: GateState, kind: string): GateState => ({ ...s, forceOpen: kind, noAuto: kind });
+/** The run moved to another item: a reopen meant for the voided item's retake is dropped. */
+export function gateClear(s: GateState): GateState {
+  if (s.forceOpen === undefined && s.noAuto === undefined) return s;
+  return { last: s.last, seen: s.seen };
+}
 export function gateProp(s: GateState, b: TaskBrief, onReady: () => void): BriefProp {
   const state = s.forceOpen === b.kind ? 'open' : briefStateOf(s.last, b.kind, s.seen);
   return { brief: b, open: state === 'open', ...(state === 'compact' ? { compact: true } : {}), ...(s.noAuto === b.kind ? { noAuto: true } : {}), onReady };

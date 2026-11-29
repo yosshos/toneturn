@@ -638,7 +638,7 @@ const r3 = (x: number) => Math.round(x * 1000) / 1000;
 
 const eCache = new Map<string, number>();
 /** e = D(I, c) between two generated drills (cached by their content hashes). */
-function eOf(I: Pick<Drill, 'notes'>, E: Cluster[], cHash: string, C: Cluster[]): number {
+export function eOf(I: Pick<Drill, 'notes'>, E: Cluster[], cHash: string, C: Cluster[]): number {
   const k = contentHash(I) + '|' + cHash;
   const hit = eCache.get(k);
   if (hit !== undefined) return hit;

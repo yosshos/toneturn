@@ -23,10 +23,9 @@ import { countSideCredit, countVoid, loadFgDay, lookedToday, markLookedDay, mark
 import { fastPath, type FastFire } from '../engine/diagnose/fast';
 import { lineShown } from '../engine/diagnose/cases';
 import { heardShare } from '../engine/diagnose';
-import { withSideEntry } from '../engine/diagnose/credit';
-import { voidMarks, soundMark } from '../engine/diagnose/void';
+import { soundMark } from '../engine/diagnose/void';
 import type { Line as DiagLineT } from '../engine/diagnose/lines';
-import { diagHead, fastResult, markShown, shownLine, siblingSpecOf, takeSinks, voidLad, type DiagOp } from './diagFast';
+import { diagHead, fastOutcome, fastPolicy, heSays, markShown, shownLine, siblingSpecOf, takeSinks, voidLad, voidWrites, type DiagOp } from './diagFast';
 import { DiagLine, showMe } from './DiagLine';
 import { cellKeyOfId } from '../engine/fingering/cell';
 import { loadShadow, loadZones, saveShadow } from '../storage/fgZones';
@@ -100,7 +99,7 @@ import { levelRecord } from '../engine/drumRecords';
 import { RULE_NAME } from '../engine/improvRules';
 import { SoloChorusEditor } from './SoloChorus';
 import { PART_NAME, songDrill } from '../engine/drills/songDrills';
-import { Component, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Component, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { drillTakeMs } from './takeClock';
 import { bassTuningOf, type Settings } from '../storage/progress';
 import type { RatingEvent } from '../engine/rating';
@@ -560,7 +559,8 @@ export function Drills({ lang, settings, onSettings, items, onTake, onBack, queu
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [JSON.stringify(ds), bassTuning, pView, view.k === 'keypage'],
   );
-  useEffect(() => (setRunIdx(null), setCoachTitle(null)), [view]);
+  // a layout effect: the reset runs before the run's own effects report the item (a resumed list run's title, the coach's)
+  useLayoutEffect(() => (setRunIdx(null), setCoachTitle(null)), [view]);
   /** A run's ladder built afresh from its key (a run reopened after a reload: Start over, or a save no longer playable). */
   const rebuildCoach = (rk: string): FamilyDef | null => {
     const [kind, ri, a, b] = rk.split(':');
@@ -1594,7 +1594,7 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
   // SPEC-DIAGNOSTIC-FEEDBACK §6.1: the run's looked marks (a void, Show me, Listen first); §5.3: the take right after a
   // void is traced as a normal take (never a probe, retention or review)
   const lookedIds = useRef<Set<string>>(new Set());
-  const afterVoid = useRef(false);
+  const afterVoid = useRef<string | null>(null);
   // The practice coach: its state, the take it asks for, its line after a take, pause, and the session's end.
   const coachRef = useRef<CoachState | null>(coach ? (saved0 ? resumedState(saved0) : coachStart(coach, items, ds.keyOrder, Date.now(), coachBg)) : null);
   const freeOk = (d: Drill) => !noRubatoFor(d, atTarget);
@@ -1857,7 +1857,7 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
     }
   };
   /** SPEC-DIAGNOSTIC-FEEDBACK §5.5 (Phase 1b′): the exact-match fast path of a `done()` take — never throws. */
-  const fastTake = (m: TakeMetrics, played: PlayedNote[], o: { clickBpm: number; timed: boolean; frames?: TakeFrames; dOf?: Map<string, number> }): { r: DiagResult; fire: FastFire; soundTo: boolean } | null => {
+  const fastTake = (m: TakeMetrics, played: PlayedNote[], o: { clickBpm: number; timed: boolean; frames?: TakeFrames; dOf?: Map<string, number> }): { r: DiagResult; fire: FastFire | null; soundTo: boolean } | null => {
     try {
       const d = drill;
       const src = m.src ?? inputSource(d).src;
@@ -1867,6 +1867,7 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
       // R6(a): the run-time note value — the key session's, else the take drill's own
       const per = ksPlay ? ksPlay.per : npbOf(takeDrill);
       const t0 = performance.now();
+      const pol = fastPolicy({ atTarget, probe: cTake?.probe, challenge: cTake?.challenge, closing: cs?.ks?.closing, bpm, goalBpm: st0.goalBpm, voidsLeft: voidsLeft(d.itemId) });
       const out = fastPath({
         drill: d,
         m,
@@ -1882,16 +1883,15 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
         d4: { channel: channelOf(d, st0), hiddenHeard: d.show === 'none' && !!(d.listen || d.phrase), briefNamesHands: noteMatcherScope(d.spec) },
         heard: src === 'mic' ? heardShare(takeDrill, o.clickBpm, o.frames) : null,
         hasState: (id) => !!(local.current[id] ?? items[id]),
-        // "Slower" is judged in the intended item's units (the tempo the take was offered at)
-        slower: bpm < (st0.goalBpm ?? 0) * 0.99,
-        // R6(i): never credited in a checkpoint, a probe, a challenge or the closing review
-        creditBlocked: !!atTarget || !!cTake?.probe || !!cTake?.challenge || !!cs?.ks?.closing,
-        voidsSpent: !voidsLeft(d.itemId),
+        ...pol,
         creditCapLeft: (id) => sideCreditsLeft(id),
+        // the mic runs in shadow while MIC_FAST_LIVE is off (fastOutcome): computed, traced, never shown
+        micLive: true,
+        now: () => performance.now(),
+        deadline: t0 + 50,
         ...(o.dOf ? { dOf: o.dOf } : {}),
       });
-      if (!out.fire) return null;
-      return { r: fastResult(out.fire, d.itemId, src, Math.round((performance.now() - t0) * 10) / 10), fire: out.fire, soundTo: true };
+      return fastOutcome(out, d.itemId, src, Math.round((performance.now() - t0) * 10) / 10);
     } catch {
       return null;
     }
@@ -1918,15 +1918,15 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
     setHfPaused(false);
   };
   useEffect(() => () => (hfTimer.current && window.clearTimeout(hfTimer.current), hfSpeech.current?.abort()), []);
-  const hfSchedule = (line: { en: string; he: string }, clean: boolean | null, action: () => void) => {
+  /** `quietHe`: a diagnosis line — in Hebrew it is shown, never spoken (§6.1). */
+  const hfSchedule = (line: { en: string; he: string }, clean: boolean | null, action: () => void, quietHe = false) => {
     hfAction.current = action;
     setHf({ line, clean });
     hfSpeech.current?.abort();
     const sp = new AbortController();
     hfSpeech.current = sp;
     const t0 = performance.now();
-    void tts
-      .speak(line[lang], lang, sp.signal)
+    void (lang === 'he' && quietHe ? Promise.resolve() : tts.speak(line[lang], lang, sp.signal))
       .catch(() => {})
       .then(() => {
         if (sp.signal.aborted) return;
@@ -2062,7 +2062,8 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
   // The coach's one press (start) and its end page: a note does it too.
   useAnyNote(!!coach && (!cStarted || !!cLine?.end), () => (cLine?.end ? onEnd(count.current.takes, count.current.clean) : document.querySelector<HTMLButtonElement>('[data-coach-start]')?.click()));
   // A review waiting (hands-free paused, or off): a note = Next.
-  useAnyNote(!coach && !!drill && !!res && (!hf || hfPaused) && fgAsk?.mode !== 'shadow', () => go(i + 1, true), undefined, { skip: (n) => !!fgAsk && zoneOf(n, fgAsk.zones) !== null });
+  // §5.5: after a void the note retakes the same item (its brief reopened, waiting for Ready)
+  useAnyNote(!coach && !!drill && !!res && (!hf || hfPaused) && fgAsk?.mode !== 'shadow', () => (res?.voided ? (hfStop(), setRes(null), setAgain(true), setTake((t) => t + 1)) : go(i + 1, true)), undefined, { skip: (n) => !!fgAsk && zoneOf(n, fgAsk.zones) !== null });
   if (!drill || listEnd)
     return (
       <section className="drill-result v-clean" data-run-end={listEnd ? 'review' : undefined}>
@@ -2076,6 +2077,9 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
   const go = (j: number, auto = false) => {
     hfStop();
     hfMiss.current = 0;
+    // a void's retake marks belong to its item: another item starts clean
+    afterVoid.current = null;
+    gate.clearReopen();
     setRes(null);
     if (j >= queue.length) {
       if (queueKey) clearQueueAt(queueKey);
@@ -2122,8 +2126,8 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
     // §5.3: a known rung's first takes of the day are its cold open (no tendencies); a review at a reached tempo counts
     const ksNow = coachRef.current?.ks;
     // §5.3: the retake right after a void is a warm take of a just-sounded cell — traced as 'normal'
-    const wasVoid = afterVoid.current || !!cTake?.afterVoid;
-    afterVoid.current = false;
+    const wasVoid = afterVoid.current === drill.itemId || !!cTake?.afterVoid;
+    afterVoid.current = null;
     const kind: TakeKind = wasVoid ? 'normal' : coach && cTake
       ? cTake.challenge ? 'challenge' : cTake.probe ? 'probe' : (ksNow?.warmLeft ?? 0) > 0 ? (ksNow?.review ? 'review' : 'retention') : cTake.kind === 'warmup' ? 'retention' : cTake.kind === 'review' ? 'review' : 'normal'
       : bpm < (stateOf(drill).goalBpm ?? 0) * 0.99 ? 'slow' : 'normal';
@@ -2197,19 +2201,16 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
       lookedIds.current.add(drill.itemId);
       markLookedDay(drill.itemId);
       countVoid(drill.itemId);
-      if (items[drill.itemId] || local.current[drill.itemId]) local.current[drill.itemId] = voidMarks(st0, at);
-      onDiag?.({ k: 'void', id: drill.itemId, at });
+      const vw = voidWrites({ fire, intendedId: drill.itemId, intended: local.current[drill.itemId] ?? items[drill.itemId], sibling: fire.credit ? (local.current[fire.credit.itemId] ?? items[fire.credit.itemId]) : undefined, at });
+      if (vw.intended) local.current[drill.itemId] = vw.intended;
+      for (const op of vw.ops) onDiag?.(op);
       count.current.voids++;
-      if (fire.credit) {
-        const cur = local.current[fire.credit.itemId] ?? items[fire.credit.itemId];
-        if (cur) {
-          const ns = withSideEntry(cur, { at, bpm: fire.credit.bpm });
-          local.current[ns.itemId] = ns;
-          countSideCredit(ns.itemId);
-          onItem?.(ns);
-        }
+      if (vw.sibling) {
+        local.current[vw.sibling.itemId] = vw.sibling;
+        countSideCredit(vw.sibling.itemId);
+        onItem?.(vw.sibling);
       }
-      afterVoid.current = true;
+      afterVoid.current = drill.itemId;
       setBandTip(null);
       setSel(null);
       const line = dLine!;
@@ -2217,7 +2218,7 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
       // the brief reopens for the retake and waits for Ready (V12: never auto-starts)
       gate.reopen(briefFor().brief.kind);
       if (coach) return coachNext(m, 0, { voidLine: line });
-      if (hfOn) return hfSchedule({ he: line.he, en: line.en }, null, () => (setRes(null), setAgain(true), setTake((t) => t + 1)));
+      if (hfOn) return hfSchedule({ he: line.he, en: line.en }, null, () => (setRes(null), setAgain(true), setTake((t) => t + 1)), true);
       return;
     }
     // BASS_AUDIT A4: a take counts toward the level only at the item's goal / the level's target tempo, never a "Slower" one.
@@ -2254,8 +2255,8 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
       const n = ++hfMiss.current;
       // §6.1: the diagnosis line in place of the miss line (graded as any failed take)
       const ml = dLine ? { he: dLine.he.replace(/[.]$/, ''), en: dLine.en.replace(/[.]$/, '') } : missLine(m);
-      if (n === 1) return hfSchedule({ he: `${ml.he} — שוב.`, en: `${ml.en} — again.` }, false, () => (setRes(null), setAgain(true), setTake((t) => t + 1)));
-      if (n === 2) return hfSchedule({ he: `${ml.he}. לאט יותר.`, en: `${ml.en}. Slower.` }, false, () => (setRes(null), setAgain(true), setBpm((b) => Math.max(30, Math.round(b * 0.9))), setTake((t) => t + 1)));
+      if (n === 1) return hfSchedule({ he: `${ml.he} — שוב.`, en: `${ml.en} — again.` }, false, () => (setRes(null), setAgain(true), setTake((t) => t + 1)), !!dLine);
+      if (n === 2) return hfSchedule({ he: `${ml.he}. לאט יותר.`, en: `${ml.en}. Slower.` }, false, () => (setRes(null), setAgain(true), setBpm((b) => Math.max(30, Math.round(b * 0.9))), setTake((t) => t + 1)), !!dLine);
       return hfSchedule({ he: `נחזור לזה אחר כך.${nextTx}`, en: `We'll come back to this.${nextTx}` }, false, () => go(i + 1, true));
     }
     setBpm(lad.next.bpm);
@@ -2273,7 +2274,7 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
     cXp.current += xp;
     const after = { ...items, ...local.current };
     // §5.3: a void takes the coachAfter void branch (the state held); a graded + line take shows the line for "Not yet"
-    const nx0 = coachAfter(coach, coachRef.current, { ...cTake, stage }, m, after, ds.keyOrder, Date.now(), freeOk, dl?.voidLine ? { line: { en: dl.voidLine.en, he: dl.voidLine.he, ...(dl.voidLine.say ? { say: dl.voidLine.say } : {}), sayHe: [] } } : undefined);
+    const nx0 = coachAfter(coach, coachRef.current, { ...cTake, stage }, m, after, ds.keyOrder, Date.now(), freeOk, dl?.voidLine ? { line: { en: dl.voidLine.en, he: dl.voidLine.he, ...(dl.voidLine.say ? { say: dl.voidLine.say } : {}), quietHe: true } } : undefined);
     const nx = dl?.gradedLine && !dl.voidLine ? { ...nx0, line: diagHead(nx0.line, dl.gradedLine) } : nx0;
     coachRef.current = nx.state;
     onCoachStep?.(nx.state.step);
@@ -2310,8 +2311,8 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
     // fixed phrases are spoken one by one (each has its recording); other lines whole
     // owner 2026-11-27 (the voice started late): a whole line was synthesised before a word was heard — speak it
     // sentence by sentence (the short first one starts at once) and get the rest ready while it plays
-    // §6.1: a diagnosis line's Hebrew is shown, not spoken (an empty `sayHe`)
-    const says = lang === 'en' && nx.line.say?.length ? nx.line.say : lang === 'he' && nx.line.sayHe ? nx.line.sayHe : nx.line[lang].split(/(?<=[.!?])\s+/).filter((x) => x.trim());
+    // §6.1: a diagnosis line's Hebrew is shown, not spoken (`quietHe`: only the rest of the coach's line is said)
+    const says = lang === 'en' ? (nx.line.say?.length ? nx.line.say : nx.line.en.split(/(?<=[.!?])\s+/).filter((x) => x.trim())) : heSays(nx.line);
     tts.prefetch(says.slice(1), lang);
     void says
       .reduce<Promise<void>>((p, x) => p.then(() => (sp.signal.aborted ? undefined : tts.speak(x, lang, sp.signal))), Promise.resolve())
@@ -2331,7 +2332,7 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
       return;
     }
     const t0 = coachTake(coach, coachRef.current, { ...items, ...local.current }, ds.keyOrder, freeOk);
-    const t = afterVoid.current ? { ...t0, afterVoid: true } : t0;
+    const t = afterVoid.current === t0.drill.itemId ? { ...t0, afterVoid: true } : t0;
     setCTake(t);
     setBpm(t.bpm);
     setRes(null);
@@ -2381,7 +2382,8 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
         await showMe({ played: resMidi ? (res.played ?? null) : null, drill: takeDrill, bpm: playBpm, signal, onBeat: setBeat, onPart: (p) => (setShowing(p === 'b'), onPart(p)) });
       }
     : undefined;
-  const diagLineEl = res && resLine ? <DiagLine line={resLine} lang={lang} onShow={onShow} ab={resMidi} listenFirst={!voidsLeft(drill.itemId)} /> : null;
+  // while the hands-free bar shows the line, the review keeps only its Show me (the line once on screen)
+  const diagLineEl = res && resLine ? <DiagLine line={resLine} lang={lang} onShow={onShow} ab={resMidi} bare={!!hf} listenFirst={!voidsLeft(drill.itemId)} /> : null;
   const liveOn = liveMarksOn(ds.liveMarks, { learningStep: stage !== null, cleanTakes: stateOf(drill).passLog?.length ?? (stateOf(drill).cleanBpm > 0 ? 2 : 0) });
   const stageDone = (m: TakeMetrics, st: RubatoStage, p: PlayedNote[] = []) => {
     playedSpec.current = drill.spec;
@@ -2436,7 +2438,7 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
   // The hands-free bar over a review: the line, and pause / resume. Any other button of the review takes over.
   const hfBar = hf ? (
     <div className={`coach-bar ${hf.clean ? 'ok' : hf.clean === null ? 'void' : 'miss'}`} data-hf-bar="1">
-      <p className="coach-line" aria-live="polite">
+      <p className="coach-line" aria-live="polite" {...(resLine ? { 'data-diag-line': 'bar' } : {})}>
         {hf.line[lang]}
       </p>
       <span className="coach-btns">
@@ -2617,7 +2619,7 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
     const shownRes = res?.m ?? stageRes?.m ?? null;
     const bar = (
       <div className={`coach-bar ${cLine ? (cLine.clean ? 'ok' : cLine.clean === null ? 'void' : 'miss') : ''}`} data-coach-bar="1" data-coach-at={atTx} data-coach-takes={count.current.takes}>
-        <p className="coach-line" aria-live="polite" data-coach-line={cLine ? '1' : '0'}>
+        <p className="coach-line" aria-live="polite" data-coach-line={cLine ? '1' : '0'} {...(cLine && resLine ? { 'data-diag-line': 'bar' } : {})}>
           {cLine ? cLine.line[lang] : cDemo ? (he ? 'מקשיבים קודם…' : 'Listen first…') : cs.ks && briefFor().open ? '' : announce({ ...cTake, stage }, lang)}
         </p>
         {cLine && !cLine.end && bandEl}
@@ -2880,7 +2882,7 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
       {!res && writing && drill.drumWrite && <DrumWrite drill={drill} lang={lang} onDone={(g) => (setWriting(null), done(withDrumWrite(writing.m, g, drill), writing.p))} />}
       {res && (
         <>
-          <ErrorMap marks={bm} sel={loopSel} onPick={pickBar} lang={lang} />
+          {!res.voided && <ErrorMap marks={bm} sel={loopSel} onPick={pickBar} lang={lang} />}
           {bandEl}
           <TakeReview drill={drill} cal={cal}
             diagLine={diagLineEl}
@@ -2888,12 +2890,12 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
             m={res.m}
             lang={lang}
             next={res.lad.message[lang]}
-            onLoop={loopSel && bm.length > 1 && !stage ? () => (setLoop({ from: loopSel[0], to: loopSel[1], passes: 0 }), setLoopRes(null), setAgain(true), setTake((t) => t + 1)) : undefined}
+            onLoop={!res.voided && loopSel && bm.length > 1 && !stage ? () => (setLoop({ from: loopSel[0], to: loopSel[1], passes: 0 }), setLoopRes(null), setAgain(true), setTake((t) => t + 1)) : undefined}
             loopLabel={loopSel ? (loopSel[0] === loopSel[1] ? `${loopSel[0] + 1}` : `${loopSel[0] + 1}–${loopSel[1] + 1}`) : undefined}
             onAgain={() => (setRes(null), setAgain(true), setTake((t) => t + 1))}
             onSlower={() => (setRes(null), setAgain(true), setBpm((b) => Math.max(30, Math.round(b * 0.9))), setTake((t) => t + 1))}
             onNext={() => go(i + 1)}
-            lastTake={prior ? { on: ghost, onToggle: () => setGhost((g) => !g) } : undefined}
+            lastTake={prior && !res.voided ? { on: ghost, onToggle: () => setGhost((g) => !g) } : undefined}
             share={atTargetTempo(res, drill) ? <LickShareButton compact lang={lang} info={{ what: 'exercise', title: drill.title[lang].split(' · ')[0], key: keyName(drill.spec.key, false).replace('b', '♭').replace('#', '♯'), bpm: Math.round(res.m.bpm || bpm), drill }} /> : undefined}
             fingering={onOwn && pianoFingered ? <OwnFingeringLink lang={lang} drill={drill} own={own} onChange={onOwn} /> : undefined}
             onKeep={lastPlayed.current.length >= 3 && !isDrumDrill(drill) ? () => keepPhrase({ kind: 'drill', instrument: drill.spec.instrument === 'guitar' || drill.spec.instrument === 'bass' ? drill.spec.instrument : 'piano', title: drill.title, source: res.m.src ?? inputSource(drill).src, notes: lastPlayed.current.map((p) => ({ pitch: p.pitch, on: p.on, off: p.off, vel: p.vel })), bpm: res.m.bpm || bpm, t0: 0, meter: drill.meter, graded: true, itemId: drill.itemId, ...(drill.chart?.length ? { chart: drill.chart.join(' | ') } : {}) }, loopSel ? { from: loopSel[0] * drill.meter, to: (loopSel[1] + 1) * drill.meter } : null) : undefined}
@@ -3271,13 +3273,19 @@ function SectionLevelTest({ lang, ds, cal, items, onTake, onDiag, onDone, midiOc
   const levelFast = (d: Drill, m: TakeMetrics, played: PlayedNote[], channel: string, measured: boolean): DiagResult | null => {
     try {
       const src = m.src ?? inputSource(d).src;
-      const out = fastPath({ drill: d, m, played, per: npbOf(d), clickBpm: d.startBpm, cal, src, timed: !d.untimed && !d.rubatoOnly, site: 'level', d4: { channel, measuredSection: measured, hiddenHeard: d.show === 'none' && !!(d.listen || d.phrase), briefNamesHands: noteMatcherScope(d.spec) }, hasState: (id) => !!items[id] });
-      if (!out.fire) return null;
-      const at = new Date().toISOString();
-      markSounded(out.fire.toCell);
-      const ids = Object.keys(items).filter((id) => cellKeyOfId(id) === out.fire!.toCell);
-      if (ids.length) onDiag?.({ k: 'sound', ids, at });
-      return fastResult(out.fire, d.itemId, src);
+      const t0 = performance.now();
+      const out = fastPath({ drill: d, m, played, per: npbOf(d), clickBpm: d.startBpm, cal, src, timed: !d.untimed && !d.rubatoOnly, site: 'level', d4: { channel, measuredSection: measured, hiddenHeard: d.show === 'none' && !!(d.listen || d.phrase), briefNamesHands: noteMatcherScope(d.spec) }, hasState: (id) => !!items[id], micLive: true, now: () => performance.now(), deadline: t0 + 50 });
+      const fo = fastOutcome(out, d.itemId, src);
+      if (!fo) return null;
+      // the H2 hook: a pending due check (none before H2 step 1) keeps toCell unsounded; a mic shadow sounds nothing
+      if (fo.fire && fo.soundTo) {
+        const cell = fo.fire.toCell;
+        const at = new Date().toISOString();
+        markSounded(cell);
+        const ids = Object.keys(items).filter((id) => cellKeyOfId(id) === cell);
+        if (ids.length) onDiag?.({ k: 'sound', ids, at });
+      }
+      return fo.r;
     } catch {
       return null;
     }

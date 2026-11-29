@@ -15,7 +15,8 @@ import { diagSayList, lineFor, CATALOGUE } from '../src/engine/diagnose/lines';
 import { LINE_LIVE, lineShown } from '../src/engine/diagnose/cases';
 import { diagnose } from '../src/engine/diagnose';
 import { gateProp, gateReopen, gateSeen, gateStart, VariantGlyph } from '../src/ui/TaskBrief';
-import { diagHead, markShown, shownLine } from '../src/ui/diagFast';
+import { diagHead, fastPolicy, heSays, markShown, shownLine } from '../src/ui/diagFast';
+import { gateClear } from '../src/ui/TaskBrief';
 import { precise, verdictOf } from './diagGen';
 
 const S = (o: Partial<DrillSpec>): DrillSpec => ({ family: 'scales', kind: 'scale', key: 9, hands: 'RL', ...o }) as DrillSpec;
@@ -120,11 +121,20 @@ describe('diag-lines (spoken parts)', () => {
   });
   it('the coach line: the diagnosis replaces "Not yet." and its spoken head; Hebrew is not spoken', () => {
     const d = lineFor({ case: 'motion', played: 'contrary' });
-    const l = diagHead({ en: 'Not yet. Again.', he: 'עוד לא. שוב.', say: ['Not yet.', 'Again.'], sayHe: ['x'] }, d);
+    const l = diagHead({ en: 'Not yet. Again.', he: 'עוד לא. שוב.', say: ['Not yet.', 'Again.'], sayHe: ['עוד לא.', 'שוב.'] }, d);
     expect(l.en).toBe(`${d.en} Again.`);
     expect(l.he).toBe(`${d.he} שוב.`);
     expect(l.say).toEqual([...d.say!, 'Again.']);
-    expect(l.sayHe).toEqual([]);
+    // the Hebrew drops only the diagnosis part: the rest of the coach's line is still spoken
+    expect(heSays(l)).toEqual(['שוב.']);
+    // a line without sayHe: its own Hebrew sentences after the diagnosis
+    const g = diagHead({ en: 'Not yet. Now: A major.', he: 'עוד לא. עכשיו: לה מז׳ור.' }, d);
+    expect(heSays(g)).toEqual(['עכשיו: לה מז׳ור.']);
+    // an ordinary line speaks as before
+    expect(heSays({ en: 'Clean.', he: 'נקי. מהר יותר.' })).toEqual(['נקי.', 'מהר יותר.']);
+    expect(heSays({ en: 'x', he: 'y', sayHe: ['z'] })).toEqual(['z']);
+    // the void line: quiet in Hebrew
+    expect(heSays({ ...d, quietHe: true })).toEqual([]);
   });
 });
 
@@ -147,5 +157,28 @@ describe('Line-stage gating (§9)', () => {
     expect(lineShown({ case: 'motion', micShadow: true }, live)).toBe(false);
     expect(lineShown({ case: 'key' }, live)).toBe(false);
     expect(lineShown({ case: 'key', fast: true })).toBe(true);
+  });
+});
+
+describe('Drills.tsx fast-path inputs (fastPolicy)', () => {
+  it('slower against the intended goal; credit blocked in checkpoints, probes, challenges, the closing; R7 from the day count', () => {
+    const base = { bpm: 60, goalBpm: 60, voidsLeft: true };
+    expect(fastPolicy(base)).toEqual({ slower: false, creditBlocked: false, voidsSpent: false });
+    expect(fastPolicy({ ...base, bpm: 54 }).slower).toBe(true);
+    expect(fastPolicy({ ...base, bpm: 59.5 }).slower).toBe(false);
+    for (const k of ['atTarget', 'probe', 'challenge', 'closing'] as const) expect(fastPolicy({ ...base, [k]: true }).creditBlocked).toBe(true);
+    expect(fastPolicy({ ...base, voidsLeft: false }).voidsSpent).toBe(true);
+    // no H2 step 1: no pending due checks are passed
+    expect(fastPolicy(base).pendingDue).toBeUndefined();
+    const pd = () => true;
+    expect(fastPolicy({ ...base, pendingDue: pd }).pendingDue).toBe(pd);
+    const src = readFileSync('src/ui/Drills.tsx', 'utf8');
+    expect(src).toContain('const pol = fastPolicy({ atTarget, probe: cTake?.probe, challenge: cTake?.challenge, closing: cs?.ks?.closing, bpm, goalBpm: st0.goalBpm, voidsLeft: voidsLeft(d.itemId) });');
+  });
+  it('another item clears a pending reopen (its noAuto)', () => {
+    const b = taskBriefOf(generate(S({ octaves: 2 })), {});
+    const g = gateClear(gateReopen(gateSeen(gateStart(null), b.kind), b.kind));
+    expect(gateProp(g, b, () => {}).open).toBe(false);
+    expect(gateProp(g, b, () => {}).noAuto).toBeUndefined();
   });
 });

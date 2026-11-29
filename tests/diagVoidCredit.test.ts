@@ -289,3 +289,14 @@ describe('diag-coach-timeup', () => {
     expect(voidMarks(st, AT).takes).toBe(0);
   });
 });
+
+describe('the coach void at the end: the Hebrew summary speaks only its own part', () => {
+  it('generic coach summary after a quiet line', () => {
+    const fam = families('piano').find((f) => f.id === 'scales')!;
+    const c0 = coachStart(fam, {}, 'fifths-up', T0, { noProbe: true });
+    const nx = coachVoid(fam, c0, { ...LINE, quietHe: true }, T0 + 3 * 3600_000);
+    expect(nx.line.quietHe).toBe(true);
+    expect(nx.line.sayHe?.join(' ')).not.toContain(LINE.he.split('.')[0]);
+    expect(nx.line.sayHe?.length).toBeGreaterThan(0);
+  });
+});

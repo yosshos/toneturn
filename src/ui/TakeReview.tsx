@@ -253,7 +253,7 @@ export function TakeReview({
         {onKeep && <KeepButton lang={lang} onKeep={onKeep} />}
         {share}
       </div>
-      {lastTake || fingering ? (
+      {voided ? null : lastTake || fingering ? (
         // The take overlay (§4.1): the previous take's ticks, faded, under this one's — on the same notes.
         <div className="tr-why-row">
           <button className="link tr-why" onClick={() => setWhy(true)} aria-haspopup="dialog" data-why="1">

@@ -711,13 +711,15 @@ export function announce(t: CoachTake, lang: 'he' | 'en', prev?: CoachTake): str
 /** §5.3 the coachAfter void branch: `c0` unchanged except `ks.visitTakes + 1`; no ceiling, no items; `end` at the time's
  *  end with the session summary (the key session: ksSummary), otherwise the line alone. */
 export function coachVoid(fam: FamilyDef, c0: CoachState, line: CoachLine, now = Date.now()): CoachNext {
+  // the summary after a quiet (diagnosis) line: its Hebrew speaks only the summary's own part
+  const quiet = (l: CoachLine): CoachLine => (line.quietHe && l.he.startsWith(line.he) ? { ...l, quietHe: true, sayHe: l.he.slice(line.he.length).split(/(?<=[.!?])\s+/).map((x) => x.trim()).filter(Boolean) } : l);
   if (c0.ks) {
     const c: CoachState = { ...c0, ks: { ...c0.ks, visitTakes: c0.ks.visitTakes + 1 } };
-    if (ksTimeUp(c, now)) return { state: c, line: ksSummary(fam, c, line), end: true };
+    if (ksTimeUp(c, now)) return { state: c, line: quiet(ksSummary(fam, c, line)), end: true };
     return { state: c, line, end: false };
   }
   const timeUp = now - c0.startedAt >= (c0.minutes ?? SESSION_MIN) * 60_000;
-  if (timeUp) return { state: c0, line: summary(fam, c0, line), end: true };
+  if (timeUp) return { state: c0, line: quiet(summary(fam, c0, line)), end: true };
   return { state: c0, line, end: false };
 }
 

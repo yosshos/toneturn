@@ -157,6 +157,8 @@ export function tempoText(bpm: number, per: number | undefined, lang: 'en' | 'he
 export interface CoachLine extends T2 {
   say?: string[];
   sayHe?: string[];
+  /** SPEC-DIAGNOSTIC-FEEDBACK §6.1: the Hebrew speaks only `sayHe` (possibly nothing) — a diagnosis line is shown, never spoken. */
+  quietHe?: boolean;
 }
 
 export type LinePart = PhraseId | { bpm: number; per?: number } | T2 | null | undefined | false;

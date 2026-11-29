@@ -10,7 +10,8 @@ import type { DrillSpec, PlayedNote } from '../src/engine/drills/types';
 import { candidates, expClusters, type Cand } from '../src/engine/diagnose/notes';
 import { F3_PIN, fastPath, MIC_FAST_LIVE, type FastIn } from '../src/engine/diagnose/fast';
 import { creditBpm } from '../src/engine/diagnose/credit';
-import { fastResult, siblingSpecOf, takeSinks } from '../src/ui/diagFast';
+import { fastOutcome, fastResult, siblingSpecOf, voidWrites } from '../src/ui/diagFast';
+import type { ItemState } from '../src/engine/drills/types';
 import { poolable } from '../src/ui/diagPolicy';
 import { CAL, precise, verdictOf } from './diagGen';
 
@@ -54,10 +55,20 @@ describe('diag-fast-path', () => {
     expect(r.wv?.fast).toBe(true);
     // not pooled even while DIAG_VOID_LIVE is off
     expect(poolable({ wv: r.wv! }, false)).toBe(false);
-    const sk = takeSinks('void');
-    expect([sk.applyTake, sk.onTake, sk.recordTakeAnalysis, sk.fingerEvidence, sk.bests, sk.counts, sk.setBpm, sk.diagAsk]).toEqual([false, false, false, false, false, false, false, false]);
-    expect(sk.coachXp).toBe('zero');
-    expect(sk.fgRecord).toBe(true);
+    // the call site's outcome: live on MIDI, sounding toCell
+    const o = fastOutcome(out, Id.itemId, 'midi')!;
+    expect(o.fire?.cls).toBe('void');
+    expect(o.soundTo).toBe(true);
+    // the void's writes: the intended item's marks only (takes, last, logs untouched), one void op, one side entry
+    const st = (id: string, o2: Partial<ItemState> = {}): ItemState => ({ itemId: id, family: 'scales', key: 9, hands: 'RL', cleanBpm: 60, goalBpm: 63, streak: 1, fails: 0, ewma: { cv: 0, sd: 0, vsd: 0, hands: 0, acc: 1 }, takes: 4, last: '2026-11-28T10:00:00Z', history: [], passLog: [{ at: '2026-11-28T10:00:00Z', bpm: 60 }], ...o2 });
+    const at = '2026-11-29T10:00:00.000Z';
+    const w = voidWrites({ fire: f, intendedId: Id.itemId, intended: st(Id.itemId), sibling: st(sib), at });
+    expect(w.ops).toEqual([{ k: 'void', id: Id.itemId, at }]);
+    expect(w.intended).toEqual({ ...st(Id.itemId), lastSoundAt: at, lookedAt: at });
+    expect(w.sibling?.sideLog).toEqual([{ at, bpm: f.credit!.bpm, v: 'clean' }]);
+    expect({ ...w.sibling, sideLog: undefined }).toEqual({ ...st(sib), sideLog: undefined });
+    // an intended item with no state gets no state (no takes: 0 row)
+    expect(voidWrites({ fire: f, intendedId: Id.itemId, at }).intended).toBeUndefined();
   });
 
   it('(b) a sloppy contrary take takes no fast path', () => {
@@ -103,15 +114,25 @@ describe('diag-fast-path', () => {
   });
 
   it('(e) mic: behind its flag (on after the probe); a clean HT contrary does not qualify; a single-hand octaves-fewer at heard ≥ 60 % does', () => {
-    // the flag: on after the YIN-stream probe's zero false fires (diagMicProbe); off, nothing on the mic qualifies
-    expect(typeof MIC_FAST_LIVE).toBe('boolean');
-    expect(run(A6, takeOf(A5), { src: 'mic', heard: 0.9, micLive: false }).out.stop).toBe('F7-flag');
+    // the flag ships off: by default nothing on the mic qualifies
+    expect(MIC_FAST_LIVE).toBe(false);
+    expect(run(A6, takeOf(A5), { src: 'mic', heard: 0.9 }).out.stop).toBe('F7-flag');
     expect(run(A6, takeOf(A5), { src: 'mic', heard: 0.9, micLive: true }).out.fire).toBeUndefined();
     const R2 = S({ hands: 'R', octaves: 2 });
     const R1 = S({ hands: 'R', octaves: 1 });
     const ok = run(R2, takeOf(R1), { src: 'mic', heard: 0.8, micLive: true }).out;
     expect(ok.fire?.case).toBe('octaves-fewer');
     expect(run(R2, takeOf(R1), { src: 'mic', heard: 0.5, micLive: true }).out.stop).toBe('F7-heard');
+    // computed with micLive at the call site, the outcome is shadow: traced fast, not shown, no void, no credit, no sounding
+    const sh = fastOutcome(ok, 'x', 'mic')!;
+    expect(sh.fire).toBeNull();
+    expect(sh.soundTo).toBe(false);
+    expect(sh.r.wv?.fast).toBe(true);
+    expect(sh.r.wv?.shown).toBe(false);
+    expect(sh.r.wv?.credited).toBeUndefined();
+    expect(sh.r.diag?.fast).toBeUndefined();
+    // a shadow void is pooled as any graded take
+    expect(poolable({ wv: sh.r.wv! }, false)).toBe(true);
   });
 
   it('(f) G class: broken for block and a non-previous key are graded + line with toCell; natural for harmonic: none', () => {
@@ -228,9 +249,14 @@ describe('diag-fast-path', () => {
   });
 
   it('(r) H2 fallback: a pending due check on either cell (without §5.4 items 1–7) is graded + line, no credit', () => {
-    const f = run(A6, takeOf(A5), { hasState: () => true, pendingDue: () => true }).out.fire!;
+    const out = run(A6, takeOf(A5), { hasState: () => true, pendingDue: () => true }).out;
+    const f = out.fire!;
     expect(f.cls).toBe('graded');
     expect(f.credit).toBeNull();
+    expect(f.pending).toBe(true);
+    // and no toCell sounding
+    expect(fastOutcome(out, 'x', 'midi')!.soundTo).toBe(false);
+    expect(fastOutcome(run(A6, takeOf(A5)).out, 'x', 'midi')!.soundTo).toBe(true);
   });
 
   it('(s) a sibling with a pedal goal before the opts plumbing: skipped (F2)', () => {
@@ -373,5 +399,11 @@ describe('diag-fast-path', () => {
     }
     ms.sort((a, b) => a - b);
     expect(ms[2]).toBeLessThan(50);
+  });
+
+  it('§3.5 deadline: past it the fast path stops (timeout)', () => {
+    let t = 0;
+    const out = run(A6, takeOf(A5), { now: () => (t += 100), deadline: 50 }).out;
+    expect(out.stop).toBe('timeout');
   });
 });
