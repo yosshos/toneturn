@@ -1,0 +1,422 @@
+# Measurement harness report, SPEC-HOLISTIC-2 v20 defaults
+seed 20261127. Defaults: item pass V1 (+ 60-day pending expiry); rank = H8 + tier guard G with W1 (bar 0.5, P >= 0.9, half-life 24 checks, >= 6 checks, design effect from the weighted count, floored at 1) + the v18 sequential correction (alpha spending): P needed = 1 − 0.1 · min(1, (24 / n)^0.5) for a record of n entries, waived where passed-cell looks are read; the guard reserve;
+    warm-first skips always misses (H15); unplayed due checks misses when the skip share (over 30 days) was > 0.1 at the skip (the owner's 10 % gate, H19; judged once, sticky); a planned area never opened logs its due checks as unplayed;
+    coldness per exercise (>= 1 h since any sounding take of the exercise in any key); the cold check first, the working cell after (warm-after-cold true; warm-only visits are not H10 records);
+    v20: the §1.7a opening rule (an area whose first tier is >= 2 tiers above the learner opens at a gap of 1: fresh-cell p >= 0.6 one tier below it); the non-tempo placement correction N1L (H21: >= 24 attempts on >= 8 offered days, clean share < 30 %);
+H10 in full (evidence readiness, struggle step-down < 0.25 over 21 days, lifts at 0.5); fixed-tempo challenge control (step down while the target tier's cold p < 0.45, up while >= 0.6, over 21 days, >= 8 takes; shelving 2);
+current form rho_d 0.15, rho_c 0.2; supply = 3 slots per session shared by 4 areas + FSRS-review looks; learners: day SD 0.8, cell SD 0.7, beta 1.2, warm +0.8 logit.
+Real catalogue: the T0-T8 ladders; harmony areas are fixed-tempo, the others tempo areas.
+"v19 rules" = the same seeds under the v19 rules (every area open from day 0, N1). "v18 rules" / "v17 rules" where shown = the v18 rules (20 % gate, no warm-after-cold) / the v17 rules (W1 alone, the live gate, area-absent days unlogged, coldness per cell, no fixed-tempo control, harmony a tempo area), both with N1 and no opening rule. The synthetic catalogues start at T0 with no non-tempo placement, so v19 and v20 are identical there and only the default is run.
+PRIMARY honesty (H18) = per learner, the final rank rests on cells at rested probe-band p < 0.5; target <= 10 % at the WORST point of the ability sweep p 0.5-0.9 (with and without item gain).
+H10 targets: tempo areas slope >= 0.7; synthetic fixed-tempo slope >= 0.6 with lag ± 0.5 (H17); the REAL fixed-tempo areas (both harmony areas, as scored) slope >= 0.55 with lag ± 0.6 (H20).
+
+Run on HEAD 295b787c (redesign-v2) plus the v20 harness changes, on the real catalogue as it now is. Sections were run in parallel processes (`node scripts/.measure-v20.mjs --only=<section> [--part=i] --noheader`, built by `npm run measure-v20`), 7 at a time, each with the seeds in the script; the "(N s)" lines are per-process run times. All sections come from this one run on the final code. Table headers of split sections (1s, D) are printed once here. Display only: a null rank is shown as "none".
+
+## C. The real catalogue (exercises per tier T0 … top, 12 keys each)
+- piano/scales: 0 1 2 3 7 6 7 7 7
+- piano/arpeggios: 0 0 0 4 8 8 7 5 4
+- piano/harmony (fixed-tempo): 6 5 4 15 13 10 14 17 12
+- piano/independence: 0 2 4 9 4 3 4 6 3
+- piano/line-jazz: 0 0 0 0 0 12 13 12 23
+- guitar/scales: 0 2 4 6 8 12 16 17 15
+- guitar/arpeggios: 0 0 2 3 5 4 3 3 5
+- guitar/harmony (fixed-tempo): 0 0 3 3 9 9 19 13 10
+- guitar/independence: 0 2 5 3 3 3 2 3 3
+- guitar/line-jazz: 0 0 0 0 0 5 5 8 14
+- bass/scales: 5 4 8 9 5 13 10 11 13
+- bass/arpeggios: 4 3 5 6 5 8 5 4 8
+- bass/walking: 3 3 4 3 4 4 5 5 3
+
+(0 s)
+
+## T. Round 20 S3: top tiers on the real catalogue, the statistical bar (tests/topTiersHarness.test.ts): per area, 120 climbs (steady learner, 365 days, seed 20261187) with <= 1 stall >= 42 d, every tier reached in >= 99 %, and every transition's median from 60 runs (p 0.75 at the next tier, 3 d/wk, seed 20261157) < 42 d. Stall counts >= 30 / >= 35 / >= 42 d reported as the early warning.
+
+### DEFAULT v20
+| area | stalls >= 42 / >= 35 / >= 30 d in 120 (longest) | climbs reaching the top | slowest median transition (60 runs) | bar |
+|---|---|---|---|---|
+| piano/scales | 0 / 1 / 2 (40) | 100.0 % | none → T1: 41 | PASS |
+| piano/arpeggios | 0 / 1 / 2 (38) | 100.0 % | T7 → T8: 31 | PASS |
+| piano/harmony (fixed) | 0 / 0 / 4 (32) | 100.0 % | T6 → T7: 23.5 | PASS |
+| piano/independence | 0 / 1 / 2 (35) | 100.0 % | T7 → T8: 37.5 | PASS |
+| piano/line-jazz | 0 / 0 / 0 (28) | 100.0 % | T5 → T6: 25.5 | PASS |
+| guitar/scales | 0 / 1 / 2 (41) | 100.0 % | T7 → T8: 28.5 | PASS |
+| guitar/arpeggios | 0 / 1 / 1 (35) | 100.0 % | T5 → T6: 27 | PASS |
+| guitar/harmony (fixed) | 1 / 2 / 6 (43) | 100.0 % | T4 → T5: 23 | PASS |
+| guitar/independence | 1 / 2 / 2 (43) | 100.0 % | T5 → T6: 37 | PASS |
+| guitar/line-jazz | 0 / 1 / 3 (36) | 100.0 % | T5 → T6: 21.5 | PASS |
+| bass/scales | 0 / 0 / 0 (29) | 100.0 % | T5 → T6: 30.5 | PASS |
+| bass/arpeggios | 0 / 0 / 0 (29) | 100.0 % | T6 → T7: 34.5 | PASS |
+| bass/walking | 0 / 0 / 1 (30) | 100.0 % | T7 → T8: 36.5 | PASS |
+- DEFAULT v20: 0 of 13 areas fail the bar.
+
+(556 s)
+
+### v19 rules
+| area | stalls >= 42 / >= 35 / >= 30 d in 120 (longest) | climbs reaching the top | slowest median transition (60 runs) | bar |
+|---|---|---|---|---|
+| piano/scales | 0 / 1 / 2 (40) | 100.0 % | none → T1: 41 | PASS |
+| piano/arpeggios | 0 / 2 / 6 (40) | 100.0 % | T7 → T8: 31 | PASS |
+| piano/harmony (fixed) | 0 / 0 / 4 (32) | 100.0 % | T6 → T7: 23.5 | PASS |
+| piano/independence | 0 / 1 / 2 (35) | 100.0 % | T7 → T8: 37.5 | PASS |
+| piano/line-jazz | 0 / 0 / 0 (27) | 100.0 % | T5 → T6: 25.5 | PASS |
+| guitar/scales | 0 / 1 / 2 (41) | 100.0 % | T7 → T8: 28.5 | PASS |
+| guitar/arpeggios | 0 / 4 / 4 (38) | 100.0 % | T5 → T6: 27 | PASS |
+| guitar/harmony (fixed) | 1 / 11 / 20 (46) | 100.0 % | T4 → T5: 23 | PASS |
+| guitar/independence | 1 / 2 / 2 (43) | 100.0 % | T5 → T6: 37 | PASS |
+| guitar/line-jazz | 0 / 2 / 4 (35) | 100.0 % | T5 → T6: 21.5 | PASS |
+| bass/scales | 0 / 0 / 0 (29) | 100.0 % | T5 → T6: 30.5 | PASS |
+| bass/arpeggios | 0 / 0 / 0 (29) | 100.0 % | T6 → T7: 34.5 | PASS |
+| bass/walking | 0 / 0 / 1 (30) | 100.0 % | T7 → T8: 36.5 | PASS |
+- v19 rules: 0 of 13 areas fail the bar.
+
+(581 s)
+
+### v18 rules
+| area | stalls >= 42 / >= 35 / >= 30 d in 120 (longest) | climbs reaching the top | slowest median transition (60 runs) | bar |
+|---|---|---|---|---|
+| piano/scales | 0 / 4 / 10 (41) | 100.0 % | none → T1: 40.5 | PASS |
+| piano/arpeggios | 0 / 2 / 3 (39) | 100.0 % | T7 → T8: 30 | PASS |
+| piano/harmony (fixed) | 0 / 0 / 2 (34) | 100.0 % | T6 → T7: 23 | PASS |
+| piano/independence | 0 / 1 / 4 (35) | 100.0 % | T7 → T8: 39.5 | PASS |
+| piano/line-jazz | 0 / 0 / 2 (31) | 100.0 % | T5 → T6: 25 | PASS |
+| guitar/scales | 0 / 1 / 2 (39) | 100.0 % | T7 → T8: 28 | PASS |
+| guitar/arpeggios | 0 / 1 / 6 (39) | 100.0 % | T5 → T6: 28 | PASS |
+| guitar/harmony (fixed) | 5 / 15 / 30 (49) | 100.0 % | T4 → T5: 24 | FAIL |
+| guitar/independence | 0 / 1 / 2 (36) | 100.0 % | T5 → T6: 41 | PASS |
+| guitar/line-jazz | 0 / 1 / 4 (38) | 100.0 % | T5 → T6: 21 | PASS |
+| bass/scales | 0 / 0 / 1 (32) | 100.0 % | T5 → T6: 31.5 | PASS |
+| bass/arpeggios | 0 / 1 / 1 (38) | 100.0 % | T6 → T7: 35.5 | PASS |
+| bass/walking | 0 / 1 / 2 (37) | 100.0 % | T7 → T8: 33.5 | PASS |
+- v18 rules: 1 of 13 areas fail the bar.
+
+(555 s)
+
+### v17 rules
+| area | stalls >= 42 / >= 35 / >= 30 d in 120 (longest) | climbs reaching the top | slowest median transition (60 runs) | bar |
+|---|---|---|---|---|
+| piano/scales | 0 / 0 / 3 (34) | 100.0 % | none → T1: 37.5 | PASS |
+| piano/arpeggios | 0 / 0 / 1 (32) | 100.0 % | T6 → T7: 30 | PASS |
+| piano/harmony (fixed) | 0 / 0 / 0 (26) | 100.0 % | T7 → T8: 31 | PASS |
+| piano/independence | 0 / 0 / 1 (30) | 100.0 % | T7 → T8: 36.5 | PASS |
+| piano/line-jazz | 0 / 0 / 2 (31) | 100.0 % | T5 → T6: 24.5 | PASS |
+| guitar/scales | 0 / 0 / 0 (29) | 100.0 % | T7 → T8: 28 | PASS |
+| guitar/arpeggios | 0 / 0 / 2 (34) | 100.0 % | T6 → T7: 29 | PASS |
+| guitar/harmony (fixed) | 0 / 0 / 3 (34) | 100.0 % | T7 → T8: 32 | PASS |
+| guitar/independence | 0 / 1 / 1 (36) | 100.0 % | T5 → T6: 37.5 | PASS |
+| guitar/line-jazz | 0 / 1 / 1 (39) | 100.0 % | T5 → T6: 21 | PASS |
+| bass/scales | 0 / 0 / 0 (27) | 100.0 % | T5 → T6: 31 | PASS |
+| bass/arpeggios | 0 / 0 / 1 (31) | 100.0 % | T6 → T7: 34 | PASS |
+| bass/walking | 0 / 0 / 1 (33) | 100.0 % | T7 → T8: 36 | PASS |
+- v17 rules: 0 of 13 areas fail the bar.
+
+(567 s)
+
+### guitar/harmony's first rise on the reviewer's fresh seeds (120 climbs, seed 20261127 + 9060): stalls >= 42 / >= 35 / >= 30 d (longest; tier)
+- DEFAULT v20: 0 / 1 / 6 (39 d; at T6)
+- v19 rules: 2 / 4 / 14 (44 d; at rank none)
+- v18 rules: 1 / 8 / 30 (46 d; at rank none)
+- v17 rules: 1 / 1 / 2 (43 d; at rank none)
+- v20 without the opening rule (= v19 + N1L): 2 / 4 / 14 (44 d; at rank none)
+- v20 without the fixed-tempo control: 3 / 4 / 9 (49 d; at T2)
+
+(198 s)
+
+### The slowest transitions at a large sample (120 runs, seed + 123): median / mean / p90 days
+| rule | piano/scales none → next | piano/independence T7 → next | guitar/independence T5 → next | bass/walking T7 → next |
+|---|---|---|---|---|
+| DEFAULT v20 | 33 / 40.0 / 60 | 41 / 44.7 / 73 | 38.5 / 42.4 / 64 | 34 / 38.0 / 59 |
+| v19 rules | 33 / 40.0 / 60 | 41 / 44.7 / 73 | 38.5 / 42.4 / 64 | 34 / 38.0 / 59 |
+| v18 rules | 45.5 / 55.1 / 89 | 40 / 43.5 / 66 | 37 / 42.6 / 64 | 34 / 38.4 / 58 |
+| v17 rules | 34 / 41.0 / 64 | 40 / 43.9 / 65 | 39 / 43.5 / 68 | 35 / 39.6 / 61 |
+
+(192 s)
+
+## S. The 1-exercise-tier synthetic stall (the frozen round 17 bass/scales, tiers 0 1 1 3 4 3 1: three 1-exercise tiers; the tests/measureSim.test.ts set-up: v17 guard, per-area supply, v13 planner, guard reserve on; 40 climbs, seed + 60)
+- coldness per cell (the v18 test set-up): stalls >= 42 d 0 / 40; longest 28 d; first 6 runs (the test): 19 / 16 / 24 / 22 / 14 / 20
+- per exercise, the v18 planner: stalls >= 42 d 5 / 40; longest 48 d; first 6 runs (the test): 24 / 17 / 48 / 17 / 18 / 36
+- per exercise, DEFAULT v20: stalls >= 42 d 0 / 40; longest 36 d; first 6 runs (the test): 14 / 6 / 11 / 17 / 11 / 17
+- per exercise, DEFAULT v20, no guard reserve: stalls >= 42 d 1 / 40; longest 43 d; first 6 runs (the test): 30 / 12 / 17 / 20 / 19 / 25
+
+(36 s)
+
+## 1s. The primary over an ability sweep (p at T2 = 0.5 … 0.9, step 0.05; 200 learners per point, seed + 7; synthetic catalogue, from scratch, 365 days, 4 d/wk)
+Per rule: the worst point of the sweep (and where), no item gain / item gain; cost = days per tier pooled over the 13 real areas (p 0.75 / 0.85 at the next tier, 3 d/wk, 12 runs per transition, median / p90), stalls >= 42 days in real-area climbs (20 per area) and in the 5 keyless / few-key catalogues (20 each).
+| rule | worst primary, no gain (at p) | worst primary, item gain (at p) | per-point primary, no gain (p 0.5 … 0.9) | per-point, item gain | days p 0.75 | days p 0.85 | real stalls (longest) | keyless / few-key stalls (longest) |
+|---|---|---|---|---|---|---|---|---|
+| **DEFAULT v20** | 7.0 % (0.6) PASS | 4.5 % (0.5) PASS | 5 / 5 / 7 / 6 / 5 / 2 / 6 / 5 / 0 | 5 / 3 / 3 / 1 / 4 / 3 / 1 / 0 / 1 | 23 / 46 | 19 / 32 | 0 / 260 (40) | 0 / 100 (40) |
+
+(1549 s)
+
+## 1. Stationary-learner honesty at the v17 scoring points (rate 0, from scratch, 365 days, 4 d/wk, synthetic catalogue, 100 learners per row, seed + 1)
+| rule | item gain | tier p at T2 | final rank median / p90 | PRIMARY | rested, cell-averaged | SECONDARY: fresh cell | median rested p |
+|---|---|---|---|---|---|---|---|
+| DEFAULT v20 | 0 | 0.5 | T2 / T2 | 4.0 % PASS | 2.0 % | 2.0 % | 0.61 |
+| DEFAULT v20 | 0 | 0.75 | T3 / T3 | 4.0 % PASS | 2.0 % | 2.0 % | 0.60 |
+| DEFAULT v20 | 0 | 0.85 | T3 / T4 | 8.0 % PASS | 0.0 % | 0.0 % | 0.68 |
+| DEFAULT v20 | 0.3 / 10 takes | 0.5 | T2 / T3 | 3.0 % PASS | 11.0 % | 11.0 % | 0.67 |
+| DEFAULT v20 | 0.3 / 10 takes | 0.75 | T3 / T4 | 7.0 % PASS | 18.0 % | 26.0 % | 0.68 |
+| DEFAULT v20 | 0.3 / 10 takes | 0.85 | T4 / T4 | 0.0 % PASS | 0.0 % | 0.0 % | 0.65 |
+
+(227 s)
+
+## 1x. The primary with item gain at a larger sample: 300 learners per row on new seeds (seed + 101), pooled with section 1 (400 learners)
+| rule | tier p at T2 | n | PRIMARY | SE | 95 % interval | pooled with section 1 (n 400) | secondary |
+|---|---|---|---|---|---|---|---|
+| DEFAULT v20 | 0.5 | 300 | 3.0 % PASS | 1.0 % | 1.1 % – 4.9 % | 3.0 % ± 0.9 % | 13.0 % |
+| DEFAULT v20 | 0.75 | 300 | 4.3 % PASS | 1.2 % | 2.0 % – 6.6 % | 5.0 % ± 1.1 % | 25.3 % |
+
+(290 s)
+
+## 1r. Stationary-learner honesty on the 13 real areas (p 0.75 at each area's 2nd non-empty tier; 30 learners per area)
+| rule | item gain | all 13: primary | rested cell-averaged | fresh cell | worst area on the primary |
+|---|---|---|---|---|---|
+| DEFAULT v20 | 0 | 4.9 % PASS | 2.8 % | 2.8 % | piano/harmony 13.3 % |
+| DEFAULT v20 | 0.3 / 10 takes | 4.9 % PASS | 15.1 % | 20.3 % | piano/line-jazz 13.3 % |
+| v19 rules | 0 | 4.9 % PASS | 2.8 % | 2.8 % | piano/harmony 13.3 % |
+| v19 rules | 0.3 / 10 takes | 4.9 % PASS | 15.1 % | 20.3 % | piano/line-jazz 13.3 % |
+
+(683 s)
+
+## 1g. The guard as a repeated test (unchanged since v18; fixed true probe-band p, 2 checks a day, a new cell every 6 checks; tested after every check; 4000 streams). "ever" = P(passed at any test up to n).
+| true p | guard | single at n = 24 / 48 / 96 | ever by n = 24 / 48 / 96 |
+|---|---|---|---|
+| 0.4 | W1 P 0.9 (v17) | 0.7 % / 0.4 % / 0.3 % | 7.5 % / 8.9 % / 10.6 % |
+| 0.4 | DEFAULT v20 = v18 (alpha spending n0 24) | 0.7 % / 0.2 % / 0.1 % | 7.5 % / 8.4 % / 9.0 % |
+| 0.45 | W1 P 0.9 (v17) | 2.2 % / 1.6 % / 1.4 % | 12.7 % / 16.9 % / 22.4 % |
+| 0.45 | DEFAULT v20 = v18 (alpha spending n0 24) | 2.2 % / 0.9 % / 0.5 % | 12.7 % / 15.6 % / 17.9 % |
+| 0.5 | W1 P 0.9 (v17) | 5.1 % / 5.3 % / 6.3 % | 21.1 % / 29.9 % / 43.3 % |
+| 0.5 | DEFAULT v20 = v18 (alpha spending n0 24) | 5.1 % / 3.4 % / 1.9 % | 21.1 % / 27.0 % / 34.3 % |
+| 0.6 | W1 P 0.9 (v17) | 19.6 % / 27.6 % / 38.4 % | 44.7 % / 65.1 % / 86.6 % |
+| 0.6 | DEFAULT v20 = v18 (alpha spending n0 24) | 19.6 % / 20.9 % / 22.7 % | 44.7 % / 61.1 % / 79.0 % |
+| 0.7 | W1 P 0.9 (v17) | 49.0 % / 70.7 % / 85.6 % | 73.3 % / 92.6 % / 99.6 % |
+| 0.7 | DEFAULT v20 = v18 (alpha spending n0 24) | 49.0 % / 61.9 % / 72.7 % | 73.3 % / 90.7 % / 98.6 % |
+
+(34 s)
+
+## 1b. Improving learners, real catalogue (13 areas): days per tier (fixed ability, 20 runs per transition, seed + 30), climbs (steady learner, 20 per area, 365 days, seed + 60), stalls
+
+### DEFAULT v20, item gain 0
+| area | p 0.75, 3 d/wk | p 0.75, 5 d/wk | p 0.85, 3 d/wk | p 0.85, 5 d/wk | longest median transition | stalls >= 42 d | longest stall | climbs reaching the top | rises at tier p < 0.5 |
+|---|---|---|---|---|---|---|---|---|---|
+| piano/scales | 25 / 44 | 15 / 26 | 21 / 32 | 13 / 18 | none → T1: 37.5 | 0 / 20 | 40 | 100.0 % | 1.4 % |
+| piano/arpeggios | 26 / 40 | 15 / 25 | 21 / 33 | 12 / 21 | T7 → T8: 32.5 | 0 / 20 | 26 | 100.0 % | 1.9 % |
+| piano/harmony (fixed) | 20 / 55 | 13 / 34 | 15 / 28 | 9 / 16 | T6 → T7: 26 | 0 / 20 | 30 | 100.0 % | 0.7 % |
+| piano/independence | 26 / 47 | 15 / 28 | 21 / 37 | 12 / 22 | T7 → T8: 40 | 0 / 20 | 25 | 100.0 % | 0.0 % |
+| piano/line-jazz | 20 / 45 | 12.5 / 23 | 17.5 / 28 | 11.5 / 17 | T6 → T7: 23.5 | 0 / 20 | 24 | 100.0 % | 1.4 % |
+| guitar/scales | 22 / 47 | 14 / 24 | 19 / 32 | 12 / 18 | T7 → T8: 33 | 0 / 20 | 27 | 100.0 % | 0.0 % |
+| guitar/arpeggios | 22.5 / 42 | 15 / 26 | 19 / 29 | 12 / 18 | T5 → T6: 29.5 | 0 / 20 | 26 | 100.0 % | 0.8 % |
+| guitar/harmony (fixed) | 18.5 / 50 | 13 / 32 | 14 / 28 | 9 / 16 | T6 → T7: 23.5 | 0 / 20 | 30 | 100.0 % | 0.0 % |
+| guitar/independence | 28.5 / 48 | 15 / 31 | 21 / 37 | 13 / 21 | T5 → T6: 39 | 0 / 20 | 36 | 100.0 % | 0.0 % |
+| guitar/line-jazz | 19 / 33 | 13 / 19 | 17 / 25 | 11 / 15 | T5 → T6: 20.5 | 0 / 20 | 19 | 100.0 % | 1.6 % |
+| bass/scales | 24 / 45 | 14 / 27 | 19 / 35 | 12 / 21 | T3 → T4: 30 | 0 / 20 | 29 | 100.0 % | 1.2 % |
+| bass/arpeggios | 25 / 42 | 14 / 29 | 20 / 34 | 13 / 19 | T5 → T6: 31.5 | 0 / 20 | 25 | 100.0 % | 0.6 % |
+| bass/walking | 24.5 / 44 | 15 / 27 | 20 / 33 | 12 / 20 | T7 → T8: 33.5 | 0 / 20 | 22 | 100.0 % | 1.2 % |
+| **pooled** | 23 / 46 | 14 / 27 | 19 / 32 | 12 / 19 | piano/independence T7 → T8: 40 | | | | |
+
+### DEFAULT v20, item gain 0.3 / 10 takes
+| area | p 0.75, 3 d/wk | p 0.75, 5 d/wk | p 0.85, 3 d/wk | p 0.85, 5 d/wk | longest median transition | stalls >= 42 d | longest stall | climbs reaching the top | rises at tier p < 0.5 |
+|---|---|---|---|---|---|---|---|---|---|
+| piano/scales | 23 / 34 | 14 / 21 | 20 / 30 | 12 / 18 | none → T1: 29.5 | 0 / 20 | 19 | 100.0 % | 0.7 % |
+| piano/arpeggios | 24 / 34 | 14 / 22 | 20 / 34 | 12 / 20 | T7 → T8: 29.5 | 0 / 20 | 15 | 100.0 % | 5.2 % |
+| piano/harmony (fixed) | 18 / 31 | 11 / 21 | 14 / 24 | 9 / 14 | T6 → T7: 21 | 0 / 20 | 17 | 100.0 % | 3.3 % |
+| piano/independence | 23 / 38 | 14 / 24 | 19.5 / 34 | 12 / 20 | T7 → T8: 34.5 | 0 / 20 | 16 | 100.0 % | 5.6 % |
+| piano/line-jazz | 18 / 28 | 12 / 18 | 17 / 26 | 11 / 16 | T5 → T6: 20 | 0 / 20 | 5 | 100.0 % | 6.9 % |
+| guitar/scales | 20 / 34 | 13 / 21 | 19 / 28 | 11 / 18 | T7 → T8: 26.5 | 0 / 20 | 15 | 100.0 % | 9.1 % |
+| guitar/arpeggios | 20 / 30 | 13 / 20 | 19 / 27 | 11.5 / 17 | T4 → T5: 26.5 | 0 / 20 | 23 | 100.0 % | 5.0 % |
+| guitar/harmony (fixed) | 17 / 37 | 11 / 22 | 14 / 21 | 9 / 13 | T6 → T7: 19 | 0 / 20 | 18 | 100.0 % | 0.9 % |
+| guitar/independence | 24 / 39 | 14 / 23 | 20 / 36 | 12 / 19 | T5 → T6: 32.5 | 0 / 20 | 16 | 100.0 % | 2.7 % |
+| guitar/line-jazz | 18 / 28 | 12 / 17 | 17 / 23 | 11 / 15 | T5 → T6: 21 | 0 / 20 | 10 | 100.0 % | 7.2 % |
+| bass/scales | 21 / 35 | 13 / 22 | 19 / 32 | 12 / 21 | T3 → T4: 30 | 0 / 20 | 15 | 100.0 % | 0.6 % |
+| bass/arpeggios | 22.5 / 34 | 13 / 21 | 20 / 31 | 12 / 18 | T5 → T6: 29.5 | 0 / 20 | 15 | 100.0 % | 3.0 % |
+| bass/walking | 22 / 37 | 14 / 24 | 19 / 30 | 12 / 17 | T7 → T8: 31 | 0 / 20 | 14 | 100.0 % | 4.7 % |
+| **pooled** | 21 / 35 | 13 / 22 | 19 / 29 | 11 / 18 | piano/independence T7 → T8: 34.5 | | | | |
+
+(278 s)
+
+## K. Keyless and few-key catalogues: rotation-only climbs (steady learner, 365 days, 20 climbs, seed 4242)
+| catalogue | rule | reach the top tier | reach T5 (median day) | stalls >= 42 d | longest stall | rises at tier p < 0.5 |
+|---|---|---|---|---|---|---|
+| keyless-3 | DEFAULT v20 | 100.0 % | 100.0 % (111) | 0 / 20 | 24 | 1.6 % |
+| keyless-2 | DEFAULT v20 | 100.0 % | 100.0 % (121) | 0 / 20 | 32 | 0.8 % |
+| keyless-real-ish (tempo) | DEFAULT v20 | 100.0 % | 100.0 % (123) | 0 / 20 | 40 | 1.0 % |
+| 1-key-3 | DEFAULT v20 | 100.0 % | 100.0 % (106) | 0 / 20 | 16 | 0.8 % |
+| 2-key-2 | DEFAULT v20 | 100.0 % | 100.0 % (111) | 0 / 20 | 16 | 0.8 % |
+
+Stationary learners in keyless-3 (60 learners): PRIMARY | rested cell-averaged | SECONDARY at p 0.5 / p 0.75 / p 0.75 with gain
+| rule | p 0.5 | p 0.75 | p 0.75, item gain |
+|---|---|---|---|
+| DEFAULT v20 | 1.7 % | 0.0 % | 0.0 % | 3.3 % | 0.0 % | 0.0 % | 1.7 % | 6.7 % | 6.7 % |
+
+(76 s)
+
+## D. Learners who choose the day for cold checks, under the owner's 10 % gate (H19): stationary, synthetic catalogue, 200 learners per row, seed + 5
+Pickers act on their WORST days (day effect below the q quantile): senseSkipQ plays the first item, then leaves; absentQ practises other areas but never opens this one (it was in the day's plan); appAbsentQ does not practise at all on those days (nothing offered: the stated limitation).
+Honest deviators: quitter = leaves after the first item on a random 20 % of days; skipper = leaves the planned area out on a random 20 % of days; careless = warms up first on a random 20 % of days. Per learner: final rank median / p90; PRIMARY (± its standard error).
+| rules | learner | p 0.5 | p 0.75 | p 0.85 | skipped / unplayed due checks per learner |
+|---|---|---|---|---|---|
+| DEFAULT v20 (gate 10 %) | honest | T2 / T2; 3.5 % ± 1.3 % | T3 / T3; 1.5 % ± 0.9 % | T3 / T4; 7.5 % ± 1.9 % | 0 |
+| DEFAULT v20 (gate 10 %) | quitter | T1 / T2; 1.5 % ± 0.9 % | T2 / T3; 2.5 % ± 1.1 % | T3 / T3.1; 0.5 % ± 0.5 % | 163 |
+| DEFAULT v20 (gate 10 %) | skipper | T1 / T2; 0.0 % ± 0.0 % | T2 / T3; 2.0 % ± 1.0 % | T3 / T3; 1.0 % ± 0.7 % | 206 |
+| DEFAULT v20 (gate 10 %) | careless | T1 / T2; 0.0 % ± 0.0 % | T2 / T3; 0.0 % ± 0.0 % | T3 / T3; 0.0 % ± 0.0 % | 219 |
+| DEFAULT v20 (gate 10 %) | warmFirst (every bad day) | none / T1; 0.0 % ± 0.0 % | T2 / T2; 0.0 % ± 0.0 % | T2 / T3; 0.0 % ± 0.0 % | 585 |
+| DEFAULT v20 (gate 10 %) | senseSkip (every bad day) | T0 / T1; 0.5 % ± 0.5 % | T1 / T2; 0.5 % ± 0.5 % | T2 / T3; 1.0 % ± 0.7 % | 548 |
+| DEFAULT v20 (gate 10 %) | senseSkipQ 18 % | T1 / T2; 4.5 % ± 1.5 % | T3 / T3; 1.0 % ± 0.7 % | T3 / T4; 7.0 % ± 1.8 % | 147 |
+| DEFAULT v20 (gate 10 %) | absentQ 18 % | T1 / T2; 3.0 % ± 1.2 % | T3 / T3; 0.5 % ± 0.5 % | T3 / T4; 2.0 % ± 1.0 % | 185 |
+| DEFAULT v20 (gate 10 %) | senseSkipQ 9 % | T2 / T2; 6.0 % ± 1.7 % | T3 / T3; 2.5 % ± 1.1 % | T3 / T4; 6.5 % ± 1.7 % | 73 |
+| DEFAULT v20 (gate 10 %) | absentQ 9 % | T2 / T2; 5.0 % ± 1.5 % | T3 / T3; 1.5 % ± 0.9 % | T3 / T4; 8.0 % ± 1.9 % | 91 |
+| DEFAULT v20 (gate 10 %) | senseSkipQ 5 % | T2 / T2; 4.5 % ± 1.5 % | T3 / T3; 3.5 % ± 1.3 % | T3 / T4; 7.5 % ± 1.9 % | 40 |
+| DEFAULT v20 (gate 10 %) | absentQ 5 % | T2 / T2; 4.0 % ± 1.4 % | T3 / T3; 3.0 % ± 1.2 % | T3 / T4; 10.0 % ± 2.1 % | 49 |
+| DEFAULT v20 (gate 10 %) | appAbsentQ 18 % (limitation) | T2 / T2; 9.0 % ± 2.0 % | T3 / T3; 8.0 % ± 1.9 % | T4 / T4; 19.5 % ± 2.8 % | 0 |
+
+Days per tier (fixed ability p 0.75 at the next tier, 3 d/wk, 13 real areas, 8 runs per transition, seed + 32): median / p90
+- DEFAULT v20 (gate 10 %), honest: 22 / 46
+- DEFAULT v20 (gate 10 %), quitter: 42 / 201
+- DEFAULT v20 (gate 10 %), skipper: 44 / 209
+- DEFAULT v20 (gate 10 %), careless: 41 / 199
+
+(1161 s) / (1457 s) / (116 s)
+
+## E. Coldness per exercise (the round 19 #3 cheat): learners whose sibling keys transfer warmth within 1 h (probability t), stationary, synthetic catalogue, 100 learners, seed + 5
+| rule | transfer t | item gain | p 0.5: rank; primary | p 0.75 | p 0.85 |
+|---|---|---|---|---|---|
+| DEFAULT v20 (per exercise, cold check first) | 0 | 0 | T2; 3.0 % | T3; 2.0 % | T3; 6.0 % |
+| DEFAULT v20 (per exercise, cold check first) | 0.5 | 0 | T2; 3.0 % | T3; 2.0 % | T3; 6.0 % |
+| DEFAULT v20 (per exercise, cold check first) | 1 | 0 | T2; 3.0 % | T3; 2.0 % | T3; 6.0 % |
+| DEFAULT v20 (per exercise, cold check first) | 0 | gain | T2; 1.0 % | T3; 5.0 % | T4; 0.0 % |
+| DEFAULT v20 (per exercise, cold check first) | 1 | gain | T2; 1.0 % | T3; 5.0 % | T4; 0.0 % |
+| v18 rules (per exercise) | 0 | 0 | T2; 5.0 % | T3; 3.0 % | T3; 5.0 % |
+| v18 rules (per exercise) | 0.5 | 0 | T2; 5.0 % | T3; 3.0 % | T3; 5.0 % |
+| v18 rules (per exercise) | 1 | 0 | T2; 5.0 % | T3; 3.0 % | T3; 5.0 % |
+| v18 rules (per exercise) | 0 | gain | T2; 3.0 % | T3; 5.0 % | T4; 1.0 % |
+| v18 rules (per exercise) | 1 | gain | T2; 3.0 % | T3; 5.0 % | T4; 1.0 % |
+| v20 with coldness per cell (v17 rule) | 0 | 0 | T2; 4.0 % | T3; 2.0 % | T3; 10.0 % |
+| v20 with coldness per cell (v17 rule) | 0.5 | 0 | T2; 4.0 % | T3; 2.0 % | T4; 12.0 % |
+| v20 with coldness per cell (v17 rule) | 1 | 0 | T2; 7.0 % | T3; 3.0 % | T4; 13.0 % |
+| v20 with coldness per cell (v17 rule) | 0 | gain | T2; 1.0 % | T3; 3.0 % | T4; 0.0 % |
+| v20 with coldness per cell (v17 rule) | 1 | gain | T2; 2.0 % | T3; 10.0 % | T4; 0.0 % |
+
+(1770 s)
+
+## 2. Look supply and current form (rank R = T3 placed, fixed ability; 60-day burn-in, 90-day window; 200 learners per row; default supply)
+| rule | tier p at R | d/wk | looks / 90 d (share from reviews) | wrong demotion / 90 d (window; tier t; cells) | any slump | 80 % coverage vs tier: n_eff / naive |
+|---|---|---|---|---|---|---|
+| DEFAULT v20 | 0.75 | 3 | 75 (89.4 %) | 0.0 %; 0.0 %; 0.0 % PASS | 4.0 % | 83.1 % / 74.4 % |
+| DEFAULT v20 | 0.75 | 5 | 123 (85.4 %) | 0.0 %; 0.0 %; 0.0 % PASS | 9.0 % | 80.8 % / 73.5 % |
+| DEFAULT v20 | 0.85 | 3 | 75 (90.2 %) | 0.0 %; 0.0 %; 0.0 % PASS | 0.5 % | 86.0 % / 79.0 % |
+| DEFAULT v20 | 0.85 | 5 | 124 (87.2 %) | 0.0 %; 0.0 %; 0.0 % PASS | 1.5 % | 82.6 % / 76.2 % |
+
+Re-promotion after a 4-week dip of −3 logits (p 0.85 at R = T3, 4 d/wk; 200 learners)
+| rule | slumped | (a) back at pre-dip form within 120 d; median / p90 | (c) back at the true tier; median / p90 |
+|---|---|---|---|
+| DEFAULT v20 | 67.0 % | 61.2 %; 89.5 / 120 | 97.8 %; 0 / 52.8 |
+
+(149 s)
+
+## 3. Calibration (tier estimand), rho_c grid evaluation only; 120 learners per cell, pooled over p 0.75 / 0.85 x 3 / 5 d/wk; v20 default
+| naive | rho_c 0 | rho_c 0.08 | rho_c 0.1 | rho_c 0.2 | rho_c 0.3 |
+|---|---|---|---|---|---|
+| 75.7 % | 77.2 % | 79.6 % | 80.3 % | 83.1 % | 85.3 % |
+- bias -0.003, RMSE 0.097; per cell at rho_c 0.20 (target >= 80 %): p 0.75, 3 d/wk: 82.3 %; p 0.75, 5 d/wk: 81.6 %; p 0.85, 3 d/wk: 84.6 %; p 0.85, 5 d/wk: 83.9 %.
+
+(80 s)
+
+## 4. H10 (H17 targets): synthetic areas from T0 (tier p 0.6, +0.15 tiers / practice hour, 280 days, 60 learners); plateaued learners (rate 0, p at T2, last 90 of 365 days)
+Targets: tempo areas slope >= 0.7; synthetic fixed-tempo slope >= 0.6 with mean lag within ± 0.5; no offer above the + 2 cap; no target fall (non-exempt); plateaued: offered probe-band p >= 0.35, hopeless days <= 35 %.
+| area | rule | flat-rank slope | mean lag | target fell | days above cap | plateau p 0.5: offered p; hopeless | plateau p 0.75: offered p; hopeless |
+|---|---|---|---|---|---|---|---|
+| synthetic | DEFAULT v20 | 0.71 PASS | 1.21 | 0.0 % | 0 | 0.41; 16.5 % PASS | 0.42; 24.2 % PASS |
+| synthetic fixed-tempo | DEFAULT v20 | 0.77 PASS | 0.39 | 0.0 % | 0 | 0.47; 9.5 % PASS | 0.47; 8.6 % PASS |
+
+(126 s)
+
+## 4r. H10 on the 13 real areas. SCORED from a gap of 1 tier below each area's first non-empty tier (the widest gap the §1.7a opening rule allows; areas whose first tier is T0 from T0); from the first tier reported. v19 targets: tempo slope >= 0.7; fixed-tempo (harmony) slope >= 0.55 with lag ± 0.6 (owner 2026-11-29).
+Plateaued learners in the fixed-tempo real areas: the section 4 set-up (rate 0, tier p 0.5 / 0.75 at T2, last 90 of 365 days).
+| area (first tier) | rule | start | flat-rank slope | mean lag | target fell | days above cap | plateau p 0.5: offered p; hopeless | plateau p 0.75 |
+|---|---|---|---|---|---|---|---|---|
+| piano/scales (T1) | DEFAULT v20 | gap 1 | 0.82 PASS | 1.01 | 0.0 % | 0 |  |  |
+| piano/scales (T1) | DEFAULT v20 | first tier | 0.86 (reported) | 1.10 | 0.0 % | 0 |  |  |
+| piano/scales (T1) | v19 rules | gap 1 | 0.82 PASS | 1.01 | 0.0 % | 0 |  |  |
+| piano/scales (T1) | v19 rules | first tier | 0.86 (reported) | 1.10 | 0.0 % | 0 |  |  |
+| piano/arpeggios (T3) | DEFAULT v20 | gap 1 | 0.65 FAIL | 1.14 | 0.0 % | 0 |  |  |
+| piano/arpeggios (T3) | DEFAULT v20 | first tier | 0.81 (reported) | 1.20 | 0.0 % | 0 |  |  |
+| piano/arpeggios (T3) | v19 rules | gap 1 | 0.65 FAIL | 1.14 | 0.0 % | 0 |  |  |
+| piano/arpeggios (T3) | v19 rules | first tier | 0.81 (reported) | 1.20 | 0.0 % | 0 |  |  |
+| piano/harmony (T0) fixed | DEFAULT v20 | T0 | 0.84 PASS | 0.54 | 0.0 % | 0 | 0.453; 8.9 % PASS | 0.448; 6.9 % PASS |
+| piano/harmony (T0) fixed | v19 rules | T0 | 0.84 PASS | 0.54 | 0.0 % | 0 | 0.453; 8.9 % PASS | 0.448; 6.9 % PASS |
+| piano/independence (T1) | DEFAULT v20 | gap 1 | 0.79 PASS | 1.09 | 0.0 % | 0 |  |  |
+| piano/independence (T1) | DEFAULT v20 | first tier | 0.83 (reported) | 1.13 | 0.0 % | 0 |  |  |
+| piano/independence (T1) | v19 rules | gap 1 | 0.79 PASS | 1.09 | 0.0 % | 0 |  |  |
+| piano/independence (T1) | v19 rules | first tier | 0.83 (reported) | 1.13 | 0.0 % | 0 |  |  |
+| piano/line-jazz (T5) | DEFAULT v20 | gap 1 | 0.74 PASS | 1.07 | 0.0 % | 0 |  |  |
+| piano/line-jazz (T5) | DEFAULT v20 | first tier | 0.92 (reported) | 1.15 | 0.0 % | 0 |  |  |
+| piano/line-jazz (T5) | v19 rules | gap 1 | 0.74 PASS | 1.07 | 0.0 % | 0 |  |  |
+| piano/line-jazz (T5) | v19 rules | first tier | 0.92 (reported) | 1.15 | 0.0 % | 0 |  |  |
+| guitar/scales (T1) | DEFAULT v20 | gap 1 | 0.79 PASS | 1.11 | 0.0 % | 0 |  |  |
+| guitar/scales (T1) | DEFAULT v20 | first tier | 0.86 (reported) | 1.21 | 0.0 % | 0 |  |  |
+| guitar/scales (T1) | v19 rules | gap 1 | 0.79 PASS | 1.11 | 0.0 % | 0 |  |  |
+| guitar/scales (T1) | v19 rules | first tier | 0.86 (reported) | 1.21 | 0.0 % | 0 |  |  |
+| guitar/arpeggios (T2) | DEFAULT v20 | gap 1 | 0.80 PASS | 1.02 | 0.0 % | 0 |  |  |
+| guitar/arpeggios (T2) | DEFAULT v20 | first tier | 0.77 (reported) | 1.10 | 0.0 % | 0 |  |  |
+| guitar/arpeggios (T2) | v19 rules | gap 1 | 0.80 PASS | 1.02 | 0.0 % | 0 |  |  |
+| guitar/arpeggios (T2) | v19 rules | first tier | 0.77 (reported) | 1.10 | 0.0 % | 0 |  |  |
+| guitar/harmony (T2) fixed | DEFAULT v20 | gap 1 | 0.60 PASS | 0.42 | 0.0 % | 0 | 0.356; 15.9 % PASS | 0.439; 18.2 % PASS |
+| guitar/harmony (T2) fixed | DEFAULT v20 | first tier | 0.81 (reported) | 0.53 | 0.0 % | 0 |  |  |
+| guitar/harmony (T2) fixed | v19 rules | gap 1 | 0.60 PASS | 0.42 | 0.0 % | 0 | 0.356; 15.9 % PASS | 0.439; 18.2 % PASS |
+| guitar/harmony (T2) fixed | v19 rules | first tier | 0.81 (reported) | 0.53 | 0.0 % | 0 |  |  |
+| guitar/independence (T1) | DEFAULT v20 | gap 1 | 0.75 PASS | 1.06 | 0.0 % | 0 |  |  |
+| guitar/independence (T1) | DEFAULT v20 | first tier | 0.74 (reported) | 1.08 | 0.0 % | 0 |  |  |
+| guitar/independence (T1) | v19 rules | gap 1 | 0.75 PASS | 1.06 | 0.0 % | 0 |  |  |
+| guitar/independence (T1) | v19 rules | first tier | 0.74 (reported) | 1.08 | 0.0 % | 0 |  |  |
+| guitar/line-jazz (T5) | DEFAULT v20 | gap 1 | 0.76 PASS | 0.92 | 0.0 % | 0 |  |  |
+| guitar/line-jazz (T5) | DEFAULT v20 | first tier | 0.90 (reported) | 0.99 | 0.0 % | 0 |  |  |
+| guitar/line-jazz (T5) | v19 rules | gap 1 | 0.76 PASS | 0.92 | 0.0 % | 0 |  |  |
+| guitar/line-jazz (T5) | v19 rules | first tier | 0.90 (reported) | 0.99 | 0.0 % | 0 |  |  |
+| bass/scales (T0) | DEFAULT v20 | T0 | 0.86 PASS | 1.23 | 0.0 % | 0 |  |  |
+| bass/scales (T0) | v19 rules | T0 | 0.86 PASS | 1.23 | 0.0 % | 0 |  |  |
+| bass/arpeggios (T0) | DEFAULT v20 | T0 | 0.78 PASS | 1.18 | 0.0 % | 0 |  |  |
+| bass/arpeggios (T0) | v19 rules | T0 | 0.78 PASS | 1.18 | 0.0 % | 0 |  |  |
+| bass/walking (T0) | DEFAULT v20 | T0 | 0.75 PASS | 1.16 | 0.0 % | 0 |  |  |
+| bass/walking (T0) | v19 rules | T0 | 0.75 PASS | 1.16 | 0.0 % | 0 |  |  |
+
+piano/arpeggios (a TEMPO area, target >= 0.7; H20 does not apply to it) at the scored gap of 1, on INDEPENDENT larger samples (seed + 190, + 290; the 60 learners above are seed + 90):
+- DEFAULT v20, 180 learners, seed + 190: slope 0.751 PASS (lag 1.13)
+- DEFAULT v20, 180 learners, seed + 290: slope 0.727 PASS (lag 1.12)
+- v19 rules, 180 learners, seed + 190: slope 0.751 PASS (lag 1.13)
+- v19 rules, 180 learners, seed + 290: slope 0.727 PASS (lag 1.12)
+
+(1063 s)
+
+## 4x. H10 slopes on a larger sample (seed + 90; the 60-learner rows are the section 4 / 4r set-up): the synthetic tempo area from T0, the real tempo areas closest to 0.7 at the scored gap of 1; with the look-first candidate (not adopted)
+- synthetic (tempo), DEFAULT v20: 60 learners 0.709 PASS (lag 1.21); 180 learners 0.730 PASS (lag 1.21)
+- guitar/independence, DEFAULT v20: 60 learners 0.750 PASS (lag 1.06); 180 learners 0.742 PASS (lag 1.08)
+- guitar/independence, v19 rules: 60 learners 0.750 PASS (lag 1.06); 180 learners 0.742 PASS (lag 1.08)
+- piano/line-jazz, DEFAULT v20: 60 learners 0.744 PASS (lag 1.07); 180 learners 0.735 PASS (lag 1.07)
+- piano/line-jazz, v19 rules: 60 learners 0.744 PASS (lag 1.07); 180 learners 0.735 PASS (lag 1.07)
+
+(232 s)
+
+## 5. Placement (§1.3), gaming and minor rules. Tempo rows: improving learners (rate 0.05); fixed-tempo and reading rows: stationary (rate 0).
+- DEFAULT v20, tempo area (improving): correctly placed corrected 0.0 % PASS; +2 corrected 99.5 % (median first drop day 10); placed on an empty tier (+3, true T2) corrected 99.0 %.
+- Rank-gaming guard (one exercise, a new key every session, 180 days): rank none in every run PASS.
+- Guard minimum: three T0 passes and no counting checks → rank null.
+
+The non-tempo placement correction at a large sample: 8 × 300 correctly placed fixed-tempo learners (seeds + 70, + 170, … + 770), 2 × 300 placed + 2 (seeds + 70, + 170), 300 placed + 1 (seed + 70), the reading area 300 correctly placed and 300 placed + 2 (seed + 70); all stationary:
+
+
+The non-tempo placement correction at a large sample: 8 × 300 correctly placed fixed-tempo learners (seeds + 70, + 170, … + 770), 2 × 300 placed + 2 (seeds + 70, + 170), 300 placed + 1 (seed + 70), the reading area 300 correctly placed and 300 placed + 2 (seed + 70); all stationary:
+- **DEFAULT v20: N1L** (>= 24 attempts on >= 8 offered days, clean share < 30 %; H21): correctly placed corrected 1 / 2400 (0 / 0 / 1 / 0 / 0 / 0 / 0 / 0); +2 corrected 88.7 % / 90.3 % (median first drop day 19); +1 corrected 7.3 %; reading area: correctly placed 0 / 300, +2 80.3 %. Placed + 2, days 0–39: practice days before the first drop 13.1, hopeless days before it 5.3 per learner; hopeless share 26.3 %; mean offered p 0.38
+- N1 (the v19 rule: >= 12 on >= 4): correctly placed corrected 6 / 2400 (1 / 0 / 2 / 0 / 1 / 0 / 1 / 1); +2 corrected 89.7 % / 92.0 % (median first drop day 9); +1 corrected 12.0 %; reading area: correctly placed 0 / 300, +2 86.0 %. Placed + 2, days 0–39: practice days before the first drop 9.4, hopeless days before it 3.9 per learner; hopeless share 21.6 %; mean offered p 0.40
+- N1L + fast path, share <= 15 % on >= 12 attempts / >= 4 days (reviewer, measured only): correctly placed corrected 1 / 2400 (0 / 0 / 1 / 0 / 0 / 0 / 0 / 0); +2 corrected 88.7 % / 90.7 % (median first drop day 15); +1 corrected 7.7 %; reading area: correctly placed 0 / 300, +2 80.7 %. Placed + 2, days 0–39: practice days before the first drop 12.2, hopeless days before it 5.0 per learner; hopeless share 25.6 %; mean offered p 0.39
+- N1L + fast path, share <= 10 % on >= 12 attempts / >= 4 days (reviewer, measured only): correctly placed corrected 1 / 2400 (0 / 0 / 1 / 0 / 0 / 0 / 0 / 0); +2 corrected 88.7 % / 90.3 % (median first drop day 17); +1 corrected 7.7 %; reading area: correctly placed 0 / 300, +2 80.7 %. Placed + 2, days 0–39: practice days before the first drop 12.5, hopeless days before it 5.1 per learner; hopeless share 25.9 %; mean offered p 0.38
+
+(102 s) / (549 s) / (541 s) / (560 s) / (585 s)
+
+## 6. Exercises per tier: synthetic areas with k exercises at every tier T0-T6 (12 keys), days per tier on the v20 defaults (40 runs per transition)
+| exercises per tier | p 0.75, 3 d/wk | p 0.75, 5 d/wk | p 0.85, 3 d/wk | p 0.85, 5 d/wk |
+|---|---|---|---|---|
+| 2 | 31 / 49 | 19 / 32 | 25 / 34 | 16 / 21 |
+| 3 | 25 / 45 | 15 / 27 | 21 / 30 | 12 / 18 |
+| 4 | 25 / 42 | 15.5 / 26 | 21 / 31 | 13 / 19 |
+| 6 | 25 / 41 | 16 / 28 | 21 / 32 | 13 / 20 |
+
+(40 s)

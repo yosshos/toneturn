@@ -11,10 +11,10 @@ import {
   DEFAULT_LEARNER, guardLo, h10Overshoot, H10_V14, ItemPassTracker, PENDING_MAX_DAYS, V14_GUARD_PLANNER, type CountingCheck,
   DEFAULT_PLANNER, MERGE_REDERIVE_HOURS, RANK_GUARDED_P80, rankAfterMergeDowngrade, TIER_GUARD_P80,
   RANK_GUARDED_RAW, RANK_GUARDED_W1_P80, TIER_GUARD_RAW, TIER_GUARD_W1_P80, rankableTiers, thetaForP,
-  downgradeCheckAtMerge, downgradeTakeAtMerge, normalQuantile, V17_PLANNER, H10_V17, honestySweep, SWEEP_PS, RANK_GUARDED_V17, V18_PLANNER,
+  downgradeCheckAtMerge, downgradeTakeAtMerge, normalQuantile, V17_PLANNER, H10_V17, honestySweep, SWEEP_PS, RANK_GUARDED_V17, V18_PLANNER, DEFAULT_NON_TEMPO, NON_TEMPO_MODES, OPEN_P,
 } from '../src/engine/measure/sim';
 const DEFAULT_LEARNER_FOR_TEST = { ...DEFAULT_LEARNER, rate: 0 };
-import { realCatalogues } from '../src/engine/measure/sim/realCatalogue';
+import { perTierCounts, realCatalogues } from '../src/engine/measure/sim/realCatalogue';
 
 const SEED = 20261127;
 const H = (day: number, hour: number) => day * 24 + hour;
@@ -162,13 +162,19 @@ describe('placement correction (§1.3)', () => {
     for (let i = 0; i < 30; i++) ok = nonTempoPlacementDay(ok, [true, false], undefined, 'N0', i); // 50 %
     expect(ok.placedTier).toBe(4);
   });
-  it('non-tempo N1 (default) / N2 / N3', () => {
+  it('non-tempo N1 / N1L (default since v20, H21) / N2 / N3', () => {
     const days = (mode: NonTempoMode, perDay: boolean[][]) => perDay.reduce((s, d, i) => nonTempoPlacementDay(s, d, undefined, mode, i), initPlacement(4)).placedTier;
     const f3 = [false, false, false];
     expect(days('N1', [f3, f3, f3])).toBe(4); // 9 attempts
     expect(days('N1', [f3, f3, f3, [true, false, false]])).toBe(3); // 12 attempts, 4 days, 1/12
     expect(days('N1', [[true, true, false], f3, f3, f3])).toBe(3); // 2/12 = 17 %
     expect(days('N1', [[true, true, true, true], f3, f3, [false, false]])).toBe(4); // 4/12 = 33 %
+    // N1L: >= 24 attempts on >= 8 offered days, clean share < 30 %
+    expect(days('N1L', [f3, f3, f3, f3, f3, f3, f3, [false, false]])).toBe(4); // 23 misses on 8 days: too few attempts
+    expect(days('N1L', [f3, f3, f3, f3, f3, f3, f3, f3])).toBe(3); // 24 misses on 8 days
+    expect(days('N1L', [f3, f3, f3, f3, f3, f3, [false, false, false, false, false, false]])).toBe(4); // 24 attempts on 7 days
+    expect(days('N1L', [[true, true, true], [true, true, true], [true, true, false], f3, f3, f3, f3, f3])).toBe(4); // 8/24 = 33 %
+    expect(days('N1L', [[true, true, true], [true, true, true], [true, false, false], f3, f3, f3, f3, f3])).toBe(3); // 7/24 = 29 %
     // N3: no improvement — the last 6 no better than the first 6
     expect(days('N3', [f3, f3, [true, false, false], [true, false, false]])).toBe(4); // last 6: 2/6 > first 6: 0/6
     expect(days('N3', [[true, false, false], f3, f3, [true, false, false]])).toBe(3); // 1/6 ≤ 1/6
@@ -311,8 +317,8 @@ describe('§9.1 findings, fixed (coordinator 2026-11-27)', () => {
     expect(placementRun(2, false, 40, SEED, { rate: 0 }).corrected).toBeGreaterThan(0.75); // measured 85.5 % (400 runs)
   }, 60000);
 
-  // §9.1 "a correctly placed learner is never corrected": N0 (the first fix 3) corrected 1.3–1.8 %; N1 0 / 800.
-  it('a correctly placed reading learner is never corrected (N1, 300 learners)', () => {
+  // §9.1 "a correctly placed learner is never corrected": N0 (the first fix 3) corrected 1.3–1.8 %; N1 0 / 800; N1L (v20) 0 / 300.
+  it('a correctly placed reading learner is never corrected (the default N1L, 300 learners)', () => {
     expect(placementRun(0, false, 300, SEED + 70, { rate: 0 }).corrected).toBe(0);
   }, 60000);
   it('N0 did correct some correctly placed learners (the reason it is not the default)', () => {
@@ -550,18 +556,20 @@ describe('round 17 targets (on the v16 defaults)', () => {
     expect(h10Study('H10', 60, SEED + 90).flatPlateau).toBeLessThanOrEqual(0.15);
   }, 180000);
 
-  // Minor: N1 counts every cell at placedTier (spec), confirmation looks of passed cells included.
-  // v18/v19: 1 of 100 (report: 1 of 300) correctly placed fixed-tempo learners is corrected. v19 measured the cause at 2400
-  // learners (MEASURE-V19 section 5): it is N1's own false-correction rate (about 0.2-0.3 % per learner) under every planner,
-  // the v17 planner's offers included; keeping step-downs off the placed tier did not lower it. Only a longer N1 does (option
-  // N1L, an owner question, §17.4), so this stays it.fails under N1 as decided.
-  it.fails('N1 over all cells at placedTier never corrects a correctly placed learner (fixed-tempo area)', () => {
+  // The placement correction counts every cell at placedTier (spec), confirmation looks of passed cells included.
+  // v18/v19 under N1: 1 of 100 (report: 1 of 300) correctly placed fixed-tempo learners was corrected: N1's own base rate
+  // (6 / 2400, MEASURE-V19 section 5). v20: the default is N1L (owner H21), 1 / 2400; 0 on these seeds.
+  it('the placement correction (N1L, default) never corrects a correctly placed learner (fixed-tempo area, 100 + 300 learners)', () => {
     expect(placementRun(0, false, 100, SEED + 70, { rate: 0, fixedTempoSim: true }).corrected).toBe(0);
+    expect(placementRun(0, false, 300, SEED + 170, { rate: 0, fixedTempoSim: true }).corrected).toBe(0);
+  }, 180000);
+  it('N1 still corrects one of these correctly placed learners (why N1L replaced it, H21)', () => {
+    expect(placementRun(0, false, 100, SEED + 70, { rate: 0, fixedTempoSim: true, mode: 'N1' }).corrected).toBeGreaterThan(0);
   }, 60000);
   it('N1 without the v18 fixed-tempo challenge point never corrects a correctly placed learner on these 100 seeds (the base rate is about 0.2 % per learner there too, MEASURE-V19 section 5)', () => {
     for (let r = 0; r < 100; r++) {
       const L = { ...DEFAULT_LEARNER_FOR_TEST, theta0: thetaForP(0.75, 1, DEFAULT_LEARNER_FOR_TEST) };
-      const res = simulate({ catalogue: syntheticCatalogue('fixed-tempo', [3, 3, 3, 3, 3, 3, 3, 3], 12, false), learner: L, days: 180, seed: childSeed(SEED + 70, r), placedTier: 1, h10: { ...H10_ON, tempo: false, ftControl: false } });
+      const res = simulate({ catalogue: syntheticCatalogue('fixed-tempo', [3, 3, 3, 3, 3, 3, 3, 3], 12, false), learner: L, days: 180, seed: childSeed(SEED + 70, r), placedTier: 1, nonTempoMode: 'N1', h10: { ...H10_ON, tempo: false, ftControl: false } });
       expect(res.placementDrops.length, `run ${r}`).toBe(0);
     }
   }, 120000);
@@ -979,7 +987,9 @@ describe('round 20 (v19): owner decisions 2026-11-29 and the thin-tier fix', () 
     expect(H10_ON.placedFloor ?? false).toBe(false);
     expect(V18_PLANNER).toEqual({ skipShareMax: 0.2, warmAfterCold: false });
   });
-  it('option N1L (owner question, not the default): no correctly placed fixed-tempo learner corrected on the report seed, + 2 still corrected (MEASURE-V19 section 5: 1 / 2400; 88.7 %)', () => {
+  it('N1L (default, H21): no correctly placed fixed-tempo learner corrected on the report seed, + 2 still corrected (MEASURE-V19 section 5: 1 / 2400; 88.7 %)', () => {
+    expect(DEFAULT_NON_TEMPO).toBe('N1L');
+    expect(NON_TEMPO_MODES).toContain('N1L');
     expect(placementRun(0, false, 100, SEED + 70, { rate: 0, fixedTempoSim: true, mode: 'N1L' }).corrected).toBe(0);
     expect(placementRun(2, false, 100, SEED + 70, { rate: 0, fixedTempoSim: true, mode: 'N1L' }).corrected).toBeGreaterThanOrEqual(0.8);
   }, 120000);
@@ -1001,4 +1011,50 @@ describe('round 20 (v19): owner decisions 2026-11-29 and the thin-tier fix', () 
       for (let i = 1; i < ts.length; i++) expect(ts[i] - ts[i - 1]).toBeGreaterThanOrEqual(1 - 1e-9);
     }
   }, 60000);
+});
+
+describe('round 20 (v20): N1L, the opening rule, the real catalogue as harness input', () => {
+  it('pinned defaults: N1L is the placement correction (H21); the opening rule is on (OPEN_P 0.6)', () => {
+    expect(DEFAULT_NON_TEMPO).toBe('N1L');
+    expect(NON_TEMPO_MODES).toEqual(['N0', 'N1', 'N2', 'N3', 'N1L']);
+    expect(OPEN_P).toBe(0.6);
+  });
+  it('the opening rule: guitar/harmony (first tier T2) logs no take before the learner is within a gap of 1; v19 (openingRule false) did', () => {
+    const gh = realCatalogues('guitar').find((c) => c.name === 'guitar/harmony')!;
+    const run = (openingRule: boolean) => simulate({ catalogue: gh, learner: STEADY_LEARNER(), days: 120, seed: SEED, openingRule, recordDaily: true });
+    const a = run(true);
+    const b = run(false);
+    const L = STEADY_LEARNER();
+    // the day the area opens: the learner's fresh-cell p one tier below T2 reaches 0.6 (θ grows with practice hours)
+    const firstTake = (r: ReturnType<typeof run>) => Math.min(...r.checks.map((c) => c.day), ...r.lookChecks.map((c) => c.day), Infinity);
+    expect(firstTake(b)).toBeLessThan(firstTake(a));
+    expect(a.checks.filter((c) => c.day < 14).length).toBe(0);
+    expect(b.practiceDays).toBeGreaterThan(a.practiceDays);
+    expect(L.theta0).toBeLessThan(thetaForP(0.6, 1, L));
+    // an area at the learner's level (first tier T0) opens at once: identical runs
+    const bw = realCatalogues('bass').find((c) => c.name === 'bass/walking')!;
+    const x = simulate({ catalogue: bw, learner: STEADY_LEARNER(), days: 60, seed: SEED });
+    const y = simulate({ catalogue: bw, learner: STEADY_LEARNER(), days: 60, seed: SEED, openingRule: false });
+    expect(x.checks).toEqual(y.checks);
+  }, 60000);
+  // Round 20 S2: the real catalogue is the harness's input. A ladder edit (topRungs / ladderAreas) changes these counts and
+  // must re-run the real-catalogue sections of the report (MEASURE-V20 sections C, T, 1r, 1b, 4r).
+  it('the real catalogue the v20 report was run on (exercises per tier T0 … T8)', () => {
+    const counts = Object.fromEntries((['piano', 'guitar', 'bass'] as const).flatMap((i) => realCatalogues(i)).map((c) => [c.name, perTierCounts(c).join(' ')]));
+    expect(counts).toEqual({
+      'piano/scales': '0 1 2 3 7 6 7 7 7',
+      'piano/arpeggios': '0 0 0 4 8 8 7 5 4',
+      'piano/harmony': '6 5 4 15 13 10 14 17 12',
+      'piano/independence': '0 2 4 9 4 3 4 6 3',
+      'piano/line-jazz': '0 0 0 0 0 12 13 12 23',
+      'guitar/scales': '0 2 4 6 8 12 16 17 15',
+      'guitar/arpeggios': '0 0 2 3 5 4 3 3 5',
+      'guitar/harmony': '0 0 3 3 9 9 19 13 10',
+      'guitar/independence': '0 2 5 3 3 3 2 3 3',
+      'guitar/line-jazz': '0 0 0 0 0 5 5 8 14',
+      'bass/scales': '5 4 8 9 5 13 10 11 13',
+      'bass/arpeggios': '4 3 5 6 5 8 5 4 8',
+      'bass/walking': '3 3 4 3 4 4 5 5 3',
+    });
+  });
 });

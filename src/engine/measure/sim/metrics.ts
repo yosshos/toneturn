@@ -389,9 +389,9 @@ export function placementRun(offset: number, tempo: boolean, runs: number, seed:
   for (let r = 0; r < runs; r++) {
     const placed = T + offset;
     let drops: { day: number; to: number }[];
-    if (tempo) drops = simulate({ ...o.sim, catalogue: defaultCatalogue(), learner: L, days, seed: childSeed(seed, r), placedTier: placed, nonTempoMode: o.mode }).placementDrops;
-    else if (o.fixedTempoSim) drops = simulate({ ...o.sim, catalogue: syntheticCatalogue('fixed-tempo', [3, 3, 3, 3, 3, 3, 3, 3], 12, false), learner: L, days, seed: childSeed(seed, r), placedTier: placed, nonTempoMode: o.mode, n1AllCells: o.n1AllCells }).placementDrops;
-    else drops = simulateReadingArea({ catalogue: syntheticCatalogue('reading', [3, 3, 3, 3, 3, 3, 3, 3], 0, false), theta0: L.theta0, rate: L.rate, beta: L.beta, sdDay: 0.8, sdItem: 0.7, practiceDaysPerWeek: 4, attemptsPerDay: 6, exercisesPerDay: 3, sessionMinutes: 20, days, seed: childSeed(seed, r), placedTier: placed, nonTempoMode: o.mode }).placementDrops;
+    if (tempo) drops = simulate({ ...o.sim, catalogue: defaultCatalogue(), learner: L, days, seed: childSeed(seed, r), placedTier: placed, nonTempoMode: o.mode ?? o.sim?.nonTempoMode }).placementDrops;
+    else if (o.fixedTempoSim) drops = simulate({ ...o.sim, catalogue: syntheticCatalogue('fixed-tempo', [3, 3, 3, 3, 3, 3, 3, 3], 12, false), learner: L, days, seed: childSeed(seed, r), placedTier: placed, nonTempoMode: o.mode ?? o.sim?.nonTempoMode, n1AllCells: o.n1AllCells }).placementDrops;
+    else drops = simulateReadingArea({ catalogue: syntheticCatalogue('reading', [3, 3, 3, 3, 3, 3, 3, 3], 0, false), theta0: L.theta0, rate: L.rate, beta: L.beta, sdDay: 0.8, sdItem: 0.7, practiceDaysPerWeek: 4, attemptsPerDay: 6, exercisesPerDay: 3, sessionMinutes: 20, days, seed: childSeed(seed, r), placedTier: placed, nonTempoMode: o.mode ?? o.sim?.nonTempoMode }).placementDrops;
     if (drops.length) {
       corrected++;
       first.push(drops[0].day);

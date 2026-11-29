@@ -8,20 +8,24 @@
 //     N1: ≥ 12 attempts on ≥ 4 offered days, clean share < 30 %;
 //     N2: after ≥ 12 attempts in all, the last 10 attempts span ≥ 3 days with a clean share < 30 %;
 //     N3: N1, and no improvement: the clean share of the last 6 attempts ≤ that of the first 6;
-//     N1L (v19 option, owner question, NOT the default): ≥ 24 attempts on ≥ 8 offered days, clean share < 30 %.
+//     N1L (the default since v20, owner decision H21, 2026-11-29): ≥ 24 attempts on ≥ 8 offered days, clean share < 30 %;
+//     N1LF15 / N1LF10 (v20 measurement only, NOT adopted): N1L, or a fast path: ≥ 12 attempts on ≥ 4 offered days with a
+//     clean share ≤ 15 % / ≤ 10 %.
 //   The count restarts at each drop; it counts only offered days (items at placedTier offered). Applies only while
 //   placed (rank = none or below placedTier).
 //   Fix 2: placedTier always sits on a non-empty tier: a placement (or a drop) onto an empty tier snaps down to the
 //   nearest non-empty tier (or up to the lowest non-empty tier when none is below).
 
-export type NonTempoMode = 'N0' | 'N1' | 'N2' | 'N3' | 'N1L';
-export const NON_TEMPO_MODES: NonTempoMode[] = ['N0', 'N1', 'N2', 'N3'];
+export type NonTempoMode = 'N0' | 'N1' | 'N2' | 'N3' | 'N1L' | 'N1LF15' | 'N1LF10';
+/** The decided and historical rules (the fast-path variants are measurement only). */
+export const NON_TEMPO_MODES: NonTempoMode[] = ['N0', 'N1', 'N2', 'N3', 'N1L'];
 /**
- * The default non-tempo rule, chosen by the harness (2026-11-27, 400 learners per cell): N1 and N3 both had 0 / 800
- * false corrections of correctly placed learners (N0 1.3–1.8 %, N2 3.8 %); N1 corrects more +2 learners (85.5 % vs
- * 82.3 %) and sooner (median day 25 vs 30).
+ * The default non-tempo rule: N1L (owner decision H21, 2026-11-29). N1 (the harness choice of 2026-11-27, then 0 / 800
+ * false corrections before day and cell effects were modelled) corrected 6 of 2400 correctly placed fixed-tempo learners
+ * on the v19 defaults; N1L corrects 1 of 2400 and still corrects 88.7–90.3 % of + 2 learners, its first drop on day 19
+ * against 9 (MEASURE-V19 section 5). N1 stays selectable as `nonTempoMode: 'N1'`.
  */
-export const DEFAULT_NON_TEMPO: NonTempoMode = 'N1';
+export const DEFAULT_NON_TEMPO: NonTempoMode = 'N1L';
 
 export interface PlacementState {
   placedTier: number;
@@ -75,6 +79,10 @@ export function nonTempoFires(hist: { day: number; clean: boolean }[], days: num
     }
     case 'N1L':
       return n >= 24 && days >= 8 && share(hist) < 0.3;
+    case 'N1LF15':
+      return (n >= 24 && days >= 8 && share(hist) < 0.3) || (n >= 12 && days >= 4 && share(hist) <= 0.15);
+    case 'N1LF10':
+      return (n >= 24 && days >= 8 && share(hist) < 0.3) || (n >= 12 && days >= 4 && share(hist) <= 0.1);
     case 'N3':
       return n >= 12 && days >= 4 && share(hist) < 0.3 && share(hist.slice(n - 6)) <= share(hist.slice(0, 6));
   }
