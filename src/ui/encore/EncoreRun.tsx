@@ -5,6 +5,8 @@
 
 import { useRef, useState } from 'react';
 import type { Drill, ItemState, PlayedNote, TakeMetrics } from '../../engine/drills/types';
+import { withDiag } from '../../engine/diagnose';
+import { shadowDiag } from '../diagSite';
 import { applyTake, newItem, type LadderResult } from '../../engine/drills/ladder';
 import { QUARTERS_BPM, skipRubato, withStageTake } from '../../engine/drills/rubato';
 import { passCents } from '../../engine/vocal';
@@ -99,6 +101,8 @@ export function EncoreRun({
 
   const settle = (m: TakeMetrics, st: 'free' | 'quarters' | 'tempo', usedBpm: number, p: PlayedNote[]) => {
     played.current = p;
+    // SPEC-DIAGNOSTIC-FEEDBACK Phase 1a (shadow): the take's diagnosis on `m.diag` and a DiagTrace (rhythm only when timed)
+    const dg = shadowDiag({ site: 'encore', drill, takeDrill: st === 'quarters' ? takeDrill : drill, m, played: p, clickBpm: usedBpm, timed: st !== 'free' });
     const before = all();
     const st0 = stateOf();
     let lad: LadderResult | null = null;
@@ -135,7 +139,7 @@ export function EncoreRun({
               : he
                 ? 'עוד פעם אחת נקייה בלי קצב.'
                 : 'One more clean take in free time.';
-    setRes({ m, lad, out, stage: st, line: out.bonus || out.completion ? `${line} +${out.bonus + out.completion} XP` : line, bpm: usedBpm });
+    setRes({ m: withDiag(m, dg), lad, out, stage: st, line: out.bonus || out.completion ? `${line} +${out.bonus + out.completion} XP` : line, bpm: usedBpm });
     if (lad) setBpm(Math.max(drill.startBpm, Math.min(plan.goalBpm, lad.next.bpm)));
     if (hfOn && !out.yours) {
       const redo = (slower = false) => (setRes(null), setAgain(true), slower && setBpm((b) => Math.max(30, Math.round(b * 0.9))), setTake((t) => t + 1));
