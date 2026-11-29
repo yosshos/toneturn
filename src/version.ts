@@ -18,6 +18,12 @@ export interface ChangeEntry {
 /** Newest first. Keep entries short and player-facing. */
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.149.0',
+    date: '2026-11-29',
+    en: ['Guitar: ii–V–I starts with plain triads, then root-position seventh grips, before shells and drop-2 inversions'],
+    he: ['גיטרה: ii–V–I מתחיל במשולשים פשוטים, אחר כך אחיזות ספטאקורד במצב יסודי, ורק אז מעטפות והיפוכי דרופ 2'],
+  },
+  {
     version: '0.148.0',
     date: '2026-11-29',
     en: ['Key sessions thin the click once you reach the target: the same tempo with the click only on 2 and 4, then 1 and 3, then 1 only, then a bar with and a bar without', 'Skills: each course counts only its own sight-reading and by-ear takes, and the Ear and Voice maps show only their own areas'],
