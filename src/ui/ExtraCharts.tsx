@@ -209,7 +209,7 @@ export function ProjectionCard({ p, lang, gained: gainedProp }: { p: Projection;
               {r.measured > 0 && <i style={{ width: `${(r.measured / max) * 100}%`, background: doneC }} />}
               {r.left > 0 && <i style={{ width: `${(r.left / max) * 100}%`, background: leftC }} />}
             </span>
-            <span className="pj-n">{r.closed ? `${r.closed}/${r.cells}` : r.measured > 0 ? hrs(r.measured) : `${r.cells}`}</span>
+            <span className="pj-n">{r.closed ? `${r.closed}/${r.cells}` : r.measured > 0 ? hrs(r.measured) : `0/${r.cells}`}</span>
           </div>
         ))}
       </div>
