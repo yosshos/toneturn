@@ -144,7 +144,8 @@ describe('comfort keys with the option (§4.2)', () => {
   it('comfortKey(d) === comfortOfId(d.itemId) for every switch item, `:pb4` then `:op<n>`', () => {
     for (const it of ITEMS)
       for (const hands of ['R', 'L', 'RL'] as const)
-        for (const perBeat of [undefined, 4])
+        // SW6 (16ths, perBeat 4) exists only on the cycle and pair kinds (P4); the others throw by design
+        for (const perBeat of it.kind === 'sw-cycle' || it.kind === 'sw-pair' ? [undefined, 4] : [undefined])
           for (let key = 0; key < 12; key++) {
             const d = genSwitch(sp(it.kind, key, it.option, { hands, perBeat }));
             const k = comfortKey(d);
