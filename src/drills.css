@@ -709,13 +709,21 @@ button.km-cell:focus-visible { outline: 2px solid var(--ink); outline-offset: 1p
 .kc-dots { display: flex; gap: 4px; }
 .kc-dots i { width: 8px; height: 8px; border-radius: 50%; border: 1.5px solid var(--line-strong); }
 .kc-dots i.tried { border-color: var(--purple); }
+/* 2026-11-29: played clean / almost at the target fill part of the dot (a practised key never shows empty dots) */
+.kc-dots i.played { background: color-mix(in srgb, var(--purple) 22%, var(--card)); border-color: var(--purple); }
+.kc-dots i.almost { background: color-mix(in srgb, var(--purple) 40%, var(--card)); border-color: var(--purple); }
+.key-card .kc-best { font-variant-numeric: tabular-nums; }
+.key-card.st-strong .kc-dots i.played { background: color-mix(in srgb, var(--paper) 40%, transparent); }
+.key-card.st-strong .kc-dots i.almost { background: color-mix(in srgb, var(--paper) 70%, transparent); }
 .kc-dots i.some { background: color-mix(in srgb, var(--purple) 55%, var(--card)); border-color: var(--purple); }
 .kc-dots i.strong { background: var(--purple); border-color: var(--purple); }
 .key-card.st-strong .kc-dots i { border-color: var(--paper); }
 .key-card.st-strong .kc-dots i.some, .key-card.st-strong .kc-dots i.strong { background: var(--paper); }
 /* the circle of fifths (wide screens): the 12 cards around a square, C at the top, clockwise */
-.key-grid.circle { position: relative; display: block; width: min(100%, 500px, 62vh); aspect-ratio: 1; margin: 12px auto 4px; }
-.key-grid.circle .key-card { position: absolute; width: 88px; padding: 8px 10px; transform: translate(-50%, -50%); }
+.key-grid.circle { position: relative; display: block; width: min(100%, 620px, 74vh); aspect-ratio: 1; margin: 12px auto 4px; }
+.key-grid.circle .key-card { position: absolute; width: 100px; padding: 8px 10px; transform: translate(-50%, -50%); }
+/* 2026-11-29: a practised card carries its count, minutes and best tempo — a little more room on the circle */
+.key-grid.circle .key-card small { font-size: 11px; line-height: 1.3; }
 .key-grid.circle .key-card b { font-size: 19px; }
 .kc-centre { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); color: var(--ink-soft); font: 400 18px/1.2 var(--display); text-align: center; }
 .kp-row-head { grid-template-areas: 'name n' 'now now' 'bar bar'; }

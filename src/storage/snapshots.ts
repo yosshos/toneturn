@@ -3,6 +3,7 @@
 // practice ledger; today's snapshot is rewritten after every change of progress (idempotent).
 
 import { backfillSnapshots, daySnapshot, minuteArea, pruneSnapshots, type SnapExtra, type Snapshot } from '../engine/snapshot';
+import { withResultMinutes } from '../engine/resultMinutes';
 import type { ItemState } from '../engine/drills/types';
 import { indexedKV, memoryKV, type KV } from './kv';
 import { pushSnapshot } from '../cloud/snapshots';
@@ -52,7 +53,11 @@ export async function loadSnapshots(): Promise<Record<string, Snapshot>> {
 }
 
 /** What the day's snapshot reads besides the items and the ledger (the app passes it from settings and progress). */
-export type RecordExtra = Pick<SnapExtra, 'book' | 'modeStats' | 'ear' | 'mixTarget'>;
+export type RecordExtra = Pick<SnapExtra, 'book' | 'modeStats' | 'ear' | 'mixTarget'> & {
+  /** Today's minutes per kind from the synced results' durations (engine/resultMinutes): a phone that only opened the
+   *  app no longer pushes 0 minutes over the day another device measured (2026-11-29). */
+  resultMinutes?: Record<string, number>;
+};
 
 const addDays = (day: string, n: number) => new Date(new Date(day + 'T00:00:00Z').getTime() + n * 86400000).toISOString().slice(0, 10);
 
@@ -96,6 +101,7 @@ async function recordSnapshotNow(today: string, items: Record<string, ItemState>
     const wkDay = before.filter((d) => d <= addDays(today, -7)).pop();
     const improvDay = cur.improv?.day === today ? { n: cur.improv.n, inSet: cur.improv.inSet } : undefined;
     days[today] = daySnapshot(today, items, ledgerDays[today] ?? {}, { ...extra, prior, weekAgo: wkDay ? days[wkDay] : undefined, improvDay });
+    if (extra.resultMinutes) days[today] = withResultMinutes({ [today]: days[today] }, { [today]: extra.resultMinutes })[today];
     days = pruneSnapshots(days, today);
     await store().set<Stored>('all', { v: 1, backfilled: true, earFilled: cur.earFilled || !!extra.ear?.steps.length, days, ...(cur.improv ? { improv: cur.improv } : {}) });
     // the summary syncs for class members' teachers (a no-op until the migration is applied, SNAPSHOTS_SYNCED)

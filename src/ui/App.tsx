@@ -299,7 +299,7 @@ import { kindOfRoute, measuredMsOn, weekStart } from '../engine/practiceTime';
 import { instrumentAreaOfKind, instrumentAreaStretch, takeInWeakerArea } from '../engine/areaStretch';
 import { DAY_SHARES } from '../engine/workout2';
 import { addBandMs, bumpTake, stretchXp, takeBand, type TakeBand, type TakeCounts, type T2 } from '../engine/stretch';
-import { boostFor, cellBonus, keyBonus, promotionBonus, recordBonus, sessionBonus, type Bonus } from '../engine/momentum';
+import { boostFor, cellBonus, dayRecordBonus, keyBonus, promotionBonus, sessionBonus, type Bonus } from '../engine/momentum';
 import { hm, milestoneText, sessionReward, type SessionReward } from '../engine/sessionReward';
 import { installSnapshotRecorder, noteImprovTake } from '../storage/snapshots';
 import { drumStyleBlock, DRUM_GROOVE_MINUTES } from '../engine/drills/drumStyleBlock';
@@ -2211,7 +2211,9 @@ export function App() {
     const day = localDay(new Date());
     const wk = weekStart(day);
     const offered: Bonus[] = [];
-    if (prev && prev.cleanBpm > 0 && st.cleanBpm > prev.cleanBpm) offered.push(recordBonus(st.itemId, st.cleanBpm, wk));
+    // a record = beating the best from an earlier day, once per item a day (not every rung of a key session's climb)
+    const rec = prev && st.cleanBpm > prev.cleanBpm ? dayRecordBonus(st, day, wk, (iso) => localDay(new Date(iso))) : null;
+    if (rec) offered.push(rec);
     const target = st.targetBpm ?? prev?.targetBpm ?? 0;
     const closedNow = target > 0 && itemStatus(st, 0, target) === 'closed' && itemStatus(prev, 0, target) !== 'closed';
     const gains = { cells: 0, keys: 0 };
@@ -4302,11 +4304,13 @@ export function App() {
           pinned={s.trophies}
           onPin={(trophies) => updateSettings({ trophies })}
           matrix={() => projectionInput(s, drillSettingsOf(s), progress.drillItems ?? {})}
-          overview={
+          links={
             <>
+              {/* 2026-11-29: one list with one icon column (the diary's big "16 s" squeezed its row, the log row had no icon) */}
+              <DiaryEntryCard lang={s.uiLang} onOpen={() => go('diary')} history={progress.history} />
               <button className="set-card in-entry" onClick={() => go('insights')} data-open-insights="1">
                 <span className="in-entry-n" dir="ltr">
-                  {COURSE_SECTIONS[s.activeCourse ?? 'ear'] ? <Icon k="quaver" /> : (earIndex(ratingsOf(progress))?.r ?? <span className="not-yet">{STRINGS[s.uiLang].notYet}</span>)}
+                  {COURSE_SECTIONS[s.activeCourse ?? 'ear'] || !earIndex(ratingsOf(progress)) ? <Icon k="target" size={22} /> : <b className="in-entry-num">{earIndex(ratingsOf(progress))!.r}</b>}
                 </span>
                 <span className="in-entry-text">
                   <b>{s.uiLang === 'he' ? 'תובנות' : 'Insights'}</b>
@@ -4316,9 +4320,11 @@ export function App() {
                   <Icon k="fwd" />
                 </span>
               </button>
-              <DiaryEntryCard lang={s.uiLang} onOpen={() => go('diary')} />
               {/* Phase 3 (SPEC-PRACTICE-IA-3 §2): logging practice away from the app sits beside the diary. */}
               <button className="set-card in-entry in-log" onClick={() => setLogOpen(true)} data-open-log="progress">
+                <span className="in-entry-n">
+                  <Icon k="clock" size={22} />
+                </span>
                 <span className="in-entry-text">
                   <b>{s.uiLang === 'he' ? 'רישום אימון מחוץ לאפליקציה' : 'Log practice away from the app'}</b>
                   <small>{s.uiLang === 'he' ? 'דקות, מה תרגלתם, הערה' : 'Minutes, what you practised, a note'}</small>
@@ -4328,6 +4334,10 @@ export function App() {
                 </span>
               </button>
               <RecordingsEntryCard lang={s.uiLang} />
+            </>
+          }
+          overview={
+            <>
               {/* owner 2026-11-21: an instrument course shows its own sections (the radar, Skills) — not the ear's chord,
                   areas and a challenge from another course */}
               {!COURSE_SECTIONS[s.activeCourse ?? 'ear'] && <EarChordCard t={t} ratings={ratingsOf(progress)} bestLeague={s.bestLeague} />}

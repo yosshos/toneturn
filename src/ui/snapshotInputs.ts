@@ -3,7 +3,8 @@
 // the app's wiring stays one line.
 
 import type { Progress, Settings } from '../storage/progress';
-import { ratingsOf } from '../storage/progress';
+import { localDay, ratingsOf } from '../storage/progress';
+import { resultMinutesByDay } from '../engine/resultMinutes';
 import type { RecordExtra } from '../storage/snapshots';
 import { earLevels, earSteps } from '../engine/earSnapshot';
 import { channelProfile } from '../engine/drills/channel';
@@ -27,5 +28,6 @@ export function snapshotExtra(s: Settings, p: Progress): RecordExtra {
     modeStats: s.rotationStats,
     ...(hasEar ? { ear: { steps: earSteps(earFacts), level: earLevels(ratingsOf(p)) } } : {}),
     mixTarget: targetMixShares(p.drillItems),
+    resultMinutes: resultMinutesByDay(p.history, (iso) => localDay(new Date(iso)))[localDay(new Date())],
   };
 }

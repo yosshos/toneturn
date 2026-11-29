@@ -12,7 +12,7 @@ import { DEFAULT_DRILL_SETTINGS, type FamilyId } from '../engine/drills/types';
 import { COURSE_SECTIONS, sectionAxes } from '../engine/courseSections';
 import { VOCAL_PROGRAMS } from '../engine/path';
 import { Glyph, glyphForEmoji } from './Glyph';
-import { useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { achievements, AWARD_CATEGORIES, closestToUnlock, tierName, type Achievement, type AchievementExtra, type AwardCategory, type ProgressStats, type TierName } from '../engine/achievements';
 import type { SkillId } from '../engine/lesson';
 import { band, DOMAINS, domainValue, overallRating, skillsValue, SKILLS, type DomainId } from '../engine/rating';
@@ -45,7 +45,7 @@ import {
   type SessionKind,
   type StatsDays,
 } from '../engine/stats';
-import { STRINGS, type Strings } from '../i18n/strings';
+import type { Strings } from '../i18n/strings';
 import { localDay, practiceDays, type LessonResult, type Progress } from '../storage/progress';
 import { fmtDay, FrameChips, FrameDelta, Spark, TrendDetail, useStatsFrame } from './Trends';
 import { useLedger } from './useLedger';
@@ -54,6 +54,8 @@ import { Icon } from './icons';
 import { ProgressOverTime } from './ProgressOverTime';
 import { EAR_AREAS } from '../engine/snapshot';
 import { intlTag } from '../i18n/translate';
+import { AreaProgressCard, useWeekMinutes } from './AreaProgress';
+import { resultMinutesByDay } from '../engine/resultMinutes';
 
 /** AUDIT-5 #1: the stats days with the practice clock's measured time (lessons, technique, games, songs …). */
 function usePracticeDays(days: StatsDays | undefined): StatsDays | undefined {
@@ -257,6 +259,8 @@ export interface ProgressTabsProps {
   map?: ReactNode;
   /** Above the overall card on Overview: the area tiles, the month's challenge, the ear's chord. */
   overview?: ReactNode;
+  /** The rows at the end of Overview (insights, diary, logging away from the app, recordings): one list, one icon column. */
+  links?: ReactNode;
   /** Ranks + badges view (spec AG §9), mounted by the app. */
   badges?: ReactNode;
   children?: ReactNode;
@@ -289,6 +293,7 @@ export function areaLabel(area: string, lang: Lang): string {
 export function ProgressTabs(props: ProgressTabsProps) {
   const { lang } = props;
   const courseId = useCourse()?.active;
+  const resMin = useMemo(() => resultMinutesByDay(props.progress.history ?? [], (iso) => localDay(new Date(iso))), [props.progress.history]);
   const [tab, setTabState] = useState<ProgressTab>(() => {
     const i = toTab(props.initial as string | undefined);
     if (i) return i;
@@ -317,7 +322,7 @@ export function ProgressTabs(props: ProgressTabsProps) {
       </div>
       <div role="tabpanel" id={`ps-panel-${tab}`} aria-labelledby={`ps-tab-${tab}`} className="ps-panel">
         {tab === 'overview' && <OverviewView {...props} />}
-        {tab === 'time' && <ProgressOverTime lang={lang} areaName={(a) => areaLabel(a, lang)} course={courseId} matrix={courseId === 'keys' || courseId === 'guitar' || courseId === 'bass' ? props.matrix : undefined} />}
+        {tab === 'time' && <ProgressOverTime lang={lang} areaName={(a) => areaLabel(a, lang)} course={courseId} matrix={courseId === 'keys' || courseId === 'guitar' || courseId === 'bass' ? props.matrix : undefined} resultMinutes={resMin} />}
         {tab === 'skills' && (props.map ?? props.children)}
         {tab === 'activity' && <ActivityView {...props} />}
         {tab === 'awards' && (
@@ -346,36 +351,40 @@ function Tile({ label, value, sub }: { label: string; value: ReactNode; sub?: Re
 export function TotalsTiles({ tot, lang }: { tot: FrameTotals; lang: Lang }) {
   return (
     <div className="ps-tiles">
-      <Tile label={SX.items[lang]} value={<N>{tot.items}</N>} />
-      <Tile label={SX.accuracy[lang]} value={<N>{pct(tot.accuracy)}</N>} />
-      <Tile label={SX.speed[lang]} value={<N>{secs(tot.medianMs)}</N>} />
-      <Tile label={SX.time[lang]} value={tot.hasTime ? <Dur ms={tot.ms} lang={lang} /> : '—'} />
-      <Tile label={SX.xp[lang]} value={<N>{tot.xp}</N>} />
+      {/* 2026-11-29: practice time first; answers, accuracy and speed only when there were answers (an instrument
+          player's takes are not answers — three dashes read as nothing done) */}
+      <Tile label={SX.time[lang]} value={tot.hasTime && tot.ms > 0 ? <Dur ms={tot.ms} lang={lang} /> : <span className="not-yet">{SX.unmeasured[lang]}</span>} />
       <Tile label={SX.days[lang]} value={<N>{tot.days}</N>} />
+      <Tile label={SX.xp[lang]} value={<N>{tot.xp}</N>} />
+      {tot.items > 0 && <Tile label={SX.items[lang]} value={<N>{tot.items}</N>} />}
+      {tot.items > 0 && <Tile label={SX.accuracy[lang]} value={<N>{pct(tot.accuracy)}</N>} />}
+      {tot.items > 0 && tot.medianMs !== null && <Tile label={SX.speed[lang]} value={<N>{secs(tot.medianMs)}</N>} />}
     </div>
   );
 }
 
-/** Overview: who you are now — overall level, areas and ranks, the month's challenge, your records. */
-function OverviewV2({ lang, ratings, days }: { lang: 'he' | 'en'; ratings: Parameters<typeof domainValue>[0]; days: Record<string, { xp: number }> | undefined; progress: Progress }) {
+/** Overview (2026-11-29 redesign, owner: "ugly and unprofessional"; "show progress per area"): the course level and the
+ *  week's measured time on top, then progress by area (rank + the way to the next), then the week's minutes per day. */
+function OverviewV2({ lang, ratings, progress }: { lang: 'he' | 'en'; ratings: Parameters<typeof domainValue>[0]; progress: Progress }) {
   const he = lang === 'he';
   // 0.64 (owner): Progress is the active course's — its level, its radar.
   const { active: course, mine } = useCourse();
   const cdef = courseOf(course);
   const { r, i, next, into } = courseLevel(course, ratings, mine);
-  const week = Array.from({ length: 7 }, (_, k) => {
-    const d = new Date();
-    d.setDate(d.getDate() - (6 - k));
-    const key = localDay(d);
-    return { key, xp: days?.[key]?.xp ?? 0, label: d.toLocaleDateString(intlTag(he ? 'he' : 'en', 'en-US'), { weekday: 'narrow' }) };
-  });
-  const maxXp = Math.max(1, ...week.map((w) => w.xp));
-  const total = week.reduce((a, w) => a + w.xp, 0);
+  const ledger = useLedger();
+  const wk = useWeekMinutes(ledger, progress.history ?? [], dayOfIso, lang);
+  const maxMs = Math.max(1, ...wk.days.map((d) => d.ms));
+  const instrument = !!COURSE_SECTIONS[course];
   return (
     <>
       <section className="ov-card ov-dyn" aria-label={he ? 'הדרגה' : 'Your level'}>
         <div className="ov-head">
           <small>{he ? `הדרגה ב${cdef.short.he}` : `Your level in ${cdef.short.en}`}</small>
+          {wk.total >= 60_000 && (
+            <small className="ov-time" data-week-ms={wk.total}>
+              <Dur ms={wk.total} lang={lang} /> {he ? 'השבוע' : 'this week'}
+            </small>
+          )}
         </div>
         <div className="ov-chips" dir="ltr">
           {DYN.map((d, k) => (
@@ -384,31 +393,43 @@ function OverviewV2({ lang, ratings, days }: { lang: 'he' | 'en'; ratings: Param
             </span>
           ))}
         </div>
-        <p className="ov-next">{r === null ? (he ? 'עוד לא נמדד — כמה תרגילים ונדע' : 'Not measured yet — a few exercises and we will know') : next ? (he ? `עוד ${next.from - r} נקודות ל־${next.name}` : `${next.from - r} points to ${next.name}`) : he ? 'בדרגה הגבוהה ביותר' : 'At the top level'}</p>
-        <span className="ov-bar" aria-hidden="true">
-          <i style={{ width: `${r === null ? 0 : into * 100}%` }} />
-        </span>
+        <p className="ov-next">{r === null ? (he ? 'הדרגה תיקבע אחרי כמה תרגילים' : 'Your level is set after a few exercises') : next ? (he ? `עוד ${next.from - r} נקודות ל־${next.name}` : `${next.from - r} points to ${next.name}`) : he ? 'בדרגה הגבוהה ביותר' : 'At the top level'}</p>
+        {r !== null && (
+          <span className="ov-bar" aria-hidden="true">
+            <i style={{ width: `${Math.round((next ? Math.min(0.97, into) : 1) * 100)}%` }} />
+          </span>
+        )}
       </section>
-      {/* UI review 0.145.12: an empty week collapses to a short strip with one muted line, not a tall blank chart */}
-      <section className={`ov-card ov-week ${total ? '' : 'empty'}`} aria-label={he ? 'השבוע' : 'This week'}>
+      {instrument && <AreaProgressCard course={course} items={progress.drillItems ?? {}} lang={lang} />}
+      {/* the week's measured minutes per day (not XP: one bonus-heavy day drew one huge bar); an empty week is one line */}
+      <section className={`ov-card ov-week ${wk.total >= 60_000 ? '' : 'empty'}`} aria-label={he ? 'השבוע' : 'This week'} data-week-days={wk.active}>
         <div className="ov-head">
-          <small>
-            {he ? 'השבוע' : 'This week'} · <span dir="ltr">{total} XP</span>
-          </small>
-          {!total && <span className="not-yet">{he ? 'עוד לא תרגלתם השבוע' : 'No practice yet this week'}</span>}
+          <h2 className="ap-title">{he ? 'השבוע' : 'This week'}</h2>
+          {wk.total >= 60_000 ? (
+            <small>
+              <Dur ms={wk.total} lang={lang} /> · {he ? `${wk.active} ימי אימון` : `${wk.active} practice ${wk.active === 1 ? 'day' : 'days'}`}
+            </small>
+          ) : (
+            <span className="not-yet">{he ? 'האימון הבא יופיע כאן' : 'Your next practice shows here'}</span>
+          )}
         </div>
-        <div className="ov-bars" dir="ltr">
-          {week.map((w) => (
-            <span key={w.key} className="ov-col">
-              <i style={{ height: `${Math.max(10, (w.xp / maxXp) * 100)}%` }} className={w.xp ? '' : 'zero'} />
-              <small>{w.label}</small>
-            </span>
-          ))}
-        </div>
+        {wk.total >= 60_000 && (
+          <div className="ov-bars" dir="ltr" role="img" aria-label={wk.days.map((d) => `${d.label} ${Math.round(d.ms / 60000)}`).join(', ')}>
+            {wk.days.map((d) => (
+              <span key={d.key} className="ov-col">
+                <em>{d.ms >= 60_000 ? Math.round(d.ms / 60000) : ''}</em>
+                <i style={{ height: `${d.ms >= 60_000 ? Math.max(8, (d.ms / maxMs) * 100) : 4}%` }} className={d.ms >= 60_000 ? '' : 'zero'} />
+                <small>{d.label}</small>
+              </span>
+            ))}
+          </div>
+        )}
+        {wk.total >= 60_000 && <p className="ov-unit">{he ? 'דקות אימון בכל יום' : 'Minutes of practice each day'}</p>}
       </section>
     </>
   );
 }
+const dayOfIso = (iso: string) => localDay(new Date(iso));
 
 /** The radar of a course (0.64): ear & theory → its areas (with the jazz pack open, improvising too — the old Jazz
  *  course's axis, SPEC-JAZZ-FOLD); an instrument → its technique families (share of levels passed); voice → its vocal
@@ -486,7 +507,7 @@ export function OverviewView(props: ProgressTabsProps) {
   const instrument = !!COURSE_SECTIONS[useCourse().active];
   return (
     <div className="ps-view">
-      <OverviewV2 lang={lang} ratings={ratings} days={ps.statsDays} progress={progress} />
+      <OverviewV2 lang={lang} ratings={ratings} progress={progress} />
       {!instrument && <section className="set-card ps-overall">
         <div className="ps-overall-head">
           <div>
@@ -502,6 +523,7 @@ export function OverviewView(props: ProgressTabsProps) {
       </section>}
       {props.overview}
       <RecordsCard progress={progress} lang={lang} />
+      {props.links && <nav className="pv-links" aria-label={lang === 'he' ? 'עוד' : 'More'}>{props.links}</nav>}
     </div>
   );
 }
@@ -651,12 +673,19 @@ export function StatsView({ t, lang, progress, leagueLevels, friendLevels }: Pro
 export function ActivityCalendar({ progress, lang }: { progress: Progress; lang: Lang }) {
   const ps = P(progress);
   const day = today();
-  const weeks = useMemo(() => activityCalendar(ps.statsDays, day, 53, practiceDays(progress)), [ps.statsDays, day, progress]);
+  const timedDays = usePracticeDays(ps.statsDays);
+  const weeks = useMemo(() => activityCalendar(timedDays, day, 53, practiceDays(progress)), [timedDays, day, progress]);
   const cell = 11;
   const gap = 2;
   const w = weeks.length * (cell + gap);
   const h = 7 * (cell + gap);
   const active = weeks.flat().filter((c) => !c.future && c.level > 0).length;
+  // the newest weeks are at the end of the strip: open it there (a phone showed last year's empty weeks)
+  const scrollRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (el) el.scrollLeft = el.scrollWidth;
+  }, []);
   const months = new Map<string, { days: number; items: number }>();
   for (const c of weeks.flat()) {
     if (c.future) continue;
@@ -670,7 +699,7 @@ export function ActivityCalendar({ progress, lang }: { progress: Progress; lang:
     <section className="set-card ps-cal" aria-label={SX.calendar[lang]}>
       <h2>{SX.calendar[lang]}</h2>
       <p className="field-hint">{fill(SX.calSummary[lang], { n: active })}</p>
-      <div className="ps-cal-scroll" dir="ltr">
+      <div className="ps-cal-scroll" dir="ltr" ref={scrollRef}>
         <svg viewBox={`0 0 ${w} ${h}`} width={w} height={h} role="img" aria-label={fill(SX.calSummary[lang], { n: active })}>
           {weeks.map((col, x) =>
             col.map((c, y) =>
@@ -709,14 +738,17 @@ export function ActivityCalendar({ progress, lang }: { progress: Progress; lang:
 export function RecordsCard({ progress, lang }: { progress: Progress; lang: Lang }) {
   const ps = P(progress);
   const r = personalRecords(ps.records, ps.statsDays, practiceDays(progress));
-  const none = <NotYet t={STRINGS[lang]} />;
   const d = (iso: string) => fmtDay(localDay(new Date(iso)), lang, true);
+  // 2026-11-29: only the records reached (three "Not yet" rows read as an empty state); the best clean tempo counts too
+  const fastest = Object.values(progress.drillItems ?? {}).reduce<{ bpm: number; at: string } | null>((a, st) => (st && st.takes > 0 && st.cleanBpm > (a?.bpm ?? 0) ? { bpm: Math.round(st.cleanBpm), at: st.history?.at(-1)?.at ?? st.last } : a), null);
   const rows: [string, ReactNode, string | null][] = [
-    [SX.fastPerfect[lang], r.fastPerfect ? <Dur ms={r.fastPerfect.ms} lang={lang} /> : none, r.fastPerfect ? d(r.fastPerfect.at) : null],
-    [SX.run[lang], r.run ? fill(SX.inARow[lang], { n: r.run.n }) : none, r.run ? d(r.run.at) : null],
-    [SX.bestDay[lang], r.bestDay ? <N>{`${pct(r.bestDay.acc)} · ${r.bestDay.items}`}</N> : none, r.bestDay ? fmtDay(r.bestDay.day, lang, true) : null],
-    [SX.longestStreak[lang], r.streak ? fill(SX.daysN[lang], { n: r.streak.n }) : none, r.streak ? fmtDay(r.streak.end, lang, true) : null],
+    ...(fastest ? [[lang === 'he' ? 'הטמפו הנקי הגבוה ביותר' : 'Fastest clean tempo', <N key="t">{`♩${fastest.bpm}`}</N>, fastest.at ? d(fastest.at) : null] as [string, ReactNode, string | null]] : []),
+    ...(r.streak ? [[SX.longestStreak[lang], fill(SX.daysN[lang], { n: r.streak.n }), fmtDay(r.streak.end, lang, true)] as [string, ReactNode, string | null]] : []),
+    ...(r.run ? [[SX.run[lang], fill(SX.inARow[lang], { n: r.run.n }), d(r.run.at)] as [string, ReactNode, string | null]] : []),
+    ...(r.bestDay ? [[SX.bestDay[lang], <N key="b">{`${pct(r.bestDay.acc)} · ${r.bestDay.items}`}</N>, fmtDay(r.bestDay.day, lang, true)] as [string, ReactNode, string | null]] : []),
+    ...(r.fastPerfect ? [[SX.fastPerfect[lang], <Dur key="f" ms={r.fastPerfect.ms} lang={lang} />, d(r.fastPerfect.at)] as [string, ReactNode, string | null]] : []),
   ];
+  if (!rows.length) return null;
   return (
     <section className="set-card ps-records">
       <h2>{SX.records[lang]}</h2>

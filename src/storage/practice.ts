@@ -58,6 +58,14 @@ let course: CourseId | '' = '';
 let route: string | null = null;
 /** The last screen's unbooked time, kept a few seconds for a take recorded right after leaving it. */
 let tail: { kind: PracticeKind; course: CourseId | ''; ms: number; timer: ReturnType<typeof setTimeout> | null } | null = null;
+/**
+ * The running technique session's measured time (2026-11-29, owner: a 30-minute scale session synced as 3 s). Every take
+ * books its own lap, so the session's result used to get only the lap since its LAST take. The takes' laps add up here
+ * and the session's result (one whose XP was counted take by take) takes them as its duration. A run left without a
+ * result (the tab closed) goes stale after RUN_STALE_MS, so it never lands on a later session.
+ */
+let run: { ms: number; last: number } = { ms: 0, last: 0 };
+export const RUN_STALE_MS = 20 * 60_000;
 const listeners = new Set<() => void>();
 const dayListeners = new Set<(day: string) => void>();
 let notifiedDay = '';
@@ -225,10 +233,19 @@ export function bookDrillTake(state: ItemState, prev: ItemState | undefined, ver
   const last = state.history[state.history.length - 1];
   const bpm = clean && last && localDay(new Date(last.at)) === d ? last.bpm : undefined;
   const q: Quality = drillTakeQuality(state, clean, prev?.goalBpm ?? state.goalBpm);
-  book({ kind: 'technique', skill: state.family, key: state.key, q }, { id: `d:${state.itemId}`, c: clean ? 1 : 0, bpm });
+  const ms = book({ kind: 'technique', skill: state.family, key: state.key, q }, { id: `d:${state.itemId}`, c: clean ? 1 : 0, bpm });
+  const now = Date.now();
+  run = { ms: (now - run.last > RUN_STALE_MS ? 0 : run.ms) + ms, last: now };
 }
 
-type ResultLike = { sessionId: string; lessonId: string; firstTry: number; total: number; durationMs?: number; note?: string; course?: CourseId; items?: { skill: string }[] };
+/** The measured time of the technique run so far (its takes' laps), and a fresh start. */
+function takeRun(): number {
+  const ms = Date.now() - run.last > RUN_STALE_MS ? 0 : run.ms;
+  run = { ms: 0, last: 0 };
+  return ms;
+}
+
+type ResultLike = { sessionId: string; lessonId: string; firstTry: number; total: number; durationMs?: number; note?: string; course?: CourseId; items?: { skill: string }[]; xpCounted?: boolean };
 
 /** A finished lesson / vocal session / practice-log entry. Returns the result with its measured duration. */
 export function bookResult<R extends ResultLike>(r: R, masteredBefore: boolean): R {
@@ -241,6 +258,14 @@ export function bookResult<R extends ResultLike>(r: R, masteredBefore: boolean):
     if (r.note) l = addNote(l, { id: `r:${r.sessionId}`, at: new Date().toISOString(), day: today(), text: r.note, src: r.sessionId.startsWith('wk-') ? 'workout' : 'log', ...(r.course ? { course: r.course } : {}) });
     commit(markBooked(l, r.sessionId));
     return r;
+  }
+  if (r.xpCounted) {
+    // A technique session (its takes were booked one by one): the duration is the run's takes plus the tail since the
+    // last take, which is technique time too (not a lesson). No lesson item: the takes are on their own items.
+    const tail = book({ kind: 'technique', q: 'edge' });
+    const ms = takeRun() + tail;
+    commit(markBooked(loadLedger(), r.sessionId));
+    return ms > 0 && !r.durationMs ? { ...r, durationMs: ms } : r;
   }
   const skills = new Map<string, number>();
   for (const it of r.items ?? []) skills.set(it.skill, (skills.get(it.skill) ?? 0) + 1);
@@ -284,6 +309,7 @@ export function _resetPractice(l?: PracticeLedger) {
   if (tail?.timer) clearTimeout(tail.timer);
   tail = null;
   notifiedDay = '';
+  run = { ms: 0, last: 0 };
 }
 /** Tests: add measured time to the clock as if the player had been active. */
 export function _addPending(ms: number, kind: PracticeKind = 'technique') {

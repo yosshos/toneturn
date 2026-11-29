@@ -89,6 +89,16 @@ export interface Measure {
   bestBpm: number;
   accuracy: number | null;
   evenness: number | null;
+  /**
+   * 2026-11-29 (owner: G, D, B♭, E♭ each showed "0 clean" after 26–40 mostly clean takes): `clean` counts CLOSED items
+   * (the one rule: 3 clean takes at ≥ 95 % of the target on 2 days). What was really played shows too — takes, clean
+   * takes (by channel, else the pass log), the measured minutes on the items (activeMs syncs with the item) and the
+   * items almost at the target — so a key that was practised never reads as nothing.
+   */
+  takes: number;
+  cleanTakes: number;
+  activeMs: number;
+  almost: number;
 }
 
 /** Measures over a set of drills. */
@@ -102,12 +112,18 @@ export function measure(drills: Drill[], items: Record<string, ItemState>, now: 
   let accN = 0;
   let cv = 0;
   let cvN = 0;
+  let cleanTakes = 0;
+  let activeMs = 0;
+  let almost = 0;
   for (const d of drills) {
     const st = items[d.itemId];
     if (cleanAt(st, d)) clean++;
     if (!st || !st.takes) continue;
     tried++;
     takes += st.takes;
+    cleanTakes += itemCleanTakes(st);
+    activeMs += st.activeMs ?? 0;
+    if (itemStatus(st, d.startBpm, itemTargetBpm(d)) === 'almost') almost++;
     m += itemMastery(st, 0, now);
     best = Math.max(best, st.cleanBpm);
     if (st.ewma?.acc !== undefined) (acc += st.ewma.acc), accN++;
@@ -115,7 +131,27 @@ export function measure(drills: Drill[], items: Record<string, ItemState>, now: 
   }
   const mastery = tried ? m / tried : 0;
   const status: KeyStatus = takes < MIN_TAKES ? 'untried' : mastery < WEAK_BELOW ? 'weak' : mastery >= STRONG_FROM ? 'strong' : 'ok';
-  return { total: drills.length, clean, tried, mastery, status, bestBpm: best, accuracy: accN ? acc / accN : null, evenness: cvN ? cv / cvN : null };
+  return { total: drills.length, clean, tried, mastery, status, bestBpm: best, accuracy: accN ? acc / accN : null, evenness: cvN ? cv / cvN : null, takes, cleanTakes, activeMs, almost };
+}
+
+/** An item's clean takes: summed over its channels (every measured take since the channels), else its pass log. */
+export function itemCleanTakes(st: ItemState): number {
+  const ch = Object.values(st.channels ?? {}).reduce((a, c) => a + (c?.clean ?? 0), 0);
+  return Math.min(st.takes, Math.max(ch, st.passLog?.length ?? 0));
+}
+
+/**
+ * A key card's line (owner rule 2026-11-29: a player who practised never sees "0 clean" or an empty state): not started,
+ * practised (clean takes · minutes), or passed (closed items).
+ */
+export function keyLine(m: Pick<Measure, 'takes' | 'cleanTakes' | 'activeMs' | 'clean' | 'tried'>, lang: 'he' | 'en'): string {
+  const he = lang === 'he';
+  if (!m.takes) return he ? 'לא התחלתם' : 'Not started';
+  const min = Math.round(m.activeMs / 60000);
+  const mins = min >= 1 ? (he ? ` · ${min} דק׳` : ` · ${min} min`) : '';
+  if (m.clean > 0) return (he ? `${m.clean} עברו` : `${m.clean} passed`) + mins;
+  if (m.cleanTakes > 0) return (he ? `${m.cleanTakes} נקיות` : `${m.cleanTakes} clean`) + mins;
+  return (he ? `${m.takes} נגינות` : `${m.takes} ${m.takes === 1 ? 'take' : 'takes'}`) + mins;
 }
 
 /** Every drill on a page tab (technique rows only, or with the application rows). */

@@ -106,7 +106,7 @@ export function keysByWeek(snaps: Snapshot[]): { week: string; keys: Record<numb
 export const channelSeries = (snaps: Snapshot[], which: 'ear' | 'reading'): Point[] => snaps.filter((s) => s.channels[which] !== null).map((s) => ({ day: s.day, v: s.channels[which] as number }));
 
 export interface Tile {
-  id: 'minutes' | 'closed' | 'days' | 'tempo';
+  id: 'minutes' | 'closed' | 'days' | 'tempo' | 'up';
   now: number;
   prev: number;
 }
@@ -135,6 +135,19 @@ export function weekTiles(all: Record<string, Snapshot>, today: string, area?: A
     { id: 'days', now: thisW.filter((x) => x.practised).length, prev: lastW.filter((x) => x.practised).length },
     { id: 'tempo', now: tempo(thisW.at(-1)), prev: tempo(lastW.at(-1)) },
   ];
+}
+
+/**
+ * 2026-11-29 (owner: "Closed 0" after a week of practice — closing takes 2 days at the target): items that moved up the
+ * ladder this week and last (to "almost" or "closed"), for the tile that stands in for "closed" while nothing closed.
+ */
+export function movedUpTile(all: Record<string, Snapshot>, today: string, area?: AreaSel): Tile {
+  const s = sorted(all);
+  const upAt = (x?: Snapshot) => (x ? Object.entries(x.status).reduce((n, [a, st]) => n + (inSel(area, a) ? (st.almost ?? 0) + (st.closed ?? 0) : 0), 0) : 0);
+  const end = (to: string) => s.filter((x) => x.day <= to).at(-1);
+  const start = (from: string) => s.filter((x) => x.day < from).at(-1);
+  const wk = (from: string, to: string) => Math.max(0, upAt(end(to)) - upAt(start(from)));
+  return { id: 'up' as Tile['id'], now: wk(addDays(today, -6), today), prev: wk(addDays(today, -13), addDays(today, -7)) };
 }
 
 /**

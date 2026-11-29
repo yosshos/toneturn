@@ -15,7 +15,7 @@ import { itemStatus, STATUS_WORD } from '../engine/drills/itemStatus';
 import type { FamilyDef } from '../engine/drills/generate';
 import type { MatrixCell, MatrixSummary, MatrixView } from '../engine/drills/keyMatrix';
 import { whyCounts, type PlanCell } from '../engine/drills/todayPlan';
-import { AEOLIAN_FROM_TIER, cleanAt, currentEntry, groupsOf, keyCeilings, keyLadder, ladderFocus, keySession, LENS_NAME, LENS_SHORT, LENSES, measure, ROLE_ORDER, withLens, type KeyEntry, type KeyIndex, type Lens } from '../engine/drills/keyIndex';
+import { AEOLIAN_FROM_TIER, cleanAt, currentEntry, groupsOf, keyCeilings, keyLadder, keyLine, ladderFocus, keySession, LENS_NAME, LENS_SHORT, LENSES, measure, ROLE_ORDER, withLens, type KeyEntry, type KeyIndex, type Lens } from '../engine/drills/keyIndex';
 import { keyName, keysInOrder } from '../engine/drills/generate';
 import { Icon } from './icons';
 import { keyFacts, keyQuiz, minorModesOn } from '../engine/keyTheory';
@@ -142,7 +142,7 @@ function MatrixLine({ m, lang }: { m: MatrixInfo; lang: Lang }) {
   const he = lang === 'he';
   return (
     <p className="key-matrix-line" data-key-matrix={m.cells} data-key-matrix-closed={m.closed}>
-      {he ? `כל התרגילים בכל הסולמות ברמה שלכם: ${m.cells} · סגורים ${m.closed} · נשארו ${hrs(m.minutesLeft, true)}` : `Every exercise in every key at your level: ${m.cells} · closed ${m.closed} · ${hrs(m.minutesLeft, false)} left`}
+      {he ? `כל התרגילים בכל הסולמות ברמה שלכם: ${m.cells}${m.closed ? ` · עברו ${m.closed}` : ''} · נשארו ${hrs(m.minutesLeft, true)}` : `Every exercise in every key at your level: ${m.cells}${m.closed ? ` · passed ${m.closed}` : ''} · ${hrs(m.minutesLeft, false)} left`}
       {/* D5 (BUILD-PLAN-2026-11 §3): the projection lives on the Progress page only (measured time, phase 8) */}
     </p>
   );
@@ -219,25 +219,35 @@ export function KeyGrid({ matrix, today, onToday, idx, items, lang, ds, group, o
           const drills = ROLE_ORDER.filter((r) => r !== 'apply').flatMap((r) => (rows[r] ?? []).flatMap((e) => e.drills));
           if (!drills.length) return null;
           const m = measure(dedupe(drills), items);
-          const line = m.status === 'untried' ? (he ? 'עוד לא' : 'Not yet') : he ? `${m.clean} נקיים` : `${m.clean} clean`;
+          // owner rule 2026-11-29: a practised key shows its work (clean takes, minutes, best tempo), never "0 clean"
+          const line = keyLine(m, lang);
+          const st = m.status === 'untried' && m.takes > 0 ? 'weak' : m.status;
           // a key with cells in today's plan carries a small mark (BUILD-PLAN phase 2)
           const nToday = today?.byKey?.get(`${g}-${root}`) ?? 0;
           const todayTx = nToday ? (he ? `, ${nToday} באימון של היום` : `, ${nToday} in today's workout`) : '';
           return (
-            <button key={root} type="button" className={`key-card st-${m.status} ${root === weekRoot ? 'week' : ''}`} style={wide ? circlePos(ci) : undefined} onClick={() => onKey(root)} data-key-card={root} data-today={nToday || undefined} aria-label={`${nameOf(root, g)}: ${line}${todayTx}`}>
+            <button key={root} type="button" className={`key-card st-${st} ${root === weekRoot ? 'week' : ''}`} style={wide ? circlePos(ci) : undefined} onClick={() => onKey(root)} data-key-card={root} data-today={nToday || undefined} aria-label={`${nameOf(root, g)}: ${line}${todayTx}`}>
               {nToday > 0 && (
                 <span className="kc-today" aria-hidden="true">
                   {he ? 'היום' : 'Today'}
                 </span>
               )}
               <b dir="ltr">{nameOf(root, g)}</b>
-              <small>{line}</small>
+              {/* two short lines (the circle's cards stay small): the count, then minutes and the best tempo */}
+              <small>{line.split(' · ')[0]}</small>
+              {m.takes > 0 && (line.includes(' · ') || m.bestBpm > 0) && (
+                <small className="kc-best" data-kc-best={m.bestBpm || undefined}>
+                  {[line.split(' · ')[1], m.bestBpm > 0 ? `♩${m.bestBpm}` : ''].filter(Boolean).map((x, i) => (
+                    <bdi key={i}>{i ? ` · ${x}` : x}</bdi>
+                  ))}
+                </small>
+              )}
               <span className="kc-dots" aria-hidden="true">
                 {CORE.map((r) => {
                   const es = rows[r] ?? [];
                   if (!es.length) return null;
                   const rm = measure(dedupe(es.flatMap((e) => e.drills)), items);
-                  return <i key={r} className={rm.clean ? (rm.status === 'strong' ? 'strong' : 'some') : rm.tried ? 'tried' : ''} title={ROLE_NAME[r][lang]} />;
+                  return <i key={r} className={rm.clean ? (rm.status === 'strong' ? 'strong' : 'some') : rm.almost ? 'almost' : rm.cleanTakes ? 'played' : rm.tried ? 'tried' : ''} title={ROLE_NAME[r][lang]} />;
                 })}
               </span>
             </button>
