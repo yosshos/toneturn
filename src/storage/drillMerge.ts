@@ -82,6 +82,14 @@ export function mergeItem(a: ItemState, b: ItemState, preferA = false): ItemStat
   if (passLog) out.passLog = passLog;
   const channels = mergeChannels(a.channels, b.channels);
   if (channels) out.channels = channels;
+  // SPEC-DIAGNOSTIC-FEEDBACK §5.3 / §6.1 / R6: the sounding and looked marks take the later moment; the side log the union
+  const later = (x?: string, y?: string) => (!x ? y : !y ? x : x >= y ? x : y);
+  const sound = later(a.lastSoundAt, b.lastSoundAt);
+  if (sound) out.lastSoundAt = sound;
+  const looked = later(a.lookedAt, b.lookedAt);
+  if (looked) out.lookedAt = looked;
+  const sideLog = unionLog(a.sideLog, b.sideLog, PASS_CAP);
+  if (sideLog) out.sideLog = sideLog;
   // a ceiling the merged clean tempo already reached goes first (2 % for the item tempo's rounding), then the lower of the rest
   const live = (c: ItemState['ceil']) => {
     if (!c) return undefined;

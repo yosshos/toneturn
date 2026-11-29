@@ -70,8 +70,50 @@ export type LineParams =
   | { case: 'swing'; played: 'swung' | 'straight' }
   | { case: 'beat-offset'; beats: number };
 
-/** A phase 1a line (the cases its matchers can name). */
+/** Cases whose line names a value that is not recorded (a key, a pitch, the previous item): a generic spoken part. */
+const GENERIC_SAY: Partial<Record<LineParams['case'], string>> = {
+  key: 'That was another key.',
+  relative: 'That was another key.',
+  mode: 'That was another scale.',
+  'scale-type': 'That was another scale.',
+  'previous-item': 'You played the last exercise.',
+};
+/** §6.1: the line's spoken parts — fixed English sentences (each in coachPhraseList, so each is recorded); a value that is
+ *  not recorded is shown only, with a generic part. Hebrew is shown, never spoken. */
+export function sayOf(p: LineParams, en: string): string[] {
+  const g = GENERIC_SAY[p.case];
+  if (g) return [g];
+  return en.split(/(?<=[.!?])\s+/).filter((x) => x.trim());
+}
+
+/** A phase 1a line (the cases its matchers can name), with its spoken parts. */
 export function lineFor(p: LineParams): Line {
+  const l = lineText(p);
+  return { ...l, say: sayOf(p, l.en) };
+}
+
+/** Every spoken part a line can have (the voice inventory records each one: coachPhraseList). */
+export function diagSayList(): string[] {
+  const H: H[] = ['R', 'L'];
+  const ps: LineParams[] = [];
+  for (const played of ['contrary', 'parallel'] as const) ps.push({ case: 'motion', played });
+  for (const h of H) ps.push({ case: 'hands-missing', missing: h }, { case: 'hands-extra', intended: h }, { case: 'hands-other', played: h });
+  for (let a = 1; a <= 4; a++) for (let b = 1; b <= 4; b++) if (a !== b) ps.push({ case: a < b ? 'octaves-fewer' : 'octaves-more', played: a, intended: b });
+  const ap: (Apart | 'octave')[] = ['octave', 'third', 'sixth', 'tenth'];
+  for (const a of ap) for (const b of ap) if (a !== b) ps.push({ case: 'apart', played: a, intended: b });
+  const ks: KindName[] = ['scale', 'arpeggio', 'thirds', 'triads', 'sevenths'];
+  for (const a of ks) for (const b of ks) if (a !== b) ps.push({ case: 'kind', played: a, intended: b });
+  for (const what of ['thirds', 'triads', 'sevenths'] as const) for (const played of ['broken', 'block'] as const) ps.push({ case: 'broken-block', what, played });
+  ps.push({ case: 'direction' });
+  for (let a = 1; a <= 4; a++) for (let b = 1; b <= 4; b++) if (a !== b) ps.push({ case: a > b ? 'subdivision-faster' : 'subdivision-slower', played: a, intended: b });
+  for (const played of ['swung', 'straight'] as const) ps.push({ case: 'swing', played });
+  for (const beats of [1, -1, 0.5]) ps.push({ case: 'beat-offset', beats });
+  const out = new Set<string>(Object.values(GENERIC_SAY) as string[]);
+  for (const p of ps) for (const x of lineFor(p).say ?? []) out.add(x);
+  return [...out];
+}
+
+function lineText(p: LineParams): Line {
   const two = (en: string, he: string): Line => ({ en, he: isoLatin(he) });
   switch (p.case) {
     case 'motion':

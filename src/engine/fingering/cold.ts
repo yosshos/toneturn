@@ -8,12 +8,19 @@ import { cellKeyOfId } from './cell';
 export const COLD_GAP_MS = 3_600_000;
 
 /** The newest take time (ms) of any item of the cell, or null. */
-export function cellLastTake(items: Record<string, Pick<ItemState, 'last' | 'takes'> | undefined>, cell: string): number | null {
+export function cellLastTake(items: Record<string, (Pick<ItemState, 'last' | 'takes'> & Partial<Pick<ItemState, 'lastSoundAt'>>) | undefined>, cell: string): number | null {
   let best: number | null = null;
-  for (const [id, st] of Object.entries(items)) {
-    if (!st || !st.takes || !st.last || cellKeyOfId(id) !== cell) continue;
-    const t = Date.parse(st.last);
+  const see = (s: string | undefined) => {
+    if (!s) return;
+    const t = Date.parse(s);
     if (Number.isFinite(t) && (best === null || t > best)) best = t;
+  };
+  for (const [id, st] of Object.entries(items)) {
+    if (!st || cellKeyOfId(id) !== cell) continue;
+    // a take's `last` counts on a state with takes; SPEC-DIAGNOSTIC-FEEDBACK §5.3 (3): a sounding counts on any state,
+    // a zero-take one too (max(last, lastSoundAt))
+    if (st.takes) see(st.last);
+    see(st.lastSoundAt);
   }
   return best;
 }

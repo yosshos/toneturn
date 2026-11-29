@@ -96,3 +96,19 @@ export function detectable(c: CaseId, src: 'midi' | 'mic', ht: boolean): { ok: b
   if (src === 'mic' && ht) return r.micHtShadow ? { ok: true, shadowOnly: true } : { ok: false, shadowOnly: false };
   return { ok: true, shadowOnly: src === 'mic' && d === 'partial' };
 }
+
+/**
+ * §9 the Line stage (Phase 1b): the matcher-path cases whose calibration met the Line-stage entry — scripted 18 / 20,
+ * ≥ 150 labelled candidate takes with 0 false fires, precision ≥ 90 % over ≥ 20 labelled fires. Only these show the
+ * line in place of "Not yet" (every take still graded normally). EMPTY until the calibration counts say so: no case has
+ * passed yet, so the matcher path stays shadow. The exact-match fast path (§5.5) is outside the stages.
+ */
+export const LINE_LIVE: ReadonlySet<CaseId> = new Set<CaseId>([]);
+
+/** Is a diagnosis's line shown? A fast-path one always; a matcher-path one only for a case at the Line stage (and never
+ *  a piano-mic shadow-only case). */
+export function lineShown(d: { case: CaseId; fast?: true; micShadow?: true } | null | undefined, live: ReadonlySet<CaseId> = LINE_LIVE): boolean {
+  if (!d) return false;
+  if (d.fast) return true;
+  return !d.micShadow && live.has(d.case);
+}

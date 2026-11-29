@@ -630,6 +630,8 @@ export interface NoteOut {
   aI?: Alignment;
   dI?: number;
   candidates: number;
+  /** §5.5 (F3): each aligned candidate's D(c), by content hash (the fast path re-grades only D ≤ 0.15). */
+  dOf?: Map<string, number>;
 }
 
 const r3 = (x: number) => Math.round(x * 1000) / 1000;
@@ -688,15 +690,17 @@ export function matchNotes(x: NoteIn): NoteOut {
   }
   const cs = candidates(I, x.drill, { prevSpec: x.prevSpec, rotationKey: x.rotationKey, playedPcs: x.played.map((p) => p.pitch), late });
   if (late()) return { ...timeout(cs[0]?.case ?? 'previous-item', cs[0]?.drill?.itemId ?? x.drill.itemId, dI), aI, dI, candidates: cs.length };
+  const dOf = new Map<string, number>();
   for (const c of cs) {
     if (late()) return { ...timeout(c.case, c.drill?.itemId ?? '', dI), aI, dI, candidates: cs.length };
     const e = eOf(x.drill, E, c.hash, c.clusters);
     // indistinguishable by the notes in order (a rhythm variant, a spec the generator ignores)
     if (e < 0.05) continue;
     const a = align(c.clusters, P, cost);
+    dOf.set(c.hash, a.D);
     scored.push({ c, a, e, rank: a.D + c.prior });
   }
-  if (!scored.length) return { aI, dI, candidates: cs.length };
+  if (!scored.length) return { aI, dI, candidates: cs.length, dOf };
   scored.sort((p, q) => p.rank - q.rank);
   const best = scored[0];
   const lineKey = (l: LineParams) => JSON.stringify(l);
@@ -720,8 +724,8 @@ export function matchNotes(x: NoteIn): NoteOut {
   const to = best.c.drill?.itemId ?? `${x.drill.itemId}~up`;
   if (gate !== 'none') {
     // a near miss: the take sat closer to a candidate than to the intended item
-    if (x.verdict === 'not' && best.a.D < dI) return { aI, dI, candidates: cs.length, near: { case: best.c.case, line: best.c.line, to, dI: r3(dI), dC: r3(best.a.D), e: r3(best.e), gate, short: shortfall(gin, gate) } };
-    return { aI, dI, candidates: cs.length };
+    if (x.verdict === 'not' && best.a.D < dI) return { aI, dI, candidates: cs.length, dOf, near: { case: best.c.case, line: best.c.line, to, dI: r3(dI), dC: r3(best.a.D), e: r3(best.e), gate, short: shortfall(gin, gate) } };
+    return { aI, dI, candidates: cs.length, dOf };
   }
   // the class: the table, the V* conditions, then G9 and D4
   let cls: DiagClass;
@@ -745,6 +749,7 @@ export function matchNotes(x: NoteIn): NoteOut {
     aI,
     dI,
     candidates: cs.length,
+    dOf,
     fire: { case: best.c.case, cls, to, toCell: cellKeyOfId(to), dI: r3(dI), dC: r3(best.a.D), e: r3(best.e), conf: r3(conf), line: best.c.line, shadowOnly: det.shadowOnly },
   };
 }

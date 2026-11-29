@@ -2,8 +2,8 @@
 // (what to do · hands, tempo, meter) sits above the take and its count-in waits for Ready (a tap, a key, or a note on
 // MIDI, armed late enough for a slow reader). During the take the same instruction stays as one compact line — it never
 // lives only in a typed narrator line that vanishes.
-import { useState } from 'react';
-import { briefStateOf, type TaskBrief } from '../engine/drills/taskBrief';
+import { useState, type ReactNode } from 'react';
+import { briefStateOf, type BriefGlyph, type TaskBrief } from '../engine/drills/taskBrief';
 
 type Lang = 'en' | 'he';
 
@@ -16,22 +16,81 @@ export interface BriefProp {
   compact?: boolean;
   /** The player pressed Ready (the take starts): the kind counts as briefed. */
   onReady?: () => void;
+  /** SPEC-DIAGNOSTIC-FEEDBACK V12 / §5.3: the brief reopened after a void — it never auto-starts (waits for Ready or a
+   *  MIDI note), even in a flowing coach run. Cleared when the take starts. */
+  noAuto?: boolean;
+}
+
+/**
+ * SPEC-DIAGNOSTIC-FEEDBACK §7.3: the variant glyph, Paper style (tonal strips, no outlines). The RH strip above the LH
+ * strip: rising together (parallel), apart from one point (contrary), offset (a 3rd / 6th / 10th apart), or one strip
+ * (one hand); humps for the octaves; a beamed group for the note value, a long-short pair for swing. The axes that changed
+ * from the item before are drawn in the accent colour.
+ */
+export function VariantGlyph({ g, size = 24 }: { g: BriefGlyph; size?: number }) {
+  const ch = (a: string) => (g.changed.includes(a) ? 'vg-on' : 'vg-off');
+  const H = 24;
+  const oct = Math.max(1, Math.min(4, g.octaves ?? 1));
+  const per = g.per && g.per >= 2 ? Math.min(4, Math.round(g.per)) : 0;
+  const motion = g.motion ?? 'parallel';
+  const handsCls = ch('hands');
+  const motionCls = ch('motion');
+  const strips: ReactNode[] = [];
+  const strip = (d: string, cls: string, k: string) => <path key={k} d={d} className={`vg-strip ${cls}`} strokeWidth={3} strokeLinecap="round" fill="none" />;
+  if (g.hands === 'RL') {
+    if (motion === 'contrary') strips.push(strip('M3 12 L29 4', motionCls, 'r'), strip('M3 12 L29 20', motionCls, 'l'));
+    else if (motion === 'parallel') strips.push(strip('M3 10 L29 4', motionCls, 'r'), strip('M3 20 L29 14', motionCls, 'l'));
+    // a 3rd / 6th / 10th apart: the strips close together, the lower one offset
+    else strips.push(strip('M3 9 L29 3', motionCls, 'r'), strip('M9 16 L29 11', motionCls, 'l'));
+  } else {
+    strips.push(strip(g.hands === 'R' ? 'M3 10 L29 4' : 'M3 20 L29 14', handsCls, 'one'));
+    // the hand not played: a faint dotted trace
+    strips.push(<path key="ghost" d={g.hands === 'R' ? 'M3 20 L29 14' : 'M3 10 L29 4'} className={`vg-ghost ${handsCls}`} strokeWidth={1.5} strokeDasharray="1.5 3" fill="none" />);
+  }
+  const humps: ReactNode[] = [];
+  if (g.octaves) {
+    const w = 16 / oct;
+    let d = 'M34 20';
+    for (let i = 0; i < oct; i++) d += ` q ${w / 2} -10 ${w} 0`;
+    humps.push(<path key="h" d={d} className={`vg-hump ${ch('octaves')}`} strokeWidth={2.2} fill="none" strokeLinecap="round" />);
+  }
+  const group: ReactNode[] = [];
+  if (g.swing) {
+    group.push(<rect key="s1" x={55} y={14} width={5} height={6} rx={2} className={`vg-note ${ch('swing')}`} />, <rect key="s2" x={64} y={16} width={3.5} height={4} rx={1.5} className={`vg-note ${ch('swing')}`} />, <path key="sb" d="M57 6 L66 6" className={`vg-beam ${ch('swing')}`} strokeWidth={2} />);
+  } else if (per) {
+    const gap = 14 / (per - 1);
+    for (let i = 0; i < per; i++) group.push(<rect key={`n${i}`} x={54 + i * gap} y={15} width={3.5} height={5} rx={1.5} className={`vg-note ${ch('per')}`} />);
+    group.push(<path key="b" d={`M55.5 6 L${55.5 + (per - 1) * gap} 6`} className={`vg-beam ${ch('per')}`} strokeWidth={2} />);
+  }
+  const W = group.length ? 72 : g.octaves ? 52 : 32;
+  return (
+    <svg className="variant-glyph" data-variant-glyph={g.changed.join(',') || 'none'} width={(W * size) / H} height={size} viewBox={`0 0 ${W} ${H}`} aria-hidden="true" focusable="false">
+      {strips}
+      {humps}
+      {group}
+    </svg>
+  );
 }
 
 /** A note or key counts as Ready only after this long on an open brief (a slow reader; the last note of a take). */
 export const BRIEF_ARM_MS = 2500;
 
 /** The open brief: two short lines and when the count-in starts. */
-export function BriefCard({ brief, lang, free = false, auto }: { brief: TaskBrief; lang: Lang; free?: boolean; /** Owner 2026-11-26: seconds until the count-in starts by itself (a flowing run). */ auto?: number }) {
+export function BriefCard({ brief, lang, free = false, auto, waitNote = false }: { brief: TaskBrief; lang: Lang; free?: boolean; /** Owner 2026-11-26: seconds until the count-in starts by itself (a flowing run). */ auto?: number; /** §5.3: reopened after a void — it waits for Ready. */ waitNote?: boolean }) {
   return (
     <div className="task-brief" data-task-brief={brief.mode} role="note">
       {/* the full line is the tooltip: on a short phone the line is clamped to two lines (studio-screens.css) */}
       <p className="tb-what" title={brief.what[lang]}>{brief.what[lang]}</p>
       <p className="tb-how">
+        {brief.glyph && <VariantGlyph g={brief.glyph} size={24} />}
         <bdi>{brief.how[lang]}</bdi>
       </p>
       <p className="tb-when">
-        {auto
+        {waitNote
+          ? lang === 'he'
+            ? 'שימו לב למה שהשתנה. מתחילים ב״מוכנים״ — או צליל'
+            : 'Note what changed. Start on Ready — or a note'
+          : auto
           ? lang === 'he'
             ? `הספירה מתחילה מעצמה בעוד ${auto} — או "מוכנים" / צליל`
             : `The count-in starts by itself in ${auto} — or Ready / a note`
@@ -51,6 +110,7 @@ export function BriefCard({ brief, lang, free = false, auto }: { brief: TaskBrie
 export function BriefLine({ brief, lang, back = false }: { brief: TaskBrief; lang: Lang; /** B8: a return to an earlier variant — the line is marked (the task changed back). */ back?: boolean }) {
   return (
     <p className={back ? 'task-brief-line tb-back' : 'task-brief-line'} data-task-brief-line={brief.mode} {...(back ? { 'data-task-brief-back': '1', role: 'status' } : {})}>
+      {brief.glyph && <VariantGlyph g={brief.glyph} size={16} />}
       <b>{brief.what[lang]}</b> · <bdi>{brief.how[lang]}</bdi>
     </p>
   );
@@ -60,15 +120,33 @@ export function BriefLine({ brief, lang, back = false }: { brief: TaskBrief; lan
  * The run's brief gate: which task kind the player last played or was briefed on, and the kinds briefed in this run.
  * `prop(brief)` says whether the take's brief is open; Ready marks the kind seen.
  */
-export function useBriefGate(initial: string | null = null): { prop: (b: TaskBrief) => BriefProp; seen: (kind: string) => void; last: string | null } {
-  const [st, setSt] = useState<{ last: string | null; seen: Set<string> }>(() => ({ last: initial, seen: new Set(initial ? [initial] : []) }));
-  const seen = (kind: string) => setSt((s) => (s.last === kind && s.seen.has(kind) ? s : { last: kind, seen: new Set(s.seen).add(kind) }));
+export function useBriefGate(initial: string | null = null): { prop: (b: TaskBrief) => BriefProp; seen: (kind: string) => void; last: string | null; reopen: (kind: string) => void } {
+  const [st, setSt] = useState<GateState>(() => gateStart(initial));
   return {
     last: st.last,
-    seen,
-    prop: (b) => {
-      const state = briefStateOf(st.last, b.kind, st.seen);
-      return { brief: b, open: state === 'open', ...(state === 'compact' ? { compact: true } : {}), onReady: () => seen(b.kind) };
-    },
+    seen: (kind) => setSt((s) => gateSeen(s, kind)),
+    reopen: (kind) => setSt((s) => gateReopen(s, kind)),
+    prop: (b) => gateProp(st, b, () => setSt((s) => gateSeen(s, b.kind))),
   };
+}
+
+/** The gate's state: the last kind, the kinds briefed, and (§5.3) a kind reopened after a void. */
+export interface GateState {
+  last: string | null;
+  seen: Set<string>;
+  forceOpen?: string;
+  noAuto?: string;
+}
+export const gateStart = (initial: string | null): GateState => ({ last: initial, seen: new Set(initial ? [initial] : []) });
+/** Ready (the take starts): the kind is briefed; a reopened kind's `forceOpen` / `noAuto` are cleared. */
+export function gateSeen(s: GateState, kind: string): GateState {
+  if (s.last === kind && s.seen.has(kind) && s.forceOpen === undefined && s.noAuto === undefined) return s;
+  return { last: kind, seen: new Set(s.seen).add(kind) };
+}
+/** SPEC-DIAGNOSTIC-FEEDBACK §5.3 `reopen(kind)`: the brief opens for that kind even on a repeat ('none') or a return
+ *  ('compact'), and it never auto-starts. */
+export const gateReopen = (s: GateState, kind: string): GateState => ({ ...s, forceOpen: kind, noAuto: kind });
+export function gateProp(s: GateState, b: TaskBrief, onReady: () => void): BriefProp {
+  const state = s.forceOpen === b.kind ? 'open' : briefStateOf(s.last, b.kind, s.seen);
+  return { brief: b, open: state === 'open', ...(state === 'compact' ? { compact: true } : {}), ...(s.noAuto === b.kind ? { noAuto: true } : {}), onReady };
 }

@@ -12,6 +12,8 @@ import { bassTuningOf, type Settings } from '../storage/progress';
 import type { Drill, DrillCalibration, ItemState, PlayedNote, TakeMetrics } from '../engine/drills/types';
 import { withDiag } from '../engine/diagnose';
 import { shadowDiag } from './diagSite';
+import { DiagLine } from './DiagLine';
+import { lineShown } from '../engine/diagnose/cases';
 import type { RatingEvent } from '../engine/rating';
 import { applyTake, newItem, type LadderResult } from '../engine/drills/ladder';
 import { keyName } from '../engine/drills/generate';
@@ -223,6 +225,8 @@ export function LickRun({ lang, settings, l, inst, queue, items, onTake, onEnd, 
         <div onClickCapture={hfx.takeOver} className="lk-review">
           {hfx.bar}
           {!review && !hfx.hf && <p className="drill-ladder">{res.lad.message[lang]}</p>}
+          {/* SPEC-DIAGNOSTIC-FEEDBACK §6.1: the line only (no brief gate, no Show me here) */}
+          {res.m.diag && lineShown(res.m.diag) && <DiagLine line={res.m.diag.line} lang={lang} />}
           <TakeResult m={res.m} lang={lang} onAgain={() => (setRes(null), setAgain(true), setTake((t) => t + 1))} onSlower={() => (setRes(null), setAgain(true), setBpm((b) => Math.max(40, Math.round(b * 0.9))), setTake((t) => t + 1))} onNext={() => go(i + 1)} extra={!review && !noShare && sub === 'vocab' && res.m.verdict === 'clean' ? <LickShareButton compact lang={lang} info={{ title: lick.name[lang], key: kName(drill.spec.key, isMinorLick(lick)), bpm: Math.round(res.m.bpm || res.bpm), drill, by: settings.nickname, level: lick.level }} /> : undefined} />
           {/* Owner 2026-11-22: a clean take at a tempo offers a small share (the lick, the key, ♩N) in the actions row. */}
           {debrief?.(res.m)}

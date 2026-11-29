@@ -3,6 +3,8 @@
 // without WebGPU too. A coach line is a few of these in a row (shown together, spoken one by one); tempi are said as
 // numbers ("seventy-two"). No level titles are spoken. Pure.
 
+import { diagSayList } from '../diagnose/lines';
+
 export type T2 = { en: string; he: string };
 
 export const PHRASES = {
@@ -14,7 +16,7 @@ export const PHRASES = {
   oct3: { en: 'Three octaves.', he: 'שלוש אוקטבות.' },
   oct4: { en: 'Four octaves.', he: 'ארבע אוקטבות.' },
   contrary: { en: 'Contrary motion.', he: 'תנועה נגדית.' },
-  // SPEC-DIAGNOSTIC-FEEDBACK §8 (rule B1): the default said out loud when a neighbouring item differs
+  // SPEC-DIAGNOSTIC-FEEDBACK §7 (rule B1): the default said out loud when a neighbouring item differs
   parallel: { en: 'Parallel motion.', he: 'תנועה מקבילה.' },
   apart3: { en: 'A third apart.', he: 'בהפרש טרצה.' },
   apart6: { en: 'A sixth apart.', he: 'בהפרש סקסטה.' },
@@ -129,6 +131,8 @@ export function tempoPhrase(bpm: number): string {
 export function coachPhraseList(): string[] {
   const out: string[] = Object.values(PHRASES).map((p) => p.en);
   for (let b = TEMPO_MIN; b <= TEMPO_MAX; b++) out.push(tempoPhrase(b));
+  // SPEC-DIAGNOSTIC-FEEDBACK §6.1: the diagnosis lines' fixed spoken parts (Hebrew is shown, never spoken)
+  for (const x of diagSayList()) if (!out.includes(x)) out.push(x);
   return out;
 }
 

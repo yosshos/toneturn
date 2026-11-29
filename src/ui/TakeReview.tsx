@@ -92,7 +92,13 @@ export function TakeReview({
   fingering,
   drill,
   cal,
+  diagLine,
+  voided = false,
 }: {
+  /** SPEC-DIAGNOSTIC-FEEDBACK §6.1: the diagnosis line (with Show me) in place of the verdict word "Not yet". */
+  diagLine?: ReactNode;
+  /** §5.5: a void — neither a pass nor a failure (the review is neutral). */
+  voided?: boolean;
   /** B14: the drill and calibration, so the "Why?" sheet's velocity row matches the live bars. */
   drill?: Drill;
   cal?: DrillCalibration;
@@ -131,8 +137,10 @@ export function TakeReview({
   const tend = r.time ? (r.time.tendency === 'early' ? tx.early : r.time.tendency === 'late' ? tx.late : tx.ontime) : null;
   const slowerBpm = Math.max(30, Math.round(m.bpm * 0.9));
   const ring = (m as TakeMetrics & { guitar?: { ring: { chords: number; full: number } | null } }).guitar?.ring ?? null;
-  const suggestion =
-    r.suggestion === 'wait' ? (
+  // §5.5: a void is no attempt at this item — no tempo advice
+  const suggestion = voided
+    ? null
+    : r.suggestion === 'wait' ? (
       <span className="tr-tip" data-rushing="1">
         {tx.wait}
       </span>
@@ -148,8 +156,9 @@ export function TakeReview({
       </button>
     ) : null;
   return (
-    <section className={`drill-result take-review v-${m.verdict} ${r.soft ? 'soft' : ''}`} data-review={m.verdict} data-soft={r.soft ? '1' : '0'}>
-      <p className="tr-verdict" aria-live="polite">
+    <section className={`drill-result take-review v-${voided ? 'void' : m.verdict} ${r.soft ? 'soft' : ''}`} data-review={voided ? 'void' : m.verdict} data-soft={r.soft ? '1' : '0'}>
+      {diagLine}
+      <p className="tr-verdict" aria-live="polite" {...(diagLine ? { style: { display: 'none' } } : {})}>
         <span className={`tr-medal v-${m.verdict}`} aria-hidden="true" />
         <b>{word}</b>
         {/* the count lives in the Notes chip below; repeated here it wrapped the verdict to a second line (a phone's
@@ -176,12 +185,12 @@ export function TakeReview({
           </>
         )}
       </p>
-      {m.why[lang] && (
+      {m.why[lang] && !voided && (
         <p className="tr-why-line drill-why" dir="auto">
           {isoTempo(m.why[lang])}
         </p>
       )}
-      {!r.soft && (
+      {!r.soft && !voided && (
         <ul className="tr-chips" aria-label={lang === 'he' ? 'תוצאות' : 'results'}>
           <li data-chip="notes">
             <small>{tx.notes}</small>

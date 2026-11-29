@@ -21,6 +21,8 @@ import { phraseTake, type TakeOutcome } from '../../engine/encore/connect';
 import { DrillTake } from '../DrillTake';
 import { RubatoTake } from '../RubatoTake';
 import { TakeReview } from '../TakeReview';
+import { DiagLine } from '../DiagLine';
+import { lineShown } from '../../engine/diagnose/cases';
 import { DrillScore, drillSettingsOf } from '../Drills';
 import { calOf } from '../LickTrainer';
 import { barMarks, worstBar } from '../ErrorMap';
@@ -270,6 +272,7 @@ export function EncoreRun({
         <TakeReview
           drill={drill}
           cal={cal}
+          diagLine={res.m.diag && lineShown(res.m.diag) ? <DiagLine line={res.m.diag.line} lang={lang} /> : undefined}
           m={res.m}
           lang={lang}
           free={res.stage === 'free'}
