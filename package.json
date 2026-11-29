@@ -27,7 +27,8 @@
     "measure-v16": "rolldown scripts/measure-v16.ts --platform node --format esm -o scripts/.measure-v16.mjs > scripts/.measure-v16.log && node scripts/.measure-v16.mjs",
     "measure-fingering-g3": "rolldown scripts/measure-fingering-g3.ts --platform node --format esm -o scripts/.measure-fingering-g3.mjs > scripts/.measure-fingering-g3.log && node scripts/.measure-fingering-g3.mjs",
     "measure-v17": "rolldown scripts/measure-v17.ts --platform node --format esm -o scripts/.measure-v17.mjs > scripts/.measure-v17.log && node scripts/.measure-v17.mjs",
-    "measure-v18": "rolldown scripts/measure-v18.ts --platform node --format esm -o scripts/.measure-v18.mjs > scripts/.measure-v18.log && node scripts/.measure-v18.mjs"
+    "measure-v18": "rolldown scripts/measure-v18.ts --platform node --format esm -o scripts/.measure-v18.mjs > scripts/.measure-v18.log && node scripts/.measure-v18.mjs",
+    "measure-v19": "rolldown scripts/measure-v19.ts --platform node --format esm -o scripts/.measure-v19.mjs > scripts/.measure-v19.log && node scripts/.measure-v19.mjs"
   },
   "dependencies": {
     "@fontsource-variable/rubik": "^5.3.0",

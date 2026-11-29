@@ -377,7 +377,7 @@ export const trueTier = (theta: number, lp: LearnerParams): number => Math.floor
  * catalogue, non-tempo the reading area. Returns the share corrected, the median day of the first drop, and the median
  * day placedTier first reaches the true tier (or rank reaches placedTier, which ends "placed").
  */
-export function placementRun(offset: number, tempo: boolean, runs: number, seed: number, o: { days?: number; trueAt?: number; pAtTrue?: number; rate?: number; mode?: NonTempoMode; fixedTempoSim?: boolean; n1AllCells?: boolean } = {}): { corrected: number; medianFirstDrop: number; medianSettled: number; settled: number } {
+export function placementRun(offset: number, tempo: boolean, runs: number, seed: number, o: { days?: number; trueAt?: number; pAtTrue?: number; rate?: number; mode?: NonTempoMode; fixedTempoSim?: boolean; n1AllCells?: boolean; sim?: Partial<SimOptions> } = {}): { corrected: number; medianFirstDrop: number; medianSettled: number; settled: number } {
   const days = o.days ?? 180;
   const T = o.trueAt ?? 1;
   const L: LearnerParams = { ...DEFAULT_LEARNER, rate: o.rate ?? 0.05 };
@@ -389,8 +389,8 @@ export function placementRun(offset: number, tempo: boolean, runs: number, seed:
   for (let r = 0; r < runs; r++) {
     const placed = T + offset;
     let drops: { day: number; to: number }[];
-    if (tempo) drops = simulate({ catalogue: defaultCatalogue(), learner: L, days, seed: childSeed(seed, r), placedTier: placed, nonTempoMode: o.mode }).placementDrops;
-    else if (o.fixedTempoSim) drops = simulate({ catalogue: syntheticCatalogue('fixed-tempo', [3, 3, 3, 3, 3, 3, 3, 3], 12, false), learner: L, days, seed: childSeed(seed, r), placedTier: placed, nonTempoMode: o.mode, n1AllCells: o.n1AllCells }).placementDrops;
+    if (tempo) drops = simulate({ ...o.sim, catalogue: defaultCatalogue(), learner: L, days, seed: childSeed(seed, r), placedTier: placed, nonTempoMode: o.mode }).placementDrops;
+    else if (o.fixedTempoSim) drops = simulate({ ...o.sim, catalogue: syntheticCatalogue('fixed-tempo', [3, 3, 3, 3, 3, 3, 3, 3], 12, false), learner: L, days, seed: childSeed(seed, r), placedTier: placed, nonTempoMode: o.mode, n1AllCells: o.n1AllCells }).placementDrops;
     else drops = simulateReadingArea({ catalogue: syntheticCatalogue('reading', [3, 3, 3, 3, 3, 3, 3, 3], 0, false), theta0: L.theta0, rate: L.rate, beta: L.beta, sdDay: 0.8, sdItem: 0.7, practiceDaysPerWeek: 4, attemptsPerDay: 6, exercisesPerDay: 3, sessionMinutes: 20, days, seed: childSeed(seed, r), placedTier: placed, nonTempoMode: o.mode }).placementDrops;
     if (drops.length) {
       corrected++;
