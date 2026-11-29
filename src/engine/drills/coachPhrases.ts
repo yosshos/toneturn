@@ -86,6 +86,13 @@ export const PHRASES = {
   review: { en: 'A short review at the target.', he: 'חזרה קצרה בטמפו היעד.' },
   resume: { en: 'From where we stopped.', he: 'ממשיכים מאיפה שעצרנו.' },
   backTempo: { en: 'Back to the last clean tempo.', he: 'חוזרים לטמפו הנקי האחרון.' },
+  // owner 2026-11-29: at the target the key session thins the click (coach.ts thinSay, sentence-cased; a test pins them)
+  sameTempo: { en: 'Same tempo.', he: 'אותו טמפו.' },
+  clickAll: { en: 'The click on every beat.', he: 'הקליק על כל פעמה.' },
+  click13: { en: 'The click only on 1 and 3.', he: 'הקליק רק על 1 ו־3.' },
+  click24: { en: 'The click only on 2 and 4.', he: 'הקליק רק על 2 ו־4.' },
+  clickOne: { en: 'The click only on 1.', he: 'הקליק רק על 1.' },
+  clickGap: { en: 'A bar with the click, a bar without.', he: 'תיבה עם קליק ותיבה בלי.' },
 } as const satisfies Record<string, T2>;
 
 export type PhraseId = keyof typeof PHRASES;
