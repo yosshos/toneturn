@@ -299,7 +299,7 @@ import { kindOfRoute, measuredMsOn, weekStart } from '../engine/practiceTime';
 import { instrumentAreaOfKind, instrumentAreaStretch, takeInWeakerArea } from '../engine/areaStretch';
 import { DAY_SHARES } from '../engine/workout2';
 import { addBandMs, bumpTake, stretchXp, takeBand, type TakeBand, type TakeCounts, type T2 } from '../engine/stretch';
-import { boostFor, cellBonus, keyBonus, promotionBonus, recordBonus, sessionBonus, type Bonus } from '../engine/momentum';
+import { boostFor, cellBonus, dayRecordBonus, keyBonus, promotionBonus, sessionBonus, type Bonus } from '../engine/momentum';
 import { hm, milestoneText, sessionReward, type SessionReward } from '../engine/sessionReward';
 import { installSnapshotRecorder, noteImprovTake } from '../storage/snapshots';
 import { drumStyleBlock, DRUM_GROOVE_MINUTES } from '../engine/drills/drumStyleBlock';
@@ -2211,7 +2211,9 @@ export function App() {
     const day = localDay(new Date());
     const wk = weekStart(day);
     const offered: Bonus[] = [];
-    if (prev && prev.cleanBpm > 0 && st.cleanBpm > prev.cleanBpm) offered.push(recordBonus(st.itemId, st.cleanBpm, wk));
+    // a record = beating the best from an earlier day, once per item a day (not every rung of a key session's climb)
+    const rec = prev && st.cleanBpm > prev.cleanBpm ? dayRecordBonus(st, day, wk, (iso) => localDay(new Date(iso))) : null;
+    if (rec) offered.push(rec);
     const target = st.targetBpm ?? prev?.targetBpm ?? 0;
     const closedNow = target > 0 && itemStatus(st, 0, target) === 'closed' && itemStatus(prev, 0, target) !== 'closed';
     const gains = { cells: 0, keys: 0 };

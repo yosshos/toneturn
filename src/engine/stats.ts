@@ -739,7 +739,10 @@ export function activityCalendar(days: StatsDays | undefined, today: string, wee
     Array.from({ length: 7 }, (_, i) => {
       const day = addDays(first, w * 7 + i);
       const items = days?.[day]?.items ?? 0;
-      const lv = calLevel(items);
+      // 2026-11-29: a day of technique has no answers — its measured minutes set its shade (10 / 20 / 40 min steps)
+      const ms = days?.[day]?.ms ?? 0;
+      const byMs = ms >= 40 * 60000 ? 4 : ms >= 20 * 60000 ? 3 : ms >= 10 * 60000 ? 2 : ms >= 60000 ? 1 : 0;
+      const lv = Math.max(calLevel(items), byMs) as CalCell['level'];
       return { day, items, level: lv === 0 && extra.has(day) ? 1 : lv, future: day > today };
     }),
   );

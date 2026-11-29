@@ -139,6 +139,21 @@ export function fourWeeksBonus(weeks: readonly { week: string; days: number; day
 
 /** A new tempo record on an item (one per item and tempo). */
 export const recordBonus = (itemId: string, bpm: number, week: string): Bonus => mk('record', `${itemId}@${Math.round(bpm)}`, week);
+/**
+ * 2026-11-29 (owner's server rows: 20 record bonuses in 8 minutes): a key session raises the tempo after every clean take
+ * by design, so "a new best" fired on nearly every take. A record now means beating the item's best clean tempo from an
+ * EARLIER day, paid at most once per item a day. Null when the take is no such record.
+ */
+export function dayRecordBonus(st: { itemId: string; cleanBpm: number; history?: readonly { at: string; bpm: number }[] }, day: string, week: string, dayOf: (iso: string) => string): Bonus | null {
+  return st.cleanBpm > bestBeforeDay(st.history, day, dayOf) && bestBeforeDay(st.history, day, dayOf) > 0 ? mk('record', `${st.itemId}@${day}`, week) : null;
+}
+/** An item's best clean tempo from the days before `day` (0 = none). */
+export const bestBeforeDay = (history: readonly { at: string; bpm: number }[] | undefined, day: string, dayOf: (iso: string) => string): number => (history ?? []).filter((h) => dayOf(h.at) < day).reduce((a, h) => Math.max(a, h.bpm), 0);
+/** A take that is the day's FIRST beat of an earlier day's best (Momentum's "records" gain counts it once a day). */
+export function firstRecordOfDay(prev: { cleanBpm: number } | undefined, next: { cleanBpm: number; history?: readonly { at: string; bpm: number }[] }, day: string, dayOf: (iso: string) => string): boolean {
+  const before = bestBeforeDay(next.history, day, dayOf);
+  return !!prev && before > 0 && next.cleanBpm > before && prev.cleanBpm <= before;
+}
 /** A cell closed (keyMatrix cellKey). */
 export const cellBonus = (cellKey: string, week: string): Bonus => mk('cell', cellKey, week);
 /** A key filled (e.g. "major:3"). */

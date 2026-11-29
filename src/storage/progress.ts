@@ -32,7 +32,7 @@ import type { KV } from './kv';
 import { fromLeitner, fsrsInit, fsrsReview, nextInterval, type FsrsCard } from '../engine/fsrs';
 import { bookDrillTake, bookGameRun, bookResult } from './practice';
 import { SHARER_RESULT_ID } from '../engine/encore/sharerBonus';
-import { fourWeeksBonus, mergePaid, momentum, payBonuses, weekGoalBonus, type Bonus, type Momentum, type PaidBonus, type WeekGains } from '../engine/momentum';
+import { firstRecordOfDay, fourWeeksBonus, mergePaid, momentum, payBonuses, weekGoalBonus, type Bonus, type Momentum, type PaidBonus, type WeekGains } from '../engine/momentum';
 import type { TakeCounts } from '../engine/stretch';
 import { addDay, msByDay, weekStart, type PracticeLedger } from '../engine/practiceTime';
 import { itemStatus, STATUS_ORDER } from '../engine/drills/itemStatus';
@@ -1345,7 +1345,9 @@ export class ProgressStore {
     if (p.applied.includes(`complete:${r.sessionId}`)) return p;
     const r1 = await this.withCourse(r);
     // AUDIT-5 #1: the session's measured time rides on the result (durationMs); logs book their minutes off-app.
-    const next = applyResult(p, safe(() => bookResult(r1, lessonMastered(p, r.lessonId)), r1), now);
+    // XP-only results (Momentum's bonuses, the sharer's bonus) are not practice: they never take the clock's time
+    // (a bonus paid between two takes took the lap and the session lost it) and carry no duration (2026-11-29).
+    const next = applyResult(p, xpOnly(r.lessonId) ? r1 : safe(() => bookResult(r1, lessonMastered(p, r.lessonId)), r1), now);
     if (next !== p) await this.putProgress(next);
     return next;
   }
@@ -1395,7 +1397,10 @@ export function withWeekGains(p: Progress, day: string, g: Partial<WeekGains>): 
 /** §11.4: what one drill take gained — a new clean tempo record, steps up the status ladder (new → learning → almost →
  *  closed, against the item's target tempo). Pure. */
 export function drillGains(prev: import('../engine/drills/types').ItemState | undefined, next: import('../engine/drills/types').ItemState): Partial<WeekGains> {
-  const records = prev && prev.cleanBpm > 0 && next.cleanBpm > prev.cleanBpm ? 1 : 0;
+  // 2026-11-29: once a day per item, beating an earlier day's best (a key session's climb is not a record per rung)
+  const at = [next.last, next.history.at(-1)?.at].filter((x): x is string => !!x && !Number.isNaN(Date.parse(x))).sort().at(-1);
+  const day = localDay(at ? new Date(at) : new Date());
+  const records = firstRecordOfDay(prev, next, day, (iso) => localDay(new Date(iso))) ? 1 : 0;
   const target = next.targetBpm ?? prev?.targetBpm ?? 0;
   const up = target > 0 ? STATUS_ORDER.indexOf(itemStatus(next, 0, target)) - STATUS_ORDER.indexOf(itemStatus(prev, 0, target)) : 0;
   return { records, statusUps: Math.max(0, up) };
