@@ -17,6 +17,7 @@ import { styleTier, type StyleFocus, type StyleTier } from '../styleFocus';
 import { openUntil, topRungs, LATER_MINS, type RungRows, type TopRung } from './topLadder';
 import { classifyOption, rowAdmits } from './tonality';
 import { BASS_STD } from './bass';
+import { crossesBeat, figureCell, hasTripletOnsets } from './crossRhythm';
 import { STD_LADDER } from './bassNiche2';
 
 type Order = DrillSettings['keyOrder'];
@@ -216,6 +217,9 @@ export function withLens(d: Drill, lens: Lens, keepId = false): Drill {
   const beats = new Map<number, number>();
   for (const n of d.notes) beats.set(n.beat, (beats.get(n.beat) ?? 0) + 1);
   if ([...beats.values()].some((c) => c > 2)) return d;
+  // AUDIT-KEY-SESSION-FLOW #4: an accent every 4th note on a figure grouped in 3s (a triad arpeggio, a triplet line, the
+  // groups-of-3 scale) is a cross-accent - a cross-rhythm, not a dynamics lens: the item stays as written
+  if (lens === 'accent4' && (crossesBeat(figureCell(d), 4) || hasTripletOnsets(d) || Math.round(d.spec.perBeat ?? 0) === 3)) return d;
   const name = LENS_NAME[lens];
   const steps = [...beats.keys()].sort((a, b) => a - b);
   const notes = lens === 'accent4' ? d.notes.map((n) => (steps.indexOf(n.beat) % 4 === 0 ? { ...n, accent: true } : n)) : d.notes;
@@ -606,6 +610,43 @@ export function prereqEstablished(fams: FamilyDef[], root: number, p: Prereq, it
   return rungNeed({ ...l, specs, keys: [root] }, items).s === 2;
 }
 
+/**
+ * AUDIT-KEY-SESSION-FLOW #5 (owner 2026-11-29: "first any ii–V–I should be OK, then start refining inversions, then
+ * slash chords"): the key session's harmony flow on the piano - k-cadlib-27 (ii–V–I with root-position triads) →
+ * k-cadlib-28 (ii7–V7–Imaj7 in root position) → k-cadlib-29 (both in inversions, voice-led) → every other cadence rung
+ * (shells, guide tones, rootless A / B, drop 2 / 3, quartal, Barron …) and the classical I–IV–I6/4–V7–I (its 6/4 is a
+ * slash chord, its V a 7th: after I–IV–V–I or the plain triads). Returns the rungs any one of which must be established
+ * first; null = no prerequisite (the flow's entry, or not a cadence rung).
+ */
+export function cadPrereqOf(inst: LadderInst, r: Pick<LadderRung, 'fam' | 'id'>, group: 'major' | 'minor'): Prereq[] | null {
+  if (inst !== 'piano') return null;
+  const minor = group === 'minor';
+  const k = (re: RegExp) => (sp: LevelDef['specs'][number]) => re.test(String((sp as { kind: string }).kind));
+  const tri = minor ? /set:iivi-m-triads~/ : /set:iivi-triads~/;
+  const sev = minor ? /set:iivi-m-sevenths~/ : /set:iivi-sevenths~/;
+  if (r.fam === 'k-cadlib') {
+    if (r.id === 'k-cadlib-27') return null;
+    if (r.id === 'k-cadlib-28') return [{ fam: 'k-cadlib', id: 'k-cadlib-27', pick: k(tri) }];
+    if (r.id === 'k-cadlib-29') return [{ fam: 'k-cadlib', id: 'k-cadlib-28', pick: k(sev) }];
+    return [{ fam: 'k-cadlib', id: 'k-cadlib-29', pick: k(minor ? /set:iivi-m-/ : /set:iivi-(triads|sevenths)~/) }];
+  }
+  if (r.id === 'cadences-2') return [{ fam: 'cadences', id: 'cadences-1' }, { fam: 'k-cadlib', id: 'k-cadlib-27', pick: k(tri) }];
+  return null;
+}
+/** Other keys a prerequisite established in counts for a new key (the placement is real: measured clean at target there). */
+export const CAD_TRANSFER_KEYS = 2;
+/** A cadence prerequisite is met: established in this key, or in CAD_TRANSFER_KEYS other keys (never by tier alone). */
+export function cadPrereqMet(fams: FamilyDef[], root: number, ps: Prereq[], items: Record<string, ItemState>): boolean {
+  return ps.some((p) => {
+    // nothing of the family played clean anywhere: no key can have it established (skips 12 rung builds)
+    if (!Object.values(items).some((x) => x.cleanBpm > 0 && x.itemId.startsWith(`${p.fam}:`))) return false;
+    if (prereqEstablished(fams, root, p, items)) return true;
+    let n = 0;
+    for (let k = 0; k < 12 && n < CAD_TRANSFER_KEYS; k++) if (k !== root % 12 && prereqEstablished(fams, k, p, items)) n++;
+    return n >= CAD_TRANSFER_KEYS;
+  });
+}
+
 // ───────────────────────────── the week, the rung just passed, the ceilings (SPEC-KEY-SESSION §1c, §2, §3) ─────────────────────────────
 
 /** §3: by the end of the week every rung open at the player's tier has been visited at least this many times. */
@@ -726,6 +767,9 @@ export function keyLadderPicks(fams: FamilyDef[], root: number, group: FacetGrou
   // the warm-up's own cell is played as the warm-up (not twice); Harris options wait for their scale (never a lock)
   const inst = opts.instrument ?? 'piano';
   const ready = (b: BuiltRung): BuiltRung | null => {
+    // AUDIT-KEY-SESSION-FLOW #5: a cadence rung waits for the step before it in the harmony flow
+    const cp = cadPrereqOf(inst, b.rung, group);
+    if (cp && !cadPrereqMet(fams, root, cp, items)) return null;
     const specs = b.lvl.specs.filter((sp) => {
       const p = harrisPrereqOf(inst, b.rung, sp);
       return !p || prereqEstablished(fams, root, p, items);

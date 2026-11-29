@@ -103,13 +103,16 @@ export const kindOf = (d: Pick<Drill, 'spec'>): string => `${d.spec.family}:${d.
  * The comfort tempo's kind (U6, owner 2026-11-25): the exercise kind, the hands and broken / together (the kind says
  * that: 3b broken, 3t double notes, tb blocks) — octaves and motion don't change it.
  */
-export const comfortKey = (d: Pick<Drill, 'spec'>): string => `${d.spec.family}:${d.spec.kind}:${d.spec.hands}`;
+// AUDIT-KEY-SESSION-FLOW #2: the sixteenths form (A-8, `pb4`) is its own comfort kind - its best (four octaves in
+// sixteenths) had become the two-octave eighths' best, stretched A-6's target and the closing review to ♩208 eighths,
+// and set the next key's first scale take at 0.9 × that
+export const comfortKey = (d: Pick<Drill, 'spec'>): string => `${d.spec.family}:${d.spec.kind}:${d.spec.hands}${d.spec.perBeat === 4 ? ':pb4' : ''}`;
 const ofKind = (items: Record<string, ItemState>, kind: string) => Object.values(items).filter((x) => x.itemId.startsWith(`${kind}:`));
-const ofComfort = (items: Record<string, ItemState>, key: string) =>
-  Object.values(items).filter((x) => {
-    const p = x.itemId.split(':');
-    return `${p[0]}:${p[1]}:${p[3]}` === key;
-  });
+const comfortOfId = (id: string): string => {
+  const p = id.split(':');
+  return `${p[0]}:${p[1]}:${p[3]}${/:pb4(:|$)/.test(id) ? ':pb4' : ''}`;
+};
+const ofComfort = (items: Record<string, ItemState>, key: string) => Object.values(items).filter((x) => comfortOfId(x.itemId) === key);
 /** Played at all in any key (the probe runs once per kind). */
 export const kindPlayed = (items: Record<string, ItemState>, kind: string): boolean => ofKind(items, kind).some((x) => x.takes > 0 || !!x.stages?.length);
 /** Played clean at a pulse in any key. */
@@ -331,6 +334,9 @@ function pianoHarm(lvl: LevelDef, tier: number): Rung | null {
       { code: 'B-2', specs: [s({ hands: 'L', octaves: 1 })], kind: 'coord', name: T('Left', 'שמאל'), long: T('left hand, one octave', 'יד שמאל, אוקטבה אחת'), brief: T(`${nm.en}, broken: left hand, one octave.`, `${nm.he}, שבורות: יד שמאל, אוקטבה אחת.`), say: ['left', 'oct1'] },
       { code: 'B-3', specs: [s({ hands: 'R' })], kind: 'coord', name: T('2 oct', '2 אוק׳'), long: T('right hand, two octaves', 'יד ימין, שתי אוקטבות'), brief: T(`${nm.en}: right hand, two octaves.`, `${nm.he}: יד ימין, שתי אוקטבות.`), say: ['right', 'oct2'], probe: { nps: probeNps(tier), easy: ['B-1', 'B-2', 'B-3'], clean: ['B-1', 'B-2'] } , from: { code: 'B-1', k: 0.9 } },
       { code: 'B-4', specs: [s({ hands: 'L' })], kind: 'coord', name: T('Left 2', 'שמאל 2'), long: T('left hand, two octaves', 'יד שמאל, שתי אוקטבות'), brief: T(`${nm.en}: left hand, two octaves.`, `${nm.he}: יד שמאל, שתי אוקטבות.`), say: ['left', 'oct2'] , from: { code: 'B-2', k: 0.9 } },
+      // AUDIT-KEY-SESSION-FLOW #1 (owner 2026-11-29: "thirds one note at a time, no hands-together step"): each hand alone,
+      // then both together — the same order as the scale (A-1, A-2, A-3) — before the double notes / blocks and the speed
+      { code: 'B-HT', specs: [s({ hands: 'RL' })], kind: 'coord', name: T('Both', 'יחד'), long: T('both hands, two octaves', 'שתי ידיים, שתי אוקטבות'), brief: T(`${nm.en}, broken: both hands together, two octaves apart.`, `${nm.he}, שבורות: שתי ידיים יחד, בהפרש שתי אוקטבות.`), say: ['both', 'oct2'], after: 'B-4', from: { code: 'B-4', k: 0.9 } },
       { code: 'B-5', specs: [s({ kind: h.together, hands: 'R', octaves: 1 }), s({ kind: h.together, hands: 'L', octaves: 1 })], kind: 'coord', name: h.what === 'thirds' ? T('Double 3rds', 'טרצות כפולות') : T('Blocks', 'בלוקים'), long: h.togLong, brief: h.tog, say: [h.what === 'thirds' ? 'doubleThirds' : 'blockChords'] },
       { code: 'B-6', specs: [s({ hands: 'R' }), s({ hands: 'L' })], kind: 'speed', name: T('Speed', 'מהירות'), long: T('the speed', 'המהירות'), brief: T('The speed: two octaves, each hand. The tempo climbs.', 'המהירות: שתי אוקטבות, כל יד. הטמפו עולה.'), say: ['speed'], target: lvTarget ? Math.min(speedNps(tier), (lvTarget * 2) / 60) : speedNps(tier) },
     ],

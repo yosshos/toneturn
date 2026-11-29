@@ -68,7 +68,9 @@ export function genKeysRhythm(s: DrillSpec): Drill {
       const per = [2, 3, 4][op % 3];
       for (let b = 0; b < 16; b++) {
         n.add(b, 1, 'L', [b % 2 ? B + 7 : B], b % 4 === 0);
-        for (let i = 0; i < per; i++) n.add(b + i / per, 1 / per, 'R', [triadTone(T, b * per + i)], i === 0 && b % 4 === 0);
+        // AUDIT-KEY-SESSION-FLOW #4: the figure fits the subdivision - the 3-note cycle (1 3 5 8 3 5) in triplets, a
+        // 4-note one (1 3 5 8) in 8ths and 16ths; the 3-note cycle in 8ths / 16ths crossed the beat (a hemiola)
+        for (let i = 0; i < per; i++) n.add(b + i / per, 1 / per, 'R', [per === 3 ? triadTone(T, b * per + i) : deg(T, [0, 2, 4, 7][(b * per + i) % 4])], i === 0 && b % 4 === 0);
       }
       n.add(16, 2, 'L', [B]);
       n.add(16, 2, 'R', [T, deg(T, 2), deg(T, 4)]);

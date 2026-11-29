@@ -109,6 +109,14 @@ export function pianoCadenceFamily(): FamilyDef {
   // ii–V–I and the turnaround, the V in two hands, the I as the major variant (maj7♯11).
   add('Kenny Barron voicing on every minor 7th', 'הווייסינג של קני בארון על כל אקורד m7', [{ family: fam, kind: chartKind('set:m7-cycle', 'barron', 'whole'), hands: 'L', swing: true, tempo: 60 }]);
   add('Kenny Barron voicing · ii–V–I with the Barron on the ii', 'הווייסינג של קני בארון · ii–V–I עם בארון על ה־ii', SO_WHAT.map((c) => P(c, 'barron')));
+  // AUDIT-KEY-SESSION-FLOW #5 (owner 2026-11-29: "first any ii–V–I, then inversions, then slash chords"): the plain
+  // entry of the key session's harmony flow (keyIndex CAD_FLOW) - root-position triads, then root-position 7th chords,
+  // then both in inversions led smoothly - before the voicings above (shells, guide tones, rootless A / B …). Appended,
+  // so the level ids above stay as they are; the major and the minor form side by side (the row filter keeps one).
+  const S = (set: string, v: ChartVoicing, minor = false): SpecTemplate => ({ family: fam, kind: chartKind(`set:${set}`, v, 'whole'), hands: 'L', tempo: 60, ...(minor ? { minor: true } : {}) });
+  add('ii–V–I with triads, root position', 'ii–V–I במשולשים, מצב יסודי', [S('iivi-triads', 'root'), S('iivi-m-triads', 'root', true)], [60, 100]);
+  add('ii7–V7–Imaj7, root position', 'ii7–V7–IΔ7, מצב יסודי', [S('iivi-sevenths', 'root'), S('iivi-m-sevenths', 'root', true)], [60, 100]);
+  add('ii–V–I in inversions, smooth voice leading: triads, then 7th chords', 'ii–V–I בהיפוכים, הובלת קולות חלקה: משולשים, ואז ספטאקורדים', [S('iivi-triads', 'inv'), S('iivi-sevenths', 'inv'), S('iivi-m-triads', 'inv', true), S('iivi-m-sevenths', 'inv', true)], [60, 100]);
   return { id: fam, title: t('Cadence charts', 'דפי קדנצות'), style: 'jazz', levels };
 }
 

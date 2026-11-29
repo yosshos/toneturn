@@ -32,6 +32,10 @@ export const CADENCE_PLACEMENT: Record<string, number> = {
   'k-cadlib-24': 1860, // quartal (So What) ii–V–I · variation 2
   'k-cadlib-25': 1870, // Kenny Barron voicing on every m7
   'k-cadlib-26': 1880, // Kenny Barron voicing · ii–V–I
+  // AUDIT-KEY-SESSION-FLOW #5: the plain ii–V–I flow, appended to the family (ids stable) but placed before the voicings
+  'k-cadlib-27': 1150, // ii–V–I with triads, root position
+  'k-cadlib-28': 1190, // ii7–V7–Imaj7, root position
+  'k-cadlib-29': 1220, // ii–V–I in inversions, voice-led
   // bass (b-cadlib, the jazz track)
   'b-cadlib-1': 1150, // approach notes · ii–V family
   'b-cadlib-2': 1250, // approach notes · substitutes

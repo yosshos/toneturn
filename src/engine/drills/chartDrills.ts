@@ -18,7 +18,7 @@ import type { Hand } from './types';
 import { moved, nameInKey, refHome, transposeSymIn, type Home } from '../stdKey';
 import { cadenceById, cadencePlayText, cadenceTitle } from '../cadences';
 
-export type ChartVoicing = 'shell' | 'guide' | 'rootless-a' | 'rootless-b' | 'rootless' | 'close4' | 'drop2' | 'drop3' | 'open' | 'two-hand' | 'quartal' | 'upper' | 'block' | 'stride-single' | 'stride-octave' | 'stride-tenth' | 'stride-broken' | 'stride-walk' | 'walk-lh' | 'sowhat1' | 'sowhat2' | 'barron';
+export type ChartVoicing = 'shell' | 'guide' | 'rootless-a' | 'rootless-b' | 'rootless' | 'close4' | 'drop2' | 'drop3' | 'open' | 'two-hand' | 'quartal' | 'upper' | 'block' | 'stride-single' | 'stride-octave' | 'stride-tenth' | 'stride-broken' | 'stride-walk' | 'walk-lh' | 'sowhat1' | 'sowhat2' | 'barron' | 'root' | 'inv';
 export type CompRhythm = 'whole' | 'charleston' | 'reverse' | 'garland' | 'anticip' | 'four' | 'stride';
 export type ChartMode = 'comp' | 'improv';
 
@@ -50,6 +50,8 @@ export const VOICING_NAME: Record<ChartVoicing, Bi> = {
   sowhat1: { en: 'Quartal (So What), variation 1', he: 'קוורטלי (So What), גרסה 1' },
   sowhat2: { en: 'Quartal (So What), variation 2', he: 'קוורטלי (So What), גרסה 2' },
   barron: { en: 'Kenny Barron voicing', he: 'הווייסינג של קני בארון' },
+  root: { en: 'Root position (LH root, RH the chord)', he: 'מצב יסודי (שורש ביד שמאל, האקורד בימין)' },
+  inv: { en: 'Inversions, smooth voice leading (LH root)', he: 'היפוכים, הובלת קולות חלקה (שורש ביד שמאל)' },
 };
 export const RHYTHM_NAME: Record<CompRhythm, Bi> = {
   whole: { en: 'One per chord', he: 'אחד לכל אקורד' },
@@ -83,6 +85,12 @@ export const CHART_SETS: Record<string, ChartRef> = {
   // SPEC-JAZZ-NEIGHBOURS §4 (STYLE-SOUL §2.5, §6): the soul-jazz forms — the I7–IV7 vamp [C], the 12-bar blues with a
   // ii–V–I added in bars 4, 8, 10 and 12 ([V] Purcell; the bar-by-bar spelling [C]), the same with the ♭9 / ♯9 / ♭13 on
   // its dominants for drop 2 behind the organ ([V] Purcell), and the minor blues [C].
+  // AUDIT-KEY-SESSION-FLOW #5 (owner 2026-11-29): the plain ii–V–I before any jazz voicing - triads, then the 7th chords
+  'iivi-triads': { text: 'Dm G | C | Dm G | C', title: { en: 'ii–V–I with triads', he: 'ii–V–I במשולשים' }, bpm: 80, home: { key: 0 } },
+  'iivi-sevenths': { text: 'Dm7 G7 | Cmaj7 | Dm7 G7 | Cmaj7', title: { en: 'ii7–V7–Imaj7', he: 'ii7–V7–Imaj7' }, bpm: 80, home: { key: 0 } },
+  // the minor rows: ii°–V–i from harmonic minor (the V major), then iiø7–V7–im6 (the library's minor ii–V–i without its ♭9)
+  'iivi-m-triads': { text: 'Ddim G | Cm | Ddim G | Cm', title: { en: 'Minor ii°–V–i with triads', he: 'ii°–V–i מינורי במשולשים' }, bpm: 80, home: { key: 0, minor: true } },
+  'iivi-m-sevenths': { text: 'Dm7b5 G7 | Cm6 | Dm7b5 G7 | Cm6', title: { en: 'Minor iiø7–V7–im6', he: 'iiø7–V7–im6 מינורי' }, bpm: 80, home: { key: 0, minor: true } },
   'sj-vamp': { text: 'C7 | F7 | C7 | F7 | C7 | F7 | C7 | F7', title: { en: 'The I7–IV7 vamp', he: 'הוואמפ I7–IV7' }, bpm: 100, home: { key: 0 } },
   'sj-blues': { text: 'C7 | F7 | C7 | Gm7 C7 | F7 | F7 | C7 | Em7 A7 | Dm7 | G7 | C7 | Dm7 G7', title: { en: 'Soul-jazz blues (ii–V in bars 4, 8, 10, 12)', he: 'בלוז סול-ג׳אז (ii–V בתיבות 4, 8, 10, 12)' }, bpm: 100, home: { key: 0 } },
   'sj-blues-alt': { text: 'C7 | F7 | C7 | Gm7 C7b9 | F7 | F7 | C7 | Em7 A7#9 | Dm7 | G7b13 | C7 | Dm7 G7b9', title: { en: 'Soul-jazz blues, altered dominants', he: 'בלוז סול-ג׳אז, דומיננטים אלטרד' }, bpm: 100, home: { key: 0 } },
@@ -355,6 +363,16 @@ export function voice(c: ChartChordEv, v: ChartVoicing, prev: Voiced | null): Vo
       const cands = [base, base.map((m) => m - 12), base.map((m) => m + 12)].filter((x) => x[0] >= 40 && x[x.length - 1] <= 86);
       const pick = nearest(cands.length ? cands : [base], prev ? [...prev.lh, ...prev.rh] : null);
       return { lh: pick.slice(0, nL), rh: pick.slice(nL) };
+    }
+    case 'root':
+    case 'inv': {
+      // AUDIT-KEY-SESSION-FLOW #5: the plain forms - the chord's own tones (a triad stays a triad) close in the RH over its
+      // root in the LH: in root position, or (inv) the inversion nearest the previous chord (smooth voice leading)
+      const pcs = [...new Set(c.iv.filter((x) => x < 12))].sort((a, b) => a - b);
+      const lh = nearest([place(r, [0], 40), place(r, [0], 40).map((m) => m + 12)].filter((x) => x[0] <= 52), prev?.lh ?? null);
+      if (v === 'root') return { lh, rh: nearest(octaves(place(r, pcs, 57), 55, 79), prev?.rh ?? null) };
+      const inv = pcs.map((_, k) => place(r, [...pcs.slice(k), ...pcs.slice(0, k).map((x) => x + 12)], 57));
+      return { lh, rh: nearest(inv.flatMap((x) => octaves(x, 55, 79)), prev?.rh ?? null) };
     }
     case 'block': {
       // locked hands: a close 4-note chord in the RH with its top note doubled an octave lower in the LH

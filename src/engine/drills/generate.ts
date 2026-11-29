@@ -5381,6 +5381,20 @@ function leftHandOf(r: Drill, s: DrillSpec): Drill {
   return { ...r, spec: { ...r.spec, hands: 'L' }, itemId: itemIdOf(s), notes, title: { en: r.title.en + lh.en, he: r.title.he + lh.he }, goal: { ...r.goal, hands: false } };
 }
 
+/** A right-hand broken form played hands together (B-HT): the right hand as written, the left hand the same notes down
+ *  one octave per octave of range (as leftHandOf), in parallel; the hands graded together. */
+function bothHandsOf(r: Drill, s: DrillSpec): Drill {
+  const down = (s.octaves === 1 ? 1 : 2) * 12;
+  const lhNotes = r.notes.map((n) => {
+    const { finger: _f, ...rest } = n as typeof n & { finger?: number };
+    void _f;
+    return { ...rest, pitch: n.pitch - down, hand: 'L' as const };
+  });
+  const notes = [...r.notes, ...lhNotes].sort((a, b) => a.beat - b.beat || a.pitch - b.pitch);
+  const ht = { en: ' · hands together', he: ' · ידיים יחד' };
+  return { ...r, spec: { ...r.spec, hands: 'RL' }, itemId: itemIdOf(s), notes, title: { en: r.title.en + ht.en, he: r.title.he + ht.he }, goal: { ...r.goal, hands: true } };
+}
+
 function generateRaw(spec: DrillSpec): Drill {
   if (spec.family.startsWith('d-')) return generateDrums(spec);
   if (spec.family.startsWith('g-') || spec.family.startsWith('b-')) return generateGuitar(spec);
@@ -5404,6 +5418,9 @@ function generateRaw(spec: DrillSpec): Drill {
   // SPEC-KEY-SESSION-2 B-2, B-4: the harmonised ladder's broken forms in the left hand — the right hand's notes an octave
   // lower per octave of range (1 octave: C3–C4, 2 octaves: C2–C4), played by the left hand.
   if (s.family === 'k-sharm' && s.hands === 'L' && /^hl-(line|3b|3t|ta|tb|7a|7b|c4)$/.test(s.kind)) return leftHandOf(genHarmPiano({ ...s, hands: 'R' }), s);
+  // AUDIT-KEY-SESSION-FLOW #1 (owner 2026-11-29): the broken forms hands together (B-HT), the left hand an octave per
+  // octave of range below the right, in parallel (no catalogue level uses RL on these steps)
+  if (s.family === 'k-sharm' && s.hands === 'RL' && /^hl-(line|3b|ta|7a|c4)$/.test(s.kind)) return bothHandsOf(genHarmPiano({ ...s, hands: 'R' }), s);
   if (s.family === 'k-sharm') return genHarmPiano(s);
   if (s.family === 'k-indep') return genIndep(s);
   if (s.family === 'k-phrase') return genKeysPhrase(s);
