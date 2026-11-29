@@ -11,6 +11,7 @@ import { barLabel, chunkDrill, repFromTake } from '../engine/piece/toDrill';
 import type { PlayedNote, TakeMetrics } from '../engine/drills/types';
 import { withDiag } from '../engine/diagnose';
 import { shadowDiag } from './diagSite';
+import { defaultChannel } from '../engine/drills/channel';
 import { indexedKV, memoryKV, type KV } from '../storage/kv';
 import { localDay, type Settings } from '../storage/progress';
 import { DrillTake, MarkLegend } from './DrillTake';
@@ -294,7 +295,8 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes }: { settings: 
   const onTake = (m: TakeMetrics, played: PlayedNote[] = []) => {
     if (!task) return;
     // SPEC-DIAGNOSTIC-FEEDBACK Phase 1a (shadow): the chunk take's diagnosis on `m.diag` and a DiagTrace
-    const dg = drill ? shadowDiag({ site: 'piece', drill, m, played, clickBpm: task.tempo, timed: true }) : null;
+    // the chunk is read from its score (Pieces has no memory or by-ear presentation): the family's default channel
+    const dg = drill ? shadowDiag({ site: 'piece', drill, m, played, clickBpm: task.tempo, timed: true, channel: defaultChannel(drill, undefined) }) : null;
     if (drill) void recordTakeAnalysis(drill, m, task.tempo).then(() => refreshProfile()).catch(() => {});
     const res = repFromTake(p, task.from, m);
     const r = recordRep(plan, task, res, new Date());

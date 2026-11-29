@@ -7,7 +7,7 @@
 
 import type { Drill, DrillSpec, PlayedNote, Verdict } from '../drills/types';
 import { PHASE_1A, type CaseId, type DiagClass } from './cases';
-import { GATE, type D4In } from './gate';
+import { ASK_NEAR, GATE, type D4In } from './gate';
 import { lineFor, type Line } from './lines';
 import { matchNotes } from './notes';
 import { matchRhythm } from './rhythm';
@@ -91,8 +91,10 @@ export interface DiagResult {
   diag?: Diagnosis;
   wv?: Wv;
   wvN?: WvN;
-  /** The near miss's line (the calibration label question only; never shown as feedback). */
+  /** The near miss's line (the calibration label question only; never shown as feedback) and how far it fell short of
+   *  its failing gate (gate.ts shortfall). */
   nearLine?: Line;
+  nearShort?: number;
   /** The time spent (ms). */
   ms: number;
 }
@@ -148,10 +150,26 @@ function run(x: DiagInput, now: () => number, t0: number): Omit<DiagResult, 'ms'
       wv: { c: r.case, cls: r.cls, to, dI: r.dI, dC: 0, e: 0, conf: r.conf, shown: false, src: x.src },
     };
   }
-  if (n.near) return { wvN: { c: n.near.case, to: n.near.to, dI: n.near.dI, dC: n.near.dC, e: n.near.e, gate: n.near.gate }, ...(n.near.line ? { nearLine: lineFor(n.near.line) } : {}) };
+  if (n.near) return { wvN: { c: n.near.case, to: n.near.to, dI: n.near.dI, dC: n.near.dC, e: n.near.e, gate: n.near.gate }, nearShort: n.near.short, ...(n.near.line ? { nearLine: lineFor(n.near.line) } : {}) };
   if (now() - t0 > (x.capMs ?? GATE.CAP_MS)) return { wvN: { c: 'previous-item', to: x.drill.itemId, dI: n.dI ?? 1, dC: 1, e: 0, gate: 'timeout' } };
   return {};
 }
+
+/**
+ * The phase flag (coordinator M3): voids are live — void-class traces leave the session pool (cTraces) and the
+ * fingering evidence. Off in Phase 1a: nothing is voided yet, so every trace pools as before. Phase 1c turns it on.
+ */
+export const DIAG_VOID_LIVE = false;
+
+/** §9.3 + coordinator M5: is this take's diagnosis worth a calibration label? A gate pass, or a near miss within ASK_NEAR
+ *  of its failing gate (a distance gate). The caller adds: a calibration account, not hands-free, ≤ ASKS_PER_SESSION. */
+export function askWorthy(r: DiagResult | null | undefined): boolean {
+  if (!r) return false;
+  if (r.wv) return true;
+  return !!r.wvN && !!r.nearLine && (r.nearShort ?? Infinity) <= ASK_NEAR;
+}
+/** ⚙ At most this many label questions per session (coordinator M5c). */
+export const ASKS_PER_SESSION = 3;
 
 /** A take's diagnosis on its metrics (`m.diag`): shadow only — nothing reads it in Phase 1a. */
 export function withDiag<M extends object>(m: M, r: DiagResult | null | undefined): M & { diag?: Diagnosis } {

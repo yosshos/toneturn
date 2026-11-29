@@ -11,7 +11,7 @@ import { generate, itemIdOf, keyName, mod, scaleTypeOf } from '../drills/generat
 import type { Drill, DrillSpec, PlayedNote, ScaleType } from '../drills/types';
 import { cellKeyOfId } from '../fingering/cell';
 import { detectable, type CaseId, type DiagClass } from './cases';
-import { d4Class, firstFail, g9Class, GATE, PRIOR, type D4In, type GateId } from './gate';
+import { d4Class, firstFail, g9Class, GATE, PRIOR, shortfall, type D4In, type GateId } from './gate';
 import type { Apart, BlockWhat, KindName, LineParams } from './lines';
 
 // ───────────────────────────── clusters and the cost ─────────────────────────────
@@ -437,6 +437,8 @@ export interface CandCtx {
   rotationKey?: number | null;
   /** Pitch classes of the played notes (the key candidates' histogram). */
   playedPcs: number[];
+  /** §3.5: past the hard cap — stop generating (the caller logs a timeout). */
+  late?: () => boolean;
 }
 
 /** §3.2: the aligned candidates, in priority order, de-duplicated by content and capped at 24. */
@@ -445,6 +447,7 @@ export function candidates(I: DrillSpec, Id: Drill, ctx: CandCtx, cap = 24): Can
   const seen = new Map<string, Cand>();
   const iHash = contentHash(Id);
   const push = (s: DrillSpec, info: { case: CaseId; base: DiagClass | 'cond'; line: LineParams; prior: number }, prev = false) => {
+    if (ctx.late?.()) return;
     const d = gen(s);
     if (!d) return;
     const h = contentHash(d);
@@ -617,6 +620,8 @@ export interface NoteNear {
   dC: number;
   e: number;
   gate: GateId;
+  /** How far it fell short of that gate (gate.ts shortfall; Infinity for G1 / G6 / G7 / the cap). */
+  short: number;
 }
 export interface NoteOut {
   fire?: NoteFire;
@@ -649,6 +654,9 @@ export function matchNotes(x: NoteIn): NoteOut {
   const P = pc0.cl;
   const cost = x.src === 'mic' ? micCost : clusterCost;
   if (!E.length || !P.length || E.length > 300 || P.length > 300) return { candidates: 0 };
+  const late = () => !!x.now && x.deadline !== undefined && x.now() > x.deadline;
+  const timeout = (c: CaseId, to: string, dI: number): NoteOut => ({ candidates: 0, near: { case: c, to, dI: r3(dI), dC: 1, e: 0, gate: 'timeout', short: Infinity } });
+  if (late()) return timeout('previous-item', x.drill.itemId, 1);
   const aI = align(E, P, cost);
   const dI = aI.D;
   if (!noteMatcherScope(I)) return { aI, dI, candidates: 0 };
@@ -656,7 +664,6 @@ export function matchNotes(x: NoteIn): NoteOut {
   const micOk = x.src !== 'mic' || (x.timed && (x.heard ?? 0) >= GATE.G7_HEARD);
   const ht = I.hands === 'RL';
   const notes = x.played.length;
-  const late = () => !!x.now && x.deadline !== undefined && x.now() > x.deadline;
   type Scored = { c: Cand; a: Alignment; e: number; rank: number };
   const scored: Scored[] = [];
   // pre-cap: up only and the pitch-class rule
@@ -679,9 +686,10 @@ export function matchNotes(x: NoteIn): NoteOut {
     const line: LineParams = sib.case === 'mode' ? { case: 'mode', played: keyRef(I.key, minorOf(sib.spec)), intended: keyRef(I.key, minorOf(I)) } : { case: 'scale-type', played: r.played!, type: scaleTypeOf(I), has: r.has! };
     scored.push({ c: { spec: sib.spec, drill: d, clusters: S, case: sib.case, base: 'graded', line, prior: PRIOR.otherType, hash: contentHash(d), axes: 1, pre: 'pc' }, a, e, rank: a.D + PRIOR.otherType });
   }
-  const cs = candidates(I, x.drill, { prevSpec: x.prevSpec, rotationKey: x.rotationKey, playedPcs: x.played.map((p) => p.pitch) });
+  const cs = candidates(I, x.drill, { prevSpec: x.prevSpec, rotationKey: x.rotationKey, playedPcs: x.played.map((p) => p.pitch), late });
+  if (late()) return { ...timeout(cs[0]?.case ?? 'previous-item', cs[0]?.drill?.itemId ?? x.drill.itemId, dI), aI, dI, candidates: cs.length };
   for (const c of cs) {
-    if (late()) return { aI, dI, candidates: cs.length, near: { case: c.case, to: c.drill?.itemId ?? '', dI: r3(dI), dC: 1, e: 0, gate: 'timeout' } };
+    if (late()) return { ...timeout(c.case, c.drill?.itemId ?? '', dI), aI, dI, candidates: cs.length };
     const e = eOf(x.drill, E, c.hash, c.clusters);
     // indistinguishable by the notes in order (a rhythm variant, a spec the generator ignores)
     if (e < 0.05) continue;
@@ -697,7 +705,7 @@ export function matchNotes(x: NoteIn): NoteOut {
   const pre = best.c.pre;
   // the pitch-class rule decides on its own fit; up only adds "covers ≥ 90 % of the ascent and ends there"
   const upOk = pre !== 'up' || (best.a.coverage >= 0.9 && P.length <= best.c.clusters.length + 1);
-  const gate = firstFail({
+  const gin = {
     verdict: x.verdict,
     dI,
     dC: best.a.D,
@@ -707,11 +715,12 @@ export function matchNotes(x: NoteIn): NoteOut {
     rankOther: pre === 'pc' ? Infinity : (other?.rank ?? Infinity),
     notes,
     detectable: det.ok && micOk,
-  });
+  };
+  const gate = firstFail(gin);
   const to = best.c.drill?.itemId ?? `${x.drill.itemId}~up`;
   if (gate !== 'none') {
     // a near miss: the take sat closer to a candidate than to the intended item
-    if (x.verdict === 'not' && best.a.D < dI) return { aI, dI, candidates: cs.length, near: { case: best.c.case, line: best.c.line, to, dI: r3(dI), dC: r3(best.a.D), e: r3(best.e), gate } };
+    if (x.verdict === 'not' && best.a.D < dI) return { aI, dI, candidates: cs.length, near: { case: best.c.case, line: best.c.line, to, dI: r3(dI), dC: r3(best.a.D), e: r3(best.e), gate, short: shortfall(gin, gate) } };
     return { aI, dI, candidates: cs.length };
   }
   // the class: the table, the V* conditions, then G9 and D4
@@ -729,6 +738,8 @@ export function matchNotes(x: NoteIn): NoteOut {
     else cls = 'graded';
   } else cls = best.c.base;
   cls = d4Class(best.c.case, g9Class(cls, best.e), x.d4);
+  // §3.5: a fire computed past the hard cap is dropped (logged as a timeout)
+  if (late()) return { ...timeout(best.c.case, to, dI), aI, dI, candidates: cs.length };
   const conf = Math.max(0, Math.min(1, (dI - best.a.D) / Math.max(best.e, 1e-6)));
   return {
     aI,

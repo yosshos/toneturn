@@ -153,6 +153,8 @@ describe('fingerEvidence (§2.3, §3.1)', () => {
     expect(evidenceEligible({ ...base, kind: 'slow' })).toBe(false);
     expect(evidenceEligible({ ...base, fs: undefined })).toBe(false);
     expect(evidenceEligible({ ...base, v: 3 })).toBe(false);
+    // SPEC-DIAGNOSTIC-FEEDBACK §8 (review M2): a v5 trace (the diagnosis on it) is still evidence
+    expect(evidenceEligible({ ...base, v: 5, wvN: { c: 'key', to: 'x', dI: 0.4, dC: 0.3, e: 0.4, gate: 'G2' } })).toBe(true);
     // failed takes only when timing-only
     expect(evidenceEligible({ ...base, verdict: 'not' })).toBe(false);
     expect(evidenceEligible({ ...base, verdict: 'not', to: true })).toBe(true);

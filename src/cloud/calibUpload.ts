@@ -18,6 +18,8 @@ const sentAt = (): string => {
     return '';
   }
 };
+/** The upload watermark: traces at or before it are never sent (a late-recorded trace is re-stamped past it). */
+export const calibSentAt = (): string => sentAt();
 const markSent = (at: string) => {
   try {
     localStorage.setItem(SENT_KEY, at);

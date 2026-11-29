@@ -91,9 +91,8 @@ export function detectable(c: CaseId, src: 'midi' | 'mic', ht: boolean): { ok: b
   const r = caseRow(c);
   const d = src === 'midi' ? r.midi : r.mic;
   if (d === 'no' || d === 'na') return { ok: false, shadowOnly: false };
-  // §3.2 piano mic: parallel octaves are ✗ — a hands-together take is one pitch class stream on the mic, so the hand
-  // cases that rest on hearing a second part (hands-missing / hands-extra) are already ✗ above; HT contrary and apart
-  // run in shadow only; every other mic case is live only on a one-hand item ("single-hand cases are enabled").
-  if (src === 'mic' && ht) return { ok: true, shadowOnly: true };
+  // §3.2 piano mic: single-hand cases are enabled; hands together, contrary and apart (micHtShadow) run in shadow only,
+  // and everything else is ✗ — parallel octaves sound as one pitch-class stream, so no other HT case can be told
+  if (src === 'mic' && ht) return r.micHtShadow ? { ok: true, shadowOnly: true } : { ok: false, shadowOnly: false };
   return { ok: true, shadowOnly: src === 'mic' && d === 'partial' };
 }

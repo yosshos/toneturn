@@ -82,7 +82,7 @@ export function withDiagTrace<T extends TakeTrace>(t: T, r: Pick<DiagResult, 'wv
   return { ...t, v: 5, ...(r.wv ? { wv: r.wv } : {}), ...(r.wvN ? { wvN: r.wvN } : {}) };
 }
 
-/** §5.3: a void-class diagnosis keeps the trace out of the session pool (cTraces) and the fingering evidence. */
+/** §5.3: a void-class diagnosis (the pools leave it out once voids are live: ui/diagPolicy.ts poolable). */
 export const voidClass = (t: Pick<TakeTrace, 'wv'> | null | undefined): boolean => t?.wv?.cls === 'void';
 
 /** §8 / §5.3: the diagnosis record of a take with no take trace (a voice take; the level test, Licks, Encore, Pieces). */

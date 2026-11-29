@@ -577,6 +577,7 @@ wvN?: { c: CaseId; to: string; dI: number; dC: number; e: number; gate: string; 
 ```
 
 - Void traces stay out of the tendency pool and the fingering evidence. Mic keys traces keep `nc`.
+- (Phase 1a build note) `DiagTrace` records stay on the device; they reach the calibration counts (§9) only through the trace export, not the calibration upload.
 - Repeated wrong variants add `play:<family>` entries to the confusion map (`perform:` is taken, `content/units.ts:3`). They feed Insights and an A/B pair drill.
 
 ## 9. Calibration and going live
@@ -590,7 +591,7 @@ wvN?: { c: CaseId; to: string; dI: number; dC: number; e: number; gate: string; 
    - a slide from 16ths to triplets;
    - a missed turn.
 2. **The scripted set:** ≥ 20 takes per P1 variant (MIDI, plus the mic where enabled) and deliberate struggle takes.
-3. **Labels:** a one-tap label on each shadow fire and near-miss on the calibration accounts (the `fgAsk` pattern), stored in `wv.label` / `wvN.label`.
+3. **Labels:** a one-tap label on each shadow fire and near-miss on the calibration accounts (the `fgAsk` pattern), stored in `wv.label` / `wvN.label`. (Phase 1a build note: labels on `DiagTrace` records reach the counts only via the trace export.)
 4. **Counting:**
    - n = labelled failed takes on which the case was a candidate. Non-fires count in n without a label.
    - 0 false voids gives a 95 % upper bound of 3/n, so ≤ 0.5 % needs n ≥ 600. One false void needs n ≈ 950.

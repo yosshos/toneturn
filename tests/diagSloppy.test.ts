@@ -1,11 +1,12 @@
 // SPEC-DIAGNOSTIC-FEEDBACK §10 diag-sloppy: random and systematic sibling-like slips (§9.1) on every technique kind of
 // the phase-1 matcher × 3 keys × hands — sloppy takes of the intended item itself, with the previous stage's item as the
-// previous item (its prior on) — fire a diagnosis on ≤ 0.5 % of failed takes and a void-class one on ≤ 0.1 %.
+// previous item (its prior on) — fire a diagnosis on ≤ 0.5 % of failed takes and a void-class one on ≤ 0.1 %; the
+// calibration label would be asked on ≤ 5 % of them.
 
 import { describe, expect, it } from 'vitest';
 import { generate } from '../src/engine/drills/generate';
 import type { DrillSpec } from '../src/engine/drills/types';
-import { diagnose } from '../src/engine/diagnose';
+import { askWorthy, diagnose } from '../src/engine/diagnose';
 import { sloppy, SLIPS, verdictOf } from './diagGen';
 
 const KINDS: Partial<DrillSpec>[] = [
@@ -29,6 +30,7 @@ describe('diag-sloppy', () => {
     let n = 0;
     let fires = 0;
     let voids = 0;
+    let asks = 0;
     const by: Record<string, number> = {};
     for (const k of KINDS)
       for (const key of [0, 9, 3])
@@ -45,6 +47,8 @@ describe('diag-sloppy', () => {
                 if (m.verdict !== 'not') continue;
                 n++;
                 const r = diagnose({ capMs: Infinity, site: 'drill', drill: d, played: p, verdict: m.verdict, src: 'midi', clickBpm: 72, timed: true, prevSpec });
+                // the calibration label (coordinator M5b): fires, and near misses close to their gate
+                if (askWorthy(r)) asks++;
                 if (!r.diag) continue;
                 fires++;
                 if (r.diag.cls === 'void') voids++;
@@ -54,5 +58,7 @@ describe('diag-sloppy', () => {
     expect(n).toBeGreaterThan(800);
     expect(fires / n, JSON.stringify(by)).toBeLessThanOrEqual(0.005);
     expect(voids / n, JSON.stringify(by)).toBeLessThanOrEqual(0.001);
+    // label questions on sloppy takes: about 1 in 20 failed takes or fewer
+    expect(asks / n).toBeLessThanOrEqual(0.05);
   });
 });

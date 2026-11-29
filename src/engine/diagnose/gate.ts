@@ -2,6 +2,7 @@
 // the calibration data); the per-case thresholds scale with e, the distance between the intended drill and the
 // candidate. The priors (G8) only rank: they act in G5's margin, never in G2 / G3. Pure.
 
+import { D4_EAR_FAMILIES, READ_FAMILIES as D4_READ_FAMILIES } from '../drills/channel';
 import type { CaseId, DiagClass } from './cases';
 
 /** ⚙ The gate constants (§3.4). */
@@ -67,12 +68,32 @@ export function firstFail(g: GateIn): GateId {
   return 'none';
 }
 
+/**
+ * How far a candidate fell short of the gate it failed (in that gate's own units: D, coverage or margin); Infinity for
+ * the gates that are not a distance (G1, G6, G7, the cap). The calibration label asks about a near miss only within
+ * ASK_NEAR of its gate (Phase 1a, coordinator M5).
+ */
+export function shortfall(g: GateIn, gate: GateId): number {
+  switch (gate) {
+    case 'G2':
+      return g.dC - Math.min(GATE.G2_ABS, GATE.G2_E * g.e);
+    case 'G3':
+      return Math.max(GATE.G3_E * g.e - g.dI, GATE.G3_GAP * g.e - (g.dI - g.dC));
+    case 'G4':
+      return GATE.G4 - g.coverage;
+    case 'G5':
+      return Math.max(GATE.G5_ABS, GATE.G5_E * g.e) - (g.rankOther - g.rankC);
+    default:
+      return Infinity;
+  }
+}
+/** ⚙ A near miss within this of its failing gate is asked about on a calibration account (target: ≤ 1 in 20 failed takes). */
+export const ASK_NEAR = 0.03;
+
 // ───────────────────────────── D4: measured channels never void ─────────────────────────────
 
-/** The real ear families (channel.ts EAR_FAMILIES) plus d-ear, named explicitly (§2 D4). */
-export const D4_EAR_FAMILIES = new Set(['k-ear', 'k-phrase', 'g-ear', 'g-phrase', 'b-ear', 'b-phrase', 'd-ear']);
-/** channel.ts READ_FAMILIES. */
-export const D4_READ_FAMILIES = new Set(['k-read', 'g-reading', 'b-read', 'b-posread', 'b-up-read', 'd-read']);
+/** channel.ts: the ear families plus d-ear (§2 D4), and the reading families. */
+export { D4_EAR_FAMILIES, READ_FAMILIES as D4_READ_FAMILIES } from '../drills/channel';
 
 export interface D4In {
   family: string;

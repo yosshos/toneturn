@@ -3,7 +3,8 @@
 // scale and on an HT arpeggio (motion included, S7), the one-hand cases on a one-hand item.
 
 import { describe, expect, it } from 'vitest';
-import { generate } from '../src/engine/drills/generate';
+import { generate, rhBase } from '../src/engine/drills/generate';
+import type { PlayedNote } from '../src/engine/drills/types';
 import type { DrillSpec } from '../src/engine/drills/types';
 import { diagnose, type CaseId } from '../src/engine/diagnose';
 import { align, candidates, expClusters } from '../src/engine/diagnose/notes';
@@ -95,5 +96,48 @@ describe('diag-hit', () => {
     expect(rh.diag?.case).toBe('scale-type');
     expect(rh.diag?.cls).toBe('graded');
     expect(rh.diag?.line.en).toBe('You played G. Harmonic minor has G♯.');
+  });
+});
+
+/** A hand-written take (not from the matcher's own generator call): a list of steps, each the pitches played together. */
+function written(steps: number[][], bpm = 80): PlayedNote[] {
+  const ms = 60000 / bpm / 2;
+  return steps.flatMap((ps, i) => ps.map((pitch) => ({ pitch, on: i * ms + ((i * 7) % 5) - 2, off: i * ms + ms * 0.8, vel: 70 })));
+}
+const MAJ = [0, 2, 4, 5, 7, 9, 11];
+const deg = (tonic: number, k: number) => tonic + 12 * Math.floor(k / 7) + MAJ[((k % 7) + 7) % 7];
+const upDown = (n: number) => [...Array.from({ length: n + 1 }, (_, k) => k), ...Array.from({ length: n }, (_, k) => n - 1 - k)];
+
+describe('diag-hit, hand-written deltas (beyond candidates())', () => {
+  const t = rhBase(9);
+  const run = (I: DrillSpec, p: PlayedNote[], prev: DrillSpec | null = null) => {
+    const d = generate(I);
+    const m = verdictOf(d, 80, p);
+    expect(m.verdict).toBe('not');
+    return diagnose({ capMs: Infinity, site: 'drill', drill: d, played: p, verdict: m.verdict, src: 'midi', clickBpm: 80, timed: true, prevSpec: prev });
+  };
+  it('contrary written out by hand for a parallel HT octave: motion', () => {
+    const p = written(upDown(7).map((k) => [...new Set([deg(t, k), deg(t, -k)])]));
+    expect(run({ family: 'scales', kind: 'scale', key: 9, hands: 'RL', octaves: 1 }, p).diag?.case).toBe('motion');
+  });
+  it('the right hand alone, by hand, for HT: hands-missing', () => {
+    const p = written(upDown(7).map((k) => [deg(t, k)]));
+    expect(run({ family: 'scales', kind: 'scale', key: 9, hands: 'RL', octaves: 1 }, p).diag?.case).toBe('hands-missing');
+  });
+  it('two octaves by hand for one: octaves-more', () => {
+    const p = written(upDown(14).map((k) => [deg(t, k)]));
+    expect(run({ family: 'scales', kind: 'scale', key: 9, hands: 'R', octaves: 1 }, p).diag?.case).toBe('octaves-more');
+  });
+  it('E major by hand for A major (one hand, 2 octaves): key', () => {
+    const e = rhBase(4);
+    const p = written(upDown(14).map((k) => [deg(e, k)]));
+    expect(run({ family: 'scales', kind: 'scale', key: 9, hands: 'R', octaves: 2 }, p).diag?.case).toBe('key');
+  });
+  it('an arpeggio previous item two axes away (RH, minor) played for the HT 2-octave major arpeggio: previous-item', () => {
+    // (a 1-octave arpeggio has 7 notes, below G6's 8: the previous item here keeps two octaves)
+    const prev = { family: 'arpeggios', kind: 'arp-triad', key: 0, hands: 'R', octaves: 2, minor: true } as DrillSpec;
+    const r = run({ family: 'arpeggios', kind: 'arp-triad', key: 0, hands: 'RL', octaves: 2 }, precise(generate(prev), 80, { jitter: 15 }), prev);
+    expect(r.diag?.case).toBe('previous-item');
+    expect(r.diag?.cls).toBe('void');
   });
 });
