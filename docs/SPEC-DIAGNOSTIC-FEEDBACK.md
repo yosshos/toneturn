@@ -1,6 +1,6 @@
-# Diagnostic feedback: say what was played, point to what was asked (v11.1, 2026-11-29)
+# Diagnostic feedback: say what was played, point to what was asked (v12.4, 2026-11-29)
 
-**Status.** v11 resolves review round 10 (docs/REVIEW-DIAGNOSTIC-round10.md, NOT CLEAN: 1 substantive issue (the click tempo in `done()`) and 7 minor notes). Citations are re-anchored to `redesign-v2` HEAD **f8ea1770**, after the Progress-data merge and 0.147.0 (Phase 0) landed. Review round 11 was **CLEAN** (docs/REVIEW-DIAGNOSTIC-round11.md); v11.1 folds in its 7 minor notes with no new round. No code is written.
+**Status.** **v12.4 (2026-11-29).** It adds the owner's exact-match fast path (§5.5, Phase 1b′). Review round 15 was **CLEAN** (docs/REVIEW-DIAGNOSTIC-round15.md), and its 6 minor notes are folded in. **HEAD: `redesign-v2` 061d9acc.** §5.5 and every v12.x row cite that HEAD. Older file:line citations elsewhere date from the reviews that checked them (§1 is pre-Phase 0, the rest f8ea1770). They name their symbol, and `src/ui/Drills.tsx` has since moved by about 150–280 lines with Phase 1a, so a builder locates them by name. The body through v11.1 was CLEAN in review round 11. No code is written.
 
 ## 0. Summary and decisions
 
@@ -33,6 +33,7 @@
 | V13 | **Phase 1c (void and credit live) waits for SPEC-HOLISTIC-2 step 1 in the app** and for a HOLISTIC-2 version with the §5.4 amendment and its harness rows. | §11 |
 | V14 | **Owner, decided 2026-11-29:** (1) swing played straight, and the drum groove row, are graded + line; (2) lines go live before voids, with a precision criterion; (3) chroma capture comes later, only if the data show mic practice is common. Hebrew "shell" = "שלד" (the app's term). | §12 |
 | V15 | **Voids earn no XP (coordinator, rounds 8 and 9).** **The void handler itself** writes no result row, no XP and no take counts. It records only local marks: sounding, looked, the void counter and cap, and a `sideLog` entry on a clean re-grade of the identified item. **Time-based accounting is unchanged by diagnosis** (option a): the practice clock (`storage/practice.ts` → `markPracticeDay`, Momentum), the workout live-block credit (`flushLive`) and the Pieces wall clock keep counting the time spent in voided takes, because that is real practice (the time-first session; the no-discouraging-zeros rule). So they may mark a practice day. | §5.3 |
+| V16 | **The exact-match fast path (owner, 2026-11-29).** When a failed take re-grades **clean and exact** against exactly one catalogue sibling, nothing needs inferring: grading the notes against a known drill is deterministic. **Register is not hand**, so octave-transposition siblings are excluded. So the line is shown at once, with no shadow phase, labels or Line-stage criteria. For a void-class case, the intended take is not recorded as a failure (a minimal void), and the sibling gets its `sideLog` credit. The matcher path for imperfect takes is unchanged. | §5.5 |
 
 ## 1. Root cause (code audit)
 
@@ -289,17 +290,17 @@ The other matchers use their §3.3 fits plus G1, G6, G7, with the untested axis 
 
 **R3. Sounding.**
 - A void sounds the intended cell and exercise.
-- **A gate pass also sounds `toCell` and c\*'s exercise**, but only from Phase 1c and only for a case that has reached the void stage (below). Before that, `toCell` goes to the trace only.
+- **A gate pass also sounds `toCell` and c\*'s exercise**, but only from Phase 1c and only for a case that has reached the void stage (below). Before that, `toCell` goes to the trace only, **except on the exact-match fast path (§5.5), which sounds `toCell` from Phase 1b′**.
 - If a due check of either cell is **still pending** (offered and not yet taken), it becomes a `void` skip (§5.4), one per cell.
 - **Phases (minor note 2).**
-  - **Phase 1b:** a gate pass marks **only the intended cell**: a graded + line take already writes it through `recordDrill` (`last`), so `store.markSound` is not needed in 1b. `toCell` goes to the trace (`wv.to`) only, because at the line stage up to 10 % of fires may be false, and `fgDay.sounded` already feeds `interimCold` (`fingering/cold.ts:22`, `Drills.tsx:1891`). Nothing can be spent in 1b: due checks do not exist before H2 step 1.
+  - **Phase 1b:** a matcher-path gate pass marks **only the intended cell** (the fast path, §5.5, also sounds `toCell` from 1b′, through `store.markSound`): a graded + line take already writes it through `recordDrill` (`last`), so `store.markSound` is not needed in 1b. `toCell` goes to the trace (`wv.to`) only, because at the line stage up to 10 % of fires may be false, and `fgDay.sounded` already feeds `interimCold` (`fingering/cold.ts:22`, `Drills.tsx:1891`). Nothing can be spent in 1b: due checks do not exist before H2 step 1.
   - **From Phase 1c:** a case at the void stage's criteria (§9: false-fire bound ≤ 0.5 %, precision ≥ 90 %), whether void or graded + line, sounds `toCell` through a new `store.markSound(itemIds, at)`. It sets `lastSoundAt` (max) on existing item states of `toCell`, updates `local.current`, and sets `fgDay.sounded`; it never writes `lookedAt`. That sounding spends `toCell`'s pending due check. A case still at the line stage writes `toCell` to the trace only.
 
 **R4. Graded + line.** Graded like any failed take.
 
 **R5. Neutrality.** `analyzeTake` output is unchanged by diagnosis. **A void earns no XP and writes no result** (V15, §5.3).
 
-**R6. Credit to the identified item (V4).** Phase 1c only, after HOLISTIC-2 step 1. Applies to a void whose `to` item has an `ItemState`.
+**R6. Credit to the identified item (V4).** Phase 1c, after HOLISTIC-2 step 1, **except for the exact-match fast path, which writes the `sideLog` entry from Phase 1b′ (§5.5)**. Applies to a void whose `to` item has an `ItemState`.
 - **(a) Re-grade.** `per` is the run-time note value: `ksPlay.per` in the key session, otherwise `notesPerBeat(takeDrill)` of the intended item. Let **`playedBpm = clickBpm`** (§3.1): `ksPlay.bpm` in the key session, otherwise `m.bpm` of a timed take. That is the run-time click tempo; `analyzeTake` returns the bpm it was given (`analyze.ts:1219`), but the key-session call site overwrites `m.bpm` (`Drills.tsx:2332`). It is never taken from `done()`'s overwritten `m.bpm`. Free-stage takes are not credited at all (R6 i). Let **`notes`** be the take's `PlayedNote[]`. The take is re-graded as `analyzeTake(subDrill(sibling, per), playedBpm, notes)` (`analyze.ts:522`). The tempo is then converted to the **sibling's own units**: `wholeBpm(playedBpm · per / notesPerBeat(sibling), target)` (`ladder.ts:61`, `analyze.ts` `notesPerBeat`). One formula covers both paths.
 - **(b) A separate `sideLog`, clean entries only (N3).**
   - An entry `{ at, bpm, v: 'clean' }` is appended to the new field `ItemState.sideLog` **only when the re-grade's verdict is `clean`**, with the tempo in the sibling's units, and never on a take played after "Slower": the take's tempo below 0.99 × the **intended** item's `goalBpm`, compared in the intended item's units (the tempo the take was offered at), as `applyTake`'s `slower`. An `almost` or `not` re-grade writes nothing; it is kept in the trace only (`wv.credited`).
@@ -421,6 +422,158 @@ The drum void (`DrillTake.tsx:1265`) is not a model: it records no sounding mark
    **Targets:** the primary honesty target at the sweep's worst point and H19's day-picker bounds hold with the void-picker and with credit on. The honest-confusion learner's days per tier are reported.
 
 **The build dependency (V13).** The app has no skip log, due-check offering, `ev.cold` (`rating.ts:42`) or `lastSound` today; only `interimCold`. Phase 1c waits for H2 step 1 and for a HOLISTIC-2 version carrying items 1–7.
+
+### 5.5 The exact-match fast path (owner, 2026-11-29; Phase 1b′)
+
+**Why.** The calibration pipeline (shadow, labels, Line-stage criteria, §9) exists because the matcher *infers* intent from an imperfect take. When the take's **notes** match a catalogue sibling exactly and the real grader passes them, nothing about the notes is inferred: grading against a known drill is deterministic.
+
+**What stays uncertain.** MIDI and the mic cannot tell which hand played (round 12 S1), and the register can be wrong. So the fast path excludes every case that only register decides (F8).
+
+**Definition.** A take is a fast-path take only if F1–F10 all hold:
+- **(F1) It fails** the intended drill: verdict `not` (G1).
+- **(F2) Exactly one sibling re-grades clean.** `analyzeTake(subDrill(sibling, per), clickBpm, notes, cal, opts)` gives `clean` for exactly one drill in the F3-filtered, de-duplicated candidate set (§3.2: content hash, family-existing siblings, cap 24). `clickBpm` and `per` follow R6(a) (`clickBpmOf`, `src/engine/diagnose/index.ts:114`), and "Slower" is judged in the intended item's units.
+  - **`opts` (minor 2).** `DrillTake` grades with `pedal`, `softPedal` and RMS `frames` (`DrillTake.tsx:974-983`, `:1306`), but `onDone` passes only `{t, hz}` frames. 1b′ plumbs `pedal`, `softPedal` and the RMS frames into `done()` beside the notes.
+  - **Until then,** the re-grade runs without them, and any sibling whose goal needs them is skipped: pedal drills, soft pedal, and mic touch / dynamics goals.
+- **(F3) A correctness gate, pinned, never raised (round 12 S2).** Only candidates with alignment distance `D(c) ≤ 0.15` are re-graded, and uniqueness in F2 is defined over this set on purpose.
+  - It is not a cost knob. A clean re-grade can occur at D 0.46: chord-set siblings absorb the other hand's notes.
+  - A test pins the value (`diag-fast-path` row k).
+- **(F4) Exactness (round 12 S2), computed from the re-grade itself (round 13 minor 5).** In the re-grade's `TakeMetrics.perNote`, every matched `played` note is the exact pitch, and each played note object is used once (unison twins aside). Every played note inside `analyzeTake`'s window `[−1, beats + 1]` beats is used. In other words, every played onset in the window matches **exactly one** expected note of the sibling:
+  - no chord-set absorption (the `hl-tb` / `hl-7b` block forms take any allowed-pitch-class note into a chord, `analyze.ts:196-201`), and no extras;
+  - the count of played notes in the window equals the sibling's distinct expected notes, allowing for unison twins (the contrary start).
+- **(F5) The take ends (round 13 minor 6).** There are no played onsets later than the sibling's **last expected onset + ½ beat**, measured at `clickBpm` in `subDrill(sibling, per)` beats. Onsets before −1 beat (count-in noodling, which `analyzeTake` ignores) do not block the fast path. `analyzeTake` ignores notes after `beats + 1` (`analyze.ts:159`), so "clean" alone does not mean the take ended.
+- **(F6) Real siblings only.**
+  - **(a)** The pre-cap rules are not drills, so they are never fast-path candidates (round 12 S4): up only, and the pitch-class siblings (same-tonic `mode` / `scale-type`, `pcSiblings`).
+  - **(b)** The matcher's indistinguishable skip `e < 0.05` (`notes.ts:695`) applies too (minor 3). A sibling whose notes in order are indistinguishable from the intended item (a rhythm variant, or a spec field the generator ignores) can re-grade clean without telling anything apart, and its line would fall back to a meaningless label (`prevLabel`).
+  - **(c)** Two or more clean siblings: no fast path; the take falls back to the matcher path.
+- **(F7) Mic (minor 1).** Only cases with `detectable(case, 'mic', ht).ok && !shadowOnly` (`cases.ts:96-97`), with the heard share ≥ 60 %. That excludes HT contrary / apart (shadow-only), `hands-missing`, `hands-extra`, `broken-block` and parallel octaves. **Score-informed mic takes are excluded entirely (round 13 minor 7).** For chord drills (`chordId`, e.g. `hl-tb` / `hl-7b`), the mic notes come from `scoreInformedNotes(intended drill, …)` (`DrillTake.tsx:1077`, `:1299-1301`; `pianoMic.ts:43-86`), at the intended octave and attack times. So those notes are conditioned on the intended item, and nothing about them is deterministic.
+- **(F8) Register is not hand (round 12 S1).** **No fast path** (no void, no credit, no live line) when the sibling's notes equal an **octave transposition of a part of the intended drill**: either hand's part, or both hands, shifted by ±12 or ±24 semitones. That covers:
+  - **`hands-other`** (the L sibling is the R content one or two octaves down, `generate.ts:576`, `:623`, `:773`), so a right hand played an octave low cannot void or credit the left-hand item;
+  - **`hands-missing` / `hands-extra` takes that register alone decides** (e.g. `hl-3t` RL with both hands an octave low matches the L-only sibling).
+
+  - **(round 13 S2) the intended item with one hand's part shifted by ±12 / ±24 and the other unchanged.** The test uses **the one register comparison** of this section (round 15 minor 2): (beat, pitch) **multisets**, hand labels ignored as `analyzeTake` does, in the re-grade's units (`subDrill(x, per)` for every drill compared). F8, F8′'s exception, the previous-item register test and the identical-content check all use it. This covers tenths ↔ thirds (R −12, or L +12) and F♯ sixths (R −24) (`generate.ts:588-599`). It matches the repo's own `hand-octave` slip model (`tests/diagGen.ts:40`, `:80`), which treats one hand an octave off as a sloppy take of the **intended** item.
+- **(F8′) A hand change on a single-hand sibling (round 13 S1).** **No fast path when the sibling is a single-hand drill and `'hands' ∈ axisDiff(intended, sibling)`.** The one exception: the intended item is RL and the F8 transposition tests fail. That exception keeps the R-only `hands-missing` siblings of an RL item on the fast path. Their V\* condition ("absent throughout") is decided by `oneVoiceOnly`, as on the matcher path (`notes.ts:246-250`, `:730`):
+  - **contrary:** `oneVoiceOnly` holds, so the case is **void**;
+  - **`hl-tb` / `hl-7b`:** the 2-voice split puts about half the block notes in the L voice, so the condition fails and the case is **graded + line** (round 14 minor 1). That is the safe, consistent choice: exactness (F4) proves which drill the notes match, not which hands played.
+
+  F8′ itself covers `hands-other` and every previous item that changes R ↔ L. An **RL → one-hand** previous item that differs on another axis passes F8′'s exception; **F8″** stops it (round 14 minor 3). MIDI cannot tell which hand played those.
+- **(F8″) One axis for a void (round 13 minor 9; scope fixed in round 14 minor 2).** F8″ applies to **voids only**: a sibling that differs from the intended item on two or more axes (`axisDiff` length ≥ 2) is never a fast-path void.
+  - **A void-class two-axis case takes no fast path** and stays on the matcher path. That covers:
+    - a kind sibling that also drops a hand (the RL scale's k-sharm siblings are R-only, `notes.ts:501`, so the line "broken thirds… the scale" would not mention the missing hand);
+    - every void-class `previous-item`, which by definition differs on ≥ 2 axes. So **`previous-item` never takes the fast path as a void**.
+  - **When D4 or G9 makes a two-axis case G** (a `previous-item` or an R-only kind sibling on a measured channel, an ear / memory take, or with `e < 0.25`), it is **graded + line**: no void, no credit, and a line that describes notes played exactly. That is allowed (round 15 minor 3).
+  - **A G-class two-axis case is graded + line.** The one that occurs is **`relative`**, which is always key + mode (`notes.ts:347-349`, `:519-522`). It is **acceptable**:
+    - the notes are exactly the relative scale, so the line ("You played F♯ minor. This one is A major.") is true;
+    - the take is graded normally, with no void and no credit.
+  - **Block for broken with an added LH (round 14 minor 5).** For intended `hl-ta` RL (content R-only), the kind sibling `hl-tb` RL carries LH roots: one axis by `axisDiff`, two in content. It voids with the "block chords" line, which does not name the added hand. This is accepted as cosmetic: the exact `hl-tb` RL notes were played, so the intent is certain.
+- **(F8‴) Keyboard shift (round 13 minor 8).** No fast path when the intended take's `m.octaveShift` is defined (`analyze.ts:1190-1208`, `OctaveFix`). The "keyboard may be shifted" message wins.
+
+- **(F8⁗) Hand lines under a previous-item register shift (round 14 S1; moved into the definition in round 15 minor 1).** **No fast path** when the case is `hands-*` and the previous item P passes the register test of the credit list: P is single-hand with hands different from the sibling's, and the sibling equals `subDrill(P, per)` shifted ±12 / ±24 under the one register comparison. P's register shift could explain which hand is "missing".
+
+  These takes stay on the matcher path, with its shadow, labels and Line-stage rules.
+- **(F9) D4 holds unchanged.** In D4's settings the case is G: line only, graded, no void, no credit. The settings are reading families, measured channels, the level test's reading and ear sections, the channel checks, and ear / memory takes (except `hands-*` / `octaves-*` named by the brief).
+- **(F10) Timed takes, and the sites.**
+  - Never the free or quarters stage, a `rubatoOnly` item or an untimed drill (the R6(i) set). Those takes go to `stageDone` and never reach `done()`.
+  - 1b′ covers the note-matcher scope (`noteMatcherScope`, the Phase 1 piano-technique cases) at two sites:
+    - `Drills.tsx` `done()` (drill runs, coach, key session, list runs, workout);
+    - **the level-test strand's `done`** (`Drills.tsx:3144`, `ProbeTake` `:3255`), where it is graded + line only (below).
+  - Licks, Encore and Pieces join when their cases do (Phases 4–5).
+
+**The case and its class** come from `cases.ts` / `axisDiff(intended, sibling)` as on the matcher path. The previous item takes its one-axis case (a two-axis previous item never takes the fast path as a void, F8″). The class follows §4, then D4 (`d4Class`), then G9 (`e ≥ 0.25` for a void).
+- **Void class** (V, or V\* with its condition met) → a **minimal void** (below). Examples:
+  - contrary for parallel;
+  - a clean complete one-octave scale for `octaves-fewer`;
+  - a scale for an arpeggio;
+  - the previous rotation key.
+- **G class (round 12 S4)** → **graded + line**: the line is shown, and the take is graded normally. The reachable examples:
+  - broken played for block (`hl-ta` for `hl-tb`);
+  - a transposition to a key that is neither the previous nor the rotation key;
+  - `hands-missing` / `octaves-fewer` when their V\* condition fails;
+  - a void-class case with `e < 0.25` (G9).
+
+  `mode` / `scale-type` / `direction` / swing are not fast-path cases (F6a; swing has no sibling drill).
+
+**Behaviour, live at once.** No shadow, no labels, no Line-stage entry criteria. The matcher path for imperfect takes is unchanged.
+1. **The line**, plus Show me / Listen first under §6.1's rules, and the brief reopened with `noAuto`, as in Phase 1b.
+2. **A minimal void** before HOLISTIC-2 step 1, for void-class cases outside the level test.
+3. **The sibling's `sideLog` credit**: **void class only** (R6, R6 i: never for graded + line), and subject to F8–F8‴ and the credit-target rule below.
+4. **Sounding (round 12 S3),** in both the void and the G case: `markSounded(toCell)` (`fgDay.sounded`), and `store.markSound(toCell)` (`lastSoundAt`, max, on an existing state of c\*'s cell), beside the intended cell's marks. The sibling was certainly played, so the fingering interim cold rule (`interimCold`, `Drills.tsx:2048`) no longer traces a later take of that cell as cold.
+
+**The level test.** A fast-path take there is **graded + line**: the line for 2 s, and the take graded normally through the strand's `done`, with no credit (R6 i). It still sounds `toCell`. **It does not set the looked mark** (round 13 minor 2): §6.1's rule wins, so a graded + line take without Show me never sets it, and Show me is not offered in the level test anyway. R9's void re-offer lands with 1c.
+
+**Why a minimal void is safe before H2 step 1:**
+- **The skip gate and cold checks.** There is no due-check offering, skip log, `ev.cold` or `lastSound` in the app yet; only `interimCold`, which flags fingering traces. So no cold check can be dodged.
+- **The condition on H2 step 1 (round 12 S3).** H2 step 1 must ship with §5.4's amendment items 1–7, covering **both** the intended cell's and **`toCell`'s** pending due checks (§5.4(d), items 2–3).
+  - **The fallback:** if H2 step 1 lands without them and **either** cell has a pending due check, the fast-path take is **graded + line, with no credit and no `toCell` sounding**, until 1c.
+- **Passes cannot be inflated.** A void writes no pass evidence: no `applyTake`, `passLog` or `cleanBpm`. It only avoids a miss.
+- **Farming an easier sibling** (a clean RH-only or one-octave take) avoids ladder misses only, bounded by **R7: 3 voids per intended item per local day**. F8 removes the register-only cases.
+- **Credit fan-in (minor 8).** One sibling can be credited from several intended items (the L item from both the R and the RL item). So `sideLog` credits are also capped at **3 per sibling item per local day**. H9's 2-day rule limits the effect further.
+- **Challenges (minor 9).** On a key-session challenge take, a void skips `applyTake`, so no challenge ceiling (`ceil`) is written. The ceiling is deferred, up to R7's 3 times a day. That is intended: the take was not an attempt at the intended item.
+- **Time accounting** stays option (a) (V15). The void handler writes no time.
+- **Coach state:** the §5.3 `coachAfter` void branch (`c0` unchanged except `ks.visitTakes`; no `ceiling`; `summary` at `timeUp`; `coachNext(m, 0)`; the demo replays; R8; the retake traced as `'normal'`).
+
+**Sinks for a fast-path void** (`Drills.tsx` `done()`, HEAD 061d9acc; the diagnosis already runs first at `:2027-2028`):
+
+| Sink | Fast-path void |
+|---|---|
+| `lastPlayed.current` (Encore "Keep this phrase" notes) | written (the notes really played) |
+| `playedSpec` / `playedFull` (round 13 S3) | **`playedFull` stays the intended (presented) item**: it is the next diagnosis's previous item (`Drills.tsx:2029`, `:2220` `diagPrev`), and a sibling that was never presented must not become "the last exercise" or turn a later G case (e.g. a repeated non-previous key) into V\*. **`playedSpec`** (the Rule B1 brief contrast, `briefPrev`) **is set to the sibling's spec** (round 14 minor 6), so the next brief contrasts with what was actually played. `playedSpec` is typed `SiblingSpec` (`taskBrief.ts:46`, `Drills.tsx:1976`): a `Pick` of `DrillSpec` (`hands`, plus `motion`, `octaves`, `perBeat`, `swing`, `variant`, `kind`), so the mapping is a field pick from the sibling's generated `DrillSpec`. |
+| `refineCal` | written (input calibration) |
+| `recordTakeAnalysis` | **skipped** |
+| `takeTrace` | written with `wv` and **`wv.fast: true`**; not pooled: `poolable` (`src/ui/diagPolicy.ts`) returns false for `wv.fast && wv.cls === 'void'` even while `DIAG_VOID_LIVE` is off |
+| `fgRecord` (calibration accounts) | sends the fast trace (useful for audit); no label question is asked |
+| `recordFingerEvidence`, `fgPlan` / `fgAsk` | **skipped** |
+| `diagAsk` (label) | **not asked** |
+| sounding | `markSounded` for the intended cell and `toCell`; `lastSoundAt` on the intended item (`recordVoid`) and on `toCell` (`markSound`) |
+| looked mark | set: `ItemState.lookedAt`, the per-run `lookedIds`, and **`fgDay.looked`, a new field** |
+| `applyTake`, `notePresented`, `newBestOf` / `setBest` / `cBests`, `setPrior` / `lastTake` | **skipped** |
+| `setSel` | cleared, as after any take |
+| `count.current.takes` / `.clean` | **skipped** (`count.current.voids++`) |
+| `onTake` (rating event, XP, `takeCounts`, band tip) | **skipped**: no XP, no take counts (V15) |
+| `setRes` | written with `m.diag` |
+| `coachNext` | `coachNext(m, 0)` → the `coachAfter` void branch |
+| `hfMiss` | not incremented; the line spoken; a retake at the same bpm |
+| `setBpm(lad.next.bpm)` | not moved |
+| R7 counter | **`fgDay.voids[itemId]`, a new field**, +1; past 3 that day the take is graded + line |
+| credit | the sibling's `sideLog` entry, if R6, the credit-target rules and the per-sibling cap allow. It is written through `credit.ts` → `onItem` → `store.setDrillItem` (as §5.3), on the sibling's item only. **`fgDay.sideCredits[itemId]`, a new field**, counts it. |
+
+**Credit now.** R6's measurement reader (the H2 warm-half evaluator, inside the normal-take path) does not exist yet. `itemPass` / `itemStatus` never read `sideLog`, and its other readers are display-only (R6 c). So the fast path writes `sideLog` from 1b′, under R6:
+- a clean re-grade, in the sibling's units, never after "Slower";
+- no `cleanBpm` or `passLog`, no anchors or planner clocks, no XP;
+- never in the level test, checkpoints, probes, challenges or the closing review, and never to an item without an `ItemState`;
+- on the mic only for F7 cases, never for F8–F8‴ cases;
+- at most 3 per sibling per local day;
+- **void class only**;
+- **never when the previous item explains the notes by register (round 14 S1).**
+  - **The test:** the previous item P is a single-hand drill whose hands differ from the sibling's, and the sibling's (beat, pitch) multiset equals `subDrill(P, per)`'s shifted by ±12 or ±24. That is the same register comparison as F8: multisets, hand labels ignored, in the re-grade's units.
+  - **The case:** the left hand repeating P an octave up is indistinguishable from the right hand playing the sibling.
+  - **What it changes:** the line and the minimal void stay, because the V\* conditions (previous key, a complete fewer-octave run, a kind sibling) hold on the notes alone. Only the credit is dropped.
+  - **Hand cases:** where the line would name a hand (`hands-*`), the case takes no fast path at all. See **F8⁗** in the definition.
+
+**The credit target (round 13 minor 4).**
+- **Single-hand siblings get ids that are not in the catalogue.** `candidates()` builds hand siblings as `{ ...I, hands }` (`notes.ts:493`), and `itemIdOf` keeps `motion` (`generate.ts:397`). So, for example, `scales:scale:9:R:contrary:o1` or `…:L:tenth:o1` match no catalogue item. Such a target has no `ItemState`, so it gets **no credit**, explicitly: the take gets the line and the void only. Ids are never canonicalised to guess a target. **The same applies to k-sharm kind siblings of a scale (round 15 minor 6):** they always carry `octaves` (`notes.ts:501`), so their ids (`…:R:o2:op0`) never match the catalogue's octave-less `hl-*` ids, and they are **never credited**. That is intended and consistent, not a bug to fix.
+- **Identical content, two catalogue items (round 14 minor 4).**
+  - **Detection:** generate the credit target's other hand settings (R, L, RL) and compare them with the same register comparison as F8: (beat, pitch) **multisets**, hand labels ignored, in `subDrill(·, per)` units.
+  - If any other setting has an equal multiset **and has an `ItemState`**, the target is **ambiguous**: no credit, line and void only.
+  - **Line forms:** `genHarmPiano` adds an LH only to chord events (`harmLadder.ts:474-482`), so every line form (`hl-3b`, `hl-3t`, `hl-ta`, `hl-7a`) has **RL ≡ R**.
+  - **In practice:** catalogue `hl-*` templates are `hands: 'R'` (`harmLadder.ts:739`), so the RL twin rarely has a state and the rule seldom suppresses credit. Content de-duplication (`notes.ts:456`) keeps whichever candidate was pushed first, which is why the target is checked separately.
+
+**Needed in 1b′:**
+- `ItemState.sideLog`, plus the `mergeItem` union capped at 60 (`drillMerge.ts:74` copies unknown fields from the base copy only);
+- `lastSoundAt` / `lookedAt` max-merges;
+- the new `fgDay` fields `looked`, `voids` and `sideCredits` (`fgDay.ts:5-22` has none of them);
+- `pedal` / `softPedal` / RMS-frames plumbing into `done()` (or the F2 skip);
+- `matchNotes` exposing each candidate's `D(c)` (for F3); F4 and F5 come from the re-grade's `perNote` and the played onsets;
+- the new counter field `count.current.voids`, and the new trace field `wv.fast`;
+- the credit write path `credit.ts` → `onItem` → `store.setDrillItem` (sibling item only), with the previous-item register test and the identical-content check;
+- **a mic probe in the build phase (round 14 minor 9).** The round 12–14 probes covered MIDI only. Before the mic fast path goes live, the build runs the same probe on YIN-stream takes for the F7 cases. F8′ already removes `hands-other`, so a single-hand mic take never needs to know the hand.
+
+**What blocks building it now.** Nothing in HOLISTIC-2. It needs:
+- Phase 1a (merged);
+- Phase 1b's display pieces, built with it;
+- the `coachAfter` void branch and `store.recordVoid(itemId, soundAt)` from §5.3;
+- `store.markSound`;
+- the items above;
+- the `poolable` change.
 
 ## 6. Feedback
 
@@ -604,6 +757,8 @@ wvN?: { c: CaseId; to: string; dI: number; dC: number; e: number; gate: string; 
 | Line | scripted 18 / 20; ≥ 150 labelled candidate takes with 0 false fires; precision ≥ 90 % over ≥ 20 labelled fires | the line; every case graded normally |
 | Void + credit | false-void bound ≤ 0.5 % (n ≥ 600, MIDI); precision ≥ 90 %; H2 step 1 in the app; HOLISTIC-2 with §5.4 items 1–7 | void (R1), credit (R6) |
 
+**The exact-match fast path (§5.5) is outside these stages.** A take that re-grades clean against exactly one sibling is live at once, with no shadow, labels or entry criteria. The stages apply to the matcher path only.
+
 ## 10. Guard tests
 
 | Test | Checks |
@@ -615,7 +770,7 @@ wvN?: { c: CaseId; to: string; dI: number; dC: number; e: number; gate: string; 
 | `diag-no-easy-void` | Never void: **a correctly subdivided quarter-note key-session take with `ks.per ≠ notesPerBeat(drill)` that failed for evenness, run through `done()`, is never `subdivision-*` (the beat is `clickBpm`)**; an LH dropout after ≥ 2 notes; an up-only stop; a stop partway through; a slower subdivision; a hand hi-hat for the pedal; a straight groove for a swung one; an open or lower guitar position; a lick in a non-source key; **a transposition that is neither the previous key nor the rotation key** (C major for F♯ major); a relative key that is not the previous item; **a previous-key playback in `k-ear` (coach, `ear-known`)**. **Ear-take rows (round 6 S1):** 2× subdivision in `d-ear` 1 and `b-ear` 21; ride ↔ hat in `d-ear` 4; another progression in `b-ear` 12; a previous-rotation-key lick on an `ear-known` `LickRun` take; a previous-key take under a coach `byEar` presentation in a non-ear family. Every case except `hands-*` / `octaves-*` on an ear take, and `d-ear` treated as an ear family. Graded normally: reading misreads, sung intervals, natural-for-harmonic minor, swing ↔ straight. |
 | `diag-void-sinks` | Every §5.3 row. **The void handler writes no history row, no XP and no take counts**: `p.history`, `p.xp`, `takeCounts`, `drillSessionXp` and the per-take ledger items are byte-identical before and after the void handler runs, in drills, repertoire, Pieces, Licks and Encore. A voids-only session writes no technique row (and no repertoire, piece or lick result). Time-based accounting (practice clock, `flushLive`, Pieces minutes) is not touched by the void handler, and is not asserted unchanged. `recordVoid` writes only the intended item's `lastSoundAt` / `lookedAt` on an existing state (never `activeMs`, `takes`, `last` or a new state), plus the `fgDay` marks. `keyMatrix` seconds per take are unchanged by voids. The coach's `cXp` is unchanged by a void (`coachNext(m, 0)`). `EncoreRun` skips `phraseTake` / `onBook`. |
 | `diag-coach-void` | `coachAfter` on a void returns `c0` unchanged except `ks.visitTakes`, in the key session (every counter listed in §5.3, no `ceiling`) **and** in the generic coach (`takes`, `clean`, `sinceReview`, `thin` unchanged; `end === timeUp`). The retake after a void is traced as kind `'normal'`. A void on a step's or a key session's first take leaves `demo` true, so the retake replays the demo (generic coach and `ksTake`). |
-| `diag-sounding` | In 1b a gate pass marks only the intended cell; `toCell` is in the trace only. From 1c, a case at the void stage sounds `toCell` through `store.markSound` (`lastSoundAt` max on existing states, `fgDay.sounded`, never `lookedAt`); a case at the line stage does not. No `takes: 0` state is created. `cellLastTake` reads `lastSoundAt` even on a zero-take state; `mergeItem` keeps the max; `local.current` keeps it. |
+| `diag-sounding` | In 1b a matcher-path gate pass marks only the intended cell; `toCell` is in the trace only. A fast-path take (§5.5) sounds `toCell` from 1b′ (`markSounded` and `store.markSound`). From 1c, a case at the void stage sounds `toCell` through `store.markSound` (`lastSoundAt` max on existing states, `fgDay.sounded`, never `lookedAt`); a case at the line stage does not. No `takes: 0` state is created. `cellLastTake` reads `lastSoundAt` even on a zero-take state; `mergeItem` keeps the max; `local.current` keeps it. |
 | `diag-void-skip` | For each of the 5 kinds: `void`; a guard miss only over 10 % (sticky); never in V1 or a pair reset; no same-day count; **no readiness entry**; one per cell; `toCell`'s pending check is a void skip for void, graded + line, uncredited, level-test and mic diagnoses. |
 | `diag-void-14d` | The skips of the first diagnosed take per area in 14 days (the intended cell **and** `toCell`) all read as unplayed; the skips of a later diagnosed take read as warm-first misses. |
 | `diag-cap-day` | The 4th and 5th diagnosed takes per item per day are graded normally, across a session restart. |
@@ -627,6 +782,12 @@ wvN?: { c: CaseId; to: string; dI: number; dC: number; e: number; gate: string; 
 | `diag-credit-due`, `diag-credit-never`, `diag-credit-xp` | as in v3, with the sibling's pending check → one void skip per cell; no XP to either item. `diag-credit-never` adds voids in the free stage, the quarters stage, a `rubatoOnly` item and an untimed take (no credit). The credited tempo is re-graded at `clickBpm` and converted to the sibling's units, never taken from `done()`'s overwritten `m.bpm`; "Slower" is judged against the intended `goalBpm`. |
 | `diag-reopen` | `reopen(kind)` opens a seen kind; `noAuto` is cleared on `onReady`; the next brief of the same kind auto-starts as today in a flowing run. |
 | `diag-coach-timeup` | A generic-coach void at `timeUp` returns the `summary(…)` line with `end: true`. |
+| `diag-fast-path` | **(a)** A clean 2-octave contrary on an A-major HT parallel item (the contrary sibling has an `ItemState`), through `done()`, fires: the line; no `applyTake`, `onTake`, XP or take count; the coach state held except `visitTakes`; `wv.fast`, not pooled; one `sideLog` entry on the sibling (clean, sibling units, `clickBpm`); `toCell` sounded. **(b)** A sloppy contrary gets no fast path (matcher path; graded). **(c)** Clean against two siblings: no fast path. This needs an **injected candidate set**: a stubbed `candidates` returning two clean drills, e.g. a one-hand take on `hl-tb` RL with the R sibling (D 0) and the L sibling (D 0.46, absorption). Real generators never give two clean siblings within the pinned F3 (round 15 minor 5). **(d)** D4: reading family, measured channel, level-test reading / ear section, ear / memory take give graded + line, no void, no credit. **(e)** Mic: a clean case passing `detectable(...).ok && !shadowOnly` qualifies at heard share ≥ 60 %; a clean HT contrary or `previous-item` on the mic does not. **(f)** G class: `hl-ta` played for `hl-tb`, and a scale in a key that is neither the previous nor the rotation key, are graded + line with `toCell` sounded; a natural-minor take on a harmonic item gets no fast path (pitch-class, F6a). **(g)** The 4th fast-path void of an item on a local day is graded + line (R7); the 4th credit to one sibling in a day writes no `sideLog`. **(h)** Level-test strand: graded + line, no credit, `toCell` sounded. **(i)** Free / quarters stage, `rubatoOnly`, untimed: no fast path. **(j)** `ks.per ≠ notesPerBeat`: the re-grade uses `clickBpm`. **(k)** F3 is pinned at 0.15. Its companion uses the same injected pair: with F3 lifted to ≥ 0.47 the take becomes F2-multi, which shows what the pin protects. **(l) Register (S1):** an R scale played an octave or two low gives no fast path, void or credit to the L item; `hl-3t` RL with both hands an octave low gives no "hand missing" fast-path line. **(m) Exactness (S2):** `hl-tb` / `hl-7b` RL o2 with the LH late (90 / 160 ms) or with LH notes dropped gives no fast path. A perfect R-only take on `hl-tb` RL is unique only via F4 (R matches exactly; L does not), and it is **graded + line** (`oneVoiceOnly` fails on block chords): no void, no credit. A perfect R-only contrary take is void. **(n)** Trailing notes after the sibling's window plus ½ beat: no fast path. **(o)** After "Slower": void yes, credit no. **(p)** A sibling without an `ItemState`: void, no credit. **(q)** A key-session challenge or probe take: held by the void branch, no `ceil` written, **no `sideLog` entry**. **(r)** With H2 step 1: a pending due check on the intended cell or `toCell` becomes a `void` skip (§5.4); without §5.4 items 1–7, it is graded + line, no credit and no `toCell` sounding. **(s)** A sibling with a pedal goal before the `opts` plumbing: skipped (F2). **(l′) (S1)** Intended R 2 octaves, previous item L 1 octave, a perfect L-1-octave take: no fast path, no void, no credit; likewise intended R → previous L in another key or kind. **(t) (S2)** A tenths item played with the R hand −12 (or L +12) gives no fast path (it equals thirds); F♯ sixths via R −24, the same. **(u) (S3)** After a fast-path G take in a non-previous key, the same key on the next item is still G (`playedFull` = the intended item); `playedSpec` equals the sibling's `SiblingSpec` fields. **(v)** A contrary item played R-only cleanly: the line and void, but **no credit** (the target `…:R:contrary:o1` has no catalogue item); `hl-3t` RL / R identical content **with an `ItemState` planted on the twin**: line and void, no credit (ambiguous). **The converse:** twin without a state → credit (round 15 minor 4). **(w)** `m.octaveShift` defined: no fast path. **(x)** A score-informed mic take (`hl-tb` on the mic): no fast path. Row (e) adds a clean single-hand `octaves-fewer` mic take at heard share ≥ 60 %, which **does** qualify. **(y)** A kind sibling that also drops a hand (an RL scale played as R-only broken thirds): no fast path **as a void** (void class, two axes). In a D4 setting it is graded + line. **(z)** A level-test fast-path take sets no looked mark. **(aa)** A G-class fast path writes no `sideLog`. **(bb) (round 14 S1):**
+  - intended `scale:9:R:o1`, previous `scale:2:L:o1`, a perfect D-major take an octave up (R register): line and void, **no `sideLog`**;
+  - likewise intended `scale:9:R:o2`, previous `scale:9:L:o1`, a perfect one-octave take an octave up (`octaves-fewer`): line and void, no credit;
+  - intended `scales:scale:9:RL:third:o1`, previous `…:R:third:o1`, the take at P −12: no fast path (`hands-*` under the previous-item register test).
+
+  **(cc)** A clean relative-key take is graded + line (two axes, G). A two-axis previous item or an R-only kind sibling of an RL scale takes no fast path as a void; if D4 or G9 makes it G, it is graded + line. **(dd)** F6b: a sibling with `e < 0.05` (a rhythm variant of the intended item) takes no fast path. **(ee)** A clean R-only broken-thirds take on an RL scale credits nothing (the k-sharm id carries `octaves`). |
 | `diag-low-conf`, `diag-neutral`, `diag-never-pass`, `diag-perf` (24 candidates < 15 ms), `diag-lines`, `diag-mic-limits` | as named |
 | `axis-diff` (on `specSwitch` and `taskBriefOf` `prev`), `brief-explicit`, `brief-fit`, `ear-concepts` | as in §7 |
 | harness (measurement agent) | §5.4 item 7, including the void-picker learner |
@@ -639,6 +800,7 @@ Run `npx tsc -b` before every commit. Each phase gets spec-only review rounds un
 |---|---|---|
 | 0 (0.147.0) | B2–B8, `specSwitch`, Phase 0 tests, the phrases (built: section citations to be fixed to §7) | S–M |
 | 1a | `diagnose/` core, pre-cap rules, content de-duplication, gates, YIN mic path, trace v5, labels; **shadow** | L: ~1100 + 600 |
+| 1b′ (fast path, §5.5) | The exact-match fast path: F1–F10 (clean and exact re-grade over the pinned `D ≤ 0.15` set, uniqueness, the end-of-take rule, real siblings only, the `e < 0.05` skip, mic `ok && !shadowOnly`, **no register-only cases**, D4, timed-only) at `Drills.tsx` `done()` and the level-test strand (graded + line there). The line live at once. The minimal void (sink table) for void-class cases outside the level test. `toCell` sounding in both classes. The `coachAfter` void branch, `store.recordVoid` and `store.markSound`. The `fgDay` fields `looked` / `voids` / `sideCredits` (R7, the per-sibling credit cap). `sideLog` with the `mergeItem` union and max. The `poolable` fast rule. The `opts` plumbing (or the skip). **Depends on:** Phase 1a (merged) and Phase 1b's display pieces (built together). **Not on** HOLISTIC-2, except that H2 step 1 must ship with §5.4 items 1–7 for both the intended cell and `toCell`, else the fallback applies. | M: ~550 + 450 |
 | 1b | **Line stage** (graded only); `VariantGlyph`; Show me with the channel rule and `markLooked`; `reopen(kind)` / `noAuto`; the intended-cell sounding only (`toCell` in the trace) | M: ~500 + 300 |
 | — | **Dependency (V13):** H2 step 1 in the app; HOLISTIC-2 with §5.4 items 1–7 | separate |
 | 1c | `voidTake` sinks for every path, `onVoid` / `recordVoid` (local marks only, no row, no XP), `store.markSound` for `toCell`, the `coachAfter` void, R6 `sideLog`, R7–R9, the 14-day rule; go live per case | M–L: ~750 + 600 |
@@ -659,6 +821,8 @@ Run `npx tsc -b` before every commit. Each phase gets spec-only review rounds un
 No owner questions remain open.
 
 ## Appendix A. Independent fix: existing XP-only row leaks (momentum-bonus, challenge-learned)
+
+**Status: built.** Shipped in 0.147.2. Migration `20261219000000_toneturn_xp_only_rows` was applied live on 2026-11-29. The text below is kept as the record of what was specified.
 
 **This appendix is buildable separately and is not a dependency of any phase above.** Voids write no rows (V15). The leaks below exist today, because of the Momentum bonus row (`BONUS_RESULT_ID = 'momentum-bonus'`, `progress.ts:41`, `:1064-1075`) and the sharer bonus row (`SHARER_RESULT_ID = 'challenge-learned'`, `encore/sharerBonus.ts:11`). The practice-day treatment of these rows is unchanged: the server streak counts them as today, and the local day rules skip them as today (`progress.ts:1512`, `:1529`).
 
@@ -717,6 +881,70 @@ The migration has no table change. It is dry-run on a branch (the function bodie
   - course start is not triggered.
 
 ## Change log
+
+**v12.4 (2026-11-29):** round 15 CLEAN; its 6 minor notes are folded in:
+- the `hands-*` exclusion moved into the definition as F8⁗;
+- one register comparison (multisets, hand labels ignored, `subDrill(·, per)` units) for F8, the register test and identical content;
+- "previous-item never takes the fast path as a void", and G cases are graded + line (rows y, cc);
+- row (v) plants the twin's state, and its converse credits;
+- rows (c) and (k) use an injected candidate pair;
+- an F6b sentence and row (dd); k-sharm kind siblings are never credited, row (ee).
+
+**v12.3 (2026-11-29):** round 14 (NOT CLEAN, credit only) resolved.
+- S1: no credit when a single-hand previous item with other hands, shifted ±12 / ±24, equals the sibling. The line and void stay; for `hands-*` cases there is no fast path. Row (bb).
+- Minor notes:
+  - R-only `hl-tb` / `hl-7b` on RL stays with `oneVoiceOnly`, so graded + line (the safe choice); row (m) amended;
+  - F8″ is void-only, `relative` is graded + line (accepted), and the dead `previous-item` text is removed;
+  - the F8′ wording is corrected;
+  - an identical-content detection procedure, with line-form RL ≡ R;
+  - the block-for-broken added-LH line is accepted as cosmetic;
+  - `playedSpec` is definite, with its `SiblingSpec` mapping;
+  - "Needed in 1b′" adds `count.current.voids`, `wv.fast` and the credit write path;
+  - row (q) has no `sideLog`;
+  - a mic probe before the mic path goes live;
+  - row (cc).
+
+**v12.2 (2026-11-29):** round 13 (NOT CLEAN) resolved.
+- S1, F8′: no fast path for a single-hand sibling whose hands differ from the intended item's (except RL intended with the transposition tests failing).
+- S2: F8 adds "the intended item with one hand shifted ±12 / ±24" (tenths ↔ thirds, F♯ sixths).
+- S3: `playedFull` stays the presented item; only `playedSpec` may take the sibling.
+- Minor notes:
+  - R3 and `diag-sounding` agree with the 1b′ `toCell` sounding;
+  - a level-test G take sets no looked mark;
+  - credit is void class only;
+  - non-catalogue one-hand ids and identical-content targets get no credit;
+  - F4 is read from `perNote`, and F5's window is defined;
+  - score-informed mic takes are excluded;
+  - `octaveShift` skips the fast path;
+  - one-axis only (F8″), so no fast path for a kind sibling that drops a hand, or for a two-axis previous item;
+  - rows (l′), (t)–(aa);
+  - one HEAD (061d9acc).
+
+**v12.1 (2026-11-29):** round 12 (NOT CLEAN) resolved.
+- S1, F8: register is not hand. No fast path for `hands-other` or any sibling that is an octave transposition of a part of the intended drill.
+- S2: F3 is a pinned correctness gate, and F4 adds the exactness rule (no chord-set absorption, no extras).
+- S3: `toCell` is sounded in both classes; the H2 condition and its fallback cover `toCell`.
+- S4: G-class examples are now reachable cases (broken-for-block, a non-previous key); pitch-class siblings are out.
+- Minor notes:
+  - F7 is `ok && !shadowOnly`;
+  - the F2 `opts` plumbing (or the skip);
+  - the `e < 0.05` skip;
+  - the end-of-take rule;
+  - the level-test strand site;
+  - the full sink table, with new `fgDay` fields;
+  - test rows (k)–(s);
+  - a per-sibling credit cap of 3 per day;
+  - the challenge ceiling deferred, as intended;
+  - V16 moved after V15.
+
+**v12 (2026-11-29):** the owner's exact-match fast path (V16, §5.5, Phase 1b′).
+- A failed take that re-grades clean (`analyzeTake` on `subDrill(sibling, per)` at `clickBpm`, with the take's own `cal` / `opts`) against exactly one de-duplicated sibling is live at once, with no shadow, labels or Line-stage criteria.
+- D4, the timed-only rule and the mic-live cases apply. Two or more clean siblings fall back to the matcher.
+- Void-class cases get a minimal void before H2 step 1. It is safe because no due-check machinery exists yet; it is bounded by R7; and it needs the `coachAfter` void branch. The sink table is given.
+- G-class cases are graded + line. The level test is graded + line until 1c.
+- The sibling's `sideLog` credit is written from 1b′ (no measurement reader until H2).
+- H2 step 1 must ship with §5.4 items 1–7, or fast voids drop to graded + line on cells with a pending due check.
+- New test `diag-fast-path`.
 
 **v11.1 (2026-11-29):** round 11 CLEAN; its 7 minor notes are folded in:
 - the credit tempo is `clickBpm` (R6 a, `diag-credit-due`), with the stale "never `playBpm`" wording removed;
