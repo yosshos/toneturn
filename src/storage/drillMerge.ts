@@ -75,6 +75,8 @@ export function mergeItem(a: ItemState, b: ItemState, preferA = false): ItemStat
   out.cleanBpm = Math.max(a.cleanBpm ?? 0, b.cleanBpm ?? 0);
   out.takes = Math.max(a.takes ?? 0, b.takes ?? 0);
   if (a.activeMs !== undefined || b.activeMs !== undefined) out.activeMs = Math.max(a.activeMs ?? 0, b.activeMs ?? 0);
+  // SPEC-SCALE-SWITCHING §4.2: the draw counter, max per device like `takes`
+  if (a.vyN !== undefined || b.vyN !== undefined) out.vyN = Math.max(a.vyN ?? 0, b.vyN ?? 0);
   const stages = [...new Set([...(base.stages ?? []), ...(other.stages ?? [])])];
   if (stages.length) out.stages = stages;
   out.history = unionDays(a.history, b.history);

@@ -76,10 +76,11 @@ export async function exportTraces(): Promise<string> {
 
 // ───────────────────────────── SPEC-DIAGNOSTIC-FEEDBACK §8 ─────────────────────────────
 
-/** v5: a take trace with the diagnosis on it (`wv` a gate pass, `wvN` a near miss); unchanged without one. Pure. */
+/** v5: a take trace with the diagnosis on it (`wv` a gate pass, `wvN` a near miss); unchanged without one. Pure.
+ *  SPEC-SCALE-SWITCHING §4.2: never lowers the version (a diagnosed v6 trace stays v6). */
 export function withDiagTrace<T extends TakeTrace>(t: T, r: Pick<DiagResult, 'wv' | 'wvN'> | null | undefined): T {
   if (!r || (!r.wv && !r.wvN)) return t;
-  return { ...t, v: 5, ...(r.wv ? { wv: r.wv } : {}), ...(r.wvN ? { wvN: r.wvN } : {}) };
+  return { ...t, v: Math.max(t.v, 5) as TakeTrace['v'], ...(r.wv ? { wv: r.wv } : {}), ...(r.wvN ? { wvN: r.wvN } : {}) };
 }
 
 /** §5.3: a void-class diagnosis (the pools leave it out once voids are live: ui/diagPolicy.ts poolable). */
@@ -87,7 +88,8 @@ export const voidClass = (t: Pick<TakeTrace, 'wv'> | null | undefined): boolean 
 
 /** §8 / §5.3: the diagnosis record of a take with no take trace (a voice take; the level test, Licks, Encore, Pieces). */
 export interface DiagTrace {
-  v: 5;
+  /** 5; 6 = with the drawn line `vy` (SPEC-SCALE-SWITCHING §4.2). */
+  v: 5 | 6;
   id: string;
   fam: string;
   at: string;
@@ -96,6 +98,13 @@ export interface DiagTrace {
   site: DiagSite | 'voice';
   wv?: Wv;
   wvN?: WvN;
+  /** v6: the drawn line the take played (items with a draw table), so the label review regenerates the take's own line. */
+  vy?: number;
+}
+
+/** A diagnosis record (§8): v6 with `vy` when the take drew a line, else v5. Pure. */
+export function diagTraceOf(o: { id: string; fam: string; at: string; src: 'midi' | 'mic'; site: DiagTrace['site']; vy?: number }, r: Pick<DiagResult, 'wv' | 'wvN'>): DiagTrace {
+  return { v: o.vy !== undefined ? 6 : 5, id: o.id, fam: o.fam, at: o.at, src: o.src, site: o.site, ...(r.wv ? { wv: r.wv } : {}), ...(r.wvN ? { wvN: r.wvN } : {}), ...(o.vy !== undefined ? { vy: o.vy } : {}) };
 }
 const DIAG_MAX = 1000;
 let diagCache: DiagTrace[] | null = null;

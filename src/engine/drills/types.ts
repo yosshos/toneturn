@@ -426,6 +426,30 @@ export interface DrillSwitch {
   edge?: true;
   /** A cycle's flat/sharp junction (G♭ | B): the chip carries the enharmonic for one bar. */
   seam?: true;
+  /**
+   * SPEC-SCALE-SWITCHING §5.2 (P1): the stay line (the old scale continued, §3.3) where it differs from the written line
+   * in this segment, from the tell on: the beat and the stay pitch minus the written pitch (so it holds for every hand of
+   * a parallel line). The measure reads `stayed` / `late` against it.
+   */
+  stay?: { beat: number; d: number }[];
+}
+
+/** SPEC-SCALE-SWITCHING §5.2: the named error of one switch or change. */
+export type SwitchWhy = 'repeat' | 'restart' | 'turn' | 'late' | 'stayed' | 'early' | 'no-ct' | 'other';
+
+/** SPEC-SCALE-SWITCHING §5.2–§5.4 (P1): the switch measure of one take. */
+export interface SwitchMetrics {
+  /** Switches right (the tell and the note after it, and on the scale rungs the bar note) / switches with a tell. */
+  ok: number;
+  total: number;
+  /** The chord rungs: chord changes right at the bar note / every chord change (real switches included). */
+  chg?: { ok: number; total: number };
+  /** The 2nd-largest switch delay ÷ the hand's median IOI (0 when no right switch waited above the floor). */
+  hes: number;
+  /** The named misses, each once at its first-failing note, in order. `bar` is 0-based; `played` / `want` MIDI. */
+  misses: { j: number; bar: number; why: SwitchWhy; played?: number; want?: number }[];
+  /** Free time: switches where the bar note came after a pause (information only, never graded). */
+  paused?: number;
 }
 
 /** SPEC-SCALE-SWITCHING §4.4 (guitar, bass): the hand position from `beat` on, for the tab and the neck. Not a measure. */
@@ -1068,6 +1092,8 @@ export interface TakeMetrics {
   phrase?: { pitchAcc: number; rhythmAcc: number; score: number; tempo: number };
   /** Progressions by ear (harmonyGrade.ts): per chord root / colour / bass, partial credit, the one-line verdict. */
   harmony?: import('./harmonyGrade').HarmonyReport;
+  /** SPEC-SCALE-SWITCHING §5.4: the switch measure of a drill with `switches` (switchMeasure.ts). */
+  switch?: SwitchMetrics;
 }
 
 /** What a drum take measured (DRUMS_CURRICULUM §3.6). */
@@ -1189,6 +1215,10 @@ export interface ItemState {
   /** R6: side-take credit — clean re-grades of a take played for another item (sibling's units). Display-only today;
    *  never read by itemPass / itemStatus, never a pass or a best. */
   sideLog?: { at: string; bpm: number; v: 'clean' }[];
+  /** SPEC-SCALE-SWITCHING §4.2: sounding takes of an item with a draw table (the next take's line = draw vyN mod N).
+   *  Advanced by exactly 1 per take (applyTake with `opts.vary`, or the free / quarters stage branch); merged by max.
+   *  Absent = 0; never set on items without a draw table. */
+  vyN?: number;
 }
 
 /** The player's own drill (spec AI §12 owner request): a pattern in scale degrees, run through every key. */

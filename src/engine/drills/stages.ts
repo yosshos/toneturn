@@ -16,6 +16,7 @@ import { keyLadderPicks, type KeyLadderOpts, type LadderRung } from './keyIndex'
 import type { FacetGroup } from './keyFacet';
 import type { PhraseId, T2 } from './coachPhrases';
 import { drillInst, type TierInst } from './tierBounds';
+import { stretchSwitches } from './switchMeasure';
 
 export type StageKind = 'coord' | 'speed';
 export type RungWhat = 'scale' | 'thirds' | 'triads' | 'sevenths' | 'other';
@@ -106,11 +107,19 @@ export const kindOf = (d: Pick<Drill, 'spec'>): string => `${d.spec.family}:${d.
 // AUDIT-KEY-SESSION-FLOW #2: the sixteenths form (A-8, `pb4`) is its own comfort kind - its best (four octaves in
 // sixteenths) had become the two-octave eighths' best, stretched A-6's target and the closing review to ♩208 eighths,
 // and set the next key's first scale take at 0.9 × that
-export const comfortKey = (d: Pick<Drill, 'spec'>): string => `${d.spec.family}:${d.spec.kind}:${d.spec.hands}${d.spec.perBeat === 4 ? ':pb4' : ''}`;
+// SPEC-SCALE-SWITCHING §4.2 (P1): the switch families, `h16-chains` and `h24-m6chain` climb per option too (a 5th pair and
+// a tritone pair, the 2-bar and the 1-bar cycle, each HS option): one fixed order, `:pb4` then `:op<n>` (absent = op0)
+export const OPTION_COMFORT_FAMILIES: ReadonlySet<string> = new Set(['k-switch', 'g-switch', 'b-switch', 'k-changes', 'g-changes', 'b-changes']);
+export const OPTION_COMFORT_KINDS: ReadonlySet<string> = new Set(['h16-chains', 'h24-m6chain']);
+const optionComfort = (family: string, kind: string): boolean => OPTION_COMFORT_FAMILIES.has(family) || OPTION_COMFORT_KINDS.has(kind);
+export const comfortKey = (d: Pick<Drill, 'spec'>): string =>
+  `${d.spec.family}:${d.spec.kind}:${d.spec.hands}${d.spec.perBeat === 4 ? ':pb4' : ''}${optionComfort(d.spec.family, d.spec.kind) ? `:op${d.spec.option ?? 0}` : ''}`;
 const ofKind = (items: Record<string, ItemState>, kind: string) => Object.values(items).filter((x) => x.itemId.startsWith(`${kind}:`));
-const comfortOfId = (id: string): string => {
+/** comfortKey's twin from an item id (itemIdOf: family, kind, key, hands, …, `pb<n>`, …, `op<n>`). */
+export const comfortOfId = (id: string): string => {
   const p = id.split(':');
-  return `${p[0]}:${p[1]}:${p[3]}${/:pb4(:|$)/.test(id) ? ':pb4' : ''}`;
+  const op = optionComfort(p[0], p[1]) ? `:op${/:op(\d+)(:|$)/.exec(id)?.[1] ?? 0}` : '';
+  return `${p[0]}:${p[1]}:${p[3]}${/:pb4(:|$)/.test(id) ? ':pb4' : ''}${op}`;
 };
 const ofComfort = (items: Record<string, ItemState>, key: string) => Object.values(items).filter((x) => comfortOfId(x.itemId) === key);
 /** Played at all in any key (the probe runs once per kind). */
@@ -247,7 +256,8 @@ export function subDrill(drill: Drill, per: number): Drill {
   const k = own / per;
   const beats = Math.ceil(drill.beats * k);
   // S12: a long form stretched into quarters is paged (every bar reachable, one phone screen, no scrolling box)
-  return { ...drill, notes: drill.notes.map((n) => ({ ...n, beat: n.beat * k, dur: n.dur * k })), beats, spec: { ...drill.spec, perBeat: per }, ...(beats > (drill.meter || 4) * 8 ? { paged: true } : {}) };
+  // SPEC-SCALE-SWITCHING §5.5: the switches and the windows move with the notes
+  return { ...drill, notes: drill.notes.map((n) => ({ ...n, beat: n.beat * k, dur: n.dur * k })), beats, spec: { ...drill.spec, perBeat: per }, ...(beats > (drill.meter || 4) * 8 ? { paged: true } : {}), ...stretchSwitches(drill, k) };
 }
 
 /** A speed stage's target (notes per second): the stage's own, else the level's target tempo. */

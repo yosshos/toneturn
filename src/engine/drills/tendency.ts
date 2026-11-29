@@ -17,6 +17,7 @@
 import type { Drill, NoteResult, TakeMetrics } from './types';
 import { afterCrossing } from './touch';
 import { crossingXs, timingOnly, type Xs } from '../fingering/xs';
+import { hasDrawTable } from './switchLines';
 
 export type Cls = 'xu' | 'xo' | 'top' | 'bot' | 'oct' | 'leap';
 export const CLASSES: readonly Cls[] = ['xu', 'xo', 'top', 'bot', 'oct', 'leap'];
@@ -129,8 +130,10 @@ export interface TraceShadow {
 export interface TakeTrace {
   /** 1 = before the descent slope; 2 = with `desc` (2026-11-28); 3 = with the per-note log `nl` (2026-11-28); 4 = with the
    *  fingering fields `fs`, `vr`, `cell`, `xs`, `to`, `cd` (SPEC-FINGERING F1b); 5 = with the diagnosis `wv` / `wvN`
-   *  (SPEC-DIAGNOSTIC-FEEDBACK §8, a v4 trace that carries one). */
-  v: 1 | 2 | 3 | 4 | 5;
+   *  (SPEC-DIAGNOSTIC-FEEDBACK §8, a v4 trace that carries one); 6 = with the drawn line `vy` (SPEC-SCALE-SWITCHING §4.2),
+   *  diagnosed or not. From v6 on `v` no longer tells whether a trace was diagnosed: only `wv` / `wvN` do (no reader
+   *  depends on it; the only `v` reader is `t.v < 4`, fingering/evidence.ts). */
+  v: 1 | 2 | 3 | 4 | 5 | 6;
   id: string;
   fam: string;
   at: string;
@@ -180,7 +183,13 @@ export interface TakeTrace {
   /** v5 (SPEC-DIAGNOSTIC-FEEDBACK §8): the diagnosis that passed its gates (Phase 1a: shadow), or the near miss. */
   wv?: import('../diagnose').Wv;
   wvN?: import('../diagnose').WvN;
+  /** v6 (SPEC-SCALE-SWITCHING §4.2): the drawn line the take played (`DrillSpec.vary`; items with a draw table only):
+   *  re-grading, the fast path and the label review regenerate the take's own line from it. */
+  vy?: number;
 }
+
+/** SPEC-SCALE-SWITCHING §4.2: the `vary` a take of this spec played (absent = 0), for items with a draw table only. */
+export const vyOf = (s: Drill['spec']): number | undefined => (hasDrawTable(s) ? (s.vary ?? 0) : undefined);
 
 const r1 = (x: number) => Math.round(x * 10) / 10;
 const mean = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
@@ -216,8 +225,10 @@ function fit(xs: number[], ys: number[]): { a: number; b: number; res: number[] 
 
 type Pt = { r: NoteResult; beat: number; pitch: number; dev: number; on: number };
 
-/** P1 measures these items only (review round 4: a list, not a pattern): plain scales and arpeggios. */
-const CLASSED_FAMILIES = new Set(['scales', 'arpeggios', 'control']);
+/** P1 measures these items only (review round 4: a list, not a pattern): plain scales and arpeggios. SPEC-SCALE-SWITCHING
+ *  §4.2: the switch families (k-switch, k-changes, g-/b-…) stay outside it by design: one item id plays many start
+ *  degrees (`vary`), so its crossings would pool different fingerings (and the call site passes no `fs` for them). */
+export const CLASSED_FAMILIES: ReadonlySet<string> = new Set(['scales', 'arpeggios', 'control']);
 const classedKind = (kind: string | undefined) => kind === 'scale' || /^arp-/.test(kind ?? '');
 
 /** A swung item: its off-beats sit on the player's own ratio (§7), so no straight-grid direction or class measures. */
@@ -503,8 +514,10 @@ export function takeTrace(drill: Drill, m: TakeMetrics, o: { at: string; src: 'm
   const xs = full && classed ? crossingXs(full, { notesPerBeat }) : null;
   const vr = o.vr ?? (variant !== 'even' ? variant : undefined);
   const to = m.verdict === 'not' && !!full && timingOnly(full) && per.every((r) => r.played !== null);
+  // SPEC-SCALE-SWITCHING §4.2: v6 carries the drawn line
+  const vy = vyOf(drill.spec);
   return {
-    v: 4,
+    v: vy !== undefined ? 6 : 4,
     id: drill.itemId,
     fam: drill.spec.family,
     at: o.at,
@@ -530,6 +543,7 @@ export function takeTrace(drill: Drill, m: TakeMetrics, o: { at: string; src: 'm
     ...(o.cold ? { cd: true } : {}),
     ...(to ? { to: true } : {}),
     ...(o.fg ? { fg: o.fg } : {}),
+    ...(vy !== undefined ? { vy } : {}),
   };
 }
 

@@ -9,6 +9,7 @@ import type { Drill, ItemState, NoteResult, PlayedNote, TakeMetrics } from './ty
 import { freeGraces } from './grace';
 import { analyzeVoiceLeadTake } from './voiceLeadAnalyze';
 import { analyzeHeldChoiceTake } from './ctFreeAnalyze';
+import { changeAcc, FREE_PAUSE, measureSwitches, stretchSwitches, switchAcc, SWITCH_ALMOST, switchWhy } from './switchMeasure';
 
 /** Clean free-time takes before the item moves into time. */
 export const RUBATO_CLEAN = 2;
@@ -72,6 +73,8 @@ export function quartersDrill(drill: Drill): Drill {
     notes: drill.notes.map((n) => ({ ...n, beat: n.beat * k, dur: n.dur * k })),
     beats: Math.ceil(drill.beats * k),
     spec: { ...drill.spec, perBeat: 1 },
+    // SPEC-SCALE-SWITCHING §5.5: the switches and the windows move with the notes
+    ...stretchSwitches(drill, k),
   };
 }
 
@@ -171,13 +174,29 @@ export function analyzeFree(drill: Drill, played: PlayedNote[]): TakeMetrics {
   const graceMiss = fg.graces.total - fg.graces.ok;
   const missing = total - okN;
   const clean = accuracy >= 0.95 && wrong <= Math.max(1, Math.round(total * 0.05)) && !(graceMiss > 0 && drill.goal.graces === 'strict');
-  const verdict: TakeMetrics['verdict'] = clean ? 'clean' : accuracy >= 0.8 ? 'almost' : 'not';
-  const why =
+  let verdict: TakeMetrics['verdict'] = clean ? 'clean' : accuracy >= 0.8 ? 'almost' : 'not';
+  // SPEC-SCALE-SWITCHING §5.5: the free stage's switch accuracy gates "clean" (read from the order alignment); pauses at
+  // the bar line are information only
+  const swm = drill.switches?.length ? measureSwitches(drill, freeReader(drill, played, perNote, usedPlayed)) : null;
+  if (swm) {
+    const pass = switchAcc(swm) >= SWITCH_ALMOST - 1e-9 && changeAcc(swm) >= SWITCH_ALMOST - 1e-9;
+    const all = switchAcc(swm) >= 1 - 1e-9 && changeAcc(swm) >= 1 - 1e-9;
+    if (verdict === 'clean' && !all) verdict = pass ? 'almost' : 'not';
+    else if (verdict === 'almost' && !pass) verdict = 'not';
+    const paused = freePauses(drill, perNote);
+    if (paused > 0) swm.paused = paused;
+  }
+  let why =
     verdict === 'clean'
       ? { en: 'Every note in place — time comes next.', he: 'כל הצלילים במקום — עכשיו מוסיפים זמן.' }
       : missing >= wrong
         ? { en: `${missing} notes missed — slowly, note by note.`, he: `${missing} צלילים חסרים — לאט, צליל אחרי צליל.` }
         : { en: `${wrong} wrong notes — take your time, look ahead.`, he: `${wrong} צלילים שגויים — בלי למהר, להסתכל קדימה.` };
+  if (swm && verdict !== 'clean') why = switchWhy(drill, swm) ?? why;
+  else if (swm?.paused) {
+    const n = swm.total || drill.switches!.length;
+    why = { en: `${why.en} You paused at ${swm.paused} of ${n} switches.`, he: `${why.he} עצרתם ב־${swm.paused} מתוך ${n} החלפות.` };
+  }
   return {
     bpm: 0,
     nps: 0,
@@ -205,9 +224,69 @@ export function analyzeFree(drill: Drill, played: PlayedNote[]): TakeMetrics {
     voiceLeading: null,
     perNote,
     ...(fg.graces.total ? { graces: fg.graces } : {}),
+    ...(swm ? { switch: swm } : {}),
     verdict,
     why,
   };
+}
+
+/** Each hand's written line (note indices by beat). */
+function handLines(drill: Drill): number[][] {
+  return (['R', 'L'] as const)
+    .map((h) => drill.notes.map((n, i) => ({ n, i })).filter((x) => x.n.hand === h).sort((a, b) => a.n.beat - b.n.beat).map((x) => x.i))
+    .filter((l) => l.length);
+}
+
+/**
+ * SPEC-SCALE-SWITCHING §5.1: the free-time reader of the switch measure — a matched note's pitch, else the played onsets
+ * the order alignment skipped between the note's matched neighbours in its hand's line (in order: the k-th unmatched
+ * written note takes the k-th skipped onset).
+ */
+function freeReader(drill: Drill, played: PlayedNote[], perNote: NoteResult[], used: Set<number>): { ok: (i: number) => boolean; at: (i: number) => number | null } {
+  const lineOf = new Map<number, number[]>();
+  for (const l of handLines(drill)) for (const i of l) lineOf.set(i, l);
+  const order = played.map((_, j) => j).sort((a, b) => played[a].on - played[b].on);
+  const at = (i: number): number | null => {
+    if (perNote[i].played) return perNote[i].played!.pitch;
+    const line = lineOf.get(i);
+    if (!line) return null;
+    const k = line.indexOf(i);
+    let a = k - 1;
+    while (a >= 0 && !perNote[line[a]].played) a--;
+    let b = k + 1;
+    while (b < line.length && !perNote[line[b]].played) b++;
+    const lo = a >= 0 ? perNote[line[a]].played!.on : -Infinity;
+    const hi = b < line.length ? perNote[line[b]].played!.on : Infinity;
+    const gap = order.filter((j) => !used.has(j) && played[j].on > lo && played[j].on < hi);
+    if (!gap.length) return null;
+    return played[gap[Math.min(k - a - 1, gap.length - 1)]].pitch;
+  };
+  return { ok: (i) => perNote[i].ok, at };
+}
+
+/** §5.5: free-time switches whose bar note came after a pause (FREE_PAUSE × the line's median gap per beat). Info only. */
+function freePauses(drill: Drill, perNote: NoteResult[]): number {
+  const line = handLines(drill)[0] ?? [];
+  const gaps = new Map<number, number>();
+  let prev = -1;
+  for (const i of line) {
+    const p = perNote[i].played;
+    if (p && prev >= 0) {
+      const db = drill.notes[i].beat - drill.notes[prev].beat;
+      if (db > 1e-4) gaps.set(i, (p.on - perNote[prev].played!.on) / db);
+    }
+    prev = p ? i : -1;
+  }
+  const xs = [...gaps.values()].sort((a, b) => a - b);
+  if (xs.length < 4) return 0;
+  const med = xs.length % 2 ? xs[xs.length >> 1] : (xs[xs.length / 2 - 1] + xs[xs.length / 2]) / 2;
+  let n = 0;
+  for (const sw of drill.switches ?? []) {
+    const i = line.find((k) => Math.abs(drill.notes[k].beat - sw.beat) < 1e-4);
+    const g = i === undefined ? undefined : gaps.get(i);
+    if (g !== undefined && med > 0 && g >= FREE_PAUSE * med) n++;
+  }
+  return n;
 }
 
 /**

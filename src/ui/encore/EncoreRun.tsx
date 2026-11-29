@@ -4,6 +4,7 @@
 // app (XP with the phrase's own difficulty and daily cap, the rating event, the diary).
 
 import { useRef, useState } from 'react';
+import { hasDrawTable } from '../../engine/drills/switchLines';
 import type { Drill, ItemState, PlayedNote, TakeMetrics } from '../../engine/drills/types';
 import { withDiag } from '../../engine/diagnose';
 import { shadowDiag } from '../diagSite';
@@ -113,7 +114,7 @@ export function EncoreRun({
     let lad: LadderResult | null = null;
     let next: ItemState;
     if (st === 'tempo') {
-      lad = applyTake(st0, m, usedBpm, new Date().toISOString(), ds, { targetBpm: plan.goalBpm, slower: usedBpm < (st0.goalBpm ?? 0) * 0.99 });
+      lad = applyTake(st0, m, usedBpm, new Date().toISOString(), ds, { targetBpm: plan.goalBpm, slower: usedBpm < (st0.goalBpm ?? 0) * 0.99, vary: hasDrawTable(drill.spec) });
       next = lad.state;
       const nb = newBestOf(st0.cleanBpm, next.cleanBpm, m.verdict === 'clean');
       if (nb) setBest(nb);

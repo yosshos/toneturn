@@ -6,6 +6,7 @@ import { median, tempoBand, npsOf } from './analyze';
 
 export { tempoBand, npsOf, bandOfBpm } from './analyze';
 import { tallyChannel, type Channel } from './channel';
+import { hasDrawTable } from './switchLines';
 
 export type LadderAction = 'again' | 'raise' | 'lower';
 export interface LadderResult {
@@ -25,6 +26,16 @@ export interface TakeOpts {
   /** BUILD-PLAN phase 1: how the take was played (itemStatus.ts Channel; default page-known) and its active length. */
   channel?: Channel;
   activeMs?: number;
+  /** SPEC-SCALE-SWITCHING §4.2: the item has a draw table (`hasDrawTable(drill.spec)`): the take advances `vyN` by 1. */
+  vary?: boolean;
+}
+
+/**
+ * SPEC-SCALE-SWITCHING §4.2: a free / quarters stage take (stage takes never reach applyTake, `oneFree` ones included)
+ * draws the next line: vyN + 1 for an item with a draw table, the state unchanged otherwise. Pure.
+ */
+export function withStageVary(st: ItemState, spec: Drill['spec']): ItemState {
+  return hasDrawTable(spec) ? { ...st, vyN: (st.vyN ?? 0) + 1 } : st;
 }
 
 /** Level pass (A4): 3 clean takes at ≥ 95 % of the target tempo, on at least 2 different days. */
@@ -134,6 +145,8 @@ export function applyTake(state: ItemState, metrics: TakeMetrics, bpm: number, a
   upd('hands', metrics.handsAbs);
   upd('acc', metrics.accuracy);
   s.takes += 1;
+  // SPEC-SCALE-SWITCHING §4.2: the next take draws the next line (one of exactly two places that advance it)
+  if (opts.vary) s.vyN = (s.vyN ?? 0) + 1;
   s.last = at;
   s.channels = tallyChannel(s.channels, opts.channel ?? 'page-known', metrics.verdict === 'clean', bpm);
   if (opts.activeMs && opts.activeMs > 0) s.activeMs = (s.activeMs ?? 0) + Math.round(opts.activeMs);

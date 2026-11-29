@@ -9,7 +9,7 @@ import { dailyMinutesOf } from '../engine/practiceSession';
 import { SONGBOOK } from '../content/songbook';
 import { COMMON_CHORDS, keyName as songKeyName, songFit } from '../engine/songChords';
 import { recordTakeAnalysis } from '../storage/analysis';
-import { patchTrace, recordDiagTrace, recordTrace, withDiagTrace, withLabel, type DiagTrace } from '../storage/takeTraces';
+import { diagTraceOf, patchTrace, recordDiagTrace, recordTrace, withDiagTrace, withLabel, type DiagTrace } from '../storage/takeTraces';
 import { labelAllowed, orderQuestions, poolable, rubatoOnlyDone, stampLate } from './diagPolicy';
 import { ASKS_PER_SESSION, clickBpmOf, diagnose, withDiag, type DiagResult, type DiagSite } from '../engine/diagnose';
 import { askOf } from '../engine/diagnose/lines';
@@ -41,7 +41,7 @@ import { fingerCellKey, fingerSigs, inFingerScope } from '../engine/fingering/ce
 import { cellLastTake, interimCold } from '../engine/fingering/cold';
 import { calibEnabled, calibSentAt, holdCalib, syncCalibTraces, traceKey } from '../cloud/calibUpload';
 import { setLastCoachLine } from '../storage/lastCoachLine';
-import { NOTHING, sessionTendency, takeTrace, type TakeKind, type TakeTrace } from '../engine/drills/tendency';
+import { NOTHING, sessionTendency, takeTrace, vyOf, type TakeKind, type TakeTrace } from '../engine/drills/tendency';
 import { CAL_PRESSES, calFromPresses, checkLevels, refineCal } from '../engine/drills/velCal';
 import { MT } from '../i18n/measureText';
 import { NOTE_BAND_NAME, PHRASE_BAND_NAME } from '../engine/phraseOrg';
@@ -107,7 +107,7 @@ import type { CustomDrill, Drill, DrillCalibration, DrillSettings, DrillSpec, Fa
 import { DEFAULT_DRILL_SETTINGS } from '../engine/drills/types';
 import { keyName } from '../engine/drills/generate';
 import type { FamilyDef, LevelDef } from '../engine/drills/generate';
-import { applyTake, drillKeyOf, drillMinorOf, familyLevel, newItem, type LadderResult } from '../engine/drills/ladder';
+import { applyTake, drillKeyOf, drillMinorOf, familyLevel, newItem, withStageVary, type LadderResult } from '../engine/drills/ladder';
 import { facetGroup } from '../engine/drills/keyFacet';
 import { customKeys, customToDrill } from '../engine/drills/custom';
 import { DrillCreator } from './DrillCreator';
@@ -117,7 +117,7 @@ import { AssignMark, StatusLadder, TodayMark, type WhereChip } from './ItemHead'
 import { assignedKeys, useMyAssigns } from './itemAssigns';
 import type { WayIn } from './practiceRoutes';
 import { rungKeyOf } from './itemRoutes';
-import { generate } from '../engine/drills/generate';
+import { drawVary, generate, hasDrawTable } from '../engine/drills/generate';
 import { advance, finishPlaces, strandsFor, recordTake, startState, strandPlaces, testStart, type StrandId, type StrandState } from '../engine/drills/levelTest';
 import { micUnmeasurable } from '../engine/drills/analyze';
 import { pathPianoLevels } from '../engine/ladderFacts';
@@ -1651,7 +1651,30 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
   // the dynamics lens (owner 2026-11-21) on the coach's takes too: the same exercise with a shape or touch, picked on the intro
   const [cLens, setCLensState] = useState<Lens>(() => (lsGet('toneturn.lens') as Lens | null) ?? 'none');
   const setCLens = (l: Lens) => (setCLensState(l), lsSet('toneturn.lens', l));
-  const drill = coach ? withLens(cTake!.drill, cLens, true) : (edited[i] ?? queue[i]);
+  const [take, setTake] = useState(0);
+  // SPEC-SCALE-SWITCHING §4.2: an item with a draw table plays the line drawn at the take's start (drawVary over its
+  // vyN), frozen with its `vary` until the next take starts: the result screen, "Why?", replay and the diagnosis show the
+  // line just played, never one re-derived from the advanced vyN; "Again" draws the next one before Ready (P2 adds the
+  // partner-side gate `open`; until then every side counts as open)
+  const vyFreeze = useRef<{ k: string; vary: number | undefined } | null>(null);
+  const vyDrill = useRef<{ base: Drill; vary: number; d: Drill } | null>(null);
+  const withDraw = (base: Drill): Drill => {
+    if (!base || base.spec.vary !== undefined || !hasDrawTable(base.spec)) return base;
+    const k = `${base.itemId}|${take}`;
+    if (vyFreeze.current?.k !== k) vyFreeze.current = { k, vary: drawVary(base.spec, (local.current[base.itemId] ?? items[base.itemId])?.vyN ?? 0) };
+    const v = vyFreeze.current.vary;
+    if (!v) return base;
+    if (vyDrill.current?.base === base && vyDrill.current.vary === v) return vyDrill.current.d;
+    let d = base;
+    try {
+      d = generate({ ...base.spec, vary: v });
+    } catch {
+      d = base;
+    }
+    vyDrill.current = { base, vary: v, d };
+    return d;
+  };
+  const drill = coach ? withLens(withDraw(cTake!.drill), cLens, true) : (edited[i] ?? withDraw(queue[i]));
   // Hands-free (owner 2026-11-21, app-wide): a list of items (a path step, the workout, a level) moves on by itself too —
   // after a take, one line (spoken / shown), then again / slower / the next stage / the next item, no button. Pause
   // holds it; any button of the review takes over. Singing and writing items keep their buttons.
@@ -1907,7 +1930,8 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
       onDiag?.({ k: 'looked', id: d.itemId, at });
     }
   };
-  const diagRec = (d: Drill, r: DiagResult, site: DiagTrace['site'], src: 'midi' | 'mic'): DiagTrace => ({ v: 5, id: d.itemId, fam: d.spec.family, at: new Date().toISOString(), src, site, ...(r.wv ? { wv: r.wv } : {}), ...(r.wvN ? { wvN: r.wvN } : {}) });
+  // SPEC-SCALE-SWITCHING §4.2: a DiagTrace of a take that drew a line carries it (`vy`, v6)
+  const diagRec = (d: Drill, r: DiagResult, site: DiagTrace['site'], src: 'midi' | 'mic'): DiagTrace => diagTraceOf({ id: d.itemId, fam: d.spec.family, at: new Date().toISOString(), src, site, vy: vyOf(d.spec) }, r);
   const diagEl = diagAsk ? <DiagLabel key={diagAsk.id} lang={lang} ask={diagAsk.ask} onDone={(l, how) => diagClose(diagAsk, l, how)} /> : null;
   const hfStop = () => {
     if (hfTimer.current) window.clearTimeout(hfTimer.current);
@@ -1949,7 +1973,6 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
   const [res, setRes] = useState<{ m: TakeMetrics; lad: LadderResult; voided?: boolean; played?: PlayedNote[] } | null>(null);
   const session = useRef(Date.now().toString(36));
   const count = useRef({ takes: saved0?.takes ?? 0, clean: saved0?.clean ?? 0, voids: 0 });
-  const [take, setTake] = useState(0);
   // Phase 6 (SPEC-EAR-AND-READING §8a): presentation by mastery — fixed per take (the item's stage, the week's mix);
   // "Show notes" (kept for the item in this run) records the take as page-known; a by-ear item opens after a clean take.
   const [shownIds, setShownIds] = useState<Set<string>>(() => new Set());
@@ -2222,7 +2245,7 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
       return;
     }
     // BASS_AUDIT A4: a take counts toward the level only at the item's goal / the level's target tempo, never a "Slower" one.
-    const lad = applyTake(st0, m, bpm, new Date().toISOString(), ds, { targetBpm: itemTargetBpm(drill), slower: bpm < (st0.goalBpm ?? 0) * 0.99, channel: channelOf(drill, st0), activeMs: drillTakeMs(drill, bpm) });
+    const lad = applyTake(st0, m, bpm, new Date().toISOString(), ds, { targetBpm: itemTargetBpm(drill), slower: bpm < (st0.goalBpm ?? 0) * 0.99, channel: channelOf(drill, st0), activeMs: drillTakeMs(drill, bpm), vary: hasDrawTable(drill.spec) });
     notePresented(drill, m.verdict === 'clean');
     // Studio look: a ladder step cleared above the previous best tempo is the moment (one tap continues).
     const nb = newBestOf(st0.cleanBpm, lad.state.cleanBpm, m.verdict === 'clean');
@@ -2405,6 +2428,9 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
     }
     const before = stateOf(drill);
     let next = oneFree ? before : withStageTake(before, st, m);
+    // SPEC-SCALE-SWITCHING §4.2: a free / quarters stage take (oneFree included) draws the next line (the other of the two
+    // places that advance vyN; stage takes never reach applyTake)
+    next = withStageVary(next, drill.spec);
     // The coach's shorter rubato for a further key (coach.ts coachStage): one clean free take, then its tempo.
     if (coach && cTake && st === 'free' && m.verdict === 'clean' && rubatoStage(next, drill) && !coachStage(cTake.level, cTake.spec, drill, { ...items, ...local.current, [drill.itemId]: next }, ds.keyOrder)) next = rubatoDoneByCoach(next, drill);
     local.current[drill.itemId] = next;
@@ -3329,7 +3355,7 @@ function SectionLevelTest({ lang, ds, cal, items, onTake, onDiag, onDone, midiOc
     // §5.5: the level test's fast path is graded + line (the line for 2 s, no credit, no looked mark); it sounds toCell
     const lf = levelFast(d, m, played, defaultChannel(d, stt), measured);
     const ldg = lf ?? markShown(ldg0);
-    const lad = applyTake(stt, m, d.startBpm, new Date().toISOString(), ds, { targetBpm: itemTargetBpm(d), channel: defaultChannel(d, stt), activeMs: drillTakeMs(d, d.startBpm) });
+    const lad = applyTake(stt, m, d.startBpm, new Date().toISOString(), ds, { targetBpm: itemTargetBpm(d), channel: defaultChannel(d, stt), activeMs: drillTakeMs(d, d.startBpm), vary: hasDrawTable(d.spec) });
     onTake(lad.state, drillEvents(d, m, new Date().toISOString(), session.current, n.current++), drillXp(m), takeInfo(d, m));
     setLast(withDiag(m, ldg));
     // Show the marks for a moment, then move on by itself (owner: a mistake should simply move the test on).
@@ -3394,7 +3420,7 @@ function SectionLevelTest({ lang, ds, cal, items, onTake, onDiag, onDone, midiOc
       const stt = items[d.itemId] ?? newItem(d);
       // Phase 1a (shadow): a channel check is a measured channel — every case graded + line (D4)
       const cdg = levelDiag(d, m, played, c.kind === 'ear' ? 'ear-fresh' : 'page-sight', true);
-      const lad = applyTake(stt, m, d.startBpm, new Date().toISOString(), ds, { targetBpm: itemTargetBpm(d), channel: c.kind === 'ear' ? 'ear-fresh' : 'page-sight', activeMs: drillTakeMs(d, d.startBpm) });
+      const lad = applyTake(stt, m, d.startBpm, new Date().toISOString(), ds, { targetBpm: itemTargetBpm(d), channel: c.kind === 'ear' ? 'ear-fresh' : 'page-sight', activeMs: drillTakeMs(d, d.startBpm), vary: hasDrawTable(d.spec) });
       onTake(lad.state, drillEvents(d, m, new Date().toISOString(), session.current, n.current++), drillXp(m), takeInfo(d, m));
       setLast(withDiag(m, cdg));
       timer.current = window.setTimeout(nextCheck, m.verdict === 'clean' ? 1600 : 2600);

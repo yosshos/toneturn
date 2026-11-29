@@ -5,7 +5,8 @@ import { diagnose, type DiagResult, type DiagSite } from '../engine/diagnose';
 import { noteMatcherScope } from '../engine/diagnose/notes';
 import type { Drill, PlayedNote, TakeMetrics } from '../engine/drills/types';
 import { inputSource } from '../speech/inputSource';
-import { recordDiagTrace } from '../storage/takeTraces';
+import { diagTraceOf, recordDiagTrace } from '../storage/takeTraces';
+import { vyOf } from '../engine/drills/tendency';
 
 export function shadowDiag(o: { site: DiagSite; drill: Drill; takeDrill?: Drill; m: TakeMetrics; played: readonly PlayedNote[]; clickBpm: number; timed: boolean; channel?: string; measured?: boolean; frames?: readonly { t: number; hz: number | null }[] }): DiagResult | null {
   try {
@@ -23,7 +24,8 @@ export function shadowDiag(o: { site: DiagSite; drill: Drill; takeDrill?: Drill;
       d4: { channel: o.channel, measuredSection: !!o.measured, hiddenHeard: d.show === 'none' && !!(d.listen || d.phrase), briefNamesHands: noteMatcherScope(d.spec) },
       ...(o.frames ? { frames: o.frames } : {}),
     });
-    if (r.wv || r.wvN) void recordDiagTrace({ v: 5, id: d.itemId, fam: d.spec.family, at: new Date().toISOString(), src, site: o.site, ...(r.wv ? { wv: r.wv } : {}), ...(r.wvN ? { wvN: r.wvN } : {}) });
+    // SPEC-SCALE-SWITCHING §4.2: v6 with the take's drawn line (`vy`) on an item with a draw table
+    if (r.wv || r.wvN) void recordDiagTrace(diagTraceOf({ id: d.itemId, fam: d.spec.family, at: new Date().toISOString(), src, site: o.site, vy: vyOf(d.spec) }, r));
     return r;
   } catch {
     return null;
