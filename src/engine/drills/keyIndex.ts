@@ -146,7 +146,7 @@ export function itemCleanTakes(st: ItemState): number {
  */
 export function keyLine(m: Pick<Measure, 'takes' | 'cleanTakes' | 'activeMs' | 'clean' | 'tried'>, lang: 'he' | 'en'): string {
   const he = lang === 'he';
-  if (!m.takes) return he ? 'עוד לא התחלתם' : 'Not started';
+  if (!m.takes) return he ? 'לא התחלתם' : 'Not started';
   const min = Math.round(m.activeMs / 60000);
   const mins = min >= 1 ? (he ? ` · ${min} דק׳` : ` · ${min} min`) : '';
   if (m.clean > 0) return (he ? `${m.clean} עברו` : `${m.clean} passed`) + mins;

@@ -709,6 +709,12 @@ button.km-cell:focus-visible { outline: 2px solid var(--ink); outline-offset: 1p
 .kc-dots { display: flex; gap: 4px; }
 .kc-dots i { width: 8px; height: 8px; border-radius: 50%; border: 1.5px solid var(--line-strong); }
 .kc-dots i.tried { border-color: var(--purple); }
+/* 2026-11-29: played clean / almost at the target fill part of the dot (a practised key never shows empty dots) */
+.kc-dots i.played { background: color-mix(in srgb, var(--purple) 22%, var(--card)); border-color: var(--purple); }
+.kc-dots i.almost { background: color-mix(in srgb, var(--purple) 40%, var(--card)); border-color: var(--purple); }
+.key-card .kc-best { font-variant-numeric: tabular-nums; }
+.key-card.st-strong .kc-dots i.played { background: color-mix(in srgb, var(--paper) 40%, transparent); }
+.key-card.st-strong .kc-dots i.almost { background: color-mix(in srgb, var(--paper) 70%, transparent); }
 .kc-dots i.some { background: color-mix(in srgb, var(--purple) 55%, var(--card)); border-color: var(--purple); }
 .kc-dots i.strong { background: var(--purple); border-color: var(--purple); }
 .key-card.st-strong .kc-dots i { border-color: var(--paper); }

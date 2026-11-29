@@ -4304,11 +4304,13 @@ export function App() {
           pinned={s.trophies}
           onPin={(trophies) => updateSettings({ trophies })}
           matrix={() => projectionInput(s, drillSettingsOf(s), progress.drillItems ?? {})}
-          overview={
+          links={
             <>
+              {/* 2026-11-29: one list with one icon column (the diary's big "16 s" squeezed its row, the log row had no icon) */}
+              <DiaryEntryCard lang={s.uiLang} onOpen={() => go('diary')} history={progress.history} />
               <button className="set-card in-entry" onClick={() => go('insights')} data-open-insights="1">
                 <span className="in-entry-n" dir="ltr">
-                  {COURSE_SECTIONS[s.activeCourse ?? 'ear'] ? <Icon k="quaver" /> : (earIndex(ratingsOf(progress))?.r ?? <span className="not-yet">{STRINGS[s.uiLang].notYet}</span>)}
+                  {COURSE_SECTIONS[s.activeCourse ?? 'ear'] || !earIndex(ratingsOf(progress)) ? <Icon k="target" size={22} /> : <b className="in-entry-num">{earIndex(ratingsOf(progress))!.r}</b>}
                 </span>
                 <span className="in-entry-text">
                   <b>{s.uiLang === 'he' ? 'תובנות' : 'Insights'}</b>
@@ -4318,9 +4320,11 @@ export function App() {
                   <Icon k="fwd" />
                 </span>
               </button>
-              <DiaryEntryCard lang={s.uiLang} onOpen={() => go('diary')} />
               {/* Phase 3 (SPEC-PRACTICE-IA-3 §2): logging practice away from the app sits beside the diary. */}
               <button className="set-card in-entry in-log" onClick={() => setLogOpen(true)} data-open-log="progress">
+                <span className="in-entry-n">
+                  <Icon k="clock" size={22} />
+                </span>
                 <span className="in-entry-text">
                   <b>{s.uiLang === 'he' ? 'רישום אימון מחוץ לאפליקציה' : 'Log practice away from the app'}</b>
                   <small>{s.uiLang === 'he' ? 'דקות, מה תרגלתם, הערה' : 'Minutes, what you practised, a note'}</small>
@@ -4330,6 +4334,10 @@ export function App() {
                 </span>
               </button>
               <RecordingsEntryCard lang={s.uiLang} />
+            </>
+          }
+          overview={
+            <>
               {/* owner 2026-11-21: an instrument course shows its own sections (the radar, Skills) — not the ear's chord,
                   areas and a challenge from another course */}
               {!COURSE_SECTIONS[s.activeCourse ?? 'ear'] && <EarChordCard t={t} ratings={ratingsOf(progress)} bestLeague={s.bestLeague} />}

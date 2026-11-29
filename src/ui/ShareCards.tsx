@@ -18,6 +18,7 @@ const clip = (s: string, n: number) => (s.length > n ? `${s.slice(0, n - 1)}…`
 const TILE_WORD: Record<Tile['id'], { en: string; he: string }> = {
   minutes: { en: 'Minutes', he: 'דקות' },
   closed: { en: 'Items closed', he: 'פריטים נסגרו' },
+  up: { en: 'Moved up', he: 'עלו שלב' },
   days: { en: 'Practice days', he: 'ימי אימון' },
   tempo: { en: 'Of target tempo', he: 'מטמפו היעד' },
 };

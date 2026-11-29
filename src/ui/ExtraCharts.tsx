@@ -163,7 +163,8 @@ export function ProjectionCard({ p, lang, gained: gainedProp }: { p: Projection;
     >
       <div className="pj-lines" data-projection={p.all.days ?? 'none'}>
         <p>
-          {he ? `כל התרגילים בכל הסולמות ברמה שלכם: סגורים ${p.all.closed} מתוך ${p.all.cells} · נשארו ${hrs(p.all.left)}` : `Every exercise in every key at your level: ${p.all.closed} of ${p.all.cells} closed · ${hrs(p.all.left)} left`}
+          {/* 2026-11-29: "0 of 456 closed" after a week of practice reads as nothing done — the closed count shows once there is one */}
+          {he ? `כל התרגילים בכל הסולמות ברמה שלכם: ${p.all.cells}${p.all.closed ? ` · סגורים ${p.all.closed}` : ''} · נשארו ${hrs(p.all.left)}` : `Every exercise in every key at your level: ${p.all.cells}${p.all.closed ? ` · ${p.all.closed} closed` : ''} · ${hrs(p.all.left)} left`}
           {p.all.days !== null ? (he ? ` · בקצב שלכם: כ־${spanWords(p.all.days, 'he')}` : ` · at your pace: about ${spanWords(p.all.days, 'en')}`) : ''}
         </p>
         {p.week && (
@@ -208,7 +209,7 @@ export function ProjectionCard({ p, lang, gained: gainedProp }: { p: Projection;
               {r.measured > 0 && <i style={{ width: `${(r.measured / max) * 100}%`, background: doneC }} />}
               {r.left > 0 && <i style={{ width: `${(r.left / max) * 100}%`, background: leftC }} />}
             </span>
-            <span className="pj-n">{r.closed}/{r.cells}</span>
+            <span className="pj-n">{r.closed ? `${r.closed}/${r.cells}` : r.measured > 0 ? hrs(r.measured) : `${r.cells}`}</span>
           </div>
         ))}
       </div>

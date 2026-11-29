@@ -1,0 +1,63 @@
+/* Progress → Overview, Over time, Activity (2026-11-29 redesign: owner "ugly and unprofessional"). One calm card
+   language: flat cards, a measured type scale, one accent (purple), numbers in tabular figures, no emoji. The triple
+   :root lifts these over the older layers (v2.css, studio-rest.css) without !important. */
+
+:root:root:root[data-theme] .ov-card { padding: 16px; margin-bottom: 12px; border-radius: 16px; }
+:root:root:root[data-theme] .ov-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+:root:root:root[data-theme] .ov-head .ov-time { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
+:root:root:root[data-theme] .ap-title { margin: 0; font-size: 1rem; font-weight: 700; letter-spacing: 0; color: var(--ink); }
+:root:root:root[data-theme] .ov-chip { height: 28px; min-width: 32px; border-width: 1.5px; border-radius: 8px; font-size: 0.95rem; box-shadow: none; }
+:root:root:root[data-theme] .ov-chip.now { background: var(--purple); color: #fff; border-color: var(--purple); }
+:root:root:root[data-theme] .ov-chip.past { background: color-mix(in srgb, var(--purple) 18%, var(--card)); color: var(--ink); border-color: color-mix(in srgb, var(--purple) 35%, var(--card)); }
+:root:root:root[data-theme] .ov-next { font-weight: 600; font-size: 0.9rem; color: var(--ink); }
+:root:root:root[data-theme] .ov-bar { height: 8px; border-radius: 4px; }
+
+/* progress by area */
+.ap-list { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 14px; }
+.ap-row { display: grid; gap: 6px; }
+.ap-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.ap-head b { font-weight: 700; font-size: 0.98rem; }
+.ap-rank { font-weight: 600; font-size: 0.9rem; color: var(--purple); white-space: nowrap; }
+.ap-bar { display: block; height: 8px; border-radius: 4px; background: var(--card-2, color-mix(in srgb, var(--ink) 8%, var(--card))); overflow: hidden; }
+.ap-bar i { display: block; height: 100%; border-radius: 4px; background: var(--purple); }
+.ap-facts, .ap-next { color: var(--ink-dim); font-size: 0.8rem; line-height: 1.35; }
+.ap-next { margin-top: -2px; }
+.ap-rest { margin: 14px 0 0; padding-top: 12px; border-top: 1px solid var(--line, color-mix(in srgb, var(--ink) 12%, transparent)); color: var(--ink-dim); font-size: 0.82rem; line-height: 1.4; }
+.ap-empty { margin: 8px 0 0; color: var(--ink-dim); font-size: 0.88rem; }
+
+/* this week: minutes per day */
+:root:root:root[data-theme] .ov-bars { height: 96px; gap: 6px; margin-top: 12px; }
+:root:root:root[data-theme] .ov-col { gap: 3px; }
+:root:root:root[data-theme] .ov-col i { max-width: 26px; border: 0; border-radius: 6px; background: var(--purple); }
+:root:root:root[data-theme] .ov-col i.zero { background: var(--card-2, color-mix(in srgb, var(--ink) 8%, var(--card))); border: 0; }
+:root:root:root[data-theme] .ov-col em { font-style: normal; font-size: 0.72rem; font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; min-height: 1em; }
+:root:root:root[data-theme] .ov-col small { font-weight: 600; }
+.ov-unit { margin: 8px 0 0; color: var(--ink-dim); font-size: 0.76rem; }
+
+/* the rows at the end of Overview: one list, one icon column */
+.pv-links { display: grid; gap: 0; margin: 4px 0 12px; border-radius: 16px; overflow: hidden; border: 1px solid var(--outline); background: var(--card); }
+:root:root:root[data-theme] .pv-links .in-entry { display: grid; grid-template-columns: 40px minmax(0, 1fr) 20px; align-items: center; gap: 12px; margin: 0; padding: 12px 14px; border: 0; border-radius: 0; box-shadow: none; background: transparent; min-height: 60px; }
+:root:root:root[data-theme] .pv-links .in-entry + .in-entry { border-top: 1px solid var(--line, color-mix(in srgb, var(--ink) 10%, transparent)); }
+:root:root:root[data-theme] .pv-links .in-entry-n { min-width: 0; width: 40px; height: 40px; display: grid; place-items: center; border-radius: 12px; background: color-mix(in srgb, var(--purple) 10%, var(--card)); font-size: 0.9rem; }
+:root:root:root[data-theme] .pv-links .in-entry-num { font-size: 0.9rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+:root:root:root[data-theme] .pv-links .in-entry-text b { font-size: 0.95rem; font-weight: 700; }
+:root:root:root[data-theme] .pv-links .in-entry-text small { font-size: 0.8rem; line-height: 1.35; }
+
+/* records: rows that were reached */
+:root:root:root[data-theme] .ps-records h2 { font-size: 1rem; font-weight: 700; }
+
+/* over time: where each area stands */
+.pt-stand { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 12px; }
+.pt-stand li { display: grid; gap: 5px; }
+.pt-stand-name { display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 0.92rem; }
+.pt-stand-name i { width: 10px; height: 10px; border-radius: 3px; flex: none; }
+.pt-up { color: var(--purple); font-weight: 600; font-size: 0.78rem; }
+.pt-stand-bar { display: flex; gap: 2px; height: 10px; border-radius: 5px; overflow: hidden; background: var(--card-2, color-mix(in srgb, var(--ink) 8%, var(--card))); }
+.pt-stand-bar i { display: block; height: 100%; min-width: 6px; }
+.pt-stand-facts { color: var(--ink-dim); font-size: 0.8rem; }
+
+/* Skills: the map sits in its tab — no second title and back arrow inside the tab */
+.progress-tabs .skillmap > .screen-head { display: none; }
+
+/* the activity calendar's empty day reads on a light card too (it was a 7 % white made for dark) */
+:root[data-theme] .ps-cal .cal-0 { fill: color-mix(in srgb, var(--ink) 9%, transparent); }

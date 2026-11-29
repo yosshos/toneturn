@@ -22,6 +22,7 @@ import { fmtDay } from './Trends';
 import { DayRecordings, RIcon } from './Recordings';
 import { RX } from '../i18n/recordingsText';
 import { Icon } from './icons';
+import { weekMsWithResults } from '../engine/resultMinutes';
 
 type Lang = 'en' | 'he';
 type L = { en: string; he: string };
@@ -683,21 +684,31 @@ export function plateausOf(progress: Progress, l: PracticeLedger, today: string,
 }
 
 /** The Progress screen's entry card: this week's time and quality, one tap to the diary. */
-export function DiaryEntryCard({ lang, onOpen }: { lang: Lang; onOpen: () => void }) {
+export function DiaryEntryCard({ lang, onOpen, history }: { lang: Lang; onOpen: () => void; /** The synced results: the week's time measured on another device (2026-11-29). */ history?: readonly { sessionId: string; lessonId: string; completedAt: string; durationMs?: number }[] }) {
   const l = useLedger();
   const today = localDay(new Date());
-  const s = summarize(l, weekStart(today), today);
+  const s0 = summarize(l, weekStart(today), today);
+  const s = { ...s0, ms: weekMsWithResults(l, history ?? [], today) };
   const r = qualityRatio(s);
   return (
-    <button className="set-card in-entry" onClick={onOpen} data-open-diary="1">
+    <button className="set-card in-entry" onClick={onOpen} data-open-diary="1" data-diary-ms={s.ms}>
       <span className="in-entry-n">
-        <bdi>{dur(s.ms, lang)}</bdi>
+        <Icon k="book" size={22} />
       </span>
       <span className="in-entry-text">
         <b>{DX.title[lang]}</b>
         <small>
-          {DX.frames.week[lang]}
-          {r !== null ? ` · ${fill(DX.qMin[lang], { m: `${Math.round(r * 100)}%` })}` : ''}
+          {/* the week's time as a line, not a big number squeezing the row (2026-11-29); none yet: what the diary holds */}
+          {s.ms >= 60_000 ? (
+            <>
+              <bdi>{dur(s.ms, lang)}</bdi> {lang === 'he' ? 'השבוע' : 'this week'}
+            </>
+          ) : lang === 'he' ? (
+            'מה תרגלתם בכל יום, הערות והקלטות'
+          ) : (
+            'What you practised each day, notes and recordings'
+          )}
+          {s.ms >= 60_000 && r !== null ? ` · ${fill(DX.qMin[lang], { m: `${Math.round(r * 100)}%` })}` : ''}
         </small>
       </span>
       <span aria-hidden="true">

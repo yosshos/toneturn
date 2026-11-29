@@ -49,5 +49,7 @@ export function sinceLine(r: SinceRow, lang: 'he' | 'en'): string {
   const d = r.closedNow - r.closedThen;
   if (d) parts.push(lang === 'he' ? `${d > 0 ? '+' : ''}${d} נסגרו` : `${d > 0 ? '+' : ''}${d} closed`);
   if (r.tempoThen !== null && r.tempoNow !== null && Math.abs(r.tempoNow - r.tempoThen) >= 0.01) parts.push(lang === 'he' ? `טמפו מ־${Math.round(r.tempoThen * 100)}% ל־${Math.round(r.tempoNow * 100)}%` : `tempo ${Math.round(r.tempoThen * 100)}% → ${Math.round(r.tempoNow * 100)}%`);
+  // 2026-11-29 (owner: never "No change" after real practice): an area begun since the lesson says so, with its tempo
+  else if (r.tempoThen === null && r.tempoNow !== null) parts.push(lang === 'he' ? `התחלתם · ${Math.round(r.tempoNow * 100)}% מטמפו היעד` : `started · ${Math.round(r.tempoNow * 100)}% of the target tempo`);
   return parts.length ? parts.join(' · ') : lang === 'he' ? 'בלי שינוי' : 'No change';
 }

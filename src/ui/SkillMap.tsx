@@ -8,7 +8,7 @@ import { useCourse } from './courseContext';
 import { LeagueBadge } from './LeagueBadge';
 import { chordTierForRating, tierOf } from '../engine/league';
 import { overallRating } from '../engine/rating';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import type { SkillId } from '../engine/lesson';
 import { band, domainOf, DOMAINS, domainValue, type DomainId, evidence, PLANNED_SKILLS, SKILLS, weakestSkill, type Ratings } from '../engine/rating';
 import type { Strings } from '../i18n/strings';
@@ -19,8 +19,10 @@ import { LESSON_META } from '../game/content';
 import { LESSON_ORDER } from '../engine/lesson';
 import { foldSubs, subsOf, type SubStat } from '../engine/taxonomy';
 import { Icon } from './icons';
-import { COURSE_SECTIONS, sectionAxes } from '../engine/courseSections';
-import { familyById } from '../engine/drills/plan';
+import { COURSE_SECTIONS } from '../engine/courseSections';
+import { sectionRanks } from '../engine/sectionRank';
+import { rankName } from './AreaProgress';
+import { familyById, levelDrills } from '../engine/drills/plan';
 import { TECH_DONE_STARS, techStars } from '../engine/ladderFacts';
 import { DEFAULT_DRILL_SETTINGS, type FamilyId } from '../engine/drills/types';
 import { weakestLine } from '../engine/rotationSheet';
@@ -61,7 +63,9 @@ export function MyStyles({ course, focus, items, lang }: { course: CourseId; foc
   const rows = picksOf(focus).map((st) => {
     const lv = styleLevels(course, st);
     const done = lv.filter((l) => techStars(l, items ?? {}, DEFAULT_DRILL_SETTINGS.keyOrder) >= TECH_DONE_STARS).length;
-    return { st, total: lv.length, done };
+    // 2026-11-29: levels begun count too (never "0/11 closed" after practice in the style)
+    const begun = done ? 0 : lv.filter((l) => levelDrills(l, DEFAULT_DRILL_SETTINGS.keyOrder).some((d) => (items?.[d.itemId]?.takes ?? 0) > 0)).length;
+    return { st, total: lv.length, done, begun };
   });
   return (
     <section className="my-styles" data-my-styles={course} aria-label={he ? 'הסגנונות שלי' : 'My styles'}>
@@ -74,14 +78,18 @@ export function MyStyles({ course, focus, items, lang }: { course: CourseId; foc
               {i === 0 ? (he ? ' · ראשי' : ' · main') : ''}
             </b>
             <small>
-              {r.total ? (
+              {!r.total ? (
+                he ? 'עוד אין שלבים בקורס הזה' : 'no levels in this course yet'
+              ) : r.done ? (
                 <>
                   <bdi dir="ltr">
                     {r.done}/{r.total}
                   </bdi>{' '}
                   {he ? 'שלבים נסגרו' : 'levels closed'}
                 </>
-              ) : he ? 'עוד אין שלבים בקורס הזה' : 'no levels in this course yet'}
+              ) : r.begun ? (
+                he ? `${r.begun} מתוך ${r.total} שלבים בעבודה` : `${r.begun} of ${r.total} levels in progress`
+              ) : he ? `${r.total} שלבים · עוד לא התחלתם` : `${r.total} levels · not started yet`}
             </small>
             <span className="ms-bar" aria-hidden="true">
               <i style={{ width: `${r.total ? Math.round((100 * r.done) / r.total) : 0}%` }} />
@@ -421,10 +429,15 @@ function CourseSectionsMap({ t, lang, progress, onBack, styleFocus, rotationStat
   const course = useCourse().active;
   const secs = COURSE_SECTIONS[course]!;
   const items = progress.drillItems ?? {};
-  const axes = sectionAxes(secs, items, lang);
+  // 2026-11-29: each axis is the section's rank (the T tier) plus the way to the next — scales played at their target
+  // show on Technique (the share of all 171 technique levels drew nothing)
+  const axes = useMemo(() => sectionRanks(course, secs, items, lang), [course, secs, items, lang]);
   const he = lang === 'he';
   const started = axes.filter((a) => a.v !== null);
-  const next = started.length ? started.reduce((a, b) => (b.v! < a.v! ? b : a)) : null;
+  const played = axes.filter((a) => a.started);
+  // the next to work on: the weakest played section; with one played section, the next one to open in course order
+  const next = played.length > 1 ? played.reduce((a, b) => (b.v! < a.v! ? b : a)) : played.length === 1 ? (axes.find((a) => !a.started && a.id !== 'time') ?? null) : null;
+  const explore = played.length === 1;
   // "in the fingers": shown once something is closed
   const fingers = Object.values(items).some((x) => x.takes > 0 && x.targetBpm) ? inFingersShare(items) : null;
   // owner 2026-11-21: the map lives here only (not on Overview), and it is clickable — an axis opens its area
@@ -465,7 +478,7 @@ function CourseSectionsMap({ t, lang, progress, onBack, styleFocus, rotationStat
       </svg>
       {next && (
         <p className="sm-next" data-section-next={next.id}>
-          {he ? 'הבא לעבודה: ' : 'Next to work on: '}
+          {explore ? (he ? 'הבא לפתוח: ' : 'Next to open: ') : he ? 'הבא לעבודה: ' : 'Next to work on: '}
           <b>{next.label}</b>
         </p>
       )}
@@ -477,10 +490,12 @@ function CourseSectionsMap({ t, lang, progress, onBack, styleFocus, rotationStat
             <details key={sec.id} className="sm-area" data-section={sec.id} open={open === sec.id} onToggle={(e) => ((e.target as HTMLDetailsElement).open ? setOpen(sec.id) : open === sec.id && setOpen(null))}>
               <summary>
                 <b>{sec.name[lang]}</b>
-                <small>{a.v === null ? (he ? 'עוד לא נמדד' : 'not measured yet') : `${a.done} / ${a.levels} ${he ? 'שלבים' : 'levels'}`}</small>
-                <span className="sm-bar" aria-hidden="true">
-                  <i style={{ width: `${a.levels ? Math.round((a.done / a.levels) * 100) : 0}%` }} />
-                </span>
+                <small>{a.started ? rankName(a, lang) : a.v !== null ? (he ? 'נמדד מכל נגינה' : 'Measured in every take') : he ? 'עוד לא התחלתם' : 'Not started yet'}</small>
+                {a.started && (
+                  <span className="sm-bar" aria-hidden="true">
+                    <i style={{ width: `${Math.max(4, Math.round(a.into * 100))}%` }} />
+                  </span>
+                )}
               </summary>
               <p className="field-hint">{sec.desc[lang]}</p>
               {sec.id === 'improv' && <WeakestScale stats={rotationStats} lang={lang} />}

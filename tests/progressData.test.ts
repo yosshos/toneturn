@@ -83,7 +83,7 @@ describe('practice time across devices', () => {
     const out = withResultMinutes(all, { '2026-11-27': { technique: 54.5 }, '2026-11-28': { technique: 17 }, '2026-11-20': { technique: 5 } });
     expect(out['2026-11-28'].minutes.technique).toBe(17);
     expect(out['2026-11-27']).toMatchObject({ minutes: { technique: 54.5 }, practised: true, status: base.status });
-    expect(out['2026-11-20']).toBeUndefined(); // before the first snapshot: nothing to carry
+    expect(out['2026-11-20']).toMatchObject({ minutes: { technique: 5 }, practised: true, status: {} }); // before any snapshot: the minutes still count
     expect(withResultMinutes(all, {})).toBe(all);
   });
 });
@@ -138,5 +138,18 @@ describe('the key matrix shows real practice (owner: G, D, B♭, E♭ read "0 cl
     expect(keyLine({ takes: 0, cleanTakes: 0, activeMs: 0, clean: 0, tried: 0 }, 'en')).toBe('Not started');
     expect(keyLine({ takes: 4, cleanTakes: 0, activeMs: 20_000, clean: 0, tried: 1 }, 'en')).toBe('4 takes');
     expect(keyLine({ takes: 40, cleanTakes: 30, activeMs: 20 * 60000, clean: 2, tried: 3 }, 'en')).toBe('2 passed · 20 min');
+  });
+});
+
+describe('Over time never shows a discouraging zero after practice', () => {
+  it('"moved up" counts items that reached almost / closed this week', async () => {
+    const { movedUpTile } = await import('../src/engine/progressSeries');
+    const s = (day: string, almost: number, learning: number): Snapshot => ({ ...daySnapshot(day, {}, {}), status: { 'keys:technique': { almost, learning } } });
+    const all = { '2026-11-20': s('2026-11-20', 0, 4), '2026-11-27': s('2026-11-27', 4, 8), '2026-11-29': s('2026-11-29', 5, 7) };
+    expect(movedUpTile(all, '2026-11-29')).toMatchObject({ id: 'up', now: 5, prev: 0 });
+  });
+  it('an area begun since the lesson says so, not "No change"', async () => {
+    const { sinceLine } = await import('../src/engine/sinceLesson');
+    expect(sinceLine({ area: 'keys:technique', closedThen: 0, closedNow: 0, tempoThen: null, tempoNow: 0.8 }, 'en')).toBe('started · 80% of the target tempo');
   });
 });

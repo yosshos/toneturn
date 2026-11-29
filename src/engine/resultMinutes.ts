@@ -75,9 +75,12 @@ export function withResultMinutes(all: Record<string, Snapshot>, byDay: Record<s
       out[day] = { ...cur, minutes: m, practised: true };
       continue;
     }
-    // before the first snapshot there is nothing to carry: those days stay out (the charts start with the snapshots)
+    // a day before any snapshot (a device that never practised): its minutes count, the items stand empty
     const prev = known.filter((d) => d < day).at(-1);
-    if (!prev) continue;
+    if (!prev) {
+      out[day] = { day, status: {}, tempo: {}, minutes: { ...mins }, channels: { ear: null, reading: null }, keys: {}, vocab: { played: 0, closed: 0 }, practised: true };
+      continue;
+    }
     const p = all[prev];
     out[day] = { day, status: p.status, tempo: p.tempo, minutes: { ...mins }, channels: p.channels, keys: p.keys, vocab: p.vocab, practised: true, ...(p.ladder ? { ladder: p.ladder } : {}), ...(p.level ? { level: p.level } : {}) };
   }
