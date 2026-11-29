@@ -651,15 +651,27 @@ export function prereqEstablished(fams: FamilyDef[], root: number, p: Prereq, it
  * slash chords"): the key session's harmony flow on the piano - k-cadlib-27 (ii–V–I with root-position triads) →
  * k-cadlib-28 (ii7–V7–Imaj7 in root position) → k-cadlib-29 (both in inversions, voice-led) → every other cadence rung
  * (shells, guide tones, rootless A / B, drop 2 / 3, quartal, Barron …) and the classical I–IV–I6/4–V7–I (its 6/4 is a
- * slash chord, its V a 7th: after I–IV–V–I or the plain triads). Returns the rungs any one of which must be established
- * first; null = no prerequisite (the flow's entry, or not a cadence rung).
+ * slash chord, its V a 7th: after I–IV–V–I or the plain triads). On the guitar the same flow: g-cadlib-11 (root-position
+ * triads) → g-cadlib-12 (root-position 7th grips) → g-cadlib-13 (triads and drop 2 in inversions) → the shells (g-jazz-1,
+ * g-cadlib 1–3) and every other cadence voicing. Returns the rungs any one of which must be established first; null = no
+ * prerequisite (the flow's entry, or not a cadence rung).
  */
 export function cadPrereqOf(inst: LadderInst, r: Pick<LadderRung, 'fam' | 'id'>, group: 'major' | 'minor'): Prereq[] | null {
-  if (inst !== 'piano') return null;
+  if (inst !== 'piano' && inst !== 'guitar') return null;
   const minor = group === 'minor';
   const k = (re: RegExp) => (sp: LevelDef['specs'][number]) => re.test(String((sp as { kind: string }).kind));
   const tri = minor ? /set:iivi-m-triads~/ : /set:iivi-triads~/;
   const sev = minor ? /set:iivi-m-sevenths~/ : /set:iivi-sevenths~/;
+  if (inst === 'guitar') {
+    // the same flow on the neck (g-cadlib 11 → 12 → 13: root-position triads, root-position 7th grips, triads and drop 2
+    // in inversions), then the shells (g-jazz-1's ii–V–I shells, g-cadlib 1–3) and every other cadence voicing
+    const all = minor ? /set:iivi-m-/ : /set:iivi-(triads|sevenths)~/;
+    if (r.id === 'g-cadlib-11') return null;
+    if (r.id === 'g-cadlib-12') return [{ fam: 'g-cadlib', id: 'g-cadlib-11', pick: k(tri) }];
+    if (r.id === 'g-cadlib-13') return [{ fam: 'g-cadlib', id: 'g-cadlib-12', pick: k(sev) }];
+    if (r.fam === 'g-cadlib' || r.id === 'g-jazz-1') return [{ fam: 'g-cadlib', id: 'g-cadlib-13', pick: k(all) }];
+    return null;
+  }
   if (r.fam === 'k-cadlib') {
     if (r.id === 'k-cadlib-27') return null;
     if (r.id === 'k-cadlib-28') return [{ fam: 'k-cadlib', id: 'k-cadlib-27', pick: k(tri) }];

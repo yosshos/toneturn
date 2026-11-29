@@ -949,8 +949,9 @@ describe('round 19 (v18): targets at the report set-up', () => {
     }
   }, 900000);
   // MEASURE-V18 4r: guitar/harmony's plateaued p 0.5 learner is offered p 0.346 (target 0.35; 21 % hopeless days): the §17.4
-  // question 2 (the real fixed-tempo band). It fails by 0.004.
-  it.fails('#4: guitar/harmony plateaued at p 0.5 is offered probe-band p >= 0.35 (measured 0.346)', () => {
+  // question 2 (the real fixed-tempo band). It failed by 0.004; since AUDIT-KEY-SESSION-FLOW #5 on the guitar (g-cadlib
+  // 11–13: the plain ii–V–I at T2–T4) the area's lower tiers are fuller and the band meets the target.
+  it('#4: guitar/harmony plateaued at p 0.5 is offered probe-band p >= 0.35 (measured 0.346 before the plain ii–V–I)', () => {
     const r = h10Overshoot(0.5, 60, SEED + 91, { cat: harm('guitar'), sim: { h10: { ...H10_ON, tempo: false } } });
     expect(r.pProbe).toBeGreaterThanOrEqual(0.35);
   }, 300000);

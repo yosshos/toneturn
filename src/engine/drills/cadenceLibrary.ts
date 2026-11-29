@@ -4,7 +4,8 @@
 //    A / B, drop 2, drop 3, four-way close, two hands (LH 3-7, RH 9-5-3), stride tenths and a walking left hand; then
 //    the quartal So What ii–V–I (variations 1 and 2) and the Kenny Barron voicing (every m7, then the ii–V–I);
 //  - guitar (g-cadlib): shells (root on 6 or 5), drop 2 (strings 4–1 / 5–2), drop 3 (6-4-3-2 / 5-3-2-1) and rootless
-//    voicings, each chord voice-led from the one before;
+//    voicings, each chord voice-led from the one before; first (g-cadlib 11–13, AUDIT-KEY-SESSION-FLOW #5) the plain
+//    ii–V–I: root-position triads, root-position 7th grips, then triads and drop 2 in inversions;
 //  - bass (b-cadlib): a written approach-note walk (root, 3rd, 5th, a half step into the next root), the band's free
 //    walking line under the walking rules, and the pedal for the dominant-pedal chart.
 // Quartal voicings only as the So What ii–V–I (the sources' stated V7 rule: the ii's shape as V9sus, or the open V9),
@@ -13,7 +14,7 @@
 
 import type { Drill, DrillSpec, FamilyId } from './types';
 import type { FamilyDef, LevelDef, SpecTemplate } from './generate';
-import { chartKind, fourTones, roles, type ChartVoicing, type CompRhythm } from './chartDrills';
+import { CHART_SETS, chartKind, fourTones, roles, type ChartVoicing, type CompRhythm } from './chartDrills';
 import { finish, mod, SIG, type Ev, type GN, type GuitarFamilyDef, type GuitarLevelDef } from './guitar';
 import { alt, drillOf, refWalk, rootOf, lowest, rulesFromText, type BN } from './bass';
 import { ruleSafe } from './bassRuleSafe';
@@ -128,7 +129,16 @@ const G_VOICING: Record<string, T2> = {
   drop2: t('drop 2 on strings 4–1 / 5–2', 'דרופ 2 על מיתרים 4–1 / 5–2'),
   drop3: t('drop 3 on strings 6-4-3-2 / 5-3-2-1', 'דרופ 3 על מיתרים 6-4-3-2 / 5-3-2-1'),
   rootless: t('rootless: 3rd, 7th and the colour tones', 'בלי שורש: טרצה, ספטימה וצלילי הצבע'),
+  // AUDIT-KEY-SESSION-FLOW #5 on the guitar: the plain forms before the shells
+  triad: t('triads in root position on strings 4-3-2 / 3-2-1', 'משולשים במצב יסודי על מיתרים 4-3-2 / 3-2-1'),
+  grip: t('root-position grips: root on 6 (6-4-3-2) or on 5 (5-4-3-2)', 'אחיזות במצב יסודי: שורש על מיתר 6 (6-4-3-2) או 5 (5-4-3-2)'),
+  'triad-inv': t('triads in inversions on strings 4-3-2 / 3-2-1, voice-led', 'משולשים בהיפוכים על מיתרים 4-3-2 / 3-2-1, בהובלת קולות'),
+  'drop2-inv': t('drop 2 inversions on strings 4–1, voice-led', 'היפוכי דרופ 2 על מיתרים 4–1, בהובלת קולות'),
 };
+/** The string sets of the plain forms: close triads on adjacent strings; the root-position 7th grips; drop 2 on the top four. */
+export const G_TRIAD_SETS = [[4, 3, 2], [3, 2, 1]];
+export const G_GRIP_SETS = [[6, 4, 3, 2], [5, 4, 3, 2]];
+export const G_DROP2_INV_SETS = [[4, 3, 2, 1]];
 /** Every placement of the pitch classes on the string sets (low → high, rising, each class once, a span of 4 frets). */
 export function placements(tu: Tuning, pcs: number[], sets: number[][], shape: (ms: number[]) => boolean): P[][] {
   const want = new Set(pcs.map((p) => mod(p, 12)));
@@ -161,15 +171,33 @@ export function guitarCands(tu: Tuning, c: ChartChordEv, v: string): P[][] {
   // A 9sus4 is voiced R-4-♭7-9 (the 9th in place of the 5th), so it differs from the plain 7sus4; every other chord
   // takes the piano's 4-note form (fourTones: a 7♭9 is 3-5-♭7-♭9, never without its ♭9).
   const four = (R.third === 5 && c.iv.includes(14) ? [0, 5, R.seventh, 14] : fourTones(c)).map((x) => c.root + x);
+  // drop 2 / drop 3 as close position with one voice dropped an octave (the second / the third from the top)
+  const isDrop2 = (ms: number[]) => ms[0] + 12 > ms[2] && ms[0] + 12 < ms[3] && ms[3] - ms[1] < 12;
+  const isDrop3 = (ms: number[]) => ms[0] + 12 > ms[1] && ms[0] + 12 < ms[2] && ms[3] - ms[1] < 12;
+  const rootLow = (ms: number[]) => mod(ms[0] - c.root, 12) === 0;
+  // a triad chord's own three tones (a triad stays a triad), closed within an octave
+  const triad = [...new Set(c.iv.filter((x) => x < 12))].map((x) => c.root + x);
+  const close3 = (ms: number[]) => ms[2] - ms[0] < 12;
   switch (v) {
+    // AUDIT-KEY-SESSION-FLOW #5: the plain ii–V–I on the neck - close triads in root position, the standard root-position
+    // 7th grips (root on 6 = drop 3 R-7-3-5, root on 5 = drop 2 R-5-7-3), then the triads in every inversion and drop 2
+    // in every inversion on one string set, voice-led
+    case 'triad':
+      return placements(tu, triad, G_TRIAD_SETS, (ms) => rootLow(ms) && close3(ms));
+    case 'triad-inv':
+      return placements(tu, triad, G_TRIAD_SETS, close3);
+    case 'grip':
+      return [...placements(tu, four, [G_GRIP_SETS[0]], (ms) => rootLow(ms) && isDrop3(ms)), ...placements(tu, four, [G_GRIP_SETS[1]], (ms) => rootLow(ms) && isDrop2(ms))];
+    case 'drop2-inv':
+      return placements(tu, four, G_DROP2_INV_SETS, isDrop2);
     case 'shell':
       return placements(tu, [c.root, c.root + R.third, c.root + R.seventh], [[6, 4, 3], [5, 4, 3]], (ms) => mod(ms[0] - c.root, 12) === 0);
     case 'drop2':
       // Raising the lowest note an octave gives close position with it second from the top.
-      return placements(tu, four, [[4, 3, 2, 1], [5, 4, 3, 2]], (ms) => ms[0] + 12 > ms[2] && ms[0] + 12 < ms[3] && ms[3] - ms[1] < 12);
+      return placements(tu, four, [[4, 3, 2, 1], [5, 4, 3, 2]], isDrop2);
     case 'drop3':
       // Raising the lowest note an octave gives close position with it third from the top.
-      return placements(tu, four, [[6, 4, 3, 2], [5, 3, 2, 1]], (ms) => ms[0] + 12 > ms[1] && ms[0] + 12 < ms[2] && ms[3] - ms[1] < 12);
+      return placements(tu, four, [[6, 4, 3, 2], [5, 3, 2, 1]], isDrop3);
     default:
       // Rootless: 3rd, 5th (13th on a dominant, ♭13 on an altered one), 7th and 9th, close or drop-2 spread (a 10th
       // and a half at most, as a diminished 7th's drop-2 grip needs).
@@ -186,9 +214,22 @@ export function lead(tu: Tuning, cands: P[][], prev: P[] | null): P[] | null {
   return cands.reduce((a, b) => (cost(b) < cost(a) ? b : a));
 }
 
+/** "cad~set:<id>~<voicing>" (the guitar's plain ii–V–I, AUDIT-KEY-SESSION-FLOW #5): a practice chart of CHART_SETS, moved to the key. */
+function guitarSetChart(kind: string, key: number): { ch: ReturnType<typeof chartIn>; title: T2; bpm: number; v: string } | null {
+  const [, id, v] = kind.split('~');
+  if (!id?.startsWith('set:')) return null;
+  const ref = CHART_SETS[id.slice(4)];
+  if (!ref) throw new Error(`Unknown chart set: ${kind}`);
+  const tonic = moved(ref.home ?? { key: 0 }, key);
+  const text = transposeTextIn(ref.text, key, tonic);
+  return { ch: { text, bars: text.split('|').map((b) => b.trim()), chords: parseChart(text).chords, tonic }, title: ref.title, bpm: ref.bpm, v };
+}
+
 export function generateGuitarCadence(s: DrillSpec, tu: Tuning): Drill {
-  const { c, v } = parseKind(s.kind);
   const key = mod(s.key, 12);
+  const set = guitarSetChart(s.kind, key);
+  if (set) return generateGuitarPlain(s, tu, set);
+  const { c, v } = parseKind(s.kind);
   const ch = chartIn(c, key);
   const evs: Ev[] = [];
   let prev: P[] | null = null;
@@ -202,6 +243,78 @@ export function generateGuitarCadence(s: DrillSpec, tu: Tuning): Drill {
   const vn = G_VOICING[v] ?? G_VOICING.shell;
   const d = finish(s, tu, evs, { title: t(`${nm.en} · ${vn.en}`, `${nm.he} · ${vn.he}`), bpm: Math.max(50, Math.round(c.bpm * 0.45)), evenness: false, keySig: SIG[ch.tonic.minor ? mod(ch.tonic.key + 3, 12) : ch.tonic.key] });
   return { ...d, tonic: ch.tonic, chart: ch.bars, drums: { groove: 'swing' }, band: { style: 'swing', bass: true } };
+}
+
+/**
+ * The plain forms' voicings, chord by chord (no fallback to another form: a chord the form can't voice is a catalogue
+ * error). Root position (triads, 7th grips) stays in one position, the string sets alternating as the roots move (the
+ * classic Dm7 x5756x · G7 3x343x · Cmaj7 x3545x); the first chord near the 5th fret. The inversions stay on one string
+ * set for the whole chart (the one that moves least), each chord the inversion nearest the one before (lead).
+ */
+export function plainVoicings(tu: Tuning, chords: ChartChordEv[], v: string): P[][] {
+  const cands = chords.map((x) => {
+    const cs = guitarCands(tu, x, v);
+    if (!cs.length) throw new Error(`No ${v} voicing for ${x.sym}`);
+    return cs;
+  });
+  const low = (x: P[]) => Math.min(...x.map((p) => p.f));
+  const mean = (x: P[]) => x.reduce((a, p) => a + p.f, 0) / x.length;
+  const motion = (a: P[], b: P[]) => {
+    const am = a.map((p) => noteAt(tu, p.s, p.f));
+    return b.reduce((acc, p) => acc + Math.min(...am.map((m) => Math.abs(noteAt(tu, p.s, p.f) - m))), 0);
+  };
+  const first = (cs: P[][]) => cs.reduce((a, b) => {
+    const cost = (x: P[]) => Math.abs(low(x) - 5) + 0.01 * low(x);
+    return cost(b) < cost(a) ? b : a;
+  });
+  // (each later chord also pulled toward the first chord's position, so a repeated bar takes the same voicing and the
+  // chart doesn't climb the neck)
+  if (v === 'triad' || v === 'grip') {
+    const out: P[][] = [];
+    for (const cs of cands) {
+      const prev = out.at(-1);
+      if (!prev) { out.push(first(cs)); continue; }
+      const cost = (x: P[]) => Math.abs(mean(x) - mean(prev)) + 0.5 * Math.abs(mean(x) - mean(out[0])) + 0.1 * motion(prev, x);
+      out.push(cs.reduce((a, b) => (cost(b) < cost(a) ? b : a)));
+    }
+    return out;
+  }
+  // voice leading proper: the voices low to high, each to its own next note (the sum of the semitones moved)
+  const pitches = (x: P[]) => x.map((p) => noteAt(tu, p.s, p.f)).sort((a, b) => a - b);
+  const vl = (a: P[], b: P[]) => {
+    const pa = pitches(a);
+    return pitches(b).reduce((acc, m, i) => acc + Math.abs(m - pa[i]), 0);
+  };
+  const sets = [...new Set(cands.flat().map((x) => x.map((p) => p.s).join('-')))];
+  let best: { out: P[][]; score: number } | null = null;
+  for (const key of sets) {
+    const out: P[][] = [];
+    let score = 0;
+    for (const cs of cands) {
+      const on = cs.filter((x) => x.map((p) => p.s).join('-') === key);
+      if (!on.length) { score = Infinity; break; }
+      const prev = out.at(-1);
+      if (!prev) { const f = first(on); score += Math.abs(low(f) - 5); out.push(f); continue; }
+      const cost = (x: P[]) => vl(prev, x) + Math.abs(mean(x) - mean(out[0]));
+      const pick = on.reduce((a, b) => (cost(b) < cost(a) ? b : a));
+      score += cost(pick);
+      out.push(pick);
+    }
+    if (score < (best?.score ?? Infinity)) best = { out, score };
+  }
+  if (!best) throw new Error(`No ${v} voicing on one string set`);
+  return best.out;
+}
+
+/** The plain ii–V–I on the neck: one voicing a chord, voice-led, played straight (no swing): the player comps, the band's bass and drums play. */
+function generateGuitarPlain(s: DrillSpec, tu: Tuning, set: NonNullable<ReturnType<typeof guitarSetChart>>): Drill {
+  const { ch, v } = set;
+  const voicings = plainVoicings(tu, ch.chords, v);
+  const evs: Ev[] = ch.chords.map((x, i) => ({ beat: x.bar * 4 + x.at, dur: x.beats, notes: voicings[i].map((p): GN => ({ ...p, tech: 'strum-down', stroke: 'D' })) }));
+  const nm = nameInKey(set.title, ch.tonic);
+  const vn = G_VOICING[v] ?? G_VOICING.triad;
+  const d = finish(s, tu, evs, { title: t(`${nm.en} · ${vn.en}`, `${nm.he} · ${vn.he}`), bpm: Math.max(50, Math.round(set.bpm * 0.6)), evenness: false, keySig: SIG[ch.tonic.minor ? mod(ch.tonic.key + 3, 12) : ch.tonic.key] });
+  return { ...d, tonic: ch.tonic, chart: ch.bars, band: { style: 'pop', bass: true, comp: false } };
 }
 
 /** g-cadlib: the library comped on the neck (the jazz add-on). */
@@ -236,6 +349,28 @@ export function guitarCadenceFamily(): GuitarFamilyDef {
   add('drop3', ['sub', 'form'], 8);
   add('rootless', ['core'], 8);
   add('rootless', ['sub', 'form'], 9);
+  // AUDIT-KEY-SESSION-FLOW #5 on the guitar (owner 2026-11-29, as k-cadlib 27–29 on the piano): the plain ii–V–I before
+  // the shells - close triads in root position, then the root-position 7th grips, then both in inversions, voice-led on
+  // one string set. Appended (the level ids above stay); the major and the minor form side by side (the row filter keeps
+  // one); placed before the shells by grade (cadencePlacement.ts) and gated one after another in the key session
+  // (keyIndex cadPrereqOf).
+  const plain = (en: string, he: string, specs: [string, string, boolean?][], grade: number) => {
+    const n = levels.length + 1;
+    const tp: [number, number] = [50, 100];
+    levels.push({
+      id: `${fam}-${n}`,
+      level: n,
+      title: t(en, he),
+      specs: specs.map(([set, v, minor]): SpecTemplate => ({ family: fam, kind: `cad~set:${set}~${v}`, hands: 'R', instrument: 'guitar', tempo: tp[0], ...(minor ? { minor: true } : {}) })),
+      keys: CADLIB_KEYS,
+      tempo: tp,
+      sub: 'one voicing a chord',
+      grade,
+    });
+  };
+  plain('ii–V–I with triads, root position', 'ii–V–I במשולשים, מצב יסודי', [['iivi-triads', 'triad'], ['iivi-m-triads', 'triad', true]], 4);
+  plain('ii7–V7–Imaj7, root-position grips', 'ii7–V7–IΔ7, אחיזות במצב יסודי', [['iivi-sevenths', 'grip'], ['iivi-m-sevenths', 'grip', true]], 4);
+  plain('ii–V–I in inversions, smooth voice leading: triads, then drop 2', 'ii–V–I בהיפוכים, הובלת קולות חלקה: משולשים, ואז דרופ 2', [['iivi-triads', 'triad-inv'], ['iivi-sevenths', 'drop2-inv'], ['iivi-m-triads', 'triad-inv', true], ['iivi-m-sevenths', 'drop2-inv', true]], 5);
   return { id: fam, title: t('Cadence charts on the neck', 'דפי קדנצות על הצוואר'), style: 'jazz', genres: ['jazz'], instruments: ['guitar'], levels };
 }
 
