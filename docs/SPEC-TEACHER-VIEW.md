@@ -1,15 +1,15 @@
-# Teacher view: when, how much, what, and what it means (v15, 2026-11-29)
+# Teacher view: when, how much, what, and what it means (v16, 2026-11-30)
 
-**Status.** v15. It answers review round 14 (docs/REVIEW-TEACHER-VIEW-round14.md: NOT CLEAN; blockers R1–R2 and 12 minor notes), keeping v13's simplification rule. The test-id rule follows a main-session decision of 2026-11-29 (§0.4), also sent to the BADGES writer.
+**Status.** v16. It answers review round 15 (docs/REVIEW-TEACHER-VIEW-round15.md: NOT CLEAN; blockers R1–R2 and 13 minor notes), keeping v13's simplification rule. The test-session-id rule (§4.2) is a **binding main-session decision** of 2026-11-30, sent with the same text to the BADGES writer.
 
 **The simplification rule (v13).** The app has no real users; the owner is the only one (memory: no-active-users). So this version **cuts every mechanism that exists only to protect existing users' data**, and states plainly what is accepted instead (§0.5).
 
 - I4 and the raw per-key timing table stay deferred (Appendix A).
-- Aligned with SPEC-PROGRESS-MODEL v5 (aa7e62fb) and **SPEC-BADGES v4 (273d3a15)**. A-PM-3 steps 0, 0b, 5 and 6 are copied from BADGES v4 §10, with the main-session amendment to step 5 marked; BADGES v5 will carry it.
+- Aligned with SPEC-PROGRESS-MODEL v5 (aa7e62fb; v6 in progress) and **SPEC-BADGES v5 (0a20bc12; v6 in progress)**. A-PM-3 steps 0, 0b and 6 are copied from BADGES v5 §10. Step 5's test-id part is replaced by the binding rule in §4.2.
 
-**How it was checked.** Against HEAD 5aaec3c7. `src/` is unchanged since bb64f16b. No code is written.
+**How it was checked.** Against HEAD e9604b59. `src/` is unchanged since bb64f16b, **except** the paged result download in cloud.ts `syncProgress` (`RESULT_PAGE` 500, ordered by `completed_at`, `session_id`), which `mergeSynced` relies on for the full `rows` set (as BADGES D17 does). No code is written.
 
-Review round 15 is next.
+Review round 16 is next.
 
 **Owner's goal.** A teacher sees, comfortably:
 - when and how much each student practised, and on which topics;
@@ -65,7 +65,27 @@ Review round 15 is next.
 | Blocker | `class_detail` returns the submission day as a string in `created_at`, so old clients do not throw | §4.3 |
 | Minor 1–14 | All applied | throughout |
 
-### 0.2 What changed from v14 (round 14): item → fix
+### 0.2 What changed from v15 (round 15): item → fix
+
+| Review item | Fix in v16 | Where |
+|---|---|---|
+| **R1** `openTakeXp` vs repertoire drills | The subtraction is keyed on the flag, not the kind: **every** row written with `xpCounted: true` (today `techResult` and `repResult(…, true)`; later BADGES step 10's recovered rows) does `openTakeXp = max(0, openTakeXp − row.xp)` in the same section. Fixture `tv-open-take-xp-rep-drill`. `tv-result-writers-listed` lists every writer that sets `xpCounted` | §4.2 |
+| **R2** test-id rule vs BADGES | **Binding rule** (main session, both specs):<br>• **Names:** `testOf` / `toneturn_test_of`; one builder `testSessionId(course, complete)`; parity test `tv-test-session-parity`, with malformed ids.<br>• **Strict regex:** `^test-(keys\|guitar\|bass\|drums\|voice\|ear)-(c\|a)-\d+$`.<br>• **Completion flag:** `onTestEnd({takes, clean, complete})` and `testResult(course, takes, clean, complete)` carry it.<br>• **Ear test:** always `ear`, from a constant, chosen at Lesson.tsx:226 when `s.lesson.id === 'placement'`.<br>• **Voice:** writes no row; `levelTested('voice')` reads VoiceLevelTest's existing `settings.drillStart` `v-*` entries, through a new `DRILL_PREFIX.voice`.<br>• **Legacy rows:** an unparsed `placement` / `technique-test` row counts as complete.<br>• **`drillStart` branch:** kept | §4.2, §4.1, §8 |
+| Minor 1 owner's live placement row | Counted as complete (legacy rule, R2) | §4.2 |
+| Minor 2 `drillStart` branch | Kept and stated; flagged to BADGES | §4.2, §8 |
+| Minor 3 voice source | It exists: VoiceLevelTest's `onDone` writes `settings.drillStart` for its `v-*` families (Vocal.tsx:450). `DRILL_PREFIX` gains `voice: f => f.startsWith('v-')`. Sent to BADGES / PM | §4.2, §8 |
+| Minor 4 `never` class | **Removed.** Every `Progress` field is `replace`, `merge` or `rebuilt`. `ratingEvents` and `drillItems` are `merge` | §4.2 |
+| Minor 5 BADGES fields | `resultDays`, `finePitch`: `rebuilt`; `badges`: `merge`; BADGES v6's device cache `toneturn.badgeFacts`: `replace` (the synced copy is BADGES's own `toneturn_badge_facts` table) | §4.2 |
+| Minor 6 reload fixture | Restated for BADGES v6 step 10 (flush on `pagehide`, recover at the next start): the recovered row subtracts its own XP. Without step 10, the XP stays in `openTakeXp`. Orphan take XP is device-local, unseen by other devices and the league | §4.2 |
+| Minor 7 step 10 idempotence | Flagged to BADGES: a flushed row must not block the session's later exit row (a new session id after a flush) | §8 |
+| Minor 8 Ear id condition | Chosen at Lesson.tsx:226 from `s.lesson.id === 'placement'` | §4.2 |
+| Minor 9 §8 contradiction | `levelTested` reads parsed ids, legacy rows and `drillStart` | §8 |
+| Minor 10 submissions `name` | `class_detail.submissions[*].name` is `identity` (the teacher's own RPC). `minutes` lists its RPCs explicitly (`teacher_student.submissions`, `my_classes`), not `class_detail` | §4.1 |
+| Minor 11 DA v10 | "Time: k of n doses this week", where n is the pace's own quota (DA §3.1) | §3.3 |
+| Minor 12 old fixture names | Flagged to BADGES too | §8 |
+| Minor 13 pins | HEAD e9604b59; the paged download cited; BADGES v5 0a20bc12 | header, §8 |
+
+### 0.2a What changed from v14 (round 14): item → fix
 
 | Review item | Fix in v15 | Where |
 |---|---|---|
@@ -85,7 +105,7 @@ Review round 15 is next.
 | Minor 11 webdriver skip | It covers **only** step 2 (the fresh start); the key copy always runs, so e2e tests run on the current key | §4.2 |
 | Minor 12 `mergeRewards` order | `mergeRewards(reRead, merged)`, with `reRead` as `local` | §4.2 |
 
-### 0.2a What changed from v13 (round 13): item → fix
+### 0.2b What changed from v13 (round 13): item → fix
 
 | Review item | Fix in v14 | Where |
 |---|---|---|
@@ -106,7 +126,7 @@ Review round 15 is next.
 | Minor 11 `ratingEvents` past the trim | Stated: after a 3 000-event trim, re-added ids can count in both `ratingBase` and the list, as `rebuildProgress` does today. The Elo is internal; accepted (§0.5) | §4.2, §0.5 |
 | Minor 12 pins | HEAD 69cff455; BADGES v4 273d3a15; PM v5 aa7e62fb | header, §8 |
 
-### 0.2b What changed from v12 (round 12): item → fix
+### 0.2c What changed from v12 (round 12): item → fix
 
 | Review item | Fix in v13 | Where |
 |---|---|---|
@@ -127,7 +147,7 @@ Review round 15 is next.
 | Minor 9 PM v5 roster | Flagged back to PM in §8: TV's roster projection is `.l` and `.u` per course plus `{l, i}` for the top two areas | §8 |
 | Minor 10 `teacherSeesSeen` at a bump | Not in `KEEP_SETTINGS`, so each epoch bump re-asks for consent. That is the safe direction, and it is stated | §4.1 |
 
-### 0.2c What changed from v11 (round 11): item → fix
+### 0.2d What changed from v11 (round 11): item → fix
 
 | Review item | Fix in v12 | Where |
 |---|---|---|
@@ -146,7 +166,7 @@ Review round 15 is next.
 | Minor 9 disclosure scope | The parent digest, the class board and the class median are sections of the same generated sheet | §4.1 |
 | Minor 10 two tabs and the fresh start | The whole fresh start runs inside `toneturn-progress`, re-checking `EPOCH_KEY` there | §4.2 |
 
-### 0.2d What changed from v10 (round 10): item → fix
+### 0.2e What changed from v10 (round 10): item → fix
 
 | Review item | Fix in v11 | Where |
 |---|---|---|
@@ -165,7 +185,7 @@ Review round 15 is next.
 | Minor 9 `kb` details | Moot after R4; recorded in Appendix A.6 | App. A |
 | Minor 10 fresh-start side stores | `uploadedIds` and `refusedIds` are cleared (R1) | §4.2 |
 
-### 0.2e What changed from v9 (round 9): item → fix
+### 0.2f What changed from v9 (round 9): item → fix
 
 | Review item | Fix in v10 | Where |
 |---|---|---|
@@ -184,7 +204,7 @@ Review round 15 is next.
 | Minor 10 A.4 data basis | Re-entry needs its own data and consent spec: per-take logs on the server are never served today | App. A |
 | Minor 11 PM v4 size | `my_classes` serves a **projected** `course_levels`: `.l` and `.u` per course plus `{l, i}` for each course's top two areas, ≤ 512 bytes per student, so a roster payload stays ≤ 2 KB per student. The full value comes from `teacher_student` (one student), whatever PM v4's 16 KB limit becomes. The disclosure still names everything, because the full value reaches the teacher's student page | §4.3 |
 
-### 0.2f What changed from v8 (round 8): item → fix
+### 0.2g What changed from v8 (round 8): item → fix
 
 | Review item | Fix in v9 | Where |
 |---|---|---|
@@ -203,7 +223,7 @@ Review round 15 is next.
 | Minor 8 "0.0 % in every null" | Removed with I4. Appendix A states that the 0.0 % held only under the author's slot definition | §0.4, App. A |
 | Minor 9 SPEC-SKILL-MAP untracked | It is now tracked (commit a92ccada); no change needed | — |
 
-### 0.2g What changed from v7 (round 7): item → fix
+### 0.2h What changed from v7 (round 7): item → fix
 
 | Review item | Fix in v8 | Where |
 |---|---|---|
@@ -225,7 +245,7 @@ Review round 15 is next.
 | Minor 12 stale text | Header HEAD, §8 HEAD, §11 "round 8", §7 "A–I", and the v7 and v8 tests are added to §7 phase 0 | §7, §8, §11 |
 | Minor 13 `RankTier` | Cited as engine/ranks.ts | §0.2a |
 
-### 0.2h What changed from v6 (round 6): item → fix
+### 0.2i What changed from v6 (round 6): item → fix
 
 | Review item | Fix in v7 | Where |
 |---|---|---|
@@ -254,7 +274,7 @@ Review round 15 is next.
 | Minor 19 floored last practice | When the last practice day is before the floor: "No practice since joining" / "אין אימון מאז ההצטרפות" | §3.2 |
 | **PM v1** | The course-level rule, `course_levels` v2 (`.l`, `.a`), `levelLabel`, `axisLabel`, the Ear hint wording and the league tier names, all taken from PM. The teacher line follows PM §4.4 | throughout |
 
-### 0.2i What changed from v5 (round 5): item → fix
+### 0.2j What changed from v5 (round 5): item → fix
 
 | Review item | Fix in v6 | Where |
 |---|---|---|
@@ -299,7 +319,7 @@ Review round 15 is next.
 
 ### 0.4 Choices made in this version
 
-- **Abandoned level tests (main session, 2026-11-29).** An abandoned instrument test with at least 1 take writes one `test` row marked abandoned. Only a complete test counts as tested, so the course keeps offering the test. **Both the course and the completeness are carried in the session id**, `test-<course>-<c|a>-<ts>`, the one field the server already stores and returns. This amends BADGES v4 A-PM-3 step 5; the same rule goes to the BADGES writer for v5.
+- **Level-test session ids (main session, 2026-11-30; binding on TV and BADGES).** See the rule in §4.2: one builder, one strict parser, the completion flag carried by `onTestEnd`, the Ear test always `ear`, voice from `drillStart`, legacy rows counted as complete, and an abandoned test (≥ 1 take) recorded but never counted as tested.
 
 - **R1, owner-decided (2026-11-29).** The teacher is an explicit exception to PM's `canSeeActivity`: they always see XP, streak and league, even when the student does not share activity with friends. `course_levels` follows the same exception for the teacher. Reasons:
   - the teacher already sees more detailed practice data (minutes, topics, tempo);
@@ -604,7 +624,7 @@ A past day's target and status read "as of that day" / "נכון לאותו יו
 | I5 | {key} is a weak key / {key} חלש יחסית | `weak-key` (:461) | `takeConf` ≥ 0.6 | Assign {key} scales and arpeggios, slowly |
 | I6 | Hands together not practised on {family} / שתי ידיים עוד לא תורגלו ב־{family} | ≥ 5 self-directed R/L takes, 0 RL takes, and an RL **stage** open or assigned | ≥ 2 days | Assign the RL stage at −15 % |
 | I7a | {d} days, mostly {kind} / {d} ימים, בעיקר {kind} | ≥ 3 practice days; one kind ≥ 70 % of measured minutes | — | Assign 10 min a day of another kind |
-| I7b | After DA §9: less {axis} than planned | DA §9.7's wall-minutes-vs-plan comparison beyond −15 % | DA §9.7 | Assign {axis}. **Never "Assign Time / Touch"** (DA v9 note): for those it shows "Time: k of 2 doses this week" instead |
+| I7b | After DA §9: less {axis} than planned | DA §9.7's wall-minutes-vs-plan comparison beyond −15 % | DA §9.7 | Assign {axis}. **Never "Assign Time / Touch"** (DA v9 note): for those it shows "Time: k of n doses this week", with n the pace's own quota (DA §3.1, v10) |
 | I8 | Played {variant} for {asked} ×{n} / נוגן {variant} במקום {asked} ×{n} | Diag counters, live cases only | ≥ 2 on one item | Add "Clarify" to the lesson draft |
 | I9 | Fingering, probably: {cell} / כנראה אצבוע: {cell} | A fired T1 / T2 flag (fingerFlags.ts), never a shadow flag | — | Add to the draft |
 | I10 | Straight through only on {item} / רק מההתחלה עד הסוף ב־{item} | ≥ 8 self-directed takes, < 80 % clean, and none slow (< 85 % of confirmed, else of target, or rubato) or single-handed | ≥ 2 days; the area is at Level 2+ | Assign the slow block |
@@ -677,16 +697,16 @@ A past day's target and status read "as of that day" / "נכון לאותו יו
 | student | 0 | `course_levels.*.a.*.{l, i, p, v, u}` | `teacher_student.levels`; top two areas' `{l, i}` in `my_classes` | for each area: your level, progress bar, placement, the "provisional" mark and the day you reached the level |
 | student | 0 | `best_melody`, `best_rhythm`, `country`, `avatar_icon`, `avatar_color`, `has_photo` | `my_classes`, `teacher_student.profile` | your game bests, country, avatar and photo, as friends see them |
 | student | 0 | rows → `days_14`, `minutes_7`, `self_minutes_7`, `last_practice_day` [sql]; → `last_practice_part` [sql, part]; `teacher_student.days.*` | `my_classes`, `teacher_student` | your practice days and minutes (times shown only as part of day; self-reported minutes apart) |
-| identity | 0 | `teacher_students.name` → `name` (**consent-exempt only here**: the teacher's own roster and waiting state) | `my_classes`, `class_detail.students`, `teacher_student.enrolment` | the name you chose for this teacher |
+| identity | 0 | `teacher_students.name` → `name` (**consent-exempt only here**: the teacher's own roster and waiting state) | `my_classes`, `class_detail.students`, `class_detail.submissions[*].name`, `teacher_student.enrolment` | the name you chose for this teacher |
 | student | 0 | `teacher_students.name` → `name` (follows gate 0) | `class_vocal`, `digest`, `class_board` | the name you chose for this teacher, shown with your singing scores, on the class board and in a parent link |
 | student | 0 | `share_history`; `class_members.joined_at` → `joined_at`; `young` [sql: `birth_year is null or toneturn_is_young`] | `class_detail.students`, `teacher_student.enrolment` | the day you joined, whether you share earlier practice, and whether you are in young-player mode |
 | student | 0 | rows → `sessions[*].{part, kind, minutes, clean, items}` [sql] (`items` = distinct lesson ids; `test` rows excluded) | `teacher_student` | for each session: when in the day, what kind, how long, which lessons or activities, and how many clean takes |
-| student | 0 | `test` rows → `tests[*].{day, course, complete}` [sql; `course` and `complete` from `toneturn_test_of(session_id)`, the id `test-<course>-<c\|a>-<ts>`] | `teacher_student` | the day and course of each level test, and whether you finished it, without minutes |
+| student | 0 | `test` rows → `tests[*].{day, course, complete}` [sql; `course` and `complete` from `toneturn_test_of(session_id)` (strict regex); a `test`-kind row whose id does not parse (legacy) is served as `course: null, complete: true`] | `teacher_student` | the day and course of each level test, and whether you finished it, without minutes |
 | student | 0 | `class_vocal.{takes, score, intonation, stability, vibrato_evenness, transition_ms, right_notes}` (30 days) | `class_vocal` | your singing scores over the last 30 days: intonation, steadiness, vibrato evenness, note changes and right notes |
 | student | 0 | `dev.*.chMinutes` → `chMinutes`; `dev.*.improv` → `improv.inScale` [rate-inscale]; `dev.*.min` → `minutes` [fold-minutes]; `dev.*.practised` → `practised` [fold-days] | `class_snapshots`, `teacher_student.snapshots` | your minutes by ear, page and memory, and how often your improvised notes fit the scale |
 | student | 0 | `area.*.{status, tempo, ladder}`; `global.{keys, stuck, channels, channelsBy, chTakes, vocab.played, vocab.closed}`; `global.chTakes` → `mix` [mix] | `class_snapshots`, `teacher_student.snapshots` | progress by area: items closed or near, tempo, keys, stuck items, reading/ear mix, licks played and closed |
 | student | 0 | `profile.{vocab.learned, vocab.practice, vocab.language, vocab.encore, improv.cov, improv.map, mixTarget}` | `class_snapshots`, `teacher_student.snapshots` | licks learned and in your own playing, how many Encore phrases you have, your improvisation coverage and map, and your reading/ear target |
-| student | 0 | submissions `{score, metrics, comment, mark}`; `created_at` → `class_detail.submissions.created_at` (a day string) and `teacher_student.submissions.day` [part], `part` [part]; `minutes` [gt0]; assignment `done` [sql] | `class_detail`, `teacher_student.submissions`, `my_classes` | the work you submit (score, minutes, details, teacher comments) and whether you completed each assignment |
+| student | 0 | submissions `{score, metrics, comment, mark}` (`class_detail`, `teacher_student.submissions`); `created_at` → `class_detail.submissions.created_at` (a day string) and `teacher_student.submissions.day` [part], `part` [part]; `minutes` [gt0] (`teacher_student.submissions` only); assignment `done` [sql] (`my_classes`) | as listed per leaf | the work you submit (score, minutes, details, teacher comments) and whether you completed each assignment |
 | student | 2 | `axes.*.{l, i, p, v, u}`, `barHW.*` | `class_snapshots`, `teacher_student.snapshots` | the same area levels, kept day by day |
 | student | 2 | `itemDay.*.[0..3]` → `{b, cf, t, st}`; `itemDay` → `chips` [keys] | `teacher_student.itemDays` | for each exercise and key: best and confirmed tempo, the target and its status that day |
 | student | 2 | `dev.*.i.*.[0..7]` → `{n, c, hR, hL, hRL, fn, fc, fslow}` [sum-dev]; `open` | `teacher_student.itemDays` | how many takes and clean takes, which hand played, slow takes, whether you chose the exercise or it came from your plan, and which hands-together stages are open to you |
@@ -740,7 +760,7 @@ A past day's target and status read "as of that day" / "נכון לאותו יו
 | `reward` | `XP_ONLY_IDS`: `momentum-bonus`, `challenge-learned`, `unit-mastered`, `improv-vocab`. This rule comes first, because `improv-vocab` can reuse a `tech-` session id (its `recordCompletion` in App.tsx) |
 | `repertoire` (piece coach) | session `piece-*` with lesson `log:piece`. Measured on the coach's own clock and booked under ledger `piece`. `bookResult` skips the row for that reason. Its minutes come from `duration_ms` (`logMinutes` reads `durationMs`, falling back to `total`, which the server clamps to 50). Accepted once the CHECK is widened (§4.3) |
 | `self` | **every row with session `log-*`**, whatever its lesson id (round 8 R2; the practice log, `log:piece` included), and every other `log:*` row (the workout's off-app block). Accepted once the CHECK is widened |
-| `test` (SPEC-BADGES v4 273d3a15 §10, A-PM-3) | The closed set `technique-test`, `placement`. Matched after `reward`, before every other kind. The full rule is **A-PM-3 steps 0, 0b, 5 and 6, copied below** with the main-session amendment to step 5. Fixtures `tv-test-end-on-done-one-row`, `tv-test-end-header-back-incomplete`, `tv-hub-test-then-practice-onBack` |
+| `test` (SPEC-BADGES v5 0a20bc12 §10, A-PM-3) | The closed set `technique-test`, `placement`. Matched after `reward`, before every other kind. The full rule is **A-PM-3 steps 0, 0b, 5 and 6, copied below** with the main-session amendment to step 5. Fixtures `tv-test-end-on-done-one-row`, `tv-test-end-header-back-incomplete`, `tv-hub-test-then-practice-onBack` |
 | `technique` | session `tech-*`; lessons `technique`, `technique-assign`, `checkpoint-tech`, `tech:*`, `vocal*` |
 | `improv` | `improv-*` (rotationSheet.ts:289) |
 | `repertoire` | `rep-*` (repertoire.ts; `rep:*` does not exist), `chart-comp`, `my-song-*` |
@@ -748,7 +768,7 @@ A past day's target and status read "as of that day" / "נכון לאותו יו
 | `ear` | an explicit set:<br>• the path catalogue's lesson ids;<br>• `topic`, `topic:*`;<br>• the Ear quiz ids;<br>• `review`, `weekly-puzzle`, `runs-workshop` (`placement` is `test`).<br>In SQL, `ear` is also the **fallback** (minor 10), so a lesson shipped in a client release without a migration still counts as Ear on the server |
 | `other` | the client-side fallback only. `tv-kind-parity-sql` enumerates every catalogue id and every non-catalogue id that reaches `recordCompletion` (`placement`, `review`, `weekly-puzzle`, `runs-workshop`, the vocal levels, `checkpoint-tech`, `technique`, `technique-assign`, `unit-mastered`, `improv-vocab`, `momentum-bonus`, `challenge-learned`, `technique-test`, `encore`, `technique-songs`, `log:*`, `rep-*`, `chart-comp`, `my-song-*`, `improv-*`, `topic`, `game-*`). It fails if any id lands in `other`. The invariant "`minuteArea(ledger bucket) === resultKind(row)`" holds **only because** this test forbids `other`, whose ledger kind `lesson` maps to `ear`. The client fallback is `other` and the SQL fallback is `ear`, so `tv-minutes-parity` can differ for a lesson shipped without a migration. CI's version check catches that. CI compares the client table's version with the deployed SQL twin's |
 
-**A-PM-3, copied from SPEC-BADGES v4 §10 (steps 0, 0b, 5, 6).**
+**A-PM-3, copied from SPEC-BADGES v5 §10 (steps 0, 0b, 6; step 5 per the binding rule below).**
 
   **0. The `test` result kind (client and server).**
   - `resultKind(sessionId, lessonId)` (TV engine/resultKind.ts) and its SQL twin `toneturn_result_kind(p_session, p_lesson)` return **`test`** for the lessons **`placement`** (the Ear level test, Find my level) and **`technique-test`** (the instrument level test). This set is closed: these are the only level-test result ids on HEAD (courseStart.ts:207 `levelTested`; App.tsx:5078; Lesson.tsx:226–228 for `placement`). A future level test adds its id here first. The voice level test writes no row (step 5).
@@ -776,26 +796,32 @@ A past day's target and status read "as of that day" / "נכון לאותו יו
 
     So a level test reaches no monthly challenge (`completedChallenges` sums `statsDays.byArea`, ranks.ts:385–409), no quest minutes (TodayCards.tsx:131), no Stats day (Stats.tsx:62, :554, :579, :679), no personal record (Stats.tsx:743) and no Compare "past me" (Compare.tsx:269).
 
-  **5. The writers, one per test.**
-  - **Instrument test:** a new Drills → App callback **`onTestEnd({ takes, clean })`**. `TechLevelTest` calls it from its `onDone` (Drills.tsx:701–704) and from the test's header back (Drills.tsx:687), in both modes (`startTest` and the hub).
-    - App writes the row at once through a new `testResult(course, takes, clean)`: lesson `technique-test`, `xp` 0, no `durationMs`, `total = min(takes, 50)` and `firstTry` scaled to it, because the server CHECK is `total` 1..50 (TV §4.3). **A test with 0 takes writes no row.**
-    - `onTestDone` (App.tsx:5078) and `onBack` (App.tsx:5053–5055) never write a test row. `onBack` writes the ordinary `techResult('technique')` for any practice takes after the test, and only for them (step 3 keeps test takes out of the tally).
-  - **Ear test (Find my level):** the Lesson path stays the writer (Lesson.tsx:226–228 → `resultFromSession` progress.ts:789 → `recordCompletion`), so its `items` and the `place:<skill>` `set` items (progress.ts:852–856) keep seeding ratings and unlocks. For kind `test`:
-    - `resultFromSession` sets `xp: 0` (SPEC-BADGES D18);
-    - **`bookResult`** (storage/practice.ts:251–274) books the lap under ledger kind `test` and returns the row **without `durationMs`**.
-  - **Voice level test** (VoiceLevelTest.tsx): it writes no row and calls no `recordVocal` (Vocal.tsx:838, VoiceTimed.tsx:114). Only its time is handled (step 6).
+  **5. The writers, one per test.** Replaced by the binding rule below. Kept from BADGES v5 step 5:
+  - the instrument row has `xp` 0, no `durationMs`, `total = min(takes, 50)` and `firstTry` scaled to it, because the server CHECK is `total` 1..50;
+  - the Ear row keeps its `items` and `place:<skill>` `set` items (seeding ratings and unlocks), with `xp: 0` from `resultFromSession` (SPEC-BADGES D18). `bookResult` books its lap under ledger kind `test` and returns it **without `durationMs`**;
+  - `onBack` writes the ordinary `techResult('technique')` only for practice takes after the test.
 
-  > **Main-session amendment to step 5 (2026-11-29; sent to the BADGES writer for v5).**
-  > - **The session id carries the course and the completeness:** `test-<course>-<c|a>-<ts>`, where `c` = complete and `a` = abandoned (header back after ≥ 1 take). It is at most 64 characters, and course ids contain no hyphen. A test with 0 takes still writes no row.
-  > - **Writers:**
-  >   - the instrument test writes through `onTestEnd` (`testResult` builds the id from the course and how the test ended);
-  >   - the Ear test (`placement`) writes through the Lesson path (Lesson.tsx:226 → `resultFromSession`), which writes only on finish. So its id is always `test-<course>-c-<ts>`, with the course taken from the row's own course (`ear`, `jazz` or `voice`), not hard-coded.
-  > - **One parser**, `testOf(sessionId) → {course, complete} | null`, and its SQL twin `toneturn_test_of(p_session)` (`split_part`). Both are in `tv-kind-parity-sql`.
-  > - **Readers:** `levelTested` (courseStart.ts:207) counts a course as tested only if `testOf(id)` gives that course with `complete` true. It never reads `h.course` or a `complete` field: `h.course` is a local extra that `mergeResults` drops on a second device, and the server has no `complete` column. The teacher's `tests[*]` reads `toneturn_test_of`.
-  > - **Fixtures** (each after `uploadPending` and a `runSync`):
-  >   - `tv-test-complete-survives-sync`: the course is still tested;
-  >   - `tv-test-abandoned-survives-sync`: the test is still offered;
-  >   - `tv-test-tested-on-other-device`: a test finished on device A counts on device B.
+  > **Binding test-session-id rule (main session, 2026-11-30; the same text goes to SPEC-BADGES).** It is step 5's id, writer-signature and `levelTested` text.
+  > - **Format:** `test-<course>-<c|a>-<ts>`, where `c` = complete and `a` = abandoned (the header back after ≥ 1 take). `<ts>` is ms since the epoch. At most 27 characters.
+  > - **One builder:** `testSessionId(course, complete)`. It is the only code that makes a `test-` id.
+  > - **One strict parser:** `testOf(sessionId) → {course, complete} | null` matches **`^test-(keys|guitar|bass|drums|voice|ear)-(c|a)-\d+$`**; anything else is `null`. Its SQL twin `toneturn_test_of(p_session text) returns table(course text, complete boolean)` (immutable, internal) uses the same regex with `~` and `substring`, never `split_part`. Rows are client-inserted and `session_id` has no CHECK pattern, so the strict regex is what keeps arbitrary strings out of `tests[*].course`.
+  > - **Parity:** `tv-test-session-parity` runs both sides over valid ids and **malformed** ones (`test-jazz-c-1`, `test-keys-x-1`, `test-keys-c-`, `test-keys-c-1a`, `tech-123`, an over-long id), all of which must be `null` on both sides.
+  > - **Instrument test:** `TechLevelTest` calls **`onTestEnd({takes, clean, complete})`** from its `onDone` (Drills.tsx:702–705, `complete: true`) and its header back (Drills.tsx:688, `complete: false`), in both modes. App writes the row through **`testResult(course, takes, clean, complete)`**, whose id is `testSessionId(course, complete)`. A test with 0 takes writes no row. `onTestDone` and `onBack` never write a test row.
+  > - **Ear test (`placement`):** the Lesson path writes it only on finish. At Lesson.tsx:226, when **`s.lesson.id === 'placement'`** (a generated def's prop may differ), the session id is `testSessionId('ear', true)`. The course is a **constant `ear`**, because `withCourse` adds the row's course only later, inside `recordCompletion`.
+  > - **Voice:** VoiceLevelTest writes **no row**. Its completion flag already exists: its `onDone` writes `settings.drillStart` for its `v-*` families (Vocal.tsx:450). `DRILL_PREFIX` (courseStart.ts:154) gains `voice: f => f.startsWith('v-')`, so `levelTested('voice')` becomes true after the voice test (today it never is). Sent to BADGES / PM.
+  > - **`levelTested(c, history, drillStartFamilies)`** keeps its signature and its `drillStart` branch. A course counts as tested if:
+  >   - a history row's `testOf(id)` gives course `c` with `complete` true; or
+  >   - (**legacy**) a `placement` or `technique-test` row whose id does **not** parse, matched by the old rule (`normCourse(h.course) === c`). So the owner's existing placement row still counts, and Find my level is not offered again; or
+  >   - the `drillStart` branch.
+  >
+  >   It never reads a `complete` field. An abandoned test (`a`) is recorded but never counts as tested.
+  > - **`sessionsSince`** skips rows of kind `test`, which covers every parsed id and the legacy rows.
+  > - **Fixtures** (each after `uploadPending` and a `runSync`, and on a second device):
+  >   - `tv-test-complete-survives-sync`;
+  >   - `tv-test-abandoned-survives-sync`;
+  >   - `tv-test-tested-on-other-device`;
+  >   - `tv-test-legacy-placement-counts`;
+  >   - `tv-voice-tested-from-drillstart`.
 
   **6. Time and minutes.**
   - `KINDS` (practiceTime.ts:35) gains `'test'`. **Every level-test screen** sets the clock kind `test`: the instrument test, the Ear Find my level lesson and VoiceLevelTest.
@@ -830,7 +856,7 @@ As a result, `minuteArea(ledger bucket) === resultKind(row)` for every row.
 - `applyGameRun`, which calls `applyResult` directly;
 - every other caller of `applyResult`.
 
-A guard test, `tv-result-writers-listed`, scans the code for `applyResult(` and fails on a caller that is not in the list. `rebuildProgress` (sync.ts) is listed as a **known non-writer**: it re-applies existing rows. Both `tv-kind-parity-sql` and `tv-duration-buckets-match` run over **every listed writer**, not only `recordCompletion` call sites.
+A guard test, `tv-result-writers-listed`, scans the code for `applyResult(` and fails on a caller that is not in the list. It also lists **every writer that sets `xpCounted`** (`techResult`, `repResult(…, true)`), and tests that each one reduces `openTakeXp`. `rebuildProgress` (sync.ts) is listed as a **known non-writer**: it re-applies existing rows. Both `tv-kind-parity-sql` and `tv-duration-buckets-match` run over **every listed writer**, not only `recordCompletion` call sites.
 
 **Test `tv-duration-buckets-match`** runs over every result writer. For a row with a duration, it checks that:
 - **every ms** of a row's `duration_ms` lies in ledger buckets of the row's kind;
@@ -895,7 +921,7 @@ From phase 0:
   - **The fix.** `updateProgress(f: (p: Progress) => Progress | Promise<Progress>): Promise<Progress>` = `drillLock(async () => { const p = await loadProgress(); const next = await f(p); if (next !== p) await putProgressUnlocked(next); return next; })`.
     - `putProgressUnlocked` is `kv.set('progress.<PROGRESS_EPOCH>', …)` (round 13 minor 1).
     - A listener fired synchronously inside `f` (`onMeasuredDay`) calls `updateProgress` again. That call queues behind the current section, so its read sees the new result.
-  - **Every writer moves to it** (storage/progress.ts, HEAD 5aaec3c7; unchanged since bb64f16b):
+  - **Every writer moves to it** (storage/progress.ts, HEAD e9604b59; unchanged since bb64f16b):
 
 | # | Writer | Today |
 |---|---|---|
@@ -932,7 +958,7 @@ From phase 0:
 
 | Operation | Used by | What it does |
 |---|---|---|
-| `mergeSynced({rows, merged})` | `runSync` only (App.tsx:653) | `syncProgress` returns `rows` (the full server ∪ local row set) and `merged` (folded over all of it).<br>Inside the section:<br>1. `extra` = `currentResults(reRead.history)` rows whose `sessionId` is not in `rows`. Each is applied to `merged` with **`xpCounted: false`** (as `rebuildProgress` does), so an in-flight technique row's XP counts once;<br>2. `ratingEvents` = `merged`'s, plus `reRead`'s events whose **id** is absent (never appended wholesale);<br>3a. **replaced from `reRead`** (true device-local copies; sync.ts takes them from `local` with no merge): `games`, `daily`, `ghosts`, `tfBest`, `bests`, `vocal`, `lastTierClear`, `pitchMemory`, `gameKeys`, `gameTiers`, `gameXpDays`, `tierRuns`, `granted`, **`openTakeXp`**;<br>3b. **merged** with the same functions `rebuildProgress` uses, so other devices' rows reach this device and a repeated sync changes nothing: `mergeStatsDays`, `mergeStatsHours`, `mergePeaks`, `mergeCounts`, `mergeRecords`, `mergeAwards`, `mergeRanks`, `mergeBadgeLog`, `mergeBase`, `mergeSessions`, `mergeSessionTotals`, `mergeRewards(reRead, merged)` (with `reRead` as `local`, so `takeCounts` and `sessionEnd` prefer the fresh copy); `puzzles` (union); `snapshots` (the longer); `stats` = union of `days`, `xpByDay` max per day, `goodSessions` max;<br>3c. **XP with no row:** `merged.xp` += `reRead.openTakeXp` + Σ `reRead.granted`. `openTakeXp` is a new counter. `recordDrillNow` adds each take's XP to it. When `recordCompletion` writes a technique `xpCounted` row, it **subtracts that row's own take XP**, `openTakeXp = max(0, openTakeXp − row.xp)`, in the same section. So the takes of an orphaned earlier session (a reload mid-session resets App's `drillSessionXp`, and that session's row is never written) are kept;<br>3d. **the third set**: every other field (`xp`, `version`, `applied`, `lessons`, `history`, `streak`, `review`, `placementUnlocks`, `ratingEvents` by id, …) is **rebuilt**, taken from `merged` plus the extra rows. A type-level exhaustive map, `PROGRESS_FIELD_CLASS: Record<keyof Progress, 'replace' | 'merge' | 'rebuilt' | 'never'>`, names the class of every field. CI test `tv-progress-field-map` fails while any `Progress` field is unclassified, so a new field cannot be left out;<br>4. the drill items are merged as today (`drillMerge`).<br>**Accepted:** after a 3 000-event trim, a re-added rating event can count in both `ratingBase` and the list, as in `rebuildProgress` today (§0.5).<br>**`runSync` displays its return value:** `setProgress(await mergeSynced({rows, merged}))`.<br>Fixtures:<br>• `tv-merge-synced-over-100`: 150 server rows plus one in-flight **technique row with `xpCounted: true`**; `xp` = Σ of all 151;<br>• `tv-merge-synced-idempotent`: two syncs with no new rows leave the whole progress byte-equal;<br>• `tv-merge-synced-other-device`: device B uploads 3 rows on 2 days. After two syncs on A, A's `counts.lessons`, `statsDays`, `records`, `badges` and `stats.days` include B's rows, are unchanged by the second sync, and A's streak covers B's days after 100 newer local rows;<br>• `tv-merge-synced-open-session`: a technique session with takes but no row yet keeps its take XP through **two** syncs, and a `granted` bonus is kept;<br>• `tv-open-take-xp-reload`: a page reload mid-session, then a later technique row; the earlier session's take XP is kept, and the later row's XP counts once |
+| `mergeSynced({rows, merged})` | `runSync` only (App.tsx:653) | `syncProgress` returns `rows` (the full server ∪ local row set) and `merged` (folded over all of it).<br>Inside the section:<br>1. `extra` = `currentResults(reRead.history)` rows whose `sessionId` is not in `rows`. Each is applied to `merged` with **`xpCounted: false`** (as `rebuildProgress` does), so an in-flight technique row's XP counts once;<br>2. `ratingEvents` = `merged`'s, plus `reRead`'s events whose **id** is absent (never appended wholesale);<br>3a. **replaced from `reRead`** (true device-local copies; sync.ts takes them from `local` with no merge): `games`, `daily`, `ghosts`, `tfBest`, `bests`, `vocal`, `lastTierClear`, `pitchMemory`, `gameKeys`, `gameTiers`, `gameXpDays`, `tierRuns`, `granted`, **`openTakeXp`**;<br>3b. **merged** with the same functions `rebuildProgress` uses, so other devices' rows reach this device and a repeated sync changes nothing: `mergeStatsDays`, `mergeStatsHours`, `mergePeaks`, `mergeCounts`, `mergeRecords`, `mergeAwards`, `mergeRanks`, `mergeBadgeLog`, `mergeBase`, `mergeSessions`, `mergeSessionTotals`, `mergeRewards(reRead, merged)` (with `reRead` as `local`, so `takeCounts` and `sessionEnd` prefer the fresh copy); `puzzles` (union); `snapshots` (the longer); `stats` = union of `days`, `xpByDay` max per day, `goodSessions` max;<br>3c. **XP with no row:** `merged.xp` += `reRead.openTakeXp` + Σ `reRead.granted`. `openTakeXp` is a new counter. `recordDrillNow` adds each take's XP to it. When `recordCompletion` writes **any row with `xpCounted: true`**, whatever its kind (today `techResult` and the repertoire drill exit `repResult(…, true)`, App.tsx:2580–2593; later BADGES step 10's recovered rows), it **subtracts that row's own XP**, `openTakeXp = max(0, openTakeXp − row.xp)`, in the same section. So no take XP is counted twice, and the takes of an orphaned session are kept. Orphan take XP in `openTakeXp` is **device-local**: other devices and the league never see it;<br>3d. **the third set**: every other field (`xp`, `version`, `applied`, `lessons`, `history`, `streak`, `review`, `placementUnlocks`, `ratingEvents` by id, …) is **rebuilt**, taken from `merged` plus the extra rows. A type-level exhaustive map, `PROGRESS_FIELD_CLASS: Record<keyof Progress, 'replace' | 'merge' | 'rebuilt'>`, names the class of every field. **There is no `never` class**: a field `rebuildProgress` neither copies nor rebuilds would be dropped on every sync. `ratingEvents` (step 2, by id) and `drillItems` (step 4) are `merge`; BADGES v5's `resultDays` and `finePitch` are `rebuilt`; `badges` is `merge` (`mergeBadgeLog`); BADGES v6's device cache `toneturn.badgeFacts`, if kept in `Progress`, is `replace` (the synced copy is BADGES's own `toneturn_badge_facts` table). CI test `tv-progress-field-map` fails while any `Progress` field is unclassified, so a new field cannot be left out;<br>4. the drill items are merged as today (`drillMerge`).<br>**Accepted:** after a 3 000-event trim, a re-added rating event can count in both `ratingBase` and the list, as in `rebuildProgress` today (§0.5).<br>**`runSync` displays its return value:** `setProgress(await mergeSynced({rows, merged}))`.<br>Fixtures:<br>• `tv-merge-synced-over-100`: 150 server rows plus one in-flight **technique row with `xpCounted: true`**; `xp` = Σ of all 151;<br>• `tv-merge-synced-idempotent`: two syncs with no new rows leave the whole progress byte-equal;<br>• `tv-merge-synced-other-device`: device B uploads 3 rows on 2 days. After two syncs on A, A's `counts.lessons`, `statsDays`, `records`, `badges` and `stats.days` include B's rows, are unchanged by the second sync, and A's streak covers B's days after 100 newer local rows;<br>• `tv-merge-synced-open-session`: a technique session with takes but no row yet keeps its take XP through **two** syncs, and a `granted` bonus is kept;<br>• `tv-open-take-xp-reload`: a page reload mid-session, then a later technique row. **With BADGES v6 step 10** (the tally flushed on `pagehide` and the orphaned row recovered at the next start), the recovered row subtracts its own XP and the total counts each take once. **Without step 10**, the orphaned takes' XP stays in `openTakeXp`, and the later row's XP counts once;<br>• `tv-open-take-xp-rep-drill`: a repertoire item practised as drills, then two syncs; `xp` equals the take XP once |
 | `replaceProgress()` (no argument) | the fresh start only (freshStart.ts:101) | Inside the section: `next = rebuildProgress(currentResults(reRead.history), keepStreak(reRead))`, with `drillItems` emptied. Then `streak` is set from `keepStreak(reRead)` explicitly. `stats.days` = the union of `keepStreak`'s days and the kept rows' days. `xpByDay` and `goodSessions` come from the kept rows (round 11 minor 7).<br>• Only the fresh start calls it (as `replaceProgressUnlocked`, inside the startup section). A signed-out device that recorded more than 100 post-cutoff rows before first loading the bump's build loses the older rows' XP. **Accepted** (§0.5); a signed-in device is healed by the next `mergeSynced`.<br>• Every row at or after `PROGRESS_CUTOFF` is **kept with its XP**; every older row is wiped (the same rule the cloud uses).<br>• The drill items, the ledger (`toneturn.practice`), the coach runs, `PROGRESS_DBS`, `uploadedIds` and `refusedIds` are wiped. So a kept row's ledger minutes are gone; this is stated.<br>Test `tv-fresh-start-concurrent-result`: a new-build tab records during the wipe; the row and its XP are kept, and no pre-cutoff row remains |
 | `updateProgress(f)` | every other writer | read → `f` → write |
 
@@ -962,7 +988,7 @@ From phase 0:
     - `tv-key-migration-verbatim`: drill items, awards and vocal survive a non-epoch upgrade;
     - `tv-key-migration-two-tabs`;
     - `tv-build-broadcast-reloads-tabs`: two tabs of the same build do not reload; an older-build tab reloads once and does not broadcast back.
-  - **No `patchProgress` alias** (matching SPEC-BADGES v4 §2.6): the badge writer calls `updateProgress` directly and is listed in `tv-update-progress-all-writers`.
+  - **No `patchProgress` alias** (matching SPEC-BADGES v5 §2.6): the badge writer calls `updateProgress` directly and is listed in `tv-update-progress-all-writers`.
   - **Guards.**
     - `tv-no-read-then-put` (static) fails on any `saveProgress(`, `putProgress(` or `kv.set('progress` outside storage/progress.ts, and on any progress write inside it that is not in `updateProgress`, `mergeSynced`, `replaceProgressUnlocked` or `startupProgress`'s copy step.
     - `tv-update-progress-all-writers` lists the 23 store writers plus the 8 UI sites and freshStart.ts:101, and checks each one goes through a named operation.
@@ -1291,7 +1317,7 @@ Every phase: an independent review round, `npx tsc -b` before commit, migrations
 
 | Phase | Content | Size | Tests |
 |---|---|---|---|
-| **0. Truth and privacy** | **Server** (`…_view_0`), all of §4.3's phase-0 table:<br>• kind twin, minutes helper, NULL-safe floors, `can_read` with membership, `set_student` left guard, leave reset;<br>• projection with gates and bounds; `class_snapshots`, `class_detail`;<br>• `my_classes` with the friend floor and practice fields;<br>• `week_measure` with a zone; board and goals on the teacher's week; quest view on UTC; median floor;<br>• `search_path` (drill items included); the friends XP-only list;<br>• `share_history`; `put` and `put_many` with rates and catch-up; the parent digest rebuilt;<br>• **the `lesson_id` CHECK widened** (R1); `class_vocal` floored; `class_comment` gated; `enroll_on_class_delete` resets `share_history`; `can_read2`; `digest_links` unique (teacher, student) and the 0-argument `link_create` dropped; class week fields + `class_set_week`, with `class_board(p_class)` reading them; `class_detail` `created_at` as a day string; `toneturn_item_days` created empty.<br>**Client:**<br>• `resultKind.ts` and the ledger-kind fix in `bookResult`; `XP_ONLY_IDS` + the reward booking fix; the snapshot minutes filter (offapp / tool);<br>• `dev` from the measured ledger with the streak `practised`; `devId` + `seq` record;<br>• day-row units with stamps and `live`; carry-forward areas; size budgets and trims; `snapFail`; history, catch-up and daily pushes;<br>• one-time prune, `PROGRESS_DBS`, `stuckItems` on local days;<br>• remove the Student data table and `ClassHeatmap`; the course-level rank column; "No practice for N days"; D8; no-zero copy; part of day;<br>• `TEACHER_FIELDS` with gates, the phase-0 text and `teacherSeesSeen`;<br>• the upload-only `uploadPending`, the locked `runSync` merge, refused-only not throwing; the `games` kind; `toneturn_board_days`; the server streak rule; the league read from `toneturn_leagues`;<br>• `logMinutes` reads `durationMs`; prompt result upload (15 s debounce + `pagehide`); the repertoire-after-drills tail-only duration; the recorder's `pagehide` flush; `dev` recomputed on re-push; content-time stamps; `ackSeq`; put coalescing (30 s); the teacher's client writes the class week; cached former students dropped | L (~900 + 800 tests) | `tv-kind-parity-sql`, `tv-practice-day-chain-keeps-result`, `tv-merge-synced-over-100`, `tv-key-migration-verbatim`, `tv-key-migration-two-tabs`, `tv-build-broadcast-reloads-tabs`, `tv-fresh-start-no-nested-lock`, `tv-merge-synced-idempotent`, `tv-teacher-fields-sql-parity`, `tv-consent-hash-per-gate`, `tv-test-end-on-done-one-row`, `tv-test-end-header-back-incomplete`, `tv-hub-test-then-practice-onBack`, `tv-merge-synced-other-device`, `tv-merge-synced-open-session`, `tv-open-take-xp-reload`, `tv-progress-field-map`, `tv-test-complete-survives-sync`, `tv-test-abandoned-survives-sync`, `tv-test-tested-on-other-device`, `tv-ledger-delta-merge`, `tv-placement-not-practice`, `tv-ledger-cross-tab`, `tv-ranks-null-keeps-p`, `tv-award-after-sync-keeps-result`, `tv-fresh-start-concurrent-result`, `tv-nested-section-runtime`, `tv-cross-tab-locks`, `tv-upload-pending-no-resend`, `tv-refused-backoff`, `tv-myclasses-payload-bound`, `tv-islog-piece-not-self`, `tv-duet-streak`, `tv-no-read-then-put`, `tv-update-progress-all-writers`, `tv-streak-practice-log-piece-not-counted`, `tv-ear-hint-gated`, `tv-hint-tooltip`, `tv-bar-cap-92`, `tv-provisional-expanded-only`, `tv-legacy-unit-srvat-wins`, `tv-new-devid-no-double`, `tv-board-floor-per-class-no-share`, `tv-locked-merge-rebuilds`, `tv-no-nested-lock`, `tv-upload-pending-cutoff-and-fallback`, `tv-mix-base-floor`, `tv-board-days-no-late-create`, `tv-board-days-snap-only`, `tv-freeze-at-join-hook`, `tv-board-days-path`, `tv-course-levels-v2-arearec`, `tv-ear-level-pm-only`, `tv-axis-names-english-he`, `tv-profile-line-share-stats`, `tv-legacy-units-nonlive`, `tv-v1-rows-migrated`, `tv-median-class-floor`, `tv-result-writers-listed`, `tv-results-upload-no-lost-write`, `tv-sync-refused-row-not-blocking`, `tv-games-kind-no-practice-day`, `tv-board-days-frozen`, `tv-snap-size-all-touched`, `tv-carry-forward-stamp-floor`, `tv-cf-monotone`, `tv-server-streak-matches-client`, `tv-league-from-leagues-table`, `tv-digest-revoke-old-client`, `tv-digest-membership-floor`, `tv-set-week-validates`, `tv-board-ends-at-stored-week`, `tv-old-snapshot-put-merges`, `tv-migration-week-measure-overload-order`, `tv-xp-only-complete`, `tv-xp-only-student-readers`, `tv-dev-min-no-offapp-tool-test`, `tv-practised-streak-rule`, `tv-snap-dev-ledger-only`, `tv-snap-merge-order-free`, `tv-unit-tie-hash`, `tv-history-push-keeps-live-days`, `tv-snap-legacy-kept`, `tv-snap-size-two-courses`, `tv-snap-keeps-today-areas`, `tv-snap-size-merged-worst`, `tv-repush-dev-from-ledger`, `tv-put-coalesce`, `tv-unit-content-stamp` (the device that practised offline wins its area), `tv-snap-fail-reported`, `tv-snap-history-cutoff`, `tv-snap-prune-precutoff`, `tv-put-window`, `tv-put-rate`, `tv-putmany-chunks`, `tv-putmany-catchup`, `tv-dev-cap-srvat`, `tv-minutes-under5s-unknown`, `tv-minutes-caps`, `tv-completed-at-late-upload-kept`, `tv-board-backdate-closed-week`, `tv-results-upload-prompt`, `tv-i12-stale-sync`, `tv-minutes-parity`, `tv-log-row-accepted`, `tv-log-readers`, `tv-log-self-reported`, `tv-piece-coach-measured`, `tv-duration-buckets-match`, `tv-practice-days-games-improv`, `tv-week-measure-consumers`, `tv-board-teacher-week`, `tv-goal-week-teacher`, `tv-board-floor`, `tv-quest-week-both-sides`, `tv-median-floor`, `tv-myclasses-floor`, `tv-join-floor`, `tv-floor-null-denies`, `tv-left-no-access`, `tv-left-no-reactivate`, `tv-detail-left-and-rejoin`, `tv-share-history-scoped`, `tv-share-history-reset-on-leave`, `tv-share-history-reset-on-class-delete`, `tv-class-vocal-floored`, `tv-comment-needs-can-read`, `tv-done-floored`, `tv-detail-created-at-day-string`, `tv-board-member-same-week`, `tv-old-board-signature`, `tv-class-snapshots-projected`, `tv-projection-whitelist`, `tv-projection-bounds`, `tv-gate-per-field`, `tv-digest-teacher-created`, `tv-digest-unique-teacher-student`, `tv-digest-old-create-dropped`, `tv-digest-floored`, `tv-digest-anon-can-read2`, `tv-digest-dies-on-leave`, `tv-digest-expiry`, `tv-digest-no-xp-own-teacher`, `tv-search-path-empty`, `tv-stuck-local-days`, `tv-no-practice-label`, `tv-xp-profile-line-only`, `tv-friend-floor`, `tv-friend-photo-privacy`, `tv-level-column-course-levels`, `tv-no-zero-teacher`, `tv-absent-not-zero`, `tv-disclosure-exact` |
+| **0. Truth and privacy** | **Server** (`…_view_0`), all of §4.3's phase-0 table:<br>• kind twin, minutes helper, NULL-safe floors, `can_read` with membership, `set_student` left guard, leave reset;<br>• projection with gates and bounds; `class_snapshots`, `class_detail`;<br>• `my_classes` with the friend floor and practice fields;<br>• `week_measure` with a zone; board and goals on the teacher's week; quest view on UTC; median floor;<br>• `search_path` (drill items included); the friends XP-only list;<br>• `share_history`; `put` and `put_many` with rates and catch-up; the parent digest rebuilt;<br>• **the `lesson_id` CHECK widened** (R1); `class_vocal` floored; `class_comment` gated; `enroll_on_class_delete` resets `share_history`; `can_read2`; `digest_links` unique (teacher, student) and the 0-argument `link_create` dropped; class week fields + `class_set_week`, with `class_board(p_class)` reading them; `class_detail` `created_at` as a day string; `toneturn_item_days` created empty.<br>**Client:**<br>• `resultKind.ts` and the ledger-kind fix in `bookResult`; `XP_ONLY_IDS` + the reward booking fix; the snapshot minutes filter (offapp / tool);<br>• `dev` from the measured ledger with the streak `practised`; `devId` + `seq` record;<br>• day-row units with stamps and `live`; carry-forward areas; size budgets and trims; `snapFail`; history, catch-up and daily pushes;<br>• one-time prune, `PROGRESS_DBS`, `stuckItems` on local days;<br>• remove the Student data table and `ClassHeatmap`; the course-level rank column; "No practice for N days"; D8; no-zero copy; part of day;<br>• `TEACHER_FIELDS` with gates, the phase-0 text and `teacherSeesSeen`;<br>• the upload-only `uploadPending`, the locked `runSync` merge, refused-only not throwing; the `games` kind; `toneturn_board_days`; the server streak rule; the league read from `toneturn_leagues`;<br>• `logMinutes` reads `durationMs`; prompt result upload (15 s debounce + `pagehide`); the repertoire-after-drills tail-only duration; the recorder's `pagehide` flush; `dev` recomputed on re-push; content-time stamps; `ackSeq`; put coalescing (30 s); the teacher's client writes the class week; cached former students dropped | L (~900 + 800 tests) | `tv-kind-parity-sql`, `tv-practice-day-chain-keeps-result`, `tv-merge-synced-over-100`, `tv-key-migration-verbatim`, `tv-key-migration-two-tabs`, `tv-build-broadcast-reloads-tabs`, `tv-fresh-start-no-nested-lock`, `tv-merge-synced-idempotent`, `tv-teacher-fields-sql-parity`, `tv-consent-hash-per-gate`, `tv-test-end-on-done-one-row`, `tv-test-end-header-back-incomplete`, `tv-hub-test-then-practice-onBack`, `tv-merge-synced-other-device`, `tv-merge-synced-open-session`, `tv-open-take-xp-reload`, `tv-progress-field-map`, `tv-test-complete-survives-sync`, `tv-test-abandoned-survives-sync`, `tv-test-tested-on-other-device`, `tv-test-legacy-placement-counts`, `tv-voice-tested-from-drillstart`, `tv-test-session-parity`, `tv-open-take-xp-rep-drill`, `tv-ledger-delta-merge`, `tv-placement-not-practice`, `tv-ledger-cross-tab`, `tv-ranks-null-keeps-p`, `tv-award-after-sync-keeps-result`, `tv-fresh-start-concurrent-result`, `tv-nested-section-runtime`, `tv-cross-tab-locks`, `tv-upload-pending-no-resend`, `tv-refused-backoff`, `tv-myclasses-payload-bound`, `tv-islog-piece-not-self`, `tv-duet-streak`, `tv-no-read-then-put`, `tv-update-progress-all-writers`, `tv-streak-practice-log-piece-not-counted`, `tv-ear-hint-gated`, `tv-hint-tooltip`, `tv-bar-cap-92`, `tv-provisional-expanded-only`, `tv-legacy-unit-srvat-wins`, `tv-new-devid-no-double`, `tv-board-floor-per-class-no-share`, `tv-locked-merge-rebuilds`, `tv-no-nested-lock`, `tv-upload-pending-cutoff-and-fallback`, `tv-mix-base-floor`, `tv-board-days-no-late-create`, `tv-board-days-snap-only`, `tv-freeze-at-join-hook`, `tv-board-days-path`, `tv-course-levels-v2-arearec`, `tv-ear-level-pm-only`, `tv-axis-names-english-he`, `tv-profile-line-share-stats`, `tv-legacy-units-nonlive`, `tv-v1-rows-migrated`, `tv-median-class-floor`, `tv-result-writers-listed`, `tv-results-upload-no-lost-write`, `tv-sync-refused-row-not-blocking`, `tv-games-kind-no-practice-day`, `tv-board-days-frozen`, `tv-snap-size-all-touched`, `tv-carry-forward-stamp-floor`, `tv-cf-monotone`, `tv-server-streak-matches-client`, `tv-league-from-leagues-table`, `tv-digest-revoke-old-client`, `tv-digest-membership-floor`, `tv-set-week-validates`, `tv-board-ends-at-stored-week`, `tv-old-snapshot-put-merges`, `tv-migration-week-measure-overload-order`, `tv-xp-only-complete`, `tv-xp-only-student-readers`, `tv-dev-min-no-offapp-tool-test`, `tv-practised-streak-rule`, `tv-snap-dev-ledger-only`, `tv-snap-merge-order-free`, `tv-unit-tie-hash`, `tv-history-push-keeps-live-days`, `tv-snap-legacy-kept`, `tv-snap-size-two-courses`, `tv-snap-keeps-today-areas`, `tv-snap-size-merged-worst`, `tv-repush-dev-from-ledger`, `tv-put-coalesce`, `tv-unit-content-stamp` (the device that practised offline wins its area), `tv-snap-fail-reported`, `tv-snap-history-cutoff`, `tv-snap-prune-precutoff`, `tv-put-window`, `tv-put-rate`, `tv-putmany-chunks`, `tv-putmany-catchup`, `tv-dev-cap-srvat`, `tv-minutes-under5s-unknown`, `tv-minutes-caps`, `tv-completed-at-late-upload-kept`, `tv-board-backdate-closed-week`, `tv-results-upload-prompt`, `tv-i12-stale-sync`, `tv-minutes-parity`, `tv-log-row-accepted`, `tv-log-readers`, `tv-log-self-reported`, `tv-piece-coach-measured`, `tv-duration-buckets-match`, `tv-practice-days-games-improv`, `tv-week-measure-consumers`, `tv-board-teacher-week`, `tv-goal-week-teacher`, `tv-board-floor`, `tv-quest-week-both-sides`, `tv-median-floor`, `tv-myclasses-floor`, `tv-join-floor`, `tv-floor-null-denies`, `tv-left-no-access`, `tv-left-no-reactivate`, `tv-detail-left-and-rejoin`, `tv-share-history-scoped`, `tv-share-history-reset-on-leave`, `tv-share-history-reset-on-class-delete`, `tv-class-vocal-floored`, `tv-comment-needs-can-read`, `tv-done-floored`, `tv-detail-created-at-day-string`, `tv-board-member-same-week`, `tv-old-board-signature`, `tv-class-snapshots-projected`, `tv-projection-whitelist`, `tv-projection-bounds`, `tv-gate-per-field`, `tv-digest-teacher-created`, `tv-digest-unique-teacher-student`, `tv-digest-old-create-dropped`, `tv-digest-floored`, `tv-digest-anon-can-read2`, `tv-digest-dies-on-leave`, `tv-digest-expiry`, `tv-digest-no-xp-own-teacher`, `tv-search-path-empty`, `tv-stuck-local-days`, `tv-no-practice-label`, `tv-xp-profile-line-only`, `tv-friend-floor`, `tv-friend-photo-privacy`, `tv-level-column-course-levels`, `tv-no-zero-teacher`, `tv-absent-not-zero`, `tv-disclosure-exact` |
 | **1. IA, Week, Calendar** | Routes; header (course-level chips, profile line); rows, status words, order; `toneturn_teacher_student`; Z1 with caps and overflow; Z2 with sessions, other measured practice, self-reported, a capped list; wide layout; empty states | L (~700 + 400) | `tv-status-words`, `tv-attention-order`, `tv-lesson-dow-teacher-zone`, `tv-window-labels`, `tv-sessions-gap45`, `tv-z2-day-cap`, `tv-teacher-rpc-keys`, `tv-route-restore`, `tv-profile-line-no-zero`, `tv-one-screen-390-z1`, `-z2` |
 | **2. Detail and levels** (the Q1 gate) | Item-day rows per course (the table exists from phase 0); `itemDay` + counters; `axes` (per-area Levels from SPEC-PROGRESS-MODEL) with the bar high-water; area chips and the level column from `axes`; Z3 (Levels, Key, Area, Assignment); G2, G3, G5; the phase-2 disclosure and gate; one-tap assign | L (~700 + 450) | `tv-itemday-derived-same`, `tv-item-counters-summed`, `tv-item-size-push`, `tv-item-size-merged-worst`, `tv-item-trim-keeps-need`, `tv-confirmed-tempo-local`, `tv-axes-unit-merge`, `tv-level-header`, `tv-level-bar-never-back`, `tv-disclosure-gate-phase2`, `tv-z3-group-key`, `tv-radar-defs-visible`, `tv-assign-prefill`, `tv-one-screen-390-z3` |
 | **3. Insights** | I1, I2, I6, I7a, I10, I11, I12; suggestions; review grouped | M (~450 + 450) | `tv-ins-<id>`, `tv-ins-i2-slot`, `tv-ins-priority`, `tv-ins-started-per-kind`, `tv-ins-i10-target-fallback`, `tv-review-grouped` |
@@ -1302,7 +1328,7 @@ Every phase: an independent review round, `npx tsc -b` before commit, migrations
 
 ## 8. Amendments to other specs and code (student side included)
 
-Citations are by symbol on HEAD 5aaec3c7 (`src/` unchanged since bb64f16b).
+Citations are by symbol on HEAD e9604b59 (`src/` unchanged since bb64f16b, except the paged download in cloud.ts).
 
 | Target | Amendment |
 |---|---|
@@ -1313,11 +1339,11 @@ Citations are by symbol on HEAD 5aaec3c7 (`src/` unchanged since bb64f16b).
 | Server streak (`toneturn_streak`, `toneturn_practised_on`) | **The results branch only**, by kind: rows whose `toneturn_result_kind` is not `reward`, `self` or `test` (every session `log-*` row is `self`), or `dev.practised` days. The freeze / repair and daily-challenge branches are unchanged. Readers: `friends`, `my_classes`, `due_reminders`, digest, `duets_view`, `gift_send`, `nudge` |
 | **Client `practiceDays`, `addSessionStats`** (storage/progress.ts) | skip `log:*` rows after `MEASURED_STREAK_FROM` **unless the session starts with `piece-`**, so the client and server streaks agree (rounds 7–8). A small product change: a piece-coach-only day now counts for the streak; a self-reported "A piece / song" entry never does |
 | **Other `isLog` readers** (round 9 minor 2) | Each treats a `log:` row as self-reported **only when its session is not `piece-*`**:<br>• journal.ts:69 (`offApp`);<br>• PracticeLog.tsx:28 (the entry list);<br>• `logXpOn` (practiceLog.ts:49): piece-coach XP no longer spends the practice log's daily cap;<br>• `applyResult` (progress.ts:879): it keeps the piece coach's measured `durationMs`, rather than replacing it with `logMinutes(total)` |
-| **Client readers of the `test` kind** (SPEC-BADGES v4 A-PM-3) | `practiceDays` and `addSessionStats` skip kind `test`; the five-answer `markPracticeDay` (App.tsx:4283) is not called for placement; `sessionsSince` (courseStart.ts:198) skips `test`; `resultMinutes` treats `test` as not measured; `bookDrillTake` and the `xpCounted` tail book ledger kind `test`; `KINDS` (practiceTime.ts:35) gains `test`. `levelTested` (courseStart.ts:207) still reads the rows |
-| **To SPEC-BADGES A-PM-3 step 5** (main-session decision, 2026-11-29; for BADGES v5) | the session id `test-<course>-<c\|a>-<ts>` carries the course and the completeness; one parser `testOf` and its SQL twin; `levelTested` reads only `testOf`; the Ear test's Lesson path writes `test-<course>-c-<ts>`; 0 takes writes no row |
-| **To SPEC-PROGRESS-MODEL** (round 14 minor 10) | rename the fixtures it cites: `tv-hub-test-is-test-kind` → `tv-hub-test-then-practice-onBack`, `tv-start-test-one-row` → `tv-test-end-on-done-one-row` |
+| **Client readers of the `test` kind** (SPEC-BADGES v5 A-PM-3) | `practiceDays` and `addSessionStats` skip kind `test`; the five-answer `markPracticeDay` (App.tsx:4283) is not called for placement; `sessionsSince` (courseStart.ts:198) skips `test`; `resultMinutes` treats `test` as not measured; `bookDrillTake` and the `xpCounted` tail book ledger kind `test`; `KINDS` (practiceTime.ts:35) gains `test`. `levelTested` (courseStart.ts:207) reads **parsed test ids, legacy unparsed `placement` / `technique-test` rows, and the `drillStart` branch** (§4.2), never a `complete` field |
+| **To SPEC-BADGES A-PM-3 step 5** (binding main-session rule, 2026-11-30) | the §4.2 rule as written:<br>• `testOf` / `toneturn_test_of`, the builder `testSessionId(course, complete)`, the strict regex, `tv-test-session-parity`;<br>• `onTestEnd({takes, clean, complete})` and `testResult(…, complete)`;<br>• Ear always `ear`; voice via `drillStart` + `DRILL_PREFIX.voice`;<br>• legacy rows count as complete; `levelTested` keeps its `drillStart` argument.<br>**Also:** BADGES v5 :1282 still names `tv-hub-test-is-test-kind` / `tv-start-test-one-row`. Step 10's flushed row must not block the session's later exit row (`recordCompletion` is idempotent by `applied`), so a flush should start a new session id |
+| **To SPEC-PROGRESS-MODEL** (rounds 14–15) | adopt the binding test-id rule in §3A.8, and the voice `DRILL_PREFIX`; rename the fixtures it cites: `tv-hub-test-is-test-kind` → `tv-hub-test-then-practice-onBack`, `tv-start-test-one-row` → `tv-test-end-on-done-one-row` |
 | **To SPEC-PROGRESS-MODEL v5** (aa7e62fb, :1588; round 12 minor 9) | TV's `my_classes` roster projection is `.l` and `.u` per course plus `{l, i}` for each course's top two areas, not "only `l` per area" |
-| **SPEC-BADGES v4** (273d3a15; affected reader; A-PM-3 steps 0, 0b, 5, 6 copied; `onTestEnd`; no `patchProgress` alias) | §2.4 reads `practiceDays`, so P01, P02, F20 and F21 move with the piece-coach change |
+| **SPEC-BADGES v5** (0a20bc12; v6 in progress; affected reader; A-PM-3 steps 0, 0b, 6 copied, step 5 per the binding rule; no `patchProgress` alias) | §2.4 reads `practiceDays`, so P01, P02, F20 and F21 move with the piece-coach change |
 | TeacherLoop "Mastered this month" | → "Closed this month" / "נסגר החודש" (PM v3 §6.14) |
 | Classes.tsx "רמת דרישה" | → "קפדנות" (PM v3 §6.14) |
 | **A-PM-TV-1** (to SPEC-PROGRESS-MODEL v2 §4.4, §6.13, §10.3) | **Owner, 2026-11-29:** the friend line follows `canSeeActivity`; the **teacher line ignores `shareStats`**, and so does the teacher's `course_levels`. PM's privacy row gains "teacher: always" |
@@ -1351,7 +1377,7 @@ Citations are by symbol on HEAD 5aaec3c7 (`src/` unchanged since bb64f16b).
 
 ## 11. Owner questions
 
-None open. Q1–Q10, R1, R2 and the rulings of rounds 2–4 were decided on 2026-11-29. Next: review round 15.
+None open. Q1–Q10, R1, R2 and the rulings of rounds 2–4 were decided on 2026-11-29. Next: review round 16.
 
 ---
 
