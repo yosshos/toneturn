@@ -1034,7 +1034,7 @@ export function App() {
     // The globe switches the whole app: screens, spoken answers and the voice that answers (owner feedback 2026-11-18).
     registerLangSetter((to) => {
       const lang = baseOf(to);
-      updateSettings({ uiLang: lang, locale: to, inputLang: lang, outputLang: lang });
+      updateSettings({ uiLang: lang, locale: to, inputLang: to, outputLang: lang });
     });
     return () => registerLangSetter(null);
   }, [updateSettings]);

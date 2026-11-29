@@ -1,6 +1,9 @@
 // The spoken intake (product owner, 0.35.2): the narrator asks, the player answers out loud — the game's mood is a
 // conversation, not a form. Pure matching of what was heard to the step's options; the loop lives in src/ui/Intake.tsx.
 
+import { localizeTranscript, needsLocalizing } from './speechLocale';
+import type { LocaleCode } from '../i18n/locales';
+
 const NUMBER_WORDS: Record<'he' | 'en', string[][]> = {
   en: [
     ['1', 'one', 'first', 'won'],
@@ -31,8 +34,10 @@ const same = (heard: string, label: string) => heard === label || (heard.length 
 const STOP = new Set(['the', 'and', 'a', 'an', 'i', 'my', 'is', 'of', 'to', 'it', 'in', 'or', 'with', 'את', 'של', 'אני', 'עם', 'או', 'זה', 'גם', 'כן', 'לא', 'על', 'רק', 'יש', 'מה']);
 
 /** Which option was said: its number ("two", "השני"), or the option whose own words were heard most (ties = none). */
-export function matchOption(alternatives: string[], labels: string[], lang: 'he' | 'en'): number | null {
-  for (const alt of alternatives) {
+export function matchOption(alternatives: string[], labels: string[], lang: 'he' | 'en', locale?: LocaleCode | null): number | null {
+  // Another answer language: its number words become digits ("dos", "二番", "셋째"), the said words stay too.
+  const alts = needsLocalizing(locale) ? alternatives.flatMap((a) => [a, localizeTranscript(a, locale, 'music')]) : alternatives;
+  for (const alt of alts) {
     const ws = words(alt);
     const nums = NUMBER_WORDS[lang].slice(0, labels.length);
     // A lone number (or "number two") wins outright.
@@ -44,6 +49,9 @@ export function matchOption(alternatives: string[], labels: string[], lang: 'he'
       const lw = words(l).filter((w) => !STOP.has(w) && w.length > 1);
       return lw.filter((x) => ws.some((h) => same(h, x))).length;
     });
+    // Scripts without spaces (日本語, 中文): a label's own word inside what was heard.
+    const cjk = labels.map((l) => (/[぀-ヿ㐀-鿿가-힯]/.test(l) ? words(l).filter((w) => w.length > 1 && normalize(alt).includes(w)).length : 0));
+    score.forEach((_, i) => (score[i] += cjk[i]));
     const best = Math.max(...score);
     if (best > 0 && score.filter((s) => s === best).length === 1) return score.indexOf(best);
     if (numHits.length === 1) return numHits[0];

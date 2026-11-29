@@ -42,7 +42,7 @@ import type { InputMode } from '../engine/session';
 import { LessonController, type LessonView } from '../game/controller';
 import { answerWord, askTemplate, choiceLabel, hintText, keysGiveAway, LESSON_META, questionBadge } from '../game/content';
 import type { Strings } from '../i18n/strings';
-import { gemsOf, localDay, namingFor, provisionalDays, ratingsOf, resultFromSession, type Progress, type Settings } from '../storage/progress';
+import { gemsOf, inputNamingFor, localDay, namingFor, provisionalDays, ratingsOf, resultFromSession, type Progress, type Settings } from '../storage/progress';
 import { StreakAfterSheet } from './Streak';
 import type { StreakState } from '../engine/streak';
 import { overallHistory, peakOf, ratingChange, type RatingChange } from '../engine/rating';
@@ -194,7 +194,7 @@ export function LessonScreen({ t, lessonId, settings, autoStart, onMode, onExit,
         ratings: Object.fromEntries(Object.entries(ratings ?? {}).filter(([, v]) => !!v && v.n > 0).map(([k, v]) => [k, v!.r])),
         // §11.5: the weakest area past its planned share this week pays ×1.2, the strongest past its share ×0.8
         areaTilt: lessonAreaTilt(settings.activeCourse, ratings),
-        inputNaming: namingFor(settings.naming, settings.inputLang),
+        inputNaming: inputNamingFor(settings.naming, settings.inputLang),
         latencyMs: settings.tapLatencyMs,
         micLatencyMs: settings.micLatencyMs,
         playerName: playerName ?? null,
@@ -261,7 +261,7 @@ export function LessonScreen({ t, lessonId, settings, autoStart, onMode, onExit,
   const [ai, setAi] = useState<{ kind: 'explain' | 'hint'; context: Record<string, unknown>; resume: boolean } | null>(null);
 
   useEffect(() => {
-    ctrl.updateSettings({ inputLang: settings.inputLang, outputLang: settings.outputLang, naming: namingFor(settings.naming, settings.outputLang) });
+    ctrl.updateSettings({ inputLang: settings.inputLang, inputNaming: inputNamingFor(settings.naming, settings.inputLang), outputLang: settings.outputLang, naming: namingFor(settings.naming, settings.outputLang) });
   }, [ctrl, settings.inputLang, settings.outputLang, settings.naming]);
 
   useEffect(() => {

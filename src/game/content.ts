@@ -16,6 +16,9 @@ import { TOPIC_GEN } from '../engine/topics';
 import { describeRun } from '../engine/runs';
 import { cellSym, parseGrid } from '../engine/progGrid';
 import { narration, vary, type Lang } from './narration';
+import { foldLatin, localizeTranscript, needsLocalizing, type InputNaming, type SpeechDomain } from '../engine/speechLocale';
+import { activeLocale, translate } from '../i18n/translate';
+import type { LocaleCode } from '../i18n/locales';
 import { describe as describeRhythm, describeShort, parseRhythmWords, rhythmFromKey, rhythmKey, sameRhythm, type CellId } from '../engine/rhythm';
 
 const NUM: Record<Lang, Record<number, string>> = {
@@ -647,13 +650,64 @@ export function roundPrompt(q: Question, l: Lang, nm: Naming, n: number): string
   }
 }
 
-export function parseAnswer(q: Question, alternatives: string[], inputNaming: Naming = 'letter'): ParseResult<Answer> {
+/** Which vocabulary a question's spoken answer uses (engine/speechLocale.ts); null = not rewritten (rhythm words, sung). */
+function speechDomainOf(kind: Question['kind']): SpeechDomain | null {
+  switch (kind) {
+    case 'place':
+    case 'abs-note':
+    case 'slash':
+    case 'note-name':
+    case 'name-seq':
+      return 'notes';
+    case 'tf':
+      return 'tf';
+    case 'rhythm-dict':
+    case 'grid':
+    case 'sing':
+    case 'sing-seq':
+    case 'sing-run':
+    case 'rhythm-read':
+      return null;
+    default:
+      return 'music';
+  }
+}
+
+/** A topic choice's names plus their wording in the screen's language (the i18n catalog), so "Dórico" or "ドリアン" is heard. */
+function withTranslatedNames(names: Record<string, { en: string; he: string; say?: string[] }>): Record<string, { en: string; he: string; say?: string[] }> {
+  const out: Record<string, { en: string; he: string; say?: string[] }> = {};
+  for (const [id, n] of Object.entries(names)) {
+    const tr = translate(n.en);
+    out[id] = tr && tr !== n.en ? { ...n, say: [...(n.say ?? []), tr, foldLatin(tr)] } : n;
+  }
+  return out;
+}
+
+/**
+ * The spoken answer to a question. `inputLang` is the language the recognizer listened in: Hebrew and English are
+ * read as they are; every other offered language is first rewritten into that vocabulary (engine/speechLocale.ts).
+ * `inputNaming` 'german' reads letters the German way (H = B, B = B♭, Cis, Es …).
+ */
+export function parseAnswer(q: Question, alternatives: string[], inputNaming: InputNaming = 'letter', inputLang?: LocaleCode | null): ParseResult<Answer> {
   // Mishearings this player taught the app (learned voice aliases, on this device).
   if (q.choices.length) {
     const learned = learnedAnswer(q.kind, alternatives, q.choices as Answer[]);
     if (learned !== null) return { kind: 'answer', value: learned, heard: alternatives[0] ?? '' };
   }
-  return parseAnswerRaw(q, alternatives, inputNaming);
+  const vocab: Naming = inputNaming === 'german' ? 'letter' : inputNaming;
+  const lang = inputNaming === 'german' && !needsLocalizing(inputLang) ? 'de' : inputLang;
+  const domain = speechDomainOf(q.kind);
+  if (!domain || !needsLocalizing(lang)) return parseAnswerRaw(q, alternatives, vocab);
+  const local = alternatives.map((a) => localizeTranscript(a, lang, domain, inputNaming));
+  let r = parseAnswerRaw(q, local, vocab);
+  // Topic choices: also the choice names in the screen's language, said as they are.
+  if (r.kind === 'unrecognized' && q.kind === 'choice' && activeLocale() === lang) {
+    const names = withTranslatedNames(q.names);
+    r = parseAlternatives([...alternatives, ...alternatives.map(foldLatin)], (t) => parseNamedChoice(t, q.choices, names), (v) => q.choices.includes(v));
+  }
+  // Show what was said, not its rewrite.
+  const i = local.findIndex((x) => x.trim() === r.heard);
+  return { ...r, heard: (i >= 0 ? alternatives[i] : alternatives[0] ?? '').trim() };
 }
 
 function parseAnswerRaw(q: Question, alternatives: string[], inputNaming: Naming = 'letter'): ParseResult<Answer> {

@@ -485,7 +485,8 @@ export function SettingsScreen({ t, settings: s, onChange, onBack, account, onIn
                 onChange={(e) => {
                   const locale = e.target.value as LocaleCode;
                   const uiLang = baseOf(locale);
-                  onChange({ uiLang, locale, ...(s.inputLang === s.uiLang ? { inputLang: uiLang } : {}), ...(s.outputLang === s.uiLang ? { outputLang: uiLang } : {}) });
+                  // the answer language follows the screen unless the player picked another one
+                  onChange({ uiLang, locale, ...(s.inputLang === (s.locale ?? s.uiLang) || s.inputLang === s.uiLang ? { inputLang: locale } : {}), ...(s.outputLang === s.uiLang ? { outputLang: uiLang } : {}) });
                 }}
               >
                 {LOCALES.filter((l) => offeredLocales().includes(l) || l.code === s.locale).map((l) => (
@@ -495,7 +496,18 @@ export function SettingsScreen({ t, settings: s, onChange, onBack, account, onIn
                 ))}
               </select>
             </label>
-            <Seg label={t.settingsSpeakIn} hint={t.answerLangHint} value={s.inputLang} options={langs} onChange={(inputLang) => onChange({ inputLang })} />
+            {/* Spoken answers work in every offered language (engine/speechLocale.ts); default = the screen's */}
+            <label className="field-row">
+              <span>{t.settingsSpeakIn}</span>
+              <select value={s.inputLang} data-input-lang="1" onChange={(e) => onChange({ inputLang: e.target.value as LocaleCode })}>
+                {LOCALES.filter((l) => offeredLocales().includes(l) || l.code === s.inputLang).map((l) => (
+                  <option key={l.code} value={l.code} translate="no" lang={l.tag}>
+                    {l.beta ? `${l.name} (beta)` : l.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <p className="field-hint">{t.answerLangHint}</p>
             <Seg label={t.settingsListen} value={s.outputLang} options={langs} onChange={(outputLang) => onChange({ outputLang })} />
           </section>
 

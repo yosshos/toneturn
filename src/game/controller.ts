@@ -54,6 +54,8 @@ import {
 } from '../engine/session';
 import { Cancelled, throwIfAborted, type AccessError, type Adapters } from './adapters';
 import { narration, type Lang } from './narration';
+import { recognizerTag, type InputNaming } from '../engine/speechLocale';
+import type { LocaleCode } from '../i18n/locales';
 import {
   ambiguousText,
   correctText,
@@ -133,7 +135,8 @@ export interface LessonView {
 }
 
 export interface ControllerSettings {
-  inputLang: Lang;
+  /** The language spoken answers are recognised in (any offered locale; engine/speechLocale.ts). */
+  inputLang: LocaleCode;
   outputLang: Lang;
   naming: Naming;
   /** ms between end of playback and opening the recognizer. */
@@ -148,8 +151,8 @@ export interface ControllerSettings {
   ratings?: Partial<Record<string, number>>;
   /** §11.5: the area tilt per area (engine/areaStretch.ts answerAreaTilt). */
   areaTilt?: Partial<Record<string, number>>;
-  /** Naming system for spoken note-name answers (input language). Default: same as `naming`. */
-  inputNaming?: Naming;
+  /** Naming system for spoken note-name answers (input language; 'german' = H/B letters). Default: same as `naming`. */
+  inputNaming?: InputNaming;
   /** Calibrated tap delay (ms) subtracted from rhythm taps. */
   latencyMs?: number;
   /** Microphone delay for knocks (ms; absent = latencyMs). */
@@ -177,8 +180,6 @@ type WaitResult = { kind: 'answer'; answer: Answer } | { kind: 'listen' } | { ki
 
 /** Sounds up to this long are compared / replayed on their own after an answer; longer ones wait for a tap (0.50.2). */
 const SHORT_STIM_S = 3;
-
-const RECOGNIZER_LANG: Record<Lang, string> = { he: 'he-IL', en: 'en-US' };
 
 export class LessonController {
   private s: SessionState;
@@ -1218,7 +1219,7 @@ export class LessonController {
         }
         let speechAt: number | null = null;
         const res = await this.ad.stt.listen({
-          lang: RECOGNIZER_LANG[this.cfg.inputLang],
+          lang: recognizerTag(this.cfg.inputLang),
           signal,
           onCapturing: () => {
             if (this.s.turn !== turn) return;
@@ -1257,7 +1258,7 @@ export class LessonController {
           await this.say(silenceText(q, l), signal);
           continue;
         }
-        const parsed = parseAnswer(q, res.alternatives, this.cfg.inputNaming ?? this.cfg.naming);
+        const parsed = parseAnswer(q, res.alternatives, this.cfg.inputNaming ?? this.cfg.naming, this.cfg.inputLang);
         this.patch({ heard: parsed.heard || res.alternatives[0] || '', interim: '' });
         this.emit('heard', { alternatives: res.alternatives, parsed });
         if (parsed.kind === 'command') {
