@@ -1,4 +1,4 @@
-// SPEC-BADGES v2 §7.3 pacing model (assumptions only; the B2 harness on real writers is the evidence).
+// SPEC-BADGES v4 §7.3 pacing model (formerly scratchpad pacing2/pacing3.mjs) (assumptions only; the B2 harness on real writers is the evidence).
 // Changes from v1 (review R2/R4): no release queue (earned = shown); events counted per week, a LevelUp jump or a
 // multi-tier rise = 1 event; cards = practice days with ≥ 1 event (≤ 1 card a session); fresh / at-sight counts are
 // bounded by the catalogue's real supply per course (supply.ts / supply2.ts on HEAD); First steps per area included;
