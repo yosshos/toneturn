@@ -1,48 +1,56 @@
-# Badges: 70 measured definitions, one shelf, one quiet moment (v1, 2026-11-29)
+# Badges: 70 measured definitions, one shelf, one quiet moment (v2, 2026-11-29)
 
-**Status.** v1. Spec only: no code was changed and nothing was committed. Every `file:line` was read on HEAD `e3124be2` (branch `redesign-v2`), with its symbol named beside it.
+**Status.** v2. It answers review round 1 (docs/REVIEW-BADGES-round1.md: NOT CLEAN, blockers R1–R4, majors R5–R8, minor notes 1–15). The changelog is §0.3. Spec only: no code was changed and nothing was committed.
+
+**Verified against HEAD `fdef9de5`** (branch `redesign-v2`).
+- `git diff --stat e3124be2 fdef9de5 -- src supabase` is empty, so every v1 citation the review confirmed stands.
+- New citations were read on this HEAD and are given with their symbol.
+- Cross-spec basis: **SPEC-PROGRESS-MODEL v3 (`e1253a59`, "PM")**, not v2.
 
 **Basis.**
-- docs/ANALYSIS-BADGES.md ("AB"): the audit, the research, the catalogue of 70 definitions in 12 families, the shelf and the unlock moment. **The owner approved all four of its recommendations on 2026-11-29:**
-  1. Replace the roughly 1,500 generated badges with the 70 definitions, and keep the curated specials for guitar, bass and voice.
-  2. Badges pay no XP.
-  3. Firsts stay hidden until earned. Other milestones appear under "Next up" only once started.
-  4. Persistence counts mainly steady weeks and hours played. Streak badges stay at 7 · 30 · 100 · 365 days, plus a hidden "Back at it".
-- docs/SPEC-PROGRESS-MODEL.md v2 ("PM", commit 91a44226):
-  - §6.12 is this spec's placeholder;
-  - §6.11 is the level-up moment;
-  - §2.5 `levelLabel()` / `LEVEL_WORDS`, §2.7 `axisLabel()` / `<AxisName>`, §2.8 `LevelUp`;
-  - D1: a position in material is a "Stage";
-  - §8 retirement, §9 G-rules.
+- **docs/ANALYSIS-BADGES.md ("AB").** The owner approved all four recommendations on 2026-11-29:
+  1. replace the generated badges with the 70 definitions, keeping the curated guitar / bass / voice specials;
+  2. no badge XP;
+  3. firsts hidden, milestones in "Next up" only once started;
+  4. persistence by steady weeks and hours; streak badges 7 · 30 · 100 · 365 days; a hidden "Back at it".
+- **PM v3**, used for:
+  - D5 (a Level 0 rise gives no moment and no XP, but "SPEC-BADGES may show its 'first skill' badge card");
+  - §2.5 `levelLabel()` / `LEVEL_WORDS`, §2.7 `axisLabel()` / `<AxisName>`, §2.8 `LevelUp` (ids `<course>:<area>:<to>`);
+  - §3A.1 phase E0 (freshness, `RatingEvent.ch`);
+  - §6.11 the moment (a shared host, "one card per session");
+  - §6.12 (defers to this spec);
+  - §9 G-rules.
 - **Owner principles (memory):**
-  - mature, serious design with no emoji (mature-clean-ui);
-  - the "Paper" icon language (icon-language-paper);
-  - readable contrast (readable-contrast);
-  - no discouraging zeros (no-discouraging-zeros);
-  - no bar shown full below the top (promotion-not-full-bars);
+  - mature, serious design with no emoji;
+  - the Paper icon language;
+  - readable contrast;
+  - no discouraging zeros;
+  - no bar shown full below the top;
   - only measured practice counts;
-  - the novelty rule (docs/AUDIT-FRESH-ITEMS.md R1–R5);
-  - everything connects (everything-connects);
-  - no change notices or toasts, because there are no users yet (no-active-users).
+  - the novelty rule (AUDIT-FRESH-ITEMS R1–R5, built by PM E0);
+  - everything connects;
+  - no change notices or toasts (no users yet).
 
-**Visual reference.** `docs/prototypes/progress-model.html` (owner-approved). It has no badge slide, so this spec borrows from two slides:
-- slide 6, the level-up moment (`.lu` styles, `slideLevelUp` at :571), for the unlock card;
-- slide 2, the area rows and bars, for "Next up".
+**Visual reference.** docs/prototypes/progress-model.html:
+- slide 6 (`.lu`, `slideLevelUp` :571) for the card;
+- slide 2 for "Next up" rows.
 
-Tokens come from `src/studio.css` (`--card`, `--st-tonal`, `--st-tonal-ink`, `--ink-dim`, `--radius`, `--shadow-s`, `--st-card-title`, `--st-body`, `--st-caption`) and `src/v2.css` (`--lemon`, `--purple`, `--teal`, `--tangerine`, `--lilac`, `--sky`).
+**Tokens.**
+- src/studio.css: `--card`, `--st-tonal`, `--st-tonal-ink`, `--ink-dim`, `--radius`, `--shadow-s`, `--st-card-title`, `--st-body`, `--st-caption`;
+- src/v2.css: `--lemon`, `--purple`, `--teal`, `--tangerine`, `--lilac`, `--sky`, `--pink`.
 
 **Sections.**
 - §0 Decisions
-- §1 The catalogue as data
-- §2 The engine
-- §3 Retirement inventory and guards
-- §4 Records strip
-- §5 The shelf
-- §6 The unlock moment
-- §7 Pacing and the harness
+- §1 Catalogue
+- §2 Engine
+- §3 Retirement and guards
+- §4 Records
+- §5 Shelf
+- §6 Unlock moment
+- §7 Pacing
 - §8 Fix list
 - §9 Build phases
-- §10 Amendments to SPEC-PROGRESS-MODEL
+- §10 Amendments to PM v3
 - §11 Owner questions
 
 ---
@@ -53,25 +61,57 @@ Tokens come from `src/studio.css` (`--card`, `--st-tonal`, `--st-tonal-ink`, `--
 
 | # | Decision | Where |
 |---|---|---|
-| O1 | Replace the generated badges with the 70 definitions; keep the curated guitar, bass and voice specials | §1, §3 |
-| O2 | Badges pay no XP. XP stays with practice, the level-up (+100) and the seal (+50) | §2.1 |
-| O3 | Firsts are hidden until earned. A milestone shows under "Next up" only once started. Levels are previewed in the area rows, not on the shelf | §1, §5.3 |
-| O4 | Persistence counts steady weeks and hours played first; streak badges at 7 · 30 · 100 · 365; a hidden "Back at it" | §1.3 (P) |
+| O1 | 70 definitions replace the generated badges; the curated guitar, bass and voice specials stay | §1, §3 |
+| O2 | Badges pay no XP | §2.1 |
+| O3 | Firsts hidden until earned; a milestone appears in "Next up" once started; Levels are previewed in the area rows | §1, §5 |
+| O4 | Persistence: steady weeks and hours first; streak 7 · 30 · 100 · 365; a hidden "Back at it" | §1.3 P, F21 |
+| O5 | **"New skills" badges** (owner's request, AB §0; AB §4 L family row 1, "an area's First steps (the 'new skill' moment)") | §1.3 L01 |
 
 ### 0.2 Decisions this spec makes (UI and measurement; memory: ui-judgment)
 
 | # | Decision | Why |
 |---|---|---|
-| D1 | **One log, keyed per tier.** `progress.badges` stays `Record<string, string>`, now keyed `<def>[:<instance>]#<tier>`. Sync stays a union with the earliest date (`mergeBadgeLog`, badges.ts:1272, unchanged). A tier upgrade is a new key | Idempotent and sync-safe without a new merge |
-| D2 | **Badges arrive through a release queue.** A badge is *earned* on the evidence date (`at`). It *arrives* on the shelf, and is announced, at most 6 per ISO week, Levels first, with a one-badge reserve in weeks 1–6 for a quiet week. The fact line always shows the true date | It makes AB's hard pacing rules (≤ 6 a week; no empty early week) true by construction for every learner, not only for the harness's typical ones (§7) |
-| D3 | **Retired ids are dropped, not kept as a hidden legacy list.** Ids with a successor are mapped, keeping their date (§2.7) | No users. A legacy list would be dead synced data that every guard has to allow-list. Re-evaluation re-derives everything measurable |
-| D4 | **"Fine pitch" stays, and its counter is written** in `applyResult` from the fine-pitch topic items (§1.3 E05, §8 F3) | The data is already on the result (`questionTag`), so the counter costs one pure function |
-| D5 | **The improvised-chorus pass bar is 0.9**, the `improvLadder` "closed" bar (statusLadder.ts:140). The walking-line families are `b-walk` and `b-up-walk` (plus `g-bass` kind `walking` on guitar). **The My song source marker is the existing lessonId `my-song-<course>`**, plus a new `share` on its `lessons` entry (§1.3 R04) | Resolves AB's open items from the code |
-| D6 | **"First steps" in an area is not a badge.** It stays PM D5's quiet SessionEnd line. L01 is one badge per course, "Every area open" | Nine area badges in week 1 broke the ≤ 6 rule in the harness |
-| D7 | **Per-game stages (G02) live on game pages only.** They are not on the shelf, get no moment, don't post to the feed and don't count for pacing | AB: "per-game stages, shown only on game pages"; 96 per-game badges would swamp the shelf |
-| D8 | **Level-test takes never earn a badge.** The level test already writes ordinary drill takes, including `page-sight` / `ear-fresh` channels (Drills.tsx:3358–3359, :3423–3424). They get a new `ItemState.test` tally, which badge readers subtract | Owner rule: placement and the level test never count |
-| D9 | **Badge names come in two kinds.** Plain names: at most 3 words and 22 characters per language. **Composed names** (L02, L03, L04): built only from `<AxisName>`, `levelLabel()` and `LEVEL_WORDS`, and exempt from the length check | G3 / G6 / G7 compliance (PM §9) |
-| D10 | **No metals, no "Master".** A tier is shown only as I · II · III · IV pips, never by colour alone | PM D4 |
+| D1 | **One log, keyed per tier.** `progress.badges: Record<string, string>` keys look like `<def>[:<instance>]#<tier>` (singles carry no `#`), mapped to the ISO date earned. **The sync merge stays a pure union with the earliest date** (`mergeBadgeLog`, badges.ts:1272, unchanged). Keys outside the catalogue are kept but ignored at read. Retired keys are cleaned once, at migration | Idempotent. A client with an older catalogue never strips a newer definition's keys (R7) |
+| D2 | **Earned = shown.** A badge is on the shelf the moment it is earned, with its true date. **Only the moment is paced:** at most one card per session; the rest go to the SessionEnd line and a "new" dot | Badges are information (AB §3). Withholding them is dishonest and engagement-contingent (R2) |
+| D3 | **Retired ids are dropped. An old key maps to a new one only where the old rule implies the new rule** (§2.7) | No users. The mappings are honest (R6) |
+| D4 | **The fine-pitch and steady-note counters are written** (B0) | The data is on the result / the vocal take |
+| D5 | Resolved from the code: the chorus bar 0.9 (statusLadder.ts:140); walking lines `b-walk` / `b-up-walk` / `g-bass:walking`; the My song marker `my-song-<course>` + a new `lessons[id].share` | v1 §1.2, confirmed by the review |
+| D6 | **A "First steps" badge per area** (L01), on the area's Level 0 `LevelUp`. Hidden; no level-up moment, no XP (PM D5); it gets a badge card when it is the session's chosen card | Restores O5 (R1) |
+| D7 | Per-game stages (G02) live on game pages only: not on the shelf, no card, no feed, not in pacing | AB §4 G |
+| D8 | **Test takes are flagged per take** and reach no ladder field, no visible event reader, no practice day and no measured time. Built in PM phase E0 (A-PM-3) | R3. It is a bug today, beyond badges |
+| D9 | Plain names: ≤ 3 words and ≤ 22 characters. Composed names (L01–L04) use only `<AxisName>`, `levelLabel()` and `LEVEL_WORDS` | PM G3 / G6 / G7 |
+| D10 | No metals, no "Master". A tier is shown as I · II · III · IV pips, never by colour alone | PM D4 |
+| D11 | **The pacing unit is an event.** All badges earned in one evaluation from one `LevelUp` (a jump), or several tiers of one definition at once, count as 1. **AB's bands are applied to non-Level events.** Level events (L01–L03) are reported beside them, not inside them (§7.1) | Levels are 1:1 with measured progress (PM §2). Each level and each First steps is an owner-requested badge. The learner-visible cadence is held by D2's one card per session |
+| D12 | **S02 League is accepted as an effort badge**, like the P family. B3 allows its XP-derived source by name | R8 |
+| D13 | **Tiers are reachable by construction.** Supply-bound tiers are set per course from the catalogue's real supply, at ≤ 0.6 × supply; B11 checks it | R4 |
+
+### 0.3 Changelog v1 → v2 (review round 1)
+
+| Item | Fix | Where |
+|---|---|---|
+| R1 new skill | L01 "First steps" per area restored; v1's "Every Area Open" removed; the card follows PM v3 D5 / §6.12 | §0.1 O5, D6, §1.3 L01, §6 |
+| R2 release queue | Removed (queue, reserve, `badgeShown`, `releaseArrivals`). Earned = shown with the true date. Pacing is on the card. Recent, Next up and the pips read one log. Two devices: a card only for keys earned on this device in this session | D2, §2.1–§2.2, §5, §6 |
+| R3 test takes | A per-take flag `TakeOpts.test` / `RatingEvent.test`. Ladder state is untouched, only `ItemState.test` is written; events, days, ledger and XP skip it. Moved into PM phase E0 (A-PM-3, buildable, file:line). B6(b) fixed: no F01 from a test | D8, §2.4, §10, §3.5 B6 / B12 |
+| R4 pacing evidence | New model on real supply (fresh / sight shapes per course), Levels and First steps included, a placed persona, the spec's course lists. Reported as assumptions only. Per-course tiers from supply; B11 reachability guard; AB bands kept and applied to non-Level events with the rationale (D11) | §1.3, §7 |
+| R5 voice sight | Voice removed from F06 / E02 until vocal takes carry a fresh flag | §1.3 |
+| R6 migration | Map only where the old rule implies the new. `even-*` and `lick-10` dropped. A new counter `counts.evenCvTarget` replaces the stale `evenCv` min | §2.7, D5 row |
+| R7 sync | Pure union; filter at read; one-time cleanup. `statsDays.am` merge is explicit (max per day, the loss documented) | D1, §1.3 P03, §2.1 |
+| R8 guards | B2 applies to template text only (names in `data-name`), and L03 / F19 facts are reworded. B3 is enforced through a ctx-only API and a static import check; S02 is accepted by name (D12). B11 and B12 added | §3.5 |
+| m1 F12 | via `lickItemId` (licks.ts:519), so line licks count | §1.3 |
+| m2 F04 | piano families = `catalog()` ids (generate.ts), not hands alone (drum items are `RL`) | §1.3 |
+| m3 F17 | the drum kind is `<level>:<name>`; d-prog in, d-song out | §1.3 |
+| m4 T02 | the record must be ≥ 14 days after the first clean take, so it no longer repeats F03 | §1.3 |
+| m5 C01 | steps at near / closed (PM §5.1); `pathFacts.tests` excluded | §1.3 |
+| m6 E02 / E04 | E02 not offered on Ear; E04 becomes a precision badge (cents) with a day floor | §1.3 |
+| m7 P03 | test and placement time leave the ledger's measured kinds (A-PM-3 step 5) | §10 |
+| m8 cleanView | stated: it suppresses cards and the SessionEnd line, not the shelf | §6.2 |
+| m9 release budget | moot (no queue) | — |
+| m10 inventory | Menu.tsx:96, CommandPalette.tsx:33, practiceTime.ts:45, paper/art-core.ts:238, Compare.tsx:11, paper/art-badge.ts added | §3.3 |
+| m11 K count | 11 instances | §1.3 K |
+| m12 contrast | lemon, teal and sky sheets carry ink glyphs | §5.7 |
+| m13 card title | 30 px, as slide 6 | §6.3 |
+| m14 id format | A-PM-6 replaces PM's placeholder ids | §10 |
+| m15 BadgeTone | A-PM-1 checked against PM v3 §6.12 point 4 | §10 |
 
 ---
 
@@ -82,212 +122,208 @@ Tokens come from `src/studio.css` (`--card`, `--st-tonal`, `--st-tonal-ink`, `--
 ```ts
 export type BadgeFamily = 'F' | 'L' | 'P' | 'T' | 'D' | 'C' | 'B' | 'R' | 'E' | 'V' | 'G' | 'S' | 'K';
 export interface BadgeDef {
-  id: string;                         // 'F04', 'P02', 'K05' … unique (guard B4)
-  slug: string;                       // 'hands-together': share-card file names and docs; the log key uses `id`
+  id: string;                         // 'F04', 'P02', 'K05' … unique (B4); the log key's first segment
+  slug: string;                       // 'hands-together': share-file names and docs only
   family: BadgeFamily;
-  courses: CourseId[] | 'all';        // where it is shown; 'all' = the general group
-  hidden: boolean;                    // true for every F
-  tiers: number[] | null;             // thresholds for I–IV (ascending, or descending with lowerBetter); null = single
+  courses: CourseId[] | 'all';
+  hidden: boolean;                    // every F and L01
+  tiers: number[] | Partial<Record<CourseId, number[]>> | null;   // per-course tiers where supply differs; null = single
   lowerBetter?: boolean;
-  instances?: (c: BadgeCtx) => string[];   // L02 '<course>:<area>:<n>', F01 '<course>' …
-  value: (c: BadgeCtx, inst?: string) => { v: number; at?: string; fact: FactArgs } | null;   // null = no evidence yet
-  remains?: (c: BadgeCtx, tier: number, inst?: string) => Remains | null;  // "Next up" wording (§5.3)
+  instances?: (c: BadgeCtx) => string[];
+  value: (c: BadgeCtx, inst?: string) => { v: number; at?: string; fact: FactArgs } | null;
+  supply?: (cat: CatalogueView, course: CourseId) => number | 'unbounded';   // B11
+  remains?: (c: BadgeCtx, tier: number, inst?: string) => Remains | null;
   name: { en: string; he: string } | 'composed';
-  fact: { en: string; he: string };   // one line, placeholders {item} {key} {bpm} {n} {course} {area} {date} {tier}
-  feed: 'never' | 'tiers3+';          // §6.6
-  reads: MeasuredField[];             // the stored fields it reads (guard B3)
-  source: SourceLink;                 // where the tile links (§5.6)
+  fact: { en: string; he: string };   // template; dynamic names are FactArgs rendered in data-name (B2)
+  feed: 'never' | 'tiers3+';
+  effort?: true;                      // P family and S02 only (D12, B3)
+  source: SourceLink;
 }
 ```
 
-- **`BadgeCtx`** is built once per evaluation (§2.3). It holds the derived, exclusion-filtered views: clean items, closed items, channel tallies minus test takes, practice days, area levels, and so on.
-- **`value` is pure.** It returns the measured number and, where the data has one, the evidence date.
-- **Names.** Every name is short and mature, with no metal and no "Master". Hebrew uses the plural register (PM D6) where a verb appears.
-- **"The item"** below means a drill item, `ItemState` (drills/types.ts:1167), in `progress.drillItems` (progress.ts:138), seen through the exclusions of §2.4.
-- **"clean(st)"** is the item's non-test clean count: Σ `st.channels[*].clean` (types.ts:1195) − `st.test?.clean`. For items older than the tallies, it is `st.cleanBpm > 0` (types.ts:1173) without a test flag.
-- **"closed(st)"** is `itemPass(st, 0, st.targetBpm).target` (ladder.ts:52) for an item with `targetBpm` (types.ts:1188): 3 clean takes at ≥ 95 % of the target on ≥ 2 days. Items without a stored target are never counted.
-- **"Practice days"** are `practiceDays(p)` (progress.ts:1587), minus days whose only rows are placement or level-test rows (§2.4).
+- **`BadgeCtx` is the only input to `value`** (B3). It is built from `Progress`, `Settings` and the catalogues by `badgeCtx()` (§2.3), and exposes only the filtered views of §2.4. It has no field holding `Progress`, `Settings` or a storage type.
+- **clean(st)**: the item has a clean practice take, i.e. `st.cleanBpm > 0` (types.ts:1173). From B0 test takes never touch `cleanBpm` (D8), so no subtraction is needed.
+- **closed(st)**: `itemPass(st, 0, st.targetBpm).target` (ladder.ts:52) for an item with `targetBpm` (types.ts:1188).
+- **Fresh / sight counts** read `st.channels['ear-fresh' | 'page-sight'].clean` (types.ts:1195), which **PM E0 makes novel-only** (shape key unseen, seed above the high-water, no demo; transposed repeats are known; PM §3A.1).
+- **Practice days**: `practiceDays(p)` (progress.ts:1587), which after A-PM-3 never gets a day from a test take or a placement row.
 
-**Fact template examples:**
-- "{item} · {key} · ♩{bpm} · {date}" renders as "Scales, contrary motion · C major · ♩72 · 3 Dec".
-- Numbers sit in `<bdi dir="ltr">`.
-- `{date}` is `fmtDay` in the shown locale.
+**Fact templates.**
+- Placeholders: `{item}` `{key}` `{bpm}` `{n}` `{course}` `{area}` `{date}` `{level}` `{lick}` `{tune}` `{piece}` `{unit}` `{topic}` `{friend}` `{phrase}`.
+- Dynamic names (`{item}`, `{level}`, `{tune}`, `{piece}`, `{lick}`, `{phrase}`, `{unit}`, `{topic}`) render inside `<span data-name>`, and numbers inside `<bdi dir="ltr">`.
 
-### 1.2 Verification notes (AB triggers checked against the code)
+### 1.2 Verification notes (v1's, confirmed by the review, plus round-1 additions)
 
-| AB item | Finding on HEAD | Result |
+| Item | Finding on HEAD | Result |
 |---|---|---|
-| `RL` in the itemIds | `itemIdOf` (generate.ts:395) builds `family:kind:key:hands[:scale][:m][:motion]…`, so `hands` is the 4th segment, e.g. `scales:scale:0:RL:o2`, `k-first:five:0:RL:pb1`. `ItemState.hands` (types.ts:1171) holds the same value | **Correct.** F04 reads `st.hands === 'RL'`, not the string, for piano families |
-| `:contrary` in the itemIds | `if (s.motion && s.motion !== 'parallel') p.push(s.motion)` (generate.ts:399), e.g. `scales:scale:0:RL:contrary:o2` (scales level 4, generate.ts:6120), also arpeggios and six-dim scales | **Correct.** F05 = piano family, `hands === 'RL'`, a segment equal to `contrary` |
-| Drum itemIds | Drum ids are `d-<fam>:<level>:<kind>:<n>`, e.g. `d-rock:1:rock:0` | **The current parser is wrong for drums:** `cleanItemsOf` (badges.ts:747) reads segment 3 as the key. The new parser uses `ItemState.family` / `.key` / `.hands` and parses `kind` per id shape (§8 F11) |
-| statusLadder rungs readable | `levelLadder(level, items, order)` (statusLadder.ts:114) gives `lit` with `keys12` / `fingers` and `keys` (the level's key count); `lickLadder(l, inst, items, inMyLanguage)` (:119); `pieceLadder(status, memorised)` (:132). `inMyLanguage(uses, id)` (vocab.ts:75) reads `settings.lickBook.uses` | **Readable and pure.** They need the catalogue's `LevelDef`s (`catalog()`, `guitarCatalog()`) and `settings.drillSettings.keyOrder`, which is why `evaluateBadges` takes `settings` |
-| Improvised chorus pass bar | `settings.improvBest[level]` (progress.ts:483), 0..1. `improvLadder` makes it closed at ≥ 0.9 (statusLadder.ts:140) | **Bar = 0.9** (D5) |
-| Walking-line family id | `b-walk` (23 levels: L1 two-feel, L2 quarter-note roots and 5ths, L3 arpeggio walk…) and the upright's `b-up-walk`; guitar `g-bass` kind `walking` (badges.ts:769) | F16 = a clean item of `b-walk` / `b-up-walk` whose kind is not `two-feel`, or `g-bass:walking` |
-| My song marker | Results carry `lessonId: my-song-<course>` (App.tsx:4926); the voice uses level 1308 (`MY_SONG_LEVELS`, voiceFamilies.ts:397). `lessons[id].best` holds the max first-try *count* (progress.ts:892), not a share | **The marker exists.** Add `lessons[id].share` = max(firstTry/total) in `applyResult` (§9 B0) |
-| Fine pitch counter | `counts.pitchCents` is read (achievements.ts:107) but never written (no `bumpCount(…'pitchCents'…)` anywhere) | **Written in B0:** see E05 |
-| Steady note | `counts.steadySec` is never written; `steady-8` works only through the `vocal.takes` fallback (achievements.ts:113). `vocal.takes` is a local, 400-take history (progress.ts:1324) | **Written in B0** in `recordVocal` (progress.ts:1315) |
-| Level-test takes | They are recorded like any take, with channels (Drills.tsx:3358, :3423) | `ItemState.test` (D8, §2.4) |
-| Item tempo history | `history` is capped at 200 entries (ladder.ts:166), so the first clean ♩ is lost on long-lived items | New `ItemState.firstClean?: { bpm, at }`, written once by `applyTake` (ladder.ts:119) |
+| `RL`, `:contrary` | `itemIdOf` (generate.ts:395, motion :399); `scales:scale:0:RL:contrary:o2` (level 4, generate.ts:6120) | correct |
+| drum ids | `${family}:${kind}:${option}` with `kind = ${level}:${name}` (drums.ts:114, :939), e.g. `d-rock:1:rock:0`; every drum item is `hands: 'RL'` (drums.ts:933) | the parser keeps `kind` as two segments; F04 never reads drums |
+| piano families | `catalog()` (generate.ts) is the piano catalogue; `guitarCatalog()` (drills/guitar.ts) holds `g-` / `b-` / `d-` | F04 / F05 use `PIANO_FAMILIES = new Set(catalog().map((f) => f.id))` |
+| licks | `lickItemId` (licks.ts:519): line licks (`src`) reuse the source drill's item id on piano; others are `lick:<id>:<inst>:<key>`. `LICKS` (licks.ts:187) has 39 entries | F12 / D08 go through `lickItemId` / `lickLadder` (statusLadder.ts:119) |
+| ladders | `levelLadder` (statusLadder.ts:114), `lickLadder` (:119), `pieceLadder` (:132), `inMyLanguage` (vocab.ts:75) | readable, pure |
+| fixed-seed voice sight | `SIGHT(1, 11, 72, 1050)` … (vocal.ts:1205–1211): fixed melodies | voice leaves F06 / E02 (R5) |
+| level-test takes | full `applyTake` + `drillEvents` + XP (Drills.tsx:3358–3359, :3423–3424; ladder.ts:119; events.ts:233–238); no `set`, no test flag | A-PM-3 |
+| history cap | `history` ≤ 200 entries (ladder.ts:166) | new `ItemState.firstClean` |
+| `pitchCents`, `steadySec` | never written | B0 writers |
+
+**Supply on HEAD** (scratchpad `badges/supply.ts`, `supply2.ts`, run with rolldown):
+
+| Course | Fresh-ear shapes (`patternIdOf` over `D4_EAR_FAMILIES`) | Sight shapes (`READ_FAMILIES`) | 12-key technique levels | Standards / all pieces (`REPERTOIRE`) |
+|---|---|---|---|---|
+| keys | 51 (612 items) | 59 (708 items) + 1 seeded dose per practice day (channelPlan.ts `sightDrill`) | 733 | 22 / 36 |
+| guitar | 54 (648) | 17 (193) | 367 | 14 / 23 |
+| bass | 59 (686) | 42 (482) | 414 | 16 / 24 |
+| drums | 29 | 42 | 0 | 8 / 13 |
+| voice | — | — (R5) | — | 7 / 14 |
+| ear | — | — | — | 7 / 12 |
+
+`LICKS` = 39 per instrument (piano, guitar, bass, voice; `LickInstrument`, licks.ts:19), plus own licks. `TX_LEVELS` = 12 (transcribe.ts:34). `IMPROV_LEVELS` = 14 (charts.ts:377).
 
 ### 1.3 The 70 definitions
 
-**How to read the tables.**
-- **H**: hidden until earned.
-- **Courses**: `all` = the general group, shown in every course; otherwise the listed courses.
-- Every row's trigger runs over the §2.4-filtered context.
+#### F · Firsts (21; hidden; single; `feed: 'never'`)
 
-#### F · Firsts (21, all hidden, single, `feed: 'never'`)
-
-| id | en / he | Courses | Trigger (pure, stored fields) | Fact template (en) |
+| id | en / he | Courses | Trigger | Fact (en) |
 |---|---|---|---|---|
-| F01 | First Session / אימון ראשון | instance per course | `firstWinCourses(settings.courseStart)` includes c (courseStart.ts:565), **or** the first non-placement, non-XP-only, non-log `LessonResult` with `course === c` (progress.ts:62, :79), **or** a finished `SessionRecord` with `course === c` (practiceSession.ts:17) | "{course} · {date}" |
-| F02 | Clean Take / ביצוע נקי | keys, guitar, bass, drums | some item of the course's families has clean(st) ≥ 1 | "{item} · ♩{bpm} · {date}" |
-| F03 | First Closed / נסגר ראשון | all courses (instance per course) | instruments: some closed(st). Voice: `vocal.passed` non-empty (progress.ts:179). Ear: a path step at "closed" by PM §5.1 `stepLadder` | "{item} · {date}" |
-| F04 | Hands Together / ידיים יחד | keys | some piano-family item with `hands === 'RL'` (types.ts:1171) and clean(st) ≥ 1 | "{item} · {key} · ♩{bpm} · {date}" |
-| F05 | Contrary Motion / תנועה נגדית | keys | as F04, and `itemId.split(':')` contains `'contrary'` (generate.ts:399) | "{item} · {key} · ♩{bpm} · {date}" |
-| F06 | First Sight / מבט ראשון | keys, guitar, bass, drums, voice | instruments: Σ(`channels['page-sight'].clean` − `test.sight`) ≥ 1 (types.ts:1195; channel.ts:17 `READ_FAMILIES`). Voice: a passed `v-sight` level (voiceFamilies.ts:549) | "{item} · {date}" |
-| F07 | First by Ear / לראשונה בשמיעה | keys, guitar, bass, drums | Σ(`channels['ear-fresh'].clean` − `test.fresh`) ≥ 1 (channel.ts:12 `EAR_FAMILIES`, `defaultChannel` :24) | "{item} · {date}" |
-| F08 | From Memory / מהזיכרון | keys, guitar, bass, drums | some item with `channels.unaided.clean` ≥ 1 (statusLadder.ts:86 `memoryPassed`) | "{item} · {date}" |
-| F09 | All Twelve Keys / בכל 12 הסולמות | keys, guitar, bass | some technique level whose `levelLadder` (statusLadder.ts:114) lights `keys12` with `keys === 12` | "{level} · {date}" |
-| F10 | First Chorus / כורוס ראשון | keys, guitar, bass, voice | instruments: some `settings.improvBest[l]` ≥ 0.9 (progress.ts:483; D5). Voice: a passed `v-scat` level (voiceFamilies.ts:556) | "{level} · {date}" |
-| F11 | First Transcription / תמלול ראשון | keys, guitar, bass, ear | some clean `tx:L<n>` item (the `txLevel` pattern, badges.ts:719) | "Phrase level {n} · {date}" |
-| F12 | First Lick / ליק ראשון | keys, guitar, bass, voice | some clean `lick:` item (`lickKeysClean`, badges.ts:705) | "{lick} · {key} · {date}" |
-| F13 | First Standard / סטנדרט ראשון | all courses (instance) | `repertoireOf(p)[c].standards` ≥ 1 (rankBadges.ts:16; `repStatus` learned = best ≥ 0.8, repertoire.ts:361) | "{tune} · {date}" |
-| F14 | First Barre / ברה ראשון | guitar | some clean `g-chords` item of kind `barre-check` | "{chord} · {date}" |
-| F15 | Bend in Tune / בנד מדויק | guitar | some clean `g-lead` item of kind `bend` / `prebend` (badges.ts:785) | "{item} · {date}" |
-| F16 | Walking Line / קו מהלך | bass, guitar | some clean item of `b-walk` / `b-up-walk` with kind ≠ `two-feel`, or `g-bass` kind `walking` (D5) | "{item} · ♩{bpm} · {date}" |
-| F17 | First Groove / גרוב ראשון | drums | some clean item of `d-rock`, `d-funk`, `d-shuffle`, `d-jazz`, `d-latin`, `d-mideast`, `d-song`, or `d-first` kind `rock` (drum id `d-<fam>:<level>:<kind>:<n>`) | "{item} · ♩{bpm} · {date}" |
-| F18 | Phrase in Tune / משפט מדויק | voice | a passed level of `v-pitch` or `v-songs` (voiceFamilies.ts:537, :539) in `vocal.passed` | "{level} · {date}" |
-| F19 | First Dictation / הכתבה ראשונה | ear, voice | one session (event-id prefix) with ≥ 4 `ratingEvents` of skill `dictation` (rating.ts:42), none with `set`, ≥ 80 % correct | "{n} of {m} right · {date}" |
+| F01 | First Session / אימון ראשון | instance per course | `firstWinCourses(settings.courseStart)` includes c (courseStart.ts:565), or the first `LessonResult` with `course === c` (progress.ts:62, :79) that is not placement, XP-only or a log, or a finished `SessionRecord` of c (practiceSession.ts:17). **Never from a level test alone** | "{course} · {date}" |
+| F02 | Clean Take / ביצוע נקי | keys, guitar, bass, drums | some item of the course with clean(st) | "{item} · ♩{bpm} · {date}" |
+| F03 | First Closed / נסגר ראשון | all (instance) | instruments: some closed(st); voice: `vocal.passed` non-empty (progress.ts:179); Ear: a step at closed (PM §5.1) | "{item} · {date}" |
+| F04 | Hands Together / ידיים יחד | keys | an item with `PIANO_FAMILIES.has(st.family)`, `st.hands === 'RL'` (types.ts:1171) and clean(st) | "{item} · {key} · ♩{bpm} · {date}" |
+| F05 | Contrary Motion / תנועה נגדית | keys | as F04, and `st.itemId.split(':')` includes `'contrary'` | "{item} · {key} · ♩{bpm} · {date}" |
+| F06 | First Sight / מבט ראשון | keys, guitar, bass, drums | Σ `channels['page-sight'].clean` ≥ 1 | "{item} · {date}" |
+| F07 | First by Ear / לראשונה בשמיעה | keys, guitar, bass, drums | Σ `channels['ear-fresh'].clean` ≥ 1 (`D4_EAR_FAMILIES`, channel.ts:15) | "{item} · {date}" |
+| F08 | From Memory / מהזיכרון | keys, guitar, bass, drums | some `channels.unaided.clean` ≥ 1 (statusLadder.ts:86) | "{item} · {date}" |
+| F09 | All Twelve Keys / בכל 12 הסולמות | keys, guitar, bass | a `levelLadder` lighting `keys12` with `keys === 12` | "{level} · {date}" |
+| F10 | First Chorus / כורוס ראשון | keys, guitar, bass, voice | `settings.improvBest[l]` ≥ 0.9 (progress.ts:483); voice: a passed `v-scat` level (voiceFamilies.ts:556) | "{level} · {date}" |
+| F11 | First Transcription / תמלול ראשון | keys, guitar, bass, ear | a clean `tx:L<n>` item (badges.ts:719 pattern) | "{level} · {date}" |
+| F12 | First Lick / ליק ראשון | keys, guitar, bass, voice | some `LICKS` l and key k with clean(`items[lickItemId(l, inst, k)]`) (licks.ts:519) | "{lick} · {key} · {date}" |
+| F13 | First Standard / סטנדרט ראשון | all (instance) | `repertoireOf(p)[c].standards` ≥ 1 (rankBadges.ts:16; repertoire.ts:361) | "{tune} · {date}" |
+| F14 | First Barre / ברה ראשון | guitar | a clean `g-chords` item of kind `barre-check` | "{item} · {date}" |
+| F15 | Bend in Tune / בנד מדויק | guitar | a clean `g-lead` item of kind `bend` / `prebend` (badges.ts:785) | "{item} · {date}" |
+| F16 | Walking Line / קו מהלך | bass, guitar | a clean `b-walk` / `b-up-walk` item whose kind ≠ `two-feel`, or `g-bass` kind `walking` | "{item} · ♩{bpm} · {date}" |
+| F17 | First Groove / גרוב ראשון | drums | a clean item of `d-rock`, `d-funk`, `d-shuffle`, `d-jazz`, `d-latin`, `d-mideast`, `d-prog`, or `d-first` with kind `5:rock`. `d-song` (form) is out | "{item} · ♩{bpm} · {date}" |
+| F18 | Phrase in Tune / משפט מדויק | voice | a passed `v-pitch` / `v-songs` level (voiceFamilies.ts:537, :539) | "{level} · {date}" |
+| F19 | First Dictation / הכתבה ראשונה | ear, voice | one session (event-id prefix) with ≥ 4 non-`set`, non-`test` events of skill `dictation`, ≥ 80 % correct | "{n} right · {date}" |
 | F20 | Three Days Running / שלושה ימים ברצף | all | `longestStreak(practiceDays)` (stats.ts:697) ≥ 3 | "{date}" |
-| F21 | Back at It / חוזרים לשגרה | all | a practice day d0 whose previous practice day is ≥ 8 days earlier (a gap of ≥ 7 empty days), with a second practice day in [d0 + 1, d0 + 6]. Never on the first ever day | "After {n} days away · {date}" |
+| F21 | Back at It / חוזרים לשגרה | all | a practice day d0 whose previous practice day is ≥ 8 days earlier, with another practice day in [d0 + 1, d0 + 6]; never the first-ever day | "After {n} days away · {date}" |
 
-#### L · Levels (6). Composed names; not hidden; never in "Next up" (O3); +100 XP stays with the level-up event (PM §2.8)
+#### L · Levels (6; composed names except L05 / L06; never in "Next up"; +100 XP stays with the level-up event, PM §2.8)
 
-| id | Name (composed) | Courses | Trigger | Tiers | Fact |
+| id | Name | Courses | Trigger | Tiers | Fact |
 |---|---|---|---|---|---|
-| L01 | Every Area Open / כל התחומים נפתחו (plain) | instance per course | every counted area (PM §2.3) of c has `AreaLevel.level !== null` (PM §2.2) | single | "{n} areas · {date}" |
-| L02 | `<AxisName> · levelLabel(n)` | instance `<course>:<area>:<n>`, n = 1…top | `LevelUp` id `<course>:<area>:<n>` in `ax:<course>:log:level` (PM §2.8). **Jumps award every level passed through** (PM §2.8 M9). A `placedTier` change is never a LevelUp | the level is the instance | "{facts from LevelUp.rests[0]} · {date}" |
-| L03 | `<Course> · levelLabel(n)` with `LEVEL_WORDS.courseLevel` | instance `<course>:<n>` | `courseHW` rose to n (PM §2.3, R11) | instance | "{k} of {N} areas · {date}" |
-| L04 | `LEVEL_WORDS.allAreas` + `levelLabel(1)`: "Every area · Level 1" / "כל התחומים · רמה 1" | instance per course | every counted area has level ≥ 1 | single | "{course} · {date}" |
-| L05 | Area Peak / פסגת תחום (plain) | instance `<course>:<area>` | `AreaLevel.level === AreaLevel.top` (8; voice 7) | single | "<AxisName> · {date}" |
-| L06 | Two Courses / שני קורסים (plain) | all | course level (`courseHW`) ≥ 1 in 2 / 3 / 4 courses | I 2 · II 3 · III 4 | "{courses} · {date}" |
+| L01 | **First steps:** `<AxisName> · LEVEL_WORDS.first` ("Technique · First steps" / "Technique · צעדים ראשונים"). Hidden | instance `<course>:<area>` | `LevelUp` id `<course>:<area>:0` in `ax:<course>:log:level` (PM §2.8). Also when a measured jump passes through Level 0. **Never from placement** (a `placedTier` change is not a LevelUp) | single | "{item} · {date}" (from `rests[0]`) |
+| L02 | `<AxisName> · levelLabel(n)` | instance `<course>:<area>:<n>`, n = 1 … top | `LevelUp` `<course>:<area>:<n>`; a measured jump awards every level passed through | instance | "{item} · ♩{bpm} · {date}" (from `rests[0]`) |
+| L03 | `<Course> · levelLabel(n)` | instance `<course>:<n>` | `courseHW` rose to n (PM §2.3) | instance | "{k} areas there · {date}" / "‏{k} תחומים ברמה · {date}" |
+| L04 | `LEVEL_WORDS.allAreas` · `levelLabel(1)` | instance per course | every counted area (PM §2.3) has level ≥ 1 | single | "{course} · {date}" |
+| L05 | Area Peak / פסגת תחום | instance `<course>:<area>` | `AreaLevel.level === top` (8; voice 7) | single | "<AxisName> · {date}" |
+| L06 | Two Courses / שני קורסים | all | `courseHW` ≥ 1 in 2 / 3 / 4 courses | I 2 · II 3 · III 4 | "{course}, {course} · {date}" |
 
-#### P · Persistence (5, tiered, forgiving)
+#### P · Persistence (5; tiered; `effort: true`)
 
 | id | en / he | Trigger | Tiers | Fact |
 |---|---|---|---|---|
-| P01 | Streak / רצף | `streakState(practiceDays, settings.purchases, today).best` (streak.ts:92; purchases progress.ts:323). Freezes and rest days already forgive | 7 · 30 · 100 · 365 days | "{n} days · {date}" |
-| P02 | Steady Weeks / שבועות יציבים | ISO weeks (`weekStart`, practiceTime.ts:309) with ≥ 3 practice days. Not necessarily consecutive | **3** · 12 · 26 · 52 (tier I lowered from AB's 4 by the harness, §7) | "{n} weeks with 3+ days · {date}" |
-| P03 | Hours Played / שעות נגינה | Σ `statsDays[d].am` / 60. **New field** `am`: measured active minutes of the day = `measuredMsOn(ledger, d)` (practiceTime.ts:296; it excludes off-app and tool time), mirrored into `statsDays` on each save, merge max per day (stats.ts:441) | 5 · 25 · 100 · 500 h | "{n} hours · {date}" |
-| P04 | Full Sessions / אימונים מלאים | `sessions` (progress.ts:150) with `finished` and `activeMs` ≥ 0.8 × `plannedMin` × 60 000 (practiceSession.ts:24–28) | **20** · **60** · 150 · 365 | "{n} sessions · {date}" |
-| P05 | Monthly Challenges / אתגרי החודש | months with challenge tier ≥ 1: `completedChallenges(statsDays)` (ranks.ts:401, moving to `engine/challenges.ts` per PM §6.13) | 1 · **4** · **8** · 12 | "{n} months · {date}" |
+| P01 | Streak / רצף | `streakState(practiceDays, settings.purchases, today).best` (streak.ts:92; progress.ts:323) | 7 · 30 · 100 · 365 days | "{n} days · {date}" |
+| P02 | Steady Weeks / שבועות יציבים | ISO weeks (`weekStart`, practiceTime.ts:309) with ≥ 3 practice days | 3 · 12 · 26 · 52 (AB's tier I 4 → 3: harness, §7.3) | "{n} weeks · {date}" |
+| P03 | Hours Played / שעות נגינה | Σ `statsDays[d].am` / 60. New field `am`: minutes of `measuredMsOn(ledger, d)` (practiceTime.ts:296), mirrored on each save. **Merge: `am: Math.max(x.am ?? 0, y.am ?? 0)`**, added explicitly to `mergeStatsDays` (stats.ts:441–466; the day object is otherwise picked by item count, :449). **Documented loss:** one day played on two devices counts the larger device only. The tiers are coarse, so this is accepted | 5 · 25 · 100 · 500 h | "{n} hours · {date}" |
+| P04 | Full Sessions / אימונים מלאים | `sessions` (progress.ts:150) with `finished` and `activeMs` ≥ 0.8 × `plannedMin` × 60 000 (practiceSession.ts:17–31) | 30 · 90 · 200 · 365 | "{n} sessions · {date}" |
+| P05 | Monthly Challenges / אתגרי החודש | months with a challenge tier ≥ 1 (`completedChallenges`, ranks.ts:401 → `engine/challenges.ts`, PM §6.13) | 1 · 4 · 8 · 12 | "{n} months · {date}" |
 
 #### T · Tempo (5)
 
 | id | en / he | Courses | Trigger | Tiers | Fact |
 |---|---|---|---|---|---|
-| T01 | At Target Tempo / בטמפו היעד | keys, guitar, bass, drums | number of closed items | **25 · 100 · 250 · 500** | "{n} exercises · {date}" |
-| T02 | Tempo Climb / טיפוס בטמפו | keys, guitar, bass, drums | max over items of `cleanBpm / firstClean.bpm` (the new `firstClean`, §1.2), items whose `firstClean` was not a test take | ×1.5 · ×2 · ×2.5 | "{item} · ♩{from} → ♩{bpm} · {date}" |
-| T03 | Beyond the Target / מעבר ליעד | keys, guitar, bass | closed items with `cleanBpm` ≥ 1.25 × `targetBpm` | 1 · 10 · 50 · 150 | "{item} · ♩{bpm} (target ♩{t}) · {date}" |
-| T04 | Chord Changes / החלפות אקורדים | guitar | `changesPerMin` (badges.ts:771: one-minute changes, ♩ × per-beat) | 30 · 45 · 60 a minute | "{n} changes a minute · {date}" |
-| T05 | Rudiment Speed / מהירות רודימנטים | drums | `counts.rushBpm` (stats.ts:80; written progress.ts:1206) | ♩100 · 120 · 140 · 160 | "♩{bpm} · {date}" |
-
-The noisy tempo-record count (`counts.tempoRecords`, progress.ts:1058) leaves the badges. NewBestTempo stays as take feedback.
+| T01 | At Target Tempo / בטמפו היעד | keys, guitar, bass, drums | closed items | 25 · 100 · 250 · 500 | "{n} exercises · {date}" |
+| T02 | Tempo Climb / טיפוס בטמפו | keys, guitar, bass, drums | max over items of `cleanBpm / firstClean.bpm`, counting only items whose record day is **≥ 14 days after** `firstClean.at` (new `ItemState.firstClean`, B0) | ×1.5 · ×2 · ×2.5 | "{item} · ♩{from} → ♩{bpm} · {date}" |
+| T03 | Beyond the Target / מעבר ליעד | keys, guitar, bass | closed items with `cleanBpm` ≥ 1.25 × `targetBpm` | 1 · 10 · 50 · 150 | "{item} · ♩{bpm} · {date}" |
+| T04 | Chord Changes / החלפות אקורדים | guitar | `changesPerMin` (badges.ts:771) | 30 · 45 · 60 a minute | "{n} a minute · {date}" |
+| T05 | Rudiment Speed / מהירות רודימנטים | drums | `counts.rushBpm` (stats.ts:80; progress.ts:1206) | ♩100 · 120 · 140 (Rush rounds step up without a cap, rudimentRush.ts:170) | "♩{bpm} · {date}" |
 
 #### D · Depth (8)
 
 | id | en / he | Courses | Trigger | Tiers | Fact |
 |---|---|---|---|---|---|
-| D01 | Around the Keys / סביב הסולמות | keys, guitar, bass | levels whose `levelLadder` lights `keys12` with `keys === 12` | 3 · 10 · 30 · 60 | "{n} exercises in 12 keys · {date}" |
-| D02 | In the Fingers / באצבעות | keys, guitar, bass, drums | units with the `fingers` rung lit: technique levels (`levelLadder`), licks (`lickLadder`), pieces (`pieceLadder`) | 1 · 5 · 20 · 50 | "{unit} · from memory · {date}" |
-| D03 | In My Language / בשפה שלי | keys, guitar, bass | licks with `inMyLanguage(settings.lickBook.uses, id)` (vocab.ts:75: ≥ 3 sessions, ≥ 2 keys) | 1 · 5 · 15 · 40 | "{lick} · {date}" |
-| D04 | Your Phrase / המשפט שלכם | keys, guitar, bass | own Encore phrases (`lickBook.own`, `enc-` prefix) with `phraseRank` ≥ 5, "Yours", every key (encore/phrase.ts:592) | 1 · 3 · 10 · 25 | "{phrase} · all keys · {date}" |
-| D05 | Even Hands / ידיים אחידות | keys | `counts.evenCv` (min; stats.ts:78), counted from B0 only on clean `RL` takes at ≥ 95 % of the target (§8 F10) | ≤ 4 % · ≤ 3 % · ≤ 2 % (lowerBetter) | "{n} % apart · {item} · {date}" |
-| D06 | Neck Positions / מצבים על הצוואר | guitar | I: the 5 minor-pentatonic boxes clean in one key (badges.ts:791). II: the 5 CAGED positions in one key (:794). III: both in 3 keys. IV: both in 6 keys | I–IV | "{scale} · {key} · {date}" |
-| D07 | Barre, Six Keys / ברה בשישה סולמות | guitar | the `g-barre` rule (badges.ts:799): the 4 barre shapes clean in 6 keys | single | "{keys} · {date}" |
-| D08 | Lick Vocabulary / אוצר ליקים | keys, guitar, bass, voice | distinct licks whose `lickLadder` base is `closed` in ≥ 1 key | 5 · 15 · 40 · 100 | "{n} licks · {date}" |
+| D01 | Around the Keys / סביב הסולמות | keys, guitar, bass | levels lighting `keys12` with `keys === 12` (supply 733 / 367 / 414) | 3 · 10 · 30 · 60 | "{n} exercises in 12 keys · {date}" |
+| D02 | In the Fingers / באצבעות | keys, guitar, bass, drums | units with the `fingers` rung: `levelLadder`, `lickLadder`, `pieceLadder` | 1 · 5 · 20 · 50 | "{item} · from memory · {date}" |
+| D03 | In My Language / בשפה שלי | keys, guitar, bass | licks with `inMyLanguage(settings.lickBook.uses, id)` (vocab.ts:75) | 1 · 5 · 12 · 20 (≤ 0.6 × 39) | "{lick} · {date}" |
+| D04 | Your Phrase / המשפט שלכם | keys, guitar, bass | own `enc-` phrases with `phraseRank` ≥ 5 (encore/phrase.ts:592); supply = own phrases (unbounded) | 1 · 3 · 10 · 25 | "{phrase} · all keys · {date}" |
+| D05 | Even Hands / ידיים אחידות | keys | **new `counts.evenCvTarget`** (min-merged, in `LOWER_BETTER`, stats.ts:82). Written only from clean piano `RL` practice takes at ≥ 95 % of `targetBpm` (progress.ts:1059 rule replaced; `m` gains `bpm`). `evenCv` is no longer read | ≤ 4 % · ≤ 3 % · ≤ 2 % (lowerBetter) | "{n} % apart · {item} · {date}" |
+| D06 | Neck Positions / מצבים על הצוואר | guitar | value = the highest k such that: k ≥ 1, the 5 minor-pentatonic boxes clean in one key (badges.ts:791); k ≥ 2, also the 5 CAGED positions in one key (:794); k ≥ 3, both in 3 keys; k = 4, both in 6 keys | I–IV | "{key} · {date}" |
+| D07 | Barre, Six Keys / ברה בשישה סולמות | guitar | the `g-barre` rule (badges.ts:799) | single | "{n} keys · {date}" |
+| D08 | Lick Vocabulary / אוצר ליקים | keys, guitar, bass, voice | distinct `LICKS` with `lickLadder` base `closed` in ≥ 1 key | 5 · 12 · 20 (≤ 0.6 × 39) | "{n} licks · {date}" |
 
-#### C · Concepts and path (3)
+#### C · Path (3)
 
 | id | en / he | Courses | Trigger | Tiers | Fact |
 |---|---|---|---|---|---|
-| C01 | Concepts Learned / מושגים במסלול | all courses (instance) | concept steps with Path ✓: keys of `settings.pathFacts.steps` ∪ `pathFacts.tests` (path.ts:130–136) whose step is a concept (not technique). **`placementUnlocks` never count** (progress.ts:113) | **20 · 60 · 120 · 250** | "{n} concepts · {date}" |
-| C02 | Units Sealed / יחידות חתומות | all courses (instance) | `settings.pathFacts.sealed` (path.ts:141) under the PM §5 seal rule | **3 · 10** · 25 · 50 | "Unit {u} · {date}" |
-| C03 | Topics Secured / נושאים מבוססים | ear, voice | Ear topic-levels whose step is "closed" (3★ and secured: spaced, accurate cold answers, no speed; PM §5.1). Replaces the 120 `sub:*` badges | 5 · 20 · 60 · 150 | "{topic} · {date}" |
+| C01 | Concepts Learned / מושגים במסלול | all (instance) | concept steps whose PM §5.1 status is `near` or `closed`. **`pathFacts.tests` (path.ts:136, jump-ahead "✓ by test") and `placementUnlocks` (progress.ts:113) never count** | 20 · 60 · 120 · 250 | "{n} concepts · {date}" |
+| C02 | Units Sealed / יחידות חתומות | all (instance) | `settings.pathFacts.sealed` (path.ts:141) under PM §5.3 | 3 · 10 · 25 · 50 | "{unit} · {date}" |
+| C03 | Topics Secured / נושאים מבוססים | ear, voice | Ear topic-levels at closed (3★ and secured, PM §5.1) | 5 · 20 · 60 · 150 | "{topic} · {date}" |
 
 #### B · Breadth (1)
 
 | id | en / he | Courses | Trigger | Tiers | Fact |
 |---|---|---|---|---|---|
-| B01 | Full Week / שבוע מלא | instance per course | ISO weeks in which every counted area of c (PM §2.3) got ≥ 1 measured take or answer. The area comes from SM's axis map (`axes.ts`); evidence days come from `passLog` / `history` (items), `ratingEvents.at` (non-`set`), `vocal.takes` and the Ear cold trials. Known-channel takes don't count for the By ear / Sight-reading areas (novelty rule) | 1 · **8 · 26 · 52** | "Week of {date} · {N} areas" |
+| B01 | Full Week / שבוע מלא | instance per course | ISO weeks in which every counted area of c got ≥ 1 measured practice take or answer. Area from SM `axes.ts`; days from `passLog` / `history` (items), `ratingEvents.at` (no `set`, no `test`), `vocal.takes`, Ear cold trials. Known channels don't count for the By ear / Sight-reading areas | 1 · 8 · 26 · 52 | "Week of {date}" |
 
-#### R · Repertoire (4). Family header "Pieces & songs" / "יצירות ושירים" (not the axis name, G2-i / G6)
+#### R · Pieces & songs (4; header "Pieces & songs" / "יצירות ושירים")
 
-| id | en / he | Courses | Trigger | Tiers | Fact |
+| id | en / he | Courses | Trigger | Tiers (per course, ≤ 0.6 × supply) | Fact |
 |---|---|---|---|---|---|
-| R01 | Standards / סטנדרטים | all (instance) | `repertoireOf(p)[c].standards` (rankBadges.ts:16; `repCounts` repertoire.ts:394) | 3 · 5 · 10 · 20 | "{tune} · {n} standards · {date}" |
-| R02 | Advanced Piece / יצירה מתקדמת | all (instance) | `repertoireOf(p)[c].advanced` ≥ 1 (a tier-4 item learned) | single | "{piece} · {date}" |
-| R03 | By Heart / בעל פה | keys, guitar, bass, drums, voice | pieces whose `pieceLadder(status, memorised)` lights `fingers` (statusLadder.ts:132; `repLibrary.pieceStatus`) | 1 · 3 · 10 | "{piece} · {date}" |
-| R04 | My Song / השיר שלי | all (instance) | `lessons['my-song-<c>'].share` ≥ 0.85 (new, §1.2), **or** for voice `vocal.passed` includes 1308 (voiceFamilies.ts:397) | single | "{song} · {date}" |
+| R01 | Standards / סטנדרטים | all (instance) | `repertoireOf(p)[c].standards` (repertoire.ts:394) | keys 3 · 6 · 12; guitar 3 · 5 · 8; bass 3 · 6 · 9; drums, voice, ear 2 · 4 | "{tune} · {date}" |
+| R02 | Advanced Piece / יצירה מתקדמת | all (instance) | `repertoireOf(p)[c].advanced` ≥ 1 | single | "{piece} · {date}" |
+| R03 | By Heart / בעל פה | keys, guitar, bass, drums, voice | pieces with `pieceLadder` `fingers` (statusLadder.ts:132) | keys, guitar, bass 1 · 3 · 10; drums 1 · 3 · 6; voice 1 · 3 · 8 | "{piece} · {date}" |
+| R04 | My Song / השיר שלי | all (instance) | `lessons['my-song-<c>'].share` ≥ 0.85 (new; `applyResult`, progress.ts:866), or voice: `vocal.passed` includes 1308 (voiceFamilies.ts:397) | single | "{tune} · {date}" |
 
-#### E · Ear, reading and theory (6). Header "Hearing & reading" / "שמיעה וקריאה בתווים"
+#### E · Hearing & reading (6; header "Hearing & reading" / "שמיעה וקריאה בתווים")
 
-| id | en / he | Courses | Trigger (novelty rule: only fresh / sight evidence) | Tiers | Fact |
+| id | en / he | Courses | Trigger (novelty rule) | Tiers (per course) | Fact |
 |---|---|---|---|---|---|
-| E01 | Fresh Ears / אוזן רעננה | keys, guitar, bass, drums, voice, ear | Σ(`ear-fresh` clean − `test.fresh`) + Ear cold correct answers (PM §3.2; never `set`, never `ear-known`) | **25 · 100 · 300 · 800** | "{n} fresh · {date}" |
-| E02 | Read at Sight / קוראים ממבט ראשון | keys, guitar, bass, drums, voice, ear | Σ(`page-sight` clean − `test.sight`) + passed `v-sight` levels. **`page-known` never counts** | **25 · 100 · 300 · 800** | "{n} at sight · {date}" |
-| E03 | Transcription / תמלול | keys, guitar, bass, ear | max `n` of clean `tx:L<n>` (badges.ts:719) | L2 · L4 · L6 · L8 | "Phrase level {n} · {date}" |
-| E04 | Pitch Memory / זיכרון גובה | ear, voice | `counts.pitchMemoryDays` (progress.ts:1208) | 7 · 30 · 100 days | "{n} days · {date}" |
-| E05 | Fine Pitch / גובה עדין | ear, voice | `counts.pitchCents` (min), **written in B0**: in `applyResult` (progress.ts:866), for results whose `items[].tag` matches `^choice:fine-pitch:(\d):` (`questionTag`, lesson.ts:1991). A level with ≥ 8 items and ≥ 80 % first-try right sets cents = [50, 25, 10][level − 1] (topicsEar.ts:22), merged min. Placement results skipped | ≤ 50¢ · ≤ 25¢ · ≤ 10¢ (lowerBetter) | "{n}¢ · {date}" |
-| E06 | Weekly Puzzle / החידה השבועית | all | `progress.puzzles` entries with any medal (progress.ts:107) | **4 · 12 · 26 · 52** | "{n} puzzles · {date}" |
+| E01 | Fresh Ears / אוזן רעננה | keys, guitar, bass, drums, ear | instruments: Σ `ear-fresh` clean (novel-only under PM E0). **Ear course:** correct cold trials (PM §3.2: the first 5 trials of a skill / contrast after ≥ 8 h), non-`set`, non-`test` | keys 5 · 15 · 30; guitar 5 · 15 · 30; bass 5 · 15 · 35; drums 5 · 10 · 17; **ear 100 · 500 · 1,500 · 4,000** (about 18 correct cold trials per 30 minutes) | "{n} fresh · {date}" |
+| E02 | Read at Sight / קוראים ממבט ראשון | keys, guitar, bass, drums | Σ `page-sight` clean. **Not voice** (R5), **not Ear** (no Ear-course source) | keys 25 · 100 · 250 (59 shapes + 1 dose a practice day); guitar 3 · 6 · 10; bass 5 · 12 · 25; drums 5 · 12 · 25 | "{n} at sight · {date}" |
+| E03 | Transcription / תמלול | keys, guitar, bass, ear | max n of clean `tx:L<n>` (12 levels) | L2 · L4 · L6 · L8 | "{level} · {date}" |
+| E04 | Pitch Memory / זיכרון גובה | ear, voice | `counts.pitchMemoryCents` (min; progress.ts:1209), once `counts.pitchMemoryDays` ≥ 5 (progress.ts:1208) | ≤ 30¢ · ≤ 20¢ · ≤ 10¢ (lowerBetter) | "{n}¢ from memory · {date}" |
+| E05 | Fine Pitch / גובה עדין | ear, voice | `counts.pitchCents` (min), **written in B0** in `applyResult` (progress.ts:866): for items whose tag matches `^choice:fine-pitch:(\d):` (`questionTag`, lesson.ts:1991), a level with ≥ 8 items at ≥ 80 % first-try sets cents = [50, 25, 10][level − 1] (topicsEar.ts:22). Placement rows skipped | ≤ 50¢ · ≤ 25¢ · ≤ 10¢ | "{n}¢ · {date}" |
+| E06 | Weekly Puzzle / החידה השבועית | all | `progress.puzzles` entries with a medal (progress.ts:107) | 4 · 12 · 26 · 52 | "{n} puzzles · {date}" |
 
 #### V · Voice (4)
 
 | id | en / he | Trigger | Tiers | Fact |
 |---|---|---|---|---|
-| V01 | Singer's Path / דרך הזמר | the four curated milestones' `refs` all in `vocal.passed` (badges.ts:939–944): I Song singer [1303], II Musician singer [703, 1104, 405], III Jazz singer [1405, 1503], IV Jazz artist [1407, 1504, 307] | I–IV | "{milestone}: {what} · {date}", milestone names "Song singer · Musician singer · Jazz singer · Jazz artist" / "זמר שירים · זמר מוזיקאי · זמר ג׳אז · אמן ג׳אז" |
-| V02 | Steady Note / צליל יציב | `counts.steadySec` ≥ 8, **written in B0** in `recordVocal` (progress.ts:1315): max `m.duration` over takes with `m.stability` ≤ 12 (the `steady-8` fallback rule, achievements.ts:113) | single | "{n} s steady · {date}" |
-| V03 | Octave in Tune / אוקטבה מדויקת | `vocal.best['v8-3']` ≥ 0.8 (achievements.ts:112) | single | "{date}" |
-| V04 | Range Mapped / מנעד ממופה | `Object.keys(vocal.rangeMap).length` ≥ 5 (achievements.ts:115) | single | "{low}–{high} · {date}" |
+| V01 | Singer's Path / דרך הזמר | milestone refs all in `vocal.passed` (badges.ts:939–944): I [1303], II [703, 1104, 405], III [1405, 1503], IV [1407, 1504, 307] | I–IV | "{level} · {date}" (milestone names: Song singer · Musician singer · Jazz singer · Jazz artist / זמר שירים · זמר מוזיקאי · זמר ג׳אז · אמן ג׳אז) |
+| V02 | Steady Note / צליל יציב | `counts.steadySec` ≥ 8, written in B0 in `recordVocal` (progress.ts:1315): max `m.duration` with `m.stability` ≤ 12 | single | "{n} s · {date}" |
+| V03 | Octave in Tune / אוקטבה מדויקת | `vocal.best['v8-3']` ≥ 0.8 | single | "{date}" |
+| V04 | Range Mapped / מנעד ממופה | `Object.keys(vocal.rangeMap).length` ≥ 5 | single | "{date}" |
 
 #### G · Games (2)
 
 | id | en / he | Courses | Trigger | Tiers | Fact |
 |---|---|---|---|---|---|
-| G01 | Course Games / משחקי הקורס | instance per course | `tiersCleared(gameTiers, COURSE_GAMES[c], k)` ≥ 3 (the badges.ts:1096 pattern; a tier is cleared on 2 of its last 3 runs, gameTiers.ts) | I Stage 3 · II Stage 5 · III Stage 6 in 3 games | "{games} · {date}" |
-| G02 | (no name: `stageLabel(n)` on the game page) | per game | `gameClearedIndex(gameTiers, game)` (gameBadges.ts:81) ≥ 2 / 4 / 5 | Stage 3 · 5 · 6 | **Game page only:** not on the shelf, no moment, no feed, not in pacing (D7) |
+| G01 | Course Games / משחקי הקורס | instance per course | `tiersCleared(gameTiers, COURSE_GAMES[c], k)` ≥ 3 (courseRows.ts:24) | Stage 3 · 5 · 6 in 3 games (B11: each course lists ≥ 3 verified games) | "{n} games · {date}" |
+| G02 | (none; `stageLabel(n)`) | per game | `gameClearedIndex` (gameBadges.ts:81) ≥ 2 / 4 / 5 | Stage 3 · 5 · 6 | game page only (D7) |
 
-Game scores become records (§4).
-
-#### S · Social and teacher (5). Header "Together" / "ביחד"
+#### S · Together (5)
 
 | id | en / he | Trigger | Tiers | Fact |
 |---|---|---|---|---|
-| S01 | Friends / חברים | max(`counts.friends`, friends list length), the `AchievementExtra.friends` source (achievements.ts:133) | 1 · 5 · 10 · 25 | "{n} friends · {date}" |
-| S02 | League / ליגה | `settings.bestLeague` (progress.ts:333) ≥ 4 / 5 / 6 / 7 (league.ts:27–30: ♭7, 9, ♯11, 13) | ♭7 · 9 · ♯11 · 13 | "{symbol} league · {date}" |
-| S03 | Assignments Done / משימות שהושלמו | `settings.assignDone`, a **new mirror**: assignment id → local day, written when `classesFromRaw` (classes.ts:92) returns a member assignment with `done` (classes.ts:136) whose required channel was met (`meetsChannel`, assignChannel.ts:25) | 1 · 10 · 30 · 100 | "{lesson} · {class} · {date}" |
-| S04 | Between Lessons / בין השיעורים | gaps between consecutive class lesson days, `settings.classLessons` (a **new mirror** of the TV lesson objects' days), in which ≥ 3 items became closed (the 3rd counted `passLog` date in the gap) | 1 · 5 · 15 · 40 | "{n} closed before {date}" |
-| S05 | Shared and Learned / שיתוף שנלמד | `progress.granted` keys matching `^ded:.+:from$`: the sharer's bonus after a friend closed a shared phrase (progress.ts:91–93, engine/encore/gifts.ts) | 1 · 5 · 15 | "{friend} · {phrase} · {date}" |
+| S01 | Friends / חברים | max(`counts.friends`, the friends-list length) (achievements.ts:133 source) | 1 · 5 · 10 · 25 | "{n} friends · {date}" |
+| S02 | League / ליגה | `settings.bestLeague` (progress.ts:333) ≥ 4 / 5 / 6 / 7 (league.ts:27–30). **Effort badge (D12)** | ♭7 · 9 · ♯11 · 13 | "{n} · {date}" |
+| S03 | Assignments Done / משימות שהושלמו | new mirror `settings.assignDone` (id → day), written when `classesFromRaw` (classes.ts:92) returns a member assignment with `done` (classes.ts:136) and its channel met (`meetsChannel`, assignChannel.ts:25) | 1 · 10 · 30 · 100 | "{item} · {date}" |
+| S04 | Between Lessons / בין השיעורים | new mirror `settings.classLessons` (lesson days); gaps in which ≥ 3 items became closed (the 3rd counted `passLog` day) | 1 · 5 · 15 · 40 | "{n} closed before {date}" |
+| S05 | Shared and Learned / שיתוף שנלמד | `progress.granted` keys `^ded:.+:from$` (progress.ts:91–93; engine/encore/gifts.ts). The key's presence is read, never its XP | 1 · 5 · 15 | "{friend} · {phrase} · {date}" |
 
-S03 and S04 stay off the shelf (no empty family) until their mirrors land (B7).
+S03 and S04 are off the shelf until their mirrors land (B7).
 
-#### K · Kept curated specials (outside the 70; ids unchanged so existing log entries carry over)
+#### K · Kept curated specials (outside the 70; ids unchanged; 6 definitions, **11 instances**)
 
-| id (kept) | en / he (renamed) | Trigger (unchanged rule, §2.4 exclusions added) |
+| id | en / he | Trigger |
 |---|---|---|
 | `tech:g-vibrato` | Vibrato Range / טווח ויברטו | badges.ts:788 |
 | `tech:g-jukebox` | Every Strum Pattern / כל תבניות הפריטה | badges.ts:807 |
 | `tech:g-bassist` | Every Bass Shape / כל צורות הבס | badges.ts:810 |
-| `tech:g-bass:exam-<board>` ×5 | "{Board} Covered" / "{Board} מכוסה" (Trinity, RSL, Bagrut, Berklee, ABRSM). The fact says "Every bass stage that covers {board} closed — not an exam result" | badges.ts:853–862 |
-| `tech:g-bass:summit-jazz`, `…-prog` | Jazz Summit / פסגת הג׳אז; Prog Summit / פסגת הפרוג | badges.ts:864–876 |
+| `tech:g-bass:exam-<board>` ×5 | "{board} Covered" / "{board} מכוסה". Fact: "Every bass stage for {board} closed — not an exam result" | badges.ts:853–862 |
+| `tech:g-bass:summit-jazz`, `-prog` | Jazz Summit / פסגת הג׳אז; Prog Summit / פסגת הפרוג | badges.ts:864–876 |
 | `tech:g-bass:setlist` | Set List / רשימת שירים | badges.ts:878–887 |
 
-- **Family:** K items show under D (depth), in their course.
-- **Voice's curated milestones are V01.**
-- **"Exam ready"** becomes "Covered", because a badge claims content, never an exam result (PM §2.4).
-
-**Total:** 70 definitions + 6 kept (12 instances).
+Triggers keep their rules over `familyLevel` (ladder.ts:359); after D8 those rules read only practice takes. They show under D. Voice's curated milestones are V01.
 
 ---
 
@@ -296,341 +332,280 @@ S03 and S04 stay off the shelf (no empty family) until their mirrors land (B7).
 ### 2.1 API (`src/engine/badgeEngine.ts`, new; pure)
 
 ```ts
-export interface EarnedBadge { key: string /* 'F04', 'P02#3', 'L02:keys:technique:3' */; def: BadgeDef; inst?: string; tier: number; at: string; fact: FactArgs }
-export interface NextUp { def: BadgeDef; inst?: string; tier: number; remains: Remains; into: number /* 0..0.92 */ }
+export interface EarnedBadge { key: string; def: BadgeDef; inst?: string; tier: number; at: string; fact: FactArgs }
+export interface NextUp { def: BadgeDef; inst?: string; tier: number; remains: Remains; into: number /* ≤ 0.92 */ }
 export interface BadgeEval { earned: EarnedBadge[]; next: NextUp[]; records: BadgeRecords }
-export function evaluateBadges(progress: Progress, settings: Settings, now: Date): BadgeEval;
-export function badgeLogAfter(log: BadgeLog | undefined, ev: BadgeEval): { log: BadgeLog; newly: EarnedBadge[] };   // add missing keys, earliest date
-export function releaseArrivals(log: BadgeLog, shown: BadgeLog | undefined, now: Date, o?: { firstWeekDays?: number }): { shown: BadgeLog; arrivals: string[] };
+export function badgeCtx(p: Progress, s: Settings, now: Date): BadgeCtx;        // the only place Progress / Settings are read
+export function evaluateBadges(progress: Progress, settings: Settings, now: Date): BadgeEval;   // = evaluate(badgeCtx(...))
+export function badgeLogAfter(log: BadgeLog | undefined, ev: BadgeEval): { log: BadgeLog; newly: EarnedBadge[] };
+export const readLog = (log: BadgeLog | undefined): Record<string, string>;     // catalogue keys only (filter at read)
 ```
 
-- **Earned.** Every `(def, inst, tier)` whose threshold the measured value meets.
-  - `at` is the evidence date where the value exposes one: the take's `passLog` / `history` date, the day of the streak, the LevelUp `at`, the result's `completedAt`. Otherwise it is `now`.
-  - **Tier upgrades:** reaching tier 3 also yields tiers 1 and 2 if they are missing. Each tier is a key, `#1` … `#4`. A jump awards every tier passed through, each with the same `at`.
-- **No XP (O2).** The engine writes no XP, Momentum or league points. `badgeLogAfter` touches only `progress.badges`.
-- **Idempotent.** `badgeLogAfter(badgeLogAfter(L, ev).log, ev).log` equals `badgeLogAfter(L, ev).log`. Keys are never removed.
-- **Sync-safe.** `mergeBadgeLog` (badges.ts:1272) unions with the earliest date, unchanged. A new `progress.badgeShown: BadgeLog` (arrival dates) merges the same way. The merge also **drops keys that aren't in the catalogue**, so an old device can't re-upload retired ids (§2.7).
+- **Earned.** Every (def, instance, tier) whose threshold the value meets. `at` is the evidence date where the value exposes one (`passLog` / `history` day, LevelUp `at`, `completedAt`, the streak day); otherwise now.
+- **Tier upgrades.** Every tier passed through gets its own key, with the same `at`. Together they are one pacing event (D11).
+- **No XP.** The engine writes only `progress.badges`, so it never touches `xp`, `granted`, `paidBonuses` or `weekGains` (B8).
+- **Idempotent and sync-safe.** `badgeLogAfter` only adds missing keys, keeping the earliest date. `mergeBadgeLog` (badges.ts:1272) is a pure union with the earliest date. Unknown keys survive the merge and are ignored by `readLog` (D1).
 
-### 2.2 The log and arrivals
+### 2.2 Earned = shown; pacing the moment (D2)
 
-- **`progress.badges`**: key → ISO date earned.
-- **`progress.badgeShown`**: key → ISO date it arrived on the shelf. The shelf shows only arrived keys. The fact line uses the earned date.
-- **`releaseArrivals`** (D2) picks the waiting keys (earned, not shown), in this order:
-  1. priority L > F > D/T > C/R/E/B/V/K > P > S/G;
-  2. **aging**: every 2 weeks of waiting lifts a key one step;
-  3. then the earned date.
+- **The shelf, Recent, Next up, the pips and the records all read `readLog(progress.badges)` plus `evaluateBadges`.** They are one source, so they never disagree. Recent orders by earned date.
+- **Card candidates**, kept in device-local `sessionStorage` `toneturn.badgeCards`, are the keys `newly` added by this device's own evaluation during the current practice session (or local day, outside a session).
+  - Keys that arrive by sync are never carded; they get only the "new" dot.
+  - So two devices never both card the same badge, and a badge's card never lands weeks after the practice it names.
+- **The "new" dot** reads a device-local `localStorage` `toneturn.badgeSeen` (key → true), set when the shelf is opened. It is not synced.
 
-  It releases up to the week's remaining budget: 6 per ISO week, or the number of practice days in the learner's first week (at most 6). In weeks 1–6 (counted from the first practice day), if a release would empty the queue while releasing ≥ 2, the lowest-priority non-Level key stays in reserve for the next week that would otherwise get none.
-- **The first derivation is silent** (§2.7): everything earned then arrives at once, with `shown = at` and no moment.
+### 2.3 Context (`badgeCtx`)
 
-### 2.3 The context (`badgeCtx(progress, settings, now)`)
+Built once per evaluation and memoised on the progress object's identity. It holds:
+- items (practice-only after D8; `kind` parsed per family shape, §1.2);
+- closed and clean;
+- practice days and ISO weeks;
+- area and course levels and the `LevelUp` log (PM §2.1–§2.8);
+- ladders from `catalog()`, `guitarCatalog()`, `LICKS`, repLibrary and `settings.drillSettings.keyOrder`;
+- `repertoireOf(p)`;
+- `pathFacts` steps at near or closed;
+- the Ear cold trials and secured topics (PM §3);
+- vocal, counts, games, social and streak views.
 
-Built once per evaluation and memoised on the progress object (as `derived` is today, badges.ts:132). It holds:
+It reads no Elo (PM §2.6). The `CatalogueView` given to `supply()` holds the drill catalogues, `LICKS`, `REPERTOIRE`, `COURSE_GAMES`, `TX_LEVELS` and `VOICE_FAMILIES`.
 
-| Field | From |
-|---|---|
-| `items` | `drillItems` with the test tallies subtracted (§2.4) and a parsed `kind` per family shape (§8 F11) |
-| `closed`, `clean` | §1.1 |
-| `days` | practice days (§2.4) |
-| `weeks` | `weekStart` (practiceTime.ts:309) buckets |
-| `levels` | `areaLevels()` / `courseLevelOf()` / the `LevelUp` log (PM §2.1–§2.8) |
-| `ladders` | per technique level, lick and piece, from `catalog()`, `guitarCatalog()`, `LICKS`, repLibrary, with `settings.drillSettings.keyOrder` |
-| `rep` | `repertoireOf(p)` (rankBadges.ts:16) |
-| `path` | `settings.pathFacts` |
-| `ear` | PM §3: cold trials, secured topics |
-| `vocal`, `counts`, `games`, `social`, `streak` | the stored fields cited per row |
-
-The context reads no Elo at all (PM §2.6).
-
-### 2.4 Exclusions (applied in the context, so no definition can forget them)
+### 2.4 Exclusions
 
 | Excluded | How |
 |---|---|
-| Placement | `ratingEvents` with `set` (rating.ts:50); history rows with lessonId `placement`; `placementUnlocks`; `placedTier` changes (not LevelUps, PM §2.8) |
-| Level test | a new `ItemState.test?: { n; clean; sight; fresh; at }`, written by `applyTake` when `TakeOpts.test` is true (ladder.ts:21; set at Drills.tsx:3358 and :3423). Readers subtract it. An item whose every clean take is a test take is not clean, and its `firstClean` is ignored. Ear: PM §3A.4's seeded rounds are LevelUps (they count); the level test's Ear answers carry `set` or a test flag (PM §3A.4) |
-| XP-only rows | `isXpOnly(lessonId)` (xpOnly.ts): bonuses, unit-mastered rows, gifts |
-| Off-app logs | `isLog(lessonId)` (practiceLog.ts:24) rows; ledger buckets with `q === 'offapp'` or kind `tool` (practiceTime.ts:296) |
-| Demo and Listen-first | They are not takes: Show me / Listen first sound the item without a take (`lastSoundAt`, types.ts:1212). The next take is never fresh (`lookedAt`, :1214, `defaultChannel` channel.ts:24). Guard B6 asserts a demo play adds no take and no channel tally |
-| Known material for ear and reading | E01, E02, F06, F07 and B01's By ear / Sight-reading areas read only `ear-fresh` / `page-sight` (AUDIT-FRESH-ITEMS R1–R5; PM §3A) |
-| Own drills | family `custom` (as `techniqueOf`, rankBadges.ts:31) |
-| Hidden or unverified content | items of families or levels not on show (`levelShown`, badges.ts:985) never appear in Next up |
+| Placement | `ratingEvents` with `set` (rating.ts:50); history lessonId `placement`; `placementUnlocks`; `placedTier` changes (PM §2.8) |
+| Level test | **Per-take flag (A-PM-3):** test takes write only `ItemState.test` and never ladder fields, `channels`, practice days or measured time. Their events carry `RatingEvent.test: true` and every visible reader skips them. The test's Ear answers carry `test` too. *(v1's claim that they already carry `set` or a flag was wrong: on HEAD they carry neither)* |
+| Jump-ahead tests | `pathFacts.tests` (path.ts:136) never count toward C01 |
+| XP-only rows, logs | `isXpOnly` (xpOnly.ts:10); `isLog` (practiceLog.ts:24); ledger `offapp` / `tool` / `test` kinds (practiceTime.ts:296–303, :35) |
+| Demo and Listen first | not takes (`lastSoundAt`, types.ts:1212); the next take is never fresh (`lookedAt` :1214; PM E0 demo rule) |
+| Known material | E01, E02, F06 and F07 read novel-only channels (PM E0); voice sight is out (R5) |
+| Own drills, hidden content | family `custom`; levels not on show (`levelShown`, badges.ts:985) |
 
 ### 2.5 Next up
 
-At most 3 rows, in the active course plus general. Rows are non-hidden definitions whose next tier is **started**: value > 0, and above the previous tier where there is one.
-- Firsts never appear.
-- Levels never appear (they are previewed in the area rows, O3).
-- G02 never appears.
+At most 3 rows, from the active course plus general.
+- **Which rows:** non-hidden definitions whose next tier is started (value > 0 and above the previous tier). Never F, L01–L04 or G02.
+- **Wording:** "2 more keys" / "עוד 2 סולמות", "3 more steady weeks" / "עוד 3 שבועות יציבים".
+- **Bar:** `into` is clamped to 0.92.
+- **Order:** by `into`, then family priority.
 
-`remains` gives the wording: "2 more keys" / "עוד 2 סולמות", "3 more steady weeks" / "עוד 3 שבועות יציבים", "♩8 to go" / "עוד ♩8". It is never a ratio. `into` = progress to the next tier, **clamped to 0.92** (promotion-not-full-bars). Rows are sorted by `into`, then by family priority.
+Because tiers are reachable by construction (B11), a "Next up" row always has a reachable target.
 
-### 2.6 Where it runs (never blocking a take)
+### 2.6 Where it runs
 
-- **Today:** the badge refresh is the effect at App.tsx:1788–1817. It runs after every save (`progress.drillItems` change) and opens the overlay whenever the route isn't `lesson` (App.tsx:4985–4992). **That is mid-drill-session (bug §8 F5).**
-- **New:**
-  - The effect calls `evaluateBadges` inside `requestIdleCallback` (fallback `setTimeout(…, 0)`), after `store.saveProgress` has resolved. It is never in `take()` (App.tsx:2199), so a take's save and feedback never wait.
-  - It writes `badges` and `badgeShown` with one `patchProgress`.
-  - Arrivals are queued for the unlock moment (§6). The moment appears only at a block or session end, after a lesson, or on a non-practice route.
-  - **Cost budget:** ≤ 15 ms on a mid phone for 3,000 items. The ladders are memoised by `drillItems` identity.
+- **When:** in the App effect that replaces App.tsx:1788–1817, after `store.saveProgress` resolves.
+- **How:** inside `requestIdleCallback`, falling back to `setTimeout(…, 0)`. It never runs inside `take()` (App.tsx:2199), so a take's feedback never waits.
+- **Writes:** one `patchProgress` of `badges`.
+- **Budget:** ≤ 15 ms for 3,000 items (ladders memoised on `drillItems` identity).
 
 ### 2.7 Migration (local; no users, no notices)
 
-1. **Map, then drop.** Old `progress.badges` keys with a successor become the new key with the old date:
+**1. Map only where the old rule implies the new rule (R6).** The old date is kept:
 
-   | Old | New |
-   |---|---|
-   | `special:first:<c>` | `F01:<c>` |
-   | `tech:clean-10` | `F02` |
-   | `special:hat-trick` | `F20` |
-   | `tech:lick-first` | `F12` |
-   | `tech:tx-first` | `F11` |
-   | `tech:g-bend-tune` | `F15` |
-   | `tech:g-barre` | `D07` |
-   | `tech:g-five-boxes` | `D06#1` |
-   | `tech:g-caged` | `D06#2` |
-   | `tech:g-changes-30` / `-60` | `T04#1` / `T04#3` |
-   | `tech:even-3` / `even-2` | `D05#2` / `D05#3` |
-   | `tech:lick-10` | `D08#1` |
-   | `special:rep:<c>:first-standard` | `F13:<c>` |
-   | `special:rep:<c>:five-standards` | `R01:<c>#2` |
-   | `special:rep:<c>:advanced` | `R02:<c>` |
-   | `special:unit-mastered` | dropped (PM §5 changes the seal rule; C02 re-derives) |
-   | `tech:voice:milestone:<m>` | `V01#<1–4>` |
-   | `season:first` / `three` / `year` | `P05#1` / dropped / `P05#4` |
-   | streak specials | `P01` re-derived |
-   | the kept K ids | unchanged |
+| Old | New | Why it implies |
+|---|---|---|
+| `special:first:<c>` | `F01:<c>` | a measured first session |
+| `tech:clean-10` | `F02` | ≥ 1 clean take |
+| `special:hat-trick` | `F20` | 3 consecutive days |
+| `tech:lick-first` | `F12` | a clean `lick:` take |
+| `tech:tx-first` | `F11` | the same rule |
+| `tech:g-bend-tune` | `F15` | the same rule |
+| `tech:g-barre` | `D07` | the same rule |
+| `tech:g-five-boxes` | `D06#1` | the same condition |
+| `tech:g-changes-30` / `-60` | `T04#1` / `T04#1 … #3` | the same rule |
+| `special:rep:<c>:first-standard` | `F13:<c>` | the same rule |
+| `special:rep:<c>:five-standards` | `R01:<c>` tiers whose threshold ≤ 5 | five standards learned |
+| `special:rep:<c>:advanced` | `R02:<c>` | the same rule |
+| `tech:voice:milestone:<m>` | `V01#<1–4>` | the same refs |
+| `season:first` / `season:year` | `P05#1` / `P05#1 … #4` | 1 / 12 months completed |
+| `special:fortnight` / `half-century` / `two-hundred` | `P01#1` / `#1–#2` / `#1–#3` | a consecutive run ≥ 14 / 50 / 200 days ≥ the `streakState.best` thresholds |
+| the 11 K ids | unchanged | the same rules |
 
-   Every other old key is dropped. Old `progress.awards` (progress.ts:126) is dropped after mapping `streak` → P01 and `friends` → S01 tiers by value (re-derived).
-2. **The first derivation is silent** (as PM §10.1 step 5): no moment, no SessionEnd line, no feed post, no toast. `badgeShown = badges` for everything earned at that moment.
-3. **Sync** filters to catalogue keys (§2.1). `awards` and `trophies` (Settings, progress.ts:436) stop syncing.
-4. **The why for dropping (D3):** no users exist. The owner's two calibration accounts re-derive every measurable badge from data, with evidence dates. A hidden legacy list would add a synced field that nothing reads, plus an allow-list in every guard.
+**Dropped and re-derived from data:**
+- `tech:even-3` / `even-2` (the any-tempo rule, F10);
+- `tech:lick-10` (clean takes ≠ closed);
+- `tech:g-caged` (D06 tier II needs tier I's condition too);
+- `special:unit-mastered*` (the seal rule changed, PM §5.3);
+- every other key.
+
+**2. Counters.**
+- `counts.evenCv` is dropped from progress, and `evenCvTarget` starts empty.
+- `progress.awards` (progress.ts:126) is dropped.
+
+**3. One-time cleanup.** `progress.badges` keeps only catalogue keys. A later union with a stale device may re-add retired keys; `readLog` ignores them (D1).
+
+**4. The first derivation is silent** (as PM §10.1): no card, no SessionEnd line, no feed, no toast. `toneturn.badgeSeen` is set for every key earned then.
 
 ---
 
 ## 3. Retirement inventory and guards
 
-**Every row below goes in B4**, in the same release as the shelf (§9), so the shelf never shrinks (PM §6.12 constraint 4).
+All rows go in B4, in the same release as the shelf (B3), so the shelf never shrinks (PM §6.12 point 1).
 
-### 3.1 Generated families (badges.ts)
+### 3.1 Generated families (badges.ts; 1,784 badges on HEAD from `badgeCounts()`)
 
-| Family | Count (HEAD, by script) | file:line |
+| Family | Count | file:line |
 |---|---|---|
-| Area titles `area:<a>:<tier>` | 48 | `AREA_TITLES` :182–192, `TIER_ICON` :193, `areaBadges` :195–214 (PM §6.12 already) |
-| Skill levels `skill:<k>:<lv>` | 108 | `SKILL_LEVELS` :219–224, `SKILL_TITLES` :254–282, `skillBadges` :286–309 (PM already) |
-| Sub-skills `sub:<id>` | 120 | `SUB_MASTERY` :313, `SUB_HONOURS` :314–323, `subBadges` :324–340 → C03 |
-| Family levels `tech:<f>:<lv>` | 946 | `PIANO_BADGE_FAMILIES` :349, `GUITAR_BADGE_FAMILIES` :350, `BADGE_FAMILIES` :351, `FAMILY_ICON` :468, `FAMILY_TITLES` :572–699, `familyLevelCount` :700, `levelTone` :701, generator :989–1004 → L02 |
-| Around the Clock `tech-keys:<f>` | 95 | `KEYS_FAMILIES` :353, :1005–1014 → F09 / D01 |
-| Bass milestones `tech:g-bass:<f>:<lv>` | 149 (incl. 8 kept K) | `FIRST_NAMES` :817–823, `bassBadges` :826–846 (milestones go, exams / summits / set list kept as K) |
-| Drum milestones `tech:drums:<f>:<lv>` | 78 | `drumBadges` :894–915 |
-| Voice milestones `tech:voice:<f>:<k>` | 78 (incl. 4 milestones → V01) | `voiceBadges` :920–938 (families go; `MILESTONES` :939–946 → V01) |
-| Pianist's ear `tech:k-ear:<n>` | 3 | `KEYS_EAR_ITEMS` :953, `keysEarBadges` :954–970 (`keysEarClean` :972 stays if E01 needs it, else goes) |
-| Evenness, clean count, tempo records | 8 | :1015–1065 → D05, F02 |
-| Guitar specials | 9 (3 kept K, 6 → F14 / F15 / D06 / D07 / T04) | `guitarSpecials` :773–812 |
-| Licks / transcription | 5 | `lickBadges` :716–728 → F11 / F12 / D08 / E03 (`lickKeysClean` :705 reused) |
-| Game tiers | 1 + 3 + 12 | `TIER_TONE` :1087, `COURSE_TIER_NAME` :1088, `tierBadges` :1089–1100 → G01 |
-| Per-game `special:game:<g>:<t>` | 96 | gameBadges.ts: `GAME_BADGE_GAMES` :28–72 (titles), `TIERS` :74–78, `gameBadgeSeeds` :99–123, `gameBadgeCourse` :126–131. `gameClearedIndex` :81 stays (G02) |
-| Repertoire, first session, units | 18 + 6 + 3 | `repBadges` :1103–1108, `firstBadges` :1111–1115, `unitMasteryBadges` :1121–1125 |
-| Specials (volume and clock) | 16 | `specialBadges` :1127–1149: `dawn-chorus` :1141, `midnight-jazz` :1142, `weekend-warrior` :1143, `marathon` :1144, `bullseye-day` :1145, `swiss-army-ears` :1140, `seven-seas` :1139, `weekly-ritual` / `iron-routine` :1137–1138, streaks :1133–1136, `grand-tour` / `renaissance` / `hall-of-fame` :1146–1148; `derived` dawn / night / weekend :172–174 |
+| Area titles | 48 | `AREA_TITLES` :182–192, `TIER_ICON` :193, `areaBadges` :195–214 |
+| Skill levels | 108 | `SKILL_LEVELS` :219–224, `SKILL_TITLES` :254–282, `skillBadges` :286–309 |
+| Sub-skills | 120 | `SUB_MASTERY` :313, `SUB_HONOURS` :314–323, `subBadges` :324–340 → C03 |
+| Family levels | 946 | `PIANO_BADGE_FAMILIES` :349, `GUITAR_BADGE_FAMILIES` :350, `BADGE_FAMILIES` :351, `FAMILY_ICON` :468, `FAMILY_TITLES` :572–699, `familyLevelCount` :700, `levelTone` :701, generator :989–1004 → L02 |
+| Around the Clock | 95 | `KEYS_FAMILIES` :353, :1005–1014 → F09 / D01 |
+| Bass milestones | 141 (+ 8 K kept) | `FIRST_NAMES` :817–823, `bassBadges` :826–846 |
+| Drum milestones | 78 | `drumBadges` :894–915 |
+| Voice families | 74 (+ 4 → V01) | `voiceBadges` :920–938; `MILESTONES` :939–946 → V01 |
+| Pianist's ear | 3 | `KEYS_EAR_ITEMS` :953, `keysEarBadges` :954–970 |
+| Evenness, clean, tempo records | 8 | :1015–1065 |
+| Guitar specials | 9 (3 K, 6 → F14 / F15 / D06 / D07 / T04) | `guitarSpecials` :773–812 |
+| Licks / transcription | 5 | `lickBadges` :716–728 |
+| Game tiers | 16 | `TIER_TONE` :1087, `COURSE_TIER_NAME` :1088, `tierBadges` :1089–1100 → G01 |
+| Per-game | 96 | gameBadges.ts `GAME_BADGE_GAMES` :28–72, `TIERS` :74–78, `gameBadgeSeeds` :99–123, `gameBadgeCourse` :126–131 (`gameClearedIndex` :81 stays) |
+| Repertoire, first session, units | 27 | `repBadges` :1103–1108, `firstBadges` :1111–1115, `unitMasteryBadges` :1121–1125 |
+| Specials | 16 | `specialBadges` :1127–1149; `derived` dawn / night / weekend :172–174 |
 | Seasons | 7 | `ss` :1153, `seasonBadges` :1162–1170 → P05 |
-| Catalogue plumbing | — | `BadgeCat` / `BADGE_CATS` / `BADGE_CAT_NAME` :32–41, `BadgeInput` :44–85, `Badge.tone` :103, `AREA_COURSE` :1176, `badgeCourse` :1191–1223, `BADGES` :1227, `badgeCounts` :1232, `badgeStates` / `earnedBadges` / `badgeProgress` / `earnBadges` :1245–1271. **Kept:** `mergeBadgeLog` :1272, `BadgeLog` :1243 |
-| rankBadges.ts | — | `refreshRanksBadges` :67 (PM G1-a), `badgeInputOf` :43. `techniqueOf` :26 stays (Arcade), `repertoireOf` :16 stays |
+| Plumbing | — | `BadgeCat` / `BADGE_CATS` / `BADGE_CAT_NAME` :32–41, `BadgeInput` :44–85, `Badge.tone` :103, `AREA_COURSE` :1176, `badgeCourse` :1191–1223, `BADGES` :1227, `BADGE_BY_ID` :1231, `badgeCounts` :1232, `badgeStates` / `earnedBadges` / `badgeProgress` / `earnBadges` :1245–1271. **Kept:** `BadgeLog` :1243, `mergeBadgeLog` :1272 |
+| rankBadges.ts | — | `badgeInputOf` :43, `refreshRanksBadges` :67 (`techniqueOf` :26 and `repertoireOf` :16 stay) |
 
-**Total generated:** 1,784 badges on HEAD (`area 48, skill 108, sub 120, technique 1,346, special 155, season 7`), computed by script from `BADGES` / `badgeCounts()`.
+### 3.2 Awards (achievements.ts)
 
-### 3.2 Awards (achievements.ts), every rule
+All 39 `RULES` (:90–140) go, together with their emoji icons (:92–139).
 
-All 39 `RULES` rows (:90–140) leave. Successors:
+**Successors:**
 
-| Rule (line) | Successor |
+| Old rule | Successor |
 |---|---|
-| `first-lesson` :92 | F01 |
-| `ten-lessons` :93 | — (volume) |
-| `days` :94 | P02 |
-| `streak` :95 | P01 |
-| `all-lessons` :96 | — |
-| `units` :98 | C02 |
-| `steps-test` :99 | — (counted in C01) |
-| `checkpoints` :100 | — |
-| `area-level` :102, `all-areas` :103, `overall` :104 | L02 / L04 (PM already) |
-| `perfect-lesson` :106 | — |
-| `fine-pitch` :107 | E05 |
-| `mode-ear` :108 | — (Ear levels) |
-| `vocal-ladder` :110, `mode-singer` :111 | — (voice L02) |
-| `octave-leap` :112 | V03 |
-| `steady-8` :113 | V02 |
-| `even-vibrato` :114 | — |
-| `range-map` :115 | V04 |
-| `first-tuneup` :117, `tuneup-5c` :118 | — (a tool, not practice) |
-| `fretboard-all` :119, `eq-third` :120 | — (counters never written) |
-| `flight-100` :121 | — |
-| `echo-10` :123, `beat-10` :124, `highway-fc` :125, `name-tune-900` :126, `tf-40` :127 | records (§4) |
-| `puzzle-gold` :128 | E06 |
-| `league-ninth` :130, `league-13` :131 | S02 |
-| `duels-won` :132 | — (never written) |
-| `friends` :133 | S01 |
-| `pitch-memory` :135, `pitch-memory-10c` :136 | E04 |
-| `learned-10` :138, `learned-all` :139 | — (listening, not measured practice) |
+| `first-lesson` | F01 |
+| `days` | P02 |
+| `streak` | P01 |
+| `units` | C02 |
+| `fine-pitch` | E05 |
+| `octave-leap` | V03 |
+| `steady-8` | V02 |
+| `range-map` | V04 |
+| `puzzle-gold` | E06 |
+| `league-*` | S02 |
+| `friends` | S01 |
+| `pitch-memory*` | E04 |
+| the game rules | records (§4) |
 
-**Also leaving from achievements.ts:**
+**No successor:** `ten-lessons`, `all-lessons`, `steps-test`, `checkpoints`, `area-level`, `all-areas`, `overall`, `perfect-lesson`, `mode-ear`, `vocal-ladder`, `mode-singer`, `even-vibrato`, `first-tuneup`, `tuneup-5c`, `fretboard-all`, `eq-third`, `flight-100`, `duels-won`, `learned-*`.
+
+**Also going:**
 - `AwardCategory` :14–15
 - `TierName` :16
-- `LEVEL_BANDS` :74 (PM G1-c)
+- `LEVEL_BANDS` :74
 - `tierNames` / `tierName` :144–148
 - `earnAwards` :196
 - `firstAwardsLine` :213
 - `firstLaunchAwards` :218
 - `mergeAwards` :225
+- the `ProgressStats` type :50 (its importers move to `Progress`)
 
-**Emoji literals in RULES** (mature-clean-ui; noEmojiIcons.test.ts should have caught these): every `icon:` value in :92–139 (🎵 📚 🔥 ⚡ 🗺️ 🧩 ✅ 🏁 📈 🧭 🎯 ⭐ 🎚️ 👂 🎤 🎼 🦘 🧘 〰️ 📏 🎸 🎛️ ✈️ 🔗 🥁 🛣️ 🎶 🥇 👑 ⚔️ 🤝 🧠 🎓, ✓✗). The file goes, and they go with it.
+### 3.3 UI and other sites
 
-### 3.3 UI pieces
-
-| Site | What leaves |
+| Site | Goes / changes |
 |---|---|
-| BadgeUnlock.tsx:22–30 `TX` | "New badge!" / "תג חדש!", "Nice!" / "יופי!", "Rank up!", "+{n} more" |
-| BadgeUnlock.tsx:33–37 `PARTICLES` | the 14-particle burst |
-| BadgeUnlock.tsx:65–67 | the `UNLOCK_MS` auto-advance |
-| BadgeUnlock.tsx:82–84 | the celebrating Toni |
-| BadgeUnlock.tsx:150, :154 | the `i/N` counter; the metal note (`TIER_NAME[b.tone]`) |
-| BadgeUnlock.tsx:124–159 `BadgeUnlock` | replaced by `BadgeCard` (§6) |
-| BadgeUnlock.tsx:160–198 | `RankUpUnlock` / `nextGoal` (PM already). **The overlay host stays** (PM §6.11) as `ui/UnlockHost.tsx` |
-| Badges.tsx:32–52 `BX` | incl. `tierNames` Bronze / Silver / Gold :44–48 and "Area ranks" / "Unranked" :34, :40 |
-| Badges.tsx:57–107 | `RankCrest`, `AreaRanks` (PM) |
-| Badges.tsx:111–135 `ChallengeCard` | moves to challenges (PM §6.13) with I · II · III tiers and no `value / next` counter (:131) |
-| Badges.tsx:154–174 `shareBadge` | the metal line :168 |
-| Badges.tsx:176–214 `BadgeTile` | the `v / goal` counter :199, metal tone :191, full-width bar :194 |
-| Badges.tsx:222–313 `BadgesView` | "got / total" :249, category counts :274, group counts :298 |
-| Badges.tsx:315–320 `groupName` | — |
-| Stats.tsx:150–161 award strings | incl. metal `tiers` :161 |
-| Stats.tsx:176–218 `AWARD_TEXT`, `awardName`, `awardHint` | — |
-| Stats.tsx:220–230 `TIER_GLYPH`, `TierBadge` | — |
-| Stats.tsx:329–334 | the awards tab content → `<BadgeShelf>`. The tab id stays `awards` and is relabelled "Badges" / "תגים" (Stats.tsx:91) |
-| Stats.tsx:962–996 `AwardCard` | — |
-| Stats.tsx:998–1042 `AwardsView` | the "got / total" at :1012 |
-| Stats.tsx:1044–1069 `TrophyCase` | — |
-| Stats.tsx:1076 `TIER_HEX` | — |
-| Stats.tsx:1124 `shareAward` | — |
-| Stats.tsx:1250, :1303–1309 | month review "Awards" → "Badges this month" from `badgeShown` (names only) |
-| Extras.tsx:155–… `AchievementsScreen` | the `achievementsCount` "{n} of {m}" (strings.ts:795, :1729); App.tsx:5404 route `achievements` |
-| App.tsx:1652–1677 | the awards effect, `firstLaunchAwards`, `setAwardToast` award toast |
-| App.tsx:1788–1817 | ranks + badges effect → §2.6; the first-run toast "N badges from before…" :1810 |
-| App.tsx:1813–1814 | `setUnlock` / `feedPost` with badges → §6 |
-| App.tsx:4320 | `onPin` trophies |
-| App.tsx:4360, :4364 | `ChallengeCard`, `BadgesView` props |
-| App.tsx:4985–4992 | the unlock render → `UnlockHost` with §6 timing |
-| BadgeArt.tsx:29–47 `METALS` | — |
-| BadgeArt.tsx:1882–1901 `subPip` / `techLevel` | — |
-| BadgeArt.tsx:1927–1935 metal `FRAMES` per `BadgeCat` | — |
-| BadgeArt.tsx:1995 `PAPER_TIER` | — |
-| BadgeArt.tsx:2163 `tierGlow` | — |
-| BadgeArt.tsx: `GLYPHS` keys for retired ids | replaced by `BadgeDisc` (§5.7). The family and course glyphs worth keeping move into the Paper kit |
-| paper/Gallery.tsx:5, :275; studio/ElementsGallery.tsx:5, :33 | dev galleries: read `BADGE_DEFS` |
-| socialRound.ts:75–78 `BIG_TONES` / `feedWorthyBadge` | replaced by `def.feed` (§6.6) |
-| socialRound.ts:88 | `MilestoneEvents.badges` → `EarnedBadge` keys |
-| socialRound.ts:136–139 | `activityText` 'badge' via the catalogue |
-| sync.ts:59 | `mergeAwards` |
-| sync.ts:61 | `mergeBadgeLog` (kept) + the catalogue filter + `badgeShown` |
-| Settings | `awardsInit`, `trophies` (progress.ts:436) |
-| Progress | `awards` (progress.ts:126); counters only awards read: `fretboardAll`, `eqThird`, `duelsWon`, `tempoRecords` (stats.ts:55–80; their writers progress.ts:1058) |
+| BadgeUnlock.tsx:22–30 `TX`, :33–37 `PARTICLES`, :65–67 auto-advance, :82–84 Toni, :150 counter, :154 metal note, :124–159 `BadgeUnlock`, :160–198 rank variant | replaced by `BadgeCard` in `ui/UnlockHost.tsx` (the PM §6.11 host) |
+| Badges.tsx:32–52 `BX` (metals :44–48; "Area ranks" / "Unranked" :34, :40), :57–107 `RankCrest` / `AreaRanks`, :111–135 `ChallengeCard` (to challenges, tiers I · II · III, no :131 counter), :154–174 `shareBadge` (:168), :176–214 `BadgeTile` (:191, :194, :199), :222–313 `BadgesView` (:249, :274, :298), :315–320 | go |
+| Stats.tsx:150–161, :176–218 `AWARD_TEXT` / `awardName` / `awardHint`, :220–230 `TierBadge`, :962–996 `AwardCard`, :998–1042 `AwardsView` (:1012), :1044–1069 `TrophyCase`, :1076 `TIER_HEX`, :1124 `shareAward` | go |
+| Stats.tsx:329–334, :91 tab | → `<BadgeShelf>`; the tab is labelled "Badges" / "תגים" |
+| Stats.tsx:1250, :1303–1309 | month review → "Badges this month" from `readLog` |
+| Extras.tsx:155–… `AchievementsScreen`; strings.ts:795, :1729 `achievementsCount` | go |
+| **Menu.tsx:96** `['achievements', 'medal', t.achievementsTitle]`; **CommandPalette.tsx:33** `{ id: 'achievements', … }`; **practiceTime.ts:45** route list `'achievements'`; App.tsx:5404 route | go; Menu / CommandPalette point to Progress → Badges |
+| **paper/art-core.ts:238** `case 'achievements'` | goes with the route |
+| **Compare.tsx:11** `import type { ProgressStats } from '../engine/achievements'` | → `Progress` |
+| **paper/art-badge.ts** (the badge-only drawings and the glyph-key map, imported by BadgeArt.tsx:18) | retired; `BadgeDisc` uses the paper kit directly (§5.7). Drawings worth keeping (`count`, laurel) move into `paper/kit.ts` |
+| App.tsx:1652–1677 award effect and toast; :1788–1817 badge effect, :1810 first-run toast; :1813–1814 `setUnlock` / `feedPost`; :4320 trophies `onPin`; :4360, :4364; :4985–4992 unlock render | → §2.6, §6 |
+| BadgeArt.tsx:29–47 `METALS`, :1882–1901, :1927–1935 `FRAMES`, :1995 `PAPER_TIER`, :2163 `tierGlow`, retired `GLYPHS` keys | go (`BadgeDisc` replaces) |
+| paper/Gallery.tsx:5, :275; studio/ElementsGallery.tsx:5, :33 | read `BADGE_DEFS` |
+| socialRound.ts:75–78 `BIG_TONES` / `feedWorthyBadge`; :88; :136–139 | → `def.feed`, `readLog` |
+| sync.ts:59 `mergeAwards` | goes; :61 `mergeBadgeLog` stays |
+| Settings `awardsInit`, `trophies` (progress.ts:436); Progress `awards` (:126); counters `fretboardAll`, `eqThird`, `duelsWon`, `tempoRecords`, `evenCv` (stats.ts:55–82) and the `tempoRecords` / `evenCv` writers (progress.ts:1058–1059) | go |
 
-**Tests.** 50 test files import a retired module. Find them with:
+**Tests.** 50 files import a retired module:
 
 ```
 grep -rlE "engine/(badges|achievements|gameBadges|rankBadges)'|ui/(Badges|BadgeUnlock|BadgeArt)'" tests
 ```
 
-The list includes badges.test.ts, badgeArt.test.ts, extras.test.ts, stats.test.ts, socialRound.test.ts and 45 content tests that assert a `FAMILY_TITLES` / `KEYS_FAMILIES` entry for each new family.
-- **The content assertions are deleted.** Under the new catalogue a new family needs no badge table.
-- **badges.test.ts and badgeArt.test.ts are rewritten** for the new modules.
-- **The course-change checklist item "badges"** (memory: course-change-checklist) becomes: "check F16 / F17 / F06's family lists when adding a family".
+- The per-family `FAMILY_TITLES` / `KEYS_FAMILIES` assertions are deleted.
+- badges.test.ts and badgeArt.test.ts are rewritten.
+- The course-change checklist item becomes: "check the F06 / F07 / F16 / F17 family lists and the per-course supply tiers (B11) when adding a family".
 
-### 3.4 Alignment with SPEC-PROGRESS-MODEL §8 (no duplication, no contradiction)
+### 3.4 Alignment with PM v3
 
-| PM item | This spec |
+| PM v3 | This spec |
 |---|---|
-| §6.12 "What leaves (rank-based)" | Included in §3.1–§3.3. PM's rows stand and are executed here |
-| §6.12 "Renamed" (game badges, the metal-free titles table, `BadgeTone`, award and challenge tiers I–IV) | **Superseded:** those badges are deleted, not renamed. The only renames that survive are the K specials (§1.3) and the challenge's I · II · III (PM §6.13). `BadgeTone` isn't needed: tiers are pips |
-| §6.12 placeholder constraints 1–4 | Met: no retired word (B1 + G2); level badges via `levelLabel` + `AxisName` (D9); every level passed through (L02); same-phase landing (B3 + B4 ship together) |
-| §8.1 `TIER_TONE` badges.ts:1087 | deleted (§3.1) |
-| §8.7 b–e badges.ts lines (:439–441, :810, :833, :842, :900, :909, :926, :941, :956, :1000, :1090) | deleted with their families; no rename work left |
-| §8.9 badges.ts:1087–1100, gameBadges.ts:74, :110 | deleted |
-| §8.10 badges.ts:37, :184–190, :281, :313–322, :596, :624, :657, :671, :821, :1122–1124, :1169; badges.ts:885 | deleted; the set-list "דרגות" goes with the K rename |
-| §11 phase 5 "the badge renames and tones (with the ANALYSIS-BADGES families …)" | replaced by this spec's B3 + B4, which PM phase 5 waits for |
-| G2-a metals, G2-a2 master | apply unchanged; B1 adds badge-specific fixtures, not new word lists |
+| §6.12 point 1 (remove the rank badges in the same phase) | B3 + B4 ship together |
+| §6.12 point 2 (vocabulary; game Stage 3 · 5 · 6) | met: G01 / G02 |
+| §6.12 point 3 ("Level 0 'new skill' … appears as a badge card") | L01 + §6.2 |
+| §6.12 point 4 (renames of the generated titles; `BadgeTone` tone1…top) | moot: those families retire, and tiers are pips, so no tone is needed (A-PM-1) |
+| D5 | L01 earns no XP, no level-up moment |
+| §2.8 jumps | L01 / L02 award every level passed through; placement never awards |
+| §3A.1 E0 | gains the test-take flag (A-PM-3) |
+| §8 / §9 G1, G2, G3, G6, G7 | apply unchanged; B1 reuses G2's lists |
 
-### 3.5 Guards (`tests/badgesGuard.test.ts`, the PM §9 style, through `tests/guards/ast.ts`)
+### 3.5 Guards (`tests/badgesGuard.test.ts`; `tests/guards/ast.ts`)
 
-| Rule | Check | Fixtures (negatives must pass) |
-|---|---|---|
-| B1 no metal words | For every `BadgeDef` name, fact, remains and K rename, both languages and the 8 catalogues: no G2-a / G2-a2 word (imported from the G2 lists, never copied). **Static:** no `tone` / `METALS` / `TIER_NAME` import in `badge*.ts` / `Badge*.tsx` | "Jazz Summit" passes; "Gold Star" fails |
-| B2 no "x / y" on the shelf | **Render** (he, en; 320 and 390) of `BadgeShelf`, `BadgeCard`, the records strip, the share-card text: no text node matches `/\d+\s*\/\s*\d+/`, `/\d+\s*(of|מתוך)\s*\d+/`, and no bar `width` > 92 % except a tier IV badge's own pips | "♩72" passes; "4 / 645" fails |
-| B3 measured trigger | Every def has a non-empty `reads` ⊆ `MEASURED_FIELDS` (an exported allow-list: `drillItems`, `vocal`, `ratingEvents` (non-set), `lessons`, `history` (filtered), `statsDays.am`, `sessions`, `counts.{rushBpm, evenCv, pitchCents, steadySec, pitchMemoryDays, friends}`, `gameTiers`, `puzzles`, `granted`, `pathFacts`, `courseStart`, `improvBest`, `lickBook`, `bestLeague`, `assignDone`, `classLessons`, the LevelUp log). **Banned:** `statsHours`, `counts.{tempoRecords, drillClean, lessons, perfect}`, `xp`, ratings. And for every def, `value(emptyCtx)` is null or zero | a fake def reading `statsHours` fails |
-| B4 unique ids | `BADGE_DEFS` ids unique; every generated key unique across instances and tiers; K ids unique and not colliding | — |
-| B5 name length | plain names: ≤ 3 words and ≤ 22 characters in en, he and each catalogue (translated names ≤ 26 characters); composed names use only `AxisName` / `levelLabel` / `LEVEL_WORDS` (AST: no string literal in a composed name) | "Shared and Learned" passes |
-| B6 never from placement or the test | Fixture learners: (a) placement only (`set` events, `placedTier` 5, placement history row); (b) one level test with clean sight and fresh takes; (c) a Show me + Listen first, then nothing. `evaluateBadges(...).earned` is empty for (a) and (c); for (b) it holds only F01 (the session) and nothing reading `drillItems` | — |
-| B7 hidden firsts | No `hidden` def appears in `next`, in "Next up" render, or in any locked tile; the shelf never renders an unearned F | — |
-| B8 no XP | `badgeLogAfter` / `releaseArrivals` never change `xp`, `granted`, `paidBonuses` or `weekGains` | — |
-| B9 no emoji | No emoji code point in `badgeCatalog.ts`, `badgeEngine.ts` or `Badge*.tsx` (the noEmojiIcons.test.ts rule, extended) | — |
-| B10 idempotent and sync | `badgeLogAfter` twice equals once. `merge(a, b) === merge(b, a)`; earliest date wins; retired keys are filtered | — |
+| Rule | Check |
+|---|---|
+| **B1** no metals | no G2-a / G2-a2 word in any def name, fact template, remains, K name or the 8 catalogues; no import of `METALS` / `TIER_NAME` / tone types in `badge*.ts` / `Badge*.tsx` |
+| **B2** no "x / y" | Render (he, en; 320 / 390) of `BadgeShelf`, `BadgeCard`, the records strip and the share text, **with every `[data-name]` subtree removed**: no text matches `/\d+\s*\/\s*\d+/` or `/\d+\s*(of\|מתוך)\s*\d+/`; no bar wider than 92 %. **Static:** the same patterns on every fact and remains template. Fixtures: "Snare reading in 2/4, 3/4 and 6/8" inside `data-name` passes; "4 / 645" fails |
+| **B3** measured, enforced | (1) **Static:** badgeCatalog.ts imports no module under `src/storage/` and no `Progress` / `Settings` type; `BadgeCtx` declares no field of type `Progress`, `Settings` or `unknown` / `any`. (2) **Runtime:** every def run on a ctx Proxy reports the fields it touched, which must lie in `MEASURED_VIEWS`. `xp`, ratings, `statsHours` and `counts.{tempoRecords, drillClean, lessons, perfect, evenCv}` are not views. **Allowed only on `effort: true` defs:** `bestLeague` (S02), and the streak, hours and session views (P). S05 reads `granted` keys' presence through a `sharedLearned` view, never values. (3) `value(emptyCtx)` is null or 0 for every def |
+| **B4** unique | def ids, generated keys, K ids |
+| **B5** names | plain ≤ 3 words and ≤ 22 characters (≤ 26 in the translated catalogues); composed names contain no string literal |
+| **B6** never from placement or a test | fixtures: (a) placement only; (b) one level test with clean, sight and fresh takes; (c) a Show me / Listen first and nothing else. `earned` is **empty for all three** (no F01 from a test) |
+| **B7** hidden | no hidden def in `next`, "Next up" or any locked tile |
+| **B8** no XP | the engine writes no `xp`, `granted`, `paidBonuses` or `weekGains` |
+| **B9** no emoji | no emoji code point in the badge modules |
+| **B10** idempotent, union | `badgeLogAfter` twice = once; `merge(a, b) = merge(b, a)`; earliest date wins; **unknown keys survive the merge** and `readLog` drops them |
+| **B11** every tier reachable | for every def with `supply` and each course it is offered on: every tier ≤ 0.6 × supply (or supply `'unbounded'`). Also: G01 has ≥ 3 verified games per offered course; V01 refs are verified levels; D01 / F09 only on courses with 12-key levels |
+| **B12** test takes stay out | `applyTake(…, { test: true })` leaves `cleanBpm`, `goalBpm`, `streak`, `fails`, `ewma`, `takes`, `history`, `passLog`, `channels`, `rubato`, `firstClean` and `vyN` unchanged and writes `test`. `drillEvents(…, { test: true })` events carry `test: true`. `practiceDays`, `withRatingGain` and `statsAfterEvents` ignore them. `recordDrillNow` writes no `stats.days`, XP or counts for them. The ledger books kind `test`, which `measuredMsOn` excludes |
 
-**Modes.** Report mode from B0; fail mode from B4.
+Report mode from B0; fail mode from B4.
 
 ---
 
 ## 4. Records strip
 
-**Where.**
-- Progress → Badges, below "Earned".
-- A two-record line on Profile (the longest streak and one instrument record).
+**Where:** Progress → Badges below "Earned", plus a two-record line on Profile. Records are not badges: no card, no pip, no feed.
 
-Records are personal bests, not badges: no moment, no pip, no feed.
+| Record | en / he | From |
+|---|---|---|
+| Longest streak | Longest streak / הרצף הארוך ביותר: "{n} days" / "{n} ימים" | `streakState(...).best` |
+| Best week | Best week / השבוע הטוב ביותר: "{h} h {m} min" | max(`sessionTotals.bestWeek.ms` (practiceSession.ts:38), the best ISO week of Σ `statsDays.am`) |
+| Fastest clean | Fastest clean / הנקי המהיר ביותר: "{item}: ♩{bpm}", ≤ 3 | the 3 most-played families: max `cleanBpm` over items at ≥ 95 % of target (practice-only after D8) |
+| Kit records | Kit records / שיאים במערכת | `levelRecord` (drumRecords.ts:19) ≤ 2; "Rudiment Rush: ♩{bpm}" (`counts.rushBpm`) |
+| Right-answer run | Longest run of right answers / רצף התשובות הנכונות הארוך ביותר: "{n} in a row" | `records.run.n` (stats.ts:86) |
+| Game | Furthest game stage / השלב הרחוק במשחק: "{item}: `stageLabel(n)`" | max `gameClearedIndex` |
+| Echo chains | Longest echo chain / שרשרת ההד הארוכה: "{n} notes" | `progress.games` (progress.ts:101) |
 
-| Record | en / he label | Value | From |
-|---|---|---|---|
-| Longest streak | Longest streak / הרצף הארוך ביותר | "{n} days" / "{n} ימים" | `streakState(...).best` (streak.ts:92) |
-| Best week | Best week / השבוע הטוב ביותר | "{h} h {m} min · week of {date}" | max of `sessionTotals.bestWeek.ms` (practiceSession.ts:38) and the best ISO week of Σ `statsDays.am` |
-| Fastest clean | Fastest clean / הנקי המהיר ביותר | "{family}: ♩{bpm}", ≤ 3 rows, the course's 3 most-played families (by takes) | max non-test `cleanBpm` over items at ≥ 95 % of their target |
-| Drum records | Kit records / שיאים במערכת | "{level}: ♩{bpm}" ≤ 2; "Rudiment Rush: ♩{bpm}" | `levelRecord` (drumRecords.ts:19); `counts.rushBpm` |
-| Right-answer run | Longest run of right answers / רצף התשובות הנכונות הארוך ביותר | "{n} in a row" | `records.run.n` (stats.ts:86) |
-| Game best | Furthest game stage / השלב הרחוק במשחק | "{game}: `stageLabel(n)`" | max `gameClearedIndex` (gameBadges.ts:81) |
-| Memory chains | Longest echo chain / שרשרת ההד הארוכה | "{n} notes" / "{n} beats" | `progress.games.melody` / `.rhythm` (progress.ts:101) |
-
-**Rules.**
-- A row shows only when its value exists and is ≥ 1 (no-discouraging-zeros). With no rows the strip is absent.
-- Numbers sit in `<bdi dir="ltr">`; a date shows as a caption.
-- Records count only measured play: test takes are excluded; for drums, `cleanBpm` means non-test.
+A row shows only when its value exists and is ≥ 1. With no rows there is no strip.
 
 ---
 
 ## 5. The shelf (Progress → Badges, `ui/BadgeShelf.tsx`)
 
-**Layout.** One column, 16 px gutters, cards on `--card` with `--radius` and `--shadow-s`. Card titles use `--st-card-title`. Filter by course with the existing segmented control: "This course · {course}" / "All courses" (Badges.tsx:236–244 pattern, `data-badges-all`). Order, top to bottom:
+**Layout.** One column; cards on `--card` with `--radius` and `--shadow-s`; card titles `--st-card-title`. A course filter ("This course · {course}" / "All courses") uses the Badges.tsx:236–244 pattern.
 
 ### 5.1 Recent
 
-**Header.** "Recent" / "לאחרונה".
-
-The last 3 arrivals (by `badgeShown` date). Each is a 72 px `BadgeDisc`, then the name, then the fact line, e.g. "C major · hands together · ♩72 · 3 Dec" / "דו מז׳ור · ידיים יחד · ♩72 · 3 בדצמ׳". A key that arrived after its earned date shows the earned date. Tapping opens the source (§5.6).
+"Recent" / "לאחרונה". The last 3 keys by **earned date** (true and consistent; D2). Each shows a 72 px disc, the name and the fact line, e.g. "C major · hands together · ♩72 · 3 Dec".
 
 ### 5.2 Next up
 
-**Header.** "Next up" / "הבאים בתור".
-
-At most 3 rows (§2.5). Each row:
-- the 40 px disc in its outline state;
-- the name;
-- `remains`, e.g. "2 more keys" / "עוד 2 סולמות";
-- a bar on `--st-tonal`, filled with `--st-tonal-ink`, ≤ 92 % wide.
-
-No numbers like "3/5" appear (B2). The card is absent when there is no row.
+"Next up" / "הבאים בתור". At most 3 rows (§2.5).
+- **Each row:** a 40 px outline disc, the name, `remains`, and a bar (`--st-tonal` track, `--st-tonal-ink` fill, ≤ 92 %).
+- **Absent** when there is no row.
+- **Consistent:** it reads the same log as the pips.
 
 ### 5.3 Earned by family
 
-**One card per family** with an earned badge, in priority order:
+One card per family with an earned badge, ordered L, F, D, T, C, R, E, B, V, P, S, G:
 
-| Family | en / he header |
+| Family | Header en / he |
 |---|---|
-| L | `LEVEL_WORDS.levelsFamily`: Levels / רמות (G7) |
+| L | `LEVEL_WORDS.levelsFamily` (Levels / רמות) |
 | F | Firsts / ראשונים |
 | D | Depth / עומק |
 | T | Tempo / טמפו |
@@ -643,278 +618,317 @@ No numbers like "3/5" appear (B2). The card is absent when there is no row.
 | S | Together / ביחד |
 | G | Games / משחקים |
 
-**Headers** show a count only: "8 badges" / "8 תגים" (`<bdi>`). One badge: "1 badge" / "תג אחד". Never "of N".
-
-**Tiles.** A 64 px disc, the name, and the tier pips: filled for earned tiers, one outline pip for the next tier when the def has one, nothing beyond. The tile renders pips only. The tier is named for screen readers in the disc's `aria-label`: "II of IV" / "II מתוך IV". B2 checks rendered text nodes, not `aria-label`. The word "דרגה" is never used (G2-e).
-
-**The Levels card** groups by area. Each area shows only its highest level: `<AxisName> · <LevelName n>`, with the earlier levels in the item's detail sheet. Course levels come first.
+- **Headers show a count only:** "8 badges" / "8 תגים"; "1 badge" / "תג אחד".
+- **Tiles:** a 64 px disc, the name, pips (filled = earned, one outline = the next tier when it exists). The tier lives only in the disc's `aria-label` ("II of IV" / "II מתוך IV"), never in rendered text, and "דרגה" is never used (G2-e).
+- **The Levels card groups by area:** First steps and then the highest level (`<AxisName> · <LevelName n>`); course levels first; the earlier levels are in the detail sheet.
 
 ### 5.4 Records
 
-The strip of §4.
+§4.
 
 ### 5.5 Empty state
 
-With no arrivals in the selected course:
-- "Your first badges come with your first exercises." / "התגים הראשונים מגיעים עם התרגילים הראשונים."
-- one small button, "Start practising" / "להתחיל לתרגל", that opens Today.
+"Your first badges come with your first exercises." / "התגים הראשונים מגיעים עם התרגילים הראשונים."
 
-No count, no locked tiles, no hint at hidden firsts.
+One small button: "Start practising" / "להתחיל לתרגל" → Today.
 
-### 5.6 Links to sources (`def.source`)
+### 5.6 Links to sources
 
-| Family | Opens |
+| Badge | Opens |
 |---|---|
-| F, T, D (items) | the item page (drills route with the item id; the item's key) |
-| L | the area row in Progress (PM §6.2) |
-| C | the path node / unit |
-| R | the repertoire item or My song |
-| E | E01 / E02: the channel view in Over time; E03: the transcription coach; E04 / E05: the Ear area |
+| F, T, D | the item page |
+| L | the area row (PM §6.2) |
+| C | the path node |
+| R | repertoire / My song |
+| E01 / E02 | Over time (channels) |
+| E03 | the transcription coach |
+| E04 / E05 | the Ear area |
 | V | the vocal level |
-| G01 | the course games list |
+| G01 | the course games |
 | S | Friends / the class |
-| P | Progress → Over time |
+| P | Over time |
 | K | the family hub |
 
-The detail sheet (tap and hold, or the tile's "More" button) shows the name, all earned tiers with their dates, and the fact line. It shows nothing about locked tiers except the next one's `remains`.
+The detail sheet shows the earned tiers with their dates, and the next tier's `remains` only.
 
-### 5.7 The disc (`ui/BadgeDisc.tsx`, Paper language)
+### 5.7 The disc (`ui/BadgeDisc.tsx`)
 
-- **Shape.** Three stacked tonal sheets (paper kit `src/ui/paper/kit.ts`), with no outlines (icon-language-paper).
-- **Glyph.** One per family (12) plus the course glyph as a small corner tab.
-- **Tier** is shown by pips under the disc, never by colour alone.
-- **Colours.** Families take the v2 palette as their sheet hue: F lemon, L purple, P teal, T tangerine, D lilac, C sky, R pink, E sky, B teal, V teal, G lilac, S pink. Each sheet stack is light-on-dark in dark theme and dark-on-light in light theme. **No yellow-on-white and no pale-yellow behind a glyph** (readable-contrast): F's lemon sheet carries an ink glyph (`--ink-c` #1e1033), never white.
-- **States.** Earned = full colour. Next up = outline state (`--line-strong` sheet, `--ink-dim` glyph).
-- `scripts/contrast.mjs` and `scripts/yellow.mjs` must pass on the shelf and the card.
+- **Construction:** three stacked tonal sheets from `paper/kit.ts`, no outlines. One glyph per family plus a corner course tab.
+- **Tier:** pips under the disc, never colour alone.
+- **Sheet hues:**
+
+  | Family | Hue |
+  |---|---|
+  | F | lemon |
+  | L | purple |
+  | P | teal |
+  | T | tangerine |
+  | D | lilac |
+  | C | sky |
+  | R | pink |
+  | E | sky |
+  | B | teal |
+  | V | teal |
+  | G | lilac |
+  | S | pink |
+
+- **Contrast:** the lemon (#ffd43b), teal (#12c9b4) and sky (#3ab8ff) sheets carry **ink glyphs** (`--ink-c` #1e1033), never white. There is no yellow-on-white and no pale yellow behind a glyph. `scripts/contrast.mjs` and `scripts/yellow.mjs` must pass.
+- **Next up rows** use the outline state (`--line-strong` sheet, `--ink-dim` glyph).
 
 ### 5.8 Sharing
 
-- A "Share" chip sits on an earned tile's detail sheet.
-- The card is 1080 × 1080 through `shareCanvas` (Stats.tsx:1079 `shareCanvas` stays). It shows the disc rendered to canvas, the name (700 64px), the fact line (40px, `#ddd3f5`), the earned date and the course, the tier as a roman numeral, and the "ToneTurn" wordmark.
-- There is no metal, no "Badge unlocked!", no emoji.
-- The file name is `toneturn-badge-<slug>.png`.
-- Firsts are shareable by the learner. Sharing is the learner's act, not a feed post.
+- **The card:** 1080 × 1080 through `shareCanvas` (Stats.tsx:1079, kept). It shows the disc, the name (700 64 px), the fact (40 px `#ddd3f5`), the date and course, the tier numeral, and the wordmark.
+- **Never:** a metal, "unlocked!" or emoji.
+- **File name:** `toneturn-badge-<slug>.png`.
+- **Firsts are shareable by the learner.**
 
 ---
 
 ## 6. The unlock moment
 
-### 6.1 Queue and timing
+### 6.1 Timing
 
-- Arrivals (§2.2) wait in `unlockQueue`.
-- **Shown:** at the end of a block or a session, after a lesson's result screen, or on a non-practice route after a save.
-- **Never shown:** during a take, a count-in, a coach run (`useCoachQuiet`), or while a practice run is active on drills / licks / vocal / game routes (fix §8 F5).
+**Shown:** at a block or session end, after a lesson's result, or on a non-practice route after a save.
 
-### 6.2 One per session
+**Never shown:**
+- during a take, a count-in or a coach run (`useCoachQuiet`);
+- while a practice run is active on drills, licks, vocal or game routes (fix F5).
 
-- At most one card per practice session (`SessionRecord.id`). Outside a session, at most one per local day.
-- **If a Level-up moment is due** (PM §6.11), it leads. The badge becomes one line inside it: "Also: Hands together" / "וגם: ידיים יחד". If it is a Level badge, the line is the area's level (as PM §6.11 already lists).
-- **Otherwise one `BadgeCard`** shows, choosing the highest by priority L > F > D/T > C/R/E/B/V/K > P > S. G02 never gets a card.
-- **The rest** go to SessionEnd as one line: "+2 badges on the shelf" / "‏2 תגים חדשים על המדף", linking to Progress → Badges. Outside a session, the rest only get the shelf's "new" dot. **No toast** (no-active-users).
+### 6.2 One card per session
 
-### 6.3 The card (`ui/BadgeCard.tsx` in `UnlockHost`)
-
-Following prototype slide 6 (`.lu`):
-
-| Part | Rule |
+| Case | What shows |
 |---|---|
-| Background | `#1a0d30`, full-screen, `dir` per locale |
-| Disc | `BadgeDisc` 120 px, centred. The sheets stack in one after another (≤ 0.8 s in all) with the paper-motion "event" easing (`playIcon`, paper/motion.ts) |
-| Kicker | "Badge · Piano" / "תג · פסנתר", 12 px, letter-spaced, `#c9bbef`. General badges: "Badge" / "תג" |
-| Title | the name, 700 28 px, white. Composed L names render `AxisName` + `LevelName` |
-| Fact | one line, 14 px, `#ddd3f5`, ≤ 2 lines at 320 px |
-| Tier | pips for tiered badges (I–IV), with the numeral in `<bdi>` for screen readers |
-| Action | one "Continue" / "המשך" button, 52 px, `--lemon` with `#1e1033` ink (the slide-6 CTA) |
-| Never | particles, auto-advance, a celebrating Toni, confetti, emoji, metal words, "New badge!", "Nice!" |
+| Budget | At most one card per practice session (`SessionRecord.id`); outside a session, at most one per local day |
+| A level-up moment is due (PM §6.11) | It leads. The session's badges become one line: "Also: Hands together" / "וגם: ידיים יחד". Level badges are already its content |
+| Otherwise | One `BadgeCard` for the highest candidate (§2.2), by priority L01 > F > D/T > C/R/E/B/V/K > P > S. G02 never gets a card. **An L01 card** reads "Technique · First steps" with the line "Also: Time · First steps" when several areas started in the session |
+| The rest | The SessionEnd line "+2 badges on the shelf" / "‏2 תגים חדשים על המדף", plus the "new" dot. No toast |
+| `settings.cleanView` (App.tsx:1806) | Suppresses the card and the SessionEnd badge line. The shelf still updates |
 
-**Reduced motion** (`html[data-motion='reduced']` or `prefers-reduced-motion`): static disc, 120 ms fade.
+### 6.3 The card (`BadgeCard` in `UnlockHost`)
 
-**Accessibility:**
-- `role="dialog"`, `aria-modal`, `aria-labelledby` = the title;
-- one `aria-live="polite"` sentence: "{kicker}. {name}. {fact}";
-- focus goes to Continue; Esc closes; focus returns.
+Slide 6 (`.lu`, progress-model.html:218–230):
 
-**Fit.** The card fits 320 × 720 (PM U11).
+| Part | Value |
+|---|---|
+| Background | `#1a0d30` |
+| Disc | `BadgeDisc` 120 px; the sheets stack in, ≤ 0.8 s (paper/motion.ts `playIcon`) |
+| Kicker | "Badge · Piano" / "תג · פסנתר" (12 px, letter-spaced, `#c9bbef`) |
+| Title | **700 30 px**, white |
+| Fact | 14 px, `#ddd3f5`, ≤ 2 lines at 320 px |
+| Tier | pips |
+| Button | one "Continue" / "המשך": 52 px, `--lemon` with `#1e1033` ink |
 
-### 6.4 Combination with the level-up moment
+**Never:** particles, auto-advance, Toni celebrating, confetti, emoji, metal words, "New badge!", "Nice!".
 
-- They share the same host and the same session budget. A Level-up and a badge in one session give one moment.
-- A Level badge never gets its own `BadgeCard`: the LevelUp moment *is* its moment.
-- A level jump (PM §2.8) awards every level badge and still shows one moment.
+**Reduced motion:** a static disc and a 120 ms fade.
 
-### 6.5 After the card
+**Accessibility:** `role="dialog"`, `aria-modal`, `aria-labelledby`; `aria-live="polite"` with "{kicker}. {name}. {fact}"; focus on Continue; Esc closes; focus returns.
 
-The badge's tile on the shelf carries a "new" dot until the shelf is opened.
+**Fit:** 320 × 720.
 
-### 6.6 The feed and privacy
+### 6.4 Combination with the level-up
 
-**Posted** (as `kind: 'badge'`, `payload: { id: key }`):
-- P01–P05 at tiers III–IV, and only when the learner's sharing is `'activity'` (PM §6.13 `canSeeActivity`), under `effectivePrivacy(settings.privacy, birthYear).feed` (App.tsx:1712);
-- K summits (`tech:g-bass:summit-*`) under the same condition.
+The host and the budget are shared. A jump gives one moment and all its level badges.
 
-**Not posted as badges:**
-- Levels and course levels already post as the PM `level` feed rows (PM §6.13).
-- The first standard already posts as a `standard` row (socialRound.ts:111–114).
+### 6.5 The feed and privacy
 
-  So badges add no duplicate rows for them. `def.feed` is `'never'` for L and F13.
+**Posted** (as `badge`): P01–P05 at tiers III–IV and the K summits. Both only with sharing `'activity'` (PM §6.13 `canSeeActivity`) and under `effectivePrivacy(...).feed` (App.tsx:1712).
 
-**Firsts are private:** `feed: 'never'`. Nothing else is posted.
+**Not posted:**
+- Levels and the first standard (they already have `level` / `standard` rows, PM §6.13, socialRound.ts:111–114);
+- firsts (private).
 
-**Rendering.** `activityText` (socialRound.ts:136) renders "earned a badge: {name} {tier}" / "קיבלו תג: {name} {tier}". A row whose key isn't in the catalogue renders nothing.
+`activityText` (socialRound.ts:136): "earned a badge: {name}" / "קיבלו תג: {name}". Unknown keys render nothing.
 
 ---
 
 ## 7. Pacing
 
-### 7.1 Targets
+### 7.1 Targets (unit: an event, D11)
 
-Arrivals are counted per ISO week. **Level badges are reported separately:** their cadence is set by the measurement model (PM §2), not tunable here, and they get their own moment.
-
-| Period | AB target | Accepted band (non-Level arrivals) |
+| Period | AB target (non-Level events) | Level events (L01–L03), reported |
 |---|---|---|
-| Week 1 | about 1 per practice day | 0.6–1.5 per practice day |
-| Weeks 2–4 | about 2 a week | 1.5–4 a week |
-| Months 2–3 | about 1 a week | 0.75–2.5 a week |
-| Months 4–12 | 2–3 a month | 1.5–4 a month |
-| Year 2 on | 1–2 a month | 0.5–2 a month |
+| Week 1 | about 1 per practice day | First steps as areas start |
+| Weeks 2–4 | about 2 a week | — |
+| Months 2–3 | about 1 a week | Level 1s |
+| Months 4–12 | 2–3 a month | — |
+| Year 2 on | 1–2 a month | — |
 
-**Hard rules (all arrivals, Levels included):**
-- **H1:** no week in weeks 1–6 without an arrival, for anyone practising ≥ 3 days that week.
-- **H2:** ≤ 6 arrivals a week.
-- **H3:** a first waits ≤ 2 weeks in the queue.
-- **H4:** any arrival waits ≤ 6 weeks.
-- **H5:** ≤ 1 card per session.
+**Targets the harness checks** (met by tuning thresholds, not by runtime rules; R2):
 
-### 7.2 `tests/badgePacing.test.ts` (B2)
+| # | Target |
+|---|---|
+| T1 | ≤ 1 card per session; cards a week ≤ practice days (hard, by construction) |
+| T2 | non-Level medians within ±50 % of AB's targets per persona, for casual, regular and daily |
+| T3 | ≤ 6 non-Level events in any week |
+| T4 | no week in weeks 1–6 without an event (any family) for learners practising ≥ 3 days, in ≥ 90 % of runs |
+| T5 | every tier reachable (B11) |
 
-**Learners.** `tests/fixtures/badgeLearners.ts` builds real `Progress` + `Settings` per **course** (keys, guitar, bass, drums, voice, ear) × **persona**:
+The old H3 / H4 (queue waits) are retired with the queue.
+
+**Why Levels are apart (D11):**
+- Every Level badge and every First steps badge is an owner-requested badge that maps 1:1 to a measured `LevelUp` (PM §2.8). Its cadence belongs to the measurement model, not to badge tuning.
+- Counting them inside AB's bands would force cutting owner-requested badges.
+- What the learner experiences is still capped by T1.
+
+### 7.2 The harness (`tests/badgePacing.test.ts`, B2): the only evidence
+
+**Learners.** `tests/fixtures/badgeLearners.ts` builds real `Progress` + `Settings` per course (keys, guitar, bass, drums, voice, ear) × persona:
 
 | Persona | Pattern |
 |---|---|
 | casual | 3 days, 15 min |
 | regular | 5 days, 30 min |
 | dedicated | 6–7 days, 60 min |
-| returner | 4 days, 25 min, with a 3-week gap at weeks 6–8 |
+| returner | 4 days, 25 min, with a 3-week gap |
 | daily | 7 days, 20 min |
+| placed | regular, placed at Level 3; levels awarded only from measured jumps |
 
-It runs × 4 seeds; each seed takes about half of the optional branches (improvisation, transcription, licks, repertoire, games, puzzles, social, Encore).
+Each runs with 4 seeds, and each seed takes about half of the optional branches.
 
-**Writers.** The generator writes takes through the real `applyTake` (ladder.ts:119), results through `applyResult` (progress.ts:866), sessions through `withSessionRecord`, and Ear trials and LevelUps through the PM modules. A day's work is drawn from that course's catalogue in path order.
+**Writers:**
+- takes go through `applyTake` (ladder.ts:119), on items drawn from the real catalogue in path order, with PM E0 channels (so fresh and sight follow the real shape supply);
+- results go through `applyResult` (progress.ts:866);
+- sessions go through `withSessionRecord` (progress.ts:1420);
+- Ear trials and LevelUps go through the PM modules.
 
-**Run.**
-1. `evaluateBadges` runs at the end of each simulated practice day.
-2. `badgeLogAfter` and `releaseArrivals` run as in the app.
-3. The test asserts H1–H5 and the §7.1 bands on medians per persona and course.
+**Run:** `evaluateBadges` after each practice day, then `badgeLogAfter`; the card choice is simulated per session. It asserts T1–T5.
 
-**The owner's two calibration accounts** (memory: calibration-accounts) are checked by a local script, `scripts/badge-pacing-real.ts`. It runs on exported progress JSON outside the repo and prints the same table. Ids and data never enter the repo or CI.
+The owner's two calibration accounts are checked by a local script, `scripts/badge-pacing-real.ts`, on exported JSON outside the repo. Ids never enter the repo.
 
-### 7.3 First run (a model, from the scratchpad)
+### 7.3 Assumptions model (not evidence)
 
-**The model.** `C:\Users\user\AppData\Local\Temp\claude\c436aed9916024df\7d95a6bd-c8e4-46b3-b5db-c36d5288cc2e\scratchpad\badges\pacing.mjs` (run with `node pacing.mjs`). It is a first version written before the engine exists:
-- learners accrue course hours;
-- area hours follow unequal shares, and Level L costs 1.6 · L^1.75 area-hours;
-- every definition is a threshold over modelled hours or counts, with the tiers above;
-- the release queue of §2.2 is included.
+**The model.** `C:\Users\user\AppData\Local\Temp\claude\c436aed9916024df\7d95a6bd-c8e4-46b3-b5db-c36d5288cc2e\scratchpad\badges\pacing2.mjs` (run with `node pacing2.mjs --unreached`). v2 of the model:
+- has no queue;
+- counts events;
+- includes First steps, Levels and a placed persona;
+- uses the spec's course lists;
+- bounds fresh and sight by the supply in §1.2, with assumed rates (0.4 new ear shapes and 0.3 sight shapes an hour, plus the piano daily dose; 24 cold trials an hour for Ear);
+- models areas opening one every 2 practice days;
+- uses Level costs of 1.6 · L^1.75 area-hours.
 
-It is an upper-bound model: every engaged learner meets every trigger on schedule.
+Its numbers only show that the thresholds are plausible.
 
-**Thresholds the run changed** (already in §1.3):
-- P02 tier I 4 → 3;
-- T01 10 → 25;
-- C01 10 → 20;
-- C02 1 → 3;
-- P04 10 → 20;
-- E06 1 → 4;
-- E01 and E02 10 → 25;
-- B01 4 → 8;
-- T02 tiers ×1.25 / ×1.5 / ×2 → ×1.5 / ×2 / ×2.5;
-- T03 starts later;
-- L01 is single (D6);
-- G02 is off the shelf (D7).
+**Medians, 6 courses × 4 seeds:**
 
-**Result** (medians over 6 courses × 4 seeds; non-Level arrivals unless marked):
+| Persona | Non-Level: week 1 per practice day | Weeks 2–4 a week | Months 2–3 a week | Months 4–12 a month | Year 2 a month | Max a week | Level events, year 1 | All events, week 1 per practice day | All, months 2–3 a week |
+|---|---|---|---|---|---|---|---|---|---|
+| casual | 1.0 | 1.0 | 0.9 | 2.2 | 0.8 | 4 | 20 | 2.0 | 1.1 |
+| regular | 1.0 | 2.3 | 1.8 | 3.2 | 0.9 | 6 | 37 | 1.8 | 2.7 |
+| dedicated | 1.67 | 3.3 | 2.4 | 2.9 | 1.0 | **10** | 61 | 2.5 | 4.0 |
+| returner | 1.0 | 2.0 | 0.8 | 3.2 | 1.3 | 5 | 29 | 1.75 | 1.3 |
+| daily | 0.86 | 2.3 | 1.8 | 3.3 | 1.0 | 6 | 35 | 1.57 | 2.8 |
+| placed | 1.0 | 2.7 | 1.7 | 3.2 | 0.9 | 6 | 23 | 2.4 | 1.7 |
 
-| Persona | Week 1 per practice day | Weeks 2–4 a week | Months 2–3 a week | Months 4–12 a month | Year 2 a month | Level badges, year 1 | Max a week | Max queue | First waits ≤ (wk) | Any waits ≤ (wk) |
-|---|---|---|---|---|---|---|---|---|---|---|
-| casual | 0.67 | 2.0 | 1.1 | 2.2 | 0.9 | 12 | 5 | 1 | 2 | 3 |
-| regular | 1.0 | 3.0 | 2.0 | 2.7 | 1.0 | 29 | 6 | 2 | 1 | 5 |
-| dedicated | 1.0 | 3.7 | **3.0** | 2.8 | 1.3 | 53 | 6 | 13 | 1 | 6 |
-| returner | 1.0 | 2.7 | 1.0 | 3.1 | 1.3 | 21 | 6 | 1 | 1 | 3 |
-| daily | 0.86 | 3.0 | 2.1 | 2.7 | 1.1 | 27 | 6 | 2 | 0 | 6 |
+**Against T1–T5:**
 
-All arrivals, all runs: week 1 1.0 per practice day; weeks 2–4 3.0 a week; months 2–3 2.7 a week; months 4–12 4.7 a month; year 2 2.3 a month.
+| Target | Result |
+|---|---|
+| T1 | holds by construction (≤ 1 card a practice day; max cards a week = practice days) |
+| T2 | casual, regular and daily are within ±50 % except **regular and daily months 2–3 (1.8 against about 1)** and **casual weeks 2–4 (1.0 against about 2)** |
+| T3 | met except **dedicated (10 in week 1)** |
+| T4 | casual empty in 3 of 24 runs (87 %, against ≥ 90 %); placed empty in 16 of 24 (their early weeks are measured jumps, then a lull; allowed by R2: "let it stay empty") |
+| T5 | B11 holds by construction of the §1.3 tiers |
 
-**Hard rules H1–H4: no failures** in 120 runs.
+**Long-horizon tiers** that no modelled persona reaches within 2 years (reachable by supply, slow by design): T01 IV, D01 IV, D02 IV, D04 IV, E06 IV, C03 IV on voice, S01 III–IV.
 
-**Soft:**
-- Every band is met except **dedicated, months 2–3: 3.0 a week against ≤ 2.5**. This is the 6-hour-a-week learner earning many tier I badges at once; the queue absorbs it within H2–H4.
-- B2 re-checks it on real fixtures. If it still misses there, the fix is to raise D01 / D08 / E01 / E02 tier I, not to widen the band.
+**Tuning left to B2 on real writers:**
+- months 2–3: raise G01 / R04 / D02 tier I if the real data matches;
+- dedicated week 1: raise F08 / T02;
+- casual weeks 2–4: lower P02 / P03 tier I.
 
-**Without the queue (first run):** week-1 bursts of up to 17 badges for dedicated learners, and 4 empty early weeks for casual learners. That is why D2 exists.
+The model alone is too crude to set these.
 
 ---
 
-## 8. Fix list (current bugs; for any piece that survives, and for the writers the new catalogue needs)
+## 8. Fix list (current bugs)
 
 | # | Bug (HEAD) | Fix |
 |---|---|---|
-| F1 | "Contrary Motion" is `tech:scales:5` (badges.ts:573, the 5th title of `FAMILY_TITLES.scales`); scales level 5 is harmonic minor and contrary motion is level 4 (generate.ts:6120). Titles are indexed by array position, not by level | Retired. F05 reads the itemId. Any surviving per-level table is keyed by the catalogue's `level`, never by index |
-| F2 | **26 of 98 badge families have a title list that doesn't match their level count**, and 201 levels on show have no badge (script on HEAD e3124be2; AB counted 29 / 198 on an earlier HEAD). Examples: scales 7 titles / 36 levels; harris 7 / 29; k-sharm 7 / 48; k-cadlib 7 / 29; k-lh 18 / 17; g-hlfast 5 / 4. Full list: scales, arpeggios, fingers, control, advanced, harris, jazz, voicings, accomp, k-sixdim, k-bebop, k-reharm, k-vl, k-keys, k-vocab, k-phrase, k-solo, k-tune, k-ctx, k-harrisline, k-lh, k-gig, k-cadlib, k-keylick, k-keyx, g-hlfast | Retired (L02 replaces family titles) |
-| F3 | `counts.pitchCents` is never written; `fine-pitch` never fires (achievements.ts:107) | B0 writer in `applyResult` (E05) |
-| F4 | `steadySec` is never written; `fretboardAll`, `eqThird` and `duelsWon` are never written (stats.ts:68–75); their awards never fire | `steadySec`: B0 writer (V02). The other three: dropped with their awards |
-| F5 | The unlock overlay opens between takes in a drill session: it is gated only on `route !== 'lesson'` and `!coachQuiet` (App.tsx:4985–4987), while the effect runs on every `drillItems` change (App.tsx:1817) | §6.1 timing |
-| F6 | Toasts: "N badges from before…" (App.tsx:1810), "N awards from before…" (`firstAwardsLine` achievements.ts:213; App.tsx:1665), the award toast (App.tsx:1673) | Removed; silent first derivation (§2.7) |
-| F7 | Discouraging zeros: "got / total" Badges.tsx:249, :274, :298; `v / goal` :199; challenge `value / next` :131; AreaRanks `x/y answers` :84; AwardsView :1012; AchievementsScreen "{n} of {m}" (Extras.tsx:166, strings.ts:795, :1729) | Removed (B2 guards) |
-| F8 | Metal words on tiles, share, unlock and challenge: Badges.tsx:44–48, :168, :191; BadgeUnlock.tsx:154; Stats.tsx:161 | Removed (B1) |
-| F9 | `tempoRecords` counts every rise of the ladder's goal (progress.ts:1058) | Retired from badges; NewBestTempo stays |
-| F10 | `evenCv` takes any clean `RL` take, at any tempo (progress.ts:1059), so a slow take reads as "even" | B0: count only takes at ≥ 95 % of `targetBpm`; `m` gets `bpm` |
-| F11 | `cleanItemsOf` (badges.ts:743–756) reads itemId positions, which is wrong for drum ids `d-<fam>:<level>:<kind>:<n>` | The new parser uses `ItemState.family` / `.key` / `.hands`, and `kind` by family shape |
-| F12 | Level-test takes count as sight / fresh / clean (Drills.tsx:3358, :3423) | `ItemState.test` (D8). **Cross-spec:** the same takes feed PM §3A's Ear evidence (`ear-fresh`); A-PM-3 (§10) asks §3A to read the test flag too |
-| F13 | `feedWorthyBadge` (socialRound.ts:78) posts every `special` badge, including firsts | `def.feed` (§6.6) |
-| F14 | Emoji icons in `RULES` (achievements.ts:92–139) | Retired |
-| F15 | Hebrew-only weekend default `[5, 6]` for `weekend-warrior` (App.tsx:1795) | Retired |
+| F1 | "Contrary Motion" = `tech:scales:5` (badges.ts:573), while scales level 4 is contrary (generate.ts:6120): titles are indexed by position | retired; F05 reads the itemId |
+| F2 | 26 of 98 families' title lists don't match their level counts; 201 shown levels have no badge. Examples: scales 7 / 36, harris 7 / 29, k-sharm 7 / 48, k-cadlib 7 / 29, k-lh 18 / 17, g-hlfast 5 / 4. Full list: scales, arpeggios, fingers, control, advanced, harris, jazz, voicings, accomp, k-sixdim, k-bebop, k-reharm, k-vl, k-keys, k-vocab, k-phrase, k-solo, k-tune, k-ctx, k-harrisline, k-lh, k-gig, k-cadlib, k-keylick, k-keyx, g-hlfast | retired (L02) |
+| F3 | `pitchCents` is never written (achievements.ts:107) | B0 (E05) |
+| F4 | `steadySec`, `fretboardAll`, `eqThird` and `duelsWon` are never written (stats.ts:68–75) | `steadySec`: B0 (V02); the rest dropped |
+| F5 | the overlay opens between drill takes (App.tsx:4985–4987, effect :1817) | §6.1 |
+| F6 | toasts (App.tsx:1810, :1665, :1673; achievements.ts:213) | removed |
+| F7 | zeros and counters: Badges.tsx:84, :131, :199, :249, :274, :298; Stats.tsx:1012; Extras.tsx:166; strings.ts:795, :1729 | removed (B2) |
+| F8 | metal words: Badges.tsx:44–48, :168, :191; BadgeUnlock.tsx:154; Stats.tsx:161 | removed (B1) |
+| F9 | `tempoRecords` counts every rise of the ladder's goal (progress.ts:1058) | retired |
+| F10 | `evenCv` takes any tempo (progress.ts:1059) and is a persistent min | `evenCvTarget` (D05); `evenCv` dropped |
+| F11 | `cleanItemsOf` (badges.ts:743–756) misparses drum ids | parse by `ItemState` fields; drum `kind` = `<level>:<name>` |
+| F12 | **level-test takes write ladder state, events, days, XP and time as practice** (Drills.tsx:3358–3359, :3423–3424) and use up the item's fresh chance (channel.ts:25) | A-PM-3 (PM E0) |
+| F13 | `feedWorthyBadge` posts firsts (socialRound.ts:78) | `def.feed` |
+| F14 | emoji in `RULES` (achievements.ts:92–139) | retired |
+| F15 | the Hebrew-only weekend default (App.tsx:1795) | retired |
+| F16 | voice sight levels are fixed melodies (vocal.ts:1205–1211) but would count as sight-reading | voice is out of F06 / E02 (R5) |
 
 ---
 
 ## 9. Build phases
 
-`npx tsc -b` before every commit (memory: typecheck-before-commit). The independent spec-only review runs until clean before B3 (memory: independent-review-before-release, spec-review-until-clean). Phase 0 of PM (`LEVEL_WORDS`, `AxisName`, the guard helper) comes first.
+- `npx tsc -b` before every commit.
+- Spec-only review rounds until clean before B3.
+- **Order:** PM phase 0 (`LEVEL_WORDS`, `AxisName`, the guard helper) → **PM E0 with A-PM-3** → B0 …
 
 | Phase | Content | Tests |
 |---|---|---|
-| **B0** writers + guards (report) | `ItemState.test` + `TakeOpts.test` (ladder.ts:21, :119; Drills.tsx:3358, :3423); `ItemState.firstClean`; `statsDays.am` mirror from `measuredMsOn`; `lessons[id].share` and `counts.pitchCents` in `applyResult` (progress.ts:866); `counts.steadySec` in `recordVocal` (progress.ts:1315); `evenCv` rule (F10); guards B1–B10 in report mode with fixtures; extract and translate the new strings into the 8 catalogues (`node scripts/i18n-extract.mjs`, PM M12) | unit tests per writer (round-trip, merge max / min); test-take subtraction; a fine-pitch result fixture sets 25¢ |
-| **B1** engine | `badgeCatalog.ts` (70 + K), `badgeEngine.ts` (`badgeCtx`, `evaluateBadges`, `badgeLogAfter`, `releaseArrivals`), `badgeRecords.ts`; §2.4 exclusions | per def: a positive and a negative fixture, incl. placement / test / demo / page-known negatives; jumps award every tier and level; B10; perf ≤ 15 ms on 3,000 items |
-| **B2** pacing | `tests/fixtures/badgeLearners.ts`, `tests/badgePacing.test.ts` (§7.2); `scripts/badge-pacing-real.ts` (local only) | H1–H5 fail mode; bands as warnings until B4, then fail |
-| **B3** UI | `BadgeShelf`, `BadgeDisc`, records strip, `BadgeCard` in `UnlockHost`, SessionEnd line, share card, App wiring (§2.6, §6.1–6.2); the LevelUp "Also" line once PM phase 3 lands | render he / en × 320 / 390 / 1280 × light / dark; B2 / B7 render; contrast.mjs + yellow.mjs; 320 × 720 fit |
-| **B4** retirement (same release as B3) | §3.1–§3.3 deletions, migration §2.7, sync filter, test updates (50 files), guards → fail mode | migration fixture (old log → new keys, dates kept); sync of a stale device's old keys filtered; G2 / G7 / B1–B10 green |
-| **B5** Levels | L01–L06 on PM phase 1 (LevelUp log) and phase 3 (moment) | jump fixture: placed L3 passing to L5 → L02 :4 :5 (not 1–3, placed), one moment |
-| **B6** feed | `def.feed`, `activityText`, privacy (with PM phase 6) | feed fixtures: P03 III posts only with `'activity'`; F never; L not duplicated |
-| **B7** teacher | `settings.assignDone`, `settings.classLessons` mirrors; S03 / S04 on the shelf | class fixtures |
-| **UI audit** | 2 independent agents, PM §12 matrix for the shelf, card, records and share; U2, U3, U8, U9, U10, U13 apply | pass as PM §12 |
+| **(PM E0)** | freshness + **the test-take flag** (A-PM-3) | **B12**; PM G8-a, b, c, h |
+| **B0** | writers: `firstClean`, `statsDays.am` + its merge line, `lessons[id].share`, `pitchCents` (`applyResult`), `steadySec` (`recordVocal`), `evenCvTarget` (+ `m.bpm`); the `assignDone` / `classLessons` mirrors stubbed; guards B1–B12 in report mode; extract and translate the strings (8 catalogues) | writer round-trips; merges (`am` max, `evenCvTarget` min); a fine-pitch fixture gives 25¢ |
+| **B1** | `badgeCatalog.ts` (70 + K) with `supply()`, `badgeEngine.ts` (`badgeCtx`, `evaluateBadges`, `badgeLogAfter`, `readLog`), `badgeRecords.ts` | positive / negative per def (placement, test, demo, known-channel negatives); jumps; tiers passed through; B3 Proxy; B10; B11; ≤ 15 ms |
+| **B2** | `badgeLearners.ts`, `badgePacing.test.ts`, `scripts/badge-pacing-real.ts` | T1–T5 (T1, T5 fail mode; T2–T4 report until B4, then fail) |
+| **B3** | `BadgeShelf`, `BadgeDisc`, records, `BadgeCard` in `UnlockHost`, SessionEnd line, share, App wiring (§2.6, §6); the LevelUp "Also" line with PM phase 3 | he / en × 320 / 390 / 1280 × light / dark; B2 and B7 renders; contrast.mjs + yellow.mjs; 320 × 720 |
+| **B4** (with B3) | §3 deletions; migration §2.7; tests updated; guards → fail | migration fixture (implied maps only; `even-*` / `lick-10` re-derived); a stale device's union keeps unknown keys and `readLog` ignores them |
+| **B5** | L01–L06 on PM phase 1 (LevelUp log) + phase 3 | a placed L3 learner's measured jump to L4 awards L01 and L02 1–4 (passed through) in one event, with no award at placement |
+| **B6** | the feed with PM phase 6 | P III posts only with `'activity'`; F never; L not duplicated |
+| **B7** | teacher mirrors; S03 / S04 on the shelf | class fixtures |
+| **UI audit** | PM §12 matrix for the shelf, card, records and share | as PM §12 |
 
-**Everything connects** (memory: everything-connects):
+**Everything connects:**
 
-| Connection | How badges meet it |
+| Connection | How |
 |---|---|
-| Path | C01 / C02 tiles link to path nodes |
-| Map | L02 = the area levels |
-| XP | none, by O2; the level-up and seal keep theirs |
+| Path | C01 / C02 link to path nodes |
+| Map | L01–L03 = the area levels |
+| XP | none (O2) |
 | Leagues | S02 |
-| Level test | excluded from earning; its results list no badges |
-| Workout | sessions feed P04; arrivals show at session end |
+| Level test | excluded from earning and from practice data (A-PM-3) |
+| Workout | P04; cards at session end |
 
 ---
 
-## 10. Amendments to SPEC-PROGRESS-MODEL (to apply there; not edited here)
+## 10. Amendments to SPEC-PROGRESS-MODEL v3 (to apply there; not edited here)
 
-- **A-PM-1 (§6.12).** "What stays: the badge engine (badges.ts, gameBadges.ts, achievements.ts)" becomes: the badge *system* stays (shelf, `UnlockHost`, share), implemented by SPEC-BADGES. The files are replaced. The "Renamed" block is superseded by SPEC-BADGES §3.4.
-- **A-PM-2 (§11 phase 5).** The badge part of phase 5 is SPEC-BADGES B3 + B4. Phase 5 must not land before them.
-- **A-PM-3 (§3A).** Level-test takes carry `ItemState.test` (SPEC-BADGES D8). `earTagsOf` / Ear readiness ignore them as fresh evidence, except PM §3A.4's own seeded rounds.
-- **A-PM-4 (§2.5).** `LEVEL_WORDS` gains `levelsFamily` ("Levels" / "רמות") and `allAreas` ("Every area" / "כל התחומים") for the badge shelf and L04.
-- **A-PM-5 (§9.3).** The render set's "the badge shelf" now means `BadgeShelf`, `BadgeCard` and the records strip.
+- **A-PM-1 (§6.12, checked against v3).**
+  - Point 4's rename table and the `BadgeTone` (tone1…top) row are moot: the generated families retire, and SPEC-BADGES shows tiers as pips with no tone.
+  - "The badge system stays" is implemented by SPEC-BADGES (`BadgeShelf`, `UnlockHost`, share). The files badges.ts, gameBadges.ts and achievements.ts are replaced.
+- **A-PM-2 (§11 phase 5).** The badge part of phase 5 is SPEC-BADGES B3 + B4; phase 5 merges with them.
+- **A-PM-3 (§3A.1 and phase E0: the test-take flag; a bug fix, shipped with E0).** E0 already touches `drillEvents` at the two level-test call sites and rewrites `defaultChannel`, so it is the right home.
+  1. **`TakeOpts.test?: true`** (ladder.ts:21). `applyTake` (ladder.ts:119) with `test` returns the state with every ladder field unchanged (`cleanBpm`, `goalBpm`, `streak`, `fails`, `ewma`, `takes`, `history`, `passLog`, `channels`, `rubato`, `firstClean`, `vyN`), and writes `ItemState.test = { n, clean, sight, fresh, bestBpm, at }` (merge: max per field, latest `at`). It also records the shape key in E0's **`channelSeen`**, so the item's next practice take is never fresh: the test used up its novelty honestly, and `takes` staying 0 cannot fake a first take.
+  2. **Drills.tsx:3358 and :3423** pass `test: true` to `applyTake`. Drills.tsx:3359 and :3424 call `drillEvents(d, m, at, session, n, ch, { test: true })` (events.ts:233, the signature E0 already extends with `ch`). That adds **`RatingEvent.test?: true`** (rating.ts:42).
+  3. **Readers that skip `test` events:**
+     - `earTagsOf`, `subEvidence`, Ear readiness and the cold trials (§3.2, §3A);
+     - `practiceDays` (progress.ts:1587, its `g:` event branch);
+     - streak;
+     - `withRatingGain` / `weekGains` (progress.ts:205, Momentum);
+     - `statsAfterEvents` (statsDays items / byArea);
+     - snapshots;
+     - SPEC-BADGES B01.
+
+     The internal Elo fold may keep them for adaptivity (§2.6), since that is never visible. The level test's Ear answers (lesson results from the Ear level test) carry `test: true` on their events in the same way.
+  4. **`recordDrillNow`** (progress.ts:1045–1068) with a test state writes no `stats.days` entry, no XP (the level test passes `xp = 0` instead of `drillXp(m)`, Drills.tsx:3359, :3424), no counts, no `withDrillGains` and no `takeCounts`. Placement outputs (`placedTier`, start goals) come from the level test's result path, not from takes.
+  5. **Time.** `KINDS` (practiceTime.ts:35) gains `'test'`. The level-test screen sets the clock kind `test`; `bookResult` (storage/practice.ts:251) books `lessonId === 'placement'` as kind `test`. `measuredMsOn` (practiceTime.ts:300) excludes `test`, as it does `tool`.
+  6. **Tests:** SPEC-BADGES B12, plus G8: a level-test `ear-fresh` check writes no Ear skill.
+
+  This replaces v1's A-PM-3 (an aggregate subtraction, which E0 cannot use per take).
+- **A-PM-4 (§2.5).** `LEVEL_WORDS` gains `levelsFamily` ("Levels" / "רמות") and `allAreas` ("Every area" / "כל התחומים"); `first` ("First steps") already exists.
+- **A-PM-5 (§9.3).** "The badge shelf" in the render set = `BadgeShelf`, `BadgeCard` and the records strip.
+- **A-PM-6 (§6.12 ids).** Badge ids are SPEC-BADGES's: `L01:<course>:<area>` (First steps), `L02:<course>:<area>:<n>`, `L03:<course>:<n>`. They replace the placeholder `level:<course>:<area>:<n>` / `courselevel:<course>:<n>`.
+- **A-PM-7 (D5 / §6.12 point 3).** "First skill" badge = SPEC-BADGES L01 "First steps", hidden. It gets a badge card only when it is the session's chosen card (§6.2); otherwise the PM §6.9 SessionEnd line carries it.
 
 ---
 
 ## 11. Owner questions
 
-**None.** The four product questions were decided on 2026-11-29 (O1–O4). Everything else here is a UI or measurement detail decided under memory ui-judgment (D1–D10), or a threshold set by the pacing harness (§7).
+**None.**
+- **R1:** the owner asked for "new skills" (AB §0) and approved AB's L family, which had it, so L01 is restored without a question.
+- **The rest:** UI and measurement details (D1–D13), thresholds from supply (B11) and the harness (§7).
