@@ -24,7 +24,9 @@ import { SIMULATED, tts } from './services';
 import { WebSpeechTranscriber } from '../speech/webspeech';
 import { AREA_WORDS, MIX_WORDS, PLAY_WORDS, matchMany, matchOption, optionsSpoken, saidAny } from '../engine/intakeVoice';
 import { noteLabel } from './Vocal';
-import { intlTag } from '../i18n/translate';
+import { isTranslated } from '../i18n/locales';
+import { translate } from '../i18n/translate';
+import { recognizerTag } from '../engine/speechLocale';
 
 type Step = 'hello' | 'music' | 'singing' | 'theory' | 'reading' | 'plays' | 'goal' | 'naming' | 'rank' | 'leave' | 'motivation' | 'minutes' | 'range' | 'plan';
 const STEPS: Step[] = ['hello', 'music', 'singing', 'theory', 'reading', 'plays', 'goal', 'naming', 'rank', 'leave', 'motivation', 'minutes', 'range', 'plan'];
@@ -157,7 +159,10 @@ export function IntakeScreen({ t, settings, onDone, onSkip }: { t: Strings; sett
       sttRef.current?.abort();
     }
   };
-  const speechLang = intlTag(lang === 'he' ? 'he' : 'en', 'en-US');
+  // Answers are heard in the answer language (Settings); labels are also matched in the screen's translation.
+  const answerLang = settings.inputLang;
+  const speechLang = recognizerTag(answerLang);
+  const said = (l: string) => (isTranslated(settings.locale) && translate(l) !== l ? `${l} ${translate(l)}` : l);
   const clean = (x: string) => x.replace(/[^\p{L}\p{N}\s,.?!'’–:;-]/gu, '').replace(/\s+/g, ' ').trim();
   const track = trackOf({ music: (a.music ?? 0) as Level4, theory: (a.theory ?? 0) as Level4, reading: (a.reading ?? 0) as 0 | 1 | 2 });
   /** What the narrator says on a step, and how an answer is handled (true = understood). */
@@ -165,7 +170,7 @@ export function IntakeScreen({ t, settings, onDone, onSkip }: { t: Strings; sett
     const options = <V,>(question: string, list: { v: V; label: string }[], set: (v: V) => void) => ({
       say: `${question} ${optionsSpoken(list.map((o) => o.label), lang)}`,
       handle: (alts: string[]) => {
-        const k = matchOption(alts, list.map((o) => o.label), lang);
+        const k = matchOption(alts, list.map((o) => said(o.label)), lang, answerLang);
         if (k === null) return false;
         set(list[k].v);
         return true;
@@ -193,7 +198,7 @@ export function IntakeScreen({ t, settings, onDone, onSkip }: { t: Strings; sett
         return {
           say: `${q.playsQ} ${q.voicePlays}`,
           handle: (alts) => {
-            const vocab = Object.fromEntries(Object.entries(PLAY_WORDS[lang]).map(([k, w]) => [k, [...w, q.plays[k]]])) as Record<string, string[]>;
+            const vocab = Object.fromEntries(Object.entries(PLAY_WORDS[lang]).map(([k, w]) => [k, [...w, said(q.plays[k])]])) as Record<string, string[]>;
             const found = matchMany(alts, vocab);
             if (!found.length) return false;
             const list = found.includes('none') && found.length > 1 ? found.filter((k) => k !== 'none') : found;
@@ -211,7 +216,7 @@ export function IntakeScreen({ t, settings, onDone, onSkip }: { t: Strings; sett
               window.setTimeout(() => go(1), 600);
               return true;
             }
-            const vocab = Object.fromEntries(AREAS.map((x) => [x, [...AREA_WORDS[lang][x], q.areas[x]]])) as Record<DomainId, string[]>;
+            const vocab = Object.fromEntries(AREAS.map((x) => [x, [...AREA_WORDS[lang][x], said(q.areas[x])]])) as Record<DomainId, string[]>;
             const found = matchMany(alts, vocab);
             if (!found.length) return false;
             setMixed(false);
@@ -231,7 +236,7 @@ export function IntakeScreen({ t, settings, onDone, onSkip }: { t: Strings; sett
         return {
           say: `${clean(q.planTitle[track])}. ${q.planText[track]} ${q.voicePlan}`,
           handle: (alts) => {
-            const k = matchOption(alts, choices.map((c) => c.label), lang);
+            const k = matchOption(alts, choices.map((c) => said(c.label)), lang, answerLang);
             if (k === null) return false;
             finish(choices[k].v);
             return true;

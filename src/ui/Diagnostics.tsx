@@ -18,7 +18,11 @@ import { Icon } from './icons';
 import { GT } from '../i18n/guitarText';
 import { calibEnabled, calibJson, clearCalib, readCalib, setCalibEnabled } from '../engine/drills/guitarCalib';
 import { APP_VERSION } from '../version';
-import { intlTag } from '../i18n/translate';
+import { LOCALES } from '../i18n/locales';
+import { recognizerTag } from '../engine/speechLocale';
+
+/** Every language spoken answers can be recognised in (engine/speechLocale.ts). */
+const REC_TAGS = LOCALES.map((l) => recognizerTag(l.code));
 
 type Status = 'idle' | 'running' | 'ok' | 'fail';
 interface LogLine {
@@ -40,7 +44,7 @@ export function Diagnostics({ t, settings, onBack }: { t: Strings; settings: Set
   const [lastHz, setLastHz] = useState<number | null>(null);
   const [recStatus, setRecStatus] = useState<Status>('idle');
   const [recErr, setRecErr] = useState<AccessError | null>(null);
-  const [recLang, setRecLang] = useState(intlTag(settings.inputLang === 'he' ? 'he' : 'en', 'en-US'));
+  const [recLang, setRecLang] = useState(recognizerTag(settings.inputLang));
   const [heard, setHeard] = useState<string[]>([]);
   const [log, setLog] = useState<LogLine[]>([]);
   const [audioOk, setAudioOk] = useState<Status>('idle');
@@ -60,7 +64,7 @@ export function Diagnostics({ t, settings, onBack }: { t: Strings; settings: Set
     const Ctor = getRecognitionCtor();
     if (!Ctor?.available) return setLocal({ all: 'API not exposed' });
     add('SpeechRecognition.available({processLocally:true}) …');
-    for (const l of ['he-IL', 'en-US']) {
+    for (const l of REC_TAGS) {
       Ctor.available({ langs: [l], processLocally: true })
         .then((r) => {
           setLocal((m) => ({ ...m, [l]: r }));
@@ -285,8 +289,11 @@ export function Diagnostics({ t, settings, onBack }: { t: Strings; settings: Set
         <h2>4 · {t.stageRecognition}</h2>
         <div className="row">
           <select value={recLang} onChange={(e) => setRecLang(e.target.value)} aria-label="language">
-            <option value="he-IL">he-IL</option>
-            <option value="en-US">en-US</option>
+            {REC_TAGS.map((tag) => (
+              <option key={tag} value={tag}>
+                {tag}
+              </option>
+            ))}
           </select>
           <button className="btn primary" onClick={testRec}>
             {lang === 'he' ? 'בדקו זיהוי — אמרו "חמש"' : 'Test recognition — say “five”'}

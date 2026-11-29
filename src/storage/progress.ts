@@ -5,7 +5,7 @@ import { markDrillDirty } from './drillDirty';
 import { mergeItem, mergeItems } from './drillMerge';
 import { voidMarks } from '../engine/diagnose/void';
 import { activeLocale } from '../i18n/translate';
-import { localeInfo } from '../i18n/locales';
+import { LOCALES, localeInfo, type LocaleCode } from '../i18n/locales';
 import { addGameKeyTakes, isKeyGame, keyTakesOf } from '../engine/gameKeys';
 import { coursesFromProfile, migrateExamCourse, migrateJazzCourse } from '../engine/courses';
 import { placementResults } from '../engine/placement';
@@ -233,7 +233,8 @@ export interface Settings {
   /** The screen's language when it is one of the translated ones (docs/SPEC-I18N.md); uiLang is then 'en' (the text
    *  the translation starts from). Undefined = uiLang. */
   locale?: import('../i18n/locales').LocaleCode;
-  inputLang: 'he' | 'en';
+  /** The language spoken answers are recognised in: any locale (engine/speechLocale.ts). Defaults to the screen's. */
+  inputLang: import('../i18n/locales').LocaleCode;
   outputLang: 'he' | 'en';
   /** Keep the screen on while the app is open (Screen Wake Lock); undefined = on. */
   keepAwake?: boolean;
@@ -598,6 +599,16 @@ export function namingFor(pref: NamingPref, lang: 'he' | 'en'): Naming {
   return localeInfo(activeLocale()).naming === 'solfege' && activeLocale() ? 'solfege' : 'letter';
 }
 
+/** How spoken note names are read in the answer language: the player's choice, else the language's own convention
+ *  (German letters use H for B and B for B♭). Hebrew and English keep namingFor. */
+export function inputNamingFor(pref: NamingPref, input: LocaleCode): Naming | 'german' {
+  if (input === 'he' || input === 'en') return namingFor(pref, input);
+  const own = localeInfo(input).naming;
+  if (pref === 'solfege') return 'solfege';
+  if (pref === 'letter') return own === 'german' ? 'german' : 'letter';
+  return own;
+}
+
 /** The phone's / browser's language: Hebrew when any preferred language is Hebrew (he, or the old code iw), else English. */
 export function browserLang(nav: { languages?: readonly string[]; language?: string } | undefined = typeof navigator !== 'undefined' ? navigator : undefined): 'he' | 'en' {
   const ls = [...(nav?.languages ?? []), nav?.language ?? ''];
@@ -610,7 +621,8 @@ export function migrateSettings(raw: Partial<Settings> | undefined): Settings {
   if (!raw.version || raw.version < 2) {
     return { ...DEFAULT_SETTINGS, mode: raw.mode ?? DEFAULT_SETTINGS.mode, voiceConsent: raw.voiceConsent ?? false, reducedMotion: raw.reducedMotion ?? null };
   }
-  return migrateMidiPref(migrateBassTuning({ ...withCourses({ ...DEFAULT_SETTINGS, ...raw, voices: { ...DEFAULT_SETTINGS.voices, ...(raw.voices ?? {}) } }) }));
+  const s = migrateMidiPref(migrateBassTuning({ ...withCourses({ ...DEFAULT_SETTINGS, ...raw, voices: { ...DEFAULT_SETTINGS.voices, ...(raw.voices ?? {}) } }) }));
+  return LOCALES.some((l) => l.code === s.inputLang) ? s : { ...s, inputLang: DEFAULT_SETTINGS.inputLang };
 }
 
 /** SPEC-INPUT-SOURCE §3.1: the old MIDI on/off becomes the three-way preference once (true → auto, false → mic only,
