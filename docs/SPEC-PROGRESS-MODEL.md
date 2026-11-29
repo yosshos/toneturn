@@ -1,10 +1,10 @@
-# Progress model: one skill scale, effort apart, the Path as a level ladder (v6, 2026-11-29)
+# Progress model: one skill scale, effort apart, the Path as a level ladder (v7, 2026-11-30)
 
-**Status.** v6. It answers review round 5 (docs/REVIEW-PROGRESS-MODEL-round5.md: NOT CLEAN; blockers R1–R6, minor notes m1–m9) with the main session's decisions. Changelogs: §0.7 (v5 → v6), §0.6 (v4 → v5), §0.5 (v3 → v4), §0.4 (v2 → v3). Spec only: no code changed, nothing committed.
+**Status.** v7. It applies the main session's decisions after v6 (`05b7e98b`): the one-year cap (option b, plus c because b alone left cells above 10 %), the time-gate exception, and A-PM-3 / A-PM-9 recopied from SPEC-BADGES v7 (`605a3f6a`). Changelogs: §0.8 (v6 → v7), §0.7 (v5 → v6), §0.6 (v4 → v5), §0.5 (v3 → v4), §0.4 (v2 → v3). Spec only: no code changed, nothing committed.
 
-**Verified against HEAD `0a1a0514`** (no `src`, `supabase` or `public/i18n` change since `9285313b`).
+**Verified against HEAD `05b7e98b`** (no `src`, `supabase` or `public/i18n` change since `9285313b`).
 - No `src/` or `supabase/` file has changed since `9285313b` (checked with `git diff --stat` at each round), so every earlier citation that a review did not flag still resolves.
-- **Aligned versions:** DA **v10** (being written now with this spec's round rules: an abandoned round resumes, a losing abandonment is a fail, the overrun comes from the segments; **DA v10, not v9, is the aligned version**: committed DA v9 `afdb6cb3` still has the void rule at :317 and F-funding at :316). TV **v13** (`273d3a15`). SPEC-BADGES **v4** (`273d3a15`); its §10 amendments A-PM-1 … A-PM-9 are absorbed word for word (A-PM-3 in §3A.8 and phase E0; the rest in §13 A-BADGES).
+- **Aligned versions:** DA **v10** (being written with this spec's round rules; **DA v10, not v9, is the aligned version**: committed DA v9 `afdb6cb3` still has the void rule at :317 and F-funding at :316). TV **v17** (`b168425c`). SPEC-BADGES **v7** (`605a3f6a`); its §10 amendments A-PM-1 … A-PM-9 are absorbed word for word (A-PM-3 in §3A.8 and phase E0; the rest in §13 A-BADGES). The coordinator's working-tree changes to cloud.ts, version.ts and package.json (keyset paging of the results download on `(completed_at, session_id)`) are not part of this spec; SPEC-BADGES D17's paged download is the reader PM relies on.
 - Round 2's m1 drift is corrected.
 - Every `file:line` comes with its symbol or the quoted text.
 - **The full inventory is in this document** (§8 and Appendix S). Nothing points to git history or a scratchpad (R11).
@@ -23,10 +23,10 @@
 | 8 | Board: what leaves |
 
 **Inputs.**
-- SPEC-HOLISTIC-2 v20 (H2); SPEC-SKILL-MAP v7 (SM); SPEC-DAILY-ALLOCATION v10 (DA); SPEC-TEACHER-VIEW v13 (TV); SPEC-EAR-INTELLIGENCE v2 (EI).
+- SPEC-HOLISTIC-2 v20 (H2); SPEC-SKILL-MAP v7 (SM); SPEC-DAILY-ALLOCATION v10 (DA); SPEC-TEACHER-VIEW v17 (TV); SPEC-EAR-INTELLIGENCE v2 (EI).
 - docs/RESEARCH-TOP-TIERS.md v13 (RT); docs/ANALYSIS-PATH-ROLE.md A+; docs/ANALYSIS-EAR-COURSE-OVERLAP.md (EO), model A.
 - docs/AUDIT-FRESH-ITEMS.md R1–R5 and B.4 (AF); docs/research/AUDIT-6-LEVELS-EAR-JAZZ-VOICE.md (A6).
-- docs/ANALYSIS-BADGES.md and **docs/SPEC-BADGES.md v4** (`273d3a15`; owner approved its 4 recommendations; its §10 amendments A-PM-1 … A-PM-9 are absorbed here).
+- docs/ANALYSIS-BADGES.md and **docs/SPEC-BADGES.md v7** (`605a3f6a`; owner approved its 4 recommendations; its §10 amendments A-PM-1 … A-PM-9 are absorbed here).
 - The live-DB census from review rounds 1 and 2.
 
 ---
@@ -114,6 +114,15 @@ These were checked and found sound in round 2:
 | m17 | `EAR_TIER` duplicate ids resolved | §3.4 |
 | m18 | Seeded copy per source | §3A.4 |
 | m19 | A course rise to Level 0 is silent | §2.8 |
+
+### 0.8 Changelog v6 → v7 (main-session decisions after v6)
+
+| Item | Change | Where |
+|---|---|---|
+| One-year figure | Option **(b)**: at most **4 rounds per (area, tier) in any 365 days**. With (b) alone, 360-day cells were still above 10 % (3 days a week: 10.5–11.3 %), so **(c) applies as well**: `n_eff` is capped at the Kish size of the recency weights (≈ 29). Re-simulated with `gate10`, 40 000 learners per cell. **360 days: 3.4–8.9 %** (the gate is now < 10 % at 360 days). **90 days: 0.3–3.3 %** over 108 cells. **q 0.75 time gate:** median ≤ 30 days for the honest policies. P(ever ready) is 13–54 % at 90 days. v6's owner question Q1 is removed (a measurement-integrity choice) | §3.2, §3.3, §14 |
+| Time gate | Defined on the honest policies, accepted. The **known, reported exception** is random interruptions at 3 days a week, 5 a day, half two-choice: median 32 days, because with two-choice items excluded there are only 2.5 counted trials a session | §3.3 |
+| A-PM-3, A-PM-9 | **Recopied word for word from SPEC-BADGES v7** (`605a3f6a`). This brings in steps 0–9 with 0b, 4b, 8b and 9b: test ids `testSessionId(course, complete, ts)` with the strict `\d{1,16}` regex and `regexp_match`; `onTestEnd` from unmount; legacy rows (a `placement` row counts for `ear`); `streakDays`. v6's step 10 and the `testRun` recovery are dropped, as in BADGES v7. The §3A.1 pointer row, phase E0 and A-BADGES were checked against it | §3A.1, §3A.8, §11 E0, §13 |
+| Cross-references | TV **v17** (`b168425c`): `PROGRESS_FIELD_CLASS` (TV:112) classifies PM's new fields (§10.1); TV v16–v17 fixed the `{l?, u?, a}` shape and the Ear hint row, so those flags are closed. `toneturn_badge_facts` and `challengeMonth` belong to SPEC-BADGES; PM writes to neither | header, §10.1, §10.3, A-TV |
 
 ### 0.7 Changelog v5 → v6 (review round 5; main-session decisions)
 
@@ -449,12 +458,13 @@ export interface AreaRec { l?: number; i?: number; p?: number; v?: 1; u?: string
    - recency weight `r_a = 0.5^(a / 10)` (half-life 10 trials);
    - `p̂ = clamp(Σ r_a · v_a · q_a / Σ r_a · v_a, 0, 1)` (**the guess correction is applied to the average; only p̂ is floored**);
    - **weighted** count `n = Σ v_a` (not the raw count), `m_d = n / distinct days`, `deff = max(1, 1 + (m_d − 1) · 0.15)`, `n_eff = n / deff`;
+   - **cap (v7):** `n_eff ← min(n_eff, (Σ r_a v_a)² / Σ (r_a v_a)²)`, the Kish size of the recency weights;
    - posterior `Beta(1 + p̂ · n_eff, 1 + (1 − p̂) · n_eff)`;
    - **ready when P(q ≥ 0.65) ≥ 0.9, with n ≥ 20 (weighted) on ≥ 3 distinct days.**
 
    **How this differs from H2 §1.6 (amendment A-H2-7):** H2 §1.6 applies the raw-count design effect to the recency-**discounted** counts; Ear uses a recency-weighted p̂ with n_eff from the **weighted raw** counts. Reason: the discounted record caps near 15 effective trials, so H2's reading would demand q ≈ 0.9 and fail the §3.3 time gate, while this reading meets both gates (§3.3 harness).
 
-   **The honest picture (m13, m7):** readiness is a weak filter, and this is its mechanism: `n_eff` comes from the weighted *raw* count, which keeps growing with practice, while p̂ is a recency-weighted mean whose effective size is only (Σr)² / Σr² ≈ 29 trials (half-life 10). So a long record makes the posterior tight around a noisy p̂, and p̂ crosses 0.65 by chance. Down-weighting trials shrinks p̂'s effective size further without loosening the posterior, which is why lower two-choice weights made it worse. In the v6 harness a q 0.5 learner becomes ready at least once ****24–99 %** (3 days a week 24–73 %; 5 days 46–94 %; 7 days 63–99 %)** of the time. **The round is the real filter**: α₁ = 0.05 on a first round, halving on every later round at that tier for life (§3.3), and abandonment can never erase or win a round.
+   **The honest picture (m13, m7):** readiness is a weak filter, and this is its mechanism: `n_eff` comes from the weighted *raw* count, which keeps growing with practice, while p̂ is a recency-weighted mean whose effective size is only (Σr)² / Σr² ≈ 29 trials (half-life 10). So a long record makes the posterior tight around a noisy p̂, and p̂ crosses 0.65 by chance. Down-weighting trials shrinks p̂'s effective size further without loosening the posterior, which is why lower two-choice weights made it worse. In the v7 harness a q 0.5 learner becomes ready at least once in 13–54 % within 90 days (3 days a week 13–28 %; 7 days 29–54 %) and 57–94 % within 360 days of cases. **The round is the real filter**: α₁ = 0.05 on a first round, halving on every later round at that tier for life, **at most 4 rounds per (area, tier) in any 365 days** (§3.3), and abandonment can never erase or win a round. **`n_eff` is capped at p̂'s own effective size (v7):** `n_eff = min(n / deff, (Σ r_a v_a)² / Σ (r_a v_a)²)` (≈ 29 for a full record), so the posterior is never tighter than the estimate it is centred on; this removes the mechanism above.
 4. **After a failed round at t:** only trials **newer than that round** count toward re-readiness at t (≥ 20 on ≥ 3 days, condition 3 again), and **≥ 3 days** must pass since the round (R4).
 
 ### 3.3 The promotion round (sequential; R4)
@@ -466,7 +476,7 @@ export interface AreaRec { l?: number; i?: number; p?: number; v?: 1; u?: string
 | Time model (one model, = DA v10) | 9 s mean per quick item, **each item capped at 11 s of answer time** (DA's 8–11 s), plus a 20 s brief. From the item-count distribution below (α₁ 0.05): **mean ≈ 2.7 min (4-choice, q 0.5) to 3.8 min (3-choice, q 0.7–0.75); p90 ≈ 4.8 min (30 items) for cells at q ≥ 0.5; max ≈ 5.8 min (30 items at 11 s)**, which the copy's "at most about 6" covers. DA plans the block at 3 minutes and runs it to its decision |
 | Decision (SPRT) | Per item, with guess rate g = 1/k (open answers g = 0, correct = aligned score ≥ 0.8): p₀ = g + (1 − g)·0.5 and p₁ = g + (1 − g)·0.75. The log-likelihood ratio is summed. **Pass** when it reaches ln((1 − β)/α_k), **fail** when it reaches ln(β/(1 − α_k)), with **α₁ = 0.05** (R1; halving per lifetime round, next row) and β = 0.25. No decision before **10** items; a round played to **30** passes when the ratio ≥ ½·ln((1 − β)/α_k), else fails |
 | Simulated (40 000 runs per cell, first round, α₁ 0.05) | **4-choice:** q 0.4 → 0.8 %, 13.1 items · q 0.5 → **4.7 %**, 16.2 · q 0.6 → 18.5 %, 20.0 · q 0.7 → 49.9 %, 21.9 · q 0.75 → **69.4 %**, 21.4 · q 0.8 → 85.5 %, 19.7. **3-choice:** q 0.4 → 0.9 % · q 0.5 → 4.3 %, 16.8 · q 0.7 → 44.5 % · q 0.75 → 62.9 %, 23.1. **5-choice:** q 0.4 → 0.9 % · q 0.5 → 5.6 %, 15.5 · q 0.7 → 56.8 % · q 0.75 → 76.1 %, 20.5. **p90 of items = 30 for every cell at q ≥ 0.5** (q 0.4: 19–25); **2–41 % of rounds** reach item 30 (2.4 % at 5-choice q 0.4, up to 40.6 % at 3-choice q 0.7). A q 0.75 learner who fails a round passes a later one: the time gate below counts that. Open answers (g = 0) are simulated in the harness before ship |
-| First round and retries (v6, R1) | The k-th round at the same (area, tier) **over the learner's lifetime** (no window, no reset) uses **α_k = 0.05 · 0.5^(k − 1)** (0.05, 0.025, 0.0125 …), β unchanged. Every round counts toward k: passed, failed, abandoned-then-failed and **closed** rounds (Abandoned row). Stored as `n` in `ax:ear:log:round` (union of round ids, so k = the count of ids for that area and tier). Harness: at a true q 0.5, P(promoted in 90 days) ≤ 9.45 % in all 108 cells (§3.3 gate) |
+| First round, retries and the yearly cap (v6, v7) | The k-th round at the same (area, tier) **over the learner's lifetime** (no window, no reset) uses **α_k = 0.05 · 0.5^(k − 1)** (0.05, 0.025, 0.0125 …), β unchanged. Every round counts toward k: passed, failed, abandoned-then-failed and **closed** rounds (Abandoned row). **At most 4 rounds per (area, tier) start in any 365 days (v7, option b)**; a ready learner past the cap is offered the next round when the oldest of the four is 365 days old, and the row reads as a fail does ("a short check comes back after more practice"). Stored in `ax:ear:log:round` (union of round ids `ear:<area>:<t>:<localDay>`; k and the 365-day count are counted from them). Harness: at a true q 0.5, P(promoted in 90 days) ≤ 3.3 % in all 108 cells, and ≤ 8.9 % in 360 days (§3.3 gate) |
 | At 30 items | Only a round that **reaches item 30 in play** is decided by truncation: pass when the LLR ≥ ½ · ln((1 − β)/α_k), else a fail (§3.2 condition 4 applies). A closed or abandoned round is never truncated |
 | Abandoned (R1, R2) | Left before deciding (back, app closed, a call). **The round keeps its LLR and its answered items** and **resumes** at the next Ear session with room, with fresh items, continuing the same SPRT. It counts as a **fail** (cooldown and fresh readiness, §3.2 condition 4) when: (a) it is abandoned **while losing**, i.e. with ≥ 5 answered items and LLR < 0; or (b) a **resumed** round is abandoned again. **A round left open for more than 7 days closes without a pass (R2)**: it never reaches the truncation rule, it counts as a round for α_k, it is a fail (cooldown, fresh readiness) if its LLR < 0, and otherwise it is simply re-offered later as a new round at α_(k+1). So quitting while ahead and staying away can never pass. Its answers do not count toward readiness (§3.2) |
 | Pass | Level t and every level below it |
@@ -479,13 +489,13 @@ export interface AreaRec { l?: number; i?: number; p?: number; v?: 1; u?: string
 
 **Harness targets (phase E, ship gates):**
 - **per round, per answer kind** (m6): the simulated rates above for k = 3, 4 and 5, ± 2 points each, and for open answers (g = 0) the same SPRT simulated in the harness before ship;
-- **cumulative (v6, R1):** false promotion at a true q of 0.5 **< 10 % within 90 days, at 3, 5 and 7 days a week**, at 5, 10 and 20 trials a day, for the pure, two-choice-heavy (half the trials two-choice, excluded from readiness) and carry-over-heavy (half at weight 0.5) mixes, and for **four learner policies**: never quits; quits when losing (leaves at item ≥ 6 once LLR ≤ 0.6 · ln(β/(1 − α))); random interruptions (3 % per item); and **ahead and away** (leaves a first round as soon as LLR ≥ ½ · ln((1 − β)/α) before item 10, then no Ear for 8 days; R2). Retries count over a lifetime. **v6 harness (`gate9`, 40 000 learners per cell, 108 cells):** **P(promoted) at q 0.5: 3 days a week 0.5–4.2 %; 5 days a week 1.1–7.2 %; 7 days a week 1.8–9.45 %.** The worst cell is 7 days a week, 20 trials a day, carry-over-heavy, never quitting: **9.45 % ± 0.29** (95 % upper bound 9.74 %). By policy, the maximum is: never quits 9.45 %; quits when losing 8.0 %; random calls 7.8 %; ahead and away 5.8 %. **Quitting never raises the rate**.
-- **one year (reported, owner-visible):** **over 360 days the rate is 9.1–14.9 %** (3 days a week 9.1–12.1 %; 5 days 11.9–14.1 %; 7 days 13.4–14.9 %; never quitting, 10 and 20 trials a day, pure and two-choice mixes). The lifetime halving slows the growth but does not stop it, so **one year is above 10 %. The owner sees this figure** (§14).
-- **report P(ever ready)** beside P(promoted) for every cell (m13): **24–99 %** (3 days a week 24–73 %; 5 days 46–94 %; 7 days 63–99 %).
-- **time gate:** median time to a level at q 0.75 ≤ 30 days in every 90-day cell **of the honest policies** (never quits, quits when losing), at 3, 5 and 7 days a week; the interruption and ahead-and-away cells are reported beside them. v6: **the time gate holds for the honest policies: never quits, median day 5–28; quits when losing, 5–30.** With random interruptions it holds in every cell but one: 3 days a week, 5 trials a day, half two-choice (2.5 counted trials a session), where the median is **32 days** (P(promoted) 85.8 %). **Ahead-and-away** cells are reported but not gated, because each of those quits builds in an 8-day absence: their medians are 13–42 days. P(promoted in 90 days) at q 0.75 is 0.80–1.00 across all 108 cells and ≥ 0.92 for never-quits.
+- **cumulative (v6, R1):** false promotion at a true q of 0.5 **< 10 % within 90 days, at 3, 5 and 7 days a week**, at 5, 10 and 20 trials a day, for the pure, two-choice-heavy (half the trials two-choice, excluded from readiness) and carry-over-heavy (half at weight 0.5) mixes, and for **four learner policies**: never quits; quits when losing (leaves at item ≥ 6 once LLR ≤ 0.6 · ln(β/(1 − α))); random interruptions (3 % per item); and **ahead and away** (leaves a first round as soon as LLR ≥ ½ · ln((1 − β)/α) before item 10, then no Ear for 8 days; R2). Retries count over a lifetime; at most 4 rounds per 365 days; `n_eff` capped. **v7 harness (`gate10`, 40 000 learners per cell, 108 cells):** **P(promoted) at q 0.5 within 90 days: 3 days a week 0.3–1.4 %; 5 days 0.5–2.4 %; 7 days 0.7–3.3 %.** The worst cell is 7 days a week, 20 a day, carry-over-heavy, never quitting: **3.28 % ± 0.17**. By policy, the maximum is 3.3 % for never quits, 3.0 % for quits when losing, 2.7 % for random calls and 1.6 % for ahead-and-away; **quitting never raises it**. Without the caps (v6) the same matrix peaked at 9.45 %.
+- **one year (v7 gate):** false promotion at q 0.5 **< 10 % within 360 days** in every cell (3, 5 and 7 days a week; 10 and 20 trials a day; pure and two-choice mixes; never quitting). **v7: 3.4–8.9 %** (3 days a week 3.4–4.8 %; 5 days 5.5–7.2 %; 7 days 6.9–8.9 %; worst: 7 days a week, 20 a day, pure, 8.92 % ± 0.28). The 4-round cap alone (option b) still left cells above 10 % (3 days a week: 10.5–11.3 %), so the `n_eff` cap (option c) applies too. Before both caps, v6 was 9.1–14.9 %
+- **report P(ever ready)** beside P(promoted) for every cell (m13): 13–54 % within 90 days (3 days a week 13–28 %; 7 days 29–54 %) and 57–94 % within 360 days.
+- **time gate:** median time to a level at q 0.75 ≤ 30 days in every 90-day cell **of the honest policies** (never quits, quits when losing), at 3, 5 and 7 days a week. v7: **never quits: median day 5–28, P(promoted in 90 days) ≥ 0.895; quits when losing: median day 5–30.** The `n_eff` cap makes a real learner wait a little longer; the gate still holds. **Known, reported exception:** random interruptions at 3 days a week, 5 trials a day, half two-choice: median 32 (P(promoted) 0.83) days. **Reason:** once two-choice items are excluded, that learner has only 2.5 counted trials a session, so readiness (n ≥ 20 on ≥ 3 days) takes about three weeks before the first round, and an interrupted round adds a session. Ahead-and-away cells are reported, not gated (each quit builds in an 8-day absence): median days 12–39.
 - **precision (m8):** 40 000 learners give ± 0.3 points at 95 % near 10 %. (v5's 600 learners were ± 2.4 points at 95 %; its "± 1.2" was one standard error.)
 
-If a gate fails, α₁ drops to 0.04 (the lifetime halving stays) and the harness re-runs; no trial weight is lowered as a fix, since that raises false readiness (§3.2). Script: `measure/ear-gate.py` is written in phase E from the v6 scratch model `gate9` (incremental recency sums, continued-fraction Beta tail; 3 / 5 / 7 days a week; the four policies; the three mixes; 90 and 360 days), and its full matrix is the ship gate.
+If a gate fails, α₁ drops to 0.04 (the lifetime halving stays) and the harness re-runs; no trial weight is lowered as a fix, since that raises false readiness (§3.2). Script: `measure/ear-gate.py` is written in phase E from the v7 scratch model `gate10` (incremental recency sums, the 4-per-365-days cap, the `n_eff` cap, continued-fraction Beta tail; 3 / 5 / 7 days a week; the four policies; the three mixes; 90 and 360 days), and its full matrix (90 and 360 days) is the ship gate.
 
 ### 3.4 Content per tier, and grouping (R5)
 
@@ -615,7 +625,7 @@ Improvisation starts at Level 1. `call-response` 1, 2 and 3 are three exercises 
 | **Novelty = the note-shape fingerprint (AF "Shape"; R3).** The shape key is **not** the item id: many generators seed their material by key (`genKeysEar`, generate.ts:3581, `rng(\`k-ear:${s.kind}:${key}:${op}\`)`; `g-ear` guitarEar.ts:114, :150; `b-ear` bassEar.ts:66; `b-read` bass.ts:1849, :2329; `b-posread` bass.ts:2518; `b-time` synco16 bass.ts:754; 27 `rng(\`…\`)` generators in src/engine/drills), so a new key there is a **new melody**, not a transposition. **`shapeKeyOf(drill)`** (novelty.ts) = `family:level:` + a hash of the sounded material, computed from the generated drill at take time, as AUDIT-FRESH-ITEMS fingerprints it: every event of `drill.notes` (or `drill.listen.notes` for by-ear items) as (pitch − the lowest pitch, onset beat, duration), rounded to 1/24 beat, sorted; drum voices keep their GM note (they are not transposed). **Transposed items collapse to one key; key-seeded random items stay distinct.** No seed and no generator change are needed. **In the copied A-PM-3 text (§3A.8), "shape key" means this fingerprint.** `channelSeen` (fingerprint → last day, union) is stored in `ax:<course>:seen:<family>` rows, sharded by family (SM §4.8) | novelty.ts |
 | **`READ_FAMILIES`** (channel.ts:17) gains `d-notation`, and `d-indep` items with `show: 'staff'` (row 4) | channel.ts |
 | **`time-fresh`, decided per item (R3):** the **onset fingerprint** = the same hash over (onset beat, duration) of the notes the learner **plays**, pitch dropped (drum voice kept). A take of a time family (row 6) is `time-fresh` when its onset fingerprint is not yet in `channelSeen` and no demo or listen-first preceded it. Which families qualify follows from the code, item by item: **`k-rhythm`** varies the played rhythm per item, so it earns `time-fresh`; **`b-time`** earns it only on its key-seeded rhythm levels (synco16, bass.ts:754), not on levels 4–7 that vary only the click; **`d-time`** 1–9 vary the click, not the played rhythm, so their onset fingerprints repeat and they never earn it. No family list is kept: the fingerprint decides | channel.ts, novelty.ts |
-| **Level tests are not practice (SPEC-BADGES A-PM-3; R8).** The canonical text is §3A.8, word for word. In short: a `test` result kind; `TakeOpts.test` / `RatingEvent.test`; `App.take()` books nothing; one `testResult` row; ledger kind `test`; `channelSeen` written; `practiceEvents()` the only event reader (guard B13 / G-EV) | §3A.8 |
+| **Level tests are not practice (SPEC-BADGES v7 A-PM-3).** The canonical text is §3A.8, word for word (steps 0–9 with 0b, 4b, 8b and 9b). In short: a `test` result kind; test session ids `test-<course>-<c|a>-<ts>` built by `testSessionId(course, complete, ts)` and parsed by `testOf` / `toneturn_test_of` (one strict `\d{1,16}` regex, SQL `regexp_match`); legacy unparsed rows count as complete, and a legacy `placement` row counts for `ear`; `TakeOpts.test` / `RatingEvent.test`; `App.take()` books nothing; `onTestEnd` once, from unmount; ledger kind `test`; `practiceEvents()` (B13) and `practiceResults()` (B14) the only readers; the shared `streakDays`. v6's step 10 (run recovery) is dropped in v7 | §3A.8 |
 | **Voice events (row 3):** the event builders in Vocal.tsx:1144–1150 (and the memory items after :1150) write `ch`: `ear-fresh` for a sung item heard first whose melody is fresh (a note-shape fingerprint not yet in `channelSeen`, or a fixed melody on first exposure), `page-sight` for a first-sight `v-sight` / `v-quick` item, otherwise `ear-known` / `page-known`. Their Ear skills (`sight`, melody skills) follow §3A.2 row 3, so known sung repeats stop feeding Ear | ui/Vocal.tsx |
 | `defaultChannel` (channel.ts:24–33) is rewritten. Returns `played` for derivable families (AF R1). Returns `ear-fresh` / `page-sight` **only** when the item's **note-shape fingerprint** is not in `channelSeen` (first exposure), no demo or listen-first preceded it (R5), and for fixed melodies on first exposure only (R3c); fixed charts become fresh again after ≥ 60 days (R3d). Otherwise `ear-known` / `page-known`. **A true transposition has the same fingerprint, so it is `ear-known`; a key-seeded new melody has a new one, so it is fresh** | channel.ts |
 | `takeChannel` (channelPlan.ts:136); hear-and-continue → `played` (repMelody.ts:99, keyIndex.ts:464); lick by ear (LickTrainer.tsx:190); chart comp (Charts.tsx:551); counts, XP and stretch only for novel takes (channelPlan.ts:190–233, App.tsx:2109, :2150–2152, stretch.ts:104); snapshot minutes (snapshot.ts:264); coach demo → `-known` (Drills.tsx:2208) | as listed (AF B.4 rows) |
@@ -717,14 +727,14 @@ The audit completes the list to about 20, each entry with a reviewer and date (E
 
 ---
 
-### 3A.8 Level tests are not practice (SPEC-BADGES v4 A-PM-3, word for word; phase E0)
+### 3A.8 Level tests are not practice (SPEC-BADGES v7 A-PM-3, word for word; phase E0)
 
-This is the canonical cross-spec text, copied from SPEC-BADGES v4 (`273d3a15`) §10. Its preamble there: Canonical text, for PM §3A.8 and phase E0. **PM v5 and SPEC-TEACHER-VIEW copy it word for word**: TV §4.2 takes steps 0, 0b, 5 and 6; PM takes all of it. It is a bug fix and ships with E0, which already rewrites `defaultChannel` and extends `drillEvents` at the level-test call sites. It is a **superset of TV v12's client list** (`practiceDays`, `addSessionStats`, the five-answer `markPracticeDay`, `sessionsSince`, `resultMinutes`, `bookDrillTake`, the `xpCounted` tail, `KINDS`). It replaces v3's A-PM-3 and PM v5's §3A.8 text, including that text's v2 phrase "`bookResult` books `lessonId === 'placement'` as `test`".
+This is the canonical cross-spec text, copied from SPEC-BADGES v7 (`605a3f6a`) §10. Its preamble there: Canonical text (v7), for PM §3A.8 and phase E0. **PM copies all of it word for word; TV copies steps 0, 0b, 5 and 6 and the `streakDays` definition** (one list), with TV v17 canonical for `openTakeXp`, the field map and the fixture names. It is a bug fix and ships with E0, which already rewrites `defaultChannel` and extends `drillEvents` at the level-test call sites. It is a **superset of TV v17's client list** (`streakDays` replacing `practiceDays`, `addSessionStats`, the five-answer `markPracticeDay`, `sessionsSince`, `resultMinutes`, `bookDrillTake`, the `xpCounted` tail, `KINDS`, `onTestEnd`, `complete`, `openTakeXp`, `toneturn_friends.lessons_done`), and its test ids follow the TV round-15 ruling (`test-<course>-<c|a>-<ts>`, strict regex). It replaces v6's A-PM-3 (v7 drops v6's step 10 and the `testRun` recovery, D19) and PM v6's §3A.8 text.
 
 **0. The `test` result kind (client and server).**
 - `resultKind(sessionId, lessonId)` (TV engine/resultKind.ts) and its SQL twin `toneturn_result_kind(p_session, p_lesson)` return **`test`** for the lessons **`placement`** (the Ear level test, Find my level) and **`technique-test`** (the instrument level test). This set is closed: these are the only level-test result ids on HEAD (courseStart.ts:207 `levelTested`; App.tsx:5078; Lesson.tsx:226–228 for `placement`). A future level test adds its id here first. The voice level test writes no row (step 5).
 - The rule is matched **after `reward` and before every other kind**, so a level test is never `technique`, `ear` or `games`, whatever its session id.
-- **A `test` row gives:** no practice day and no streak day (client `practiceDays` and the server streak alike), no session (`sessionsSince`, courseStart.ts:197), no `addSessionStats` (progress.ts:1568–1578), no measured minutes, no XP. Its ledger kind is `test`.
+- **A `test` row gives:** no practice day and no streak day (client `streakDays` and the server streak alike), no session (`sessionsSince`, courseStart.ts:197), no `addSessionStats` (progress.ts:1568–1578), no measured minutes, no XP. Its ledger kind is `test`.
 - It still counts for `levelTested` (courseStart.ts:207) and for the level-test result screens.
 - `tv-kind-parity-sql` enumerates `placement` and `technique-test` and expects `test` for both.
 
@@ -766,18 +776,42 @@ This is the canonical cross-spec text, copied from SPEC-BADGES v4 (`273d3a15`) �
 
 It calls only `store.recordDrill(st, evs, 0, m, { test: true })`. The flag reaches App through `onTake`'s `m.test`, which the level test sets in Drills.tsx.
 
-**4. `recordDrillNow`** (progress.ts:1047–1068) with a test state writes no `stats.days`, no XP, no counts, no `withDrillGains` and no `takeCounts`. **`bookDrillTake(state, prev, verdict, test)`** (storage/practice.ts:230–239) books ledger kind **`test`** and **does not add the lap to the module `run`** (:237–238). So the next technique row's `durationMs`, which is `takeRun()` + tail (:261–267), never holds test minutes. Placement outputs (`placedTier`, start goals) come from the level test's own result path (Drills.tsx:700–704 `summary` → `drillStart`), not from takes.
+**4. `recordDrillNow`** (progress.ts:1047–1068) with a test state:
+- adds the test events to `ratingEvents` (`withEvents`, :1065) for the internal Elo fold only;
+- **skips `statsAfterEvents`** (:1066), so `addItems` (stats.ts:316–326) puts nothing into `statsDays[day].byArea`, and `statsHours`, `records` and the peaks (`addLevels`) do not move;
+- **skips `snapshot`** (:1067);
+- writes no `stats.days`, no XP, no counts, no `withDrillGains`, no `takeCounts` and no `badgeFacts` `chal:*` entry.
+
+So monthly challenges (ranks.ts:385–409), `statsHours`, records and snapshots never move from a test. **`bookDrillTake(state, prev, verdict, test)`** (storage/practice.ts:230–239) books ledger kind **`test`** and **does not add the lap to the module `run`** (:237–238). So the next technique row's `durationMs`, which is `takeRun()` + tail (:261–267), never holds test minutes. Placement outputs (`placedTier`, start goals) come from the level test's own result path (Drills.tsx:700–704 `summary` → `drillStart`), not from takes.
 
 **4b. The five-answer practice day.** Lesson `onStep` (App.tsx:4281–4283) does **not** call `store.markPracticeDay()` when the lesson is `placement`. `markPracticeDay` (progress.ts:1343–1352) would otherwise add a `stats.days` day from Find my level.
 
 **5. The writers, one per test.**
-- **Instrument test:** a new Drills → App callback **`onTestEnd({ takes, clean })`**. `TechLevelTest` calls it from its `onDone` (Drills.tsx:701–704) and from the test's header back (Drills.tsx:687), in both modes (`startTest` and the hub).
-  - App writes the row at once through a new `testResult(course, takes, clean)`: lesson `technique-test`, `xp` 0, no `durationMs`, `total = min(takes, 50)` and `firstTry` scaled to it, because the server CHECK is `total` 1..50 (TV §4.3). **A test with 0 takes writes no row.**
-  - `onTestDone` (App.tsx:5078) and `onBack` (App.tsx:5053–5055) never write a test row. `onBack` writes the ordinary `techResult('technique')` for any practice takes after the test, and only for them (step 3 keeps test takes out of the tally).
-- **Ear test (Find my level):** the Lesson path stays the writer (Lesson.tsx:226–228 → `resultFromSession` progress.ts:789 → `recordCompletion`), so its `items` and the `place:<skill>` `set` items (progress.ts:852–856) keep seeding ratings and unlocks. For kind `test`:
-  - `resultFromSession` sets `xp: 0` (SPEC-BADGES D18);
+- **Test ids** (binding on BADGES and TV; TV round-15 ruling). The server row has no `complete` column, and the row's `course` is local-only (sync.ts:11–24; cloud.ts `toRow` / `fromRow`). So every level-test row's session id carries both: **`test-<course>-<c|a>-<ts>`**, where `c` = complete and `a` = abandoned.
+  - **Parser:** `testOf(sessionId): { course: CourseId; complete: boolean } | null` (engine/resultKind.ts, beside `resultKind`). It uses the **strict regex** `^test-(keys|guitar|bass|drums|voice|ear)-(c|a)-\d{1,16}$`.
+  - **SQL twin:** `toneturn_test_of(p_session) returns table(course text, complete boolean)`, immutable and internal, using the same regex through `regexp_match(p_session, '^test-(keys|guitar|bass|drums|voice|ear)-(c|a)-\d{1,16}$')`, never `split_part`. TV's `tests[*].{day, course, complete}` reads it.
+  - **Parity test:** **`tv-test-session-parity`** runs both over the same ids, including malformed ones (`test-jazz-c-1`, `test-keys-x-1`, `test-keys-c-`, `tech-1`), which return null on both sides.
+  - **One builder:** `testSessionId(course, complete, ts = Date.now())`. Every level-test writer uses it.
+  - **`levelTested(c, history, drillStartFamilies)`** (courseStart.ts:206–210) becomes:
+    - **for rows:** true iff some row has `testOf(h.sessionId)` with `course === c` and `complete`. **Legacy rows** (lesson `placement` or `technique-test` whose id does not parse) **count as complete**: an unparsed `placement` row **always counts for course `ear`**, and an unparsed `technique-test` row uses `h.course` on the device that holds it (legacy only; TV v17). No other row field is read;
+    - **its `drillStart` branch stays** (courseStart.ts:208–209);
+    - **voice:** `DRILL_PREFIX` (courseStart.ts:154) gains `voice: (f) => f.startsWith('v-')`. The completion flag already exists: VoiceLevelTest's `onDone` writes `settings.drillStart` entries for its `v-*` families (Vocal.tsx:450), synced settings, and only a finished test calls `onDone`. Only that `DRILL_PREFIX` entry has to be added.
+  - `sessionsSince` (courseStart.ts:197) skips every row whose kind is `test`.
+- **Instrument test.** `TechLevelTest` (Drills.tsx) **owns the counts and calls `onTestEnd(complete, { takes, clean })` exactly once, from its unmount cleanup**:
+  - `complete` is true when its `onDone` (Drills.tsx:702–705) ran before the unmount, else false;
+  - with `takes = 0` it calls nothing.
+
+  So navigation (menu, bottom bar, Android back on the hash route), the header back (Drills.tsx:688, which **only navigates** now) and a finished test all end the same way.
+  - **`complete` means Done was pressed on the summary** (Drills.tsx:3404 → `onDone`). Leaving from the summary screen without Done writes an `a` row and drops the summary's starts, which is HEAD's `drillStart` behaviour. A UI choice, kept.
+  - **Reload or close** gives no unmount, so it writes **no row** and the course keeps offering the test (D19). There is no `toneturn.testRun`.
+  - App writes the row at once through **`testResult(course, takes, clean, complete)`**: lesson `technique-test`, id `testSessionId(course, complete)`, `xp` 0, no `durationMs`, `total = min(takes, 50)` and `firstTry` scaled to it (server CHECK `total` 1..50, TV §4.3). **0 takes, no row.**
+  - `onTestDone` (App.tsx:5078) and `onBack` (App.tsx:5053–5055) never write a test row. `onBack` writes `techResult` only for practice takes after the test (step 3 keeps test takes out of the tally).
+- **Ear test (Find my level).** The named writer is the Lesson path (Lesson.tsx:226–228 → `resultFromSession` progress.ts:789 → `recordCompletion`). **Its course is always the constant `ear`**: the Lesson's `sessionId` for `placement` is `testSessionId('ear', true)`, whatever the active course. `jazz` is not a course id (courses.ts:9).
+  - A Find my level left before its end writes no row today (the Lesson records only on finish), so the Ear test has no `a` id.
+  - `resultFromSession` sets `xp: 0` (SPEC-BADGES D18).
   - **`bookResult`** (storage/practice.ts:251–274) books the lap under ledger kind `test` and returns the row **without `durationMs`**.
-- **Voice level test** (VoiceLevelTest.tsx): it writes no row and calls no `recordVocal` (Vocal.tsx:838, VoiceTimed.tsx:114). Only its time is handled (step 6).
+- **Voice level test** (VoiceLevelTest.tsx) **writes no row** and calls no `recordVocal` (Vocal.tsx:838, VoiceTimed.tsx:114). Its completion is the `drillStart` flag above; its time is handled in step 6.
+- **Server (TV-owned):** `toneturn_friends.lessons_done` excludes kind `test` rows (today it excludes `placement` but counts `technique-test`).
 
 **6. Time and minutes.**
 - `KINDS` (practiceTime.ts:35) gains `'test'`. **Every level-test screen** sets the clock kind `test`: the instrument test, the Ear Find my level lesson and VoiceLevelTest.
@@ -794,7 +828,7 @@ It calls only `store.recordDrill(st, evs, 0, m, { test: true })`. The flag reach
   - SkillMap (:136, :206); Arcade (:310, :393); Compare (:78); Extras (:64); Insights (:70) and Lesson (:233), if they survive PM;
   - Stats (:503, :553, :576);
   - App.tsx :576 (`recentBySkill`), :4083, :4617;
-  - `practiceDays`' `g:` branch (progress.ts:1595);
+  - `streakDays`' `g:` branch (today `practiceDays`, progress.ts:1595);
   - `withRatingGain` / `weekGains` (:205–214);
   - `statsAfterEvents`; snapshots;
   - `earTagsOf`, `subEvidence`, Ear readiness and the cold trials (PM §3.2, §3A);
@@ -819,12 +853,13 @@ It calls only `store.recordDrill(st, evs, 0, m, { test: true })`. The flag reach
   - Asides.tsx:58; Extras.tsx:21; Home.tsx:115; PracticeDiary.tsx:539;
   - courseStart.ts:165, :167;
   - momentum.ts:154;
-  - progress.ts:1561, :1589 (`practiceDays`), :1606, :1608 (gems);
+  - App.tsx:2984 (`repDueKey`), App.tsx:2989 (`progress.history.length` in a dependency list), Friends.tsx:334 (`CourseXpLine`);
+  - progress.ts:1561, :1589 (`streakDays`, today `practiceDays`), :1606, :1608 (gems);
   - snapshotInputs.ts:34.
 - **Allowed raw readers** (with reasons):
   - the writers (`applyResult`, the store);
   - sync.ts and cloud.ts:132 (`currentResults`, the upload);
-  - `levelTested` (courseStart.ts:207, which needs `test` rows);
+  - `levelTested` (courseStart.ts:207, which needs complete `test` rows) and its call site App.tsx:3808;
   - freshStart.ts:98 (any row means the app was used);
   - PracticeLog.tsx:28, :33 (`self` rows by design);
   - the history list (Stats.tsx:817, :895), which shows a `test` row as "Level test · Keys" (TV §4.2) and never counts it.
@@ -833,9 +868,25 @@ It calls only `store.recordDrill(st, evs, 0, m, { test: true })`. The flag reach
 **9. Tests.**
 - SPEC-BADGES B6 fixtures (a)–(e): placement only; `startTest`; the hub test, then 3 practice takes, then `onBack`; Show me; the voice test; Ear Find my level with a rebuild. Each asserts one `test` row or none, unchanged practice data, seeded ratings and unlocks, and `test` on every placement event after the rebuild. Also B12, B13 and B14.
 - G8: a level-test `ear-fresh` check writes no Ear skill, and a Find my level answer is never an Ear cold trial.
-- TV `tv-kind-parity-sql`, `tv-server-streak-matches-client`, `tv-hub-test-is-test-kind` and `tv-start-test-one-row`, with the `onTestEnd` timing.
+- TV `tv-kind-parity-sql`, `tv-server-streak-matches-client`, `tv-test-end-unmount-complete`, `tv-test-end-unmount-incomplete`, `tv-test-reload-no-row` and `tv-hub-test-then-practice-onBack`, with the unmount timing.
 
-**For TV's next round:** TV v12 §4.2's `test` row says `testResult` writes on "both exits (`onTestDone` and the hub route's `onBack`)". Step 5 replaces that with `onTestEnd`, and TV copies step 5.
+**9b. Tests added in v5–v7** (TV names where TV owns them):
+- **`tv-test-end-unmount-complete`**: a finished test writes one `test-<course>-c-<ts>` row from the unmount, and `levelTested` becomes true.
+- **`tv-hub-test-then-practice-onBack`**: a hub test, then 3 practice takes, then `onBack`. One `test` row at the test's unmount, plus one `technique` row covering only the 3 takes.
+- **`tv-test-end-unmount-incomplete`**: 2 test takes, then each in-app exit (the header back, the Today tab, Android back on the hash route) writes one `test-<course>-a-<ts>` row from the unmount, and `levelTested` stays false. **`tv-test-reload-no-row`**: 2 takes, then a reload, writes nothing, and the test is still offered (D19). 0 takes writes nothing.
+- **`tv-test-session-parity`**: `testOf` and `toneturn_test_of` agree on valid and malformed ids; a legacy unparsed `placement` row counts complete for `ear` and a legacy unparsed `technique-test` row counts complete for its `h.course` for `levelTested`; voice `levelTested` is true only after VoiceLevelTest's `onDone`.
+- **Second-device fixtures** (after `syncProgress` on device B, which never saw the tests):
+  - a complete keys test from device A: B's `levelTested('keys')` is true;
+  - an abandoned guitar test from A: B's `levelTested('guitar')` is false, and TV's `tests[*]` shows `guitar`, `complete: false`;
+  - an Ear Find my level from A: its row's `rowCourse` is `ear` on B, and every event on B carries `test`;
+  - a practice row from A: B's F01 for that course comes from `rowCourse`, never from a `course` field (which B's copy lacks).
+- **Streak fixture:** a puzzle-only past day and a weekly-target rest day. P01 equals `streakOf(...).best` on the same device.
+- **P05 fixtures:** device A answers 40 Ear items in the month's challenge area; after B syncs, B's P05 count is 40, not 80. **A month reached by game rounds alone** gives P05 I, and the challenge card shows the same tier on both devices.
+- **A test-takes-do-not-move fixture:** an instrument test, then `completedChallenges`, `statsHours`, `records`, the peaks and `snapshots` are unchanged.
+
+**For TV's next round:** TV v17 (`b168425c`) already matches v7: the unmount writer, `testSessionId(course, complete, ts)`, the `\d{1,16}` regex with `regexp_match`, no step 10, no `testRun`, `streakDays`, the legacy rule (unparsed `placement` → `ear`, unparsed `technique-test` → `h.course`) and the fixture names `tv-test-end-unmount-complete`, `tv-test-end-unmount-incomplete` and `tv-test-reload-no-row`. It remains canonical for `openTakeXp`, `PROGRESS_FIELD_CLASS` and fixture names. PM copies all of A-PM-3.
+
+**Cross-references for this copy (PM's own, not part of it).** The copied text names **TV v17 (`b168425c`)** as canonical for `openTakeXp`, `PROGRESS_FIELD_CLASS` and the fixture names; TV v17 holds the strict parser `testOf` / `toneturn_test_of` (`\d{1,16}`, SQL `regexp_match`). PM cites the same version. "Shape key" in the copied text means §3A.1's note-shape fingerprint.
 
 **PM addition for the voice level test (m4; not part of the copied text).** Step 5 has VoiceLevelTest write no row and no `recordVocal`. Its sung items still enter **`channelSeen`** by their note-shape fingerprint (VoiceLevelTest.tsx, rendered at Vocal.tsx:446, runs `VocalSession` / `TimedSession` in test mode, which passes `test: true` to the novelty writer), so the next practice take of a tested melody is `ear-known`, never a row-3 `ear-fresh` trial. G8-j covers it.
 
@@ -1616,6 +1667,12 @@ For each offered catalogue (`public/i18n/{de,es,fr,it,ja,ko,pt,zh}.json`) and fo
 4. **Silence:** no level-ups, XP or posts at the first derivation.
 5. **Dropped:** `Progress.ranks`, `peaks.overall`, promotion paid-bonus keys, `Snapshot.level`. The snapshot `almost` alias stays.
 
+**`PROGRESS_FIELD_CLASS` (TV v17 field map, TV:112; v7).** Every `Progress` field this spec adds or changes is classified there, or CI (`tv-progress-field-map`) fails:
+- `ratingEvents` (now with `ch` and `test`): its existing class; `test` is derived for row events (A-PM-3 step 0b), so a rebuild gives the same flags;
+- drill items (`ItemState.test`, merged max per field in drillMerge.ts): `merge`;
+- the `ax:<course>:*` rows (store, `log:level`, `log:round`, `seen:<family>`): `merge` (union / max, §2.2, §3.3, §3A.1). They must sync, because SPEC-BADGES L01–L06 read the store and the LevelUp log (A-PM-9);
+Badge facts live in SPEC-BADGES's own table `toneturn_badge_facts` (merged per key by its RPC), and P05 and the challenge card read one `challengeMonth(p, month)` (SPEC-BADGES v7); PM writes to neither.
+
 ### 10.2 Server
 
 New migration `20261220000000_toneturn_progress_model.sql`.
@@ -1658,7 +1715,7 @@ New migration `20261220000000_toneturn_progress_model.sql`.
 |---|---|
 | Friends | v2 `.l` / `.a`; old rows show the update note |
 | Compare | `.a` |
-| Teacher (TV v13) | `.l` (phases 0–1); `axes` = `AreaRec` keyed `<course>:<axis>`; `barHW` max on `i`. TV v13's class list (`toneturn_my_classes`, ≤ 512 B a student, TV:931) projects only `l` per area and the course level from `course_levels`; TV:794's shape is `{l?, u?, a}` (m4) |
+| Teacher (TV v17) | `.l` (phases 0–1); `axes` = `AreaRec` keyed `<course>:<axis>`; `barHW` max on `i`. TV v17's class list (`toneturn_my_classes`, a projection of `.l` and `.u` per course plus `{l, i}` for the top two areas, ≤ 512 B a student, TV:223, :1096) reads `course_levels` v2, whose shape TV v17 writes as `{l?, u?, a}` |
 | Leagues | tier 1 for new players |
 | Daily board | same `band`, same day |
 | Feed | numeric `level` only |
@@ -1673,7 +1730,7 @@ New migration `20261220000000_toneturn_progress_model.sql`.
 | Phase | Content | Size | Tests |
 |---|---|---|---|
 | 0 | `levelLabel.ts` / `LEVEL_WORDS`, `LevelMark`, `LevelName`, `StageName`, `axisLabel` / `AxisName`, `ui/labels.ts`; guards G1–G8 in report mode with fixtures; **the committed baseline** (`docs/research/progress-model-baseline.md`); extract and translate | M | fixtures; label units |
-| **E0** | **AF B.4 freshness** (`played`, `time-fresh`, note-shape fingerprints, `channelSeen` as first exposure per fingerprint, sharded per family; **no seed high-water until SM C6**; `defaultChannel`, the demo rule, the counts, the `channelLabel` texts); **`READ_FAMILIES` + `d-notation` / `d-indep` staff**; **`RatingEvent.ch`** with `drillEvents(…, ch)` at its 3 call sites **and the Vocal.tsx:1144–1150 event builders**; `subEvidence`, `earTagsOf`; **all of SPEC-BADGES v4 A-PM-3 steps 0–9 (§3A.8): the `test` result kind (client and SQL twin), `applyResult` on a `test` row (0b), `TakeOpts.test`, `RatingEvent.test`, `App.take()` books nothing, `bookDrillTake(…, test)`, **no `markPracticeDay` after five `placement` answers (App.tsx:4281–4283, step 4b)**, `onTestEnd` / `testResult`, ledger kind `test`, `resultMinutes`, selection, `practiceEvents()` + B13 (G-EV) and `practiceResults()` + B14 (G-RES)**; the note-shape fingerprint (`shapeKeyOf`, onset fingerprint). Bug fixes, shipped first. Order: TV phase 0 and PM phase 0 → E0 → SPEC-BADGES B0 | M | G8-a, b, c, h, j, k, l; AF tests (`dose.test.ts`); **SPEC-BADGES B6 (a)–(e), B12, B13, B14**; TV `tv-kind-parity-sql` and `tv-server-streak-matches-client`, `tv-hub-test-is-test-kind`, `tv-start-test-one-row` |
+| **E0** | **AF B.4 freshness** (`played`, `time-fresh`, note-shape fingerprints, `channelSeen` as first exposure per fingerprint, sharded per family; **no seed high-water until SM C6**; `defaultChannel`, the demo rule, the counts, the `channelLabel` texts); **`READ_FAMILIES` + `d-notation` / `d-indep` staff**; **`RatingEvent.ch`** with `drillEvents(…, ch)` at its 3 call sites **and the Vocal.tsx:1144–1150 event builders**; `subEvidence`, `earTagsOf`; **all of SPEC-BADGES v7 A-PM-3 steps 0–9 with 0b, 4b, 8b and 9b (§3A.8): the `test` result kind (client and SQL twin), `applyResult` on a `test` row (0b), `TakeOpts.test`, `RatingEvent.test`, `App.take()` books nothing, `bookDrillTake(…, test)`, **no `markPracticeDay` after five `placement` answers (App.tsx:4281–4283, step 4b)**, test session ids (`testSessionId(course, complete, ts)`, `testOf`, `toneturn_test_of`, the `\d{1,16}` regex with `regexp_match`), `onTestEnd` from unmount, `testResult`, the legacy rule (a `placement` row counts for `ear`), the shared `streakDays`, `openTakeXp`, ledger kind `test`, `resultMinutes`, selection, `practiceEvents()` + B13 (G-EV) and `practiceResults()` + B14 (G-RES)**; the note-shape fingerprint (`shapeKeyOf`, onset fingerprint). Bug fixes, shipped first. Order: TV phase 0 and PM phase 0 → E0 → SPEC-BADGES B0 | M | G8-a, b, c, h, j, k, l; AF tests (`dose.test.ts`); **SPEC-BADGES B6 (a)–(e), B12, B13, B14**; the A-PM-3 9b fixtures; TV v17 `tv-kind-parity-sql`, `tv-server-streak-matches-client`, `tv-test-session-parity`, `tv-test-end-on-done-one-row`, `tv-hub-test-then-practice-onBack`, `tv-progress-field-map` |
 | 1 | progressModel over SM Stage A (`shownHW`, majority + `courseHW` evidence and `N_last`, `levelUps`, `AreaRec`) | M | G5 |
 | **E** | **Ear levels:** the `EAR_TIER` audit, readiness, SPRT round, grouping, carry-over, `knows`, first Ear open, seeded level test, `inCourse` fix, the geography steps, `CONCEPTS`, the §3A.7 checklist | L | Ear-MAP-1/2/3, G8-d…g, i; harness gates (§3.3) |
 | 2 | Progress screens, SkillMap, Over time (Ear levels from E), CourseLevels, Profile; deletions (sectionRank, rating cards, EarChord, Ear Index, XP level, `Snapshot.level`) | L | G1-d sentinel, G1-l, G3, G6; **Ear with no level source still renders**; a 320 × 720 shot |
@@ -1773,7 +1830,7 @@ If phase E slips, phases 2–6 ship with the §3.6 interim. The phase-2 test cov
   - **overrun:** the minutes past the plan come from or go to the session's last segment within its floor and cap, and any rest is time past T;
   - the round time reads "2.7–3.8 minutes" (α₁ 0.05); DA's ledger harness adds the resumed round.
 
-**A-TV (SPEC-TEACHER-VIEW v13, `273d3a15`).** A-TV-1 is extended (m12, m10), and TV has absorbed it:
+**A-TV (SPEC-TEACHER-VIEW v17, `b168425c`).** A-TV-1 is extended (m12, m10), and TV has absorbed it:
 - `axes` = `AreaRec`, keyed `<course>:<axis>`, replacing `area[<course>:<section>]` for levels;
 - `axes.level` → `l`, `into` → `i`, `barHW` = the max of `i` per (area, level);
 - the "closed / almost" area-unit counts (TV:540) read `near` through the snapshot alias;
@@ -1782,7 +1839,7 @@ If phase E slips, phases 2–6 ship with the §3.6 interim. The phase-2 test cov
 - "Moved up" reads `AreaRec.u`;
 - TeacherLoop uses Stage words;
 - **TV's A-PM-TV-1 (since v8) is adopted here:** the teacher always sees the effort line and `course_levels`, whatever `shareStats` says (owner-decided). PM §4.4 and §10.3 say so;
-- **flagged back to TV (round 5 m2), still open in v13:** TV:931 calls the `course_levels` shape `{l, a}`; it is `{l?, u?, a}`. TV:1142's Ear hint row says "only after the reliability gate passes" with no [S] basis; TV:48 has the right rule (both, via `levelHint()`), and :1142 should match it. TV's `test` row should copy SPEC-BADGES v4 A-PM-3 steps 0, 0b, 5 and 6 word for word, and step 5's `onTestEnd` replaces "both exits" (A-PM-3's note for TV).
+- **closed in TV (v16–v17):** the `course_levels` shape is `{l?, u?, a}` and the Ear hint row (TV:1307) requires both an [S] basis and the reliability gate through `levelHint()` (TV:121). TV copies A-PM-3 steps 0, 0b, 5 and 6 and the `streakDays` definition, and is canonical for `openTakeXp`, `PROGRESS_FIELD_CLASS` (TV:112) and the fixture names; its strict parser is `testOf` / `toneturn_test_of`.
 
 **A-PR (SPEC-PATH-ROLE / A+).** This spec removes `rankHold`, stars 4–5, the 5★ seal and the `'mastered'` state, and places units in level sections (§5). The A+ build (concept line, frozen-unit rebuild) stays with A+.
 
@@ -1794,13 +1851,13 @@ If phase E slips, phases 2–6 ship with the §3.6 interim. The phase-2 test cov
 
 **A-EO.** §3A specifies model A. The §5 table is normative. **P14's routing is corrected per §3A.5** (bass content linked to `bass-shapes`; bowed-string content hidden).
 
-**A-BADGES (SPEC-BADGES v4, `273d3a15`).** That spec governs badges, within §6.12's constraints. **Stage = game tier index + 1** (pp = index 0 = Stage 1; m7). Its §10 amendments to this spec are absorbed **word for word** below. A-PM-3's steps 0–9 are §3A.8 and ship in phase E0. **The one change to the copied text (round 5 m6):** in A-PM-7 and A-PM-8, the bare "(§6.2)" and "(§1.1)" are SPEC-BADGES sections, so they read "(SPEC-BADGES §6.2)" and "(SPEC-BADGES §1.1)" here.
+**A-BADGES (SPEC-BADGES v7, `605a3f6a`).** That spec governs badges, within §6.12's constraints. **Stage = game tier index + 1** (pp = index 0 = Stage 1). Its §10 amendments to this spec are absorbed **word for word** below. A-PM-3 (steps 0–9 with 0b, 4b, 8b and 9b) is §3A.8 and ships in phase E0. **The one change to the copied text (round 5 m6):** in A-PM-7 and A-PM-8, the bare "(§6.2)" and "(§1.1)" are SPEC-BADGES sections, so they read "(SPEC-BADGES §6.2)" and "(SPEC-BADGES §1.1)" here.
 
 - **A-PM-1 (§6.12, checked against v3 and v4).**
   - Point 4's rename table and the `BadgeTone` (tone1…top) row are moot: the generated families retire, and SPEC-BADGES shows tiers as pips with no tone.
   - "The badge system stays" is implemented by SPEC-BADGES (`BadgeShelf`, `UnlockHost`, share). The files badges.ts, gameBadges.ts and achievements.ts are replaced.
 - **A-PM-2 (§11 phase 5).** The badge part of phase 5 is SPEC-BADGES B3 + B4; phase 5 merges with them.
-- **A-PM-3: Level tests are not practice.** Canonical text: **§3A.8** (preamble and steps 0–9, word for word from SPEC-BADGES v4), phase E0.
+- **A-PM-3: Level tests are not practice.** Canonical text: **§3A.8** (preamble and steps 0–9, word for word from SPEC-BADGES v7), phase E0.
 - **A-PM-9 (§3A.8 cross-reference, sync).** Badges read only synced data (SPEC-BADGES D17). The two `progress` fields A-PM-3 step 0b skips for a `test` row, `resultDays` and `finePitch`, are derived in `applyResult`, so `rebuildProgress` rebuilds them from server rows. PM's `ax:<course>` store and LevelUp log (§2.8) must sync, merged by union / max as PM states, because SPEC-BADGES L01–L06 read them.
 - **A-PM-4 (§2.5).** `LEVEL_WORDS` gains `levelsFamily` ("Levels" / "רמות"). `allAreas` is already in PM v4 ("Every area at Level {n}"), and so is `first` ("First steps").
 - **A-PM-5 (§9.3).** "The badge shelf" in the render set = `BadgeShelf`, `BadgeCard` and the records strip.
@@ -1814,12 +1871,7 @@ If phase E slips, phases 2–6 ship with the §3.6 interim. The phase-2 test cov
 
 P1–P14 are decided. §3A.5's routing correction is reported to the owner by the coordinator; it is not a question.
 
-**Q1 (v6, R1; for the owner through the coordinator): the one-year false-promotion figure.** The 90-day gate holds: at most 9.45 % at a true q 0.5, at 3, 5 and 7 days a week. Over **360 days the rate is 9.1–14.9 %**. So a learner who stays at q 0.5 for a year and keeps practising is promoted one level too early about 1 time in 7 to 11. The round's α already halves at every retry, for life. Options:
-- **(a) accept it.** A level is never lowered, but the next round still needs q 0.75, so such a learner stalls there.
-- **(b) cap the rounds** at 4 per (area, tier) a year.
-- **(c) cap `n_eff`** at the recency weights' effective size, (Σr)² / Σr² ≈ 29. This removes the cause (§3.2) but slows real learners.
-
-The spec ships with (a) until the owner chooses. `measure/ear-gate.py` reports the 360-day figure on every run.
+v6's Q1 (the one-year figure) is closed by the main session as a measurement-integrity choice: option (b), the 4-rounds-per-365-days cap, plus (c), the `n_eff` cap, because (b) alone left 360-day cells above 10 % (§3.3).
 
 ---
 
