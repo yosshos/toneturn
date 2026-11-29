@@ -50,7 +50,8 @@ describe('the cadence chart library (JAZZ-CADENCE-INVENTORY gap list 1–7)', ()
     for (const { s, keys } of specsOf(id)) {
       expect([...keys].sort((a, b) => a - b), s.kind).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
       // a built-in practice chart that is not a cadence (the Barron's m7 cycle, from C minor)
-      const set = s.kind.startsWith('chart~set:');
+      // (the guitar's plain ii–V–I, g-cadlib 11–13, as "cad~set:<id>~<voicing>")
+      const set = s.kind.startsWith('chart~set:') || s.kind.startsWith('cad~set:');
       // (the plain ii–V–I sets of AUDIT-KEY-SESSION-FLOW #5 carry their own home: major, or minor)
       const c = set ? ({ id: s.kind, minor: !!CHART_SETS[s.kind.split('~')[1].slice(4)]?.home?.minor } as (typeof CADENCES)[number]) : CADENCES.find((x) => x.id === cadId(s.kind))!;
       expect(c, s.kind).toBeDefined();
@@ -83,15 +84,17 @@ describe('the cadence chart library (JAZZ-CADENCE-INVENTORY gap list 1–7)', ()
     // shells take every chart, the m7♭5 and 9sus4 ones too (owner 2026-11-21)
     const shellIds = fam('g-cadlib').levels.filter((l) => l.specs[0].kind.endsWith('~shell')).flatMap((l) => l.specs.map((x) => cadId(x.kind)));
     expect(shellIds.sort()).toEqual(CADENCES.filter((c) => !c.slash).map((c) => c.id).sort());
-    expect(specsOf('g-cadlib')).toHaveLength(4 * CADENCES.filter((c) => !c.slash).length);
+    // + the plain ii–V–I (g-cadlib 11–13, AUDIT-KEY-SESSION-FLOW #5): 2 + 2 + 4 specs
+    expect(specsOf('g-cadlib')).toHaveLength(4 * CADENCES.filter((c) => !c.slash).length + 8);
+    expect(fam('g-cadlib').levels).toHaveLength(13);
     expect([...seen].sort()).toEqual(CADENCES.filter((c) => !c.slash).map((c) => c.id).sort());
     for (const { s } of specsOf('g-cadlib')) {
       const d = generate({ ...s, key: 7 });
       const chords = new Set(d.notes.map((n) => n.beat));
-      // one voicing a chord: a shell's three notes, four otherwise (no fallback), never two notes on a string
+      // one voicing a chord: a shell's or a triad's three notes, four otherwise (no fallback), never two notes on a string
       for (const b of chords) {
         const ns = d.notes.filter((n) => n.beat === b);
-        expect(ns.length, s.kind).toBe(s.kind.endsWith('~shell') ? 3 : 4);
+        expect(ns.length, s.kind).toBe(/~(shell|triad|triad-inv)$/.test(s.kind) ? 3 : 4);
         expect(new Set(ns.map((n) => n.string)).size, s.kind).toBe(ns.length);
       }
     }

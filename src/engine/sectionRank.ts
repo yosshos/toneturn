@@ -86,7 +86,7 @@ export function sectionRanks(course: CourseId, secs: CourseSection[], items: Rec
     const base = started ? (Math.max(0, tier + 1) + (next === null ? 0 : into)) / (top + 1) : null;
     const timing = sec.timing ? timingScore(items, allFams) : null;
     const blended = base === null ? null : timing === null ? base : (base + timing) / 2;
-    const v = sec.id === 'byear' ? channelAxisValue('ear', items, blended) : sec.id === 'reading' ? channelAxisValue('reading', items, blended) : blended;
+    const v = sec.id === 'byear' ? channelAxisValue('ear', items, blended, allFams) : sec.id === 'reading' ? channelAxisValue('reading', items, blended, allFams) : blended;
     const status = mine.map((st) => ((st.targetBpm ?? 0) > 0 ? itemStatus(st, 0, st.targetBpm!) : 'learning'));
     return { id: sec.id, label: sec.name[lang], started, tier, next, into, v: v === null ? null : Math.max(0, Math.min(1, v)), played: mine.length, weekBests: weekBestsOf(mine, now), almost: status.filter((x) => x === 'almost').length, closed: status.filter((x) => x === 'closed').length };
   });

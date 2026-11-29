@@ -8,7 +8,10 @@ import { unzipMxl } from '../engine/leadsheet';
 import { parseMidi, parseMusicXml, type Piece } from '../engine/piece/score';
 import { barMastery, initPlan, maintOf, nextTask, planProgress, recordRep, reviewDue, startDay, type CoachEvent, type PlanState, type Task } from '../engine/piece/coach';
 import { barLabel, chunkDrill, repFromTake } from '../engine/piece/toDrill';
-import type { TakeMetrics } from '../engine/drills/types';
+import type { PlayedNote, TakeMetrics } from '../engine/drills/types';
+import { withDiag } from '../engine/diagnose';
+import { shadowDiag } from './diagSite';
+import { defaultChannel } from '../engine/drills/channel';
 import { indexedKV, memoryKV, type KV } from '../storage/kv';
 import { localDay, type Settings } from '../storage/progress';
 import { DrillTake, MarkLegend } from './DrillTake';
@@ -289,14 +292,17 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes }: { settings: 
     if (min >= 1) onMinutes(min, clean.current);
     onBack();
   };
-  const onTake = (m: TakeMetrics) => {
+  const onTake = (m: TakeMetrics, played: PlayedNote[] = []) => {
     if (!task) return;
+    // SPEC-DIAGNOSTIC-FEEDBACK Phase 1a (shadow): the chunk take's diagnosis on `m.diag` and a DiagTrace
+    // the chunk is read from its score (Pieces has no memory or by-ear presentation): the family's default channel
+    const dg = drill ? shadowDiag({ site: 'piece', drill, m, played, clickBpm: task.tempo, timed: true, channel: defaultChannel(drill, undefined) }) : null;
     if (drill) void recordTakeAnalysis(drill, m, task.tempo).then(() => refreshProfile()).catch(() => {});
     const res = repFromTake(p, task.from, m);
     const r = recordRep(plan, task, res, new Date());
     if (r.state.log[r.state.log.length - 1]?.clean) clean.current++;
     setPlan(r.state);
-    setLast(m);
+    setLast(withDiag(m, dg));
     setLastTask(task);
     setLine(coachLine(r.events, lang, p, r.state));
     onSave({ ...sp, plan: r.state });
@@ -383,7 +389,7 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes }: { settings: 
               lang={lang}
               cal={cal}
               onBeat={(b) => (beatAt.current = b >= 0 ? { beat: b, t: performance.now() } : null)}
-              onDone={(m) => onTake(m)}
+              onDone={(m, p) => onTake(m, p)}
             />
           )}
         </>

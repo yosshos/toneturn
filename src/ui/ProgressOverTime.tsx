@@ -302,14 +302,14 @@ export function ProgressOverTime({ lang, areaName, today = localDay(new Date()),
   const back = (n: number) => new Date(new Date(today + 'T00:00:00Z').getTime() - n * 86400000).toISOString().slice(0, 10);
   const tiles = (closedT && closedT.now === 0 && closedT.prev === 0 ? tiles0.map((t) => (t.id === 'closed' ? movedUpTile(all, today, sel) : t)) : tiles0).map((t) => (t.id === 'days' ? { ...t, now: daysIn(back(6), today), prev: daysIn(back(13), back(7)) } : t));
   const TILE: Record<string, L> = { minutes: { en: 'Minutes', he: 'דקות' }, closed: { en: 'Closed', he: 'נסגרו' }, up: { en: 'Moved up', he: 'עלו שלב' }, days: { en: 'Practice days', he: 'ימי אימון' }, tempo: { en: 'Of target tempo', he: 'מטמפו היעד' } };
-  const ins = insights(snaps, areaName, lang);
+  const ins = insights(snaps, areaName, lang, 0.1, course);
   const ladderKeys = LADDER_STEPS.filter((k) => snaps.some((s) => (k === 'learning' || k === 'almost' || k === 'closed' ? true : Object.entries(s.ladder ?? {}).some(([a, l]) => (!sel || sel(a)) && (l[k as UpperStep] ?? 0) > 0))));
   const ladderAreas = areas;
   const ladder = ladderByWeek(snaps, sel).map((w) => ({ week: w.week, by: Object.fromEntries(ladderKeys.map((k) => [k, ladderAreas.length ? w.by[k] : 0])) as Record<string, number> }));
   const mins = minutesByWeek(snaps);
   const minKeys = [...new Set(mins.flatMap((m) => Object.keys(m.by)))];
   const keys = course === 'ear' ? [] : keysByWeek(snaps);
-  const ear = channelSeries(snaps, 'ear'), read = channelSeries(snaps, 'reading');
+  const ear = channelSeries(snaps, 'ear', course), read = channelSeries(snaps, 'reading', course);
   const neutral = dark ? '#9aa0a8' : '#8a8f98';
   const medTempo: Point[] | undefined = med?.length ? med.map((m) => ({ day: m.day, v: m.tempo })) : undefined;
   const medWeeks: Record<string, number> | undefined = med?.length ? med.reduce<Record<string, number>>((acc, m) => ((acc[weekStart(m.day)] = (acc[weekStart(m.day)] ?? 0) + m.minutes), acc), {}) : undefined;

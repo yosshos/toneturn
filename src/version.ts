@@ -18,6 +18,24 @@ export interface ChangeEntry {
 /** Newest first. Keep entries short and player-facing. */
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.149.1',
+    date: '2026-11-29',
+    en: ['Calibration accounts: up to three short "you played X?" questions at the end of a session, never mid-run'],
+    he: ['חשבונות כיול: עד שלוש שאלות קצרות "ניגנתם X?" בסוף הסשן, אף פעם לא באמצע'],
+  },
+  {
+    version: '0.149.0',
+    date: '2026-11-29',
+    en: ['Guitar: ii–V–I starts with plain triads, then root-position seventh grips, before shells and drop-2 inversions'],
+    he: ['גיטרה: ii–V–I מתחיל במשולשים פשוטים, אחר כך אחיזות ספטאקורד במצב יסודי, ורק אז מעטפות והיפוכי דרופ 2'],
+  },
+  {
+    version: '0.148.0',
+    date: '2026-11-29',
+    en: ['Key sessions thin the click once you reach the target: the same tempo with the click only on 2 and 4, then 1 and 3, then 1 only, then a bar with and a bar without', 'Skills: each course counts only its own sight-reading and by-ear takes, and the Ear and Voice maps show only their own areas'],
+    he: ['בסשן סולם, אחרי שמגיעים ליעד הקליק מתדלדל: אותו טמפו עם קליק רק על 2 ו־4, אחר כך 1 ו־3, אחר כך רק 1, ואז תיבה עם ותיבה בלי', 'מיומנויות: כל קורס סופר רק את הקריאה מהדף והשמיעה שלו, ומפות האוזן והקול מראות רק את התחומים שלהן'],
+  },
+  {
     version: '0.147.2',
     date: '2026-11-29',
     en: ['Bonus XP no longer counts as a practice session in your stats, diary, teacher report or friends list; parent and teacher report links are stored more securely'],

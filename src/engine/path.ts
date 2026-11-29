@@ -760,8 +760,8 @@ export const NON_MONOTONE_FAMILIES = [
   'k-montuno',
   // 2026-11-23: the minor independence levels (k-indep 9–12) sit by difficulty next to their major forms.
   'k-indep',
-  // AUDIT-KEY-SESSION-FLOW #5: the plain ii–V–I flow (k-cadlib 27–29) appended after the voicings, placed before them.
-  'k-cadlib',
+  // AUDIT-KEY-SESSION-FLOW #5: the plain ii–V–I flow (k-cadlib 27–29, g-cadlib 11–13) appended after the voicings, placed before them.
+  'k-cadlib', 'g-cadlib',
   'harris', 'scales', 'k-mmhm', 'k-sharm', 'k-harrisline', 'b-harrisline', 'g-harrisline', 'k-reharm', 'k-tune', 'k-harm', 'b-tune', 'g-tune', 'k-lh', 'k-tex', 'k-comp', 'k-impro',
   // AUDIT-6 (levelPlacement.ts): a level whose number came after harder ones moved to its grade; ids stay, so the number
   // can't follow (control-11 sight-reading, arpeggios-9, cadences-5/6, k-rhythm-2; the bass stylistic studies,

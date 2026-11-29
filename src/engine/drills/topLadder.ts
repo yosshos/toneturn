@@ -262,6 +262,12 @@ const guitarHarmony = (): TopRung[] => {
   const cad = (n: number, min: number, minor: boolean): E => [minor ? 'm' : 'M', `g-cadlib-${n}`, min, { pick: kindIs(minor ? /^cad~m-ii-v-i~/ : /^cad~ii-v-i~/) }];
   return sec('harmony', [
     ['b', 'g-jblues-2', 2], ['b', 'g-jblues-3', 2], ['b', 'g-jblues-4', 2],
+    // AUDIT-KEY-SESSION-FLOW #5 on the guitar: the plain ii–V–I flow (root-position triads → root-position 7th grips →
+    // triads and drop 2 in inversions, T4 with the grade 5 drop 2 inversions), the key session's way into the shells and
+    // the cadence voicings (keyIndex cadPrereqOf gates each step on the one before)
+    ['M', 'g-cadlib-11', 2, { pick: kindIs(/^cad~set:iivi-triads~/) }], ['m', 'g-cadlib-11', 2, { pick: kindIs(/^cad~set:iivi-m-triads~/) }],
+    ['M', 'g-cadlib-12', 3, { pick: kindIs(/^cad~set:iivi-sevenths~/) }], ['m', 'g-cadlib-12', 3, { pick: kindIs(/^cad~set:iivi-m-sevenths~/) }],
+    ['M', 'g-cadlib-13', 4, { pick: kindIs(/^cad~set:iivi-(triads|sevenths)~/) }], ['m', 'g-cadlib-13', 4, { pick: kindIs(/^cad~set:iivi-m-/) }],
     h(2, 3, 0, { block: 'S' }), ['M', 'g-jazz-1', 3], ['b', 'g-vl-1', 3],
     h(2, 4, 7, { block: 'S' }), ['M', 'g-harm-2', 4, aeol({ pick: optIs(5), block: 'S' })],
     h(4, 4, 0, { block: 'S' }), h(4, 4, 7, { block: 'S' }), ['M', 'g-harm-4', 4, aeol({ pick: optIs(5), block: 'S' })],

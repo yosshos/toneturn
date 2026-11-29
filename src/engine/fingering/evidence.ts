@@ -36,11 +36,11 @@ const DAY = 86_400_000;
 /** §3.1: the kinds whose straight takes are evidence. */
 export const EVIDENCE_KINDS: readonly TakeKind[] = ['normal', 'retention', 'review', 'challenge', 'probe'];
 
-/** §3.1: may this trace write evidence? v4, MIDI, comparable piano, straight, full click, an evidence kind; clean or almost,
+/** §3.1: may this trace write evidence? v4 or later (v5 adds the diagnosis), MIDI, comparable piano, straight, full click, an evidence kind; clean or almost,
  *  or a failed take that failed on timing only (T2 reads those). Cold takes ARE written (T2 and the cold reference read
  *  them; T1 drops them). */
 export function evidenceEligible(t: TakeTrace): boolean {
-  if (t.v !== 4 || t.src !== 'midi' || t.nc || t.other || t.swing) return false;
+  if (t.v < 4 || t.src !== 'midi' || t.nc || t.other || t.swing) return false;
   if (t.vr) return false;
   if (t.click) return false;
   if (!EVIDENCE_KINDS.includes(t.kind)) return false;

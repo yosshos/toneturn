@@ -1,4 +1,4 @@
-import { COURSE_SECTIONS } from '../engine/courseSections';
+import { COURSE_SECTIONS, courseFamilies } from '../engine/courseSections';
 import { challengeFor } from '../engine/ranks';
 import { SoundBlocked } from './SoundBlocked';
 import { TodayCards } from './TodayCards';
@@ -2112,7 +2112,8 @@ export function App() {
    *  Improvise, Charts and pieces alike. */
   const xpOfChannel = (xp: number, ch: Channel | null, clean: boolean): number => {
     const items = progress?.drillItems ?? {};
-    return channelXp(xp, ch, profileOf(items, settings?.channelSelf?.[courseOfInstrument(settings ? drillSettingsOf(settings).instrument : undefined)]), clean);
+    const c = courseOfInstrument(settings ? drillSettingsOf(settings).instrument : undefined);
+    return channelXp(xp, ch, profileOf(items, settings?.channelSelf?.[c], courseFamilies(c)), clean);
   };
   /** A take's facts (Drills.tsx TakeInfo): the verdict, plus what only the drill knows for the stretch band. */
   type TakeM = { verdict: string; hands: string; cv: number | null; improvLine?: ImprovLine; bpm?: number; stage?: 'rubato' | 'slow' | 'tempo'; status?: ItemStatus; tier?: number; easy?: boolean };
@@ -2145,7 +2146,8 @@ export function App() {
     for (const x of inKey) for (const h of [...(x.history ?? []), ...(x.passLog ?? [])]) keyDays.add(h.at.slice(0, 10));
     const keyClosed = inKey.length > 0 && inKey.every((x) => (x.targetBpm ?? 0) > 0 && itemStatus(x, 0, x.targetBpm!) === 'closed');
     // the weaker channel (ear / reading) against the player's profile
-    const prof = profileOf(items, settings?.channelSelf?.[courseOfInstrument(settings ? drillSettingsOf(settings).instrument : undefined)]);
+    const chCourse = courseOfInstrument(settings ? drillSettingsOf(settings).instrument : undefined);
+    const prof = profileOf(items, settings?.channelSelf?.[chCourse], courseFamilies(chCourse));
     const g = ch ? channelGroup(ch) : null;
     const weakerChannel = !!g && g !== 'memory' && prof.ear !== null && prof.reading !== null && Math.abs(prof.ear - prof.reading) > 0.05 && g !== strongOf(prof);
     const instr = s.activeCourse === 'keys' || s.activeCourse === 'guitar' || s.activeCourse === 'bass';
@@ -5101,7 +5103,7 @@ export function App() {
             const v = vocabCtx();
             return licksThatFit(v.pool, text, { today: v.today?.id }).map((f) => ({ id: f.lick.id, name: f.lick.name, bars: f.bars, key: keyNameOf(f.key, !!isMinorLick(f.lick)) + (isMinorLick(f.lick) ? 'm' : '') }));
           }}
-          strong={strongOf(profileOf(progress.drillItems ?? {}, s.channelSelf?.[courseOfInstrument(drillSettingsOf(s).instrument)]))}
+          strong={strongOf(profileOf(progress.drillItems ?? {}, s.channelSelf?.[courseOfInstrument(drillSettingsOf(s).instrument)], courseFamilies(courseOfInstrument(drillSettingsOf(s).instrument))))}
           onPathNode={() => go('path')}
           onAdd={(src) => {
             repReturn.current = location.hash;

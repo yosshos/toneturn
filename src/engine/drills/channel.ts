@@ -9,9 +9,12 @@ export type Channel = 'page-sight' | 'page-known' | 'ear-fresh' | 'ear-known' | 
 export const CHANNELS: Channel[] = ['page-sight', 'page-known', 'ear-fresh', 'ear-known', 'unaided'];
 
 /** Families whose takes are heard, not read (hear it and play it). */
-const EAR_FAMILIES = new Set(['k-ear', 'k-phrase', 'g-ear', 'g-phrase', 'b-ear', 'b-phrase']);
+export const EAR_FAMILIES: ReadonlySet<string> = new Set(['k-ear', 'k-phrase', 'g-ear', 'g-phrase', 'b-ear', 'b-phrase']);
+/** SPEC-DIAGNOSTIC-FEEDBACK D4: the ear families plus d-ear, named explicitly (its drills are ear takes through
+ *  `show: 'none'` + `listen`, so defaultChannel needs no entry; a family-level check does). */
+export const D4_EAR_FAMILIES: ReadonlySet<string> = new Set([...EAR_FAMILIES, 'd-ear']);
 /** Families of fresh reading material (sight-reading). */
-const READ_FAMILIES = new Set(['k-read', 'g-reading', 'b-read', 'b-posread', 'b-up-read', 'd-read']);
+export const READ_FAMILIES: ReadonlySet<string> = new Set(['k-read', 'g-reading', 'b-read', 'b-posread', 'b-up-read', 'd-read']);
 
 /**
  * The channel of a take when the caller does not say: an ear family is ear (fresh on the item's first take), a reading
@@ -38,10 +41,15 @@ export function tallyChannel(t: ChannelTally | undefined, ch: Channel, clean: bo
   return out;
 }
 
-/** How many measured takes stand behind the two channel numbers: fresh ear takes and sight takes. */
-export function channelCounts(items: Record<string, ItemState>): { ear: number; reading: number } {
+/**
+ * How many measured takes stand behind the two channel numbers: fresh ear takes and sight takes. `families` limits the
+ * count to one course's families (AUDIT-SKILL-MAP F7: a pianist's sight-reading must not move guitar Reading); without
+ * it, every item counts.
+ */
+export function channelCounts(items: Record<string, ItemState>, families?: ReadonlySet<string>): { ear: number; reading: number } {
   let ear = 0, reading = 0;
   for (const st of Object.values(items)) {
+    if (families && !families.has(String(st.family))) continue;
     ear += st.channels?.['ear-fresh']?.n ?? 0;
     reading += st.channels?.['page-sight']?.n ?? 0;
   }
@@ -51,11 +59,12 @@ export function channelCounts(items: Record<string, ItemState>): { ear: number; 
 /**
  * The player's two channel numbers (SPEC-EAR-AND-READING §2.1), 0..1 or null without enough measured takes: by ear
  * from fresh ear takes, reading from sight takes — the clean share, shrunk toward the self-rating (1–5) while there
- * are few takes. Known-material takes never count.
+ * are few takes. Known-material takes never count. `families`: only that course's items (see channelCounts).
  */
-export function channelProfile(items: Record<string, ItemState>, self: { ear?: number; reading?: number } = {}): { ear: number | null; reading: number | null } {
+export function channelProfile(items: Record<string, ItemState>, self: { ear?: number; reading?: number } = {}, families?: ReadonlySet<string>): { ear: number | null; reading: number | null } {
   let en = 0, ec = 0, rn = 0, rc = 0;
   for (const st of Object.values(items)) {
+    if (families && !families.has(String(st.family))) continue;
     const t = st.channels;
     if (!t) continue;
     if (t['ear-fresh']) (en += t['ear-fresh'].n), (ec += t['ear-fresh'].clean);

@@ -270,7 +270,7 @@ describe('§4 catalogue (realCatalogue, the harness input)', () => {
   // dominant on V with off 7), which §1.5's split requires — the plan's prop.ts counted one.
   const PLAN: Record<string, number[]> = {
     'piano/scales': [0, 1, 2, 3, 7, 6, 7, 7, 7], 'piano/arpeggios': [0, 0, 0, 4, 8, 8, 7, 5, 4], 'piano/harmony': [6, 5, 4, 15, 13, 10, 14, 17, 12], 'piano/independence': [0, 2, 4, 9, 4, 3, 4, 6, 3], 'piano/line-jazz': [0, 0, 0, 0, 0, 12, 13, 12, 23],
-    'guitar/scales': [0, 2, 4, 6, 8, 12, 16, 17, 15], 'guitar/arpeggios': [0, 0, 2, 3, 5, 4, 3, 3, 5], 'guitar/harmony': [0, 0, 3, 3, 9, 9, 19, 13, 10], 'guitar/independence': [0, 2, 5, 3, 3, 3, 2, 3, 3], 'guitar/line-jazz': [0, 0, 0, 0, 0, 5, 5, 8, 14],
+    'guitar/scales': [0, 2, 4, 6, 8, 12, 16, 17, 15], 'guitar/arpeggios': [0, 0, 2, 3, 5, 4, 3, 3, 5], 'guitar/harmony': [0, 0, 5, 5, 11, 9, 19, 13, 10], 'guitar/independence': [0, 2, 5, 3, 3, 3, 2, 3, 3], 'guitar/line-jazz': [0, 0, 0, 0, 0, 5, 5, 8, 14],
     'bass/scales': [5, 4, 8, 9, 5, 13, 10, 11, 13], 'bass/arpeggios': [4, 3, 5, 6, 5, 8, 5, 4, 8], 'bass/walking': [3, 3, 4, 3, 4, 4, 5, 5, 3],
   };
   const cats = INSTS.flatMap((i) => realCatalogues(i));
@@ -290,7 +290,8 @@ describe('§4 catalogue (realCatalogue, the harness input)', () => {
         if (x < 3) below3.push(`${c.name} T${t}`);
       });
     }
-    // (AUDIT-KEY-SESSION-FLOW #5: the plain ii–V–I rungs, k-cadlib 27 at T2 and 28 / 29 at T3, lift piano/harmony T2 off the floor)
+    // (AUDIT-KEY-SESSION-FLOW #5: the plain ii–V–I rungs, k-cadlib 27 at T2 and 28 / 29 at T3, lift piano/harmony T2 off the floor;
+    // on the guitar g-cadlib 11 at T2, 12 at T3, 13 at T4, major and minor: guitar/harmony T2 3 → 5, T3 3 → 5, T4 9 → 11)
     // §4 lists the five plan tiers at the floor; guitar scales T1 and piano scales T2 (2 each) sit there too (§4's own
     // counts: the list omits them)
     expect(below3.sort()).toEqual(['guitar/arpeggios T2', 'guitar/independence T1', 'guitar/independence T6', 'piano/independence T1', 'guitar/scales T1', 'piano/scales T2'].sort());

@@ -10,7 +10,8 @@ import { chordTierForRating, tierOf } from '../engine/league';
 import { overallRating } from '../engine/rating';
 import { useMemo, useState } from 'react';
 import type { SkillId } from '../engine/lesson';
-import { band, domainOf, DOMAINS, domainValue, type DomainId, evidence, PLANNED_SKILLS, SKILLS, weakestSkill, type Ratings } from '../engine/rating';
+import { band, DOMAINS, domainValue, type DomainId, evidence, PLANNED_SKILLS, SKILLS, weakestSkill, type Ratings } from '../engine/rating';
+import { courseAxes } from './Stats';
 import type { Strings } from '../i18n/strings';
 import { lessonMastered, ratingsOf, type Progress } from '../storage/progress';
 import { recommendFor, type Recommendation } from '../engine/recommend';
@@ -120,12 +121,17 @@ function EarSkillMap({
   onPlacement: (domain?: DomainId | null) => void;
   bestLeague?: number;
 }) {
-  const course = useCourse().active;
+  const { active: course, jazzOn } = useCourse();
   const ratings = ratingsOf(progress);
+  // owner 2026-11-19 (AUDIT-SKILL-MAP F2): the radar draws the course's own areas (courseAxes), never all seven domains
+  const axes = courseAxes(course, ratings, progress, lang, jazzOn);
   const courseSkills = DOMAINS.filter((d) => COURSE_AREAS[course].includes(d.id)).flatMap((d) => d.skills).filter((k) => k !== 'absolute');
   const [sel, setSel] = useState<Axis>(() => weakestSkill(ratings, courseSkills));
   const rec = weakestSkill(ratings, courseSkills);
   const old = (progress.snapshots ?? []).at(-5);
+  // last month's ring: the same axes from the old ratings (Ear's axes are ratings; Voice's are passed programs, kept
+  // only as they are now — no ring)
+  const oldVals = old?.ratings && course === 'ear' ? courseAxes(course, oldRatingsOf(old.ratings), progress, lang, jazzOn).map((a) => a.v) : undefined;
   const anyMeasured = SKILLS.some((k) => (ratings[k]?.n ?? 0) > 0);
   const subs = foldSubs(progress.ratingEvents ?? []);
 
@@ -142,8 +148,8 @@ function EarSkillMap({
       {/* Progress → Skills (owner 2026-11-07: "a list with lots of unclear details"): the radar, then one row per
           area with its bar; tap an area to open its skills, tap a skill for its diagnosis and trend. The overall
           card and the ear's chord live on Progress → Overview now. */}
-      <Radar ratings={ratings} old={old?.ratings} sel={sel} onSelect={setSel} t={t} />
-      {old && (
+      <Radar axes={axes} ratings={ratings} old={oldVals} sel={sel} onSelect={setSel} t={t} />
+      {oldVals && (
         <p className="legend">
           <span className="sw now" /> {t.now} <span className="sw old" /> {t.lastMonth}
         </p>
@@ -216,64 +222,70 @@ function EarSkillMap({
   );
 }
 
-/** The radar of the five domains (product owner): each the confidence-weighted level of its measured skills. */
+/** Old snapshot ratings (r only) as Ratings, every skill weighted alike (the ring of last month). */
+function oldRatingsOf(old: Partial<Record<SkillId, number>>): Ratings {
+  const out: Ratings = {};
+  for (const [k, r] of Object.entries(old)) if (typeof r === 'number') out[k as SkillId] = { r, n: 12, correct: 0, recent: [] };
+  return out;
+}
+
+/** The course's radar (courseAxes: the Ear course's areas, the voice course's): each axis 0..1, null = not measured. */
 function Radar({
+  axes,
   ratings,
   old,
   sel,
   onSelect,
   t,
 }: {
+  axes: { id?: string; label: string; v: number | null; skills?: SkillId[] }[];
   ratings: Ratings;
-  old?: Partial<Record<SkillId, number>>;
+  old?: (number | null)[];
   sel: Axis;
   onSelect: (a: Axis) => void;
   t: Strings;
 }) {
   const C = 160;
   const R = 112;
-  const n = DOMAINS.length;
+  const n = Math.max(1, axes.length);
   const ang = (i: number) => -Math.PI / 2 + (i * 2 * Math.PI) / n;
   const pt = (i: number, v: number) => [C + R * v * Math.cos(ang(i)), C + R * v * Math.sin(ang(i))] as const;
-  const vals = DOMAINS.map((d) => domainValue(ratings, d.id)?.v ?? null);
-  const oldVals = DOMAINS.map((d) => {
-    const rs = d.skills.map((k) => old?.[k]).filter((x): x is number => x !== undefined);
-    return rs.length ? Math.max(0, Math.min(1, (rs.reduce((a2, b2) => a2 + b2, 0) / rs.length - 600) / 1000)) : null;
-  });
+  const vals = axes.map((a) => a.v);
+  const oldVals = old ?? [];
   const poly = (vs: (number | null)[]) =>
     vs
       .map((v, i) => (v === null ? null : pt(i, v)))
       .filter((p): p is readonly [number, number] => p !== null)
       .map((p) => p.join(','))
       .join(' ');
-  const selDomain = domainOf(sel as SkillId);
   return (
-    <svg className="radar domains" viewBox="-100 -14 520 348" role="img" aria-label={t.skillMap} style={{ direction: 'ltr' }}>
+    <svg className="radar domains" viewBox="-100 -14 520 348" role="img" aria-label={t.skillMap} style={{ direction: 'ltr' }} data-radar-axes={axes.length}>
       {[0.25, 0.5, 0.75, 1].map((k) => (
-        <polygon key={k} className="ring" points={DOMAINS.map((_, i) => pt(i, k).join(',')).join(' ')} />
+        <polygon key={k} className="ring" points={axes.map((_, i) => pt(i, k).join(',')).join(' ')} />
       ))}
-      {DOMAINS.map((_, i) => {
+      {axes.map((_, i) => {
         const [x, y] = pt(i, 1);
         return <line key={i} className="spoke" x1={C} y1={C} x2={x} y2={y} />;
       })}
       {oldVals.filter((v) => v !== null).length >= 3 && <polygon className="area old" points={poly(oldVals)} />}
       {vals.filter((v) => v !== null).length >= 3 && <polygon className="area" points={poly(vals)} />}
-      {DOMAINS.map((d, i) => {
+      {axes.map((a, i) => {
         const v = vals[i];
-        const dv = domainValue(ratings, d.id);
-        const ev = !dv ? 'unmeasured' : dv.n < 8 ? 'provisional' : 'measured';
+        const skills = a.skills ?? [];
+        const n2 = skills.reduce((s, k) => s + (ratings[k]?.n ?? 0), 0);
+        const ev = v === null ? 'unmeasured' : skills.length && n2 < 8 ? 'provisional' : 'measured';
         const [lx, ly] = pt(i, 1.16);
         const cos = Math.cos(ang(i));
         const anchor = cos > 0.25 ? 'start' : cos < -0.25 ? 'end' : 'middle';
         const [px, py] = v === null ? pt(i, 0.06) : pt(i, v);
-        const first = d.skills.find((k) => (ratings[k]?.n ?? 0) > 0) ?? d.skills[0];
+        const first = skills.find((k) => (ratings[k]?.n ?? 0) > 0) ?? skills[0];
         return (
-          <g key={d.id} className={`axis ${selDomain === d.id ? 'sel' : ''}`} data-domain={d.id} onClick={() => onSelect(first)} style={{ cursor: 'pointer' }}>
+          <g key={a.id ?? i} className={`axis ${skills.includes(sel as SkillId) ? 'sel' : ''}`} data-axis={a.id ?? i} onClick={first ? () => onSelect(first) : undefined} style={first ? { cursor: 'pointer' } : undefined}>
             <circle className={`dot ev-${ev}`} cx={px} cy={py} r={v === null ? 7 : 10} />
             <text x={lx} y={ly} textAnchor={anchor} dominantBaseline="middle" className="axis-label">
               {/* Long names on two lines, so they never leave the drawing. */}
               {(() => {
-                const name = t.domainNames[d.id];
+                const name = a.label;
                 const cut = name.length > 14 ? Math.max(name.lastIndexOf(' ', Math.ceil(name.length / 2) + 3), name.indexOf(' ')) : -1;
                 const lines = cut > 0 ? [name.slice(0, cut), name.slice(cut + 1)] : [name];
                 return lines.map((ln, k) => (

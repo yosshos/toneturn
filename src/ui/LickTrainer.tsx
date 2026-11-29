@@ -2,6 +2,7 @@
 // tempo grid and stars, the measured run (the drills engine: MIDI or microphone, the tempo ladder), the spaced review
 // and the "Use it" challenge over a band. Per course it plays on the course's instrument (the voice sings it).
 
+import { courseFamilies } from '../engine/courseSections';
 import { focusOf, picksOf } from '../engine/styleFocus';
 import { STYLE_TEXT, type StyleId } from '../engine/styles';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -9,6 +10,8 @@ import { drillTakeMs } from './takeClock';
 import '../licks.css';
 import { bassTuningOf, type Settings } from '../storage/progress';
 import type { Drill, DrillCalibration, ItemState, PlayedNote, TakeMetrics } from '../engine/drills/types';
+import { withDiag } from '../engine/diagnose';
+import { shadowDiag } from './diagSite';
 import type { RatingEvent } from '../engine/rating';
 import { applyTake, newItem, type LadderResult } from '../engine/drills/ladder';
 import { keyName } from '../engine/drills/generate';
@@ -185,6 +188,9 @@ export function LickRun({ lang, settings, l, inst, queue, items, onTake, onEnd, 
     const st0 = stateOf(drill);
     // the channel: by ear with the notes still hidden = ear (fresh on the item's first take); otherwise read from the page
     const ch = byEar && !earNow.revealed ? (st0.takes ? 'ear-known' : 'ear-fresh') : 'page-known';
+    // SPEC-DIAGNOSTIC-FEEDBACK Phase 1a (shadow): the take's diagnosis on `m.diag` and a DiagTrace; a by-ear take is an
+    // ear take (D4)
+    const dg = shadowDiag({ site: 'lick', drill, m, played: _p, clickBpm: bpm, timed: true, channel: ch });
     const lad = applyTake(st0, m, bpm, new Date().toISOString(), ds, { targetBpm: lickTarget(lick), slower: bpm < (st0.goalBpm ?? 0) * 0.99, channel: ch, activeMs: drillTakeMs(drill, bpm) });
     local.current[drill.itemId] = lad.state;
     const n = count.current.takes++;
@@ -193,7 +199,7 @@ export function LickRun({ lang, settings, l, inst, queue, items, onTake, onEnd, 
     const by = byEar ? { byEar: true, revealed: !!earNow.revealed } : undefined;
     onTake(lad.state, lickEvents(lick, inst, m, bpm, new Date().toISOString(), session.current, n, sub, by), by ? byEarXp(m, by) : lickXp(m), { verdict: m.verdict, hands: 'R', cv: null });
     if (byEar && m.verdict === 'clean') setEar((x) => ({ ...x, [drill.itemId]: { ...earNow, taken: true } }));
-    setRes({ m, lad, bpm });
+    setRes({ m: withDiag(m, dg), lad, bpm });
     setBpm(lad.next.bpm);
     if (hfOn) {
       // the last (or only) lick of the list stays until it reaches its target tempo, climbing; then the run ends
@@ -447,7 +453,8 @@ export function LickTrainerScreen({ lang, settings, items, onSettings, onTake, o
   const inst = lickInstrumentOf(settings);
   // SPEC-EAR-AND-READING §2.2 outside technique: a lick is learned in the player's strong channel first (by ear or from
   // the page, the measured profile with the course's self-ratings as the prior); the other way stays one tap away
-  const strongCh = strongOf(profileOf(items, settings.channelSelf?.[courseOfInstrument(inst === 'voice' ? 'piano' : inst)]));
+  const chCourse = courseOfInstrument(inst === 'voice' ? 'piano' : inst);
+  const strongCh = strongOf(profileOf(items, settings.channelSelf?.[chCourse], courseFamilies(chCourse)));
   const book: LickBook = settings.lickBook ?? {};
   // Encore phrases (Lick v3) live in the same book but practice in Encore (their own plan and map).
   const own = (book.own ?? []).filter((l) => !(l.v === 3 || l.id.startsWith('enc-')));

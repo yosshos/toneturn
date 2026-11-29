@@ -128,8 +128,9 @@ export interface TraceShadow {
 
 export interface TakeTrace {
   /** 1 = before the descent slope; 2 = with `desc` (2026-11-28); 3 = with the per-note log `nl` (2026-11-28); 4 = with the
-   *  fingering fields `fs`, `vr`, `cell`, `xs`, `to`, `cd` (SPEC-FINGERING F1b). */
-  v: 1 | 2 | 3 | 4;
+   *  fingering fields `fs`, `vr`, `cell`, `xs`, `to`, `cd` (SPEC-FINGERING F1b); 5 = with the diagnosis `wv` / `wvN`
+   *  (SPEC-DIAGNOSTIC-FEEDBACK §8, a v4 trace that carries one). */
+  v: 1 | 2 | 3 | 4 | 5;
   id: string;
   fam: string;
   at: string;
@@ -176,6 +177,9 @@ export interface TakeTrace {
   fg?: TraceFg;
   /** v4: a shadow flag that fired on this take (§16.2; calibration accounts). */
   fgShadow?: TraceShadow;
+  /** v5 (SPEC-DIAGNOSTIC-FEEDBACK §8): the diagnosis that passed its gates (Phase 1a: shadow), or the near miss. */
+  wv?: import('../diagnose').Wv;
+  wvN?: import('../diagnose').WvN;
 }
 
 const r1 = (x: number) => Math.round(x * 10) / 10;
