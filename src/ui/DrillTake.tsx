@@ -1310,7 +1310,7 @@ export function DrillTake({ drill, bpm, lang, cal, onDone, onBeat, drumsOk, onDr
     <div className="drill-take">
       {/* 0.91 (one screen): when the take is blocked without MIDI, the warning below says it — no second MIDI line. */}
       {/* Input check: the microphone strip's MIDI link says what MIDI adds (it replaced the old MIDI hint line). */}
-      {brief && (phase !== 'ready' || !briefOpen) && <BriefLine brief={brief.brief} lang={lang} />}
+      {brief && (phase !== 'ready' || !briefOpen) && <BriefLine brief={brief.brief} lang={lang} back={!!brief.compact} />}
       {brief && phase === 'ready' && briefOpen && !askDrums && <BriefCard brief={brief.brief} lang={lang} auto={autoLeft > 0 ? autoLeft : undefined} />}
       {checkMode && phase !== 'ready' && <InputWatchdog lang={lang} mode={checkMode} arm={arm} />}
       {drumBlocked && (

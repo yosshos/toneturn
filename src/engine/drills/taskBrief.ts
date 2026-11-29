@@ -13,7 +13,7 @@
 // Pure (no React).
 
 import { defaultChannel } from './channel';
-import type { Drill } from './types';
+import type { Drill, DrillSpec } from './types';
 
 type T2 = { en: string; he: string };
 
@@ -37,7 +37,13 @@ export interface TaskCtx {
   stage?: { code: string; what: T2 };
   /** The note value the take is played in (1 quarters, 2 eighths, 3 triplet eighths, 4 sixteenths). */
   per?: number;
+  /** Rule B1: the item played just before (the session's order is dynamic, so the comparison is at run time): a default
+   *  it differs on is named on the how line — straight after swing, even notes after dotted, eighths after triplets. */
+  prev?: SiblingSpec | null;
 }
+
+/** The axes of the previous item that rule B1 compares. */
+export type SiblingSpec = Pick<DrillSpec, 'hands'> & Partial<Pick<DrillSpec, 'motion' | 'octaves' | 'perBeat' | 'swing' | 'variant' | 'kind'>>;
 
 export interface TaskBrief {
   /** The task kind (see taskKindOf): a change of it opens the brief. */
@@ -58,10 +64,34 @@ export function taskModeOf(drill: Pick<Drill, 'spec'> & Partial<Pick<Drill, 'sho
   return ch === 'ear-fresh' || ch === 'ear-known' ? 'ear' : ch === 'page-sight' ? 'read' : 'play';
 }
 
-/** The task kind: section · family · level · kind of exercise · hands · mode (the key and the tempo are not part of it). */
+/** The motion of a spec: only hands together has one ('' for one hand). */
+const motionOf = (s: Pick<DrillSpec, 'hands' | 'motion'>): string => (s.hands === 'RL' ? (s.motion ?? 'parallel') : '');
+/** The scale / chord type of a spec ('' = the family's default major). */
+const typeOf = (s: Pick<DrillSpec, 'scale' | 'minor'>): string => s.scale ?? (s.minor ? 'minor' : '');
+
+/**
+ * The task kind: section · family · level · kind of exercise · hands · mode · stage, and (SPEC-DIAGNOSTIC-FEEDBACK B6)
+ * motion · octaves · scale type · note value · swing · rhythm variant — a change on any of them inside one level or stage
+ * is a new task. The key and the tempo are not part of it.
+ */
 export function taskKindOf(drill: Pick<Drill, 'spec'> & Partial<Pick<Drill, 'show' | 'listen' | 'phrase'>>, ctx: TaskCtx = {}): string {
   const s = drill.spec;
-  return [ctx.section ?? '', s.instrument ?? 'piano', s.family, ctx.level ?? '', s.kind, s.hands, taskModeOf(drill, ctx), ctx.stage?.code ?? ''].join('|');
+  return [
+    ctx.section ?? '',
+    s.instrument ?? 'piano',
+    s.family,
+    ctx.level ?? '',
+    s.kind,
+    s.hands,
+    taskModeOf(drill, ctx),
+    ctx.stage?.code ?? '',
+    motionOf(s),
+    s.octaves ?? '',
+    typeOf(s),
+    s.perBeat ?? '',
+    s.swing ? 'swing' : '',
+    s.variant && s.variant !== 'even' ? s.variant : '',
+  ].join('|');
 }
 
 /**
@@ -74,6 +104,16 @@ export function needsBrief(prev: string | null, next: string, seen?: ReadonlySet
   return !seen?.has(next);
 }
 
+/**
+ * The brief a task gets (SPEC-DIAGNOSTIC-FEEDBACK B8): 'open' on a kind not briefed yet in this run (needsBrief);
+ * 'compact' on a return — a kind briefed earlier in the run but not the last one played (the closing visit back to the
+ * scale after a contrary item), so a return from another variant is never silent; 'none' on a repeat of the same kind.
+ */
+export function briefStateOf(prev: string | null, next: string, seen?: ReadonlySet<string>): 'open' | 'compact' | 'none' {
+  if (prev === next) return 'none';
+  return seen?.has(next) ? 'compact' : 'open';
+}
+
 /** A level-test section's mode: its reading section is sight-reading, its ear section by ear, the rest from the drill. */
 export function sectionMode(section: string): TaskMode | undefined {
   return section === 'reading' ? 'read' : section === 'ear' ? 'ear' : undefined;
@@ -84,6 +124,43 @@ const HANDS: Record<string, T2> = {
   L: { en: 'left hand', he: 'יד שמאל' },
   RL: { en: 'hands together', he: 'שתי ידיים' },
 };
+
+const MOTION: Record<string, T2> = {
+  parallel: { en: 'parallel', he: 'תנועה מקבילה' },
+  contrary: { en: 'contrary motion', he: 'תנועה נגדית' },
+  third: { en: 'a 3rd apart', he: 'בהפרש טרצה' },
+  sixth: { en: 'a 6th apart', he: 'בהפרש סקסטה' },
+  tenth: { en: 'a 10th apart', he: 'בהפרש דצימה' },
+  formula: { en: 'formula pattern', he: 'תבנית פורמולה' },
+};
+const OCTS: Record<number, T2> = {
+  1: { en: '1 octave', he: 'אוקטבה אחת' },
+  2: { en: '2 octaves', he: '2 אוקטבות' },
+  3: { en: '3 octaves', he: '3 אוקטבות' },
+  4: { en: '4 octaves', he: '4 אוקטבות' },
+};
+const SPEC_PER: Record<number, T2> = { 1: { en: 'quarters', he: 'רבעים' }, 2: { en: 'eighths', he: 'שמיניות' }, 3: { en: 'triplets', he: 'טריולות' }, 4: { en: 'sixteenths', he: 'שש־עשריות' } };
+/** Scale and arpeggio kinds: the ones with a motion and a number of octaves (genScale, genArp, the modes). */
+const SCALE_LIKE = /^(scale|mode|arpeggio|arp-)/;
+
+/**
+ * Rule B1 (SPEC-DIAGNOSTIC-FEEDBACK §8.1) on the how line: hands together a scale or arpeggio always names its motion —
+ * "parallel" too — and its octaves; straight / swung, even notes and the note value are named when a neighbour differs.
+ */
+export function variantParts(s: DrillSpec, siblings: readonly SiblingSpec[], perOk = true): T2[] {
+  const out: T2[] = [];
+  const inst = s.instrument ?? 'piano';
+  if (inst === 'piano' && SCALE_LIKE.test(s.kind)) {
+    if (s.hands === 'RL') out.push(MOTION[s.motion ?? 'parallel'] ?? MOTION.parallel);
+    out.push(OCTS[s.octaves ?? 2]);
+  } else if (inst === 'piano' && s.hands === 'RL' && siblings.some((x) => x.hands === 'RL' && (x.motion ?? 'parallel') !== (s.motion ?? 'parallel'))) {
+    out.push(MOTION[s.motion ?? 'parallel'] ?? MOTION.parallel);
+  }
+  if (perOk && siblings.some((x) => (x.perBeat ?? 2) !== (s.perBeat ?? 2)) && SPEC_PER[s.perBeat ?? 2]) out.push(SPEC_PER[s.perBeat ?? 2]);
+  if (siblings.some((x) => !!x.swing !== !!s.swing)) out.push(s.swing ? { en: 'swing', he: 'סווינג' } : { en: 'straight', he: 'ישר' });
+  if (siblings.some((x) => (x.variant ?? 'even') !== (s.variant ?? 'even')) && (s.variant ?? 'even') === 'even') out.push({ en: 'even notes', he: 'צלילים שווים' });
+  return out;
+}
 
 /** The brief of a task: two short lines (Hebrew and English), the kind, and whether the material waits for Ready. */
 export function taskBriefOf(drill: Drill, ctx: TaskCtx = {}): TaskBrief {
@@ -101,6 +178,9 @@ export function taskBriefOf(drill: Drill, ctx: TaskCtx = {}): TaskBrief {
   // hands only on the piano (a guitar, a bass or a kit has no "hand" choice in the item)
   const inst = drill.spec.instrument ?? 'piano';
   if (inst === 'piano' && !drill.sung && HANDS[drill.spec.hands]) parts.push(HANDS[drill.spec.hands]);
+  // B7 (rule B1): the variant on the how line — hands together the motion is always named ("parallel" too), the octaves
+  // of a scale or arpeggio, and every default a neighbouring item differs on (straight, even notes, the note value)
+  parts.push(...variantParts(drill.spec, ctx.prev ? [ctx.prev] : [], !ctx.per && !ctx.free));
   if (ctx.free) parts.push({ en: 'free time, no click', he: 'בקצב חופשי, בלי קליק' });
   else {
     const bpm = Math.round(ctx.bpm ?? drill.startBpm);

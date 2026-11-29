@@ -654,13 +654,28 @@ const join = (...ls: (CoachLine | null | undefined)[]): CoachLine => {
 };
 
 /** What changes from one item of a stage to the next (S7, S11): the hand, the octaves, the motion, double notes / blocks — or the next one. */
-function itemSwitch(l: LevelDef, from: number, to: number): PhraseId[] {
-  const a = l.specs[from] as { hands?: string; octaves?: number; motion?: string; family?: string; kind?: string };
-  const b = l.specs[to] as typeof a;
+export function itemSwitch(l: Pick<LevelDef, 'specs'>, from: number, to: number): PhraseId[] {
+  return specSwitch(l.specs[from] as SwitchSpec, l.specs[to] as SwitchSpec);
+}
+type SwitchSpec = { hands?: string; octaves?: number; motion?: string; family?: string; kind?: string; perBeat?: number; swing?: boolean; scale?: string; minor?: boolean; variant?: string };
+const MOTION_PHRASE: Record<string, PhraseId> = { parallel: 'parallel', contrary: 'contrary', third: 'apart3', sixth: 'apart6', tenth: 'apart10', formula: 'formula' };
+const SCALE_PHRASE: Record<string, PhraseId> = { major: 'major', harmonic: 'harmonic', melodic: 'melodic', natural: 'natural' };
+/** The phrases of a variant axis (motion, scale type, swing, rhythm): a stage's entry adds them when they changed. */
+const VARIANT_PHRASES: ReadonlySet<PhraseId> = new Set<PhraseId>([...Object.values(MOTION_PHRASE), ...Object.values(SCALE_PHRASE), 'otherScale', 'swing', 'straight', 'even', 'rhythm']);
+const scaleOf = (s: SwitchSpec): string => s.scale ?? (s.minor ? 'harmonic' : 'major');
+/** SPEC-DIAGNOSTIC-FEEDBACK B3 (rule B1): every axis that changes is said, the default too — back to parallel motion,
+ *  straight eighths, even notes, another scale type, another note value. */
+export function specSwitch(a: SwitchSpec, b: SwitchSpec): PhraseId[] {
   const out: PhraseId[] = [];
   if (a.hands !== b.hands && b.hands) out.push(HAND_PHRASE[b.hands]);
   if ((a.octaves ?? 2) !== (b.octaves ?? 2)) out.push(OCT_PHRASE[b.octaves ?? 2] ?? 'nextOne');
-  if (a.motion !== b.motion && b.motion === 'contrary') out.push('contrary');
+  // the motion only means something hands together (one hand alone has none)
+  const motion = (s: SwitchSpec) => (s.hands === 'RL' ? (s.motion ?? 'parallel') : '');
+  if (b.hands === 'RL' && motion(a) !== motion(b) && (a.hands === 'RL' || motion(b) !== 'parallel')) out.push(MOTION_PHRASE[motion(b)] ?? 'nextOne');
+  if (/scale/.test(a.kind ?? '') && a.kind === b.kind && scaleOf(a) !== scaleOf(b)) out.push(SCALE_PHRASE[scaleOf(b)] ?? 'otherScale');
+  if ((a.perBeat ?? 2) !== (b.perBeat ?? 2)) out.push(PER_PHRASE[b.perBeat ?? 2] ?? 'nextOne');
+  if (!!a.swing !== !!b.swing) out.push(b.swing ? 'swing' : 'straight');
+  if ((a.variant ?? 'even') !== (b.variant ?? 'even')) out.push((b.variant ?? 'even') === 'even' ? 'even' : 'rhythm');
   if (a.kind !== b.kind && b.kind === 'hl-3t') out.push('doubleThirds');
   else if (a.kind !== b.kind && /^hl-(tb|7b)$/.test(b.kind ?? '')) out.push('blockChords');
   if (!out.length) out.push(/cad/.test(b.family ?? '') ? 'nextVoicing' : 'nextOne');
@@ -749,6 +764,9 @@ export function ksAfter(fam: FamilyDef, c0: CoachState, take: CoachTake, m: Take
   const enterAnnounce = (step: number, spec = 0, at?: { nps: number; per?: number }, say?: PhraseId[]) => {
     enter(fam, c, step, items, spec, at);
     dir = [...(say ?? inf(lv(fam, c)).say)];
+    // SPEC-DIAGNOSTIC-FEEDBACK F2 / rule B1: a new stage says its fixed phrases, plus every variant axis on which it differs
+    // from the item just played (back to parallel after contrary, straight after swing) — compared at run time
+    if (!say) for (const p of specSwitch(d.spec, lv(fam, c).specs[c.spec] as SwitchSpec)) if (VARIANT_PHRASES.has(p) && !dir.includes(p)) dir.push(p);
     tempo = true;
     if (fam.levels[step] !== take.level) newStage = true;
   };

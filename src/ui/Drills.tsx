@@ -177,7 +177,7 @@ import { buildKeyIndex, keySession, LENS_NAME, LENS_SHORT, LENSES, pickWeekKey, 
 import { keysInOrder } from '../engine/drills/generate';
 import type { FocusTarget } from '../engine/workout2';
 import { FAMILY_FACETS, type FacetGroup } from '../engine/drills/keyFacet';
-import { sectionMode, taskBriefOf, taskKindOf } from '../engine/drills/taskBrief';
+import { sectionMode, taskBriefOf, taskKindOf, type SiblingSpec } from '../engine/drills/taskBrief';
 import { useBriefGate, type BriefProp } from './TaskBrief';
 /** Key-neutral families (rhythm, independence, mechanics): General technique under the key cards. */
 const GENERAL_FAMILY = (id: string): boolean => FAMILY_FACETS[id]?.scope === 'neutral';
@@ -1826,6 +1826,10 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
   const [ghost, setGhost] = useState(false);
   // Encore (SPEC-PHRASE-STUDIO §4.1): the last take's notes, for "Keep this phrase".
   const lastPlayed = useRef<PlayedNote[]>([]);
+  // Rule B1 (SPEC-DIAGNOSTIC-FEEDBACK §8.1): the item the last take was on, and the one the current item's brief compares
+  // against (fixed when the item changes) — the session's order is dynamic, so defaults are named against what was played.
+  const playedSpec = useRef<SiblingSpec | null>(null);
+  const briefPrev = useRef<{ id: string; prev: SiblingSpec | null }>({ id: '', prev: null });
   // The new-best-tempo moment, over the review; any tap closes it.
   const [best, setBest] = useState<{ bpm: number; prev: number; title: string } | null>(null);
   const bestPop = best ? <NewBestTempo lang={lang} bpm={best.bpm} prev={best.prev} title={best.title} onClose={() => setBest(null)} /> : null;
@@ -1865,6 +1869,7 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
   };
   const done = (m: TakeMetrics, _played: PlayedNote[]) => {
     lastPlayed.current = _played;
+    playedSpec.current = drill.spec;
     // MEASUREMENT-AUDIT B7: a real piano MIDI take refines the velocity range (only ever wider, a quarter step).
     if (onCalRefine && (m.src ?? inputSource(drill).src) === 'midi' && !isDrumDrill(drill) && drill.spec.instrument !== 'guitar' && drill.spec.instrument !== 'bass' && !drill.sung) {
       const r = refineCal(cal, _played.map((p) => p.vel));
@@ -2029,7 +2034,8 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
   const takeDrill = ksPlay ? subDrill(drill, ksPlay.per) : stage === 'quarters' ? quartersDrill(drill) : drill;
   const playBpm = ksPlay ? ksPlay.bpm : stage === 'quarters' ? QUARTERS_BPM : bpm;
   // The take's brief: the coach's step (its level), or the run's item; by ear while its notation is hidden.
-  const briefFor = (): BriefProp => gate.prop(taskBriefOf(drill, { ...(coach && cTake ? { level: cTake.level.id } : {}), ...(coach && cTake?.stageInfo ? { stage: { code: cTake.stageInfo.code, what: cTake.stageInfo.brief } } : {}), ...(ksPlay ? { per: ksPlay.per } : {}), bpm: playBpm, free: stage === 'free', ...(pres?.byEar && !shownIds.has(drill.itemId) ? { mode: 'ear' as const } : {}) }));
+  if (briefPrev.current.id !== drill.itemId) briefPrev.current = { id: drill.itemId, prev: playedSpec.current };
+  const briefFor = (): BriefProp => gate.prop(taskBriefOf(drill, { prev: briefPrev.current.prev, ...(coach && cTake ? { level: cTake.level.id } : {}), ...(coach && cTake?.stageInfo ? { stage: { code: cTake.stageInfo.code, what: cTake.stageInfo.brief } } : {}), ...(ksPlay ? { per: ksPlay.per } : {}), bpm: playBpm, free: stage === 'free', ...(pres?.byEar && !shownIds.has(drill.itemId) ? { mode: 'ear' as const } : {}) }));
   /** Phase 6: the score as the item's presentation allows (full / rhythm / name / nothing; by ear until a clean take). */
   const fadedOn = !!pres && !shownNow && (pres.fade !== 'full' || pres.byEar);
   // no Listen before a sight take (reading is measured) or while the notation is hidden (Show notes is the help)
@@ -2043,6 +2049,7 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
   // Practice or calm (§4.1): live marks while the item is learned (free / quarters steps, its first clean takes at tempo).
   const liveOn = liveMarksOn(ds.liveMarks, { learningStep: stage !== null, cleanTakes: stateOf(drill).passLog?.length ?? (stateOf(drill).cleanBpm > 0 ? 2 : 0) });
   const stageDone = (m: TakeMetrics, st: RubatoStage) => {
+    playedSpec.current = drill.spec;
     // A rubato-only item: the free take is the take (it counts; its target is its start tempo, off the ladder).
     if (rubatoOnly) return done({ ...m, bpm: bpm }, []);
     const before = stateOf(drill);

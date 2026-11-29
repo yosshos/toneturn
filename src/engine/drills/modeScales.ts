@@ -182,7 +182,7 @@ function familyRun(s: DrillSpec, derived: boolean): Drill {
   return {
     spec: { ...s },
     itemId: itemIdOf(s),
-    title: pianoTitle([ttl, s.motion === 'contrary' ? t('contrary motion', 'תנועה נגדית') : null, t('1 oct', '1 אוק׳')], s),
+    title: pianoTitle([ttl, s.motion === 'contrary' ? t('contrary motion', 'תנועה נגדית') : s.hands === 'RL' ? t('parallel', 'תנועה מקבילה') : null, t('1 oct', '1 אוק׳')], s),
     notes,
     beats: Math.round(at * 1e6) / 1e6,
     meter: 4,

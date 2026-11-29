@@ -429,7 +429,7 @@ const SCALE_T: Record<ScaleType, T2> = {
   'six-dim-m': t('minor 6th-diminished', 'מינור שישית-מוקטן'),
 };
 const MOTION_T: Record<Motion, T2> = {
-  parallel: t('parallel', 'מקביל'),
+  parallel: t('parallel', 'תנועה מקבילה'),
   contrary: t('contrary motion', 'תנועה נגדית'),
   third: t('a 3rd apart', 'בהפרש טרצה'),
   sixth: t('a 6th apart', 'בהפרש סקסטה'),
@@ -686,7 +686,8 @@ function genScale(s: DrillSpec, custom?: CustomScale): Drill {
     [
       octavesKind ? t('Octaves', 'אוקטבות') : null,
       custom ? custom.name : t(`${keyLabel(s)} ${SCALE_T[type].en}`, `${keyLabel(s)} ${SCALE_T[type].he}`),
-      motion !== 'parallel' ? MOTION_T[motion] : null,
+      // SPEC-DIAGNOSTIC-FEEDBACK B5 (rule B1): hands together the motion is always named — "parallel" too
+      motion !== 'parallel' || (s.hands === 'RL' && !octavesKind) ? MOTION_T[motion] : null,
       t(`${oct} oct`, `${oct} אוק׳`),
     ],
     s,
@@ -804,7 +805,8 @@ function genArp(s: DrillSpec): Drill {
   const perBeat = s.perBeat ?? 2;
   const buf = new Buf();
   buf.steps(steps, 1 / perBeat, s.variant, s.dynamics);
-  const ttl = title([name, INV_T[inv], motion === 'contrary' ? MOTION_T.contrary : null, t(`${oct} oct`, `${oct} אוק׳`)], s);
+  // B5 (rule B1): hands together the motion is always named, "parallel" too
+  const ttl = title([name, INV_T[inv], s.hands === 'RL' ? MOTION_T[motion] : null, t(`${oct} oct`, `${oct} אוק׳`)], s);
   return finish(s, buf, ttl, goalOf(s, true), bpmFor(2.0, perBeat));
 }
 
@@ -2771,7 +2773,7 @@ function genJScale(s: DrillSpec): Drill {
   const perBeat = s.perBeat ?? 2;
   const buf = new Buf();
   buf.steps(steps, 1 / perBeat, s.variant, s.dynamics);
-  return finish(s, buf, title([t(`${keyName(s.key)} ${sc.name.en} scale`, `סולם ${sc.name.he} ${keyName(s.key)}`), t(`${oct} oct`, `${oct} אוק׳`)], s), goalOf(s, true), bpmFor(2.2, perBeat), 4, 'C');
+  return finish(s, buf, title([t(`${keyName(s.key)} ${sc.name.en} scale`, `סולם ${sc.name.he} ${keyName(s.key)}`), s.hands === 'RL' ? MOTION_T.parallel : null, t(`${oct} oct`, `${oct} אוק׳`)], s), goalOf(s, true), bpmFor(2.2, perBeat), 4, 'C');
 }
 
 /** Balance (K8): a hands-together scale with one hand louder (the melody hand) — the accented hand must sing. */

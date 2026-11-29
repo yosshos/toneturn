@@ -202,7 +202,7 @@ export function RubatoTake({ drill, lang, cal, onDone, onBeat, autoStart = false
   }, []);
   return (
     <div className="drill-take rubato" data-rubato-take={on ? 'on' : 'ready'}>
-      {brief && (on || !briefOpen) && <BriefLine brief={brief.brief} lang={lang} />}
+      {brief && (on || !briefOpen) && <BriefLine brief={brief.brief} lang={lang} back={!!brief.compact} />}
       {brief && !on && briefOpen && <BriefCard brief={brief.brief} lang={lang} free />}
       <p className="field-hint">{on ? tx.listening : tx.hint}</p>
       {!on && silent && (

@@ -3,7 +3,7 @@
 // MIDI, armed late enough for a slow reader). During the take the same instruction stays as one compact line — it never
 // lives only in a typed narrator line that vanishes.
 import { useState } from 'react';
-import { needsBrief, type TaskBrief } from '../engine/drills/taskBrief';
+import { briefStateOf, type TaskBrief } from '../engine/drills/taskBrief';
 
 type Lang = 'en' | 'he';
 
@@ -11,6 +11,9 @@ type Lang = 'en' | 'he';
 export interface BriefProp {
   brief: TaskBrief;
   open: boolean;
+  /** SPEC-DIAGNOSTIC-FEEDBACK B8: a return to a kind briefed earlier in the run (not the last one played). No brief page
+   *  (owner rule: return visits get none) — the compact line is marked as the changed task (the coach says its phrase). */
+  compact?: boolean;
   /** The player pressed Ready (the take starts): the kind counts as briefed. */
   onReady?: () => void;
 }
@@ -45,9 +48,9 @@ export function BriefCard({ brief, lang, free = false, auto }: { brief: TaskBrie
 }
 
 /** The instruction during the take (and before Play when no brief is open): one compact line. */
-export function BriefLine({ brief, lang }: { brief: TaskBrief; lang: Lang }) {
+export function BriefLine({ brief, lang, back = false }: { brief: TaskBrief; lang: Lang; /** B8: a return to an earlier variant — the line is marked (the task changed back). */ back?: boolean }) {
   return (
-    <p className="task-brief-line" data-task-brief-line={brief.mode}>
+    <p className={back ? 'task-brief-line tb-back' : 'task-brief-line'} data-task-brief-line={brief.mode} {...(back ? { 'data-task-brief-back': '1', role: 'status' } : {})}>
       <b>{brief.what[lang]}</b> · <bdi>{brief.how[lang]}</bdi>
     </p>
   );
@@ -64,8 +67,8 @@ export function useBriefGate(initial: string | null = null): { prop: (b: TaskBri
     last: st.last,
     seen,
     prop: (b) => {
-      const open = needsBrief(st.last, b.kind, st.seen);
-      return { brief: b, open, onReady: () => seen(b.kind) };
+      const state = briefStateOf(st.last, b.kind, st.seen);
+      return { brief: b, open: state === 'open', ...(state === 'compact' ? { compact: true } : {}), onReady: () => seen(b.kind) };
     },
   };
 }
