@@ -45,7 +45,9 @@ import { genKeysGig, keysGigFamily } from './gigDrills'; // AUDIT-DEPTH-3 #11, #
 import { LINE_CLICHE, RQ_SYM, RQ_TONES, pairLineUp, pentGroups, upFrom, pairById, pairName, pairTriads, pentById, pentName, pentNotes, ustById, type PairId, type PentId, type RQ, type Ust, type UstId } from '../theoryPlay';
 import { gateFamilies } from '../verifiedContent';
 import { hearAndContinue } from '../repMelody';
-import type { Drill, DrillGoal, DrillSpec, DynamicsGoal, ExpNote, FamilyId, Grace, Hand, KeyOrder, Motion, ScaleType, Variant } from './types';
+import type { Drill, DrillGoal, DrillSpec, DrillSwitch, DynamicsGoal, ExpNote, FamilyId, Grace, Hand, KeyOrder, Motion, ScaleType, Variant } from './types';
+// SPEC-SCALE-SWITCHING §3, §4: the switch rungs' line core.
+import { drawTable, drawVaryFor, inRange, majorPcs, majorSpell, MAJOR_INTS, partnerOf, run, sameSet, switchLine, varyEntry, type PartnerKind, type Seg } from './switchLines';
 
 type T2 = { en: string; he: string };
 const t = (en: string, he: string): T2 => ({ en, he });
@@ -3880,7 +3882,7 @@ function ruleDown(start: number, ct: number[], scale: number[], beats: number, b
 
 // ───────────────────────────── harris 16–18: chromatic lines (PIANO_JAZZ P2) ─────────────────────────────
 
-/** Dominants for h16: the family of dominants (half steps down) or round the cycle (4ths up), each a bar, then I6. */
+/** Dominants for h16: dominants a half step apart (half steps down) or round the cycle (4ths up), each a bar, then I6. */
 export const H16_ROOTS = [
   [4, 3, 2, 1],
   [4, 9, 2, 7],
@@ -3924,7 +3926,7 @@ export const H18_FORMS: [number, string][][] = [
 
 /**
  * Barry Harris chromatic lines (PIANO_JAZZ §5 P1). Own material, generated from the rules:
- * - h16: the family of dominants as lines — each dominant a bar, the scale down by the half-step rules (chord tones on
+ * - h16: chromatic dominants as lines — each dominant a bar, the scale down by the half-step rules (chord tones on
  *   the beats), and the last 8th of every bar a half step into a chord tone of the next chord (the approach);
  * - h17: chromatic runs between chord tones — a chord tone on every beat and every half step between: the beat splits
  *   into as many notes as the gap needs (2 = 8ths, 3 = triplets, 4 = 16ths); the LH plays it in the bass;
@@ -3960,7 +3962,7 @@ function harrisChromatic(s: DrillSpec): Drill {
     const names = roots.map((r) => `${keyName(r)}7`).join(' ');
     const ttl =
       o === 0
-        ? H(16, `the family of dominants as lines: ${names} → ${kn}6, a half step into each chord`, `משפחת הדומיננטות כקווים: ${names} → ${kn}6, חצי טון לכל אקורד`)
+        ? H(16, `dominants a half step apart as lines: ${names} → ${kn}6, a half step into each chord`, `דומיננטות בהפרש חצי טון כקווים: ${names} → ${kn}6, חצי טון לכל אקורד`)
         : H(16, `dominants round the cycle as lines: ${names} → ${kn}6, a half step into each chord`, `דומיננטות במעגל הקוורטות כקווים: ${names} → ${kn}6, חצי טון לכל אקורד`);
     return lineDrill(s, line, title([ttl], s), { chordTonesOnBeats: true }, SIG[key]);
   }
@@ -4944,7 +4946,7 @@ function genReharm(s: DrillSpec): Drill {
       const chords: HCh[] = c.map(([d, q, b]) => ({ r: R(d), lh: LH_Q[q], rh: RH_Q[q], beats: b, exact: true, more: MORE_Q[q] }));
       const ttl =
         op === 1
-          ? t(`The family of dominants: ${keyName(key + 4)}7 ${keyName(key + 3)}7 ${keyName(key + 2)}7 ${keyName(key + 1)}7 → ${kn}, then on to ${keyName(key + 5)}`, `משפחת הדומיננטות: ${keyName(key + 4)}7 ${keyName(key + 3)}7 ${keyName(key + 2)}7 ${keyName(key + 1)}7 → ${kn}, ואז הלאה ל-${keyName(key + 5)}`)
+          ? t(`Dominants a half step apart: ${keyName(key + 4)}7 ${keyName(key + 3)}7 ${keyName(key + 2)}7 ${keyName(key + 1)}7 → ${kn}, then on to ${keyName(key + 5)}`, `דומיננטות בהפרש חצי טון: ${keyName(key + 4)}7 ${keyName(key + 3)}7 ${keyName(key + 2)}7 ${keyName(key + 1)}7 → ${kn}, ואז הלאה ל-${keyName(key + 5)}`)
           : t(`ii–V chains falling by whole steps: ${keyName(key + 4)}m7 ${keyName(key + 9)}7 · ${keyName(key + 2)}m7 ${keyName(key + 7)}7 · ${kn}m7 ${keyName(key + 5)}7 → ${keyName(key + 10)}maj7`, `שרשראות ii–V יורדות בטונים: ${keyName(key + 4)}m7 ${keyName(key + 9)}7 · ${keyName(key + 2)}m7 ${keyName(key + 7)}7 · ${kn}m7 ${keyName(key + 5)}7 → ${keyName(key + 10)}maj7`);
       return twoHand(s, chords, ttl, SIG[key], { lh: [36, 59], rh: [60, 81], rhAim: 70 });
     }
@@ -5358,6 +5360,170 @@ function genTheoryPlay(s: DrillSpec): Drill {
  * grade long notes held and releases at rests (MIDI; touch.ts).
  */
 const LENGTH_KINDS = new Set(['reading', 'alberti', 'melody-alberti', 'pop-lh']);
+// ───────────────────────────── SPEC-SCALE-SWITCHING: the switch rungs SW0–SW4 (P0) ─────────────────────────────
+
+const SW_DEG_EN = ['the root', 'the 2nd', 'the 3rd', 'the 4th', 'the 5th', 'the 6th', 'the 7th'];
+const SW_DEG_HE = ['מהשורש', 'מהדרגה השנייה', 'מהדרגה השלישית', 'מהדרגה הרביעית', 'מהדרגה החמישית', 'מהדרגה השישית', 'מהדרגה השביעית'];
+const SW_PARTNER: PartnerKind[] = ['fifth-up', 'step', 'm3', 'tritone'];
+const majName = (name: string): T2 => t(`${name} major`, `${name} מז׳ור`);
+
+export { hasDrawTable } from './switchLines';
+/**
+ * SPEC-SCALE-SWITCHING §4.2 the draw: the `vary` a take of this spec plays, element vyN mod N of the item's permutation
+ * (seeded by its item id), the closed partner sides dropped. Undefined for kinds without a draw table.
+ */
+export function drawVary(spec: DrillSpec, vyN: number, open?: readonly ('up' | 'down')[]): number | undefined {
+  const T = drawTable(spec);
+  return T ? drawVaryFor(itemIdOf(spec), T, vyN, open) : undefined;
+}
+
+/**
+ * SPEC-SCALE-SWITCHING §2.1, §3, §4 (P0, piano): the switch rungs.
+ * - `sw-degree` (SW0): the key's scale from degree n, an octave up (or down) and back.
+ * - `sw-pair` (SW1 op 0, SW4 op 1–3): the anchor and a partner (op 0: a 5th up or down, by `vary`'s side; op 1–3: a
+ *   step, a minor 3rd, a tritone above), 8 segments of 2 bars, 7 switches, the `next` rule.
+ * - `sw-updown` (SW2): up 1 bar in one key, down 1 bar in the other (5th pairs), 8 segments, fixed directions.
+ * - `sw-cycle` (SW3 op 0–1, SW4 op 2–3): all 12 keys round the cycle of 4ths (op 0, 2) or 5ths (op 1, 3), 2 bars each
+ *   (op 0–1) or 1 bar (op 2–3), 11 switches.
+ * Range: 2 octaves from rhBase(anchor); LH alone 2 octaves lower; hands together in parallel, the LH an octave below.
+ * Every segment of every form has a tell note (asserted here: a missing tell is a generator bug). `vary` picks the start
+ * degree, direction and partner side (switchLines.ts drawTable); `sib` builds the diagnosis siblings.
+ */
+export function genSwitch(s: DrillSpec): Drill {
+  if ((s.instrument ?? 'piano') !== 'piano') throw new Error('genSwitch: guitar and bass switch rungs come in P6 / P7');
+  const key = mod(s.key, 12);
+  const op = s.option ?? 0;
+  const pb = s.perBeat ?? 2;
+  const unit = 1 / pb;
+  const barN = 4 * pb;
+  const e = varyEntry(s);
+  const deg = e.deg ?? 1;
+  const lo = rhBase(key);
+  const hi = lo + 24;
+  const aName = keyName(key);
+  type K = { pc: number; name: string; pcs: number[] };
+  const keyOf = (pc: number, name: string): K => ({ pc, name, pcs: majorPcs(pc) });
+  const A = keyOf(key, aName);
+  const startPc = mod(key + MAJOR_INTS[deg - 1], 12);
+  const start = e.dir > 0 ? pitchIn(startPc, lo) : hi - mod(hi - startPc, 12);
+  let keys: K[];
+  let segLen = 0;
+  let fixed = false;
+  let ttl: T2;
+  let sig = 'C';
+  if (s.kind === 'sw-degree') {
+    keys = [A];
+    sig = SIG[key];
+    ttl = t(`${aName} major from ${SW_DEG_EN[deg - 1]}, an octave ${e.dir > 0 ? 'up' : 'down'} and back`, `${aName} מז׳ור ${SW_DEG_HE[deg - 1]}, אוקטבה ${e.dir > 0 ? 'למעלה' : 'למטה'} וחזרה`);
+  } else if (s.kind === 'sw-pair' || s.kind === 'sw-updown') {
+    if (s.kind === 'sw-pair' && (op < 0 || op > 3)) throw new Error(`genSwitch: sw-pair op ${op}`);
+    if (s.kind === 'sw-updown' && op !== 0) throw new Error(`genSwitch: sw-updown op ${op}`);
+    const kind: PartnerKind = s.kind === 'sw-updown' || op === 0 ? (e.side === 'down' ? 'fifth-down' : 'fifth-up') : SW_PARTNER[op];
+    const P = partnerOf(key, kind);
+    const B = keyOf(P.pc, P.name);
+    keys = Array.from({ length: 8 }, (_, i) => (i % 2 ? B : A));
+    fixed = s.kind === 'sw-updown';
+    segLen = (fixed ? 1 : 2) * barN;
+    // SW0–SW2: the anchor's signature; the SW4 pairs and the cycles: none (every alteration written)
+    if (fixed || op === 0) sig = SIG[key];
+    ttl = fixed
+      ? e.dir > 0
+        ? t(`Up in ${aName} major, down in ${B.name} major`, `למעלה ב־${aName} מז׳ור, למטה ב־${B.name} מז׳ור`)
+        : t(`Down in ${aName} major, up in ${B.name} major`, `למטה ב־${aName} מז׳ור, למעלה ב־${B.name} מז׳ור`)
+      : t(`${aName} and ${B.name} major, switching every 2 bars`, `${aName} ו־${B.name} מז׳ור, מחליפים כל 2 תיבות`);
+  } else if (s.kind === 'sw-cycle') {
+    if (op < 0 || op > 3) throw new Error(`genSwitch: sw-cycle op ${op}`);
+    const stepN = op % 2 === 0 ? 5 : 7;
+    keys = Array.from({ length: 12 }, (_, i) => keyOf(mod(key + stepN * i, 12), keyName(key + stepN * i)));
+    const bars = op < 2 ? 2 : 1;
+    segLen = bars * barN;
+    ttl = t(
+      `All 12 major scales round the cycle of ${stepN === 5 ? '4ths' : '5ths'} from ${aName}, ${bars === 2 ? '2 bars' : '1 bar'} each`,
+      `כל 12 הסולמות המז׳וריים במעגל ה${stepN === 5 ? 'קוורטות' : 'קווינטות'} מ־${aName}, ${bars === 2 ? '2 תיבות' : 'תיבה אחת'} לכל אחד`,
+    );
+  } else throw new Error(`genSwitch: unknown kind ${s.kind}`);
+
+  // the line
+  type Ln = { pitch: number; seg: number; dir: 1 | -1; bar?: true; tell?: true; edge?: true };
+  let line: Ln[];
+  let segs: Seg[];
+  // the key each segment is played in (the siblings: the anchor or the partner throughout)
+  const playKey = (i: number): K => (s.sib === 'stayA' ? A : s.sib === 'stayB' ? keys[1] : keys[i]);
+  if (s.kind === 'sw-degree') {
+    const R = inRange(A.pcs, lo, hi);
+    const i0 = R.indexOf(start);
+    const idx = [...Array.from({ length: 8 }, (_, i) => i0 + e.dir * i), ...Array.from({ length: 7 }, (_, i) => i0 + e.dir * (6 - i))];
+    line = idx.map((i, n) => ({ pitch: R[i], seg: 0, dir: (n < 7 ? e.dir : -e.dir) as 1 | -1 }));
+    segs = [{ pcs: A.pcs, spell: majorSpell(aName), notes: line.length }];
+  } else {
+    segs = keys.map((_, i) => {
+      const g: Seg = { pcs: playKey(i).pcs, spell: majorSpell(playKey(i).name), notes: segLen };
+      if (fixed) g.dir = (i % 2 ? -e.dir : e.dir) as 1 | -1;
+      if (s.sib === 'restart' && i > 0) g.restart = keys[i].pc;
+      return g;
+    });
+    let p0 = start;
+    if (s.sib === 'stayB' && !keys[1].pcs.includes(mod(start, 12))) p0 = run(start, e.dir, keys[1].pcs, 1, lo, hi)[0];
+    line = switchLine(segs, { pitch: p0, dir: e.dir }, () => [lo, hi], 'next', { tells: !s.sib });
+    if (!s.sib)
+      for (let i = 1; i < segs.length; i++)
+        if (!sameSet(segs[i].pcs, segs[i - 1].pcs) && !line.some((n) => n.seg === i && n.tell)) throw new Error(`genSwitch: segment ${i} of ${itemIdOf(s)} vary ${s.vary ?? 0} has no tell note`);
+  }
+
+  // the notes: parallel hands, the segment's scale row for fingering (help only)
+  const hands: Hand[] = s.hands === 'RL' ? ['R', 'L'] : [s.hands];
+  const shift = (h: Hand) => (h === 'R' ? 0 : s.hands === 'RL' ? -12 : -24);
+  const steps: Step[] = line.map((n) => {
+    const tonic = playKey(n.seg).pc;
+    const row = fingRowFor('major', tonic);
+    const k = MAJOR_INTS.indexOf(mod(n.pitch - tonic, 12));
+    return hands.map((h) => ({ pitch: n.pitch + shift(h), hand: h, finger: row && k >= 0 ? scaleFinger(row, h, k, Number.NaN, Number.NaN) : undefined }));
+  });
+  const buf = new Buf();
+  buf.steps(steps, unit, undefined, s.dynamics, 0, s.kind === 'sw-degree' ? 1 : unit);
+  const d = finish(s, buf, title([ttl], s), goalOf(s, true), bpmFor(2.0, pb), 4, sig);
+  // the marks: the bar note, the tell, and the note after the tell in the same segment
+  const role = new Map<number, 'bar' | 'tell' | 'tell2'>();
+  line.forEach((n, i) => {
+    if (n.bar) role.set(i, 'bar');
+    if (n.tell) {
+      role.set(i, 'tell');
+      if (line[i + 1]?.seg === n.seg) role.set(i + 1, 'tell2');
+    }
+  });
+  for (const nt of d.notes) {
+    const i = Math.round(nt.beat * pb);
+    const ln = line[i];
+    nt.spell = segs[ln.seg].spell[mod(nt.pitch, 12)];
+    const r = role.get(i);
+    if (r) nt.sw = { j: ln.seg - 1, role: r };
+  }
+  d.switches = [];
+  for (let sg = 1; sg < segs.length; sg++) {
+    const i0 = line.findIndex((n) => n.seg === sg);
+    const bn = line[i0];
+    const tl = line.findIndex((n) => n.seg === sg && n.tell);
+    const from = playKey(sg - 1);
+    const to = playKey(sg);
+    const sw: DrillSwitch = {
+      j: sg - 1,
+      kind: sameSet(segs[sg].pcs, segs[sg - 1].pcs) ? 'change' : 'switch',
+      beat: r6(i0 * unit),
+      bar: Math.floor(r6(i0 * unit) / 4),
+      from: { pcs: [...from.pcs].sort((a, b) => a - b), name: majName(from.name) },
+      to: { pcs: [...to.pcs].sort((a, b) => a - b), name: majName(to.name), tonic: to.pc },
+      dir: bn.dir,
+      rule: 'next',
+    };
+    if (tl >= 0) sw.tellBeat = r6(tl * unit);
+    if (bn.edge) sw.edge = true;
+    if (s.kind === 'sw-cycle' && ((from.name === 'G♭' && to.name === 'B') || (from.name === 'B' && to.name === 'G♭'))) sw.seam = true;
+    d.switches.push(sw);
+  }
+  if (d.beats > 32) d.paged = true;
+  return d;
+}
+
 export function generate(spec: DrillSpec): Drill {
   const d = generateRaw(spec);
   // S7 (2026-11-25): harmonic / melodic minor's raised degrees are written as sharps or naturals (G♯ in A minor, not A♭)
@@ -6348,9 +6514,9 @@ export function catalog(): FamilyDef[] {
         // PIANO_JAZZ: the half-step rules from any start, and ii–V–I lines by the rules.
         L('harris', 14, 'The half-step rules on descending lines: chord tones on the beats from any start', 'חוקי חצי הטון בקווים יורדים: צלילי אקורד על הפעמות מכל התחלה', [...[0, 1, 2, 3].map((o) => h('h14-rules', { option: o, swing: true })), h('h14-rules', { hands: 'L', swing: true })], cyc4, [2.33, 4]),
         L('harris', 15, 'ii–V–I lines by the rules, major and minor', 'שורות ii–V–I לפי החוקים, מז׳ור ומינור', [h('h15-iivi', { swing: true }), h('h15-iivi', { option: 1, swing: true })], cyc4, [2.33, 4]),
-        // PIANO_JAZZ P2: Barry's chromatic lines — the family of dominants as lines, chromatic runs between chord tones, the
+        // PIANO_JAZZ P2: Barry's chromatic lines — chromatic dominants as lines, chromatic runs between chord tones, the
         // important minor (renamed per BARRY-HARRIS-METHOD Part D0a, ids kept; Barry's chromatic scale is k-harrisline).
-        L('harris', 16, 'The family of dominants as lines: a half step into each chord', 'משפחת הדומיננטות כקווים: חצי טון לכל אקורד', [h('h16-chains', { swing: true }), h('h16-chains', { option: 1, swing: true }), h('h16-chains', { hands: 'L', swing: true })], cyc4, [2.33, 4]),
+        L('harris', 16, 'Dominants as lines: a half step into each chord', 'דומיננטות כקווים: חצי טון לכל אקורד', [h('h16-chains', { swing: true }), h('h16-chains', { option: 1, swing: true }), h('h16-chains', { hands: 'L', swing: true })], cyc4, [2.33, 4]),
         L('harris', 17, 'Chromatic runs between chord tones', 'ריצות כרומטיות בין צלילי אקורד', [...[0, 1, 2].map((o) => h('h17-chromatic', { option: o, perBeat: 3 })), h('h17-chromatic', { hands: 'L', perBeat: 3 })], cyc4, [2.33, 4]),
         L('harris', 18, "The important minor: lines through each chord's 6th-dim scale", 'המינור החשוב: קווים בסולם השישית־מוקטן של כל אקורד', [0, 1, 2].map((o) => h('h18-sixfive', { option: o, swing: true })), cyc4, [2.33, 4]),
         // BH-G (AUDIT-CONTENT-THEORY §ז.2): the pivot — the root on top, drop to the next chord tone, climb; then inside a
@@ -6434,7 +6600,7 @@ export function catalog(): FamilyDef[] {
         JT('k-reharm', 3, 'Ballad voicings', 'קולות בלדה', [rh('rh-ballad'), rh('rh-ballad', { option: 1 })], [0, 5, 10, 3, 7, 2], [50, 72]),
         JT('k-reharm', 4, 'Reharmonising: tritone subs, backdoor, passing diminished, an added ii–V', 'הרמוניה מחודשת: תחליפי טריטון, דלת אחורית, מוקטנים עוברים, ii–V נוסף', [0, 1, 2, 3].map((o) => rh('rh-reharm', { option: o })), [0, 5, 10, 7, 3], [60, 100]),
         JT('k-reharm', 5, 'Modal comping over a pedal', 'ליווי מודאלי מעל פדל', [rh('rh-modal'), rh('rh-modal', { option: 1 })], [2, 7, 0, 9, 4, 5], [70, 120]),
-        JT('k-reharm', 6, 'Chains: ii–Vs by whole steps, the family of dominants', 'שרשראות: ii–V בטונים, משפחת הדומיננטות', [rh('rh-chains'), rh('rh-chains', { option: 1 })], [0, 5, 10, 3, 7, 2], [60, 104]),
+        JT('k-reharm', 6, 'Chains: ii–Vs by whole steps, dominants by half steps', 'שרשראות: ii–V בטונים, דומיננטות בחצאי טונים', [rh('rh-chains'), rh('rh-chains', { option: 1 })], [0, 5, 10, 3, 7, 2], [60, 104]),
         JT('k-reharm', 7, 'Solo piano: walking bass, 10ths, two-feel', 'פסנתר סולו: בס מהלך, דצימות, בשניים', [0, 1, 2].map((o) => rh('rh-solo', { option: o, swing: true })), [0, 5, 7, 10, 3], [80, 140]),
         JT('k-reharm', 8, 'Upper structures over a pedal: lydian and sus', 'מבנים עליונים מעל פדל: לידי וסאס', [rh('rh-pedal'), rh('rh-pedal', { option: 1 })], [2, 7, 0, 5, 10, 3], [60, 100]),
         // HARMONY_3 (AUDIT-CONTENT-THEORY §ז.2): borrowed chords in comping (H-3), planing and constant structure (H-5).

@@ -346,6 +346,12 @@ export interface ExpNote {
   uc?: boolean;
   /** MEASUREMENT-AUDIT G14: the model take's velocity of this note (an Encore phrase from a recorded take); its shape is compared, never its level. */
   modelVel?: number;
+  /**
+   * SPEC-SCALE-SWITCHING §4.4: this note's role at switch or change `j` (Drill.switches[j]): the bar note (the first note
+   * at the change), the tell note (the first note where the new-scale line and the stay line differ) and the note after
+   * it. A tell on the bar note itself is marked 'tell' (Drill.switches[j].beat still gives the bar note).
+   */
+  sw?: { j: number; role: 'bar' | 'tell' | 'tell2' };
 }
 
 /** What a drill is: everything needed to generate its notes. */
@@ -387,6 +393,46 @@ export interface DrillSpec {
    * harmonics, vibrato): it passes on 3 clean takes on 2 days at its start. Not part of the item id.
    */
   target?: number;
+  /**
+   * SPEC-SCALE-SWITCHING §4.2: which line of the item this take plays: an index into the kind's ordered draw table
+   * (switchLines.ts drawTable: start degree, direction, partner side). Absent = 0 = the table's first entry. Not part of
+   * the item id (like `tempo`).
+   */
+  vary?: number;
+  /**
+   * SPEC-SCALE-SWITCHING §4.4, §7: a sibling line for the diagnosis matcher, never served: 'stayA' = the whole line in the
+   * anchor's scale, 'stayB' = the whole line in the partner's (the second segment's) scale, 'restart' = each segment
+   * restarts on its tonic. Not part of the item id.
+   */
+  sib?: 'stayA' | 'stayB' | 'restart';
+}
+
+/** SPEC-SCALE-SWITCHING §4.4: a scale switch (the pitch-class set changes) or a chord change that keeps the set. */
+export interface DrillSwitch {
+  j: number;
+  kind: 'switch' | 'change';
+  /** The bar note's beat. */
+  beat: number;
+  /** The bar (0-based) the bar note falls in. */
+  bar: number;
+  /** The tell note's beat (switches only; absent when no tell exists, which a switch rung never allows). */
+  tellBeat?: number;
+  from: { pcs: number[]; name: { en: string; he: string } };
+  to: { pcs: number[]; name: { en: string; he: string }; tonic: number; chordTones?: number[] };
+  /** The line's direction from the bar note on. */
+  dir: 1 | -1;
+  rule: 'next' | 'nearest';
+  /** The line turned at the switch (the look-ahead or the range edge; never a fixed-direction form's written turn). */
+  edge?: true;
+  /** A cycle's flat/sharp junction (G♭ | B): the chip carries the enharmonic for one bar. */
+  seam?: true;
+}
+
+/** SPEC-SCALE-SWITCHING §4.4 (guitar, bass): the hand position from `beat` on, for the tab and the neck. Not a measure. */
+export interface DrillWindow {
+  beat: number;
+  frets: [number, number];
+  name: { en: string; he: string };
 }
 
 /** A generated drill: the notes to play and how it is judged. */
@@ -518,6 +564,10 @@ export interface Drill {
   swingRatio?: number;
   /** The printed number of the drill's first bar (a piece's chunk), for "bars 5–8" in the touch lines. */
   barBase?: number;
+  /** SPEC-SCALE-SWITCHING §4.4: the switches and changes of a switch drill, in order (the measures, the cue lane, diagnosis). */
+  switches?: DrillSwitch[];
+  /** SPEC-SCALE-SWITCHING §4.4: guitar / bass hand positions (display only). */
+  windows?: DrillWindow[];
 }
 
 /** A unison part: the band's bass / guitar / keys play `line` (or the drill's own notes moved by `transpose`). */
