@@ -35,7 +35,7 @@ const TABLE: Record<string, Row> = {
   'g-hlfast': m('line-jazz', HLFAST.map((k) => `g-harrisline>${k}`)),
   'k-hlfast': m('line-jazz', HLFAST.map((k) => `k-harrisline>${k}`)),
   'b-hlfast': m('line-jazz', HLFAST.map((k) => `b-harrisline>${k}`)),
-  harris: { 'h7-line': 'coverage', ...m('line-jazz', W('h1-linear h2-dominant h6-approach h8-brothers h11-arp-scale h14-rules h15-iivi h16-chains h17-chromatic h18-sixfive h19-pivot h20-pivotrot h21-pivotiivi h22-scalepivot h23-pivotencl')), ...m('harmony', W('h3-triads h4-chords h5-pivots h9-sixdim h10-minor6dim h13-dimmoves')) },
+  harris: { 'h7-line': 'coverage', ...m('line-jazz', W('h1-linear h2-dominant h6-approach h8-brothers h11-arp-scale h14-rules h15-iivi h16-chains h17-chromatic h18-sixfive h19-pivot h20-pivotrot h21-pivotiivi h22-scalepivot h23-pivotencl h24-m6chain')), ...m('harmony', W('h3-triads h4-chords h5-pivots h9-sixdim h10-minor6dim h13-dimmoves')) },
   'b-barry': { ...m('line-jazz', W('sixdim halfstep pivot bebop pivot-arp scale-pivot')), walk13: 'walking', dimpass: 'walking' },
   'k-tpair': { ...m('line-jazz', W('tpk-pat tpk-vamp tpk-iivi tpk-blues tpk-slip tpk-form tpk-sym')), ...m('harmony', W('tpk-close tpk-spread tpk-block tpk-comp')) },
   'g-tpair': { ...m('line-jazz', W('gtp-line gtp-hex gtp-iivi gtp-slip')), ...m('harmony', W('gtp-shapes gtp-comp')) },

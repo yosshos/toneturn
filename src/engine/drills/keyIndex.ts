@@ -631,6 +631,31 @@ export function harrisPrereqOf(inst: LadderInst, r: Pick<LadderRung, 'fam' | 'id
   return null;
 }
 /**
+ * SPEC-SCALE-SWITCHING §2.1 (P4): the Harris HS rungs' planner prerequisites (never a lock: the planner skips the option
+ * until every listed rung is established in at least HS_PREREQ_KEYS keys, any keys). HS1 (harris-27): its dominant
+ * options wait for harris-16, its m6 twin (h24-m6chain op 4–5) also for harris-18 (the important minor); HS2 (harris-28)
+ * for HS1's dominant options; HS3 (harris-29) for HS2 and harris-25 (the minor 6th-diminished scale).
+ */
+export const HS_PREREQ_KEYS = 2;
+export function hsPrereqOf(inst: LadderInst, r: Pick<LadderRung, 'fam' | 'id'>, sp: LevelDef['specs'][number]): Prereq[] | null {
+  if (inst !== 'piano' || r.fam !== 'harris') return null;
+  const kind = String((sp as { kind: string }).kind);
+  const h16 = (x: LevelDef['specs'][number]) => String((x as { kind: string }).kind) === 'h16-chains';
+  if (r.id === 'harris-27') return kind === 'h24-m6chain' ? [{ fam: 'harris', id: 'harris-16' }, { fam: 'harris', id: 'harris-18' }] : [{ fam: 'harris', id: 'harris-16' }];
+  if (r.id === 'harris-28') return [{ fam: 'harris', id: 'harris-27', pick: h16 }];
+  if (r.id === 'harris-29') return [{ fam: 'harris', id: 'harris-28' }, { fam: 'harris', id: 'harris-25' }];
+  return null;
+}
+/** Every HS prerequisite established in at least HS_PREREQ_KEYS keys. */
+export function hsPrereqMet(fams: FamilyDef[], ps: Prereq[], items: Record<string, ItemState>): boolean {
+  if (!Object.values(items).some((x) => x.cleanBpm > 0 && x.itemId.startsWith('harris:'))) return false;
+  return ps.every((p) => {
+    let n = 0;
+    for (let k = 0; k < 12 && n < HS_PREREQ_KEYS; k++) if (prereqEstablished(fams, k, p, items)) n++;
+    return n >= HS_PREREQ_KEYS;
+  });
+}
+/**
  * Is a prerequisite scale `established` in this key: every item of it closed (3 clean takes at target on 2 days, a later day).
  *
  * TODO(SPEC-HOLISTIC-2 step 1): APPROXIMATION. v15 §1.6 asks for `established`, which has no helper yet; this stands in
@@ -829,7 +854,9 @@ export function keyLadderPicks(fams: FamilyDef[], root: number, group: FacetGrou
     if (cp && !cadPrereqMet(fams, root, cp, items)) return null;
     const specs = b.lvl.specs.filter((sp) => {
       const p = harrisPrereqOf(inst, b.rung, sp);
-      return !p || prereqEstablished(fams, root, p, items);
+      if (p && !prereqEstablished(fams, root, p, items)) return false;
+      const hp = hsPrereqOf(inst, b.rung, sp);
+      return !hp || hsPrereqMet(fams, hp, items);
     });
     return specs.length === b.lvl.specs.length ? b : specs.length ? { ...b, lvl: { ...b.lvl, specs } } : null;
   };

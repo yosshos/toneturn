@@ -32,7 +32,7 @@ import { genNolaPiano, keysNolaFamily } from './nolaStyles'; // SPEC-JAZZ-NEIGHB
 import { genOddJazz, keysOddFamily } from './oddJazz'; // SPEC-JAZZ-NEIGHBOURS §6
 import type { StyleId } from '../styles'; // AUDIT-7 #10: pop accompaniment, pedal levels 2–4
 import { genKeysClassic, keysClassicFamily } from './keysClassic'; // AUDIT-7 #11: public-domain classical pieces
-import { genModeScale, keysModesFamily, keysMmhmFamily } from './modeScales'; // SPEC-PRACTICE-KEYS §6: modes as full scales
+import { genModeScale, keysModesFamily, keysMmhmFamily, MODE_OPT, modeCustom } from './modeScales'; // SPEC-PRACTICE-KEYS §6: modes as full scales
 import { A_SECTION, beatsOf, callNotes, harmonyPlan, KEYS_STYLE, placeChords, progEarChords, PROG_EAR_NAME, type ProgEarKind } from './progEar'; // progressions by ear
 import { colourPcs, keyName as progKeyName, voiceChords } from '../progGrid';
 // AUDIT-DEPTH-3 #2–#4, C1/C3/C4: heads — harmonise a melody, comp a head, reharmonise it (headDrills.ts).
@@ -47,7 +47,7 @@ import { gateFamilies } from '../verifiedContent';
 import { hearAndContinue } from '../repMelody';
 import type { Drill, DrillGoal, DrillSpec, DrillSwitch, DynamicsGoal, ExpNote, FamilyId, Grace, Hand, KeyOrder, Motion, ScaleType, Variant } from './types';
 // SPEC-SCALE-SWITCHING §3, §4: the switch rungs' line core.
-import { drawTable, drawVaryFor, inRange, majorPcs, majorSpell, MAJOR_INTS, partnerOf, run, sameSet, switchLine, varyEntry, type PartnerKind, type Seg } from './switchLines';
+import { drawTable, drawVaryFor, inRange, majorPcs, majorSpell, MAJOR_INTS, parseName, partnerOf, run, sameSet, spellUp, switchLine, varyEntry, type PartnerKind, type Seg } from './switchLines';
 
 type T2 = { en: string; he: string };
 const t = (en: string, he: string): T2 => ({ en, he });
@@ -2046,6 +2046,8 @@ function genHarris(s: DrillSpec): Drill {
     case 'h17-chromatic':
     case 'h18-sixfive':
       return harrisChromatic(s);
+    case 'h24-m6chain':
+      return harrisM6Chain(s);
     case 'h19-pivot':
     case 'h20-pivotrot':
     case 'h21-pivotiivi':
@@ -3882,11 +3884,18 @@ function ruleDown(start: number, ct: number[], scale: number[], beats: number, b
 
 // ───────────────────────────── harris 16–18: chromatic lines (PIANO_JAZZ P2) ─────────────────────────────
 
-/** Dominants for h16: dominants a half step apart (half steps down) or round the cycle (4ths up), each a bar, then I6. */
-export const H16_ROOTS = [
-  [4, 3, 2, 1],
-  [4, 9, 2, 7],
-];
+/** The 12 roots round the cycle of 4ths from I (C7 F7 B♭7 … G7 in C): HS1 and its m6 twin (SPEC-SCALE-SWITCHING §2.1). */
+export const CYCLE12 = [0, 5, 10, 3, 8, 1, 6, 11, 4, 9, 2, 7];
+/**
+ * Dominants for h16, then I6: op 0 a half step apart (half steps down), op 1 round the cycle (4ths up, E7 A7 D7 G7);
+ * SPEC-SCALE-SWITCHING §2.1 HS1, op 2–3: all 12 round the cycle of 4ths from I7 to V7 ([EXT]: our own extension of
+ * Harris's half-step rules through a chain of dominants, BARRY-HARRIS-METHOD F2.1); HS2, op 4–5: the family of
+ * dominants a minor 3rd apart (BARRY-HARRIS-THEORY §2), descending E7 D♭7 B♭7 G7 (op 4, ends V → I) and ascending
+ * G7 B♭7 D♭7 E7 (op 5, ends on the ♭9 relative). Bars per chord: H16_BARS.
+ */
+export const H16_ROOTS = [[4, 3, 2, 1], [4, 9, 2, 7], CYCLE12, CYCLE12, [4, 1, 10, 7], [7, 10, 1, 4]];
+/** Bars per chord of each h16 option: 1 (op 0, 1, 3), 2 (op 2, 4, 5; the family never moves inside one bar, §9). */
+export const H16_BARS = [1, 1, 2, 1, 2, 2];
 /**
  * Barry's conversions as lines (h18): the 6th chord a chord is played as, and the diminished between its tones — the
  * 8-note scale alternates them, so stepping in 8ths puts the 6th chord's tones on the beats. Dm7 = F6, G7 = Dm6 (the
@@ -3941,30 +3950,41 @@ function harrisChromatic(s: DrillSpec): Drill {
   const H = (n: number, en: string, he: string) => t(`Barry Harris H${n}: ${en}`, `בארי האריס H${n}: ${he}`);
   const line: LineN[] = [];
   if (s.kind === 'h16-chains') {
-    const o = opOf(s, 1);
+    const o = opOf(s, H16_ROOTS.length - 1);
+    const bars = H16_BARS[o];
     const roots = H16_ROOTS[o].map((d) => mod(key + d, 12));
     const doms = roots.map((r) => ({ ct: pcsOf(DOM_CT, r), sc: pcsOf(SCALE_INTERVALS.mixolydian, r) }));
     const home = pcsOf([0, 4, 7, 9], key);
     let p = nearestIn(doms[0].ct, 79, 74, 84);
+    // Every bar: 3 beats down by the rules, the 4th beat's chord tone, then a half step into a chord tone of the next
+    // bar's chord (on a 2-bar chord the first bar's "next" is the same chord: the line re-enters it the same way).
     doms.forEach((c, i) => {
-      const b0 = i * 4;
-      const r = ruleDown(p, c.ct, c.sc, 3, b0);
-      line.push(...r.line);
-      const q = r.next;
-      const nct = i + 1 < doms.length ? doms[i + 1].ct : home;
-      // Keep falling; from low in the range the next bar starts up again (a leap, then the approach).
-      const tgt = nearestIn(nct, q < 70 ? q + 10 : q - 2, 58, 84, q);
-      const appr = tgt + 1 === q ? tgt - 1 : tgt + 1;
-      line.push({ p: q, beat: b0 + 3, dur: 0.5, ct: true }, { p: appr, beat: b0 + 3.5, dur: 0.5, ct: false });
-      p = tgt;
+      for (let bar = 0; bar < bars; bar++) {
+        const b0 = (i * bars + bar) * 4;
+        const r = ruleDown(p, c.ct, c.sc, 3, b0);
+        line.push(...r.line);
+        const q = r.next;
+        const nct = bar < bars - 1 ? c.ct : i + 1 < doms.length ? doms[i + 1].ct : home;
+        // Keep falling; from low in the range the next bar starts up again (a leap, then the approach).
+        const tgt = nearestIn(nct, q < 70 ? q + 10 : q - 2, 58, 84, q);
+        const appr = tgt + 1 === q ? tgt - 1 : tgt + 1;
+        line.push({ p: q, beat: b0 + 3, dur: 0.5, ct: true }, { p: appr, beat: b0 + 3.5, dur: 0.5, ct: false });
+        p = tgt;
+      }
     });
-    line.push({ p, beat: doms.length * 4, dur: 2, ct: true });
+    line.push({ p, beat: doms.length * bars * 4, dur: 2, ct: true });
     const names = roots.map((r) => `${keyName(r)}7`).join(' ');
+    const each = bars === 2 ? { en: ', 2 bars each', he: ', 2 תיבות לכל אחד' } : { en: '', he: '' };
     const ttl =
       o === 0
         ? H(16, `dominants a half step apart as lines: ${names} → ${kn}6, a half step into each chord`, `דומיננטות בהפרש חצי טון כקווים: ${names} → ${kn}6, חצי טון לכל אקורד`)
-        : H(16, `dominants round the cycle as lines: ${names} → ${kn}6, a half step into each chord`, `דומיננטות במעגל הקוורטות כקווים: ${names} → ${kn}6, חצי טון לכל אקורד`);
-    return lineDrill(s, line, title([ttl], s), { chordTonesOnBeats: true }, SIG[key]);
+        : o === 1
+          ? H(16, `dominants round the cycle as lines: ${names} → ${kn}6, a half step into each chord`, `דומיננטות במעגל הקוורטות כקווים: ${names} → ${kn}6, חצי טון לכל אקורד`)
+          : o <= 3
+            ? H(16, `all 12 dominants round the cycle of 4ths as lines${each.en}: ${names} → ${kn}6, a half step into each chord`, `כל 12 הדומיננטות במעגל הקוורטות כקווים${each.he}: ${names} → ${kn}6, חצי טון לכל אקורד`)
+            : H(16, `the family of dominants into each other, ${o === 4 ? 'descending' : 'ascending'}${each.en}: ${names} → ${kn}6, a half step into each chord`, `משפחת הדומיננטות זו לתוך זו, ${o === 4 ? 'בירידה' : 'בעלייה'}${each.he}: ${names} → ${kn}6, חצי טון לכל אקורד`);
+    const d = lineDrill(s, line, title([ttl], s), { chordTonesOnBeats: true }, SIG[key]);
+    return o >= 2 && d.beats > 32 ? { ...d, paged: true } : d;
   }
   if (s.kind === 'h17-chromatic') {
     const o = opOf(s, 2);
@@ -4035,6 +4055,125 @@ function harrisChromatic(s: DrillSpec): Drill {
     H(18, `minor ii–V–i in ${km} as 6th chords: ${pairs} — each chord's 6th-diminished scale`, `ii–V–i מינורי ב-${km} כאקורדי שישית: ${pairs} — סולם השישית-מוקטן של כל אקורד`),
   ][o];
   return lineDrill(s, line, title([ttl], s), { chordTonesOnBeats: true }, SIG[o === 2 ? mod(key + 3, 12) : key]);
+}
+
+// ───────────────────────────── h24: the family of minor 6ths into each other (SPEC-SCALE-SWITCHING HS3) ─────────────────────────────
+
+/** The HS rungs' range on the piano (§2.1 HS3 notes, the span ending): MIDI 55–86, G3–D6. */
+export const HS_RANGE: [number, number] = [55, 86];
+/**
+ * h24-m6chain roots (offsets from the tonic) per option: op 0–1 the family of minor 6ths descending (Bm6 G♯m6 Fm6 Dm6
+ * in C, BARRY-HARRIS-THEORY §3), op 2–3 ascending (Dm6 Fm6 G♯m6 Bm6); op 4–5 the HS1 twin, each dominant of the cycle
+ * C7 F7 … G7 as its important minor, the m6 on its 5th (Gm6 Cm6 … Dm6; [EXT], our own extension).
+ */
+export const H24_ROOTS = [[11, 8, 5, 2], [11, 8, 5, 2], [2, 5, 8, 11], [2, 5, 8, 11], CYCLE12.map((d) => mod(d + 7, 12)), CYCLE12.map((d) => mod(d + 7, 12))];
+/** The minor 6th-diminished scale's degrees as [letters, semitones] above the root: 1 2 ♭3 4 5 ♭6 6 7 (♭6 and 6 share a letter, BARRY-HARRIS-THEORY §5). */
+const M6DIM_DEGS: [number, number][] = [[0, 0], [1, 2], [2, 3], [3, 5], [4, 7], [5, 8], [5, 9], [6, 11]];
+/**
+ * Pitch class → written name, each degree from the root's letter with at most one accidental; a note that would need a
+ * double accidental takes its plain name (`plain`, by pitch class): G♯m6-dim's 7th is G, not F𝄪 (§2.1 HS3 notes).
+ */
+function spellDegs(root: string, degs: [number, number][], plain: readonly string[]): Record<number, string> {
+  const out: Record<number, string> = {};
+  const r = parseName(root).pc;
+  for (const [l, x] of degs) {
+    const nm = spellUp(root, x, l);
+    out[mod(r + x, 12)] = /𝄪|𝄫|\?/.test(nm) || nm.length > 2 ? plain[mod(r + x, 12)] : nm;
+  }
+  return out;
+}
+
+/**
+ * SPEC-SCALE-SWITCHING §2.1 HS3 (`harris-29`, op 0–3) and the HS1 twin (`harris-27`, op 4–5): a chain of minor 6th
+ * chords, each on its minor 6th-diminished scale (the m6 + the diminished a half step below its root), 2 bars each (op 5:
+ * 1 bar), then the resolution (C6, or Cm6 on op 1 / 3). Chord tones on the beats: the line steps through the scale, whose
+ * tones alternate chord tone / diminished. The span ending (§2.1, v6.1 M3): note 16 (the approach a) is a note of the
+ * current scale a half step from a target t of the next chord, t = q + d·k (k = 1…6, q = beat 4's note) inside the
+ * range, a beyond q in direction d and inside the range, the candidate nearest q (a tie: the smaller k, then a = t − 1);
+ * if none, the same search the other way (the line turns). The next span starts on t, going sign(t − a). The line starts
+ * on the first chord's lowest root inside the range, going up; it turns at the range edges. Not h16's chromatic approach.
+ * Spelling: roots (and Cm6) by keyName(root, true) (MINOR_NAMES), C6 by keyName; every note carries `spell`; no key
+ * signature. The specs carry no `scale` / `minor` (tonality.ts would misclassify them); op 1 / 3 set `tonic.minor`.
+ */
+function harrisM6Chain(s: DrillSpec): Drill {
+  const key = mod(s.key, 12);
+  const o = opOf(s, H24_ROOTS.length - 1);
+  const bars = o === 5 ? 1 : 2;
+  const toMinor = o === 1 || o === 3;
+  const [LO, HI] = HS_RANGE;
+  const chords = H24_ROOTS[o].map((d) => {
+    const r = mod(key + d, 12);
+    const name = keyName(r, true);
+    return { r, name, ct: pcsOf([0, 3, 7, 9], r), sc: pcsOf(SCALE_INTERVALS['six-dim-m'], r), spell: spellDegs(name, M6DIM_DEGS, MINOR_NAMES) };
+  });
+  const endName = keyName(key, toMinor);
+  const endCt = pcsOf(toMinor ? [0, 3, 7, 9] : [0, 4, 7, 9], key);
+  const endSpell = spellDegs(endName, toMinor ? [[0, 0], [2, 3], [4, 7], [5, 9]] : [[0, 0], [2, 4], [4, 7], [5, 9]], toMinor ? MINOR_NAMES : MAJOR_NAMES);
+  const stepIn = (x: number, d: number, sc: number[]) => {
+    let y = x;
+    do y += d;
+    while (!sc.includes(mod(y, 12)));
+    return y;
+  };
+  const line: LineN[] = [];
+  const names: string[] = [];
+  const n = 8 * bars;
+  let p = LO;
+  while (mod(p, 12) !== chords[0].r) p++;
+  let d: 1 | -1 = 1;
+  chords.forEach((c, i) => {
+    const span = [p];
+    for (let m = 1; m < n - 1; m++) {
+      let y = stepIn(span[m - 1], d, c.sc);
+      if (y < LO || y > HI) {
+        d = -d as 1 | -1;
+        y = stepIn(span[m - 1], d, c.sc);
+      }
+      span.push(y);
+    }
+    const q = span[n - 2];
+    const Y = i + 1 < chords.length ? chords[i + 1].ct : endCt;
+    const search = (dir: 1 | -1) => {
+      let best: { t: number; a: number } | null = null;
+      for (let k = 1; k <= 6; k++) {
+        const t = q + dir * k;
+        if (t < LO || t > HI || !Y.includes(mod(t, 12))) continue;
+        for (const a of [t - 1, t + 1])
+          if (a >= LO && a <= HI && a !== q && Math.sign(a - q) === dir && c.sc.includes(mod(a, 12)) && (!best || Math.abs(a - q) < Math.abs(best.a - q))) best = { t, a };
+      }
+      return best;
+    };
+    const hit = search(d) ?? search(-d as 1 | -1);
+    if (!hit) throw new Error(`h24-m6chain: no in-scale approach after ${c.name}m6 (key ${key}, op ${o})`);
+    span.push(hit.a);
+    const b0 = i * bars * 4;
+    span.forEach((x, m) => {
+      line.push({ p: x, beat: b0 + m / 2, dur: 0.5, ct: m % 2 === 0 });
+      names.push(c.spell[mod(x, 12)]);
+    });
+    p = hit.t;
+    d = Math.sign(hit.t - hit.a) as 1 | -1;
+  });
+  line.push({ p, beat: chords.length * bars * 4, dur: 2, ct: true });
+  names.push(endSpell[mod(p, 12)]);
+  const chain = chords.map((c) => `${c.name}m6`).join(' ');
+  const end = `${endName}${toMinor ? 'm6' : '6'}`;
+  const each = bars === 2 ? { en: ', 2 bars each', he: ', 2 תיבות לכל אחד' } : { en: ', a bar each', he: ', תיבה לכל אחד' };
+  const H = (en: string, he: string) => t(`Barry Harris H24: ${en}`, `בארי האריס H24: ${he}`);
+  const ttl =
+    o <= 3
+      ? H(
+          `the family of minor 6ths into each other, ${o < 2 ? 'descending' : 'ascending'}${each.en}: ${chain} → ${end}, each on its minor 6th-diminished scale`,
+          `משפחת המינור שישית זה לתוך זה, ${o < 2 ? 'בירידה' : 'בעלייה'}${each.he}: ${chain} → ${end}, כל אחד בסולם המינור שישית־מוקטן שלו`,
+        )
+      : H(
+          `the important minors round the cycle of 4ths${each.en}: ${chain} → ${end}, each on its minor 6th-diminished scale`,
+          `המינורים החשובים במעגל הקוורטות${each.he}: ${chain} → ${end}, כל אחד בסולם המינור שישית־מוקטן שלו`,
+        );
+  const dr = lineDrill(s, line, title([ttl], s), { chordTonesOnBeats: true }, 'C');
+  const at = new Map(line.map((x, i) => [r6(x.beat), names[i]]));
+  for (const nt of dr.notes) nt.spell = at.get(r6(nt.beat));
+  return { ...dr, ...(toMinor ? { tonic: { key, minor: true } } : {}), ...(dr.beats > 32 ? { paged: true } : {}) };
 }
 
 // ───────────────────────────── harris 19–24: the pivot (BH-G) ─────────────────────────────
@@ -5366,6 +5505,21 @@ const SW_DEG_EN = ['the root', 'the 2nd', 'the 3rd', 'the 4th', 'the 5th', 'the 
 const SW_DEG_HE = ['מהשורש', 'מהדרגה השנייה', 'מהדרגה השלישית', 'מהדרגה הרביעית', 'מהדרגה החמישית', 'מהדרגה השישית', 'מהדרגה השביעית'];
 const SW_PARTNER: PartnerKind[] = ['fifth-up', 'step', 'm3', 'tritone'];
 const majName = (name: string): T2 => t(`${name} major`, `${name} מז׳ור`);
+/** SW5 (`sw-par`, §2.1): the scale-type sequences on one root, each run twice; the modes by modeScales option. */
+const SW_PAR: (keyof typeof MODE_OPT)[][] = [
+  ['lydian', 'ionian', 'mixolydian'],
+  ['ionian', 'mixolydian', 'dorian', 'harmonicMinor'],
+  ['dorian', 'aeolian', 'phrygian'],
+];
+const SW_PAR_NAME: Record<string, T2> = {
+  lydian: t('Lydian', 'לידי'),
+  ionian: t('major', 'מז׳ור'),
+  mixolydian: t('Mixolydian', 'מיקסולידי'),
+  dorian: t('Dorian', 'דורי'),
+  aeolian: t('Aeolian', 'איולי'),
+  phrygian: t('Phrygian', 'פריגי'),
+  harmonicMinor: t('harmonic minor', 'מינור הרמוני'),
+};
 
 export { hasDrawTable } from './switchLines';
 /**
@@ -5385,6 +5539,11 @@ export function drawVary(spec: DrillSpec, vyN: number, open?: readonly ('up' | '
  * - `sw-updown` (SW2): up 1 bar in one key, down 1 bar in the other (5th pairs), 8 segments, fixed directions.
  * - `sw-cycle` (SW3 op 0–1, SW4 op 2–3): all 12 keys round the cycle of 4ths (op 0, 2) or 5ths (op 1, 3), 2 bars each
  *   (op 0–1) or 1 bar (op 2–3), 11 switches.
+ * - `sw-par` (SW5, P4): one root, the scale type changes every 2 bars (SW_PAR), each sequence twice: op 0 and op 2 6
+ *   segments (5 switches), op 1 8 (7). Spelled one letter per degree (spellMode) from the one root name of the two
+ *   (keyName, the minor-key name) with no double accidental and the fewest accidentals in the whole sequence.
+ * - SW6 (P4): `sw-cycle` and `sw-pair` at `perBeat: 4`, 16ths over 4 octaves: base = pitchIn(anchor, 43), 48 semitones
+ *   (genScale's 4-octave base), the LH an octave below (hands together, and alone): top ≤ 102, LH ≥ 31.
  * Range: 2 octaves from rhBase(anchor); LH alone 2 octaves lower; hands together in parallel, the LH an octave below.
  * Every segment of every form has a tell note (asserted here: a missing tell is a generator bug). `vary` picks the start
  * degree, direction and partner side (switchLines.ts drawTable); `sib` builds the diagnosis siblings.
@@ -5394,17 +5553,34 @@ export function genSwitch(s: DrillSpec): Drill {
   const key = mod(s.key, 12);
   const op = s.option ?? 0;
   const pb = s.perBeat ?? 2;
+  if (pb !== 2 && !(pb === 4 && (s.kind === 'sw-cycle' || s.kind === 'sw-pair'))) throw new Error(`genSwitch: perBeat ${pb} on ${s.kind}`);
+  const four = pb === 4;
   const unit = 1 / pb;
   const barN = 4 * pb;
   const e = varyEntry(s);
   const deg = e.deg ?? 1;
-  const lo = rhBase(key);
-  const hi = lo + 24;
-  const aName = keyName(key);
-  type K = { pc: number; name: string; pcs: number[] };
-  const keyOf = (pc: number, name: string): K => ({ pc, name, pcs: majorPcs(pc) });
-  const A = keyOf(key, aName);
-  const startPc = mod(key + MAJOR_INTS[deg - 1], 12);
+  const lo = four ? pitchIn(key, 43) : rhBase(key);
+  const hi = lo + (four ? 48 : 24);
+  let aName = keyName(key);
+  /** One segment's scale: its tonic, name, pitch classes, spelling, display name; `ints` its intervals from the tonic. */
+  type K = { pc: number; name: string; pcs: number[]; ints: number[]; spell: Record<number, string>; label: T2 };
+  const keyOf = (pc: number, name: string): K => ({ pc, name, pcs: majorPcs(pc), ints: MAJOR_INTS, spell: majorSpell(name), label: majName(name) });
+  let A = keyOf(key, aName);
+  if (s.kind === 'sw-par') {
+    if (op < 0 || op > 2) throw new Error(`genSwitch: sw-par op ${op}`);
+    // the root name the whole sequence spells best from (no double accidental, the fewest accidentals; a tie: keyName)
+    const cost = (nm: string) =>
+      SW_PAR[op].reduce((c, md) => {
+        const v = Object.values(modeCustom(key, MODE_OPT[md], nm).spell ?? {});
+        return c + (v.some((x) => /𝄫|𝄪/.test(x)) ? 99 : v.filter((x) => x.length > 1).length);
+      }, 0);
+    const cands = [keyName(key), keyName(key, true)];
+    aName = cands.reduce((b, x) => (cost(x) < cost(b) ? x : b), cands[0]);
+    const md = SW_PAR[op][0];
+    const c = modeCustom(key, MODE_OPT[md], aName);
+    A = { pc: key, name: aName, pcs: c.ints.map((x) => mod(key + x, 12)), ints: c.ints, spell: c.spell!, label: t(`${aName} ${SW_PAR_NAME[md].en}`, `${aName} ${SW_PAR_NAME[md].he}`) };
+  }
+  const startPc = mod(key + A.ints[deg - 1], 12);
   const start = e.dir > 0 ? pitchIn(startPc, lo) : hi - mod(hi - startPc, 12);
   let keys: K[];
   let segLen = 0;
@@ -5431,6 +5607,15 @@ export function genSwitch(s: DrillSpec): Drill {
         ? t(`Up in ${aName} major, down in ${B.name} major`, `למעלה ב־${aName} מז׳ור, למטה ב־${B.name} מז׳ור`)
         : t(`Down in ${aName} major, up in ${B.name} major`, `למטה ב־${aName} מז׳ור, למעלה ב־${B.name} מז׳ור`)
       : t(`${aName} and ${B.name} major, switching every 2 bars`, `${aName} ו־${B.name} מז׳ור, מחליפים כל 2 תיבות`);
+  } else if (s.kind === 'sw-par') {
+    const seq = SW_PAR[op].map((md): K => {
+      const c = modeCustom(key, MODE_OPT[md], aName);
+      return { pc: key, name: aName, pcs: c.ints.map((x) => mod(key + x, 12)), ints: c.ints, spell: c.spell!, label: t(`${aName} ${SW_PAR_NAME[md].en}`, `${aName} ${SW_PAR_NAME[md].he}`) };
+    });
+    keys = [...seq, ...seq];
+    segLen = 2 * barN;
+    const list = (l: 'en' | 'he') => seq.map((k) => k.label[l]).join(', ');
+    ttl = t(`One root, the scale changes every 2 bars: ${list('en')}`, `שורש אחד, הסולם מתחלף כל 2 תיבות: ${list('he')}`);
   } else if (s.kind === 'sw-cycle') {
     if (op < 0 || op > 3) throw new Error(`genSwitch: sw-cycle op ${op}`);
     const stepN = op % 2 === 0 ? 5 : 7;
@@ -5454,10 +5639,10 @@ export function genSwitch(s: DrillSpec): Drill {
     const i0 = R.indexOf(start);
     const idx = [...Array.from({ length: 8 }, (_, i) => i0 + e.dir * i), ...Array.from({ length: 7 }, (_, i) => i0 + e.dir * (6 - i))];
     line = idx.map((i, n) => ({ pitch: R[i], seg: 0, dir: (n < 7 ? e.dir : -e.dir) as 1 | -1 }));
-    segs = [{ pcs: A.pcs, spell: majorSpell(aName), notes: line.length }];
+    segs = [{ pcs: A.pcs, spell: A.spell, notes: line.length }];
   } else {
     segs = keys.map((_, i) => {
-      const g: Seg = { pcs: playKey(i).pcs, spell: majorSpell(playKey(i).name), notes: segLen };
+      const g: Seg = { pcs: playKey(i).pcs, spell: playKey(i).spell, notes: segLen };
       if (fixed) g.dir = (i % 2 ? -e.dir : e.dir) as 1 | -1;
       if (s.sib === 'restart' && i > 0) g.restart = keys[i].pc;
       return g;
@@ -5472,10 +5657,12 @@ export function genSwitch(s: DrillSpec): Drill {
 
   // the notes: parallel hands, the segment's scale row for fingering (help only)
   const hands: Hand[] = s.hands === 'RL' ? ['R', 'L'] : [s.hands];
-  const shift = (h: Hand) => (h === 'R' ? 0 : s.hands === 'RL' ? -12 : -24);
+  const shift = (h: Hand) => (h === 'R' ? 0 : s.hands === 'RL' || four ? -12 : -24);
   const steps: Step[] = line.map((n) => {
-    const tonic = playKey(n.seg).pc;
-    const row = fingRowFor('major', tonic);
+    const K0 = playKey(n.seg);
+    const tonic = K0.pc;
+    // the major scale's fingering row (help only); the modes of SW5 carry none
+    const row = K0.ints === MAJOR_INTS ? fingRowFor('major', tonic) : undefined;
     const k = MAJOR_INTS.indexOf(mod(n.pitch - tonic, 12));
     return hands.map((h) => ({ pitch: n.pitch + shift(h), hand: h, finger: row && k >= 0 ? scaleFinger(row, h, k, Number.NaN, Number.NaN) : undefined }));
   });
@@ -5510,8 +5697,8 @@ export function genSwitch(s: DrillSpec): Drill {
       kind: sameSet(segs[sg].pcs, segs[sg - 1].pcs) ? 'change' : 'switch',
       beat: r6(i0 * unit),
       bar: Math.floor(r6(i0 * unit) / 4),
-      from: { pcs: [...from.pcs].sort((a, b) => a - b), name: majName(from.name) },
-      to: { pcs: [...to.pcs].sort((a, b) => a - b), name: majName(to.name), tonic: to.pc },
+      from: { pcs: [...from.pcs].sort((a, b) => a - b), name: from.label },
+      to: { pcs: [...to.pcs].sort((a, b) => a - b), name: to.label, tonic: to.pc },
       dir: bn.dir,
       rule: 'next',
     };
@@ -6532,6 +6719,14 @@ export function catalog(): FamilyDef[] {
         L('harris', 25, 'The minor 6th-diminished scale, up and down', 'סולם מינור השישית־מוקטן, עולה ויורד', [h('h1-linear', { option: 1 }), h('h1-linear', { option: 1, hands: 'L' }), h('h1-linear', { option: 1, hands: 'RL' })], cyc4),
         // The other two of Barry Harris's four diminished scales: dominant 7th-diminished and 7♭5-diminished.
         L('harris', 26, 'The dominant diminished scales (7 and 7♭5), up and down', 'סולמות המוקטן של הדומיננט (7 ו־7♭5), עולים ויורדים', [2, 3].flatMap((o) => [h('h1-linear', { option: o }), h('h1-linear', { option: o, hands: 'L' }), h('h1-linear', { option: o, hands: 'RL' })]), cyc4),
+        // SPEC-SCALE-SWITCHING §2.1 (P4), all at T8 (topLadder): HS1 — the 12 dominants round the cycle of 4ths, 2 bars
+        // then 1 bar a chord, and its m6 twin (each dominant as its important minor), both [EXT]: our own extension of the
+        // half-step rules through a chain of dominants (BARRY-HARRIS-METHOD F2.1); HS2 — the family of dominants a minor
+        // 3rd apart into each other (BARRY-HARRIS-THEORY §2), descending first; HS3 — the family of minor 6ths (§3), each
+        // on its minor 6th-diminished scale, both orders, → C6 or Cm6. Planner prerequisites: keyIndex.ts hsPrereqOf.
+        L('harris', 27, 'The 12 dominants round the cycle, and their important minors', '12 הדומיננטות במעגל, והמינורים החשובים שלהן', [h('h16-chains', { option: 2, swing: true }), h('h16-chains', { option: 3, swing: true }), h('h24-m6chain', { option: 4, swing: true }), h('h24-m6chain', { option: 5, swing: true })], cyc4, [2.33, 4]),
+        L('harris', 28, 'The family of dominants into each other', 'משפחת הדומיננטות זו לתוך זו', [h('h16-chains', { option: 4, swing: true }), h('h16-chains', { option: 5, swing: true })], cyc4, [2.33, 4]),
+        L('harris', 29, 'The family of minor 6ths into each other', 'משפחת המינור שישית זה לתוך זה', [0, 1, 2, 3].map((o) => h('h24-m6chain', { option: o, swing: true })), cyc4, [2.33, 4]),
       ],
     },
     {

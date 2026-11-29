@@ -106,11 +106,13 @@ export const kindOf = (d: Pick<Drill, 'spec'>): string => `${d.spec.family}:${d.
 // AUDIT-KEY-SESSION-FLOW #2: the sixteenths form (A-8, `pb4`) is its own comfort kind - its best (four octaves in
 // sixteenths) had become the two-octave eighths' best, stretched A-6's target and the closing review to ♩208 eighths,
 // and set the next key's first scale take at 0.9 × that
-export const comfortKey = (d: Pick<Drill, 'spec'>): string => `${d.spec.family}:${d.spec.kind}:${d.spec.hands}${d.spec.perBeat === 4 ? ':pb4' : ''}`;
+// SPEC-SCALE-SWITCHING §4.2: the switch families, h16-chains and h24-m6chain also climb per option (`:op<n>`, absent = op0)
+const byOption = (fam: string, kind: string): boolean => /^[kgb]-switch$/.test(fam) || kind === 'h16-chains' || kind === 'h24-m6chain';
+export const comfortKey = (d: Pick<Drill, 'spec'>): string => `${d.spec.family}:${d.spec.kind}:${d.spec.hands}${d.spec.perBeat === 4 ? ':pb4' : ''}${byOption(d.spec.family, d.spec.kind) ? `:op${d.spec.option ?? 0}` : ''}`;
 const ofKind = (items: Record<string, ItemState>, kind: string) => Object.values(items).filter((x) => x.itemId.startsWith(`${kind}:`));
-const comfortOfId = (id: string): string => {
+export const comfortOfId = (id: string): string => {
   const p = id.split(':');
-  return `${p[0]}:${p[1]}:${p[3]}${/:pb4(:|$)/.test(id) ? ':pb4' : ''}`;
+  return `${p[0]}:${p[1]}:${p[3]}${/:pb4(:|$)/.test(id) ? ':pb4' : ''}${byOption(p[0], p[1]) ? `:op${/:op(\d+)(:|$)/.exec(id)?.[1] ?? 0}` : ''}`;
 };
 const ofComfort = (items: Record<string, ItemState>, key: string) => Object.values(items).filter((x) => comfortOfId(x.itemId) === key);
 /** Played at all in any key (the probe runs once per kind). */

@@ -103,6 +103,18 @@ export const TONALITY_DECIDED: Record<string, [TonalityClass, string]> = {
   'h6-approach:0': ['major', 'a half step below each note of C (major)'],
   // F1 (SPEC-SCALE-SWITCHING §10.1): its title no longer says "family of dominants", which was the lexicon's only hold
   'rh-chains:1': ['neutral', 'a chromatic dominant chain, no single tonic'],
+  // SPEC-SCALE-SWITCHING §6.6 (P4): HS1 / HS2 resolve to I6 (a guard; the "→ C6" tonic chord already decides them)
+  'h16-chains:2': ['major', 'the 12 dominants round the cycle of 4ths → I6'],
+  'h16-chains:3': ['major', 'the same, a bar each → I6'],
+  'h16-chains:4': ['major', 'the family of dominants descending → I6'],
+  'h16-chains:5': ['major', 'the family of dominants ascending → I6'],
+  // HS3 and the HS1 twin (h24-m6chain): the resolution decides (its specs carry no scale / minor; op 1 / 3 set tonic.minor)
+  'h24-m6chain:0': ['major', 'the family of minor 6ths descending → I6'],
+  'h24-m6chain:1': ['minor', 'the family of minor 6ths descending → i6 (Cm6)'],
+  'h24-m6chain:2': ['major', 'the family of minor 6ths ascending → I6'],
+  'h24-m6chain:3': ['minor', 'the family of minor 6ths ascending → i6 (Cm6)'],
+  'h24-m6chain:4': ['major', 'the important minors round the cycle of 4ths → I6'],
+  'h24-m6chain:5': ['major', 'the same, a bar each → I6'],
   // the standards ladder (b-std, STD_LADDER options): decided from the charts in standards.ts
   'tier:9': ['major', 'Fly Me to the Moon is in C major (its A section opens on vi)'],
   'tier:36': ['major', 'the bebop form on I–VI7–II7–V7 changes in F: Fmaj7 is home'],
