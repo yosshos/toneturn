@@ -266,6 +266,8 @@ function isOpen(fam: FamilyDef, c: CoachState, l: LevelDef, items: Record<string
 const playable = (fam: FamilyDef, c: CoachState, l: LevelDef, items: Record<string, ItemState>) => isOpen(fam, c, l, items) && !c.ks!.limited.includes(baseId(l));
 const rungKinds = (fam: FamilyDef, rung: string): string[] => [...new Set(fam.levels.filter((l) => l.stage?.rung === rung).map((l) => kindOf(stageDrill(l, 0))))];
 const minutesOf = (c: CoachState) => c.minutes ?? KS_MINUTES;
+/** The key session's time budget is spent (SPEC-DIAGNOSTIC-FEEDBACK §5.3: a void then falls through to the summary). */
+export const ksTimeUp = (c: CoachState, now: number): boolean => now - c.startedAt >= minutesOf(c) * 60_000;
 const closingMs = (c: CoachState) => Math.min(CLOSING_MIN, minutesOf(c) * SHARE.closing) * 60_000;
 const npsOf = (bpm: number, per: number) => (bpm * per) / 60;
 const gridBelow = (bpm: number) => {

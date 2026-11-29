@@ -11,6 +11,8 @@ import { barLabel, chunkDrill, repFromTake } from '../engine/piece/toDrill';
 import type { PlayedNote, TakeMetrics } from '../engine/drills/types';
 import { withDiag } from '../engine/diagnose';
 import { shadowDiag } from './diagSite';
+import { DiagLine } from './DiagLine';
+import { lineShown } from '../engine/diagnose/cases';
 import { defaultChannel } from '../engine/drills/channel';
 import { indexedKV, memoryKV, type KV } from '../storage/kv';
 import { localDay, type Settings } from '../storage/progress';
@@ -356,6 +358,8 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes }: { settings: 
               {line}
             </p>
           )}
+          {/* SPEC-DIAGNOSTIC-FEEDBACK §6.1: the line only */}
+          {last?.diag && lineShown(last.diag) && <DiagLine line={last.diag.line} lang={lang} />}
           {/* MEASUREMENT-AUDIT G1: the chunk's touch (written dynamics, hairpins, staccato, slurs, lengths), its worst miss */}
           {last && lastTask && lastTask.from === task.from && lastTask.to === task.to && <TouchLines t={last.touch} lang={lang} max={1} missesOnly />}
           <ScoreView

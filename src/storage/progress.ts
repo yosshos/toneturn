@@ -3,6 +3,7 @@
 
 import { markDrillDirty } from './drillDirty';
 import { mergeItem, mergeItems } from './drillMerge';
+import { voidMarks } from '../engine/diagnose/void';
 import { activeLocale } from '../i18n/translate';
 import { localeInfo } from '../i18n/locales';
 import { addGameKeyTakes, isKeyGame, keyTakesOf } from '../engine/gameKeys';
@@ -1107,6 +1108,54 @@ export class ProgressStore {
     await this.kv.set('progress', next);
     markDrillDirty([state.itemId]);
     return next;
+    });
+  }
+
+  /**
+   * SPEC-DIAGNOSTIC-FEEDBACK §5.3 / §5.5: a void take. One drill write, and only on an item that already has a state: its
+   * `lastSoundAt` (max) and `lookedAt` (§6.1). Never a new state, never `takes`, `activeMs`, `last`, rating events, XP,
+   * counts, gains or snapshots, never a result (V15). The device's fgDay marks are written by the caller.
+   */
+  async recordVoid(itemId: string, soundAt: string): Promise<Progress> {
+    return this.drillLock(async () => {
+      const p = await this.loadProgress();
+      const cur = p.drillItems?.[itemId];
+      if (!cur) return p;
+      const next: Progress = { ...p, drillItems: { ...(p.drillItems ?? {}), [itemId]: voidMarks(cur, soundAt) } };
+      await this.kv.set('progress', next);
+      markDrillDirty([itemId]);
+      return next;
+    });
+  }
+  /** R3 / §5.5: sound items without a take — `lastSoundAt` (max) on states that exist; never `lookedAt`, never a new state. */
+  async markSound(itemIds: readonly string[], at: string): Promise<Progress> {
+    return this.drillLock(async () => {
+      const p = await this.loadProgress();
+      const items = { ...(p.drillItems ?? {}) };
+      const changed: string[] = [];
+      for (const id of itemIds) {
+        const cur = items[id];
+        if (!cur || (cur.lastSoundAt && cur.lastSoundAt >= at)) continue;
+        items[id] = { ...cur, lastSoundAt: at };
+        changed.push(id);
+      }
+      if (!changed.length) return p;
+      const next: Progress = { ...p, drillItems: items };
+      await this.kv.set('progress', next);
+      markDrillDirty(changed);
+      return next;
+    });
+  }
+  /** §6.1: Show me / Listen first — the looked mark on an existing state (max). */
+  async markLooked(itemId: string, at: string): Promise<Progress> {
+    return this.drillLock(async () => {
+      const p = await this.loadProgress();
+      const cur = p.drillItems?.[itemId];
+      if (!cur || (cur.lookedAt && cur.lookedAt >= at)) return p;
+      const next: Progress = { ...p, drillItems: { ...(p.drillItems ?? {}), [itemId]: { ...cur, lookedAt: at } } };
+      await this.kv.set('progress', next);
+      markDrillDirty([itemId]);
+      return next;
     });
   }
 

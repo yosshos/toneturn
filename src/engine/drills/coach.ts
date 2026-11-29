@@ -11,7 +11,7 @@ import { newItem } from './ladder';
 import { bandOfBpm, thresholds } from './analyze';
 import { hasQuarters, hasRubato, QUARTERS_BPM, QUARTERS_CLEAN, RUBATO_CLEAN, rubatoStage, type RubatoStage } from './rubato';
 import { isStaged, stepCap, type StageInfo } from './stages';
-import { ksAfter, ksStart, ksSummary, ksTake, stepQuality, type KsState } from './keyCoach';
+import { ksAfter, ksStart, ksSummary, ksTake, ksTimeUp, stepQuality, type KsState } from './keyCoach';
 import { notesPerBeat } from './analyze';
 import { tempoText, type CoachLine } from './coachPhrases';
 
@@ -178,6 +178,8 @@ export interface CoachTake {
   /** The click thinned on this take (owner 2026-11-27); `held`: the tempo stayed from the last take for it. */
   thin?: ThinClick;
   held?: boolean;
+  /** SPEC-DIAGNOSTIC-FEEDBACK §5.3: the retake right after a void — traced as a normal take (never a probe / retention / review). */
+  afterVoid?: boolean;
 }
 
 const levelOf = (fam: FamilyDef, id: string): LevelDef => fam.levels.find((l) => l.id === id) ?? fam.levels[0];
@@ -417,7 +419,10 @@ function nextKeyIdx(c: CoachState): number {
  * After a take: the coach's next state and line. `items` = the item states after the take was saved (its ladder,
  * its rubato stage).
  */
-export function coachAfter(fam: FamilyDef, c0: CoachState, take: CoachTake, m: TakeMetrics, items: Record<string, ItemState>, order: Order, now = Date.now(), freeOk: FreeOk = () => true): CoachNext {
+export function coachAfter(fam: FamilyDef, c0: CoachState, take: CoachTake, m: TakeMetrics, items: Record<string, ItemState>, order: Order, now = Date.now(), freeOk: FreeOk = () => true, voided?: { line: CoachLine }): CoachNext {
+  // SPEC-DIAGNOSTIC-FEEDBACK §5.3 (S3): a void, before the ks dispatch — the state unchanged but the key session's
+  // `visitTakes` (every counter held, no ceiling; `demo` stays, so the retake replays it); at the time's end the summary
+  if (voided) return coachVoid(fam, c0, voided.line, now);
   if (c0.ks) return ksAfter(fam, c0, take, m, items, order, now, freeOk);
   const clean = m.verdict === 'clean';
   const c: CoachState = { ...c0, takes: c0.takes + 1, clean: c0.clean + (clean ? 1 : 0), sinceReview: c0.sinceReview + 1, demo: false };
@@ -701,6 +706,21 @@ export function announce(t: CoachTake, lang: 'he' | 'en', prev?: CoachTake): str
   // owner 2026-11-27: the same exercise at another tempo needs no title again
   if (prev && prev.drill.itemId === t.drill.itemId && prev.stage === t.stage && t.stage !== 'free') return lang === 'he' ? `אותו תרגיל, ${how}${clk}.` : `Same exercise, ${how}${clk}.`;
   return lang === 'he' ? `עכשיו: ${title}, ${how}${clk}.` : `Now: ${title}, ${how}${clk}.`;
+}
+
+/** §5.3 the coachAfter void branch: `c0` unchanged except `ks.visitTakes + 1`; no ceiling, no items; `end` at the time's
+ *  end with the session summary (the key session: ksSummary), otherwise the line alone. */
+export function coachVoid(fam: FamilyDef, c0: CoachState, line: CoachLine, now = Date.now()): CoachNext {
+  // the summary after a quiet (diagnosis) line: its Hebrew speaks only the summary's own part
+  const quiet = (l: CoachLine): CoachLine => (line.quietHe && l.he.startsWith(line.he) ? { ...l, quietHe: true, sayHe: l.he.slice(line.he.length).split(/(?<=[.!?])\s+/).map((x) => x.trim()).filter(Boolean) } : l);
+  if (c0.ks) {
+    const c: CoachState = { ...c0, ks: { ...c0.ks, visitTakes: c0.ks.visitTakes + 1 } };
+    if (ksTimeUp(c, now)) return { state: c, line: quiet(ksSummary(fam, c, line)), end: true };
+    return { state: c, line, end: false };
+  }
+  const timeUp = now - c0.startedAt >= (c0.minutes ?? SESSION_MIN) * 60_000;
+  if (timeUp) return { state: c0, line: quiet(summary(fam, c0, line)), end: true };
+  return { state: c0, line, end: false };
 }
 
 /** The session's closing line (also when the player ends it). */

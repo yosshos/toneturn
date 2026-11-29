@@ -2061,6 +2061,13 @@ export function App() {
   const improvKeyNext = useRef<number | null>(null);
   /** Drill item writes in order (a take, then the coach's ceiling on it — never one overwriting the other). */
   const drillWrites = useRef<Promise<unknown>>(Promise.resolve());
+  /** SPEC-DIAGNOSTIC-FEEDBACK §5.3 / §5.5: a void (the intended item's marks), a sounding without a take, the looked mark —
+   *  in order with the drill writes; never a result, XP or a take count (V15). */
+  const diagOp = (op: import('./diagFast').DiagOp) =>
+    void (drillWrites.current = drillWrites.current
+      .then(() => (op.k === 'void' ? store.recordVoid(op.id, op.at) : op.k === 'sound' ? store.markSound(op.ids, op.at) : store.markLooked(op.id, op.at)))
+      .then(setProgress)
+      .catch(() => {}));
   /** A licks / transcription path step being played (SPEC-LICKS-TRANSCRIPTION), and the workout's lick-review block. */
   const measuredStep = useRef<{ id: string; level: number } | null>(null);
   const lickReview = useRef(false);
@@ -5023,6 +5030,7 @@ export function App() {
           onTodayScreen={() => go('home')}
           startToday={drillFrom.current === 'workout' && drillToday.current}
           onItem={(st) => void (drillWrites.current = drillWrites.current.then(() => store.setDrillItem(st)).then(setProgress).catch(() => {}))}
+          onDiag={diagOp}
           onTake={(st, evs, xp, m) => {
             creditTodayTake(st, progress.drillItems?.[st.itemId]?.activeMs ?? 0);
             // §5.2: an assignment's required channel — a take in another channel doesn't count toward it
@@ -5133,6 +5141,7 @@ export function App() {
           onSettings={updateSettings}
           items={progress.drillItems ?? {}}
           onTake={(st, evs, xp, m) => take(st, evs, xp, m)}
+          onDiag={diagOp}
           onBack={() => {
             void techResult('technique-songs')?.then(setProgress);
             backToRep(() => openRep({ tab: 1 }));

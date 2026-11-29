@@ -120,6 +120,10 @@
 .tr-suggest { margin: 0; display: flex; justify-content: center; font-size: 0.85rem; color: var(--ink); }
 .tr-tip { padding: 3px 10px; border: 2px dashed var(--outline); border-radius: 10px; }
 .tr-actions { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; }
+/* the icon buttons (Keep, share) take only their own width, so Loop never clips at 320 px */
+.tr-actions:has(> .enc-keep, > :not(.btn)) { display: flex; }
+.tr-actions:has(> .enc-keep, > :not(.btn)) > .btn:not(.enc-keep) { flex: 1 1 0; }
+.tr-actions > .enc-keep, .tr-actions > :not(.btn) { flex: none; }
 .tr-actions .btn { min-width: 0; min-height: 44px; padding-inline: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tr-why { justify-self: center; font-size: 0.85rem; min-height: 28px; }
 .tr-sheet { max-height: 78dvh; overflow-y: auto; display: grid; gap: 8px; padding: 14px 16px calc(14px + env(safe-area-inset-bottom)); }

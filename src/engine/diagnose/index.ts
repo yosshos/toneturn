@@ -1,7 +1,9 @@
 // Diagnostic feedback (docs/SPEC-DIAGNOSTIC-FEEDBACK.md §3): when a failed take is, with high confidence, a different
 // known task, say what was played and point to what was asked. One pure entry point, dispatched by activity kind.
 //
-// PHASE 1a — SHADOW ONLY. The result goes on `m.diag` and into the take's telemetry (`wv` / `wvN`, §8), plus a label
+// PHASE 1a built the shadow; Phase 1b shows a matcher-path line only for a case past its §9 Line-stage entry
+// (cases.ts LINE_LIVE); Phase 1b′ adds the exact-match fast path (fast.ts), live at once.
+// PHASE 1a — SHADOW ONLY (as first built). The result goes on `m.diag` and into the take's telemetry (`wv` / `wvN`, §8), plus a label
 // question on the calibration accounts (§9.3). Nothing reads `m.diag`; grading, the ladder, XP and every sink are
 // byte-identical to a build without diagnosis (D2, R5). No void, no credit, no visible line (Phases 1b / 1c).
 
@@ -30,6 +32,8 @@ export interface Diagnosis {
   show?: 'replay' | 'ab' | 'diagram';
   /** §3.2: a piano-mic case that stays shadow only even once its phase is live (HT contrary / apart; HT on the mic). */
   micShadow?: true;
+  /** §5.5: an exact-match fast-path diagnosis (live at once; no Line-stage gate). */
+  fast?: true;
 }
 
 /** §8: a gate pass (`wv`) and a near miss (`wvN`) on a trace. */
@@ -47,6 +51,8 @@ export interface Wv {
   label?: 'right' | 'wrong';
   /** §3.2: shadow only on the piano mic, whatever the phase (the Diagnosis flag of the same name). */
   micShadow?: true;
+  /** §5.5: the exact-match fast path fired (never pooled when void-class, whatever DIAG_VOID_LIVE). */
+  fast?: true;
 }
 export interface WvN {
   c: CaseId;
@@ -97,6 +103,8 @@ export interface DiagResult {
   nearShort?: number;
   /** The time spent (ms). */
   ms: number;
+  /** §5.5 F3: the note matcher's D(c) per candidate (content hash), for the fast path. */
+  dOf?: Map<string, number>;
 }
 
 /** §3.2 piano mic: frames with a pitch between the first and the last expected onsets (ms at clickBpm). */
@@ -134,12 +142,13 @@ function run(x: DiagInput, now: () => number, t0: number): Omit<DiagResult, 'ms'
   const heard = x.src === 'mic' ? heardShare(takeDrill, x.clickBpm, x.frames) : null;
   // the note-sequence matcher: piano technique (phase 1) wherever the played notes reach the call site
   const n = matchNotes({ drill: x.drill, played: x.played, verdict: x.verdict, src: x.src, timed: x.timed, prevSpec: x.prevSpec, rotationKey: x.rotationKey, d4, heard, now, deadline: t0 + (x.capMs ?? GATE.CAP_MS) });
+  const withD = <T extends object>(o: T): T => (n.dOf ? { ...o, dOf: n.dOf } : o);
   if (n.fire && PHASE_1A.has(n.fire.case)) {
     const f = n.fire;
-    return {
+    return withD({
       diag: { case: f.case, cls: f.cls, intended: x.drill.itemId, to: f.to, toCell: f.toCell, conf: f.conf, dI: f.dI, dC: f.dC, e: f.e, line: lineFor(f.line), ...(f.shadowOnly ? { micShadow: true as const } : {}) },
       wv: { c: f.case, cls: f.cls, to: f.to, dI: f.dI, dC: f.dC, e: f.e, conf: f.conf, shown: false, src: x.src, ...(f.shadowOnly ? { micShadow: true as const } : {}) },
-    };
+    });
   }
   const cap = x.capMs ?? GATE.CAP_MS;
   const timedOut = (): Omit<DiagResult, 'ms'> => ({ wvN: { c: 'previous-item', to: x.drill.itemId, dI: n.dI ?? 1, dC: 1, e: 0, gate: 'timeout' } });
@@ -156,9 +165,9 @@ function run(x: DiagInput, now: () => number, t0: number): Omit<DiagResult, 'ms'
       wv: { c: r.case, cls: r.cls, to, dI: r.dI, dC: 0, e: 0, conf: r.conf, shown: false, src: x.src },
     };
   }
-  if (n.near) return { wvN: { c: n.near.case, to: n.near.to, dI: n.near.dI, dC: n.near.dC, e: n.near.e, gate: n.near.gate }, nearShort: n.near.short, ...(n.near.line ? { nearLine: lineFor(n.near.line) } : {}) };
+  if (n.near) return withD({ wvN: { c: n.near.case, to: n.near.to, dI: n.near.dI, dC: n.near.dC, e: n.near.e, gate: n.near.gate }, nearShort: n.near.short, ...(n.near.line ? { nearLine: lineFor(n.near.line) } : {}) });
   if (now() - t0 > cap) return timedOut();
-  return {};
+  return withD({});
 }
 
 /**

@@ -2,13 +2,19 @@
 // the audio and the real analysis runs on synthesized input built from the drill's own notes. Patterns: 'clean' (all
 // on time), 'mixed' (some early, late, wrong and missed), 'weak' (most missed). Never active in production builds.
 
-import type { Drill, DrillCalibration, PlayedNote, TakeMetrics } from '../engine/drills/types';
+import type { Drill, DrillCalibration, DrillSpec, PlayedNote, TakeMetrics } from '../engine/drills/types';
+import { generate } from '../engine/drills/generate';
+import { notesPerBeat } from '../engine/drills/analyze';
+import { subDrill } from '../engine/drills/stages';
 import { analyzeTake, expTimeMs } from '../engine/drills/analyze';
 import { analyzeGuitarTake } from '../engine/drills/guitarAnalyze';
 import { analyzeDrumTake, drumWindow, type DrumTakeHit } from '../engine/drills/drumAnalyze';
 import { isDrumDrill, isGuitarDrill } from '../engine/drills/events';
 
-type Pattern = 'clean' | 'mixed' | 'weak';
+type Pattern = 'clean' | 'mixed' | 'weak' | 'as';
+/** DEV ONLY (SPEC-DIAGNOSTIC-FEEDBACK smoke tests): with `__fakeTake = 'as'`, the take plays `__fakeAs` (a spec patch:
+ *  `{ motion: 'contrary' }`) cleanly, in the take's note value — another known task, graded against the drill. */
+const fakeAs = (): Partial<DrillSpec> | null => (import.meta.env.DEV && typeof window !== 'undefined' ? ((window as unknown as { __fakeAs?: Partial<DrillSpec> }).__fakeAs ?? null) : null);
 export const fakeTakeOn = (): Pattern | null => (import.meta.env.DEV && typeof window !== 'undefined' ? ((window as unknown as { __fakeTake?: Pattern }).__fakeTake ?? null) : null);
 /** DEV ONLY (e2e): `window.__bpm` starts a drill run at this tempo instead of the item's own (the playhead tests). */
 export const devBpm = (): number | null => {
@@ -37,6 +43,22 @@ export function fakeTake(drill: Drill, bpm: number, cal: DrillCalibration, patte
     if (i % 6 === 2) return { dt: 110 };
     return { dt: ((i * 7) % 9) - 4 };
   };
+  if (pattern === 'as') {
+    const patch = fakeAs();
+    const src = patch ? subDrill(generate({ ...drill.spec, ...patch }), notesPerBeat(drill)) : drill;
+    const seen = new Set<string>();
+    const played: PlayedNote[] = [];
+    for (const n of src.notes) {
+      const k = `${Math.round(n.beat * 1e4)}:${n.pitch}`;
+      if (seen.has(k)) continue;
+      seen.add(k);
+      const on = expTimeMs(src, n.beat, bpm);
+      played.push({ pitch: n.pitch, on, off: on + Math.max(40, ((n.dur * 60000) / bpm) * 0.9), vel: 72 });
+    }
+    played.sort((a, b) => a.on - b.on);
+    // a keyboard's take (MIDI): the exact-match fast path is live on MIDI
+    return { m: { ...analyzeTake(drill, bpm, played, cal), src: 'midi' }, played };
+  }
   if (isDrumDrill(drill)) {
     const hits: DrumTakeHit[] = [];
     // The early / late hits land just outside the drum timing window but inside its match window (1.6 × W), so they

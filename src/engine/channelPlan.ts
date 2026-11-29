@@ -133,10 +133,10 @@ export function runPresentation(o: { drill: Drill; items: Record<string, ItemSta
  * default (page, known — or a reading family's sight take); by ear with the notation hidden → ear, known (a coached
  * take after a demo is never "fresh", BUILD-PLAN §0.2); rhythm only → page, known; a name or nothing → unaided.
  */
-export function takeChannel(o: { drill: Drill; st: ItemState | undefined; fade: Fade; byEar: boolean; shown: boolean }): Channel {
-  if (o.shown) return defaultChannel(o.drill, o.st);
+export function takeChannel(o: { drill: Drill; st: ItemState | undefined; fade: Fade; byEar: boolean; shown: boolean; /** SPEC-DIAGNOSTIC-FEEDBACK §6.1: the looked mark, passed through. */ looked?: boolean }): Channel {
+  if (o.shown) return defaultChannel(o.drill, o.st, o.looked);
   if (o.byEar) return 'ear-known';
-  if (o.fade === 'full' || o.fade === 'rhythm') return defaultChannel(o.drill, o.st);
+  if (o.fade === 'full' || o.fade === 'rhythm') return defaultChannel(o.drill, o.st, o.looked);
   return 'unaided';
 }
 

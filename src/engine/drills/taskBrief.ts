@@ -55,6 +55,41 @@ export interface TaskBrief {
   how: T2;
   /** The material is hidden until Ready (a cold read); never the brief itself. */
   hideMaterial: boolean;
+  /** SPEC-DIAGNOSTIC-FEEDBACK §7.3 (Phase 1b): the variant glyph's axes (piano items), the changed ones in the accent. */
+  glyph?: BriefGlyph;
+}
+
+/** §7.3 VariantGlyph: RH / LH strips (parallel, contrary, apart, one hand), octave humps, the note group, swing. */
+export interface BriefGlyph {
+  hands: 'R' | 'L' | 'RL';
+  motion?: string;
+  octaves?: number;
+  per?: number;
+  swing?: boolean;
+  /** The axes that differ from the item played before (rule B1): drawn in the accent colour. */
+  changed: string[];
+}
+
+/** The glyph of a piano item, its changed axes against the previous item (the same axis diff as the how line). */
+export function glyphOf(s: DrillSpec, prev: SiblingSpec | null | undefined, per?: number): BriefGlyph | undefined {
+  if ((s.instrument ?? 'piano') !== 'piano' || !HANDS[s.hands]) return undefined;
+  const scaleLike = SCALE_LIKE.test(s.kind);
+  const changed: string[] = [];
+  if (prev) {
+    if (prev.hands !== s.hands) changed.push('hands');
+    if (s.hands === 'RL' && prev.hands === 'RL' && (prev.motion ?? 'parallel') !== (s.motion ?? 'parallel')) changed.push('motion');
+    if (scaleLike && prev.octaves !== undefined && (prev.octaves ?? 2) !== (s.octaves ?? 2)) changed.push('octaves');
+    if ((prev.perBeat ?? 2) !== (s.perBeat ?? 2)) changed.push('per');
+    if (!!prev.swing !== !!s.swing) changed.push('swing');
+  }
+  return {
+    hands: s.hands,
+    ...(s.hands === 'RL' ? { motion: s.motion ?? 'parallel' } : {}),
+    ...(scaleLike ? { octaves: s.octaves ?? 2 } : {}),
+    ...(per || s.perBeat ? { per: per ?? s.perBeat } : {}),
+    ...(s.swing ? { swing: true } : {}),
+    changed,
+  };
 }
 
 /** The mode of a drill: the caller's word, else its channel (ear families and by-ear drills; reading families). */
@@ -144,7 +179,7 @@ const SPEC_PER: Record<number, T2> = { 1: { en: 'quarters', he: 'רבעים' }, 
 const SCALE_LIKE = /^(scale|mode|arpeggio|arp-)/;
 
 /**
- * Rule B1 (SPEC-DIAGNOSTIC-FEEDBACK §8.1) on the how line: hands together a scale or arpeggio always names its motion —
+ * Rule B1 (SPEC-DIAGNOSTIC-FEEDBACK §7.1) on the how line: hands together a scale or arpeggio always names its motion —
  * "parallel" too — and its octaves; straight / swung, even notes and the note value are named when a neighbour differs.
  */
 export function variantParts(s: DrillSpec, siblings: readonly SiblingSpec[], perOk = true): T2[] {
@@ -196,5 +231,6 @@ export function taskBriefOf(drill: Drill, ctx: TaskCtx = {}): TaskBrief {
   }
   if (mode === 'read') parts.push({ en: 'you see it once', he: 'רואים פעם אחת' });
   const how: T2 = { en: parts.map((p) => p.en).join(' · '), he: parts.map((p) => p.he).join(' · ') };
-  return { kind: taskKindOf(drill, ctx), mode, what, how, hideMaterial: mode === 'read' && !!ctx.cold };
+  const glyph = drill.sung ? undefined : glyphOf(drill.spec, ctx.prev, ctx.per);
+  return { kind: taskKindOf(drill, ctx), mode, what, how, hideMaterial: mode === 'read' && !!ctx.cold, ...(glyph ? { glyph } : {}) };
 }

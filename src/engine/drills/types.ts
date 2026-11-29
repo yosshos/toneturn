@@ -1131,6 +1131,14 @@ export interface ItemState {
    *  built on an older revision is merged, never written over it. Device-local: never synced, ignored when comparing. */
   rev?: string;
   ceil?: { nps: number; at: string; /** the notes per beat of the item's own tempo (♩ × npb / 60 = nps) */ npb?: number };
+  // ---- SPEC-DIAGNOSTIC-FEEDBACK (Phase 1b / 1b′); absent on older items ----
+  /** §5.3 sounding: the newest moment the item was sounded without a take (a void, a diagnosis's identified item). */
+  lastSoundAt?: string;
+  /** §6.1 the "looked" mark: a void, Show me or Listen first — the next take is never a fresh channel. */
+  lookedAt?: string;
+  /** R6: side-take credit — clean re-grades of a take played for another item (sibling's units). Display-only today;
+   *  never read by itemPass / itemStatus, never a pass or a best. */
+  sideLog?: { at: string; bpm: number; v: 'clean' }[];
 }
 
 /** The player's own drill (spec AI §12 owner request): a pattern in scale degrees, run through every key. */
