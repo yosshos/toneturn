@@ -7,7 +7,7 @@ import type { ItemState } from './drills/types';
 import { itemStatus, type ItemStatus } from './drills/itemStatus';
 import { channelProfile } from './drills/channel';
 import { PASS_DAYS, PASS_SHARE, PASS_TAKES } from './drills/ladder';
-import { sectionOfFamily } from './courseSections';
+import { courseFamilies, sectionOfFamily } from './courseSections';
 import type { CourseId } from './courses';
 import { parseBucket } from './practiceTime';
 
@@ -19,8 +19,11 @@ export interface Snapshot {
   tempo: Record<string, number>;
   /** Active minutes that day per kind of practice (minuteArea: technique, improv, repertoire, ear, games, other). */
   minutes: Record<string, number>;
-  /** The channel profile (null without enough measured takes). */
+  /** The channel profile over every item (null without enough measured takes). */
   channels: { ear: number | null; reading: number | null };
+  /** The channel profile per instrument course, its own families only (AUDIT-SKILL-MAP F7) — what a course's Progress
+   *  charts read (channelSeries). Absent on snapshots from before; a course without a measured channel is left out. */
+  channelsBy?: Partial<Record<ChannelCourse, { ear: number | null; reading: number | null }>>;
   /** Per key (0–11): items closed ÷ items played. */
   keys: Record<number, number>;
   /** Licks: played / closed; §1 also learned (closed in a key) / in practice / in my language, and Encore phrases. */
@@ -45,6 +48,20 @@ export interface Snapshot {
   /** §1 / chart 9: improvisation — colour coverage (the mode × function stats), the in-scale rate of the day's takes, and
    *  the mode × function map summarised ("fn|mode" → coverage, the most played). */
   improv?: { cov: number | null; inScale: number | null; map: Record<string, number> };
+}
+
+/** The instrument courses whose takes carry channels (fresh ear, sight). */
+export type ChannelCourse = 'keys' | 'guitar' | 'bass' | 'drums';
+export const CHANNEL_COURSES: ChannelCourse[] = ['keys', 'guitar', 'bass', 'drums'];
+
+/** The channel profile of each instrument course (only its own families); courses with nothing measured are left out. */
+export function channelsByCourse(items: Record<string, ItemState>): NonNullable<Snapshot['channelsBy']> {
+  const out: NonNullable<Snapshot['channelsBy']> = {};
+  for (const c of CHANNEL_COURSES) {
+    const p = channelProfile(items, {}, courseFamilies(c));
+    if (p.ear !== null || p.reading !== null) out[c] = p;
+  }
+  return out;
 }
 
 /** The ladder's steps above "closed" (BUILD-PLAN D4), lowest first. */
@@ -266,12 +283,14 @@ export function daySnapshot(day: string, items: Record<string, ItemState>, minut
   const wkN = wkCh ? wkCh.ear + wkCh.page + wkCh.memory : 0;
   const mix = wkCh && wkN > 0 ? { ear: r3(wkCh.ear / wkN), page: r3(wkCh.page / wkN), memory: r3(wkCh.memory / wkN) } : wkCh ? null : undefined;
   const ownN = extra.book?.own?.length;
+  const chBy = channelsByCourse(items);
   return {
     day,
     status,
     tempo: Object.fromEntries(Object.entries(shares).map(([a, xs]) => [a, Math.round(median(xs) * 1000) / 1000])),
     minutes,
     channels: channelProfile(items),
+    ...(Object.keys(chBy).length ? { channelsBy: chBy } : {}),
     keys: Object.fromEntries(Object.entries(keyN).map(([k, v]) => [k, Math.round((v.c / v.n) * 1000) / 1000])),
     vocab: { played: lp, closed: lc, learned: lickClosed.size, practice: [...lickPlayed].filter((x) => !lickClosed.has(x)).length, language: [...lickPlayed].filter((x) => lang.has(x)).length, ...(ownN !== undefined ? { encore: ownN } : {}) },
     practised: total > 0,

@@ -5,7 +5,7 @@
 //   the keys filling up; the two channel numbers;
 // - "this week vs last week" tiles, and insight sentences only for a real change (not noise).
 
-import { UPPER_STEPS, type Snapshot, type UpperStep } from './snapshot';
+import { CHANNEL_COURSES, UPPER_STEPS, type ChannelCourse, type Snapshot, type UpperStep } from './snapshot';
 import type { ItemStatus } from './drills/itemStatus';
 
 export type Frame = '7d' | '30d' | '90d' | '1y' | 'all';
@@ -103,7 +103,21 @@ export function keysByWeek(snaps: Snapshot[]): { week: string; keys: Record<numb
   return [...last.entries()].map(([week, s]) => ({ week, keys: s.keys }));
 }
 
-export const channelSeries = (snaps: Snapshot[], which: 'ear' | 'reading'): Point[] => snaps.filter((s) => s.channels[which] !== null).map((s) => ({ day: s.day, v: s.channels[which] as number }));
+/**
+ * A snapshot's channel number for a course page (AUDIT-SKILL-MAP F7): an instrument course reads its own profile
+ * (channelsBy — another instrument's takes never move it); a snapshot from before channelsBy keeps its one profile
+ * (history cannot be split after the fact); no course (or Ear) reads the profile over every item.
+ */
+export function channelOf(s: Snapshot, which: 'ear' | 'reading', course?: string): number | null {
+  if (course && (CHANNEL_COURSES as string[]).includes(course) && s.channelsBy) return s.channelsBy[course as ChannelCourse]?.[which] ?? null;
+  return s.channels[which];
+}
+
+export const channelSeries = (snaps: Snapshot[], which: 'ear' | 'reading', course?: string): Point[] =>
+  snaps.flatMap((s) => {
+    const v = channelOf(s, which, course);
+    return v === null ? [] : [{ day: s.day, v }];
+  });
 
 export interface Tile {
   id: 'minutes' | 'closed' | 'days' | 'tempo' | 'up';
@@ -155,14 +169,14 @@ export function movedUpTile(all: Record<string, Snapshot>, today: string, area?:
  * absolute share, e.g. 10 points) between the frame's first and last weeks, over at least 3 weeks of data; or an area
  * whose closed count stood still for two weeks while another moved.
  */
-export function insights(snaps: Snapshot[], areaName: (a: string) => string, lang: 'he' | 'en', minDelta = 0.1): string[] {
+export function insights(snaps: Snapshot[], areaName: (a: string) => string, lang: 'he' | 'en', minDelta = 0.1, course?: string): string[] {
   const out: string[] = [];
   if (snaps.length < 14) return out;
   const first = snaps.slice(0, 7), last = snaps.slice(-7);
   const avg = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null);
   for (const which of ['reading', 'ear'] as const) {
-    const a = avg(first.map((s) => s.channels[which]).filter((x): x is number => x !== null));
-    const b = avg(last.map((s) => s.channels[which]).filter((x): x is number => x !== null));
+    const a = avg(first.map((s) => channelOf(s, which, course)).filter((x): x is number => x !== null));
+    const b = avg(last.map((s) => channelOf(s, which, course)).filter((x): x is number => x !== null));
     if (a !== null && b !== null && Math.abs(b - a) >= minDelta) {
       const d = Math.round((b - a) * 100);
       const name = which === 'reading' ? (lang === 'he' ? 'הקריאה' : 'Reading') : lang === 'he' ? 'השמיעה' : 'Playing by ear';

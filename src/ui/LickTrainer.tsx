@@ -2,6 +2,7 @@
 // tempo grid and stars, the measured run (the drills engine: MIDI or microphone, the tempo ladder), the spaced review
 // and the "Use it" challenge over a band. Per course it plays on the course's instrument (the voice sings it).
 
+import { courseFamilies } from '../engine/courseSections';
 import { focusOf, picksOf } from '../engine/styleFocus';
 import { STYLE_TEXT, type StyleId } from '../engine/styles';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -447,7 +448,8 @@ export function LickTrainerScreen({ lang, settings, items, onSettings, onTake, o
   const inst = lickInstrumentOf(settings);
   // SPEC-EAR-AND-READING §2.2 outside technique: a lick is learned in the player's strong channel first (by ear or from
   // the page, the measured profile with the course's self-ratings as the prior); the other way stays one tap away
-  const strongCh = strongOf(profileOf(items, settings.channelSelf?.[courseOfInstrument(inst === 'voice' ? 'piano' : inst)]));
+  const chCourse = courseOfInstrument(inst === 'voice' ? 'piano' : inst);
+  const strongCh = strongOf(profileOf(items, settings.channelSelf?.[chCourse], courseFamilies(chCourse)));
   const book: LickBook = settings.lickBook ?? {};
   // Encore phrases (Lick v3) live in the same book but practice in Encore (their own plan and map).
   const own = (book.own ?? []).filter((l) => !(l.v === 3 || l.id.startsWith('enc-')));

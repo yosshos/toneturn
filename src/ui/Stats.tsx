@@ -435,13 +435,15 @@ const dayOfIso = (iso: string) => localDay(new Date(iso));
 /** The radar of a course (0.64): ear & theory → its areas (with the jazz pack open, improvising too — the old Jazz
  *  course's axis, SPEC-JAZZ-FOLD); an instrument → its technique families (share of levels passed); voice → its vocal
  *  programs. Values 0..1, null = not started. */
-/** A course's radar axes (kept for the voice and ear courses' maps; Overview no longer draws a radar — owner 2026-11-21). */
-export function courseAxes(course: CourseId, ratings: Parameters<typeof domainValue>[0], progress: Progress, lang: 'he' | 'en', jazz = false): { label: string; v: number | null }[] {
-  const skill = (k: SkillId, he: string, en: string) => ({ label: lang === 'he' ? he : en, v: ratings[k]?.n ? Math.max(0, Math.min(1, (ratings[k]!.r - 600) / 1000)) : null });
+/** A course's radar axes — the voice and ear courses' Skill Map radar draws these (SkillMap.EarSkillMap; AUDIT-SKILL-MAP:
+ *  it drew all seven domains); Overview no longer draws a radar (owner 2026-11-21). `skills`: the ratings an Ear axis
+ *  groups (a tap on it opens one of them). */
+export function courseAxes(course: CourseId, ratings: Parameters<typeof domainValue>[0], progress: Progress, lang: 'he' | 'en', jazz = false): { id?: string; label: string; v: number | null; skills?: SkillId[] }[] {
+  const skill = (k: SkillId, he: string, en: string) => ({ id: k as string, label: lang === 'he' ? he : en, v: ratings[k]?.n ? Math.max(0, Math.min(1, (ratings[k]!.r - 600) / 1000)) : null, skills: [k] });
   // Owner 2026-11-19: the ear radar showed Voice (not this course's) and called improvising "Harmony" — now the axes
   // are what the course teaches and its level test measures (courses.ts COURSE_PLACEMENT_SKILLS).
   if (course === 'ear') {
-    const grp = (ks: SkillId[], he: string, en: string) => ({ label: lang === 'he' ? he : en, v: skillsValue(ratings, ks)?.v ?? null });
+    const grp = (ks: SkillId[], he: string, en: string) => ({ id: en.toLowerCase(), label: lang === 'he' ? he : en, v: skillsValue(ratings, ks)?.v ?? null, skills: ks });
     return [
       grp(['degrees', 'intervals', 'pitch'], 'שמיעה', 'Ear'),
       grp(['chords', 'cadences', 'modes'], 'הרמוניה', 'Harmony'),
@@ -466,7 +468,7 @@ export function courseAxes(course: CourseId, ratings: Parameters<typeof domainVa
     return AXES.map(([ids, he, en]) => {
       const refs = VOCAL_PROGRAMS.filter((pr) => ids.includes(pr.id)).flatMap((pr) => pr.refs);
       const n = refs.filter((r) => passed.includes(r)).length;
-      return { label: lang === 'he' ? he : en, v: n ? n / Math.max(1, refs.length) : null };
+      return { id: en.toLowerCase(), label: lang === 'he' ? he : en, v: n ? n / Math.max(1, refs.length) : null };
     });
   }
   // SPEC-COURSE-SECTIONS (owner 2026-11-21): an instrument course's axes are its sections — technique as one axis,

@@ -1,6 +1,7 @@
 // Technique drills (spec AI): the hub (today's items, families, the technique map), a family's levels with the
 // 12-key heat map, the run loop with the tempo ladder, drills settings, calibration and the drill creator.
 
+import { courseFamilies } from '../engine/courseSections';
 import { isOwn } from '../engine/drills/ownFingering';
 import { pianoTouch } from '../engine/drills/touch';
 import { KeysSoundButton } from './KeysSound';
@@ -442,8 +443,10 @@ export function Drills({ lang, settings, onSettings, items, onTake, onBack, queu
   // Phase 6 (SPEC-EAR-AND-READING §2, §3.1, §8): the channel profile (measured takes over the course's self-ratings),
   // this week's mix (kept in the settings, moved once a week), and today's sight dose (kept for the day).
   const chDay = today?.day ?? localDayOf();
-  const chSelf = settings.channelSelf?.[courseOfInstrument(ds.instrument)];
-  const chProfile = useMemo(() => profileOf(items, chSelf), [items, chSelf?.ear, chSelf?.reading]); // eslint-disable-line react-hooks/exhaustive-deps
+  const chCourse = courseOfInstrument(ds.instrument);
+  const chSelf = settings.channelSelf?.[chCourse];
+  // only this instrument's takes (AUDIT-SKILL-MAP F7)
+  const chProfile = useMemo(() => profileOf(items, chSelf, courseFamilies(chCourse)), [items, chCourse, chSelf?.ear, chSelf?.reading]); // eslint-disable-line react-hooks/exhaustive-deps
   const chStrong = strongOf(chProfile);
   const chMix = useMemo(() => mixForWeek(settings.channelMix, chProfile, inFingersShare(items), weekOfDay(chDay)), [settings.channelMix, chProfile, chDay]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
