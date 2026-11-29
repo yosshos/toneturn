@@ -1076,6 +1076,63 @@
     gap: 0;
   }
 }
+/* One phone screen on a short phone (320×720, 375×667): the technique run's score box gives up height to what is under
+   it instead of a fixed 46vh. The app, the screen and the run are a flex column as tall as the screen; a box that scrolls
+   (three or more staff lines, drawn whole — the scales, Harris, hand-independence and chord-ladder levels were 30–115 px
+   taller than the screen) shrinks down to two full lines. A paged box (hands together, tab, a pager under its two lines)
+   keeps its music whole: it never shrinks, the chrome around it does (below). */
+@media (max-width: 520px) and (max-height: 760px) {
+  :root:root .app:has(> .drills-screen[data-drills='run'] > .drill-run) {
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+    max-height: 100dvh;
+  }
+  :root:root .drills-screen[data-drills='run']:has(> .drill-run) {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    min-height: 0;
+  }
+  :root:root .drills-screen[data-drills='run'] > .drill-run {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+  :root:root .drills-screen[data-drills='run'] > .drill-run > * {
+    flex-shrink: 0;
+  }
+  :root:root .drills-screen[data-drills='run'] > .drill-run > .drill-staff:not(.ht):not(.drill-tab):has(> .staff-line ~ .staff-line ~ .staff-line) {
+    flex-shrink: 1;
+    min-height: 188px;
+  }
+  /* the chrome: the brief's what-line repeats the level name — two lines at most (the full line is its tooltip; it was
+     up to five lines, 101 px), the gaps between the take's rows and the input check's band shrink */
+  :root:root .drill-run .task-brief {
+    padding: 6px 10px;
+  }
+  :root:root .drill-run .task-brief .tb-what {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    overflow: hidden;
+    font-size: 14px;
+    line-height: 1.3;
+  }
+  :root:root .drill-run .drill-take {
+    gap: 6px;
+  }
+  :root:root .drill-run .drill-take > .input-check {
+    margin-block: 0;
+    padding-block: 6px;
+  }
+}
+/* the input line ("Microphone (no keyboard connected) · Connect a keyboard") is centred in the take: it never grows
+   wider than the take (it spilled past both edges at 320 px in English); its label ellipsizes instead */
+:root:root .drill-run .input-src-chip {
+  max-width: 100%;
+}
 :root:root .drill-run .drill-staff .note-staff {
   border: 0;
   box-shadow: none;

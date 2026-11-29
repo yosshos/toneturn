@@ -22,7 +22,8 @@ export const BRIEF_ARM_MS = 2500;
 export function BriefCard({ brief, lang, free = false, auto }: { brief: TaskBrief; lang: Lang; free?: boolean; /** Owner 2026-11-26: seconds until the count-in starts by itself (a flowing run). */ auto?: number }) {
   return (
     <div className="task-brief" data-task-brief={brief.mode} role="note">
-      <p className="tb-what">{brief.what[lang]}</p>
+      {/* the full line is the tooltip: on a short phone the line is clamped to two lines (studio-screens.css) */}
+      <p className="tb-what" title={brief.what[lang]}>{brief.what[lang]}</p>
       <p className="tb-how">
         <bdi>{brief.how[lang]}</bdi>
       </p>
