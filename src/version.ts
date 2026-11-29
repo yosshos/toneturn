@@ -18,6 +18,12 @@ export interface ChangeEntry {
 /** Newest first. Keep entries short and player-facing. */
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.147.2',
+    date: '2026-11-29',
+    en: ['Bonus XP no longer counts as a practice session in your stats, diary, teacher report or friends list; parent and teacher report links are stored more securely'],
+    he: ['נקודות בונוס כבר לא נספרות כסשן אימון בסטטיסטיקה, ביומן, בדוח למורה וברשימת החברים; קישורי הדוח להורים ולמורים נשמרים בצורה מאובטחת יותר'],
+  },
+  {
     version: '0.147.1',
     date: '2026-11-29',
     en: ['Key sessions flow better: thirds and other double-note exercises get a hands-together step, a fast four-octave scale no longer speeds up the two-octave one, the coach says why the octaves grew, early levels no longer put three-note figures in triplets, and ii–V–I by ear starts with plain triads before inversions and voicings'],
