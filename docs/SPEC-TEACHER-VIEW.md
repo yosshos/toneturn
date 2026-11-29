@@ -1,0 +1,883 @@
+# Teacher view: when, how much, what, and what it means (v5, 2026-11-29)
+
+**Status.** v5. It answers review round 4 (docs/REVIEW-TEACHER-VIEW-round4.md: NOT CLEAN, R1–R8, §2 findings, 14 minor notes, round-5 checklist) under the coordinator's round-4 rulings.
+
+**How it was checked.**
+- Against the code at **HEAD c5a857f8 (0.150.1)**. Citations are **by symbol**; line numbers appear only where re-checked on this HEAD.
+- Against the live DB, read-only, through `python -I .claude/tools/db-query.py`: constraints, function bodies, aggregates only, no ids or tokens printed.
+
+No code is written. Round 5 of the review is next.
+
+**Owner's goal.** A teacher sees, comfortably:
+- when and how much each student practised, and on which topics;
+- an overview that drills down;
+- the app's own conclusions;
+- graphical views.
+
+**How it fits.**
+- It builds on SPEC-TEACHER-CLASS (TC) v2.
+- TC §4.2 ("before the lesson") and §4.1 ("Today") become the student page and the teacher home.
+- §10 amends TC §3 principle 2.
+
+**Binding inputs.**
+- TC §3: the teacher decides; frequency and quality before minutes.
+- CN decisions: no teacher text in a push; student events reach the teacher as a digest.
+- SKILL-MAP v7 D12: definitions always visible.
+- `PROGRESS_CUTOFF` (freshStart.ts).
+- No discouraging zeros; mature, clean UI; only measured practice counts; one screen per zoom level.
+
+## 0. Decisions and changes
+
+### 0.1 Binding decisions (2026-11-29)
+
+| # | Decision | Where |
+|---|---|---|
+| Q1 | Per-exercise daily detail, after the merge, size and rename fixes | §4.4, phase 2 |
+| Q2 | Part of day, never clock times | §3.2, §4.3 |
+| Q3 | Self-reported minutes apart and labelled, both sides; tool time never measured | §4.2 |
+| Q4 rev. | **The teacher sees no less than a friend does, within the student's privacy settings, plus the measured practice detail behind the disclosure.** Named exceptions: lessons count, Ear rating, exact times. Ranks are prominent. XP, streak and league form a small public-profile line: never a sort key, flag, insight input or headline metric | §4.1 |
+| Q5 | Pre-join history is not shared by default. Sharing is per teacher and resets on leave **and on class delete** | §4.3 |
+| Q6 | No reads after leaving; only the student can re-join | §4.3 |
+| Q7 | F1 for under-13s waits for the consent spec | §6 |
+| Q8 | Full-threshold insights only, at most 3 | §3.3 |
+| Q9 | Attention order: submission, due, no practice, stuck | §3.1 |
+| Q10 | The same app, responsive | §5.2 |
+| R1 (ranks) | Phases 0–1 show course-level chips; phase 2 adds area chips from `axes`; then v7 ranks | §3.1, §3.2 |
+| R2 (disclosure) | Every enrolled teacher sees XP, streak and league; under-13s follow the same path | §4.1 |
+
+**Round-4 rulings.**
+
+| # | Ruling | Where |
+|---|---|---|
+| R1 | The `lesson_id` CHECK is widened (dry-run) so `log:*` is accepted. Every reader that assumed the old pattern is listed. Refused rows re-send once after the change. `logMinutes` reads `duration_ms`. This is a live student-side bug (§8) | §4.2, §4.3, §8 |
+| R2 | The back-date guard applies to board weeks and goals only, by `created_at`. History readers use a wide window. Results upload promptly after every result. The effect on I12 is stated | §4.2, §4.3, §3.3 |
+| R3 | A repertoire row opened as drills counts the drill takes once: its duration is the tail only. The test covers every ms. The per-kind path also needs `legacyMin` absent | §4.2 |
+| R4 | `class_vocal` and the digest are floored, `mastered` included. Class delete resets `share_history`. A 2-argument `can_read` serves anon digest calls. `digest_links` is unique on (teacher, student). The 0-argument `link_create` is dropped | §4.3 |
+| R5 | Each unit is stamped by **content time**. `dev` is recomputed from the ledger on every re-push. `pagehide` flushes | §4.4 |
+| R6 | The class stores the teacher's zone and week start; members read them from there; the old 1-argument `class_board` is kept as the only signature | §4.3 |
+| R7 | 12-week term horizon, 3-week recurrence, the reviewer's scenarios D and E, a low-tempo-spread guard, ≤ 1 % per term, power stated | §3.3 |
+| R8 | Push budget about 8 KB of text, and an area touched today is never dropped. Item ratio 1.97–2.38. Client coalescing: ≤ 1 put per row per 30 s, plus `pagehide`. Caps re-checked | §4.4 |
+| Blocker | `class_detail` returns the submission day as a string in `created_at`, so old clients do not throw | §4.3 |
+| Minor 1–14 | All applied | throughout |
+
+### 0.2 What changed from v4 (round 4)
+
+| Issue | Change |
+|---|---|
+| R1 | **Live:** the CHECK `toneturn_lesson_results_lesson_id_check` is `^[a-z0-9]+(-[a-z0-9]+)*$`, so every `log:*` row is refused on every sync (`syncProgress` skips refused rows one by one). There are 0 `log:%` rows live.<br>**Change:** phase 0 widens the CHECK to `^(log:)?[a-z0-9]+(-[a-z0-9]+)*$` (≤ 40 characters). §4.3 lists the 9 live readers of `lesson_results` and what each must do with `log:` rows.<br>**Backlog:** the next sync uploads each device's refused rows once, with `created_at` = now. Pre-cutoff rows stay out of every reader by the cutoff floor. On the student's other devices, `rebuildProgress` now also gets post-cutoff log rows, so XP from the practice log matches across devices.<br>**Minutes:** `logMinutes` reads `durationMs`, falling back to `total` (clamped to 50 on the server). |
+| R2 | **Board weeks and goals:** a row counts only if `created_at` ≤ the week's end + 1 day.<br>**Every other teacher reader:** accepts `completed_at` ∈ [`created_at` − 90 d, the live `not_in_future` + 5 min], floored by day.<br>**Upload timing:** results upload 15 s (debounced) after every `recordCompletion`, and on `pagehide`. Today only `runSync` at load and after a recap upload them.<br>**I12:** "not started" fires only when the student's devices synced within the last 24 h. Otherwise it reads "not seen yet (last sync {day})". |
+| R3 | **(a)** A repertoire row recorded after a drill run (`repResult(…, xpCounted = true)` from a repertoire item) gets `durationMs` = the tail only. The run's takes are already booked as technique, so they count once. The test `tv-duration-buckets-match` checks every ms of every row's `duration_ms`.<br>**(b)** The per-kind path needs every `dev` entry at `kv = 2` **and** no `legacyMin`. Otherwise the day-total path runs, and its mixed-device undercount is accepted for one release.<br>**Also:** the ledger table gains `other`, `games` and `self` rows. The explicit `ear` set names `placement`, `review`, `weekly-puzzle` and `runs-workshop`. `rep:*` is removed (code uses `rep-`). |
+| R4 | `class_vocal` gets `can_read` plus the join floor. Every digest set is floored by `join_floor(teacher, student)`, `mastered` included. `enroll_on_class_delete` resets `share_history`. `can_read2(p_teacher, p_student)` is internal, and `can_read(p_student)` = `can_read2(auth.uid(), …)`. `digest_links.user_id` becomes `student`, with `teacher` added and unique on (teacher, student). The 0-argument `link_create` is dropped. `class_comment` needs `can_read`. The `done` count is floored. Cached former students are dropped from teacher devices. Floor precedence, the join-day hours and the class-move loss are stated |
+| R5 | **Stamps:**<br>• area unit: max over its items of `ItemState.last`;<br>• global unit: max over all items;<br>• profile unit: max of the newest Ear-rating result, the newest `rotationStats[*].last` and the newest lick-book use.<br>Local changes count, so the device that practised has the newer stamp.<br>**Re-push:** `dev` is recomputed from the ledger with a new `seq`; area, global and profile units stay as stored.<br>**Recorder:** flushes on `pagehide`.<br>**Fallbacks:** `mix` uses the latest row ≤ d − 7 within 14 days, else null. Carry-forward looks back ≤ 60 days and uses only the carried unit |
+| R6 | `toneturn_classes.week_tz` and `week_start` are set by the teacher's client through `toneturn_class_set_week`. The board and goals read them for every caller. `class_board(p_class)` keeps its 1-argument signature, so old clients keep working. Unset, they default to UTC and Monday (today's behaviour) |
+| R7 | I4: term horizon 12 weeks, 3 consecutive weeks (same cell, same sign). Spread guard: no I4 in a band with pooled within-(key, day) ♩ SD < 3, or β SE > 0.25 ms/♩. Null scenarios A–E. Target ≤ 1 % of students per term. Power stated: +40 ms ≈ 21 % per 3-week window and ≈ 74 % within a term; +25 ms ≈ 2 % per window |
+| R8 | **Day push:** budget ≈ 8 KB text (≈ 13 KB stored at 1.60). An area touched today is never dropped; the 16 KB CHECK is the hard limit.<br>**Item rows:** 1.97 per push and 2.13–2.38 merged, so 10 KB of text is ≈ 20–24 KB stored.<br>**Coalescing:** ≤ 1 put per row per 30 s, plus `pagehide`.<br>**Caps:** `put` 600 per function per user per UTC day, day and item counted separately. `put_many`: 256 KB of request text, 4 calls per function per (user, device, UTC day) |
+| §2.9 | `class_detail` returns `created_at` as `'YYYY-MM-DD'`, so old TeacherLoop sorts and parses. `toneturn_item_days` is created empty in phase 0 and used from phase 2 |
+| Minor 1–14 | **Citations and kinds:** citations by symbol on 0.150.1; `rep:*` removed; the non-catalogue ids are listed for the kind test; the SQL `ear` fallback (minor 10).<br>**Friend and league fields:** league named by its source; `week_xp` = the friend list's calendar week in the teacher's zone; `joined_at` as a date; the Ear level per area is not the excluded rating; `photo_held` and `avatar_photo`.<br>**Floors and leaving:** the `done` floor; cached former students dropped; floor precedence; the class median uses the membership floor without `share_history`.<br>**Other:** licks get course `lick`; `barHW` sits in the `axes` gate; `not_in_future` is cited; `ackSeq` is stored with `devId`; `mastered` ids are mapped to names on the client; cross-midnight travel skew is stated; `teacherSeesSeen` can only be lowered by a stale device (the safe direction) |
+
+### 0.3 Choices made in this version
+
+- **Board week (S8).** The board's week is the teacher's dates. Each student's rows go into those dates by the student's own zone, so the dates always match. A remote student's date can end some hours after the teacher's week ends in absolute time. That is accepted and labelled ("week of Sun 22.11").
+- **Week start.** The board and goals follow the class's stored `week_start`, which the teacher's client sets from its own `weekStart` (DA §11.2: Sunday for he / IL). Friend quests keep their stored UTC Monday week. Each is labelled.
+- **Parent links.** The teacher creates them, one per (teacher, student). The student lists and revokes them. There are 0 live links.
+- **I4 at 3 weeks.** The 3-week recurrence trades power for a term-level false-flag rate ≤ 1 %. With the 2-week rule the term rate would be about 7 %. I4 is a rare, conservative card.
+
+---
+
+## 1. Audit of today's teacher view
+
+The whole teacher view is one scrolling card per class: `TeacherCard`, Classes.tsx:222–343.
+
+### 1.1 What works (keep and move)
+
+| Piece | Where |
+|---|---|
+| Enrolment row: lesson day, paused, private note | Classes.tsx:363–417; `setStudent` teacher.ts:164 |
+| Grading inbox with the teacher's override of the automatic mark | TeacherLoop.tsx:389–471; `assignState` teacher.ts:215 |
+| Phrase rows: a 12-key strip, best ♩ | TeacherLoop.tsx:437–466 |
+| Daily snapshots synced for the teacher | cloud/snapshots.ts; `toneturn_class_snapshots` 20261208:31 |
+| The hidden per-student drill-down | ClassCharts.tsx:75–101 |
+| Chart kit | OverTimeCharts.tsx (`PracticeCalendar` :350, `HeatGrid` :166, `RadarWithChange` :288, `BandChart` :204, `DotStrip` :258); ProgressOverTime.tsx (`SmallLine` :68, `StackCols` :116); ExtraCharts.tsx |
+| Stuck at the limit | snapshot.ts `stuckItems` |
+| The per-key measure | keyIndex.ts `measure` :106, `itemCleanTakes` :139, `keyLine` :148 |
+| Per-section ranks and their bars | engine/sectionRank.ts:67; AreaProgress.tsx `rankName` :19 |
+
+### 1.2 Data bugs (verified live)
+
+| # | Bug | Evidence | Fix |
+|---|---|---|---|
+| D1 | Only today's snapshot is pushed | storage/snapshots.ts:108 | A history push from max(cutoff day, today − 90). The floor applies on read (§4.4) |
+| D2 | 0 / 0 / 0 / 65 means: before the fresh start, then before joining. The 65 includes 5.2 min from 11-24, before the join | live: join 11-26 16:41 UTC. Per day: 11-24 5.2, 11-26 4.7, 11-27 54.9, 11-28 0.3. One result before the cutoff (11-19) | D8: no cell before joining. The P1 floor |
+| D3 | Pushed days hold device-local minutes | storage/snapshots.ts:103–104 | §4.2 / §4.4 |
+| D4 | Board minutes = answered items ÷ 3 | live `week_measure` (20261219:10–19); 59 = floor(177 / 3) | `measured_minutes` |
+| D5 | The board week is a UTC Monday, but its days use the student's zone. For Asia/Jerusalem, Monday 00:00–02:00 local (03:00 in summer) falls into the previous week | 20261216:390, :415 | §4.3 |
+| D6 | Class-map minutes are submission minutes | live `class_detail`; the label at TeacherLoop.tsx:49/60 | Remove the class map; drop `class_detail.minutes` |
+| D7 | The skills table is Ear-only | 20261216:351, redefined at 20261219:87 | Replace with ranks and detail |
+| D8 | Missing data renders as 0 | TeacherProgress.tsx:34, :107–108; burnup.ts:97 | "–" for no data; no cell before joining |
+| D9 | False "few days" alerts | burnup.ts:89–104 | Count practice days (§4.2) |
+| D10 | Technique durations before 0.147.0 are 3–10 s; the table is insert-only | live median 4.0 s | Rows under 5 s: unknown (§4.2) |
+| D11 | Reward rows carry durations and count as practice. `momentum-bonus` is excluded, but `unit-mastered` and `improv-vocab` (their `recordCompletion` calls in App.tsx) are not in `XP_ONLY_IDS` (engine/xpOnly.ts). `bookResult` books them as lessons | live: `momentum-bonus` rows with 999 / 1203 ms | §4.2 student-side fix |
+| D13 | The device ledger counts self-reported (`offapp`) and tool time in snapshot minutes, and `practised` is any time > 0 | `bookResult` books `log:` as `offapp`; `minuteArea` maps unknown kinds to `other`, and `minutesOf` sums every bucket; `daySnapshot` sets `practised = total > 0`. The streak excludes both (`measuredMsOn`; `STREAK_MIN_MS` = 5 min, practiceTime.ts:25) | §4.2 N1 filter |
+| D14 | The ledger books improvisation and repertoire results as `lesson` (Ear) | `bookResult` books every non-log, non-`xpCounted` lap as `lesson` / `vocal`. Affected: `improv-*` rows (the per-take `recordCompletion` in App.tsx), repertoire results (`repResult`); the `xpCounted` ones take a `technique` tail | §4.2 N2 ledger kinds |
+| D15 | `log:*` rows never reach the server: the live `lesson_id` CHECK refuses the colon (R1) | live: `^[a-z0-9]+(-[a-z0-9]+)*$`; 0 `log:%` rows; `syncProgress` skips refused rows | §4.3 widened CHECK |
+| D16 | Most results upload only at the next cold start or after a recap (`runSync`) | live: 1 of 42 rows arrived 5.2 days late | §4.2 prompt upload |
+| D12 | Games and most improvisation write no result row | `recordGameRun` books ledger time only, through `bookGameRun`. Improvisation's XP row is `improv-vocab` | Practice days include device-measured days (§4.2) |
+
+### 1.3 Live privacy gaps (all closed in phase 0)
+
+| # | Gap | Evidence |
+|---|---|---|
+| P1 | `class_snapshots` returns pre-join days | no floor (20261208:31–40, live). Live: 11-24 and 11-25 are visible |
+| P2 | The disclosure is false ("nothing else") | strings.ts:892 / :1826 |
+| P3 | `class_detail` returns submissions from students who left | no membership filter |
+| P4 | Exact times: `last_active` and submission `created_at` | `my_classes`; TeacherLoop.tsx:418 |
+| P5 | The parent digest is anonymous (`anon=X`, live) and shows XP, streak, submission minutes and the last 3 comments of **every** teacher. The link never expires. The token is hashed (`token_hash`, live; 20261219:22–46). Live links: 0 | `toneturn_digest` (20261219:50); TC §4.7 |
+| P6 | Raw snapshot `data` would carry device ids once `dev` ships | `class_snapshots` returns `s.data` |
+| P7 | Several definer functions run with `search_path=public` | live `proconfig`: `class_median`, `class_median_on`, `class_set_median`, `class_snapshots`, `snapshot_put`, `drill_items_get`, `drill_items_put` |
+| P8 | A teacher can set a student who left back to `active` | live `toneturn_teacher_set_student` writes `status = p_status` for 'active' / 'paused' without checking the current status |
+| P9 | The class median reads every classmate's rows from 400 days back, pre-join included | live `toneturn_class_median` |
+
+### 1.4 Violations of rules and specs
+
+| # | Issue | Where |
+|---|---|---|
+| V1 | Roster shows the Ear rating ("1109?") and "lessons 2", both named exceptions to the friend floor and removed. XP 7d and streak move to the public-profile line, and the rank column shows course levels (phases 0–1) | Classes.tsx:258–277 |
+| V3 | "+0 closed" | TeacherProgress.tsx:81 |
+| V4 | "0 min", "—", and "85 %" with no unit | TeacherLoop.tsx:418 |
+| V5 | One row per submission | teacher.ts:199 |
+| V6 | Red-to-green heatmap | TeacherLoop.tsx:508 |
+| V7 | A "behind" tag built from XP. It becomes "No practice for N days", from practice days | TeacherLoop.tsx:531–536 |
+| V9 | "Since the last lesson" ignores the lesson day | SinceLesson.tsx:16 |
+| V10 | The per-student view is hidden | ClassCharts.tsx:75 |
+| V11 | One long page | Classes.tsx:232–341 |
+
+---
+
+## 2. Research summary
+
+Method: web research on 2026-11-29. Product facts come from vendor pages and app listings. Findings come from abstracts. † marks an abstract-level number: kept out of user-facing copy.
+
+### 2.1 Products
+
+| Product | What the teacher sees about practice at home | Borrow |
+|---|---|---|
+| SmartMusic | Auto-assessment beside the take, which the teacher can override. Assigned and exploration practice shown separately ([makemusic](https://makemusic.com/?p=40280), [help](https://help.makemusic.com/hc/en-us/articles/360026372113)). Auto-grading covers notes and rhythm only ([SBO](https://sbomagazine.com/?p=6517)) | The assigned / own split; override while listening |
+| Sight Reading Factory | Strictness setting per assignment ([SRF](https://sightreadingfactory.com/focus/assignmentsForEducators)) | Strictness (we have it) |
+| MusicFirst | Portfolio of takes; export ([MusicFirst](https://www.musicfirst.com/software/practicefirst)) | Portfolio; export |
+| Tonara (shut down 2023) | Practice minutes and completion. Teachers disliked forced minutes ([Viss](https://www.leilaviss.com/blog/transition-from-tonara-to-practice-space)) | Never force minutes |
+| Practice Space | Comments on student videos ([App Store](https://apps.apple.com/us/app/-/id1477106977)) | Comment on a take |
+| My Music Staff | "Hours since the last lesson" ([MMS](https://www.mymusicstaff.com/?p=64549)) | "Since the last lesson" |
+| Piano Marvel | Sight-reading score history ([Piano Marvel](https://pianomarvel.com/schools)) | A level shown as a trend |
+| Collabra, AWSOM | Time-stamped comments; "when to step in" ([TopMusic](https://topmusic.co/product-review-collabra-music-finally-a-way-to-track-students-practice/), [AWSOM](https://apps.apple.com/app/id6756286014)) | Pinned notes; an attention queue |
+| Yousician | Teacher program ended ([Yousician](https://yousician.com/schools)) | — |
+| Duolingo for Schools | Weekly summary, shareable with parents ([blog](https://blog.duolingo.com/duolingo-schools-equitable-learning/)) | Weekly digest |
+| Khan Academy | Named mastery levels ([KA](https://support.khanacademy.org/hc/en-us/articles/360031129891)) | Named ranks, not percentages |
+| Google Classroom | Tries per item; concepts to reteach ([Google](https://blog.google/outreach-initiatives/education/introducing-practice-sets)) | Tries to reach clean |
+
+Gap: no product found reports *how* a student practised. F2 fills it.
+
+### 2.2 Learning analytics
+
+| # | Finding | Source | Rule here |
+|---|---|---|---|
+| B1 | Few dashboards reach impact | [Verbert 2013](https://lirias.kuleuven.be/bitstream/123456789/396821/1/American%20Behavioral%20Scientist-2013-Verbert-0002764213479363.pdf) | One action per insight |
+| B2 | Tie data to goals | [Jivet 2017](https://research.ou.nl/en/publications/awareness-is-not-enough-pitfalls-of-learning-analytics-dashboards/) | Target beside each measure |
+| B3 | Peer comparison can harm | Jivet 2017 | Compare the student with their own past |
+| B4 | Prompts skew to middle and high achievers | [Molenaar & Knoop-van Campen](https://docs.edtechhub.org/lib/PU4U6A3D) | Attention queue |
+| B5 | Real-time teacher analytics helped† | [Holstein 2018](https://scale.stanford.edu/ai/repository/student-learning-benefits-mixed-reality-teacher-awareness-tool-ai-enhanced-classrooms) | Few status words |
+| B6 | Data changed lesson plans | [Xhakaj](https://ceur-ws.org/Vol-1738/IWTA_2016_paper4.pdf) | A lesson-prep page |
+| B7 | Few usability tests | [Schwendimann 2017](https://infoscience.epfl.ch/record/220672) | Track whether insights get acted on |
+
+### 2.3 Music practice
+
+| # | Finding | Source | Rule here |
+|---|---|---|---|
+| C1 | How students practise predicts retention better than how much | [Duke et al. 2009](https://cml.music.utexas.edu/online-resources/intelligent-music-practice) | Lead with clean takes and tempo |
+| C2 | Slowing down and chunking help | [Miksza 2011](https://journals.sagepub.com/doi/full/10.1177/0305735610361996) | F2 |
+| C3 | Self-reported practice time is inflated† | [poster](https://voicefoundation.org/wp-content/uploads/2020/05/TVF20-Poster.pdf) | Show it apart |
+| C4 | Strategy use rises with level | [Hallam](https://discovery-pp.ucl.ac.uk/id/eprint/1507372/1/Hallam2001development7.pdf) | Strategy insights only from T2 |
+| C5 | Deliberate practice is teacher-designed | [PMC](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC6731745/) | F4 |
+| C6 | Parents want concrete things to do | [BJME](https://www.cambridge.org/core/journals/british-journal-of-music-education/article/abs/role-of-the-parent-during-a-wholeclass-beginner-instrumental-programme-an-investigation-into-the-attitudes-of-pupils-and-their-parents-towards-parental-support-in-relation-to-different-models-of-practising/E0A6800AAC446E9FA8FE5ABCC1F9AC31) | F6 |
+| C7 | Better strategies, faster progress | [MacArthur 2023](https://researchonline.jcu.edu.au/81188/1/macarthur%2Cdavidson%26krause2023.pdf) | I10 |
+
+---
+
+## 3. Information architecture
+
+The teacher view has four routes inside Community → Class. Each one restores after Back or a reload.
+
+| Route | Purpose |
+|---|---|
+| `class/today` | Overview and attention queue (§3.1) |
+| `class/student/:id` | Student page, with three zoom levels (§3.2) |
+| `class/review` | "To review", grouped by student (§3.4) |
+| `class/settings/:class` | Code, kind, median switch, board, weekly plans, assign form, delete |
+
+**Zones.**
+- The **teacher's zone and `weekStart`** set `lessonDow`, "today's lessons" and the board week.
+- The **student's zone** (`profiles.tz`, set by the last device to sign in, cloud/social.ts:42) sets practice days. Travel can split a day. That is accepted until DA's `dayZone` lands.
+- Every window is labelled with its dates: "since Tue 24.11" / "מאז שלישי 24.11", "week of Sun 22.11" / "שבוע 22.11".
+
+### 3.1 Class overview
+
+**Window.** Since the last lesson date: the teacher's lesson day, read on the same calendar date of the student's days. Without a lesson day, the last 7 days. A chip switches to 4 weeks.
+
+**Row:**
+- name;
+- the **rank column**:
+  - phases 0–1: one chip per course the student plays, e.g. "Keys mf · Ear f", labelled "course level, provisional" / "רמת קורס, זמנית". This is `course_levels`, one dynamic mark per course (engine/courseSocial.ts:154–162), as friends see it;
+  - from phase 2: the student's top two per-area ranks from `axes` ("Technique Grade 2 · Harmony Grade 1"), each with "provisional" where it applies;
+- status word;
+- a 14-day strip ("–" for no data, no cell before joining);
+- one line;
+- at most one flag.
+
+XP, streak and league never appear on the overview.
+
+**Status words.** The first rule that matches wins.
+
+| Id | en / he | Rule |
+|---|---|---|
+| `paused` | Paused / בהפסקה | enrolment `paused` |
+| `new` | Joined recently / הצטרפות חדשה | current membership < 7 days |
+| `noPractice` | No practice for N days / N ימים בלי אימון | no practice day (§4.2) for ≥ 4 days |
+| `stuck` | Stuck on {item} / עצירה ב־{item} | ≥ 1 stuck item (local days) and none climbing |
+| `climbing` | Climbing / בעלייה | ≥ 1 item whose confirmed tempo rose ≥ 5 %, or ≥ 1 item closed |
+| `practising` | Practising / מתאמנים | otherwise |
+
+**Attention order (Q9).**
+1. Submission waiting.
+2. Due within 1 day and not started.
+3. No practice.
+4. Stuck.
+5. The rest: today's lessons first, then by lesson day.
+6. Paused, last.
+
+So students who have not practised, or who are stuck, always come above students who are simply practising. A waiting submission comes first because it is a direct request.
+
+**Groups only:** class goal, "One assignment across the class", "Areas of the class". Studios show rows only.
+
+**Wide screen:** list on the left, page on the right.
+
+### 3.2 Student page
+
+**Header** (fixed, at most 3 lines):
+
+| Line | Content | No-zero rule |
+|---|---|---|
+| 1 | Name · status word | — |
+| 2 | **Ranks.**<br>• Phases 0–1: the course-level chips (§3.1).<br>• Phase 2+: one chip per area of the active course, with `rankName` (AreaProgress.tsx:19), a bar to the next rank (never full below the top) and "provisional" where it applies.<br>• Wraps to 2 lines at most. "+n" opens Z3 › Ranks (phase 2+) | An area not started is left out |
+| 3 | **Public-profile line**, in small secondary text: "This week 240 XP · streak 12 · league Silver". XP and streak are friend fields ("this week" = the friend list's calendar week, in the teacher's zone). League is the student's current cohort tier (`toneturn_league`) | Any clause at 0 is dropped. If every clause is 0, the line is hidden |
+
+**Zoom control:** Week · Calendar · Detail.
+
+**One screen per zoom.** Each zoom fits 390 × 844 in Hebrew at text size 1.3 (A++, SettingsScreen.tsx:778), with the catalogue's longest names. Tests: `tv-one-screen-390-z1/z2/z3`.
+
+**Overflow:**
+- a one-line block ellipsizes, and a tap opens its sheet;
+- the Z1 sentence may take 2 lines;
+- if Z1 still overflows, Balance drops first, then Last lesson;
+- "Why?" always opens a sheet.
+
+#### Z1. Week
+
+| Block | Cap | Content | No-zero rule |
+|---|---|---|---|
+| Sentence | 2 lines | "5 practice days · 62 measured min · 3 of 4 assignments passed" | Clauses at 0 are dropped:<br>• "4 assignments open";<br>• "5 practice days · time not measured";<br>• with no days: "No practice since {day}" / "אין אימון מאז {day}" |
+| Insights | 2 | §3.3 | — |
+| Assignments | 2 | State, "♩84 / 96", a 12-key strip, "+n more" | — |
+| What moved | 1 line | Rank changes, else "3 items closed". Time uses its own wording (SKILL-MAP §5.1); Ear uses its form word (SKILL-MAP §2.6) | Omitted when nothing moved |
+| Balance | 1 line | Before DA: "Mostly Technique (78 %)" at ≥ 70 %. After DA: the DA §10.5 line | Omitted below the threshold |
+| Last lesson | 1 line | The note's first line | Omitted without a note |
+| Action | 1 | New lesson | — |
+
+#### Z2. Calendar
+
+**Heatmap:**
+- 12 weeks × 7 days;
+- each day has a state: `data`, `none` or `before`;
+- the lesson day is ringed;
+- a legend explains the marks.
+
+**Day sheet** (its own scroll frame):
+- **Sessions:** at most 4, then "+n more". Each shows part of day, kind, measured minutes or "time not measured", clean takes and item chips.
+- **Other measured practice:** "Other measured practice: N min" / "אימון מדוד נוסף: N דק׳", for device-measured minutes in kinds without a result session (games, most improvisation; D12).
+- **Self-reported:** "Self-reported: N min", shown apart.
+
+**Rhythm line:** "Practised on 9 of the last 14 days".
+- "· longest gap N days" is added only when N ≥ 1.
+- "· most practice the day before the lesson" is added only when that holds for ≥ 50 % over ≥ 2 cycles.
+- With 0 practice days, the line falls back to "No practice since {day}".
+
+#### Z3. Detail
+
+Grouping chip:
+- **Key** (the default for keys, guitar and bass);
+- **Area**;
+- **Assignment**;
+- **Ranks** (phase 2+). The radar sits on top, and below it the axis list in a frame, each name with its translated definition always visible.
+
+Key, Area and Assignment show a 12-key overview strip (fill + glyph, an `aria-label` per strip), then the exercise list in its own frame.
+
+| Field | Content | Source |
+|---|---|---|
+| Name | "Scales in thirds · E major" | catalog |
+| State | `keyLine` wording | item counters (§4.4) |
+| Tempo | "confirmed ♩80 · best that day ♩88 / target 96" | `itemDay` |
+| Trend | Confirmed ♩ per practice day (≤ 10 points), target dashed, ceiling as a band | `itemDay` |
+| Slips (phase 4) | "Contrary motion for parallel ×3", live cases only | counters |
+| Fingering (phase 4) | "Fingering, probably: thumb under" | counters |
+| Hands | Clean takes R / L / together | counters |
+| Game bests | Melody / rhythm best (friend fields), under Area › Games | `my_classes` / `teacher_student` |
+
+A past day's target and status read "as of that day" / "נכון לאותו יום".
+
+### 3.3 Insights
+
+**Engine:** `engine/teacherInsights.ts`, pure.
+
+**Never inputs:** XP, streak and league. Test `tv-xp-profile-line-only`: changing them changes no insight, status, order or flag.
+
+**Definitions:**
+
+| Term | Definition |
+|---|---|
+| Practice day | §4.2 |
+| Confirmed tempo on local day d | The highest ♩ b such that the pass log has ≥ 2 entries at ≥ b on ≥ 2 distinct **local** days up to d. A single warm day never counts, though each counted day is still that day's warm peak. It is computed at push time and stored per day in `itemDay.cf` (max-merged, bounded ≤ 400), so it survives PASS_CAP (60, drillMerge.ts:10) |
+| Self-directed take | A take outside a coach-run or key-session plan (`free` counters) |
+| Live diagnostic case | Past its line stage under DF §9 |
+
+**Display:**
+- at most 3 insights per student, 2 in Z1;
+- I2 keeps a slot when it qualifies;
+- full threshold only;
+- "Why?" states the evidence.
+
+| # | Insight (en / he) | Rule | Threshold | Action |
+|---|---|---|---|---|
+| I1 | Stuck 3 sessions on {item} at ♩{c} / עצירה של 3 אימונים ב־{item} על ♩{c} | `stuckItems` on local days | 3 practice days | Assign the slow-accuracy block at ♩{c} − 10 %, rubato first |
+| I2 | Climbing: {item}, confirmed ♩{a}→♩{b} / בעלייה: {item}, ♩{a}→♩{b} מאושר | Confirmed tempo +≥ 5 % in the window | ≥ 2 practice days | Raise the target |
+| I3 | Rushes {subdivision} by {n} ms / ממהרים ב{subdivision} ב־{n} מ״ש | model.ts rush / drag (:429, :439) | `confidence` ≥ 0.6, recurs ≥ 2 weeks | Assign `click-subdivide` |
+| I4 | Rushes above ♩{band} in {key} / ממהרים מעל ♩{band} ב־{key} | See below | See below | Assign {key} at the band's lower edge, sparse click |
+| I5 | {key} is a weak key / {key} חלש יחסית | `weak-key` (:461) | `takeConf` ≥ 0.6 | Assign {key} scales and arpeggios, slowly |
+| I6 | Hands together not practised on {family} / שתי ידיים עוד לא תורגלו ב־{family} | ≥ 5 self-directed R/L takes, 0 RL takes, and an RL level open or assigned | ≥ 2 days | Assign RL at −15 % |
+| I7a | {d} days, mostly {kind} / {d} ימים, בעיקר {kind} | ≥ 3 practice days; one kind ≥ 70 % of measured minutes | — | Assign 10 min a day of another kind |
+| I7b | After DA §9: less {axis} than planned | DA ledger beyond −15 % | DA §9.7 | Assign {axis} |
+| I8 | Played {variant} for {asked} ×{n} / נוגן {variant} במקום {asked} ×{n} | Diag counters, live cases only | ≥ 2 on one item | Add "Clarify" to the lesson draft |
+| I9 | Fingering, probably: {cell} / כנראה אצבוע: {cell} | A fired T1 / T2 flag (fingerFlags.ts), never a shadow flag | — | Add to the draft |
+| I10 | Straight through only on {item} / רק מההתחלה עד הסוף ב־{item} | ≥ 8 self-directed takes, < 80 % clean, and none slow (< 85 % of confirmed, else of target, or rubato) or single-handed | ≥ 2 days; T2+ | Assign the slow block |
+| I11 | No practice for {n} days / {n} ימים בלי אימון | No practice day for ≥ 4 days | Not paused, not new | Send reminder (no teacher text) |
+| I12 | Due {day}, not started / להגשה ב־{day}, עוד לא נפתח | Due ≤ 1 day; not started; the student's devices synced within 24 h (§4.2). Otherwise the row reads "not seen yet · last sync {day}" and offers no reminder | — | Send reminder |
+| I13 | Less reading than planned / פחות קריאה מהתוכנית (or by ear) | Page share = novel page ÷ (novel page + novel ear) over 7 days, against `mixTarget.page ÷ (page + ear)` | Below target by ≥ 0.15, with ≥ 20 novel takes | Assign a sight or by-ear dose |
+
+**"Started" per assignment kind:**
+- drill / phrase: ≥ 1 take since `created_at`;
+- lesson / topic: a result with that lesson id;
+- chart / piece: a repertoire result on the ref;
+- focus: never "not started".
+
+**I4 rule (R7).**
+
+**Data.** Signed onset bias per take, from a new `kb:<pc>:<band>` context. Bands: ♩ < 90, 90–119, 120–159, ≥ 160.
+
+**Spread guard.** Within each band, compute the pooled within-(key, day) ♩ SD. If it is < 3 ♩, or if the standard error of β is > 0.25 ms/♩, I4 is **off** for that band that week.
+- This covers students holding an assigned tempo, where β cannot be estimated.
+
+**Tempo adjustment.**
+- β is the within-band slope of bias on ♩, estimated from within-(key, day) centred variation, pooled over the band's keys.
+- Each take's adjusted bias is bias − β · (♩ − the band's median ♩).
+
+**Statistic.** The cell's day means of adjusted bias, compared by Welch against the other keys' day means in the same band.
+
+**Eligibility.** All of these must hold:
+- ≥ 12 takes on ≥ 3 days in the cell;
+- ≥ 3 comparison days;
+- practised in the window;
+- so ≥ 2 keys in one band in one week. A week on one key never qualifies.
+
+**Correction.** Holm over the week's eligible cells, α = 0.05, and |d| ≥ 15 ms.
+
+**Recurrence.** The same cell, with the same sign, in **3 consecutive weeks**.
+
+**Horizon and null gate.** At most **1 % of students flagged at least once over a 12-week term**. This is checked by `tv-ins-i4-null`, a seeded harness with 2 000 students per scenario:
+
+| Scenario | Setup |
+|---|---|
+| A | take SD 15, day SD 10, fast band +25 ms |
+| B | take SD 20, mid +10, fast +25 |
+| C | A + a 1.0 ms/♩ within-band slope, with keys at 125 / 140 / 155 |
+| D | A + rushing that starts at ♩140 (+1.5 ms/♩ above it), with the same tempi |
+| E | C with within-(key, day) tempo SD 2 ♩ (an assigned tempo; the spread guard must turn I4 off) |
+
+The reviewer's runs of the parts give, over the term:
+
+| Scenario | Rule | Rate |
+|---|---|---|
+| C | 3-week recurrence | 0.25 % |
+| D | 3-week recurrence | 0.85 % |
+| E | spread guard | 0.00 % per pair |
+
+**Power** (`tv-ins-i4-power` reports it; no threshold). From the reviewer's simulation of a 3-week recurrence without slope:
+
+| Effect | Per 3-week window | Within a 12-week term |
+|---|---|---|
+| +40 ms | about 21 % | about 74 % |
+| +25 ms | about 2 % | — |
+
+**So I4 is rare.** It names a persistent, large key effect within a term. Its absence does not mean there is no key problem, and the "Why?" sheet says so.
+
+**Priority:** I12, I11, I1, I8, I6, I10, I3, I4, I5, I9, I7, I13. I2 takes the last slot when it qualifies.
+
+**Suggestions:** up to 3 prefilled assign cards. Nothing is sent without a tap.
+
+**Evaluation:** counters on the teacher's device only. They are informative while the owner is the teacher.
+
+### 3.4 Assignment loop
+
+| Step | Proposed |
+|---|---|
+| Assign | Prefilled from an insight, a Z3 row or a suggestion; "Add to lesson draft" |
+| Progress | Z1 rows |
+| Review | `class/review`, grouped by student and then by assignment; earlier takes folded.<br>• "85 % accurate"; minutes only when > 0; day + part of day.<br>• Shows only students the teacher can read (`can_read`) and submissions after the current floor |
+| Comment | Text + great / good / again. "Again, slower" offers a reassign at ♩ − 10 % |
+| Digest | CN decision 2, counts only |
+
+---
+
+## 4. Privacy and data
+
+### 4.1 What the teacher sees
+
+**Rule.** The teacher sees no less than a friend, plus the measured practice detail behind the disclosure.
+- **Named exceptions:** the lessons count, the Ear rating, exact times (shown as part of day).
+- **Privacy settings:** the floor honours the student's settings. A field the student hides from friends (today: the photo, `toneturn_privacy(student, 'photo')`) is hidden from the teacher too.
+
+**One source.** One list in code, `TEACHER_SEES` (`engine/teacherSees.ts`), holds each field group, its phase and its **gate**.
+- The disclosure renders from it.
+- The client pushes a group only when `teacherSeesSeen` ≥ its gate.
+- The server projection serves a group only when the student's synced `teacherSeesSeen` (settings row, cloud.ts:152) ≥ its gate.
+
+Tests:
+- `tv-gate-per-field`: a key that arrives early is never served;
+- `tv-disclosure-exact`: the list matches the RPC keys.
+
+| Group | Fields | Phase | Gate |
+|---|---|---|---|
+| Friend fields | week / total XP, streak, game bests, country, avatar, photo (per privacy), course levels, league | 0 | 0 |
+| Practice | practice days, measured minutes by kind, self-reported minutes (labelled), part-of-day sessions | 0 / 1 | 0 |
+| Area progress | the day row's area units and global unit (closed / almost, tempo, keys, stuck, channel totals, improvisation map, the Ear **level per area**). The per-area level is progress by area, not the excluded overall Ear rating, so `tv-disclosure-exact` and the Q4 exception agree | 0 | 0 |
+| Submissions | score, metrics, comment, mark | 0 | 0 |
+| Area ranks | `axes`, `barHW` | 2 | 2 |
+| Exercise detail | `itemDay`, counters `n c h free` | 2 | 2 |
+| Slips, fingering, findings | `diag`, `fg`, `findings` | 4 | 4 |
+| Never | lessons count, Ear rating, exact times, raw takes, note events, audio (except a submitted take, TC §4.5 / F1), AI chats, the friends list, pre-join data (unless shared with this teacher) | — | — |
+
+**Text** (rendered from the list):
+
+| Phase | en | he |
+|---|---|---|
+| 0 | Your teacher sees what friends see (XP, streak, league, course levels, game bests), plus your practice days and minutes (with times shown only as part of day, and self-reported minutes kept apart), progress by area (items closed, tempo, keys, stuck items, reading/ear mix, improvisation map, ear level) and the work you submit. Not your AI chats or friends list. | המורה רואה מה שחברים רואים (XP, רצף, ליגה, רמות בקורסים, שיאים במשחקים), ובנוסף ימי אימון ודקות (שעות מוצגות רק כחלק מהיום, ודקות לפי דיווח מוצגות בנפרד), התקדמות לפי תחום (פריטים שנסגרו, טמפו, סולמות, נקודות עצירה, קריאה מול שמיעה, מפת אלתור, רמת שמיעה) והעבודות שנשלחו. לא שיחות עם ה-AI ולא רשימת החברים. |
+| + 2 | · ranks per area, and which exercises and keys you practised, with tempo and clean takes | · דרגות לפי תחום, ואילו תרגילים וסולמות תורגלו, עם טמפו וביצועים נקיים |
+| + 4 | · common slips, fingering notes and timing patterns | · טעויות חוזרות, הערות אצבוע ודפוסי תזמון |
+
+In groups with the board on, the text also says that classmates see the week's minutes, clean count and days.
+
+**The "seen" mark.**
+- The Class screen shows a card the first time a new phase appears, with "OK", and the text stays in the info sheet.
+- OK writes `teacherSeesSeen = phase`, a per-account synced setting merged by max. `pushSettings` writes the settings whole, so a stale device can lower it. That can only withhold data, which is the safe direction.
+- Gate-0 data keeps flowing while the value is 0: it is what the teacher reads today, and the phase-0 text corrects the disclosure.
+
+**Who.** Every enrolled teacher, with no age exception (R2). F1 waits for consent (Q7).
+
+**Social-spec follow-up (b), a list only:**
+- friends get `last_active` as part of day;
+- the Ear rating stops going to non-friends;
+- the lessons count is dropped from `toneturn_friends()`.
+
+### 4.2 Kinds, durations, minutes, practice days, bounds
+
+**Kind table** (one table, client and server, phase 0). `engine/resultKind.ts` holds `resultKind(sessionId, lessonId)`. Its SQL twin is `toneturn_result_kind(p_session, p_lesson)`, which is immutable and internal. Test `tv-kind-parity-sql` runs both over every catalogue lesson id and every `recordCompletion` call site.
+
+| Kind (first match) | Rule |
+|---|---|
+| `reward` | `XP_ONLY_IDS`: `momentum-bonus`, `challenge-learned`, `unit-mastered`, `improv-vocab`. This rule comes first, because `improv-vocab` can reuse a `tech-` session id (its `recordCompletion` in App.tsx) |
+| `repertoire` (piece coach) | session `piece-*` with lesson `log:piece`. Measured on the coach's own clock and booked under ledger `piece`. `bookResult` skips the row for that reason. Its minutes come from `duration_ms` (`logMinutes` reads `durationMs`, falling back to `total`, which the server clamps to 50). Accepted once the CHECK is widened (§4.3) |
+| `self` | every other `log:*` (the practice log, the workout's off-app block). Accepted once the CHECK is widened |
+| `technique` | session `tech-*`; lessons `technique`, `technique-assign`, `checkpoint-tech`, `tech:*`, `vocal*` |
+| `improv` | `improv-*` (rotationSheet.ts:289) |
+| `repertoire` | `rep-*` (repertoire.ts; `rep:*` does not exist), `chart-comp`, `my-song-*` |
+| `games` | reserved: no game writes a result today (`recordGameRun` books ledger time through `bookGameRun` only) |
+| `ear` | an explicit set:<br>• the path catalogue's lesson ids;<br>• `topic`, `topic:*`;<br>• the Ear quiz ids;<br>• `placement`, `review`, `weekly-puzzle`, `runs-workshop`.<br>In SQL, `ear` is also the **fallback** (minor 10), so a lesson shipped in a client release without a migration still counts as Ear on the server |
+| `other` | the client-side fallback only. `tv-kind-parity-sql` enumerates every catalogue id and every non-catalogue id that reaches `recordCompletion` (`placement`, `review`, `weekly-puzzle`, `runs-workshop`, the vocal levels, `checkpoint-tech`, `technique`, `technique-assign`, `unit-mastered`, `improv-vocab`, `momentum-bonus`, `challenge-learned`, `log:*`, `rep-*`, `chart-comp`, `my-song-*`, `improv-*`, `topic`). It fails if any id lands in `other`. CI compares the client table's version with the deployed SQL twin's |
+
+**Ledger kinds match row kinds (N2, a student-side fix).** `bookResult` books the lap under `ledgerKindOf(resultKind(r))`. In the `xpCounted` branch it books the tail under that same kind; today that branch always books `technique`.
+
+| Row kind | Ledger kind |
+|---|---|
+| technique | `technique` or `vocal` |
+| improv | `improv` |
+| repertoire | `song` (`rep-*`, `my-song-*`), `chart` (`chart-comp`), `piece` (piece-coach sessions, booked on their own clock) |
+| ear | `lesson` |
+| games | `game` (reserved) |
+| self | `offapp` (as today; never measured) |
+| other | `lesson` |
+| reward | not booked |
+
+**A repertoire row recorded after a drill run (R3a).** This is `repResult(…, xpCounted = true)`, recorded after a drill run opened from a repertoire item.
+- Its `durationMs` is the **tail only**. The run's takes were already booked under ledger `technique` by `bookDrillTake`, so they count once, as technique.
+- The tail is booked under `song`.
+- If the tail is < 5 s, the row's duration is unknown (§4.2 table).
+
+As a result, `minuteArea(ledger bucket) === resultKind(row)` for every row.
+
+**Test `tv-duration-buckets-match`** runs over every `recordCompletion` call site. It checks that:
+- **every ms** of a row's `duration_ms` lies in ledger buckets of the row's kind;
+- no ms lies in two rows' durations.
+
+The repertoire-after-drills case is a named fixture.
+
+**Measured row minutes:**
+
+| Row | Minutes |
+|---|---|
+| kind `reward` or `self` | not measured (`self` is shown apart) |
+| `duration_ms` absent, or < 5 000 | unknown; the row still marks a practice day |
+| `completed_at` outside the history window [server `created_at` − 90 d, `created_at` + 5 min] (the live `not_in_future` CHECK already enforces + 5 min) | ignored by every teacher reader |
+| **Board weeks and goals only:** a row counts in a week only if its `created_at` ≤ that week's end + 1 day | so nothing can be back-dated into a closed board week (R2). Practice days, sessions, minutes and "started" use the history window, so a late upload still counts there |
+| otherwise | min(`duration_ms`, 3 h) ÷ 60 000 |
+
+**Device minutes (N1).**
+- `dev[id].min[k]` = Σ of this device's own ledger buckets for the day with `q ≠ 'offapp'` and `kind ≠ 'tool'`, grouped by `minuteArea`. It is never taken after `withResultMinutes`.
+- `dev[id].practised` = `measuredMsOn(ledger, day) ≥ STREAK_MIN_MS` (5 min): the streak's rule.
+- `dev[id].kv` = 2 when every booking of that day was made by a client with the N2 and R3a fixes. The client stores the first fixed day locally.
+
+**Day minutes,** for student u, local day d (`p_tz`), kind k:
+- `dev(d,k)` = Σ over the `dev` entries (≤ 4) of `min[k]`.
+- `legacy(d,k)` = `legacyMin[k]`, from old clients without `dev`. For one release it still holds offapp and tool time, and its `practised` is "> 0". Accepted.
+- `snap(d,k)` = max(`dev(d,k)`, `legacy(d,k)`).
+- `res(d,k)` = Σ measured row minutes of kind k.
+- **Per-kind path.** It runs when every `dev` entry of day d has `kv = 2` **and the day has no `legacyMin`** (R3b). Then minutes(d,k) = max(snap(d,k), res(d,k)), taken only within the same kind.
+- **Day-total path.** It runs otherwise (kinds may disagree). The day total is T = max(Σk snap, Σk res), split by the shares of whichever side gave the max. In a mixed-version day with two devices this undercounts; that is accepted for one release.
+- **Cross-midnight laps.** A lap is booked to its day in the device's zone, while rows use `profiles.tz`. Travel can split a day; this is accepted.
+- If Σk > 8 h, all kinds are scaled by 8 h ÷ Σ.
+
+**Practice day.** A local day with at least one of:
+- a row whose kind is not `reward` or `self` (unknown durations included), inside the history window;
+- a `dev` entry with `practised`;
+- an old-client `practised`.
+
+So games and improvisation count, and a 16-second open does not.
+
+**Session.** Rows of one kind on one local day, each starting ≤ 45 min after the previous one ended. Session ids are unique per row (init.sql:26), so they cannot group rows. The part of day comes from the first row: 05–12, 12–17, 17–22, 22–05.
+
+**Prompt upload (R2, a student-side change).** Today results upload only through `runSync`, at load and after a recap. From phase 0 they also upload:
+- 15 s (debounced) after every `recordCompletion`;
+- on `pagehide`, as the drill items already do.
+
+**Effect on I12.**
+- An online student's work shows as "started" within about 15 s.
+- For an offline student, I12 fires only if the student's devices synced within the last 24 h, judged by the newest server `created_at` or snapshot `updated_at`.
+- Otherwise the row reads "not seen yet · last sync {day}" / "עוד לא התקבל · סנכרון אחרון {day}", and no reminder is offered.
+- Tests: `tv-completed-at-late-upload-kept` (a 5-day-late row counts for practice days and "started"), `tv-board-backdate-closed-week`, `tv-results-upload-prompt`, `tv-i12-stale-sync`.
+
+**Parity.** `tv-minutes-parity`: the student's Progress and the teacher's page show the same measured minutes for the same day and zone.
+
+**Bounds and the trust model.** Student data reaches the server self-reported. Results are client-inserted, and snapshot and item rows are written by the student's devices. The server clamps every teacher-visible number in the merge and again in the projection:
+
+| Field | Bound |
+|---|---|
+| Row duration | 3 h |
+| Day minutes | 8 h (proportional) |
+| `completed_at` | history readers: [`created_at` − 90 d, `created_at` + 5 min]; board and goals: `created_at` ≤ week end + 1 d |
+| Clean per row | ≤ `total` (live check) |
+| Clean per day (board) | ≤ 1 500 |
+| `itemDay.b`, `cf`, `t` | ≤ 400 ♩ |
+| Item counters (`n`, `c`, `h*`, `f*`) | ≤ 2 000 per item, device and day; `c` ≤ `n` |
+| Diag counters | ≤ 200 per case, item and day |
+| `axes.tier` | ≤ 8; `into` ≤ 0.95 |
+| `dev` entries | ≤ 4 per row |
+
+Within these bounds a student can still inflate their own numbers. So the teacher view labels all minutes "measured by the student's app" / "נמדד באפליקציה של התלמיד", and device-only minutes "measured on the device" / "נמדד במכשיר".
+
+### 4.3 Server changes (dry-run first)
+
+Every function here is `security definer`, `set search_path = ''`, revoked from public and anon, and granted to `authenticated`, unless it is marked internal (then it is revoked from `authenticated` too).
+
+**Migration `…_teacher_view_0` (phase 0):**
+
+| Object | What |
+|---|---|
+| **`lesson_id` CHECK (R1)** | `toneturn_lesson_results_lesson_id_check` changes from `^[a-z0-9]+(-[a-z0-9]+)*$` to `^(log:)?[a-z0-9]+(-[a-z0-9]+)*$`, still ≤ 40 characters. Dry-run first. The other live checks already admit log rows: `xp ≤ total × 20`, total 1..50, `first_try ≤ total`.<br><br>**Readers of `lesson_results`** (all 9 live), and what each does with `log:` rows:<br>• `week_measure`, `class_board`: they already exclude `log:%`, and move to the kind helper;<br>• `streak`, `practised_on`: **exclude** `log:` (the client streak already excludes `offapp`);<br>• `friends`: excludes `log:` from `lessons_done`; XP counts it, as the client's XP does;<br>• `week_xp` (league): counts the log's XP, which `logXp` already caps per day; unchanged;<br>• `my_classes`: moves to the kind helper; `done` counts only matching lesson ids;<br>• `digest`: moves to the kind helper (self minutes apart; never sessions);<br>• `class_vocal`: filters vocal ids, so it is unaffected.<br><br>**Backlog.** `syncProgress` retries every row the server lacks. So on the first sync after the migration, each device re-sends its refused log rows **once**, with `created_at` = now. What happens to them:<br>• pre-cutoff rows stay out, by the cutoff floor;<br>• post-cutoff rows reach the student's other devices through `rebuildProgress`, so practice-log XP becomes consistent across devices;<br>• under R2 they never enter closed board weeks.<br><br>Tests: `tv-log-row-accepted` (against the real constraint, in the dry run), `tv-log-readers` |
+| `toneturn_result_kind` | the kind table (internal, immutable) |
+| `toneturn_measured_minutes(p_user, p_from, p_to, p_tz)` | §4.2 → (day, kind, minutes, unknown_rows, self_minutes, practised) (internal) |
+| `toneturn_join_floor(p_teacher, p_student, p_for_median boolean default false) returns date` | **Precedence:**<br>• no current membership → **NULL**, whatever `share_history` says;<br>• else, `share_history` on and not `p_for_median` → the cutoff date;<br>• else → the student-local date of the current earliest `class_members.joined_at` over the teacher's classes.<br><br>**Stated consequences:**<br>• the join day counts whole, so its pre-join hours are visible;<br>• moving from class A to class B of the same teacher (leave A, join B) resets the floor to B's join and loses A's history.<br><br>Both are stated in the student's disclosure sheet (internal) |
+| `toneturn_teacher_can_read2(p_teacher, p_student)` (internal); `toneturn_teacher_can_read(p_student)` = `can_read2(auth.uid(), p_student)` | All of:<br>• a `teacher_students` row (p_teacher, p_student) with status ≠ 'left';<br>• a current `class_members` row in a class of p_teacher;<br>• a non-NULL floor.<br><br>The 2-argument form serves the anon digest, where `auth.uid()` is NULL |
+| Floors everywhere | written as `day >= coalesce(floor, 'infinity'::date)`, so a NULL floor denies |
+| `toneturn_teacher_set_student` (replace) | **refuses any change to a `left` row**. It never writes `share_history`. Only `enroll_on_join` sets `left` back to `active` |
+| `toneturn_enroll_on_leave`, `toneturn_enroll_on_class_delete` (replace) | both set `share_history = false` when they set `left` |
+| `toneturn_class_vocal` (replace) | `can_read` per student; rows only from the student's floor. Old clients keep calling it and now get floored data |
+| `toneturn_class_comment` (replace) | requires `can_read` for the submission's student |
+| `toneturn_snapshot_project(p_data, p_view, p_seen)` | key whitelists by view, applying the gate table (p_seen); clamps the §4.2 bounds; folds `dev` (never device ids, `seq` or `srvAt`); fills `minutes` from `measured_minutes`; computes `mix` from stored `chTakes` (§4.4) (internal) |
+| `toneturn_class_snapshots` (replace) | `can_read`; day ≥ floor; carries areas forward (§4.4); returns `snapshot_project(…, 'teacher', seen)` |
+| `toneturn_class_detail` (replace) | Submissions:<br>• only for `can_read` students, and only after the floor;<br>• `created_at` becomes the day string `'YYYY-MM-DD'`, which old TeacherLoop sorts (`localeCompare`) and parses without throwing;<br>• `part` is added;<br>• `minutes` is dropped.<br><br>Students gain `joined_at` as a **date** |
+| `toneturn_my_classes` (replace; latest 20261219:87) | Teaching branch:<br>• named exceptions (`rating`, `rating_provisional`, `lessons_done`, `skills`, `last_active`) become null;<br>• **friend floor (N9):**<br>  – `week_xp`, computed as the friend list does: the calendar week from Monday, in the **viewer's** zone (the teacher's);<br>  – `total_xp`, `streak`, `best_melody`, `best_rhythm`, `country`, `avatar_icon`, `avatar_color`, `course_levels`;<br>  – `has_photo` = `avatar_photo` AND not `photo_held` AND `toneturn_privacy(student, 'photo') in ('friends', 'everyone')` (under-16s get `none` through `toneturn_is_young`);<br>• `league`: not a friend field. It is the student's own current UTC-week cohort tier from `toneturn_league`, shown per owner R2;<br>• `done` (per assignment): counts only completions after the student's floor;<br>• practice, floored: `days_14`, `minutes_7`, `self_minutes_7`, `last_practice_day`, `last_practice_part`.<br>All of it only for `can_read` students |
+| `toneturn_week_measure(p_user, p_from, p_to, p_metric, p_tz)` | 'minutes' = Σ `measured_minutes`; 'clean' = Σ `first_try` over measured kinds, capped per day. The 3-argument form is dropped after its callers move |
+| `toneturn_classes.week_tz text`, `week_start smallint`, + `toneturn_class_set_week(p_class, p_tz, p_week_start)` (R6) | The teacher's client writes its zone and `weekStart` when the class is created, when settings change, and whenever either value changes. Until set: `'UTC'` and Monday (today's behaviour) |
+| `toneturn_class_board(p_class)` (replace; **the signature is unchanged**, so old clients keep working) | Reads the class's stored week for **every caller**, teacher or member:<br>• the week is a range of dates in `week_tz`, starting on `week_start`;<br>• each student's rows are bucketed in their own zone and floored;<br>• `days` = practice days;<br>• reward and self rows never count;<br>• a row counts only if `created_at` ≤ week end + 1 day.<br><br>Test `tv-board-member-same-week` |
+| `toneturn_class_settings` (replace) | goal rows are keyed by the same stored week's start date, and goal progress uses the same `created_at` rule. Live it uses a UTC Monday |
+| `toneturn_quest_view` | the stored UTC `week` on both sides, unchanged. Minutes = `week_measure(u, week, week + 6, 'minutes', 'UTC')`. Test `tv-quest-week-both-sides` |
+| `toneturn_class_median` | each classmate's rows from their own **membership** floor (`p_for_median = true`, so `share_history` never feeds a median that classmates see); `snapshot_project(…, 'median')` |
+| `search_path = ''` | `class_median`, `class_median_on`, `class_set_median`, `class_snapshots`, `snapshot_put`, **`drill_items_get`, `drill_items_put`** (live: `public`) |
+| `toneturn_friends` | its XP-only list gains `unit-mastered` and `improv-vocab` |
+| `teacher_students.share_history` + `toneturn_share_history(p_teacher, p_on)` | updates only (p_teacher, auth.uid()); a no-op without a row; reset on leave |
+| `toneturn_snapshot_put(p_day, p_data)` | Day window: [student-local today − 2, today + 1], and ≥ cutoff.<br>Merge and trim per §4.4. Returns `{trimmed, seq}`.<br>**Rate:**<br>• backstop cap: 600 calls per user per UTC day, counted **separately** for day and item rows;<br>• the client coalesces to ≤ 1 put per row per 30 s, plus `pagehide`, so ≤ 120 an hour per row;<br>• so a 5-hour practice day fits |
+| `toneturn_snapshot_put_many(p_dev, p_days)` | Catch-up and history:<br>• entries newest first, up to 256 KB of **request text**; the rest come back `rejected: size` and are retried on the next call;<br>• days ≥ max(cutoff, today − 90);<br>• ≤ 4 calls **per function** (day and item rows counted separately) per (user, `p_dev`, UTC `current_date`), and ≤ 3 devices per user per UTC day (`toneturn_snapshot_bulk_log`, RLS on, no grants).<br>Returns `{accepted, rejected, trimmed}` |
+| `toneturn_item_days(user_id, day, course, data jsonb check (pg_column_size(data) <= 32768), updated_at)`, pk (user_id, day, course), + `toneturn_item_day_put` / `_put_many` | Created **empty in phase 0**; clients write it from phase 2. The same windows, merge, bounds and gate, with its own rate counters. Licks (area `lick`) use course `lick`. RLS on, no grants |
+| **Parent digest** (R4) | **Table `digest_links`:**<br>• `user_id` is renamed `student`;<br>• `teacher uuid` and `expires_at` are added;<br>• `unique (teacher, student)` replaces `unique (user_id)`;<br>• the token stays hashed.<br><br>**Links:**<br>• `toneturn_digest_link_create(p_student)` is called by the **teacher**. It needs `can_read`, sets teacher = auth.uid() and an expiry 30 days out; renewing issues a new token;<br>• the **0-argument `toneturn_digest_link_create()` is dropped**, so an old student client's `createDigestLink` fails with a clear message;<br>• the student lists and revokes links (`toneturn_digest_links_mine`, `_revoke`).<br><br>**`toneturn_digest(p_token)`:**<br>• stays anon-callable; the token is the secret;<br>• dies at expiry, or once `can_read2(teacher, student)` stops;<br>• **every set is floored** by `join_floor(teacher, student)`, the 30-day `mastered` included;<br>• returns name, practice days, measured minutes, `mastered` (item ids, which the digest page maps to names on the client) and that teacher's last 3 comments, with the **day** only;<br>• no `xp`, `streak` or `sessions`.<br><br>Live links: 0 |
+| `toneturn_digest_snapshots(p_token, p_from)` | the same token, expiry and `can_read2` rules; floored by `join_floor(teacher, student)`; `snapshot_project(…, 'digest')`; minutes from `measured_minutes` |
+
+Tests:
+- floors and leaving: `tv-myclasses-floor`, `tv-board-floor`, `tv-median-floor`, `tv-floor-null-denies`, `tv-left-no-reactivate`, `tv-share-history-reset-on-leave`, `tv-share-history-reset-on-class-delete`, `tv-class-vocal-floored`, `tv-comment-needs-can-read`, `tv-done-floored`, `tv-detail-created-at-day-string`, `tv-board-member-same-week`, `tv-old-board-signature`, `tv-share-history-scoped`;
+- projections: `tv-class-snapshots-projected`, `tv-projection-whitelist`, `tv-projection-bounds`;
+- digest: `tv-digest-teacher-created`, `tv-digest-unique-teacher-student`, `tv-digest-old-create-dropped`, `tv-digest-floored`, `tv-digest-anon-can-read2`, `tv-digest-dies-on-leave`, `tv-digest-expiry`, `tv-digest-no-xp-own-teacher`;
+- vocal, comments, deletes: `tv-class-vocal-floored`, `tv-comment-needs-can-read`, `tv-share-history-reset-on-class-delete`, `tv-done-floored`, `tv-detail-created-at-day-string`;
+- weeks: `tv-goal-week-teacher`, `tv-board-member-same-week`, `tv-board-backdate-closed-week`;
+- configuration: `tv-search-path-empty`, `tv-friend-floor`, `tv-friend-photo-privacy`.
+
+**Migration `…_teacher_view_1` (phase 1): `toneturn_teacher_student(p_student, p_from)`.**
+- Gate: `can_read`.
+- Floor: greatest(p_from, today − 400), and ≥ `coalesce(floor, 'infinity')`, on every set.
+- Fixed keys:
+  - `enrolment` {name, lesson_dow, status, joined_at, share_history};
+  - `profile` (the friend fields, per privacy);
+  - `ranks`;
+  - `days`;
+  - `sessions`;
+  - `snapshots` (projected);
+  - `submissions` {assignment, day, part, score, minutes > 0, metrics, comment, mark}.
+- Never returned: `note`, `items`, `missed`, row-level `first_try` / `total`, or times finer than part of day.
+- Phase 2 adds `itemDays` (projected).
+- Test: `tv-teacher-rpc-keys`.
+
+**RLS and grants.**
+- No table grants, RLS on: `progress_snapshots`, `item_days`, `snapshot_bulk_log`, `teacher_students`, `class_members`.
+- `lesson_results` and `profiles` keep their live grants and own-row policies, and nothing is added. The teacher reads them only through the definer functions.
+- **Teacher devices** drop cached pages of a student as soon as `my_classes` no longer lists them (§5.4).
+
+**Fresh start.**
+- `toneturn-snapshots` is added to `PROGRESS_DBS` (freshStart.ts:32).
+- A one-time local prune drops days before the cutoff date. The cutoff date itself keeps its old-path hours (the floor works by day).
+- The push and the server both floor at the cutoff.
+- Tests: `tv-snap-history-cutoff`, `tv-snap-prune-precutoff`.
+
+### 4.4 Snapshot and item-day rows
+
+**Device identity.**
+- `devId` (DA §11.2) and `seq` are kept **in one device-local record** and are regenerated together.
+- `seq` = max(last seq + 1, `Date.now()`), so a lost store can never fall behind.
+- The same record keeps `ackSeq[day]`, the last `seq` the server accepted for each day. A day whose stored record is newer than its `ackSeq` is **unsynced** and goes through catch-up (minor 12).
+- The server stamps each `dev` entry with `srvAt = now()` on merge.
+- A row keeps ≤ 4 entries. A fifth evicts the entry with the oldest `srvAt` (server time, so a forged client `at` cannot pin an entry).
+
+**Day row (`v: 2`): units and merge.**
+
+| Unit | Fields | Source and stamp | Merge |
+|---|---|---|---|
+| `dev[id]` | `min`, `practised`, `kv`, `chMinutes`, `improv` {n, inSet}, `findings`, `seq` | this device's measured ledger and local stores | per id: ignore if incoming `seq` < stored. Otherwise numbers by component-wise max, `practised` by OR, `findings` from the larger (`seq`, `at`) |
+| `area[<course>:<section>]` | `status`, `tempo`, `ladder`, `axes` (phase 2) | Drill items. **Content stamp** `at` = the max over the area's items of `ItemState.last`, the time of the item's latest take, local takes included (R5). `live` = written on its own day | Per area, the winner is:<br>1. `live` over back-filled;<br>2. the larger content stamp;<br>3. the larger canonical-JSON md5.<br><br>The device that practised always holds the newer stamp. Once synced, every device computes the same stamp |
+| `global` | `keys`, `vocab.played`, `vocab.closed`, `stuck`, `channels`, `channelsBy`, `chTakes` | drill items; content stamp = the max of `ItemState.last` over all items; `live` | the same order |
+| `profile` | `level` (Ear ratings), `vocab.learned`, `vocab.practice`, `vocab.language`, `vocab.encore` (lick book), `improv.cov`, `improv.map` (rotation stats), `mixTarget` (instrument) | Content stamp = the max of:<br>• the newest result feeding the Ear ratings;<br>• the newest `rotationStats[*].last`;<br>• the newest lick-book use.<br>`live`. `mixTarget` changes only with the instrument setting and carries no stamp of its own (accepted) | the same order |
+| `mix` | — | **Not stored.** The projection computes it from the stored `chTakes` of this row and of the latest row ≤ d − 7 within 14 days, else null | — |
+| `legacyMin`, `practised` (legacy) | the top-level `minutes` / `practised` of pushes without `dev` | old clients | per kind max / OR. **Old-client pushes never win a unit** over any `v: 2` push |
+| top-level `minutes` | kept for old teacher clients | — | display-only for them; the helper ignores it in `v: 2` rows |
+| `axes` high-water | `barHW[area:tier]` (gate 2, with `axes`) | — | the server keeps the max `into` per (area, tier), so every teacher device draws the same bar, never backwards |
+| `carried` | — | — | refused; clients never push it |
+
+**Areas without practice.** A day row carries only the areas whose items were touched in the last 30 days. The projection fills an absent area from the latest earlier row that carries it ("carry forward").
+- **Look-back:** ≤ 60 days.
+- **What is used:** only the carried unit. A row before `p_from` or before the floor supplies the carried unit and nothing else. The unit is the area's state as it stood, which a post-join row would show anyway; no pre-join day appears.
+
+**Live wins.**
+- **Today:** `recordSnapshot` writes today's units with `live: true`.
+- **Re-pushes:** a re-push of yesterday, or any catch-up, sends the **stored** area, global and profile units, with their `live` flag; these are never recomputed for a past day. The `dev` unit (`min`, `practised`, `kv`) **is recomputed** from the device-local, grow-only ledger on every re-push, with a new `seq` (R5). Test `tv-repush-dev-from-ledger`.
+- **Flush:** the recorder (`installSnapshotRecorder`, 4 s debounce) also flushes on `pagehide`, so a take in the last 4 s before closing reaches the stored record.
+- **Back-fill:** back-filled days (`backfillSnapshots`) carry `live: false`, so they can never replace a live unit.
+- Test: `tv-history-push-keeps-live-days`.
+
+**Item-day rows (`toneturn_item_days`), one per (day, course).**
+
+| Field | Content | Merge |
+|---|---|---|
+| `itemDay[itemId]` = [`b`, `cf`, `t`, `st`, `at`] | derived from the synced `history`, `passLog` and `targetBpm` at push time. `t` and `st` are "as of the latest push that day" | `b`, `cf`: max (≤ 400). `t`, `st`: from the larger `at` |
+| `dev[id].i[itemId]` = [`n`, `c`, `hR`, `hL`, `hRL`, `fn`, `fc`, `fslow`] | this device's counters for the day, as an array | seq gate, then per-device component-wise max, bounded. Readers **sum over devices** |
+| `dev[id].d[itemId]` = {case: n}, `dev[id].g` = [cell] | phase 4: diag and fingering | same |
+| `open` | the RL levels open to the student | union |
+
+Lick items (area `lick`) go to the item row with course `lick`.
+
+**Size (N5, R8).** Measured stored / text ratios (rounds 3–4): day rows 1.58–1.68; item rows **1.97 per push and 2.13–2.38 merged** (jsonb stores each small integer as a numeric).
+
+| Row | Client budget per push | Hard limit | Merged bound (server) | Trim order |
+|---|---|---|---|---|
+| Day | ≈ **8 KB text** (≈ 13 KB stored at 1.60) | the 16 KB CHECK | ≤ 15 KB stored | **Client:**<br>1. `dev[me].findings`;<br>2. `improv.map`;<br>3. `ladder`, `channelsBy`;<br>4. `stuck` beyond 2;<br>5. areas **not touched today**, least recently touched first (by content stamp).<br><br>**An area touched today is never dropped.** If a push is still over 8 KB, it goes as it is, up to the CHECK. A measured three-course heavy day is 8.2 KB text, about 13.2 KB stored, so it fits.<br><br>**Server, on the merged row:**<br>1. other devices' `findings`;<br>2. `improv.map`;<br>3. `ladder`, `channelsBy`;<br>4. areas not touched on that day;<br>5. the oldest `srvAt` entry's optional fields.<br><br>Untouched areas carry forward, so the bound is reachable |
+| Item (per course) | ≤ 10 KB text (≈ 20–24 KB stored) | the 32 KB CHECK | ≤ 30 KB stored, reached by the server trim from about 50 items × 4 devices | **By need, never by lowest `c`.** Kept first: items stuck, assigned, or not closed with takes that day. Dropped first: (1) closed items with no take that day; (2) the oldest `at`. A dropped item loses every device's counters for that day, so this trim is not grow-only; that is stated and tested |
+
+Every trim returns `{trimmed: [what]}`, which the client counts in `snapFail`. A refused push shows in Settings › Sync: "1 day did not sync" / "יום אחד לא סונכרן".
+
+Size tests:
+- `tv-snap-size-two-courses`: a two-instrument heavy day with every touched area kept is ≤ 13.5 KB stored, and not one touched area is dropped;
+- `tv-snap-keeps-today-areas`;
+- `tv-snap-size-merged-worst`: 26 sections × 4 devices trims to ≤ 15 KB;
+- `tv-item-size-push`: 40 items, ≤ 24 KB stored;
+- `tv-item-size-merged-worst`: 50 items × 4 devices trims to ≤ 30 KB;
+- `tv-item-trim-keeps-need`.
+
+**Pushes.**
+- **History and catch-up:** through `put_many`, newest first, chunked by 256 KB of request text, with 4 calls per function per device per UTC day. At the measured realistic sizes (≈ 3.7 KB a day row, ≤ 10 KB an item row), 90 days take 2 day-row calls and at most 4 item-row calls, so the history completes on the first or second day.
+- **Catch-up path:** whenever a day older than 2 days is unsynced (`ackSeq`), the same path sends its stored units and a recomputed `dev`, under the same limits. Live still wins.
+- **Daily:** yesterday and today through `put`, coalesced on the client to ≤ 1 put per row per 30 s, plus a flush on `pagehide`. `recordSnapshot` still runs 4 s after each booking, but only the coalesced push goes to the server. Test `tv-put-coalesce`.
+- **Gates:** the client pushes each field group only at its gate (§4.1). The server projection re-checks the gate.
+
+**Order-free tests.**
+- `tv-snap-merge-order-free`: ≤ 4 devices, shuffled and repeated pushes, older `seq` retries, untrimmed rows → the same row. Eviction and trim are outside its scope, and have their own tests.
+- `tv-snap-dev-ledger-only`: device A measures 30 min; device B only opens the app → 30.
+- `tv-snap-legacy-kept`: an old client's minutes survive.
+- `tv-dev-min-no-offapp-tool` and `tv-practised-streak-rule`: the N1 filter and the 5-minute rule.
+- `tv-item-counters-summed`: 5 + 7 = 12.
+- `tv-itemday-derived-same`: devices agree on the derived fields.
+- `tv-unit-tie-hash`: a tie on the stamp is broken by the content hash.
+
+---
+
+## 5. UI
+
+### 5.1 Graphical views
+
+| # | View | Built from | Rules |
+|---|---|---|---|
+| G1 | Practice calendar | `PracticeCalendar` + day state | one hue; "–" and hatching; legend; table fallback |
+| G2 | Tempo over time per item | `SmallLine` / `MultiLine` | confirmed solid, best-that-day as faint dots, target dashed, ceiling as a band; ≤ 10 points |
+| G3 | Ranks over time (Z3 › Ranks, phase 2) | `RadarWithChange` | 4-week ghost outline; definitions always listed; Ear form; Time's own measure |
+| G4 | Balance against target (after DA §9) | new `BalanceBars` | ±15 % dead band; two neutral hues that differ in lightness |
+| G5 | Key overview | `ib-strip` pattern | fill + glyph; `aria-label` |
+| G6 | Class rhythm (groups) | `HeatGrid` | "–"; nothing before joining |
+
+### 5.2 Layout
+
+| Width | Overview | Student page |
+|---|---|---|
+| ≤ 600 | one column | full screen; header and zoom fixed |
+| 600–1023 | two-line rows | G2 beside the Z3 list |
+| ≥ 1024 | 360 px list | page on the right; Z1 and Z2 side by side; Z3 as a sortable table |
+
+Style: the mature minimal design language. Small icon buttons, no emoji, text status tags, a small secondary profile line, numbers set `dir="ltr"`, names in `<bdi>`.
+
+### 5.3 Copy (gender-neutral Hebrew; no discouraging zeros)
+
+| Case | en | he |
+|---|---|---|
+| Practised, nothing closed | 14 clean takes · confirmed ♩72→80 | 14 ביצועים נקיים · ♩72→80 מאושר |
+| Nothing new closed | 3 items climbing | 3 פריטים בעלייה |
+| No data | – (legend: no data) | – (מקרא: אין נתונים) |
+| Duration unknown | time not measured | הזמן לא נמדד |
+| Device-only minutes | measured on the device | נמדד במכשיר |
+| Self-reported | 20 min self-reported | 20 דק׳ לפי דיווח |
+| No assignment passed | 4 assignments open | 4 משימות פתוחות |
+| No practice | No practice for 5 days | 5 ימים בלי אימון |
+| Joined recently | Joined recently | הצטרפות חדשה |
+| Stuck | Stuck on {item} | עצירה ב־{item} |
+| Nothing to review | Nothing to review | אין מה לבדוק |
+| Not started | Not opened yet | עוד לא נפתח |
+| Past target or status | as of that day | נכון לאותו יום |
+| Course level | Keys mf · course level, provisional | Keys mf · רמת קורס, זמנית |
+
+A count shows only when it is > 0. Ranks and bars follow SKILL-MAP §4.5.
+
+### 5.4 Loading and empty states
+
+| State | Show |
+|---|---|
+| Loading | skeleton rows |
+| No students | the class code and Copy |
+| No data yet | "No practice synced yet. A summary arrives after the next session." / "עדיין לא סונכרן אימון. סיכום יגיע אחרי האימון הבא." |
+| Older app, or a gate not yet seen | area rows only, plus "Exercise detail arrives when the student's app updates" / "פירוט תרגילים יגיע כשהאפליקציה של התלמיד תתעדכן" |
+| Error | one line and Retry; cached data stays |
+
+**Old cached teacher clients in phase 0.** For one release they show:
+- "–" in the rating column (Classes.tsx:274 treats null as empty);
+- 0 for lessons (`Number(null)`, cloud/classes.ts:104);
+- empty skill columns.
+
+Their old "behind" tag still works, because `week_xp` stays real. This is acceptable only because the owner is the sole teacher, and the release note says so.
+
+---
+
+## 6. New feature proposals
+
+| # | Proposal | Why | Size | Depends on |
+|---|---|---|---|---|
+| F1 | MIDI replay of a submitted take, with marks and time-pinned teacher notes | TC §0; Collabra | L | TC phase 2 storage; Q7 |
+| F2 | "How they practised" per session, from self-directed takes | C1, C2, C7; the market gap | M | `free` counters |
+| F3 | Lesson-prep brief on the lesson morning | B6 | S | lesson day |
+| F4 | Assigned vs self-directed split | SmartMusic; C5 | S | counters |
+| F5 | Studio week summary (count-only push) | B4 | S | CN digest |
+| F6 | One concrete ask for parents (digest projection) | C6 | S | phase-0 digest |
+| F7 | Goal lines on every chart | B2 | S | — |
+| F8 | CSV export | MusicFirst | S | §4.3 |
+| F9 | Student "question" chip | My Music Staff | S | TC phase 2 |
+| F10 | Insight-usefulness review | B7 | S | — |
+
+---
+
+## 7. Build plan
+
+Every phase: an independent review round, `npx tsc -b` before commit, migrations dry-run first, and a run on the owner's two accounts.
+
+| Phase | Content | Size | Tests |
+|---|---|---|---|
+| **0. Truth and privacy** | **Server** (`…_view_0`), all of §4.3's phase-0 table:<br>• kind twin, minutes helper, NULL-safe floors, `can_read` with membership, `set_student` left guard, leave reset;<br>• projection with gates and bounds; `class_snapshots`, `class_detail`;<br>• `my_classes` with the friend floor and practice fields;<br>• `week_measure` with a zone; board and goals on the teacher's week; quest view on UTC; median floor;<br>• `search_path` (drill items included); the friends XP-only list;<br>• `share_history`; `put` and `put_many` with rates and catch-up; the parent digest rebuilt;<br>• **the `lesson_id` CHECK widened** (R1); `class_vocal` floored; `class_comment` gated; `enroll_on_class_delete` resets `share_history`; `can_read2`; `digest_links` unique (teacher, student) and the 0-argument `link_create` dropped; class week fields + `class_set_week`, with `class_board(p_class)` reading them; `class_detail` `created_at` as a day string; `toneturn_item_days` created empty.<br>**Client:**<br>• `resultKind.ts` and the ledger-kind fix in `bookResult`; `XP_ONLY_IDS` + the reward booking fix; the snapshot minutes filter (offapp / tool);<br>• `dev` from the measured ledger with the streak `practised`; `devId` + `seq` record;<br>• day-row units with stamps and `live`; carry-forward areas; size budgets and trims; `snapFail`; history, catch-up and daily pushes;<br>• one-time prune, `PROGRESS_DBS`, `stuckItems` on local days;<br>• remove the Student data table and `ClassHeatmap`; the course-level rank column; "No practice for N days"; D8; no-zero copy; part of day;<br>• `TEACHER_SEES` with gates, the phase-0 text and `teacherSeesSeen`;<br>• `logMinutes` reads `durationMs`; prompt result upload (15 s debounce + `pagehide`); the repertoire-after-drills tail-only duration; the recorder's `pagehide` flush; `dev` recomputed on re-push; content-time stamps; `ackSeq`; put coalescing (30 s); the teacher's client writes the class week; cached former students dropped | L (~900 + 800 tests) | `tv-kind-parity-sql`, `tv-xp-only-complete`, `tv-xp-only-student-readers`, `tv-dev-min-no-offapp-tool`, `tv-practised-streak-rule`, `tv-snap-dev-ledger-only`, `tv-snap-merge-order-free`, `tv-unit-tie-hash`, `tv-history-push-keeps-live-days`, `tv-snap-legacy-kept`, `tv-snap-size-two-courses`, `tv-snap-keeps-today-areas`, `tv-snap-size-merged-worst`, `tv-repush-dev-from-ledger`, `tv-put-coalesce`, `tv-unit-content-stamp` (the device that practised offline wins its area), `tv-snap-fail-reported`, `tv-snap-history-cutoff`, `tv-snap-prune-precutoff`, `tv-put-window`, `tv-put-rate`, `tv-putmany-chunks`, `tv-putmany-catchup`, `tv-dev-cap-srvat`, `tv-minutes-under5s-unknown`, `tv-minutes-caps`, `tv-completed-at-late-upload-kept`, `tv-board-backdate-closed-week`, `tv-results-upload-prompt`, `tv-i12-stale-sync`, `tv-minutes-parity`, `tv-log-row-accepted`, `tv-log-readers`, `tv-log-self-reported`, `tv-piece-coach-measured`, `tv-duration-buckets-match`, `tv-practice-days-games-improv`, `tv-week-measure-consumers`, `tv-board-teacher-week`, `tv-goal-week-teacher`, `tv-board-floor`, `tv-quest-week-both-sides`, `tv-median-floor`, `tv-myclasses-floor`, `tv-join-floor`, `tv-floor-null-denies`, `tv-left-no-access`, `tv-left-no-reactivate`, `tv-detail-left-and-rejoin`, `tv-share-history-scoped`, `tv-share-history-reset-on-leave`, `tv-share-history-reset-on-class-delete`, `tv-class-vocal-floored`, `tv-comment-needs-can-read`, `tv-done-floored`, `tv-detail-created-at-day-string`, `tv-board-member-same-week`, `tv-old-board-signature`, `tv-class-snapshots-projected`, `tv-projection-whitelist`, `tv-projection-bounds`, `tv-gate-per-field`, `tv-digest-teacher-created`, `tv-digest-unique-teacher-student`, `tv-digest-old-create-dropped`, `tv-digest-floored`, `tv-digest-anon-can-read2`, `tv-digest-dies-on-leave`, `tv-digest-expiry`, `tv-digest-no-xp-own-teacher`, `tv-search-path-empty`, `tv-stuck-local-days`, `tv-no-practice-label`, `tv-xp-profile-line-only`, `tv-friend-floor`, `tv-friend-photo-privacy`, `tv-rank-column-course-levels`, `tv-no-zero-teacher`, `tv-absent-not-zero`, `tv-disclosure-exact` |
+| **1. IA, Week, Calendar** | Routes; header (course-level chips, profile line); rows, status words, order; `toneturn_teacher_student`; Z1 with caps and overflow; Z2 with sessions, other measured practice, self-reported, a capped list; wide layout; empty states | L (~700 + 400) | `tv-status-words`, `tv-attention-order`, `tv-lesson-dow-teacher-zone`, `tv-window-labels`, `tv-sessions-gap45`, `tv-z2-day-cap`, `tv-teacher-rpc-keys`, `tv-route-restore`, `tv-profile-line-no-zero`, `tv-one-screen-390-z1`, `-z2` |
+| **2. Detail and ranks** (the Q1 gate) | Item-day rows per course (the table exists from phase 0); `itemDay` + counters; `axes` (interim `sectionRanks`) with the bar high-water; area chips and the rank column from `axes`; Z3 (Ranks, Key, Area, Assignment); G2, G3, G5; the phase-2 disclosure and gate; one-tap assign | L (~700 + 450) | `tv-itemday-derived-same`, `tv-item-counters-summed`, `tv-item-size-push`, `tv-item-size-merged-worst`, `tv-item-trim-keeps-need`, `tv-confirmed-tempo-local`, `tv-axes-unit-merge`, `tv-rank-header`, `tv-rank-bar-never-back`, `tv-disclosure-gate-phase2`, `tv-z3-group-key`, `tv-radar-defs-visible`, `tv-assign-prefill`, `tv-one-screen-390-z3` |
+| **3. Insights** | I1, I2, I6, I7a, I10, I11, I12; suggestions; review grouped | M (~450 + 450) | `tv-ins-<id>`, `tv-ins-i2-slot`, `tv-ins-priority`, `tv-ins-started-per-kind`, `tv-ins-i10-target-fallback`, `tv-review-grouped` |
+| **4. Device-measured and other specs** | `findings` → I3, I5; I4 (`kb:`, tempo-adjusted, Holm, recurrence); `diag` → I8 when live; `fg` → I9 out of shadow; I13; v7 axis ranks; I7b and G4 after DA §9; the phase-4 disclosure and gate | M each | `tv-ins-i4-null` (≤ 1 % of students per 12-week term, scenarios A–E), `tv-ins-i4-power`, `tv-ins-i4-same-cell-3wk`, `tv-ins-i4-spread-guard`, `tv-ins-i8-live-only`, `tv-ins-i9-no-shadow`, `tv-ins-i13-novel-share`, `tv-disclosure-gate-phase4`, `tv-balance-deadband` |
+| **5. Features** | F3, F4, F5, F7, then F2, F6, F8, F9, then F1 | S–L | per feature |
+
+---
+
+## 8. Amendments to other specs and code (student side included)
+
+Citations are by symbol on HEAD c5a857f8 (0.150.1).
+
+| Target | Amendment |
+|---|---|
+| **Live student-side bug (R1)**: the server `lesson_id` CHECK refuses `log:*` | Every practice-log, off-app-block and piece-coach row is refused on every sync. `syncProgress` skips it one row at a time with a warning, so self-reported minutes never reach the student's other devices and never reach the league server. The phase-0 migration widens the CHECK; refused rows re-send once (§4.3) |
+| engine/practiceLog.ts `logMinutes` | read `durationMs`, falling back to `total` |
+| Results upload timing (cloud sync) | debounced 15 s after every `recordCompletion`, and on `pagehide`, besides `runSync` at load and after a recap. Effect on I12: §4.2 |
+| engine/xpOnly.ts `XP_ONLY_IDS`, and the SQL lists (`week_measure`, `my_classes`, `digest`, `toneturn_friends`) | add `unit-mastered` and `improv-vocab` |
+| **Readers of the XP-only list.** Their behaviour changes; `tv-xp-only-student-readers` covers each | • storage/progress.ts: every `xpOnly(…)` call (the no-booking path; the "good" results; the streak day; a day with only an `improv-vocab` row no longer counts, which is rare, because the improvisation takes themselves are rows);<br>• App.tsx: `realResults` (history), `lessonsDone`, today's minutes (`isXpOnly`), every `lastRealResult` ("after" markers, last session);<br>• achievements.ts `historyLessons` (lesson badges);<br>• journal.ts (the `isXpOnly` skip);<br>• courseStart.ts (the `isXpOnly` filter);<br>• stats.ts `XP_ONLY_RESULTS` and the `kept` filter.<br>Live rows affected: 0, so no data migration |
+| storage/practice.ts `bookResult` | • no booking for reward rows;<br>• the lap under `ledgerKindOf(resultKind(r))`, and the `xpCounted` tail under that kind;<br>• a repertoire row recorded after a drill run gets `durationMs` = the tail only (R3a);<br>• `piece-*` stays unbooked (measured on its own clock) |
+| engine/snapshot.ts `minutesOf`, `practised` | minutes exclude `offapp` and `tool` buckets; `practised` = `measuredMsOn ≥ STREAK_MIN_MS`. This applies to the student's own charts too |
+| engine/resultMinutes.ts | `resultArea` → `resultKind`; rows under 5 s are unknown; self-reported minutes are shown apart; `piece-*` `log:piece` is measured repertoire |
+| storage/snapshots.ts | `dev` recomputed from the measured ledger on every push; the `devId` + `seq` + `ackSeq` record; units with content stamps and `live`; no carried pushes; a one-time prune; history and catch-up; the 8 KB budget; coalescing; the `pagehide` flush of `installSnapshotRecorder` |
+| storage/freshStart.ts `PROGRESS_DBS` | add `toneturn-snapshots` |
+| engine/snapshot.ts `stuckItems` | local days |
+| The teacher's class settings | write `week_tz` / `week_start` through `toneturn_class_set_week` |
+| Parent link UI (`ParentLinkCard`, `createDigestLink`) | creation moves to the teacher's student page (`p_student`); the student lists and revokes |
+| SPEC-PROGRESS-CHARTS §6 | the digest and the median read projections only |
+| SPEC-DAILY-ALLOCATION §11.2 | the snapshot `dev` reuses the DA device id; the class week follows the teacher's `weekStart` |
+
+## 9. Social follow-up (list only)
+
+- Friends get `last_active` as part of day.
+- The Ear rating stops going to non-friends.
+- The lessons count is dropped from `toneturn_friends()`.
+
+## 10. Amendment to SPEC-TEACHER-CLASS §3, principle 2
+
+**Old:** "No XP, points or ranking on teacher screens."
+
+**New:** "The teacher sees no less than a friend does, within the student's privacy settings. XP, streak and league appear on the student page as a small public-profile line. They are never a sort key, a flag, an insight input or a dashboard metric. Ranks are shown prominently. Measured practice days, minutes and tempo stay the main teacher data. Exceptions: the lessons count, the Ear rating, exact times."
+
+## 11. Owner questions
+
+None open. Q1–Q10, R1, R2 and the rulings of rounds 2–4 were decided on 2026-11-29. Next: review round 5.
