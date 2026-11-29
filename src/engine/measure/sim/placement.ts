@@ -7,13 +7,14 @@
 //     N0: ≥ 8 attempts on ≥ 3 offered days, clean share < 35 % (fix 3, first try);
 //     N1: ≥ 12 attempts on ≥ 4 offered days, clean share < 30 %;
 //     N2: after ≥ 12 attempts in all, the last 10 attempts span ≥ 3 days with a clean share < 30 %;
-//     N3: N1, and no improvement: the clean share of the last 6 attempts ≤ that of the first 6.
+//     N3: N1, and no improvement: the clean share of the last 6 attempts ≤ that of the first 6;
+//     N1L (v19 option, owner question, NOT the default): ≥ 24 attempts on ≥ 8 offered days, clean share < 30 %.
 //   The count restarts at each drop; it counts only offered days (items at placedTier offered). Applies only while
 //   placed (rank = none or below placedTier).
 //   Fix 2: placedTier always sits on a non-empty tier: a placement (or a drop) onto an empty tier snaps down to the
 //   nearest non-empty tier (or up to the lowest non-empty tier when none is below).
 
-export type NonTempoMode = 'N0' | 'N1' | 'N2' | 'N3';
+export type NonTempoMode = 'N0' | 'N1' | 'N2' | 'N3' | 'N1L';
 export const NON_TEMPO_MODES: NonTempoMode[] = ['N0', 'N1', 'N2', 'N3'];
 /**
  * The default non-tempo rule, chosen by the harness (2026-11-27, 400 learners per cell): N1 and N3 both had 0 / 800
@@ -72,6 +73,8 @@ export function nonTempoFires(hist: { day: number; clean: boolean }[], days: num
       const w = hist.slice(n - 10);
       return new Set(w.map((x) => x.day)).size >= 3 && share(w) < 0.3;
     }
+    case 'N1L':
+      return n >= 24 && days >= 8 && share(hist) < 0.3;
     case 'N3':
       return n >= 12 && days >= 4 && share(hist) < 0.3 && share(hist.slice(n - 6)) <= share(hist.slice(0, 6));
   }
