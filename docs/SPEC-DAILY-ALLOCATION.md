@@ -1,0 +1,1179 @@
+# Daily allocation: every skill, at a pace the learner chooses, kept in balance across days (v6, 2026-11-29)
+
+**Owner request (2026-11-29).** Today's practice (the workout and the time-first session) must be the complete answer for a learner who never browses the Practice screen.
+- It splits the chosen time by skill-map axis.
+- A learner who follows it practises **every axis** on a schedule they can see.
+- Until now the workout split only technique and improvisation (`DAY_SHARES`, workout2.ts:422).
+
+**Owner directions, same day.**
+1. The learner chooses the trade-off between minutes and coverage by picking a **pace**. The app shows the minutes that pace needs, and what any other length means.
+2. The daily-practice UI is revised in full (§10).
+3. **Continuous rebalancing.** Learners play more, play less, or skip, and practice is never capped. A per-axis balance ledger keeps the target balance over time (§9).
+4. **The path is a curriculum of concepts (Q18, decided 2026-11-29: model A+ of docs/ANALYSIS-PATH-ROLE.md).** Technique nodes on the path are derived from practice and never served; path minutes follow a **concept line**; `rankHold` is removed; ✓ comes from evidence (§3.6).
+
+**Coordinator refinements** (to put to the owner; all in §9):
+- measured practice in one unit (the segment's foreground wall time, credited up to its budget), not unmeasured minutes;
+- the learner's explicit choices are honoured;
+- diminishing returns within a day;
+- the ledger is a pure function over the coverage rows.
+
+**Basis.**
+- SPEC-SKILL-MAP v7, SPEC-HOLISTIC-2 v20 (MEASURE-V20; N1L = H21), SPEC-SCALE-SWITCHING v2, AUDIT-FRESH-ITEMS, SPEC-PRACTICE-SESSION, SPEC-KEY-SESSION-2 §5, SPEC-SPIRAL-PRACTICE, ANALYSIS-PATH-ROLE (model A+, owner-approved), and REVIEW-DAILY-ALLOCATION rounds 1–5.
+- Code at `redesign-v2` **57a9c963**. Every file:line was re-checked there. Since v5's pin (32a49e36) only `src/engine/drills/generate.ts` moved among the cited files: `itemIdOf` is now generate.ts:395. keyIndex.ts, keyCoach.ts, generate.ts and stages.ts live under `src/engine/drills/`; the other engine files under `src/engine/`, the UI files under `src/ui/`. Re-pin at build time.
+
+**Verification (v6 harness).** All in `C:\Users\user\AppData\Local\Temp\claude\c436aed9916024df\7d95a6bd-c8e4-46b3-b5db-c36d5288cc2e\scratchpad\da7\`. Run the `.mjs` files with `node <file>`; the `tests\` folder with `npx vitest run --silent=false --dir <da7>` from the repo root.
+
+| File | Built on | What it adds | Output |
+|---|---|---|---|
+| `shape7.mjs` + `run7.mjs` | da6 and the round-5 reviewer's switches (`r5/shape6v.mjs`, `run6v.mjs`, `peraxis.mjs`, `vnr.mjs`, `q19f.mjs`) | The v6 rules (§4): the Range floor max(3, vocal warm-up + 1); a vocal warm-up on **every** voice day; the concept line; Q17's cells as due checks; waiting checks **carried** with the A7 starvation guard and reported **per axis**; presets; 288 200 sweep cases; sub-daily voice rotations; the concept line's wait; the bad-day picker | `out7.txt` |
+| `worked7.mjs` | `shape7.mjs` | The §4.3 worked days | `outW7.txt` |
+| `ledger7.mjs` | da6 `ledger6.mjs` and the reviewer's `r5/ledgerW.mjs` / `ledgerC.mjs` | **The segment clock and the clamp** (§9.1): segments in 1–3 pieces, planner-ended pieces with whole-take overrun U(0, 1 take) or keyCoach's stop U(0, 2 takes); the non-segment lines (the Time carrier, the family dose, the Touch dose, the concept line, the vocal warm-up line); the idle guard on the real wall time; N(a) from the axis's first planned day; the `near`, `opens` profiles; the classical 20 × 5 / 10 × 3 runs; 32 seeds | `outL7.txt`; voice pop's sub-daily rows in `outL7_extra.txt`; the variants in `outL7_*.txt` |
+| `tests\pathspeed7.test.ts` | the real `suggestWorkout` | Path speed today vs A+ (§3.6) | `outP7.txt` |
+| `da5\size5.mjs` | the reviewer's jsonb estimator | The cover row's size (unchanged by v6) | `da5\outS.txt` |
+
+The rotation and coverage numbers of §5–§6 come from v2 (the da2 model, reproduced in rounds 2–4) and are re-checked for the v6 Range floor and the vocal warm-up line by `ledger7.mjs` (§9.8). The only §5.1 cell that moves is Ear exam's preset (20 → 15), because Ear has no concept line under A+.
+
+---
+
+## 0. What changed from v5 (round 5): changelog
+
+| Review item | v6 fix | Where |
+|---|---|---|
+| **S1** take granularity, segment clock undefined | **The segment clock and the budget clamp.** A segment's budget B = its planned minutes + its overhead share. Its clock runs across all its pieces (warm-up, check pass, main host) in the foreground, pauses excluded. **C = credit(min(W, B))** for a fed segment; a piece the planner ends (budget reached, or keyCoach's "no room for two takes" stop) counts as reaching its budget; overrun past the budget is never credited. Extra time is credited only through Keep going, picks and explicit extensions, at their own wall time. The overhead share is spent inside each segment (briefs, count-ins), not as a separate clock. Harness with overrun U(0, 1 take) and underrun U(0, 2 takes): **followers 0.0000, \|r\| 0.000** (the v5 rule under the same model: 0.09–0.42, \|r\| up to 0.70). New DA-LED-8c | §9.1, §7, DA-LED-8 / -8b / -8c |
+| **S2** Voice Range starved, no warm-up without Range | **Range floor = max(3, vocal warm-up + 1)**, i.e. 3 below 25 min, 4 at 25–34, 5 at 35–44 (Q19, decided by necessity). A vocal warm-up on **every** voice day: Range's own segment when Range is planned, else a fixed 2-minute Range line in the day's fixed cost. Its items are Range items with no due check, and they count toward Range's `minTakes`. **A7 starvation guard:** a check that has waited one session gets the minutes it needs from F at the next session (Voice Range with F = 0: the warm-up gives up a minute, never below 2). Harness, checks carried: Range offered on its due day 33 / 37 (jazz 25), 28 / 34 (classical 25), 40 / 43 (pop 20); **every check waits ≤ 2 sessions** in every run, the heavy-load stress included (v5 with carry: 20-check backlog, 32 of 56 days with no Range check). No §5.1 cell moves for Q19 (Ear exam's preset moves 20 → 15 for Q18) | §4.2 rules 1–2, §4.3, §11.1, A7, C11, DA-WARM-1, DA-OFFER-2 |
+| **S3** A8 check dodge | **"Offered" fires at the first fed take of the day in the course, of any kind** (plan, pick, focus, Keep going), for the due checks of the plan the app built that day. The ledger record stays tied to the generated plan. Focus and pick sessions play their own exercises' due cold checks first (H2:138). Bad-day picker: skip share 13.4 % mean, above the 10 % gate in 89 % of seeds (v5 trigger: 0 %). An explicit H2 amendment block replaces H2:228's trigger sentence. DA-MEAS-1 gains the profile | §7, §9.2, §9.5, Appendix D A4 / A8 / H2 amendment, DA-OFFER-1 / -2, DA-MEAS-1 |
+| **S4** Q17 cells outside the cold-check rules | The 2 Q17 placed-tier cells **are due checks for rules 1–2, the warm-up exclusion and the A3 cap**: the warm-up avoids their exercises, they run cold in the check pass (hash order, after the axis's own due checks), and the +1 min from F is the cap's room. They are never carried. Sweep: 115 280 cells, 100 % in the check pass, 0 warm-ups on their exercise. Worked day 4 fixed: `rubato 3 [Harmony #2] · checks 2 [Harmony: the 2 cells]` | §4.2 rules 1, 2, 6, §4.3, §5.3, A1, DA-WARM-1, DA-Q17-1 |
+| Pause, long takes, idle guard | **Pause** = the app hidden, or > 60 s with no take or input event; **only the excess over 60 s** is excluded. Prompt, demo and band playback count as input while they sound. **Active seconds** of a take are defined. **Cost per take** = max(the kind's constant, the take's own expected length): Piece-coach runs, block choruses and the vocal warm-up's items are never capped. The idle guard compares E with the **real** wall time. A note on gaming it | §9.1 |
+| **Q18 path minutes** | **Decided (owner): A+.** The path line becomes the **concept line**: on a day a concept step is ready, its own length (2 min: `STEP_MIN` / `CHECK_MIN`); otherwise 0. ≤ 1 concept a day; a concept that waited 2 practice days is reserved before the rotation. Technique (and vocal-ladder) nodes are derived, never served; `rankHold` removed; ✓ from evidence. **Ear:** the path stays the content sequencer, and each Ear segment's new-item slot draws its axis's next open steps, the checkpoint's questions included, so Ear has no concept line (capacity 53 steps a week at 20 min, against 20 today); Ear exam's preset falls to 15. The 2-min / 20 % options are removed | §1, §3.1, §3.6, §4.2 rule 4, §9.3a, §11.1, §12, Q18, DA-CONCEPT-1 |
+| **Q19** Range floor | Decided by necessity (S2): without it the Voice preset starves Range's checks | §4.2 rule 1, Q19 |
+| Minor 1–15 | All folded (Appendix B00) | — |
+
+---
+
+## 1. Summary
+
+| Item | Decision |
+|---|---|
+| Unit | Axis segments inside blocks |
+| Floors | 3 min content; 2 min By ear / Sight-reading; 2 min Ear-course axis; classical Repertoire 4 min; **Voice Range max(3, vocal warm-up + 1)**. Time and Touch ride on carriers and doses (credit floor 2, §9.3). |
+| Shaper | `shapeSegments` (§4) for generated allocated plans; `shapeCore` unchanged for templates and focus sessions |
+| Order in a session | warm-up (on an exercise with no due check; Voice always, Range items) → **check pass** (every planned axis's due checks that fit, Q17 cells included) → review → segments, most owed first → **concept line** → add-on → family → Repertoire → improv / grooves / game |
+| Every skill daily, concept line included, any number of reviews due | piano jazz / pop **30**; piano classical **30**; guitar pop **25**; guitar with Chord-melody **30**; bass **25**; drums **25**; voice jazz **25**; voice pop **20**; voice classical **25**; Ear **20**; Ear exam **15** (v6: Ear has no concept line) |
+| 3× a week | 15 min × 5 days (piano needs the F rungs; classical piano 20 × 5) |
+| Once a week | 10 min × 3 days (piano needs the F rungs) |
+| Default pace | Every skill daily at the default 30 min |
+| Balance promise (32 seeds, take-granular overrun and underrun, efficiency drift) | ±20 % steady at the daily pace and preset length (follower 0.0000; worst over 0.186 (Ear), under 0.170 (piano)); ±20 % within 13 days after a 5-day binge (harness ≤ 12); debt and r halve every 10 days; no segment > 1.5 × normal |
+| Path progress | The concept line: a ready concept step a day at most, at its own length; technique nodes ✓ from practice evidence; Ear steps drawn by the Ear segments |
+| Ship | Only after phase 0 |
+
+---
+
+## 2. Evidence (verified unless marked)
+
+### 2.1 How teachers split practice time
+
+| Source | Split | Use |
+|---|---|---|
+| J. Coker, "How to Practice Improvisation", in Aebersold's *Jazz Handbook*, p. 25 ([PDF](https://www.jazzbooks.com/mm5/download/FQBK-handbook.pdf)) | 7 items, 75 min: slow melody 5 · scales and patterns 15 · pattern application 10 · improvisation exercise 5 · transcribed solo 15 · special disciplines (weak areas) 10 · learn a tune 15. Times scale proportionally; the material changes weekly. | Proportional scaling; the edge share ("inspired by" his 13 %); the jazz base tables |
+| Aebersold, *Jazz Handbook* | Improvise and listen daily | Improvisation daily on jazz paces |
+| Berklee PULSE practice routine ([PDF](https://pulse.berklee.edu/content/public/pub_unit_assets/Casio_Video_Series/video_1/Planning%20for%20an%20Effective%20Practice%20Routine_video%20transcript.pdf)) | Technique incl. warm-up 20 · repertoire 25 · free playing 15 | Technique ≈ ⅓ ceiling |
+| M. Spanswick, *Pianist* ([link](https://pianistmagazine.com/blogs/5-top-tips-for-creating-the-perfect-practice-schedule)) | Warm-up 5 · sight-reading 10 · technique 10 · repertoire 35 | Classical base and the Repertoire host |
+| UT Austin CML, "10 tips" ([link](https://cml.music.utexas.edu/online-resources/intelligent-music-practice/10-tips-for-effective-practice)) | Cycle goals about 5 min each; most practice on music mostly playable by you | Segment length |
+| Rosenshine 2012 (via ANALYSIS-PATH-ROLE §3) | New material in small steps, guided practice, then independent practice and review | The concept line (§3.6): a small new step, then hand-off to the segments |
+
+### 2.2 Interleaving, spacing, massed practice
+
+| Study | Finding | Caveat |
+|---|---|---|
+| Shea & Morgan 1979, *J. Exp. Psych.: HLM* 5:179 | Random order worse in practice, better at retention | Lab |
+| Magill & Hall 1990, *Hum. Mov. Sci.* 9:241–289 | Review: contextual interference helps retention and transfer | Weaker in applied settings |
+| Wulf & Shea 2002, *Psychon. Bull. Rev.* 9:185 | Simple-skill principles may not hold for complex skills | — |
+| Stambaugh 2011, *JRME* 58:368 | Random order faster at retention (clarinet) | No accuracy effect |
+| Abushanab & Bishara 2013, *Mem. Cogn.* 41:928–937 | Random order faster at 2-day retention; learners misjudged it | Speed only |
+| Carter & Grahn 2016, *Front. Psychol.* 7:1251 | 3-min interleaved blocks beat 12-min blocks for some raters | n = 10 |
+| Simmons 2012, *JRME* 59(4):357–368 (doi:10.1177/0022429411424798) | Fewest errors after a 24-h gap | No retention test |
+| Wiseheart et al. 2017, *PLOS ONE* 12(8):e0182986 | Novices, gaps of 0–15 min, test 5 min after learning: no spacing effect | Short gaps |
+| Duke, Simmons & Cash 2009, *JRME* 56(4):310–321 | How they practised mattered, not how long | — |
+| Cash 2009, *JRME* 57(3):252–266 | 36 non-musicians: early rest gave the largest overnight gains | No session length |
+
+**Consequence:** return to each axis across days; use segments of ≥ 3 min; give extra time on an already-practised axis less credit in the ledger (§9.3).
+
+### 2.3 Dose, reading, motivation
+
+| Source | Finding |
+|---|---|
+| Platz et al. 2014, *Front. Psychol.*, meta-analysis ([PMC4073287](https://pmc.ncbi.nlm.nih.gov/articles/PMC4073287)) | Deliberate practice correlates with performance (r 0.61). It reports Kopiez & Lee 2008 and Lehmann & Ericsson 1996 on reading volume: Sight-reading minutes are novel-only. |
+| Macnamara et al. 2014 | Minutes are not the target |
+| Zhukov 2014, *Music Educ. Res.* 16(1):70–87 | Targeted training improved sight-reading (the control-group claim is unverified and not used) |
+| P. Evans 2015, *Musicae Scientiae* 19(1):65–83, doi:10.1177/1029864914568044 | Autonomy supports internalised motivation, but too many choices undermine competence, and structure supports autonomy. So: one planned default and a bounded "Something else". |
+| — | No controlled study says what 10–30 min a day achieves |
+
+---
+
+## 3. The allocation model
+
+### 3.1 Terms
+
+| Term | Meaning |
+|---|---|
+| **Coverable axis** | `AxisStatus` ∉ {`opens-later`, `not-measured`}; not hidden by the display gate (SM §2.6); for channel axes, ≥ 1 novel item today. Ear `form-only` axes are included; `material-top` gets 1× a week. |
+| **Segment** | One axis's minutes inside one or more host blocks (its warm-up, check-pass and main-host pieces) |
+| **Line** | A planned dose outside the axis's segment: the Time carrier, the family dose, the Touch dose, the concept line, the vocal warm-up line |
+| **Budget** | B(s) = a segment's planned minutes + its overhead share; a line's budget is its planned minutes |
+| **Segment clock** | §9.1 |
+| **Fed** | ≥ `minTakes` qualifying measured takes (§11.1), the takes of all devices that day summed |
+| **Fixed cost** | Σ floors + overhead + the Time carrier + the review + the vocal warm-up line (2 min on a voice day without Range) |
+| **F** | T − the fixed cost. Taken from F, in order: the **concept line** (its length L, on a day a concept is ready), the **A7 starvation minutes**, an add-on that has waited ≥ 2 days, the family dose (4), the Touch dose (3, MIDI), another add-on, the Q17 minute (1, while an N1L count is open), then the edge share and the base split. |
+| **Due checks** | Cold counting checks, FSRS review probes, due confirmation looks and guard probes of **cells** (H2 §1.4), and, for rules 1–2 and the A3 cap, **Q17's two placed-tier cells** (§4.2 rule 6). By ear, Sight-reading and classical Repertoire have none: their measurement is the fresh dose or the piece run itself. |
+| **Overhead** | ⌈0.25 × segments⌉ min, planned inside the main host's first chunk and **spent inside each segment** (briefs, count-ins); each segment's share is part of its budget |
+| **Normal minutes of a** | The mean planned **segment** minutes of a (lines excluded) on the days it had a segment in the trailing 28 days of plan records. Until 7 records exist: a's minutes in the zero-deficit plan of a day on which a is planned. |
+| **Day / week** | The canonical day (§11.2). Weeks start on Sunday (he / IL) or Monday (other locales). |
+| **practiceDaysLeft** | min(days left in the week, `practiceDays` − sessions this week), ≥ 1 |
+
+### 3.2 Weights
+
+```
+w(a)       = base(a) × tilt(a) × deficit(a) × due(a)            over today's planned axes
+due(a)     = 1 + 0.25 × min(dueChecks(a), 4) / 4
+deficit(a) = clamp(1 + dz(r(a)), 0.5, 1.5);  dz(v) = 0 if |v| ≤ 0.10, else v − sign(v) × 0.10
+edge       = the planned axis with the largest r (then lag, then days since the last dose)
+edgeMin    = min(F, round(max(0.15 F, 0.10 T)))          (round half up: 4.5 → 5)
+cap        = a segment ≤ max(floor, ⌊1.5 × normal⌋); spill to the most owed axis under its cap, else to the edge axis
+```
+
+**Lag** (rank-based edge pull): `lag(a)` = clamp((median rank of coverable ranked axes − rank(a)) / 2, 0, 1). Interim source: `sectionRanks` (sectionRank.ts:67), mapped onto axes as below; an unmapped axis has lag 0. `need(item)` (H2 §5) picks the items inside each segment; the allocation is only the quota per axis. With `rankHold` removed (§3.6), the ranks the lag reads never wait for a path checkpoint.
+
+| Course | `sectionRanks` → axis | Unmapped |
+|---|---|---|
+| keys | technique, harmony, comping, improvisation, reading, ear | Solo piano, Touch, Time |
+| guitar | technique, harmony, "Rhythm & groove" → Comping, improvisation, reading, ear | Time, Chord-melody |
+| bass | technique, groove, lines, improvisation | By ear, Sight-reading |
+| drums | rudiments, coordination, grooves, fills | By ear, Sight-reading |
+| voice, ear | — | all |
+
+### 3.3 Base shares (starting values)
+
+Style groups:
+
+| Group | Styles |
+|---|---|
+| Jazz | jazz, neworleans, soul, brazil, afrocuban |
+| Classical | classical |
+| Pop / rock | pop, prog, fingerstyle, flamenco, metal, country, reggae |
+
+Blend: 70 % main group + 30 % the mean of the "also" groups, when an "also" style is in another group.
+
+| Course | Group | Shares (%) |
+|---|---|---|
+| Piano | Jazz | Technique 18 · Touch 4 · Time 6 · Harmony 14 · Comping 14 · Solo piano 6 · Improvisation 20 · By ear 12 · Sight-reading 6 |
+| Piano | Classical | Technique 22 · Touch 12 · Time 4 · Harmony 8 · Comping 2 · Solo piano 6 · By ear 8 · Sight-reading 13 · **Repertoire 25** |
+| Piano | Pop / rock | Technique 18 · Touch 4 · Time 10 · Harmony 14 · Comping 20 · Solo piano 8 · Improvisation 10 · By ear 10 · Sight-reading 6 |
+| Guitar | Jazz | Technique 18 · Time 8 · Harmony 15 · Comping 15 · Chord-melody 8 · Improvisation 20 · By ear 10 · Sight-reading 6 |
+| Guitar | Pop / rock | Technique 22 · Time 12 · Harmony 12 · Comping 22 · Chord-melody 2 · Improvisation 16 · By ear 10 · Sight-reading 4 |
+| Guitar | Classical | Technique 28 · Time 8 · Harmony 10 · Comping 2 · Chord-melody 10 · By ear 10 · Sight-reading 17 · **Repertoire 15** |
+| Bass | Jazz | Technique 15 · Time & groove 20 · Lines & harmony 30 · Improvisation 15 · By ear 12 · Sight-reading 8 |
+| Bass | Pop / rock / Latin | Technique 18 · Time & groove 35 · Lines & harmony 20 · Improvisation 10 · By ear 12 · Sight-reading 5 |
+| Drums | Jazz main | Rudiments 15 · Coordination 20 · Grooves 30 · Fills & form 17 · By ear 10 · Sight-reading 8 |
+| Drums | Other | Rudiments 18 · Coordination 18 · Grooves 34 · Fills & form 14 · By ear 8 · Sight-reading 8 |
+| Voice | Jazz | Pitch 26 · Time 8 · Range & agility 16 · Harmony 12 · Sight-reading 14 · Improvisation 24 |
+| Voice | Pop / rock | Pitch 32 · Time 12 · Range & agility 22 · Harmony 14 · Sight-reading 12 · Improvisation 8 (only when the SM §2.6 gate shows it) |
+| Voice | Classical | Pitch 30 · Time 6 · Range & agility 22 · Harmony 14 · Sight-reading 22 · **Repertoire 6** |
+| Ear | Default | Melody 25 · Harmony 25 · Rhythm 18 · Sight-reading 12 · Theory 12 · Improvisation 8 |
+| Ear | Exam prep | Melody 24 · Harmony 22 · Rhythm 18 · Sight-reading 18 · Theory 18 |
+
+**Repertoire in a classical focus.**
+- It is a planned segment with a **4-minute floor**, hosted by the `repertoire` block (`improv` in `repertoire` mode, workout2.ts:425).
+- Its takes are Piece-coach runs; "fed" = 1 run; a run's cost is its own expected length (§9.1), so an honest long run is never capped. Runs feed Repertoire only (Momentum and goals, SM §7), **not Time** (SM §6.1 lists Time's feeders).
+- On every day Repertoire is planned it has its block. Weekly count: daily pace daily; **3× at 20 × 5 for classical piano** (the preset; `ledger7.mjs` gives 3 there and 2–3 at 15 × 5); 1× at 10 × 3 gives 1.
+- It is **not** a skill-map axis: no rank, never on the radar (SM §7). It is a ledger line like an axis.
+
+### 3.4 Combos and carriers
+
+Rules (SM v7 §3.0): content counts only on the primary axis; secondary axes are reached through cells or the secondary pool; Technique counts only full-click, lens-free takes.
+
+| Id | Course | Take | Feeds | State |
+|---|---|---|---|---|
+| K1 | Piano | H1 comping rung, thinned (2 & 4) or with the band | **Comping** + Time cell | thinned: built; band: P5 |
+| K2 | Piano | **carrier**: a lens take after Technique's full-click takes | Touch cell only (MIDI) | phase 0 |
+| K3 | Piano | **carrier**: the closing visit with a thinned click | Time cell only | built |
+| K4 | Piano | Solo-piano rung with a top-voice goal | **Solo piano** + Touch cell (MIDI) | touch cell: phase 0 |
+| K5 | Piano / guitar / bass | Improvisation-block chorus with the band, or an F rung with a thinned click | **Improvisation** + Time cell | block: built; F < T5: phase 0 |
+| K6 | All instruments | Sight-dose take, timed | **Sight-reading** + Time | piano built; others GEN-2 |
+| K7 | Piano / guitar | Novel voicing chart at sight | **Harmony** + Sight-reading pool (classification for SM v8) | GEN-PROG |
+| G1 | Guitar | `g-rhythm` / `g-jblues`, thinned or with the band | **Comping** + Time cell | built |
+| G2 | Guitar | **carrier**: the closing visit with a thinned click | Time cell only | built |
+| B1 | Bass | Walking take with the band | **Lines & harmony** + Time & groove cell | built |
+| B2 | Bass | **carrier**: the closing visit with a thinned click | Time & groove cell only | built |
+| V1 | Voice | Any sung take with pulse | its axis + Time | built |
+| — | Drums, Ear | none | — | — |
+
+**Carriers.**
+- **Time.** When no planned axis carries Time (piano and guitar: Comping, Improvisation, Sight-reading; bass: Lines with the band), a 1-min K3 / G2 / B2 carrier follows the Technique dose. **It holds one take, and the carrier line is fed at 1 qualifying take** (§11.1): a 2-take carrier would add a minute to the fixed cost on exactly the short days where it appears.
+- **`played`-channel takes** feed Time and Touch, never a channel axis.
+
+**Cell caps.** Time and Touch cells cap at T3. From rank T3 the primary families are owed 2 doses a week (§4.2 rule 6).
+
+- **K2 (the lens take)** is a strengthen-slot take inside the Technique segment. It is used only when ≥ 2 takes remain after the check pass and the guard reserve; otherwise it waits for the next Technique day (A3 precedence). Its minutes and wall time are Technique's (P and C on Technique); it feeds the Touch **cell** only (coverage, not balance), like a combo secondary.
+- The full-click rule is scoped to Technique in SM v8 (Appendix C, C5).
+
+### 3.5 Rotation (sub-daily paces)
+
+```
+priority(a) = owed(a) / practiceDaysLeft + 0.3 × lag(a) + tilt(a) + 0.3 × clamp(r(a), −1, 1) + gate(a)
+              − 0.5 if fed yesterday and the pace is below daily
+gate(a)     = 1 when a is coverable today, owed(a) > 0, and a's coverable practice days left this week ≤ owed(a)
+```
+
+- The gate term fixes the 1× gated case. Harness: piano / guitar / Ear 10 × 3, gated axis available Mon–Thu: minimum weekly count **1**.
+- The rotation fits axes into T − the fixed cost (§3.1). On a voice day without Range the 2-minute vocal line is part of that cost, so the rotation never plans a voice day without a warm-up. A concept that has waited 2 practice days is reserved (its L) before the rotation fills the day (§3.6).
+
+### 3.6 The path in the allocation (Q18, decided: model A+)
+
+**What changed (owner, 2026-11-29, ANALYSIS-PATH-ROLE §6).**
+- The path is the **curriculum of concepts**: it teaches a concept and runs the first measured try, then hands the item to daily practice. Path ✓ means *introduced*; rank and tier mean *mastered*.
+- **Technique nodes are derived, never served.** A `tech` step's ✓ is derived live from drill items wherever they were played (ladderFacts.ts:148). DA reads the voice **vocal-ladder** steps (79 % of the voice catalogue, ANALYSIS §1.1) the same way: Voice segments serve their rungs, and the path shows them.
+- **`rankHold` is removed** (pathMastery.ts:311, read at App.tsx:1795): promotion never waits for a checkpoint. The checkpoint is a check plus correction; for Ear it merges with the promotion round.
+- **✓ comes from evidence**, so the path never sits below the learner; the frozen unit is rebuilt.
+- **Game steps** get ✓ from the game's own tier rule wherever the game is played (rule 8's game host, the Arcade). The concept line does not serve them. Whether games stay unit capstones is ANALYSIS Q7, outside DA.
+- The checkpoint's technique part (4 random keys, path.ts:1919) is technique served by the path. Under "derived, never served" DA reads it from practice evidence and gives it no minutes; the path spec settles its form.
+
+**The concept line** (replaces v5's 2-minute path line; rule 4).
+
+| Item | Rule |
+|---|---|
+| Ready | The current unit's next open **concept step** in Path's order (a `topic` or `lesson` step, or the checkpoint once the unit's other steps have ✓), its prerequisites met (`STEP_PREREQ` / `FLOW_PREREQ` / `LADDER_AFTER` / `BEGINNER_PREREQ`), coverable on today's input, in guide mode. It never works ahead of the unit (`nextForBlock`, workout2.ts:946). |
+| Minutes | **L = the step's own length**: a topic / lesson step 2 (`STEP_MIN` 1.5, workout2.ts:64, rounded up to the 2-minute block minimum); the checkpoint 2 (`CHECK_MIN`, :65). A step whose mini-lesson carries a longer length uses it (≤ 4). **On a day no concept is ready: 0.** |
+| Source | First in F (§3.1). If F < L, the concept waits; once it has waited **2 practice days**, it is reserved (L) before the rotation fills the day. |
+| Pace | **≤ 1 concept a day** (small steps; at most 1 new concept per unit, `MAX_NEW_CONCEPTS`, path.ts:576). |
+| Charge | The step's axis (table below), in P and C. A concept on the non-axis line (an Ear topic in an instrument course) puts nothing in the ledger. |
+| Fed | The step's own pass rule records a result (a lesson result, a checkpoint result). |
+| Weekly count | On a sub-daily day whose rotation leaves the step's axis out, the concept line's minutes do **not** count toward that axis's weekly count (they are under its floor). |
+
+| Step / key | Axis charged |
+|---|---|
+| `tech` step, vocal-ladder step | none: derived, never served |
+| Ear `lesson` / `topic` in the Ear course | drawn by the Ear segments (below) |
+| `lesson` / `topic` in an instrument or voice course | the step's axis after `LEVEL_HOME` (Voice: Pitch / Range / Harmony / Sight-reading / Improvisation); an Ear `lesson` / `topic` → the non-axis line |
+| `game` step | not served by the concept line (§4.2 rule 8 map when hosted) |
+| `check` step | the unit strand's axis (Ear: drawn by the Ear segments, merged with the promotion round) |
+| A review key | its step's axis; ear-question keys in an instrument course → the non-axis review line |
+
+**Ear: the path stays the content sequencer.**
+- Each Ear segment's new-item slot (A3 item 4) draws the **next open path steps of its axis's skills**, in Path's order, never working ahead (`nextForBlock` with an area or skill target, workout2.ts:946).
+- **The checkpoint, merged with the promotion round** (ANALYSIS §6.5), is drawn the same way: its mixed questions are items on the segments' axes, served in their new-item slots once the unit's other steps have ✓. So the Ear course has **no concept line** and takes nothing from F for the path.
+- Capacity (`pathspeed7.test.ts`, reviews on 4 of 7 days): **53 steps a week at Ear 20** (40 of 42 axis-days have room), against 20 today (34 path minutes); 29 at the new Ear exam preset of 15 (today 14; 58 at 20); 98 at Ear 30 (today 28). The real pace is bounded by the open steps of the unit, not by minutes.
+
+**Path speed on instruments and Voice.** Today's path block gives 9 steps a week at the preset (15 path minutes; tests/pathspeed7), 25 on voice jazz 25, 56 at piano 60, mostly technique levels that A+ now derives from practice. Under A+ the concept line fits on 7 of 7 days at every preset (L = 2) and runs on the days a concept is ready, so the path's pace is set by readiness (prerequisites, ✓ from evidence), not by minutes. Every minute it does not take stays in F, the ledger's correction room.
+
+---
+
+## 4. Hosting: `shapeSegments`
+
+### 4.1 Why not `shapeCore`
+
+`shapeCore` (workout2.ts:317) caps content blocks at `blockRange(T)[1]` minus the fixed blocks (1 at T ≤ 10; :323), merges blocks under `minB` (:338–345), adds `ending` / `tune` / `game` candidates and splits keys from 45, independent of the weights. On the allocation's minutes it loses the path block on review days at 21–30 min, never makes one at ≤ 10, has no improv host at 20 with reviews, and moves minutes from 45 (412 instrument cases in the round-2 harness). Generated allocated plans therefore use `shapeSegments`; `shapeCore` stays for templates and focus sessions.
+
+### 4.2 Rules (generated allocated plans only)
+
+| # | Rule |
+|---|---|
+| 1 | **Warm-up** (`rubato`; `vocal` in Voice; **none in Ear**). Rotation: piano (jazz, pop and classical) Harmony → Comping → Solo piano; guitar Harmony → Comping → Chord-melody; bass Lines & harmony → Time & groove; drums Coordination → Fills & form (Rudiments is Technique and Grooves the side axis: neither warms). Start at (day index mod n). The warm-up material is an **exercise** of the first rotation axis that has **no due check of any kind on that exercise**: secondary cells included (a Time cell on a Comping rung, K1; a Touch cell on a Solo rung, K4), and **Q17's placed-tier cells included** (H2:128 coldness is per exercise). No such exercise → the next axis; none → no warm-up. Minutes = min(`warmMinutes(T)`, what the segment keeps after its checks); a block only when ≥ 2. **Voice, every voice day:** the vocal warm-up is first, before the check pass (H2:142, SM:668; Appendix C, C11). When Range is planned it is `vocalWarm(T)` = max(2, `warmMinutes(T)`) minutes carved from Range's segment, whose **floor is max(3, vocalWarm + 1)** (3 below 25 min, 4 at 25–34, 5 at 35–44, … up to 9), so ≥ 1 minute stays for Range's checks. When the rotation leaves Range out, it is a **fixed 2-minute Range line** in the day's fixed cost. Its items are **Range items with no due check** (H2:142's coldness is per voice item); when every Range item has one, non-cell SOVT exercises, which do not count toward `minTakes`. Its sung Range items count toward Range's `minTakes` (§11.1). |
+| 2 | **Check pass** (`checks`). Its own block, before the review: every planned axis's due checks (1 take each: 45 s content, 15 s Ear), the axis's carried checks first (oldest first), then its fresh checks, then its Q17 cells (hash order). Per axis at most (takes − 1) of its segment; **on instruments also leaving ≥ 1 min of the segment**; on Voice and Ear the (takes − 1) bound leaves ≥ 1 take for the rest of A3 (item 5); on Range the warm-up's minutes are that remaining practice. Deficit order; side-block axes included. A 1-minute pass grows to 2 with the axis's next segment minute. **When the axis has no spare minute** (worked day 5), the check runs as the first visit of the main host, ahead of the review, and the review follows that first host chunk. **Checks above the cap wait (not offered, A7).** **A7 starvation guard:** an axis whose checks have already waited one session gets ⌈n × take ÷ 60⌉ minutes from F (n = those checks; §3.1 order); on Voice Range with no F left, the warm-up gives up one minute (never below 2). Then the **review** (`warmup`) when reviews are due (`reviewMinutes`, workout2.ts:300, ≤ round(0.2 T)). **`reviewMinutes` counts only non-sounding reviews** (path-question reviews); a sounding review (the FSRS probe of a cell) is a due check, joins its axis's check pass, and its time is not reserved twice. |
+| 3 | **Main host** (`keys` / `strengthen`). The segments, most owed first; the warm-up's segment continues first. From 45 min it is 2 blocks; from 90, ⌈total / 20⌉ blocks, capped so the day has ≤ 12 blocks (`LIMITS.maxBlocks`, workout2.ts:62). Blocks are equal in size (largest remainder); a segment may continue into the next block; its minutes never change. |
+| 4 | **Concept line** (`path`, L min on a day a concept is ready, §3.6; else none) |
+| 5 | **Add-on** (`game:licks` / `encore` 2 min, `pieces` / `rep-review` 3 min). From F only, **never from a segment**. Precedence in F: concept line → starvation minutes → an add-on waiting ≥ 2 days → the family dose → an add-on. `withLicks` / the piece review (workout2.ts:234–275) no longer run after the shaper for allocated plans. |
+| 6 | **`family`** (Time primary dose, 4 min). Owed 2 a week once Time ≥ T3, on the **first two practice days on which F ≥ 4 after the concept line, the starvation minutes and any waiting add-on**; not carried past the week's end. **Touch dose** (`control` / `k-pedal`, 3 min, MIDI): owed 2 a week once Touch ≥ T3, next in the F order (§3.1), hosted inside keys. **Q17 minute** (1, from F): while an area's N1L count is open, its segment plays **2 cells at `placedTier` from 2 different exercises**, chosen by a date-salted hash over all its `placedTier` cells (working and passed), never by performance. **The 2 cells are due checks for rules 1 and 2 and for A3 item 1's cap**: the warm-up avoids their exercises, they run cold in the check pass after the axis's own due checks, and the +1 minute is that cap's room. A cell that does not fit is simply not drawn that day (it is not due, so it never waits or counts as unplayed). |
+| 7 | **Repertoire** (classical): the `repertoire` block, the whole segment (≥ 4) |
+| 8 | **Side host.** Improvisation (drums: Grooves) from 4 min, counted after the warm-up carve; else an F rung inside keys. In Ear / Voice from 30 min, a `game` block hosts its axis's segment when ≥ 3. Map: highway, euclid → Rhythm; rush-interval, melodypuzzle, holdnote → Melody; rush-chord, rush-progression, darkside, tonnetz, rush-voicing, reharm, thirdjump, whichpair → Harmony; rush-note → Sight-reading; bordercontrol, crossword, mirror → Theory; voice: flight, singinterval, rush-interval, singback → Pitch, runcatcher → Range. |
+| 9 | **A main host below its minimum** (counting the check pass) takes back the side segment; still short → it may run at ≥ 2. The side host qualifies on its whole segment (≥ 4); after its check-pass minutes it may run at ≥ 2. Nothing is merged away. |
+| 10 | **Non-main hosts over 20 from 90** (improv, Repertoire) split into equal same-axis blocks |
+| 11 | **Slipping items** (closed items that failed twice this week, workout2.ts:451) join their axis's check pass as refresh probes. They no longer make a separate warm-up. |
+
+### 4.3 Harness
+
+**Sweep** (`run7.mjs`): **288 200 cases**, **0 errors**.
+- Matrix: 12 profiles × T = 10 … 180 (22 steps) × 0 / 1 / 3 / 9 / 20 due × guide / choose × the concept (on every axis, the non-axis line, or not ready; Ear: none) × every game axis × family on / off × {none, Touch dose, Q17, licks, a starved axis} × MIDI / mic. On every third voice case the rotation leaves Range out.
+- Each case draws a random set of due **exercises** (3 per axis, p = 0.25, plus a Time cell on Comping#0 and a Touch cell on Solo#0 with p = 0.3), Q17's 2 hash-chosen cells as due checks, and a random most-owed order.
+- Checks: Σ = T; block minimums; ≤ 20 from 90; ≤ 12 blocks; hosted = allocated per axis; the concept line, review, add-on, family and Repertoire never lost; **no warm-up (instrument or voice) on an exercise or item with a due check**, Q17 cells included; **every voice session starts with a ≥ 2-minute vocal block, before its check pass, Range planned or not**; the check pass never after the review; the improv block kept when its segment qualifies.
+- Q17: 115 280 cells placed, **100 % in the check pass, 0 warm-ups on their exercise**.
+
+**Maximum blocks:**
+
+| T | 10 | 11 | 12–15 | 17–20 | 22–27 | 30–40 | 45–75 | 90 | ≥ 105 |
+|---|---|---|---|---|---|---|---|---|---|
+| Blocks | 5 | 4 | 5 | 6 | 7 | 8 | 9 | 11 | 12 (cap) |
+
+**Worked days** (`worked7.mjs`; piano jazz on MIDI unless stated; `{x}` = the concept line's charge):
+
+| # | Case | Blocks |
+|---|---|---|
+| 1 | 30, Harmony #0–#2 due, a Time cell due on Comping #0; concept on Solo | rubato 3 [Comping #1] · checks 4 [Harmony 3, Comping 1] · keys 14 · path 2 {Solo} · improv 7 |
+| 2 | 30, 9 reviews due, concept on Touch, a Touch cell due on Solo #0 | rubato 3 [Comping #0] · checks 2 [Solo 1] · review 4 · keys 13 · path 2 {Touch} · improv 6 |
+| 3 | 30, no concept ready, family day, Touch dose, licks waiting | rubato 3 [Solo #0] · keys 21 [… Touch 3 …] · addon 2 · family 4 |
+| 4 | 30, Q17 open on Harmony (its cells on Harmony #0 and #1) | rubato 3 [**Harmony #2**] · checks 2 [**Harmony: the 2 Q17 cells**] · keys 16 · path 2 {Solo} · improv 7 |
+| 5 | 10, 3 reviews due | checks 2 [Technique] · review 2 · keys 6 [… Time carrier 1] |
+| 6 | Voice pop 10 (1×), a day without Range | vocal 2 [the Range line, Range #0] · checks 2 [Pitch] · strengthen 4 · path 2 {Pitch} |
+| 7 | Voice jazz 25, 3 due, Range #0 due, concept on Improvisation | vocal 3 [Range #1] · checks 3 [Pitch, Range, Harmony] · review 2 · strengthen 15 · path 2 {Improvisation} |
+| 8 | Voice classical 25, 20 due, a Range check waited one session (F = 0) | vocal **2** [Range #2] · checks 2 [Range 2] · review 5 · strengthen 10 · path 2 {Pitch} · repertoire 4 |
+| 9 | Drums 25, Coordination #0–#2 due, concept on Grooves | rubato 3 [Fills #0] · checks 2 [Coordination] · review 2 · keys 10 · path 2 {Grooves} · grooves 6 (one Coordination check waits) |
+| 10 | Ear 20, 3 due (no concept line: the segments draw the path's steps) | checks 2 [Melody, Harmony] · review 2 · strengthen 16 |
+| 11 | Piano classical 30, no concept ready | rubato 3 [Harmony #1] · keys 18 · repertoire 9 |
+
+**56-day runs** (`run7.mjs`) at the preset length and at 60. Reviews on 4 of 7 days; random exercise-level dues; **waiting checks carried** (still due, oldest first) with the A7 guard; an early stop at 60 % of T on 30 % of days.
+
+| Course, preset | Warm-up on a due exercise / item | No warm-up possible (instrument) | Voice without warm-up | Per-area early-stop skip share (max) | Checks offered on their due day | Longest wait (sessions), largest backlog | Family / Touch dose a week | Errors |
+|---|---|---|---|---|---|---|---|---|
+| Piano jazz / pop 30 (also with Q17) | 0 | 12–20 days | — | 0.0 % | 92.8–94.0 % | 1, 2 | 2 / 2 every week | 0 |
+| Piano classical 30 | 0 | 5–10 | — | 0.0 % | 97.1 % | 1, 2 | 2 / 2 | 0 |
+| Guitar 25; Chord-melody 30 | 0 | 10–17 | — | 0.0 % | 95.1 %; 99.5 % | 1, 2 | 2 / — | 0 |
+| Bass, drums 25 | 0 | 3–11 | — | 0.0 % | 100 %; 99.4 % | 0–1, 1 | — | 0 |
+| Voice jazz 25 | 0 | — | 0 | 0.0 % | 96.9 % (Range 33 / 37) | 1, 1 | — | 0 |
+| Voice pop 20 | 0 | — | 0 | 0.0 % | 97.7 % (Range 40 / 43) | 1, 1 | — | 0 |
+| Voice classical 25 | 0 | — | 0 | 0.0 % | 94.3 % (Range 28 / 34) | 1, 2 | — | 0 |
+| Voice, Q17 open (Range included) | 0 | — | 0 | 0.0 % | 91.4–97.5 % | ≤ 2, 2 | — | 0 |
+| Ear 20, Ear exam 15 | — | — | — | 0.0 % | 100 % | 0, 0 | — | 0 |
+| Every course at 60 | 0 | 0 | 0 | 0.0 % | 100 % | 0, 0 | 2 / 2 | 0 |
+
+- **Heavy-load stress** (due checks at p = 0.6 per exercise, more than the segments hold): with the A7 guard every check waits **≤ 2 sessions** (backlog ≤ 5); without it, up to 7 sessions on piano and **11–14 on Voice Range** (backlog 19–23).
+- **Q19 settled.** v5's Range floor of 3 gave Range's checks 0–1 minute at the Voice preset; carried, that was a 20-check backlog and 32 of 56 days with no Range check (round 5). The warm-up-sized floor removes it with no change to §5.1.
+- **Sub-daily Voice** (rotations that leave Range out; T = 10, 15, 20, 28 days each): days without Range 5 / 28 (jazz 10), 3 / 28 (jazz 15), 8 / 28 (pop 10), 5 / 28 (classical 10); **0 days without a warm-up**, 0 warm-ups on a due item, 0 errors. Example (voice pop 10): `vocal 2 [Range line] · checks 2 [Harmony] · review 2 · strengthen 4`.
+- **The concept line's wait** (a concept ready every day, the worst case; 56 days at the preset; 20 due on review days divisible by 3; every course but Ear): L = 2 runs on 56 / 56 days everywhere; L = 3–4 waits ≤ 1 day. At sub-daily paces (`ledger7.mjs`) the reserve rule bounds the wait at **2 practice days**.
+
+---
+
+## 5. Paces and minimums
+
+### 5.1 Presets (`run7.mjs` "presets"; re-run under the v6 Range floor and vocal line)
+
+The Range floor and the vocal line move no cell (Q19). **One cell moves because of Q18:** Ear exam's "every skill, any number due" falls from 20 to 15, because the Ear course has no concept line under A+; its preset becomes 15 (the learner can still pick 20 or more, which goes to the ledger's room).
+
+| Course | Every skill + concept line, any number due (Ear: no concept line) | + concept line, ≤ 3 due | Every skill, ≤ 3 due (the concept line may wait on review days) | 3× a week | 1× a week |
+|---|---|---|---|---|---|
+| Piano jazz / pop | **30** | 25 | 25 | 15 × 5 | 10 × 3 |
+| Piano classical | **30** | 30 | 25 | **20 × 5** | 10 × 3 |
+| Guitar pop | **25** | 25 | 20 | 15 × 5 | 10 × 3 |
+| Guitar with Chord-melody | **30** | 25 | 25 | 15 × 5 | 10 × 3 |
+| Bass, drums | **25** | 25 | 20 | 15 × 5 | 10 × 3 |
+| Voice jazz | **25** | 20 | 20 | 15 × 5 | 10 × 3 |
+| Voice pop | **20** | 20 | 15 | 15 × 5 | 10 × 3 |
+| Voice classical | **25** | 25 | 20 | 15 × 5 | 10 × 3 |
+| Ear | **20** | 20 | 20 | 15 × 5 | 10 × 3 |
+| Ear exam | **15** (v5: 20) | 15 (v5: 20) | 15 | 15 × 5 | 10 × 3 |
+
+3× at 15 × 5 (min weekly count with a lagging axis and reviews on 4 of 7 days; da2, re-checked by `ledger7.mjs` with the v6 lines): piano 3, guitar 3, Chord-melody 3, bass 3, drums 3, voice jazz 3, voice pop 5, Ear 5, Ear exam 5; piano without F rungs 2 (so piano needs them). 1× at 10 × 3: min 1 on every course (piano needs the F rungs). Classical piano at 3× is preset at 20 × 5 (its 15 × 5 gives 2 for the over / under learner, Repertoire's 4-minute floor). 10 × 7 is not offered (no slack; piano and Chord-melody give 2).
+
+### 5.2 Minimum effective session
+
+**10 minutes of W** (the day's foreground wall minutes of measured takes, §9.1), summed across devices from the cover row. Basis: short practice consolidates (Cash 2009, non-musicians); 3–5-min goal cycles (Carter & Grahn 2016; CML); one climb in the coach is 2 warm takes + up to 6 on a tempo step (keyCoach.ts:28–32) ≈ 5–6 min, and a second segment makes ≈ 10. `LIMITS.minTotal` stays 5.
+
+### 5.3 Minimum weekly frequency, and the correction latency (S10)
+
+- **Minimum weekly frequency per axis: 3 days.** Channel pass: ≥ 8 novel attempts on ≥ 3 days; cells: 3 takes on ≥ 2 days; rungs ≥ 2 visits a week (SM v7 §5.1–§5.3; keyIndex.ts:710). Returns across days beat same-session returns (Simmons 2012; Shea & Morgan 1979).
+- **Channel tier time** (2 fresh items per dose, all clean; ×1.5–2 at 80 % clean):
+
+| Pace | Exercise pass | Rank tier (≥ 2 exercises) |
+|---|---|---|
+| daily | ≥ 4 days | ~1–2 weeks |
+| 3× | ~1.5 weeks | ~3–4 weeks |
+| 1× | ≥ 4 weeks | ~8–10 weeks |
+
+**Over-placement correction (N1L: ≥ 24 cold attempts on ≥ 8 offered days, H2:106).**
+- The day count gives a **floor** of ≥ 8 offered days: ≥ 8 days daily, ≥ 3 weeks at 3×, **≥ 8 weeks at 1×**.
+- The attempt count is often the binding one. A 3-min floor segment reaches 1–2 cells at `placedTier`, so 24 attempts take 12–24 offered days:
+
+| Pace | Without Q17 (estimate) | With Q17 (decided): 2 cells / offered day, floor-bound |
+|---|---|---|
+| daily | 12–24 days | **8–12 days** |
+| 3× | 4–8 weeks | **≈ 3–4 weeks** |
+| 1× | 12–24 weeks | **8–12 weeks** |
+
+- **Q17 conditions:** the 2 cells come from **2 different exercises** (H2:139, one cold take per exercise per hour), chosen by a **date-salted hash** over all `placedTier` cells, working and passed, in the proportion N1L counts. They are never chosen by `need(item)` or by performance. The +1 minute comes from F, not from a floor. **They are due checks for the warm-up exclusion, the check pass and the A3 cap** (§4.2 rule 6), so N1L counts cold first takes, as H2:106 requires. In the 56-day runs the 2 cells are drawn on 87–100 % of days (Voice Range 87–94 %: Range's own checks come first).
+- In thin tiers with one exercise, the second cell is unavailable and the gain is smaller.
+- **Not yet measured (needs `measure-v20`, DA-MEAS-1):** the false-correction rate of correctly placed learners (v20: 1 / 2400, H2:1212) under 2 attempts a day (within-day correlation ρ_d = 0.15 lowers n_eff), the honest learner's final rank, and H10 / H20. Q17 ships with the build, but its measured gate is DA-MEAS-1.
+
+| Weekly count | Label en / he |
+|---|---|
+| ≥ 3 | steady progress / התקדמות יציבה |
+| 2 | progress, a little slower / התקדמות, קצת לאט יותר |
+| 1 | you'll touch every skill; each one progresses more slowly / תגעו בכל מיומנות; כל אחת מתקדמת לאט יותר |
+
+---
+
+## 6. What each length covers
+
+Minimum weekly count of any axis, with a lagging axis and reviews on 4 of 7 days (7 practice days / 5 practice days). The concept line takes minutes only from F (or, after a 2-day wait, its reserve, which `ledger7.mjs` includes), so these counts are unchanged from v2 / v3.
+
+| Course | 10 min | 15 min | 20 min | 25 min | 30 min |
+|---|---|---|---|---|---|
+| Piano jazz | 2 / 2 | 4 / 3 | 5 / 4 | daily with ≤ 3 due | **daily** |
+| Guitar pop | 3 / 2 | 5 / 3 | daily with ≤ 3 due | daily | daily |
+| Bass, drums | 3 / 2 | 5 / 3 | daily with ≤ 3 due | daily | daily |
+| Voice jazz | 3 / 2 | 5 / 4 | daily with ≤ 3 due | daily | daily |
+| Voice pop | 4 / 3 | daily | daily | daily | daily |
+| Ear | 4 / 2 | 6 / 4 | daily | daily | daily |
+
+Time (instruments with carriers): daily at every length. Touch (piano, MIDI, after phase 0): 22 of 28 days at 10 min, daily from 15.
+
+---
+
+## 7. The key session, the H block and the other feeders
+
+| Piece | Rule |
+|---|---|
+| `per` (keyIndex.ts:846) | H = 1 + [Solo piano / Chord-melody in today]; bass H1 = Time & groove; F = 1 when Improvisation is in keys; R = 1 when By ear is in the plan. **The check pass is the key session's first visits** (probe-band takes of the due rungs, H2:138). |
+| F / CH | F: SM §6.3 rule-checked rungs (rank). CH (SS v2 P5; GCH1–4, BCH1 / BCH3): practice, not rank. |
+| R | Salted call-and-response at the By ear working tier (GEN-3) |
+| Rotation slot | D / K (SS P2, only while K has an open rung) inside Technique; E inside Harmony; C (licks) from F ≥ 3, ≥ 1× a week |
+| Budgets | = segment budgets (§9.1); they bound the scale stretch (keyCoach.ts:1336–1340). A visit the coach ends because a new stage cannot get two takes in the time left (keyCoach.ts:1337–1338) is planner-ended: the segment counts as having reached its budget. |
+| `minTakes` | 2 for takes > 45 s |
+| Drums at 10–12 | keys hosts Grooves and Fills & form |
+| Cold check first | **Due checks run before any other sounding take of that exercise** (H2:138). The check pass is its own block, right after the warm-up and before the review. The warm-up never sounds an exercise with a due check on any axis, Q17 cells included (§4.2 rule 1). A due check whose exercise sounded within the hour is not offered (H2:139). |
+| Early stops | The check pass comes before any surplus; checks above the cap are not offered. Harness (`run7.mjs`, **per area**, as H2 computes it): the "under" learner's skip share is **0.0 %** on every area and course, against the 10 % gate. |
+| Hands-free | A new axis is a new task kind: brief, count-in on Ready (a tap, a key, or a MIDI note; `useBriefGate`, TaskBrief.tsx:123). Repeats flow. Briefed kinds survive a reload. |
+| Timing cue | Count-in + click + now-cue on every timed segment |
+| Time cap | Segments sum to T. A segment ends when its clock reaches its budget: the running take finishes (its overrun is not credited) and the rest resumes next time |
+| Focus sessions | Allocation off. The channel doses run in key and family foci (DA's rule). **No plan record**, so there is no debt (§9.2). **A focus or pick session plays its own exercises' due cold checks first** (H2:138); its first fed take makes the day's planned checks offered (A8). |
+| Teacher | First; its items credit their axes; a teacher-only day writes no record (its first fed take still makes the day's planned checks offered) |
+| Re-entry | The first session back writes the **re-entry plan** as its record |
+| Offered checks | **A due check is offered when it is in the plan the app built for that day and the learner makes the day's first fed take in that course, of any kind** (plan, pick, focus, Keep going, teacher; A8). The plan is the latest one built before that take (the plan Today showed, or the one the app builds at that moment if Today was never opened). A check of an axis not in that plan, or above its segment's cap, is not offered. A not-in-plan axis is pulled in when ≥ 3 checks are due or the oldest is ≥ 3 days overdue. |
+| Supersedes | PS §3.1–3.2 for generated plans; PS §3.3's block counts; PS §4 "+5 min" is extended by Keep going |
+
+---
+
+## 8. Learner controls
+
+| Control | Rule |
+|---|---|
+| Length | Chips + the pace's own length (§10.1); a change shows its consequence for 4 s |
+| Days a week | 3–7 |
+| Pace | A preset sets `dailyMinutes` and `practiceDays`; a manual change → Custom |
+| Style focus | Selects and blends the base table |
+| Tilt | "More of" up to 2 axes, "Less of" 1: share × 1.5 / × 0.5, priority ±0.3, and the tilted target in the plan record. Floors stay; "less" never falls below the pace count; the sheet shows the real effect (`projectWeek`). AI tilt (±0.1, workout2.ts:437, :533) is a factor of 1 ± 0.5 on Improvisation; AI × learner, clamped to [0.5, 1.5]. Bounded choices, per Evans 2015. |
+
+---
+
+## 9. The balance ledger
+
+### 9.1 Units: the segment clock and the clamp
+
+```
+B(s)    = planned minutes of segment s + its overhead share              (a line: its planned minutes)
+W(s)    = the segment clock of s (below)
+P(a, k) = credit(Σ B over a's segments and lines on day k)              from the day's plan record
+C(a, k) = credit(Σ over a's segments and lines of guard(min(W, B)))     when a was fed on day k, else 0
+          + credit of unplanned time on a (Keep going, picks, extensions) at its own guard(W)
+guard(x) = x, or min(x, E / 0.3) when E < 0.3 × the real wall time      (the idle guard)
+E       = Σ over takes of min(active seconds, 2 × cost(take)) / 60
+```
+
+**The segment clock.**
+- A segment is clocked across **all its pieces**: its warm-up block, its check-pass minutes and its main-host chunks, whichever blocks they sit in. The clock runs while the app is in the foreground on that segment: briefs, count-ins, takes, feedback, the gate page and the "Why?" expander included.
+- It **starts** when the segment's first brief or take begins and **stops** when the planner moves to another segment or block, or the learner ends the session.
+- **A piece the planner ends counts as reaching its budget:** the budget ran out and the running take finished (that take's overrun is not credited), or the key coach did not open a stage that could not get two takes in the time left (keyCoach.ts:1337–1338). So a follower's C equals B whatever the take granularity.
+- **A piece the learner ends** (Next, End, leaving) counts at its real clock time.
+- **Overrun beyond B is never credited.** Extra practice is credited only through Keep going chunks, explicit picks and explicit extensions, each at its own clock time (no budget, no record).
+- **The overhead share is spent inside each segment** (its briefs and count-ins), not on a separate clock.
+- The clock is stored per segment in `WorkoutRun.seg` (segment index, elapsed time), so a resume continues it.
+
+**Pause.** A pause is time with the app hidden (`visibilityState` hidden), or a gap of more than 60 s since the last take or input event. **Only the excess over 60 s is excluded**: a 61-s gap counts 60 s. Input events: taps, keys, MIDI notes, the onsets a take detects on the microphone. **Playback the learner started** (a prompt, a demo, a band chorus) counts as input while it sounds. Reading a brief, a lesson's gate page or a "Why?" expander therefore counts up to 60 s per gap, which bounds idle time at about 60 s per take.
+
+**Active seconds** of a take: its sounding time, from its first onset (after the count-in) to its end (the last note, or the take's end event). For an Ear answer: from the prompt's start to the answer.
+
+**Cost per take** = max(the kind's constant, the take's own expected length):
+- constants: content 42 s; novel channel item 60 s; Ear answer 15 s;
+- **expected length** from the take's spec (bars × beats per bar × 60 ÷ bpm, plus its count-in): a Piece-coach run, a block chorus, a play-along chorus, a vocal warm-up item.
+- So an honest long take is never capped: a 6-minute classical run in an 8-minute Repertoire segment gives E ≈ 6 and E ÷ 0.3 = 20 ≥ 8, so C = min(W, 8). (Under v5's constants it gave C ≤ 4.7, a permanent debt.)
+
+**The idle guard** stops credit for a segment left running: when its takes fill under 30 % of its **real** clock time (E < 0.3 W), C is capped at E ÷ 0.3. It compares E with the real time, never with the credited budget, so a planner-ended stop is never mistaken for idling.
+- **Gaming it** (round 5): with the pause rule, idle time is about 60 s per take, so the guard rarely binds for an honest learner. Faking practice in picks (a take every ~4.7 min passes the guard) earns only steering: the ledger feeds no reward (§9.3), floors always hold, and the deficit factor is bounded at 0.5. Planned segments cannot exceed their budget. Accepted.
+
+**Harness** (`ledger7.mjs`, 32 seeds; segments in 1–3 pieces; each planner-ended piece overruns U(0, 1 take) or stops early U(0, 2 takes), 50 / 50; OMEGA 0.70–0.95 and efficiency drift +0.3 on half the axes feed the idle guard):
+
+| Model (piano 30 / guitar 25 / drums 25 / voice jazz 25 / Ear 20 / classical piano 30) | Follower | Follower \|r\| from day 3 | Over |
+|---|---|---|---|
+| **v6: segment clock + clamp**, mixed overrun / underrun | **0.0000** on every course | **0.000** | 0.112–0.186 |
+| v6, overrun only (U(0, 1 take)) | 0.0000 | 0.000 | 0.104–0.168 |
+| v6, underrun only (keyCoach's stop, U(0, 2 takes)) | 0.0000 | 0.000 | 0.104–0.168 (identical: the clamp credits B either way) |
+| v5 rule (C = raw wall time), mixed | 0.089–0.419 | 0.21–0.70 | 0.191–0.357 |
+| v5's own model (±10 % proportional noise, no granularity) | 0.040–0.044 | 0.06–0.15 | 0.095–0.189 |
+| **Near follower** (v6; 5 % of segments have one piece the learner ends up to one take early) | 0.012–0.062 | 0.025–0.123 | — |
+
+### 9.2 Definition and write rule
+
+```
+D(a, today) = Σ_{k ≥ today − 41} λ^(today − k) · (P(a, k) − C(a, k)),    λ = 0.5^(1/10)    (a pure fold of the rows)
+N(a)        = max( mean of P(a, ·) over the last ≤ 20 record days since a first had P > 0  × pd ,  credit(floor(a)) )
+              pd = the practice days a week stored in the latest record
+r(a)        = D(a) / N(a)
+```
+
+- **A pure fold:** D is recomputed from the rows at each evaluation. There is no stored balance. k runs from the oldest kept day: the row keeps 6 week-buckets including the current one, so it holds 36–42 days.
+- N uses **record days**, not calendar days, and at most 20 of them (at 1×, 3 records a week, the row holds ≤ 18). It does not inflate in a learner's first weeks. **A newly coverable axis** averages only the record days since it first had P > 0, so its N is not diluted by the days before it opened (`opens` profile: the new axis's \|r\| from day 24 is 0.03–0.09 at the daily pace and ≤ 0.25 sub-daily for the near follower, against 0.10–0.34 and ≤ 0.49 when N averages all 20 records (`outL7_nv5.txt`)). N does not move during a lapse, so **r halves exactly as D does** (0.50 over 10 days; DA-LED-4).
+- **A pace change:** N uses the old pace's records × the new pd for up to 20 record days, so after a switch to a lower pace the ledger under-reacts for up to ≈ 7 weeks. Accepted: the deficit factor is bounded and floors hold.
+- **During a session** the plan is built from D up to yesterday (today's record is not yet folded). Keep going uses today's P − C on top of it.
+
+**The plan record.**
+- It is written at the **first fed take of a generated allocated plan** ("session" = ≥ 1 fed take of such a plan), from the plan shown at that moment:
+  - the planned minutes per axis (segment budgets), including the concept line's axis, the family / Touch / Q17 / starvation minutes, the Time carrier and the vocal warm-up line;
+  - T, pace (pd) and tilt.
+- The coverable set is implicit: P = 0 for an axis not coverable that day.
+- A focus, "Something else", template or teacher-only take that comes first writes no record. A day with no generated-plan take has **no record** and adds only C (surplus), never debt.
+- **The record and "offered" are separate (A8).** The record (P) needs a generated-plan take; "offered" needs any fed take that day in the course (§7).
+- The re-entry day records the re-entry plan. A second session the same day does not replan.
+- **Two devices on one day:** the record with the lexicographically smallest record string wins (the 3-char start minute leads it). The other device's takes count as C, and an axis it adds is surplus that day. This is accepted.
+
+**Inputs:** the cover row (cells and records), the evaluation day (server-stamped, §11.2), and the constants (H, floors, credit factors, cost constants). No settings and no ranks.
+
+**Determinism:** the same rows and evaluation day give the same ledger. A westward `dayZone` change can leave records dated after the new "today"; only in that case the ledger runs to max(today, the newest record).
+
+### 9.3 Diminishing returns (our judgement)
+
+credit(m), m = the day's minutes on an axis with floor f: 1.0 per minute up to 2f, 0.5 from 2f to 4f, 0.25 beyond 4f; applied identically to P and C. Time and Touch have no planning floor; their credit uses **f = 2**. Rationale: more of one axis on one day is massed practice, and returns across days help retention (§2.2). No study gives the factors. It affects only the ledger and Keep going, never XP, streaks, Momentum or displayed minutes.
+
+### 9.3a What each line puts in P and C (the same axis on both sides)
+
+| Line | P | C |
+|---|---|---|
+| Segment | credit(its budget) on its axis | its clock, ≤ its budget, on its axis, when fed |
+| Warm-up (rubato) | part of its segment's budget | part of its segment's clock (its takes count toward "fed" except on Technique, which never warms) |
+| Voice warm-up, Range planned | part of Range's budget | part of Range's clock; its Range items count toward Range's `minTakes` |
+| Voice warm-up line (Range not planned) | 2 min on Range | its clock, ≤ 2, on Range (fed by its Range items) |
+| Check pass | part of each checked axis's segment | the check takes' clock on their axis |
+| Review block | none (a non-axis line) | none; a sounding review is a due check and counts on its axis in the check pass |
+| Concept line | L on the step's axis | its clock, ≤ L, on the step's axis, fed by the step's own pass rule |
+| Concept on the non-axis line | none | none |
+| Family dose | 4 min on Time | its clock, ≤ 4, on Time |
+| Touch dose | 3 min on Touch | its clock, ≤ 3, on Touch |
+| Q17 minute, starvation minutes | inside that axis's budget | inside that axis's clock |
+| Add-on (licks, Encore, pieces) | none | none (Repertoire / Momentum only) |
+| Carrier (K3, G2, B2) | 1 min on Time | its clock, ≤ 1, on Time; fed at 1 take |
+| K2 lens take | part of Technique's budget | part of Technique's clock (its Touch cell is coverage only) |
+| Combo secondary (K1's Time cell, K4's Touch cell, K5, G1, B1, V1) | none: the minutes are the primary axis's | none on the secondary axis (coverage, not balance) |
+| Overhead | spread over the day's segments (in each budget) | inside each segment's clock |
+| Classical Repertoire | its segment | its block's clock, ≤ its budget, when fed (1 run) |
+| Teacher items | none (no plan) | their clock on their axes: surplus by design |
+| Keep going chunk, explicit picks | none (no plan) | their own clock on the chosen axis |
+
+`ledger7.mjs` models every line above except teacher items, the add-ons and K2 (inside Technique's segment): **follower deviation on the Time and Touch lines 0.0000** (DA-LED-11). Under the v5 carrier rule (`minTakes` 2 on a 1-take carrier) the carrier never feeds and Time builds a permanent debt on carrier days (`outL7_carrier2.txt`: at piano 10 × 3, the only run with carrier days, the Time line sits at −100 % and the follower's \|r\| reaches 1.23).
+
+### 9.4 How the plan follows the ledger
+
+| Rule | Value |
+|---|---|
+| Deficit factor | clamp(1 + dz(r), 0.5, 1.5), dead band ±0.10 |
+| Rotation | + 0.3 × clamp(r, −1, 1) |
+| Segment order | The check pass first; then the most owed axes (an early stop cuts surplus, §7) |
+| Cap | ≤ max(floor, ⌊1.5 × normal⌋); spill to the most owed axis under its cap, else the edge axis |
+| Floors | Always hold; a surplus axis keeps its floor and its pace count |
+| Sub-daily paces | The promise is the weekly count; the ledger orders the rotation and the extra time |
+| Re-entry | D and r halve every 10 days (harness: r × **0.50** over 10 lapse days). The deficit factor uses r from the day after the re-entry session. |
+
+### 9.5 Extra time and choice
+
+| Situation | Behaviour |
+|---|---|
+| Keep going | 5-min chunks to the largest share deficit × marginal credit; each chunk credited at its own clock |
+| Explicit pick ("Something else", focus, an exercise, an assignment) | Honoured. No record that day if the whole day was a pick; otherwise the record stays and the picked time is C. **Either way, the day's first fed take made the planned due checks offered** (§7): the sheet shows the waiting count and, above the 10 % gate, the miss notice (H2:891). |
+| Ends early | The check pass has already run (§7). What was fed counts. |
+| Skipped days | Debt decays |
+
+### 9.6 Interactions
+
+| With | Rule |
+|---|---|
+| Pace, tilt | Each day's record keeps its own target; changes affect future records only |
+| Focus, "Something else", teacher-only | No record that day: surplus only (checks still offered, §7) |
+| Novelty supply, input | P = 0 on days the axis is not coverable |
+| Due checks | In the check pass; their takes count in C |
+| Concept line | Its L is in P on the step's axis |
+| Repertoire | A ledger line in a classical focus |
+
+### 9.7 Zoom-out
+
+Once a week (the first session of a new week) and on Progress › Over time: the last 7 days (daily pace) or 28 days (sub-daily) of **raw wall minutes** (each line's clock, uncredited) against the plan records' minutes. Only axes beyond ±15 % are named, at most one above and one below.
+
+### 9.8 Harness (`ledger7.mjs`, 32 seeds, worst seed, 4 decimals; median in brackets)
+
+Balance = credited share ÷ planned share − 1 over the trailing 14 days (28 sub-daily), on the axes. Always on: take-granular overrun and underrun, OMEGA, efficiency drift, the pure fold, the non-segment lines.
+
+| Course, T (daily pace) | Follow | Near follower | Over | Under | Binge: days to ±20 % | Lapse: r ratio over 10 days | Gated axis | Follower \|r\| from day 3 (near) | Max segment ÷ normal | Max gap |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Piano, 30 | 0.0000 | 0.0464 | 0.1381 (0.092) | **0.1700** (0.105) | 12 | 0.50 | 0.0000 | 0.000 (0.089) | 1.50 | 2 |
+| Piano, 60 | 0.0000 | 0.0194 | 0.0670 | 0.1197 | 0 | 0.50 | 0.0000 | 0.000 (0.040) | 1.50 | 2 |
+| Piano classical, 30 | 0.0000 | 0.0380 | 0.1617 (0.099) | 0.1530 | 12 | 0.50 | 0.0000 | 0.000 (0.078) | 1.50 | 2 |
+| Guitar, 25 | 0.0000 | 0.0538 | 0.1545 | 0.1477 | 12 | 0.50 | 0.0000 | 0.000 (0.115) | 1.50 | 2 |
+| Bass, 25 | 0.0000 | 0.0617 | 0.1318 | 0.1409 | 12 | 0.50 | 0.0000 | 0.000 (0.123) | 1.50 | 2 |
+| Drums, 25 | 0.0000 | 0.0538 | 0.1391 | 0.1182 | 12 | 0.50 | 0.0000 | 0.000 (0.119) | 1.50 | 2 |
+| Voice jazz, 25 | 0.0000 | 0.0222 | 0.1119 | 0.0971 | 11 | 0.50 | 0.0000 | 0.000 (0.052) | 1.50 | 2 |
+| Voice pop, 20 | 0.0000 | 0.0304 | 0.1155 | 0.1028 | 11 | 0.50 | 0.0000 | 0.000 (0.069) | 1.50 | 2 |
+| Ear, 20 | 0.0000 | 0.0115 | **0.1863** (0.107) | 0.1127 | 11 | 0.50 | 0.0000 | 0.000 (0.025) | 1.50 | 2 |
+
+- **Follower 0.0000:** under the clamp a follower's C equals its budget exactly, whatever the overrun or underrun of each piece, so the only follower noise left is the learner's own early ends (the near follower).
+- **Over** (Keep going on 30 % of days) and **under** (an early stop at 60 % of T on 30 % of days, cutting the tail lines first): worst 0.186 (Ear) and 0.170 (piano), inside ±0.20. The v5 figures were 0.155 (bass over) and 0.109 under proportional noise; v6's are higher because early stops now cut real lines (family, concept) and pieces at take granularity.
+- **Focus learners** (whole-session focus on one axis on 20 % of days) stay above plan on that axis by choice. Their other axes keep floors, gap ≤ 4–6 days. Not in the promise.
+- **Skip** (2 of 7 days at random): 0.0000 for the axes; a seed that skips a whole week shows a weekly count of 0 that week (not a planning gap).
+
+**Sub-daily paces** (the weekly count is the promise):
+
+| Run | Min weekly count (follow) | Variation | Gated min | Follower \|r\| from day 3 (near) | Concept wait (practice days) |
+|---|---|---|---|---|---|
+| Piano / guitar / voice jazz / Ear 15 × 5 at 3× | 3 / 3 / 3 / 5 | ≤ 2 | 3 / 3 / 3 / 3 | 0.000 (0.04–0.21) | ≤ 2 |
+| Voice pop 15 × 5 | 5 | ≤ 2 | — | 0.000 (0.099) | ≤ 2 |
+| Piano classical 20 × 5 at 3× | 3 (over / under 3) | ≤ 2 | 3 | 0.000 (0.15) | ≤ 2 |
+| Piano classical 15 × 5 | 3 (over / under **2**) | ≤ 2 | 3 | 0.000 (0.22) | ≤ 2 |
+| Piano / guitar / voice jazz / Ear / classical 10 × 3, classical 15 × 3 at 1× | 1 | ≤ 2 | 1 | 0.000 (0.11–0.35) | ≤ 2 |
+| Voice pop 10 × 3 | 1 | ≤ 2 | — | 0.000 (0.233) | ≤ 2 |
+
+**Promise (Q14):** at the daily pace and preset length, at 32 seeds with the stress conditions on:
+- |balance| ≤ 0.20 steady (follower 0.0000; worst over 0.186 (Ear), under 0.170 (piano); median ≤ 0.11);
+- ≤ 0.20 within 13 days after a 5-day binge (harness ≤ 12);
+- D and r halve every 10 days;
+- no segment > 1.5 × normal;
+- no axis unfed > 2 practice days.
+
+Sub-daily paces: the weekly count only.
+
+---
+
+## 10. UI
+
+**Global rules.**
+- Mature, clean language; small icon buttons; the mega button only for Start and inside exercises; no emoji.
+- RTL and LTR; axis names in English in `<bdi>` with the translated definition beside them in sheets, on tap on the card, and in the brief.
+- Paper glyphs; 320 × 720; touch targets ≥ 44 px.
+- Hebrew is gender-free with an English subject ("ל־{axis}"; nouns rather than verbs agreeing with it).
+
+**Plural forms.**
+
+| Count | Hebrew | English |
+|---|---|---|
+| Skills | 1 "מיומנות אחת"; 2 "שתי מיומנויות"; n "{n} מיומנויות" | "1 skill"; "{n} skills" |
+| Times | 1 "פעם אחת"; 2 "פעמיים"; n "{n} פעמים" | "once", "twice", "{n} times" |
+| Days | 1 "יום אחד"; 2 "יומיים"; n "{n} ימים" | "1 day", "{n} days" |
+| Minutes | 1 "דקה"; n "{n} דק׳" (never 0) | "1 min", "{n} min" (never 0) |
+| Checks | 1 "בדיקה אחת"; 2 "שתי בדיקות"; n "{n} בדיקות" | "1 check"; "{n} checks" |
+
+**Today: the plan card** (PlanCard, Workout.tsx:353):
+
+```
+┌────────────────────────────────────────┐
+│ Practice today                          │
+│ [◔ Pace: daily ›]                       │  own row, 44 px
+│ Starts with: E♭ major scale, slow       │
+│ [10][20][30][45][60][90][25*][…] min  → │  scrolls sideways (*pace chip)
+│ [My plan][Technique]…[Key…][Exercise…] →│  focus row (PS §2), scrolls sideways
+│ ▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬            │
+│ Technique 4 · Harmony 4 · Comping 4 ·   │  2 lines max
+│ Solo piano 4 · +3 ›                     │
+│ Along the way: Time, Touch              │
+│ This week ▣▣▣▣▣▣▣▣▣                     │  one tap target
+│ Today covers all 9 skills               │  status (≤ 2 lines)
+│ [        ▶ Start · 30 min        ]      │
+│              More or less ›  Edit ›     │
+└────────────────────────────────────────┘
+```
+
+| Element | en | he |
+|---|---|---|
+| Pace pill | Pace: daily · Pace: 3× a week · Pace: weekly · Pace: custom | קצב: יומי · קצב: 3 בשבוע · קצב: שבועי · קצב: מותאם אישית |
+| Chip overflow | +{n} › | +{n} › |
+| Along the way | Along the way: {axes} | בדרך: {axes} |
+| Strip label | This week | השבוע |
+| Strip aria per axis | {axis}: {k} of {t} this week · k = 0: {axis}: today / {axis}: next on {weekday} · gated: {axis}: on days it can be measured | {axis}: {k} מתוך {t} השבוע · k = 0: {axis}: היום / {axis}: הבא ב{weekday} · מוגבל: {axis}: בימים שבהם יש מדידה |
+| More / less | More or less › | יותר או פחות › |
+| Edit | Edit › | עריכה › |
+
+**Status line (exactly one).**
+
+| State | en | he |
+|---|---|---|
+| Full day | Today covers all {m} skills | היום מכסה את כל {m} המיומנויות |
+| On pace | Today: {skills n} · on pace for {times k} this week | היום: {skills n} · בקצב של {times k} השבוע |
+| Behind pace | Today: {skills n} · more time for {axis} next week | היום: {skills n} · יותר זמן ל־{axis} בשבוע הבא |
+| Short length (< 10) | Short practice · counts for your streak · today: {axes} | אימון קצר · נספר לרצף · היום: {axes} |
+| Length changed (4 s) | {T} min: {skills n} today · every skill {times k} this week | {T} דק׳: {skills n} היום · כל מיומנות {times k} השבוע |
+| First day | First practice: a short pass through {skills n} to set your plan | אימון ראשון: מעבר קצר ב־{skills n} כדי לבנות את התוכנית |
+| Lapsed (≥ 7 days) | Welcome back: a short check of each skill, then today's plan | ברוכים השבים: בדיקה קצרה בכל מיומנות, ואז התוכנית של היום |
+| Teacher's work | Your teacher's work first · then {skills n} | קודם העבודה מהמורה · אחר כך {skills n} |
+| Focus | Focus today: {axes} · the plan balances the rest this week | מיקוד היום: {axes} · התוכנית תאזן את השאר השבוע |
+| Instrument, no input | Connect your instrument or allow the microphone to measure today's practice | חברו את הכלי או אפשרו מיקרופון כדי למדוד את האימון של היום |
+| Voice, no mic | Singing needs the microphone · today: ear and theory items | שירה צריכה מיקרופון · היום: פריטי שמיעה ותיאוריה |
+| Weekly zoom-out | §10.5 (once a week) | §10.5 |
+
+**Other states.**
+
+| State | en | he |
+|---|---|---|
+| First day / lapsed strip | Your week starts today | השבוע שלכם מתחיל היום |
+| No new material (chip) | Sight-reading · no new piece today | Sight-reading · אין היום קטע חדש |
+| Voice without a mic (icon button) | Turn on | הפעלה |
+
+**Plan sheet** (tap the bar or a chip): one row per axis with the name, the definition beside it, the minutes and one reason.
+
+| Reason | en | he |
+|---|---|---|
+| Lag | Most behind your other skills | הכי מאחור ביחס לשאר |
+| Checks due | {checks n} due | {checks n} ממתינות (1: "בדיקה אחת ממתינה", 2: "שתי בדיקות ממתינות") |
+| Rebalancing | Back to plan after extra {axis} last week | חוזרים לאיזון אחרי יותר זמן ל־{axis} בשבוע שעבר |
+| On pace | On pace: time {i} this week | בקצב: הפעם ה־{i} השבוע |
+
+**Pace sheet** (Settings row PracticeLength, SettingsScreen.tsx:66; onboarding in CourseStart; inline from the pill):
+
+| Text | en | he |
+|---|---|---|
+| Title | Your pace | הקצב שלכם |
+| Sub | How often each skill comes up. The minutes follow. | כל כמה זמן כל מיומנות עולה. הדקות נגזרות מזה. |
+| Daily | Every skill, every day · about {T} min a day | כל מיומנות, כל יום · כ־{T} דק׳ ביום |
+| 3× | Every skill 3 times a week · about {T} min, {days d} a week | כל מיומנות 3 פעמים בשבוע · כ־{T} דק׳, {days d} בשבוע |
+| 1× | Every skill once a week · about {T} min, {days d} a week · each skill progresses more slowly | כל מיומנות פעם בשבוע · כ־{T} דק׳, {days d} בשבוע · כל מיומנות מתקדמת לאט יותר |
+| Why? (1×) | Each skill comes up once a week, so a new level takes about 8–10 weeks, and a level set too high takes at least 8 weeks to correct. | כל מיומנות עולה פעם בשבוע, ולכן רמה חדשה לוקחת כ־8–10 שבועות, ותיקון של רמה שנקבעה גבוה מדי לוקח לפחות 8 שבועות. |
+| Recommended / Custom / Save | Recommended / Custom / Save | מומלץ / מותאם אישית / שמירה |
+| Custom, all daily | {T} min × {days d}: every skill on every practice day | {T} דק׳ × {days d}: כל מיומנות בכל יום אימון |
+| Custom, min ≥ 3 | {T} min × {days d}: every skill {times k} a week | {T} דק׳ × {days d}: כל מיומנות {times k} בשבוע |
+| Custom, min 1–2 | {T} min × {days d}: every skill at least {times k} a week · each progresses more slowly | {T} דק׳ × {days d}: כל מיומנות לפחות {times k} בשבוע · כל אחת מתקדמת לאט יותר |
+| Custom, not all fit | {T} min × {days d}: {skills n} this week, the rest next week | {T} דק׳ × {days d}: {skills n} השבוע, השאר בשבוע הבא |
+| Custom, T < 10 | Under 10 min: a short practice. It counts for your streak. | פחות מ־10 דק׳: אימון קצר. נספר לרצף. |
+| Onboarding | How often should each skill come up? | כל כמה זמן כל מיומנות תעלה? |
+| Settings row | Pace · {pill label} › | קצב · {pill label} › |
+
+**Tilt sheet.**
+
+| Text | en | he |
+|---|---|---|
+| Title / sub | More or less / Every skill keeps its place. This only moves the extra minutes and days. | יותר או פחות / כל מיומנות נשארת. זה מזיז רק את הדקות והימים הנוספים. |
+| Sections | More of (up to 2) · Less of (1) | יותר (עד 2) · פחות (1) |
+| Effect, days | {axis}: {times k} this week instead of {times j} | {axis}: {times k} השבוע במקום {times j} |
+| Effect, minutes | {axis}: about {n} min a day instead of {m} | {axis}: כ־{n} דק׳ ביום במקום {m} |
+| No effect | No room for more at {T} min · at {T2} min, {n} more min for {axis} | אין מקום ליותר ב־{T} דק׳ · ב־{T2} דק׳, עוד {n} דק׳ ל־{axis} |
+| Today line / Done | More {axis}, by your choice / Done | יותר {axis}, לפי בחירתכם / סיום |
+
+**In-session and end.**
+
+| Element | en | he |
+|---|---|---|
+| Skills strip (BlockBar, Workout.tsx:227) | {axis} · {i} of {n} | {axis} · {i} מתוך {n} |
+| Combo line | also measures {axis} | מודד גם {axis} |
+| Brief eyebrow (BriefCard, TaskBrief.tsx:79) | {axis} + definition | {axis} + הגדרה |
+| Check pass eyebrow | Checks first: {checks n} | קודם בדיקות: {checks n} (1: "בדיקה אחת", 2: "שתי בדיקות") |
+| Concept line eyebrow | New on the path: {step title} | חדש במסלול: {step title} |
+| Segment change | Next: {axis}, {feeder words} | הבא: {axis}, {feeder words} |
+| Between blocks (Workout.tsx:969) | Covered so far: {axes} · when none yet: **Getting started** · next: {axis} | כוסו עד עכשיו: {axes} · כשעוד אין: **התחלנו** · הבא: {axis} |
+| Keep going / Something else | Keep going · 5 min of {axis} / Something else › | ממשיכים · 5 דק׳ של {axis} / משהו אחר › |
+| Something else: waiting (n ≥ 1) | {n} checks still waiting today (1: "1 check still waiting today") | {n} בדיקות עדיין ממתינות היום (1: "בדיקה אחת עדיין ממתינה היום") |
+| Something else: above the gate (H2:891) | Checks you often skip now count as misses | בדיקות שמדלגים עליהן לעיתים קרובות נספרות עכשיו כהחמצה |
+| End headline (SessionEnd.tsx:177) | Practice done: {skills n} · {axes} | האימון הסתיים: {skills n} · {axes} |
+| End, short session | Short practice, counted for your streak · today: {axes} · next: {axis} | אימון קצר, נספר לרצף · היום: {axes} · הבא: {axis} |
+| End, week | This week: every skill on pace / This week: on pace · {axis} comes up {weekday} | השבוע: כל מיומנות בקצב / השבוע: בקצב · {axis} עולה ב{weekday} |
+| Tomorrow | Tomorrow: {T} min · starts with {axis} | מחר: {T} דק׳ · מתחילים ב־{axis} |
+
+`WorkoutRun` (workout2.ts:1003) gains `seg` (segment index and the segment clock's elapsed time) for resume.
+
+**Zoom-out line (§10.5).**
+
+| Case | en | he |
+|---|---|---|
+| In balance | Last week matched your plan | השבוע שעבר תאם את התוכנית |
+| One above, one below | Last week: more {axisA} than planned, less {axisB} · this week leans toward {axisB} | בשבוע שעבר: יותר {axisA} מהתוכנית, פחות {axisB} · השבוע נוטה ל־{axisB} |
+| Only above | Last week: more {axisA} than planned · this week balances the rest | בשבוע שעבר: יותר {axisA} מהתוכנית · השבוע מאזן את השאר |
+| Only below | Last week: less {axisB} than planned · this week leans toward {axisB} | בשבוע שעבר: פחות {axisB} מהתוכנית · השבוע נוטה ל־{axisB} |
+| Progress detail | {axis} +30 % · {axis} −20 % (tens, beyond ±15 %, `<bdi dir="ltr">`) | same |
+
+**Existing surfaces.** Practice tab: none. Skill map (`CourseSectionsMap`, SkillMap.tsx:440; `EarSkillMap`, dispatch at :37) and Progress "by area" (AreaProgress.tsx:66): the week / today line (§10.1 below). Strip → plan sheet → skill map row; skill map "Practice" → today's segment, else a focus session.
+
+**Component changes.** New `src/engine/dailyAllocation.ts`, `shapeSegments.ts`, `balanceLedger.ts`, `src/storage/coverRow.ts`. workout2.ts: `Block.segments` (:54), `SuggestInput` (:79), `suggestInstrument` (:433) / `suggestEar` (:389) build hosts and call `shapeSegments`; `withLicks` / the piece review (:234–275) skipped for allocated plans; `WorkoutRun.seg` (:1003); the concept line through `nextForBlock` (:946). keyIndex.ts `per` (:846), R (:460–466), `weekOf` (:191) and the weekday (:853–854) in the canonical zone. stages.ts budgets (:408), rotation (:412); keyCoach.ts stretch bound and the two-take stop (:1336–1340). channelPlan.ts `sightDrill` (:277), `sightForToday` (:328), `earDose`. practiceSession.ts `pace`; settings `dayZone`, `weekStart`. ui: Workout.tsx, TaskBrief.tsx, SessionEnd.tsx, SettingsScreen.tsx, CourseStart.tsx, SkillMap.tsx, AreaProgress.tsx, App.tsx (:2976, :3998, :4619). i18n: every string here.
+
+The v4 changes follow.
+
+### 10.0 Fixes
+
+| Item | en | he |
+|---|---|---|
+| No MIDI (was "Touch נמדד רק ב־MIDI") | Touch: measured with MIDI only | Touch: מדידה רק ב־MIDI |
+| Opens later row | {axis} · later on · {feeder words} | {axis} · בהמשך הדרך · {feeder words} |
+| Not measured row | {axis} · no measurement on this input | {axis} · אין מדידה בקלט הזה |
+| End, nothing fed (never "0 min") | When W ≥ 1 min: {a} min of practice · next: {axis} ({a} = the day's W, the foreground wall minutes of measured takes, §9.1; not T). Below 1 min: A short practice · next: {axis} | {a} דק׳ אימון · הבא: {axis} / אימון קצר · הבא: {axis} |
+| Minutes display | Every displayed minute value is floored at 1; a 0 is never rendered (DA-ZERO-1) | — |
+
+### 10.1 Missing strings
+
+| Item | en | he |
+|---|---|---|
+| Skill-map / Progress row | This week: {k} of {t} · in today's plan, {n} min | השבוע: {k} מתוך {t} · בתוכנית של היום, {n} דק׳ |
+| Same, k = 0 | This week: today / This week: next on {weekday} | השבוע: היום / השבוע: הבא ב{weekday} |
+| Next to work on | Next up: {axis} | הבא בתור: {axis} |
+| Weekday names | `Intl.DateTimeFormat(locale, { weekday: 'long' })` | he gives "יום שני", so "הבא ב{weekday}" renders as "הבא ביום שני" |
+| dayZone row (Settings) | Practice day · {zone city} › | יום האימון · {zone city} › |
+| dayZone explanation | Your daily plan and balance count days in this time zone. Streaks follow your device. | התוכנית היומית והאיזון סופרים ימים באזור הזמן הזה. הרצף נספר לפי המכשיר. |
+| Week start | The week starts on {weekday} (from your language and region) | השבוע מתחיל ב{weekday} (לפי השפה והאזור) |
+
+**Feeder words:**
+
+| Key | en | he |
+|---|---|---|
+| band | with the band | עם הלהקה |
+| keyweek | in the key of the week | בסולם השבוע |
+| ear | by ear | בשמיעה |
+| page | from the page | מהדף |
+| free | in free tempo | בקצב חופשי |
+| thin | with a lighter click | עם קליק מדולל |
+| path | from the path | מהמסלול |
+| piece | in your piece | ביצירה שלכם |
+
+### 10.2 Height budget (320 × 720)
+
+- v3's 446 + the focus row (44) + a two-line status (+20) = **510**.
+- With the top bar (56) and bottom nav (64): **630 ≤ 720**.
+- The focus row sits under the length chips. It uses PS §2's compact pills and scrolls sideways when the course has several sheets.
+- The budget assumes PlanCard is the first card on Today and excludes iOS safe-area insets in standalone mode. **DA-UI-1** checks it: a 320 × 720 screenshot in he and en, standalone with insets, in the two-line-status state, with Start fully visible.
+
+---
+
+## 11. Measurement, storage, supply
+
+### 11.1 "Fed"
+
+| Axis kind | Measure | `minTakes` |
+|---|---|---|
+| Content axes | `passLog` take of a primary family; Technique: full-click, lens-free only | 3 (2 for takes > 45 s) |
+| Voice Range | sung Range takes, **the vocal warm-up's Range items included** (not its non-cell SOVT items) | 3 |
+| Improvisation | a rule-checked F take, a CH take (practice, not rank) or a scored block chorus | 2 takes or 1 chorus |
+| By ear | `channelLog` fresh novel attempt at the working tier (R3, R5) | 1 (2 in a 2-min dose) |
+| Sight-reading | fresh `page-sight` novel attempt | 1 (2) |
+| Time | cell-qualifying timed takes, or a `passLog` take of a Time primary family | 2; **the 1-minute carrier line: 1** |
+| Touch | a lens take with `touchOk` (MIDI), or a `control` / `k-pedal` take | 1 |
+| Ear-course axes | graded answers on the axis's skills | 6 |
+| Voice Sight-reading / Improvisation | fresh `v-sight` / a scat take in a graded mode | 1 / 1 |
+| Classical Repertoire | 1 Piece-coach run (feeds Repertoire only, not Time) | 1 |
+| The concept line | the step's own pass rule records a result (its takes count on the step's axis) | — |
+
+A segment is allocated only with a feeder, a recordable measure and (channel axes) supply ≥ 1. `played` takes never count on a channel axis. A segment below `minTakes` is "started": not counted, and nothing is shown as missed. At 10–15 min Range is 3 minutes: the 2-minute warm-up's Range items plus one more take make it fed.
+
+### 11.2 The cover row (S7)
+
+**Canonical day and week (Q16).**
+- `dayZone` (IANA) and `weekStart` (Sunday when the UI language is he or the region is IL; Monday otherwise) are set at sign-up and stored in the synced settings. Both are changeable.
+- **Scope:** the allocation, the balance ledger, the cover row, and keyIndex's `weekOf` (:191) and weekday (:853–854), because keyIndex serves the allocation.
+- **Not in scope:** streaks, H2's offered days and skip share, SM's day counts, `workoutGame`'s day. They keep the device's local day.
+- **Impact:**
+  - They disagree only when the device zone ≠ `dayZone` (travel), within the offset hours around midnight. A session there can count on day X for the streak and day Y for the plan.
+  - Sunday weeks shift the rotation, the bucket boundaries and the zoom-out by one day for he / IL users.
+- Days step by calendar date in the zone.
+
+**Row `ax:<course>:cover`:**
+
+```
+{ v: 1, z: "<dayZone>", ws: 0|1,
+  w: { [weekIndex]: {                                   // weeks since the reference week in dayZone / weekStart
+        p: { [dow]: "sss.T.pace.tilt.m1.m2…" },         // plan record: start minute (3 base-36 chars, fixed), length, pace,
+                                                        // tilt hash, planned minutes per axis (course order, lines included)
+        d: { [devId]: { [dow]: "takes.fed.eff10.cred10.wall10|…" } } } }  // per device, per day, per axis: takes, the
+                                                        // qualifying-take count toward "fed", effective, credited (≤ budget) and raw
+                                                        // foreground wall time / 10 s
+```
+
+- **"Fed" is derivable from the cell:** each cell stores its qualifying-take count, and "fed" sums that count over all devices' cells for the day and axis against `minTakes` (which depends on take length and on chorus vs take, so a raw take count would not do).
+- **Credited and raw time** are both stored: C reads the credited time (≤ the budget); the zoom-out (§9.7) reads the raw time.
+
+**Device id and writers.**
+- **Device id:** 8 random characters in a device-only store (IndexedDB, excluded from sync and from the synced settings).
+- **Local take log:** IndexedDB, in the **same database as the device id** (so they are evicted together), retained ≥ 6 weeks. Each take records the id it was pushed under (the **fork watermark**).
+- **Foreign writer** (a restored or cloned store): the check runs only for a day the local log fully covers (its oldest take ≤ that day). If the pulled cell for the own id exceeds what the local log gives for that day and axis, the device takes a new id and pushes **only the takes not yet marked with the old id** (post-fork) under it. Pre-fork takes stay under the old id, so nothing is counted twice.
+  - **Residual:** on a collision day (both copies wrote under the old id before the fork was seen), the cells max-merge, so that day **under-counts** (max, not sum). Accepted: the error is one day's surplus lost, never a debt invented.
+- **Two tabs:** a device's cell is always **recomputed from its local take log** (idempotent; a duplicate `takeId` is one take). Tabs notify each other via BroadcastChannel to re-read. Harness: three writes from two tabs give 1, 2, 2; max-merge = 2 distinct takes.
+
+**Merge.**
+- **Server-stamped days:** the device keeps the server's clock offset from each sync response. Every take, cell and record is dated by server time in `dayZone`. A cell or record dated after the server's today (a device clock ahead, by any amount) is **held locally** until that day and never pushed early.
+- **Offline before the first offset:** takes recorded before the device has ever learned a server offset are dated by the device clock and **re-dated with the first offset it learns**, before they are pushed; they are not held for a possibly wrong future day.
+- Buckets more than 1 week ahead of server time from an older client are ignored and never used for the trim.
+- The trim drops weeks ≤ min(newest, server week + 1) − 6 **inside the merge**.
+- Cells: component-wise max per (week, device, day, axis).
+- Records: the earliest start minute (3 fixed chars; harness: 07:00 "0bo" < 21:40 "104" ✓); **on a tie, the lexicographically smallest record string** (§9.2).
+- Sorted keys; idempotent and order-free.
+- Harness: a device 10 weeks ahead does not trim real weeks ✓; a stale push after the trim is dropped ✓.
+
+**Size** (jsonb estimated per the reviewer's layout model; heavy case, every axis every day on every device, realistic field widths, **6 weeks**; v6 adds the fed count and the credited time, about 4 characters per axis-cell):
+
+| Devices | 1 | 2 | 3 |
+|---|---|---|---|
+| jsonb (v5 layout) | ≈ 6.2 KB | ≈ 10.1 KB | **≈ 13.9 KB** |
+| v6 estimate (+ ≈ 4 chars per cell) | ≈ 6.9 KB | ≈ 11.4 KB | **≈ 15.9 KB** |
+
+- DA-SYNC-2 bound: ≤ 16 KB measured as `pg_column_size`; the v6 heavy case sits at the bound, so DA-SYNC-2 must measure it at build. If it exceeds 16 KB, drop the raw wall field from cells older than the current week (the zoom-out reads 7 / 28 days). Keeping 7 weeks is not possible (≈ 16.2 KB already under v5's layout). The SM §4.8 cap is 24 KB; the server is 32 KB (20261211000000_toneturn_drill_items.sql:10).
+
+### 11.3 Supply
+
+| Id | What | Size |
+|---|---|---|
+| GEN-1 | `spec.seed` in `itemIdOf` (generate.ts:395), mixed into every rng | S–M |
+| GEN-2 | Salted sight dose on every instrument; `sightForToday` returns ≤ 2 items; fix `d-read-5` | S–M |
+| GEN-3 | `earDose` at the By ear working tier (phraseEar `ph-*`); also block R | S |
+| GEN-3b | Widened `ph-bebop` / `ph-alt` (T3+) | S–M |
+| GEN-PROG | Seeded progression / voicing generator by tier | M–L |
+| Voice | `sightMelody` L6–7; lead-sheet / quick-study melodies | S–M / M |
+
+Today: piano sight ∞ (1 item a day); guitar dry from day 1 at level 2; bass dry at day 24–122; drums dry at day 4–23; voice L1–6 salted, L7–9 fixed. Channel promises on guitar, bass and drums wait for GEN-1–3.
+
+---
+
+## 12. Phased build plan
+
+| Phase | Content | Size |
+|---|---|---|
+| **0** | AUDIT-FRESH-ITEMS B.4; GEN-1, -2, -3, -3b; the lens take and the touch cells; F rungs below T5 (SM §6.3); SS P2 (block K) and P5 (CH); SM v7 phases 1 and 3; the SM v8 edits (Appendix C); the H2 amendments (Appendix D); **the A+ path changes** (concept steps, derived technique and vocal-ladder nodes, `rankHold` removed, ✓ from evidence, the rebuilt frozen unit; ANALYSIS-PATH-ROLE §6, its own spec) | per those docs |
+| 1 | `dailyAllocation.ts`, `balanceLedger.ts` (the segment clock, the clamp, the pause rule, cost per take) | M (~750) |
+| 2 | `shapeSegments` (rules 1–11, the check pass, the A7 guard, Q17 cells), Ear / Voice hosting (the vocal line), the key-session `per` / budgets / rotation slot, the `family` block, Repertoire, add-ons, the concept line | M–L (~800) |
+| 3 | The cover row (fed count, credited and raw time), `dayZone` / `weekStart`, the device-only id, the fork watermark and the foreign-writer check, the log retention, the BroadcastChannel refresh, server-stamped days and offline re-dating, the keyIndex zone; `WorkoutRun.seg` with the segment clock | M (~500) |
+| 4 | UI (§10), both locales, the plural helper | L (~750) |
+| 5 | The harnesses as tests, the `measure-v20` rerun per pace (DA-MEAS-1, the bad-day picker included); spec-only review rounds until clean | M (~500) |
+| C | GEN-PROG, voice generators | separate |
+
+Gates: `npx tsc -b` before every commit; the course-change checklist; the contrast sweep in phase 4. **Ship only after phase 0.**
+
+---
+
+## 13. Tests
+
+Profiles, matrix and the v3 ids stay, in full:
+- DA-COV-1…5 (presets, 3× / 1× counts, the §6 table, the consequence line);
+- DA-SHAPE-1 (templates and focus via `shapeCore`);
+- DA-FILL-1 / -2;
+- DA-NOVEL-1;
+- DA-FLOW-1 (`per.H` ≤ 2, bass H1);
+- DA-OFFER-1 ("Something else" and focus keep the day's planned checks offered from their first fed take; the notice);
+- DA-TILT-1;
+- DA-LED-3, -5, -6;
+- DA-PART-1;
+- DA-DET-1;
+- DA-MEAS-1 (`npm run measure-v20` with the allocation's offered-day schedule at daily / 3× / 1×, including early stoppers and **a bad-day picker who switches to picks or focus on its worst 15 % of days**: N1L latency, H10 / H20, guard stalls, and the picker's final rank ≤ the honest learner's).
+
+New and changed:
+
+| Id | Assertion |
+|---|---|
+| DA-SHAPE-2 | The `run7.mjs` matrix (288 200 cases: exercise-level dues incl. secondary cells and Q17 cells, the concept on every axis / non-axis / not ready, every game, family / Touch dose / Q17 / add-ons / a starved axis, mic, voice days without Range): 0 errors |
+| DA-SHAPE-3 | 56-day runs: the concept line on every ready day with F ≥ L, a concept's wait ≤ 2 practice days at every pace; the **improv block** (not only minutes) whenever its segment is ≥ 4; family 2 a week; add-on wait ≤ 2 days |
+| DA-WARM-1 | No warm-up sounds an **exercise** (instrument) or **item** (voice) with any due check, secondary Time / Touch cells and Q17 cells included; **every Voice session**, Range planned or not, starts with ≥ 2 min of vocal warm-up before its check pass; the check pass never comes after the review |
+| DA-OFFER-2 | Per area (H2's 30-day share): an early stop at 60 % on 30 % of days gives a skip share < 10 % (harness 0.0 %). A capped check is never offered and never a skip. **Waiting checks are carried, and every check waits ≤ 2 sessions** (harness: ≤ 1 at the presets, ≤ 2 under heavy load). "Offered" = in the day's plan, at the day's first fed take of any kind |
+| DA-OFFER-3 | A day whose only takes are picks or a focus session makes the planned due checks offered and, if unplayed, unplayed (bad-day picker: skip share 13.4 % mean, above the gate in 89 % of 30-day windows); a day with the app opened and no fed take offers nothing |
+| DA-A3-1 | Precedence and the served shares of Appendix D A3 reproduce |
+| DA-LED-1 | Daily pace, preset length, 32 seeds: \|balance\| ≤ 0.20 for follow / over / under / skip from day 28; median ≤ 0.15 |
+| DA-LED-1b | 3× / 1×: weekly count holds (gated 1× ≥ 1); variation ≤ 2 |
+| DA-LED-2 | Binge: ≤ 0.20 within 13 days (harness ≤ 12) |
+| DA-LED-4 | Over a 10-day lapse: D × 0.5000 ± 0.001 and **r × 0.50 ± 0.01** (N from record days) |
+| DA-LED-7 | A gated axis: \|balance\| ≤ the follower noise + 0.03 |
+| DA-LED-8 | One unit: P = credit(budget: planned minutes + overhead share); C = credit(the segment clock, ≤ the budget) for fed segments; planner-ended pieces count as reaching their budget; overrun never credited; pauses excluded only beyond 60 s |
+| DA-LED-8b | A follower with active ÷ wall 0.70–0.95 and efficiency drift +0.3, evaluated by the pure fold: \|balance\| ≤ 0.01 (harness 0.0000) |
+| DA-LED-8c | **Take granularity:** every planner-ended piece overruns U(0, 1 take) or stops U(0, 2 takes) (keyCoach's stop), each alone and mixed: follower \|balance\| < 0.01 and \|r\| ≤ 0.02; "over" ≤ 0.20 (harness: 0.0000 / 0.000; over ≤ 0.186) |
+| DA-LED-9 | Focus / "Something else" / teacher-only days write no record: D rises on no axis |
+| DA-LED-10 | A follower's \|r\| ≤ 0.3 from day 3 (harness 0.000; near follower ≤ 0.13 daily, ≤ 0.35 sub-daily) |
+| DA-LED-11 | The P / C attribution table (§9.3a): every line credits the same axis on both sides; add-ons, the review and non-axis concepts credit none; the harness models carriers, family, Touch dose, concept line and the vocal line (follower lines 0.0000) |
+| DA-LED-12 | A newly coverable axis: N averages only the record days since its first P > 0 (`opens` profile) |
+| DA-LONG-1 | A take longer than 2 × the kind's constant ÷ 0.3 (a Piece-coach run, a chorus) is never capped by the idle guard: its cost is its expected length |
+| DA-PAUSE-1 | A 61-s gap counts 60 s; a hidden app counts 0; playback the learner started counts as input |
+| DA-CONCEPT-1 | The concept line runs only on a day a concept step is ready, at its own length, ≤ 1 a day, never ahead of the unit; `tech` and vocal-ladder steps are never served; Ear segments draw the next open path steps of their axis |
+| DA-SYNC-1 | Order-free, idempotent; a stale push after the trim dropped; a foreign writer gets a new id and re-pushes only post-fork takes (no double count); no false fire when the local log does not cover the day; cells / records dated after the server's today are held locally; offline takes re-dated with the first offset; two tabs recompute from the log; "fed" from the summed fed counts |
+| DA-SYNC-2 | `pg_column_size` ≤ 16 KB at 3 devices, 6 weeks, heavy case (v6 layout) |
+| DA-SYNC-3 | 3-char start minute ordering and the string tie-break; the dayZone scope (streaks unchanged); `weekStart` from locale |
+| DA-ZERO-1 | No count "0" in any rendered string or aria-label; minutes floored at 1 |
+| DA-UI-1 | 320 × 720 screenshots of Today in he and en, standalone with safe-area insets, in the two-line-status state: Start fully visible |
+| DA-Q17-1 | While an N1L count is open: 2 `placedTier` cells from 2 different exercises a session, chosen by the date-salted hash (performance-blind), +1 min from F; **the warm-up avoids their exercises, they run cold in the check pass, under the A3 cap**; DA-MEAS-1 measures the false-correction rate, the honest final rank and H10 / H20 |
+
+---
+
+## 14. Open questions (product defaults, each with a recommendation)
+
+| # | Question | Recommendation |
+|---|---|---|
+| Q1 | Default pace | Every skill daily at 30, with the concept line on ready days |
+| Q2 | Minimum session | 10 minutes of W (foreground wall minutes of measured takes), summed across devices |
+| Q3 | Weekly labels | 3× steady · 2× a little slower · 1× slower per skill, with "Why?" (at least 8 weeks) |
+| Q4 | Floors | 3 / 2 / 2 (classical Repertoire 4; Voice Range max(3, warm-up + 1)); `minTakes` 2 for long takes |
+| Q5 | Edge share | min(F, round(max(0.15 F, 0.10 T))) |
+| Q6 | Tilt | ×1.5 / ×0.5, ±0.3, the tilted target, the real effect shown |
+| Q7 | Channel promises on guitar / bass / drums | After GEN-1–3 |
+| Q8 | Daily slot | Sight and ear both daily, given supply |
+| Q10 | Base tables | Starting values; voice pop Improvisation only when gated in |
+| Q11 | Approach licks | From F ≥ 3, ≥ 1× a week |
+| Q12 | Ledger constants | H = 10; dead band ±0.10; factor 0.5–1.5; cap 1.5 × normal; check pass then deficit-first; **the segment clock with C ≤ budget**, the idle guard at 30 % of real wall time, pauses excluded beyond 60 s, cost per take = max(constant, expected length); N over the last ≤ 20 record days since the axis's first planned day |
+| Q13 | Diminishing returns | 1.0 / 0.5 / 0.25 at 2 and 4 floors (Time / Touch f = 2); ledger and Keep going only; the zoom-out shows raw wall minutes |
+| Q9 | Add-ons | Spare-minute lines from F with the §4.2 rule 5 precedence. Harness: wait ≤ 2 days at every preset length. |
+| Q14 | Balance promise | **±20 % steady** at the daily pace (32 seeds with take-granular overrun / underrun and drift; follower 0.0000, worst over 0.186 (Ear) / under 0.170 (piano)); ±20 % within 13 days after a binge (harness ≤ 12); weekly count only at sub-daily paces |
+| Q15 | Ship | Decided: after phase 0 |
+| Q16 | Canonical day | The allocation, ledger and cover row only (not streaks); `dayZone` at sign-up; week start Sunday for he / IL, Monday otherwise; impact as §11.2 |
+| Q17 | Over-placement correction at sub-daily paces | **Decided (owner, 2026-11-29):** while an N1L count is open, its segment plays 2 `placedTier` cells from different exercises, chosen performance-blind, +1 min from F; **they are due checks for the cold-check rules (v6)**. Latency 8–12 days daily, ≈ 3–4 weeks at 3×, 8–12 weeks at 1×. The false-correction rate and the honest final rank still need `measure-v20` (DA-MEAS-1). |
+| Q18 | Path minutes | **Decided (owner, 2026-11-29): model A+** (ANALYSIS-PATH-ROLE). The path is a curriculum of concepts; technique nodes are derived and never served; path minutes follow the **concept line** (the ready step's own length, otherwise 0); `rankHold` removed; ✓ from evidence. Ear: the path stays the content sequencer and the Ear segments draw from it. v5's 2-minute / share options are withdrawn (§3.6). |
+| Q19 | Voice Range floor | **Decided by necessity (v6):** Range floor = max(3, vocal warm-up + 1). Without it the Voice preset gives Range's checks 0–1 minute a day: carried, a 20-check backlog and 32 of 56 days with no Range check (round 5). Sized by the warm-up, it moves no §5.1 cell (a flat "4 from 20 min" would make voice jazz / classical 20 infeasible at 20 due and move a cell). |
+
+No open owner question remains in v6.
+
+---
+
+## Appendix A00. Round-5 substantive issues
+
+| Issue | Where |
+|---|---|
+| S1 take granularity, segment clock | §9.1, §7 (Budgets, Time cap), §11.2 (credited / raw time), DA-LED-8 / -8b / -8c |
+| S2 Voice Range starved; warm-up without Range; fed status | §4.2 rules 1–2, §3.1 fixed cost, §3.5, §11.1, §4.3, Appendix C C11, Appendix D A6 / A7, DA-WARM-1, DA-OFFER-2, Q19 |
+| S3 A8 check dodge | §7 Offered checks, §9.2, §9.5, Appendix D A4 / A8 and the H2 amendment block, DA-OFFER-1 / -3, DA-MEAS-1 |
+| S4 Q17 cells as due checks | §3.1, §4.2 rules 1, 2, 6, §4.3 worked day 4, §5.3, Appendix D A1, DA-WARM-1, DA-Q17-1 |
+| Pause, long takes, idle guard | §9.1, DA-LONG-1, DA-PAUSE-1 |
+| Q18 (A+) | §3.6, §4.2 rule 4, §9.3a, §11.1, §12 phase 0, DA-CONCEPT-1 |
+
+## Appendix B00. Round-5 minor notes
+
+| # | Note | Where |
+|---|---|---|
+| 1 | Old unit words | §5.2 and Q2 ("10 minutes of W"), §10.0 ({a} = W), §9.7 (raw wall minutes), §9.1 ("active seconds" defined) |
+| 2 | Pause | §9.1 (hidden or > 60 s without an event; only the excess excluded; playback counts as input) |
+| 3 | Cost constants | §9.1 (cost = max(constant, expected length): Piece-coach runs, block / play-along choruses, vocal warm-up items), §3.3 |
+| 4 | N for a newly coverable axis | §9.2 (record days since the first P > 0), DA-LED-12, `opens` profile |
+| 5 | The 1-minute check pass that cannot grow | §4.2 rule 2 (first visit of the main host, ahead of the review) |
+| 6 | Sounding reviews | §4.2 rule 2 (`reviewMinutes` counts only non-sounding reviews) |
+| 7 | Fold window vs the row | §9.2 ("k from the oldest kept day", 36–42 days; "up to 20 record days", ≤ 18 at 1×); §11.2 (7 weeks not possible) |
+| 8 | A pace change | §9.2 (under-reacts up to ≈ 7 weeks; accepted) |
+| 9 | §9.3a rows | §9.3a (teacher items, K2, the non-axis concept, the vocal line, the carrier); §9.2 (plan from D up to yesterday; Keep going uses today's P − C) |
+| 10 | The ledger harness's coverage | `ledger7.mjs`: the carrier, family, Touch dose, concept line, vocal warm-up line (DA-LED-11 backed); the sub-daily max segment is 1.50 (the v5 `NaN` came from an axis missing in the zero-deficit plan; normal now uses the plan of a day the axis is planned); classical 20 × 5 and 10 × 3 in the run list; the Time carrier fed at 1 take (§3.4, §11.1) |
+| 11 | Cover-row residuals | §11.2 (collision-day under-count accepted; offline takes re-dated with the first offset; a fed count per cell, summed across devices) |
+| 12 | Consistency | Binge: promise 13, harness 12, everywhere (§1, §9.8, Q14, DA-LED-2). The v5 worst case was bass over (0.1549), not Ear; v6's worst cases are named in §9.8. §11.2's merge line has the tie-break. §0 / §9.8 quote 0.091-type figures exactly. |
+| 13 | Hebrew | §10 "Between blocks": the empty state is "התחלנו" / "Getting started" (בדרך stays the "Along the way" label) |
+| 14 | Citations | Re-checked at 57a9c963: `itemIdOf` generate.ts:395; directory prefixes in the Basis; workout2.ts:425 (`improvMode`) confirmed |
+| 15 | Path line, rubato-first tech steps | Resolved by A+: `tech` steps are never served (§3.6); the concept line is fed by the step's own pass rule (§11.1) |
+
+## Appendix A0. Round-4 substantive issues
+
+| Issue | Where |
+|---|---|
+| S1 units | §9.1, DA-LED-8 / -8b |
+| S2 cold-check-first | §4.2 rules 1–2, §7, DA-WARM-1 |
+| S3 capped checks, offered | §4.2 rule 2, §7, Appendix D A7 / A8, DA-OFFER-2 |
+| S4 N(a) | §9.2, DA-LED-4, DA-LED-10 |
+| S5 attribution | §9.3a, §3.3, Appendix C C11, DA-LED-11 |
+| S6 cover row | §11.2, DA-SYNC-1 |
+
+## Appendix A. Round-3 substantive issues
+
+| Issue | Where |
+|---|---|
+| S1 | §3.6, §4.2 rule 4, §4.3 |
+| S2 | §4.2 rules 1 and 3, §7, DA-WARM-1 |
+| S3 | §3.3, §4.2 rules 5 and 7, §5.1, Q9 |
+| S4 | §9.1, DA-LED-8 |
+| S5 | §3.5 gate, §9.8, Q14 |
+| S6 | §9.2, DA-LED-9 |
+| S7 | §11.2, DA-SYNC-1 / -2 / -3 |
+| S8 | §3.4 K2, Appendix D A3 |
+| S9 | §7, DA-OFFER-2 |
+| S10 | §5.3, §10 "Why?" ("at least 8 weeks" / "לפחות 8 שבועות"), Q17 |
+
+## Appendix B0. Round-4 minor notes
+
+| # | Where |
+|---|---|
+| 1 | §4.2 rule 6 wording (after the concept line and any waiting add-on) |
+| 2 | §3.1 F order, §4.2 rule 6 (Touch dose source and place) |
+| 3 | §4.2 rule 1 (one piano rotation; harness aligned) |
+| 4 | §3.3 (on every day Repertoire is planned; weekly counts) |
+| 5 | Appendix D A3 measured ranges corrected |
+| 6 | DA-LED-2 (13 days) |
+| 7 | DA-LED-4 (r, not the share) |
+| 8 | §5.3 Q17 latencies (floor-bound) |
+| 9 | Appendix D A3 (+1 min for the guard reserve and for Q17) |
+| 10 | §9.2 tie-break (smallest record string); §11.2 merge line (v6) |
+| 11 | §9.2 (the coverable set is implicit) |
+| 12 | §9.2 (the first fed take of a generated allocated plan) |
+| 13 | §3.6 (a concept-line-only day does not count toward the weekly count) |
+| 14 | §3.6 (Ear steps in an instrument course → non-axis) |
+| 15 | §7, DA-OFFER-2 (per area) |
+| 16 | §10 strings (בקצב חופשי / in free tempo; מותאם אישית in both places; הבא בתור; the checks plural; {a}; the empty "covered so far" state, v6: התחלנו) |
+| 17 | §10.2, DA-UI-1 |
+| 18 | Basis and §7 (re-pinned; TaskBrief.tsx:123, :79) |
+| 19 | `run6.mjs` → `run7.mjs` (check pass and most-owed order modelled; the family hosted in its segment; the open-step fallback, now the concept line) |
+
+## Appendix B. Round-3 minor notes
+
+| # | Where |
+|---|---|
+| 1 | §5.1 columns |
+| 2 | §3.1 F (the concept line takes L from F after it is formed) |
+| 3 | §3.2 edgeMin rounding (half up) |
+| 4 | §4.2 rule 8 (after the warm-up carve); the drums warm-up rotation excludes Grooves |
+| 5 | §4.3 maximum blocks; the 12-block cap |
+| 6 | §4.2 rule 6 (first two days with F ≥ 4, no carry; Touch's dose) |
+| 7 | §4.2 rule 8 map (Ear jazz games; voice rush-interval → Pitch); the sweep varies the game axis |
+| 8 | §4.2 rule 11 (slipping items) |
+| 9 | §0 and DA-SHAPE-3 (the improv **block**) |
+| 10 | §4.2 rule 1 (none in Ear) |
+| 11 | §11.2, Q16 |
+| 12 | §9.2 (a westward change) |
+| 13 | §10.0 (never "0 min") |
+| 14 | §7, §9.2 (re-entry record) |
+| 15 | §10.0 (Hebrew agreement) |
+| 16 | §10.1 (missing strings) |
+| 17 | §10.2 (height budget) |
+| 18 | §7 cites H2:138 |
+| 19 | §2.2 (Magill & Hall verified) |
+| 20 | §9.4, DA-LED-4 (measured on r) |
+| 21 | §3.1 (normal minutes) |
+| 22 | §3.4 (K2 in the strengthen slot) |
+
+## Appendix C. SPEC-SKILL-MAP v8 edits
+
+| # | SM v7 place | Edit |
+|---|---|---|
+| C1 | §6 intro | Replace the DA v1 figures with DA v6 §5.1 (piano 30, classical piano 30, guitar 25 / 30, bass 25, drums 25, voice 25 / 20 / 25, Ear 20, Ear exam 15); 3× = 15 × 5; 1× = 10 × 3; the edge formula |
+| C2 | §6.1 rows, §6.2 Size | H = 1 + [Solo / Chord-melody in today]; the Time family is a `family` block |
+| C3 | §6.1 Improvisation | CH rungs (SS P5) as non-rank practice feeders |
+| C4 | §4.8, SM-PASS-2 | Register `ax:<course>:cover`, its merge (DA §11.2), the ≤ 16 KB `pg_column_size` test |
+| C5 | §4.3, SM-TECH-2 | Scope the full-click rule to Technique |
+| C6 | §5.3 seeds / pass time | 2 fresh items per dose; per-exercise vs per-rank-tier times |
+| C7 | §3.0 vs SM-MULTI-3 | Settle K7 |
+| C8 | Appendix F note 4 | Remove the rota note |
+| C9 | §6 references | Re-point to DA v6 sections |
+| C10 | §7 Repertoire | In a classical focus Repertoire is a planned ledger line with a 4-minute floor (not an axis, never on the radar); it feeds Repertoire only, not Time |
+| C11 | §6.1 Voice axes (SM:668) | The vocal warm-up runs on **every voice day** (Range's own segment when Range is planned, `vocalWarm(T)` = max(2, `warmMinutes(T)`) minutes; otherwise a 2-minute Range line), counts on Range, and its Range items count toward Range's `minTakes`. Range's floor is max(3, vocal warm-up + 1). (SM:668 says "≥ 20 min, mic": the length condition goes.) |
+
+## Appendix D. Amendments required in SPEC-HOLISTIC-2 (v21), with a `measure-v20` rerun
+
+| # | Amendment |
+|---|---|
+| A1 | N1L offered days are per area. At sub-daily paces the rule is unchanged. **Q17 (decided):** while a count is open, 2 `placedTier` cells from different exercises per session, performance-blind (date-salted hash), +1 min from F; latency per §5.3. **They are scheduled as due cold checks** (the warm-up avoids their exercises; they run cold in the check pass under the A3 cap), so N1L reads first cold takes (H2:106). v20 must measure the false-correction rate and the honest final rank under it. |
+| A2 | The guard reserve: one working slot per area per session in which the area is planned, served in the check pass or its segment |
+| **A3 (S8)** | See below |
+| A4 | "Something else" and focus sessions keep the day's planned due checks offered (their first fed take triggers "offered", A8); they play their own exercises' due cold checks first (H2:138); the waiting count and the miss notice are shown (H2:891) |
+| A5 | Rerun v20 with the allocation's offered-day schedule at daily / 3× / 1×, including early stoppers (the check pass) and the bad-day picker (DA-MEAS-1) |
+| A6 | Cold check first (H2:138) is met by the check pass, its own block before the review. The warm-up never sounds an exercise with a due check, secondary cells and Q17 cells included (§4.2 rule 1). Voice: ≥ 2 min of warm-up before its check pass on **every voice day** (H2:142), on Range items without a due check. |
+| **A7** | A due check that does not fit its segment's cap ((takes − 1), and on instruments ≥ 1 min of the segment left) is **not offered**. It waits, still due, for the next session's check pass, as H2:139 does for the one-hour rule; carried checks go first, oldest first. It is neither unplayed nor a skip. **Starvation guard:** a check that has already waited one session gets the minutes it needs from F at the next session (Voice Range with F = 0: the warm-up gives up a minute, never below 2). **Bound: ≤ 2 sessions** (harness, every run). Its effect on N1L and guard latency goes into DA-MEAS-1. |
+| **A8** | **"Offered" (H2:228) is triggered at the learner's first fed take of the day in the course, of any kind** (a generated-plan take, a pick, a focus session, Keep going, a teacher item), for the due checks of the plan the app built for that day (the latest built before that take). A day with the app opened and no fed take offers nothing. The ledger's plan record is separate: it is written only at the first fed take of a generated allocated plan (§9.2). Flag to the H2 owner for v21 (amendment block below). |
+
+**H2 amendment block (for H2 v21; DA does not edit H2).**
+
+> **H2:228, replace** "**"offered" (v18):** a due check is offered when it is in the area's **planned session list for that day**: the session plan the app builds when the learner opens the app that day (the day's workout / today plan), whether or not the learner then opens the area. … A day with no session at all (the app not opened) offers nothing."
+>
+> **with** "**"offered" (v21, DA v6 A8):** a due check is offered when it is in the area's **planned session list for that day** (the day's workout / today plan as the app last built it before the trigger) **and the learner makes a first fed take that day in the course, of any kind**: a planned take, a pick ("Something else"), a focus session, Keep going or a teacher item. So a planned area the learner never opens, or avoids through picks, offers its planned due checks (its counting checks, FSRS review probes, slot looks and guard probes for that session), and they are unplayed. A day with no fed take in the course (the app opened and left, or not opened) offers nothing. Items shown in a list but not in the plan are not offered."
+>
+> **H2:229–232 stand.** "Unplayed", the 30-day skip share, the 10 % gate and the sticky judgement read the new trigger unchanged. **H2:142 stands**: DA's vocal warm-up (≥ 2 min, Range items without a due check, on every voice day) meets "≥ 2–3 minutes of warm-up … (SOVT, or other voice cells)".
+>
+> **Why.** H2's trigger at "the app opened" counted days a learner opened Today and left as offered days; DA's v5 trigger at the plan record let a learner dodge checks on bad days by practising only through picks. The v6 trigger keeps both closed: a no-practice day is free, and any practice day offers the plan's checks. Harness: the bad-day picker (picks on the worst 15 % of days) has a mean skip share of 13.4 % and is above the 10 % gate in 89 % of 30-day windows, against 0 % under v5's trigger.
+
+**A3 precedence.** Inside each axis's segment, in this order:
+1. **Due checks** (cold counting checks, FSRS probes, due confirmation looks; carried checks first; Q17's cells last), at most (takes − 1). They run in the check pass.
+2. **Guard reserve** (1, when owed). If it does not fit, the segment floor grows by **1 min from F**; with no F, it waits. (Q17's +1 min and the A7 starvation minutes are the other floor growths, §4.2 rules 2 and 6.)
+3. **Confirmation slot** (≤ 1 per area; session cap 2 / 3 / 4 at < 20 / 20–44 / ≥ 45 min), only when ≥ 2 takes remain.
+4. **New item**, only when ≥ 3 takes remain. In the Ear course this slot draws the next open path steps of the axis, the checkpoint's questions included (§3.6).
+5. **Strengthen**: the rest, ≥ 1 take.
+
+SHARES (0.22 / 0.48 / 0.30) and `DAY_SHARES.path` are **retired for allocated plans**:
+- "new" = the concept line + new items in segments (Ear: the path's steps);
+- "review" = the review block + due checks;
+- "strengthen" = the rest.
+
+**Measured** (`da5/run5.mjs`, re-read by the round-4 reviewer; a take = 45 s content, 60 s channel, 15 s Ear, 15 s brief per segment):
+
+| | At the preset length | At 60 min |
+|---|---|---|
+| Guard reserve served | 88–100 % (piano 94 %, classical piano 88 %, guitar 100 %, bass / drums 91 %, voice 96–100 %, Ear 100 %) | 100 % |
+| Floor growth | +0.2–0.9 min a day on average (voice 0.2) | ≈ 0 |
+| Confirmations, of the session cap | 50–75 % (classical piano 50 %, Ear 100 %) | 100 % |
+| New items inside segments | 14–36 % of segments (voice 34–36 %, Ear 99 %); the concept line gives the path's new concept on its ready days | 69–100 % |
+
+v20 re-measures the effect on placement, H10 and confirmations. v6's Range floor adds 1 minute to Range at 25–34 min, which only adds room to these figures; they are not re-run.
