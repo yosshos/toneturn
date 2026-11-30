@@ -29,3 +29,13 @@ Questions that come up overnight are added here, each with a recommended answer.
 1. **Ear daily: 25 minutes instead of 20?** A retried promotion round, after a failed one, takes about 4.5 minutes. At 20 minutes on a typical day it doesn't fit next to the reviews and checks. **Recommended: 25** (and Ear at the 1× pace becomes 15 × 3). The alternative is to stay at 20, so a retry sometimes waits an extra day.
 
 
+
+
+# Morning 2026-12-01
+
+## Done overnight
+- 0.150.4 live: results upload after each session, local sign-out, account-scoped uploads; Today progressions wait for plain ii-V-I; a new item starts with a free-time take from its own tempo.
+- All 6 revision specs CLEAN (TV 32.4, DA 16.5, SOCIAL 2.6, BADGES 13.8, LT 2.11, PM 12.6). Q-LINE decided: D08 stays on the 39 library licks.
+
+## Questions
+1. **Name of the "Technique" container.** It holds every instrument drill, but the Technique area is only 17-28% of it (voice 0%). **Recommended: "Drills / תרגילים"** for the container; keep "Technique" as the narrow skill-map area; voice "Vocal technique" becomes "Voice drills / תרגילי קול"; the workout key block becomes "Key work / עבודה בסולם". Alternative: per course "At the piano / ליד הפסנתר". Also: regroup the drills hub chips by the skill-map areas? **Recommended: yes.** Internal ids stay. Full audit: docs/ANALYSIS-TECHNIQUE-NAME.md.
