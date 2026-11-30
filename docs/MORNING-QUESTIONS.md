@@ -39,3 +39,9 @@ Questions that come up overnight are added here, each with a recommended answer.
 
 ## Questions
 1. **Name of the "Technique" container.** It holds every instrument drill, but the Technique area is only 17-28% of it (voice 0%). **Recommended: "Drills / תרגילים"** for the container; keep "Technique" as the narrow skill-map area; voice "Vocal technique" becomes "Voice drills / תרגילי קול"; the workout key block becomes "Key work / עבודה בסולם". Alternative: per course "At the piano / ליד הפסנתר". Also: regroup the drills hub chips by the skill-map areas? **Recommended: yes.** Internal ids stay. Full audit: docs/ANALYSIS-TECHNIQUE-NAME.md.
+2. **One offer gate (your principle, now PM §15).** Five questions, each with a recommendation:
+   - Default chain for families with no declared prerequisite: each level waits for the level below, at most one tier down. **Recommended: yes.**
+   - May an area level stand in for an explicit musical prerequisite (e.g. plain ii-V-I before a tritone sub)? **Recommended: no, the item itself must be measured.**
+   - Scale before arpeggio of the same kind: in this key, or in 2 other keys. **Recommended: yes.**
+   - Not clearly standard, so not built until you confirm: modes after the parent major scale; melodic minor after harmonic minor; blues scale before blues licks. **Your call.**
+   - Licks in your own book: library licks obey the level ceiling; phrases you captured from your own playing are exempt. **Recommended: yes.**
