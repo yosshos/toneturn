@@ -31,5 +31,7 @@ describe('board and league names', () => {
   });
   it('the league hides young players from the cohort', () => {
     expect(latest.get('toneturn_league')!.body).toMatch(/toneturn_is_young\(x\.user_id\)/);
+    // SPEC-SOCIAL v2: an unknown birth year counts as young.
+    expect(latest.get('toneturn_league')!.body).toMatch(/p\.birth_year is null or public\.toneturn_is_young\(x\.user_id\)/);
   });
 });
