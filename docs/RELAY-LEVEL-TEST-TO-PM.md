@@ -1,4 +1,4 @@
-# Relay: SPEC-LEVEL-TEST v2.11 / SPEC-PLACEMENT v3.12 → SPEC-PROGRESS-MODEL (v2.7 / v2.8 lines applied in PM v12.1–v12.2; **pending for PM:** the v2.9 / v2.10 lines — the structural `u<n>` unit scope (adds `game:u<n>:` and `review:u<n>`; PM:1039 still lists only `check:`, `review:` and `~`), the `pquickCount` seed, `newlyTicked(course, …)` with the post-render effect and an active-course session-end write, and save keys built from the tick key)
+# Relay: SPEC-LEVEL-TEST v2.11 / SPEC-PLACEMENT v3.12 → SPEC-PROGRESS-MODEL (applied in PM v12.3, including the v2.9–v2.11 lines)
 
 These pointer lines should go into PM. SPEC-LEVEL-TEST and SPEC-PLACEMENT §9 are the canonical homes; PM points to them and does not copy them. Updated for review rounds 1–11 (docs/REVIEW-LEVEL-TEST-round1.md … -round11.md; round 11 CLEAN) and SPEC-TEACHER-VIEW v32 (a teacher-set placed start).
 
