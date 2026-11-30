@@ -45,3 +45,9 @@ Questions that come up overnight are added here, each with a recommended answer.
    - Scale before arpeggio of the same kind: in this key, or in 2 other keys. **Recommended: yes.**
    - Not clearly standard, so not built until you confirm: modes after the parent major scale; melodic minor after harmonic minor; blues scale before blues licks. **Your call.**
    - Licks in your own book: library licks obey the level ceiling; phrases you captured from your own playing are exempt. **Recommended: yes.**
+
+## Live now: 0.151.2 (deployed overnight)
+- **New daily workout** on piano, guitar and bass (Ear, Voice, Drums keep the classic one). Pace per course; each block picks only its own area; nothing twice; every pick goes through the offer gate (progressions wait for plain ii-V-I). Your placement is kept.
+- **Start opens the teacher block** (it used to do nothing: drill assignments). Homework you passed leaves the plan.
+- **Classic workout** is one switch away: Settings > Practice > Daily workout, or the link at the bottom of the pace sheet.
+- Not yet in this slice: day-to-day rebalancing, the check pass, tilt.
