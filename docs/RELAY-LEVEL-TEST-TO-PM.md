@@ -1,4 +1,4 @@
-# Relay: SPEC-LEVEL-TEST v2.7 / SPEC-PLACEMENT v3.8 → SPEC-PROGRESS-MODEL (pending)
+# Relay: SPEC-LEVEL-TEST v2.7 / SPEC-PLACEMENT v3.8 → SPEC-PROGRESS-MODEL (applied in PM v12.1)
 
 These pointer lines should go into PM. SPEC-LEVEL-TEST and SPEC-PLACEMENT §9 are the canonical homes; PM points to them and does not copy them. Updated for review rounds 1–7 (docs/REVIEW-LEVEL-TEST-round1.md … -round6.md) and SPEC-TEACHER-VIEW v32 (a teacher-set placed start).
 
