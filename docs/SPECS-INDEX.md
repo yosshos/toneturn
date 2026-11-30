@@ -21,12 +21,12 @@ Counts: 22 canonical, 30 partly superseded, 5 superseded, 5 historical (62 specs
 
 | File | Status | Version | Owner topics | Superseded by | Pins |
 |---|---|---|---|---|---|
-| `SPEC-PROGRESS-MODEL.md` | canonical (status line pending) | v10.1 | levels, the skill scale, effort/XP, Path as a level ladder, retirement inventory, leftover guards, migration | — | `SPEC-BADGES.md` v13.2; `SPEC-TEACHER-VIEW.md` v31.1; `SPEC-LEVEL-TEST.md` v2.3; `SPEC-PLACEMENT.md` v3.4; `SPEC-SKILL-MAP.md` v7; `SPEC-DAILY-ALLOCATION.md` v15 |
+| `SPEC-PROGRESS-MODEL.md` | canonical (status line pending) | v10.1 | levels, the skill scale, effort/XP, Path as a level ladder, retirement inventory, leftover guards, migration | — | `SPEC-BADGES.md` v13.2; `SPEC-TEACHER-VIEW.md` v31.1; `SPEC-LEVEL-TEST.md` v2.4; `SPEC-PLACEMENT.md` v3.5; `SPEC-SKILL-MAP.md` v7; `SPEC-DAILY-ALLOCATION.md` v15 |
 | `SPEC-BADGES.md` | canonical (status line pending) | v13.2 | badges (70 definitions), records strip, unlock moment | — | `SPEC-PROGRESS-MODEL.md` v10.1; `SPEC-TEACHER-VIEW.md` v31.1 |
 | `SPEC-TEACHER-VIEW.md` | canonical (status line pending) | v31.1 | shared progress mechanisms (§4.2), teacher view, server progress functions (§4.3) | — | `SPEC-PROGRESS-MODEL.md` v10.1; `SPEC-BADGES.md` v13.2 |
 | `SPEC-DAILY-ALLOCATION.md` | canonical (status line pending) | v15 | daily allocation: time split by axis, balance ledger, workout and session hosting | — | `SPEC-PROGRESS-MODEL.md` v10.1; `SPEC-SKILL-MAP.md` v7; `SPEC-SCALE-SWITCHING.md` v6.1 |
-| `SPEC-LEVEL-TEST.md` | canonical (status line pending) | v2.3 | instrument and voice level-test rules (search, start point, result, re-tests) | — | `SPEC-PROGRESS-MODEL.md` v10.1; `SPEC-PLACEMENT.md` v3.4; `SPEC-TEACHER-VIEW.md` v31.1; `SPEC-BADGES.md` v13.2 |
-| `SPEC-PLACEMENT.md` | canonical (status line pending) | v3.4 | Ear level test (Find my level), Ear placedTier and seeding | — | `SPEC-PROGRESS-MODEL.md` v10.1; `SPEC-LEVEL-TEST.md` v2.3; `SPEC-TEACHER-VIEW.md` v31.1 |
+| `SPEC-LEVEL-TEST.md` | canonical | v2.4 | instrument and voice level-test rules (search, start point, result, re-tests) | — | `SPEC-PROGRESS-MODEL.md` v10.1; `SPEC-PLACEMENT.md` v3.5; `SPEC-TEACHER-VIEW.md` v31.1; `SPEC-BADGES.md` v13.2 |
+| `SPEC-PLACEMENT.md` | canonical | v3.5 | Ear level test (Find my level), Ear placedTier and seeding | — | `SPEC-PROGRESS-MODEL.md` v10.1; `SPEC-LEVEL-TEST.md` v2.4; `SPEC-TEACHER-VIEW.md` v31.1 |
 | `SPEC-SKILL-MAP.md` | canonical | v7 | skill-map axes, Time measure, Repertoire beside rank | — | `SPEC-PROGRESS-MODEL.md` v10.1 |
 | `SPEC-DIAGNOSTIC-FEEDBACK.md` | canonical | v12.4 | diagnostic feedback lines | — | `SPEC-PROGRESS-MODEL.md` v10.1 |
 | `SPEC-SOCIAL.md` | canonical | v2 | social data contract: friends, league, week XP, class board, feed, practised_on, duets, rooms, Bingo, profile card | — | `SPEC-PROGRESS-MODEL.md` v10.1; `SPEC-BADGES.md` v13.2; `SPEC-TEACHER-VIEW.md` v31.1 |
@@ -45,17 +45,17 @@ Counts: 22 canonical, 30 partly superseded, 5 superseded, 5 historical (62 specs
 | `SPEC-SCALE-SWITCHING.md` | canonical | v6.1 | scale and position switching ladder | — | `SPEC-DAILY-ALLOCATION.md` v15 |
 | `SPEC-AI.he.md` | partly superseded | — | AI coach, explain, hints (structure) | PM AI section (pending) | `SPEC-PROGRESS-MODEL.md` v10.1 |
 | `SPEC-CLIMB-SYNC.md` | partly superseded | — | the smart climb, challenge take, drill-history sync | PM §6.17 (copy only) | `SPEC-PROGRESS-MODEL.md` v10.1 |
-| `SPEC-COACH-2.md` | partly superseded | — | §5 timing tolerance, §6 Practice screen | KEY-SESSION-2; LT §3.1; PM §2.5 | `SPEC-LEVEL-TEST.md` v2.3; `SPEC-PROGRESS-MODEL.md` v10.1 |
-| `SPEC-COURSE-START.md` | partly superseded | — | the first session and taste lessons | PM §3A.4; BADGES; LT; PL; JAZZ-FOLD | `SPEC-PROGRESS-MODEL.md` v10.1; `SPEC-BADGES.md` v13.2; `SPEC-LEVEL-TEST.md` v2.3; `SPEC-PLACEMENT.md` v3.4 |
-| `SPEC-COURSES.md` | partly superseded | — | separate courses, course membership | PM §2.3, §5.0; PL; LT; JAZZ-FOLD | `SPEC-PROGRESS-MODEL.md` v10.1; `SPEC-PLACEMENT.md` v3.4; `SPEC-LEVEL-TEST.md` v2.3 |
+| `SPEC-COACH-2.md` | partly superseded | — | §5 timing tolerance, §6 Practice screen | KEY-SESSION-2; LT §3.1; PM §2.5 | `SPEC-LEVEL-TEST.md` v2.4; `SPEC-PROGRESS-MODEL.md` v10.1 |
+| `SPEC-COURSE-START.md` | partly superseded | — | the first session and taste lessons | PM §3A.4; BADGES; LT; PL; JAZZ-FOLD | `SPEC-PROGRESS-MODEL.md` v10.1; `SPEC-BADGES.md` v13.2; `SPEC-LEVEL-TEST.md` v2.4; `SPEC-PLACEMENT.md` v3.5 |
+| `SPEC-COURSES.md` | partly superseded | — | separate courses, course membership | PM §2.3, §5.0; PL; LT; JAZZ-FOLD | `SPEC-PROGRESS-MODEL.md` v10.1; `SPEC-PLACEMENT.md` v3.5; `SPEC-LEVEL-TEST.md` v2.4 |
 | `SPEC-DAILY-WORKOUT.md` | partly superseded | v2 | key × exercise matrix, language in the key | DA §3, §9 | `SPEC-DAILY-ALLOCATION.md` v15 |
 | `SPEC-DESKTOP.md` | partly superseded | — | desktop / wide layout | PM §6.18 (one line) | `SPEC-PROGRESS-MODEL.md` v10.1 |
-| `SPEC-EAR-AND-READING.md` | partly superseded | — | by-ear and from-the-page channels | SM §5.3; LT; PM §3A.1 | `SPEC-SKILL-MAP.md` v7; `SPEC-LEVEL-TEST.md` v2.3; `SPEC-PROGRESS-MODEL.md` v10.1 |
+| `SPEC-EAR-AND-READING.md` | partly superseded | — | by-ear and from-the-page channels | SM §5.3; LT; PM §3A.1 | `SPEC-SKILL-MAP.md` v7; `SPEC-LEVEL-TEST.md` v2.4; `SPEC-PROGRESS-MODEL.md` v10.1 |
 | `SPEC-EAR-INTELLIGENCE.he.md` | partly superseded | v2 | Ear course content and pedagogy (§2, §5–§7) | PM §3, §13 A-EI | `SPEC-PROGRESS-MODEL.md` v10.1 |
-| `SPEC-GUITAR-TECHNIQUE.md` | partly superseded | — | guitar and bass drill catalogue and metrics | LT §9; DA §3.6; BADGES; PM §2.5 | `SPEC-LEVEL-TEST.md` v2.3; `SPEC-DAILY-ALLOCATION.md` v15; `SPEC-BADGES.md` v13.2; `SPEC-PROGRESS-MODEL.md` v10.1 |
+| `SPEC-GUITAR-TECHNIQUE.md` | partly superseded | — | guitar and bass drill catalogue and metrics | LT §9; DA §3.6; BADGES; PM §2.5 | `SPEC-LEVEL-TEST.md` v2.4; `SPEC-DAILY-ALLOCATION.md` v15; `SPEC-BADGES.md` v13.2; `SPEC-PROGRESS-MODEL.md` v10.1 |
 | `SPEC-HOLISTIC-2.md` | partly superseded | v20 | cold evidence and rank by passed exercises (§1.4–§1.9), real music, validation | PM §13 A-H2; DA App. D | `SPEC-PROGRESS-MODEL.md` v10.1; `SPEC-DAILY-ALLOCATION.md` v15 |
 | `SPEC-JAZZ-FOLD.md` | partly superseded | — | the Jazz course fold and its migration | STYLE-FOCUS; PM §2.3 | `SPEC-PROGRESS-MODEL.md` v10.1 |
-| `SPEC-KEY-SESSION-2.md` | partly superseded | — | the ladder inside every exercise | LT §3.1; CLIMB-SYNC §1 | `SPEC-LEVEL-TEST.md` v2.3 |
+| `SPEC-KEY-SESSION-2.md` | partly superseded | — | the ladder inside every exercise | LT §3.1; CLIMB-SYNC §1 | `SPEC-LEVEL-TEST.md` v2.4 |
 | `SPEC-KEY-SESSION.md` | partly superseded | — | what a key session holds (content A–F) | KEY-SESSION-2; CLIMB-SYNC | — |
 | `SPEC-LICKS-TRANSCRIPTION.md` | partly superseded | — | lick trainer and transcription coach engines | PM §5.1; BADGES | `SPEC-PROGRESS-MODEL.md` v10.1; `SPEC-BADGES.md` v13.2 |
 | `SPEC-MY-SONG.md` | partly superseded | — | My song storage, analysis and measuring | PM §3A.1; SM §7 | `SPEC-PROGRESS-MODEL.md` v10.1; `SPEC-SKILL-MAP.md` v7 |
@@ -73,7 +73,7 @@ Counts: 22 canonical, 30 partly superseded, 5 superseded, 5 historical (62 specs
 | `SPEC-TEACHER-CLASS.he.md` | partly superseded | v2 | teacher studio, lessons, cooperative peers | TV §4.3, §10 | `SPEC-TEACHER-VIEW.md` v31.1 |
 | `SPEC-TECHNIQUE.md` | partly superseded | — | piano drill catalogue, metrics, tempo ladder | PM §2.2, §8.9; BADGES; DA §3.6 | `SPEC-PROGRESS-MODEL.md` v10.1; `SPEC-BADGES.md` v13.2; `SPEC-DAILY-ALLOCATION.md` v15 |
 | `SPEC-WEEK-PLAN-TILT.md` | partly superseded | — | teacher weekly plan, new player window | DA §8; TV | `SPEC-DAILY-ALLOCATION.md` v15; `SPEC-TEACHER-VIEW.md` v31.1 |
-| `SPEC-0.39.md` | superseded | — | — | PM §1–§2; BADGES; PL; LT | `SPEC-PROGRESS-MODEL.md` v10.1; `SPEC-BADGES.md` v13.2; `SPEC-PLACEMENT.md` v3.4; `SPEC-LEVEL-TEST.md` v2.3 |
+| `SPEC-0.39.md` | superseded | — | — | PM §1–§2; BADGES; PL; LT | `SPEC-PROGRESS-MODEL.md` v10.1; `SPEC-BADGES.md` v13.2; `SPEC-PLACEMENT.md` v3.5; `SPEC-LEVEL-TEST.md` v2.4 |
 | `SPEC-COACH.md` | superseded | — | — | COACH-2 → KEY-SESSION-2 → CLIMB-SYNC | — |
 | `SPEC-COURSE-SECTIONS.md` | superseded | — | — | SM; PM §8.1 | `SPEC-SKILL-MAP.md` v7; `SPEC-PROGRESS-MODEL.md` v10.1 |
 | `SPEC-PATH.md` | superseded | — | — | PM §5; DA §3.6 | `SPEC-PROGRESS-MODEL.md` v10.1; `SPEC-DAILY-ALLOCATION.md` v15 |

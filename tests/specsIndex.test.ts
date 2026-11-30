@@ -13,8 +13,6 @@ const STATUSES = ['canonical', 'partly superseded', 'superseded', 'historical'] 
 // the test below fails if a listed spec already has one, so the list can only shrink.
 const STATUS_LINE_PENDING = new Set([
   'SPEC-PROGRESS-MODEL.md',
-  'SPEC-LEVEL-TEST.md',
-  'SPEC-PLACEMENT.md',
   'SPEC-TEACHER-VIEW.md',
   'SPEC-BADGES.md',
   'SPEC-DAILY-ALLOCATION.md',
