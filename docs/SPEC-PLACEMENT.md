@@ -1,6 +1,6 @@
-# Find my level 3.0 — a range, fast (spec addendum, 2026-11-07; v3.3, 2026-11-30)
+# Find my level 3.0 — a range, fast (spec addendum, 2026-11-07; v3.4, 2026-11-30)
 
-**Status.** v3.3 (review round 2, docs/REVIEW-LEVEL-TEST-round2.md, with the coordinator's decisions; v3.2 is `79191163`, v3.1 `a120b06c`). **This spec is the canonical home of the Ear level test (Find my level) rules**: the search (§3),
+**Status.** v3.4 (review round 3, docs/REVIEW-LEVEL-TEST-round3.md, with the coordinator's decisions; v3.3 is `b5be8b86`, v3.2 `79191163`, v3.1 `a120b06c`). **This spec is the canonical home of the Ear level test (Find my level) rules**: the search (§3),
 the internal rating hand-off (§5), and, since v3.1, the Ear `placedTier`, the seeding, re-tests, the path's "Placed"
 steps, what the test writes and the migration (§9). The instrument and voice tests are canonical in SPEC-LEVEL-TEST.
 Shared mechanics are pointed to, not copied: SPEC-TEACHER-VIEW §4.2 (the `test` kind, `testSessionId('ear', true)`,
@@ -13,6 +13,7 @@ Shared mechanics are pointed to, not copied: SPEC-TEACHER-VIEW §4.2 (the `test`
 | **3.1 (2026-11-30)** | Owner decisions of 2026-11-30: §3.6 re-test priors start one rung below what is known; §5 and §6.4 corrected to PM (ratings are internal; no level, rank or ✓ from a placement); §6.2's area re-test replaced by the 2-tier, 30-day rule (§9.4); §8 wiring items 2–4 amended; new §9 (Ear `placedTier` from the set rating, G2; seeding; re-tests; "Placed" steps, G3; test data, G5; migration; guard tests). The search, budgets and §7 simulation are unchanged. |
 | **3.2 (2026-11-30)** | Round 1: an area with no asked skill is `NOT_TESTED` and never lowered (M2); `earPlacedTiers(results, skills, skipped)` (m9); priors only on each area's anchor and own skills, follows keep the in-test estimate, and a self-report is data only when it is "well" (m10); the 30-day window reads the durable `testsAt` / `lastTestXpAt` (M8); `down` reads the internal Elo as a named internal reader, "since the last placement" = since the skill's last `set` (m8); a re-test recomputes `placedBy` for its re-tested skills (m3); the Ear `placedBy` store and merge named (m4); `nextForBlock` skips placed steps (m15); the migration falls back to `set` events and never beats a test (m11, M7); copy says "answer", Level 0 is First steps (m12); fixtures added (m16). |
 | **3.3 (2026-11-30)** | Round 2: below every anchor writes no record, never the first tier (B1); `checkStep`'s topic branch amended so a placement gives "Placed", never a ✓ (path.ts:1101–1126; M4); a ✓ once shown stays through a re-test (`everTicked`; M5); the tap-derived `timing` never places Rhythm (M7); a re-test lowers only from ≥ 2 answers (M2); `retestOfferAt` written when the card is answered (M9); `MEASURED_SRC` in re-tests (m1); a Find my level with every section skipped writes nothing and pays nothing (m8); `earPlaced` is its own synced field with tombstones (m9); Ear priors read only non-null values (m14); ISO dates; fixtures. |
+| **3.4 (2026-11-30)** | Round 3: placement rows carry `low`, and the Ear placed marks are derived from them (`'rebuilt'`), never stored; `everTicked` lives in synced `ax:ear:ticked` rows; the settings-blob claims are corrected (M1); `migrated` is a prior, replaced by the first real test (M5); one `checkStep` order (✓ kept, placed without an own answer, rating rules), "own answer" defined, the quick check reachable and confirming (M6); §6.1 / §6.2 rebuilds keep ticked steps (M7); the per-area merge with `base` (M9, via SPEC-LEVEL-TEST §4.5); `retestOfferAt` max-merged; fixtures. |
 
 Product owner, 2026-11-07 (translated): *"Find my level has become very long — we have many areas and
 sub-areas. Make the step from level to level in each sub-area of the test grow bigger and bigger as you climb,
@@ -174,8 +175,10 @@ carries `test` (derived from its kind), and the internal fold still reads them.
 - **Current unit** (frozen): when a skill of the unit moved **≥ 100** (`RECAL.unitDrift`) since the unit was
   frozen — `ratingDrift(ratingsAtFreeze, ratingsNow, unitSkills)` — its **unplayed** steps of that skill are
   re-chosen from the new frontier (done steps stay). Today this happens only after a placement / questionnaire.
+  **v3.4:** a closed step and a step in `everTicked` (SPEC-LEVEL-TEST §6.3) count as done here: they stay in their
+  unit and are never re-chosen, also in the demote rebuild (§6.2) and P14's rebuild after a placement.
 - **Projected units**: redrawn whenever a frontier moved ≥ 75 (P5, unchanged) **or** `recalibration().redrawProjected`
-  (a skill moved ≥ 100 from its placement after ≥ 6 answers).
+  (a skill moved ≥ 100 from its placement after ≥ 6 answers). v3.4: the redraw keeps a projected unit's ticked steps.
 - **Inferred skills** (`derived`): their first step on the road is the 4-item **probe** of P6 (as for an
   unmeasured skill), so they are measured by practice before steps are skipped or ✓'d.
 
@@ -242,7 +245,9 @@ Test targets (CI): full test max ≤ 34 / 40, mean ≤ 35 and < 60 % of 2.0; one
 ## 8. Wiring (outside the engine)
 
 1. **progress.ts** (`resultFromSession`, the placement `sets`): add `setN: x.n, fast: x.fast` to each set item
-   (and to the result item type); in `applyResult`, copy `setN` / `fast` into the set `RatingEvent`.
+   (and to the result item type); in `applyResult`, copy `setN` / `fast` into the set `RatingEvent`. v3.4: also
+   `low: x.low` (the highest passed rung's difficulty), on the set item (progress.ts:854) and the `RatingEvent`, so the
+   placed marks are derived from the synced row (§9.5).
 2. **lesson.ts**: add `placementPriors?: Partial<Record<SkillId, number>>` to `LessonDef` (the engine reads it
    through `PlacementLessonDef` already). **App.tsx** `openPlacement` / `openCatchUpPlacement`: pass
    `priors` = `earPriors(…)` (§9.2; v3.1: one rung below the known rating, not the rating itself).
@@ -265,13 +270,18 @@ Test targets (CI): full test max ≤ 34 / 40, mean ≤ 35 and < 60 % of 2.0; one
 7. **Technique staircase** (SPEC-TECHNIQUE §13): same rule — tempo steps +15 %, +30 %, +60 % while clean, then
    one bisect take; ≤ 4 takes per family.
 
-## 9. The Ear test under the progress model (v3.1–3.3, owner decisions of 2026-11-30; canonical)
+## 9. The Ear test under the progress model (v3.1–3.4, owner decisions of 2026-11-30; canonical)
 
 Ear areas are SM §2.6's axes with their skills: Melody (degrees, intervals, pitch, dictation, sequences, transpose,
 expression), Harmony (chords, cadences, modes), Rhythm (rhythm-dictation, timing, tempo, meter, rhythm),
 Sight-reading (notes, sight, rhythm-reading), Theory (theory, form), Improvisation (improv). `earAxisOf(skill)` reads
 that table (axes.ts); `absolute`, `instrument`, `timbre` and the sung skills belong to no Ear area and never place one.
-**Only what was measured counts** (SPEC-LEVEL-TEST rule 9), and **any ✓ once shown stays** (SPEC-LEVEL-TEST §6.3).
+**Only what was measured counts** (SPEC-LEVEL-TEST rule 9), and **any ✓ once shown stays** (SPEC-LEVEL-TEST §6.3,
+carried in the synced `ax:ear:ticked` rows).
+
+**What syncs (v3.4).** Result rows, the settings blob and SM §4.8's `ax:` rows. The Ear `placedTier` lives in
+`ax:ear:store`; the placed marks are derived from the placement rows (§9.5); `everTicked` lives in `ax:ear:ticked`.
+No Ear test state is a plain `Progress` field.
 
 ### 9.1 The Ear `placedTier` (gap G2)
 
@@ -283,14 +293,12 @@ The search works on rating steps; `placedTier` is a content tier (PM §3.4). The
 // content-bearing tiers (each anchor = max(own median, the anchor below)). Empty tiers have no anchor.
 export function earTierAnchor(area: EarAxis, t: number): number | null;
 
-// The highest content-bearing tier whose anchor is at or below the rating; NULL when the rating is below every
-// anchor (v3.3, B1: never snapped up to the first tier).
+// The highest content-bearing tier whose anchor is at or below the rating; null below every anchor (never snapped up).
 export function earTierOfRating(area: EarAxis, r: number): number | null;
 
 // The skills that count as asked for placement: asked > 0 and not derived, and never the tap-derived `timing` item
-// (placement.ts:612–622 builds it from the rhythm-reading taps whether or not Rhythm ran; v3.3, M7). `timing` would
-// count only through questions of its own in a Rhythm section; HEAD has none (PLACEMENT_DERIVED), so it never places
-// Rhythm.
+// (placement.ts:612–622 builds it from the rhythm-reading taps whether or not Rhythm ran). `timing` would count only
+// through questions of its own in a Rhythm section; HEAD has none (PLACEMENT_DERIVED), so it never places Rhythm.
 const placesArea = (x: PlacementResult) => x.asked > 0 && !x.derived && x.skill !== 'timing';
 
 // The rating the test set for the area: the median (lower middle) of its placing skills' set ratings, and the number
@@ -300,9 +308,10 @@ export function earAreaSetRating(results: PlacementResult[], area: EarAxis): { r
 // skills: the lesson's placementSkills; skipped: the skills whose sections were skipped (both from the session,
 // because placementResults drops skipped and unmeasured skills, placement.ts:607).
 // Per Ear area of `skills`:
-//   - a placing skill -> { t: earTierOfRating(area, r) (may be null), steps: answers }, handed to SPEC-LEVEL-TEST
-//     §4.4's placedRecord (snap down only; a re-test lowers only from >= 2 answers; null writes nothing, or removes a
-//     record when lowering from >= 2 answers);
+//   - a placing skill -> { t: earTierOfRating(area, r), steps: answers }, handed to SPEC-LEVEL-TEST §4.4's
+//     placedRecord. t === null (below every anchor): on a first test, or with fewer than 2 answers, placedRecord
+//     returns 'keep' (nothing is written); lowering a test / n1l record from >= 2 answers writes `gone`.
+//     A `migrated` or `self` record is a prior and is always replaced (v3.4).
 //   - no placing skill (every skill skipped, unmeasured, derived or tap-derived) -> NOT_TESTED: the record is kept.
 // Areas outside `skills` are not in the result.
 export function earPlacedTiers(results: PlacementResult[], skills: SkillId[], skipped: SkillId[]): Partial<Record<EarAxis, { t: number | null; steps: number }>>;
@@ -310,18 +319,18 @@ export function earPlacedTiers(results: PlacementResult[], skills: SkillId[], sk
 
 - **Inferred skills never raise it:** derived skills (§3.5) and the tap-derived `timing` are left out.
 - **A skip never lowers:** a skipped section asked nothing, so an area of skipped skills is `NOT_TESTED`.
-- **Below every anchor** (v3.3, B1): no record is written (a first test) and the area stays unplaced; a re-test with
-  ≥ 2 answers in the area removes its record (`gone`, SPEC-LEVEL-TEST §4.5). An Ear area's first tier is L0 in every
-  area of PM §3.4, so this is rare, but the rule is the same as for instruments.
+- **Below every anchor:** no record (the area stays unplaced). An Ear area's first tier is L0 in every area of PM §3.4,
+  so this is rare, but the rule is the instruments' one.
 - **Ratings stay proposals for tiers** (Ear-MAP-1): the anchors only convert the test's internal ratings into a
   starting tier; they never assign a tier to a topic level. `EAR_TIER` stays the audited source.
 - **Written** at the end of a finished Find my level with ≥ 1 non-skipped answer, in `ax:ear:store` with
-  SPEC-LEVEL-TEST §4.5's record and merge (`src: 'test'`, `at` = the row's `completedAt`). A Find my level left before
-  its end writes nothing (TV §4.2 step 5).
+  SPEC-LEVEL-TEST §4.5's record (`src: 'test'`, `at` = the row's `completedAt`, `base` = the previous record's `at`) and
+  merge (`mergePlaced`: test > n1l > gone > migrated = self, then time, with the `base` exception). A Find my level left
+  before its end writes nothing (TV §4.2 step 5).
 - **Not a level:** the Ear level still comes only from a passed round (PM §3.1). `placedTier` sets where Ear practice
   enters, the placed section's current unit (lag 0 until the first measured take, DA §3.2, §3.6) and the hollow
-  marker (PM §5.0). The result screen shows "<AxisName> · Placed: Level N" (`placedLabel`, SPEC-LEVEL-TEST §4.6);
-  Level 0 renders "Placed: First steps" / "שיבוץ: צעדים ראשונים".
+  marker (PM §5.0). The result screen shows "<AxisName> · Placed: Level N" (`placedLabel`, SPEC-LEVEL-TEST §4.6, with
+  its kept and not-placed copy); Level 0 renders "Placed: First steps" / "שיבוץ: צעדים ראשונים".
 
 ### 9.2 Priors: one rung below what is known (owner decision 1)
 
@@ -330,19 +339,20 @@ export function earPlacedTiers(results: PlacementResult[], skills: SkillId[], sk
 const below = (k: SkillId, r: number) => rungDifficulty(k, Math.max(1, rungAt(k, r) - 1));
 
 export function earPriors(p: Progress, seededTier: Partial<Record<EarAxis, number>>, report?: SelfReport): Partial<Record<SkillId, number>>;
-// Per skill k of an Ear area a, the highest of the NON-NULL known values (v3.3, m14):
+// Per skill k of an Ear area a, the highest of the NON-NULL known values:
 //  - its current internal rating when evidence(r) === 'measured';
 //  - earTierAnchor(a, t) for t = the max of the non-null values among: the Ear level of a (only when a round was
-//    passed), placedTier of a with src in MEASURED_SRC, seededTier[a] (PM §3A.4);
-//  - only when all of these are null and report === 'well': earTierAnchor(a, 2) (SPEC-LEVEL-TEST §3.1).
+//    passed), placedTier of a when isMeasured (test / n1l), seededTier[a] (PM §3A.4);
+//  - only when all of these are null (priors, v3.4): earTierAnchor(a, placedTier) for an isPrior record
+//    (migrated / self), else earTierAnchor(a, 2) when report === 'well' (SPEC-LEVEL-TEST §3.1).
 // All null: no prior. prior[k] = below(k, known).
 // The engine uses a prior only for an area's anchor skill and for own skills (§3.6); follows start at the area's
 // in-test estimate.
 ```
 
 - **The seeded test** (PM §3A.4): the prior is the tier's anchor rating minus one rung, by the same `below`.
-- **A first test with no data** (no measured rating, no passed round, no measured `placedTier`, no seed, no "well")
-  keeps 950 (`FIRST_PRIOR`) and the cross-area discount: unchanged. An absent Ear level is never read as 0.
+- **A first test with no data** (no measured rating, no passed round, no measured or prior `placedTier`, no seed, no
+  "well") keeps 950 (`FIRST_PRIOR`) and the cross-area discount: unchanged. An absent Ear level is never read as 0.
 - The priors are taken once, when the lesson is built (`placementPriors`), so a test never moves its own start.
 
 ### 9.3 What the Ear test writes (gap G5)
@@ -350,9 +360,9 @@ export function earPriors(p: Progress, seededTier: Partial<Record<EarAxis, numbe
 | | Find my level (full, domain, area re-test or catch-up) |
 |---|---|
 | An answer | one placement question; never a practice answer, a cold trial or readiness evidence (PM §3.2, §3A.8); the five-answer practice day is skipped (A-PM-3 step 4b); clock kind `test` (TV §4.2 step 6) |
-| The row | one row at the finish, **only with ≥ 1 non-skipped answer** (v3.3, m8; every section skipped: no row): lesson `placement`, session `testSessionId('ear', true)` (course always `ear`), kind `test`, `xp` 0, no `durationMs` (TV §4.2 step 5). `applyResult` step 0b keeps `history`, `lessons`, the rating seeds (`setN`, `fast`, §5) and `placementUnlocks`, and skips stats, XP, streak, review, snapshot and the badge fields; every event carries `test`. It also sets `testsAt.ear` (ISO; SPEC-LEVEL-TEST §14 A-LT-TV-2) |
+| The row | one row at the finish, only with ≥ 1 non-skipped answer (every section skipped: no row): lesson `placement`, session `testSessionId('ear', true)` (course always `ear`), kind `test`, `xp` 0, no `durationMs` (TV §4.2 step 5). **v3.4: its set items carry `low`** (the highest passed rung's difficulty, §3.4; `PlacementResult.low`), copied into each `set` `RatingEvent`. `applyResult` step 0b keeps `history`, `lessons`, the rating seeds (`setN`, `fast`, `low`, §5) and `placementUnlocks`, and skips stats, XP, streak, review, snapshot and the badge fields; every event carries `test`. It derives `testsAt.ear` and the placed marks (§9.5) |
 | XP | one `test-xp` row, 20 XP, session `testxp-ear-<yyyymmdd>`, only with ≥ 1 non-skipped answer and `lastTestXpAt.ear` (ISO) absent or ≥ 30 days old (D18 as amended, A-LT-B-2). Domain tests, area re-tests and catch-ups are finished Find my levels too, so they pay inside the same window, never twice. Every section skipped: nothing |
-| Placement | §9.1 `placedTier`, §9.5 `earPlaced`, the internal ratings (§5) and the path rebuild (§6), only with ≥ 1 non-skipped answer; never a level, a ✓, a badge, a practice day, a session, minutes, Momentum or a quest |
+| Placement | §9.1 `placedTier`, the internal ratings (§5) and the path rebuild (§6, which keeps ticked steps), only with ≥ 1 non-skipped answer; never a level, a ✓, a badge, a practice day, a session, minutes, Momentum or a quest |
 
 ### 9.4 Re-tests (owner decisions 4 and 5; replaces §6.2's "Area re-test")
 
@@ -365,7 +375,7 @@ export function earPracticeTier(p: Progress, area: EarAxis): { up: number | null
 // down = earTierOfRating(area, current) (null when current is null or below every anchor)
 export function earRetestDue(cs: CourseStartState | undefined, p: Progress, today: string): EarAxis[];
 // = SPEC-LEVEL-TEST retestDue for course 'ear' (durable testsAt.ear / lastTestXpAt.ear; retestOfferAt written when the
-//   card is answered), over the Ear areas whose placedTier src is in MEASURED_SRC (m1; never an absent value read as T0).
+//   card is answered, max-merged), over the Ear areas whose record is test, n1l or migrated (live).
 ```
 
 - **The internal Elo as a reader:** `down` and `up` read the internal ratings and show nothing; the card names only the
@@ -379,42 +389,49 @@ export function earRetestDue(cs: CourseStartState | undefined, p: Progress, toda
   שיבצה אתכם. בדיקה חדשה לוקחת כ־3 דקות." (down: "<AxisName> נראה קשה יותר מהמקום שהבדיקה שיבצה. בדיקה חדשה תשבץ
   אתכם טוב יותר.") · "לבדוק עכשיו" / "לא עכשיו".
 - **Window:** `testsAt.ear` and `lastTestXpAt.ear` absent or ≥ 30 days old, and `courseStart.ear.retestOfferAt`
-  absent or ≥ 30 days old; `retestOfferAt` is written on "Check now" or "Not now", never on show (v3.3, M9).
-- **What a re-test may change:** `placedTier` of the areas it asked (a lowering only from ≥ 2 answers in the area), the
-  internal ratings (a new `set`, §5) and the re-tested skills' `earPlaced` marks (§9.5). **Never** the Ear level, a
-  passed round, readiness, a closed step or a ✓: a ✓ shown before the re-test is in `everTicked` and stays, even when
-  the new `set` lowers the rating under `checkStep`'s thresholds (v3.3, M5; SPEC-LEVEL-TEST §6.3). A lowered
-  `placedTier` lowers entry (SPEC-LEVEL-TEST §14 A-LT-H2-1). Ear has no `drillStart`.
+  absent or ≥ 30 days old; `retestOfferAt` is written on "Check now" or "Not now", never on show, and the settings
+  merger keeps the later time (SPEC-LEVEL-TEST §5.3). A missing `CourseStartState` reads as `{}`.
+- **What a re-test may change:** `placedTier` of the areas it asked (lowering a test / n1l record only from ≥ 2 answers
+  in the area; a prior always replaced), the internal ratings (a new `set`, §5) and, through its row, the re-tested
+  skills' placed marks (§9.5). **Never** the Ear level, a passed round, readiness, a closed step or a ✓: every ✓ shown
+  before the re-test is in `ax:ear:ticked` on every device and stays, even when the new `set` lowers the rating under
+  `checkStep`'s thresholds; and the rebuild keeps ticked steps in their units (§6.1). A lowered `placedTier` lowers
+  entry (SPEC-LEVEL-TEST §14 A-LT-H2-1). Ear has no `drillStart`.
 - **Removed:** `RECAL.retestDays`, `RECAL.retestDrift` and `Recalibration.retest` (placement.ts:644–646, :702, :716,
   :725). `drifted`, `redrawProjected`, `promote` and `demote` stay: they re-plan the path and the unit (§6.1–6.2) and
   offer no test.
 - **The first offer** of the Ear test stays `offerDue` (courseStart.ts:219), and PM §3A.4's check card is unchanged.
 
-### 9.5 The path: "Placed" Ear steps, never a ✓ from the test (gaps G3; v3.3 M4)
+### 9.5 The path: "Placed" Ear steps, never a ✓ from the test (gap G3)
 
-- A topic step is **placed** when its skill places its area (§9.1 `placesArea`) and the step's difficulty is at or
-  below that skill's `low` (the highest passed rung's difficulty, §3.4). `earPlacedSteps(results)` computes them at the
-  finish.
-- **Store (v3.3, m9):** **`Progress.earPlaced: Record<StepId, { at: string; skill: SkillId; off?: true }>`**, its own
-  synced field (class `'merge'`, the later `at` per entry; A-LT-TV-2), not inside `settings.pathFacts`. A re-test
-  writes `off: true` tombstones for the asked skills' marks it no longer proves, so a stale copy neither drops a mark
-  nor restores a removed one. `PathFacts.placedBy` for Ear is read from it (entries without `off`).
-- **A re-test** replaces only the `earPlaced` entries of its asked skills; entries of other skills stay. A step that lost
-  its mark is new again (it was never closed). Closed steps and `everTicked` never change.
-- **`checkStep`'s topic branch** (path.ts:1101–1126) is amended (v3.3, M4):
-  - a step in `placedBy` returns the new `CheckVerdict` state **`'placed'`** (SPEC-LEVEL-TEST §6.2), before any rating
-    test;
-  - `placed(events, skill)` (the last non-derived `set`) no longer lifts the P2 ceiling (`h = max(ev.h, pl.r − 100)`,
-    :1107 → `h = ev?.h ?? 0`) and no longer waives the repetitions rule (`if (!pl && …)`, :1110 → `if (!ev || ev.n < 3
-    || ev.sessions < 2)`);
-  - the strings "✓ from your level test" / "✓ ממבחן הרמה" (:1123–1124) go: a ✓ always reads "✓ because: {n} right …";
-  - the "quick check" offer (:1104, "Looks easy for you — a quick check?") stays: it is an offer to practise, not a ✓;
-  - a step already in `everTicked` returns `'tested'` with its first reason (the withdrawal rules :1097, :1119 show
-    "refresh" instead of removing it).
-  So the placement gives "Placed" (hollow) and practice gives the ✓.
+- **Derived from rows, never stored (v3.4, M1).** `earPlaced: Record<StepId, { at: string; skill: SkillId }>` is
+  derived by `applyResult` (class `'rebuilt'`) from **the latest `placement` row per skill** (synced, deterministic): a
+  topic step is placed when its skill places its area in that row (`setN` ≥ `PLACEMENT_EVIDENCE.follow` with `asked` >
+  0, not `timing`) and the step's difficulty is ≤ that set item's `low`; `at` = the row's `completedAt`. A later
+  placement row of the same skill replaces that skill's marks (so a re-test's marks follow its own row, and no
+  tombstone is needed); other skills' marks stay. A rebuild from server rows alone reproduces them. Rows without `low`
+  (before this build) give no marks. `PathFacts.placedBy` for Ear reads `earPlaced`.
+- **`checkStep`'s topic branch** (path.ts:1086–1126) runs in one order, the same as the ladder branch
+  (SPEC-LEVEL-TEST §6.2; v3.4, M6):
+  1. **a step in `everTicked`** returns `'tested'` with its reason (the withdrawal rules :1097, :1119 show "refresh"
+     instead of removing it);
+  2. **a step in `placedBy` with no own answer since the mark's `at`** returns the new `CheckVerdict` state
+     **`'placed'`**, whose action is the quick check ("A quick check?" / "בדיקה קצרה?", `stepSession(s, seed,
+     'quick')`, 3 questions; path.ts:2004);
+  3. **otherwise the rating rules**, amended:
+     - `placed(events, skill)` (the last non-derived `set`) no longer lifts the P2 ceiling (`h = max(ev.h, pl.r −
+       100)`, :1107 → `h = ev?.h ?? 0`) and no longer waives the repetitions rule (`if (!pl && …)`, :1110 → `if (!ev
+       || ev.n < 3 || ev.sessions < 2)`);
+     - the strings "✓ from your level test" / "✓ ממבחן הרמה" (:1123–1124) go;
+     - **a placed step whose quick check passed** (its 3 own answers all right, after the mark) returns `'tested'` with
+       "✓ because: 3 right in a quick check" / "✓ כי: 3 נכונות בבדיקה קצרה";
+     - the existing "quick check" offer (:1104) stays for unplaced steps.
+- **An own answer** on a topic step is a non-`test`, non-`set` rated answer in the step's sub-skill (`subs.get(s.sub)`)
+  with `at` after the mark's `at`. So a placed step that the learner practises follows the normal ✓ rules; `'placed'`
+  applies only while there is no own answer.
 - The status, its copy ("answer it to confirm" / "ענו כדי לאשר"), skipping (`nextStep` and `nextForBlock`), the seal
-  and confirmation are SPEC-LEVEL-TEST §6.2. For Ear, confirmation is the step's own answers (the quick check P3,
-  `secured`) or the area's level reaching the step's tier through a passed round (PM §5.1).
+  and confirmation are SPEC-LEVEL-TEST §6.2. For Ear, confirmation is the step's own answers (the quick check, or ≥ 3
+  answers in ≥ 2 sessions with `secured`) or the area's level reaching the step's tier through a passed round (PM §5.1).
 - A placement never writes `PathFacts.tests` (that stays for unit test-outs, P16).
 
 ### 9.6 Migration (local; no users, no notices)
@@ -424,11 +441,11 @@ export function earRetestDue(cs: CourseStartState | undefined, p: Progress, toda
    skill (they carry `setN`). Per area `earTierOfRating(area, earAreaSetRating(…).r)`, reading `setN ≥
    PLACEMENT_EVIDENCE.follow` as asked and `setN === PLACEMENT_EVIDENCE.derived` as derived, skipping `timing`; sets
    without `setN` (2.0 placements) count as asked. An area with no placing skill, or below every anchor, gets no record.
-2. Written as `{ t, src: 'migrated', at: <that set's time> }`; by SPEC-LEVEL-TEST §4.5's merge a `test` record beats it
-   on every device.
-3. **Path:** no Ear ✓ came from the placement row itself; `earPlacedSteps` is computed once from the same sets into
-   `earPlaced`. `everTicked` starts empty; the topic ✓s shown from this build on stay. HEAD's "✓ from your level test"
-   steps that have no other ✓ reason show as "Placed" from this build on (no users, no notice).
+2. Written as `{ t, src: 'migrated', at: <that set's time> }`: **a prior** (SPEC-LEVEL-TEST §3.1, §4.5); every class
+   beats it and the first real Ear test replaces it from any number of answers.
+3. **Path:** old placement rows carry no `low`, so they give no placed marks (§9.5); the steps they would mark are
+   ordinary steps. The ticked rows start empty; the topic ✓s shown from this build on stay. HEAD's "✓ from your level
+   test" steps that have no other ✓ reason show as ordinary steps from this build on (no users, no notice).
 4. **Snoozes:** `settings.recalSnooze` stays (promote and demote prompts); old re-test snoozes are dropped.
 
 ### 9.7 Guard tests (fixtures)
@@ -437,22 +454,24 @@ export function earRetestDue(cs: CourseStartState | undefined, p: Progress, toda
 |---|---|
 | `pl-ear-anchor-monotone` | per Ear area, anchors exist exactly on content-bearing tiers and never decrease |
 | `pl-ear-placed-tier-from-rating` | placing skills set around each anchor → `placedTier` = the highest tier with anchor ≤ the median |
-| `pl-ear-below-first-anchor-no-record` | a set rating below every anchor: no record on a first test; a re-test with ≥ 2 answers removes the record, with 1 keeps it |
+| `pl-ear-below-first-anchor-no-record` | a set rating below every anchor: nothing written on a first test; a re-test of a `test` record with ≥ 2 answers writes `gone`, with 1 keeps it |
 | `pl-ear-derived-never-raises` | a derived skill set high changes no `placedTier`; an area with only derived skills → `NOT_TESTED` (unchanged) |
 | `pl-ear-timing-from-taps-not-rhythm` | Rhythm skipped, rhythm reading asked: Rhythm `NOT_TESTED`; Rhythm run: `timing` still not in its median |
 | `pl-ear-skipped-area-unchanged` | every skill of an area skipped on a re-test: the area's record and `src` unchanged |
-| `pl-ear-retest-lowers-only-from-two` | a re-test lower than the record from 1 answer in the area keeps it; from 2 lowers it |
+| `pl-ear-retest-lowers-only-from-two` | a re-test lower than a `test` record from 1 answer in the area keeps it; from 2 lowers it |
+| `pl-ear-first-test-replaces-migrated` | a `migrated` seed T4, then a first real Ear test with 1 answer in the area proving T1 → `{ t: 1, src: 'test' }` |
 | `pl-ear-seed-anchor-minus-rung` | a §3A.4 seeded t → the area's anchor skill starts at `rungAt(anchor(t)) − 1` (1 at the bottom) |
-| `pl-ear-retest-prior-one-below` | measured rating r → prior one rung below r; a passed round or a measured `placedTier` only → anchor minus one rung; no passed round and nothing else → no prior (950), never `earTierAnchor(a, 0)` |
+| `pl-ear-retest-prior-one-below` | measured rating r → prior one rung below r; a passed round or a measured `placedTier` only → anchor minus one rung; a `migrated` record only → its anchor minus one rung; nothing → no prior (950), never `earTierAnchor(a, 0)` |
 | `pl-ear-priors-anchor-only` | with priors for every skill, follows start at the in-test area estimate and later areas keep the cross-area discount |
-| `pl-ear-retest-offer` | up ≥ placed + 2 → offered; down ≤ placed − 2 → offered; gap 1 → not; inside 30 days of `testsAt.ear`, `lastTestXpAt.ear` or an answered card → not; an `n1l` record is offered; an area with no measured record → never; the card stays until answered; `Recalibration` has no `retest` |
+| `pl-ear-retest-offer` | up ≥ placed + 2 → offered; down ≤ placed − 2 → offered; gap 1 → not; inside 30 days of `testsAt.ear`, `lastTestXpAt.ear` or an answered card → not; `n1l` and `migrated` records are offered; a `gone` or `self` record never; the card stays until answered; `Recalibration` has no `retest` |
 | `pl-ear-window-past-100-rows` | a Find my level and its award followed by 120 rows within 30 days: no card, no second award |
-| `pl-ear-retest-never-lowers-level` | a lower re-test lowers `placedTier` only: Ear level, rounds, readiness, closed steps unchanged, and **every rating-derived ✓ and unit test-out ✓ shown before it is still shown** (`everTicked`) |
-| `pl-ear-no-tick-from-set` | a placement plus one right practice answer on a step: `'placed'`, never `'tested'`; no "✓ from your level test" string anywhere |
-| `pl-ear-test-row-and-xp` | one `placement` row `test-ear-c-<ts>` with `xp` 0; one `testxp-ear-<day>` 20 XP row; a domain re-test 10 days later writes its row and no XP; every section skipped → no row, no XP, no placement; flagged events never reach `practiceEvents()` (with SPEC-BADGES B6 (a), (e) and `badges-test-xp-award`) |
-| `pl-ear-placed-steps` | steps at or below a placing skill's `low` → `earPlaced`; a derived skill's steps → none; no `tests` entry; skipped by `nextStep` and `nextForBlock` |
-| `pl-ear-placed-by-recomputed` | a re-test replaces only its asked skills' `earPlaced` entries, with tombstones; a stale copy neither drops a live mark nor restores a removed one; closed steps untouched |
+| `pl-ear-retest-never-lowers-level` | a lower re-test lowers `placedTier` only: Ear level, rounds, readiness, closed steps unchanged; every rating-derived ✓ and unit test-out ✓ shown before it is still shown, on the same device and on a second device after sync; **after the rebuild (§6.1, §6.2, P14) every previously ticked step is still in its unit** |
+| `pl-ear-no-tick-from-set` | a placement plus one right practice answer on a step: `'placed'` before the answer, the normal rules after it (no ✓ from 1 answer); no "✓ from your level test" string anywhere |
+| `pl-ear-placed-then-practised` | a placed step plus 3 right answers in 2 sessions after the mark → `'tested'` with "✓ because: …"; a passed quick check → `'tested'` with the quick-check reason; the quick-check action shows while placed |
+| `pl-ear-placed-from-rows` | a rebuild from server rows alone reproduces `earPlaced`; a later placement row of a skill replaces only that skill's marks; a row without `low` gives none |
+| `pl-ear-test-row-and-xp` | one `placement` row `test-ear-c-<ts>` with `xp` 0 and `low` on its set items; one `testxp-ear-<day>` 20 XP row; a domain re-test 10 days later writes its row and no XP; every section skipped → no row, no XP, no placement; flagged events never reach `practiceEvents()` (with SPEC-BADGES B6 (a), (e) and `badges-test-xp-award`) |
+| `pl-ear-placed-steps` | steps at or below a placing skill's `low` → placed; a derived skill's steps → none; no `tests` entry; skipped by `nextStep` and `nextForBlock` |
 | `pl-ear-copy` | the card and the step line say "answer" / "check", never "play"; `placedLabel(0)` "Placed: First steps" |
-| `pl-migrate-ear-placed-tier` | an old placement row → `placedTier` per area, `src: 'migrated'`; a 2.0 set (no `setN`) counts as asked; `timing` skipped |
+| `pl-migrate-ear-placed-tier` | an old placement row → `placedTier` per area, `src: 'migrated'`; a 2.0 set (no `setN`) counts as asked; `timing` skipped; no placed marks from old rows |
 | `pl-migrate-ear-from-set-events` | the placement row gone past the 100-row window: the seed comes from the `set` events |
 | `pl-migrate-ear-never-overwrites-test` | a device seeding `migrated` after another device's Ear test: after sync, the `test` record holds |
