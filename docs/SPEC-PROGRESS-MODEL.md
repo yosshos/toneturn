@@ -1,8 +1,8 @@
-# Progress model: one skill scale, effort apart, the Path as a level ladder (v12.6, 2026-11-30)
+# Progress model: one skill scale, effort apart, the Path as a level ladder (v12.7, 2026-11-30)
 
-Doc status: canonical — levels, the skill scale, effort and XP, the Ear promotion round (§3.3, the only home of round rules), the Path as a level ladder, the progress screens (§6), AI payloads (§6.28), retired words and leftover guards (2026-11-30)
+Doc status: canonical — levels, the skill scale, effort and XP, the Ear promotion round (§3.3, the only home of round rules), the Path as a level ladder, the progress screens (§6), AI payloads (§6.28), the one offer gate (§15: `canOffer`, the prerequisite graph and the selector registry, for every selection path), retired words and leftover guards (2026-11-30)
 
-**Status.** v12.6: a final minor pass after the clean round 12, nothing structural: `AreaLevel.status` gains `'placed-only'` (no row promises a check for it); lick statuses defined on the star facts (new = exactly 0 stars); course-rise records (`area = '*'`) handled by every `LevelUp` reader; step 2b catches all of class 22 and ignores an out-of-range birth year; one placed-only definition; the time gate's whole-day rounding (effective bound ≤ 31 days); TV v32.4 / DA v16.5 re-pinned and a `LevelUp` row-size guard (§0.20). Changelogs: §0.20 (v12.5 → v12.6) down to §0.4. Spec only: no code changed, nothing committed. v12.5: review round 11 (0 blockers, 2 major, 8 minor) fixed with the main session's decisions: SOCIAL's A-SOC-PM-2 / -3 applied to §10.2 steps 2b and 6b with the full `toneturn_set_profile` SQL (M1); a placed-only area is one status, a content gap that blocks that area's levels and never the build, and it leaves the course majority until it has content (M2, m4); one clean A-DA-COV relay block (5 picks per area segment per session, the working tier **open** once its first unit is reached); the seal counts a ticked technique node; the time-gate bound and the marginal band are stated; `lickStatus` readers are mapped; the `LevelUp` row is defined (§0.19). Changelogs: §0.19 (v12.4 → v12.5) down to §0.4. Spec only: no code changed, nothing committed. v12.4: v12.3 with the main session's changed choice: **option (d), a posterior threshold of 0.8 for tiers with 5 or more eligible exercises**, together with the 180-day liveness horizon, re-measured at 40 000 learners per cell (§3.2, §3.3). Changelogs: §0.18 (v12.3 → v12.4) down to §0.4. Spec only: no code changed, nothing committed. v12.3: v12.2 plus the measured options (c) and (d) for the dense cells and the main session's choice rule, which neither qualified, so **(b) a 180-day liveness horizon with (a) stated exceptions** applies (§3.3); the LT v2.9–v2.11 / PL v3.10–v3.12 relay lines; `lickStatus(l, inst, items)` (BADGES relay); pins to TV v32.3, DA v16.4, BADGES v13.8, SOCIAL v2.6, LT v2.11 / PL v3.12. Changelogs: §0.17 (v12.2 → v12.3) down to §0.4. Spec only: no code changed, nothing committed. v12.2: v12.1 (`2369783f`) with a coverage rule chosen by measurement (least-covered-first on the working tier, never stopping), the working tier defined through §3.4's grouping (DA round 2 major 2), a placed-only status for tiers with no round-eligible exercise (DA round 3 minor 2), and the TV v32.2 relay (the cadence builder is a tool with no effort credit; the `perform`, `read:` and `clock:` sources are retired). **The dense liveness and time cells do not all hold under any coverage rule; the trade-off is in §3.3 and §14 for the main session.** Changelogs: §0.16 (v12.1 → v12.2) down to §0.4. Spec only: no code changed, nothing committed. v12.1: v12 (`420ffe70`) plus the fixes of review round 10 (docs/REVIEW-PROGRESS-MODEL-round10.md: NOT CLEAN; no blocker, major M1–M7, minor m1–m18) with the main session's decisions: the LT / PL relay applied in full (v2.7 / v3.8, which landed during this pass), A-DA-COV aimed at the next tier and stopping at coverage (re-measured with `gate15 GAPMODE=uc`), one seal rule, G1-j on planned migrations only, device-bound resume fixtures, the pre-release changelog behind a marker, and Month in review from the level-up log. Changelogs: §0.15 (v12 → v12.1) down to §0.4. Spec only: no code changed, nothing committed. v12: v11 (`319ba105`) plus the owner's **zoom-out decisions of 2026-11-30** (docs/ZOOMOUT-PLAN-2026-11-30.md; evidence in docs/AUDIT-ZOOMOUT-A-progress.md, -C-practice.md, -D-specs-infra.md): the progress screens P1–P8, the screens no spec owned (§6.19–§6.27), the measurement leftovers (§8.13), practice M1 and M4–M7 and M9, the Path closing rules (§5.1), the AI section (§6.28), the guard scope (§9), the migration order and SPEC-SOCIAL v2 as the owner of social bodies, and amendment blocks for the old specs. Changelogs: §0.14 (v11 → v12) down to §0.4. Spec only: no code changed, nothing committed. v11 answered review round 9: It answers review round 9 (docs/REVIEW-PROGRESS-MODEL-round9.md: NOT CLEAN; blockers B1–B2, major M1–M9, minor m1–m13) with the main session's decisions: the `EarTrial` store, absorbing shown passes and device-bound resumes, topic-level exercise counts with a coverage rule that DA serves, the contrast cap and offerable-day close in the harness (`gate15`), and rounds planned only inside Ear sessions. Changelogs: §0.13 (v10.1 → v11) down to §0.4. Spec only: no code changed, nothing committed.
+**Status.** v12.7: **the one offer gate (§15), the owner's directive of 2026-11-30.** `canOffer(item, learner, ctx)` is the only function that decides whether any item is offered, from any selection path: (a) the content tier ≤ the area's ceiling (H2 §1.3's entry ceiling on instruments and voice, §3.2's working tier on Ear) with four stated exceptions (learner browse, teacher assignment, tests, items retained in rotation); (b) one prerequisite graph over every family in every course, met only by measured evidence, with a default chain for families without explicit edges; (c) easier first, challenge rising inside the ceiling. The 22 prerequisite and tier mechanisms of today are inventoried and folded into the graph (§15.3.2); 42 selectors are registered, with a static scan and a dev assertion (§15.4); the property test `offer-gate-property` runs every selector on generated learners at every level of every course and area (§15.6); the 0.150.4 `rungReady` patch becomes one caller of the gate (§15.5); amendment blocks A-DA-OG, A-TV-OG, A-LT-OG, A-BADGES-OG, A-SM-13 and A-H2-9 (§15.7); owner questions Q-OG-1…5 (§14.2). Changelog §0.21. Spec only: no code changed, nothing committed. v12.6: a final minor pass after the clean round 12, nothing structural: `AreaLevel.status` gains `'placed-only'` (no row promises a check for it); lick statuses defined on the star facts (new = exactly 0 stars); course-rise records (`area = '*'`) handled by every `LevelUp` reader; step 2b catches all of class 22 and ignores an out-of-range birth year; one placed-only definition; the time gate's whole-day rounding (effective bound ≤ 31 days); TV v32.4 / DA v16.5 re-pinned and a `LevelUp` row-size guard (§0.20). Changelogs: §0.20 (v12.5 → v12.6) down to §0.4. Spec only: no code changed, nothing committed. v12.5: review round 11 (0 blockers, 2 major, 8 minor) fixed with the main session's decisions: SOCIAL's A-SOC-PM-2 / -3 applied to §10.2 steps 2b and 6b with the full `toneturn_set_profile` SQL (M1); a placed-only area is one status, a content gap that blocks that area's levels and never the build, and it leaves the course majority until it has content (M2, m4); one clean A-DA-COV relay block (5 picks per area segment per session, the working tier **open** once its first unit is reached); the seal counts a ticked technique node; the time-gate bound and the marginal band are stated; `lickStatus` readers are mapped; the `LevelUp` row is defined (§0.19). Changelogs: §0.19 (v12.4 → v12.5) down to §0.4. Spec only: no code changed, nothing committed. v12.4: v12.3 with the main session's changed choice: **option (d), a posterior threshold of 0.8 for tiers with 5 or more eligible exercises**, together with the 180-day liveness horizon, re-measured at 40 000 learners per cell (§3.2, §3.3). Changelogs: §0.18 (v12.3 → v12.4) down to §0.4. Spec only: no code changed, nothing committed. v12.3: v12.2 plus the measured options (c) and (d) for the dense cells and the main session's choice rule, which neither qualified, so **(b) a 180-day liveness horizon with (a) stated exceptions** applies (§3.3); the LT v2.9–v2.11 / PL v3.10–v3.12 relay lines; `lickStatus(l, inst, items)` (BADGES relay); pins to TV v32.3, DA v16.4, BADGES v13.8, SOCIAL v2.6, LT v2.11 / PL v3.12. Changelogs: §0.17 (v12.2 → v12.3) down to §0.4. Spec only: no code changed, nothing committed. v12.2: v12.1 (`2369783f`) with a coverage rule chosen by measurement (least-covered-first on the working tier, never stopping), the working tier defined through §3.4's grouping (DA round 2 major 2), a placed-only status for tiers with no round-eligible exercise (DA round 3 minor 2), and the TV v32.2 relay (the cadence builder is a tool with no effort credit; the `perform`, `read:` and `clock:` sources are retired). **The dense liveness and time cells do not all hold under any coverage rule; the trade-off is in §3.3 and §14 for the main session.** Changelogs: §0.16 (v12.1 → v12.2) down to §0.4. Spec only: no code changed, nothing committed. v12.1: v12 (`420ffe70`) plus the fixes of review round 10 (docs/REVIEW-PROGRESS-MODEL-round10.md: NOT CLEAN; no blocker, major M1–M7, minor m1–m18) with the main session's decisions: the LT / PL relay applied in full (v2.7 / v3.8, which landed during this pass), A-DA-COV aimed at the next tier and stopping at coverage (re-measured with `gate15 GAPMODE=uc`), one seal rule, G1-j on planned migrations only, device-bound resume fixtures, the pre-release changelog behind a marker, and Month in review from the level-up log. Changelogs: §0.15 (v12 → v12.1) down to §0.4. Spec only: no code changed, nothing committed. v12: v11 (`319ba105`) plus the owner's **zoom-out decisions of 2026-11-30** (docs/ZOOMOUT-PLAN-2026-11-30.md; evidence in docs/AUDIT-ZOOMOUT-A-progress.md, -C-practice.md, -D-specs-infra.md): the progress screens P1–P8, the screens no spec owned (§6.19–§6.27), the measurement leftovers (§8.13), practice M1 and M4–M7 and M9, the Path closing rules (§5.1), the AI section (§6.28), the guard scope (§9), the migration order and SPEC-SOCIAL v2 as the owner of social bodies, and amendment blocks for the old specs. Changelogs: §0.14 (v11 → v12) down to §0.4. Spec only: no code changed, nothing committed. v11 answered review round 9: It answers review round 9 (docs/REVIEW-PROGRESS-MODEL-round9.md: NOT CLEAN; blockers B1–B2, major M1–M9, minor m1–m13) with the main session's decisions: the `EarTrial` store, absorbing shown passes and device-bound resumes, topic-level exercise counts with a coverage rule that DA serves, the contrast cap and offerable-day close in the harness (`gate15`), and rounds planned only inside Ear sessions. Changelogs: §0.13 (v10.1 → v11) down to §0.4. Spec only: no code changed, nothing committed.
 
 **Verified against HEAD `1ac124b7`** (v12.5 = `497e4d1d`; TV v32.4 and DA v16.5 = `d381fe0a`; the round-12 review). The "no `src` change since `9285313b`" claim of older versions is stale (0.150.3, `1c82cbd4`, changed cloud.ts, courseStart.ts and version.ts); none of them is cited by line after courseStart.ts:154.
 - Citations outside those three files were re-read on this HEAD where a review flagged them; the rest resolve as before.
@@ -79,6 +79,12 @@ Doc status: canonical — levels, the skill scale, effort and XP, the Ear promot
 | Z9 | Every Path step kind has a closing rule | §5.1 |
 | Z10 | Screens no spec owned are specified in §6 | §6.19–§6.27 |
 
+### 0.1b Owner directive (2026-11-30, binding)
+
+| # | Decision | Where |
+|---|---|---|
+| OG | **Exercise order is a principle of the whole app.** A learner at Level 2 is never offered a Level-8 item, and no item comes before the prerequisites the learner has measurably met. One function, `canOffer`, decides for every selector; no per-screen patches | §15 |
+
 ### 0.2 Decisions this spec makes (UI and measurement; memory: ui-judgment)
 
 | # | Decision |
@@ -141,6 +147,19 @@ These were checked and found sound in round 2:
 | m17 | `EAR_TIER` duplicate ids resolved | §3.4 |
 | m18 | Seeded copy per source | §3A.4 |
 | m19 | A course rise to Level 0 is silent | §2.8 |
+
+### 0.21 Changelog v12.6 → v12.7 (the one offer gate; owner directive 2026-11-30)
+
+| Item | Change | Where |
+|---|---|---|
+| Gate | `canOffer(item, learner, ctx)` in `src/engine/offer/gate.ts`: availability (unchanged), (a) tier ceiling per area, (b) prerequisites, (c) ordering; `offerFilter`, `offerSpecs`, `offerRank`; exceptions E1 browse, E2 teacher, E3 tests, E4 retained, each labelled | §15.1, §15.2 |
+| Graph | One prerequisite graph (`offer/graph.ts`, `edges/*.ts`): AND of edges, OR inside an edge, key rules (same-or-transfer, any-2), conditional beginner edges, the default chain (nearest lower available level, at most one tier down, level-covered), explicit families, the `variant` edge for rubato then tempo; the guard `offer-gate-family-coverage` | §15.3 |
+| Inventory | 22 prerequisite and tier mechanisms of HEAD `d64a34ad`, each mapped (cadence flow, Harris, HS, `rungReady`, `openKeyRungs` tiers, tier constants, `styleRungTier`, `STEP_PREREQ` / `FLOW_PREREQ`, `BEGINNER_PREREQ`, `GAME_PREREQ`, game Stages, `REP_STEP_PREREQ`, `LADDER_AFTER`, `ladderPrev` / `prevLevel` / `measuredPrev`, `passedBy`, intake `PREREQ`, `SUB_PREREQ`, `opens-later`, Placed steps, in-item stages, the free take, the jazz pack) | §15.3.2 |
+| Registry | 42 selectors with file:line and call sites; `offer-gate-registry` (a static scan closed in both directions, plus `assertOffered` in dev and tests) | §15.4 |
+| Migration | OG-0 (graph parity) → OG-1 (callers switch; `rungReady` → `offerSpecs`) → OG-2 (tier ceilings; the interim single tier until PM phase 1) → OG-3 (old tables deleted, G1-p); behaviour changes listed | §15.5 |
+| Tests | `offer-gate-property` (generator, assertions, PR ≤ 90 s, nightly ≤ 25 min), `og-cadlib-first`, `og-level2-never-t8`, `offer-gate-tiers-complete`, `offer-gate-exceptions` | §15.6 |
+| Amendments | A-DA-OG, A-TV-OG, A-LT-OG, A-BADGES-OG, A-SM-13, A-H2-9 | §15.7, §13 |
+| Questions | Q-OG-1…5 | §14.2 |
 
 ### 0.20 Changelog v12.5 → v12.6 (final minor pass after clean round 12)
 
@@ -1947,6 +1966,10 @@ For each offered catalogue (`public/i18n/{de,es,fr,it,ja,ko,pt,zh}.json`) and fo
 - **Ear-MAP-2 (v12.5, round 11 M2):** **reports** every tier with |E(t)| < 2 as a content gap, and a **placed-only** area (§3.4's definition) as a **placed-only content gap** (a warning that blocks that area's levels, not the build); **fails** only on an `EAR_TIER` entry without `inRound`, or on a content-less tier being awarded; every topic level has one tier. Fixture `ear-map-2-improv`: today's Improvisation (T1–T3 `call-response`, two-choice; T4–T5 empty; T6–T8 two-choice) passes with a placed-only warning; the area renders "Placed: Level N · a check needs new exercises" (or "No level yet"), shows no `material-top`, and is outside N (§2.3).
 - **Ear-MAP-3:** `CONCEPTS`.
 
+### 9.11 G10: the offer gate (v12.7)
+
+`offer-gate-registry`, `offer-gate-property`, `og-cadlib-first`, `og-level2-never-t8`, `offer-gate-family-coverage`, `offer-gate-graph-parity`, `offer-gate-tiers-complete`, `offer-gate-exceptions` and G1-p are defined in **§15.6** (canonical there). They run in report mode from OG-0 and in fail mode per §15.5.
+
 ---
 
 ## 10. Migration
@@ -2091,6 +2114,7 @@ grant execute on function public.toneturn_set_profile(text, text, text, text, bo
 | 6 | Server migration (dry run, then apply); Friends, Compare, Online, Tournament, Classes | M | `course_levels` v2 round-trip |
 | B | SM Stage B with A-SM-5 / A-SM-7 | M | R7 test |
 | 7 | All guards fail; drop the rating columns and RPC; the UI audit | S | all |
+| **OG** (v12.7) | **The one offer gate**, phases OG-0 … OG-3 (§15.5). OG-0 and OG-1 do not wait for any phase above; OG-2's tier ceilings follow phase 1 (instruments, voice) and phase E (Ear), with the interim single tier until then | M | §15.6 |
 
 If phase E slips, phases 2–6 ship with the §3.6 interim. The phase-2 test covers it.
 
@@ -2242,15 +2266,27 @@ If phase E slips, phases 2–6 ship with the §3.6 interim. The phase-2 test cov
 - **game steps:** DA §3.6's game-step status is replaced by PM §5.1 ("introduced", never closed);
 - **SkillMap's "Recommended next"** reads DA's `lag` choice.
 
+**The offer gate (v12.7).** A-DA-OG, A-TV-OG, A-LT-OG (with PL), A-BADGES-OG, A-SM-13 and A-H2-9 are in **§15.7**: every selection those specs make passes `canOffer` (§15.2).
+
 **A-SOCIAL (SPEC-SOCIAL v2.6; v12, v12.5).** SOCIAL §9.1 is applied. **§9.1a (v12.5, round 11 M1):** A-SOC-PM-1 (step 4 is left to SOCIAL S1, so PM never redefines `toneturn_league()`: satisfied), **A-SOC-PM-2** (step 6b writes `toneturn_activity_kind_check`) and **A-SOC-PM-3** (step 2b's younger-only `birth_year`, full SQL in §10.2); §9.1a holds no other PM amendment. **§9.1b:** §4 league bullets, §6.11 league move, §6.13, §8.2 (LeagueMove Compete.tsx:205–246, Friends.tsx:238–239 lessons icon and the `FriendsBoard` per-area ranking deleted), §8.5 (the league, friends, room and activity rows point to SOCIAL §3.1, §3.2, §3.4, §3.8), §8.8 (ShareCards.tsx:21), §8.10 (socialRound.ts:170 → SOCIAL §3.4's phrase text), §9.1 G1-j (planned migrations dated ≥ 20261231000000; fails on a `display_name` read in a SOCIAL-owned body), §9.3 render set, §10.2 (step 7 leaves PM), §10.3, §12 U7.
 
 ---
 
 ## 14. Owner questions
 
-P1–P14 are decided. §3A.5's routing correction is reported to the owner by the coordinator; it is not a question.
+P1–P14 are decided. §3A.5's routing correction is reported to the owner by the coordinator; it is not a question. **Open since v12.7: Q-OG-1…5 (§14.2), the offer gate's owner questions.**
 
 v6's Q1 (the one-year figure) is closed: v8 replaced the yearly cap and the α halving with the readiness threshold and the growing cooldown, and v9 adds per-exercise readiness, stricter retries and the gap cells (§3.2, §3.3). **The dense liveness and time cells are decided (v12.4):** option (d), 0.8 for tiers with ≥ 5 eligible exercises, with the 180-day liveness horizon; the 4 dense liveness cells below the marginal band (all 3-choice) are stated exceptions, and the marginal cells (3 liveness; the dense |E| = 3 time cell at median 31) are listed with their numbers (§3.3). No owner question is open.
+
+### 14.2 Offer gate questions (v12.7; recommendations first, and §15 is written on them)
+
+| # | Question | Recommendation |
+|---|---|---|
+| Q-OG-1 | **How far down does the default chain reach?** In a family without explicit edges, each level waits for the nearest lower available level at most one tier below it (a learner placed at T5 meets one T4 level per family), or for the whole family below it | **One tier down** (§15.3.1), with the level-covered rule; the whole chain would make a placed learner replay every lower level |
+| Q-OG-2 | **May the area level meet an explicit (musical) prerequisite?** For example, Harmony at Level 3 measured on block 7ths: does it count as having played the plain ii–V–I? | **No: explicit edges need the item's own evidence** (closed in this key or in 2 others), as AUDIT-KEY-SESSION-FLOW #5 decided for the cadence flow; only default-chain edges are level-covered |
+| Q-OG-3 | **Scales → arpeggios of the same kind: which key rule?** The arpeggio in a key after the scale in that key, or after the scale closed in any 2 keys | **This key or 2 other keys** (the cadence rule), so a learner who knows the scale in many keys is not held back in a new key |
+| Q-OG-4 | **Musical edges that are not clearly standard** (only verified theory): (a) the modes from the root after the parent major scale in that key; (b) melodic minor after harmonic minor; (c) the blues scale before blues licks and blues improvisation levels | **Build none until confirmed.** The default chain and the owner-named edges (§15.3.2) already order these families internally |
+| Q-OG-5 | **The learner's own lick book in Today** (block G puts every lick of the pool in every key at any tier, keyIndex.ts:602) | **Library licks get the ceiling and their lick-step edges** (shown with "Beyond your level" when opened from the library, E1); **phrases the learner captured from their own playing** (Encore) stay exempt as their own choice |
 
 ### 14.1 Open relays between other specs (kept for tracking; not PM's to decide)
 
@@ -2272,6 +2308,302 @@ v6's Q1 (the one-year figure) is closed: v8 replaced the yearly cap and the α h
 - **SPEC-SOCIAL migration order:** PM's migrations follow SOCIAL §6's order; SOCIAL v2.1 renumbers every planned migration from 20261231000000 (§10.2).
 - **The readiness threshold (v12.4):** no other spec quotes PM's 0.9 (checked: DA v16.4, LT v2.11, PL v3.12, TV v32.3, BADGES v13.8, H2 v20), so no relay is needed; H2 gets the new rule through A-H2-7, which cites §3.2.
 - **`practiceEvents()` source filter** (BADGES A-PM-3 / B13, TV §4.2): the explicit allow-list `src: 'lesson' | 'drill'` (§3A.1).
+
+---
+
+## 15. One offer gate (canonical; v12.7, owner directive 2026-11-30)
+
+**Owner directive (2026-11-30, binding).** Exercise order is a principle of the whole app, not a patch. A learner at Level 2 is never offered a Level-8 item, and no item comes before the prerequisites the learner has measurably met. The trigger: the piano Today matrix offered `k-cadlib-3` (a tritone substitution in shells, timed) before the learner had a plain ii–V–I, because `openKeyRungs` (keyIndex.ts:556) gates only on the rung's tier (`opensAt`, :586), while `keyLadderPicks` (:869) also applies `cadPrereqOf` / `cadPrereqMet` (:684, :722). 0.150.4 patched `keyMatrix` (keyMatrix.ts:171–181) with `rungReady` (keyIndex.ts:750). The owner rejected that kind of patch: there is **one rule**, here.
+
+**This section is canonical.** Every other spec that selects items points here and restates nothing (DA, TV, LT, PL, BADGES, SM, H2, KEY-SESSION-2, COACH-2, PRACTICE-SESSION, PHRASE-STUDIO, the course specs). Where another spec's selection text disagrees with §15, §15 wins (amendment blocks in §15.7).
+
+**What §15 does not change.** It decides **what may be offered**, never what counts. A take on any item, offered or browsed, is measured and credited by the rules that already own it (§2, §3, §3A, SM, H2). It adds no lock: anything the learner opens deliberately still opens (§15.2 exception E1; H2 §1.3 "manual choice is never limited").
+
+### 15.1 Terms
+
+| Term | Meaning |
+|---|---|
+| **Item** | Anything a selector can put in front of the learner: a drill level or option, a key-ladder rung in a key (a matrix cell), a path step (lesson, topic level, technique node, game step, lick step, transcription step, repertoire step, checkpoint), an Ear exercise (`topic:level`), a game at a Stage, a lick (in a key), an improvisation level, a tune, a chart, a vocal level, a coach start level |
+| **Node** | The item's id in the prerequisite graph (§15.3), course-free and key-free: `tech:<levelId>`, `tech:<levelId>#<option>`, `topic:<t>:<l>`, `lesson:<id>`, `game:<id>`, `game:<id>@<stage>`, `licks:<course>:<n>`, `lick:<id>`, `transcribe:<course>:<n>`, `rep:<course>:<id>`, `vocal:<ref>`, `improv:<id>`. The `tech:` / `topic:` / `lesson:` / `vocal:` / `game:` forms are the ones path.ts and pathPrereq.ts already use |
+| **Content tier** `tierOf(item)` | One function per item kind, no runtime guesswork: technique and other instrument levels → `contentTierOf(levelId, option?)` (SM §4.1); Ear exercises → `EAR_TIER` (§3.4); concept steps (lesson, topic in an instrument course) → the level the concept introduces (§5.0 step placement); vocal levels → SM §4.1 voice row; game Stages → `GAME_STAGE_TIER` (§15.5 step OG-2, an audited table with SM §4.1's basis rules); licks → `LICK_TIER` (same audit); tunes and charts → the repertoire tier (SM §7, "hardest ≈ ABRSM n" source); improvisation levels → SM §4.6 content tier. A missing value fails `offer-gate-tiers-complete` (§15.6) |
+| **Area** `areaOf(item)` | SM §3's primary axis of the item's family (after `LEVEL_HOME`); Ear exercises: the `EAR_TIER` area; concept steps: DA §3.6's charge table (the step's `LEVEL_HOME` axis); game Stages: `GAME_STEPS[game].skill` → its axis; licks: the course's Improvisation axis (By ear for a by-ear lick step); tunes and charts: Repertoire |
+| **Ceiling** `ceilingOf(learner, area)` | The highest content tier the gate offers in that area (§15.2 (a)) |
+| **Measured evidence** | `itemStatus(...) === 'closed'` (itemStatus.ts:17); a Path ✓ by the §5.1 sources (lesson pass, ✓ by evidence, test-out, §3A carry-over, a passed `pquick`), including "Known from your playing"; a step in `everTicked` (`ax:all:ticked:8:<k>`, §5.1). **Never:** self-report (`courseStart.report`), `placedTier`, a Placed step, `drillStart` start levels, `priorTier` (todayTech.ts:54), a tier alone, a game result, a level-test take, an Elo frontier (`passedBy`, path.ts:1290) |
+| **Selector** | A function that chooses items to put in front of the learner without the learner naming the item (§15.4). Rendering a list the learner browses is not selection (E1) |
+
+### 15.2 `canOffer(item, learner, ctx)`
+
+**The only function** that decides whether an item is offered, from any selection path. Module: **`src/engine/offer/gate.ts`** (new). Pure, synchronous, memoised per learner snapshot.
+
+```ts
+export type OfferMode = 'plan' | 'browse' | 'teacher' | 'test' | 'retained';
+export interface OfferCtx {
+  selector: SelectorId;          // the registry id (§15.4); required, also in production
+  mode: OfferMode;               // 'plan' for every app-chosen offer; the others are the exceptions below
+  course: CourseId;
+  day: string;                   // the learner's local day (rotation and retention)
+  assignmentId?: string;         // mode 'teacher' only: the assignment record that names the item
+}
+export type OfferItem =
+  | { kind: 'rung'; inst: LadderInst; fam: string; levelId: string; option?: number; specIdx?: number; root: number; group: 'major' | 'minor'; variant?: 'free' | 'timed' }
+  | { kind: 'level'; fam: string; levelId: string; option?: number; key?: number; variant?: 'free' | 'timed' }
+  | { kind: 'step'; stepId: string }                       // a path step by its catalogue id (tickKey-compatible)
+  | { kind: 'ear'; topic: string; level: number }
+  | { kind: 'game'; game: string; stage: number }           // Stage = game tier index + 1 (A-BADGES)
+  | { kind: 'lick'; id: string; key?: number }
+  | { kind: 'tune' | 'chart'; ref: string }
+  | { kind: 'vocal'; ref: number }
+  | { kind: 'improv'; levelId: string };
+export interface OfferLearner {                          // built once per render: offerLearner(progress, settings, course)
+  course: CourseId;
+  areas: Record<string, { level: number | null; placed: number | null; ceiling: number; status: AreaLevel['status'] }>;
+  items: Record<string, ItemState>;
+  ticked: ReadonlySet<string>;                           // Path ✓ (§5.1 sources) ∪ everTicked, as tick keys
+  available: (n: NodeId) => boolean;                     // §15.3 (d): hidden / left out / other course / unverified
+  memo: Map<string, boolean>;                            // replaces PrereqMemo (keyIndex.ts:734)
+}
+export interface OfferVerdict {
+  ok: boolean;                   // offer it (true also for an exception that waived a condition)
+  tier: number; ceiling: number;
+  beyond: boolean;               // tier > ceiling (the "beyond your level" label in E1–E3)
+  unmet: PrereqEdge[];           // edges not met (the "needs {X} first" hint in E1, the teacher tag in E2)
+  exception: 'browse' | 'teacher' | 'test' | 'retained' | null;
+  rank: OfferRank;               // §15.2 (c)
+}
+export function canOffer(item: OfferItem, learner: OfferLearner, ctx: OfferCtx): OfferVerdict;
+export function offerFilter<T>(xs: readonly T[], toItem: (x: T) => OfferItem, learner: OfferLearner, ctx: OfferCtx): T[];  // keeps ok, sorted by §15.2 (c)
+export function offerSpecs(level: LevelDef, base: Omit<Extract<OfferItem, { kind: 'rung' }>, 'option' | 'specIdx'>, learner: OfferLearner, ctx: OfferCtx): LevelDef | null; // narrows options (the rungReady shape)
+export function offerRank(item: OfferItem, learner: OfferLearner): OfferRank;
+```
+
+**`ok` in mode `'plan'` = (0) ∧ (a) ∧ (b).** The conditions:
+
+**(0) Availability (unchanged; owned elsewhere).** The node is available to this learner: in the course (`inCourse`), not hidden by `verifiedContent.ts`, not left out by mode or hardware (`eligible`, path.ts:925; DA §8; SM §4.4 `available`), in the style focus or core (SPEC-STYLE-FOCUS). The gate reads these through `learner.available` and adds nothing.
+
+**(a) Tier ceiling.** `tierOf(item) ≤ ceilingOf(learner, areaOf(item))`, where:
+
+| Area kind | `ceilingOf` |
+|---|---|
+| Instrument and voice areas | **H2 §1.3's entry ceiling** for the area: base = max(`placedTier`, `rankHW`); entry = the next non-empty tier above the base; + 2 once every available exercise at + 1 is passed, or by readiness entry (H2 §1.7a); never above the second non-empty tier above the base. Reference implementation: `entryCeiling` (src/engine/measure/sim/rank.ts:265), moved to `src/engine/measure/rank.ts` (SM §4.4). The H2 §1.7a opening rule applies: an area whose first non-empty tier is ≥ 2 above the learner's working edge has no offerable tier until it opens (its ceiling is −1). This is the "measured level + 1, or the placed tier" of the directive, with H2's + 2 opening and readiness entry. **The jazz early opening** (`jazzShift`, keyIndex.ts:553) is this same + 2 rule restricted to `jazz` rungs ≤ T5 and stays only as that: a jazz main style opens a `jazz` rung at most to the H2 ceiling, never past it |
+| Ear areas | §3.2's **working tier**. Exercises below it are offerable (review and the strengthen queue); the working tier's group (§3.4) counts as one tier. A **placed-only** area (§3.4): its `placedTier`, or its lowest content tier without a placement (its practice earns effort and ✓, §3.4). `material-top`: the area's level |
+| Repertoire | the course level (§2.3) + 1; with no course level, the course's lowest repertoire tier |
+| No area (a navigation item, a tool) | not an item; never asked |
+
+**Allowed exceptions to (a), each explicit and each labelled:**
+
+| # | Exception | `ctx.mode` | What it waives | What the learner sees |
+|---|---|---|---|---|
+| E1 | **A learner-chosen browse or free practice, opened deliberately**: a hub list, the key page's rung list, the Arcade's Stage picker (`tierAllowed`, gameTiers.ts:1168), the Repertoire library (`libraryFor`, repLibrary.ts:101), Study, the lick library, a search result, a "+ Add block" choice (`add`, workout2.ts:858), a deep link the learner tapped | `'browse'` | (a) and (b) | **"Beyond your level" / "מעבר לרמה שלכם"** on an item with `beyond`; **"Needs {item} first" / "קודם: {item}"** on an item with `unmet` (one line, the first unmet edge's source by name). Never a lock, never a confirm dialog |
+| E2 | **A teacher assignment** (an assignment record, TV §3.4; `teacherToday` / `withTeacher`, workout2.ts:746, :769) | `'teacher'` with `assignmentId` | (a) and (b) | The student sees the assignment as assigned. The **teacher** sees "beyond {name}'s level" and "needs {item} first" tags when assigning (§15.7 A-TV-OG) |
+| E3 | **The level test**, re-tests, the Ear level test, the path's test-out and the quick check of a Placed step: they must probe above | `'test'` | (a) and (b) | nothing new |
+| E4 | **Retained in rotation** (H2 §1.3: "items already in the rotation stay; entry falls only through the placement correction"): an item with its own `ItemState` learning or near that entered under an earlier, higher ceiling, and its due cold checks and FSRS reviews. Bounded: tier ≤ the area's base + 2 | `'retained'` | (a) only | nothing new |
+
+No other exception exists. A selector that needs one adds a row here first.
+
+**(b) Prerequisites.** Every edge into the item's node is met (§15.3). **Explicit edges** are met only by the source item's own measured evidence (§15.1), with the edge's key rule; **default-chain edges** are met by the source's evidence **or** by the area's measured level ≥ the source's tier ("level-covered": the area level is hardest-items-beaten, §1, so a learner holding Level L has beaten material at L). An edge whose every source is unavailable to this learner (§15.2 (0)) is void: it never blocks (path.ts rule 7's "a prerequisite no course of this player can offer never blocks", kept). **Within a tier, prerequisites order the items by difficulty**: two items at one tier with an edge between them are offered source first.
+
+**(c) Ordering.** Among the items `canOffer` allows, **easier first**: `offerRank(item) = [tier, depth, familyOrder, levelOrder, option]`, where `depth` is the item's longest chain of edges back to a root in its area (sources before targets inside a tier), `familyOrder` is SM §3's catalogue order of the family, `levelOrder` the level's position in its family (`ladderOrder`, path.ts:851, for path steps; `LevelDef.level` for drills), and `option` the option index. `offerFilter` returns items in `offerRank` order; **each selector keeps its own priority** (need, due, coverage, rotation, the week key) and uses `offerRank` (i) to choose **which new item to introduce first** (never a new item while a new item of a lower `offerRank` in the same area and slot is allowed and unintroduced) and (ii) to break ties. **Challenge rises without rank (§3.3, G5-ch):** inside the ceiling, an item already in progress keeps its own difficulty climb (the tempo ladder, the Ear Elo item difficulty, readiness entry to the next tier), and the ordering never sends a learner back to an easier item than the one they are working on; `offerRank` orders introductions, not the climb.
+
+**Rubato then tempo (an in-item edge).** For every item that rubato-then-tempo covers (memory rubato-then-tempo; the coach's free take, coach.ts:326 `skilledFree`, :354), the variant `timed` has an edge from the variant `free` of the same item, met by a recorded free take on the item (`skilledFree` evidence). The coach asks `canOffer({ …, variant: 'timed' })` before its first timed take (it passes `freeOk` today, coach.ts:342); a skilled-free start (`c.skilled`) is the measured evidence route, not an exception.
+
+**What a verdict is not.** `ok: false` in mode `'plan'` means "do not put it in front of the learner now". It never hides the item from browse (E1), never removes progress, never changes a status, and never writes anything.
+
+### 15.3 The prerequisite graph
+
+**One graph covers every family in every course.** Module: **`src/engine/offer/graph.ts`** (new) with its data in `src/engine/offer/edges/*.ts`. It replaces every prerequisite table in §15.3.2.
+
+```ts
+export type NodeId = string;
+export interface PrereqEdge {
+  to: NodeId;                          // the item that waits
+  from: NodeId[];                      // any one of these meets the edge (OR); several edges into one node are AND
+  kind: 'explicit' | 'default-chain' | 'variant';
+  keys?: 'same-or-transfer' | { any: number };  // keyed items: met in this key, or in CAD_TRANSFER_KEYS (2) other keys; or in n keys, any
+  pick?: SpecPattern;                  // narrows the source to some options (the cadence picks' `src` patterns)
+  appliesTo?: SpecPattern;             // narrows the target to some options (the Harris / HS per-option edges)
+  when?: 'area-level-null-or-0';       // a conditional edge (BEGINNER_PREREQ: holds only while the area is at Level 0 or has none)
+  source: EdgeSource;                  // where it came from (§15.3.2), for the guard and the "Why?" line
+  reason: string;                      // one line; shown in E1's "needs" hint as the source's name, never this text
+}
+export const PREREQ_EDGES: readonly PrereqEdge[];
+export const FAMILY_ORDER_MODE: Record<FamilyId | `topic:${string}` | `measured:${string}`, 'default-chain' | 'explicit'>;
+export function edgesInto(n: NodeId): readonly PrereqEdge[];
+export function edgeMet(e: PrereqEdge, learner: OfferLearner, key?: number): boolean;
+```
+
+#### 15.3.1 Rules
+
+- **AND of edges, OR inside an edge.** pathPrereq.ts lists (every listed prerequisite) become one edge each; `cadPrereqOf`'s returned array ("any one of which", keyIndex.ts:681) becomes one edge with several sources.
+- **Keys.** A keyed item (a rung in a key, a lick in a key) meets a keyed edge by `keys`: **`'same-or-transfer'`** (the default for keyed edges): the source is closed in this key, or in `CAD_TRANSFER_KEYS` = 2 other keys (keyIndex.ts:720, the cadence rule, AUDIT-KEY-SESSION-FLOW #5); **`{ any: 2 }`**: closed in 2 keys, any (the HS rule, `HS_PREREQ_KEYS`, keyIndex.ts:639). "Closed in a key" = every item of the source (its `pick`) closed there (`prereqEstablished`, keyIndex.ts:667, which becomes `edgeMet`'s keyed branch; its "approximation" TODO is closed by this definition).
+- **Default chain (one for every family without explicit edges).** A family, topic or measured-step series whose `FAMILY_ORDER_MODE` is `'default-chain'` gets, for each level l_i, an edge from **the nearest lower level l_j of the same family that is available to the learner and whose tier is ≥ tier(l_i) − 1** (level order: `ladderOrder` for ladder steps, the topic's level number for topics, `MEASURED_STEP_LEVELS` order for licks / transcription). So a chain never makes an easier item wait for a harder one, never skips an unavailable level (path.ts:1304's "a previous level left out of this path doesn't block"), and reaches at most one tier down, so a placed learner meets one lower item per family, not the whole family (owner question Q-OG-1). Default-chain edges are **level-covered** (§15.2 (b)).
+- **Explicit families.** A family whose level order is not its difficulty order (`NON_MONOTONE_FAMILIES`, path.ts:759: `g-ctx`, `k-montuno`, `k-indep`, …) or that carries explicit edges for some levels (`k-cadlib`, `g-cadlib`, `cadences`, `harris`, `k-sharm`, `g-harris`, `g-harm`, `g-jazz`) is `'explicit'`: every level either has an edge or is listed in `CHAIN_ROOTS` (an entry level with no prerequisite) with a reason. Explicit families may still use the default chain for some levels by listing them in `CHAIN_LEVELS`.
+- **The guard** (`offer-gate-family-coverage`, §15.6): every family in `families()` for every instrument (plan.ts:22), every topic with levels, every vocal program (`VOCAL_PROGRAMS`, path.ts:420), every game with Stages and every measured-step series has a `FAMILY_ORDER_MODE` entry; every `'explicit'` family's levels are each the target of an edge or in `CHAIN_ROOTS`; no cycle (a topological sort of `PREREQ_EDGES` plus the default chains succeeds); no edge points to a node that does not exist.
+- **Path-only layout rules are not gates.** `EARLY_PREREQ_BELOW` (path.ts:574, "waits a unit"), `MAX_NEW_CONCEPTS` (:576), `GAP_STEPS` (:481) and the bridge rule (`withBridges`, :589) are **unit layout** in `buildPath` and stay there. They decide where a step is drawn, never whether it is offered; they read the same graph.
+
+#### 15.3.2 Inventory: every prerequisite mechanism today, folded into the one graph
+
+| # | Mechanism (file:line) | What it does today | In the graph |
+|---|---|---|---|
+| 1 | `cadPrereqOf` (keyIndex.ts:684) + `cadPrereqMet` (:722), `CAD_TRANSFER_KEYS` (:720) | The harmony flow on piano (`k-cadlib-27` → `-28` → `-29` → every other `k-cadlib` rung; `cadences-2` after `cadences-1` or `k-cadlib-27`) and guitar (`g-cadlib-11` → `-12` → shells `g-jazz-1`, `g-cadlib-1…3` → `-13` → `g-cadlib-4…10`), per row (major / minor picks), met in this key or 2 other keys | `edges/harmonyFlow.ts`: explicit, `keys: 'same-or-transfer'`, the picks as `pick` patterns (their `src` strings, keyIndex.ts:688), `source: 'cad'`. Families `k-cadlib`, `g-cadlib`, `g-jazz`, `cadences` become `'explicit'` |
+| 2 | `harrisPrereqOf` (:626), `H_SCALE_OF` (:620) | Harris harmonisation options (`k-sharm-12/14/16/18` options 9–12, `k-sharm-35`; `g-harris-2`, `-7`; `g-harm-9`'s `hl-d24`) wait for their 6th-diminished scale, **in this key only** | `edges/harris.ts`: explicit, `appliesTo` the option, `keys: 'same-or-transfer'` (**one key rule**: this key or 2 others; the old this-key-only rule was the "approximation", keyIndex.ts:656–666), `source: 'harris'` |
+| 3 | `hsPrereqOf` (:640), `hsPrereqMet` (:650), `HS_PREREQ_KEYS` (:639) | SPEC-SCALE-SWITCHING §2.1: `harris-27` (its dominant options after `harris-16`; its m6 twin also after `harris-18`), `harris-28` after `harris-27`'s `h16-chains`, `harris-29` after `harris-28` and `harris-25`, each in ≥ 2 keys, any | `edges/harris.ts`: explicit, `keys: { any: 2 }`, `source: 'hs'` |
+| 4 | `rungReady` (:750), 0.150.4 | Applies 1–3 for `keyLadderPicks` (:883) and `keyMatrix` (keyMatrix.ts:181) | **Becomes one caller of the gate** (§15.5): its body is `offerSpecs(b.lvl, …, ctx)`; the name may stay as a thin wrapper until OG-3 deletes it |
+| 5 | `openKeyRungs` `opensAt` (keyIndex.ts:586): `r.min`, `openUntil` (topLadder.ts:453), `jazzShift` (keyIndex.ts:553) | The tier gate of every key rung, on **one** tier for all areas (`matrixTierOf`, todayTech.ts:43, which reads the core scale families only) | (a) per area. `r.min` is the rung's `contentTierOf` (SM §4.1 step 2); `openUntil` stays as a **retirement** (a rung that closes above a tier: availability, (0)); `jazzShift` is H2's + 2 (§15.2 (a)). `matrixTierOf` stops being a ceiling (it stays only where a tempo tolerance needs it) |
+| 6 | Tier constants: `LATER_MINS` (topLadder.ts:446), `AEOLIAN_FROM_TIER` / `MELODIC_FROM_TIER` / `MODES_FROM_TIER` (keyIndex.ts:362–369), `MINOR_FROM_TIER` (keyMatrix.ts:45), `CROSS_RHYTHM_FROM_TIER` (crossRhythm.ts:13, `canTrip` keyCoach.ts:698) | Open later rungs, the minor rows and the cross-rhythm variant from a tier | Content tiers of those rungs / variants in `TIER_OVERRIDE` (SM §4.1), read by (a). The variant `crossTrip` becomes an item variant with its tier |
+| 7 | `styleRungTier` (keyIndex.ts:326), read by `styleRungs` (:341) and `drumStyleBlock` `candidates` (drumStyleBlock.ts:43–48) | Opens style rungs and drum styled grooves by a tier derived from the level number | **Violates SM §4.1** ("`styleRungTier` never sets a content tier"). Replaced by `contentTierOf` through (a); `styleRungTier` may only break ties of equal content tier |
+| 8 | `STEP_PREREQ` = `OWN_STEP_PREREQ` (path.ts:486) ∪ `FLOW_PREREQ` (pathPrereq.ts:166: `EAR`, `JAZZ`, `INSTRUMENTS`, `VOICE_DRUMS`, `THEORY`) | Path step waits (concept before use) | `edges/flow.ts`: explicit, one edge per listed prerequisite, `source: 'flow'`. Read by the path through the gate, not directly |
+| 9 | `BEGINNER_PREREQ` (path.ts:524) | `lesson:degrees-135` after `lesson:basics-pitch` while the frontier < 900 | explicit with `when: 'area-level-null-or-0'` (the Elo frontier is replaced by the area level), `source: 'beginner'` |
+| 10 | `GAME_PREREQ` = `OWN_GAME_PREREQ` (path.ts:532) ∪ `FLOW_GAME_PREREQ` (pathPrereq.ts:203); `minDiff` in `GAME_STEPS` (path.ts:1820) | A game waits for the step that teaches its concept; `minDiff` keeps some games out of early units | Edges into `game:<id>` (Stage 1), `source: 'game'`. `minDiff` (an Elo number) becomes the game's Stage 1 entry in `GAME_STAGE_TIER`, read by (a) |
+| 11 | `minTier` (gameTiers.ts:88, :1163), `tierInfo` open Stage from the game Elo (:1156), `tierAllowed` (:1168) | The Stage a game opens at and how far up the learner may pick | Stages are nodes `game:<id>@<n>` in a default chain; `tierInfo`'s Elo-based open Stage stays the **within-ceiling** challenge (§15.2 (c), H10), clamped by (a) through `GAME_STAGE_TIER`; the picker (`tierAllowed`) is E1 |
+| 12 | `REP_STEP_PREREQ` (path.ts:560) = `REP_PREREQ` (pathPrereq.ts:244) + each tune's own topic levels (`repRefs`) | Repertoire steps wait for their concept | `edges/repertoire.ts`, explicit, `source: 'rep'` |
+| 13 | `LADDER_AFTER` (path.ts:479) = `tech:scales-1` ← `tech:k-first-3` + `LADDER_WAITS` (pathPrereq.ts:172) | Ladder levels wait for another family's level | `edges/ladderWaits.ts`, explicit, `source: 'ladder-wait'`; **now also in the key matrix and every drill selector**, not only on the path |
+| 14 | `ladderPrev` (path.ts:1348), `prevLevel` (:1279), `measuredPrev` (:621) | The previous level of a family, of a topic, of a measured series, on the path | The **default chain** (§15.3.1), everywhere, not only on the path |
+| 15 | `passedBy` (path.ts:1290) | A prerequisite the Elo window passed by no longer blocks | **Retired as a prerequisite route** (not measured evidence of the item). Replaced by "level-covered" for default-chain edges and by "Known from your playing" (§3A.3 `knows`, §5.1), which is ✓ |
+| 16 | `PREREQ` (intake.ts:97) | Mini-lesson waits (`sing-home-five` ← `degrees-135`, …) | `edges/lessons.ts`, explicit, nodes `lesson:<id>`, `source: 'lesson'` |
+| 17 | `SUB_PREREQ` (scheduler.ts:30), read by `subPriorities` (:96) and `buildPath`'s `baseOk` (path.ts:1312) | Sub-skill waits (`transpose/pitch` ← `degrees/diatonic`, …) | `edges/subskills.ts`: each sub edge is expanded to edges between the first topic level of each sub's topics (`exerciseFor`, scheduler.ts:124), `source: 'sub'`; the sub-level form retires with the legacy workout (`planWorkout`, workout.ts:69) |
+| 18 | SM `opens-later` (SM §4.5: Chord-melody opens at Harmony & voicings T4) and H2 §1.7a's area opening rule | Areas far above the learner stay closed | (a): `ceilingOf` returns −1 for such an area; one rule, no separate check |
+| 19 | Placed steps skipped by `nextStep` / `nextForBlock` (§5.1; workout2.ts:946) and `placedIds` in `taken` (path.ts:1249) | A placed step counts as taken for layout | Layout keeps it. **For the gate a Placed step is not evidence**: a successor whose explicit edge points to a Placed step is served only after that step's quick check passes (`pquick`, §5.1) or the step closes; `nextStep` then serves the **quick check of the blocking Placed step** first. A default-chain edge to it is met when the area level covers its tier |
+| 20 | `keyCoach` stages (A-3 … A-8, B-3 … B-HT … B-6; `stagePassed`, stages.ts:280; AUDIT-KEY-SESSION-FLOW #1–#3), vocal stage gates inside a vocal level, Encore tempo rungs inside a lick (`phraseRungs`, encore/phrase.ts:254), `melodyPuzzle.nextLevel` (:266), `playbackLevelAt` (instGames.ts:582) | Steps **inside one item** | **Not offer gates** (no new exercise is offered); they stay with their owners (KEY-SESSION-2, PHRASE-STUDIO, the game). Exception: a tier-gated variant (row 6's cross-rhythm) reads (a) |
+| 21 | Free take before timed takes (0.150.4, rubato-then-tempo; coach.ts:342 `freeOk`, :326 `skilledFree`) | A new item starts untimed | The `variant` edge (§15.2) |
+| 22 | `JAZZ_OPEN_AT` / `jazzStartWhy` (jazzFold.ts:30, :55), `isJazzStep` in `eligible` (path.ts:938) | Jazz content only with the jazz pack | Availability (0), unchanged |
+
+**Musical edges the owner named, as data (verified: owner directive 2026-11-29 / 2026-11-30, AUDIT-KEY-SESSION-FLOW #5):**
+- **Plain ii–V–I → inversions → voicings → substitutions and borrowed chords.** Rows 1 and 8 already hold it for `k-cadlib` and the Ear jazz topics (`topic:jazz-chains:1` ← `topic:jazz-changes:2`; `topic:reharm-spot:1` ← `topic:jazz-changes:2`; `topic:borrowed-ext:1` ← `topic:progressions:3`, `topic:seventh-chords:1`). **New:** every substitution or borrowed-chord **drill** level (tritone substitution, backdoor, modal interchange; `k-reharm-*`, `k-cadlib` levels whose chart is a substitution, `g-cadlib` / `b-cadlib` substitution options) gets an edge from its instrument's plain-ii–V–I-in-7ths node (`k-cadlib-28`, `g-cadlib-12`) in the same row, `keys: 'same-or-transfer'`. The content audit (§15.5 OG-1) lists each level it tags.
+- **Scales → arpeggios of the same kind.** An arpeggio level gets an edge from the scale level of the same chord-scale kind (major, natural / harmonic / melodic minor, dominant, the 6th-diminished kinds) on the same instrument, `keys: 'same-or-transfer'`. The audit pairs them (`scales` ↔ `arpeggios`, `g-scales` ↔ `g-arps`, `b-scale` ↔ `b-chord`). The key rule is owner question Q-OG-3.
+- **Triads → 7ths → extensions.** Every 7th-chord level (arpeggio, voicing, Ear topic) gets an edge from the triad level of its family's kind; every extension level (9ths, 11ths, 13ths, upper structures) from the 7th level. Existing instances: `topic:seventh-chords:1` ← `topic:triads:1`, `topic:extensions:1` ← `topic:seventh-chords:1`, `tech:voicings-2` ← `tech:arpeggios-7`, `topic:polychords:1` ← `topic:extensions:2`.
+- **Rubato → tempo.** The `variant` edge (§15.2).
+
+**Musical edges that are not clearly standard: owner questions, not built (only verified theory):** Q-OG-3 (scale → arpeggio: same key, or any two keys) and Q-OG-4 (modes from the parent major scale; melodic minor after harmonic minor; the blues scale before blues licks) in §14.2.
+
+### 15.4 The selector registry
+
+**Module:** `src/engine/offer/registry.ts` (new): `export const SELECTORS: readonly SelectorDef[]`, with `SelectorDef = { id: SelectorId; file: string; fn: string; picks: OfferItem['kind'][]; probe: (l: GenLearner) => OfferItem[] }`. `probe` runs the selector on a generated learner and returns what it would offer, as items (§15.6). **Every selector below calls `canOffer` (through `offerFilter` / `offerSpecs`) before it returns, with its own `ctx.selector` id.** The sites were found by grepping src/ on HEAD `d64a34ad` for catalogue readers (`families(`, `familyById`, `stepCatalogue`, `TOPICS`, `GAME_STEPS`, `REPERTOIRE`, `IMPROV_LEVELS`, `lickPool`, `libraryFor`, `ladderRungs`, `laterRungs`, `topRungs`, `openKeyRungs`) and for functions that return drills, levels, cells, steps, blocks, licks, lessons or game Stages.
+
+| Id | Selector (file:line) | Called from (file:line) | Picks | Gate status today → required |
+|---|---|---|---|---|
+| `key.open` | `openKeyRungs` (drills/keyIndex.ts:556) | `keyLadderPicks` :871, `matrixShape` keyMatrix.ts:129, `keyWeekCoverage` :796, `keyCeilings` :835 | rungs in a key | tier only, one tier for all areas → (a) per area; becomes the **shape** (availability + tiers), the gate runs on its output |
+| `key.session` | `keyLadderPicks` (keyIndex.ts:869) → `keyLadder` :852, `keySessionLadder` (drills/stages.ts:454) | App.tsx:3571; Drills.tsx:570, :866; PracticeKeys.tsx:367 | rungs, warm-up | (b) partial via `rungReady` (:883) → `offerSpecs` |
+| `key.matrix` | `keyMatrix` (drills/keyMatrix.ts:171) | todayTech.ts:121, :224, :250; Drills.tsx:518; App.tsx:1585, :1590 | matrix cells | (b) partial via `rungReady` (:181, 0.150.4) → `offerSpecs`; (a) per area |
+| `today.tech` | `todayTechPlan` (drills/todayPlan.ts:93) with `dueClosed` :85, `pickStyleCells` :47; `todayTech` (ui/todayTech.ts:218); `thawPlan` (todayPlan.ts:215) | App Today; todayTech.ts:234 | plan cells | inherits `key.matrix` → asserts its own output (`assertOffered`); a frozen plan (`thawPlan`) re-checks every kept cell on thaw (E4 for cells already started) |
+| `today.week` | `pickWeekKey` (keyIndex.ts:202), `keptWeekKey` (todayTech.ts:64), `weekKeyFromMatrix` (todayPlan.ts:139) | Drills.tsx:921 | a key | keys only; must choose among keys whose cells pass the gate |
+| `key.tab` | `keySession` (keyIndex.ts:175), `tabDrills` (:159) | PracticeKeys.tsx:306 | drills of a facet tab | none → `offerFilter` |
+| `coach.start` | `coachStart` (drills/coach.ts:266), the probe (`PROBE_TAKES`, :150) | Drills.tsx:1599, :1613, :2630 | a family's start level | none (the probe climbs up to 4 steps) → the probe's top step ≤ ceiling; the start level passes the gate |
+| `coach.next` | `coachAfter` (coach.ts:437), `coachTake` (:342) → `ksStart` / `ksAfter` (drills/keyCoach.ts:585, :814) | Drills run | the next level in a family; timed vs free | none → the next level passes the gate; `timed` asks the variant edge |
+| `drills.hub` | `currentLevel` (drills/plan.ts:227), `activeFamilies` :234, `candidates` :250, `todayDrills` :260, `planWithFocus` :275 | Drills.tsx:1114, :1334; channelPlan.ts:280 | a family's current level, today's drills | none → `offerFilter` (a family whose current level fails waits; the hub list itself is E1) |
+| `drills.inKey` | `skillDrillsInKey` (plan.ts:368) | App.tsx:3938, :4790; Drills.tsx:1298 | drills of a family in a key | none → `offerFilter` |
+| `drills.techQueue` | `techQueue` (ladderFacts.ts:195) | App.tsx:2035; repertoireDrills.ts:70 | keys of one level | keys only (the level was chosen upstream, already gated); registered so the assertion covers it |
+| `dose.sight` | `sightDrill` (channelPlan.ts:277), `sightCheckDrill` :313, `sightForToday` :328 | Drills.tsx:476 | a sight-reading drill | none → gate (DA §7 sight dose) |
+| `dose.ear` | `earCheckDrill` (channelPlan.ts:304) | Drills.tsx:3282 | a by-ear drill | none → gate |
+| `dose.drumStyle` | `drumStyleBlock` (drills/drumStyleBlock.ts:66) | App.tsx:3690 | styled grooves | `styleRungTier` (row 7) → gate |
+| `workout.suggest` | `suggestWorkout` (workout2.ts:226), `targetFocusBlocks` :639, `focusBlocks` :923, `preset` :871 | App.tsx:3042, :3367, :3368 | blocks and their targets | none → every block target that names an item passes the gate; DA's planner replaces it (`da.*`) |
+| `workout.game` | `workoutGame` (workout2.ts:150) | workout2.ts:404, :460 | a game | rotation by day, no gate → gate (Stage from `tierInfo` clamped by (a); `GAME_PREREQ`) |
+| `workout.improvLevel` | `improvLevelToday` (workout2.ts:723) over `IMPROV_LEVELS` (charts.ts) | App.tsx:4936 | an improvisation level | none → gate |
+| `path.build` | `buildPath` (path.ts:1189) with `prereqOk` :1320, `baseOk` :1297, `waitsFor` :1274, `pullPrereq`, `nextLevel` :1358 | Path.tsx:212 and every `PathView` | unit layout | its own tables (rows 8–17) → **layout reads the graph** (§15.3.1); layout is not an offer |
+| `path.next` | `nextIds` (path.ts:1993), `nextForBlock` (workout2.ts:946), `pendingChecks` (path.ts:1966) | Path.tsx:377; App.tsx:1997, :3504 | the next step | skips Placed, follows layout → **gate**: the next step passes `canOffer`, else the quick check of its blocking Placed step (§15.3.2 row 19), else the next allowed step |
+| `path.game` | `gameForArea` (path.ts:1894) | path.ts:1683–1689 | a unit game | `ready` callback + `minDiff` → gate |
+| `path.probe` | `pickProbes` (courseStart.ts:235) | course start | steps to probe | E3 (`'test'`) |
+| `path.testOut` | `testOutSession` (path.ts:2038), `checkpointSession` (:2010) | Path | test-out / checkpoint items | E3 |
+| `strengthen` | `strengthenDrills` (pathMastery.ts:214), `strengthenStep` (:229) | App.tsx:3500, :3567, :3680 | review drills, a step | closed or stale steps only → E4 (`'retained'`) for items in progress; new keys of a closed level pass (a) by construction |
+| `review.lesson` | `reviewLesson` (adaptive.ts:274) | App.tsx:1476, :1480 | review questions | items already answered → E4 |
+| `review.dueClosed` | `dueClosed` (todayPlan.ts:85), `cellDue` (keyMatrix.ts:158) | `todayTechPlan` :99 | closed cells due | E4 |
+| `legacy.workout` | `planWorkout` (workout.ts:69), `weakestSkills` :45, `recommendFor` (recommend.ts:47), `subPriorities` / `exerciseFor` (scheduler.ts:87, :124) | Extras.tsx:56; App.tsx:1673, :3455, :4672; SkillMap.tsx:202 | lessons, topics | Elo windows + `SUB_PREREQ` → gate (or retire with SM's "Recommended next" → DA `lag`, §13 A-DA v12) |
+| `games.arcade` | `tierInfo` (gameTiers.ts:1156) | Arcade.tsx:911 | a game's open Stage | Elo → the Arcade's suggested Stage passes the gate; the picker is E1 |
+| `licks.today` | `todaysLick` (vocab.ts:192), `lickPool` (:56), `vocabPool` (:65) | App.tsx:2158; keyIndex.ts:602 (block G) | a lick of the day; block G licks in every key | none (block G: every lick of the pool, `min: 0`) → gate (`LICK_TIER`, the lick step edges); the learner's own captured phrases: Q-OG-5 |
+| `licks.due` | `duePhrases` (encore/connect.ts:132), `nextLickKey` (licks.ts:614), `reviewKey` (licks.ts:721), `nextKey` (encore/phrase.ts:566) | Encore.tsx:210, :1446; EncoreToday.tsx:23 | due phrases, a key | E4 for phrases in progress; a new phrase passes the gate |
+| `encore.featured` | `pickFeatured` (encore/community.ts:442) | cloud/challengesMock.ts:242 | a featured challenge | none → gate (the challenge's lick tier) |
+| `repertoire.due` | `repDueKey` (repLibrary.ts:345); `tuneLadderStatus` (tuneLadder.ts:88) | Repertoire, Today | a due piece; a tune step | none → E4 for pieces in progress; a new tune passes the gate. `libraryFor` (repLibrary.ts:101, Repertoire.tsx:112) is E1 |
+| `teacher.today` | `teacherToday` / `withTeacher` (workout2.ts:746, :769) | App.tsx:2995, :3049 | assigned items | E2 |
+| `teacher.suggest` | `focusSuggestions` (cloud/teacher.ts:183); TV §3.3's prefilled assign cards (`engine/teacherInsights.ts`, to build) | App.tsx:1074 | suggested items for a student | none → mode `'plan'` for the student (§15.7 A-TV-OG) |
+| `ai.tilt` | `proposeTilt` (aiTilt.ts:88), `tasterNudge` (:145) | CoachTilt.tsx:32–33 | an area share; a style taster | shares are not items; a taster that opens an item passes the gate |
+| `ai.coach` | the AI card / weekly answers (supabase/functions/toneturn-ai) | cloud/ai.ts | free text | the model never links an item; any action button the client attaches to an AI card resolves through `canOffer` (`'plan'`) |
+| `rotation.scale` | `pickScale` (rotation.ts:351) | rotation.ts:394 | a scale per chord inside an exercise | in-item content by `tier` → its `tier` argument is the area's ceiling, never a higher value |
+| `improv.challenge` | `stepChallenge` (improvCoach.ts:22) | ImprovStudio | an improvisation challenge step | in-item; registered for the assertion only |
+| `da.concept` | DA §3.6 concept line (to build in `shapeSegments`) | Today | a concept step | `STEP_PREREQ` / `FLOW_PREREQ` / `LADDER_AFTER` / `BEGINNER_PREREQ` directly (DA §3.6) → the gate |
+| `da.earPath` | DA §3.6 Ear segments' new-item slot (`nextForBlock`) | Today | Ear path steps | via `path.next` |
+| `da.coverage` | A-DA-COV picks (§3.2, §14.1) | Ear sessions | Ear exercises of the working tier | already limited to the working tier → also the gate ((b) for each exercise) |
+| `da.dose` | DA's family dose, Touch dose, Time carrier, sight and ear doses, H block (SM §6.2), rotation slot, the Q17 placed-tier cells, the check pass | Today | drills, cells | → the gate; due checks and Q17 cells are E4 |
+| `level.test` | `nextStep` (drills/levelTest.ts:728), the Ear level test (SPEC-PLACEMENT) | level test | steps above | E3 |
+
+**Not selectors (exempt, listed in `OFFER_EXEMPT` with a reason id):** catalogue builders (`stepCatalogue`, `families`, `topRungs`, `ladderRungs`, `laterRungs`, `styleRungs` as data), renderers that list what the learner browses (E1 at the call site), generators inside one item (`playbackItem`, `voicingItem`, `walkChart`, `sightMelody`, `harmPlan`, …), `piece/coach.ts` `nextTask` (:282, a step inside a piece the learner chose), level-test search internals, `measure/sim/**`, tests.
+
+**Guard `offer-gate-registry` (CI):**
+1. **Static scan** (`tests/guards/offerGate.test.ts`, on `tests/guards/ast.ts`, §9): list every exported function in `src/engine/**`, `src/ui/*.ts` and `src/cloud/*.ts` whose body calls a **catalogue accessor** (the list above, plus `CAT`, `GCAT`, `EAR_TIER`, `LICK_LIBRARY`, `lineLicks`, `VOCAL_PROGRAMS`) or a **registered selector**. Each must be in `SELECTORS` or in `OFFER_EXEMPT`, and each entry of both lists must exist (closed in both directions, like G8-m's writer registry). Each `SELECTORS` function's body (or the registered helper it delegates to, one level deep) must contain a call to `canOffer`, `offerFilter` or `offerSpecs` from `offer/gate.ts`, or be marked `inherits: <id>` with its upstream selector named (e.g. `today.tech` inherits `key.matrix`). A function reading `items` and returning an offerable type that is in neither list fails.
+2. **Runtime assertion** (dev and tests only; tree-shaken in production): every selector returns through `assertOffered(selectorId, out, toItem, learner)`. `canOffer` stamps each verdict in the learner snapshot's memo (`<selector>|<nodeKey>|<mode>`); `assertOffered` throws in dev and fails the test when an output item has no stamp in that snapshot, or has `ok: false`, or carries an exception its `SelectorDef` does not allow (`allowed: OfferMode[]`). In production the stamps are not written and `assertOffered` returns `out` unchanged.
+3. **Fixtures:** a fake selector that reads `families()` and returns drills without the gate fails step 1; one that calls the gate but returns a filtered-out item fails step 2; a selector removed from the code but left in `SELECTORS` fails step 1.
+
+### 15.5 Migration from today's scattered gates
+
+| Phase | Content | Guards |
+|---|---|---|
+| **OG-0** | `offer/gate.ts`, `offer/graph.ts`, `offer/registry.ts`, `edges/*.ts` holding rows 1–3, 8–17 of §15.3.2 verbatim (no behaviour change); `canOffer` with (0) and (b) only; (a) returns `ok` until OG-2 | `offer-gate-graph-parity`: for every node the old tables name, `edgesInto` reproduces them (each source, each pick, each key rule); `offer-gate-family-coverage` in report mode |
+| **OG-1** | **Callers switch:** `rungReady` → `offerSpecs` (keyIndex.ts:750; callers keyLadderPicks :883, keyMatrix.ts:181); `buildPath`'s `stepPrereqs` / `baseOk` / `prereqIdsOf` (path.ts:1265–1325) read `edgesInto`; `subPriorities` reads the graph; every §15.4 selector wraps its output in `offerFilter` + `assertOffered`. `passedBy` stops satisfying prerequisites (row 15). The default chain switches on everywhere (row 14). The content audit tags the substitution, scale → arpeggio and triad → 7th → extension edges (§15.3.2) and fills `FAMILY_ORDER_MODE`, `CHAIN_ROOTS` | `offer-gate-registry` fail mode; `offer-gate-family-coverage` fail mode; `keySessionFlow.test.ts` unchanged and green |
+| **OG-2** | (a) switches on. Instrument and voice ceilings from `areaLevels()` + `entryCeiling` once PM phase 1 / SM Stage A land; **until then the interim ceiling** is today's single tier per instrument (`matrixTierOf`, todayTech.ts:43, + `jazzShift`) for key rungs and no ceiling elsewhere, so OG-0/OG-1 ship now. Ear ceilings from §3.2's working tier once phase E lands. `GAME_STAGE_TIER` and `LICK_TIER` audited (SM §4.1 basis rules: `syllabus:` / `anchor:` / `owner:`, reviewer, date). `styleRungTier` stops setting tiers (row 7). `openKeyRungs` takes `ceilingOf` per area instead of one `tier`; `matrixShape`'s cache key carries the ceiling vector | `offer-gate-tiers-complete`; `offer-gate-property` (§15.6) fail mode |
+| **OG-3** | Delete `cadPrereqOf`, `cadPrereqMet`, `harrisPrereqOf`, `hsPrereqOf`, `hsPrereqMet`, `prereqEstablished`, `rungReady`, `H_SCALE_OF`, `PrereqMemo` (keyIndex.ts:619–761); `FLOW_PREREQ`, `LADDER_WAITS`, `FLOW_GAME_PREREQ`, `REP_PREREQ` leave pathPrereq.ts (the file becomes `edges/flow.ts`); `OWN_STEP_PREREQ`, `BEGINNER_PREREQ`, `OWN_GAME_PREREQ`, `LADDER_AFTER`, `STEP_PREREQ`, `GAME_PREREQ`, `REP_STEP_PREREQ` leave path.ts (readers go through `edgesInto`); `SUB_PREREQ` and `PREREQ` (intake.ts:97) move to `edges/` | G1-p (§15.6): no import of those names outside `src/engine/offer/` |
+
+**The 0.150.4 patch, mapped.** `rungReady` (keyIndex.ts:750) is a correct but partial gate in the wrong place: it joined the two key selectors and left every other selector ungated. Under §15 it is **one caller of the gate**: OG-1 replaces its body with `offerSpecs(b.lvl, { kind: 'rung', inst, fam: b.rung.fam, levelId: b.rung.id, root, group }, learner, { selector: 'key.matrix' | 'key.session', mode: 'plan', … })`, and OG-3 deletes the name. Its fixture, "fresh, any key, T2–T8: the only cadence rung the session can serve is ii–V–I in root-position triads" (keySessionFlow.test.ts), runs over **every** selector in `offer-gate-property` (`og-cadlib-first`, §15.6).
+
+**Behaviour changes, stated (no users, memory no-active-users):**
+- A Harmony, Comping or other non-technique rung no longer opens on the technique tier; it opens on its own area's ceiling (a strong scale player with no Harmony evidence starts Harmony at its first tier, as H2 §1.3 already specifies).
+- A placed learner confirms a Placed prerequisite step with its quick check before its successor is served (row 19).
+- Harris option prerequisites accept the two-other-keys transfer (row 2).
+- The legacy Elo `passedBy` no longer opens a step (row 15).
+
+### 15.6 Tests
+
+| Guard | Check |
+|---|---|
+| **`offer-gate-property`** | The property test below |
+| **`og-cadlib-first`** | On every selector that can return a `k-cadlib` / `g-cadlib` rung, for any key, tier T2–T8 and a learner with no closed cadence item: the only cadence rung offered is the flow's entry (`k-cadlib-27`, `g-cadlib-11`; `cadences-1` at T0–T1). **The 0.150.4 trigger:** `k-cadlib-3` is never offered by `key.matrix`, `today.tech` or `key.session` before `k-cadlib-29` is closed in that key or in 2 other keys |
+| **`og-level2-never-t8`** | For each course and area, a learner at Level 2 with no placement: no selector in mode `'plan'` returns an item of tier > 3 (the + 1 entry; + 2 only after every available exercise at T3 is passed) |
+| **`offer-gate-registry`** | §15.4 |
+| **`offer-gate-family-coverage`** | §15.3.1 |
+| **`offer-gate-graph-parity`** | §15.5 OG-0 (removed at OG-3) |
+| **`offer-gate-tiers-complete`** | every offerable item of every course has a `tierOf` and an `areaOf` (SM-MAP-3's rule extended to game Stages, licks, tunes, vocal levels) |
+| **`offer-gate-exceptions`** | E1–E4 only; a `'browse'` verdict with `beyond` renders the label; a `'teacher'` call without `assignmentId` throws; `'retained'` never returns an item above base + 2 |
+| **G1-p** | after OG-3, the deleted prerequisite names are imported nowhere outside `src/engine/offer/` |
+
+**The property test `offer-gate-property`** (`tests/offerGateProperty.test.ts`; generator in `tests/gen/learner.ts`):
+
+- **Generated learners**, one cell per (course, area, L, placement):
+  - **courses:** keys, guitar, bass, drums, voice, ear;
+  - **areas:** every v7 axis of the course (SM §2; Ear's 5 plus Improvisation);
+  - **L:** null, 0 … top (voice to 7) for the **target area**; every other area of the course at L + δ, δ uniform in {−2 … +2}, clipped, so cross-area mixes occur;
+  - **placement:** none, p = L, L + 1, L + 2 (clipped), and p = L − 1 (a lower re-test, E4 retention);
+  - **history (random, seeded):** for every item of the course, by its tier t against L: t ≤ L closed with probability 0.7, learning 0.2, untouched 0.1; t = L + 1 closed 0.15, learning 0.35; t ≥ L + 2 learning 0.05, closed 0.02 (manual practice above the ceiling via E1); keyed items closed in a random key set of size 0, 1, 2, 3 or 12; every prerequisite edge met or not independently (p 0.5), including the transfer cases (closed in this key only; in exactly 1 other key; in 2 other keys); Path facts: ✓ on a random subset of steps whose prerequisites hold, Placed steps from p, `everTicked` ⊇ ✓, a `pquick` pass on half the Placed steps; Ear: `EarTrial` records drawn so that the working tier is open / ready / unready, and the placed-only case;
+  - **settings:** jazz main style on / off, a random style focus (main + up to 2), MIDI / mic / no mic, leave-out of singing, classical emphasis, the day index 0–364 (rotations and the week key), minutes 10 / 20 / 30.
+- **Run every selector** in `SELECTORS` through its `probe` (mode `'plan'`, plus its allowed exception modes) and assert, for every returned item:
+  1. **tier:** `tierOf(item) ≤ ceilingOf(learner, areaOf(item))`, unless the verdict's exception is E2 / E3 (the selector allows it) or E4 with tier ≤ base + 2;
+  2. **prerequisites:** every edge into the item's node is met for this learner, unless E2 / E3;
+  3. **ordering:** the returned new (never-played) items of one area and slot are in non-decreasing `offerRank`, and no allowed new item of lower `offerRank` in that area and slot was skipped;
+  4. **stamps:** `assertOffered` passes (every item went through `canOffer`).
+- **Sizes and CI budget:** PR CI runs **2 learners per cell** (about 41 areas × 9–10 values of L × 5 placements ≈ 2 000 cells ≈ 4 000 learners, × the 42 registered selectors) within **≤ 90 s** wall time on the CI runner with vitest's workers (a per-selector median ≤ 0.5 ms with the snapshot memo and `matrixShape`'s cache; the test fails if the suite passes 120 s, so a slow selector is caught). **Nightly:** 25 learners per cell (≈ 50 000), ≤ 25 min. Seeds are fixed (`seed = fnv1a(course|area|L|p|i)`); a failure prints the seed, the selector, the item and the unmet edge or the ceiling, and a shrunk learner (fewest closed items that still fail).
+- **Fixed fixtures beside it:** `og-cadlib-first`, `og-level2-never-t8`, a Melody Level 6 Ear learner whose picks come from L8's group and never T7 (§3.4), Ear Improvisation (placed-only) offered nothing above its placed tier, a Chord-melody learner at Harmony & voicings T3 offered no Chord-melody item (row 18), a lower re-test learner keeping a T5 item in rotation (E4) but offered no new T5 item.
+
+### 15.7 Amendment blocks (selection only; each spec points to §15)
+
+**A-DA-OG (SPEC-DAILY-ALLOCATION v16.5).**
+- **Every DA pick passes `canOffer`** (mode `'plan'`, selectors `da.concept`, `da.earPath`, `da.coverage`, `da.dose`): the concept line, the Ear segments' path steps, the A-DA-COV coverage picks, the family dose, the Touch dose, the Time carrier, the sight and ear doses, the H block picks, the rotation slot and the `game` block's game and Stage. DA §3.6's "Ready" condition "its prerequisites are met (`STEP_PREREQ` / `FLOW_PREREQ` / `LADDER_AFTER` / `BEGINNER_PREREQ`)" reads **"`canOffer(step).ok`"**.
+- **Coverage picks are already limited to the working tier** (A-DA-COV, §3.2); under §15 the working tier is their ceiling, and each picked exercise also needs its prerequisites ((b)). An eligible exercise of the working tier whose prerequisite is unmet is skipped by the coverage pick and served after its prerequisite; **§3.2 condition 1 still requires it for readiness**, so DA serves the prerequisite first (its source node, by the same least-covered order). Harness note: `gate17.py`'s coverage cells assume no prerequisite inside E(t); the Ear tiers' internal edges (§3.4 tables against `FLOW_PREREQ`) are listed by the OG-1 audit, and a cell with one internal edge is added to the §3.3 matrix before phase E ships.
+- **Due checks, FSRS reviews, the check pass and the Q17 placed-tier cells** are E4 (`'retained'`): they measure items already entered and are never blocked by (a) or (b).
+- DA's H block pick rule (SM §6.2 "lowest unpassed `contentTierOf` within entry") is §15.2 (a) + (c); DA restates nothing.
+
+**A-TV-OG (SPEC-TEACHER-VIEW v32.4).**
+- **A teacher assignment is exception E2**: whatever the teacher assigns is served (TV §3.4), above the ceiling or before a prerequisite. When the teacher picks an item for a student, the assign card shows **"Beyond {name}'s level"** / **"מעבר לרמה של {name}"** when `beyond`, and **"Needs {item} first"** / **"קודם: {item}"** for the first unmet edge; neither blocks.
+- **TV §3.3 "Suggestions" (up to 3 prefilled assign cards) and `focusSuggestions` (cloud/teacher.ts:183) are app selectors** (`teacher.suggest`): each suggested item passes `canOffer` for the **student's** snapshot in mode `'plan'`. An insight's own action (I1 "the slow-accuracy block at ♩{c} − 10 %", I5 "{key} scales and arpeggios", I6 "the RL stage") names an item the student already practises (E4) or must pass the gate.
+- TV §4.2's writer registry, kinds and session ids are unchanged (§15 writes nothing).
+
+**A-LT-OG (SPEC-LEVEL-TEST v2.11; SPEC-PLACEMENT v3.12).**
+- **The level test, re-tests, the Ear level test (PL), the course-start probes (`pickProbes`) and the path's test-out are exception E3**: their searches probe above the ceiling and past unmet prerequisites by design (LT §2–§3, §5; PL §9).
+- **A test never satisfies a prerequisite** (§15.1 measured evidence): it writes `placedTier` (which moves the ceiling, §15.2 (a)) and Placed steps (which are not evidence, §15.3.2 row 19). A Placed step's quick check (`pquick`) is E3 and, when passed, is a Path ✓ (§5.1), so it meets edges.
+- LT §5.1's lower re-test lowers the ceiling; items already in rotation stay (E4).
+
+**A-BADGES-OG (SPEC-BADGES v13.8).**
+- **Badges select no items.** No badge card, shelf entry or unlock moment links to an exercise; if a later version adds a "practise this" link, it resolves through `canOffer` in mode `'plan'` (or opens the browse list, E1, with its labels).
+- Badge evidence is unchanged: a take on an item offered under E1–E4 counts for badges exactly as any take (§15 decides offering, never credit). D13's `supply()` stays catalogue-wide (it counts what exists on the course, not what one learner is offered today).
+
+**A-SM-13 (SPEC-SKILL-MAP v7).** SM §6.2's H pick and §4.5's `opens-later` are instances of §15.2 (a); `styleRungTier` (keyIndex.ts:326) sets no tier anywhere (it also opens drum styled grooves today, drumStyleBlock.ts:48; §15.3.2 row 7). SM-MAP-3 extends to game Stages, licks and tunes (`offer-gate-tiers-complete`).
+
+**A-H2-9 (SPEC-HOLISTIC-2 v20).** H2 §1.3's entry ceiling and §1.7a's opening rule are the instrument ceiling `canOffer` reads (§15.2 (a)); "manual choice is never limited" is E1; "items already in the rotation stay" is E4. H2 keeps the rules; §15 is the one place that applies them to every selector.
 
 ---
 
