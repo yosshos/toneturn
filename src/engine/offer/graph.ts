@@ -1,0 +1,162 @@
+// The one prerequisite graph (docs/SPEC-PROGRESS-MODEL.md v12.7 §15.3), phase OG-0: the key ladder's explicit edges
+// (§15.3.2 rows 1–3: the harmony flow, the Harris options, the HS rungs) as data, the path's step prerequisites
+// (rows 8–9) through STEP_PREREQ (passed in by the caller: path.ts is not imported here), and the default chain (§15.3.1). Pure; no import from keyIndex (the keyed "closed in
+// a key" test is injected through the learner, so keyIndex can call the gate without a cycle).
+
+export type NodeId = string;
+/** A source of an edge: its node and, for keyed sources, the options that count (a regex source on the spec kind). */
+export interface EdgeFrom {
+  node: NodeId;
+  pick?: string;
+}
+export type EdgeSource = 'cad' | 'harris' | 'hs' | 'flow' | 'default-chain';
+export interface PrereqEdge {
+  /** The item that waits. A trailing `*` matches every level of the family (minus `except`). */
+  to: NodeId;
+  except?: NodeId[];
+  /** Any one of these meets the edge (OR); several edges into one node are AND. */
+  from: EdgeFrom[];
+  kind: 'explicit' | 'default-chain' | 'variant';
+  /** Keyed items: met in this key or in 2 other keys ('same-or-transfer'), or in n keys, any. */
+  keys?: 'same-or-transfer' | { any: number };
+  /** The edge holds only on this row (the cadence picks differ by row). */
+  group?: 'major' | 'minor';
+  /** The edge holds only for these options / kinds of the target (the Harris / HS per-option edges). */
+  appliesTo?: { options?: number[]; kind?: string; notKind?: string; tag?: string };
+  source: EdgeSource;
+  reason: string;
+}
+
+/** §15.3.1: other keys a keyed prerequisite closed in counts for a new key (CAD_TRANSFER_KEYS). */
+export const TRANSFER_KEYS = 2;
+
+const tech = (id: string) => `tech:${id}`;
+
+// ---------------------------------------------------------------- row 1: the harmony flow (cadPrereqOf, keyIndex.ts:684)
+function harmonyFlow(): PrereqEdge[] {
+  const out: PrereqEdge[] = [];
+  const e = (to: string, from: EdgeFrom[], group: 'major' | 'minor', reason: string, except?: string[]): PrereqEdge => ({ to, from, kind: 'explicit', keys: 'same-or-transfer', group, source: 'cad', reason, ...(except ? { except } : {}) });
+  for (const group of ['major', 'minor'] as const) {
+    const minor = group === 'minor';
+    const tri = minor ? 'set:iivi-m-triads~' : 'set:iivi-triads~';
+    const sev = minor ? 'set:iivi-m-sevenths~' : 'set:iivi-sevenths~';
+    // piano: plain ii–V–I in triads → 7ths → inversions → every other cadence rung
+    out.push(e(tech('k-cadlib-28'), [{ node: tech('k-cadlib-27'), pick: tri }], group, 'ii–V–I in root-position triads first'));
+    out.push(e(tech('k-cadlib-29'), [{ node: tech('k-cadlib-28'), pick: sev }], group, 'ii7–V7–Imaj7 in root position first'));
+    out.push(e(tech('k-cadlib-*'), [{ node: tech('k-cadlib-29'), pick: minor ? 'set:iivi-m-' : 'set:iivi-(triads|sevenths)~' }], group, 'the ii–V–I in inversions first', [tech('k-cadlib-27'), tech('k-cadlib-28'), tech('k-cadlib-29')]));
+    out.push(e(tech('cadences-2'), [{ node: tech('cadences-1') }, { node: tech('k-cadlib-27'), pick: tri }], group, 'I–IV–V–I or the plain ii–V–I first'));
+    // guitar: root-position triads → 7th grips → shells → inversions → drop 2 / drop 3 / rootless
+    const all = minor ? 'set:iivi-m-' : 'set:iivi-(triads|sevenths)~';
+    const grips: EdgeFrom = { node: tech('g-cadlib-12'), pick: sev };
+    out.push(e(tech('g-cadlib-12'), [{ node: tech('g-cadlib-11'), pick: tri }], group, 'root-position triads first'));
+    out.push(e(tech('g-cadlib-13'), [{ node: tech('g-jazz-1'), pick: '^shells$' }, { node: tech('g-cadlib-1'), pick: minor ? '^cad~m-ii-v-i~' : '^cad~ii-v-i~' }], group, 'the shells first'));
+    out.push(e(tech('g-jazz-1'), [grips], group, 'the 7th grips first'));
+    for (const n of [1, 2, 3]) out.push(e(tech(`g-cadlib-${n}`), [grips], group, 'the 7th grips first'));
+    out.push(e(tech('g-cadlib-*'), [{ node: tech('g-cadlib-13'), pick: all }], group, 'triads and drop 2 in inversions first', [1, 2, 3, 11, 12, 13].map((n) => tech(`g-cadlib-${n}`))));
+  }
+  return out;
+}
+
+// ---------------------------------------------------------------- rows 2–3: Harris options and the HS rungs (keyIndex.ts:620–650)
+function harris(): PrereqEdge[] {
+  const out: PrereqEdge[] = [];
+  const H_SCALE_OF: Record<number, string> = { 9: 'harris-1', 10: 'scales-31', 11: 'harris-26', 12: 'harris-26' };
+  for (const [o, src] of Object.entries(H_SCALE_OF)) {
+    const from = [{ node: tech(src) }];
+    for (const id of ['k-sharm-12', 'k-sharm-14', 'k-sharm-16', 'k-sharm-18']) out.push({ to: tech(id), from, kind: 'explicit', keys: 'same-or-transfer', appliesTo: { options: [Number(o)], tag: 'harris' }, source: 'harris', reason: 'its 6th-diminished scale first' });
+    out.push({ to: tech('k-sharm-35'), from, kind: 'explicit', keys: 'same-or-transfer', appliesTo: { options: [Number(o)] }, source: 'harris', reason: 'its 6th-diminished scale first' });
+  }
+  const g1 = [{ node: tech('g-harris-1') }];
+  out.push({ to: tech('g-harris-2'), from: g1, kind: 'explicit', keys: 'same-or-transfer', source: 'harris', reason: 'the 6th-diminished scale first' });
+  out.push({ to: tech('g-harris-7'), from: g1, kind: 'explicit', keys: 'same-or-transfer', source: 'harris', reason: 'the 6th-diminished scale first' });
+  out.push({ to: tech('g-harm-9'), from: g1, kind: 'explicit', keys: 'same-or-transfer', appliesTo: { kind: '^hl-d24$' }, source: 'harris', reason: 'the 6th-diminished scale first' });
+  // HS (SPEC-SCALE-SWITCHING §2.1): ≥ 2 keys, any
+  const any2 = { any: 2 } as const;
+  out.push({ to: tech('harris-27'), from: [{ node: tech('harris-16') }], kind: 'explicit', keys: any2, source: 'hs', reason: 'the dominant 6th-diminished chains first' });
+  out.push({ to: tech('harris-27'), from: [{ node: tech('harris-18') }], kind: 'explicit', keys: any2, appliesTo: { kind: '^h24-m6chain$' }, source: 'hs', reason: 'the important minor first' });
+  out.push({ to: tech('harris-28'), from: [{ node: tech('harris-27'), pick: '^h16-chains$' }], kind: 'explicit', keys: any2, source: 'hs', reason: 'HS1 first' });
+  out.push({ to: tech('harris-29'), from: [{ node: tech('harris-28') }], kind: 'explicit', keys: any2, source: 'hs', reason: 'HS2 first' });
+  out.push({ to: tech('harris-29'), from: [{ node: tech('harris-25') }], kind: 'explicit', keys: any2, source: 'hs', reason: 'the minor 6th-diminished scale first' });
+  return out;
+}
+
+export const PREREQ_EDGES: readonly PrereqEdge[] = [...harmonyFlow(), ...harris()];
+
+/**
+ * §15.3.1: the families whose level order is not a plain difficulty chain, or that carry explicit edges: no default
+ * chain (their entry levels are roots). Everything else is 'default-chain'.
+ */
+export const EXPLICIT_FAMILIES: ReadonlySet<string> = new Set(['k-cadlib', 'g-cadlib', 'cadences', 'harris', 'k-sharm', 'g-harris', 'g-harm', 'g-jazz', 'g-ctx', 'k-montuno', 'k-indep', 'licks']);
+export const familyOrderMode = (fam: string): 'default-chain' | 'explicit' => (EXPLICIT_FAMILIES.has(fam) ? 'explicit' : 'default-chain');
+
+const famOf = (n: NodeId): string => n.replace(/^tech:/, '').replace(/-\d+$/, '').replace(/-\*$/, '');
+const matches = (e: PrereqEdge, n: NodeId): boolean => (e.to.endsWith('*') ? famOf(e.to) === famOf(n) && /-\d+$/.test(n) && !(e.except ?? []).includes(n) : e.to === n);
+
+/** The edges into a node (explicit data; a path step also gets its STEP_PREREQ list, one edge per listed id). */
+export function edgesInto(n: NodeId, ctx: { group?: 'major' | 'minor'; option?: number; kind?: string; tag?: string; steps?: Readonly<Record<string, readonly string[]>> } = {}): PrereqEdge[] {
+  const out = PREREQ_EDGES.filter((e) => matches(e, n) && (!e.group || !ctx.group || e.group === ctx.group) && applies(e, ctx));
+  for (const pid of ctx.steps?.[n] ?? []) out.push({ to: n, from: [{ node: pid }], kind: 'explicit', source: 'flow', reason: 'taught first' });
+  return out;
+}
+function applies(e: PrereqEdge, c: { option?: number; kind?: string; tag?: string }): boolean {
+  const a = e.appliesTo;
+  if (!a) return true;
+  if (a.tag !== undefined && c.tag !== a.tag) return false;
+  if (a.options && !a.options.includes(c.option ?? 0)) return false;
+  if (a.kind && !new RegExp(a.kind).test(c.kind ?? '')) return false;
+  return true;
+}
+
+/** What `edgeMet` needs from the learner (a subset of gate.ts's OfferLearner). */
+export interface EdgeLearner {
+  ticked: ReadonlySet<string>;
+  memo: Map<string, boolean>;
+  /** Is the source closed in this key (every item of it, its pick, closed): the keyed branch (keyIndex prereqEstablished). */
+  closedIn?: (root: number, src: { fam: string; id: string; pick?: string }) => boolean;
+  /** Anything of the family played clean anywhere (a fast "no" before 12 key builds). */
+  touched?: (fam: string) => boolean;
+  available?: (n: NodeId) => boolean;
+}
+
+/** Is one source of a keyed edge closed in enough keys? */
+function keyedMet(e: PrereqEdge, f: EdgeFrom, learner: EdgeLearner, key: number | undefined): boolean {
+  const id = f.node.replace(/^tech:/, '');
+  const fam = famOf(f.node);
+  if (learner.touched && !learner.touched(fam)) return false;
+  const closed = (k: number) => {
+    const mk = `closed|${k % 12}|${id}|${f.pick ?? ''}`;
+    let v = learner.memo.get(mk);
+    if (v === undefined) learner.memo.set(mk, (v = !!learner.closedIn?.(k, { fam, id, ...(f.pick ? { pick: f.pick } : {}) })));
+    return v;
+  };
+  if (e.keys && typeof e.keys === 'object') {
+    let n = 0;
+    for (let k = 0; k < 12 && n < e.keys.any; k++) if (closed(k)) n++;
+    return n >= e.keys.any;
+  }
+  if (key === undefined) {
+    let n = 0;
+    for (let k = 0; k < 12 && n < 1; k++) if (closed(k)) n++;
+    return n >= 1;
+  }
+  if (closed(key)) return true;
+  let n = 0;
+  for (let k = 0; k < 12 && n < TRANSFER_KEYS; k++) if (k !== key % 12 && closed(k)) n++;
+  return n >= TRANSFER_KEYS;
+}
+
+/**
+ * §15.2 (b): an edge is met by one source's own measured evidence (keyed: this key or 2 other keys; or n keys, any).
+ * Review decision (PM v12.8 in progress): evidence comes only from the source item itself (its own takes, ✓ or closed
+ * state) — no edge, default chain included, is met by an area level ("level-covered" is not built). An edge whose every source is unavailable is void (never blocks).
+ */
+export function edgeMet(e: PrereqEdge, learner: EdgeLearner, key?: number): boolean {
+  const live = e.from.filter((f) => !learner.available || learner.available(f.node));
+  if (!live.length) return true;
+  return live.some((f) => {
+    if (e.keys || f.node.startsWith('tech:')) {
+      if (keyedMet(e, f, learner, key)) return true;
+    } else if (learner.ticked.has(f.node)) return true;
+    return false;
+  });
+}

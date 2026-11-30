@@ -453,6 +453,10 @@ export interface Settings {
   dailyMinutes?: number;
   /** §6–§7: practice days a week for the weekly minutes goal (3–7; absent = 5). */
   practiceDays?: number;
+  /** docs/BUILD-DA-SLICE-1.md: the daily workout — the new one (DA, default) or the classic one (the fallback). */
+  dailyPlan?: 'new' | 'classic';
+  /** DA §8: the pace per course (sessions a week × minutes; daily / 3× / 1× / custom). */
+  pace?: Partial<Record<string, import('../engine/dailyAllocation').Pace>>;
   /** After-workout feedback (W11): tomorrow's suggested total moves by delta, and the step window by rating (±50), until this day. */
   workoutNudge?: { until: string; delta: number; rating?: number };
   /** SPEC-WORKOUT §9.4 "Less room": areas whose weight in each unit halves. */
