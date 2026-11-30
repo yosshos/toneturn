@@ -1996,3 +1996,13 @@ html[data-motion='reduced'] .stage-strip .ss-fill { transition: none; }
 :root:root .fg-list li { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 4px 0; border-top: 1px solid var(--ss-line); font-size: 0.85rem; }
 :root:root .fg-title { margin: 0 0 4px; font: 700 1rem/1.3 var(--font); color: inherit; }
 :root:root .fg-empty { margin: 4px 0 0; color: var(--ss-muted); font-size: 0.85rem; }
+
+/* docs/BUILD-DA-SLICE-1.md: the new daily workout's pace pill, status line and pace sheet on Today's card */
+.wk-da { display: flex; flex-direction: column; gap: 6px; margin: 4px 0 8px; }
+.wk-da-pace { align-self: flex-start; min-height: 44px; display: inline-flex; align-items: center; gap: 6px; }
+.wk-da-status { margin: 0; font-size: 0.92rem; color: var(--ink, inherit); line-height: 1.35; }
+.wk-da-min { margin: 0; }
+.wk-da-sheet { display: flex; flex-direction: column; gap: 6px; padding: 10px; border-radius: 12px; background: var(--card2, rgba(127,127,127,0.08)); }
+.wk-da-row { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-height: 44px; padding: 8px 10px; border-radius: 10px; border: 1px solid rgba(127,127,127,0.25); background: transparent; color: inherit; text-align: start; cursor: pointer; }
+.wk-da-row.on { border-color: var(--accent, #7c5cff); box-shadow: inset 0 0 0 1px var(--accent, #7c5cff); }
+.wk-da-row small { opacity: 0.85; }

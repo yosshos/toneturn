@@ -93,6 +93,14 @@ function PracticeLength({ lang, s, onChange }: { lang: 'he' | 'en'; s: Settings;
         options={Array.from({ length: WEEK_DAYS.max - WEEK_DAYS.min + 1 }, (_, i) => String(WEEK_DAYS.min + i)).map((n) => [n, n] as [string, string])}
         onChange={(v) => onChange({ practiceDays: Number(v) })}
       />
+      {/* docs/BUILD-DA-SLICE-1.md: the new daily workout (piano, guitar, bass) or the classic one as the fallback */}
+      <Seg
+        label={he ? 'האימון היומי' : 'Daily workout'}
+        hint={he ? 'החדש מחלק את הזמן בין כל המיומנויות; הקלאסי הוא האימון הקודם' : 'The new one splits the time across every skill; the classic one is the previous workout'}
+        value={s.dailyPlan === 'classic' ? 'classic' : 'new'}
+        options={[['new', he ? 'חדש' : 'New'], ['classic', he ? 'קלאסי' : 'Classic']]}
+        onChange={(v) => onChange({ dailyPlan: v === 'classic' ? 'classic' : 'new' })}
+      />
     </section>
   );
 }

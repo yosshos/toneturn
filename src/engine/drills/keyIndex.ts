@@ -12,6 +12,7 @@ import { FACET_GROUPS, FAMILY_FACETS, keyFacet, type FacetGroup, type FacetRole 
 import { itemMastery, MIN_TAKES, STRONG_FROM, WEAK_BELOW, type KeyStatus } from '../analysis/keyMastery';
 import type { Lick } from '../licks';
 import { lickGroup, lickRungLevel } from './lickRungs';
+import { offerSpecs, type OfferLearner } from '../offer/gate';
 import { styleOfLevel, type StyleId } from '../styles';
 import { styleTier, type StyleFocus, type StyleTier } from '../styleFocus';
 import { openUntil, topRungs, LATER_MINS, type RungRows, type TopRung } from './topLadder';
@@ -747,16 +748,29 @@ const established = (fams: FamilyDef[], root: number, p: Prereq, items: Record<s
  * inversions, then voicings and substitutions); Harris / HS options wait for their scales (the options left out).
  * Returns the rung's level (its specs narrowed when some options wait), or null when nothing of it is ready yet.
  */
-export function rungReady(fams: FamilyDef[], root: number, group: 'major' | 'minor', inst: LadderInst, b: { rung: LadderRung; lvl: LevelDef }, items: Record<string, ItemState>, memo?: PrereqMemo): LevelDef | null {
-  const cp = cadPrereqOf(inst, b.rung, group);
-  if (cp && !cadPrereqMet(fams, root, cp, items, memo)) return null;
-  const specs = b.lvl.specs.filter((sp) => {
-    const p = harrisPrereqOf(inst, b.rung, sp);
-    if (p && !established(fams, root, p, items, memo)) return false;
-    const hp = hsPrereqOf(inst, b.rung, sp);
-    return !hp || hsPrereqMet(fams, hp, items, memo);
-  });
-  return specs.length === b.lvl.specs.length ? b.lvl : specs.length ? { ...b.lvl, specs } : null;
+export function rungReady(fams: FamilyDef[], root: number, group: 'major' | 'minor', inst: LadderInst, b: { rung: LadderRung; lvl: LevelDef }, items: Record<string, ItemState>, memo?: PrereqMemo, selector: 'key.matrix' | 'key.session' = 'key.matrix'): LevelDef | null {
+  // SPEC-PROGRESS-MODEL v12.7 §15 (OG-1): one caller of the one offer gate — the explicit edges of the graph (the
+  // harmony flow, the Harris options, the HS rungs), each met in this key or in 2 other keys (HS: 2 keys, any)
+  const m: PrereqMemo = memo ?? new Map();
+  let touched: Map<string, boolean> | null = null;
+  const learner: OfferLearner = {
+    course: inst === 'piano' ? 'keys' : inst,
+    areas: {},
+    items,
+    ticked: new Set(),
+    available: () => true,
+    memo: m,
+    tierOf: () => 0,
+    areaOf: () => '',
+    closedIn: (k, src) => established(fams, k, { fam: src.fam, id: src.id, ...(src.pick ? { pick: Object.assign((sp: LevelDef['specs'][number]) => new RegExp(src.pick!).test(String((sp as { kind: string }).kind)), { src: src.pick }) } : {}) }, items, m),
+    touched: (fam) => {
+      touched ??= new Map();
+      let v = touched.get(fam);
+      if (v === undefined) touched.set(fam, (v = Object.values(items).some((x) => x.cleanBpm > 0 && x.itemId.startsWith(`${fam}:`))));
+      return v;
+    },
+  };
+  return offerSpecs(b.lvl, { kind: 'rung', inst, fam: b.rung.fam, levelId: b.rung.id, root, group, ...(b.rung.tag ? { tag: b.rung.tag } : {}) }, learner, { selector, mode: 'plan', course: learner.course, day: '' });
 }
 
 // ───────────────────────────── the week, the rung just passed, the ceilings (SPEC-KEY-SESSION §1c, §2, §3) ─────────────────────────────

@@ -6,11 +6,14 @@ import type { StyleId } from './styles';
 import { gameVerified } from './verifiedContent';
 import type { DomainId } from './rating';
 import type { SkillId } from './lesson';
-import { pendingChecks, type Goal, type PathStep, type PathView, type UnitStep } from './path';
+import { pendingChecks, STEP_PREREQ, type Goal, type PathStep, type PathView, type UnitStep } from './path';
+import { canOffer, type OfferLearner } from './offer/gate';
 import { JAZZ_GAMES, type CourseId } from './courses';
 
 export type BlockTarget =
-  | { kind: 'path' }
+  /** `gated` (the new daily workout's concept line, DA §3.6): only a concept step of the current unit that the one
+   *  offer gate allows (never a technique, game or vocal step, never working ahead). */
+  | { kind: 'path'; gated?: true }
   | { kind: 'warmup' }
   | { kind: 'area'; area: DomainId }
   | { kind: 'skill'; skill: SkillId }
@@ -36,15 +39,15 @@ export type BlockTarget =
   | { kind: 'teacher'; ids?: string[] }
   /** SPEC-PRACTICE-SESSION §3.3: the warm-up — the slow, rubato start of today's main item (or the closed items that
    *  slipped this week, `items`, §3.2). */
-  | { kind: 'rubato'; items?: string[] }
+  | { kind: 'rubato'; items?: string[]; /** The new daily workout: the warm-up's matrix cells (cellKey), offered by the gate. */ cells?: string[] }
   /** §12: the whole technique share in one key — every open exercise of the key (keyLadder). */
   | { kind: 'key'; root: number; group: KeyGroup }
   /** §12: one exercise (a matrix rung) through the 12 keys, weakest keys first. */
-  | { kind: 'rung'; rung: string; group: KeyGroup }
+  | { kind: 'rung'; rung: string; group: KeyGroup; /** The new daily workout: the area this segment serves and its picked cells (cellKey, play order). */ axis?: string; cells?: string[] }
   /** §12: one item up its tempo ladder, then its other keys. */
   | { kind: 'item'; id: string }
   /** §12: one family (drums: grooves, rudiments, fills …; elsewhere the family's coach). */
-  | { kind: 'family'; family: string };
+  | { kind: 'family'; family: string; /** The new daily workout: the levels the offer gate allowed; `sight`: today's sight dose; `axis`: the area served. */ levels?: string[]; sight?: true; axis?: string };
 
 /** The key rows a key focus can name (the matrix's groups: the modes live inside them as rungs). */
 export type KeyGroup = 'major' | 'minor';
@@ -956,6 +959,10 @@ export function nextForBlock(b: Block, view: PathView, done: Set<string>): { ste
     return false;
   };
   if (b.target.kind === 'warmup' || b.target.kind === 'game' || b.target.kind === 'vocal' || b.target.kind === 'practice' || b.target.kind === 'mistakes' || b.target.kind === 'strengthen' || b.target.kind === 'keys' || b.target.kind === 'improv' || b.target.kind === 'teacher' || b.target.kind === 'rubato' || b.target.kind === 'key' || b.target.kind === 'rung' || b.target.kind === 'item' || b.target.kind === 'family') return { free: b.target };
+  if (b.target.kind === 'path' && b.target.gated) {
+    const c = conceptStepOf(view, done);
+    return c ?? { free: b.target };
+  }
   // SPEC-PATH-ROLE §3: a unit waiting for its checkpoint — the checkpoint takes the New block (the most recent first).
   if (b.target.kind === 'path') {
     const pend = pendingChecks(view).filter((p) => !done.has(p.step.step.id));
@@ -999,6 +1006,26 @@ export function coverage(bs: Block[], view: PathView): { unitN: number | null; c
 }
 
 // ---------------------------------------------------------------- the run (§5)
+
+/**
+ * DA §3.6 / PM §15 (selector `da.concept`): the concept line's step — the first open concept step (a lesson, a topic
+ * level, or the checkpoint once the unit's other steps are closed) of the CURRENT unit, never a technique / game /
+ * vocal / review step, never a locked or next-unit step, and only when the one offer gate allows it (every step
+ * prerequisite on the path ✓). Null: no concept is ready today.
+ */
+export function conceptStepOf(view: PathView, done: Set<string> = new Set()): { step: UnitStep; unitId: string } | null {
+  const cur = view.units.find((u) => u.status === 'current');
+  if (!cur) return null;
+  const all = [...view.history, ...view.units].flatMap((u) => u.steps);
+  const onPath = new Set(all.map((x) => x.step.id));
+  const ticked = new Set(all.filter((x) => x.state === 'done' || x.state === 'mastered' || x.state === 'tested').map((x) => x.step.id));
+  for (const id of done) ticked.add(id);
+  const learner: OfferLearner = { course: 'ear', areas: {}, items: {}, ticked, available: (n) => onPath.has(n), memo: new Map(), tierOf: () => 0, areaOf: () => '', steps: STEP_PREREQ };
+  const open = (x: UnitStep) => !done.has(x.step.id) && (x.state === 'current' || x.state === 'open' || x.state === 'quick' || x.state === 'refresh');
+  const rest = cur.steps.filter((x) => x.step.kind !== 'check' && x.step.kind !== 'review' && open(x));
+  const pick = cur.steps.find((x) => open(x) && (x.step.kind === 'lesson' || x.step.kind === 'topic' || (x.step.kind === 'check' && rest.length === 0)) && canOffer({ kind: 'step', stepId: x.step.id }, learner, { selector: 'da.concept', mode: 'plan', course: 'ear', day: '' }).ok);
+  return pick ? { step: pick, unitId: cur.id } : null;
+}
 
 export interface WorkoutRun {
   day: string;

@@ -1,0 +1,507 @@
+// The new daily workout, slice 1 (docs/BUILD-DA-SLICE-1.md; docs/SPEC-DAILY-ALLOCATION.md v16.5 = DA, with
+// docs/SPEC-PROGRESS-MODEL.md v12.6 = PM). Pure: the pace and its presets, the dose quota, the recommended minimum,
+// the split of today's minutes by skill area (floors, the edge share, the rotation at sub-daily paces), the session
+// order and the game-block rule. Every pick goes through the one offer gate (src/engine/offer/gate.ts) in
+// src/ui/dailyPlan.ts, which builds the blocks.
+
+import type { CourseId } from './courses';
+import { reviewMinutes, warmMinutes } from './workout2';
+
+// ---------------------------------------------------------------- courses and style groups (DA §3.3)
+
+/** The courses the slice plans (the key × exercise matrix hosts their segments). Others keep the classic workout. */
+export const DA_COURSES: readonly CourseId[] = ['keys', 'guitar', 'bass'];
+export const daSupported = (c: CourseId | string | undefined | null): boolean => !!c && (DA_COURSES as readonly string[]).includes(c);
+
+export type StyleGroup = 'jazz' | 'classical' | 'pop';
+const JAZZ = ['jazz', 'neworleans', 'soul', 'brazil', 'afrocuban'];
+/** DA §3.3 style groups (pop / rock is every other style). */
+export const styleGroupOf = (style: string | undefined | null): StyleGroup => (!style ? 'jazz' : style === 'classical' ? 'classical' : JAZZ.includes(style) ? 'jazz' : 'pop');
+
+// ---------------------------------------------------------------- paces (DA §5.1, §5.4, §8)
+
+export type PaceLabel = 'daily' | '3x' | '1x' | 'custom';
+/** DA §8: stored per course. `sessions` = practice sessions a week; `minutes` = the session length. */
+export interface Pace {
+  label: PaceLabel;
+  sessions: number;
+  minutes: number;
+}
+interface PresetRow {
+  /** The daily preset length = "daily-from" (§5.4). */
+  daily: number;
+  x3: [number, number];
+  x1: [number, number];
+}
+/** DA §5.1 presets for the instrument, Voice and Ear courses (sessions × minutes). */
+export function presetsOf(course: CourseId, group: StyleGroup): PresetRow {
+  switch (course) {
+    case 'keys':
+      return { daily: 30, x3: [5, 20], x1: [3, 15] };
+    case 'guitar':
+      return group === 'pop' ? { daily: 25, x3: [5, 20], x1: [3, 12] } : { daily: 30, x3: [5, 20], x1: [3, 15] };
+    case 'voice':
+      return group === 'pop' ? { daily: 20, x3: [5, 15], x1: [3, 10] } : { daily: 25, x3: [5, 15], x1: [3, 12] };
+    case 'ear':
+      return { daily: 25, x3: [5, 15], x1: [3, 15] };
+    default:
+      return { daily: 25, x3: [5, 15], x1: [3, 10] };
+  }
+}
+export function presetPace(course: CourseId, group: StyleGroup, label: Exclude<PaceLabel, 'custom'>): Pace {
+  const p = presetsOf(course, group);
+  if (label === 'daily') return { label, sessions: 7, minutes: p.daily };
+  const [sessions, minutes] = label === '3x' ? p.x3 : p.x1;
+  return { label, sessions, minutes };
+}
+/** A plan equal to a preset is that preset (DA §3.1: "a Custom plan equal to a preset is planned exactly as that preset"). */
+export function labelOf(course: CourseId, group: StyleGroup, sessions: number, minutes: number): PaceLabel {
+  for (const l of ['daily', '3x', '1x'] as const) {
+    const p = presetPace(course, group, l);
+    if (p.sessions === sessions && p.minutes === minutes) return l;
+  }
+  return 'custom';
+}
+const clampSessions = (n: number) => (Number.isFinite(n) ? Math.max(3, Math.min(7, Math.round(n))) : 7);
+const clampMinutes = (n: number) => (Number.isFinite(n) ? Math.max(5, Math.min(180, Math.round(n / 5) * 5)) : 30);
+/**
+ * The active course's pace (DA §8): its own stored entry; else migrated once from the old global settings — an absent
+ * value is the course's daily preset (not progress.ts's "absent = 5 days", which would make a learner who never chose
+ * a pace Custom 5 × 30). `minutes` follows the day's length when the learner changed it on Today.
+ */
+export function paceOf(stored: Partial<Record<string, Pace>> | undefined, course: CourseId, group: StyleGroup, legacy: { dailyMinutes?: number; practiceDays?: number } = {}): Pace {
+  const own = stored?.[course];
+  const daily = presetPace(course, group, 'daily');
+  const sessions = clampSessions(own?.sessions ?? legacy.practiceDays ?? daily.sessions);
+  const minutes = clampMinutes(legacy.dailyMinutes ?? own?.minutes ?? daily.minutes);
+  return { label: labelOf(course, group, sessions, minutes), sessions, minutes };
+}
+/** DA §8 / TV §4.2: the streak's weekly target from the pace — daily = every day (stored as absent), else its sessions. */
+export const streakTargetOf = (p: Pace): number | undefined => (p.sessions >= 7 ? undefined : Math.max(3, Math.min(6, p.sessions)));
+
+// ---------------------------------------------------------------- the dose quota (DA §3.1, §4.2 rule 6)
+
+export type DoseClass = 'daily' | '3x' | '1x';
+export interface DoseQuota {
+  cls: DoseClass;
+  /** Time / Touch doses a week (the 1× class alternates them: one dose a week in all). */
+  time: number;
+  touch: number;
+}
+/** The doses a course has: piano Time + Touch, guitar Time only; Time is an area of its own elsewhere. */
+export const doseKinds = (course: CourseId): ('time' | 'touch')[] => (course === 'keys' ? ['time', 'touch'] : course === 'guitar' ? ['time'] : []);
+/**
+ * DA §3.1 `doseQuota(course, sessions, minutes)`: the daily class from 7 sessions of the daily-from length (2 + 2 a
+ * week), the 3× class from 5 sessions of the 3× length (1 + 1), else the 1× class (Time and Touch alternate weekly by
+ * the week index, one dose a week in all; a course with only Time gets Time every week). `week`: the week index.
+ */
+export function doseQuota(course: CourseId, group: StyleGroup, sessions: number, minutes: number, week = 0): DoseQuota {
+  const kinds = doseKinds(course);
+  const p = presetsOf(course, group);
+  const cls: DoseClass = sessions >= 7 && minutes >= p.daily ? 'daily' : sessions >= 5 && minutes >= p.x3[1] ? '3x' : '1x';
+  const per = cls === 'daily' ? 2 : 1;
+  if (!kinds.length) return { cls, time: 0, touch: 0 };
+  if (cls !== '1x' || kinds.length === 1) return { cls, time: kinds.includes('time') ? per : 0, touch: kinds.includes('touch') ? per : 0 };
+  const touchTurn = ((week % 2) + 2) % 2 === 1;
+  return { cls, time: touchTurn ? 0 : 1, touch: touchTurn ? 1 : 0 };
+}
+
+// ---------------------------------------------------------------- the recommended minimum (DA §5.4)
+
+export const recommendedMinimum = (course: CourseId, group: StyleGroup): { sessions: number; minutes: number } => ({ sessions: 5, minutes: presetsOf(course, group).x3[1] });
+export const dailyFrom = (course: CourseId, group: StyleGroup): number => presetsOf(course, group).daily;
+
+/**
+ * The weekly count each area gets at a pace (DA §5.1 / §5.4 `projectWeek`): a preset's measured count (7 / 3 / 1);
+ * otherwise an estimate from the plan's room — the areas a session holds at their floors after the fixed cost, times
+ * the sessions, shared over the areas (slice 1's stand-in for the 12-week projection; docs/BUILD-DA-SLICE-1.md).
+ */
+export function projectWeek(course: CourseId, group: StyleGroup, sessions: number, minutes: number): number {
+  const l = labelOf(course, group, sessions, minutes);
+  if (l === 'daily') return 7;
+  if (l === '3x') return 3;
+  if (l === '1x') return 1;
+  const ax = axesOf(course, group).filter((a) => !a.dose);
+  const floors = ax.reduce((n, a) => n + a.floor, 0);
+  // the fixed cost on a typical day: a review of 2–4 minutes and the overhead
+  const fixed = Math.min(4, Math.max(2, Math.round(minutes * 0.1))) + Math.ceil(0.25 * ax.length);
+  if (minutes - fixed >= floors) return sessions;
+  const avg = floors / ax.length;
+  const perSession = Math.max(1, Math.floor((minutes - fixed) / avg));
+  return Math.floor((perSession * sessions) / ax.length);
+}
+/**
+ * DA §5.4 `belowMinimum`: some area comes fewer than 3 times a week, or (a course with doses) the plan's dose quota is
+ * the 1× class. Never blocks a choice; it only decides whether the minimum line shows.
+ */
+export function belowMinimum(course: CourseId, group: StyleGroup, p: Pick<Pace, 'sessions' | 'minutes'>): boolean {
+  if (projectWeek(course, group, p.sessions, p.minutes) < 3) return true;
+  return doseKinds(course).length > 0 && doseQuota(course, group, p.sessions, p.minutes).cls === '1x';
+}
+
+// ---------------------------------------------------------------- areas and base shares (DA §3.3)
+
+/** How an area's segment is hosted in slice 1. */
+export type AxisHost = 'matrix' | 'improv' | 'repertoire' | 'sight' | 'family';
+export interface AxisDef {
+  /** The course section id (courseSections.ts COURSE_SECTIONS), or 'repertoire' (a ledger line, never an area). */
+  id: string;
+  /** Base share, % (DA §3.3, blended by style). */
+  share: number;
+  /** DA §1 floors: 3 content, 2 By ear / Sight-reading, 4 classical Repertoire. */
+  floor: number;
+  host: AxisHost;
+  /** Time / Touch on piano (Time on guitar is in Rhythm & groove): a dose line, never a segment (DA §3.4). */
+  dose?: 'time' | 'touch';
+}
+type Row = Partial<Record<string, number>>;
+/**
+ * DA §3.3's tables on the code's sections. Piano's Solo piano share joins Comping (the code has no Solo piano section
+ * yet); guitar's Time and Comping are one section (Rhythm & groove), Chord-melody joins Harmony.
+ */
+const BASE: Record<string, Record<StyleGroup, Row>> = {
+  keys: {
+    jazz: { technique: 18, tone: 4, time: 6, harmony: 14, comping: 20, improv: 20, byear: 12, reading: 6 },
+    classical: { technique: 22, tone: 12, time: 4, harmony: 8, comping: 8, byear: 8, reading: 13, repertoire: 25 },
+    pop: { technique: 18, tone: 4, time: 10, harmony: 14, comping: 28, improv: 10, byear: 10, reading: 6 },
+  },
+  guitar: {
+    jazz: { technique: 18, rhythm: 23, harmony: 23, improv: 20, byear: 10, reading: 6 },
+    classical: { technique: 28, rhythm: 10, harmony: 20, byear: 10, reading: 17, repertoire: 15 },
+    pop: { technique: 22, rhythm: 34, harmony: 14, improv: 16, byear: 10, reading: 4 },
+  },
+  bass: {
+    jazz: { technique: 15, groove: 20, lines: 30, improv: 15, byear: 12, reading: 8 },
+    classical: { technique: 18, groove: 35, lines: 20, improv: 10, byear: 12, reading: 5 },
+    pop: { technique: 18, groove: 35, lines: 20, improv: 10, byear: 12, reading: 5 },
+  },
+};
+const ORDER: Record<string, string[]> = {
+  keys: ['technique', 'tone', 'time', 'harmony', 'comping', 'improv', 'byear', 'reading', 'repertoire'],
+  guitar: ['technique', 'harmony', 'rhythm', 'improv', 'byear', 'reading', 'repertoire'],
+  bass: ['technique', 'groove', 'lines', 'improv', 'byear', 'reading'],
+};
+const hostOf = (id: string): AxisHost => (id === 'improv' ? 'improv' : id === 'repertoire' ? 'repertoire' : id === 'reading' ? 'sight' : id === 'time' || id === 'tone' ? 'family' : 'matrix');
+/**
+ * The course's areas with their blended shares: 70 % the main style's group + 30 % the mean of the "also" groups that
+ * differ from it (DA §3.3). Shares are percentages of the content minutes.
+ */
+export function axesOf(course: CourseId, main: StyleGroup, also: StyleGroup[] = []): AxisDef[] {
+  const t = BASE[course];
+  if (!t) return [];
+  const others = [...new Set(also.filter((g) => g !== main))];
+  const share = (id: string): number => {
+    const m = t[main][id] ?? 0;
+    if (!others.length) return m;
+    const o = others.reduce((n, g) => n + (t[g][id] ?? 0), 0) / others.length;
+    return 0.7 * m + 0.3 * o;
+  };
+  return ORDER[course]
+    .map((id): AxisDef => ({ id, share: share(id), floor: id === 'repertoire' ? 4 : id === 'byear' || id === 'reading' ? 2 : 3, host: hostOf(id), ...(course === 'keys' && (id === 'time' || id === 'tone') ? { dose: id === 'time' ? ('time' as const) : ('touch' as const) } : {}) }))
+    .filter((a) => a.share > 0);
+}
+
+// ---------------------------------------------------------------- the game-block rule (DA §4.2 rule 8)
+
+/**
+ * DA §4.2 rule 8 (PM M1 / M6): a `game` block exists only in Ear and Voice sessions from 30 minutes, at most one a day,
+ * hosting part of one segment when the game part gets ≥ 3 minutes beside a non-game part that feeds the area by count
+ * (Ear 2 min, Voice 3 min): a segment of ≥ 5 (Ear) / ≥ 6 (Voice). Instrument plans never have a game block. Returns the
+ * game minutes (0 = none).
+ */
+export function gameBlockMinutes(course: CourseId, T: number, segment: number, gameAlready = false): number {
+  if (gameAlready || T < 30 || (course !== 'ear' && course !== 'voice')) return 0;
+  const nonGame = course === 'ear' ? 2 : 3;
+  const g = segment - nonGame;
+  return g >= 3 ? g : 0;
+}
+
+// ---------------------------------------------------------------- coverage-first picks (the matrix-hosted segments)
+
+/** A matrix cell as the picker sees it (src/ui/dailyPlan.ts builds these from keyMatrix's cells). */
+export interface CandCell {
+  key: string;
+  axis: string;
+  rung: string;
+  root: number;
+  group: 'major' | 'minor';
+  /** Teaching order inside the key. */
+  i: number;
+  /** The one offer gate's verdict for this cell (src/engine/offer/gate.ts canOffer, selector 'da.coverage'). */
+  offered: boolean;
+  /** 0 never played, 1 working, 2 closed. */
+  s: 0 | 1 | 2;
+  share: number;
+  last: string;
+  minutes: number;
+  cool?: boolean;
+  /** A closed cell's review date. */
+  due?: string;
+}
+/**
+ * Coverage first, inside the ceiling: the area's cells the offer gate allowed (`offered`), exercise by
+ * exercise — the exercise played in the fewest keys first (a new one first), then teaching order — each exercise in
+ * the key of the week when it is open there, else its weakest key; round-robin over the exercises until `minutes`.
+ * Closed cells come only when they are due for review today. Returns the cell keys in play order.
+ */
+export function pickCells(cands: readonly CandCell[], axis: string, minutes: number, o: { weekRoot?: number | null; weekGroup?: 'major' | 'minor'; day?: string } = {}): string[] {
+  const end = o.day ? `${o.day}T23:59:59.999Z` : '';
+  const ok = cands.filter((c) => c.axis === axis && c.offered && !c.cool && (c.s < 2 || (!!end && (c.due ?? '') <= end)));
+  if (!ok.length) return [];
+  const byRung = new Map<string, CandCell[]>();
+  for (const c of ok) (byRung.get(c.rung) ?? byRung.set(c.rung, []).get(c.rung)!).push(c);
+  const played = (r: string) => cands.filter((c) => c.rung === r && c.s > 0).length;
+  const rungs = [...byRung.keys()].sort((a, b) => played(a) - played(b) || Math.min(...byRung.get(a)!.map((c) => c.i)) - Math.min(...byRung.get(b)!.map((c) => c.i)) || a.localeCompare(b));
+  // each exercise's cells in play order: the week key first, then open before review, the weakest, the longest unplayed
+  const queues = rungs.map((r) =>
+    [...byRung.get(r)!].sort(
+      (a, b) =>
+        Number(b.root === o.weekRoot && b.group === (o.weekGroup ?? 'major')) - Number(a.root === o.weekRoot && a.group === (o.weekGroup ?? 'major')) ||
+        Number(a.s === 2) - Number(b.s === 2) ||
+        a.share - b.share ||
+        a.last.localeCompare(b.last) ||
+        a.root - b.root,
+    ),
+  );
+  const out: string[] = [];
+  let used = 0;
+  for (let round = 0; used < minutes && queues.some((q) => q.length > round); round++)
+    for (const q of queues) {
+      const c = q[round];
+      if (!c) continue;
+      if (out.length && used >= minutes) break;
+      out.push(c.key);
+      used += Math.max(0.5, c.minutes);
+    }
+  return out;
+}
+
+// ---------------------------------------------------------------- the split of today's minutes (DA §3.1–§3.5)
+
+export interface AllocAxis {
+  id: string;
+  share: number;
+  floor: number;
+  /** Coverable today: offerable content and the input it needs (DA §3.1; leave-out is modes and hardware only). */
+  coverable: boolean;
+  /** DA §3.2 lag: (median area level − this area's level) / 2, clamped 0..1; 0 until the first measured take. */
+  lag: number;
+  /** This week: sessions the area was practised (fed) so far, and the days since it was last practised. */
+  weekDone?: number;
+  daysSince?: number;
+}
+export interface AllocInput {
+  T: number;
+  axes: readonly AllocAxis[];
+  /** The weekly count each area is owed at the pace (7 daily, 3 at 3×, 1 at 1×; §5.1). */
+  weeklyCount: number;
+  /** Practice days left this week including today (≥ 1). */
+  daysLeft: number;
+  reviewsDue: number;
+  /** A concept step is ready on the path today (the concept line, DA §3.6). */
+  concept: boolean;
+  /** Doses owed today (DA §4.2 rule 6), and whether they are reserved (3× / 1× classes) or come from F (daily). */
+  doses: { time: boolean; touch: boolean; reserved: boolean };
+  /** The warm-up rotation (DA §4.2 rule 1): the first planned area here gives the warm-up its minutes. */
+  warmRotation?: readonly string[];
+}
+export interface Allocation {
+  T: number;
+  review: number;
+  concept: number;
+  doses: { time: number; touch: number };
+  warm: { axis: string; minutes: number } | null;
+  /** Today's segments (budget = minutes + its overhead share), in the session order (rule 3). */
+  segments: { axis: string; minutes: number }[];
+  /** Coverable areas that did not fit today (the rotation gives them a later day). */
+  waiting: string[];
+}
+export const DOSE_MIN = { time: 4, touch: 3 } as const;
+export const CONCEPT_MIN = 2;
+const overheadOf = (n: number) => Math.ceil(0.25 * n);
+/** Round half up (DA §3.2: 4.5 → 5). */
+const roundUp = (x: number) => Math.floor(x + 0.5);
+
+/**
+ * DA §3.1–§3.5 for one session. The fixed cost first (floors, overhead, the review, the reserved doses); the areas that
+ * fit by the ordered key (owed this week first, then priority = owed / days left + 0.3 × lag + days since); then F in
+ * DA's order — the concept line, the daily-class doses, the edge share to the most lagging area, the rest by share
+ * (largest remainder). Deterministic. The deficit factor and the ledger are not in slice 1 (r = 0 for every area).
+ */
+export function allocate(inp: AllocInput): Allocation {
+  const T = Math.max(5, Math.min(180, Math.round(inp.T)));
+  const review = reviewMinutes(inp.reviewsDue, T);
+  const reservedDoses = (inp.doses.reserved && inp.doses.time ? DOSE_MIN.time : 0) + (inp.doses.reserved && inp.doses.touch ? DOSE_MIN.touch : 0);
+  const cov = inp.axes.filter((a) => a.coverable && a.share > 0);
+  const owed = (a: AllocAxis) => Math.max(0, inp.weeklyCount - (a.weekDone ?? 0));
+  const prio = (a: AllocAxis) => owed(a) / Math.max(1, inp.daysLeft) + 0.3 * a.lag + Math.min(14, a.daysSince ?? 14) / 14;
+  const ordered = [...cov].sort((a, b) => Number(owed(b) > 0) - Number(owed(a) > 0) || prio(b) - prio(a) || b.share - a.share || a.id.localeCompare(b.id));
+  // the areas that fit today: floors + overhead + the fixed lines ≤ T (the review shrinks first, then the reserved doses)
+  let fixedLines = review + reservedDoses;
+  const planned: AllocAxis[] = [];
+  for (const a of ordered) {
+    const n = planned.length + 1;
+    const need = fixedLines + planned.reduce((s, x) => s + x.floor, 0) + a.floor + overheadOf(n);
+    if (need <= T || planned.length === 0) planned.push(a);
+  }
+  let rv = review;
+  let doseRes = reservedDoses;
+  const floors = () => planned.reduce((s, x) => s + x.floor, 0) + overheadOf(planned.length);
+  while (floors() + rv + doseRes > T && rv > 0) rv = Math.max(0, rv - 1);
+  while (floors() + rv + doseRes > T && doseRes > 0) doseRes = 0;
+  fixedLines = rv + doseRes;
+  let F = Math.max(0, T - fixedLines - floors());
+  // F in DA §3.1's order
+  const concept = inp.concept && F >= CONCEPT_MIN ? CONCEPT_MIN : 0;
+  F -= concept;
+  let time = inp.doses.reserved && doseRes ? (inp.doses.time ? DOSE_MIN.time : 0) : 0;
+  let touch = inp.doses.reserved && doseRes ? (inp.doses.touch ? DOSE_MIN.touch : 0) : 0;
+  if (!inp.doses.reserved) {
+    if (inp.doses.time && F >= DOSE_MIN.time) (time = DOSE_MIN.time), (F -= DOSE_MIN.time);
+    if (inp.doses.touch && F >= DOSE_MIN.touch) (touch = DOSE_MIN.touch), (F -= DOSE_MIN.touch);
+  }
+  const mins = new Map(planned.map((a) => [a.id, a.floor]));
+  // the edge share: the planned area with the largest lag (then share), min(F, round(max(0.15 F, 0.10 T)))
+  if (planned.length && F > 0) {
+    const edge = [...planned].sort((a, b) => b.lag - a.lag || b.share - a.share || a.id.localeCompare(b.id))[0];
+    const e = Math.min(F, roundUp(Math.max(0.15 * F, 0.1 * T)));
+    mins.set(edge.id, mins.get(edge.id)! + e);
+    F -= e;
+  }
+  // the rest by share, largest remainder; then the overhead, spent inside the segments (by share too)
+  const spread = (m: number) => {
+    if (m <= 0 || !planned.length) return;
+    const W = planned.reduce((s, a) => s + a.share, 0) || 1;
+    const raw = planned.map((a) => ({ id: a.id, q: (a.share / W) * m }));
+    for (const r of raw) mins.set(r.id, mins.get(r.id)! + Math.floor(r.q));
+    let left = m - raw.reduce((s, r) => s + Math.floor(r.q), 0);
+    const byRem = [...raw].sort((a, b) => b.q - Math.floor(b.q) - (a.q - Math.floor(a.q)) || a.id.localeCompare(b.id));
+    for (let k = 0; left > 0; k = (k + 1) % byRem.length, left--) mins.set(byRem[k].id, mins.get(byRem[k].id)! + 1);
+  };
+  spread(F);
+  spread(overheadOf(planned.length));
+  // the warm-up: carved from the first planned area of the rotation (rule 1), a block only when ≥ 2
+  let warm: Allocation['warm'] = null;
+  const wAxis = (inp.warmRotation ?? []).find((id) => mins.has(id));
+  if (wAxis) {
+    const w = Math.min(warmMinutes(T), mins.get(wAxis)! - 2);
+    if (w >= 2) {
+      warm = { axis: wAxis, minutes: w };
+      mins.set(wAxis, mins.get(wAxis)! - w);
+    }
+  }
+  const segments = planned.map((a) => ({ axis: a.id, minutes: mins.get(a.id)! })).filter((s) => s.minutes > 0);
+  const total = segments.reduce((s, x) => s + x.minutes, 0) + rv + concept + time + touch + (warm?.minutes ?? 0);
+  // whole minutes always sum to T: a remainder goes to the largest segment
+  if (segments.length && total !== T) {
+    const big = segments.reduce((bi, s, i) => (s.minutes > segments[bi].minutes ? i : bi), 0);
+    segments[big] = { ...segments[big], minutes: Math.max(1, segments[big].minutes + (T - total)) };
+  }
+  return { T, review: rv, concept, doses: { time, touch }, warm, segments, waiting: cov.filter((a) => !mins.has(a.id)).map((a) => a.id) };
+}
+
+// ---------------------------------------------------------------- the session order (DA §1, §4.2 rule 3)
+
+export type LineKind = 'warm' | 'review' | 'dose-time' | 'dose-touch' | 'concept' | 'segment';
+export interface SessionLine {
+  kind: LineKind;
+  axis?: string;
+  minutes: number;
+}
+/**
+ * DA §4.2 rule 3 for instruments: the warm-up, the review, the owed doses, the concept line, then the main host's
+ * segments most owed first (here: most lagging first, then the largest share — slice 1 has no ledger), and the side
+ * host (Improvisation / Repertoire) after the main host unless its area is the day's most owed. An early stop cuts
+ * from the end of this order.
+ */
+export function sessionOrder(a: Allocation, opts: { side?: readonly string[]; lag?: Partial<Record<string, number>>; share?: Partial<Record<string, number>> } = {}): SessionLine[] {
+  const out: SessionLine[] = [];
+  if (a.warm) out.push({ kind: 'warm', axis: a.warm.axis, minutes: a.warm.minutes });
+  if (a.review) out.push({ kind: 'review', minutes: a.review });
+  if (a.doses.time) out.push({ kind: 'dose-time', axis: 'time', minutes: a.doses.time });
+  if (a.doses.touch) out.push({ kind: 'dose-touch', axis: 'tone', minutes: a.doses.touch });
+  if (a.concept) out.push({ kind: 'concept', minutes: a.concept });
+  const lag = (id: string) => opts.lag?.[id] ?? 0;
+  const share = (id: string) => opts.share?.[id] ?? 0;
+  const side = new Set(opts.side ?? []);
+  // the warm-up's area continues first (rule 3), then by debt
+  const byDebt = [...a.segments].sort((x, y) => Number(y.axis === a.warm?.axis) - Number(x.axis === a.warm?.axis) || lag(y.axis) - lag(x.axis) || share(y.axis) - share(x.axis) || x.axis.localeCompare(y.axis));
+  const mostOwed = [...a.segments].sort((x, y) => lag(y.axis) - lag(x.axis) || share(y.axis) - share(x.axis))[0]?.axis;
+  const main = byDebt.filter((s) => !side.has(s.axis));
+  const sides = byDebt.filter((s) => side.has(s.axis));
+  const lead = sides.filter((s) => s.axis === mostOwed && lag(s.axis) > 0);
+  for (const s of lead) out.push({ kind: 'segment', axis: s.axis, minutes: s.minutes });
+  for (const s of main) out.push({ kind: 'segment', axis: s.axis, minutes: s.minutes });
+  for (const s of sides) if (!lead.includes(s)) out.push({ kind: 'segment', axis: s.axis, minutes: s.minutes });
+  return out;
+}
+
+/** DA §3.2 lag from the area tiers (null / < 0 = not started: lag 0, PM m13). */
+export function lagOf(tiers: Partial<Record<string, number | null>>): Record<string, number> {
+  const started = Object.values(tiers).filter((t): t is number => t !== null && t !== undefined && t >= 0);
+  const sorted = [...started].sort((a, b) => a - b);
+  const median = sorted.length ? (sorted.length % 2 ? sorted[(sorted.length - 1) / 2] : (sorted[sorted.length / 2 - 1] + sorted[sorted.length / 2]) / 2) : 0;
+  const out: Record<string, number> = {};
+  for (const [id, t] of Object.entries(tiers)) out[id] = t === null || t === undefined || t < 0 ? 0 : Math.max(0, Math.min(1, (median - t) / 2));
+  return out;
+}
+
+/** The weekly count a pace promises each area (DA §5.1: daily 7, 3× 3, 1× 1; Custom: projected). */
+export const weeklyCountOf = (course: CourseId, group: StyleGroup, p: Pick<Pace, 'sessions' | 'minutes'>): number => projectWeek(course, group, p.sessions, p.minutes);
+
+// ---------------------------------------------------------------- the local week of areas practised (slice 1's cover row)
+
+/** Per course, per day: the areas a session of the new workout practised (≥ 1 minute of active time in its segment). */
+export type CoverLog = Partial<Record<string, Record<string, string[]>>>;
+/** Adds today's practised areas (idempotent); keeps the last 6 weeks. */
+export function noteCover(log: CoverLog, course: CourseId, day: string, axes: readonly string[]): CoverLog {
+  const c = { ...(log[course] ?? {}) };
+  c[day] = [...new Set([...(c[day] ?? []), ...axes])].sort();
+  const keep = Object.keys(c).sort().slice(-42);
+  return { ...log, [course]: Object.fromEntries(keep.map((d) => [d, c[d]])) };
+}
+const dayNum = (d: string) => Math.floor(Date.parse(`${d}T12:00:00Z`) / 86400000);
+/** Monday (or Sunday, `weekStart` 0) of a day's week. */
+export function weekStartOf(day: string, weekStart = 1): string {
+  const n = dayNum(day);
+  const dow = new Date(n * 86400000).getUTCDay();
+  const back = (dow - weekStart + 7) % 7;
+  return new Date((n - back) * 86400000).toISOString().slice(0, 10);
+}
+/** This week's count per area before today, and the days since each area was last practised. */
+export function weekCover(log: CoverLog, course: CourseId, today: string, weekStart = 1): { done: Record<string, number>; since: Record<string, number> } {
+  const c = log[course] ?? {};
+  const from = weekStartOf(today, weekStart);
+  const done: Record<string, number> = {};
+  const since: Record<string, number> = {};
+  for (const [d, axes] of Object.entries(c)) {
+    if (d >= today) continue;
+    for (const a of axes) {
+      if (d >= from) done[a] = (done[a] ?? 0) + 1;
+      const s = dayNum(today) - dayNum(d);
+      since[a] = Math.min(since[a] ?? 99, s);
+    }
+  }
+  return { done, since };
+}
+/** Practice days left this week including today (DA §3.1 practiceDaysLeft: ≥ 1). */
+export function daysLeftOf(log: CoverLog, course: CourseId, today: string, sessions: number, weekStart = 1): number {
+  const c = log[course] ?? {};
+  const from = weekStartOf(today, weekStart);
+  const doneDays = Object.keys(c).filter((d) => d >= from && d < today).length;
+  const calLeft = 7 - (dayNum(today) - dayNum(from));
+  return Math.max(1, Math.min(calLeft, sessions - doneDays));
+}
+/** Doses fed this week (from the cover log's 'dose-time' / 'dose-touch' marks) against the quota: owed today? */
+export function dosesOwed(log: CoverLog, course: CourseId, today: string, q: DoseQuota, weekStart = 1): { time: boolean; touch: boolean } {
+  const c = log[course] ?? {};
+  const from = weekStartOf(today, weekStart);
+  let t = 0;
+  let u = 0;
+  for (const [d, axes] of Object.entries(c)) {
+    if (d < from || d >= today) continue;
+    if (axes.includes('dose-time')) t++;
+    if (axes.includes('dose-touch')) u++;
+  }
+  return { time: t < q.time, touch: u < q.touch };
+}

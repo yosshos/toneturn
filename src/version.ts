@@ -18,6 +18,12 @@ export interface ChangeEntry {
 /** Newest first. Keep entries short and player-facing. */
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.151.0',
+    date: '2026-11-30',
+    en: ['A new daily workout: the minutes of the day are shared across all your skills on piano, guitar and bass, in a set order (warm-up, review, the next step on the path, then each skill)', 'Choose your pace: daily, 3 times a week or weekly. The app shows the minutes and the recommended minimum, and sets your streak target to match', 'The workout offers only exercises at your level whose groundwork you have already played', 'Prefer the old workout? Settings, Practice, Daily workout: Classic'],
+    he: ['אימון יומי חדש: הדקות של היום מתחלקות בין כל המיומנויות בפסנתר, בגיטרה ובבס, בסדר קבוע (חימום, חזרה, הצעד הבא במסלול, ואז כל מיומנות)', 'בחירת קצב: יומי, 3 פעמים בשבוע או פעם בשבוע. האפליקציה מראה את הדקות ואת המינימום המומלץ, ומתאימה את יעד הרצף', 'האימון מציע רק תרגילים ברמה שלך, אחרי שניגנת את מה שהם נשענים עליו', 'מעדיפים את האימון הקודם? הגדרות, אימון, האימון היומי: קלאסי'],
+  },
+  {
     version: '0.150.4',
     date: '2026-11-30',
     en: ['Daily workout: chord progressions now wait until the plain ii–V–I is solid, as in the key session', 'A new technique item starts with a free-time take, then climbs from its own starting tempo', 'Results reach the server a few seconds after each session, not only when the app opens', 'Signing out on one device no longer signs you out on the others'],

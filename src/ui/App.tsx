@@ -154,7 +154,7 @@ import type { Badge } from '../engine/badges';
 import { BadgeUnlock, RankUpUnlock } from './BadgeUnlock';
 import { useCoachQuiet } from './coachQuiet';
 import { familyById, itemTargetBpm, skillDrillsInKey, todayDrills } from '../engine/drills/plan';
-import { blockLabel, WorkoutCard, WorkoutEditor, WorkoutRunScreen } from './Workout';
+import { blockLabel, setLabelCourse, WorkoutCard, WorkoutEditor, WorkoutRunScreen, type DaCardInfo } from './Workout';
 import type { SessionEndProps } from './SessionEnd';
 import { addSession, plusFive, areaMinutes, betweenNow, blockLeftMs, canRescale, clearBetween, contextSwap, creditBlock, extendLast, feedbackNudge, focusAreas, focusBlocks, focusIdOf, improvMode, markServed, parseFocus, reasonLine, rescale, sessionReason, targetFocusBlocks, total as blocksTotal, nextBlock, nextForBlock, nudgedRatings, runLeftMs, startRun, suggestWorkout, improvLevelToday, pieceWhyToday, teacherItems, teacherToday, techBlockOf, unitRemaining, unserved, validateTemplate, waitingArea, withTeacher, type Block, type BlockTarget, type FocusMode, type FocusTarget, type SuggestInput, type WorkoutRun } from '../engine/workout2';
 import { closeness, slippingItems, weekAreaMinutes } from '../engine/sessionNeed';
@@ -169,6 +169,9 @@ import { keysInOrder } from '../engine/drills/generate';
 import { itemStatus, type ItemStatus } from '../engine/drills/itemStatus';
 import type { SheetData, SheetWhich } from './Workout';
 import { dayKeyIfKept, ensureDayKey, improvRootOf, keptPlan, matrixInst, matrixTierOf, projectionInput, techBlockRuns, todayTech } from './todayTech';
+import { axisName, daOn, daPlan, loadCover, saveCover, practisedAxes, type DaPlan } from './dailyPlan';
+import { READING_FAMILY, sightForToday } from '../engine/channelPlan';
+import { noteCover, presetPace, streakTargetOf } from '../engine/dailyAllocation';
 import { logAreaDay, readAreaLog, readDayCtx, saveDayCtx, waitAsked, setWaitAsked, noteStepInWorkout, type DayCtx } from './workoutLog';
 import { CoachTilt } from './CoachTilt';
 import { activeTilt } from '../engine/aiTilt';
@@ -3037,11 +3040,21 @@ export function App() {
     // SPEC-STYLE-FOCUS §4: the main style (classical: the improvisation share is repertoire) and today's band style.
     const mainStyle = focusOf(s, course.id).main;
     const inp: SuggestInput = { need: sessionNeed, techTier, mainStyle, improvStyle: improvStyleFor(s, course.id, today), teacher: teacherTp, tilt: activeTilt(s.aiTilt, today), total: tmpl ? tmpl.reduce((a, b) => a + b.minutes, 0) : baseMinutes, goal: courseGoal(course.id, !!s.examPrep, jazzFocusOn(s, course.id)), priorities: (s.intake as Intake | null | undefined)?.priorities ?? null, leaveOut: [...new Set([...(s.pathLeaveOut ?? []).filter((d) => course.id === 'ear' || !own.includes(d)), ...INTAKE_AREAS.filter((d) => !own.includes(d))])], reviewsDue: new Set(dueReviews(progress.review, now0).map((r) => r.key)).size, singer: course.id === 'voice' && !s.noMic, view: pathView, template: tmpl, technique: s.drills?.inWorkout !== false && (course.id === 'keys' || course.id === 'guitar' || course.id === 'bass' || course.id === 'drums'), licksDue: course.id === 'drums' || (course.id === 'ear' && !jazzOpenIn(s, 'ear')) ? 0 : dueLicks(s.lickBook?.review, now0).length - phrasesDueCount(s.lickBook, now0.toISOString()), phrasesDue: course.id === 'keys' || course.id === 'guitar' || course.id === 'bass' || course.id === 'voice' ? phrasesDueCount(s.lickBook, now0.toISOString()) : 0, piecesDue: course.id === 'ear' ? 0 : piecesDueN, repDue: course.id === 'ear' ? null : repDueKey(progress.history, course.id, today), pathMode: s.pathMode ?? 'guide', course: course.id, day: today, jazz: jazzFocusOn(s, course.id) ? 'focus' : jazzOpenIn(s, course.id) ? 'on' : 'off' };
+    // docs/BUILD-DA-SLICE-1.md: the new daily workout (DA v16.5) on the courses it plans, unless the learner chose the
+    // classic one; every pick through the one offer gate. Any failure falls back to the classic plan.
+    if (daOn(s, course.id) && !tmpl) {
+      try {
+        const da = daPlan({ s, ds: dsW, items: progress.drillItems ?? {}, course: course.id, day: today, T: Math.max(5, baseMinutes - (teacherTp ? teacherTp.minutes - teacherTp.extend : 0)), reviewsDue: inp.reviewsDue, view: pathView, midi: !!s.midiInput, input: !!s.midiInput || !s.noMic });
+        if (da) return { blocks: withTeacher(da.blocks, teacherTp), reason: null, da };
+      } catch (e) {
+        console.warn('daily plan: falling back to the classic workout', e);
+      }
+    }
     // SPEC-PRACTICE-SESSION §3.2: the one reason line for the biggest need-based move (said in the course's own words)
     const why = sessionReason(inp);
-    return { blocks: suggestWorkout(inp), reason: why ? reasonLine(why, improvMode(course.id, dsW.emphasis, mainStyle)) : null };
+    return { blocks: suggestWorkout(inp), reason: why ? reasonLine(why, improvMode(course.id, dsW.emphasis, mainStyle)) : null, da: null as DaPlan | null };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pathView, baseMinutes, tmplRaw, s.goal, s.examPrep, s.jazzFocus, s.jazzOpen, s.styleFocus, s.styleTaste, s.aiTilt, s.pathPacks, s.pathLeaveOut, s.pathHidden, s.mode, s.noSing, s.noMic, progress.review.length, today, progress.history.length, piecesDueN, s.pathMode, teacherTp, s.drills?.emphasis, sessionNeed]);
+  }, [pathView, baseMinutes, tmplRaw, s.goal, s.examPrep, s.jazzFocus, s.jazzOpen, s.styleFocus, s.styleTaste, s.aiTilt, s.pathPacks, s.pathLeaveOut, s.pathHidden, s.mode, s.noSing, s.noMic, progress.review.length, today, progress.history.length, piecesDueN, s.pathMode, teacherTp, s.drills?.emphasis, sessionNeed, s.dailyPlan, s.pace, s.practiceDays, s.midiInput, progress.drillItems]);
   const suggestedWorkout = suggestion.blocks;
   // Today's edits keep the teacher's section (it is added, never replaced: §5.1).
   const todayEdits = todayEditsFor(s.workoutToday, today, wCourse);
@@ -3091,6 +3104,11 @@ export function App() {
     }
     // §9.4: the minutes each area with waiting path steps gets today (the "keeps waiting" question reads 5 days of it)
     if (r) {
+      // docs/BUILD-DA-SLICE-1.md: the areas the new daily workout practised today (the week's count and the doses)
+      if (r.blocks.some((b) => b.id.startsWith('da-'))) {
+        const ax = practisedAxes(r);
+        if (ax.length) saveCover(noteCover(loadCover(), (r.course ?? wCourse) as CourseId, r.day, ax));
+      }
       const waitingNow = [...unitRemaining(pathView).byArea.entries()].filter(([, n]) => n > 0).map(([a]) => a);
       if (waitingNow.length) logAreaDay(r.day, areaMinutes(r, waitingNow));
       // the path's "in workout" note (§9.4): steps finished inside today's run
@@ -3337,6 +3355,35 @@ export function App() {
   /** W6's answer (Today and the editor): keep the old default (its 30 days start again) or go back to the suggestion. */
   const onTemplateAnswer = (keep: boolean) => updateSettings(keep ? { workoutTemplateAt: today } : { workoutTemplates: undefined, workoutTemplateAt: today, workoutToday: withTodayEdits(s.workoutToday, today, wCourse, null, 'plan') });
   /** A run saved at Start but not begun yet (nothing played): a new length or focus replaces it. */
+  /** docs/BUILD-DA-SLICE-1.md: the new daily workout's card info (pace, status, minimum line, the classic switch). */
+  setLabelCourse(wCourse);
+  const daInfo: DaCardInfo | null = (() => {
+    const da = suggestion.da;
+    if (!da || todayEdits || wFocus !== 'plan') return null;
+    const c = courseOf(wCourse);
+    return {
+      course: wCourse,
+      courseName: c.short[s.uiLang],
+      pace: da.pace,
+      presets: { daily: presetPace(wCourse as CourseId, da.group, 'daily'), '3x': presetPace(wCourse as CourseId, da.group, '3x'), '1x': presetPace(wCourse as CourseId, da.group, '1x') },
+      below: da.below,
+      minimum: da.minimum,
+      axes: da.axes,
+      waiting: da.waiting,
+      weekly: da.pace.label === 'daily' ? 7 : da.pace.label === '3x' ? 3 : da.pace.label === '1x' ? 1 : da.pace.sessions,
+      noInput: da.noInput,
+      onPace: (label) => {
+        const p = presetPace(wCourse as CourseId, da.group, label);
+        dropIdleRun();
+        // DA §8: the pace is stored per course; choosing it sets the session length, the days and the streak's weekly target
+        updateSettings({ pace: { ...(s.pace ?? {}), [wCourse]: p }, dailyMinutes: p.minutes, practiceDays: p.sessions, streakWeekly: streakTargetOf(p) });
+      },
+      onClassic: () => {
+        dropIdleRun();
+        updateSettings({ dailyPlan: 'classic' });
+      },
+    };
+  })();
   const dropIdleRun = () => {
     const r = wrunRef.current;
     if (!r || r.day !== today || r.finished || r.at > 0 || Object.keys(r.used).length) return;
@@ -3506,6 +3553,18 @@ export function App() {
       const unit = pathView.units.find((u) => u.id === nx.unitId);
       if (unit && stepOpens(nx.step.step)) return { title: nodeTitle(nx.step.step, s, s.uiLang), open: () => openPathStep(nx.step, unit, 'step') };
     }
+    // the new daily workout's concept line: no concept the gate allows (any more) — on to the next block, never another step
+    if (tg.kind === 'path' && tg.gated)
+      return {
+        title: blockLabel(t, tg, s.uiLang),
+        open: () => {
+          workoutPending.current = null;
+          const nr = nextBlock(r);
+          saveRun(nr);
+          if (!nr.finished) runCurrent(nr);
+          else go('workoutrun');
+        },
+      };
     // Free practice (§9.1.3): the area's / skill's weakest skill, or the topic at its first level. W16: a sub-skill an
     // earlier block served today is skipped (unless every one of the area's was).
     if (tg.kind === 'area') {
@@ -3556,7 +3615,15 @@ export function App() {
     let walk = false;
     let queue: Drill[] | null = null;
     const cellsNow = () => (inst && techBlockRuns(s.activeCourse, ds.instrument) === 'matrix' ? projectionInput(s, ds, items)?.cells ?? [] : []);
-    if (tg.kind === 'rubato') {
+    if (tg.kind === 'rubato' && tg.cells?.length && inst) {
+      // the new daily workout's warm-up: its picked cell, slowly, in free time (the coach starts a new item untimed)
+      const byKey = new Map(cellsNow().map((c) => [cellKey(c), c]));
+      const cs = tg.cells.map((k) => byKey.get(k)).filter((c): c is MatrixCell => !!c);
+      if (cs.length) fam = planFamily(cs.map((cell) => ({ cell, why: 'strengthen' as const })), { en: 'Warm-up: slowly, in free time', he: 'חימום: לאט ובזמן חופשי' });
+    }
+    if (fam) {
+      /* the warm-up's cell is set */
+    } else if (tg.kind === 'rubato') {
       const own = (tg.items ?? []).map(drillOfItem).filter((d): d is Drill => !!d);
       if (own.length) queue = own;
       else if (inst && techBlockRuns(s.activeCourse, ds.instrument) === 'matrix') {
@@ -3569,6 +3636,14 @@ export function App() {
       }
     } else if (tg.kind === 'key') {
       if (inst) fam = keySessionLadder(families(inst), tg.root, tg.group, matrixTierOf(s, ds, items), items, { jazz: ds.emphasis === 'jazz', instrument: inst, ...(inst === 'piano' ? { licks: lickPool(items, s.lickBook) } : {}), focus: focusOf(s, inst === 'piano' ? 'keys' : inst) });
+    } else if (tg.kind === 'rung' && tg.cells?.length) {
+      // the new daily workout's segment: the cells the offer gate allowed, in the picked order, walked as long as the block
+      const byKey = new Map(cellsNow().map((c) => [cellKey(c), c]));
+      const cs = tg.cells.map((k) => byKey.get(k)).filter((c): c is MatrixCell => !!c);
+      if (cs.length) {
+        fam = planFamily(cs.map((cell) => ({ cell, why: 'strengthen' as const })), { en: axisName(wCourse, tg.axis ?? 'technique', 'en'), he: axisName(wCourse, tg.axis ?? 'technique', 'he') });
+        walk = true;
+      }
     } else if (tg.kind === 'rung' || tg.kind === 'item') {
       const cells = cellsNow();
       const cs = tg.kind === 'rung' ? rungCells(cells, tg.rung, tg.group, order, today) : itemCells(cells, tg.id, order, today);
@@ -3587,6 +3662,31 @@ export function App() {
           rest = [];
         }
         if (d) queue = [d, ...rest];
+      }
+    } else if (tg.kind === 'family' && tg.sight && inst) {
+      // the new daily workout's Sight-reading: today's one fresh reading item (channelPlan sightForToday)
+      const wk = dayKeyIfKept(inst, `${today}T12:00:00`);
+      const sd = sightForToday(s.sightDose, { instrument: inst, items, order: ds.keyOrder, start: s.drillStart?.[READING_FAMILY[inst]], key: wk ? improvRootOf(wk) : null, day: today });
+      if (sd?.keep) updateSettings({ sightDose: sd.keep });
+      if (sd) queue = [sd.drill];
+    } else if (tg.kind === 'family' && tg.levels) {
+      // the new daily workout's dose: the family's levels the offer gate allowed (never above the current level)
+      const f = familyById(tg.family as FamilyDef['id']);
+      const lv = f ? f.levels.filter((l) => tg.levels!.includes(l.id)) : [];
+      if (f && lv.length) {
+        const g = { ...f, levels: lv } as FamilyDef;
+        if (coachable(g, ds.keyOrder)) fam = g;
+        else
+          queue = lv
+            .flatMap((l) => {
+              try {
+                return levelDrills(l, ds.keyOrder);
+              } catch {
+                return [];
+              }
+            })
+            .filter((d) => itemStatus(items[d.itemId], d.startBpm, itemTargetBpm(d)) !== 'closed')
+            .slice(0, 12);
       }
     } else if (tg.kind === 'family') {
       const f = familyById(tg.family as FamilyDef['id']);
@@ -3646,6 +3746,14 @@ export function App() {
     // SPEC-PRACTICE-SESSION §3.3 / §12: the warm-up and the target blocks — each a coach run as long as the block,
     // credited with the active time played (startLive)
     if (b && (b.target.kind === 'rubato' || b.target.kind === 'key' || b.target.kind === 'rung' || b.target.kind === 'item' || b.target.kind === 'family') && runTargetBlock(b)) return;
+    // the new daily workout: a segment with nothing left to offer today (its cells closed meanwhile) hands over to the next
+    if (b && b.id.startsWith('da-') && (b.target.kind === 'rubato' || b.target.kind === 'rung' || b.target.kind === 'family')) {
+      const nr = nextBlock(wrun);
+      saveRun(nr);
+      if (nr.finished) go('workoutrun');
+      else openBlock(nr);
+      return;
+    }
     // BUILD-PLAN phase 2 + 7 ("one today"): the technique block on the piano, the guitar and the bass — today's matrix
     // cells under the coach, as long as the block (the same plan as the technique screen's "part of today's workout");
     // its time is counted take by take (creditTodayTake), so stopping resumes the block at the cell.
@@ -4082,6 +4190,7 @@ export function App() {
               reason={todayEdits ? null : suggestion.reason}
               focusModes={focusModesOf(wCourse)}
               loadSheet={wCourse === 'keys' || wCourse === 'guitar' || wCourse === 'bass' || wCourse === 'drums' ? loadFocusSheet : undefined}
+              da={daInfo}
               focusLabel={focusLabelOf(wFocus)}
             />
             {/* SPEC-WEEK-PLAN-TILT §2: this week's coach suggestion, while unanswered (it changes the plan above) */}

@@ -1,0 +1,225 @@
+// docs/BUILD-DA-SLICE-1.md: the new daily workout's allocation math (DA v16.5 §3–§5), the session order, the game-block
+// rule, the coverage-first picker and the run's flow over the plan's blocks.
+import { describe, expect, it } from 'vitest';
+import {
+  allocate,
+  axesOf,
+  belowMinimum,
+  daysLeftOf,
+  doseQuota,
+  dosesOwed,
+  gameBlockMinutes,
+  labelOf,
+  lagOf,
+  noteCover,
+  paceOf,
+  pickCells,
+  presetPace,
+  projectWeek,
+  sessionOrder,
+  streakTargetOf,
+  styleGroupOf,
+  weekCover,
+  weekStartOf,
+  type AllocAxis,
+  type CandCell,
+} from '../src/engine/dailyAllocation';
+import { addSession, nextBlock, startRun, total, type Block } from '../src/engine/workout2';
+
+const pianoAxes = (cov: Partial<Record<string, boolean>> = {}): AllocAxis[] =>
+  axesOf('keys', 'jazz')
+    .filter((a) => !a.dose)
+    .map((a) => ({ id: a.id, share: a.share, floor: a.floor, coverable: cov[a.id] ?? true, lag: 0 }));
+const base = { weeklyCount: 7, daysLeft: 7, reviewsDue: 0, concept: false, doses: { time: false, touch: false, reserved: false } };
+
+describe('paces, presets and the dose quota (DA §3.1, §5.1, §5.4, §8)', () => {
+  it('presets by course and style; a Custom plan equal to a preset is the preset', () => {
+    expect(presetPace('keys', 'jazz', 'daily')).toEqual({ label: 'daily', sessions: 7, minutes: 30 });
+    expect(presetPace('keys', 'jazz', '3x')).toEqual({ label: '3x', sessions: 5, minutes: 20 });
+    expect(presetPace('keys', 'jazz', '1x')).toEqual({ label: '1x', sessions: 3, minutes: 15 });
+    expect(presetPace('guitar', 'pop', '1x')).toEqual({ label: '1x', sessions: 3, minutes: 12 });
+    expect(presetPace('bass', 'jazz', 'daily').minutes).toBe(25);
+    expect(presetPace('ear', 'jazz', '1x')).toEqual({ label: '1x', sessions: 3, minutes: 15 });
+    expect(labelOf('keys', 'jazz', 5, 20)).toBe('3x');
+    expect(labelOf('keys', 'jazz', 5, 25)).toBe('custom');
+  });
+  it('an absent pace migrates to the daily preset (not "5 days"); the day length follows the learner', () => {
+    expect(paceOf(undefined, 'keys', 'jazz')).toEqual({ label: 'daily', sessions: 7, minutes: 30 });
+    expect(paceOf(undefined, 'keys', 'jazz', { dailyMinutes: 45 })).toEqual({ label: 'custom', sessions: 7, minutes: 45 });
+    expect(paceOf({ keys: { label: '3x', sessions: 5, minutes: 20 } }, 'keys', 'jazz', { dailyMinutes: 20, practiceDays: 5 }).label).toBe('3x');
+  });
+  it('doseQuota: daily 2 + 2, 3× 1 + 1, 1× alternating weekly; guitar Time only; bass none', () => {
+    expect(doseQuota('keys', 'jazz', 7, 30)).toEqual({ cls: 'daily', time: 2, touch: 2 });
+    expect(doseQuota('keys', 'jazz', 5, 20)).toEqual({ cls: '3x', time: 1, touch: 1 });
+    expect(doseQuota('keys', 'jazz', 3, 15, 0)).toEqual({ cls: '1x', time: 1, touch: 0 });
+    expect(doseQuota('keys', 'jazz', 3, 15, 1)).toEqual({ cls: '1x', time: 0, touch: 1 });
+    expect(doseQuota('keys', 'jazz', 7, 15).cls).toBe('1x');
+    expect(doseQuota('guitar', 'pop', 3, 12, 1)).toEqual({ cls: '1x', time: 1, touch: 0 });
+    expect(doseQuota('bass', 'jazz', 7, 25)).toEqual({ cls: 'daily', time: 0, touch: 0 });
+  });
+  it('belowMinimum on the named cells (DA-MIN-1): piano 4 × 30 and 7 × 15 below, 6 × 20 not; bass 3 × 25 not', () => {
+    expect(belowMinimum('keys', 'jazz', { sessions: 4, minutes: 30 })).toBe(true);
+    expect(belowMinimum('keys', 'jazz', { sessions: 6, minutes: 20 })).toBe(false);
+    expect(belowMinimum('keys', 'jazz', { sessions: 7, minutes: 15 })).toBe(true);
+    expect(belowMinimum('bass', 'jazz', { sessions: 3, minutes: 25 })).toBe(false);
+    expect(belowMinimum('keys', 'jazz', presetPace('keys', 'jazz', '1x'))).toBe(true);
+    expect(belowMinimum('keys', 'jazz', presetPace('keys', 'jazz', '3x'))).toBe(false);
+    expect(projectWeek('keys', 'jazz', 7, 30)).toBe(7);
+  });
+  it('the streak target follows the pace (daily = every day)', () => {
+    expect(streakTargetOf(presetPace('keys', 'jazz', 'daily'))).toBeUndefined();
+    expect(streakTargetOf(presetPace('keys', 'jazz', '3x'))).toBe(5);
+    expect(streakTargetOf(presetPace('keys', 'jazz', '1x'))).toBe(3);
+  });
+  it('style groups and the 70 / 30 blend', () => {
+    expect(styleGroupOf('brazil')).toBe('jazz');
+    expect(styleGroupOf('classical')).toBe('classical');
+    expect(styleGroupOf('metal')).toBe('pop');
+    const blended = axesOf('keys', 'jazz', ['classical']);
+    expect(blended.find((a) => a.id === 'repertoire')!.share).toBeCloseTo(0.3 * 25);
+    expect(blended.find((a) => a.id === 'technique')!.share).toBeCloseTo(0.7 * 18 + 0.3 * 22);
+  });
+});
+
+describe('allocate (DA §3.1–§3.5)', () => {
+  it('daily 30 on piano jazz: every coverable area gets at least its floor, the minutes sum to T', () => {
+    const a = allocate({ ...base, T: 30, axes: pianoAxes() });
+    expect(a.waiting).toEqual([]);
+    const sum = a.segments.reduce((n, s) => n + s.minutes, 0) + a.review + a.concept + a.doses.time + a.doses.touch + (a.warm?.minutes ?? 0);
+    expect(sum).toBe(30);
+    for (const ax of pianoAxes()) {
+      const seg = a.segments.find((s) => s.axis === ax.id)?.minutes ?? 0;
+      expect(seg + (a.warm?.axis === ax.id ? a.warm.minutes : 0), ax.id).toBeGreaterThanOrEqual(ax.floor);
+    }
+  });
+  it('every T from 5 to 120 sums exactly, with or without reviews, concept and doses', () => {
+    for (let T = 5; T <= 120; T += 5)
+      for (const reviewsDue of [0, 3, 9])
+        for (const concept of [false, true])
+          for (const reserved of [false, true]) {
+            const a = allocate({ ...base, T, reviewsDue, concept, doses: { time: true, touch: true, reserved }, axes: pianoAxes(), warmRotation: ['harmony', 'comping'] });
+            const sum = a.segments.reduce((n, s) => n + s.minutes, 0) + a.review + a.concept + a.doses.time + a.doses.touch + (a.warm?.minutes ?? 0);
+            expect(sum, `T ${T} due ${reviewsDue} concept ${concept} reserved ${reserved}`).toBe(T);
+            expect(a.segments.every((s) => s.minutes >= 1)).toBe(true);
+          }
+  });
+  it('F order: the concept line first, then the daily-class doses; the edge share goes to the most lagging area', () => {
+    const lag = pianoAxes().map((x) => (x.id === 'byear' ? { ...x, lag: 1 } : x));
+    const a = allocate({ ...base, T: 45, concept: true, doses: { time: true, touch: true, reserved: false }, axes: lag });
+    expect(a.concept).toBe(2);
+    expect(a.doses).toEqual({ time: 4, touch: 3 });
+    const by = a.segments.find((s) => s.axis === 'byear')!.minutes;
+    expect(by).toBeGreaterThan(a.segments.find((s) => s.axis === 'reading')!.minutes + 2);
+  });
+  it('a short session rotates: the areas owed this week come first, the rest wait (never an uncoverable area)', () => {
+    const axes = pianoAxes({ reading: false }).map((x) => ({ ...x, weekDone: x.id === 'technique' || x.id === 'harmony' ? 3 : 0 }));
+    const a = allocate({ ...base, T: 10, weeklyCount: 3, daysLeft: 4, axes });
+    const planned = a.segments.map((s) => s.axis);
+    expect(planned).not.toContain('reading');
+    expect(planned).not.toContain('technique');
+    expect(a.waiting.length).toBeGreaterThan(0);
+    expect(a.waiting).not.toContain('reading');
+  });
+  it('the warm-up is carved from the rotation area (harmony) only from 20 minutes', () => {
+    expect(allocate({ ...base, T: 15, axes: pianoAxes(), warmRotation: ['harmony'] }).warm).toBeNull();
+    const a = allocate({ ...base, T: 30, axes: pianoAxes(), warmRotation: ['harmony'] });
+    expect(a.warm?.axis).toBe('harmony');
+    expect(a.warm!.minutes).toBeGreaterThanOrEqual(2);
+  });
+  it('lag: 0 until an area has a level; half the gap to the median, clamped', () => {
+    expect(lagOf({ a: 4, b: 4, c: 2, d: null })).toEqual({ a: 0, b: 0, c: 1, d: 0 });
+  });
+});
+
+describe('the session order (DA §4.2 rule 3)', () => {
+  const a = allocate({ ...base, T: 45, reviewsDue: 4, concept: true, doses: { time: true, touch: true, reserved: false }, axes: pianoAxes(), warmRotation: ['harmony'] });
+  it('warm-up → review → doses → concept → main host → side host', () => {
+    const o = sessionOrder(a, { side: ['improv'] });
+    const kinds = o.map((l) => l.kind);
+    expect(kinds.slice(0, 6)).toEqual(['warm', 'review', 'dose-time', 'dose-touch', 'concept', 'segment']);
+    expect(o[5].axis).toBe('harmony'); // the warm-up's area continues first
+    expect(o[o.length - 1].axis).toBe('improv');
+    expect(o.reduce((n, l) => n + l.minutes, 0)).toBe(45);
+  });
+  it('the side host goes ahead of the main host when its area is the day\'s most owed', () => {
+    const o = sessionOrder(a, { side: ['improv'], lag: { improv: 1 } });
+    const segs = o.filter((l) => l.kind === 'segment');
+    expect(segs[0].axis).toBe('improv');
+  });
+});
+
+describe('the game-block rule (DA §4.2 rule 8)', () => {
+  it('never on instruments; Ear / Voice from 30 min with a segment of ≥ 5 / ≥ 6, at most one a day', () => {
+    expect(gameBlockMinutes('keys', 60, 20)).toBe(0);
+    expect(gameBlockMinutes('ear', 25, 10)).toBe(0);
+    expect(gameBlockMinutes('ear', 30, 4)).toBe(0);
+    expect(gameBlockMinutes('ear', 30, 5)).toBe(3);
+    expect(gameBlockMinutes('voice', 30, 5)).toBe(0);
+    expect(gameBlockMinutes('voice', 30, 6)).toBe(3);
+    expect(gameBlockMinutes('ear', 30, 8, true)).toBe(0);
+  });
+});
+
+describe('coverage-first picks (only cells the offer gate allowed)', () => {
+  const cell = (o: Partial<CandCell>): CandCell => ({ key: `${o.group ?? 'major'}:${o.root ?? 0}:${o.rung}`, axis: 'harmony', rung: 'r', root: 0, group: 'major', i: 0, offered: true, s: 0, share: 0, last: '', minutes: 2, ...o });
+  it('never a cell the gate refused; the exercise played in the fewest keys first; the week key first', () => {
+    const cs = [
+      cell({ rung: 'a', root: 0, s: 1, share: 0.5, i: 0 }),
+      cell({ rung: 'a', root: 7, s: 1, share: 0.4, i: 0 }),
+      cell({ rung: 'b', root: 0, s: 0, i: 1 }),
+      cell({ rung: 'b', root: 5, s: 0, i: 1 }),
+      cell({ rung: 'x', root: 0, s: 0, i: 2, offered: false }),
+      cell({ rung: 't', root: 0, axis: 'technique' }),
+    ];
+    const ks = pickCells(cs, 'harmony', 6, { weekRoot: 5, weekGroup: 'major' });
+    expect(ks).not.toContain('major:0:x');
+    expect(ks).not.toContain('major:0:t');
+    expect(ks[0]).toBe('major:5:b'); // b was played in no key; its week-key cell first
+    expect(ks[1]).toBe('major:7:a'); // then a, its weakest key (no week-key cell)
+  });
+  it('closed cells only when due today', () => {
+    const cs = [cell({ rung: 'c', s: 2, due: '2026-12-05T00:00:00Z' }), cell({ rung: 'd', s: 2, due: '2026-11-29T00:00:00Z' })];
+    expect(pickCells(cs, 'harmony', 10, { day: '2026-11-30' })).toEqual(['major:0:d']);
+  });
+});
+
+describe('the week record (slice 1 stand-in for the cover row)', () => {
+  it('counts this week before today, days since, practice days left and owed doses', () => {
+    let log = noteCover({}, 'keys', '2026-11-30', ['technique']); // a Monday
+    log = noteCover(log, 'keys', '2026-12-01', ['technique', 'harmony', 'dose-time']);
+    log = noteCover(log, 'keys', '2026-12-01', ['technique']);
+    expect(weekStartOf('2026-12-03')).toBe('2026-11-30');
+    const wc = weekCover(log, 'keys', '2026-12-03');
+    expect(wc.done).toEqual({ technique: 2, harmony: 1, 'dose-time': 1 });
+    expect(wc.since.harmony).toBe(2);
+    expect(daysLeftOf(log, 'keys', '2026-12-03', 3)).toBe(1);
+    expect(dosesOwed(log, 'keys', '2026-12-03', { cls: '3x', time: 1, touch: 1 })).toEqual({ time: false, touch: true });
+  });
+});
+
+describe('the run over a new-workout plan (session flow state)', () => {
+  const blocks: Block[] = [
+    { id: 'da-warm', target: { kind: 'rubato', cells: ['major:0:k-sharm-7'] }, minutes: 3 },
+    { id: 'da-review', target: { kind: 'warmup' }, minutes: 2 },
+    { id: 'da-concept', target: { kind: 'path', gated: true }, minutes: 2 },
+    { id: 'da-harmony', target: { kind: 'rung', rung: 'k-sharm-7', group: 'major', axis: 'harmony', cells: ['major:0:k-sharm-7'] }, minutes: 4 },
+    { id: 'da-improv', target: { kind: 'improv', mode: 'improv' }, minutes: 4 },
+  ];
+  it('blocks advance in order when their time is used, each with its between-blocks summary, then the run ends', () => {
+    let r = startRun('2026-11-30', blocks, { id: 's1', course: 'keys', focus: 'plan' });
+    expect(r.planned).toBe(total(blocks));
+    for (let i = 0; i < blocks.length; i++) {
+      expect(r.at).toBe(i);
+      r = addSession(r, blocks[i].minutes * 60000, blocks[i].minutes, blocks[i].minutes);
+      expect(r.between).toBe(blocks[i].id);
+      const { between: _b, ...rest } = r;
+      r = rest;
+    }
+    expect(r.finished).toBe(true);
+  });
+  it('a skipped block (nothing left to offer) hands over to the next one', () => {
+    const r = nextBlock(startRun('2026-11-30', blocks));
+    expect(r.at).toBe(1);
+    expect(r.finished).toBeFalsy();
+  });
+});

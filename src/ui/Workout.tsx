@@ -22,6 +22,8 @@ import { COURSE_AREAS } from '../engine/courses';
 import { piano } from './services';
 import { slotLabelOf, type ListenCard } from '../engine/practiceMethod';
 import { studioText, sfill } from '../i18n/studioText';
+import { axisName } from './dailyPlan';
+import type { Pace, PaceLabel } from '../engine/dailyAllocation';
 
 type Lang = 'he' | 'en';
 const W = {
@@ -193,6 +195,11 @@ const W = {
 };
 const fill = (s: string, v: Record<string, string | number>) => Object.entries(v).reduce((a, [k, x]) => a.replaceAll(`{${k}}`, String(x)), s);
 
+/** The active course for the new daily workout's area names (App sets it with the active course). */
+let courseOfLabel = 'keys';
+export const setLabelCourse = (c: string) => {
+  courseOfLabel = c;
+};
 export function blockLabel(t: Strings, b: BlockTarget, lang: Lang, id?: string): string {
   const tx = W[lang];
   // The four-slot session's Tunes and Recordings blocks (practiceMethod.ts) are named by their block id.
@@ -216,7 +223,12 @@ export function blockLabel(t: Strings, b: BlockTarget, lang: Lang, id?: string):
     case 'key':
       return `${keyName(b.root, b.group === 'minor')} ${tx.group[b.group]}`;
     case 'family':
+      if (b.axis) return axisName(courseOfLabel, b.axis, lang);
       return familyById(b.family as FamilyId)?.title[lang] ?? tx.kinds.family;
+    case 'rung':
+      return b.axis ? axisName(courseOfLabel, b.axis, lang) : (tx.kinds.rung ?? 'rung');
+    case 'path':
+      return b.gated ? (lang === 'he' ? 'חדש במסלול' : 'New on the path') : tx.kinds.path;
     default:
       return tx.kinds[b.kind] ?? b.kind;
   }
@@ -252,7 +264,7 @@ export function WhyChip({ target, lang }: { target: BlockTarget; lang: Lang }) {
 }
 /** A block's second line: what the caller knows about it (the key of the week, the teacher …), else the kind's line. */
 const subOf = (tx: (typeof W)['en'], b: BlockTarget, leadsTo?: string | null, subs?: Partial<Record<string, string>>): string | undefined =>
-  b.kind === 'strengthen' && leadsTo ? leadsTo : b.kind === 'rubato' && b.items?.length ? tx.slipped : b.kind === 'improv' && b.root !== undefined ? undefined : (subs?.[b.kind] ?? tx.blockSub[b.kind]);
+  (b.kind === 'rung' && b.axis) || (b.kind === 'family' && b.axis) ? undefined : b.kind === 'strengthen' && leadsTo ? leadsTo : b.kind === 'rubato' && b.items?.length ? tx.slipped : b.kind === 'improv' && b.root !== undefined ? undefined : (subs?.[b.kind] ?? tx.blockSub[b.kind]);
 
 /** W10: where you are today (no mic / quiet place / no instrument) — kept for the day; on Today and in the editor. */
 export type WorkoutCtx = { nomic: boolean; quiet: boolean; noinst: boolean };
@@ -290,7 +302,9 @@ export function TemplateStaleAsk({ templateAt, today, onTemplate, lang }: { temp
  * Today's workout (W1): the hero of Today, with today's context switches (no mic / quiet / no instrument) and the W6
  * question about an old default (both also in the editor).
  */
-export function WorkoutCard({ t, lang, blocks, run, nextLine, edited, onStart, onEdit, onReset, leadsTo, subs, ctx, onCtx, templateAt, today, onTemplate, focus, focusAreas, onFocus, onLength, reason, focusModes, loadSheet, focusLabel }: {
+export function WorkoutCard({ t, lang, blocks, run, nextLine, edited, onStart, onEdit, onReset, leadsTo, subs, ctx, onCtx, templateAt, today, onTemplate, focus, focusAreas, onFocus, onLength, reason, focusModes, loadSheet, focusLabel, da }: {
+  /** docs/BUILD-DA-SLICE-1.md: the new daily workout's pace, status and the classic switch (null: the classic workout). */
+  da?: DaCardInfo | null;
   /** SPEC-PRACTICE-SESSION §2: today's focus in the active course ('plan', one of its areas, or a §12 target). */
   focus?: string;
   /** The active course's areas the focus picker offers. */
@@ -328,7 +342,7 @@ export function WorkoutCard({ t, lang, blocks, run, nextLine, edited, onStart, o
     </>
   );
   // Before Start (§2): length, focus, the split and Start. Running or done: the card as it was.
-  if (!active && !run?.finished && onLength && onFocus) return <PlanCard {...{ t, lang, blocks, nextLine, edited, onStart, onEdit, onReset, leadsTo, subs, extra, onLength, onFocus, reason, loadSheet, focusLabel }} focus={focus ?? 'plan'} focusAreas={focusAreas ?? []} focusModes={focusModes ?? []} />;
+  if (!active && !run?.finished && onLength && onFocus) return <PlanCard {...{ t, lang, blocks, nextLine, edited, onStart, onEdit, onReset, leadsTo, subs, extra, onLength, onFocus, reason, loadSheet, focusLabel, da }} focus={focus ?? 'plan'} focusAreas={focusAreas ?? []} focusModes={focusModes ?? []} />;
   return <StudioWorkoutCard {...{ t, lang, blocks, run, nextLine, edited, onStart, onEdit, onReset, leadsTo, subs, active: !!active, leftMin, at, extra }} />;
 }
 
@@ -350,7 +364,75 @@ const sheetOfFocus = (focus: string): SheetWhich | null => {
   return !f ? null : f.kind === 'key' ? 'key' : f.kind === 'rung' || f.kind === 'item' ? 'exercise' : f.kind === 'family' ? 'family' : null;
 };
 
-function PlanCard({ t, lang, blocks, nextLine, edited, onStart, onEdit, onReset, leadsTo, subs, extra, focus, focusAreas, onFocus, onLength, reason, focusModes, loadSheet, focusLabel }: { t: Strings; lang: Lang; blocks: Block[]; nextLine: string | null; edited: boolean; onStart: () => void; onEdit: () => void; onReset: () => void; leadsTo?: string | null; subs?: Partial<Record<string, string>>; extra?: React.ReactNode; focus: string; focusAreas: DomainId[]; onFocus: (f: string) => void; onLength: (m: number) => void; reason?: { en: string; he: string } | null; focusModes: FocusMode[]; loadSheet?: (which: SheetWhich) => SheetData | null; focusLabel?: string | null }) {
+/** The new daily workout on Today's card (DA §10): the pace pill and sheet, one status line, the minimum line. */
+export interface DaCardInfo {
+  course: string;
+  courseName: string;
+  pace: Pace;
+  presets: Record<Exclude<PaceLabel, 'custom'>, Pace>;
+  below: boolean;
+  minimum: { sessions: number; minutes: number };
+  axes: string[];
+  waiting: string[];
+  weekly: number;
+  noInput: boolean;
+  onPace: (label: Exclude<PaceLabel, 'custom'>) => void;
+  onClassic: () => void;
+}
+const DA_TX = {
+  en: { pace: 'Pace', daily: 'daily', x3: '3× a week', x1: 'weekly', custom: 'custom', title: 'Your pace', sub: 'How often each skill comes up. The minutes follow.', rowDaily: 'Every skill, every day · about {T} min a day', row3: 'Every skill 3 times a week · about {T} min, {d} days a week', row1: 'Every skill once a week · about {T} min, {d} days a week · each skill progresses more slowly', min: 'For the best results in {course}: at least 5 sessions a week of {m} minutes.', all: 'Today covers all {n} skills', some: 'Today: {n} skills · on pace for {k} this week', noInput: "Connect your instrument or allow the microphone to measure today's practice", classic: 'Classic daily workout' },
+  he: { pace: 'קצב', daily: 'יומי', x3: '3 בשבוע', x1: 'שבועי', custom: 'מותאם אישית', title: 'הקצב שלכם', sub: 'כל כמה זמן כל מיומנות עולה. הדקות נגזרות מזה.', rowDaily: 'כל מיומנות, כל יום · כ־{T} דק׳ ביום', row3: 'כל מיומנות 3 פעמים בשבוע · כ־{T} דק׳, {d} ימים בשבוע', row1: 'כל מיומנות פעם בשבוע · כ־{T} דק׳, {d} ימים בשבוע · כל מיומנות מתקדמת לאט יותר', min: 'לתוצאות הטובות ביותר ב־{course}: לפחות 5 אימונים בשבוע, {m} דקות כל אחד.', all: 'היום מכסה את כל {n} המיומנויות', some: 'היום: {n} מיומנויות · בקצב של {k} השבוע', noInput: 'חברו את הכלי או אפשרו מיקרופון כדי למדוד את האימון של היום', classic: 'האימון היומי הקלאסי' },
+};
+const timesWord = (k: number, lang: Lang) => (lang === 'he' ? (k === 1 ? 'פעם אחת' : k === 2 ? 'פעמיים' : `${k} פעמים`) : k === 1 ? 'once' : k === 2 ? 'twice' : `${k} times`);
+function DaPanel({ da, lang }: { da: DaCardInfo; lang: Lang }) {
+  const tx = DA_TX[lang];
+  const [open, setOpen] = useState(false);
+  const name = (l: PaceLabel) => (l === 'daily' ? tx.daily : l === '3x' ? tx.x3 : l === '1x' ? tx.x1 : tx.custom);
+  const n = da.axes.length;
+  const status = da.noInput ? tx.noInput : da.waiting.length === 0 ? fill(tx.all, { n }) : fill(tx.some, { n, k: timesWord(Math.min(7, da.weekly), lang) });
+  const minLine = fill(tx.min, { course: da.courseName, m: da.minimum.minutes });
+  return (
+    <div className="wk-da" data-da="1">
+      <button type="button" className="wk-pill wk-da-pace" aria-expanded={open} onClick={() => setOpen((x) => !x)} data-da-pace={da.pace.label}>
+        {tx.pace}: {name(da.pace.label)} <Icon k="next" size={12} className="flip-rtl" />
+      </button>
+      <p className="wk-da-status" dir="auto" data-da-status="1">
+        {status}
+      </p>
+      {da.below && !open && (
+        <p className="wk-da-min field-hint" dir="auto" data-da-min="1">
+          {minLine}
+        </p>
+      )}
+      {open && (
+        <div className="wk-da-sheet" role="radiogroup" aria-label={tx.title} data-da-sheet="1">
+          <b dir="auto">{tx.title}</b>
+          <small dir="auto">{tx.sub}</small>
+          {(['daily', '3x', '1x'] as const).map((l) => {
+            const p = da.presets[l];
+            const line = fill(l === 'daily' ? tx.rowDaily : l === '3x' ? tx.row3 : tx.row1, { T: p.minutes, d: p.sessions });
+            return (
+              <button key={l} type="button" role="radio" aria-checked={da.pace.label === l} className={`wk-da-row ${da.pace.label === l ? 'on' : ''}`} onClick={() => (da.onPace(l), setOpen(false))} data-da-row={l}>
+                <span dir="auto">{name(l)}</span>
+                <small dir="auto">{line}</small>
+                {l === '1x' && (
+                  <small className="field-hint" dir="auto">
+                    {minLine}
+                  </small>
+                )}
+              </button>
+            );
+          })}
+          <button type="button" className="link st-tlink" onClick={da.onClassic} data-da-classic="1">
+            {tx.classic}
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function PlanCard({ t, lang, blocks, nextLine, edited, onStart, onEdit, onReset, leadsTo, subs, extra, focus, focusAreas, onFocus, onLength, reason, focusModes, loadSheet, focusLabel, da }: { da?: DaCardInfo | null; t: Strings; lang: Lang; blocks: Block[]; nextLine: string | null; edited: boolean; onStart: () => void; onEdit: () => void; onReset: () => void; leadsTo?: string | null; subs?: Partial<Record<string, string>>; extra?: React.ReactNode; focus: string; focusAreas: DomainId[]; onFocus: (f: string) => void; onLength: (m: number) => void; reason?: { en: string; he: string } | null; focusModes: FocusMode[]; loadSheet?: (which: SheetWhich) => SheetData | null; focusLabel?: string | null }) {
   const tx = W[lang];
   const T = total(blocks);
   const custom = !LENGTHS.includes(T);
@@ -383,6 +465,7 @@ function PlanCard({ t, lang, blocks, nextLine, edited, onStart, onEdit, onReset,
           <Iso text={nextLine} />
         </h2>
       )}
+      {da && <DaPanel da={da} lang={lang} />}
       <div className="wk-len" role="radiogroup" aria-label={tx.length} data-wk-len={T}>
         {LENGTHS.map((n) => (
           <button key={n} type="button" role="radio" aria-checked={T === n} className={`wk-pill ${T === n ? 'on' : ''}`} onClick={() => (setStepper(false), onLength(n))} data-len={n} dir="ltr">
