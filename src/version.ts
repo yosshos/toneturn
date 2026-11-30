@@ -20,8 +20,8 @@ export const CHANGELOG: ChangeEntry[] = [
   {
     version: '0.150.4',
     date: '2026-11-30',
-    en: ['Daily workout: chord progressions now wait until the plain ii–V–I is solid, as in the key session', 'A new technique item starts with a free-time take, then climbs from its own starting tempo'],
-    he: ['האימון היומי: מהלכי אקורדים מחכים עכשיו עד שה־ii–V–I הפשוט יושב, כמו בתרגול בסולם', 'תרגיל טכניקה חדש מתחיל בניגון בזמן חופשי, ואז עולה מהטמפו ההתחלתי שלו'],
+    en: ['Daily workout: chord progressions now wait until the plain ii–V–I is solid, as in the key session', 'A new technique item starts with a free-time take, then climbs from its own starting tempo', 'Results reach the server a few seconds after each session, not only when the app opens', 'Signing out on one device no longer signs you out on the others'],
+    he: ['האימון היומי: מהלכי אקורדים מחכים עכשיו עד שה־ii–V–I הפשוט יושב, כמו בתרגול בסולם', 'תרגיל טכניקה חדש מתחיל בניגון בזמן חופשי, ואז עולה מהטמפו ההתחלתי שלו', 'התוצאות מגיעות לשרת כמה שניות אחרי כל אימון, ולא רק כשהאפליקציה נפתחת', 'התנתקות במכשיר אחד כבר לא מנתקת אותך במכשירים האחרים'],
   },
   {
     version: '0.150.3',

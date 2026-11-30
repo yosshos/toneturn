@@ -21,7 +21,58 @@ function localExtras(server: LessonResult, local: LessonResult): Partial<LessonR
   if (server.durationMs === undefined && local.durationMs !== undefined) out.durationMs = local.durationMs;
   if (server.note === undefined && local.note !== undefined) out.note = local.note;
   if (server.course === undefined && local.course !== undefined) out.course = local.course;
+  // The server keeps at most ROW_ITEMS_MAX items per row (serverItems): a fuller local copy keeps its own items.
+  if ((local.items?.length ?? 0) > (server.items?.length ?? 0)) out.items = local.items;
+  // Who wrote the row (resultsDirty.ts) stays from this device when the server copy carries no tag.
+  if (server.uid === undefined && local.uid !== undefined) out.uid = local.uid;
   return out;
+}
+
+/** The server's per-row item limit (CHECK toneturn_items_shape: jsonb_array_length(items) <= 50). */
+export const ROW_ITEMS_MAX = 50;
+
+/** The items a row sends: all of them up to the limit, else the first and last halves (the local copy is never cut). */
+export function serverItems<T>(items: readonly T[] | undefined, max = ROW_ITEMS_MAX): T[] {
+  const xs = items ?? [];
+  if (xs.length <= max) return [...xs];
+  const head = Math.ceil(max / 2);
+  return [...xs.slice(0, head), ...xs.slice(xs.length - (max - head))];
+}
+
+/** The server's session-id limit (CHECK char_length(session_id) <= 64). */
+export const SESSION_ID_MAX = 64;
+
+/** A short, stable hash (FNV-1a 32-bit, base 36, 7 characters). */
+export function shortHash(s: string): string {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < s.length; i++) {
+    h ^= s.charCodeAt(i);
+    h = Math.imul(h, 0x01000193) >>> 0;
+  }
+  return h.toString(36).padStart(7, '0').slice(-7);
+}
+
+/** The id a result has on the server: itself when it fits, else a prefix plus a hash of the whole id — the same row
+ *  always maps to the same server id (idempotent upserts), and the local copy keeps its full id. */
+export function serverSessionId(id: string): string {
+  if (id.length <= SESSION_ID_MAX) return id;
+  return `${id.slice(0, SESSION_ID_MAX - 8)}~${shortHash(id)}`;
+}
+
+/** Server rows under a shortened id get this device's full id back (so a merge never holds the session twice). */
+export function withLocalIds(remote: LessonResult[], local: readonly LessonResult[]): LessonResult[] {
+  const long = new Map<string, string>();
+  for (const r of local) if (r.sessionId.length > SESSION_ID_MAX) long.set(serverSessionId(r.sessionId), r.sessionId);
+  return long.size ? remote.map((r) => (long.has(r.sessionId) ? { ...r, sessionId: long.get(r.sessionId)! } : r)) : remote;
+}
+
+/**
+ * Whether a local result may go up to the account `uid`: a tagged row only to the account that wrote it; an untagged
+ * row (older results, played signed out before any account claimed the device) only to the device's owner, or to
+ * anyone while nobody has claimed the device. One person's history never lands in another account.
+ */
+export function uploadableBy(r: Pick<LessonResult, 'uid'>, uid: string, owner: string | null): boolean {
+  return r.uid ? r.uid === uid : owner === null || owner === uid;
 }
 
 /** Rebuild progress from results; streaks follow each result's own completion time. */

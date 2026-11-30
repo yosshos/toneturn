@@ -113,7 +113,9 @@ import { bassTuningOf, dueReviews, gemsOf, lessonMastered, localDay, momentumOf,
 import { activeMidiDevice, midiExpectedOf, migrateMidiExpectation, reconcileDevices, settingsDiff } from '../storage/deviceProfiles';
 import { enableMidiIfGranted, midiPrefOf, setInputPrefs } from '../speech/inputSource';
 import { freshStartIfNeeded, PROGRESS_EPOCH, remoteSettingsForEpoch } from '../storage/freshStart';
-import { cloudConfigured, currentUser, signInWithGoogle, onAuthChange, pullSettings, pushSettings, syncProgress, type CloudUser } from '../cloud/cloud';
+import { cloudConfigured, currentUser, signInWithGoogle, onAuthChange, pullSettings, pushSettings, syncProgress, uploadResults, type CloudUser } from '../cloud/cloud';
+import { onResultSaved, setResultAccount } from '../storage/resultsDirty';
+import { shortHash } from '../storage/sync';
 import { drillSync } from '../cloud/drillSync';
 import { onDrillDirty } from '../storage/drillDirty';
 import { AccountCard, type SyncState } from './Account';
@@ -648,12 +650,12 @@ export function App() {
     if (!cloudConfigured || SIMULATED) return;
     setSync('syncing');
     try {
+      const u = await currentUser().catch(() => null);
       const local = await store.loadProgress();
-      const merged = await syncProgress(local);
+      const merged = await syncProgress(local, u?.id ?? null);
       await store.saveProgress(merged);
       setProgress(merged);
       // SPEC-CLIMB-SYNC §3: the drill items (tempi, stages, history) across devices
-      const u = await currentUser().catch(() => null);
       const d = u ? await drillSyncNow(u.id, setProgress) : null;
       setSync(d && !d.ok ? 'error' : 'synced');
     } catch (e) {
@@ -664,8 +666,13 @@ export function App() {
 
   useEffect(() => {
     if (!cloudConfigured || SIMULATED) return;
-    void currentUser().then(setUser);
-    return onAuthChange(setUser);
+    // new results are tagged with the account signed in now (resultsDirty.ts): they upload only to that account
+    const set = (u: CloudUser | null) => {
+      setResultAccount(u?.id ?? null);
+      setUser(u);
+    };
+    void currentUser().then(set);
+    return onAuthChange(set);
   }, []);
 
   // SPEC-CLIMB-SYNC §3.2: drill items — a sync (pull, merge, push) 15 s after the last change and when the page hides;
@@ -708,6 +715,54 @@ export function App() {
         hiddenAt = 0;
         sync();
       }
+    };
+    document.addEventListener('visibilitychange', onVis);
+    return () => {
+      off();
+      document.removeEventListener('visibilitychange', onVis);
+      if (t !== null) window.clearTimeout(t);
+    };
+  }, [user?.id]);
+  // Results upload soon after each finished session (5 s after the last save) and when the page hides, not only at the
+  // next app start: upload only (no download, no rebuild), so it never races a local write. A failed upload leaves the
+  // results on this device (pendingUploads sends them next time); the full two-way sync still runs at sign-in.
+  useEffect(() => {
+    const uid = user?.id;
+    if (!uid || !cloudConfigured || SIMULATED) return;
+    let t: number | null = null;
+    let busy = false;
+    let again = false;
+    const upload = () => {
+      if (busy) {
+        again = true;
+        return;
+      }
+      busy = true;
+      void store
+        .loadProgress()
+        .then((p) => uploadResults(p, uid))
+        .then(() => setSync('synced'))
+        .catch((e) => {
+          console.warn('[toneturn] result upload failed', e);
+          setSync('error');
+        })
+        .finally(() => {
+          busy = false;
+          if (again) {
+            again = false;
+            upload();
+          }
+        });
+    };
+    const off = onResultSaved(() => {
+      if (t !== null) window.clearTimeout(t);
+      t = window.setTimeout(() => ((t = null), upload()), 5_000);
+    });
+    const onVis = () => {
+      if (document.visibilityState !== 'hidden') return;
+      if (t !== null) window.clearTimeout(t);
+      t = null;
+      upload();
     };
     document.addEventListener('visibilitychange', onVis);
     return () => {
@@ -1855,7 +1910,7 @@ export function App() {
     const at = new Date().toISOString();
     updateSettings({ pathFacts: { ...facts, sealed: { ...(facts.sealed ?? {}), ...Object.fromEntries(newly.map((u) => [u.id, at])) } } });
     void store
-      .recordCompletion({ lessonId: 'unit-mastered', lessonVersion: 1, sessionId: `unit-mastered-${newly.map((u) => u.id).join('-')}-${Date.now()}`, completedAt: at, firstTry: newly.length, total: newly.length, xp: UNIT_MASTERY_XP * newly.length, missed: [], items: [], ...(settings.activeCourse ? { course: settings.activeCourse } : {}) })
+      .recordCompletion({ lessonId: 'unit-mastered', lessonVersion: 1, sessionId: `unit-mastered-${shortHash(newly.map((u) => u.id).join('-'))}-${Date.now()}`, completedAt: at, firstTry: newly.length, total: newly.length, xp: UNIT_MASTERY_XP * newly.length, missed: [], items: [], ...(settings.activeCourse ? { course: settings.activeCourse } : {}) })
       .then((p) => {
         const np = { ...p, counts: bumpCount(p.counts, 'unitsMastered', newly.length) };
         return store.saveProgress(np).then(() => setProgress(np));

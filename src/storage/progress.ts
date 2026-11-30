@@ -1,6 +1,7 @@
 // Local progress + settings. XP and completion writes are idempotent by event id,
 // so a repeated callback or an app resume can never award points twice.
 
+import { markResultSaved, resultTag } from './resultsDirty';
 import { markDrillDirty } from './drillDirty';
 import { mergeItem, mergeItems } from './drillMerge';
 import { voidMarks } from '../engine/diagnose/void';
@@ -77,6 +78,9 @@ export interface LessonResult {
   /** 0.65: the course the player was in (settings.activeCourse) — the league card's XP per course reads it where the
    * content alone can't tell (generic technique, a practice log, ear topics shared by Ear and Exams). Local only. */
   course?: import('../engine/courses').CourseId;
+  /** The account signed in when the result was recorded (or the device's owner when signed out): it uploads only to
+   *  that account (storage/resultsDirty.ts, sync.ts uploadableBy). Local only. */
+  uid?: string;
   /** Weekly puzzle outcome (only for lessonId "weekly-puzzle"). */
   puzzle?: { week: string; band: string; medal: Medal };
   /** AUDIT-5: the player's own note on an off-app practice block ("What did you work on?") or a log entry. */
@@ -940,7 +944,7 @@ export function applyGameRun(
     const answered = (typeof d.right === 'number' ? d.right : 0) + (typeof d.wrong === 'number' ? d.wrong : 0);
     // The server's plausibility checks: 1 ≤ total ≤ 50, xp ≤ 20 × total; first_try 0 keeps games out of "good
     // sessions" and perfect counts. The id matches the server's lesson-id pattern (lowercase words and dashes).
-    const r: LessonResult = { lessonId: `${GAME_RESULT_PREFIX}${key}`, lessonVersion: 1, sessionId: `game:${run.runId}`.slice(0, 64), completedAt: at, firstTry: 0, total: Math.max(2, Math.min(50, answered || 2)), xp, missed: [], ...(run.course ? { course: run.course } : {}) };
+    const r: LessonResult = { lessonId: `${GAME_RESULT_PREFIX}${key}`, lessonVersion: 1, sessionId: `game:${run.runId}`.slice(0, 64), ...resultTag(), completedAt: at, firstTry: 0, total: Math.max(2, Math.min(50, answered || 2)), xp, missed: [], ...(run.course ? { course: run.course } : {}) };
     next = applyResult(next, r, now);
   }
   if (!next.applied.includes(eventId)) next = { ...next, applied: [...next.applied, eventId].slice(-500) };
@@ -1315,7 +1319,7 @@ export class ProgressStore {
   async recordVocal(r: LessonResult, takes: VocalTake[], opts: { passedLevel?: number | null; rangeMap?: Record<string, number> } = {}, now = new Date()): Promise<Progress> {
     const p = await this.loadProgress();
     if (p.applied.includes(`complete:${r.sessionId}`)) return p;
-    const r1 = await this.withCourse(r);
+    const r1 = await this.withCourse(r.uid ? r : { ...r, ...resultTag() });
     const next = applyResult(p, safe(() => bookResult(r1, lessonMastered(p, r.lessonId)), r1), now);
     const v: VocalProgress = next.vocal ?? { best: {}, passed: [], takes: [] };
     const best = { ...v.best };
@@ -1323,6 +1327,7 @@ export class ProgressStore {
     const passed = opts.passedLevel && !v.passed.includes(opts.passedLevel) ? [...v.passed, opts.passedLevel].sort((a, b) => a - b) : v.passed;
     next.vocal = { best, passed, takes: [...v.takes, ...takes].slice(-400), rangeMap: opts.rangeMap ? { ...(v.rangeMap ?? {}), ...opts.rangeMap } : v.rangeMap };
     await this.putProgress(next);
+    markResultSaved();
     return next;
   }
 
@@ -1405,12 +1410,15 @@ export class ProgressStore {
   async recordCompletion(r: LessonResult, now = new Date()): Promise<Progress> {
     const p = await this.loadProgress();
     if (p.applied.includes(`complete:${r.sessionId}`)) return p;
-    const r1 = await this.withCourse(r);
+    const r1 = await this.withCourse(r.uid ? r : { ...r, ...resultTag() });
     // AUDIT-5 #1: the session's measured time rides on the result (durationMs); logs book their minutes off-app.
     // XP-only results (Momentum's bonuses, the sharer's bonus) are not practice: they never take the clock's time
     // (a bonus paid between two takes took the lap and the session lost it) and carry no duration (2026-11-29).
     const next = applyResult(p, xpOnly(r.lessonId) ? r1 : safe(() => bookResult(r1, lessonMastered(p, r.lessonId)), r1), now);
-    if (next !== p) await this.putProgress(next);
+    if (next !== p) {
+      await this.putProgress(next);
+      markResultSaved();
+    }
     return next;
   }
 }

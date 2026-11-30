@@ -3,8 +3,9 @@
 
 import { createClient, type Session, type SupabaseClient } from '@supabase/supabase-js';
 import { withoutDeviceSettings, type LessonResult, type Progress, type Settings } from '../storage/progress';
-import { mergeResults, pendingUploads, rebuildProgress } from '../storage/sync';
-import { currentResults } from '../storage/freshStart';
+import { mergeResults, pendingUploads, rebuildProgress, serverItems, serverSessionId, uploadableBy, withLocalIds } from '../storage/sync';
+import { deviceOwner } from '../storage/resultsDirty';
+import { currentResults, PROGRESS_CUTOFF } from '../storage/freshStart';
 
 const URL_ = import.meta.env.VITE_SUPABASE_URL as string | undefined;
 const KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string | undefined;
@@ -60,8 +61,12 @@ export async function signInWithGoogle() {
   if (error) throw error;
 }
 
+/** Signs out THIS device only. supabase-js defaults to scope 'global', which revokes the account's sessions on every
+ *  device: a "Switch account" or "Sign out" on one device then left the practice device silently signed out, and its
+ *  results and drill items stopped reaching the server (owner's account, 2026-11-29). */
+export const SIGN_OUT_SCOPE = 'local' as const;
 export async function signOut() {
-  await supabase()?.auth.signOut();
+  await supabase()?.auth.signOut({ scope: SIGN_OUT_SCOPE });
 }
 
 /** AUDIT-5: the result's measured time and note have columns once migration 20261202000000_toneturn_practice_time
@@ -94,18 +99,20 @@ export function rowCounts(r: Pick<LessonResult, 'total' | 'firstTry' | 'xp'>): {
   const xp = Math.min(total * 20, Math.max(0, Math.round(r.xp || 0)));
   return { total, first_try, xp };
 }
-const toRow = (r: LessonResult): ResultRow => ({
-  session_id: r.sessionId,
+/** The server copy of a result: a shortened id when the full one is too long, at most 50 items (sync.ts). */
+export const toRow = (r: LessonResult): ResultRow => ({
+  session_id: serverSessionId(r.sessionId),
   lesson_id: r.lessonId,
   lesson_version: r.lessonVersion,
   ...rowCounts(r),
   missed: r.missed,
   completed_at: r.completedAt,
-  items: r.items ?? [],
+  items: serverItems(r.items),
   ...(RESULT_EXTRAS_SYNCED ? { duration_ms: r.durationMs ? Math.round(r.durationMs) : null, note: r.note ? r.note.slice(0, 500) : null } : {}),
 });
-const fromRow = (x: ResultRow): LessonResult => ({
+const fromRow = (x: ResultRow, uid?: string): LessonResult => ({
   sessionId: x.session_id,
+  ...(uid ? { uid } : {}),
   lessonId: x.lesson_id,
   lessonVersion: x.lesson_version,
   firstTry: x.first_try,
@@ -125,9 +132,10 @@ export const RESULT_PAGE = 500;
  * Two-way sync. Uploads local results the server lacks (upsert on (user, session) → idempotent),
  * downloads the rest, and rebuilds progress from the union.
  */
-export async function syncProgress(local: Progress): Promise<Progress> {
+export async function syncProgress(local: Progress, uid?: string | null): Promise<Progress> {
   const sb = supabase();
   if (!sb) return local;
+  const me = uid ?? (await currentUser())?.id ?? null;
   // Paged: PostgREST caps one response (1,000 rows by default), and an unpaged ascending query would silently drop the
   // NEWEST rows once a player passes the cap (REVIEW-BADGES round 4, R1).
   const cols = `session_id,lesson_id,lesson_version,first_try,total,xp,missed,items,completed_at${RESULT_EXTRAS_SYNCED ? ',duration_ms,note' : ''}`;
@@ -140,23 +148,56 @@ export async function syncProgress(local: Progress): Promise<Progress> {
     if (page.length < RESULT_PAGE) break;
   }
   // Results from before the fresh start (storage/freshStart.ts) are neither uploaded nor brought back.
-  const remote = currentResults(rows.map(fromRow));
   const mine = currentResults(local.history);
-  const up = pendingUploads(mine, remote);
-  if (up.length) {
-    const { error: e2 } = await sb.from('toneturn_lesson_results').upsert(up.map(toRow), { onConflict: 'user_id,session_id', ignoreDuplicates: true });
-    if (e2) {
-      // One bad row must not block every later result: retry one by one and skip (log) only the rows the server refuses.
-      let sent = 0;
-      for (const r of up) {
-        const { error: e3 } = await sb.from('toneturn_lesson_results').upsert([toRow(r)], { onConflict: 'user_id,session_id', ignoreDuplicates: true });
-        if (e3) console.warn('result not synced', r.sessionId, e3.message);
-        else sent++;
-      }
-      if (!sent) throw e2;
-    }
-  }
+  // rows under a shortened server id get this device's full id back; rows from the server belong to this account
+  const remote = withLocalIds(currentResults(rows.map((x) => fromRow(x, me ?? undefined))), mine);
+  // only this account's own results go up; the rebuild still keeps every local result on this device
+  if (me) await sendResults(sb, pendingUploads(mine.filter((r) => uploadableBy(r, me, deviceOwner())), remote));
   return rebuildProgress(mergeResults(mine, remote), local);
+}
+
+/** The slice of the Supabase client the upload uses (tests pass a fake). */
+type ResultsClient = Pick<SupabaseClient, 'from'>;
+
+/**
+ * Inserts the given results (idempotent on (user, session)). One bad row must not block every later result: on a
+ * refused batch the rows go one by one and only the rows the server refuses are skipped (logged). Throws only when
+ * every row was refused. Returns how many rows went out.
+ */
+async function sendResults(sb: ResultsClient, up: LessonResult[]): Promise<number> {
+  if (!up.length) return 0;
+  const { error: e2 } = await sb.from('toneturn_lesson_results').upsert(up.map(toRow), { onConflict: 'user_id,session_id', ignoreDuplicates: true });
+  if (!e2) return up.length;
+  let sent = 0;
+  for (const r of up) {
+    const { error: e3 } = await sb.from('toneturn_lesson_results').upsert([toRow(r)], { onConflict: 'user_id,session_id', ignoreDuplicates: true });
+    if (e3) console.warn('result not synced', r.sessionId, e3.message);
+    else sent++;
+  }
+  if (!sent) throw e2;
+  return sent;
+}
+
+/**
+ * Upload only: sends this device's results the server lacks, without downloading rows or touching local progress
+ * (so it can run right after a session ends, or when the page hides, with no risk of a rebuild racing a local write).
+ * Reads only the server's session ids since the fresh-start cutoff, paged. Returns how many rows went out.
+ */
+export async function uploadResults(local: Pick<Progress, 'history'>, uid: string, sb: ResultsClient | null = supabase(), owner: string | null = deviceOwner()): Promise<number> {
+  if (!sb || !uid) return 0;
+  // only the results this account wrote (or untagged ones on its own device): an account switch never sends another
+  // person's history
+  const mine = currentResults(local.history).filter((r) => uploadableBy(r, uid, owner));
+  if (!mine.length) return 0;
+  const have: LessonResult[] = [];
+  for (let from = 0; ; from += RESULT_PAGE) {
+    const { data, error } = await sb.from('toneturn_lesson_results').select('session_id').gte('completed_at', PROGRESS_CUTOFF).order('session_id').range(from, from + RESULT_PAGE - 1);
+    if (error) throw error;
+    const page = (data ?? []) as unknown as { session_id: string }[];
+    for (const x of page) have.push({ sessionId: x.session_id } as LessonResult);
+    if (page.length < RESULT_PAGE) break;
+  }
+  return sendResults(sb, pendingUploads(mine, withLocalIds(have, mine)));
 }
 
 export async function pushSettings(userId: string, s: Settings) {
