@@ -64,3 +64,12 @@ Practice and measurement:
 - M8 Teacher sets a level [the teacher sets a placed start, never the level]
 - M9 Leave-out [for modes and hardware only (no mic, no singing); whole areas use pace or focus]
 - M10 AI and internal ratings [send levels, statuses, error tags and minutes only]
+
+## Status
+Owner accepted ALL on 2026-11-30.
+Running: league privacy fix (code+migration), SPEC-SOCIAL v2, spec status headers + SPECS-INDEX.
+Queued for the PM writer after v11: P1-P8, M1, M4-M7, M9, M10, AI section (decision 6), guard scope (4), Path closing rules (9), unowned screens in §6 (10), migration rename (5).
+Queued for TV: A-LT-TV-1/2, Perform/custom/sing-along/cadence/puzzle writers (10), M2 Perform fold, M8 teacher placed start, Bingo kind (C4).
+Queued for DA: re-pin PM, M6 game-block rule, M9 leave-out rule, coverage scheduling (PM r9 M1/M2).
+Queued for BADGES: A-LT-B-1/2, P04 per course, records strip = only records (P3).
+Queued for COACH-2 / KEY-SESSION-2: self-report = LEVEL-TEST rule; probe = warm-up only (M4).
