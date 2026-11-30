@@ -108,7 +108,7 @@ const ctxOf = (item: OfferItem, learner: OfferLearner) => ({
 
 /**
  * §15.2: ok in mode 'plan' = (0) available ∧ (a) tier ≤ ceiling ∧ (b) every edge met. 'browse', 'teacher', 'test'
- * waive (a) and (b) (labelled); 'retained' (items already entered) passes.
+ * waive (a) and (b) (labelled); 'retained' (items already entered) passes once its explicit edges are met.
  */
 export function canOffer(item: OfferItem, learner: OfferLearner, ctx: OfferCtx): OfferVerdict {
   if (ctx.mode === 'teacher' && !ctx.assignmentId) throw new Error('canOffer: a teacher offer needs its assignmentId');
@@ -137,8 +137,9 @@ export function canOffer(item: OfferItem, learner: OfferLearner, ctx: OfferCtx):
     exception = ctx.mode;
   } else if (ctx.mode === 'retained') {
     // review decision (PM v12.8 in progress): items already entered — due checks, FSRS reviews, cells the learner has
-    // started — pass; the gate never blocks them
-    ok = available;
+    // started — pass, but (round 14) only once their explicit musical prerequisites are met: a take played before the
+    // prerequisite (k-cadlib-3 before the plain ii–V–I) never puts the item back into rotation; its reviews wait too
+    ok = available && !unmet.some((e) => e.kind === 'explicit');
     exception = 'retained';
   }
   if (learner.stamp) learner.memo.set(`stamp|${ctx.selector}|${node}|${keyOf(item) ?? ''}|${(item as { option?: number }).option ?? ''}|${ctx.mode}`, ok);

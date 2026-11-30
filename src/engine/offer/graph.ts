@@ -92,9 +92,21 @@ export const familyOrderMode = (fam: string): 'default-chain' | 'explicit' => (E
 const famOf = (n: NodeId): string => n.replace(/^tech:/, '').replace(/-\d+$/, '').replace(/-\*$/, '');
 const matches = (e: PrereqEdge, n: NodeId): boolean => (e.to.endsWith('*') ? famOf(e.to) === famOf(n) && /-\d+$/.test(n) && !(e.except ?? []).includes(n) : e.to === n);
 
+/** The edges by target (exact nodes) and by family (wildcard targets): edgesInto never scans the whole list. */
+const EXACT = new Map<NodeId, PrereqEdge[]>();
+const WILD = new Map<string, PrereqEdge[]>();
+for (const e of PREREQ_EDGES) {
+  const m = e.to.endsWith('*') ? WILD : EXACT;
+  const k = e.to.endsWith('*') ? famOf(e.to) : e.to;
+  (m.get(k) ?? m.set(k, []).get(k)!).push(e);
+}
+/** Any explicit key-ladder edge into this node (a fast "no" for the many rungs without one). */
+export const hasEdgesInto = (n: NodeId): boolean => EXACT.has(n) || (WILD.has(famOf(n)) && (WILD.get(famOf(n)) ?? []).some((e) => matches(e, n)));
+
 /** The edges into a node (explicit data; a path step also gets its STEP_PREREQ list, one edge per listed id). */
 export function edgesInto(n: NodeId, ctx: { group?: 'major' | 'minor'; option?: number; kind?: string; tag?: string; steps?: Readonly<Record<string, readonly string[]>> } = {}): PrereqEdge[] {
-  const out = PREREQ_EDGES.filter((e) => matches(e, n) && (!e.group || !ctx.group || e.group === ctx.group) && applies(e, ctx));
+  const cand = [...(EXACT.get(n) ?? []), ...(WILD.get(famOf(n)) ?? [])];
+  const out = cand.filter((e) => matches(e, n) && (!e.group || !ctx.group || e.group === ctx.group) && applies(e, ctx));
   for (const pid of ctx.steps?.[n] ?? []) out.push({ to: n, from: [{ node: pid }], kind: 'explicit', source: 'flow', reason: 'taught first' });
   return out;
 }
@@ -107,6 +119,27 @@ function applies(e: PrereqEdge, c: { option?: number; kind?: string; tag?: strin
   return true;
 }
 
+/**
+ * The per-snapshot closed index (PM v12.9 §15.8 C13): for one items object, the families with any clean item and a memo
+ * of "closed in this key" by family, level, pick and key — built once per snapshot (a WeakMap on the items object), so
+ * no gate check scans the items list.
+ */
+export interface ClosedIndex {
+  cleanFams: ReadonlySet<string>;
+  closed: Map<string, boolean>;
+}
+const CLOSED = new WeakMap<object, ClosedIndex>();
+export function closedIndexOf(items: Record<string, { cleanBpm?: number; family?: string; itemId?: string } | undefined>): ClosedIndex {
+  let ix = CLOSED.get(items);
+  if (!ix) {
+    const cleanFams = new Set<string>();
+    for (const [id, st] of Object.entries(items)) if (st && (st.cleanBpm ?? 0) > 0) cleanFams.add(String(st.family ?? id.split(':')[0]));
+    ix = { cleanFams, closed: new Map() };
+    CLOSED.set(items, ix);
+  }
+  return ix;
+}
+
 /** What `edgeMet` needs from the learner (a subset of gate.ts's OfferLearner). */
 export interface EdgeLearner {
   ticked: ReadonlySet<string>;
@@ -116,6 +149,9 @@ export interface EdgeLearner {
   /** Anything of the family played clean anywhere (a fast "no" before 12 key builds). */
   touched?: (fam: string) => boolean;
   available?: (n: NodeId) => boolean;
+  /** Round 14 (until per-area levels exist): placement / the level test's start level (`drillStart`) count as
+   *  evidence for DEFAULT-CHAIN sources only — never for an explicit musical edge. */
+  placed?: (node: NodeId) => boolean;
 }
 
 /** Is one source of a keyed edge closed in enough keys? */
@@ -157,6 +193,7 @@ export function edgeMet(e: PrereqEdge, learner: EdgeLearner, key?: number): bool
     if (e.keys || f.node.startsWith('tech:')) {
       if (keyedMet(e, f, learner, key)) return true;
     } else if (learner.ticked.has(f.node)) return true;
+    if (e.kind === 'default-chain' && learner.placed?.(f.node)) return true;
     return false;
   });
 }

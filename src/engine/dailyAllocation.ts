@@ -222,6 +222,8 @@ export function gameBlockMinutes(course: CourseId, T: number, segment: number, g
 export interface CandCell {
   key: string;
   axis: string;
+  /** The cell's family (no two blocks of a session share one). */
+  fam?: string;
   rung: string;
   root: number;
   group: 'major' | 'minor';
@@ -237,6 +239,8 @@ export interface CandCell {
   cool?: boolean;
   /** A closed cell's review date. */
   due?: string;
+  /** Below the family's placed / tested start level (drillStart): counted as covered, so it is not picked first. */
+  placed?: boolean;
 }
 /**
  * Coverage first, inside the ceiling: the area's cells the offer gate allowed (`offered`), exercise by
@@ -250,7 +254,7 @@ export function pickCells(cands: readonly CandCell[], axis: string, minutes: num
   if (!ok.length) return [];
   const byRung = new Map<string, CandCell[]>();
   for (const c of ok) (byRung.get(c.rung) ?? byRung.set(c.rung, []).get(c.rung)!).push(c);
-  const played = (r: string) => cands.filter((c) => c.rung === r && c.s > 0).length;
+  const played = (r: string) => cands.filter((c) => c.rung === r && (c.s > 0 || c.placed)).length;
   const rungs = [...byRung.keys()].sort((a, b) => played(a) - played(b) || Math.min(...byRung.get(a)!.map((c) => c.i)) - Math.min(...byRung.get(b)!.map((c) => c.i)) || a.localeCompare(b));
   // each exercise's cells in play order: the week key first, then open before review, the weakest, the longest unplayed
   const queues = rungs.map((r) =>

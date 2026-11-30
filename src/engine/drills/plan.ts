@@ -172,7 +172,13 @@ export function levelOfDrill(drill: Drill): LevelDef | undefined {
 }
 
 /** The target tempo of an item (pass it to ladder.applyTake as opts.targetBpm). */
-export const itemTargetBpm = (drill: Drill): number => targetBpmOf(levelOfDrill(drill), drill);
+/** 0.151.1: memoised per drill object (the level lookup scans its family; the answer depends on the drill alone). */
+const TARGET_MEMO = new WeakMap<Drill, number>();
+export const itemTargetBpm = (drill: Drill): number => {
+  let v = TARGET_MEMO.get(drill);
+  if (v === undefined) TARGET_MEMO.set(drill, (v = targetBpmOf(levelOfDrill(drill), drill)));
+  return v;
+};
 
 /**
  * Stars of a level from measured takes (A4): 1 = min(3, items) items clean at the start tempo, 2 = half the items

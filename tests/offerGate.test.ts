@@ -2,7 +2,7 @@
 // key-ladder tables, the og-cadlib-first and og-level2-never-t8 fixtures, and a property test over random learners.
 import { describe, expect, it } from 'vitest';
 import '../src/engine/topics';
-import { families, itemTargetBpm, specDrills } from '../src/engine/drills/plan';
+import { currentLevel, families, itemTargetBpm, specDrills } from '../src/engine/drills/plan';
 import { newItem } from '../src/engine/drills/ladder';
 import { keyMatrix, cellKey, type MatrixCell } from '../src/engine/drills/keyMatrix';
 import { cadPrereqMet, cadPrereqOf, harrisPrereqOf, openKeyRungs, prereqEstablished } from '../src/engine/drills/keyIndex';
@@ -33,7 +33,7 @@ const learnerFor = (items: Record<string, ItemState>, tier: number, jazz = true,
 /** The new daily workout's matrix picks for a learner: every cell through the gate, then coverage-first per area. */
 const daPicks = (items: Record<string, ItemState>, tier: number, jazz: boolean, learner: OfferLearner): MatrixCell[] => {
   const cells = keyMatrix(fams, tier, items, { jazz, day: DAY });
-  const cands: CandCell[] = cells.map((c) => ({ key: cellKey(c), axis: cellAxis('keys', c), rung: c.rung, root: c.root, group: c.group, i: c.i, offered: canOffer(cellItem(c, 'piano', []), learner, { ...ctx, mode: c.need.s > 0 ? 'retained' : 'plan' }).ok, s: c.need.s, share: c.need.share, last: c.need.last, minutes: c.minutes }));
+  const cands: CandCell[] = cells.map((c) => ({ key: cellKey(c), axis: cellAxis('keys', c) ?? '', rung: c.rung, root: c.root, group: c.group, i: c.i, offered: canOffer(cellItem(c, 'piano', []), learner, { ...ctx, mode: c.need.s > 0 ? 'retained' : 'plan' }).ok, s: c.need.s, share: c.need.share, last: c.need.last, minutes: c.minutes }));
   const by = new Map(cells.map((c) => [cellKey(c), c]));
   const out: MatrixCell[] = [];
   for (const ax of ['technique', 'harmony', 'comping', 'improv', 'byear']) for (const k of pickCells(cands, ax, 30, { weekRoot: 0 })) out.push(by.get(k)!);
@@ -193,7 +193,7 @@ describe('offer-gate property: random learners, every new-workout pick passes th
           const L = learnerFor(items, tier, jazz, true);
           const cands: CandCell[] = shape.map((c) => {
             const s = started.has(cellKey(c)) ? 1 : 0;
-            return { key: cellKey(c), axis: cellAxis('keys', c), rung: c.rung, root: c.root, group: c.group, i: c.i, offered: canOffer(cellItem(c, 'piano', []), L, { ...ctx, mode: s ? 'retained' : 'plan' }).ok, s, share: 0, last: '', minutes: 2 };
+            return { key: cellKey(c), axis: cellAxis('keys', c) ?? '', rung: c.rung, root: c.root, group: c.group, i: c.i, offered: canOffer(cellItem(c, 'piano', []), L, { ...ctx, mode: s ? 'retained' : 'plan' }).ok, s, share: 0, last: '', minutes: 2 };
           });
           const by = new Map(shape.map((c) => [cellKey(c), c]));
           for (const ax of ['technique', 'harmony', 'comping', 'improv', 'byear'])
@@ -212,4 +212,31 @@ describe('offer-gate property: random learners, every new-workout pick passes th
         }
     expect(n).toBeGreaterThan(1000);
   }, 180000);
+});
+
+describe('round 14: entered items and placed learners', () => {
+  it('an item with takes but an unmet explicit edge stays blocked, its reviews too (k-cadlib-3 played before the plain ii–V–I)', () => {
+    const L = learnerFor({}, 5);
+    const k3: OfferItem = { kind: 'rung', inst: 'piano', fam: 'k-cadlib', levelId: 'k-cadlib-3', root: 0, group: 'major' };
+    expect(canOffer(k3, L, { ...ctx, mode: 'retained' }).ok).toBe(false);
+    expect(canOffer(k3, L, ctx).ok).toBe(false);
+    // an entered item with no unmet explicit edge still passes (E4)
+    expect(canOffer({ kind: 'lick', id: 'r', level: 7 }, L, { ...ctx, mode: 'retained' }).ok).toBe(true);
+  });
+  it('a learner placed at stage 5 of a family (drillStart) gets stage 5, not a reset to stage 1', () => {
+    const s = { courseStart: {}, drillStart: { scales: 5, fingers: 5 } } as unknown as Settings;
+    const { learner } = daLearner({ s, ds: { instrument: 'piano', keyOrder: order } as never, items: {}, course: 'keys' }, { jazz: false, tier: 8, fams });
+    for (const fam of ['scales', 'fingers']) {
+      const f = fams.find((x) => x.id === fam)!;
+      const l5 = f.levels.find((l) => l.level === 5)!;
+      const l4 = f.levels.find((l) => l.level === 4)!;
+      expect(learner.placed!(`tech:${l4.id}`), fam).toBe(true);
+      expect(learner.placed!(`tech:${l5.id}`), fam).toBe(false);
+      expect(canOffer({ kind: 'level', fam, levelId: l5.id }, learner, ctx).ok, `${fam} stage 5`).toBe(true);
+      expect(currentLevel(f, {}, order, 5).level).toBe(5);
+    }
+    // without the placement, the default chain waits for the level below (no reset is needed: stage 1 is the root)
+    const { learner: fresh } = daLearner({ s: { courseStart: {}, drillStart: {} } as unknown as Settings, ds: { instrument: 'piano', keyOrder: order } as never, items: {}, course: 'keys' }, { jazz: false, tier: 8, fams });
+    expect(fresh.placed!('tech:scales-4')).toBe(false);
+  });
 });

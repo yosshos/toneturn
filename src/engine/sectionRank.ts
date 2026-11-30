@@ -63,6 +63,15 @@ export function weekBestsOf(items: Iterable<ItemState>, now: number): number {
   return n;
 }
 
+/** A family's drills in the default key order, generated once (catalogue content never changes at run time): the
+ *  ranks no longer regenerate them on every render (0.151.1, Today's new daily workout reads the ranks). */
+const FAMILY_DRILLS = new Map<string, Drill[]>();
+function familyDrills(f: string): Drill[] {
+  let ds = FAMILY_DRILLS.get(f);
+  if (!ds) FAMILY_DRILLS.set(f, (ds = familyById(f as FamilyId)?.levels.flatMap((l) => levelDrills(l, DEFAULT_DRILL_SETTINGS.keyOrder)) ?? []));
+  return ds;
+}
+
 /** Every section's rank, bar and radar value. Only the families with played items are expanded (fast on a phone). */
 export function sectionRanks(course: CourseId, secs: CourseSection[], items: Record<string, ItemState>, lang: 'he' | 'en', now = Date.now()): SectionRank[] {
   const top = courseTopTier(course);
@@ -72,7 +81,7 @@ export function sectionRanks(course: CourseId, secs: CourseSection[], items: Rec
   const out = secs.map((sec): SectionRank => {
     const fams = sec.families.filter((f) => playedFam.has(f));
     const mine = fams.flatMap((f) => playedFam.get(f)!);
-    const drills = fams.flatMap((f) => familyById(f as FamilyId)?.levels.flatMap((l) => levelDrills(l, DEFAULT_DRILL_SETTINGS.keyOrder)) ?? []).filter((d) => items[d.itemId]);
+    const drills = fams.flatMap((f) => familyDrills(f)).filter((d) => items[d.itemId]);
     const started = mine.length > 0;
     let tier = -1;
     let next: number | null = null;

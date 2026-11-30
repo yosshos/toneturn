@@ -40,9 +40,13 @@ export const saveMatrixView = (v: MatrixView) => lsSet(MV_KEY, v);
 /** The core families whose passes set the technique tier (SPEC-COACH-2 §1; the same list as the technique screen). */
 const CORE_FAMILIES = ['scales', 'arpeggios', 'g-scales', 'g-arps', 'b-scale', 'b-chord'];
 /** The matrix tier: the measured tier, else past the basics by the course answers / level test (2), else 0. */
+/** The core families' drills per instrument and key order, generated once (catalogue content; 0.151.1 speed). */
+const CORE_DRILLS = new Map<string, ReturnType<typeof levelDrills>>();
 export function matrixTierOf(settings: Pick<Settings, 'courseStart' | 'drillStart'>, ds: DrillSettings, items: Record<string, ItemState>): number {
-  const core = families(ds.instrument ?? 'piano').filter((f) => CORE_FAMILIES.includes(f.id));
-  const tier = playerTier(core.flatMap((f) => f.levels.flatMap((l) => levelDrills(l, ds.keyOrder))), items);
+  const ck = `${ds.instrument ?? 'piano'}|${String(ds.keyOrder)}`;
+  let drills = CORE_DRILLS.get(ck);
+  if (!drills) CORE_DRILLS.set(ck, (drills = families(ds.instrument ?? 'piano').filter((f) => CORE_FAMILIES.includes(f.id)).flatMap((f) => f.levels.flatMap((l) => levelDrills(l, ds.keyOrder)))));
+  const tier = playerTier(drills, items);
   if (tier >= 0) return tier;
   return priorTier(settings, ds);
 }
