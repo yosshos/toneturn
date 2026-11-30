@@ -1641,7 +1641,7 @@ The v2 lever "raise F08 / T02" is deleted: F08 is a single first, and T02 cannot
 ## 11. Owner questions
 
 **One open question (v13.7; no behaviour change):**
-- **Q-LINE: should line licks count for D08?** The 83 `lineLicks()` (licks.ts:344) reuse piano technique item ids (`k-bebop`, `k-vocab`, `k-harrisline`), so counting them would let technique practice close "licks" without the lick trainer and raise piano's D08 supply from 39 to 122. D08 stays on the 39 static `LICKS` unless the owner decides otherwise; a yes needs new D08 supply and thresholds and a B2 pacing rerun (§7.2). Recommendation: keep D08 on `LICKS`.
+- **Q-LINE: should line licks count for D08?** The 83 `lineLicks()` (licks.ts:344) reuse piano technique item ids (`k-bebop`, `k-vocab`, `k-harrisline`), so counting them would let technique practice close "licks" without the lick trainer and raise piano's D08 supply from 39 to 122. D08 stays on the 39 static `LICKS` unless the owner decides otherwise; a yes needs new D08 supply and thresholds and a B2 pacing rerun (§7.2). Recommendation: keep D08 on `LICKS`. **Decided 2026-11-30 (owner): accepted. D08 counts the 39 static `LICKS` only; line licks never count.**
 
 **Settled without a question:**
 - **R1:** the owner asked for "new skills" (AB §0) and approved AB's L family, which had it, so L01 is restored without a question.
