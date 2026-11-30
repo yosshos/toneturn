@@ -1,6 +1,6 @@
-# Relay: SPEC-LEVEL-TEST v2.8 / SPEC-PLACEMENT v3.9 → SPEC-PROGRESS-MODEL (applied in PM v12.2, including the v2.8 / v3.9 changes)
+# Relay: SPEC-LEVEL-TEST v2.9 / SPEC-PLACEMENT v3.10 → SPEC-PROGRESS-MODEL (applied in PM v12.2, including the v2.8 / v3.9 changes)
 
-These pointer lines should go into PM. SPEC-LEVEL-TEST and SPEC-PLACEMENT §9 are the canonical homes; PM points to them and does not copy them. Updated for review rounds 1–8 (docs/REVIEW-LEVEL-TEST-round1.md … -round8.md) and SPEC-TEACHER-VIEW v32 (a teacher-set placed start).
+These pointer lines should go into PM. SPEC-LEVEL-TEST and SPEC-PLACEMENT §9 are the canonical homes; PM points to them and does not copy them. Updated for review rounds 1–9 (docs/REVIEW-LEVEL-TEST-round1.md … -round9.md) and SPEC-TEACHER-VIEW v32 (a teacher-set placed start).
 
 ## What syncs
 - Three things leave a device: result rows, the settings blob (merged on pull by `mergeCloudSettings`), and SM §4.8's `ax:` rows, which have a stale-write guard.
@@ -34,11 +34,11 @@ The sharded rows put the shard count in the key, use FNV-1a 32-bit over the step
   - A topic step's `stepSession` open (topic steps and their practice steps; lesson and check steps keep their own ids) writes the session id `step-<mode>-<stepEnc>-<ts36>`, with the step id's `:` written as `.`, parsed by `[a-z0-9.~-]` (TV v32.2 §4.2.0, canonical; A-LT-TV-3). No colon, so `sessionOf` (path.ts:985) still counts sessions.
   - **Round 6:** an own answer (an item of a row of that step) is used only to end a Placed state and for the `pquick` pass. The rating rules keep reading sub-skill evidence as today; a placed topic step ends only when they give ✓ and it has an own answer.
   - The Ear quick-check ✓ is any `pquick` row (a quick check opened while placed) whose question items (not the `:timing` / `:mem` sub-items) number exactly the row's `total`, at least 2, all first-try right, read from synced rows. The check is built fitted to the range and topped up to 3 questions from the same step; with fewer than 2 fitting, none is offered. A failed check may be retried.
-  - App.tsx:2017's order: practice, then placed (`pquick`, always a fresh session), then probe, then quick.
+  - App.tsx:2017's order: practice, then placed with a buildable check (`pquick`, resuming its own `pathstep:<id>:pquick` save), then probe, then quick, else step.
   - Ear placed marks come only from passed set items, and lower only from ≥ 2 answers.
   - The mark day is the first placement and gates no rule.
 - **Any ✓ once shown stays.**
-  - One set across courses, in `ax:all:ticked:8:<k>`, keyed by `tickKey`: catalogue ids course-free (a bridge shares its ✓); unit-scoped ids (`check:`, `review:`, practice ids with `~`) course-qualified as `<course>/<stepId>` (round 8).
+  - One set across courses, in `ax:all:ticked:8:<k>`, keyed by `tickKey`: catalogue ids course-free (a bridge shares its ✓); unit-scoped ids, by the structural rule "any `u<n>` segment" (`check:u<n>`, `review:u<n>`, `game:u<n>:<game>`, practice ids `~u<n>p<k>`), course-qualified as `<course>/<stepId>`; a guard over every id `buildPath` emits pins it (rounds 8–9).
   - It is written by the session-end handler from the pre-result progress, never in render, and the build's first start seeds it.
   - Frozen units keep ticked steps; in projected units a ticked step reads as done.
 - **`drillStart` sync (round 5).**
@@ -83,7 +83,7 @@ The sharded rows put the shard count in the key, use FNV-1a 32-bit over the step
   > 4. **placed**;
   > 5. the normal rules.
 - **§5.1, replace the `placed` bullet** (PM:916 at review round 5; today the "**placed** (position 4 above)" bullet) with: "**placed** (position 4 above): a step in `PathFacts.placedBy` while its normal state is below near (ladder), or, on a topic step, until the rating rules give ✓ **and** the step has an own answer; and no `pquick` pass.
-  - It is hollow, with the line "Placed · play / sing / answer to confirm" and, on topic steps, the action "Quick check" (opened as `pquick`, App.tsx:2017), or "Practise" when no check can be built, decided at render with a deterministic seed.
+  - It is hollow, with the line "Placed · play / sing / answer to confirm" and, on topic steps, the action "Quick check" (opened as `pquick`, App.tsx:2017), or "Practise" when no check can be built, decided at render with a seed from the step id and its `pquick` count (no day).
   - It is skipped by `nextStep` and `nextForBlock`, is not closed for the seal, and gives no XP.
   - A miss or a failed check never makes it worse. Ladder placed steps derive from the starts rows (SPEC-LEVEL-TEST §6.1–6.2)."
 - **§5.2 / §5.3:**

@@ -1,8 +1,8 @@
-# Find my level 3.0 — a range, fast (spec addendum, 2026-11-07; v3.9, 2026-11-30)
+# Find my level 3.0 — a range, fast (spec addendum, 2026-11-07; v3.10, 2026-11-30)
 
 Doc status: canonical — Ear level test (Find my level): search, Ear placedTier and seeding, re-tests, Placed Ear steps (2026-11-30)
 
-**Status.** v3.9 (review round 8, docs/REVIEW-LEVEL-TEST-round8.md, with the coordinator's decisions; adopts SPEC-TEACHER-VIEW v32.2 §4.2.0 (`b29b7bcb`) again; v3.8 is the round-7 text, v3.7 the round-6 text, v3.6 `44a2ce1c`, v3.5 `5539de2d`, v3.4 `e877dcb6`, v3.3 `b5be8b86`, v3.2 `79191163`, v3.1 `a120b06c`). **This spec is the canonical home of the Ear level test (Find my level) rules**: the search (§3),
+**Status.** v3.10 (review round 9, docs/REVIEW-LEVEL-TEST-round9.md, with the coordinator's decisions; SPEC-TEACHER-VIEW v32.3 §4.2.0 adopted, unchanged from v32.2; v3.9 is the round-8 text, v3.8 the round-7 text, v3.7 the round-6 text, v3.6 `44a2ce1c`, v3.5 `5539de2d`, v3.4 `e877dcb6`, v3.3 `b5be8b86`, v3.2 `79191163`, v3.1 `a120b06c`). **This spec is the canonical home of the Ear level test (Find my level) rules**: the search (§3),
 the internal rating hand-off (§5), and, since v3.1, the Ear `placedTier`, the seeding, re-tests, the path's "Placed"
 steps, what the test writes and the migration (§9). The instrument and voice tests are canonical in SPEC-LEVEL-TEST.
 Shared mechanics are pointed to, not copied: SPEC-TEACHER-VIEW §4.2 (the `test` kind, `testSessionId('ear', true)`,
@@ -21,6 +21,7 @@ Shared mechanics are pointed to, not copied: SPEC-TEACHER-VIEW §4.2 (the `test`
 | **3.7 (2026-11-30)** | Round 6 and TV v32: the `pquick` pass counts only the 3 question items, never `:timing` / `:mem` sub-items (M2); the own-answer rule applies only to ending a Placed state and to the `pquick` pass, while the rating rules keep reading sub-skill evidence (M3); a `teacher` record is a prior (TV v32 §4.2.2); §9.3's `low` / `asked` wording (m8); TV re-pinned to v32. |
 | **3.8 (2026-11-30)** | Round 7: the colon-free carrier `step-pquick-<stepEnc>-<ts36>` of TV v32.1 §4.2.0 (M1); the quick check is built fitted to the range and topped up to 3 questions from the same step, and passes at ≥ 2 question items when fewer can fit (M2, SPEC-LEVEL-TEST §6.2); §9.5 step 2's sentence fixed and `teacher` added to `pl-ear-retest-offer` (m7). |
 | **3.9 (2026-11-30)** | Round 8 and TV v32.2: `stepOf` class `[a-z0-9.~-]`; the ✓ set is keyed by `tickKey` (unit-scoped ids course-qualified, SPEC-LEVEL-TEST §6.3) (M1); the placed step's action is "Quick check", or "Practise" when none can be built, decided at render (m2, m3); the "3 question items" wording fixed (m12). |
+| **3.10 (2026-11-30)** | Round 9: unit scope is structural (any `u<n>` segment: `check:`, `review:`, `game:u<n>:`, practice `~u<n>p<k>`), SPEC-LEVEL-TEST §6.3 (M1); the quick-check seed is the step id plus its `pquick` count, and with no voice range only non-sung questions are offered (m2, m3, via SPEC-LEVEL-TEST §6.2). |
 
 Product owner, 2026-11-07 (translated): *"Find my level has become very long — we have many areas and
 sub-areas. Make the step from level to level in each sub-area of the test grow bigger and bigger as you climb,
@@ -431,7 +432,7 @@ export function earRetestDue(cs: CourseStartState | undefined, p: Progress, toda
   re-stamps it, and no rule reads it.
 - **`checkStep`'s topic branch** (path.ts:1086–1126) runs in SPEC-LEVEL-TEST §6.2's one order:
   0. **closed:** the area's Ear level ≥ the step's tier, or the step closed by its own record (PM §5.1) (round 5 m8);
-  1. **a step in `everTicked`** (the cross-course set `ax:all:ticked:8:<k>`, keyed by `tickKey`: catalogue topic ids course-free, unit-scoped ids such as `check:u<n>` course-qualified, SPEC-LEVEL-TEST §6.3) returns `'tested'`
+  1. **a step in `everTicked`** (the cross-course set `ax:all:ticked:8:<k>`, keyed by `tickKey`: catalogue topic ids course-free, unit-scoped ids (any `u<n>` segment: `check:u<n>`, `review:u<n>`, `game:u<n>:<game>`, practice `…~u<n>p<k>`) course-qualified, SPEC-LEVEL-TEST §6.3) returns `'tested'`
      with its reason (the withdrawal rules :1097, :1119 show "refresh" instead of removing it);
   2. **the quick-check ✓, its own branch before the rating rules** (round 5 M3): a step in `placedBy` with **any**
      `pquick` row of this step (session id `step-pquick-<stepEnc>-<ts36>`, the step id with `.` for `:`, TV v32.2 §4.2.0, `stepOf` class `[a-z0-9.~-]`,
@@ -453,7 +454,7 @@ export function earRetestDue(cs: CourseStartState | undefined, p: Progress, toda
      (step 4) give `'tested'` **and the step has an own answer** (round 6 M3, `ownAnswered`): a miss, a failed quick
      check, one own answer, or a ✓ from free practice alone never ends it; it stays hollow and skipped, with "Quick
      check" as its action, or "Practise" when no quick check can be built (`quickCheckLesson` returns null), decided when
-     the path renders with a deterministic seed (SPEC-LEVEL-TEST §6.2; App.tsx:2017 opens `pquick` only then);
+     the path renders with a seed from the step id and its `pquick` count, no day (SPEC-LEVEL-TEST §6.2; App.tsx:2017 opens `pquick` only then);
   4. **otherwise the rating rules**, amended:
      - `placed(events, skill)` (the last non-derived `set`) no longer lifts the P2 ceiling (`h = max(ev.h, pl.r −
        100)`, :1107 → `h = ev?.h ?? 0`) and no longer waives the repetitions rule (`if (!pl && …)`, :1110 → `if (!ev
