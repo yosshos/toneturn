@@ -11,7 +11,7 @@ Counts: 22 canonical, 30 partly superseded, 5 superseded, 5 historical (62 specs
 - **Levels, the skill scale, effort and XP, the Path as a level ladder, retired words and the leftover guards:** SPEC-PROGRESS-MODEL.
 - **Badges and the records strip:** SPEC-BADGES.
 - **Shared progress mechanisms and the server progress functions:** SPEC-TEACHER-VIEW §4.2–§4.3.
-- **Social server functions (friends, league, week XP, class board, feed, practised_on):** SPEC-SOCIAL v2.3.
+- **Social server functions (friends, league, week XP, class board, feed, practised_on):** SPEC-SOCIAL v2.4.
 - **The daily split and the balance ledger:** SPEC-DAILY-ALLOCATION.
 - **Level tests:** SPEC-LEVEL-TEST (instruments and voice) and SPEC-PLACEMENT (Ear).
 - **Skill-map axes:** SPEC-SKILL-MAP. **Feedback lines:** SPEC-DIAGNOSTIC-FEEDBACK. **The climb:** SPEC-CLIMB-SYNC.
@@ -22,14 +22,14 @@ Counts: 22 canonical, 30 partly superseded, 5 superseded, 5 historical (62 specs
 | File | Status | Version | Owner topics | Superseded by | Pins |
 |---|---|---|---|---|---|
 | `SPEC-PROGRESS-MODEL.md` | canonical | v12.1 | levels, the skill scale, effort/XP, Path as a level ladder, retirement inventory, leftover guards, migration | — | `SPEC-BADGES.md` v13.5; `SPEC-TEACHER-VIEW.md` v32.2; `SPEC-LEVEL-TEST.md` v2.7; `SPEC-PLACEMENT.md` v3.8; `SPEC-SKILL-MAP.md` v7; `SPEC-DAILY-ALLOCATION.md` v16.2 |
-| `SPEC-BADGES.md` | canonical | v13.5 | badges (70 definitions), records strip, unlock moment | — | `SPEC-PROGRESS-MODEL.md` v12.1; `SPEC-TEACHER-VIEW.md` v32.2; `SPEC-LEVEL-TEST.md` v2.7; `SPEC-PLACEMENT.md` v3.8; `SPEC-SOCIAL.md` v2.3 |
-| `SPEC-TEACHER-VIEW.md` | canonical | v32.2 | shared progress mechanisms (§4.2: result kinds, session-id grammar, streak, session run, writer registry, unowned writers), teacher view, server progress functions (§4.3) | — | `SPEC-PROGRESS-MODEL.md` v12.1; `SPEC-BADGES.md` v13.5; `SPEC-LEVEL-TEST.md` v2.7; `SPEC-PLACEMENT.md` v3.8; `SPEC-SOCIAL.md` v2.3 |
-| `SPEC-DAILY-ALLOCATION.md` | canonical | v16.2 | daily allocation: time split by axis, balance ledger, workout and session hosting | — | `SPEC-PROGRESS-MODEL.md` v12.1; `SPEC-TEACHER-VIEW.md` v32.2; `SPEC-BADGES.md` v13.5; `SPEC-LEVEL-TEST.md` v2.7; `SPEC-PLACEMENT.md` v3.8; `SPEC-SOCIAL.md` v2.3; `SPEC-SKILL-MAP.md` v7; `SPEC-SCALE-SWITCHING.md` v6.1 |
+| `SPEC-BADGES.md` | canonical | v13.5 | badges (70 definitions), records strip, unlock moment | — | `SPEC-PROGRESS-MODEL.md` v12.1; `SPEC-TEACHER-VIEW.md` v32.2; `SPEC-LEVEL-TEST.md` v2.7; `SPEC-PLACEMENT.md` v3.8; `SPEC-SOCIAL.md` v2.4 |
+| `SPEC-TEACHER-VIEW.md` | canonical | v32.2 | shared progress mechanisms (§4.2: result kinds, session-id grammar, streak, session run, writer registry, unowned writers), teacher view, server progress functions (§4.3) | — | `SPEC-PROGRESS-MODEL.md` v12.1; `SPEC-BADGES.md` v13.5; `SPEC-LEVEL-TEST.md` v2.7; `SPEC-PLACEMENT.md` v3.8; `SPEC-SOCIAL.md` v2.4 |
+| `SPEC-DAILY-ALLOCATION.md` | canonical | v16.2 | daily allocation: time split by axis, balance ledger, workout and session hosting | — | `SPEC-PROGRESS-MODEL.md` v12.1; `SPEC-TEACHER-VIEW.md` v32.2; `SPEC-BADGES.md` v13.5; `SPEC-LEVEL-TEST.md` v2.7; `SPEC-PLACEMENT.md` v3.8; `SPEC-SOCIAL.md` v2.4; `SPEC-SKILL-MAP.md` v7; `SPEC-SCALE-SWITCHING.md` v6.1 |
 | `SPEC-LEVEL-TEST.md` | canonical | v2.7 | instrument and voice level-test rules (search, start point, result, re-tests) | — | `SPEC-PROGRESS-MODEL.md` v12.1; `SPEC-PLACEMENT.md` v3.8; `SPEC-TEACHER-VIEW.md` v32.2; `SPEC-BADGES.md` v13.5 |
 | `SPEC-PLACEMENT.md` | canonical | v3.8 | Ear level test (Find my level), Ear placedTier and seeding | — | `SPEC-PROGRESS-MODEL.md` v12.1; `SPEC-LEVEL-TEST.md` v2.7; `SPEC-TEACHER-VIEW.md` v32.2 |
 | `SPEC-SKILL-MAP.md` | canonical | v7 | skill-map axes, Time measure, Repertoire beside rank | — | `SPEC-PROGRESS-MODEL.md` v12.1 |
 | `SPEC-DIAGNOSTIC-FEEDBACK.md` | canonical | v12.4 | diagnostic feedback lines | — | `SPEC-PROGRESS-MODEL.md` v12.1 |
-| `SPEC-SOCIAL.md` | canonical | v2.3 | social data contract: friends, league, week XP, class board, feed, practised_on, duets, rooms, Bingo, profile card | — | `SPEC-PROGRESS-MODEL.md` v12.1; `SPEC-BADGES.md` v13.5; `SPEC-TEACHER-VIEW.md` v32.2 |
+| `SPEC-SOCIAL.md` | canonical | v2.4 | social data contract: friends, league, week XP, class board, feed, practised_on, duets, rooms, Bingo, profile card | — | `SPEC-PROGRESS-MODEL.md` v12.1; `SPEC-BADGES.md` v13.5; `SPEC-TEACHER-VIEW.md` v32.2 |
 | `SPEC-AI.md` | canonical | — | key mastery AI notes | — | `SPEC-PROGRESS-MODEL.md` v12.1 |
 | `SPEC-CLASS-NOTIFICATIONS.he.md` | canonical | v2 | class notifications (teacher, student, parent) | — | `SPEC-TEACHER-VIEW.md` v32.2 |
 | `SPEC-FINGERING.md` | canonical | v28 | fingering training | — | `SPEC-PROGRESS-MODEL.md` v12.1 |
