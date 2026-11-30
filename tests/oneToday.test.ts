@@ -122,13 +122,17 @@ describe('the coach as long as the block, walking the plan, the ceiling (phase 2
   });
   it('the limit rule hands back "a ceiling for now" on the item', () => {
     let c = coachStart(fam, {}, order, 0, { skilled: true, noProbe: true });
-    const first = coachTake(fam, c, {}, order);
-    let nx = coachAfter(fam, c, first, mk('clean', first.bpm), {}, order, 0);
+    // the new item's one free take is behind it (0.150.4: a never-clean item starts rubato even past the basics)
+    const d0 = coachTake(fam, c, {}, order).drill;
+    const items: Record<string, ItemState> = { [d0.itemId]: { ...newItem(d0), rubato: { free: 1, quarters: 0 } } };
+    const first = coachTake(fam, c, items, order);
+    expect(first.stage).toBeNull();
+    let nx = coachAfter(fam, c, first, mk('clean', first.bpm), items, order, 0);
     expect(nx.ceiling).toBeUndefined();
     c = nx.state;
     for (let k = 0; k < PLATEAU_TAKES; k++) {
-      const t = coachTake(fam, c, {}, order);
-      nx = coachAfter(fam, c, t, mk('not', t.bpm), {}, order, 0);
+      const t = coachTake(fam, c, items, order);
+      nx = coachAfter(fam, c, t, mk('not', t.bpm), items, order, 0);
       c = nx.state;
       if (nx.ceiling) break;
     }

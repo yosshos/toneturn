@@ -647,11 +647,11 @@ export function hsPrereqOf(inst: LadderInst, r: Pick<LadderRung, 'fam' | 'id'>, 
   return null;
 }
 /** Every HS prerequisite established in at least HS_PREREQ_KEYS keys. */
-export function hsPrereqMet(fams: FamilyDef[], ps: Prereq[], items: Record<string, ItemState>): boolean {
+export function hsPrereqMet(fams: FamilyDef[], ps: Prereq[], items: Record<string, ItemState>, memo?: PrereqMemo): boolean {
   if (!Object.values(items).some((x) => x.cleanBpm > 0 && x.itemId.startsWith('harris:'))) return false;
   return ps.every((p) => {
     let n = 0;
-    for (let k = 0; k < 12 && n < HS_PREREQ_KEYS; k++) if (prereqEstablished(fams, k, p, items)) n++;
+    for (let k = 0; k < 12 && n < HS_PREREQ_KEYS; k++) if (established(fams, k, p, items, memo)) n++;
     return n >= HS_PREREQ_KEYS;
   });
 }
@@ -684,7 +684,8 @@ export function prereqEstablished(fams: FamilyDef[], root: number, p: Prereq, it
 export function cadPrereqOf(inst: LadderInst, r: Pick<LadderRung, 'fam' | 'id'>, group: 'major' | 'minor'): Prereq[] | null {
   if (inst !== 'piano' && inst !== 'guitar') return null;
   const minor = group === 'minor';
-  const k = (re: RegExp) => (sp: LevelDef['specs'][number]) => re.test(String((sp as { kind: string }).kind));
+  // each pick carries its pattern (`src`): the matrix's prerequisite memo tells the picks apart by it
+  const k = (re: RegExp) => Object.assign((sp: LevelDef['specs'][number]) => re.test(String((sp as { kind: string }).kind)), { src: re.source });
   const tri = minor ? /set:iivi-m-triads~/ : /set:iivi-triads~/;
   const sev = minor ? /set:iivi-m-sevenths~/ : /set:iivi-sevenths~/;
   if (inst === 'guitar') {
@@ -718,15 +719,44 @@ export function cadPrereqOf(inst: LadderInst, r: Pick<LadderRung, 'fam' | 'id'>,
 /** Other keys a prerequisite established in counts for a new key (the placement is real: measured clean at target there). */
 export const CAD_TRANSFER_KEYS = 2;
 /** A cadence prerequisite is met: established in this key, or in CAD_TRANSFER_KEYS other keys (never by tier alone). */
-export function cadPrereqMet(fams: FamilyDef[], root: number, ps: Prereq[], items: Record<string, ItemState>): boolean {
+export function cadPrereqMet(fams: FamilyDef[], root: number, ps: Prereq[], items: Record<string, ItemState>, memo?: PrereqMemo): boolean {
   return ps.some((p) => {
     // nothing of the family played clean anywhere: no key can have it established (skips 12 rung builds)
     if (!Object.values(items).some((x) => x.cleanBpm > 0 && x.itemId.startsWith(`${p.fam}:`))) return false;
-    if (prereqEstablished(fams, root, p, items)) return true;
+    if (established(fams, root, p, items, memo)) return true;
     let n = 0;
-    for (let k = 0; k < 12 && n < CAD_TRANSFER_KEYS; k++) if (k !== root % 12 && prereqEstablished(fams, k, p, items)) n++;
+    for (let k = 0; k < 12 && n < CAD_TRANSFER_KEYS; k++) if (k !== root % 12 && established(fams, k, p, items, memo)) n++;
     return n >= CAD_TRANSFER_KEYS;
   });
+}
+
+/** A memo of prerequisite checks for one item snapshot (prereqEstablished by key + prerequisite). */
+export type PrereqMemo = Map<string, boolean>;
+const prereqKey = (root: number, p: Prereq): string => `${root % 12}|${p.fam}|${p.id}|${p.pick ? ((p.pick as { src?: string }).src ?? p.pick.toString()) : ''}`;
+const established = (fams: FamilyDef[], root: number, p: Prereq, items: Record<string, ItemState>, memo?: PrereqMemo): boolean => {
+  if (!memo) return prereqEstablished(fams, root, p, items);
+  const k = prereqKey(root, p);
+  let v = memo.get(k);
+  if (v === undefined) memo.set(k, (v = prereqEstablished(fams, root, p, items)));
+  return v;
+};
+
+/**
+ * Is a rung of a key ready to be offered (the key session's planner and every key × exercise matrix cell agree): a
+ * cadence rung waits for the step before it in the harmony flow (AUDIT-KEY-SESSION-FLOW #5: plain ii–V–I, then
+ * inversions, then voicings and substitutions); Harris / HS options wait for their scales (the options left out).
+ * Returns the rung's level (its specs narrowed when some options wait), or null when nothing of it is ready yet.
+ */
+export function rungReady(fams: FamilyDef[], root: number, group: 'major' | 'minor', inst: LadderInst, b: { rung: LadderRung; lvl: LevelDef }, items: Record<string, ItemState>, memo?: PrereqMemo): LevelDef | null {
+  const cp = cadPrereqOf(inst, b.rung, group);
+  if (cp && !cadPrereqMet(fams, root, cp, items, memo)) return null;
+  const specs = b.lvl.specs.filter((sp) => {
+    const p = harrisPrereqOf(inst, b.rung, sp);
+    if (p && !established(fams, root, p, items, memo)) return false;
+    const hp = hsPrereqOf(inst, b.rung, sp);
+    return !hp || hsPrereqMet(fams, hp, items, memo);
+  });
+  return specs.length === b.lvl.specs.length ? b.lvl : specs.length ? { ...b.lvl, specs } : null;
 }
 
 // ───────────────────────────── the week, the rung just passed, the ceilings (SPEC-KEY-SESSION §1c, §2, §3) ─────────────────────────────
@@ -848,17 +878,10 @@ export function keyLadderPicks(fams: FamilyDef[], root: number, group: FacetGrou
   const weekShort = (l: LevelDef, s: number) => (s === 1 && rungWeekVisits(l, items, now) >= WEEK_VISITS ? 1 : 0);
   // the warm-up's own cell is played as the warm-up (not twice); Harris options wait for their scale (never a lock)
   const inst = opts.instrument ?? 'piano';
+  const memo: PrereqMemo = new Map();
   const ready = (b: BuiltRung): BuiltRung | null => {
-    // AUDIT-KEY-SESSION-FLOW #5: a cadence rung waits for the step before it in the harmony flow
-    const cp = cadPrereqOf(inst, b.rung, group);
-    if (cp && !cadPrereqMet(fams, root, cp, items)) return null;
-    const specs = b.lvl.specs.filter((sp) => {
-      const p = harrisPrereqOf(inst, b.rung, sp);
-      if (p && !prereqEstablished(fams, root, p, items)) return false;
-      const hp = hsPrereqOf(inst, b.rung, sp);
-      return !hp || hsPrereqMet(fams, hp, items);
-    });
-    return specs.length === b.lvl.specs.length ? b : specs.length ? { ...b, lvl: { ...b.lvl, specs } } : null;
+    const lvl = rungReady(fams, root, group, inst, b, items, memo);
+    return lvl === b.lvl ? b : lvl ? { ...b, lvl } : null;
   };
   const all = built
     .filter((b) => !b.warm)

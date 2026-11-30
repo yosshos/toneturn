@@ -2432,7 +2432,8 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
     // places that advance vyN; stage takes never reach applyTake)
     next = withStageVary(next, drill.spec);
     // The coach's shorter rubato for a further key (coach.ts coachStage): one clean free take, then its tempo.
-    if (coach && cTake && st === 'free' && m.verdict === 'clean' && rubatoStage(next, drill) && !coachStage(cTake.level, cTake.spec, drill, { ...items, ...local.current, [drill.itemId]: next }, ds.keyOrder)) next = rubatoDoneByCoach(next, drill);
+    // Past the basics (coach.ts skilledFree): the one free take of a new item finishes its rubato too.
+    if (coach && cTake && st === 'free' && m.verdict === 'clean' && rubatoStage(next, drill) && ((coachRef.current?.skilled && !coachRef.current.ks) || !coachStage(cTake.level, cTake.spec, drill, { ...items, ...local.current, [drill.itemId]: next }, ds.keyOrder))) next = rubatoDoneByCoach(next, drill);
     local.current[drill.itemId] = next;
     count.current.takes++;
     // Measured practice: it shows on the profile and earns a little XP, but no rating events (no tempo was measured).

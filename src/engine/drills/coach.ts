@@ -319,6 +319,17 @@ export function coachStage(level: LevelDef, spec: number, drill: Drill, items: R
   return (items[drill.itemId]?.rubato?.free ?? 0) >= 1 ? null : 'free';
 }
 
+/**
+ * Past the basics, a new item still gets one free (rubato) take: never played clean (no clean tempo, no clean free take
+ * yet), its pattern not clean in another key, and the item has a free-time form.
+ */
+export function skilledFree(drill: Drill, items: Record<string, ItemState>): boolean {
+  const s = items[drill.itemId];
+  if (!hasRubato(drill) || s?.rubato?.skipped) return false;
+  if ((s?.cleanBpm ?? 0) > 0 || (s?.rubato?.free ?? 0) >= 1) return false;
+  return patternBest(drill, items) < drill.startBpm - 0.5;
+}
+
 /** After a clean free take that finishes the coach's shortened rubato: the item's rubato marked done. */
 export function rubatoDoneByCoach(s: ItemState, drill: Drill): ItemState {
   return { ...s, rubato: { free: Math.max(RUBATO_CLEAN, s.rubato?.free ?? 0), quarters: hasQuarters(drill) ? Math.max(QUARTERS_CLEAN, s.rubato?.quarters ?? 0) : s.rubato?.quarters ?? 0 } };
@@ -338,8 +349,9 @@ export function coachTake(fam: FamilyDef, c: CoachState, items: Record<string, I
   }
   const level = levelOf(fam, c.steps[c.step]);
   const drill = drillOf(level, c.spec, c.keys[c.keyIdx], order);
-  // Past the basics: straight to the item's tempo (SPEC-COACH-2 §3.3).
-  const stage = !c.skilled && freeOk(drill) ? coachStage(level, c.spec, drill, items, order) : null;
+  // Past the basics: straight to the item's tempo (SPEC-COACH-2 §3.3) — but an item never played clean gets one free
+  // take first (owner: every new technique item starts rubato, then the tempo ladder; as keyCoach's never-clean rung)
+  const stage = !freeOk(drill) ? null : !c.skilled ? coachStage(level, c.spec, drill, items, order) : skilledFree(drill, items) ? 'free' : null;
   const bpm = stage === 'quarters' ? QUARTERS_BPM : tempoOf(c, level, drill, st(items, drill), patternBest(drill, items));
   const lv = stage === null && !c.probe ? thinLv(c, drill) : 0;
   const k = thinLadder(c.thin)[lv];
@@ -357,7 +369,10 @@ function tempoOf(c: CoachState, level: LevelDef, drill: Drill, s: ItemState, oth
   const cap = c.over ? Math.round(target * OVER_MAX) : target;
   // the last take set it: a clean one climbed, a slower one eased (owner 2026-11-27: never the same tempo twice)
   if (c.at) return Math.max(30, Math.min(cap, Math.round(c.at)));
-  const base = Math.min(target, Math.max(s.goalBpm, Math.round(s.cleanBpm * 0.94), c.skilled ? Math.round(target * c.carry * 0.94) : 0, Math.round(otherKeys * CARRY_KEYS)));
+  // the share of the target reached earlier in the run carries only into an item with its own clean history: a new
+  // (never played or never clean) item starts from its own start tempo
+  const carry = c.skilled && s.cleanBpm > 0 ? Math.round(target * c.carry * 0.94) : 0;
+  const base = Math.min(target, Math.max(s.goalBpm, Math.round(s.cleanBpm * 0.94), carry, Math.round(otherKeys * CARRY_KEYS)));
   return Math.max(30, Math.min(cap, Math.round(base * TEMPO_STEP ** c.up * SLOWER ** c.slower)));
 }
 

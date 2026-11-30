@@ -18,6 +18,12 @@ export interface ChangeEntry {
 /** Newest first. Keep entries short and player-facing. */
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.150.4',
+    date: '2026-11-30',
+    en: ['Daily workout: chord progressions now wait until the plain ii–V–I is solid, as in the key session', 'A new technique item starts with a free-time take, then climbs from its own starting tempo'],
+    he: ['האימון היומי: מהלכי אקורדים מחכים עכשיו עד שה־ii–V–I הפשוט יושב, כמו בתרגול בסולם', 'תרגיל טכניקה חדש מתחיל בניגון בזמן חופשי, ואז עולה מהטמפו ההתחלתי שלו'],
+  },
+  {
     version: '0.150.3',
     date: '2026-11-30',
     en: ['Sync brings back every result, however many you have (it used to stop after the first thousand)', 'Finishing the voice level test no longer marks the piano course as tested', 'Technique steps on the path now reach your other devices and the league (the server used to refuse them)'],
