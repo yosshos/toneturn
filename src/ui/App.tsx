@@ -60,7 +60,7 @@ import { levelDrills } from '../engine/drills/plan';
 import { listenCard, tuneSlotLevels } from '../engine/practiceMethod';
 import { resetCalibUpload, syncCalibTraces } from '../cloud/calibUpload';
 import { takeLastCoachLine } from '../storage/lastCoachLine';
-import { assignOptsFor, parseTopicRef, submitResult, type AssignItem, type AssignOpts } from '../cloud/teacher';
+import { assignOptsFor, assignState, parseTopicRef, submitResult, type AssignItem, type AssignOpts } from '../cloud/teacher';
 import { emptyTally, tallyTake, takeChannel, type ChannelTally } from '../engine/assignChannel';
 import { activeSince, installActivity, lastInputAt, takeBusy } from './activity';
 import { DigestScreen } from './TeacherLoop';
@@ -156,7 +156,7 @@ import { useCoachQuiet } from './coachQuiet';
 import { familyById, itemTargetBpm, skillDrillsInKey, todayDrills } from '../engine/drills/plan';
 import { blockLabel, setLabelCourse, WorkoutCard, WorkoutEditor, WorkoutRunScreen, type DaCardInfo } from './Workout';
 import type { SessionEndProps } from './SessionEnd';
-import { addSession, plusFive, areaMinutes, betweenNow, blockLeftMs, canRescale, clearBetween, contextSwap, creditBlock, extendLast, feedbackNudge, focusAreas, focusBlocks, focusIdOf, improvMode, markServed, parseFocus, reasonLine, rescale, sessionReason, targetFocusBlocks, total as blocksTotal, nextBlock, nextForBlock, nudgedRatings, runLeftMs, startRun, suggestWorkout, improvLevelToday, pieceWhyToday, teacherItems, teacherToday, techBlockOf, unitRemaining, unserved, validateTemplate, waitingArea, withTeacher, type Block, type BlockTarget, type FocusMode, type FocusTarget, type SuggestInput, type WorkoutRun } from '../engine/workout2';
+import { addSession, plusFive, areaMinutes, betweenNow, blockLeftMs, canRescale, clearBetween, contextSwap, creditBlock, extendLast, feedbackNudge, focusAreas, focusBlocks, focusIdOf, improvMode, markServed, parseFocus, reasonLine, rescale, sessionReason, targetFocusBlocks, total as blocksTotal, nextBlock, nextForBlock, nudgedRatings, runLeftMs, startRun, suggestWorkout, improvLevelToday, pieceWhyToday, teacherItems, teacherToday, openTeacherWork, teacherPick, techBlockOf, unitRemaining, unserved, validateTemplate, waitingArea, withTeacher, type Block, type BlockTarget, type FocusMode, type FocusTarget, type SuggestInput, type WorkoutRun } from '../engine/workout2';
 import { closeness, slippingItems, weekAreaMinutes } from '../engine/sessionNeed';
 import { focusSheet, itemCells, rungCells, type CellState } from '../engine/drills/focusSheet';
 import { cellDue, cellItemIds, cellKey, keyMatrix, type MatrixCell } from '../engine/drills/keyMatrix';
@@ -1544,21 +1544,23 @@ export function App() {
       .then((as) => setAssignMine(as))
       .catch(() => {});
   };
-  const openAssignItem = (a: AssignItem) => {
+  /** Opens an assignment; false when it has nothing to open here (0.151.2: the workout then skips its block). */
+  const openAssignItem = (a: AssignItem): boolean => {
     // SPEC-PATH-TODAY-PRACTICE §5.1: an item assigned from its page opens that page ("The assignment" as its main button)
     const it = itemOfAssign(a);
     if (it?.k === 'lick') {
       lickOpen.current = { id: it.id, wayIn: 'teacher' };
-      return go('licks');
+      go('licks');
+      return true;
     }
-    if (it?.k === 'piece') return openRep({ piece: it.key, from: 'teacher' });
+    if (it?.k === 'piece') return openRep({ piece: it.key, from: 'teacher' }), true;
     // Encore v2 (SPEC-PHRASE-STUDIO §11.2): a phrase goes into the lick book and opens its assignment page; each key
     // passed later is submitted by useTeacherPhrases (not by submitAssign)
     if (a.kind === 'phrase') {
       const b = bookWithTeacherPhrases(s.lickBook, phraseAssignsOf([a]));
       if (b && b !== s.lickBook) updateSettings({ lickBook: b });
       location.hash = `/teach/a/${encodeURIComponent(a.id)}`;
-      return;
+      return true;
     }
     activeAssign.current = { a, t0: Date.now(), after: lastRealResult(progress.history)?.sessionId ?? null, tally: emptyTally() };
     // the required channel (§5.2): fetched with the assignment's options (none until the migration is applied)
@@ -1568,7 +1570,7 @@ export function App() {
     if (a.kind === 'lesson') return openAssignment(a.lessonId);
     if (a.kind === 'topic') {
       const r = parseTopicRef(a.ref);
-      if (r) return openTopic(r.id, r.level);
+      if (r) return openTopic(r.id, r.level), true;
     }
     assignCoach.current = null;
     if (a.kind === 'drill' && settings) {
@@ -1604,7 +1606,8 @@ export function App() {
           setDrillsLevel(null);
           setDrillsKey(null);
           setDrillsNonce((n) => n + 1);
-          return go('drills');
+          go('drills');
+          return true;
         }
       }
       // SPEC-PATH-TODAY-PRACTICE §5.1: a level assignment opens the level's page (its rung on the key page) with "The
@@ -1617,12 +1620,14 @@ export function App() {
         setDrillsLevel({ id, wayIn: 'teacher' });
         setDrillsKey(key);
         setDrillsGroup(lv.keys === 'minor' ? 'minor' : 'major');
-        return go('drills');
+        go('drills');
+        return true;
       }
       if (lv) {
         chartQueue.current = levelDrills(lv, drillSettingsOf(settings).keyOrder);
         drillFrom.current = 'assign';
-        return go('drills');
+        go('drills');
+        return true;
       }
     }
     // an improvisation level's assignment opens the level's page (ImprovLevelPage, "The assignment")
@@ -1630,24 +1635,28 @@ export function App() {
       improvInit.current = null;
       improvWorkout.current = false;
       improvLevelOpen.current = { n: it.n, wayIn: 'teacher' };
-      return go('improv');
+      go('improv');
+      return true;
     }
     if (a.kind === 'chart' && a.ref?.startsWith('rules:')) {
       const c = chartOfRulesRef(a.ref, s.uiLang);
       if (c) {
         chartInit.current = c;
-        return go('charts');
+        go('charts');
+        return true;
       }
     }
     if (a.kind === 'chart' && a.ref) {
       chartQueue.current = [generate({ family: a.ref.includes('~stride-') ? 'accomp' : 'voicings', kind: a.ref, key: 0, hands: 'L', swing: true })];
       drillFrom.current = 'assign';
-      return go('drills');
+      go('drills');
+      return true;
     }
     activeAssign.current = null;
+    return false;
   };
-  const openAssignment = (id: string) => {
-    if ((LESSON_ORDER as string[]).includes(id)) return openLesson(id as LessonId);
+  const openAssignment = (id: string): boolean => {
+    if ((LESSON_ORDER as string[]).includes(id)) return openLesson(id as LessonId), true;
     const m = /^vocal-(modes-|harmony-|barry-|sight-|orn-)?(\d+)$/.exec(id);
     if (m) {
       const lv = (m[1] === 'modes-' ? 100 : m[1] === 'harmony-' ? 200 : m[1] === 'barry-' ? 300 : m[1] === 'sight-' ? 400 : m[1] === 'orn-' ? 500 : 0) + Number(m[2]);
@@ -1655,10 +1664,11 @@ export function App() {
         setVocalWarmup(false);
         setVocalLevel(lv);
         go('vocal');
-      });
+      }), true;
     }
-    if (id === 'modes') return openModes(modesLevelFor(ratingsOf(progress).modes?.n ? ratingsOf(progress).modes!.r : null));
-    if (id === 'wrong-notes') return openWrongNotes(1);
+    if (id === 'modes') return openModes(modesLevelFor(ratingsOf(progress).modes?.n ? ratingsOf(progress).modes!.r : null)), true;
+    if (id === 'wrong-notes') return openWrongNotes(1), true;
+    return false;
   };
   const [wrongLevel, setWrongLevel] = useState(1);
   const openWrongNotes = (level: number) =>
@@ -2995,7 +3005,11 @@ export function App() {
   // SPEC-PRACTICE-SESSION §7: the daily practice setting (30 by default) replaced the intake's 5 / 10 / 20.
   const baseMinutes = Math.max(5, Math.min(180, dailyMinutesOf(s) + nudge));
   // SPEC-PATH-TODAY-PRACTICE §5.1: the open class assignments, today's share (spread until the due date by default).
-  const teacherTp = useMemo(() => teacherToday(teacherItems(assigned), localDay(now0), baseMinutes), [assigned, baseMinutes]); // eslint-disable-line react-hooks/exhaustive-deps
+  // 0.151.2: the teacher block serves only what is still open — the class list marks lessons alone done, so a passed
+  // drill / topic / chart assignment (the student's own list) drops out, and with none left the block goes and its
+  // minutes go back to the plan
+  const assignedOpen = useMemo(() => openTeacherWork(assigned, new Set(assignMine.filter((a) => assignState(a) === 'passed').map((a) => a.id))), [assigned, assignMine]);
+  const teacherTp = useMemo(() => teacherToday(teacherItems(assignedOpen), localDay(now0), baseMinutes), [assignedOpen, baseMinutes]); // eslint-disable-line react-hooks/exhaustive-deps
   const tmplRaw = s.workoutTemplates?.[String(now0.getDay())] ?? s.workoutTemplates?.all ?? null;
   // W6: a default saved before its date was kept starts its 30 days now
   useEffect(() => {
@@ -3341,14 +3355,14 @@ export function App() {
       const rel = keyNameOf(improvRootOf(wk));
       out.improv = minor ? (he ? `בסולם השבוע: ${name} מינור (על הסימנים של ${rel} מז׳ור)` : `In the key of the week: ${name} minor (on ${rel} major's signature)`) : he ? `בסולם השבוע: ${name} מז׳ור` : `In the key of the week: ${name} major`;
     }
-    const a = assigned[0];
+    const a = assignedOpen[0];
     if (a) {
       const ch = a.channel && a.channel !== 'free' ? CHANNEL_WORD[a.channel][he ? 'he' : 'en'] : null;
       out.teacher = (he ? `${a.className}${a.dueOn ? ` · עד ${a.dueOn.slice(8, 10)}.${a.dueOn.slice(5, 7)}` : ''}` : `${a.className}${a.dueOn ? ` · due ${a.dueOn.slice(5)}` : ''}`) + (ch ? ` · ${ch}` : '');
     }
     return out;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [s.uiLang, s.activeCourse, assigned, today, route]);
+  }, [s.uiLang, s.activeCourse, assignedOpen, today, route]);
   // W10: today's context, kept for the day on this device (a reload keeps it; tomorrow starts from the settings)
   const [wctx, setWctxState] = useState<DayCtx>(() => readDayCtx(today, { nomic: !!s.noMic, quiet: false, noinst: false }));
   const setWctx = (c: DayCtx) => (saveDayCtx(today, c), setWctxState(c));
@@ -3391,6 +3405,14 @@ export function App() {
     setWrun(null);
     wrunRef.current = null;
   };
+  // 0.151.2: switching New / Classic in Settings (as the pace sheet's link already did) lets a run saved at Start but not
+  // begun go, so Today shows the chosen plan instead of the other one's blocks
+  const planSeen = useRef(s.dailyPlan);
+  useEffect(() => {
+    if (planSeen.current === s.dailyPlan) return;
+    planSeen.current = s.dailyPlan;
+    dropIdleRun();
+  }, [s.dailyPlan]); // eslint-disable-line react-hooks/exhaustive-deps
   /**
    * SPEC-PRACTICE-SESSION §2: a length chip or the stepper — remembered as the daily length, and today re-splits at
    * once: the suggestion follows the setting; a focus, today's edits, a saved default or a feedback nudge rescale.
@@ -3514,26 +3536,39 @@ export function App() {
    */
   /** Blocks that run on their own screens from the run screen (not lessons). */
   const ownScreen = (k: BlockTarget['kind']) => k === 'keys' || k === 'improv' || k === 'game' || k === 'vocal' || k === 'rubato' || k === 'key' || k === 'rung' || k === 'item' || k === 'family';
-  const workoutNext = (r: WorkoutRun): { title: string; open: () => void; skill?: SkillId } | null => {
+  /**
+   * 0.151.2 (owner: "Start does nothing"): a block that can't open is skipped with a short note, and the run goes on to
+   * the next block it can open (or to the run screen at the end) — Start never does nothing.
+   */
+  const [runNote, setRunNote] = useState<string | null>(null);
+  useEffect(() => {
+    if (!runNote) return;
+    const id = window.setTimeout(() => setRunNote(null), 4000);
+    return () => window.clearTimeout(id);
+  }, [runNote]);
+  const skipBlock = (r: WorkoutRun, why: string) => {
+    workoutPending.current = null;
+    const b = r.blocks[r.at];
+    const name = b ? blockLabel(t, b.target, s.uiLang) : '';
+    setRunNote(s.uiLang === 'he' ? `${name}: ${why} — ממשיכים לבלוק הבא` : `${name}: ${why} — on to the next block`);
+    const nr = nextBlock(r);
+    saveRun(nr);
+    if (!nr.finished) runCurrent(nr);
+    else go('workoutrun');
+  };
+  const workoutNext = (r: WorkoutRun): { title: string; open: () => void | boolean; skill?: SkillId } | null => {
     const b = r.blocks[r.at];
     if (r.finished || !b) return null;
     const tg = b.target;
     if (tg.kind === 'practice' || ownScreen(tg.kind)) return { title: blockLabel(t, tg, s.uiLang), open: () => go('workoutrun') };
-    // §5.1: the teacher's section — the first open assignment (done ones drop out of the list).
+    // §5.1: the teacher's section — the first open assignment (passed ones drop out: assignedOpen). 0.151.2: it opens
+    // as the homework card opens it (any kind: a drill, a topic, a chart …; it used to open lessons only, so a drill
+    // assignment made Start do nothing); nothing that opens — on to the next block with a note.
     if (tg.kind === 'teacher') {
-      const a = assigned.find((x) => !tg.ids || tg.ids.includes(x.lessonId)) ?? assigned[0];
-      if (a) return { title: `${blockLabel(t, tg, s.uiLang)} · ${lessonTitle(a.lessonId as LessonId)}`, open: () => openAssignment(a.lessonId) };
-      // every assignment is done (or the list hasn't loaded): on to the next block
-      return {
-        title: blockLabel(t, tg, s.uiLang),
-        open: () => {
-          workoutPending.current = null;
-          const nr = nextBlock(r);
-          saveRun(nr);
-          if (!nr.finished) runCurrent(nr);
-          else go('workoutrun');
-        },
-      };
+      const a = teacherPick(assignedOpen, tg.ids);
+      const item = a ? assignMine.find((x) => x.id === a.id) : undefined;
+      if (a) return { title: blockLabel(t, tg, s.uiLang), open: () => (item ? openAssignItem(item) : openAssignment(a.lessonId)) };
+      return { title: blockLabel(t, tg, s.uiLang), open: () => false };
     }
     const ratings = ratingsOf(progress);
     if (tg.kind === 'warmup' || tg.kind === 'mistakes') {
@@ -3594,7 +3629,14 @@ export function App() {
     if (served) saveRun(markServed(r, served));
     workoutPending.current = { t0: Date.now() };
     openFrom.current.path = false;
-    nx.open();
+    let opened: void | boolean = false;
+    try {
+      opened = nx.open();
+    } catch (e) {
+      console.warn('workout: the block did not open', e);
+      opened = false;
+    }
+    if (opened === false) skipBlock(r, tg.kind === 'teacher' ? (s.uiLang === 'he' ? 'אין משימה פתוחה' : 'no open assignment') : s.uiLang === 'he' ? 'לא נפתח' : "couldn't open");
   };
   /**
    * §3.3 / §12: run a warm-up, key, exercise, item or family block in the technique screen — false when there is nothing
@@ -5656,6 +5698,11 @@ export function App() {
       )}
       {isTab && !mini && <TabBar t={t} route={route as TabId} onGo={(r) => go(r)} />}
     </div>
+    {runNote && (
+      <p className="tier-toast" role="status" data-run-note="1" dir="auto">
+        {runNote}
+      </p>
+    )}
     {tierToast && (
       <p className="tier-toast" role="status" data-tier-toast={tierToast.tier}>
         {s.uiLang === 'he' ? (

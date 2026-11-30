@@ -134,7 +134,7 @@ describe('6. the teacher’s minutes a day', () => {
     const items = teacherItems([{ lessonId: 'a', dueOn: '2026-11-30', minutes: 60, perDay: 7 }]);
     expect(items[0].perDay).toBe(7);
     expect(teacherToday(items, DAY, 30)?.minutes).toBe(7);
-    expect(src('src/ui/App.tsx')).toMatch(/teacherToday\(teacherItems\(assigned\)/);
+    expect(src('src/ui/App.tsx')).toMatch(/teacherToday\(teacherItems\(assignedOpen\)/);
   });
 });
 

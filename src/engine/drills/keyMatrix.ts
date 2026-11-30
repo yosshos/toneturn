@@ -178,7 +178,11 @@ export function keyMatrix(fams: FamilyDef[], tier: number, items: Record<string,
     // flow (plain ii–V–I first), Harris / HS options for their scales — not offered until then
     let c = c0;
     let drills = ds0;
-    if (src) {
+    // round 17: a due review of a cell the learner has closed is served whatever its edges (proven) — the prerequisites
+    // keep holding back only cells that aren't closed (new ones and practice still in progress)
+    const need0 = src ? needOf(ds0, items, day) : null;
+    const closedDue = !!need0 && need0.s === 2 && !!need0.due && need0.due <= day;
+    if (src && !closedDue) {
       const lvl = rungReady(fams, c0.root, c0.group, inst, { rung: src, lvl: c0.level }, items, memo);
       if (!lvl) return [];
       if (lvl !== c0.level) {
@@ -187,7 +191,7 @@ export function keyMatrix(fams: FamilyDef[], tier: number, items: Record<string,
         drills = ds0.filter((d) => keep.has(d.spec)).map((d) => ({ ...d, spec: lvl.specs.indexOf(c0.level.specs[d.spec]) }));
       }
     }
-    return [{ ...c, need: needOf(drills, items, day), minutes: minutesOf(drills, items) }];
+    return [{ ...c, need: need0 && drills === ds0 ? need0 : needOf(drills, items, day), minutes: minutesOf(drills, items) }];
   });
 }
 

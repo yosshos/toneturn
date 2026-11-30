@@ -142,6 +142,9 @@ export function daLearner(c: Pick<Ctx, 's' | 'ds' | 'items' | 'course'>, opts: {
     // catalogue: the matrix shape), with tier ≥ this one's − 1; a level whose lower levels are all outside it is a root
     chainOf: (it: OfferItem) => {
       // (hub levels keep today's order — the family's current level — and get no default-chain edge, round 15)
+      // Coordinator 2026-12-01: until OG-2b the drill selectors keep today's behaviour; the default chain stays off here
+      // (only the cadence / Harris / HS edges are enforced). Remove this line at OG-2b.
+      if (DEFAULT_CHAIN_OFF_UNTIL_OG2B) return null;
       if (it.kind !== 'rung') return null;
       const ls = famLevels.get(it.fam);
       if (!ls) return null;
@@ -170,6 +173,9 @@ export function daLearner(c: Pick<Ctx, 's' | 'ds' | 'items' | 'course'>, opts: {
   };
   return { learner, areaTier };
 }
+
+/** Until OG-2b (PM §15.5) the new workout applies no default-chain edge, like every other drill selector today. */
+export const DEFAULT_CHAIN_OFF_UNTIL_OG2B = true;
 
 /** A matrix cell as an offer item (a rung in a key; block G's library licks as licks, own captured licks exempt). */
 export function cellItem(cell: MatrixCell, inst: LadderInst, licks: { id: string; level: number; own?: boolean }[]): OfferItem {
@@ -221,7 +227,9 @@ export function daPlan(c: Ctx): DaPlan | null {
   const cands: CandCell[] = cells.map((cell) => {
     const item = cellItem(cell, inst, licks);
     // cells already entered (started or closed: due reviews) pass (review decision); new cells face the whole gate
-    const v = canOffer(item, learner, ctx('da.coverage', cell.need.s > 0 ? 'retained' : 'plan'));
+    // round 17: a closed cell whose review is due is served whatever its edges; open (in-progress) ones still wait
+    const closedDue = cell.need.s === 2 && !!cell.need.due && cell.need.due <= c.day;
+    const v = canOffer(item, learner, { ...ctx('da.coverage', cell.need.s > 0 ? 'retained' : 'plan'), ...(closedDue ? { closedDue: true } : {}) });
     // (0) availability: a style rung of a style outside the focus ("rest": exposure only) is not the plan's pick
     const restStyle = cell.block === 'H' && cell.tier === 'rest';
     const home = cellAxis(c.course, cell);

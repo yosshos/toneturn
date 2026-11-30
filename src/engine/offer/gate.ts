@@ -18,6 +18,9 @@ export interface OfferCtx {
   course: CourseId;
   day: string;
   assignmentId?: string;
+  /** Round 17: with mode 'retained', the item is CLOSED and its review is due — served whatever its edges (the learner
+   *  has proven it). Edges keep blocking only items that aren't closed (new ones, practice still in progress). */
+  closedDue?: boolean;
 }
 export type OfferItem =
   | { kind: 'rung'; inst: 'piano' | 'guitar' | 'bass'; fam: string; levelId: string; option?: number; specIdx?: number; root: number; group: 'major' | 'minor'; variant?: 'free' | 'timed'; /** The spec kind (per-option edges) and the ladder view tag (`harris`). */ specKind?: string; tag?: string }
@@ -139,7 +142,8 @@ export function canOffer(item: OfferItem, learner: OfferLearner, ctx: OfferCtx):
     // review decision (PM v12.8 in progress): items already entered — due checks, FSRS reviews, cells the learner has
     // started — pass, but (round 14) only once their explicit musical prerequisites are met: a take played before the
     // prerequisite (k-cadlib-3 before the plain ii–V–I) never puts the item back into rotation; its reviews wait too
-    ok = available && !unmet.some((e) => e.kind === 'explicit');
+    // round 17: a due review of a cell the learner has CLOSED is always served — the take that closed it proved it
+    ok = available && (!!ctx.closedDue || !unmet.some((e) => e.kind === 'explicit'));
     exception = 'retained';
   }
   if (learner.stamp) learner.memo.set(`stamp|${ctx.selector}|${node}|${keyOf(item) ?? ''}|${(item as { option?: number }).option ?? ''}|${ctx.mode}`, ok);

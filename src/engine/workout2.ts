@@ -715,9 +715,23 @@ export interface TeacherToday {
   /** The assignments served today, the earliest due first. */
   ids: string[];
 }
-/** The open assignments as the workout sees them — the teacher's minutes a day (§5.2) included. */
-export function teacherItems(as: readonly { lessonId: string; dueOn: string | null; minutes?: number | null; ifShort?: 'spread' | 'today'; perDay?: number | null }[]): TeacherItem[] {
-  return as.map((a) => ({ id: a.lessonId, dueOn: a.dueOn, ...(a.minutes != null ? { minutes: a.minutes } : {}), ...(a.ifShort ? { ifShort: a.ifShort } : {}), ...(a.perDay != null ? { perDay: a.perDay } : {}) }));
+/** The open assignments as the workout sees them — the teacher's minutes a day (§5.2) included. Keyed by the
+ *  assignment's own id when it has one (every drill / topic / chart assignment shares the lesson id "drill" …). */
+export function teacherItems(as: readonly { id?: string; lessonId: string; dueOn: string | null; minutes?: number | null; ifShort?: 'spread' | 'today'; perDay?: number | null }[]): TeacherItem[] {
+  return as.map((a) => ({ id: a.id ?? a.lessonId, dueOn: a.dueOn, ...(a.minutes != null ? { minutes: a.minutes } : {}), ...(a.ifShort ? { ifShort: a.ifShort } : {}), ...(a.perDay != null ? { perDay: a.perDay } : {}) }));
+}
+/**
+ * 0.151.2: the class list's open assignments minus the ones the student's own list shows passed. The class list marks
+ * only lessons done (a drill, topic or chart assignment stays "open" there after a passing take), so without this a
+ * teacher block outlived its homework and Start opened nothing. `passed` holds the passed assignments' ids.
+ */
+export function openTeacherWork<A extends { id: string }>(as: readonly A[], passed: ReadonlySet<string>): A[] {
+  return as.filter((a) => !passed.has(a.id));
+}
+/** The assignment a teacher block opens: the first open one it serves (its ids are assignment ids, or lesson ids in a
+ *  run saved before 0.151.2); null when none is left. */
+export function teacherPick<A extends { id: string; lessonId: string }>(as: readonly A[], ids: readonly string[] | undefined): A | null {
+  return as.find((a) => !ids || ids.includes(a.id) || ids.includes(a.lessonId)) ?? null;
 }
 /**
  * SPEC-PATH-TODAY-PRACTICE §3.4 for Improvise: the level that is part of today — with an improvisation block in today's

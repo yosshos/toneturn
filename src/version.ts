@@ -18,6 +18,12 @@ export interface ChangeEntry {
 /** Newest first. Keep entries short and player-facing. */
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.151.2',
+    date: '2026-12-01',
+    en: ['Daily workout: Start opens your teacher’s homework (any kind, not only lessons); homework you already passed leaves the plan and its minutes go back', 'A block that can’t open is skipped with a short note instead of doing nothing', 'A review of an exercise you have already mastered always comes back on time'],
+    he: ['האימון היומי: התחלה פותחת את שיעורי הבית מהמורה (מכל סוג, לא רק שיעורים); שיעורי בית שכבר עברת יוצאים מהתוכנית והדקות חוזרות', 'בלוק שלא נפתח מדולג עם הודעה קצרה, במקום שלא יקרה כלום', 'חזרה על תרגיל שכבר שלטת בו תמיד מגיעה בזמן'],
+  },
+  {
     version: '0.151.1',
     date: '2026-11-30',
     en: ['Daily workout: each block now plays only exercises of its own skill (Harmony plays chords and voicings, scales in 3rds count as technique)', 'No exercise or family comes twice in one session, and the warm-up never repeats a later block', 'An exercise played before its groundwork waits until the groundwork is solid, even with earlier takes', 'Your level test start levels are kept: the workout no longer sends you back to the first levels'],
