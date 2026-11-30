@@ -18,6 +18,12 @@ export interface ChangeEntry {
 /** Newest first. Keep entries short and player-facing. */
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.150.3',
+    date: '2026-11-30',
+    en: ['Sync brings back every result, however many you have (it used to stop after the first thousand)', 'Finishing the voice level test no longer marks the piano course as tested', 'Technique steps on the path now reach your other devices and the league (the server used to refuse them)'],
+    he: ['הסנכרון מחזיר את כל התוצאות, כמה שלא יהיו (קודם הוא נעצר אחרי האלף הראשונות)', 'סיום מבחן הרמה בקול כבר לא מסמן גם את קורס הפסנתר כנבדק', 'צעדי טכניקה במסלול מגיעים עכשיו למכשירים האחרים ולליגה (השרת דחה אותם עד עכשיו)'],
+  },
+  {
     version: '0.150.2',
     date: '2026-11-29',
     en: ['Vocal technique progress (bests, passed levels, range map) is no longer lost when your devices sync', 'Chromatic dominant chains are no longer titled "the family of dominants"'],

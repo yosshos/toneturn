@@ -152,7 +152,9 @@ export interface ProgressFacts {
 
 const factsOf = (c: CourseId, p: ProgressFacts): PathFacts | undefined => ((p.activeCourse ?? 'ear') === c ? p.pathFacts : p.pathFactsBy?.[c]);
 const DRILL_PREFIX: Partial<Record<CourseId, (fam: string) => boolean>> = {
-  keys: (f) => !/^(g|b|d)-/.test(f) && f !== 'custom',
+  // v- = the voice course's families: a finished voice level test must not mark the keys course as tested
+  // (REVIEW-TEACHER-VIEW round 16, R2). No keys family starts with v-.
+  keys: (f) => !/^(g|b|d|v)-/.test(f) && f !== 'custom',
   guitar: (f) => f.startsWith('g-'),
   bass: (f) => f.startsWith('b-'),
   drums: (f) => f.startsWith('d-'),

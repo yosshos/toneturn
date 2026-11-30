@@ -118,6 +118,9 @@ const fromRow = (x: ResultRow): LessonResult => ({
   ...(x.note ? { note: x.note } : {}),
 });
 
+/** Rows per page when downloading results (stays under PostgREST's default 1,000-row response cap). */
+export const RESULT_PAGE = 500;
+
 /**
  * Two-way sync. Uploads local results the server lacks (upsert on (user, session) → idempotent),
  * downloads the rest, and rebuilds progress from the union.
@@ -125,10 +128,19 @@ const fromRow = (x: ResultRow): LessonResult => ({
 export async function syncProgress(local: Progress): Promise<Progress> {
   const sb = supabase();
   if (!sb) return local;
-  const { data, error } = await sb.from('toneturn_lesson_results').select(`session_id,lesson_id,lesson_version,first_try,total,xp,missed,items,completed_at${RESULT_EXTRAS_SYNCED ? ',duration_ms,note' : ''}`).order('completed_at');
-  if (error) throw error;
+  // Paged: PostgREST caps one response (1,000 rows by default), and an unpaged ascending query would silently drop the
+  // NEWEST rows once a player passes the cap (REVIEW-BADGES round 4, R1).
+  const cols = `session_id,lesson_id,lesson_version,first_try,total,xp,missed,items,completed_at${RESULT_EXTRAS_SYNCED ? ',duration_ms,note' : ''}`;
+  const rows: ResultRow[] = [];
+  for (let from = 0; ; from += RESULT_PAGE) {
+    const { data, error } = await sb.from('toneturn_lesson_results').select(cols).order('completed_at').order('session_id').range(from, from + RESULT_PAGE - 1);
+    if (error) throw error;
+    const page = (data ?? []) as unknown as ResultRow[];
+    rows.push(...page);
+    if (page.length < RESULT_PAGE) break;
+  }
   // Results from before the fresh start (storage/freshStart.ts) are neither uploaded nor brought back.
-  const remote = currentResults((data as unknown as ResultRow[]).map(fromRow));
+  const remote = currentResults(rows.map(fromRow));
   const mine = currentResults(local.history);
   const up = pendingUploads(mine, remote);
   if (up.length) {
