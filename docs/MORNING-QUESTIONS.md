@@ -3,7 +3,7 @@
 Questions that come up overnight are added here, each with a recommended answer. Items that were decided without the owner are listed so the owner can see them.
 
 ## Decided overnight (FYI)
-- The level test and placement give no XP (SPEC-BADGES D18). No users are affected.
+- **Level test XP (owner 2026-11-30):** a fixed 20 XP for finishing a level test, at most once per course every 30 days. It doesn't depend on the number of answers, and the test still doesn't count as a practice day or as minutes.
 
 - If a level test is abandoned after at least one take, it is recorded as a test with `complete: false`. Only a completed test counts as "tested", so the course keeps offering the test.
 - The teacher spec was simplified because there are no users: tabs running an old build reload, and writes from an old build that never received the reload message are lost.
@@ -20,7 +20,7 @@ Questions that come up overnight are added here, each with a recommended answer.
 - **One week start everywhere.** The streak, weekly goals and practice plan all use your locale's week start (Sunday in Israel).
 - **Promotion rounds are always "cold".** They are offered at the start of an Ear session, before any Ear practice that day. A declined round waits for the next session's start.
 - **Promotion round, final design:** readiness requires 90% confidence that accuracy is at least 70%. After each failed round there is a growing cooldown: 3, 6, 12 … days. In simulation, someone who doesn't know the material is wrongly promoted in at most 6.3% of cases a year. Someone improving gradually is promoted at least 99.7% of the time within a year.
-- **Hebrew wording to check:** the turn ornament (until now "סיבוב") becomes "גרופטו". "סיבוב" stays for a game round. Does that sound right to you?
+- **Hebrew wording (owner OK 2026-11-30):** the turn ornament becomes "גרופטו"; "סיבוב" stays for a game round.
 - **Active-session state:** everything that belongs to one practice session is kept in a single object. Moving to a screen that isn't part of the session ends it (the result row is written, then the state is cleared). This replaces a long list of exit-by-exit rules that kept producing bugs.
 - **Ear at the 1× pace is now 12 min × 3 a week** (was 10 × 3). Because the promotion round comes first in the session, 10-minute sessions left too little time for the quick checks.
 - **Sparse practice means slower promotion (accepted):** a learner who practises 3 days a week with 5–10 answers a day gets promoted after a median of 31–81 days, against 5–30 days for regular practice. With few answers, the app can't be confident sooner. A retry after a failed round takes about 4–4.5 minutes.
