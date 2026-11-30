@@ -7,7 +7,12 @@
 // checkpoint passed. Rank stays the hardest item beaten; unit mastery is a separate completion axis (it may be full).
 
 import type { DrillSettings, Drill, ItemState } from './drills/types';
-import { levelDrills, levelKeyProgress, levelKeys, planWithFocus } from './drills/plan';
+import { families, itemTargetBpm, levelDrills, levelKeyProgress, levelKeys, planWithFocus } from './drills/plan';
+import type { LevelDef } from './drills/generate';
+import { itemStatus } from './drills/itemStatus';
+import { cellDue } from './drills/keyMatrix';
+import { rungReady, type LadderRung, type PrereqMemo } from './drills/keyIndex';
+import { hasEdgesInto } from './offer/graph';
 import { generate } from './drills/generate';
 import { techLevel } from './ladderFacts';
 import { recency, KEY_LABEL } from './analysis/keyMastery';
@@ -212,6 +217,7 @@ export function openedSteps(view: PathView): UnitStep[] {
  * keys first and untried keys of a known skill next (plan.planWithFocus), so a take there raises the step's stars.
  */
 export function strengthenDrills(view: PathView, ctx: MasteryCtx, n = 6): Drill[] {
+  const memo: PrereqMemo = new Map();
   const pool: Drill[] = [];
   const seen = new Set<string>();
   for (const x of openedSteps(view)) {
@@ -219,10 +225,40 @@ export function strengthenDrills(view: PathView, ctx: MasteryCtx, n = 6): Drill[
     seen.add(x.step.id);
     if ((x.mstars ?? 0) >= MASTER_STARS && !x.fade) continue;
     const lv = techLevel(x.step.ladder.ref);
-    if (lv) pool.push(...levelDrills(lv, ctx.order));
+    if (lv) pool.push(...strengthenGate(lv, levelDrills(lv, ctx.order), ctx, memo));
   }
   if (!pool.length) return [];
   return planWithFocus(ctx.items, pool, n, nowOf(ctx.now)).map((t) => t.drill);
+}
+
+const dayOf = (t: MasteryCtx['now']): string => {
+  const d = t instanceof Date ? t : new Date(t);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+};
+/**
+ * Spec review round 18: a placed or tested step's drills go through the one offer gate in 'plan' mode (the cadence,
+ * Harris and HS edges, as the key session and the key matrix) — a placed pianist no longer gets k-cadlib-3 before the
+ * plain ii–V–I here. A closed item whose review is due passes whatever its edges (round 17: proven).
+ */
+function strengthenGate(lv: LevelDef, ds: Drill[], ctx: MasteryCtx, memo: PrereqMemo): Drill[] {
+  const fam = ds[0]?.spec.family as string | undefined;
+  if (!fam || !hasEdgesInto(`tech:${lv.id}`)) return ds;
+  const inst = fam.startsWith('g-') ? 'guitar' : fam.startsWith('b-') ? 'bass' : 'piano';
+  const group = lv.keys === 'minor' ? 'minor' : 'major';
+  const fams = families(inst);
+  const day = dayOf(ctx.now);
+  const byKey = new Map<number, Set<string> | null>();
+  return ds.filter((d) => {
+    const st = ctx.items[d.itemId];
+    const target = itemTargetBpm(d);
+    if (st && itemStatus(st, d.startBpm, target) === 'closed' && cellDue([{ itemId: d.itemId, target }], ctx.items, st.last ?? '') <= day) return true;
+    const k = d.spec.key;
+    if (!byKey.has(k)) {
+      const ok = rungReady(fams, k, group, inst, { rung: { fam, id: lv.id, min: 0, block: 'E' } as LadderRung, lvl: lv }, ctx.items, memo);
+      byKey.set(k, ok ? new Set(levelDrills(ok, ctx.order).filter((x) => x.spec.key === k).map((x) => x.itemId)) : null);
+    }
+    return byKey.get(k)?.has(d.itemId) ?? false;
+  });
 }
 
 /** The weakest opened ear / theory step to strengthen (lowest stars first, then the oldest practice). */
