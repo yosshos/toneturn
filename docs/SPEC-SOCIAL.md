@@ -1,259 +1,988 @@
-# Social version (0.42) — profile, privacy, duet streaks, nudges
+# Social data contract (v2, 2026-11-30)
 
-Owner, 2026-11-07. Builds on what exists: friends by code (`toneturn_friendships`), practice days on the server
-(`toneturn_streak_days`, `toneturn_practised_on`), the evening push reminder (edge function
-`toneturn-streak-reminder`), weekly league, area boards, duels and online rooms.
+Doc status: canonical — social data contract: friends, league, week XP, feed, practised_on, duets, rooms, Bingo, class board, profile card; supersedes v1 (2026-11-30)
 
-Principles: minimal app buttons and little text (SPEC-TODAY §7); everything connects (badges, stats, streak); every
-permission is enforced on the server too, never only hidden in the app.
+**Doc status:** canonical for every social server function and client reader listed in §1. Supersedes SPEC-SOCIAL v1 (2026-11-07 / 2026-11-12; text in git at `77bf47f6:docs/SPEC-SOCIAL.md`). v1's kept rules are restated in §10; its retired parts are listed in §8.
 
----------------------------------------------------------------------------------------------------------------------
+**Pins.** AUDIT-ZOOMOUT-B (2026-11-30, HEAD 01eacf35), ZOOMOUT-PLAN-2026-11-30, SPEC-PROGRESS-MODEL v10.1 (PM), SPEC-TEACHER-VIEW v31.1 (TV), SPEC-BADGES v13.2, SPEC-DAILY-ALLOCATION v15 (DA), SPEC-TEACHER-CLASS.he §6. Code: branch redesign-v2 at 77bf47f6. Live migrations through `20261220000000_toneturn_lesson_id_prefixes.sql`. In flight (separate engineer, not yet on this branch): `20261221000000_toneturn_league_names.sql`.
 
-## 1. Profile: nickname, flag, picture
+**What this spec is.** One owner for the final body and the meaning of each social function. PM, TV and BADGES stop rewriting these functions. Where they need a change, they state a delta against this spec (§9), and the next SOCIAL revision merges it into the final body. TV stays canonical for the teacher data layer (§4.1–4.2: fields, consent, kinds, minutes, practice days, the streak). This spec calls TV's helpers and never redefines them.
 
-### 1.1 Nickname
-- **When:** first entry, inside the welcome flow, before Find my level. Existing players: one small row on Today,
-  once ("Choose a nickname"), until they pick one.
-- **Suggestions:** 4 at a time, 🎲 for more, or type your own. Pattern: a musical word + a playful noun + a number
-  (2–3 digits): `CodaFox42`, `FermataPanda7`, `SyncopatedOtter19`, `BluesyBassoon88`, `AllegroLlama5`, `MinorMango12`.
-  Lists of ~150 musical words (tempo, form, harmony, ornaments, genres, instrument parts) × ~150 nouns, in English
-  (nicknames are Latin-only, so everyone can read them on a shared board).
-- **Rules:** 3–20 characters, letters / digits / `_`; case-insensitive unique; an offensive-word filter (several
-  languages, also inside words) on suggestions and on typed names.
-- **Unique:** signed in → checked live against the server; suggestions shown are already free (the server reserves
-  nothing until saved). Not signed in → kept on the device, checked at sign-in; if taken, the player picks again.
-- **Change:** Settings → Account. At most once every 30 days (so boards stay readable).
+---
 
-### 1.2 Country flag
-- Suggested from the device (time zone, then language) — no location permission, nothing sent. A searchable list
-  of countries to change it; "No flag" is an option.
-- Flags are SVGs bundled with the app (emoji flags don't render on Windows), loaded only on screens that show them.
+## 0. Decisions
 
-### 1.3 Picture
-- **Instrument icons** (the 3D avatars are shelved): ~30 SVG icons in the app's style — electric / acoustic /
-  classical guitar, bass, grand / upright piano, keys / synth, drums, cajón, violin, cello, double bass, trumpet,
-  trombone, saxophone, clarinet, flute, oud, harmonica, ukulele, microphone, headphones, note, treble / bass clef,
-  metronome, tuning fork, turntable. Each on a background colour from 8 → hundreds of combinations.
-- **Upload a photo** (optional): gallery or camera → a round crop like WhatsApp: drag to move, pinch / wheel / slider
-  to zoom. Only the cropped circle is kept (256×256 WebP, ~20 KB); the original never leaves the device. Signed in →
-  Supabase Storage (bucket `avatars`, path `<uid>.webp`); otherwise on the device until sign-in. "Remove photo" goes
-  back to the icon and deletes the file.
-- Shown as a circle with the flag at its lower edge, next to every name: Friends, leagues, area boards, duels,
-  online rooms, the class roster; a profile chip in the menu and on Progress.
+### 0.1 Owner decisions (2026-11-30, binding)
 
-## 2. Settings → "Privacy & friends" (new category)
-
-| Setting | Options | Default |
+| # | Decision | Where |
 |---|---|---|
-| Who sees my photo | friends / everyone / no one (icon only) | friends |
-| Show me on leaderboards and leagues | as my nickname / anonymous ("Player" + icon) | nickname |
-| Show when I'm online | on / off | on (friends only) |
-| Who can send me friend requests | everyone / only with my code / no one | everyone |
-| Who can challenge me (duels, rooms) | friends / everyone / no one | friends |
-| Who can nudge me | friends / no one | friends |
-| Quick messages in games | everyone / friends / off | everyone |
-| Don't disturb during practice | on / off — challenges and nudges wait until the exercise ends | on |
-| Notifications: challenges, friend requests, nudges, duet streaks | each on / off | on |
-| Blocked players | list with Unblock | — |
+| C1 | Default sharing with friends is `'activity'` (XP and streak) for players 13 and older, and `'levels'` for young players. "Share my stats" is enforced on the server | §2.1, §3.1 |
+| C2 | Every personal and friend number uses the player's own week start, in their own time zone. The league stays on UTC Monday, and its card says "ends Sunday 23:59 UTC". The friends board never shows a league number | §2.2, §2.3, §3.2 |
+| C3 | Public friend/profile card: course level, 3 pinned badges from the new shelf, and the duet count. No area ranking across friends | §3.1, §4.3 |
+| C4 | Ear Bingo becomes a class/room game whose results count as Ear practice | §3.8, §9.2 |
+| C5 | Class board: ordered by practice days, then clean takes, never by minutes alone. Each student sees only their neighbours, and can hide themselves | §3.9 |
+| C6 | Duet streak: a day counts when both partners' own streaks are alive that day. Label "kept together" | §2.5, §3.6 |
+| C7 | The league card keeps the per-course XP breakdown, as effort only | §3.2, §4.2 |
+| — | The league uses nicknames and honours "anonymous" and young-player mode (shipping now in 20261221000000; canonical here) | §2.4, §3.2 |
+| — | No emoji anywhere. v1's emoji reactions and emoji nudges are retired | §5, §8 |
 
-**Messages in games:** no free chat (moderation, young players). Quick messages and reactions only:
-"Good luck!", "Nice one!", "Good game!", "Rematch?", 👏 🔥 🎵 😅.
+### 0.2 Decisions this spec makes
 
-**Block** (from any profile, challenge, invite, nudge or board row): a blocked player can't challenge, invite, nudge,
-friend-request or join a room with me, and doesn't appear in my lists (friendship and duet streak end).
-**Report** (same places): offensive nickname / photo / behaviour → stored for review; a reported photo is hidden for
-the reporter at once.
+| # | Question | Decision |
+|---|---|---|
+| D1 | The lessons count (TV §4.1 and §9 drop it; TV §4.2 step 5 and BADGES m6 keep it with `test` excluded; Friends.tsx:239 shows it) | **Dropped everywhere.** `toneturn_friends.lessons_done` is served as `null` for one release and removed in S3 (§6). The book icon at Friends.tsx:239 goes. TV §4.2 step 5's server line and BADGES m6 are withdrawn (§9). It stays a TV `never` field |
+| D2 | Four definitions of "this week's XP" (friends: viewer-zone calendar week; league: UTC Monday; league per-course line: client history; teacher: rolling 7 days) | Two named quantities with one definition each. **Week XP** (§2.2): the player's own week, in their own zone. It is used by the friends board, the teacher roster and the player's own "this week". **League XP** (§2.3): UTC Monday, used only by the league card and its per-course line. Parity tests `social-week-xp-parity` and `social-league-xp-parity` (§7) |
+| D3 | Feed posting and privacy (BADGES posts only under `'activity'`; PM gives level posts no rule and does not say which level-ups post) | One table by kind (§3.4). Level-class kinds (`level`, `standard`, `phrase`) post and show when sharing is not `'nothing'`. Effort-class kinds (`badge`, `streak`, `quest`) post and show only under `'activity'`. Only **course-level** rises post (Level 1–8). Area level-ups never post. The rule runs on the server at post time and again at read time |
+| D4 | The `'rank'` feed CHECK | Retired. The new CHECK allows `level`, `standard`, `badge`, `streak`, `quest` and `phrase`, and validates each payload through `toneturn_activity_payload_ok` (§3.4). `unit`, `best` and `duet` leave too: no client writes them (socialRound.ts:68 lists them, but only `milestonePosts`, Friends.tsx:323 and community.ts:126 post) |
+| D5 | `toneturn_practised_on`: BADGES:222 drops it as a badge source, TV:549 rewrites it, and four live functions call it | **Kept and rewritten here** (§3.5) with TV's server streak-day rule. BADGES' "dropped" means that BADGES no longer reads it, which stays true. Duets move to the new `toneturn_alive_on` (§2.5) |
+| D6 | Server push copy, classPush.ts:110 `topic: 'Topic level' / 'רמה בנושא'` | → `'Topic stage' / 'שלב בנושא'`, matching PM §6.14's TeacherLoop rename (§5.3) |
+| D7 | The league move celebration (LeagueMove, Compete.tsx:205–246: confetti, Toni, a chord) | Folded into PM §6.11's shared host. No confetti, no mascot, no chord. A move up is a card, or an "Also:" line when a level-up or badge leads. A move down is never a card (§4.4) |
+| D8 | Where "Share my stats" lives on the server | A new column `toneturn_profiles.share_stats` (null means the age default), written by `toneturn_set_share`. It is not a key inside `privacy`, because `toneturn_set_profile` replaces the whole `privacy` object (20261122:189, `privacy = coalesce(p_privacy, privacy)`), so an older client would erase it |
+| D9 | The default when the birth year is unknown | `'levels'`, the same reading as TV's `young` (`birth_year is null or toneturn_is_young`, TV §4.1). The age gate runs at the first social action (§10.1), so a friend normally has a birth year |
+| D10 | Which week the friend quest and the class board use | They are shared goals with one end, like the league. The quest stays on the UTC week (TV §4.3) and says "ends Sunday 23:59 UTC". The class board uses the class's stored week (TV §4.3, `week_tz` / `week_start`) |
+| D11 | Friends' `last_active` (TV §4.1 follow-up: "as part of day") | Not served to friends. No screen reads it (Friends.tsx has no reader; only the teacher roster's own field). It is null for one release and removed in S3 |
+| D12 | Room names (rooms join by code, so players are often strangers; today the client sends a free-text nickname, 20261130120000:296) | The server names each player and ignores `p_nick` (§3.8) |
+| D13 | Duet repair with gems (v1 §3) | Retired. Under C6 the personal repair already keeps the duet alive (a `repair` row is a covered day, §2.5) |
 
-## 3. Duet streak (friend streak)
+---
 
-A streak you keep **together** with a friend: a day counts only if **both** of you practised. Named for music —
-two players, one line.
+## 1. Scope and ownership
 
-- **Who:** accepted friends. Up to **5** active duets per player. Start: "Start a duet" on a friend → the friend
-  accepts (one tap; the invite waits 7 days).
-- **A day counts** when both practised on their own local calendar day (the same rule as the personal streak:
-  `toneturn_practised_on(user, day, tz)`). The duet starts at 1 on the day both have practised after accepting.
-- **Freeze:** a day is covered for a player whose personal streak freeze covered it (one freeze protects both their
-  streaks). No separate duet freezes.
-- **Breaks** when a day passes that isn't covered for both. **Repair** within 2 days: either partner can repair it
-  with gems (same price as the personal repair, 400); both get "repaired by X".
-- **Today status** (per duet): both practised 🔥🔥 · you did, waiting for them 🔥· · they did, waiting for you ·🔥 ·
-  neither yet. The partner's status updates when they finish (realtime, else on open).
-- **Milestones:** 3, 7, 14, 30, 50, 100, 200, 365 — a celebration for both (the badge unlock overlay) and a badge
-  family "Duets" (Duet 7, Duet 30 "Steady Duo", Duet 100 "Old Bandmates", Duet 365 "Lifelong Duo" …), feeding the
-  badge count, stats and the personal streak sheet.
-- **End:** either partner can end a duet (quietly, no notification beyond the duet disappearing); restarting needs a
-  new invite and starts from 0.
-- **Where shown:** the Friends tab, top: a row of up to 5 duet circles (picture + flag + number, the flame state
-  above); tap → the duet card (both histories as a two-row calendar, best length, nudge, end). The streak sheet
-  (🔥 on Today) lists duets under the personal streak. Today shows nothing extra — at most a dot on the Friends tab
-  when a duet is waiting for you.
-- **Reminders:** the evening push (existing reminder hour) mentions a duet at risk: "Your 12-day duet with
-  CodaFox42 is waiting for you 🔥". At most one reminder per evening in total.
+| Object | Owned here (final body) | Absorbs | Section |
+|---|---|---|---|
+| `toneturn_friends()` | yes | PM §10.2 step 7 (rating → null); TV §4.3 rows "`toneturn_friends`", "Reported streak readers", the `lesson_id` readers bullet; BADGES §2.3 `since`; D1; D11 | §3.1 |
+| `toneturn_share_level`, `toneturn_set_share`, `toneturn_set_pins`, `toneturn_pins_ok` | yes (new) | AUDIT-B R2 | §2.1, §3.1 |
+| `toneturn_own_week_start`, `toneturn_week_xp_own` | yes (new) | AUDIT-B R4; TV §4.3 `my_classes.week_xp` | §2.2 |
+| `toneturn_week_xp(p_user, p_week)` (league XP) | yes (body unchanged, 20261118:19–22) | — | §2.3 |
+| `toneturn_league()` | yes | PM §10.2 step 4; 20261221000000 (names) | §3.2 |
+| `toneturn_daily_board_band`, `toneturn_game_board` (name expression only) | yes (as shipped in 20261221000000) | — | §2.4 |
+| `toneturn_activity` CHECK, `toneturn_activity_payload_ok`, `toneturn_post_activity`, `toneturn_friends_activity`, `toneturn_cheer` | yes | PM §10.2 step 6 and §6.13 Feed; BADGES §6.5; AUDIT-B R6 | §3.4 |
+| `toneturn_practised_on` | yes | TV §4.3 `streak, practised_on` bullet (results branch); TV §8 "Server streak" row (for this function only) | §3.5 |
+| `toneturn_alive_on`, `toneturn_streak_days.kind`, `toneturn_report_streak_days` | yes (new or widened) | C6 | §2.5 |
+| `toneturn_duets_view`, `toneturn_duet` | yes | TV §4.3 "duet-streak case" | §3.6 |
+| `toneturn_nudge`, `toneturn_nudges.message` CHECK | yes | v1 §4, §8 | §3.7 |
+| `toneturn_room_create_v2`, `toneturn_room_join`, `toneturn_room_state`, `toneturn_room_answer` (Bingo branch), `toneturn_rooms` CHECKs | yes | PM §10.2 step 7 (`room_state` rating); C4 | §3.8 |
+| `toneturn_class_board`, `toneturn_class_hide_me`, `toneturn_class_members.board_self_hidden` | yes | TV §4.3 `class_board` row (week, floors, frozen days, `created_at` rule); SPEC-TEACHER-CLASS §6.1 row 9, §6.4, §6.5; owner Q8 | §3.9 |
+| `toneturn_quest_view` | yes | TV §4.3 `quest_view` row | §3.10 |
+| Client readers: Friends.tsx, Compare.tsx (→ friend card), Community.tsx, Duets.tsx, Compete.tsx (League, LeagueMove), CourseLevels.tsx `CourseXpLine`, Online.tsx, BingoHost / BingoCard, Settings share control, socialRound.ts | yes (data and copy) | PM §6.13 data rules; AUDIT-B R10, R11 | §4, §5 |
 
-## 4. Nudge
+**Not owned here** (called, never redefined): TV's `toneturn_result_kind`, `toneturn_measured_minutes`, `toneturn_week_measure` (5-argument form), `toneturn_class_floor`, `toneturn_board_days`, `toneturn_teacher_gates`, `toneturn_streak` and the reported-streak reader (named `toneturn_shown_streak` in §9.2); `toneturn_my_classes` and every other teacher RPC (TV; they call §2.2's week XP); `toneturn_due_reminders` and `toneturn_gift_send` (they call §3.5); BADGES' `toneturn_badge_facts` and its league trigger; PM's `course_levels` v2 shape and cleaner. The **design** of the level-up moment stays PM §6.11's, and the badge shelf stays BADGES §5.
 
-- **What:** a one-tap poke to a friend who hasn't practised today. From the Friends list, a duet circle, or a
-  friend's row on a board.
-- **Messages** (pick one, no free text): 🎵 "Time to practise!" · 🔥 "Don't break our duet!" (only with a duet) ·
-  👋 "Miss you on the board" · 🎹 "Bet you can't beat my score".
-- **Limits:** one nudge per friend per day; only to friends who haven't practised today; respects "Who can nudge me",
-  blocks and Don't-disturb. Server rate-limited.
-- **Receiving:** a push (if on) "CodaFox42 nudged you: 🎵 Time to practise!" and one small row on Today ("👋 CodaFox42
-  · 🎵") that disappears when tapped or after practising.
-- **Credit:** if the friend practises within 12 hours of a nudge, the nudger sees "✓ it worked" and it counts toward
-  a "Good Friend" badge family (1, 10, 50 successful nudges).
+**Common to every function here:** `security definer`, `set search_path = ''`, execute revoked from `public` and `anon` and granted to `authenticated`, unless marked *internal* (then revoked from `authenticated` too). Every name shown to another player comes from §2.4. A blocked pair (`toneturn_blocked_either`) never sees each other, except as an anonymous league row (§3.2).
 
-## 4b. Share an achievement (owner, same day)
+---
 
-When a player **finishes a unit**, **reaches a new rank** in an area, **earns a badge**, hits a **streak / duet
-milestone** or **beats a personal best**, the celebration has two small buttons (minimal, not mega):
+## 2. Shared definitions
 
-- **👥 Tell my friends** — posts to the friends' activity in the app: a row in their Friends tab ("CodaFox42 finished
-  Unit 4 · Harmony 🎉") with 👏 reactions (one tap, counted back to the player). Respects privacy (friends only) and
-  blocks. No push by default (a setting turns achievement pushes on).
-- **↗ Share** — the system share sheet (Web Share API; copy-to-clipboard fallback) with a ready message and an
-  image card:
-  - Text, one line + link, per achievement, en / he, e.g. "I just finished Unit 4 — Harmony in The 7th Sense 🎹 Come
-    practise with me:" · "Gold III in Rhythm & time 🥁 — can you beat me?" · "30 days in a row on The 7th Sense 🔥
-    Join me:".
-  - Link: the app URL with the player's friend code (`?add=CODE`). Opening it offers "Add CodaFox42 as a friend" after
-    install / sign-in, and a duet invite if they like.
-  - Image card (1080×1080 PNG drawn in the app): the badge or rank crest, the achievement line, the nickname, picture
-    and flag, the app logo. Attached when the platform can share files; otherwise text + link.
-- Offered once per achievement on its celebration; available later from the badge / rank in Progress.
-- Everything connects: friends who join through your link count toward a "Band Leader" badge family.
+### 2.1 Share level ("Share my stats", C1)
 
-## 5. Server (Supabase)
+- **Values:** `'activity'` (levels and effort), `'levels'` (levels only), `'nothing'`.
+- **Stored:** `toneturn_profiles.share_stats text null check (share_stats in ('levels', 'activity', 'nothing'))`. Null means the default.
+- **Default:** `'activity'` when the player is known to be 13 or older; `'levels'` for a young player **or an unknown birth year** (D9).
+- **Classes of data** (one table, read by §3.1 and §3.4):
 
-- `toneturn_activity (user_id, kind, payload jsonb, created_at)` + `toneturn_cheers (activity_id, from_user)`;
-  friends read only their friends' rows (blocks respected).
+| Class | Fields | Friends see it when |
+|---|---|---|
+| identity | name (§2.4), country, avatar icon and colour, photo (per `toneturn_privacy(u, 'photo')`), `since` | always |
+| levels | `course_levels` (PM v2), non-effort pins, the level-class feed kinds | share ≠ `'nothing'` |
+| effort | `week_xp`, `total_xp`, `streak`, `best_melody`, `best_rhythm`, `duets`, effort pins (BADGES P family and S02, `effort: true`), the effort-class feed kinds | share = `'activity'` |
 
-- `toneturn_profiles` add: `nickname` (unique on `lower(nickname)`), `nickname_changed_at`, `country` (ISO 3166
-  alpha-2), `avatar_icon`, `avatar_color`, `avatar_photo` (storage path or null), `privacy` jsonb (§2 values).
-- `toneturn_blocks (blocker, blocked)`; `toneturn_reports (reporter, reported, kind, note, created_at)`.
-- `toneturn_duets (a, b, status pending/active/ended, invited_by, started_day, best, created_at)` with `a < b`;
-  current length computed from `toneturn_practised_on` + freeze days (a function, cached per day).
-- `toneturn_nudges (from_user, to_user, day, message, created_at, worked_at)`; unique (from_user, to_user, day).
-- Storage bucket `avatars`: write only `<own uid>.webp`; read according to the owner's photo setting (friends /
-  everyone) through a signed-URL function.
-- All actions via security-definer RPCs that check friendship, blocks and privacy (as the friends functions do).
-- Push: the reminder edge function also sends nudges (immediately) and duet-at-risk lines (evening).
+- **The player themself** always sees everything.
+- **The teacher** always sees XP, streak, league and the levels, whatever `share_stats` says (TV §4.1, owner R1). The teacher RPCs never call `toneturn_share_level`.
 
-## 6. Everything connects
+```sql
+-- internal
+create or replace function public.toneturn_share_level(p_user uuid)
+returns text language sql stable security definer set search_path = '' as $$
+  select coalesce(
+    (select coalesce(p.share_stats,
+       case when p.birth_year is null or public.toneturn_is_young(p.id) then 'levels' else 'activity' end)
+     from public.toneturn_profiles p where p.id = p_user),
+    'levels');
+$$;
 
-Duet days and nudges feed badges (Duets, Good Friend), stats (duet days, best duet), the streak sheet and the
-Friends tab dot. Nicknames, flags and pictures appear on every board and in every multiplayer screen.
+create or replace function public.toneturn_set_share(p_share text)
+returns text language plpgsql security definer set search_path = '' as $$
+declare me uuid := (select auth.uid());
+begin
+  if me is null then raise exception 'sign in first'; end if;
+  if p_share is not null and p_share not in ('levels', 'activity', 'nothing') then raise exception 'bad value'; end if;
+  update public.toneturn_profiles set share_stats = p_share where id = me;   -- null: back to the default
+  return public.toneturn_share_level(me);
+end $$;
+```
 
-## 7. Order of work
+**Client.**
+- `settings.shareStats` (storage/progress.ts:434) becomes a mirror of the server value. The Settings control (SettingsScreen.tsx:265) calls `toneturn_set_share` and stores the returned value. Signed out, it stays a local value and is pushed at sign-in.
+- `DEFAULT_SHARE` (stats.ts:883) becomes `defaultShare(birthYear)`, with the same rule as the SQL.
+- `canSeeActivity(undefined) === true` (stats.ts:887) is removed. The client never decides what a friend may see: it renders what the server sends, and a `null` field is hidden, never shown as 0 (memory no-discouraging-zeros).
+- Friends.tsx:270 and :273 stop passing the viewer's own `settings.shareStats`. The friend's `share` column (§3.1) drives the "Shares levels only" note.
 
-1. Profile (nickname + suggestions + filter, flag, icons, photo crop) and the "Privacy & friends" settings.
-2. Blocks, reports, permission checks on the server for challenges / invites / friend requests.
-3. Duet streaks (server, Friends tab, streak sheet, milestones, badges, evening reminder).
-4. Nudges (server, push, Today row, credit + badges).
-5. Quick messages in duels and rooms.
-6. Share an achievement (§4b): friends' activity + 👏, the share sheet with message, link and image card.
+### 2.2 Week XP (C2, D2)
 
----------------------------------------------------------------------------------------------------------------------
+**Definition.** For player u, **week XP** = Σ `xp` over every `toneturn_lesson_results` row of u (every kind; XP is effort, and reward rows are XP) whose `completed_at` ≥ local midnight, in u's zone, of **u's own current week start**.
+- **u's zone:** `toneturn_profiles.tz`, the device zone the client reports (`toneturn_my_profile`, the same zone `toneturn_streak` uses). DA's `dayZone` is not used, matching DA §11.2 ("the streak keeps the device's local day").
+- **u's week start:** `toneturn_own_week_start(u, today)`, the SQL twin of TV §4.2's `weekStartOn` (dated `weekStartLog`, the stub week).
+- **Where it is shown:** the friends board (each player's own week), the player's own "this week" (PM §4: Recap `XpLine` "+35 XP · this week 240", the Effort card) and the teacher roster (`toneturn_my_classes.week_xp`, TV amendment §9.2).
+- **It is never** the league number.
 
-## 8. After the review (docs/research/SOCIAL_REVIEW.md, ~30 apps) — changes adopted
+```sql
+-- internal. weekStartLog entries {from: 'YYYY-MM-DD', weekStart: 0..6 (0 = Sunday), at}; seed '0000-01-01' = Monday.
+create or replace function public.toneturn_own_week_start(p_user uuid, p_day date)
+returns date language plpgsql stable security definer set search_path = '' as $$
+declare
+  lg jsonb;
+  e jsonb;
+  w_old int;
+  w_new int;
+  f date;
+  s0 date;
+  nxt date;
+  n date;
+begin
+  select case when jsonb_typeof(p.settings -> 'weekStartLog') = 'array' then p.settings -> 'weekStartLog' else '[]'::jsonb end,
+         case when (p.settings ->> 'weekStart') ~ '^[0-6]$' then (p.settings ->> 'weekStart')::int else 1 end
+    into lg, w_new
+    from public.toneturn_profiles p where p.id = p_user;
+  lg := coalesce(lg, '[]'::jsonb);
+  w_new := coalesce(w_new, 1);
+  -- the latest valid entry in force on p_day (text compare: ISO dates sort, and '0000-01-01' never casts)
+  select x.value into e from jsonb_array_elements(lg) as x(value)
+   where x.value ->> 'from' ~ '^\d{4}-\d{2}-\d{2}$' and x.value ->> 'weekStart' ~ '^[0-6]$'
+     and x.value ->> 'from' <= p_day::text
+   order by x.value ->> 'from' desc, x.value ->> 'at' desc limit 1;
+  if e is null then
+    return p_day - ((extract(dow from p_day)::int - w_new + 7) % 7);
+  end if;
+  w_new := (e ->> 'weekStart')::int;
+  select (x.value ->> 'weekStart')::int into w_old from jsonb_array_elements(lg) as x(value)
+   where x.value ->> 'from' ~ '^\d{4}-\d{2}-\d{2}$' and x.value ->> 'weekStart' ~ '^[0-6]$'
+     and x.value ->> 'from' < e ->> 'from'
+   order by x.value ->> 'from' desc, x.value ->> 'at' desc limit 1;
+  w_old := coalesce(w_old, 1);
+  if e ->> 'from' < '0001-01-01' or w_old = w_new then
+    return p_day - ((extract(dow from p_day)::int - w_new + 7) % 7);
+  end if;
+  f := (e ->> 'from')::date;
+  s0 := f - ((extract(dow from f)::int - w_old + 7) % 7);   -- the old-rule week that holds the change
+  nxt := s0 + 7;
+  n := nxt + ((w_new - extract(dow from nxt)::int + 7) % 7); -- the first new-rule week start
+  if p_day < nxt then return s0; end if;
+  if p_day < n then return nxt; end if;                     -- the stub week [nxt, n - 1] (TV §4.2)
+  return p_day - ((extract(dow from p_day)::int - w_new + 7) % 7);
+end $$;
 
-**Added before anything else (safety foundation):**
-- **Age gate:** birth year asked once (welcome flow / first social action). Under 13 (16 in the EU) → young-player mode:
-  no photo upload (icons only), nickname visible only to friends and their class, friend requests by code only,
-  quick messages friends-only, no external share sheet, challenges / nudges only from friends. (Duolingo, Lichess kid
-  mode, Khan Kids, chess.com.)
-- **Nickname everywhere:** boards, leagues, rooms, duels and classes show only the nickname — never the Google name
-  (today `display_name` may be a real name). Classes may additionally show a teacher-set name.
-- **Push budget:** at most one social push a day plus the practice reminder, merged ("CodaFox42 and 2 friends nudged
-  you"), with quiet hours (21:00–08:00 local, adjustable). Nudges no longer push "immediately" — they join the budget
-  (the in-app Today row is immediate). Built before any new push source.
-- **Report + block in one step**, with automatic actions: 3 independent reports reset a nickname to a generated one,
-  2 hide a photo until reviewed; a small admin list of open reports. Score sanity checks on the server for boards.
+-- internal
+create or replace function public.toneturn_week_xp_own(p_user uuid)
+returns int language sql stable security definer set search_path = '' as $$
+  with z as (select coalesce(nullif(p.tz, ''), 'UTC') as tz from public.toneturn_profiles p where p.id = p_user),
+       w as (select public.toneturn_own_week_start(p_user, (now() at time zone (select tz from z))::date) as ws)
+  select coalesce(sum(x.xp), 0)::int from public.toneturn_lesson_results x
+  where x.user_id = p_user
+    and x.completed_at >= ((select ws from w)::timestamp at time zone (select tz from z));
+$$;
+```
 
-**Changed in this spec:**
-- §2 privacy: one preset first — **Open / Friends only (default) / Private** — with the detailed rows under
-  "Advanced". "Show when I'm online" is dropped. Photo visibility keeps "everyone" for adults (owner: the user
-  decides), never for young players.
-- §4 nudges: softer texts ("🎵 Practice time?", "🔥 Our duet is waiting", "👋 Come back to the board"); "Bet you can't
-  beat my score" becomes a real **challenge link** (below).
-- §4b sharing: "Tell my friends" becomes automatic, friends-only milestone posts (finish a unit, new rank, duet
-  milestone) with 👏 — no button to remember (Strava: close friends' activity drives practice). The external ↗ Share
-  stays as designed (owner's request), hidden in young-player mode.
-- §3 duets: a free automatic repair when the server missed a day (Duolingo's 2025 friend-streak bug lesson).
+- **Scope of the twin.** It looks back one change only. Two week-start changes inside one stub window are not modelled. `social-own-week-sql-parity` enumerates TV's `tv-week-start-stub-week` cases (L = 1 and L = 6, both directions) and the no-log case.
+- **Encoding ask (TV §4.2, DA §11.2, §9.2):** `weekStart` is stored as an integer 0..6 with 0 = Sunday, as `toneturn_classes.week_start` already is (TV §4.3).
+- **Client twin:** `weekXp(rows, today)` in engine/stats.ts, with the same window via `weekStartOn(today)` and the device zone. It reads synced rows (`currentResults` after the paged download).
 
-**Added (should):**
-- **"Beat my score" challenge link:** after any exercise / game, send a friend the same items (seeded, as duels
-  already are); both scores show side by side. Async, no live presence needed.
-- **Weekly friend quest:** a co-op goal with one friend (e.g. 150 XP together, or 5 days each) for a chest of gems and
-  a badge. Co-op suits beginners and kids better than rankings.
-- **Profile card:** nickname, picture, flag, 3 pinned badges, area ranks, duet count; "compare skill maps" with a
-  friend.
-- **Teachers:** a weekly class board the teacher can hide, a class-wide goal, and class-only safe mode.
+### 2.3 League XP
 
-**Later:** bands of up to 8 (small groups with a shared goal), a seasonal community goal, a light referral reward
-("Band Leader"), ensemble challenges (each friend sings a harmony part; played back synthesized, never raw voice).
-**Not doing:** one-way follow, free chat or comments, raw-audio sharing, global all-time boards, anything pay-to-win.
+**League XP** = `toneturn_week_xp(u, w)`, where w is the UTC Monday (20261118:19–22, unchanged): Σ `xp` of every row with `completed_at` in [w 00:00 UTC, w + 7 00:00 UTC).
+- **Readers:** the league ranking (§3.2), BADGES S02's trigger (through `toneturn_leagues`), and the teacher's `league` field (TV §4.3, the tier only).
+- **Label:** "League XP". The card says "ends Sunday 23:59 UTC" (§5.1).
+- **The per-course line** (C7) splits this number (§4.2).
 
-**Build order (replaces §7):** 1. safety foundation (age gate, nickname-only display, push budget) → 2. profile
-(nickname, flag, icons, photo crop) + privacy presets → 3. block / report + auto actions → 4. duet streaks →
-5. nudges → 6. quick messages → 7. milestone posts + ↗ share → 8. challenge link → 9. friend quest → 10. teacher
-class features.
+### 2.4 Names shown to others
 
----------------------------------------------------------------------------------------------------------------------
+| Surface | Name |
+|---|---|
+| The viewer's own row anywhere | `toneturn_public_name(me)` (nickname, else "Player") |
+| Friends list, friend card, feed, duets, quest, quick messages | `toneturn_public_name(u)`. **Never `display_name`.** This retires the `display_name` fallback at 20261219:166 (friends) and 20261205 `duets_view` |
+| League (strangers) | "Player" when u is young (`toneturn_is_young`), anonymous on boards (`toneturn_privacy(u, 'onBoards') = 'anonymous'`), or blocked either way with the viewer. Otherwise `toneturn_public_name(u)` (20261221000000, plus the block rule) |
+| Friends-only boards (`toneturn_daily_board_band`, `toneturn_game_board`, `toneturn_phrase_board`) | "Player" when anonymous; otherwise the public name. Young players are named, because these boards are friends only (20261221000000, as shipped) |
+| Rooms | the room name of §3.8 |
+| Class board, member view | own row: the public name; others: "Player" when anonymous, otherwise the public name |
+| Class board, teacher view | `toneturn_student_name(teacher, u)` (TV §4.1, the name the student chose for the teacher) |
 
-## 9. Implemented — the social round (owner OK 2026-11-12)
+**Known divergence, stated.** For league names an unknown birth year counts as not young, as shipped (`toneturn_is_young` returns false for a null year, 20261122:26–29). For the share default it counts as young (D9). The age gate makes the case rare.
 
-Server: `supabase/migrations/20261130120000_toneturn_social_round.sql` (NOT applied — dry run first) and the edge
-function `toneturn-streak-reminder` (redeploy after the migration; the budget planner is
-`supabase/functions/_shared/socialPush.ts`). Client: `src/cloud/community.ts`, `src/engine/socialRound.ts`,
-`src/ui/Community.tsx` (+ `src/community.css`). Every feature hides itself (or falls back) while the migration is
-missing. Tests: `tests/socialRound.test.ts`.
+### 2.5 Server streak day, and "alive" (C6)
 
-**Block & report.** A "⋯" menu next to every other player — friend rows and requests, the activity feed, duel rows,
-room lobby players, each received quick message — opens one sheet: a reason (offensive nickname / picture / message,
-cheating, "seems younger than 13 / unsafe", other) with **"Also block" on by default**, or "Block only". Server
-(`toneturn_report_v2`): one open report per reporter and thing, 10 a day; automatic actions on distinct reporters with
-open reports — **3 → the nickname is reset** to `PlayerNNNNN` and the old one banned (the app asks the player to pick a
-new one), **2 (photo or "young") → the photo is held** (hidden for everyone, whatever the app sends, until reviewed),
-**2 on one quick message → it is hidden**. A block now also stops new duels, room joins (looks like "room not
-found") and friend requests, and my duels list drops blocked players (friends, duets, boards already did). Settings →
-Privacy → Blocked lists them with Unblock. **Admin** (Settings → Plans & pricing, admins only): open reports with
-reporter, count, the message text and the automatic action; **Uphold** keeps / applies the action, **Dismiss** undoes
-it (photo back, message shown, the old nickname free again). Not filtered: a blocked player can still appear as a name
-in the weekly league cohort (rows carry no id and allow no contact).
+- **Practised on day d** (`toneturn_practised_on`, §3.5) is **TV's server streak-day rule**. Any of:
+  - a result row whose `toneturn_result_kind` is not `reward`, `self` or `test`;
+  - a `dev.*.practised` snapshot day, or an old-client `practised`;
+  - a `toneturn_daily_results` day.
 
-**Push budget.** Nudges, cheers, friend requests, duel invites / results and quest invites go into
-`toneturn_push_queue`; the edge function sends **at most one social push a day per player** (claimed in
-`toneturn_push_log`), **merged** ("CodaFox42 and 2 friends nudged you · 3 friends cheered you"), after a 30-minute
-gathering window, **never in quiet hours** (Settings → Privacy → Advanced, default 22:00–08:00 local) and **never for
-cheers alone**. Each type respects its own notification switch. The practice reminder is separate and unchanged.
+  It does not include freeze or repair days. It is the "did they practise today" fact for nudges, gifts and reminders.
+- **Alive on day d** (`toneturn_alive_on`, new) means the player's own streak (TV §4.2 `streakState`) does not break on d. Any of:
+  1. practised on d;
+  2. a `toneturn_streak_days` row on d of kind `freeze`, `repair`, `rest` or `fermata`;
+  3. d is in the player's current own week, d ≤ the reported `aliveThrough`, and the reported `cur` > 0 (TV §4.2's reported streak, through `toneturn_shown_streak`, §9.2).
+- **The client reports covered days** (`toneturn_report_streak_days`, widened):
+  - `freeze` and `repair`, as today;
+  - **`fermata`**, a claimed fermata gift day;
+  - **`rest`**: a missed day inside a **closed** week that met its target (weekly mode, or a stub week with a need of 0).
 
-**Friends' activity & cheers.** Community → **Activity**: friends' measured milestones, posted automatically —
-a new course level (pp … ff), a new rank tier, the big badges only (area / special / season, or gold and up), a
-learned standard ("first standard" marked), streak milestones (7 … 365) and a finished friend quest; at most three at
-once, each once, the first run on a device only remembers. One tap "Bravo" (no text), counted back. Setting "Share my
-milestones with friends" (on by default for 13+); **no feed, no posting, no cheering in young-player mode** (server too).
+  The current week's provisional coverage comes from (3). So a week that fails later never leaves stale `rest` rows. The client reads these days from `streakState`'s covered-day output (TV §4.2 ask, §9.2).
 
-**Quick messages** in duels (the "…" on a duel row) and rooms (lobby and final standings — never while answering):
-fixed phrases in he + en (Good luck, Nice one, Impressive, Close one, Oops, Good game, Rematch?, Thanks), one every
-3 s, 30 per game; what I see follows my "quick messages" setting (everyone / friends / off), never across a block;
-none for young players. Each received message can be reported.
+```sql
+alter table public.toneturn_streak_days drop constraint if exists toneturn_streak_days_kind_check;
+alter table public.toneturn_streak_days add constraint toneturn_streak_days_kind_check
+  check (kind in ('freeze', 'repair', 'rest', 'fermata'));
+-- toneturn_report_streak_days (20261116:19-34): body unchanged except the kind test:
+--   if (d->>'kind') in ('freeze', 'repair', 'rest', 'fermata') and ...
 
-**Challenge links** (SPEC-0.48 G3). Game board → "Challenge a friend" shares `…/#/c/CODE` for that game, tier and my
-best; Duels → "Invite by link" shares a fixed set (kind, seed, answer key). The code is 8 opaque characters — nothing
-personal in the URL. Opening it (after sign-in; the code waits on the device through the OAuth round trip) shows who
-sent it (nickname only) and Play: the same game at the same tier with the score to beat (a toast compares the result),
-or the duel, created between the two players. The sender becomes a friend request (unless blocked, already friends or
-their requests are "no one"). Not for young players (no outside sharing). Links last 14 days, 50 opens.
+-- internal
+create or replace function public.toneturn_alive_on(p_user uuid, p_day date, p_tz text)
+returns boolean language sql stable security definer set search_path = '' as $$
+  select public.toneturn_practised_on(p_user, p_day, p_tz)
+      or exists (select 1 from public.toneturn_streak_days s where s.user_id = p_user and s.day = p_day)
+      or exists (select 1 from public.toneturn_shown_streak(p_user) t
+                 where t.cur > 0 and t.alive_through is not null and p_day <= t.alive_through
+                   and p_day >= public.toneturn_own_week_start(p_user, (now() at time zone p_tz)::date));
+$$;
+```
 
-**Weekly friend quest.** Community → Activity: invite one friend a week to **60 measured minutes** or **150 clean
-(first-try) answers together**; both contributions on one bar. Minutes are the server's estimate (answered items / 3,
-like the app); practice-log entries never count. **Class board & goal** (Classes): members see this week's board
-(nickname or "Player" for anonymous players; minutes, clean answers, practice days) unless the teacher hides it (then
-only their own row); the teacher sets a class goal (minutes or clean answers) that carries over week to week.
+---
 
-**Decisions taken here.** Cheers ride along in the daily push but never start one (review B). The opener of a link
-receives the friend request (so the person who tapped consents with one more tap). The quest reward is the finish
-line and a feed post — no gems or badge yet (gems are derived from progress, badges.ts is shared; follow-up).
-"Beat my score" fixes game + tier + score, not the exact items (single-player games pick their own seeds).
+## 3. Functions (final bodies)
+
+### 3.1 `toneturn_friends()`: friends list and friend card
+
+**Signature** (drop and create; the return type changes):
+
+```sql
+drop function if exists public.toneturn_friends();
+create function public.toneturn_friends()
+returns table (
+  user_id uuid, name text, relation text, share text, since timestamptz,
+  week_xp integer, total_xp integer, streak integer, best_melody integer, best_rhythm integer, duets integer,
+  country text, avatar_icon text, avatar_color text, has_photo boolean, course_levels jsonb, pins jsonb,
+  -- served as null for one release, removed in S3 (§6):
+  lessons_done integer, last_active timestamptz, rating integer, rating_provisional boolean)
+language sql stable security definer set search_path = '' as $$
+  with me as (select auth.uid() as id),
+  rel as (
+    select (select id from me) as uid, 'me'::text as relation, null::timestamptz as since
+    union all
+    select case when f.requester = (select id from me) then f.addressee else f.requester end,
+           case when f.status = 'accepted' then 'friend'
+                when f.requester = (select id from me) then 'outgoing' else 'incoming' end,
+           f.created_at
+    from public.toneturn_friendships f
+    where (select id from me) in (f.requester, f.addressee)
+  ),
+  v as (
+    select r.uid, r.relation, r.since,
+           p.country, p.avatar_icon, p.avatar_color, p.avatar_photo, p.course_levels, p.pins,
+           case when r.relation in ('me', 'friend') then public.toneturn_share_level(r.uid) end as lvl
+    from rel r left join public.toneturn_profiles p on p.id = r.uid
+    where r.uid is not null
+      and (r.relation = 'me' or not public.toneturn_blocked_either((select id from me), r.uid))
+  ),
+  g as (
+    select v.*,
+           v.relation = 'me' or (v.relation = 'friend' and v.lvl = 'activity') as act,
+           v.relation = 'me' or (v.relation = 'friend' and v.lvl <> 'nothing') as lev
+    from v
+  )
+  select
+    g.uid,
+    public.toneturn_public_name(g.uid),
+    g.relation,
+    g.lvl,
+    case when g.relation = 'friend' then g.since end,
+    case when g.act then public.toneturn_week_xp_own(g.uid) end,
+    case when g.act then (select coalesce(sum(x.xp), 0)::int from public.toneturn_lesson_results x where x.user_id = g.uid) end,
+    case when g.act then (select s.cur from public.toneturn_shown_streak(g.uid) s) end,
+    case when g.act then (select b.best from public.toneturn_game_bests b where b.user_id = g.uid and b.kind = 'melody') end,
+    case when g.act then (select b.best from public.toneturn_game_bests b where b.user_id = g.uid and b.kind = 'rhythm') end,
+    case when g.act then (select count(*)::int from public.toneturn_duets d where g.uid in (d.a, d.b) and d.status = 'active') end,
+    g.country, g.avatar_icon, g.avatar_color,
+    coalesce(g.avatar_photo, false) and (
+      g.relation = 'me'
+      or (g.relation = 'friend' and public.toneturn_privacy(g.uid, 'photo') in ('friends', 'everyone'))
+      or (g.relation in ('incoming', 'outgoing') and public.toneturn_privacy(g.uid, 'photo') = 'everyone')),
+    case when g.lev then coalesce(g.course_levels, '{}'::jsonb) end,
+    case when g.act then coalesce(g.pins, '[]'::jsonb)
+         when g.lev then (select coalesce(jsonb_agg(e.value), '[]'::jsonb)
+                          from jsonb_array_elements(coalesce(g.pins, '[]'::jsonb)) as e(value)
+                          where not (e.value ->> 'b' ~ '^(P[0-9]{2}|S02)(:|$)')) end,
+    null::int, null::timestamptz, null::int, null::boolean
+  from g;
+$$;
+revoke execute on function public.toneturn_friends() from public, anon;
+grant execute on function public.toneturn_friends() to authenticated;
+```
+
+**Columns.**
+
+| Column | Served for | Meaning |
+|---|---|---|
+| `user_id`, `name`, `relation` | all rows | `name` from §2.4 |
+| `share` | me, friend | the share level (§2.1), so the client can say "Shares levels only" |
+| `since` | friend | `toneturn_friendships.created_at`, the request date (BADGES S01; there is no acceptance time) |
+| `week_xp` | effort class | §2.2 |
+| `total_xp`, `best_melody`, `best_rhythm` | effort class | as before |
+| `streak` | effort class | TV §4.2's reported streak (`toneturn_shown_streak.cur`; its fallback is `toneturn_streak`) |
+| `duets` | effort class | the number of the player's active duets (C3) |
+| `country`, `avatar_icon`, `avatar_color`, `has_photo` | all rows | photo per privacy; `photo_held` already forces `avatar_photo` false (`toneturn_profile_guard`, 20261130120000:78) |
+| `course_levels` | levels class | PM's v2 shape, as stored |
+| `pins` | levels class (non-effort pins); effort class (all) | ≤ 3 `{b, t}` (§3.3) |
+| `lessons_done`, `last_active`, `rating`, `rating_provisional` | — | null; removed in S3 (D1, D11, PM step 7) |
+
+**Privacy:**
+- incoming and outgoing requests get identity only;
+- blocked pairs are excluded;
+- no row carries another player's friends;
+- the teacher does not use this function (TV `my_classes`).
+
+**Absorbs:**
+- PM §10.2 step 7 (rating null);
+- TV §4.3 "XP-only list gains `unit-mastered` and `improv-vocab`" (moot: no lessons count is computed, and XP counts every row);
+- TV's reported-streak reader and `log:` bullet;
+- BADGES §2.3's `since`;
+- D1 and D11.
+
+### 3.2 `toneturn_league()`: the weekly league
+
+**Signature:** unchanged, `toneturn_league() returns jsonb`.
+
+**Body:** 20261221000000's body with two changes:
+- PM step 4: a new player is placed at `t := 1`, with no read of `p.rating`;
+- the block rule in the name expression.
+
+The branch `select p.rating into r … t := case when r is null …` (20261121:38–39) becomes `t := 1;`. The declared `r int` goes. The member name expression becomes:
+
+```sql
+'name', case when x.user_id = me then public.toneturn_public_name(me)
+             when public.toneturn_blocked_either(me, x.user_id)
+               or public.toneturn_is_young(x.user_id)
+               or public.toneturn_privacy(x.user_id, 'onBoards') = 'anonymous' then 'Player'
+             else public.toneturn_public_name(x.user_id) end
+```
+
+Everything else stays as in 20261121000000:
+- the UTC Monday `wk`;
+- promotion through `toneturn_league_move`;
+- a returner keeps their tier, minus 1 from tier 5 up;
+- cohorts of 30;
+- `ends_at = (wk + 7)::timestamptz`.
+
+The left join on `toneturn_profiles p` is no longer read, so it goes.
+
+**Returns** `{week, ends_at, tier, cohort, best_tier, members: [{name, xp, me}]}`. `members[*].xp` is League XP (§2.3).
+
+**Privacy:**
+- member rows carry no id, so no contact is possible;
+- a blocked member keeps their row (the ranking stays true), shown as "Player";
+- young and anonymous members are "Player".
+
+**Client:**
+- The card header reads "League week · ends Sunday 23:59 UTC". It replaces the countdown in days at Compete.tsx:36.
+- The per-course line follows §4.2.
+- The move moment follows §4.4.
+- **The friends board shows no value from this function** (C2; guard `social-friends-board-no-league-number`).
+
+### 3.3 Pins and the profile card store
+
+```sql
+-- internal
+create or replace function public.toneturn_pins_ok(p jsonb)
+returns boolean language sql immutable set search_path = '' as $$
+  select jsonb_typeof(p) = 'array' and jsonb_array_length(p) <= 3
+     and not exists (
+       select 1 from jsonb_array_elements(p) as e(value)
+       where jsonb_typeof(e.value) <> 'object'
+          or coalesce(e.value ->> 'b', '') !~ '^([A-Z][0-9]{2}(:[a-z0-9-]{1,32})?|tech:g-[a-z0-9:-]{1,40})$'
+          or (e.value ? 't' and jsonb_typeof(e.value -> 't') <> 'null' and (e.value ->> 't') !~ '^[1-4]$')
+          or exists (select 1 from jsonb_object_keys(e.value) k where k not in ('b', 't')));
+$$;
+alter table public.toneturn_profiles add column if not exists pins jsonb not null default '[]'::jsonb;
+alter table public.toneturn_profiles drop constraint if exists toneturn_profiles_pins_shape;
+alter table public.toneturn_profiles add constraint toneturn_profiles_pins_shape check (public.toneturn_pins_ok(pins));
+
+create or replace function public.toneturn_set_pins(p_pins jsonb)
+returns void language plpgsql security definer set search_path = '' as $$
+declare me uuid := (select auth.uid());
+begin
+  if me is null then raise exception 'sign in first'; end if;
+  if not public.toneturn_pins_ok(coalesce(p_pins, '[]'::jsonb)) then raise exception 'bad pins'; end if;
+  update public.toneturn_profiles set pins = coalesce(p_pins, '[]'::jsonb) where id = me;
+end $$;
+```
+
+- **`b`** is the badge's def id with its instance (`<def>[:<inst>]`, BADGES §1.1, for example `T01:keys`), or a K id (`tech:g-…`, BADGES §1.3 K).
+- **`t`** is the tier (1–4), or null for a single badge.
+- The server does not verify that a badge was earned. Badges are computed on the client (BADGES D16); a pin is the learner's own claim about their own shelf, shown to their friends.
+- The client offers only earned badges (BADGES §5, amendment §9.3).
+- A pin whose id the client does not know renders nothing.
+
+### 3.4 The activity feed
+
+**CHECK and payload validator** (an immutable function, so it can sit in a CHECK):
+
+```sql
+-- internal
+create or replace function public.toneturn_activity_payload_ok(p_kind text, p jsonb)
+returns boolean language sql immutable set search_path = '' as $$
+  select jsonb_typeof(p) = 'object' and case p_kind
+    when 'level' then
+      (select array_agg(k order by k) from jsonb_object_keys(p) k) = array['course', 'level']
+      and p ->> 'course' in ('ear', 'voice', 'keys', 'guitar', 'bass', 'drums')
+      and jsonb_typeof(p -> 'level') = 'number' and p ->> 'level' ~ '^[1-8]$'
+      and not (p ->> 'course' = 'voice' and (p ->> 'level')::int > 7)
+    when 'standard' then
+      (select array_agg(k order by k) from jsonb_object_keys(p) k) = array['course', 'first', 'id']
+      and p ->> 'course' in ('ear', 'voice', 'keys', 'guitar', 'bass', 'drums')
+      and p ->> 'id' ~ '^[a-z0-9-]{1,40}$' and p ->> 'first' in ('0', '1')
+    when 'badge' then
+      (select array_agg(k order by k) from jsonb_object_keys(p) k) = array['id', 'tier']
+      and ((p ->> 'id' ~ '^P0[1-5]$' and p ->> 'tier' in ('3', '4'))
+           or (p ->> 'id' ~ '^tech:g-[a-z0-9:-]{1,40}$' and jsonb_typeof(p -> 'tier') = 'null'))
+    when 'streak' then
+      (select array_agg(k order by k) from jsonb_object_keys(p) k) = array['n']
+      and p ->> 'n' in ('7', '14', '30', '50', '100', '200', '365')
+    when 'quest' then
+      (select array_agg(k order by k) from jsonb_object_keys(p) k) = array['week']
+      and p ->> 'week' ~ '^\d{4}-\d{2}-\d{2}$'
+    when 'phrase' then
+      (select array_agg(k order by k) from jsonb_object_keys(p) k) = array['bpm', 'inst']
+      and p ->> 'bpm' ~ '^[0-9]{2,3}$' and p ->> 'inst' ~ '^[a-z]{2,12}$'
+    else false end;
+$$;
+
+delete from public.toneturn_activity a where not public.toneturn_activity_payload_ok(a.kind, a.payload);  -- census first (§6)
+alter table public.toneturn_activity drop constraint if exists toneturn_activity_kind_check;
+alter table public.toneturn_activity add constraint toneturn_activity_kind_check
+  check (kind in ('level', 'standard', 'badge', 'streak', 'quest', 'phrase'));
+alter table public.toneturn_activity drop constraint if exists toneturn_activity_payload_check;
+alter table public.toneturn_activity add constraint toneturn_activity_payload_check
+  check (public.toneturn_activity_payload_ok(kind, payload));
+```
+
+**Kinds** (the posting rule and the read rule are one table):
+
+| Kind | Class | Writer (client) | Payload | Text (en / he) |
+|---|---|---|---|---|
+| `level` | levels | `milestonePosts` (socialRound.ts:104–110, numeric after PM): a **course** level rise to Level 1–8 | `{course, level}` | "moved up to Level {n} in {course}" / "עלו לרמה {n} ב{course}" (PM §6.13) |
+| `standard` | levels | `milestonePosts` (:111–114) | `{course, id, first}` | "learned a first standard: {title}" / "למדו סטנדרט ראשון: {title}"; otherwise "learned a standard" / "למדו סטנדרט" |
+| `phrase` | levels | community.ts:126, **without `grade`** | `{bpm, inst}` | "closed a phrase of their own in all 12 keys (♩{bpm})" / "סגרו משפט משלהם בכל 12 הסולמות (♩{bpm})" (replaces "mastered a phrase", socialRound.ts:170) |
+| `badge` | effort | BADGES §6.5: P01–P05 at tiers III–IV; K summits | `{id, tier}` | "earned a badge: {name}" / "קיבלו תג: {name}" (BADGES §6.5) |
+| `streak` | effort | `milestonePosts` | `{n}` | "{n} days in a row" / "{n} ימים ברצף" |
+| `quest` | effort | Friends.tsx:323 | `{week}` | "completed a friend quest" / "השלימו משימה משותפת" |
+
+- **Never posted:** area level-ups, firsts (BADGES F, private), Level 0, `rank`, `unit`, `best`, `duet`.
+- **A row that fails to render** (an unknown badge id) renders nothing.
+
+**`toneturn_post_activity(p_kind text, p_payload jsonb) returns bigint`**: signature unchanged. Final body:
+
+```sql
+create or replace function public.toneturn_post_activity(p_kind text, p_payload jsonb)
+returns bigint language plpgsql security definer set search_path = '' as $$
+declare
+  me uuid := (select auth.uid());
+  lvl text;
+  v_id bigint;
+begin
+  if me is null then raise exception 'not signed in'; end if;
+  if public.toneturn_is_young(me) then raise exception 'young player'; end if;
+  if coalesce((select p.privacy ->> 'feed' from public.toneturn_profiles p where p.id = me), 'true') = 'false' then raise exception 'feed off'; end if;
+  lvl := public.toneturn_share_level(me);
+  if lvl = 'nothing' then raise exception 'sharing off'; end if;
+  if p_kind in ('badge', 'streak', 'quest') and lvl <> 'activity' then raise exception 'sharing levels only'; end if;
+  if not public.toneturn_activity_payload_ok(p_kind, p_payload) then raise exception 'bad payload'; end if;
+  select a.id into v_id from public.toneturn_activity a
+  where a.user_id = me and a.kind = p_kind and a.payload = p_payload and a.created_at > now() - interval '14 days' limit 1;
+  if v_id is not null then return v_id; end if;
+  if (select count(*) from public.toneturn_activity where user_id = me and created_at > now() - interval '1 day') >= 20 then
+    raise exception 'too many posts today';
+  end if;
+  insert into public.toneturn_activity (user_id, kind, payload) values (me, p_kind, p_payload) returning toneturn_activity.id into v_id;
+  return v_id;
+end $$;
+```
+
+**`toneturn_friends_activity()`**: the return type is unchanged (20261130120000:471: `id, user_id, nickname, country, avatar_icon, avatar_color, kind, payload, created_at, cheers, mine`). The body is the same, plus these changes:
+- the `nickname` column = `toneturn_public_name(a.user_id)`;
+- a new filter, the read-time share rule: `public.toneturn_share_level(a.user_id) <> 'nothing' and (a.kind in ('level', 'standard', 'phrase') or public.toneturn_share_level(a.user_id) = 'activity' or a.user_id = auth.uid())`.
+
+So a poster who later lowers their sharing hides the matching rows at once.
+
+**`toneturn_cheer(p_activity bigint)`**: the same body, plus one rule: the post must pass the same read-time share rule, so a hidden post cannot be cheered. A cheer is one tap with no text and no reaction glyph.
+
+**Absorbs:**
+- PM §10.2 step 6 (the `rank` and non-integer `level` deletes; S1's census expects 0 left after PM's migration);
+- PM §6.13 Feed;
+- BADGES §6.5;
+- AUDIT-B R6.
+
+### 3.5 `toneturn_practised_on(p_user uuid, p_day date, p_tz text) returns boolean`
+
+The signature is unchanged. It is *internal*.
+
+```sql
+create or replace function public.toneturn_practised_on(p_user uuid, p_day date, p_tz text)
+returns boolean language sql stable security definer set search_path = '' as $$
+  select exists (select 1 from public.toneturn_lesson_results r
+                 where r.user_id = p_user and (r.completed_at at time zone p_tz)::date = p_day
+                   and public.toneturn_result_kind(r.session_id, r.lesson_id) not in ('reward', 'self', 'test'))
+      or exists (select 1 from public.toneturn_daily_results x where x.user_id = p_user and x.day = p_day)
+      or exists (select 1 from public.toneturn_progress_snapshots s,
+                        jsonb_each(case when jsonb_typeof(s.data -> 'dev') = 'object' then s.data -> 'dev' else '{}'::jsonb end) d
+                 where s.user_id = p_user and s.day = p_day and d.value ->> 'practised' = 'true')
+      or exists (select 1 from public.toneturn_progress_snapshots s
+                 where s.user_id = p_user and s.day = p_day and s.data ->> 'practised' = 'true');
+$$;
+```
+
+- **Callers after v2:** `toneturn_nudge` (§3.7), `toneturn_gift_send` (20261205:116), `toneturn_due_reminders` (TV; latest 20261214:269), `toneturn_alive_on` (§2.5).
+- **`toneturn_duets_view` no longer calls it directly** (§3.6).
+- **Absorbs** TV §4.3 "`streak`, `practised_on` … only the results branch changes", for this function. TV keeps `toneturn_streak`.
+- The game rows count (kind `games`), as on the client (TV R4).
+- **Dependency:** TV phase 0's `toneturn_result_kind` and the `dev` snapshot shape (TV §4.4).
+
+### 3.6 Duets
+
+**`toneturn_duets_view()`** (drop and create; one column is added):
+
+```sql
+drop function if exists public.toneturn_duets_view();
+create function public.toneturn_duets_view()
+returns table (friend uuid, name text, status text, invited_by_me boolean, expired boolean,
+  streak integer, best integer, me_today boolean, them_today boolean, kept_today boolean)
+```
+
+The body is 20261205000000:280–335 with these changes:
+- `name := public.toneturn_public_name(other)` (no `display_name`);
+- `me_today` and `them_today` stay **practised today** (`toneturn_practised_on`). They drive the status line and the nudge;
+- **`kept_today := tog_today or (public.toneturn_alive_on(me, today, my_tz) and public.toneturn_alive_on(other, (now() at time zone their_tz)::date, their_tz))`**;
+- the walk starts at `case when kept_today then today else today - 1 end` and continues while `toneturn_duet_days` holds the day, or `public.toneturn_alive_on(me, v_day, my_tz) and public.toneturn_alive_on(other, v_day, their_tz)`. The same date label is used for both partners, as today;
+- `since`, `best` (= greatest(stored best, n); the view never writes `best`), `expired` and the 1 000-day bound are unchanged.
+
+**`toneturn_duet(p_friend, p_action)`**: unchanged (20261122:229). The `repaired` column of `toneturn_duets` stays unread (D13).
+
+**Meaning (C6).** A duet day counts when both partners' own streaks are alive. So a rest day in weekly mode, a freeze, a repair or a fermata keeps the duet, and the duet breaks only when one partner's own streak breaks. Label: "{n} days kept together" (§5.1). Milestone cards and a "Duets" badge family are retired (§8).
+
+### 3.7 Nudges
+
+```sql
+alter table public.toneturn_nudges drop constraint if exists toneturn_nudges_message_check;
+delete from public.toneturn_nudges where message not in ('practise', 'duet');   -- census first
+alter table public.toneturn_nudges add constraint toneturn_nudges_message_check check (message in ('practise', 'duet'));
+```
+
+**`toneturn_nudge(p_friend uuid, p_message text) returns void`**: the signature is unchanged. The body is 20261122:256 with these changes:
+- first, `if p_message not in ('practise', 'duet') then raise exception 'bad message'; end if;`;
+- the "already practised" test keeps `toneturn_practised_on` (§3.5), on the friend's own local day.
+
+The other rules stay:
+- friends only;
+- no block;
+- `toneturn_privacy(p_friend, 'nudges') <> 'none'`;
+- `duet` only with an active duet;
+- one per sender, receiver and day (the primary key).
+
+The push goes through the social budget (`toneturn_push_queue`, unchanged).
+
+**Text, no emoji** (§5.2): "Practice time?" and "Our duet is waiting". `miss` is retired, and `beat` is replaced by the challenge link (v1 §8, as built).
+
+### 3.8 Rooms, and Ear Bingo (C4)
+
+**Names (D12).**
+
+```sql
+-- internal
+create or replace function public.toneturn_room_name(p_user uuid, p_room uuid)
+returns text language sql stable security definer set search_path = '' as $$
+  select case
+    when public.toneturn_is_young(p_user) or public.toneturn_privacy(p_user, 'onBoards') = 'anonymous'
+         or public.toneturn_public_name(p_user) = 'Player'
+      then 'Player ' || (1 + (select count(*) from public.toneturn_room_players rp
+                              where rp.room_id = p_room and rp.nickname ~ '^Player [0-9]+$'))::text
+    else public.toneturn_public_name(p_user) end;
+$$;
+alter table public.toneturn_room_players drop constraint if exists toneturn_room_players_nickname_check;
+alter table public.toneturn_room_players add constraint toneturn_room_players_nickname_check check (char_length(nickname) between 1 and 20);
+```
+
+- `toneturn_room_create_v2` (20261117:18) and `toneturn_room_join` (20261130120000:296): the signatures are unchanged (old clients still pass `p_nick`). Both store `public.toneturn_room_name(me, r.id)` and ignore `p_nick`.
+- The old column check (`between 1 and 16`, 20261111:37) is widened, because nicknames run to 20 characters (20261122:22–23).
+
+**`toneturn_room_state(p_room uuid) returns jsonb`**: the body is 20261117:41–75, except that `players[*].rating` and `rating_provisional` are `null` (PM step 7). Both keys are removed in S3.
+
+**Ear Bingo in a room** (BingoHost and BingoCard are wired; engine/bingo.ts is pure and already encodes claims as `bingo:<marks>`, :246).
+
+```sql
+alter table public.toneturn_rooms drop constraint if exists toneturn_rooms_kind_check;
+alter table public.toneturn_rooms add constraint toneturn_rooms_kind_check
+  check (kind in ('mixed', 'degrees', 'chords', 'intervals', 'modes', 'wrong-notes', 'truefalse', 'echo', 'beat', 'vocal-hold',
+                  'bingo-chords', 'bingo-intervals', 'bingo-progressions'));
+alter table public.toneturn_rooms drop constraint if exists toneturn_rooms_rounds_check;
+alter table public.toneturn_rooms add constraint toneturn_rooms_rounds_check
+  check ((kind not like 'bingo-%' and rounds between 3 and 20) or (kind like 'bingo-%' and rounds between 16 and 24));
+```
+
+- **Rounds** = the number of calls = `bingoPool(set).length`: chords 20, intervals 24, progressions 18 (measured on 77bf47f6). `p_keys` = `bingoCalls(set, seed)` (the call ids in order). One round is one call.
+- **Claims:** `toneturn_room_answer(p_room, p_round, p_answer, p_time_ms)` (20261117:76) keeps its signature. For a `bingo-*` room it accepts only `^bingo:[0-9]{1,2}(,[0-9]{1,2}){3,15}$`, at most one claim per player per room, and stores 0 points. The host's device validates a claim with `validateClaim(card, marks, calledSoFar)`; a card is derived from (seed, player id). The other kinds keep their branches.
+- **Hosts:** any room host, including a teacher from the Class tab with `host_screen = true` (the room's spectator host, 20261117). Class members join by the room code. A young player follows the room rules: quick messages are off, and the name comes from the room name rule above.
+- **The result counts as Ear practice.** Each player's device writes **one** result row when the card ends (a win, a loss, Over, or leaving after ≥ 1 call):
+  - lesson `ear-bingo` (it passes `^((log|tech):)?[a-z0-9]+(-[a-z0-9]+)*$`);
+  - session `bingo-<roomCode>-<ts>`;
+  - `total` = the calls heard, ≤ 24;
+  - `first_try` = the cells marked on a called item;
+  - `xp` by the Ear lesson rule for that row (≤ `first_try × 15`, init.sql:31);
+  - `durationMs` from the card's own clock, booked under ledger kind `lesson`.
+
+  Its kind is **`ear`**: `ear-bingo` joins TV §4.2's explicit `ear` set. It is not `games`, because the lesson id does not start `game-` and the session id does not start `game:` (TV amendment §9.2). It therefore gives:
+  - Ear minutes;
+  - a practice day, a streak day, a teacher practice day and a session;
+  - XP, league XP and the badge facts that read rows.
+
+  It never ticks a Path step and never moves a level (PM M1: a game at most introduces). Winning gives nothing extra.
+
+### 3.9 The class board (C5)
+
+**Storage:**
+
+```sql
+alter table public.toneturn_class_members add column if not exists board_self_hidden boolean not null default false;
+
+create or replace function public.toneturn_class_hide_me(p_class uuid, p_on boolean)
+returns void language plpgsql security definer set search_path = '' as $$
+begin
+  update public.toneturn_class_members m set board_self_hidden = coalesce(p_on, false)
+  where m.class_id = p_class and m.user_id = (select auth.uid());
+  if not found then raise exception 'class not found'; end if;
+end $$;
+```
+
+**`toneturn_class_board(p_class uuid) returns jsonb`**: the signature is unchanged, so old clients keep working. The rules (merged final body):
+
+| Part | Rule | Source |
+|---|---|---|
+| Access | the teacher of the class, or a current member; otherwise `class not found` | 20261216:385 |
+| Hidden | `hid = board_hidden or kind = 'studio'`; the board is off by default | 20261216 (owner Q8) |
+| Week | the class's stored week for every caller: `ws` = the latest day ≤ today (in `coalesce(week_tz, 'UTC')`) whose weekday is `coalesce(week_start, 1)`; `we = ws + 6`; `ends_at` = the end of `we` in `week_tz` | TV §4.3 |
+| Who has a row | members with gate-0 consent (`settings -> 'teacherSeesSeen' -> '0' ->> 'hash'` = `toneturn_teacher_gates.hash` for gate 0), and a non-null `toneturn_class_floor(p_class, u)` | TV §4.1, §4.3 |
+| Range per student | the dates [`greatest(ws, floor)`, `we`], bucketed in the student's own zone (`pr.tz`) | TV §4.3 |
+| Measures | `days` = `toneturn_week_measure(u, f, we, 'days', pr.tz)` (TV's practice days, from the frozen `toneturn_board_days` copy; ask §9.2), `clean` = `…, 'clean', …`, `minutes` = `…, 'minutes', …`. Reward, self and test rows never count; a row counts only if `created_at` ≤ the week end + 1 day | TV §4.2–4.3 |
+| **Order** | `days desc, clean desc, minutes desc`, then the shown name. **Never by minutes alone** | C5; TEACHER-CLASS §6.5 |
+| Self-hidden | `board_self_hidden`, **or the student is young** (TEACHER-CLASS §6.4: young students get only the shared goal, the list, milestones and set reactions). Self-hidden students never appear in another member's rows | C5 |
+| **Member view** | `hid` → own row only. Self-hidden → own row only. Otherwise the rows at positions `my_pos − 2 … my_pos + 2` in the ordering of the not-hidden members plus me. **No position numbers, no "of N", no last-place mark** | C5; TEACHER-CLASS §6.5 |
+| Teacher view | every row in the order, each with `self_hidden` | TV |
+| Names | §2.4 (member and teacher views) | — |
+| Goal | the latest goal ≤ `ws`. Progress = Σ over **every** consenting, floored member (self-hidden and young students included; it is an aggregate with no names) of `week_measure(u, f, we, g.metric, pr.tz)`. Null for members of a studio | TV §4.3; 20261216 |
+
+**Returns:**
+- `{hidden, teacher, kind, week, ends_at, goal: {metric, target, progress} | null, hidden_me, rows: [{name, minutes, clean, days, me, self_hidden?}]}`;
+- `hidden_me` = the caller's own `board_self_hidden` (false for the teacher);
+- `self_hidden` appears only in the teacher's rows.
+
+**Absorbs:**
+- TV §4.3's `class_board` row whole (week, floors, frozen days, the `created_at` rule, `ends_at`);
+- SPEC-TEACHER-CLASS §6.1 row 9, §6.3 ("the student can always hide from the board") and §6.5;
+- AUDIT-B R7.
+
+### 3.10 `toneturn_quest_view() returns jsonb`
+
+The body is 20261130120000:714. `mine` and `theirs` become `public.toneturn_week_measure(x, wk, wk + 6, q.metric, 'UTC')`, TV's 5-argument form (the absorbed TV row). The week stays the UTC Monday (D10). The keys are unchanged: `{friend, name, metric, target, status, invited_by_me, week, ends_at, mine, theirs}`. `name` is the public name. The card says "Ends Sunday 23:59 UTC".
+
+---
+
+## 4. Client readers
+
+### 4.1 Friends tab (Community → Friends)
+
+- **Weekly board.**
+  - It sorts by `week_xp` desc among rows where it is non-null, me included.
+  - Friends with `share = 'levels'` are listed below with "Shares levels only", with no number and no zero.
+  - Friends with `'nothing'` show their name and icon only.
+  - The header is "This week", with the footnote "Each player's own week."
+  - The `sortBy` 'rating' chip (Friends.tsx:68–69, :203–206), `RatingBadge` (:241) and the lessons book icon (:238–239) go.
+- **Course friends:** as PM §6.13 (sorted by `.l`, "Level in Piano"). It reads `course_levels`, which is null under `'nothing'`, so that friend is not listed.
+- **Duets strip:** §3.6. The number reads "{n} days kept together". The status lines are Duets.tsx's existing text lines (both / you / them / none), with no flame glyphs.
+
+### 4.2 League tab
+
+- The card shows the tier, `members` (§3.2) and "League week · ends Sunday 23:59 UTC".
+- **Per-course line (C7):** `CourseXpLine` (CourseLevels.tsx:39–42) keeps its client split by course from synced rows in the league bounds (`leagueWeekBounds(endsAt)`), with one change: when Σ parts < my server `members[me].xp`, it adds "+{n} more" / "+{n} נוספות", so the line always adds up to the league number. It is effort only, with no level words. Test `social-league-xp-parity`.
+- The friends board never reads `toneturn_league`.
+
+### 4.3 The friend card (C3; host named, AUDIT-B R11)
+
+- **Host:** `CompareSheet` (Compare.tsx) becomes the friend card. It opens from a friend row, the course-friends list and the feed.
+- **Shows:**
+  - name, picture and flag;
+  - `LevelMark` 48 with the course level (`course_levels[course].l`) and "{k} of {m} areas" (PM §6.13);
+  - the friend's own area grid (`.a`, `AreaRec`), as PM §6.13 describes it;
+  - **up to 3 pins** (`BadgeDisc` small, BADGES §5.7) and **the duet count**;
+  - the effort line ("{week_xp} XP this week · {streak}-day streak") only when served;
+  - Cheer and Challenge.
+- **Removed:**
+  - `FriendsBoard`'s per-area ranking across friends (Compare.tsx:317 and its `r.share` / `r.areas` reads);
+  - `xp_30` / `xp_90` / `xp_365` (Compare.tsx:24–34; never served);
+  - `overallRating`, `RankCrest` and `divisionFor` (PM §8.2).
+- **No area ranking across friends.**
+
+### 4.4 The league move (D7)
+
+- LeagueMove (Compete.tsx:205–246) is deleted.
+- A move **up** found when the league loads is queued into PM §6.11's shared host (`UnlockHost`, shared with BADGES §6.2). It obeys the host's rules: one card per session, and never during a take, a count-in or a coach run.
+  - **If it leads:** kicker "League", title "Moved up to the {tier} league" / "עליתם לליגה: {tier}", one line "Ends Sunday 23:59 UTC", and Continue. No confetti, no mascot, no chord. Reduced motion is static.
+  - **If a level-up or a badge leads:** one line "Also: {tier} league" / "וגם: ליגה {tier}".
+- A move **down** is never a card. The league card shows "This week: {tier} league" / "השבוע: ליגה {tier}".
+- `{tier}` is the league tier name, Root … 13 (`leagueTiers`; TV keeps these names).
+
+### 4.5 Activity, Class, Duels, Online
+
+- **Activity:** §3.4's texts. Copy at Community.tsx:163 follows PM §6.13. Cheers read "Cheer" and "{n} cheers".
+- **Class tab:**
+  - the board renders §3.9's window with no position numbers;
+  - a "Hide me from the board" switch calls `toneturn_class_hide_me`;
+  - with `hidden_me` it shows "Hidden from classmates. Your teacher still sees your practice.";
+  - the ordering note reads "Ordered by practice days, then clean takes.";
+  - the top-5 and top-8 slices (Community.tsx:517) go.
+- **Duels and Online:** names from the server only. `RatingBadge` goes (PM §6.13). Quick messages are the 8 text phrases (`gl`, `nice`, `gg`, `rematch`, `wow`, `thanks`, `oops`, `close`; 20261130120000), with no emoji or reaction glyphs.
+- **Bingo:** the room picker gains "Ear Bingo · chords / intervals / progressions". The host screen is BingoHost, the player screen BingoCard, and the result row follows §3.8.
+
+---
+
+## 5. Copy (en / he; no emoji, mature, gender-neutral Hebrew)
+
+### 5.1 Boards and cards
+
+| Key | en | he |
+|---|---|---|
+| Friends board header | This week | השבוע |
+| Friends board note | Each player's own week. | כל אחד לפי השבוע שלו. |
+| Levels-only friend | Shares levels only | משתפים רק רמות |
+| League header | League week · ends Sunday 23:59 UTC | שבוע הליגה · מסתיים ביום ראשון ב־23:59 UTC |
+| League number | League XP | נקודות ליגה |
+| Per-course remainder | +{n} more | +{n} נוספות |
+| League move title | Moved up to the {tier} league | עליתם לליגה: {tier} |
+| League also-line | Also: {tier} league | וגם: ליגה {tier} |
+| League down line | This week: {tier} league | השבוע: ליגה {tier} |
+| Duet count | {n} days kept together | {n} ימים שמרתם יחד |
+| Duet hint | A day counts when both your streaks are alive, rest days included. | יום נספר כששני הרצפים שלכם חיים, כולל ימי מנוחה. |
+| Quest end | Ends Sunday 23:59 UTC | מסתיים ביום ראשון ב־23:59 UTC |
+| Board hide switch | Hide me from the board | להסתיר אותי מהלוח |
+| Board hidden note | Hidden from classmates. Your teacher still sees your practice. | מוסתרים מחברי הכיתה. המורה עדיין רואה את האימון שלכם. |
+| Board order note | Ordered by practice days, then clean takes. | לפי ימי אימון, ואחר כך ביצועים נקיים. |
+| Share setting | Share with friends: Levels and activity · Levels only · Nothing | שיתוף עם חברים: רמות ופעילות · רק רמות · כלום |
+| Share hint | Your teacher always sees your XP, streak, league and levels. | המורה תמיד רואה את הנקודות, הרצף, הליגה והרמות שלכם. |
+| Cheer | Cheer · {n} cheers | מחיאת כפיים · {n} מחיאות כפיים |
+
+### 5.2 Nudges
+
+| Code | Button / Today row (en) | he |
+|---|---|---|
+| `practise` | Practice time? · "{name}: Practice time?" | זמן להתאמן? · "{name}: זמן להתאמן?" |
+| `duet` | Our duet is waiting · "{name}: Our duet is waiting" | הרצף הזוגי שלנו מחכה · "{name}: הרצף הזוגי שלנו מחכה" |
+| credit | {name} practised after your reminder | {name} התאמנו אחרי התזכורת שלכם |
+
+The row and button use the `Icon` set (a bell), never an emoji glyph. The push copy stays socialPush.ts's ("{who} nudged you" / "תזכורת להתאמן מ־{who}"), which has no emoji.
+
+### 5.3 Server push copy
+
+- supabase/functions/_shared/classPush.ts:110 `topic: { he: 'רמה בנושא', en: 'Topic level' }` → `{ he: 'שלב בנושא', en: 'Topic stage' }` (D6; matches PM §6.14). Redeploy `toneturn-streak-reminder` (it imports _shared) through .claude/tools/edge-fn.py.
+- A scan of supabase/functions/** on 77bf47f6 finds no emoji; the guard keeps it so (§7).
+
+---
+
+## 6. Migrations
+
+Every step runs first as a dry run (`begin; … rollback;`), with a census before and after (memory owner-blanket-ok). Versions are unique:
+- **20261220000000** is taken (`toneturn_lesson_id_prefixes`, live);
+- **20261221000000** is taken (`toneturn_league_names`, in flight).
+
+| Order | Version and name | Owner | Contents | Depends on |
+|---|---|---|---|---|
+| 1 | `20261221000000_toneturn_league_names.sql` | in flight | league, daily-board and game-board names (§2.4). Canonical here; S1 replaces the league body | — |
+| 2 | `20261222000000_toneturn_progress_model.sql` | PM | PM §10.2 steps 1–6. **Renamed** from PM's colliding `20261220000000_toneturn_progress_model.sql`. **Step 7 leaves PM:** `toneturn_friends` and `toneturn_room_state` → S1; `toneturn_my_classes` → TV phase 0 (which already nulls rating) | 1 |
+| 3 | `20261223000000_toneturn_social_v2_helpers.sql` | SOCIAL (**S0**) | `share_stats` and `pins` columns; `toneturn_share_level`, `toneturn_set_share`, `toneturn_pins_ok`, `toneturn_set_pins`, `toneturn_own_week_start`, `toneturn_week_xp_own`. No dependencies, so TV phase 0 can call `toneturn_week_xp_own` | 2 |
+| 4 | `20261224000000_toneturn_teacher_view_0.sql` | TV | TV phase 0, **minus** the objects owned here: it does not touch `toneturn_friends`, `toneturn_practised_on`, `toneturn_class_board` or `toneturn_quest_view`, and **does not drop** the 3-argument `toneturn_week_measure` (S1 drops it after moving its last callers). It creates `toneturn_shown_streak` and the `'days'` metric (§9.2) | 3 |
+| 5 | `20261225000000_toneturn_social_v2.sql` | SOCIAL (**S1**) | §2.5 (streak-day kinds, `alive_on`), §3.1 friends, §3.2 league, §3.4 feed (census → delete → CHECKs → functions), §3.5 practised_on, §3.6 duets, §3.7 nudges, §3.8 rooms and Bingo, §3.9 board and hide-me, §3.10 quest; then `drop function public.toneturn_week_measure(uuid, date, text)` | 4 |
+| 6 | `20261226000000_toneturn_badges.sql` | BADGES | `toneturn_badge_facts`, `toneturn_dedication_done`, the league trigger and backfills. **Without** its `toneturn_friends` block (BADGES §2.3; `since` is in S1) | 5 (for S01's `since`; the rest is independent) |
+| 7 | `20261228000000_toneturn_social_v2_narrow.sql` | SOCIAL (**S3**) | drop and create `toneturn_friends` without `lessons_done`, `last_active`, `rating`, `rating_provisional`; `toneturn_room_state` without the rating keys. After the client stops reading them (§4) | 5, client release |
+| 8 | `20261229000000_toneturn_progress_model_phase7.sql` | PM | PM §10.2 step 8 (drop the rating columns and `toneturn_report_rating`) | 7 |
+
+**S1 dry-run checks:**
+- the census of `toneturn_activity` by kind, and the rows failing `toneturn_activity_payload_ok` (expected 0 after step 2; listed if not);
+- `toneturn_nudges` rows with `miss` / `beat`;
+- `toneturn_rooms` rows violating the new checks (rooms older than a day are deleted by `room_create_v2`, so expect 0);
+- each §7 server fixture inside the transaction;
+- `pg_get_functiondef` of every §1 function equals S1's text (`social-live-defs-match`).
+
+---
+
+## 7. Guard tests
+
+Files: `tests/socialContract.test.ts` (client and static) and `tests/sql/socialContract.sql` (dry-run fixtures, run by the migration harness).
+
+| Fixture | Asserts |
+|---|---|
+| `social-share-default-age` | `toneturn_share_level`: adult with no setting → `activity`; young → `levels`; unknown birth year → `levels`; explicit values win; the client's `defaultShare` agrees |
+| `social-share-server-enforced` | a friend at `levels`: `week_xp`, `total_xp`, `streak`, bests and `duets` are null, while `course_levels` and the non-effort pins are served. At `nothing`: `course_levels` and `pins` are null too. Requests get identity only. The me row gets everything |
+| `social-teacher-ignores-share` | `my_classes` serves `week_xp`, `streak`, league and the levels under `levels` and `nothing` (TV's `tv-profile-line-share-stats`, re-run here) |
+| `social-week-xp-parity` | one fixture student (Sunday week, UTC+2; a second on Monday weeks, UTC−5; a third inside a stub week): the `toneturn_friends` me row, the friend's view of that row, `my_classes.week_xp` and the client `weekXp` are equal |
+| `social-own-week-sql-parity` | `toneturn_own_week_start` = the client `weekStartOn` over TV's `tv-week-start-stub-week` cases and the no-log case |
+| `social-league-xp-parity` | `members[me].xp` = `toneturn_week_xp(me, wk)`; `CourseXpLine`'s parts plus the remainder = `members[me].xp`, with history on one device and rows from a second |
+| `social-friends-board-no-league-number` | static: no Friends-tab module imports or calls the league reader; render: the board's numbers equal `week_xp` |
+| `social-league-names` | nickname; anonymous → Player; young → Player; blocked → Player (the row is kept); the viewer sees their own nickname. Static: no SOCIAL-owned body reads `display_name` |
+| `social-room-names` | `p_nick` is ignored; anonymous, young or no nickname → "Player n"; a 20-character nickname fits |
+| `social-room-no-rating` | `room_state.players[*].rating` is null; after S3 the key is absent |
+| `social-feed-check` | valid and invalid payloads per kind: `rank` rejected; `level` with `area`, level 0, 9 or "mf", or voice 8 rejected; `phrase` with `grade` rejected; a badge P01 tier 2 rejected; `unit`, `best` and `duet` rejected |
+| `social-feed-share-post` | at `levels`: `level`, `standard` and `phrase` post; `badge`, `streak` and `quest` raise. At `nothing`: every post raises |
+| `social-feed-share-read` | a poster lowers to `levels`: their effort rows disappear for friends and stay for themselves; at `nothing`, every row disappears; a hidden row cannot be cheered |
+| `social-feed-young` | a young player cannot post, read or cheer |
+| `social-practised-on-kinds` | false for a reward-only, self-only (`log-*`), test-only or freeze-only day; true for a game day, a `piece-*` `log:piece` day, a `dev.practised` day, a legacy `practised` day and a daily-challenge day |
+| `social-alive-on` | `freeze`, `repair`, `rest` and `fermata` rows → alive; a current-week day ≤ `aliveThrough` with `cur > 0` → alive; the same day after the week fails (`cur = 0`) → not |
+| `social-duet-weekly-rest` | a partner on 3× a week keeps the duet across a rest day; the duet breaks when that partner's week fails; a `together` day counts; the name is the nickname |
+| `social-nudge-messages` | `practise` and `duet` are accepted; `miss` and `beat` are rejected; `duet` without an active duet is rejected; one per day |
+| `social-board-order` | a student with 4 days and 30 minutes ranks above one with 2 days and 120 minutes; equal days → more clean ranks first |
+| `social-board-window` | a member sees ±2 positions and no position numbers; at the bottom, 2 above plus themself; the teacher sees every row |
+| `social-board-hide-me` | a hidden student is absent from others' rows, sees their own row, is counted in the goal, and is marked `self_hidden` for the teacher |
+| `social-board-young` | a young member never appears in another member's rows |
+| `social-board-studio` | a studio member sees their own row only and no goal |
+| `social-quest-week-utc` | both sides use the UTC week; `ends_at` = the next Monday 00:00 UTC |
+| `social-bingo-room` | the `bingo-*` kinds with rounds 16–24 are accepted; rounds 25 are rejected; a second claim is rejected; points = 0 |
+| `social-bingo-result-ear` | `resultKind('bingo-ABCD-1', 'ear-bingo') = 'ear'` on client and SQL; the row gives minutes, a practice day and XP, and ticks no Path step |
+| `social-pins` | ≤ 3; the shape is enforced by the CHECK; effort pins hidden under `levels` |
+| `social-friend-card` | render: course level, pins and duet count; no per-area ranking across friends; no `xp_30` reads |
+| `social-league-move-host` | static: no `LeagueMove` export and no `mini-confetti` or `Toni` in Compete.tsx; render: a move up shows through `UnlockHost`, one card per session; a move down shows no card |
+| `social-lessons-count-gone` | static: no client reader of `lessons_done` in the Friends or Compare modules; server: null, then absent after S3 |
+| `social-no-emoji` | the emoji regex `[\u{1F300}-\u{1FAFF}\u{2600}-\u{2668}\u{2670}-\u{2712}\u{2714}-\u{27BF}\u{2B50}]` (so U+2669–U+266F, the music signs, and U+2713, the check, pass) over the strings of Friends, Compare, Community, Duets, Compete, Online, CourseLevels, socialRound, cloud/community, cloud/social, `supabase/functions/**` and this spec's §5 keys in every locale |
+| `social-push-copy` | `classPush.ts` `KIND.topic` = Topic stage / שלב בנושא; the G2 word scan covers `supabase/functions/**` (PM §9 ask) |
+| `social-since-badge` | S01 reads `since` from `toneturn_friends`; the S1 body serves it only for friends |
+| `social-live-defs-match` | each §1 function's live definition equals the latest SOCIAL migration's text. **A migration later than S1 that redefines a §1 function must carry a `-- SPEC-SOCIAL v2 §` header naming the section and version**, or the test fails |
+
+---
+
+## 8. Retirement list (v1)
+
+| v1 | Line / item | Replacement |
+|---|---|---|
+| §1.1 | the dice glyph for more suggestions | a "More" button |
+| §2 | the four emoji reactions in quick messages | the 8 text phrases (§4.5) |
+| §2 | "Show me on leaderboards and leagues" (it was not honoured by the league) | honoured: §2.4, §3.2 |
+| §2 | "Show when I'm online" | already dropped in v1 §8; stays dropped |
+| §3 | the flame-glyph status for today | Duets.tsx's text lines (§4.1) |
+| §3 | "A day counts when both practised"; freeze covers the duet through `practised_on` (it never did: `practised_on` has no freeze branch, 20261116:60) | C6, `toneturn_alive_on` (§2.5) |
+| §3 | repair with 400 gems | retired (D13) |
+| §3 | milestone celebrations for both; the "Duets" badge family | retired; not in BADGES' 70 |
+| §3 | the evening duet line ending in a flame glyph | not built; any duet line in a push has no emoji |
+| §4 | the emoji messages; "Bet you can't beat my score" | `practise` and `duet` text (§5.2); the challenge link |
+| §4 | the emoji-only Today row; "✓ it worked"; the "Good Friend" badge family | §5.2's row and credit line; the family is not in BADGES' 70 |
+| §4b | "reaches a new rank in an area" | course level only (§3.4) |
+| §4b | the glyph-prefixed "Tell my friends" and "Share" buttons | automatic posts (§3.4); BADGES §5.8's share card |
+| §4b | "Gold III in Rhythm & time", the share texts with emoji, "the rank crest" on the image card | BADGES §5.8 (disc, name, fact, no metal, no emoji) |
+| §4b | the clapping-emoji reactions | one "Cheer" tap (§3.4) |
+| §4b | the "Band Leader" family | not in BADGES' 70; retired |
+| §8 | softer nudge texts with emoji | §5.2 |
+| §8 | "new rank" milestone posts | §3.4 |
+| §8 | the quest "150 XP together" | measured minutes or clean takes (TV §4.3; §3.10) |
+| §8 | the profile card's "area ranks"; "compare skill maps with a friend" across friends | C3 card (§4.3): course level, pins, duet count, the friend's own areas; no ranking across friends |
+| §8 | "Nickname everywhere" (rooms took a free-text nickname; friends and duets fell back to `display_name`) | §2.4, §3.8 |
+| §8 | "a weekly class board the teacher can hide" (ranked by minutes, top rows) | §3.9 |
+| §9 | "a new course level (pp … ff), a new rank tier, the big badges only (area / special / season, or gold and up)" | §3.4's table |
+| §9 | "Minutes are the server's estimate (answered items / 3)" | TV's measured minutes (`week_measure` 5-argument form) |
+| §9 | "members see this week's board (… minutes, clean answers, practice days)" ordered by minutes | §3.9 |
+| §9 | "Not filtered: a blocked player can still appear as a name in the weekly league cohort" | shown as "Player" (§3.2) |
+| §9 | "One tap 'Bravo'" | "Cheer" (§5.1) |
+| §9 | the class board "nickname or 'Player'" (members) | kept, plus "hide me" and the window (§3.9) |
+
+---
+
+## 9. Amendment blocks (apply in those specs; not edited here)
+
+### 9.1 To SPEC-PROGRESS-MODEL (v10.1 → v11)
+
+| PM section | Amendment |
+|---|---|
+| §4 "League" bullets and "Where effort shows" | Placement at tier 1 now lives in SOCIAL v2 §3.2. "On the friend card the effort line shows only when served": the server enforces it (SOCIAL §2.1); `canSeeActivity` is no longer the gate. The default is `'activity'` for 13+ and `'levels'` for young players or an unknown birth year (owner C1); this replaces "Under the default `'levels'` it is hidden". The XpLine's "this week" is Week XP (SOCIAL §2.2) |
+| §6.11 Host | Add the league move: a move up joins the shared host as a card or an "Also: {tier} league" line; a move down is never a card (SOCIAL §4.4) |
+| §6.13 (whole table) | Points to SOCIAL v2. Changes: **Effort line** → "only when the server sends it"; **Sort** → Week XP, levels-only friends listed below without a number; **Friend card** host = `CompareSheet` (SOCIAL §4.3), plus 3 pins and the duet count, no per-area ranking across friends; **Feed** → SOCIAL §3.4 (course level rises only: `{course, level}`, no `area`; the phrase text "closed a phrase of their own in all 12 keys") |
+| §8.2 UI | Add: LeagueMove (Compete.tsx:205–246) deleted; Friends.tsx:238–239 lessons icon deleted; `FriendsBoard` per-area ranking deleted (Compare.tsx:317) |
+| §8.5 Server | The rows for `toneturn_league()`, rating in `toneturn_friends` / `toneturn_room_state`, and the activity deletes point to SOCIAL v2 §3.1, §3.2, §3.4, §3.8 |
+| §8.8 ShareCards | ShareCards.tsx:21 "Moved up / עלו שלב" → "Items moved up / פריטים התקדמו" (AUDIT-B G10, R13) |
+| §8.10 | socialRound.ts:170 "mastered a phrase" → SOCIAL §3.4's phrase text |
+| §9.1 G1-j | Scope "migrations dated ≥ 20261222" and add `supabase/functions/**` to the G2 / G7 scans (AUDIT-B R9). G1-j also fails on a `display_name` read in a SOCIAL-owned body |
+| §9.3 render set | Add FriendsScreen (all five tabs), the League card and the league move card, ActivityFeed (with fixture payloads, including old pp–ff and `rank` rows, which render nothing), DuelsSection, DuetsStrip, ClassBoardCard, ChallengeSheet, ShareCards (AUDIT-B R10) |
+| §10.2 | The migration is **`20261222000000_toneturn_progress_model.sql`** (20261220000000 and 20261221000000 are taken). **Step 7 is removed**: its three functions belong to SOCIAL S1 (`toneturn_friends`, `toneturn_room_state`) and TV phase 0 (`toneturn_my_classes`). Step 4's league change lands in SOCIAL S1's final body; PM's migration may still apply it first. Step 8 is `20261229000000`, after SOCIAL S3 |
+| §10.3 Readers | Rows Friends, Leagues, Feed and Privacy point to SOCIAL v2 §3.1, §3.2, §3.4 and §2.1 |
+| §12 matrix | The §9.3 additions enter the matrix; U7 reads "the friend effort line only when the server sends it" |
+
+### 9.2 To SPEC-TEACHER-VIEW (v31.1 → v32)
+
+| TV section | Amendment |
+|---|---|
+| §4.1 "Social-spec follow-up (b)" and §9 | Closed by SOCIAL v2: `last_active` is not served to friends (D11); the Ear rating is not served to anyone; the lessons count is dropped from `toneturn_friends` (D1) |
+| §4.1 rows `board` section | The phrase gains "unless you hide yourself; young students never appear to classmates". The served keys gain `hidden_me` (structure) and the teacher-only row key `self_hidden` (`tv-disclosure-exact` updated) |
+| §4.2 kind table, `ear` set | Add the lesson **`ear-bingo`** (Ear Bingo, SOCIAL §3.8). `tv-kind-parity-sql` enumerates it; `tv-result-writers-listed` adds the Bingo writer (BingoCard's parent) |
+| §4.2 step 5, "Server (TV-owned)" line (the `lessons_done` exclusion) | Withdrawn (SOCIAL D1) |
+| §4.2 week start | `weekStart` and `weekStartLog[*].weekStart` are integers 0..6 (0 = Sunday), as `toneturn_classes.week_start`; SOCIAL's `toneturn_own_week_start` is the SQL twin of `weekStartOn` (`social-own-week-sql-parity`) |
+| §4.2 streak | `streakState` exposes its covered days by reason (`rest`, `freeze`, `fermata`, `repair`); the client reports closed-week `rest` days and claimed `fermata` days through `toneturn_report_streak_days` (SOCIAL §2.5) |
+| §4.2 reported streak | The reader is one internal function, **`toneturn_shown_streak(p_user uuid) returns table (cur int, alive_through date)`** (the fallback returns `toneturn_streak` and a null `alive_through`). It is created in phase 0; `toneturn_friends`, `toneturn_alive_on`, `my_classes`, `teacher_student` and the digest call it |
+| §4.3 `lesson_id` CHECK row, "Readers" bullets for `friends`, `streak, practised_on` (the practised_on half) | Point to SOCIAL v2 §3.1 and §3.5. TV keeps `toneturn_streak` |
+| §4.3 `toneturn_my_classes` row | `week_xp` = `public.toneturn_week_xp_own(student)`: **the student's own week in the student's zone** (owner C2), replacing "the calendar week from Monday, in the viewer's zone". `social-week-xp-parity` covers it |
+| §4.3 `toneturn_week_measure` row | Phase 0 creates the 5-argument form with an added metric **`'days'`** (§4.2's practice days, from the frozen `toneturn_board_days` copy, with the `created_at` ≤ week end + 1 day rule). **Phase 0 does not drop the 3-argument form**; SOCIAL S1 drops it after replacing `class_board` and `quest_view` |
+| §4.3 rows `toneturn_class_board`, `toneturn_quest_view`, `toneturn_friends`, "Reported streak readers" (friends part) | Moved to SOCIAL v2 §3.9, §3.10, §3.1. Phase 0 does not redefine them |
+| §4.3 migration | `…_teacher_view_0` is **`20261224000000_toneturn_teacher_view_0.sql`**, after SOCIAL S0 |
+| §8 rows "XP-only list … `toneturn_friends`" and "Server streak" | `toneturn_friends` leaves the list (it computes no lessons count). The `practised_on` half and its readers point to SOCIAL v2 §3.5; `duets_view` reads `toneturn_alive_on` |
+
+### 9.3 To SPEC-BADGES (v13.2 → v14)
+
+| BADGES section | Amendment |
+|---|---|
+| §2.3 migration, the `toneturn_friends()` block (:804–834) | Deleted. `since` is served by SOCIAL v2 §3.1 (friends only). `FriendRow.since` stays BADGES' client change. The migration is `20261226000000_toneturn_badges.sql`, after SOCIAL S1 |
+| §0 changelog rows m6 (:232) and the TV cross-spec row (:225, "`toneturn_friends.lessons_done` excludes `test`") | Superseded: the lessons count is dropped (SOCIAL D1) |
+| §6.5 The feed and privacy | Points to SOCIAL v2 §3.4: the badge payload is `{id, tier}` (P01–P05 at tier 3 or 4; K ids with a null tier); effort class (posts and shows only under `'activity'`); the server enforces it at post and read time |
+| §5 Shelf | Add **Pin to profile**: up to 3 earned badges, written by `toneturn_set_pins` (SOCIAL §3.3), shown on the friend card; effort pins (P, S02) show only to friends at `'activity'` |
+| S01 (:645) | `since` comes from SOCIAL v2 §3.1; the rule is unchanged |
+| §0 R4 (:201) "Badge days = … (`toneturn_practised_on`)" | Historical (superseded by R2 :222); `toneturn_practised_on` remains a server function owned by SOCIAL v2 §3.5, and BADGES reads none of it |
+
+### 9.4 Pointers for other specs
+
+- **SPEC-TEACHER-CLASS.he §6.1 row 9 and Q8:** "built per SPEC-SOCIAL v2 §3.9".
+- **SPEC-DAILY-ALLOCATION §11.2:** the `weekStart` encoding is 0..6 (§9.2).
+- **SPEC-CLASS-NOTIFICATIONS:** the push string follows §5.3.
+
+---
+
+## 10. Carried over from v1 (unchanged rules, restated without emoji)
+
+### 10.1 Profile and safety
+
+- **Nickname:**
+  - 3–20 characters, `^[A-Za-z][A-Za-z0-9_]{2,19}$`, unique case-insensitively (20261122:21–23);
+  - one change per 30 days;
+  - an offensive-word filter on suggestions and typed names;
+  - suggestions are a musical word, a noun and 2–3 digits, with a "More" button.
+- **Flag:** suggested from the device time zone and language, or "No flag"; SVG flags are bundled.
+- **Picture:** instrument icons on 8 colours, or a 256 × 256 WebP photo crop (bucket `avatars`, `<uid>.webp`, read through signed URLs per the photo setting). Young players get icons only.
+- **Age gate:** the birth year is asked once (the welcome flow, the first social action, or a class join, which requires it). Under 13 → young-player mode:
+  - no photo;
+  - friend requests by code only;
+  - challenges and quick messages from friends only, and no quick messages at all in games;
+  - no feed;
+  - no external share sheet;
+  - in the league and in rooms, "Player".
+- **Privacy presets:** Open / Friends only (default) / Private, with the Advanced rows: photo, on boards, friend requests, challenges, nudges, quick messages, quiet hours, each notification type (`toneturn_privacy`, 20261122:33–56, with the young caps).
+- **Block and report:** one sheet from every other-player surface. Block ends the friendship and any duet, and stops duels, room joins, friend requests and nudges. The automatic actions (3 reporters → nickname reset, 2 → photo held, 2 on a message → hidden) and the admin queue stay as built (20261130120000 §1).
+
+### 10.2 Push budget
+
+At most one merged social push a day per player, after a 30-minute gathering window. Never in quiet hours (default 22:00–08:00 local). Never for cheers alone. The practice reminder is separate (20261130120000 §2; socialPush.ts).
+
+### 10.3 Challenge links and quests
+
+- **Challenge links:** an 8-character opaque code, 14 days, 50 opens. The opener receives a friend request. Not for young players (20261130120000 §5).
+- **Friend quest:** one per player per UTC week; 60 measured minutes or 150 clean takes together; it posts `quest` (effort class) when done (§3.4, §3.10).
+- **Class goal:** set by the teacher; it carries over week to week; an aggregate (§3.9).
+
+### 10.4 Not doing
+
+One-way follow, free chat or comments, raw-audio sharing, global all-time boards, anything pay-to-win, private messages between students.

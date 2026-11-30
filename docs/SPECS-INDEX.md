@@ -11,7 +11,7 @@ Counts: 22 canonical, 30 partly superseded, 5 superseded, 5 historical (62 specs
 - **Levels, the skill scale, effort and XP, the Path as a level ladder, retired words and the leftover guards:** SPEC-PROGRESS-MODEL.
 - **Badges and the records strip:** SPEC-BADGES.
 - **Shared progress mechanisms and the server progress functions:** SPEC-TEACHER-VIEW §4.2–§4.3.
-- **Social server functions (friends, league, week XP, class board, feed, practised_on):** SPEC-SOCIAL v2 (in progress; ZOOMOUT-PLAN decision 2).
+- **Social server functions (friends, league, week XP, class board, feed, practised_on):** SPEC-SOCIAL v2.
 - **The daily split and the balance ledger:** SPEC-DAILY-ALLOCATION.
 - **Level tests:** SPEC-LEVEL-TEST (instruments and voice) and SPEC-PLACEMENT (Ear).
 - **Skill-map axes:** SPEC-SKILL-MAP. **Feedback lines:** SPEC-DIAGNOSTIC-FEEDBACK. **The climb:** SPEC-CLIMB-SYNC.
@@ -29,7 +29,7 @@ Counts: 22 canonical, 30 partly superseded, 5 superseded, 5 historical (62 specs
 | `SPEC-PLACEMENT.md` | canonical (status line pending) | v3.4 | Ear level test (Find my level), Ear placedTier and seeding | — | `SPEC-PROGRESS-MODEL.md` v10.1; `SPEC-LEVEL-TEST.md` v2.3; `SPEC-TEACHER-VIEW.md` v31.1 |
 | `SPEC-SKILL-MAP.md` | canonical | v7 | skill-map axes, Time measure, Repertoire beside rank | — | `SPEC-PROGRESS-MODEL.md` v10.1 |
 | `SPEC-DIAGNOSTIC-FEEDBACK.md` | canonical | v12.4 | diagnostic feedback lines | — | `SPEC-PROGRESS-MODEL.md` v10.1 |
-| `SPEC-SOCIAL.md` | canonical (status line pending) | — | social data contract (v2 in progress): friends, league, week XP, class board, feed, practised_on | — | `SPEC-PROGRESS-MODEL.md` v10.1; `SPEC-BADGES.md` v13.2; `SPEC-TEACHER-VIEW.md` v31.1 |
+| `SPEC-SOCIAL.md` | canonical | v2 | social data contract: friends, league, week XP, class board, feed, practised_on, duets, rooms, Bingo, profile card | — | `SPEC-PROGRESS-MODEL.md` v10.1; `SPEC-BADGES.md` v13.2; `SPEC-TEACHER-VIEW.md` v31.1 |
 | `SPEC-AI.md` | canonical | — | key mastery AI notes | — | `SPEC-PROGRESS-MODEL.md` v10.1 |
 | `SPEC-CLASS-NOTIFICATIONS.he.md` | canonical | v2 | class notifications (teacher, student, parent) | — | `SPEC-TEACHER-VIEW.md` v31.1 |
 | `SPEC-FINGERING.md` | canonical | v28 | fingering training | — | `SPEC-PROGRESS-MODEL.md` v10.1 |
