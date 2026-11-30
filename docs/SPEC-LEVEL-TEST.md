@@ -1,10 +1,10 @@
-# SPEC — the playing level test (v2.7, 2026-11-30; first built 0.80, owner 2026-11-13)
+# SPEC — the playing level test (v2.8, 2026-11-30; first built 0.80, owner 2026-11-13)
 
 Doc status: canonical — instrument and voice level-test rules: search, start point, drillStart and placedTier, re-tests, Placed steps, the durable ✓ (2026-11-30)
 
-**Status.** v2.7. It answers review round 7 (docs/REVIEW-LEVEL-TEST-round7.md: NOT CLEAN; no blocker, major M1–M2,
-minor m1–m8) with the coordinator's decisions, and adopts SPEC-TEACHER-VIEW v32.1 §4.2.0's step-session id exactly
-(TV is canonical for the id grammar); v2.6 is the round-6 text. **This spec is the
+**Status.** v2.8. It answers review round 8 (docs/REVIEW-LEVEL-TEST-round8.md: NOT CLEAN; no blocker, major M1,
+minor m1–m13) with the coordinator's decisions, and adopts SPEC-TEACHER-VIEW v32.2 §4.2.0 (`b29b7bcb`) again, exactly
+(TV is canonical for the id grammar); v2.7 is the round-7 text. **This spec is the
 canonical home of the instrument and voice level-test rules** (piano, guitar, bass, drums, voice): the search, the
 start point, the result (`drillStart` and `placedTier`, which is the test placement for every course, also replacing SM
 §8.4's "Placement per axis"), re-tests, the path's "Placed" status, the durable ✓ and the migration. **The Ear level
@@ -35,6 +35,7 @@ Read with: docs/ANALYSIS-LEVEL-TEST-2026-11-30.md (gaps G1–G5), SPEC-PROGRESS-
 | **v2.5 (2026-11-30)** | Round 5. **M1:** `drillStart` / `drillStartAt` move to the synced `ax:all:starts` row as per-family outcomes (`max` / `set`), folded in time order; the settings-blob path and `drillStartPending` are dropped; the offline trace folds to 6 (§5.2). **M2:** the step-session carrier `step-<mode>-<stepId>-<ts36>` (A-LT-TV-3), and App.tsx:2017 opens a quick check for placed steps (§6.2). **M3:** only `pquick` sessions (opened while placed) count; a failed check may be retried; first-try answers; decided from synced rows (§6.2, SPEC-PLACEMENT §9.5). **M4:** one ✓ carrier, `ax:all:ticked:8:<k>`, in both specs. **Minors:** `areaFirstTier` defined (m1); changelog fixed (m2); FNV-1a 32-bit shard hash with the modulus in the key, readers union every modulus (m3); a skipped section never removes a prior (m11); mark days read by no rule. |
 | **v2.6 (2026-11-30)** | Round 6 and TV v32. **M1:** every start read goes through one helper, `drillStartOf(p)`, at every site the review lists; "no start yet" = an empty result; a grep guard (§5.2). **M2:** the `pquick` pass counts only the 3 question items, never the `:timing` / `:mem` sub-items (§6.2). **M3:** the own-answer rule applies only to ending a Placed state and to the `pquick` pass; the rating rules keep reading sub-skill evidence (§6.2, SPEC-PLACEMENT §9.5). **TV v32:** `'teacher'` is a prior source (§3.1, §4.5). **Minors:** evidence with no counted step never lowers a prior (m1); `areaFirstTier` examples replaced by computed values (m2); `ax:all:starts` compaction keeps one `set` plus a falling run of `max` ops, size-guarded (m3); "Use the test's" writes `set` only when lower (m4); App.tsx:2017 order and a fresh `pquick` session (m5); carrier scope, wording, TV claims and arithmetic (m6). |
 | **v2.7 (2026-11-30)** | Round 7. **M1:** TV v32.1 §4.2.0's colon-free carrier `step-<mode>-<stepEnc>-<ts36>` (`.` for `:`) and its scope (path-step sessions opened through `openGenerated`: topic, `lesson:` and check steps), adopted exactly; the false "no parser splits on `:`" claim removed (`sessionOf`, path.ts:985) (§6.2, A-LT-TV-3). **M2:** the `pquick` lesson is built already fitted to the learner's range and topped up to 3 questions from the same step; with fewer than 3 fitting it passes at ≥ 2 questions all first-try right; with fewer than 2, no quick check (§6.2). **Minors:** helper signatures keep `courseStart` and Drills / CoachTilt get a `starts` prop; a text guard (m1); a finished test counts as tested for the coach probe (m2); slot-key parsers and one resume rule (m3); starts rows sharded per instrument with tuple ops, worst case computed (m4); a teacher start is ignored where any measured or `gone` record exists (m5); sub-area first tiers computed, no arpeggios examples (m6); a "To TV" list (m8). |
+| **v2.8 (2026-11-30)** | Round 8 and TV v32.2. **M1:** unit-scoped step ids (`check:u<n>`, `review:…`, practice ids with `~u<n>p<k>`) are course-qualified in the ✓ and marks sets (`<course>/<stepId>`); catalogue ids stay course-free (§6.3). **TV v32.2 §4.2.0 adopted again:** `stepOf` class `[a-z0-9.~-]`, scope the `stepSession` open only (topic steps and their practice steps); check and lesson steps keep their own ids (§6.2). **Minors:** App.tsx:2017 uses `quickCheckLesson`, and its "Quick check" / "Practise" label is decided at render with a deterministic seed (m2, m3); unique question ids after top-ups (m4); "fits" = `fitQuestion(q, range) !== null`, none → null (m5); one save key per mode (m7); a token-boundary guard on code only (m8); `tested` passed into Drills, unplaced families start at level 1 after a test (m9); the starts-row bound uses each family's top level (piano 48), `inst` = `piano | guitar | bass | drums | voice`, real worst cases (m10); piano arpeggios' first tier T3 is gated (m11); "To TV" items 6–7 (m13). |
 
 ## 1. What a level test is (sources)
 
@@ -66,8 +67,9 @@ level test should work."
    miss (a take with verdict `not`).
 4. **Two results, kept apart** (*promotion, not full bars*):
    - **`drillStart`** per family: where that family's practice starts (the level after the hardest step beaten; a step
-     played "almost" twice places one level below it). A family not proved gets no start (it begins at its first
-     level); after a finished test (`testsDone[course]`) the coach's placement probe does not run for it (§5.2, round 7 m2).
+     played "almost" twice places one level below it). A family not proved gets no start; after a finished test
+     (`testsDone[course]`) it begins at its first level, the self-report never lifts it above level 1, and the coach's
+     placement probe does not run for it (§5.2, rounds 7–8 m2 / m9).
    - **`placedTier`** per area (Level 0–8): where the area's practice enters (§4). It is never a level reached: the
      area's shown level, rank and the path's ✓ come only from practice (PM §2.2, H2 §1.3).
 5. **Takes are test takes, not practice** (replaces v1's "every take counts … XP and item ladders"; G5). They write only
@@ -336,9 +338,9 @@ function placedRecord(course: CourseId, area: AxisId, r: { t: number | null; ste
 - **Ear** passes its below-every-anchor case as `t: null` (SPEC-PLACEMENT §9.1); `lowering` is then decided by
   `isMeasured(prev)` alone.
 - **Technique sub-areas (`into`).** For H2 §1.7a a sub-area counts as "placed into" when a measured step of it proved
-  a tier ≥ its computed `subAreaFirstTier`. Only a sub-area whose first tier is above the Technique axis's
-  `areaFirstTier` can be gated; while the catalogue has none (SM:964 puts piano arpeggios at T0, the axis's own first
-  tier), `into` changes nothing (round 7 m6). `intoAfter(area, prev, r)` = `prev.into` ∪ the sub-areas
+  a tier ≥ its computed `subAreaFirstTier`. A sub-area can be gated (H2 §1.7a) only when its first tier is above the
+  Technique axis's `areaFirstTier`; `into` is computed for every Technique sub-area, and `lt-area-first-tier` prints
+  which are above. **Piano arpeggios start at T3 and are gated** (H2:364, from the ladder rungs; round 8 m11). `intoAfter(area, prev, r)` = `prev.into` ∪ the sub-areas
   proved now, minus a sub-area only when this run measured ≥ 2 section steps of that sub-area and proved none at its
   first tier. A `gone` record has no `into`.
 
@@ -433,8 +435,8 @@ export interface LevelTestResult {
 ### 5.2 Keeping the higher start, and its sync (round 5 M1: an `ax:` row of outcomes)
 
 **Carrier: the starts rows `ax:<inst>:starts:4:<k>`** (round 7 m4; SM §4.8's reserved drill-item rows, each with its
-stale-write guard: a push built on an unseen row version is refused, pulled, merged and pushed again). `inst` ∈ `keys |
-guitar | bass | drums | voice` (the family's instrument); `k` = `fnv1a32(familyId) mod 4` (the hash of §6.3); the
+stale-write guard: a push built on an unseen row version is refused, pulled, merged and pushed again). `inst` = the
+family's instrument as the code names it, `piano | guitar | bass | drums | voice` (plan.ts:22; round 8 m10); `k` = `fnv1a32(familyId) mod 4` (the hash of §6.3); the
 modulus is in the key, and readers union every `ax:*:starts:*` row they find. `drillStart` and `drillStartAt` leave the settings
 blob; the blind whole-blob settings push (App.tsx:974, :1050, :1109) no longer touches them.
 
@@ -448,13 +450,15 @@ type StartsRow = Partial<Record<FamilyId, { base?: number; ops: StartOp[] }>>;
 // (a 'set' overrides them); (2) a 'max' op is dropped when the family has a 'max' op with a later `at` and a `next` ≥
 // its `next`. Any fold of what remains gives the same value, whatever ops arrive later, so each family keeps at most one
 // 'set' plus a strictly falling run of 'max' ops.
-// Size (round 7 m4): a stored op is about 16 bytes ([12,0,"t5k2m1"],), a family's key and base about 20.
+// Size (rounds 7–8 m4 / m10): a stored op is about 16 bytes ([12,0,"t5k2m1"],), a family's key and base about 20.
 //  - realistic: 10 re-tests per instrument give about H(10) ≈ 3 ops per family; piano's 54 families: 54 × (20 + 3 × 16)
 //    ≈ 3.7 KB in all, under 1 KB per shard;
-//  - worst case (bound, not data): a strictly falling run cannot outnumber the family's distinct start values, so ops ≤
-//    levels(f) + 1 (one 'set'). With piano's 54 families at ≤ 40 levels each: 54 × (20 + 41 × 16) ≈ 36.5 KB in all,
-//    about 9 KB per shard of 4; fixture `lt-starts-rows-size` computes the real per-shard worst case from the catalogue
-//    for every instrument and fails CI above 20 KB (raise the modulus under its own key if it ever does).
+//  - worst case (bound): starts are capped at the family's TOP LEVEL NUMBER (levelTest.ts:765), so a strictly falling
+//    run of 'max' ops is at most topLevel(f) long, plus one 'set'. Measured on today's catalogue (review round 8):
+//    piano 54 families, top 48: 14.7 KB in all, 4.6 KB in the largest of 4 shards; guitar 8.2 / 2.5 KB; bass 9.3 /
+//    3.1 KB; drums 4.8 / 1.9 KB; voice 1.5 KB largest shard. Fixture `lt-starts-rows-size` recomputes it and fails CI
+//    above 20 KB per shard (raise the modulus under its own key if it ever does).
+// at36 is 6 characters until 36^6 s (December 2038); it is left-padded to 7 then, so string order stays time order.
 // The value read everywhere:
 export function startsOf(row: StartsRow): Starts {
   const out: Starts = {};
@@ -517,11 +521,15 @@ export function startOps(cur: Starts, next: Starts, measured: Map<FamilyId, Set<
   - App.tsx:2544 (`todayDrills(…, settings.drillStart ?? {}, …)`), App.tsx:3883 and :4735 (`skillDrillsInKey(…,
     s.drillStart?.[family])`), and the `onTechTest` gate App.tsx:4139 (`!s.drillStart` → `!hasStarts(p)`);
   - the voice readers through `voiceStartNow` / `savedVoiceStart`.
-  A text guard (`lt-starts-migration`) fails on any `drillStart` token in src outside the §12 migration, the type
-  declaration (progress.ts:467) and `drillStartOf`; `tsc -b` covers the changed signatures (round 7 m1).
-- **The coach's probe after a test** (round 7 m2): a family absent from `drillStartOf(p)` has no start. On HEAD the coach
-  probes a family when `coachBackground(...).from === undefined` (coach.ts:283–284); it also needs `!testsDone[course]`,
-  so a finished level test counts as "tested" and the probe does not rerun for families the test did not place.
+  A token guard (`lt-starts-migration`; round 8 m8) strips comments (`//…`, `/* … */`) and fails on any
+  `\bdrillStart\b` token left in src outside the §12 migration and the type declaration (progress.ts:467). The word
+  boundary leaves longer identifiers alone (`drillStartOf`, `drillStartAt`, `drillStartFamilies`); `tsc -b` covers the
+  changed signatures.
+- **The coach's probe after a test** (rounds 7–8 m2 / m9): a family absent from `drillStartOf(p)` has no start. App
+  passes **`tested`** (= `testsDone[course]`) into Drills with `starts` / `hasStarts`; `coachBackground` (coach.ts:262–285)
+  then sets `noProbe` for an unplaced family when `tested`, and returns `from: 1` for it, so the self-report's
+  `firstTogether` start (coach.ts:269–270) never lifts a family the test did not place above level 1. Before any test
+  (`!tested`) the coach behaves as on HEAD (probe, self-report start).
 - **Traced cases** (fixture `lt-drillstart-sync-max`; base 7 unless stated):
   - A accepts a lower 7 → 4 at T1 (`set 4@T1`); stale B pushes anything; A re-tests at T2 → 5 (`max 5@T2`):
     fold 7 → 4 → 5 = **5**;
@@ -585,8 +593,9 @@ export function retestDue(cs0: CourseStartState | undefined, areas: { area: Axis
   persisted `settings.pathFacts.tests` keeps only unit test-outs (P16, App.tsx:2898).
 - **Ear steps:** derived from placement rows (SPEC-PLACEMENT §9.5), into the same `placedBy`.
 - **The mark day** of a step is when it was first placed; a re-test never re-stamps it.
-  - **Carrier: `ax:all:marks:8:<k>` rows** (the shard scheme of §6.3): `{ [stepId]: <local day number, yyyymmdd> }`,
-    merged by **union, earliest day per step**.
+  - **Carrier: `ax:all:marks:8:<k>` rows** (the shard scheme and the tick keys of §6.3): `{ [tickKey]: <local day
+    number, yyyymmdd> }`, merged by **union, earliest day per key**. Placed steps are catalogue ids (practice and check
+    steps are never in `placedBy`), so their keys are course-free.
   - **Writer:** the test's Done handler (instruments, voice) and the Ear finish write the day for every step that is in
     `placedBy` after the write and has no entry yet. A step that leaves `placedBy` keeps its entry; placed again, its
     first day still stands. **Legacy:** the migration (§12 step 3) writes the migration day.
@@ -609,38 +618,50 @@ export function retestDue(cs0: CourseStartState | undefined, areas: { area: Axis
   **and** the step has an own answer), or a `pquick` check passes. A miss, a
   learning state, a failed quick check or a single own take never makes it worse: it stays hollow and skipped. It
   leaves `placedBy` only through a confirmed lower start or an Ear re-test's row.
-- **The step-session carrier** (amendment A-LT-TV-3; **TV v32.1 §4.2.0 is canonical, adopted exactly**, round 7 M1):
-  a session opened **through `openGenerated` for a path step** (topic, `lesson:` and check steps; tech-step runs keep
-  `tech-<course>-<ts>`, which `techOf` and `rowCourse` read) writes its result row with the session id
-  **`step-<mode>-<stepEnc>-<ts36>`**: `mode` ∈ `step | probe | quick | pquick` (`pquick` = a quick check opened while the
-  step was in `placedBy`); `stepEnc` = the step id with **`.` in place of `:`** (`topic.basics-highlow.1` for
-  `topic:basics-highlow:1`); `ts36` = `Date.now()` in base 36; lesson `topic`. Parser `stepOf(sessionId)`:
-  `^step-(step|probe|quick|pquick)-([a-z0-9.-]+)-([0-9a-z]{6,10})$` → `{ mode, stepId: decode(stepEnc) }` (`.` → `:`).
+- **The step-session carrier** (amendment A-LT-TV-3; **TV v32.2 §4.2.0 is canonical, adopted exactly**, round 8):
+  the **`stepSession` open only** (topic steps and their practice steps, App.tsx:2016–2019; lesson and check steps keep
+  their own ids; tech-step runs keep `tech-<course>-<ts>`, which `techOf` and `rowCourse` read) writes its result row
+  with the session id **`step-<mode>-<stepEnc>-<ts36>`**: `mode` ∈ `step | probe | quick | pquick` (`pquick` = a quick
+  check opened while the step was in `placedBy`); `stepEnc` = the step id with **`.` in place of `:`**
+  (`topic.basics-highlow.1` for `topic:basics-highlow:1`; a practice step `topic:intervals-all:3~u4p1`, path.ts:1605,
+  becomes `topic.intervals-all.3~u4p1`); `ts36` = `Date.now()` in base 36; lesson `topic`. Parser `stepOf(sessionId)`:
+  `^step-(step|probe|quick|pquick)-([a-z0-9.~-]+)-([0-9a-z]{6,10})$` → `{ mode, stepId: decode(stepEnc) }` (`.` → `:`).
+  The checkpoint open (App.tsx:1969) is out of TV's scope and keeps Lesson's own id.
   - **Why no colon:** item and event ids are `` `${sessionId}:${q.id}` `` (progress.ts:801, :872), and `subEvidence`
     counts sessions with `sessionOf(e.id)` = `id.split(':')[0]` (path.ts:985, :1015). A colon in the session id would
     collapse every step session of every topic into one session and the repetition rule (`sessions ≥ 2`, path.ts:1110)
     could never pass from path practice. With the `.` encoding `sessionOf` keeps the whole session id; TV pins it
     (`tv-step-session-sessions-count`, `tv-step-id-no-dot`: step ids never contain `.`).
-  - Only topic steps can be placed and quick-checked, so `ownAnswered` / `quickPassed` entries for check or `lesson:`
-    step ids are inert.
+  - Only catalogue topic steps can be placed and quick-checked; **practice steps (`~u<n>p<k>`) are never in
+    `placedBy`**, so their `ownAnswered` / `quickPassed` entries are inert.
   - `openGenerated` (App.tsx:1351) gains `extra.sessionId`; the path-step open (App.tsx:2017–2019) passes
     `step-${how}-${enc(step.id)}-${Date.now().toString(36)}`, and Lesson uses it instead of its own id (Lesson.tsx:156).
     The slot and `SavedSession` keep it, so a resumed session keeps its id and its mode.
-  - **App.tsx:2017's mode order** (round 6 m5): `mode === 'practice'` → `step`; else `x.state === 'placed'` → **`pquick`**
-    (`stepSession(step, seed, 'quick')`); else `x.probe` → `probe`; else `x.state === 'quick'` → `quick`; else `step`.
-    So a placed step that is also a first-week probe opens the quick check.
-  - **One resume rule** (round 7 m3): a Quick check tap resumes a saved **`pquick`** session of the step (slot key
-    `pathstep:<id>:pquick`) with its id, also from the home / boot resume (`continueSession`, App.tsx:1407–1410); it
-    never resumes the step's saved `step` / `probe` / `quick` session; with no saved `pquick` it opens fresh with a new
-    id. Every other open resumes only a save of its own mode.
+  - **The quick check is built fitted** (rounds 7–8): `quickCheckLesson(step, seed, voiceRange): LessonDef | null`:
+    1. draw `stepSession(step, seed, 'quick')` (3 questions), then top-ups of **3 questions each** from the same step
+       (`topicLesson` of the same topic and level, seeds seed + 1 … seed + 8), keeping only questions that **fit**:
+       `fitQuestion(q, range) !== null` (voiceFit.ts:71; a question with no sung part always fits), applying its fitted
+       form; never `fitLessonToRange`'s keep-all fallback (voiceFit.ts:76–80) (round 8 m5);
+    2. stop at 3 fitting questions; **renumber** them `${topic}-1 … ${topic}-n`, so question, item and event ids are
+       unique in the row (round 8 m4);
+    3. return the lesson with n = min(3, fitting) when n ≥ 2, else **null** (also when no question fits).
+    Lesson's own fit (Lesson.tsx:159) then changes nothing.
+  - **Decided at render, with a deterministic seed** (round 8 m3): the path's view computes, for every placed topic
+    step, `seed = fnv1a32(step.id + '|' + localDay)` and `quickCheckLesson(step, seed, settings.voiceRange)` (memoised
+    per day and range). Non-null: the action reads "Quick check" / "בדיקה קצרה"; null: "Practise" / "תרגול". The tap
+    rebuilds the same lesson from the same seed, so the label never lies.
+  - **App.tsx:2017's mode order** (rounds 6–8): `mode === 'practice'` → `step`; else `x.state === 'placed'` **and**
+    `quickCheckLesson(…) !== null` → **`pquick`** with that lesson; else `x.probe` → `probe`; else `x.state === 'quick'` →
+    `quick`; else `step`. So a placed step that is also a first-week probe opens the quick check, and a placed step with
+    no possible check opens its step session.
+  - **One save key per mode** (round 8 m7): every step session saves under `pathstep:<id>:<mode>` (`step`, `probe`,
+    `quick`, `pquick`), so `openGenerated` (App.tsx:1358–1359, `loadSession(key)`) only ever finds a save of the mode
+    being opened; a tap resumes that save with its id, also from the home / boot resume (`continueSession`,
+    App.tsx:1407–1410). A legacy `pathstep:<id>` save (no mode) resumes only on a `step` open.
   - **The two slot-key parsers** (App.tsx:3388–3392 `againGenerated`, App.tsx:3796–3797 `stepOpenNow`) take the step id
-    as `key.slice(9)`; both strip a trailing `:pquick` first. So the closing screen's "✓ now" finds the step after a
-    passed quick check, and "Again" opens `openPathStep(…, 'practice')` (mode `step`).
-  - **The quick check is built fitted** (round 7 M2): `quickCheckLesson(step, seed, voiceRange): LessonDef | null` =
-    `stepSession(step, seed, 'quick')`, then `fitLessonToRange` (voiceFit.ts:52–80), then top-ups from the same step
-    (`topicLesson` of the same topic and level with seeds seed + 1 … seed + 8) until 3 questions fit. It returns the
-    lesson with n = min(3, fitting) questions when n ≥ 2, else **null**: no quick check is offered and the step's action
-    is its step session ("Practise" / "תרגול"). Lesson's own `fitLessonToRange` (Lesson.tsx:159) then changes nothing.
+    as `key.slice(9)`; both strip a trailing `:<mode>` first (no step id ends in `:step`, `:probe`, `:quick` or
+    `:pquick`). So the closing screen's "✓ now" finds the step after a passed quick check, and "Again" opens
+    `openPathStep(…, 'practice')` (mode `step`).
   - The session id already syncs (`toRow`, cloud.ts:97–118) and is unique per row.
 - **Own takes and answers** (round 6 M3, coordinator decision):
   - ladder: non-test entries of the step's items in the timed records `passLog` and `history` (an item state holding
@@ -670,13 +691,21 @@ export function retestDue(cs0: CourseStartState | undefined, areas: { area: Axis
 
 ### 6.3 Any ✓ once shown stays (coordinator decision)
 
-- **One set, keyed by step id across courses:** a step shared between paths (a topic step reached as a bridge in the
-  keys path, `withBridges`, and in the Ear path) shows its ✓ in every path that holds it.
+- **One set, keyed by `tickKey` across courses** (round 8 M1):
+  ```ts
+  // Unit-scoped ids name a unit's slot, not content: every course numbers its units u1, u2, … (path.ts:1673), so
+  // `check:u3` (path.ts:1710) and `topic:intervals:2~u5p1` (path.ts:1605) mean different things in different courses.
+  export const isUnitScoped = (stepId: string) => /^(check|review):/.test(stepId) || stepId.includes('~');
+  export const tickKey = (course: CourseId, stepId: string) => (isUnitScoped(stepId) ? `${course}/${stepId}` : stepId);
+  ```
+  Catalogue step ids (`topic:<t>:<l>`, `tech:`, `vocal:`, `lesson:`, `rep:`) stay course-free, so a step shared between
+  paths (a topic step reached as a bridge in the keys path, `withBridges`, and in the Ear path) shows its ✓ in every path
+  that holds it; a unit-scoped id (`ear/check:u3`, `keys/topic:intervals:2~u5p1`) ticks only its own course's step.
 - **Carrier: `ax:all:ticked:8:<k>` rows** (round 5 M4, m3), the only ✓ carrier in both specs. The shard count is part
-  of the key; `k` = **FNV-1a 32-bit** over the UTF-16 code units of the step id (offset basis 2166136261, prime
+  of the key; `k` = **FNV-1a 32-bit** over the UTF-16 code units of the tick key (offset basis 2166136261, prime
   16777619, unsigned), `mod 8`. Test vectors (fixture `lt-shard-hash-vector`): `fnv1a32('topic:basics-highlow:1')` =
-  32979579 (shard 3); `fnv1a32('tech:scales-1')` = 2493213092 (shard 4). Content: `{ [stepId]: <local day number, yyyymmdd> }`, merged by **union,
-  earliest day per step**. Locally in `Progress.axisRows` like the other `ax:` rows. `everTicked` is the union of
+  32979579 (shard 3); `fnv1a32('tech:scales-1')` = 2493213092 (shard 4). Content: `{ [tickKey]: <local day number, yyyymmdd> }`, merged by **union,
+  earliest day per key**. Locally in `Progress.axisRows` like the other `ax:` rows. `everTicked` is the union of
   **every** `ax:all:ticked:*` row found, whatever its modulus, so a later build with another shard count (written
   under its own key, `ax:all:ticked:16:<k>`) and an older build never lose a tick.
 - **Size guard:** about 30 bytes per entry; the whole catalogue (840 Ear topic steps plus every ladder step of every
@@ -868,14 +897,14 @@ its own counts for `placedTier` (§4.1).
 | `lt-placed-tier-merge` | class order test = gone > n1l > migrated = self; same class: later `at`; equal `at`: `gone`, then the lower `t` (commutative); `gone` reads as absent; a test write keeps the other areas' records |
 | `lt-placed-tier-merge-n1l-stale` | device A re-tests T5 → T6 at T1; device B, holding the T5 record, runs N1L at T2 (base = the T5 record's `at`); after sync both hold A's T6. An N1L whose base is A's T6 record and whose `at` is later wins |
 | `lt-placed-tier-merge-gone-vs-stale-n1l` | `test{T5, T0}` on both; B writes `n1l{T4, T2, base T0}`; A writes `gone{T3, base T0}`; after sync both hold `gone` |
-| `lt-technique-sub-areas` | Technique gets one value; for every sub-area whose computed `subAreaFirstTier` is above the axis's (none on today's catalogue: then `into` is unchanged by any test): it enters `into` only when a measured step of it proved that tier; a re-test that does not reach it or misses it once keeps it; it leaves only after ≥ 2 measured steps of it proved nothing at its first tier |
+| `lt-technique-sub-areas` | Technique gets one value; for every sub-area whose computed `subAreaFirstTier` is above the axis's (piano arpeggios, T3, H2:364): it enters `into` only when a measured step of it proved that tier; a re-test that does not reach it or misses it once keeps it; it leaves only after ≥ 2 measured steps of it proved nothing at its first tier |
 | `lt-abandoned-writes-no-placement` | an `a` test (header back, Today tab) writes no `placedTier`, no `drillStart`, no `test-xp`, no mark |
 | `lt-retest-keeps-higher-start` | measured family prev 7, next 4, no confirmation → 7; next 9 → 9 |
 | `lt-retest-confirmed-lower-start` | "Use the test's" for an area → its measured families take the lower starts; a family measured in Harmony and Comping is lowered only when both say "Use the test's"; closed and ticked steps unchanged |
-| `lt-retest-untested-family-kept` | a jazz family with `noJazz`, an add-on family hidden by the setup, a family of a section skipped before or after takes: no row, start kept, no op; on a first test such a family gets no start, and with `testsDone[course]` set the coach's placement probe does not run for it |
+| `lt-retest-untested-family-kept` | a jazz family with `noJazz`, an add-on family hidden by the setup, a family of a section skipped before or after takes: no row, start kept, no op; on a first test such a family gets no start; with `tested` (Drills prop) the coach's placement probe does not run for it and a "well" reporter's unplaced family starts at level 1 |
 | `lt-summary-one-screen` | at 320 × 640: header, area lines (each one line), at most one confirm row, "More (k)" and Done with no vertical scroll; family starts folded behind "Details" as "Stage n"; a kept line ends "· kept"; a gated area reads "Not placed yet" |
 | `lt-drillstart-sync-max` | the three traces of §5.2 → 5, 9 and 6, the third offline with an unrelated settings push before the pull; a stale device never lowers a kept start; the merge is order-free (both push orders); compaction (both rules) never changes `startsOf`; unmeasured families with no raise get no op; "Use the test's" with a result that is not lower writes `max`, and an unseen older raise from another device survives |
-| `lt-starts-migration` | `settings.drillStart` of two devices → `base` = the max per family, written to the instrument's starts rows; every listed site reads `drillStartOf(p)` (Drills and CoachTilt through the `starts` prop); text guard: no `drillStart` token in src outside the migration, the type and `drillStartOf`; after a confirmed lower start `matrixTierOf` and `todayDrills` read the lowered value; an empty row → `hasStarts` false, so the first-test prompts (Drills.tsx:1186, :1246; App.tsx:4139) show |
+| `lt-starts-migration` | `settings.drillStart` of two devices → `base` = the max per family, written to the instrument's starts rows; every listed site reads `drillStartOf(p)` (Drills and CoachTilt through the `starts` prop); token guard: comments stripped, no `\bdrillStart\b` in src outside the migration and the type; after a confirmed lower start `matrixTierOf` and `todayDrills` read the lowered value; an empty row → `hasStarts` false, so the first-test prompts (Drills.tsx:1186, :1246; App.tsx:4139) show |
 | `lt-retest-never-lowers-level` | a lower re-test: shown level, `rankHW`, `stageAFrozen`, closed steps, `everTicked`, mark days, seals unchanged; `placedTier` lowered; no level-up, no badge |
 | `lt-retest-offer-gap` | up ≥ placed + 2 → offered; + 1 → not; shown level below placed → not; `down` null until current form exists; `n1l` and `migrated` records are offered; a `gone`, `self` or `teacher` record never |
 | `lt-retest-offer-30-days` | `testsAt` 10 days ago → none; `lastTestXpAt` 10 days ago → none; card answered 10 days ago → none; 31 days → offered; snooze respected; no `CourseStartState` reads as `{}`; `offerDue` unchanged |
@@ -889,11 +918,11 @@ its own counts for `placedTier` (§4.1).
 | `lt-ever-ticked-second-device` | a ✓ shown on A, written at the session end; a lower Ear re-test on A; then B syncs: B shows the ✓ (from `ax:all:ticked:8:<k>`); a new install after sign-in likewise |
 | `lt-shard-hash-vector` | `fnv1a32('topic:basics-highlow:1')` = 32979579 (shard 3), `fnv1a32('tech:scales-1')` = 2493213092 (shard 4); readers union rows of every modulus (`:8:` and `:16:`) |
 | `lt-no-old-ticked-row` | grep guard: no `ax:ear:ticked` and no `ax:<course>:ticked` in docs/SPEC-*.md (outside changelog rows) or src |
-| `lt-step-session-id` | `stepOf` parses every mode; every step id of every path keeps `step-pquick-<stepEnc>-<ts36>` ≤ 64 characters and holds no `:` (server CHECK `char_length(session_id) between 4 and 64`); `resultKind('step-…', 'topic')` = `ear` as today; the id survives a resume and `rebuildProgress`; two `step`-mode path sessions of one step give `subEvidence(...).sessions === 2`; `stepOf` decodes `.` → `:`; a placed probe step opens `pquick`; a Quick check resumes only a saved `pquick` (also through `continueSession`) and never a saved `step` session; after a passed `pquick`, `stepOpenNow` finds the step and "Again" opens `openPathStep(…, 'practice')`; tech-step runs keep `tech-<course>-<ts>` |
-| `lt-quick-check-fitted` | a narrow-range learner on a placed `sight` sing-seq step whose first draw holds a too-wide line: `quickCheckLesson` tops up to 3 fitting questions from the same step, and a 3 of 3 → `'tested'`; a topic where only 2 can ever fit → a 2-question check, 2 of 2 → `'tested'`; where fewer than 2 fit → no quick check, action "Practise" |
+| `lt-step-session-id` | `stepOf` parses every mode; every step id of every path keeps `step-pquick-<stepEnc>-<ts36>` ≤ 64 characters and holds no `:` (server CHECK `char_length(session_id) between 4 and 64`); `resultKind('step-…', 'topic')` = `ear` as today; the id survives a resume and `rebuildProgress`; two `step`-mode path sessions of one step give `subEvidence(...).sessions === 2`; `stepOf` decodes `.` → `:` and parses the practice id `topic:intervals-all:3~u4p1`; the checkpoint open keeps Lesson's own id; a placed probe step opens `pquick`; each mode saves under `pathstep:<id>:<mode>`, so a saved `probe` is not resumed by a `step` tap and a Quick check resumes only a saved `pquick` (also through `continueSession`); after a passed `pquick`, `stepOpenNow` finds the step and "Again" opens `openPathStep(…, 'practice')`; tech-step runs keep `tech-<course>-<ts>` |
+| `lt-quick-check-fitted` | a narrow-range learner on a placed `sight` sing-seq step whose first draw holds a too-wide line: `quickCheckLesson` tops up to 3 fitting questions from the same step, and a 3 of 3 → `'tested'`; question ids are unique after top-ups; a topic where only 2 can ever fit → a 2-question check, 2 of 2 → `'tested'`; where fewer than 2 fit, or none, → null, action "Practise", never 3 unfitted questions; render and tap agree on the label (same seed); `null` on a placed probe step opens `probe`, never `pquick` |
 | `lt-own-answer-scope` | the own-answer rule changes only (a) leaving Placed and (b) the `pquick` pass: free topic practice still ticks an unplaced step by the rating rules; a placed step whose rating rules give ✓ from free practice alone stays placed until one own answer exists, then ticks |
-| `lt-starts-rows-size` | per instrument and shard, the worst case (every family a strictly falling run from its top level to 1, plus one `set`, tuple encoding) computed from the catalogue stays under 20 KB; a realistic 10-re-test history stays under 1 KB per shard; compaction never changes `startsOf` |
-| `lt-ever-ticked-shared-step` | a topic step ticked in the Ear path shows its ✓ as a bridge in the keys path, and the reverse |
+| `lt-starts-rows-size` | per instrument and shard, the worst case (every family a strictly falling run from its top level number to 1, plus one `set`, tuple encoding) computed from the catalogue stays under 20 KB (round 8: piano largest shard 4.6 KB); a realistic 10-re-test history stays under 1 KB per shard; compaction never changes `startsOf` |
+| `lt-ever-ticked-shared-step` | a topic step ticked in the Ear path shows its ✓ as a bridge in the keys path, and the reverse; **an Ear `check:u3` passed does not tick the keys `check:u3`**, and an Ear practice step `topic:intervals:2~u5p1` does not tick the keys step with the same id (keys `ear/…` vs `keys/…`) |
 | `lt-ever-ticked-written-on-result` | no progress write during a path render; a ✓ shown before a lower re-test and not yet written is written from the pre-result progress at that session's end; the early returns of `notePathResult` do not skip it; the build's first start seeds the rows |
 | `lt-ticked-rows-size` | the whole catalogue fully ticked: every `ax:all:ticked:8:<k>` and `ax:all:marks:8:<k>` shard under 24 KB; the starts rows: see `lt-starts-rows-size`; a row over the limit is refused with a logged error, never dropped |
 | `lt-rebuild-keeps-ticked` | after a lower re-test's drift rebuild (SPEC-PLACEMENT §6.1), the demote rebuild and P14, every previously ticked step is still in its frozen unit; in projected units a ticked step reads `'tested'` |
@@ -905,7 +934,7 @@ its own counts for `placedTier` (§4.1).
 | `lt-voice-take-counter-resume` | 5 takes over 3 sections, leave, resume, 3 takes: `takes` = 8, and the placement equals that of the same takes without a leave; leaving at the summary and resuming shows the summary; no `a` row |
 | `lt-voice-resume-range-changed` | a save whose `range` differs from the learner's, or older than 7 days: dropped, the test starts fresh |
 | `lt-test-course-from-instrument` | a piano test while the active course is Ear writes `test-keys-…`, `testxp-keys-…`, `testsAt.keys` and `placedTier` in `ax:keys:store` (with TV `tv-test-course-from-instrument`) |
-| `lt-migrate-placed-tier` | old `drillStart` → the §12 seed per area from starts > 1 of families with a rung of their own; `src: 'migrated'`; `into` seeded for a start that proves a level at or above a sub-area's computed `subAreaFirstTier` (none on today's catalogue); no `drillStart` change; voice skipped without a range |
+| `lt-migrate-placed-tier` | old `drillStart` → the §12 seed per area from starts > 1 of families with a rung of their own; `src: 'migrated'`; `into` seeded for a start that proves a level at or above a sub-area's computed `subAreaFirstTier` (piano arpeggios at T3); no `drillStart` change; voice skipped without a range |
 | `lt-migrate-never-overwrites-test` | device A finishes a test Monday; device B first starts the build Tuesday before A's row arrives and seeds `migrated`; after sync both hold A's `test` record |
 
 Existing: tests/levelTestPaths, tests/levelTestCoverage (every family placed, every radar axis measured) stay.
@@ -936,31 +965,34 @@ Existing: tests/levelTestPaths, tests/levelTestCoverage (every family placed, ev
   TV v32 / v32.1 applied v2.5's A-LT-TV-1–3; the "To TV" list below names what is still open.
 - **A-LT-TV-3 (SPEC-TEACHER-VIEW §4.2.0, the session-id grammar; canonical in TV v32.1, adopted here exactly):** the
   path-step session id **`step-<mode>-<stepEnc>-<ts36>`**, `mode` ∈ `step | probe | quick | pquick`, `stepEnc` = the step
-  id with `.` for `:`, scope = sessions opened through `openGenerated` for a path step (topic, `lesson:` and check steps);
-  parser `stepOf` with `^step-(step|probe|quick|pquick)-([a-z0-9.-]+)-([0-9a-z]{6,10})$` and decode.
+  id with `.` for `:`, scope = the `stepSession` open only (topic steps and their practice steps; lesson and check steps
+  keep their own ids; TV v32.2); parser `stepOf` with `^step-(step|probe|quick|pquick)-([a-z0-9.~-]+)-([0-9a-z]{6,10})$`
+  and decode.
   - **Checked against the server:** `session_id` has only `char_length between 4 and 64` and `unique (user_id,
-    session_id)` (migrations/20261104000000_toneturn_init.sql:17, :26), no pattern; the longest step id on HEAD is 26
-    characters, so the longest id is 5 + 6 + 1 + 26 + 1 + 9 = 48. `lesson_id` is unchanged (`topic`, which passes
+    session_id)` (migrations/20261104000000_toneturn_init.sql:17, :26), no pattern; the longest catalogue topic id is
+    26 characters (5 + 6 + 1 + 26 + 1 + 9 = 48) and practice ids are about 33 (round 8 m1). `lesson_id` is unchanged (`topic`, which passes
     `^((log|tech):)?[a-z0-9]+(-[a-z0-9]+)*$`, migrations/20261220000000_toneturn_lesson_id_prefixes.sql:6). A guard
     keeps every step id ≤ 40 characters (5 + 6 + 1 + 40 + 1 + 9 = 62 at most).
   - **Checked against TV's grammar:** the prefix `step-` collides with none of TV's session prefixes (`test-`, `testxp-`,
     `tech-`, `rep-`, `piece-`, `log-`, `xpc-`, `comp-`, `vocab-`, `unit-mastered-`, `wk-`, `trade-`, `phrase-`,
     `improv:<course>:…`, `game:`); no session-prefix rule of TV's kind table matches `step-`, so a `step-*` row with
     lesson `topic` stays `ear`;
-    `tv-kind-parity-sql` and `tv-test-session-parity` enumerate `step-pquick-topic.intervals-all.3-mi9xk2a1`.
+    `tv-kind-parity-sql` and `tv-test-session-parity` enumerate `step-pquick-topic.intervals-all.3-mi9xk2a1` and the
+    practice sample `step-step-topic.intervals-all.3~u4p1-mi9xk2a1`.
   - **`:` splitting:** `sessionOf` (path.ts:985) splits event ids on `:`; the `.` encoding keeps a `step-` session id
     whole there (TV `tv-step-session-sessions-count`).
   - No server migration is needed.
-- **To TV (relay, open after v32.1; round 7 m8):**
+- **To TV (relay, open after v32.2; rounds 7–8 m8 / m13):**
   1. `ownAnswered` (class `'rebuilt'`), added to §4.2 step 0b's kept list and `PROGRESS_FIELD_CLASS`;
   2. `quickPassed`'s counting rule: question items only (no `:mem` / `:timing`), exactly the row's `total`, at least 2,
      all first-try `correct`;
-  3. `lesson:` steps open through `openLesson` (App.tsx:1957), not `openGenerated`, so they carry the `step-` id only if
-     that open is routed through `openGenerated` (or `openLesson` gains the same `sessionId` argument); their entries are
-     inert for placement either way;
+  3. (settled by TV v32.2: lesson and check steps keep their own ids);
   4. the teacher's view shows a teacher start that a `test`, `n1l` or `gone` record outranks as "Replaced by a test" /
      "הוחלף במבחן" (§4.5);
-  5. the `tech:<level>` example in §4.2.0's `step-` row (round 6 m6) should go if still present.
+  5. the `tech:<level>` example in §4.2.0's `step-` row (round 6 m6) should go if still present;
+  6. TV §4.2 / `PROGRESS_FIELD_CLASS` (TV:1312, A-LT-TV-2 row): the start outcomes are read from `ax:<inst>:starts:4:<k>`
+     (the union of every `ax:*:starts:*` row; `inst` = `piano | guitar | bass | drums | voice`), not `ax:all:starts`;
+  7. the ✓ and marks sets are keyed by `tickKey` (unit-scoped ids course-qualified, §6.3).
 - **A-LT-B-1 (SPEC-BADGES D8, §2.4's "Level test" row, §3.5 B6 (d), A-PM-3 step 5):** "The voice test writes no row" →
   "one `test` row when it has takes (SPEC-LEVEL-TEST §7)"; B6 (d) asserts one `test` row and its `test-xp` (and none at
   0 takes), and still no badge.
@@ -988,7 +1020,8 @@ Existing: tests/levelTestPaths, tests/levelTestCoverage (every family placed, ev
   - `ax:<course>:store`'s `placedTier` `{epoch, values}` (merge: the latest epoch's values) becomes the per-area record
     of §4.5 (`LiveRec` or `GoneRec`, with `base`), merged by `mergePlaced`;
   - two new row families with the shard count in the key, FNV-1a 32-bit over the step id's UTF-16 code units, and day
-    numbers: `ax:all:ticked:8:<k>` (§6.3) and `ax:all:marks:8:<k>` (§6.1), each `{ [stepId]: yyyymmdd }`, merged by
+    numbers: `ax:all:ticked:8:<k>` (§6.3) and `ax:all:marks:8:<k>` (§6.1), each `{ [tickKey]: yyyymmdd }` (unit-scoped
+    step ids course-qualified, `<course>/<stepId>`), merged by
     union keeping the earliest day; readers union every modulus found;
   - new rows `ax:<inst>:starts:4:<k>` (§5.2): per family `{ base?, ops: [next, mode, at36][] }`, merged by max on
     `base` and union on `ops`, compacted by §5.2's two rules, read through `startsOf` over the union of every
