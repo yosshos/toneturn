@@ -14,6 +14,18 @@ Questions that come up overnight are added here, each with a recommended answer.
 - Guitar pop: the measured paces were raised to 20 × 5 and 12 × 3.
 - A learner who regularly stops sessions early is no longer covered by the ±20% balance promise (0.20 measured); it is reported separately, with a limit of 0.22.
 - Promotion rounds: at most 4 rounds a year per area and level, to keep false promotion under 10% over a year.
+- Dropped run recovery: a drill run or a test interrupted by a crash or close writes no result row. The streak and badges still agree (one shared streakDays function). An interrupted test is offered again.
+- Canonical home for the shared data-layer mechanisms (flushTally, companion XP rows, test ids, merge field map, streakDays): SPEC-TEACHER-VIEW §4.2. SPEC-BADGES and SPEC-PROGRESS-MODEL point to it instead of copying it, so the three specs stop drifting.
+- **Pace is per course.** Each course keeps its own sessions per week and minutes. Changing the pace changes your weekly streak target only from that week on; it does not re-score your past.
+- **One week start everywhere.** The streak, weekly goals and practice plan all use your locale's week start (Sunday in Israel).
+- **Promotion rounds are always "cold".** They are offered at the start of an Ear session, before any Ear practice that day. A declined round waits for the next session's start.
+- **Promotion round, final design:** readiness requires 90% confidence that accuracy is at least 70%. After each failed round there is a growing cooldown: 3, 6, 12 … days. In simulation, someone who doesn't know the material is wrongly promoted in at most 6.3% of cases a year. Someone improving gradually is promoted at least 99.7% of the time within a year.
+- **Hebrew wording to check:** the turn ornament (until now "סיבוב") becomes "גרופטו". "סיבוב" stays for a game round. Does that sound right to you?
+- **Active-session state:** everything that belongs to one practice session is kept in a single object. Moving to a screen that isn't part of the session ends it (the result row is written, then the state is cleared). This replaces a long list of exit-by-exit rules that kept producing bugs.
+- **Ear at the 1× pace is now 12 min × 3 a week** (was 10 × 3). Because the promotion round comes first in the session, 10-minute sessions left too little time for the quick checks.
+- **Sparse practice means slower promotion (accepted):** a learner who practises 3 days a week with 5–10 answers a day gets promoted after a median of 31–81 days, against 5–30 days for regular practice. With few answers, the app can't be confident sooner. A retry after a failed round takes about 4–4.5 minutes.
 
 ## Open questions
-(none yet)
+1. **Ear daily: 25 minutes instead of 20?** A retried promotion round, after a failed one, takes about 4.5 minutes. At 20 minutes on a typical day it doesn't fit next to the reviews and checks. **Recommended: 25** (and Ear at the 1× pace becomes 15 × 3). The alternative is to stay at 20, so a retry sometimes waits an extra day.
+
+
