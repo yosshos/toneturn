@@ -11,10 +11,7 @@ const STATUSES = ['canonical', 'partly superseded', 'superseded', 'historical'] 
 // Specs whose `Doc status:` line is still pending: other writers were editing them on 2026-11-30, so the
 // librarian pass left their bodies alone. Remove a name from this list as soon as that spec gets its line;
 // the test below fails if a listed spec already has one, so the list can only shrink.
-const STATUS_LINE_PENDING = new Set([
-  'SPEC-BADGES.md',
-  'SPEC-DAILY-ALLOCATION.md',
-]);
+const STATUS_LINE_PENDING = new Set<string>([]);
 
 const specFiles = readdirSync(DOCS).filter((f) => /^SPEC-.*\.md$/.test(f)).sort();
 const lines = (f: string) => readFileSync(`${DOCS}/${f}`, 'utf8').replace(/^﻿/, '').split(/\r?\n/);
