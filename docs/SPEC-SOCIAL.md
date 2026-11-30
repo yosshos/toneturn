@@ -1,12 +1,31 @@
-# Social data contract (v2.2, 2026-11-30)
+# Social data contract (v2.3, 2026-11-30)
 
 Doc status: canonical — social data contract: friends, league, week XP, feed, practised_on, duets, rooms, Bingo, class board, profile card; supersedes v1 (2026-11-30)
 
 **Doc status:** canonical for every social server function and client reader listed in §1. Supersedes SPEC-SOCIAL v1 (2026-11-07 / 2026-11-12; text in git at `77bf47f6:docs/SPEC-SOCIAL.md`). v1's kept rules are restated in §10; its retired parts are listed in §8.
 
-**Pins.** AUDIT-ZOOMOUT-B (2026-11-30, HEAD 01eacf35), ZOOMOUT-PLAN-2026-11-30, SPEC-PROGRESS-MODEL v12 (PM; the section numbers cited here are unchanged from v10.1), SPEC-TEACHER-VIEW v32 (TV, f2ba6b37, which applied v2.1 §9.2), SPEC-BADGES v13.3, SPEC-DAILY-ALLOCATION v16 (DA), SPEC-TEACHER-CLASS.he §6, REVIEW-SOCIAL-round1 and round2. Code: branch redesign-v2 at 4c889b61. **Live migrations through `20261230000000_toneturn_league_unknown_age.sql`** (`20261221000000_toneturn_league_names.sql` and `20261230000000` are applied and merged).
+**Pins.** AUDIT-ZOOMOUT-B (2026-11-30, HEAD 01eacf35), ZOOMOUT-PLAN-2026-11-30, SPEC-PROGRESS-MODEL v12 (PM; the section numbers cited here are unchanged from v10.1), SPEC-TEACHER-VIEW v32.1 (TV, which applied v2.2's A-SOC-TV-1..5), SPEC-BADGES v13.4, SPEC-DAILY-ALLOCATION v16 (DA), SPEC-TEACHER-CLASS.he §6, REVIEW-SOCIAL rounds 1–3. Code: branch redesign-v2 at f97e6993. **Live migrations through `20261230000000_toneturn_league_unknown_age.sql`** (`20261221000000_toneturn_league_names.sql` and `20261230000000` are applied and merged).
 
 **What this spec is.** One owner for the final body and the meaning of each social function. PM, TV and BADGES stop rewriting these functions. Where they need a change, they state a delta against this spec (§9), and the next SOCIAL revision merges it into the final body. TV stays canonical for the teacher data layer (§4.1–4.2: fields, consent, kinds, minutes, practice days, the streak). This spec calls TV's helpers and never redefines them.
+
+### Changelog v2.2 → v2.3 (review round 3: 0 blockers, 2 major, 11 minor; coordinator decisions)
+
+| Finding | Fix | Where |
+|---|---|---|
+| Coordinator: one duet principle | Every partner-day is exactly one of **alive**, **broken** or **pending**; the walk counts alive days, skips pending days and stops at the first broken day of either partner; `best` counts alive days only. `toneturn_day_state` replaces `toneturn_alive_on` | §2.5, §3.6 |
+| M1 a break was bridged (C6) | `runFrom` in `dev[id].streak` and `toneturn_shown_streak` (A-SOC-TV-6): a day before `runFrom` that is not practised or covered is broken; fixture `social-duet-break-restart` | §2.5, §7, §9.2 |
+| M2 dip early in each new week | When the week's target is met, `pendingThrough` runs across the week boundary by the next week's opening slack, capped at report day + 13; the `p_ws` bound is dropped; the week-boundary fixture views Tuesday, Thursday, Friday and Saturday; a daily freeze case | §2.5, §7, A-SOC-TV-2 |
+| Minor 1 | TV §4.4's `dev` unit shape gains `pendingThrough?` and `runFrom?` | A-SOC-TV-7 |
+| Minor 2 | bounds: `row day ≤ pendingThrough ≤ row day + 13`; `runFrom ≤ aliveThrough`, `runFrom ≤ row day` | A-SOC-TV-7 |
+| Minor 3 | deterministic choice: highest `cur`, then the latest `at`, then the greater device id; all dates from that one entry | A-SOC-TV-1 |
+| Minor 4 | today counts only when both partners practised today, so a held freeze never makes today count before midnight passes | §2.5, §3.6 |
+| Minor 5 | `toneturn_my_share()` reader; `toneturn_set_share` returns the effective value and never raises on the young cap; "Players with no birth year" | §2.1 |
+| Minor 6 | `rest` and `fermata` days are re-sent on every sync until acknowledged | §2.5 |
+| Minor 7 | the fresh-start server delete clears `toneturn_streak_cover` | §2.5, §6 |
+| Minor 8 | the registry names the Online Bingo branch call site; `bingoResult` is the row builder | §3.8, A-SOC-TV-4 |
+| Minor 9 | the **unplanned lane**: every spec's unplanned migrations; one second per file in a commit; compared commit by commit; the upper bound lapses once every planned version is present | §6, §7 |
+| Minor 10 | §2.5 reordered | §2.5 |
+| Minor 11 (privacy, adopted) | S0 revokes table-level INSERT/UPDATE on `toneturn_profiles` from `authenticated` and grants back only the client's columns; `birth_year` and `photo_held` are written only by the verified RPCs; `set_profile` makes `birth_year` set-once (or younger only), A-SOC-PM-3 | §2.6, §6, §9.1 |
 
 ### Changelog v2.1 → v2.2 (review round 2: 1 blocker, 3 major, 12 minor; coordinator decisions)
 
@@ -73,7 +92,7 @@ Doc status: canonical — social data contract: friends, league, week XP, feed, 
 | D2 | Four definitions of "this week's XP" (friends: viewer-zone calendar week; league: UTC Monday; league per-course line: client history; teacher: rolling 7 days) | Two named quantities with one definition each. **Week XP** (§2.2): the player's own week, in their own zone. It is used by the friends board, the teacher roster and the player's own "this week". **League XP** (§2.3): UTC Monday, used only by the league card and its per-course line. Parity tests `social-week-xp-parity` and `social-league-xp-parity` (§7) |
 | D3 | Feed posting and privacy (BADGES posts only under `'activity'`; PM gives level posts no rule and does not say which level-ups post) | One table by kind (§3.4). Level-class kinds (`level`, `standard`, `phrase`) post and show when sharing is not `'nothing'`. Effort-class kinds (`badge` with a P id, `streak`, `quest`) post and show only under `'activity'`. A K badge (a curated skill summit) is levels class, for posts and pins alike. Only **course-level** rises post (Level 1–8). Area level-ups never post. The rule runs on the server at post time and again at read time |
 | D4 | The `'rank'` feed CHECK | Retired. The new CHECK allows `level`, `standard`, `badge`, `streak`, `quest` and `phrase`, and validates each payload through `toneturn_activity_payload_ok` (§3.4). `unit`, `best` and `duet` leave too: no client writes them (socialRound.ts:68 lists them, but only `milestonePosts`, Friends.tsx:323 and community.ts:126 post) |
-| D5 | `toneturn_practised_on`: BADGES:222 drops it as a badge source, TV:549 rewrites it, and four live functions call it | **Kept and rewritten here** (§3.5) with TV's server streak-day rule. BADGES' "dropped" means that BADGES no longer reads it, which stays true. Duets move to the new `toneturn_alive_on` (§2.5) |
+| D5 | `toneturn_practised_on`: BADGES:222 drops it as a badge source, TV:549 rewrites it, and four live functions call it | **Kept and rewritten here** (§3.5) with TV's server streak-day rule. BADGES' "dropped" means that BADGES no longer reads it, which stays true. Duets move to the new `toneturn_day_state` (v2.3; v2.2 called it `toneturn_alive_on`) (§2.5) |
 | D6 | Server push copy, classPush.ts:110 `topic: 'Topic level' / 'רמה בנושא'` | → `'Topic stage' / 'שלב בנושא'`, matching PM §6.14's TeacherLoop rename (§5.3) |
 | D7 | The league move celebration (LeagueMove, Compete.tsx:205–246: confetti, Toni, a chord) | Folded into PM §6.11's shared host. No confetti, no mascot, no chord. A move up is a card, or an "Also:" line when a level-up or badge leads. A move down is never a card (§4.4) |
 | D8 | Where "Share my stats" lives on the server | A new column `toneturn_profiles.share_stats` (null means the age default), written by `toneturn_set_share`. It is not a key inside `privacy`, because `toneturn_set_profile` replaces the whole `privacy` object (20261122:189, `privacy = coalesce(p_privacy, privacy)`), so an older client would erase it |
@@ -100,7 +119,8 @@ Doc status: canonical — social data contract: friends, league, week XP, feed, 
 | `toneturn_name_for` (new, internal), `toneturn_duels_mine`, `toneturn_duel_notify` | yes | round 1 M5 | §2.4, §3.11 |
 | `toneturn_activity` CHECK, `toneturn_activity_payload_ok`, `toneturn_post_activity`, `toneturn_friends_activity`, `toneturn_cheer` | yes | PM §10.2 step 6 and §6.13 Feed; BADGES §6.5; AUDIT-B R6 | §3.4 |
 | `toneturn_practised_on` | yes | TV §4.3 `streak, practised_on` bullet (results branch); TV §8 "Server streak" row (for this function only) | §3.5 |
-| `toneturn_alive_on`, `toneturn_streak_cover`, `toneturn_report_streak_cover` | yes (new) | C6; round 1 M2, M3 | §2.5 |
+| `toneturn_day_state` (replaces v2.2's `toneturn_alive_on`), `toneturn_streak_cover`, `toneturn_report_streak_cover` | yes (new) | C6; rounds 1–3 | §2.5 |
+| `toneturn_my_share`; the column privileges of `toneturn_profiles` | yes (new) | round 3 minors 5, 11 | §2.1, §2.6 |
 | `toneturn_duets_view`, `toneturn_duet` | yes | TV §4.3 "duet-streak case" | §3.6 |
 | `toneturn_nudge`, `toneturn_nudges.message` CHECK | yes | v1 §4, §8 | §3.7 |
 | `toneturn_room_create_v2`, `toneturn_room_join`, `toneturn_room_state`, `toneturn_room_answer` (Bingo no-op), `toneturn_bingo_claim`, `toneturn_bingo_claims`, `toneturn_rooms` CHECKs; drop of the legacy `toneturn_room_create` | yes | PM §10.2 step 7 (`room_state` rating); C4; round 1 B3, M4, M7 | §3.8 |
@@ -121,7 +141,7 @@ Doc status: canonical — social data contract: friends, league, week XP, feed, 
 - **Values:** `'activity'` (levels and effort), `'levels'` (levels only), `'nothing'`.
 - **Stored:** `toneturn_profiles.share_stats text null check (share_stats in ('levels', 'activity', 'nothing'))`. Null means the default.
 - **Default:** `'activity'` when the player is known to be 13 or older; `'levels'` for a young player **or an unknown birth year** (D9).
-- **Young cap (stated rule, coordinator 2026-11-30):** a young player, or one with an unknown birth year, can choose `'levels'` or `'nothing'` but never `'activity'`. `toneturn_set_share` refuses it, and `toneturn_share_level` caps a stored `'activity'` to `'levels'` (so a player who later enters a younger birth year, or a direct row write, is capped too). The Settings control hides the option for them.
+- **Young cap (stated rule, coordinator 2026-11-30):** a young player, or one with an unknown birth year, can choose `'levels'` or `'nothing'` but never `'activity'`. `toneturn_set_share` stores the capped value and returns the effective one (it does not raise), and `toneturn_share_level` caps a stored `'activity'` to `'levels'` (so a player who later enters a younger birth year is capped too). The Settings control hides the option for them.
 - **Classes of data** (one table, read by §3.1 and §3.4):
 
 | Class | Fields | Friends see it when |
@@ -152,20 +172,25 @@ declare me uuid := (select auth.uid());
 begin
   if me is null then raise exception 'sign in first'; end if;
   if p_share is not null and p_share not in ('levels', 'activity', 'nothing') then raise exception 'bad value'; end if;
-  if p_share = 'activity' and exists (select 1 from public.toneturn_profiles p
-      where p.id = me and (p.birth_year is null or public.toneturn_is_young(me))) then
-    raise exception 'young player: levels at most';
-  end if;
-  update public.toneturn_profiles set share_stats = p_share where id = me;   -- null: back to the default
-  return public.toneturn_share_level(me);
+  update public.toneturn_profiles p
+     set share_stats = case when p_share = 'activity' and (p.birth_year is null or public.toneturn_is_young(me))
+                            then 'levels' else p_share end            -- young cap: stored capped, never raised (round 3 minor 5)
+   where p.id = me;                                                  -- null: back to the default
+  return public.toneturn_share_level(me);                            -- the effective value
 end $$;
+
+-- The client's reader of its own effective value (round 3 minor 5).
+create or replace function public.toneturn_my_share()
+returns text language sql stable security definer set search_path = '' as $$
+  select public.toneturn_share_level((select auth.uid()));
+$$;
 ```
 
 **Client.**
 - `settings.shareStats` (storage/progress.ts:434) becomes a mirror of the server value. The Settings control (SettingsScreen.tsx:265) calls `toneturn_set_share` and stores the returned value.
-- **Signed out** (round 2 minor 4), a change is kept locally with a dirty flag (`shareStatsDirty`, device-local). At sign-in the client pushes **only a dirty value**; otherwise it adopts the server value. An untouched `undefined` is never pushed.
-- **On refusal** (`'young player: levels at most'`) the client adopts the value `toneturn_share_level` returns and shows no error.
-- **Unknown-age adults** see one line under the control: "Add your birth year to share activity." / "הוסיפו שנת לידה כדי לשתף פעילות."
+- **Signed out** (round 2 minor 4), a change is kept locally with a dirty flag (`shareStatsDirty`, device-local). At sign-in the client pushes **only a dirty value** (through `toneturn_set_share`); otherwise it reads **`toneturn_my_share()`** and adopts it. An untouched `undefined` is never pushed.
+- **Capped:** when `toneturn_set_share` returns a value other than the one requested, the client adopts the returned value and shows no error.
+- **Players with no birth year** see one line under the control: "Add your birth year to share activity." / "הוסיפו שנת לידה כדי לשתף פעילות."
 - **Carry-over:** S0 backfills `share_stats` from `settings ->> 'shareStats'` where it is one of the three values (§6); the young cap then applies on read.
 - `DEFAULT_SHARE` (stats.ts:883) becomes `defaultShare(birthYear)`, and `shareChoices(birthYear)` drops `'activity'` for young or unknown-age players, with the same rule as the SQL.
 - `canSeeActivity(undefined) === true` (stats.ts:887) is removed. The client never decides what a friend may see: it renders what the server sends, and a `null` field is hidden, never shown as 0 (memory no-discouraging-zeros).
@@ -261,35 +286,49 @@ $$;
 | Class board, member view | own row: the public name; others: "Player" when anonymous, otherwise the public name |
 | Class board, teacher view | `toneturn_student_name(teacher, u)` (TV §4.1, the name the student chose for the teacher) |
 
-### 2.5 Server streak day, and "alive" (C6)
+### 2.5 Server streak day, and the duet day states (C6)
 
-- **Practised on day d** (`toneturn_practised_on`, §3.5) is **TV's server streak-day rule**. Any of:
-  - a result row whose `toneturn_result_kind` is not `reward`, `self` or `test`;
-  - a `dev.*.practised` snapshot day, or an old-client `practised`;
-  - a `toneturn_daily_results` day.
+**Practised on day d** (`toneturn_practised_on`, §3.5) is **TV's server streak-day rule**. Any of:
+- a result row whose `toneturn_result_kind` is not `reward`, `self` or `test`;
+- a `dev.*.practised` snapshot day, or an old-client `practised`;
+- a `toneturn_daily_results` day.
 
-  It does not include freeze or repair days. It is the "did they practise today" fact for nudges, gifts and reminders.
-- **Alive on day d** (`toneturn_alive_on`, new) means the player's own streak (TV §4.2 `streakState`) does not break on d. Any of:
-  1. practised on d;
-  2. a `toneturn_streak_days` row on d (`freeze`, `repair`; TV's table, unchanged);
-  3. a `toneturn_streak_cover` row on d (`rest`, `fermata`; new, D14);
-  4. **the current week, provisionally** (rounds 1–2 M3, M1, M2): d lies in the player's current own week, **d ≤ today** (future days never count), the reported `cur` > 0, and d ≤ `greatest(alive_through, pending_through)` from `toneturn_shown_streak` (§9.2, A-SOC-TV-1).
-- **`pendingThrough`, the last day that can still be skipped** (round 2 M2). The device computes it at report day r, in the current week [ws, we], under the week's target t (TV §4.2 `targetOn`, the change-week rule and `stubSessions` included):
-  - `done` = practised days in [ws, r]; `need` = max(0, t − done);
-  - `first` = r when r is not practised, else r + 1; `rem` = the days in [first, we];
-  - `slack` = rem − need;
-  - **`pendingThrough` = first + slack − 1, clamped to ≤ we; absent when slack < 1.**
-  - **Never set in daily mode** (t = 7): absent.
-  - A stale report stays sound: it never covers more skips than the week allowed when it was computed. A 6×-a-week partner who practised Monday and then went silent reports `pendingThrough` = Tuesday, so Tuesday is alive and Wednesday is not.
-  - Worked case (3×): practised Monday and Tuesday, report Tuesday: done 2, need 1, first Wednesday, rem 5, slack 4, `pendingThrough` = Saturday. Viewed on Thursday before any practice, Wednesday and Thursday are alive and the duet holds.
-- **The client reports covered days** through the new `toneturn_report_streak_cover`:
-  - **`rest`, as soon as the week's target is met** (round 2 M3; a met target cannot be lost, since a mid-week target rise asks nothing more of that week, TV §4.2): one row for each missed day of that week, **past and remaining** (up to its end). So after a week closes, its skipped days already have rows, and the duet holds over the week boundary even when the partner's device does not run on Monday. `runFrom` is not used;
-  - **`fermata`**: a claimed fermata gift day.
-- **Today before practice.** In weekly mode, today counts (`kept_today`, §3.6) when it is within the partner's slack or covered by a `rest` row; that is C6's meaning ("alive"). In daily mode it never does before practice. This replaces the live "both practised today" (20261205:318).
-- **Stated limit.** A partner whose device has not run at all in the current week has no current-week report: their days in this week count only through practice, freeze, repair, fermata or `rest` rows, until the device runs.
+It does not include freeze or repair days. It is the "did they practise today" fact for nudges, gifts, reminders and the duet's today.
 
-  It reads them from `streakState`'s covered-day output (TV §4.2, applied in v32). `freeze` and `repair` keep going through TV's `toneturn_report_streak_days`, unchanged.
-- **TV's server streak is unchanged** (round 1 M2): `toneturn_streak` keeps reading `toneturn_streak_days` only, so `toneturn_due_reminders` and the old-client fallback behave as TV §4.3 states. A weekly-mode rest day remains one of TV's expected fallback divergences.
+**One principle (coordinator, 2026-11-30).** For each partner, every day d ≤ today is exactly one of:
+
+| State | When (first match) |
+|---|---|
+| **alive** | (1) practised on d; or (2) a covered-day row on d: `toneturn_streak_days` (`freeze`, `repair`; TV's table, unchanged) or `toneturn_streak_cover` (`rest`, `fermata`; D14); or (3) d lies in the reported current run, **`run_from ≤ d ≤ alive_through`** (every such day is practised or covered by TV's definition of `aliveThrough`) |
+| **pending** | an open-week day with no practice while the target is still reachable: **`run_from ≤ d`, `alive_through < d ≤ pending_through`, d ≤ today** |
+| **broken** | everything else: a definite miss. In particular, a day before `run_from` that is neither practised nor covered (a day after the previous run ended, round 3 M1), and any day with no practice and no covered row once no qualifying report reaches it |
+
+`run_from`, `alive_through` and `pending_through` come from `toneturn_shown_streak` (A-SOC-TV-1, -6), **one entry**, and are null when no entry qualifies or `cur` = 0. There is **no week-start bound** (`p_ws` is gone, round 3 M2): `run_from` is the lower bound.
+
+**The duet walk** (§3.6):
+- It starts at **today if both partners practised today** (or a together session finished today), else at yesterday. Today never counts before both have practised, so a held freeze never makes today count before midnight passes (round 3 minor 4).
+- For each day going back: if either partner is **broken**, stop; if either is **pending**, skip the day (it neither counts nor breaks); if both are **alive** (or a `toneturn_duet_days` row holds the day), count it.
+- **`best`** = greatest(stored best, n), and n counts alive days only, so pending days never inflate it.
+
+**`pendingThrough`, the last day that can still be skipped** (A-SOC-TV-2). The device computes it at report day r, in the current week [ws, we], under the week's target t (TV §4.2 `targetOn`, the change-week rule and `stubSessions` included):
+- `done` = practised days in [ws, r]; `need` = max(0, t − done);
+- **need > 0:** `first` = r when r is not practised, else r + 1; `slack` = (days in [first, we]) − need; `pendingThrough` = first + slack − 1, absent when slack < 1;
+- **need = 0** (the target is met; round 3 M2): the week's remaining days are covered (they get `rest` rows and lie ≤ `aliveThrough`), and `pendingThrough` runs across the boundary by **the next week's opening slack**: `pendingThrough` = we + (L_next − n_next), with t_next = `targetOn(we + 1)`, L_next = the next week's length (7, or a stub's L) and n_next = t_next for a full week or `stubSessions(t_next, L_next)` for a stub; absent when L_next − n_next < 1;
+- **capped at r + 13**; **never set in daily mode** (t = 7 and t_next = 7 give slack 0);
+- **stale-sound:** a silent partner who never practises again is pending at most through the last day their plan could still skip, and pending days never count.
+- Worked cases: a 3× partner who practised Monday and Tuesday reports `pendingThrough` = Saturday, so Wednesday and Thursday are pending (skipped) on Thursday's view. A 3× partner who met the target on Friday reports `pendingThrough` = next Thursday (7 − 3 = 4 skippable days), so the new Monday to Thursday are pending, and next Friday, unpractised, is broken.
+
+**The client reports covered days** through `toneturn_report_streak_cover`, read from `streakState`'s covered-day output (TV §4.2):
+- **`rest`, as soon as the week's target is met** (a met target cannot be lost; a mid-week target rise asks nothing more of that week): one row for each missed day of that week, past and remaining, up to its end;
+- **`fermata`**: a claimed fermata gift day;
+- **retry until acknowledged** (round 3 minor 6): on every sync the client re-sends the `rest` and `fermata` days of the current and the previous week that the server has not yet acknowledged (a device-local ack set; the call is idempotent through `on conflict do nothing`);
+- `freeze` and `repair` keep going through TV's `toneturn_report_streak_days`, unchanged.
+
+**Fresh start** (round 3 minor 7, memory fresh-start-round): the server delete run with an epoch bump clears **`toneturn_streak_cover`** together with the other progress tables, so no future `rest` row outlives a wiped streak.
+
+**TV's server streak is unchanged** (round 1 M2): `toneturn_streak` keeps reading `toneturn_streak_days` only, so `toneturn_due_reminders` and the old-client fallback behave as TV §4.3 states.
+
+**Stated limit** (round 3 M2): a partner with **no qualifying report** (none whose `greatest(aliveThrough, pendingThrough) + 1` reaches today) has days only through durable data (practice and covered-day rows); a day with neither is broken until their device runs. With the cross-boundary `pendingThrough`, a weekly partner reaches this only after missing their plan's whole skippable window.
 
 ```sql
 create table if not exists public.toneturn_streak_cover (
@@ -311,11 +350,11 @@ begin
   if me is null then raise exception 'sign in first'; end if;
   if jsonb_typeof(p_days) <> 'array' or jsonb_array_length(p_days) > 400 then raise exception 'bad days'; end if;
   for d in select * from jsonb_array_elements(p_days) loop
-    begin                                                    -- one bad entry never aborts the batch (round 2 minor 8)
+    begin                                                    -- one bad entry never aborts the batch
       if (d ->> 'kind') in ('rest', 'fermata') and (d ->> 'day') ~ '^\d{4}-\d{2}-\d{2}$'
          and to_char(to_date(d ->> 'day', 'YYYY-MM-DD'), 'YYYY-MM-DD') = d ->> 'day'
          and (d ->> 'day')::date between current_date - 400
-             and current_date + case when d ->> 'kind' = 'rest' then 7 else 1 end then   -- rest: up to the week end (M3)
+             and current_date + case when d ->> 'kind' = 'rest' then 7 else 1 end then
         insert into public.toneturn_streak_cover (user_id, day, kind) values (me, (d ->> 'day')::date, d ->> 'kind')
         on conflict (user_id, day) do nothing;
       end if;
@@ -324,19 +363,44 @@ begin
   end loop;
 end $$;
 
--- internal. The per-partner inputs are computed once by the caller (round 1 minor 7):
---   p_cur, p_through = toneturn_shown_streak(p_user): cur, greatest(alive_through, pending_through)
---   p_ws = toneturn_own_week_start(p_user, p_today);  p_today = the partner's local today
-create or replace function public.toneturn_alive_on(p_user uuid, p_day date, p_tz text,
-  p_today date, p_cur int, p_through date, p_ws date)
-returns boolean language sql stable security definer set search_path = '' as $$
-  select public.toneturn_practised_on(p_user, p_day, p_tz)
+-- internal. One partner-day's state. The report inputs are read once per partner by the caller from
+-- toneturn_shown_streak (null when no entry qualifies or cur = 0).
+create or replace function public.toneturn_day_state(p_user uuid, p_day date, p_tz text, p_today date,
+  p_run_from date, p_alive_through date, p_pending_through date)
+returns text language sql stable security definer set search_path = '' as $$
+  select case
+    when public.toneturn_practised_on(p_user, p_day, p_tz)
       or exists (select 1 from public.toneturn_streak_days s where s.user_id = p_user and s.day = p_day)
       or exists (select 1 from public.toneturn_streak_cover c where c.user_id = p_user and c.day = p_day)
-      or (coalesce(p_cur, 0) > 0 and p_through is not null
-          and p_day >= p_ws and p_day <= p_today and p_day <= p_through);
+      then 'alive'
+    when p_run_from is not null and p_day >= p_run_from and p_day <= p_alive_through then 'alive'
+    when p_run_from is not null and p_day >= p_run_from and p_day > p_alive_through
+         and p_day <= p_pending_through and p_day <= p_today then 'pending'
+    else 'broken' end;
 $$;
 ```
+
+### 2.6 Profile column privileges (round 3 minor 11; privacy, adopted)
+
+Live, `authenticated` holds table-level INSERT and UPDATE on `toneturn_profiles` under the own-row policy, so a player can write `birth_year` (escaping young mode and the young cap) or clear `photo_held` straight through PostgREST. A column-level revoke does nothing while a table-level grant exists, so **S0 revokes the table-level privileges and grants back only the columns the client writes directly**:
+
+```sql
+revoke insert, update on public.toneturn_profiles from authenticated;
+grant insert (id, settings) on public.toneturn_profiles to authenticated;      -- pushSettings' upsert (cloud.ts:165)
+grant update (settings, share_stats, pins) on public.toneturn_profiles to authenticated;
+-- SELECT is unchanged. share_stats is capped on read; pins is checked by toneturn_profiles_pins_shape.
+```
+
+**Every other column is written only by security-definer RPCs.** The writers of the two sensitive columns, verified on the migrations:
+
+| Column | Writer | Rule |
+|---|---|---|
+| `birth_year` | `toneturn_set_profile` (latest 20261127:60, `coalesce(p_birth_year, birth_year)`) | **A-SOC-PM-3** (PM owns `set_profile`, step 2b): a value is accepted only when the stored year is null, or when it is **later** (younger); otherwise the old year stays. So a young player cannot age up by RPC either |
+| `birth_year` | `toneturn_class_join` (20261216:108–128) | writes only when the stored year is null (its existing check) |
+| `photo_held` | `toneturn_report_v2` (20261130120000:144, automatic hold) and `toneturn_report_resolve` (:203, :206, admins only) | unchanged |
+| `avatar_photo` | `toneturn_set_profile`, and `toneturn_profile_guard` (forces false while held) | unchanged |
+
+Fixture `social-profile-columns`: as `authenticated`, the `pushSettings` upsert succeeds; a direct `update … set birth_year = 1990` and `set photo_held = false` are refused (permission denied); `toneturn_set_profile(p_birth_year => 1990)` on a player born 2015 keeps 2015; on a null year it stores 1990.
 
 ## 3. Functions (final bodies)
 
@@ -637,7 +701,7 @@ returns boolean language sql stable security definer set search_path = '' as $$
 $$;
 ```
 
-- **Callers after v2:** `toneturn_nudge` (§3.7), `toneturn_gift_send` (20261205:116), `toneturn_due_reminders` (TV; latest 20261214:269), `toneturn_alive_on` (§2.5).
+- **Callers after v2:** `toneturn_nudge` (§3.7), `toneturn_gift_send` (20261205:116), `toneturn_due_reminders` (TV; latest 20261214:269), `toneturn_day_state` (§2.5).
 - **`toneturn_duets_view` no longer calls it directly** (§3.6).
 - **Absorbs** TV §4.3 "`streak`, `practised_on` … only the results branch changes", for this function. TV keeps `toneturn_streak`.
 - The game rows count (kind `games`), as on the client (TV R4).
@@ -657,14 +721,22 @@ returns table (friend uuid, name text, status text, invited_by_me boolean, expir
 The body is 20261205000000:280–335 with these changes:
 - `name := public.toneturn_public_name(other)` (no `display_name`);
 - `me_today` and `them_today` stay **practised today** (`toneturn_practised_on`). They drive the status line and the nudge;
-- **once per partner, before the walk** (round 1 minor 7): `their_today := (now() at time zone their_tz)::date`; `select s.cur, greatest(s.alive_through, s.pending_through) into my_cur, my_thr from public.toneturn_shown_streak(me) s` (the same for `other` into `th_cur`, `th_thr`); `my_ws := public.toneturn_own_week_start(me, today)`, `th_ws := public.toneturn_own_week_start(other, their_today)`;
-- **`kept_today := tog_today or (public.toneturn_alive_on(me, today, my_tz, today, my_cur, my_thr, my_ws) and public.toneturn_alive_on(other, their_today, their_tz, their_today, th_cur, th_thr, th_ws))`**;
-- the walk starts at `case when kept_today then today else today - 1 end` and continues while `toneturn_duet_days` holds the day, or both `toneturn_alive_on(me, v_day, my_tz, today, my_cur, my_thr, my_ws)` and `toneturn_alive_on(other, v_day, their_tz, their_today, th_cur, th_thr, th_ws)`. The same date label is used for both partners, as today. A current-week day that the partner has not practised yet is alive while their week can still meet its target (§2.5 clause 4), so the count never dips mid-week;
-- `since`, `best` (= greatest(stored best, n); the view never writes `best`), `expired` and the 1 000-day bound are unchanged.
+- **once per partner, before the walk:** `their_today := (now() at time zone their_tz)::date`; `select s.run_from, s.alive_through, s.pending_through into my_rf, my_at, my_pt from public.toneturn_shown_streak(me) s` (the same for `other` into `th_rf`, `th_at`, `th_pt`);
+- **`kept_today := tog_today or (me_today and them_today)`**: today counts only when both practised (or a together session finished today);
+- **the walk** (§2.5's principle): `v_day := case when kept_today then today else today - 1 end`; loop while `v_day >= since and steps < 1000`:
+  - `ms := toneturn_day_state(me, v_day, my_tz, today, my_rf, my_at, my_pt)`, `ts := toneturn_day_state(other, v_day, their_tz, their_today, th_rf, th_at, th_pt)`;
+  - if a `toneturn_duet_days` row holds `v_day`: count it;
+  - else if `ms = 'broken' or ts = 'broken'`: exit;
+  - else if `ms = 'pending' or ts = 'pending'`: skip (no count);
+  - else (both alive): count it;
+  - `v_day := v_day - 1`.
+
+  The same date label is used for both partners, as today;
+- `streak` = the count n; `best` = greatest(stored best, n) (the view never writes `best`); `since`, `expired` and the 1 000-step bound are unchanged.
 
 **`toneturn_duet(p_friend, p_action)`**: unchanged (20261122:229). The `repaired` column of `toneturn_duets` stays unread (D13).
 
-**Meaning (C6).** A duet day counts when both partners' own streaks are alive. So a rest day in weekly mode, a freeze, a repair or a fermata keeps the duet, and the duet breaks only when one partner's own streak breaks. Label: "{n} days kept together" (§5.1); hidden at 0 (§5.1). **`kept_today`** means "today already counts" (round 2 minor 12): DuetsStrip shows the state "Kept today" / "נשמר היום" when it is true, and otherwise the existing practised lines (both / you / them / none), which still read `me_today` / `them_today`. In weekly mode `kept_today` can be true before anyone practises (§2.5, "Today before practice"). Milestone cards and a "Duets" badge family are retired (§8).
+**Meaning (C6).** A duet day counts when both partners' own streaks are alive on it. A rest day in weekly mode, a freeze, a repair or a fermata keeps the duet; an open-week day that can still be skipped is pending and neither counts nor breaks; the duet breaks only at a day on which one partner's own streak broke. Label: "{n} days kept together" (§5.1); hidden at 0. **`kept_today`** = "both practised today": DuetsStrip shows "Kept today" / "נשמר היום" when it is true, and otherwise the existing practised lines (both / you / them / none), which read `me_today` / `them_today`. Milestone cards and a "Duets" badge family are retired (§8).
 
 ### 3.7 Nudges
 
@@ -724,7 +796,7 @@ alter table public.toneturn_room_players add constraint toneturn_room_players_ni
 | The room kinds, the claim table and `toneturn_bingo_claim`, the `room_state.claims` key | **to build** in S1 (below) |
 | The Online room screen's **Bingo branch** (`src/ui/Online.tsx`: kind picker entries, BingoHost for the host, BingoCard for players, claims through `toneturn_bingo_claim`) | **to build** |
 | The Class tab's "Start Ear Bingo" (opens a `host_screen` room) | **to build** |
-| The result-row writer **`bingoResult(room, card, calls, startedAt)`** (new, in `src/engine/bingo.ts`; called from the Online Bingo branch when the card ends, through `recordCompletion`) | **to build**; listed in TV's writer registry (`tv-result-writers-listed`) under that name |
+| The row builder **`bingoResult(room, card, calls, startedAt)`** (new, pure, in `src/engine/bingo.ts`) and its **call site** in the Online room screen's Bingo branch, `store.recordCompletion(bingoResult(…))` when the card ends | **to build**. TV's writer registry (`tv-result-writers-listed`) lists the **call site** (the Online Bingo branch); `tv-kind-parity-sql` and `tv-duration-buckets-match` run over the builder `bingoResult` (round 3 minor 8) |
 
 ```sql
 alter table public.toneturn_rooms drop constraint if exists toneturn_rooms_kind_check;
@@ -992,16 +1064,16 @@ Every step runs first as a dry run (`begin; … rollback;`), with a census befor
 
 **Versions only grow** (round 1 B2). The live database has no `supabase_migrations.schema_migrations` table, so file order is the only replay order. Every planned migration therefore sorts **after the highest live version, `20261230000000`**, in this spec's order. Taken versions: `20261220000000` (`toneturn_lesson_id_prefixes`), `20261221000000` (`toneturn_league_names`), `20261230000000` (`toneturn_league_unknown_age`), all live. A planned version that another migration takes first moves up, keeping the order, and this table changes with it (guard `social-migration-versions-grow`).
 
-**Hotfix lane** (round 2 minor 10). An out-of-order fix that must ship before the next planned migration takes **the highest version present in supabase/migrations plus one second** (today `20261230000001`; after S0 ships, `20270101000001`), never a wall-clock stamp from `supabase migration new`. Hotfix versions therefore stay below the next unshipped planned version (planned versions sit on whole days, `…000000`), and at most 86 399 hotfixes fit between two planned days. A hotfix never takes a version above the last planned version (`20270106000000`) while any planned migration is unshipped. The guard enforces both.
+**Unplanned lane** (rounds 2–3 minor 10, 9). Any migration not in this table, a hotfix or **another spec's unplanned migration** (TV phases after 0, DA, LEVEL-TEST, TEACHER-CLASS 1b, and so on), takes **the highest version present in supabase/migrations plus one second** (today `20261230000001`; after S0 ships, `20270101000001`), never a wall-clock stamp from `supabase migration new`. **Files added in one commit take distinct, increasing seconds.** While any planned version is unshipped, an unplanned version stays below the next unshipped planned version (planned versions sit on whole days, `…000000`, so 86 399 fit between two). **Once every planned version is present, that upper bound lapses** and only "greater than everything present" remains. The guard enforces all of it.
 
 | Order | Version and name | Owner | Contents | Depends on |
 |---|---|---|---|---|
 | — | `20261221000000_toneturn_league_names.sql` | live | league, daily-board and game-board names (§2.4) | — |
 | — | `20261230000000_toneturn_league_unknown_age.sql` | live | the league treats an unknown birth year as young. S1 replaces the league body with §3.2 (built on this one) | — |
 | 1 | `20261231000000_toneturn_progress_model.sql` | PM | PM §10.2 steps 1–6. **Renamed** from PM's colliding `20261220000000_toneturn_progress_model.sql`. **Step 7 leaves PM:** `toneturn_friends` and `toneturn_room_state` → S1; `toneturn_my_classes` → TV phase 0 (which already nulls rating). Its step 4 league change may land here first; if so it **must start from the live 20261230 body** (nickname, unknown age, `p` join), changing only the new-player branch, so no privacy regression opens between the two deploys (round 2 minor 5). S1's final body includes it | live |
-| 2 | `20270101000000_toneturn_social_v2_helpers.sql` | SOCIAL (**S0**) | `share_stats` and `pins` columns; the backfill `update toneturn_profiles set share_stats = settings ->> 'shareStats' where share_stats is null and settings ->> 'shareStats' in ('levels', 'activity', 'nothing')` (round 2 minor 4; the young cap applies on read); `toneturn_share_level`, `toneturn_set_share`, `toneturn_pins_ok`, `toneturn_set_pins`, `toneturn_own_week_start`, `toneturn_week_xp_own`. No dependencies, so TV phase 0 can call `toneturn_week_xp_own` | 1 |
+| 2 | `20270101000000_toneturn_social_v2_helpers.sql` | SOCIAL (**S0**) | `share_stats` and `pins` columns; the backfill `update toneturn_profiles set share_stats = settings ->> 'shareStats' where share_stats is null and settings ->> 'shareStats' in ('levels', 'activity', 'nothing')` (round 2 minor 4; the young cap applies on read); the column privileges of §2.6; `toneturn_share_level`, `toneturn_my_share`, `toneturn_set_share`, `toneturn_pins_ok`, `toneturn_set_pins`, `toneturn_own_week_start`, `toneturn_week_xp_own`. No dependencies, so TV phase 0 can call `toneturn_week_xp_own` | 1 |
 | 3 | `20270102000000_toneturn_teacher_view_0.sql` | TV | TV phase 0, **minus** the objects owned here: it does not touch `toneturn_friends`, `toneturn_practised_on`, `toneturn_class_board`, `toneturn_class_settings` or `toneturn_quest_view`, and **does not drop** the 3-argument `toneturn_week_measure` (S1 drops it after moving its last callers). It creates `toneturn_shown_streak` (with `pending_through`) and the `'days'` metric (§9.2) | 2 |
-| 4 | `20270103000000_toneturn_social_v2.sql` | SOCIAL (**S1**) | §2.5 (`toneturn_streak_cover`, `toneturn_report_streak_cover`, `alive_on`), §3.1 friends, §3.2 league, §3.4 feed (census → delete → CHECKs → functions), §3.5 practised_on, §3.6 duets, §3.7 nudges, §3.8 rooms (names, the legacy `room_create` drop, CHECKs, Bingo claims), §3.9 board, class settings and hide-me, §3.10 quest, §3.11 duel names; then `drop function public.toneturn_week_measure(uuid, date, text)` | 3 |
+| 4 | `20270103000000_toneturn_social_v2.sql` | SOCIAL (**S1**) | §2.5 (`toneturn_streak_cover`, `toneturn_report_streak_cover`, `toneturn_day_state`; the fresh-start server delete gains `toneturn_streak_cover`), §3.1 friends, §3.2 league, §3.4 feed (census → delete → CHECKs → functions), §3.5 practised_on, §3.6 duets, §3.7 nudges, §3.8 rooms (names, the legacy `room_create` drop, CHECKs, Bingo claims), §3.9 board, class settings and hide-me, §3.10 quest, §3.11 duel names; then `drop function public.toneturn_week_measure(uuid, date, text)` | 3 |
 | 5 | `20270104000000_toneturn_badges.sql` | BADGES | `toneturn_badge_facts`, `toneturn_dedication_done`, the league trigger and backfills. **Without** its `toneturn_friends` block (BADGES §2.3; `since` is in S1) | 4 (for S01's `since`; the rest is independent) |
 | 6 | `20270105000000_toneturn_social_v2_narrow.sql` | SOCIAL (**S3**) | drop and create `toneturn_friends` without `lessons_done`, `last_active`, `rating`, `rating_provisional`; `toneturn_room_state` without the rating keys. After the client stops reading them (§4) | 4, client release |
 | 7 | `20270106000000_toneturn_progress_model_phase7.sql` | PM | PM §10.2 step 8 (drop the rating columns and `toneturn_report_rating`). After S1 and S3, no live function reads `p.rating`: the live 20261230 league body is replaced by S1 | 6 |
@@ -1036,17 +1108,19 @@ Files: `tests/socialContract.test.ts` (client and static) and `tests/sql/socialC
 | `social-room-kinds-offered` | every room kind offered in Online.tsx (including `jazz`) and the three `bingo-*` kinds pass `toneturn_rooms_kind_check` (round 1 B3) |
 | `social-room-no-rating` | `room_state.players[*].rating` is null; after S3 the key is absent |
 | `social-feed-check` | valid and invalid payloads per kind: `rank` rejected; `level` with `area`, level 0, 9 or "mf", or voice 8 rejected; `phrase` with `grade` rejected; a badge P01 tier 2 rejected; `unit`, `best` and `duet` rejected; **for every kind, a `{}` payload, a `null` payload and an array payload (`[]`, `[1]`) return false (never NULL, never an error) and are refused by both the CHECK and the post** (rounds 1–2 M1, minor 6); a 1 001-character payload is still refused by the kept size check |
-| `social-feed-share-post` | at `levels`: `level`, `standard`, `phrase` and a K `badge` post; a P `badge`, `streak` and `quest` raise. At `nothing`: every post raises. A young player's `toneturn_set_share('activity')` raises, and a stored `'activity'` reads as `'levels'` |
+| `social-feed-share-post` | at `levels`: `level`, `standard`, `phrase` and a K `badge` post; a P `badge`, `streak` and `quest` raise. At `nothing`: every post raises. A young player's `toneturn_set_share('activity')` returns and stores `'levels'`, and a stored `'activity'` reads as `'levels'` |
 | `social-feed-share-read` | a poster lowers to `levels`: their effort rows disappear for friends and stay for themselves; at `nothing`, every row disappears; a hidden row cannot be cheered |
 | `social-feed-young` | a young player cannot post, read or cheer |
 | `social-practised-on-kinds` | false for a reward-only, self-only (`log-*`), test-only or freeze-only day; true for a game day, a `piece-*` `log:piece` day, a `dev.practised` day, a legacy `practised` day and a daily-challenge day |
-| `social-alive-on` | **end to end through `toneturn_shown_streak`** (snapshot rows with `dev[id].streak` entries, not hand-fed inputs; round 2 M1): `freeze` and `repair` (`toneturn_streak_days`), `rest` and `fermata` (`toneturn_streak_cover`) → alive; a current-week day ≤ `greatest(aliveThrough, pendingThrough)` and ≤ today with `cur > 0` → alive, also when today > `aliveThrough + 1` (A-SOC-TV-1); a future day → not; the same day after the week fails (`cur = 0`) → not; `toneturn_streak` gives the same value before and after a `rest` row is added (round 1 M2); a malformed date (`2026-13-45`) in a `report_streak_cover` batch is skipped and the rest stored |
-| `social-duet-weekly-rest` | the name is the nickname; a `together` day counts; and these cases (round 2 M1–M3): |
-| — **Monday/Tuesday/Thursday** | a 3× partner practises Monday and Tuesday (report Tuesday: `pendingThrough` = Saturday); viewed Thursday before practice, Wednesday and Thursday are alive and the count does not dip; they practise Thursday, the target is met, and `rest` rows arrive for Wednesday, Friday, Saturday and Sunday |
-| — **stale partner** | a 6× partner practises Monday and goes silent (report Monday: `pendingThrough` = Tuesday): Tuesday alive, Wednesday not, so the duet stops at Tuesday; `best` never exceeds the true run |
-| — **week boundary** | a 3× partner meets the target on Friday (rows for Saturday and Sunday written then), skips Saturday and Sunday, and does not open the app on Monday: viewed Monday, Saturday and Sunday are alive and the count holds |
-| — **daily mode** | no `pendingThrough` is ever reported; today is not alive before practice; `kept_today` is false at midnight |
-| — **week fails** | the 3× partner of the first case never practises again: after the week closes, `cur` = 0 and the duet ends at the last alive day |
+| `social-day-state` | **end to end through `toneturn_shown_streak`** (snapshot rows with `dev[id].streak` entries, not hand-fed inputs; round 2 M1): `freeze` and `repair` (`toneturn_streak_days`), `rest` and `fermata` (`toneturn_streak_cover`) → alive; `run_from ≤ d ≤ alive_through` → alive; `alive_through < d ≤ pending_through`, d ≤ today → pending, also when today > `aliveThrough + 1` (A-SOC-TV-1); a day before `run_from` with no practice or row → broken; a future day → never pending; `cur = 0` → no report dates, so only durable data counts; ties between devices resolve by `cur`, then `at`, then device id; `toneturn_streak` gives the same value before and after a `rest` row is added (round 1 M2); a malformed date (`2026-13-45`) in a `report_streak_cover` batch is skipped and the rest stored |
+| `social-duet-weekly-rest` | the walk follows §2.5's principle (alive counts, pending skips, broken stops; `best` counts alive days only); the name is the nickname; a `together` day counts; and these cases (rounds 2–3): |
+| — **Monday/Tuesday/Thursday** | a 3× partner practises Monday and Tuesday (report Tuesday: `pendingThrough` = Saturday); viewed Thursday before practice, Wednesday is pending and the count (Tuesday, Monday, …) does not dip; they practise Thursday, the target is met, `rest` rows arrive for Wednesday, Friday, Saturday and Sunday, and Wednesday now counts |
+| — **stale partner** | a 6× partner practises Monday and goes silent (report Monday: `pendingThrough` = Tuesday): Tuesday pending, Wednesday broken, so viewed later the walk stops at Wednesday; `best` never exceeds the alive days |
+| — **week boundary** | a 3× partner meets the target on Friday (rows for Saturday and Sunday; `pendingThrough` = next Thursday), then stays silent: viewed **Monday**, **Tuesday** and **Thursday** of the new week the count holds (new-week days pending, Saturday and Sunday alive); viewed **Friday** it still holds (the walk starts at Thursday, pending); viewed **Saturday** the walk starts at Friday, which is broken, so the count is 0 (round 3 M2) |
+| — **daily freeze** | a daily partner with a held freeze reports Saturday (`aliveThrough` = Sunday), skips Sunday, and does not open the app on Monday: viewed Monday, Sunday is alive (in the reported run) and the count holds; today (Monday) does not count until both practise |
+| — **daily mode** | no `pendingThrough` is ever reported; `kept_today` is false until both practised, freeze or not (round 3 minor 4) |
+| — **week fails** | the first case's partner never practises again: after their week closes, `cur` = 0, the unpractised days of that week have no row, and the walk stops at the first of them |
+| `social-duet-break-restart` | (round 3 M1) a daily partner practises Monday, misses Tuesday (no freeze), practises Wednesday (`runFrom` = Wednesday): viewed Thursday, Tuesday is broken, the count is 1 (Wednesday) and the walk stops at Tuesday. Weekly variant: a 6× partner skips Monday and Tuesday (the week is lost) and practises Wednesday to Sunday: the walk never crosses into the lost week's missed days |
 | `social-nudge-messages` | `practise` and `duet` are accepted; `miss` and `beat` are rejected; `duet` without an active duet is rejected; one per day |
 | `social-board-order` | a student with 4 days and 30 minutes ranks above one with 2 days and 120 minutes; equal days → more clean ranks first |
 | `social-board-window` | a member sees ±2 positions and no position numbers; at the bottom, 2 above plus themself; the teacher sees every row |
@@ -1057,6 +1131,9 @@ Files: `tests/socialContract.test.ts` (client and static) and `tests/sql/socialC
 | `social-bingo-room` | the `bingo-*` kinds with rounds 16–24 are accepted; rounds 25 are rejected; `toneturn_bingo_claim` stores a 16-mark claim untruncated, rejects cell 16, rejects a second claim by the same player, accepts a claim after the call closed, never changes `answered` or closes a round; `room_answer` on a Bingo room is a no-op; `room_state.claims` lists claims in order |
 | `social-bingo-result-ear` | `resultKind('bingo-ABCD-1', 'ear-bingo') = 'ear'` on client and SQL; the row gives minutes, a practice day and XP, and ticks no Path step |
 | `social-pins` | ≤ 3; the shape is enforced by the CHECK; a non-array or non-object pin returns false, never an error; effort pins (P, S02, every F including F20 / F21) hidden under `levels` |
+| `social-profile-columns` | see §2.6: the client upsert passes; direct writes of `birth_year` and `photo_held` are refused; `set_profile` keeps an older-age `birth_year` (round 3 minor 11) |
+| `social-share-reader` | `toneturn_my_share()` returns the effective value; `toneturn_set_share('activity')` for a young player returns `'levels'` and stores `'levels'`, with no error (round 3 minor 5) |
+| `social-cover-retry-and-wipe` | a failed `report_streak_cover` call is re-sent at the next sync until acknowledged; the fresh-start server delete leaves no `toneturn_streak_cover` row (round 3 minors 6, 7) |
 | `social-profile-upsert-after-s0` | dry run after S0, **as `authenticated`** (`set local role authenticated` with the JWT claim of a fixture user): the client's `pushSettings` statement, `insert into toneturn_profiles (id, settings) values (…) on conflict (id) do update set settings = excluded.settings`, succeeds on the own row; a direct update writing bad `pins` is refused by the CHECK (round 2 B1) |
 | `social-friend-card` | render: course level, pins and duet count; no per-area ranking across friends; no `xp_30` reads |
 | `social-league-move-host` | static: no `LeagueMove` export and no `mini-confetti` or `Toni` in Compete.tsx; render: a move up shows through `UnlockHost`, one card per session; a move down shows no card |
@@ -1064,7 +1141,7 @@ Files: `tests/socialContract.test.ts` (client and static) and `tests/sql/socialC
 | `social-no-emoji` | `/[\p{Extended_Pictographic}\u{FE0F}]/u` with an explicit allow-list (U+2669–U+266F music signs, U+2713 check, U+2190–U+21FF arrows) (round 1 minor 10) over the strings of Friends, Compare, Community, Duets, Compete, Online, CourseLevels, BingoCard, BingoHost, engine/bingo.ts, the Settings share control (SettingsScreen.tsx), socialRound, cloud/community, cloud/social, `supabase/functions/**` and this spec's §5 keys in every locale (round 2 minor 11) |
 | `social-push-copy` | `classPush.ts` `KIND.topic` = Topic stage / שלב בנושא; the G2 word scan covers `supabase/functions/**` (PM §9 ask) |
 | `social-since-badge` | S01 reads `since` from `toneturn_friends`; the S1 body serves it only for friends |
-| `social-migration-versions-grow` | `tests/migrationVersions.test.ts`: every file in supabase/migrations has a unique 14-digit version; in git order of addition (`git log --diff-filter=A --format=%ct`), each new file's version is greater than every earlier file's; this spec's §6 planned versions are strictly increasing and all greater than the highest version present when the spec was written (`20261230000000`) (round 1 B2); **hotfix lane** (round 2 minor 10): a file whose version is not in the §6 plan must be greater than every earlier file and smaller than the next unshipped planned version, and its version must not look like a wall-clock stamp past that version |
+| `social-migration-versions-grow` | `tests/migrationVersions.test.ts`: every file in supabase/migrations has a unique 14-digit version; in git order of addition (`git log --diff-filter=A`, grouped by commit), each commit's files are greater than every earlier commit's; this spec's §6 planned versions are strictly increasing and all greater than the highest version present when the spec was written (`20261230000000`) (round 1 B2); **unplanned lane** (rounds 2–3): files are compared **commit by commit** (every file of a commit exceeds every file of earlier commits; files within one commit have distinct versions); a file not in the §6 plan must be smaller than the next unshipped planned version while one exists; once every planned version is present, only the commit-order rule applies |
 | `social-board-goal-sunday-week` | a class with `week_start = 0`: a goal set on Wednesday is keyed by that week's Sunday and shows on the board the same day; an old goal keyed by a UTC Monday still shows (round 1 M6); in the switch week, S1's re-key moves the UTC-Monday goal to `ws` and a goal set after S1 replaces it; `class_board` and `class_settings` both read `toneturn_class_week` (round 2 minor 7) |
 | `social-live-defs-match` | each §1 function's live definition equals the latest SOCIAL migration's text. **A migration later than S1 that redefines a §1 function must carry a `-- SPEC-SOCIAL v2.x §` header naming the section and version**, or the test fails |
 
@@ -1079,7 +1156,7 @@ Files: `tests/socialContract.test.ts` (client and static) and `tests/sql/socialC
 | §2 | "Show me on leaderboards and leagues" (it was not honoured by the league) | honoured: §2.4, §3.2 |
 | §2 | "Show when I'm online" | already dropped in v1 §8; stays dropped |
 | §3 | the flame-glyph status for today | Duets.tsx's text lines (§4.1) |
-| §3 | "A day counts when both practised"; freeze covers the duet through `practised_on` (it never did: `practised_on` has no freeze branch, 20261116:60) | C6, `toneturn_alive_on` (§2.5) |
+| §3 | "A day counts when both practised"; freeze covers the duet through `practised_on` (it never did: `practised_on` has no freeze branch, 20261116:60) | C6, `toneturn_day_state` (§2.5) |
 | §3 | repair with 400 gems | retired (D13) |
 | §3 | milestone celebrations for both; the "Duets" badge family | retired; not in BADGES' 70 |
 | §3 | the evening duet line ending in a flame glyph | not built; any duet line in a push has no emoji |
@@ -1109,12 +1186,14 @@ Files: `tests/socialContract.test.ts` (client and static) and `tests/sql/socialC
 
 ### 9.1 To SPEC-PROGRESS-MODEL
 
-#### 9.1a New in v2.2, against PM v12 (420ffe70) → v13
+#### 9.1a New in v2.2 and v2.3, against PM v12 (420ffe70) → v13
 
 | Id | PM section | Amendment |
 |---|---|---|
 | **A-SOC-PM-1** | §10.2 step 4 | If PM's migration (`20261231000000`) applies the league change before SOCIAL S1, it **starts from the live 20261230 body** (nickname via `toneturn_public_name`, unknown birth year and young as "Player", the `p` join kept) and changes only the new-player branch to `t := 1` (round 2 minor 5) |
 | **A-SOC-PM-2** | §10.2 step 6b | The `level` clause is written into **the same constraint name, `toneturn_activity_kind_check`**, which SOCIAL S1 drops and recreates with the final kind list and `toneturn_activity_payload_shape`. No separately named activity constraint, so no stale CHECK admitting level 0 survives S1 (round 2 minor 5) |
+
+| **A-SOC-PM-3** (v2.3) | §10.2 step 2b (`toneturn_set_profile`) | `birth_year` is accepted only when the stored year is null or the new year is **later** (younger): `birth_year = case when birth_year is null or p_birth_year > birth_year then coalesce(p_birth_year, birth_year) else birth_year end`. Together with SOCIAL §2.6's column privileges, no player can age up out of young mode (round 3 minor 11) |
 
 #### 9.1b From v2.1, against PM v11 → v12 (applied in v12; kept for the record)
 
@@ -1135,14 +1214,24 @@ Files: `tests/socialContract.test.ts` (client and static) and `tests/sql/socialC
 
 ### 9.2 To SPEC-TEACHER-VIEW
 
-#### 9.2a New in v2.2, against TV v32 (f2ba6b37) → v33
+#### 9.2a New in v2.3, against TV v32.1 → v33
 
 | Id | TV section | Amendment |
 |---|---|---|
-| **A-SOC-TV-1** | §4.2 "Reported streak" (TV:1063), §4.2 bounds row "Reported streak" (TV:1358), §4.3 `toneturn_shown_streak` row (TV:1464) | **Entry validity:** a device's latest entry qualifies while the student's today ≤ **`greatest(aliveThrough, pendingThrough) + 1`** (was `aliveThrough + 1`). **Re-push:** the device re-pushes `dev[me].streak` whenever **`(cur, aliveThrough, pendingThrough)`** changes. `toneturn_shown_streak` applies the same validity and returns `pending_through` from the chosen entry. Fixture `tv-reported-streak-expires` gains the mid-week case (3×, practised Monday and Tuesday, read on Thursday: the entry still qualifies) (round 2 M1) |
-| **A-SOC-TV-2** | §4.2 "Reported streak" (`pendingThrough` definition) | **`pendingThrough` = the last day that can still be skipped** (SOCIAL §2.5): at report day r in week [ws, we] with target t, `done` = practised days in [ws, r], `need` = max(0, t − done), `first` = r if r is unpractised else r + 1, `slack` = (days in [first, we]) − need; `pendingThrough` = first + slack − 1 clamped to we, **absent when slack < 1 and always absent in daily mode (t = 7)**. It replaces v32's "the last day of the current week while that week can still meet its target" (round 2 M2) |
+| **A-SOC-TV-1 (revised)** | §4.2 "Reported streak", §4.3 `toneturn_shown_streak` | Validity unchanged (today ≤ `greatest(aliveThrough, pendingThrough) + 1`). **Choice is deterministic** (round 3 minor 3): among qualifying entries, the highest `cur`, then the latest `at`, then the greater device id; **every returned date comes from that one entry**. The return type becomes `(cur int, alive_through date, pending_through date, run_from date)`; all dates are null when no entry qualifies or `cur` = 0 |
+| **A-SOC-TV-2 (revised)** | §4.2 "Reported streak", the `pendingThrough` definition | As v2.2 when `need` > 0. **When `need` = 0** (target met), `pendingThrough` = we + (L_next − n_next): the next week's opening slack, with t_next = `targetOn(we + 1)`, L_next = 7 or the stub's length, n_next = t_next or `stubSessions(t_next, L_next)`; absent when that slack < 1; **capped at the report day + 13**; never set in daily mode (round 3 M2; SOCIAL §2.5) |
+| **A-SOC-TV-4 (revised)** | §4.2.2 / the writer registry | The registry lists the **call site** `store.recordCompletion(bingoResult(…))` in the Online room screen's Bingo branch (to build); `bingoResult` (pure, `src/engine/bingo.ts`) is the row builder that `tv-kind-parity-sql` and `tv-duration-buckets-match` run over (round 3 minor 8) |
+| **A-SOC-TV-6** | §4.2 "Reported streak", §4.3 `toneturn_shown_streak` | `dev[id].streak` gains **`runFrom`**: the first day of the current run (the day after the last uncovered day), from the same `streakState` call; null when `cur` = 0. The device re-pushes when `(cur, aliveThrough, pendingThrough, runFrom)` changes. `toneturn_shown_streak` returns it as `run_from`. SOCIAL §2.5 treats a day before `run_from` that is neither practised nor covered as broken (round 3 M1) |
+| **A-SOC-TV-7** | §4.4 the `dev` unit row and `tv-projection-whitelist`; §4.2 bounds row "Reported streak" | The unit shape becomes **`streak {cur, best, aliveThrough, pendingThrough?, runFrom?, at}`**; the whitelist fixture asserts both new keys survive the merge and the projection (round 3 minor 1). **Bounds** (clamped on merge and in the bounds row): `0 ≤ cur ≤ best ≤ 3 650`; `aliveThrough ≤ row day + 21`; **`row day ≤ pendingThrough ≤ row day + 13`**; **`runFrom ≤ aliveThrough` and `runFrom ≤ row day`**; an out-of-bounds value is dropped (round 3 minor 2) |
+
+#### 9.2a′ New in v2.2, against TV v32 → v32.1 (applied in v32.1; rows revised by 9.2a are marked)
+
+| Id | TV section | Amendment |
+|---|---|---|
+| **A-SOC-TV-1** (*revised in 9.2a*) | §4.2 "Reported streak" (TV:1063), §4.2 bounds row "Reported streak" (TV:1358), §4.3 `toneturn_shown_streak` row (TV:1464) | **Entry validity:** a device's latest entry qualifies while the student's today ≤ **`greatest(aliveThrough, pendingThrough) + 1`** (was `aliveThrough + 1`). **Re-push:** the device re-pushes `dev[me].streak` whenever **`(cur, aliveThrough, pendingThrough)`** changes. `toneturn_shown_streak` applies the same validity and returns `pending_through` from the chosen entry. Fixture `tv-reported-streak-expires` gains the mid-week case (3×, practised Monday and Tuesday, read on Thursday: the entry still qualifies) (round 2 M1) |
+| **A-SOC-TV-2** (*revised in 9.2a*) | §4.2 "Reported streak" (`pendingThrough` definition) | **`pendingThrough` = the last day that can still be skipped** (SOCIAL §2.5): at report day r in week [ws, we] with target t, `done` = practised days in [ws, r], `need` = max(0, t − done), `first` = r if r is unpractised else r + 1, `slack` = (days in [first, we]) − need; `pendingThrough` = first + slack − 1 clamped to we, **absent when slack < 1 and always absent in daily mode (t = 7)**. It replaces v32's "the last day of the current week while that week can still meet its target" (round 2 M2) |
 | **A-SOC-TV-3** | §4.2 "Covered days by reason" (TV:1062) | The client reports **`rest` as soon as the week's target is met**, for every missed day of that week, past and remaining (up to the week end), instead of only after the week closes. `fermata` is unchanged. `toneturn_report_streak_cover` accepts `rest` days up to `current_date + 7` (round 2 M3) |
-| **A-SOC-TV-4** | §4.2.2 / the writer registry, and `tv-result-writers-listed` | The Ear Bingo row writer is **`bingoResult(room, card, calls, startedAt)`** in `src/engine/bingo.ts`, called from the Online room screen's Bingo branch (both to build, SOCIAL §3.8); it replaces "BingoCard's parent" (round 2 minor 9) |
+| **A-SOC-TV-4** (*revised in 9.2a*) | §4.2.2 / the writer registry, and `tv-result-writers-listed` | The Ear Bingo row writer is **`bingoResult(room, card, calls, startedAt)`** in `src/engine/bingo.ts`, called from the Online room screen's Bingo branch (both to build, SOCIAL §3.8); it replaces "BingoCard's parent" (round 2 minor 9) |
 | **A-SOC-TV-5** | §4.3 `toneturn_class_vocal` row | Unchanged in substance; noted because SOCIAL's `social-no-display-name` no longer allow-lists `toneturn_class_vocal`, so phase 0's move to `toneturn_student_name` is now guarded (round 2 minor 1) |
 
 #### 9.2b From v2.1, against TV v31.1 → v32 (applied in v32; kept for the record; rows superseded by 9.2a are marked)
@@ -1168,7 +1257,7 @@ Files: `tests/socialContract.test.ts` (client and static) and `tests/sql/socialC
 
 ### 9.3 To SPEC-BADGES
 
-#### 9.3a New in v2.2, against BADGES v13.3 → v13.4
+#### 9.3a New in v2.2, against BADGES v13.3 → v13.4 (applied in v13.4)
 
 | Id | BADGES section | Amendment |
 |---|---|---|

@@ -1,6 +1,6 @@
-# Relay: SPEC-LEVEL-TEST v2.6 / SPEC-PLACEMENT v3.7 → SPEC-PROGRESS-MODEL (pending)
+# Relay: SPEC-LEVEL-TEST v2.7 / SPEC-PLACEMENT v3.8 → SPEC-PROGRESS-MODEL (pending)
 
-These pointer lines should go into PM. SPEC-LEVEL-TEST and SPEC-PLACEMENT §9 are the canonical homes; PM points to them and does not copy them. Updated for review rounds 1–6 (docs/REVIEW-LEVEL-TEST-round1.md … -round6.md) and SPEC-TEACHER-VIEW v32 (a teacher-set placed start).
+These pointer lines should go into PM. SPEC-LEVEL-TEST and SPEC-PLACEMENT §9 are the canonical homes; PM points to them and does not copy them. Updated for review rounds 1–7 (docs/REVIEW-LEVEL-TEST-round1.md … -round6.md) and SPEC-TEACHER-VIEW v32 (a teacher-set placed start).
 
 ## What syncs
 - Three things leave a device: result rows, the settings blob (merged on pull by `mergeCloudSettings`), and SM §4.8's `ax:` rows, which have a stale-write guard.
@@ -9,7 +9,7 @@ These pointer lines should go into PM. SPEC-LEVEL-TEST and SPEC-PLACEMENT §9 ar
 | State | Carrier |
 |---|---|
 | `placedTier` | `ax:<course>:store` |
-| `drillStart` | `ax:all:starts` (per-family outcomes; round 5) |
+| `drillStart` | `ax:<inst>:starts:4:<k>` (per-family outcomes, sharded per instrument; rounds 5 and 7) |
 | the durable ✓ | `ax:all:ticked:8:<k>` |
 | mark days | `ax:all:marks:8:<k>` |
 | `courseStart.*.retestOfferAt` | settings blob, max-merged |
@@ -19,7 +19,7 @@ The sharded rows put the shard count in the key, use FNV-1a 32-bit over the step
 
 ## Decisions (technical, made 2026-11-30)
 - **Voice test row.** The voice test writes one `test` row with lesson `technique-test` and session `test-voice-c-<ts>`, only when it had at least one take. This follows the owner's decision 6. TV §4.2 and BADGES D8 / B6 (d) need amendments A-LT-TV-1 and A-LT-B-1.
-- **Priors.** `migrated`, `self` and (TV v32) `teacher` records and the "well" self-report are priors; a teacher start never replaces a measured record. The first real test replaces a prior from any number of steps, including `gone` when nothing is proven. Evidence with no counted step (skipped sections, channel checks) never lowers or removes one. Only `test` / `n1l` records are measured facts.
+- **Priors.** `migrated`, `self` and (TV v32) `teacher` records and the "well" self-report are priors; a teacher start never replaces a measured record and is ignored wherever a `test`, `n1l` or `gone` record exists. The first real test replaces a prior from any number of steps, including `gone` when nothing is proven. Evidence with no counted step (skipped sections, channel checks) never lowers or removes one. Only `test` / `n1l` records are measured facts.
 - **What counts.**
   - Only measured steps count, decided per step, with areas read through `LEVEL_HOME`.
   - A section that proved nothing for an area does not enter the median. An area is 0 only when nothing was proven and its easiest measured step sits at `areaFirstTier` and was a plain miss everywhere.
@@ -31,9 +31,9 @@ The sharded rows put the shard count in the key, use FNV-1a 32-bit over the step
 - **Test placement rule.** SPEC-LEVEL-TEST §4 replaces SM §8.4's "Placement per axis" (A-LT-SM-2).
 - **Placed steps.**
   - A placed step stays placed until the normal rules give near, closed or ✓, or a placed-step quick check passes. A miss never makes it worse.
-  - **Round 5:** a path-step session writes the session id `step-<mode>-<stepId>-<ts36>` (TV amendment A-LT-TV-3).
+  - A path-step session opened through `openGenerated` (topic, `lesson:` and check steps) writes the session id `step-<mode>-<stepEnc>-<ts36>`, with the step id's `:` written as `.` (TV v32.1 §4.2.0, canonical; A-LT-TV-3). No colon, so `sessionOf` (path.ts:985) still counts sessions.
   - **Round 6:** an own answer (an item of a row of that step) is used only to end a Placed state and for the `pquick` pass. The rating rules keep reading sub-skill evidence as today; a placed topic step ends only when they give ✓ and it has an own answer.
-  - The Ear quick-check ✓ is any `pquick` row (a quick check opened while placed) whose 3 question items (not the `:timing` / `:mem` sub-items) are first-try right, read from synced rows. A failed check may be retried.
+  - The Ear quick-check ✓ is any `pquick` row (a quick check opened while placed) whose question items (not the `:timing` / `:mem` sub-items) number exactly the row's `total`, at least 2, all first-try right, read from synced rows. The check is built fitted to the range and topped up to 3 questions from the same step; with fewer than 2 fitting, none is offered. A failed check may be retried.
   - App.tsx:2017's order: practice, then placed (`pquick`, always a fresh session), then probe, then quick.
   - Ear placed marks come only from passed set items, and lower only from ≥ 2 answers.
   - The mark day is the first placement and gates no rule.
@@ -42,7 +42,8 @@ The sharded rows put the shard count in the key, use FNV-1a 32-bit over the step
   - It is written by the session-end handler from the pre-result progress, never in render, and the build's first start seeds it.
   - Frozen units keep ticked steps; in projected units a ticked step reads as done.
 - **`drillStart` sync (round 5).**
-  - `ax:all:starts` holds a per-family base plus outcomes (`max` / `set`, with time), folded in time order. The merge is order-free.
+  - The starts rows `ax:<inst>:starts:4:<k>` hold a per-family base plus outcomes (tuples, base-36 seconds) (`max` / `set`, with time), folded in time order. The merge is order-free.
+  - A family the test did not place gets no start; a finished test (`testsDone[course]`) stops the coach's placement probe for it.
   - The settings-blob path is dropped. Every read goes through `drillStartOf(p)`; "no start yet" = an empty result; a grep guard forbids direct `settings.drillStart` reads.
   - Compaction keeps one `set` plus a falling run of `max` ops per family; "Use the test's" writes `set` only when the result is really lower.
   - Traced: 7 → 4, a stale push, then 5 gives 5; an unmeasured family keeps 9; an offline re-test of 6 after an accepted lower gives 6.
@@ -72,19 +73,19 @@ The sharded rows put the shard count in the key, use FNV-1a 32-bit over the step
 - **§2.8, "Not level-ups":** add "a change of `placedTier`, including a lower re-test (SPEC-LEVEL-TEST §5.1)".
 - **§3.1, Placement:** "The Ear level test sets `placedTier`: the highest Ear tier whose anchor rating ≤ the area's set rating, for areas with a placing skill only, and no record below every anchor (SPEC-PLACEMENT §9.1); seeded by §3A.4 (SPEC-PLACEMENT §9.2)."
 - **§3A.4, last line:** "**The Ear level test** starts each area's anchor skill one rung below its seeded t's anchor rating (`placementPriors`; SPEC-PLACEMENT §9.2)."
-- **§3A.8, new first bullet:** "**Level-test rules:** SPEC-LEVEL-TEST (instruments, voice) and SPEC-PLACEMENT §9 (Ear) are canonical: start point, `placedTier`, `drillStart` outcomes (`ax:all:starts`), re-tests (2-tier gap, once per 30 days, `testsAt` / `lastTestXpAt` from rows), Placed steps and the `step-<mode>-<stepId>-<ts36>` session id, the durable ✓ (`ax:all:ticked:8:<k>`), what a test writes."
+- **§3A.8, new first bullet:** "**Level-test rules:** SPEC-LEVEL-TEST (instruments, voice) and SPEC-PLACEMENT §9 (Ear) are canonical: start point, `placedTier`, `drillStart` outcomes (`ax:<inst>:starts:4:<k>`), re-tests (2-tier gap, once per 30 days, `testsAt` / `lastTestXpAt` from rows), Placed steps and the `step-<mode>-<stepEnc>-<ts36>` session id, the durable ✓ (`ax:all:ticked:8:<k>`), what a test writes."
 - **§3A.8, voice bullet:** "VoiceLevelTest writes one `test` row at `onDone` when it had takes, and no `recordVocal` (SPEC-LEVEL-TEST §7; TV amendment A-LT-TV-1)".
 - **§5.1, replace the order sentence** in the `stepLadder` bullet (today: "… (3) the Ear quick-check ✓ (the first quick check after the step's mark day, 3 of 3); (4) **placed**; …") with:
   > **Order** (SPEC-LEVEL-TEST §6.2):
   > 1. closed;
   > 2. ✓ kept: a step in `everTicked`, read from `ax:all:ticked:8:<k>` by step id in every path, keeps its ✓, with "refresh" beside it on a slide or gap;
-  > 3. the Ear quick-check ✓: any `pquick` session of the step, meaning a quick check opened while it was placed, whose 3 question items are first-try right, read from synced rows;
+  > 3. the Ear quick-check ✓: any `pquick` session of the step, meaning a quick check opened while it was placed, whose question items number the row's `total` (≥ 2, normally 3) and are all first-try right, read from synced rows;
   > 4. **placed**;
   > 5. the normal rules.
 - **§5.1, replace the `placed` bullet** (PM:916 at review round 5; today the "**placed** (position 4 above)" bullet) with: "**placed** (position 4 above): a step in `PathFacts.placedBy` while its normal state is below near (ladder), or, on a topic step, until the rating rules give ✓ **and** the step has an own answer; and no `pquick` pass.
   - It is hollow, with the line "Placed · play / sing / answer to confirm" and, on topic steps, the action "Quick check" (opened as `pquick`, App.tsx:2017).
   - It is skipped by `nextStep` and `nextForBlock`, is not closed for the seal, and gives no XP.
-  - A miss or a failed check never makes it worse. Ladder placed steps derive from `ax:all:starts` (SPEC-LEVEL-TEST §6.1–6.2)."
+  - A miss or a failed check never makes it worse. Ladder placed steps derive from the starts rows (SPEC-LEVEL-TEST §6.1–6.2)."
 - **§5.2 / §5.3:**
   - "Frozen-unit rebuilds (the drift rebuild, the demote rebuild, P14) keep closed and ticked steps in their units. In projected units a ticked step reads as done."
   - "A Placed step is not closed. A step in `everTicked` counts as ✓. Persisted seals stay."
@@ -92,7 +93,7 @@ The sharded rows put the shard count in the key, use FNV-1a 32-bit over the step
 - **§6.16:** "<AxisName> · Placed: Level 3"; Level 0 reads "Placed: First steps"; a gated unplaced area reads "Not placed yet". **Cite SPEC-LEVEL-TEST §4.6 and SPEC-PLACEMENT §9.1, not SM §8.4.** PM:1162 cited SPEC-LEVEL-TEST §4.5 for the placed copy; it should cite §4.6 (§4.5 is the record and its merge).
 - **§10.1:**
   - Step 1: **replace** PM:1862's clause "`drillStartAt` and `drillStartPending` start empty, and `mergeCloudSettings` gains field mergers for `drillStart` / `drillStartAt` (last writer wins, pending outcomes replayed) …" (the v2.4 settings-blob design) with:
-    - "`settings.drillStart` moves to `ax:all:starts` as the families' base (max across devices), and every reader reads `drillStartOf(p)` (SPEC-LEVEL-TEST §5.2, §12 step 1); `mergeCloudSettings` gains only the `courseStart.*.retestOfferAt` max merger;
+    - "`settings.drillStart` moves to the starts rows `ax:<inst>:starts:4:<k>` as the families' base (max across devices), and every reader reads `drillStartOf(p)` (SPEC-LEVEL-TEST §5.2, §12 step 1); `mergeCloudSettings` gains only the `courseStart.*.retestOfferAt` max merger;
     - the `placedTier` seed is a prior with `into`, from starts > 1 of families with a rung of their own (§12 step 2);
     - the `ax:all:marks:8:<k>` and `ax:all:ticked:8:<k>` rows are seeded at the build's first start (§12 step 3)".
   - Step 1: "A correction lowers `placedTier` only (N1L with `base`, or a lower re-test from ≥ 2 measured steps; a prior from any number)".
