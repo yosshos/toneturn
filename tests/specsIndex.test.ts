@@ -12,7 +12,6 @@ const STATUSES = ['canonical', 'partly superseded', 'superseded', 'historical'] 
 // librarian pass left their bodies alone. Remove a name from this list as soon as that spec gets its line;
 // the test below fails if a listed spec already has one, so the list can only shrink.
 const STATUS_LINE_PENDING = new Set([
-  'SPEC-PROGRESS-MODEL.md',
   'SPEC-TEACHER-VIEW.md',
   'SPEC-BADGES.md',
   'SPEC-DAILY-ALLOCATION.md',
