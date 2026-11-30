@@ -1,8 +1,8 @@
-# Find my level 3.0 — a range, fast (spec addendum, 2026-11-07; v3.11, 2026-11-30)
+# Find my level 3.0 — a range, fast (spec addendum, 2026-11-07; v3.12, 2026-11-30)
 
 Doc status: canonical — Ear level test (Find my level): search, Ear placedTier and seeding, re-tests, Placed Ear steps (2026-11-30)
 
-**Status.** v3.11 (review round 10, docs/REVIEW-LEVEL-TEST-round10.md, with the coordinator's decisions; SPEC-TEACHER-VIEW v32.3 §4.2.0 adopted; v3.10 is the round-9 text, v3.9 the round-8 text, v3.8 the round-7 text, v3.7 the round-6 text, v3.6 `44a2ce1c`, v3.5 `5539de2d`, v3.4 `e877dcb6`, v3.3 `b5be8b86`, v3.2 `79191163`, v3.1 `a120b06c`). **This spec is the canonical home of the Ear level test (Find my level) rules**: the search (§3),
+**Status.** v3.12 (review round 11, docs/REVIEW-LEVEL-TEST-round11.md, was CLEAN; this is its minor-note pass, with no structural change; v3.11 answered round 10 with the coordinator's decisions; SPEC-TEACHER-VIEW v32.3 §4.2.0 adopted; v3.10 is the round-9 text, v3.9 the round-8 text, v3.8 the round-7 text, v3.7 the round-6 text, v3.6 `44a2ce1c`, v3.5 `5539de2d`, v3.4 `e877dcb6`, v3.3 `b5be8b86`, v3.2 `79191163`, v3.1 `a120b06c`). **This spec is the canonical home of the Ear level test (Find my level) rules**: the search (§3),
 the internal rating hand-off (§5), and, since v3.1, the Ear `placedTier`, the seeding, re-tests, the path's "Placed"
 steps, what the test writes and the migration (§9). The instrument and voice tests are canonical in SPEC-LEVEL-TEST.
 Shared mechanics are pointed to, not copied: SPEC-TEACHER-VIEW §4.2 (the `test` kind, `testSessionId('ear', true)`,
@@ -23,6 +23,7 @@ Shared mechanics are pointed to, not copied: SPEC-TEACHER-VIEW §4.2 (the `test`
 | **3.9 (2026-11-30)** | Round 8 and TV v32.2: `stepOf` class `[a-z0-9.~-]`; the ✓ set is keyed by `tickKey` (unit-scoped ids course-qualified, SPEC-LEVEL-TEST §6.3) (M1); the placed step's action is "Quick check", or "Practise" when none can be built, decided at render (m2, m3); the "3 question items" wording fixed (m12). |
 | **3.10 (2026-11-30)** | Round 9: unit scope is structural (any `u<n>` segment: `check:`, `review:`, `game:u<n>:`, practice `~u<n>p<k>`), SPEC-LEVEL-TEST §6.3 (M1); the quick-check seed is the step id plus its `pquick` count, and with no voice range only non-sung questions are offered (m2, m3, via SPEC-LEVEL-TEST §6.2). |
 | **3.11 (2026-11-30)** | Round 10: save keys built from the tick key, so an Ear checkpoint or practice save never resumes in another course (M1, SPEC-LEVEL-TEST §6.2); `pquickCount` is a rebuilt count over all synced rows (m2); §9.6 step 3 says the ticked rows are seeded at the first start (m4). |
+| **3.12 (2026-11-30)** | Round 11 (CLEAN) minor pass, through SPEC-LEVEL-TEST v2.11: legacy unit-scoped saves skipped by a standing filter; the ✓ written by a post-render effect plus an active-course session-end write; nothing structural here. |
 
 Product owner, 2026-11-07 (translated): *"Find my level has become very long — we have many areas and
 sub-areas. Make the step from level to level in each sub-area of the test grow bigger and bigger as you climb,
