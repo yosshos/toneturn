@@ -1,4 +1,4 @@
-# Relay: SPEC-LEVEL-TEST v2.8 / SPEC-PLACEMENT v3.9 → SPEC-PROGRESS-MODEL (v2.7 lines applied in PM v12.1; the v2.8 / v3.9 changes — `tickKey`, the `~` class and stepSession-only scope, the render-time Quick check / Practise label, `tested` for the coach — pending)
+# Relay: SPEC-LEVEL-TEST v2.8 / SPEC-PLACEMENT v3.9 → SPEC-PROGRESS-MODEL (applied in PM v12.2, including the v2.8 / v3.9 changes)
 
 These pointer lines should go into PM. SPEC-LEVEL-TEST and SPEC-PLACEMENT §9 are the canonical homes; PM points to them and does not copy them. Updated for review rounds 1–8 (docs/REVIEW-LEVEL-TEST-round1.md … -round8.md) and SPEC-TEACHER-VIEW v32 (a teacher-set placed start).
 
