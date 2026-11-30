@@ -232,7 +232,11 @@ describe('wired into the ladder of every key (piano, guitar, bass)', () => {
         }
       }
     const cells = keyMatrix(families('piano'), 6, {}, { jazz: true });
-    for (const r of ['k-sharm-43', 'k-sharm-45', 'k-sharm-47', 'k-cadlib-23', 'k-tpair-1', 'k-modes-3']) expect(cells.filter((c) => c.group === 'major' && c.rung === r)).toHaveLength(12);
+    for (const r of ['k-sharm-43', 'k-sharm-45', 'k-sharm-47', 'k-tpair-1', 'k-modes-3']) expect(cells.filter((c) => c.group === 'major' && c.rung === r)).toHaveLength(12);
+    // a cadence voicing (k-cadlib-23) is open in every key (above) but the matrix offers it only after the harmony
+    // flow's step before it (0.150.4, keyIndex rungReady): not to a fresh player
+    for (let root = 0; root < 12; root++) expect(openKeyRungs(families('piano'), root, 'major', 6, { jazz: true }).built.some((b) => b.rung.id === 'k-cadlib-23')).toBe(true);
+    expect(cells.filter((c) => c.rung === 'k-cadlib-23')).toHaveLength(0);
   }, 180000);
 });
 

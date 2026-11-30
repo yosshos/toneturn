@@ -7,7 +7,7 @@
 import type { FamilyDef, LevelDef } from './generate';
 import type { ItemState } from './types';
 import { itemTargetBpm, specDrills } from './plan';
-import { jazzFirst, openKeyRungs, rungIdOf, type KeyMode, type LadderInst, type LadderRung } from './keyIndex';
+import { jazzFirst, openKeyRungs, rungIdOf, rungReady, type KeyMode, type LadderInst, type LadderRung, type PrereqMemo } from './keyIndex';
 import { coolingDown, itemStatus } from './itemStatus';
 import { PASS_SHARE } from './ladder';
 import { fsrsDue, fsrsInit, fsrsReview } from '../fsrs';
@@ -68,8 +68,10 @@ interface CellDrill {
   beats: number;
   startBpm: number;
   target: number;
+  /** The spec (option) of the level it comes from. */
+  spec: number;
 }
-const cellDrills = (level: LevelDef): CellDrill[] => level.specs.flatMap((_, k) => specDrills(level, k, 'fifths-up').map((d) => ({ itemId: d.itemId, beats: d.beats, startBpm: d.startBpm, target: itemTargetBpm(d) })));
+const cellDrills = (level: LevelDef): CellDrill[] => level.specs.flatMap((_, k) => specDrills(level, k, 'fifths-up').map((d) => ({ itemId: d.itemId, beats: d.beats, startBpm: d.startBpm, target: itemTargetBpm(d), spec: k })));
 
 /**
  * SPEC-DAILY-WORKOUT §2: after play, the estimate moves toward the player's own measured time (a moving average): a
@@ -109,7 +111,7 @@ function minutesOf(ds: CellDrill[], items: Record<string, ItemState>): number {
  * the guitar or the bass (phase 7: each its own ladder, all 12 keys). The later rungs stay in their rows: the Aeolian of
  * each major key (from its 6th degree, T1+), the modes from the root (T4+), melodic minor in the minor rows (T4+).
  */
-type CellShape = Omit<MatrixCell, 'need' | 'minutes'> & { drills: CellDrill[] };
+type CellShape = Omit<MatrixCell, 'need' | 'minutes'> & { drills: CellDrill[]; /** The ladder rung (not the warm-up): its prerequisites are checked per player. */ src?: LadderRung };
 /** The matrix's structure per tier / focus / groups: it does not depend on the player's items, so it is built once. */
 const shapeCache = new Map<string, CellShape[]>();
 
@@ -127,7 +129,7 @@ function matrixShape(fams: FamilyDef[], tier: number, opts: { jazz?: boolean; gr
       const { warm, built } = openKeyRungs(fams, root, group, tier, opts);
       const cell = (level: LevelDef, rung: string, block: MatrixCell['block'], i: number, mode?: KeyMode): CellShape => ({ root, group, rung, block, i, level, ...(mode ? { mode } : {}), drills: cellDrills(level) });
       if (warm) out.push(cell(warm, warm.id.replace(`key-${root}-`, ''), 'W', -1));
-      for (const b of built.filter((x) => !x.warm)) out.push({ ...cell(b.lvl, rungIdOf(b.rung), b.rung.block, b.i, b.rung.mode), ...(b.rung.style ? { style: b.rung.style } : {}), ...(b.rung.tier ? { tier: b.rung.tier } : {}) });
+      for (const b of built.filter((x) => !x.warm)) out.push({ ...cell(b.lvl, rungIdOf(b.rung), b.rung.block, b.i, b.rung.mode), src: b.rung,...(b.rung.style ? { style: b.rung.style } : {}), ...(b.rung.tier ? { tier: b.rung.tier } : {}) });
     }
   if (shapeCache.size >= 8) shapeCache.clear();
   shapeCache.set(key, out);
@@ -168,7 +170,24 @@ const today = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1)
 
 export function keyMatrix(fams: FamilyDef[], tier: number, items: Record<string, ItemState>, opts: { jazz?: boolean; groups?: MatrixGroup[]; /** The local day for the cooldowns (default today). */ day?: string; /** The player's lick pool (vocab.lickPool): block G, language in the key. */ licks?: Lick[]; /** The instrument's ladder (phase 7: guitar and bass; default the piano). */ instrument?: LadderInst; /** SPEC-STYLE-FOCUS: the course's focus — block H's tiers. */ focus?: StyleFocus } = {}): MatrixCell[] {
   const day = opts.day ?? today();
-  return matrixShape(fams, tier, opts).map(({ drills, ...c }) => ({ ...c, need: needOf(drills, items, day), minutes: minutesOf(drills, items) }));
+  const inst = opts.instrument ?? 'piano';
+  const memo: PrereqMemo = new Map();
+  return matrixShape(fams, tier, opts).flatMap(({ drills: ds0, src, ...c0 }) => {
+    // the key session's prerequisites (keyIndex rungReady): a cadence rung waits for the step before it in the harmony
+    // flow (plain ii–V–I first), Harris / HS options for their scales — not offered until then
+    let c = c0;
+    let drills = ds0;
+    if (src) {
+      const lvl = rungReady(fams, c0.root, c0.group, inst, { rung: src, lvl: c0.level }, items, memo);
+      if (!lvl) return [];
+      if (lvl !== c0.level) {
+        const keep = new Set(lvl.specs.map((sp) => c0.level.specs.indexOf(sp)));
+        c = { ...c0, level: lvl };
+        drills = ds0.filter((d) => keep.has(d.spec)).map((d) => ({ ...d, spec: lvl.specs.indexOf(c0.level.specs[d.spec]) }));
+      }
+    }
+    return [{ ...c, need: needOf(drills, items, day), minutes: minutesOf(drills, items) }];
+  });
 }
 
 /** A cell's identity across days and builds: group, key and rung. */

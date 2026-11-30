@@ -39,7 +39,13 @@ describe('§12 the focus sheet', () => {
     playCell(cKey[0], items);
     let cells = keyMatrix(fams, 2, items, { day: DAY });
     expect(focusSheet(cells, DAY).keys.find((k) => k.root === 7 && k.group === 'major')!.state).toBe('working');
-    for (const c of cKey) closeCell(c, items);
+    // closing a step of the harmony flow opens the next one (0.150.4: the matrix keeps the key session's prerequisites),
+    // so close until no new cell opens
+    for (let n = 0; n < 8; n++) {
+      const open = keyMatrix(fams, 2, items, { day: DAY }).filter((c) => c.group === 'major' && c.root === 7 && c.need.s < 2);
+      if (!open.length) break;
+      for (const c of open) closeCell(c, items);
+    }
     cells = keyMatrix(fams, 2, items, { day: DAY });
     const g = cells.filter((c) => c.group === 'major' && c.root === 7);
     expect(cellsState(g, '2026-11-21')).toBe('closed');

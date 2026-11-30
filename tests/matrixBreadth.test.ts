@@ -34,7 +34,9 @@ describe('ids kept', () => {
     const cells = keyMatrix(fams, 3, {});
     const own = cells.filter((c) => !c.mode);
     // the cell keys of phase 2 (group:root:rung) are all there, untagged
-    for (const k of ['major:0:scales-3', 'major:0:k-sharm-3', 'major:7:k-keylick-1', 'minor:9:k-sharm-4', 'minor:9:scales-5', 'major:2:cadences-2']) expect(own.map(cellKey)).toContain(k);
+    for (const k of ['major:0:scales-3', 'major:0:k-sharm-3', 'major:7:k-keylick-1', 'minor:9:k-sharm-4', 'minor:9:scales-5']) expect(own.map(cellKey)).toContain(k);
+    // cadences-2 keeps its id too; the matrix offers it once I–IV–V–I or the plain ii–V–I is closed (0.150.4)
+    expect(openKeyRungs(fams, 2, 'major', 3).built.some((b) => rungIdOf(b.rung) === 'cadences-2')).toBe(true);
     // the own rows' rung ids are exactly the ladder's (tagless) — the later ones carry a tag
     // (block R's hear-and-continue rung is tagged too: the same level heard first, its own items — SPEC-EAR-AND-READING §3.1)
     for (const c of cells) expect(!!c.mode || c.rung.startsWith('hc:')).toBe(c.rung.includes(':'));
