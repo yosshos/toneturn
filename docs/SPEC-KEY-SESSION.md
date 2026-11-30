@@ -1,4 +1,5 @@
 # The key session: a full plan per key (draft for the owner, 2026-11-22)
+Doc status: partly superseded — §2–§3 climb rules → SPEC-KEY-SESSION-2 and SPEC-CLIMB-SYNC; the key content (§1–§1c, §4) stands (2026-11-30)
 
 Owner, 2026-11-22: practice by key must be a real workout. That means:
 - the scale, then 3rds, triads and 4-note chords along the whole scale, and beyond;

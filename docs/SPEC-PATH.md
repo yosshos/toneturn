@@ -1,4 +1,5 @@
 # The learning path — an adaptive spiral (spec addendum AF, part of 0.38)
+Doc status: superseded — by SPEC-PROGRESS-MODEL §5 (the Path as a level ladder) and SPEC-DAILY-ALLOCATION §3.6; history only (2026-11-30)
 
 Product owner, 2026-11-07: *"Under Your path I still get the same path as the first time I opened the app,
 although I took the level test. The questionnaire should set the order of topics; maybe every unit covers all the

@@ -1,4 +1,5 @@
 # Stats, trends, achievements and compare (spec addendum AG, part of 0.38)
+Doc status: partly superseded — §1, §2 (best ever, level change ▲▼), §3, §4, §5 metal tiers, §6 tier colours, §9 ranks (Bronze → Diamond, Master), review items S1, S4, S8, S10, S13–S16, S18, S20, S21 → SPEC-PROGRESS-MODEL §1, §6.1–§6.3, §6.18 and SPEC-BADGES (§4 records strip); only the frame picker and S2, S3, S5, S6, S9, S11, S12, S17, S19, S22 survive (2026-11-30)
 
 Product owner, 2026-11-07: *"In Trends I should be able to choose the time frame. For personal achievements,
 stats and compare — take from chess.com everything relevant to us and build it in the app's theme."*

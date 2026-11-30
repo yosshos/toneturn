@@ -1,4 +1,5 @@
 # Ninth Sense — סעיפי אפיון חדשים (5.11.2026)
+Doc status: historical — Ninth Sense era addendum (5.11.2026); leagues by level → SPEC-PROGRESS-MODEL §4 and SPEC-SOCIAL (2026-11-30)
 
 גרסה עברית של מה שנוסף ל־`docs/SPEC.md`: בדיקת פערים, P טכניקה קולית, Q סאונדים, R משחק קבוצתי, S רעיונות נוספים.
 

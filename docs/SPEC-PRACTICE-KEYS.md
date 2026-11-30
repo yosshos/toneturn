@@ -1,4 +1,5 @@
 # Practice by topic and by key: one taxonomy, two views (draft, 2026-11-21)
+Doc status: canonical — T-tiers are internal ids, never shown (SPEC-PROGRESS-MODEL §2.5) (2026-11-30)
 
 Owner, 2026-11-21:
 - The split we agreed must work both ways.

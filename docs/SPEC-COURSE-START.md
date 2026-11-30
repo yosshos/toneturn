@@ -1,4 +1,5 @@
 # How a course starts (SPEC-COURSE-START, draft for the owner, 2026-11-11)
+Doc status: partly superseded — "Returning players" ear-level reuse → SPEC-PROGRESS-MODEL §3A.4 (P11); bronze "First session" badge (Implemented, second pass) → SPEC-BADGES; the explicit level test → SPEC-LEVEL-TEST, SPEC-PLACEMENT; Jazz course → SPEC-JAZZ-FOLD (2026-11-30)
 
 **Problem.** Opening a course today offers "Find my level" first: a test before any music. For a newcomer it is
 intimidating; for an experienced player it is a cold exam; and in the instrument courses it opened the ear test (fixed

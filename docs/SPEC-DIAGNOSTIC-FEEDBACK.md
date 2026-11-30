@@ -1,4 +1,5 @@
 # Diagnostic feedback: say what was played, point to what was asked (v12.4, 2026-11-29)
+Doc status: canonical — owns diagnostic feedback (what was played vs what was asked) (2026-11-30)
 
 **Status.** **v12.4 (2026-11-29).** It adds the owner's exact-match fast path (§5.5, Phase 1b′). Review round 15 was **CLEAN** (docs/REVIEW-DIAGNOSTIC-round15.md), and its 6 minor notes are folded in. **HEAD: `redesign-v2` 061d9acc.** §5.5 and every v12.x row cite that HEAD. Older file:line citations elsewhere date from the reviews that checked them (§1 is pre-Phase 0, the rest f8ea1770). They name their symbol, and `src/ui/Drills.tsx` has since moved by about 150–280 lines with Phase 1a, so a builder locates them by name. The body through v11.1 was CLEAN in review round 11. No code is written.
 

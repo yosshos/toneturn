@@ -1,4 +1,5 @@
 # SPEC-COURSES — separate courses instead of one mixed path
+Doc status: partly superseded — "Shared vs per course" rank (pp–ff) and placement → SPEC-PROGRESS-MODEL §2.3; "Level placement" G(grade) → SPEC-PROGRESS-MODEL §5.0, SPEC-PLACEMENT, SPEC-LEVEL-TEST; Jazz and Bagrut courses → SPEC-JAZZ-FOLD and the Ear exam mode; the course split stands (2026-11-30)
 
 Approved by the owner on 2026-11-09. Design: the "Courses" row on the design canvas, with a phone switcher, a wide sidebar switcher and the structure board.
 

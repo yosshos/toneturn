@@ -1,4 +1,5 @@
 # Today tab (0.41) — the home screen becomes "Today"
+Doc status: historical — the 0.41 Today tab; §2 order, §3 "area tiles (rank + bar)" and the XP-level player strip → SPEC-PROGRESS-MODEL §6.7 (Today level line pending, ZOOMOUT-PLAN decision 10); the workout card → SPEC-DAILY-ALLOCATION §10 (2026-11-30)
 
 Owner, 2026-11-07, after a play test: the home screen is cluttered, needs constant scrolling, shows Find my level
 twice, lists topics that are below the player's level (they belong in the path, as ✓), a list of exercises of unclear

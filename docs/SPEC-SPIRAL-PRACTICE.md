@@ -1,4 +1,5 @@
 # Spiral practice: a key from several angles, measured cold (v6, 2026-11-27)
+Doc status: partly superseded — §22 pointer pins SPEC-HOLISTIC-2 v14 (now v20); "Rank comes from …" (§3, §22) → SPEC-HOLISTIC-2 §1.7 and SPEC-PROGRESS-MODEL §2.2 (2026-11-30)
 
 Owner request, 2026-11-27: today the technique coach is linear. One scale climbs RH → LH → hands together → octaves →
 tempo to the target, and only then do forms, arpeggios and licks come. Instead, a session should visit one key's material

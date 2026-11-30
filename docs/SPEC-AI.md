@@ -1,4 +1,5 @@
 # SPEC-AI (English notes)
+Doc status: canonical — English notes beside SPEC-AI.he; "level in that key" means Stage (SPEC-PROGRESS-MODEL §6.17) (2026-11-30)
 
 The main AI spec is docs/SPEC-AI.he.md (the coach, the player profile, "Explain more", hints). This file holds
 English-language sections added later.

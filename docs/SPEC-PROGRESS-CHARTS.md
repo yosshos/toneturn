@@ -1,4 +1,5 @@
 # Progress over time: charts for the player, the student, the teacher and the class (draft for the owner, 2026-11-22)
+Doc status: partly superseded — §1 snapshot tempo / level semantics, §2 player charts, §5 weekly sentence, §7 PlaceSpark → SPEC-PROGRESS-MODEL §6.3 (chart measures pending, ZOOMOUT-PLAN decision 10); "almost" → PM §5.1; the path / tech / improv split → SPEC-DAILY-ALLOCATION; §4 teacher kit per SPEC-TEACHER-VIEW (2026-11-30)
 
 **What the owner asked (2026-11-22):** graphic views of the pace of progress in every area, for the player on their own, the student, the teacher and the class. For example, colourful charts showing progress over time in every parameter. "It will give a lot of feedback to anyone who practises regularly."
 

@@ -1,4 +1,5 @@
 # אפיון: קורס האוזן — תוכן, מדידה, הערכה, הסתגלות ופידבק (גרסה 2, 2026-11-27)
+Doc status: partly superseded — amended by SPEC-PROGRESS-MODEL §13 A-EI-1…4: §4 grade ("כיתה") copy → PM §2.4; the fifth star (§9) → PM §5.1; §4.5 round length → PM §3.3; the Ear level itself → PM §3 (2026-11-30)
 
 > **המטרה:** קורס אוזן ותיאוריה שמוביל בתחום, גם בפדגוגיה וגם במדידה.
 >

@@ -1,4 +1,5 @@
 # אפיון: התראות כיתה (מורה, תלמיד, הורה)
+Doc status: canonical — approved and adopted by SPEC-TEACHER-VIEW; the header's "before owner decisions" is stale; the push word "Topic level" becomes "Topic stage" (ZOOMOUT-PLAN decision 4) (2026-11-30)
 
 **גרסה:** v2, 2026-11-26. אחרי סבב ביקורת בלתי תלויה אחד (§10), לפני החלטות הבעלים.
 **מקור:** הערת הבעלים אחרי בדיקת שיעורי בית: "ציפיתי לקבל פוש כשהגיעה מטלה חדשה מהמורה, ולא קיבלתי". הבעלים ביקש התראה על משימה חדשה, על ציון, ולמורה כשתלמיד הגיש, ואפיון מסודר מול אפליקציות מקבילות.

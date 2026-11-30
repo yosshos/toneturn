@@ -1,4 +1,5 @@
 # SPEC — Learn a piece: the adaptive piece coach (owner 2026-11-08)
+Doc status: canonical — no conflicts found by the 2026-11-30 audits (2026-11-30)
 
 A teacher (or a player) brings a piece; the app breaks it into chunks, sets the tempo, listens, and raises the tempo /
 adds chunks as the playing gets accurate — the way a good teacher would run the practice. Nobody combines all of this

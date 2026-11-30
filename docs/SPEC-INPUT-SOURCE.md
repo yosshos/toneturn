@@ -1,4 +1,5 @@
 # SPEC-INPUT-SOURCE: which input a take listens to, and how the player knows (v1, 2026-11-28)
+Doc status: canonical — no conflicts found by the 2026-11-30 audits (2026-11-30)
 
 ## 0. Why
 On 2026-11-28 the owner's D-major calibration session was graded by microphone: the USB cable was out, the app fell back to the mic without a word, and each take heard about 8 of 29 notes per hand. Meanwhile Settings said "MIDI on", because that label shows the setting, not the connection.

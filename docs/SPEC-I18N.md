@@ -1,4 +1,5 @@
 # SPEC-I18N: ten screen languages
+Doc status: canonical — the translator glossary it binds (i18n/GLOSSARY.md) must follow SPEC-PROGRESS-MODEL D8 and §9.9 G9 for level words (2026-11-30)
 
 **Owner decision (2026-11-22):** English, Hebrew, Spanish, Portuguese (Brazil), French, German, Italian, Japanese,
 Korean and Chinese (Simplified). On-device voice for en, es, pt, fr, it, ja and zh. Each new language is beta until a

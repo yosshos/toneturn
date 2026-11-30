@@ -1,4 +1,5 @@
 # Technique at the instrument — drills and playing skills (spec addendum AI, draft for review)
+Doc status: partly superseded — §14 technique rank and badges → SPEC-PROGRESS-MODEL §2.2 and SPEC-BADGES; §14 path game step `drills` → SPEC-DAILY-ALLOCATION §3.6; pp–ff (§4 K3) is Touch only (PM §8.9) (2026-11-30)
 
 Product owner, 2026-11-07: *"So far we have theory, understanding, hearing and reading — but nothing that improves
 technique on the player's instrument. Drills, on the map (or a separate map for instrument progress), with

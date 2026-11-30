@@ -1,4 +1,5 @@
 # Course sections (approved by the owner 2026-11-19)
+Doc status: superseded — by SPEC-SKILL-MAP v7 axes (courseSections.ts → axes.ts, SPEC-PROGRESS-MODEL §8.1) (2026-11-30)
 
 One list of sections per course drives: the radar axes, the skill map, the Find-my-level sections (one test section per area, plus a "measure this area" button that opens the course's own test for that area only) and the workout's area blocks.
 

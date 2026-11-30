@@ -1,4 +1,5 @@
 # אפיון: סביבת המורה והקשר בין תלמידים בכיתה
+Doc status: partly superseded — §1.1–§1.2 inventory is historical; §3 principle 2 → SPEC-TEACHER-VIEW §10; teacher sets a student's level (§4) → a placed start only (ZOOMOUT-PLAN M8); §6.1 row 9 class board → SPEC-TEACHER-VIEW §4.3; header "before owner decisions" is stale (approved, §11) (2026-11-30)
 
 **גרסה:** v2, 2026-11-26. אחרי סבב ביקורת בלתי תלוי אחד (§10), לפני החלטות הבעלים (§11).
 **מקור:** בקשת הבעלים (2026-11-26): "לאפיין את הסביבה של המורה, והקשר בין תלמידים בכיתה, לפי מחקר שתעשה מה שאתה חושב שמקובל ויתרום".

@@ -1,4 +1,5 @@
 # The Practice page, reorganised (draft for the owner, 2026-11-22)
+Doc status: canonical — the "Advanced" tab is allowed (SPEC-PROGRESS-MODEL §9.2); Perform tab fold pending (ZOOMOUT-PLAN M2) (2026-11-30)
 
 **What the owner asked:** the Practice page and its menu have become crowded and confusing. Repertoire and Charts & lead sheets should be one place, with all the repertoire inside it and importing a lead sheet as one option. Games is clearly separate. Improvise could perhaps also be reached from outside, but basically everything belongs inside Practice. Everything else is to be specified from scratch.
 

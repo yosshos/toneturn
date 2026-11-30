@@ -1,4 +1,5 @@
 # The key session, round 2: a ladder inside every exercise (2026-11-25)
+Doc status: partly superseded — §4 start point (new → T0, a bit → T2, well → T4) and the probe → SPEC-LEVEL-TEST §3.1 (ZOOMOUT-PLAN decision 7, M4); D3 step rule ("Owner 2026-11-26") → SPEC-CLIMB-SYNC §1; the ladder (§1–§3, §5–§9) stands (2026-11-30)
 
 **The owner's test (2026-11-25):** piano, MIDI keyboard, key of the week C major, fresh profile. What happened:
 - The scale started at ♩60 in quarters and jumped straight to ♩66 in eighths.

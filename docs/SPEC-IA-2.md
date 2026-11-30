@@ -1,4 +1,5 @@
 # Navigation and Practice, second pass (0.55, owner 2026-11-09)
+Doc status: canonical — navigation; the Practice page layout continues in SPEC-PRACTICE-IA-3 (2026-11-30)
 
 ## Owner's notes
 

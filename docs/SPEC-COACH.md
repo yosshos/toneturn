@@ -1,4 +1,5 @@
 # Practice coach: continuous, climbing, hands-free (0.110)
+Doc status: superseded — by SPEC-COACH-2, then SPEC-KEY-SESSION-2 and SPEC-CLIMB-SYNC (2026-11-30)
 
 Owner, 2026-11-21, after trying piano technique → scales:
 

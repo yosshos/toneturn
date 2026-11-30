@@ -1,4 +1,5 @@
 # Today's workout — suggested, then yours (spec addendum AH, part of 0.38)
+Doc status: superseded — by SPEC-PRACTICE-SESSION, then SPEC-DAILY-ALLOCATION (§3; §9.5 for templates and edited runs) (2026-11-30)
 
 Product owner, 2026-11-07: *"The daily workout should be more dynamic. Suggest a default structure from the
 player's first preferences, but let them edit today's total time and how much of it goes to each topic. Also

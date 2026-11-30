@@ -1,4 +1,5 @@
 # SPEC-PHRASE-STUDIO — "Encore / הדרן": keep a phrase, make it yours in 12 keys
+Doc status: partly superseded — built (its "Nothing here is built" header is stale); ranks pp → ff, grade words and promotion bonuses (§8.4–§8.5, §9, §10.1, §10.5, §10.9, §18 v1) → SPEC-PROGRESS-MODEL §2, §4, §6.17; badges → SPEC-BADGES (2026-11-30)
 
 Status: proposal for the owner, 2026-11-16 (branch `redesign-v2`, 0.98). Nothing here is built.
 Screens: `docs/phrase-studio-preview/index.html` (full-screen slideshow, phone + wide side by side, he RTL, light/dark).

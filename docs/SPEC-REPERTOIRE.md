@@ -1,4 +1,5 @@
 # Repertoire (0.70, built 2026-11-11)
+Doc status: partly superseded — the rankBadges.ts specials (Connections) → SPEC-BADGES (F13, R01, R02); repertoire progress → SPEC-SKILL-MAP §7 (2026-11-30)
 
 Owner concept (2026-11-10): the niche is sophisticated music. Simple songs are the on-ramp, shown as the first step on a visible road to standards. This file describes what was built.
 

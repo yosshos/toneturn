@@ -1,4 +1,5 @@
 # SPEC — The role of the path (2026-11-14)
+Doc status: partly superseded — §2, §4, §8 (stars 4–5, 5★ mastered, gold ring, checkpoint raises the rank, bonus XP / badge) → SPEC-PROGRESS-MODEL §5 and §13 A-PR, SPEC-DAILY-ALLOCATION §3.6; §1 stands; read §3 and §5 with DA §3.6 (2026-11-30)
 
 Approved by the owner on 2026-11-14, including both decisions in §6.
 

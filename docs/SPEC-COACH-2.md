@@ -1,4 +1,5 @@
 # Practice coach 2: adaptive technique by level, by key or by topic (draft, 2026-11-21)
+Doc status: partly superseded — §1, §3, §4 → SPEC-KEY-SESSION-2; §3 self-report start and quick level check → SPEC-LEVEL-TEST §3.1 (probe = warm-up only, ZOOMOUT-PLAN M4); tier names on cards (§6) → SPEC-PROGRESS-MODEL §2.5 (2026-11-30)
 
 Owner, 2026-11-21, after a coach session on scales: "I was bored." He declared intermediate/advanced at course
 start. The coach ran C major, one octave, right hand: free time, then ♩60 in quarters, then ♩66 in eighths, then key of G.

@@ -1,4 +1,5 @@
 # By ear and from the page: two channels in every course (draft for the owner, 2026-11-22)
+Doc status: partly superseded — §4 channel axes and extra level-test checks → SPEC-SKILL-MAP §5.3 and SPEC-LEVEL-TEST; §5 weak-channel XP → SPEC-PROGRESS-MODEL §3A.1 (novel takes only); lick "levels" = Stage; §1–§3 channels stand (2026-11-30)
 
 **What the owner said (2026-11-22):**
 - "My ear is excellent; learning a lick by ear is easy for me, but I am not very skilled at reading."

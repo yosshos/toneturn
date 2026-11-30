@@ -1,4 +1,5 @@
 # SPEC-REDESIGN — "v2" design language, everywhere
+Doc status: partly superseded — the "levels are dynamics pp–ff" motif (Language) → SPEC-PROGRESS-MODEL §2.5, §8.9; the rest of the v2 design language stands (2026-11-30)
 
 Approved by the owner on 2026-11-09 after a slide-by-slide review. The source of truth is the design canvas at https://claude.ai/artifact/S964kpkybEwXQYNeGXnatY (private to the owner). It opens on a Tour of every screen.
 

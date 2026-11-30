@@ -1,4 +1,5 @@
 # Style focus: one setting instead of six, every style open from the start (draft for the owner, 2026-11-22)
+Doc status: partly superseded — §4 workout weights → SPEC-DAILY-ALLOCATION §8; the rest stands (2026-11-30)
 
 **What the owner said (2026-11-22):** style focus is the direction, and every style is open from the start. A thorough specification.
 

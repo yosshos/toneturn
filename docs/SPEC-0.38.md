@@ -1,4 +1,5 @@
 # 0.38 — "Your instrument, your ears" (spec addendum AE)
+Doc status: historical — release addendum; its domains are now SPEC-SKILL-MAP v7 axes and topic "levels" 1–6 are Stages (SPEC-PROGRESS-MODEL §6.17); path and stats parts → SPEC-PATH, SPEC-STATS (both superseded) (2026-11-30)
 
 Source: the curriculum audit (`docs/CURRICULUM_GAPS.md`, 2026-11-07). The product owner approved everything in it
 **except A9** (rhythm syllables, hand signs) **and A10/A11** (world music outside the maqam world; instrument

@@ -1,4 +1,5 @@
 # SPEC 0.48 – 0.50 — Fill the content gaps (owner 2026-11-08)
+Doc status: historical — release plan for 0.48–0.50; the teacher "rank" view → SPEC-TEACHER-VIEW; Bagrut mocks → the Ear exam-prep mode (2026-11-30)
 
 Owner's order: **content gaps (every domain, every level) → paid content & payments control → last polish → marketing.**
 This spec covers the first part. Audit basis: `docs/CURRICULUM_GAPS.md` (2026-11-07) re-checked against the code on 2026-11-08

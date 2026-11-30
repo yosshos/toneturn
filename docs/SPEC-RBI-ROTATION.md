@@ -1,4 +1,5 @@
 # Rule-based improv: the scale per chord, rotated (draft for the owner, 2026-11-22)
+Doc status: canonical — no conflicts found by the 2026-11-30 audits (2026-11-30)
 
 Owner, 2026-11-22. Over every chord the player improvises with the notes of a scale set for that chord, with or without extra rules. The app changes the set scale from time to time to test command of more modes:
 - on V7, sometimes altered, Lydian dominant, Phrygian dominant, half-whole and so on;

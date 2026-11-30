@@ -1,4 +1,5 @@
 # SPEC-MY-SONG — "My song" in every course (built 2026-11-11)
+Doc status: partly superseded — dictation ratings from the learner's own songs (intro, §4) → SPEC-PROGRESS-MODEL §3A.1 (P12: own songs are never Ear evidence); Repertoire sources → SPEC-SKILL-MAP §7 (2026-11-30)
 
 Owner decisions (2026-11-11): (1) keep the player's recordings and their analysis on the device, with a small
 "My songs" list; (2) a similar feature in every course, each measured with that course's existing machinery;

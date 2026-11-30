@@ -1,4 +1,5 @@
 # Licks & vocabulary trainer · Transcription coach
+Doc status: partly superseded — §1 "Stars" 5-star lick scale → shared statuses plus "all 12 keys" (ZOOMOUT-PLAN M3; SPEC-PROGRESS-MODEL §5.1); §2 badge wiring → SPEC-BADGES (F12, D03, D08) (2026-11-30)
 
 *Built 2026-11-11 on 0.70.1. Items #1 and #2 of `docs/research/TECH_AND_FEATURE_IDEAS.md` (owner approved).*
 *Together they close the jazz loop the research describes: **hear → own → use → keep**. Only measured practice counts.*

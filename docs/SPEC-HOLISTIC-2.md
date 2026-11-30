@@ -1,4 +1,5 @@
 # Holistic round 2: one level, honest rewards, real music (v20, 2026-11-29)
+Doc status: partly superseded — amended by SPEC-PROGRESS-MODEL §13 A-H2-1…8: §1.10 course DYN and friend level → PM §2.3; T-scale names and "placed: T5" (§1.3, §1.6, §1.10) → "Placed: Level N"; §1.13 item-page Elo, §1.5 Momentum rating, §1.14 Ear Index and routing → PM §3A, §6.18; §1.15 migration → PM §10.1; Appendix D of SPEC-DAILY-ALLOCATION lists further H2 amendments (2026-11-30)
 
 This spec implements the two whole-app audits of 2026-11-27:
 - docs/AUDIT-HOLISTIC-MEASUREMENT.md (AM);

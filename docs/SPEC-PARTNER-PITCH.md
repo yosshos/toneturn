@@ -1,4 +1,5 @@
 # SPEC — Pitching ToneTurn to Open Studio (draft, 2026-11-15)
+Doc status: historical — a pitch proposal; it holds no product rules (2026-11-30)
 
 Status: a proposal for the owner, nothing built yet. The owner has no personal contact with Open Studio: one live session with Adam Maness, and course viewing.
 

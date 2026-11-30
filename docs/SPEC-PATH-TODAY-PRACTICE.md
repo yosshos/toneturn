@@ -1,4 +1,5 @@
 # Path, Today and Practice: how they connect, plus the teacher (owner, 2026-11-22)
+Doc status: partly superseded — the "almost" status (§2, §5.2) → SPEC-PROGRESS-MODEL §5.1; the time split → SPEC-DAILY-ALLOCATION §3; the teacher parts (§5) read with SPEC-TEACHER-VIEW (2026-11-30)
 
 **What the owner asked:**
 - **Before building:** finish the path's role and the teacher–student interface.

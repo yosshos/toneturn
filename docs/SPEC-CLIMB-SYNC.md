@@ -1,4 +1,5 @@
 # SPEC-CLIMB-SYNC: the smart climb and drill sync (owner 2026-11-26)
+Doc status: partly superseded — §2 `newLevel` copy "That's your level now" (a tempo, not a level) → SPEC-PROGRESS-MODEL §6.17 (D1); the climb rules (§1–§3, §8) stand (2026-11-30)
 
 The owner's words:
 

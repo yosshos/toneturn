@@ -1,4 +1,5 @@
 # Licks in improvisation: another door to the licks (draft for the owner, 2026-11-22)
+Doc status: canonical — its "Level" column means Stage (SPEC-PROGRESS-MODEL §6.17) (2026-11-30)
 
 **What the owner asked (2026-11-22):** another door into the licks, through improvisation. After I learn a lick and practise it, improvisation gives me a rule that asks for it, for example "use one of your licks once every 4 bars". Or I get a reward every time I use a lick I learned. Several doors to the same thing are fine, as long as the menu doesn't get crowded.
 

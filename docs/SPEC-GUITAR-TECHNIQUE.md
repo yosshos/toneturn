@@ -1,4 +1,5 @@
 # Technique at the guitar (and bass): drills and playing skills (spec addendum AI-G, draft for review)
+Doc status: partly superseded — §10 level test → SPEC-LEVEL-TEST §9; §11 path step and workout block → SPEC-DAILY-ALLOCATION §3.6; §12 "T4 / T7" badges → SPEC-BADGES; tier names on screen → SPEC-PROGRESS-MODEL §2.5 (2026-11-30)
 
 This extends `docs/SPEC-TECHNIQUE.md` (piano, spec AI) to guitar and bass. Same principles, same engine, same
 tempo ladder, same Technique map. The owner's answers in AI §13 apply here too, unless this spec says otherwise.

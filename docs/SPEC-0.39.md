@@ -1,4 +1,5 @@
 # 0.39 — Technique, ranks & badges, a faster level test (owner requests, 2026-11-07)
+Doc status: superseded — ranks per area and the generated badge catalogue → SPEC-PROGRESS-MODEL §1–§2 and SPEC-BADGES; the faster level test → SPEC-PLACEMENT, SPEC-LEVEL-TEST (2026-11-30)
 
 Detailed specs: `SPEC-TECHNIQUE.md` (piano drills), `SPEC-GUITAR-TECHNIQUE.md` (guitar / bass drills),
 `SPEC-STATS.md §9` (ranks, leaderboards, challenges, badges), `SPEC-PLACEMENT.md` (Find my level 3.0).

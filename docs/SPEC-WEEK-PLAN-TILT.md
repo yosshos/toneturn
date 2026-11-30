@@ -1,4 +1,5 @@
 # The teacher's weekly plan, the coach's suggestion on Today, the new player's window (owner, 2026-11-25)
+Doc status: partly superseded — §2 coach tilt ±5 / ±10 → SPEC-DAILY-ALLOCATION §8 (factor 1 ± 0.5); §1 teacher weekly plan and §3 read with SPEC-TEACHER-VIEW (2026-11-30)
 
 **Status:** approved by the owner 2026-11-25 ("specify well and build"). Builds on SPEC-PATH-TODAY-PRACTICE §5 (the
 teacher), SPEC-PRACTICE-SESSION (the daily session), BUILD-PLAN-2026-11 phase 8 (the coach's tilt, `aiTilt.ts`).

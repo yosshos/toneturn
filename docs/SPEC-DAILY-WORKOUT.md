@@ -1,4 +1,5 @@
 # Today's workout v2: the key × exercise matrix, the time window, language in the key (draft for the owner, 2026-11-22)
+Doc status: partly superseded — §4 window split and template / edited runs → SPEC-DAILY-ALLOCATION §3, §9 (§9.5); §1–§3 matrix and §6 stand (2026-11-30)
 
 This builds on docs/SPEC-WORKOUT.md: blocks of a target plus minutes, editable, presets. It also uses the key session (SPEC-KEY-SESSION) and rule-based improv with rotating scales (SPEC-RBI-ROTATION).
 

@@ -1,4 +1,5 @@
 # The daily practice session: time first, a smart split, a reward that builds the habit (draft for the owner, 2026-11-24)
+Doc status: partly superseded — §3 shares → SPEC-DAILY-ALLOCATION; §11.1 "Level: rating, rank, course dynamics", §11.4 rating gained and +100 rank promotion, §11.5 weak area from ratings, the "almost" status → SPEC-PROGRESS-MODEL §4 (`levelUpBonus`), §5.1; §11.3 stretch bands, §11.6–§11.7 stand (2026-11-30)
 
 **Owner (2026-11-24):**
 - The daily practice is the centre of the app. A player picks, in a very simple way, how long they have today for their instrument or for an area. 30 minutes is the default; 20, 40 or an hour also work.

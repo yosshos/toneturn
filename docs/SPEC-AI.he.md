@@ -1,4 +1,5 @@
 # SPEC-AI — בינה מלאכותית ב-The 7th Sense
+Doc status: partly superseded — decided 2026-11-14 (§8; the "הצעה להחלטה" header is stale); §2 payload (per-skill rating and 7-day change) and models, the Ear Index (§8), §9 hinted = "כמעט" → SPEC-PROGRESS-MODEL AI section (pending, ZOOMOUT-PLAN decision 6, M7, M10) (2026-11-30)
 
 נכתב: 2026-11-14. מעמד: **הצעה להחלטה**. שום דבר כאן עוד לא נבנה.
 

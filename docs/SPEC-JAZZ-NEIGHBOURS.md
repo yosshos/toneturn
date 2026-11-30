@@ -1,4 +1,5 @@
 # Jazz and its neighbours: Brazilian, Afro-Cuban, soul-jazz, New Orleans, a Mediterranean touch (draft for the owner, 2026-11-22)
+Doc status: canonical — content only (2026-11-30)
 
 **What the owner said (2026-11-22):**
 - The app is jazz first.

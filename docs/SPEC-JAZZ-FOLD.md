@@ -1,4 +1,5 @@
 # SPEC-JAZZ-FOLD — the Jazz course folds into the other courses
+Doc status: partly superseded — §2–§3 gating and auto-open → SPEC-STYLE-FOCUS (no locks); the course level (pp–ff, mf at 1100) and `sectionOf` threshold in §3 → SPEC-PROGRESS-MODEL §2.3; §1 and §5 migration stand (2026-11-30)
 
 Owner decision, 2026-11-19. Modelled on how the Exams course became the Ear course's exam-prep mode (0.67, `migrateExamCourse`).
 

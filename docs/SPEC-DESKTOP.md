@@ -1,4 +1,5 @@
 # SPEC — The 7th Sense on a computer (responsive desktop layout)
+Doc status: partly superseded — §3.3 side panel "Insights summary (Ear Index …)" → SPEC-PROGRESS-MODEL §6.18 (no Ear Index); the desktop layout stands (2026-11-30)
 
 Owner, 2026-11-08: "On the computer the app is a narrow column in the middle — a phone app sitting on a desktop. It must fit the screen: a menu like desktop software (a full side menu with nested items, or a top menu by topic), and the look should change with the screen size."
 
