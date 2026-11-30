@@ -1,12 +1,12 @@
-# Progress model: one skill scale, effort apart, the Path as a level ladder (v11, 2026-11-30)
+# Progress model: one skill scale, effort apart, the Path as a level ladder (v12, 2026-11-30)
 
-Doc status: canonical — levels, the skill scale, effort and XP, the Ear promotion round (§3.3, the only home of round rules), the Path as a level ladder, retired words and leftover guards (2026-11-30)
+Doc status: canonical — levels, the skill scale, effort and XP, the Ear promotion round (§3.3, the only home of round rules), the Path as a level ladder, the progress screens (§6), AI payloads (§6.28), retired words and leftover guards (2026-11-30)
 
-**Status.** v11. It answers review round 9 (docs/REVIEW-PROGRESS-MODEL-round9.md: NOT CLEAN; blockers B1–B2, major M1–M9, minor m1–m13) with the main session's decisions: the `EarTrial` store, absorbing shown passes and device-bound resumes, topic-level exercise counts with a coverage rule that DA serves, the contrast cap and offerable-day close in the harness (`gate15`), and rounds planned only inside Ear sessions. Changelogs: §0.13 (v10.1 → v11) down to §0.4. Spec only: no code changed, nothing committed.
+**Status.** v12: v11 (`319ba105`) plus the owner's **zoom-out decisions of 2026-11-30** (docs/ZOOMOUT-PLAN-2026-11-30.md; evidence in docs/AUDIT-ZOOMOUT-A-progress.md, -C-practice.md, -D-specs-infra.md): the progress screens P1–P8, the screens no spec owned (§6.19–§6.27), the measurement leftovers (§8.13), practice M1 and M4–M7 and M9, the Path closing rules (§5.1), the AI section (§6.28), the guard scope (§9), the migration order and SPEC-SOCIAL v2 as the owner of social bodies, and amendment blocks for the old specs. Changelogs: §0.14 (v11 → v12) down to §0.4. Spec only: no code changed, nothing committed. v11 answered review round 9: It answers review round 9 (docs/REVIEW-PROGRESS-MODEL-round9.md: NOT CLEAN; blockers B1–B2, major M1–M9, minor m1–m13) with the main session's decisions: the `EarTrial` store, absorbing shown passes and device-bound resumes, topic-level exercise counts with a coverage rule that DA serves, the contrast cap and offerable-day close in the harness (`gate15`), and rounds planned only inside Ear sessions. Changelogs: §0.13 (v10.1 → v11) down to §0.4. Spec only: no code changed, nothing committed.
 
-**Verified against HEAD `5539de2d`.** The "no `src` change since `9285313b`" claim of older versions is stale (0.150.3, `1c82cbd4`, changed cloud.ts, courseStart.ts and version.ts); none of them is cited by line after courseStart.ts:154.
+**Verified against HEAD `319ba105`.** The "no `src` change since `9285313b`" claim of older versions is stale (0.150.3, `1c82cbd4`, changed cloud.ts, courseStart.ts and version.ts); none of them is cited by line after courseStart.ts:154.
 - Citations outside those three files were re-read on this HEAD where a review flagged them; the rest resolve as before.
-- **Aligned versions:** DA **v15** (`95653a82`): "PM §3.3 is the sole owner of every promotion-round rule" (DA:72); DA keeps the minutes. TV **v31.1** (`14f81d07`): **§4.2 is the canonical home of the shared data layer** (the `test` kind and test ids, the run lifecycle `endRun` / `detachRun`, companion XP rows, `mergeSynced` and `PROGRESS_FIELD_CLASS`, `streakDays`, `testsDone`). SPEC-BADGES **v13.2** (`0f4e9fb0`): its §10 owns the badge-specific steps of A-PM-3 and A-PM-9, and its **D18** the level-test XP. **SPEC-LEVEL-TEST v2.4 and SPEC-PLACEMENT v3.5** (`5539de2d`) own the level-test rules (start point, `placedTier`, re-tests, Placed steps, what a test writes). **PM copies neither; it points to them (§3A.8).**
+- **Aligned versions:** DA **v15** (`95653a82`): "PM §3.3 is the sole owner of every promotion-round rule" (DA:72); DA keeps the minutes. TV **v31.1** (`14f81d07`): **§4.2 is the canonical home of the shared data layer** (the `test` kind and test ids, the run lifecycle `endRun` / `detachRun`, companion XP rows, `mergeSynced` and `PROGRESS_FIELD_CLASS`, `streakDays`, `testsDone`). SPEC-BADGES **v13.2** (`0f4e9fb0`): its §10 owns the badge-specific steps of A-PM-3 and A-PM-9, and its **D18** the level-test XP. **SPEC-LEVEL-TEST v2.4 and SPEC-PLACEMENT v3.5** (`5539de2d`) own the level-test rules (start point, `placedTier`, re-tests, Placed steps, what a test writes). **PM copies neither; it points to them (§3A.8).** **SPEC-SOCIAL v2** owns the final body of every social server function (friends, league, week XP, class board, feed, `toneturn_practised_on`) and the social screens; PM §4, §6.13, §10.2 and §10.3 are deltas against it (SOCIAL §9.1 applied, v12).
 - Round 2's m1 drift is corrected.
 - Every `file:line` comes with its symbol or the quoted text.
 - **The full inventory is in this document** (§8 and Appendix S). Nothing points to git history or a scratchpad (R11).
@@ -53,6 +53,31 @@ Doc status: canonical — levels, the skill scale, effort and XP, the Ear promot
 | P12 | Playing back by ear on an instrument counts for **fresh material only** | §3A.2 |
 | P13 | Playing harmony from chord symbols counts toward **Theory** only | §3A.2 |
 | P14 | **Instrument-geography steps leave the Ear course.** The intent stands. The routing is corrected to the facts (§3A.5): they go with the instrument they belong to, and the coordinator tells the owner about the correction | §3A.5 |
+
+### 0.1a Owner zoom-out decisions (2026-11-30, binding; all accepted)
+
+| # | Decision | Where |
+|---|---|---|
+| P1 | "When you practise best" shows **minutes only**, never accuracy | §6.19 |
+| P2 | **One effort goal, in minutes**; XP stays on the league card | §4, §6.22 |
+| P3 | Personal records come **only from SPEC-BADGES §4's strip**; `RecordsCard` is deleted | §6.20 |
+| P4 | Month in review: **levels up, minutes, days, badges**; no rating, no accuracy | §6.21 |
+| P5 | The tempo index becomes **"exercises at target tempo"**, a count that only rises | §6.3, §8.13 |
+| P6 | The completion projection appears **only on the technique key page** | §6.3 |
+| P7 | The Path section bar reads **"Level N · ≈ ABRSM M · k units left"**, no percentage | §6.6 |
+| P8 | Session end: **level-up, then item closed or key filled, then the weekly goal**; a volume record is a small chip only | §6.24 |
+| M1 | **Games never tick a Path step** (at most "introduced") and never count toward any level; the raw rating-event leaks are closed; writer-registry guard | §3A.1, §5.1, G8-m |
+| M3 | Lick stars become the shared statuses plus "all 12 keys" | §5.1 |
+| M4 | The coach / key-session probe is a **warm-up only** and never marks stages passed | §2.2, A-COACH |
+| M5 | Momentum uses **effort words** plus "does not change your level" | §4 |
+| M6 | A game block in an Ear session fills **balance minutes only**, plus at least one non-game Ear item | A-DA |
+| M7 | **A hinted answer counts as practice** (XP, minutes) and **never toward the level** | §3.2 decision row |
+| M9 | **Leave-out applies to modes and hardware only** (no mic, no singing); whole areas use pace or focus | A-DA |
+| M10 | The AI receives **levels, statuses, error tags and minutes only** | §6.28 |
+| Z4 | Guard scope: src, supabase/functions, new migrations, sw-template.js, every i18n catalogue in every locale, the full what's-new history | §9 |
+| Z6 | AI prompts and payloads get a PM section, with a prompt version in the answer cache | §6.28 |
+| Z9 | Every Path step kind has a closing rule | §5.1 |
+| Z10 | Screens no spec owned are specified in §6 | §6.19–§6.27 |
 
 ### 0.2 Decisions this spec makes (UI and measurement; memory: ui-judgment)
 
@@ -116,6 +141,22 @@ These were checked and found sound in round 2:
 | m17 | `EAR_TIER` duplicate ids resolved | §3.4 |
 | m18 | Seeded copy per source | §3A.4 |
 | m19 | A course rise to Level 0 is silent | §2.8 |
+
+### 0.14 Changelog v11 → v12 (owner zoom-out decisions, 2026-11-30)
+
+| Item | Change | Where |
+|---|---|---|
+| Decisions | §0.1a lists the owner's accepted zoom-out decisions: P1–P8, M1, M3–M7, M9, M10, Z4, Z6, Z9, Z10 | §0.1a |
+| P1–P8 | "When you practise best": minutes only. One effort goal, in minutes. Records only from the BADGES §4 strip. Month in review: levels, minutes, days, badges. "Exercises at target tempo", a count that only rises. Projection on the technique key page only. Path bar "Level N · ≈ ABRSM M · k units left". Session-end order: level-up, then item or key, then weekly goal; volume is a chip | §4, §6.3, §6.6, §6.7, §6.9, §6.19–§6.24 |
+| Unowned screens (Z10) | Activity tab, records, Month in review, the Today weekly card (host of the level line), Since your last lesson, session-end moments, PracticeDiary counters, Streak (no confetti), Home's measure sheet | §6.19–§6.27 |
+| Measurement leftovers | §8.13 retires each one, with a guard: old domain names (12 sites, G1-n), rating differences (G2-l), the overall trend, plateau on rating (G1-o), "Recommended next" (G1-d), pooled accuracy (G2-m), best-day records (G5-idx), catalogue % and full bars (G3-bar), zeros (G3-z), bare שלב (G9.5, G7-he-bare) | §8.13, §9 |
+| Practice | M1 source rule: games and tools never reach Path ✓, `subEvidence`, the frontier or `EarTrial`; writer-registry guard G8-m. M4 probe is a warm-up only. M5 effort-word Momentum. M7 hint decision row. M6 and M9 go to DA as A-DA | §2.2, §3.2, §3A.1, §4, §13 |
+| Path closing (Z9) | Rules for lick (M3: shared statuses plus `keys12`), transcription, game ("introduced", never closed, done for the seal), bonus, repertoire and checkpoint steps | §5.1 |
+| AI (Z6, M10) | §6.28: payload is levels, statuses, error tags and minutes; new terms only; `promptVersion` in the cache key | §6.28 |
+| Guard scope (Z4) | src, sw-template.js, supabase/functions, new migrations, every catalogue in every locale, the glossary, the full rendered what's-new history. Per-locale retired lists filled. G2-j catalogue staleness defined. §8.11 corrected: old entries are no longer shown. A-I18N for GLOSSARY.md:87 | §8.11, §9, §13 |
+| Server | PM main migration `20261231000000`; phase 7 last per SOCIAL's order. Step 6b drops `rank` from the activity CHECK. Step 7 leaves PM. Social bodies belong to SPEC-SOCIAL v2 (SOCIAL §9.1 applied) | §4, §6.13, §10.2, §10.3, A-SOCIAL |
+| Old specs | Amendment blocks A-STATS, A-PC, A-TODAY, A-PATH, A-PR (extended), A-PS, A-CS, A-COACH, A-AI | §13 |
+| Challenge rises | The exception cells keep difficulty rising (Elo working edge, Path opens by its own ✓, the tempo ladder). Harness check G5-ch | §3.3, §9.5 |
 
 ### 0.13 Changelog v10.1 → v11 (review round 9; main-session decisions)
 
@@ -409,6 +450,8 @@ export interface AreaLevel {
 
 - **Placed:** `placed` = `placedTier` (SPEC-LEVEL-TEST §4.3–4.5; Ear SPEC-PLACEMENT §9.1), a per-area record `{ t, src, at, base?, into? }` or `{ gone }` in `ax:<course>:store` (SM §4.8 as amended by A-LT-SM-1), merged by `mergePlaced`. It is written only by a complete level test with at least one take, self-report, N1L or the migration; it snaps down only, so an area with nothing proven below its first tier has no record; `migrated` and `self` are priors; an area the test did not measure keeps its record.
 
+- **The coach and key-session probe (M4).** The quick "level check" at the start of a coach or key session (coach.ts:90–93, `PROBE_TAKES` :150; KEY-SESSION-2 §4.2; announced at Drills.tsx:2593) is a **warm-up**: it only picks the starting exercise. Its takes are ordinary practice takes counted by the normal Stage A rules, and it **never marks a stage passed** (A-COACH, §13). Its copy reads "A short warm-up picks where to start" / "חימום קצר בוחר מאיפה להתחיל", never "level check".
+
 ### 2.3 Course level (majority rule)
 
 - **Counted areas** = the v7 axes minus Repertoire, `not-measured`, `opens-later` and a gated Improvisation. `N` = the number counted; `lv(a)` = the shown level, or −1 when there is none.
@@ -578,6 +621,13 @@ export interface AreaRec { l?: number; i?: number; p?: number; v?: 1; u?: string
 
 **Trials that never count:** games, the level test, **every two-choice item (anywhere)**, **every aided item**, **every `inRound: false` exercise (written dictation, v10)**, **every answer given inside a promotion round, completed or abandoned (m9)**, and `-known`, `played` or after-a-demo takes.
 
+**Decision rows (v12).**
+
+| # | Rule | Why |
+|---|---|---|
+| R-hint | **A hinted answer counts as practice** (XP, minutes, the streak) **and never toward the level**: its `EarTrial` has `aided: true` and readiness never selects it; on the instrument a take after a hint or demo is `-known` (§3A.1). This replaces the 2026-11-14 rule "a hinted item counts as almost" (owner M7) | a level means unaided skill |
+| R-game | **Games never count toward any level** (owner M1): no game, memory game, true / false, cadence builder, Perform tab, chart-player improvisation, licks "used" event or My song dictation writes an `EarTrial`, a Path ✓ or a `subEvidence` entry (§3A.1 source rule) | games are effort and fun, not measurement |
+
 **3.2a The trial store (v11, B1).** Readiness reads **only** this store, never `ratingEvents` / `withEvents` (which keeps the newest 3 000 events across all courses and folds the rest into the Elo base, storage/progress.ts:198, engine/stats.ts:182).
 - **`EarTrial`** = `{ id, area, t, ex /* topic:level */, k /* choices; 0 = open answer */, s /* score 0..1 */, v /* weight */, aided, twoChoice, inRound, roundAnswer, cold, ch, ts, deviceId }`. One is written for **every** Ear answer at a placed tier, from Ear lessons, path steps, workout blocks, §3A carry-over rows and rounds, with its flags set; the readiness test then **selects** `inRound && !aided && !twoChoice && !roundAnswer && cold` (the counted trials), so the exclusions are explicit fields, not missing rows.
 - **Rows:** `ax:ear:log:trial:<area>:<t>`, union by `id`, sorted by `ts` (the recency rank a of condition 3 is the rank by `ts` after the merge). Sharded as SM §4.8 does (`…:<t>:<n>` when a row would pass **24 KB**) and compacted on write.
@@ -644,6 +694,12 @@ export interface AreaRec { l?: number; i?: number; p?: number; v?: 1; u?: string
 - **learning-learner gate (≥ 90 % promoted within 360 days; q 0.5 → 0.8 over 180 days):** **holds**: 93.0–100 % at |E| = 3 (72 cells), **94.6–100 % at |E| = 6** (24 cells), 93.6–100 % for the two-course learner.
 - **liveness gate (v11, M2): a path-driven learner** (shares 0.5 / 0.3 / 0.1 / 0.05 / 0.05 / 0 over |E| = 6, one exercise never reached by the path, served only by A-DA-COV), q 0.75, **≥ 90 % promoted within 120 days**. **Holds in 18 of 48 cells** (open answers in 10 of 12; 4- and 5-choice in 4 each; at 5–7 days a week with 10–20 a day, and 3 days a week with 10–20 a day pure for open answers). **Accepted exceptions:** the other 30 cells, **65.5–89 %** within 120 days (worst: 3-choice, 3 days a week, 10 a day, half two-choice), population medians 15–70 days: with one exercise the path never reaches, coverage alone (5 picks a session) is slow at 3-choice and in sparse schedules. Without A-DA-COV the same learner is **never** promoted.
 - **precision (m8):** 40 000 learners give ± 0.3 points at 95 % near 10 %.
+- **Challenge rises without rank (owner principle; v12).** In every exception cell above, formal promotion lags but **practice difficulty keeps rising**:
+  - **within a tier**, item selection follows the internal Elo (`courseElo`, §2.6) and the working edge (SM): an answer streak at ≥ the target accuracy raises the served item difficulty at once, whatever the level shows;
+  - **across tiers**, the Path opens the next units by their own steps' ✓, never by the area level, and readiness at t + 1 is counted as soon as t + 1's exercises are practised, so a learner can be ready, and offered a round, at a higher tier first (the highest ready tier is offered);
+  - **on the instrument**, every clean take raises the tempo ladder (memory key-session-must-develop), and the strengthen queue serves new keys.
+
+  **Harness check (G5-ch):** a learner whose level is held flat for 60 days while accuracy stays ≥ the target must see the served difficulty (the Elo target of the items served, or the ladder tempo) rise in every 14-day window; a learner held flat below the target sees it hold, never fall below the tier.
 
 If a gate fails, the retry α halves (0.0025) and the harness re-runs; no trial weight is lowered as a fix (§3.2). Script: `measure/ear-gate.py` is written in phase E from the v11 scratch model `gate15` (vectorised; per-exercise records over every eligible exercise, 1–6 per tier; readiness only when every one is usable; the cold cap of 5 counted trials per exercise per day; DA's coverage service; equal-share rounds over those without a due check; the item floor min(2, |E|); a cold-day share; the cooldown; the retry rule; device-bound resumes with the offerable-day close (an abandon resumes on the next Ear day); all guess rates; the five policies; gap, subset, single-exercise, check-bias, uneven, good-day and path-driven cells; fixed and rising q; 90, 120, 365 and 1 095 days; the population median). Its full matrix is the ship gate.
 
@@ -796,6 +852,8 @@ Improvisation starts at Level 1. `call-response` 1, 2 and 3 are three exercises 
 | `subEvidence` (path.ts:980ff.) counts a non-primary tag only when `ch` is `ear-fresh` (Melody / Harmony / Rhythm subs) or `page-sight` (reading subs) | path.ts |
 | `secondTag` → **`earTagsOf(drill, ch)`**. It writes Ear-course skills only for §3A.2 rows 2–4 and 6, on fresh takes, at the row's weight. Every other second tag goes to `instrument/<skill>` | earCredit.ts |
 
+**The source rule (v12, owner M1).** Path ✓, `secured`, `subEvidence` (path.ts:987), `checkStep` (path.ts:1077–1110), the Ear frontier and every `EarTrial` read **only** lesson, topic and path-step answers and channelled drill events (`ear-fresh` / `page-sight` per §3A.2). These writers stay in the internal Elo and in effort (XP, minutes, streak, league, badges) and **never** reach those readers: `gameEvents` inside `recordGame2` (gameRating.ts:143–175), `recordGameRounds` (progress.ts:1004–1020), `recordTrueFalse` (progress.ts:1295), the cadence builder (`recordGame2('cadence-builder')`, App.tsx:4981–4983), Perform (Perform.tsx:230, :354, :530, :637), the chart player's improvisation (App.tsx:4975), licks "used" (App.tsx:4803, :4897) and My song's `dictation` / `sequences` events (mySong.ts:580). `practiceEvents()` gains a `source` filter; each raw writer tags `src: 'game' | 'tool' | 'perform' | 'chart' | 'lick-use' | 'mysong'`, and only untagged lesson and channelled drill events pass. **Guard G8-m (the writer registry):** every call site of `recordRatingEvents`, `recordGameRounds`, `recordTrueFalse`, `recordGame2`, `gameEvents` and `markPracticeDay` is listed in `tests/guards/writers.ts` with its `src`; an unlisted writer fails CI, and a fixture per source (`g:`, `read:`, `clock:`, `improv:chart`, `g:mysong:`) asserts no Path ✓, no `EarTrial` and no frontier change.
+
 ### 3A.2 The carry-over table (normative; EO §5)
 
 Instrument evidence never gives an Ear level by itself. Only novel `ear-fresh` / `page-sight` takes count.
@@ -910,19 +968,16 @@ The audit completes the list to about 20, each entry with a reviewer and date (E
   - `LevelRing` and the `PlayerStrip` level line go (Arcade.tsx:132–170);
   - Recap `LevelBar` (Recap.tsx:416, called at :254) → `XpLine` "+35 XP · this week 240";
   - the keys `levelN` / `levelUp` / `levelXp` (strings.ts:20–22, :955–957) go.
-- **League:**
-  - `firstTier` (league.ts:53) is deleted;
-  - `toneturn_league()` places new players at tier 1;
-  - daily peers: §10.2.
-- **Momentum:**
-  - `promotions` = area level-ups of Level ≥ 1;
-  - `levelUpBonus` replaces `promotionBonus` (momentum.ts:162), +100 XP once per area and level;
-  - `WeekGains.rating` (momentum.ts:22, :27, :30; storage/progress.ts:214) is removed.
+- **League:** SPEC-SOCIAL v2 §3.2 owns `toneturn_league()` (placement at tier 1 for new players, names, the young and unknown-age rule) and §2.2 the Week XP. `firstTier` (league.ts:53) is deleted. The league card keeps its **per-course XP breakdown** (owner C7; SOCIAL §4.2). Daily peers: §10.2.
+- **Momentum (owner M5):**
+  - its two halves are named in effort words, **"Showing up"** / "מגיעים" and **"Work done"** / "עבודה שנעשתה", and the ring carries "Does not change your level" / "לא משנה את הרמה";
+  - `promotions` = area level-ups of Level ≥ 1; `levelUpBonus` replaces `promotionBonus` (momentum.ts:162), +100 XP once per area and level;
+  - `WeekGains.rating` (momentum.ts:22, :27, :30; storage/progress.ts:214) is removed; no "rating gained" or "rank promotion" term remains (A-PS).
+- **One effort goal (owner P2):** the Today effort goal is **minutes** (DA's pace and TV's weekly target). The daily XP goal bar "12/30 XP" (TodayCards.tsx:152–160; `DAILY_GOAL_XP` Home.tsx:66) is deleted; XP shows only on the league card and in `XpLine`. Stretch bands and caps (SPEC-PRACTICE-SESSION §11.3) are unchanged effort rules.
 - **Where effort shows (§4.4):**
   - The Effort card reads "Effort · this week" with "Does not change your level".
-  - On the **friend** card the effort line shows only when `canSeeActivity` (stats.ts:886).
+  - On the **friend** card the effort line shows **only when the server sends it** (SOCIAL §2.1 enforces "Share my stats"; the default is `'activity'` for 13+ and `'levels'` for young players or an unknown birth year).
   - **The teacher always sees** the effort line and `course_levels`, whatever `shareStats` says (TV A-PM-TV-1, owner-decided; m10).
-
 ---
 
 ## 5. The Path as a level ladder (A+)
@@ -947,6 +1002,12 @@ The audit completes the list to about 20, each entry with a reviewer and date (E
 - **`secured`** (m9):
   - topic steps: ≥ 2 sessions ≥ 3 days apart, **and** ≥ 5 answers on the step's topic with EWMA accuracy ≥ 0.85, **and** no speed term. This replaces path.ts:1956–1961, whose `!ev || ev.n < 5` branch made it vacuous. It is a spaced-accuracy rule, not a cold test;
   - vocal steps: the next vocal stage is reached (path.ts:1948–1951).
+  - **lick steps (M3):** the lick's own status replaces its 0–5 stars (licks.ts:601–610, LickTrainer.tsx:104, `Stars of=5`): **new · learning · near · closed**, closed = a clean take at its target tempo in **≥ 3 keys** on ≥ 2 sessions ≥ 3 days apart, plus the **"all 12 keys"** mark (`keys12`) when every key is closed. The Path step is `secured` when the lick is closed; "all 12 keys" keeps it in the strengthen queue (all-12-keys) and feeds BADGES F09 / D01;
+  - **transcription steps:** `secured` when the phrase is transcribed with ≥ 90 % of notes right on ≥ 2 sessions ≥ 3 days apart, the second on a fresh hearing (no demo that day);
+  - **game steps (M1):** a game step is **never `secured` and never closed by play**. Played at its tier it shows **"introduced"** / "הוכר" (a ✓-less state); it counts as **done for the seal** once introduced, never toward the area level. DA §3.6's "game steps take their status from the game's tier" is replaced by this (A-DA);
+  - **bonus steps:** never required for the seal; their own type's rule applies (a bonus topic uses the topic rule);
+  - **repertoire steps:** `secured` when the tune is in the SM §7 repertoire with a measured take at its stated tempo on ≥ 2 sessions ≥ 3 days apart;
+  - **checkpoint steps:** closed only by the unit's promotion round (Ear, §5.3) or, on an instrument, by the checkpoint take passing the unit's tier measure (§5.3); never by stars.
 - `stepLadder(opened, stars, secured, areaAtTier, placed, normal, everTicked)` (statusLadder.ts:149). **Order** (SPEC-LEVEL-TEST §6.2): (1) closed; (2) ✓ kept: a step in `everTicked`, read from `ax:all:ticked` by step id in every path, keeps its ✓, with "refresh" beside it on a slide or gap; (3) the Ear quick-check ✓ (the first quick check after the step's mark day, 3 of 3); (4) **placed**; (5) the normal rules below. An Ear placement never gives a ✓ by itself (SPEC-PLACEMENT §9.5). The normal rules:
   - new when not opened;
   - learning when stars < 3;
@@ -1031,6 +1092,10 @@ Empty copy (:89): "After your first exercise, each area shows its level and the 
 - The "By ear and reading" card (:432–440) shows `AxisName` By ear and Sight-reading.
 - Series (:331–332) and the Improvisation title (:508) use `AxisName`.
 - Channels use `channelLabel`.
+- **Tempo (owner P5):** the "Of target tempo" tile and the weekly deltas (progressSeries.ts:142–150, snapshot.ts:19, a median that falls when items close) become **"Exercises at target tempo: N"**, a count of items whose current form (median of the last 3 measured takes) is ≥ 95 % of target, which **only rises** (an item stays counted once it reached it). The per-item ♩ trend stays on the item page.
+- **Projection (owner P6):** `ProjectionCard` (ExtraCharts.tsx:135–226, Over time :528) leaves Progress; it appears **only on the technique key page**, labelled an estimate.
+- **Word senses:** ProgressOverTime.tsx:304 "Moved up" / "עלו שלב" → "Moved up the ladder" / "עלו בסולם"; :372 "Exercises at each step" / "בכל שלב" → "at each status" / "בכל מצב" (G9.5 list).
+- "▼ vs last week" tiles (:364) never headline a drop: a weekly delta shows only when positive.
 
 ### 6.4 CourseLevels and Profile: slide 7
 
@@ -1053,7 +1118,10 @@ Empty copy (:89): "After your first exercise, each area shows its level and the 
 - **Removed:**
   - `EarChordCard` (:415–432);
   - the band and Elo row text (:191, :352);
-  - `TrendDetail` (:206).
+  - `TrendDetail` (:206);
+  - the Ear list grouped by Elo `DOMAINS` with `domainNames` and Elo-% bars (:168–181) and its "measure this area" buttons (:214): the list shows `AxisName` rows; measuring opens §6.27's sheet;
+  - **"Recommended next" and "For your level"** from `weakestSkill` / `recommendFor` (:129–130, :202, :366) → **DA's `lag` choice** (A-DA); both functions leave the UI (G1-d).
+- **My styles** (:60–99): Stage words per style, no bar that reaches 100 % (G3-bar).
 
 ### 6.6 Path: slide 3
 
@@ -1062,7 +1130,9 @@ Empty copy (:89): "After your first exercise, each area shows its level and the 
 
   | Item | en | he |
   |---|---|---|
-  | Section header | Level 3 · ≈ ABRSM 4 | רמה 3 · ≈ ABRSM 4 |
+  | Section header (owner P7) | Level 3 · ≈ ABRSM 4 · 3 units left | רמה 3 · ≈ ABRSM 4 · עוד 3 יחידות |
+  | Section bar | **no percentage**: the "{p}% known" bar (Path.tsx:51, :96, :556–561) is deleted | |
+  | Path steps in he (Path.tsx:90, :94, :109, :116) | — | "צעדים", "חזרה לצעד שלי" (never שלבים) |
   | First section | First steps | צעדים ראשונים |
   | Marker | Here: … | כאן: … |
   | Folded sections | Levels 5 to 8 · open on the way | רמות 5 עד 8 · נפתחות בדרך |
@@ -1075,7 +1145,8 @@ Empty copy (:89): "After your first exercise, each area shows its level and the 
 
 ### 6.7 Today
 
-- "<AxisName> · 1 exercise to Level 3" / "<AxisName> · תרגיל אחד לרמה 3".
+- **The level line** "<AxisName> · 1 exercise to Level 3" / "<AxisName> · תרגיל אחד לרמה 3" has a **host card: the Today weekly card** (§6.22).
+- **The effort goal** is minutes (owner P2, §4); the daily XP goal bar is deleted.
 - League "Place 4" (TodayCards.tsx:166).
 
 ### 6.8 Recap and lesson end
@@ -1087,7 +1158,7 @@ Empty copy (:89): "After your first exercise, each area shows its level and the 
 
 ### 6.9 SessionEnd
 
-- Milestone `levelUp`.
+- **Order of the big moment (owner P8; §6.24):** a level-up; else an item closed or a key filled; else the weekly goal. A volume record ("fullest week") is a small chip only.
 - Level 0 line: "<AxisName> · First steps reached".
 - Course Level 0 line: "Piano course · First steps".
 - "2 level-ups this week".
@@ -1103,6 +1174,7 @@ Empty copy (:89): "After your first exercise, each area shows its level and the 
 | Part | Rule |
 |---|---|
 | Trigger | A `LevelUp` to Level ≥ 1 (§2.8). Shown at the end of a block or session, after a lesson, or after a save outside a session. Never during a take, a count-in or a coach run (`useCoachQuiet`) |
+| League move (SOCIAL §4.4) | A move up joins the shared host as a card or an "Also: {tier} league" line; a move down is never a card |
 | Several | The highest first; "Also: <AxisName> · Level 3" / "וגם: <AxisName> · רמה 3"; a course line "Piano course level is now Level 3" / "רמת קורס הפסנתר עכשיו רמה 3" |
 | Medal | `LevelMark` 168: paper sheets stack in, the numeral (lemon on a tangerine edge), a ring closes. ≤ 1.2 s; reduced motion is static. No confetti, no emoji |
 | Text | Kicker "<AxisName> · Piano" / "<AxisName> · פסנתר"; title from `LEVEL_WORDS.reached`: "You reached Level 3" / "עליתם לרמה 3"; line "About the standard of ABRSM 4. Here is what it took:" / "בערך בגובה ABRSM 4. ככה זה נראה בנגינה:". The Ear line is hidden until the reliability gate |
@@ -1160,22 +1232,13 @@ Empty copy (:89): "After your first exercise, each area shows its level and the 
 
 ### 6.13 Community, Friends, Compare: slide 7
 
-| Element | Rule |
-|---|---|
-| Friend card | `LevelMark` 48 + "Piano · course level" + name + hint + "7 of 8 areas". An area grid (`AxisName`, level, bar from `AreaRec.i`); "Moved up this week: <AxisName> to Level 3" from `AreaRec.u`; Cheer / Challenge |
-| Effort line | Only when `canSeeActivity(share)`. Under the default `'levels'` it is hidden |
-| Course friends | Sorted by `.l`; header "Level in Piano" / "הרמה בפסנתר" (Friends.tsx:352); note "Friends' course levels appear once they update the app." / "רמות הקורס של החברים יופיעו אחרי שהם יעדכנו את האפליקציה." (:357) |
-| Sort | XP only. The "Rating" sort and `RatingBadge` are removed (Friends.tsx:68–69, :203–241) |
-| Compare | Course and area levels from `.a`; `mySummary`, `CX.overall`, `CX.byLevel` and `RankCrest` are removed; `CX.noFriends` → "No friends yet." |
-| Online, Tournament | `RatingBadge` removed (Online.tsx:229, :297; Tournament.tsx:190) |
-| Feed | `rank` rows are retired. `level` = `{course, area?, level: number}` → "moved up to Level 3 in Piano" / "עלו לרמה 3 בפסנתר". Rows with a non-number `level` render nothing. `LEVEL_ORDER` (socialRound.ts:92) and `milestonePosts` (:104–110) become numeric |
-| Encore posts | "grade 7" (socialRound.ts:165–169; encore/EncoreRun.tsx:164) → the hint |
-| Monthly challenge | → `challenges.ts`, keyed by axis, I · II · III |
-
-Copy changes:
-- Community.tsx:163 → "No news yet. Levels, badges, standards and streaks you and your friends reach show up here.";
-- Community.tsx:449 → "same game at the same stage";
-- SettingsScreen.tsx:1493 → "(levels, badges, streaks)" / "(רמות, תגים, רצפים)".
+**SPEC-SOCIAL v2 owns these screens' data and copy** (friends list and card, league, feed, class board, duets, rooms; SOCIAL §3–§5). PM's deltas (SOCIAL §9.1, applied in v12):
+- **Effort line:** only when the server sends it (SOCIAL §2.1).
+- **Sort:** Week XP; levels-only friends listed below without a number.
+- **Friend card:** host = `CompareSheet` (SOCIAL §4.3): course level, 3 pinned badges, the duet count; no per-area ranking across friends (`FriendsBoard` per-area ranking deleted, Compare.tsx:317).
+- **Feed:** SOCIAL §3.4: course level rises only, `{course, level}` with no `area`; the phrase text "closed a phrase of their own in all 12 keys"; old pp–ff and `rank` rows render nothing.
+- **Levels** on every social surface use `LevelName` and `AxisName`; no Elo, no rank, no metal.
+- Copy changes kept from v11: Community.tsx:163 → "No news yet. Levels, badges, standards and streaks you and your friends reach show up here."; Community.tsx:449 → "same game at the same stage"; SettingsScreen.tsx:1493 → "(levels, badges, streaks)" / "(רמות, תגים, רצפים)".
 
 ### 6.14 Teacher view
 
@@ -1254,6 +1317,69 @@ Copy changes:
 - PracticeDiary `ratingLine` (:103, :348) → "Flat for 3 weeks · <skill>" / "ללא שיפור 3 שבועות · <skill>", with no number.
 
 ---
+
+### 6.19 Activity tab (Stats `ActivityView` :548–570; v12, Z10)
+
+| Part | Rule |
+|---|---|
+| Overall trend | `TrendDetail skill="overall"` (:562) is deleted |
+| Totals (`TotalsTiles` :352–366) | **effort only**: minutes, practice days, XP. Pooled accuracy % and median speed are deleted (pooled over tiers, they fall when the learner moves up) |
+| **"When you practise best"** (owner P1; `InsightsView` :800–886) | **minutes only**: "You practise most on Tuesday evenings" / "אתם מתרגלים הכי הרבה בשלישי בערב". Accuracy by time, weekday or input, "Sessions that went best" (accuracy × speed) and "Strongest / weakest" (`t.skillNames`, :840) are deleted |
+| Insights "By area" (:880–883) | deleted (Elo `DOMAINS`) |
+| History (`HistoryView` :890–960) | filters by `kindLabel`; the row's area by `AxisName` or nothing; per-session "+XP" and "first try / total" stay (effort) |
+| Calendar (`ActivityCalendar` :676) | stays (effort; TV §4.2 owns the minutes) |
+
+### 6.20 Personal records (owner P3)
+
+The **only** records surface is SPEC-BADGES §4's strip on the Badges tab (longest streak, best week, fastest clean at ≥ 95 % of target, kit, game stage). `RecordsCard` (Stats.tsx:741–772, rendered :528 and :669) is deleted with its "Best accuracy day", "Fastest perfect lesson", "Longest run of right answers" and unrestricted "Fastest clean tempo". Overview links to the strip.
+
+### 6.21 Month in review (owner P4; `MonthReviewSheet` / `shareMonth`, Stats.tsx:1154–1329; engine/stats.ts:844–858)
+
+| Part | en | he |
+|---|---|---|
+| Levels up | "Moved up: <AxisName> to Level 3" (from `AreaRec.u` in the month) | "עליתם: <AxisName> לרמה 3" |
+| Minutes and days | "620 minutes on 18 days" | "620 דקות ב־18 ימים" |
+| Badges | the month's badges (SPEC-BADGES) | |
+
+**Deleted:** "Best gains" (Elo deltas "▲ +43", :1171, :1288–1296), "Most practised" by Elo domain (:1170, :1285), month accuracy % (:1168). `monthReview().gains` is banned (G1-d). A month with no level-up shows minutes, days and badges only, never a zero. The sheet and the share image are in the §9.3 render set.
+
+### 6.22 Today weekly card (`WeeklySummaryCard`, PlaceCharts.tsx:177–226; progressSeries.ts:282–318)
+
+**The week in levels**, and the host of §6.7's level line. Order: (1) a level-up this week ("<AxisName> · Level 3 this week"); (2) the nearest promotion, "<AxisName> · 1 exercise to Level 3" (or, for Ear, "<AxisName> · Level 3 ready · a short check is next"); (3) the effort goal in minutes (owner P2). It **never headlines a drop**: "down from 40", "0 closed … against 3" and "62 % of target tempo, from 70 %" (progressSeries.ts:313–316) are deleted. With nothing yet this week it reads "This week starts with your first exercise" / "השבוע מתחיל בתרגיל הראשון", never "0 minutes on 0 practice days" (:310). SPEC-TODAY §2 and §3:34 are retired (A-TODAY).
+
+### 6.23 Since your last lesson (SinceLesson.tsx; engine/sinceLesson.ts)
+
+The screen a teacher reads after a lesson: (1) **levels moved up** since the lesson day ("<AxisName> · Level 2 → 3"); (2) items closed and keys filled; (3) minutes and practice days. No tempo index (P5's count instead), no "No change" (sinceLesson.ts:54): with nothing moved it shows only the effort line. "0 minutes · 0 practice days" (SinceLesson.tsx:28) is never shown: the card is hidden until the first practice after the lesson.
+
+### 6.24 Session-end moments (owner P8; SessionEnd.tsx, sessionReward.ts)
+
+The one big moment, in this order: **a level-up** (§6.11); else **an item closed or a key filled**; else **the weekly goal reached**. Volume records ("Your fullest week: 214 min", "fullest month", "longest session", "average session"; sessionReward.ts:21, :106–110, :233–239) are a **small chip** under it, never the big slot. The improvement graph shows **current form** (median of the last 3 measured takes), not `runningBest` (:139–158), which cannot fall.
+
+### 6.25 PracticeDiary counters (PracticeDiary.tsx)
+
+- "{n} takes · 0 clean" (:67, :428) → "{n} takes" (the clean part only when ≥ 1).
+- "This week: 0 of 3 days" (:58, :310) → hidden until the first day; then "This week: 1 of 3 days".
+- "Today: 0 min measured" (:60, :315) → hidden at 0.
+- The skill-scope plateau (plateau.ts:3–4) no longer reads the Elo: a plateau is **"no item closed and no current-form rise in 14 days of practice"** on that area (§8.13).
+- The "Slipping" card compares current form to **the item's own target**, not to "best before" (:100–101).
+
+### 6.26 Streak (Streak.tsx)
+
+No confetti: the 36-piece burst (:110, :180–186) is deleted; a milestone uses the paper motion (≤ 1.2 s, U10). The gems shop and frames stay as game-shop chrome (`frame-gold` is an id, §7). Copy never loss-framed: the service-worker fallback "Keep your streak alive — one short lesson." (sw-template.js:163) → "One short lesson today?" / "שיעור קצר היום?".
+
+### 6.27 Home "measure one area" sheet (Home.tsx:184–226)
+
+"Or measure one area:" lists **Ear axes by `AxisName`** (Melody, Harmony, Rhythm, Sight-reading, Theory), never the Elo `DOMAINS` (:206–218), and starts the per-axis test (SPEC-PLACEMENT §9.4). Instrument courses list their v7 axes and start SPEC-LEVEL-TEST's area section.
+
+### 6.28 AI payloads and prompts (decision 6, owner M10)
+
+| Rule | Detail |
+|---|---|
+| Payload | The AI receives **area levels, item statuses (new · learning · near · closed, `keys12`), error tags (SPEC-DIAGNOSTIC-FEEDBACK) and minutes only**. **Never:** internal ratings or their changes, the Ear Index text (analysis/profile.ts:209, sent by Recap.tsx:187–200 and Insights.tsx:401), "n/m mastered" counted on 5 stars (`nearMastery`, pathMastery.ts:192–203 → "units close to sealed", counted on closed steps), tier strings (`tier: 'T'+n`, Drills.tsx:74–77 → a Stage or nothing) |
+| Prompts | supabase/functions/toneturn-ai uses **only the new terms**: "what moved up or closed" for "what improved or what is solid" (index.ts:49); "close to sealed" / "קרוב לחתימה" for "Close to mastery" (cloud/ai.ts:49); a hinted item "does not count toward your level" |
+| Cache | The answer cache key gains **`promptVersion`** (key = `kind\|model\|lang\|naming\|context\|promptVersion`, index.ts:110–115; a column in `toneturn_ai_cache`, 20261201000000). Bumping it at the PM release retires every answer written under the old prompts |
+| Guards | `supabase/functions/**` is in the G2 / G7 scope (§9); `ai-payload-fields`: the profile digest's type has no rating, `earIndex`, `mastered` or `tier` field |
+| Old spec | SPEC-AI.he :51, :244, :285 are amended (A-AI) |
 
 ## 7. Internal keys that stay
 
@@ -1365,6 +1491,14 @@ How to read it:
 | ProgressOverTime.tsx:212, :219, :306, :327, :331–332, :370–377, :396–411, :432–440, :508; PracticeKeys.tsx:52, :250; PracticeDiary.tsx:44, :87–94, :103, :348 | `almost`, channels, area names, the Elo card, `ratingLine` | §6.3, §2.7.1 |
 | Drills.tsx:176, :493 | `playerTier` (tolerance) | stays |
 | Tools.tsx:92, :95, :104, :111 | vocal level, runs hint, path stage, modes star | Stage, Suggested |
+| Compete.tsx:205–246 `LeagueMove`; Friends.tsx:238–239 lessons icon; Compare.tsx:317 `FriendsBoard` per-area ranking | league move, lessons count, per-area friend ranking | deleted (SOCIAL §9.1; the league move is SOCIAL §4.4's card) |
+| Stats.tsx:741–772 `RecordsCard` | best-ever and best-day records | deleted (§6.20) |
+| Stats.tsx:352–366 `TotalsTiles` accuracy and median speed; :562 overall `TrendDetail`; :800–886 Insights accuracy rows | pooled accuracy, Elo trend | deleted (§6.19) |
+| Stats.tsx:1154–1329 Month review "Best gains", "Most practised", accuracy | Elo deltas | replaced (§6.21) |
+| TodayCards.tsx:152–160 daily XP goal; Home.tsx:66 `DAILY_GOAL_XP` | a second effort goal | deleted (§4, owner P2) |
+| ExtraCharts.tsx:135–226 `ProjectionCard` in Over time (:528) | completion forecast | moved to the technique key page only (§6.3, owner P6) |
+| Streak.tsx:110, :180–186 confetti | celebration chrome | paper motion (§6.26) |
+| LickTrainer.tsx:104 `Stars of=5`; licks.ts:601–610 | the lick 5-star scale | the shared statuses plus `keys12` (§5.1, owner M3) |
 
 ### 8.3 String keys (src/i18n/strings.ts)
 
@@ -1459,6 +1593,7 @@ The full classified list is **Appendix S.1**. Targets per class:
 | ShareCards.tsx:65 "No ranking against others" | "No comparison with others" / "בלי השוואה לאחרים" |
 | studioText.ts:42 `place: 'Rank {n}'` | "Place {n}" |
 | `aidsHint` (strings.ts:425, :1359) | §8.3 |
+| ShareCards.tsx:21 | "Moved up" / "עלו שלב" | "Items moved up" / "פריטים התקדמו" (SOCIAL §9.1) |
 
 ### 8.9 pp–ff
 
@@ -1528,7 +1663,7 @@ The guard is G2-k (§9.2): "First steps" is allowed only as the Level 0 label.
 
 ### 8.11 The in-app changelog (m15)
 
-`CHANGELOG` (version.ts) renders in Arcade (Arcade.tsx:182 head, :222 `CHANGELOG.slice(0, 4)`) and Menu (Menu.tsx:181 `slice(0, 1)`). **The entries the app renders are in scope:** G2 and G7 scan `CHANGELOG.slice(0, 4)` at test time. The progress-model release writes its own entry in the new words, and older entries (which use "rating", "Level" and the metal names) fall out of the rendered window as new releases are added. Until then, the build trims the rendered window to entries from the progress-model release onward (no users yet, so no one loses history). The rest of version.ts is release history, out of scope.
+`CHANGELOG` (version.ts) renders in Arcade (Arcade.tsx:182 head, :222 `CHANGELOG.slice(0, 4)`) and Menu (Menu.tsx:181 `slice(0, 1)`, and **Menu.tsx:198–202 renders the whole history behind "All versions"**; v11's "older entries are never rendered" was false). **Decision (v12): stop showing the old entries.** "All versions" renders only the entries from the progress-model release on (`CHANGELOG` up to and including its entry); the older entries stay in version.ts as developer history and are never rendered. **G2 and G7 scan every rendered entry** (the whole list from the release on) at test time. The release entry is written in the new words; version.ts:29 "passed levels" → "passed stages".
 
 ### 8.12 English twins of renamed Hebrew (m16)
 
@@ -1540,6 +1675,22 @@ The guard is G2-k (§9.2): "First steps" is allowed only as the Level 0 label.
 
 ---
 
+### 8.13 Measurement leftovers (v12; AUDIT-ZOOMOUT A §3–§4)
+
+| Leftover | Sites | Fate | Guard |
+|---|---|---|---|
+| The old seven rating-domain area names (`DOMAINS`, `t.domainNames`: "Pitch & harmony", "Rhythm & time", "Memory & structure", …; he "גובה והרמוניה", "קצב וזמן", "זיכרון ומבנה", "קריאה ותיאוריה", "יצירה ויישום", "כלי וסאונד") | 12 sites: Home.tsx:206–218; SkillMap.tsx:168–181, :214; Stats.tsx:880–883 (Insights), :900–906, :933 (History), :1170, :1285 (Month review); Workout.tsx:203, :414, :749, :941; Intake.tsx:501; SettingsScreen.tsx:214; App.tsx:3998 (`WaitingAsk`) | each becomes an `AxisName` (Ear axes; SM's `DomainId → axis` map for `statsDays.byArea`, path priorities and `WaitingAsk`), a `topicLabel`, or is deleted (Insights "By area") | **G1-n**: no `src/ui/**` read of `t.domainNames` and no `DOMAINS` import (intake's internal mapper allowed by name); the six Hebrew names join G2-i |
+| Rating differences ("▲ +43") | Month review :1171, :1288–1296 (`monthReview().gains`) | deleted (§6.21) | **G1-d** bans `monthReview().gains`; **G2-l**: no rendered `/[▲▼+−-]\s*\d+/` beside a skill or area name outside XP lines; the Elo sentinel also renders a difference |
+| The overall rating trend chart | Stats.tsx:562 `TrendDetail skill="overall"` | deleted (§6.19) | G1-d (`TrendDetail` import) |
+| plateau.ts on rating | plateau.ts:3–4 | a plateau = no item closed and no current-form rise in 14 practice days (§6.25) | **G1-o**: plateau.ts imports nothing from rating.ts |
+| SkillMap's rating-driven "Recommended next" | SkillMap.tsx:129–130, :202, :366 (`weakestSkill`, `recommendFor`) | DA `lag` (§6.5, A-DA) | G1-d bans `weakestSkill`, `recommendFor`, `evidence` in `src/ui/**` |
+| Pooled accuracy | TotalsTiles (Stats.tsx:352–366), Insights, Month review :1168 | deleted, or shown per Stage only | **G2-m**: no rendered "accuracy" / "דיוק" % outside a per-Stage or per-take context |
+| Best-day records | `RecordsCard` (Stats.tsx:741–772), AreaProgress `bestOf` / `weekBests` (:34, :73–77), SessionEnd `runningBest` (:139–158), PracticeDiary "best before" (:100–101) | deleted or current form (§6.20, §6.24, §6.25); AreaProgress's ♩ is the current form, "new bests this week" deleted | **G5-idx**: closing an item never lowers any shown progress index; no `best*` field on a skill card |
+| Catalogue % and full bars | Path "{p}% known" (Path.tsx:556–561); SkillMap "My styles" (:96); Learned's lessons bar (:54); TodayCards' repertoire goal (:79) | deleted, Stage words, or ≤ 92 % | **G3-bar**: no `role=progressbar` with `aria-valuenow=100` outside effort bars (XP, quests, minutes) |
+| Reachable zeros | PracticeDiary :310, :315, :428; SinceLesson :28; placeSpark.ts:48 ("0 closed · +0"); progressSeries.ts:310, :315 | hidden or reworded (§6.22, §6.23, §6.25); PlaceSpark shows minutes only after the first, closed only when ≥ 1 | **G3-z**: a render fixture of a practised-but-nothing-closed week fails on `/\b0\s+(clean|closed|min|minutes|of)\b/` and the he twins `/\b0\s+(נקי|נסגר|דק)/` |
+| Bare Hebrew שלב / "עלו שלב" | Path.tsx:90, :94, :109, :116 (path steps → צעד); ProgressOverTime.tsx:304 ("עלו שלב" → "עלו בסולם"), :372 ("בכל שלב" → "בכל מצב"); ShareCards.tsx:21 ("Moved up / עלו שלב" → "Items moved up / פריטים התקדמו", SOCIAL) | renamed | **G9.5** list gains these lines; **G7-he-bare**: "עלו שלב" and a bare "שלב" / "שלבים" with no number in a render-set file must be on the S.3 list |
+| The tempo index that falls on close | snapshot.ts:19; progressSeries.ts:142–150 | "exercises at target tempo" (P5, §6.3) | G5-idx |
+
 ## 9. Leftover guard (CI)
 
 **Engine and scope.** AST rules parse with `rolldown/parseAst` (oxc, the parser scripts/i18n-extract.mjs uses). One helper, `tests/guards/ast.ts`, exposes:
@@ -1550,7 +1701,7 @@ The guard is G2-k (§9.2): "First steps" is allowed only as the Level 0 label.
 Render rules use react-dom/server, as tests/auditLeftovers.test.ts does.
 
 - **`stringsOf` returns literal text only.** Template interpolations are removed (R1: `${level}` is code). Strings that are object keys, `className` / `data-*` / `key` / `id` attribute values, or match `^[a-z0-9:_./~-]+$` (ids) are skipped.
-- **Scope:** `src/**/*.{ts,tsx,css}` plus `public/i18n/*.json`. Excluded: `measure/sim/**`, `version.ts`, comments, tests, docs and the extractor's SKIP set.
+- **Scope (v12, decision Z4):** `src/**/*.{ts,tsx,css}`, **`src/sw-template.js`**, **`supabase/functions/**`** (the AI prompts and the server push copy: classPush.ts:110 "Topic level" → "Topic stage" / "שלב בנושא"; the streak reminder), **every new migration** (dated ≥ the PM main migration, §10.2), **every i18n catalogue in every locale** (`public/i18n/*.json` and `i18n/source.json`), **i18n/GLOSSARY.md**, and **the full rendered what's-new history** (§8.11). Excluded: `measure/sim/**`, comments, tests, docs other than the glossary, and the extractor's SKIP set (its dead `i18n/catalogs` entry is removed).
 
 **Fixtures.** `tests/guards/fixtures/*` holds, for each rule:
 - every false positive and false negative from rounds 1 and 2 as a case;
@@ -1576,6 +1727,9 @@ Render rules use react-dom/server, as tests/auditLeftovers.test.ts does.
 | G1-k | Render-set files import none of `playerTier`, `matrixTierOf`, `priorTier`, `itemTier`, `tierOfNps` | Drills.tsx tolerance use |
 | G1-l | Render: no text node matches `/\bT[0-8]\b/` | — |
 | G1-m | `drillEvents` has a `ch` parameter, and Drills.tsx:2261, :3359, :3424 pass it (an AST call check) | — |
+| **G1-n (v12)** | no `src/ui/**` read of `t.domainNames` and no `DOMAINS` import (the intake priority mapper is allowed by name) | §8.13 |
+| **G1-o (v12)** | plateau.ts imports nothing from rating.ts | §8.13 |
+| **G1-d (v12 additions)** | `monthReview().gains`, `weakestSkill`, `recommendFor`, `evidence`, `TrendDetail` are not imported in `src/ui/**` | §8.13 |
 
 ### 9.2 G2: words (string AST, case-insensitive unless stated)
 
@@ -1592,7 +1746,9 @@ Render rules use react-dom/server, as tests/auditLeftovers.test.ts does.
 | G2-h almost | "Almost" / "כמעט" **in item-status contexts** (`STATUS_WORD`, `RUNG_WORD`, ladder chips, `[data-status]`) **and, in v10, as a quoted status word in prose**: `/["“”]almost["“”]/i` and `/["“”״]כמעט["“”״]/` anywhere (R1b). Fixture: ui/AiExplain.tsx:12–13 `hintNote` ('counts as "almost"' / 'נחשבת "כמעט"') fails → 'A question you took a hint on does not count toward your level' / 'שאלה שנעזרתם בה ברמז לא נספרת לרמה' (a hinted item no longer counts in Ear readiness, §3.2) | the verdict "Almost" (kept by design) |
 | **G2-k First steps (v10, R1a)** | a string matching `/first steps/i` or `/צעדים\s+ה?ראשונים/` (the definite form included, m5) outside `LEVEL_WORDS.first` as `levelLabel` / `placedLabel` render it ("First steps", "Placed: First steps", "You start at First steps", "Every area starts at First steps") and the §6.6 Level 0 section header | Fixtures: openers.ts:193 fails; `LEVEL_WORDS.first` and `placedLabel(0)` ("Placed: First steps", §6.16) pass; "first steps" lower-case in badges.ts:833 prose fails unless renamed |
 | G2-i area names | a Hebrew v7 or retired area name (טכניקה, מגע, זמן, הרמוניה, ליווי, אלתור, משמיעה, קריאה, קריאה מהדף, רפרטואר, זמן וגרוב, קווים והרמוניה, רודימנטים, תיאום, גרובים, מעברים וצורה, גובה, מנגינה, קצב, תיאוריה, דינמיקה, ריתם וגרוב, זיכרון, ביטוי, שמיעה, נשימה, צבע, שירים, ג׳אז, סגנונות ומשקלים, קריאה ואוזן, תיאוריה כתובה) as a string literal in a render-set file **unless it is an argument of `navLabel` / `kindLabel` / `topicLabel` / `measureLabel` / `channelLabel`**. In catalogues, the axis-only keys are absent or map to themselves | the wrapper calls |
-| G2-j | catalogue staleness | — |
+| G2-j | **catalogue staleness (defined, v12):** the test runs the extractor **in memory** over the scoped files, then a **merge-prune** of all 8 catalogues against that extract. It fails on (a) an **orphan key** (in a catalogue, not in the extract); (b) a key whose en text is unchanged but **whose sense changed** (the `LEVEL_WORDS` keys and every S.1 / S.3 / S.4 line, listed in `tests/guards/senseChanged.ts`, e.g. "Level {0}" now generated from `LEVEL_TERMS`); (c) a value carrying a word from the locale's **retired list** (G9.6) | — |
+| **G2-l (v12)** | a rendered rating difference: `/[▲▼]\s*[+−-]?\d+/` or `/[+−-]\d+/` beside a skill or area name, outside `XpLine` | §8.13 |
+| **G2-m (v12)** | a rendered "accuracy" / "דיוק" percentage outside a per-Stage or per-take context | §8.13 |
 
 ### 9.3 G3: level-word renders
 
@@ -1604,7 +1760,9 @@ Render rules use react-dom/server, as tests/auditLeftovers.test.ts does.
 - Encore library, Challenge, ImprovStudio, ImprovLevelPage;
 - a game result card, TierChips, GameBoard, GrooveOff, Tournament, Highway;
 - the voice course page (voiceCourseText);
-- the level-test results, the teacher student page.
+- the level-test results, the teacher student page;
+- **v12:** the Activity tab (§6.19), Month in review and its share image (§6.21), the Today weekly card (§6.22), Since your last lesson (§6.23), SessionEnd's moments (§6.24), PracticeDiary (§6.25), the Streak sheet and celebration (§6.26), Home's measure sheet (§6.27); and from SOCIAL §9.1: FriendsScreen (all five tabs), the League card and the league move card, ActivityFeed (with fixture payloads, including old pp–ff and `rank` rows, which render nothing), DuelsSection, DuetsStrip, ClassBoardCard, ChallengeSheet, ShareCards.
+- **G3-bar (v12):** no `role=progressbar` with `aria-valuenow=100` outside effort bars. **G3-z (v12):** the zero fixture of §8.13.
 
 **Rules:**
 - **Un-numbered phrases (R3):** a text node equal to the rendered value of a `LEVEL_WORDS` key, inside a `[data-level-word=<key>]` element from `LevelText`, passes. Fixtures: "Piano · course level", "Does not change your level", "Find my level", "Level in Piano", "Practice — not counted toward your level", the Progress empty copy, "Your level is confirmed as you play", "Your course level appears after your first exercises".
@@ -1626,6 +1784,8 @@ Render rules use react-dom/server, as tests/auditLeftovers.test.ts does.
 - after the epoch, a Stage B rise below the shown level writes no `LevelUp`, XP, Momentum or moment (R7);
 - a Level 0 rise gives no moment and no XP (D5);
 - one area level-up that lifts the course counts 1 in Momentum (M9).
+- **G5-idx (v12):** closing an item never lowers a shown progress index ("exercises at target tempo", the Over time tiles, SinceLesson, the weekly card).
+- **G5-ch (v12):** challenge rises without rank (§3.3).
 
 Additions in v3:
 - the m7 case (N 8 → 7 → a level-up of an unrelated area must not release Level 3);
@@ -1681,7 +1841,7 @@ For each offered catalogue (`public/i18n/{de,es,fr,it,ja,ko,pt,zh}.json`) and fo
 3. **Sense purity:** a value whose en key belongs to a Stage / Round / Step key, or to an S.1 ST line, must not contain the locale's Level word. A value of a Level key or an S.1 LW line must not contain the locale's Stage, Round or Step word. **Exempt (R5):** `LEVEL_WORDS.first` ("First steps", "צעדים ראשונים", "Erste Schritte") and values of AL texts. Fixture: de `"7 levels" → "7 Stufen"` fails; `"7 Etappen"` passes. **Plural fixtures (R5.1):** pt "7 levels" → "7 níveis" and it "7 livelli" for a Stage key fail; pt "7 etapas", it "7 tappe" pass.
 4. **Purge:** after the in-memory extract, no catalogue keeps a key whose en text was renamed in phase 5 (the old text is no longer extracted).
 5. **he, Step and Stage pairs (R9; a classified list in v9, R4).** G9.5 does not detect a "Step class" by sense. It checks **the classified list**: every site in S.3's Step (path), Counter and Step / Stage / Tier rows, with the target word each row names (צעד for a path step, שלב for a Stage, noun-less for a counter, "סט רפרטואר" for the bass standards ladder), plus **any new string matching G7's numbered Step patterns** or the exact UI phrases `next step`, `steps of Unit`, `step one|two|three`. **"half step" / "חצי טון", "whole step", "by step" and the scale step never fire**, because they are not on the list and do not match those patterns. Procedural prose ("שלב אחר שלב", "שלב ראשון:", theoryEar.ts:576, :580, :797, :802, heads.ts:121–149, licks.ts:77, soloPiano.ts:93, soulNolaStyles.ts:118, :146) and pricing "Free tier" are AL. Fixtures: App.tsx:3818 "Next step" / "לשלב הבא" fails (→ "לצעד הבא"); bassNiche2.ts:517 "Tier 1" / "דרגה 1" fails (→ "Tune set 1" / "סט רפרטואר 1"); "a half step below" / "חצי טון מתחת" passes; Drills.tsx:2505, StageStrip.tsx:32, Workout.tsx:123, topicsProgGames.ts:211–214 as before.
-6. **The Level word with no level in the en (R4).** For de, es, fr, it, ja, ko, pt and zh, a catalogue value that contains the locale's Level word (or, in de, the old "Stufe" for an en "level") while its en key contains no level word must carry a class in `tests/guards/levelWordCatalogue.ts` (App. S.4): **skill** → re-keyed to a `LEVEL_WORDS` phrase; **grade** → the grade-hint word; **degree** → the Degree word; **difficulty** → the difficulty word (D7); **loudness** → the volume word; **stage** → the Stage word; **other** → the word the en means (it "livelli" = layers). An unclassified hit fails. Fixtures: zh "你的耳朵等级" ("Your ear's degree", class degree → 级); pt "Vamos subir um nível" ("turn it up a notch", other); **pt "Níveis 2–3" (en "Grades 2–3", grade), "mais {1} níveis até Master" (en ranks, stage), "quatro níveis" (en tiers, stage)** (R5.1). **Retired words per locale (v10, m9):** the same catalogue scan carries each locale's retired metal, rank, master and rating words (from `LEVEL_TERMS[loc].retired`, native list), and a value that adds one where the en key has none is classified the same way. Fixture: fr "Tu maîtrises — un peu plus difficile maintenant." for en "You've got this — a bit harder now." (master) is flagged.
+6. **The Level word with no level in the en (R4).** For de, es, fr, it, ja, ko, pt and zh, a catalogue value that contains the locale's Level word (or, in de, the old "Stufe" for an en "level") while its en key contains no level word must carry a class in `tests/guards/levelWordCatalogue.ts` (App. S.4): **skill** → re-keyed to a `LEVEL_WORDS` phrase; **grade** → the grade-hint word; **degree** → the Degree word; **difficulty** → the difficulty word (D7); **loudness** → the volume word; **stage** → the Stage word; **other** → the word the en means (it "livelli" = layers). An unclassified hit fails. Fixtures: zh "你的耳朵等级" ("Your ear's degree", class degree → 级); pt "Vamos subir um nível" ("turn it up a notch", other); **pt "Níveis 2–3" (en "Grades 2–3", grade), "mais {1} níveis até Master" (en ranks, stage), "quatro níveis" (en tiers, stage)** (R5.1). **Retired words per locale (v10 m9; filled in v12, Z4):** `LEVEL_TERMS[loc].retired` holds each locale's retired metal, rank, master, rating, band, grade, almost and first-steps words, starting from AUDIT-ZOOMOUT D §3.2: **ko** 등급 (rating / grade / rank / tier), **zh** 已掌握, 大师 (master), 段位, 排名 (in the rating sense), 等级 (old Level), **fr** maîtrisé·e·s (closed), classement (rating), **de** Stufe (outside the degree sense, G9.7), Rang, Meister; **es** dominado, rango, clasificación; **pt** dominado, classificação, posto; **it** padroneggiato, grado (outside degree), classifica; **ja** 習得済み, ランク, 評価 (rating sense) (native review for every list); and a value that adds one where the en key has none is classified the same way. Fixture: fr "Tu maîtrises — un peu plus difficile maintenant." for en "You've got this — a bit harder now." (master) is flagged.
 7. **Degree purity (v8, R6; scoped in v9, R2).** **Fail mode for he and de only**; report mode for es, pt, fr, it, ja, ko and zh, whose Degree words are flagged for native review (ja 度 and ko 도 are interval-number words and collide with 何度も, もう一度, 도미넌트, solfège "do" and the particle "also": 1 419 and 2 403 raw hits; zh 级 with 等级 and 级力度: 439). In fail mode, a catalogue value containing the locale's Degree word (de `/stufe/i` as a word part; he `/(?<![א-ת])(?:[ובכלשמה]){0,3}דרג(?:ה|ות|ת|תו|תה)(?![א-ת])/` (prefixes as in G7, m9: "שבדרגה", "מהדרגה", "ובהדרגה" match) with **"מדרג…" (stairs) and "בהדרגה" (gradually) on the AL by text ("הדרגתי" never matches)**, because the prefix ב + ה + דרגה cannot be told from "in the degree" by pattern alone (v10 R4a: the v9 pattern matched both) whose en twin has **no degree / scale-step word, Roman numeral (I … vii, with ° ø + and figures) or scale-degree digit (^1 … ^7, "the 4th")** must carry a class in `tests/guards/levelWordCatalogue.ts` (the S.4 classes plus **tier**, **rank** and **loudness**) and is re-translated by it. A short AL keeps the degree compounds ("Stufenfolge", "Stufenzahlen", "Tonstufe", "stufenweise") and "Dynamikstufen" (loudness steps). **Twins:** paired by object key as in §9.7 (m12); an unpaired he string (generate.ts:5505 `SW_DEG_HE`, game/content.ts:398, game/narration.ts:45, :49) is checked against the AL only. Fixtures: basics.ts:106 "יורדת במדרגות" passes (AL); rotationSheet.ts:295 'IV' / 'הדרגה הרביעית' passes (Roman numeral); topicsHarmony2.ts:427 'iv (minor four)' passes; "Stufentest" for a Level key fails; "Fünf Stufen von Stücken" (tier) fails, → Etappe; "Stufenleiter" (ladder) fails, → Etappe (m11); "stufenweise" passes; he familyKeysGuitar.ts:80 "לפי דרגות" (graded) fails; ja "4度" and ko "도미넌트" are reported, never failed; it "Un grado in ogni area" (en rank) is reported. The de census is in App. S.4b.
 
 ### 9.10 Content gates
@@ -1713,7 +1873,7 @@ For each offered catalogue (`public/i18n/{de,es,fr,it,ja,ko,pt,zh}.json`) and fo
 
 ### 10.2 Server
 
-New migration `20261220000000_toneturn_progress_model.sql`.
+New migration **`20261231000000_toneturn_progress_model.sql`** (v12, decision 5: `20261220000000` is taken by the live `toneturn_lesson_id_prefixes`, and SPEC-SOCIAL v2.1 renumbers every planned migration from `20261231000000`). **The order is SOCIAL §6's** (PM main, SOCIAL S0, TV phase 0, SOCIAL S1, BADGES, SOCIAL S3, then PM phase 7 **last**, per SOCIAL order); if SOCIAL's final table assigns PM main another version, SOCIAL's number wins. **Social bodies are SOCIAL's:** `toneturn_league()`, `toneturn_friends()`, `toneturn_room_state()`, the feed and `toneturn_practised_on` are written by SOCIAL S1 / S3; PM's steps below touch them only where SOCIAL says PM may apply a change first.
 
 **Baseline (live, rounds 1–3):**
 - 3 profiles; 1 with `course_levels`; 2 with a rating;
@@ -1730,11 +1890,12 @@ New migration `20261220000000_toneturn_progress_model.sql`.
 | 4 | `toneturn_league()`: the new-player branch is `t := 1`, with no read of `p.rating` |
 | 5 | `toneturn_daily_peers(p_day date, p_band text)` replaces the one-argument function (20261118:213–229), which is dropped (m12): **peers = the caller's `p_band` on the same day** (the `toneturn_daily_results.band` column). The ±100 rating window is removed. The client passes its band: `dailyPeers(day, band)` (cloud/compete.ts:129–132), with the band from `bandOfTier` as today (Tournament.tsx:55). `toneturn_daily_results` holds 0 rows, so there is no data risk |
 | 6 | `delete from toneturn_activity where kind = 'rank' or (kind = 'level' and (payload->>'level') !~ '^[0-8]$')` (expected: 2 + 4) |
-| 7 | Return `null::int` for `rating` and `rating_provisional` in **`toneturn_friends`, `toneturn_room_state`, `toneturn_my_classes`** (as TV replaces it). After step 5, `toneturn_daily_peers` reads no rating. `toneturn_league` stops reading it at step 4 (m2) |
-| 8 | Phase 7, separate migration: drop `toneturn_profiles.rating`, `rating_provisional`, `rating_peak`, `rating_at` and **`toneturn_report_rating`** (20261115:12; cloud/social.ts:185) |
+| 6b | **The activity CHECK** (20261203120000_toneturn_phrase_feed.sql:9–11) drops `'rank'` and adds `kind <> 'level' or payload->>'level' ~ '^[0-8]$'` (decision 5), so an old client can write no new `rank` row. SOCIAL S1 owns the final CHECK and may restate it |
+| 7 | **Removed from PM (SOCIAL §9.1):** the rating nulls in `toneturn_friends` and `toneturn_room_state` are SOCIAL S1 / S3's; `toneturn_my_classes` is TV phase 0's |
+| 8 | Phase 7, separate migration, **last in SOCIAL's order** (after SOCIAL S3): drop `toneturn_profiles.rating`, `rating_provisional`, `rating_peak`, `rating_at` and **`toneturn_report_rating`** (20261115:12; cloud/social.ts:185) |
 
 **Dry run.**
-1. Steps 1–7 in `begin; … rollback;`.
+1. Steps 1–6b in `begin; … rollback;`.
 2. Check:
    - the census;
    - a v2 round-trip (`'{"keys":{"l":2,"a":{"technique":{"l":3,"i":0.42,"p":4}}}}'` keeps its shape, including `"p"`);
@@ -1751,13 +1912,13 @@ New migration `20261220000000_toneturn_progress_model.sql`.
 
 | Reader | Check |
 |---|---|
-| Friends | v2 `.l` / `.a`; old rows show the update note |
+| Friends | SOCIAL §3.1 (v2 `.l` / `.a`; old rows show the update note) |
 | Compare | `.a` |
 | Teacher (TV v31.1) | `.l` (phases 0–1); `axes` = `AreaRec` keyed `<course>:<axis>`; `barHW` max on `i`. TV v31.1's class list (`toneturn_my_classes`, a projection of `.l` and `.u` per course plus `{l, i}` for the top two areas, ≤ 512 B a student, TV:223, :1096) reads `course_levels` v2, whose shape TV v31.1 writes as `{l?, u?, a}` |
-| Leagues | tier 1 for new players |
+| Leagues | SOCIAL §3.2 (tier 1 for new players) |
 | Daily board | same `band`, same day |
-| Feed | numeric `level` only |
-| Privacy (stats.ts:882–886) | friends: `'levels'` (default) → levels only; `'activity'` → levels and activity; `'nothing'` → neither. **Teacher: always** the effort line and `course_levels`, whatever `shareStats` says (TV A-PM-TV-1, owner-decided) |
+| Feed | SOCIAL §3.4 (numeric `level` only, no `area`) |
+| Privacy | SOCIAL §2.1 ("Share my stats", enforced on the server; default `'activity'` for 13+, `'levels'` for young players or an unknown birth year). **Teacher: always** the effort line and `course_levels` (TV A-PM-TV-1) |
 
 ---
 
@@ -1797,10 +1958,10 @@ If phase E slips, phases 2–6 ship with the §3.6 interim. The phase-2 test cov
 | U4 | Word meanings, **checked in he, en, de and ja** (D8): Level = skill; Stage = material; Round = inside a run (he סיבוב, never סבב); **Step = a path-unit step** ("Unit 3 · step 4"); session counters have no noun; Place = league; near = status; Almost = verdict; current form only on detail |
 | U5 | Area names: English v7 names in `<bdi>` (he / en / de), ja local + English, no Hebrew area name; wrapped labels as classified |
 | U6 | The course level matches the majority rule; "N of M areas" is right |
-| U7 | Effort apart; the friend effort line only with `'activity'` |
-| U8 | No discouraging zeros |
+| U7 | Effort apart; the friend effort line only when the server sends it (SOCIAL §2.1) |
+| U8 | No discouraging zeros (also a guard now: G3-z) |
 | U9 | `scripts/contrast.mjs` and `scripts/yellow.mjs` pass |
-| U10 | Mature design: no emoji or confetti; the moment ≤ 1.2 s |
+| U10 | Mature design: no emoji or confetti (Streak included, §6.26); the moment ≤ 1.2 s |
 | U11 | Take screen and moment fit 320 × 720 |
 | U12 | Matches its slide |
 | U13 | The badge shelf and unlock card are present and populated (SPEC-BADGES) |
@@ -1901,6 +2062,34 @@ If phase E slips, phases 2–6 ship with the §3.6 interim. The phase-2 test cov
 - **A-PM-8 (§8.1 rankBadges row).** PM's deletion of `techniqueOf` stands. SPEC-BADGES does not use it: its item views parse `ItemState` themselves (SPEC-BADGES §1.1). `repertoireOf` (rankBadges.ts:16) moves to repertoire.ts before rankBadges.ts is deleted; SPEC-BADGES F13 / R01 / R02 read it there.
 
 
+**A-I18N (i18n/GLOSSARY.md and SPEC-I18N; v12).** GLOSSARY.md:87 "level (rank) | … | Stufe | … | 等级" is replaced by D8's table (one row per sense: Level, Stage, Round, Step, Place, Degree, Grade, with de "Level", zh "Level"); the glossary is in G9's scan, and SPEC-I18N :53, :59 point to PM D8 instead of binding translators to the old row.
+
+**A-STATS (SPEC-STATS; v12).** Superseded except the time-frame picker (§1's picker, S2, S3, S5, S6, S9, S11, S12, S17, S19, S22). Retired: §1's table, §2 (best in frame / best ever, ▲▼ level change), §3 (Map · Stats · Insights · History · Awards as specified), §4 (`bySkillR`, `peaks`), §5 (metal tiers, band levels), §6, S1, S4, S8, S10, S13–S16, S18, S20, S21, §9. Replaced by PM §6.1–§6.3, §6.19–§6.21 and SPEC-BADGES §4.
+
+**A-PC (SPEC-PROGRESS-CHARTS; v12).** §1 (snapshot `tempo` and `level` semantics) → PM §6.3 (exercises at target tempo, Levels over time); §2 (the player's charts) → PM §6.3, §6.19; §5 (weekly feedback sentence) → PM §6.22; §7 (PlaceSpark: closed / minutes) → PM §8.13 (no zeros; closed only when ≥ 1). The teacher chart kit (§4) and privacy (§6) stand (TV).
+
+**A-TODAY (SPEC-TODAY; v12).** Historical. §2 (what Today shows) and §3:34 ("area tiles, rank + bar") are replaced by PM §6.7 and §6.22; :31's player strip XP level is retired (PM §4).
+
+**A-PATH (SPEC-PATH; v12).** Superseded: P13's band sections (:237), D5's "% known" banners (:255), "Mastered ★" (:139, :175), D2's Elo-domain area ranking (:252), the rating frontier (:84, :108) → PM §5 (level sections, P7 bar, closing rules) and DA §3.6.
+
+**A-PR (SPEC-PATH-ROLE; extended v12).** In addition to v11's A-PR: §2, §4 and §8 (stars 4–5, 5★ mastered, the gold ring, silver refresh, "checkpoint raises the rank", :24 "never full below Master") are superseded by PM §5.1–§5.3; §1 stands.
+
+**A-PS (SPEC-PRACTICE-SESSION §11; v12).** §11.1 :234 "Level: rating, rank, course dynamics" → the area level; §11.4 :292 "rating gained, a rank promotion" and :304 "+100 rank promotion" → `levelUpBonus` and effort-word Momentum (PM §4, owner M5); §11.5 :316 weak area "from the area ratings" → DA `lag`. Stretch bands and caps (§11.3) stand.
+
+**A-CS (SPEC-COURSE-START; v12).** :156 "`special:first:<course>` … bronze" → SPEC-BADGES F01 (no metals); :59 "the ear level is reused (ratings are shared)" → PM §3A.4 (seeded rounds, never copied).
+
+**A-COACH (SPEC-COACH-2 §3.1–3.2, SPEC-KEY-SESSION-2 §4.1–4.2; v12).** The self-report start follows SPEC-LEVEL-TEST §3.1 (only "well" moves the start, to T2); the probe is a warm-up that picks the starting exercise and never marks a stage passed (PM §2.2, owner M4).
+
+**A-AI (SPEC-AI.he; v12).** :51 (per-skill rating and its 7-day change), :244 (Ear Index) and :285, :294 (hinted = "כמעט" for promotion) → PM §6.28 and §3.2 R-hint.
+
+**A-DA (v12 additions, for DA to adopt; listed in the open relays):**
+- **M6:** a game block in an Ear session fills **balance minutes only** and never serves readiness or the axis "fed" count; on such a day the planner still adds **at least one short non-game Ear item**;
+- **M9:** leave-out applies to **modes and hardware only** (no mic, no singing); a whole area is never left out; it uses pace or focus;
+- **game steps:** DA §3.6's game-step status is replaced by PM §5.1 ("introduced", never closed);
+- **SkillMap's "Recommended next"** reads DA's `lag` choice.
+
+**A-SOCIAL (SPEC-SOCIAL v2; v12).** SOCIAL §9.1 is applied: §4 league bullets, §6.11 league move, §6.13, §8.2 (LeagueMove Compete.tsx:205–246, Friends.tsx:238–239 lessons icon and the `FriendsBoard` per-area ranking deleted), §8.5 (the league, friends, room and activity rows point to SOCIAL §3.1, §3.2, §3.4, §3.8), §8.8 (ShareCards.tsx:21), §8.10 (socialRound.ts:170 → SOCIAL §3.4's phrase text), §9.1 G1-j (scope "migrations dated ≥ the PM main migration"; fails on a `display_name` read in a SOCIAL-owned body), §9.3 render set, §10.2 (step 7 leaves PM), §10.3, §12 U7.
+
 **Open relays between other specs (kept for tracking; not PM's to decide; v10.1).**
 - **DA "daily unset" wording** (DA :115, :1348): TV v31.1 reads unset, 0 and 7 as daily and relays the wording to DA. PM reads no weekly target.
 - **SPEC-BADGES P04 per course**: P04 is global today, and TV v31.1 relays a per-course version. PM's course levels are per course already; P04 reads badge days, not PM levels.
@@ -1915,6 +2104,8 @@ v6's Q1 (the one-year figure) is closed: v8 replaced the yearly cap and the α h
 - **A-LT-B-2** (SPEC-LEVEL-TEST): BADGES D18's 30-day window reads synced rows (BADGES :1527), while LT and PL use the durable `lastTestXpAt` (`pl-ear-window-past-100-rows`). One reader should win; it is BADGES' and LT's to settle.
 - **DA v15 pins PM v9** (DA :23, "v10 in progress"): DA's next version re-pins PM v11.
 - **A-DA-COV (new, v11 M2), for DA to adopt:** while an area's highest not-yet-ready tier has an eligible exercise below coverage (n_e < 6, or < 2 days, or below the tier's median Kish size), the first 5 Ear-dose picks of each Ear session go to that tier's least-covered eligible exercises (§3.2 condition 1). A DA fixture: a path-driven learner (one unit at a time, one exercise never reached by the path) becomes ready.
+- **A-DA v12 additions** (M6 game block, M9 leave-out, game-step status, SkillMap "Recommended next"; above), for DA's next version.
+- **SPEC-SOCIAL migration order:** PM's migrations follow SOCIAL §6's order; SOCIAL v2.1 renumbers every planned migration from 20261231000000 (§10.2).
 
 ---
 
