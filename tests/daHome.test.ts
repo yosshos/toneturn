@@ -1,0 +1,108 @@
+// 0.151.1 (coordinator): every block of the new daily workout picks only items homed in its own area (SM §3 family
+// axis, §3.6 LEVEL_HOME, the 3rds refinement), an area with nothing allowed is dropped, and no exercise or family
+// appears in two blocks of one session — for generated piano, guitar and bass learners.
+import { describe, expect, it } from 'vitest';
+import '../src/engine/topics';
+import { families, itemTargetBpm, specDrills } from '../src/engine/drills/plan';
+import { newItem } from '../src/engine/drills/ladder';
+import { keyMatrix, cellKey, type MatrixCell } from '../src/engine/drills/keyMatrix';
+import type { LevelDef } from '../src/engine/drills/generate';
+import type { ItemState } from '../src/engine/drills/types';
+import type { PathView } from '../src/engine/path';
+import type { Settings } from '../src/storage/progress';
+import { homeAxisOf } from '../src/engine/daHome';
+import { cellAxis, cellFam, daPlan } from '../src/ui/dailyPlan';
+import { matrixTierOf } from '../src/ui/todayTech';
+
+const DAY = '2026-11-30';
+const view: PathView = { units: [], history: [], current: null, progress: { done: 0, checked: 0, total: 0 }, sections: {} as PathView['sections'], freeze: null };
+const WARM: Record<string, string[]> = { keys: ['harmony', 'comping'], guitar: ['harmony', 'rhythm'], bass: ['lines', 'groove'] };
+const rng = (seed: number) => () => {
+  seed |= 0;
+  seed = (seed + 0x6d2b79f5) | 0;
+  let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+};
+const closeLevel = (l: LevelDef, items: Record<string, ItemState>) => {
+  l.specs.forEach((_, k) => {
+    for (const d of specDrills(l, k, 'fifths-up')) items[d.itemId] = { ...newItem(d), takes: 6, cleanBpm: itemTargetBpm(d), last: '2026-11-20', passLog: ['2026-11-19', '2026-11-20', '2026-11-20'].map((at) => ({ at, bpm: itemTargetBpm(d) })) };
+  });
+};
+
+describe('homing (daHome.ts)', () => {
+  it('SM §3 families, LEVEL_HOME moves, and scales in 3rds as technique', () => {
+    expect(homeAxisOf('keys', 'k-sharm', 'k-sharm-4', 'hl-3b')).toBe('technique');
+    expect(homeAxisOf('keys', 'k-sharm', 'k-sharm-7', 'hl-ta')).toBe('harmony');
+    expect(homeAxisOf('keys', 'k-cadlib', 'k-cadlib-27', 'set:iivi-triads~x')).toBe('harmony');
+    expect(homeAxisOf('keys', 'voicings', 'voicings-11')).toBe('comping');
+    expect(homeAxisOf('keys', 'harris', 'harris-9')).toBe('harmony');
+    expect(homeAxisOf('keys', 'k-keylick', 'k-keylick-3')).toBeNull(); // SM: Repertoire, not a planned area
+    expect(homeAxisOf('keys', 'k-sharm', 'k-sharm-8', 'hl-ta', true)).toBeNull(); // hear-and-continue: derivable
+    expect(homeAxisOf('guitar', 'g-scales', 'g-scales-3')).toBe('technique');
+    expect(homeAxisOf('bass', 'b-scale', 'b-scale-2')).toBe('technique');
+    expect(homeAxisOf('bass', 'b-walk', 'b-walk-2')).toBe('lines');
+    // the 0.151.0 screenshot: "C♯ harmonic minor: in 3rds, broken" (k-sharm-3 / -4) was a Harmony pick
+    const ks = families('piano').find((f) => f.id === 'k-sharm')!;
+    for (const id of ['k-sharm-3', 'k-sharm-4']) {
+      const l = ks.levels.find((x) => x.id === id)!;
+      expect(homeAxisOf('keys', 'k-sharm', id, String((l.specs[0] as { kind: string }).kind)), id).toBe('technique');
+    }
+  });
+});
+
+describe('every block picks only items homed in its area; nothing twice in a session', () => {
+  for (const [course, inst] of [['keys', 'piano'], ['guitar', 'guitar'], ['bass', 'bass']] as const)
+    it(`${course}: 12 generated learners`, () => {
+      const fams = families(inst);
+      for (let i = 0; i < 12; i++) {
+        const r = rng(7000 + i + (course === 'guitar' ? 100 : course === 'bass' ? 200 : 0));
+        const report = (['new', 'bit', 'well'] as const)[Math.floor(r() * 3)];
+        const main = (['jazz', 'pop', 'classical'] as const)[Math.floor(r() * 3)];
+        const s = { courseStart: { [course]: { report } }, drillStart: {}, styleFocus: { [course]: { main, also: [] } } } as unknown as Settings;
+        const ds = { instrument: inst, keyOrder: 'fifths-up' } as never;
+        const items: Record<string, ItemState> = {};
+        const tier0 = matrixTierOf(s, ds, {});
+        const pool = keyMatrix(fams, tier0, {}, { day: DAY, instrument: inst, focus: { main, also: [] } });
+        for (const c of pool) if (r() < 0.04) closeLevel(c.level, items);
+        const T = [15, 20, 30, 45, 60][Math.floor(r() * 5)];
+        const p = daPlan({ s, ds, items, course, day: DAY, T, reviewsDue: Math.floor(r() * 6), view, midi: true, input: true, cover: {} });
+        expect(p, `${course} #${i}`).toBeTruthy();
+        expect(p!.blocks.reduce((n, b) => n + b.minutes, 0)).toBe(T);
+        const tier = matrixTierOf(s, ds, items);
+        const cells = new Map<string, MatrixCell>(keyMatrix(fams, tier, items, { day: DAY, instrument: inst, focus: { main, also: [] } }).map((c) => [cellKey(c), c]));
+        const famBlock = new Map<string, string>();
+        const rungBlock = new Map<string, string>();
+        for (const b of p!.blocks) {
+          const t = b.target;
+          const ks = t.kind === 'rung' || t.kind === 'rubato' ? (t.cells ?? []) : [];
+          for (const k of ks) {
+            const c = cells.get(k);
+            expect(c, `${course} #${i} ${b.id} ${k}`).toBeTruthy();
+            const home = cellAxis(course, c!);
+            if (t.kind === 'rung') expect(home, `${course} #${i} ${b.id}: ${c!.rung}`).toBe(t.axis);
+            else expect(WARM[course], `${course} #${i} warm-up: ${c!.rung}`).toContain(home);
+            const f = cellFam(c!);
+            expect(famBlock.get(f) ?? b.id, `${course} #${i} family ${f} in ${famBlock.get(f)} and ${b.id}`).toBe(b.id);
+            expect(rungBlock.get(c!.rung) ?? b.id, `${course} #${i} exercise ${c!.rung} twice`).toBe(b.id);
+            famBlock.set(f, b.id);
+            rungBlock.set(c!.rung, b.id);
+          }
+        }
+      }
+    }, 120000);
+});
+
+describe('Comping on a jazz-focus pianist (the chain runs over the matrix\'s own levels)', () => {
+  it('a Comping block of jazz comping (k-comp), Harmony never a scale drill, technique from the tested start', () => {
+    const s = { courseStart: { keys: { report: 'well' } }, drillStart: { scales: 8 }, styleFocus: { keys: { main: 'jazz', also: [] } } } as unknown as Settings;
+    const p = daPlan({ s, ds: { instrument: 'piano', keyOrder: 'fifths-up' } as never, items: {}, course: 'keys', day: DAY, T: 45, reviewsDue: 2, view, midi: true, input: true, cover: {} })!;
+    const comp = p.blocks.find((b) => b.target.kind === 'rung' && b.target.axis === 'comping');
+    expect(comp, p.blocks.map((b) => b.id).join(',')).toBeTruthy();
+    for (const k of (comp!.target as { cells: string[] }).cells) expect(k).toMatch(/:k-comp-\d+$/);
+    const harm = p.blocks.find((b) => b.target.kind === 'rung' && b.target.axis === 'harmony');
+    for (const k of (harm?.target as { cells?: string[] } | undefined)?.cells ?? []) expect(k).not.toMatch(/:k-sharm-[1-6]$/);
+    const tech = p.blocks.find((b) => b.target.kind === 'rung' && b.target.axis === 'technique');
+    for (const k of (tech?.target as { cells?: string[] } | undefined)?.cells ?? []) expect(k).not.toMatch(/:scales-[1-7]$/);
+  });
+});

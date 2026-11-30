@@ -13,6 +13,7 @@ import { itemMastery, MIN_TAKES, STRONG_FROM, WEAK_BELOW, type KeyStatus } from 
 import type { Lick } from '../licks';
 import { lickGroup, lickRungLevel } from './lickRungs';
 import { offerSpecs, type OfferLearner } from '../offer/gate';
+import { closedIndexOf, hasEdgesInto } from '../offer/graph';
 import { styleOfLevel, type StyleId } from '../styles';
 import { styleTier, type StyleFocus, type StyleTier } from '../styleFocus';
 import { openUntil, topRungs, LATER_MINS, type RungRows, type TopRung } from './topLadder';
@@ -751,8 +752,10 @@ const established = (fams: FamilyDef[], root: number, p: Prereq, items: Record<s
 export function rungReady(fams: FamilyDef[], root: number, group: 'major' | 'minor', inst: LadderInst, b: { rung: LadderRung; lvl: LevelDef }, items: Record<string, ItemState>, memo?: PrereqMemo, selector: 'key.matrix' | 'key.session' = 'key.matrix'): LevelDef | null {
   // SPEC-PROGRESS-MODEL v12.7 §15 (OG-1): one caller of the one offer gate — the explicit edges of the graph (the
   // harmony flow, the Harris options, the HS rungs), each met in this key or in 2 other keys (HS: 2 keys, any)
-  const m: PrereqMemo = memo ?? new Map();
-  let touched: Map<string, boolean> | null = null;
+  // the fast "no edge" path: most rungs have no explicit edge (the gate would only confirm them)
+  if (!hasEdgesInto(`tech:${b.rung.id}`)) return b.lvl;
+  const ix = closedIndexOf(items);
+  const m: PrereqMemo = memo ?? ix.closed;
   const learner: OfferLearner = {
     course: inst === 'piano' ? 'keys' : inst,
     areas: {},
@@ -763,12 +766,7 @@ export function rungReady(fams: FamilyDef[], root: number, group: 'major' | 'min
     tierOf: () => 0,
     areaOf: () => '',
     closedIn: (k, src) => established(fams, k, { fam: src.fam, id: src.id, ...(src.pick ? { pick: Object.assign((sp: LevelDef['specs'][number]) => new RegExp(src.pick!).test(String((sp as { kind: string }).kind)), { src: src.pick }) } : {}) }, items, m),
-    touched: (fam) => {
-      touched ??= new Map();
-      let v = touched.get(fam);
-      if (v === undefined) touched.set(fam, (v = Object.values(items).some((x) => x.cleanBpm > 0 && x.itemId.startsWith(`${fam}:`))));
-      return v;
-    },
+    touched: (fam) => ix.cleanFams.has(fam),
   };
   return offerSpecs(b.lvl, { kind: 'rung', inst, fam: b.rung.fam, levelId: b.rung.id, root, group, ...(b.rung.tag ? { tag: b.rung.tag } : {}) }, learner, { selector, mode: 'plan', course: learner.course, day: '' });
 }

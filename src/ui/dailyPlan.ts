@@ -4,17 +4,17 @@
 
 import type { CourseId } from '../engine/courses';
 import type { Block, BlockTarget } from '../engine/workout2';
-import type { DrillSettings, ItemState } from '../engine/drills/types';
+import type { Drill, DrillSettings, ItemState } from '../engine/drills/types';
 import type { Settings } from '../storage/progress';
 import type { FamilyDef } from '../engine/drills/generate';
-import { families, currentLevel } from '../engine/drills/plan';
+import { families, currentLevel, levelOfDrill } from '../engine/drills/plan';
 import { keyMatrix, cellKey, type MatrixCell } from '../engine/drills/keyMatrix';
 import { jazzFirst, ladderRungs, laterRungs, prereqEstablished, rungIdOf, styleRungTier, type LadderInst } from '../engine/drills/keyIndex';
 import { COURSE_SECTIONS, sectionOfFamily } from '../engine/courseSections';
 import { sectionRanks } from '../engine/sectionRank';
 import { lickPool } from '../engine/vocab';
 import { focusOf, improvStyleFor } from '../engine/styleFocus';
-import { READING_FAMILY, sightForToday, type StoredSight } from '../engine/channelPlan';
+import { READING_FAMILY, sightForToday, sightLevelOf, type StoredSight } from '../engine/channelPlan';
 import { canOffer, offerFilter, type OfferCtx, type OfferItem, type OfferLearner } from '../engine/offer/gate';
 import { conceptStepOf } from '../engine/workout2';
 import type { PathView } from '../engine/path';
@@ -41,6 +41,8 @@ import {
   type StyleGroup,
 } from '../engine/dailyAllocation';
 import { matrixInst, matrixTierOf, dayKeyIfKept } from './todayTech';
+import { homeAxisOf } from '../engine/daHome';
+import { closedIndexOf } from '../engine/offer/graph';
 
 const COVER_KEY = 'toneturn.daCover';
 export function loadCover(): CoverLog {
@@ -105,7 +107,7 @@ const CHAIN_INSTS: Record<string, LadderInst> = { keys: 'piano', guitar: 'guitar
  * variants, all kept in the matrix shape); the default chain reaches one tier down; every edge is met only by the
  * source item's own evidence (its closed state in this key or 2 other keys).
  */
-export function daLearner(c: Pick<Ctx, 's' | 'ds' | 'items' | 'course'>, opts: { jazz: boolean; tier: number; fams: FamilyDef[] }): { learner: OfferLearner; areaTier: Record<string, number | null> } {
+export function daLearner(c: Pick<Ctx, 's' | 'ds' | 'items' | 'course'>, opts: { jazz: boolean; tier: number; fams: FamilyDef[]; /** The levels the selector's catalogue holds (the matrix shape): the chain skips levels not in it (§15.3.1 "available"). */ inShape?: ReadonlySet<string> }): { learner: OfferLearner; areaTier: Record<string, number | null> } {
   const inst = CHAIN_INSTS[c.course] ?? 'piano';
   const secs = COURSE_SECTIONS[c.course] ?? [];
   const ranks = sectionRanks(c.course, secs, c.items, 'en');
@@ -122,10 +124,9 @@ export function daLearner(c: Pick<Ctx, 's' | 'ds' | 'items' | 'course'>, opts: {
     const l = famLevels.get(fam)?.find((x) => x.id === id);
     return l ? styleRungTier(l) : 0;
   };
-  const areaOfFam = (fam: string): string => (fam === 'licks' ? 'improv' : sectionOfFamily(c.course, fam)?.id ?? 'technique');
+  const areaOfFam = (fam: string): string => (fam === 'licks' ? 'improv' : homeAxisOf(c.course, fam, '') ?? sectionOfFamily(c.course, fam)?.id ?? 'technique');
   const areas: OfferLearner['areas'] = {};
   for (const sec of secs) areas[sec.id] = { level: areaTier[sec.id] ?? null, placed: null, ceiling: opts.tier };
-  let touched: Map<string, boolean> | null = null;
   const learner: OfferLearner = {
     course: c.course,
     areas,
@@ -133,30 +134,39 @@ export function daLearner(c: Pick<Ctx, 's' | 'ds' | 'items' | 'course'>, opts: {
     ticked: new Set(),
     available: () => true,
     memo: new Map(),
-    tierOf: (it: OfferItem) => (it.kind === 'rung' || it.kind === 'level' ? levelTier(it.fam, it.levelId) : it.kind === 'lick' ? Math.max(0, (it.level ?? 1)) : 0),
-    areaOf: (it: OfferItem) => (it.kind === 'rung' || it.kind === 'level' ? areaOfFam(it.fam) : it.kind === 'lick' ? 'improv' : ''),
-    // §15.3.1 default chain: the nearest lower level of the family that exists, with tier ≥ this one's − 1
+    // round 15: the interim ceiling applies to key rungs and library licks only; a hub level (the Time / Touch doses,
+    // the sight dose) gets no new ceiling — it keeps its family's existing floor (the current level), so areaOf is ''
+    tierOf: (it: OfferItem) => (it.kind === 'rung' ? levelTier(it.fam, it.levelId) : it.kind === 'lick' ? Math.max(0, (it.level ?? 1)) : 0),
+    areaOf: (it: OfferItem) => (it.kind === 'rung' ? areaOfFam(it.fam) : it.kind === 'lick' ? 'improv' : ''),
+    // §15.3.1 default chain: the nearest lower level of the family that is available here (in the selector's
+    // catalogue: the matrix shape), with tier ≥ this one's − 1; a level whose lower levels are all outside it is a root
     chainOf: (it: OfferItem) => {
-      if (it.kind !== 'rung' && it.kind !== 'level') return null;
+      // (hub levels keep today's order — the family's current level — and get no default-chain edge, round 15)
+      if (it.kind !== 'rung') return null;
       const ls = famLevels.get(it.fam);
       if (!ls) return null;
       const at = ls.findIndex((l) => l.id === it.levelId);
       if (at <= 0) return null;
       const t = levelTier(it.fam, it.levelId);
       for (let j = at - 1; j >= 0; j--) {
+        if (opts.inShape && !opts.inShape.has(ls[j].id)) continue;
         const tj = levelTier(it.fam, ls[j].id);
         if (tj < t - 1) return null;
         return { node: `tech:${ls[j].id}`, tier: tj };
       }
       return null;
     },
-    closedIn: (k, src) => prereqEstablished(opts.fams, k, { fam: src.fam, id: src.id, ...(src.pick ? { pick: (sp) => new RegExp(src.pick!).test(String((sp as { kind?: string }).kind ?? '')) } : {}) }, c.items),
-    touched: (fam) => {
-      touched ??= new Map();
-      let v = touched.get(fam);
-      if (v === undefined) touched.set(fam, (v = Object.values(c.items).some((x) => x && x.cleanBpm > 0 && x.itemId.startsWith(`${fam}:`))));
-      return v;
+    // round 14: a level below the family's placed / tested start (drillStart) is evidence for the default chain
+    placed: (node: string) => {
+      const id = node.replace(/^tech:/, '');
+      const fam = id.replace(/-\d+$/, '');
+      const start = (c.s.drillStart as Partial<Record<string, number>> | undefined)?.[fam];
+      const lv = famLevels.get(fam)?.find((l) => l.id === id);
+      return !!start && !!lv && lv.level < start;
     },
+    closedIn: (k, src) => prereqEstablished(opts.fams, k, { fam: src.fam, id: src.id, ...(src.pick ? { pick: (sp) => new RegExp(src.pick!).test(String((sp as { kind?: string }).kind ?? '')) } : {}) }, c.items),
+    // the per-snapshot closed index (C13): no gate check scans the items list
+    touched: (fam) => closedIndexOf(c.items).cleanFams.has(fam),
   };
   return { learner, areaTier };
 }
@@ -175,13 +185,16 @@ export function cellItem(cell: MatrixCell, inst: LadderInst, licks: { id: string
   return { kind: 'rung', inst, fam, levelId: id, root: cell.root, group: cell.group, ...(tag ? { tag } : {}) };
 }
 
-/** The area a matrix cell serves (its family's course section; block G licks → Improvisation, R → By ear). */
-export function cellAxis(course: CourseId, cell: MatrixCell): string {
-  if (cell.block === 'G') return 'improv';
-  if (cell.block === 'R') return 'byear';
-  const fam = String((cell.level.specs[0] as { family?: string } | undefined)?.family ?? '');
-  return sectionOfFamily(course, fam)?.id ?? (cell.block === 'H' ? (course === 'keys' ? 'comping' : course === 'guitar' ? 'rhythm' : 'groove') : cell.block === 'E' ? (course === 'bass' ? 'lines' : 'harmony') : 'technique');
+/** The area a matrix cell is homed in (daHome.ts: SM §3 family axis, LEVEL_HOME, the 3rds refinement); null = not planned. */
+export function cellAxis(course: CourseId, cell: MatrixCell): string | null {
+  const it = cellItem(cell, CHAIN_INSTS[course] ?? 'piano', []);
+  if (it.kind === 'lick') return 'improv';
+  if (it.kind !== 'rung') return null;
+  const sp = cell.level.specs[0] as { kind?: string; ear?: string } | undefined;
+  return homeAxisOf(course, it.fam, it.levelId, String(sp?.kind ?? ''), !!sp?.ear || cell.block === 'R');
 }
+/** The family of a matrix cell (block G licks: 'licks'). */
+export const cellFam = (cell: MatrixCell): string => (cell.block === 'G' ? 'licks' : String((cell.level.specs[0] as { family?: string } | undefined)?.family ?? ''));
 
 const DOSE_FAMILY: Record<'time' | 'touch', string> = { time: 'k-rhythm', touch: 'control' };
 const WARM_ROTATION: Record<string, string[]> = { keys: ['harmony', 'comping'], guitar: ['harmony', 'rhythm'], bass: ['lines', 'groove'] };
@@ -201,7 +214,8 @@ export function daPlan(c: Ctx): DaPlan | null {
   const jazz = jazzFirst({ focus });
   const licks = inst === 'piano' ? lickPool(c.items, c.s.lickBook) : [];
   const cells = keyMatrix(fams, tier, c.items, { jazz: c.ds.emphasis === 'jazz', day: c.day, instrument: inst, ...(inst === 'piano' ? { licks } : {}), focus });
-  const { learner, areaTier } = daLearner(c, { jazz, tier, fams });
+  const inShape = new Set(cells.map((x) => { const it = cellItem(x, inst, licks); return it.kind === 'rung' ? it.levelId : ''; }));
+  const { learner, areaTier } = daLearner(c, { jazz, tier, fams, inShape });
   const ctx = (selector: string, mode: OfferCtx['mode'] = 'plan'): OfferCtx => ({ selector, mode, course: c.course, day: c.day });
   // every cell through the gate: open cells in 'plan', closed cells due for review are E4 ('retained')
   const cands: CandCell[] = cells.map((cell) => {
@@ -210,7 +224,10 @@ export function daPlan(c: Ctx): DaPlan | null {
     const v = canOffer(item, learner, ctx('da.coverage', cell.need.s > 0 ? 'retained' : 'plan'));
     // (0) availability: a style rung of a style outside the focus ("rest": exposure only) is not the plan's pick
     const restStyle = cell.block === 'H' && cell.tier === 'rest';
-    return { key: cellKey(cell), axis: cellAxis(c.course, cell), rung: cell.rung, root: cell.root, group: cell.group, i: cell.i, offered: v.ok && !restStyle, s: cell.need.s, share: cell.need.share, last: cell.need.last, minutes: cell.minutes, ...(cell.need.cool ? { cool: true } : {}), ...(cell.need.due ? { due: cell.need.due } : {}) };
+    const home = cellAxis(c.course, cell);
+    const it0 = cellItem(cell, inst, licks);
+    const placedBelow = it0.kind === 'rung' && !!learner.placed?.(`tech:${it0.levelId}`);
+    return { ...(placedBelow ? { placed: true } : {}), key: cellKey(cell), axis: home ?? '', fam: cellFam(cell), rung: cell.rung, root: cell.root, group: cell.group, i: cell.i, offered: v.ok && !restStyle && home !== null, s: cell.need.s, share: cell.need.share, last: cell.need.last, minutes: cell.minutes, ...(cell.need.cool ? { cool: true } : {}), ...(cell.need.due ? { due: cell.need.due } : {}) };
   });
   const cellsByKey = new Map(cells.map((x) => [cellKey(x), x]));
   const week = dayKeyIfKept(inst, `${c.day}T12:00:00`);
@@ -218,7 +235,7 @@ export function daPlan(c: Ctx): DaPlan | null {
   const lag = lagOf(Object.fromEntries(axes.map((a) => [a.id, areaTier[a.id] ?? null])));
   // the sight dose (DA §7): today's one fresh reading item; the area is coverable only with one
   const sight = sightForToday((c.s as { sightDose?: StoredSight | null }).sightDose, { instrument: inst, items: c.items, order: c.ds.keyOrder, start: c.s.drillStart?.[READING_FAMILY[inst]], key: week ? (week.group === 'minor' ? (week.root + 3) % 12 : week.root) : null, day: c.day });
-  const sightOk = !!sight && !sight.done && canOffer({ kind: 'level', fam: READING_FAMILY[inst], levelId: String(sight.drill.spec.kind ?? 'read'), key: sight.drill.spec.key }, learner, ctx('dose.sight')).ok;
+  const sightOk = !!sight && !sight.done && canOffer(sightItem(sight.drill, sightLevelOf({ instrument: inst, items: c.items, order: c.ds.keyOrder, start: c.s.drillStart?.[READING_FAMILY[inst]] })), learner, ctx('dose.sight')).ok;
   const coverable = (id: string, host: string): boolean => {
     if (!c.input) return false;
     if (host === 'matrix') return cands.some((x) => x.axis === id && x.offered && !x.cool && x.s < 2);
@@ -234,13 +251,7 @@ export function daPlan(c: Ctx): DaPlan | null {
   const quota = doseQuota(c.course, group, pace.sessions, pace.minutes, wk);
   const owed = dosesOwed(log, c.course, c.day, quota);
   // a dose is owed only from area level 3 (Touch: with MIDI); its levels are the family's gated levels up to the current one
-  const doseLevels = (kind: 'time' | 'touch'): string[] => {
-    const f = fams.find((x) => x.id === DOSE_FAMILY[kind]);
-    if (!f) return [];
-    const cur = currentLevel(f, c.items, c.ds.keyOrder);
-    const upTo = f.levels.slice(0, f.levels.indexOf(cur) + 1);
-    return offerFilter(upTo, (l) => ({ kind: 'level', fam: f.id, levelId: l.id }), learner, ctx('da.dose')).map((l) => l.id);
-  };
+  const doseLevels = (kind: 'time' | 'touch'): string[] => doseLevelsOf(fams, DOSE_FAMILY[kind], c.items, c.ds.keyOrder, c.s.drillStart as Partial<Record<string, number>> | undefined, learner, c.course, c.day);
   const timeLv = c.course === 'keys' && (areaTier.time ?? -1) >= 3 && owed.time ? doseLevels('time') : [];
   const touchLv = c.course === 'keys' && c.midi && (areaTier.tone ?? -1) >= 3 && owed.touch ? doseLevels('touch') : [];
   const concept = (c.s.pathMode ?? 'guide') === 'guide' ? conceptStepOf(c.view) : null;
@@ -256,50 +267,107 @@ export function daPlan(c: Ctx): DaPlan | null {
   });
   const side = ['improv', 'repertoire'];
   const order = sessionOrder(alloc, { side, lag, share: Object.fromEntries(axes.map((a) => [a.id, a.share])) });
-  const blocks: Block[] = [];
-  const push = (id: string, target: BlockTarget, minutes: number) => {
-    if (minutes < 1) return;
-    let k = id;
-    for (let n = 2; blocks.some((b) => b.id === k); n++) k = `${id}-${n}`;
-    blocks.push({ id: k, target, minutes: Math.max(2, Math.round(minutes)) });
-  };
-  const used = new Set<string>();
+  // 0.151.1: every block picks only items homed in its own area (daHome.ts); no exercise or family appears in two
+  // blocks; an area with nothing allowed drops its block and gives its minutes to the next lagging area
+  type Planned = { id: string; target: BlockTarget; minutes: number; axis?: string };
+  const plan: Planned[] = [];
+  const usedFam = new Set<string>();
+  const usedRung = new Set<string>();
+  const famOf = (k: string) => cands.find((x) => x.key === k)?.fam ?? '';
   const pick = (axis: string, minutes: number): string[] => {
-    const ks = pickCells(cands.filter((x) => !used.has(x.key)), axis, minutes, { weekRoot: week?.root ?? null, weekGroup: week?.group ?? 'major', day: c.day });
-    ks.forEach((k) => used.add(k));
+    const ks = pickCells(cands.filter((x) => !usedRung.has(x.rung) && !usedFam.has(x.fam ?? '')), axis, minutes, { weekRoot: week?.root ?? null, weekGroup: week?.group ?? 'major', day: c.day });
     return ks;
   };
+  const claim = (ks: string[]) => {
+    for (const k of ks) {
+      const x = cands.find((y) => y.key === k);
+      if (x) usedRung.add(x.rung);
+    }
+    for (const k of ks) usedFam.add(famOf(k));
+  };
   const improvMode = focus.main === 'classical' ? 'repertoire' : 'improv';
+  let carry = 0;
+  let warmLine: { axis: string; minutes: number } | null = null;
   for (const line of order) {
     if (line.kind === 'warm') {
-      const ks = pick(line.axis!, 1).slice(0, 1);
-      push('da-warm', ks.length ? { kind: 'rubato', cells: ks } : { kind: 'rubato' }, line.minutes);
-    } else if (line.kind === 'review') push('da-review', { kind: 'warmup' }, line.minutes);
-    else if (line.kind === 'dose-time') push('da-time', { kind: 'family', family: DOSE_FAMILY.time, levels: timeLv, axis: 'time' }, line.minutes);
-    else if (line.kind === 'dose-touch') push('da-touch', { kind: 'family', family: DOSE_FAMILY.touch, levels: touchLv, axis: 'tone' }, line.minutes);
-    else if (line.kind === 'concept') push('da-concept', { kind: 'path', gated: true }, line.minutes);
+      warmLine = { axis: line.axis!, minutes: line.minutes };
+      continue;
+    }
+    if (line.kind === 'review') plan.push({ id: 'da-review', target: { kind: 'warmup' }, minutes: line.minutes });
+    else if (line.kind === 'dose-time') plan.push({ id: 'da-time', target: { kind: 'family', family: DOSE_FAMILY.time, levels: timeLv, axis: 'time' }, minutes: line.minutes });
+    else if (line.kind === 'dose-touch') plan.push({ id: 'da-touch', target: { kind: 'family', family: DOSE_FAMILY.touch, levels: touchLv, axis: 'tone' }, minutes: line.minutes });
+    else if (line.kind === 'concept') plan.push({ id: 'da-concept', target: { kind: 'path', gated: true }, minutes: line.minutes });
     else {
       const ax = axes.find((a) => a.id === line.axis);
       if (!ax) continue;
-      if (ax.host === 'sight') push('da-reading', { kind: 'family', family: READING_FAMILY[inst], sight: true, axis: 'reading' }, line.minutes);
-      else if (ax.host === 'repertoire') push('da-repertoire', { kind: 'improv', mode: 'repertoire' }, line.minutes);
-      else if (ax.host === 'improv' && (line.minutes >= 4 || !cands.some((x) => x.axis === 'improv' && x.offered))) push('da-improv', { kind: 'improv', mode: improvMode, ...(improvMode === 'improv' ? { style: improvStyleFor(c.s, c.course, c.day) } : {}) }, line.minutes);
+      const m = line.minutes + carry;
+      carry = 0;
+      if (ax.host === 'sight') plan.push({ id: 'da-reading', target: { kind: 'family', family: READING_FAMILY[inst], sight: true, axis: 'reading' }, minutes: m, axis: 'reading' });
+      else if (ax.host === 'repertoire') plan.push({ id: 'da-repertoire', target: { kind: 'improv', mode: 'repertoire' }, minutes: m, axis: 'repertoire' });
+      else if (ax.host === 'improv' && (m >= 4 || !cands.some((x) => x.axis === 'improv' && x.offered))) plan.push({ id: 'da-improv', target: { kind: 'improv', mode: improvMode, ...(improvMode === 'improv' ? { style: improvStyleFor(c.s, c.course, c.day) } : {}) }, minutes: m, axis: 'improv' });
       else {
-        const ks = pick(ax.id, line.minutes);
+        const ks = pick(ax.id, m);
         const first = ks.length ? cellsByKey.get(ks[0]) : undefined;
-        if (first) push(`da-${ax.id}`, { kind: 'rung', rung: first.rung, group: first.group, axis: ax.id, cells: ks }, line.minutes);
+        if (first) {
+          claim(ks);
+          plan.push({ id: `da-${ax.id}`, target: { kind: 'rung', rung: first.rung, group: first.group, axis: ax.id, cells: ks }, minutes: m, axis: ax.id });
+        } else carry = m; // nothing homed here is allowed today: the minutes go to the next lagging area
       }
     }
   }
-  // a segment whose picks came up empty gives its minutes to the largest segment (the plan always sums to T)
+  // the warm-up: an exercise of the rotation's area that no other block plays (rule 1, 0.151.1); none → its minutes
+  // go back to the segment it was carved from
+  let warmBlock: Planned | null = null;
+  if (warmLine) {
+    const ks = WARM_ROTATION[c.course]
+      .map((axis) => pick(axis, 1).slice(0, 1))
+      .find((x) => x.length);
+    if (ks?.length) {
+      claim(ks);
+      warmBlock = { id: 'da-warm', target: { kind: 'rubato', cells: ks }, minutes: warmLine.minutes };
+    } else carry += warmLine.minutes;
+  }
+  // leftover minutes (a last empty area, an unused warm-up): to the most lagging planned segment, else the largest block
+  if (carry > 0 && plan.length) {
+    const segs = plan.filter((p) => p.axis);
+    const to = segs.sort((a, b) => (lag[b.axis!] ?? 0) - (lag[a.axis!] ?? 0))[0] ?? plan.reduce((bi, p) => (p.minutes > bi.minutes ? p : bi), plan[0]);
+    to.minutes += carry;
+  }
+  const blocks: Block[] = [];
+  for (const p of warmBlock ? [warmBlock, ...plan] : plan) {
+    if (p.minutes < 1) continue;
+    let k = p.id;
+    for (let n = 2; blocks.some((b) => b.id === k); n++) k = `${p.id}-${n}`;
+    blocks.push({ id: k, target: p.target, minutes: Math.max(2, Math.round(p.minutes)) });
+  }
+  // whole minutes always sum to T
   const sum = blocks.reduce((n, b) => n + b.minutes, 0);
   if (blocks.length && sum !== T) {
     const big = blocks.reduce((bi, b, i) => (b.minutes > blocks[bi].minutes ? i : bi), 0);
     blocks[big] = { ...blocks[big], minutes: Math.max(2, blocks[big].minutes + (T - sum)) };
   }
   if (!blocks.length) return null;
-  const segAxes = order.filter((l) => l.kind === 'segment').map((l) => l.axis!);
+  const segAxes = plan.filter((p) => p.axis).map((p) => p.axis!);
   return { blocks, pace, group, axes: segAxes, waiting: alloc.waiting, below: belowMinimum(c.course, group, pace), minimum: recommendedMinimum(c.course, group), noInput: !c.input };
+}
+
+/** The sight dose as an offer item: its REAL level (the level sightDrill reads from), so the gate checks that level
+ *  (round 15; a generated sight item's seed moves its option, so the level cannot be found from the drill alone). */
+export function sightItem(d: Drill, level: { id: string } | null): OfferItem {
+  return { kind: 'level', fam: String(d.spec.family), levelId: level?.id ?? levelOfDrill(d)?.id ?? `${d.spec.family}-?`, key: d.spec.key };
+}
+
+/**
+ * A dose's levels (DA §4.2 rule 6): the family's levels up to its current one (the existing floor: the placed / tested
+ * start counts, drillStart), each through the gate; the current level is always among them unless an explicit edge
+ * waits (round 15: no new ceiling, no default chain on hub levels).
+ */
+export function doseLevelsOf(fams: FamilyDef[], fam: string, items: Record<string, ItemState>, order: DrillSettings['keyOrder'], drillStart: Partial<Record<string, number>> | undefined, learner: OfferLearner, course: CourseId, day: string): string[] {
+  const f = fams.find((x) => x.id === fam);
+  if (!f) return [];
+  const cur = currentLevel(f, items, order, drillStart?.[f.id]);
+  const upTo = f.levels.slice(0, f.levels.indexOf(cur) + 1);
+  return offerFilter(upTo, (l) => ({ kind: 'level', fam: f.id, levelId: l.id }), learner, { selector: 'da.dose', mode: 'plan', course, day }).map((l) => l.id);
 }
 
 /** The areas a run of the new workout practised (≥ 1 minute of active time in a segment), for the week's record. */

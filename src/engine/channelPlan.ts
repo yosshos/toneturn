@@ -11,7 +11,7 @@ import type { Drill, DrillSettings, FamilyId, ItemState } from './drills/types';
 import { channelProfile, defaultChannel, type Channel } from './drills/channel';
 import { itemStatus, type ItemStatus } from './drills/itemStatus';
 import { itemPass } from './drills/ladder';
-import { generate } from './drills/generate';
+import { generate, type LevelDef } from './drills/generate';
 import { weekOf } from './drills/keyIndex';
 import { currentLevel, familyById, levelKeys } from './drills/plan';
 import { FADES, nextChannel, presentation, START_MIX, strongOf, targetMix, weeklyMix, type Fade, type Mix, type Strong } from './presentation';
@@ -274,6 +274,14 @@ function unseenIn(fam: { levels: import('./drills/generate').LevelDef[] }, from:
  * (sight-reading is set below the level placed into). The piano's graded reading is generated fresh every day (a new
  * seed); the other instruments take a reading item not played yet. Null when there is nothing new to read.
  */
+/** The level today's sight dose reads from: one below the player's reading level (the offer gate checks this level). */
+export function sightLevelOf(o: { instrument: Instrument; items: Record<string, ItemState>; order: DrillSettings['keyOrder']; start?: number }): LevelDef | null {
+  const fam = familyById(READING_FAMILY[o.instrument]);
+  if (!fam || !fam.levels.length) return null;
+  const cur = currentLevel(fam, o.items, o.order, o.start);
+  return fam.levels[Math.max(0, fam.levels.indexOf(cur) - 1)];
+}
+
 export function sightDrill(o: { instrument: Instrument; items: Record<string, ItemState>; order: DrillSettings['keyOrder']; start?: number; key: number | null; day: string }): Drill | null {
   const fam = familyById(READING_FAMILY[o.instrument]);
   if (!fam || !fam.levels.length) return null;

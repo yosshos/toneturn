@@ -131,7 +131,8 @@ function matrixShape(fams: FamilyDef[], tier: number, opts: { jazz?: boolean; gr
       if (warm) out.push(cell(warm, warm.id.replace(`key-${root}-`, ''), 'W', -1));
       for (const b of built.filter((x) => !x.warm)) out.push({ ...cell(b.lvl, rungIdOf(b.rung), b.rung.block, b.i, b.rung.mode), src: b.rung,...(b.rung.style ? { style: b.rung.style } : {}), ...(b.rung.tier ? { tier: b.rung.tier } : {}) });
     }
-  if (shapeCache.size >= 8) shapeCache.clear();
+  // PM v12.9 §15.8 C12: room for every tier × row × focus a session meets (32), so warm calls never rebuild
+  if (shapeCache.size >= 32) shapeCache.clear();
   shapeCache.set(key, out);
   return out;
 }

@@ -18,6 +18,12 @@ export interface ChangeEntry {
 /** Newest first. Keep entries short and player-facing. */
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.151.1',
+    date: '2026-11-30',
+    en: ['Daily workout: each block now plays only exercises of its own skill (Harmony plays chords and voicings, scales in 3rds count as technique)', 'No exercise or family comes twice in one session, and the warm-up never repeats a later block', 'An exercise played before its groundwork waits until the groundwork is solid, even with earlier takes', 'Your level test start levels are kept: the workout no longer sends you back to the first levels'],
+    he: ['האימון היומי: כל בלוק מנגן עכשיו רק תרגילים של המיומנות שלו (הרמוניה מנגנת אקורדים ווייסינגים, סולמות בטרצות נחשבים טכניקה)', 'אף תרגיל או משפחה לא חוזרים פעמיים באותו אימון, והחימום לא חוזר על בלוק מאוחר יותר', 'תרגיל שנוגן לפני הבסיס שלו מחכה עד שהבסיס יושב, גם אם כבר יש לו ניגונים', 'רמות ההתחלה ממבחן הרמה נשמרות: האימון כבר לא מחזיר לרמות הראשונות'],
+  },
+  {
     version: '0.151.0',
     date: '2026-11-30',
     en: ['A new daily workout: the minutes of the day are shared across all your skills on piano, guitar and bass, in a set order (warm-up, review, the next step on the path, then each skill)', 'Choose your pace: daily, 3 times a week or weekly. The app shows the minutes and the recommended minimum, and sets your streak target to match', 'The workout offers only exercises at your level whose groundwork you have already played', 'Prefer the old workout? Settings, Practice, Daily workout: Classic'],
