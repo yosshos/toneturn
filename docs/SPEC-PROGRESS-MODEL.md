@@ -1,10 +1,10 @@
-# Progress model: one skill scale, effort apart, the Path as a level ladder (v10, 2026-11-30)
+# Progress model: one skill scale, effort apart, the Path as a level ladder (v10.1, 2026-11-30)
 
-**Status.** v10. It answers review round 8 (docs/REVIEW-PROGRESS-MODEL-round8.md: NOT CLEAN; blockers R1–R6, minor notes m1–m13) and writes the main session's round-ownership decisions: **PM §3.3 is the only home of the promotion-round rules** (the cold rule, the item floor, the clocks, waits, carried checks, the retry length); DA v15 points here and keeps the minutes. The sparse-schedule time-gate cells are accepted exceptions (too few counted trials). Changelogs: §0.11 (v9 → v10) down to §0.4. Spec only: no code changed, nothing committed.
+**Status.** v10.1: v10 (`ece1bb33`) plus a pointer pass before round 9: re-pinned to TV v31.1 and BADGES v13.2 (D18: a finished level test pays 20 XP once per course per 30 days, a `test-xp` row), and every PM line of docs/RELAY-LEVEL-TEST-TO-PM.md applied (SPEC-LEVEL-TEST v2.1 and SPEC-PLACEMENT v3.2 are the canonical homes of the test rules; PM points to them). v10: It answers review round 8 (docs/REVIEW-PROGRESS-MODEL-round8.md: NOT CLEAN; blockers R1–R6, minor notes m1–m13) and writes the main session's round-ownership decisions: **PM §3.3 is the only home of the promotion-round rules** (the cold rule, the item floor, the clocks, waits, carried checks, the retry length); DA v15 points here and keeps the minutes. The sparse-schedule time-gate cells are accepted exceptions (too few counted trials). Changelogs: §0.12 (v10 → v10.1), §0.11 (v9 → v10) down to §0.4. Spec only: no code changed, nothing committed.
 
-**Verified against HEAD `5b7f8db9`.** The "no `src` change since `9285313b`" claim of older versions is stale (0.150.3, `1c82cbd4`, changed cloud.ts, courseStart.ts and version.ts); none of them is cited by line after courseStart.ts:154.
+**Verified against HEAD `ece1bb33`.** The "no `src` change since `9285313b`" claim of older versions is stale (0.150.3, `1c82cbd4`, changed cloud.ts, courseStart.ts and version.ts); none of them is cited by line after courseStart.ts:154.
 - Citations outside those three files were re-read on this HEAD where a review flagged them; the rest resolve as before.
-- **Aligned versions:** DA **v15** (`95653a82`): "PM §3.3 is the sole owner of every promotion-round rule" (DA:72); DA keeps the minutes. TV **v30** (`d30e6fb6`): **§4.2 is the canonical home of the shared data layer** (the `test` kind and test ids, the run lifecycle `endRun` / `detachRun`, companion XP rows, `mergeSynced` and `PROGRESS_FIELD_CLASS`, `streakDays`, `testsDone`). SPEC-BADGES **v13.1** (`89afd4d0`): its §10 owns the badge-specific steps of A-PM-3 and A-PM-9. **PM copies neither; it points to them (§3A.8).**
+- **Aligned versions:** DA **v15** (`95653a82`): "PM §3.3 is the sole owner of every promotion-round rule" (DA:72); DA keeps the minutes. TV **v31.1** (`14f81d07`): **§4.2 is the canonical home of the shared data layer** (the `test` kind and test ids, the run lifecycle `endRun` / `detachRun`, companion XP rows, `mergeSynced` and `PROGRESS_FIELD_CLASS`, `streakDays`, `testsDone`). SPEC-BADGES **v13.2** (`0f4e9fb0`): its §10 owns the badge-specific steps of A-PM-3 and A-PM-9, and its **D18** the level-test XP. **SPEC-LEVEL-TEST v2.1 and SPEC-PLACEMENT v3.2** (`79191163`) own the level-test rules (start point, `placedTier`, re-tests, Placed steps, what a test writes). **PM copies neither; it points to them (§3A.8).**
 - Round 2's m1 drift is corrected.
 - Every `file:line` comes with its symbol or the quoted text.
 - **The full inventory is in this document** (§8 and Appendix S). Nothing points to git history or a scratchpad (R11).
@@ -23,10 +23,10 @@
 | 8 | Board: what leaves |
 
 **Inputs.**
-- SPEC-HOLISTIC-2 v20 (H2); SPEC-SKILL-MAP v7 (SM); SPEC-DAILY-ALLOCATION v15 (DA); SPEC-TEACHER-VIEW v30 (TV); SPEC-EAR-INTELLIGENCE v2, the file **docs/SPEC-EAR-INTELLIGENCE.he.md** (EI; its "§4.6" is §4 item 6, m3).
+- SPEC-HOLISTIC-2 v20 (H2); SPEC-SKILL-MAP v7 (SM); SPEC-DAILY-ALLOCATION v15 (DA); SPEC-TEACHER-VIEW v31.1 (TV); SPEC-LEVEL-TEST v2.1 (LT); SPEC-PLACEMENT v3.2 (PL); SPEC-EAR-INTELLIGENCE v2, the file **docs/SPEC-EAR-INTELLIGENCE.he.md** (EI; its "§4.6" is §4 item 6, m3).
 - docs/RESEARCH-TOP-TIERS.md v13 (RT); docs/ANALYSIS-PATH-ROLE.md A+; docs/ANALYSIS-EAR-COURSE-OVERLAP.md (EO), model A.
 - docs/AUDIT-FRESH-ITEMS.md R1–R5 and B.4 (AF; committed in `52e4f36b`, m3); docs/research/AUDIT-6-LEVELS-EAR-JAZZ-VOICE.md (A6).
-- docs/ANALYSIS-BADGES.md and **docs/SPEC-BADGES.md v13.1** (`89afd4d0`; owner approved its 4 recommendations; its §10 amendments A-PM-1 … A-PM-9 are absorbed here).
+- docs/ANALYSIS-BADGES.md and **docs/SPEC-BADGES.md v13.2** (`0f4e9fb0`; owner approved its 4 recommendations; its §10 amendments A-PM-1 … A-PM-9 are absorbed here).
 - The live-DB census from review rounds 1 and 2.
 
 ---
@@ -114,6 +114,16 @@ These were checked and found sound in round 2:
 | m17 | `EAR_TIER` duplicate ids resolved | §3.4 |
 | m18 | Seeded copy per source | §3A.4 |
 | m19 | A course rise to Level 0 is silent | §2.8 |
+
+### 0.12 Changelog v10 → v10.1 (pointer pass before round 9)
+
+| Item | Change | Where |
+|---|---|---|
+| Pins | TV v31.1 (`14f81d07`), SPEC-BADGES v13.2 (`0f4e9fb0`), SPEC-LEVEL-TEST v2.1 and SPEC-PLACEMENT v3.2 (`79191163`); HEAD `ece1bb33` | header, inputs, §3A.8, §10, §13 |
+| D18 | PM is consistent: a finished level test pays 20 XP once per course per 30 days through a `test-xp` row (BADGES D18); the `test` row stays at 0 XP; PM adds no level-test XP, level-up or moment | §3A.8 |
+| Relay | Every PM line of docs/RELAY-LEVEL-TEST-TO-PM.md: §1 Placed row, §2.2 Placed record, §2.6 `earPracticeTier`, §2.8 lower re-test, §3.1 Ear placement, §3A.4 `placementPriors`, §3A.8 level-test rules and voice row, §5.1 `placed` status, §5.3, §6.15 lower-start and re-test cards, §6.16 citations, §10.1 migration steps | as listed |
+| G2-k | "Placed: First steps" (`placedLabel(0)`, §6.16) and the other Level 0 label renders are allowed | §9.2 |
+| Open relays | The DA "daily unset" wording, BADGES P04 per course and SPEC-LEVEL-TEST's A-LT amendments are listed as open, not PM's | §13 |
 
 ### 0.11 Changelog v9 → v10 (review round 8; main-session decisions)
 
@@ -292,7 +302,7 @@ These were checked and found sound in round 2:
 |---|---|---|---|---|---|
 | Area level | How good am I at this area? | First steps, Level 1–8 (voice ≤ 7); never falls | Instruments: `shownHW` over `axisRanks()` (SM §4.4). Ear: passed promotion rounds (§3) | Progress, SkillMap, Path markers, Today, moment, Friends, teacher, level test ("Placed") | effort, Elo, a percentage, current form |
 | Course level | Where does the course stand? | the same | the majority rule (§2.3) | hero, Profile, Friends, teacher, feed | a rating, the best area, an average |
-| Placed | Where do I start? | "Placed: Level N" | `placedTier` (H2 §1.3) | hollow marker, level-test results | a level reached |
+| Placed | Where do I start? | "Placed: Level N" (Level 0: "Placed: First steps") | `placedTier` (H2 §1.3), computed by SPEC-LEVEL-TEST §4 (instruments, voice) and SPEC-PLACEMENT §9.1 (Ear) | hollow marker, level-test results | a level reached |
 | Current form | How am I playing lately? | "Current form: Level N" | H2 §1.7 (Stage B); Time and Improvisation forms; Ear EI §4.4 | detail views only | the level |
 | Grade hint | In exam terms? | "≈ ABRSM 5" | §2.4 | small, beside a level | a grade or exam result |
 | Stage | Where am I in this material? | "Stage 3 of 12"; games "Stage 1–6" | catalogue order, game tiers, Encore | hubs, games, Encore, assignments | a skill level |
@@ -363,6 +373,8 @@ export interface AreaLevel {
 **Ear:** §3.
 
 **No level:** the SM §8.3 status lines. An area with no level never shows "0".
+
+- **Placed:** `placed` = `placedTier` (SPEC-LEVEL-TEST §4.3; Ear SPEC-PLACEMENT §9.1), a per-area record `{ t, src, at }` (SM §4.8 as amended by A-LT-SM-1), written only by a complete level test with at least one take, self-report, N1L or the migration. A test beats a migration or seed. An area the test did not measure keeps its record.
 
 ### 2.3 Course level (majority rule)
 
@@ -436,7 +448,7 @@ export const LEVEL_WORDS = {
 - **gameTiers.ts's own `tierOfRating` (:31) → `eloToStage`** (R10). Its uses at :1159, :1312 and :1366 are internal.
 - These leave the UI: `overallRating`, `overallHistory`, `earIndex`, `earIndexHistory`, `peakOf`, `ratingChange`, `bandsReached`, `peaks.overall`, `Snapshot.level`.
 - `band()` → `eloBand()`, internal only.
-- **Internal Elo readers that stay:** `runLevelFor`, `modesLevelFor`, `recommendFor`, `puzzleBand`, `weakestSkill`, `recalibration`, `tierInfo` / `socialInfo`, `bandOfTier`. Their UI copy names Stages and "Suggested", never a level.
+- **Internal Elo readers that stay:** `runLevelFor`, `earPracticeTier` (SPEC-PLACEMENT §9.4, which reads the Ear Elo for the re-test offer only), `modesLevelFor`, `recommendFor`, `puzzleBand`, `weakestSkill`, `recalibration`, `tierInfo` / `socialInfo`, `bandOfTier`. Their UI copy names Stages and "Suggested", never a level.
 - `reportRating` stops; server rating reads return null (§10.2).
 
 ### 2.7 Area names: `axisLabel()` (SM D10, binding)
@@ -477,7 +489,7 @@ export const LEVEL_WORDS = {
 - **A level-up** is a rise of an area's `shownHW` (a passed Ear round raises it), or a rise of `courseHW`. Its id is `<course>:<area>:<to>`, logged in `ax:<course>:log:level`.
   - After the epoch, a Stage B rank rising **below** the shown level is not a level-up.
 - **Not level-ups:**
-  - a change of `placedTier`;
+  - a change of `placedTier`, including a lower re-test (SPEC-LEVEL-TEST §5.1);
   - a Stage B confirmation;
   - the silent first derivation;
   - Ear readiness (including legacy readiness).
@@ -522,7 +534,7 @@ export interface AreaRec { l?: number; i?: number; p?: number; v?: 1; u?: string
 - **`EAR_TIER`:** one audited content tier per Ear topic level (SM §4.1 `TierEntry`). The basis is `syllabus:`, `anchor:` or `owner:`; ratings are proposals only (Ear-MAP-1).
 - **Exercises:** an Ear *exercise* = one topic level (as H2 counts exercises).
 - **Level:** the highest tier with a passed round. It never falls. **There is no other way to get an Ear level.**
-- **Placement:** the Ear level test sets `placedTier`, seeded by §3A.4.
+- **Placement:** The Ear level test sets `placedTier`: the highest Ear tier whose anchor rating ≤ the area's set rating, and only for areas with an asked skill (SPEC-PLACEMENT §9.1); seeded by §3A.4 (SPEC-PLACEMENT §9.2).
 
 ### 3.2 Readiness
 
@@ -786,6 +798,8 @@ Instrument evidence never gives an Ear level by itself. Only novel `ear-fresh` /
 
 **The Ear level test** starts each area at its seeded t (`placementPriors`).
 
+**The Ear level test** starts each area's anchor skill one rung below its seeded t's anchor rating (`placementPriors`; SPEC-PLACEMENT §9.2).
+
 ### 3A.5 The geography steps (P14, corrected to the facts; R7)
 
 | Steps | What they are (topicsInstrument.ts) | Rule |
@@ -838,15 +852,17 @@ The audit completes the list to about 20, each entry with a reviewer and date (E
 
 ---
 
-### 3A.8 Level tests: pointers, and what PM adds (v8)
+### 3A.8 Level tests: pointers, and what PM adds (v8; v10.1)
 
-- **The shared data layer:** SPEC-TEACHER-VIEW §4.2 (v30, `d30e6fb6`) is canonical. That covers the `test` result kind and its SQL twin; the test ids `test-<course>-<c|a>-<ts>`, `testSessionId` and `testOf` / `toneturn_test_of`; the writers; time and minutes; the run lifecycle `endRun` / `detachRun`; companion XP rows; `mergeSynced` and `PROGRESS_FIELD_CLASS`; `streakDays`; and `testsDone`.
-- **The badge-specific steps:** SPEC-BADGES §10 A-PM-3 and A-PM-9 (v13.1, `89afd4d0`) are canonical. That covers `TakeOpts.test`, `RatingEvent.test`, `App.take()` booking nothing, `recordDrillNow`, the five-answer day, selection, `practiceEvents()` (B13), `practiceResults()` (B14), the badge fixtures, and the synced fields badges read.
+- **Level-test rules:** SPEC-LEVEL-TEST (instruments, voice) and SPEC-PLACEMENT §9 (Ear) are canonical: start point, `placedTier`, re-tests (2-tier gap, once per 30 days, durable `testsAt` / `lastTestXpAt`), Placed steps, what a test writes.
+- **Level-test XP:** SPEC-BADGES v13.2 **D18**: a finished level test pays a fixed 20 XP, at most once per course in any 30 days, as its own XP-only `test-xp` row (session `testxp-<course>-<yyyymmdd>`, in `XP_ONLY_IDS` and TV's `reward` kind). The `test` row itself stays at 0 XP, and Ear catch-up and domain placements share the same window (`lastTestXpAt`). PM adds no level-test XP of its own: no level-up, moment or +100 comes from a test (§2.8).
+- **The shared data layer:** SPEC-TEACHER-VIEW §4.2 (v31.1, `14f81d07`) is canonical. That covers the `test` result kind and its SQL twin; the test ids `test-<course>-<c|a>-<ts>`, `testSessionId` and `testOf` / `toneturn_test_of`; the writers; time and minutes; the run lifecycle `endRun` / `detachRun`; companion XP rows; `mergeSynced` and `PROGRESS_FIELD_CLASS`; `streakDays`; and `testsDone`.
+- **The badge-specific steps:** SPEC-BADGES §10 A-PM-3 and A-PM-9 (v13.2, `0f4e9fb0`) are canonical. That covers `TakeOpts.test`, `RatingEvent.test`, `App.take()` booking nothing, `recordDrillNow`, the five-answer day, selection, `practiceEvents()` (B13), `practiceResults()` (B14), the badge fixtures, and the synced fields badges read.
 - **What PM itself adds** (and builds in phase E0):
   - **E0 freshness:** a test take writes its key-relative fingerprint (§3A.1) into `channelSeen`, so the item's next practice take is `-known`. `unseenIn` and the piano sight dose read `channelSeen`, not `takes`.
   - **Ear credit:** test events (`RatingEvent.test`) never reach `earTagsOf`, `subEvidence`, Ear readiness or the cold trials (§3.2, §3A). A Find my level answer is never an Ear cold trial. G8-a and G8-h cover it.
   - **The round:** a level test is never a promotion round. Its answers never count toward readiness, and its result sets only `placedTier` and the §3A.4 seeding.
-  - **The voice level test (m4):** TV §4.2 has VoiceLevelTest write no row and no `recordVocal`. Its sung items still enter **`channelSeen`** by their note-shape fingerprint (VoiceLevelTest.tsx, rendered at Vocal.tsx:446, runs `VocalSession` / `TimedSession` in test mode, which passes `test: true` to the novelty writer), so the next practice take of a tested melody is `ear-known`, never a row-3 `ear-fresh` trial. G8-j covers it.
+  - **The voice level test (m4; v10.1):** VoiceLevelTest writes one `test` row at `onDone` when it had takes, and no `recordVocal` (SPEC-LEVEL-TEST §7; TV amendment A-LT-TV-1). Its sung items still enter **`channelSeen`** by their note-shape fingerprint (VoiceLevelTest.tsx, rendered at Vocal.tsx:446, runs `VocalSession` / `TimedSession` in test mode, which passes `test: true` to the novelty writer), so the next practice take of a tested melody is `ear-known`, never a row-3 `ear-fresh` trial. G8-j covers it.
 
 ## 4. Effort
 
@@ -892,11 +908,12 @@ The audit completes the list to about 20, each entry with a reviewer and date (E
 - **`secured`** (m9):
   - topic steps: ≥ 2 sessions ≥ 3 days apart, **and** ≥ 5 answers on the step's topic with EWMA accuracy ≥ 0.85, **and** no speed term. This replaces path.ts:1956–1961, whose `!ev || ev.n < 5` branch made it vacuous. It is a spaced-accuracy rule, not a cold test;
   - vocal steps: the next vocal stage is reached (path.ts:1948–1951).
-- `stepLadder(opened, stars, secured, areaAtTier)` (statusLadder.ts:149):
+- `stepLadder(opened, stars, secured, areaAtTier, placed)` (statusLadder.ts:149):
   - new when not opened;
   - learning when stars < 3;
   - **near** at 3★;
   - **closed** at 3★ with `secured`, or once the step's area level ≥ the step's tier;
+  - **placed** (line by course: "Placed by your test · play / sing / answer it to confirm"): a step in `PathFacts.placedBy` with no own take; hollow, skipped by `nextStep` and `nextForBlock`, not closed for the seal, no XP; it closes by the rules above. A first-step family passed only by `placedBy` is placed, not ticked (SPEC-LEVEL-TEST §6.2);
   - **"Known from your playing" / "מוכר מהנגינה שלך"** (v9; from DA v12): a concept node passed **by evidence** (a `knows` record, §3A.3, or §3A.2 carry-over at the step's tier) without being practised on the path. It gives **no XP** (stars and XP need the step's own takes), it is **closed for the seal** (§5.3) and for `nextStep`, and it shows its own status line; a later take on the step turns it into an ordinary step.
 - `levelStars` (plan.ts:180–193) caps at 3; `LEVEL_MAX_STARS` (plan.ts:219) = 3.
 
@@ -915,7 +932,7 @@ The audit completes the list to about 20, each entry with a reviewer and date (E
 
 ### 5.3 The seal (m11)
 
-- **Instrument units:** every concept ✓, every technique node closed, every other step closed, and the checkpoint passed. **A "Known from your playing" node counts as closed** (v9).
+- **Instrument units:** every concept ✓, every technique node closed, every other step closed, and the checkpoint passed. **A "Known from your playing" node counts as closed** (v9). **A Placed step is not closed** (v10.1).
 - **Ear units:** every concept ✓, every step closed ("Known from your playing" counts as closed), and the checkpoint. **The checkpoint is the promotion round of the unit's main area** (the area holding most of its steps) **at the unit's section level.** If that area already holds that level or higher, the checkpoint is already met and the unit seals as soon as its steps are done.
 - **Rewards:** "Unit sealed" / "היחידה נחתמה", +50 XP (effort). The seal badge belongs to SPEC-BADGES.
 
@@ -1133,6 +1150,7 @@ Copy changes:
 | Beginner | You start at First steps. | אתם מתחילים בצעדים ראשונים. |
 
 - "Find my level", "Level test" and "at your level" come from `LEVEL_WORDS`. Placement never shows as a reached level.
+- **Per-area lower start** (v10.1): the confirm copy when a test would place an area lower than its current start is SPEC-LEVEL-TEST §5.2's; the **re-test cards** are SPEC-LEVEL-TEST §5.3 (instruments, voice) and SPEC-PLACEMENT §9.4 (Ear). Both use `LEVEL_WORDS` and `AxisName`. The summary header stays "Your starting levels are set" / "רמות ההתחלה שלכם נקבעו".
 - `coach.ts:510`, `:516` "Found your level: <title>" / "מצאנו את הרמה" → "Found your starting point: <title>" / "מצאנו נקודת התחלה: <title>".
 - coachPhrases.ts:45 → "That's your starting point now." / "מכאן ממשיכים.".
 - Drills.tsx:222, :236, :3211, :3224 ("Your technique level is set" / "רמת הטכניקה שלך נקבעה") → "Your starting levels are set" / "רמות ההתחלה שלכם נקבעו" (`LEVEL_WORDS`: placement is a skill level).
@@ -1141,7 +1159,7 @@ Copy changes:
 
 ### 6.16 Level test results
 
-SM §8.4 headers, "<AxisName> · Placed: Level 3".
+"<AxisName> · Placed: Level 3" / "<AxisName> · שיבוץ: רמה 3"; Level 0 reads **"Placed: First steps"** / "שיבוץ: צעדים ראשונים" (`placedLabel(0)`, built from `LEVEL_WORDS.placed` and `LEVEL_WORDS.first`, so G2-k allows it). The rule is SPEC-LEVEL-TEST §4.5 and SPEC-PLACEMENT §9.1 (not SM §8.4, which A-LT-SM-2 replaces).
 
 ### 6.17 Stage, Round and difficulty words (D1, D7)
 
@@ -1529,7 +1547,7 @@ Render rules use react-dom/server, as tests/auditLeftovers.test.ts does.
 | G2-f rank | rank(s / ed / ing), unranked, דירוג (any prefix) | `rank` ids and CSS (not strings); Intake.tsx `'rank'` step id |
 | G2-g rating | "rating", "Ear Index", "Overall level", "מדד האוזן", "רמה כללית" | — |
 | G2-h almost | "Almost" / "כמעט" **in item-status contexts** (`STATUS_WORD`, `RUNG_WORD`, ladder chips, `[data-status]`) **and, in v10, as a quoted status word in prose**: `/["“”]almost["“”]/i` and `/["“”״]כמעט["“”״]/` anywhere (R1b). Fixture: ui/AiExplain.tsx:12–13 `hintNote` ('counts as "almost"' / 'נחשבת "כמעט"') fails → 'A question you took a hint on does not count toward your level' / 'שאלה שנעזרתם בה ברמז לא נספרת לרמה' (a hinted item no longer counts in Ear readiness, §3.2) | the verdict "Almost" (kept by design) |
-| **G2-k First steps (v10, R1a)** | a string equal to or containing "First steps" / "צעדים ראשונים" outside `LEVEL_WORDS.first` (rendered by `levelLabel`) and the §6.6 Level 0 section header | Fixtures: openers.ts:193 fails; `LEVEL_WORDS.first` passes; "first steps" lower-case in badges.ts:833 prose fails unless renamed |
+| **G2-k First steps (v10, R1a)** | a string equal to or containing "First steps" / "צעדים ראשונים" outside `LEVEL_WORDS.first` as `levelLabel` / `placedLabel` render it ("First steps", "Placed: First steps", "You start at First steps", "Every area starts at First steps") and the §6.6 Level 0 section header | Fixtures: openers.ts:193 fails; `LEVEL_WORDS.first` and `placedLabel(0)` ("Placed: First steps", §6.16) pass; "first steps" lower-case in badges.ts:833 prose fails unless renamed |
 | G2-i area names | a Hebrew v7 or retired area name (טכניקה, מגע, זמן, הרמוניה, ליווי, אלתור, משמיעה, קריאה, קריאה מהדף, רפרטואר, זמן וגרוב, קווים והרמוניה, רודימנטים, תיאום, גרובים, מעברים וצורה, גובה, מנגינה, קצב, תיאוריה, דינמיקה, ריתם וגרוב, זיכרון, ביטוי, שמיעה, נשימה, צבע, שירים, ג׳אז, סגנונות ומשקלים, קריאה ואוזן, תיאוריה כתובה) as a string literal in a render-set file **unless it is an argument of `navLabel` / `kindLabel` / `topicLabel` / `measureLabel` / `channelLabel`**. In catalogues, the axis-only keys are absent or map to themselves | the wrapper calls |
 | G2-j | catalogue staleness | — |
 
@@ -1638,16 +1656,17 @@ For each offered catalogue (`public/i18n/{de,es,fr,it,ja,ko,pt,zh}.json`) and fo
 1. **Instruments.**
    - Stage A records from `passLog` (SM M1–M4); `shownHW` is seeded with the Stage A rank; `provisional` = true for the warm basis (expanded row only).
    - At the epoch, `stageAFrozen` and `shownAtEpoch` are written (§2.2). Shown = max(`shownHW`, `stageAFrozen`, Stage B).
-   - A correction lowers `placedTier` only. A Stage B rise below the shown level is not a level-up.
+   - **`placedTier` is seeded from starts > 1** (SPEC-LEVEL-TEST §12 step 2); the ladder's "✓ by test" becomes derived **`placedBy`** (§12 step 3), so nothing is moved.
+   - A correction lowers `placedTier` only (N1L or a lower re-test). A Stage B rise below the shown level is not a level-up.
 2. **Ear (R6).**
    - The legacy-event proxy (the first trial per skill / contrast per local day), refolded without the removed Ear tags and without the moved steps' events.
    - `earReadiness()` runs over it. **A ready area shows "Level N ready · a short check is next". No level is granted.**
-   - The old Ear placement becomes `placedTier`.
+   - The old Ear placement becomes `placedTier` per SPEC-PLACEMENT §9.6 (from the `set` events when the row has left `history`).
 3. **Course:** computed. `courseHW` is seeded with `N_last` = the current N.
 4. **Silence:** no level-ups, XP or posts at the first derivation.
 5. **Dropped:** `Progress.ranks`, `peaks.overall`, promotion paid-bonus keys, `Snapshot.level`. The snapshot `almost` alias stays.
 
-**`PROGRESS_FIELD_CLASS`** is defined in SPEC-TEACHER-VIEW §4.2 (v30). PM's additions fall under its existing classes: `ratingEvents` (now with `ch` and `test`) keeps its class; `ItemState.test` and **the `ax:<course>:*` rows**, which travel in `toneturn_drill_items` (SM §4.8), are drill items, class `merge` (round 6 checked this). They must sync, because SPEC-BADGES L01–L06 read the store and the LevelUp log (SPEC-BADGES A-PM-9). PM adds no other field.
+**`PROGRESS_FIELD_CLASS`** is defined in SPEC-TEACHER-VIEW §4.2 (v31.1). PM's additions fall under its existing classes: `ratingEvents` (now with `ch` and `test`) keeps its class; `ItemState.test` and **the `ax:<course>:*` rows**, which travel in `toneturn_drill_items` (SM §4.8), are drill items, class `merge` (round 6 checked this). They must sync, because SPEC-BADGES L01–L06 read the store and the LevelUp log (SPEC-BADGES A-PM-9). PM adds no other field.
 
 ### 10.2 Server
 
@@ -1691,7 +1710,7 @@ New migration `20261220000000_toneturn_progress_model.sql`.
 |---|---|
 | Friends | v2 `.l` / `.a`; old rows show the update note |
 | Compare | `.a` |
-| Teacher (TV v30) | `.l` (phases 0–1); `axes` = `AreaRec` keyed `<course>:<axis>`; `barHW` max on `i`. TV v30's class list (`toneturn_my_classes`, a projection of `.l` and `.u` per course plus `{l, i}` for the top two areas, ≤ 512 B a student, TV:223, :1096) reads `course_levels` v2, whose shape TV v30 writes as `{l?, u?, a}` |
+| Teacher (TV v31.1) | `.l` (phases 0–1); `axes` = `AreaRec` keyed `<course>:<axis>`; `barHW` max on `i`. TV v31.1's class list (`toneturn_my_classes`, a projection of `.l` and `.u` per course plus `{l, i}` for the top two areas, ≤ 512 B a student, TV:223, :1096) reads `course_levels` v2, whose shape TV v31.1 writes as `{l?, u?, a}` |
 | Leagues | tier 1 for new players |
 | Daily board | same `band`, same day |
 | Feed | numeric `level` only |
@@ -1706,7 +1725,7 @@ New migration `20261220000000_toneturn_progress_model.sql`.
 | Phase | Content | Size | Tests |
 |---|---|---|---|
 | 0 | `levelLabel.ts` / `LEVEL_WORDS`, `LevelMark`, `LevelName`, `StageName`, `axisLabel` / `AxisName`, `ui/labels.ts`; guards G1–G8 in report mode with fixtures; **the committed baseline** (`docs/research/progress-model-baseline.md`); extract and translate | M | fixtures; label units |
-| **E0** | **AF B.4 freshness** (`played`, `time-fresh`, key-relative fingerprints, `channelSeen` as first exposure per fingerprint, sharded per family; **no seed high-water until SM C6**; `defaultChannel`, the demo rule, the counts, the `channelLabel` texts); **`READ_FAMILIES` + `d-notation` / `d-indep` staff**; **`RatingEvent.ch`** with `drillEvents(…, ch)` at its 3 call sites **and the Vocal.tsx:1144–1150 event builders**; `subEvidence`, `earTagsOf`; **the test path as TV §4.2 and SPEC-BADGES §10 A-PM-3 specify it (built here, specified there), plus PM's §3A.8 additions**. Bug fixes, shipped first. Order: TV phase 0 and PM phase 0 → E0 → SPEC-BADGES B0 | M | G8-a, b, c, h, j, k, l; AF tests (`dose.test.ts`); **SPEC-BADGES B6 (a)–(e), B12, B13, B14**; the TV §4.2 and SPEC-BADGES §10 fixtures (TV v30 and BADGES v13.1 names) |
+| **E0** | **AF B.4 freshness** (`played`, `time-fresh`, key-relative fingerprints, `channelSeen` as first exposure per fingerprint, sharded per family; **no seed high-water until SM C6**; `defaultChannel`, the demo rule, the counts, the `channelLabel` texts); **`READ_FAMILIES` + `d-notation` / `d-indep` staff**; **`RatingEvent.ch`** with `drillEvents(…, ch)` at its 3 call sites **and the Vocal.tsx:1144–1150 event builders**; `subEvidence`, `earTagsOf`; **the test path as TV §4.2 and SPEC-BADGES §10 A-PM-3 specify it (built here, specified there), plus PM's §3A.8 additions**. Bug fixes, shipped first. Order: TV phase 0 and PM phase 0 → E0 → SPEC-BADGES B0 | M | G8-a, b, c, h, j, k, l; AF tests (`dose.test.ts`); **SPEC-BADGES B6 (a)–(e), B12, B13, B14**; the TV §4.2 and SPEC-BADGES §10 fixtures (TV v31.1 and BADGES v13.2 names) |
 | 1 | progressModel over SM Stage A (`shownHW`, majority + `courseHW` evidence and `N_last`, `levelUps`, `AreaRec`) | M | G5 |
 | **E** | **Ear levels:** the `EAR_TIER` audit, readiness, SPRT round, grouping, carry-over, `knows`, first Ear open, seeded level test, `inCourse` fix, the geography steps, `CONCEPTS`, the §3A.7 checklist | L | Ear-MAP-1/2/3, G8-d…g, i; harness gates (§3.3) |
 | 2 | Progress screens, SkillMap, Over time (Ear levels from E), CourseLevels, Profile; deletions (sectionRank, rating cards, EarChord, Ear Index, XP level, `Snapshot.level`) | L | G1-d sentinel, G1-l, G3, G6; **Ear with no level source still renders**; a 320 × 720 shot |
@@ -1803,7 +1822,7 @@ If phase E slips, phases 2–6 ship with the §3.6 interim. The phase-2 test cov
 - The focus chips use `AxisName`.
 - **The DA Ear round block (v10).** DA v15 makes **PM §3.3 the sole owner of every promotion-round rule** (DA:72) and keeps only the minutes: a first round planned at 3 minutes, a retry at 4.5 (a 5-minute block), each run to its decision and never cut by the budget; overrun from or to the session's last segment within its floor and cap, the rest time past T; declined rounds re-offered with minutes from the segments, never from the review. Every rule (cold, item floor, clocks, waits, carried checks, abandonment, retries) lives in §3.3; DA restates none of them.
 
-**A-TV (SPEC-TEACHER-VIEW v30, `d30e6fb6`).** A-TV-1 is extended (m12, m10), and TV has absorbed it:
+**A-TV (SPEC-TEACHER-VIEW v31.1, `14f81d07`).** A-TV-1 is extended (m12, m10), and TV has absorbed it:
 - `axes` = `AreaRec`, keyed `<course>:<axis>`, replacing `area[<course>:<section>]` for levels;
 - `axes.level` → `l`, `into` → `i`, `barHW` = the max of `i` per (area, level);
 - the "closed / almost" area-unit counts (TV:540) read `near` through the snapshot alias;
@@ -1812,7 +1831,7 @@ If phase E slips, phases 2–6 ship with the §3.6 interim. The phase-2 test cov
 - "Moved up" reads `AreaRec.u`;
 - TeacherLoop uses Stage words;
 - **TV's A-PM-TV-1 (since v8) is adopted here:** the teacher always sees the effort line and `course_levels`, whatever `shareStats` says (owner-decided). PM §4.4 and §10.3 say so;
-- **closed in TV (v16–v30):** the `course_levels` shape is `{l?, u?, a}` and the Ear hint row requires both an [S] basis and the reliability gate through `levelHint()`. **TV §4.2 is canonical for the shared data layer** (§3A.8), and PM cites it rather than copying it.
+- **closed in TV (v16–v31.1):** the `course_levels` shape is `{l?, u?, a}` and the Ear hint row requires both an [S] basis and the reliability gate through `levelHint()`. **TV §4.2 is canonical for the shared data layer** (§3A.8), and PM cites it rather than copying it.
 
 **A-PR (SPEC-PATH-ROLE / A+).** This spec removes `rankHold`, stars 4–5, the 5★ seal and the `'mastered'` state, and places units in level sections (§5). The A+ build (concept line, frozen-unit rebuild) stays with A+.
 
@@ -1824,7 +1843,7 @@ If phase E slips, phases 2–6 ship with the §3.6 interim. The phase-2 test cov
 
 **A-EO.** §3A specifies model A. The §5 table is normative. **P14's routing is corrected per §3A.5** (bass content linked to `bass-shapes`; bowed-string content hidden).
 
-**A-BADGES (SPEC-BADGES v13.1, `89afd4d0`).** That spec governs badges, within §6.12's constraints. **Stage = game tier index + 1** (pp = index 0 = Stage 1). Its §10 amendments to this spec: A-PM-1, 2 and 4–8 are short PM-specific edits, kept below as SPEC-BADGES words them (with "SPEC-BADGES §6.2 / §1.1" for its bare section references, round 5 m6). **A-PM-3 and A-PM-9 are not copied (v8 decision): §3A.8 points to them and to TV §4.2.**
+**A-BADGES (SPEC-BADGES v13.2, `0f4e9fb0`).** That spec governs badges, within §6.12's constraints. **Stage = game tier index + 1** (pp = index 0 = Stage 1). Its §10 amendments to this spec: A-PM-1, 2 and 4–8 are short PM-specific edits, kept below as SPEC-BADGES words them (with "SPEC-BADGES §6.2 / §1.1" for its bare section references, round 5 m6). **A-PM-3 and A-PM-9 are not copied (v8 decision): §3A.8 points to them and to TV §4.2.**
 
 - **A-PM-1 (§6.12, checked against v3 and v4).**
   - Point 4's rename table and the `BadgeTone` (tone1…top) row are moot: the generated families retire, and SPEC-BADGES shows tiers as pips with no tone.
@@ -1837,6 +1856,11 @@ If phase E slips, phases 2–6 ship with the §3.6 interim. The phase-2 test cov
 - **A-PM-7 (D5 / §6.12 point 3).** "First skill" badge = SPEC-BADGES L01 "First steps", hidden. It gets a badge card when it is the session's chosen card, or a name in that card's "Also" line (SPEC-BADGES §6.2); otherwise the PM §6.9 SessionEnd line carries it.
 - **A-PM-8 (§8.1 rankBadges row).** PM's deletion of `techniqueOf` stands. SPEC-BADGES does not use it: its item views parse `ItemState` themselves (SPEC-BADGES §1.1). `repertoireOf` (rankBadges.ts:16) moves to repertoire.ts before rankBadges.ts is deleted; SPEC-BADGES F13 / R01 / R02 read it there.
 
+
+**Open relays between other specs (kept for tracking; not PM's to decide; v10.1).**
+- **DA "daily unset" wording** (DA :115, :1348): TV v31.1 reads unset, 0 and 7 as daily and relays the wording to DA. PM reads no weekly target.
+- **SPEC-BADGES P04 per course**: P04 is global today, and TV v31.1 relays a per-course version. PM's course levels are per course already; P04 reads badge days, not PM levels.
+- **A-LT-TV-1, A-LT-B-1** (the voice test row, SPEC-LEVEL-TEST §7) and **A-LT-SM-1 / A-LT-SM-2** (the per-area `placedTier` record; SPEC-LEVEL-TEST §4 replaces SM §8.4) are SPEC-LEVEL-TEST's amendments to TV, BADGES and SM. PM points to them (§2.2, §3A.8, §6.16).
 ---
 
 ## 14. Owner questions
