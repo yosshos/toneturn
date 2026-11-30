@@ -1,12 +1,24 @@
-# Social data contract (v2.5, 2026-11-30)
+# Social data contract (v2.6, 2026-11-30)
 
 Doc status: canonical — social data contract: friends, league, week XP, feed, practised_on, duets, rooms, Bingo, class board, profile card; supersedes v1 (2026-11-30)
 
 **Doc status:** canonical for every social server function and client reader listed in §1. Supersedes SPEC-SOCIAL v1 (2026-11-07 / 2026-11-12; text in git at `77bf47f6:docs/SPEC-SOCIAL.md`). v1's kept rules are restated in §10; its retired parts are listed in §8.
 
-**Pins.** AUDIT-ZOOMOUT-B (2026-11-30, HEAD 01eacf35), ZOOMOUT-PLAN-2026-11-30, SPEC-PROGRESS-MODEL v12.2 (PM; the section numbers cited here are unchanged from v10.1), SPEC-TEACHER-VIEW v32.3 (TV, 6c57558e, which applied v2.4's §9.2a), SPEC-BADGES v13.6, SPEC-DAILY-ALLOCATION v16.3 (DA), SPEC-LEVEL-TEST v2.8, SPEC-TEACHER-CLASS.he §6, REVIEW-SOCIAL rounds 1–5. Code: branch redesign-v2 at 623c4284. **Live migrations through `20261230000000_toneturn_league_unknown_age.sql`** (`20261221000000_toneturn_league_names.sql` and `20261230000000` are applied and merged).
+**Pins.** AUDIT-ZOOMOUT-B (2026-11-30, HEAD 01eacf35), ZOOMOUT-PLAN-2026-11-30, SPEC-PROGRESS-MODEL v12.2 (PM; the section numbers cited here are unchanged from v10.1), SPEC-TEACHER-VIEW v32.3 (TV, 6c57558e, which applied v2.4's §9.2a), SPEC-BADGES v13.7 and SPEC-DAILY-ALLOCATION v16.4 (DA) (c0618d37), SPEC-LEVEL-TEST v2.9 and SPEC-PLACEMENT v3.10 (7d5a961b), SPEC-TEACHER-CLASS.he §6, REVIEW-SOCIAL rounds 1–6 (round 6 CLEAN). Code read: branch redesign-v2 at 7d5a961b (src/ unchanged since the code reads of rounds 4–6). **Live migrations through `20261230000000_toneturn_league_unknown_age.sql`** (`20261221000000_toneturn_league_names.sql` and `20261230000000` are applied and merged).
 
 **What this spec is.** One owner for the final body and the meaning of each social function. PM, TV and BADGES stop rewriting these functions. Where they need a change, they state a delta against this spec (§9), and the next SOCIAL revision merges it into the final body. TV stays canonical for the teacher data layer (§4.1–4.2: fields, consent, kinds, minutes, practice days, the streak). This spec calls TV's helpers and never redefines them.
+
+### Changelog v2.5 → v2.6 (review round 6 CLEAN: minor pass, nothing structural)
+
+| Minor | Fix | Where |
+|---|---|---|
+| 1 `capped` site list incomplete | privacy.ts is the single source (`effectivePrivacy(…, { capped })`, `shareGate(…, { capped })`, `isCapped()`); every site listed; static guard `social-capped-sites` | §2.1, §7 |
+| 2 mirror order | the `my_share` mirror runs **after** `mergeCloudSettings` in every pull; a stale push from another device can overwrite the admin RPC's `settings.birthYear`, and the server year wins at that device's next mirror; `shareChoices` / `defaultShare` read `capped` | §2.1, §2.6 |
+| 3 signed-in fallback and dirty lifecycle | `capped` = the last server value (device-local), else **true** until the first read or when it fails; `birthYearDirty` clears when `set_profile` returns (accepted or refused), and the dirty push waits for the session's first read; a refused older year shows one line naming Contact support | §2.1, §5.1 |
+| 4 support request year | structured `p_year`; the owner decides from the account (email in the dashboard, history); a claim alone is not enough; no ID upload | §2.6 |
+| 5 support RPCs | bodies and grants for `support_open` / `support_done`; `anon` revoked on all three; atomic rate limit (advisory lock); an index; **admin control = an admin-screen action** (year field + Apply), which calls `toneturn_admin_set_birth_year` then `toneturn_support_done`; the entry is hidden signed out | §2.6 |
+| 6 fixture preconditions | cross-zone: "practised Monday, 0 freezes held before Monday's refill"; stale partner: named view days | §7 |
+| 7 pins | LT v2.9, PL v3.10 (7d5a961b); DA v16.4, BADGES v13.7 (c0618d37); TV v32.3; PM v12.2 | header |
 
 ### Changelog v2.4 → v2.5 (review round 5: 0 blockers, 3 major, 5 minor; coordinator decisions)
 
@@ -231,7 +243,17 @@ $$;
   - **Mirror non-null only.** At every pull the client copies `toneturn_my_share().birth_year` into `settings.birthYear` **only when it is non-null**; a server null never overwrites a device year.
   - **Server null, device year:** the client pushes the device year through `toneturn_set_profile(p_birth_year)` and keeps it (A-SOC-PM-3 accepts a year when the stored one is null).
   - **Send only a change.** `birthYear` goes to `set_profile` **only when the player changed it locally** (a device-local dirty flag `birthYearDirty`, as `shareStatsDirty`), or in the null case above; never on every profile push (today App.tsx:1182–1222 sends it on each push). So a stale synced `settings.birthYear` cannot undo an admin correction.
-  - **One client gate, `capped`** (round 5 minor 2): `capped = birth_year is null or young`. It drives the share choices **and every client young-mode cap** (`isYoung(st.birthYear)` at App.tsx:1192, `effectivePrivacy` / `canShareOutside` / `canUploadPhoto` / `canMessage` / `feed` in privacy.ts:59–94, the external share sheet at App.tsx:5337). Signed in it is read from `toneturn_my_share().capped`; signed out it is computed from the device year with the same rule (a missing year is capped). `young` keeps the server's null-unaware meaning (the server's own young-mode RPCs use `toneturn_is_young`) and is not a client gate.
+  - **Mirror order** (round 6 minor 2): in every pull the `my_share` mirror runs **after** `mergeCloudSettings` (App.tsx:736–744), and overrides `settings.birthYear` whenever the server year is non-null. The admin RPC's `settings.birthYear` write (§2.6) helps only devices that pull before another device pushes a stale settings blob (`pushSettings` replaces the whole jsonb); after such a push, the column still holds the corrected year, so **the server year wins at each device's next mirror**.
+  - **One client gate, `capped`** (rounds 5–6): `capped = birth_year is null or young`. **`src/engine/privacy.ts` is the single source** (round 6 minor 1): it exports `isCapped(birthYear, server?)`, and `effectivePrivacy(p, birthYear, { capped })` and `shareGate(birthYear, { capped })` (moved behind privacy.ts from encore/community.ts:112, which today uses `ageOf` and lets an unknown age browse) take it. **Every site**, as found by grep on 7d5a961b:
+    - App.tsx:1192 (`isYoung` for the avatar upload), App.tsx:1712 (`feed`), App.tsx:5337 (the external share sheet);
+    - **Compete.tsx:88** (`priv`: `canShareOutside` drives a **second external share sheet** at :152; `canMessage` at :187);
+    - **encore/Challenge.tsx:296** (`shareGate`), **:543** and **:825** (`isYoung`);
+    - **encore/Gifts.tsx:56** (`isYoung`);
+    - **Friends.tsx:81**, **Online.tsx:242** (quick messages), **Profile.tsx:262** (photo upload), **SettingsScreen.tsx:1445** (`effectivePrivacy`).
+
+    No file in `src/ui/` calls `isYoung` or `ageOf` directly any more; every `effectivePrivacy` and `shareGate` call passes `capped` (guard `social-capped-sites`). `shareChoices` and `defaultShare` read `capped` when signed in. `young` keeps the server's null-unaware meaning (the server's own young-mode RPCs use `toneturn_is_young`) and is not a client gate.
+  - **Where `capped` comes from** (round 6 minor 3): signed out, `isCapped(device year)` (a missing year is capped). Signed in, `toneturn_my_share().capped`, kept as the **last server value** in device-local storage (never synced); **before the first read of a session, or when the read fails, it is the last server value if there is one, else `true`** (fail safe).
+  - **`birthYearDirty` lifecycle:** set when the player changes the year; the dirty push waits for the session's first `my_share` read; the flag **clears when `set_profile` returns**, whether the year was accepted or refused. When the read-back year differs from the year sent (A-SOC-PM-3 refused an older year), the Settings field shows one line: "To change your birth year, contact support." / "כדי לשנות את שנת הלידה, פנו לתמיכה." with a link to Settings → Account → Contact support.
 - **Players with no birth year** see one line under the control: "Add your birth year to share activity." / "הוסיפו שנת לידה כדי לשתף פעילות."
 - **Carry-over:** S0 backfills `share_stats` from `settings ->> 'shareStats'` where it is one of the three values (§6); the young cap then applies on read.
 - `DEFAULT_SHARE` (stats.ts:883) becomes `defaultShare(birthYear)`, and `shareChoices(birthYear)` drops `'activity'` for young or unknown-age players, with the same rule as the SQL.
@@ -445,7 +467,7 @@ grant update (id, settings, share_stats, pins) on public.toneturn_profiles to au
 | Column | Writer | Rule |
 |---|---|---|
 | `birth_year` | `toneturn_set_profile` (latest 20261127:60, `coalesce(p_birth_year, birth_year)`) | **A-SOC-PM-3** (PM owns `set_profile`, step 2b): a value is accepted only when the stored year is null, or when it is **later** (younger); otherwise the old year stays |
-| `birth_year` | **`toneturn_admin_set_birth_year(p_user uuid, p_year int)`** (new in S0; body below) | the **support path** for an adult who mistyped a young year: the player sends a "Contact support" request (below), and the owner runs it. It also writes `settings.birthYear`, so a pulled settings copy carries the corrected year (round 5 M2) |
+| `birth_year` | **`toneturn_admin_set_birth_year(p_user uuid, p_year int)`** (new in S0; body below) | the **support path** for an adult who mistyped a young year: the player sends a "Contact support" request with the year (below), and the owner applies it from the admin screen. It also writes `settings.birthYear`, so a pulled settings copy carries the corrected year (round 5 M2) |
 | `birth_year` | `toneturn_class_join` (20261216:108–128) | writes only when the stored year is null (its existing check) |
 | `photo_held` | `toneturn_report_v2` (20261130120000:144, automatic hold) and `toneturn_report_resolve` (:203, :206, admins only) | unchanged |
 | `avatar_photo` | `toneturn_set_profile`, and `toneturn_profile_guard` (forces false while held) | unchanged |
@@ -468,7 +490,7 @@ grant execute on function public.toneturn_admin_set_birth_year(uuid, int) to aut
 
 **"Contact support"** (round 5 minor 3). A grep of src/ for feedback, report, support and contact finds no support channel: the only report path is **reporting another player** (`toneturn_report_v2`, cloud/community.ts:35), with its admin queue (Settings → Plans & pricing, admins only). So the client gains a minimal in-app form, with **no email address shown or sent**:
 - **Where:** Settings → Account → "Contact support" / "פנייה לתמיכה".
-- **What:** a fixed reason (`birth-year` "My birth year is wrong" / "שנת הלידה שלי שגויה", `account` "Account", `other` "Other") and an optional note of at most 500 characters. **Young players** (`capped`) choose a reason only, with no note (v1 §8: no free text from young players).
+- **What:** a fixed reason (`birth-year` "My birth year is wrong" / "שנת הלידה שלי שגויה", `account` "Account", `other` "Other"); for `birth-year`, **the correct year** as a number field (a number, not free text, so every player may send it); and an optional note of at most 500 characters. **Young or unknown-age players** (`capped`) send no note (v1 §8: no free text from young players). The entry is **hidden when signed out**.
 - **Server:**
 
 ```sql
@@ -476,32 +498,66 @@ create table if not exists public.toneturn_support_requests (
   id bigint generated always as identity primary key,
   user_id uuid not null references auth.users (id) on delete cascade,
   kind text not null check (kind in ('birth-year', 'account', 'other')),
+  year int check (year is null or year between 1900 and 2100),
   note text check (note is null or char_length(note) <= 500),
   status text not null default 'open' check (status in ('open', 'done')),
   created_at timestamptz not null default now()
 );
+create index if not exists toneturn_support_requests_user on public.toneturn_support_requests (user_id, created_at);
 alter table public.toneturn_support_requests enable row level security;
 revoke all on public.toneturn_support_requests from anon, authenticated;
 
-create or replace function public.toneturn_support_request(p_kind text, p_note text default null)
+create or replace function public.toneturn_support_request(p_kind text, p_note text default null, p_year int default null)
 returns void language plpgsql security definer set search_path = '' as $$
 declare me uuid := (select auth.uid());
 begin
   if me is null then raise exception 'sign in first'; end if;
   if p_kind not in ('birth-year', 'account', 'other') then raise exception 'bad kind'; end if;
+  if p_kind = 'birth-year' and (p_year is null or p_year < 1900 or p_year > extract(year from now())::int) then
+    raise exception 'bad year';
+  end if;
+  perform pg_advisory_xact_lock(hashtext('toneturn_support:' || me::text));     -- the count and insert are atomic
   if (select count(*) from public.toneturn_support_requests r where r.user_id = me and r.created_at > now() - interval '1 day') >= 3 then
     raise exception 'too many requests today';
   end if;
-  insert into public.toneturn_support_requests (user_id, kind, note)
-  values (me, p_kind, case when public.toneturn_is_young(me) or
-                                (select p.birth_year from public.toneturn_profiles p where p.id = me) is null
-                           then null else left(nullif(btrim(p_note), ''), 500) end);
+  insert into public.toneturn_support_requests (user_id, kind, year, note)
+  values (me, p_kind, case when p_kind = 'birth-year' then p_year end,
+          case when public.toneturn_is_young(me) or
+                    (select p.birth_year from public.toneturn_profiles p where p.id = me) is null
+               then null else left(nullif(btrim(p_note), ''), 500) end);
 end $$;
+
+create or replace function public.toneturn_support_open()
+returns table (id bigint, user_id uuid, name text, kind text, year int, note text, created_at timestamptz)
+language plpgsql stable security definer set search_path = '' as $$
+begin
+  if not public.toneturn_is_admin() then raise exception 'admins only'; end if;
+  return query
+  select r.id, r.user_id, public.toneturn_public_name(r.user_id), r.kind, r.year, r.note, r.created_at
+  from public.toneturn_support_requests r where r.status = 'open' order by r.created_at;
+end $$;
+
+create or replace function public.toneturn_support_done(p_id bigint)
+returns void language plpgsql security definer set search_path = '' as $$
+begin
+  if not public.toneturn_is_admin() then raise exception 'admins only'; end if;
+  update public.toneturn_support_requests r set status = 'done' where r.id = p_id;
+  if not found then raise exception 'not found'; end if;
+end $$;
+
+revoke execute on function public.toneturn_support_request(text, text, int) from public, anon;
+revoke execute on function public.toneturn_support_open() from public, anon;
+revoke execute on function public.toneturn_support_done(bigint) from public, anon;
+grant execute on function public.toneturn_support_request(text, text, int) to authenticated;
+grant execute on function public.toneturn_support_open() to authenticated;      -- gated inside
+grant execute on function public.toneturn_support_done(bigint) to authenticated;  -- gated inside
 ```
 
-- **The owner** sees open requests in the existing admin area (beside the report queue), through an admin-only reader `toneturn_support_open()` (`toneturn_is_admin()` required; returns id, the player's public name and user id, kind, note, created_at) and marks them done with `toneturn_support_done(p_id)`. For `birth-year`, the owner confirms with the player outside the app if needed and runs `toneturn_admin_set_birth_year`.
+- **The owner** sees open requests in the existing admin area (Settings → Plans & pricing, admins only, beside the report queue) through `toneturn_support_open()`, and closes one with `toneturn_support_done(p_id)`.
+- **The admin control** (round 6 minor 5; chosen: an admin-screen action, because `toneturn_is_admin()` reads `auth.uid()` and so the RPC fails from the SQL console): on a `birth-year` row, a year field pre-filled from `year` and an **"Apply"** button that calls `toneturn_admin_set_birth_year(user_id, year)` and then `toneturn_support_done(id)`; "Close" alone calls only `toneturn_support_done`.
+- **How the owner verifies** (round 6 minor 4): **the owner decides.** A claim alone is not enough, since a child could ask to be made adult. The owner may look at the account in the Supabase dashboard (its email and sign-up date) and the request's history, and may write to the player from their own mail; no ID document is asked for or uploaded. When unsure, the owner closes the request without applying.
 
-**What this guarantees, stated plainly** (round 4 minor 4): a player cannot raise their own age through the API (no column grant; `set_profile` only accepts an older-to-younger change; `class_join` only fills a null). Client-only surfaces follow the server value when signed in (§2.1). Correcting a mistyped young year needs the owner (a support request, then the admin RPC).
+**What this guarantees, stated plainly** (rounds 4–6): a player cannot raise their own age through the API (no column grant; `set_profile` only accepts an older-to-younger change; `class_join` only fills a null). Client-only surfaces follow the server value when signed in (§2.1). Correcting a mistyped young year needs the owner (a support request, then the admin RPC).
 
 Fixture `social-profile-columns`: as `authenticated`, the `pushSettings` upsert succeeds; a direct `update … set birth_year = 1990` and `set photo_held = false` are refused (permission denied); `toneturn_set_profile(p_birth_year => 1990)` on a player born 2015 keeps 2015; **2015 → 2016 is accepted**; on a null year it stores 1990; `toneturn_admin_set_birth_year` refuses a non-admin and works for an admin.
 
@@ -1142,6 +1198,8 @@ $$;
 | Cheer count (n ≥ 2; hidden at 0) | {n} cheers | {n} מחיאות כפיים |
 | Cheer count (n = 1) | 1 cheer | מחיאת כפיים אחת |
 | Duet kept today | Kept today | נשמר היום |
+| Birth year refused | To change your birth year, contact support. | כדי לשנות את שנת הלידה, פנו לתמיכה. |
+| Contact support | Contact support | פנייה לתמיכה |
 | Share, no birth year | Add your birth year to share activity. | הוסיפו שנת לידה כדי לשתף פעילות. |
 
 ### 5.2 Nudges
@@ -1222,12 +1280,12 @@ Files: `tests/socialContract.test.ts` (client and static) and `tests/sql/socialC
 | — **weekend partner** | (round 5 M1) 3×, 2 freezes held; practises Friday, Saturday and Sunday. Report Friday: slack 0, `pendingThrough` = Friday, eventual `aliveThrough` = Tuesday. Viewed **Saturday** before practice: Friday alive, Thursday and Wednesday pending, Tuesday and Monday alive: the count does not drop. Report Saturday: `pendingThrough` = Saturday; viewed **Sunday** before practice: the same. After Sunday's practice the target is met, `rest` rows arrive for Monday to Thursday, and they count |
 | — **new-week gap** | 3×, target met last Friday, 2 freezes held after this Monday's refill; silent Monday to Wednesday, practises Thursday (report Thursday: done 1, need 2, first Friday, slack 1, `pendingThrough` = Friday): eventual `aliveThrough` = **Tuesday** (Monday and Tuesday take the freezes, Wednesday breaks). Viewed Friday: Monday and Tuesday alive, **Wednesday pending**, the count holds (round 5 M3) |
 | — **silent after meeting the target** | 3×, met Friday with ≥ 1 freeze held, so 2 after next Monday's refill; report Friday, then silent: eventual `aliveThrough` = **next Tuesday** (Saturday and Sunday rest, Monday and Tuesday freezes, Wednesday breaks in the r + 28 evaluation); `pendingThrough` = next Thursday; validity through next Friday. Viewed Monday: holds. Viewed Wednesday: Monday and Tuesday count. Viewed Thursday and Friday: Wednesday (and Thursday) pending, holds. Viewed Saturday: no entry qualifies, Friday has no row, so broken and the count is 0 (round 5 M3) |
-| — **stale partner** | 6×, 1 freeze held at a Monday report; practised Monday and went silent (done 1, need 5, first Tuesday, slack 1, `pendingThrough` = Tuesday; eventual `aliveThrough` = Tuesday): **Tuesday alive, Wednesday broken**, as TV's `tv-pending-through-slack` (round 5 M3) |
+| — **stale partner** | 6×, 1 freeze held at a Monday report; practised Monday and went silent (done 1, need 5, first Tuesday, slack 1, `pendingThrough` = Tuesday; eventual `aliveThrough` = Tuesday, validity through Wednesday). **Viewed Wednesday:** Wednesday is the partner's today (pending), Tuesday alive, as TV's `tv-pending-through-slack`. **Viewed Thursday:** no entry qualifies, Wednesday has no row, so the walk stops at Wednesday and `best` counts no Tuesday (rounds 5–6) |
 | — **daily freeze** | daily, 1 freeze held; report Saturday: eventual `aliveThrough` = **Monday** (Sunday takes the held freeze, Monday the new week's free freeze). Silent Sunday and Monday, viewed Tuesday: Sunday and Monday alive, the count holds |
 | — **daily mode** | no `pendingThrough` is ever reported; `kept_today` is false until both practised, freeze or not |
 | — **week fails** | 3×, 1 freeze held; practised Monday and Tuesday, report Tuesday (eventual `aliveThrough` = Wednesday, validity through Sunday), then silent: viewed the next Monday, no entry qualifies, Sunday has no row, and the walk stops at **Sunday** |
 | `social-duet-break-restart` | (round 5 M3) daily, 0 freezes held before Monday, so 1 after the refill: practised Monday, missed Tuesday (the refill freeze covers it) and Wednesday (broken), practised Thursday (report Thursday: `runFrom` = Thursday). Viewed Friday: Wednesday is broken, the count is 1 and the walk stops at Wednesday. Weekly variant: 6×, 1 freeze held after the refill, skips Monday and Tuesday (the week cannot be met: Monday takes the freeze, Tuesday breaks), practises Wednesday to Sunday (`runFrom` = Wednesday): the walk stops at Tuesday |
-| `social-duet-cross-zone` | (round 5 M3; tests round 4 M2) **Israel–US, daily.** The partner (America/Los_Angeles) holds no freeze: they missed Tuesday (this week's refill freeze covered it) and practised Wednesday, so the Wednesday report has eventual `aliveThrough` = Wednesday. The viewer is in Asia/Jerusalem at **Friday 08:00**; the partner is at **Thursday 22:00** and has not practised Thursday. The walk starts at the label Thursday; for the partner Thursday is above `aliveThrough`, no `pendingThrough` exists (daily), so it is pending **only by `p_day >= p_today`**, and the walk continues to Wednesday (alive): the count holds. When the partner practises Thursday it counts. **Reverse:** the viewer in Los Angeles at Thursday 22:00, the partner in Jerusalem at Friday 08:00, both practised their own today: `kept_today` is true, the walk starts at the label Thursday, which is the partner's yesterday (practised), and counts |
+| `social-duet-cross-zone` | (round 5 M3; tests round 4 M2) **Israel–US, daily.** The partner (America/Los_Angeles) **practised Monday (so the run is alive on Tuesday) and held 0 freezes before Monday's refill**: they missed Tuesday (the refill freeze covered it, leaving 0) and practised Wednesday, so the Wednesday report has eventual `aliveThrough` = Wednesday. The viewer is in Asia/Jerusalem at **Friday 08:00**; the partner is at **Thursday 22:00** and has not practised Thursday. The walk starts at the label Thursday; for the partner Thursday is above `aliveThrough`, no `pendingThrough` exists (daily), so it is pending **only by `p_day >= p_today`**, and the walk continues to Wednesday (alive): the count holds. When the partner practises Thursday it counts. **Reverse:** the viewer in Los Angeles at Thursday 22:00, the partner in Jerusalem at Friday 08:00, both practised their own today: `kept_today` is true, the walk starts at the label Thursday, which is the partner's yesterday (practised), and counts |
 | `social-nudge-messages` | `practise` and `duet` are accepted; `miss` and `beat` are rejected; `duet` without an active duet is rejected; one per day |
 | `social-board-order` | a student with 4 days and 30 minutes ranks above one with 2 days and 120 minutes; equal days → more clean ranks first |
 | `social-board-window` | a member sees ±2 positions and no position numbers; at the bottom, 2 above plus themself; the teacher sees every row |
@@ -1241,7 +1299,9 @@ Files: `tests/socialContract.test.ts` (client and static) and `tests/sql/socialC
 | `social-profile-columns` | see §2.6: the client upsert passes; direct writes of `birth_year` and `photo_held` are refused; `set_profile` keeps an older-age `birth_year` (round 3 minor 11) |
 | `social-share-reader` | `toneturn_my_share()` returns the effective share, the stored birth year, `young` and `capped` (`capped` true for a null year); `toneturn_set_share('activity')` for a young player returns `'levels'` and stores `'levels'`, with no error; **on a fresh account with no profile row, `toneturn_set_share('nothing')` creates the row, returns and stores `'nothing'`** (round 4 M3); a client whose local `birthYear` is adult but whose server year is young shows no external share sheet (round 4 minor 4); **a server null with a local 2015 keeps 2015 locally, pushes it, and the share sheet stays hidden; a pull never writes null; after an admin correction from 2016 to 1990, a client holding 2016 shows 1990 after its next start, and the server still holds 1990** (round 5 M2) |
 | `social-child-fresh-device` | (round 5 M2) a child (server `birth_year` 2015) signs in on a fresh device whose settings hold no year: before the first pull the client is `capped` (missing year); after the pull `settings.birthYear` = 2015, every client young-mode cap stays on, and no profile push sends a year (not dirty) |
-| `social-support-request` | a request stores kind and note; a young player's note is dropped; the fourth request in a day is refused; only an admin reads or closes requests; no email address appears in the client or the payload (round 5 minor 3) |
+| `social-support-request` | a request stores kind, year and note; a `birth-year` request without a valid year is refused; a young player's note is dropped but the year kept; the fourth request in a day is refused, **also when four calls run in parallel** (advisory lock); `anon` cannot execute any of the three functions; only an admin reads or closes requests; the admin "Apply" sets the year (column and `settings.birthYear`) and closes the request; the entry is hidden signed out; no email address appears in the client or the payload (rounds 5–6) |
+| `social-capped-sites` | static (round 6 minor 1): no file in `src/ui/` calls `isYoung` or `ageOf`; every `effectivePrivacy` and `shareGate` call passes `{ capped }`; render: with a null year, the Compete share sheet (:152), the App share sheet (:5337), room quick messages and community browsing are hidden |
+| `social-capped-fallback` | signed in, before the first `my_share` read and after a failed read, `capped` is the stored last server value, else `true`; a dirty older year refused by `set_profile` clears `birthYearDirty` and shows the "contact support" line; the mirror runs after `mergeCloudSettings` (a stale blob year never survives a pull when the column is non-null) (round 6 minors 2–3) |
 | `social-cover-retry-and-wipe` | a failed `report_streak_cover` call is re-sent at the next sync until acknowledged; a `restPending` day is never sent; the fresh-start procedure clears `toneturn_streak_cover` exactly when it clears `toneturn_streak_days`, and keeps both under `keepStreak` (rounds 3–4) |
 | `social-profile-upsert-after-s0` | dry run after S0, **as `authenticated`** (`set local role authenticated` with the JWT claim of a fixture user): **the exact statement PostgREST runs for `pushSettings`, copied from `extensions.pg_stat_statements`** (`INSERT INTO "public"."toneturn_profiles"("id", "settings") SELECT … ON CONFLICT("id") DO UPDATE SET "id" = EXCLUDED."id", "settings" = EXCLUDED."settings" …`), or the same call driven through supabase-js, succeeds on a new row **and on an existing row**; a direct update writing bad `pins` is refused by the CHECK (rounds 2–4 B1). `pushSettings` surfaces its `error` so a grant regression is not silent |
 | `social-friend-card` | render: course level, pins and duet count; no per-area ranking across friends; no `xp_30` reads |

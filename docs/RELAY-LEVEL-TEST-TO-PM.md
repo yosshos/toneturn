@@ -1,6 +1,6 @@
-# Relay: SPEC-LEVEL-TEST v2.9 / SPEC-PLACEMENT v3.10 → SPEC-PROGRESS-MODEL (applied in PM v12.2, including the v2.8 / v3.9 changes)
+# Relay: SPEC-LEVEL-TEST v2.10 / SPEC-PLACEMENT v3.11 → SPEC-PROGRESS-MODEL (v2.7 / v2.8 lines applied in PM v12.1–v12.2; **pending for PM:** the v2.9 / v2.10 lines — the structural `u<n>` unit scope (adds `game:u<n>:` and `review:u<n>`; PM:1039 still lists only `check:`, `review:` and `~`), the `pquickCount` seed, `newlyTicked(course, …)` with the post-render and every-course writes, and save keys built from the tick key)
 
-These pointer lines should go into PM. SPEC-LEVEL-TEST and SPEC-PLACEMENT §9 are the canonical homes; PM points to them and does not copy them. Updated for review rounds 1–9 (docs/REVIEW-LEVEL-TEST-round1.md … -round9.md) and SPEC-TEACHER-VIEW v32 (a teacher-set placed start).
+These pointer lines should go into PM. SPEC-LEVEL-TEST and SPEC-PLACEMENT §9 are the canonical homes; PM points to them and does not copy them. Updated for review rounds 1–10 (docs/REVIEW-LEVEL-TEST-round1.md … -round10.md) and SPEC-TEACHER-VIEW v32 (a teacher-set placed start).
 
 ## What syncs
 - Three things leave a device: result rows, the settings blob (merged on pull by `mergeCloudSettings`), and SM §4.8's `ax:` rows, which have a stale-write guard.
@@ -13,9 +13,9 @@ These pointer lines should go into PM. SPEC-LEVEL-TEST and SPEC-PLACEMENT §9 ar
 | the durable ✓ | `ax:all:ticked:8:<k>` |
 | mark days | `ax:all:marks:8:<k>` |
 | `courseStart.*.retestOfferAt` | settings blob, max-merged |
-| `testsAt`, `lastTestXpAt`, `quickPassed`, `ownAnswered`, the Ear placed marks | derived from result rows |
+| `testsAt`, `lastTestXpAt`, `quickPassed`, `pquickCount`, `ownAnswered`, the Ear placed marks | derived from result rows |
 
-The sharded rows put the shard count in the key, use FNV-1a 32-bit over the step id, store day numbers, and have a size guard; readers union every modulus. A row over the limit is refused with a logged error, never dropped.
+The sharded rows put the shard count in the key, use FNV-1a 32-bit over the tick key, store day numbers, and have a size guard; readers union every modulus. A row over the limit is refused with a logged error, never dropped.
 
 ## Decisions (technical, made 2026-11-30)
 - **Voice test row.** The voice test writes one `test` row with lesson `technique-test` and session `test-voice-c-<ts>`, only when it had at least one take. This follows the owner's decision 6. TV §4.2 and BADGES D8 / B6 (d) need amendments A-LT-TV-1 and A-LT-B-1.
@@ -34,6 +34,7 @@ The sharded rows put the shard count in the key, use FNV-1a 32-bit over the step
   - A topic step's `stepSession` open (topic steps and their practice steps; lesson and check steps keep their own ids) writes the session id `step-<mode>-<stepEnc>-<ts36>`, with the step id's `:` written as `.`, parsed by `[a-z0-9.~-]` (TV v32.2 §4.2.0, canonical; A-LT-TV-3). No colon, so `sessionOf` (path.ts:985) still counts sessions.
   - **Round 6:** an own answer (an item of a row of that step) is used only to end a Placed state and for the `pquick` pass. The rating rules keep reading sub-skill evidence as today; a placed topic step ends only when they give ✓ and it has an own answer.
   - The Ear quick-check ✓ is any `pquick` row (a quick check opened while placed) whose question items (not the `:timing` / `:mem` sub-items) number exactly the row's `total`, at least 2, all first-try right, read from synced rows. The check is built fitted to the range and topped up to 3 questions from the same step; with fewer than 2 fitting, none is offered. A failed check may be retried.
+  - **Save keys (round 10):** built from the tick key, `pathstep:${tickKey(course, id)}[:<mode>]` (`pathstep:keys/check:u3`), so a unit-scoped save never resumes in another course; `continueSession` switches to the save's course first; legacy unprefixed checkpoint and practice saves are dropped.
   - App.tsx:2017's order: practice, then placed with a buildable check (`pquick`, resuming its own `pathstep:<id>:pquick` save), then probe, then quick, else step.
   - Ear placed marks come only from passed set items, and lower only from ≥ 2 answers.
   - The mark day is the first placement and gates no rule.
@@ -43,7 +44,7 @@ The sharded rows put the shard count in the key, use FNV-1a 32-bit over the step
   - Frozen units keep ticked steps; in projected units a ticked step reads as done.
 - **`drillStart` sync (round 5).**
   - The starts rows `ax:<inst>:starts:4:<k>` hold a per-family base plus outcomes (tuples, base-36 seconds) (`max` / `set`, with time), folded in time order. The merge is order-free.
-  - A family the test did not place gets no start; a finished test (`testsDone[course]`) stops the coach's placement probe for it, and it starts at level 1 (the self-report never lifts it).
+  - A family the test did not place gets no start; a finished test (`testsDone[courseOfInstrument(ds.instrument)]`, Drills' own course) stops the coach's placement probe for it, and it starts at level 1 (the self-report never lifts it).
   - The settings-blob path is dropped. Every read goes through `drillStartOf(p)`; "no start yet" = an empty result; a grep guard forbids direct `settings.drillStart` reads.
   - Compaction keeps one `set` plus a falling run of `max` ops per family; "Use the test's" writes `set` only when the result is really lower.
   - Traced: 7 → 4, a stale push, then 5 gives 5; an unmeasured family keeps 9; an offline re-test of 6 after an accepted lower gives 6.
@@ -98,4 +99,4 @@ The sharded rows put the shard count in the key, use FNV-1a 32-bit over the step
     - the `ax:all:marks:8:<k>` and `ax:all:ticked:8:<k>` rows are seeded at the build's first start (§12 step 3)".
   - Step 1: "A correction lowers `placedTier` only (N1L with `base`, or a lower re-test from ≥ 2 measured steps; a prior from any number)".
   - Step 2: "The old Ear placement becomes a `migrated` prior per SPEC-PLACEMENT §9.6 (from the `set` events when the row has left `history`; `timing` skipped). Placement rows gain `low` and `asked`; marks come only from passed items and lower only from ≥ 2 answers (§9.5)".
-- **§10.1 `PROGRESS_FIELD_CLASS` line:** add "`testsAt`, `lastTestXpAt`, `earPlaced`, `quickPassed`, `ownAnswered`: class `rebuilt` (derived from rows; TV A-LT-TV-2). `everTicked`, the mark days and the start outcomes are not field classes: they are read from `ax:` rows (SM §4.8)".
+- **§10.1 `PROGRESS_FIELD_CLASS` line:** add "`testsAt`, `lastTestXpAt`, `earPlaced`, `quickPassed`, `pquickCount`, `ownAnswered`: class `rebuilt` (derived from rows; TV A-LT-TV-2). `everTicked`, the mark days and the start outcomes are not field classes: they are read from `ax:` rows (SM §4.8)".
