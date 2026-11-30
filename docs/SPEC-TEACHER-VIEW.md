@@ -1,15 +1,15 @@
-# Teacher view: when, how much, what, and what it means (v32.3, 2026-11-30)
+# Teacher view: when, how much, what, and what it means (v32.4, 2026-11-30)
 
 Doc status: canonical — shared progress mechanisms (§4.2: result kinds, the session-id grammar, streak, the session run, the writer registry and the writers no other spec owns), the teacher view, and TV's server progress functions (§4.3) (2026-11-30)
 
-**Status.** v32.3. Review round 34 (docs/REVIEW-TEACHER-VIEW-round34.md) was **CLEAN**; v32.3 is its minor-note pass, with nothing structural, and applies SPEC-SOCIAL v2.4's TV amendments (A-SOC-TV-6 revised, -8, -9). **§4.2 is the canonical home** of the shared progress mechanisms (its first paragraph lists them); the session-id grammar is §4.2.0, the session state §4.2.1, the unowned writers §4.2.2.
+**Status.** v32.4. A minor pass: it applies SPEC-PROGRESS-MODEL v12.5's relay A-TV-2 (lick stars from `lickStatus`) and its `LevelUp` row, and re-pins PM v12.5, LT v2.11 / PL v3.12, SOCIAL v2.6 / BADGES v13.8 and DA v16.4. Review round 34 was clean. **§4.2 is the canonical home** of the shared progress mechanisms (its first paragraph lists them); the session-id grammar is §4.2.0, the session state §4.2.1, the unowned writers §4.2.2.
 
 **The simplification rule (v13).** The app has no real users; the owner is the only one (memory: no-active-users). So this version **cuts every mechanism that exists only to protect existing users' data**, and states plainly what is accepted instead (§0.5).
 
 - I4 and the raw per-key timing table stay deferred (Appendix A).
-- Aligned with **SPEC-PROGRESS-MODEL v12.1**, **SPEC-BADGES v13.3 (72ab9b8f)**, **SPEC-LEVEL-TEST v2.7** and **SPEC-PLACEMENT v3.8**, **SPEC-SOCIAL v2.4** (623c4284) and **SPEC-DAILY-ALLOCATION v15 (95653a82)**; they point to §4.2. A-PM-3 steps 0, 0b, 5 and 6 live here (BADGES keeps pointers to them).
+- Aligned with **SPEC-PROGRESS-MODEL v12.5 (497e4d1d)**, **SPEC-LEVEL-TEST v2.11** and **SPEC-PLACEMENT v3.12** (8a9fb91f), **SPEC-SOCIAL v2.6** and **SPEC-BADGES v13.8** (579106f3), and **SPEC-DAILY-ALLOCATION v16.4 (c0618d37)**; they point to §4.2. A-PM-3 steps 0, 0b, 5 and 6 live here (BADGES keeps pointers to them).
 
-**How it was checked.** Against HEAD 6c9fd677 (code as of 1c82cbd4 (0.150.3, which commits the paged download and the `DRILL_PREFIX.keys` fix with its test; later commits are docs only), plus the live migration 20261220000000 (applied after a dry run). `src/` is unchanged since bb64f16b, **except** the paged result download in cloud.ts `syncProgress` (`RESULT_PAGE` 500, ordered by `completed_at`, `session_id`), which `mergeSynced` relies on for the full `rows` set (as BADGES D17 does). No code is written.
+**How it was checked.** Against HEAD 497e4d1d (code as of 1c82cbd4 (0.150.3, which commits the paged download and the `DRILL_PREFIX.keys` fix with its test; later commits are docs only), plus the live migration 20261220000000 (applied after a dry run). `src/` is unchanged since bb64f16b, **except** the paged result download in cloud.ts `syncProgress` (`RESULT_PAGE` 500, ordered by `completed_at`, `session_id`), which `mergeSynced` relies on for the full `rows` set (as BADGES D17 does). No code is written.
 
 Round 34 was clean; v32.3 is its minor-note pass.
 
@@ -67,7 +67,15 @@ Round 34 was clean; v32.3 is its minor-note pass.
 | Blocker | `class_detail` returns the submission day as a string in `created_at`, so old clients do not throw | §4.3 |
 | Minor 1–14 | All applied | throughout |
 
-### 0.2 What changed from v32.2 (round 34 CLEAN, minor-note pass): item → fix
+### 0.2 What changed from v32.3 (PM v12.5 relays, re-pins): item → fix
+
+| Source | Fix in v32.4 | Where |
+|---|---|---|
+| PM v12.5 A-TV-2 | On a lick step, `leaveMeasured`'s `credited = stars !== null && stars > 0` reads the **Path stars mapped from `lickStatus`** (PM §5.1 (a): 0 only when the status is new), replacing `lickStars`; it credits exactly when the lick is not new. The effect is unchanged; the fixture names the source | §4.2.1 |
+| PM v12.5 `LevelUp` row | `ax:<course>:log:level` (the `LevelUp` records, PM §2.8, A-SM-11) travels in `toneturn_drill_items` like every `ax:` row, merged by union by id with the earliest `at`, never trimmed; not a `Progress` field class | §4.2 3d |
+| Pins | PM v12.5, LT v2.11 / PL v3.12, SOCIAL v2.6 / BADGES v13.8, DA v16.4; SPECS-INDEX TV rows | header, §8 |
+
+### 0.2a What changed from v32.2 (round 34 CLEAN, minor-note pass): item → fix
 
 | Review item | Fix in v32.3 | Where |
 |---|---|---|
@@ -78,7 +86,7 @@ Round 34 was clean; v32.3 is its minor-note pass.
 | Minor 5 names | `toneturn_alive_on` → **`toneturn_day_state`**, called by `toneturn_duets_view` (A-SOC-TV-9); the digest is dropped from the readers of the reported streak (it returns no `streak`) | §4.2, §4.3, §8 |
 | SOCIAL v2.4 | A-SOC-TV-6 revised (`runFrom` from the report-day `streakState`; `aliveThrough` eventual, evaluated at r + 21); A-SOC-TV-8 (`restPending` days never reported); A-SOC-TV-9 (the rename); re-pinned to v2.4 623c4284 | §4.2, §8 |
 
-### 0.2a What changed from v32.1 (round 33): item → fix
+### 0.2b What changed from v32.1 (round 33): item → fix
 
 | Review item | Fix in v32.2 | Where |
 |---|---|---|
@@ -93,7 +101,7 @@ Round 34 was clean; v32.3 is its minor-note pass.
 | SOCIAL v2.3 §9.2a | A-SOC-TV-1 revised (deterministic choice: highest `cur`, then latest `at`, then greater device id; every date from that entry; return type adds `run_from`; dates null when none qualifies or `cur` = 0); -2 revised (`need` = 0 → the next week's opening slack, capped at report day + 13); -4 revised (the registry lists `store.recordCompletion(bingoResult(…))`); -6 `runFrom`; -7 the `dev` shape and bounds | §4.2, §4.3, §4.4 |
 | LT v2.7 | `ax:all:starts` → the per-instrument shards `ax:<inst>:starts:4:<k>` | §4.2 |
 
-### 0.2b What changed from v32 (round 32): item → fix
+### 0.2c What changed from v32 (round 32): item → fix
 
 | Review item | Fix in v32.1 | Where |
 |---|---|---|
@@ -115,7 +123,7 @@ Round 34 was clean; v32.3 is its minor-note pass.
 | Minor 10 SOCIAL-owned guards | The board, goal and quest fixtures run against SOCIAL S1 | §4.3 |
 | A-SOC-TV-5 | `class_vocal`'s move to `toneturn_student_name` is now guarded by SOCIAL's `social-no-display-name` | §4.3 |
 
-### 0.2c What changed from v31.1 (zoom-out amendments, 2026-11-30): item → fix
+### 0.2d What changed from v31.1 (zoom-out amendments, 2026-11-30): item → fix
 
 | Source | Fix in v32 | Where |
 |---|---|---|
@@ -129,7 +137,7 @@ Round 34 was clean; v32.3 is its minor-note pass.
 | Raw rating events | **One writer registry**, `tests/guards/writers.ts`, shared with PM v12's G8-m: every call site of `applyResult` (rows, TV) and of `recordRatingEvents`, `recordGameRounds`, `recordTrueFalse`, `recordGame2`, `gameEvents` and `markPracticeDay` (raw writers, each with PM's `src`) is listed; an unlisted call fails CI | §4.2 |
 | Pins | PM v12, LT v2.5, PL v3.6, SOCIAL v2.1, BADGES v13.2; a `Doc status:` line; SPECS-INDEX rows re-pinned | header, §8 |
 
-### 0.2d What changed from v31 (round 31 CLEAN, minor-note pass): item → fix
+### 0.2e What changed from v31 (round 31 CLEAN, minor-note pass): item → fix
 
 | Review item | Fix in v31.1 | Where |
 |---|---|---|
@@ -139,7 +147,7 @@ Round 34 was clean; v32.3 is its minor-note pass.
 | Minor 4 guards | `creditWorkout` runs only inside the written row's `then` (never with the current `progress` when `techResult` returns `null`). `endRun()` clears `workoutPending` for a run opened by `runCurrent`; an OS Back from a workout step writes its row and credits no block (§0.5) | §4.2.1, §0.5 |
 | Minor 5 `test-xp`, pins | **`test-xp`** (BADGES v13.2 D18: 20 XP for a finished level test, once per course per 30 days, session `testxp-<course>-<yyyymmdd>`) joins `XP_ONLY_IDS`, the SQL reward set and `tv-kind-parity-sql`. BADGES re-pinned to v13.2 0f4e9fb0; §8's PM and DA rows cite TV v31.1 | §4.2, §8 |
 
-### 0.2e What changed from v30 (round 30): item → fix
+### 0.2f What changed from v30 (round 30): item → fix
 
 | Review item | Fix in v31 | Where |
 |---|---|---|
@@ -150,7 +158,7 @@ Round 34 was clean; v32.3 is its minor-note pass.
 | Minor 4 `improv-vocab` course | Named course-less (sessions `phrase-` / `trade-` / `rot-<b36>` / `vocab-<ts>`; XP-only, no `durationMs`), so no minutes go missing | §4.2 |
 | Minor 5 pins | HEAD e190cc86; relays unchanged and still open (DA "daily unset" :115 / :1348, PM v10, BADGES' global P04) | header, §8 |
 
-### 0.2f What changed from v29 (round 29): item → fix
+### 0.2g What changed from v29 (round 29): item → fix
 
 | Review item | Fix in v30 | Where |
 |---|---|---|
@@ -164,7 +172,7 @@ Round 34 was clean; v32.3 is its minor-note pass.
 | Minor 7 `improvTake`'s course | **App rewrites the id** in `onTake` (`improv:<kind>:<b36>` → `improv:<course>:<kind>:<b36>`, session, rating-event and item id alike), so no course prop threads through HarrisWay, ImprovStudio and ScaleRotation | §4.2 |
 | Minor 8 Custom 1–2 | A target outside the chips' 3–6 (a Custom pace of 1–2 sessions) shows a selected **"Custom · n"** chip state; no clamp | §4.2 |
 
-### 0.2g What changed from v28 (round 28): item → fix
+### 0.2h What changed from v28 (round 28): item → fix
 
 | Review item | Fix in v29 | Where |
 |---|---|---|
@@ -179,7 +187,7 @@ Round 34 was clean; v32.3 is its minor-note pass.
 | Minor 7 PM pin | PM v9 0f350769; its `flushTally` / `writeTally` names (:7, :809) flagged for PM v10 (`endRun` / `detachRun`) | header, §8 |
 | Minor 8 gate fixture | The live case is **Back while the overlay is open** (`mini` stays set; `onFinish` runs `then` later); the reload variant stays only as a smoke test | §4.2.1 |
 
-### 0.2h What changed from v27 (round 27): item → fix
+### 0.2i What changed from v27 (round 27): item → fix
 
 | Review item | Fix in v28 | Where |
 |---|---|---|
@@ -196,7 +204,7 @@ Round 34 was clean; v32.3 is its minor-note pass.
 | Minor 8 `repertoire-*` course | Its course is `techOf(session)`, the active course at the exit, even for a piece opened in another course (accepted for P04) | §4.2.1 |
 | Minor 9 relays | DA v14 can cite TV v28 for `stubSessions` and its daily-mode rule; §8's BADGES row adds R3's `rowCourse` | §8 |
 
-### 0.2i What changed from v26 (round 26): item → fix
+### 0.2j What changed from v26 (round 26): item → fix
 
 | Review item | Fix in v27 | Where |
 |---|---|---|
@@ -215,7 +223,7 @@ Round 34 was clean; v32.3 is its minor-note pass.
 | Minor 11 PM pin | §8 relay: PM v8 pins TV v20; v9 can refresh it (no conflict) | §8 |
 | DA round 13 | **`stubSessions(n, L)`** defined in §4.2 for DA to point to: the sessions a stub week of L days needs under a plan of n a week, equal to the streak's need (0 if L < 3, else L − `round(rest × L / 7)` with rest = 7 − n) | §4.2 |
 
-### 0.2j What changed from v25 (round 25, main-session decisions): item → fix
+### 0.2k What changed from v25 (round 25, main-session decisions): item → fix
 
 | Review item | Fix in v26 | Where |
 |---|---|---|
@@ -235,7 +243,7 @@ Round 34 was clean; v32.3 is its minor-note pass.
 | Minor 12 name collision | `takeRun()` → **`detachRun()`** (practice.ts:242 keeps its own `takeRun`) | §4.2.1 |
 | Minor 13 fixture name | `tv-full-practice-keeps-tally` → **`tv-full-practice-splits-row`**: the step's `tech:<level>` row is written and credits no step (`notePathResult` is not called); the key page starts a fresh default run | §4.2.1 |
 
-### 0.2k What changed from v24 (round 24, main-session decisions): item → fix
+### 0.2l What changed from v24 (round 24, main-session decisions): item → fix
 
 | Review item | Fix in v25 | Where |
 |---|---|---|
@@ -253,7 +261,7 @@ Round 34 was clean; v32.3 is its minor-note pass.
 | Minor 10 `dev` row | §4.4's `dev[id]` row gains `streak`, merged per id by the larger `at`, exempt from size trims | §4.4 |
 | Minor 11 P04 relay | P04 per course defined for BADGES (a day counts if any course's measured minutes reach that course's `minutesOn`); DA's Custom wording "its sessions" | §4.2, §8 |
 
-### 0.2l What changed from v23 (round 23, main-session structural decision): item → fix
+### 0.2m What changed from v23 (round 23, main-session structural decision): item → fix
 
 | Review item | Fix in v24 | Where |
 |---|---|---|
@@ -269,7 +277,7 @@ Round 34 was clean; v32.3 is its minor-note pass.
 | Minor 9 pins, relays | BADGES v13.1 89afd4d0 (§8's v14 row closes); `weekStartLog` and the transition rule relayed to DA v13 (`weekIndex`, :1150) | header, §8 |
 | DA round 12 | The **change week is judged by the lowest target in force during it**, so a mid-week pace drop never costs a freeze or the streak (fixture `tv-streak-change-week-lowest-target`). **`minutesOn(course, day)`**: P04 is per course | §4.2 |
 
-### 0.2m What changed from v22 (round 22, main-session decisions): item → fix
+### 0.2n What changed from v22 (round 22, main-session decisions): item → fix
 
 | Review item | Fix in v23 | Where |
 |---|---|---|
@@ -285,7 +293,7 @@ Round 34 was clean; v32.3 is its minor-note pass.
 | Minor 7 same-route starts | `sideNav('placement')` → `openTechTest` and `onPalette`'s topic hit run `writeTally()` + `clearExitState()` first | §4.2.1 |
 | Minor 8 two devices | Stated; B10 carve-out for P01 / P02 flagged | §4.2, §8 |
 
-### 0.2n What changed from v21 (round 21, main-session decisions): item → fix
+### 0.2o What changed from v21 (round 21, main-session decisions): item → fix
 
 | Review item | Fix in v22 | Where |
 |---|---|---|
@@ -304,7 +312,7 @@ Round 34 was clean; v32.3 is its minor-note pass.
 | Minor 9 I7b | DA §9.7's full table: k = n renders "Time: this week's dose is done" / "Time: both doses done this week", never "1 of 1"; the zoom-out rows for the week that ended | §3.3 |
 | Minor 10 pins | PM v8 58ef7831, BADGES v12 f05ed7ab; §8's PM row closes (PM v8 points to §4.2 and no longer states `levelTested(c, history, …)`) | header, §8 |
 
-### 0.2o What changed from v20 (round 20, and DA round 11's streak decisions): item → fix
+### 0.2p What changed from v20 (round 20, and DA round 11's streak decisions): item → fix
 
 | Review item | Fix in v21 | Where |
 |---|---|---|
@@ -321,7 +329,7 @@ Round 34 was clean; v32.3 is its minor-note pass.
 | Minor 10 cross-spec, line refs | PM v8, BADGES v11 and DA v12 rows updated in §8; `pendingStep` :1953, `checkTech` :1967 | §8, §4.2.1 |
 | DA round 11 | `weeklyTarget` is **dated** (a change applies from its week; earlier weeks keep theirs, so a pace change never re-scores history); the week starts on the learner's locale `weekStart` (Sunday for he / IL) for the streak and the weekly badges; with DA v12's per-course `pace[course]`, **the streak stays global** and its target is the most frequent active course's. Canonical here; DA v12's amendment points to it | §4.2 |
 
-### 0.2p What changed from v19 (round 19, and BADGES v9's asks): item → fix
+### 0.2q What changed from v19 (round 19, and BADGES v9's asks): item → fix
 
 | Review item | Fix in v20 | Where |
 |---|---|---|
@@ -340,7 +348,7 @@ Round 34 was clean; v32.3 is its minor-note pass.
 | Minor 9 pins | PM v7 085c8743, BADGES v9 3d162874, DA v11 fcb4dde9, HEAD 3d162874. PM v8 should point to TV §4.2 | header, §8 |
 | Minor 10 DA source | DA v11's `streakDays` source should become TV §4.2 | §8 |
 
-### 0.2q What changed from v18 (round 18, and BADGES v8's list): item → fix
+### 0.2r What changed from v18 (round 18, and BADGES v8's list): item → fix
 
 | Review item | Fix in v19 | Where |
 |---|---|---|
@@ -357,7 +365,7 @@ Round 34 was clean; v32.3 is its minor-note pass.
 | Minor 10 slips | Header says BADGES v8 carries the helper; the duplicate `tv-open-take-xp-pending-write` bullet is merged | header, 3c |
 | BADGES v8 list | `badgeFacts` is **`'merge'`** (`mergeBadgeFacts`); `resultAreas` and `firstRow` are **`'rebuilt'`**; the companion id is `xp-carry` in `reward`; **`testsDone[course]`** (rebuilt) backs `levelTested`, so the 100-row `history` window no longer drops a finished Ear test; the server streak's results branch by kind (§8) is what makes `tv-server-streak-matches-client` and BADGES B6 pass | §4.2, §8 |
 
-### 0.2r What changed from v17 (round 17): item → fix
+### 0.2s What changed from v17 (round 17): item → fix
 
 | Review item | Fix in v18 | Where |
 |---|---|---|
@@ -373,7 +381,7 @@ Round 34 was clean; v32.3 is its minor-note pass.
 | Minor 9 pins, copy source, id list | BADGES v7 605a3f6a; step 5 re-copied (adds "Done pressed on the summary"); the §8 "To SPEC-BADGES v6" row closes. One malformed-id list for both specs: TV's (with `test-keys-c-1a` and a 17-digit id), asked of BADGES | header, §4.2, §8 |
 | Minor 10 PM v6 drift | Still flagged; PM v7 is being written to copy BADGES v7 | §8 |
 
-### 0.2s What changed from v16 (round 16): item → fix
+### 0.2t What changed from v16 (round 16): item → fix
 
 | Review item | Fix in v17 | Where |
 |---|---|---|
@@ -391,7 +399,7 @@ Round 34 was clean; v32.3 is its minor-note pass.
 | Minor 10 pins | PM v6 05b7e98b, BADGES v6 dc23656c everywhere | header, §4.2, §8 |
 | Minor 11 server XP cap | Stated in §0.5. The server caps a row at `total ≤ 50` and `xp ≤ 20 × total`. So the client applies **the same clamp when it writes the row** (`rowCounts` on the local copy too), and the shown XP never drops after a sync. Fixture `tv-row-xp-cap-consistent` | §0.5, §4.2 |
 
-### 0.2t What changed from v15 (round 15): item → fix
+### 0.2u What changed from v15 (round 15): item → fix
 
 | Review item | Fix in v16 | Where |
 |---|---|---|
@@ -411,7 +419,7 @@ Round 34 was clean; v32.3 is its minor-note pass.
 | Minor 12 old fixture names | Flagged to BADGES too | §8 |
 | Minor 13 pins | HEAD e9604b59; the paged download cited; BADGES v5 0a20bc12 | header, §8 |
 
-### 0.2u What changed from v14 (round 14): item → fix
+### 0.2v What changed from v14 (round 14): item → fix
 
 | Review item | Fix in v15 | Where |
 |---|---|---|
@@ -431,7 +439,7 @@ Round 34 was clean; v32.3 is its minor-note pass.
 | Minor 11 webdriver skip | It covers **only** step 2 (the fresh start); the key copy always runs, so e2e tests run on the current key | §4.2 |
 | Minor 12 `mergeRewards` order | `mergeRewards(reRead, merged)`, with `reRead` as `local` | §4.2 |
 
-### 0.2v What changed from v13 (round 13): item → fix
+### 0.2w What changed from v13 (round 13): item → fix
 
 | Review item | Fix in v14 | Where |
 |---|---|---|
@@ -452,7 +460,7 @@ Round 34 was clean; v32.3 is its minor-note pass.
 | Minor 11 `ratingEvents` past the trim | Stated: after a 3 000-event trim, re-added ids can count in both `ratingBase` and the list, as `rebuildProgress` does today. The Elo is internal; accepted (§0.5) | §4.2, §0.5 |
 | Minor 12 pins | HEAD 69cff455; BADGES v4 273d3a15; PM v5 aa7e62fb | header, §8 |
 
-### 0.2w What changed from v12 (round 12): item → fix
+### 0.2x What changed from v12 (round 12): item → fix
 
 | Review item | Fix in v13 | Where |
 |---|---|---|
@@ -473,7 +481,7 @@ Round 34 was clean; v32.3 is its minor-note pass.
 | Minor 9 PM v5 roster | Flagged back to PM in §8: TV's roster projection is `.l` and `.u` per course plus `{l, i}` for the top two areas | §8 |
 | Minor 10 `teacherSeesSeen` at a bump | Not in `KEEP_SETTINGS`, so each epoch bump re-asks for consent. That is the safe direction, and it is stated | §4.1 |
 
-### 0.2x What changed from v11 (round 11): item → fix
+### 0.2y What changed from v11 (round 11): item → fix
 
 | Review item | Fix in v12 | Where |
 |---|---|---|
@@ -492,7 +500,7 @@ Round 34 was clean; v32.3 is its minor-note pass.
 | Minor 9 disclosure scope | The parent digest, the class board and the class median are sections of the same generated sheet | §4.1 |
 | Minor 10 two tabs and the fresh start | The whole fresh start runs inside `toneturn-progress`, re-checking `EPOCH_KEY` there | §4.2 |
 
-### 0.2y What changed from v10 (round 10): item → fix
+### 0.2z What changed from v10 (round 10): item → fix
 
 | Review item | Fix in v11 | Where |
 |---|---|---|
@@ -511,7 +519,7 @@ Round 34 was clean; v32.3 is its minor-note pass.
 | Minor 9 `kb` details | Moot after R4; recorded in Appendix A.6 | App. A |
 | Minor 10 fresh-start side stores | `uploadedIds` and `refusedIds` are cleared (R1) | §4.2 |
 
-### 0.2z What changed from v9 (round 9): item → fix
+### 0.2aa What changed from v9 (round 9): item → fix
 
 | Review item | Fix in v10 | Where |
 |---|---|---|
@@ -530,7 +538,7 @@ Round 34 was clean; v32.3 is its minor-note pass.
 | Minor 10 A.4 data basis | Re-entry needs its own data and consent spec: per-take logs on the server are never served today | App. A |
 | Minor 11 PM v4 size | `my_classes` serves a **projected** `course_levels`: `.l` and `.u` per course plus `{l, i}` for each course's top two areas, ≤ 512 bytes per student, so a roster payload stays ≤ 2 KB per student. The full value comes from `teacher_student` (one student), whatever PM v4's 16 KB limit becomes. The disclosure still names everything, because the full value reaches the teacher's student page | §4.3 |
 
-### 0.2aa What changed from v8 (round 8): item → fix
+### 0.2ab What changed from v8 (round 8): item → fix
 
 | Review item | Fix in v9 | Where |
 |---|---|---|
@@ -549,7 +557,7 @@ Round 34 was clean; v32.3 is its minor-note pass.
 | Minor 8 "0.0 % in every null" | Removed with I4. Appendix A states that the 0.0 % held only under the author's slot definition | §0.4, App. A |
 | Minor 9 SPEC-SKILL-MAP untracked | It is now tracked (commit a92ccada); no change needed | — |
 
-### 0.2ab What changed from v7 (round 7): item → fix
+### 0.2ac What changed from v7 (round 7): item → fix
 
 | Review item | Fix in v8 | Where |
 |---|---|---|
@@ -571,7 +579,7 @@ Round 34 was clean; v32.3 is its minor-note pass.
 | Minor 12 stale text | Header HEAD, §8 HEAD, §11 "round 8", §7 "A–I", and the v7 and v8 tests are added to §7 phase 0 | §7, §8, §11 |
 | Minor 13 `RankTier` | Cited as engine/ranks.ts | §0.2a |
 
-### 0.2ac What changed from v6 (round 6): item → fix
+### 0.2ad What changed from v6 (round 6): item → fix
 
 | Review item | Fix in v7 | Where |
 |---|---|---|
@@ -600,7 +608,7 @@ Round 34 was clean; v32.3 is its minor-note pass.
 | Minor 19 floored last practice | When the last practice day is before the floor: "No practice since joining" / "אין אימון מאז ההצטרפות" | §3.2 |
 | **PM v1** | The course-level rule, `course_levels` v2 (`.l`, `.a`), `levelLabel`, `axisLabel`, the Ear hint wording and the league tier names, all taken from PM. The teacher line follows PM §4.4 | throughout |
 
-### 0.2ad What changed from v5 (round 5): item → fix
+### 0.2ae What changed from v5 (round 5): item → fix
 
 | Review item | Fix in v6 | Where |
 |---|---|---|
@@ -1335,7 +1343,7 @@ From phase 0:
 
 | Operation | Used by | What it does |
 |---|---|---|
-| `mergeSynced({rows, merged})` | `runSync` only (App.tsx:653) | `syncProgress` returns `rows` (the full server ∪ local row set) and `merged` (folded over all of it).<br>Inside the section:<br>1. `extra` = `currentResults(reRead.history)` rows whose `sessionId` is not in `rows`. Each is applied to `merged` with **`xpCounted: false`** (as `rebuildProgress` does), so an in-flight technique row's XP counts once;<br>2. `ratingEvents` = `merged`'s, plus `reRead`'s events whose **id** is absent (never appended wholesale);<br>3a. **replaced from `reRead`** (true device-local copies; sync.ts takes them from `local` with no merge): `games`, `daily`, `ghosts`, `tfBest`, `bests`, `vocal`, `lastTierClear`, `pitchMemory`, `gameKeys`, `gameTiers`, `gameXpDays`, `tierRuns`, `granted`, **`openTakeXp`**;<br>3b. **merged** with the same functions `rebuildProgress` uses, so other devices' rows reach this device and a repeated sync changes nothing: `mergeStatsDays`, `mergeStatsHours`, `mergePeaks`, `mergeCounts`, `mergeRecords`, `mergeAwards`, `mergeRanks`, `mergeBadgeLog`, `mergeBase`, `mergeSessions`, `mergeSessionTotals`, `mergeRewards(reRead, merged)` (with `reRead` as `local`, so `takeCounts` and `sessionEnd` prefer the fresh copy); `puzzles` (union); `snapshots` (the longer); `stats` = union of `days`, `xpByDay` max per day, `goodSessions` max;<br>3c. **XP with no row:** `merged.xp` += `reRead.openTakeXp` + Σ `reRead.granted`. `openTakeXp` is a new counter. `recordDrillNow` adds each take's XP to it. When `recordCompletion` writes **any row with `xpCounted: true`**, whatever its kind (today `techResult` and the repertoire drill exit `repResult(…, true)`, App.tsx:2580–2593; later BADGES step 10's recovered rows), it **subtracts that row's own XP**, `openTakeXp = max(0, openTakeXp − row.xp)`, in the same section. **Order:** `techResult` and the repertoire exit **await `drillWrites.current`** before `recordCompletion`, so the last take's `recordDrillNow` has already added to `openTakeXp` when the row subtracts. **`techResult` returns `null` synchronously at 0 takes**, and otherwise `drillWrites.current.then(() => recordCompletion(…))`, so callers keep their null branch (App.tsx:2571–2573, :2598–2599, :2760–2761, :2778–2779). **Non-chained takes** (Encore, licks, songs) enter `drillLock` **at call time**: `drillLock` appends to its FIFO chain synchronously (progress.ts:973–977), so writes run first come, first served; phase 0's `updateProgress` keeps this by requesting the lock with no `await` before it. **Test takes add nothing** to `openTakeXp` (A-PM-3 step 3: no XP). A repertoire drill exit with `repOpen.current` null **still writes a row**: the fallback is `techResult('technique', t0, c0)`, called **before** the branch clears the tally. This is the common path from `runQueue` (a piece page's Comp and Voicings set `drillFrom = 'repertoire'` but never `repOpen`), and `runQueue` clears any stale `repOpen` so the wrong item is never credited. Technique rows use BADGES v7 §1.1's session id `tech-<course>-<ts>` (the active course at the exit). **The session run** (`activeRun`, `endRun()`, the `xp-carry` rows) is specified in **§4.2.1** below.<br>So every in-app exit writes its row, on its own day and lesson. **Over the cap**, the row is clamped by `rowCounts` and the excess is written as `xp-carry` companion rows (§0.5) by every `xpCounted` writer, `repResult` included; their XP subtracts from `openTakeXp` like any `xpCounted` row, and the writer's promise resolves after all its rows. So no take XP is counted twice, and the take XP of an orphaned session stays in `openTakeXp`. Orphan take XP in `openTakeXp` is **device-local**: other devices and the league never see it;<br>3d. **the third set**: every other field (`xp`, `version`, `applied`, `lessons`, `history`, `streak`, `review`, `placementUnlocks`, `ratingEvents` by id, …) is **rebuilt**, taken from `merged` plus the extra rows. A type-level exhaustive map, `PROGRESS_FIELD_CLASS: Record<keyof Progress, 'replace' | 'merge' | 'rebuilt'>`, names the class of every field. **There is no `never` class**: a field `rebuildProgress` neither copies nor rebuilds would be dropped on every sync. `ratingEvents` (step 2, by id) and `drillItems` (step 4) are `merge`; `resultDays`, `finePitch`, BADGES v8's **`resultAreas`** and **`firstRow`**, and TV's **`testsDone`** are `rebuilt`; so are (A-LT-TV-2) **`testsAt`** and **`lastTestXpAt`** (`Partial<Record<CourseId, string>>`, ISO: a complete `test` row sets `testsAt[c]` = max(…, `completedAt`), a `test-xp` row `lastTestXpAt[c]`), **`earPlaced`** (SPEC-PLACEMENT §9.5, from placement rows) and **`quickPassed: Record<StepId, string>`** (rows whose `stepOf(sessionId).mode` is `pquick` with 3 items all first-try correct), all rebuilt over every server row so the 100-row trim never hides them; the placement row's set items and their `set` events gain `low?: number` and `asked?: number`; **`everTicked`, the mark days and the start outcomes are not `Progress` field classes**: they are read from `Progress.axisRows` (`ax:all:ticked:8:<k>`, `ax:all:marks:8:<k>`, `ax:<inst>:starts:4:<k>`; SM §4.8, A-LT-SM-1), and `settings.drillStart` leaves settings sync (LT §12); `badges` is `merge` (`mergeBadgeLog`); BADGES v8's **`badgeFacts`** is **`merge`** (`mergeBadgeFacts`, BADGES §2.3). CI test `tv-progress-field-map` fails while any `Progress` field is unclassified, so a new field cannot be left out;<br>4. the drill items are merged as today (`drillMerge`).<br>**Accepted:** after a 3 000-event trim, a re-added rating event can count in both `ratingBase` and the list, as in `rebuildProgress` today (§0.5).<br>**`runSync` displays its return value:** `setProgress(await mergeSynced({rows, merged}))`.<br>Fixtures:<br>• `tv-merge-synced-over-100`: 150 server rows plus one in-flight **technique row with `xpCounted: true`**; `xp` = Σ of all 151;<br>• `tv-merge-synced-idempotent`: two syncs with no new rows leave the whole progress byte-equal;<br>• `tv-merge-synced-other-device`: device B uploads 3 rows on 2 days. After two syncs on A, A's `counts.lessons`, `statsDays`, `records`, `badges` and `stats.days` include B's rows, are unchanged by the second sync, and A's streak covers B's days after 100 newer local rows;<br>• `tv-merge-synced-open-session`: a technique session with takes but no row yet keeps its take XP through **two** syncs, and a `granted` bonus is kept;<br>• `tv-open-take-xp-reload`: a page reload mid-session, then a later technique row. There is **no recovered row** (run recovery is dropped): the orphaned takes' XP stays in `openTakeXp` and counts once, the later row subtracts only its own XP, and every take counts once;<br>• `tv-open-take-xp-rep-drill`: a repertoire item practised as drills, then two syncs; `xp` equals the take XP once;<br>• `tv-open-take-xp-pending-write`: the exit happens while the last take's write is still pending, for a chained (technique) and a non-chained (Encore) take; its XP counts once;<br>• `tv-row-xp-cap-consistent`: an Encore session whose XP exceeds the row cap writes the clamped row plus a companion reward row; this device, a second device and the league show the same total, before and after a sync, and `openTakeXp` returns to 0;<br>• `tv-row-xp-cap-rep-drill`: a repertoire drill session over 200 XP writes the `rep-*` row plus `xp-carry` rows; every device and the league agree;<br>• `tv-drill-exit-android-back-row`, `tv-drill-exit-onwhere-row`: leaving the drills screen by Android back or `onWhere` writes one row;<br>• `tv-session-start-flushes-tally`: a key session left by Back, then a new path step: two rows, each on its own day and lesson;<br>• `tv-flush-stale-rep-open`: Band → back → Technique → 3 takes → Android back writes one `technique` row and no `rep-*` row;<br>• `tv-flush-clears-exit-state`: a path tech step left by **Android back**, then an unrelated lesson, credits no step;<br>• `tv-path-tech-step-credits-workout`: a step finished through its queue, with a workout path block open; `addSession` gets the step id;<br>• `tv-checkpoint-tech-only-opens`: a unit with no question steps opens its technique queue;<br>• `tv-tool-detour-keeps-run`: path tech run → Improvise lick → in-app or OS / browser Back resumes the queue, and the step is still credited at its end;<br>• `tv-history-keeps-unuploaded`: 150 rows signed out, then sign-in; every row uploads and XP is unchanged;<br>• `tv-flush-lesson-id`: an assigned session left by Android back writes `technique-assign`;<br>• `tv-licks-onused-xp-once`: Licks `onUsed` XP counts once on every device |
+| `mergeSynced({rows, merged})` | `runSync` only (App.tsx:653) | `syncProgress` returns `rows` (the full server ∪ local row set) and `merged` (folded over all of it).<br>Inside the section:<br>1. `extra` = `currentResults(reRead.history)` rows whose `sessionId` is not in `rows`. Each is applied to `merged` with **`xpCounted: false`** (as `rebuildProgress` does), so an in-flight technique row's XP counts once;<br>2. `ratingEvents` = `merged`'s, plus `reRead`'s events whose **id** is absent (never appended wholesale);<br>3a. **replaced from `reRead`** (true device-local copies; sync.ts takes them from `local` with no merge): `games`, `daily`, `ghosts`, `tfBest`, `bests`, `vocal`, `lastTierClear`, `pitchMemory`, `gameKeys`, `gameTiers`, `gameXpDays`, `tierRuns`, `granted`, **`openTakeXp`**;<br>3b. **merged** with the same functions `rebuildProgress` uses, so other devices' rows reach this device and a repeated sync changes nothing: `mergeStatsDays`, `mergeStatsHours`, `mergePeaks`, `mergeCounts`, `mergeRecords`, `mergeAwards`, `mergeRanks`, `mergeBadgeLog`, `mergeBase`, `mergeSessions`, `mergeSessionTotals`, `mergeRewards(reRead, merged)` (with `reRead` as `local`, so `takeCounts` and `sessionEnd` prefer the fresh copy); `puzzles` (union); `snapshots` (the longer); `stats` = union of `days`, `xpByDay` max per day, `goodSessions` max;<br>3c. **XP with no row:** `merged.xp` += `reRead.openTakeXp` + Σ `reRead.granted`. `openTakeXp` is a new counter. `recordDrillNow` adds each take's XP to it. When `recordCompletion` writes **any row with `xpCounted: true`**, whatever its kind (today `techResult` and the repertoire drill exit `repResult(…, true)`, App.tsx:2580–2593; later BADGES step 10's recovered rows), it **subtracts that row's own XP**, `openTakeXp = max(0, openTakeXp − row.xp)`, in the same section. **Order:** `techResult` and the repertoire exit **await `drillWrites.current`** before `recordCompletion`, so the last take's `recordDrillNow` has already added to `openTakeXp` when the row subtracts. **`techResult` returns `null` synchronously at 0 takes**, and otherwise `drillWrites.current.then(() => recordCompletion(…))`, so callers keep their null branch (App.tsx:2571–2573, :2598–2599, :2760–2761, :2778–2779). **Non-chained takes** (Encore, licks, songs) enter `drillLock` **at call time**: `drillLock` appends to its FIFO chain synchronously (progress.ts:973–977), so writes run first come, first served; phase 0's `updateProgress` keeps this by requesting the lock with no `await` before it. **Test takes add nothing** to `openTakeXp` (A-PM-3 step 3: no XP). A repertoire drill exit with `repOpen.current` null **still writes a row**: the fallback is `techResult('technique', t0, c0)`, called **before** the branch clears the tally. This is the common path from `runQueue` (a piece page's Comp and Voicings set `drillFrom = 'repertoire'` but never `repOpen`), and `runQueue` clears any stale `repOpen` so the wrong item is never credited. Technique rows use BADGES v7 §1.1's session id `tech-<course>-<ts>` (the active course at the exit). **The session run** (`activeRun`, `endRun()`, the `xp-carry` rows) is specified in **§4.2.1** below.<br>So every in-app exit writes its row, on its own day and lesson. **Over the cap**, the row is clamped by `rowCounts` and the excess is written as `xp-carry` companion rows (§0.5) by every `xpCounted` writer, `repResult` included; their XP subtracts from `openTakeXp` like any `xpCounted` row, and the writer's promise resolves after all its rows. So no take XP is counted twice, and the take XP of an orphaned session stays in `openTakeXp`. Orphan take XP in `openTakeXp` is **device-local**: other devices and the league never see it;<br>3d. **the third set**: every other field (`xp`, `version`, `applied`, `lessons`, `history`, `streak`, `review`, `placementUnlocks`, `ratingEvents` by id, …) is **rebuilt**, taken from `merged` plus the extra rows. A type-level exhaustive map, `PROGRESS_FIELD_CLASS: Record<keyof Progress, 'replace' | 'merge' | 'rebuilt'>`, names the class of every field. **There is no `never` class**: a field `rebuildProgress` neither copies nor rebuilds would be dropped on every sync. `ratingEvents` (step 2, by id) and `drillItems` (step 4) are `merge`; `resultDays`, `finePitch`, BADGES v8's **`resultAreas`** and **`firstRow`**, and TV's **`testsDone`** are `rebuilt`; so are (A-LT-TV-2) **`testsAt`** and **`lastTestXpAt`** (`Partial<Record<CourseId, string>>`, ISO: a complete `test` row sets `testsAt[c]` = max(…, `completedAt`), a `test-xp` row `lastTestXpAt[c]`), **`earPlaced`** (SPEC-PLACEMENT §9.5, from placement rows) and **`quickPassed: Record<StepId, string>`** (rows whose `stepOf(sessionId).mode` is `pquick` with 3 items all first-try correct), all rebuilt over every server row so the 100-row trim never hides them; the placement row's set items and their `set` events gain `low?: number` and `asked?: number`; **`everTicked`, the mark days and the start outcomes are not `Progress` field classes**: they are read from `Progress.axisRows` (`ax:all:ticked:8:<k>`, `ax:all:marks:8:<k>`, `ax:<inst>:starts:4:<k>`; SM §4.8, A-LT-SM-1), and `settings.drillStart` leaves settings sync (LT §12); likewise PM v12.5's **`LevelUp`** records live in the row **`ax:<course>:log:level`** (PM §2.8, A-SM-11), which travels in `toneturn_drill_items` like every `ax:` row, merged by union by id with the earliest `at` and never trimmed, and is not a `Progress` field class; `badges` is `merge` (`mergeBadgeLog`); BADGES v8's **`badgeFacts`** is **`merge`** (`mergeBadgeFacts`, BADGES §2.3). CI test `tv-progress-field-map` fails while any `Progress` field is unclassified, so a new field cannot be left out;<br>4. the drill items are merged as today (`drillMerge`).<br>**Accepted:** after a 3 000-event trim, a re-added rating event can count in both `ratingBase` and the list, as in `rebuildProgress` today (§0.5).<br>**`runSync` displays its return value:** `setProgress(await mergeSynced({rows, merged}))`.<br>Fixtures:<br>• `tv-merge-synced-over-100`: 150 server rows plus one in-flight **technique row with `xpCounted: true`**; `xp` = Σ of all 151;<br>• `tv-merge-synced-idempotent`: two syncs with no new rows leave the whole progress byte-equal;<br>• `tv-merge-synced-other-device`: device B uploads 3 rows on 2 days. After two syncs on A, A's `counts.lessons`, `statsDays`, `records`, `badges` and `stats.days` include B's rows, are unchanged by the second sync, and A's streak covers B's days after 100 newer local rows;<br>• `tv-merge-synced-open-session`: a technique session with takes but no row yet keeps its take XP through **two** syncs, and a `granted` bonus is kept;<br>• `tv-open-take-xp-reload`: a page reload mid-session, then a later technique row. There is **no recovered row** (run recovery is dropped): the orphaned takes' XP stays in `openTakeXp` and counts once, the later row subtracts only its own XP, and every take counts once;<br>• `tv-open-take-xp-rep-drill`: a repertoire item practised as drills, then two syncs; `xp` equals the take XP once;<br>• `tv-open-take-xp-pending-write`: the exit happens while the last take's write is still pending, for a chained (technique) and a non-chained (Encore) take; its XP counts once;<br>• `tv-row-xp-cap-consistent`: an Encore session whose XP exceeds the row cap writes the clamped row plus a companion reward row; this device, a second device and the league show the same total, before and after a sync, and `openTakeXp` returns to 0;<br>• `tv-row-xp-cap-rep-drill`: a repertoire drill session over 200 XP writes the `rep-*` row plus `xp-carry` rows; every device and the league agree;<br>• `tv-drill-exit-android-back-row`, `tv-drill-exit-onwhere-row`: leaving the drills screen by Android back or `onWhere` writes one row;<br>• `tv-session-start-flushes-tally`: a key session left by Back, then a new path step: two rows, each on its own day and lesson;<br>• `tv-flush-stale-rep-open`: Band → back → Technique → 3 takes → Android back writes one `technique` row and no `rep-*` row;<br>• `tv-flush-clears-exit-state`: a path tech step left by **Android back**, then an unrelated lesson, credits no step;<br>• `tv-path-tech-step-credits-workout`: a step finished through its queue, with a workout path block open; `addSession` gets the step id;<br>• `tv-checkpoint-tech-only-opens`: a unit with no question steps opens its technique queue;<br>• `tv-tool-detour-keeps-run`: path tech run → Improvise lick → in-app or OS / browser Back resumes the queue, and the step is still credited at its end;<br>• `tv-history-keeps-unuploaded`: 150 rows signed out, then sign-in; every row uploads and XP is unchanged;<br>• `tv-flush-lesson-id`: an assigned session left by Android back writes `technique-assign`;<br>• `tv-licks-onused-xp-once`: Licks `onUsed` XP counts once on every device |
 | `replaceProgress()` (no argument) | the fresh start only (freshStart.ts:101) | Inside the section: `next = rebuildProgress(currentResults(reRead.history), keepStreak(reRead))`, with `drillItems` emptied. Then `streak` is set from `keepStreak(reRead)` explicitly. `stats.days` = the union of `keepStreak`'s days and the kept rows' days. `xpByDay` and `goodSessions` come from the kept rows (round 11 minor 7).<br>• Only the fresh start calls it (as `replaceProgressUnlocked`, inside the startup section). A signed-out device that recorded more than 100 post-cutoff rows before first loading the bump's build loses the older rows' XP. **Accepted** (§0.5); a signed-in device is healed by the next `mergeSynced`.<br>• Every row at or after `PROGRESS_CUTOFF` is **kept with its XP**; every older row is wiped (the same rule the cloud uses).<br>• The drill items, the ledger (`toneturn.practice`), the coach runs, `PROGRESS_DBS`, `uploadedIds` and `refusedIds` are wiped. So a kept row's ledger minutes are gone; this is stated.<br>Test `tv-fresh-start-concurrent-result`: a new-build tab records during the wipe; the row and its XP are kept, and no pre-cutoff row remains |
 | `updateProgress(f)` | every other writer | read → `f` → write |
 
@@ -1454,7 +1462,7 @@ Within these bounds a student can still inflate their own numbers. So the teache
 - **When a run ends by `endRun()`** (the abandon path), its fields go with it, **the `pendingStep` whose id is `run.stepId` is dropped too, whatever its kind** (tech; `drills`, licks or transcription game; checkpoint: every step a run serves has its only reader on the run's screen or in its own exit), and the take-screen UI refs **`transcribePiece`**, **`lickReview`** and **`lickOpen`** are cleared **if owned by the ending run** (each carries its run's `startedAt` as owner when set; starts call `endRun()` before setting them, so a value set for the next run survives; a ref set while **no run exists** (`stepHome`'s `lickOpen` before `go('licks')`, `repAction`'s `transcribePiece` before `go('transcribe-coach')`) is **adopted** by the default run `onRoute` creates next). **`detachRun()` writes nothing and drops nothing**: it moves the step to the own exit. So a stale licks / transcription step or drill repertoire reference can never take over a later free session.
 - **Field rule.** Every field is set only by a start (or the flow that opens a step or piece) and consumed only by its reader, a listed drop, or its run's end; `tally` changes only by takes; `label` / `origin` change only on the paired Licks move. `tv-run-single-object` checks statically that the run fields live only in `activeRun` and the pending fields only in `pendingResult`.
 - **`endRun()`.** If there is a run with `tally.takes > 0`, it writes the row: iff `run.drillFrom === 'repertoire'` **and `run.rep` is set**, `repResult` for that piece; **otherwise `techResult(run.label, takes, clean)`** (BADGES v7 §1.1's `tech-<course>-<ts>`), so a repertoire run without a drill reference (every `runQueue` melody, voicing and comping run) still writes its row, and the ledger's run laps go into that row's `durationMs` instead of leaking into the next `xpCounted` row (a HEAD bug, practice.ts:242–267). With 0 takes and `tally.xp > 0` (Licks `onUsed`), it writes nothing: that XP is already in `openTakeXp`. Then it drops the run as above.
-- **`detachRun()`** (named so as not to collide with practice.ts:242's ledger `takeRun`). Returns **`{ run, step }`** (the run, and the `pendingStep` whose id is `run.stepId`, if any), sets `runRef` to null **without writing**, and **clears `pendingRef.pendingStep`** for that step, so the exit either consumes it or discards it and nothing stays pending. **Every own exit detaches once, at its entry, and passes both down**: `drillQueueDone(run, step, takes, clean)` (and its repertoire branch, which applies the same `run.rep` / `techResult(run.label)` choice), Drills' `onBack` (which dispatches to `drillQueueDone(run, step, 0, 0)` when `run.drillFrom` is set), `tasteDrillsDone(run, …)`, `realDrillsDone(run, …)`, `leaveMeasured` (which records its own measured stars as today, then calls **only `creditWorkout(p, step, stars !== null && stars > 0)`**, so a licks or transcription step opened from a workout block credits the block, with the step id only when its measured rule passed; it goes to **`workoutrun`** when the step was opened by `runCurrent` (`workoutPending` set), else `path`), `onTestDone`, Encore's and Songs' `onBack`, `onFullPractice`. The later `go()` finds no run, so it can neither end it nor write it twice (`tv-own-exit-no-double-row`). The exit uses `step` for the closing sheet (`pathSheetFor`) and the credits. **`creditWorkout(p, step, credited)`** is the workout half of `notePathResult`, split out: `noteWorkoutResult(p, credited ? step.id : null)` behind the same `after` guard (`lastR.sessionId !== step.after`). **Exits that score their own step call only `creditWorkout`**, with `credited` = their **own** stars > 0: `drillQueueDone`'s `drills` game branch (its rule, :2615–2621: ≥ 0.8 → 3, ≥ 0.5 → 2, ≥ 3 takes → 1, from `max(takes, run.tally.takes)` / `max(clean, run.tally.clean)`, as `techResult` does, so Drills Back after 4 takes records them) and `leaveMeasured`. **The checkpoint branch passes `null`** (minutes only): a questions-first checkpoint's id credit comes from the questions' `notePathResult`, and a tech-only checkpoint from a workout books the block's minutes; so the block gets one `addSession` (fixture `tv-checkpoint-workout-once`). **Guards:** `creditWorkout` runs only inside the written row's `then`, never with the current `progress` when `techResult` returns `null` (so a null step can never book an older, unrelated `lastR`); `endRun()` clears `workoutPending` for a run opened by `runCurrent`. **Route and sheet:** the tech, `drills` game and measured exits all go to `workoutPending ? 'workoutrun' : 'path'`, and set `pathSheetFor` only when they go to `path`. **The tech exit** calls `notePathResult(p, step)`, which credits the workout and returns before the star half (`ps.kind === 'tech'`). **A `drills` game, licks or transcription step is never scored by `stepStars`**, so `times` rises once and the workout's step credit follows the step's own stars. **A passed `null` step means no step**: no step read, and the workout credit only with a null id; exits never call `notePathResult` for a free run (fixtures `tv-leave-measured-back-no-stars`: a licks step from a workout block, its screen's Back (which reports the measured result through `onPathDone`): the step's stars = the measured `lickStars`, never `stepStars`' 3, and one `addSession` carrying the step id iff those stars are > 0; a variant with takes below the target tempo and fewer than 3 started keys gets 0 stars and an `addSession` with no step id; `tv-drills-game-workout-once`: a `drills` game step from a workout block, 3/5 clean, Done: 2 stars, `times + 1`, one `addSession` with the step id, the step not offered again). **`notePathResult(p, step?)`**: without `step` (Lesson and Vocal `onProgress`) it reads `pendingResult`, **and **while `activeRun` is set it makes no step read and no workout credit at all** (it skips `noteWorkoutResult` too; the run's own exit owns both credits), skipping in any case a `pendingStep` whose id is `activeRun?.stepId`** (that step belongs to the live run, and only `detachRun()` hands it out, so a Vocal level sung on a Drills › Voice detour never credits or consumes it; fixture `tv-vocal-detour-keeps-step`: a path `drills` game step → Drills › Voice → a Vocal level at 6/6 → Back → 4 takes → Done: the stars come from the takes, the closing sheet shows, the Vocal row credits nothing; **workout variant**: Today › a path block opens a `tech` step whose items are seeded so the level's measured rule passes → Drills › Voice › a Vocal level → Back → 3 takes → Done: one `addSession` for the block, carrying the step id, and the step is not offered again; if the rule does not pass, the one `addSession` carries no step id and the step may be offered again, by design, N12); with it, both of its reads (`ps0` for the workout credit, `ps` for the stars) use the passed step, so a step opened while the write resolves can never receive this row's credit (fixture `tv-detach-keeps-step-for-exit`).
+- **`detachRun()`** (named so as not to collide with practice.ts:242's ledger `takeRun`). Returns **`{ run, step }`** (the run, and the `pendingStep` whose id is `run.stepId`, if any), sets `runRef` to null **without writing**, and **clears `pendingRef.pendingStep`** for that step, so the exit either consumes it or discards it and nothing stays pending. **Every own exit detaches once, at its entry, and passes both down**: `drillQueueDone(run, step, takes, clean)` (and its repertoire branch, which applies the same `run.rep` / `techResult(run.label)` choice), Drills' `onBack` (which dispatches to `drillQueueDone(run, step, 0, 0)` when `run.drillFrom` is set), `tasteDrillsDone(run, …)`, `realDrillsDone(run, …)`, `leaveMeasured` (which records its own measured stars as today, then calls **only `creditWorkout(p, step, stars !== null && stars > 0)`**; on a lick step those stars are the **Path stars mapped from `lickStatus(l, inst, items)`** (PM §5.1 (a), v12.5 A-TV-2: 0 only when the status is new), so it credits exactly when the lick is not new, so a licks or transcription step opened from a workout block credits the block, with the step id only when its measured rule passed; it goes to **`workoutrun`** when the step was opened by `runCurrent` (`workoutPending` set), else `path`), `onTestDone`, Encore's and Songs' `onBack`, `onFullPractice`. The later `go()` finds no run, so it can neither end it nor write it twice (`tv-own-exit-no-double-row`). The exit uses `step` for the closing sheet (`pathSheetFor`) and the credits. **`creditWorkout(p, step, credited)`** is the workout half of `notePathResult`, split out: `noteWorkoutResult(p, credited ? step.id : null)` behind the same `after` guard (`lastR.sessionId !== step.after`). **Exits that score their own step call only `creditWorkout`**, with `credited` = their **own** stars > 0: `drillQueueDone`'s `drills` game branch (its rule, :2615–2621: ≥ 0.8 → 3, ≥ 0.5 → 2, ≥ 3 takes → 1, from `max(takes, run.tally.takes)` / `max(clean, run.tally.clean)`, as `techResult` does, so Drills Back after 4 takes records them) and `leaveMeasured`. **The checkpoint branch passes `null`** (minutes only): a questions-first checkpoint's id credit comes from the questions' `notePathResult`, and a tech-only checkpoint from a workout books the block's minutes; so the block gets one `addSession` (fixture `tv-checkpoint-workout-once`). **Guards:** `creditWorkout` runs only inside the written row's `then`, never with the current `progress` when `techResult` returns `null` (so a null step can never book an older, unrelated `lastR`); `endRun()` clears `workoutPending` for a run opened by `runCurrent`. **Route and sheet:** the tech, `drills` game and measured exits all go to `workoutPending ? 'workoutrun' : 'path'`, and set `pathSheetFor` only when they go to `path`. **The tech exit** calls `notePathResult(p, step)`, which credits the workout and returns before the star half (`ps.kind === 'tech'`). **A `drills` game, licks or transcription step is never scored by `stepStars`**, so `times` rises once and the workout's step credit follows the step's own stars. **A passed `null` step means no step**: no step read, and the workout credit only with a null id; exits never call `notePathResult` for a free run (fixtures `tv-leave-measured-back-no-stars`: a licks step from a workout block, its screen's Back (which reports the measured result through `onPathDone`): the step's stars = the Path stars mapped from `lickStatus` (PM §5.1 (a); `lickStars` is retired), never `stepStars`' 3, and one `addSession` carrying the step id iff those stars are > 0; a variant with takes below the target tempo and fewer than 3 started keys gets 0 stars and an `addSession` with no step id; `tv-drills-game-workout-once`: a `drills` game step from a workout block, 3/5 clean, Done: 2 stars, `times + 1`, one `addSession` with the step id, the step not offered again). **`notePathResult(p, step?)`**: without `step` (Lesson and Vocal `onProgress`) it reads `pendingResult`, **and **while `activeRun` is set it makes no step read and no workout credit at all** (it skips `noteWorkoutResult` too; the run's own exit owns both credits), skipping in any case a `pendingStep` whose id is `activeRun?.stepId`** (that step belongs to the live run, and only `detachRun()` hands it out, so a Vocal level sung on a Drills › Voice detour never credits or consumes it; fixture `tv-vocal-detour-keeps-step`: a path `drills` game step → Drills › Voice → a Vocal level at 6/6 → Back → 4 takes → Done: the stars come from the takes, the closing sheet shows, the Vocal row credits nothing; **workout variant**: Today › a path block opens a `tech` step whose items are seeded so the level's measured rule passes → Drills › Voice › a Vocal level → Back → 3 takes → Done: one `addSession` for the block, carrying the step id, and the step is not offered again; if the rule does not pass, the one `addSession` carries no step id and the step may be offered again, by design, N12); with it, both of its reads (`ps0` for the workout credit, `ps` for the stars) use the passed step, so a step opened while the write resolves can never receive this row's credit (fixture `tv-detach-keeps-step-for-exit`).
 - **`allowed(run)`**: its `origin`; any tool route (`TOOL_ROUTES` = :1261's `toolFrom` set: Tuner, Metronome, Drone, Groove, Slow down, Chord finder / builder, `vocal`, `learned`, `charts` for Improvise; plus `mixer` and `singalong`); and the paired screens `licks` ↔ `transcribe-coach` (the Licks "Ear steps" tab; the move writes the tally so far under the old label, then updates `origin` and `label`, the label by `licksSectionOf(location.hash)` with the default-run rule (`mine` → `encore`), keeping `measuredStep`). Overlays (the practice log, the mini-lesson, the opener) are state, not routes.
 - **The rule.** On every route change, `onRoute(prev, next)`: if there is a run and `next ∉ allowed(run)`, `endRun()`; then, if `next` is a take screen and there is no run, **create the default run** (`origin = next`; label by route and section: `drills` → `technique`, `songs` → `technique-songs`, `licks` → `licks` or `encore` for section `mine`, `transcribe-coach` → `transcribe`, `encore` → `encore`). A new `routeRef` supplies `prev`, updated synchronously by `go()`, `onHashRoute` and the route effect. **`go()` calls `onRoute` with the route it actually sets** (`go('encore')` sets `licks` / `mine`, so one `licks` run labelled `encore`). `onHashRoute` resolves `#/play` to `routeRef` when that is `lesson`, `game` or `duelplay`. The route effect is the catch-all for direct `setRoute` sites, and **on mount it calls `onRoute(null, initialRoute)`**, so a cold start or reload on a take-screen address gets a default run. `onRoute` never runs inside a state updater, is idempotent, and is reached from the once-registered `onHashRoute` through `onRouteRef.current`.
 - **Session starts.** **Every site that sets a run field is a session start**: it calls `endRun()` first, then `startRun({...})`; the flow that opens a step or piece sets `pendingResult` itself. By function: `startCheckTech`; `openPathStep` (ladder tech step, measured step, path `drills` game step, checkpoint); `practiceMissing` (the what's-missing sheet's path `tech`); `openRepWay`; `runQueue`; the chart and checkpoint queues; `practiseThis` → `runTargetBlock`; Drills' `onPractiseThis`; `openBlock`; the assignment starts; charts' `onDrill`; `openTechTest`, `openPlacement`, `openVoiceTest`; the palette topic hit; `openDepthLink`; the placement's technique section; Insights' key skill; `openDrillItem` / `actOnPlateau` (diary / plateau card); **`startTaste`**, **`startReal`** (the course-start taste); StyleCards' **`onGroove`**; DrumImprov's **`onLevel`**. `onFullPractice` detaches, writes the step's row (crediting no step; `notePathResult` is not called), then starts a default `drills` run for the key page.
@@ -1800,12 +1808,12 @@ Citations are by symbol on HEAD 1c82cbd4 (`src/` unchanged since bb64f16b except
 | **Other `isLog` readers** (round 9 minor 2) | Each treats a `log:` row as self-reported **only when its session is not `piece-*`**:<br>• journal.ts:69 (`offApp`);<br>• PracticeLog.tsx:28 (the entry list);<br>• `logXpOn` (practiceLog.ts:49): piece-coach XP no longer spends the practice log's daily cap;<br>• `applyResult` (progress.ts:879): it keeps the piece coach's measured `durationMs`, rather than replacing it with `logMinutes(total)` |
 | **Client readers of the `test` kind** (SPEC-BADGES v7 A-PM-3) | `streakDays` and `addSessionStats` skip kind `test`; the five-answer `markPracticeDay` (App.tsx:4283) is not called for placement; `sessionsSince` (courseStart.ts:198) skips `test`; `resultMinutes` treats `test` as not measured; `bookDrillTake` and the `xpCounted` tail book ledger kind `test`; `KINDS` (practiceTime.ts:35) gains `test`. `levelTested(c, testsDone, drillStartFamilies)` (courseStart.ts:207; App.tsx:3808 passes `progress.testsDone`) reads **`testsDone`** (rebuilt by `applyResult` from parsed test ids and legacy unparsed `placement` / `technique-test` rows) **and the `drillStart` branch** (§4.2), never `history` or a `complete` field |
 | **SPEC-BADGES v13.2** (0f4e9fb0) | **v14 list closed:** v13.1 pins TV v23 and carries the B10 P01 / P02 carve-out, `weekStartOn` and `weekStartLog`. New in v24–v26 for BADGES to point at: `activeRun` / `pendingResult` / `endRun` / `detachRun` (§4.2.1; the own-exit primitive is `detachRun`, not practice.ts's ledger `takeRun` that BADGES :1515 cites; BADGES :13 and D19 :105 still name `writeTally` / `clearExitState` / `ownExitRef`), the server settings-union trigger, `aliveThrough`'s single reading and bound, the change week's lowest target, `minutesOn(course, day)` (**P04 per course: `resultDays[d].c[course].ms` (new per-course split, rebuilt; `rowCourse` from synced fields only: `rep-<course>-…` with `rep-jazz-*` → `ear`, and the new session ids `comp-<course>-<ts>-<bpm>` / `improv:<course>:<kind>:<b36>` parsed strictly; older course-less rows count for no course), and a day counts when, for some course, `c[course].ms ≥ 0.8 × minutesOn(course, d)` (the course's preset default when it has no log entry)**; BADGES v13.1 P04 :559 is still a single global count on `minutesOn(d)`), the stub-week rule (P02, B01), `setDated`; achievements.ts:95 (`longestStreak`) is BADGES's to align |
-| **SPEC-PROGRESS-MODEL v12.1** | The raw rating-event guard is **one registry with TV's** (`tests/guards/writers.ts`; PM G8-m checks the raw half and the source rule, TV the row half). PM v12's pointers should pin TV v32.2 and name `endRun` / `detachRun` (v9 named `flushTally` / `writeTally`). **Relay (round 33 minor 6):** PM §3A.1 should carve the **cadence builder out of effort** (TV §4.2.2: a tool, no row, no XP, no minutes; its events stay in the internal Elo only); `perform` becomes a **forbidden** source (M2 deletes every Perform writer); G8-m's `read:` and `clock:` fixtures become "absent after the fold" (`tv-perform-folded`) |
-| **To SPEC-LEVEL-TEST v2.7 / SPEC-PLACEMENT v3.8** (2951bc70) | A-LT-TV-1–3 applied (§4.2 step 5, 3d, §4.2.0); LT adopted the teacher prior and the `.` encoding; TV now reads the per-instrument starts shards `ax:<inst>:starts:4:<k>`. **Relay (round 33 M1):** LT v2.7 (:618, :940) copied the old class `[a-z0-9.-]`; LT §6.2 and PL §9.5 should adopt **`[a-z0-9.~-]`**, so practice-step ids (`~u<n>p<k>`, path.ts:1605) parse and resume, and add the practice-step sample id to their fixtures. **Also (round 34 minor 3):** LT §6.2 (:612–613) and A-LT-TV-3 (:938–939) should scope the carrier to **`stepSession` opens only (topic steps and their practice steps, App.tsx:2017–2019)**, not "topic, `lesson:` and check steps"; `lt-step-session-id` (:892) adds a practice-step id (`~u123p2`), keeping the ≤ 64 bound |
-| **SPEC-SOCIAL v2.4** (623c4284) | §9.2 applied in full; §9.2a′ (A-SOC-TV-1..5), §9.2a (A-SOC-TV-1, -2, -4 revised; -6; -7) and v2.4's A-SOC-TV-6 (revised: report-day `runFrom`, eventual `aliveThrough`), -8 (`restPending`) and -9 (`toneturn_day_state`, called by `toneturn_duets_view`) applied. SOCIAL owns the social function bodies and the board / goal / quest guards; TV keeps the helpers it calls |
+| **SPEC-PROGRESS-MODEL v12.5** (497e4d1d) | The raw rating-event guard is **one registry with TV's** (`tests/guards/writers.ts`; PM G8-m checks the raw half and the source rule, TV the row half). PM's pointers should pin TV v32.4 (v12.5 pins v32.3; A-TV-1 and A-TV-2 are absorbed) and name `endRun` / `detachRun` (v9 named `flushTally` / `writeTally`). **Relay (round 33 minor 6):** PM §3A.1 should carve the **cadence builder out of effort** (TV §4.2.2: a tool, no row, no XP, no minutes; its events stay in the internal Elo only); `perform` becomes a **forbidden** source (M2 deletes every Perform writer); G8-m's `read:` and `clock:` fixtures become "absent after the fold" (`tv-perform-folded`) |
+| **To SPEC-LEVEL-TEST v2.11 / SPEC-PLACEMENT v3.12** (8a9fb91f) | A-LT-TV-1–3 applied (§4.2 step 5, 3d, §4.2.0); LT adopted the teacher prior and the `.` encoding; TV now reads the per-instrument starts shards `ax:<inst>:starts:4:<k>`. **Relay (round 33 M1):** LT v2.7 (:618, :940) copied the old class `[a-z0-9.-]`; LT §6.2 and PL §9.5 should adopt **`[a-z0-9.~-]`**, so practice-step ids (`~u<n>p<k>`, path.ts:1605) parse and resume, and add the practice-step sample id to their fixtures. **Also (round 34 minor 3):** LT §6.2 (:612–613) and A-LT-TV-3 (:938–939) should scope the carrier to **`stepSession` opens only (topic steps and their practice steps, App.tsx:2017–2019)**, not "topic, `lesson:` and check steps"; `lt-step-session-id` (:892) adds a practice-step id (`~u123p2`), keeping the ≤ 64 bound |
+| **SPEC-SOCIAL v2.6** (579106f3) | §9.2 applied in full; §9.2a′ (A-SOC-TV-1..5), §9.2a (A-SOC-TV-1, -2, -4 revised; -6; -7) and v2.4's A-SOC-TV-6 (revised: report-day `runFrom`, eventual `aliveThrough`), -8 (`restPending`) and -9 (`toneturn_day_state`, called by `toneturn_duets_view`) applied. SOCIAL owns the social function bodies and the board / goal / quest guards; TV keeps the helpers it calls |
 | **SPEC-DAILY-ALLOCATION v15** (95653a82) | **Relay:** v14 :1170 cites TV v26 and still asks TV to name `stubSessions`. It can cite **TV v31.1 §4.2** instead and close the ask: `stubSessions(n, L)` is defined there, and it judges a stub week's missed days in **both** modes (daily `target: 7` included; a need of 0 makes every stub day a rest day), as v14's check C assumes. Still to adopt: `setDated(key, value, course?)` writing for the active course only for global writers, the per-course seed, and **Q28's wording** (v15 still says "daily unset" at Q28, :1348, and the S2 row, :115): daily is `target: 7`, not "unset" (readers still treat unset and 0 as daily) |
 | **To SPEC-PROGRESS-MODEL v5** (aa7e62fb, :1588; round 12 minor 9) | TV's `my_classes` roster projection is `.l` and `.u` per course plus `{l, i}` for each course's top two areas, not "only `l` per area" |
-| **SPEC-BADGES v13.2** (0f4e9fb0; affected reader; A-PM-3 steps 0, 0b, 5, 6 copied, with one marked TV addition; no `patchProgress` alias) | §2.4 reads `streakDays`, so P01, P02, F20 and F21 move with the piece-coach change |
+| **SPEC-BADGES v13.8** (579106f3; affected reader; A-PM-3 steps 0, 0b, 5, 6 copied, with one marked TV addition; no `patchProgress` alias) | §2.4 reads `streakDays`, so P01, P02, F20 and F21 move with the piece-coach change |
 | TeacherLoop "Mastered this month" | → "Closed this month" / "נסגר החודש" (PM v3 §6.14) |
 | Classes.tsx "רמת דרישה" | → "קפדנות" (PM v3 §6.14) |
 | **A-PM-TV-1** (to SPEC-PROGRESS-MODEL v2 §4.4, §6.13, §10.3) | **Owner, 2026-11-29:** the friend line follows `canSeeActivity`; the **teacher line ignores `shareStats`**, and so does the teacher's `course_levels`. PM's privacy row gains "teacher: always" |
