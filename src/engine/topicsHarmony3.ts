@@ -13,7 +13,9 @@
 //   · planing           — H-5: parallel or functional, diatonic or exact planing, which shape moves
 // Counterpoint species 3 and 5 (H-6) are levels 4–5 of 'counterpoint' (topicsWritten.ts).
 
-import type { ChoiceQuestion, NoteEvent, Stimulus } from './lesson';
+import type { ChoiceQuestion, NoteEvent, PlaceQuestion, Stimulus } from './lesson';
+import { placeKey } from './lesson';
+import type { PitchClass } from './pitch';
 import { TOPIC_GEN, rng, pickR, shuffleR, choiceQ, eventsStim, nm } from './topicKit';
 import { TOPIC_TAGS, tg } from './taxonomy';
 import { bhProg, nearVoicing, ROOT, type BhChord } from './topicsHarris2';
@@ -356,6 +358,28 @@ export function walkLine(key: number, pats: [string, string], approach: ['below'
   midis.push(r0);
   return { sp, midis };
 }
+/** A ii–V–I walking line under soft ii7–V7–Imaj7 chords, at 112. */
+function walkStim(key: number, midis: number[]): Stimulus[] {
+  const q = 60 / 112;
+  const chordsAt: [number, number[]][] = [
+    [0, [3, 7, 10, 14].map((x) => x + key + 2)],
+    [4, [4, 7, 10, 14].map((x) => x + key + 7)],
+    [8, [4, 7, 11, 14].map((x) => x + key)],
+  ];
+  const ev: NoteEvent[] = midis.map((m, i) => ({ midi: m, start: i * q, duration: q * (i === 8 ? 3 : 0.9), velocity: 0.78, inst: 'bass' as const }));
+  let prev: number[] | null = null;
+  for (const [b, pcs] of chordsAt) {
+    const v = nearVoicing(pcs, prev, 57, 79, 72);
+    prev = v;
+    for (const m of v) ev.push({ midi: m, start: b * q, duration: q * (b === 8 ? 3 : 3.6), velocity: 0.28 });
+  }
+  return [eventsStim(ev, 12 * q + 0.3)];
+}
+/** Major key signatures by tonic pitch class (as charts name the keys: flats, and F♯). */
+const KEY_SIG: PitchClass[] = [
+  { letter: 'C', acc: 0 }, { letter: 'D', acc: -1 }, { letter: 'D', acc: 0 }, { letter: 'E', acc: -1 }, { letter: 'E', acc: 0 }, { letter: 'F', acc: 0 },
+  { letter: 'F', acc: 1 }, { letter: 'G', acc: 0 }, { letter: 'A', acc: -1 }, { letter: 'A', acc: 0 }, { letter: 'B', acc: -1 }, { letter: 'B', acc: 0 },
+];
 const walkText = (w: Sp[], he = false) => {
   const f = he ? spHe : spEn;
   return `${w.slice(0, 4).map(f).join(' ')} | ${w.slice(4, 8).map(f).join(' ')} | ${f(w[8])}`;
@@ -370,10 +394,26 @@ TOPIC_GEN['jazz-dictation'] = {
     { en: 'The backdoor', he: 'הדלת האחורית' },
     { en: 'The dominant’s colour', he: 'הצבע של הדומיננט' },
     { en: 'A walking bass line', he: 'קו בס מהלך' },
+    // The audit's Ear list E1 (zoom-out A 2026-12-01): the walking line written note by note (a written format: never
+    // in a promotion round, earTier.ts).
+    { en: 'Write the walking bass, note by note', he: 'לכתוב את הבס המהלך, צליל אחר צליל' },
   ],
   gen(seed, level, id) {
     const rnd = rng(seed);
     const key = pickR(rnd, [0, 5, 10, 3, 7, 2, 8, 9]);
+    if (level === 6) {
+      const P = ['arp', 'scale', 'down'];
+      const w = walkLine(key, [pickR(rnd, P), pickR(rnd, P)], [pickR(rnd, ['below', 'above'] as const), pickR(rnd, ['below', 'above'] as const)]);
+      const q: PlaceQuestion = {
+        kind: 'place', id, topic: 'jazz-dictation', level, seed, skill: 'dictation', difficulty: 1800,
+        ask: { en: `ii–V–I in ${ROOT[key]}, one bass note a beat: write the walking line.`, he: `ii–V–I ב־${ROOT[key]}, צליל בס בכל פעמה: כתבו את הקו המהלך.` },
+        text: { en: `${ROOT[key]} major · 4/4`, he: `${ROOT[key]} מז׳ור · 4/4` },
+        target: w.midis, as: 'seq', match: 'exact', surface: 'staff', staff: { key: KEY_SIG[key], clef: 'bass' },
+        stimulus: walkStim(key, w.midis), choices: [], answer: '',
+      };
+      q.answer = placeKey(q, q.target, q.durs);
+      return q;
+    }
     if (level === 5) {
       const P = ['arp', 'scale', 'down'];
       const right = { pats: [pickR(rnd, P), pickR(rnd, P)] as [string, string], app: [pickR(rnd, ['below', 'above'] as const), pickR(rnd, ['below', 'above'] as const)] as ['below' | 'above', 'below' | 'above'] };
@@ -396,23 +436,7 @@ TOPIC_GEN['jazz-dictation'] = {
       }
       const names: Names = {};
       for (const w of picks) names[walkText(w.sp)] = nm(walkText(w.sp), walkText(w.sp, true));
-      const bpm = 112;
-      const q = 60 / bpm;
-      const chordsAt: [number, number[]][] = [
-        [0, [3, 7, 10, 14].map((x) => x + key + 2)],
-        [4, [4, 7, 10, 14].map((x) => x + key + 7)],
-        [8, [4, 7, 11, 14].map((x) => x + key)],
-      ];
-      const stim = (w: { midis: number[] }) => {
-        const ev: NoteEvent[] = w.midis.map((m, i) => ({ midi: m, start: i * q, duration: q * (i === 8 ? 3 : 0.9), velocity: 0.78, inst: 'bass' as const }));
-        let prev: number[] | null = null;
-        for (const [b, pcs] of chordsAt) {
-          const v = nearVoicing(pcs, prev, 57, 79, 72);
-          prev = v;
-          for (const m of v) ev.push({ midi: m, start: b * q, duration: q * (b === 8 ? 3 : 3.6), velocity: 0.28 });
-        }
-        return [eventsStim(ev, 12 * q + 0.3)];
-      };
+      const stim = (w: { midis: number[] }) => walkStim(key, w.midis);
       const ans = walkText(rightW.sp);
       return choiceQ({
         id, topic: 'jazz-dictation', level, seed, skill: 'dictation', difficulty: 1750,
@@ -450,7 +474,7 @@ TOPIC_GEN['jazz-dictation'] = {
     });
   },
 };
-TOPIC_TAGS['jazz-dictation'] = (l) => (l === 5 ? tg(['dictation', 'bass', 1]) : tg(['cadences', 'dictation', 1]));
+TOPIC_TAGS['jazz-dictation'] = (l) => (l >= 5 ? tg(['dictation', 'bass', 1]) : tg(['cadences', 'dictation', 1]));
 
 // ================================================================ H-5 planing
 

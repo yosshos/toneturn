@@ -49,6 +49,7 @@ import { UNITS as PATH_WIRING, VOCAL_FAMILY_UNIT } from './mini/pathWiring';
 // Curriculum audit 2026-11-19: the new shared-theory and jazz lessons (spread last: they replace the stop-gaps).
 import { UNITS as THEORY_CORE } from './mini/theoryCore';
 import { UNITS as SYMMETRY } from './mini/symmetry'; // Symmetry unit (2026-11-19)
+import { UNITS as EAR_TIERS } from './mini/earTiers'; // zoom-out A 2026-12-01: the new Ear topics
 
 export { VOCAL_FAMILY_UNIT };
 
@@ -89,6 +90,7 @@ export const UNIT_LESSON: Record<string, string> = {
   ...AUDIT7,
   ...TPAIR_DEEP,
   ...SYMMETRY,
+  ...EAR_TIERS,
   ...VL_EAR,
   ...KEY_MOVES,
   ...CADENCE_CHARTS,

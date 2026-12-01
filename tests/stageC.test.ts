@@ -337,7 +337,13 @@ describe('the advanced ear gaps', () => {
   };
   it('three voices: the bass is the lowest, the top is given, every key comes up', () => {
     const keys = new Set<number>();
-    each('three-voice', (q0) => {
+    each('three-voice', (q0, level) => {
+      // Levels 5–6 are the quick-answer form (zoom-out A 2026-12-01; tests/earTierContent.test.ts), not written.
+      if (level > 4) {
+        expect(q0.kind).toBe('choice');
+        expect((q0 as ChoiceQuestion).choices.length).toBeGreaterThanOrEqual(3);
+        return;
+      }
       const q = q0 as PlaceQuestion;
       expect(q.kind).toBe('place');
       expect(q.staff!.clef).toBe('bass');

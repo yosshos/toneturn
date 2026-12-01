@@ -65,6 +65,8 @@ import './topicsTheoryStart';
 import './topicsSymmetry';
 // Owner 2026-11-19: Messiaen's modes, twelve-tone rows (post-tonal pack) and Euclidean rhythms (Ear, rhythm by ear).
 import './topicsPostTonal';
+// Ear content per level (PM §3.4, zoom-out A gap 1): quick-answer levels for the Ear tiers that lacked them.
+import './topicsEarTiers';
 import { applyDepth } from './topicsDepth';
 
 // ================================================================ T. Barry Harris

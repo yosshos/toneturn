@@ -36,7 +36,7 @@ import { LESSONS as DRUMS_CORE } from './mini/drumsCore';
 import { LESSONS as VOICE_CORE } from './mini/voiceCore';
 import { LESSONS as POST_TONAL } from './mini/postTonal'; // owner 2026-11-19: Messiaen, twelve-tone, Euclid
 
-export const MINI_LESSONS: Record<string, MiniLesson> = Object.fromEntries([...EXAMPLE, ...PATH, ...RHYTHM, ...JAZZ, ...THEORY_EAR, ...VOICE, ...SKILLS, ...MEMORY_LESSONS, ...BASICS, ...AD, ...INSTRUMENT, ...WRITTEN, ...HARMONY2, ...PITCH2, ...TIME2, ...SOUND, ...CHORDREAD, ...PROG_GAMES, ...JAZZ_EAR, ...PIANO_JAZZ, ...LICKS, ...BASS_NICHE, ...DRUMS, ...DRUMS_MORE, ...VOICE_COURSE, ...GUITAR, ...BASS_NICHE2, ...MY_SONG, ...RHYTHM_GAPS, ...VOICE_LEAD, ...THEORY_PLAY, ...FIRST_STEPS, ...HARRIS2, ...HARMONY3, ...VL_EAR, ...KEY_MOVES, ...BEBOP_VOCAB, ...PHRASES_BY_EAR, ...SOLO_RULES, ...PROG_GRID, ...HEADS_LESSONS, ...JAZZ_CONTEXT, ...SCALE_WORK, ...HARRIS_LINES, ...REHARM_COLOR, ...SOLO_PIANO, ...FIRST_STEPS_MORE, ...STAGE_C, ...AUDIT7, ...GIG, ...TPAIR_DEEP, ...DRUMS_CORE, ...VOICE_CORE, ...INSTRUMENT_CORE, ...FAMILY_KEYS_GUITAR, ...LATIN_STYLES, ...SOUL_NOLA_STYLES, ...FAMILY_BASS, ...THEORY_CORE, ...POST_TONAL, ...SYMMETRY, ...CADENCE_CHARTS].filter((l) => lessonVerified(l.id)).map((l) => [l.id, l]));
+export const MINI_LESSONS: Record<string, MiniLesson> = Object.fromEntries([...EXAMPLE, ...PATH, ...RHYTHM, ...JAZZ, ...THEORY_EAR, ...VOICE, ...SKILLS, ...MEMORY_LESSONS, ...BASICS, ...AD, ...INSTRUMENT, ...WRITTEN, ...HARMONY2, ...PITCH2, ...TIME2, ...SOUND, ...CHORDREAD, ...PROG_GAMES, ...JAZZ_EAR, ...PIANO_JAZZ, ...LICKS, ...BASS_NICHE, ...DRUMS, ...DRUMS_MORE, ...VOICE_COURSE, ...GUITAR, ...BASS_NICHE2, ...MY_SONG, ...RHYTHM_GAPS, ...VOICE_LEAD, ...THEORY_PLAY, ...FIRST_STEPS, ...HARRIS2, ...HARMONY3, ...VL_EAR, ...KEY_MOVES, ...BEBOP_VOCAB, ...PHRASES_BY_EAR, ...SOLO_RULES, ...PROG_GRID, ...HEADS_LESSONS, ...JAZZ_CONTEXT, ...SCALE_WORK, ...HARRIS_LINES, ...REHARM_COLOR, ...SOLO_PIANO, ...FIRST_STEPS_MORE, ...STAGE_C, ...AUDIT7, ...GIG, ...TPAIR_DEEP, ...DRUMS_CORE, ...VOICE_CORE, ...INSTRUMENT_CORE, ...FAMILY_KEYS_GUITAR, ...LATIN_STYLES, ...SOUL_NOLA_STYLES, ...FAMILY_BASS, ...THEORY_CORE, ...POST_TONAL, ...SYMMETRY, ...CADENCE_CHARTS, ...EAR_TIERS].filter((l) => lessonVerified(l.id)).map((l) => [l.id, l]));
 // Voice leading as a performed skill (AUDIT-CONTENT-THEORY §ה.2): one lesson per stage of k-vl / g-vl.
 import { LESSONS as VOICE_LEAD } from './mini/voiceLead';
 
@@ -50,6 +50,7 @@ import { LESSONS as SCALE_WORK } from './mini/scaleWork'; // AUDIT-SCALES
 import { LESSONS as HARRIS2 } from './mini/harris2';
 import { LESSONS as HARMONY3 } from './mini/harmony3';
 import { LESSONS as VL_EAR } from './mini/vlEar';
+import { LESSONS as EAR_TIERS } from './mini/earTiers'; // zoom-out A 2026-12-01: harmonic rhythm
 // AUDIT-GAPS-2: moving between keys (key changes, turnarounds; modulation by ear).
 import { LESSONS as KEY_MOVES } from './mini/keyMoves';
 import { LESSONS as CADENCE_CHARTS } from './mini/cadenceCharts';
