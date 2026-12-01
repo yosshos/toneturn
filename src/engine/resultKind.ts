@@ -1,6 +1,6 @@
 // The kind table (SPEC-TEACHER-VIEW v32.4 §4.2, canonical; one table, client and server). Every result row has exactly
 // one kind, by the first rule that matches. Its SQL twin is toneturn_result_kind(p_session, p_lesson) (immutable,
-// internal; supabase/drafts/…_teacher_view_0.helpers.sql). `tv-kind-parity-sql` runs both over every enumerated id;
+// internal; supabase/migrations/20270102000000_toneturn_teacher_view_0.sql). `tv-kind-parity-sql` runs both over every enumerated id;
 // the client fallback is `other`, the server's `ear` (a lesson shipped without a migration still counts as Ear there),
 // and the test forbids any known id from landing in `other`. Pure.
 

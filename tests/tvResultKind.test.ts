@@ -48,14 +48,16 @@ describe('tv-kind-parity-sql (client half)', () => {
   });
 });
 
-describe('the SQL twins (draft, not applied): the same lists as the client', () => {
-  const sql = readFileSync(new URL('../supabase/drafts/20270102000000_toneturn_teacher_view_0.helpers.sql', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
+describe('the SQL twins (phase-0 migration, not applied): the same lists as the client', () => {
+  const sql = readFileSync(new URL('../supabase/migrations/20270102000000_toneturn_teacher_view_0.sql', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
   it('the reward set, the test set, the test-id regex and the table version match', () => {
     expect(sql).toContain(`when p_lesson in (${[...XP_ONLY_IDS].map((x) => `'${x}'`).join(', ')}) then 'reward'`);
     expect(sql).toContain("when p_lesson in ('technique-test', 'placement') then 'test'");
     expect(sql).toContain(`'${TEST_SESSION_RE.source}'`);
     expect(sql).toContain(`version ${RESULT_KIND_VERSION}`);
-    expect(sql.startsWith('-- DRAFT — NOT APPLIED.')).toBe(true);
+    expect(sql).toContain('NOT APPLIED — dry-run first');
+    // the server streak's results branch is the client's row rule (owner 2026-12-01: every row but reward)
+    expect((sql.match(/toneturn_result_kind\(r\.session_id, r\.lesson_id\) <> 'reward'/g) ?? []).length).toBe(2);
   });
 });
 
