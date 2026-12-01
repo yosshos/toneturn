@@ -19,7 +19,7 @@ describe('the comeback plan', () => {
     // never longer than the player's own length
     expect(comebackOf('2026-11-01', '2026-12-01', 5)?.minutes).toBe(5);
   });
-  it('one block, the easiest there is (a review / warm-up first), never the teacher block or the full plan', () => {
+  it('one block, the easiest there is (a review / warm-up first), the teacher block stays, never the full plan', () => {
     const full: Block[] = [
       { id: 'teacher', target: { kind: 'teacher' }, minutes: 6 },
       { id: 'da-keys', target: { kind: 'rung', rung: 'scales', group: 'major' }, minutes: 12 },
@@ -27,9 +27,8 @@ describe('the comeback plan', () => {
       { id: 'da-review', target: { kind: 'warmup' }, minutes: 4 },
     ];
     const cb = comebackBlocks(full, 10);
-    expect(cb).toHaveLength(1);
-    expect(cb[0].id).toBe('da-review');
-    expect(cb[0].minutes).toBe(10);
+    expect(cb.map((b) => b.id)).toEqual(['teacher', 'da-review']);
+    expect(cb[1].minutes).toBe(10);
     expect(comebackBlocks([full[2], full[1]], 10)[0].id).toBe('da-keys');
   });
   it('the reason line welcomes back without counting days (en + he)', () => {

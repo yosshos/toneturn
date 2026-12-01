@@ -46,7 +46,9 @@ export function comebackBlocks(blocks: Block[], minutes: number): Block[] {
     return i < 0 ? EASY.length : i;
   };
   const pick = pool.reduce((best, b) => (rank(b) < rank(best) ? b : best), pool[0]);
-  return [{ ...pick, minutes }];
+  // teacher homework never disappears on a comeback day (owner rule: a teacher's assignment stays in the plan)
+  const teacher = blocks.filter((b) => b.target.kind === 'teacher');
+  return [...teacher, { ...pick, minutes }];
 }
 
 /** The reason line on Today's plan (no day count: the player knows; the plan is about starting again). */
