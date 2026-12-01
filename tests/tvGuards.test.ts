@@ -86,10 +86,19 @@ describe('one update function (round 8 R3)', () => {
     expect(count(app, 'store.updateProgress(') + count(app, 'store\n        .updateProgress(')).toBeGreaterThanOrEqual(7);
     expect(read('src/storage/freshStart.ts')).toContain('store.replaceProgress(keepStreak, PROGRESS_CUTOFF)');
   });
-  it('tv-dated-setters-only (allow-list form until setDated lands): the dated logs are written only by datedLog.ts appenders', () => {
+  it('tv-dated-setters-only: the dated logs are written only by datedLog.ts, and every UI writer of a dated value goes through setDated', () => {
     for (const f of SRC) {
       if (f === 'src/engine/datedLog.ts' || f === 'src/storage/progress.ts') continue;
       expect(/(streakWeeklyLog|dailyMinutesLog|weekStartLog)\s*:/.test(read(f)), f).toBe(false);
+    }
+    // a read passed on (dailyPlan's pace fallback) and the pricing plan's own free-tier field are not settings writers
+    const ALLOWED = ['src/ui/dailyPlan.ts:{ dailyMinutes: c.s.dailyMinutes', 'src/ui/Plans.tsx:...p.free, dailyMinutes'];
+    for (const f of SRC.filter((x) => x.startsWith('src/ui/') || x.startsWith('src/storage/'))) {
+      for (const line of read(f).split(/\r?\n/)) {
+        if (!/\b(dailyMinutes|streakWeekly|weekStart)\s*:/.test(line) || /^\s*(\/\/|\*|\/\*\*)/.test(line) || line.includes('setDated(')) continue;
+        if (f === 'src/storage/progress.ts' && /^\s*(dailyMinutes|streakWeekly|weekStart)\?:/.test(line)) continue;
+        expect(ALLOWED.some((a) => { const [af, frag] = a.split(/:(.*)/s); return af === f && line.includes(frag); }), `${f}: ${line.trim().slice(0, 120)}`).toBe(true);
+      }
     }
   });
 });

@@ -27,6 +27,7 @@ import { noteLabel } from './Vocal';
 import { isTranslated } from '../i18n/locales';
 import { translate } from '../i18n/translate';
 import { recognizerTag } from '../engine/speechLocale';
+import { setDated } from '../engine/datedLog';
 
 type Step = 'hello' | 'music' | 'singing' | 'theory' | 'reading' | 'plays' | 'goal' | 'naming' | 'rank' | 'leave' | 'motivation' | 'minutes' | 'range' | 'plan';
 const STEPS: Step[] = ['hello', 'music', 'singing', 'theory', 'reading', 'plays', 'goal', 'naming', 'rank', 'leave', 'motivation', 'minutes', 'range', 'plan'];
@@ -317,7 +318,7 @@ export function IntakeScreen({ t, settings, onDone, onSkip }: { t: Strings; sett
   const finish = (then: 'placement' | 'basics' | 'home') => {
     const intake = full();
     const s = intakeSettings(intake);
-    const patch: Partial<Settings> = { intake, track: s.track, cleanView: s.cleanView, miniLessons: s.miniLessons, ...(s.noteViews ? { noteViews: s.noteViews } : {}), dailyMinutes: clampDaily(intake.minutes), practiceDays: days };
+    const patch: Partial<Settings> = { intake, track: s.track, cleanView: s.cleanView, miniLessons: s.miniLessons, ...(s.noteViews ? { noteViews: s.noteViews } : {}), ...setDated(settings, { dailyMinutes: clampDaily(intake.minutes) }), practiceDays: days };
     // The path (spec AF D2 / D4) and the instrument (spec AE §6.1).
     patch.goal = intake.goal;
     // 0.67: "Exam prep" is the Ear course in exam-prep mode (the Exams course is gone): turn it on and go to Ear.

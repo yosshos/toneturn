@@ -11,6 +11,7 @@ import { readFileSync } from 'node:fs';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { applyPuzzleSolve, applyResult, emptyProgress, ProgressStore, retirePerformEvents, testResult, testXpRow, type LessonResult, type Progress } from '../src/storage/progress';
 import { kindOfRoute } from '../src/engine/practiceTime';
+import { setDated, unionSettingsLogs } from '../src/engine/datedLog';
 import { memoryKV } from '../src/storage/kv';
 import { resultKind } from '../src/engine/resultKind';
 import { testOf } from '../src/engine/sessionIds';
@@ -114,5 +115,30 @@ describe('the session run in App.tsx (§4.2.1)', () => {
     // go(), onHashRoute and the route effect all reach the one route rule
     expect((app.match(/onRouteApp\(/g) ?? []).length).toBeGreaterThanOrEqual(4);
     expect(app).toContain('useEffect(() => onRouteRef.current(route), [route]);');
+  });
+});
+
+describe('setDated and the settings union (§4.2 "One setter", "Merge")', () => {
+  const NOW = new Date(2026, 11, 1, 10);
+  it('tv-streak-log-seeded: the first change seeds the previous target; daily is written as 7', () => {
+    const p = setDated({ streakWeekly: 3 }, { streakWeekly: 5 }, null, NOW);
+    expect(p.streakWeekly).toBe(5);
+    expect(p.streakWeeklyLog?.map((e) => [e.from, e.target])).toEqual([['0000-01-01', 3], ['2026-12-01', 5]]);
+    expect(setDated({}, { streakWeekly: 7 }, null, NOW).streakWeekly).toBe(7);
+  });
+  it('tv-p04-minutes-dated: minutes are logged per course (seeded per course), the active course for a global writer', () => {
+    const a = setDated({ activeCourse: 'keys', dailyMinutes: 20 }, { dailyMinutes: 30, practiceDays: 5 }, null, NOW);
+    expect(a.practiceDays).toBe(5);
+    expect(a.dailyMinutesLog?.map((e) => [e.from, e.course, e.minutes])).toEqual([['0000-01-01', 'keys', 20], ['2026-12-01', 'keys', 30]]);
+    const b = setDated({ ...a, activeCourse: 'keys' }, { dailyMinutes: 15 }, 'ear', NOW);
+    expect(b.dailyMinutesLog?.filter((e) => e.course === 'ear').map((e) => e.minutes)).toEqual([30, 15]);
+  });
+  it('tv-streak-log-merge (client half): union by from, the later at wins, the remote on a tie; pushBack when local adds', () => {
+    const remote = { streakWeeklyLog: [{ from: '0000-01-01', target: 7, at: '0000-01-01T00:00:00Z' }, { from: '2026-11-30', target: 3, at: '2026-11-30T09:00:00Z' }] };
+    const local = { streakWeeklyLog: [{ from: '0000-01-01', target: 7, at: '0000-01-01T00:00:00Z' }, { from: '2026-12-01', target: 5, at: '2026-12-01T09:00:00Z' }] };
+    const u = unionSettingsLogs(local, remote);
+    expect(u.logs.streakWeeklyLog?.map((e) => e.from)).toEqual(['0000-01-01', '2026-11-30', '2026-12-01']);
+    expect(u.pushBack).toBe(true);
+    expect(unionSettingsLogs(remote, remote).pushBack).toBe(false);
   });
 });

@@ -123,7 +123,7 @@ import { cloudConfigured, currentUser, signInWithGoogle, onAuthChange, pullSetti
 import { onResultSaved, setResultAccount } from '../storage/resultsDirty';
 import { shortHash } from '../storage/sync';
 import { normCourse, stepSessionId, techSessionId } from '../engine/sessionIds';
-import { streakInputsOf } from '../engine/datedLog';
+import { setDated, streakInputsOf, unionSettingsLogs } from '../engine/datedLog';
 import { drillSync } from '../cloud/drillSync';
 import { onDrillDirty } from '../storage/drillDirty';
 import { AccountCard, type SyncState } from './Account';
@@ -818,10 +818,13 @@ export function App() {
           // Gem purchases are append-only: keep the union of both devices (by id).
           const all = [...(prev.purchases ?? []), ...((remote as Partial<Settings>).purchases ?? [])];
           const purchases = all.filter((x, i) => all.findIndex((y) => y.id === x.id) === i);
-          const next = mergeCloudSettings(prev, remote, purchases, PROGRESS_EPOCH);
+          // TV §4.2: the dated logs are unioned too (by from, minutes by from + course; the later at wins, the remote
+          // entry on a tie); a union that added local entries pushes the merged object again
+          const u = unionSettingsLogs(prev, remote as Partial<Settings>);
+          const next = { ...mergeCloudSettings(prev, remote, purchases, PROGRESS_EPOCH), ...u.logs };
           // stored too, so the next start (even offline) begins from the merged copy
           void store.patchSettings(settingsDiff(prev, next));
-          if (stale) void pushSettings(user.id, next).catch(() => {});
+          if (stale || u.pushBack) void pushSettings(user.id, next).catch(() => {});
           return next;
         });
       await runSync();
@@ -3387,7 +3390,7 @@ export function App() {
       onRaiseGoal: (yes) => {
         const day = localDay(new Date());
         void store.patchRewards((q) => ({ ...q, raiseAskedOn: day })).then(setProgress);
-        if (yes && reward.raiseGoal) updateSettings({ dailyMinutes: clampDaily(reward.raiseGoal.to) });
+        if (yes && reward.raiseGoal) updateSettings((cur) => setDated(cur, { dailyMinutes: clampDaily(reward.raiseGoal!.to) }));
       },
     };
   };
@@ -3571,7 +3574,7 @@ export function App() {
         const p = presetPace(wCourse as CourseId, da.group, label);
         dropIdleRun();
         // DA §8: the pace is stored per course; choosing it sets the session length, the days and the streak's weekly target
-        updateSettings({ pace: { ...(s.pace ?? {}), [wCourse]: p }, dailyMinutes: p.minutes, practiceDays: p.sessions, streakWeekly: streakTargetOf(p) });
+        updateSettings((cur) => setDated(cur, { pace: { ...(cur.pace ?? {}), [wCourse]: p }, dailyMinutes: p.minutes, practiceDays: p.sessions, streakWeekly: streakTargetOf(p) }, wCourse));
       },
       onClassic: () => {
         dropIdleRun();
@@ -3603,7 +3606,7 @@ export function App() {
     dropIdleRun();
     const own = todayBlocks.filter((b) => b.target.kind !== 'teacher');
     const teacherMin = blocksTotal(todayBlocks) - blocksTotal(own);
-    const patch: Partial<Settings> = { dailyMinutes: m };
+    const patch: Partial<Settings> = setDated(s, { dailyMinutes: m }, wCourse);
     if (wFocus !== 'plan') patch.workoutToday = withTodayEdits(s.workoutToday, today, wCourse, blocksForFocus(wFocus, Math.max(5, m - teacherMin)));
     else if ((todayEdits || tmplRaw || nudge) && canRescale(todayBlocks, m)) patch.workoutToday = withTodayEdits(s.workoutToday, today, wCourse, rescale(todayBlocks, m));
     updateSettings(patch);
@@ -4904,7 +4907,7 @@ export function App() {
             reminderHour={s.reminderHour}
             onPath={() => leaveWin(() => go('path'))}
             onFindLevel={() => leaveWin(findLevel)}
-            onDailyGoal={({ minutes, days }) => updateSettings({ dailyMinutes: clampDaily(minutes), practiceDays: days, dailyGoal: xpGoalOfMinutes(minutes) })}
+            onDailyGoal={({ minutes, days }) => updateSettings((cur) => setDated(cur, { dailyMinutes: clampDaily(minutes), practiceDays: days, dailyGoal: xpGoalOfMinutes(minutes) }))}
             onReminder={async (h) => {
               updateSettings({ reminderHour: h });
               if (!user) return 'signin';
@@ -5139,7 +5142,7 @@ export function App() {
           label={ledgerLabel}
           course={(s.activeCourse ?? 'ear') as CourseId}
           weeklyTarget={s.streakWeekly ?? 0}
-          onWeekly={(n) => updateSettings({ streakWeekly: n || undefined })}
+          onWeekly={(n) => updateSettings((cur) => setDated(cur, { streakWeekly: n || 7 }))}
           onBack={() => go('skills')}
           onPlateau={(f) => actOnPlateau(f, 'diary')}
         />

@@ -156,3 +156,66 @@ export function streakInputsOf(s: { streakWeekly?: number; streakWeeklyLog?: Wee
   const live = s?.streakWeekly;
   return { targetOn: (d) => targetOn(tlog, d, live), weekOf: weekRangeFn(s?.weekStartLog, s?.weekStart) };
 }
+
+// ------------------------------------------------------------------ the one setter (TV §4.2 "One setter")
+
+/** The dated settings a writer may change, and the logs they keep. Structural, so the engine needs no Settings import. */
+export interface DatedSettings {
+  activeCourse?: string;
+  streakWeekly?: number;
+  streakWeeklyLog?: WeeklyEntry[];
+  dailyMinutes?: number;
+  dailyMinutesLog?: MinutesEntry[];
+  weekStart?: number;
+  weekStartLog?: WeekStartEntry[];
+}
+export type DatedPatch = Pick<DatedSettings, 'streakWeekly' | 'dailyMinutes' | 'weekStart'>;
+type DatedOut = Partial<Pick<DatedSettings, 'streakWeekly' | 'streakWeeklyLog' | 'dailyMinutes' | 'dailyMinutesLog' | 'weekStart' | 'weekStartLog'>>;
+
+/**
+ * `setDated(cur, patch, course?)`: every writer of a dated value goes through here. The live values change as asked and
+ * each changed value appends its log entry from today (seeded on the first append with the previous value), so a pace
+ * change never re-scores a past week. A global minutes writer with no course writes for the active course only. Other
+ * keys in `patch` pass through untouched. The daily weekly target is written as `7`, never unset (guard
+ * tv-dated-setters-only: no other writer of these keys).
+ */
+export function setDated<P extends DatedPatch & Record<string, unknown>>(cur: DatedSettings, patch: P, course?: string | null, now: Date = new Date()): P & DatedOut {
+  const at = now.toISOString();
+  const day = localDayOf(now);
+  const out: P & DatedOut = { ...patch };
+  if (patch.streakWeekly !== undefined || 'streakWeekly' in patch) {
+    const target = normTarget(patch.streakWeekly);
+    out.streakWeekly = target;
+    if (target !== normTarget(cur.streakWeekly) || !cur.streakWeeklyLog?.length) out.streakWeeklyLog = appendWeekly(cur.streakWeeklyLog, { from: day, target, at }, cur.streakWeekly);
+  }
+  if (patch.dailyMinutes !== undefined) {
+    const c = course ?? cur.activeCourse ?? 'ear';
+    const prev = minutesOn(cur.dailyMinutesLog, c, day, cur.dailyMinutes ?? patch.dailyMinutes);
+    if (patch.dailyMinutes !== prev || !(cur.dailyMinutesLog ?? []).some((e) => e.course === c)) out.dailyMinutesLog = appendMinutes(cur.dailyMinutesLog, { from: day, course: c, minutes: patch.dailyMinutes, at }, cur.dailyMinutes ?? patch.dailyMinutes);
+  }
+  if (patch.weekStart !== undefined) {
+    const ws = Math.max(0, Math.min(6, Math.round(patch.weekStart)));
+    out.weekStart = ws;
+    if (ws !== weekStartOn(cur.weekStartLog, day, cur.weekStart)) out.weekStartLog = appendWeekStart(cur.weekStartLog, { from: day, weekStart: ws, at }, cur.weekStart ?? DEFAULT_WEEK_START);
+  }
+  return out;
+}
+
+/**
+ * The client half of the settings union (TV §4.2 "Merge"): a pull keeps the local copy first and unions the three logs
+ * by `from` (minutes by `from` + `course`), the later `at` winning and the remote entry on a tie (as the server keeps
+ * OLD). `pushBack` is true when the union added local entries the remote lacked (the merged object is pushed again).
+ */
+export function unionSettingsLogs(local: DatedSettings, remote: DatedSettings): { logs: Pick<DatedSettings, 'streakWeeklyLog' | 'dailyMinutesLog' | 'weekStartLog'>; pushBack: boolean } {
+  const logs: Pick<DatedSettings, 'streakWeeklyLog' | 'dailyMinutesLog' | 'weekStartLog'> = {};
+  let pushBack = false;
+  const w = unionDated(remote.streakWeeklyLog, local.streakWeeklyLog);
+  if (w.length) (logs.streakWeeklyLog = w), (pushBack ||= unionAdds(remote.streakWeeklyLog, w));
+  const m = unionDated(remote.dailyMinutesLog, local.dailyMinutesLog, minutesKey);
+  if (m.length) (logs.dailyMinutesLog = m), (pushBack ||= unionAdds(remote.dailyMinutesLog, m, minutesKey));
+  const s = unionDated(remote.weekStartLog, local.weekStartLog);
+  if (s.length) (logs.weekStartLog = s), (pushBack ||= unionAdds(remote.weekStartLog, s));
+  return { logs, pushBack };
+}
+
+const localDayOf = (d: Date): string => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
