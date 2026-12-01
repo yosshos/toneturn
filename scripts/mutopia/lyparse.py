@@ -126,6 +126,7 @@ class Parser:
         self.top_dir = top_dir
         self.lang = 'nederlands'
         self.vars = {}
+        self.layout_fns = set()
         self.scores = []
         self.header = {}
         self.dur = F(1, 4)
@@ -272,6 +273,11 @@ class Parser:
                     raise LyError(f'top level: unknown \\{v}')
             elif t.k == 'SCM':
                 self.next()
+                # a top-level Scheme helper whose whole body is one layout override (Chopin Op. 10/5's DynamikText):
+                # calling it later moves a grob and plays nothing (the MIDI cross-check would catch any note it made)
+                m = re.fullmatch(r"#\(define\*?\s+\((\S+)[^)]*\)\s*\(ly:export\s+\(mus:override\s[^()]*(\([^()]*\)[^()]*)?\)\)\)", t.v.strip())
+                if m:
+                    self.layout_fns.add(m.group(1))
             elif t.k in ('WORD', 'STR') and self.is_('SYM', '=', 1):
                 self.parse_assignment()
             elif t.k == 'WORD' and self.is_('SYM', '.', 1):
@@ -427,7 +433,9 @@ class Parser:
     def parse_assignment(self):
         name = self.next().v
         self.expect('SYM', '=')
-        self.dur = F(1, 4)
+        # no reset of the default duration here: LilyPond's parser carries it from one assignment to the next (a
+        # variable that opens with a bare note takes the length of the last note written before it; Mutopia's own
+        # MIDI confirms it for Tchaikovsky Op. 37a/1 and Chopin Op. 66, and no admitted piece changes)
         t = self.peek()
         if t.k == 'STR':
             self.next()
@@ -719,6 +727,8 @@ class Parser:
             return []
         if v == 'rest':
             return [('isrest',)]
+        if v == 'arpeggio':
+            return [('arp',)]
         return []
 
     # ---------------------------------------------------------------- music
@@ -1078,6 +1088,8 @@ class Parser:
             if kind == 'scm' and v in DYNAMICS:
                 return ('posts', [('dyn', v)])
             if kind == 'scm' and re.match(r'#\((set-octavation|set-accidental-style)', val):
+                return None
+            if kind == 'scm' and re.match(r'#\((\S+)', val) and re.match(r'#\((\S+)', val).group(1) in self.layout_fns:
                 return None
             raise LyError(f'variable \\{v} of kind {kind}')
         if v in ('<', '>', '!', '(', ')', '[', ']', '~'):

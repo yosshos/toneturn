@@ -159,16 +159,19 @@ def build(tl, evs, tempo_qpm, title):
         times = [(F(0), 4, 4)]
     bars = compute_bars(times, tl.partials, end)
     bar_starts = {b[0] for b in bars} | {end}
-    # repeats as barlines when they fall on bar lines, two passes, a first ending of at most 2 bars
+    # repeats as barlines when they fall on bar lines, two passes (an ending of several bars is one bracket: start on
+    # its first bar, stop / discontinue on its last, which parseMusicXml spreads over the bars between)
     marks_ok = True
     for r in tl.repeats:
         pts = [r['start'], r['end']] + [x for a in r['alts'] for x in a]
         if any(p not in bar_starts for p in pts) or r['n'] != 2 or len(r['alts']) not in (0, 2):
             marks_ok = False
-        if r['alts']:
-            a1 = r['alts'][0]
-            if len([b for b in bars if a1[0] <= b[0] < a1[1]]) > 2:
-                marks_ok = False
+    if tl.repeats and marks_ok:
+        # a note held (tied) across a repeat sign or an ending's edge sounds into different bars on each pass; the
+        # app's reader ties by playing order, so such a piece is written out (Joplin's rags)
+        edges = {x for r in tl.repeats for x in [r['end']] + [y for a in r['alts'] for y in a]}
+        if any(not e.grace and any(e.t < p < e.t + e.dur for p in edges) for e in evs):
+            marks_ok = False
     if tl.repeats and marks_ok and not parser_order_ok(bars, tl):
         marks_ok = False  # the app's repeat reader would play another order: write the repeats out
     info = {'repeats': len(tl.repeats), 'written_out': False, 'hands': hand_mode, 'restruck_cut': cut,
@@ -349,8 +352,7 @@ def build(tl, evs, tempo_qpm, title):
             endings.setdefault(b1[-1], []).append(('1', 'stop'))
             rep_end[b1[-1]] = True
             endings.setdefault(b2[0], []).append(('2', 'start'))
-            if len(b2) == 1:
-                endings.setdefault(b2[0], []).append(('2', 'stop'))
+            endings.setdefault(b2[-1], []).append(('2', 'stop' if len(b2) == 1 else 'discontinue'))
         else:
             last = [b[0] for b in bars if r['start'] <= b[0] < r['end']][-1]
             rep_end[last] = True
@@ -423,6 +425,8 @@ def build(tl, evs, tempo_qpm, title):
                         arts += '<accent/>'
                     if arts:
                         nots += f'<articulations>{arts}</articulations>'
+                    if any(p[0] == 'arp' for p in e.posts):
+                        nots += '<arpeggiate/>'
                     fg = [p[1] for p in e.posts if p[0] == 'fing' and 1 <= p[1] <= 5]
                     if len(fg) == 1:
                         nots += f'<technical><fingering>{fg[0]}</fingering></technical>'
@@ -453,12 +457,13 @@ def build(tl, evs, tempo_qpm, title):
             pos += adv
         right = []
         for num, typ in endings.get(bs, []):
-            if typ == 'stop':
-                right.append(f'<ending number="{num}" type="stop"/>')
+            if typ in ('stop', 'discontinue'):
+                right.append(f'<ending number="{num}" type="{typ}"/>')
         if bs in rep_end:
             right.append('<repeat direction="backward"/>')
         if right:
-            m.append('<barline location="right"><bar-style>light-heavy</bar-style>' + ''.join(right) + '</barline>')
+            style = 'regular' if all('discontinue' in x for x in right) and bi != len(bars) - 1 else 'light-heavy'
+            m.append(f'<barline location="right"><bar-style>{style}</bar-style>' + ''.join(right) + '</barline>')
         elif bi == len(bars) - 1:
             m.append('<barline location="right"><bar-style>light-heavy</bar-style></barline>')
         m.append('</measure>')
@@ -487,12 +492,10 @@ def parser_order_ok(bars, tl):
             b1 = [i for i, b in enumerate(bars) if a1[0] <= b[0] < a1[1]]
             b2 = [i for i, b in enumerate(bars) if a2[0] <= b[0] < a2[1]]
             for i in b1:
-                if i in (b1[0], b1[-1]):
-                    info[i]['end'] = [1]
+                info[i]['end'] = [1]
             info[b1[-1]]['re'] = True
-            info[b2[0]]['end'] = [2]
-            if len(b2) == 1:
-                info[b2[0]]['end'] = [2]
+            for i in b2:
+                info[i]['end'] = [2]
         else:
             last = [i for i, b in enumerate(bars) if r['start'] <= b[0] < r['end']][-1]
             info[last]['re'] = True
@@ -505,14 +508,16 @@ def parser_order_ok(bars, tl):
     while i < len(bars) and guard < 20000:
         guard += 1
         b = info[i]
+        if not b['end'] and in_end:
+            # the first bar after the last ending closes that repeat (score.ts: checked before the forward sign)
+            pas = 1
+            in_end = False
+            start = i
         if b['rs'] and pas == 1:
             start = i
         if b['end'] and pas not in b['end']:
             i += 1
             continue
-        if not b['end'] and pas == 2 and in_end:
-            pas = 1
-            in_end = False
         if b['end']:
             in_end = True
         order.append(i)
