@@ -151,6 +151,7 @@ import { ChordFinder } from './lazyScreens';
 import { ChordBuilder } from './lazyScreens';
 import { Metronome } from './lazyScreens';
 import { Drills, drillSettingsOf } from './Drills';
+import { earTestRows } from './levelTestWrite';
 import { badgeInputOf, refreshRanksBadges } from '../engine/rankBadges';
 import { PLACEMENT_ORDER, ratingDrift, recalibration } from '../engine/placement';
 import { mergePriors, tierPlacement } from '../engine/tierPlacement';
@@ -3126,6 +3127,9 @@ export function App() {
     if (lastR?.lessonId === 'placement' && lastR.sessionId !== seenPlacement.current && settings) {
       seenPlacement.current = lastR.sessionId;
       updateSettings({ pathFacts: unfreezeIfEarly(settings.pathFacts) });
+      // SPEC-PLACEMENT §9.1: the Ear areas' placedTier from the row's set items (asked, not derived, never `timing`)
+      const earRows = earTestRows(p, lastR.items ?? [], lastR.completedAt);
+      if (earRows) void store.recordAxisRows(earRows).then(setProgress);
       // Keys players: the level test continues with its technique section (spec AI §13).
       if (!lastR.lessonId.includes('domain') && (s.midiInput || settings.instrument === 'keys' || settings.instrument === 'guitar' || settings.instrument === 'bass' || ((settings.intake as Intake | null | undefined)?.plays ?? []).includes('keys'))) techAfterPlacement.current = true;
     }
@@ -5520,6 +5524,7 @@ export function App() {
             else if (!on && cur?.label === 'technique-custom') beginRun({ origin: 'drills', label: 'technique' });
           }}
           onTestActive={setTestScreen}
+          onProgress={setProgress}
           onTestEnd={(complete, c, course) => {
             const row = testResult(course, c.takes, c.clean, complete);
             if (row) void store.recordCompletion(row).then(setProgress);

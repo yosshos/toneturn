@@ -1,0 +1,92 @@
+// SPEC-LEVEL-TEST v2.12 §4.4–§4.7, §5.2, §6.1, §7: what a finished level test writes, and its one-screen summary.
+import { describe, expect, it } from 'vitest';
+import { createElement as h } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { recordTake, startState, strandsFor, type Strand, type StrandState, type Verdict } from '../src/engine/drills/levelTest';
+import { emptyProgress, type Progress } from '../src/storage/progress';
+import { axisReaders } from '../src/storage/axisRows';
+import { daysOf, startsOf } from '../src/storage/testRows';
+import { earTestRows, levelTestRows, placedStepIds, writeLevelTest, type LevelTestResult } from '../src/ui/levelTestWrite';
+import { LevelTestSummary } from '../src/ui/LevelTestSummary';
+import type { Run } from '../src/engine/testPlacement';
+
+const chords = strandsFor('piano', 'both').find((x) => x.id === 'chords')!;
+function run(x: Strand, takes: [number, Verdict][]): Run {
+  let s: StrandState = startState(x.rungs.length, takes[0][0]);
+  for (const [i, v] of takes) s = recordTake({ ...s, at: i }, v);
+  return { kind: 'section', x, s };
+}
+const result = (o: Partial<LevelTestResult> = {}): LevelTestResult => ({ course: 'keys', starts: { voicings: 4 }, runs: [run(chords, [[1, 'clean'], [4, 'clean'], [7, 'not']])], setup: { byMic: false }, lowerAreas: [], takes: 3, clean: 2, ...o });
+const NOW = new Date('2026-12-01T10:00:00Z');
+
+describe('the level test write', () => {
+  it('lt-test-course-from-instrument: placedTier in ax:keys:store, starts rows, mark days', () => {
+    const out = levelTestRows(emptyProgress(), result(), {}, NOW, '2026-12-01');
+    expect(axisReaders(out.axisRows).placedTier('keys', 'harmony')).toBe(6);
+    expect(out.starts.voicings).toBe(4);
+    const marks = daysOf(out.axisRows, 'marks');
+    expect(Object.keys(marks).some((k) => k.startsWith('tech:voicings-'))).toBe(true);
+    expect(Object.values(marks).every((d) => d === 20261201)).toBe(true);
+  });
+  it('lt-retest-keeps-higher-start unless confirmed; the mark day is never re-stamped', () => {
+    const p0: Progress = { ...emptyProgress(), axisRows: levelTestRows(emptyProgress(), result({ starts: { voicings: 9 } }), {}, NOW, '2026-12-01').axisRows };
+    const kept = levelTestRows(p0, result(), { voicings: 9 }, new Date('2026-12-02T10:00:00Z'), '2026-12-02');
+    expect(kept.starts.voicings).toBe(9);
+    expect(daysOf(kept.axisRows, 'marks')['tech:voicings-2']).toBe(20261201);
+    const lowered = levelTestRows(p0, result({ lowerAreas: ['harmony'] }), { voicings: 9 }, new Date('2026-12-02T10:00:00Z'), '2026-12-02');
+    expect(lowered.starts.voicings).toBe(4);
+    // a confirmed lower start leaves the steps above it unplaced; their mark days stay
+    expect(placedStepIds(lowered.starts).length).toBeLessThan(placedStepIds(kept.starts).length);
+    expect(Object.keys(daysOf(lowered.axisRows, 'marks')).length).toBe(Object.keys(daysOf(kept.axisRows, 'marks')).length);
+  });
+  it('lt-abandoned-writes-no-placement / zero takes: nothing written', async () => {
+    let p = emptyProgress();
+    const store = { updateProgress: async (f: (q: Progress) => Progress) => (p = f(p)) };
+    const out = await writeLevelTest(store, result({ takes: 0 }), { scales: 3 }, '2026-12-01');
+    expect(p.axisRows).toBeUndefined();
+    expect(out.starts).toEqual({ scales: 3 });
+  });
+  it('the legacy start is the base of the fold (§12 step 1)', () => {
+    const out = levelTestRows(emptyProgress(), result({ starts: { voicings: 2 } }), { voicings: 6, scales: 5 }, NOW, '2026-12-01');
+    expect(startsOf(out.axisRows, {}).voicings).toBe(6);
+    expect(out.starts.scales).toBe(5);
+  });
+  it('SPEC-PLACEMENT §9.1: Find my level writes the Ear records from its set items', () => {
+    const rows = earTestRows(emptyProgress(), [{ skill: 'chords', set: 1400, setN: 6, asked: 4 }, { skill: 'modes', set: 1600, setN: 2, asked: 0 }], '2026-12-01T10:00:00.000Z');
+    expect(rows).not.toBeNull();
+    expect(axisReaders(rows!).placedTier('ear', 'harmony')).toBeGreaterThan(0);
+    expect(earTestRows(emptyProgress(), [{ skill: 'timing', set: 1400, setN: 4, asked: 3 }], 'x')).toBeNull();
+  });
+});
+
+describe('lt-summary-one-screen', () => {
+  const props = {
+    course: 'keys' as const,
+    lines: [{ area: 'harmony', kind: 'written' as const, t: 4 }, { area: 'solo', kind: 'kept' as const, t: 3 }, { area: 'comping', kind: 'notPlaced' as const, t: null }, { area: 'reading', kind: 'written' as const, t: 0 }],
+    confirm: [{ area: 'harmony', families: ['voicings', 'cadences'] }, { area: 'solo', families: ['accomp'] }],
+    families: [{ id: 'voicings', title: 'Voicings', stage: 4 }],
+    lowerAreas: new Set<string>(),
+    onLower: () => {},
+    onDone: () => {},
+  };
+  it('en: header, Level-scale lines, one confirm row, More (k), Details', () => {
+    const html = renderToStaticMarkup(h(LevelTestSummary, { ...props, lang: 'en' }));
+    expect(html).toContain('Your starting levels are set');
+    expect(html).toContain('Placed: Level 4');
+    expect(html).toContain('Placed: First steps');
+    expect(html).toContain('· kept');
+    expect(html).toContain('Not placed yet');
+    expect(html.match(/data-lt-confirm=/g)?.length).toBe(1);
+    expect(html).toContain('keep your starting points? This test placed 2 lower.');
+    expect(html).toContain('More (1)');
+    expect(html).toContain('Details');
+    expect(html).not.toMatch(/Stage 4/);
+  });
+  it('he copy', () => {
+    const html = renderToStaticMarkup(h(LevelTestSummary, { ...props, lang: 'he' }));
+    expect(html).toContain('רמות ההתחלה שלכם נקבעו');
+    expect(html).toContain('שיבוץ: רמה 4');
+    expect(html).toContain('להשאיר');
+    expect(html).toContain('לפי המבחן');
+  });
+});
