@@ -232,3 +232,14 @@ export function mainArea(unit: LadderUnit): string | null {
   for (const [a, c] of n) if (best === null || c > n.get(best)!) best = a;
   return best;
 }
+
+/**
+ * Interim unit tier (until SM 2a's `contentTierOf` places every step): a path unit's level from its difficulty, by
+ * RESEARCH-TOP-TIERS §1.2 steps 2–3 (grade = ⌊(d − 700) / 90⌋; Debut → 0, G1 → 1, G2–3 → 2, G4 → 3 … G8 → 7, ≥ G9 → 8),
+ * capped at the course top. Units are ordered by difficulty, so the sections stay in road order.
+ */
+export function difficultyTier(d: number, top = 8): number {
+  const g = Math.floor((d - 700) / 90);
+  const t = g <= 0 ? 0 : g === 1 ? 1 : g <= 3 ? 2 : g >= 9 ? 8 : g - 1;
+  return Math.min(top, t);
+}
