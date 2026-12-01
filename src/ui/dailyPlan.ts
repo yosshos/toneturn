@@ -332,7 +332,7 @@ export function daPlan(c: Ctx): DaPlan | null {
       if (ax.host === 'sight') plan.push({ id: 'da-reading', target: { kind: 'family', family: READING_FAMILY[inst], sight: true, axis: 'reading' }, minutes: m, axis: 'reading' });
       else if (ax.host === 'repertoire') {
         // the learner's current library piece, when the gate offers it (its tier and edges are the gate's to judge)
-        const piece = c.currentPiece && canOffer({ kind: 'tune', ref: `piece:${c.currentPiece}` }, learner, ctx('da.piece', 'retained')).ok ? c.currentPiece : null;
+        const piece = c.currentPiece && canOffer({ kind: 'tune', ref: `piece:${c.currentPiece}` }, learner, ctx('da.piece', 'plan')).ok ? c.currentPiece : null;
         plan.push({ id: 'da-repertoire', target: { kind: 'improv', mode: 'repertoire', ...(piece ? { piece } : {}) }, minutes: m, axis: 'repertoire' });
       }
       else if (ax.host === 'improv' && (m >= 4 || !cands.some((x) => x.axis === 'improv' && x.offered))) plan.push({ id: 'da-improv', target: { kind: 'improv', mode: improvMode, ...(improvMode === 'improv' ? { style: improvStyleFor(c.s, c.course, c.day) } : {}) }, minutes: m, axis: 'improv' });

@@ -92,7 +92,7 @@ export function ClassicalLibraryScreen({ lang, onBack, onOpen, initial }: { lang
         </div>
       </div>
       <p className="cl-legend">
-        <span className="cl-ess" aria-hidden="true" /> {he ? 'חיונית: יצירת יסוד ברמה שלה' : 'Essential: a cornerstone of its level'}
+        <span className="cl-ess" aria-hidden="true" /> {he ? 'חיונית: מהיצירות המרכזיות ברמה שלה' : 'Essential: a cornerstone of its level'}
       </p>
       {byLevel.length ? (
         byLevel.map(([level, xs]) => (

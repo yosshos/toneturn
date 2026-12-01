@@ -40,6 +40,7 @@ export const SELECTORS: readonly SelectorDef[] = [
   S('today.week', 'K', 'src/engine/drills/keyIndex.ts', ['pickWeekKey'], ['plan'], 'gated', { note: 'C24: callers pass the gated drills (Drills.tsx weekKey)' }),
   S('review.dueClosed', 'K', 'src/engine/drills/todayPlan.ts', ['dueClosed'], ['retained'], 'inherits', { inherits: 'key.matrix' }),
   S('da.coverage', 'K', 'src/ui/dailyPlan.ts', ['daPlan'], ['plan', 'retained'], 'gated'),
+  S('da.piece', 'D', 'src/ui/dailyPlan.ts', ['daPlan'], ['plan'], 'gated'),
   S('da.dose', 'K', 'src/ui/dailyPlan.ts', ['doseLevelsOf'], ['plan', 'retained'], 'gated'),
   // H: the hub and the coach
   S('drills.hub', 'H', 'src/engine/drills/offerLevel.ts', ['hubLevel', 'hubTodayDrills', 'hubFamilyLevel'], ['plan', 'retained'], 'gated'),

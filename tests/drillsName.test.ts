@@ -20,6 +20,9 @@ const WORD = /Technique|טכניק/;
 const ALLOWED: Record<string, { n: number; why: string }> = {
   'src/engine/courseSections.ts': { n: 6, why: 'the narrow skill-map area name (keys, guitar, bass; drums call it Rudiments)' },
   'src/ui/ProgressOverTime.tsx': { n: 2, why: 'the Technique area series of the over-time chart' },
+  'src/ui/ClassicalLibrary.tsx': { n: 4, why: 'the library\'s technique tag filter (what a piece trains), not the container' },
+  'src/ui/EtudesCard.tsx': { n: 2, why: 'études map to a technique family (the narrow area)' },
+  'src/ui/Pieces.tsx': { n: 1, why: 'the library browses by technique tag (the narrow area)' },
   'src/content/openers.ts': { n: 6, why: 'unit openers naming the skill (technique, ear and reading)' },
   'src/content/mini/bassNiche2.ts': { n: 2, why: 'lesson text: extended techniques on the bass' },
   'src/content/mini/drumsMore.ts': { n: 1, why: 'lesson text: the slide technique' },

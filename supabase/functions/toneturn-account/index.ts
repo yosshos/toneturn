@@ -98,6 +98,8 @@ export const NULLIFY: { table: string; cols: string[] }[] = [{ table: 'toneturn_
  *  its foreign key (`on delete set null`) when the auth user goes. */
 export const NO_USER_ROWS: Record<string, string> = {
   toneturn_daily_keys: 'the shared daily challenge seed; no user column',
+  toneturn_errlog: 'error reports carry a random error-only device id, never a user id (scrubbed in app and function); 30-day retention',
+  toneturn_ai_spend: 'one aggregate cost row per UTC day across all users; no user column',
   toneturn_room_keys: 'answer keys of a room; cascades from toneturn_rooms',
   toneturn_assignment_opts: 'options of an assignment; cascade from toneturn_class_assignments',
   toneturn_class_goals: 'a class goal; cascades from toneturn_classes',
