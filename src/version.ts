@@ -18,6 +18,12 @@ export interface ChangeEntry {
 /** Newest first. Keep entries short and player-facing. */
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.151.3',
+    date: '2026-12-01',
+    en: ['Classic workout: minor progressions wait for the minor plain ii–V–i'],
+    he: ['אימון קלאסי: מהלכים במינור מחכים ל-ii–V–i הפשוט במינור'],
+  },
+  {
     version: '0.151.2',
     date: '2026-12-01',
     en: ['Daily workout: Start opens your teacher’s homework (any kind, not only lessons); homework you already passed leaves the plan and its minutes go back', 'A block that can’t open is skipped with a short note instead of doing nothing', 'A review of an exercise you have already mastered always comes back on time'],

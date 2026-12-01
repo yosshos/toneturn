@@ -52,3 +52,38 @@ describe('round 18: the classic strengthen block goes through the offer gate', (
     expect(k3(items, '2026-11-20T12:00:00')).toHaveLength(0);
   });
 });
+
+// 0.151.3: the gate checked every option on the major row, so closing the major plain ii–V–I let the minor ii–V–i
+// shells of k-cadlib-1 through (the key session refuses them: their edge is the minor row's k-cadlib-29).
+describe('0.151.3: each option is gated on its own row', () => {
+  const view1 = { ...view, units: [{ ...view.units[0], steps: [...IDS, 'k-cadlib-1'].map((id): UnitStep => ({ step: step(id), state: 'tested', stars: 1, mstars: 1 })) }] } as unknown as PathView;
+  const cad1 = levelDrills(techLevel('k-cadlib-1')!, order);
+  const isMinor = (kind: string) => /(set:iivi-m-|cad:m-)/.test(kind);
+  const k1 = (items: Record<string, ItemState>) => strengthenDrills(view1, { items, order, now: '2026-12-01T12:00:00', facts: {} } as MasteryCtx, 500).filter((d) => d.spec.key === 0 && cad1.some((x) => x.itemId === d.itemId));
+  const closeRow = (id: string, items: Record<string, ItemState>, minor: boolean) => {
+    for (const d of levelDrills(techLevel(id)!, order))
+      if (d.spec.key === 0 && isMinor(String(d.spec.kind)) === minor) items[d.itemId] = { ...newItem(d), takes: 6, cleanBpm: itemTargetBpm(d), last: '2026-11-20', passLog: ['2026-11-19', '2026-11-20', '2026-11-20'].map((at) => ({ at, bpm: itemTargetBpm(d) })) };
+  };
+  it('only the major plain ii–V–I closed: major k-cadlib-1 drills, no minor ones', () => {
+    const items: Record<string, ItemState> = {};
+    for (const id of ['k-cadlib-27', 'k-cadlib-28', 'k-cadlib-29']) closeRow(id, items, false);
+    const got = k1(items);
+    expect(got.length).toBeGreaterThan(0);
+    expect(got.some((d) => isMinor(String(d.spec.kind)))).toBe(false);
+  });
+  it('the minor plain ii–V–i closed too: the minor k-cadlib-1 drills open', () => {
+    const items: Record<string, ItemState> = {};
+    for (const id of ['k-cadlib-27', 'k-cadlib-28', 'k-cadlib-29']) {
+      closeRow(id, items, false);
+      closeRow(id, items, true);
+    }
+    expect(k1(items).some((d) => isMinor(String(d.spec.kind)))).toBe(true);
+  });
+  it('only the minor flow closed: minor k-cadlib-1 drills, no major ones', () => {
+    const items: Record<string, ItemState> = {};
+    for (const id of ['k-cadlib-27', 'k-cadlib-28', 'k-cadlib-29']) closeRow(id, items, true);
+    const got = k1(items);
+    expect(got.length).toBeGreaterThan(0);
+    expect(got.every((d) => isMinor(String(d.spec.kind)))).toBe(true);
+  });
+});
