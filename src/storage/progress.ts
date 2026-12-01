@@ -45,6 +45,7 @@ import { itemStatus, STATUS_ORDER } from '../engine/drills/itemStatus';
 import { resultKind } from '../engine/resultKind';
 import { normCourse, testOf, testSessionId, testXpSessionId } from '../engine/sessionIds';
 type CourseId = import('../engine/courses').CourseId;
+import { mergeAxisRows } from './axisRows';
 
 /** SPEC-PRACTICE-SESSION §11.4: the lesson id Momentum's XP bonuses ride on (XP for the league, never a practice day). */
 export const BONUS_RESULT_ID = 'momentum-bonus';
@@ -177,6 +178,9 @@ export interface Progress {
    *  take's XP, any `xpCounted` row subtracts its own. Device-local; `mergeSynced` adds it back after a rebuild. */
   openTakeXp?: number;
   /** Courses with a complete level test (A-PM-3 step 5): rebuilt by `applyResult` from parsed test ids and legacy rows. */
+  /** The `ax:` rows (SM §4.8, PM §2.8 / §3.2a / §3.3, TV M8): Ear trials and rounds, the axis stores, the level-up logs
+   *  (storage/axisRows.ts). Merged by union / max, never rebuilt from results. */
+  axisRows?: Record<string, import('./axisRows').AxisRow>;
   testsDone?: Partial<Record<import('../engine/courses').CourseId, true>>;
   /** A-LT-TV-2: the latest complete level test per course (ISO), rebuilt. */
   testsAt?: Partial<Record<import('../engine/courses').CourseId, string>>;
@@ -194,7 +198,7 @@ export const PROGRESS_FIELD_CLASS: Record<keyof Progress, 'replace' | 'merge' | 
   placementUnlocks: 'rebuilt', testsDone: 'rebuilt', testsAt: 'rebuilt', lastTestXpAt: 'rebuilt',
   games: 'replace', daily: 'replace', ghosts: 'replace', tfBest: 'replace', bests: 'replace', vocal: 'replace', lastTierClear: 'replace',
   pitchMemory: 'replace', gameKeys: 'replace', gameTiers: 'replace', gameXpDays: 'replace', tierRuns: 'replace', granted: 'replace', openTakeXp: 'replace',
-  ratingEvents: 'merge', drillItems: 'merge', snapshots: 'merge', puzzles: 'merge', stats: 'merge', statsDays: 'merge', statsHours: 'merge', peaks: 'merge',
+  ratingEvents: 'merge', drillItems: 'merge', axisRows: 'merge', snapshots: 'merge', puzzles: 'merge', stats: 'merge', statsDays: 'merge', statsHours: 'merge', peaks: 'merge',
   counts: 'merge', records: 'merge', awards: 'merge', ranks: 'merge', badges: 'merge', ratingBase: 'merge', sessions: 'merge', sessionTotals: 'merge',
   paidBonuses: 'merge', takeCounts: 'merge', weekGains: 'merge', momentumWeeks: 'merge', raiseAskedOn: 'merge', sessionEnd: 'merge',
 };
@@ -1136,6 +1140,8 @@ export function mergeSyncedPure(reRead: Progress, out: { rows: readonly LessonRe
     ...(stats ? { stats } : {}),
     // 4. the drill items: the re-read holds every take and merge made since the sync read them (drillMerge runs in drillSync)
     drillItems: reRead.drillItems,
+    // the `ax:` rows: union / max (axisRows.ts), so a row written during the sync survives and a repeat changes nothing
+    axisRows: mergeAxisRows(reRead.axisRows, m.axisRows),
     // 3c. XP with no row
     xp: m.xp + Math.max(0, reRead.openTakeXp ?? 0) + Object.values(reRead.granted ?? {}).reduce((a, x) => a + (x > 0 ? x : 0), 0),
   };
@@ -1362,6 +1368,16 @@ export class ProgressStore {
     markDrillDirty([state.itemId]);
     safe(() => bookDrillTake(state, prev, m?.verdict, m?.test ? 'test' : 'technique'), undefined);
     return next;
+  }
+
+  /** The `ax:` rows (axisRows.ts): Ear trials / rounds, the axis stores (high-waters, passes, placed starts), level-ups —
+   *  merged into the stored rows in one section (union / max: idempotent, order-free). */
+  async recordAxisRows(rows: Record<string, import('./axisRows').AxisRow>): Promise<Progress> {
+    if (!Object.keys(rows).length) return this.loadProgress();
+    return this.updateProgress((p) => {
+      const axisRows = mergeAxisRows(p.axisRows, rows);
+      return JSON.stringify(axisRows) === JSON.stringify(p.axisRows) ? p : { ...p, axisRows };
+    });
   }
 
   /** Take XP with no item state (Licks `onUsed`, TV §4.2.1): the device XP and `openTakeXp` rise together, so the
