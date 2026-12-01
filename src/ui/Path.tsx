@@ -19,6 +19,8 @@ import { shortName } from '../engine/pathNames';
 import type { Strings } from '../i18n/strings';
 import type { Progress, Settings } from '../storage/progress';
 import { namingFor, ratingsOf, dueReviews } from '../storage/progress';
+import { dayNumber, daysOf, daysRows, tickKey } from '../storage/testRows';
+import { localDayOf } from '../storage/coachRun';
 import { buildPath, defaultPacks, nextIds, THEMES, type Goal, type PathInput, type PathStep, type PathUnit, type PathView, type UnitStep } from '../engine/path';
 import { difficultyTier, levelSections, type LadderSection } from '../engine/pathLadder';
 import { levelHint } from '../engine/levelLabel';
@@ -192,7 +194,9 @@ export function pathInputFrom(s: Settings, p: Progress, now = new Date()): PathI
   // harmony starts (jazzStart). §4: the style focus interleaves the main style's units on the path.
   const jazzStart = jazzStartLevel(s, course);
   const focus = focusOf(s, course);
-  const inp = { ...courseInput({ ...base, packs: coursePacks(s, course) }, course, !!s.examPrep, jazzFocusOn(s, course)), ...(otherDone.length ? { otherDone } : {}), ...(jazzStart ? { jazzStart } : {}), styleFocus: focus };
+  // SPEC-LEVEL-TEST §6.3: every ✓ once shown, on any device (the ticked rows)
+  const ticked = Object.keys(daysOf(p.axisRows, 'ticked'));
+  const inp = { ...courseInput({ ...base, packs: coursePacks(s, course) }, course, !!s.examPrep, jazzFocusOn(s, course)), ...(otherDone.length ? { otherDone } : {}), ...(jazzStart ? { jazzStart } : {}), ...(ticked.length ? { everTicked: new Set(ticked) } : {}), styleFocus: focus };
   // 0.61 (owner): an instrument / voice course teaches its technique ladders as path steps, passed only by measured takes.
   const ds = drillSettingsOf(s);
   const families = s.drills?.inPath === false ? [] : ladderFamiliesFor(course, ds, s.bassTuning, drumMicOf(s.drumKit));
@@ -211,8 +215,46 @@ export function usePathView(s: Settings, p: Progress): PathView {
   return useMemo(
     () => buildPath(pathInputFrom(s, p)),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [s.activeCourse, s.examPrep, s.jazzFocus, s.jazzOpen, s.styleFocus, s.intake, s.track, s.goal, s.pathHidden, s.noSing, s.noMic, s.pathLeaveOut, s.pathPacks, s.pathFacts, s.pathKeep, s.midiInput, s.instrument, s.drills, s.drillStart, s.bassTuning, s.drumKit, p.ratingEvents?.length, p.review.length, p.lessons, p.drillItems, p.vocal, day],
+    [s.activeCourse, s.examPrep, s.jazzFocus, s.jazzOpen, s.styleFocus, s.intake, s.track, s.goal, s.pathHidden, s.noSing, s.noMic, s.pathLeaveOut, s.pathPacks, s.pathFacts, s.pathKeep, s.midiInput, s.instrument, s.drills, s.drillStart, s.bassTuning, s.drumKit, p.ratingEvents?.length, p.review.length, p.lessons, p.drillItems, p.vocal, p.axisRows, day],
   );
+}
+
+/** SPEC-LEVEL-TEST §6.3: the tick keys a view shows as ✓ that the durable set does not hold yet (pure). */
+export function newlyTicked(course: string, view: PathView, everTicked: ReadonlySet<string>): string[] {
+  const out = new Set<string>();
+  for (const u of [...view.history, ...view.units])
+    for (const x of u.steps) if ((x.state === 'done' || x.state === 'mastered' || x.state === 'tested') && !x.fromPlacement) out.add(tickKey(course, x.step.id));
+  return [...out].filter((k) => !everTicked.has(k));
+}
+
+/**
+ * §6.3: a ✓ shown is written right after it is shown (never during render); keys in flight are skipped by later renders,
+ * and a write that finds nothing new returns the progress unchanged.
+ */
+export function useTickWriter(course: string | undefined, view: PathView, p: Progress, write: (f: (q: Progress) => Progress) => Promise<Progress>, onProgress: (q: Progress) => void): void {
+  const pending = useRef(new Set<string>());
+  const rows = p.axisRows;
+  useEffect(() => {
+    if (!course) return;
+    const keys = newlyTicked(course, view, new Set(Object.keys(daysOf(rows, 'ticked')))).filter((k) => !pending.current.has(k));
+    if (!keys.length) return;
+    keys.forEach((k) => pending.current.add(k));
+    void write((q) => {
+      const have = daysOf(q.axisRows, 'ticked');
+      const add = keys.filter((k) => have[k] === undefined);
+      if (!add.length) return q;
+      const next = { ...(q.axisRows ?? {}) };
+      for (const [id, r] of Object.entries(daysRows('ticked', add, dayNumber(localDayOf())))) {
+        const cur = next[id];
+        next[id] = cur && cur.kind === 'days' ? { kind: 'days', days: { ...r.days, ...cur.days } } : r;
+      }
+      return { ...q, axisRows: next };
+    }).then((q) => {
+      onProgress(q);
+      keys.forEach((k) => pending.current.delete(k));
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [course, view, rows]);
 }
 
 /** SPEC-PATH-ROLE §8: the context for opened vs mastered (the live keys, the merged facts). */

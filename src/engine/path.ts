@@ -94,6 +94,8 @@ export type StepState = 'done' | 'mastered' | 'tested' | 'placed' | 'quick' | 'r
 export interface UnitStep {
   step: PathStep;
   state: StepState;
+  /** A ✓ from the level test's set alone (CheckVerdict.fromPlacement): shown, never written to the ticked rows. */
+  fromPlacement?: true;
   stars?: number;
   /**
    * SPEC-PATH-ROLE §8: the one star scale 0–5 (1–3 = opened, 4 = half the keys at the target / repeated clean,
@@ -226,6 +228,8 @@ export interface PathInput {
   now: Date;
   /** The course this path belongs to (0.61, SPEC-COURSES); none = the old mixed path. */
   course?: CourseId;
+  /** SPEC-LEVEL-TEST §6.3: every ✓ once shown (`ax:all:ticked:*` tick keys); with no course a unit-scoped id never counts. */
+  everTicked?: ReadonlySet<string>;
   /** 0.61: the technique families / vocal programs this player's course path may use, in teaching order. Absent = no ladder steps. */
   ladderFamilies?: string[];
   /** Ladder level ids left out of the path (N10: low-B levels on a bass without a low B). */
@@ -1055,6 +1059,8 @@ const subNudge = (ev: SubEvidence | undefined) => (ev && ev.n >= 3 ? Math.max(-1
 
 export interface CheckVerdict {
   state: 'tested' | 'placed' | 'quick' | 'refresh' | null;
+  /** The ✓ stands only on the level test's set (SPEC-PLACEMENT §9.5 interim): never written to the ticked rows. */
+  fromPlacement?: true;
   why?: { en: string; he: string };
 }
 
@@ -1087,7 +1093,23 @@ export function playsPastFirstSteps(s: PathStep, facts: PathFacts): boolean {
   });
 }
 
+/** SPEC-LEVEL-TEST §6.3: the step showed a ✓ before (its tick key is in the durable set). */
+export function everTickedStep(s: Pick<PathStep, 'id'>, inp: Pick<PathInput, 'everTicked' | 'course'>): boolean {
+  if (!inp.everTicked?.size) return false;
+  const unit = /(^|:)u\d+(:|$)|~u\d+p\d+$/.test(s.id);
+  if (unit) return !!inp.course && inp.everTicked.has(`${inp.course}/${s.id}`);
+  return inp.everTicked.has(s.id);
+}
+const KEPT_WHY = { en: '✓ · time for a refresh', he: '✓ · הגיע הזמן לרענון' };
+
+/** §6.2's one order: a ✓ once shown stays (with "refresh" when the live rules no longer give it). */
 export function checkStep(s: PathStep, inp: PathInput, subs: Map<string, SubEvidence>): CheckVerdict {
+  const v = checkStepLive(s, inp, subs);
+  if (v.state === 'tested' || !everTickedStep(s, inp)) return v;
+  return { state: 'tested', why: KEPT_WHY };
+}
+
+function checkStepLive(s: PathStep, inp: PathInput, subs: Map<string, SubEvidence>): CheckVerdict {
   // Ladder steps are passed only by measured playing / singing (owner, 0.61) — never by rating evidence.
   if (s.ladder) {
     // The first steps (posture, holding, the first notes) are ✓ once the player's own playing shows a later step.
@@ -1118,7 +1140,10 @@ export function checkStep(s: PathStep, inp: PathInput, subs: Map<string, SubEvid
   const anyRight = (ev?.correct ?? 0) > 0 || prereqSubs.some((p) => (subs.get(p)?.correct ?? 0) > 0);
   if (!anyRight) return pl && pl.r - 100 >= s.difficulty ? { state: 'quick', why: { en: 'Looks easy for you — a quick check?', he: 'נראה לכם קל — בדיקה קצרה?' } } : { state: null };
   // P2: the evidence ceiling (no ✓ above what was really shown, twice of three).
+  // SPEC-PLACEMENT §9.5 drops the placement's lift together with Placed Ear steps (not built yet); until then a ✓ the
+  // placement alone gives is marked `fromPlacement` and never enters the durable ticked set (SPEC-LEVEL-TEST §6.3).
   const h = Math.max(ev?.h ?? 0, pl ? pl.r - 100 : 0);
+  const lifted = s.difficulty > (ev?.h ?? 0) + 50 || !ev || ev.n < 3 || ev.sessions < 2;
   if (s.difficulty > h + 50) return { state: null };
   // Repetitions: ≥ 3 answers in ≥ 2 sessions, unless the level test measured the skill.
   if (!pl && (!ev || ev.n < 3 || ev.sessions < 2)) return { state: null };
@@ -1134,6 +1159,7 @@ export function checkStep(s: PathStep, inp: PathInput, subs: Map<string, SubEvid
   const n = ev?.correct ?? 0;
   return {
     state: 'tested',
+    ...(lifted ? { fromPlacement: true as const } : {}),
     why: pl && n < 3
       ? { en: `✓ from your level test${n ? ` and ${n} right answers` : ''}`, he: `✓ ממבחן הרמה${n ? ` ו־${n} תשובות נכונות` : ''}` }
       : { en: `✓ because: ${n} right, ${sp !== undefined ? 'at your speed, ' : ''}within ${Math.max(1, days)} days`, he: `✓ כי: ${n} נכונות, ${sp !== undefined ? 'בקצב שלכם, ' : ''}ב־${Math.max(1, days)} הימים האחרונים` },
@@ -1225,7 +1251,7 @@ export function buildPath(inp: PathInput): PathView {
       return { step: s, state: ms >= 5 ? 'mastered' : 'done', stars: d.stars, mstars: ms, ...extra };
     }
     const v = verdict.get(s.id);
-    if (v?.state === 'tested') return { step: s, state: 'tested', why: v.why, mstars: 0, ...extra };
+    if (v?.state === 'tested') return { step: s, state: 'tested', why: v.why, mstars: 0, ...(v.fromPlacement ? { fromPlacement: true as const } : {}), ...extra };
     if (v?.state === 'placed') return { step: s, state: 'placed', why: v.why, mstars: 0, ...extra };
     if (v?.state === 'refresh') return { step: s, state: 'refresh', why: v.why, ...extra };
     return { step: s, state: 'open', ...extra };

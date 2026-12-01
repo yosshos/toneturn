@@ -174,3 +174,50 @@ describe('§6.2 Placed ladder steps', () => {
     expect(playsPastFirstSteps(k1, { steps: { 'tech:fingers-3': { stars: 1, at: 'x' } } })).toBe(true);
   });
 });
+
+describe('§6.3 any ✓ once shown stays', () => {
+  it('lt-ever-ticked-stays: a ticked step keeps its ✓ (with refresh) when the live rules no longer give it', async () => {
+    const { checkStep, stepCatalogue } = await import('../src/engine/path');
+    const step = stepCatalogue().find((s) => s.id === 'tech:scales-4')!;
+    const base = { facts: {}, events: [], keep: [], now: new Date(), course: 'ear' } as never;
+    expect(checkStep(step, base, new Map()).state).not.toBe('tested');
+    const kept = checkStep(step, { ...(base as object), everTicked: new Set([step.id]) } as never, new Map());
+    expect(kept.state).toBe('tested');
+    expect(kept.why?.en).toContain('refresh');
+  });
+  it('lt-ever-ticked-shared-step: course-free ids are shared; unit-scoped ids tick only their course', async () => {
+    const { everTickedStep } = await import('../src/engine/path');
+    const t = new Set(['topic:intervals:2', 'ear/check:u3', 'ear/topic:intervals:2~u5p1']);
+    expect(everTickedStep({ id: 'topic:intervals:2' }, { everTicked: t, course: 'keys' })).toBe(true);
+    expect(everTickedStep({ id: 'check:u3' }, { everTicked: t, course: 'ear' })).toBe(true);
+    expect(everTickedStep({ id: 'check:u3' }, { everTicked: t, course: 'keys' })).toBe(false);
+    expect(everTickedStep({ id: 'topic:intervals:2~u5p1' }, { everTicked: t, course: 'keys' })).toBe(false);
+    expect(everTickedStep({ id: 'check:u3' }, { everTicked: t })).toBe(false);
+  });
+  it('newlyTicked: ✓ states only, keyed by tickKey, minus the durable set', async () => {
+    const { newlyTicked } = await import('../src/ui/Path');
+    const st = (id: string, state: string) => ({ step: { id }, state });
+    const view = { history: [], units: [{ steps: [st('topic:a:1', 'tested'), st('check:u2', 'done'), st('tech:x-1', 'placed'), st('topic:b:1', 'open')] }] } as never;
+    expect(newlyTicked('ear', view, new Set(['topic:a:1']))).toEqual(['ear/check:u2']);
+  });
+  it('a ✓ from the placement alone is never written to the durable set', async () => {
+    const { newlyTicked } = await import('../src/ui/Path');
+    const view = { history: [], units: [{ steps: [{ step: { id: 'topic:a:1' }, state: 'tested', fromPlacement: true }, { step: { id: 'topic:b:1' }, state: 'tested' }] }] } as never;
+    expect(newlyTicked('ear', view, new Set())).toEqual(['topic:b:1']);
+  });
+});
+
+describe('guards', () => {
+  it('lt-unit-scoped-ids (catalogue half): no stepCatalogue id is unit-scoped', async () => {
+    const { stepCatalogue } = await import('../src/engine/path');
+    const { isUnitScoped } = await import('../src/storage/testRows');
+    expect(stepCatalogue().filter((s) => isUnitScoped(s.id)).map((s) => s.id)).toEqual([]);
+  });
+  it('lt-no-old-ticked-row: no per-course ticked row in src', async () => {
+    const { readdirSync, readFileSync, statSync } = await import('node:fs');
+    const { join } = await import('node:path');
+    const walk = (d: string): string[] => readdirSync(d).flatMap((f) => (statSync(join(d, f)).isDirectory() ? walk(join(d, f)) : /\.tsx?$/.test(f) ? [join(d, f)] : []));
+    const hits = walk('src').filter((f) => /ax:(ear|keys|guitar|bass|drums|voice):ticked/.test(readFileSync(f, 'utf8')));
+    expect(hits).toEqual([]);
+  });
+});

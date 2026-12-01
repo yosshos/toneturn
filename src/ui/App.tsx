@@ -257,7 +257,7 @@ import { effectivePrivacy } from '../engine/privacy';
 import { loadSlot, saveSlot } from '../storage/resume';
 import { hasCoachRun, loadOpenRun, loadQueueIds } from '../storage/coachRun';
 import { addSessionRecord, clampDaily, dailyMinutesOf, legacyRunSlotKey, pickRun, practiceDaysOf, runSlotKey, sessionRecordOf, todayEditsFor, todayFocusFor, weeklyGoalMin, withTodayEdits, type SessionFocus } from '../engine/practiceSession';
-import { nodeTitle, PathView2, stepTitle, useMasteryView, usePathView } from './Path';
+import { nodeTitle, PathView2, stepTitle, useMasteryView, usePathView, useTickWriter } from './Path';
 import { checkpointTech, checkTechStars, leadsTo, masteryLine, rankHold, strengthenDrills, strengthenStep, unitMastery, UNIT_MASTERY_XP } from '../engine/pathMastery';
 import { THEMES, checkpointParts, checkpointSession, recordStep, stepSession, stepStars, testOutPassed, testOutSession, type PathStep, type PathUnit, type UnitStep } from '../engine/path';
 import { FriendsScreen } from './lazyScreens';
@@ -2112,6 +2112,8 @@ export function App() {
 
   // ---- the learning path (spec AF) ----
   const pathView = usePathView(s, progress);
+  // SPEC-LEVEL-TEST §6.3: every ✓ the active course's path shows is kept in the durable ticked rows
+  useTickWriter(s.activeCourse ?? 'ear', pathView, progress, (f) => store.updateProgress(f), setProgress);
   // A unit becomes current → frozen as a fact (P9).
   useEffect(() => {
     const f = pathView.freeze;
