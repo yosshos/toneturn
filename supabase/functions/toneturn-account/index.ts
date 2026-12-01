@@ -47,6 +47,11 @@ export const USER_TABLES: { table: string; cols: string[]; noExport?: boolean; r
   { table: 'toneturn_reports', cols: ['reporter', 'reported'], noExport: true },
   { table: 'toneturn_phrase_reports', cols: ['reporter', 'user_id'], noExport: true },   // resolved_by: set null by its FK
   { table: 'toneturn_leagues', cols: ['user_id'] },
+  // TV phase 0 (20270102000000)
+  { table: 'toneturn_teacher_starts', cols: ['teacher', 'student'] },
+  { table: 'toneturn_board_days', cols: ['user_id'] },
+  { table: 'toneturn_item_days', cols: ['user_id'] },
+  { table: 'toneturn_snapshot_bulk_log', cols: ['user_id'], noExport: true },
   // rooms
   { table: 'toneturn_room_answers', cols: ['user_id'] },
   { table: 'toneturn_room_players', cols: ['user_id'] },
