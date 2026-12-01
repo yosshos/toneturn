@@ -259,7 +259,10 @@ export function bookResult<R extends ResultLike>(r: R, masteredBefore: boolean):
   if (isLog(r.lessonId)) {
     // Off-app minutes (the practice log, the workout's off-app block). The piece coach's minutes were measured by
     // the clock on its own screen, so they are not booked twice.
-    if (!r.sessionId.startsWith('piece-')) l = bookTime(l, today(), { course: r.course ?? course, kind: 'offapp', skill: r.lessonId.slice(4), q: 'offapp' }, logMinutes(r) * 60000);
+    // owner 2026-12-01: a log may be dated yesterday; its minutes book on its own day
+    const at = (r as { completedAt?: string }).completedAt;
+    const logDay = at ? localDay(new Date(at)) : today();
+    if (!r.sessionId.startsWith('piece-')) l = bookTime(l, logDay, { course: r.course ?? course, kind: 'offapp', skill: r.lessonId.slice(4), q: 'offapp' }, logMinutes(r) * 60000);
     if (r.note) l = addNote(l, { id: `r:${r.sessionId}`, at: new Date().toISOString(), day: today(), text: r.note, src: r.sessionId.startsWith('wk-') ? 'workout' : 'log', ...(r.course ? { course: r.course } : {}) });
     commit(markBooked(l, r.sessionId));
     return r;

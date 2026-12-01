@@ -7,16 +7,18 @@ import { localDay, type Progress } from '../storage/progress';
 import { Icon } from './icons';
 
 const TX = {
-  en: { title: 'Log practice', what: 'What did you practice?', long: 'How long?', note: 'A note (optional): what you worked on, what is next', min: 'min', save: 'Save', week: 'This week, away from the app', none: 'Nothing logged this week yet.', close: 'Close', xpCap: 'Logged practice keeps your streak. XP comes only from practice the app measures.', other: 'Other' },
-  he: { title: 'רישום אימון', what: 'על מה התאמנתם?', long: 'כמה זמן?', note: 'הערה (רשות): על מה עבדתם, מה הלאה', min: 'דק׳', save: 'שמירה', week: 'השבוע, מחוץ לאפליקציה', none: 'עדיין לא נרשם אימון השבוע.', close: 'סגירה', xpCap: 'אימון שנרשם שומר על הרצף. XP ניתן רק על תרגול שהאפליקציה מודדת.', other: 'אחר' },
+  en: { title: 'Log practice', what: 'What did you practice?', long: 'How long?', note: 'A note (optional): what you worked on, what is next', min: 'min', save: 'Save', week: 'This week, away from the app', none: 'Nothing logged this week yet.', close: 'Close', xpCap: 'Logged practice keeps your streak on up to 2 days a week, in a week with practice in the app. It earns no XP and does not fill your minutes goal.', when: 'When?', today: 'Today', yesterday: 'Yesterday', other: 'Other' },
+  he: { title: 'רישום אימון', what: 'על מה התאמנתם?', long: 'כמה זמן?', note: 'הערה (רשות): על מה עבדתם, מה הלאה', min: 'דק׳', save: 'שמירה', week: 'השבוע, מחוץ לאפליקציה', none: 'עדיין לא נרשם אימון השבוע.', close: 'סגירה', xpCap: 'אימון שנרשם שומר על הרצף בעד יומיים בשבוע, בשבוע שיש בו גם תרגול באפליקציה. הוא לא מזכה ב-XP ולא נספר ליעד הדקות.', when: 'מתי?', today: 'היום', yesterday: 'אתמול', other: 'אחר' },
 };
 
-export function PracticeLogSheet({ lang, progress, onSave, onClose }: { lang: 'en' | 'he'; progress: Progress; onSave: (kind: LogKind, minutes: number, xpToday: number, note?: string) => void; onClose: () => void }) {
+export function PracticeLogSheet({ lang, progress, onSave, onClose }: { lang: 'en' | 'he'; progress: Progress; onSave: (kind: LogKind, minutes: number, xpToday: number, note?: string, yesterday?: boolean) => void; onClose: () => void }) {
   const tx = TX[lang];
   const [kind, setKind] = useState<LogKind | null>(null);
   const [minutes, setMinutes] = useState<number | null>(null);
   // AUDIT-5 #3: a short note goes into the practice diary with the entry.
   const [note, setNote] = useState('');
+  // owner 2026-12-01: a log may be dated today or yesterday, never earlier
+  const [yesterday, setYesterday] = useState(false);
   useEffect(() => {
     const k = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
     addEventListener('keydown', k);
@@ -56,8 +58,17 @@ export function PracticeLogSheet({ lang, progress, onSave, onClose }: { lang: 'e
             </button>
           ))}
         </div>
+        <p className="plog-q">{tx.when}</p>
+        <div className="chips wrap">
+          <button className={`chip ${!yesterday ? 'on' : ''}`} aria-pressed={!yesterday} onClick={() => setYesterday(false)} data-log-day="today">
+            {tx.today}
+          </button>
+          <button className={`chip ${yesterday ? 'on' : ''}`} aria-pressed={yesterday} onClick={() => setYesterday(true)} data-log-day="yesterday">
+            {tx.yesterday}
+          </button>
+        </div>
         <textarea className="plog-note" rows={2} maxLength={500} placeholder={tx.note} aria-label={tx.note} value={note} onChange={(e) => setNote(e.target.value)} data-log-note="1" dir="auto" />
-        <button className="btn plog-save" disabled={!kind || !minutes} onClick={() => kind && minutes && onSave(kind, minutes, xpToday, note.trim() || undefined)} data-log-save="1">
+        <button className="btn plog-save" disabled={!kind || !minutes} onClick={() => kind && minutes && onSave(kind, minutes, xpToday, note.trim() || undefined, yesterday)} data-log-save="1">
           {tx.save}
         </button>
         <small className="field-hint">{tx.xpCap}</small>

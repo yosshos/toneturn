@@ -191,8 +191,9 @@ export function raiseGoalAsk(weeks: readonly { week: string; ms: number }[], wee
 export function sessionReward(x: RewardInput): SessionReward {
   const { big, small } = pickMilestones(milestonesOf(x));
   const wks = weekTotals(x.ledger, x.today, 5, x.course);
-  const nowMs = wks[wks.length - 1]?.ms ?? 0;
-  const lastMs = wks[wks.length - 2]?.ms ?? 0;
+  // owner 2026-12-01: the weekly minutes ring counts in-app minutes only (self-reported minutes show elsewhere)
+  const nowMs = wks[wks.length - 1]?.inApp ?? 0;
+  const lastMs = wks[wks.length - 2]?.inApp ?? 0;
   const nowMin = Math.round(nowMs / 60000);
   const lastWeekMin = Math.round(lastMs / 60000);
   const minutes = Math.round(x.rec.activeMs / 60000);

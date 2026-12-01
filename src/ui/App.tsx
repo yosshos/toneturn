@@ -549,9 +549,11 @@ export function App() {
   const [streakOpen, setStreakOpen] = useState(false);
   // Practice log (SPEC-0.48 §P1): practice away from the app.
   const [logOpen, setLogOpen] = useState(false);
-  const saveLog = async (kind: LogKind, minutes: number, xpToday: number, note?: string) => {
+  const saveLog = async (kind: LogKind, minutes: number, xpToday: number, note?: string, yesterday?: boolean) => {
     const id = typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`;
-    setProgress(await store.recordCompletion({ ...makeLogResult(kind, minutes, xpToday, new Date(), id), ...(note ? { note } : {}) }));
+    // owner 2026-12-01: yesterday at most (noon local, so the day is unambiguous)
+    const when = yesterday ? (() => { const d = new Date(); d.setDate(d.getDate() - 1); d.setHours(12, 0, 0, 0); return d; })() : new Date();
+    setProgress(await store.recordCompletion({ ...makeLogResult(kind, minutes, xpToday, when, id), ...(note ? { note } : {}) }));
     setLogOpen(false);
   };
   // TV §4.2: the streak judged by the dated target and week start (with no log: the live target on Monday weeks, as before)
@@ -5607,7 +5609,7 @@ export function App() {
       )}
       {route === 'ghost' && <GhostScreen t={t} settings={s} progress={progress} onBack={() => go('arcade')} onProgress={setProgress} />}
       {route === 'classes' && <ClassesScreen t={t} settings={s} onSettings={updateSettings} user={user} onBack={() => go('home')} onOpenLesson={(id) => openAssignment(id)} onOpenItem={openAssignItem} />}
-      {logOpen && <PracticeLogSheet lang={s.uiLang} progress={progress} onSave={(k, m, x, note) => void saveLog(k, m, x, note)} onClose={() => setLogOpen(false)} />}
+      {logOpen && <PracticeLogSheet lang={s.uiLang} progress={progress} onSave={(k, m, x, note, y) => void saveLog(k, m, x, note, y)} onClose={() => setLogOpen(false)} />}
       {bellOpen && <BellSheet inbox={inbox} lang={s.uiLang} onClose={() => setBellOpen(false)} onOpenAssignment={openAssignItem} onOpenClasses={() => go('classes')} />}
       {streakOpen && (
         <StreakSheet t={t} st={gems.streak} gems={gems.balance} today={localDay(new Date())} lang={s.uiLang} onBuy={buy} purchases={s.purchases ?? []} frame={s.avatarFrame} onBuyCosmetic={buyCosmetic} onFrame={(avatarFrame) => updateSettings({ avatarFrame })} onClose={() => setStreakOpen(false)} />

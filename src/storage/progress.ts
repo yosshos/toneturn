@@ -40,7 +40,7 @@ import { bookDrillTake, bookGameRun, bookResult } from './practice';
 import { isXpOnly } from '../engine/xpOnly';
 import { firstRecordOfDay, fourWeeksBonus, mergePaid, momentum, payBonuses, weekGoalBonus, type Bonus, type Momentum, type PaidBonus, type WeekGains } from '../engine/momentum';
 import type { TakeCounts } from '../engine/stretch';
-import { addDay, msByDay, weekStart, type PracticeLedger } from '../engine/practiceTime';
+import { addDay, measuredMsOn, weekStart, type PracticeLedger } from '../engine/practiceTime';
 import { itemStatus, STATUS_ORDER } from '../engine/drills/itemStatus';
 import { resultKind } from '../engine/resultKind';
 import { normCourse, testOf, testXpSessionId } from '../engine/sessionIds';
@@ -116,7 +116,7 @@ export interface Progress {
   /** Daily challenge: the first play of each local day (later plays are practice). */
   daily?: Record<string, DailyRecord>;
   /** Streak 2.0 / gems facts kept beyond the 100-result history (spec N). */
-  stats?: { days: string[]; goodSessions: number; xpByDay: Record<string, number> };
+  stats?: { days: string[]; goodSessions: number; xpByDay: Record<string, number>; /** Owner 2026-12-01: self-reported (practice-log) days, kept apart: they count for the streak only within the cap (`capSelfDays`). */ selfDays?: string[] };
   /** Path lessons opened by "Find my level" (everything below the player's level, per skill). */
   placementUnlocks?: string[];
   /** "True or false?": best solo score per level (spec O). */
@@ -1077,7 +1077,8 @@ export function mergeSyncedPure(reRead: Progress, out: { rows: readonly LessonRe
   const days = [...new Set([...(m.stats?.days ?? []), ...(reRead.stats?.days ?? [])])].sort().slice(-800);
   const xpByDay: Record<string, number> = { ...(m.stats?.xpByDay ?? {}) };
   for (const [d, x] of Object.entries(reRead.stats?.xpByDay ?? {})) xpByDay[d] = Math.max(xpByDay[d] ?? 0, x);
-  const stats = m.stats || reRead.stats ? { days, xpByDay, goodSessions: Math.max(m.stats?.goodSessions ?? 0, reRead.stats?.goodSessions ?? 0) } : undefined;
+  const selfDays = [...new Set([...(m.stats?.selfDays ?? []), ...(reRead.stats?.selfDays ?? [])])].sort().slice(-800);
+  const stats = m.stats || reRead.stats ? { days, xpByDay, goodSessions: Math.max(m.stats?.goodSessions ?? 0, reRead.stats?.goodSessions ?? 0), ...(selfDays.length ? { selfDays } : {}) } : undefined;
   const snapshots = (reRead.snapshots?.length ?? 0) > (m.snapshots?.length ?? 0) ? reRead.snapshots : m.snapshots;
   const next: Progress = {
     ...m,
@@ -1219,9 +1220,11 @@ export class ProgressStore {
       const kept = keep(reRead);
       const rows = reRead.history.filter((r) => r.completedAt >= cutoff);
       const rebuilt = rows.reduce((p, r) => applyResult(p, r.xpCounted ? { ...r, xpCounted: false } : r, new Date(r.completedAt)), emptyProgress());
-      const rowDays = rows.filter(countsForStreak).map((r) => localDay(new Date(r.completedAt)));
+      const rowDays = rows.filter((r) => streakKindOf(r) === 'measured').map((r) => localDay(new Date(r.completedAt)));
+      const rowSelf = rows.filter((r) => streakKindOf(r) === 'self').map((r) => localDay(new Date(r.completedAt)));
       const days = [...new Set([...(kept.stats?.days ?? []), ...rowDays])].sort().slice(-800);
-      const next: Progress = { ...rebuilt, drillItems: {}, streak: kept.streak, stats: { days, goodSessions: rebuilt.stats?.goodSessions ?? 0, xpByDay: rebuilt.stats?.xpByDay ?? {} } };
+      const selfDays = [...new Set([...(kept.stats?.selfDays ?? []), ...rowSelf])].sort().slice(-800);
+      const next: Progress = { ...rebuilt, drillItems: {}, streak: kept.streak, stats: { days, goodSessions: rebuilt.stats?.goodSessions ?? 0, xpByDay: rebuilt.stats?.xpByDay ?? {}, ...(selfDays.length ? { selfDays } : {}) } };
       await this.kv.set('progress', next);
       return next;
     });
@@ -1756,7 +1759,6 @@ export interface WeekPractice {
 /** The last `n` weeks of practice (oldest first, the week of `today` last). Pure. */
 export function practiceWeeks(p: Progress, ledger: PracticeLedger, today: string, n: number): WeekPractice[] {
   const days = practiceDays(p);
-  const byDay = msByDay(ledger);
   const w0 = weekStart(today);
   return Array.from({ length: n }, (_, i) => {
     const week = addDay(w0, -7 * (n - 1 - i));
@@ -1766,7 +1768,8 @@ export function practiceWeeks(p: Progress, ledger: PracticeLedger, today: string
       const day = addDay(week, k);
       if (day > today) break;
       if (days.has(day)) d++;
-      ms += byDay[day] ?? 0;
+      // owner 2026-12-01: the minutes goal counts measured in-app time only (no self-reported, tool or test minutes)
+      ms += measuredMsOn(ledger, day);
     }
     return { week, days: d, ms };
   });
@@ -1839,20 +1842,49 @@ export function addSessionStats(stats: Progress['stats'], r: LessonResult): NonN
   const s = stats ?? { days: [], goodSessions: 0, xpByDay: {} };
   const good = r.lessonId !== 'weekly-puzzle' && !xpOnly(r.lessonId) && r.total > 0 && r.firstTry / r.total >= 0.8;
   // TV §4.2: the same row rule as streakDays (no reward, test or self rows; a piece-coach `log:piece` row counts)
-  const counts = countsForStreak(r);
+  const sk = streakKindOf(r);
   const xpByDay = { ...s.xpByDay, [day]: (s.xpByDay[day] ?? 0) + (r.xpCounted ? 0 : r.xp) };
   const keys = Object.keys(xpByDay).sort();
   if (keys.length > 800) for (const k of keys.slice(0, keys.length - 800)) delete xpByDay[k];
-  return { days: s.days.includes(day) || !counts ? s.days : [...s.days, day].slice(-800), goodSessions: s.goodSessions + (good ? 1 : 0), xpByDay };
+  const days = s.days.includes(day) || sk !== 'measured' ? s.days : [...s.days, day].slice(-800);
+  const self = s.selfDays ?? [];
+  const selfDays = sk === 'self' && !self.includes(day) ? [...self, day].slice(-800) : s.selfDays;
+  return { days, goodSessions: s.goodSessions + (good ? 1 : 0), xpByDay, ...(selfDays ? { selfDays } : {}) };
 }
 
 /** Days counted early by markPracticeDay (five answers in) in this run: the first finished session still celebrates them. */
 export const provisionalDays = new Set<string>();
 
-/** TV §4.2: does a row's day count for the client streak? Every row but `reward` (owner 2026-12-01: a level test and a
- *  practice-log entry keep the streak, as in Insight Timer; neither pays practice XP, measured minutes or a practice day). */
+/** Owner 2026-12-01: how a row's day counts for the streak. `reward` never; `self` (a practice-log entry) only within
+ *  the cap (`capSelfDays`); every other row, the level test included, fully. */
+export function streakKindOf(r: Pick<LessonResult, 'sessionId' | 'lessonId'>): 'none' | 'self' | 'measured' {
+  const k = resultKind(r.sessionId, r.lessonId);
+  return k === 'reward' ? 'none' : k === 'self' ? 'self' : 'measured';
+}
+
+/** TV §4.2: does a row's day count for the client streak at all (a `self` row: within the cap)? */
 export function countsForStreak(r: Pick<LessonResult, 'sessionId' | 'lessonId'>): boolean {
-  return resultKind(r.sessionId, r.lessonId) !== 'reward';
+  return streakKindOf(r) !== 'none';
+}
+
+/** Owner 2026-12-01: self-reported days per rolling 7 days that may keep the streak. */
+export const SELF_DAYS_PER_WEEK = 2;
+
+/** Owner 2026-12-01: the self-reported days that count. A self day counts when the 7 days ending on it hold at least
+ *  one measured day and fewer than SELF_DAYS_PER_WEEK already-counted self days. Causal: a later day never removes an
+ *  earlier one. A day that is also a measured day is not a self day. */
+export function capSelfDays(measured: ReadonlySet<string>, self: Iterable<string>): string[] {
+  const out: string[] = [];
+  const back = (d: string, n: number) => new Date(Date.parse(`${d}T00:00:00Z`) - n * 86400000).toISOString().slice(0, 10);
+  for (const d of [...new Set(self)].filter((x) => !measured.has(x)).sort()) {
+    const from = back(d, 6);
+    let hasMeasured = false;
+    for (let i = 0; i <= 6 && !hasMeasured; i++) hasMeasured = measured.has(back(d, i));
+    if (!hasMeasured) continue;
+    if (out.filter((x) => x >= from).length >= SELF_DAYS_PER_WEEK) continue;
+    out.push(d);
+  }
+  return out;
 }
 
 /** BADGES D18: the fixed level-test award. */
@@ -1879,9 +1911,15 @@ export function testXpRow(p: Progress, r: LessonResult): LessonResult | null {
  * only. Distinct from the teacher's practice day. */
 export function streakDays(p: Progress): Set<string> {
   const out = new Set<string>(p.stats?.days ?? []);
-  for (const h of p.history) if (countsForStreak(h)) out.add(localDay(new Date(h.completedAt)));
+  const self = new Set<string>(p.stats?.selfDays ?? []);
+  for (const h of p.history) {
+    const k = streakKindOf(h);
+    if (k === 'measured') out.add(localDay(new Date(h.completedAt)));
+    else if (k === 'self') self.add(localDay(new Date(h.completedAt)));
+  }
   for (const d of Object.keys(p.daily ?? {})) out.add(d);
   for (const e of p.ratingEvents ?? []) if (e.id.startsWith('g:')) out.add(localDay(new Date(e.at)));
+  for (const d of capSelfDays(out, self)) out.add(d);
   return out;
 }
 /** @deprecated the old name of streakDays (kept for existing readers; same days). */
