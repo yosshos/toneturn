@@ -1,0 +1,80 @@
+// The classical piano library (RESEARCH-CLASSICAL-PIECES-2026-12-01, owner 2026-12-01): every item's metadata and
+// rights record (engine/library/schema.ts), where its notes come from, and the loader. It is seeded with the nine
+// excerpts already engraved in content/classicalPD.ts; new pieces arrive as checked MusicXML files in
+// src/content/library/ (scripts/library-check.ts runs the import pipeline on them) once the owner approves the sources.
+//
+// Publication years: `published` is the earliest year we can stand behind — the first edition where it is well known,
+// otherwise the dated public-domain edition the notes were checked against (`publishedBasis` says which). Either way
+// it is the year the US rule is checked on.
+
+import { admit, type LibraryItem, type LibraryMeta } from '../engine/library/schema';
+import type { Piece } from '../engine/piece/score';
+import { parseMusicXml } from '../engine/piece/score';
+import { pdPiece, pdToPiece, PD_PIECES } from './classicalPD';
+
+const pd = (id: string) => {
+  const p = pdPiece(id);
+  if (!p) throw new Error(`classicalLibrary: no seed excerpt ${id}`);
+  return p;
+};
+/** A seed excerpt's record: names, dates, source and tempo from classicalPD.ts, the rest given here. */
+function seed(id: string, m: Omit<LibraryMeta, 'id' | 'instrument' | 'composer' | 'title' | 'catalogue' | 'composerBorn' | 'composerDied' | 'sourceUrl' | 'sourceEdition' | 'licence' | 'excerpt' | 'tempo' | 'notes' | 'style'>): LibraryMeta {
+  const p = pd(id);
+  return {
+    id,
+    instrument: 'piano',
+    composer: p.composer,
+    title: p.title,
+    catalogue: p.work,
+    composerBorn: p.born,
+    composerDied: p.died,
+    sourceUrl: p.source.url,
+    sourceEdition: `${p.source.edition}; ${p.source.checked}`,
+    // our own engraving, checked against a Mutopia file marked "Public Domain"
+    licence: p.source.licence,
+    excerpt: p.excerpt,
+    tempo: Math.round(p.tempo * (4 / p.unit)),
+    style: 'classical',
+    notes: { kind: 'pd', id },
+    ...m,
+  };
+}
+
+export const LIBRARY_META: LibraryMeta[] = [
+  seed('ode-to-joy', { type: 'piece', composerKey: 'Beethoven', level: 1, published: 1826, publishedBasis: 'Symphony No. 9, first edition (Schott, 1826)', technique: ['five-finger', 'legato'], essential: false, qa: 'checked', timing: 'strict', period: 'classical' }),
+  seed('minuet-g', { type: 'piece', composerKey: 'Petzold', level: 1, published: 1899, publishedBasis: 'Bach-Gesellschaft edition (1851–1899): the latest possible year', technique: ['independence', 'five-finger', 'legato'], essential: true, qa: 'checked', timing: 'strict', period: 'baroque' }),
+  seed('la-candeur', { type: 'etude', composerKey: 'Burgmüller', level: 2, published: 1900, publishedBasis: 'Collection Litolff edition (19th century): the latest possible year', technique: ['broken-chords', 'legato', 'voicing'], family: 'arpeggios', essential: true, qa: 'checked', timing: 'flexible', period: 'romantic' }),
+  seed('clementi-36-1', { type: 'piece', composerKey: 'Clementi', level: 3, published: 1893, publishedBasis: 'Sonatina Album, G. Schirmer (1893)', technique: ['scales', 'alberti', 'staccato'], essential: true, qa: 'checked', timing: 'strict', period: 'classical' }),
+  seed('fur-elise', { type: 'piece', composerKey: 'Beethoven', level: 4, published: 1867, publishedBasis: 'first edition (Nohl, 1867); notes checked against Breitkopf & Härtel (1888)', technique: ['broken-chords', 'legato'], essential: true, qa: 'checked', timing: 'strict', period: 'classical' }),
+  seed('prelude-c', { type: 'piece', composerKey: 'Bach', level: 5, published: 1801, publishedBasis: 'Well-Tempered Clavier I, first editions (1801)', technique: ['broken-chords', 'held-notes', 'legato'], essential: true, qa: 'checked', timing: 'strict', period: 'baroque' }),
+  seed('invention-8', { type: 'piece', composerKey: 'Bach', level: 6, published: 1899, publishedBasis: 'Bach-Gesellschaft edition (1851–1899): the latest possible year', technique: ['counterpoint', 'independence', 'staccato'], essential: true, qa: 'checked', timing: 'strict', period: 'baroque' }),
+  seed('invention-13', { type: 'piece', composerKey: 'Bach', level: 7, published: 1899, publishedBasis: 'Bach-Gesellschaft edition (1851–1899): the latest possible year', technique: ['counterpoint', 'broken-chords'], essential: false, qa: 'checked', timing: 'strict', period: 'baroque' }),
+  seed('prelude-c-minor', { type: 'piece', composerKey: 'Bach', level: 8, published: 1866, publishedBasis: 'Breitkopf & Härtel (1866)', technique: ['velocity', 'broken-chords', 'independence'], essential: false, qa: 'checked', timing: 'strict', period: 'baroque' }),
+];
+
+/** The library as shown: only items with a valid rights record and schema (the guard test fails on any other). */
+export const LIBRARY: LibraryItem[] = admit(LIBRARY_META);
+export const libraryItem = (id: string): LibraryItem | undefined => LIBRARY.find((x) => x.id === id);
+/** The études (Drills → Technique, by family). */
+export const etudesFor = (family: string): LibraryItem[] => LIBRARY.filter((x) => x.type === 'etude' && x.etudeFamily === family);
+/** The id a library piece is stored under on the device (the piece coach's StoredPiece.id). */
+export const libraryPieceId = (id: string) => `lib:${id}`;
+export const libraryIdOf = (storedId: string): string | null => (storedId.startsWith('lib:') ? storedId.slice(4) : null);
+
+// Library score files (MusicXML), bundled lazily: src/content/library/<file>.musicxml
+const SCORES = import.meta.glob('./library/*.musicxml', { query: '?raw', import: 'default' }) as Record<string, () => Promise<string>>;
+
+/** An item's notes as the piece coach's model. */
+export async function loadLibraryPiece(item: LibraryItem, lang: 'en' | 'he' = 'en'): Promise<Piece> {
+  if (item.notes.kind === 'pd') {
+    const p = pdToPiece(pd(item.notes.id), lang);
+    return { ...p, ...(item.tempo ? { tempo: item.tempo } : {}) };
+  }
+  const load = SCORES[`./library/${item.notes.file}`];
+  if (!load) throw new Error(`library score ${item.notes.file} is missing`);
+  const piece = parseMusicXml(await load());
+  return { ...piece, title: item.title[lang], composer: item.composer[lang], ...(item.tempo ? { tempo: item.tempo } : {}) };
+}
+
+/** Seeds cover the engraved excerpts exactly (a new excerpt in classicalPD.ts needs its record here). */
+export const SEEDED = PD_PIECES.map((p) => p.id);

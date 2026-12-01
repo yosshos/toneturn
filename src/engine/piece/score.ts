@@ -32,6 +32,8 @@ export interface PieceNote {
   sub?: 'sf' | 'fp';
   /** MEASUREMENT-AUDIT G13: under una corda (until tre corde). */
   uc?: boolean;
+  /** Written fingering (1–5; MusicXML <fingering>): a printed hint, never graded (fingering cannot be measured on MIDI). */
+  finger?: number;
 }
 
 export interface PieceBar {
@@ -62,9 +64,14 @@ export interface Piece {
   ornaments?: import('../ornaments').Ornament[];
   /** Pitch classes the score writes as sharps (G♯ in A minor), not flats. */
   sharps?: number[];
+  /** Written sustain pedal (MusicXML <pedal>): down … up spans in quarter beats (performance order); a "change" ends one
+   *  span and starts the next at the same beat. Graded on MIDI in the music layer (piece/toDrill.ts). */
+  pedal?: { start: number; end: number }[];
 }
 
 const STEP: Record<string, number> = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
+/** A pitch's octave (0 is a real octave: A0, B0 on the piano; missing → 4). */
+const octaveOf = (o: string | undefined) => (o !== undefined && o.trim() !== '' && Number.isFinite(Number(o)) ? Number(o) : 4);
 
 // ---------------------------------------------------------------- MusicXML
 
@@ -86,6 +93,7 @@ interface RawNote {
   graces?: import('../drills/types').Grace[];
   sub?: 'sf' | 'fp';
   uc?: boolean;
+  finger?: number;
 }
 interface RawBar {
   number: string;
@@ -99,6 +107,8 @@ interface RawBar {
   boundary: boolean;
   tempo?: number;
   fifths?: number;
+  /** Sustain-pedal marks in the bar (quarter beats from its start). */
+  pedal?: { at: number; type: 'start' | 'stop' | 'change' }[];
 }
 
 export function parseMusicXml(src: string): Piece {
@@ -184,6 +194,12 @@ function readPart(part: XNode): RawBar[] {
           if (!v && !st) hair.clear();
         }
         if (find(el, 'rehearsal')) bar.boundary = true;
+        // the sustain pedal (Ped. … *): a direction's <offset> moves it inside the bar
+        const ped = find(el, 'pedal');
+        if (ped && (ped.attrs.type === 'start' || ped.attrs.type === 'stop' || ped.attrs.type === 'change')) {
+          const off = Number(txt(el, 'offset') ?? 0) / divisions || 0;
+          (bar.pedal ??= []).push({ at: Math.max(0, pos + off), type: ped.attrs.type });
+        }
       } else if (el.name === 'sound' && el.attrs.tempo) bar.tempo = Number(el.attrs.tempo);
       else if (el.name === 'barline') {
         const rep = kid(el, 'repeat');
@@ -207,7 +223,7 @@ function readPart(part: XNode): RawBar[] {
           const gp = kid(el, 'pitch');
           const st = Number(txt(el, 'staff')) || 1;
           if (gp && !kid(el, 'chord')) {
-            const gm = 12 * ((Number(txt(gp, 'octave')) || 4) + 1) + (STEP[txt(gp, 'step') ?? 'C'] ?? 0) + (Number(txt(gp, 'alter')) || 0);
+            const gm = 12 * (octaveOf(txt(gp, 'octave')) + 1) + (STEP[txt(gp, 'step') ?? 'C'] ?? 0) + (Number(txt(gp, 'alter')) || 0);
             pendingGrace.set(st, [...(pendingGrace.get(st) ?? []), { pitch: Math.round(gm), ...(grace.attrs.slash === 'yes' ? { slash: true } : {}) }]);
           }
           continue;
@@ -220,7 +236,7 @@ function readPart(part: XNode): RawBar[] {
         maxPos = Math.max(maxPos, pos);
         const p = kid(el, 'pitch');
         if (!p || kid(el, 'rest')) continue;
-        const midi = 12 * ((Number(txt(p, 'octave')) || 4) + 1) + (STEP[txt(p, 'step') ?? 'C'] ?? 0) + (Number(txt(p, 'alter')) || 0);
+        const midi = 12 * (octaveOf(txt(p, 'octave')) + 1) + (STEP[txt(p, 'step') ?? 'C'] ?? 0) + (Number(txt(p, 'alter')) || 0);
         const ties = kids(el, 'tie');
         const notations = kid(el, 'notations');
         const art = kid(notations, 'articulations');
@@ -228,6 +244,7 @@ function readPart(part: XNode): RawBar[] {
         const gs = chord ? undefined : pendingGrace.get(staff);
         if (gs) pendingGrace.delete(staff);
         const vo = txt(el, 'voice');
+        const fg = Number(txt(kid(notations, 'technical'), 'fingering'));
         // slurs: a note between a slur's start and its stop (both included) belongs to it
         let slurOf: number | undefined;
         for (const sl of kids(notations, 'slur')) {
@@ -261,6 +278,7 @@ function readPart(part: XNode): RawBar[] {
           ...(kid(art, 'staccato') || kid(art, 'staccatissimo') ? { staccato: true } : {}),
           ...(kid(art, 'accent') || kid(art, 'strong-accent') ? { accent: true } : {}),
           ...(dyn ? { dyn } : {}),
+          ...(fg >= 1 && fg <= 5 ? { finger: fg } : {}),
         });
       }
     }
@@ -317,6 +335,8 @@ function expand(raw: RawBar[], title: string, composer?: string): Piece {
   const notes: PieceNote[] = [];
   let t = 0;
   const open = new Map<string, PieceNote>(); // tied notes: "midi:hand"
+  const pedal: { start: number; end: number }[] = [];
+  let pedDown: number | null = null;
   // Two voices on a staff (0.99): its first voice number is voice 1 (stems up), any other voice 2 (stems down).
   const voiceIds: Record<PieceHand, string[]> = { R: [], L: [] };
   for (const rb of raw)
@@ -339,17 +359,26 @@ function expand(raw: RawBar[], title: string, composer?: string): Piece {
         continue;
       }
       const vv = voiceOf(hand, n.voice);
-      const pn: PieceNote = { midi: n.midi, start: t + n.at, dur: n.dur, bar: k, hand, ...(n.sub ? { sub: n.sub } : {}), ...(n.uc ? { uc: true } : {}), ...(n.hair ? { hair: n.hair } : {}), ...(n.slur !== undefined ? { slur: n.slur } : {}), ...(n.staccato ? { staccato: true } : {}), ...(n.accent ? { accent: true } : {}), ...(n.dyn ? { dyn: n.dyn } : {}), ...(n.graces ? { graces: n.graces } : {}), ...(vv ? { voice: vv } : {}) };
+      const pn: PieceNote = { midi: n.midi, start: t + n.at, dur: n.dur, bar: k, hand, ...(n.finger ? { finger: n.finger } : {}), ...(n.sub ? { sub: n.sub } : {}), ...(n.uc ? { uc: true } : {}), ...(n.hair ? { hair: n.hair } : {}), ...(n.slur !== undefined ? { slur: n.slur } : {}), ...(n.staccato ? { staccato: true } : {}), ...(n.accent ? { accent: true } : {}), ...(n.dyn ? { dyn: n.dyn } : {}), ...(n.graces ? { graces: n.graces } : {}), ...(vv ? { voice: vv } : {}) };
       notes.push(pn);
       if (n.tieStart) open.set(key, pn);
       else open.delete(key);
+    }
+    for (const pm of rb.pedal ?? []) {
+      const at = t + pm.at;
+      if (pm.type !== 'start' && pedDown !== null) {
+        if (at > pedDown) pedal.push({ start: pedDown, end: at });
+        pedDown = null;
+      }
+      if (pm.type !== 'stop') pedDown = at;
     }
     t += rb.beats;
   });
   // One staff only: split by pitch around middle C so "hands" still mean something.
   if (!notes.some((n) => n.hand === 'L')) for (const n of notes) n.hand = n.midi < 60 && notes.some((m) => m.midi >= 60) ? 'L' : 'R';
   notes.sort((a, b) => a.start - b.start || a.midi - b.midi);
-  return { title, ...(composer ? { composer } : {}), bars, notes, tempo: raw.find((b) => b.tempo)?.tempo, fifths: raw[0].fifths ?? 0, source: 'musicxml' };
+  if (pedDown !== null && t > pedDown) pedal.push({ start: pedDown, end: t });
+  return { title, ...(composer ? { composer } : {}), bars, notes, tempo: raw.find((b) => b.tempo)?.tempo, fifths: raw[0].fifths ?? 0, source: 'musicxml', ...(pedal.length ? { pedal } : {}) };
 }
 
 // ---------------------------------------------------------------- Standard MIDI File

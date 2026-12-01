@@ -11,8 +11,15 @@ import type { RepResult } from './coach';
 
 const FIFTHS_KEY = ['Cb', 'Gb', 'Db', 'Ab', 'Eb', 'Bb', 'F', 'C', 'G', 'D', 'A', 'E', 'B', 'F#', 'C#'];
 
-export function chunkDrill(p: Piece, pieceId: string, from: number, to: number, bpm: number): Drill {
-  const ns = notesIn(p, from, to);
+export interface ChunkDrillOpts {
+  /** One hand only (hands separate, the staged flow's stage 2). */
+  hand?: 'R' | 'L';
+  /** A piece marked flexible (rubato.ts): the click fades out after the count-in, the timing is judged on the player's own tempo. */
+  flexible?: boolean;
+}
+
+export function chunkDrill(p: Piece, pieceId: string, from: number, to: number, bpm: number, o: ChunkDrillOpts = {}): Drill {
+  const ns = notesIn(p, from, to).filter((n) => !o.hand || n.hand === o.hand);
   // Notes sharing an onset in one hand form a chord.
   const groups = new Map<string, number>();
   let gid = 0;
@@ -28,15 +35,20 @@ export function chunkDrill(p: Piece, pieceId: string, from: number, to: number, 
   const sig = p.bars[from]?.sig ?? [4, 4];
   const meter = Math.max(1, Math.round((sig[0] * 4) / sig[1]));
   const both = notes.some((n) => n.hand === 'R') && notes.some((n) => n.hand === 'L');
+  // the written sustain pedal of the range (pieces with <pedal> marks): its changes are graded on MIDI (CC64)
+  const t0 = p.bars[from]?.start ?? 0;
+  const len = beatsIn(p, from, to);
+  const changes = (p.pedal ?? []).map((x) => x.start - t0).filter((b) => b >= -1e-6 && b < len - 1e-6);
   return {
-    spec: { family: 'custom', kind: `piece:${pieceId}:${from}-${to}`, key: 0, hands: both ? 'RL' : notes.some((n) => n.hand === 'L') ? 'L' : 'R' },
-    itemId: `piece:${pieceId}:${from}-${to}`,
+    spec: { family: 'custom', kind: `piece:${pieceId}:${from}-${to}${o.hand ? `:${o.hand}` : ''}`, key: 0, hands: both ? 'RL' : notes.some((n) => n.hand === 'L') ? 'L' : 'R' },
+    itemId: `piece:${pieceId}:${from}-${to}${o.hand ? `:${o.hand}` : ''}`,
     title: { en: `${p.title} · ${barLabel(p, from, to)}`, he: `${p.title} · ${barLabel(p, from, to, 'he')}` },
     notes,
     beats: beatsIn(p, from, to),
     meter,
     keySig: FIFTHS_KEY[Math.max(0, Math.min(14, p.fifths + 7))],
-    goal: { evenness: false, hands: both, marks: true, lengths: true },
+    goal: { evenness: false, hands: both, marks: true, lengths: true, ...(changes.length && !o.hand ? { pedal: { style: 'legato' as const, changes } } : {}) },
+    ...(o.flexible ? { click: 'fade' as const } : {}),
     startBpm: bpm,
     barBase: Number(p.bars[from]?.number) || from + 1,
   };
