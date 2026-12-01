@@ -22,9 +22,15 @@
     <meta property="og:image:alt" content="The 7th Sense — Hear. Understand. Perform." />
     <meta name="twitter:card" content="summary_large_image" />
     <title>The 7th Sense</title>
+    <!-- First paint (zoom-out D/E): a calm boot mark inside #root while the app's script loads; React replaces it on
+         its first render. Static on purpose: no animation competes with the script for the main thread. -->
+    <style>
+      .boot-shell { position: fixed; inset: 0; display: grid; place-items: center; pointer-events: none; }
+      .boot-shell img { width: 72px; height: 72px; border-radius: 18px; }
+    </style>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root"><div class="boot-shell" aria-hidden="true"><img src="/icon.svg" alt="" width="72" height="72" /></div></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

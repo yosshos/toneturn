@@ -1,0 +1,51 @@
+/* The screen skeleton (zoom-out D/E): shown by ScreenBoundary's <Suspense> while a code-split screen's chunk loads.
+   Calm Paper sheets in the theme's own card / line tones, no spinner. It stays invisible for the first 220 ms, so a
+   chunk that is already cached (prefetch, service worker) never flashes it; only a slow load shows the sheets. */
+.screen-skel {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 20px 16px;
+  display: grid;
+  gap: 14px;
+  opacity: 0;
+  animation: screen-skel-in 1ms linear 220ms forwards;
+}
+.screen-skel-title {
+  height: 28px;
+  width: 46%;
+  border-radius: 10px;
+  background: var(--line, #ebe4f5);
+}
+.screen-skel-card {
+  height: 96px;
+  border-radius: var(--radius, 20px);
+  background: var(--card, #ffffff);
+  border: 1px solid var(--line, #ebe4f5);
+  box-shadow: var(--shadow-s, none);
+}
+.screen-skel-card.tall {
+  height: 168px;
+}
+@keyframes screen-skel-in {
+  to {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .screen-skel {
+    animation: screen-skel-fade 260ms ease-out 220ms forwards;
+  }
+  .screen-skel-card {
+    animation: screen-skel-breathe 1.8s ease-in-out 600ms infinite;
+  }
+}
+@keyframes screen-skel-fade {
+  to {
+    opacity: 1;
+  }
+}
+@keyframes screen-skel-breathe {
+  50% {
+    opacity: 0.6;
+  }
+}

@@ -40,7 +40,8 @@ async function fakeBackend(): Promise<RoomBackend> {
   return fakeServer.client('me');
 }
 
-export const PENDING_ONLINE_KEY = 'toneturn.pendingOnline';
+import { PENDING_ONLINE_KEY } from './onlineKeys';
+export { PENDING_ONLINE_KEY };
 
 const fmt = (s: string, v: Record<string, string | number>) => s.replace(/\{(\w+)\}/g, (_, k) => String(v[k] ?? ''));
 

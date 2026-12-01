@@ -38,7 +38,10 @@ import './practice.css';
 import './guitar.css';
 // SPEC-STYLE-FOCUS: the style chips, the "My styles" strip, the taster and preference cards.
 import './stylefocus.css';
+// Every screen's stylesheet, in the old cascade order, before App: the screens themselves load on demand.
+import './screen-styles';
 import { App } from './ui/App';
+import { prefetchLikelyScreens } from './ui/lazyScreens';
 import { BrandSplash } from './ui/brand/Splash';
 // The legal pages (privacy, terms, children's notice): one layer above the app, opened from any screen (Legal.tsx).
 import { LegalLayer } from './ui/Legal';
@@ -90,4 +93,6 @@ if (import.meta.env.DEV && location.hash.startsWith('#/dev/glyphs')) {
       <BrandSplash />
     </>,
   );
+  // code split (zoom-out D/E): once Today is up and idle, warm the screens a first tap most likely opens
+  prefetchLikelyScreens();
 }
