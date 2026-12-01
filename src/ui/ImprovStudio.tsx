@@ -181,7 +181,8 @@ export function ImprovStudioScreen({ settings, onBack, onOpenChart, onLickUsed, 
   const startedAt = useRef<number | null>(null);
   const [src, setSrc] = useState(initialChart ? 'piece:' : 'lv:4');
   const [lvPage, setLvPage] = useState<number | null>(openLevel?.n ?? null);
-  const [lv, setLv] = useState(IMPROV_LEVELS[3].n);
+  // PM §15.4 improv.level: the preselected level is today's gated level (improvLevelToday) when there is one
+  const [lv, setLv] = useState(todayLevel ?? IMPROV_LEVELS[3].n);
   const [rule, setRule] = useState(0);
   const [bpm, setBpm] = useState(96);
   const [running, setRunning] = useState(false);

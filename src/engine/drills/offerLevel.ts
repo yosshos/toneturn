@@ -131,9 +131,12 @@ export function classH(fams: FamilyDef[], fam: FamilyDef, level: LevelDef, learn
 const ctxH = (selector: 'drills.hub' | 'coach.start' | 'coach.next', course: OfferCtx['course'], day = ''): OfferCtx => ({ selector, mode: 'plan', course, day });
 const courseOf = (inst: HubInst): OfferCtx['course'] => (inst === 'piano' ? 'keys' : inst);
 
-/** The hub's offer learner for an instrument (the shared per-snapshot learner over the whole catalogue). */
+const FAMS = new Map<HubInst, FamilyDef[]>();
+/** The hub's offer learner for an instrument (the shared per-snapshot learner over the whole catalogue; one catalogue
+ *  array per instrument, so the per-snapshot cache hits). */
 export function hubLearner(inst: HubInst, items: Record<string, ItemState>): { fams: FamilyDef[]; learner: OfferLearner } {
-  const fams = families(inst);
+  let fams = FAMS.get(inst);
+  if (!fams) FAMS.set(inst, (fams = families(inst)));
   return { fams, learner: keyLearner(fams, inst === 'piano' || inst === 'guitar' || inst === 'bass' ? inst : 'drums', items) };
 }
 
@@ -141,15 +144,27 @@ export function hubLearner(inst: HubInst, items: Record<string, ItemState>): { f
  * `drills.hub` (§15.4, C23): today's current level (catalogue order from `drillStart`, the per-row "done"), then class H.
  * Today's all-done fallback (the last level) stays.
  */
+const HUB_MEMO = new WeakMap<object, Map<string, ClassHPick>>();
 export function hubLevel(fam: FamilyDef, items: Record<string, ItemState>, order: Order, start: number | undefined, inst: HubInst): ClassHPick {
+  // per item snapshot (M4 shape): the hub cards re-render often on one snapshot; a take makes a new snapshot
+  let memo = HUB_MEMO.get(items);
+  if (!memo) HUB_MEMO.set(items, (memo = new Map()));
+  const mk = `${inst}|${fam.id}|${fam.levels.length}|${String(order)}|${start ?? ''}`;
+  const hit = memo.get(mk);
+  if (hit && (hit.fam.id !== fam.id || hit.fam === fam || hit.fam.levels.length === fam.levels.length)) return hit.fam.id === fam.id ? { ...hit, fam } : hit;
   const { fams, learner } = hubLearner(inst, items);
   const ctx = ctxH('drills.hub', courseOf(inst));
+  let p: ClassHPick;
   // families without an explicit edge keep exactly today's level (and its cost)
-  if (!fam.levels.some((l) => hasEdgesInto(`tech:${l.id}`))) return { fam, level: currentLevel(fam, items, order, start) };
-  const from = Math.max(1, start ?? 1);
-  const cur = fam.levels.find((l) => l.level >= from && !hubDone(fam, l, items, order, learner, ctx)) ?? fam.levels[fam.levels.length - 1];
-  const p = classH(fams, fam, cur, learner, ctx);
-  return p.fam.id === fam.id ? { ...p, fam } : p;
+  if (!fam.levels.some((l) => hasEdgesInto(`tech:${l.id}`))) p = { fam, level: currentLevel(fam, items, order, start) };
+  else {
+    const from = Math.max(1, start ?? 1);
+    const cur = fam.levels.find((l) => l.level >= from && !hubDone(fam, l, items, order, learner, ctx)) ?? fam.levels[fam.levels.length - 1];
+    const h = classH(fams, fam, cur, learner, ctx);
+    p = h.fam.id === fam.id ? { ...h, fam } : h;
+  }
+  memo.set(mk, p);
+  return p;
 }
 
 /** The hub card's / family page's level of a family: the class H pick when it stays in the family, else today's level
@@ -189,4 +204,52 @@ export function inKeyDrills(fam: FamilyDef, items: Record<string, ItemState>, or
   const { learner } = hubLearner(inst, items);
   const ctx: OfferCtx = { selector: 'drills.inKey', mode: 'plan', course: courseOf(inst), day: '' };
   return skillDrillsInKey(fam, items, order, key, start, (l) => gateLevel(fam.id, l, learner, ctx, key));
+}
+
+/**
+ * A library lick through the gate (Q-OG-5, owner 2026-12-01): the interim LICK_TIER (the library level) under the
+ * ceiling (today's tier, when the caller has one; Repertoire, C10) and the lick-step edges (the blues scale before the
+ * blues licks); the player's own captured licks are exempt from the ceiling (their own choice), not from the edges.
+ */
+export function lickOffered(l: { id: string; level?: number; own?: boolean }, key: number | undefined, inst: HubInst, items: Record<string, ItemState>, selector: string, tier?: number, mode: OfferCtx['mode'] = 'plan'): boolean {
+  const { learner: base } = hubLearner(inst, items);
+  const learner: OfferLearner = tier === undefined ? base : { ...base, tierOf: (it) => (it.kind === 'lick' ? Math.max(0, it.level ?? 1) : 0), areaOf: (it) => (it.kind === 'lick' ? 'repertoire' : ''), areas: { repertoire: { level: null, placed: null, ceiling: tier } } };
+  return canOffer({ kind: 'lick', id: l.id, ...(key !== undefined ? { key } : {}), ...(l.level !== undefined ? { level: l.level } : {}), ...(l.own ? { own: true } : {}) }, learner, { selector, mode, course: courseOf(inst), day: '', ...(mode === 'retained' ? { e4: 'entered' as const } : {}) }).ok;
+}
+
+/** A class D selector's level (a dose, a check): offered at all (some spec allowed) through the gate. */
+export function levelOffered(fam: string, level: LevelDef, selector: string, items: Record<string, ItemState>, key?: number): boolean {
+  const inst = instOfFamily(fam);
+  const { learner } = hubLearner(inst, items);
+  return !!gateLevel(fam, level, learner, { selector, mode: 'plan', course: courseOf(inst), day: '' }, key);
+}
+
+/** `improv.level` (§15.4): an improvisation level through the gate (the blues level after the blues scale, Q-OG-4c). */
+export function improvOffered(levelId: string, inst: HubInst, items: Record<string, ItemState>, selector = 'improv.level'): boolean {
+  return canOffer({ kind: 'improv', levelId }, hubLearner(inst, items).learner, { selector, mode: 'plan', course: courseOf(inst), day: '' }).ok;
+}
+
+/** The instrument of a family id (the catalogue prefixes). */
+export const instOfFamily = (fam: string): HubInst => (fam.startsWith('g-') ? 'guitar' : fam.startsWith('b-') ? 'bass' : fam.startsWith('d-') ? 'drums' : 'piano');
+
+/**
+ * The drills a selector may offer (PM §15.2, class H / D): each catalogue drill judged as its own spec, on its own row, in
+ * its own key (`specVerdict` with the drill's key); the player's own drills and levels with no explicit edge pass at once.
+ * Keeps the input order (§15.2 (c)).
+ */
+export function gateDrills(ds: readonly Drill[], selector: string, inst: HubInst, items: Record<string, ItemState>, mode: OfferCtx['mode'] = 'plan'): Drill[] {
+  const { learner } = hubLearner(inst, items);
+  const ctx: OfferCtx = { selector, mode, course: courseOf(inst), day: '' };
+  const memo = new Map<string, boolean>();
+  return ds.filter((d) => {
+    const lv = levelOfDrill(d);
+    if (!lv || (!hasEdgesInto(`tech:${lv.id}`) && !stamping(learner))) return true;
+    const x = drillSpecOf(d);
+    if (!x) return true;
+    const key = ((d.spec.key % 12) + 12) % 12;
+    const k = `${x.level.id}|${x.k}|${key}`;
+    let ok = memo.get(k);
+    if (ok === undefined) memo.set(k, (ok = specVerdict(x.fam, x.level, x.k, learner, ctx, key).ok));
+    return ok;
+  });
 }

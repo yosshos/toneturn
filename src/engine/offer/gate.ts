@@ -86,6 +86,11 @@ export const setOfferStamps = (on: boolean): void => {
 /** Does this learner write stamps (its own flag, or the global dev switch)? */
 export const stamping = (l: { stamp?: boolean }): boolean => !!l.stamp || STAMPS;
 
+/** A learner with no items and no ceiling (selectors whose items carry no edge and no tier yet: games, sets). */
+export function plainLearner(course: CourseId): OfferLearner {
+  return { course, areas: {}, items: {}, ticked: new Set(), available: () => true, memo: new Map(), tierOf: () => 0, areaOf: () => '' };
+}
+
 /** The node of an item (§15.1). */
 export function nodeOf(item: OfferItem): NodeId {
   switch (item.kind) {
@@ -119,6 +124,31 @@ const levelNo = (item: OfferItem): number => {
   return m ? Number(m[1]) : 0;
 };
 
+const EDGES_MEMO = new Map<string, PrereqEdge[]>();
+function edgesOf(n: NodeId, c: ReturnType<typeof ctxOf>): PrereqEdge[] {
+  // the path's steps (ctx.steps) are caller data: never memoised
+  if (c.steps) return edgesInto(n, c);
+  const k = `${n}|${c.group ?? ''}|${c.option ?? ''}|${c.kind ?? ''}|${c.tag ?? ''}`;
+  let v = EDGES_MEMO.get(k);
+  if (!v) EDGES_MEMO.set(k, (v = edgesInto(n, c)));
+  return v;
+}
+const EDGE_ID = new WeakMap<PrereqEdge, number>();
+const MET = new WeakMap<object, Map<string, boolean>>();
+let edgeSeq = 0;
+function metIn(e: PrereqEdge, learner: OfferLearner, key: number | undefined): boolean {
+  let id = EDGE_ID.get(e);
+  if (id === undefined) EDGE_ID.set(e, (id = ++edgeSeq));
+  // per learner object (its catalogue and evidence rules), which lives for one item snapshot
+  let m = MET.get(learner);
+  if (!m) MET.set(learner, (m = new Map()));
+  const mk = `${id}|${key ?? ''}`;
+  const hit = m.get(mk);
+  if (hit !== undefined) return hit;
+  const v = edgeMet(e, learner, key);
+  m.set(mk, v);
+  return v;
+}
 /** C9: the longest chain of explicit edges back to a root (memoised per node and row; a cycle counts as a root). */
 const DEPTH = new Map<string, number>();
 function depthOf(n: NodeId, group: 'major' | 'minor' | undefined, seen: Set<string> = new Set()): number {
@@ -163,7 +193,9 @@ export function canOffer(item: OfferItem, learner: OfferLearner, ctx: OfferCtx):
   const beyond = tier > ceiling;
   const available = learner.available(node);
   const key = keyOf(item);
-  const unmet = edgesInto(node, ctxOf(item, learner)).filter((e) => !edgeMet(e, learner, key));
+  // perf (M4): the edges into a node are pure data (memoised per node and context), and an edge's verdict in a key is
+  // memoised per learner snapshot (the k-cadlib-* edge is shared by 26 levels × 24 cells of the matrix)
+  const unmet = edgesOf(node, ctxOf(item, learner)).filter((e) => !metIn(e, learner, key));
   const fam = item.kind === 'rung' || item.kind === 'level' ? item.fam : null;
   if (learner.chainOf && fam && familyOrderMode(fam) === 'default-chain') {
     const src = learner.chainOf(item);
@@ -187,7 +219,10 @@ export function canOffer(item: OfferItem, learner: OfferLearner, ctx: OfferCtx):
     exception = ctx.e4 === 'due-closed' ? 'retained-due' : ctx.e4 === 'q17' ? 'retained-q17' : 'retained';
   }
   if (stamping(learner)) learner.memo.set(`stamp|${ctx.selector}|${node}|${keyOf(item) ?? ''}|${(item as { option?: number }).option ?? ''}|${ctx.mode}`, ok);
-  return { ok, tier, ceiling, beyond, unmet, exception, rank: offerRank(item, learner) };
+  // the rank is a tie-break only (§15.2 (c)): computed when a selector reads it, never on the hot path
+  const v = { ok, tier, ceiling, beyond, unmet, exception } as OfferVerdict;
+  Object.defineProperty(v, 'rank', { get: () => offerRank(item, learner), enumerable: false });
+  return v;
 }
 
 const cmpRank = (a: OfferRank, b: OfferRank) => {

@@ -15,6 +15,7 @@ import { itemStatus } from './itemStatus';
 import { styleOfLevel, type StyleId } from '../styles';
 import { allocateSlots, drawStyle, seedOf, styleTier, tierShares, type StyleTier, type WeightedFocus } from '../styleFocus';
 import { styleRungTier } from './keyIndex';
+import { levelOffered } from './offerLevel';
 
 export interface DrumStylePick {
   level: LevelDef;
@@ -45,7 +46,8 @@ function candidates(fams: FamilyDef[], items: Record<string, ItemState>, tier: n
   for (const f of fams)
     for (const l of f.levels) {
       const style = styleOfLevel(l, f);
-      if (!style || styleRungTier(l) > Math.max(0, tier)) continue;
+      // the OG-2a floor (styleRungTier ≤ tier) and the one offer gate (PM §15.4 dose.drumStyle; no groove carries an edge today)
+      if (!style || styleRungTier(l) > Math.max(0, tier) || !levelOffered(f.id, l, 'dose.drumStyle', items)) continue;
       const ds = levelDrills(l, 'fifths-up');
       if (!ds.length) continue;
       const scored = ds.map((d) => {

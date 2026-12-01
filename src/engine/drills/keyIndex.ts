@@ -174,12 +174,13 @@ export function currentEntry(entries: KeyEntry[], items: Record<string, ItemStat
  * level of each technique row — scale, arpeggio, cadence, pattern, control (dynamics) … — then the round again, so the
  * session interleaves the key's exercises (SPEC-COACH-2 §4.2). At most `rows` rows a round.
  */
-export function keySession(idx: KeyIndex, root: number, group: FacetGroup, items: Record<string, ItemState>, rows = 6, rounds = 2): Drill[] {
+export function keySession(idx: KeyIndex, root: number, group: FacetGroup, items: Record<string, ItemState>, rows = 6, rounds = 2, /** PM §15.4 key.tab: the drills the gate offers (offerLevel.gateDrills); default all. */ allow?: (d: Drill) => boolean): Drill[] {
   const tab = idx.pages[root][group];
   const picks: Drill[] = [];
   for (const r of ROLE_ORDER) {
     if (r === 'apply' || picks.length >= rows) continue;
-    const e = currentEntry(tab[r] ?? [], items);
+    const entries = (tab[r] ?? []).map((e) => (allow ? { ...e, drills: e.drills.filter(allow) } : e)).filter((e) => e.drills.length);
+    const e = currentEntry(entries, items);
     if (!e) continue;
     const d = e.drills.find((x) => !cleanAt(items[x.itemId], x)) ?? e.drills[0];
     if (d) picks.push(d);
@@ -201,10 +202,10 @@ export function weekOf(now: number | string = Date.now()): string {
  * The key of the week (owner 2026-11-21): a weak key first (the weakest), else the first key in the player's order not
  * played yet, else the key played least well. Kept for the week by the screen (it asks once a week).
  */
-export function pickWeekKey(idx: KeyIndex, group: FacetGroup, items: Record<string, ItemState>, order: number[], now: number | string = Date.now()): number | null {
+export function pickWeekKey(idx: KeyIndex, group: FacetGroup, items: Record<string, ItemState>, order: number[], now: number | string = Date.now(), /** PM §15.4 today.week (C24): measure only the drills the gate offers. */ allow?: (d: Drill) => boolean): number | null {
   const ms = order
     .map((r) => {
-      const d = tabDrills(idx, r, group);
+      const d = allow ? tabDrills(idx, r, group).filter(allow) : tabDrills(idx, r, group);
       return d.length ? { r, m: measure(d, items, now) } : null;
     })
     .filter((x): x is { r: number; m: Measure } => x !== null);
@@ -600,7 +601,9 @@ export function openKeyRungs(fams: FamilyDef[], root: number, group: 'major' | '
     .map((x) => (warm && x.rung.fam === w.fam && x.rung.id === w.id && x.lvl.keys[0] === warm.keys[0] && JSON.stringify(x.lvl.specs) === warmSig ? { ...x, warm: true as const } : x));
   // block G, language in the key (SPEC-DAILY-WORKOUT §6, phase 4): every lick of the pool in this key, after the ladder (piano)
   if (inst === 'piano')
-    for (const l of (opts.licks ?? []).filter((x) => lickGroup(x) === group))
+    // Q-OG-5 (owner 2026-12-01, PM §15.4 licks.today block G): library licks under the tier's ceiling (the interim
+    // LICK_TIER = the library level); the player's own captured licks are exempt (their own choice)
+    for (const l of (opts.licks ?? []).filter((x) => lickGroup(x) === group && (x.own || (x.level ?? 1) <= t)))
       built.push({ i: open.length + built.length, rung: { fam: 'licks', id: `lick-${l.id}`, min: 0, block: 'G' }, lvl: lickRungLevel(l, root) });
   // block H, the style block (SPEC-STYLE-FOCUS §5): comping patterns / grooves of the styles in this key (major rows)
   if (!minor)
@@ -754,6 +757,36 @@ export type KeySelector = 'key.matrix' | 'key.session' | 'today.tech' | 'review.
  * levels keep their family floors until OG-2b, §15.5); `available` is the catalogue itself (an edge whose sources are all
  * outside this learner's catalogue is void).
  */
+/** The catalogue's levels by id (one map per catalogue array). */
+const LEVEL_IX = new WeakMap<FamilyDef[], Map<string, LevelDef>>();
+function levelIndexOf(fams: FamilyDef[]): Map<string, LevelDef> {
+  let m = LEVEL_IX.get(fams);
+  if (!m) {
+    m = new Map();
+    for (const f of fams) for (const l of f.levels) if (!m.has(l.id)) m.set(l.id, l);
+    LEVEL_IX.set(fams, m);
+  }
+  return m;
+}
+/** A source level's item ids by key (its pick's specs only): catalogue data, cached once per level and pick. */
+const SRC_IDS = new Map<string, Map<number, string[]>>();
+function srcIdsByKey(l: LevelDef, pick?: string): Map<number, string[]> {
+  const ck = `${l.id}|${pick ?? ''}`;
+  let m = SRC_IDS.get(ck);
+  if (!m) {
+    m = new Map();
+    const re = pick ? new RegExp(pick) : null;
+    l.specs.forEach((sp, k) => {
+      if (re && !re.test(String((sp as { kind?: string }).kind))) return;
+      for (const d of specDrills(l, k, 'fifths-up')) {
+        const key = ((d.spec.key % 12) + 12) % 12;
+        m!.set(key, [...(m!.get(key) ?? []), d.itemId]);
+      }
+    });
+    SRC_IDS.set(ck, m);
+  }
+  return m;
+}
 const LEARNERS = new WeakMap<object, Map<FamilyDef[], OfferLearner>>();
 export function keyLearner(fams: FamilyDef[], inst: LadderInst | 'drums', items: Record<string, ItemState>, opts: { stamp?: boolean } = {}): OfferLearner {
   let byFams = LEARNERS.get(items);
@@ -762,11 +795,7 @@ export function keyLearner(fams: FamilyDef[], inst: LadderInst | 'drums', items:
   if (hit && !opts.stamp) return hit;
   const ix = closedIndexOf(items);
   const m: PrereqMemo = ix.closed;
-  const levelOf = (node: string): LevelDef | undefined => {
-    const id = node.replace(/^tech:/, '');
-    const fam = id.replace(/-\d+$/, '');
-    return fams.find((f) => f.id === fam)?.levels.find((l) => l.id === id);
-  };
+  const levelOf = (node: string): LevelDef | undefined => levelIndexOf(fams).get(node.replace(/^tech:/, ''));
   const learner: OfferLearner = {
     course: inst === 'piano' ? 'keys' : inst,
     areas: {},
@@ -777,7 +806,15 @@ export function keyLearner(fams: FamilyDef[], inst: LadderInst | 'drums', items:
     tierOf: () => 0,
     areaOf: () => '',
     famOrder: (fam) => fams.findIndex((f) => f.id === fam),
-    closedIn: (k, src) => established(fams, k, { fam: src.fam, id: src.id, ...(src.pick ? { pick: Object.assign((sp: LevelDef['specs'][number]) => new RegExp(src.pick!).test(String((sp as { kind: string }).kind)), { src: src.pick }) } : {}) }, items, m),
+    // a cheap "no" first (C13): a key where some item of the source (its pick) has no clean take cannot be closed
+    closedIn: (k, src) => {
+      const l = levelOf(src.id);
+      if (l) {
+        const ids = srcIdsByKey(l, src.pick).get(((k % 12) + 12) % 12);
+        if (ids && ids.some((id) => !((items[id]?.cleanBpm ?? 0) > 0))) return false;
+      }
+      return established(fams, k, { fam: src.fam, id: src.id, ...(src.pick ? { pick: Object.assign((sp: LevelDef['specs'][number]) => new RegExp(src.pick!).test(String((sp as { kind: string }).kind)), { src: src.pick }) } : {}) }, items, m);
+    },
     touched: (fam) => ix.cleanFams.has(fam),
     levelDone: (node) => {
       const k = `done|${node}`;

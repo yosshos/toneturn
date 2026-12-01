@@ -156,7 +156,7 @@ import type { Badge } from '../engine/badges';
 import { BadgeUnlock, RankUpUnlock } from './BadgeUnlock';
 import { useCoachQuiet } from './coachQuiet';
 import { familyById, itemTargetBpm } from '../engine/drills/plan';
-import { hubTodayDrills, inKeyDrills } from '../engine/drills/offerLevel';
+import { hubTodayDrills, improvOffered, inKeyDrills, lickOffered } from '../engine/drills/offerLevel';
 import { blockLabel, setLabelCourse, WorkoutCard, WorkoutEditor, WorkoutRunScreen, type DaCardInfo } from './Workout';
 import type { SessionEndProps } from './SessionEnd';
 import { addSession, plusFive, areaMinutes, betweenNow, blockLeftMs, canRescale, clearBetween, contextSwap, creditBlock, extendLast, feedbackNudge, focusAreas, focusBlocks, focusIdOf, improvMode, markServed, parseFocus, reasonLine, rescale, sessionReason, targetFocusBlocks, total as blocksTotal, nextBlock, nextForBlock, nudgedRatings, runLeftMs, startRun, suggestWorkout, improvLevelToday, pieceWhyToday, teacherItems, teacherToday, openTeacherWork, teacherPick, techBlockOf, unitRemaining, unserved, validateTemplate, waitingArea, withTeacher, type Block, type BlockTarget, type FocusMode, type FocusTarget, type SuggestInput, type WorkoutRun } from '../engine/workout2';
@@ -2173,7 +2173,9 @@ export function App() {
     return {
       pool,
       // SPEC-STYLE-FOCUS §4: today's lick prefers the focus styles (THE weight; an untagged lick is jazz)
-      today: todaysLick(pool, s.lickBook, items, new Date(), (l) => styleWeight(s, (s.activeCourse ?? 'keys') as CourseId, l.style ?? 'jazz', localDay(new Date()))),
+      // PM §15.4 licks.today (Q-OG-5): library licks under the ceiling (today's tier) and past their lick-step edges; own
+      // captured licks exempt from the ceiling
+      today: todaysLick(pool.filter((l) => l.cell || lickOffered(l, undefined, drillSettingsOf(s).instrument ?? 'piano', items, 'licks.today', s.activeCourse === 'keys' || s.activeCourse === 'guitar' || s.activeCourse === 'bass' ? matrixTierOf(s, drillSettingsOf(s), items) : undefined)), s.lickBook, items, new Date(), (l) => styleWeight(s, (s.activeCourse ?? 'keys') as CourseId, l.style ?? 'jazz', localDay(new Date()))),
       log: s.lickBook?.uses,
       closed: Object.fromEntries(pool.map((l) => [l.id, closedKeys(items, l.id)])),
       tol: lickTimingTol(improvTier),
@@ -5092,7 +5094,7 @@ export function App() {
           vocab={vocabCtx()}
           workout={improvWorkout.current}
           openLevel={improvLevelOpen.current}
-          todayLevel={improvLevelToday(IMPROV_LEVELS, s.improvBest, wBlocks)}
+          todayLevel={improvLevelToday(IMPROV_LEVELS, s.improvBest, wBlocks, (id) => improvOffered(id, drillSettingsOf(s).instrument ?? 'piano', progress.drillItems ?? {}))}
           tier={rbiTier(s.activeCourse === 'keys' || s.activeCourse === 'guitar' || s.activeCourse === 'bass' ? matrixTierOf(s, drillSettingsOf(s), progress.drillItems ?? {}) : 1, s.rotationTier)}
           dayKey={improvDayKey}
           onTier={(t) => updateSettings({ rotationTier: t })}
