@@ -59,7 +59,8 @@ import { hearable, playDrill } from './HearDrill';
 import { devBpm } from './fakeTake';
 import { useAnyNote } from './anyNote';
 import { piano, tts } from './services';
-import { SESSION_MIN, announce, coachable, coachAfter, easyTake, missLine, coachStage, coachStart, coachTake, rubatoDoneByCoach, summary as coachSummary, type CoachBackground, type CoachState, type CoachTake } from '../engine/drills/coach';
+import { gateDrills, hubFamilyLevel, inKeyDrills } from '../engine/drills/offerLevel';
+import { SESSION_MIN, announce, coachable, coachAfter, coachFamOf, easyTake, missLine, coachStage, coachStart, coachTake, rubatoDoneByCoach, summary as coachSummary, type CoachBackground, type CoachState, type CoachTake } from '../engine/drills/coach';
 /** SPEC-COACH-2 §3: the course self-report ("some" / "a lot") or a level-test start past level 1 → past the basics. */
 /**
  * SPEC-COACH-2 §7 (AI decisions 2026-11-14: Haiku cards): after a coach session, one or two sentences from the
@@ -112,7 +113,7 @@ import { applyTake, drillKeyOf, drillMinorOf, familyLevel, newItem, withStageVar
 import { facetGroup } from '../engine/drills/keyFacet';
 import { customKeys, customToDrill } from '../engine/drills/custom';
 import { DrillCreator } from './DrillCreator';
-import { currentLevel, families as familiesOf, levelDone, skillDrillsInKey, levelKeys, shownFamilies, specDrills, levelDrills, withBassTuning, itemTargetBpm } from '../engine/drills/plan';
+import { families as familiesOf, levelDone, levelKeys, shownFamilies, specDrills, levelDrills, withBassTuning, itemTargetBpm } from '../engine/drills/plan';
 import { levelLadder } from '../engine/statusLadder';
 import { AssignMark, StatusLadder, TodayMark, type WhereChip } from './ItemHead';
 import { assignedKeys, useMyAssigns } from './itemAssigns';
@@ -634,7 +635,7 @@ export function Drills({ lang, settings, onSettings, items, onTake, onBack, queu
           key={view.coach ? `coach:${view.coach.id}:${view.rk ?? ''}:${view.today ? 'today' : ''}` : 'run'}
           freshCoach={view.reopened && view.rk ? () => rebuildCoach(view.rk!) : undefined}
           coach={view.coach}
-          coachBg={view.coach ? { ...coachBackground(settings, ds, view.coach.id, techTier), ...(view.ladder ? { noProbe: true, skilled: techTier >= 2 || keysAdvanced, minutes: dailyMinutesOf(settings) } : {}), ...(view.today ? { walk: true, resumeAt: view.today.at, minutes: view.today.minutes } : {}), ...(view.block ? { minutes: view.block.minutes, ...(view.block.walk ? { walk: true, resumeAt: 0 } : {}), ...(view.block.exact ? { exact: true } : {}) } : {}), ...(focusOf(settings, courseOfInstrument(ds.instrument)).main === 'jazz' ? { jazz: true } : {}) } : undefined}
+          coachBg={view.coach ? { ...coachBackground(settings, ds, view.coach.id, techTier), ...(view.ladder ? { noProbe: true, skilled: techTier >= 2 || keysAdvanced, minutes: dailyMinutesOf(settings) } : {}), ...(view.today ? { walk: true, resumeAt: view.today.at, minutes: view.today.minutes } : {}), ...(view.block ? { minutes: view.block.minutes, ...(view.block.walk ? { walk: true, resumeAt: 0 } : {}), ...(view.block.exact ? { exact: true } : {}) } : {}), ...(focusOf(settings, courseOfInstrument(ds.instrument)).main === 'jazz' ? { jazz: true } : {}), ...(!view.ladder && !view.today && !view.block && ds.instrument !== 'drums' ? { gate: ds.instrument ?? 'piano' } : {}) } : undefined}
           onCoachStep={view.today && today ? (step) => setPlanAt(today.day, step) : undefined}
           resumeKey={view.coach ? view.rk : undefined}
           queueKey={!view.coach && runQueue.length > 1 ? (queueKeyIn && view.queue === queue ? queueKeyIn : queueRunKey(inst, runQueue.map((d) => d.itemId))) : undefined}
@@ -866,7 +867,7 @@ export function Drills({ lang, settings, onSettings, items, onTake, onBack, queu
         keyIdx ? (general: React.ReactNode) => <KeyGrid matrix={keyMatrixSum} today={todayPlan ? { plan: todayPlan.plan, view: mv, onView: setMv, byKey: todayMarks?.byKey } : undefined} idx={keyIdx} items={items} lang={lang} ds={ds} group={kGroup} onGroup={setKGroup} advanced={keysAdvanced} weekRoot={weekKey(keyIdx, kGroup, items, ds, keyMatrixSum?.cellsList)} onWeek={(root, g) => {
           const mi = matrixInst(ds.instrument);
           const lad = mi ? keySessionLadder(familiesOf(mi), root, g, matrixTier, items, { jazz: ds.emphasis === 'jazz', instrument: mi, ...(mi === 'piano' ? { licks: lickPool(items, settings.lickBook) } : {}), focus: focusOf(settings, courseOfInstrument(ds.instrument)) }) : null;
-          setView(lad ? { k: 'run', queue: [], i: 0, from: { k: 'hub' }, coach: lad, ladder: true, rk: `key:${inst}:${g}:${root}` } : { k: 'run', queue: keySession(keyIdx, root, g, items), i: 0, from: { k: 'hub' } });
+          setView(lad ? { k: 'run', queue: [], i: 0, from: { k: 'hub' }, coach: lad, ladder: true, rk: `key:${inst}:${g}:${root}` } : { k: 'run', queue: keySession(keyIdx, root, g, items, 6, 2, (d) => gateDrills([d], 'key.tab', ds.instrument ?? 'piano', items).length > 0), i: 0, from: { k: 'hub' } });
         }} weekResumable={(root, g) => hasCoachRun(`key:${inst}:${g}:${root}`)} todayResumable={hasCoachRun(`today:${inst}`)} onToday={() => {
           // BUILD-PLAN phase 2: the same cells as today's workout technique block (one plan), resumed where it stopped;
           // the takes count toward today's workout (App: counting from anywhere)
@@ -921,7 +922,7 @@ const lsSet = (k: string, v: string) => {
  */
 function weekKey(idx: KeyIndex, g: FacetGroup, items: Record<string, ItemState>, ds: DrillSettings, cells?: MatrixCell[]): number | null {
   const order = keysInOrder(ds.keyOrder, g === 'minor');
-  return keptWeekKey(g, ds.instrument ?? 'piano', () => (cells && (g === 'major' || g === 'minor') ? weekKeyFromMatrix(cells, g, order) : pickWeekKey(idx, g, items, order)));
+  return keptWeekKey(g, ds.instrument ?? 'piano', () => (cells && (g === 'major' || g === 'minor') ? weekKeyFromMatrix(cells, g, order) : pickWeekKey(idx, g, items, order, Date.now(), (d) => gateDrills([d], 'today.week', ds.instrument ?? 'piano', items).length > 0)));
 }
 /** "C major" / "C minor" / "C: melodic & harmonic minor modes" / "C: symmetric". */
 function keyPageTitle(root: number, g: FacetGroup, lang: Lang): string {
@@ -1051,7 +1052,7 @@ function Hub({ lang, ds, settings, items, head, channelStrip, onFamily, onFamily
     // Bass / guitar (final bass check): their families have 4–18 levels, not the piano's 7 — same card. Piano too
     // (PIANO_AUDIT I6: its families have 7–17 levels; "level 2.3 / 7" was the tempo band), with its key heat row.
     {
-      const cur = currentLevel(f, items, ds.keyOrder, settings.drillStart?.[f.id]);
+      const cur = hubFamilyLevel(f, items, ds.keyOrder, settings.drillStart?.[f.id], ds.instrument ?? 'piano');
       // Owner 2026-11-25: when the family's page has nothing but its levels, the card itself starts practice (the brief,
       // then the coach from where the player is; stopped earlier today, it continues there). A small button beside it
       // still opens the levels.
@@ -1236,7 +1237,7 @@ function SkillKeyMap({ lang, ds, f, items, start, onRun }: { lang: Lang; ds: Dri
         label={he ? `${f.title.he}: סולמות` : `${f.title.en}: keys`}
         has={(k) => avail.has(k)}
         onKey={(k) => {
-          const q = skillDrillsInKey(f, items, ds.keyOrder, k, start);
+          const q = inKeyDrills(f, items, ds.keyOrder, k, start, ds.instrument ?? 'piano');
           if (q.length) onRun(q, 0);
         }}
       />
@@ -1272,7 +1273,7 @@ function FamilyLesson({ family, settings }: { family: string; settings: Settings
 }
 
 function FamilyView({ lang, ds, f, items, start, onRun, todayLevels, assigned, onPage }: { /** A level's item page (its rung on the key page; the week's key first). */ onPage?: (levelId: string, root: number) => void; lang: Lang; ds: DrillSettings; f: FamilyDef; items: Record<string, ItemState>; start?: number; onRun: (q: Drill[], i: number) => void; /** §3.4 / §5.1: the marks — part of today, assigned. */ todayLevels?: Set<string> | null; assigned?: Set<string> }) {
-  const cur = currentLevel(f, items, ds.keyOrder, start);
+  const cur = hubFamilyLevel(f, items, ds.keyOrder, start, ds.instrument ?? 'piano');
   const [open, setOpen] = useState<string>(cur.id);
   // SPEC-PRACTICE-KEYS §3: the family split by scale family (major · minor · melodic/harmonic modes · symmetric) where
   // it has more than one; a level shows under every group one of its items is in.
@@ -2481,7 +2482,7 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
               ))}
             </ul>
           )}
-          {coachRef.current && coach && <CoachDebrief lang={lang} c={coachRef.current} fam={coach} tier={getGradeTier()} />}
+          {coachRef.current && coach && <CoachDebrief lang={lang} c={coachRef.current} fam={coachFamOf(coach, coachRef.current)} tier={getGradeTier()} />}
           <p className="coach-xp" data-coach-xp={cXp.current}>
             <bdi dir="ltr">+{cXp.current} XP</bdi>
           </p>

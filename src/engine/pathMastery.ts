@@ -256,8 +256,9 @@ function strengthenGate(lv: LevelDef, ds: Drill[], ctx: MasteryCtx, memo: Prereq
   return ds.filter((d) => {
     const st = ctx.items[d.itemId];
     const target = itemTargetBpm(d);
-    if (st && itemStatus(st, d.startBpm, target) === 'closed' && cellDue([{ itemId: d.itemId, target }], ctx.items, st.last ?? '') <= day) return true;
     const k = d.spec.key;
+    // C26: a closed drill whose review is due is E4 (i) — through the gate as 'retained' / 'due-closed' (stamped), whatever its edges
+    if (st && itemStatus(st, d.startBpm, target) === 'closed' && cellDue([{ itemId: d.itemId, target }], ctx.items, st.last ?? '') <= day) return !!rungReady(fams, k, rows[0]?.group ?? 'major', inst, { rung, lvl: lv }, ctx.items, memo, 'strengthen', 'due-closed');
     if (!byKey.has(k)) {
       const ids = new Set<string>();
       for (const r of rows) {

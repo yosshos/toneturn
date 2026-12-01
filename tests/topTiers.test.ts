@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest';
 import '../src/engine/topics';
 import { families, itemTargetBpm, specDrills } from '../src/engine/drills/plan';
 import type { Drill, ItemState } from '../src/engine/drills/types';
-import { harrisPrereqOf, keyLadderPicks, prereqEstablished, keyWeekCoverage, openKeyRungs, rowAdmitsSpec, rungIdOf, warmOf, type LadderInst } from '../src/engine/drills/keyIndex';
+import { harrisPrereqOf, keyLadderPicks, prereqEstablished, keyWeekCoverage, openKeyRungs, rowAdmitsSpec, rungIdOf, rungReady, warmOf, type LadderInst } from '../src/engine/drills/keyIndex';
 import { areaOf, AREA_FAMILIES, instAreaOf, tempoRowsAllow, TEMPO_EXCEPTION_LEVELS } from '../src/engine/drills/ladderAreas';
 import { LATER_MINS, openUntil, rungTiers, topRungs, type TopRung } from '../src/engine/drills/topLadder';
 import { classifyOption, rowOfClass } from '../src/engine/drills/tonality';
@@ -317,7 +317,8 @@ describe('warm-up, jazz cap, prerequisites, style gate', () => {
           const hit = built.find((b) => b.warm);
           expect(hit?.rung.id, `${inst} ${g} T${t} ${w.id}`).toBe(w.id);
           const cov = keyWeekCoverage(FAMS[inst], 0, g, t, {}, { instrument: inst });
-          expect(cov.open).toBe(built.filter((b) => b.rung.block !== 'H' || b.rung.tier !== 'rest').length);
+          // C24: the week counts only the rungs the gate keeps (a waiting cadence rung is never owed)
+          expect(cov.open).toBe(built.filter((b) => (b.rung.block !== 'H' || b.rung.tier !== 'rest') && (b.warm || !!rungReady(FAMS[inst], 0, g, inst, b, {}))).length);
           const picks = keyLadderPicks(FAMS[inst], 0, g, t, {}, { instrument: inst })!;
           expect(picks.chosenR.some((x) => x.rung.id === w.id && x.lvl.keys[0] === hit!.lvl.keys[0] && x.lvl.specs.length === hit!.lvl.specs.length && JSON.stringify(x.lvl.specs) === JSON.stringify(hit!.lvl.specs)), 'not played twice').toBe(false);
         }

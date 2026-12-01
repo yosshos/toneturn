@@ -14,7 +14,8 @@ import { itemPass } from './drills/ladder';
 import { generate, type LevelDef } from './drills/generate';
 import { weekOf } from './drills/keyIndex';
 import { currentLevel, familyById, levelKeys } from './drills/plan';
-import { FADES, nextChannel, presentation, START_MIX, strongOf, targetMix, weeklyMix, type Fade, type Mix, type Strong } from './presentation';
+import { FADES, nextChannel, presentation, START_MIX, strongOf, targetMix, weeklyMix, type Fade, type Mix, type Strong } from './presentation';import { levelOffered } from './drills/offerLevel';
+
 
 type Instrument = NonNullable<DrillSettings['instrument']>;
 
@@ -287,6 +288,8 @@ export function sightDrill(o: { instrument: Instrument; items: Record<string, It
   if (!fam || !fam.levels.length) return null;
   const cur = currentLevel(fam, o.items, o.order, o.start);
   const li = Math.max(0, fam.levels.indexOf(cur) - 1);
+  // PM §15.4 dose.sight: the level through the one offer gate (no reading level carries an edge today: a no-op guard)
+  if (!levelOffered(fam.id, fam.levels[li], 'dose.sight', o.items)) return null;
   const di = dayIndex(o.day);
   let d: Drill | null = null;
   if (o.instrument === 'piano') {
@@ -314,6 +317,8 @@ export function earCheckDrill(o: { instrument: Instrument; items: Record<string,
   const fam = id ? familyById(id) : undefined;
   if (!fam || !fam.levels.length) return null;
   const li = Math.max(0, Math.min(fam.levels.length - 1, (o.level ?? 1) - 2));
+  // PM §15.4 dose.ear: through the gate (no by-ear level carries an edge today)
+  if (!levelOffered(fam.id, fam.levels[li], 'dose.ear', o.items, o.key)) return null;
   return unseenIn(fam, li, o.items, o.order, o.key, o.salt ?? 0);
 }
 

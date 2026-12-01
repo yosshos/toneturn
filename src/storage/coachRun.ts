@@ -6,7 +6,7 @@
 // same day continues it; a run from another day is dropped (the stages passed stay on their items, per key). A list run
 // (a level, an item and its keys) keeps its place in the list the same way.
 import type { FamilyDef } from '../engine/drills/generate';
-import { coachTake, type CoachState } from '../engine/drills/coach';
+import { coachFamOf, coachTake, type CoachState } from '../engine/drills/coach';
 import { specDrills } from '../engine/drills/plan';
 import type { DrillSettings, ItemState } from '../engine/drills/types';
 import { APP_VERSION } from '../version';
@@ -98,9 +98,11 @@ export function resumedState(v: CoachSave, now = Date.now()): CoachState {
  *  content change may not: it is dropped and a fresh session starts — never a blank screen. */
 export function coachRunPlayable(v: CoachSave, items: Record<string, ItemState>, order: DrillSettings['keyOrder']): boolean {
   try {
-    const ids = new Set(v.fam.levels.map((l) => l.id));
+    // PM §15 C23: a run redirected to another family keeps that ladder in its state (`via`); the way back is the screen's
+    const lad = coachFamOf(v.fam, v.state);
+    const ids = new Set(lad.levels.map((l) => l.id));
     if (!v.state.steps.every((id) => ids.has(id))) return false;
-    for (const l of v.fam.levels) l.specs.forEach((_, k) => specDrills(l, k, order));
+    for (const l of lad.levels) l.specs.forEach((_, k) => specDrills(l, k, order));
     const t = coachTake(v.fam, resumedState(v), items, order);
     return !!t?.drill?.notes;
   } catch {

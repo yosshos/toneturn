@@ -7,7 +7,7 @@ import { gameVerified } from './verifiedContent';
 import type { DomainId } from './rating';
 import type { SkillId } from './lesson';
 import { pendingChecks, STEP_PREREQ, type Goal, type PathStep, type PathView, type UnitStep } from './path';
-import { canOffer, type OfferLearner } from './offer/gate';
+import { canOffer, plainLearner, type OfferLearner } from './offer/gate';
 import { JAZZ_GAMES, type CourseId } from './courses';
 
 export type BlockTarget =
@@ -154,7 +154,9 @@ export function workoutGame(course?: CourseId, day?: string, jazz: 'off' | 'on' 
   const base = course ? WORKOUT_GAMES[course].filter((g) => jazz !== 'off' || !JAZZ_GAMES.includes(g)) : null;
   const jz = course && jazz !== 'off' ? JAZZ_WORKOUT_GAMES[course] ?? [] : [];
   const pool = jazz === 'focus' && jz.length ? jz : [...(base ?? []), ...jz.filter((g) => !base?.includes(g))];
-  const xs = course ? pool.filter(gameVerified) : null;
+  // PM §15.4 workout.game: each game's opening through the one offer gate (no game Stage carries an edge or a ceiling
+  // before OG-2b's GAME_STAGE_TIER: a no-op today, wired so an audited Stage tier applies here)
+  const xs = course ? pool.filter(gameVerified).filter((g) => canOffer({ kind: 'game', game: g, stage: 1 }, plainLearner(course), { selector: 'workout.game', mode: 'plan', course, day: day ?? '' }).ok) : null;
   if (!xs?.length) return 'highway';
   const d = day ? Math.floor(Date.parse(`${day}T12:00:00Z`) / 86400000) : 0;
   return xs[((Number.isFinite(d) ? d : 0) % xs.length + xs.length) % xs.length];
@@ -737,9 +739,13 @@ export function teacherPick<A extends { id: string; lessonId: string }>(as: read
  * SPEC-PATH-TODAY-PRACTICE §3.4 for Improvise: the level that is part of today — with an improvisation block in today's
  * workout, the first level not closed yet (its best under 90 %, improvLadder's "closed"); null without one.
  */
-export function improvLevelToday(levels: readonly { id: string; n: number }[], best: Record<string, number> | undefined, blocks: readonly Block[]): number | null {
+export function improvLevelToday(levels: readonly { id: string; n: number }[], best: Record<string, number> | undefined, blocks: readonly Block[], /** PM §15.4 improv.level: the levels the one offer gate allows (the blues level after the blues scale). */ allow?: (id: string) => boolean): number | null {
   if (!blocks.some((b) => b.target.kind === 'improv' && (b.target.mode ?? 'improv') === 'improv')) return null;
-  return levels.find((l) => (best?.[l.id] ?? -1) < 0.9)?.n ?? null;
+  const n0 = levels.find((l) => (best?.[l.id] ?? -1) < 0.9)?.n ?? null;
+  if (!allow || n0 === null) return n0;
+  // the highest allowed level at or below today's; none → the first allowed one
+  const ok = levels.filter((l) => allow(l.id));
+  return [...ok].reverse().find((l) => l.n <= n0)?.n ?? ok[0]?.n ?? null;
 }
 /**
  * §3.4 for pieces: why a piece is part of today — the path's current step, or today's Repertoire review block (a piece

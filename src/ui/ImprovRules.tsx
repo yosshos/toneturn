@@ -1,6 +1,7 @@
 // Improvising under rules — the shared UI (owner 2026-11-09: "the highlight of the app; there are too few options"):
 // the four rule families as pickers, the challenge library (ready rule sets with the idea behind each, by level),
 // a random challenge, and the lead-sheet import that brings any tune's chords in.
+import { canOffer, plainLearner } from '../engine/offer/gate';
 import { STYLE_TEXT, type StyleId } from '../engine/styles';
 import { useEffect, useRef, useState } from 'react';
 import { CHALLENGES, CHALLENGE_GROUPS, EXTRA_RULES, INTERVAL_RULES, NOTE_RULES, RHYTHM_RULES, RULE_NAME, SHAPE_RULES, VOCAB_RULES, activeRules, challengeOf, randomChallenge, type Challenge, type RuleSet } from '../engine/improvRules';
@@ -52,7 +53,7 @@ export function RulesPanel({ lang, rules, onRules, disabled, best }: { lang: Lan
           <button className="btn small ghost" onClick={() => setLib(true)} disabled={disabled} data-challenges-open="1">
             {t.library} <small dir="ltr">({CHALLENGES.length})</small>
           </button>
-          <button className="icon-btn" onClick={() => onRules(randomChallenge().rules)} disabled={disabled} aria-label={t.random} title={t.random} data-challenge-random="1">
+          <button className="icon-btn" onClick={() => onRules(randomChallenge(5, Math.random, (level) => canOffer({ kind: 'improv', levelId: `challenge-${level}` }, plainLearner('keys'), { selector: 'improv.random', mode: 'plan', course: 'keys', day: '' }).ok).rules)} disabled={disabled} aria-label={t.random} title={t.random} data-challenge-random="1">
             <Icon k="dice" />
           </button>
         </span>

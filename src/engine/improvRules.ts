@@ -292,8 +292,8 @@ CHALLENGES.push(
 export const challengesForStyle = (style: import('./styles').StyleId | null | undefined): Challenge[] => (style ? CHALLENGES.filter((c) => c.style === style) : []);
 
 /** A random challenge, optionally up to a level. */
-export function randomChallenge(maxLevel = 5, rnd: () => number = Math.random): Challenge {
-  const pool = CHALLENGES.filter((c) => c.level <= maxLevel);
+export function randomChallenge(maxLevel = 5, rnd: () => number = Math.random, /** PM §15.4 improv.random: the challenge levels the gate allows (default all up to `maxLevel`). */ allow?: (level: number) => boolean): Challenge {
+  const pool = CHALLENGES.filter((c) => c.level <= maxLevel && (!allow || allow(c.level)));
   return pool[Math.floor(rnd() * pool.length)] ?? CHALLENGES[0];
 }
 

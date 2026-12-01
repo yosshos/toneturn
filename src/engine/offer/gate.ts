@@ -18,24 +18,33 @@ export interface OfferCtx {
   course: CourseId;
   day: string;
   assignmentId?: string;
-  /** Round 17: with mode 'retained', the item is CLOSED and its review is due — served whatever its edges (the learner
-   *  has proven it). Edges keep blocking only items that aren't closed (new ones, practice still in progress). */
-  closedDue?: boolean;
+  /**
+   * Mode 'retained' only, and required there (C25, §15.2 E4): (i) 'due-closed' — a due measurement of a CLOSED item,
+   * served whatever its edges and tier; (ii) 'q17' — a placed-tier cell (DA Q17); (iii) 'entered' — continued practice of
+   * an item already in rotation: waives the tier ceiling, flow and default-chain edges, never a musical edge, and stays
+   * under the area's cap.
+   */
+  e4?: 'due-closed' | 'q17' | 'entered';
 }
 export type OfferItem =
   | { kind: 'rung'; inst: 'piano' | 'guitar' | 'bass'; fam: string; levelId: string; option?: number; specIdx?: number; root: number; group: 'major' | 'minor'; variant?: 'free' | 'timed'; /** The spec kind (per-option edges) and the ladder view tag (`harris`). */ specKind?: string; tag?: string }
-  | { kind: 'level'; fam: string; levelId: string; option?: number; key?: number; variant?: 'free' | 'timed' }
+  | { kind: 'level'; fam: string; levelId: string; option?: number; specIdx?: number; key?: number; /** v12.16 (C27): the spec's own row. */ group?: 'major' | 'minor'; /** The spec kind (per-option / per-kind edges). */ specKind?: string; tag?: string; variant?: 'free' | 'timed' }
   | { kind: 'step'; stepId: string }
   | { kind: 'ear'; topic: string; level: number }
   | { kind: 'game'; game: string; stage: number }
   | { kind: 'lick'; id: string; key?: number; /** Interim LICK_TIER: the library level; own captured licks are exempt. */ level?: number; own?: boolean }
   | { kind: 'tune' | 'chart'; ref: string }
   | { kind: 'vocal'; ref: number }
-  | { kind: 'improv'; levelId: string };
+  | { kind: 'improv'; levelId: string }
+  /** C14: a daily / weekly shared set at a band; a course-start taste or real-music card (checked per pick). */
+  | { kind: 'set'; id: string; band: string }
+  | { kind: 'taste'; course: CourseId; id: string };
 export interface OfferArea {
   level: number | null;
   placed: number | null;
   ceiling: number;
+  /** §15.1 "The cap before OG-2b": the bound of E4 (iii) (key rungs: the legacy floor tier + 1); absent = no bound. */
+  cap?: number;
   status?: string;
 }
 export interface OfferLearner extends EdgeLearner {
@@ -53,6 +62,8 @@ export interface OfferLearner extends EdgeLearner {
   chainOf?: (item: OfferItem) => { node: NodeId; tier: number } | null;
   /** Path step prerequisites (STEP_PREREQ), passed by the caller. */
   steps?: Readonly<Record<string, readonly string[]>>;
+  /** SM §3's catalogue order of a family (offerRank's family order, C9); absent = 0. */
+  famOrder?: (fam: string) => number;
   /** Development / tests: write verdict stamps for assertOffered. */
   stamp?: boolean;
 }
@@ -63,8 +74,21 @@ export interface OfferVerdict {
   ceiling: number;
   beyond: boolean;
   unmet: PrereqEdge[];
-  exception: 'browse' | 'teacher' | 'test' | 'retained' | null;
+  exception: 'browse' | 'teacher' | 'test' | 'retained-due' | 'retained-q17' | 'retained' | null;
   rank: OfferRank;
+}
+
+/** §15.4 runtime backstop (dev and tests): every learner writes verdict stamps while this is on (tests/offerGateEverywhere). */
+let STAMPS = false;
+export const setOfferStamps = (on: boolean): void => {
+  STAMPS = on;
+};
+/** Does this learner write stamps (its own flag, or the global dev switch)? */
+export const stamping = (l: { stamp?: boolean }): boolean => !!l.stamp || STAMPS;
+
+/** A learner with no items and no ceiling (selectors whose items carry no edge and no tier yet: games, sets). */
+export function plainLearner(course: CourseId): OfferLearner {
+  return { course, areas: {}, items: {}, ticked: new Set(), available: () => true, memo: new Map(), tierOf: () => 0, areaOf: () => '' };
 }
 
 /** The node of an item (§15.1). */
@@ -88,6 +112,10 @@ export function nodeOf(item: OfferItem): NodeId {
       return `vocal:${item.ref}`;
     case 'improv':
       return `improv:${item.levelId}`;
+    case 'set':
+      return `set:${item.id}@${item.band}`;
+    case 'taste':
+      return `taste:${item.course}:${item.id}`;
   }
 }
 const keyOf = (item: OfferItem): number | undefined => (item.kind === 'rung' ? item.root : item.kind === 'level' || item.kind === 'lick' ? item.key : undefined);
@@ -96,15 +124,55 @@ const levelNo = (item: OfferItem): number => {
   return m ? Number(m[1]) : 0;
 };
 
-/** §15.2 (c): easier first — [tier, depth, family order, level order, option]. Depth here is the count of edges in. */
+const EDGES_MEMO = new Map<string, PrereqEdge[]>();
+function edgesOf(n: NodeId, c: ReturnType<typeof ctxOf>): PrereqEdge[] {
+  // the path's steps (ctx.steps) are caller data: never memoised
+  if (c.steps) return edgesInto(n, c);
+  const k = `${n}|${c.group ?? ''}|${c.option ?? ''}|${c.kind ?? ''}|${c.tag ?? ''}`;
+  let v = EDGES_MEMO.get(k);
+  if (!v) EDGES_MEMO.set(k, (v = edgesInto(n, c)));
+  return v;
+}
+const EDGE_ID = new WeakMap<PrereqEdge, number>();
+const MET = new WeakMap<object, Map<string, boolean>>();
+let edgeSeq = 0;
+function metIn(e: PrereqEdge, learner: OfferLearner, key: number | undefined): boolean {
+  let id = EDGE_ID.get(e);
+  if (id === undefined) EDGE_ID.set(e, (id = ++edgeSeq));
+  // per learner object (its catalogue and evidence rules), which lives for one item snapshot
+  let m = MET.get(learner);
+  if (!m) MET.set(learner, (m = new Map()));
+  const mk = `${id}|${key ?? ''}`;
+  const hit = m.get(mk);
+  if (hit !== undefined) return hit;
+  const v = edgeMet(e, learner, key);
+  m.set(mk, v);
+  return v;
+}
+/** C9: the longest chain of explicit edges back to a root (memoised per node and row; a cycle counts as a root). */
+const DEPTH = new Map<string, number>();
+function depthOf(n: NodeId, group: 'major' | 'minor' | undefined, seen: Set<string> = new Set()): number {
+  const k = `${n}|${group ?? ''}`;
+  const hit = DEPTH.get(k);
+  if (hit !== undefined) return hit;
+  if (seen.has(k)) return 0;
+  seen.add(k);
+  let d = 0;
+  for (const e of edgesInto(n, group ? { group } : {})) for (const f of e.from) d = Math.max(d, 1 + depthOf(f.node, group, seen));
+  DEPTH.set(k, d);
+  return d;
+}
+/** §15.2 (c), C9: a tie-break only — [tier, depth (the longest chain back to a root), family order (SM §3's catalogue
+ *  order, from the learner), level order, option]. */
 export function offerRank(item: OfferItem, learner: OfferLearner): OfferRank {
   const tier = learner.tierOf(item);
-  const depth = edgesInto(nodeOf(item), ctxOf(item, learner)).length;
+  const depth = depthOf(nodeOf(item), item.kind === 'rung' || item.kind === 'level' ? item.group : undefined);
   const fam = item.kind === 'rung' || item.kind === 'level' ? item.fam : '';
-  return [tier, depth, fam.length ? fam.charCodeAt(0) : 0, levelNo(item), (item as { option?: number }).option ?? 0];
+  return [tier, depth, fam && learner.famOrder ? learner.famOrder(fam) : 0, levelNo(item), (item as { option?: number }).option ?? 0];
 }
+// C27: a level item passes its spec's row and kind as a rung does (a level of a per-row family is checked per spec)
 const ctxOf = (item: OfferItem, learner: OfferLearner) => ({
-  ...(item.kind === 'rung' ? { group: item.group, ...(item.specKind !== undefined ? { kind: item.specKind } : {}), ...(item.tag !== undefined ? { tag: item.tag } : {}) } : {}),
+  ...(item.kind === 'rung' || item.kind === 'level' ? { ...(item.group !== undefined ? { group: item.group } : {}), ...(item.specKind !== undefined ? { kind: item.specKind } : {}), ...(item.tag !== undefined ? { tag: item.tag } : {}) } : {}),
   ...((item as { option?: number }).option !== undefined ? { option: (item as { option?: number }).option } : {}),
   ...(learner.steps ? { steps: learner.steps } : {}),
 });
@@ -115,6 +183,7 @@ const ctxOf = (item: OfferItem, learner: OfferLearner) => ({
  */
 export function canOffer(item: OfferItem, learner: OfferLearner, ctx: OfferCtx): OfferVerdict {
   if (ctx.mode === 'teacher' && !ctx.assignmentId) throw new Error('canOffer: a teacher offer needs its assignmentId');
+  if (ctx.mode === 'retained' && !ctx.e4) throw new Error('canOffer: a retained offer needs its e4 kind (due-closed, q17 or entered)');
   const node = nodeOf(item);
   const tier = learner.tierOf(item);
   const area = learner.areaOf(item);
@@ -124,12 +193,14 @@ export function canOffer(item: OfferItem, learner: OfferLearner, ctx: OfferCtx):
   const beyond = tier > ceiling;
   const available = learner.available(node);
   const key = keyOf(item);
-  const unmet = edgesInto(node, ctxOf(item, learner)).filter((e) => !edgeMet(e, learner, key));
+  // perf (M4): the edges into a node are pure data (memoised per node and context), and an edge's verdict in a key is
+  // memoised per learner snapshot (the k-cadlib-* edge is shared by 26 levels × 24 cells of the matrix)
+  const unmet = edgesOf(node, ctxOf(item, learner)).filter((e) => !metIn(e, learner, key));
   const fam = item.kind === 'rung' || item.kind === 'level' ? item.fam : null;
   if (learner.chainOf && fam && familyOrderMode(fam) === 'default-chain') {
     const src = learner.chainOf(item);
     if (src) {
-      const e: PrereqEdge = { to: node, from: [{ node: src.node }], kind: 'default-chain', keys: 'same-or-transfer', source: 'default-chain', reason: 'the level before it first' };
+      const e: PrereqEdge = { to: node, from: [{ node: src.node }], kind: 'default-chain', class: 'flow', keys: 'same-or-transfer', source: 'default-chain', reason: 'the level before it first' };
       if (!edgeMet(e, learner, key)) unmet.push(e);
     }
   }
@@ -139,15 +210,19 @@ export function canOffer(item: OfferItem, learner: OfferLearner, ctx: OfferCtx):
     ok = true;
     exception = ctx.mode;
   } else if (ctx.mode === 'retained') {
-    // review decision (PM v12.8 in progress): items already entered — due checks, FSRS reviews, cells the learner has
-    // started — pass, but (round 14) only once their explicit musical prerequisites are met: a take played before the
-    // prerequisite (k-cadlib-3 before the plain ii–V–I) never puts the item back into rotation; its reviews wait too
-    // round 17: a due review of a cell the learner has CLOSED is always served — the take that closed it proved it
-    ok = available && (!!ctx.closedDue || !unmet.some((e) => e.kind === 'explicit'));
-    exception = 'retained';
+    // §15.2 E4 (C5, C25): (i) a due measurement of a CLOSED item and (ii) a Q17 placed-tier cell waive (a) and (b) —
+    // the take that closed it proved it; (iii) an entered item keeps its place in rotation past the ceiling and the
+    // flow / default-chain edges, but never past a musical edge (k-cadlib-3 played before the plain ii–V–I does not
+    // come back until k-cadlib-29 closes), and never above the area's cap
+    if (ctx.e4 === 'due-closed' || ctx.e4 === 'q17') ok = available;
+    else ok = available && tier <= (a?.cap ?? Infinity) && !unmet.some((e) => e.kind === 'explicit' && e.class === 'musical');
+    exception = ctx.e4 === 'due-closed' ? 'retained-due' : ctx.e4 === 'q17' ? 'retained-q17' : 'retained';
   }
-  if (learner.stamp) learner.memo.set(`stamp|${ctx.selector}|${node}|${keyOf(item) ?? ''}|${(item as { option?: number }).option ?? ''}|${ctx.mode}`, ok);
-  return { ok, tier, ceiling, beyond, unmet, exception, rank: offerRank(item, learner) };
+  if (stamping(learner)) learner.memo.set(`stamp|${ctx.selector}|${node}|${keyOf(item) ?? ''}|${(item as { option?: number }).option ?? ''}|${ctx.mode}`, ok);
+  // the rank is a tie-break only (§15.2 (c)): computed when a selector reads it, never on the hot path
+  const v = { ok, tier, ceiling, beyond, unmet, exception } as OfferVerdict;
+  Object.defineProperty(v, 'rank', { get: () => offerRank(item, learner), enumerable: false });
+  return v;
 }
 
 const cmpRank = (a: OfferRank, b: OfferRank) => {
@@ -173,7 +248,7 @@ export function offerSpecs(level: LevelDef, base: Omit<Extract<OfferItem, { kind
  * `out` unchanged; throws when a stamp is missing or false (only when the learner writes stamps).
  */
 export function assertOffered<T>(selector: SelectorId, out: readonly T[], toItem: (x: T) => OfferItem, learner: OfferLearner, mode: OfferMode = 'plan'): readonly T[] {
-  if (!learner.stamp) return out;
+  if (!stamping(learner)) return out;
   for (const x of out) {
     const it = toItem(x);
     const k = `stamp|${selector}|${nodeOf(it)}|${keyOf(it) ?? ''}|${(it as { option?: number }).option ?? ''}|${mode}`;

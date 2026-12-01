@@ -20,6 +20,7 @@ import { keyName, keysInOrder } from '../engine/drills/generate';
 import { Icon } from './icons';
 import { keyFacts, keyQuiz, minorModesOn } from '../engine/keyTheory';
 import { weekOf } from '../engine/drills/keyIndex';
+import { gateDrills, lickOffered } from '../engine/drills/offerLevel';
 import { keySessionLadder } from '../engine/drills/stages';
 import { KeyClosedLine } from './PlaceCharts';
 import { levelLadder } from '../engine/statusLadder';
@@ -303,7 +304,7 @@ export function KeyPage({ resumable, prior, onRung, gained = 0, today, matrix, i
     }
   };
   const run = (q: Drill[]) => onRun(q.map((d) => withLens(d, lens)));
-  const session = keySession(idx, root, g, items);
+  const session = keySession(idx, root, g, items, 6, 2, (d) => gateDrills([d], 'key.tab', ds.instrument ?? 'piano', items).length > 0);
   // the coach over the key's ladder: the scale at the player's tier, then 3rds, triads and 7ths along the whole scale
   // phase 7: the guitar and the bass have their own ladders (drums: no keys)
   const inst = ds.instrument ?? 'piano';
@@ -444,7 +445,7 @@ export function KeyPage({ resumable, prior, onRung, gained = 0, today, matrix, i
       })}
       {(g === 'major' || g === 'minor') && (ds.instrument === 'guitar' || ds.instrument === 'bass') && onImproviseLick && (() => {
         // guitar and bass: the licks practise in Licks (their own items); a lick closed here lately → "now improvise with it"
-        const fresh = freshInKey(licks.filter((l) => lickGroup(l) === g), root, items, ds.instrument);
+        const fresh = freshInKey(licks.filter((l) => lickGroup(l) === g), root, items, ds.instrument, Date.now(), tier >= 0 ? tier : undefined);
         return fresh ? <ImproviseNow lick={fresh} lang={lang} onGo={() => onImproviseLick(fresh, root)} /> : null;
       })()}
       {(g === 'major' || g === 'minor') && (ds.instrument ?? 'piano') === 'piano' && <LanguageRow licks={licks.filter((l) => lickGroup(l) === g)} root={root} items={items} lang={lang} today={today} open={open === 'lang'} onOpen={(o) => setOpen(o ? 'lang' : null)} onRun={run} onImprovise={onImproviseLick ? (l) => onImproviseLick(l, root) : undefined} />}
@@ -536,9 +537,10 @@ export function closedRecently(xs: { l: Lick; st: ItemState | undefined; closed:
  * SPEC-LICKS-IN-IMPROV §5.4 on guitar and bass: the lick of the pool that closed in this key on the instrument in the
  * last three days (its own lick items, lick:<id>:<inst>:<key>), or null.
  */
-export function freshInKey(licks: Lick[], root: number, items: Record<string, ItemState>, inst: 'guitar' | 'bass', now = Date.now()): Lick | null {
+export function freshInKey(licks: Lick[], root: number, items: Record<string, ItemState>, inst: 'guitar' | 'bass', now = Date.now(), tier?: number): Lick | null {
+  // PM §15.4 licks.inKey: only licks the gate offers in this key (the ceiling, the lick-step edges)
   return closedRecently(
-    licks.map((l) => {
+    licks.filter((l) => lickOffered(l, root, inst, items, 'licks.inKey', tier)).map((l) => {
       const d = lickDrill(l, root, inst);
       return { l, st: items[d.itemId], closed: itemStatus(items[d.itemId], d.startBpm, itemTargetBpm(d)) === 'closed' };
     }),

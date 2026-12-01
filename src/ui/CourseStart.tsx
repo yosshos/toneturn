@@ -579,7 +579,7 @@ export function FirstWin({
 }
 
 /** Home / Path first run: "Start: <taste>" (Find my level second for "I play well"), the course and its ladder. */
-export function CourseStartHero({ course, lang, stage, cs, jazz = false, onStart, onFindLevel, onIntro, compact = false }: { course: CourseId; lang: Lang; stage: Stage; cs?: CourseStartState; /** Jazz focus on in this course (its jazz taste). */ jazz?: boolean; onStart: () => void; onFindLevel: () => void; /** Replay the course opener ("About this course"), once it has been seen. */ onIntro?: () => void; compact?: boolean }) {
+export function CourseStartHero({ course, lang, stage, cs, jazz = false, beyond = false, onStart, onFindLevel, onIntro, compact = false }: { /** PM §15.2 E3 (Q-OG-6): a catalogue pick of the taste is beyond the gate — the card is a labelled sample. */ beyond?: boolean; course: CourseId; lang: Lang; stage: Stage; cs?: CourseStartState; /** Jazz focus on in this course (its jazz taste). */ jazz?: boolean; onStart: () => void; onFindLevel: () => void; /** Replay the course opener ("About this course"), once it has been seen. */ onIntro?: () => void; compact?: boolean }) {
   const he = lang === 'he';
   const def = courseOf(course);
   const taste: TasteDef | null = cs?.report ? tasteFor(course, cs.report, jazz) : null;
@@ -601,6 +601,11 @@ export function CourseStartHero({ course, lang, stage, cs, jazz = false, onStart
       <H>{L(lang, PROMISE[course])}</H>
       {!compact && <Ladder course={course} lang={lang} at={0} />}
       {taste && stage !== 'win' && <p className="blurb">{L(lang, taste.blurb)}</p>}
+      {taste && stage !== 'win' && beyond && (
+        <p className="muted cs-taste-ahead" data-taste-ahead="1">
+          {he ? 'טעימה ממה שמחכה בהמשך' : "A taste of what's ahead"}
+        </p>
+      )}
       <button className="btn primary first-run-cta" onClick={onStart} data-course-start-cta="1">
         {label}
       </button>
