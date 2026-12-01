@@ -22,6 +22,7 @@ import { rhythmFromKey } from '../engine/rhythm';
 import { piano, SIMULATED, tts } from './services';
 
 import { personal } from '../content/personal';
+import { PaperSheets } from './paper/Sheets';
 export { personal };
 
 /** Opens a unit's mini-lesson first when it has not been learned yet (provided by App). */
@@ -166,12 +167,8 @@ export function MiniLessonPlayer({ t, settings, lesson, name, onFinish, startDee
     return (
       <div className="mini-overlay" role="dialog" aria-modal="true" aria-label={lesson.title[lang]}>
         <div className="mini-celebrate" data-mini-learned={lesson.id}>
-          <div className="mini-confetti" aria-hidden="true">
-            {Array.from({ length: 18 }, (_, k) => (
-              <span key={k} style={{ ['--k' as string]: k }} />
-            ))}
-          </div>
-          <div className="mini-card-flip">
+          <div className="mini-card-flip ps-host">
+            <PaperSheets tone="lilac" />
             <span className="mini-big-emoji"><Glyph kind={glyphForEmoji(lesson.emoji)} color="#A78BFA" size={110} shadow /></span>
           </div>
           <h2>{deep ? dx.kicker + ' ✓' : t.miniLearnedTitle}</h2>

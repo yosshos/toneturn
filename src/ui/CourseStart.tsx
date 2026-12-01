@@ -77,6 +77,9 @@ function Head({ lang, onBack, step, of }: { lang: Lang; onBack: () => void; step
 /** BASS_NICHE_PLAN X2 (old): the bass player's direction. SPEC-STYLE-FOCUS §6: replaced by the style chips (prog is a style). */
 export type BassTrack = 'jazz' | 'prog' | 'both';
 
+/** The self-ratings a complete beginner gets without being asked (the lowest prior; measurement takes over). */
+export const BEGINNER_SELF: ChannelSelf = { ear: 1, reading: 1 };
+
 export function CourseWelcome({ course, lang, report, onReport, onBack, self, onSelf, focus, onFocus }: { course: CourseId; lang: Lang; report?: SelfReport; onReport: (r: SelfReport) => void; onBack: () => void; /** Phase 6 (SPEC-EAR-AND-READING §8.3): an instrument course asks two 1–5 self-ratings after "Where are you?". */ self?: ChannelSelf; onSelf?: (s: ChannelSelf) => void; /** SPEC-STYLE-FOCUS §3: the style chips beside the self-ratings (jazz pre-selected first). */ focus?: StyleFocus; onFocus?: (f: StyleFocus) => void }) {
   const def = courseOf(course);
   const [picked, setPicked] = useState<SelfReport | null>(report ?? null);
@@ -106,7 +109,9 @@ export function CourseWelcome({ course, lang, report, onReport, onBack, self, on
             data-report={o.v}
             onClick={() => {
               setPicked(o.v);
-              window.setTimeout(() => (rated ? setRating(true) : onReport(o.v)), 160);
+              // Zoom-out D #6 (2026-12-01): a complete beginner goes straight to music — no 1–5 self-ratings, no style
+              // list (the ratings default to the lowest prior, the style keeps its default; both stay in Settings).
+              window.setTimeout(() => (rated && o.v === 'new' ? (onSelf?.(BEGINNER_SELF), onReport(o.v)) : rated ? setRating(true) : onReport(o.v)), 160);
             }}
           >
             <b>{o.label}</b>

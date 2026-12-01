@@ -124,7 +124,8 @@ import { streakInputsOf } from '../engine/datedLog';
 import { drillSync } from '../cloud/drillSync';
 import { onDrillDirty } from '../storage/drillDirty';
 import { AccountCard, type SyncState } from './Account';
-import { DAILY_GOAL_XP, Home, lessonStates, TopBar } from './Home';
+import { Home, lessonStates, TopBar } from './Home';
+import { COMEBACK_LINE, comebackBlocks, comebackOf, lastPracticeBefore } from '../engine/comeback';
 import { KeysSoundAsk, useMidiDevices, type KeysSoundProp } from './KeysSound';
 import { LessonScreen } from './Lesson';
 import { SettingsScreen } from './SettingsScreen';
@@ -3107,7 +3108,13 @@ export function App() {
     return { blocks: suggestWorkout(inp), reason: why ? reasonLine(why, improvMode(course.id, dsW.emphasis, mainStyle)) : null, da: null as DaPlan | null };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pathView, baseMinutes, tmplRaw, s.goal, s.examPrep, s.jazzFocus, s.jazzOpen, s.styleFocus, s.styleTaste, s.aiTilt, s.pathPacks, s.pathLeaveOut, s.pathHidden, s.mode, s.noSing, s.noMic, progress.review.length, today, progress.history.length, piecesDueN, s.pathMode, teacherTp, s.drills?.emphasis, sessionNeed, s.dailyPlan, s.pace, s.practiceDays, s.midiInput, progress.drillItems]);
-  const suggestedWorkout = suggestion.blocks;
+  // Zoom-out D #5: back after a gap of COMEBACK_GAP_DAYS or more, today's suggestion is one short, easy block — never
+  // the full-length plan (src/engine/comeback.ts; the plan builders stay as they are). A saved default is left alone.
+  const comeback = useMemo(() => {
+    const days = [...Object.entries(progress.statsDays ?? {}).filter(([, v]) => (v?.ms ?? 0) > 0).map(([d]) => d), ...progress.history.map((h) => localDay(new Date(h.completedAt)))];
+    return comebackOf(lastPracticeBefore(days, today), today, baseMinutes);
+  }, [today, progress.history.length, baseMinutes]); // eslint-disable-line react-hooks/exhaustive-deps
+  const suggestedWorkout = comeback && !tmplRaw ? comebackBlocks(suggestion.blocks, comeback.minutes) : suggestion.blocks;
   // Today's edits keep the teacher's section (it is added, never replaced: §5.1).
   const todayEdits = todayEditsFor(s.workoutToday, today, wCourse);
   const wFocus: SessionFocus = todayFocusFor(s.workoutToday, today, wCourse);
@@ -4287,7 +4294,7 @@ export function App() {
               focusAreas={focusAreas(COURSE_AREAS[wCourse])}
               onFocus={onWorkoutFocus}
               onLength={onWorkoutLength}
-              reason={todayEdits ? null : suggestion.reason}
+              reason={todayEdits ? null : comeback && !tmplRaw ? COMEBACK_LINE : suggestion.reason}
               focusModes={focusModesOf(wCourse)}
               loadSheet={wCourse === 'keys' || wCourse === 'guitar' || wCourse === 'bass' || wCourse === 'drums' ? loadFocusSheet : undefined}
               da={daInfo}
@@ -4302,7 +4309,6 @@ export function App() {
             <TodayCards
               settings={s}
               progress={progress}
-              goalXp={s.dailyGoal ?? DAILY_GOAL_XP}
               signedIn={!!user}
               onLeague={() => go('friends')}
               exam={{ mock: openMock, practise: (topic, level) => openTopic(topic, level), all: () => go('exams') }}

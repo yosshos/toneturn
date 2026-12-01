@@ -46,7 +46,7 @@ const EDGE = 3.6; // the edge copy sits this far below its sheet (viewBox units)
 type Eyes = 'open' | 'soft' | 'wide' | 'focus' | 'half' | 'happy' | 'closed';
 type Brows = '' | 'raised' | 'worried' | 'one' | 'soft' | 'firm' | 'high';
 type Mouth = 'smile' | 'wide' | 'open' | 'o' | 'oo' | 'flat' | 'side' | 'press' | 'frown' | 'smirk' | 'soft' | 'sleep';
-type Fx = '' | 'arcs' | 'dots' | 'spark' | 'sparkles' | 'confetti' | 'burst' | 'rests' | 'waves' | 'star' | 'beat' | 'note' | 'lift' | 'tick';
+type Fx = '' | 'arcs' | 'dots' | 'spark' | 'sparkles' | 'cheer' | 'burst' | 'rests' | 'waves' | 'star' | 'beat' | 'note' | 'lift' | 'tick';
 interface Pose {
   flag: FlagColor;
   /** Flag-hand angle about the stem top: negative = raised, positive = lowered. */
@@ -80,7 +80,7 @@ export const POSES: Record<ToniMood, Pose> = {
   proud: { flag: 'sun', rot: -90, tilt: -4, dy: -4, eyes: 'soft', look: [0, -1], lid: 1, brows: 'soft', mouth: 'smile', phones: true, fx: 'star' },
   focused: { flag: 'sun', rot: 12, tilt: 3, dy: 2, eyes: 'focus', look: [2, 1], lid: -2, brows: 'firm', mouth: 'press', phones: true, fx: 'beat' },
   encouraging: { flag: 'sky', rot: -52, tilt: 3, dy: 0, eyes: 'soft', look: [1, 0], lid: 2, brows: 'soft', mouth: 'soft', phones: true, fx: 'lift' },
-  celebrating: { flag: 'sun', rot: -104, tilt: 0, dy: -6, eyes: 'happy', look: [0, 0], lid: 0, brows: 'raised', mouth: 'open', phones: true, fx: 'confetti' },
+  celebrating: { flag: 'sun', rot: -104, tilt: 0, dy: -6, eyes: 'happy', look: [0, 0], lid: 0, brows: 'raised', mouth: 'open', phones: true, fx: 'cheer' },
   curious: { flag: 'sky', rot: -20, tilt: 8, dy: 0, eyes: 'open', look: [-3, -3], lid: 0, brows: 'high', mouth: 'o', phones: true, fx: 'note' },
 };
 
@@ -269,7 +269,7 @@ function FxPart({ kind }: { kind: Fx }) {
           {fx(3, <Sheet el="path" a={{ d: sparkD(56, 18, 7) }} fill={TEAL} edge={TEAL_E} />)}
         </>
       );
-    case 'confetti': // a new best: sparkles and notes in the air
+    case 'cheer': // a new best: a few paper sparks and notes beside Toni
       return (
         <>
           {fx(1, <Sheet el="path" a={{ d: sparkD(26, 52, 14) }} fill={SUN} edge={SUN_E} />)}

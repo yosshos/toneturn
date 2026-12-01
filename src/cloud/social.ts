@@ -2,6 +2,10 @@
 
 import { supabase } from './cloud';
 import { swRegistration } from '../pwa';
+import { activeLocale } from '../i18n/translate';
+
+/** Zoom-out D #4: the push text follows the screen's language — a translated locale when one is on, else he / en. */
+const pushLocale = (lang: 'he' | 'en'): string => activeLocale() ?? lang;
 
 export interface FriendRow {
   user_id: string;
@@ -139,9 +143,9 @@ async function storeSub(sub: PushSubscription, lang: 'he' | 'en', hour: number) 
   const json = sub.toJSON() as { endpoint: string; keys: { p256dh: string; auth: string } };
   const sb = supabase();
   if (!sb) return;
-  const { error } = await sb.rpc('toneturn_push_claim', { p_endpoint: json.endpoint, p_p256dh: json.keys.p256dh, p_auth: json.keys.auth, p_tz: localTz(), p_hour: hour, p_lang: lang });
+  const { error } = await sb.rpc('toneturn_push_claim', { p_endpoint: json.endpoint, p_p256dh: json.keys.p256dh, p_auth: json.keys.auth, p_tz: localTz(), p_hour: hour, p_lang: pushLocale(lang) });
   if (!error) return;
-  const up = await sb.from('toneturn_push_subscriptions').upsert({ endpoint: json.endpoint, p256dh: json.keys.p256dh, auth: json.keys.auth, tz: localTz(), hour, lang }, { onConflict: 'endpoint' });
+  const up = await sb.from('toneturn_push_subscriptions').upsert({ endpoint: json.endpoint, p256dh: json.keys.p256dh, auth: json.keys.auth, tz: localTz(), hour, lang: pushLocale(lang) }, { onConflict: 'endpoint' });
   if (up.error) throw up.error;
 }
 
@@ -178,7 +182,7 @@ export async function disablePush(): Promise<void> {
 export async function updatePushPrefs(lang: 'he' | 'en', hour: number) {
   const sub = await swRegistration()?.pushManager.getSubscription();
   if (!sub) return;
-  await supabase()?.from('toneturn_push_subscriptions').update({ hour, lang, tz: localTz() }).eq('endpoint', sub.endpoint);
+  await supabase()?.from('toneturn_push_subscriptions').update({ hour, lang: pushLocale(lang), tz: localTz() }).eq('endpoint', sub.endpoint);
 }
 
 /** Report the overall rating so friends, rooms and classes can show it (spec L.2). Silent if unavailable. */

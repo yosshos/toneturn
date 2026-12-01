@@ -22,7 +22,7 @@ async function problems(page: Page): Promise<string[]> {
       if (!r.width || !r.height || inAllowed(el)) continue;
       // Sticks out of the screen (clipped or not).
       if (r.right > vw + 1 || r.left < -1) {
-        // …unless an ancestor clips it on purpose and that ancestor fits (e.g. confetti, ripples).
+        // …unless an ancestor clips it on purpose and that ancestor fits (e.g. ripples).
         let clipped = false;
         for (let p = el.parentElement; p; p = p.parentElement) {
           const o = getComputedStyle(p).overflowX;

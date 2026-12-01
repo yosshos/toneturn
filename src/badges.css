@@ -166,19 +166,6 @@ html[data-motion='reduced'] .bd-tile.got:hover .bd-icon { transform: none; }
   background: radial-gradient(circle, color-mix(in srgb, var(--bu-c) 55%, transparent), transparent 65%);
   opacity: 0.7;
 }
-.bu-p {
-  position: absolute;
-  inset-inline-start: 50%;
-  inset-block-start: 50%;
-  inline-size: var(--s);
-  block-size: var(--s);
-  margin: calc(var(--s) / -2);
-  border-radius: 50%;
-  background: var(--bu-c);
-  box-shadow: 0 0 8px var(--bu-c);
-  opacity: 0;
-}
-.bu-p:nth-child(3n) { border-radius: 2px; transform: rotate(45deg); background: #fff; }
 .bu-title { margin: 6px 0 0; font-family: var(--display); font-size: 1.6rem; line-height: 1.15; overflow-wrap: anywhere; }
 .bu-sub { margin: 0; color: var(--ink-soft, #d8d5f0); font-size: 0.95rem; line-height: 1.35; }
 .bu-note { margin: 2px 0 0; font-size: 0.8rem; color: var(--ink-dim, #a9a6c9); }
@@ -209,17 +196,11 @@ html[data-motion='reduced'] .bd-tile.got:hover .bd-icon { transform: none; }
 }
 @keyframes bu-sweep { from { transform: translateX(-10px); } to { transform: translateX(150px); } }
 @keyframes bu-glow { 0% { transform: scale(0.3); opacity: 0; } 60% { transform: scale(1.12); opacity: 0.9; } 100% { transform: scale(1); opacity: 0.65; } }
-@keyframes bu-burst {
-  0% { transform: translate(0, 0) scale(0.4); opacity: 0; }
-  15% { opacity: 1; }
-  100% { transform: translate(var(--x), var(--y)) scale(1); opacity: 0; }
-}
 @keyframes bu-rise { from { transform: translateY(10px); opacity: 0; } to { transform: none; opacity: 1; } }
 
 .bu-medal { animation: bu-drop 0.8s cubic-bezier(0.22, 1, 0.36, 1) both; }
 .bu-medal .ba-sweep { animation: bu-sweep 0.9s ease-in-out 0.75s both; }
 .bu-glow { animation: bu-glow 0.9s ease-out 0.45s both; }
-.bu-p { animation: bu-burst 0.95s cubic-bezier(0.15, 0.7, 0.3, 1) calc(0.55s + var(--d)) both; }
 .bu-title, .bu-sub, .bu-note { animation: bu-rise 0.4s ease-out 0.6s both; }
 .bu-btn { animation: bu-rise 0.4s ease-out 0.8s both; }
 .ba-sweep { transform: translateX(-10px); }
@@ -232,9 +213,7 @@ html[data-motion='reduced'] .bu-note,
 html[data-motion='reduced'] .bu-btn { animation: bu-fade 0.3s ease-out both; }
 html[data-motion='reduced'] .bu-medal .ba-sweep,
 html[data-motion='reduced'] .bu-timer > span { animation: none; }
-html[data-motion='reduced'] .bu-p { display: none; }
 @media (prefers-reduced-motion: reduce) {
   .bu-medal, .bu-glow, .bu-title, .bu-sub, .bu-note, .bu-btn { animation: bu-fade 0.3s ease-out both; }
   .bu-medal .ba-sweep, .bu-timer > span { animation: none; }
-  .bu-p { display: none; }
 }

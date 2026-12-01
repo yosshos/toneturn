@@ -24,6 +24,7 @@ import { midi as midiInput } from '../speech/midi';
 import { Icon } from './icons';
 import { G2Head } from './Flight';
 import { GameCeleArt } from './GameCele';
+import { FeedbackMark } from './FeedbackMark';
 
 export interface GameSetupValue {
   kind: GameKind;
@@ -649,6 +650,7 @@ function ResultLine({ v, t }: { v: GameView; t: Strings }) {
   const r = v.result;
   return (
     <div className={`feedback ${r.unclear ? 'unclear' : r.pass ? 'correct' : 'retry'}`} aria-live="assertive">
+      {!r.unclear && <FeedbackMark tone={r.pass ? 'right' : 'wrong'} />}
       <b>{r.unclear ? t.unclear : r.pass ? t.correct : t.notQuite.split('—')[0].trim()}</b>
     </div>
   );

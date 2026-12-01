@@ -16,6 +16,7 @@ import { courseSetKinds, type ResultLike } from '../engine/courseSocial';
 import { DuelLinkButton, PlayerSafety, QuickMessages } from './Community';
 import { effectivePrivacy } from '../engine/privacy';
 import { intlTag } from '../i18n/translate';
+import { PaperSheets } from './paper/Sheets';
 
 const fill = (s: string, v: Record<string, string | number>) => Object.entries(v).reduce((a, [k, x]) => a.replaceAll(`{${k}}`, String(x)), s);
 
@@ -224,17 +225,13 @@ export function LeagueMove({ t, from, to, onClose }: { t: Strings; from: number;
   return (
     <div className="mini-overlay" role="dialog" aria-modal="true" aria-label={title}>
       <div className={`mini-celebrate league-move ${up ? 'up' : 'down'}`} data-league-move={up ? 'up' : 'down'} style={{ ['--tier-color' as string]: tierOf(to).color }}>
-        {up && (
-          <div className="mini-confetti" aria-hidden="true">
-            {Array.from({ length: 18 }, (_, k) => (
-              <span key={k} style={{ ['--k' as string]: k }} />
-            ))}
-          </div>
-        )}
         <span className="cele-toni">
           <Toni state={up ? 'streak' : 'close'} size={84} />
         </span>
-        <LeagueBadge tier={to} size={150} arrive={up} falling={up ? [] : LADDER.slice(to, from).map((n) => n.tier)} title={name} />
+        <span className="ps-host league-move-badge">
+          {up && <PaperSheets tone="sun" />}
+          <LeagueBadge tier={to} size={150} arrive={up} falling={up ? [] : LADDER.slice(to, from).map((n) => n.tier)} title={name} />
+        </span>
         <h2>{title}</h2>
         <p className="mini-takeaway">{up ? fill(t.leagueUpHint, { note: tierOf(to).symbol }) : t.leagueDownHint}</p>
         <button className="btn primary" data-league-move-ok="1" onClick={onClose}>

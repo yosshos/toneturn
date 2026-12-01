@@ -40,8 +40,8 @@ const TX = {
     first: 'The first',
     second: 'The second',
     right: 'Right — that is your ear at work.',
-    wrong: (first: boolean) => `It was the ${first ? 'first' : 'second'} one — the ear learns fast. Another pair?`,
-    again: 'Again',
+    wrong: (first: boolean) => `It was the ${first ? 'first' : 'second'} one. Ears sharpen quickly; here is a clearer pair.`,
+    again: 'Try a clearer pair',
     next: 'Continue',
     goalQ: 'What would you like most?',
     instQ: 'What do you play?',
@@ -64,8 +64,8 @@ const TX = {
     first: 'הראשון',
     second: 'השני',
     right: 'נכון — זאת האוזן שלכם בעבודה.',
-    wrong: (first: boolean) => `דווקא ${first ? 'הראשון' : 'השני'} היה גבוה יותר — האוזן לומדת מהר. עוד זוג?`,
-    again: 'שוב',
+    wrong: (first: boolean) => `דווקא ${first ? 'הראשון' : 'השני'} היה גבוה יותר. האוזן מתחדדת מהר; הנה זוג ברור יותר.`,
+    again: 'זוג ברור יותר',
     next: 'המשך',
     goalQ: 'מה הכי מעניין אתכם?',
     instQ: 'על מה אתם מנגנים?',
@@ -134,7 +134,8 @@ export function Onboarding({ lang, onDone, onSignIn }: { lang: Lang; onDone: (r:
     const r = onboardingIntake(picked, 0);
     onDone({ ...r, patch: { ...r.patch, courses: picked.length ? picked : [defaultCourse()], activeCourse: first, courseStart: { [first]: { fromOnboarding: true } } } });
   };
-  const [taste, setTaste] = useState<{ hi: 0 | 1; heard: boolean; said: 'right' | 'wrong' | null }>(() => ({ hi: Math.random() < 0.5 ? 0 : 1, heard: false, said: null }));
+  // Zoom-out D #6: a miss is never the last word — the retry is a clearly wider pair (an easy first win).
+  const [taste, setTaste] = useState<{ hi: 0 | 1; heard: boolean; said: 'right' | 'wrong' | null; wide?: boolean }>(() => ({ hi: Math.random() < 0.5 ? 0 : 1, heard: false, said: null }));
   const i = ORDER.indexOf(step);
   const next = () => setStep(ORDER[Math.min(ORDER.length - 1, i + 1)]);
   const back = () => setStep(ORDER[Math.max(0, i - 1)]);
@@ -142,7 +143,7 @@ export function Onboarding({ lang, onDone, onSignIn }: { lang: Lang; onDone: (r:
   const playTaste = async () => {
     await piano.unlock();
     const lo = 60 + Math.floor(Math.random() * 5);
-    const hi = lo + 3 + Math.floor(Math.random() * 4);
+    const hi = taste.wide ? lo + 9 + Math.floor(Math.random() * 4) : lo + 3 + Math.floor(Math.random() * 4);
     const [a, b] = taste.hi === 0 ? [hi, lo] : [lo, hi];
     const ctl = new AbortController();
     await piano
@@ -196,7 +197,7 @@ export function Onboarding({ lang, onDone, onSignIn }: { lang: Lang; onDone: (r:
             <Toni state="draw" size={200} />
           </div>
           <h1>{copy('ob.slogan', lang, { he: 'לשמוע. להבין. לבצע.', en: 'Hear. Understand. Perform.' })}</h1>
-          <p>{copy('ob.sub', lang, { he: 'שמיעה, שירה ונגינה, עשר דקות ביום.', en: 'Ear, voice and playing, ten minutes a day.' })}</p>
+          <p>{copy('ob.sub', lang, { he: 'שמיעה, תאוריה ונגינה, בקצב שלכם: מעשר דקות עד שעה ביום.', en: 'Ear, theory and playing, at your pace: ten minutes to an hour a day.' })}</p>
           {/* The language comes first (owner 2026-11-19: most testers speak Hebrew; the default follows the phone). */}
           {/* docs/SPEC-I18N.md: Hebrew and English up front, the translated languages (once offered) in a third cell */}
           <div className="ob-lang-row" data-ob-lang>
@@ -233,11 +234,11 @@ export function Onboarding({ lang, onDone, onSignIn }: { lang: Lang; onDone: (r:
           </p>
           <div className="ob-actions">
             {taste.said === 'wrong' && (
-              <button className="btn ghost" onClick={() => setTaste({ hi: Math.random() < 0.5 ? 0 : 1, heard: false, said: null })}>
+              <button className="btn primary ob-cta" onClick={() => setTaste({ hi: Math.random() < 0.5 ? 0 : 1, heard: false, said: null, wide: true })} data-ob="taste-again">
                 {tx.again}
               </button>
             )}
-            <button className="btn primary ob-cta" disabled={!taste.said} onClick={next} data-ob="taste-next">
+            <button className={`btn ${taste.said === 'wrong' ? 'ghost' : 'primary ob-cta'}`} disabled={!taste.said} onClick={next} data-ob="taste-next">
               {tx.next}
             </button>
           </div>

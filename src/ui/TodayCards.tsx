@@ -26,6 +26,7 @@ import { MomentumTile } from './SessionEnd';
 import type { Momentum } from '../engine/momentum';
 import { areaLabel } from './Stats';
 import { intlTag } from '../i18n/translate';
+import { dailyMinutesOf } from '../engine/practiceSession';
 
 /** What the exam-prep card opens (0.67): the next mock, a weak section's topic, the full exams list. */
 export interface ExamActions {
@@ -122,13 +123,16 @@ export function PitchMemoryCard({ progress, lang, onOpen }: { progress: Progress
   );
 }
 
-export function TodayCards({ settings, progress, goalXp, signedIn, onLeague, exam, onRepertoire, onPitchMemory, onEncore, streak, onStreak, onWeek, momentum }: { /** SPEC-PRACTICE-SESSION §11.4: this week's Momentum (a small ring beside the week's). */ momentum?: Momentum | null; /** The weekly ring opens Progress → Over time. */ onWeek?: () => void; /** The streak in the stats row. */ streak?: number; onStreak?: () => void; settings: Settings; progress: Progress; goalXp: number; signedIn: boolean; onLeague: () => void; exam?: ExamActions; onRepertoire?: (itemId?: string) => void; onPitchMemory?: () => void; /** Encore (SPEC-PHRASE-STUDIO §9): open a due phrase (a hash). */ onEncore?: (hash: string) => void }) {
+export function TodayCards({ settings, progress, signedIn, onLeague, exam, onRepertoire, onPitchMemory, onEncore, streak, onStreak, onWeek, momentum }: { /** SPEC-PRACTICE-SESSION §11.4: this week's Momentum (a small ring beside the week's). */ momentum?: Momentum | null; /** The weekly ring opens Progress → Over time. */ onWeek?: () => void; /** The streak in the stats row. */ streak?: number; onStreak?: () => void; settings: Settings; progress: Progress; signedIn: boolean; onLeague: () => void; exam?: ExamActions; onRepertoire?: (itemId?: string) => void; onPitchMemory?: () => void; /** Encore (SPEC-PHRASE-STUDIO §9): open a due phrase (a hash). */ onEncore?: (hash: string) => void }) {
   const lang = settings.uiLang;
   const he = lang === 'he';
   const day = localDay(new Date());
   const today = progress.history.filter((h) => localDay(new Date(h.completedAt)) === day);
-  const todayXp = Math.max(today.reduce((a, h) => a + h.xp, 0), progress.stats?.xpByDay?.[day] ?? 0);
   const minutes = (progress.statsDays?.[day]?.ms ?? 0) / 60000;
+  // Zoom-out D #2c (owner 2026-12-01): ONE daily goal — minutes (the XP goal is gone; XP stays in leagues and stats).
+  // Real practice never reads 0: under a minute shows 1.
+  const goalMin = dailyMinutesOf(settings);
+  const minShown = minutes > 0 ? Math.max(1, Math.round(minutes)) : 0;
   const facts = settings.pathFacts?.steps ?? {};
   const stepsToday = Object.values(facts).filter((f) => f.at && localDay(new Date(f.at)) === day).length;
   const course = (settings.activeCourse ?? 'ear') as CourseId;
@@ -149,14 +153,16 @@ export function TodayCards({ settings, progress, goalXp, signedIn, onLeague, exa
     <>
       {/* One compact row of numbers under the workout, then at most a card or two, then a quiet list. */}
       <section className="today-cards st-stats" aria-label={he ? 'היום שלך' : 'Your day'}>
-        <div className="tc-card tc-goal st-stat">
+        <div className="tc-card tc-goal st-stat" data-today-goal="minutes">
           <small>{sx.dailyGoal}</small>
-          <b dir="ltr">
-            {todayXp}
-            <span>/{goalXp} XP</span>
+          <b>
+            <bdi dir="ltr">
+              {minShown}/{goalMin}
+            </bdi>{' '}
+            <span>{sx.min}</span>
           </b>
           <span className="st-bar sm" aria-hidden="true">
-            <i style={{ width: `${goalXp ? Math.min(100, (100 * todayXp) / goalXp) : 0}%` }} />
+            <i style={{ width: `${goalMin ? Math.min(100, (100 * minutes) / goalMin) : 0}%` }} />
           </span>
         </div>
         <button type="button" className="tc-card tc-league st-stat" onClick={onLeague} data-today-league="1">
