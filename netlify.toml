@@ -1,0 +1,18 @@
+# Netlify (the main address, https://7sense.netlify.app, builds from `main`). Platform floor, 2026-12-01:
+# the deploy FAILS unless the typecheck and the fast gate tests pass, so a red build never goes live.
+#   - `npx tsc -b`         the whole typecheck (same as CI and the commit rule)
+#   - `npm run test:gate`  a curated fast subset (~2 min): guard tests (specs index, retired words, emoji, i18n, dead
+#                          buttons, privacy, brand), the sync/storage safety tests, and the core engine (scoring,
+#                          SRS/FSRS, pitch, timing, levels, scheduler, daily plan, curriculum, content). The full suite
+#                          (~30 min) still runs in the GitHub Pages workflow (.github/workflows/pages.yml).
+# The VITE_* variables stay in the Netlify dashboard (public, browser-safe values). Settings here override the
+# dashboard's build settings.
+
+[build]
+  command = "npx tsc -b && npm run test:gate && npx vite build"
+  publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "24"
+  # onnxruntime-node (transitive) tries a CUDA download on Linux that fails in CI; the CPU build is enough
+  npm_config_onnxruntime_node_install_cuda = "skip"

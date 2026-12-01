@@ -48,6 +48,7 @@ import { TranscribeCoachScreen } from './TranscribeCoach';
 import { ExamsScreen, mockExamLesson } from './Exams';
 import type { ExamDef } from '../content/bagrut';
 import { AdminScreen, CoolDownSheet, PlansScreen } from './Plans';
+import { ScreenBoundary } from './ErrorBoundary';
 import { coolDown, loadPricing, myPlan, type MyPlan, type Pricing } from '../cloud/pricing';
 import { GrooveTrainerScreen } from './GrooveTrainer';
 import { earIndex } from '../engine/rating';
@@ -4185,6 +4186,8 @@ export function App() {
           <TopBar bell={bellBtn} keysSound={keysSound} t={t} lang={s.uiLang} streak={gems.streak} onStreak={() => setStreakOpen(true)} whatsNew={{ unseen: news.length > 0, onSeen: () => updateSettings({ seenVersion: APP_VERSION }) }} headerExtra={<MonthReviewIcon t={t} lang={s.uiLang} progress={progress} seenMonth={s.monthReviewSeen} onSeen={(monthReviewSeen) => updateSettings({ monthReviewSeen })} />} onMenu={() => setMenuOpen(true)} />
         </div>
       )}
+      {/* platform floor: a screen that throws is reported and replaced by a way back; resets on the next route */}
+      <ScreenBoundary resetKey={route} onHome={() => go('home')}>
       {route === 'learned' && <LearnedScreen t={t} settings={s} name={playerFirstName} onLearned={markLearned} onBack={() => go(toolFrom.current)} />}
       {route === 'home' && (
         <Home
@@ -5696,6 +5699,7 @@ export function App() {
           }}
         />
       )}
+      </ScreenBoundary>
       {isTab && !mini && <TabBar t={t} route={route as TabId} onGo={(r) => go(r)} />}
     </div>
     {runNote && (

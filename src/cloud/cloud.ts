@@ -61,6 +61,32 @@ export async function signInWithGoogle() {
   if (error) throw error;
 }
 
+/** A plausible email address (the server checks for real). */
+export const emailLooksValid = (email: string) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.trim());
+
+/**
+ * Email sign-in (platform floor, 2026-12-01): Supabase sends a one-time sign-in email. The link signs in on the device
+ * that opens it; the code (when the email template shows {{ .Token }}) signs in here, which an installed app
+ * needs because the link opens in the browser. Needs the Email provider enabled in the Supabase dashboard.
+ */
+export async function sendEmailSignIn(email: string) {
+  const sb = supabase();
+  if (!sb) throw new Error('Cloud save is not configured');
+  const { error } = await sb.auth.signInWithOtp({
+    email: email.trim(),
+    options: { emailRedirectTo: `${location.origin}${location.pathname}`, shouldCreateUser: true },
+  });
+  if (error) throw error;
+}
+
+/** Signs in with the code from the sign-in email. */
+export async function verifyEmailCode(email: string, code: string) {
+  const sb = supabase();
+  if (!sb) throw new Error('Cloud save is not configured');
+  const { error } = await sb.auth.verifyOtp({ email: email.trim(), token: code.replace(/\s+/g, ''), type: 'email' });
+  if (error) throw error;
+}
+
 /** Signs out THIS device only. supabase-js defaults to scope 'global', which revokes the account's sessions on every
  *  device: a "Switch account" or "Sign out" on one device then left the practice device silently signed out, and its
  *  results and drill items stopped reaching the server (owner's account, 2026-11-29). */

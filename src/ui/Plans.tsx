@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { CHALLENGES_ON } from '../cloud/challenges';
 import { ReportsAdmin } from './Community';
+import { ErrorsAdmin } from './ErrorsAdmin';
 import { grantPlan, listPlans, loadPricing, myPlan, saleNow, salePrice, savePricing, type MyPlan, type PlanId, type Pricing } from '../cloud/pricing';
 import { Icon } from './icons';
 import { intlTag } from '../i18n/translate';
@@ -253,6 +254,7 @@ export function AdminScreen({ lang, onBack }: { lang: Lang; onBack: () => void }
         )}
       </section>
       <ReportsAdmin lang={lang} />
+      <ErrorsAdmin lang={lang} />
       {CHALLENGES_ON() && (
         <button className="btn small ghost" onClick={() => (location.hash = '/challenges/review')} data-admin-challenges="1">
           {lang === 'he' ? 'אתגרי ליקים: דיווחים ומשפט השבוע' : 'Lick challenges: reports and the featured phrase'}

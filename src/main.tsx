@@ -42,6 +42,8 @@ import './studio.css';
 import { initPwa } from './pwa';
 import { installPartner } from './partner';
 import { installIconTaps } from './ui/paper/motion';
+import { installErrorLog } from './cloud/errlog';
+import { RootBoundary } from './ui/ErrorBoundary';
 // Last: the studio screens and the studio game frame.
 import './studio-screens.css';
 import './studio-games.css';
@@ -51,6 +53,9 @@ import './studio-rest.css';
 
 // Service worker (app shell, updates, push) only in production builds.
 initPwa(import.meta.env.PROD);
+
+// Error reports (scrubbed, rate-limited) to the toneturn-errlog edge function: production builds with a server only.
+installErrorLog();
 
 // A partner build (VITE_PARTNER) paints its tokens before the first render; the normal app: no-op.
 installPartner();
@@ -71,9 +76,11 @@ if (import.meta.env.DEV && location.hash.startsWith('#/dev/glyphs')) {
   // The opening animation is a sibling overlay: the app starts underneath, untouched.
   createRoot(document.getElementById('root')!).render(
     <>
-      <LocaleGate>
-        <App />
-      </LocaleGate>
+      <RootBoundary>
+        <LocaleGate>
+          <App />
+        </LocaleGate>
+      </RootBoundary>
       <BrandSplash />
     </>,
   );
