@@ -1,0 +1,95 @@
+/* Feedback colours (zoom-out D #9, 2026-12-01): ONE set of right / wrong / almost tokens for every exercise screen.
+   Its rules carry :root:root:root (src/main.tsx imports it beside feedback.css), so the older names below (--ok, --bad, --wrong, --near, --fb-ok, --good) all resolve to
+   these and the many layered sheets (styles, arcade, mature, v2, feedback, studio, studio-elements) paint the same.
+   Never colour alone: every state also carries a shape — a check, a cross, a dash (.fb-mark, .ans-glyph, the marks on
+   the staff). Checked in tests/feedbackColours.test.ts: on-fill text ≥ 4.5:1, page text ≥ 4.5:1 on the card, and the
+   three fills stay apart under deuteranopia / protanopia / tritanopia (right and wrong also differ in lightness,
+   L 73 against 48, so they read apart in grey too). Teal stays the brand's "right"; the wrong red is deeper than the old
+   pink, which a deuteranope could not tell from the teal (ΔE 9). */
+
+:root:root:root {
+  --fb-right: #12c9b4;
+  --fb-right-on: #1e1033;
+  --fb-right-text: #0a6e63;
+  --fb-right-soft: #e3f7f4;
+  --fb-wrong: #d6304f;
+  --fb-wrong-on: #ffffff;
+  --fb-wrong-text: #b4213f;
+  --fb-wrong-soft: #fbe4e8;
+  --fb-wrong-edge: #8f1a33;
+  --fb-almost: #f5b83d;
+  --fb-almost-on: #1e1033;
+  --fb-almost-text: #8a5200;
+  --fb-almost-soft: #fdf0d6;
+  /* the older names: one source now */
+  --ok: var(--fb-right);
+  --good: var(--fb-right);
+  --fb-ok: var(--fb-right);
+  --bad: var(--fb-wrong);
+  --wrong: var(--fb-wrong);
+  --wrong-edge: var(--fb-wrong-edge);
+  --near: var(--fb-almost);
+}
+/* dark and high-contrast: the fills stay (the wrong one a step lighter, with ink on it); words on the page go light */
+:root:root:root:is([data-theme='dark'], [data-theme='contrast']) {
+  --fb-wrong: #e8466a;
+  --fb-wrong-on: #1e1033;
+  --fb-right-text: #3fe0cc;
+  --fb-wrong-text: #ff8fa3;
+  --fb-almost-text: #ffc65c;
+  --fb-right-soft: color-mix(in srgb, var(--fb-right) 18%, var(--card, #1e1033));
+  --fb-wrong-soft: color-mix(in srgb, var(--fb-wrong) 20%, var(--card, #1e1033));
+  --fb-almost-soft: color-mix(in srgb, var(--fb-almost) 18%, var(--card, #1e1033));
+}
+
+/* ---------------------------------------------------------------- the one-line feedback card */
+/* a calm tinted sheet (no saturated banner): the words in the state's text colour, the mark carries the solid fill */
+:root:root:root[data-theme] .feedback:is(.correct, .correct-retry, .retry, .reveal) {
+  border: 0;
+  box-shadow: none;
+  color: var(--ink);
+}
+:root:root:root[data-theme] .feedback:is(.correct, .correct-retry) { background: var(--fb-right-soft); }
+:root:root:root[data-theme] .feedback:is(.retry, .reveal) { background: var(--fb-wrong-soft); }
+:root:root:root[data-theme] .feedback[data-fb='almost'] { background: var(--fb-almost-soft); }
+:root:root:root[data-theme] .feedback:is(.correct, .correct-retry) .fb-line b { color: var(--fb-right-text); }
+:root:root:root[data-theme] .feedback:is(.retry, .reveal) .fb-line b { color: var(--fb-wrong-text); }
+:root:root:root[data-theme] .feedback[data-fb='almost'] .fb-line b { color: var(--fb-almost-text); }
+:root:root:root[data-theme] .feedback:is(.correct, .correct-retry, .retry, .reveal) small { color: var(--ink-soft, var(--ink)); }
+/* games without the one-line row: the words alone */
+:root:root:root[data-theme] .feedback:is(.correct, .correct-retry) > b { color: var(--fb-right-text); }
+:root:root:root[data-theme] .feedback:is(.retry, .reveal) > b { color: var(--fb-wrong-text); }
+:root:root:root[data-theme] .ng-feedback.ok .ng-line b { color: var(--fb-right-text); }
+
+/* the mark: a solid disc in the state's fill with its shape (check / cross / dash) in the on-colour */
+.fb-mark {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  font-style: normal;
+  line-height: 0;
+  --cs: initial;
+  --ce: initial;
+  --ca: initial;
+  --cae: initial;
+  --cl: initial;
+}
+.feedback > .fb-mark { vertical-align: middle; margin-inline-end: 8px; }
+.fb-mark[data-fb-mark='right'] { background: var(--fb-right); color: var(--fb-right-on); }
+.fb-mark[data-fb-mark='wrong'] { background: var(--fb-wrong); color: var(--fb-wrong-on); }
+.fb-mark[data-fb-mark='almost'] { background: var(--fb-almost); color: var(--fb-almost-on); }
+
+/* ---------------------------------------------------------------- answer buttons, Toni's note head, the round pills */
+:root:root:root[data-theme] .answers .answer.is-right { background: var(--fb-right); color: var(--fb-right-on); border-color: transparent; }
+:root:root:root[data-theme] .answers .answer.is-wrong { background: var(--fb-wrong); color: var(--fb-wrong-on); border-color: transparent; }
+:root:root:root[data-theme] .answers .answer.is-right :is(b, small) { color: var(--fb-right-on); }
+:root:root:root[data-theme] .answers .answer.is-wrong :is(b, small) { color: var(--fb-wrong-on); }
+:root:root:root[data-theme] .answers .answer.is-right .ans-glyph { color: var(--fb-right-on); border-color: currentColor; --cs: initial; --ce: initial; --cl: initial; }
+:root:root:root[data-theme] .answers .answer.is-wrong .ans-glyph { color: var(--fb-wrong-on); border-color: currentColor; --cs: initial; --ce: initial; --cl: initial; }
+:root:root:root[data-theme] .orb-row .orb:is(.correct, .correct-retry) { background: var(--fb-right); color: var(--fb-right-on); }
+:root:root:root[data-theme] .orb-row .orb:is(.retry, .reveal) { background: var(--fb-wrong); color: var(--fb-wrong-on); }
+:root:root:root[data-theme] .rounds .pill:is(.correct, .correct-retry) { background: var(--fb-right); }
+:root:root:root[data-theme] .rounds .pill:is(.revealed, .skipped) { background: var(--fb-wrong); }

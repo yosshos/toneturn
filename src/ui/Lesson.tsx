@@ -49,7 +49,7 @@ import { overallHistory, peakOf, ratingChange, type RatingChange } from '../engi
 import { isTimed } from '../engine/scoring';
 import { learnPace, loadPace } from '../storage/pace';
 import { paceBand, paceTarget } from '../engine/fluency';
-import { Burst, Keyboard, MicIcon, ModeSwitch, Note, PermissionPanel, withNote } from './bits';
+import { Keyboard, MicIcon, ModeSwitch, Note, PermissionPanel, withNote } from './bits';
 import { courseInstrument, noteViewsOf } from './noteViewPref';
 import { rhythmByPerformance } from '../engine/rhythmEcho';
 import { StrumChoice } from './StrumChoice';
@@ -68,6 +68,7 @@ import type { InputCheckMode } from '../engine/inputCheck';
 import { SessionRecToggle } from './SessionRecSwitch';
 import { ANY_NOTE_ARM_MS, AnyNoteHint, useAnyNote } from './anyNote';
 import { CycleBuild, RhythmCircle } from './RhythmCircle';
+import { FeedbackMark, feedbackTone } from './FeedbackMark';
 
 /** §11.5: the answer tilt per area of the active course (the ledger's last 7 days; never blocks a lesson). */
 function lessonAreaTilt(course: CourseId | undefined, ratings: Ratings | undefined): Partial<Record<string, number>> {
@@ -468,7 +469,6 @@ export function LessonScreen({ t, lessonId, settings, autoStart, onMode, onExit,
                   ? '♪ ?'
                   : String(q.degree)
                 : '♪ ?';
-  const celebrate = v.feedback?.kind === 'correct';
   const isStaircase = v.session.lesson.id === 'placement' && v.session.lesson.version >= 3;
   // The concept refresher: the mini-lesson behind this question (never inside the level test — it would measure the lesson).
   const refresher = lesson.id === 'placement' ? null : refresherFor(q, lessonId);
@@ -665,7 +665,6 @@ export function LessonScreen({ t, lessonId, settings, autoStart, onMode, onExit,
               <Orb v={v} label={q.kind === 'rhythm-dict' ? '♩ ?' : orbLabel} />
               )
             )}
-            <Burst on={celebrate} />
           </div>
           {timeQuestion && q.kind !== 'rhythm-read' && q.kind !== 'rhythm-dict' && (
             // Owner 2026-11-12: a pure-rhythm question shows a pulse, not a keyboard; it beats while the passage plays.
@@ -1270,14 +1269,17 @@ function FeedbackBanner({ v, t, lang, settings, onExplain }: { v: LessonView; t:
     </>
   );
   const hasDetail = !!(f.coach || f.readHits || (f.sung && f.sung.cents !== null) || v.heard || f.timeMs != null);
+  // Zoom-out D #9: one tone per state (src/feedback-colours.css), always with its shape; a sung note just off pitch is "almost".
+  const tone = feedbackTone(f.kind, f.sung?.status);
   return (
-    <div className={`feedback ${f.kind} ${bad ? 'is-bad' : ''}`} aria-live="assertive">
+    <div className={`feedback ${f.kind} ${bad ? 'is-bad' : ''}`} data-fb={tone ?? undefined} aria-live="assertive">
       {(f.kind === 'correct' || f.kind === 'correct-retry') && (f.xp ?? 0) > 0 && (
         <span className="xp-fly" dir="ltr" aria-hidden="true" key={`xp${v.index}`}>
           +{f.xp} XP
         </span>
       )}
       <div className="fb-line">
+        {tone && <FeedbackMark tone={tone} />}
         <b>{text}</b>
         {bad && hasDetail && (
           <button className="why-btn" aria-expanded={why} onClick={() => setWhy((w) => !w)} data-why="1">

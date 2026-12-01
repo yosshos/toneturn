@@ -1,8 +1,8 @@
 // Celebration overlay for newly earned badges and rank promotions (docs/SPEC-STATS.md §9).
-// The medal drops in with a flip, a shine sweeps across, a soft burst in the tier colour, then name + description.
+// The medal drops in with a flip, a shine sweeps across, Paper sheets rise behind it (no particles), then name + description.
 // Up to 3 badges one after another (then "+N more"); each auto-advances after ~4 s. "Nice!" / tap anywhere → next,
 // Esc → close all. Focus moves to the button and returns afterwards; the text is announced via aria-live.
-// Reduced motion (html[data-motion='reduced'] or prefers-reduced-motion): a plain fade, no particles.
+// Reduced motion (html[data-motion='reduced'] or prefers-reduced-motion): a plain fade, the sheets still.
 
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { BADGE_CAT_NAME, type Badge } from '../engine/badges';
@@ -10,6 +10,7 @@ import { AREA_NAME, MASTER_DIV, rankLabel, tierOfDiv, TIER_NAME, type RankArea, 
 import { BadgeArt, tierGlow } from './BadgeArt';
 import { playIcon } from './paper/motion';
 import { Toni } from './Toni';
+import { PaperSheets } from './paper/Sheets';
 import { RankShield } from './studio/StudioArt';
 import { romanOfDiv } from '../engine/ranks';
 import { el } from '../i18n/elementsText';
@@ -28,13 +29,6 @@ const TX = {
   more: { en: '+{n} more in Badges', he: 'ועוד {n} בתגים' },
   close: { en: 'Close', he: 'סגירה' },
 };
-
-/** Deterministic burst: 14 particles around the medal. */
-const PARTICLES = Array.from({ length: 14 }, (_, i) => {
-  const a = (i / 14) * Math.PI * 2 + (i % 2 ? 0.18 : 0);
-  const d = i % 3 === 0 ? 150 : i % 3 === 1 ? 118 : 96;
-  return { x: Math.round(Math.cos(a) * d), y: Math.round(Math.sin(a) * d), s: i % 3 === 0 ? 9 : 6, delay: (i % 4) * 40 };
-});
 
 function useOverlayFocus(onEsc: () => void) {
   const btn = useRef<HTMLButtonElement>(null);
@@ -58,7 +52,7 @@ function useOverlayFocus(onEsc: () => void) {
   return btn;
 }
 
-/** Shared stage: backdrop, medal slot with glow + particles, texts, button, auto-advance bar. */
+/** Shared stage: backdrop, medal slot with glow + Paper sheets, texts, button, auto-advance bar. */
 function Stage({ k, tier, kicker, medal, title, sub, note, counter, lang, onNext, onClose, extra }: { k: string | number; tier: RankTier | undefined; kicker: string; medal: ReactNode; title: string; sub: string; note?: string; counter?: string; lang: Lang; onNext: () => void; onClose: () => void; /** A line under the note (the rank's bar to Master). */ extra?: ReactNode }) {
   const btn = useOverlayFocus(onClose);
   useEffect(() => {
@@ -88,9 +82,7 @@ function Stage({ k, tier, kicker, medal, title, sub, note, counter, lang, onNext
         </p>
         <div className="bu-medal-wrap" aria-hidden="true">
           <span className="bu-glow" />
-          {PARTICLES.map((p, i) => (
-            <span key={i} className="bu-p" style={{ '--x': `${p.x}px`, '--y': `${p.y}px`, '--s': `${p.s}px`, '--d': `${p.delay}ms` } as CSSProperties} />
-          ))}
+          <PaperSheets tone="sun" />
           <div className="bu-medal" ref={medalRef}>
             {medal}
           </div>

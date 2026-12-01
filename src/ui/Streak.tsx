@@ -5,6 +5,7 @@ import { Toni } from './Toni';
 import { Icon } from './icons';
 import { forwardRef, useEffect, useRef, useState } from 'react';
 import { useAmbient, usePlayOnMount } from './paper/motion';
+import { PaperSheets } from './paper/Sheets';
 import { addDays, canBuy, canBuyCosmetic, COSMETICS, FRAMES, MAX_FREEZES, ownsCosmetic, PRICES, type Purchase, type StreakState } from '../engine/streak';
 import type { Strings } from '../i18n/strings';
 import { intlTag } from '../i18n/translate';
@@ -88,8 +89,12 @@ function WeekStrip({ st, today, t }: { st: StreakState; today: string; t: String
   );
 }
 
-/** Full-screen moment after the first qualifying session of the day (spec N.2 / N.5). */
-export function StreakCelebration({ t, before, after, gemsGained, today, onDone }: { t: Strings; before: number; after: StreakState; gemsGained: number; today: string; onDone: () => void }) {
+/**
+ * Full-screen moment after the first qualifying session of the day (spec N.2 / N.5). Zoom-out D (2026-12-01): solid and
+ * mature — a milestone raises the Paper sheets behind the mark (no particles), and no gem count here (`gemsGained` is
+ * still passed by the callers; the gem economy belongs to the progress-model build).
+ */
+export function StreakCelebration({ t, before, after, today, onDone }: { t: Strings; before: number; after: StreakState; gemsGained: number; today: string; onDone: () => void }) {
   const [shown, setShown] = useState(reduced() ? after.count : before);
   const milestone = after.milestones.find((m) => m.day === today && m.days === after.count);
   // The streak goes up: the flame grows and flickers as the count rolls.
@@ -107,8 +112,8 @@ export function StreakCelebration({ t, before, after, gemsGained, today, onDone 
   }, [after.count]);
   return (
     <div className="streak-celebrate" role="dialog" aria-modal="true" aria-label={t.streakExtended}>
-      {milestone && <Confetti />}
-      <div className="sc-flame">
+      <div className="sc-flame ps-host" data-sc-milestone={milestone ? milestone.days : undefined}>
+        {milestone && <PaperSheets tone="sun" />}
         <Flame ref={flame} lit size={132} />
         <span className="sc-toni">
           <Toni state="streak" size={78} />
@@ -122,7 +127,6 @@ export function StreakCelebration({ t, before, after, gemsGained, today, onDone 
       <h1>{milestone ? fmt(t.milestoneReached, { n: milestone.days }) : t.streakExtended}</h1>
       <WeekStrip st={after} today={today} t={t} />
       {after.next && <p className="sc-next">{fmt(t.daysToMilestone, { n: after.next.left, m: after.next.days })}</p>}
-      {gemsGained > 0 && <p className="sc-gems">+{gemsGained} <Icon k="gem" /></p>}
       <p className="field-hint">{t.seeYouTomorrow}</p>
       <button className="btn mega" onClick={onDone} autoFocus>
         {t.continue}
@@ -135,7 +139,7 @@ export function StreakCelebration({ t, before, after, gemsGained, today, onDone 
  * Slice 7 (COURSE-FEEDBACK-UI §4.6): the day's streak as a bottom sheet AFTER the recap (it used to cover the recap on
  * the first finish of the day). Opened by the recap's exit, its Continue carries on with that exit.
  */
-export function StreakAfterSheet({ t, before, after, gemsGained, today, onDone }: { t: Strings; before: number; after: StreakState; gemsGained: number; today: string; onDone: () => void }) {
+export function StreakAfterSheet({ t, before, after, today, onDone }: { t: Strings; before: number; after: StreakState; gemsGained: number; today: string; onDone: () => void }) {
   const [shown, setShown] = useState(reduced() ? after.count : before);
   const milestone = after.milestones.find((m) => m.day === today && m.days === after.count);
   const flame = useRef<SVGSVGElement>(null);
@@ -149,7 +153,10 @@ export function StreakAfterSheet({ t, before, after, gemsGained, today, onDone }
     <div className="sheet-backdrop streak-after-backdrop" onClick={onDone}>
       <div className="sheet streak-after" role="dialog" aria-modal="true" aria-label={t.streakExtended} data-streak-sheet="1" onClick={(e) => e.stopPropagation()}>
         <div className="sa-head">
-          <Flame ref={flame} lit size={34} />
+          <span className="ps-host sa-mark">
+            {milestone && <PaperSheets tone="sun" />}
+            <Flame ref={flame} lit size={34} />
+          </span>
           <span className="sa-count" dir="ltr" aria-live="polite">
             <span key={shown} className="roll">
               {shown}
@@ -158,32 +165,11 @@ export function StreakAfterSheet({ t, before, after, gemsGained, today, onDone }
           <h2>{milestone ? fmt(t.milestoneReached, { n: milestone.days }) : t.streakExtended}</h2>
         </div>
         <WeekStrip st={after} today={today} t={t} />
-        {(after.next || gemsGained > 0) && (
-          <p className="sa-line">
-            {after.next && fmt(t.daysToMilestone, { n: after.next.left, m: after.next.days })}
-            {after.next && gemsGained > 0 && ' · '}
-            {gemsGained > 0 && (
-              <bdi dir="ltr">
-                +{gemsGained} <Icon k="gem" />
-              </bdi>
-            )}
-          </p>
-        )}
+        {after.next && <p className="sa-line">{fmt(t.daysToMilestone, { n: after.next.left, m: after.next.days })}</p>}
         <button className="btn primary" onClick={onDone} autoFocus data-streak-continue="1">
           {t.continue}
         </button>
       </div>
-    </div>
-  );
-}
-
-function Confetti() {
-  if (reduced()) return null;
-  return (
-    <div className="confetti" aria-hidden="true">
-      {Array.from({ length: 36 }, (_, i) => (
-        <span key={i} style={{ left: `${(i * 97) % 100}%`, animationDelay: `${(i % 9) * 0.08}s`, ['--r' as string]: `${(i * 47) % 360}deg` }} />
-      ))}
     </div>
   );
 }

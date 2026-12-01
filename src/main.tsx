@@ -30,6 +30,9 @@ import './coursestart.css';
 import './pulse.css';
 import './feedback.css';
 import './feedback2.css';
+// Zoom-out D #9: the one set of right / wrong / almost feedback tokens; its rules carry :root:root:root, so they win
+// over every later layer (studio, studio-elements, studio-rest) and the old names (--ok, --bad, --wrong) follow it.
+import './feedback-colours.css';
 import './practice.css';
 // GUITAR-AUDIT: chord boxes, the tab's finger row, the neck's string names (Paper tones inside).
 import './guitar.css';
