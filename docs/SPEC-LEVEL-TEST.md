@@ -1,8 +1,8 @@
-# SPEC — the playing level test (v2.11, 2026-11-30; first built 0.80, owner 2026-11-13)
+# SPEC — the playing level test (v2.12, 2026-12-01; first built 0.80, owner 2026-11-13)
 
-Doc status: canonical — instrument and voice level-test rules: search, start point, drillStart and placedTier, re-tests, Placed steps, the durable ✓ (2026-11-30)
+Doc status: canonical — instrument and voice level-test rules: search, start point, drillStart and placedTier, re-tests, Placed steps, the durable ✓ (2026-12-01)
 
-**Status.** v2.11. Review round 11 (docs/REVIEW-LEVEL-TEST-round11.md) was **CLEAN**; v2.11 is its minor-note pass
+**Status.** v2.12: owner decision 2026-12-01 (no review round needed): a level test's row keeps the streak (§7). v2.11: review round 11 (docs/REVIEW-LEVEL-TEST-round11.md) was **CLEAN**; v2.11 is its minor-note pass
 (m1–m5), with no structural change; §4.2.0 of SPEC-TEACHER-VIEW v32.3 (`6c57558e`, unchanged from v32.2) is
 adopted exactly (TV is canonical for the id grammar); v2.8 is the round-8 text. **This spec is the
 canonical home of the instrument and voice level-test rules** (piano, guitar, bass, drums, voice): the search, the
@@ -39,6 +39,7 @@ Read with: docs/ANALYSIS-LEVEL-TEST-2026-11-30.md (gaps G1–G5), SPEC-PROGRESS-
 | **v2.9 (2026-11-30)** | Round 9. **M1:** unit scope is structural: any step id with a `u<n>` segment is unit-scoped (`check:`, `review:`, `game:u<n>:`, `~u<n>p<k>`, any future form); every prefix listed; guard `lt-unit-scoped-ids` over every id `buildPath` emits for every course (§6.3). **Minors:** `newlyTicked(course, …)` and a first-start seed over every course in `pathFactsBy` (m1); the quick-check seed is the step id plus the step's own `pquick` count, no day (m2); no `voiceRange` → only non-sung questions (m3); checkpoint keys outside the legacy-save rule (m4); `tested` from Drills' own course (m5); "To TV" reconciled with TV v32.3, ts36 counted as 8 characters as TV does (m7). |
 | **v2.10 (2026-11-30)** | Round 10. **M1:** save keys are built from the tick key (`pathstep:keys/check:u3`, `pathstep:keys/topic:…~u5p1:step`); both slot-key parsers and `continueSession` read the course prefix; legacy unprefixed checkpoint and practice saves are dropped (§6.2). **Minors:** the guard checks each id against its source (catalogue / moments vs unit generator) in both directions, and the walk emits `review:` ids (m1); `pquickCount` is a rebuilt, never-decreasing count over all synced rows (m2); a post-render effect writes newly shown ✓ for the rendered view, and the session-end write builds every course's view (m3). |
 | **v2.11 (2026-11-30)** | Round 11 (CLEAN) minor pass: unprefixed unit-scoped saves are skipped by a standing filter in `readAll` (resume.ts), before any boot resume, and §12 lists it (m1); the session-end write covers the active course only, the post-render effect and the first-start seed cover the others (m2); the effect is fully specified (dependencies, in-flight guard, unchanged `progress` when nothing is new, the view memo keyed on the ticked rows) (m3); non-active views are built with the live active facts and `withLadderFacts` once (m4); `pquickCount[step.id] ?? 0`, "To TV" item 8, the guard's timeout and the home card's course name (m5). |
+| **v2.12 (2026-12-01)** | Owner 2026-12-01: a test's `test` row (instrument or voice) makes a streak day (TV v32.5 §4.2 step 0b); its takes still give no practice day, session, measured minutes, Momentum, quest or badge counter (§2 rule 5, §7). |
 
 ## 1. What a level test is (sources)
 
@@ -76,8 +77,8 @@ level test should work."
    - **`placedTier`** per area (Level 0–8): where the area's practice enters (§4). It is never a level reached: the
      area's shown level, rank and the path's ✓ come only from practice (PM §2.2, H2 §1.3).
 5. **Takes are test takes, not practice** (replaces v1's "every take counts … XP and item ladders"; G5). They write only
-   test-flagged data (§7): no ladder field, no per-take XP, no practice day, session, minutes, streak, Momentum, quest
-   or badge. The test pays one fixed 20 XP when it is finished (D18).
+   test-flagged data (§7): no ladder field, no per-take XP, no practice day, session, minutes, Momentum, quest
+   or badge. The test pays one fixed 20 XP when it is finished (D18), and its row keeps the streak (owner 2026-12-01).
 6. **Timing cue** on every take: count-in, click and the now-column, as in all timed drills.
 7. **Repeat starts at once.** A retry or "almost" take starts its count-in without a second Play press.
 8. **The brief before each task** (owner 2026-11-24): a new section or kind of step opens with a short brief, and its
@@ -821,7 +822,8 @@ The mechanics are canonical elsewhere; this section lists what applies to each t
 | Leaving | an `a` row from the unmount (TV) | the save is kept until `onDone` (`finishStrand` no longer calls `clearSaved()` before the summary, VoiceLevelTest.tsx:145); a resume at the summary shows it again. A left test resumes and never writes an `a` row |
 | XP | one `test-xp` row, 20 XP, session `testxp-<course>-<yyyymmdd>`, only on a complete test with ≥ 1 take and `lastTestXpAt[course]` absent or ≥ 30 days old (D18 as amended, A-LT-B-2) | the same, course `voice` |
 | Placement | §4 (`placedTier`, in `ax:<course>:store`), §5.2 (start outcomes, `ax:<inst>:starts:4:<k>`) and §6.1 (mark days, `ax:all:marks:8:<k>`), only on a complete test with ≥ 1 take | the same |
-| Never | practice day, streak day, session (`sessionsSince`), measured minutes, Momentum, quest, challenge, badge, Ear cold trial or readiness (B6, PM §3A.8) | the same |
+| Streak | the `test` row's day is a streak day (owner 2026-12-01; TV §4.2 step 0b), complete or abandoned | the same, when the row is written (≥ 1 take) |
+| Never | practice day, session (`sessionsSince`), measured minutes, Momentum, quest, challenge, badge, Ear cold trial or readiness (B6, PM §3A.8) | the same |
 
 - `levelTested` reads `testsDone[c]` (TV §4.2) and keeps its `drillStart` branch; a voice row also sets
   `testsDone.voice` and `testsAt.voice`.

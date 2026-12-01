@@ -1,5 +1,7 @@
 # SPEC 0.48 – 0.50 — Fill the content gaps (owner 2026-11-08)
-Doc status: historical — release plan for 0.48–0.50; the teacher "rank" view → SPEC-TEACHER-VIEW; Bagrut mocks → the Ear exam-prep mode (2026-11-30)
+Doc status: historical — release plan for 0.48–0.50; the teacher "rank" view → SPEC-TEACHER-VIEW; Bagrut mocks → the Ear exam-prep mode (2026-12-01)
+
+**Note (owner 2026-12-01):** P1's practice log keeps the streak but pays no XP, and its minutes stay off-app (canonical: SPEC-TEACHER-VIEW §4.2).
 
 Owner's order: **content gaps (every domain, every level) → paid content & payments control → last polish → marketing.**
 This spec covers the first part. Audit basis: `docs/CURRICULUM_GAPS.md` (2026-11-07) re-checked against the code on 2026-11-08
@@ -41,7 +43,7 @@ leagues / level test / workout, no memorisable items (random key / tempo / seed)
 ## P — For experienced players (0.50)
 
 - **P1 Practice log.** Log practice done outside the app (minutes, what, a note); counts toward streak and the daily goal,
-  shows in Activity.
+  shows in Activity. *(Owner 2026-12-01: it keeps the streak but pays no XP; its minutes are off-app, never measured.)*
 - **P2 My charts.** Type a chord chart (bars of chord symbols, form, key, style, tempo) → backing track (existing
   `backingTrack` generalised from 3 fixed charts to any chart) + practice loop; a few public progression templates
   (blues variants, rhythm changes A, ii-V-I in all keys, I-vi-ii-V, minor blues, bossa).

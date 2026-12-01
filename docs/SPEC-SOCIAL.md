@@ -1,12 +1,18 @@
-# Social data contract (v2.6, 2026-11-30)
+# Social data contract (v2.7, 2026-12-01)
 
-Doc status: canonical — social data contract: friends, league, week XP, feed, practised_on, duets, rooms, Bingo, class board, profile card; supersedes v1 (2026-11-30)
+Doc status: canonical — social data contract: friends, league, week XP, feed, practised_on, duets, rooms, Bingo, class board, profile card; supersedes v1 (2026-12-01)
 
 **Doc status:** canonical for every social server function and client reader listed in §1. Supersedes SPEC-SOCIAL v1 (2026-11-07 / 2026-11-12; text in git at `77bf47f6:docs/SPEC-SOCIAL.md`). v1's kept rules are restated in §10; its retired parts are listed in §8.
 
 **Pins.** AUDIT-ZOOMOUT-B (2026-11-30, HEAD 01eacf35), ZOOMOUT-PLAN-2026-11-30, SPEC-PROGRESS-MODEL v12.2 (PM; the section numbers cited here are unchanged from v10.1), SPEC-TEACHER-VIEW v32.3 (TV, 6c57558e, which applied v2.4's §9.2a), SPEC-BADGES v13.7 and SPEC-DAILY-ALLOCATION v16.4 (DA) (c0618d37), SPEC-LEVEL-TEST v2.9 and SPEC-PLACEMENT v3.10 (7d5a961b), SPEC-TEACHER-CLASS.he §6, REVIEW-SOCIAL rounds 1–6 (round 6 CLEAN). Code read: branch redesign-v2 at 7d5a961b (src/ unchanged since the code reads of rounds 4–6). **Live migrations through `20261230000000_toneturn_league_unknown_age.sql`** (`20261221000000_toneturn_league_names.sql` and `20261230000000` are applied and merged).
 
 **What this spec is.** One owner for the final body and the meaning of each social function. PM, TV and BADGES stop rewriting these functions. Where they need a change, they state a delta against this spec (§9), and the next SOCIAL revision merges it into the final body. TV stays canonical for the teacher data layer (§4.1–4.2: fields, consent, kinds, minutes, practice days, the streak). This spec calls TV's helpers and never redefines them.
+
+### Changelog v2.6 → v2.7 (owner decision 2026-12-01; no review round needed)
+
+| Item | Fix | Where |
+|---|---|---|
+| Owner 2026-12-01 | `toneturn_practised_on` is TV's server streak-day rule, which is now "every row but `reward`" (TV v32.5): a level-test (`test`) or practice-log (`self`) row makes a practised day, for duets, nudges, gifts and reminders alike | §2.5, §3.5, §7 `social-practised-on-kinds` |
 
 ### Changelog v2.5 → v2.6 (review round 6 CLEAN: minor pass, nothing structural)
 
@@ -353,7 +359,7 @@ $$;
 ### 2.5 Server streak day, and the duet day states (C6)
 
 **Practised on day d** (`toneturn_practised_on`, §3.5) is **TV's server streak-day rule**. Any of:
-- a result row whose `toneturn_result_kind` is not `reward`, `self` or `test`;
+- a result row whose `toneturn_result_kind` is not `reward` (owner 2026-12-01: level-test and practice-log rows count);
 - a `dev.*.practised` snapshot day, or an old-client `practised`;
 - a `toneturn_daily_results` day.
 
@@ -850,7 +856,7 @@ create or replace function public.toneturn_practised_on(p_user uuid, p_day date,
 returns boolean language sql stable security definer set search_path = '' as $$
   select exists (select 1 from public.toneturn_lesson_results r
                  where r.user_id = p_user and (r.completed_at at time zone p_tz)::date = p_day
-                   and public.toneturn_result_kind(r.session_id, r.lesson_id) not in ('reward', 'self', 'test'))
+                   and public.toneturn_result_kind(r.session_id, r.lesson_id) <> 'reward')
       or exists (select 1 from public.toneturn_daily_results x where x.user_id = p_user and x.day = p_day)
       or exists (select 1 from public.toneturn_progress_snapshots s,
                         jsonb_each(case when jsonb_typeof(s.data -> 'dev') = 'object' then s.data -> 'dev' else '{}'::jsonb end) d
@@ -1272,7 +1278,7 @@ Files: `tests/socialContract.test.ts` (client and static) and `tests/sql/socialC
 | `social-feed-share-post` | at `levels`: `level`, `standard`, `phrase` and a K `badge` post; a P `badge`, `streak` and `quest` raise. At `nothing`: every post raises. A young player's `toneturn_set_share('activity')` returns and stores `'levels'`, and a stored `'activity'` reads as `'levels'` |
 | `social-feed-share-read` | a poster lowers to `levels`: their effort rows disappear for friends and stay for themselves; at `nothing`, every row disappears; a hidden row cannot be cheered |
 | `social-feed-young` | a young player cannot post, read or cheer |
-| `social-practised-on-kinds` | false for a reward-only, self-only (`log-*`), test-only or freeze-only day; true for a game day, a `piece-*` `log:piece` day, a `dev.practised` day, a legacy `practised` day and a daily-challenge day |
+| `social-practised-on-kinds` | false for a reward-only or freeze-only day; true for a self-only (`log-*`) day and a test-only day (owner 2026-12-01), a game day, a `piece-*` `log:piece` day, a `dev.practised` day, a legacy `practised` day and a daily-challenge day |
 | `social-day-state` | **end to end through `toneturn_shown_streak`** (snapshot rows with `dev[id].streak` entries, not hand-fed inputs; round 2 M1): `freeze` and `repair` (`toneturn_streak_days`), `rest` and `fermata` (`toneturn_streak_cover`) → alive; `run_from ≤ d ≤ alive_through` → alive; `alive_through < d ≤ pending_through`, d ≤ today → pending, also when today > `aliveThrough + 1` (A-SOC-TV-1); a day before `run_from` with no practice or row → broken; a future day → never pending; `cur = 0` → no report dates, so only durable data counts; ties between devices resolve by `cur`, then `at`, then device id; `toneturn_streak` gives the same value before and after a `rest` row is added (round 1 M2); a malformed date (`2026-13-45`) in a `report_streak_cover` batch is skipped and the rest stored |
 | `social-duet-weekly-rest` | the walk follows §2.5's principle (alive counts, pending skips, broken stops; `best` counts alive days only); the name is the nickname; a `together` day counts. Every case states the freezes held at the report, from **states `streakState` can produce**: `MAX_FREEZES` = 2; a free freeze is added at each week start when fewer are held (streak.ts:7, :117–120); a freeze is spent only on a missed day that is not rest (:133–148). **So a weekly or daily report day always holds ≥ 1 freeze unless this week already spent one on a day that is not rest.** Weeks start on Monday; reports are fresh unless stated (rounds 2–5): |
 | — **Monday/Tuesday/Thursday** | 3×, 1 freeze held; practised Monday and Tuesday, report Tuesday: `runFrom` ≤ Monday, eventual `aliveThrough` = Wednesday (the held freeze), `pendingThrough` = Saturday. Viewed Thursday before practice: Wednesday alive, the count does not dip. They practise Thursday, the target is met, `rest` rows arrive for Wednesday, Friday, Saturday and Sunday |

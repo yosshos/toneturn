@@ -1,6 +1,6 @@
-# Daily allocation: every skill, at a pace the learner chooses, kept in balance across days (v16.5, 2026-11-30)
+# Daily allocation: every skill, at a pace the learner chooses, kept in balance across days (v16.6, 2026-12-01)
 
-Doc status: canonical — the daily split by skill-map axis, the balance ledger, session hosting and the Ear round's minutes; v16 applied the pending amendments of PM v12, SPEC-LEVEL-TEST, SPEC-SOCIAL and TV v32, v16.1–v16.4 fix its four review rounds, and v16.5 adopts PM v12.5's final A-DA-COV block (2026-11-30)
+Doc status: canonical — the daily split by skill-map axis, the balance ledger, session hosting and the Ear round's minutes; v16 applied the pending amendments of PM v12, SPEC-LEVEL-TEST, SPEC-SOCIAL and TV v32, v16.1–v16.4 fix its four review rounds, v16.5 adopts PM v12.5's final A-DA-COV block, and v16.6 restates the owner's 2026-12-01 streak rule (2026-12-01)
 
 **Owner request (2026-11-29).** Today's practice (the workout and the time-first session) must be the complete answer for a learner who never browses the Practice screen.
 - It splits the chosen time by skill-map axis.
@@ -66,6 +66,12 @@ Doc status: canonical — the daily split by skill-map axis, the balance ledger,
 **What the harness measures and what it builds in.** The follower's 0.0000 in §9.8 is a consequence of the rules, not an input: planner-ended pieces count their budget (§9.1) and a planned segment that ran to its budget is fed (§11.1). The take-level model shows where that stops: a learner who ends pieces early (the near follower), the v6 "fed" rule with a slow learner (`outL8_fedv6_slow.txt`), and a replaying second device without the day clamp (`outL8_switch_surplus.txt`). The route model derives "offered" from the trigger rule and the route a learner takes that day; only the profile's route choice is an input.
 
 ---
+
+## 0a. What changed from v16.5 (owner decision 2026-12-01): changelog
+
+| Source | v16.6 change | Where |
+|---|---|---|
+| **Owner 2026-12-01** (TV v32.5 §4.2) | The restated test rule now says a level test's row **makes a streak day** (every row but `reward` keeps the streak); it is still no practice day, no measured minutes and no plan credit. DA's own rules are unchanged | §3.1 "Measured take" |
 
 ## 0. What changed from v16.4 (PM v12.5's final A-DA-COV block): changelog
 
@@ -328,7 +334,7 @@ History. Where v7 changed a v6 figure or rule (the Ear capacity, Ear exam 15, th
 | **Budget** | B(s) = a segment's planned minutes + its overhead share; a line's budget is its planned minutes. A **piece budget** is the minutes of one block piece of the segment plus the segment's overhead share split in proportion to its pieces' minutes |
 | **Segment clock** | §9.1 |
 | **Fed** | A planned segment or line that ran to its budget with ≥ 1 qualifying take **and the idle guard not binding**, or ≥ `minTakes` qualifying takes (§11.1); the takes of all devices that day summed |
-| **Measured take** | A take that writes `passLog`, `channelLog` or `cellPass`, or an Ear answer, from any screen, **except a level-test take and a game result**. **A game result is never a measured take** (PM v12 M1, §3A.1: games never tick a Path step and never count toward any level; they keep their XP, league and badges); its minutes reach the ledger only as balance minutes (§4.2 rule 8, §9.3a), never the minimum session, the fed count or "the first measured take" of a day. A level test is a `test` result kind, client and server (TV v32 §4.2, the canonical home that PM and BADGES point to): its takes are flagged per take and reach no ladder field; no `App.take()` booking (take count, session tally, band time, plan credit, measured time); no visible event reader (all go through `practiceEvents()`); no practice day or streak day, client or server; no measured minutes; no stats, XP, streak, review or snapshot from its row (`applyResult` step 0b). **For DA that means:** a `test`-kind take writes no plan record, no C, no W (the minimum session, the end line), no fed count and no cover-row cell, and it is never "the first measured take" of a day (§11.2) |
+| **Measured take** | A take that writes `passLog`, `channelLog` or `cellPass`, or an Ear answer, from any screen, **except a level-test take and a game result**. **A game result is never a measured take** (PM v12 M1, §3A.1: games never tick a Path step and never count toward any level; they keep their XP, league and badges); its minutes reach the ledger only as balance minutes (§4.2 rule 8, §9.3a), never the minimum session, the fed count or "the first measured take" of a day. A level test is a `test` result kind, client and server (TV v32 §4.2, the canonical home that PM and BADGES point to): its takes are flagged per take and reach no ladder field; no `App.take()` booking (take count, session tally, band time, plan credit, measured time); no visible event reader (all go through `practiceEvents()`); no practice day, client or server (its row does make a streak day, owner 2026-12-01); no measured minutes; no stats, XP, review or snapshot from its row (`applyResult` step 0b). **For DA that means:** a `test`-kind take writes no plan record, no C, no W (the minimum session, the end line), no fed count and no cover-row cell, and it is never "the first measured take" of a day (§11.2) |
 | **Area level** | PM §2.2 `areaLevels()`: Level 0–8 (voice to 7), null = none yet; a high-water that never falls. DA's "rank" |
 | **Fixed cost** | Σ floors + overhead + the Time carrier + the review + the vocal warm-up line (2 min on a voice day without Range) + a **reserved** Ear round (3) or concept (L) + **in the 3× and 1× dose classes, the doses the week still owes under the dose quota** (family 4, Touch 3), reserved on every practice day of the week until fed, except on a day the week has no spare session (§4.2 rule 6). In the daily class the doses come from F (§3.1 F order), where the harness feeds 2 + 2 every week for every promise profile (§9.8) |
 | **Single-result line** | A line whose measurement is one result: the Ear promotion round, a lesson, a checkpoint. It is never cut by the budget (§9.1) |

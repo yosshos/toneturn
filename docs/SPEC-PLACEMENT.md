@@ -1,8 +1,8 @@
-# Find my level 3.0 — a range, fast (spec addendum, 2026-11-07; v3.12, 2026-11-30)
+# Find my level 3.0 — a range, fast (spec addendum, 2026-11-07; v3.13, 2026-12-01)
 
-Doc status: canonical — Ear level test (Find my level): search, Ear placedTier and seeding, re-tests, Placed Ear steps (2026-11-30)
+Doc status: canonical — Ear level test (Find my level): search, Ear placedTier and seeding, re-tests, Placed Ear steps (2026-12-01)
 
-**Status.** v3.12 (review round 11, docs/REVIEW-LEVEL-TEST-round11.md, was CLEAN; this is its minor-note pass, with no structural change; v3.11 answered round 10 with the coordinator's decisions; SPEC-TEACHER-VIEW v32.3 §4.2.0 adopted; v3.10 is the round-9 text, v3.9 the round-8 text, v3.8 the round-7 text, v3.7 the round-6 text, v3.6 `44a2ce1c`, v3.5 `5539de2d`, v3.4 `e877dcb6`, v3.3 `b5be8b86`, v3.2 `79191163`, v3.1 `a120b06c`). **This spec is the canonical home of the Ear level test (Find my level) rules**: the search (§3),
+**Status.** v3.13: owner decision 2026-12-01 (no review round needed): a finished Find my level keeps the streak (TV v32.5 step 0b). v3.12 (review round 11, docs/REVIEW-LEVEL-TEST-round11.md, was CLEAN; this is its minor-note pass, with no structural change; v3.11 answered round 10 with the coordinator's decisions; SPEC-TEACHER-VIEW v32.3 §4.2.0 adopted; v3.10 is the round-9 text, v3.9 the round-8 text, v3.8 the round-7 text, v3.7 the round-6 text, v3.6 `44a2ce1c`, v3.5 `5539de2d`, v3.4 `e877dcb6`, v3.3 `b5be8b86`, v3.2 `79191163`, v3.1 `a120b06c`). **This spec is the canonical home of the Ear level test (Find my level) rules**: the search (§3),
 the internal rating hand-off (§5), and, since v3.1, the Ear `placedTier`, the seeding, re-tests, the path's "Placed"
 steps, what the test writes and the migration (§9). The instrument and voice tests are canonical in SPEC-LEVEL-TEST.
 Shared mechanics are pointed to, not copied: SPEC-TEACHER-VIEW §4.2 (the `test` kind, `testSessionId('ear', true)`,
@@ -24,6 +24,7 @@ Shared mechanics are pointed to, not copied: SPEC-TEACHER-VIEW §4.2 (the `test`
 | **3.10 (2026-11-30)** | Round 9: unit scope is structural (any `u<n>` segment: `check:`, `review:`, `game:u<n>:`, practice `~u<n>p<k>`), SPEC-LEVEL-TEST §6.3 (M1); the quick-check seed is the step id plus its `pquick` count, and with no voice range only non-sung questions are offered (m2, m3, via SPEC-LEVEL-TEST §6.2). |
 | **3.11 (2026-11-30)** | Round 10: save keys built from the tick key, so an Ear checkpoint or practice save never resumes in another course (M1, SPEC-LEVEL-TEST §6.2); `pquickCount` is a rebuilt count over all synced rows (m2); §9.6 step 3 says the ticked rows are seeded at the first start (m4). |
 | **3.12 (2026-11-30)** | Round 11 (CLEAN) minor pass, through SPEC-LEVEL-TEST v2.11: legacy unit-scoped saves skipped by a standing filter; the ✓ written by a post-render effect plus an active-course session-end write; nothing structural here. |
+| **3.13 (2026-12-01)** | Owner 2026-12-01: the placement row (kind `test`) makes a streak day (step 0b keeps `bumpStreak` and the day in `stats.days`); still no XP per answer, practice day, measured minutes or session stats (§5, §9 row table). |
 
 Product owner, 2026-11-07 (translated): *"Find my level has become very long — we have many areas and
 sub-areas. Make the step from level to level in each sub-area of the test grow bigger and bigger as you climb,
@@ -169,7 +170,7 @@ So after a placement — also a re-test of an experienced player — the next 8 
 nowhere). They pick question difficulty and feed §9.1's `placedTier`. They never give an Ear level (PM §3.1: only a
 passed promotion round), never count toward Ear readiness or a cold trial (PM §3.2, §3A.8), and never give XP per
 answer: the placement row is kind `test` (TV §4.2), whose `applyResult` step 0b keeps the rating seeds and unlocks and
-skips stats, XP, streak, review and snapshot; `xpPerCorrect` on the lesson def pays nothing. Every event of the row
+skips stats, XP, review and snapshot (it keeps the streak day, owner 2026-12-01); `xpPerCorrect` on the lesson def pays nothing. Every event of the row
 carries `test` (derived from its kind), and the internal fold still reads them.
 
 ## 6. Re-calibration: more often (thresholds in `RECAL`)
@@ -373,7 +374,7 @@ export function earPriors(p: Progress, seededTier: Partial<Record<EarAxis, numbe
 | | Find my level (full, domain, area re-test or catch-up) |
 |---|---|
 | An answer | one placement question; never a practice answer, a cold trial or readiness evidence (PM §3.2, §3A.8); the five-answer practice day is skipped (A-PM-3 step 4b); clock kind `test` (TV §4.2 step 6) |
-| The row | one row at the finish, only with ≥ 1 non-skipped answer (every section skipped: no row): lesson `placement`, session `testSessionId('ear', true)` (course always `ear`), kind `test`, `xp` 0, no `durationMs` (TV §4.2 step 5). **v3.4: its set items carry `low`** (the search's clamped `lo` rung, §9.5; `PlacementResult.low`) **and, since v3.6, `asked`**, copied into each `set` `RatingEvent`. `applyResult` step 0b keeps `history`, `lessons`, the rating seeds (`setN`, `fast`, `low`, §5) and `placementUnlocks`, and skips stats, XP, streak, review, snapshot and the badge fields; every event carries `test`. It derives `testsAt.ear` and the placed marks (§9.5) |
+| The row | one row at the finish, only with ≥ 1 non-skipped answer (every section skipped: no row): lesson `placement`, session `testSessionId('ear', true)` (course always `ear`), kind `test`, `xp` 0, no `durationMs` (TV §4.2 step 5). **v3.4: its set items carry `low`** (the search's clamped `lo` rung, §9.5; `PlacementResult.low`) **and, since v3.6, `asked`**, copied into each `set` `RatingEvent`. `applyResult` step 0b keeps `history`, `lessons`, the rating seeds (`setN`, `fast`, `low`, §5) and `placementUnlocks`, and skips stats, XP, review, snapshot and the badge fields (it keeps the streak day, owner 2026-12-01); every event carries `test`. It derives `testsAt.ear` and the placed marks (§9.5) |
 | XP | one `test-xp` row, 20 XP, session `testxp-ear-<yyyymmdd>`, only with ≥ 1 non-skipped answer and `lastTestXpAt.ear` (ISO) absent or ≥ 30 days old (D18 as amended, A-LT-B-2). Domain tests, area re-tests and catch-ups are finished Find my levels too, so they pay inside the same window, never twice. Every section skipped: nothing |
 | Placement | §9.1 `placedTier`, the internal ratings (§5) and the path rebuild (§6, which keeps ticked steps), only with ≥ 1 non-skipped answer; never a level, a ✓, a badge, a practice day, a session, minutes, Momentum or a quest |
 
