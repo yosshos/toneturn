@@ -1159,7 +1159,11 @@ export class ProgressStore {
    *  for the lock with no await before it, so writes run first come, first served. */
   private drillChain: Promise<unknown> = Promise.resolve();
   private drillLock<T>(f: () => Promise<T>): Promise<T> {
-    const run = this.drillChain.then(f, f);
+    // TV §4.2 (round 9 minor 4): across tabs each section also holds the Web Lock `toneturn-progress` where the API
+    // exists, so two tabs never interleave; the per-tab chain stays the fallback (and the in-tab order)
+    const locks = typeof navigator !== 'undefined' ? (navigator as Navigator & { locks?: { request<R>(name: string, cb: () => Promise<R>): Promise<R> } }).locks : undefined;
+    const g = locks ? () => locks.request('toneturn-progress', f) : f;
+    const run = this.drillChain.then(g, g);
     this.drillChain = run.catch(() => undefined);
     return run;
   }

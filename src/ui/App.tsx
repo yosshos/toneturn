@@ -114,7 +114,7 @@ import { MicIcon } from './bits';
 import { STRINGS } from '../i18n/strings';
 import { baseOf, isTranslated, localeInfo, LOCALES } from '../i18n/locales';
 import { useLocale } from '../i18n/boot';
-import { bassTuningOf, dueReviews, gemsOf, testResult, lessonMastered, localDay, momentumOf, namingFor, ratingsOf, weeklyBonuses, withWeekGains, type Progress, type Settings, DEFAULT_SETTINGS, DEFAULT_SOUND, emptyProgress, mergeCloudSettings, withoutDeviceSettings } from '../storage/progress';
+import { bassTuningOf, dueReviews, gemsOf, retirePerformEvents, testResult, lessonMastered, localDay, momentumOf, namingFor, ratingsOf, weeklyBonuses, withWeekGains, type Progress, type Settings, DEFAULT_SETTINGS, DEFAULT_SOUND, emptyProgress, mergeCloudSettings, withoutDeviceSettings } from '../storage/progress';
 import { activeMidiDevice, midiExpectedOf, migrateMidiExpectation, reconcileDevices, settingsDiff } from '../storage/deviceProfiles';
 import { enableMidiIfGranted, midiPrefOf, setInputPrefs } from '../speech/inputSource';
 import { setLatencyEnv } from './latencyGate';
@@ -634,7 +634,8 @@ export function App() {
       .then((wiped) => {
         if (wiped) setFreshNotice(true);
         void store.loadSettings().then(setSettings).catch(() => setSettings(DEFAULT_SETTINGS));
-        void store.loadProgress().then((p) => {
+        // TV §4.2.2 (M2): the retired Perform tab's local events go once (a no-op write when none are left)
+        void store.updateProgress(retirePerformEvents).then((p) => {
           setProgress(p);
           setProgressReady(true);
         });
