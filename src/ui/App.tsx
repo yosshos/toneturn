@@ -151,7 +151,8 @@ import { ChordFinder } from './lazyScreens';
 import { ChordBuilder } from './lazyScreens';
 import { Metronome } from './lazyScreens';
 import { Drills, drillSettingsOf } from './Drills';
-import { earTestRows } from './levelTestWrite';
+import { earTestPriors, earTestRows, retestOffer } from './levelTestWrite';
+import { RetestCard } from './LevelTestSummary';
 import { levelTestMigrationDue, levelTestMigrationRows, markLevelTestMigrated } from './levelTestMigrate';
 import { badgeInputOf, refreshRanksBadges } from '../engine/rankBadges';
 import { PLACEMENT_ORDER, ratingDrift, recalibration } from '../engine/placement';
@@ -265,7 +266,7 @@ import { clearPendingFriend, friendFromHash, pendingFriend, savePendingFriend, s
 import { addFriend, enablePush, refreshPush, reportGameBest, reportRating, reportStreakDays, setProfile, uploadAvatar } from '../cloud/social';
 import { freshOf, loadSeen } from '../storage/classSeen';
 import { BellButton, BellSheet, useClassInbox } from './ClassBell';
-import { courseHasProgress, firstWeekDay, levelOfReport, levelTested, markSetup, markTasteDone, markTasteOpened, markWinSeen, migrateCourseStart, offerDue, pickProbes, reportCourse, sessionsSince, setPersonalGoal, setupNeeded, snoozeOffer, stageOf, goalById, tasteFor, type CourseStartMap, type ProgressFacts, type SelfReport } from '../engine/courseStart';
+import { answerRetest, courseHasProgress, firstWeekDay, levelOfReport, levelTested, markSetup, markTasteDone, markTasteOpened, markWinSeen, migrateCourseStart, offerDue, pickProbes, reportCourse, sessionsSince, setPersonalGoal, setupNeeded, snoozeOffer, stageOf, goalById, tasteFor, type CourseStartMap, type ProgressFacts, type SelfReport } from '../engine/courseStart';
 import { jazzFocusOn, jazzOpenIn, toggleJazzFocus } from '../engine/jazzFold';
 import { focusOf, improvStyleFor, logStyleMinutes, migrateStyleFocus, picksOf, styleWeight, weakAreaOf, weightedFocus, withFocus } from '../engine/styleFocus';
 import type { StyleId } from '../engine/styles';
@@ -1636,7 +1637,9 @@ export function App() {
   };
   /** Find my level: every skill, or one domain (the voice domain always sings). */
   /** Placement 3.0: skills already measured start the search from their rating (fewer questions on a retake). */
-  const ratedPriors = (): Partial<Record<SkillId, number>> => Object.fromEntries(Object.entries(ratingsOf(progress)).filter(([k, r]) => !k.includes('/') && r && evidence(r) === 'measured').map(([k, r]) => [k, Math.round(r!.r)]));
+  // SPEC-PLACEMENT §9.2: each Ear skill starts one rung below what is known (earTestPriors)
+  const ratedPriors = (): Partial<Record<SkillId, number>> =>
+    earTestPriors(progress, Object.fromEntries(Object.entries(ratingsOf(progress)).filter(([k, r]) => !k.includes('/') && r && evidence(r) === 'measured').map(([k, r]) => [k, Math.round(r!.r)])), (s.courseStart as Record<string, { report?: 'new' | 'bit' | 'well' } | undefined> | undefined)?.ear?.report ?? null);
   // GAMES_TIERS_PLAN §5.2 (0.76): a game tier cleared at mf or above starts that skill's search higher; at f or above,
   // with the skill's rating already established, its section is skipped.
   const gameTierPlacement = () => tierPlacement(progress.gameTiers, s.activeCourse ?? 'ear', ratingsOf(progress));
@@ -1976,7 +1979,6 @@ export function App() {
       if (next !== settings.pathFacts) updateSettings({ pathFacts: next });
     }
     if (rc.promote.some((k) => unitSkills.includes(k)) && !snoozed.includes('promote:' + (unit?.id ?? ''))) setRecalOffer({ kind: 'promote', key: 'promote:' + (unit?.id ?? '') });
-    else if (rc.retest.length && !snoozed.includes('retest:' + rc.retest[0])) setRecalOffer({ kind: 'retest', key: 'retest:' + rc.retest[0], area: rc.retest[0] });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [realHistoryLen, route]);
 
@@ -4202,6 +4204,20 @@ export function App() {
   // first-week card (sessions 2–3 weave in the path's probe steps).
   const csSessions = sessionsSince(progress.history, activeC, cStart?.tasteDoneAt);
   const csOffer = offerDue(cStart, csSessions, levelTested(activeC, progress.testsDone, Object.keys(s.drillStart ?? {})), localDay(new Date()));
+  // SPEC-LEVEL-TEST §5.3 / SPEC-PLACEMENT §9.4: the re-test card (a tested course; never beside the first offer)
+  const csRetest = !csOffer && levelTested(activeC, progress.testsDone, Object.keys(s.drillStart ?? {}))
+    ? retestOffer(progress, activeC, cStart, localDay(new Date()), { byMic: !s.midiInput, range: s.voiceRange, ratings: Object.fromEntries(Object.entries(ratingsOf(progress)).filter(([k, r]) => !k.includes('/') && r && evidence(r) === 'measured').map(([k, r]) => [k, r!.r])) })
+    : null;
+  const retestCard = csRetest && csRetest.areas.length > 0 ? (
+    <RetestCard
+      lang={s.uiLang === 'he' ? 'he' : 'en'}
+      course={activeC}
+      areas={csRetest.areas}
+      down={csRetest.down}
+      onTest={() => (updateCourseStart((m) => answerRetest(m, activeC, new Date().toISOString())), findLevel())}
+      onLater={() => updateCourseStart((m) => answerRetest(m, activeC, new Date().toISOString()))}
+    />
+  ) : null;
   const csDay = firstWeekDay(cStart, csSessions);
   const csReal = realMusicCard(cStart, csSessions, localDay(new Date()));
   const recapNext: { label?: string; open: (() => void) | null; secondary?: { label: string; open: () => void } } = slot?.key.startsWith('taste:')
@@ -4482,6 +4498,7 @@ export function App() {
             <>
               <DepthCard lang={s.uiLang} onOpen={() => go('depth')} />
               {csOffer && <LevelOfferCard lang={s.uiLang} onFind={findLevel} onLater={() => updateCourseStart((m) => snoozeOffer(m, activeC, localDay(new Date())))} />}
+              {retestCard}
               {csReal && cStage === 'done' && (
                 <RealMusicCard
                   lang={s.uiLang}
@@ -4556,6 +4573,7 @@ export function App() {
         ) : (
           <>
             {csOffer && <LevelOfferCard lang={s.uiLang} onFind={findLevel} onLater={() => updateCourseStart((m) => snoozeOffer(m, activeC, localDay(new Date())))} />}
+            {retestCard}
             <CourseGoalLine course={activeC} lang={s.uiLang} cs={cStart} facts={s.pathFacts} section={pathView.units.find((u) => u.status === 'current')?.section} />
           </>
         )

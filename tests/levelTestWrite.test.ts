@@ -116,3 +116,39 @@ describe('§12 / SPEC-PLACEMENT §9.6 the migration', () => {
     expect(axisReaders(levelTestMigrationRows(p2, {}, '2026-12-01')!).placedTier('ear', 'harmony')).toBeGreaterThan(0);
   });
 });
+
+describe('§5.3 the re-test card', () => {
+  it('lt-copy-verbs-and-zero / pl-ear-copy: play, sing, answer; "and k more"', async () => {
+    const { RetestCard } = await import('../src/ui/LevelTestSummary');
+    const keys = renderToStaticMarkup(h(RetestCard, { lang: 'en', course: 'keys', areas: ['harmony', 'solo', 'comping'], down: false, onTest: () => {}, onLater: () => {} }));
+    expect(keys).toContain('Your playing in');
+    expect(keys).toContain('about 8 minutes');
+    expect(keys).toContain('And 2 more.');
+    expect(keys).toContain('Test now');
+    const voice = renderToStaticMarkup(h(RetestCard, { lang: 'en', course: 'voice', areas: ['pitch'], down: false, onTest: () => {}, onLater: () => {} }));
+    expect(voice).toContain('Your singing in');
+    expect(voice).toContain('about 15 minutes');
+    const ear = renderToStaticMarkup(h(RetestCard, { lang: 'he', course: 'ear', areas: ['melody'], down: false, onTest: () => {}, onLater: () => {} }));
+    expect(ear).toContain('התשובות שלכם');
+    expect(ear).toContain('לבדוק עכשיו');
+    expect(ear).not.toMatch(/נגינה|play/i);
+  });
+  it('lt-retest-card-stays-today: a stale settings push never brings an answered card back (max merge)', async () => {
+    const { mergeCloudSettings, DEFAULT_SETTINGS } = await import('../src/storage/progress');
+    const local = { ...DEFAULT_SETTINGS, courseStart: { keys: { retestOfferAt: '2026-12-01T10:00:00.000Z' } } };
+    const merged = mergeCloudSettings(local, { courseStart: { keys: { report: 'well' } } }, undefined, DEFAULT_SETTINGS.progressEpoch ?? '');
+    expect(merged.courseStart?.keys?.retestOfferAt).toBe('2026-12-01T10:00:00.000Z');
+    expect(merged.courseStart?.keys?.report).toBe('well');
+  });
+  it('pl-ear-retest-offer: Recalibration has no retest', async () => {
+    const { recalibration } = await import('../src/engine/placement');
+    expect('retest' in recalibration([], {}, new Date())).toBe(false);
+  });
+  it('retestAreasOf: a self or gone record is never offered; a test record with the shown level 2+ above is', async () => {
+    const { retestAreasOf } = await import('../src/ui/levelTestWrite');
+    const p: Progress = { ...emptyProgress(), axisRows: { 'ax:keys:store': { kind: 'store', placedTier: { harmony: { t: 2, src: 'self', at: 'x' }, solo: { gone: true, src: 'test', at: 'x' }, comping: { t: 3, src: 'test', at: 'x' } } } } };
+    const a = retestAreasOf(p, 'keys', { byMic: false });
+    expect(a.map((x) => x.area)).toEqual(['comping']);
+    expect(a[0]).toMatchObject({ placed: 3, down: null });
+  });
+});

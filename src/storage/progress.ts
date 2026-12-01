@@ -608,6 +608,12 @@ export function mergeCloudSettings(local: Settings, remote: Partial<Settings>, p
     if (local[k] === undefined) delete keep[k];
     else keep[k] = local[k];
   }
+  // SPEC-LEVEL-TEST §5.3: an answered re-test card keeps the later time per course (a stale push never brings it back)
+  for (const [c, cs] of Object.entries(local.courseStart ?? {})) {
+    const mine = cs?.retestOfferAt;
+    const theirs = next.courseStart?.[c as keyof NonNullable<Settings['courseStart']>]?.retestOfferAt;
+    if (mine && (!theirs || mine > theirs)) next.courseStart = { ...(next.courseStart ?? {}), [c]: { ...(next.courseStart?.[c as keyof NonNullable<Settings['courseStart']>] ?? {}), retestOfferAt: mine } };
+  }
   return next;
 }
 

@@ -169,3 +169,58 @@ export function LevelTestSummary({
     </div>
   );
 }
+
+/** SPEC-LEVEL-TEST §5.3 / SPEC-PLACEMENT §9.4: the re-test card's copy (the course's own verb). */
+export const RETEST_TX = {
+  en: {
+    play: 'Your playing in {area} has moved past where the test placed you. A new test takes about 8 minutes.',
+    sing: 'Your singing in {area} has moved past where the test placed you. A new test takes about 15 minutes.',
+    answer: 'Your answers in {area} have moved past where the check placed you. A new check takes about 3 minutes.',
+    down: '{area} seems harder than where the test placed you. A new test can place you better.',
+    downEar: '{area} seems harder than where the check placed you. A new check can place you better.',
+    more: ' And {k} more.',
+    test: 'Test now',
+    check: 'Check now',
+    later: 'Not now',
+  },
+  he: {
+    play: 'הנגינה שלכם ב־{area} התקדמה מעבר למקום שהמבחן שיבץ אתכם. מבחן חדש לוקח כ־8 דקות.',
+    sing: 'השירה שלכם ב־{area} התקדמה מעבר למקום שהמבחן שיבץ אתכם. מבחן חדש לוקח כ־15 דקות.',
+    answer: 'התשובות שלכם ב־{area} התקדמו מעבר למקום שהבדיקה שיבצה אתכם. בדיקה חדשה לוקחת כ־3 דקות.',
+    down: '{area} נראה קשה יותר מהמקום שהמבחן שיבץ. מבחן חדש ישבץ אתכם טוב יותר.',
+    downEar: '{area} נראה קשה יותר מהמקום שהבדיקה שיבצה. בדיקה חדשה תשבץ אתכם טוב יותר.',
+    more: ' ועוד {k}.',
+    test: 'לבחון עכשיו',
+    check: 'לבדוק עכשיו',
+    later: 'לא עכשיו',
+  },
+} as const;
+
+/** The re-test card: the area with the largest gap named, "and {k} more"; both buttons answer it (30 days). */
+export function RetestCard({ lang, course, areas, down, onTest, onLater }: { lang: Lang; course: CourseId; areas: string[]; down: boolean; onTest: () => void; onLater: () => void }) {
+  const tx = RETEST_TX[lang];
+  if (!areas.length) return null;
+  const ear = course === 'ear';
+  const text = down ? (ear ? tx.downEar : tx.down) : ear ? tx.answer : course === 'voice' ? tx.sing : tx.play;
+  const [pre, post] = text.split('{area}');
+  return (
+    <div className="cs-card cs-offer" data-retest-offer={areas[0]}>
+      <span>
+        <small>
+          {pre}
+          <AxisName course={course} axis={areas[0]} />
+          {post}
+          {areas.length > 1 ? tx.more.replace('{k}', String(areas.length - 1)) : ''}
+        </small>
+      </span>
+      <div className="row">
+        <button className="btn primary small" onClick={onTest} data-retest-now="1">
+          {ear ? tx.check : tx.test}
+        </button>
+        <button className="btn ghost small" onClick={onLater} data-retest-later="1">
+          {tx.later}
+        </button>
+      </div>
+    </div>
+  );
+}

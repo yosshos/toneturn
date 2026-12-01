@@ -12,9 +12,16 @@ import { testedLevelIds } from '../engine/drills/levelTest';
 import type { FamilyId } from '../engine/drills/types';
 import { techDifficulty } from '../engine/ladderFacts';
 import { courseAreas } from '../engine/progressView';
-import { earPlacedRecords, earSetsOfRow } from '../engine/earPlacedTier';
+import { earAxisOf, earCurrentRating, earPlacedRecords, earPracticeTier, earPriors, earSetsOfRow, EAR_AXES } from '../engine/earPlacedTier';
+import { RECAL } from '../engine/placement';
+import { strandsFor } from '../engine/drills/levelTest';
+import { voiceStrands } from '../engine/voiceLevelTest';
+import type { VoiceRange } from '../engine/vocal';
+import { axesOf } from '../engine/axes';
+import { PLACEMENT_ORDER } from '../engine/placement';
+import type { SkillId } from '../engine/lesson';
 import type { PlacedRec } from '../engine/placedRec';
-import { familyOfLevel, measuredFamilies, testPlacement, type KnownFacts, type Run, type Setup, type TestCourse } from '../engine/testPlacement';
+import { areaOfRung, familyOfLevel, instrumentOfCourse, measuredFamilies, retestable, retestDue, testPlacement, type KnownFacts, type RetestArea, type Run, type Setup, type TestCourse } from '../engine/testPlacement';
 import { VOICE_FAMILIES, voiceStartNow } from '../engine/voiceFamilies';
 import { axisReaders, axisStoreRow, axisStoreRowId, mergeAxisRows, type AxisRow } from '../storage/axisRows';
 import type { Progress } from '../storage/progress';
@@ -115,3 +122,82 @@ export function earTestRows(p: Progress, items: readonly { skill: string; set?: 
 
 /** The family a level-test step belongs to (for callers that only hold a rung). */
 export const rungFamily = (level: string): FamilyId | undefined => familyOfLevel(level);
+
+/**
+ * SPEC-PLACEMENT §9.2: Find my level's priors — each Ear skill one rung below what is known (its measured rating, the
+ * anchor of a passed round or a measured placedTier, else a prior record's anchor, else "well" → T2). Skills of no Ear
+ * area keep their measured rating as before. `rated`: the measured internal ratings.
+ */
+export function earTestPriors(p: Progress, rated: Partial<Record<string, number>>, report?: 'new' | 'bit' | 'well' | null): Partial<Record<SkillId, number>> {
+  const level: Partial<Record<string, number | null>> = {};
+  try {
+    const rd = axisReaders(p.axisRows);
+    for (const a of courseAreas('ear', { axis: rd, earTrials: rd, earRounds: rd })) level[a.area] = a.level;
+  } catch {
+    /* no Ear level source */
+  }
+  const ear = earPriors({ skills: PLACEMENT_ORDER, ratings: rated, level, placed: placedRecsOf(p.axisRows, 'ear'), report: report ?? null });
+  const rest = Object.fromEntries(Object.entries(rated).filter(([k, v]) => typeof v === 'number' && !earAxisOf(k))) as Partial<Record<SkillId, number>>;
+  return { ...rest, ...ear };
+}
+
+/** §5.3: the areas this setup's sections can measure (Touch only with MIDI; voice only with a range). */
+function testableAreas(course: CourseId, o: { byMic: boolean; range?: VoiceRange | null }): Set<string> {
+  const out = new Set<string>();
+  if (course === 'ear') return new Set(EAR_AXES);
+  const strands = course === 'voice' ? (o.range ? voiceStrands(o.range) : []) : instrumentOfCourse(course) ? strandsFor(instrumentOfCourse(course)!, 'both') : [];
+  for (const x of strands) x.rungs.forEach((_, i) => {
+    const a = areaOfRung(course, x, i);
+    if (a && !(o.byMic && a === 'touch')) out.add(a);
+  });
+  return out;
+}
+
+/**
+ * §5.3 / SPEC-PLACEMENT §9.4: the re-test candidates of a course — areas with a live test / n1l / migrated record this
+ * setup can measure. Instruments and voice: up = the shown level (current form is not built: down = null). Ear: the
+ * internal ratings' tier since the last set (`earPracticeTier`), with the Ear level.
+ */
+export function retestAreasOf(p: Progress, course: CourseId, o: { byMic: boolean; range?: VoiceRange | null; ratings?: Partial<Record<string, number>> }): RetestArea[] {
+  const placed = placedRecsOf(p.axisRows, course);
+  const can = testableAreas(course, o);
+  const level: Partial<Record<string, number | null>> = {};
+  try {
+    const rd = axisReaders(p.axisRows);
+    for (const a of courseAreas(course, { items: p.drillItems ?? {}, vocalPassed: p.vocal?.passed ?? [], axis: rd, earTrials: rd, earRounds: rd })) level[a.area] = a.level;
+  } catch {
+    /* no level source */
+  }
+  const out: RetestArea[] = [];
+  for (const ax of axesOf(course)) {
+    const r = placed[ax.id];
+    if (!retestable(r) || !can.has(ax.id) || !r || 'gone' in r) continue;
+    if (course === 'ear') {
+      const cur = earCurrentRating(ax.id as (typeof EAR_AXES)[number], p.ratingEvents ?? [], o.ratings ?? {}, RECAL.minAnswers);
+      const { up, down } = earPracticeTier(ax.id as (typeof EAR_AXES)[number], { level: level[ax.id] ?? null, current: cur });
+      out.push({ area: ax.id, placed: r.t, up, down });
+    } else out.push({ area: ax.id, placed: r.t, up: level[ax.id] ?? null, down: null });
+  }
+  return out;
+}
+
+let RETEST_MEMO: { key: unknown[]; v: { areas: string[]; down: boolean } } | null = null;
+/**
+ * §5.3: the re-test card's areas for the active course (memoised on the inputs it reads; computed only for a tested
+ * course). `down`: the named area is offered because practice sits 2+ tiers below.
+ */
+export function retestOffer(p: Progress, course: CourseId, cs: { offerSnoozeUntil?: string; retestOfferAt?: string } | undefined, today: string, o: { byMic: boolean; range?: VoiceRange | null; ratings?: Partial<Record<string, number>> }): { areas: string[]; down: boolean } {
+  const key = [p.axisRows, p.drillItems, p.ratingEvents, p.testsAt, p.lastTestXpAt, course, cs?.offerSnoozeUntil, cs?.retestOfferAt, today, o.byMic, o.range];
+  if (RETEST_MEMO && RETEST_MEMO.key.length === key.length && RETEST_MEMO.key.every((x, i) => x === key[i])) return RETEST_MEMO.v;
+  let v = { areas: [] as string[], down: false };
+  try {
+    const cand = retestAreasOf(p, course, o);
+    const areas = retestDue(cs, cand, { testsAt: p.testsAt?.[course], lastTestXpAt: p.lastTestXpAt?.[course] }, today, axesOf(course).map((a) => a.id));
+    const first = cand.find((a) => a.area === areas[0]);
+    v = { areas, down: !!first && !(first.up !== null && first.up >= first.placed + 2) };
+  } catch {
+    /* never block Today */
+  }
+  RETEST_MEMO = { key, v };
+  return v;
+}
