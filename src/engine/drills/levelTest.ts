@@ -698,6 +698,10 @@ export interface StrandState {
   takes: number;
   retried: number[];
   last: Verdict | null;
+  /** SPEC-LEVEL-TEST §3.3: the step the section started at (the take budget depends on it). Old saves: v1's default. */
+  start?: number;
+  /** §3.3: every take of the section, in order (per-step verdicts; §4.2 reads the result from it). */
+  log?: { i: number; v: Verdict }[];
 }
 
 /** At most this many takes per section (a section is usually 2–3). */
@@ -708,17 +712,23 @@ export const STRAND_TAKES = 4;
  * takes can offer at most nine steps (the clean branch has three takes: seven steps above the start); a longer section
  * (the T7/T8 steps at the end of hands, comping, walking …) gets a fifth take, which only a deep clean climb uses.
  */
-export const strandTakes = (n: number): number => (n <= 9 ? STRAND_TAKES : STRAND_TAKES + 1);
+export const strandTakes = (n: number, start: number = defaultStart(n)): number =>
+  n >= 10 || (n === 9 && (start === 0 || start === n - 1)) ? STRAND_TAKES + 1 : STRAND_TAKES;
+/** v1's default start step: the second step of a section of four or more, else the first. */
+export function defaultStart(n: number): number {
+  return n >= 4 ? 1 : 0;
+}
 
 /** Where a section starts: its second step when it has four or more (one take saved for most players), else the first. */
 export function startState(n: number, prior?: number): StrandState {
-  const at = Math.max(0, Math.min(n - 1, prior ?? (n >= 4 ? 1 : 0)));
-  return { at, lo: -1, hi: n, edge: null, takes: 0, retried: [], last: null };
+  const at = Math.max(0, Math.min(n - 1, prior ?? defaultStart(n)));
+  return { at, lo: -1, hi: n, edge: null, takes: 0, retried: [], last: null, start: at, log: [] };
 }
 
 /** Record one take of the current step. */
 export function recordTake(s: StrandState, v: Verdict): StrandState {
   const takes = s.takes + 1;
+  s = { ...s, log: [...(s.log ?? []), { i: s.at, v }] };
   if (v === 'clean') return { ...s, takes, lo: Math.max(s.lo, s.at), last: v };
   // "Almost": one more take of the same step, never more; a second "almost" sets the level at that step.
   if (v === 'almost' && !s.retried.includes(s.at)) return { ...s, takes, retried: [...s.retried, s.at], last: v };
@@ -728,7 +738,7 @@ export function recordTake(s: StrandState, v: Verdict): StrandState {
 
 /** The next step of the section, or null when its level is known (bracketed, an edge, or out of takes). */
 export function nextStep(s: StrandState, n: number): number | null {
-  const left = strandTakes(n) - s.takes;
+  const left = strandTakes(n, s.start ?? defaultStart(n)) - s.takes;
   if (s.edge !== null || left <= 0) return null;
   if (s.last === 'almost' && s.retried.includes(s.at) && s.hi > s.at) return s.at;
   if (s.hi - s.lo <= 1) return null;
