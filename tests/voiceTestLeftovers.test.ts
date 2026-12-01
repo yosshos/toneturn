@@ -48,7 +48,7 @@ describe('the first steps after the level test', () => {
     const s = withFirstSteps({ 'v-pitch': 3, 'v-time': 2, 'v-songs': 2 });
     expect(s['v-first']).toBe(first.refs.length + 1);
     const f = withLadderFacts({}, { families: ['v-first'], items: {}, order: 'fifths-up', start: s as never, vocalPassed: [], at: '2026-11-16T10:00:00Z' });
-    for (const ref of first.refs) expect(f.tests?.[`vocal:${ref}`], `vocal:${ref}`).toBeDefined();
+    for (const ref of first.refs) expect(f.placedBy?.[`vocal:${ref}`], `vocal:${ref}`).toBeDefined();
   });
   it('a higher saved start for v-first stays', () => {
     expect(withFirstSteps({ 'v-pitch': 2, 'v-first': 7 })['v-first']).toBe(7);

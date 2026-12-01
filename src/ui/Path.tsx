@@ -437,14 +437,14 @@ export function PathView2({
     const look = !opened ? '' : x.fade ? 'faded' : ms >= 5 ? 'mastered' : 'opened';
     const click = () => {
       // An open step goes straight to its brief page (owner, 2026-11-07). An opened step shows what is missing (§8).
-      if (isCur || st === 'quick' || st === 'open' || st === 'refresh') onStep(x, unit, 'step');
+      if (isCur || st === 'quick' || st === 'open' || st === 'refresh' || st === 'placed') onStep(x, unit, 'step');
       else if (opened && x.step.kind !== 'check' && x.step.kind !== 'review') setSheet({ x, unit });
       else if (st !== 'locked') onStep(x, unit, 'practice');
     };
     const ring = opened && x.step.kind !== 'check' && x.step.kind !== 'review';
     return (
-      <li key={x.step.id} ref={isCur ? curRef : undefined} className={`node ${st === 'mastered' ? 'done mastered' : st} ${look} kind-${x.step.kind} ${x.probe ? 'probe' : ''}`} data-step={x.step.id} data-slot={slot} data-node-state={opened ? look : st === 'locked' ? 'locked' : 'open'} data-mstars={opened ? ms : undefined} style={{ ['--hue' as string]: hue }}>
-        <button className="node-btn" disabled={st === 'locked'} onClick={click} aria-label={`${label}${opened ? ` ✓ ${x.ladder ? ladderWord(x.ladder, lang) : ''}` : ''}${x.fade ? ` · ${tx.refresh}` : ''}`}>
+      <li key={x.step.id} ref={isCur ? curRef : undefined} className={`node ${st === 'mastered' ? 'done mastered' : st} ${look} kind-${x.step.kind} ${x.probe ? 'probe' : ''}`} data-step={x.step.id} data-slot={slot} data-node-state={opened ? look : st === 'locked' ? 'locked' : st === 'placed' ? 'placed' : 'open'} data-mstars={opened ? ms : undefined} style={{ ['--hue' as string]: hue }}>
+        <button className="node-btn" disabled={st === 'locked'} onClick={click} aria-label={`${label}${opened ? ` ✓ ${x.ladder ? ladderWord(x.ladder, lang) : ''}` : ''}${st === 'placed' && x.why ? ` · ${x.why[lang === 'he' ? 'he' : 'en']}` : ''}${x.fade ? ` · ${tx.refresh}` : ''}`} title={st === 'placed' && x.why ? x.why[lang === 'he' ? 'he' : 'en'] : undefined}>
           {/* 0.63 (design board PhonePath): a note head on the staff — the unit test is a final double barline with a fermata,
               review is a repeat sign; the current one lemon with a ring. */}
           {x.step.kind === 'check' ? (

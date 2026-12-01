@@ -122,7 +122,7 @@ describe('progress made under the old order stays valid', () => {
     const v = buildPath(inputFor('keys', facts));
     const cur = v.units.find((x) => x.status === 'current')!;
     expect(cur.steps.map((x) => x.step.id)).not.toContain('tech:k-first-1');
-    const voice = buildPath(inputFor('voice', { tests: { 'vocal:1102': '2026-11-01T10:00:00Z' } }));
+    const voice = buildPath(inputFor('voice', { steps: { 'vocal:1102': { stars: 3, at: '2026-11-01T10:00:00Z' } } }));
     expect(voice.units.find((x) => x.status === 'current')!.steps.map((x) => x.step.id)).not.toContain('vocal:2101');
   });
 });

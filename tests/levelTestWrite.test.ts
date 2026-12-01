@@ -152,3 +152,25 @@ describe('§5.3 the re-test card', () => {
     expect(a[0]).toMatchObject({ placed: 3, down: null });
   });
 });
+
+describe('§6.2 Placed ladder steps', () => {
+  it('lt-placed-step-status: a placedBy ladder step is placed (hollow), never a ✓; own takes close it', async () => {
+    const { checkStep, stepCatalogue } = await import('../src/engine/path');
+    const { withLadderFacts } = await import('../src/engine/ladderFacts');
+    const facts = withLadderFacts({}, { families: ['scales'], items: {}, order: 'fifths-up', start: { scales: 3 }, vocalPassed: [], at: '2026-12-01T10:00:00Z' });
+    expect(facts.placedBy?.['tech:scales-1']).toBe(true);
+    expect(facts.tests?.['tech:scales-1']).toBeUndefined();
+    const step = stepCatalogue().find((s) => s.id === 'tech:scales-1')!;
+    const v = checkStep(step, { facts } as never, new Map());
+    expect(v.state).toBe('placed');
+    expect(v.why?.en).toBe('Placed · play to confirm');
+    const vocal = stepCatalogue().find((s) => s.kind === 'vocal')!;
+    expect(checkStep(vocal, { facts: { placedBy: { [vocal.id]: true } } } as never, new Map()).why?.he).toBe('שיבוץ · שירו לאישור');
+  });
+  it('lt-first-steps-placed-not-ticked: placed-only first steps are not "played past"', async () => {
+    const { playsPastFirstSteps, stepCatalogue } = await import('../src/engine/path');
+    const k1 = stepCatalogue().find((s) => s.id === 'tech:k-first-5')!;
+    expect(playsPastFirstSteps(k1, { placedBy: { 'tech:fingers-3': true } })).toBe(false);
+    expect(playsPastFirstSteps(k1, { steps: { 'tech:fingers-3': { stars: 1, at: 'x' } } })).toBe(true);
+  });
+});
