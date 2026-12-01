@@ -11,6 +11,7 @@ import {
   blockUser,
   cheer,
   classBoard,
+  classHideMe,
   classSettings,
   createChallenge,
   friendsActivity,
@@ -160,7 +161,7 @@ export function ActivityFeed({ lang, young, myId, onBlocked }: { lang: Lang; you
   if (young) return <p className="field-hint cm-empty">{L(lang, "Friends' activity is off in young-player mode.", 'פעילות החברים כבויה במצב צעירים.')}</p>;
   if (rows === 'loading') return <p className="field-hint">{L(lang, 'Loading…', 'טוען…')}</p>;
   if (rows === null) return <p className="field-hint cm-empty">{L(lang, "Friends' activity will appear here soon.", 'פעילות החברים תופיע כאן בקרוב.')}</p>;
-  if (!rows.length) return <p className="field-hint cm-empty">{L(lang, 'No news yet. Levels, ranks, standards and streaks you and your friends reach show up here.', 'עוד אין חדשות. רמות, דרגות, סטנדרטים ורצפים שלכם ושל החברים יופיעו כאן.')}</p>;
+  if (!rows.length) return <p className="field-hint cm-empty">{L(lang, 'No news yet. Levels, badges, standards and streaks you and your friends reach show up here.', 'עוד אין חדשות. רמות, תגים, סטנדרטים ורצפים שלכם ושל החברים יופיעו כאן.')}</p>;
   return (
     <ul className="cm-feed" data-feed={rows.length}>
       {rows.slice(0, 7).map((r) => {
@@ -182,9 +183,7 @@ export function ActivityFeed({ lang, young, myId, onBlocked }: { lang: Lang; you
               <small>{ago(r.created_at, lang)}</small>
             </span>
             {own ? (
-              <small className="cm-cheers" dir="ltr">
-                {r.cheers > 0 ? `${r.cheers} ${L(lang, 'cheers', 'מחיאות')}` : ''}
-              </small>
+              <small className="cm-cheers">{cheersLabel(r.cheers, lang)}</small>
             ) : (
               <>
                 <button
@@ -196,7 +195,7 @@ export function ActivityFeed({ lang, young, myId, onBlocked }: { lang: Lang; you
                   aria-pressed={r.mine}
                   data-cheer={r.id}
                 >
-                  {L(lang, 'Bravo', 'כל הכבוד')}
+                  {L(lang, 'Cheer', 'מחיאת כפיים')}
                   {r.cheers > 0 && <span dir="ltr"> {r.cheers}</span>}
                 </button>
                 <PlayerSafety lang={lang} user={{ id: r.user_id, name: r.nickname }} onBlocked={() => (load(), onBlocked?.())} />
@@ -208,6 +207,9 @@ export function ActivityFeed({ lang, young, myId, onBlocked }: { lang: Lang; you
     </ul>
   );
 }
+
+/** "{n} cheers" (n ≥ 2), "1 cheer", '' at 0 (SPEC-SOCIAL §5.1). */
+export const cheersLabel = (n: number, lang: Lang) => (n <= 0 ? '' : n === 1 ? L(lang, '1 cheer', 'מחיאת כפיים אחת') : L(lang, `${n} cheers`, `${n} מחיאות כפיים`));
 
 // ---------------------------------------------------------------- weekly friend quest
 
@@ -446,7 +448,7 @@ export function ChallengeSheet({ lang, ch, gameTitle, tierName, signedIn, onPlay
         ) : ch.self ? (
           <>
             <h2>{L(lang, 'Your own challenge', 'האתגר שלכם')}</h2>
-            <p>{L(lang, 'Send this link to a friend — they play the same game at the same level.', 'שלחו את הקישור לחבר — הוא ישחק באותו משחק ובאותה רמה.')}</p>
+            <p>{L(lang, 'Send this link to a friend — they play the same game at the same stage.', 'שלחו את הקישור לחבר — הם ישחקו באותו משחק ובאותו שלב.')}</p>
             <button className="btn primary" onClick={onClose}>
               {L(lang, 'Close', 'סגירה')}
             </button>
@@ -483,8 +485,21 @@ export function ChallengeSheet({ lang, ch, gameTitle, tierName, signedIn, onPlay
 
 // ---------------------------------------------------------------- class board & goal
 
-/** The class board this week (measured minutes, clean answers, days) and the class goal; teacher controls. */
-export function ClassBoardCard({ lang, classId, teacher }: { lang: Lang; classId: string; teacher: boolean }) {
+/** One board row's numbers in the board's order (practice days, clean takes, minutes); a 0 part is hidden. */
+export function boardRowText(r: { days: number; clean: number; minutes: number }, lang: Lang): string {
+  const parts: string[] = [];
+  if (r.days > 0) parts.push(r.days === 1 ? L(lang, '1 practice day', 'יום אימון אחד') : L(lang, `${r.days} practice days`, `${r.days} ימי אימון`));
+  if (r.clean > 0) parts.push(L(lang, `${r.clean} clean`, `${r.clean} נקיים`));
+  if (r.minutes > 0) parts.push(L(lang, `${r.minutes} min`, `${r.minutes} דק׳`));
+  return parts.join(' · ');
+}
+
+/**
+ * The class board this week and the class goal (SPEC-SOCIAL §3.9, C5): ordered by practice days, then clean takes,
+ * never by minutes alone; a member gets only the rows around their own (the server's window), with no position
+ * numbers; "Hide me from the board" for members; teacher controls. A studio shows the member's own row only.
+ */
+export function ClassBoardCard({ lang, classId, teacher, onBingo }: { lang: Lang; classId: string; teacher: boolean; /** The teacher's "Start Ear Bingo" (a host-screen room). */ onBingo?: () => void }) {
   const [b, setB] = useState<ClassBoard | null | 'loading'>('loading');
   const [metric, setMetric] = useState<QuestMetric>('minutes');
   const [target, setTarget] = useState('');
@@ -492,9 +507,8 @@ export function ClassBoardCard({ lang, classId, teacher }: { lang: Lang; classId
   useEffect(load, [load]);
   if (b === 'loading' || b === null) return null;
   const goal = b.goal;
-  // a student with the board kept private sees only the class goal (nothing at all without one)
-  if (!teacher && b.hidden && !goal) return null;
-  const rows = !teacher && b.hidden ? [] : b.rows;
+  // a student with the board kept private sees only the class goal and their own row (the server sends just that)
+  const rows = b.rows;
   const ratio = goal ? Math.min(1, goal.progress / Math.max(1, goal.target)) : 0;
   return (
     <div className="cm-class" data-class-board={classId}>
@@ -508,18 +522,29 @@ export function ClassBoardCard({ lang, classId, teacher }: { lang: Lang; classId
             <span className="mine" style={{ width: `${ratio * 100}%` }} />
           </span>
         </div>
-      ) : teacher ? null : (
+      ) : teacher || b.kind === 'studio' ? null : (
         <small className="field-hint">{L(lang, 'No class goal this week.', 'אין יעד כיתתי השבוע.')}</small>
       )}
       {rows.length > 0 && (
-        <ol className="cm-class-rows">
-          {rows.slice(0, teacher ? 8 : 5).map((r, i) => (
-            <li key={`${r.name}-${i}`} className={r.me ? 'me' : ''}>
+        <ul className="cm-class-rows" data-class-rows={rows.length}>
+          {rows.map((r, i) => (
+            <li key={`${r.name}-${i}`} className={r.me ? 'me' : ''} data-self-hidden={teacher && r.self_hidden ? '1' : undefined}>
               <bdi>{r.name}</bdi>
-              <span>{L(lang, `${r.minutes} min · ${r.clean} clean · ${r.days} ${r.days === 1 ? 'day' : 'days'}`, `${r.minutes} דק׳ · ${r.clean} נקיות · ${r.days === 1 ? 'יום אחד' : `${r.days} ימים`}`)}</span>
+              {teacher && r.self_hidden && <small className="field-hint">{L(lang, 'hidden from classmates', 'מוסתרים מחברי הכיתה')}</small>}
+              <span>{boardRowText(r, lang)}</span>
             </li>
           ))}
-        </ol>
+        </ul>
+      )}
+      {rows.length > 0 && <small className="field-hint cm-order">{L(lang, 'Ordered by practice days, then clean takes.', 'לפי ימי אימון, ואחר כך ביצועים נקיים.')}</small>}
+      {!teacher && b.kind !== 'studio' && !b.hidden && (
+        <>
+          <label className="toggle-row">
+            <input type="checkbox" checked={!!b.hidden_me} onChange={(e) => void classHideMe(classId, e.target.checked).then(load)} data-class-hide-me="1" />
+            <span>{L(lang, 'Hide me from the board', 'להסתיר אותי מהלוח')}</span>
+          </label>
+          {b.hidden_me && <small className="field-hint">{L(lang, 'Hidden from classmates. Your teacher still sees your practice.', 'מוסתרים מחברי הכיתה. המורה עדיין רואה את האימון שלכם.')}</small>}
+        </>
       )}
       {teacher && (
         <div className="cm-class-teacher">
@@ -537,6 +562,11 @@ export function ClassBoardCard({ lang, classId, teacher }: { lang: Lang; classId
               {Number(target) === 0 && target !== '' ? L(lang, 'Remove goal', 'הסרת יעד') : L(lang, 'Set goal', 'קביעת יעד')}
             </button>
           </div>
+          {onBingo && (
+            <button className="btn small ghost" onClick={onBingo} data-class-bingo="1">
+              {L(lang, 'Start Ear Bingo', 'להתחיל בינגו שמיעה')}
+            </button>
+          )}
         </div>
       )}
     </div>

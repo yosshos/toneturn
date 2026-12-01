@@ -1,8 +1,7 @@
 // The social round (SPEC-SOCIAL §8, owner OK 2026-11-12): block filtering, report reasons, quick-message phrases,
 // challenge-link codes, friends'-activity milestones and their one-line texts, the friend quest's progress. Pure.
 
-import { BADGE_BY_ID, type Badge } from './badges';
-import { AREA_NAME, rankLabel, type RankArea } from './ranks';
+import { BADGE_BY_ID } from './badges';
 import { courseOf, type CourseId } from './courses';
 import { REPERTOIRE, repResults, repStatus } from './repertoire';
 
@@ -63,33 +62,35 @@ export function challengeFromHash(hash: string): string | null {
 
 // ---------------------------------------------------------------- friends' activity (automatic milestones)
 
-// 'phrase' (Encore, "the phrase is yours"): needs migration 20261203120000_toneturn_phrase_feed.sql; the client posts it only
-// with the flag on (cloud/community.ts PHRASE_FEED).
-export type ActivityKind = 'unit' | 'rank' | 'badge' | 'streak' | 'duet' | 'best' | 'level' | 'standard' | 'quest' | 'phrase';
+// SPEC-SOCIAL v2 §3.4: the server's CHECK allows exactly these kinds, each with a fixed payload shape. Level-class kinds
+// (level, standard, phrase, a K badge) show when sharing is not 'nothing'; effort-class kinds (a P badge, streak, quest)
+// only under 'activity'. Area level-ups, firsts, Level 0, rank, unit, best and duet never post.
+export type ActivityKind = 'level' | 'standard' | 'badge' | 'streak' | 'quest' | 'phrase';
 export interface ActivityPost {
   kind: ActivityKind;
-  payload: Record<string, string | number>;
+  payload: Record<string, string | number | null>;
   /** Dedupe key on this device. */
   key: string;
 }
 export const STREAK_MILESTONES = [7, 14, 30, 50, 100, 200, 365];
-const BIG_TONES = new Set(['gold', 'platinum', 'diamond', 'master']);
-/** Only the big badges go to friends (479 exist — every badge would flood the feed). */
-export const feedWorthyBadge = (b: Pick<Badge, 'cat' | 'tone'>) => b.cat === 'area' || b.cat === 'special' || b.cat === 'season' || (!!b.tone && BIG_TONES.has(b.tone));
+const FEED_COURSES = new Set(['ear', 'voice', 'keys', 'guitar', 'bass', 'drums']);
+/** BADGES §6.5: P01–P05 at tiers III–IV (effort), or a K summit `tech:g-…` with no tier (levels). Nothing else posts. */
+export const feedBadgeOk = (id: string, tier: number | null | undefined) =>
+  (/^P0[1-5]$/.test(id) && (tier === 3 || tier === 4)) || (/^tech:g-[a-z0-9:-]{1,40}$/.test(id) && tier == null);
 
 export interface MilestoneSnapshot {
-  /** Course → level name (pp … ff). */
-  levels: Record<string, string>;
+  /** Course → course level (PM Level 0–8; null = not placed). A string here is a pre-v2 snapshot (pp … ff): ignored. */
+  levels: Record<string, number | string | null>;
   /** "course:item" of every learned standard. */
   standards: string[];
   streak: number;
 }
 export interface MilestoneEvents {
-  badges?: Pick<Badge, 'id' | 'cat' | 'tone'>[];
-  rank?: { area: string; to: number; newTier: boolean; kind: string } | null;
+  /** Newly earned badges; only the ids `feedBadgeOk` accepts post (BADGES §6.5). */
+  badges?: { id: string; tier?: number | null }[];
+  /** Ignored: area ranks never post (SPEC-SOCIAL D3). Kept so older callers type-check. */
+  rank?: unknown;
 }
-
-const LEVEL_ORDER = ['pp', 'p', 'mp', 'mf', 'f', 'ff'];
 
 /**
  * The posts for what changed since the last snapshot (null = first run: remember quietly, post nothing).
@@ -101,19 +102,20 @@ export function milestonePosts(prev: MilestoneSnapshot | null, next: MilestoneSn
   const add = (p: ActivityPost) => {
     if (!done.has(p.key) && !out.some((x) => x.key === p.key)) out.push(p);
   };
-  if (ev.rank?.newTier) add({ kind: 'rank', payload: { area: ev.rank.area, div: ev.rank.to }, key: `rank:${ev.rank.area}:${ev.rank.to}` });
-  for (const b of ev.badges ?? []) if (feedWorthyBadge(b)) add({ kind: 'badge', payload: { id: b.id }, key: `badge:${b.id}` });
+  for (const b of ev.badges ?? []) if (feedBadgeOk(b.id, b.tier)) add({ kind: 'badge', payload: { id: b.id, tier: b.tier ?? null }, key: `badge:${b.id}:${b.tier ?? ''}` });
   if (prev) {
     for (const [c, lv] of Object.entries(next.levels)) {
-      const was = prev.levels[c];
-      if (was && LEVEL_ORDER.indexOf(lv) > LEVEL_ORDER.indexOf(was)) add({ kind: 'level', payload: { course: c, level: lv }, key: `level:${c}:${lv}` });
+      const was = prev.levels?.[c];
+      // Only course-level rises to Level 1–8 post (voice tops at 7); a pre-v2 string snapshot never compares.
+      if (typeof lv !== 'number' || typeof was !== 'number' || !FEED_COURSES.has(c)) continue;
+      if (lv > was && lv >= 1 && lv <= (c === 'voice' ? 7 : 8) && Number.isInteger(lv)) add({ kind: 'level', payload: { course: c, level: lv }, key: `level:${c}:${lv}` });
     }
     for (const s of next.standards) if (!prev.standards.includes(s)) {
       const [course, id] = s.split(':');
-      add({ kind: 'standard', payload: { course, id, first: prev.standards.length === 0 ? 1 : 0 }, key: `standard:${s}` });
+      if (FEED_COURSES.has(course) && /^[a-z0-9-]{1,40}$/.test(id ?? '')) add({ kind: 'standard', payload: { course, id, first: prev.standards.length === 0 ? '1' : '0' }, key: `standard:${s}` });
     }
     const m = STREAK_MILESTONES.filter((n) => prev.streak < n && next.streak >= n).pop();
-    if (m) add({ kind: 'streak', payload: { n: m }, key: `streak:${m}:${new Date().getFullYear()}` });
+    if (m) add({ kind: 'streak', payload: { n: String(m) }, key: `streak:${m}:${new Date().getFullYear()}` });
   }
   return out.slice(0, 3);
 }
@@ -128,45 +130,37 @@ export function learnedStandards(lessons: Record<string, { best: number; complet
   return out;
 }
 
-/** One line for a feed row, in the reader's language. */
+/** One line for a feed row, in the reader's language (§3.4 texts; gender-neutral plural Hebrew). '' = render nothing. */
 export function activityText(kind: string, payload: Record<string, unknown>, lang: Lang): string {
   const he = lang === 'he';
   const str = (k: string) => String(payload[k] ?? '');
   const num = (k: string) => Number(payload[k] ?? 0);
   switch (kind) {
     case 'badge': {
+      // An id this app does not know renders nothing (§3.4).
       const b = BADGE_BY_ID[str('id')];
-      return b ? (he ? `קיבל תג: ${b.name.he}` : `earned a badge: ${b.name.en}`) : he ? 'קיבל תג חדש' : 'earned a new badge';
-    }
-    case 'rank': {
-      const area = AREA_NAME[str('area') as RankArea]?.[lang] ?? str('area');
-      return he ? `עלה ל־${rankLabel(num('div'), lang)} ב${area}` : `reached ${rankLabel(num('div'), lang)} in ${area}`;
+      return b ? (he ? `קיבלו תג: ${b.name.he}` : `earned a badge: ${b.name.en}`) : '';
     }
     case 'level': {
+      const n = num('level');
+      if (!Number.isInteger(n) || n < 1 || n > 8) return '';
       const c = courseOf(str('course'));
-      return he ? `עלה לרמה ${str('level')} ב${c.short.he}` : `moved up to ${str('level')} in ${c.short.en}`;
+      return he ? `עלו לרמה ${n} ב${c.short.he}` : `moved up to Level ${n} in ${c.short.en}`;
     }
     case 'standard': {
       const it = REPERTOIRE[str('course') as CourseId]?.find((x) => x.id === str('id'));
       const t = it ? it.title[lang] : '';
-      return num('first') ? (he ? `למד סטנדרט ראשון${t ? `: ${t}` : ''}` : `learned a first standard${t ? `: ${t}` : ''}`) : he ? `למד סטנדרט${t ? `: ${t}` : ''}` : `learned a standard${t ? `: ${t}` : ''}`;
+      return num('first') && t ? (he ? `למדו סטנדרט ראשון: ${t}` : `learned a first standard: ${t}`) : he ? 'למדו סטנדרט' : 'learned a standard';
     }
     case 'streak':
-      return he ? `${num('n')} ימים ברצף` : `${num('n')} days in a row`;
-    case 'duet':
-      return he ? `${num('n')} ימים ברצף זוגי` : `${num('n')}-day duet streak`;
+      return num('n') > 0 ? (he ? `${num('n')} ימים ברצף` : `${num('n')} days in a row`) : '';
     case 'quest':
-      return he ? 'השלים משימה משותפת' : 'completed a friend quest';
-    case 'unit':
-      return he ? 'סיים יחידה' : 'finished a unit';
-    case 'best':
-      return he ? 'שבר שיא אישי' : 'set a personal best';
+      return he ? 'השלימו משימה משותפת' : 'completed a friend quest';
     case 'phrase': {
-      // No free text from the player (the phrase's name stays private): grade and tempo only.
-      const g = num('grade');
+      // No free text from the player (the phrase's name stays private): the tempo only.
       const bpm = num('bpm');
-      const tail = g || bpm ? ` (${[g ? (he ? `דרגה ${g}` : `grade ${g}`) : '', bpm ? `♩${bpm}` : ''].filter(Boolean).join(' · ')})` : '';
-      return he ? `שלט במשפט משלו בכל 12 הסולמות${tail}` : `mastered a phrase of their own in all 12 keys${tail}`;
+      const tail = bpm ? ` (♩${bpm})` : '';
+      return he ? `סגרו משפט משלהם בכל 12 הסולמות${tail}` : `closed a phrase of their own in all 12 keys${tail}`;
     }
     default:
       return '';

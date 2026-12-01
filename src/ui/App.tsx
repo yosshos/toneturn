@@ -1974,7 +1974,8 @@ export function App() {
   /** Post measured milestones (levels, standards, streaks; badges and ranks from the unlock effect) to friends. */
   const feedPost = (ev: MilestoneEvents) => {
     if (!user || !settings || !effectivePrivacy(settings.privacy, settings.birthYear).feed) return;
-    const levels = courseLevelsJson ? (JSON.parse(courseLevelsJson) as Record<string, string>) : {};
+    // SPEC-SOCIAL §3.4: course levels as PM Level 0–8 (only a rise to 1–8 posts).
+    const levels = courseLevelsOf(settings.courses ?? ['ear'], progress);
     void postMilestones({ levels, standards: learnedStandards(progress.lessons), streak: gems.streak.count }, ev);
   };
   useEffect(() => {
@@ -5896,7 +5897,7 @@ export function App() {
       )}
       {route === 'online' && (
         <AgeGate active={!!user} lang={s.uiLang} birthYear={s.birthYear} onSet={(birthYear) => updateSettings({ birthYear })} onBack={() => go('arcade')}>
-          <OnlineScreen key={`${onlineKey}-${user?.id ?? ''}`} t={t} settings={s} user={user} initialCode={onlineCode} facts={onlineFacts} onBack={() => go('arcade')} tier={socialInfo(ratingsOf(progress), s.activeCourse ?? 'ear', progress.gameTiers?.online, s.courses)} />
+          <OnlineScreen key={`${onlineKey}-${user?.id ?? ''}`} t={t} settings={s} user={user} initialCode={onlineCode} facts={onlineFacts} onBack={() => go('arcade')} onResult={(r) => void store.recordCompletion(r).then(setProgress)} tier={socialInfo(ratingsOf(progress), s.activeCourse ?? 'ear', progress.gameTiers?.online, s.courses)} />
         </AgeGate>
       )}
       {route === 'daily' && <DailyScreen t={t} settings={s} progress={progress} user={user} onBack={() => go('home')} onProgress={setProgress} />}

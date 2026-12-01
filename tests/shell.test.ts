@@ -35,10 +35,8 @@ describe('friends weekly board', () => {
     week_xp: week,
     total_xp: 0,
     streak,
-    lessons_done: 0,
     best_melody: null,
     best_rhythm: null,
-    last_active: null,
   });
   it('ranks me and accepted friends by weekly XP, then streak; pending excluded', () => {
     const b = weeklyBoard([row('Me', 'me', 40), row('Ann', 'friend', 70), row('Bo', 'friend', 40, 5), row('Pen', 'incoming', null), row('Out', 'outgoing', null)]);

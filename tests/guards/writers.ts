@@ -25,7 +25,7 @@ export interface WriterSite {
 
 export const WRITER_SITES: WriterSite[] = [
   // ---- row writers
-  { name: 'recordCompletion', file: 'src/ui/App.tsx', count: 11, what: 'instrument level test (technique-test, test-<course>-<c|a>-<ts>, from TechLevelTest onTestEnd), practice log (log:*), sharer bonus (challenge-learned), unit-mastered, improv-vocab, techResult (technique labels, xpCounted), repertoire after drills ×2 (rep-*, xpCounted), workout off-app block (wk- log:other), piece coach (piece- log:piece), My song (my-song-*), chart comping (chart-comp), repertoire chart score (rep-*)' },
+  { name: 'recordCompletion', file: 'src/ui/App.tsx', count: 12, what: 'Ear Bingo (ear-bingo, bingo-<code>-<ts>: Online.tsx Bingo branch onResult, row from engine/bingo.ts bingoResult; SPEC-SOCIAL §3.8), instrument level test (technique-test, test-<course>-<c|a>-<ts>, from TechLevelTest onTestEnd), practice log (log:*), sharer bonus (challenge-learned), unit-mastered, improv-vocab, techResult (technique labels, xpCounted), repertoire after drills ×2 (rep-*, xpCounted), workout off-app block (wk- log:other), piece coach (piece- log:piece), My song (my-song-*), chart comping (chart-comp), repertoire chart score (rep-*)' },
   { name: 'recordPuzzleSolve', file: 'src/ui/App.tsx', count: 1, what: 'the progression puzzle (game-prog-puzzle, game:prog-puzzle:<yyyymmdd>; §4.2.2)' },
   { name: 'recordCompletion', file: 'src/ui/Lesson.tsx', count: 1, what: 'every Lesson (catalogue ids, topic, review, weekly-puzzle, placement)' },
   { name: 'recordCompletion', file: 'src/ui/Vocal.tsx', count: 1, what: 'voice level test (technique-test, test-voice-c-<ts>, A-LT-TV-1)' },

@@ -6,6 +6,7 @@ import { ClassBoardCard } from './Community';
 import { classVocal, createClass, deleteClass, joinClass, leaveClass, myClasses, newClassCode, unassign, type ClassKind, type MyClasses, type StudentVocal, type TeachingClass } from '../cloud/classes';
 import { cloudConfigured, signInWithGoogle, type CloudUser } from '../cloud/cloud';
 import { normaliseCode, ROOM_CODE_RE } from '../cloud/rooms';
+import { BINGO_HOST_KEY } from './onlineKeys';
 import type { LessonId } from '../engine/lesson';
 import { SKILLS } from '../engine/rating';
 import { LESSON_META } from '../game/content';
@@ -231,6 +232,17 @@ export function ClassesScreen({ t, settings, onSettings, user, onBack, onOpenIte
   );
 }
 
+/** The Class tab's "Start Ear Bingo" (SPEC-SOCIAL §3.8): Online opens with a big-screen Ear Bingo room preset; class
+ *  members join by the room code. */
+const startBingo = () => {
+  try {
+    sessionStorage.setItem(BINGO_HOST_KEY, '1');
+  } catch {
+    /* private mode: the picker opens without the preset */
+  }
+  location.hash = '/online';
+};
+
 function pct(s: { n: number; correct: number } | undefined) {
   return s && s.n ? `${Math.round((100 * s.correct) / s.n)}%` : '–';
 }
@@ -260,7 +272,7 @@ function TeacherCard({ t, c, lang, busy, act, onError, plans, onPlans }: { /** S
         </small>
       </div>
       {c.kind !== 'studio' && <ClassMedianSetting classId={c.id} lang={lang} />}
-      {c.kind !== 'studio' && <ClassBoardCard lang={lang} classId={c.id} teacher />}
+      {c.kind !== 'studio' && <ClassBoardCard lang={lang} classId={c.id} teacher onBingo={startBingo} />}
       {detail?.students && detail.students.length > 0 && <StudentsPanel students={detail.students} assignments={detail.assignments} lang={lang} onChanged={loadDetail} onError={onError} />}
       <h3>{lang === 'he' ? 'נתוני התלמידים' : 'Student data'}</h3>
       {c.students.length === 0 ? (

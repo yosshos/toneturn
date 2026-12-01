@@ -192,6 +192,31 @@ export function friendsInCourse<T extends CourseFriendRow>(rows: T[], course: Co
   return { rows: out, known };
 }
 
+/** PM v2 course level (0–8) in a friend's `course_levels`, or null (a pre-v2 string, missing, not placed). */
+export function v2CourseLevel(cl: Record<string, unknown> | null | undefined, course: CourseId): number | null {
+  const v = cl?.[course] as { l?: unknown } | string | undefined;
+  return v && typeof v === 'object' && typeof v.l === 'number' && Number.isInteger(v.l) && v.l >= 0 && v.l <= 8 ? v.l : null;
+}
+
+/**
+ * SPEC-SOCIAL §4.1 / PM §6.13: me and my friends who take this course, by course level (Level 0–8, highest first).
+ * A friend sharing nothing has `course_levels` null and is not listed. `known` is false while no friend's v2 levels
+ * have reached the server (friends on an older app).
+ */
+export function courseFriends<T extends { relation: CourseFriendRow['relation']; name: string; course_levels?: Record<string, unknown> | null }>(
+  rows: T[],
+  course: CourseId,
+  myLevel: number | null,
+): { rows: (T & { level: number | null })[]; known: boolean } {
+  const friends = rows.filter((r) => r.relation === 'friend');
+  const known = friends.some((r) => r.course_levels && Object.values(r.course_levels).some((v) => v && typeof v === 'object'));
+  const out = rows
+    .filter((r) => r.relation === 'me' || (r.relation === 'friend' && r.course_levels && typeof r.course_levels[course] === 'object' && r.course_levels[course] !== null))
+    .map((r) => ({ ...r, level: r.relation === 'me' ? myLevel : v2CourseLevel(r.course_levels, course) }))
+    .sort((a, b) => (b.level ?? -1) - (a.level ?? -1) || a.name.localeCompare(b.name));
+  return { rows: out, known };
+}
+
 // ---------------------------------------------------------------- duels and rooms
 
 /** The question sets that train a course (null = the course has no sets of its own: everything stays offered). */

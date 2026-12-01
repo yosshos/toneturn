@@ -2,18 +2,19 @@ import { EmptyState } from './EmptyState';
 import { DuelsSection, LeagueCard } from './Compete';
 import { DuetsStrip } from './Duets';
 import type { Settings } from '../storage/progress';
-import { RatingBadge } from './Rating';
 import { useCallback, useEffect, useState } from 'react';
-import { addFriend, avatarUrl, listFriends, myProfile, removeFriend, respondFriend, weeklyBoard, type FriendRow, type MyProfile } from '../cloud/social';
+import { addFriend, friendsBoard, listFriends, myProfile, removeFriend, respondFriend, type FriendRow, type MyProfile } from '../cloud/social';
 import type { CloudUser } from '../cloud/cloud';
 import type { Strings } from '../i18n/strings';
 import { AccountCard, type SyncState } from './Account';
-import { CompareSheet, FriendsBoard, type FriendStats } from './Compare';
+import { CompareSheet, FriendAvatar, type FriendStats } from './Compare';
 import { Avatar } from './Profile';
 import { ratingsOf, type Progress } from '../storage/progress';
 import { socialInfo } from '../engine/gameTiers';
 import { courseOf, type CourseId } from '../engine/courses';
-import { courseLevel, friendsInCourse, type DynName } from '../engine/courseSocial';
+import { courseFriends } from '../engine/courseSocial';
+import { LevelName } from './LevelName';
+import { courseLevelsOf } from './courseProgress';
 import { Glyph } from './Glyph';
 import { CHALLENGES_ON } from '../cloud/challenges';
 import { GiftInboxCard } from './encore/Gifts';
@@ -29,7 +30,7 @@ import { appHome, friendInviteText, friendLink, pendingFriend, shareOut, takeFri
  *  friend's row shows (the server already nulled what the friend does not share). */
 export const myShareOf = (rows: FriendStats[], device: ShareStats | undefined): ShareStats => rows.find((r) => r.relation === 'me')?.share ?? device ?? 'levels';
 
-export function FriendsScreen({ t, user: realUser, sync, onBack, settings, onBestTier, onLeagueSeen, progress, streak = 0, classes, profileErr }: { profileErr?: string | null; classes?: React.ReactNode; t: Strings; user: CloudUser | null; sync: SyncState; onBack: () => void; settings: Settings; onBestTier?: (tier: number) => void; onLeagueSeen?: (tier: number) => void; progress?: Progress; streak?: number }) {
+export function FriendsScreen({ t, user: realUser, sync, onBack, settings, onBestTier, onLeagueSeen, progress, classes, profileErr }: { profileErr?: string | null; classes?: React.ReactNode; t: Strings; user: CloudUser | null; sync: SyncState; onBack: () => void; settings: Settings; onBestTier?: (tier: number) => void; onLeagueSeen?: (tier: number) => void; progress?: Progress; streak?: number }) {
   // Dev-only layout preview with made-up friends (?demoFriends): never in a production build.
   const user = realUser ?? (import.meta.env.DEV && DEMO ? DEMO_USER : null);
   const [duelPlaying, setDuelPlaying] = useState(false);
@@ -71,8 +72,9 @@ export function FriendsScreen({ t, user: realUser, sync, onBack, settings, onBes
     void load();
   }, [load]);
 
-  const [sortBy, setSortBy] = useState<'xp' | 'rating'>('xp');
-  const board = sortBy === 'xp' ? weeklyBoard(rows) : [...weeklyBoard(rows)].sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0));
+  // SPEC-SOCIAL §4.1: each player's own week XP; levels-only friends below with no number; 'nothing' = name and icon.
+  const fb = friendsBoard(rows);
+  const board = fb.ranked;
   const incoming = rows.filter((r) => r.relation === 'incoming');
   const outgoing = rows.filter((r) => r.relation === 'outgoing');
   const maxWeek = Math.max(1, ...board.map((r) => r.week_xp ?? 0));
@@ -203,80 +205,27 @@ export function FriendsScreen({ t, user: realUser, sync, onBack, settings, onBes
                   </button>
                 ))}
               </div>
-              {scope === 'course' && <CourseFriends rows={rows} course={course} myLevel={progress ? courseLevel(course, ratingsOf(progress), settings.courses).name : null} lang={lang} settings={settings} you={t.you} />}
+              {scope === 'course' && <CourseFriends rows={rows} course={course} myLevel={progress ? (courseLevelsOf([course], progress)[course] ?? null) : null} lang={lang} settings={settings} you={t.you} onOpen={setCmp} />}
               {scope === 'all' && <section className="set-card fr-board">
                 <div className="fr-board-head">
-                  <h2>{sortBy === 'xp' ? t.thisWeek : t.overallRating}</h2>
-                  <div className="fr-sort" role="radiogroup" aria-label={t.sortBy}>
-                    {(['xp', 'rating'] as const).map((k) => (
-                      <button key={k} type="button" role="radio" aria-checked={sortBy === k} className={`chip ${sortBy === k ? 'on' : ''}`} onClick={() => setSortBy(k)}>
-                        {k === 'xp' ? 'XP' : t.overallRating}
-                      </button>
-                    ))}
-                  </div>
+                  <h2>{t.thisWeek}</h2>
                 </div>
+                <p className="field-hint fr-board-note">{he ? 'כל אחד לפי השבוע שלו.' : "Each player's own week."}</p>
                 <ol className="fr-list">
-                  {board.map((r, i) => {
-                    const mine = r.relation === 'me';
-                    return (
-                      <li key={r.user_id} className={`fr-row ${mine ? 'me' : ''}`}>
-                        <span className="fr-rank">{i + 1}</span>
-                        {mine ? (
-                          <Avatar s={settings} size={34} />
-                        ) : (
-                          <FriendAvatar r={r} />
-                        )}
-                        <span className="fr-main">
-                          <span className="fr-top">
-                            <b className="fr-name">{r.name}</b>
-                            {mine && <small className="fr-you">{t.you}</small>}
-                            <span className="fr-xp" dir="ltr">
-                              {sortBy === 'xp' ? `${r.week_xp ?? 0} XP` : (r.rating ?? '—')}
-                            </span>
-                          </span>
-                          <span className="fr-bar" aria-hidden="true">
-                            <span style={{ width: `${((r.week_xp ?? 0) / maxWeek) * 100}%` }} />
-                          </span>
-                          <span className="fr-stats">
-                            <span title={t.streak}>
-                              <Icon k="flame" size={14} /> {r.streak ?? 0}
-                            </span>
-                            <span title={t.lessons}>
-                              <Icon k="book" size={14} /> {r.lessons_done ?? 0}
-                            </span>
-                            {sortBy === 'xp' && <RatingBadge r={r.rating} provisional={!!r.rating_provisional} t={t} size="sm" />}
-                          </span>
-                        </span>
-                        {r.relation === 'friend' && CHALLENGES_ON() && (
-                          <button className="icon-btn fr-gift" aria-label={`${he ? 'מתנה ל־' : 'Gift for '}${r.name}`} onClick={() => (location.hash = `/challenges/gifts/${r.user_id}`)} data-fr-gift={r.user_id}>
-                            <Icon k="gift" size={15} />
-                          </button>
-                        )}
-                        {r.relation === 'friend' && <PlayerSafety lang={lang} user={{ id: r.user_id, name: r.name }} onBlocked={() => void load()} />}
-                        {r.relation === 'friend' && (
-                          <button
-                            className="icon-btn fr-remove"
-                            aria-label={`${t.remove} ${r.name}`}
-                            onClick={() => {
-                              if (confirm(`${t.remove} ${r.name}?`)) void removeFriend(r.user_id).then(load);
-                            }}
-                          >
-                            <Icon k="close" />
-                          </button>
-                        )}
-                      </li>
-                    );
-                  })}
+                  {board.map((r, i) => (
+                    <FriendLine key={r.user_id} r={r} pos={i + 1} maxWeek={maxWeek} settings={settings} t={t} onOpen={setCmp} onChanged={load} />
+                  ))}
                 </ol>
-                {board.length <= 1 && <EmptyState glyph="person" text={t.noFriends} data="friends" action={{ label: t.addFriend, onClick: () => (document.querySelector('.fr-add .code-input') as HTMLInputElement | null)?.focus() }} />}
+                {(fb.levelsOnly.length > 0 || fb.quiet.length > 0) && (
+                  <ul className="fr-list fr-unranked" data-fr-unranked="1">
+                    {[...fb.levelsOnly, ...fb.quiet].map((r) => (
+                      <FriendLine key={r.user_id} r={r} maxWeek={maxWeek} settings={settings} t={t} onOpen={setCmp} onChanged={load} />
+                    ))}
+                  </ul>
+                )}
+                {board.length + fb.levelsOnly.length + fb.quiet.length <= 1 && <EmptyState glyph="person" text={t.noFriends} data="friends" action={{ label: t.addFriend, onClick: () => (document.querySelector('.fr-add .code-input') as HTMLInputElement | null)?.focus() }} />}
               </section>}
-
-              {progress && friends.length > 0 && (
-                <section className="set-card">
-                  <FriendsBoard t={t} rows={friends as FriendStats[]} share={myShareOf(friends as FriendStats[], settings.shareStats)} onOpen={setCmp} />
-                </section>
-              )}
-              {progress && cmp && <CompareSheet t={t} progress={progress} friend={cmp} share={myShareOf(friends as FriendStats[], settings.shareStats)} myStreak={streak} onClose={() => setCmp(null)} />}
+              {cmp && <CompareSheet lang={lang} friend={cmp} course={course} onChallenge={() => { setCmp(null); pickTab('duels'); }} onClose={() => setCmp(null)} />}
 
               <section className="set-card fr-add">
                 <h2>{t.addFriend}</h2>
@@ -346,40 +295,92 @@ export function FriendsScreen({ t, user: realUser, sync, onBack, settings, onBes
   );
 }
 
-/** Me and the friends who take this course, by level (pp … ff). Older servers / apps: a friendly note instead. */
-function CourseFriends({ rows, course, myLevel, lang, settings, you }: { you: string; rows: FriendRow[]; course: CourseId; myLevel: DynName | null; lang: 'he' | 'en'; settings: Settings }) {
+/** One row of the friends board. Ranked rows show week XP; a levels-only friend says so with no number; a friend who
+ *  shares nothing shows name and icon only. A 0 or a null is hidden, never shown (no-discouraging-zeros). */
+function FriendLine({ r, pos, maxWeek, settings, t, onOpen, onChanged }: { r: FriendRow; pos?: number; maxWeek: number; settings: Settings; t: Strings; onOpen: (r: FriendStats) => void; onChanged: () => void }) {
+  const he = settings.uiLang === 'he';
+  const mine = r.relation === 'me';
+  const xp = r.week_xp && r.week_xp > 0 ? r.week_xp : null;
+  const streak = r.streak && r.streak > 0 ? r.streak : null;
+  return (
+    <li className={`fr-row ${mine ? 'me' : ''}`} data-fr-row={r.user_id}>
+      {pos !== undefined && <span className="fr-rank" aria-hidden="true">{xp !== null ? pos : ''}</span>}
+      {mine ? <Avatar s={settings} size={34} /> : <FriendAvatar r={r} />}
+      <button type="button" className="fr-main fr-open" disabled={mine} onClick={() => !mine && onOpen(r)}>
+        <span className="fr-top">
+          <b className="fr-name">{r.name}</b>
+          {mine && <small className="fr-you">{t.you}</small>}
+          {xp !== null && (
+            <span className="fr-xp" dir="ltr">
+              {xp} XP
+            </span>
+          )}
+        </span>
+        {xp !== null && (
+          <span className="fr-bar" aria-hidden="true">
+            <span style={{ width: `${(xp / maxWeek) * 100}%` }} />
+          </span>
+        )}
+        {!mine && r.share === 'levels' && <span className="fr-stats">{he ? 'משתפים רק רמות' : 'Shares levels only'}</span>}
+        {streak !== null && (
+          <span className="fr-stats">
+            <span>{he ? (streak === 1 ? 'רצף של יום אחד' : `רצף של ${streak} ימים`) : streak === 1 ? '1-day streak' : `${streak}-day streak`}</span>
+          </span>
+        )}
+      </button>
+      {r.relation === 'friend' && CHALLENGES_ON() && (
+        <button className="icon-btn fr-gift" aria-label={`${he ? 'מתנה ל־' : 'Gift for '}${r.name}`} onClick={() => (location.hash = `/challenges/gifts/${r.user_id}`)} data-fr-gift={r.user_id}>
+          <Icon k="gift" size={15} />
+        </button>
+      )}
+      {r.relation === 'friend' && <PlayerSafety lang={settings.uiLang} user={{ id: r.user_id, name: r.name }} onBlocked={onChanged} />}
+      {r.relation === 'friend' && (
+        <button
+          className="icon-btn fr-remove"
+          aria-label={`${t.remove} ${r.name}`}
+          onClick={() => {
+            if (confirm(`${t.remove} ${r.name}?`)) void removeFriend(r.user_id).then(onChanged);
+          }}
+        >
+          <Icon k="close" />
+        </button>
+      )}
+    </li>
+  );
+}
+
+/** Me and the friends who take this course, by course level (PM §6.13, "Level in Piano"). A friend sharing nothing is
+ *  not listed (their `course_levels` is null). Friends on an older app: a note instead. */
+function CourseFriends({ rows, course, myLevel, lang, settings, you, onOpen }: { you: string; rows: FriendRow[]; course: CourseId; myLevel: number | null; lang: 'he' | 'en'; settings: Settings; onOpen: (r: FriendStats) => void }) {
   const he = lang === 'he';
   const c = courseOf(course);
-  const v = friendsInCourse(rows, course, myLevel);
+  const v = courseFriends(rows, course, myLevel);
   const others = v.rows.filter((r) => r.relation !== 'me');
   return (
     <section className="set-card fr-board fr-course" data-fr-course={course}>
       <div className="fr-board-head">
-        <h2>{he ? `הדרגה ב${c.short.he}` : `Level in ${c.short.en}`}</h2>
+        <h2>{he ? `הרמה ב${c.short.he}` : `Level in ${c.short.en}`}</h2>
         <Glyph kind={c.glyph} color={c.color} size={30} />
       </div>
       {!v.known ? (
         <p className="fr-course-empty" data-fr-course-empty="1">
-          {he ? 'הדרגות של החברים בכל קורס יופיעו אחרי שהם יעדכנו את האפליקציה.' : "Friends' course levels appear once they update the app."}
+          {he ? 'הרמות של החברים בכל קורס יופיעו אחרי שהם יעדכנו את האפליקציה.' : "Friends' course levels appear once they update the app."}
         </p>
       ) : (
         <>
           <ol className="fr-list">
-            {v.rows.map((r, i) => {
+            {v.rows.map((r) => {
               const mine = r.relation === 'me';
               return (
                 <li key={r.user_id} className={`fr-row ${mine ? 'me' : ''}`}>
-                  <span className="fr-rank">{i + 1}</span>
                   {mine ? <Avatar s={settings} size={34} /> : <FriendAvatar r={r} />}
-                  <span className="fr-main">
+                  <button type="button" className="fr-main fr-open" disabled={mine} onClick={() => !mine && onOpen(r)}>
                     <span className="fr-top">
                       <b className="fr-name">{r.name}</b>
                       {mine && <small className="fr-you">{you}</small>}
-                      <span className={`fr-level ${r.level ? '' : 'none'}`} dir="ltr">
-                        {r.level ?? '–'}
-                      </span>
+                      {r.level !== null && <LevelName n={r.level} lang={lang} className="fr-level" />}
                     </span>
-                  </span>
+                  </button>
                 </li>
               );
             })}
@@ -392,33 +393,13 @@ function CourseFriends({ rows, course, myLevel, lang, settings, you }: { you: st
 }
 
 const DEMO = import.meta.env.DEV && typeof location !== 'undefined' && new URLSearchParams(location.search).has('demoFriends');
-const demo = (user_id: string, name: string, relation: FriendRow['relation'], week_xp: number, streak: number, lessons_done: number, rating: number): FriendRow => ({ user_id, name, relation, week_xp, total_xp: week_xp * 6, streak, lessons_done, best_melody: null, best_rhythm: null, last_active: null, rating, rating_provisional: false });
+const demo = (user_id: string, name: string, relation: FriendRow['relation'], week_xp: number | null, streak: number | null, share: FriendRow['share'] = 'activity'): FriendRow => ({ user_id, name, relation, share, week_xp, total_xp: week_xp === null ? null : week_xp * 6, streak, best_melody: null, best_rhythm: null });
 const DEMO_USER = { id: 'demo', name: 'Demo' } as unknown as CloudUser;
 const demoRows = (): FriendRow[] => [
-  demo('me', 'DorianShredder11', 'me', 420, 3, 12, 1414),
-  { ...demo('a', 'CodaFox42', 'friend', 610, 12, 40, 1288), avatar_icon: 'guitar', avatar_color: '#c9733a', country: 'IL', course_levels: { guitar: 'f', ear: 'mf' } },
-  { ...demo('b', 'Mixolydia', 'friend', 180, 1, 7, 1102), avatar_icon: 'mic', country: 'FR', course_levels: { voice: 'mp', ear: 'p' } },
-  demo('c', 'BlueNoteBenjamin_TheLongName', 'friend', 95, 0, 3, 960),
-  demo('d', 'Allegra', 'incoming', 0, 0, 0, 900),
-  demo('e', 'Ostinato7', 'outgoing', 0, 0, 0, 900),
+  demo('me', 'DorianShredder11', 'me', 420, 3),
+  { ...demo('a', 'CodaFox42', 'friend', 610, 12), avatar_icon: 'guitar', avatar_color: '#c9733a', country: 'IL', duets: 2, course_levels: { guitar: { l: 3, a: { technique: { l: 3 } } } } },
+  { ...demo('b', 'Mixolydia', 'friend', null, null, 'levels'), avatar_icon: 'mic', country: 'FR', course_levels: { voice: { l: 2, a: {} } } },
+  demo('c', 'BlueNoteBenjamin_TheLongName', 'friend', null, null, 'nothing'),
+  demo('d', 'Allegra', 'incoming', null, null, null),
+  demo('e', 'Ostinato7', 'outgoing', null, null, null),
 ];
-const initial = (n: string | null | undefined) => (n?.trim()?.[0] ?? '?').toUpperCase();
-
-/** A friend's picture: their photo when they share it with me, else their instrument icon + colour; their flag. */
-function FriendAvatar({ r, size = 34 }: { r: FriendRow; size?: number }) {
-  const [url, setUrl] = useState<string | null>(null);
-  useEffect(() => {
-    let live = true;
-    if (r.has_photo) void avatarUrl(r.user_id).then((u) => live && setUrl(u));
-    return () => {
-      live = false;
-    };
-  }, [r.user_id, r.has_photo]);
-  if (!r.avatar_icon && !r.avatar_color && !url && !r.country)
-    return (
-      <span className="fr-av" aria-hidden="true">
-        {initial(r.name)}
-      </span>
-    );
-  return <Avatar s={{ avatarIcon: r.avatar_icon ?? undefined, avatarColor: r.avatar_color ?? undefined, avatarPhoto: url, country: r.country ?? null }} size={size} />;
-}

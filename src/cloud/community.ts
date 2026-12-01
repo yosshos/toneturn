@@ -105,7 +105,7 @@ export async function postActivity(kind: ActivityKind, payload: Record<string, u
   return !error ? 'ok' : isMissingFn(error) ? 'missing' : 'error';
 }
 /**
- * Encore's "the phrase is yours" moment for friends (kind 'phrase', grade and tempo — never the phrase's name). Off
+ * Encore's "the phrase is yours" moment for friends (kind 'phrase', tempo and instrument — never the phrase's name). Off
  * until the server has migration 20261203120000_toneturn_phrase_feed.sql: the flag is VITE_PHRASE_FEED=1 at build
  * time (or localStorage "tt.flag.phraseFeed" = "1" on one device). Once per phrase on a device; the server also returns
  * the first post for the same payload within 14 days, and skips young players and "feed" off.
@@ -123,7 +123,10 @@ export async function postPhraseYours(phraseId: string, p: { grade: number; bpm:
   if (!PHRASE_FEED()) return 'off';
   const key = `phrase:${phraseId}`;
   if ((store.get<string[]>(POSTED) ?? []).includes(key)) return 'done';
-  const r = await postActivity('phrase', { grade: Math.round(p.grade), bpm: Math.round(p.bpm), inst: p.inst });
+  // SPEC-SOCIAL §3.4: {bpm, inst} only — the server's payload check refuses a grade.
+  const bpm = Math.round(p.bpm);
+  if (!(bpm >= 10 && bpm <= 999) || !/^[a-z]{2,12}$/.test(p.inst)) return 'error';
+  const r = await postActivity('phrase', { bpm, inst: p.inst });
   if (r === 'ok') store.set(POSTED, [...(store.get<string[]>(POSTED) ?? []), key].slice(-300));
   return r;
 }
@@ -215,13 +218,24 @@ export async function questAction(friend: string, action: 'invite' | 'accept' | 
 export interface ClassBoard {
   hidden: boolean;
   teacher: boolean;
+  /** SPEC-SOCIAL §3.9: 'studio' boards show only the member's own row and no goal. */
+  kind?: string;
+  week?: string;
   ends_at: string;
   goal: { metric: QuestMetric; target: number; progress: number } | null;
-  rows: { name: string; minutes: number; clean: number; days: number; me: boolean }[];
+  /** The caller hid themself from classmates (false for the teacher). */
+  hidden_me?: boolean;
+  /** Ordered by practice days, then clean takes; a member gets only their own window (±2), never position numbers. */
+  rows: { name: string; minutes: number; clean: number; days: number; me: boolean; self_hidden?: boolean }[];
 }
 export async function classBoard(classId: string): Promise<ClassBoard | null> {
   const { data, error } = await call<ClassBoard>('toneturn_class_board', { p_class: classId });
   return error ? null : data;
+}
+/** "Hide me from the board" (SPEC-SOCIAL §3.9): classmates stop seeing my row; my teacher still sees my practice. */
+export async function classHideMe(classId: string, on: boolean): Promise<boolean> {
+  const { error } = await call('toneturn_class_hide_me', { p_class: classId, p_on: on });
+  return !error;
 }
 export async function classSettings(classId: string, s: { hidden?: boolean; metric?: QuestMetric; target?: number }): Promise<boolean> {
   const { error } = await call('toneturn_class_settings', { p_class: classId, p_hidden: s.hidden ?? null, p_metric: s.metric ?? null, p_target: s.target ?? null });

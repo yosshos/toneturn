@@ -5,10 +5,13 @@ import { useStudioFrame } from './GameCover';
 import { GameCeleArt } from './GameCele';
 import { PlayerSafety, QuickMessages } from './Community';
 import { effectivePrivacy } from '../engine/privacy';
-import { RatingBadge } from './Rating';
+import { BingoHost } from './BingoHost';
+import { BingoCard } from './BingoCard';
+import { bingoCalls, bingoCard, bingoPool, bingoResult, firstValidClaim, type BingoSet } from '../engine/bingo';
+import type { LessonResult } from '../storage/progress';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { cloudConfigured, signInWithGoogle, type CloudUser } from '../cloud/cloud';
-import { normaliseCode, ROOM_CODE_RE, RoomError, supabaseRooms, type RoomBackend } from '../cloud/rooms';
+import { isBingoKind, normaliseCode, ROOM_CODE_RE, RoomError, supabaseRooms, type BingoRoomKind, type RoomBackend, type RoomSnapshot } from '../cloud/rooms';
 import { CHOIR_SEED, isChoirSeed, tournamentSet, type SetKind } from '../engine/tournament';
 import { startTier, tierSeed, type DynName, type TierInfo } from '../engine/gameTiers';
 import { TierChips } from './TierChips';
@@ -40,7 +43,7 @@ async function fakeBackend(): Promise<RoomBackend> {
   return fakeServer.client('me');
 }
 
-import { PENDING_ONLINE_KEY } from './onlineKeys';
+import { BINGO_HOST_KEY, PENDING_ONLINE_KEY } from './onlineKeys';
 export { PENDING_ONLINE_KEY };
 
 const fmt = (s: string, v: Record<string, string | number>) => s.replace(/\{(\w+)\}/g, (_, k) => String(v[k] ?? ''));
@@ -50,7 +53,26 @@ function errorText(t: Strings, e: unknown) {
   return code === 'not-found' ? t.roomNotFound : code === 'started' ? t.roomStarted : code === 'full' ? t.roomFull : code === 'sign-in' ? t.signInToPlay : t.roomError;
 }
 
-export function OnlineScreen({ t, settings, user, initialCode, facts, onBack, tier: tierInfo }: { t: Strings; settings: Settings; user: CloudUser | null; initialCode: string; facts?: { topics: FactTopic[]; level: FactLevel } | null; onBack: () => void; /** The host's level tier (rides in the room seed). */ tier?: TierInfo }) {
+/** Ear Bingo in a room (SPEC-SOCIAL §3.8, C4): the three sets, one round per call. */
+const BINGO_ENTRIES: [BingoRoomKind, { en: string; he: string }][] = [
+  ['bingo-chords', { en: 'Ear Bingo · chords', he: 'בינגו שמיעה · אקורדים' }],
+  ['bingo-intervals', { en: 'Ear Bingo · intervals', he: 'בינגו שמיעה · מרווחים' }],
+  ['bingo-progressions', { en: 'Ear Bingo · progressions', he: 'בינגו שמיעה · מהלכים' }],
+];
+const bingoSetOf = (k: BingoRoomKind): BingoSet => k.slice('bingo-'.length) as BingoSet;
+/** The Class tab's "Start Ear Bingo" asks for a big-screen Bingo room once (sessionStorage). */
+function takeBingoHost(): boolean {
+  try {
+    const v = sessionStorage.getItem(BINGO_HOST_KEY);
+    sessionStorage.removeItem(BINGO_HOST_KEY);
+    return v === '1';
+  } catch {
+    return false;
+  }
+}
+
+export function OnlineScreen({ t, settings, user, initialCode, facts, onBack, onResult, tier: tierInfo }: { t: Strings; settings: Settings; user: CloudUser | null; initialCode: string; facts?: { topics: FactTopic[]; level: FactLevel } | null; onBack: () => void; /** Ear Bingo writes one Ear result row when a card ends. */ onResult?: (r: LessonResult) => void; /** The host's level tier (rides in the room seed). */ tier?: TierInfo }) {
+  const [bingoAsked] = useState(takeBingoHost);
   const [tier, setTier] = useState<DynName>(() => (tierInfo ? startTier(tierInfo) : 'pp'));
   const [backend, setBackend] = useState<RoomBackend | null>(null);
   const [roomId, setRoomId] = useState<string | null>(null);
@@ -70,11 +92,11 @@ export function OnlineScreen({ t, settings, user, initialCode, facts, onBack, ti
     ['choir', t.choirGame],
     ['jazz', settings.uiLang === 'he' ? 'הרמוניית ג׳אז' : 'Jazz harmony'],
   ]);
-  const [kind, setKind] = useState<SetKind | 'choir'>(facts ? 'truefalse' : firstKind(kinds));
+  const [kind, setKind] = useState<SetKind | 'choir' | BingoRoomKind>(bingoAsked ? 'bingo-chords' : facts ? 'truefalse' : firstKind(kinds));
   const [factTopics, setFactTopics] = useState<FactTopic[]>(facts?.topics ?? SILENT_TOPICS.filter((x) => x !== 'trio'));
   const [factLevel, setFactLevel] = useState<FactLevel>(facts?.level ?? 1);
   const [rounds, setRounds] = useState(10);
-  const [bigScreen, setBigScreen] = useState(false);
+  const [bigScreen, setBigScreen] = useState(bingoAsked);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
 
@@ -83,7 +105,7 @@ export function OnlineScreen({ t, settings, user, initialCode, facts, onBack, ti
     else if (user) setBackend(supabaseRooms());
   }, [user]);
 
-  if (roomId && backend) return <RoomScreen t={t} settings={settings} backend={backend} roomId={roomId} onExit={onBack} />;
+  if (roomId && backend) return <RoomGate t={t} settings={settings} backend={backend} roomId={roomId} onExit={onBack} onResult={onResult} />;
 
   const ready = FAKE_ROOMS || (cloudConfigured && user);
   const name = nick.trim() || t.you;
@@ -158,11 +180,17 @@ export function OnlineScreen({ t, settings, user, initialCode, facts, onBack, ti
                     {l}
                   </button>
                 ))}
+                {!FAKE_ROOMS &&
+                  BINGO_ENTRIES.map(([v, l]) => (
+                    <button key={v} type="button" role="radio" aria-checked={kind === v} className={kind === v ? 'on' : ''} onClick={() => setKind(v)} data-room-kind={v}>
+                      {l[settings.uiLang]}
+                    </button>
+                  ))}
               </div>
             </fieldset>
             {kind === 'truefalse' && <FactPicker t={t} lang={settings.uiLang} topics={factTopics} onTopics={setFactTopics} level={factLevel} onLevel={setFactLevel} />}
-            {tierInfo && kind !== 'truefalse' && kind !== 'choir' && kind !== 'vocal-hold' && <TierChips lang={settings.uiLang} info={tierInfo} value={tier} onChange={setTier} game="online" />}
-            <fieldset className="seg-field">
+            {tierInfo && kind !== 'truefalse' && kind !== 'choir' && kind !== 'vocal-hold' && !isBingoKind(kind) && <TierChips lang={settings.uiLang} info={tierInfo} value={tier} onChange={setTier} game="online" />}
+            {!isBingoKind(kind) && <fieldset className="seg-field">
               <legend>{t.roundsLabel}</legend>
               <div className="seg" role="radiogroup" aria-label={t.roundsLabel}>
                 {[5, 10, 15].map((n) => (
@@ -171,7 +199,7 @@ export function OnlineScreen({ t, settings, user, initialCode, facts, onBack, ti
                   </button>
                 ))}
               </div>
-            </fieldset>
+            </fieldset>}
             <label className="toggle-row">
               <input type="checkbox" checked={bigScreen} onChange={(e) => setBigScreen(e.target.checked)} />
               <span>
@@ -184,6 +212,13 @@ export function OnlineScreen({ t, settings, user, initialCode, facts, onBack, ti
               disabled={busy || !backend}
               onClick={() =>
                 run(async (b) => {
+                  if (isBingoKind(kind)) {
+                    // One round per call: the whole pool, in the seeded call order (§3.8).
+                    const set = bingoSetOf(kind);
+                    const seed = (Math.random() * 2 ** 31) >>> 0;
+                    const r = await b.create(kind, bingoPool(set).length, seed, bingoCalls(set, seed), name, { hostScreen: bigScreen, windowMs: 3000 });
+                    return r.id;
+                  }
                   const r = kind === 'choir' ? await createRoom(b, 'vocal-hold', rounds, name, CHOIR_SEED + ((Math.random() * 2 ** 31) >>> 0), { hostScreen: bigScreen }) : await createRoom(b, kind, rounds, name, kind === 'truefalse' ? factSeed((Math.random() * 2 ** 32) >>> 0, factTopics, factLevel) : tierSeed((Math.random() * 2 ** 32) >>> 0, tier), { hostScreen: bigScreen });
                   if (FAKE_ROOMS && fakeServer) {
                     const room = fakeServer.rooms.get(r.id)!;
@@ -227,7 +262,7 @@ function Board({ t, standings, me, limit, lang }: { t: Strings; standings: RoomS
           <span className="rank">{s.rank}</span>
           <Arrow s={s} />
           <span className="pname">
-            {s.nickname} <RatingBadge r={s.rating} provisional={s.ratingProvisional} t={t} size="sm" />
+            {s.nickname}
           </span>
           <span className="pbest" dir="ltr">
             {s.points.toLocaleString(intlTag(lang))} <small>{t.points}</small>
@@ -235,6 +270,170 @@ function Board({ t, standings, me, limit, lang }: { t: Strings; standings: RoomS
         </li>
       ))}
     </ol>
+  );
+}
+
+/** Reads the room once: Bingo rooms get their own screen (no question rounds), every other kind the round screen. */
+function RoomGate({ t, settings, backend, roomId, onExit, onResult }: { t: Strings; settings: Settings; backend: RoomBackend; roomId: string; onExit: () => void; onResult?: (r: LessonResult) => void }) {
+  const [kind, setKind] = useState<string | null>(null);
+  const [fail, setFail] = useState(false);
+  useEffect(() => {
+    let live = true;
+    void backend.state(roomId).then(
+      (s) => live && setKind(s.kind),
+      () => live && setFail(true),
+    );
+    return () => {
+      live = false;
+    };
+  }, [backend, roomId]);
+  if (fail) return <RoomScreen t={t} settings={settings} backend={backend} roomId={roomId} onExit={onExit} />;
+  if (kind === null)
+    return (
+      <main className="panel-screen">
+        <p className="field-hint">{t.connecting}</p>
+      </main>
+    );
+  return isBingoKind(kind) ? <BingoRoom t={t} settings={settings} backend={backend} roomId={roomId} onExit={onExit} onResult={onResult} /> : <RoomScreen t={t} settings={settings} backend={backend} roomId={roomId} onExit={onExit} />;
+}
+
+const BX = {
+  title: { en: 'Ear Bingo', he: 'בינגו שמיעה' },
+  start: { en: 'Start', he: 'התחלה' },
+  wait: { en: 'Waiting for the host to start.', he: 'ממתינים שהמנחה יתחיל.' },
+  listen: { en: 'Listen to the big screen.', he: 'הקשיבו למסך הגדול.' },
+  leave: { en: 'Leave', he: 'יציאה' },
+};
+
+/**
+ * An Ear Bingo room (SPEC-SOCIAL §3.8): the host plays the calls (each call is one room round, advanced by
+ * `room_close` + `room_start_round`); every player marks a card derived from (seed, their id); a claim goes through
+ * `toneturn_bingo_claim`; every device finds the first valid claim from the seed and the claims, so the room agrees on
+ * the winner. When the card ends (win, loss, over, or leaving after a call) the player's device writes one Ear row.
+ */
+function BingoRoom({ t, settings, backend, roomId, onExit, onResult }: { t: Strings; settings: Settings; backend: RoomBackend; roomId: string; onExit: () => void; onResult?: (r: LessonResult) => void }) {
+  const lang = settings.uiLang;
+  const [s, setS] = useState<RoomSnapshot | null>(null);
+  const [marks, setMarks] = useState<number[]>([]);
+  const [claimed, setClaimed] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const startedAt = useRef<number | null>(null);
+  const wrote = useRef(false);
+  const refresh = useRef(() => {});
+  refresh.current = () =>
+    void backend.state(roomId).then(
+      (x) => setS(x),
+      () => {},
+    );
+  useEffect(() => {
+    refresh.current();
+    const off = backend.subscribe(roomId, () => refresh.current());
+    // claims do not touch the room row (no Realtime event): a light poll keeps them fresh
+    const id = setInterval(() => refresh.current(), 3000);
+    return () => {
+      off();
+      clearInterval(id);
+    };
+  }, [backend, roomId]);
+
+  const kind = s && isBingoKind(s.kind) ? s.kind : null;
+  const set = kind ? bingoSetOf(kind) : null;
+  const allCalls = s && set ? bingoCalls(set, s.seed) : [];
+  const called = s ? Math.max(0, Math.min(allCalls.length, s.round + 1)) : 0;
+  const calls = allCalls.slice(0, called);
+  const isHost = !!s && s.host === s.me;
+  const spectator = !!s && !!s.players.find((p) => p.userId === s.me)?.spectator;
+  const plays = !!s && !spectator;
+  const card = s && set ? bingoCard(set, s.seed, s.me) : null;
+  const winner = s && set ? firstValidClaim(set, s.seed, allCalls, (s.claims ?? []).map((c) => ({ user_id: c.userId, marks: c.marks, called: c.called }))) : null;
+  const winnerName = winner ? (s?.players.find((p) => p.userId === winner)?.nickname ?? '') : null;
+  const status: 'playing' | 'claimed' | 'won' | 'lost' | 'over' = winner ? (winner === s?.me ? 'won' : 'lost') : s?.state === 'over' ? 'over' : claimed ? 'claimed' : 'playing';
+  if (called > 0 && startedAt.current === null) startedAt.current = Date.now();
+
+  const writeResult = () => {
+    if (wrote.current || !plays || !card || !s || startedAt.current === null) return;
+    const row = bingoResult({ code: s.code }, card, calls, startedAt.current, marks);
+    if (!row) return;
+    wrote.current = true;
+    onResult?.(row);
+  };
+  useEffect(() => {
+    if (status === 'won' || status === 'lost' || status === 'over') writeResult();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [status]);
+  const leave = () => {
+    writeResult();
+    onExit();
+  };
+
+  if (!s || !set || !card) {
+    return (
+      <main className="panel-screen">
+        <p className="field-hint">{t.connecting}</p>
+        <button className="btn ghost" onClick={onExit}>
+          {t.leave}
+        </button>
+      </main>
+    );
+  }
+  const call = async (next: number) => {
+    setErr(null);
+    try {
+      if (called > 0) await backend.close(roomId, called - 1, true);
+      await backend.startRound(roomId, next - 1);
+    } catch {
+      setErr(t.roomError);
+    }
+    refresh.current();
+  };
+  const link = `${location.origin}${location.pathname}#/online/${s.code}`;
+  return (
+    <main className="panel-screen online bingo-room" data-game="online" data-phase={s.state} data-bingo-room={s.kind}>
+      <G2Head title={BX.title[lang]} backLabel={BX.leave[lang]} onBack={leave} game="online" />
+      {s.state === 'lobby' && (
+        <section className="set-card room-code-card">
+          <small>{t.roomCode}</small>
+          <b className="room-code" dir="ltr" data-code={s.code}>
+            {s.code}
+          </b>
+          <RoomQr link={link} label={`${t.roomCode} ${s.code}`} size={s.hostScreen ? 260 : 180} />
+          <p className="field-hint">
+            {t.roomPlayers} <bdi dir="ltr">({s.players.filter((p) => !p.spectator).length})</bdi>
+          </p>
+        </section>
+      )}
+      {isHost ? (
+        <BingoHost lang={lang} game={{ set, seed: s.seed, calls: allCalls }} called={called} onCall={(n) => void call(n)} winners={winnerName ? [winnerName] : []} onEnd={leave} />
+      ) : s.state === 'lobby' ? (
+        <p className="field-hint">{BX.wait[lang]}</p>
+      ) : s.hostScreen ? (
+        <p className="field-hint big-hint">{BX.listen[lang]}</p>
+      ) : null}
+      {plays && (
+        <BingoCard
+          lang={lang}
+          card={card}
+          called={calls}
+          marks={marks}
+          onMarksChange={setMarks}
+          status={status}
+          winner={winnerName}
+          onClaim={(c) => {
+            if (!backend.claim) return;
+            setClaimed(true);
+            void backend.claim(roomId, c.encoded.replace(/^bingo:/, '')).catch(() => {
+              setClaimed(false);
+              setErr(t.roomError);
+            });
+          }}
+        />
+      )}
+      {err && (
+        <p className="form-error" role="alert">
+          {err}
+        </p>
+      )}
+    </main>
   );
 }
 
@@ -295,7 +494,7 @@ function RoomScreen({ t, settings, backend, roomId, onExit }: { t: Strings; sett
           <ul className="room-players">
             {s.players.map((p) => (
               <li key={p.userId} className={p.userId === s.me ? 'me' : ''}>
-                {p.nickname} <RatingBadge r={p.rating} provisional={p.ratingProvisional} t={t} size="sm" />
+                {p.nickname}
                 {p.userId === s.host && <small className="host-tag">{s.hostScreen ? t.bigScreen : t.hostTag}</small>}
                 {p.userId !== s.me && !FAKE_ROOMS && <PlayerSafety lang={lang} user={{ id: p.userId, name: p.nickname }} />}
               </li>
