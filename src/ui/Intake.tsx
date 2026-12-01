@@ -28,8 +28,7 @@ import { isTranslated } from '../i18n/locales';
 import { translate } from '../i18n/translate';
 import { recognizerTag } from '../engine/speechLocale';
 
-type Step = 'hello' | 'music' | 'singing' | 'theory' | 'reading' | 'plays' | 'goal' | 'naming' | 'rank' | 'leave' | 'motivation' | 'minutes' | 'range' | 'plan';
-const STEPS: Step[] = ['hello', 'music', 'singing', 'theory', 'reading', 'plays', 'goal', 'naming', 'rank', 'leave', 'motivation', 'minutes', 'range', 'plan'];
+import { DRAFT_KEY, loadDraft, STEPS, type Draft, type Step } from './intakeDraft';
 
 export interface IntakeResult {
   intake: IntakeT;
@@ -40,16 +39,6 @@ export interface IntakeResult {
 const loadTalk = talkOn;
 const saveTalk = setTalk;
 
-const DRAFT_KEY = 'toneturn.intake.draft.v1';
-type Draft = { step: Step; a: Partial<IntakeT>; naming: 'solfege' | 'letter' | 'auto'; ranked: DomainId[]; mixed: boolean; range: VoiceRange | null; savedAt: number };
-function loadDraft(): Draft | null {
-  try {
-    const d = JSON.parse(localStorage.getItem(DRAFT_KEY) ?? 'null') as Draft | null;
-    return d && Date.now() - d.savedAt < 7 * 24 * 3600 * 1000 ? d : null;
-  } catch {
-    return null;
-  }
-}
 function saveDraft(d: Draft) {
   try {
     localStorage.setItem(DRAFT_KEY, JSON.stringify(d));
@@ -784,9 +773,4 @@ function RangeStep({ t, settings, range, onRange, onNext }: { t: Strings; settin
 }
 
 /** A questionnaire left half-way: how far it got (for the home screen's "continue" line). */
-export function intakeDraftProgress(): { done: number; all: number } | null {
-  const d = loadDraft();
-  if (!d || !STEPS.includes(d.step)) return null;
-  const done = STEPS.indexOf(d.step);
-  return done > 0 && d.step !== 'plan' ? { done: done - 1, all: STEPS.length - 2 } : null;
-}
+export { intakeDraftProgress } from './intakeDraft';

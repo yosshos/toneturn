@@ -72,13 +72,9 @@ export interface MyChart {
   lick?: string;
 }
 
-const PC: Record<string, number> = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
 /** The pitch class of a chart's first chord root (null when it has none). */
-export function firstRootPc(text: string): number | null {
-  const m = /(?:^|[\s|])([A-G])([#♯b♭]?)/.exec(text);
-  if (!m) return null;
-  return (PC[m[1]] + (m[2] === '#' || m[2] === '♯' ? 1 : m[2] ? -1 : 0) + 12) % 12;
-}
+import { firstRootPc } from './chartRoot';
+export { firstRootPc };
 
 const RX = {
   en: { rules: 'Rules', notes: 'Notes', intervals: 'Intervals', rhythm: 'Rhythm', free: 'Free', barScale: 'Scale for bar', auto: 'Auto', result: 'Rules kept', where: 'Bars with breaks are marked', midi: 'MIDI keyboard' },

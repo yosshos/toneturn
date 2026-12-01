@@ -65,6 +65,23 @@ export default defineConfig(({ mode }) => ({
   server: { port: 5173, watch: { ignored: ['**/.claude/**', '**/test-results/**', '**/playwright-report/**'] } },
   // one copy of the translator: the JSX runtime is never pre-bundled apart from src/i18n/translate.ts
   optimizeDeps: { entries: ['index.html'], exclude: ['@tt/jsx/jsx-runtime', '@tt/jsx/jsx-dev-runtime'] },
+  // Code split (zoom-out D/E): the screens load on demand (src/ui/lazyScreens.ts). Everything the first screen needs
+  // goes into ONE initial chunk ('app', the $initial modules) so its stylesheet keeps the old cascade order and the
+  // first open makes few requests; React and Supabase get stable vendor chunks of their own (unchanged across app
+  // releases, so the HTTP cache keeps them). Every chunk is precached by the service worker below.
+  build: {
+    rolldownOptions: {
+      output: {
+        codeSplitting: {
+          groups: [
+            { name: 'vendor-react', test: /node_modules[\\/](react|react-dom|scheduler)[\\/]/, priority: 30 },
+            { name: 'vendor-supabase', test: /node_modules[\\/](@supabase|tslib)[\\/]/, priority: 20 },
+            { name: 'app', tags: ['$initial'], priority: 10 },
+          ],
+        },
+      },
+    },
+  },
   // The Kokoro worker is an ES module worker (it imports onnxruntime-web).
   worker: { format: 'es' },
   test: {

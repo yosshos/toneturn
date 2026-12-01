@@ -135,8 +135,11 @@ self.addEventListener('fetch', (e) => {
     );
     return;
   }
+  // Built files have hashed names, so any copy is the right one: ignore Vary (a server's 'Vary: Origin' would
+  // otherwise hide the precached copy from a module import, which sends Origin, and a lazy screen fails offline).
+  const hashed = url.pathname.startsWith(BASE + 'assets/');
   e.respondWith(
-    caches.match(req).then(
+    caches.match(req, hashed ? { ignoreVary: true } : undefined).then(
       (hit) =>
         hit ||
         fetch(req).then((res) => {

@@ -47,6 +47,12 @@ export function LocaleGate({ children }: { children: ReactNode }) {
     const c = bootLocale();
     if (c && isTranslated(c)) void loadLocale(c).finally(() => setReady(true));
   }, []);
-  if (!ready) return null;
+  // while the catalog loads: the same calm boot mark index.html shows before the script runs (styles in index.html)
+  if (!ready)
+    return (
+      <div className="boot-shell" aria-hidden="true">
+        <img src={`${import.meta.env.BASE_URL}icon.svg`} alt="" width={72} height={72} />
+      </div>
+    );
   return <div key={v} style={{ display: 'contents' }}>{children}</div>;
 }
