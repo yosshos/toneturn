@@ -1087,9 +1087,10 @@ export const COMP_ROWS: Row[] = [
   { kind: 'cp-pushoff', ops: [0, 1], rating: 1400, tempo: [90, 160] },
   { kind: 'cp-accent', ops: [0, 1], rating: 1450, tempo: [80, 150] },
   { kind: 'cp-twobar', ops: [0, 1], rating: 1500, tempo: [90, 160] },
-  // Zoom-out A J6 (RESEARCH-EXERCISE-GAPS-PIANO): the jazz waltz in 3/4, after the two-bar patterns, before free comping.
-  { kind: 'cp-waltz', ops: [0, 1], rating: 1520, tempo: [100, 180] },
   { kind: 'cp-free', ops: [0, 1], rating: 1650, tempo: [90, 160] },
+  // Zoom-out A J6 (RESEARCH-EXERCISE-GAPS-PIANO): the jazz waltz in 3/4 — a new id (k-comp-8, ids never move), placed
+  // by its rating after the two-bar patterns and before free comping (k-comp is out of number order on the path).
+  { kind: 'cp-waltz', ops: [0, 1], rating: 1520, tempo: [100, 180] },
 ];
 export const IMPRO_ROWS: Row[] = [
   { kind: 'im-drone', ops: [0], rating: 780, tempo: [72, 120] },

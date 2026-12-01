@@ -225,7 +225,8 @@ describe('wiring', () => {
   it('path: every level at its own rating, rising, under PATH_CAP; ratings in the asked ranges', () => {
     const cat = stepCatalogue();
     for (const f of SP_FAMILIES) {
-      const ds = cat.filter((s) => s.ladder?.family === f).sort((a, b) => a.ladder!.level - b.ladder!.level).map((s) => s.difficulty);
+      // k-comp-8 (the jazz waltz, a new id appended after free comping) sits by its rating before k-comp-7.
+      const ds = cat.filter((s) => s.ladder?.family === f && s.ladder.ref !== 'k-comp-8').sort((a, b) => a.ladder!.level - b.ladder!.level).map((s) => s.difficulty);
       expect(ds.length, f).toBeGreaterThan(0);
       expect(ds.every((d, i) => i === 0 || d >= ds[i - 1]), f).toBe(true);
       expect(Math.max(...ds)).toBeLessThanOrEqual(PATH_CAP);
@@ -257,6 +258,13 @@ describe('wiring', () => {
 });
 
 describe('jazz waltz comping (k-comp, zoom-out A J6)', () => {
+  it('a new id: free comping stays k-comp-7, the waltz is k-comp-8, placed between the two-bar patterns and free comping', () => {
+    const d = (id: string) => stepCatalogue().find((s) => s.id === `tech:${id}`)!.difficulty;
+    expect(COMP_ROWS[6].kind).toBe('cp-free');
+    expect(COMP_ROWS[7].kind).toBe('cp-waltz');
+    expect(d('k-comp-8')).toBeLessThan(d('k-comp-7'));
+    expect(d('k-comp-8')).toBeGreaterThan(d('k-comp-6'));
+  });
   it('3/4, 16 bars, rootless voicings on 2 and 3 or two dotted quarters, all 12 keys, untimed first', () => {
     for (let key = 0; key < 12; key++)
       for (const option of [0, 1]) {
