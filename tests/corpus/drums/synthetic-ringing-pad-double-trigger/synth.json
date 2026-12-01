@@ -1,0 +1,15 @@
+{
+  "generator": "drum-hits",
+  "sampleRate": 22050,
+  "params": {
+    "hits": [
+      { "atMs": 400, "voice": "pad" },
+      { "atMs": 880, "voice": "pad" },
+      { "atMs": 1405, "voice": "pad" },
+      { "atMs": 1900, "voice": "pad" },
+      { "atMs": 2400, "voice": "pad", "vel": 0.5 }
+    ],
+    "padDecayMs": 25,
+    "durMs": 3200
+  }
+}

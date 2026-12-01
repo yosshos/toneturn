@@ -1,0 +1,14 @@
+{
+  "kind": "onsets",
+  "comment": "Kick, hat, snare, hat, kick, snare at 120 bpm from 400 ms.",
+  "detector": "acoustic-drums",
+  "onsetsMs": [
+    400,
+    900,
+    1400,
+    1900,
+    2400,
+    2900
+  ],
+  "toleranceMs": 50
+}

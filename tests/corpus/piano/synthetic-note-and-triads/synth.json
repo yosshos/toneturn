@@ -1,0 +1,31 @@
+{
+  "generator": "piano-notes",
+  "sampleRate": 16000,
+  "params": {
+    "events": [
+      {
+        "atMs": 500,
+        "midis": [
+          60
+        ]
+      },
+      {
+        "atMs": 1500,
+        "midis": [
+          60,
+          64,
+          67
+        ]
+      },
+      {
+        "atMs": 2500,
+        "midis": [
+          65,
+          69,
+          72
+        ]
+      }
+    ],
+    "durMs": 4000
+  }
+}

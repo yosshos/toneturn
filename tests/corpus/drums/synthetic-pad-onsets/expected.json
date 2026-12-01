@@ -1,0 +1,7 @@
+{
+  "kind": "onsets",
+  "comment": "Practice pad, 120 bpm grid from 400 ms; hit 2 is 20 ms early, hit 3 5 ms late, hit 5 soft.",
+  "detector": "pad",
+  "labels": "labels.txt",
+  "toleranceMs": 40
+}

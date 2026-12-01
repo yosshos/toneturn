@@ -1,0 +1,29 @@
+{
+  "generator": "plucked-notes",
+  "sampleRate": 16000,
+  "params": {
+    "notes": [
+      {
+        "midi": 52,
+        "atMs": 500
+      },
+      {
+        "midi": 55,
+        "atMs": 1100
+      },
+      {
+        "midi": 57,
+        "atMs": 1680
+      },
+      {
+        "midi": 59,
+        "atMs": 2330
+      },
+      {
+        "midi": 60,
+        "atMs": 2900
+      }
+    ],
+    "durMs": 4000
+  }
+}

@@ -1,0 +1,65 @@
+{
+  "generator": "piano-notes",
+  "sampleRate": 16000,
+  "params": {
+    "events": [
+      {
+        "atMs": 500,
+        "midis": [
+          60
+        ],
+        "holdMs": 190
+      },
+      {
+        "atMs": 700,
+        "midis": [
+          62
+        ],
+        "holdMs": 190
+      },
+      {
+        "atMs": 900,
+        "midis": [
+          64
+        ],
+        "holdMs": 190
+      },
+      {
+        "atMs": 1100,
+        "midis": [
+          65
+        ],
+        "holdMs": 190
+      },
+      {
+        "atMs": 1300,
+        "midis": [
+          67
+        ],
+        "holdMs": 190
+      },
+      {
+        "atMs": 1500,
+        "midis": [
+          69
+        ],
+        "holdMs": 190
+      },
+      {
+        "atMs": 1700,
+        "midis": [
+          71
+        ],
+        "holdMs": 190
+      },
+      {
+        "atMs": 1900,
+        "midis": [
+          72
+        ],
+        "holdMs": 190
+      }
+    ],
+    "durMs": 2800
+  }
+}

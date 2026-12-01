@@ -1,0 +1,61 @@
+{
+  "kind": "piano-mic",
+  "comment": "A legato C major scale at 200 ms a note: too fast to hear the release, so the touch measure must make no claim.",
+  "bpm": 150,
+  "beat0Ms": 500,
+  "events": [
+    {
+      "beat": 0.0,
+      "pitches": [
+        60
+      ]
+    },
+    {
+      "beat": 0.5,
+      "pitches": [
+        62
+      ]
+    },
+    {
+      "beat": 1.0,
+      "pitches": [
+        64
+      ]
+    },
+    {
+      "beat": 1.5,
+      "pitches": [
+        65
+      ]
+    },
+    {
+      "beat": 2.0,
+      "pitches": [
+        67
+      ]
+    },
+    {
+      "beat": 2.5,
+      "pitches": [
+        69
+      ]
+    },
+    {
+      "beat": 3.0,
+      "pitches": [
+        71
+      ]
+    },
+    {
+      "beat": 3.5,
+      "pitches": [
+        72
+      ]
+    }
+  ],
+  "touch": {
+    "goal": "legato",
+    "expect": "no-claim",
+    "reason": "fast"
+  }
+}

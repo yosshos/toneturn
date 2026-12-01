@@ -1,0 +1,33 @@
+{
+  "generator": "drum-hits",
+  "sampleRate": 22050,
+  "params": {
+    "hits": [
+      {
+        "atMs": 400,
+        "voice": "kick"
+      },
+      {
+        "atMs": 900,
+        "voice": "hat"
+      },
+      {
+        "atMs": 1400,
+        "voice": "snare"
+      },
+      {
+        "atMs": 1900,
+        "voice": "hat"
+      },
+      {
+        "atMs": 2400,
+        "voice": "kick"
+      },
+      {
+        "atMs": 2900,
+        "voice": "snare"
+      }
+    ],
+    "durMs": 3600
+  }
+}

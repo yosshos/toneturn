@@ -1,0 +1,7 @@
+{
+  "kind": "guitar-chord",
+  "comment": "Asked for C, played open Am (x02210): the closed set must say wrong, the open set must name Am.",
+  "chord": "Am",
+  "target": "C",
+  "strums": 1
+}

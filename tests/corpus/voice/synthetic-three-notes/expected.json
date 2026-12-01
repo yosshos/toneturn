@@ -1,0 +1,28 @@
+{
+  "kind": "voice",
+  "comment": "A3 in tune, C4 55 cents flat, E4 12 cents sharp.",
+  "tolCents": 10,
+  "notes": [
+    {
+      "note": "A3",
+      "startMs": 300,
+      "endMs": 1300,
+      "cents": 0,
+      "status": "accurate"
+    },
+    {
+      "note": "C4",
+      "startMs": 1500,
+      "endMs": 2500,
+      "cents": -55,
+      "status": "flat"
+    },
+    {
+      "note": "E4",
+      "startMs": 2700,
+      "endMs": 3700,
+      "cents": 12,
+      "status": "accurate"
+    }
+  ]
+}

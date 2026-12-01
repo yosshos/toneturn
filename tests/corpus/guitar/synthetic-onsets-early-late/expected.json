@@ -1,0 +1,14 @@
+{
+  "kind": "onsets",
+  "comment": "Five notes on a 100 bpm grid (600 ms) from 500 ms; note 3 is 20 ms early, note 4 30 ms late.",
+  "detector": "guitar",
+  "onsetsMs": [
+    500,
+    1100,
+    1680,
+    2330,
+    2900
+  ],
+  "toleranceMs": 40,
+  "maxMeanAbsMs": 30
+}
