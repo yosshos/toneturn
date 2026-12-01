@@ -81,9 +81,9 @@ describe('one update function (round 8 R3)', () => {
       const body = cls.slice(start, next < 0 ? undefined : next);
       expect(/this\.(updateProgress|updateBadged|recordCompletion)\(/.test(body) || w === 'recordTakeXp', w).toBe(true);
     }
-    // the eight UI whole-object writers moved to updateProgress(p => …)
+    // the UI whole-object writers moved to updateProgress(p => …); SPEC-BADGES §3.3 retired the award and ranks writers (two), the badge effect is one
     const app = read('src/ui/App.tsx');
-    expect(count(app, 'store.updateProgress(') + count(app, 'store\n        .updateProgress(')).toBeGreaterThanOrEqual(7);
+    expect(count(app, 'store.updateProgress(') + count(app, 'store\n        .updateProgress(')).toBeGreaterThanOrEqual(5);
     expect(read('src/storage/freshStart.ts')).toContain('store.replaceProgress(keepStreak, PROGRESS_CUTOFF)');
   });
   it('tv-dated-setters-only: the dated logs are written only by datedLog.ts, and every UI writer of a dated value goes through setDated', () => {
