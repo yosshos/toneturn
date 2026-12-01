@@ -55,5 +55,5 @@ Questions that come up overnight are added here, each with a recommended answer.
 ## Overnight, after 0.151.2
 - 0.151.3 live: the classic strengthen block gates minor progressions on the minor plain ii-V-i.
 - Offer gate (PM §15) CLEAN after review round 23 (v12.18).
-- Build started: TV phase 0 (shared result layer) pass 1 = 0.152.0, merged on the branch but **not deployed**, so this morning you practise on the tested 0.151.3. I will deploy 0.152.0 after your session. Note it changes two things by spec: "Find my level" pays no XP and no streak day; a practice-log-only day no longer counts for the streak.
+- Build started: TV phase 0 (shared result layer) pass 1 = 0.152.0, merged on the branch but **not deployed**, so this morning you practise on the tested 0.151.3. I will deploy 0.152.0 after your session. Corrected 2026-12-01 (owner): a level test pays its fixed 20 XP (D18) and keeps the streak; a practice-log entry keeps the streak and pays no XP (commit 278061f5).
 - Seen, not fixed yet: a Hebrew style-taster card on the English Today.
