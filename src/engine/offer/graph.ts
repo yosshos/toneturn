@@ -3,13 +3,27 @@
 // (rows 8–9) through STEP_PREREQ (passed in by the caller: path.ts is not imported here), and the default chain (§15.3.1). Pure; no import from keyIndex (the keyed "closed in
 // a key" test is injected through the learner, so keyIndex can call the gate without a cycle).
 
+import { ownerEdges } from './ownerEdges';
+
 export type NodeId = string;
 /** A source of an edge: its node and, for keyed sources, the options that count (a regex source on the spec kind). */
 export interface EdgeFrom {
   node: NodeId;
   pick?: string;
+  /** A keyed source in another key: the source's key = the target's key + off (a mode's parent major scale). */
+  off?: number;
 }
-export type EdgeSource = 'cad' | 'harris' | 'hs' | 'flow' | 'default-chain';
+export type EdgeSource = 'cad' | 'harris' | 'hs' | 'flow' | 'default-chain' | 'ladder-wait' | 'game' | 'rep' | 'lesson' | 'beginner' | 'sub' | 'variant' | 'owner';
+/** §15.3.1 classes: rows 1–3 (cadence, Harris, HS) and every edge whose source is a measured playing node are musical
+ *  (own evidence only); concept-sourced edges are flow (level-covered too). */
+export type EdgeClass = 'musical' | 'flow';
+/** The rows 1–3 edges (the cadence flow, the Harris options, the HS rungs): the only edges drill selectors enforce until OG-2b. */
+// + the owner-named drill edges (scale → arpeggio, parent scale → mode, natural → harmonic / melodic minor, blues scale →
+// blues licks and improvisation; owner answers 2026-12-01, ownerEdges.ts): enforced in every selector as rows 1–3 are
+export const ROWS_1_3: ReadonlySet<EdgeSource> = new Set<EdgeSource>(['cad', 'harris', 'hs', 'owner']);
+export const isRows13 = (e: Pick<PrereqEdge, 'source'>): boolean => ROWS_1_3.has(e.source);
+/** §15.3.1 "by source kind": a measured playing source (`tech:`, `vocal:`, `licks:`, `transcribe:`) is musical, a concept flow. */
+export const classOfSource = (n: NodeId): EdgeClass => (/^(tech|vocal|licks|transcribe):/.test(n) ? 'musical' : 'flow');
 export interface PrereqEdge {
   /** The item that waits. A trailing `*` matches every level of the family (minus `except`). */
   to: NodeId;
@@ -17,8 +31,12 @@ export interface PrereqEdge {
   /** Any one of these meets the edge (OR); several edges into one node are AND. */
   from: EdgeFrom[];
   kind: 'explicit' | 'default-chain' | 'variant';
-  /** Keyed items: met in this key or in 2 other keys ('same-or-transfer'), or in n keys, any. */
-  keys?: 'same-or-transfer' | { any: number };
+  /** §15.3.1 (C1): every edge has a class; default-chain edges carry 'flow' for the record. */
+  class: EdgeClass;
+  /** Keyed items: met in this key ('same'), in this key or in 2 other keys ('same-or-transfer'), or in n keys, any. */
+  keys?: 'same' | 'same-or-transfer' | { any: number };
+  /** A conditional edge (BEGINNER_PREREQ, OG-2b). */
+  when?: 'area-level-null-or-0';
   /** The edge holds only on this row (the cadence picks differ by row). */
   group?: 'major' | 'minor';
   /** The edge holds only for these options / kinds of the target (the Harris / HS per-option edges). */
@@ -35,7 +53,7 @@ const tech = (id: string) => `tech:${id}`;
 // ---------------------------------------------------------------- row 1: the harmony flow (cadPrereqOf, keyIndex.ts:684)
 function harmonyFlow(): PrereqEdge[] {
   const out: PrereqEdge[] = [];
-  const e = (to: string, from: EdgeFrom[], group: 'major' | 'minor', reason: string, except?: string[]): PrereqEdge => ({ to, from, kind: 'explicit', keys: 'same-or-transfer', group, source: 'cad', reason, ...(except ? { except } : {}) });
+  const e = (to: string, from: EdgeFrom[], group: 'major' | 'minor', reason: string, except?: string[]): PrereqEdge => ({ to, from, kind: 'explicit', class: 'musical', keys: 'same-or-transfer', group, source: 'cad', reason, ...(except ? { except } : {}) });
   for (const group of ['major', 'minor'] as const) {
     const minor = group === 'minor';
     const tri = minor ? 'set:iivi-m-triads~' : 'set:iivi-triads~';
@@ -53,7 +71,13 @@ function harmonyFlow(): PrereqEdge[] {
     out.push(e(tech('g-jazz-1'), [grips], group, 'the 7th grips first'));
     for (const n of [1, 2, 3]) out.push(e(tech(`g-cadlib-${n}`), [grips], group, 'the 7th grips first'));
     out.push(e(tech('g-cadlib-*'), [{ node: tech('g-cadlib-13'), pick: all }], group, 'triads and drop 2 in inversions first', [1, 2, 3, 11, 12, 13].map((n) => tech(`g-cadlib-${n}`))));
+    // PM v12.11 §15.3.2 row 1 (C20): g-jazz-4 (drop-2 voicings on a ii–V–I) waits for the inversions, as the flow's
+    // other drop-2 levels (g-cadlib-4…10) do
+    out.push(e(tech('g-jazz-4'), [{ node: tech('g-cadlib-13'), pick: all }], group, 'triads and drop 2 in inversions first'));
   }
+  // PM §15.3.2 row 1, minor 7 (C20): cadences-7 (minor deceptive / plagal / Picardy) after a plain minor cadence — the
+  // minor mirror of cadences-2's edge (cadences-7 sits on the minor rows only)
+  out.push({ to: tech('cadences-7'), from: [{ node: tech('cadences-3') }, { node: tech('k-cadlib-27'), pick: 'set:iivi-m-triads~' }], kind: 'explicit', class: 'musical', keys: 'same-or-transfer', source: 'cad', reason: 'a plain minor cadence first' });
   return out;
 }
 
@@ -63,24 +87,24 @@ function harris(): PrereqEdge[] {
   const H_SCALE_OF: Record<number, string> = { 9: 'harris-1', 10: 'scales-31', 11: 'harris-26', 12: 'harris-26' };
   for (const [o, src] of Object.entries(H_SCALE_OF)) {
     const from = [{ node: tech(src) }];
-    for (const id of ['k-sharm-12', 'k-sharm-14', 'k-sharm-16', 'k-sharm-18']) out.push({ to: tech(id), from, kind: 'explicit', keys: 'same-or-transfer', appliesTo: { options: [Number(o)], tag: 'harris' }, source: 'harris', reason: 'its 6th-diminished scale first' });
-    out.push({ to: tech('k-sharm-35'), from, kind: 'explicit', keys: 'same-or-transfer', appliesTo: { options: [Number(o)] }, source: 'harris', reason: 'its 6th-diminished scale first' });
+    for (const id of ['k-sharm-12', 'k-sharm-14', 'k-sharm-16', 'k-sharm-18']) out.push({ to: tech(id), from, kind: 'explicit', class: 'musical', keys: 'same-or-transfer', appliesTo: { options: [Number(o)], tag: 'harris' }, source: 'harris', reason: 'its 6th-diminished scale first' });
+    out.push({ to: tech('k-sharm-35'), from, kind: 'explicit', class: 'musical', keys: 'same-or-transfer', appliesTo: { options: [Number(o)] }, source: 'harris', reason: 'its 6th-diminished scale first' });
   }
   const g1 = [{ node: tech('g-harris-1') }];
-  out.push({ to: tech('g-harris-2'), from: g1, kind: 'explicit', keys: 'same-or-transfer', source: 'harris', reason: 'the 6th-diminished scale first' });
-  out.push({ to: tech('g-harris-7'), from: g1, kind: 'explicit', keys: 'same-or-transfer', source: 'harris', reason: 'the 6th-diminished scale first' });
-  out.push({ to: tech('g-harm-9'), from: g1, kind: 'explicit', keys: 'same-or-transfer', appliesTo: { kind: '^hl-d24$' }, source: 'harris', reason: 'the 6th-diminished scale first' });
+  out.push({ to: tech('g-harris-2'), from: g1, kind: 'explicit', class: 'musical', keys: 'same-or-transfer', source: 'harris', reason: 'the 6th-diminished scale first' });
+  out.push({ to: tech('g-harris-7'), from: g1, kind: 'explicit', class: 'musical', keys: 'same-or-transfer', source: 'harris', reason: 'the 6th-diminished scale first' });
+  out.push({ to: tech('g-harm-9'), from: g1, kind: 'explicit', class: 'musical', keys: 'same-or-transfer', appliesTo: { kind: '^hl-d24$' }, source: 'harris', reason: 'the 6th-diminished scale first' });
   // HS (SPEC-SCALE-SWITCHING §2.1): ≥ 2 keys, any
   const any2 = { any: 2 } as const;
-  out.push({ to: tech('harris-27'), from: [{ node: tech('harris-16') }], kind: 'explicit', keys: any2, source: 'hs', reason: 'the dominant 6th-diminished chains first' });
-  out.push({ to: tech('harris-27'), from: [{ node: tech('harris-18') }], kind: 'explicit', keys: any2, appliesTo: { kind: '^h24-m6chain$' }, source: 'hs', reason: 'the important minor first' });
-  out.push({ to: tech('harris-28'), from: [{ node: tech('harris-27'), pick: '^h16-chains$' }], kind: 'explicit', keys: any2, source: 'hs', reason: 'HS1 first' });
-  out.push({ to: tech('harris-29'), from: [{ node: tech('harris-28') }], kind: 'explicit', keys: any2, source: 'hs', reason: 'HS2 first' });
-  out.push({ to: tech('harris-29'), from: [{ node: tech('harris-25') }], kind: 'explicit', keys: any2, source: 'hs', reason: 'the minor 6th-diminished scale first' });
+  out.push({ to: tech('harris-27'), from: [{ node: tech('harris-16') }], kind: 'explicit', class: 'musical', keys: any2, source: 'hs', reason: 'the dominant 6th-diminished chains first' });
+  out.push({ to: tech('harris-27'), from: [{ node: tech('harris-18') }], kind: 'explicit', class: 'musical', keys: any2, appliesTo: { kind: '^h24-m6chain$' }, source: 'hs', reason: 'the important minor first' });
+  out.push({ to: tech('harris-28'), from: [{ node: tech('harris-27'), pick: '^h16-chains$' }], kind: 'explicit', class: 'musical', keys: any2, source: 'hs', reason: 'HS1 first' });
+  out.push({ to: tech('harris-29'), from: [{ node: tech('harris-28') }], kind: 'explicit', class: 'musical', keys: any2, source: 'hs', reason: 'HS2 first' });
+  out.push({ to: tech('harris-29'), from: [{ node: tech('harris-25') }], kind: 'explicit', class: 'musical', keys: any2, source: 'hs', reason: 'the minor 6th-diminished scale first' });
   return out;
 }
 
-export const PREREQ_EDGES: readonly PrereqEdge[] = [...harmonyFlow(), ...harris()];
+export const PREREQ_EDGES: readonly PrereqEdge[] = [...harmonyFlow(), ...harris(), ...ownerEdges()];
 
 /**
  * §15.3.1: the families whose level order is not a plain difficulty chain, or that carry explicit edges: no default
@@ -107,7 +131,8 @@ export const hasEdgesInto = (n: NodeId): boolean => EXACT.has(n) || (WILD.has(fa
 export function edgesInto(n: NodeId, ctx: { group?: 'major' | 'minor'; option?: number; kind?: string; tag?: string; steps?: Readonly<Record<string, readonly string[]>> } = {}): PrereqEdge[] {
   const cand = [...(EXACT.get(n) ?? []), ...(WILD.get(famOf(n)) ?? [])];
   const out = cand.filter((e) => matches(e, n) && (!e.group || !ctx.group || e.group === ctx.group) && applies(e, ctx));
-  for (const pid of ctx.steps?.[n] ?? []) out.push({ to: n, from: [{ node: pid }], kind: 'explicit', source: 'flow', reason: 'taught first' });
+  // C2: the path's step prerequisites, classed by their source kind (§15.3.1)
+  for (const pid of ctx.steps?.[n] ?? []) out.push({ to: n, from: [{ node: pid }], kind: 'explicit', class: classOfSource(pid), source: 'flow', reason: 'taught first' });
   return out;
 }
 function applies(e: PrereqEdge, c: { option?: number; kind?: string; tag?: string }): boolean {
@@ -152,6 +177,10 @@ export interface EdgeLearner {
   /** Round 14 (until per-area levels exist): placement / the level test's start level (`drillStart`) count as
    *  evidence for DEFAULT-CHAIN sources only — never for an explicit musical edge. */
   placed?: (node: NodeId) => boolean;
+  /** §15.3.1 "For a non-keyed target" (C28): the source level's own closing rule (`levelDone`), for edges with no pick. */
+  levelDone?: (node: NodeId) => boolean;
+  /** §15.1 interim chain evidence (3): the source's legacy floor tier is within today's tier (default-chain edges only). */
+  chainEvidence?: (node: NodeId) => boolean;
 }
 
 /** Is one source of a keyed edge closed in enough keys? */
@@ -171,13 +200,18 @@ function keyedMet(e: PrereqEdge, f: EdgeFrom, learner: EdgeLearner, key: number 
     return n >= e.keys.any;
   }
   if (key === undefined) {
+    // C28 (§15.3.1 "For a non-keyed target"): the source (its pick) closed in ≥ 2 keys, any; an edge with no pick is also
+    // met by the source level's own closing rule — never a picked edge (levelDone ignores the pick and its row)
+    if (!f.pick && learner.levelDone?.(f.node)) return true;
     let n = 0;
-    for (let k = 0; k < 12 && n < 1; k++) if (closed(k)) n++;
-    return n >= 1;
+    for (let k = 0; k < 12 && n < TRANSFER_KEYS; k++) if (closed(k)) n++;
+    return n >= TRANSFER_KEYS;
   }
-  if (closed(key)) return true;
+  const at = (key + (f.off ?? 0)) % 12;
+  if (closed(at)) return true;
+  if (e.keys === 'same') return false;
   let n = 0;
-  for (let k = 0; k < 12 && n < TRANSFER_KEYS; k++) if (k !== key % 12 && closed(k)) n++;
+  for (let k = 0; k < 12 && n < TRANSFER_KEYS; k++) if (k !== at && closed(k)) n++;
   return n >= TRANSFER_KEYS;
 }
 
@@ -192,8 +226,11 @@ export function edgeMet(e: PrereqEdge, learner: EdgeLearner, key?: number): bool
   return live.some((f) => {
     if (e.keys || f.node.startsWith('tech:')) {
       if (keyedMet(e, f, learner, key)) return true;
+      // C22: a non-keyed path target's playing source (not rows 1–3) is also met by its ✓ (any tick source) and, until
+      // OG-2b, by a Placed source (§15.2 (b), the path bullet); rows 1–3 keep the picked rule and own evidence
+      if (key === undefined && !e.keys && !isRows13(e) && e.kind === 'explicit' && (learner.ticked.has(f.node) || !!learner.placed?.(f.node))) return true;
     } else if (learner.ticked.has(f.node)) return true;
-    if (e.kind === 'default-chain' && learner.placed?.(f.node)) return true;
+    if (e.kind === 'default-chain' && (learner.placed?.(f.node) || learner.chainEvidence?.(f.node))) return true;
     return false;
   });
 }

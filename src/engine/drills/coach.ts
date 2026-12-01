@@ -14,6 +14,10 @@ import { isStaged, stepCap, type StageInfo } from './stages';
 import { ksAfter, ksStart, ksSummary, ksTake, ksTimeUp, stepQuality, type KsState } from './keyCoach';
 import { notesPerBeat } from './analyze';
 import { tempoText, type CoachLine } from './coachPhrases';
+import { itemStatus } from './itemStatus';
+import { classH, gateLevel, hubLearner, rowGroups, type ClassHPick, type HubInst } from './offerLevel';
+import { hasEdgesInto } from '../offer/graph';
+import type { OfferCtx } from '../offer/gate';
 
 type T2 = { en: string; he: string };
 type Order = DrillSettings['keyOrder'];
@@ -110,7 +114,23 @@ export interface CoachState {
    * it (`run`), and `hold`: the next take keeps the tempo with the thinner click. Absent = off (a teacher's "exactly this").
    */
   thin?: { lv: number; id?: string; run: number; jazz?: boolean; hold?: boolean };
+  /**
+   * PM §15.2 class H (C23): the run asks the one offer gate — `inst` for its learner, `from` the start rule's level
+   * (background / level test) of the family the run started in. Absent = no gate (walks, key sessions, older saves).
+   */
+  gate?: { inst: HubInst; from: number };
+  /** C23: the family the run started in, when a redirect crossed families (saved with the run; the way back). */
+  origin?: { family: string };
+  /** The ladder the run is on when it is not the screen's family (a redirect to another family) or its current level is
+   *  narrowed to its allowed specs (the rest wait for an edge). JSON, saved with the run. */
+  via?: FamilyDef;
+  /** The current step is the source of an unmet rows 1–3 edge on the redirect chain: not done until that edge is met,
+   *  whatever `solid` says; its keys at target on an earlier day come first (one more day closes them). */
+  src?: boolean;
 }
+
+/** The ladder a state runs on: its own (`via`) when it left the screen's family or narrowed a level, else the screen's. */
+export const coachFamOf = (fam: FamilyDef, c: Pick<CoachState, 'family' | 'via'>): FamilyDef => (c.via && c.via.id === c.family ? c.via : fam);
 
 export type ThinClick = 'all' | '13' | '24' | 'one' | 'gap';
 const THIN_LADDER: ThinClick[] = ['all', '13', '24', 'one', 'gap'];
@@ -254,6 +274,8 @@ export interface CoachBackground {
   exact?: boolean;
   /** Jazz is the main style: 2 & 4 comes right after the full click. */
   jazz?: boolean;
+  /** PM §15.2 class H (C23): a family run from the hub or the family page asks the one offer gate (its instrument). */
+  gate?: HubInst;
 }
 
 /** The first level of the family with a hands-together item: where a player past the basics starts. */
@@ -263,26 +285,124 @@ function firstTogether(fam: FamilyDef): number {
 }
 
 /** The family's first level the player is not yet solid in, from their background (no background → the first level). */
-export function coachStart(fam: FamilyDef, items: Record<string, ItemState>, order: Order, now = Date.now(), bg: CoachBackground = {}): CoachState {
-  if (isStaged(fam)) return ksStart(fam, items, now, bg);
-  const steps = fam.levels.map((l) => l.id);
+export function coachStart(fam0: FamilyDef, items: Record<string, ItemState>, order: Order, now = Date.now(), bg: CoachBackground = {}): CoachState {
+  if (isStaged(fam0)) return ksStart(fam0, items, now, bg);
   const skilled = !!bg.skilled || (bg.from ?? 1) > 1;
-  const from = bg.from ?? (skilled ? firstTogether(fam) : 1);
-  let step = bg.walk ? Math.max(0, Math.min(steps.length - 1, bg.resumeAt ?? 0)) : fam.levels.findIndex((l) => l.level >= from && !solid(l, items, order));
+  const from = bg.from ?? (skilled ? firstTogether(fam0) : 1);
+  // PM §15.2 class H (C23): today's start, except a level blocked by an unmet rows 1–3 edge gives way to the source level
+  // the edge names (recursing; another family starts a run there); a level with some allowed specs is narrowed
+  const gated = !!bg.gate && !bg.walk;
+  const pick = gated ? coachPick(fam0, items, order, bg.gate!, from, 'coach.start') : null;
+  const moved = pick ? ladderOf(fam0, pick) : null;
+  const fam = moved?.fam ?? fam0;
+  const steps = fam.levels.map((l) => l.id);
+  let step = moved ? moved.step : bg.walk ? Math.max(0, Math.min(steps.length - 1, bg.resumeAt ?? 0)) : fam.levels.findIndex((l) => l.level >= from && !solid(l, items, order));
   if (step < 0) step = fam.levels.findIndex((l) => !solid(l, items, order));
   if (step < 0) step = steps.length - 1;
-  const { keys, passed } = keysOf(fam.levels[step], items, order);
-  // Warm up on the step below, in the first key it is clean in (a teacher's opening scale).
+  const src = !!pick?.chain;
+  const { keys, passed } = src ? srcKeysOf(fam.levels[step], items, order, now) : keysOf(fam.levels[step], items, order);
+  // Warm up on the step below, in the first key it is clean in (a teacher's opening scale). Class H: the warm-up is an
+  // offer too — the nearest allowed clean level below, or none
   let side: CoachState['side'] = null;
   if (step > 0 && !bg.walk) {
-    const below = fam.levels[step - 1];
-    const k = levelKeys(below, order).find((x) => keyClean(below, x, items, order));
-    if (k !== undefined) side = { kind: 'warmup', step: step - 1, key: k, spec: below.specs.length - 1 };
+    for (let j = step - 1; j >= 0; j--) {
+      const below = fam.levels[j];
+      if (gated && hasEdgesInto(`tech:${below.id}`) && !coachAllows(fam, below, items, bg.gate!, 'coach.start')) {
+        continue;
+      }
+      const k = levelKeys(below, order).find((x) => keyClean(below, x, items, order));
+      if (k !== undefined) side = { kind: 'warmup', step: j, key: k, spec: below.specs.length - 1 };
+      break;
+    }
   }
   // The probe only on a family never played, without a level test start, and not skipped.
   const fresh = !Object.values(items).some((x) => x.family === fam.id && x.takes > 0);
   const probe = fresh && bg.from === undefined && !bg.noProbe ? { takes: 0 } : null;
-  return { family: fam.id, steps, step, keys, keyIdx: 0, spec: 0, passed, passedNow: 0, misses: 0, slower: 0, weak: [], side: probe ? null : side, demo: true, takes: 0, clean: 0, promoted: 0, sinceReview: 0, startedAt: now, skilled, up: 0, run: 0, almost: 0, easy: 0, carry: 0, probe, ...(bg.minutes && bg.minutes > 0 ? { minutes: bg.minutes } : {}), ...(bg.exact ? {} : { thin: { lv: 0, run: 0, ...(bg.jazz ? { jazz: true } : {}) } }) };
+  return { family: fam.id, steps, step, keys, keyIdx: 0, spec: 0, passed, passedNow: 0, misses: 0, slower: 0, weak: [], side: probe ? null : side, demo: true, takes: 0, clean: 0, promoted: 0, sinceReview: 0, startedAt: now, skilled, up: 0, run: 0, almost: 0, easy: 0, carry: 0, probe, ...(bg.minutes && bg.minutes > 0 ? { minutes: bg.minutes } : {}), ...(bg.exact ? {} : { thin: { lv: 0, run: 0, ...(bg.jazz ? { jazz: true } : {}) } }), ...(gated ? { gate: { inst: bg.gate!, from } } : {}), ...(moved?.via ? { via: moved.via } : {}), ...(moved && fam.id !== fam0.id ? { origin: { family: fam0.id } } : {}), ...(src ? { src: true } : {}) };
+}
+
+const courseOfInst = (inst: HubInst): OfferCtx['course'] => (inst === 'piano' ? 'keys' : inst);
+const ctxOfCoach = (inst: HubInst, selector: 'coach.start' | 'coach.next'): OfferCtx => ({ selector, mode: 'plan', course: courseOfInst(inst), day: '' });
+
+/** Class H: is any spec of the level allowed (each on its own row)? */
+function coachAllows(fam: FamilyDef, level: LevelDef, items: Record<string, ItemState>, inst: HubInst, selector: 'coach.start' | 'coach.next'): boolean {
+  return !!gateLevel(fam.id, level, hubLearner(inst, items).learner, ctxOfCoach(inst, selector));
+}
+
+/**
+ * The coach's start through class H (C23): today's rule (the first level from `from` that is not done — `solid`, and for
+ * a level with per-row edges every open row solid by its own drills) and then the redirect. null = the family has no
+ * explicit edge (today's start, unchanged).
+ */
+function coachPick(fam: FamilyDef, items: Record<string, ItemState>, order: Order, inst: HubInst, from: number, selector: 'coach.start' | 'coach.next'): ClassHPick | null {
+  if (!fam.levels.some((l) => hasEdgesInto(`tech:${l.id}`))) return null;
+  const { fams, learner } = hubLearner(inst, items);
+  const ctx = ctxOfCoach(inst, selector);
+  const done = (l: LevelDef): boolean => solid(l, items, order) && (rowGroups(fam.id, l, learner, ctx)?.every((g) => !g.open || solid(g.level, items, order)) ?? true);
+  let i = fam.levels.findIndex((l) => l.level >= from && !done(l));
+  if (i < 0) i = fam.levels.findIndex((l) => !done(l));
+  if (i < 0) i = fam.levels.length - 1;
+  const p = classH(fams, fam, fam.levels[i], learner, ctx);
+  // the screen's own family object (it may be filtered for the player's setup) when the pick stays in it
+  return p.fam.id === fam.id ? { ...p, fam } : p;
+}
+
+/** The ladder a class H pick runs on: the family (narrowed level swapped in, `via`) and the step. */
+function ladderOf(screen: FamilyDef, p: ClassHPick): { fam: FamilyDef; step: number; via?: FamilyDef } {
+  const base = p.fam.id === screen.id ? screen : p.fam;
+  const step = Math.max(0, base.levels.findIndex((l) => l.id === p.level.id));
+  const narrowed = base.levels[step] !== p.level;
+  const fam = narrowed ? { ...base, levels: base.levels.map((l, k) => (k === step ? p.level : l)) } : base;
+  return { fam, step, ...(fam !== screen ? { via: fam } : {}) };
+}
+
+/**
+ * While the coach serves the source of an unmet edge (C23): its keys that reached the target on an earlier day but are
+ * not closed first (one more day closes them), then the rest not closed; "passed" = closed in that key (the edge's key
+ * rule counts closed keys, not keys clean at the start tempo).
+ */
+function srcKeysOf(level: LevelDef, items: Record<string, ItemState>, order: Order, now: number): { keys: number[]; passed: number[] } {
+  const d0 = new Date(now);
+  const day = `${d0.getFullYear()}-${String(d0.getMonth() + 1).padStart(2, '0')}-${String(d0.getDate()).padStart(2, '0')}`;
+  const all = levelKeys(level, order);
+  const closed = (k: number) => level.specs.every((_, i) => {
+    const d = drillOf(level, i, k, order);
+    const s = items[d.itemId];
+    return !!s && itemStatus(s, d.startBpm, targetBpmOf(level, d)) === 'closed';
+  });
+  const earlier = (k: number) => level.specs.some((_, i) => {
+    const d = drillOf(level, i, k, order);
+    const s = items[d.itemId];
+    return !!s && (s.cleanBpm ?? 0) >= targetBpmOf(level, d) * 0.95 - 0.5 && (s.last ?? '').slice(0, 10) < day;
+  });
+  const passed = all.filter(closed);
+  const open = all.filter((k) => !passed.includes(k));
+  return { keys: [...open.filter(earlier), ...open.filter((k) => !earlier(k)), ...passed], passed };
+}
+
+/**
+ * coach.next through class H (C23): on an edge source, the class H rule again from the run's start family (a still
+ * blocked original level redirects to the next link of the chain; met → the original family's level); otherwise the
+ * next level in catalogue order the gate allows. 'stay' = keep going through this level's keys (as at a top step).
+ */
+function gatedNext(screen: FamilyDef, fam: FamilyDef, c: CoachState, items: Record<string, ItemState>, order: Order): { fam: FamilyDef; step: number; via?: FamilyDef; src: boolean; origin?: string } | 'stay' {
+  const g = c.gate!;
+  if (c.src) {
+    const p = coachPick(screen, items, order, g.inst, g.from, 'coach.next');
+    if (!p) return 'stay';
+    if (p.fam.id === c.family && p.level.id === c.steps[c.step]) return 'stay';
+    const m = ladderOf(screen, p);
+    return { ...m, src: !!p.chain, ...(m.fam.id !== screen.id ? { origin: screen.id } : {}) };
+  }
+  const base = fam.id === screen.id ? screen : (hubLearner(g.inst, items).fams.find((f) => f.id === fam.id) ?? fam);
+  for (let j = c.step + 1; j < base.levels.length; j++) {
+    const lv = base.levels[j];
+    const nl = gateLevel(base.id, lv, hubLearner(g.inst, items).learner, ctxOfCoach(g.inst, 'coach.next'));
+    if (!nl) continue;
+    const f2 = nl === lv ? base : { ...base, levels: base.levels.map((l, k) => (k === j ? nl : l)) };
+    return { fam: f2, step: j, ...(f2 !== screen ? { via: f2 } : {}), src: false, ...(c.origin ? { origin: c.origin.family } : {}) };
+  }
+  return 'stay';
 }
 
 /** Move the session to another step (promotion or the probe): its keys, starting in a key just played. */
@@ -290,7 +410,7 @@ function toStep(fam: FamilyDef, c: CoachState, step: number, items: Record<strin
   c.step = step;
   c.at = undefined;
   const nl = levelOf(fam, c.steps[c.step]);
-  const kp = keysOf(nl, items, order);
+  const kp = c.src ? srcKeysOf(nl, items, order, Date.now()) : keysOf(nl, items, order);
   const first = c.keys[0];
   c.keys = [first, ...kp.keys.filter((k) => k !== first)].filter((k) => levelKeys(nl, order).includes(k));
   if (!c.keys.length) c.keys = kp.keys;
@@ -339,8 +459,9 @@ export function rubatoDoneByCoach(s: ItemState, drill: Drill): ItemState {
 export type FreeOk = (d: Drill) => boolean;
 
 /** The take the coach asks for now. */
-export function coachTake(fam: FamilyDef, c: CoachState, items: Record<string, ItemState>, order: Order, freeOk: FreeOk = () => true): CoachTake {
-  if (c.ks) return ksTake(fam, c, items, order, freeOk);
+export function coachTake(fam0: FamilyDef, c: CoachState, items: Record<string, ItemState>, order: Order, freeOk: FreeOk = () => true): CoachTake {
+  if (c.ks) return ksTake(fam0, c, items, order, freeOk);
+  const fam = coachFamOf(fam0, c);
   if (c.side) {
     const level = levelOf(fam, c.steps[c.side.step]);
     const drill = drillOf(level, c.side.spec, c.side.key, order);
@@ -434,11 +555,12 @@ function nextKeyIdx(c: CoachState): number {
  * After a take: the coach's next state and line. `items` = the item states after the take was saved (its ladder,
  * its rubato stage).
  */
-export function coachAfter(fam: FamilyDef, c0: CoachState, take: CoachTake, m: TakeMetrics, items: Record<string, ItemState>, order: Order, now = Date.now(), freeOk: FreeOk = () => true, voided?: { line: CoachLine }): CoachNext {
+export function coachAfter(fam0: FamilyDef, c0: CoachState, take: CoachTake, m: TakeMetrics, items: Record<string, ItemState>, order: Order, now = Date.now(), freeOk: FreeOk = () => true, voided?: { line: CoachLine }): CoachNext {
   // SPEC-DIAGNOSTIC-FEEDBACK §5.3 (S3): a void, before the ks dispatch — the state unchanged but the key session's
   // `visitTakes` (every counter held, no ceiling; `demo` stays, so the retake replays it); at the time's end the summary
-  if (voided) return coachVoid(fam, c0, voided.line, now);
-  if (c0.ks) return ksAfter(fam, c0, take, m, items, order, now, freeOk);
+  if (voided) return coachVoid(fam0, c0, voided.line, now);
+  if (c0.ks) return ksAfter(fam0, c0, take, m, items, order, now, freeOk);
+  const fam = coachFamOf(fam0, c0);
   const clean = m.verdict === 'clean';
   const c: CoachState = { ...c0, takes: c0.takes + 1, clean: c0.clean + (clean ? 1 : 0), sinceReview: c0.sinceReview + 1, demo: false };
   const praise = PRAISE[c.takes % PRAISE.length];
@@ -476,8 +598,8 @@ export function coachAfter(fam: FamilyDef, c0: CoachState, take: CoachTake, m: T
       const d = drillOf(lv, 0, w.key, order);
       return { state: c, line: { he: `${line.he} חוזרים לנקודה קשה: ${d.title.he}.`, en: `${line.en} Back to a hard spot: ${d.title.en}.` }, end: false };
     }
-    if (timeUp) return { state: c, line: summary(fam, c, line), end: true };
-    const t = coachTake(fam, c, items, order, freeOk);
+    if (timeUp) return { state: c, line: summary(fam0, c, line), end: true };
+    const t = coachTake(fam0, c, items, order, freeOk);
     return { state: c, line: { he: `${line.he} ${announce(t, 'he', take)}`, en: `${line.en} ${announce(t, 'en', take)}` }, end: false };
   };
 
@@ -515,7 +637,14 @@ export function coachAfter(fam: FamilyDef, c0: CoachState, take: CoachTake, m: T
     const jump = easyP ? 2 : clean ? 1 : m.verdict === 'almost' ? 0 : -1;
     const done = n >= PROBE_TAKES || jump < 0 || (jump > 0 && c.step >= last);
     if (easyP) c.skilled = true;
-    const target = Math.max(0, Math.min(last, c.step + jump));
+    let target = Math.max(0, Math.min(last, c.step + jump));
+    // class H (§15.4 coach.start): every probe step passes the gate — a disallowed one is skipped, never probed
+    if (c.gate && target !== c.step) {
+      const dir = target > c.step ? 1 : -1;
+      let t = target;
+      while (t >= 0 && t <= last && !coachAllows(fam, levelOf(fam, c.steps[t]), items, c.gate.inst, 'coach.start')) t += dir;
+      target = t < 0 || t > last ? c.step : t;
+    }
     c.probe = done ? null : { takes: n };
     if (target !== c.step) {
       const nl = toStep(fam, c, target, items, order);
@@ -604,7 +733,7 @@ export function coachAfter(fam: FamilyDef, c0: CoachState, take: CoachTake, m: T
       const top = c.over ? (c.limit ? Math.max(c.limit + 2, Math.round(c.limit * 1.03), take.bpm + 2) : Math.round(target * OVER_MAX)) : target;
       c.at = climbFrom(take.bpm, m, take.drill, Math.min(top, Math.round(target * OVER_MAX)));
       if (c.limit && take.bpm > c.limit) c.limit = take.bpm;
-      const nb = coachTake(fam, c, items, order, freeOk).bpm;
+      const nb = coachTake(fam0, c, items, order, freeOk).bpm;
       // at the top of the arithmetic with nowhere to go: back a little and up again (never the same take)
       if (nb <= take.bpm && was) {
         c.at = Math.max(30, Math.round(take.bpm * WAVE_BACK));
@@ -655,7 +784,23 @@ export function coachAfter(fam: FamilyDef, c0: CoachState, take: CoachTake, m: T
     c.passedNow++;
     c.spec = 0;
     if (c.passed.length >= Math.min(KEYS_TO_PROMOTE, c.keys.length) && c.passedNow >= 1) {
-      if (c.step + 1 < c.steps.length) {
+      if (c.gate) {
+        // class H (§15.4 coach.next, C23): the next level the gate allows; on an edge source, the rule again from the
+        // run's start family; none → stay on this level, going through its keys (as at a top step)
+        const mv = gatedNext(fam0, fam, c, items, order);
+        if (mv !== 'stay') {
+          c.promoted++;
+          if (mv.fam.id !== c.family) c.weak = [];
+          c.family = mv.fam.id;
+          c.steps = mv.fam.levels.map((l) => l.id);
+          c.via = mv.via;
+          c.src = mv.src || undefined;
+          c.origin = mv.origin ? { family: mv.origin } : undefined;
+          const nl = toStep(mv.fam, c, mv.step, items, order);
+          c.demo = true;
+          return next({ he: `${praise.he} שלב חדש: ${nl.title.he}. קודם נקשיב.`, en: `${praise.en} New step: ${nl.title.en}. Listen first.` });
+        }
+      } else if (c.step + 1 < c.steps.length) {
         c.promoted++;
         const nl = toStep(fam, c, c.step + 1, items, order);
         c.demo = true;
@@ -739,9 +884,9 @@ export function coachVoid(fam: FamilyDef, c0: CoachState, line: CoachLine, now =
 }
 
 /** The session's closing line (also when the player ends it). */
-export function summary(fam: FamilyDef, c: CoachState, last: T2): CoachLine {
-  if (c.ks) return ksSummary(fam, c, last);
-  const lv = levelOf(fam, c.steps[c.step]);
+export function summary(fam0: FamilyDef, c: CoachState, last: T2): CoachLine {
+  if (c.ks) return ksSummary(fam0, c, last);
+  const lv = levelOf(coachFamOf(fam0, c), c.steps[c.step]);
   const up = c.promoted ? { he: ` עלית ${c.promoted === 1 ? 'שלב' : `${c.promoted} שלבים`}.`, en: ` ${c.promoted === 1 ? 'One step up' : `${c.promoted} steps up`}.` } : { he: '', en: '' };
   return {
     he: `${last.he} זה הסשן: ${c.clean} נקיים מתוך ${c.takes}.${up.he} בפעם הבאה ממשיכים מ${lv.title.he}.`,

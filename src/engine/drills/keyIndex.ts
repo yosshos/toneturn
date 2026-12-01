@@ -5,14 +5,14 @@
 
 import type { Drill, DrillSettings, ItemState } from './types';
 import type { FamilyDef, LevelDef } from './generate';
-import { itemTargetBpm, specDrills } from './plan';
+import { itemTargetBpm, levelDone, specDrills } from './plan';
 import { coolingDown, itemStatus } from './itemStatus';
 import { tpDec } from './tpairDrills';
 import { FACET_GROUPS, FAMILY_FACETS, keyFacet, type FacetGroup, type FacetRole } from './keyFacet';
 import { itemMastery, MIN_TAKES, STRONG_FROM, WEAK_BELOW, type KeyStatus } from '../analysis/keyMastery';
 import type { Lick } from '../licks';
 import { lickGroup, lickRungLevel } from './lickRungs';
-import { offerSpecs, type OfferLearner } from '../offer/gate';
+import { canOffer, offerSpecs, stamping, type OfferLearner } from '../offer/gate';
 import { closedIndexOf, hasEdgesInto } from '../offer/graph';
 import { styleOfLevel, type StyleId } from '../styles';
 import { styleTier, type StyleFocus, type StyleTier } from '../styleFocus';
@@ -743,32 +743,76 @@ const established = (fams: FamilyDef[], root: number, p: Prereq, items: Record<s
   return v;
 };
 
+/** The registered selectors that ask through `rungReady` (PM §15.4). */
+export type KeySelector = 'key.matrix' | 'key.session' | 'today.tech' | 'review.dueClosed' | 'strengthen' | 'key.week' | 'today.week' | 'key.tab';
+
 /**
- * Is a rung of a key ready to be offered (the key session's planner and every key × exercise matrix cell agree): a
- * cadence rung waits for the step before it in the harmony flow (AUDIT-KEY-SESSION-FLOW #5: plain ii–V–I, then
- * inversions, then voicings and substitutions); Harris / HS options wait for their scales (the options left out).
- * Returns the rung's level (its specs narrowed when some options wait), or null when nothing of it is ready yet.
+ * The offer learner of one item snapshot (PM §15.2, C11): built once per (items, catalogue) and shared by every selector
+ * that asks the gate about drills — the key matrix, the key session, strengthen, the hub, the coach, the key tabs. The
+ * keyed "closed in this key" test reads the per-snapshot closed index (C13: no gate check scans the items list); a level
+ * asked without a key meets an unpicked edge also by its own closing rule (`levelDone`, C28). No tier ceiling here (drill
+ * levels keep their family floors until OG-2b, §15.5); `available` is the catalogue itself (an edge whose sources are all
+ * outside this learner's catalogue is void).
  */
-export function rungReady(fams: FamilyDef[], root: number, group: 'major' | 'minor', inst: LadderInst, b: { rung: LadderRung; lvl: LevelDef }, items: Record<string, ItemState>, memo?: PrereqMemo, selector: 'key.matrix' | 'key.session' | 'strengthen' = 'key.matrix'): LevelDef | null {
-  // SPEC-PROGRESS-MODEL v12.7 §15 (OG-1): one caller of the one offer gate — the explicit edges of the graph (the
-  // harmony flow, the Harris options, the HS rungs), each met in this key or in 2 other keys (HS: 2 keys, any)
-  // the fast "no edge" path: most rungs have no explicit edge (the gate would only confirm them)
-  if (!hasEdgesInto(`tech:${b.rung.id}`)) return b.lvl;
+const LEARNERS = new WeakMap<object, Map<FamilyDef[], OfferLearner>>();
+export function keyLearner(fams: FamilyDef[], inst: LadderInst | 'drums', items: Record<string, ItemState>, opts: { stamp?: boolean } = {}): OfferLearner {
+  let byFams = LEARNERS.get(items);
+  if (!byFams) LEARNERS.set(items, (byFams = new Map()));
+  const hit = byFams.get(fams);
+  if (hit && !opts.stamp) return hit;
   const ix = closedIndexOf(items);
-  const m: PrereqMemo = memo ?? ix.closed;
+  const m: PrereqMemo = ix.closed;
+  const levelOf = (node: string): LevelDef | undefined => {
+    const id = node.replace(/^tech:/, '');
+    const fam = id.replace(/-\d+$/, '');
+    return fams.find((f) => f.id === fam)?.levels.find((l) => l.id === id);
+  };
   const learner: OfferLearner = {
     course: inst === 'piano' ? 'keys' : inst,
     areas: {},
     items,
     ticked: new Set(),
-    available: () => true,
-    memo: m,
+    available: (n) => !n.startsWith('tech:') || !!levelOf(n),
+    memo: opts.stamp ? new Map(m) : m,
     tierOf: () => 0,
     areaOf: () => '',
+    famOrder: (fam) => fams.findIndex((f) => f.id === fam),
     closedIn: (k, src) => established(fams, k, { fam: src.fam, id: src.id, ...(src.pick ? { pick: Object.assign((sp: LevelDef['specs'][number]) => new RegExp(src.pick!).test(String((sp as { kind: string }).kind)), { src: src.pick }) } : {}) }, items, m),
     touched: (fam) => ix.cleanFams.has(fam),
+    levelDone: (node) => {
+      const k = `done|${node}`;
+      let v = m.get(k);
+      if (v === undefined) {
+        const l = levelOf(node);
+        m.set(k, (v = !!l && ix.cleanFams.has(node.replace(/^tech:/, '').replace(/-\d+$/, '')) && levelDone(l, items, 'fifths-up')));
+      }
+      return v;
+    },
+    ...(opts.stamp ? { stamp: true } : {}),
   };
-  return offerSpecs(b.lvl, { kind: 'rung', inst, fam: b.rung.fam, levelId: b.rung.id, root, group, ...(b.rung.tag ? { tag: b.rung.tag } : {}) }, learner, { selector, mode: 'plan', course: learner.course, day: '' });
+  if (!opts.stamp) byFams.set(fams, learner);
+  return learner;
+}
+/**
+ * Is a rung of a key ready to be offered (the key session's planner and every key × exercise matrix cell agree): a
+ * cadence rung waits for the step before it in the harmony flow (AUDIT-KEY-SESSION-FLOW #5: plain ii–V–I, then
+ * inversions, then voicings and substitutions); Harris / HS options wait for their scales (the options left out).
+ * Returns the rung's level (its specs narrowed when some options wait), or null when nothing of it is ready yet.
+ * `e4` = 'due-closed': the caller decided the cell is closed and due (E4 (i)); it is served whole, only stamped.
+ */
+export function rungReady(fams: FamilyDef[], root: number, group: 'major' | 'minor', inst: LadderInst, b: { rung: LadderRung; lvl: LevelDef }, items: Record<string, ItemState>, memo?: PrereqMemo, selector: KeySelector = 'key.matrix', e4?: 'due-closed', learner0?: OfferLearner): LevelDef | null {
+  // SPEC-PROGRESS-MODEL §15 (OG-1): one caller of the one offer gate — the explicit edges of the graph (the harmony
+  // flow, the Harris options, the HS rungs), each met in this key or in 2 other keys (HS: 2 keys, any)
+  // the fast "no edge" path: most rungs have no explicit edge (the gate would only confirm them)
+  void memo; // the shared learner keeps the per-snapshot memo (closedIndexOf)
+  if (!hasEdgesInto(`tech:${b.rung.id}`) && !stamping(learner0 ?? {})) return b.lvl;
+  const learner = learner0 ?? keyLearner(fams, inst, items);
+  const base = { kind: 'rung' as const, inst, fam: b.rung.fam, levelId: b.rung.id, root, group, ...(b.rung.tag ? { tag: b.rung.tag } : {}) };
+  if (e4) {
+    if (stamping(learner)) canOffer(base, learner, { selector, mode: 'retained', e4, course: learner.course, day: '' });
+    return b.lvl;
+  }
+  return offerSpecs(b.lvl, base, learner, { selector, mode: 'plan', course: learner.course, day: '' });
 }
 
 // ───────────────────────────── the week, the rung just passed, the ceilings (SPEC-KEY-SESSION §1c, §2, §3) ─────────────────────────────
@@ -805,7 +849,14 @@ export interface WeekCoverage {
 
 /** §3 the week: how many of the key's open rungs were visited twice this week, and which are short. */
 export function keyWeekCoverage(fams: FamilyDef[], root: number, group: 'major' | 'minor', tier: number, items: Record<string, ItemState>, opts: Parameters<typeof openKeyRungs>[4] = {}, now: number | string = Date.now()): WeekCoverage {
-  return coverageOf(openKeyRungs(fams, root, group, tier, opts).built, items, now);
+  // C24 (PM §15.4 key.week): only the rungs the gate keeps (the session can never serve a waiting cadence rung)
+  const inst = opts.instrument ?? 'piano';
+  const gated = openKeyRungs(fams, root, group, tier, opts).built.flatMap((b) => {
+    if (b.warm) return [b];
+    const lvl = rungReady(fams, root, group, inst, b, items, undefined, 'key.week');
+    return lvl ? [lvl === b.lvl ? b : { ...b, lvl }] : [];
+  });
+  return coverageOf(gated, items, now);
 }
 function coverageOf(built: BuiltRung[], items: Record<string, ItemState>, now: number | string): WeekCoverage {
   const rows = built.filter((b) => b.rung.block !== 'H' || b.rung.tier !== 'rest').map((b) => ({ rung: b.rung, lvl: b.lvl, visits: rungWeekVisits(b.lvl, items, now) }));
@@ -892,13 +943,14 @@ export function keyLadderPicks(fams: FamilyDef[], root: number, group: FacetGrou
   const inst = opts.instrument ?? 'piano';
   const memo: PrereqMemo = new Map();
   const ready = (b: BuiltRung): BuiltRung | null => {
-    const lvl = rungReady(fams, root, group, inst, b, items, memo);
+    // C11: the key session's verdicts are stamped under its own selector id
+    const lvl = rungReady(fams, root, group, inst, b, items, memo, 'key.session');
     return lvl === b.lvl ? b : lvl ? { ...b, lvl } : null;
   };
-  const all = built
+  // C24: the gated set only — the week's coverage counts what the session can serve, or a week can never complete
+  const gated = built.map((b) => (b.warm ? b : ready(b))).filter((b): b is BuiltRung => !!b);
+  const all = gated
     .filter((b) => !b.warm)
-    .map(ready)
-    .filter((b): b is BuiltRung => !!b)
     .filter((b) => b.rung.block !== 'H' || b.rung.tier !== 'rest')
     .map((b) => ({ ...b, sc: score(b.lvl) }))
     .map((b) => ({ ...b, wk: weekShort(b.lvl, b.sc.s) }));
@@ -910,7 +962,7 @@ export function keyLadderPicks(fams: FamilyDef[], root: number, group: FacetGrou
   // §3 enforced (keyWeekCoverage): every open rung twice a week — when a block's rungs still short of WEEK_VISITS need
   // more visits than the block's daily slots left this week (today included), its short rungs go first, the most
   // short first; otherwise need decides as before
-  const cov = coverageOf(built, items, now);
+  const cov = coverageOf(gated, items, now);
   const visits = new Map(cov.short.map((x) => [x.lvl.id, x.visits]));
   const dow = (new Date(typeof now === 'number' ? now : Date.parse(now)).getUTCDay() + 6) % 7;
   const daysLeft = 7 - dow;

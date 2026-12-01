@@ -7,7 +7,7 @@
 import type { FamilyDef, LevelDef } from './generate';
 import type { ItemState } from './types';
 import { itemTargetBpm, specDrills } from './plan';
-import { jazzFirst, openKeyRungs, rungIdOf, rungReady, type KeyMode, type LadderInst, type LadderRung, type PrereqMemo } from './keyIndex';
+import { jazzFirst, openKeyRungs, rungIdOf, rungReady, type KeySelector, type KeyMode, type LadderInst, type LadderRung, type PrereqMemo } from './keyIndex';
 import { coolingDown, itemStatus } from './itemStatus';
 import { PASS_SHARE } from './ladder';
 import { fsrsDue, fsrsInit, fsrsReview } from '../fsrs';
@@ -169,7 +169,7 @@ export function cellDue(ds: { itemId: string; target: number }[], items: Record<
 /** The local day ('YYYY-MM-DD'). */
 const today = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
-export function keyMatrix(fams: FamilyDef[], tier: number, items: Record<string, ItemState>, opts: { jazz?: boolean; groups?: MatrixGroup[]; /** The local day for the cooldowns (default today). */ day?: string; /** The player's lick pool (vocab.lickPool): block G, language in the key. */ licks?: Lick[]; /** The instrument's ladder (phase 7: guitar and bass; default the piano). */ instrument?: LadderInst; /** SPEC-STYLE-FOCUS: the course's focus — block H's tiers. */ focus?: StyleFocus } = {}): MatrixCell[] {
+export function keyMatrix(fams: FamilyDef[], tier: number, items: Record<string, ItemState>, opts: { jazz?: boolean; groups?: MatrixGroup[]; /** The local day for the cooldowns (default today). */ day?: string; /** The player's lick pool (vocab.lickPool): block G, language in the key. */ licks?: Lick[]; /** The instrument's ladder (phase 7: guitar and bass; default the piano). */ instrument?: LadderInst; /** SPEC-STYLE-FOCUS: the course's focus — block H's tiers. */ focus?: StyleFocus; /** PM §15.4: the registered selector the verdicts are stamped under (default key.matrix). */ selector?: KeySelector } = {}): MatrixCell[] {
   const day = opts.day ?? today();
   const inst = opts.instrument ?? 'piano';
   const memo: PrereqMemo = new Map();
@@ -181,9 +181,12 @@ export function keyMatrix(fams: FamilyDef[], tier: number, items: Record<string,
     // round 17: a due review of a cell the learner has closed is served whatever its edges (proven) — the prerequisites
     // keep holding back only cells that aren't closed (new ones and practice still in progress)
     const need0 = src ? needOf(ds0, items, day) : null;
-    const closedDue = !!need0 && need0.s === 2 && !!need0.due && need0.due <= day;
-    if (src && !closedDue) {
-      const lvl = rungReady(fams, c0.root, c0.group, inst, { rung: src, lvl: c0.level }, items, memo);
+    // C21: a cell closed on its full drills is never removed by the edges — due, it is an E4 (i) review; not due, it
+    // stays a listed, non-offered cell (closed cells sort last and fill no minutes), so the summary counts it every day
+    const closed = !!need0 && need0.s === 2;
+    if (src && closed && !!need0!.due && need0!.due <= day) rungReady(fams, c0.root, c0.group, inst, { rung: src, lvl: c0.level }, items, memo, 'key.matrix', 'due-closed');
+    if (src && !closed) {
+      const lvl = rungReady(fams, c0.root, c0.group, inst, { rung: src, lvl: c0.level }, items, memo, opts.selector ?? 'key.matrix');
       if (!lvl) return [];
       if (lvl !== c0.level) {
         const keep = new Set(lvl.specs.map((sp) => c0.level.specs.indexOf(sp)));

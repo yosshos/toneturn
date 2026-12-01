@@ -37,16 +37,21 @@ describe('round 17: a closed cell’s due review is served whatever its edges', 
     const items: Record<string, ItemState> = {};
     play(lvl('k-cadlib-3'), items, false);
     expect(k3C(keyMatrix(fams, 5, items, { jazz: true, day: LATER }))).toBeUndefined();
+    // C21: a cell closed on its full drills is never removed by the edges: not due, it stays a listed, closed cell
+    // (never offered: closed cells sort last and fill no minutes)
     const closed: Record<string, ItemState> = {};
     play(lvl('k-cadlib-3'), closed, true);
-    expect(k3C(keyMatrix(fams, 5, closed, { jazz: true, day: '2026-11-20' }))).toBeUndefined();
+    const c = k3C(keyMatrix(fams, 5, closed, { jazz: true, day: '2026-11-20' }));
+    expect(c?.need.s).toBe(2);
+    expect(c!.need.due! > '2026-11-20').toBe(true);
   });
-  it("the gate: 'retained' + closedDue passes the unmet explicit edge; 'retained' alone still blocks it", () => {
+  it("the gate: 'retained' + e4 due-closed passes the unmet explicit edge; 'retained' entered still blocks it", () => {
     const L: OfferLearner = { course: 'keys', areas: {}, items: {}, ticked: new Set(), available: () => true, memo: new Map(), tierOf: () => 0, areaOf: () => '', closedIn: () => false, touched: () => false } as unknown as OfferLearner;
     const k3: OfferItem = { kind: 'rung', inst: 'piano', fam: 'k-cadlib', levelId: 'k-cadlib-3', root: 0, group: 'major' };
     const ctx: OfferCtx = { selector: 'da.coverage', mode: 'retained', course: 'keys', day: LATER };
-    expect(canOffer(k3, L, ctx).ok).toBe(false);
-    expect(canOffer(k3, L, { ...ctx, closedDue: true })).toMatchObject({ ok: true, exception: 'retained' });
-    expect(canOffer(k3, L, { ...ctx, mode: 'plan', closedDue: true }).ok).toBe(false);
+    expect(() => canOffer(k3, L, ctx)).toThrow();
+    expect(canOffer(k3, L, { ...ctx, e4: 'entered' }).ok).toBe(false);
+    expect(canOffer(k3, L, { ...ctx, e4: 'due-closed' })).toMatchObject({ ok: true, exception: 'retained-due' });
+    expect(canOffer(k3, L, { ...ctx, mode: 'plan', e4: 'due-closed' }).ok).toBe(false);
   });
 });

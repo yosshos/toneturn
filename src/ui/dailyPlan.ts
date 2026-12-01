@@ -142,9 +142,8 @@ export function daLearner(c: Pick<Ctx, 's' | 'ds' | 'items' | 'course'>, opts: {
     // catalogue: the matrix shape), with tier ≥ this one's − 1; a level whose lower levels are all outside it is a root
     chainOf: (it: OfferItem) => {
       // (hub levels keep today's order — the family's current level — and get no default-chain edge, round 15)
-      // Coordinator 2026-12-01: until OG-2b the drill selectors keep today's behaviour; the default chain stays off here
-      // (only the cadence / Harris / HS edges are enforced). Remove this line at OG-2b.
-      if (DEFAULT_CHAIN_OFF_UNTIL_OG2B) return null;
+      // Q-OG-1 (owner 2026-12-01): the chain within a family only; PM §15.3.2 row 14
+      if (!DEFAULT_CHAIN_WITHIN_FAMILY) return null;
       if (it.kind !== 'rung') return null;
       const ls = famLevels.get(it.fam);
       if (!ls) return null;
@@ -154,18 +153,28 @@ export function daLearner(c: Pick<Ctx, 's' | 'ds' | 'items' | 'course'>, opts: {
       for (let j = at - 1; j >= 0; j--) {
         if (opts.inShape && !opts.inShape.has(ls[j].id)) continue;
         const tj = levelTier(it.fam, ls[j].id);
+        // §15.3.1 / C7: the window [t − 1, t] — a harder predecessor never makes an easier level wait; a source more
+        // than one tier below never blocks (owner, Q-OG-1)
+        if (tj > t) continue;
         if (tj < t - 1) return null;
         return { node: `tech:${ls[j].id}`, tier: tj };
       }
       return null;
     },
-    // round 14: a level below the family's placed / tested start (drillStart) is evidence for the default chain
+    // §15.1 interim chain evidence (default-chain edges only; never an explicit edge): (1) a level below the family's
+    // placed / tested start (drillStart, strict); (3) a rung whose legacy floor tier is within today's tier — the tier the
+    // placement and the measured core scales give (matrixTierOf), the same tier that opens it
     placed: (node: string) => {
       const id = node.replace(/^tech:/, '');
       const fam = id.replace(/-\d+$/, '');
       const start = (c.s.drillStart as Partial<Record<string, number>> | undefined)?.[fam];
       const lv = famLevels.get(fam)?.find((l) => l.id === id);
       return !!start && !!lv && lv.level < start;
+    },
+    chainEvidence: (node: string) => {
+      const id = node.replace(/^tech:/, '');
+      const fam = id.replace(/-\d+$/, '');
+      return byFamId.has(`${fam}|${id}`) && levelTier(fam, id) <= opts.tier;
     },
     closedIn: (k, src) => prereqEstablished(opts.fams, k, { fam: src.fam, id: src.id, ...(src.pick ? { pick: (sp) => new RegExp(src.pick!).test(String((sp as { kind?: string }).kind ?? '')) } : {}) }, c.items),
     // the per-snapshot closed index (C13): no gate check scans the items list
@@ -174,8 +183,13 @@ export function daLearner(c: Pick<Ctx, 's' | 'ds' | 'items' | 'course'>, opts: {
   return { learner, areaTier };
 }
 
-/** Until OG-2b (PM §15.5) the new workout applies no default-chain edge, like every other drill selector today. */
-export const DEFAULT_CHAIN_OFF_UNTIL_OG2B = true;
+/**
+ * Q-OG-1 (owner 2026-12-01): the default chain within a family — each level waits for the nearest lower level of the
+ * same family in the window [t − 1, t]; placement / drillStart and the tier that opens the rung count as evidence until
+ * measured area levels exist (PM §15.1 interim chain evidence); a source more than one tier below never blocks; never
+ * across families.
+ */
+export const DEFAULT_CHAIN_WITHIN_FAMILY = true;
 
 /** A matrix cell as an offer item (a rung in a key; block G's library licks as licks, own captured licks exempt). */
 export function cellItem(cell: MatrixCell, inst: LadderInst, licks: { id: string; level: number; own?: boolean }[]): OfferItem {
@@ -229,7 +243,9 @@ export function daPlan(c: Ctx): DaPlan | null {
     // cells already entered (started or closed: due reviews) pass (review decision); new cells face the whole gate
     // round 17: a closed cell whose review is due is served whatever its edges; open (in-progress) ones still wait
     const closedDue = cell.need.s === 2 && !!cell.need.due && cell.need.due <= c.day;
-    const v = canOffer(item, learner, { ...ctx('da.coverage', cell.need.s > 0 ? 'retained' : 'plan'), ...(closedDue ? { closedDue: true } : {}) });
+    // C25: E4 (i) for a closed cell whose review is due; a played (learning) cell is E4 (iii) 'entered' (C6: "played"
+    // stands in for the `entered` record until it is written)
+    const v = canOffer(item, learner, cell.need.s > 0 ? { ...ctx('da.coverage', 'retained'), e4: closedDue ? 'due-closed' : 'entered' } : ctx('da.coverage'));
     // (0) availability: a style rung of a style outside the focus ("rest": exposure only) is not the plan's pick
     const restStyle = cell.block === 'H' && cell.tier === 'rest';
     const home = cellAxis(c.course, cell);

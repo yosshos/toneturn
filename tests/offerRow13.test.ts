@@ -16,8 +16,8 @@ const pianoLearner = (drillStart: Record<string, number> = {}) =>
   daLearner({ s: { courseStart: {}, drillStart } as unknown as Settings, ds: { instrument: 'piano', keyOrder: order } as never, items: {}, course: 'keys' }, { jazz: true, tier: 4, fams: families('piano') }).learner;
 
 describe('no row-13 edges in the drill selectors', () => {
-  it('the graph holds only the cadence, Harris and HS edges', () => {
-    expect(new Set(PREREQ_EDGES.map((e) => e.source))).toEqual(new Set(['cad', 'harris', 'hs']));
+  it('the graph holds the cadence, Harris and HS edges and the owner-named drill edges (2026-12-01), no row-13 edge', () => {
+    expect(new Set(PREREQ_EDGES.map((e) => e.source))).toEqual(new Set(['cad', 'harris', 'hs', 'owner']));
     for (const n of ['tech:d-rock-1', 'tech:voicings-2', 'tech:control-11', 'tech:jazz-1', 'tech:g-reading-1']) expect(edgesInto(n), n).toEqual([]);
   });
   it('a jazz-emphasis pianist can reach voicings-2 (no wait for arpeggios-7)', () => {

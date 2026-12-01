@@ -1,0 +1,192 @@
+// Class H of the one offer gate (docs/SPEC-PROGRESS-MODEL.md v12.18 §15.2 (b) class H, §15.8 C23, C27): the hub's and the
+// coach's level through the gate. Today's current level stays (the hub's `currentLevel` from `drillStart`, the coach's
+// `coachStart`), with one change: a level whose every spec is blocked by an unmet rows 1–3 edge (the cadence flow, the
+// Harris options, the HS rungs; each spec judged on its own row) is replaced by the source level the first unmet edge
+// names, recursing while that level is itself blocked — in the same family or another. A level with some allowed specs
+// is served narrowed to them. A narrowed level is done only when every row (Harris: option) whose edges are met now is
+// done by its own drills (stateless, v12.18). Built as a wrapper the class H selectors use, never inside
+// `currentLevel` (its other readers — the doses, the channel plan, `skillDrillsInKey` — must not inherit cross-family
+// results). Pure.
+
+import type { Drill, DrillSettings, ItemState } from './types';
+import type { FamilyDef, LevelDef } from './generate';
+import type { TodayItem } from './ladder';
+import { currentLevel, families, levelDone, levelOfDrill, levelStars, skillDrillsInKey, todayDrills } from './plan';
+import { keyLearner } from './keyIndex';
+import { classifyOption, rowOfClass } from './tonality';
+import { assertOffered, canOffer, stamping, type OfferCtx, type OfferItem, type OfferLearner, type OfferVerdict } from '../offer/gate';
+import { edgesInto, hasEdgesInto, isRows13, type PrereqEdge } from '../offer/graph';
+
+type Order = DrillSettings['keyOrder'];
+type Spec = LevelDef['specs'][number];
+export type HubInst = NonNullable<DrillSettings['instrument']>;
+
+/** v12.16: the row a spec sits on — `rowOfClass(classifyOption(fam, spec).cls)`; 'both' fits either row. */
+export function specRowOf(fam: string, sp: Spec): 'major' | 'minor' | 'both' {
+  const r = rowOfClass(classifyOption(fam, sp as unknown as Parameters<typeof classifyOption>[1]).cls);
+  return r === 'major' || r === 'minor' ? r : 'both';
+}
+
+const specItem = (fam: string, level: LevelDef, k: number, group: 'major' | 'minor', key?: number): OfferItem => {
+  const sp = level.specs[k] as Spec & { option?: number; kind?: string };
+  return { kind: 'level', fam, levelId: level.id, specIdx: k, group, ...(sp.option !== undefined ? { option: sp.option } : {}), specKind: String(sp.kind ?? ''), ...(key !== undefined ? { key } : {}) };
+};
+
+/** One spec's verdict, on its own row ('both': allowed when either row allows it; the unmet edges of the first row asked). */
+export function specVerdict(fam: string, level: LevelDef, k: number, learner: OfferLearner, ctx: OfferCtx, key?: number): OfferVerdict {
+  const row = specRowOf(fam, level.specs[k]);
+  const rows: ('major' | 'minor')[] = row === 'both' ? ['major', 'minor'] : [row];
+  let first: OfferVerdict | null = null;
+  for (const g of rows) {
+    const v = canOffer(specItem(fam, level, k, g, key), learner, ctx);
+    if (v.ok) return v;
+    first ??= v;
+  }
+  return first!;
+}
+
+/** The level narrowed to its allowed specs (the same object when all are allowed; null when none is). */
+export function gateLevel(fam: string, level: LevelDef, learner: OfferLearner, ctx: OfferCtx, key?: number): LevelDef | null {
+  if (!hasEdgesInto(`tech:${level.id}`) && !stamping(learner)) return level;
+  const ok = level.specs.map((_, k) => specVerdict(fam, level, k, learner, ctx, key).ok);
+  if (ok.every(Boolean)) return level;
+  if (!ok.some(Boolean)) return null;
+  return { ...level, specs: level.specs.filter((_, k) => ok[k]) };
+}
+
+/**
+ * The level's specs grouped by the edges that hold them (one group per row, Harris option or HS kind), each with its
+ * verdict now; null for a level with no explicit edge. The stateless "narrowed level comes back" rule reads it.
+ */
+export function rowGroups(fam: string, level: LevelDef, learner: OfferLearner, ctx: OfferCtx): { level: LevelDef; open: boolean }[] | null {
+  const node = `tech:${level.id}`;
+  if (!hasEdgesInto(node)) return null;
+  const by = new Map<string, { specs: Spec[]; open: boolean }>();
+  level.specs.forEach((sp, k) => {
+    const row = specRowOf(fam, sp);
+    const o = sp as Spec & { option?: number; kind?: string };
+    const sig = (g: 'major' | 'minor') => edgesInto(node, { group: g, ...(o.option !== undefined ? { option: o.option } : {}), kind: String(o.kind ?? '') }).map((e) => `${e.source}:${e.from.map((f) => `${f.node}~${f.pick ?? ''}`).join('|')}`).join(';');
+    const key = `${row}#${row === 'minor' ? sig('minor') : sig('major')}${row === 'both' ? `#${sig('minor')}` : ''}`;
+    const open = specVerdict(fam, level, k, learner, ctx).ok;
+    const g = by.get(key) ?? { specs: [], open: true };
+    g.specs.push(sp);
+    g.open = g.open && open;
+    by.set(key, g);
+  });
+  return [...by.values()].map((g) => ({ level: { ...level, specs: g.specs }, open: g.open }));
+}
+
+/** The hub's "done" (v12.18): `levelDone`, and every open row (option) at 3 stars over its own drills. */
+export function hubDone(fam: FamilyDef, level: LevelDef, items: Record<string, ItemState>, order: Order, learner: OfferLearner, ctx: OfferCtx): boolean {
+  if (!levelDone(level, items, order)) return false;
+  const gs = rowGroups(fam.id, level, learner, ctx);
+  return !gs || gs.every((g) => !g.open || levelStars(g.level, items, order) >= 3);
+}
+
+/** The family of a level id in a catalogue. */
+export function levelHome(fams: FamilyDef[], node: string): { fam: FamilyDef; level: LevelDef } | null {
+  const id = node.replace(/^tech:/, '');
+  const fid = id.replace(/-\d+$/, '');
+  const fam = fams.find((f) => f.id === fid);
+  const level = fam?.levels.find((l) => l.id === id);
+  return fam && level ? { fam, level } : null;
+}
+
+export interface ClassHPick {
+  fam: FamilyDef;
+  /** The level to serve, narrowed to its allowed specs. */
+  level: LevelDef;
+  /** The redirect chain (today's level first), when the level served is a source of an unmet rows 1–3 edge. */
+  chain?: string[];
+  /** The edge the served source has to meet (on the redirect chain), for the coach's "stay until it is met". */
+  edge?: PrereqEdge;
+}
+
+/**
+ * §15.2 class H (1): serve `level`, narrowed; when no spec is allowed and the block is a rows 1–3 edge, the source level the
+ * first unmet edge of the first blocked spec names (graph order, its first source), recursing. Anything else that blocks
+ * (no rows 1–3 edge in the way) keeps today's level, as before OG-1.
+ */
+export function classH(fams: FamilyDef[], fam: FamilyDef, level: LevelDef, learner: OfferLearner, ctx: OfferCtx): ClassHPick {
+  const chain: string[] = [];
+  let edge: PrereqEdge | undefined;
+  let f = fam;
+  let l = level;
+  for (let hop = 0; hop < 16; hop++) {
+    const g = gateLevel(f.id, l, learner, ctx);
+    if (g) return chain.length ? { fam: f, level: g, chain: [...chain, l.id], ...(edge ? { edge } : {}) } : { fam: f, level: g };
+    const v = specVerdict(f.id, l, 0, learner, ctx);
+    const e = v.unmet.find(isRows13);
+    const src = e ? e.from.map((x) => levelHome(fams, x.node)).find((x) => !!x) : null;
+    if (!e || !src || chain.includes(src.level.id)) break;
+    chain.push(l.id);
+    edge = e;
+    f = src.fam;
+    l = src.level;
+  }
+  // nothing names an allowed source (a cycle, or a source outside this catalogue): today's level, as before
+  return { fam, level };
+}
+
+const ctxH = (selector: 'drills.hub' | 'coach.start' | 'coach.next', course: OfferCtx['course'], day = ''): OfferCtx => ({ selector, mode: 'plan', course, day });
+const courseOf = (inst: HubInst): OfferCtx['course'] => (inst === 'piano' ? 'keys' : inst);
+
+/** The hub's offer learner for an instrument (the shared per-snapshot learner over the whole catalogue). */
+export function hubLearner(inst: HubInst, items: Record<string, ItemState>): { fams: FamilyDef[]; learner: OfferLearner } {
+  const fams = families(inst);
+  return { fams, learner: keyLearner(fams, inst === 'piano' || inst === 'guitar' || inst === 'bass' ? inst : 'drums', items) };
+}
+
+/**
+ * `drills.hub` (§15.4, C23): today's current level (catalogue order from `drillStart`, the per-row "done"), then class H.
+ * Today's all-done fallback (the last level) stays.
+ */
+export function hubLevel(fam: FamilyDef, items: Record<string, ItemState>, order: Order, start: number | undefined, inst: HubInst): ClassHPick {
+  const { fams, learner } = hubLearner(inst, items);
+  const ctx = ctxH('drills.hub', courseOf(inst));
+  // families without an explicit edge keep exactly today's level (and its cost)
+  if (!fam.levels.some((l) => hasEdgesInto(`tech:${l.id}`))) return { fam, level: currentLevel(fam, items, order, start) };
+  const from = Math.max(1, start ?? 1);
+  const cur = fam.levels.find((l) => l.level >= from && !hubDone(fam, l, items, order, learner, ctx)) ?? fam.levels[fam.levels.length - 1];
+  const p = classH(fams, fam, cur, learner, ctx);
+  return p.fam.id === fam.id ? { ...p, fam } : p;
+}
+
+/** The hub card's / family page's level of a family: the class H pick when it stays in the family, else today's level
+ *  (a family listing is the learner's browse, E1; a cross-family source shows on its own family's card). */
+export function hubFamilyLevel(fam: FamilyDef, items: Record<string, ItemState>, order: Order, start: number | undefined, inst: HubInst): LevelDef {
+  const p = hubLevel(fam, items, order, start, inst);
+  return p.fam.id === fam.id ? (fam.levels.find((l) => l.id === p.level.id) ?? currentLevel(fam, items, order, start)) : currentLevel(fam, items, order, start);
+}
+
+/** `drills.hub` (§15.4): today's technique items for the path / workout queue — each active family's class H level. */
+export function hubTodayDrills(settings: Parameters<typeof todayDrills>[0], items: Record<string, ItemState>, start: Parameters<typeof todayDrills>[2] = {}, customs: Parameters<typeof todayDrills>[3] = [], n = 5, now: number | string = Date.now()): TodayItem[] {
+  const inst = settings.instrument ?? 'piano';
+  const out = todayDrills(settings, items, start, customs, n, now, (f) => hubLevel(f, items, settings.keyOrder, start[f.id], inst).level);
+  const { learner } = hubLearner(inst, items);
+  const ctx: OfferCtx = { selector: 'drills.hub', mode: 'plan', course: courseOf(inst), day: '' };
+  const lv = out.map((t) => drillSpecOf(t.drill));
+  if (stamping(learner)) for (const x of lv) if (x) specVerdict(x.fam, x.level, x.k, learner, ctx);
+  return assertOffered('drills.hub', out.filter((_, i) => !!lv[i]), (t) => drillItem(drillSpecOf(t.drill)!), learner) && out;
+}
+
+/** A catalogue drill's level and spec (the player's own drills have none). */
+export function drillSpecOf(d: Drill): { fam: string; level: LevelDef; k: number } | null {
+  const level = levelOfDrill(d);
+  if (!level) return null;
+  const o = (d.spec as { option?: number }).option;
+  const k = level.specs.findIndex((sp) => String((sp as { kind?: string }).kind) === String(d.spec.kind) && (sp as { option?: number }).option === o);
+  return k >= 0 ? { fam: String(d.spec.family), level, k } : null;
+}
+/** The stamp shape of a spec verdict (non-keyed level item). */
+export const drillItem = (x: { fam: string; level: LevelDef; k: number }): OfferItem => {
+  const o = (x.level.specs[x.k] as { option?: number }).option;
+  return { kind: 'level', fam: x.fam, levelId: x.level.id, ...(o !== undefined ? { option: o } : {}) };
+};
+
+/** `drills.inKey` (§15.4): a family's drills in one key, each level narrowed to its offered specs in that key. */
+export function inKeyDrills(fam: FamilyDef, items: Record<string, ItemState>, order: Order, key: number, start: number | undefined, inst: HubInst): Drill[] {
+  const { learner } = hubLearner(inst, items);
+  const ctx: OfferCtx = { selector: 'drills.inKey', mode: 'plan', course: courseOf(inst), day: '' };
+  return skillDrillsInKey(fam, items, order, key, start, (l) => gateLevel(fam.id, l, learner, ctx, key));
+}

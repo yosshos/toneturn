@@ -253,9 +253,10 @@ export function activeFamilies(settings: DrillSettings & { bassTuning?: string; 
 }
 
 /** Candidates for Today: the current level of each active family, plus the player's own drills (first 3 keys). */
-export function candidates(settings: DrillSettings & { bassTuning?: string; drumMic?: DrumMic }, items: Record<string, ItemState>, start: Partial<Record<FamilyId, number>> = {}, customs: CustomDrill[] = []): Drill[] {
+export function candidates(settings: DrillSettings & { bassTuning?: string; drumMic?: DrumMic }, items: Record<string, ItemState>, start: Partial<Record<FamilyId, number>> = {}, customs: CustomDrill[] = [], /** PM §15 class H: the level a family serves (offerLevel.hubLevel); default today's current level. */ pick?: (f: FamilyDef) => LevelDef): Drill[] {
   const out: Drill[] = [];
-  for (const f of activeFamilies(settings, items, start)) out.push(...levelDrills(currentLevel(f, items, settings.keyOrder, start[f.id]), settings.keyOrder));
+  const seen = new Set<string>();
+  for (const f of activeFamilies(settings, items, start)) for (const d of levelDrills(pick ? pick(f) : currentLevel(f, items, settings.keyOrder, start[f.id]), settings.keyOrder)) if (!seen.has(d.itemId)) (seen.add(d.itemId), out.push(d));
   // The player's own drills (drill creator), for this instrument and included in Today: their first 3 keys.
   const ci = settings.instrument ?? 'piano';
   if (ci !== 'drums') for (const c of customs) if (customIncluded(c, 'today', ci)) for (const k of customKeys(c, settings.keyOrder).slice(0, 3)) out.push(customToDrill(c, k));
@@ -263,8 +264,8 @@ export function candidates(settings: DrillSettings & { bassTuning?: string; drum
 }
 
 /** Today's technique items (spec AI §9) for the hub, the workout block and the path's drill steps. */
-export function todayDrills(settings: DrillSettings & { bassTuning?: string; drumMic?: DrumMic }, items: Record<string, ItemState>, start: Partial<Record<FamilyId, number>> = {}, customs: CustomDrill[] = [], n = 5, now: number | string = Date.now()): TodayItem[] {
-  return planWithFocus(items, candidates(settings, items, start, customs), n, now, settings.focusWeakKeys !== false);
+export function todayDrills(settings: DrillSettings & { bassTuning?: string; drumMic?: DrumMic }, items: Record<string, ItemState>, start: Partial<Record<FamilyId, number>> = {}, customs: CustomDrill[] = [], n = 5, now: number | string = Date.now(), pick?: (f: FamilyDef) => LevelDef): TodayItem[] {
+  return planWithFocus(items, candidates(settings, items, start, customs, pick), n, now, settings.focusWeakKeys !== false);
 }
 
 /** At most this share of a session's slots goes to weak / untried keys, so no key is starved (owner 2026-11-14). */
@@ -371,11 +372,13 @@ export function withBassTuning(drills: Drill[], tuning: string | undefined): Dri
  * A skill in one key (the key map's tap): the current level's drills in that key; when that level has no such key
  * (levels with listed keys), the nearest level below, then above, that has it. [] when no level of the family has it.
  */
-export function skillDrillsInKey(fam: FamilyDef, items: Record<string, ItemState>, order: DrillSettings['keyOrder'], key: number, start?: number): Drill[] {
+export function skillDrillsInKey(fam: FamilyDef, items: Record<string, ItemState>, order: DrillSettings['keyOrder'], key: number, start?: number, /** PM §15.4 drills.inKey: a level narrowed to its offered specs in this key (null = none); default all. */ allow?: (l: LevelDef) => LevelDef | null): Drill[] {
   const cur = currentLevel(fam, items, order, start);
   const at = fam.levels.indexOf(cur);
   const byDist = fam.levels.map((l, i) => ({ l, d: i <= at ? at - i : 100 + i - at })).sort((a, b) => a.d - b.d);
-  for (const { l } of byDist) {
+  for (const { l: l0 } of byDist) {
+    const l = allow ? allow(l0) : l0;
+    if (!l) continue;
     const ds = levelDrills(l, order).filter((d) => drillKeyOf(d) === key);
     if (ds.length) return ds;
   }
