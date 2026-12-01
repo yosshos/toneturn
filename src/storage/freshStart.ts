@@ -4,13 +4,11 @@
 // profile, audio / MIDI calibration and sound choices, recordings, own charts and drills. Results finished before the
 // cutoff are ignored when they come back from the cloud, and cloud settings from before the epoch only bring back
 // the kept keys — so an old device or an old cloud copy cannot restore the old progress.
-import { DEFAULT_SETTINGS, DEVICE_SETTINGS, emptyProgress, migrateSettings, practiceDays, PROGRESS_EPOCH, withoutDeviceSettings, type LessonResult, type Progress, type Settings } from './progress';
+import { DEFAULT_SETTINGS, DEVICE_SETTINGS, emptyProgress, migrateSettings, streakDays, PROGRESS_CUTOFF, PROGRESS_EPOCH, withoutDeviceSettings, type LessonResult, type Progress, type Settings } from './progress';
 
 export { PROGRESS_EPOCH };
-/** Results completed before this moment belong to the old path. */
-// round 2 (owner 2026-11-24): the daily session, menus and screens changed; testers start again as new players,
-// keeping their streak
-export const PROGRESS_CUTOFF = '2026-11-24T18:45:00Z';
+/** Results completed before this moment belong to the old path (defined in progress.ts, where the merge reads it). */
+export { PROGRESS_CUTOFF };
 const EPOCH_KEY = 'toneturn.epoch';
 
 /** Settings that survive a fresh start: the person, the device and their own material — never progress. */
@@ -62,7 +60,9 @@ interface FreshStore {
   loadSettings(): Promise<Settings>;
   saveSettings(s: Settings): Promise<void>;
   loadProgress(): Promise<Progress>;
-  saveProgress(p: Progress, replaceDrills?: boolean): Promise<void>;
+  /** TV §4.2 `replaceProgress`: inside the progress section, keep the rows at or after the cutoff with their XP, the
+   *  streak and its days; wipe the rest (drill items included). */
+  replaceProgress(keep: (p: Progress) => Progress, cutoff: string): Promise<unknown>;
 }
 
 function ls(): Storage | null {
@@ -76,7 +76,7 @@ function ls(): Storage | null {
 /** An empty progress that keeps the streak (owner 2026-11-24): the practice days and the streak count, nothing else. */
 export function keepStreak(old: Progress): Progress {
   const p = emptyProgress();
-  const days = [...practiceDays(old)].sort().slice(-800);
+  const days = [...streakDays(old)].sort().slice(-800);
   return { ...p, streak: old.streak ?? p.streak, stats: { ...(p.stats ?? { goodSessions: 0, xpByDay: {} }), days, goodSessions: 0, xpByDay: {} } };
 }
 
@@ -98,7 +98,7 @@ export async function freshStartIfNeeded(store: FreshStore): Promise<boolean> {
   const used = progress.history.length > 0 || Boolean(settings.firstUseAt) || Boolean(settings.intake) || Boolean(settings.activeCourse);
   if (used) {
     await store.saveSettings(migrateSettings({ ...DEFAULT_SETTINGS, ...keepOnly(settings), progressEpoch: PROGRESS_EPOCH }));
-    await store.saveProgress(keepStreak(progress), true);
+    await store.replaceProgress(keepStreak, PROGRESS_CUTOFF);
     for (const k of PROGRESS_KEYS) {
       try {
         l.removeItem(k);

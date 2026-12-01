@@ -60,7 +60,7 @@ describe('a fresh start keeps every device key', () => {
   });
   it('a used device keeps the MIDI sound choice, the question answered, drill calibration and per-device copies', async () => {
     const st = { settings: { ...here, locale: 'es', drillCal: { latencyMs: 12 }, perDevice: { midi: { 'Roland FP-30': { midiSound: false } } }, firstUseAt: '2026-11-01T00:00:00Z', progressEpoch: '2026-11-19' } as unknown as Settings, progress: emptyProgress() };
-    const store = { loadSettings: async () => st.settings, saveSettings: async (s: Settings) => void (st.settings = s), loadProgress: async () => st.progress, saveProgress: async () => {} };
+    const store = { loadSettings: async () => st.settings, saveSettings: async (s: Settings) => void (st.settings = s), loadProgress: async () => st.progress, replaceProgress: async () => {} };
     expect(await freshStartIfNeeded(store)).toBe(true);
     expect(st.settings.midiSound).toBe(false);
     expect(st.settings.midiSoundAsked).toBe(true);

@@ -8,6 +8,7 @@
 // content tables (taste lessons, ladders, personal goals). The runnable taste sessions are built in tasteLessons.ts.
 import { normCourse, type CourseId } from './courses';
 import { isXpOnly } from './xpOnly';
+import { TEST_LESSON_IDS } from './resultKind';
 import type { PathFacts, PathUnit, UnitStep } from './path';
 
 export type SelfReport = 'new' | 'bit' | 'well';
@@ -200,13 +201,15 @@ export function sessionsSince(history: HistoryLite[], c: CourseId, since: string
   if (!since) return 0;
   const t = new Date(since).getTime();
   const ids = new Set<string>();
-  for (const h of history) if (!isXpOnly(h.lessonId) && normCourse(h.course) === c && new Date(h.completedAt).getTime() > t + 1000) ids.add(h.sessionId ?? h.completedAt);
+  // a level test is never a session (A-PM-3 step 5)
+  for (const h of history) if (!isXpOnly(h.lessonId) && !TEST_LESSON_IDS.has(h.lessonId) && normCourse(h.course) === c && new Date(h.completedAt).getTime() > t + 1000) ids.add(h.sessionId ?? h.completedAt);
   return ids.size;
 }
 
 /** Was the course's own level test taken (ear / jazz / voice: the placement; instruments: the playing test)? */
-export function levelTested(c: CourseId, history: HistoryLite[], drillStartFamilies: string[] = []): boolean {
-  if (history.some((h) => normCourse(h.course) === c && (h.lessonId === 'placement' || h.lessonId === 'technique-test'))) return true;
+export function levelTested(c: CourseId, testsDone: Partial<Record<CourseId, true>> | undefined, drillStartFamilies: string[] = []): boolean {
+  // TV §4.2 step 5: `testsDone` is rebuilt by applyResult from parsed test ids and legacy rows; never the history
+  if (testsDone?.[c]) return true;
   const fam = DRILL_PREFIX[c];
   return !!fam && drillStartFamilies.some(fam);
 }

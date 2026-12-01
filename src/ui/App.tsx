@@ -116,6 +116,8 @@ import { freshStartIfNeeded, PROGRESS_EPOCH, remoteSettingsForEpoch } from '../s
 import { cloudConfigured, currentUser, signInWithGoogle, onAuthChange, pullSettings, pushSettings, syncProgress, uploadResults, type CloudUser } from '../cloud/cloud';
 import { onResultSaved, setResultAccount } from '../storage/resultsDirty';
 import { shortHash } from '../storage/sync';
+import { techSessionId } from '../engine/sessionIds';
+import { streakInputsOf } from '../engine/datedLog';
 import { drillSync } from '../cloud/drillSync';
 import { onDrillDirty } from '../storage/drillDirty';
 import { AccountCard, type SyncState } from './Account';
@@ -552,7 +554,8 @@ export function App() {
     setProgress(await store.recordCompletion({ ...makeLogResult(kind, minutes, xpToday, new Date(), id), ...(note ? { note } : {}) }));
     setLogOpen(false);
   };
-  const gems = useMemo(() => gemsOf(progress, settings?.purchases ?? [], new Date(), settings?.streakWeekly), [progress, settings?.purchases, settings?.streakWeekly]);
+  // TV §4.2: the streak judged by the dated target and week start (with no log: the live target on Monday weeks, as before)
+  const gems = useMemo(() => gemsOf(progress, settings?.purchases ?? [], new Date(), streakInputsOf(settings)), [progress, settings?.purchases, settings?.streakWeekly, settings?.streakWeeklyLog, settings?.weekStart, settings?.weekStartLog]);
   // AUDIT-5 #1: the practice clock (active, idle-trimmed time on practice screens), and #4: a day with 5 measured
   // minutes is a practice day even without a recorded take.
   useEffect(() => installPracticeClock(), []);
@@ -655,9 +658,8 @@ export function App() {
     try {
       const u = await currentUser().catch(() => null);
       const local = await store.loadProgress();
-      const merged = await syncProgress(local, u?.id ?? null);
-      await store.saveProgress(merged);
-      setProgress(merged);
+      // TV §4.2: the locked merge — a result recorded while the sync was in flight survives
+      setProgress(await store.mergeSynced(await syncProgress(local, u?.id ?? null)));
       // SPEC-CLIMB-SYNC §3: the drill items (tempi, stages, history) across devices
       const d = u ? await drillSyncNow(u.id, setProgress) : null;
       setSync(d && !d.ok ? 'error' : 'synced');
@@ -743,7 +745,7 @@ export function App() {
       busy = true;
       void store
         .loadProgress()
-        .then((p) => uploadResults(p, uid))
+        .then(async (p) => uploadResults(p, uid, undefined, undefined, (ok, refused) => void store.noteSettled(ok, refused), await store.refusedIds()))
         .then(() => setSync('synced'))
         .catch((e) => {
           console.warn('[toneturn] result upload failed', e);
@@ -1725,18 +1727,17 @@ export function App() {
     const extra = { bestLeague: settings.bestLeague, learned: learnedCount(settings) };
     const at = new Date().toISOString();
     if (!settings.awardsInit) {
-      const { awards, count } = firstLaunchAwards(progress, extra, at);
-      const next = { ...progress, awards };
-      void store.saveProgress(next).then(() => setProgress(next));
+      const { count } = firstLaunchAwards(progress, extra, at);
+      // TV §4.2: computed from the fresh stored progress inside the section, never from the screen's copy
+      void store.updateProgress((p) => ({ ...p, awards: firstLaunchAwards(p, extra, at).awards })).then(setProgress);
       updateSettings({ awardsInit: true });
       // AUDIT-GAMES §6: the shown language (a forced ?lang too), and "1 award", not "1 awards".
       if (count > 0 && !settings.cleanView) setAwardToast(firstAwardsLine(count, s.uiLang));
       return;
     }
-    const { awards, newly } = earnAwards(progress.awards, achievements(progress, extra), at);
+    const { newly } = earnAwards(progress.awards, achievements(progress, extra), at);
     if (!newly.length) return;
-    const next = { ...progress, awards };
-    void store.saveProgress(next).then(() => setProgress(next));
+    void store.updateProgress((p) => ({ ...p, awards: earnAwards(p.awards, achievements(p, extra), at).awards })).then(setProgress);
     if (!settings.cleanView) {
       const best = newly.sort((a, b) => b.tier - a.tier)[0];
       setAwardToast(`${awardName(best.id, s.uiLang)}${newly.length > 1 ? ` +${newly.length - 1}` : ''}`);
@@ -1864,9 +1865,15 @@ export function App() {
     if (!r) return;
     // SPEC-PRACTICE-SESSION §11.4: a rank promotion pays +100 (once per area and division) and counts in Momentum —
     // not on the first run of ranks (what was reached before is not news)
-    const promoted = progress.ranks ? r.rankChanges.filter((c) => c.kind === 'up') : [];
-    void store.saveProgress(r.next).then(async () => {
-      if (!promoted.length) return setProgress(r.next);
+    // TV §4.2: refreshed again from the fresh stored progress inside the section; the promotions come from that run
+    let fresh: typeof r | null = null;
+    void store.updateProgress((p) => {
+      fresh = refreshRanksBadges(p, new Date(), settings.uiLang === 'he' ? [5, 6] : undefined, { firstWins: firstWinCourses(settings.courseStart) }, rankHold(pathView));
+      return fresh ? fresh.next : p;
+    }).then(async (stored) => {
+      const fr = (fresh ?? null) as typeof r | null;
+      const promoted = stored.ranks && fr && progress.ranks ? fr.rankChanges.filter((c) => c.kind === 'up') : [];
+      if (!promoted.length) return setProgress(stored);
       const day = localDay(new Date());
       await store.patchRewards((q) => withWeekGains(q, day, { promotions: promoted.length }));
       const paid = await store.payBonuses(promoted.map((c) => promotionBonus(c.area, String(c.to), weekStart(day))), settings.activeCourse);
@@ -1924,10 +1931,7 @@ export function App() {
     updateSettings({ pathFacts: { ...facts, sealed: { ...(facts.sealed ?? {}), ...Object.fromEntries(newly.map((u) => [u.id, at])) } } });
     void store
       .recordCompletion({ lessonId: 'unit-mastered', lessonVersion: 1, sessionId: `unit-mastered-${shortHash(newly.map((u) => u.id).join('-'))}-${Date.now()}`, completedAt: at, firstTry: newly.length, total: newly.length, xp: UNIT_MASTERY_XP * newly.length, missed: [], items: [], ...(settings.activeCourse ? { course: settings.activeCourse } : {}) })
-      .then((p) => {
-        const np = { ...p, counts: bumpCount(p.counts, 'unitsMastered', newly.length) };
-        return store.saveProgress(np).then(() => setProgress(np));
-      });
+      .then(() => store.updateProgress((q) => ({ ...q, counts: bumpCount(q.counts, 'unitsMastered', newly.length) })).then(setProgress));
     setAwardToast(settings.uiLang === 'en' ? `Unit ${unitName(newly[0])} mastered · +${UNIT_MASTERY_XP * newly.length} XP` : `יחידה ${unitName(newly[0])} נשלטת · ‎+${UNIT_MASTERY_XP * newly.length} XP`);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mview, progressReady]);
@@ -2340,7 +2344,7 @@ export function App() {
     drillSessionXp.current = 0;
     drillSession.current = { takes: 0, clean: 0 };
     if (!t0) return null;
-    return store.recordCompletion({ lessonId, lessonVersion: 1, sessionId: `tech-${Date.now()}`, completedAt: new Date().toISOString(), firstTry: c0, total: t0, xp, xpCounted: true, missed: [], items: [], ...(settings?.activeCourse ? { course: settings.activeCourse } : {}) });
+    return store.recordCompletion({ lessonId, lessonVersion: 1, sessionId: techSessionId(settings?.activeCourse), completedAt: new Date().toISOString(), firstTry: c0, total: t0, xp, xpCounted: true, missed: [], items: [], ...(settings?.activeCourse ? { course: settings.activeCourse } : {}) });
   };
   /** A progression from Charts practiced as a drill (voicings / comping / stride). */
   const chartQueue = useRef<Drill[] | null>(null);
@@ -2637,8 +2641,8 @@ export function App() {
       // Path awards (spec AG §5): units finished, checkpoints at 3 stars — after the part's result is saved.
       const award = (p: Progress): Progress => (stars > 0 ? { ...p, counts: stars === 3 ? bumpCount(bumpCount(p.counts, 'units', 1), 'checkpoints3', 1) : bumpCount(p.counts, 'units', 1) } : p);
       const done = techResult('checkpoint-tech', takes, clean);
-      if (done) void done.then((p) => (stars > 0 ? store.saveProgress(award(p)).then(() => setProgress(award(p))) : setProgress(p)));
-      else if (stars > 0) void store.saveProgress(award(progress)).then(() => setProgress(award(progress)));
+      if (done) void done.then((p) => (stars > 0 ? store.updateProgress(award).then(setProgress) : setProgress(p)));
+      else if (stars > 0) void store.updateProgress(award).then(setProgress);
       return go('path');
     }
     if (from === 'workout') {
@@ -2964,8 +2968,7 @@ export function App() {
       const passed = testOutPassed(ps.testOut, (r.items ?? []).map((it) => ({ id: it.id, correct: it.correct })));
       if (passed.length) {
         updateSettings({ pathFacts: { ...(settings.pathFacts ?? {}), tests: { ...(settings.pathFacts?.tests ?? {}), ...Object.fromEntries(passed.map((id) => [id, at])) } } });
-        const np = { ...p, counts: bumpCount(p.counts, 'stepsByTest', passed.length) };
-        void store.saveProgress(np).then(() => setProgress(np));
+        void store.updateProgress((q) => ({ ...q, counts: bumpCount(q.counts, 'stepsByTest', passed.length) })).then(setProgress);
       }
       return;
     }
@@ -2985,10 +2988,13 @@ export function App() {
     updateSettings({ pathFacts: recordStep(settings.pathFacts ?? {}, ps.id, stars, at) });
     if (ps.kind === 'check' && stars > 0) {
       // Path awards (spec AG §5): units finished, checkpoints at 3 stars.
-      let c = bumpCount(p.counts, 'units', 1);
-      if (stars === 3) c = bumpCount(c, 'checkpoints3', 1);
-      const np = { ...p, counts: c };
-      void store.saveProgress(np).then(() => setProgress(np));
+      void store
+        .updateProgress((q) => {
+          let c = bumpCount(q.counts, 'units', 1);
+          if (stars === 3) c = bumpCount(c, 'checkpoints3', 1);
+          return { ...q, counts: c };
+        })
+        .then(setProgress);
     }
   };
 
@@ -4010,7 +4016,7 @@ export function App() {
   // SPEC-COURSE-START: the level-test offer (after the first session for "well", after session 3 for the rest) and the
   // first-week card (sessions 2–3 weave in the path's probe steps).
   const csSessions = sessionsSince(progress.history, activeC, cStart?.tasteDoneAt);
-  const csOffer = offerDue(cStart, csSessions, levelTested(activeC, progress.history, Object.keys(s.drillStart ?? {})), localDay(new Date()));
+  const csOffer = offerDue(cStart, csSessions, levelTested(activeC, progress.testsDone, Object.keys(s.drillStart ?? {})), localDay(new Date()));
   const csDay = firstWeekDay(cStart, csSessions);
   const csReal = realMusicCard(cStart, csSessions, localDay(new Date()));
   const recapNext: { label?: string; open: (() => void) | null; secondary?: { label: string; open: () => void } } = slot?.key.startsWith('taste:')
@@ -5006,7 +5012,8 @@ export function App() {
                 onTake={(st, evs, xp, m) => take(st, evs, xp, m)}
                 onUsed={(evs, xp) => {
                   drillSessionXp.current += xp;
-                  void store.recordRatingEvents(evs).then(setProgress);
+                  // TV §4.2.1: the device XP and openTakeXp rise with the tally, so the session row's subtraction matches
+                  void store.recordTakeXp(xp).then(() => store.recordRatingEvents(evs)).then(setProgress);
                 }}
                 startReview={lickReview.current}
                 vocab={vocabCtx()}

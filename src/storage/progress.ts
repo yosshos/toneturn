@@ -21,11 +21,15 @@ import { outcomeOf, type InputMode, type SessionState } from '../engine/session'
 import { ratingScore } from '../engine/scoring';
 import { questionSkill, questionTag, type Answer } from '../engine/lesson';
 import { questionTags, type Tag } from '../engine/taxonomy';
+import { mergeAwards } from '../engine/achievements';
+import { mergeRanks } from '../engine/ranks';
+import { mergeBadgeLog } from '../engine/badges';
+import { mergeSessions, mergeSessionTotals } from '../engine/practiceSession';
 
 /** Items carry their tag vector (spec AD) so ratings and sub-skills can credit every skill they train. */
 export const compactTags = (tags: Tag[]): Tag[] | undefined => (tags.length ? tags : undefined);
 import { ratingGain, SKILLS, type RatingEvent, type Ratings } from '../engine/rating';
-import { bumpCount, foldFromMemo, statsAfterEvents, statsAfterResult, trimIntoBase } from '../engine/stats';
+import { bumpCount, foldFromMemo, mergeBase, mergeCounts, mergePeaks, mergeRecords, mergeStatsDays, mergeStatsHours, statsAfterEvents, statsAfterResult, trimIntoBase } from '../engine/stats';
 import { gameEvents } from '../engine/gameRating';
 import { afterRun, clearsRun, gameXp, gameXpLeft, isTier, TIERS, tierDifficulty, tierKey, tierSpec, type DailyBand, type DynName, type GameTiers } from '../engine/gameTiers';
 import { medalFor, weekId, type Medal } from '../engine/adaptive';
@@ -38,6 +42,8 @@ import { firstRecordOfDay, fourWeeksBonus, mergePaid, momentum, payBonuses, week
 import type { TakeCounts } from '../engine/stretch';
 import { addDay, msByDay, weekStart, type PracticeLedger } from '../engine/practiceTime';
 import { itemStatus, STATUS_ORDER } from '../engine/drills/itemStatus';
+import { resultKind } from '../engine/resultKind';
+import { normCourse, testOf } from '../engine/sessionIds';
 
 /** SPEC-PRACTICE-SESSION §11.4: the lesson id Momentum's XP bonuses ride on (XP for the league, never a practice day). */
 export const BONUS_RESULT_ID = 'momentum-bonus';
@@ -45,10 +51,8 @@ export const BONUS_RESULT_ID = 'momentum-bonus';
  *  "good session". */
 const xpOnly = isXpOnly;
 
-/** AUDIT-5 #4: from this day on, only measured practice makes a streak day — minutes logged away from the app (the
- * practice log, the workout's off-app block) still count as practice time, but no longer as a streak day. Days before
- * it keep the rule they were earned under. */
-export const MEASURED_STREAK_FROM = '2026-11-15';
+// AUDIT-5 #4's MEASURED_STREAK_FROM gate (2026-11-15) is dropped (SPEC-TEACHER-VIEW §4.2): it predates PROGRESS_CUTOFF
+// (2026-11-24), so it is moot. The streak's row rule is `countsForStreak` below.
 /** Practice bookkeeping must never stop a result from being saved. */
 const safe = <T,>(f: () => T, fallback: T): T => {
   try {
@@ -167,7 +171,32 @@ export interface Progress {
   raiseAskedOn?: string;
   /** §5: the session whose end screen is showing, and the totals before it (its milestones compare against them). */
   sessionEnd?: { id: string; before?: import('../engine/practiceSession').SessionTotals };
+  // ---- SPEC-TEACHER-VIEW §4.2 (phase 0) ----
+  /** Take XP already added to `xp` on this device whose session row is not written yet (3c): `recordDrillNow` adds each
+   *  take's XP, any `xpCounted` row subtracts its own. Device-local; `mergeSynced` adds it back after a rebuild. */
+  openTakeXp?: number;
+  /** Courses with a complete level test (A-PM-3 step 5): rebuilt by `applyResult` from parsed test ids and legacy rows. */
+  testsDone?: Partial<Record<import('../engine/courses').CourseId, true>>;
+  /** A-LT-TV-2: the latest complete level test per course (ISO), rebuilt. */
+  testsAt?: Partial<Record<import('../engine/courses').CourseId, string>>;
+  /** A-LT-TV-2: the latest `test-xp` reward per course (ISO), rebuilt. */
+  lastTestXpAt?: Partial<Record<import('../engine/courses').CourseId, string>>;
 }
+
+/**
+ * SPEC-TEACHER-VIEW §4.2 3d: the class of every `Progress` field in `mergeSynced` — `replace` (a true device-local copy,
+ * taken from the fresh re-read), `merge` (merged with the functions `rebuildProgress` uses), `rebuilt` (taken from the
+ * rows). Type-level exhaustive: a new field cannot be left out (`tv-progress-field-map`). There is no `never` class.
+ */
+export const PROGRESS_FIELD_CLASS: Record<keyof Progress, 'replace' | 'merge' | 'rebuilt'> = {
+  version: 'rebuilt', xp: 'rebuilt', applied: 'rebuilt', lessons: 'rebuilt', history: 'rebuilt', streak: 'rebuilt', review: 'rebuilt',
+  placementUnlocks: 'rebuilt', testsDone: 'rebuilt', testsAt: 'rebuilt', lastTestXpAt: 'rebuilt',
+  games: 'replace', daily: 'replace', ghosts: 'replace', tfBest: 'replace', bests: 'replace', vocal: 'replace', lastTierClear: 'replace',
+  pitchMemory: 'replace', gameKeys: 'replace', gameTiers: 'replace', gameXpDays: 'replace', tierRuns: 'replace', granted: 'replace', openTakeXp: 'replace',
+  ratingEvents: 'merge', drillItems: 'merge', snapshots: 'merge', puzzles: 'merge', stats: 'merge', statsDays: 'merge', statsHours: 'merge', peaks: 'merge',
+  counts: 'merge', records: 'merge', awards: 'merge', ranks: 'merge', badges: 'merge', ratingBase: 'merge', sessions: 'merge', sessionTotals: 'merge',
+  paidBonuses: 'merge', takeCounts: 'merge', weekGains: 'merge', momentumWeeks: 'merge', raiseAskedOn: 'merge', sessionEnd: 'merge',
+};
 
 export interface VocalTake {
   at: string;
@@ -535,6 +564,15 @@ export interface Settings {
   vibratoStyle?: VibratoStyle;
   /** AUDIT-5 #4: weekly-target streak — practice days a week (3–6); absent / 0 = every day. */
   streakWeekly?: number;
+  /** TV §4.2: the dated weekly target (engine/datedLog.ts; appended only on an explicit pace or target change, synced,
+   *  unioned by `from`). Absent: the live `streakWeekly` for every day. */
+  streakWeeklyLog?: import('../engine/datedLog').WeeklyEntry[];
+  /** TV §4.2 / DA v12: the dated daily minutes per course (P04). */
+  dailyMinutesLog?: import('../engine/datedLog').MinutesEntry[];
+  /** TV §4.2 / DA §11.2: the week start, an integer 0..6 (0 = Sunday); absent = Monday (HEAD's week). */
+  weekStart?: number;
+  /** The dated week start (stub weeks on a change). */
+  weekStartLog?: import('../engine/datedLog').WeekStartEntry[];
   /** The fresh-start epoch these settings belong to (storage/freshStart.ts). */
   progressEpoch?: string;
   /** Per connected device (owner 2026-11-24, storage/deviceProfiles.ts): each MIDI input's sound choice, latency and
@@ -870,29 +908,60 @@ export function resultFromSession(s: SessionState, sessionId: string, now: Date)
   return result;
 }
 
-/** Pure, idempotent application of a completed lesson. */
+/** SPEC-TEACHER-VIEW §4.2 step 0b / §4.2.1: the level-test facts a row sets (complete `test` rows; `test-xp` rewards).
+ *  Legacy unparsed rows count as complete: `placement` always for Ear, `technique-test` by the row's local course. */
+function testFields(p: Progress, r: LessonResult, kind: ReturnType<typeof resultKind>): Pick<Progress, 'testsDone' | 'testsAt' | 'lastTestXpAt'> {
+  if (r.lessonId === 'test-xp') {
+    const c = normCourse(/^testxp-([a-z]+)-/.exec(r.sessionId)?.[1] ?? r.course);
+    if (!c) return {};
+    const prev = p.lastTestXpAt?.[c];
+    return { lastTestXpAt: { ...(p.lastTestXpAt ?? {}), [c]: prev && prev > r.completedAt ? prev : r.completedAt } };
+  }
+  if (kind !== 'test') return {};
+  const t = testOf(r.sessionId);
+  const course = t ? t.course : r.lessonId === 'placement' ? 'ear' : normCourse(r.course);
+  if (!course || (t && !t.complete)) return {};
+  const prev = p.testsAt?.[course];
+  return { testsDone: { ...(p.testsDone ?? {}), [course]: true }, testsAt: { ...(p.testsAt ?? {}), [course]: prev && prev > r.completedAt ? prev : r.completedAt } };
+}
+
+/**
+ * Pure, idempotent application of a completed result. It only appends to `history`: the keep-until-confirmed trim runs
+ * in the store's sections (`trimHistory`), so `rebuildProgress` stays pure (SPEC-TEACHER-VIEW §4.2). A `test` row (A-PM-3
+ * step 0b) keeps the row, the lesson entry, `applied`, placement's set events and unlocks and the level-test facts, and
+ * skips stats, session stats, XP, the streak, the review queue and the snapshot; its events carry `test: true`.
+ */
 export function applyResult(p: Progress, r: LessonResult, now: Date): Progress {
   const eventId = `complete:${r.sessionId}`;
   if (p.applied.includes(eventId)) return p;
+  const kind = resultKind(r.sessionId, r.lessonId);
+  const isTest = kind === 'test';
   const prev = p.lessons[r.lessonId];
   const at = r.completedAt;
   const setAt = new Date(new Date(at).getTime() + 1).toISOString();
-  const newEvents: RatingEvent[] = (r.items ?? []).map((it) => (it.set !== undefined ? { id: it.id, skill: it.skill, difficulty: it.difficulty, correct: it.correct, set: it.set, ...(it.setN !== undefined ? { setN: it.setN } : {}), ...(it.fast ? { fast: it.fast } : {}), ...(it.tags ? { tags: it.tags } : {}), at: setAt } : { id: it.id, skill: it.skill, difficulty: it.difficulty, correct: it.correct, score: it.score, ...(it.tags ? { tags: it.tags } : {}), at }));
+  const tf = isTest ? { test: true as const } : {};
+  const newEvents: RatingEvent[] = (r.items ?? []).map((it) => (it.set !== undefined ? { id: it.id, skill: it.skill, difficulty: it.difficulty, correct: it.correct, set: it.set, ...(it.setN !== undefined ? { setN: it.setN } : {}), ...(it.fast ? { fast: it.fast } : {}), ...(it.tags ? { tags: it.tags } : {}), ...tf, at: setAt } : { id: it.id, skill: it.skill, difficulty: it.difficulty, correct: it.correct, score: it.score, ...(it.tags ? { tags: it.tags } : {}), ...tf, at }));
   const cleared = new Set((r.items ?? []).filter((it) => it.correct).map((it) => it.tag));
   const puzzles = { ...(p.puzzles ?? {}) };
   // Only the first scored try at a week's puzzle counts; later plays are practice.
   if (r.puzzle && !puzzles[r.puzzle.week]) puzzles[r.puzzle.week] = { band: r.puzzle.band, medal: r.puzzle.medal, completedAt: at };
   const withEv: Progress = { ...p, ...withEvents(p, newEvents), puzzles };
   // Practice log (SPEC-0.48 §P1): its minutes are its duration — also after a cloud rebuild, which has no duration column.
-  const rd = isLog(r.lessonId) ? { ...r, durationMs: logMinutes(r) * 60000 } : r;
-  const st = statsAfterResult(p, rd, ratingsOf(withEv));
+  // The piece coach (`piece-*` `log:piece`) keeps its measured duration (TV §8, round 9 minor 2).
+  const rd = isLog(r.lessonId) && !r.sessionId.startsWith('piece-') ? { ...r, durationMs: logMinutes(r) * 60000 } : r;
+  const st = isTest ? {} : statsAfterResult(p, rd, ratingsOf(withEv));
   const withEvents2: Progress = { ...withEv, ...st };
   const unlocks = r.lessonId === 'placement' ? [...new Set([...(p.placementUnlocks ?? []), ...placementUnlocks(ratingsOf(withEvents2))])] : p.placementUnlocks;
+  // 3c: an xpCounted row's own XP leaves the open take XP (its takes added it), in the same section
+  const open = r.xpCounted && p.openTakeXp ? { openTakeXp: Math.max(0, p.openTakeXp - Math.max(0, r.xp)) } : {};
+  const kept = isTest ? {} : { streak: bumpStreak(p.streak, now), stats: addSessionStats(p.stats, r) };
   return {
     ...withEvents2,
     ...(unlocks ? { placementUnlocks: unlocks } : {}),
-    snapshots: snapshot(withEvents2, now),
-    xp: p.xp + (r.xpCounted ? 0 : r.xp),
+    ...(isTest ? {} : { snapshots: snapshot(withEvents2, now) }),
+    xp: p.xp + (r.xpCounted || isTest ? 0 : r.xp),
+    ...open,
+    ...testFields(p, r, kind),
     applied: [...p.applied, eventId].slice(-500),
     lessons: {
       ...p.lessons,
@@ -902,16 +971,17 @@ export function applyResult(p: Progress, r: LessonResult, now: Date): Progress {
         lastAt: r.completedAt,
       },
     },
-    history: [...p.history, r].slice(-100),
-    streak: bumpStreak(p.streak, now),
-    stats: addSessionStats(p.stats, r),
-    // Spaced repetition: right first try → next box; a miss → box 0, due now.
-    review: scheduleReview(
-      p.review,
-      cleared,
-      r.missed.map((m) => ({ lessonId: r.lessonId, questionId: m.questionId, key: m.key, answer: m.answer, addedAt: r.completedAt })),
-      r.completedAt,
-    ),
+    history: [...p.history, r],
+    ...kept,
+    // Spaced repetition: right first try → next box; a miss → box 0, due now. (Never for a level test.)
+    review: isTest
+      ? p.review
+      : scheduleReview(
+          p.review,
+          cleared,
+          r.missed.map((m) => ({ lessonId: r.lessonId, questionId: m.questionId, key: m.key, answer: m.answer, addedAt: r.completedAt })),
+          r.completedAt,
+        ),
   };
 }
 
@@ -963,25 +1033,196 @@ function staleWrite(stored: import('../engine/drills/types').ItemState | undefin
   return stored.rev ? { ...m, rev: stored.rev } : m;
 }
 
+// ======================================================================= the keep-until-confirmed trim (TV §4.2)
+
+/** The newest rows kept whatever their state, and the cap on rows the server has not confirmed (100 + 500). */
+export const HISTORY_KEEP = 100;
+export const UNCONFIRMED_MAX = 500;
+
+/**
+ * SPEC-TEACHER-VIEW §4.2: keeps the newest 100 rows, and never drops a row the server has not confirmed (nor refused) —
+ * a signed-out or offline device keeps every row's XP and aggregates through sign-in. At most 500 unconfirmed rows stay
+ * (the oldest beyond go, an accepted loss). A refused row is settled and leaves at the normal trim. Pure.
+ */
+export function trimHistory(p: Progress, confirmed: ReadonlySet<string>, refused: ReadonlySet<string>): Progress {
+  const h = p.history;
+  if (h.length <= HISTORY_KEEP) return p;
+  const cut = h.length - HISTORY_KEEP;
+  const open = (r: LessonResult) => !confirmed.has(r.sessionId) && !refused.has(r.sessionId);
+  const newest = h.slice(cut);
+  const room = Math.max(0, UNCONFIRMED_MAX - newest.filter(open).length);
+  let older = h.slice(0, cut).filter(open);
+  if (older.length > room) older = older.slice(older.length - room);
+  if (older.length === cut) return p;
+  return { ...p, history: [...older, ...newest] };
+}
+
+/**
+ * SPEC-TEACHER-VIEW §4.2 `mergeSynced`, the pure part: `merged` (the sync's rebuild over `rows`, the server ∪ local row
+ * set) folded with a fresh re-read of this device's progress, so nothing written while the sync was in flight is lost
+ * and a repeated sync changes nothing. Steps: 1 extra rows (xpCounted false), 2 events by id, 3a replaced, 3b merged,
+ * 3c XP with no row (`openTakeXp` + `granted`), 3d rebuilt (taken from `merged`). The caller trims.
+ */
+export function mergeSyncedPure(reRead: Progress, out: { rows: readonly LessonResult[]; merged: Progress }): Progress {
+  // 1. rows this device wrote during the sync
+  const have = new Set(out.rows.map((r) => r.sessionId));
+  let m = out.merged;
+  for (const r of reRead.history) if (r.completedAt >= PROGRESS_CUTOFF && !have.has(r.sessionId)) m = applyResult(m, r.xpCounted ? { ...r, xpCounted: false } : r, new Date(r.completedAt));
+  // 2. rating events: merged's, plus the re-read's absent ids (never appended wholesale)
+  const ids = new Set((m.ratingEvents ?? []).map((e) => e.id));
+  const ratingEvents = [...(m.ratingEvents ?? []), ...(reRead.ratingEvents ?? []).filter((e) => !ids.has(e.id))];
+  // 3b. merged with the functions rebuildProgress uses
+  const days = [...new Set([...(m.stats?.days ?? []), ...(reRead.stats?.days ?? [])])].sort().slice(-800);
+  const xpByDay: Record<string, number> = { ...(m.stats?.xpByDay ?? {}) };
+  for (const [d, x] of Object.entries(reRead.stats?.xpByDay ?? {})) xpByDay[d] = Math.max(xpByDay[d] ?? 0, x);
+  const stats = m.stats || reRead.stats ? { days, xpByDay, goodSessions: Math.max(m.stats?.goodSessions ?? 0, reRead.stats?.goodSessions ?? 0) } : undefined;
+  const snapshots = (reRead.snapshots?.length ?? 0) > (m.snapshots?.length ?? 0) ? reRead.snapshots : m.snapshots;
+  const next: Progress = {
+    ...m,
+    ratingEvents,
+    // 3a. true device-local copies
+    games: reRead.games, daily: reRead.daily, ghosts: reRead.ghosts, tfBest: reRead.tfBest, bests: reRead.bests, vocal: reRead.vocal,
+    lastTierClear: reRead.lastTierClear, pitchMemory: reRead.pitchMemory, gameKeys: reRead.gameKeys, gameTiers: reRead.gameTiers,
+    gameXpDays: reRead.gameXpDays, tierRuns: reRead.tierRuns, granted: reRead.granted, openTakeXp: reRead.openTakeXp,
+    // 3b.
+    statsDays: mergeStatsDays(reRead.statsDays, m.statsDays),
+    statsHours: mergeStatsHours(reRead.statsHours, m.statsHours),
+    peaks: mergePeaks(reRead.peaks, m.peaks),
+    counts: mergeCounts(reRead.counts, m.counts),
+    records: mergeRecords(reRead.records, m.records),
+    awards: mergeAwards(reRead.awards, m.awards),
+    ranks: mergeRanks(reRead.ranks, m.ranks),
+    badges: mergeBadgeLog(reRead.badges, m.badges),
+    ratingBase: mergeBase(reRead.ratingBase, m.ratingBase),
+    sessions: mergeSessions(reRead.sessions, m.sessions),
+    sessionTotals: mergeSessionTotals(reRead.sessionTotals, m.sessionTotals),
+    ...mergeRewards(reRead, m),
+    puzzles: { ...(reRead.puzzles ?? {}), ...(m.puzzles ?? {}) },
+    ...(snapshots ? { snapshots } : {}),
+    ...(stats ? { stats } : {}),
+    // 4. the drill items: the re-read holds every take and merge made since the sync read them (drillMerge runs in drillSync)
+    drillItems: reRead.drillItems,
+    // 3c. XP with no row
+    xp: m.xp + Math.max(0, reRead.openTakeXp ?? 0) + Object.values(reRead.granted ?? {}).reduce((a, x) => a + (x > 0 ? x : 0), 0),
+  };
+  for (const k of Object.keys(next) as (keyof Progress)[]) if (next[k] === undefined) delete next[k];
+  return next;
+}
+
+/** Results completed before this moment belong to the old path (storage/freshStart.ts re-exports it). */
+// round 2 (owner 2026-11-24): the daily session, menus and screens changed; testers start again as new players,
+// keeping their streak
+export const PROGRESS_CUTOFF = '2026-11-24T18:45:00Z';
+
+/** Device-local KV keys of the server's confirmations (TV §4.2; never in the progress object, never synced). */
+const CONFIRMED_KEY = 'results.confirmedIds';
+const REFUSED_KEY = 'results.refusedIds';
+
 export class ProgressStore {
   constructor(private kv: KV) {}
 
-  /** SPEC-CLIMB-SYNC §3.2: drill writes (takes, item saves, merges from another device) run one at a time. */
+  /** SPEC-CLIMB-SYNC §3.2 / TV §4.2: every progress write runs one at a time, in one FIFO chain. `updateProgress` asks
+   *  for the lock with no await before it, so writes run first come, first served. */
   private drillChain: Promise<unknown> = Promise.resolve();
-  /** Every progress write outside the drill methods: in turn with them, the drill items as stored right now (those
-   *  methods never change drill items, so a stale copy of them can't undo a take or a merge from another device).
-   *  The caller's object takes those drill items too (review 3): whatever it returns or shows next is what was written. */
-  private putProgress(p: Progress): Promise<void> {
-    return this.drillLock(async () => {
-      const cur = await this.kv.get<Progress>('progress');
-      if (cur) p.drillItems = cur.drillItems;
-      await this.kv.set('progress', p);
-    });
-  }
   private drillLock<T>(f: () => Promise<T>): Promise<T> {
     const run = this.drillChain.then(f, f);
     this.drillChain = run.catch(() => undefined);
     return run;
+  }
+
+  /** The server's confirmed and refused session ids (device-local; loaded once). */
+  private settled: { confirmed: Set<string>; refused: Set<string> } | null = null;
+  private async settledIds(): Promise<{ confirmed: Set<string>; refused: Set<string> }> {
+    if (!this.settled) {
+      const [c, r] = await Promise.all([this.kv.get<string[]>(CONFIRMED_KEY), this.kv.get<string[]>(REFUSED_KEY)]);
+      this.settled = { confirmed: new Set(Array.isArray(c) ? c : []), refused: new Set(Array.isArray(r) ? r : []) };
+    }
+    return this.settled;
+  }
+  /** Record server confirmations (an accepted upload, or ids seen in a download) and constraint refusals. Pruned to the
+   *  ids still in `history`, so both sets stay as small as the history. */
+  async noteSettled(confirmed: readonly string[], refused: readonly string[] = []): Promise<void> {
+    if (!confirmed.length && !refused.length) return;
+    await this.drillLock(async () => {
+      const s = await this.settledIds();
+      for (const id of confirmed) {
+        s.confirmed.add(id);
+        s.refused.delete(id);
+      }
+      for (const id of refused) if (!s.confirmed.has(id)) s.refused.add(id);
+      const p = await this.loadProgress();
+      await this.persistSettled(p);
+    });
+  }
+  private async persistSettled(p: Progress): Promise<void> {
+    const s = await this.settledIds();
+    const inHistory = new Set(p.history.map((r) => r.sessionId));
+    for (const id of [...s.confirmed]) if (!inHistory.has(id)) s.confirmed.delete(id);
+    for (const id of [...s.refused]) if (!inHistory.has(id)) s.refused.delete(id);
+    await Promise.all([this.kv.set(CONFIRMED_KEY, [...s.confirmed]), this.kv.set(REFUSED_KEY, [...s.refused])]);
+  }
+  /** Session ids the server has refused (a constraint violation): the upload-only path skips them; runSync retries. */
+  async refusedIds(): Promise<ReadonlySet<string>> {
+    return (await this.settledIds()).refused;
+  }
+  private async trimmed(p: Progress): Promise<Progress> {
+    if (p.history.length <= HISTORY_KEEP) return p;
+    const s = await this.settledIds();
+    return trimHistory(p, s.confirmed, s.refused);
+  }
+
+  /**
+   * SPEC-TEACHER-VIEW §4.2: the one update function for every progress writer — read → `f` → trim → write inside the
+   * lock, so two overlapping writers never lose each other's change. A listener fired inside `f` that calls
+   * `updateProgress` again queues behind this section, and its read sees this write.
+   */
+  updateProgress(f: (p: Progress) => Progress | Promise<Progress>): Promise<Progress> {
+    return this.drillLock(async () => {
+      const p = await this.loadProgress();
+      const n0 = await f(p);
+      if (n0 === p) return p;
+      const next = await this.trimmed(n0);
+      await this.kv.set('progress', next);
+      return next;
+    });
+  }
+
+  /**
+   * SPEC-TEACHER-VIEW §4.2 `mergeSynced({ rows, merged })`: `runSync`'s locked merge. `serverIds` (the downloaded ids
+   * plus the ids accepted in this call) seed the confirmations before the trim; `refused` marks constraint refusals.
+   */
+  async mergeSynced(out: { rows: readonly LessonResult[]; merged: Progress; serverIds?: readonly string[]; refused?: readonly string[] }): Promise<Progress> {
+    return this.drillLock(async () => {
+      const reRead = await this.loadProgress();
+      const s = await this.settledIds();
+      for (const id of out.serverIds ?? []) {
+        s.confirmed.add(id);
+        s.refused.delete(id);
+      }
+      for (const id of out.refused ?? []) if (!s.confirmed.has(id)) s.refused.add(id);
+      const next = trimHistory(mergeSyncedPure(reRead, out), s.confirmed, s.refused);
+      await this.kv.set('progress', next);
+      await this.persistSettled(next);
+      return next;
+    });
+  }
+
+  /**
+   * SPEC-TEACHER-VIEW §4.2 `replaceProgress()`: the fresh start only. Every row at or after the cutoff is kept with its
+   * XP; every older row, the drill items and everything else go; the streak and its days are kept (keepStreak).
+   */
+  async replaceProgress(keep: (p: Progress) => Progress, cutoff: string): Promise<Progress> {
+    return this.drillLock(async () => {
+      const reRead = await this.loadProgress();
+      const kept = keep(reRead);
+      const rows = reRead.history.filter((r) => r.completedAt >= cutoff);
+      const rebuilt = rows.reduce((p, r) => applyResult(p, r.xpCounted ? { ...r, xpCounted: false } : r, new Date(r.completedAt)), emptyProgress());
+      const rowDays = rows.filter(countsForStreak).map((r) => localDay(new Date(r.completedAt)));
+      const days = [...new Set([...(kept.stats?.days ?? []), ...rowDays])].sort().slice(-800);
+      const next: Progress = { ...rebuilt, drillItems: {}, streak: kept.streak, stats: { days, goodSessions: rebuilt.stats?.goodSessions ?? 0, xpByDay: rebuilt.stats?.xpByDay ?? {} } };
+      await this.kv.set('progress', next);
+      return next;
+    });
   }
 
   async loadProgress(): Promise<Progress> {
@@ -1008,37 +1249,41 @@ export class ProgressStore {
     now = new Date(),
     tier?: DynName,
   ): Promise<Progress> {
-    const p = await this.loadProgress();
-    const at = now.toISOString();
-    const events: RatingEvent[] = [];
-    log.forEach((x, i) => {
-      // Memory: melodic → 'sequences'; rhythmic → 'rhythm' (judged with a lenient timing window).
-      // A tiered run (GAMES_TIERS_PLAN): the tier's band, rising with the chain length inside it.
-      events.push({
-        id: `g:${kind}:${seed}:${i}`,
-        skill: kind === 'melody' ? 'sequences' : 'rhythm',
-        difficulty: tier ? tierDifficulty(tier, Math.max(0, x.length - 3), 6) : 760 + 70 * x.length,
-        correct: kind === 'rhythm' && x.memoryPass !== undefined ? x.memoryPass : x.pass,
-        at,
+    const course = tier ? await this.course() : undefined;
+    let wrote = false;
+    const next = await this.updateProgress((p) => {
+      const at = now.toISOString();
+      const events: RatingEvent[] = [];
+      log.forEach((x, i) => {
+        // Memory: melodic → 'sequences'; rhythmic → 'rhythm' (judged with a lenient timing window).
+        // A tiered run (GAMES_TIERS_PLAN): the tier's band, rising with the chain length inside it.
+        events.push({
+          id: `g:${kind}:${seed}:${i}`,
+          skill: kind === 'melody' ? 'sequences' : 'rhythm',
+          difficulty: tier ? tierDifficulty(tier, Math.max(0, x.length - 3), 6) : 760 + 70 * x.length,
+          correct: kind === 'rhythm' && x.memoryPass !== undefined ? x.memoryPass : x.pass,
+          at,
+        });
+        // Precision: only on rhythm rounds whose pattern was remembered, graded 0..1.
+        if (kind === 'rhythm' && x.precision !== undefined && x.precision !== null) {
+          events.push({ id: `g:timing:${seed}:${i}`, skill: 'timing', difficulty: x.timingDifficulty ?? 1000, correct: x.precision >= 0.5, score: x.precision, at });
+        }
       });
-      // Precision: only on rhythm rounds whose pattern was remembered, graded 0..1.
-      if (kind === 'rhythm' && x.precision !== undefined && x.precision !== null) {
-        events.push({ id: `g:timing:${seed}:${i}`, skill: 'timing', difficulty: x.timingDifficulty ?? 1000, correct: x.precision >= 0.5, score: x.precision, at });
+      const have = new Set((p.ratingEvents ?? []).map((e) => e.id));
+      const fresh = events.filter((e) => !have.has(e.id));
+      if (!fresh.length) return p;
+      const next0: Progress = { ...p, ...withEvents(p, fresh) };
+      let n: Progress = { ...next0, ...statsAfterEvents(p, fresh, ratingsOf(next0)) };
+      n.snapshots = snapshot(n, now);
+      if (tier) {
+        // The chain the player reached (the longest round remembered) is the tier rule's measure.
+        const best = log.reduce((a, x) => ((kind === 'rhythm' && x.memoryPass !== undefined ? x.memoryPass : x.pass) ? Math.max(a, x.length) : a), 0);
+        n = applyGameRun(n, { game: kind, tier, score: best, detail: { best, rounds: log.length }, runId: `${kind}-${seed}`, course }, now).progress;
       }
+      wrote = true;
+      return n;
     });
-    const have = new Set((p.ratingEvents ?? []).map((e) => e.id));
-    const fresh = events.filter((e) => !have.has(e.id));
-    if (!fresh.length) return p;
-    const next0: Progress = { ...p, ...withEvents(p, fresh) };
-    let next: Progress = { ...next0, ...statsAfterEvents(p, fresh, ratingsOf(next0)) };
-    next.snapshots = snapshot(next, now);
-    if (tier) {
-      // The chain the player reached (the longest round remembered) is the tier rule's measure.
-      const best = log.reduce((a, x) => ((kind === 'rhythm' && x.memoryPass !== undefined ? x.memoryPass : x.pass) ? Math.max(a, x.length) : a), 0);
-      next = applyGameRun(next, { game: kind, tier, score: best, detail: { best, rounds: log.length }, runId: `${kind}-${seed}`, course: await this.course() }, now).progress;
-    }
-    await this.putProgress(next);
-    safe(() => bookGameRun(kind, { right: log.filter((x) => x.pass).length, of: log.length, edge: !!tier }), undefined);
+    if (wrote) safe(() => bookGameRun(kind, { right: log.filter((x) => x.pass).length, of: log.length, edge: !!tier }), undefined);
     return next;
   }
 
@@ -1048,46 +1293,61 @@ export class ProgressStore {
   }
 
   /** Best score of a 0.38 game (spec AE §8), plus Pitch Memory log entries. */
-  /** A drill take's item state (spec AI); returns the new progress. */
+  /** A drill take's item state (spec AI); returns the new progress. Its XP also goes into `openTakeXp` until the
+   *  session's row carries it (TV §4.2 3c). */
   async recordDrill(state0: import('../engine/drills/types').ItemState, evs: RatingEvent[] = [], xp = 0, m?: { verdict: string; hands: string; cv: number | null }, extra?: { takeCounts?: TakeCounts }): Promise<Progress> {
-    return this.drillLock(() => this.recordDrillNow(state0, evs, xp, m, extra));
-  }
-  private async recordDrillNow(state0: import('../engine/drills/types').ItemState, evs: RatingEvent[], xp: number, m?: { verdict: string; hands: string; cv: number | null }, extra?: { takeCounts?: TakeCounts }): Promise<Progress> {
-    const p0 = await this.loadProgress();
-    // a take built on a copy from before a merge (another device's takes came in meanwhile): merged, never overwritten
-    const stored0 = p0.drillItems?.[state0.itemId];
-    const state = staleWrite(stored0, state0);
-    // SPEC-PRACTICE-SESSION §11: today's take counts (the daily cap) and the week's gains (a record, a status step up)
-    const p = withDrillGains({ ...p0, ...(extra?.takeCounts ? { takeCounts: extra.takeCounts } : {}) }, p0.drillItems?.[state.itemId], state, localDay(new Date()));
-    // Badge counters (spec AG §9): clean takes, tempo records, the best hands-together evenness.
-    let counts = p.counts;
-    const prev = p.drillItems?.[state.itemId];
-    if (m?.verdict === 'clean') counts = bumpCount(counts, 'drillClean', 1);
-    if (prev && prev.cleanBpm > 0 && state.cleanBpm > prev.cleanBpm) counts = bumpCount(counts, 'tempoRecords', 1);
-    if (m?.verdict === 'clean' && m.hands === 'RL' && m.cv !== null) counts = bumpCount(counts, 'evenCv', m.cv, 'min');
-    const day = localDay(new Date());
-    const s0 = p.stats ?? { days: [], goodSessions: 0, xpByDay: {} };
-    const stats = xp ? { ...s0, days: s0.days.includes(day) ? s0.days : [...s0.days, day].slice(-800), xpByDay: { ...s0.xpByDay, [day]: (s0.xpByDay[day] ?? 0) + xp } } : p.stats;
-    const fresh = evs.filter((e) => !(p.ratingEvents ?? []).some((x) => x.id === e.id));
-    const base: Progress = { ...p, xp: p.xp + xp, ...(stats ? { stats } : {}), ...(counts ? { counts } : {}), drillItems: { ...(p.drillItems ?? {}), [state.itemId]: state } };
-    const next0: Progress = fresh.length ? { ...base, ...withEvents(p, fresh) } : base;
-    const next: Progress = fresh.length ? { ...next0, ...statsAfterEvents(base, fresh, ratingsOf(next0)) } : next0;
-    if (fresh.length) next.snapshots = snapshot(next, new Date());
-    await this.kv.set('progress', next);
+    let prev: import('../engine/drills/types').ItemState | undefined;
+    let state: import('../engine/drills/types').ItemState = state0;
+    const next = await this.updateProgress((p0) => {
+      // a take built on a copy from before a merge (another device's takes came in meanwhile): merged, never overwritten
+      state = staleWrite(p0.drillItems?.[state0.itemId], state0);
+      // SPEC-PRACTICE-SESSION §11: today's take counts (the daily cap) and the week's gains (a record, a status step up)
+      const p = withDrillGains({ ...p0, ...(extra?.takeCounts ? { takeCounts: extra.takeCounts } : {}) }, p0.drillItems?.[state.itemId], state, localDay(new Date()));
+      // Badge counters (spec AG §9): clean takes, tempo records, the best hands-together evenness.
+      let counts = p.counts;
+      prev = p.drillItems?.[state.itemId];
+      if (m?.verdict === 'clean') counts = bumpCount(counts, 'drillClean', 1);
+      if (prev && prev.cleanBpm > 0 && state.cleanBpm > prev.cleanBpm) counts = bumpCount(counts, 'tempoRecords', 1);
+      if (m?.verdict === 'clean' && m.hands === 'RL' && m.cv !== null) counts = bumpCount(counts, 'evenCv', m.cv, 'min');
+      const day = localDay(new Date());
+      const s0 = p.stats ?? { days: [], goodSessions: 0, xpByDay: {} };
+      const stats = xp ? { ...s0, days: s0.days.includes(day) ? s0.days : [...s0.days, day].slice(-800), xpByDay: { ...s0.xpByDay, [day]: (s0.xpByDay[day] ?? 0) + xp } } : p.stats;
+      const fresh = evs.filter((e) => !(p.ratingEvents ?? []).some((x) => x.id === e.id));
+      const base: Progress = { ...p, xp: p.xp + xp, ...(xp > 0 ? { openTakeXp: (p.openTakeXp ?? 0) + xp } : {}), ...(stats ? { stats } : {}), ...(counts ? { counts } : {}), drillItems: { ...(p.drillItems ?? {}), [state.itemId]: state } };
+      const next0: Progress = fresh.length ? { ...base, ...withEvents(p, fresh) } : base;
+      const n: Progress = fresh.length ? { ...next0, ...statsAfterEvents(base, fresh, ratingsOf(next0)) } : next0;
+      if (fresh.length) n.snapshots = snapshot(n, new Date());
+      return n;
+    });
     markDrillDirty([state.itemId]);
     safe(() => bookDrillTake(state, prev, m?.verdict), undefined);
     return next;
   }
 
+  /** Take XP with no item state (Licks `onUsed`, TV §4.2.1): the device XP and `openTakeXp` rise together, so the
+   *  session row's subtraction matches. */
+  async recordTakeXp(xp: number, now = new Date()): Promise<Progress> {
+    if (!(xp > 0)) return this.loadProgress();
+    return this.updateProgress((p) => {
+      const day = localDay(now);
+      const s0 = p.stats ?? { days: [], goodSessions: 0, xpByDay: {} };
+      return { ...p, xp: p.xp + xp, openTakeXp: (p.openTakeXp ?? 0) + xp, stats: { ...s0, xpByDay: { ...s0.xpByDay, [day]: (s0.xpByDay[day] ?? 0) + xp } } };
+    });
+  }
+
   /**
    * SPEC-PRACTICE-SESSION §11.4: pay Momentum bonuses (each key once, the weekly limits). Their XP is one result
-   * (BONUS_RESULT_ID): the total, the daily goal and the league count it; it is never a practice day.
+   * (BONUS_RESULT_ID): the total, the daily goal and the league count it; it is never a practice day. TV §4.2: two
+   * steps — the bonuses are marked paid in one section, then the bonus row takes its own (marked paid before its row
+   * exists, as before).
    */
   async payBonuses(offered: readonly (Bonus | null | undefined)[], course?: string, now = new Date()): Promise<{ progress: Progress; xp: number; now: Bonus[] }> {
-    const p = await this.loadProgress();
-    const r = withBonuses(p, offered);
-    if (!r.now.length) return { progress: p, xp: 0, now: [] };
-    await this.putProgress(r.p);
+    let r: { p: Progress; xp: number; now: Bonus[] } = { p: emptyProgress(), xp: 0, now: [] };
+    const after = await this.updateProgress((p) => {
+      r = withBonuses(p, offered);
+      return r.now.length ? r.p : p;
+    });
+    if (!r.now.length) return { progress: after, xp: 0, now: [] };
     // xp ≤ total × 20 (the server's plausibility rule): one "item" per 20 XP
     const total = Math.max(1, Math.min(50, Math.ceil(r.xp / 20)));
     let h = 0;
@@ -1100,35 +1360,30 @@ export class ProgressStore {
   /** SPEC-PRACTICE-SESSION §11.4 / §6: small reward bookkeeping (gains from other places, Momentum's weekly score, the
    *  "raise the goal" day). */
   async patchRewards(f: (p: Progress) => Progress): Promise<Progress> {
-    const p = await this.loadProgress();
-    const next = f(p);
-    if (next !== p) await this.putProgress(next);
-    return next;
+    return this.updateProgress(f);
   }
 
   /** Personal bonus XP (a completed dedication, engine/encore/gifts.ts), once per key: the total and the day's goal ring
    *  rise; no rating events, no lesson result, so leagues and ratings are untouched. */
   async recordBonusXp(key: string, xp: number, now = new Date()): Promise<Progress> {
-    const p = await this.loadProgress();
-    if (!key || xp <= 0 || p.granted?.[key] !== undefined) return p;
-    const day = localDay(now);
-    const s0 = p.stats ?? { days: [], goodSessions: 0, xpByDay: {} };
-    const next: Progress = { ...p, xp: p.xp + xp, granted: { ...(p.granted ?? {}), [key]: xp }, stats: { ...s0, xpByDay: { ...s0.xpByDay, [day]: (s0.xpByDay[day] ?? 0) + xp } } };
-    await this.putProgress(next);
-    return next;
+    return this.updateProgress((p) => {
+      if (!key || xp <= 0 || p.granted?.[key] !== undefined) return p;
+      const day = localDay(now);
+      const s0 = p.stats ?? { days: [], goodSessions: 0, xpByDay: {} };
+      return { ...p, xp: p.xp + xp, granted: { ...(p.granted ?? {}), [key]: xp }, stats: { ...s0, xpByDay: { ...s0.xpByDay, [day]: (s0.xpByDay[day] ?? 0) + xp } } };
+    });
   }
 
   /** Replace a drill item's state without counting a take (AUDIT-5 #5: a plateau's step back on the tempo ladder). */
   async setDrillItem(state0: import('../engine/drills/types').ItemState): Promise<Progress> {
-    return this.drillLock(async () => {
-    const p = await this.loadProgress();
-    const stored = p.drillItems?.[state0.itemId];
-    const state = staleWrite(stored, state0);
-    const next: Progress = { ...p, drillItems: { ...(p.drillItems ?? {}), [state.itemId]: state } };
-    await this.kv.set('progress', next);
-    markDrillDirty([state.itemId]);
-    return next;
+    let id = state0.itemId;
+    const next = await this.updateProgress((p) => {
+      const state = staleWrite(p.drillItems?.[state0.itemId], state0);
+      id = state.itemId;
+      return { ...p, drillItems: { ...(p.drillItems ?? {}), [state.itemId]: state } };
     });
+    markDrillDirty([id]);
+    return next;
   }
 
   /**
@@ -1137,183 +1392,189 @@ export class ProgressStore {
    * counts, gains or snapshots, never a result (V15). The device's fgDay marks are written by the caller.
    */
   async recordVoid(itemId: string, soundAt: string): Promise<Progress> {
-    return this.drillLock(async () => {
-      const p = await this.loadProgress();
+    let changed = false;
+    const next = await this.updateProgress((p) => {
       const cur = p.drillItems?.[itemId];
       if (!cur) return p;
-      const next: Progress = { ...p, drillItems: { ...(p.drillItems ?? {}), [itemId]: voidMarks(cur, soundAt) } };
-      await this.kv.set('progress', next);
-      markDrillDirty([itemId]);
-      return next;
+      changed = true;
+      return { ...p, drillItems: { ...(p.drillItems ?? {}), [itemId]: voidMarks(cur, soundAt) } };
     });
+    if (changed) markDrillDirty([itemId]);
+    return next;
   }
   /** R3 / §5.5: sound items without a take — `lastSoundAt` (max) on states that exist; never `lookedAt`, never a new state. */
   async markSound(itemIds: readonly string[], at: string): Promise<Progress> {
-    return this.drillLock(async () => {
-      const p = await this.loadProgress();
+    const changed: string[] = [];
+    const next = await this.updateProgress((p) => {
       const items = { ...(p.drillItems ?? {}) };
-      const changed: string[] = [];
       for (const id of itemIds) {
         const cur = items[id];
         if (!cur || (cur.lastSoundAt && cur.lastSoundAt >= at)) continue;
         items[id] = { ...cur, lastSoundAt: at };
         changed.push(id);
       }
-      if (!changed.length) return p;
-      const next: Progress = { ...p, drillItems: items };
-      await this.kv.set('progress', next);
-      markDrillDirty(changed);
-      return next;
+      return changed.length ? { ...p, drillItems: items } : p;
     });
+    if (changed.length) markDrillDirty(changed);
+    return next;
   }
   /** §6.1: Show me / Listen first — the looked mark on an existing state (max). */
   async markLooked(itemId: string, at: string): Promise<Progress> {
-    return this.drillLock(async () => {
-      const p = await this.loadProgress();
+    let changed = false;
+    const next = await this.updateProgress((p) => {
       const cur = p.drillItems?.[itemId];
       if (!cur || (cur.lookedAt && cur.lookedAt >= at)) return p;
-      const next: Progress = { ...p, drillItems: { ...(p.drillItems ?? {}), [itemId]: { ...cur, lookedAt: at } } };
-      await this.kv.set('progress', next);
-      markDrillDirty([itemId]);
-      return next;
+      changed = true;
+      return { ...p, drillItems: { ...(p.drillItems ?? {}), [itemId]: { ...cur, lookedAt: at } } };
     });
+    if (changed) markDrillDirty([itemId]);
+    return next;
   }
 
   /** SPEC-CLIMB-SYNC §3.2: rows from another device merged into the items as they are now (already in the cloud: not
    *  marked dirty here); the ids that changed. */
   async mergeDrillItems(remote: import('../engine/drills/types').ItemState[]): Promise<{ progress: Progress; changed: string[] }> {
-    return this.drillLock(() => this.mergeDrillItemsNow(remote));
-  }
-  private async mergeDrillItemsNow(remote: import('../engine/drills/types').ItemState[]): Promise<{ progress: Progress; changed: string[] }> {
-    const p = await this.loadProgress();
-    const r = mergeItems(p.drillItems ?? {}, remote);
-    if (!r.changed.length) return { progress: p, changed: [] };
-    // a new revision on every item a merge changed: a save still built on the copy before it is merged (staleWrite)
-    const rev = `m${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
-    for (const id of r.changed) r.items[id] = { ...r.items[id], rev };
-    const next: Progress = { ...p, drillItems: r.items };
-    await this.kv.set('progress', next);
-    return { progress: next, changed: r.changed };
+    let changed: string[] = [];
+    const progress = await this.updateProgress((p) => {
+      const r = mergeItems(p.drillItems ?? {}, remote);
+      if (!r.changed.length) return p;
+      // a new revision on every item a merge changed: a save still built on the copy before it is merged (staleWrite)
+      const rev = `m${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+      for (const id of r.changed) r.items[id] = { ...r.items[id], rev };
+      changed = r.changed;
+      return { ...p, drillItems: r.items };
+    });
+    return { progress, changed };
   }
 
   async recordGame2(game: string, score: number, memory?: { day: string; cents: number; note: number }, detail?: Record<string, unknown>): Promise<Progress> {
-    const p = await this.loadProgress();
-    const bests = { ...(p.bests ?? {}), [game]: Math.max(p.bests?.[game] ?? 0, score) };
-    const pitchMemory = memory ? [...(p.pitchMemory ?? []).filter((x) => x.day !== memory.day), memory].slice(-400) : p.pitchMemory;
-    // Achievement counters (spec AG S2, S14).
-    let counts = p.counts;
     const d = detail ?? {};
-    if (game === 'flight' && d.input !== 'touch' && typeof d.gates === 'number') counts = bumpCount(counts, 'gates', d.gates);
-    if (game === 'tuneup') {
-      counts = bumpCount(counts, 'tuneUps', 1);
-      if (typeof d.meanCents === 'number') counts = bumpCount(counts, 'tuneUpCents', d.meanCents, 'min');
-    }
-    if (game === 'highway' && d.fullCombo === true) counts = bumpCount(counts, 'highwayFC', 1);
-    if (game === 'nametune') counts = bumpCount(counts, 'nameTuneBest', score, 'max');
-    // Rudiment Rush's best tempo (drumRecords.ts): the fastest round passed in the run.
-    if (game === 'rudiment-rush' && typeof d.topBpm === 'number' && d.topBpm > 0) counts = bumpCount(counts, 'rushBpm', d.topBpm, 'max');
-    if (memory) {
-      if (!(p.pitchMemory ?? []).some((x) => x.day === memory.day)) counts = bumpCount(counts, 'pitchMemoryDays', 1);
-      counts = bumpCount(counts, 'pitchMemoryCents', Math.abs(memory.cents), 'min');
-    }
-    // Single-player games count (0.38): rated answers in the skills they train → ratings, stats, and the path's evidence.
-    const at = new Date().toISOString();
-    const evs = gameEvents(game, score, memory ? { ...(detail ?? {}), cents: memory.cents } : detail, at, Date.now().toString(36)).filter((e) => !(p.ratingEvents ?? []).some((x) => x.id === e.id));
-    // AUDIT-GAMES §1: a key-relative game's takes write key cells (key mastery), like drill takes.
-    const kt = isKeyGame(game) ? keyTakesOf(d) : null;
-    const gameKeys = kt ? addGameKeyTakes(p.gameKeys, game, kt.inst, kt.takes, at) : p.gameKeys;
-    const base: Progress = { ...p, bests, ...(pitchMemory ? { pitchMemory } : {}), ...(counts ? { counts } : {}), ...(gameKeys ? { gameKeys } : {}) };
-    const next0: Progress = evs.length ? { ...base, ...withEvents(p, evs) } : base;
-    let next: Progress = evs.length ? { ...next0, ...statsAfterEvents(base, evs, ratingsOf(next0)) } : next0;
-    if (evs.length) next.snapshots = snapshot(next, new Date());
-    // A tiered run (GAMES_TIERS_PLAN P1): the tier state, and the game's XP with the course.
-    if (isTier(d.tier)) next = applyGameRun(next, { game, tier: d.tier, score, detail: d, runId: `${game}-${typeof d.runId === 'string' ? d.runId : Date.now().toString(36)}`, course: await this.course() }).progress;
-    await this.putProgress(next);
+    const course = isTier(d.tier) ? await this.course() : undefined;
+    let p0: Progress | null = null;
+    const next = await this.updateProgress((p) => {
+      p0 = p;
+      const bests = { ...(p.bests ?? {}), [game]: Math.max(p.bests?.[game] ?? 0, score) };
+      const pitchMemory = memory ? [...(p.pitchMemory ?? []).filter((x) => x.day !== memory.day), memory].slice(-400) : p.pitchMemory;
+      // Achievement counters (spec AG S2, S14).
+      let counts = p.counts;
+      if (game === 'flight' && d.input !== 'touch' && typeof d.gates === 'number') counts = bumpCount(counts, 'gates', d.gates);
+      if (game === 'tuneup') {
+        counts = bumpCount(counts, 'tuneUps', 1);
+        if (typeof d.meanCents === 'number') counts = bumpCount(counts, 'tuneUpCents', d.meanCents, 'min');
+      }
+      if (game === 'highway' && d.fullCombo === true) counts = bumpCount(counts, 'highwayFC', 1);
+      if (game === 'nametune') counts = bumpCount(counts, 'nameTuneBest', score, 'max');
+      // Rudiment Rush's best tempo (drumRecords.ts): the fastest round passed in the run.
+      if (game === 'rudiment-rush' && typeof d.topBpm === 'number' && d.topBpm > 0) counts = bumpCount(counts, 'rushBpm', d.topBpm, 'max');
+      if (memory) {
+        if (!(p.pitchMemory ?? []).some((x) => x.day === memory.day)) counts = bumpCount(counts, 'pitchMemoryDays', 1);
+        counts = bumpCount(counts, 'pitchMemoryCents', Math.abs(memory.cents), 'min');
+      }
+      // Single-player games count (0.38): rated answers in the skills they train → ratings, stats, and the path's evidence.
+      const at = new Date().toISOString();
+      const evs = gameEvents(game, score, memory ? { ...(detail ?? {}), cents: memory.cents } : detail, at, Date.now().toString(36)).filter((e) => !(p.ratingEvents ?? []).some((x) => x.id === e.id));
+      // AUDIT-GAMES §1: a key-relative game's takes write key cells (key mastery), like drill takes.
+      const kt = isKeyGame(game) ? keyTakesOf(d) : null;
+      const gameKeys = kt ? addGameKeyTakes(p.gameKeys, game, kt.inst, kt.takes, at) : p.gameKeys;
+      const base: Progress = { ...p, bests, ...(pitchMemory ? { pitchMemory } : {}), ...(counts ? { counts } : {}), ...(gameKeys ? { gameKeys } : {}) };
+      const next0: Progress = evs.length ? { ...base, ...withEvents(p, evs) } : base;
+      let n: Progress = evs.length ? { ...next0, ...statsAfterEvents(base, evs, ratingsOf(next0)) } : next0;
+      if (evs.length) n.snapshots = snapshot(n, new Date());
+      // A tiered run (GAMES_TIERS_PLAN P1): the tier state, and the game's XP with the course.
+      if (isTier(d.tier)) n = applyGameRun(n, { game, tier: d.tier, score, detail: d, runId: `${game}-${typeof d.runId === 'string' ? d.runId : Date.now().toString(36)}`, course }).progress;
+      return n;
+    });
+    const before = (p0 ?? next) as Progress;
     const right = typeof d.right === 'number' ? d.right : undefined;
     const of = right !== undefined ? right + (typeof d.wrong === 'number' ? d.wrong : 0) : undefined;
-    safe(() => bookGameRun(game, { right, of, pass: score > 0, edge: isTier(d.tier) && TIERS.indexOf(d.tier as DynName) > TIERS.indexOf(p.gameTiers?.[tierKey(game)]?.cleared ?? (null as unknown as DynName)) }), undefined);
+    safe(() => bookGameRun(game, { right, of, pass: score > 0, edge: isTier(d.tier) && TIERS.indexOf(d.tier as DynName) > TIERS.indexOf(before.gameTiers?.[tierKey(game)]?.cleared ?? (null as unknown as DynName)) }), undefined);
     return next;
   }
 
   /** Mark the last tier-cleared message as shown. */
   async consumeTierClear(): Promise<Progress> {
-    const p = await this.loadProgress();
-    if (!p.lastTierClear) return p;
-    const next = { ...p };
-    delete next.lastTierClear;
-    await this.putProgress(next);
-    return next;
+    return this.updateProgress((p) => {
+      if (!p.lastTierClear) return p;
+      const next = { ...p };
+      delete next.lastTierClear;
+      return next;
+    });
   }
 
   /** A tiered run of a game that keeps no score of its own here (Truth or Bluff, ghost, daily). */
   async recordTierRun(game: string, tier: DynName, score: number, detail: Record<string, unknown>, runId: string, now = new Date()): Promise<Progress> {
-    const p = await this.loadProgress();
-    const next = applyGameRun(p, { game, tier, score, detail, runId: `${game}-${runId}`, course: await this.course() }, now).progress;
-    if (next !== p) {
-      await this.putProgress(next);
-      safe(() => bookGameRun(game, { pass: score > 0, edge: true }), undefined);
-    }
+    const course = await this.course();
+    let changed = false;
+    const next = await this.updateProgress((p) => {
+      const n = applyGameRun(p, { game, tier, score, detail, runId: `${game}-${runId}`, course }, now).progress;
+      changed = n !== p;
+      return n;
+    });
+    if (changed) safe(() => bookGameRun(game, { pass: score > 0, edge: true }), undefined);
     return next;
   }
 
   /** Keep the longest chain per game (local only). */
   async recordGameBest(kind: 'melody' | 'rhythm', best: number): Promise<Progress> {
-    const p = await this.loadProgress();
-    const games = { melody: 0, rhythm: 0, ...(p.games ?? {}) };
-    if (best <= games[kind]) return p;
-    const next = { ...p, games: { ...games, [kind]: best } };
-    await this.putProgress(next);
-    return next;
+    return this.updateProgress((p) => {
+      const games = { melody: 0, rhythm: 0, ...(p.games ?? {}) };
+      if (best <= games[kind]) return p;
+      return { ...p, games: { ...games, [kind]: best } };
+    });
   }
 
   /** Store the daily challenge result; only the first play of a day counts. */
   async recordDaily(day: string, points: number, text: string, extra: Omit<DailyRecord, 'points' | 'text'> = {}): Promise<Progress> {
-    const p = await this.loadProgress();
-    if (p.daily?.[day]) return p;
-    const daily = Object.fromEntries(Object.entries({ ...(p.daily ?? {}), [day]: { points, text, ...extra } }).slice(-120));
-    const next = { ...p, daily };
-    await this.putProgress(next);
-    return next;
+    return this.updateProgress((p) => {
+      if (p.daily?.[day]) return p;
+      const daily = Object.fromEntries(Object.entries({ ...(p.daily ?? {}), [day]: { points, text, ...extra } }).slice(-120));
+      return { ...p, daily };
+    });
   }
 
   /** Keep a ghost run if it is the first or beats the stored one. Returns whether it was kept. */
   async recordGhost(key: string, run: GhostRun): Promise<{ progress: Progress; kept: boolean }> {
-    const p = await this.loadProgress();
-    const old = p.ghosts?.[key];
-    if (old && run.points <= old.points) return { progress: p, kept: false };
-    const next = { ...p, ghosts: { ...(p.ghosts ?? {}), [key]: run } };
-    await this.putProgress(next);
-    return { progress: next, kept: true };
+    let kept = false;
+    const progress = await this.updateProgress((p) => {
+      const old = p.ghosts?.[key];
+      if (old && run.points <= old.points) return p;
+      kept = true;
+      return { ...p, ghosts: { ...(p.ghosts ?? {}), [key]: run } };
+    });
+    return { progress, kept };
   }
 
   /** "True or false?" run: rating events for the Intervals skill (first answers) + best score per level. */
   /** Rating events from drills outside lessons (inner clock, improvisation, guitar from tab). Idempotent by id. */
   async recordRatingEvents(events: RatingEvent[], now = new Date()): Promise<Progress> {
-    const p = await this.loadProgress();
-    const have = new Set((p.ratingEvents ?? []).map((e) => e.id));
-    const fresh = events.filter((e) => !have.has(e.id));
-    if (!fresh.length) return p;
-    const next0: Progress = { ...p, ...withEvents(p, fresh) };
-    const next: Progress = { ...next0, ...statsAfterEvents(p, fresh, ratingsOf(next0)) };
-    next.snapshots = snapshot(next, now);
-    await this.putProgress(next);
-    return next;
+    return this.updateProgress((p) => {
+      const have = new Set((p.ratingEvents ?? []).map((e) => e.id));
+      const fresh = events.filter((e) => !have.has(e.id));
+      if (!fresh.length) return p;
+      const next0: Progress = { ...p, ...withEvents(p, fresh) };
+      const next: Progress = { ...next0, ...statsAfterEvents(p, fresh, ratingsOf(next0)) };
+      next.snapshots = snapshot(next, now);
+      return next;
+    });
   }
 
   async recordTrueFalse(level: number | string, score: number, events: RatingEvent[], now = new Date()): Promise<{ progress: Progress; best: boolean }> {
-    const p = await this.loadProgress();
-    const have = new Set((p.ratingEvents ?? []).map((e) => e.id));
-    const fresh = events.filter((e) => !have.has(e.id));
-    const prevBest = p.tfBest?.[level] ?? 0;
-    const next0: Progress = {
-      ...p,
-      ...withEvents(p, fresh),
-      tfBest: { ...(p.tfBest ?? {}), [level]: Math.max(prevBest, score) },
-    };
-    const next: Progress = { ...next0, ...statsAfterEvents(p, fresh, ratingsOf(next0)) };
-    next.snapshots = snapshot(next, now);
-    await this.putProgress(next);
-    return { progress: next, best: score > prevBest };
+    let best = false;
+    const progress = await this.updateProgress((p) => {
+      const have = new Set((p.ratingEvents ?? []).map((e) => e.id));
+      const fresh = events.filter((e) => !have.has(e.id));
+      const prevBest = p.tfBest?.[level] ?? 0;
+      best = score > prevBest;
+      const next0: Progress = {
+        ...p,
+        ...withEvents(p, fresh),
+        tfBest: { ...(p.tfBest ?? {}), [level]: Math.max(prevBest, score) },
+      };
+      const next: Progress = { ...next0, ...statsAfterEvents(p, fresh, ratingsOf(next0)) };
+      next.snapshots = snapshot(next, now);
+      return next;
+    });
+    return { progress, best };
   }
 
   /**
@@ -1321,28 +1582,29 @@ export class ProgressStore {
    * per-item bests, passed level and per-metric history. Idempotent per session id.
    */
   async recordVocal(r: LessonResult, takes: VocalTake[], opts: { passedLevel?: number | null; rangeMap?: Record<string, number> } = {}, now = new Date()): Promise<Progress> {
-    const p = await this.loadProgress();
-    if (p.applied.includes(`complete:${r.sessionId}`)) return p;
     const r1 = await this.withCourse(r.uid ? r : { ...r, ...resultTag() });
-    const next = applyResult(p, safe(() => bookResult(r1, lessonMastered(p, r.lessonId)), r1), now);
-    const v: VocalProgress = next.vocal ?? { best: {}, passed: [], takes: [] };
-    const best = { ...v.best };
-    for (const t of takes) best[t.item] = Math.max(best[t.item] ?? 0, t.score);
-    const passed = opts.passedLevel && !v.passed.includes(opts.passedLevel) ? [...v.passed, opts.passedLevel].sort((a, b) => a - b) : v.passed;
-    next.vocal = { best, passed, takes: [...v.takes, ...takes].slice(-400), rangeMap: opts.rangeMap ? { ...(v.rangeMap ?? {}), ...opts.rangeMap } : v.rangeMap };
-    await this.putProgress(next);
-    markResultSaved();
+    let wrote = false;
+    const next = await this.updateProgress((p) => {
+      if (p.applied.includes(`complete:${r.sessionId}`)) return p;
+      const n = applyResult(p, safe(() => bookResult(r1, lessonMastered(p, r.lessonId)), r1), now);
+      const v: VocalProgress = n.vocal ?? { best: {}, passed: [], takes: [] };
+      const best = { ...v.best };
+      for (const t of takes) best[t.item] = Math.max(best[t.item] ?? 0, t.score);
+      const passed = opts.passedLevel && !v.passed.includes(opts.passedLevel) ? [...v.passed, opts.passedLevel].sort((a, b) => a - b) : v.passed;
+      wrote = true;
+      return { ...n, vocal: { best, passed, takes: [...v.takes, ...takes].slice(-400), rangeMap: opts.rangeMap ? { ...(v.rangeMap ?? {}), ...opts.rangeMap } : v.rangeMap } };
+    });
+    if (wrote) markResultSaved();
     return next;
   }
 
   /** Mark a day's result as uploaded to the leaderboard. */
   async markDailySubmitted(day: string): Promise<Progress> {
-    const p = await this.loadProgress();
-    const d = p.daily?.[day];
-    if (!d || d.submitted) return p;
-    const next = { ...p, daily: { ...p.daily, [day]: { ...d, submitted: true } } };
-    await this.putProgress(next);
-    return next;
+    return this.updateProgress((p) => {
+      const d = p.daily?.[day];
+      if (!d || d.submitted) return p;
+      return { ...p, daily: { ...p.daily, [day]: { ...d, submitted: true } } };
+    });
   }
 
   /**
@@ -1351,14 +1613,13 @@ export class ProgressStore {
    */
   async markPracticeDay(now = new Date()): Promise<Progress> {
     // (the streak celebration at the end still treats this day as new: see provisionalDays)
-    const p = await this.loadProgress();
-    const day = localDay(now);
-    const st = p.stats ?? { days: [], goodSessions: 0, xpByDay: {} };
-    if (practiceDays(p).has(day)) return p;
-    provisionalDays.add(day);
-    const next = { ...p, stats: { ...st, days: [...st.days, day].slice(-800) } };
-    await this.putProgress(next);
-    return next;
+    return this.updateProgress((p) => {
+      const day = localDay(now);
+      const st = p.stats ?? { days: [], goodSessions: 0, xpByDay: {} };
+      if (streakDays(p).has(day)) return p;
+      provisionalDays.add(day);
+      return { ...p, stats: { ...st, days: [...st.days, day].slice(-800) } };
+    });
   }
 
   /**
@@ -1366,10 +1627,7 @@ export class ProgressStore {
    * records; a finished session counts its day for the streak (§4, SPEC-WORKOUT W15). Once per session id.
    */
   async recordSession(rec: import('../engine/practiceSession').SessionRecord): Promise<Progress> {
-    const p = await this.loadProgress();
-    const next = withSessionRecord(p, rec);
-    if (next !== p) await this.putProgress(next);
-    return next;
+    return this.updateProgress((p) => withSessionRecord(p, rec));
   }
 
   /** Every recorded result carries the course the player was in (0.65, community per course). */
@@ -1377,13 +1635,6 @@ export class ProgressStore {
     if (r.course) return r;
     const c = (await this.loadSettings()).activeCourse;
     return c ? { ...r, course: c } : r;
-  }
-
-  /** Save a whole progress object. Its drill items are taken from the store at that moment (SPEC-CLIMB-SYNC §5: a copy
-   *  from before a take or a merge never writes them back); `replaceDrills` (the fresh start) writes them as given. */
-  async saveProgress(p: Progress, replaceDrills = false) {
-    if (replaceDrills) await this.drillLock(() => this.kv.set('progress', p));
-    else await this.putProgress(p);
   }
 
   async saveSettings(s: Settings) {
@@ -1410,19 +1661,20 @@ export class ProgressStore {
     });
   }
 
-  /** Read-modify-write; safe to call repeatedly for the same session. */
+  /** Read-modify-write inside the one section; safe to call repeatedly for the same session. */
   async recordCompletion(r: LessonResult, now = new Date()): Promise<Progress> {
-    const p = await this.loadProgress();
-    if (p.applied.includes(`complete:${r.sessionId}`)) return p;
     const r1 = await this.withCourse(r.uid ? r : { ...r, ...resultTag() });
-    // AUDIT-5 #1: the session's measured time rides on the result (durationMs); logs book their minutes off-app.
-    // XP-only results (Momentum's bonuses, the sharer's bonus) are not practice: they never take the clock's time
-    // (a bonus paid between two takes took the lap and the session lost it) and carry no duration (2026-11-29).
-    const next = applyResult(p, xpOnly(r.lessonId) ? r1 : safe(() => bookResult(r1, lessonMastered(p, r.lessonId)), r1), now);
-    if (next !== p) {
-      await this.putProgress(next);
-      markResultSaved();
-    }
+    let wrote = false;
+    const next = await this.updateProgress((p) => {
+      if (p.applied.includes(`complete:${r.sessionId}`)) return p;
+      // AUDIT-5 #1: the session's measured time rides on the result (durationMs); logs book their minutes off-app.
+      // XP-only results (Momentum's bonuses, the sharer's bonus) are not practice: they never take the clock's time
+      // (a bonus paid between two takes took the lap and the session lost it) and carry no duration (2026-11-29).
+      const n = applyResult(p, xpOnly(r.lessonId) ? r1 : safe(() => bookResult(r1, lessonMastered(p, r.lessonId)), r1), now);
+      wrote = n !== p;
+      return n;
+    });
+    if (wrote) markResultSaved();
     return next;
   }
 }
@@ -1581,9 +1833,8 @@ export function addSessionStats(stats: Progress['stats'], r: LessonResult): NonN
   const day = localDay(new Date(r.completedAt));
   const s = stats ?? { days: [], goodSessions: 0, xpByDay: {} };
   const good = r.lessonId !== 'weekly-puzzle' && !xpOnly(r.lessonId) && r.total > 0 && r.firstTry / r.total >= 0.8;
-  // AUDIT-5 #4: logged minutes are practice time, not a measured practice day.
-  // a friend's mastery of my phrase (the sharer's bonus) is XP, not a day I practiced
-  const counts = !(isLog(r.lessonId) && day >= MEASURED_STREAK_FROM) && !xpOnly(r.lessonId);
+  // TV §4.2: the same row rule as streakDays (no reward, test or self rows; a piece-coach `log:piece` row counts)
+  const counts = countsForStreak(r);
   const xpByDay = { ...s.xpByDay, [day]: (s.xpByDay[day] ?? 0) + (r.xpCounted ? 0 : r.xp) };
   const keys = Object.keys(xpByDay).sort();
   if (keys.length > 800) for (const k of keys.slice(0, keys.length - 800)) delete xpByDay[k];
@@ -1593,27 +1844,38 @@ export function addSessionStats(stats: Progress['stats'], r: LessonResult): NonN
 /** Days counted early by markPracticeDay (five answers in) in this run: the first finished session still celebrates them. */
 export const provisionalDays = new Set<string>();
 
-/** Every local day with qualifying practice: sessions, daily challenge first plays, memory games, and (AUDIT-5 #4)
- * days with enough measured minutes (the app marks those with markPracticeDay). From MEASURED_STREAK_FROM on, minutes
- * logged away from the app no longer make a day on their own. */
-export function practiceDays(p: Progress): Set<string> {
+/** TV §4.2: does a row's day count for the client streak? Every row but `reward`, `test` and `self` (so games count;
+ *  a `log:*` row only for the piece coach, `piece-*`; every session `log-*` row is `self`). */
+export function countsForStreak(r: Pick<LessonResult, 'sessionId' | 'lessonId'>): boolean {
+  const k = resultKind(r.sessionId, r.lessonId);
+  return k !== 'reward' && k !== 'test' && k !== 'self';
+}
+
+/** `streakDays(p)` — the client streak function's days (SPEC-TEACHER-VIEW §4.2, replacing practiceDays): every counted
+ * row day; `stats.days` (the days of applied rows older than the 100-row window, plus the take and five-answer marks);
+ * the daily challenge's first plays; memory-game (`g:`) event days. The last three's local parts count on this device
+ * only. Distinct from the teacher's practice day. */
+export function streakDays(p: Progress): Set<string> {
   const out = new Set<string>(p.stats?.days ?? []);
-  for (const h of p.history) {
-    const d = localDay(new Date(h.completedAt));
-    if ((isLog(h.lessonId) && d >= MEASURED_STREAK_FROM) || xpOnly(h.lessonId)) continue;
-    out.add(d);
-  }
+  for (const h of p.history) if (countsForStreak(h)) out.add(localDay(new Date(h.completedAt)));
   for (const d of Object.keys(p.daily ?? {})) out.add(d);
   for (const e of p.ratingEvents ?? []) if (e.id.startsWith('g:')) out.add(localDay(new Date(e.at)));
   return out;
 }
+/** @deprecated the old name of streakDays (kept for existing readers; same days). */
+export const practiceDays = streakDays;
 
-export function streakOf(p: Progress, purchases: Purchase[], now = new Date(), weeklyTarget?: number): StreakState {
-  return streakState(practiceDays(p), purchases, localDay(now), weeklyTarget ? { weeklyTarget } : {});
+/** The streak's dated inputs (TV §4.2): a weekly target in force per day and the week a day belongs to. A plain number
+ *  is HEAD's single live target on Monday weeks. */
+export type StreakInputs = number | undefined | { targetOn?: (day: string) => number; weekOf?: (day: string) => import('../engine/streak').WeekRange };
+
+export function streakOf(p: Progress, purchases: Purchase[], now = new Date(), inputs?: StreakInputs): StreakState {
+  const opts = typeof inputs === 'object' && inputs ? inputs : inputs ? { weeklyTarget: inputs } : {};
+  return streakState(streakDays(p), purchases, localDay(now), opts);
 }
 
-export function gemsOf(p: Progress, purchases: Purchase[], now = new Date(), weeklyTarget?: number) {
-  const st = streakOf(p, purchases, now, weeklyTarget);
+export function gemsOf(p: Progress, purchases: Purchase[], now = new Date(), inputs?: StreakInputs) {
+  const st = streakOf(p, purchases, now, inputs);
   // Older data (before stats existed) still counts from the history.
   const goodFromHistory = p.history.filter((h) => h.lessonId !== 'weekly-puzzle' && !xpOnly(h.lessonId) && h.total > 0 && h.firstTry / h.total >= 0.8).length;
   const xpByDay: Record<string, number> = { ...(p.stats?.xpByDay ?? {}) };

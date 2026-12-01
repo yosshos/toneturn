@@ -18,6 +18,12 @@ export interface ChangeEntry {
 /** Newest first. Keep entries short and player-facing. */
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.152.0',
+    date: '2026-12-01',
+    en: ['Internal: one result layer for every session — results recorded while a sync runs are never lost, and practice signed out keeps its XP until it reaches the server'],
+    he: ['פנימי: שכבת תוצאות אחת לכל אימון — תוצאה שנשמרת בזמן סנכרון לא הולכת לאיבוד, ותרגול בלי חיבור שומר את ה־XP עד שהוא מגיע לשרת'],
+  },
+  {
     version: '0.151.3',
     date: '2026-12-01',
     en: ['Classic workout: minor progressions wait for the minor plain ii–V–i'],

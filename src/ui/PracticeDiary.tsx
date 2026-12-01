@@ -94,6 +94,7 @@ export const DX = {
     improv: { en: 'Improvising', he: 'אלתור' },
     tool: { en: 'Metronome and drone', he: 'מטרונום וצליל רקע' },
     offapp: { en: 'Away from the app', he: 'מחוץ לאפליקציה' },
+    test: { en: 'Level tests', he: 'מבחני רמה' },
   } as Record<PracticeKind, L>,
   // plateau cards
   plateau: { en: 'Flat for 3 weeks', he: 'ללא שיפור 3 שבועות' },

@@ -49,7 +49,9 @@ describe('level-matched recommendations (Skill Map → practice)', () => {
     expect(Object.keys(ratingsOf(p)).length).toBeGreaterThanOrEqual(10);
     expect(ratingsOf(p).chords!.r).toBeGreaterThan(1600); // set from the top of the ladder, not nudged
     expect(p.placementUnlocks!.length).toBeGreaterThan(3);
-    expect(p.xp).toBe(s.lesson.questions.length * 5);
+    // TV §4.2 step 0b / BADGES D18: a level test (`test` kind) pays no XP and sets the Ear test as done
+    expect(p.xp).toBe(0);
+    expect(p.testsDone).toEqual({ ear: true });
   });
 });
 

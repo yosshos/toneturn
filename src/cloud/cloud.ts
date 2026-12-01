@@ -128,13 +128,23 @@ const fromRow = (x: ResultRow, uid?: string): LessonResult => ({
 /** Rows per page when downloading results (stays under PostgREST's default 1,000-row response cap). */
 export const RESULT_PAGE = 500;
 
+/** What a sync hands to the store's locked merge (SPEC-TEACHER-VIEW §4.2 `mergeSynced`): the full server ∪ local row
+ *  set, the rebuild over it, the ids the server holds or accepted (confirmed), and the ids it refused (a constraint). */
+export interface SyncOutcome {
+  rows: LessonResult[];
+  merged: Progress;
+  serverIds: string[];
+  refused: string[];
+}
+
 /**
- * Two-way sync. Uploads local results the server lacks (upsert on (user, session) → idempotent),
- * downloads the rest, and rebuilds progress from the union.
+ * Two-way sync. Uploads local results the server lacks (upsert on (user, session) → idempotent), downloads the rest,
+ * and rebuilds progress from the union. It never saves: `store.mergeSynced` folds the outcome into a fresh read inside
+ * the progress section, so a result recorded while the sync was in flight is never lost.
  */
-export async function syncProgress(local: Progress, uid?: string | null): Promise<Progress> {
+export async function syncProgress(local: Progress, uid?: string | null): Promise<SyncOutcome> {
   const sb = supabase();
-  if (!sb) return local;
+  if (!sb) return { rows: local.history, merged: local, serverIds: [], refused: [] };
   const me = uid ?? (await currentUser())?.id ?? null;
   // Paged: PostgREST caps one response (1,000 rows by default), and an unpaged ascending query would silently drop the
   // NEWEST rows once a player passes the cap (REVIEW-BADGES round 4, R1).
@@ -152,8 +162,17 @@ export async function syncProgress(local: Progress, uid?: string | null): Promis
   // rows under a shortened server id get this device's full id back; rows from the server belong to this account
   const remote = withLocalIds(currentResults(rows.map((x) => fromRow(x, me ?? undefined))), mine);
   // only this account's own results go up; the rebuild still keeps every local result on this device
-  if (me) await sendResults(sb, pendingUploads(mine.filter((r) => uploadableBy(r, me, deviceOwner())), remote));
-  return rebuildProgress(mergeResults(mine, remote), local);
+  // TV §4.2: refused rows never block the sync — the download and the rebuild still run
+  const sent = me ? await sendResults(sb, pendingUploads(mine.filter((r) => uploadableBy(r, me, deviceOwner())), remote), false) : { sent: [], refused: [], failed: [] };
+  const all = mergeResults(mine, remote);
+  return { rows: all, merged: rebuildProgress(all, local), serverIds: [...remote.map((r) => r.sessionId), ...sent.sent], refused: sent.refused };
+}
+
+/** TV §4.2: "refused" means a constraint violation only (SQLSTATE class 23 or 22). A network drop, a timeout or an
+ *  expired session never marks a row refused: such rows stay unconfirmed and protected. */
+export function isConstraintError(e: { code?: string | null } | null | undefined): boolean {
+  const c = e?.code ?? '';
+  return /^(22|23)[0-9A-Z]{3}$/.test(c);
 }
 
 /** The slice of the Supabase client the upload uses (tests pass a fake). */
@@ -161,29 +180,51 @@ type ResultsClient = Pick<SupabaseClient, 'from'>;
 
 /**
  * Inserts the given results (idempotent on (user, session)). One bad row must not block every later result: on a
- * refused batch the rows go one by one and only the rows the server refuses are skipped (logged). Throws only when
- * every row was refused. Returns how many rows went out.
+ * refused batch the rows go one by one and only the rows the server refuses are skipped (logged). Returns the local
+ * ids sent, refused (a constraint violation) and failed (anything else). With `throwIfNone`, throws when nothing went
+ * out and some row failed for a reason other than a constraint (the upload-only path shows its error); a sync never
+ * throws on refused-only rows.
  */
-async function sendResults(sb: ResultsClient, up: LessonResult[]): Promise<number> {
-  if (!up.length) return 0;
+async function sendResults(sb: ResultsClient, up: LessonResult[], throwIfNone = true): Promise<{ sent: string[]; refused: string[]; failed: string[] }> {
+  return sendResultsNow(sb, up, throwIfNone);
+}
+/** Tests: the upload with its refusal classification. */
+export const _sendResults = (sb: ResultsClient, up: LessonResult[], throwIfNone = true) => sendResultsNow(sb, up, throwIfNone);
+async function sendResultsNow(sb: ResultsClient, up: LessonResult[], throwIfNone: boolean): Promise<{ sent: string[]; refused: string[]; failed: string[] }> {
+  const out = { sent: [] as string[], refused: [] as string[], failed: [] as string[] };
+  if (!up.length) return out;
   const { error: e2 } = await sb.from('toneturn_lesson_results').upsert(up.map(toRow), { onConflict: 'user_id,session_id', ignoreDuplicates: true });
-  if (!e2) return up.length;
-  let sent = 0;
+  if (!e2) {
+    out.sent = up.map((r) => r.sessionId);
+    return out;
+  }
   for (const r of up) {
     const { error: e3 } = await sb.from('toneturn_lesson_results').upsert([toRow(r)], { onConflict: 'user_id,session_id', ignoreDuplicates: true });
-    if (e3) console.warn('result not synced', r.sessionId, e3.message);
-    else sent++;
+    if (!e3) out.sent.push(r.sessionId);
+    else {
+      console.warn('result not synced', r.sessionId, e3.message);
+      (isConstraintError(e3 as { code?: string }) ? out.refused : out.failed).push(r.sessionId);
+    }
   }
-  if (!sent) throw e2;
-  return sent;
+  if (!out.sent.length && out.failed.length && (throwIfNone || !out.refused.length)) throw e2;
+  return out;
 }
 
 /**
  * Upload only: sends this device's results the server lacks, without downloading rows or touching local progress
  * (so it can run right after a session ends, or when the page hides, with no risk of a rebuild racing a local write).
- * Reads only the server's session ids since the fresh-start cutoff, paged. Returns how many rows went out.
+ * Reads only the server's session ids since the fresh-start cutoff, paged. Returns how many rows went out. `settle`
+ * receives the confirmed ids (already on the server, or accepted now) and the refused ones (TV §4.2 trim); rows in
+ * `skip` (refused before) are retried only by the full sync, not every 15 s.
  */
-export async function uploadResults(local: Pick<Progress, 'history'>, uid: string, sb: ResultsClient | null = supabase(), owner: string | null = deviceOwner()): Promise<number> {
+export async function uploadResults(
+  local: Pick<Progress, 'history'>,
+  uid: string,
+  sb: ResultsClient | null = supabase(),
+  owner: string | null = deviceOwner(),
+  settle?: (confirmed: string[], refused: string[]) => void,
+  skip?: ReadonlySet<string>,
+): Promise<number> {
   if (!sb || !uid) return 0;
   // only the results this account wrote (or untagged ones on its own device): an account switch never sends another
   // person's history
@@ -197,7 +238,13 @@ export async function uploadResults(local: Pick<Progress, 'history'>, uid: strin
     for (const x of page) have.push({ sessionId: x.session_id } as LessonResult);
     if (page.length < RESULT_PAGE) break;
   }
-  return sendResults(sb, pendingUploads(mine, withLocalIds(have, mine)));
+  const server = withLocalIds(have, mine);
+  const out = await sendResults(sb, pendingUploads(mine, server).filter((r) => !skip?.has(r.sessionId)));
+  if (settle) {
+    const mineIds = new Set(mine.map((r) => r.sessionId));
+    settle([...server.map((r) => r.sessionId).filter((id) => mineIds.has(id)), ...out.sent], out.refused);
+  }
+  return out.sent.length;
 }
 
 export async function pushSettings(userId: string, s: Settings) {

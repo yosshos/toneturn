@@ -3,7 +3,7 @@
 // readers that skip them (Stats history, course start, the diary, achievements, the after markers in App).
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { XP_ONLY_IDS, isXpOnly, lastRealResult, realResultCount, realResults } from '../src/engine/xpOnly';
+import { XP_ONLY_IDS, XP_ONLY_IDS_LIVE_SQL, isXpOnly, lastRealResult, realResultCount, realResults } from '../src/engine/xpOnly';
 import { BONUS_RESULT_ID, emptyProgress, type LessonResult } from '../src/storage/progress';
 import { SHARER_RESULT_ID } from '../src/engine/encore/sharerBonus';
 import { historyRows, statsAfterResult, bestSessions } from '../src/engine/stats';
@@ -19,7 +19,7 @@ const sharer = (sessionId: string, completedAt: string): LessonResult => row(SHA
 
 describe('one XP-only registry', () => {
   it('holds exactly the two bonus ids, which their writers use', () => {
-    expect([...XP_ONLY_IDS].sort()).toEqual(['challenge-learned', 'momentum-bonus']);
+    expect([...XP_ONLY_IDS].sort()).toEqual(['challenge-learned', 'improv-vocab', 'momentum-bonus', 'test-xp', 'unit-mastered', 'xp-carry']);
     expect(isXpOnly(BONUS_RESULT_ID)).toBe(true);
     expect(isXpOnly(SHARER_RESULT_ID)).toBe(true);
     expect(isXpOnly('intervals-1')).toBe(false);
@@ -49,7 +49,7 @@ const credit = (after: string | null, history: LessonResult[]) => {
 
 describe('the server migration (A.1 + A.4)', () => {
   const sql = readFileSync(new URL('../supabase/migrations/20261219000000_toneturn_xp_only_rows.sql', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
-  const ids = [...XP_ONLY_IDS].sort().reverse().map((x) => `'${x}'`).join(', ');
+  const ids = [...XP_ONLY_IDS_LIVE_SQL].sort().reverse().map((x) => `'${x}'`).join(', ');
   it('filters the same XP-only ids in the week measure, the digest sessions, my classes and friends', () => {
     expect(ids).toBe("'momentum-bonus', 'challenge-learned'");
     expect(sql).toContain(`and r.lesson_id not in (${ids});`);

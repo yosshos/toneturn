@@ -18,7 +18,7 @@ function memStore(settings: Settings, progress: Progress) {
     loadSettings: async () => st.settings,
     saveSettings: async (s: Settings) => void (st.settings = s),
     loadProgress: async () => st.progress,
-    saveProgress: async (p: Progress) => void (st.progress = p),
+    replaceProgress: async (keep: (p: Progress) => Progress) => void (st.progress = keep(st.progress)),
   };
 }
 

@@ -6,20 +6,32 @@
 
 import type { Snapshot } from './snapshot';
 import { addDay, msByDay, weekStart, type PracticeLedger } from './practiceTime';
-import { XP_ONLY_IDS } from './xpOnly';
+import { resultKind } from './resultKind';
 
 type ResultLike = { sessionId: string; lessonId: string; completedAt: string; durationMs?: number };
 
 
-/** A result's kind of practice, as the snapshot's minutes name it (snapshot.minuteArea). Null: no practice time. */
-export function resultArea(r: Pick<ResultLike, 'sessionId' | 'lessonId'>): 'technique' | 'repertoire' | 'ear' | 'other' | null {
-  const id = r.lessonId;
-  // Results that carry XP only (Momentum's bonuses, the sharer's bonus): no practice time.
-  if (XP_ONLY_IDS.has(id)) return null;
-  if (id.startsWith('log:')) return 'other';
-  if (r.sessionId.startsWith('tech-') || id === 'technique' || id === 'technique-assign' || id === 'checkpoint-tech' || id.startsWith('tech:') || id.startsWith('vocal')) return 'technique';
-  if (id.startsWith('rep:') || id.startsWith('rep-')) return 'repertoire';
-  return 'ear';
+/** A result's kind of practice, as the snapshot's minutes name it (snapshot.minuteArea), from the one kind table
+ *  (engine/resultKind.ts, SPEC-TEACHER-VIEW §4.2). Null: no practice time — XP-only rewards and level tests. A
+ *  self-reported row is `other` (shown apart); the piece coach is measured repertoire. */
+export function resultArea(r: Pick<ResultLike, 'sessionId' | 'lessonId'>): 'technique' | 'improv' | 'repertoire' | 'ear' | 'games' | 'other' | null {
+  switch (resultKind(r.sessionId, r.lessonId)) {
+    case 'reward':
+    case 'test':
+      return null;
+    case 'self':
+      return 'other';
+    case 'technique':
+      return 'technique';
+    case 'improv':
+      return 'improv';
+    case 'repertoire':
+      return 'repertoire';
+    case 'games':
+      return 'games';
+    default:
+      return 'ear';
+  }
 }
 
 /** Minutes per day and kind from the results' measured durations (one decimal, like the snapshots). */

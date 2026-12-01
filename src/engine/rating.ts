@@ -55,6 +55,8 @@ export interface RatingEvent {
   fast?: number;
   /** Spec AD: the item trains several skills — (skill, sub-skill, weight), Σw = 1, primary = `skill`. */
   tags?: { skill: SkillId; sub?: string; w: number }[];
+  /** A level test's event (TV §4.2 step 0b): derived from the row's kind inside applyResult, never stored on the row. */
+  test?: true;
   at: string; // ISO
 }
 
