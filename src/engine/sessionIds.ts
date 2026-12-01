@@ -1,7 +1,7 @@
 // The session-id grammar (SPEC-TEACHER-VIEW v32.4 §4.2.0, canonical). Lesson ids and session ids are separate: a row's
 // kind comes from the kind table (engine/resultKind.ts), its session id follows one of the forms below. The server's
 // session_id CHECK is 4–64 characters with no pattern; every parser here is a strict regex, and the ones the server
-// reads have SQL twins (supabase/drafts/…_teacher_view_0.helpers.sql) checked by the parity tests. Pure.
+// reads have SQL twins (supabase/migrations/20270102000000_toneturn_teacher_view_0.sql) checked by the parity tests. Pure.
 
 import { normCourse, type CourseId } from './courses';
 

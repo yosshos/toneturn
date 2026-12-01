@@ -25,8 +25,10 @@ export interface WriterSite {
 
 export const WRITER_SITES: WriterSite[] = [
   // ---- row writers
-  { name: 'recordCompletion', file: 'src/ui/App.tsx', count: 10, what: 'practice log (log:*), sharer bonus (challenge-learned), unit-mastered, improv-vocab, techResult (technique labels, xpCounted), repertoire after drills ×2 (rep-*, xpCounted), workout off-app block (wk- log:other), piece coach (piece- log:piece), My song (my-song-*), chart comping (chart-comp), repertoire chart score (rep-*)' },
+  { name: 'recordCompletion', file: 'src/ui/App.tsx', count: 11, what: 'instrument level test (technique-test, test-<course>-<c|a>-<ts>, from TechLevelTest onTestEnd), practice log (log:*), sharer bonus (challenge-learned), unit-mastered, improv-vocab, techResult (technique labels, xpCounted), repertoire after drills ×2 (rep-*, xpCounted), workout off-app block (wk- log:other), piece coach (piece- log:piece), My song (my-song-*), chart comping (chart-comp), repertoire chart score (rep-*)' },
+  { name: 'recordPuzzleSolve', file: 'src/ui/App.tsx', count: 1, what: 'the progression puzzle (game-prog-puzzle, game:prog-puzzle:<yyyymmdd>; §4.2.2)' },
   { name: 'recordCompletion', file: 'src/ui/Lesson.tsx', count: 1, what: 'every Lesson (catalogue ids, topic, review, weekly-puzzle, placement)' },
+  { name: 'recordCompletion', file: 'src/ui/Vocal.tsx', count: 1, what: 'voice level test (technique-test, test-voice-c-<ts>, A-LT-TV-1)' },
   { name: 'recordVocal', file: 'src/ui/Vocal.tsx', count: 1, what: 'vocal levels (vocal*)' },
   { name: 'recordVocal', file: 'src/ui/VoiceTimed.tsx', count: 1, what: 'timed voice levels (vocal*)' },
   { name: 'recordTierRun', file: 'src/ui/Tournament.tsx', count: 2, what: 'tiered game rows (game-*) through applyGameRun' },
@@ -34,11 +36,10 @@ export const WRITER_SITES: WriterSite[] = [
   { name: 'payBonuses', file: 'src/ui/App.tsx', count: 4, what: 'momentum-bonus rows (rank promotion, weekly goal, session end, drill gains)' },
   // ---- raw writers (PM's half)
   { name: 'recordRatingEvents', file: 'src/ui/App.tsx', count: 2, what: 'Licks onUsed and onLickUsed events (lick-use)' },
-  { name: 'recordRatingEvents', file: 'src/ui/Perform.tsx', count: 4, what: 'Perform tab events (retired with the Perform fold, §4.2.2 M2; still live until that pass)' },
   { name: 'recordGameRounds', file: 'src/ui/Games.tsx', count: 1, what: 'memory-game rounds (g:*), tiered rows through applyGameRun' },
   { name: 'recordTrueFalse', file: 'src/ui/TrueFalse.tsx', count: 1, what: 'True or false events' },
-  { name: 'recordGame2', file: 'src/ui/App.tsx', count: 13, what: 'single-player games (game events, tiered rows through applyGameRun), the groove, groove-off, duel, pitch memory' },
-  { name: 'markPracticeDay', file: 'src/ui/App.tsx', count: 3, what: 'the measured-day listener, the five-answer mark, the progression puzzle (to become recordPuzzleSolve, §4.2.2)' },
+  { name: 'recordGame2', file: 'src/ui/App.tsx', count: 13, what: 'single-player games (game events, tiered rows through applyGameRun), the groove, groove-off, duel, pitch memory; the cadence builder with src: tool (§4.2.2: tagged events and the best only)' },
+  { name: 'markPracticeDay', file: 'src/ui/App.tsx', count: 2, what: 'the measured-day listener, the five-answer mark' },
 ];
 
 /** progress.ts internal calls (no UI call sites): the payBonuses → recordCompletion step, applyGameRun from the game

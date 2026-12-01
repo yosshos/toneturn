@@ -118,6 +118,8 @@ export function rebuildProgress(results: LessonResult[], local?: Progress): Prog
     lastTierClear: local.lastTierClear,
     pitchMemory: local.pitchMemory,
     drillItems: local.drillItems,
+    // the `ax:` rows are not results: kept as this device holds them (SM §4.8; they sync with the drill items)
+    axisRows: local.axisRows,
     gameKeys: local.gameKeys,
     // Game tiers and the game-XP cap are local (the XP itself is in the results and comes back with them).
     gameTiers: local.gameTiers,

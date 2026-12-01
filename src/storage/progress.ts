@@ -43,7 +43,9 @@ import type { TakeCounts } from '../engine/stretch';
 import { addDay, measuredMsOn, weekStart, type PracticeLedger } from '../engine/practiceTime';
 import { itemStatus, STATUS_ORDER } from '../engine/drills/itemStatus';
 import { resultKind } from '../engine/resultKind';
-import { normCourse, testOf, testXpSessionId } from '../engine/sessionIds';
+import { normCourse, testOf, testSessionId, testXpSessionId } from '../engine/sessionIds';
+type CourseId = import('../engine/courses').CourseId;
+import { mergeAxisRows } from './axisRows';
 
 /** SPEC-PRACTICE-SESSION §11.4: the lesson id Momentum's XP bonuses ride on (XP for the league, never a practice day). */
 export const BONUS_RESULT_ID = 'momentum-bonus';
@@ -176,6 +178,9 @@ export interface Progress {
    *  take's XP, any `xpCounted` row subtracts its own. Device-local; `mergeSynced` adds it back after a rebuild. */
   openTakeXp?: number;
   /** Courses with a complete level test (A-PM-3 step 5): rebuilt by `applyResult` from parsed test ids and legacy rows. */
+  /** The `ax:` rows (SM §4.8, PM §2.8 / §3.2a / §3.3, TV M8): Ear trials and rounds, the axis stores, the level-up logs
+   *  (storage/axisRows.ts). Merged by union / max, never rebuilt from results. */
+  axisRows?: Record<string, import('./axisRows').AxisRow>;
   testsDone?: Partial<Record<import('../engine/courses').CourseId, true>>;
   /** A-LT-TV-2: the latest complete level test per course (ISO), rebuilt. */
   testsAt?: Partial<Record<import('../engine/courses').CourseId, string>>;
@@ -193,7 +198,7 @@ export const PROGRESS_FIELD_CLASS: Record<keyof Progress, 'replace' | 'merge' | 
   placementUnlocks: 'rebuilt', testsDone: 'rebuilt', testsAt: 'rebuilt', lastTestXpAt: 'rebuilt',
   games: 'replace', daily: 'replace', ghosts: 'replace', tfBest: 'replace', bests: 'replace', vocal: 'replace', lastTierClear: 'replace',
   pitchMemory: 'replace', gameKeys: 'replace', gameTiers: 'replace', gameXpDays: 'replace', tierRuns: 'replace', granted: 'replace', openTakeXp: 'replace',
-  ratingEvents: 'merge', drillItems: 'merge', snapshots: 'merge', puzzles: 'merge', stats: 'merge', statsDays: 'merge', statsHours: 'merge', peaks: 'merge',
+  ratingEvents: 'merge', drillItems: 'merge', axisRows: 'merge', snapshots: 'merge', puzzles: 'merge', stats: 'merge', statsDays: 'merge', statsHours: 'merge', peaks: 'merge',
   counts: 'merge', records: 'merge', awards: 'merge', ranks: 'merge', badges: 'merge', ratingBase: 'merge', sessions: 'merge', sessionTotals: 'merge',
   paidBonuses: 'merge', takeCounts: 'merge', weekGains: 'merge', momentumWeeks: 'merge', raiseAskedOn: 'merge', sessionEnd: 'merge',
 };
@@ -894,7 +899,8 @@ export function resultFromSession(s: SessionState, sessionId: string, now: Date)
     completedAt: now.toISOString(),
     firstTry: s.records.filter((r) => r.outcome === 'correct').length,
     total: s.records.length,
-    xp: s.xp,
+    // BADGES D18 / TV §4.2 step 5: a level test pays no XP of its own (its 20 XP is the separate `test-xp` row)
+    xp: s.lesson.id === 'placement' ? 0 : s.xp,
     missed,
     items,
   };
@@ -1030,6 +1036,32 @@ export function applyGameRun(
   return { progress: next, xp, cleared: newlyCleared, pass };
 }
 
+/** TV §4.2.2 (M2): the retired Perform tab's local-only events (`<improv|read|guitar|clock>:<13 digits>`). Improvise's
+ *  `improv:<course>:<kind>:<b36>` and the chart player's `improv:chart:<ms>` never match. */
+export const PERFORM_EVENT_RE = /^(improv|read|guitar|clock):\d{13}$/;
+/** The one-time local cleanup of those events (run in the startup section; idempotent). */
+export function retirePerformEvents(p: Progress): Progress {
+  const evs = p.ratingEvents ?? [];
+  const kept = evs.filter((e) => !PERFORM_EVENT_RE.test(e.id));
+  return kept.length === evs.length ? p : { ...p, ratingEvents: kept };
+}
+
+/** TV §4.2.2 the progression puzzle's row (pure; `recordPuzzleSolve`'s body). */
+export const PUZZLE_XP = 20;
+export function applyPuzzleSolve(p: Progress, pts: number, course: import('../engine/courses').CourseId | undefined, now: Date): Progress {
+  if (!(pts > 0)) return p;
+  const day = localDay(now);
+  const sessionId = `game:prog-puzzle:${day.replace(/-/g, '')}`;
+  if (p.applied.includes(`complete:${sessionId}`)) return p;
+  const today = p.gameXpDays?.[day] ?? 0;
+  const xp = Math.min(PUZZLE_XP, gameXpLeft(today));
+  if (xp <= 0) return p;
+  const days = { ...(p.gameXpDays ?? {}), [day]: today + xp };
+  for (const k of Object.keys(days).sort().slice(0, -60)) delete days[k];
+  const r: LessonResult = { lessonId: `${GAME_RESULT_PREFIX}prog-puzzle`, lessonVersion: 1, sessionId, ...resultTag(), completedAt: now.toISOString(), firstTry: 0, total: 2, xp, missed: [], items: [], ...(course ? { course } : {}) };
+  return applyResult({ ...p, gameXpDays: days }, r, now);
+}
+
 /** SPEC-CLIMB-SYNC §5: a drill save built on an older revision than the stored item (a merge from another device came in
  *  after it was read) is merged onto the stored one — its own tempo and goal as the base, the rest the union. */
 function staleWrite(stored: import('../engine/drills/types').ItemState | undefined, state: import('../engine/drills/types').ItemState): import('../engine/drills/types').ItemState {
@@ -1108,6 +1140,8 @@ export function mergeSyncedPure(reRead: Progress, out: { rows: readonly LessonRe
     ...(stats ? { stats } : {}),
     // 4. the drill items: the re-read holds every take and merge made since the sync read them (drillMerge runs in drillSync)
     drillItems: reRead.drillItems,
+    // the `ax:` rows: union / max (axisRows.ts), so a row written during the sync survives and a repeat changes nothing
+    axisRows: mergeAxisRows(reRead.axisRows, m.axisRows),
     // 3c. XP with no row
     xp: m.xp + Math.max(0, reRead.openTakeXp ?? 0) + Object.values(reRead.granted ?? {}).reduce((a, x) => a + (x > 0 ? x : 0), 0),
   };
@@ -1131,7 +1165,11 @@ export class ProgressStore {
    *  for the lock with no await before it, so writes run first come, first served. */
   private drillChain: Promise<unknown> = Promise.resolve();
   private drillLock<T>(f: () => Promise<T>): Promise<T> {
-    const run = this.drillChain.then(f, f);
+    // TV §4.2 (round 9 minor 4): across tabs each section also holds the Web Lock `toneturn-progress` where the API
+    // exists, so two tabs never interleave; the per-tab chain stays the fallback (and the in-tab order)
+    const locks = typeof navigator !== 'undefined' ? (navigator as Navigator & { locks?: { request<R>(name: string, cb: () => Promise<R>): Promise<R> } }).locks : undefined;
+    const g = locks ? () => locks.request('toneturn-progress', f) : f;
+    const run = this.drillChain.then(g, g);
     this.drillChain = run.catch(() => undefined);
     return run;
   }
@@ -1303,7 +1341,7 @@ export class ProgressStore {
   /** Best score of a 0.38 game (spec AE §8), plus Pitch Memory log entries. */
   /** A drill take's item state (spec AI); returns the new progress. Its XP also goes into `openTakeXp` until the
    *  session's row carries it (TV §4.2 3c). */
-  async recordDrill(state0: import('../engine/drills/types').ItemState, evs: RatingEvent[] = [], xp = 0, m?: { verdict: string; hands: string; cv: number | null }, extra?: { takeCounts?: TakeCounts }): Promise<Progress> {
+  async recordDrill(state0: import('../engine/drills/types').ItemState, evs: RatingEvent[] = [], xp = 0, m?: { verdict: string; hands: string; cv: number | null; test?: boolean }, extra?: { takeCounts?: TakeCounts }): Promise<Progress> {
     let prev: import('../engine/drills/types').ItemState | undefined;
     let state: import('../engine/drills/types').ItemState = state0;
     const next = await this.updateProgress((p0) => {
@@ -1328,8 +1366,18 @@ export class ProgressStore {
       return n;
     });
     markDrillDirty([state.itemId]);
-    safe(() => bookDrillTake(state, prev, m?.verdict), undefined);
+    safe(() => bookDrillTake(state, prev, m?.verdict, m?.test ? 'test' : 'technique'), undefined);
     return next;
+  }
+
+  /** The `ax:` rows (axisRows.ts): Ear trials / rounds, the axis stores (high-waters, passes, placed starts), level-ups —
+   *  merged into the stored rows in one section (union / max: idempotent, order-free). */
+  async recordAxisRows(rows: Record<string, import('./axisRows').AxisRow>): Promise<Progress> {
+    if (!Object.keys(rows).length) return this.loadProgress();
+    return this.updateProgress((p) => {
+      const axisRows = mergeAxisRows(p.axisRows, rows);
+      return JSON.stringify(axisRows) === JSON.stringify(p.axisRows) ? p : { ...p, axisRows };
+    });
   }
 
   /** Take XP with no item state (Licks `onUsed`, TV §4.2.1): the device XP and `openTakeXp` rise together, so the
@@ -1455,9 +1503,15 @@ export class ProgressStore {
     return { progress, changed };
   }
 
-  async recordGame2(game: string, score: number, memory?: { day: string; cents: number; note: number }, detail?: Record<string, unknown>): Promise<Progress> {
+  /**
+   * A single-player game's result. TV §4.2.2: with `opts.src === 'tool'` (the chord and cadence builder) it records only
+   * the tagged events (internal Elo, PM §3A.1) and the best: no `game` lap (the screen's `tool` clock stands), no
+   * `statsAfterEvents`, no snapshot, no tier run and so no row or XP.
+   */
+  async recordGame2(game: string, score: number, memory?: { day: string; cents: number; note: number }, detail?: Record<string, unknown>, opts: { src?: 'tool' | 'game' } = {}): Promise<Progress> {
     const d = detail ?? {};
-    const course = isTier(d.tier) ? await this.course() : undefined;
+    const tool = opts.src === 'tool';
+    const course = isTier(d.tier) && !tool ? await this.course() : undefined;
     let p0: Progress | null = null;
     const next = await this.updateProgress((p) => {
       p0 = p;
@@ -1480,7 +1534,10 @@ export class ProgressStore {
       }
       // Single-player games count (0.38): rated answers in the skills they train → ratings, stats, and the path's evidence.
       const at = new Date().toISOString();
-      const evs = gameEvents(game, score, memory ? { ...(detail ?? {}), cents: memory.cents } : detail, at, Date.now().toString(36)).filter((e) => !(p.ratingEvents ?? []).some((x) => x.id === e.id));
+      const evs = gameEvents(game, score, memory ? { ...(detail ?? {}), cents: memory.cents } : detail, at, Date.now().toString(36))
+        .filter((e) => !(p.ratingEvents ?? []).some((x) => x.id === e.id))
+        .map((e) => (tool ? { ...e, src: 'tool' } : e));
+      if (tool) return evs.length ? { ...p, bests, ...withEvents(p, evs) } : { ...p, bests };
       // AUDIT-GAMES §1: a key-relative game's takes write key cells (key mastery), like drill takes.
       const kt = isKeyGame(game) ? keyTakesOf(d) : null;
       const gameKeys = kt ? addGameKeyTakes(p.gameKeys, game, kt.inst, kt.takes, at) : p.gameKeys;
@@ -1492,6 +1549,7 @@ export class ProgressStore {
       if (isTier(d.tier)) n = applyGameRun(n, { game, tier: d.tier, score, detail: d, runId: `${game}-${typeof d.runId === 'string' ? d.runId : Date.now().toString(36)}`, course }).progress;
       return n;
     });
+    if (tool) return next;
     const before = (p0 ?? next) as Progress;
     const right = typeof d.right === 'number' ? d.right : undefined;
     const of = right !== undefined ? right + (typeof d.wrong === 'number' ? d.wrong : 0) : undefined;
@@ -1500,6 +1558,17 @@ export class ProgressStore {
   }
 
   /** Mark the last tier-cleared message as shown. */
+  /**
+   * TV §4.2.2: the progression puzzle's solve is a `games` row — lesson `game-prog-puzzle`, session
+   * `game:prog-puzzle:<yyyymmdd>` (no course: the first solve of the day counts across courses), `firstTry` 0, `total` 2,
+   * XP = min(20, the day's games XP left), no duration, no rating events. A 0-point solve, a capped day, a second solve
+   * that day (`complete:<id>`) write nothing.
+   */
+  async recordPuzzleSolve(pts: number, course?: import('../engine/courses').CourseId, now = new Date()): Promise<Progress> {
+    if (!(pts > 0)) return this.loadProgress();
+    return this.updateProgress((p) => applyPuzzleSolve(p, pts, course, now));
+  }
+
   async consumeTierClear(): Promise<Progress> {
     return this.updateProgress((p) => {
       if (!p.lastTierClear) return p;
@@ -1888,6 +1957,17 @@ export function capSelfDays(measured: ReadonlySet<string>, self: Iterable<string
     out.push(d);
   }
   return out;
+}
+
+/** TV §4.2 step 5: the instrument / voice level test's one `test` row — lesson `technique-test`, id
+ *  `testSessionId(course, complete)`, no XP, no duration, `total = min(takes, 50)` with `firstTry` scaled to it (server
+ *  CHECK total 1..50). 0 takes: no row. */
+export function testResult(course: CourseId, takes: number, clean: number, complete: boolean, now = new Date()): LessonResult | null {
+  const t = Math.max(0, Math.floor(takes));
+  if (t <= 0) return null;
+  const total = Math.min(t, 50);
+  const firstTry = Math.max(0, Math.min(total, Math.round((Math.max(0, Math.min(clean, t)) * total) / t)));
+  return { lessonId: 'technique-test', lessonVersion: 1, sessionId: testSessionId(course, complete, now.getTime()), completedAt: now.toISOString(), firstTry, total, xp: 0, missed: [], items: [], course };
 }
 
 /** BADGES D18: the fixed level-test award. */

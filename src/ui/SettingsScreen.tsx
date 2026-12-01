@@ -43,6 +43,7 @@ import type { Ratings } from '../engine/rating';
 import { DEFAULT_PRIVACY, effectivePrivacy, type Preset, type Privacy, type Who } from '../engine/privacy';
 import { BlockedList } from './Community';
 import { cloudConfigured } from '../cloud/cloud';
+import { setDated } from '../engine/datedLog';
 
 interface Props {
   t: Strings;
@@ -79,13 +80,13 @@ function PracticeLength({ lang, s, onChange }: { lang: 'he' | 'en'; s: Settings;
       <div className="field-row">
         <span>{he ? 'אימון יומי' : 'Daily practice'}</span>
         <span className="row" style={{ gap: 8, alignItems: 'center' }} dir="ltr">
-          <button type="button" className="icon-btn" onClick={() => onChange({ dailyMinutes: clampDaily(m - DAILY.step) })} disabled={m <= DAILY.min} aria-label="−5" data-daily-minus="1">
+          <button type="button" className="icon-btn" onClick={() => onChange(setDated(s, { dailyMinutes: clampDaily(m - DAILY.step) }))} disabled={m <= DAILY.min} aria-label="−5" data-daily-minus="1">
             <Icon k="minus" size={16} />
           </button>
           <b dir="auto" data-daily-minutes={m} style={{ minWidth: '5em', textAlign: 'center' }}>
             {m} {he ? 'דק׳' : 'min'}
           </b>
-          <button type="button" className="icon-btn" onClick={() => onChange({ dailyMinutes: clampDaily(m + DAILY.step) })} disabled={m >= DAILY.max} aria-label="+5" data-daily-plus="1">
+          <button type="button" className="icon-btn" onClick={() => onChange(setDated(s, { dailyMinutes: clampDaily(m + DAILY.step) }))} disabled={m >= DAILY.max} aria-label="+5" data-daily-plus="1">
             <Icon k="plus" size={16} />
           </button>
         </span>

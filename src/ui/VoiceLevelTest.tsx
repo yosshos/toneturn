@@ -91,13 +91,17 @@ export function VoiceLevelTest({
   renderTake,
   onDone,
   onBack,
+  onTestActive,
 }: {
   lang: Lang;
   range: VoiceRange;
   /** The exercise screen for one step (VocalSession or TimedSession in test mode). */
   renderTake: (rung: VoiceRung, test: VoiceTestMode, key: string) => ReactNode;
-  onDone: (starts: Record<string, number>) => void;
+  /** TV §4.2 step 5 (A-LT-TV-1): `counts` = the test's takes and clean takes (the one `test` row needs ≥ 1 take). */
+  onDone: (starts: Record<string, number>, counts: { takes: number; clean: number }) => void;
   onBack: () => void;
+  /** Step 6: the test is open (the clock books its time under kind `test`). */
+  onTestActive?: (on: boolean) => void;
 }) {
   const tx = TX[lang];
   const strands = useMemo(() => voiceStrands(range), [range]);
@@ -109,6 +113,13 @@ export function VoiceLevelTest({
   const [take, setTake] = useState(0);
   const [note, setNote] = useState<'clean' | 'almost' | 'not' | null>(null);
   const starts = useRef<Record<string, number>>({});
+  const counts = useRef({ takes: 0, clean: 0 });
+  const active = useRef(onTestActive);
+  active.current = onTestActive;
+  useEffect(() => {
+    active.current?.(true);
+    return () => active.current?.(false);
+  }, []);
   // My recordings: the test's sung takes are kept as level-test takes (tagged "מבחן רמה" in the library).
   useEffect(() => {
     setRecScreenKind('level-test');
@@ -153,6 +164,7 @@ export function VoiceLevelTest({
   };
   const onTake = (score: number, pass: number) => {
     const s = voiceTake(st, strand, score, pass);
+    counts.current = { takes: counts.current.takes + 1, clean: counts.current.clean + (s.last === 'clean' ? 1 : 0) };
     setNote(s.last === 'clean' ? 'clean' : s.last === 'almost' && s.at === st.at ? 'almost' : 'not');
     if (s.at < 0) return finishStrand(s);
     setSt(s);
@@ -215,7 +227,7 @@ export function VoiceLevelTest({
         <button
           className="btn mega"
           data-test-finish="1"
-          onClick={() => onDone(Object.fromEntries(Object.entries(summary).map(([f, n]) => [f, savedVoiceStart(f, n)])))}
+          onClick={() => onDone(Object.fromEntries(Object.entries(summary).map(([f, n]) => [f, savedVoiceStart(f, n)])), { ...counts.current })}
         >
           {tx.save}
         </button>
