@@ -238,6 +238,11 @@ export class PianoEngine implements AudioEngine, RhythmAudio {
   private memLog: MemoryEvent[] = [];
   /** Screens that use the band (charts, improv, grooves …): its sets load now and stay while the screen is open. */
   private bandScene = false;
+  /** A quick lesson whose examples play over the band (engine/lessonFeel): the band's sets load while it is open. */
+  private lessonBand = false;
+  private get bandWanted(): boolean {
+    return this.bandScene || this.lessonBand;
+  }
   /** The drums course with the app playing the kit: the jazz kit stays loaded. */
   private drumsLive = false;
   private sweepTimer: ReturnType<typeof setInterval> | null = null;
@@ -283,15 +288,16 @@ export class PianoEngine implements AudioEngine, RhythmAudio {
     };
   }
   /** The screen asks for its instruments: the band (drums + bass) on charts, improv, grooves, the band courses. */
-  setScene(s: { band?: boolean; drumsLive?: boolean }) {
+  setScene(s: { band?: boolean; drumsLive?: boolean; lessonBand?: boolean }) {
     if (s.band !== undefined) this.bandScene = s.band;
     if (s.drumsLive !== undefined) this.drumsLive = s.drumsLive;
+    if (s.lessonBand !== undefined) this.lessonBand = s.lessonBand;
     this.loadScene();
   }
   private loadScene() {
     if (!this.ctx) return;
-    if ((this.bandScene || this.drumsLive) && this.bandDrums === 'jazz') void this.loadStems('drums-jazz');
-    if (this.bandScene || this.courseVoice === 'bass') void this.loadStems('bass-pizz');
+    if ((this.bandWanted || this.drumsLive) && this.bandDrums === 'jazz') void this.loadStems('drums-jazz');
+    if (this.bandWanted || this.courseVoice === 'bass') void this.loadStems('bass-pizz');
   }
   private log(e: Omit<MemoryEvent, 't' | 'totalMb'>) {
     const ev = { ...e, t: Math.round(performance.now()), totalMb: Math.round((this.ledger.total / MB) * 10) / 10 };
@@ -316,8 +322,8 @@ export class PianoEngine implements AudioEngine, RhythmAudio {
   private pinned(id: string): boolean {
     if (id === 'perc' || id.startsWith('kit:') || id === 'bass') return true;
     if (this.soundSets().has(id) || this.droneBank?.id === id) return true;
-    if (id === 'drums-jazz' && (this.bandScene || this.drumsLive || this.kit === 'jazz')) return true;
-    if (id === 'bass-pizz' && (this.bandScene || this.courseVoice === 'bass')) return true;
+    if (id === 'drums-jazz' && (this.bandWanted || this.drumsLive || this.kit === 'jazz')) return true;
+    if (id === 'bass-pizz' && (this.bandWanted || this.courseVoice === 'bass')) return true;
     return false;
   }
   private touch(id: string) {

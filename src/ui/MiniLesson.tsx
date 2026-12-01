@@ -11,6 +11,7 @@ import type { MiniLesson } from '../content/miniTypes';
 import { GLOSSARY, termsIn, type Term } from '../content/glossary';
 import type { Stimulus } from '../engine/lesson';
 import { renderStimulus } from '../engine/lesson';
+import { lessonUsesBand, renderLessonExample } from '../engine/lessonFeel';
 import { pc } from '../engine/pitch';
 import type { Strings } from '../i18n/strings';
 import type { Settings } from '../storage/progress';
@@ -67,7 +68,8 @@ export function MiniLessonPlayer({ t, settings, lesson, name, onFinish, startDee
 
   const playExample = async (signal: AbortSignal) => {
     if (!step.play?.length) return;
-    const r = renderStimulus(step.play);
+    // the shared lesson feel: swing lines swung, over the band where the example gives the chord (engine/lessonFeel)
+    const r = renderLessonExample(step.play, lesson, step.say.en);
     await piano.play(r.events, r.length, signal);
   };
 
@@ -124,6 +126,12 @@ export function MiniLessonPlayer({ t, settings, lesson, name, onFinish, startDee
   }, [i, phase, deep]);
 
   useEffect(() => () => ctl.current?.abort(), []);
+  // A lesson with examples over the band asks for the band's recorded sets (jazz kit, upright) while it is open.
+  useEffect(() => {
+    if (!lessonUsesBand(lesson)) return;
+    piano.setScene({ lessonBand: true });
+    return () => piano.setScene({ lessonBand: false });
+  }, [lesson]);
 
   const goDeep = () => {
     ctl.current?.abort();
