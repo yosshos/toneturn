@@ -4,7 +4,8 @@
 // rule, swing, landings, improvised zones):
 //
 //  d-pas       the PAS rudiments still missing: buzz and triple-stroke rolls, the 10/11/13/15/17-stroke rolls, the
-//              triple paradiddle, the pataflafla, double and triple ratamacues, the remaining flams and drags
+//              triple paradiddle, the pataflafla, double and triple ratamacues, the remaining flams and drags, and
+//              (zoom-out A gap 9) the flam drag and drag paradiddles #1 and #2 — with them all 40 PAS rudiments
 //  d-stick     sticking permutations at tempo (every 4-note sticking, 8-note and 6-note stickings, moving accents, around
 //              the kit) — generated from the permutations themselves, not copied from a book's pages
 //  d-synco     one syncopated reading line interpreted five ways (rock kick, band hits, funk, jazz comping, long/short
@@ -52,6 +53,10 @@ const ROWS: Record<DrumTopFamily, Row[]> = {
     ['dblrat', 'Double ratamacue', 'רטמקיו כפול', [60, 100], '1/16', false],
     ['trirat', 'Triple ratamacue', 'רטמקיו משולש', [60, 100], '1/16', false],
     ['drags', 'Lesson 25, single dragadiddle, double drag tap', 'שיעור 25, דראגדידל, דראג טאפ כפול', [60, 100], '1/16', false],
+    // Zoom-out A gap 9: the last three of the PAS 40 (#30, #36, #37). The 6/8 levels count eighths (tempo in eighths).
+    ['flamdrag', 'Flam drag (PAS #30), 6/8', 'פלאם דראג (PAS 30), 6/8', [150, 240], '1/16', false],
+    ['dragpara1', 'Drag paradiddle #1 (PAS #36), 6/8', 'דראג פאראדידל מס׳ 1 (PAS 36), 6/8', [150, 240], '1/16', false],
+    ['dragpara2', 'Drag paradiddle #2 (PAS #37)', 'דראג פאראדידל מס׳ 2 (PAS 37)', [60, 100], '1/16', false],
   ],
   'd-stick': [
     ['perm4', 'Every 4-note sticking in 8ths', 'כל אצבוע של 4 תווים בשמיניות', [100, 168], '1/8', true],
@@ -320,6 +325,10 @@ function genPas(s: DrillSpec, lv: number, op: number): Drill {
       const w = [t('16ths', 'שש-עשריות'), t('the other lead', 'ההובלה השנייה'), t('8ths', 'שמיניות')][op];
       return grace(hits, `${nm.en} · ${w.en}`, `${nm.he} · ${w.he}`, 60, 4, 1);
     }
+    case 13:
+    case 14:
+    case 15:
+      return genPas40(s, lv, op);
     default: {
       if (op === 1) return grace(gracedAt('dRLRRdLRLL', steps(64, 0.25)), 'Single dragadiddle · llR L R R rrL R L L', 'דראגדידל · llR L R R rrL R L L', 60);
       if (op === 2) {
@@ -332,6 +341,64 @@ function genPas(s: DrillSpec, lv: number, op: number): Drill {
       return grace(hits, 'Lesson 25 · llR L >R', 'שיעור 25 · llR L >R', 60);
     }
   }
+}
+
+/**
+ * The last three of the PAS International Drum Rudiments (names and numbers verified on pas.org/rudiments; the PAS
+ * notation is an image there, so the stickings follow the standard published readings of it, which agree):
+ *   #30 flam drag         lR LL R | rL RR L — in 6/8: a flam (8th), a double of the other hand (two 16ths), a single
+ *                         (8th); the flam-accent sticking with the middle note doubled, alternating.
+ *   #36 drag paradiddle 1 R llR L R R | L rrL R L L — in 6/8: a single (8th), then a paradiddle in 16ths whose first
+ *                         stroke carries a drag.
+ *   #37 drag paradiddle 2 R llR llR L R R | L rrL rrL R L L — in 2/4: a single and a dragged stroke (8ths), then the
+ *                         dragged paradiddle in 16ths.
+ * No accents are drawn (the grading here is the grace rule; accents vary between editions). Variants: alternating from
+ * the right, from the left, and the frame first (two bars without graces, then with them).
+ */
+function genPas40(s: DrillSpec, lv: number, op: number): Drill {
+  const six = lv !== 15;
+  // 6/8 counts eighths (beat = 8th, pulse 8, groups 3 + 3); #37 is in quarters (beat = quarter).
+  const e = six ? 1 : 0.5;
+  const unit = six ? 3 : 2;
+  const sides = six ? 16 : 8;
+  const hits: DH[] = [];
+  for (let k = 0; k < sides; k++) {
+    const lead: 'R' | 'L' = (k % 2 === 0) === (op !== 1) ? 'R' : 'L';
+    const oth: 'R' | 'L' = lead === 'R' ? 'L' : 'R';
+    const b0 = k * unit;
+    const bare = op === 2 && k < sides / 2;
+    const g = (n: 1 | 2) => (bare ? {} : { grace: n });
+    const at = (b: number, h: 'R' | 'L', d: number, more: Partial<DH> = {}) => hits.push({ b: b0 + b, v: 'snare', h, d, ...more });
+    if (lv === 13) {
+      at(0, lead, e, g(1));
+      at(e, oth, e / 2, { dbl: 1 });
+      at(1.5 * e, oth, e / 2, { dbl: 2 });
+      at(2 * e, lead, e);
+    } else {
+      // The paradiddle in 16ths after one (#36) or two (#37) 8ths: single, [dragged stroke,] dragged paradiddle.
+      at(0, lead, e);
+      let b = e;
+      if (lv === 15) {
+        at(b, lead, e, g(2));
+        b += e;
+      }
+      at(b, lead, e / 2, g(2));
+      at(b + e / 2, oth, e / 2);
+      at(b + e, lead, e / 2, { dbl: 1 });
+      at(b + 1.5 * e, lead, e / 2, { dbl: 2 });
+    }
+  }
+  const names: Record<number, [T2, string, string]> = {
+    13: [t('Flam drag', 'פלאם דראג'), 'lR LL R rL RR L', 'rL RR L lR LL R'],
+    14: [t('Drag paradiddle #1', 'דראג פאראדידל מס׳ 1'), 'R llR L R R L rrL R L L', 'L rrL R L L R llR L R R'],
+    15: [t('Drag paradiddle #2', 'דראג פאראדידל מס׳ 2'), 'R llR llR L R R L rrL rrL R L L', 'L rrL rrL R L L R llR llR L R R'],
+  };
+  const [nm, st, stL] = names[lv];
+  const w = [t('', ''), t(' · lead left', ' · מובילים בשמאל'), t(' · the frame first, then the graces', ' · קודם השלד, אחר כך צלילי החן')][op];
+  const shown = op === 1 ? stL : st;
+  const title = t(`${nm.en} · ${shown}${w.en}`, `${nm.he} · ${shown}${w.he}`);
+  if (six) return finish(s, hits, { title, bpm: 150, bars: 8, meter: 6, pulse: 8, groups: [3, 3], mic: false, goal: { flam: 0.9 } });
+  return finish(s, hits, { title, bpm: 60, bars: 4, mic: false, goal: { flam: 0.9 } });
 }
 
 // ───────────────────────────── d-stick: permutations at tempo ─────────────────────────────
