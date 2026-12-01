@@ -80,6 +80,37 @@ export function strumOnset(frames: StrumFrame[]): number | null {
   return null;
 }
 
+/** Live strums (strumListen.ts): frames kept after an onset before the strum is judged (ms), and the quiet time before
+ *  a new strum may start. */
+export const STRUM_AFTER_MS = 520;
+export const STRUM_REFRACTORY_MS = 650;
+
+/**
+ * The live strum splitter (strumListen.ts), pure: push each frame (t in ms) as it arrives; each strum (a jump in
+ * loudness) is handed to `onStrum` as the frames from 150 ms before its onset to STRUM_AFTER_MS after it. Also run
+ * offline on recorded takes (tests/corpus).
+ */
+export function strumSplitter(onStrum: (frames: StrumFrame[]) => void): (fr: StrumFrame) => void {
+  const buf: StrumFrame[] = [];
+  let onset: number | null = null;
+  let lastOnset = -1e9;
+  return (fr) => {
+    const t = fr.t;
+    buf.push(fr);
+    while (buf.length && buf[0].t < t - 1500) buf.shift();
+    if (onset === null) {
+      const prev = buf.slice(-7, -1).map((x) => x.rms);
+      const floor = prev.length ? Math.min(...prev) : 0;
+      if (t - lastOnset > STRUM_REFRACTORY_MS && fr.rms >= STRUM_MIN_RMS && fr.rms >= STRUM_RISE * Math.max(floor, 0.002)) onset = t;
+    } else if (t >= onset + STRUM_AFTER_MS) {
+      const o = onset;
+      onset = null;
+      lastOnset = o;
+      onStrum(buf.filter((x) => x.t >= o - 150));
+    }
+  };
+}
+
 /** The mean chroma 60–450 ms after the onset (frames with chroma and sound) and the sounding bass (lowest steady YIN
  *  pitch 70–330 Hz), as the drill analysis reads a chord. Null when fewer than 3 frames carry the chord. */
 export function strumWindow(frames: StrumFrame[], onset: number | null = strumOnset(frames)): { chroma: number[]; bass: number | null } | null {

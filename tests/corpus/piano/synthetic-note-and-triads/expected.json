@@ -1,0 +1,31 @@
+{
+  "kind": "piano-mic",
+  "comment": "C4, then C major and F major triads, one per second (bpm 60) from 500 ms.",
+  "bpm": 60,
+  "beat0Ms": 500,
+  "events": [
+    {
+      "beat": 0,
+      "pitches": [
+        "C4"
+      ]
+    },
+    {
+      "beat": 1,
+      "pitches": [
+        "C4",
+        "E4",
+        "G4"
+      ]
+    },
+    {
+      "beat": 2,
+      "pitches": [
+        "F4",
+        "A4",
+        "C5"
+      ]
+    }
+  ],
+  "notes": "all"
+}

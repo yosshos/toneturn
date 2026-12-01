@@ -25,6 +25,7 @@ import { KeepButton } from './encore/bits';
 import { Icon } from './icons';
 import { RecLink } from './Recordings'; // My recordings: every take is kept (SPEC-PHRASE-STUDIO §6.3)
 import { TouchLines } from './TouchLines';
+import { honestLines, UNCAL_LINE } from '../engine/drills/notMeasured';
 
 type Lang = 'he' | 'en';
 
@@ -222,8 +223,8 @@ export function TakeReview({
       )}
       {!r.soft && m.drum && !free && (
         // Slice 6: the per-drum split — which limb rushed or dragged (◂ early / late ▸), a check when on time.
-        <ul className="limb-chips" data-limb-chips={limbChips(m.drum).map((c) => `${c.voice}:${c.state}`).join(' ')} aria-label={lang === 'he' ? 'לפי תוף' : 'per drum'}>
-          {limbChips(m.drum).map((c) => (
+        <ul className="limb-chips" data-limb-chips={limbChips(m.drum, m.latUncal).map((c) => `${c.voice}:${c.state}`).join(' ')} aria-label={lang === 'he' ? 'לפי תוף' : 'per drum'}>
+          {limbChips(m.drum, m.latUncal).map((c) => (
             <li key={c.voice} className={c.state}>
               <i aria-hidden="true" />
               {DRUM_SHORT[c.voice]?.[lang] ?? c.voice}
@@ -235,6 +236,12 @@ export function TakeReview({
         </ul>
       )}
       {!r.soft && children}
+      {m.latUncal && !voided && (
+        // ZOOMOUT-B: the route's timing calibration was skipped — said on the review, where the time chip would mislead
+        <p className="field-hint tr-uncal" data-lat-uncal="1">
+          {UNCAL_LINE[lang]}
+        </p>
+      )}
       {suggestion && <p className="tr-suggest">{suggestion}</p>}
       <div className="tr-actions">
         <button className="btn" onClick={onAgain} data-again="1">
@@ -315,6 +322,12 @@ export function TakeReview({
             <MarkLegend lang={lang} />
             {!free && <EvennessStrip m={m} lang={lang} />}
             <VelocityCurve m={m} lang={lang} drill={drill} cal={cal} />
+            {/* ZOOMOUT-B: what this take is not measured on (and a skipped timing calibration), one line each */}
+            {honestLines(drill, { src: m.src }).map((l) => (
+              <p key={l.en} className="field-hint tr-honest" data-not-measured={l === UNCAL_LINE ? 'timing' : '1'}>
+                {l[lang]}
+              </p>
+            ))}
             <RecLink lang={lang} />
           </div>
         </div>

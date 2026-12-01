@@ -4,19 +4,14 @@
 
 import { useEffect, useRef } from 'react';
 import { BrowserPitchCapture } from '../speech/pitchCapture';
-import { STRUM_MIN_RMS, STRUM_RISE, type StrumFrame } from '../engine/chordFinder';
+import { strumSplitter, type StrumFrame } from '../engine/chordFinder';
 import type { AccessError } from '../game/adapters';
-
-/** Frames kept after an onset before the strum is judged (ms), and the quiet time before a new strum may start. */
-const AFTER_MS = 520;
-const REFRACTORY_MS = 650;
 
 /** Listen until `signal` aborts; `onStrum` gets each strum's frames (t in ms). Resolves with an access error, if any. */
 export async function listenStrums(signal: AbortSignal, onStrum: (frames: StrumFrame[]) => void, onLevel?: (rms: number) => void): Promise<AccessError | null> {
   const cap = new BrowserPitchCapture();
-  const buf: StrumFrame[] = [];
-  let onset: number | null = null;
-  let lastOnset = -1e9;
+  // The onset / window logic is pure (chordFinder.strumSplitter), so recorded takes are split the same way (tests/corpus).
+  const push = strumSplitter(onStrum);
   while (!signal.aborted) {
     const res = await cap.sing({
       signal,
@@ -27,21 +22,8 @@ export async function listenStrums(signal: AbortSignal, onStrum: (frames: StrumF
       endSilenceMs: 60_000,
       hopMs: 25,
       onFrame: (f) => {
-        const t = f.t * 1000;
-        const fr: StrumFrame = { t, hz: f.hz, conf: f.confidence, rms: f.rms, chroma: f.chroma };
-        buf.push(fr);
-        while (buf.length && buf[0].t < t - 1500) buf.shift();
         onLevel?.(f.rms);
-        if (onset === null) {
-          const prev = buf.slice(-7, -1).map((x) => x.rms);
-          const floor = prev.length ? Math.min(...prev) : 0;
-          if (t - lastOnset > REFRACTORY_MS && f.rms >= STRUM_MIN_RMS && f.rms >= STRUM_RISE * Math.max(floor, 0.002)) onset = t;
-        } else if (t >= onset + AFTER_MS) {
-          const o = onset;
-          onset = null;
-          lastOnset = o;
-          onStrum(buf.filter((x) => x.t >= o - 150));
-        }
+        push({ t: f.t * 1000, hz: f.hz, conf: f.confidence, rms: f.rms, chroma: f.chroma });
       },
     });
     if (res.kind === 'error') return res.error;

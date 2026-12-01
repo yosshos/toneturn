@@ -1,0 +1,9 @@
+{
+  "kind": "onsets",
+  "status": "known-fail",
+  "reason": "Seen on a synthetic stroke with a 25 ms decay: detectOnsets with the pad options (ratio 1.8, refractory 35 ms) fires a second time about 50 ms after each stroke, because its base (the lowest of the 3 frames before) still holds the quiet frame from before the attack. Unverified on real pads; confirm or clear with real takes.",
+  "comment": "Same hits as synthetic-pad-onsets, but each stroke rings longer (25 ms decay instead of 8 ms).",
+  "detector": "pad",
+  "onsetsMs": [400, 880, 1405, 1900, 2400],
+  "toleranceMs": 40
+}

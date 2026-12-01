@@ -114,6 +114,7 @@ import { useLocale } from '../i18n/boot';
 import { bassTuningOf, dueReviews, gemsOf, lessonMastered, localDay, momentumOf, namingFor, ratingsOf, weeklyBonuses, withWeekGains, type Progress, type Settings, DEFAULT_SETTINGS, DEFAULT_SOUND, emptyProgress, mergeCloudSettings, withoutDeviceSettings } from '../storage/progress';
 import { activeMidiDevice, midiExpectedOf, migrateMidiExpectation, reconcileDevices, settingsDiff } from '../storage/deviceProfiles';
 import { enableMidiIfGranted, midiPrefOf, setInputPrefs } from '../speech/inputSource';
+import { setLatencyEnv } from './latencyGate';
 import { freshStartIfNeeded, PROGRESS_EPOCH, remoteSettingsForEpoch } from '../storage/freshStart';
 import { cloudConfigured, currentUser, signInWithGoogle, onAuthChange, pullSettings, pushSettings, syncProgress, uploadResults, type CloudUser } from '../cloud/cloud';
 import { onResultSaved, setResultAccount } from '../storage/resultsDirty';
@@ -827,6 +828,16 @@ export function App() {
   // never the old stored on/off label.
   const midiPref = midiPrefOf(s00);
   setInputPrefs({ pref: midiPref, expected: midiExpectedOf(s00), chosen: s00.midiDevice ?? null });
+  // ZOOMOUT-B: the timing calibration per device route (latencyGate.ts) reads this device's settings; saves are patches.
+  if (settings)
+    setLatencyEnv({
+      routes: s00.latencyRoutes,
+      flat: { tap: s00.tapLatencyMs, midi: s00.midiLatencyMs, mic: s00.micLatencyMs },
+      micId: s00.micDeviceId || 'default',
+      outId: s00.audioOutput || 'default',
+      perDevice: s00.perDevice,
+      patch: (p) => updateSettings(p),
+    });
   const midiLive = useMidiDevices(midiPref !== 'mic');
   const midiInUse = midiPref !== 'mic' && (midiLive.length > 0 || !!s00.computerKeys);
   const s0 = s00.midiInput === midiInUse ? s00 : { ...s00, midiInput: midiInUse };

@@ -998,7 +998,10 @@ export function analyzeGuitarTake(drill: Drill, bpm: number, played: PlayedNote[
   const b: BassMeasures = { asym: null, loudSd: null, crossing: null, kick: null, lengths: null, ghostDb: null, ghostClass: null, meanMs: null, pocket: null, shiftGap: null, drift: null, swing: null, subBias: null, ringThrough: null, release: null, overlap: null, cents: null, zone: null, slap: null };
   if (bassDrill) {
     // A6: no consistent rush / drag (|mean offset| ≤ 15 ms MIDI, 25 ms mic), unless the level asks for a pocket.
-    if (bg?.pocket?.length) {
+    // ZOOMOUT-B: on a route whose timing calibration was skipped the absolute offset is unknown — neither is judged.
+    if (cal?.uncal) {
+      /* the take's own steadiness is still graded (analyzeTake); its place against the click is not */
+    } else if (bg?.pocket?.length) {
       b.pocket = pocketShare(
         pts.map((x) => ({ beat: x.beat, dev: x.dev! })),
         bg.pocket,
@@ -1175,7 +1178,9 @@ export function analyzeGuitarTake(drill: Drill, bpm: number, played: PlayedNote[
         factors.push({ verdict: Math.abs(b.swing - bg.swing.ratio) > 2 * bg.swing.tol ? 'not' : 'almost', en: `Swing ${b.swing.toFixed(2)} : 1 (aim for ${bg.swing.ratio} : 1)`, he: `סווינג ${b.swing.toFixed(2)} : 1 (המטרה ${bg.swing.ratio} : 1)` });
     }
     if (bg.subBias) {
-      b.subBias = subBias(pts.map((x) => ({ beat: x.beat, dev: x.dev! })));
+      // ZOOMOUT-B: with the timing calibration skipped, each subdivision is judged against the take's own mean (relative)
+      const off0 = cal?.uncal && pts.length ? pts.reduce((a, x) => a + x.dev!, 0) / pts.length : 0;
+      b.subBias = subBias(pts.map((x) => ({ beat: x.beat, dev: x.dev! - off0 })));
       const w = Object.entries(b.subBias).sort((p, q) => Math.abs(q[1]) - Math.abs(p[1]))[0];
       const SUB: Record<string, { en: string; he: string }> = { beat: { en: 'on the beat', he: 'על הפעמה' }, '8': { en: 'on the "and"', he: 'על ה"וְ"' }, '16': { en: 'on the 16ths', he: 'על השש-עשריות' }, trip: { en: 'on the triplets', he: 'על הטריולות' } };
       if (w && Math.abs(w[1]) > bg.subBias) factors.push({ verdict: worse(Math.abs(w[1]), bg.subBias), en: `${w[1] > 0 ? 'Late' : 'Early'} ${SUB[w[0]].en} (${Math.round(Math.abs(w[1]))} ms)`, he: `${w[1] > 0 ? 'מאחרים' : 'מקדימים'} ${SUB[w[0]].he} (${Math.round(Math.abs(w[1]))} ms)` });

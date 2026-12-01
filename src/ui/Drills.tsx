@@ -66,7 +66,7 @@ import { SESSION_MIN, announce, coachable, coachAfter, easyTake, missLine, coach
  * session's measured numbers — what went well, the next step. Signed-in players only; without a session, offline or over
  * the daily cap nothing shows (the app works as before). Decisions (tempo, level) stay in the coach.
  */
-function CoachDebrief({ lang, c, fam, tier }: { lang: Lang; c: CoachState; fam: FamilyDef; tier: number }) {
+function CoachDebrief({ lang, c, fam }: { lang: Lang; c: CoachState; fam: FamilyDef; /** PM §6.28: not sent to the AI (no tier strings). */ tier: number }) {
   const [text, setText] = useState<string | null>(null);
   useEffect(() => {
     let live = true;
@@ -74,7 +74,7 @@ function CoachDebrief({ lang, c, fam, tier }: { lang: Lang; c: CoachState; fam: 
     const weak = c.weak.map((w) => fam.levels.find((l) => l.id === c.steps[w.step])?.title.en ?? '').filter(Boolean);
     void askAi('card', {
       lang,
-      context: { session: 'technique coach', skill: fam.title.en, takes: c.takes, clean: c.clean, stepsUp: c.promoted, nowAt: step?.title.en ?? '', weakSpots: weak.slice(0, 3), pastBasics: c.skilled, tier: tier >= 0 ? `T${tier}` : 'unknown', minutes: Math.round((Date.now() - c.startedAt) / 60000) },
+      context: { session: 'technique coach', skill: fam.title.en, takes: c.takes, clean: c.clean, stepsUp: c.promoted, nowAt: step?.title.en ?? '', weakSpots: weak.slice(0, 3), pastBasics: c.skilled, minutes: Math.round((Date.now() - c.startedAt) / 60000) },
     }).then((r) => live && 'text' in r && setText(r.text));
     return () => void (live = false);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps

@@ -2,10 +2,8 @@
 
 import type { PitchCapture, SingCaptureResult, SingOptions } from '../game/adapters';
 import type { SungFrame } from '../engine/sing';
-import { rms, spectralCentroid, yin } from '../engine/yin';
 import { openCapture, stopStream } from './mic';
-import { chromaFromSpectrum } from '../engine/chroma';
-import { bandPowersFromDb } from '../engine/drumAcoustic';
+import { micFrame } from '../engine/micFrame';
 import { isPulseFrame, notifyInput } from '../engine/inputCheck';
 import { announceSegment, captureTapsOn, captureTapsWantAudio, makeSegment } from './captureTap';
 
@@ -25,8 +23,6 @@ export class BrowserPitchCapture implements PitchCapture {
     an.fftSize = fftSize === 4096 || fftSize === 8192 ? fftSize : 2048;
     src.connect(an);
     const buf = new Float32Array(an.fftSize);
-    // Loudness (onsets) stays on the newest 2048 samples, so a longer pitch window does not smear the attack.
-    const recent = an.fftSize > 2048 ? buf.subarray(an.fftSize - 2048) : buf;
     // A second, long analyser for chroma: 8192 points ≈ 6 Hz bins, enough to part the low guitar notes.
     const anC = chroma || centroid ? ctx.createAnalyser() : null;
     if (anC) {
@@ -92,18 +88,21 @@ export class BrowserPitchCapture implements PitchCapture {
       const timer = setInterval(() => {
         an.getFloatTimeDomainData(buf);
         const t = (performance.now() - t0) / 1000;
-        const y = yin(buf, ctx.sampleRate, { minRms: 0.008, ...(minHz ? { minHz } : {}) });
         const quiet = t * 1000 < ignoreFirstMs;
-        const f: SungFrame = { t, hz: quiet ? null : y.hz, confidence: quiet ? 0 : y.confidence, rms: recent === buf ? y.rms : rms(recent) };
-        if (anC && spec && !quiet) {
-          anC.getFloatFrequencyData(spec);
-          if (chroma) f.chroma = chromaFromSpectrum(spec, ctx.sampleRate, anC.fftSize);
-          if (centroid) f.centroid = spectralCentroid(spec, ctx.sampleRate, anC.fftSize) ?? undefined;
-        }
-        if (anB && specB && !quiet) {
-          anB.getFloatFrequencyData(specB);
-          f.bands = bandPowersFromDb(specB, ctx.sampleRate, anB.fftSize);
-        }
+        if (anC && spec && !quiet) anC.getFloatFrequencyData(spec);
+        if (anB && specB && !quiet) anB.getFloatFrequencyData(specB);
+        // The features themselves are pure (micFrame.ts), so the recording corpus (tests/corpus) computes the same.
+        const f: SungFrame = micFrame({
+          t,
+          quiet,
+          buf,
+          sampleRate: ctx.sampleRate,
+          minHz,
+          spec: anC && spec ? { db: spec, fftSize: anC.fftSize } : null,
+          chroma,
+          centroid,
+          bands: anB && specB ? { db: specB, fftSize: anB.fftSize } : null,
+        });
         frames.push(f);
         seg?.frames.push(f);
         // The input check's watchdog: a clear signal reached the microphone.

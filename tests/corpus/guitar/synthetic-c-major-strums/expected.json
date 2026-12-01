@@ -1,0 +1,7 @@
+{
+  "kind": "guitar-chord",
+  "comment": "Open C (x32010), two down-strums.",
+  "chord": "C",
+  "strums": 2,
+  "allowUnsure": false
+}

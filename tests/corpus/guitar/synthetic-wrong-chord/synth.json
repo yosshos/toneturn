@@ -1,0 +1,17 @@
+{
+  "generator": "guitar-strums",
+  "sampleRate": 16000,
+  "params": {
+    "midis": [
+      45,
+      52,
+      57,
+      60,
+      64
+    ],
+    "atMs": [
+      300
+    ],
+    "durMs": 1800
+  }
+}

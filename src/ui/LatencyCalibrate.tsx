@@ -10,6 +10,9 @@ import { midi } from '../speech/midi';
 import { BrowserPitchCapture } from '../speech/pitchCapture';
 import { listenLoop } from './Flight';
 import { Icon } from './icons';
+import { LONG_DELAY_MS, plausibleLatency, type LatencyRoutes } from '../engine/latencyRoute';
+import { recordSettingsCalibration } from './latencyGate';
+import { inputSource } from '../speech/inputSource';
 
 type Lang = 'he' | 'en';
 const T = {
@@ -28,6 +31,8 @@ const T = {
     reset: 'Reset',
     spread: 'spread',
     notSet: 'not calibrated',
+    implausible: 'That delay is not possible on a real device. Check that the app hears this input, then try again.',
+    long: 'A long delay: wireless headphones or speakers add one. Wired audio gives steadier timing.',
   },
   he: {
     title: 'כיול תזמון',
@@ -44,6 +49,8 @@ const T = {
     reset: 'איפוס',
     spread: 'פיזור',
     notSet: 'לא כויל',
+    implausible: 'השהיה כזאת לא אפשרית במכשיר אמיתי. בדקו שהאפליקציה שומעת את הקלט הזה, ונסו שוב.',
+    long: 'השהיה ארוכה: אוזניות או רמקול אלחוטיים מוסיפים אותה. חיבור חוטי נותן תזמון יציב יותר.',
   },
 };
 
@@ -56,13 +63,14 @@ export interface LatencyValues {
   micLatencyMs?: number;
   /** MEASUREMENT-AUDIT B6: the player's habit on MIDI (reported, not removed). */
   midiBiasMs?: number;
+  /** ZOOMOUT-B: the route records (engine/latencyRoute.ts), written with a calibration. */
+  latencyRoutes?: LatencyRoutes;
 }
 const KEY: Record<LatencySource, keyof LatencyValues> = { tap: 'tapLatencyMs', midi: 'midiLatencyMs', mic: 'micLatencyMs' };
 
-export function LatencyCalibrate({ lang, values, onSave, sources = ['tap', 'midi', 'mic'], initial }: { lang: Lang; values: LatencyValues; onSave: (p: LatencyValues) => void; sources?: LatencySource[]; initial?: LatencySource }) {
-  const tx = T[lang];
-  const [src, setSrc] = useState<LatencySource>(initial ?? (midi.devices.length && sources.includes('midi') ? 'midi' : sources[0]));
-  const [state, setState] = useState<'idle' | 'run' | 'done' | 'unsteady' | 'none'>('idle');
+/** One play-along run on an input (shared by the Settings card and the take's gate): the state, the beat, the result. */
+export function useLatencyRun(src: LatencySource, onOk: (deviceMs: number, biasMs: number | null, r: LatencyResult) => void) {
+  const [state, setState] = useState<'idle' | 'run' | 'done' | 'unsteady' | 'none' | 'implausible'>('idle');
   const [beat, setBeat] = useState(-1);
   const [res, setRes] = useState<LatencyResult | null>(null);
   const [bias, setBias] = useState<number | null>(null);
@@ -105,9 +113,13 @@ export function LatencyCalibrate({ lang, values, onSave, sources = ['tap', 'midi
         if (r.ok) {
           // B6: on MIDI with a reported output time, the device part and the player's habit are told apart.
           const sp = splitLatency(r.ms, src, (piano.latencyInfo().outputMs ?? 0) > 0);
-          setBias(sp.biasMs);
-          onSave({ [KEY[src]]: Math.max(-50, Math.min(400, sp.deviceMs)), ...(src === 'midi' ? { midiBiasMs: sp.biasMs ?? undefined } : {}) });
-          setState('done');
+          // ZOOMOUT-B: a delay no real device has (a missed click, the wrong input) is never saved.
+          if (!plausibleLatency(sp.deviceMs, src)) setState('implausible');
+          else {
+            setBias(sp.biasMs);
+            onOk(sp.deviceMs, sp.biasMs, r);
+            setState('done');
+          }
         } else setState('unsteady');
       }
     } catch {
@@ -118,6 +130,22 @@ export function LatencyCalibrate({ lang, values, onSave, sources = ['tap', 'midi
       setBeat(-1);
     }
   };
+  const tap = (e: React.PointerEvent) => {
+    e.preventDefault();
+    if (src === 'tap') onsets.current.push(e.timeStamp);
+  };
+  const reset = () => (setState('idle'), setRes(null));
+  return { state, beat, res, bias, run, tap, reset };
+}
+
+export function LatencyCalibrate({ lang, values, onSave, sources = ['tap', 'midi', 'mic'], initial }: { lang: Lang; values: LatencyValues; onSave: (p: LatencyValues) => void; sources?: LatencySource[]; initial?: LatencySource }) {
+  const tx = T[lang];
+  const [src, setSrc] = useState<LatencySource>(initial ?? (midi.devices.length && sources.includes('midi') ? 'midi' : sources[0]));
+  const { state, beat, res, bias, run, tap, reset } = useLatencyRun(src, (deviceMs, biasMs) => {
+    // ZOOMOUT-B: the calibration counts for the route in use (input x output), so a take does not ask again.
+    const routes = recordSettingsCalibration(src, src === 'midi' ? inputSource('keys').device : null, deviceMs);
+    onSave({ [KEY[src]]: deviceMs, ...(src === 'midi' ? { midiBiasMs: biasMs ?? undefined } : {}), ...(routes ? { latencyRoutes: routes } : {}) });
+  });
   const cur = values[KEY[src]];
   return (
     <section className="latency-cal card set-card" data-latency={src}>
@@ -125,7 +153,7 @@ export function LatencyCalibrate({ lang, values, onSave, sources = ['tap', 'midi
       <p className="field-hint">{tx.intro}</p>
       <div className="chips" role="radiogroup">
         {sources.map((x) => (
-          <button key={x} role="radio" aria-checked={src === x} className={`chip ${src === x ? 'on' : ''}`} disabled={state === 'run'} onClick={() => (setSrc(x), setState('idle'), setRes(null))} data-lat-src={x}>
+          <button key={x} role="radio" aria-checked={src === x} className={`chip ${src === x ? 'on' : ''}`} disabled={state === 'run'} onClick={() => (setSrc(x), reset())} data-lat-src={x}>
             {tx.src[x]}
           </button>
         ))}
@@ -147,10 +175,7 @@ export function LatencyCalibrate({ lang, values, onSave, sources = ['tap', 'midi
           </p>
           <button
             className={`tap-pad lat-pad ${beat >= 0 && beat < 4 ? 'warm' : ''} ${beat % 2 ? 'odd' : ''}`}
-            onPointerDown={(e) => {
-              e.preventDefault();
-              if (src === 'tap') onsets.current.push(e.timeStamp);
-            }}
+            onPointerDown={tap}
             data-lat-pad="1"
           >
             {beat >= 0 ? beat + 1 : '·'}
@@ -175,6 +200,65 @@ export function LatencyCalibrate({ lang, values, onSave, sources = ['tap', 'midi
         </p>
       )}
       {state === 'none' && <p className="field-hint warn">{tx.none}</p>}
+      {state === 'implausible' && <p className="field-hint warn" data-lat-implausible="1">{tx.implausible}</p>}
+      {state === 'done' && res && res.ms > LONG_DELAY_MS && <p className="field-hint" data-lat-long="1">{tx.long}</p>}
+    </section>
+  );
+}
+
+const G = {
+  en: {
+    title: (src: LatencySource) => (src === 'midi' ? 'One-time timing check for this keyboard' : 'One-time timing check for this microphone'),
+    why: 'Every device delays the sound a little. 16 clicks, about 12 seconds, so your timing is judged fairly.',
+    skip: 'Skip: timing may be off',
+    again: 'Try again',
+  },
+  he: {
+    title: (src: LatencySource) => (src === 'midi' ? 'בדיקת תזמון חד־פעמית למקלדת הזאת' : 'בדיקת תזמון חד־פעמית למיקרופון הזה'),
+    why: 'כל מכשיר משהה את הצליל מעט. 16 קליקים, כ־12 שניות, כדי שהתזמון שלכם יישפט בהגינות.',
+    skip: 'לדלג: התזמון עלול להיות לא מדויק',
+    again: 'לנסות שוב',
+  },
+};
+
+/**
+ * ZOOMOUT-B: the take's gate before the first timed take on a device route — the same play-along as Settings, compact
+ * (one screen). Saving never starts the take: the brief's Ready still does (owner rule: the count-in waits for Ready).
+ * "Skip" is always there and leads to a stated "timing may be off" state.
+ */
+export function LatencyGateCard({ lang, src, onSaved, onSkip }: { lang: Lang; src: 'midi' | 'mic'; onSaved: (deviceMs: number) => void; onSkip: () => void }) {
+  const tx = T[lang];
+  const g = G[lang];
+  const { state, beat, res, run, tap } = useLatencyRun(src, (ms) => onSaved(ms));
+  return (
+    <section className="latency-gate card" data-latency-gate={src} role="group" aria-label={g.title(src)}>
+      <p className="lg-title">
+        <b>{g.title(src)}</b>
+      </p>
+      <p className="field-hint">{g.why}</p>
+      <p className="lg-how">{tx.how[src]}</p>
+      {state === 'run' ? (
+        <>
+          <p className="field-hint" aria-live="polite">
+            {tx.listening}
+          </p>
+          <button className={`tap-pad lat-pad ${beat >= 0 && beat < 4 ? 'warm' : ''} ${beat % 2 ? 'odd' : ''}`} onPointerDown={tap} data-lat-pad="1">
+            {beat >= 0 ? beat + 1 : '·'}
+          </button>
+        </>
+      ) : (
+        <div className="drill-actions">
+          <button className="btn primary" onClick={() => void run()} data-lat-start="1">
+            <Icon k="play" /> {state === 'idle' ? tx.start : g.again}
+          </button>
+          <button className="link" onClick={onSkip} data-lat-skip="1">
+            {g.skip}
+          </button>
+        </div>
+      )}
+      {state === 'unsteady' && res && <p className="field-hint warn">{tx.unsteady}</p>}
+      {state === 'none' && <p className="field-hint warn">{tx.none}</p>}
+      {state === 'implausible' && <p className="field-hint warn" data-lat-implausible="1">{tx.implausible}</p>}
     </section>
   );
 }

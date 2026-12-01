@@ -75,14 +75,15 @@ const silentBar = (drill: Drill, beat: number): boolean => {
 
 const LIMBS: Limb[] = ['RH', 'LH', 'RF', 'LF'];
 
-export function analyzeDrumTake(drill: Drill, bpm: number, hits0: DrumTakeHit[], opts: { kit?: KitProfile; mic?: boolean; acoustic?: { toms: boolean } } = {}): TakeMetrics {
+export function analyzeDrumTake(drill: Drill, bpm: number, hits0: DrumTakeHit[], opts: { kit?: KitProfile; mic?: boolean; acoustic?: { toms: boolean }; /** ZOOMOUT-B: timing calibration skipped — the pocket's placement vs the grid is not judged. */ uncal?: boolean } = {}): TakeMetrics {
   // An acoustic kit by microphone: drums told apart by their sound (classes kick / snare / tom / cymbal), not one surface.
   const ac = opts.acoustic ?? null;
   const mic = !!opts.mic && !ac;
   const noMidi = mic || !!ac;
   const tier = drill.drum?.tier ?? 1;
   const T = DRUM_TIERS[tier];
-  const W = drumWindow(drill, bpm);
+  // ZOOMOUT-B: with the timing calibration skipped the click's place is a guess — a wider match window (lenient).
+  const W = drumWindow(drill, bpm) * (opts.uncal ? 1.5 : 1);
   const goal = drill.goal.drum ?? {};
   // Swing (jazz ride): a skip note is matched at the middle of the allowed swing range, not on the written triplet.
   const swMid = goal.swing ? (goal.swing.lo + goal.swing.hi) / 2 : 2 / 3;
@@ -488,7 +489,7 @@ export function analyzeDrumTake(drill: Drill, bpm: number, hits0: DrumTakeHit[],
   for (const l of limbs) {
     if (l.n < 4) continue;
     max(`sd:${l.limb}`, l.sd, T.sd);
-    max(`mean:${l.limb}`, l.mean === null ? null : Math.abs(l.mean), T.mean);
+    if (!opts.uncal) max(`mean:${l.limb}`, l.mean === null ? null : Math.abs(l.mean), T.mean);
   }
   // Only measured practice counts: a level about loudness never passes on a take without loudness data (a mic with
   // every peak the same) — it used to skip those rules and pass on timing alone.
@@ -547,7 +548,7 @@ export function analyzeDrumTake(drill: Drill, bpm: number, hits0: DrumTakeHit[],
       const a = z.r2 === null || z.rise === null || z.rise <= 0 ? 9 : Math.max(z.r2 < g.r2 ? (g.r2 - z.r2) / g.r2 : 0, z.rise < g.range ? (g.range - z.rise) / g.range : 0);
       rules.push({ id: `swell:${k}`, amt: a });
     });
-  if (pk) rules.push({ id: 'pocket', amt: pocket === null ? 9 : pocket < pk.share ? (pk.share - pocket) / pk.share : 0 });
+  if (pk && !opts.uncal) rules.push({ id: 'pocket', amt: pocket === null ? 9 : pocket < pk.share ? (pk.share - pocket) / pk.share : 0 });
   if (goal.endure && endure) {
     max('endure', endure.rise, goal.endure.rise);
     if (endure.tempo !== null) rules.push({ id: 'endureTempo', amt: Math.abs(endure.tempo - 1) > goal.endure.drift ? (Math.abs(endure.tempo - 1) - goal.endure.drift) / goal.endure.drift : 0 });

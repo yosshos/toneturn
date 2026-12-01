@@ -1,0 +1,30 @@
+{
+  "generator": "voice-notes",
+  "sampleRate": 44100,
+  "format": "float32",
+  "channels": 2,
+  "params": {
+    "notes": [
+      {
+        "midi": 57,
+        "cents": 0,
+        "startMs": 300,
+        "endMs": 1300
+      },
+      {
+        "midi": 60,
+        "cents": -55,
+        "startMs": 1500,
+        "endMs": 2500
+      },
+      {
+        "midi": 64,
+        "cents": 12,
+        "startMs": 2700,
+        "endMs": 3700
+      }
+    ],
+    "vibratoCents": 15,
+    "noiseDb": -55
+  }
+}

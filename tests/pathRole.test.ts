@@ -214,8 +214,10 @@ describe('unit mastery, the seal and the silver refresh (§8)', () => {
     expect(nearMastery(v, facts)).toHaveLength(1);
     expect(leadsTo(v, facts, (u) => String(u.no))?.en).toBe('1 more step and unit 1 is mastered');
     const line = masteryLine(v, ctx, (u) => String(u.no), (s) => s.title.en);
-    expect(line).toContain('unit 1: 1/2 mastered, checkpoint not passed');
-    expect(profileDigest({ strengths: [], patterns: [], gone: [] } as never, { nearMastery: line }).nearMastery).toBe(line);
+    // PM §6.28: no star "n/m mastered" count reaches the AI; the digest key is closeToSealed
+    expect(line).toContain('unit 1: close to sealed, checkpoint not passed');
+    expect(line).not.toMatch(/\d+\/\d+ mastered/);
+    expect(profileDigest({ strengths: [], patterns: [], gone: [] } as never, { nearMastery: line }).closeToSealed).toBe(line);
   });
 
   it('every step at 5★ and the checkpoint passed: the unit is sealed', () => {
