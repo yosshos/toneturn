@@ -44,6 +44,7 @@ import { genGuitarGig, guitarGigFamily } from './gigDrills'; // AUDIT-DEPTH-3 #1
 import { gateFamilies } from '../verifiedContent';
 import { genLatinGuitar, guitarBrazilFamily, guitarGuajeoFamily } from './latinStyles'; // SPEC-JAZZ-NEIGHBOURS §2, §3
 import { genSoulGuitarDrill, guitarSoulFamily } from './soulStyles'; // SPEC-JAZZ-NEIGHBOURS §4
+import { realStrum } from './realChartDrills';
 
 export type GuitarStyle = NonNullable<DrillSettings['guitarStyle']>;
 export type GuitarTechnique = NonNullable<ExpNote['technique']>;
@@ -2421,6 +2422,11 @@ export function generateGuitar(spec: DrillSpec): Drill {
   const s: DrillSpec = { ...spec, key: spec.family === 'g-lead' && spec.kind === 'harmonics' ? HARMONICS_KEY : mod(spec.key, 12) };
   const tu = tuningOf(s);
   // STAGE C (AUDIT-6 GA-4): the families above grade 8 (guitarTop.ts).
+  // Real music (realChartDrills.ts): a tune's chart strummed.
+  if (s.kind.startsWith('rm-strum~')) {
+    const rm = realStrum(s, tu);
+    if (rm) return rm;
+  }
   const top = generateGuitarTop(s, tu);
   if (top) return top;
   // GUITAR_DEEPENING §4.1 (Batch C): the new core kinds live in guitarCore2.ts.

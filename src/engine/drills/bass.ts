@@ -41,6 +41,7 @@ import { bassKeyMoveFamily, generateBassKeyMove } from './keyMoveDrills';
 import { bassCadenceFamily, generateBassCadence } from './cadenceLibrary';
 // AUDIT-DEPTH-3 C3/C4: a head on the bass — roots, two-feel, walking, approaches, walking the reharm (headDrills.ts).
 import { bassTuneFamily, generateBassHead } from './headDrills';
+import { realBass } from './realChartDrills';
 
 export const tt = (en: string, he: string): T2 => ({ en, he });
 
@@ -2567,6 +2568,11 @@ function genPosRead(s: DrillSpec, tu: Tuning): Drill {
 
 /** Build a b-* drill (called from generateGuitar). */
 export function generateBass(s: DrillSpec, tu: Tuning): Drill {
+  // Real music (realChartDrills.ts): a tune's changes as a bass line.
+  if (s.kind.startsWith('rm-bass~')) {
+    const rm = realBass(s, tu);
+    if (rm) return rm;
+  }
   switch (s.family as BassFamilyId) {
     case 'b-pluck':
       return genPluck(s, tu);

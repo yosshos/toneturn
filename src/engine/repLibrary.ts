@@ -11,11 +11,14 @@ import type { ItemStatus } from './drills/itemStatus';
 import type { CourseId } from './courses';
 import { ladderStyleOf, type PathView } from './path';
 import type { StyleId } from './styles';
+import { REAL_TUNES, realTuneById, type RealTune } from '../content/realMusic';
+import { guitarStrummable, tuneChart } from './realTunes';
 
 type Bi = { en: string; he: string };
 
-/** What a piece is: a repertoire-road item, a standard's changes, my chart, a progression template, my score, my recording. */
-export type PieceKind = 'rep' | 'std' | 'chart' | 'tpl' | 'score' | 'rec';
+/** What a piece is: a repertoire-road item, a standard's changes, my chart, a progression template, my score, my recording,
+ *  a real-music tune (content/realMusic.ts: a public-domain tune or a pop chord chart). */
+export type PieceKind = 'rep' | 'std' | 'chart' | 'tpl' | 'score' | 'rec' | 'tune';
 export interface PieceRef {
   kind: PieceKind;
   id: string;
@@ -29,7 +32,7 @@ export function parsePieceKey(k: string | null | undefined): PieceRef | null {
   if (!k) return null;
   const m = /^rep:(ear|jazz|voice|keys|guitar|bass|drums):(.+)$/.exec(k);
   if (m) return { kind: 'rep', course: m[1] as RepCourse, id: m[2] };
-  const n = /^(std|chart|tpl|score|rec):(.+)$/.exec(k);
+  const n = /^(std|chart|tpl|score|rec|tune):(.+)$/.exec(k);
   return n ? { kind: n[1] as PieceKind, id: n[2] } : null;
 }
 
@@ -53,6 +56,8 @@ export interface LibEntry {
   std?: string;
   /** Mine: what kind of thing I added. */
   mine?: 'chart' | 'score' | 'rec';
+  /** A real-music tune's style (pop charts: pop; PD tunes: jazz), for the style filter. */
+  style?: StyleId;
 }
 
 /** The jazz standards appear in these courses' lists with the jazz pack open (they play or sing over changes). */
@@ -102,7 +107,8 @@ export function libraryFor(course: CourseId, jazz: 'off' | 'on' | 'focus' = 'off
   const own = repertoireFor(course).map((it) => repEntry(course, it));
   const jazzOn = jazz !== 'off';
   const jz = course === 'ear' && jazzOn ? repertoireFor('jazz').map((it) => repEntry('jazz', it)) : [];
-  if (!jazzOn || !STD_COURSES.includes(course)) return [...own, ...jz];
+  const real = REAL_TUNES.map(tuneEntry);
+  if (!jazzOn || !STD_COURSES.includes(course)) return [...own, ...jz, ...real];
   const covered = coveredStandards([...repertoireFor(course), ...(jz.length ? repertoireFor('jazz') : [])]);
   const extra: LibEntry[] = STANDARD_CHANGES.filter((s) => !covered.has(s.id)).map((s) => ({
     key: pieceKey({ kind: 'std', id: s.id }),
@@ -112,7 +118,18 @@ export function libraryFor(course: CourseId, jazz: 'off' | 'on' | 'focus' = 'off
     teaches: { en: `Changes · ${'★'.repeat(s.level)}`, he: `מהלך · ${'★'.repeat(s.level)}` },
     std: s.id,
   }));
-  return [...own, ...jz, ...extra];
+  return [...own, ...jz, ...extra, ...real];
+}
+
+/** A real-music tune in the library (every course: browsing is the learner's choice). */
+export function tuneEntry(t: RealTune): LibEntry {
+  const teaches =
+    t.group === 'pop'
+      ? { en: `${t.artist} · chords only`, he: `${t.artist} · אקורדים בלבד` }
+      : t.melody
+        ? { en: `Public domain (${t.rights.kind === 'pd-composition' ? t.rights.published : ''}) · melody and chords`, he: `נחלת הכלל (${t.rights.kind === 'pd-composition' ? t.rights.published : ''}) · מנגינה ואקורדים` }
+        : { en: `Public domain (${t.rights.kind === 'pd-composition' ? t.rights.published : ''}) · chords`, he: `נחלת הכלל (${t.rights.kind === 'pd-composition' ? t.rights.published : ''}) · אקורדים` };
+  return { key: pieceKey({ kind: 'tune', id: t.id }), ref: { kind: 'tune', id: t.id }, tab: t.tab, title: t.title, teaches, style: t.group === 'pop' ? 'pop' : 'jazz' };
 }
 
 export interface MyChartLike {
@@ -163,6 +180,7 @@ export function chartOfPiece(ref: PieceRef, lang: 'en' | 'he', myCharts: MyChart
   };
   if (ref.kind === 'chart') return (myCharts ?? []).find((c) => c.id === ref.id) ?? null;
   if (ref.kind === 'std') return fromStd(ref.id);
+  if (ref.kind === 'tune') return tuneChart(ref.id, lang);
   if (ref.kind === 'tpl') {
     const t = CHART_TEMPLATES.find((x) => x.id === ref.id);
     return t ? { id: `tpl-${t.id}`, title: t.title[lang], text: t.text, style: t.style, bpm: t.bpm } : null;
@@ -234,8 +252,10 @@ export function pieceActions(e: Pick<LibEntry, 'ref' | 'item' | 'std'>, course: 
   const compWay = (e.item?.ways ?? []).some((w) => w.k === 'chartDrill' || w.k === 'guitarStd' || w.k === 'bassStd');
   if (hasChart && !compWay && TECH_COURSES.includes(course)) {
     const way: RepWay | undefined = std ? (course === 'keys' ? { k: 'chartDrill', std, voicing: 'rootless', rhythm: 'charleston' } : course === 'guitar' ? { k: 'guitarStd', std } : { k: 'bassStd', std }) : undefined;
-    if (way || course === 'keys') out.push({ k: 'comp', ...(way ? { way } : {}) });
+    if (way || course === 'keys' || (e.ref.kind === 'tune' && (course !== 'guitar' || guitarStrummable(realTuneById(e.ref.id)!)))) out.push({ k: 'comp', ...(way ? { way } : {}) });
   }
+  // a real-music tune on the drums: its sections as a song form with the band (drumSong.ts)
+  if (hasChart && course === 'drums' && e.ref.kind === 'tune') out.push({ k: 'comp' });
   if (hasChart && IMPROV_COURSES.includes(course)) out.push({ k: 'improvise' });
   if (hasChart && TECH_COURSES.includes(course)) out.push({ k: 'technique' });
   // transcribe a phrase: standards and songs, in the instrument courses
@@ -325,7 +345,8 @@ export function whereInPath(view: Pick<PathView, 'units' | 'history'> | null | u
  * SPEC-STYLE-FOCUS §4: a library entry's style — a styled technique level among its ways (a bossa groove), else a
  * standard's (a bossa standard is Brazilian, the rest jazz); null when it has none (songs, my pieces): "All styles" only.
  */
-export function entryStyle(e: Pick<LibEntry, 'item' | 'std'>): StyleId | null {
+export function entryStyle(e: Pick<LibEntry, 'item' | 'std' | 'style'>): StyleId | null {
+  if (e.style) return e.style;
   for (const w of e.item?.ways ?? []) if (w.k === 'level') {
     const st = ladderStyleOf(w.ref);
     if (st) return st;

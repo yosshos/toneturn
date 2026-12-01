@@ -296,6 +296,9 @@ import { isRepLesson, repGoal, repItem, repResult, repResults, type RepCourse, t
 import { repItemStyle } from '../engine/repStyleGoal';
 import { isDrillWay, repDrills } from '../engine/repertoireDrills';
 import { melodyByEar, melodyDrillOf } from '../engine/repMelody';
+import { tuneBassSpec, tuneDrumText, tuneGuitarSpec } from '../engine/realTunes';
+import { realTuneById } from '../content/realMusic';
+import { ownSongKind } from '../engine/drills/drumSong';
 import { chartKind } from '../engine/drills/chartDrills';
 import { licksThatFit, lickImprovChart, TODAYS_LICK_RULES } from '../engine/lickImprov';
 import { channelGroup, channelXp, courseOfInstrument, MEMORY_XP, noteChannelWeek, profileOf, strongOf, takeChannelOf } from '../engine/channelPlan';
@@ -2502,6 +2505,11 @@ export function App() {
         if (e.item) return openRepWay(e.item, a.way, e.ref.course);
         return runQueue(repDrills(a.way, (settings.activeCourse ?? 'keys') as RepCourse, progress?.drillItems ?? {}, drillSettingsOf(settings).keyOrder));
       }
+      // a real-music tune: strummed on the guitar, a bass line on the bass, its song form on the drums (realChartDrills.ts)
+      const rt = a.k === 'comp' && e.ref.kind === 'tune' ? realTuneById(e.ref.id) : undefined;
+      if (rt && settings.activeCourse === 'guitar') return runQueue([generate(tuneGuitarSpec(rt))]);
+      if (rt && settings.activeCourse === 'bass') return runQueue([generate(tuneBassSpec(rt))]);
+      if (rt && settings.activeCourse === 'drums') return runQueue([generate({ family: 'd-song', kind: ownSongKind(tuneDrumText(rt)), option: 0, key: 0, hands: 'RL', instrument: 'drums' })]);
       if (!chart) return;
       const kind = chartKind(`txt:${encodeURIComponent(`${chart.title}\n${chart.text}`)}`, 'rootless', a.k === 'voicings' ? 'whole' : 'charleston', 'comp');
       return runQueue([generate({ family: 'voicings', kind, key: 0, hands: 'L', swing: chart.style === 'swing' || chart.style === 'ballad' || chart.style === 'waltz' })]);
