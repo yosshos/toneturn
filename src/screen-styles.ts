@@ -57,5 +57,6 @@ import './beginnergames.css';
 import './tonnetz.css';
 import './polylock.css';
 import './opener.css';
+import './progress-levels.css';
 // the skeleton a lazy screen shows while its chunk loads (ScreenBoundary)
 import './skeleton.css';
