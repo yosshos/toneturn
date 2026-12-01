@@ -19,6 +19,8 @@ import type { CourseId } from '../engine/courses';
 import type { PathView } from '../engine/path';
 import type { LeadSheet } from '../engine/leadsheet';
 import { ListenOriginal } from './ListenOriginal';
+import { OfficialEmbed } from './OfficialEmbed';
+import { realTuneById, rightsTier, type RealTune } from '../content/realMusic';
 import { LeadSheetImport } from './ImprovRules';
 import { loadMemo, memoProgress, MEMO_STEPS, moveTune, saveMemo, toggleMemoStep, TUNE_LISTS, tunesIn, type MemoState, type TuneList } from '../engine/practiceMethod';
 import { repHash, repViewOf, type RepView, type WayIn } from './practiceRoutes';
@@ -392,6 +394,8 @@ function actionLabel(a: PieceAction, course: CourseId, ref: LibEntry['ref']): Bi
     case 'melody':
       return a.mode === 'ear' ? { en: 'Learn the melody by ear', he: 'ללמוד את המנגינה בשמיעה' } : { en: 'Learn the melody from the page', he: 'ללמוד את המנגינה מהתווים' };
     case 'comp':
+      if (ref.kind === 'tune' && course === 'drums') return { en: 'Play its song form with the band', he: 'לנגן את מבנה השיר עם הלהקה' };
+      if (ref.kind === 'tune' && course === 'guitar') return { en: 'Strum the chords', he: 'לפרוט את האקורדים' };
       return course === 'bass' ? { en: 'Comp it: walk the changes', he: 'ללוות: בס מהלך' } : { en: 'Comp it', he: 'ללוות אותו' };
     case 'voicings':
       return { en: 'Its voicings', he: 'הווייסינגים שלו' };
@@ -538,8 +542,32 @@ function PiecePage(props: RepertoireProps & { entry: LibEntry; status: ItemStatu
           {it.legal === 'pd' ? (he ? 'מנגינה מנחלת הכלל' : 'Public-domain melody') : it.legal === 'chords' ? (he ? 'מהלך אקורדים בלבד — בלי המנגינה' : 'Chord changes only — no melody') : he ? 'חומר מקורי של האפליקציה' : 'Our own material'}
         </p>
       )}
+      {entry.ref.kind === 'tune' && realTuneById(entry.ref.id) && <TuneRights t={realTuneById(entry.ref.id)!} lang={lang} />}
       {(entry.ref.kind === 'score' || entry.ref.kind === 'rec' || entry.ref.kind === 'chart') && <p className="rep-legal">{he ? 'נשמר רק במכשיר הזה' : 'Kept on this device only'}</p>}
     </main>
+  );
+}
+
+/** A real-music tune's page foot: the official recording (when the registry has one), the form, and the rights line. */
+function TuneRights({ t, lang }: { t: RealTune; lang: Lang }) {
+  const he = lang === 'he';
+  const r = t.rights;
+  const tier = rightsTier(r);
+  const authors = r.kind === 'pd-composition' ? (r.traditional ? (he ? 'מסורתי' : 'Traditional') : r.authors.map((a) => a.name).join(', ')) : '';
+  return (
+    <div className="rep-tune" data-rep-tune={t.id} data-rights={r.kind}>
+      <OfficialEmbed id={t.id} title={t.artist ? `${t.title.en} — ${t.artist}` : t.title.en} lang={lang} />
+      <p className="field-hint">{t.form[lang]}</p>
+      <p className="rep-legal" data-rights-tier={tier ?? ''}>
+        {r.kind === 'pd-composition'
+          ? he
+            ? `נחלת הכלל: ${authors}, ${r.published}${t.melody ? '' : ' · מהלך אקורדים בלבד'}`
+            : `Public domain: ${authors}, ${r.published}${t.melody ? '' : ' · chord changes only'}`
+          : he
+            ? 'מהלך אקורדים בלבד — בלי מילים ובלי מנגינה'
+            : 'Chord changes only — no lyrics, no melody'}
+      </p>
+    </div>
   );
 }
 

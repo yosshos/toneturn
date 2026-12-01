@@ -25,6 +25,9 @@ import { LeadSheetImport, RulesPanel } from './ImprovRules';
 import { improvCaptureOpts } from '../engine/drills/bassNiche';
 import { irealStyle, type LeadSheet } from '../engine/leadsheet';
 import { ListenIcons, ListenOriginal } from './ListenOriginal';
+import { OfficialEmbed } from './OfficialEmbed';
+import { POP_STARTER, PD_TUNES } from '../content/realMusic';
+import { tuneChart, tuneIdOfChart } from '../engine/realTunes';
 import { referenceOf } from '../content/references';
 import { ChordChart } from './ChordChart';
 import { KeepButton } from './encore/bits';
@@ -215,6 +218,25 @@ export function ChartsScreen({ settings, onChange, onBack, onImprov, onDrill, on
           ))}
         </ul>
         </details>
+        ))}
+      </section>
+      <section className="set-card" data-real-music="1">
+        <h2>{lang === 'he' ? 'שירים ולחנים' : 'Songs and tunes'}</h2>
+        <p className="field-hint">{lang === 'he' ? 'לחנים מנחלת הכלל, ושירי פופ כמהלך אקורדים בלבד (בלי מילים ובלי מנגינה).' : 'Public-domain tunes, and pop songs as chord charts only (no lyrics, no melody).'}</p>
+        {([['pd', PD_TUNES], ['pop', POP_STARTER]] as const).map(([g, list]) => (
+          <details key={g} className="std-group">
+            <summary>{g === 'pd' ? (lang === 'he' ? 'נחלת הכלל' : 'Public domain') : lang === 'he' ? 'פופ: אקורדים בלבד' : 'Pop: chords only'} <small dir="ltr">({list.length})</small></summary>
+            <ul className="ch-list">
+              {list.map((t) => (
+                <li key={t.id} className="ch-std">
+                  <button className="ch-row" onClick={() => setOpen(tuneChart(t.id, lang) as MyChart)} data-real-tune={t.id}>
+                    <b dir="ltr">{t.title[lang]}</b>
+                    <small dir="auto">{t.artist ?? (t.rights.kind === 'pd-composition' ? String(t.rights.published) : '')}</small>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </details>
         ))}
       </section>
       <section className="set-card">
@@ -592,6 +614,7 @@ function ChartPlayer({ lang, chart, saved, onSave, onDelete, onBack, onImprov, o
           }
         />
       )}
+      {tuneIdOfChart(chart.id) && <OfficialEmbed id={tuneIdOfChart(chart.id)!} title={chart.title} lang={lang} />}
       {/* COURSE-FEEDBACK-UI §4.7: the shared chord chart — four bars a row, the bar being played lit (lemon strip and an
           underline across the bar), a pink corner tab on a bar that broke a rule; with "scale" rules each bar names its
           scale and opens the scale picker. Long charts scroll inside the grid; while playing, the rows around now. */}
