@@ -219,7 +219,7 @@ type Filter = 'all' | 'earned' | 'locked';
 /** Categories with many badges are grouped (by skill / family / area) in collapsible sections. */
 const GROUPED: BadgeCat[] = ['skill', 'sub', 'technique', 'area'];
 
-export function BadgesView({ lang, input, log, evidence, onOpenArea, share = true, earnedOnly = false, course, courses }: { lang: Lang; input: BadgeInput; log?: BadgeLog; evidence?: Partial<Record<RankArea, Pick<AreaEvidence, 'answers' | 'needAnswers'>>>; onOpenArea?: (a: RankArea) => void; share?: boolean; /** Progress → Awards (owner 2026-11-07): only earned badges + the closest few; ranks and the challenge live on Overview. */ earnedOnly?: boolean; /** Per course (owner 2026-11-09): the active course's badges + general ones, with an "all courses" toggle. */ course?: CourseId; /** My courses: their levels in a row at the top. */ courses?: CourseId[] }) {
+export function BadgesView({ lang, input, log, evidence, onOpenArea, share = true, earnedOnly = false, course, courses, courseLevels }: { lang: Lang; input: BadgeInput; log?: BadgeLog; evidence?: Partial<Record<RankArea, Pick<AreaEvidence, 'answers' | 'needAnswers'>>>; onOpenArea?: (a: RankArea) => void; share?: boolean; /** Progress → Awards (owner 2026-11-07): only earned badges + the closest few; ranks and the challenge live on Overview. */ earnedOnly?: boolean; /** Per course (owner 2026-11-09): the active course's badges + general ones, with an "all courses" toggle. */ course?: CourseId; /** My courses: their levels in a row at the top. */ courses?: CourseId[]; /** PM §6.4: each course's shown level. */ courseLevels?: Record<string, number | null> }) {
   const [allCourses, setAllCourses] = useState(false);
   const only = course && !allCourses ? course : null;
   const allStates = useMemo(() => badgeStates(input, log), [input, log]);
@@ -231,7 +231,7 @@ export function BadgesView({ lang, input, log, evidence, onOpenArea, share = tru
   const got = states.filter((s) => s.got).length;
   return (
     <div className="ps-view bd-view">
-      {courses && courses.length > 0 && <CourseLevelsRow courses={courses} ratings={input.ratings ?? {}} lang={lang} active={course} />}
+      {courses && courses.length > 0 && <CourseLevelsRow courses={courses} levels={courseLevels ?? {}} lang={lang} active={course} />}
       {course && (
         <div className="bd-course-bar">
           <div className="seg small" role="radiogroup" aria-label={BX.title[lang]}>

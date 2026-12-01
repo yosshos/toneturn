@@ -408,7 +408,7 @@ export function PhotoCrop({ lang, src, onCancel, onDone }: { lang: Lang; src: st
 
 // ---------------------------------------------------------------- the profile card (Settings → Account, Today row)
 
-export function ProfileCard({ lang, s, onChange, ratings }: { lang: Lang; s: Settings; onChange: (p: Partial<Settings>) => void; /** My level in each of my courses (0.65). */ ratings?: Ratings }) {
+export function ProfileCard({ lang, s, onChange, courseLevels }: { lang: Lang; s: Settings; onChange: (p: Partial<Settings>) => void; /** Kept for callers; the levels come from `courseLevels` (PM §6.4). */ ratings?: Ratings; /** My level in each of my courses (PM §6.4). */ courseLevels?: Record<string, number | null> }) {
   const he = lang === 'he';
   const [open, setOpen] = useState<null | 'nick' | 'flag' | 'pic'>(null);
   return (
@@ -422,7 +422,7 @@ export function ProfileCard({ lang, s, onChange, ratings }: { lang: Lang; s: Set
           <small>{s.country ? countryName(s.country, lang) : he ? 'בלי דגל' : 'No flag'}</small>
         </span>
       </div>
-      {ratings && <CourseLevelsRow courses={s.courses ?? ['ear']} ratings={ratings} lang={lang} active={s.activeCourse} />}
+      {courseLevels && <CourseLevelsRow courses={s.courses ?? ['ear']} levels={courseLevels} lang={lang} active={s.activeCourse} />}
       <div className="pc-actions">
         <button className="btn small" onClick={() => setOpen('nick')} data-open-nick="1">
           {s.nickname ? (he ? 'שינוי כינוי' : 'Change nickname') : he ? 'בחירת כינוי' : 'Choose a nickname'}

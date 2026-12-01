@@ -1,99 +1,205 @@
-// Progress per area (2026-11-29, owner: "show something more encouraging, like progress per area"): a course section's
-// rank (the coach's T tier, engine/sectionRank.ts) and the bar to the next one — promotion, never a full bar below the top
-// — with what was really played under it (items, almost at the target, best tempo). Also the week's measured minutes.
+// The progress screens' level pieces (docs/SPEC-PROGRESS-MODEL.md v12.18 §6.1, §6.2; prototype slide 2): the course
+// level card (the majority rule, the bar to the next level, "N of M areas") and Progress by area (one row per v7 area:
+// AxisName, LevelName, the hint, the bar to the next level, never "0 of N", never full below the top). Also the week's
+// measured minutes. Rows come from engine/progressView.ts (Stage A from today's items until TV pass 2's stores).
 
 import { useMemo, type ReactNode } from 'react';
-import { T_TIER_NAME, sectionRanks, type SectionRank } from '../engine/sectionRank';
-import { COURSE_SECTIONS } from '../engine/courseSections';
 import type { CourseId } from '../engine/courses';
-import type { ItemState } from '../engine/drills/types';
+import { courseOf } from '../engine/courses';
+import { barView, BAR_DRAW_MAX } from '../engine/progressModel';
+import { levelHint, lw, HINT_TIP, type Lang } from '../engine/levelLabel';
+import type { AreaRow, CourseViewModel } from '../engine/progressView';
 import { msByDay, type PracticeLedger } from '../engine/practiceTime';
 import { maxByDay, resultMsByDay } from '../engine/resultMinutes';
 import { intlTag } from '../i18n/translate';
 import { localDay } from '../storage/progress';
+import { AxisName, axisDef } from './AxisName';
+import { LevelMark } from './LevelMark';
+import { LevelName } from './LevelName';
+import { LevelText } from './LevelText';
 import '../progress-overview.css';
+import '../progress-levels.css';
 
-type Lang = 'he' | 'en';
-
-/** "Grade 1" / "כיתה 1"; started without a tier yet: "Getting started". */
-export function rankName(r: Pick<SectionRank, 'tier' | 'started'>, lang: Lang): string {
-  if (!r.started) return lang === 'he' ? 'עוד לא התחלתם' : 'Not started yet';
-  if (r.tier < 0) return lang === 'he' ? 'בתחילת הדרך' : 'Getting started';
-  return T_TIER_NAME[Math.min(8, r.tier)][lang];
+/** §2.4 the hint beside a level, with its tooltip; Ear stays hidden until A-EI-3 (gradeHint returns null). */
+export function LevelHint({ course, level, lang }: { course: CourseId; level: number | null; lang: Lang }) {
+  const h = levelHint(course, level, lang);
+  return h ? (
+    <small className="level-hint" title={HINT_TIP[lang]} data-level-hint={level ?? undefined}>
+      <bdi dir="ltr">{h}</bdi>
+    </small>
+  ) : null;
 }
 
-const N = ({ children }: { children: ReactNode }) => <bdi dir="ltr">{children}</bdi>;
+/** The width to draw for a bar (never past 92 % below the top; null = draw nothing: have = 0). */
+export function drawnOf(bar: AreaRow['bar'], atTop = false): number | null {
+  if (!bar) return null;
+  const v = barView({ next: bar.next, have: bar.have, need: bar.need, atTop });
+  return v?.drawn ?? null;
+}
 
-/** One area: its name and rank, the bar to the next rank, and the facts under it. */
-function AreaRow({ r, lang, best }: { r: SectionRank; lang: Lang; best: number }) {
+/** §6.2 a row's state line, or null when the level and the bar say it all. */
+function stateLine(r: AreaRow, lang: Lang): ReactNode {
+  if (r.status === 'placed-only') return r.placed !== null ? <LevelText k="placedOnly" lang={lang} vars={{ n: r.placed }} /> : <LevelText k="noLevel" lang={lang} />;
+  if (r.ear) {
+    if (r.ear.state === 'ready' && r.ear.readyTier !== null) return <LevelText k="earReady" lang={lang} vars={{ n: r.ear.readyTier }} />;
+    if (r.level === null && r.placed !== null) return <LevelText k="placedEar" lang={lang} vars={{ n: r.placed }} />;
+  } else if (r.level === null && r.placed !== null) return <LevelText k="placedPlay" lang={lang} vars={{ n: r.placed }} />;
+  if (r.status === 'material-top' && r.level !== null) return <LevelText k="materialTop" lang={lang} vars={{ n: r.level }} />;
+  if (r.status === 'opens-later' && r.bar) return <LevelText k="opensLater" lang={lang} vars={{ n: r.bar.next }} />;
+  if (r.status === 'band-ready' && r.bar) return <LevelText k="bandReady" lang={lang} vars={{ n: r.bar.next }} />;
+  if (r.level !== null && r.level >= r.top) return <LevelText k="scaleTop" lang={lang} vars={{ n: r.level }} />;
+  return null;
+}
+
+/** "Not started yet" / "Started" / "No level yet" (SM §8.3): an area with no level never shows "0". */
+export function noLevelWords(r: Pick<AreaRow, 'status' | 'interim'>, lang: Lang): string {
   const he = lang === 'he';
-  const facts = [
-    he ? `${r.played} תרגילים` : `${r.played} ${r.played === 1 ? 'exercise' : 'exercises'}`,
-    r.closed ? (he ? `${r.closed} עברו` : `${r.closed} passed`) : '',
-    r.almost ? (he ? `${r.almost} קרוב ליעד` : `${r.almost} near the target`) : '',
-    r.weekBests ? (he ? `${r.weekBests} שיאים השבוע` : `${r.weekBests} new bests this week`) : '',
-  ].filter(Boolean);
-  const nextName = r.next === null ? null : T_TIER_NAME[Math.min(8, r.next)][lang];
+  if (r.status === 'not-started') return he ? 'עוד לא התחלתם' : 'Not started yet';
+  if (r.status === 'started' && !r.interim) return he ? 'התחלתם' : 'Started';
+  return lw('noLevel', lang);
+}
+
+/** One area: AxisName, LevelName and hint, the bar, "Next: Level n · k exercises" / "2 of 3 exercises"; tap for more. */
+export function AreaLevelRow({ r, lang }: { r: AreaRow; lang: Lang }) {
+  const he = lang === 'he';
+  const drawn = drawnOf(r.bar, r.level !== null && r.level >= r.top);
+  const st = stateLine(r, lang);
+  const left = r.bar ? Math.max(1, r.bar.need - r.bar.have) : 0;
+  const facts = [r.played ? (he ? `${r.played} תרגילים` : `${r.played} ${r.played === 1 ? 'exercise' : 'exercises'}`) : '', r.passed ? (he ? `${r.passed} עברו` : `${r.passed} passed`) : ''].filter(Boolean);
   return (
-    <li className="ap-row" data-area={r.id} data-tier={r.tier}>
-      <div className="ap-head">
-        <b>{r.label}</b>
-        <span className="ap-rank">{rankName(r, lang)}</span>
-      </div>
-      <span className="ap-bar" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(r.into * 100)} aria-label={nextName ? (he ? `בדרך ל${nextName}` : `On the way to ${nextName}`) : rankName(r, lang)}>
-        <i style={{ width: `${Math.max(4, Math.round(r.into * 100))}%` }} />
-      </span>
-      <small className="ap-facts">
-        {facts.join(' · ')}
-        {best > 0 && (
-          <>
-            {' · '}
-            <N>{`♩${best}`}</N>
-          </>
-        )}
-      </small>
-      {nextName && (
-        <small className="ap-next">
-          {he ? 'הבא: ' : 'Next: '}
-          {nextName}
-        </small>
-      )}
+    <li className="ar-row" data-area={r.area} data-area-level={r.level ?? ''} data-area-status={r.status}>
+      <details>
+        <summary>
+          <span className="ar-head">
+            <AxisName course={r.course} axis={r.area} />
+            {r.level !== null ? (
+              <>
+                <LevelName n={r.level} lang={lang} />
+                <LevelHint course={r.course} level={r.level} lang={lang} />
+              </>
+            ) : (
+              <span className="ar-state">{noLevelWords(r, lang)}</span>
+            )}
+          </span>
+          {drawn !== null && r.bar && (
+            <span className="ar-bar" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(drawn * 100)} aria-label={lw('nextLevel', lang, { n: r.bar.next })}>
+              <i style={{ width: `${Math.round(Math.min(BAR_DRAW_MAX, drawn) * 100)}%` }} />
+            </span>
+          )}
+          {st ? (
+            <span className="ar-next">{st}</span>
+          ) : r.bar && r.level !== null ? (
+            <span className="ar-next">
+              {r.bar.have > 0 ? <LevelText k="nextLevel" lang={lang} vars={{ n: r.bar.next }} /> : <LevelText k={left === 1 ? 'nextLevelEx1' : 'nextLevelEx'} lang={lang} vars={{ n: r.bar.next, k: left }} />}
+              {r.bar.have > 0 && (
+                <span className="ar-cnt">
+                  <LevelText k="exOf" lang={lang} vars={{ n: r.bar.have, m: r.bar.need }} />
+                </span>
+              )}
+            </span>
+          ) : null}
+        </summary>
+        <div className="ar-more">
+          <span>{axisDef(r.course, r.area, lang)}</span>
+          {facts.length > 0 && <span>{facts.join(' · ')}</span>}
+          {r.provisional && r.level !== null && <LevelText k="provisional" lang={lang} />}
+        </div>
+      </details>
     </li>
   );
 }
 
-/** The instrument course's areas: the played ones with rank and bar, the rest named in one line. */
-export function AreaProgressCard({ course, items, lang }: { course: CourseId; items: Record<string, ItemState>; lang: Lang }) {
+/** §6.2 Progress by area: every course (voice and Ear included); the not-started areas named in one line. */
+export function AreaProgressCard({ view, lang }: { view: CourseViewModel; lang: Lang }) {
   const he = lang === 'he';
-  const secs = COURSE_SECTIONS[course];
-  const ranks = useMemo(() => (secs ? sectionRanks(course, secs, items, lang) : []), [course, secs, items, lang]);
-  if (!secs) return null;
-  const played = ranks.filter((r) => r.started).sort((a, b) => b.tier + b.into - (a.tier + a.into));
-  const rest = ranks.filter((r) => !r.started);
-  const bestOf = (id: string) => {
-    const fams = new Set(secs.find((s) => s.id === id)?.families ?? []);
-    return Object.values(items).reduce((a, st) => (st && fams.has(String(st.family)) && st.takes > 0 ? Math.max(a, Math.round(st.cleanBpm)) : a), 0);
-  };
+  const areas = view.areas.filter((a) => a.status !== 'not-measured');
+  const shown = areas.filter((a) => a.status !== 'not-started' || a.level !== null || a.placed !== null);
+  const rest = areas.filter((a) => !shown.includes(a));
+  const order = (a: AreaRow) => (a.level ?? -1) + (a.bar ? Math.min(0.95, a.bar.have / Math.max(1, a.bar.need)) : 0);
+  const sorted = [...shown].sort((a, b) => order(b) - order(a));
   return (
-    <section className="ov-card ap-card" aria-label={he ? 'התקדמות לפי תחום' : 'Progress by area'} data-area-progress={played.length}>
+    <section className="ov-card ap-card" aria-label={he ? 'התקדמות לפי תחום' : 'Progress by area'} data-area-progress={shown.length}>
       <div className="ov-head">
         <h2 className="ap-title">{he ? 'התקדמות לפי תחום' : 'Progress by area'}</h2>
       </div>
-      {played.length ? (
-        <ul className="ap-list">
-          {played.map((r) => (
-            <AreaRow key={r.id} r={r} lang={lang} best={bestOf(r.id)} />
+      {sorted.length ? (
+        <ul className="ar-list">
+          {sorted.map((r) => (
+            <AreaLevelRow key={r.area} r={r} lang={lang} />
           ))}
         </ul>
       ) : (
-        <p className="ap-empty">{he ? 'אחרי התרגיל הראשון יופיעו כאן הדרגה והדרך לדרגה הבאה בכל תחום.' : 'After your first exercise, each area shows its rank and the way to the next one here.'}</p>
-      )}
-      {rest.length > 0 && played.length > 0 && (
-        <p className="ap-rest">
-          {he ? 'עוד לא התחלתם: ' : 'Not started yet: '}
-          {rest.map((r) => r.label).join(he ? ', ' : ', ')}
+        <p className="ap-empty">
+          <LevelText k="areasEmpty" lang={lang} />
         </p>
       )}
+      {rest.length > 0 && sorted.length > 0 && (
+        <p className="ar-rest">
+          {he ? 'עוד לא התחלתם: ' : 'Not started yet: '}
+          {rest.map((r, k) => (
+            <span key={r.area}>
+              {k > 0 && ', '}
+              <AxisName course={r.course} axis={r.area} />
+            </span>
+          ))}
+        </p>
+      )}
+    </section>
+  );
+}
+
+/** The course bar toward the next level; with no shown level yet (the fallback), toward Level 1. */
+export function courseBarOf(view: CourseViewModel): { next: number; have: number; need: number } | null {
+  if (view.interim) return null;
+  const lv = view.level;
+  if (lv.level !== null) return lv.bar;
+  if (lv.fallback !== 'first-steps' || !lv.bar) return null;
+  const counted = view.areas.filter((a) => a.counted && a.status !== 'not-measured' && a.status !== 'opens-later' && a.status !== 'placed-only');
+  return { next: 1, have: counted.filter((a) => (a.level ?? -1) >= 1).length, need: lv.bar.need };
+}
+
+/** §6.1 the hero: LevelMark, "Piano · course level", the level and its hint, the bar, the §2.3 line, "N of M areas". */
+export function CourseLevelCard({ view, lang, week }: { view: CourseViewModel; lang: Lang; week?: ReactNode }) {
+  const c = courseOf(view.course);
+  const lv = view.level;
+  const shown = view.interim ? null : lv.level;
+  const bar = courseBarOf(view);
+  const drawn = bar && bar.have > 0 ? Math.min(BAR_DRAW_MAX, bar.have / Math.max(1, bar.need)) : null;
+  return (
+    <section className="cl-hero" aria-label={lw('courseKicker', lang, { course: c.short[lang] })} data-course-level={shown ?? ''} data-course-fallback={lv.fallback ?? ''} data-course-derived={view.derived ? '1' : undefined}>
+      <LevelMark n={shown} size={64} />
+      <div className="clh-text">
+        <span className="clh-kicker">
+          <LevelText k="courseKicker" lang={lang} vars={{ course: c.short[lang] }} />
+          {week}
+        </span>
+        <span className="clh-title">
+          {shown !== null ? (
+            <>
+              <LevelName n={shown} lang={lang} />
+              <LevelHint course={view.course} level={shown} lang={lang} />
+            </>
+          ) : view.interim || lv.fallback === 'later' ? null : (
+            <LevelName n={0} lang={lang} />
+          )}
+        </span>
+        {drawn !== null && bar && (
+          <span className="cl-bar" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(drawn * 100)} aria-label={lw('nextLevel', lang, { n: bar.next })}>
+            <i style={{ width: `${Math.round(drawn * 100)}%` }} />
+          </span>
+        )}
+        <span className="clh-why">
+          {view.interim ? (
+            <LevelText k="noLevel" lang={lang} />
+          ) : lv.fallback === 'later' ? (
+            <LevelText k="courseLater" lang={lang} />
+          ) : bar && bar.have > 0 ? (
+            <LevelText k="courseBar" lang={lang} vars={{ next: bar.next, have: bar.have, need: bar.need }} />
+          ) : shown !== null && lv.atLevel > 0 ? (
+            <LevelText k="courseAreas" lang={lang} vars={{ n: lv.atLevel, m: lv.counted }} />
+          ) : null}
+        </span>
+      </div>
     </section>
   );
 }
@@ -110,4 +216,38 @@ export function useWeekMinutes(ledger: PracticeLedger, history: readonly { sessi
     });
     return { days, total: days.reduce((a, d) => a + d.ms, 0), active: days.filter((d) => d.ms >= 60_000).length };
   }, [ledger, history, dayOf, lang]);
+}
+
+/**
+ * PM §6.22 / §6.7 the Today weekly card's level line: (1) a level-up this week ("<area> · Level 3 this week"), else (2)
+ * the nearest promotion ("<area> · 1 exercise to Level 3"; Ear "<area> · Level 3 ready · a short check is next"). Never a
+ * drop, never a zero. The rows are built after the first paint (Today opens fast).
+ */
+export function WeekLevelLine({ view, lang, today }: { view: CourseViewModel | null; lang: Lang; today: string }) {
+  if (!view) return null;
+  const weekAgo = new Date(Date.parse(today + 'T12:00:00') - 6 * 86_400_000).toISOString().slice(0, 10);
+  const up = view.levelUps.filter((r) => r.area !== '*' && r.to >= 1 && r.day >= weekAgo && r.day <= today).sort((a, b) => b.to - a.to)[0];
+  if (up) {
+    return (
+      <p className="wk-level" data-week-level={`${up.area}:${up.to}`}>
+        <AxisName course={up.course} axis={up.area} /> · <LevelText k="level" lang={lang} vars={{ n: up.to }} /> {lang === 'he' ? 'השבוע' : 'this week'}
+      </p>
+    );
+  }
+  const ready = view.areas.find((a) => a.ear?.state === 'ready' && a.ear.readyTier !== null);
+  if (ready) {
+    return (
+      <p className="wk-level" data-week-level={`${ready.area}:ready`}>
+        <AxisName course={ready.course} axis={ready.area} /> · <LevelText k="earReady" lang={lang} vars={{ n: ready.ear!.readyTier! }} />
+      </p>
+    );
+  }
+  const near = view.areas.filter((a) => a.counted && a.bar && a.bar.have > 0 && a.level !== null).sort((a, b) => a.bar!.need - a.bar!.have - (b.bar!.need - b.bar!.have))[0];
+  if (!near || !near.bar) return null;
+  const k = Math.max(1, near.bar.need - near.bar.have);
+  return (
+    <p className="wk-level" data-week-level={`${near.area}:${near.bar.next}`}>
+      <AxisName course={near.course} axis={near.area} /> · <LevelText k={k === 1 ? 'nextLevelEx1' : 'nextLevelEx'} lang={lang} vars={{ n: near.bar.next, k }} />
+    </p>
+  );
 }

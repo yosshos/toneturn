@@ -57,7 +57,8 @@ describe('the Ear course gets its own areas (§1–2)', () => {
     expect(html).toContain('data-area="ear:pitch"');
     expect(html).toContain('data-area="ear:harmony"');
     expect(html).not.toContain('data-area="keys:technique"');
-    expect(html).toContain('data-ear-levels="2"');
+    // PM §6.3: the rating-based level card is gone (Levels over time reads the level-up log, TV pass 2)
+    expect(html).not.toContain('data-ear-levels');
     expect(levelSeries(Object.values(snaps), 'ear:pitch')).toHaveLength(20);
   });
 });
@@ -230,7 +231,8 @@ describe('the small charts in the places (§2, §5)', () => {
     expect(ring).toContain('▲');
     const card = renderToStaticMarkup(createElement(WeeklySummaryCard, { lang: 'he', areaName: name, today, snapshots: rich, force: true }));
     expect(card).toContain('data-weekly-summary="minutes:technique"');
-    expect((card.match(/data-tile=/g) ?? []).length).toBe(4);
+    // PM §6.3 / owner P5: the tempo-index tile is gone
+    expect((card.match(/data-tile=/g) ?? []).length).toBe(3);
     expect(card).toContain('wk-line');
   });
 });

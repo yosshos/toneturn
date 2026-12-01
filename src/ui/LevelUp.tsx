@@ -1,0 +1,168 @@
+// The level-up moment (docs/SPEC-PROGRESS-MODEL.md v12.18 §6.11, §2.8; prototype slide 6): one card per session for the
+// highest area rise to Level ≥ 1, the others as "Also: <area> · Level n" lines, and the course line when the course rose
+// with it. Paper motion only (sheets stack in, the numeral, a ring closes; ≤ 1.2 s; static with reduced motion); no
+// confetti, no emoji. A Level 0 rise is never a moment: it is one SessionEnd line (D5), as is a course rise caused only by
+// Level 0 rises. XP is written with the LevelUp record by its writer (TV pass 2), never here (a course rise pays 0).
+//
+// Also: `LevelUpLines` (the SessionEnd lines) and `EarRoundCard` (the promotion round's entry copy, §3.3).
+
+import { useEffect, useState } from 'react';
+import { courseOf, type CourseId } from '../engine/courses';
+import { levelUpRewards, type LevelUp } from '../engine/progressModel';
+import { gradeHint } from '../engine/progressModel';
+import type { Lang } from '../engine/levelLabel';
+import type { RoundOffer } from '../engine/earLevel';
+import { useCoachQuiet } from './coachQuiet';
+import { AxisName } from './AxisName';
+import { LevelMark } from './LevelMark';
+import { LevelText } from './LevelText';
+import '../progress-levels.css';
+
+const SEEN_KEY = 'tt.levelUpSeen';
+function seenIds(): Set<string> {
+  try {
+    return new Set(JSON.parse(localStorage.getItem(SEEN_KEY) ?? '[]') as string[]);
+  } catch {
+    return new Set();
+  }
+}
+/** A moment shows once per device (a per-viewer convenience: the record and its XP live in the synced log). */
+export function markLevelUpsSeen(ids: string[]): void {
+  try {
+    const s = seenIds();
+    for (const id of ids) s.add(id);
+    localStorage.setItem(SEEN_KEY, JSON.stringify([...s].slice(-400)));
+  } catch {
+    /* private window: shown again next time, never lost */
+  }
+}
+export const unseenLevelUps = (records: readonly LevelUp[]): LevelUp[] => {
+  const s = seenIds();
+  return records.filter((r) => !s.has(r.id));
+};
+
+/** "About the standard of ABRSM 4." (Ear hidden until the reliability gate, §2.4). */
+function standardLine(course: CourseId, level: number, lang: Lang): string | null {
+  const h = gradeHint(course, level);
+  if (!h || h.covers) return null;
+  return lang === 'he' ? `בערך בגובה ${h.board} ${h.grade}.` : `About the standard of ${h.board} ${h.grade}.`;
+}
+
+/** §6.11 the moment for a set of records (one session's): null when none is a moment (Level 0 only, course only). */
+export function LevelUpMoment({ records, lang, onContinue }: { records: readonly LevelUp[]; lang: Lang; onContinue: () => void }) {
+  const quiet = useCoachQuiet();
+  const rw = levelUpRewards(records);
+  if (quiet || !rw.moments.length) return null;
+  const sorted = [...rw.moments].sort((a, b) => b.to - a.to || (a.at < b.at ? -1 : 1));
+  const lead = sorted[0];
+  const c = courseOf(lead.course);
+  const std = standardLine(lead.course, lead.to, lang);
+  return (
+    <div className="lu-backdrop" role="dialog" aria-modal="true" aria-labelledby="lu-title" data-level-up={lead.id}>
+      <div className="lu-card">
+        <span className="lu-medal" aria-hidden="true">
+          <span className="lu-sheet" />
+          <span className="lu-sheet s2" />
+          <LevelMark n={lead.to} size={140} />
+          <svg className="lu-ring" viewBox="0 0 168 168" width="168" height="168">
+            <circle cx="84" cy="84" r="80" pathLength={100} />
+          </svg>
+        </span>
+        <span className="lu-kicker">
+          <AxisName course={lead.course} axis={lead.area} /> · {c.short[lang]}
+        </span>
+        <h2 className="lu-title" id="lu-title">
+          <LevelText k="reached" lang={lang} vars={{ n: lead.to }} />
+        </h2>
+        {std && <p className="lu-line">{std}</p>}
+        {lead.to < (lead.course === 'voice' ? 7 : 8) && (
+          <p className="lu-line">
+            <LevelText k="nextLevel" lang={lang} vars={{ n: lead.to + 1 }} />
+          </p>
+        )}
+        {(sorted.length > 1 || rw.courseLine) && (
+          <p className="lu-also">
+            {sorted.slice(1).map((r) => (
+              <span key={r.id}>
+                {lang === 'he' ? 'וגם: ' : 'Also: '}
+                <AxisName course={r.course} axis={r.area} /> · <LevelText k="level" lang={lang} vars={{ n: r.to }} />
+              </span>
+            ))}
+            {rw.courseLine && (
+              <span data-level-up-course={rw.courseLine.to}>
+                <LevelText k="courseNow" lang={lang} vars={{ course: courseOf(rw.courseLine.course).short[lang], n: rw.courseLine.to }} />
+              </span>
+            )}
+          </p>
+        )}
+        <button type="button" className="btn primary" onClick={onContinue} autoFocus>
+          {lang === 'he' ? 'המשך' : 'Continue'}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/** §6.9 the SessionEnd lines: a Level 0 rise ("<area> · First steps reached") and a course rise caused only by them. */
+export function LevelUpLines({ records, lang }: { records: readonly LevelUp[]; lang: Lang }) {
+  const rw = levelUpRewards(records);
+  if (!rw.sessionLines.length) return null;
+  return (
+    <ul className="se-level-lines" data-level-lines={rw.sessionLines.length}>
+      {rw.sessionLines.map((r) =>
+        r.area === '*' ? (
+          <li key={r.id}>
+            {r.to <= 0 ? <LevelText k="courseFirst" lang={lang} vars={{ course: courseOf(r.course).short[lang] }} /> : <LevelText k="courseNow" lang={lang} vars={{ course: courseOf(r.course).short[lang], n: r.to }} />}
+          </li>
+        ) : (
+          <li key={r.id}>
+            <AxisName course={r.course} axis={r.area} /> · <LevelText k="first" lang={lang} />
+          </li>
+        ),
+      )}
+    </ul>
+  );
+}
+
+/** The moment host for a session end: the unseen records since `since`, shown once, then marked seen. */
+export function useSessionLevelUps(records: readonly LevelUp[], since: number): { moment: LevelUp[]; lines: LevelUp[]; dismiss: () => void } {
+  const [mine] = useState(() => unseenLevelUps(records.filter((r) => Date.parse(r.at) >= since)));
+  const [open, setOpen] = useState(true);
+  useEffect(() => {
+    // Level 0 lines are shown in place: seen as soon as they render
+    const zero = mine.filter((r) => r.to < 1).map((r) => r.id);
+    if (zero.length) markLevelUpsSeen(zero);
+  }, [mine]);
+  return {
+    moment: open ? mine : [],
+    lines: mine,
+    dismiss: () => {
+      markLevelUpsSeen(mine.map((r) => r.id));
+      setOpen(false);
+    },
+  };
+}
+
+/** §3.3 the promotion round's entry (planned only inside an Ear session): the round copy, Start and Later. */
+export function EarRoundCard({ area, offer, lang, onStart, onLater }: { area: string; offer: RoundOffer; lang: Lang; onStart: () => void; onLater: () => void }) {
+  if (offer.kind === 'none' || offer.t === null) return null;
+  const he = lang === 'he';
+  const copy = offer.retry ? (he ? 'בדיקה קצרה: בערך 5 דקות (לכל היותר כ־6), בלי רמזים.' : 'A short check: about 5 minutes (at most about 6), no hints.') : he ? 'בדיקה קצרה: בערך 3 דקות (לכל היותר כ־6), בלי רמזים.' : 'A short check: about 3 minutes (at most about 6), no hints.';
+  return (
+    <section className="ov-card ear-round" data-ear-round={`${area}:${offer.t}`} data-ear-round-kind={offer.kind}>
+      <p>
+        <AxisName course="ear" axis={area} /> · <LevelText k="ready" lang={lang} vars={{ n: offer.t }} />
+      </p>
+      <p className="field-hint">{copy}</p>
+      <div className="sheet-actions">
+        <button type="button" className="btn primary" onClick={onStart}>
+          {he ? 'להתחיל' : 'Start'}
+        </button>
+        <button type="button" className="btn ghost" onClick={onLater}>
+          {he ? 'אחר כך' : 'Later'}
+        </button>
+      </div>
+    </section>
+  );
+}
+

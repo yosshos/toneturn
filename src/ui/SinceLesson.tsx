@@ -24,9 +24,10 @@ export function SinceLesson({ snaps, lang, today, areaName, who }: { snaps: Reco
           <input type="date" value={from} min={first} max={today} onChange={(e) => e.target.value && setFrom(e.target.value)} dir="ltr" data-since-date="1" />
         </label>
       </div>
-      <p className="pt-sub" data-since-sum={`${s.minutes}/${s.days}`}>
+      {/* PM §6.23: never "0 minutes · 0 practice days" — the effort line waits for the first practice after the lesson */}
+      {s.minutes > 0 && <p className="pt-sub" data-since-sum={`${s.minutes}/${s.days}`}>
         {he ? `${s.minutes} דקות · ${s.days} ימי אימון` : `${s.minutes} minutes · ${s.days} practice days`}
-      </p>
+      </p>}
       {s.rows.length ? (
         <table className="pt-table since-table">
           <thead>

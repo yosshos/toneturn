@@ -99,19 +99,23 @@ describe('F2: the Ear and Voice radars draw only the course\'s own areas', () =>
     expect(ear).toEqual(['Ear', 'Harmony', 'Rhythm', 'Memory', 'Reading', 'Expression']);
     expect(courseAxes('voice', {}, progress, 'en').map((a) => a.label)).toEqual(['Pitch', 'Time', 'Breath', 'Shape', 'Songs', 'Jazz']);
   });
-  it('the Ear Skill Map radar is courseAxes, not the seven domains', () => {
+  // PM v12.18 §6.5 (2026-12-01): the radar draws the course's v7 axes (Ear: Melody, Harmony, Rhythm, Sight-reading,
+  // Theory, + Improvisation with an improvising style), never the seven rating domains.
+  const radarAxes = (html: string) => [...html.matchAll(/<text[^>]*data-axis="([^"]+)"/g)].map((m) => m[1]);
+  it('the Ear Skill Map radar is the v7 Ear axes, not the seven domains', () => {
     const html = render('ear');
-    expect(html).toContain('data-radar-axes="6"');
-    expect(axisIds(html)).toEqual(courseAxes('ear', {}, progress, 'en').map((a) => a.id));
+    expect(html).toContain('data-radar-axes="5"');
+    expect(radarAxes(html)).toEqual(['ear:melody', 'ear:harmony', 'ear:rhythm', 'ear:reading', 'ear:theory']);
+    expect(axisIds(html)).not.toContain('ear');
     expect(html).not.toContain('data-domain=');
     expect(html).not.toContain(STRINGS.en.domainNames.voice + '<');
     expect(html).not.toContain('Instrument &amp; sound');
     expect(html).not.toContain('Creative &amp; applied');
   });
-  it('the Voice Skill Map radar is the six vocal axes', () => {
+  it('the Voice Skill Map radar is the v7 voice axes (Repertoire beside it, Improvisation gated)', () => {
     const html = render('voice');
-    expect(html).toContain('data-radar-axes="6"');
-    expect(axisIds(html)).toEqual(['pitch', 'time', 'breath', 'shape', 'songs', 'jazz']);
+    expect(html).toContain('data-radar-axes="5"');
+    expect(radarAxes(html)).toEqual(['voice:pitch', 'voice:time', 'voice:range', 'voice:harmony', 'voice:reading']);
     expect(html).not.toContain('Instrument &amp; sound');
     expect(html).not.toContain('Memory &amp; structure');
   });

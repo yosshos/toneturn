@@ -65,6 +65,7 @@ export const DX = {
   ledger: { en: 'How clean, day by day', he: 'כמה נקי, יום אחרי יום' },
   ledgerHint: { en: 'Each square is a day: the share of clean takes.', he: 'כל ריבוע הוא יום: חלק הטייקים הנקיים.' },
   takes: { en: '{n} takes · {c} clean', he: '{n} טייקים · {c} נקיים' },
+  takesOnly: { en: '{n} takes', he: '{n} טייקים' },
   noLedger: { en: 'Play a few takes and they show here.', he: 'נגנו כמה טייקים והם יופיעו כאן.' },
   plateaus: { en: 'Stuck or slipping', he: 'תקוע או נשחק' },
   noPlateaus: { en: 'Nothing has stalled. A plateau shows after three weeks of practice with no gain.', he: 'שום דבר לא נתקע. מישור מופיע אחרי שלושה שבועות של אימון בלי שיפור.' },
@@ -101,7 +102,6 @@ export const DX = {
   fading: { en: 'Slipping', he: 'נשחק' },
   bpmLine: { en: 'Clean ♩ {now} · best before ♩ {best}', he: 'נקי ♩ {now} · שיא קודם ♩ {best}' },
   shareLine: { en: 'Clean {now}% · before {best}%', he: 'נקי {now}% · קודם {best}%' },
-  ratingLine: { en: 'Level {now} · best {best}', he: 'רמה {now} · שיא {best}' },
   how: {
     slower: { en: 'Step back on the tempo ladder: 85 % of your clean tempo, then climb.', he: 'צעד אחורה בסולם הטמפו: 85% מהטמפו הנקי, ואז לטפס.' },
     key: { en: 'Change the key: the same pattern somewhere fresh.', he: 'החליפו סולם: אותה תבנית במקום חדש.' },
@@ -306,14 +306,14 @@ function TimeTab({ lang, l, progress, today, skillNames, label, weeklyTarget, on
             </button>
           ))}
         </div>
-        {weeklyTarget > 0 && (
+        {weeklyTarget > 0 && doneThisWeek > 0 && (
           <p className="pd-line">
             {fill(DX.weekNow[lang], { d: doneThisWeek, n: weeklyTarget })}
             {weekCovers(days, today, today, weeklyTarget) && <small className="field-hint"> {DX.restOk[lang]}</small>}
           </p>
         )}
         <p className="pd-line">
-          {fill(DX.todayMeasured[lang], { m: dur(measuredMsOn(l, today), lang) })}
+          {measuredMsOn(l, today) >= 60_000 && fill(DX.todayMeasured[lang], { m: dur(measuredMsOn(l, today), lang) })}
           {measuredMsOn(l, today) < STREAK_MIN_MS && !days.has(today) && <small className="field-hint"> ({he ? `${Math.ceil((STREAK_MIN_MS - measuredMsOn(l, today)) / 60000)} דק׳ ליום אימון` : `${Math.ceil((STREAK_MIN_MS - measuredMsOn(l, today)) / 60000)} min to a practice day`})</small>}
         </p>
       </section>
@@ -346,13 +346,13 @@ export function PlateauCards({ findings, lang, progress, skillNames, label, trie
     <ul className="in-list pd-plateaus">
       {findings.map((f) => {
         const name = f.scope === 'item' ? itemLabel(`d:${f.id}`, lang, progress, label) : (skillNames[f.id] ?? f.id);
-        const line = f.scope === 'skill' ? DX.ratingLine : f.how === 'loop' && f.kind === 'fading' ? DX.shareLine : DX.bpmLine;
+        const line = f.how === 'loop' && f.kind === 'fading' ? DX.shareLine : DX.bpmLine;
         return (
           <li key={`${f.scope}:${f.id}`} data-plateau={f.kind} data-plateau-how={f.how}>
             <span className="in-text">
               <b><Bidi text={name} /></b>
               <small>
-                <span className={`pd-tag ${f.kind}`}>{f.kind === 'plateau' ? DX.plateau[lang] : DX.fading[lang]}</span> <bdi>{fill(line[lang], { now: f.now || '—', best: f.best || '—' })}</bdi>
+                <span className={`pd-tag ${f.kind}`}>{f.kind === 'plateau' ? DX.plateau[lang] : DX.fading[lang]}</span> <bdi>{f.scope === 'skill' ? '' : fill(line[lang], { now: f.now || '—', best: f.best || '—' })}</bdi>
               </small>
               <small>{DX.how[f.how][lang]}</small>
               {f.tried && <small className="field-hint">{fill(DX.tried[lang], { h: DX.go[f.tried.how as keyof typeof DX.go]?.[lang] ?? f.tried.how })}</small>}
@@ -426,7 +426,7 @@ function QualityTab({ lang, l, progress, today, skillNames, label, findings, onP
                   <span className="in-text">
                     <b><Bidi text={itemLabel(id, lang, progress, label)} /></b>
                     <small>
-                      {isLesson ? <N>{`${c}/${of}`}</N> : <bdi>{fill(DX.takes[lang], { n, c })}</bdi>}
+                      {isLesson ? <N>{`${c}/${of}`}</N> : <bdi>{c > 0 ? fill(DX.takes[lang], { n, c }) : fill(DX.takesOnly[lang], { n })}</bdi>}
                       {b > 0 && (
                         <>
                           {' · '}

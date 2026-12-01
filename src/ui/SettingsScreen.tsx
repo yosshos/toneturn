@@ -62,6 +62,8 @@ interface Props {
   onAdmin?: () => void;
   /** My ratings: the profile card shows my level in each course. */
   ratings?: Ratings;
+  /** PM §6.4: the shown level of each of my courses (courseProgress.courseLevelsOf). */
+  courseLevels?: Record<string, number | null>;
 }
 
 /** SPEC-PRACTICE-SESSION §7: Practice — the daily practice length (5–180, steps of 5) and practice days a week (3–7). */
@@ -302,7 +304,7 @@ function ChannelSelfCard({ lang, s, onChange }: { lang: 'he' | 'en'; s: Settings
   );
 }
 
-export function SettingsScreen({ t, settings: s, onChange, onBack, account, onIntake, onMixer, onPlans, onAdmin, onDepth, ratings }: Props) {
+export function SettingsScreen({ t, settings: s, onChange, onBack, account, onIntake, onMixer, onPlans, onAdmin, onDepth, ratings, courseLevels }: Props) {
   const [talk, setTalkOn] = useTalk();
   const kokoro = useNarratorStatus();
   const [busy, setBusy] = useState(false);
@@ -459,7 +461,7 @@ export function SettingsScreen({ t, settings: s, onChange, onBack, account, onIn
       {(wide || sec || q) && (
       <div className="set-groups">
         <Group id="account" icon={<SetIcon k="account" />} title={t.account} sub={G.account[lang]}>
-          <ProfileCard lang={lang} s={s} onChange={onChange} ratings={ratings} />
+          <ProfileCard lang={lang} s={s} onChange={onChange} ratings={ratings} courseLevels={courseLevels} />
           {(onPlans || onAdmin) && (
             <div className="row" style={{ flexWrap: 'wrap', gap: 8 }}>
               {onPlans && (

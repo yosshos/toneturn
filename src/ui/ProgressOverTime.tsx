@@ -6,7 +6,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Snapshot } from '../engine/snapshot';
 import { areaColor } from '../engine/areaColors';
-import { movedUpTile, areasOf, channelSeries, defaultFrame, framesFor, improvSeries, inFrame, insights, keysByWeek, LADDER_STEPS, ladderByWeek, languageSeries, levelSeries, minutesByWeek, minutesSplit, modeFunctionGrid, PLANNED_SPLIT, tempoSeries, tenureDays, weekMix, weekTiles, type Frame, type LadderStep, type Point } from '../engine/progressSeries';
+import { movedUpTile, areasOf, channelSeries, defaultFrame, framesFor, improvSeries, inFrame, insights, keysByWeek, LADDER_STEPS, ladderByWeek, languageSeries, minutesByWeek, minutesSplit, modeFunctionGrid, PLANNED_SPLIT, tempoSeries, tenureDays, weekMix, weekTiles, type Frame, type LadderStep, type Point } from '../engine/progressSeries';
 import { UPPER_STEPS, UPPER_WORD, type UpperStep } from '../engine/snapshot';
 import { HeatGrid, MultiLine, ShareBars } from './OverTimeCharts';
 import { STATUS_WORD, type ItemStatus } from '../engine/drills/itemStatus';
@@ -300,8 +300,8 @@ export function ProgressOverTime({ lang, areaName, today = localDay(new Date()),
   const minsOf = (x: Snapshot) => Object.values(x.minutes).reduce((a, b) => a + b, 0);
   const daysIn = (from: string, to: string) => Object.values(all).filter((x) => x.day >= from && x.day <= to && minsOf(x) >= 1).length;
   const back = (n: number) => new Date(new Date(today + 'T00:00:00Z').getTime() - n * 86400000).toISOString().slice(0, 10);
-  const tiles = (closedT && closedT.now === 0 && closedT.prev === 0 ? tiles0.map((t) => (t.id === 'closed' ? movedUpTile(all, today, sel) : t)) : tiles0).map((t) => (t.id === 'days' ? { ...t, now: daysIn(back(6), today), prev: daysIn(back(13), back(7)) } : t));
-  const TILE: Record<string, L> = { minutes: { en: 'Minutes', he: 'דקות' }, closed: { en: 'Closed', he: 'נסגרו' }, up: { en: 'Moved up', he: 'עלו שלב' }, days: { en: 'Practice days', he: 'ימי אימון' }, tempo: { en: 'Of target tempo', he: 'מטמפו היעד' } };
+  const tiles = (closedT && closedT.now === 0 && closedT.prev === 0 ? tiles0.map((t) => (t.id === 'closed' ? movedUpTile(all, today, sel) : t)) : tiles0).map((t) => (t.id === 'days' ? { ...t, now: daysIn(back(6), today), prev: daysIn(back(13), back(7)) } : t)).filter((t) => t.id !== 'tempo');
+  const TILE: Record<string, L> = { minutes: { en: 'Minutes', he: 'דקות' }, closed: { en: 'Closed', he: 'נסגרו' }, up: { en: 'Moved up the ladder', he: 'עלו בסולם' }, days: { en: 'Practice days', he: 'ימי אימון' }, tempo: { en: 'Of target tempo', he: 'מטמפו היעד' } };
   const ins = insights(snaps, areaName, lang, 0.1, course);
   const ladderKeys = LADDER_STEPS.filter((k) => snaps.some((s) => (k === 'learning' || k === 'almost' || k === 'closed' ? true : Object.entries(s.ladder ?? {}).some(([a, l]) => (!sel || sel(a)) && (l[k as UpperStep] ?? 0) > 0))));
   const ladderAreas = areas;
@@ -323,7 +323,7 @@ export function ProgressOverTime({ lang, areaName, today = localDay(new Date()),
   const lang8 = languageSeries(snaps);
   const cov = improvSeries(snaps, 'cov'), inScale = improvSeries(snaps, 'inScale');
   const grid = modeFunctionGrid(snaps);
-  const earLevels = isEar ? areas.filter((a) => levelSeries(snaps, a).length > 1) : [];
+  // PM §6.3: the rating-based level card is gone; "Levels over time" reads the level-up log once it has a writer (TV pass 2)
   const CH = { ear: { en: 'By ear', he: 'משמיעה' }, page: { en: 'From the page', he: 'מהדף' }, memory: { en: 'From memory', he: 'מהזיכרון' } };
   const chParts = (['page', 'ear', 'memory'] as const).map((k) => ({ id: k, name: tx(CH[k], lang), color: k === 'ear' ? areaColor('byear', mode) : k === 'page' ? areaColor('reading', mode) : areaColor('form', mode) }));
   const splitParts = [
@@ -361,7 +361,7 @@ export function ProgressOverTime({ lang, areaName, today = localDay(new Date()),
               <span>{tx(TILE[t.id], lang)}</span>
               {/* a tile with nothing measured in either week says so instead of a 0 */}
               <b dir="ltr">{t.now === 0 && t.prev === 0 && t.id !== 'up' ? '—' : t.id === 'tempo' ? `${t.now}%` : t.now}</b>
-              <small dir="ltr">{t.now === 0 && t.prev === 0 ? (he ? 'עוד לא נמדד' : 'not measured yet') : d === 0 ? (he ? 'כמו בשבוע שעבר' : 'same as last week') : `${d > 0 ? '▲' : '▼'} ${Math.abs(d)} ${he ? 'מול שבוע שעבר' : 'vs last week'}`}</small>
+              <small dir="ltr">{t.now === 0 && t.prev === 0 ? (he ? 'עוד לא נמדד' : 'not measured yet') : d > 0 ? `▲ ${d} ${he ? 'מול שבוע שעבר' : 'vs last week'}` : ''}</small>
             </div>
           );
         })}
@@ -369,7 +369,7 @@ export function ProgressOverTime({ lang, areaName, today = localDay(new Date()),
 
       {/* 2026-11-29: where each area stands now (learning → almost → closed), not a line of "closed" stuck at 0 */}
       {areas.length > 0 && (
-        <Card lang={lang} title={he ? 'איפה כל תחום עומד' : 'Where each area stands'} sub={he ? 'התרגילים בכל שלב: לומדים, קרוב ליעד, נסגר' : 'Exercises at each step: learning, near the target, closed'} table={areas.map((a) => [areaName(a), STAGES.map((k) => `${ladderWord(k, lang)} ${lastSnap.status[a]?.[k] ?? 0}`).join(' · ')])}>
+        <Card lang={lang} title={he ? 'איפה כל תחום עומד' : 'Where each area stands'} sub={he ? 'התרגילים בכל מצב: לומדים, קרוב ליעד, נסגר' : 'Exercises at each status: learning, near the target, closed'} table={areas.map((a) => [areaName(a), STAGES.map((k) => `${ladderWord(k, lang)} ${lastSnap.status[a]?.[k] ?? 0}`).join(' · ')])}>
           <ul className="pt-stand" data-area-stand={areas.length}>
             {areas.map((a) => {
               const st = lastSnap.status[a] ?? {};
@@ -390,22 +390,6 @@ export function ProgressOverTime({ lang, areaName, today = localDay(new Date()),
               );
             })}
           </ul>
-        </Card>
-      )}
-
-      {earLevels.length > 0 && (
-        <Card lang={lang} title={he ? 'הרמה בכל תחום' : 'Level, by area'} sub={he ? 'לפי הדירוג בכל תחום' : 'From the rating in each area'} table={earLevels.map((a) => [areaName(a), pct(levelSeries(snaps, a).at(-1)!.v)])}>
-          <div className="pt-multiples" data-ear-levels={earLevels.length}>
-            {earLevels.map((a) => (
-              <div key={a} className="pt-multiple">
-                <span className="pt-mname">
-                  <i style={{ background: areaColor(a, mode) }} />
-                  {areaName(a)}
-                </span>
-                <SmallLine pts={levelSeries(snaps, a)} color={areaColor(a, mode)} name={areaName(a)} lang={lang} fmt={pct} lo={0} hi={1} />
-              </div>
-            ))}
-          </div>
         </Card>
       )}
 

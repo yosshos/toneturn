@@ -19,7 +19,14 @@ import { shortName } from '../engine/pathNames';
 import type { Strings } from '../i18n/strings';
 import type { Progress, Settings } from '../storage/progress';
 import { namingFor, ratingsOf, dueReviews } from '../storage/progress';
-import { buildPath, defaultPacks, nextIds, sectionOf, THEMES, type Goal, type PathInput, type PathStep, type PathUnit, type PathView, type Section, type UnitStep } from '../engine/path';
+import { buildPath, defaultPacks, nextIds, THEMES, type Goal, type PathInput, type PathStep, type PathUnit, type PathView, type UnitStep } from '../engine/path';
+import { difficultyTier, levelSections, type LadderSection } from '../engine/pathLadder';
+import { levelHint } from '../engine/levelLabel';
+import type { CourseId } from '../engine/courses';
+import { useCourseView } from './courseProgress';
+import { AxisName } from './AxisName';
+import { LevelText } from './LevelText';
+import '../progress-levels.css';
 import type { Intake } from '../engine/intake';
 import { LESSON_META } from '../game/content';
 const withNoteText = (s: string, n: string) => s.replace(/{[nk]}/g, n);
@@ -47,9 +54,6 @@ const TX = {
     hideKnown: 'Hide them',
     testOut: 'Test out of this unit',
     backToStep: 'Back to my step',
-    section: { beginner: 'Beginner', developing: 'Developing', solid: 'Solid', advanced: 'Advanced' } as Record<Section, string>,
-    sectionKnown: '{p}% known',
-    later: 'The same ten themes come back, one level deeper.',
     locked: 'Coming up',
     practice: 'Practice anyway',
     keep: 'Keep it on my path',
@@ -70,10 +74,10 @@ const TX = {
     histOne: 'Unit 1',
     histSub: '✓ {n} steps you already know',
     histUnit: 'Unit {n}',
-    mastered: 'mastered {m}/{n}',
-    sealed: 'Unit mastered',
-    sealRefresh: 'Mastered · needs a refresh',
-    promo: 'Rank up',
+    sealedOf: 'sealed {m}/{n}',
+    sealed: 'Unit sealed',
+    sealRefresh: 'Sealed · needs a refresh',
+    done: 'done',
     missingTitle: 'What’s missing',
     practiceNow: 'Practice',
     checked: 'Checked in keys at the checkpoint',
@@ -87,14 +91,11 @@ const TX = {
     check: 'נקודת ביקורת',
     review: 'חזרה',
     start: 'להתחיל',
-    known: '✓ {n} שלבים שאתם כבר יודעים',
+    known: '✓ {n} צעדים שאתם כבר יודעים',
     showKnown: 'להציג',
     hideKnown: 'להסתיר',
     testOut: 'מבחן מעבר ליחידה',
-    backToStep: 'חזרה לשלב שלי',
-    section: { beginner: 'מתחילים', developing: 'מתפתחים', solid: 'יציבים', advanced: 'מתקדמים' } as Record<Section, string>,
-    sectionKnown: '{p}% ידוע',
-    later: 'אותם עשרה נושאים חוזרים, רמה אחת עמוק יותר.',
+    backToStep: 'חזרה לצעד שלי',
     locked: 'בקרוב',
     practice: 'לתרגל בכל זאת',
     keep: 'להשאיר במסלול',
@@ -106,19 +107,19 @@ const TX = {
     close: 'סגירה',
     findLevel: 'למצוא את הרמה שלי',
     updated: 'המסלול שלכם עודכן',
-    updatedChecked: 'המסלול שלכם עודכן: עוד {n} שלבים ✓.',
+    updatedChecked: 'המסלול שלכם עודכן: עוד {n} צעדים ✓.',
     ok: 'הבנתי',
     myPath: 'המסלול שלי',
     stars: 'כוכבים',
     pastUnits: '{n} יחידות הושלמו',
     histMany: 'יחידות 1–{n}',
     histOne: 'יחידה 1',
-    histSub: '✓ {n} שלבים שאתם כבר יודעים',
+    histSub: '✓ {n} צעדים שאתם כבר יודעים',
     histUnit: 'יחידה {n}',
-    mastered: 'נשלטו {m}/{n}',
-    sealed: 'היחידה נשלטת',
-    sealRefresh: 'נשלטת · צריך רענון',
-    promo: 'קידום',
+    sealedOf: 'נחתמו {m}/{n}',
+    sealed: 'היחידה נחתמה',
+    sealRefresh: 'נחתמה · צריך רענון',
+    done: 'הושלם',
     missingTitle: 'מה חסר',
     practiceNow: 'לתרגל',
     checked: 'נבדק בסולמות בנקודת הביקורת',
@@ -127,7 +128,6 @@ const TX = {
   },
 };
 const fill = (s: string, v: Record<string, string | number>) => Object.entries(v).reduce((a, [k, x]) => a.replaceAll(`{${k}}`, String(x)), s);
-const SECTIONS: Section[] = ['beginner', 'developing', 'solid', 'advanced'];
 
 /** Hand-made lessons finished anywhere (Home, a class, a link) are done path steps too. */
 function withLessonFacts(f: NonNullable<Settings['pathFacts']>, p: Progress): NonNullable<Settings['pathFacts']> {
@@ -364,7 +364,6 @@ export function PathView2({
   const curRef = useRef<HTMLLIElement | null>(null);
   const roadRef = useRef<HTMLOListElement>(null);
   const curUnit = view.units.find((u) => u.status === 'current');
-  const section: Section = curUnit?.section ?? sectionOf(view.units[0]?.difficulty ?? 900);
   // Like Duolingo (owner 2026-11-07): everything you passed stays on the road above you — scroll up to see it.
   const shownUnits = view.units;
   const roadKey = `${lang}|${shownUnits.map((u) => u.steps.map((x) => x.step.id + x.state).join(',')).join('|')}`;
@@ -436,7 +435,6 @@ export function PathView2({
     // SPEC-PATH-ROLE §8: three node states — open (to do), opened (a thin ring filling with the stars), mastered (a full
     // gold ring); a mastered step gone stale is silver with "refresh". Checkpoints and reviews keep their bar signs.
     const look = !opened ? '' : x.fade ? 'faded' : ms >= 5 ? 'mastered' : 'opened';
-    const pendingCheck = x.step.kind === 'check' && (st === 'open' || st === 'current') && unit.status === 'past';
     const click = () => {
       // An open step goes straight to its brief page (owner, 2026-11-07). An opened step shows what is missing (§8).
       if (isCur || st === 'quick' || st === 'open' || st === 'refresh') onStep(x, unit, 'step');
@@ -493,7 +491,6 @@ export function PathView2({
             {isCur && <small className="node-go">{studioText(lang).goPill}</small>}
             {isCur && x.probe && <small className="node-tag">{tx.probe}</small>}
             {st === 'quick' && <small className="node-tag">{tx.quick}</small>}
-            {pendingCheck && <small className="node-tag" data-promo="1">{tx.promo}</small>}
             {x.step.bonus && st !== 'done' && st !== 'mastered' && <small className="node-tag" data-bonus="1">{tx.bonus}</small>}
             {(st === 'refresh' || x.fade) && <small className="node-tag">{tx.refresh}</small>}
             {opened && stepsInWorkout().has(x.step.id) && <small className="node-tag node-inwk" data-in-workout="1">{lang === 'he' ? 'באימון' : 'in workout'}</small>}
@@ -525,8 +522,72 @@ export function PathView2({
     const own = id ? UNIT_THEMES[id]?.name : undefined;
     return own ? { name: own as Record<Lang, string> } : THEMES.find((th) => th.id === id) ?? THEMES.find((th) => th.id === u.theme);
   };
-  const secStats = view.sections[section];
-  const later = SECTIONS.slice(SECTIONS.indexOf(section) + 1);
+  // PM §5, §6.6: the Path as a level ladder — one section per level (a unit's level from its difficulty until SM 2a's
+  // content tiers), a marker per counted area at its level (hollow at a placement), past sections "done" and folded, the
+  // sections above the working range folded into one line. Ear runs the §3.6 interim (no level source yet): units only.
+  const courseId = (settings.activeCourse ?? 'ear') as CourseId;
+  const cview = useCourseView(courseId, progress);
+  const lvTop = cview.areas[0]?.top ?? 8;
+  const ladderOn = !cview.interim;
+  const unitLv = (u: PathUnit) => difficultyTier(u.difficulty, lvTop);
+  const ladder = useMemo(
+    () =>
+      ladderOn
+        ? levelSections({
+            top: lvTop,
+            units: shownUnits.map((u) => ({ id: u.id, steps: [{ id: u.id, kind: 'topic' as const }] })),
+            tierOf: (st) => difficultyTier(shownUnits.find((u) => u.id === st.id)?.difficulty ?? 0, lvTop),
+            areas: cview.areas.filter((a) => a.counted).map((a) => ({ area: a.area, level: a.level, placed: a.placed, counted: true })),
+          })
+        : null,
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [ladderOn, lvTop, roadKey, cview],
+  );
+  const curLv = curUnit ? unitLv(curUnit) : 0;
+  const [openPast, setOpenPast] = useState<number[]>([]);
+  const sectionOfLv = (lv: number): LadderSection | undefined => ladder?.sections[lv];
+  // never fold the section holding the current unit, nor anything below it
+  const foldFrom = ladder?.foldAbove ? Math.max(ladder.foldAbove.from, curLv + 1) : null;
+  const pastFolded = (lv: number) => !!ladder && sectionOfLv(lv)?.state === 'past' && lv !== curLv && !openPast.includes(lv);
+
+  /** §6.6 a level section's header: "Level 3 · ≈ ABRSM 4 · 3 units left", the markers ("Here: <area>", hollow "Placed"),
+   *  a past section "done" (folded; tap to open). Never "0 units left", never a percentage. */
+  const sectionHead = (lv: number) => {
+    const sec = sectionOfLv(lv);
+    if (!sec) return null;
+    const units = shownUnits.filter((u) => unitLv(u) === lv);
+    const left = units.filter((u) => !unitMastery(u, mctx.facts).sealed).length;
+    const hint = levelHint(courseId, lv, lang);
+    const past = sec.state === 'past' && lv !== curLv;
+    return (
+      <li key={`lv-${lv}`} className={`lv-section ${sec.state}`} data-level-section={lv} data-level-state={sec.state}>
+        <span>
+          <b>{lv === 0 ? <LevelText k="first" lang={lang} /> : left === 0 ? <LevelText k="sectionSealed" lang={lang} vars={{ n: lv }} /> : <LevelText k={left === 1 ? 'sectionHeadOne' : 'sectionHead'} lang={lang} vars={{ n: lv, k: left }} />}</b>
+          {hint && lv > 0 && (
+            <small>
+              {' · '}
+              <bdi dir="ltr">{hint}</bdi>
+            </small>
+          )}
+          {past && (
+            <button type="button" className="link lv-past" onClick={() => setOpenPast((o) => (o.includes(lv) ? o.filter((x) => x !== lv) : [...o, lv]))} aria-expanded={!pastFolded(lv)}>
+              {tx.done}
+            </button>
+          )}
+        </span>
+        {sec.markers.length > 0 && (
+          <span className="lv-markers">
+            {sec.markers.map((m) => (
+              <i key={m.area} className={`lv-marker ${m.hollow ? 'hollow' : ''}`} data-marker={m.area} data-marker-hollow={m.hollow ? '1' : undefined}>
+                {m.hollow ? (lang === 'he' ? 'שיבוץ: ' : 'Placed: ') : lang === 'he' ? 'כאן: ' : 'Here: '}
+                <AxisName course={courseId} axis={m.area} />
+              </i>
+            ))}
+          </span>
+        )}
+      </li>
+    );
+  };
 
   return (
     <main className="path-screen path2">
@@ -554,13 +615,6 @@ export function PathView2({
             )}
           </div>
         )}
-        <div className="section-bar" style={{ ['--p' as string]: `${secStats.total ? (100 * secStats.known) / secStats.total : 0}%` }}>
-          <b>{tx.section[section]}</b>
-          <span className="sec-track" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(secStats.total ? (100 * secStats.known) / secStats.total : 0)} aria-label={tx.section[section]}>
-            <span />
-          </span>
-          <small dir="auto">{fill(tx.sectionKnown, { p: Math.round(secStats.total ? (100 * secStats.known) / secStats.total : 0) })}</small>
-        </div>
       </header>
 
       {top}
@@ -571,7 +625,9 @@ export function PathView2({
         <div className="path-techtest" data-tech-test="1">
           <span>
             <b>{lang === 'he' ? 'כבר מנגנים?' : 'Already playing?'}</b>
-            <small>{lang === 'he' ? 'בדיקת נגינה קצרה (כ־3 דקות) קובעת מאיזה שלב מתחילים בכל משפחת תרגילים.' : 'A short playing test (about 3 minutes) sets your starting level in each drill family.'}</small>
+            <small>
+              <LevelText k="techTestHint" lang={lang} />
+            </small>
           </span>
           <button className="btn primary small" onClick={onTechTest}>
             {lang === 'he' ? 'לבדיקה' : 'Take the test'}
@@ -603,7 +659,7 @@ export function PathView2({
             {view.history.map((u) => (
               <li key={u.id} className="hist-unit">
                 <small dir="auto">
-                  {fill(tx.histUnit, { n: u.no ?? u.n })} · {tx.section[u.section]}
+                  {fill(tx.histUnit, { n: u.no ?? u.n })}
                 </small>
                 <div className="hist-steps">
                   {u.steps.map((x) => (
@@ -627,12 +683,17 @@ export function PathView2({
           </svg>
         )}
         <ol className="road" ref={roadRef}>
-          {shownUnits.map((u) => {
+          {shownUnits.map((u, ui) => {
+            const lv = ladder ? unitLv(u) : -1;
+            const head = ladder && (ui === 0 || unitLv(shownUnits[ui - 1]) !== lv) ? sectionHead(lv) : null;
+            if (ladder && foldFrom !== null && lv >= foldFrom && lv !== curLv) return [];
+            if (pastFolded(lv)) return head ? [head] : [];
             const th = theme(u);
             const hue = DOMAIN_HUE[u.areas[0] ?? 'pitch'];
             const um = unitMastery(u, mctx.facts);
             const wasSealed = !um.sealed && !!mctx.facts.sealed?.[u.id];
             return [
+              ...(head ? [head] : []),
               <li key={u.id} className={`unit-banner sticky ${u.status}`} style={{ ['--hue' as string]: hue }}>
                 <span className="unit-letter" aria-hidden="true">
                   {rehearsal(u.no ?? u.n)}
@@ -644,7 +705,7 @@ export function PathView2({
                       <>
                         {' · '}
                         <span data-unit-mastered={um.mastered} data-unit-mtotal={um.total}>
-                          {fill(tx.mastered, { m: um.mastered, n: um.total })}
+                          {fill(tx.sealedOf, { m: um.mastered, n: um.total })}
                         </span>
                       </>
                     ) : (
@@ -654,7 +715,7 @@ export function PathView2({
                       </>
                     )}
                   </small>
-                  <b>{th ? th.name[lang] : tx.section[u.section]}</b>
+                  <b>{th ? th.name[lang] : fill(tx.unit, { n: u.no ?? u.n })}</b>
                   {onAboutUnit && u.status !== 'projected' && (
                     <button type="button" className="unit-about" onClick={() => onAboutUnit(u)} data-unit-about={u.id}>
                       {FILM.aboutUnit[lang]}
@@ -688,7 +749,7 @@ export function PathView2({
                 ) : um.total > 0 ? (
                   // SPEC-PATH-ROLE §8: the unit's mastery ring (a separate completion axis — it may be full); a seal once
                   // every step is at 5★ and the checkpoint passed (silver while a step needs a refresh).
-                  <span className={`unit-ring ${um.sealed ? 'sealed' : wasSealed ? 'sealed faded' : ''}`} data-unit-sealed={um.sealed ? '1' : wasSealed ? 'faded' : undefined} role="img" aria-label={um.sealed ? tx.sealed : wasSealed ? tx.sealRefresh : fill(tx.mastered, { m: um.mastered, n: um.total })}>
+                  <span className={`unit-ring ${um.sealed ? 'sealed' : wasSealed ? 'sealed faded' : ''}`} data-unit-sealed={um.sealed ? '1' : wasSealed ? 'faded' : undefined} role="img" aria-label={um.sealed ? tx.sealed : wasSealed ? tx.sealRefresh : fill(tx.sealedOf, { m: um.mastered, n: um.total })}>
                     <svg viewBox="0 0 36 36" width="36" height="36" aria-hidden="true">
                       <circle className="ur-bed" cx="18" cy="18" r="15" pathLength={100} />
                       <circle className="ur-fill" cx="18" cy="18" r="15" pathLength={100} strokeDasharray={`${Math.round((100 * um.mastered) / um.total)} 100`} transform="rotate(-90 18 18)" />
@@ -703,17 +764,10 @@ export function PathView2({
         </ol>
       </div>
 
-      {later.length > 0 && (
-        <section className="later-sections" aria-label={tx.locked}>
-          {later.map((sec) => (
-            <div key={sec} className="later-section">
-              <b>
-                <Icon k="lock" /> {tx.section[sec]} <small dir="ltr">{view.sections[sec].total ? `${Math.round((100 * view.sections[sec].known) / view.sections[sec].total)}%` : ''}</small>
-              </b>
-              <small>{tx.later}</small>
-            </div>
-          ))}
-        </section>
+      {ladder && foldFrom !== null && foldFrom <= lvTop && (
+        <p className="lv-fold" data-level-fold={`${foldFrom}-${lvTop}`}>
+          <Icon k="lock" /> <LevelText k="foldAbove" lang={lang} vars={{ a: foldFrom, b: lvTop }} />
+        </p>
       )}
 
       {extras}
@@ -794,7 +848,7 @@ function MissingSheet({ x, unit, ctx, lang, title, onClose, onPractice, onFull }
         </div>
         <div className="ms-ladder" data-missing-ladder={x.ladder?.top ?? 'new'}>
           {x.ladder && <StatusLadder ladder={x.ladder} lang={lang} />}
-          <small>{ms >= 5 && !x.fade ? (lang === 'he' ? 'נשלט' : 'Mastered') : x.fade ? tx.refresh : tx.opened}</small>
+          <small>{ms >= 5 && !x.fade ? (lang === 'he' ? 'נסגר' : 'Closed') : x.fade ? tx.refresh : tx.opened}</small>
         </div>
         <p className="ms-text" dir="auto" data-missing-text>
           <b>{m.text[lang]}</b>

@@ -199,15 +199,10 @@ export function profileItems({ model, groove, pairs, ear, now, keys, titleOf }: 
       action: c.gen ? { kind: 'topic', id: c.gen.id, level: c.gen.level } : undefined,
     });
   }
-  // The Ear Index over four weeks: a clear rise is a strength.
-  if (ear.length >= 2) {
-    const cut = new Date(now.getTime() - 28 * DAY).toISOString().slice(0, 10);
-    const from = [...ear].reverse().find((p) => p.day <= cut) ?? ear[0];
-    const to = ear[ear.length - 1];
-    const d = to.r - from.r;
-    if (d >= 10 && from !== to)
-      out.push({ id: 'e:up', source: 'ear', tone: 'strength', text: { en: `Ear Index up ${d} in four weeks`, he: `מדד האוזן עלה ב־${d} בארבעה שבועות` }, confidence: 1 });
-  }
+  // PM §6.18: the "Ear Index up" insight is gone (an internal rating never reaches the screen); "Moved up: <area> to
+  // Level n" cards read the Ear level-up log once it has a writer (TV pass 2).
+  void ear;
+  void DAY;
   return out;
 }
 

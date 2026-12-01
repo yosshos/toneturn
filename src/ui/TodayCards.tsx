@@ -22,6 +22,9 @@ import '../encore.css';
 import { studioText, sfill } from '../i18n/studioText';
 import { Icon } from './icons';
 import { WeeklyRingTile, WeeklySummaryCard } from './PlaceCharts';
+import { WeekLevelLine } from './AreaProgress';
+import { courseView, type CourseViewModel } from '../engine/progressView';
+import { sourcesOf } from './courseProgress';
 import { MomentumTile } from './SessionEnd';
 import type { Momentum } from '../engine/momentum';
 import { areaLabel } from './Stats';
@@ -136,6 +139,12 @@ export function TodayCards({ settings, progress, signedIn, onLeague, exam, onRep
   const facts = settings.pathFacts?.steps ?? {};
   const stepsToday = Object.values(facts).filter((f) => f.at && localDay(new Date(f.at)) === day).length;
   const course = (settings.activeCourse ?? 'ear') as CourseId;
+  // PM §6.22: the week in levels, built after the first paint (the area rows can take a moment on a phone)
+  const [levelView, setLevelView] = useState<CourseViewModel | null>(null);
+  useEffect(() => {
+    const id = setTimeout(() => setLevelView(courseView(course, sourcesOf(progress))), 0);
+    return () => clearTimeout(id);
+  }, [course, progress.drillItems, progress.vocal]);
   const examPrep = course === 'ear' && !!settings.examPrep;
   const quests = dailyQuests({ day, course, examPrep, events: progress.ratingEvents ?? [], sessions: today.map((h) => h.lessonId), stepsToday, minutesToday: minutes, tierRuns: progress.tierRuns });
 
@@ -196,7 +205,7 @@ export function TodayCards({ settings, progress, signedIn, onLeague, exam, onRep
       {onEncore && !examPrep && <TeacherPhraseTodayCard lang={lang} book={settings.lickBook} items={progress.drillItems ?? {}} onOpen={onEncore} />}
       {onEncore && !examPrep && <EncoreTodayCard lang={lang} book={settings.lickBook} items={progress.drillItems ?? {}} onOpen={onEncore} inst={encoreInstOf(settings)} range={settings.voiceRange ?? null} />}
       {/* §5: the weekly summary, once a week (4 tiles, the largest change, one sentence) */}
-      <WeeklySummaryCard lang={lang} areaName={(a) => areaLabel(a, lang)} />
+      <WeeklySummaryCard lang={lang} areaName={(a) => areaLabel(a, lang)} levelLine={<WeekLevelLine view={levelView} lang={lang} today={day} />} />
       <section className="st-more" aria-label={sx.moreToday}>
         {onRepertoire && !examPrep && <RepGoalCard progress={progress} course={course} lang={lang} onOpen={onRepertoire} settings={settings} />}
         {onPitchMemory && !examPrep && PITCH_MEMORY_COURSES.includes(course) && <PitchMemoryCard progress={progress} lang={lang} onOpen={onPitchMemory} />}

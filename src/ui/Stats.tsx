@@ -4,8 +4,7 @@
 // numbers in LTR islands.
 
 import { useCourse } from './courseContext';
-import { courseOf, type CourseId } from '../engine/courses';
-import { courseLevel, DYN } from '../engine/courseSocial';
+import type { CourseId } from '../engine/courses';
 import { ladderFamiliesFor, TECH_DONE_STARS, techStars } from '../engine/ladderFacts';
 import { familyById } from '../engine/drills/plan';
 import { DEFAULT_DRILL_SETTINGS, type FamilyId } from '../engine/drills/types';
@@ -54,7 +53,25 @@ import { Icon } from './icons';
 import { ProgressOverTime } from './ProgressOverTime';
 import { EAR_AREAS } from '../engine/snapshot';
 import { intlTag } from '../i18n/translate';
-import { AreaProgressCard, useWeekMinutes } from './AreaProgress';
+import { AreaProgressCard, CourseLevelCard, useWeekMinutes } from './AreaProgress';
+import { progressStores, useCourseView } from './courseProgress';
+import { courseOf } from '../engine/courses';
+import type { LevelUp } from '../engine/progressModel';
+import { lw } from '../engine/levelLabel';
+import { AxisName, axisNameText } from './AxisName';
+import { LevelText } from './LevelText';
+
+/** PM §6.21: a month's level-ups — per area the highest level reached that month, and at most one course line. */
+export function monthLevelUps(records: readonly LevelUp[], month: string): LevelUp[] {
+  const inMonth = records.filter((r) => r.day.startsWith(month));
+  const best = new Map<string, LevelUp>();
+  for (const r of inMonth) {
+    const k = `${r.course}:${r.area}`;
+    const cur = best.get(k);
+    if (!cur || r.to > cur.to) best.set(k, r);
+  }
+  return [...best.values()].filter((r) => r.area !== '*' || r.to >= 1).sort((a, b) => (a.area === '*' ? 1 : 0) - (b.area === '*' ? 1 : 0) || b.to - a.to);
+}
 import { resultMinutesByDay } from '../engine/resultMinutes';
 import { isXpOnly } from '../engine/xpOnly';
 
@@ -358,50 +375,34 @@ export function TotalsTiles({ tot, lang }: { tot: FrameTotals; lang: Lang }) {
       <Tile label={SX.days[lang]} value={<N>{tot.days}</N>} />
       <Tile label={SX.xp[lang]} value={<N>{tot.xp}</N>} />
       {tot.items > 0 && <Tile label={SX.items[lang]} value={<N>{tot.items}</N>} />}
-      {tot.items > 0 && <Tile label={SX.accuracy[lang]} value={<N>{pct(tot.accuracy)}</N>} />}
-      {tot.items > 0 && tot.medianMs !== null && <Tile label={SX.speed[lang]} value={<N>{secs(tot.medianMs)}</N>} />}
     </div>
   );
 }
 
 /** Overview (2026-11-29 redesign, owner: "ugly and unprofessional"; "show progress per area"): the course level and the
  *  week's measured time on top, then progress by area (rank + the way to the next), then the week's minutes per day. */
-function OverviewV2({ lang, ratings, progress }: { lang: 'he' | 'en'; ratings: Parameters<typeof domainValue>[0]; progress: Progress }) {
+function OverviewV2({ lang, progress }: { lang: 'he' | 'en'; progress: Progress }) {
   const he = lang === 'he';
   // 0.64 (owner): Progress is the active course's — its level, its radar.
-  const { active: course, mine } = useCourse();
-  const cdef = courseOf(course);
-  const { r, i, next, into } = courseLevel(course, ratings, mine);
+  const { active: course } = useCourse();
+  const view = useCourseView(course, progress);
   const ledger = useLedger();
   const wk = useWeekMinutes(ledger, progress.history ?? [], dayOfIso, lang);
   const maxMs = Math.max(1, ...wk.days.map((d) => d.ms));
-  const instrument = !!COURSE_SECTIONS[course];
   return (
     <>
-      <section className="ov-card ov-dyn" aria-label={he ? 'הדרגה' : 'Your level'}>
-        <div className="ov-head">
-          <small>{he ? `הדרגה ב${cdef.short.he}` : `Your level in ${cdef.short.en}`}</small>
-          {wk.total >= 60_000 && (
+      <CourseLevelCard
+        view={view}
+        lang={lang}
+        week={
+          wk.total >= 60_000 ? (
             <small className="ov-time" data-week-ms={wk.total}>
               <Dur ms={wk.total} lang={lang} /> {he ? 'השבוע' : 'this week'}
             </small>
-          )}
-        </div>
-        <div className="ov-chips" dir="ltr">
-          {DYN.map((d, k) => (
-            <span key={d.name} className={`ov-chip ${k < i ? 'past' : k === i ? 'now' : ''}`}>
-              {d.name}
-            </span>
-          ))}
-        </div>
-        <p className="ov-next">{r === null ? (he ? 'הדרגה תיקבע אחרי כמה תרגילים' : 'Your level is set after a few exercises') : next ? (he ? `עוד ${next.from - r} נקודות ל־${next.name}` : `${next.from - r} points to ${next.name}`) : he ? 'בדרגה הגבוהה ביותר' : 'At the top level'}</p>
-        {r !== null && (
-          <span className="ov-bar" aria-hidden="true">
-            <i style={{ width: `${Math.round((next ? Math.min(0.97, into) : 1) * 100)}%` }} />
-          </span>
-        )}
-      </section>
-      {instrument && <AreaProgressCard course={course} items={progress.drillItems ?? {}} lang={lang} />}
+          ) : undefined
+        }
+      />
+      <AreaProgressCard view={view} lang={lang} />
       {/* the week's measured minutes per day (not XP: one bonus-heavy day drew one huge bar); an empty week is one line */}
       <section className={`ov-card ov-week ${wk.total >= 60_000 ? '' : 'empty'}`} aria-label={he ? 'השבוע' : 'This week'} data-week-days={wk.active}>
         <div className="ov-head">
@@ -498,34 +499,13 @@ const RADAR_FAMILIES: Partial<Record<CourseId, [family: string, he: string, en: 
 };
 
 export function OverviewView(props: ProgressTabsProps) {
-  const { t, lang, progress, leagueLevels, friendLevels } = props;
-  const ps = P(progress);
-  const events = progress.ratingEvents ?? [];
-  const ratings = foldFromMemo(ps.ratingBase, events);
-  const o = overallRating(ratings);
-  const pl = o ? percentile(o.r, leagueLevels ?? []) : null;
-  const pf = o ? percentile(o.r, friendLevels ?? []) : null;
-  const peak = ps.peaks?.overall;
-  // owner 2026-11-21: the overall (ear) rating belongs to the Ear course; an instrument course has its level on top.
-  const instrument = !!COURSE_SECTIONS[useCourse().active];
+  const { lang, progress } = props;
+  // PM §6.1: the course level, the areas, effort. The Ear rating card and the personal-records card are gone (§6.1,
+  // §6.20: the only records surface is the Badges tab's strip).
   return (
     <div className="ps-view">
-      <OverviewV2 lang={lang} ratings={ratings} progress={progress} />
-      {!instrument && <section className="set-card ps-overall">
-        <div className="ps-overall-head">
-          <div>
-            <small>{SX.overall[lang]}</small>
-            <div className="ps-big">
-              {o ? <N>{`${o.r}${o.provisional ? '?' : ''}`}</N> : <NotYet t={t} />} {o && <span className="ps-band">{t.bands[band(o.r)]}</span>}
-            </div>
-          </div>
-        </div>
-        {peak && <p className="field-hint">{fill(SX.bestEver[lang], { r: peak.r, d: fmtDay(localDay(new Date(peak.at)), lang) })}</p>}
-        {pl !== null && <p className="ps-pct">{fill(SX.better[lang], { p: pl, g: SX.league[lang] })}</p>}
-        {pf !== null && <p className="ps-pct">{fill(SX.better[lang], { p: pf, g: SX.friends[lang] })}</p>}
-      </section>}
+      <OverviewV2 lang={lang} progress={progress} />
       {props.overview}
-      <RecordsCard progress={progress} lang={lang} />
       {props.links && <nav className="pv-links" aria-label={lang === 'he' ? 'עוד' : 'More'}>{props.links}</nav>}
     </div>
   );
@@ -1151,7 +1131,7 @@ export function shareAward(a: Achievement, lang: Lang) {
   );
 }
 
-export function shareMonth(m: MonthReview, lang: Lang, t: Strings) {
+export function shareMonth(m: MonthReview, lang: Lang, t: Strings, ups?: LevelUp[]) {
   return shareCanvas(
     (ctx, w) => {
       ctx.textAlign = 'center';
@@ -1165,11 +1145,10 @@ export function shareMonth(m: MonthReview, lang: Lang, t: Strings) {
       const lines = [
         `${SX.days[lang]}: ${m.days}`,
         `${SX.items[lang]}: ${m.items}`,
-        `${SX.accuracy[lang]}: ${pct(m.accuracy)}`,
         `${SX.xp[lang]}: ${m.xp}`,
-        ...(m.topArea ? [`${SX.topArea[lang]}: ${t.domainNames[m.topArea]}`] : []),
-        ...m.gains.map((g) => `${t.skillNames[g.skill]} ▲ +${g.d}`),
+        ...(ups ?? []).map((u) => (u.area === '*' ? lw('courseNow', lang, { course: courseOf(u.course).short[lang], n: u.to }) : lw('movedUp', lang, { area: axisNameText(u.course, u.area), n: u.to }))),
       ];
+      void t;
       ctx.font = '500 46px Rubik, system-ui, sans-serif';
       lines.forEach((l, i) => ctx.fillText(l, w / 2, 380 + i * 80));
     },
@@ -1248,6 +1227,10 @@ function MonthMelody({ days, month, lang }: { days: Record<string, { items: numb
 export function MonthReviewSheet({ t, lang, progress, month, onClose }: { t: Strings; lang: Lang; progress: Progress; month: string; onClose: () => void }) {
   const ps = P(progress);
   const m = monthReview(ps.statsDays, ps.awards, month, progress.sessions);
+  // PM §6.21: the month celebrates levels moved up (every LevelUp of the month: per area the highest; at most one course
+  // line), minutes, days and badges — no rating gains, no accuracy, no rating-domain "most practised"
+  const course = useCourse().active;
+  const ups = monthLevelUps(progressStores().levelUps?.levelUps(course) ?? [], month);
   /** §6: a change from last month, one small line (▲ / ▼ / =); nothing without last month. */
   const delta = (now: number | null, prev: number | null) => {
     if (now === null || prev === null) return undefined;
@@ -1272,7 +1255,6 @@ export function MonthReviewSheet({ t, lang, progress, month, onClose }: { t: Str
             <div className="ps-tiles">
               <Tile label={SX.days[lang]} value={<N>{m.days}</N>} />
               <Tile label={SX.items[lang]} value={<N>{m.items}</N>} />
-              <Tile label={SX.accuracy[lang]} value={<N>{pct(m.accuracy)}</N>} />
               <Tile label={SX.xp[lang]} value={<N>{m.xp}</N>} />
             </div>
             <div className="ps-tiles" data-month-practice="1">
@@ -1280,25 +1262,21 @@ export function MonthReviewSheet({ t, lang, progress, month, onClose }: { t: Str
               <Tile label={SX.mAvg[lang]} value={<N>{m.practice.avgMin === null ? '–' : `${m.practice.avgMin}′`}</N>} sub={delta(m.practice.avgMin, m.practice.prevAvgMin)} />
               <Tile label={SX.mLongest[lang]} value={<N>{m.practice.longestMin === null ? '–' : `${m.practice.longestMin}′`}</N>} sub={delta(m.practice.longestMin, m.practice.prevLongestMin)} />
             </div>
-            {m.topArea && (
-              <p>
-                {SX.topArea[lang]}: <b>{t.domainNames[m.topArea]}</b>
-              </p>
-            )}
-            {m.gains.length > 0 && (
-              <>
-                <h3>{SX.gains[lang]}</h3>
-                <ul className="ps-list">
-                  {m.gains.map((g) => (
-                    <li key={g.skill}>
-                      {t.skillNames[g.skill]}{' '}
-                      <span className="trend-delta up" dir="ltr">
-                        <span aria-hidden="true">▲</span> +{g.d}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              </>
+            {ups.length > 0 && (
+              <ul className="ps-list" data-month-levels={ups.length}>
+                {ups.map((u) => (
+                  <li key={u.id}>
+                    {u.area === '*' ? (
+                      <LevelText k="courseNow" lang={lang} vars={{ course: courseOf(u.course).short[lang], n: u.to }} />
+                    ) : (
+                      <>
+                        {lang === 'he' ? 'עליתם: ' : 'Moved up: '}
+                        <AxisName course={u.course} axis={u.area} /> · <LevelText k="level" lang={lang} vars={{ n: u.to }} />
+                      </>
+                    )}
+                  </li>
+                ))}
+              </ul>
             )}
             {m.awards.length > 0 && (
               <>
@@ -1314,7 +1292,7 @@ export function MonthReviewSheet({ t, lang, progress, month, onClose }: { t: Str
         )}
         <div className="ps-sheet-actions">
           {m && (
-            <button className="btn" onClick={() => void shareMonth(m, lang, t)}>
+            <button className="btn" onClick={() => void shareMonth(m, lang, t, ups)}>
               {SX.share[lang]}
             </button>
           )}

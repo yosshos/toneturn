@@ -1,0 +1,184 @@
+// The progress words (docs/SPEC-PROGRESS-MODEL.md v12.18 §2.5, D1, D8): the ONLY home of the words Level / רמה,
+// Stage / שלב, Round / סיבוב and Step / צעד as progress words (G7). Every screen builds its level text here, renders it
+// through ui/LevelName (and StageName, RoundName, StepName, LevelText), and never writes these words itself.
+//
+// API:
+//   • `LEVEL_TERMS[locale]`: one word per sense (Level · Stage · Round · Step · Place · Degree · Grade), D8. Non-en / he
+//     words are placeholders flagged for native review before their locale ships (R4).
+//   • `LEVEL_WORDS`: every en / he progress phrase, built from `LEVEL_TERMS` (so a locale never uses one word for two
+//     senses). `lw(key, lang, vars)` fills one.
+//   • `levelLabel(n)` ("First steps" for 0, "Level n"), `placedLabel(n)`, `formLabel(n)`, `reachedLabel(n)`, `readyLabel(n)`,
+//     `stageLabel(n, m?)`, `roundLabel(n, m?)`, `stepLabel(n)`, `unitStepLabel(u, n)`, `countLabel(n, m)`.
+//   • `levelHint(course, level, lang, ear?)`: the grade hint text ("≈ ABRSM 4"; Ear "Covers the aural content of ABRSM 4",
+//     hidden until A-EI-3), and `HINT_TIP` (the tooltip every hint carries, §2.4).
+//   • `levelCatalogue(locale)`: the catalogue entries of the numbered term keys, generated from `LEVEL_TERMS` (G9.2).
+
+import { gradeHint } from './progressModel';
+import type { CourseId } from './courses';
+
+export type Lang = 'he' | 'en';
+export type TermLocale = 'en' | 'he' | 'es' | 'pt' | 'fr' | 'de' | 'it' | 'ja' | 'ko' | 'zh';
+
+export interface Terms {
+  level: string;
+  stage: string;
+  round: string;
+  step: string;
+  place: string;
+  degree: string;
+  grade: string;
+  /** Native review needed before the locale ships (every non-en / he column, R4). */
+  review?: true;
+}
+
+/** D8, binding for every offered locale. de and zh use the Latin "Level" (Stufe is the German scale degree; 级 the zh one). */
+export const LEVEL_TERMS: Record<TermLocale, Terms> = {
+  en: { level: 'Level', stage: 'Stage', round: 'Round', step: 'Step', place: 'Place', degree: 'degree', grade: 'Grade' },
+  he: { level: 'רמה', stage: 'שלב', round: 'סיבוב', step: 'צעד', place: 'מקום', degree: 'דרגה', grade: 'Grade' },
+  es: { level: 'Nivel', stage: 'Etapa', round: 'Ronda', step: 'Paso', place: 'Posición', degree: 'grado', grade: 'Grade', review: true },
+  pt: { level: 'Nível', stage: 'Etapa', round: 'Rodada', step: 'Passo', place: 'Posição', degree: 'grau', grade: 'Grade', review: true },
+  fr: { level: 'Niveau', stage: 'Palier', round: 'Manche', step: 'Étape', place: 'Place', degree: 'degré', grade: 'Grade', review: true },
+  de: { level: 'Level', stage: 'Etappe', round: 'Runde', step: 'Schritt', place: 'Platz', degree: 'Stufe', grade: 'Grade', review: true },
+  it: { level: 'Livello', stage: 'Tappa', round: 'Round', step: 'Passo', place: 'Posizione', degree: 'grado', grade: 'Grade', review: true },
+  ja: { level: 'レベル', stage: 'ステージ', round: 'ラウンド', step: 'ステップ', place: '順位', degree: '度', grade: 'Grade', review: true },
+  ko: { level: '레벨', stage: '스테이지', round: '라운드', step: '스텝', place: '순위', degree: '도', grade: 'Grade', review: true },
+  zh: { level: 'Level', stage: '阶段', round: '回合', step: '步骤', place: '名次', degree: '级', grade: 'Grade', review: true },
+};
+
+/** §2.5: every progress phrase, each exactly once; en and he use the term table's words (G9 checks it). Plain literals,
+ *  so the i18n extractor sees each as one pattern ("Level {n}") for the screen-side catalogues. */
+export const LEVEL_WORDS = {
+  level: { en: 'Level {n}', he: 'רמה {n}' },
+  first: { en: 'First steps', he: 'צעדים ראשונים' },
+  placed: { en: 'Placed: Level {n}', he: 'שיבוץ: רמה {n}' },
+  placedFirst: { en: 'Placed: First steps', he: 'שיבוץ: צעדים ראשונים' },
+  notPlaced: { en: 'Not placed yet', he: 'עוד לא שובץ' },
+  form: { en: 'Current form: Level {n}', he: 'הכושר הנוכחי: רמה {n}' },
+  reached: { en: 'You reached Level {n}', he: 'עליתם לרמה {n}' },
+  ready: { en: 'Level {n} ready', he: 'רמה {n} מוכנה' },
+  courseLevel: { en: 'course level', he: 'רמת הקורס' },
+  yourLevel: { en: 'your level', he: 'הרמה שלכם' },
+  atYourLevel: { en: 'at your level', he: 'ברמה שלכם' },
+  findLevel: { en: 'Find my level', he: 'בדיקת רמה' },
+  levelTest: { en: 'Level test', he: 'מבחן רמה' },
+  levelsOnly: { en: 'Levels only', he: 'רמות בלבד' },
+  levelsActivity: { en: 'Levels and activity', he: 'רמות ופעילות' },
+  stage: { en: 'Stage {n}', he: 'שלב {n}' },
+  stageOf: { en: 'Stage {n} of {m}', he: 'שלב {n} מתוך {m}' },
+  stagesCount: { en: '{n} stages', he: '{n} שלבים' },
+  stagesOf: { en: '{a} of {b} stages', he: '{a} מתוך {b} שלבים' },
+  stagesClosed: { en: '{n} stages closed', he: '{n} שלבים נסגרו' },
+  stagesInProgress: { en: '{a} of {b} stages in progress', he: '{a} מתוך {b} שלבים בעבודה' },
+  stagesNotStarted: { en: '{n} stages · not started yet', he: '{n} שלבים · עוד לא התחלתם' },
+  noStages: { en: 'No stages in this course yet', he: 'עוד אין שלבים בקורס הזה' },
+  stages: { en: 'Stages {a}–{b}', he: 'שלבים {a}–{b}' },
+  round: { en: 'Round {n}', he: 'סיבוב {n}' },
+  roundOf: { en: 'Round {n} of {m}', he: 'סיבוב {n} מתוך {m}' },
+  roundUp: { en: 'Round up!', he: 'עליתם סיבוב!' },
+  step: { en: 'Step {n}', he: 'צעד {n}' },
+  allAreas: { en: 'Every area at Level {n}', he: 'כל התחומים ברמה {n}' },
+  levelsFamily: { en: 'Levels', he: 'רמות' },
+  count: { en: '{n} of {m}', he: '{n} מתוך {m}' },
+  unitStep: { en: 'Unit {u} · step {n}', he: 'יחידה {u} · צעד {n}' },
+  notCounted: { en: 'Does not change your level', he: 'לא משפיע על הרמה' },
+  levelIn: { en: 'Level in {course}', he: 'הרמה ב{course}' },
+  courseLater: { en: 'Your course level appears after your first exercises', he: 'רמת הקורס תופיע אחרי התרגילים הראשונים' },
+  // ---- §2.3 / §6.1 the course card
+  courseKicker: { en: '{course} · course level', he: '{course} · רמת הקורס' },
+  courseBar: { en: 'To Level {next}: {have} of the {need} areas needed are there', he: 'לרמה {next}: ‏{have} מתוך {need} התחומים הדרושים כבר שם' },
+  courseAreas: { en: '{n} of {m} areas', he: '{n} מתוך {m} תחומים' },
+  courseNow: { en: '{course} course level is now Level {n}', he: 'רמת קורס ה{course} עכשיו רמה {n}' },
+  courseFirst: { en: '{course} course · First steps', he: 'קורס {course} · צעדים ראשונים' },
+  // ---- §6.2 rows
+  nextLevelEx: { en: 'Next: Level {n} · {k} exercises', he: 'הבא: רמה {n} · {k} תרגילים' },
+  nextLevelEx1: { en: 'Next: Level {n} · 1 exercise', he: 'הבא: רמה {n} · תרגיל אחד' },
+  exOf: { en: '{n} of {m} exercises', he: '{n} מתוך {m} תרגילים' },
+  placedPlay: { en: 'Placed: Level {n} · confirmed as you play', he: 'שיבוץ: רמה {n} · מתאשר תוך כדי נגינה' },
+  placedEar: { en: 'Placed: Level {n} · a short check confirms it', he: 'שיבוץ: רמה {n} · בדיקה קצרה תאשר' },
+  placedOnly: { en: 'Placed: Level {n} · a check needs new exercises', he: 'שיבוץ: רמה {n} · לבדיקה צריך תרגילים חדשים' },
+  provisional: { en: 'Provisional', he: 'זמני' },
+  materialTop: { en: 'Top of the current material (Level {n})', he: 'הגעתם לראש החומר הקיים (רמה {n})' },
+  opensLater: { en: 'Starts at Level {n} · opens later', he: 'מתחיל ברמה {n} · נפתח בהמשך' },
+  bandReady: { en: 'Level {n} ready · one take with the band confirms it', he: 'רמה {n} מוכנה · נגינה אחת עם הלהקה מאשרת' },
+  scaleTop: { en: 'Level {n} · the top of the scale', he: 'רמה {n} · ראש הסולם' },
+  earReady: { en: 'Level {n} ready · a short check is next', he: 'רמה {n} מוכנה · בדיקה קצרה בהמשך' },
+  noLevel: { en: 'No level yet', he: 'עוד אין רמה' },
+  areasEmpty: { en: 'After your first exercise, each area shows its level and the way to the next one here.', he: 'אחרי התרגיל הראשון יופיעו כאן הרמה והדרך לרמה הבאה בכל תחום.' },
+  // ---- §6.5 the radar key
+  radarKey: { en: 'Course level {n} · Rim = Level {top}', he: 'רמת הקורס {n} · השפה = רמה {top}' },
+  // ---- §6.6 the Path ladder
+  sectionHead: { en: 'Level {n} · {k} units left', he: 'רמה {n} · עוד {k} יחידות' },
+  sectionHeadOne: { en: 'Level {n} · 1 unit left', he: 'רמה {n} · עוד יחידה אחת' },
+  sectionSealedEar: { en: 'Level {n} · all units sealed · a short check is next', he: 'רמה {n} · כל היחידות נחתמו · בדיקה קצרה בהמשך' },
+  sectionSealedInst: { en: 'Level {n} · all units sealed · {k} exercises to Level {next}', he: 'רמה {n} · כל היחידות נחתמו · עוד {k} תרגילים לרמה {next}' },
+  sectionSealed: { en: 'Level {n} · all units sealed', he: 'רמה {n} · כל היחידות נחתמו' },
+  foldAbove: { en: 'Levels {a} to {b} · open on the way', he: 'רמות {a} עד {b} · נפתחות בדרך' },
+  // ---- §6.9–§6.11 the moment and session end
+  firstReached: { en: '{area} · First steps reached', he: '{area} · צעדים ראשונים' },
+  alsoArea: { en: 'Also: {area} · Level {n}', he: 'וגם: {area} · רמה {n}' },
+  nextLevel: { en: 'Next: Level {n}', he: 'הבא: רמה {n}' },
+  levelUps: { en: '{n} level-ups this week', he: '{n} עליות רמה השבוע' },
+  // ---- §6.15 onboarding
+  startAt: { en: 'You start at Level {n} in {area}. Your level is confirmed as you play.', he: 'אתם מתחילים ברמה {n} ב־{area}. הרמה מתאשרת תוך כדי נגינה.' },
+  startFirst: { en: 'You start at First steps.', he: 'אתם מתחילים בצעדים ראשונים.' },
+  startingSet: { en: 'Your starting levels are set', he: 'רמות ההתחלה שלכם נקבעו' },
+  techTestHint: { en: 'A short playing test (about 3 minutes) sets your starting level in each technique area.', he: 'בדיקת נגינה קצרה (כ־3 דקות) קובעת את רמת ההתחלה בכל תחום טכניקה.' },
+  practiceNotCounted: { en: 'Practice — not counted toward your level', he: 'תרגול — לא נספר לרמה' },
+  hintedNotCounted: { en: 'A question you took a hint on does not count toward your level', he: 'שאלה שנעזרתם בה ברמז לא נספרת לרמה' },
+  // ---- §6.22 the Today weekly card
+  weekLevel: { en: '{area} · Level {n} this week', he: '{area} · רמה {n} השבוע' },
+  toLevelEx: { en: '{area} · {k} exercises to Level {n}', he: '{area} · {k} תרגילים לרמה {n}' },
+  toLevelEx1: { en: '{area} · 1 exercise to Level {n}', he: '{area} · תרגיל אחד לרמה {n}' },
+  // ---- §6.18 / §6.21 moved up
+  movedUp: { en: 'Moved up: {area} to Level {n}', he: 'עליתם: {area} לרמה {n}' },
+} as const satisfies Record<string, { en: string; he: string }>;
+
+export type LevelWordKey = keyof typeof LEVEL_WORDS;
+
+/** Fill one phrase. Numbers go in as they are; the caller wraps the result in LevelName / LevelText. */
+export function lw(key: LevelWordKey, lang: Lang, vars: Record<string, string | number> = {}): string {
+  return Object.entries(vars).reduce<string>((s, [k, v]) => s.replaceAll(`{${k}}`, String(v)), LEVEL_WORDS[key][lang]);
+}
+
+/** "First steps" (0) or "Level n". */
+export const levelLabel = (n: number, lang: Lang): string => (n <= 0 ? LEVEL_WORDS.first[lang] : lw('level', lang, { n }));
+/** "Placed: Level n" / "Placed: First steps" (§6.16). */
+export const placedLabel = (n: number, lang: Lang): string => (n <= 0 ? LEVEL_WORDS.placedFirst[lang] : lw('placed', lang, { n }));
+export const formLabel = (n: number, lang: Lang): string => lw('form', lang, { n });
+export const reachedLabel = (n: number, lang: Lang): string => lw('reached', lang, { n });
+export const readyLabel = (n: number, lang: Lang): string => lw('ready', lang, { n });
+export const stageLabel = (n: number, lang: Lang, m?: number): string => (m === undefined ? lw('stage', lang, { n }) : lw('stageOf', lang, { n, m }));
+export const roundLabel = (n: number, lang: Lang, m?: number): string => (m === undefined ? lw('round', lang, { n }) : lw('roundOf', lang, { n, m }));
+export const stepLabel = (n: number, lang: Lang): string => lw('step', lang, { n });
+export const unitStepLabel = (u: number, n: number, lang: Lang): string => lw('unitStep', lang, { u, n });
+export const countLabel = (n: number, m: number, lang: Lang): string => lw('count', lang, { n, m });
+
+/** §2.4: every hint carries this tooltip. */
+export const HINT_TIP = { en: 'A rough guide, not a grade or exam result', he: 'הערכה גסה, לא ציון ולא תוצאת מבחן' } as const;
+
+/**
+ * §2.4 the grade hint text, or null (Level 0, and Ear until its [S] basis and the reliability gate both hold, A-EI-3).
+ * he writes the board's Latin "Grade" word inside the caller's <bdi>.
+ */
+export function levelHint(course: CourseId, level: number | null, lang: Lang, ear?: { syllabus: boolean; reliable: boolean }): string | null {
+  const h = gradeHint(course, level, ear);
+  if (!h) return null;
+  if (h.covers) return lang === 'he' ? `מכסה את תוכן השמיעה של ABRSM ${h.grade}` : `Covers the aural content of ABRSM ${h.grade}`;
+  return `≈ ${h.board} ${h.grade}`;
+}
+
+/** The Level word's plural per locale ("Levels" heading; de / zh keep the Latin word). */
+const PLURAL: Partial<Record<TermLocale, string>> = { es: 'Niveles', pt: 'Níveis', fr: 'Niveaux', de: 'Level', it: 'Livelli', ja: 'レベル', ko: '레벨', zh: 'Level' };
+const plural = (loc: TermLocale, w: string): string => PLURAL[loc] ?? w;
+
+/** G9.2: the catalogue entries of the numbered term keys for a translated locale, generated from `LEVEL_TERMS`. */
+export function levelCatalogue(loc: Exclude<TermLocale, 'en' | 'he'>): Record<string, string> {
+  const t = LEVEL_TERMS[loc];
+  return {
+    [LEVEL_WORDS.level.en]: `${t.level} {n}`,
+    [LEVEL_WORDS.stage.en]: `${t.stage} {n}`,
+    [LEVEL_WORDS.round.en]: `${t.round} {n}`,
+    [LEVEL_WORDS.step.en]: `${t.step} {n}`,
+    [LEVEL_WORDS.levelsFamily.en]: plural(loc, t.level),
+  };
+}
