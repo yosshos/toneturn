@@ -1,3 +1,5 @@
+import { LegalLinks } from './Legal';
+import { STRINGS } from '../i18n/strings';
 import { Icon } from './icons';
 import { useState } from 'react';
 import { cloudConfigured, signInWithGoogle, signOut, type CloudUser } from '../cloud/cloud';
@@ -35,6 +37,7 @@ export function AccountCard({ t, user, sync, compact }: { t: Strings; user: Clou
           <GoogleG /> {t.signInGoogle}
         </button>
         {err && <p className="field-hint warn">{err}</p>}
+        {!compact && <LegalLinks lang={t === STRINGS.he ? 'he' : 'en'} />}
       </section>
     );
   }

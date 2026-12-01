@@ -13,7 +13,7 @@ import type { ItemState } from '../../engine/drills/types';
 import type { Lick, LickBook, LickChord, LickInstrument } from '../../engine/licks';
 import type { Settings } from '../../storage/progress';
 import { piano } from '../services';
-import { isYoung } from '../../engine/privacy';
+import { isCapped } from '../../engine/privacy';
 import { phraseEvents, phraseSeconds, withAssignedPhrase, type PhraseAssignment } from '../../engine/encore/assign';
 import { badge } from '../../engine/encore/difficulty';
 import { chordName, finalHand, passedKeys, phraseItemId, planOf } from '../../engine/encore/phrase';
@@ -540,7 +540,7 @@ function ChallengePage({ lang, settings, items, onSettings, head, code, beat, si
   const [tick, setTick] = useState(0);
   const [clip, setClip] = useState<string | null>(null);
   const player = usePlayer();
-  const young = isYoung(settings.birthYear);
+  const young = isCapped(settings.birthYear);
   const book = settings.lickBook ?? {};
   const p = opened?.kind === 'phrase' ? opened.p : null;
   const myLick: Lick | undefined = p ? (book.own ?? []).find((x) => x.id === sharedPhraseId(p.code) || x.shared?.code === p.code) : undefined;
@@ -822,7 +822,7 @@ function GalleryView({ lang, settings, items, head, onBack }: ChallengeProps & {
   const [style, setStyle] = useState<Style | null>(null);
   const [g, setG] = useState<Gallery | null>(null);
   const [admin, setAdmin] = useState(false);
-  const young = isYoung(settings.birthYear);
+  const young = isCapped(settings.birthYear);
   const book = settings.lickBook ?? {};
   useEffect(() => {
     let live = true;

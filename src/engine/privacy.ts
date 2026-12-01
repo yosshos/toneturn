@@ -1,5 +1,6 @@
 // Privacy & friends (SPEC-SOCIAL §2 and §8): one preset — Open / Friends only (default) / Private — plus advanced
-// overrides, and young-player mode from the year of birth (under 13; 16 in the EU) which caps everything. Pure.
+// overrides, and young-player mode from the year of birth (under 13; 16 in the EU, or not answered yet) which caps
+// everything. Pure.
 // The server enforces the same rules (blocks, who may challenge / nudge / see the photo) — this is the client side.
 
 export type Preset = 'open' | 'friends' | 'private';
@@ -55,20 +56,31 @@ export const DEFAULT_PRIVACY: Privacy = { preset: 'friends' };
 
 /** Age from a year of birth (end-of-year rounding: the youngest the player can be). */
 export const ageOf = (birthYear: number | null | undefined, now = new Date()) => (birthYear ? now.getFullYear() - birthYear - 1 : null);
-/** Under 13 (or 16 in the EU) → young-player mode. Unknown age → not young (the gate asks before any social action). */
+/** Under 13 (or 16 in the EU), from a KNOWN year. Null-unaware on purpose: it mirrors the server's own
+ *  `toneturn_is_young` (a null year → false) and is NOT a client gate — gates use `isCapped` (SPEC-SOCIAL §2.1). */
 export const isYoung = (birthYear: number | null | undefined, eu = false, now = new Date()) => {
   const a = ageOf(birthYear, now);
   return a !== null && a < (eu ? 16 : 13);
+};
+/** The one client gate (SPEC-SOCIAL §2.1 `capped`, D9; server rule 20261230): a young player OR an unknown birth year
+ *  gets young-player mode until the year is answered. `server.capped` (from `toneturn_my_share`) wins when known. */
+export const isCapped = (birthYear: number | null | undefined, server?: { capped?: boolean | null } | null, eu = false, now = new Date()) =>
+  typeof server?.capped === 'boolean' ? server.capped : !birthYear || isYoung(birthYear, eu, now);
+/** Age 13 or older, from a known year (classes are 13+ at launch, owner 2026-12-01). Unknown → false. */
+export const isTeenOrOlder = (birthYear: number | null | undefined, now = new Date()) => {
+  const a = ageOf(birthYear, now);
+  return a !== null && a >= 13;
 };
 
 const hourOr = (h: number | undefined, d: number) => (typeof h === 'number' && Number.isInteger(h) && h >= 0 && h <= 23 ? h : d);
 const rank: Record<Who, number> = { none: 0, friends: 1, everyone: 2 };
 const atMost = (w: Who, cap: Who): Who => (rank[w] <= rank[cap] ? w : cap);
 
-/** The settings in force: preset + overrides, then the young-player caps. */
-export function effectivePrivacy(p: Privacy | undefined, birthYear?: number | null, eu = false, now = new Date()): Effective {
+/** The settings in force: preset + overrides, then the young-player caps. `young` here is the client gate `capped`:
+ *  a young player or an unknown birth year (SPEC-SOCIAL §2.1, D9). */
+export function effectivePrivacy(p: Privacy | undefined, birthYear?: number | null, eu = false, now = new Date(), server?: { capped?: boolean | null } | null): Effective {
   const base = PRESETS[p?.preset ?? 'friends'];
-  const young = isYoung(birthYear, eu, now);
+  const young = isCapped(birthYear, server, eu, now);
   const e: Effective = {
     photo: p?.photo ?? base.photo,
     onBoards: p?.onBoards ?? base.onBoards,

@@ -20,8 +20,14 @@ import { GiftInboxCard } from './encore/Gifts';
 import { Icon } from './icons';
 import { ActivityFeed, FriendQuest, PlayerSafety } from './Community';
 import { effectivePrivacy } from '../engine/privacy';
+import type { ShareStats } from '../engine/stats';
 import { postActivity } from '../cloud/community';
 import { appHome, friendInviteText, friendLink, pendingFriend, shareOut, takeFriendFlash } from '../engine/shareLinks';
+
+/** My own share level as the SERVER applies it (the me row's `share`, SPEC-SOCIAL §2.1 / S0); the device setting only
+ *  until the server sends it. Each friend's own `share` comes on their row; the viewer's value never decides what a
+ *  friend's row shows (the server already nulled what the friend does not share). */
+export const myShareOf = (rows: FriendStats[], device: ShareStats | undefined): ShareStats => rows.find((r) => r.relation === 'me')?.share ?? device ?? 'levels';
 
 export function FriendsScreen({ t, user: realUser, sync, onBack, settings, onBestTier, onLeagueSeen, progress, streak = 0, classes, profileErr }: { profileErr?: string | null; classes?: React.ReactNode; t: Strings; user: CloudUser | null; sync: SyncState; onBack: () => void; settings: Settings; onBestTier?: (tier: number) => void; onLeagueSeen?: (tier: number) => void; progress?: Progress; streak?: number }) {
   // Dev-only layout preview with made-up friends (?demoFriends): never in a production build.
@@ -267,10 +273,10 @@ export function FriendsScreen({ t, user: realUser, sync, onBack, settings, onBes
 
               {progress && friends.length > 0 && (
                 <section className="set-card">
-                  <FriendsBoard t={t} rows={friends as FriendStats[]} share={settings.shareStats ?? 'levels'} onOpen={setCmp} />
+                  <FriendsBoard t={t} rows={friends as FriendStats[]} share={myShareOf(friends as FriendStats[], settings.shareStats)} onOpen={setCmp} />
                 </section>
               )}
-              {progress && cmp && <CompareSheet t={t} progress={progress} friend={cmp} share={settings.shareStats ?? 'levels'} myStreak={streak} onClose={() => setCmp(null)} />}
+              {progress && cmp && <CompareSheet t={t} progress={progress} friend={cmp} share={myShareOf(friends as FriendStats[], settings.shareStats)} myStreak={streak} onClose={() => setCmp(null)} />}
 
               <section className="set-card fr-add">
                 <h2>{t.addFriend}</h2>

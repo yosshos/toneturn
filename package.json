@@ -3,7 +3,7 @@
   "private": true,
   "version": "0.151.3",
   "type": "module",
-  "description": "ToneTurn — voice-first ear-training game",
+  "description": "The 7th Sense: ear training, theory and instrument practice",
   "scripts": {
     "dev": "vite",
     "dev:https": "vite --mode https --host",

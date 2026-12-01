@@ -8,6 +8,7 @@
 //   Courses  — what to learn (everything else has sensible defaults; the full questionnaire stays in Settings).
 //   Then the first course starts (SPEC-COURSE-START, 2026-11-11): its welcome card asks "Where are you?" (that also sets
 //   the level here), the setup is a musical moment, a taste lesson, a measured first win — no level test before music.
+import { LegalLinks } from './Legal';
 import { Toni } from './Toni';
 import { courseOf, type CourseId } from '../engine/courses';
 import { copy, defaultCourse, visibleCourses, wordmark } from '../partner';
@@ -209,6 +210,7 @@ export function Onboarding({ lang, onDone, onSignIn }: { lang: Lang; onDone: (r:
               {tx.account}
             </button>
           </div>
+          <LegalLinks lang={lang} />
         </section>
       )}
 

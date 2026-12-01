@@ -90,9 +90,9 @@ describe('age gates (§20.7: community from 13, public audio from 16)', () => {
     expect(gateReason(g, 'public', false)).toBe('under-13');
     expect(gateReason(g, 'friends', true)).toBe('audio-13');
   });
-  it('unknown age: may browse, must set the year before sharing with everyone', () => {
+  it('unknown age: treated as young (no browsing strangers), must set the year before sharing with everyone', () => {
     const g = shareGate(null, NOW);
-    expect(g.community).toBe(true);
+    expect(g.community).toBe(false);
     expect(gateReason(g, 'public', false)).toBe('age-unknown');
     expect(gateReason(g, 'friends', false)).toBeNull();
   });

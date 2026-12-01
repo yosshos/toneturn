@@ -1094,7 +1094,7 @@ export async function shareCanvas(draw: (ctx: CanvasRenderingContext2D, w: numbe
     ctx.fillStyle = '#a9a6c9';
     ctx.font = '600 34px Rubik, system-ui, sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText('ToneTurn', w / 2, h - 60);
+    ctx.fillText('The 7th Sense', w / 2, h - 60);
     const blob = await new Promise<Blob | null>((res) => c.toBlob(res, 'image/png'));
     if (!blob) return 'failed';
     const file = new File([blob], filename, { type: 'image/png' });

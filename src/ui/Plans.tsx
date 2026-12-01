@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { CHALLENGES_ON } from '../cloud/challenges';
 import { ReportsAdmin } from './Community';
+import { SupportAdmin } from './AccountSafety';
 import { grantPlan, listPlans, loadPricing, myPlan, saleNow, salePrice, savePricing, type MyPlan, type PlanId, type Pricing } from '../cloud/pricing';
 import { Icon } from './icons';
 import { intlTag } from '../i18n/translate';
@@ -114,8 +115,19 @@ export function AdminScreen({ lang, onBack }: { lang: Lang; onBack: () => void }
         <button className="icon-btn" onClick={onBack} aria-label={he ? 'חזרה' : 'Back'}>
           <Icon k="back" />
         </button>
-        <h1>{he ? 'ניהול מנויים ומחירים' : 'Plans & pricing'}</h1>
+        <h1>{he ? 'ניהול' : 'Admin'}</h1>
       </header>
+      {/* The owner reviews reports and support requests here first (owner 2026-12-01: the owner works the queue at
+          launch), laid out for a phone; prices and plans follow. */}
+      <div className="admin-queue" data-admin-queue="1">
+        <ReportsAdmin lang={lang} />
+        <SupportAdmin lang={lang} />
+        {CHALLENGES_ON() && (
+          <button className="btn small ghost" onClick={() => (location.hash = '/challenges/review')} data-admin-challenges="1">
+            {lang === 'he' ? 'אתגרי ליקים: דיווחים ומשפט השבוע' : 'Lick challenges: reports and the featured phrase'}
+          </button>
+        )}
+      </div>
       <section className="set-card">
         <h2>{he ? 'מחירים' : 'Prices'}</h2>
         <label className="field-row">
@@ -252,12 +264,6 @@ export function AdminScreen({ lang, onBack }: { lang: Lang; onBack: () => void }
           </div>
         )}
       </section>
-      <ReportsAdmin lang={lang} />
-      {CHALLENGES_ON() && (
-        <button className="btn small ghost" onClick={() => (location.hash = '/challenges/review')} data-admin-challenges="1">
-          {lang === 'he' ? 'אתגרי ליקים: דיווחים ומשפט השבוע' : 'Lick challenges: reports and the featured phrase'}
-        </button>
-      )}
     </main>
   );
 }

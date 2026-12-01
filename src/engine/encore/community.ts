@@ -105,15 +105,17 @@ export interface ShareGate {
   audio: boolean;
   /** Attach my clip to a public share: 16+. */
   publicAudio: boolean;
-  /** Browse strangers' phrases and the "everyone" board: 13+ or age unknown (young players: friends and class only). */
+  /** Browse strangers' phrases and the "everyone" board: 13+ only. An unknown age is treated as young until the year is
+   *  answered (SPEC-SOCIAL §2.1 `capped`, D9): friends and class only. */
   community: boolean;
 }
-/** What a player may do, from the year of birth. Unknown age: friends and class only, until the year is set. */
+/** What a player may do, from the year of birth. Unknown age: friends and class only (no browsing strangers), until the
+ *  year is set. */
 export function shareGate(birthYear: number | null | undefined, now = new Date()): ShareGate {
   const a = ageOf(birthYear, now);
   const known = a !== null;
   const teen = known && a! >= 13;
-  return { known, friends: true, class: true, public: teen, audio: teen, publicAudio: known && a! >= 16, community: !known || teen };
+  return { known, friends: true, class: true, public: teen, audio: teen, publicAudio: known && a! >= 16, community: teen };
 }
 /** May this share carry audio? */
 export const audioAllowed = (g: ShareGate, v: Visibility) => (v === 'public' ? g.publicAudio : g.audio);

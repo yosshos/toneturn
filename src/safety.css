@@ -1,0 +1,143 @@
+/* The safety and legal floor (closed beta, 2026-12-01): legal pages, the age question, account deletion, the admin
+   queue on a phone. Theme tokens only. */
+
+.legal-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  background: var(--bg);
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+.legal-layer .panel-screen.legal {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 0 16px calc(32px + env(safe-area-inset-bottom));
+}
+.legal-draft {
+  margin: 4px 0 12px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--card-2);
+  color: var(--ink);
+  font-weight: 600;
+  font-size: 0.92rem;
+}
+.legal-tabs {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+.legal-meta {
+  color: var(--ink-dim);
+  font-size: 0.85rem;
+  margin: 0 0 8px;
+}
+.legal-intro {
+  color: var(--ink-soft);
+  line-height: 1.55;
+}
+.legal-sec h2 {
+  font-size: 1.05rem;
+  margin: 20px 0 6px;
+}
+.legal-sec p,
+.legal-sec li {
+  color: var(--ink-soft);
+  line-height: 1.55;
+  margin: 0 0 8px;
+}
+.legal-review {
+  border-top: 1px solid var(--line);
+  margin-top: 20px;
+}
+.legal-links {
+  font-size: 0.85rem;
+  color: var(--ink-dim);
+  margin: 10px 0 0;
+  text-align: center;
+}
+.link-btn {
+  background: none;
+  border: 0;
+  padding: 4px 2px;
+  min-height: 32px;
+  color: var(--ink-soft);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  font: inherit;
+  cursor: pointer;
+}
+
+/* The age question before the first social step */
+.age-gate {
+  max-width: 520px;
+  margin: 24px auto;
+  padding: 0 16px;
+  display: grid;
+  gap: 12px;
+}
+.age-gate select {
+  min-height: 44px;
+  font-size: 1rem;
+}
+
+/* Account: download, contact support, delete */
+.danger-card {
+  border: 1px solid var(--line);
+}
+.danger-card h2 {
+  font-size: 1rem;
+}
+.confirm-word {
+  min-height: 44px;
+  font-size: 1rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  width: 100%;
+  max-width: 240px;
+}
+.support-form {
+  display: grid;
+  gap: 10px;
+}
+.support-form textarea {
+  min-height: 84px;
+  width: 100%;
+  font: inherit;
+}
+
+/* The owner's queue on a phone: one column, the actions on their own row */
+.admin-queue .cm-reports li,
+.admin-queue .support-list li {
+  display: grid;
+  gap: 8px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+}
+.admin-queue .cm-row,
+.admin-queue .support-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.admin-queue .cm-row .btn,
+.admin-queue .support-actions .btn {
+  min-height: 40px;
+}
+.support-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.support-actions input {
+  width: 96px;
+  min-height: 40px;
+}
+.admin-count {
+  color: var(--ink-dim);
+  font-weight: 500;
+  font-size: 0.9rem;
+}

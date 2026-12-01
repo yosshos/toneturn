@@ -3,6 +3,7 @@
 // (each submission: score, minutes, metrics → a short comment and a mark); the class heat map (students × skills,
 // practice minutes, who is behind); the student's assignment list with the teacher's comments; the parent link and
 // the parent digest page.
+import { PARENT_LINK_ON } from '../engine/safety';
 import { DigestOverTime } from './ClassCharts';
 import { topicVerified } from '../engine/verifiedContent';
 import { useEffect, useMemo, useState } from 'react';
@@ -611,7 +612,13 @@ export function MyAssignmentsList({ items, lang, t, onOpen, fresh }: { items: As
   );
 }
 
+/** The parent link is OFF until rebuilt with sign-in and an expiry (src/engine/safety.ts PARENT_LINK_ON). */
 export function ParentLinkCard({ lang }: { lang: Lang }) {
+  if (!PARENT_LINK_ON) return null;
+  return <ParentLinkCardOn lang={lang} />;
+}
+
+function ParentLinkCardOn({ lang }: { lang: Lang }) {
   const tx = TX[lang];
   const [link, setLink] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
@@ -657,6 +664,8 @@ export function ParentLinkCard({ lang }: { lang: Lang }) {
 export function DigestScreen({ token, lang, t, onHome }: { token: string; lang: Lang; t: Strings; onHome: () => void }) {
   const [d, setD] = useState<Digest | null | 'none'>(null);
   useEffect(() => {
+    // the parent link is off (PARENT_LINK_ON): no token is read; the page says the link is not active
+    if (!PARENT_LINK_ON) return setD('none');
     void readDigest(token).then((x) => setD(x ?? 'none'), () => setD('none'));
   }, [token]);
   const he = lang === 'he';

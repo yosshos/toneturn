@@ -89,7 +89,7 @@ export function socialMessage(items: SocialItem[], lang: 'en' | 'he'): { title: 
   const cheers = distinct(from('cheer'));
   if (cheers.length)
     parts.push(cheers.length === 1 ? (he ? `מחיאות כפיים מ־${cheers[0]}` : `${cheers[0]} cheered you`) : he ? `${cheers.length} חברים מחאו לכם כפיים` : `${cheers.length} friends cheered you`);
-  if (!parts.length) return { title: he ? 'החוש השביעי' : 'The 7th Sense', body: he ? 'יש חדש אצל החברים' : 'News from your friends' };
+  if (!parts.length) return { title: he ? 'החוש ה־7' : 'The 7th Sense', body: he ? 'יש חדש אצל החברים' : 'News from your friends' };
   return { title: parts[0], body: parts.slice(1).join(' · ') || (he ? 'פתחו את האפליקציה כדי לראות' : 'Open the app to see') };
 }
 

@@ -25,6 +25,9 @@ export interface FriendRow {
   /** My level in each course, e.g. {"bass":"mf","ear":"f"} (20261127 migration; absent on older servers, null for
    *  pending rows, {} until that player's app sends it). */
   course_levels?: Record<string, string> | null;
+  /** This player's own share level as the server applies it (me and friend rows; 20270101000001 / SPEC-SOCIAL S1).
+   *  Effort fields the friend does not share arrive as null and are hidden, never shown as 0. */
+  share?: 'levels' | 'activity' | 'nothing' | null;
 }
 
 export interface MyProfile {

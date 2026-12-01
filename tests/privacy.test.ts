@@ -5,16 +5,16 @@ const now = new Date('2026-11-07T12:00:00Z');
 
 describe('privacy & friends (SPEC-SOCIAL §2, §8)', () => {
   it('default = friends only', () => {
-    const e = effectivePrivacy(undefined, null, false, now);
+    const e = effectivePrivacy(undefined, 1990, false, now);
     expect(e.photo).toBe('friends');
     expect(e.challenges).toBe('friends');
     expect(e.onBoards).toBe('nickname');
     expect(e.dontDisturb).toBe(true);
   });
   it('presets and advanced overrides', () => {
-    expect(effectivePrivacy({ preset: 'open' }, null, false, now).photo).toBe('everyone');
-    expect(effectivePrivacy({ preset: 'private' }, null, false, now).onBoards).toBe('anonymous');
-    expect(effectivePrivacy({ preset: 'friends', photo: 'everyone' }, null, false, now).photo).toBe('everyone');
+    expect(effectivePrivacy({ preset: 'open' }, 1990, false, now).photo).toBe('everyone');
+    expect(effectivePrivacy({ preset: 'private' }, 1990, false, now).onBoards).toBe('anonymous');
+    expect(effectivePrivacy({ preset: 'friends', photo: 'everyone' }, 1990, false, now).photo).toBe('everyone');
   });
   it('young-player mode caps everything', () => {
     expect(isYoung(2016, false, now)).toBe(true);

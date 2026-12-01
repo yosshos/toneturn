@@ -268,7 +268,9 @@ import { Opener, type OpenerSpec } from './Opener';
 import { stepGlyphOf } from './Path';
 import { courseOpenerSeen, markCourseOpener, markUnitOpener, topUnitOf, unitOpenerDue, unitThemeOf } from '../content/openers';
 import { CourseGoalLine, CourseSetup, CourseStartHero, CourseWelcome, FirstWeekCard, FirstWin, LevelOfferCard } from './CourseStart';
-import { isYoung } from '../engine/privacy';
+import { isCapped } from '../engine/privacy';
+import { AgeGate } from './AgeGate';
+import { useServerAge } from './useServerAge';
 import { overallRating } from '../engine/rating';
 import { APP_VERSION, unseenChanges } from '../version';
 import { params, piano, SIMULATED, store, tts } from './services';
@@ -1232,6 +1234,8 @@ export function App() {
   useMotion(route);
   // Profile → server (SPEC-SOCIAL §1–§2, owner 2026-11-08: "no reason for it to stay on the device"): nickname, flag,
   // picture (icon + colour, or the cropped photo in storage), privacy and year of birth, a moment after any change.
+  // SPEC-SOCIAL §2.1 (S0): the server's birth year and share level at sign-in (safety floor, 2026-12-01)
+  useServerAge(user?.id, settings, updateSettings);
   const [profileErr, setProfileErr] = useState<string | null>(null);
   // My level per course (pp … ff) goes with the profile, so friends can compare per course (owner 2026-11-09).
   const courseLevelsJson = useMemo(() => (settings ? JSON.stringify(courseLevels(settings.courses ?? ['ear'], ratingsOf(progress))) : ''), [settings, progress]);
@@ -1247,7 +1251,7 @@ export function App() {
     const id = setTimeout(() => {
       void (async () => {
         try {
-          const young = isYoung(st.birthYear);
+          const young = isCapped(st.birthYear);
           if (photoChanged && !young) await uploadAvatar(user.id, st.avatarPhoto ?? null);
           await setProfile({
             nickname: st.nickname ?? null,
@@ -4515,7 +4519,7 @@ export function App() {
       )}
       {route === 'depth' && <DepthScreen lang={s.uiLang} onBack={() => go(ACTIVE_PARTNER ? 'home' : 'settings')} onOpen={openDepthLink} />}
       {route === 'diagnostics' && <Diagnostics t={t} settings={s} onBack={() => go('home')} />}
-      {route === 'friends' && <FriendsScreen profileErr={profileErr} settings={s} t={t} user={user} sync={sync} progress={progress} streak={gems.streak.count} onBack={() => go('home')} onBestTier={(b) => b > (s.bestLeague ?? 0) && updateSettings({ bestLeague: b })} onLeagueSeen={(leagueSeen) => updateSettings({ leagueSeen })} classes={<ClassesScreen t={t} settings={s} onSettings={updateSettings} user={user} onBack={() => go('friends')} onOpenLesson={(id) => openAssignment(id)} onOpenItem={openAssignItem} embedded />} />}
+      {route === 'friends' && <AgeGate lang={s.uiLang} birthYear={s.birthYear} onSet={(birthYear) => updateSettings({ birthYear })} onBack={() => go('home')}><FriendsScreen profileErr={profileErr} settings={s} t={t} user={user} sync={sync} progress={progress} streak={gems.streak.count} onBack={() => go('home')} onBestTier={(b) => b > (s.bestLeague ?? 0) && updateSettings({ bestLeague: b })} onLeagueSeen={(leagueSeen) => updateSettings({ leagueSeen })} classes={<ClassesScreen t={t} settings={s} onSettings={updateSettings} user={user} onBack={() => go('friends')} onOpenLesson={(id) => openAssignment(id)} onOpenItem={openAssignItem} embedded />} /></AgeGate>}
       {route === 'skills' && (
         <ProgressTabs
           t={t}
@@ -5599,7 +5603,7 @@ export function App() {
         />
       )}
       {route === 'ghost' && <GhostScreen t={t} settings={s} progress={progress} onBack={() => go('arcade')} onProgress={setProgress} />}
-      {route === 'classes' && <ClassesScreen t={t} settings={s} onSettings={updateSettings} user={user} onBack={() => go('home')} onOpenLesson={(id) => openAssignment(id)} onOpenItem={openAssignItem} />}
+      {route === 'classes' && <AgeGate lang={s.uiLang} birthYear={s.birthYear} onSet={(birthYear) => updateSettings({ birthYear })} onBack={() => go('home')}><ClassesScreen t={t} settings={s} onSettings={updateSettings} user={user} onBack={() => go('home')} onOpenLesson={(id) => openAssignment(id)} onOpenItem={openAssignItem} /></AgeGate>}
       {logOpen && <PracticeLogSheet lang={s.uiLang} progress={progress} onSave={(k, m, x, note) => void saveLog(k, m, x, note)} onClose={() => setLogOpen(false)} />}
       {bellOpen && <BellSheet inbox={inbox} lang={s.uiLang} onClose={() => setBellOpen(false)} onOpenAssignment={openAssignItem} onOpenClasses={() => go('classes')} />}
       {streakOpen && (
@@ -5652,7 +5656,9 @@ export function App() {
         />
       )}
       {route === 'online' && (
-        <OnlineScreen key={`${onlineKey}-${user?.id ?? ''}`} t={t} settings={s} user={user} initialCode={onlineCode} facts={onlineFacts} onBack={() => go('arcade')} tier={socialInfo(ratingsOf(progress), s.activeCourse ?? 'ear', progress.gameTiers?.online, s.courses)} />
+        <AgeGate lang={s.uiLang} birthYear={s.birthYear} onSet={(birthYear) => updateSettings({ birthYear })} onBack={() => go('arcade')}>
+          <OnlineScreen key={`${onlineKey}-${user?.id ?? ''}`} t={t} settings={s} user={user} initialCode={onlineCode} facts={onlineFacts} onBack={() => go('arcade')} tier={socialInfo(ratingsOf(progress), s.activeCourse ?? 'ear', progress.gameTiers?.online, s.courses)} />
+        </AgeGate>
       )}
       {route === 'daily' && <DailyScreen t={t} settings={s} progress={progress} user={user} onBack={() => go('home')} onProgress={setProgress} />}
       {route === 'duel' && (
