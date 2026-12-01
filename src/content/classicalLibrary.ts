@@ -11,6 +11,7 @@ import { admit, type LibraryItem, type LibraryMeta } from '../engine/library/sch
 import type { Piece } from '../engine/piece/score';
 import { parseMusicXml } from '../engine/piece/score';
 import { pdPiece, pdToPiece, PD_PIECES } from './classicalPD';
+import { MUTOPIA_META } from './library/mutopia';
 
 const pd = (id: string) => {
   const p = pdPiece(id);
@@ -50,6 +51,8 @@ export const LIBRARY_META: LibraryMeta[] = [
   seed('invention-8', { type: 'piece', composerKey: 'Bach', level: 6, published: 1899, publishedBasis: 'Bach-Gesellschaft edition (1851–1899): the latest possible year', technique: ['counterpoint', 'independence', 'staccato'], essential: true, qa: 'checked', timing: 'strict', period: 'baroque' }),
   seed('invention-13', { type: 'piece', composerKey: 'Bach', level: 7, published: 1899, publishedBasis: 'Bach-Gesellschaft edition (1851–1899): the latest possible year', technique: ['counterpoint', 'broken-chords'], essential: false, qa: 'checked', timing: 'strict', period: 'baroque' }),
   seed('prelude-c-minor', { type: 'piece', composerKey: 'Bach', level: 8, published: 1866, publishedBasis: 'Breitkopf & Härtel (1866)', technique: ['velocity', 'broken-chords', 'independence'], essential: false, qa: 'checked', timing: 'strict', period: 'baroque' }),
+  // the Mutopia pieces: complete scores, converted from LilyPond + MIDI and cross-checked (content/library/mutopia.ts)
+  ...MUTOPIA_META,
 ];
 
 /** The library as shown: only items with a valid rights record and schema (the guard test fails on any other). */

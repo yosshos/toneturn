@@ -1,0 +1,74 @@
+import { readdirSync, readFileSync } from 'fs';
+import { describe, expect, it } from 'vitest';
+import { LIBRARY, libraryItem, loadLibraryPiece } from '../src/content/classicalLibrary';
+import { MUTOPIA_META } from '../src/content/library/mutopia';
+import { importLibraryScore } from '../src/engine/library/importScore';
+import { licenceOf, rightsCheck } from '../src/engine/library/schema';
+import { errorsOf } from '../src/engine/library/validate';
+
+// The Mutopia pieces (docs/CLASSICAL-CATALOGUE-2026-12-01.md §6, owner OK 2026-12-01): converted from LilyPond + MIDI
+// by scripts/mutopia/ and cross-checked note by note against Mutopia's MIDI before they were written here.
+const DIR = 'src/content/library';
+const xmlOf = (file: string) => readFileSync(`${DIR}/${file}`, 'utf8');
+const scoreFile = (m: (typeof MUTOPIA_META)[number]) => (m.notes.kind === 'score' ? m.notes.file : '');
+
+describe('GUARD: every Mutopia piece has a full rights record', () => {
+  it('Public Domain or CC BY 3.0 (with its credit line), a Mutopia source URL, not yet checked against a scan', () => {
+    expect(MUTOPIA_META.length).toBeGreaterThan(0);
+    for (const m of MUTOPIA_META) {
+      expect(rightsCheck(m, 2026).errors, m.id).toEqual([]);
+      expect(m.sourceUrl, m.id).toMatch(/^https:\/\/www\.mutopiaproject\.org\/ftp\/.+\.(ly|zip)$/);
+      expect(['PD', 'CC-BY']).toContain(licenceOf(m.licence));
+      if (licenceOf(m.licence) === 'CC-BY') expect(m.attribution, m.id).toMatch(/Mutopia Project.*Creative Commons Attribution 3\.0/);
+      expect(m.qa, m.id).toBe('unchecked');
+      expect(m.notes.kind).toBe('score');
+      // every record made it into the library (none dropped by admit())
+      expect(libraryItem(m.id), m.id).toBeTruthy();
+    }
+    expect(new Set(MUTOPIA_META.map((m) => m.id)).size).toBe(MUTOPIA_META.length);
+  });
+  it('the score files and the records match one to one', () => {
+    const files = readdirSync(DIR).filter((f) => f.endsWith('.musicxml')).sort();
+    expect(MUTOPIA_META.map(scoreFile).sort()).toEqual(files);
+  });
+});
+
+describe('every admitted piece loads and passes the import checks', () => {
+  it.each(MUTOPIA_META.map((m) => [m.id, m] as const))('%s', async (_id, m) => {
+    const xml = xmlOf(scoreFile(m));
+    const r = importLibraryScore({ xml }, m, 2026);
+    expect(r.error).toBeUndefined();
+    expect(errorsOf(r.issues).map((i) => `${i.code} bar ${i.bar}: ${i.detail}`)).toEqual([]);
+    expect(r.ok).toBe(true);
+    const p = r.piece!;
+    expect(p.notes.length).toBeGreaterThan(0);
+    expect(p.bars.length).toBeGreaterThan(0);
+    // both hands play, no note without length, every note inside its bar list and on the piano
+    expect(p.notes.some((n) => n.hand === 'R') && p.notes.some((n) => n.hand === 'L')).toBe(true);
+    for (const n of p.notes) {
+      expect(n.dur).toBeGreaterThan(0);
+      expect(n.bar).toBeGreaterThanOrEqual(0);
+      expect(n.bar).toBeLessThan(p.bars.length);
+      expect(n.midi).toBeGreaterThanOrEqual(21);
+      expect(n.midi).toBeLessThanOrEqual(108);
+    }
+    // no key struck again in one hand + voice before it is released
+    const byKey = new Map<string, typeof p.notes>();
+    for (const n of p.notes) byKey.set(`${n.hand}:${n.voice ?? 1}:${n.midi}`, [...(byKey.get(`${n.hand}:${n.voice ?? 1}:${n.midi}`) ?? []), n]);
+    for (const ns of byKey.values()) {
+      const s = [...ns].sort((a, b) => a.start - b.start);
+      for (let i = 1; i < s.length; i++) expect(s[i - 1].start + s[i - 1].dur).toBeLessThanOrEqual(s[i].start + 1e-6);
+    }
+    // the library loader gives the same notes
+    const loaded = await loadLibraryPiece(libraryItem(m.id)!);
+    expect(loaded.notes.length).toBe(p.notes.length);
+  });
+});
+
+describe('the library grew by levels', () => {
+  it('Mutopia pieces sit at levels 1–8 and the études are linked to a technique family', () => {
+    const levels = new Set(MUTOPIA_META.map((m) => m.level));
+    for (let l = 1; l <= 8; l++) expect(levels.has(l), `level ${l}`).toBe(true);
+    for (const e of LIBRARY.filter((x) => x.type === 'etude')) expect(e.etudeFamily, e.id).toBeTruthy();
+  });
+});

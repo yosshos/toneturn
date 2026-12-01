@@ -32,7 +32,14 @@ function serviceWorker(): Plugin {
       // The Kokoro narrator (0.65): its worker (≈2 MB) and onnxruntime's WASM (≈21 MB) are never precached — they load
       // only when an English line is first spoken, then live in the service worker's voice cache across versions.
       const voice = files.filter((f) => VOICE_FILE.test(f));
-      const precache = [base, `${base}index.html`, `${base}icon.svg`, `${base}favicon.svg`, `${base}manifest.webmanifest`, ...files.filter((f) => /\.(js|css|woff2)$/.test(f) && !/AvatarStudio|three/i.test(f) && !VOICE_FILE.test(f))];
+      // Classical library scores (src/content/library/*.musicxml, ≈10 MB in all) are not precached either: each loads
+      // when its piece is opened and then stays in the runtime cache.
+      const libraryScores = new Set(
+        Object.entries(bundle)
+          .filter(([, c]) => c.type === 'chunk' && c.moduleIds.length > 0 && c.moduleIds.every((id) => /[\\/]content[\\/]library[\\/][^\\/]+\.musicxml/.test(id)))
+          .map(([f]) => `${base}${f}`),
+      );
+      const precache = [base, `${base}index.html`, `${base}icon.svg`, `${base}favicon.svg`, `${base}manifest.webmanifest`, ...files.filter((f) => /\.(js|css|woff2)$/.test(f) && !/AvatarStudio|three/i.test(f) && !VOICE_FILE.test(f) && !libraryScores.has(f))];
       const tpl = readFileSync(new URL('./src/sw-template.js', import.meta.url), 'utf-8');
       this.emitFile({
         type: 'asset',

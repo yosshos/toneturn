@@ -104,9 +104,10 @@ describe('the library browser (pure)', () => {
     expect(browseLibrary(LIBRARY, { composer: 'Bach' }, 'en').every((x) => x.composerKey === 'Bach')).toBe(true);
     expect(browseLibrary(LIBRARY, { type: 'etude' }, 'en').every((x) => x.type === 'etude')).toBe(true);
     expect(browseLibrary(LIBRARY, { technique: 'counterpoint' }, 'en').every((x) => x.technique.includes('counterpoint'))).toBe(true);
-    expect(browseLibrary(LIBRARY, { q: 'invention' }, 'en').map((x) => x.id).sort()).toEqual(['invention-13', 'invention-8']);
-    expect(browseLibrary(LIBRARY, { q: 'BWV 846' }, 'en').map((x) => x.id)).toEqual(['prelude-c']);
-    expect(browseLibrary(LIBRARY, { q: 'אינוונציה' }, 'he').length).toBe(2);
+    // the two engraved excerpts and the four complete Mutopia inventions
+    expect(browseLibrary(LIBRARY, { q: 'invention' }, 'en').map((x) => x.id).sort()).toEqual(['bach-invention-04', 'bach-invention-08', 'bach-invention-13', 'bach-invention-14', 'invention-13', 'invention-8']);
+    expect(browseLibrary(LIBRARY, { q: 'BWV 846' }, 'en').map((x) => x.id).sort()).toEqual(['prelude-c', 'wtc1-prelude-c']);
+    expect(browseLibrary(LIBRARY, { q: 'אינוונציה' }, 'he').length).toBe(6);
     // within a level, the essential pieces come first
     const l1 = browseLibrary(LIBRARY, { level: 1 }, 'en');
     expect(l1[0].essential).toBe(true);
