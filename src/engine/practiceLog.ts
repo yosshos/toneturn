@@ -27,7 +27,8 @@ export const logKind = (lessonId: string): LogKind | null => (isLog(lessonId) ? 
 export const logMinutes = (r: Pick<LessonResult, 'lessonId' | 'total'>) => (isLog(r.lessonId) ? Math.max(0, Math.min(600, r.total)) : 0);
 
 /** XP for a new entry, given the log XP already earned on that local day. */
-export const logXp = (minutes: number, xpToday: number) => Math.max(0, Math.min(Math.floor(minutes / 2), LOG_XP_PER_DAY - xpToday));
+/** Owner 2026-12-01: a log entry keeps the streak but pays no XP (self-reported time is not measured practice). */
+export const logXp = (_minutes: number, _xpToday: number) => 0;
 
 export function makeLogResult(kind: LogKind, minutes: number, xpToday: number, now: Date, id: string): LessonResult & { durationMs: number } {
   const m = Math.max(1, Math.min(600, Math.round(minutes)));

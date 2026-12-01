@@ -2,13 +2,13 @@
 // It counts toward the streak, practice time (Progress → Activity) and a little XP.
 
 import { useEffect, useMemo, useState } from 'react';
-import { LOG_KINDS, LOG_MINUTES, LOG_NAME, LOG_XP_PER_DAY, isLog, logKind, logMinutes, logXpOn, type LogKind } from '../engine/practiceLog';
+import { LOG_KINDS, LOG_MINUTES, LOG_NAME, isLog, logKind, logMinutes, logXpOn, type LogKind } from '../engine/practiceLog';
 import { localDay, type Progress } from '../storage/progress';
 import { Icon } from './icons';
 
 const TX = {
-  en: { title: 'Log practice', what: 'What did you practice?', long: 'How long?', note: 'A note (optional): what you worked on, what is next', min: 'min', save: 'Save', week: 'This week, away from the app', none: 'Nothing logged this week yet.', close: 'Close', xpCap: `Logged practice earns up to ${LOG_XP_PER_DAY} XP a day.`, other: 'Other' },
-  he: { title: 'רישום אימון', what: 'על מה התאמנתם?', long: 'כמה זמן?', note: 'הערה (רשות): על מה עבדתם, מה הלאה', min: 'דק׳', save: 'שמירה', week: 'השבוע, מחוץ לאפליקציה', none: 'עדיין לא נרשם אימון השבוע.', close: 'סגירה', xpCap: `אימון שנרשם מזכה בעד ${LOG_XP_PER_DAY} XP ביום.`, other: 'אחר' },
+  en: { title: 'Log practice', what: 'What did you practice?', long: 'How long?', note: 'A note (optional): what you worked on, what is next', min: 'min', save: 'Save', week: 'This week, away from the app', none: 'Nothing logged this week yet.', close: 'Close', xpCap: 'Logged practice keeps your streak. XP comes only from practice the app measures.', other: 'Other' },
+  he: { title: 'רישום אימון', what: 'על מה התאמנתם?', long: 'כמה זמן?', note: 'הערה (רשות): על מה עבדתם, מה הלאה', min: 'דק׳', save: 'שמירה', week: 'השבוע, מחוץ לאפליקציה', none: 'עדיין לא נרשם אימון השבוע.', close: 'סגירה', xpCap: 'אימון שנרשם שומר על הרצף. XP ניתן רק על תרגול שהאפליקציה מודדת.', other: 'אחר' },
 };
 
 export function PracticeLogSheet({ lang, progress, onSave, onClose }: { lang: 'en' | 'he'; progress: Progress; onSave: (kind: LogKind, minutes: number, xpToday: number, note?: string) => void; onClose: () => void }) {

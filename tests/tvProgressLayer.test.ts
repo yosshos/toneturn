@@ -249,18 +249,18 @@ describe('refusals (constraint violations only)', () => {
 describe('level-test rows (A-PM-3 steps 0, 0b, 5)', () => {
   const placement = (id: string, i: number, course?: LessonResult['course']): LessonResult =>
     row(id, i, { lessonId: 'placement', xp: 0, ...(course ? { course } : {}), items: [{ id: `${id}:place:intervals`, skill: 'intervals', difficulty: 1100, correct: true, tag: 'place:intervals', set: 1100 }] as never });
-  it('tv-placement-not-practice: no XP, no streak day, no stats, no session stats; the lesson, applied and set events stay (test: true)', () => {
+  it('tv-placement-not-practice: no XP, no stats; a streak day (owner 2026-12-01); the lesson, applied and set events stay (test: true)', () => {
     const p = applyResult(emptyProgress(), { ...placement('test-ear-c-1764000000000', 0), xp: 40 }, new Date(at(0)));
     expect(p.xp).toBe(0);
-    expect(streakDays(p).size).toBe(0);
-    expect(p.stats).toBeUndefined();
+    expect(streakDays(p).size).toBe(1);
+    expect(p.stats?.goodSessions).toBe(0);
     expect(p.statsDays).toBeUndefined();
     expect(p.snapshots).toBeUndefined();
     expect(p.lessons.placement.completions).toBe(1);
     expect(p.applied).toContain('complete:test-ear-c-1764000000000');
     expect(p.ratingEvents?.[0]).toMatchObject({ set: 1100, test: true });
     expect(p.testsDone).toEqual({ ear: true });
-    expect(p.streak).toEqual(emptyProgress().streak);
+
   });
   it('tv-test-complete-survives-sync / tv-test-abandoned-survives-sync / tv-test-tested-on-other-device', () => {
     const rows = [row('test-keys-c-1764000000000', 1, { lessonId: 'technique-test', xp: 0 }), row('test-guitar-a-1764000000001', 2, { lessonId: 'technique-test', xp: 0 })];
@@ -284,7 +284,7 @@ describe('level-test rows (A-PM-3 steps 0, 0b, 5)', () => {
     expect(p.history.some((h) => h.lessonId === 'technique-test')).toBe(false);
     expect(p.testsDone).toEqual({ drums: true });
   });
-  it('a piece-coach row counts for the streak; games count; reward and self rows never do', () => {
+  it('a piece-coach row counts for the streak; games, practice-log rows count (owner 2026-12-01); reward rows never do', () => {
     let p = emptyProgress();
     p = applyResult(p, row('piece-1', 0, { lessonId: 'log:piece', completedAt: '2026-11-26T09:00:00.000Z' }), new Date());
     p = applyResult(p, row('log-1', 0, { lessonId: 'log:other', completedAt: '2026-11-27T09:00:00.000Z' }), new Date());
@@ -292,8 +292,25 @@ describe('level-test rows (A-PM-3 steps 0, 0b, 5)', () => {
     p = applyResult(p, row('bonus-1', 0, { lessonId: 'momentum-bonus', completedAt: '2026-11-29T09:00:00.000Z' }), new Date());
     const d = streakDays(p);
     expect(d.has(localDay(new Date('2026-11-26T09:00:00.000Z')))).toBe(true);
-    expect(d.has(localDay(new Date('2026-11-27T09:00:00.000Z')))).toBe(false);
+    expect(d.has(localDay(new Date('2026-11-27T09:00:00.000Z')))).toBe(true);
     expect(d.has(localDay(new Date('2026-11-28T09:00:00.000Z')))).toBe(true);
     expect(d.has(localDay(new Date('2026-11-29T09:00:00.000Z')))).toBe(false);
+  });
+});
+
+describe('BADGES D18: the level-test award', () => {
+  it('a finished test pays 20 XP once per course per 30 days, through its own test-xp row', async () => {
+    const { testXpRow } = await import('../src/storage/progress');
+    const t = (id: string, iso: string, total = 3): LessonResult => ({ lessonId: 'technique-test', lessonVersion: 1, sessionId: id, completedAt: iso, firstTry: 2, total, xp: 0, missed: [] });
+    const r1 = t('test-keys-c-1764000000000', '2026-11-01T10:00:00.000Z');
+    const award = testXpRow(emptyProgress(), r1)!;
+    expect(award).toMatchObject({ lessonId: 'test-xp', xp: 20, total: 1, course: 'keys' });
+    let p = applyResult(applyResult(emptyProgress(), r1, new Date()), award, new Date());
+    expect(p.xp).toBe(20);
+    expect(testXpRow(p, t('test-keys-c-1765000000000', '2026-11-20T10:00:00.000Z'))).toBeNull();
+    expect(testXpRow(p, t('test-keys-c-1767000000000', '2026-12-05T10:00:00.000Z'))).not.toBeNull();
+    expect(testXpRow(p, t('test-guitar-c-1765000000000', '2026-11-20T10:00:00.000Z'))?.course).toBe('guitar');
+    expect(testXpRow(emptyProgress(), t('test-keys-a-1764000000000', '2026-11-01T10:00:00.000Z'))).toBeNull();
+    expect(testXpRow(emptyProgress(), t('test-keys-c-1764000000000', '2026-11-01T10:00:00.000Z', 0))).toBeNull();
   });
 });

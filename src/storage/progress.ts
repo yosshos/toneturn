@@ -43,7 +43,7 @@ import type { TakeCounts } from '../engine/stretch';
 import { addDay, msByDay, weekStart, type PracticeLedger } from '../engine/practiceTime';
 import { itemStatus, STATUS_ORDER } from '../engine/drills/itemStatus';
 import { resultKind } from '../engine/resultKind';
-import { normCourse, testOf } from '../engine/sessionIds';
+import { normCourse, testOf, testXpSessionId } from '../engine/sessionIds';
 
 /** SPEC-PRACTICE-SESSION §11.4: the lesson id Momentum's XP bonuses ride on (XP for the league, never a practice day). */
 export const BONUS_RESULT_ID = 'momentum-bonus';
@@ -954,7 +954,9 @@ export function applyResult(p: Progress, r: LessonResult, now: Date): Progress {
   const unlocks = r.lessonId === 'placement' ? [...new Set([...(p.placementUnlocks ?? []), ...placementUnlocks(ratingsOf(withEvents2))])] : p.placementUnlocks;
   // 3c: an xpCounted row's own XP leaves the open take XP (its takes added it), in the same section
   const open = r.xpCounted && p.openTakeXp ? { openTakeXp: Math.max(0, p.openTakeXp - Math.max(0, r.xp)) } : {};
-  const kept = isTest ? {} : { streak: bumpStreak(p.streak, now), stats: addSessionStats(p.stats, r) };
+  // Owner 2026-12-01: a level test keeps the streak (its day counts) but adds no XP, good session or XP-by-day of its own;
+  // its 20 XP comes from the separate `test-xp` row (BADGES D18).
+  const kept = isTest ? { streak: bumpStreak(p.streak, now), stats: addSessionStats(p.stats, { ...r, xp: 0, total: 0 }) } : { streak: bumpStreak(p.streak, now), stats: addSessionStats(p.stats, r) };
   return {
     ...withEvents2,
     ...(unlocks ? { placementUnlocks: unlocks } : {}),
@@ -1671,8 +1673,11 @@ export class ProgressStore {
       // XP-only results (Momentum's bonuses, the sharer's bonus) are not practice: they never take the clock's time
       // (a bonus paid between two takes took the lap and the session lost it) and carry no duration (2026-11-29).
       const n = applyResult(p, xpOnly(r.lessonId) ? r1 : safe(() => bookResult(r1, lessonMastered(p, r.lessonId)), r1), now);
-      wrote = n !== p;
-      return n;
+      // BADGES D18: a finished level test pays its fixed XP as its own reward row, in the same write
+      const award = n !== p ? testXpRow(p, r1) : null;
+      const n2 = award ? applyResult(n, award, now) : n;
+      wrote = n2 !== p;
+      return n2;
     });
     if (wrote) markResultSaved();
     return next;
@@ -1844,11 +1849,28 @@ export function addSessionStats(stats: Progress['stats'], r: LessonResult): NonN
 /** Days counted early by markPracticeDay (five answers in) in this run: the first finished session still celebrates them. */
 export const provisionalDays = new Set<string>();
 
-/** TV §4.2: does a row's day count for the client streak? Every row but `reward`, `test` and `self` (so games count;
- *  a `log:*` row only for the piece coach, `piece-*`; every session `log-*` row is `self`). */
+/** TV §4.2: does a row's day count for the client streak? Every row but `reward` (owner 2026-12-01: a level test and a
+ *  practice-log entry keep the streak, as in Insight Timer; neither pays practice XP, measured minutes or a practice day). */
 export function countsForStreak(r: Pick<LessonResult, 'sessionId' | 'lessonId'>): boolean {
-  const k = resultKind(r.sessionId, r.lessonId);
-  return k !== 'reward' && k !== 'test' && k !== 'self';
+  return resultKind(r.sessionId, r.lessonId) !== 'reward';
+}
+
+/** BADGES D18: the fixed level-test award. */
+export const TEST_XP = 20;
+const TEST_XP_WINDOW_MS = 30 * 86400000;
+
+/** BADGES D18: the `test-xp` row a finished test pays, or null (abandoned, no takes, or paid in the last 30 days for
+ *  this course). Pure: the window reads `lastTestXpAt`, which is rebuilt from synced rows. */
+export function testXpRow(p: Progress, r: LessonResult): LessonResult | null {
+  if (resultKind(r.sessionId, r.lessonId) !== 'test' || !(r.total > 0)) return null;
+  const t = testOf(r.sessionId);
+  if (t && !t.complete) return null;
+  const course = normCourse(t?.course ?? (r.lessonId === 'placement' ? 'ear' : r.course));
+  if (!course) return null;
+  const last = p.lastTestXpAt?.[course];
+  if (last && new Date(r.completedAt).getTime() - new Date(last).getTime() < TEST_XP_WINDOW_MS) return null;
+  const day = localDay(new Date(r.completedAt));
+  return { lessonId: 'test-xp', lessonVersion: 1, sessionId: testXpSessionId(course, day), completedAt: r.completedAt, firstTry: 1, total: 1, xp: TEST_XP, missed: [], course, ...(r.uid ? { uid: r.uid } : {}) };
 }
 
 /** `streakDays(p)` — the client streak function's days (SPEC-TEACHER-VIEW §4.2, replacing practiceDays): every counted
