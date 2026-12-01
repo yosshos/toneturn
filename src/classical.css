@@ -1,0 +1,62 @@
+/* The classical library and the staged piece flow (RESEARCH-CLASSICAL-PIECES-2026-12-01). Paper language: tonal
+   sheets, no outlines beyond the shared stroke, phone first; wide screens get a two-column list. */
+
+/* the ten stages: a strip of small sheets, the current one inked, the memory mark set apart */
+.cl-stages { display: flex; align-items: center; gap: 10px; margin: 2px 0 6px; }
+.cl-stages ol { display: flex; gap: 3px; margin: 0; padding: 0; list-style: none; flex: none; }
+.cl-stages li { width: 12px; height: 8px; border-radius: 3px; background: color-mix(in srgb, var(--ink, #1d1530) 10%, transparent); }
+.cl-stages li.done { background: color-mix(in srgb, var(--accent, var(--mint, #12c9b4)) 70%, transparent); }
+.cl-stages li.now { background: var(--ink, #1d1530); }
+.cl-stages li.mark { border-radius: 50%; width: 8px; margin-inline: 2px; }
+.cl-stages span { min-width: 0; font-size: 0.85rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cl-stages small { color: var(--ink-dim, #6b6380); font-variant-numeric: tabular-nums; }
+
+/* meet the piece: the map of chunks */
+.cl-sub { margin: 10px 0 4px; font-size: 0.95rem; }
+.cl-map { display: flex; flex-wrap: wrap; gap: 4px; margin: 0 0 8px; padding: 0; list-style: none; }
+.cl-map li { flex: var(--w, 1) 1 64px; display: flex; flex-direction: column; padding: 6px 8px; border-radius: 10px; background: var(--card-2, #eee8f5); font-size: 0.8rem; }
+.cl-map li.spot { background: color-mix(in srgb, var(--coral, #ff6b5b) 16%, var(--card-2, #eee8f5)); }
+.cl-map li small { color: var(--ink-dim, #6b6380); }
+.cl-meet-go { display: flex; gap: 8px; align-items: center; justify-content: space-between; margin-top: 6px; }
+.cl-focus { margin: 0; }
+.cl-hidden { margin: 0; padding: 22px 12px; border-radius: 12px; text-align: center; background: var(--card-2, #eee8f5); color: var(--ink-dim, #6b6380); }
+.cl-memory { align-self: center; }
+
+/* the library screen */
+.cl-lib { display: flex; flex-direction: column; gap: 10px; }
+.cl-search { width: 100%; padding: 9px 12px; border-radius: 12px; border: 1.5px solid var(--stroke, #d9d2e6); background: var(--card, #fff); color: var(--ink, #1d1530); font: inherit; }
+.cl-filters { display: flex; flex-direction: column; gap: 6px; }
+.cl-filter { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
+.cl-filter::-webkit-scrollbar { display: none; }
+.cl-filter .chip { flex: none; white-space: nowrap; }
+.cl-level { margin: 8px 0 2px; font-size: 0.95rem; display: flex; align-items: baseline; gap: 8px; }
+.cl-level small { color: var(--ink-dim, #6b6380); font-weight: 400; }
+.cl-list { display: grid; grid-template-columns: 1fr; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.cl-row {
+  width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 10px; text-align: start;
+  padding: 9px 12px; border-radius: 12px; border: 1.5px solid var(--stroke, #d9d2e6);
+  background: var(--card, #fff); color: var(--ink, #1d1530); font: inherit; cursor: pointer;
+}
+.cl-row-text { display: flex; flex-direction: column; min-width: 0; }
+.cl-row-text b { font-size: 0.95rem; line-height: 1.2; display: flex; align-items: center; gap: 6px; }
+.cl-row-text small { color: var(--ink-dim, #6b6380); font-size: 0.8rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cl-ess { flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--accent, var(--mint, #12c9b4)); }
+.cl-kind { flex: none; font-size: 0.72rem; font-weight: 700; padding: 1px 7px; border-radius: 9px; background: var(--card-2, #eee8f5); color: var(--ink-dim, #6b6380); }
+.cl-stage { flex: none; font-size: 0.75rem; font-weight: 700; padding: 3px 9px; border-radius: 12px; background: var(--card-2, #eee8f5); }
+.cl-stage.learned { background: var(--teal, #12c9b4); color: #08332d; }
+.cl-note { margin: 4px 0 0; font-size: 0.82rem; color: var(--ink-dim, #6b6380); text-align: center; }
+.cl-legend { display: flex; align-items: center; gap: 6px; font-size: 0.8rem; color: var(--ink-dim, #6b6380); }
+
+/* Practice: the library's slim entry under the places; Drills: the études of a technique family */
+.pt-lib { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; padding: 10px 12px; border-radius: 12px; border: 1.5px solid var(--stroke, #d9d2e6); background: var(--card, #fff); color: var(--ink, #1d1530); font: inherit; text-align: start; cursor: pointer; }
+.pt-lib span { display: flex; flex-direction: column; min-width: 0; }
+.pt-lib small { color: var(--ink-dim, #6b6380); }
+.dr-etudes { display: flex; flex-direction: column; gap: 4px; padding: 10px 12px; border-radius: 12px; background: var(--card-2, #eee8f5); }
+.dr-etudes h3 { margin: 0; font-size: 0.9rem; }
+.dr-etudes button { justify-content: space-between; }
+
+@media (min-width: 960px) {
+  .cl-list { grid-template-columns: 1fr 1fr; }
+  .cl-filters { flex-direction: row; flex-wrap: wrap; }
+  .cl-filter { flex-wrap: wrap; overflow: visible; }
+}

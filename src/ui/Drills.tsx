@@ -1,6 +1,7 @@
 // Technique drills (spec AI): the hub (today's items, families, the technique map), a family's levels with the
 // 12-key heat map, the run loop with the tempo ladder, drills settings, calibration and the drill creator.
 
+import { EtudesCard } from './EtudesCard';
 import { courseFamilies } from '../engine/courseSections';
 import { isOwn } from '../engine/drills/ownFingering';
 import { pianoTouch } from '../engine/drills/touch';
@@ -389,6 +390,8 @@ export interface DrillsProps {
   onVoice?: () => void;
   /** My pieces — learn a whole piece from a score (SPEC-PIECE). */
   onPieces?: () => void;
+  /** The classical library's études (keys): open one in the staged piece coach. Shown under Technique, by family. */
+  onEtude?: (libId: string) => void;
   /**
    * BUILD-PLAN phase 2 ("one today"): today's technique block — its minutes, the minutes left in it, the local day.
    * The technique screen's "part of today's workout" runs the same cells as the workout's block.
@@ -432,7 +435,7 @@ export interface DrillsProps {
 
 type View = { k: 'test' } | { k: 'hub' } | { k: 'songs' } | { k: 'family'; f: FamilyDef } | { k: 'run'; queue: Drill[]; i: number; from: View; /** The practice coach on this family (coach.ts). */ coach?: FamilyDef; /** The coach over a key's ladder (no placement probe). */ ladder?: boolean; /** §12: a workout block's coach run — its minutes, and walked step by step in order. */ block?: { minutes: number; walk?: boolean; assign?: boolean; note?: string; exact?: boolean }; /** Today's technique plan (walked cell by cell, resumed where it stopped, as long as the block). */ today?: { at: number; minutes: number }; /** Owner 2026-11-25: the run's key for the day (storage/coachRun.ts) — stopped, it continues there. */ rk?: string; /** Reopened after a reload: `coach` is the saved ladder (Start over builds it afresh). */ reopened?: boolean } | { k: 'settings' } | { k: 'calib' } | { k: 'creator'; edit?: CustomDrill } | { k: 'kit'; then?: 'test'; start?: KitKind } | { k: 'keypage'; root: number; /** SPEC-PATH-TODAY-PRACTICE §2: the rung's item page lit on the key page, and how it was reached. */ rung?: { id: string; wayIn: WayIn }; /** Where Back goes (a family's level row, Today's cells). */ from?: View };
 
-export function Drills({ lang, settings, onSettings, items, onTake, onBack, queue, onQueueDone, startTest, onTestDone, songs, onSing, onVoice, onPieces, atTarget, today, startToday, onItem, openKey, openGroup, openFamily, onTodayScreen, openLevel, wayIn, whereOf, onWhere, onFullPractice, channel, onImproviseLick, startCoach, onPractiseThis, practiseMin, queueKey: queueKeyIn, onDiag }: DrillsProps) {
+export function Drills({ lang, settings, onSettings, items, onTake, onBack, queue, onQueueDone, startTest, onTestDone, songs, onSing, onVoice, onPieces, onEtude, atTarget, today, startToday, onItem, openKey, openGroup, openFamily, onTodayScreen, openLevel, wayIn, whereOf, onWhere, onFullPractice, channel, onImproviseLick, startCoach, onPractiseThis, practiseMin, queueKey: queueKeyIn, onDiag }: DrillsProps) {
   const tx = T[lang];
   const ds = drillSettingsOf(settings);
   const inst = ds.instrument ?? 'piano';
@@ -842,6 +845,7 @@ export function Drills({ lang, settings, onSettings, items, onTake, onBack, queu
   return (
     <Hub
       lang={lang}
+      onEtude={onEtude}
       ds={ds}
       settings={settings}
       items={items}
@@ -1017,7 +1021,7 @@ function TodayPart({ lang, plan, cells, minutes, left, gained, matrix, week, onR
   );
 }
 
-function Hub({ lang, ds, settings, items, head, channelStrip, onFamily, onFamilyPractise, onRun, onSettings, onCreate, onTest, onInstrument, onVoice, onKit, onKitSave, pView, onPView, keyGrid, todayPart, todayLevels }: { /** Phase 2: part of today's workout (replaces the old private "Today"). */ todayPart?: React.ReactNode; /** §3.4: today's technique levels (the family cards' mark). */ todayLevels?: Set<string> | null; /** By topic / by key (SPEC-PRACTICE-KEYS). */ pView?: PracticeView; onPView?: (v: PracticeView) => void; keyGrid?: ((general: React.ReactNode) => React.ReactNode) | null; /** Phase 6: the week's channel mix and today's sight dose. */ channelStrip?: React.ReactNode; onAddOns?: (v: NonNullable<DrillSettings['guitarAddOns']>) => void; onKit?: (start?: KitKind) => void; onKitSave?: (k: NonNullable<Settings['drumKit']>) => void; onVoice?: () => void; lang: Lang; ds: DrillSettings; settings: Settings; items: Record<string, ItemState>; head: React.ReactNode; onFamily: (f: FamilyDef) => void; /** Owner 2026-11-25: a family whose page holds nothing beyond its levels starts at once (brief, then practice). */ onFamilyPractise?: (f: FamilyDef) => void; onRun: (q: Drill[]) => void; onSettings: () => void; onCreate: (edit?: CustomDrill) => void; onTest: () => void; onInstrument: (i: 'piano' | 'guitar' | 'bass' | 'drums') => void }) {
+function Hub({ lang, ds, settings, items, head, channelStrip, onFamily, onFamilyPractise, onRun, onSettings, onCreate, onTest, onInstrument, onVoice, onKit, onKitSave, pView, onPView, keyGrid, todayPart, todayLevels, onEtude }: { /** The library's études under Technique (keys). */ onEtude?: (libId: string) => void; /** Phase 2: part of today's workout (replaces the old private "Today"). */ todayPart?: React.ReactNode; /** §3.4: today's technique levels (the family cards' mark). */ todayLevels?: Set<string> | null; /** By topic / by key (SPEC-PRACTICE-KEYS). */ pView?: PracticeView; onPView?: (v: PracticeView) => void; keyGrid?: ((general: React.ReactNode) => React.ReactNode) | null; /** Phase 6: the week's channel mix and today's sight dose. */ channelStrip?: React.ReactNode; onAddOns?: (v: NonNullable<DrillSettings['guitarAddOns']>) => void; onKit?: (start?: KitKind) => void; onKitSave?: (k: NonNullable<Settings['drumKit']>) => void; onVoice?: () => void; lang: Lang; ds: DrillSettings; settings: Settings; items: Record<string, ItemState>; head: React.ReactNode; onFamily: (f: FamilyDef) => void; /** Owner 2026-11-25: a family whose page holds nothing beyond its levels starts at once (brief, then practice). */ onFamilyPractise?: (f: FamilyDef) => void; onRun: (q: Drill[]) => void; onSettings: () => void; onCreate: (edit?: CustomDrill) => void; onTest: () => void; onInstrument: (i: 'piano' | 'guitar' | 'bass' | 'drums') => void }) {
   const tx = T[lang];
   // N10: the bass tuning hides the low-B levels on a bass without a low B.
   const bassTuning = bassTuningOf(settings);
@@ -1139,6 +1143,7 @@ function Hub({ lang, ds, settings, items, head, channelStrip, onFamily, onFamily
         <section key={k} className="drill-topic" data-drill-topic={k}>
           {topic === 'all' && <h2>{topicName(k, ds.instrument)[lang]}</h2>}
           <div className="drill-families">{fams.filter((f) => drillAreaOf(ds.instrument, f.id) === k).map(famCard)}</div>
+          {k === 'technique' && onEtude && (ds.instrument ?? 'piano') === 'piano' && <EtudesCard lang={lang === 'he' ? 'he' : 'en'} familyName={(id) => fams.find((f) => f.id === id)?.title[lang === 'he' ? 'he' : 'en'] ?? id} onOpen={onEtude} />}
         </section>
       ))}
       {/* Songs (owner 2026-11-07): public-domain songs to play — the melody, the chords, or both hands. */}

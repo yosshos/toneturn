@@ -66,6 +66,8 @@ export interface RepertoireProps {
   onTemplate: (id: string) => void;
   /** The full public-domain songbook (instrument courses). */
   onSongbook?: () => void;
+  /** The classical library (keys course): pieces and études by level, in the staged piece coach. */
+  onClassical?: () => void;
   /** SPEC-LICKS-IN-IMPROV §5.3: the licks of mine that fit a chart (its text) — shown with "Improvise on it". */
   licksFit?: (text: string) => { id: string; name: Bi; bars: number[]; key: string }[];
   /** SPEC-EAR-AND-READING §3.3: the player's strong channel — its way to learn a melody comes first. */
@@ -314,6 +316,11 @@ export function RepertoireScreen(p: RepertoireProps) {
         {p.onSongbook && (
           <button className="link" onClick={p.onSongbook} data-rep-songbook="1">
             {he ? 'כל שירי נחלת הכלל' : 'All public-domain songs'}
+          </button>
+        )}
+        {p.onClassical && (
+          <button className="link" onClick={p.onClassical} data-rep-classical="1">
+            {he ? 'הספרייה הקלאסית' : 'The classical library'}
           </button>
         )}
       </div>

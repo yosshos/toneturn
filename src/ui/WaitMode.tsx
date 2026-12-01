@@ -18,10 +18,11 @@ export interface WaitGroup {
 }
 
 /** Onset groups of a bar range (both hands together; a chord = notes starting together). */
-export function waitGroups(p: Piece, from: number, to: number): WaitGroup[] {
+export function waitGroups(p: Piece, from: number, to: number, hand?: 'R' | 'L'): WaitGroup[] {
   const t0 = p.bars[from]?.start ?? 0;
-  const rel = notesIn(p, from, to);
-  const abs = p.notes.map((n, i) => ({ n, i })).filter(({ n }) => n.bar >= from && n.bar <= to);
+  // one hand only (hands separate): the other hand's notes are neither needed nor wrong
+  const rel = notesIn(p, from, to).filter((n) => !hand || n.hand === hand);
+  const abs = p.notes.map((n, i) => ({ n, i })).filter(({ n }) => n.bar >= from && n.bar <= to && (!hand || n.hand === hand));
   const map = new Map<number, WaitGroup>();
   rel.forEach((n, k) => {
     const key = Math.round(n.start * 48);
@@ -35,8 +36,13 @@ export function waitGroups(p: Piece, from: number, to: number): WaitGroup[] {
   return [...map.values()].sort((a, b) => a.at - b.at);
 }
 
-export function WaitMode({ piece, from, to, lang, onCursor, onMarks, onDone }: { piece: Piece; from: number; to: number; lang: 'en' | 'he'; onCursor: (beat: number | null) => void; onMarks: (m: Map<number, NoteMark>) => void; onDone: (acc: number) => void }) {
-  const groups = useMemo(() => waitGroups(piece, from, to), [piece, from, to]);
+/** A wait longer than this between two onsets is a stop (the staged flow's "no stop" rule). */
+export const WAIT_STOP_MS = 5000;
+
+export function WaitMode({ piece, from, to, hand, lang, onCursor, onMarks, onDone }: { piece: Piece; from: number; to: number; /** One hand only (hands separate). */ hand?: 'R' | 'L'; lang: 'en' | 'he'; onCursor: (beat: number | null) => void; onMarks: (m: Map<number, NoteMark>) => void; /** The passage played: accuracy, and the stops (a wait longer than WAIT_STOP_MS). */ onDone: (acc: number, stops: number) => void }) {
+  const groups = useMemo(() => waitGroups(piece, from, to, hand), [piece, from, to, hand]);
+  const lastAt = useRef<number | null>(null);
+  const stops = useRef(0);
   const [i, setI] = useState(0);
   const [wrong, setWrong] = useState(0);
   const iRef = useRef(0);
@@ -67,6 +73,9 @@ export function WaitMode({ piece, from, to, lang, onCursor, onMarks, onDone }: {
       }
       down.current.add(m);
       if (g.midis.every((x) => down.current.has(x))) {
+        const now = performance.now();
+        if (lastAt.current !== null && now - lastAt.current > WAIT_STOP_MS) stops.current++;
+        lastAt.current = now;
         g.refs.forEach((r) => !marks.current.has(r) && marks.current.set(r, 'ok'));
         onMarks(new Map(marks.current));
         down.current = new Set();
@@ -76,7 +85,7 @@ export function WaitMode({ piece, from, to, lang, onCursor, onMarks, onDone }: {
         if (n >= groups.length) {
           onCursor(null);
           const total = groups.length;
-          onDone(Math.max(0, (total - Math.min(total, misses.current)) / total));
+          onDone(Math.max(0, (total - Math.min(total, misses.current)) / total), stops.current);
         } else onCursor(groups[n].at);
       }
     });

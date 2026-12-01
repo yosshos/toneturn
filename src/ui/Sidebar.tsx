@@ -92,7 +92,7 @@ const TOOLS_KEYS: Section = { ...TOOLS, children: [TOOLS.children![0], CHORD_BUI
 
 /** Which section a screen belongs to (for the highlight and the open section). */
 export function sectionOf(route: string): NavId | 'tools' | null {
-  if (['games', 'songs', 'repertoire', 'pieces', 'charts', 'mysong', 'drills', 'improv', 'licks', 'encore', 'challenges', 'transcribe', 'transcribe-coach', 'learned', 'exams', 'puzzle', 'vocal', 'singalong'].includes(route)) return 'arcade';
+  if (['games', 'songs', 'repertoire', 'pieces', 'classical', 'charts', 'mysong', 'drills', 'improv', 'licks', 'encore', 'challenges', 'transcribe', 'transcribe-coach', 'learned', 'exams', 'puzzle', 'vocal', 'singalong'].includes(route)) return 'arcade';
   for (const s of [...SECTIONS, ...SHARED]) if (s.id === route || s.children?.some((c) => c.id === route)) return s.id;
   if (TOOLS.children!.some((c) => c.id === route) || route === 'chordfinder' || route === 'chordbuilder') return 'tools';
   if (route === 'settings' || route === 'diagnostics') return route;
