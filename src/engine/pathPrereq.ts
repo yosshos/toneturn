@@ -193,6 +193,8 @@ export const LADDER_WAITS: Record<string, string[]> = {
   'tech:jazz-1': ['tech:k-vl-3'],
   'tech:voicings-2': ['tech:arpeggios-7'],
   'tech:k-lh-4': ['tech:arpeggios-7'],
+  // SPEC-SCALE-SWITCHING §6.4: switching scales opens after the major scales each hand, one octave
+  'tech:k-switch-1': ['tech:scales-1'],
   // Guitar (G3): target-note improvising over forms after the jazz-blues comping. Reading by position (G5, L6) after
   // the first rhythm reading, which opens with the rhythm lesson (first-rhythms).
   'tech:g-impro-1': ['tech:g-jblues-4'],

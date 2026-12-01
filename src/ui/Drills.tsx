@@ -188,7 +188,10 @@ import { keyMatrix, matrixSummary, projectionDays, type MatrixCell, type MatrixV
 import { planFamily, rungMinutes, weekKeyFromMatrix, whyCounts, type PlanCell } from '../engine/drills/todayPlan';
 import { dayKeyIfKept, improvRootOf, keptWeekKey, matrixInst, priorTier, noteMatrixSeen, readMatrixView, saveMatrixView, setPlanAt, todayTech, type TodayTech } from './todayTech';
 import { coolingDown, itemStatus, withCeiling, type ItemStatus } from '../engine/drills/itemStatus';
-import { keySessionLadder, subDrill } from '../engine/drills/stages';
+import { dayNo, keySessionLadder, subDrill } from '../engine/drills/stages';
+import { stampKeyRotLast } from '../storage/keyRotLast';
+import { drillInst } from '../engine/drills/tierBounds';
+import { linkOpenSides } from '../engine/drills/switchFamily';
 import { KS_MINUTES, stageView } from '../engine/drills/keyCoach';
 import { UNIT } from '../engine/drills/coachPhrases';
 import { setCoachQuiet } from './coachQuiet';
@@ -268,7 +271,7 @@ const calOf = (s: Settings): DrillCalibration => ({ ...DEFAULT_CAL, ...(s.drillC
 /** SPEC-INPUT-SOURCE: an instrument's input kind for the one input decision. */
 const inputKindOf = (inst: string | undefined): ItemInput => (inst === 'guitar' || inst === 'bass' ? 'guitar' : inst === 'drums' ? 'drums' : 'keys');
 /** Family stripe colours: domain tokens only (COURSE-FEEDBACK-UI §3.3) — play lemon, harmony lilac, ear sky, theory tangerine, time pink, improvisation purple. */
-const FAM_HUE: Partial<Record<FamilyId, string>> = { scales: 'var(--hue-instrument)', arpeggios: 'var(--hue-instrument)', fingers: 'var(--hue-instrument)', control: 'var(--hue-instrument)', advanced: 'var(--hue-instrument)', voicings: 'var(--hue-instrument)', 'k-keys': 'var(--hue-instrument)', 'k-indep': 'var(--hue-instrument)', 'k-lh': 'var(--hue-instrument)', 'k-tex': 'var(--hue-instrument)', custom: 'var(--hue-instrument)', cadences: 'var(--lilac)', harris: 'var(--lilac)', jazz: 'var(--lilac)', 'k-sixdim': 'var(--lilac)', 'k-dimcol': 'var(--lilac)', 'k-bebop': 'var(--lilac)', 'k-reharm': 'var(--lilac)', 'k-vocab': 'var(--lilac)', 'k-harrisline': 'var(--lilac)', 'k-hlfast': 'var(--lilac)', 'k-ctone': 'var(--lilac)', 'k-mediant': 'var(--lilac)', 'k-organ': 'var(--lilac)', 'k-vl': 'var(--lilac)', 'k-harm': 'var(--lilac)', 'k-tune': 'var(--lilac)', 'k-sharm': 'var(--lilac)', 'k-ctx': 'var(--lilac)', 'k-gig': 'var(--lilac)', 'k-ear': 'var(--hue-pitch)', 'k-phrase': 'var(--hue-pitch)', 'k-theory': 'var(--tangerine)', 'k-comp': 'var(--hue-time)', accomp: 'var(--hue-time)', 'k-solo': 'var(--purple)', 'k-impro': 'var(--purple)' , 'k-tpair': 'var(--tangerine)', 'g-tpair': 'var(--tangerine)', 'b-tpair': 'var(--tangerine)'};
+const FAM_HUE: Partial<Record<FamilyId, string>> = { scales: 'var(--hue-instrument)', arpeggios: 'var(--hue-instrument)', fingers: 'var(--hue-instrument)', control: 'var(--hue-instrument)', advanced: 'var(--hue-instrument)', voicings: 'var(--hue-instrument)', 'k-keys': 'var(--hue-instrument)', 'k-indep': 'var(--hue-instrument)', 'k-lh': 'var(--hue-instrument)', 'k-tex': 'var(--hue-instrument)', 'k-switch': 'var(--hue-instrument)', custom: 'var(--hue-instrument)', cadences: 'var(--lilac)', harris: 'var(--lilac)', jazz: 'var(--lilac)', 'k-sixdim': 'var(--lilac)', 'k-dimcol': 'var(--lilac)', 'k-bebop': 'var(--lilac)', 'k-reharm': 'var(--lilac)', 'k-vocab': 'var(--lilac)', 'k-harrisline': 'var(--lilac)', 'k-hlfast': 'var(--lilac)', 'k-ctone': 'var(--lilac)', 'k-mediant': 'var(--lilac)', 'k-organ': 'var(--lilac)', 'k-vl': 'var(--lilac)', 'k-harm': 'var(--lilac)', 'k-tune': 'var(--lilac)', 'k-sharm': 'var(--lilac)', 'k-ctx': 'var(--lilac)', 'k-gig': 'var(--lilac)', 'k-ear': 'var(--hue-pitch)', 'k-phrase': 'var(--hue-pitch)', 'k-theory': 'var(--tangerine)', 'k-comp': 'var(--hue-time)', accomp: 'var(--hue-time)', 'k-solo': 'var(--purple)', 'k-impro': 'var(--purple)' , 'k-tpair': 'var(--tangerine)', 'g-tpair': 'var(--tangerine)', 'b-tpair': 'var(--tangerine)'};
 const HANDS_TX: Record<Lang, Record<string, string>> = { en: { R: 'RH', L: 'LH', RL: 'HT' }, he: { R: 'ימין', L: 'שמאל', RL: 'ביחד' } };
 
 /** Drill settings with the instrument defaulting to the player's (guitar / bass players get guitar drills). */
@@ -1616,14 +1619,14 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
   const [take, setTake] = useState(0);
   // SPEC-SCALE-SWITCHING §4.2: an item with a draw table plays the line drawn at the take's start (drawVary over its
   // vyN), frozen with its `vary` until the next take starts: the result screen, "Why?", replay and the diagnosis show the
-  // line just played, never one re-derived from the advanced vyN; "Again" draws the next one before Ready (P2 adds the
-  // partner-side gate `open`; until then every side counts as open)
+  // line just played, never one re-derived from the advanced vyN; "Again" draws the next one before Ready. P2: only the
+  // open partner sides are drawn (§6.1: the neighbour's scale at its key-session stage; none open = every side)
   const vyFreeze = useRef<{ k: string; vary: number | undefined } | null>(null);
   const vyDrill = useRef<{ base: Drill; vary: number; d: Drill } | null>(null);
   const withDraw = (base: Drill): Drill => {
     if (!base || base.spec.vary !== undefined || !hasDrawTable(base.spec)) return base;
     const k = `${base.itemId}|${take}`;
-    if (vyFreeze.current?.k !== k) vyFreeze.current = { k, vary: drawVary(base.spec, (local.current[base.itemId] ?? items[base.itemId])?.vyN ?? 0) };
+    if (vyFreeze.current?.k !== k) vyFreeze.current = { k, vary: drawVary(base.spec, (local.current[base.itemId] ?? items[base.itemId])?.vyN ?? 0, linkOpenSides(base.spec, { ...items, ...local.current })) };
     const v = vyFreeze.current.vary;
     if (!v) return base;
     if (vyDrill.current?.base === base && vyDrill.current.vary === v) return vyDrill.current.d;
@@ -2020,6 +2023,13 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
   const [live, setLive] = useState<LiveTake | null>(null);
   // Slice 5: the count-in is running (the first head pulses); slice 8: the improvised notes heard (note-role dots).
   const [counting, setCounting] = useState(false);
+  // SPEC-SCALE-SWITCHING §6.1 the rotation's write rule: the start of the visit-2 take (its count-in) stamps the day's
+  // block, only if no block carries today's stamp (storage/keyRotLast.ts); a rebuild then finds the same block
+  useEffect(() => {
+    const rot = counting && coach ? cTake?.level.stage?.rot : undefined;
+    if (rot && cTake) stampKeyRotLast(drillInst(cTake.drill), rot, dayNo(Date.now()));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [counting]);
   const [heard, setHeard] = useState<{ beat: number; midi: number }[] | null>(null);
   // Slice 5, take overlay: the previous take of the same item; "Last take" draws its ticks faded under this one's.
   const lastTake = useRef<{ id: string; m: TakeMetrics } | null>(null);

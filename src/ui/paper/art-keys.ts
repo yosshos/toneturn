@@ -514,6 +514,20 @@ export const ART_KEYS: Record<string, Art> = {
     H(40, 33, 3.4, 'accent'),
     det(R(3, 45.4, 42, 1.8, 0.9, 'mark')),
   ),
+  /** SPEC-SCALE-SWITCHING — switching scales: two key sheets side by side; one run climbs across the seam into the new key. */
+  switch: art(
+    'teal',
+    'sky',
+    R(3, 14, 22, 30, 4, 'light'),
+    R(25, 6, 20, 30, 4, 'light'),
+    L(25, 4, 25, 46, 'accentline', 2),
+    H(8, 38, 3.4, 'body'),
+    H(15, 31, 3.4, 'body'),
+    H(21, 24, 3.4, 'body'),
+    H(30, 18, 3.4, 'accent'),
+    H(37, 11, 3.4, 'accent'),
+    det(R(3, 45.4, 42, 1.8, 0.9, 'mark')),
+  ),
   /** The melodic / harmonic minor modes and the symmetric scales: an even ladder of heads under a bracket. */
   modesmm: art(
     'purple',

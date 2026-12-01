@@ -129,7 +129,9 @@ function matrixShape(fams: FamilyDef[], tier: number, opts: { jazz?: boolean; gr
       const { warm, built } = openKeyRungs(fams, root, group, tier, opts);
       const cell = (level: LevelDef, rung: string, block: MatrixCell['block'], i: number, mode?: KeyMode): CellShape => ({ root, group, rung, block, i, level, ...(mode ? { mode } : {}), drills: cellDrills(level) });
       if (warm) out.push(cell(warm, warm.id.replace(`key-${root}-`, ''), 'W', -1));
-      for (const b of built.filter((x) => !x.warm)) out.push({ ...cell(b.lvl, rungIdOf(b.rung), b.rung.block, b.i, b.rung.mode), src: b.rung,...(b.rung.style ? { style: b.rung.style } : {}), ...(b.rung.tier ? { tier: b.rung.tier } : {}) });
+      // SPEC-SCALE-SWITCHING §6.1 (P2): block K (the key linked to its neighbours) is served by the key session's rotation
+      // only; it joins the matrix (and the daily workout's Technique segment) with SPEC-DAILY-ALLOCATION's key-session phase
+      for (const b of built.filter((x) => !x.warm && x.rung.block !== 'K')) out.push({ ...cell(b.lvl, rungIdOf(b.rung), b.rung.block, b.i, b.rung.mode), src: b.rung,...(b.rung.style ? { style: b.rung.style } : {}), ...(b.rung.tier ? { tier: b.rung.tier } : {}) });
     }
   // PM v12.9 §15.8 C12: room for every tier × row × focus a session meets (32), so warm calls never rebuild
   if (shapeCache.size >= 32) shapeCache.clear();

@@ -58,6 +58,8 @@ const TABLE: Record<string, Row> = {
   // 9 scales
   scales: m('scales', []),
   'k-modes': { mode: 'MODE', 'mode-der': 'scales', 'mode-par': 'scales' },
+  // SPEC-SCALE-SWITCHING §6.6: switching scales counts in the scales area
+  'k-switch': m('scales', W('sw-degree sw-pair sw-updown sw-cycle sw-par')),
   'g-scales': { ...m('scales', W('3nps 3nps-neck blues caged caged-connect caged-minor interval-seq interval-shapes one-string penta segovia seq-g3 seq3 seq4')), mode: 'GSCALE' },
   'b-scale': { ...m('scales', W('nps3 penta-pos penta5 scale2')), scale: 'BSCALE', seq: 'BSCALE' },
   control: m('scales', W('balance melody-alberti pedal reading scale voicing')),

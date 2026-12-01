@@ -40,7 +40,7 @@ export function cellsState(cs: readonly MatrixCell[], day: string): CellState {
 }
 
 /** The row on the key page a rung belongs to (its first drill's facet; by its ladder block when it has none). */
-const BLOCK_ROLE: Record<MatrixCell['block'], FacetRole> = { W: 'scale', A: 'scale', S: 'harmony', B: 'harmony', C: 'line', D: 'control', E: 'cadence', F: 'colour', G: 'line', H: 'comping', R: 'apply' };
+const BLOCK_ROLE: Record<MatrixCell['block'], FacetRole> = { W: 'scale', A: 'scale', S: 'harmony', B: 'harmony', C: 'line', D: 'control', E: 'cadence', F: 'colour', G: 'line', H: 'comping', R: 'apply', K: 'scale' };
 export function roleOfCell(c: MatrixCell): FacetRole {
   try {
     const d = c.level.specs.length ? specDrills(c.level, 0, 'fifths-up')[0] : undefined;

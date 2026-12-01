@@ -12,7 +12,7 @@ type Home = Record<string, string[]>;
 /** SM §3.1–§3.3 on the code's sections (null areas — Repertoire — are left out on purpose). */
 const FAMILY_HOME: Partial<Record<CourseId, Home>> = {
   keys: {
-    technique: W('k-first scales arpeggios fingers advanced k-indep k-modes k-mmhm k-keyx'),
+    technique: W('k-first scales arpeggios fingers advanced k-indep k-modes k-mmhm k-switch k-keyx'),
     tone: W('control k-pedal'),
     time: W('k-rhythm k-odd'),
     harmony: W('cadences voicings k-vl k-theory k-keys k-sharm k-harm k-sixdim k-reharm k-ctone k-mediant k-cadlib k-dimcol'),

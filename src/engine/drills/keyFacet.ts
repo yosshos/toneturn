@@ -93,6 +93,9 @@ export const FAMILY_FACETS: Record<string, Fam> = {
   // (their tabs by the item's own scale).
   'k-modes': { role: 'scale', group: 'major' },
   'k-mmhm': { role: 'scale' },
+  // SPEC-SCALE-SWITCHING: the key's scale linked to its neighbours (the tab by the item's own scales: the anchor's major,
+  // the parallel-mode sequences with a minor scale on minor).
+  'k-switch': { role: 'scale' },
   'k-cadlib': { role: 'cadence' },
   // SPEC-KEY-SESSION: the approach licks sit with the harmonised scale; the key's extra exercises are patterns, the
   // bass-leap cadences comping.

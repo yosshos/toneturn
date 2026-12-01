@@ -187,8 +187,9 @@ export const COURSE_OPENERS: Record<CourseId, CourseOpenerDef> = {
       title: { he: 'חמש תחנות, ואז רחוק יותר', en: 'Five stops, then further' },
       lead: { he: 'כל יחידה: טכניקה, אוזן וקריאה, קצת מכל אחד.', en: 'Every unit: technique, ear and reading, a little of each.' },
       say: { he: 'הדרך בנויה מתחנות.', en: 'The road is built from stops.' },
-      then: { he: 'ומשם: סטנדרטים, הרמוניית האריס בפסגה וקווים בטמפו', en: 'Then standards, Harris harmony at the top and lines at tempo' },
-      thenSay: { he: 'ומשם, עד הרמוניית האריס וקווים בטמפו.', en: 'And from there, up to Harris harmony and lines at tempo.' },
+      // SPEC-SCALE-SWITCHING §6.6: the advanced goal "switch scales mid-line, in time, in all 12 keys"
+      then: { he: 'ומשם: סטנדרטים, מעבר בין סולמות באמצע קו בכל 12 הסולמות, הרמוניית האריס בפסגה וקווים בטמפו', en: 'Then standards, switching scales mid-line in all 12 keys, Harris harmony at the top and lines at tempo' },
+      thenSay: { he: 'ומשם, לעבור בין סולמות באמצע קו, בזמן, בכל 12 הסולמות, ועד הרמוניית האריס וקווים בטמפו.', en: 'And from there, switching scales mid-line, in time, in all 12 keys, up to Harris harmony and lines at tempo.' },
       stations: [
         { ref: { family: 'k-first' }, name: { he: 'צעדים ראשונים', en: 'First steps' }, desc: { he: 'ישיבה, אצבעות, חמש אצבעות בדו', en: 'Posture and five fingers in C' }, say: { he: 'מתחילים בצעדים ראשונים ליד הפסנתר.', en: 'You start with first steps at the piano.' }, snd: { n: line([60, 62, 64, 65, 67], 0.16, 0.25) } },
         { ref: { family: 'fingers' }, name: { he: 'עצמאות אצבעות', en: 'Finger independence' }, desc: { he: 'כל אצבע לבד', en: 'Every finger on its own' }, say: { he: 'עצמאות אצבעות.', en: 'Finger independence.' }, snd: { n: line([60, 64, 62, 65, 64, 67], 0.13, 0.2) } },
@@ -957,7 +958,7 @@ export function unitThemeOf(course: CourseId, pathTheme: string | undefined, ste
  * RESEARCH-TOP-TIERS §7 "Openers": the new top units of the playing courses get their own what / why — piano and guitar
  * "Harris harmony at the top" and "Lines at tempo", bass "Walking at the top" and "The duo line", guitar "Sequences".
  */
-export type TopUnit = 'harris-top' | 'lines-tempo' | 'walk-top' | 'duo' | 'sequences';
+export type TopUnit = 'harris-top' | 'lines-tempo' | 'walk-top' | 'duo' | 'sequences' | 'switching';
 export const TOP_UNIT_COPY: Record<TopUnit, { title: T2; what: T2; whatSay: T2; why: T2 }> = {
   'harris-top': {
     title: { he: 'הרמוניית האריס בפסגה', en: 'Harris harmony at the top' },
@@ -983,6 +984,13 @@ export const TOP_UNIT_COPY: Record<TopUnit, { title: T2; what: T2; whatSay: T2; 
     whatSay: { he: 'ביחידה הזאת, קו הדואו.', en: 'This unit: the duo line.' },
     why: { he: 'בדואו, הבס הוא כל ההרמוניה.', en: 'In a duo, the bass is the whole harmony.' },
   },
+  // SPEC-SCALE-SWITCHING §6.4, §6.6: the piano's "Switching scales" unit (SW0–SW4)
+  switching: {
+    title: { he: 'מעבר בין סולמות', en: 'Switching scales' },
+    what: { he: 'סולם מכל דרגה, ואז מעבר לסולם השכן באמצע קו.', en: 'A scale from any degree, then on into the next key mid-line.' },
+    whatSay: { he: 'ביחידה הזאת, עוברים בין סולמות באמצע קו, בלי להתחיל מחדש.', en: 'This unit: switching scales mid-line, without restarting.' },
+    why: { he: 'כך עוברים בין אקורדים ומפתחות בלי לעצור את הקו.', en: 'That is how a line moves through chords and keys without stopping.' },
+  },
   sequences: {
     title: { he: 'סקוונסים', en: 'Sequences' },
     what: { he: 'פריטה ולגאטו בקבוצות של שלושה וארבעה.', en: 'Picked and legato sequences in groups of three and four.' },
@@ -992,7 +1000,7 @@ export const TOP_UNIT_COPY: Record<TopUnit, { title: T2; what: T2; whatSay: T2; 
 };
 /** The families that make a unit a top unit of its course (most of its technique steps in them). */
 const TOP_UNIT_FAMILIES: Partial<Record<CourseId, [TopUnit, RegExp][]>> = {
-  keys: [['lines-tempo', /^(k-hlfast)-/], ['harris-top', /^(k-sharm-(2[1-9]|3\d|4[0-2])|harris-(1[5-9]|2\d))$/]],
+  keys: [['switching', /^k-switch-[1-5]$/], ['lines-tempo', /^(k-hlfast)-/], ['harris-top', /^(k-sharm-(2[1-9]|3\d|4[0-2])|harris-(1[5-9]|2\d))$/]],
   guitar: [['lines-tempo', /^(g-hlfast)-/], ['harris-top', /^g-harris-(1[0-3]|[7-9])$/], ['sequences', /^g-(picking-1[1-3]|legato-(9|10))$/]],
   bass: [['duo', /^b-walk-2[23]$/], ['walk-top', /^(b-cadlib-[56]|b-walk-1[1368])$/]],
 };

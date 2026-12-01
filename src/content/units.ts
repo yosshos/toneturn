@@ -44,6 +44,7 @@ import { UNITS as SOLO_PIANO } from './mini/soloPiano'; // Siskind: solo jazz pi
 import { UNITS as FIRST_STEPS_MORE } from './mini/firstStepsMore'; // AUDIT-6 Stage B: the new beginnings
 import { UNITS as AUDIT7 } from './mini/audit7'; // AUDIT-7: written theory from grade 1, the jazz entry, voice gaps
 import { UNITS as TPAIR_DEEP } from './mini/triadPairsDeep'; // triad pairs, deep (2026-11-16)
+import { UNITS as SCALE_SWITCH } from './mini/scaleSwitch'; // SPEC-SCALE-SWITCHING P2: switching scales
 // Curriculum audit 2026-11-19: existing lessons wired to the path steps that first use them.
 import { UNITS as PATH_WIRING, VOCAL_FAMILY_UNIT } from './mini/pathWiring';
 // Curriculum audit 2026-11-19: the new shared-theory and jazz lessons (spread last: they replace the stop-gaps).
@@ -91,6 +92,7 @@ export const UNIT_LESSON: Record<string, string> = {
   ...STAGE_C,
   ...AUDIT7,
   ...TPAIR_DEEP,
+  ...SCALE_SWITCH,
   ...SYMMETRY,
   ...EAR_TIERS,
   ...VL_EAR,

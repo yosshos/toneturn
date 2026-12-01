@@ -108,6 +108,21 @@ export const TONALITY_DECIDED: Record<string, [TonalityClass, string]> = {
   'h16-chains:3': ['major', 'the same, a bar each → I6'],
   'h16-chains:4': ['major', 'the family of dominants descending → I6'],
   'h16-chains:5': ['major', 'the family of dominants ascending → I6'],
+  // SPEC-SCALE-SWITCHING §6.6 (P2): the switch rungs are anchor-key material (major); sw-par op 2 (Dorian / Aeolian /
+  // Phrygian) is minor; op 1 opens on Ionian (its harmonic-minor segment is a colour)
+  'sw-degree:0': ['major', 'the key’s major scale from degree n'],
+  'sw-pair:0': ['major', 'the anchor and a key a 5th away, both major'],
+  'sw-pair:1': ['major', 'the anchor and the major key a step above'],
+  'sw-pair:2': ['major', 'the anchor and the major key a minor 3rd above'],
+  'sw-pair:3': ['major', 'the anchor and the major key a tritone above'],
+  'sw-updown:0': ['major', 'up in the anchor, down in a key a 5th away, both major'],
+  'sw-cycle:0': ['major', 'the 12 major scales round the cycle of 4ths from the anchor'],
+  'sw-cycle:1': ['major', 'the 12 major scales round the cycle of 5ths from the anchor'],
+  'sw-cycle:2': ['major', 'the same by 4ths, a bar each'],
+  'sw-cycle:3': ['major', 'the same by 5ths, a bar each'],
+  'sw-par:0': ['major', 'Lydian, Ionian, Mixolydian on one root (major modes)'],
+  'sw-par:1': ['major', 'opens on Ionian; Mixolydian, Dorian, harmonic minor colour it'],
+  'sw-par:2': ['minor', 'Dorian, Aeolian, Phrygian on one root (minor modes)'],
   // HS3 and the HS1 twin (h24-m6chain): the resolution decides (its specs carry no scale / minor; op 1 / 3 set tonic.minor)
   'h24-m6chain:0': ['major', 'the family of minor 6ths descending → I6'],
   'h24-m6chain:1': ['minor', 'the family of minor 6ths descending → i6 (Cm6)'],
