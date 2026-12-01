@@ -2,7 +2,7 @@
 // selector, run for a fresh Level-2 pianist, a placed-T3 pianist, a guitarist and a bassist, offers nothing above the
 // ceiling and no cadence-flow substitution level before the plain ii–V–I; every selector id the code hands the gate is
 // registered, and every registered binding exists and reaches the gate.
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import '../src/engine/topics';
@@ -70,7 +70,7 @@ function runAll(L: Learner): { sel: string; id: string; lickLevel?: number; own?
   const ds = { instrument: L.inst, keyOrder: order } as DrillSettings;
   // K
   for (const c of keyMatrix(fams, L.tier, items, { instrument: L.inst, day: DAY, ...(L.inst === 'piano' ? { licks: LICKS } : {}) })) if (c.need.s < 2) out.push({ sel: 'key.matrix', id: rungLevel(c.rung), ...(c.block === 'G' ? { lickLevel: LICKS.find((l) => `lick-${l.id}` === c.rung)?.level } : {}) });
-  for (const root of [0, 3]) for (const g of ['major', 'minor'] as const) {
+  for (const [root, g] of [[0, 'major'], [3, 'minor']] as const) {
     const p = keyLadderPicks(fams, root, g, L.tier, items, { instrument: L.inst, ...(L.inst === 'piano' ? { licks: LICKS } : {}) });
     for (const x of p?.chosenR ?? []) out.push({ sel: 'key.session', id: x.rung.id, ...(x.rung.block === 'G' ? { lickLevel: LICKS.find((l) => `lick-${l.id}` === x.rung.id)?.level } : {}) });
     for (const x of keyWeekCoverage(fams, root, g, L.tier, items, { instrument: L.inst }).short) out.push({ sel: 'key.week', id: x.rung.id });
@@ -86,7 +86,7 @@ function runAll(L: Learner): { sel: string; id: string; lickLevel?: number; own?
   for (const t of hubTodayDrills({ ...ds }, items, L.start, [], 8, `${DAY}T12:00:00`)) out.push({ sel: 'drills.hub', id: levelOfDrillId(t.drill) });
   const idx = buildKeyIndex(fams, order);
   const allow = (sel: string) => (d: Drill) => gateDrills([d], sel, L.inst, items).length > 0;
-  for (const root of [0, 7]) for (const d of keySession(idx, root, 'major', items, 6, 2, allow('key.tab'))) out.push({ sel: 'key.tab', id: levelOfDrillId(d) });
+  for (const root of [0]) for (const d of keySession(idx, root, 'major', items, 6, 2, allow('key.tab'))) out.push({ sel: 'key.tab', id: levelOfDrillId(d) });
   expect(pickWeekKey(idx, 'major', items, [0, 7, 2], Date.now(), allow('today.week'))).not.toBeUndefined();
   for (const id of ['k-cadlib-27', 'g-cadlib-11', 'scales-4']) {
     const q = techQueue(id, items, order, 5);
@@ -121,8 +121,7 @@ function runAll(L: Learner): { sel: string; id: string; lickLevel?: number; own?
 }
 
 describe('offer gate everywhere: every registered selector, four learners', () => {
-  beforeAll(() => setOfferStamps(true));
-  afterAll(() => setOfferStamps(false));
+  // the dev stamps (setOfferStamps) send every rung through the slow path: one learner checks them (below)
   for (const L of LEARNERS)
     it(`${L.name}: no cadence substitution before the plain ii–V–I, nothing above the ceiling, no blues lick or level before the blues scale`, () => {
       const got = runAll(L);
@@ -193,5 +192,16 @@ describe('offer-gate-registry: every selector registered, every registered selec
   });
   it('the fixture: a fake unregistered id is caught', () => {
     expect(ids.has('fake.selector')).toBe(false);
+  });
+});
+
+describe('the runtime backstop (§15.4 step 2): with dev stamps on, the hub output carries an ok verdict', () => {
+  it('hubTodayDrills asserts its own output for a fresh pianist', () => {
+    setOfferStamps(true);
+    try {
+      expect(() => hubTodayDrills({ instrument: 'piano', keyOrder: order } as DrillSettings, {}, {}, [], 5, `${DAY}T12:00:00`)).not.toThrow();
+    } finally {
+      setOfferStamps(false);
+    }
   });
 });

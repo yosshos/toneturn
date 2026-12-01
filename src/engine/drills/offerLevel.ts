@@ -229,6 +229,28 @@ export function improvOffered(levelId: string, inst: HubInst, items: Record<stri
   return canOffer({ kind: 'improv', levelId }, hubLearner(inst, items).learner, { selector, mode: 'plan', course: courseOf(inst), day: '' }).ok;
 }
 
+/**
+ * `start.taste` / `start.real` (§15.2 E3, Q-OG-6 accepted 2026-12-01): is any catalogue pick of a card beyond — a drill
+ * level whose every spec is held by an unmet real musical edge (rows 1–3 or an owner-named edge), the card's earlier
+ * picks counted as met (it is a ramp)? Then the card is shown under the E3 waiver with "A taste of what's ahead".
+ * Non-catalogue picks (melody, synthetic `real:` levels) are never beyond; no tier ceiling applies to drill levels
+ * before OG-2b.
+ */
+export function tasteBeyond(picks: readonly { level: string }[], inst: HubInst, items: Record<string, ItemState>): boolean {
+  const { fams, learner } = hubLearner(inst, items);
+  const ctx: OfferCtx = { selector: 'start.taste', mode: 'plan', course: courseOf(inst), day: '' };
+  const earlier = new Set<string>();
+  for (const p of picks) {
+    const home = levelHome(fams, p.level);
+    if (home) {
+      const blocked = home.level.specs.every((_, k) => specVerdict(home.fam.id, home.level, k, learner, ctx).unmet.some((e) => isRows13(e) && !e.from.some((f) => earlier.has(f.node))));
+      if (blocked) return true;
+    }
+    earlier.add(`tech:${p.level}`);
+  }
+  return false;
+}
+
 /** The instrument of a family id (the catalogue prefixes). */
 export const instOfFamily = (fam: string): HubInst => (fam.startsWith('g-') ? 'guitar' : fam.startsWith('b-') ? 'bass' : fam.startsWith('d-') ? 'drums' : 'piano');
 
