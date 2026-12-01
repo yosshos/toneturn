@@ -6,6 +6,7 @@
 import { axisOf } from './axes';
 import { courseOf, type CourseId } from './courses';
 import { LEVEL_WORDS, levelLabel } from './levelLabel';
+import { activeLocale } from '../i18n/translate';
 import type { BadgeDef, BadgeFamily, EarnedBadge, FactArgs, Lang, Remains, RemainsUnit } from './badgeTypes';
 
 /** §5.3: the shelf order of the family cards. */
@@ -51,6 +52,15 @@ export function dateText(iso: string, lang: Lang, now = new Date()): string {
   const day = /^\d{4}-\d{2}-\d{2}$/.test(iso) ? iso : localDayOf(iso);
   const [y, m, d] = day.split('-').map(Number);
   if (!y || !m || !d) return '';
+  // a translated locale (the screen runs on English underneath): the locale's own short date
+  const loc = activeLocale();
+  if (loc) {
+    try {
+      return new Date(Date.UTC(y, m - 1, d, 12)).toLocaleDateString(loc, { day: 'numeric', month: 'short', ...(y === now.getFullYear() ? {} : { year: 'numeric' }), timeZone: 'UTC' });
+    } catch {
+      /* an engine without the locale: the English form below */
+    }
+  }
   const mon = MONTHS[lang][m - 1];
   return y === now.getFullYear() ? `${d} ${mon}` : `${d} ${mon} ${y}`;
 }
@@ -58,6 +68,14 @@ export function dateText(iso: string, lang: Lang, now = new Date()): string {
 export function monthText(month: string, lang: Lang): string {
   const [y, m] = month.split('-').map(Number);
   if (!y || !m) return month;
+  const loc = activeLocale();
+  if (loc) {
+    try {
+      return new Date(Date.UTC(y, m - 1, 15)).toLocaleDateString(loc, { month: 'short', year: 'numeric', timeZone: 'UTC' });
+    } catch {
+      /* fall through */
+    }
+  }
   return `${MONTHS[lang][m - 1]} ${y}`;
 }
 function localDayOf(iso: string): string {
