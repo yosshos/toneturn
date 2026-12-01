@@ -265,6 +265,7 @@ const TOPIC_CONTRAST: Record<string, { en: string; he: string }> = {
   'odd-chord': { en: 'Listen to each chord alone and give it a word, bright or dark (or tense): the odd one gets the other word.', he: 'הקשיבו לכל אקורד לבד ותנו לו מילה, בהיר או כהה (או מתוח): השונה מקבל את המילה האחרת.' },
   'call-answer': { en: 'Sing the call’s last note: it is not home. Then ask of each answer: does it land home, sit on the chord, or keep the call’s rhythm?', he: 'שירו את הצליל האחרון של השאלה: הוא לא הבית. ואז שאלו על כל תשובה: האם היא נוחתת בבית, יושבת על האקורד, או שומרת על הקצב של השאלה?' },
   'harmonic-rhythm': { en: 'Count the beats aloud and tap when the bass moves: the taps are the chord changes.', he: 'ספרו את הפעמות בקול והקישו כשהבס זז: ההקשות הן חילופי האקורדים.' },
+  'harmonic-sequence': { en: 'Sing the bass under your breath: a leap down a 5th, a fall by 3rds, or the same two-chord pattern a step lower or higher each time.', he: 'שירו את הבס בשקט: קפיצה של קווינטה למטה, ירידה בטרצות, או אותו דגם של שני אקורדים צעד נמוך או גבוה יותר בכל פעם.' },
   // STAGE C (AUDIT-6): the advanced ear gaps.
   'three-voice': { en: 'Sing the bass under your breath while it plays: root position moves by 4ths and 5ths, an inversion steps.', he: 'שירו את הבס בשקט בזמן שהוא מתנגן: מצב יסודי זז בקוורטות ובקווינטות, היפוך זז בצעדים.' },
   'one-hearing': { en: 'Hold the whole phrase in your ear before writing: the first note, the shape, then the last note.', he: 'החזיקו את כל המשפט באוזן לפני הכתיבה: הצליל הראשון, הצורה, ואז הצליל האחרון.' },
