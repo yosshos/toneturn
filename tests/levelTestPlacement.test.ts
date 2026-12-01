@@ -253,7 +253,7 @@ describe('§5.2 start outcomes', () => {
   it('compaction never changes the fold; merge is order-free', () => {
     const ops: StoredOp[] = [[9, 0, '000005'], [4, 1, '000006'], [6, 0, '000007'], [5, 0, '000008'], [8, 0, '000009'], [7, 0, '00000a']];
     const raw: StartsRow = { f: { base: 3, ops } };
-    const fold = (r: StartsRow) => startsOf({ 'ax:piano:starts:4:0': { kind: 'starts', fams: r } } as Record<string, AxisRow>).f;
+    const fold = (r: StartsRow) => (startsOf({ 'ax:piano:starts:4:0': { kind: 'starts', fams: r } } as Record<string, AxisRow>) as Record<string, number>).f;
     const compact: StartsRow = { f: { base: 3, ops: compactOps(ops) } };
     expect(fold(compact)).toBe(fold(raw));
     expect(compact.f!.ops.length).toBeLessThan(ops.length);
