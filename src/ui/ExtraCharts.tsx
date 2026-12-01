@@ -148,8 +148,8 @@ export function ProjectionCard({ p, lang, gained: gainedProp }: { p: Projection;
   const pace = p.pace;
   const paceLine = pace
     ? he
-      ? `נמדד: ${Math.round(pace.perDay)} דקות ביום, מהן ${Math.round(pace.techPerDay)} טכניקה (${pace.days} הימים האחרונים)`
-      : `Measured: ${Math.round(pace.perDay)} min a day, ${Math.round(pace.techPerDay)} of them technique (the last ${pace.days} days)`
+      ? `נמדד: ${Math.round(pace.perDay)} דקות ביום, מהן ${Math.round(pace.techPerDay)} בתרגילים (${pace.days} הימים האחרונים)`
+      : `Measured: ${Math.round(pace.perDay)} min a day, ${Math.round(pace.techPerDay)} of them drills (the last ${pace.days} days)`
     : he
       ? 'עוד אין דקות מדודות.'
       : 'No measured minutes yet.';
@@ -180,7 +180,7 @@ export function ProjectionCard({ p, lang, gained: gainedProp }: { p: Projection;
             {he ? `+${gained} תרגילים חדשים נפתחו` : `+${gained} new exercises opened`}
           </p>
         )}
-        {p.all.days === null && <p className="pt-sub">{he ? 'התחזית מופיעה אחרי שלושה ימי טכניקה לפחות.' : 'The projection appears after at least three days with technique.'}</p>}
+        {p.all.days === null && <p className="pt-sub">{he ? 'התחזית מופיעה אחרי שלושה ימי תרגילים לפחות.' : 'The projection appears after at least three days with drills.'}</p>}
       </div>
       {groups.length > 1 && (
         <div className="chips" role="radiogroup" aria-label={he ? 'מז׳ור או מינור' : 'Major or minor'}>

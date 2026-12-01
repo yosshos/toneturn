@@ -42,7 +42,7 @@ const TX = {
   en: {
     phrase: 'Phrase (play it)', phraseOpen: 'Play and assign a phrase', auto: 'Graded automatically', autoHint: 'Each key a student passes is graded by the strictness; tap a mark to override.', override: 'Override',
     dKey: 'Key', anyKey: 'Any key', dMin: 'Session, min (optional)',
-    kind: 'What', lesson: 'Path lesson', topic: 'Topic level', drill: 'Technique level', chart: 'Chord chart', piece: 'Piece',
+    kind: 'What', lesson: 'Path lesson', topic: 'Topic level', drill: 'Drill level', chart: 'Chord chart', piece: 'Piece',
     level: 'Level', strict: 'Strictness', lenient: 'Lenient', moderate: 'Moderate', strictS: 'Strict', bpm: 'Target ♩', note: 'Note to the class',
     due: 'Due', assign: 'Assign', voicing: 'Voicing', rhythm: 'Rhythm', mode: 'Mode', comp: 'Comp', improv: 'Improvise', rules: 'Improvise under rules', challenge: 'Challenge', over: 'Over', pieceText: 'What to practice (piece, bars, tempo…)',
     inbox: 'To grade', inboxEmpty: 'Nothing new to grade.', score: 'score', min: 'min', commentPh: 'A short comment…', great: 'Great', good: 'Good', again: 'Again', send: 'Send',
@@ -53,7 +53,7 @@ const TX = {
   he: {
     phrase: 'משפט (לנגן)', phraseOpen: 'לנגן ולהטיל משפט', auto: 'נבדק אוטומטית', autoHint: 'כל סולם שתלמיד עובר נבדק לפי הקפדנות; נגיעה בסימן משנה את הציון.', override: 'לשנות',
     dKey: 'סולם', anyKey: 'כל סולם', dMin: 'סשן, דקות (לא חובה)',
-    kind: 'מה', lesson: 'שיעור במסלול', topic: 'רמה בנושא', drill: 'רמה בטכניקה', chart: 'מהלך אקורדים', piece: 'יצירה',
+    kind: 'מה', lesson: 'שיעור במסלול', topic: 'רמה בנושא', drill: 'רמה בתרגילים', chart: 'מהלך אקורדים', piece: 'יצירה',
     level: 'רמה', strict: 'קפדנות', lenient: 'מקלה', moderate: 'בינונית', strictS: 'קפדנית', bpm: 'טמפו יעד ♩', note: 'הערה לכיתה',
     due: 'עד', assign: 'להטיל', voicing: 'קולות', rhythm: 'קצב', mode: 'מצב', comp: 'ליווי', improv: 'אלתור', rules: 'אלתור עם כללים', challenge: 'אתגר', over: 'על', pieceText: 'מה לתרגל (יצירה, תיבות, טמפו…)',
     inbox: 'לבדיקה', inboxEmpty: 'אין הגשות חדשות.', score: 'ציון', min: 'דק׳', commentPh: 'הערה קצרה…', great: 'מצוין', good: 'טוב', again: 'שוב', send: 'לשלוח',

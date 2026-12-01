@@ -11,6 +11,7 @@ import { useCourse } from './courseContext';
 import { ExamPrepSwitch } from './CourseSwitcher';
 import { COURSE_GAMES, COURSE_ROWS, courseGames, courseRows } from './courseRows';
 import { lastPlace, lastPlaceTitle } from './continuePlace';
+import { DRILLS_BLURB } from './drillAreas';
 import '../practice3.css';
 export { COURSE_GAMES, COURSE_ROWS, courseRows };
 import type { CourseId } from '../engine/courses';
@@ -363,8 +364,8 @@ export function DomainTiles({
                     <span className="dt-dot" aria-hidden="true" />
                   )}
                 </span>
-                <b>{lang === 'he' ? 'טכניקה' : 'Technique'}</b>
-                <small>{lang === 'he' ? 'תרגילים טכניים' : 'Technique drills'}</small>
+                <b>{lang === 'he' ? 'תרגילים' : 'Drills'}</b>
+                <small>{lang === 'he' ? 'הכלי שלכם, במדידה' : 'Your instrument, measured'}</small>
                 <span className="dt-bar" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} aria-label={rankHint(rp, lang)}>
                   <span style={{ width: started ? `${Math.max(4, pct)}%` : '0%' }} />
                 </span>
@@ -628,7 +629,7 @@ export const GAMES2: { id: 'drills' | 'highway' | 'flight' | 'melodypuzzle' | 'n
   { id: 'flight', hue: 'var(--hue-voice)', cat: 'voice', en: ['Voice Flight', 'Sing or play to fly through the gates.'], he: ['טיסת קול', 'שירו או נגנו כדי לעוף בין השערים.'] },
   { id: 'melodypuzzle', hue: 'var(--hue-memory)', cat: 'memory', en: ['Melody Puzzle', 'Put the notes of what you heard in order.'], he: ['פאזל מנגינה', 'סדרו את התווים של מה ששמעתם.'] },
   { id: 'nametune', hue: 'var(--hue-pitch)', cat: 'memory', en: ['Name That Tune', 'Hear the opening, pick the song — fast.'], he: ['זהו את השיר', 'שומעים את הפתיחה, בוחרים את השיר — מהר.'] },
-  { id: 'drills', hue: 'var(--hue-instrument)', cat: 'instrument', en: ['Technique', 'Scales, Hanon, Barry Harris, voicings — with a tempo ladder and a MIDI analysis.'], he: ['טכניקה', 'סולמות, האנון, בארי האריס, וויסינגים — עם סולם טמפו וניתוח MIDI.'] },
+  { id: 'drills', hue: 'var(--hue-instrument)', cat: 'instrument', en: ['Drills', 'Scales, Hanon, Barry Harris, voicings — with a tempo ladder and a MIDI analysis.'], he: ['תרגילים', 'סולמות, האנון, בארי האריס, וויסינגים — עם סולם טמפו וניתוח MIDI.'] },
   { id: 'tuneup', hue: 'var(--hue-instrument)', cat: 'instrument', en: ['Tune-up', 'Turn the peg until the beats disappear.'], he: ['כיוון', 'סובבו את המפתח עד שהפעימות נעלמות.'] },
   { id: 'pitchmemory', hue: 'var(--hue-creative)', cat: 'ear', en: ['Pitch Memory', 'Once a day: your note, from memory.'], he: ['זיכרון צליל', 'פעם ביום: הצליל שלכם, מהזיכרון.'] },
   // 0.70: advanced games for jazz and complex music (open at mp).
@@ -741,7 +742,7 @@ const HubIcon = ({ k, size = 22 }: { k: string; size?: number }) =>
   );
 const HUB_TX = {
   songs: { en: ['Songs', 'Play and sing real songs'], he: ['שירים', 'לנגן ולשיר שירים אמיתיים'] },
-  drills: { en: ['Technique', 'Your instrument and your voice'], he: ['טכניקה', 'הכלי שלכם והקול שלכם'] },
+  drills: { en: ['Drills', 'Your instrument and your voice'], he: ['תרגילים', 'הכלי שלכם והקול שלכם'] },
   lessons: { en: ['Lessons', 'Short theory lessons by topic'], he: ['שיעורים', 'שיעורי תיאוריה קצרים לפי נושא'] },
   tools: { en: 'Tools', he: 'כלים' },
   tuner: { en: 'Tuner', he: 'טיונר' },
@@ -788,12 +789,12 @@ const BASS_BLURB: Record<string, { en: string; he: string }> = {
   tuneup: { en: 'Tune the four bass strings by ear.', he: 'מכוונים את ארבעת מיתרי הבס בשמיעה.' },
 };
 const BASS_TX: Record<string, { en: [string, string]; he: [string, string] }> = {
-  drills: { en: ['Technique', 'Plucking, groove, walking, reading'], he: ['טכניקה', 'פריטה, גרוב, בס מהלך וקריאה'] },
+  drills: { en: ['Drills', DRILLS_BLURB.bass.en], he: ['תרגילים', DRILLS_BLURB.bass.he] },
   songs: { en: ['Songs', 'Real tunes on the bass'], he: ['שירים', 'מנגינות אמיתיות על הבס'] },
 };
 /** The keys course's own words on its rows (PIANO_AUDIT I7: "your instrument" and "play and sing" were generic). */
 const KEYS_TX: Record<string, { en: [string, string]; he: [string, string] }> = {
-  drills: { en: ['Technique', 'Scales, chords, the ear — measured on the keys'], he: ['טכניקה', 'סולמות, אקורדים ושמיעה — במדידה על הקלידים'] },
+  drills: { en: ['Drills', DRILLS_BLURB.keys.en], he: ['תרגילים', DRILLS_BLURB.keys.he] },
   songs: { en: ['Songs', 'Real tunes on the keys, by their chords'], he: ['שירים', 'מנגינות אמיתיות על הקלידים, לפי האקורדים'] },
 };
 /** The instrument tile's symbol per course. */
@@ -807,20 +808,20 @@ const CAT_GLYPH: Record<GameCat, GlyphKind> = { ear: 'intervals', rhythm: 'rhyth
 /** The games list opens on the course's own category. */
 export const COURSE_GAME_CAT: Record<CourseId, GameCat> = { ear: 'ear', voice: 'voice', keys: 'instrument', guitar: 'instrument', bass: 'instrument', drums: 'instrument' };
 const VOICE_TX: Record<string, { en: [string, string]; he: [string, string] }> = {
-  drills: { en: ['Vocal technique', 'Range, breath, long tones, agility'], he: ['טכניקה קולית', 'מנעד, נשימה, צליל ארוך, גמישות'] },
+  drills: { en: ['Voice drills', DRILLS_BLURB.voice.en], he: ['תרגילי קול', DRILLS_BLURB.voice.he] },
   licks: { en: ['Licks', 'Sung lines in 12 keys'], he: ['ליקים', 'קווים מושרים ב־12 סולמות'] },
   improv: { en: ['Improvise', 'Scat over a progression'], he: ['אלתור', 'סקאט על מהלך'] },
   songs: { en: ['Sing along', 'Real songs in your key, with a guide voice'], he: ['שירה עם שירים', 'שירים אמיתיים בטונליות שלך, עם קול מוביל'] },
 };
 /** The drums course's own words on its rows (DRUMS_AUDIT I10). */
 const DRUMS_TX: Record<string, { en: [string, string]; he: [string, string] }> = {
-  drills: { en: ['Technique', 'Rudiments, grooves, fills'], he: ['טכניקה', 'רודימנטים, גרובים, מעברים'] },
+  drills: { en: ['Drills', DRILLS_BLURB.drums.en], he: ['תרגילים', DRILLS_BLURB.drums.he] },
   repertoire: { en: ['Repertoire', 'Grooves and songs'], he: ['רפרטואר', 'גרובים ושירים'] },
   improv: { en: ['Improvise', 'Fills, solos, trading fours'], he: ['אלתור', 'מעברים, סולו, חילופי ארבע'] },
   games: { en: ['Games', 'Rhythm games and the kit Highway'], he: ['משחקים', 'משחקי קצב והייווי למערכת'] },
 };
-/** Technique in an instrument course: the instrument only ("and your voice" is the voice course's). */
-const INSTR_DRILLS_TX: { en: [string, string]; he: [string, string] } = { en: ['Technique', 'Your instrument, level by level — measured'], he: ['טכניקה', 'הכלי שלכם, שלב אחר שלב — במדידה'] };
+/** Drills in an instrument course without its own row words (the guitar): the instrument only ("and your voice" is the voice course's). */
+const INSTR_DRILLS_TX: { en: [string, string]; he: [string, string] } = { en: ['Drills', DRILLS_BLURB.guitar.en], he: ['תרגילים', DRILLS_BLURB.guitar.he] };
 const ROW_TX: Record<string, { en: [string, string]; he: [string, string] }> = {
   repertoire: { en: ['Repertoire', 'Every piece: tunes, standards, my charts, scores and recordings'], he: ['רפרטואר', 'כל היצירות: מנגינות, סטנדרטים, המהלכים, התווים וההקלטות שלי'] },
   // SPEC-JAZZ-FOLD: the old Jazz course's repertoire, an Ear collection while the jazz pack is open.
@@ -828,7 +829,7 @@ const ROW_TX: Record<string, { en: [string, string]; he: [string, string] }> = {
   songs: { en: ['Songs', 'Play and sing real songs — by the chords you know'], he: ['שירים', 'לנגן ולשיר שירים אמיתיים — לפי האקורדים שאתם מכירים'] },
   pieces: { en: ['My pieces', 'Bring a score; the coach takes you to tempo'], he: ['היצירות שלי', 'מעלים תווים; המאמן מביא אתכם לטמפו'] },
   charts: { en: ['Charts & lead sheets', 'Backing tracks, standards, import a lead sheet'], he: ['מהלכים ודפי אקורדים', 'ליווי, סטנדרטים, ייבוא דף אקורדים'] },
-  drills: { en: ['Technique', 'Your instrument and your voice, level by level'], he: ['טכניקה', 'הכלי שלכם והקול שלכם, שלב אחר שלב'] },
+  drills: { en: ['Drills', 'Your instrument and your voice, level by level'], he: ['תרגילים', 'הכלי שלכם והקול שלכם, שלב אחר שלב'] },
   improv: { en: ['Improvise', 'Rules, phrasing, trading fours — over any chart'], he: ['אלתור', 'כללים, פרייזינג, חילופי ארבע — על כל מהלך'] },
   licks: { en: ['Licks', 'The library, mine, challenges, transcribe — 12 keys'], he: ['ליקים', 'הספרייה, שלי, אתגרים, תמלול — ב־12 סולמות'] },
   transcribe: { en: ['Transcribe', 'Hear it, play it back, write it, 12 keys'], he: ['תמלול', 'לשמוע, לנגן בחזרה, לכתוב, 12 סולמות'] },

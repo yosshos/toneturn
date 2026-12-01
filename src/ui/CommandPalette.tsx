@@ -19,7 +19,7 @@ const NAV: { id: NavId; en: string; he: string }[] = [
   { id: 'home', en: 'Today', he: 'היום' },
   { id: 'arcade', en: 'Practice', he: 'תרגול' },
   { id: 'path', en: 'Path', he: 'מסלול' },
-  { id: 'drills', en: 'Technique', he: 'טכניקה' },
+  { id: 'drills', en: 'Drills', he: 'תרגילים' },
   { id: 'licks', en: 'Licks · transcribe', he: 'ליקים · תמלול' },
   { id: 'repertoire', en: 'Repertoire · charts, lead sheets, my pieces, my song', he: 'רפרטואר · מהלכים, דפי אקורדים, היצירות שלי, השיר שלי' },
   { id: 'improv', en: 'Improvise', he: 'אלתור' },

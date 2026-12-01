@@ -146,7 +146,7 @@ export const CONTEXTS: { id: LickContext; name: T2; short: T2 }[] = [
   { id: 'barry', name: { en: 'Barry Harris lines', he: 'קווים של בארי האריס' }, short: { en: 'Barry', he: 'בארי' } },
   { id: 'enclosure', name: { en: 'Bebop enclosures', he: 'כיתורי ביבופ' }, short: { en: 'enclose', he: 'כיתור' } },
   { id: 'guide', name: { en: 'Guide-tone lines', he: 'קווי צלילים מנחים' }, short: { en: 'guide', he: 'מנחים' } },
-  { id: 'lines', name: { en: 'Lines from Technique', he: 'קווים מהטכניקה' }, short: { en: 'lines', he: 'קווים' } },
+  { id: 'lines', name: { en: 'Lines from the drills', he: 'קווים מהתרגילים' }, short: { en: 'lines', he: 'קווים' } },
   // the style devices (blues, gospel, New Orleans, bossa): each tagged with its style, the style chips filter them
   { id: 'style', name: { en: 'Style devices', he: 'מילים של סגנון' }, short: { en: 'styles', he: 'סגנונות' } },
 ];

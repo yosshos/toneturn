@@ -388,7 +388,7 @@ function actionLabel(a: PieceAction, course: CourseId, ref: LibEntry['ref']): Bi
     case 'recording':
       return course === 'ear' ? { en: 'Transcribe a phrase', he: 'לתמלל משפט' } : { en: 'Play along with my recording', he: 'לנגן עם ההקלטה שלי' };
     case 'technique':
-      return { en: 'Practise it in the technique hub', he: 'לתרגל במרכז הטכניקה' };
+      return { en: 'Practise it in Drills', he: 'לתרגל בתרגילים' };
     case 'melody':
       return a.mode === 'ear' ? { en: 'Learn the melody by ear', he: 'ללמוד את המנגינה בשמיעה' } : { en: 'Learn the melody from the page', he: 'ללמוד את המנגינה מהתווים' };
     case 'comp':

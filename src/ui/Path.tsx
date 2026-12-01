@@ -570,7 +570,7 @@ export function PathView2({
         <div className="path-techtest" data-tech-test="1">
           <span>
             <b>{lang === 'he' ? 'כבר מנגנים?' : 'Already playing?'}</b>
-            <small>{lang === 'he' ? 'בדיקת נגינה קצרה (כ־3 דקות) קובעת מאיזה שלב מתחילים בכל משפחת טכניקה.' : 'A short playing test (about 3 minutes) sets your starting level in each technique family.'}</small>
+            <small>{lang === 'he' ? 'בדיקת נגינה קצרה (כ־3 דקות) קובעת מאיזה שלב מתחילים בכל משפחת תרגילים.' : 'A short playing test (about 3 minutes) sets your starting level in each drill family.'}</small>
           </span>
           <button className="btn primary small" onClick={onTechTest}>
             {lang === 'he' ? 'לבדיקה' : 'Take the test'}

@@ -257,7 +257,7 @@ export function KeyGrid({ matrix, today, onToday, idx, items, lang, ds, group, o
       <p className="field-hint">{he ? 'הנקודות בכל כרטיס: סולמות, ארפג׳יו, קדנצות, תבניות, שליטה ודינמיקה.' : 'The dots on each card: scales, arpeggios, cadences, patterns, control and dynamics.'}</p>
       {general && (
         <section className="drill-topic" data-key-general="1">
-          <h2>{he ? 'טכניקה כללית' : 'General technique'}</h2>
+          <h2>{he ? 'תרגילים נוספים' : 'Other drills'}</h2>
           {general}
         </section>
       )}

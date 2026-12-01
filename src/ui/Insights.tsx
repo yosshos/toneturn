@@ -33,7 +33,7 @@ import { EmptyState } from './EmptyState';
 const TX = {
   en: {
     title: 'Insights', ear: 'Ear Index', earHint: 'One number for your ear — built from the hardest items you beat, never from time spent.', provisional: 'still settling',
-    tech: 'Technique', hands: 'Hand map', handsHint: 'Each finger’s loudness against the hand’s average', keys: 'Key map', keysHint: 'Misses by key (darker = weaker)',
+    tech: 'Drills', hands: 'Hand map', handsHint: 'Each finger’s loudness against the hand’s average', keys: 'Key map', keysHint: 'Misses by key (darker = weaker)',
     groove: 'Groove fingerprint', grooveHint: 'Where your notes land against the beat (− early, + late), and how wide they spread',
     conf: 'Confusion map', confHint: 'The pairs you mix up most', boss: 'Practice this pair', trouble: 'Trouble bars', practise: 'Practice', none: 'Not enough data yet — keep practicing and this fills in.',
     profile: 'Your player profile', profileHint: 'From everything measured so far — a pattern shows only after it repeats.', strengths: 'Strengths', patterns: 'Recurring patterns', gone: 'Gone since you practiced', isNew: 'new', weeksN: '{n} weeks running', building: 'Your profile builds as you practice: a few measured sessions and the first patterns appear.', clear: 'No recurring pattern right now.',
@@ -41,7 +41,7 @@ const TX = {
   },
   he: {
     title: 'תובנות', ear: 'מדד האוזן', earHint: 'מספר אחד לאוזן שלכם — נבנה מהפריטים הקשים ביותר שעברתם, לא מזמן אימון.', provisional: 'עדיין מתייצב',
-    tech: 'טכניקה', hands: 'מפת ידיים', handsHint: 'עוצמת כל אצבע ביחס לממוצע של היד', keys: 'מפת סולמות', keysHint: 'החטאות לפי סולם (כהה = חלש)',
+    tech: 'תרגילים', hands: 'מפת ידיים', handsHint: 'עוצמת כל אצבע ביחס לממוצע של היד', keys: 'מפת סולמות', keysHint: 'החטאות לפי סולם (כהה = חלש)',
     groove: 'טביעת הגרוב', grooveHint: 'איפה הצלילים שלכם נוחתים ביחס לפעמה (− מוקדם, + מאוחר), וכמה הם מתפזרים',
     conf: 'מפת בלבולים', confHint: 'הזוגות שאתם מבלבלים הכי הרבה', boss: 'לתרגל את הזוג', trouble: 'תיבות בעייתיות', practise: 'לתרגל', none: 'עוד אין מספיק נתונים — המשיכו להתאמן וזה יתמלא.',
     profile: 'פרופיל הנגן שלכם', profileHint: 'מכל מה שנמדד עד עכשיו — דפוס מופיע רק אחרי שהוא חוזר.', strengths: 'חוזקות', patterns: 'דפוסים חוזרים', gone: 'נעלמו מאז שתרגלתם', isNew: 'חדש', weeksN: '{n} שבועות ברצף', building: 'הפרופיל נבנה תוך כדי תרגול: עוד כמה תרגולים מדודים והדפוסים הראשונים יופיעו.', clear: 'אין כרגע דפוס חוזר.',

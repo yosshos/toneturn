@@ -196,6 +196,7 @@ import type { FocusTarget } from '../engine/workout2';
 import { FAMILY_FACETS, type FacetGroup } from '../engine/drills/keyFacet';
 import { sectionMode, taskBriefOf, taskKindOf, type SiblingSpec } from '../engine/drills/taskBrief';
 import { useBriefGate, type BriefProp } from './TaskBrief';
+import { DRILLS_BLURB, drillAreaName, drillAreaOf, drillAreaOrder, drillCourseOf, type DrillInst } from './drillAreas';
 /** Key-neutral families (rhythm, independence, mechanics): General technique under the key cards. */
 const GENERAL_FAMILY = (id: string): boolean => FAMILY_FACETS[id]?.scope === 'neutral';
 
@@ -208,7 +209,7 @@ export const atTargetTempo = (res: { m: TakeMetrics; lad: { state: ItemState } }
 type Lang = 'he' | 'en';
 const T = {
   en: {
-    title: 'Technique', today: 'Today', start: 'Start', families: 'Drills', mine: 'My drills', create: 'Create a drill', settings: 'Drill settings', calib: 'Calibrate', level: 'Level', keys: 'Keys', done: 'done',
+    title: 'Drills', today: 'Today', start: 'Start', families: 'Drills', mine: 'My drills', create: 'Create a drill', settings: 'Drill settings', calib: 'Calibrate', level: 'Level', keys: 'Keys', done: 'done',
     role: { 'warm-up': 'Warm-up', weak: 'Work on', maintenance: 'Keep fresh', variant: 'Variation', new: 'New' } as Record<string, string>,
     noMidi: 'Connect a MIDI keyboard for the full analysis (velocity, hands, legato). The microphone works for pitch and timing.',
     fingering: 'Show fingering', order: 'Key order', emphasis: 'Style', inPath: 'Drills in my path', inWorkout: 'Drills in the daily workout',
@@ -219,10 +220,10 @@ const T = {
     allKeys: 'Run through all keys', keyDone: 'All keys done!', backToLevel: 'Back',
     instrument: 'Instrument', insts: { piano: 'Piano', guitar: 'Guitar', bass: 'Bass', drums: 'Drums' } as Record<string, string>, gStyle: 'Style', gView: 'Show', gViews: { tab: 'Tab', staff: 'Notation', both: 'Both' } as Record<string, string>, picking: 'Show picking (↓ ↑, p i m a) instead of fingers',
     gStyles: { all: 'All', rock: 'Rock', blues: 'Blues', metal: 'Metal', pop: 'Pop', funk: 'Funk', country: 'Country', jazz: 'Jazz', classical: 'Classical', fingerstyle: 'Fingerstyle', flamenco: 'Flamenco', reggae: 'Reggae', latin: 'Latin' } as Record<string, string>,
-    test: 'Find my playing level', testIntro: 'Short takes, one per step: a clean take gets one faster try, a miss simply moves on to the next step. This sets where every drill family starts and at what tempo.', testDone: 'Your technique level is set', skip: 'Skip', bestTempo: 'Clean up to',
+    test: 'Find my playing level', testIntro: 'Short takes, one per step: a clean take gets one faster try, a miss simply moves on to the next step. This sets where every drill family starts and at what tempo.', testDone: 'Your playing level is set', skip: 'Skip', bestTempo: 'Clean up to',
   },
   he: {
-    title: 'טכניקה', today: 'היום', start: 'להתחיל', families: 'תרגילים', mine: 'התרגילים שלי', create: 'ליצור תרגיל', settings: 'הגדרות תרגילים', calib: 'כיול', level: 'רמה', keys: 'סולמות', done: 'הושלם',
+    title: 'תרגילים', today: 'היום', start: 'להתחיל', families: 'תרגילים', mine: 'התרגילים שלי', create: 'ליצור תרגיל', settings: 'הגדרות תרגילים', calib: 'כיול', level: 'רמה', keys: 'סולמות', done: 'הושלם',
     role: { 'warm-up': 'חימום', weak: 'לחזק', maintenance: 'לשמור טרי', variant: 'וריאציה', new: 'חדש' } as Record<string, string>,
     noMidi: 'חברו מקלדת MIDI לניתוח המלא (עוצמה, ידיים, לגאטו). המיקרופון מספיק לגובה ולתזמון.',
     fingering: 'להציג אצבוע', order: 'סדר הסולמות', emphasis: 'סגנון', inPath: 'תרגילים במסלול שלי', inWorkout: 'תרגילים באימון היומי',
@@ -233,7 +234,7 @@ const T = {
     allKeys: 'לעבור בכל הסולמות', keyDone: 'כל הסולמות הושלמו!', backToLevel: 'חזרה',
     instrument: 'כלי', insts: { piano: 'פסנתר', guitar: 'גיטרה', bass: 'בס', drums: 'תופים' } as Record<string, string>, gStyle: 'סגנון', gView: 'תצוגה', gViews: { tab: 'טאבים', staff: 'תווים', both: 'שניהם' } as Record<string, string>, picking: 'להציג פריטה (↓ ↑, p i m a) במקום אצבעות',
     gStyles: { all: 'הכול', rock: 'רוק', blues: 'בלוז', metal: 'מטאל', pop: 'פופ', funk: 'פאנק', country: 'קאנטרי', jazz: 'ג׳אז', classical: 'קלאסי', fingerstyle: 'פינגרסטייל', flamenco: 'פלמנקו', reggae: 'רגאיי', latin: 'לטיני' } as Record<string, string>,
-    test: 'בדיקת רמה בנגינה', testIntro: 'נגינות קצרות, אחת לכל שלב: נגינה נקייה מקבלת עוד ניסיון אחד מהיר יותר, וטעות פשוט עוברת לשלב הבא. כך נקבע מאיפה כל משפחת תרגילים מתחילה ובאיזה טמפו.', testDone: 'רמת הטכניקה שלך נקבעה', skip: 'דילוג', bestTempo: 'נקי עד',
+    test: 'בדיקת רמה בנגינה', testIntro: 'נגינות קצרות, אחת לכל שלב: נגינה נקייה מקבלת עוד ניסיון אחד מהיר יותר, וטעות פשוט עוברת לשלב הבא. כך נקבע מאיפה כל משפחת תרגילים מתחילה ובאיזה טמפו.', testDone: 'רמת הנגינה שלך נקבעה', skip: 'דילוג', bestTempo: 'נקי עד',
   },
 };
 
@@ -437,7 +438,7 @@ export function Drills({ lang, settings, onSettings, items, onTake, onBack, queu
   const inst = ds.instrument ?? 'piano';
   /** Today's technique run (one source for the workout block and the technique screen's button). */
   const todayView = (tt: TodayTech | null, from: View): View | null =>
-    tt && tt.plan.length && today ? { k: 'run', queue: [], i: 0, from, coach: planFamily(tt.plan, { en: "Today's technique", he: 'הטכניקה של היום' }), ladder: true, today: { at: tt.at, minutes: today.left >= 2 ? Math.round(today.left) : today.minutes }, rk: `today:${inst}` } : null;
+    tt && tt.plan.length && today ? { k: 'run', queue: [], i: 0, from, coach: planFamily(tt.plan, { en: "Today's drills", he: 'התרגילים של היום' }), ladder: true, today: { at: tt.at, minutes: today.left >= 2 ? Math.round(today.left) : today.minutes }, rk: `today:${inst}` } : null;
   const [view, setView] = useState<View>(() =>
     startCoach
       ? { k: 'run', queue: [], i: 0, from: { k: 'hub' }, coach: startCoach.fam, ladder: true, block: { minutes: startCoach.minutes, ...(startCoach.walk ? { walk: true } : {}), ...(startCoach.assign ? { assign: true, ...(startCoach.note ? { note: startCoach.note } : {}) } : {}), ...(startCoach.exact ? { exact: true } : {}) }, ...(startCoach.resumeKey ? { rk: startCoach.resumeKey } : {}) }
@@ -929,78 +930,15 @@ function keyPageTitle(root: number, g: FacetGroup, lang: Lang): string {
 }
 
 
-/** Technique topics (owner 2026-11-08): the drills split and filtered like the games list. */
-type DrillTopic = 'all' | 'scales' | 'chords' | 'hands' | 'time' | 'grooves' | 'styles' | 'reading' | 'ear' | 'upright' | 'songs' | 'mine';
-const TOPIC_OF: Record<string, Exclude<DrillTopic, 'all' | 'songs' | 'mine'>> = {
-  scales: 'scales', arpeggios: 'scales', 'g-scales': 'scales', 'g-arps': 'scales', 'g-reading': 'scales', 'g-bass': 'scales',
-  cadences: 'chords', voicings: 'chords', accomp: 'chords', 'g-chords': 'chords', 'g-rhythm': 'chords',
-  // AUDIT-SCALES: hand independence; the harmonization ladder with the scales.
-  'k-indep': 'hands', 'k-sharm': 'scales', 'g-harm': 'scales',
-  // SPEC-KEY-SESSION: the approach licks with the scales; the key's extra exercises with the hands.
-  'k-keylick': 'scales', 'k-keyx': 'hands',
-  // SPEC-PRACTICE-KEYS §6: the modes on a root, melodic / harmonic minor modes, symmetric scales.
-  'k-modes': 'scales', 'k-mmhm': 'scales',
-  fingers: 'hands', control: 'hands', advanced: 'hands', 'g-fretting': 'hands', 'g-picking': 'hands', 'g-legato': 'hands', 'g-fingerstyle': 'hands',
-  harris: 'styles', jazz: 'styles', 'k-sixdim': 'styles', 'k-dimcol': 'styles', 'k-bebop': 'styles', 'k-reharm': 'styles', 'k-theory': 'styles', 'k-vocab': 'styles', 'k-solo': 'styles', 'k-ctx': 'styles', 'k-harrisline': 'styles', 'k-hlfast': 'styles', 'g-harrisline': 'styles', 'b-harrisline': 'styles', 'b-hlfast': 'styles', 'k-ctone': 'chords', 'k-mediant': 'chords', 'k-organ': 'styles', 'k-tpair': 'styles', 'g-tpair': 'styles', 'b-tpair': 'styles', 'g-ctone': 'chords', 'g-color': 'chords', 'b-counter': 'chords', 'g-lead': 'styles', 'g-flamenco': 'styles', 'g-jazz': 'styles', 'g-impro': 'styles',
-  // Bass course (unlisted b-* families fall under hands: pluck, fret, length, legato, pick, slap). B17 (0.64): time and
-  // pocket are their own topic, reading has one, the bass ear one, and the upright track is grouped on its own.
-  'b-scale': 'scales', 'b-read': 'reading', 'b-posread': 'reading', 'b-impro': 'styles', 'b-swing': 'time', 'b-odd': 'time', 'b-poly': 'time', 'b-prog': 'styles', 'b-barry': 'styles', 'b-bebop': 'styles', 'b-jform': 'styles', 'b-latin': 'styles', 'b-std': 'chords', 'b-chord': 'chords', 'b-walk': 'chords', 'b-time': 'time', 'b-pocket': 'time', 'b-ghost': 'styles', 'b-styles': 'styles', 'b-ear': 'ear',
-  // Drums (0.65): strokes, rudiments and paradiddles are hand technique; grooves and fills their own topic.
-  'd-strokes': 'hands', 'd-rolls': 'hands', 'd-diddles': 'hands', 'd-time': 'time', 'd-rock': 'grooves', 'd-fills': 'grooves', 'd-read': 'reading',
-  // Drums v2 families (DRUMS_AUDIT N1): styles (funk, shuffle, Middle-Eastern), coordination with the grooves.
-  'd-funk': 'styles', 'd-shuffle': 'styles', 'd-mideast': 'styles', 'd-indep': 'grooves', 'd-feet': 'grooves',
-  // Drums content (0.66): the drummer's ear has its own topic; jazz and Latin are styles.
-  'd-ear': 'ear', 'd-jazz': 'styles', 'd-latin': 'styles',
-  // DRUMS_NICHE_PLAN P1: songs with the grooves and fills, prog with the styles, counting with time, notation and song
-  // form with reading.
-  'd-song': 'grooves', 'd-prog': 'styles', 'd-count': 'time', 'd-notation': 'reading', 'd-form': 'reading',
-  // PIANO_AUDIT §3: the pianist's ear has its own topic; piano sight-reading sits under reading.
-  'k-ear': 'ear',
-  // Phrases by ear: the ear topic on every instrument.
-  'k-phrase': 'ear', 'g-phrase': 'ear', 'b-phrase': 'ear',
-  // AUDIT-CONTENT-THEORY §ז.2: the first steps at the piano are hand technique.
-  'k-first': 'hands',
-  // AUDIT-6 Stage B: graded sight-reading under reading; the guitar, bass and drum first steps with the hands; riffs as styles.
-  'k-read': 'reading', 'g-first': 'hands', 'b-first': 'hands', 'd-first': 'hands', 'g-riff': 'styles', 'g-jblues': 'styles',
-  // GUITAR_DEEPENING: the guitarist's ear has the ear topic; Barry Harris and prog / fusion are styles.
-  'g-ear': 'ear', 'g-harris': 'styles', 'g-theory': 'styles', 'g-bebop': 'styles', 'g-solo': 'styles', 'g-ctx': 'styles', 'b-solo': 'styles', 'b-ctx': 'styles', 'g-prog': 'styles',
-  'k-vl': 'chords', 'g-vl': 'chords',
-  // AUDIT-GAPS-2: key changes and turnarounds (harmony you play).
-  'k-keys': 'chords', 'g-keys': 'chords', 'b-keys': 'chords',
-  'k-cadlib': 'chords', 'g-cadlib': 'chords', 'b-cadlib': 'chords',
-  // AUDIT-DEPTH-3: heads — harmonising and chord-melody are harmony you play; comping a head is a style.
-  'k-harm': 'chords', 'g-cmel': 'chords', 'k-tune': 'styles', 'g-tune': 'styles', 'b-tune': 'styles',
-  // Solo jazz piano (Siskind): the left hand and the comping vocabulary with chords, textures and improv habits as styles.
-  'k-lh': 'chords', 'k-comp': 'chords', 'k-tex': 'styles', 'k-impro': 'styles',
-  'b-up-pos': 'upright', 'b-up-arco': 'upright', 'b-up-scales': 'upright', 'b-up-pizz': 'upright', 'b-up-walk': 'upright', 'b-up-read': 'upright',
-  // AUDIT-7: pop accompaniment with chords, pedalling with the hands, the classical pieces with songs' styles; bass riffs
-  // and feels as styles.
-  'k-pop': 'chords', 'k-pedal': 'hands', 'k-classic': 'styles', 'b-riff': 'styles', 'b-feel': 'styles',
-  // AUDIT-DEPTH-3 #11, #12, C8: on the bandstand (intros, endings, the ballad, the whole tune) is a style.
-  'k-gig': 'styles', 'g-gig': 'styles', 'b-gig': 'styles',
-  // SPEC-JAZZ-NEIGHBOURS §2, §3: Brazilian and Afro-Cuban comping are styles.
-  'k-brazil': 'styles', 'k-montuno': 'styles', 'g-brazil': 'styles', 'g-guajeo': 'styles',
-  // SPEC-JAZZ-NEIGHBOURS §4–§6: soul-jazz, gospel, funk, New Orleans and odd meters in jazz.
-  'k-gospel': 'styles', 'k-souljazz': 'styles', 'k-nola': 'styles', 'k-odd': 'styles', 'g-soul': 'styles', 'b-soul': 'styles', 'b-nola': 'styles',
-};
-const TOPIC_NAME: Record<DrillTopic, { en: string; he: string }> = {
+/** The hub's topic chips (owner 2026-12-01, ANALYSIS-TECHNIQUE-NAME): the skill-map areas (drillAreas.ts), then the
+ *  songbook and my drills. */
+type DrillTopic = string;
+const TOPIC_NAME: Record<'all' | 'songs' | 'mine', { en: string; he: string }> = {
   all: { en: 'All', he: 'הכול' },
-  scales: { en: 'Scales & arpeggios', he: 'סולמות וארפג׳יו' },
-  chords: { en: 'Chords & harmony', he: 'אקורדים והרמוניה' },
-  hands: { en: 'Hand technique', he: 'טכניקת ידיים' },
-  time: { en: 'Time & groove', he: 'זמן וגרוב' },
-  grooves: { en: 'Grooves & fills', he: 'גרובים ומעברים' },
-  styles: { en: 'Styles & jazz', he: 'סגנונות וג׳אז' },
-  reading: { en: 'Reading & charts', he: 'קריאה וצ׳ארטים' },
-  ear: { en: 'Ear', he: 'שמיעה' },
-  upright: { en: 'Upright bass', he: 'קונטרבס' },
   songs: { en: 'Songs', he: 'שירים' },
   mine: { en: 'My drills', he: 'התרגילים שלי' },
 };
-
-/** A topic's name; the drums course has no jazz under "styles" (DRUMS_AUDIT N1). */
-const topicName = (k: DrillTopic, drums: boolean, piano = false): { en: string; he: string } =>
-  drums && k === 'styles' ? { en: 'Styles', he: 'סגנונות' } : drums && k === 'ear' ? { en: 'Drummer’s ear', he: 'שמיעה למתופפים' } : piano && k === 'ear' ? { en: 'Pianist’s ear', he: 'שמיעה לפסנתרנים' } : piano && k === 'styles' ? { en: 'Jazz piano', he: 'פסנתר ג׳אז' } : TOPIC_NAME[k];
+const topicName = (k: DrillTopic, inst: DrillInst | undefined): { en: string; he: string } => TOPIC_NAME[k as keyof typeof TOPIC_NAME] ?? drillAreaName(inst, k);
 
 /**
  * BUILD-PLAN phase 2 ("one today"): the technique screen's default view no longer keeps its own "Today" list — it shows
@@ -1025,7 +963,7 @@ function TodayPart({ lang, plan, cells, minutes, left, gained, matrix, week, onR
         )}
       </div>
       <p className="field-hint" dir="auto">
-        {he ? `טכניקה · נשארו ${mins} מתוך ${minutes} דק׳` : `Technique · ${mins} of ${minutes} min left`}
+        {he ? `תרגילים · נשארו ${mins} מתוך ${minutes} דק׳` : `Drills · ${mins} of ${minutes} min left`}
         {wkName && (
           <>
             {' · '}
@@ -1101,7 +1039,7 @@ function Hub({ lang, ds, settings, items, head, channelStrip, onFamily, onFamily
       /* fine */
     }
   };
-  const famTopics = (['scales', 'chords', 'hands', 'time', 'grooves', 'styles', 'reading', 'ear', 'upright'] as const).filter((k) => fams.some((f) => (TOPIC_OF[f.id] ?? 'hands') === k));
+  const famTopics = drillAreaOrder(ds.instrument).filter((k) => fams.some((f) => drillAreaOf(ds.instrument, f.id) === k));
   // Drums: no songbook or drill creator (melody / chords) — the course's own families only.
   const topics: DrillTopic[] = drums ? ['all', ...famTopics] : ['all', ...famTopics, 'songs', 'mine'];
   const topic: DrillTopic = topics.includes(topicRaw) ? topicRaw : 'all';
@@ -1157,6 +1095,7 @@ function Hub({ lang, ds, settings, items, head, channelStrip, onFamily, onFamily
   return (
     <main className="drills-screen" data-drills="hub">
       {head}
+      <p className="field-hint drills-sub" dir="auto" data-drills-sub="1">{DRILLS_BLURB[drillCourseOf(ds.instrument)][lang]}</p>
       {channelStrip}
       {/* (GUITAR_DEEPENING §5's first add-on picker gave way to the style chips at the course start — SPEC-STYLE-FOCUS §3.) */}
       {/* 0.64 (owner): in an instrument course technique is that instrument's only — no switching to another one here. */}
@@ -1191,15 +1130,15 @@ function Hub({ lang, ds, settings, items, head, channelStrip, onFamily, onFamily
       <div className="chips drill-topics" role="tablist" aria-label={lang === 'he' ? 'נושאים' : 'Topics'}>
         {topics.map((x) => (
           <button key={x} role="tab" aria-selected={topic === x} className={`chip ${topic === x ? 'on' : ''}`} onClick={() => setTopic(x)} data-topic={x}>
-            {topicName(x, drums, (ds.instrument ?? 'piano') === 'piano')[lang]}
+            {topicName(x, ds.instrument)[lang]}
           </button>
         ))}
       </div>
       {topic === 'all' && todayPart}
       {famTopics.filter(show).map((k) => (
         <section key={k} className="drill-topic" data-drill-topic={k}>
-          {topic === 'all' && <h2>{topicName(k, drums, (ds.instrument ?? 'piano') === 'piano')[lang]}</h2>}
-          <div className="drill-families">{fams.filter((f) => (TOPIC_OF[f.id] ?? 'hands') === k).map(famCard)}</div>
+          {topic === 'all' && <h2>{topicName(k, ds.instrument)[lang]}</h2>}
+          <div className="drill-families">{fams.filter((f) => drillAreaOf(ds.instrument, f.id) === k).map(famCard)}</div>
         </section>
       ))}
       {/* Songs (owner 2026-11-07): public-domain songs to play — the melody, the chords, or both hands. */}

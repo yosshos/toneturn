@@ -35,7 +35,7 @@ export const BADGE_CAT_NAME: Record<BadgeCat, L> = {
   area: { en: 'Area titles', he: 'תארי תחום' },
   skill: { en: 'Skill levels', he: 'רמות מיומנות' },
   sub: { en: 'Mastered', he: 'נכבש!' },
-  technique: { en: 'Technique', he: 'טכניקה' },
+  technique: { en: 'Drills', he: 'תרגילים' },
   special: { en: 'Specials', he: 'מיוחדים' },
   season: { en: 'Seasons', he: 'עונות' },
 };

@@ -57,7 +57,7 @@ export const AREA_NAME: Record<RankArea, L> = {
   reading: { en: 'Reading & theory', he: 'קריאה ותיאוריה' },
   creative: { en: 'Creative & applied', he: 'יצירה ויישום' },
   instrument: { en: 'Instrument & sound', he: 'כלי וסאונד' },
-  technique: { en: 'Technique', he: 'טכניקה' },
+  technique: { en: 'Drills', he: 'תרגילים' },
 };
 export const AREA_ICON: Record<RankArea, string> = { pitch: 'contour', time: 'drums', memory: 'memory', voice: 'mic', reading: 'book', creative: 'improv', instrument: 'guitar', technique: 'keys' };
 

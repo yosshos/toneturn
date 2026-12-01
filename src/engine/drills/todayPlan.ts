@@ -172,7 +172,7 @@ export function weekGroupFor(cells: MatrixCell[], week: string): MatrixGroup {
 }
 
 /** The plan as one coach family (the coach walks it cell by cell: one-key levels, in the plan's order). */
-export function planFamily(plan: PlanCell[], title = { en: "Today's technique", he: 'הטכניקה של היום' }): FamilyDef {
+export function planFamily(plan: PlanCell[], title = { en: "Today's drills", he: 'התרגילים של היום' }): FamilyDef {
   return { id: 'scales', title, style: 'both', levels: plan.map((p, k) => ({ ...p.cell.level, level: k + 1 })) } as FamilyDef;
 }
 

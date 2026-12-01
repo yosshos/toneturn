@@ -72,11 +72,11 @@ test.describe('drums course', () => {
     await expect(page.locator('[data-course-start="welcome"][data-cs-course="drums"]')).toBeVisible();
   });
 
-  test('Technique: kit card, drum topics and families, no songs or keys; a groove drill on one screen in notation and lanes', async ({ page }) => {
+  test('Drills: kit card, drum areas and families, no songs or keys; a groove drill on one screen in notation and lanes', async ({ page }) => {
     await seed(page);
     await page.goto('/?unlock#/drills');
     await expect(page.locator('[data-kit-card="none"]')).toBeVisible();
-    for (const t of ['hands', 'time', 'grooves', 'reading']) await expect(page.locator(`[data-topic="${t}"]`)).toBeVisible();
+    for (const t of ['technique', 'groove', 'coord', 'reading']) await expect(page.locator(`[data-topic="${t}"]`)).toBeVisible();
     await expect(page.locator('[data-topic="songs"]')).toHaveCount(0);
     await expect(page.locator('[data-inst]')).toHaveCount(0);
     for (const f of ['d-strokes', 'd-rolls', 'd-diddles', 'd-time', 'd-rock', 'd-fills', 'd-read']) await expect(page.locator(`[data-family="${f}"]`)).toBeVisible();
@@ -102,7 +102,7 @@ test.describe('drums course', () => {
     await page.goto('about:blank');
     await page.goto('/?unlock#/drills');
     await expect(page.locator('[data-kit-card="ready"]')).toBeVisible();
-    await expect(page.locator('[data-topic="grooves"]')).toHaveCount(0);
+    await expect(page.locator('[data-topic="coord"]')).toHaveCount(0);
     await expect(page.locator('[data-family="d-strokes"]')).toBeVisible();
   });
 
@@ -220,7 +220,7 @@ test.describe('drums course', () => {
     await page.goto('/?unlock#/drills');
     await expect(page.locator('[data-kit-card="ready"][data-kit-kind="acoustic"]')).toBeVisible();
     await expect(page.locator('[data-kit-notice="acoustic"]')).toBeVisible();
-    await expect(page.locator('[data-topic="grooves"]')).toBeVisible();
+    await expect(page.locator('[data-topic="groove"]')).toBeVisible();
     await openLevel(page, 'd-rock', 'd-rock-1');
     await expect(page.locator('[data-drum-needs-kit]')).toHaveCount(0);
     await expect(page.locator('[data-drill-play]')).toBeEnabled();

@@ -9,7 +9,7 @@ export type LogKind = (typeof LOG_KINDS)[number];
 
 export const LOG_NAME: Record<LogKind, { en: string; he: string }> = {
   piece: { en: 'A piece / song', he: 'יצירה / שיר' },
-  technique: { en: 'Technique', he: 'טכניקה' },
+  technique: { en: 'Scales & drills', he: 'סולמות ותרגילים' },
   reading: { en: 'Sight-reading', he: 'קריאה מדף' },
   improv: { en: 'Improvising', he: 'אלתור' },
   ear: { en: 'Ear training', he: 'פיתוח שמיעה' },

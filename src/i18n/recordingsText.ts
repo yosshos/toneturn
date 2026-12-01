@@ -94,7 +94,7 @@ export const RX = {
   allRecordings: { en: 'All my recordings', he: 'לכל ההקלטות' },
   thisTake: { en: 'This take', he: 'הניסיון הזה' },
   kinds: {
-    drill: { en: 'Technique', he: 'טכניקה' },
+    drill: { en: 'Drill', he: 'תרגיל' },
     lick: { en: 'Lick', he: 'ליק' },
     phrase: { en: 'Phrase', he: 'משפט' },
     chart: { en: 'Chart', he: 'דף אקורדים' },
