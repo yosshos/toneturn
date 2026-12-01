@@ -50,7 +50,8 @@ const NOT_PRACTICE = new Set([
   'teach',
 ]);
 const ROUTE_KIND: Record<string, PracticeKind> = {
-  lesson: 'lesson', daily: 'lesson', puzzle: 'lesson',
+  // TV §4.2.2: the progression puzzle's time is games time ("Other measured practice"), never an Ear bucket
+  lesson: 'lesson', daily: 'lesson', puzzle: 'game',
   drills: 'technique', licks: 'technique',
   vocal: 'vocal', singalong: 'vocal', perform: 'vocal', singinterval: 'vocal', holdnote: 'vocal',
   mysong: 'song', playback: 'song', slowdown: 'song', songs: 'song',

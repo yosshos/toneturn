@@ -57,6 +57,9 @@ export interface RatingEvent {
   tags?: { skill: SkillId; sub?: string; w: number }[];
   /** A level test's event (TV §4.2 step 0b): derived from the row's kind inside applyResult, never stored on the row. */
   test?: true;
+  /** PM §3A.1 the source of a raw event (`game` / `tool` / `chart` / `lick-use` / `mysong`; none for lessons and
+   *  channelled drills). A `tool` event is internal Elo only (TV §4.2.2: the cadence builder). */
+  src?: string;
   at: string; // ISO
 }
 

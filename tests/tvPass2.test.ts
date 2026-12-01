@@ -8,7 +8,8 @@ const mem: Record<string, string> = {};
 };
 
 import { beforeEach, describe, expect, it } from 'vitest';
-import { applyResult, emptyProgress, ProgressStore, testResult, testXpRow, type LessonResult } from '../src/storage/progress';
+import { applyPuzzleSolve, applyResult, emptyProgress, ProgressStore, retirePerformEvents, testResult, testXpRow, type LessonResult, type Progress } from '../src/storage/progress';
+import { kindOfRoute } from '../src/engine/practiceTime';
 import { memoryKV } from '../src/storage/kv';
 import { resultKind } from '../src/engine/resultKind';
 import { testOf } from '../src/engine/sessionIds';
@@ -58,4 +59,41 @@ describe('level-test writers (§4.2 step 5)', () => {
     expect(testXpRow(p, r)?.xp).toBe(20);
   });
 
+});
+
+describe('§4.2.2 writers no other spec owns', () => {
+  const NOW = new Date('2026-12-01T10:00:00Z');
+  it('tv-prog-puzzle-row: one games row a day across courses; nothing for 0 points or on a capped day; games clock', () => {
+    const p1 = applyPuzzleSolve(emptyProgress(), 3, 'keys', NOW);
+    const rows = p1.history.filter((h) => h.lessonId === 'game-prog-puzzle');
+    expect(rows).toHaveLength(1);
+    expect(rows[0].sessionId).toBe('game:prog-puzzle:20261201');
+    expect(resultKind(rows[0].sessionId, rows[0].lessonId)).toBe('games');
+    expect(rows[0]).toMatchObject({ firstTry: 0, total: 2, xp: 20 });
+    expect(rows[0].durationMs).toBeUndefined();
+    expect(applyPuzzleSolve(p1, 5, 'ear', NOW)).toBe(p1);
+    expect(applyPuzzleSolve(emptyProgress(), 0, 'keys', NOW).history).toHaveLength(0);
+    const capped: Progress = { ...emptyProgress(), gameXpDays: { '2026-12-01': 10_000 } };
+    expect(applyPuzzleSolve(capped, 4, 'keys', NOW)).toBe(capped);
+    expect(kindOfRoute('puzzle')).toBe('game');
+  });
+
+  it('tv-cadence-builder-no-evidence: src tool records the best and tagged events only — no row, no stats, no snapshot', async () => {
+    const before = await store.loadProgress();
+    const p = await store.recordGame2('cadence-builder', 0.9, undefined, { right: 4, wrong: 0, tier: 'mp' }, { src: 'tool' });
+    expect(p.history).toHaveLength(0);
+    expect(p.xp).toBe(before.xp);
+    expect(p.snapshots).toEqual(before.snapshots);
+    expect(p.statsDays).toEqual(before.statsDays);
+    expect(p.bests?.['cadence-builder']).toBe(0.9);
+    expect((p.ratingEvents ?? []).every((e) => e.src === 'tool')).toBe(true);
+  });
+
+  it('tv-perform-folded: the Perform events go, Improvise and chart events stay', () => {
+    const ev = (id: string) => ({ id, skill: 'improv' as const, difficulty: 1000, correct: true, at: NOW.toISOString() });
+    const p: Progress = { ...emptyProgress(), ratingEvents: [ev('improv:keys:scale:abc123'), ev('improv:chart:1764583200000'), ev('clock:1764583200000'), ev('read:1764583200000')] };
+    expect(retirePerformEvents(p).ratingEvents?.map((e) => e.id)).toEqual(['improv:keys:scale:abc123', 'improv:chart:1764583200000']);
+    const q = retirePerformEvents(p);
+    expect(retirePerformEvents(q)).toBe(q);
+  });
 });

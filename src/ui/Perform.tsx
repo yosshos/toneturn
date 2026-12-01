@@ -16,7 +16,7 @@ import { BrowserPitchCapture } from '../speech/pitchCapture';
 import type { Progress, Settings } from '../storage/progress';
 import { NotesView } from './NotesView';
 import { loadClick, PulseNotes, pulseClicks, saveClick, usePulseNow, type Pulse, type PulseClock } from './PulseNotes';
-import { piano, SIMULATED, store } from './services';
+import { piano, SIMULATED } from './services';
 import { bookTake } from '../engine/vocab';
 import type { VocabCtx } from './Charts';
 import { LicksFound, type FoundUses } from './LicksFound';
@@ -177,7 +177,7 @@ function Backing({ t, chart, keyPc, bpm, controls, ctl }: { t: Strings; chart: C
   );
 }
 
-function Improv({ t, chart, keyPc, bpm, controls, ctl, onProgress, vocab, lang }: { t: Strings; chart: ChartId; keyPc: number; bpm: number; controls: React.ReactNode; ctl: React.MutableRefObject<AbortController | null>; onProgress?: (p: Progress) => void; vocab?: VocabCtx; lang: 'en' | 'he' }) {
+function Improv({ t, chart, keyPc, bpm, controls, ctl, onProgress: _onProgress, vocab, lang }: { t: Strings; chart: ChartId; keyPc: number; bpm: number; controls: React.ReactNode; ctl: React.MutableRefObject<AbortController | null>; onProgress?: (p: Progress) => void; vocab?: VocabCtx; lang: 'en' | 'he' }) {
   const [headphones, setHeadphones] = useHeadphones();
   const [phase, setPhase] = useState<'idle' | 'playing' | 'done'>('idle');
   const [report, setReport] = useState<ImprovReport | null>(null);
@@ -227,7 +227,7 @@ function Improv({ t, chart, keyPc, bpm, controls, ctl, onProgress, vocab, lang }
     const r = bookTake(vocab, line, `perform-${Date.now().toString(36)}`);
     setFound(r && r.uses.length ? { ...r, notes: line.notes, bpm } : null);
     // Improvisation skill: the report's score; harder charts and faster tempi are harder.
-    if (rep.notes >= 3) void store.recordRatingEvents([{ id: `improv:${Date.now()}`, skill: 'improv', difficulty: Math.round(1050 + (chart === 'blues' ? 40 : chart === 'minor-ii-V-i' ? 80 : 0) + Math.max(0, bpm - 90) * 2), correct: rep.score >= 0.6, score: rep.score, at: new Date().toISOString() }]).then((p2) => onProgress?.(p2));
+    // TV §4.2.2 (M2): Perform is folded into the writers that own each skill; it no longer writes rating events.
     setPhase('done');
   };
   return (
@@ -299,7 +299,7 @@ const majorUpDown = (root: number) => {
   return [...up, ...up.slice(0, -1).reverse()];
 };
 
-function MidiDrills({ t, settings, onProgress }: { t: Strings; settings: Settings; onProgress?: (p: Progress) => void }) {
+function MidiDrills({ t, settings, onProgress: _onProgress }: { t: Strings; settings: Settings; onProgress?: (p: Progress) => void }) {
   const [devices, setDevices] = useState<string[] | null>(null);
   const [drill, setDrill] = useState<Drill>('voicing');
   const [vk, setVk] = useState<VoicingKind>('any');
@@ -349,9 +349,8 @@ function MidiDrills({ t, settings, onProgress }: { t: Strings; settings: Setting
           // Reading counts the pitch class (any octave on the keys).
           const right = want.filter((w, i) => (drill === 'read' ? next[i] && (next[i].m - w) % 12 === 0 : next[i]?.m === w)).length;
           if (drill === 'read') {
-            const score = right / want.length;
             setMsg(`${right}/${want.length} ${t.perfNotesRight}`);
-            void store.recordRatingEvents([{ id: `read:${Date.now()}`, skill: 'sight', difficulty: task.read.item.difficulty, correct: score >= 0.75, score, at: new Date().toISOString() }]).then((p2) => onProgress?.(p2));
+            // TV §4.2.2 (M2): Perform is folded into the writers that own each skill; it no longer writes rating events.
           } else if (drill === 'melody') setMsg(`${right}/${want.length} ${t.perfNotesRight}`);
           else setMsg(`${right}/${want.length} ${t.perfNotesRight} · ${t.perfEvenness}: ${Math.round((1 - Math.min(1, scaleEvenness(next.map((x) => x.at)))) * 100)}%`);
           return [];
@@ -479,7 +478,7 @@ function ScreenKeys({ onKey, selected }: { onKey: (m: number) => void; selected:
 
 const GUITAR_RANGE = { low: 52, high: 76 };
 
-function GuitarTabDrill({ t, settings, ctl, onProgress }: { t: Strings; settings: Settings; ctl: React.MutableRefObject<AbortController | null>; onProgress?: (p: Progress) => void }) {
+function GuitarTabDrill({ t, settings, ctl, onProgress: _onProgress }: { t: Strings; settings: Settings; ctl: React.MutableRefObject<AbortController | null>; onProgress?: (p: Progress) => void }) {
   const [level, setLevel] = useState(1);
   const [idx, setIdx] = useState(0);
   const [phase, setPhase] = useState<'idle' | 'count' | 'playing' | 'done'>('idle');
@@ -527,7 +526,7 @@ function GuitarTabDrill({ t, settings, ctl, onProgress }: { t: Strings; settings
     const g = gradeTake(item, frames, GUITAR_RANGE);
     setGrade(g);
     // Reading: playing from tab on the guitar.
-    if (!g.unclear) void store.recordRatingEvents([{ id: `guitar:${Date.now()}`, skill: 'sight', difficulty: item.difficulty, correct: g.score >= 0.6, score: g.score, at: new Date().toISOString() }]).then((p2) => onProgress?.(p2));
+    // TV §4.2.2 (M2): Perform is folded into the writers that own each skill; it no longer writes rating events.
     setPhase('done');
   };
   return (
@@ -586,7 +585,7 @@ void chordAt;
 // ---------------------------------------------------------------- internal clock
 
 /** The metronome plays two bars, goes silent, then comes back for one bar: keep tapping the beat throughout. */
-function InnerClock({ t, ctl, onProgress }: { t: Strings; ctl: React.MutableRefObject<AbortController | null>; onProgress?: (p: Progress) => void }) {
+function InnerClock({ t, ctl, onProgress: _onProgress }: { t: Strings; ctl: React.MutableRefObject<AbortController | null>; onProgress?: (p: Progress) => void }) {
   const [bpm, setBpm] = useState(92);
   const [silentBars, setSilentBars] = useState(2);
   const [phase, setPhase] = useState<'idle' | 'running' | 'done'>('idle');
@@ -634,7 +633,7 @@ function InnerClock({ t, ctl, onProgress }: { t: Strings; ctl: React.MutableRefO
     const rep = clockReport(p, taps.current);
     setReport(rep);
     // Tempo & pulse: longer silences and tempi far from the comfortable middle are harder.
-    void store.recordRatingEvents([{ id: `clock:${Date.now()}`, skill: 'tempo', difficulty: Math.round(1000 + silentBars * 70 + Math.abs(bpm - 100) * 1.5), correct: rep.score >= 0.6, score: rep.score, at: new Date().toISOString() }]).then((p2) => onProgress?.(p2));
+    // TV §4.2.2 (M2): Perform is folded into the writers that own each skill; it no longer writes rating events.
     setPhase('done');
   };
   const silentNow = beatNow !== null && beatNow >= plan.silent[0] && beatNow < plan.silent[1];

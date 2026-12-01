@@ -4467,7 +4467,6 @@ export function App() {
               onReview={() => openReview()}
               onRuns={openRuns}
               onDrone={() => go('drone')}
-              onPerform={() => gate('perform:backing', () => go('perform'))}
               onLearned={() => go('learned')}
               learnedCount={learnedCount(s)}
               onDrills={() => go('drills')}
@@ -5077,7 +5076,8 @@ export function App() {
           onChange={updateSettings}
           onBack={() => go('arcade')}
           onSolved={(pts) => {
-            if (pts > 0) void store.markPracticeDay().then(setProgress);
+            // TV §4.2.2: a solve is a `games` row (XP, league, streak; never level evidence)
+            if (pts > 0) void store.recordPuzzleSolve(pts, s.activeCourse).then(setProgress);
           }}
         />
       )}
@@ -5301,8 +5301,9 @@ export function App() {
       {route === 'tuner' && <Tuner lang={s.uiLang} settings={s} onChange={updateSettings} onBack={() => go(toolFrom.current)} />}
       {route === 'chordfinder' && <ChordFinder lang={s.uiLang} settings={s} onBack={() => go(toolFrom.current)} />}
       {route === 'chordbuilder' && (
-        // Chord & cadence builder: a cadence played through counts like a game (ratings, XP, path evidence).
-        <ChordBuilder lang={s.uiLang} settings={s} course={s.activeCourse === 'guitar' ? 'guitar' : 'keys'} onBack={() => go(toolFrom.current)} onResult={(r) => void store.recordGame2('cadence-builder', r.score, undefined, r.detail).then(setProgress)} />
+        // Chord & cadence builder: a tool (TV §4.2.2) — tagged events for the internal Elo and the best; no row, no XP,
+        // no level evidence, its time stays clock kind `tool`.
+        <ChordBuilder lang={s.uiLang} settings={s} course={s.activeCourse === 'guitar' ? 'guitar' : 'keys'} onBack={() => go(toolFrom.current)} onResult={(r) => void store.recordGame2('cadence-builder', r.score, undefined, r.detail, { src: 'tool' }).then(setProgress)} />
       )}
       {route === 'metronome' && <Metronome lang={s.uiLang} settings={s} onChange={updateSettings} onBack={() => go(toolFrom.current)} />}
       {unlock &&

@@ -1032,6 +1032,32 @@ export function applyGameRun(
   return { progress: next, xp, cleared: newlyCleared, pass };
 }
 
+/** TV §4.2.2 (M2): the retired Perform tab's local-only events (`<improv|read|guitar|clock>:<13 digits>`). Improvise's
+ *  `improv:<course>:<kind>:<b36>` and the chart player's `improv:chart:<ms>` never match. */
+export const PERFORM_EVENT_RE = /^(improv|read|guitar|clock):\d{13}$/;
+/** The one-time local cleanup of those events (run in the startup section; idempotent). */
+export function retirePerformEvents(p: Progress): Progress {
+  const evs = p.ratingEvents ?? [];
+  const kept = evs.filter((e) => !PERFORM_EVENT_RE.test(e.id));
+  return kept.length === evs.length ? p : { ...p, ratingEvents: kept };
+}
+
+/** TV §4.2.2 the progression puzzle's row (pure; `recordPuzzleSolve`'s body). */
+export const PUZZLE_XP = 20;
+export function applyPuzzleSolve(p: Progress, pts: number, course: import('../engine/courses').CourseId | undefined, now: Date): Progress {
+  if (!(pts > 0)) return p;
+  const day = localDay(now);
+  const sessionId = `game:prog-puzzle:${day.replace(/-/g, '')}`;
+  if (p.applied.includes(`complete:${sessionId}`)) return p;
+  const today = p.gameXpDays?.[day] ?? 0;
+  const xp = Math.min(PUZZLE_XP, gameXpLeft(today));
+  if (xp <= 0) return p;
+  const days = { ...(p.gameXpDays ?? {}), [day]: today + xp };
+  for (const k of Object.keys(days).sort().slice(0, -60)) delete days[k];
+  const r: LessonResult = { lessonId: `${GAME_RESULT_PREFIX}prog-puzzle`, lessonVersion: 1, sessionId, ...resultTag(), completedAt: now.toISOString(), firstTry: 0, total: 2, xp, missed: [], items: [], ...(course ? { course } : {}) };
+  return applyResult({ ...p, gameXpDays: days }, r, now);
+}
+
 /** SPEC-CLIMB-SYNC §5: a drill save built on an older revision than the stored item (a merge from another device came in
  *  after it was read) is merged onto the stored one — its own tempo and goal as the base, the rest the union. */
 function staleWrite(stored: import('../engine/drills/types').ItemState | undefined, state: import('../engine/drills/types').ItemState): import('../engine/drills/types').ItemState {
@@ -1457,9 +1483,15 @@ export class ProgressStore {
     return { progress, changed };
   }
 
-  async recordGame2(game: string, score: number, memory?: { day: string; cents: number; note: number }, detail?: Record<string, unknown>): Promise<Progress> {
+  /**
+   * A single-player game's result. TV §4.2.2: with `opts.src === 'tool'` (the chord and cadence builder) it records only
+   * the tagged events (internal Elo, PM §3A.1) and the best: no `game` lap (the screen's `tool` clock stands), no
+   * `statsAfterEvents`, no snapshot, no tier run and so no row or XP.
+   */
+  async recordGame2(game: string, score: number, memory?: { day: string; cents: number; note: number }, detail?: Record<string, unknown>, opts: { src?: 'tool' | 'game' } = {}): Promise<Progress> {
     const d = detail ?? {};
-    const course = isTier(d.tier) ? await this.course() : undefined;
+    const tool = opts.src === 'tool';
+    const course = isTier(d.tier) && !tool ? await this.course() : undefined;
     let p0: Progress | null = null;
     const next = await this.updateProgress((p) => {
       p0 = p;
@@ -1482,7 +1514,10 @@ export class ProgressStore {
       }
       // Single-player games count (0.38): rated answers in the skills they train → ratings, stats, and the path's evidence.
       const at = new Date().toISOString();
-      const evs = gameEvents(game, score, memory ? { ...(detail ?? {}), cents: memory.cents } : detail, at, Date.now().toString(36)).filter((e) => !(p.ratingEvents ?? []).some((x) => x.id === e.id));
+      const evs = gameEvents(game, score, memory ? { ...(detail ?? {}), cents: memory.cents } : detail, at, Date.now().toString(36))
+        .filter((e) => !(p.ratingEvents ?? []).some((x) => x.id === e.id))
+        .map((e) => (tool ? { ...e, src: 'tool' } : e));
+      if (tool) return evs.length ? { ...p, bests, ...withEvents(p, evs) } : { ...p, bests };
       // AUDIT-GAMES §1: a key-relative game's takes write key cells (key mastery), like drill takes.
       const kt = isKeyGame(game) ? keyTakesOf(d) : null;
       const gameKeys = kt ? addGameKeyTakes(p.gameKeys, game, kt.inst, kt.takes, at) : p.gameKeys;
@@ -1494,6 +1529,7 @@ export class ProgressStore {
       if (isTier(d.tier)) n = applyGameRun(n, { game, tier: d.tier, score, detail: d, runId: `${game}-${typeof d.runId === 'string' ? d.runId : Date.now().toString(36)}`, course }).progress;
       return n;
     });
+    if (tool) return next;
     const before = (p0 ?? next) as Progress;
     const right = typeof d.right === 'number' ? d.right : undefined;
     const of = right !== undefined ? right + (typeof d.wrong === 'number' ? d.wrong : 0) : undefined;
@@ -1502,6 +1538,17 @@ export class ProgressStore {
   }
 
   /** Mark the last tier-cleared message as shown. */
+  /**
+   * TV §4.2.2: the progression puzzle's solve is a `games` row — lesson `game-prog-puzzle`, session
+   * `game:prog-puzzle:<yyyymmdd>` (no course: the first solve of the day counts across courses), `firstTry` 0, `total` 2,
+   * XP = min(20, the day's games XP left), no duration, no rating events. A 0-point solve, a capped day, a second solve
+   * that day (`complete:<id>`) write nothing.
+   */
+  async recordPuzzleSolve(pts: number, course?: import('../engine/courses').CourseId, now = new Date()): Promise<Progress> {
+    if (!(pts > 0)) return this.loadProgress();
+    return this.updateProgress((p) => applyPuzzleSolve(p, pts, course, now));
+  }
+
   async consumeTierClear(): Promise<Progress> {
     return this.updateProgress((p) => {
       if (!p.lastTierClear) return p;
