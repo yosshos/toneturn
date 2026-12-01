@@ -65,6 +65,7 @@ import { BRIEF_ARM_MS, BriefCard, BriefLine, type BriefProp } from './TaskBrief'
 import { theoryForDrill, useTheoryHelp, type TheoryTarget } from './TheoryHelp';
 import { takeCounting, takePlaying } from './takeClock';
 import { holdTake } from './activity';
+import { barColumns, evenBars, fitBars, staffUnitsFor, WIDE_FIT_SS, type FitOut } from '../engine/staffLayout';
 
 /** The live marks of a running take, by note (slice 5): the same mark rule as the review, on the settled notes only. */
 function liveIndex(live: LiveTake | null | undefined): Map<string, NoteResult> | null {
@@ -370,6 +371,66 @@ export function EarCard({ drill, beat = -1, lang, bpm, roles }: { drill: Drill; 
   );
 }
 
+/** Units per column of a fitted (wide-screen) line: NoteStaff `spacing`. */
+const FIT_SPACING = 40;
+/** The px each staff card (its padding) and each further system (the gap and rule) adds around the music. */
+const FIT_CARD_PX = 14;
+const FIT_SYSTEM_PX = 22;
+const FIT_PAGER_PX = 44;
+const FIT_CHART_PX = 72;
+/** The largest staff space at which `lines` lines (systems) of staves `units` tall each (cropped, SVG units) fit `h` px. */
+export const staffSpaceForHeight = (h: number, units: number[], lines: number): number => {
+  const per = units.reduce((a, u) => a + u, 0);
+  return (Math.max(0, h - lines * units.length * FIT_CARD_PX - Math.max(0, lines - 1) * FIT_SYSTEM_PX) * 10) / Math.max(1, lines * per);
+};
+
+/**
+ * The room the score has on a wide screen (≥ 700 px): the width inside a staff card and the height the screen leaves
+ * for the score (the viewport less everything else on the page, measured once per item and viewport so the score's
+ * own height never feeds back). Null on a phone.
+ */
+function useStaffRoom(ref: React.RefObject<HTMLDivElement | null>, item: string): { w: number; h: number } | null {
+  const [room, setRoom] = useState<{ w: number; h: number } | null>(null);
+  useLayoutEffect(() => {
+    const box = ref.current;
+    if (!box || typeof window === 'undefined' || window.innerWidth < 700) {
+      setRoom(null);
+      return;
+    }
+    const main = box.closest('main');
+    const measure = () => {
+      if (window.innerWidth < 700) return setRoom(null);
+      // everything above the score (in the document) and below it: the heights of what follows it at each level up to
+      // the screen's main (never the score's own height, nor a stretched row, so the result does not feed back)
+      const b = box.getBoundingClientRect();
+      let below = 0;
+      for (let el: Element | null = box; el && el !== main && el.parentElement; el = el.parentElement) {
+        const gap = parseFloat(getComputedStyle(el.parentElement).rowGap) || 0;
+        for (let sib = el.nextElementSibling; sib; sib = sib.nextElementSibling) {
+          const sh = sib.getBoundingClientRect().height;
+          if (sh > 0) below += sh + gap;
+        }
+        if (el.parentElement === main) break;
+      }
+      const rest = b.top + window.scrollY + below + (main ? parseFloat(getComputedStyle(main).paddingBottom) || 0 : 0) + 30;
+      // the card's inner padding (10 px a side on a computer) and a little air
+      const w = Math.floor(box.clientWidth - 24);
+      const h = Math.floor(window.innerHeight - rest);
+      setRoom((r) => (r && Math.abs(r.w - w) < 2 && Math.abs(r.h - h) < 2 ? r : w > 0 ? { w, h } : null));
+    };
+    measure();
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(measure) : null;
+    ro?.observe(box);
+    if (main) ro?.observe(main);
+    window.addEventListener('resize', measure);
+    return () => {
+      ro?.disconnect();
+      window.removeEventListener('resize', measure);
+    };
+  }, [ref, item]);
+  return room;
+}
+
 export function DrillStaff({ drill, fingering = false, result, beat = -1, upTo, live, lang = 'en', cue = false, prior, roles }: { lang?: Lang; drill: Drill; fingering?: boolean; result?: TakeMetrics | null; beat?: number; upTo?: number; /** Slice 5: the running take's settled notes (live marks). */ live?: LiveTake | null; /** The count-in is running: the first note head pulses. */ cue?: boolean; /** The last take of this item (its ticks, faded, under the review's). */ prior?: TakeMetrics | null; /** Note-role dots per bar of the chord chart over the staff (played notes, live). */ roles?: NoteRole[][] | null }) {
   // B1 (0.64): bass is written in the bass clef an octave above where it sounds (standard bass notation); the
   // upright's upper register in the tenor clef. B7: eighth-note meters are drawn in eighths with an x/8 signature.
@@ -462,12 +523,52 @@ export function DrillStaff({ drill, fingering = false, result, beat = -1, upTo, 
   // COURSE-FEEDBACK-UI §4.1 (the score as hero): on a phone, one bar a line when a bar holds 8+ notes, so heads read
   // at ~9 px instead of ~5 px.
   // Hands together on a phone: one bar a system always (two staves share the height; heads ≥ 9 px).
+  const boxRef = useRef<HTMLDivElement>(null);
   const htPhone = ht && phone();
-  const per = meter * (meter >= 6 || htPhone || denseOnPhone(drill, meter / qk) ? 1 : 2);
   const bq = (n: ExpNote) => n.beat * qk;
   const dq = (n: ExpNote) => n.dur * qk;
+  // Owner 2026-12-01 (a wide screen: "the staff is centred with very large empty space on both sides"): from 700 px the
+  // lines are fitted to the room the score really has — as many bars a line as read at a comfortable staff space
+  // (fitBars), drawn at that scale, the lines in view kept inside one screen's height — instead of two bars a line
+  // stretched or shrunk by a height cap. A phone keeps its own layout.
+  const room = useStaffRoom(boxRef, drill.itemId);
+  const tl = hasTimeline(drill);
+  const wideFit = useMemo((): (FitOut & { perQ: number; win: number }) | null => {
+    if (!room || phone()) return null;
+    const bars = tl ? staffLines(drill, 0).flatMap((l) => l.bars.map((b) => [b.from, b.from + b.len] as [number, number])) : evenBars(meter, Math.ceil(Math.max(0, ...drill.notes.map((n) => (n.beat + n.dur) * qk)) / meter - 1e-6));
+    const shownBars = drill.chart || paged || tl ? bars : bars.slice(0, 8);
+    if (!shownBars.length) return null;
+    const hands = [rh, lh].filter((h) => h.length);
+    const colsOf = hands.map((h) => barColumns(firstOfChord(h), shownBars, qk));
+    const barCols = shownBars.map((_, i) => Math.max(1, ...colsOf.map((c) => c[i])));
+    // the staves of a line (hands together: a system of two) and their cropped heights from the written range, and the
+    // lines in view (a paged score shows its window)
+    const labelled = fingering && drill.notes.some((n) => n.finger);
+    const units = [rh.length ? staffUnitsFor(rh.map((n) => n.pitch + shift), rhClef, labelled) : 0, lh.length ? staffUnitsFor(lh.map((n) => n.pitch + shift), 'bass', labelled) : 0].filter((u) => u > 0);
+    // (an unpaged score's further lines scroll in its box, as before: the height fits two at most)
+    const fitWith = (win: number) => {
+      const linesFor = (b: number) => Math.min(win, Math.ceil(shownBars.length / b));
+      // the score box also holds the pager (more lines than in view) and a song's chord chart
+      const extra = (b: number) => (paged && Math.ceil(shownBars.length / b) > win ? FIT_PAGER_PX : 0) + (drill.chart ? FIT_CHART_PX : 0);
+      return fitBars({ width: room.w, barCols, spacing: FIT_SPACING, heightSS: (b) => staffSpaceForHeight((room.h - extra(b)) * 0.92, units, linesFor(b)) });
+    };
+    // A paged score whose two systems would only fit tiny (a wide-range scale, hands together): one system at a time
+    // with the pager, as on a phone — readable heads beat seeing the next system.
+    let win = paged ? winSize : 2;
+    let f = fitWith(win);
+    if (paged && win > 1 && f.ss < WIDE_FIT_SS * 0.85) {
+      const one = fitWith(1);
+      if (one.ss > f.ss) {
+        f = one;
+        win = 1;
+      }
+    }
+    const maxLen = Math.max(...shownBars.map(([a, z]) => z - a));
+    return { ...f, perQ: f.bars * maxLen, win };
+  }, [room, drill, meter, qk, paged, tl, ht, winSize, fingering, upTo]); // eslint-disable-line react-hooks/exhaustive-deps
+  const per = wideFit && !tl ? meter * wideFit.bars : meter * (meter >= 6 || htPhone || denseOnPhone(drill, meter / qk) ? 1 : 2);
   // Mixed meters / a tempo map (prog timeline): lines of whole bars from the engine, bar lines and time signatures per bar.
-  const sl = hasTimeline(drill) ? staffLines(drill, 8) : null;
+  const sl = tl ? staffLines(drill, wideFit ? wideFit.perQ : 8) : null;
   const lineAtQ = (q: number) => (sl ? Math.max(0, sl.findIndex((l) => q < l.to - 1e-6) < 0 ? sl.length - 1 : sl.findIndex((l) => q < l.to - 1e-6)) : Math.floor(q / per + 1e-6));
   const lineOf = (n: ExpNote) => lineAtQ(bq(n));
   // A song shows all of itself (≤ 96 notes); a bass drill all of itself in a moving window (B2); others their first 8 bars.
@@ -479,8 +580,9 @@ export function DrillStaff({ drill, fingering = false, result, beat = -1, upTo, 
   // smoothly: the line being played near the top, the next one or two below it, the scroll easing in over the last part
   // of each line and landing as the next line starts (tied to the beat, not to a clock), as score-following apps do.
   const playing = beat >= 0 && !result;
-  const boxRef = useRef<HTMLDivElement>(null);
-  const win = useLineWindow(nLines, beat >= 0 ? (sl ? lineAtQ(beat * qk) * per : beat * qk) : -1, per, firstBad ? lineOf(firstBad) : 0, winSize);
+  // the lines in view at once (a wide screen may show one system at a time: wideFit.win)
+  const winN = wideFit ? wideFit.win : winSize;
+  const win = useLineWindow(nLines, beat >= 0 ? (sl ? lineAtQ(beat * qk) * per : beat * qk) : -1, per, firstBad ? lineOf(firstBad) : 0, winN);
   /** Items per line of each staff (hands together: both lines of a system are drawn as wide as the fuller one). */
   const lineItems = new Map<string, number>();
   const draw = (ns: typeof rh, clef: 'treble' | 'bass' | 'tenor', windowed: boolean, sysWidth?: (li: number) => number | undefined) => {
@@ -500,10 +602,10 @@ export function DrillStaff({ drill, fingering = false, result, beat = -1, upTo, 
     const cols = (l?: typeof all) => (l ?? []).reduce((a, n) => a + 1 + (n.graces?.length ?? 0), 0);
     const maxCols = Math.max(0, ...lines.map(cols));
     const graced = !htPhone && phone() && all.some((n) => n.graces?.length);
-    const sp = htPhone ? 0 : graced ? graceSpacing(maxCols) : phone() ? 32 : 44;
+    const sp = htPhone ? 0 : wideFit ? FIT_SPACING : graced ? graceSpacing(maxCols) : phone() ? 32 : 44;
     const evenW = !htPhone && lines.filter(Boolean).length > 1 ? 90 + maxCols * sp : undefined;
     return lines.map((xs, li) => {
-      if (!xs || (windowed && !playing && (li < win.from || li >= win.from + winSize))) return null;
+      if (!xs || (windowed && !playing && (li < win.from || li >= win.from + winN))) return null;
       const fing = fingering && xs.some((n) => n.finger);
       const labels = result ? xs.map((n) => playedLabel(n) || (fing && n.finger ? String(n.finger) : '')) : fing ? xs.map((n) => (n.finger ? String(n.finger) : '')) : undefined;
       const marks = result ? xs.map((n) => markFor(n, ns)) : undefined;
@@ -537,7 +639,8 @@ export function DrillStaff({ drill, fingering = false, result, beat = -1, upTo, 
           ahead={ahead}
           spacing={htPhone ? htSpacing(items) : sp}
           minWidth={(lineItems.set(`${clef}${li}`, items.length), sysWidth?.(li) ?? evenW)}
-          fit={htPhone || graced}
+          fit={htPhone || graced || !!wideFit}
+          boxW={wideFit ? (Math.max(220, sysWidth?.(li) ?? evenW ?? 90 + cols(xs) * sp) * wideFit.ss) / 10 : undefined}
           key={`${clef}${li}`}
           notes={items.map((x) => (x.n ? x.n.pitch + shift : (x.p ?? 71)))}
           rests={items.map((x) => !x.n && x.p === undefined)}
@@ -593,14 +696,14 @@ export function DrillStaff({ drill, fingering = false, result, beat = -1, upTo, 
     box.scrollTop = Math.max(0, Math.min(y, box.scrollHeight - box.clientHeight));
   });
   return (
-    <div ref={boxRef} className={`drill-staff ${ht ? 'ht' : ''} ${!ht && phone() && drill.notes.some((n) => n.graces?.length) ? 'graced' : ''} ${playing ? 'following' : ''}`} data-now-beat={playing ? beat.toFixed(3) : undefined} data-last-onset={drill.notes.length ? Math.max(...drill.notes.map((n) => n.beat)) : 0} data-clef={rhClef} data-hands-together={ht ? 1 : undefined}>
+    <div ref={boxRef} className={`drill-staff ${ht ? 'ht' : ''} ${!ht && phone() && drill.notes.some((n) => n.graces?.length) ? 'graced' : ''} ${playing ? 'following' : ''} ${wideFit ? 'fitted' : ''}`} data-bars-per-line={wideFit ? (sl ? sl.map((l) => l.bars.length).join(',') : wideFit.bars) : undefined} data-staff-ss={wideFit ? wideFit.ss.toFixed(1) : undefined} data-staff-room={room ? `${room.w}x${room.h}` : undefined} style={wideFit && room ? { maxHeight: `${Math.max(140, room.h + 20)}px` } : undefined} data-now-beat={playing ? beat.toFixed(3) : undefined} data-last-onset={drill.notes.length ? Math.max(...drill.notes.map((n) => n.beat)) : 0} data-clef={rhClef} data-hands-together={ht ? 1 : undefined}>
       {/* Slice 8: the chords over the staff in the shared chart (compact: four bars a row, the bar being played lit). */}
       {drill.chart && !paged && <ChordChart cells={drill.chart.map((c, i) => ({ chord: c, ...(!result && roles?.[i]?.length ? { dots: roles[i] } : {}) }))} meter={drill.meter || 4} beat={result ? -1 : beat} size="compact" maxRows={2} lang={lang} attrs={{ 'data-song-chart': drill.chart.length }} />}
       {drill.chart &&
         paged &&
         (() => {
           const a = sl ? sl.slice(0, win.from).reduce((x, l) => x + l.bars.length, 0) : (win.from * per) / meter;
-          const z = sl ? sl.slice(0, win.from + winSize).reduce((x, l) => x + l.bars.length, 0) : ((win.from + winSize) * per) / meter;
+          const z = sl ? sl.slice(0, win.from + winN).reduce((x, l) => x + l.bars.length, 0) : ((win.from + winN) * per) / meter;
           return <ChordChart cells={drill.chart.slice(a, z).map((c, i) => ({ chord: c, ...(!result && roles?.[a + i]?.length ? { dots: roles[a + i] } : {}) }))} first={a} meter={drill.meter || 4} beat={result || beat < 0 ? -1 : beat - a * (drill.meter || 4)} size="compact" maxRows={2} lang={lang} attrs={{ 'data-song-chart': drill.chart.length }} />;
         })()}
       {ht
@@ -609,8 +712,11 @@ export function DrillStaff({ drill, fingering = false, result, beat = -1, upTo, 
             // on a wide screen, all the RH lines came first and the LH lines after them).
             draw(rh, rhClef, paged);
             draw(lh, 'bass', paged);
-            const sp = htPhone ? undefined : phone() ? 32 : 44;
-            const sys = (li: number) => (sp ? 90 + sp * Math.max(lineItems.get(`${rhClef}${li}`) ?? 0, lineItems.get(`bass${li}`) ?? 0) : undefined);
+            const sp = htPhone ? undefined : wideFit ? FIT_SPACING : phone() ? 32 : 44;
+            const sysOf = (li: number) => Math.max(lineItems.get(`${rhClef}${li}`) ?? 0, lineItems.get(`bass${li}`) ?? 0);
+            // a wide screen: every system as wide as the fullest one (one scale, justified lines), as one staff's lines are
+            const widest = wideFit ? Math.max(0, ...Array.from({ length: nLines }, (_, li) => sysOf(li))) : 0;
+            const sys = (li: number) => (sp ? 90 + sp * (wideFit ? widest : sysOf(li)) : undefined);
             const R = draw(rh, rhClef, paged, sys);
             const L = draw(lh, 'bass', paged, sys);
             return Array.from({ length: Math.max(R.length, L.length) }, (_, li) =>

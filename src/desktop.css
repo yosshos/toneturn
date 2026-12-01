@@ -196,6 +196,22 @@
   .app.with-side .drills-screen { max-width: none; }
 }
 
+/* Owner 2026-12-01 ("the staff page is centred with very large empty space on both sides"): an exercise run on a
+   tablet or a computer gives the score the screen's width — the content column grows to 1440 px for the run, the score
+   lines are fitted to it (DrillStaff: more bars a line at a comfortable staff space, drawn at that scale), and the rest
+   of the run (title, tempo, brief, controls) keeps its focused 880 px column, centred. */
+@media (min-width: 700px) {
+  .app.with-side:has(.drills-screen:is([data-drills='run'], [data-drills='test'])) { --main-max: 1440px; }
+  .app.with-side .drills-screen:is([data-drills='run'], [data-drills='test']) { max-width: none; }
+  .drills-screen:is([data-drills='run'], [data-drills='test']) > .screen-head,
+  .drills-screen:is([data-drills='run'], [data-drills='test']) .drill-run > :not(.drill-staff:not(.drill-tab)) { width: 100%; max-width: 880px; margin-inline: auto; box-sizing: border-box; }
+}
+/* A fitted score: each staff card spans the row, its SVG drawn at its own scale (inline width), centred — no height cap
+   (the fit already keeps the lines in view inside one screen). */
+:root:root:root .drill-staff.fitted.fitted.fitted.fitted { justify-items: stretch; }
+:root:root:root .drill-staff.fitted.fitted.fitted.fitted .note-staff { width: 100%; max-width: none; padding-inline: 10px; box-sizing: border-box; }
+:root:root:root .drill-staff.fitted.fitted.fitted.fitted .note-staff svg { max-height: none; max-width: 100%; height: auto; display: block; margin-inline: auto; }
+
 /* Sheets become dialogs on a computer (owner 2026-11-08: "a panel stuck to the bottom is not desktop design"):
    centred, a measured width, rounded on all sides, the page dimmed and blurred behind; buttons at a normal size. */
 @media (min-width: 700px) {
