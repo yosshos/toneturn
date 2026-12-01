@@ -142,9 +142,9 @@ describe('age rule (SPEC-SOCIAL §2.1 capped, D9; server 20261230)', () => {
     const ui = ['src/ui/App.tsx', 'src/ui/encore/Challenge.tsx', 'src/ui/encore/Gifts.tsx'].map(read).join('\n');
     expect(ui).not.toMatch(/\bisYoung\(/);
   });
-  it('the social routes ask the year first (friends, classes, online rooms)', () => {
+  it('the social routes ask the year first when signed in (friends, classes, online rooms)', () => {
     const app = read('src/ui/App.tsx');
-    for (const r of ['friends', 'classes', 'online']) expect(app, r).toMatch(new RegExp(`route === '${r}' && \\(?\\s*<AgeGate `));
+    for (const r of ['friends', 'classes', 'online']) expect(app, r).toMatch(new RegExp(`route === '${r}' && \\(?\\s*<AgeGate active=\\{!!user\\} `));
   });
   it('the birth-year picker offers plausible years only', () => {
     const ys = birthYears(now);

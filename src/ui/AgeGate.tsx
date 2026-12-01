@@ -28,10 +28,11 @@ export const AGE_TEXT = {
   },
 } as const;
 
-/** Shows `children` once a year of birth is known; until then, the one question. */
-export function AgeGate({ lang, birthYear, onSet, onBack, children }: { lang: Lang; birthYear: number | null | undefined; onSet: (y: number) => void; onBack: () => void; children: ReactNode }) {
+/** Shows `children` once a year of birth is known; until then, the one question. `active` = signed in: signed out,
+ *  every social screen only offers sign-in (nothing social can happen yet), so it shows as is. */
+export function AgeGate({ active = true, lang, birthYear, onSet, onBack, children }: { active?: boolean; lang: Lang; birthYear: number | null | undefined; onSet: (y: number) => void; onBack: () => void; children: ReactNode }) {
   const [y, setY] = useState('');
-  if (birthYear) return <>{children}</>;
+  if (birthYear || !active) return <>{children}</>;
   const T = AGE_TEXT[lang];
   const ok = plausibleBirthYear(Number(y));
   return (
