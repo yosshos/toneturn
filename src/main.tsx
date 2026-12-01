@@ -37,6 +37,8 @@ import './guitar.css';
 import './stylefocus.css';
 import { App } from './ui/App';
 import { BrandSplash } from './ui/brand/Splash';
+// The legal pages (privacy, terms, children's notice): one layer above the app, opened from any screen (Legal.tsx).
+import { LegalLayer } from './ui/Legal';
 // The studio layer (redesign stage 1): after every other stylesheet, including those App's modules import.
 import './studio.css';
 import { initPwa } from './pwa';
@@ -79,6 +81,7 @@ if (import.meta.env.DEV && location.hash.startsWith('#/dev/glyphs')) {
       <RootBoundary>
         <LocaleGate>
           <App />
+          <LegalLayer />
         </LocaleGate>
       </RootBoundary>
       <BrandSplash />

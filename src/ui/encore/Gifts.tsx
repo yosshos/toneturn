@@ -8,7 +8,7 @@ import { useEffect, useMemo, useState } from 'react';
 import '../../encore.css';
 import '../../challenges.css';
 import '../../gifts.css';
-import { isYoung } from '../../engine/privacy';
+import { isCapped } from '../../engine/privacy';
 import { measuredMsOn, STREAK_MIN_MS } from '../../engine/practiceTime';
 import { loadLedger } from '../../storage/practice';
 import { ALLOWANCE_TEXT, DEDICATION_XP, NOTE_MAX, dedicatable, dedicationLickId, giftAllowance, invitesLeft, type GiftAllowance } from '../../engine/encore/gifts';
@@ -53,7 +53,7 @@ export function GiftsView({ lang, settings, head, friend, dedicate }: ChallengeP
   const [busy, setBusy] = useState(false);
   const [tick, setTick] = useState(0);
   const ms = measuredToday();
-  const youngMe = isYoung(settings.birthYear);
+  const youngMe = isCapped(settings.birthYear);
   useEffect(() => {
     let live = true;
     void giftsView()

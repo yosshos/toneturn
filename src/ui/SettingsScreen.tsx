@@ -1,5 +1,7 @@
 import { RATED_COURSES } from '../engine/channelPlan';
-import { loadTraces } from '../storage/takeTraces';
+import { AccountSafety } from './AccountSafety';
+import { setShareOnServer } from '../cloud/account';
+import { isCapped } from '../engine/privacy';
 import { RatingRow } from './CourseStart';
 import { APP_VERSION } from '../version';
 import { InstrumentArt } from './InstrumentArt';
@@ -25,7 +27,7 @@ import { FingerCoachCard } from './FingerCoachCard';
 import { clampDaily, DAILY, dailyMinutesOf, practiceDaysOf, WEEK_DAYS, weeklyGoalMin } from '../engine/practiceSession';
 import { Note } from './bits';
 import { previewText } from '../speech/voice/preview';
-import { piano, store, tts } from './services';
+import { piano, tts } from './services';
 import { listMics } from '../speech/mic';
 import { APP_THEMES, appearanceOf } from './themes';
 import { GT } from '../i18n/guitarText';
@@ -268,12 +270,17 @@ function MyPath({ t, s, onChange }: { t: Strings; s: Settings; onChange: (p: Par
         <Icon k="again" /> {L.rebuild}
       </button>
       {note && <p className="field-hint">{note}</p>}
+      {/* SPEC-SOCIAL §2.1: young or unknown-age players cannot choose 'activity'; the server stores the choice and caps it */}
       <Seg
         label={L.share}
-        value={s.shareStats ?? 'levels'}
-        options={(['levels', 'activity', 'nothing'] as const).map((k) => [k, L.shareNames[k]] as [typeof k, string])}
-        onChange={(shareStats) => onChange({ shareStats })}
+        value={isCapped(s.birthYear) && s.shareStats === 'activity' ? 'levels' : (s.shareStats ?? 'levels')}
+        options={(isCapped(s.birthYear) ? (['levels', 'nothing'] as const) : (['levels', 'activity', 'nothing'] as const)).map((k) => [k, L.shareNames[k]] as [typeof k, string])}
+        onChange={(shareStats) => {
+          onChange({ shareStats });
+          void setShareOnServer(shareStats).then((v) => v && v !== shareStats && onChange({ shareStats: v }));
+        }}
       />
+      {!s.birthYear && <p className="field-hint">{lang === 'he' ? 'הוסיפו שנת לידה כדי לשתף פעילות.' : 'Add your birth year to share activity.'}</p>}
     </section>
   );
 }
@@ -468,11 +475,7 @@ export function SettingsScreen({ t, settings: s, onChange, onBack, account, onIn
             </div>
           )}
           <section className="set-card">{account}</section>
-          <section className="set-card">
-            <button className="btn small" onClick={() => void downloadMyData()} data-export="1">
-              <Icon k="download" /> {lang === 'he' ? 'להוריד את הנתונים שלי (JSON)' : 'Download my data (JSON)'}
-            </button>
-          </section>
+          <AccountSafety lang={lang} s={s} />
         </Group>
 
         <Group id="privacy" icon={<SetIcon k="privacy" />} title={G.privacy.title[lang]} sub={G.privacy.sub[lang]}>
@@ -1023,18 +1026,6 @@ function MicPicker({ lang, value, onChange }: { lang: 'en' | 'he'; value: string
       </select>
     </label>
   );
-}
-
-/** Settings → Account: everything this device keeps about you, as one JSON file. */
-async function downloadMyData() {
-  // the take traces too (SPEC-PRACTICE-INTELLIGENCE P1: calibration sessions are exported from here)
-  const [progress, settings, traces] = await Promise.all([store.loadProgress(), store.loadSettings(), loadTraces().catch(() => [])]);
-  const blob = new Blob([JSON.stringify({ app: 'The 7th Sense', exportedAt: new Date().toISOString(), settings, progress, traces }, null, 2)], { type: 'application/json' });
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  a.download = `the-7th-sense-${new Date().toISOString().slice(0, 10)}.json`;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 }
 
 function MidiPanel({ t, lang, pref, onPref, naming, s, onSettings }: { t: Strings; lang: 'en' | 'he'; pref: MidiPref; onPref: (p: MidiPref) => void; naming: ReturnType<typeof namingFor>; s: Settings; onSettings: (p: Partial<Settings>) => void }) {

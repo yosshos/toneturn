@@ -120,7 +120,17 @@ async function rpc<T>(fn: string, args: Record<string, unknown> = {}): Promise<T
 }
 
 export const myClasses = async () => classesFromRaw(await rpc('toneturn_my_classes'));
-export const createClass = async (name: string, kind: ClassKind = 'group') => (await rpc<{ id: string; code: string }[]>('toneturn_class_create', { p_name: name, p_kind: kind }))[0];
+/** Create a class. Classes are 13+ (safety floor, 2026-12-01): the server checks the teacher's age and keeps the
+ *  year sent only when the profile has none. A server without that migration (20261230000001) has no p_birth_year:
+ *  the call is retried without it. */
+export const createClass = async (name: string, kind: ClassKind = 'group', birthYear: number | null = null) => {
+  try {
+    return (await rpc<{ id: string; code: string }[]>('toneturn_class_create', { p_name: name, p_kind: kind, ...(birthYear ? { p_birth_year: birthYear } : {}) }))[0];
+  } catch (e) {
+    if (!birthYear || !/could not find the function|schema cache/i.test(String((e as Error).message))) throw e;
+    return (await rpc<{ id: string; code: string }[]>('toneturn_class_create', { p_name: name, p_kind: kind }))[0];
+  }
+};
 /** Join with a code. The server asks for a year of birth when the profile has none ('birth year needed'), and keeps
  *  the name the student chose for the teacher. */
 export const joinClass = (code: string, p: { name?: string | null; birthYear?: number | null } = {}) =>

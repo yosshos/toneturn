@@ -1,3 +1,4 @@
+import { classAgeBlock } from '../engine/safety';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { enablePush, PUSH_OFF_KEY, pushStatus, type PushStatus } from '../cloud/social';
 import { freshOf, loadSeen, markSeen } from '../storage/classSeen';
@@ -18,6 +19,12 @@ import { Icon } from './icons';
 import { WeekPlans, type PlansUpdate } from './WeekPlans';
 import type { WeekPlan } from '../engine/weekPlan';
 import { intlTag } from '../i18n/translate';
+
+/** Classes are 13+ only at launch (owner 2026-12-01); the server refuses too (20261230000001). */
+export const CLASS_AGE_TEXT = {
+  en: 'Classes are for ages 13 and up for now. Everything else in the app stays open to you.',
+  he: 'כיתות פתוחות בינתיים לבני 13 ומעלה. כל השאר באפליקציה נשאר פתוח בשבילכם.',
+} as const;
 
 export function ClassesScreen({ t, settings, onSettings, user, onBack, onOpenItem, embedded }: { t: Strings; settings: Settings; /** SPEC-WEEK-PLAN-TILT §1: the teacher's weekly plans live in settings (a patch, or a function of the latest settings). */ onSettings?: (p: Partial<Settings> | ((cur: Settings) => Partial<Settings>)) => void; user: CloudUser | null; onBack: () => void; onOpenLesson: (id: LessonId) => void; /** An assignment of any kind (0.52); its result is sent when finished. */ onOpenItem?: (a: AssignItem) => void; /** Inside the Community tab (0.45): no own header. */ embedded?: boolean }) {
   const lang = settings.uiLang;
@@ -83,6 +90,7 @@ export function ClassesScreen({ t, settings, onSettings, user, onBack, onOpenIte
         /not found/.test(m) ? t.classNotFound
         : /code expired/.test(m) ? (he ? 'הקוד הזה כבר לא בתוקף. בקשו מהמורה קוד חדש.' : 'This code has expired. Ask your teacher for a new one.')
         : /birth year needed/.test(m) ? (setNeedYear(true), he ? 'צריך שנת לידה כדי להצטרף לכיתה.' : 'A year of birth is needed to join a class.')
+        : /classes are 13\+/.test(m) ? CLASS_AGE_TEXT[lang === 'he' ? 'he' : 'en']
         : /one studio/.test(m) ? (he ? 'יש לך כבר סטודיו. אפשר לפתוח קבוצות נוספות.' : 'You already have a studio. You can open more groups.')
         : m,
       );
@@ -115,6 +123,12 @@ export function ClassesScreen({ t, settings, onSettings, user, onBack, onOpenIte
       ) : (
         <>
           <MyClassesStrip data={data} lang={lang} />
+          {classAgeBlock(settings.birthYear) === 'under-13' ? (
+            <section className="set-card" data-class-age="1">
+              <p>{CLASS_AGE_TEXT[lang === 'he' ? 'he' : 'en']}</p>
+            </section>
+          ) : (
+          <>
           <section className="set-card">
             <h2>{t.joinClass}</h2>
             <div className="join-row">
@@ -186,7 +200,7 @@ export function ClassesScreen({ t, settings, onSettings, user, onBack, onOpenIte
             <h2>{t.teachAClass}</h2>
             <div className="join-row">
               <input value={name} maxLength={40} placeholder={t.className} aria-label={t.className} onChange={(e) => setName(e.target.value)} className="code-input name-input" />
-              <button className="btn primary" disabled={busy || !name.trim()} onClick={() => act(() => createClass(name.trim(), kind).then(() => (setName(''), setJustActed(true))))} data-create-class="1">
+              <button className="btn primary" disabled={busy || !name.trim()} onClick={() => act(() => createClass(name.trim(), kind, settings.birthYear ?? null).then(() => (setName(''), setJustActed(true))))} data-create-class="1">
                 {t.create}
               </button>
             </div>
@@ -203,6 +217,8 @@ export function ClassesScreen({ t, settings, onSettings, user, onBack, onOpenIte
                 : lang === 'he' ? 'בקבוצה אפשר מטרה משותפת ולוח כיתה. הקוד פג אחרי 14 יום, ואפשר להחליף אותו.' : 'A group can have a shared goal and a class board. The code expires after 14 days, and you can replace it.'}
             </small>
           </section>
+          </>
+          )}
           {data?.teaching.map((c) => <TeacherCard key={c.id} t={t} c={c} lang={lang} busy={busy} act={act} title={title} onError={setErr} plans={settings.teacherPlans} onPlans={onPlans} />)}
         </>
       )}
