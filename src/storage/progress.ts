@@ -136,8 +136,20 @@ export interface Progress {
   awards?: import('../engine/stats').Awards;
   /** Area ranks (spec AG §9): division per area + technique, with the 7-day no-demotion floor. */
   ranks?: import('../engine/ranks').Ranks;
-  /** Badges earned: id → when (spec AG §9). */
-  badges?: import('../engine/badges').BadgeLog;
+  /** SPEC-BADGES D1: the badge log, key `<def>[:<inst>][#<tier>]` → the tier's evidence (crossing) date. Never synced:
+   *  each device derives it from synced data; `mergeBadgeLog` is a union with the earliest date. */
+  badges?: import('../engine/badgeEngine').BadgeLog;
+  /** SPEC-BADGES §2.3: the client cache of `toneturn_badge_facts` (written locally first, merged by key rule). */
+  badgeFacts?: import('../engine/badgeFacts').BadgeFacts;
+  /** SPEC-BADGES §1.1: measured row time per local day (kinds other than test, self, reward, games), rebuilt from rows.
+   *  `c` = the same milliseconds per `rowCourse` (P04); `id` = the day's latest row (card evidence). */
+  resultDays?: Record<string, ResultDay>;
+  /** SPEC-BADGES §1.1: correct counted items per local month and area (P05's row answers), rebuilt from rows. */
+  resultAreas?: Record<string, Partial<Record<import('../engine/rating').DomainId, number>>>;
+  /** SPEC-BADGES §1.1: the earliest practice row per course (F01), rebuilt from rows. */
+  firstRow?: Partial<Record<import('../engine/courses').CourseId, { at: string; id: string }>>;
+  /** SPEC-BADGES E05: guess-corrected fine-pitch trials per level, rebuilt from rows; `at` once the level holds. */
+  finePitch?: Record<string, FinePitchLevel>;
   /** Ratings folded from events dropped by the 3000 cap (S1). */
   ratingBase?: import('../engine/stats').RatingBase;
   /** Best per new game (spec AE §8). */
@@ -188,6 +200,23 @@ export interface Progress {
   lastTestXpAt?: Partial<Record<import('../engine/courses').CourseId, string>>;
 }
 
+/** SPEC-BADGES §1.1 `resultDays[d]`. */
+export interface ResultDay {
+  ms: number;
+  n: number;
+  id: string;
+  /** The latest row's `completedAt` (picks `id`). */
+  at?: string;
+  c?: Partial<Record<import('../engine/courses').CourseId, number>>;
+}
+/** SPEC-BADGES E05 `finePitch[L]`: first-try trials `n`, right `k`, the days they fell on, and the date the level first held. */
+export interface FinePitchLevel {
+  n: number;
+  k: number;
+  days: string[];
+  at?: string;
+}
+
 /**
  * SPEC-TEACHER-VIEW §4.2 3d: the class of every `Progress` field in `mergeSynced` — `replace` (a true device-local copy,
  * taken from the fresh re-read), `merge` (merged with the functions `rebuildProgress` uses), `rebuilt` (taken from the
@@ -196,6 +225,7 @@ export interface Progress {
 export const PROGRESS_FIELD_CLASS: Record<keyof Progress, 'replace' | 'merge' | 'rebuilt'> = {
   version: 'rebuilt', xp: 'rebuilt', applied: 'rebuilt', lessons: 'rebuilt', history: 'rebuilt', streak: 'rebuilt', review: 'rebuilt',
   placementUnlocks: 'rebuilt', testsDone: 'rebuilt', testsAt: 'rebuilt', lastTestXpAt: 'rebuilt',
+  resultDays: 'rebuilt', resultAreas: 'rebuilt', firstRow: 'rebuilt', finePitch: 'rebuilt', badgeFacts: 'merge',
   games: 'replace', daily: 'replace', ghosts: 'replace', tfBest: 'replace', bests: 'replace', vocal: 'replace', lastTierClear: 'replace',
   pitchMemory: 'replace', gameKeys: 'replace', gameTiers: 'replace', gameXpDays: 'replace', tierRuns: 'replace', granted: 'replace', openTakeXp: 'replace',
   ratingEvents: 'merge', drillItems: 'merge', axisRows: 'merge', snapshots: 'merge', puzzles: 'merge', stats: 'merge', statsDays: 'merge', statsHours: 'merge', peaks: 'merge',
