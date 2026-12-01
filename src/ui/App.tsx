@@ -80,6 +80,7 @@ import { intakeDraftProgress } from './Intake';
 import { clearSlot, latestAnything, latestSession, clearPlacement, clearSession, loadPlacement, loadSession, PLACEMENT_KEY, placementProgressOf, saveSession, sessionProgressOf, type SavedSession } from '../storage/resume';
 import { vocalUnit } from '../content/units';
 import { MiniGateContext, MiniLessonPlayer, RefresherContext } from './MiniLesson';
+import { CourseLearnCard, lessonSeenPatch, TheoryHelpContext, TheorySheet, theoryForTerm, type TheoryHelpApi, type TheoryTarget } from './TheoryHelp';
 import { LearnedScreen, learnedCount } from './Learned';
 import { ladderLessonKey, lessonForUnit, MINI_LESSONS } from '../content/minilessons';
 import { guitarVoiceOf } from '../engine/drills/guitarMeta';
@@ -1345,7 +1346,9 @@ export function App() {
   };
 
   // Mini-lessons (spec X): a unit opens with its short lesson until the player has heard it to the end.
-  const [mini, setMini] = useState<{ lesson: MiniLesson; then: () => void } | null>(null);
+  const [mini, setMini] = useState<{ lesson: MiniLesson; then: () => void; deep?: boolean; step?: number } | null>(null);
+  // AUDIT-THEORY-HELP: a glossary term picked in the command palette opens its sheet here.
+  const [termSheet, setTermSheet] = useState<TheoryTarget | null>(null);
   // The course / unit opener (Opener.tsx): a film over the screen; `then` continues what opened it (Start or Skip).
   const [opener, setOpener] = useState<{ spec: OpenerSpec; then?: () => void } | null>(null);
   /** Openers show on their own except in automated runs (like the mini-lessons), unless asked for with ?openers. */
@@ -1396,10 +1399,13 @@ export function App() {
     setMini({ lesson: l, then: start });
   };
   /** The concept refresher (owner, 2026-11-07): a mini-lesson over the exercise; the exercise continues after it. */
-  const openRefresher = (lesson: MiniLesson, after: () => void) => {
+  const openRefresher = (lesson: MiniLesson, after: () => void, opts: { deep?: boolean; step?: number } = {}) => {
     void piano.unlock();
-    setMini({ lesson, then: after });
+    setMini({ lesson, then: after, ...opts });
   };
+  /** AUDIT-THEORY-HELP-2026-12-01: what the drills' "About" sheet needs — a lesson's seen flags, and the player over the
+   *  screen. Opening a lesson writes only learned / miniSeen (the player's onFinish below): never practice or evidence. */
+  const theoryApi: TheoryHelpApi = { seen: (id) => !!(settings?.learned?.[id] || settings?.miniSeen?.[id]), open: (lesson, opts, after) => openRefresher(lesson, after, opts) };
   /** Where the session about to open came from: the workout (runCurrent) and / or the path screen. Read by the recap. */
   const openFrom = useRef<{ path: boolean }>({ path: false });
   const [origin, setOrigin] = useState<{ workout: boolean; path: boolean }>({ workout: false, path: false });
@@ -2056,10 +2062,10 @@ export function App() {
       drillFrom.current = 'path';
       drillSessionXp.current = 0;
       drillSession.current = { takes: 0, clean: 0 };
-      // A family with its own quick lesson ("tech:<family>": bass and drums niche families) opens with it the first time.
-      // DRUMS P2: a level with its own quick lesson ("tech:<level id>", e.g. the pocket) opens with that one instead.
-      // Curriculum audit R7: else the family's existing lesson (guitar families, voice leading, 7th chords, numerals …).
-      return gate(ladderLessonKey('tech', step.ladder), () => go('drills'));
+      // AUDIT-THEORY-HELP-2026-12-01 (owner: a gate page, no auto-play): the level's lesson (its concept's, else its own or
+      // its family's — theoryConcepts.ts, ladderLessonKey) is OFFERED on the drill's brief as a highlighted "About" link
+      // the first time; it no longer plays by itself. gate(null) keeps the unit opener's hand-off.
+      return gate(null, () => go('drills'));
     }
     if (step.kind === 'vocal' && step.ladder) {
       toolFrom.current = 'path';
@@ -4042,6 +4048,9 @@ export function App() {
     if (h.kind === 'nav') return sideNav(h.id);
     if (h.kind === 'topic') return openTopic(h.id, 1);
     if (h.kind === 'song') return go('songs');
+    // AUDIT-THEORY-HELP §5.4: a lesson opens its player; a glossary term its sheet (the line, a sound, its lesson).
+    if (h.kind === 'lesson') return MINI_LESSONS[h.id] ? openRefresher(MINI_LESSONS[h.id], () => undefined) : undefined;
+    if (h.kind === 'term') return setTermSheet(theoryForTerm(h.id));
     location.hash = `/settings/${h.id}`;
     go('settings');
   };
@@ -4154,6 +4163,7 @@ export function App() {
     <CourseContext.Provider value={courseCtx}>
     <MiniGateContext.Provider value={gate}>
     <RefresherContext.Provider value={openRefresher}>
+    <TheoryHelpContext.Provider value={theoryApi}>
     <div className={`app ${isTab ? 'has-tabs' : ''} ${withSide ? 'with-side' : ''}`}>
       {withSide && <CommandPalette lang={s.uiLang} onPick={onPalette} />}
       {SIMULATED && <div className="sim-banner">{t.simulated}</div>}
@@ -4179,12 +4189,26 @@ export function App() {
           settings={s}
           lesson={mini.lesson}
           name={playerFirstName}
+          startDeep={!!mini.deep}
+          startStep={mini.step}
           onFinish={(heardAll) => {
-            if (heardAll) markLearned(mini.lesson.id);
-            else updateSettings({ miniSeen: { ...(settings?.miniSeen ?? {}), [mini.lesson.id]: new Date().toISOString() } });
+            // A lesson writes only its "seen" flags — never XP, minutes, ticks, knows, streak or a Path ✓ (theoryHelp.test.ts)
+            updateSettings(lessonSeenPatch(settings, mini.lesson.id, heardAll));
             const then = mini.then;
             setMini(null);
             then();
+          }}
+        />
+      )}
+      {termSheet && !mini && (
+        <TheorySheet
+          target={termSheet}
+          lang={s.uiLang}
+          onClose={() => setTermSheet(null)}
+          onLesson={(deep) => {
+            const t = termSheet;
+            setTermSheet(null);
+            if (t.lesson) openRefresher(t.lesson, () => undefined, { deep, ...(t.step !== undefined && deep === t.deep ? { step: t.step } : {}) });
           }}
         />
       )}
@@ -4570,6 +4594,7 @@ export function App() {
               {/* owner 2026-11-21: an instrument course shows its own sections (the radar, Skills) — not the ear's chord,
                   areas and a challenge from another course */}
               {!COURSE_SECTIONS[s.activeCourse ?? 'ear'] && <EarChordCard t={t} ratings={ratingsOf(progress)} bestLeague={s.bestLeague} />}
+              {COURSE_SECTIONS[s.activeCourse ?? 'ear'] && <CourseLearnCard lang={s.uiLang} course={s.activeCourse ?? 'ear'} learned={s.learned} onOpen={() => go('learned')} />}
               {!COURSE_SECTIONS[s.activeCourse ?? 'ear'] && <DomainTiles t={t} progress={progress} onPractice={practiceSkill} lang={s.uiLang} onTechnique={() => go('drills')} onLearn={{ has: (k) => !!miniForSkill(k), open: (k) => openRefresher(miniForSkill(k)!, () => undefined) }} />}
               {challengeInCourse(s.activeCourse ?? 'ear') && <ChallengeCard input={badgeInputOf(progress, new Date(), s.uiLang === 'he' ? [5, 6] : undefined, { firstWins: firstWinCourses(s.courseStart) })} lang={s.uiLang} />}
             </>
@@ -5727,6 +5752,7 @@ export function App() {
       </p>
     )}
     {courseSheet && <CourseSheet mine={courseCtx.mine} active={courseCtx.active} lang={s.uiLang} onPick={pickCourse} onClose={() => setCourseSheet(false)} />}
+    </TheoryHelpContext.Provider>
     </RefresherContext.Provider>
     </MiniGateContext.Provider>
     </CourseContext.Provider>

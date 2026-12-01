@@ -59,6 +59,7 @@ import { Icon } from './icons';
 import { HearButton } from './HearDrill';
 import { useAnyNote } from './anyNote';
 import { BRIEF_ARM_MS, BriefCard, BriefLine, type BriefProp } from './TaskBrief';
+import { theoryForDrill, useTheoryHelp, type TheoryTarget } from './TheoryHelp';
 import { takeCounting, takePlaying } from './takeClock';
 import { holdTake } from './activity';
 
@@ -781,7 +782,7 @@ function usePrep(drill: Drill): { left: number; skip: () => void } {
 }
 
 /** Play a drill once: count-in, metronome, record; resolves with the analysis. */
-export function DrillTake({ drill, bpm, lang, cal, onDone, onBeat, drumsOk, onDrums, kit, autoStart = false, liveMarks = false, onLive, onCount, onHeard, hear = true, brief, briefAutoMs }: { /** Owner 2026-11-26 (continuous practice): an open brief in a flowing run starts by itself after this long (the card shows a countdown; Ready or a note starts it sooner). */ briefAutoMs?: number; /** Owner 2026-11-24 (taskBrief.ts): the task's brief — open (a new kind: the card, and the count-in waits for Ready, never auto-starts) or only the compact line during the take. */ brief?: BriefProp; /** The Listen button beside Play (off in a level test: reading is measured). */ hear?: boolean; /** The count-in is running (true) or not: the score's first head pulses. */ onCount?: (on: boolean) => void; /** Rule-card items (§4.7 note roles): the improvised notes heard so far, in beats (null when the take ends). */ onHeard?: (notes: { beat: number; midi: number }[] | null) => void; /** Slice 5: grade each note as it is played and hand the marks to the score (practice); off = calm (the meter only). */ liveMarks?: boolean; /** The running take's settled notes (null when it ends). */ onLive?: (l: LiveTake | null) => void; /** Owner 2026-11-13: "Again" starts the take at once (count-in), no second Play press. */ autoStart?: boolean; drill: Drill; bpm: number; lang: Lang; cal: DrillCalibration; /** SPEC-DIAGNOSTIC-FEEDBACK §3.1: the third argument is the take's raw microphone frames (absent on MIDI / untimed takes). */ onDone: (m: TakeMetrics, played: PlayedNote[], frames?: readonly { t: number; hz: number | null }[]) => void; /** Beat index of the take (after the count-in; −1 when idle) — for a score cursor. */ onBeat?: (beat: number) => void; /** B5: headphones / line-in confirmed (undefined = never asked). An audio-routing choice only — it never passes anything. */ drumsOk?: boolean; onDrums?: (headphones: boolean) => void; /** Drums: the player's kit (map, velocity bands, practice-pad mode). */ kit?: KitProfile }) {
+export function DrillTake({ drill, bpm, lang, cal, onDone, onBeat, drumsOk, onDrums, kit, autoStart = false, liveMarks = false, onLive, onCount, onHeard, hear = true, brief, briefAutoMs, help }: { /** AUDIT-THEORY-HELP: the concept behind the take (undefined = the drill's level; null = none, e.g. a level test). */ help?: TheoryTarget | null; /** Owner 2026-11-26 (continuous practice): an open brief in a flowing run starts by itself after this long (the card shows a countdown; Ready or a note starts it sooner). */ briefAutoMs?: number; /** Owner 2026-11-24 (taskBrief.ts): the task's brief — open (a new kind: the card, and the count-in waits for Ready, never auto-starts) or only the compact line during the take. */ brief?: BriefProp; /** The Listen button beside Play (off in a level test: reading is measured). */ hear?: boolean; /** The count-in is running (true) or not: the score's first head pulses. */ onCount?: (on: boolean) => void; /** Rule-card items (§4.7 note roles): the improvised notes heard so far, in beats (null when the take ends). */ onHeard?: (notes: { beat: number; midi: number }[] | null) => void; /** Slice 5: grade each note as it is played and hand the marks to the score (practice); off = calm (the meter only). */ liveMarks?: boolean; /** The running take's settled notes (null when it ends). */ onLive?: (l: LiveTake | null) => void; /** Owner 2026-11-13: "Again" starts the take at once (count-in), no second Play press. */ autoStart?: boolean; drill: Drill; bpm: number; lang: Lang; cal: DrillCalibration; /** SPEC-DIAGNOSTIC-FEEDBACK §3.1: the third argument is the take's raw microphone frames (absent on MIDI / untimed takes). */ onDone: (m: TakeMetrics, played: PlayedNote[], frames?: readonly { t: number; hz: number | null }[]) => void; /** Beat index of the take (after the count-in; −1 when idle) — for a score cursor. */ onBeat?: (beat: number) => void; /** B5: headphones / line-in confirmed (undefined = never asked). An audio-routing choice only — it never passes anything. */ drumsOk?: boolean; onDrums?: (headphones: boolean) => void; /** Drums: the player's kit (map, velocity bands, practice-pad mode). */ kit?: KitProfile }) {
   onDone = useKeptTakes(drill, bpm, onDone); // My recordings: every take is kept, mic takes with their audio (SPEC-PHRASE-STUDIO §6.1)
   const tx = TX[lang];
   const [phase, setPhase] = useState<'ready' | 'count' | 'play'>('ready');
@@ -879,9 +880,18 @@ export function DrillTake({ drill, bpm, lang, cal, onDone, onBeat, drumsOk, onDr
     // once, on mount
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+  // AUDIT-THEORY-HELP-2026-12-01: the concept's "About" link, icon and sheet. Opening it cancels an auto count-in and stops a
+  // running take (not graded, as Stop); while it (or its lesson) is open the take never starts on a note — Ready only after.
+  const helpTarget = useMemo(() => (help === undefined ? theoryForDrill(drill) : help), [drill, help]);
+  const theory = useTheoryHelp(helpTarget, lang, () => {
+    if (autoTimer.current !== null) window.clearInterval(autoTimer.current);
+    autoTimer.current = null;
+    setAutoLeft(0);
+    if (busy) ac.current?.abort();
+  });
   // A note on the keyboard (or any computer key) = Play: the count-in starts (owner 2026-11-21, hands stay on the keys);
   // on an open brief only after a reading moment.
-  useAnyNote(phase === 'ready' && !autoGo && !askDrums && !drumBlocked && !pianoBlocked && !midiMissing && !drill.untimed, () => void startRef.current?.(), briefOpen ? BRIEF_ARM_MS : undefined);
+  useAnyNote(phase === 'ready' && !autoGo && !askDrums && !drumBlocked && !pianoBlocked && !midiMissing && !drill.untimed && !theory.busy, () => void startRef.current?.(), briefOpen ? BRIEF_ARM_MS : undefined);
   useEffect(() => {
     if (!autoGo) return;
     prep.skip();
@@ -1312,7 +1322,7 @@ export function DrillTake({ drill, bpm, lang, cal, onDone, onBeat, drumsOk, onDr
       {/* 0.91 (one screen): when the take is blocked without MIDI, the warning below says it — no second MIDI line. */}
       {/* Input check: the microphone strip's MIDI link says what MIDI adds (it replaced the old MIDI hint line). */}
       {brief && (phase !== 'ready' || !briefOpen) && <BriefLine brief={brief.brief} lang={lang} back={!!brief.compact} />}
-      {brief && phase === 'ready' && briefOpen && !askDrums && <BriefCard brief={brief.brief} lang={lang} auto={autoLeft > 0 ? autoLeft : undefined} waitNote={!!brief.noAuto} />}
+      {brief && phase === 'ready' && briefOpen && !askDrums && <BriefCard brief={brief.brief} lang={lang} auto={autoLeft > 0 ? autoLeft : undefined} waitNote={!!brief.noAuto}>{theory.link}</BriefCard>}
       {checkMode && phase !== 'ready' && <InputWatchdog lang={lang} mode={checkMode} arm={arm} />}
       {drumBlocked && (
         <p className="kit-warn" data-drum-needs-kit="1">
@@ -1435,16 +1445,25 @@ export function DrillTake({ drill, bpm, lang, cal, onDone, onBeat, drumsOk, onDr
           )}
           <div className="take-start">
             {hear && <HearButton drill={drill} bpm={bpm} lang={lang === 'he' ? 'he' : 'en'} onBeat={onBeat} />}
+            {theory.icon}
             <button className="btn mega" onClick={() => void start()} data-drill-play="1" {...(briefOpen ? { 'data-brief-ready': '1' } : {})} disabled={(drumBlocked || pianoBlocked || midiMissing) && !fakeTakeOn()}>
               <Icon k="play" /> {briefOpen && autoLeft > 0 ? (lang === 'he' ? `מתחילים · ${autoLeft}` : `Starting · ${autoLeft}`) : briefOpen ? (lang === 'he' ? 'מוכנים' : 'Ready') : tx.play}
             </button>
           </div>
         </>
+      ) : theory.icon ? (
+        <div className="take-start">
+          {theory.icon}
+          <button className="btn mega ghost" onClick={() => ac.current?.abort()}>
+            <Icon k="stop" /> {tx.stop}
+          </button>
+        </div>
       ) : (
         <button className="btn mega ghost" onClick={() => ac.current?.abort()}>
           <Icon k="stop" /> {tx.stop}
         </button>
       )}
+      {theory.sheet}
     </div>
   );
 }

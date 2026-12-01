@@ -39,7 +39,9 @@ function indexes() {
 /** The mini-lesson to refresh the concept of this question (topic → its lesson; the hand-made lesson; else by sub-skill / skill). */
 export function refresherFor(q: Question, lessonId?: string | null): MiniLesson | null {
   const topic = topicOfQuestion(q);
-  const direct = (topic && UNIT_LESSON[`topic:${topic}`]) || (lessonId && UNIT_LESSON[lessonId]) || null;
+  // A topic level with a lesson of its own first (theoryConcepts.ts: reharm-spot 5 → jazz deceptive resolutions).
+  const level = (q as { level?: unknown }).level;
+  const direct = (topic && typeof level === 'number' && UNIT_LESSON[`topic:${topic}:${level}`]) || (topic && UNIT_LESSON[`topic:${topic}`]) || (lessonId && UNIT_LESSON[lessonId]) || null;
   if (direct && MINI_LESSONS[direct]) return MINI_LESSONS[direct];
   const { bySub, bySkill } = indexes();
   let tags: ReturnType<typeof questionTags> = [];

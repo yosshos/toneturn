@@ -3,7 +3,7 @@
 // notes only (rubato.ts analyzeFree).
 
 import { silentTake, withSource } from './DrillTake';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useKeptTakes } from './recKeep';
 import { analyzeFree, freeProgress } from '../engine/drills/rubato';
 import { captureOptsFor, detectOnsets, onsetOptsFor, type GFrame } from '../engine/drills/guitarAnalyze';
@@ -25,6 +25,7 @@ import { Icon } from './icons';
 import { HearButton } from './HearDrill';
 import { useAnyNote } from './anyNote';
 import { BRIEF_ARM_MS, BriefCard, BriefLine, type BriefProp } from './TaskBrief';
+import { theoryForDrill, useTheoryHelp, type TheoryTarget } from './TheoryHelp';
 
 type Lang = 'en' | 'he';
 const TX = {
@@ -34,7 +35,7 @@ const TX = {
 /** Silence after the last note that ends a take once at least half the notes are in. */
 const QUIET_MS = 5000;
 
-export function RubatoTake({ drill, lang, cal, onDone, onBeat, autoStart = false, hear = true, brief }: { /** Owner 2026-11-24 (taskBrief.ts): open = a new task kind — the card, and the take waits for Ready; else the compact line. */ brief?: BriefProp; drill: Drill; lang: Lang; cal: DrillCalibration; onDone: (m: TakeMetrics, played: PlayedNote[]) => void; onBeat?: (beat: number) => void; autoStart?: boolean; /** The Listen button beside Play (off in a level test). */ hear?: boolean }) {
+export function RubatoTake({ drill, lang, cal, onDone, onBeat, autoStart = false, hear = true, brief, help }: { /** AUDIT-THEORY-HELP: the concept behind the take (undefined = the drill's level; null = none). */ help?: TheoryTarget | null; /** Owner 2026-11-24 (taskBrief.ts): open = a new task kind — the card, and the take waits for Ready; else the compact line. */ brief?: BriefProp; drill: Drill; lang: Lang; cal: DrillCalibration; onDone: (m: TakeMetrics, played: PlayedNote[]) => void; onBeat?: (beat: number) => void; autoStart?: boolean; /** The Listen button beside Play (off in a level test). */ hear?: boolean }) {
   onDone = useKeptTakes(drill, 0, onDone); // My recordings: free-time takes are kept too (no tempo)
   const tx = TX[lang];
   const [on, setOn] = useState(false);
@@ -194,8 +195,16 @@ export function RubatoTake({ drill, lang, cal, onDone, onBeat, autoStart = false
   };
   const doneRef = useRef<(() => void) | null>(null);
   const briefOpen = !!brief?.open;
+  // AUDIT-THEORY-HELP-2026-12-01: the concept's "About" link and icon. Opening it during a take ends the take uncounted
+  // (as a lost keyboard does: not graded, stored or uploaded); while it is open, no note starts the next one.
+  const theory = useTheoryHelp(useMemo(() => (help === undefined ? theoryForDrill(drill) : help), [drill, help]), lang, () => {
+    if (!on) return;
+    stop.current?.();
+    setOn(false);
+    onBeat?.(-1);
+  });
   // An open brief: a note or key is Ready only after a reading moment (the free take then starts on it).
-  useAnyNote(briefOpen && !on && !midiMissing, () => void start(), BRIEF_ARM_MS);
+  useAnyNote(briefOpen && !on && !midiMissing && !theory.busy, () => void start(), BRIEF_ARM_MS);
   useEffect(() => {
     if (autoStart && !briefOpen && !midiMissing) void start();
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -203,7 +212,7 @@ export function RubatoTake({ drill, lang, cal, onDone, onBeat, autoStart = false
   return (
     <div className="drill-take rubato" data-rubato-take={on ? 'on' : 'ready'}>
       {brief && (on || !briefOpen) && <BriefLine brief={brief.brief} lang={lang} back={!!brief.compact} />}
-      {brief && !on && briefOpen && <BriefCard brief={brief.brief} lang={lang} free />}
+      {brief && !on && briefOpen && <BriefCard brief={brief.brief} lang={lang} free>{theory.link}</BriefCard>}
       <p className="field-hint">{on ? tx.listening : tx.hint}</p>
       {!on && silent && (
         <p className="kit-warn" role="alert" data-take-silent="1">
@@ -214,17 +223,22 @@ export function RubatoTake({ drill, lang, cal, onDone, onBeat, autoStart = false
       {!on && <InputCheck mode={checkMode} lang={lang} alsoMidi={checkMode === 'mic' && !isGuitarDrill(drill)} />}
       {!on && (midiMissing ? <MidiGuardLine lang={lang} expected={inputState().expected} lost={lostMidi} onMic={() => (setLostMidi(false), setMicPick((x) => x + 1))} /> : input.reason !== 'sung' && !isGuitarDrill(drill) && !byMidi && <InputSourceChip d={input} lang={lang} />)}
       {on ? (
-        <button className="btn primary" onClick={() => doneRef.current?.()} data-rubato-done="1">
-          {tx.done}
-        </button>
+        <div className="take-start">
+          {theory.icon}
+          <button className="btn primary" onClick={() => doneRef.current?.()} data-rubato-done="1">
+            {tx.done}
+          </button>
+        </div>
       ) : (
         <div className="take-start">
           {hear && <HearButton drill={drill} bpm={drill.startBpm} lang={lang === 'he' ? 'he' : 'en'} onBeat={onBeat} />}
+          {theory.icon}
           <button className="btn mega" onClick={() => void start()} disabled={midiMissing} data-rubato-start="1" {...(briefOpen ? { 'data-brief-ready': '1' } : {})}>
             <Icon k="play" /> {briefOpen ? (lang === 'he' ? 'מוכנים' : 'Ready') : tx.play}
           </button>
         </div>
       )}
+      {theory.sheet}
     </div>
   );
 }

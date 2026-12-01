@@ -3417,7 +3417,7 @@ function ProbeTake({ drill, ds, last, bpm, lang, cal, kit, onDone, autoStart = f
     <>
       {!(brief?.open && brief.brief.hideMaterial && !last) && <DrillScore drill={drill} ds={ds} result={last} beat={last ? -1 : beat} lang={lang} />}
       {last && <MarkLegend lang={lang} />}
-      {!last && <DrillTake hear={false} drill={drill} bpm={bpm} lang={lang} cal={cal} kit={kit} autoStart={autoStart} brief={brief} onBeat={setBeat} onDone={(m, played) => (setBeat(-1), onDone(m, played))} />}
+      {!last && <DrillTake hear={false} help={null} drill={drill} bpm={bpm} lang={lang} cal={cal} kit={kit} autoStart={autoStart} brief={brief} onBeat={setBeat} onDone={(m, played) => (setBeat(-1), onDone(m, played))} />}
     </>
   );
 }

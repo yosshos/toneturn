@@ -8,6 +8,7 @@ import type { Strings } from '../i18n/strings';
 import type { Settings } from '../storage/progress';
 import { GlossaryList, MiniLessonPlayer } from './MiniLesson';
 import { Icon } from './icons';
+import { LESSON_FILTER_KEY, lessonsForCourse, searchLessons } from './TheoryHelp';
 
 export const AREAS: AreaId[] = ['ear', 'harmony', 'rhythm', 'theory', 'jazz', 'voice', 'world', 'play'];
 
@@ -36,11 +37,31 @@ export function LearnedScreen({ t, settings, name, onLearned, onBack }: { t: Str
       /* fine */
     }
   };
-  const all = Object.values(MINI_LESSONS);
-  const total = all.length;
-  const got = all.filter((l) => learned[l.id]).length;
-  const areas = AREAS.filter((a) => all.some((l) => l.area === a));
+  const every = Object.values(MINI_LESSONS);
+  const total = every.length;
+  const got = every.filter((l) => learned[l.id]).length;
   const he = lang === 'he';
+  // AUDIT-THEORY-HELP §5.3: a search (titles, takeaways, the terms a lesson names) and, on an instrument course, the
+  // "For this instrument" filter (its technique levels' lessons; the default there).
+  const mine = lessonsForCourse(settings.activeCourse ?? 'ear');
+  const [query, setQuery] = useState('');
+  const [inst, setInstState] = useState<boolean>(() => {
+    try {
+      return sessionStorage.getItem(LESSON_FILTER_KEY) !== 'all';
+    } catch {
+      return true;
+    }
+  });
+  const setInst = (v: boolean) => {
+    setInstState(v);
+    try {
+      sessionStorage.setItem(LESSON_FILTER_KEY, v ? 'inst' : 'all');
+    } catch {
+      /* fine */
+    }
+  };
+  const all = searchLessons(mine && inst ? every.filter((l) => mine.has(l.id)) : every, query);
+  const areas = AREAS.filter((a) => all.some((l) => l.area === a));
   return (
     <main className="panel-screen learned lessons2">
       <header className="screen-head">
@@ -60,6 +81,21 @@ export function LearnedScreen({ t, settings, name, onLearned, onBack }: { t: Str
           {he ? 'שיעורים שהשלמתם' : 'lessons completed'}
         </small>
       </section>
+      {topic !== 'glossary' && (
+        <div className="ls-search">
+          <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={he ? 'חיפוש שיעור או מונח…' : 'Search a lesson or a term…'} aria-label={he ? 'חיפוש שיעור' : 'Search lessons'} data-lesson-search="1" />
+          {mine && (
+            <div className="chips" role="group" aria-label={he ? 'סינון' : 'Filter'}>
+              <button type="button" className={`chip ${inst ? 'on' : ''}`} aria-pressed={inst} onClick={() => setInst(true)} data-lesson-filter="inst">
+                {he ? 'לכלי שלי' : 'For this instrument'}
+              </button>
+              <button type="button" className={`chip ${!inst ? 'on' : ''}`} aria-pressed={!inst} onClick={() => setInst(false)} data-lesson-filter="all">
+                {he ? 'כל השיעורים' : 'All lessons'}
+              </button>
+            </div>
+          )}
+        </div>
+      )}
       <div className="chips ls-topics" role="tablist" aria-label={he ? 'נושאים' : 'Topics'}>
         {(['all', ...areas, 'glossary'] as const).map((x) => (
           <button key={x} role="tab" aria-selected={topic === x} className={`chip ${topic === x ? 'on' : ''}`} onClick={() => setTopic(x)} data-lesson-topic={x}>
@@ -69,6 +105,8 @@ export function LearnedScreen({ t, settings, name, onLearned, onBack }: { t: Str
       </div>
       {topic === 'glossary' ? (
         <GlossaryList lang={lang} title={t.glossaryTitle} hint={t.glossaryHint} />
+      ) : !areas.length ? (
+        <p className="ls-empty" data-lesson-empty="1">{he ? 'לא נמצא שיעור' : 'No lesson found'}</p>
       ) : (
         areas
           .filter((a) => topic === 'all' || topic === a)

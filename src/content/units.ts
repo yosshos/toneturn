@@ -49,6 +49,8 @@ import { UNITS as PATH_WIRING, VOCAL_FAMILY_UNIT } from './mini/pathWiring';
 // Curriculum audit 2026-11-19: the new shared-theory and jazz lessons (spread last: they replace the stop-gaps).
 import { UNITS as THEORY_CORE } from './mini/theoryCore';
 import { UNITS as SYMMETRY } from './mini/symmetry'; // Symmetry unit (2026-11-19)
+// Theory help from the drills (AUDIT-THEORY-HELP-2026-12-01): theory-heavy levels → their concept's lesson.
+import { UNITS as THEORY_CONCEPTS } from './theoryConcepts';
 
 export { VOCAL_FAMILY_UNIT };
 
@@ -277,6 +279,8 @@ export const UNIT_LESSON: Record<string, string> = {
   'game:mysong-ear': 'my-song-ear',
   // Last, so it wins (curriculum audit 2026-11-19): the new theory and jazz lessons replace the stop-gaps.
   ...THEORY_CORE,
+  // Last of all (AUDIT-THEORY-HELP-2026-12-01): a theory-heavy level opens its concept's lesson, never an off-topic family one.
+  ...THEORY_CONCEPTS,
 };
 
 const VOICE_UNIT: Record<number, string> = { 6: 'vocal:breath', 7: 'vocal:drift', 8: 'vocal:registers', 9: 'vocal:dynamics', 10: 'vocal:jazz-vibrato', 11: 'vocal:time', 12: 'vocal:ear', 13: 'vocal:band', 14: 'vocal:standards', 15: 'vocal:scat', 16: 'vocal:bebop', 17: 'vocal:harmony-more', 18: 'vocal:inflect', 19: 'vocal:sight', 20: 'vocal:scales' };

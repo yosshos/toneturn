@@ -277,6 +277,7 @@ import { withRepFacts } from '../engine/pathBonus';
 import { decorateMastery, missingFor, unitMastery, type MasteryCtx } from '../engine/pathMastery';
 import { KEY_LABEL } from '../engine/analysis/keyMastery';
 import { stepsInWorkout } from './workoutLog';
+import { StepLessonRow } from './TheoryHelp';
 
 /** A step's own Paper symbol on the road (undefined: it shows a plain node icon). Also used by the unit opener. */
 export function stepGlyphOf(step: PathStep): GlyphKind | null {
@@ -816,6 +817,8 @@ function MissingSheet({ x, unit, ctx, lang, title, onClose, onPractice, onFull }
             {lang === 'he' ? 'הצעד פתוח. מכאן הוא נכנס לאימון היומי, דרך כל 12 הסולמות, עד שהוא סגור.' : 'The step is open. From here it goes into the daily workout, through all 12 keys up to closed.'}
           </p>
         )}
+        {/* AUDIT-THEORY-HELP §5.2: the step's lesson, replayable at any time (never counted as practice). */}
+        <StepLessonRow step={x.step} lang={lang} />
         <div className="sheet-actions">
           <button className="btn primary" data-missing-practice="1" onClick={() => onPractice(x, practiceKeys)}>
             {tx.practiceNow}
