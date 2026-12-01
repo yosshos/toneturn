@@ -33,7 +33,8 @@ export interface BadgeValue {
 
 export type SourceLink = 'item' | 'area' | 'path' | 'repertoire' | 'mysong' | 'channels' | 'transcribe' | 'ear' | 'vocal' | 'games' | 'friends' | 'classes' | 'time' | 'hub' | 'challenges' | 'licks' | 'none';
 
-export interface BadgeDef<Ctx = unknown, Cat = unknown> {
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export interface BadgeDef<Ctx = any, Cat = any> {
   id: string;
   slug: string;
   family: BadgeFamily;

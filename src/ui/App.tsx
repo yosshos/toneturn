@@ -155,15 +155,16 @@ import { mergePriors, tierPlacement } from '../engine/tierPlacement';
 import { placementOfCourse, placementSkills } from '../engine/placement';
 import { foldFromMemo } from '../engine/stats';
 import { BadgeShelf, ChallengeCard, BadgeCard } from './lazyScreens';
-import { badgeLogAfter, evaluateBadges, readLog } from '../engine/badgeEngine';
+import { badgeLogAfter, challengeMonth, evaluateBadges, readLog } from '../engine/badgeEngine';
+import { migrateBadges } from '../engine/badgeMigrate';
 import type { BadgeEval, EarnedBadge } from '../engine/badgeTypes';
 import { withFacts } from '../engine/badgeFacts';
 import { badgeCards, badgeEvidence, markBadgesSeen, setBadgeCards } from '../storage/badgeEvidence';
 import { noteBadgeMerge, takeBadgeOrigin } from '../storage/badgeOrigin';
+import { installFactsSender, syncBadgeFacts } from '../cloud/badgeFacts';
 import { friendsSinceOf, FRIENDS_SINCE_EVENT } from '../storage/friendsSince';
 import { cardPick } from '../engine/badgeText';
 import { queueFacts } from '../storage/factsOutbox';
-import { challengeProgress } from '../engine/ranks';
 import { useCoachQuiet } from './coachQuiet';
 import { familyById, itemTargetBpm } from '../engine/drills/plan';
 import { hubTodayDrills, improvOffered, inKeyDrills, lickOffered, tasteBeyond } from '../engine/drills/offerLevel';
@@ -405,7 +406,8 @@ async function drillSyncNow(userId: string, onMerged?: (p: import('../storage/pr
 /** The later of two ISO times. */
 const maxIso = (a: string, b: string): string => (a > b ? a : b);
 /** The month's challenge value (the monthly challenge card; ranks.ts challengeProgress). */
-const challengeValue = (p: Progress, month: string): number => challengeProgress(challengeFor(month), p.statsDays).value;
+/** SPEC-BADGES P05: the card reads the same `challengeMonth` as the badge (rows + every device's `chal:` facts). */
+const challengeValue = (p: Progress, month: string): number => challengeMonth(p, month).value;
 
 export function App() {
   const [settings, setSettings] = useState<Settings | null>(null);
@@ -691,6 +693,12 @@ export function App() {
       setProgress(await store.mergeSynced(await syncProgress(local, u?.id ?? null)));
       // SPEC-CLIMB-SYNC §3: the drill items (tempi, stages, history) across devices
       const d = u ? await drillSyncNow(u.id, setProgress) : null;
+      // SPEC-BADGES §2.3: the badge facts pull (merged by key rule), then the reconcile; the next evaluation is 'sync'
+      if (u) {
+        noteBadgeMerge();
+        const f = await syncBadgeFacts(u.id, (srv) => store.mergePulledFacts(srv)).catch(() => null);
+        if (f) setProgress(f);
+      }
       setSync(d && !d.ok ? 'error' : 'synced');
     } catch (e) {
       console.warn('[toneturn] sync failed', e);
@@ -704,6 +712,7 @@ export function App() {
     const set = (u: CloudUser | null) => {
       setResultAccount(u?.id ?? null);
       setUser(u);
+      installFactsSender(u?.id ?? null);
     };
     void currentUser().then(set);
     return onAuthChange(set);
@@ -2058,9 +2067,14 @@ export function App() {
       const facts: string[] = [];
       void store
         .updateProgress((p) => {
+          // §2.7: the one-time local migration (implied maps, first facts fill, item-date backfill); silent
+          const mig = migrateBadges(p, now);
+          const migrated = mig.progress !== p;
+          if (migrated) facts.push(...mig.facts);
+          p = mig.progress;
           const e = evaluateBadges(p, settings, social, now);
           ev = e;
-          first = !Object.keys(readLog(p.badges)).length;
+          first = migrated || !Object.keys(readLog(p.badges)).length;
           const r = badgeLogAfter(p.badges, e);
           newly = r.newly;
           // §2.3: closed months (chalwon:<m>, dated <m>-01, never before the cutoff) and the longest streak (streakBest)
@@ -2069,7 +2083,7 @@ export function App() {
           if (ls) writes.push({ key: 'streakBest', v: ls.n, at: maxIso(ls.at, PROGRESS_CUTOFF) });
           const f = withFacts(p.badgeFacts, writes);
           facts.push(...f.changed);
-          return r.log === p.badges && f.facts === p.badgeFacts ? p : { ...p, badges: r.log, badgeFacts: f.facts };
+          return r.log === p.badges && f.facts === p.badgeFacts && !migrated ? p : { ...p, badges: r.log, badgeFacts: f.facts };
         })
         .then((stored) => {
           if (ev) setBadgeEval(ev);
