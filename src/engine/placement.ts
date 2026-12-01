@@ -164,10 +164,15 @@ export const LADDERS: Partial<Record<SkillId, { difficulty: number; make: Make; 
     difficulty: [1000, 1200, 1380, 1580, 1720][lv - 1],
     make: (s: number, id: string) => at(topic('rhythm-memory', lv)(s, id), [1000, 1200, 1380, 1580, 1720][lv - 1]),
   })),
-  improv: [1, 2, 3, 4].map((lv) => ({
-    difficulty: [1050, 1250, 1400, 1560][lv - 1],
-    make: (s: number, id: string) => at(topic('call-response', lv)(s, id), [1050, 1250, 1400, 1560][lv - 1]),
-  })),
+  // Zoom-out A 2026-12-01: the three- and four-answer levels (call-answer), not the two-choice call-response ones, so a
+  // guess is less likely to place; call-response 4 (minor) stays as the top probe.
+  improv: [
+    ['call-answer', 1, 1060],
+    ['call-answer', 3, 1240],
+    ['call-answer', 5, 1380],
+    ['call-answer', 6, 1440],
+    ['call-response', 4, 1560],
+  ].map(([tp, lv, d]) => ({ difficulty: d as number, make: (s: number, id: string) => at(topic(tp as string, lv as number)(s, id), d as number) })),
   absolute: [
     [['C', 'E', 'G', 'A'], false, 1150],
     [['C', 'D', 'E', 'F', 'G', 'A', 'B'], false, 1300],

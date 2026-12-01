@@ -43,6 +43,18 @@ const EAR: Record<string, string[]> = {
   'topic:modulation-means:1': ['topic:modulation:1'],
   'topic:interval-spelling:1': ['topic:interval-number:1'],
   'topic:sight-read:1': ['topic:note-reading:1'],
+  // Zoom-out A 2026-12-01 (Ear content per level): each clef's read-and-hear level after reading that clef; the odd
+  // chord after major / minor; harmonic rhythm after the chords on numerals; the quick lowest-of-three after the lower
+  // voice of two; the answers to choose after the first call-and-response step.
+  'topic:sight-read:7': ['topic:note-reading:1'],
+  'topic:sight-read:8': ['topic:note-reading:2'],
+  'topic:sight-read:9': ['topic:note-reading:3'],
+  'topic:sight-read:10': ['topic:note-reading:4'],
+  'topic:sight-read:11': ['topic:note-reading:5'],
+  'topic:odd-chord:1': ['lesson:major-minor'],
+  'topic:harmonic-rhythm:1': ['lesson:cadences'],
+  'topic:three-voice:5': ['topic:two-voice:3'],
+  'topic:call-answer:1': ['topic:call-response:1'],
   'topic:figure-out:1': ['lesson:degrees-135'],
   // Rhythm notation: each rhythm-building level after the lesson that teaches its rhythms.
   ...Object.fromEntries([1, 2, 3, 4, 5, 6, 7, 8].map((n) => [`topic:rhythm-build:${n}`, [`lesson:rhythm-r${n}`]])),

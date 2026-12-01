@@ -51,6 +51,7 @@ import { UNITS as THEORY_CORE } from './mini/theoryCore';
 import { UNITS as SYMMETRY } from './mini/symmetry'; // Symmetry unit (2026-11-19)
 // Theory help from the drills (AUDIT-THEORY-HELP-2026-12-01): theory-heavy levels → their concept's lesson.
 import { UNITS as THEORY_CONCEPTS } from './theoryConcepts';
+import { UNITS as EAR_TIERS } from './mini/earTiers'; // zoom-out A 2026-12-01: the new Ear topics
 
 export { VOCAL_FAMILY_UNIT };
 
@@ -91,6 +92,7 @@ export const UNIT_LESSON: Record<string, string> = {
   ...AUDIT7,
   ...TPAIR_DEEP,
   ...SYMMETRY,
+  ...EAR_TIERS,
   ...VL_EAR,
   ...KEY_MOVES,
   ...CADENCE_CHARTS,

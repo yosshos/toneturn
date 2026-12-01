@@ -96,6 +96,10 @@ export const TOPIC_MARK: Record<string, string> = {
   dynamics: 'pp',
   articulation: 'stac',
   'call-response': 'Q&A',
+  // Zoom-out A 2026-12-01 (Ear content per level).
+  'call-answer': 'Q→A',
+  'odd-chord': '≠',
+  'harmonic-rhythm': 'I·IV·V',
   nashville: '1·4·5',
   transpose: 'key',
   'transpose-adv': 'alto',
