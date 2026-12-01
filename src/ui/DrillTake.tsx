@@ -46,6 +46,9 @@ import { kitKind, openness, VOICE_NOTE, type KitProfile } from '../engine/drumKi
 import { acousticHits, acousticOk, acousticOnsets, drillAcousticVoices } from '../engine/drumAcoustic';
 import type { NoteEvent } from '../engine/lesson';
 import { fakeTake, fakeTakeOn, fakeLiveOn } from './fakeTake';
+import { LatencyGateCard } from './LatencyCalibrate';
+import { liveRouteMs, reopenRouteCalibration, saveRouteCalibration, skipRouteCalibration, useRouteStatus } from './latencyGate';
+import { UNCAL_LINE } from '../engine/drills/notMeasured';
 import { liveGrade, liveMarkable, pocketRowKeys, type LiveTake } from '../engine/drills/liveGrade';
 import { PocketMeter } from './PocketMeter';
 import { VelocityBars } from './VelocityBars';
@@ -781,7 +784,7 @@ function usePrep(drill: Drill): { left: number; skip: () => void } {
 }
 
 /** Play a drill once: count-in, metronome, record; resolves with the analysis. */
-export function DrillTake({ drill, bpm, lang, cal, onDone, onBeat, drumsOk, onDrums, kit, autoStart = false, liveMarks = false, onLive, onCount, onHeard, hear = true, brief, briefAutoMs }: { /** Owner 2026-11-26 (continuous practice): an open brief in a flowing run starts by itself after this long (the card shows a countdown; Ready or a note starts it sooner). */ briefAutoMs?: number; /** Owner 2026-11-24 (taskBrief.ts): the task's brief — open (a new kind: the card, and the count-in waits for Ready, never auto-starts) or only the compact line during the take. */ brief?: BriefProp; /** The Listen button beside Play (off in a level test: reading is measured). */ hear?: boolean; /** The count-in is running (true) or not: the score's first head pulses. */ onCount?: (on: boolean) => void; /** Rule-card items (§4.7 note roles): the improvised notes heard so far, in beats (null when the take ends). */ onHeard?: (notes: { beat: number; midi: number }[] | null) => void; /** Slice 5: grade each note as it is played and hand the marks to the score (practice); off = calm (the meter only). */ liveMarks?: boolean; /** The running take's settled notes (null when it ends). */ onLive?: (l: LiveTake | null) => void; /** Owner 2026-11-13: "Again" starts the take at once (count-in), no second Play press. */ autoStart?: boolean; drill: Drill; bpm: number; lang: Lang; cal: DrillCalibration; /** SPEC-DIAGNOSTIC-FEEDBACK §3.1: the third argument is the take's raw microphone frames (absent on MIDI / untimed takes). */ onDone: (m: TakeMetrics, played: PlayedNote[], frames?: readonly { t: number; hz: number | null }[]) => void; /** Beat index of the take (after the count-in; −1 when idle) — for a score cursor. */ onBeat?: (beat: number) => void; /** B5: headphones / line-in confirmed (undefined = never asked). An audio-routing choice only — it never passes anything. */ drumsOk?: boolean; onDrums?: (headphones: boolean) => void; /** Drums: the player's kit (map, velocity bands, practice-pad mode). */ kit?: KitProfile }) {
+export function DrillTake({ drill, bpm, lang, onDone, onBeat, drumsOk, onDrums, kit, autoStart = false, liveMarks = false, onLive, onCount, onHeard, hear = true, brief, briefAutoMs, cal: calIn }: { /** Owner 2026-11-26 (continuous practice): an open brief in a flowing run starts by itself after this long (the card shows a countdown; Ready or a note starts it sooner). */ briefAutoMs?: number; /** Owner 2026-11-24 (taskBrief.ts): the task's brief — open (a new kind: the card, and the count-in waits for Ready, never auto-starts) or only the compact line during the take. */ brief?: BriefProp; /** The Listen button beside Play (off in a level test: reading is measured). */ hear?: boolean; /** The count-in is running (true) or not: the score's first head pulses. */ onCount?: (on: boolean) => void; /** Rule-card items (§4.7 note roles): the improvised notes heard so far, in beats (null when the take ends). */ onHeard?: (notes: { beat: number; midi: number }[] | null) => void; /** Slice 5: grade each note as it is played and hand the marks to the score (practice); off = calm (the meter only). */ liveMarks?: boolean; /** The running take's settled notes (null when it ends). */ onLive?: (l: LiveTake | null) => void; /** Owner 2026-11-13: "Again" starts the take at once (count-in), no second Play press. */ autoStart?: boolean; drill: Drill; bpm: number; lang: Lang; cal: DrillCalibration; /** SPEC-DIAGNOSTIC-FEEDBACK §3.1: the third argument is the take's raw microphone frames (absent on MIDI / untimed takes). */ onDone: (m: TakeMetrics, played: PlayedNote[], frames?: readonly { t: number; hz: number | null }[]) => void; /** Beat index of the take (after the count-in; −1 when idle) — for a score cursor. */ onBeat?: (beat: number) => void; /** B5: headphones / line-in confirmed (undefined = never asked). An audio-routing choice only — it never passes anything. */ drumsOk?: boolean; onDrums?: (headphones: boolean) => void; /** Drums: the player's kit (map, velocity bands, practice-pad mode). */ kit?: KitProfile }) {
   onDone = useKeptTakes(drill, bpm, onDone); // My recordings: every take is kept, mic takes with their audio (SPEC-PHRASE-STUDIO §6.1)
   const tx = TX[lang];
   const [phase, setPhase] = useState<'ready' | 'count' | 'play'>('ready');
@@ -811,6 +814,13 @@ export function DrillTake({ drill, bpm, lang, cal, onDone, onBeat, drumsOk, onDr
   const drum = isDrumDrill(drill);
   // SPEC-INPUT-SOURCE: the one input decision (speech/inputSource.ts), live — a keyboard plugged in or out re-renders
   const input = useInputDecision(drill, { kitMic: !!kit?.mic });
+  // ZOOMOUT-B (measurement trust): a timed take needs this route's (input x output) timing calibrated once — the gate
+  // below runs it before the first timed take; a skip grades the take leniently ("timing may be off", no early / late).
+  const routeSt = useRouteStatus(input.src, input.device);
+  const calNeeded = routeSt === 'needed' && !drill.untimed && !fakeTakeOn();
+  const routeLat = liveRouteMs(input.src, input.device);
+  const uncal = routeSt === 'skipped';
+  const cal = useMemo<DrillCalibration>(() => ({ ...calIn, ...(routeLat !== null ? { latencyMs: routeLat } : {}), ...(uncal ? { uncal: true } : {}) }), [calIn, routeLat, uncal]);
   const drumMidi = drum && input.src === 'midi';
   // An acoustic kit by microphone (calibrated): the basic groove levels, drums told apart by their sound (drumAcoustic).
   const acKit = drum && !drumMidi && kitKind(kit) === 'acoustic';
@@ -854,9 +864,9 @@ export function DrillTake({ drill, bpm, lang, cal, onDone, onBeat, drumsOk, onDr
   const startRef = useRef<(() => Promise<void>) | null>(null);
   // An open brief (a new task kind) never auto-starts: the count-in waits for Ready (owner 2026-11-24).
   const briefOpen = !!brief?.open && !drill.untimed;
-  const autoGo = autoStart && !briefOpen && !drill.untimed && !askDrums && !drumBlocked && !pianoBlocked && !midiMissing;
+  const autoGo = autoStart && !briefOpen && !drill.untimed && !askDrums && !drumBlocked && !pianoBlocked && !midiMissing && !calNeeded;
   // Owner 2026-11-26: in a flowing run (the coach) a new task's brief is read, then the count-in starts by itself.
-  const briefAuto = !!briefAutoMs && autoStart && briefOpen && !brief?.noAuto && !drill.untimed && !askDrums && !drumBlocked && !pianoBlocked && !midiMissing;
+  const briefAuto = !!briefAutoMs && autoStart && briefOpen && !brief?.noAuto && !drill.untimed && !askDrums && !drumBlocked && !pianoBlocked && !midiMissing && !calNeeded;
   const [autoLeft, setAutoLeft] = useState(briefAuto ? Math.ceil((briefAutoMs ?? 0) / 1000) : 0);
   const autoTimer = useRef<number | null>(null);
   useEffect(() => {
@@ -881,7 +891,7 @@ export function DrillTake({ drill, bpm, lang, cal, onDone, onBeat, drumsOk, onDr
   }, []);
   // A note on the keyboard (or any computer key) = Play: the count-in starts (owner 2026-11-21, hands stay on the keys);
   // on an open brief only after a reading moment.
-  useAnyNote(phase === 'ready' && !autoGo && !askDrums && !drumBlocked && !pianoBlocked && !midiMissing && !drill.untimed, () => void startRef.current?.(), briefOpen ? BRIEF_ARM_MS : undefined);
+  useAnyNote(phase === 'ready' && !autoGo && !askDrums && !drumBlocked && !pianoBlocked && !midiMissing && !calNeeded && !drill.untimed, () => void startRef.current?.(), briefOpen ? BRIEF_ARM_MS : undefined);
   useEffect(() => {
     if (!autoGo) return;
     prep.skip();
@@ -964,7 +974,8 @@ export function DrillTake({ drill, bpm, lang, cal, onDone, onBeat, drumsOk, onDr
       setSilent(false);
       // R5 / R6: the input is part of the record; a microphone take where MIDI is expected is not comparable
       // SPEC-DIAGNOSTIC-FEEDBACK §3.1: the raw frames ride along (a microphone take; empty on MIDI)
-      onDone(withSource(withHarmony(withProg(m, drill, bpm, played), drill, bpm, played, harmonyFrames), input.src, input.notComparable), played, frames.length ? frames : undefined);
+      const mu = cal.uncal ? { ...m, latUncal: true } : m;
+      onDone(withSource(withHarmony(withProg(mu, drill, bpm, played), drill, bpm, played, harmonyFrames), input.src, input.notComparable), played, frames.length ? frames : undefined);
     };
     const inBand = (ms: number) => (drill.listen?.windows ?? []).some(([a, b]) => ms >= bms(a) - 40 && ms < bms(b) + 120);
     let zero = 0;
@@ -1126,11 +1137,11 @@ export function DrillTake({ drill, bpm, lang, cal, onDone, onBeat, drumsOk, onDr
     const sofar: (() => TakeMetrics | null) | null = !markable
       ? null
       : drumMidi
-        ? () => analyzeDrumTake(drill, bpm, drumHitsIn.slice(), { kit, mic: false })
+        ? () => analyzeDrumTake(drill, bpm, drumHitsIn.slice(), { kit, mic: false, uncal: cal.uncal })
         : drum
           ? acoustic
             ? null
-            : () => analyzeDrumTake(drill, bpm, detectOnsets(frames.slice(), { refractoryMs: 35, ratio: 1.8 }).map((p) => ({ voice: null, on: p.on, vel: p.vel })), { kit, mic: true })
+            : () => analyzeDrumTake(drill, bpm, detectOnsets(frames.slice(), { refractoryMs: 35, ratio: 1.8 }).map((p) => ({ voice: null, on: p.on, vel: p.vel })), { kit, mic: true, uncal: cal.uncal })
           : guitar
             ? () => {
                 if (useMidi) {
@@ -1262,7 +1273,7 @@ export function DrillTake({ drill, bpm, lang, cal, onDone, onBeat, drumsOk, onDr
       const onsets = acousticOnsets(frames).filter((o) => !drill.listen || !inCall(o.t));
       const hits = acousticHits(onsets, kit.acoustic, drillAcousticVoices(drill, kit.acoustic));
       const played: PlayedNote[] = hits.map((h) => ({ pitch: h.voice ? VOICE_NOTE[h.voice] : VOICE_NOTE.snare, on: h.on, off: null, vel: h.vel }));
-      const m = analyzeDrumTake(drill, bpm, hits, { kit, acoustic: { toms: !!kit.acoustic.tpl.tom } });
+      const m = analyzeDrumTake(drill, bpm, hits, { kit, acoustic: { toms: !!kit.acoustic.tpl.tom }, uncal: cal.uncal });
       if (m.drum?.missed.includes('unsure')) return setVoided(m.why);
       setVoided(null);
       return done(m, played);
@@ -1273,7 +1284,7 @@ export function DrillTake({ drill, bpm, lang, cal, onDone, onBeat, drumsOk, onDr
       const inCall = (ms: number) => (drill.listen?.windows ?? []).some(([a, b]) => ms >= bms(a) - 40 && ms < bms(b) - 40);
       const hits: DrumTakeHit[] = drumMidi ? drumHitsIn : detectOnsets(frames, { refractoryMs: 35, ratio: 1.8 }).filter((p) => !drill.listen || !inCall(p.on)).map((p) => ({ voice: null, on: p.on, vel: p.vel }));
       const played: PlayedNote[] = hits.map((h) => ({ pitch: h.voice ? VOICE_NOTE[h.voice] : VOICE_NOTE.snare, on: h.on, off: null, vel: h.vel }));
-      const dm = analyzeDrumTake(drill, bpm, hits, { kit, mic: !drumMidi });
+      const dm = analyzeDrumTake(drill, bpm, hits, { kit, mic: !drumMidi, uncal: cal.uncal });
       return done(drumMidi ? withSplash(withChoke(dm, drill, bpm, chokesIn), drill, bpm, hits.filter((h) => h.voice === 'hhPedal'), cc4In, kit) : dm, played);
     }
     if (guitar) {
@@ -1311,8 +1322,8 @@ export function DrillTake({ drill, bpm, lang, cal, onDone, onBeat, drumsOk, onDr
     <div className="drill-take">
       {/* 0.91 (one screen): when the take is blocked without MIDI, the warning below says it — no second MIDI line. */}
       {/* Input check: the microphone strip's MIDI link says what MIDI adds (it replaced the old MIDI hint line). */}
-      {brief && (phase !== 'ready' || !briefOpen) && <BriefLine brief={brief.brief} lang={lang} back={!!brief.compact} />}
-      {brief && phase === 'ready' && briefOpen && !askDrums && <BriefCard brief={brief.brief} lang={lang} auto={autoLeft > 0 ? autoLeft : undefined} waitNote={!!brief.noAuto} />}
+      {brief && (phase !== 'ready' || !briefOpen || calNeeded) && <BriefLine brief={brief.brief} lang={lang} back={!!brief.compact} />}
+      {brief && phase === 'ready' && briefOpen && !askDrums && !calNeeded && <BriefCard brief={brief.brief} lang={lang} auto={autoLeft > 0 ? autoLeft : undefined} waitNote={!!brief.noAuto} />}
       {checkMode && phase !== 'ready' && <InputWatchdog lang={lang} mode={checkMode} arm={arm} />}
       {drumBlocked && (
         <p className="kit-warn" data-drum-needs-kit="1">
@@ -1409,7 +1420,7 @@ export function DrillTake({ drill, bpm, lang, cal, onDone, onBeat, drumsOk, onDr
               {lang === 'he' ? 'התבנית עוד לא נבדקה בידי מורה.' : 'Pattern not yet teacher-checked.'}
             </p>
           )}
-          {checkMode && !midiMissing && <InputCheck mode={checkMode} lang={lang} alsoMidi={checkMode === 'mic' && !isGuitarDrill(drill)} />}
+          {checkMode && !midiMissing && !calNeeded && <InputCheck mode={checkMode} lang={lang} alsoMidi={checkMode === 'mic' && !isGuitarDrill(drill)} />}
           {guitarItem && (useMidi || input.reason === 'guitar-mic') && (
             // B7: which input the guitar take listens to, and the other one a tap away (never a silent switch).
             <p className="field-hint guitar-input" data-guitar-input={useMidi ? 'midi' : 'mic'}>
@@ -1433,12 +1444,27 @@ export function DrillTake({ drill, bpm, lang, cal, onDone, onBeat, drumsOk, onDr
           ) : (
             !guitarItem && !drum && !drill.sung && !useMidi && <InputSourceChip d={input} lang={lang === 'he' ? 'he' : 'en'} />
           )}
+          {calNeeded && !midiMissing && !drumBlocked && !pianoBlocked ? (
+            // ZOOMOUT-B: once per device route, before the first timed take; saving never starts the take (Ready does)
+            <LatencyGateCard lang={lang === 'he' ? 'he' : 'en'} src={input.src} onSaved={(ms) => saveRouteCalibration(input.src, input.device, ms)} onSkip={() => skipRouteCalibration(input.src, input.device)} />
+          ) : (
+          <>
+          {uncal && (
+            <p className="field-hint lat-uncal" data-lat-uncal="1">
+              {UNCAL_LINE[lang === 'he' ? 'he' : 'en']}{' '}
+              <button type="button" className="link" onClick={() => reopenRouteCalibration(input.src, input.device)} data-lat-recal="1">
+                {lang === 'he' ? 'לכייל' : 'Calibrate'}
+              </button>
+            </p>
+          )}
           <div className="take-start">
             {hear && <HearButton drill={drill} bpm={bpm} lang={lang === 'he' ? 'he' : 'en'} onBeat={onBeat} />}
             <button className="btn mega" onClick={() => void start()} data-drill-play="1" {...(briefOpen ? { 'data-brief-ready': '1' } : {})} disabled={(drumBlocked || pianoBlocked || midiMissing) && !fakeTakeOn()}>
               <Icon k="play" /> {briefOpen && autoLeft > 0 ? (lang === 'he' ? `מתחילים · ${autoLeft}` : `Starting · ${autoLeft}`) : briefOpen ? (lang === 'he' ? 'מוכנים' : 'Ready') : tx.play}
             </button>
           </div>
+          </>
+          )}
         </>
       ) : (
         <button className="btn mega ghost" onClick={() => ac.current?.abort()}>

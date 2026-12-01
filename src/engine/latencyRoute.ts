@@ -1,0 +1,104 @@
+// ZOOMOUT-B (2026-12-01) measurement trust: timing calibration is REQUIRED once per device route before the first
+// timed take on it. A route is the input the take listens to (one MIDI keyboard, one microphone) × the output the click
+// is heard on (the chosen audio output; a wireless one is told apart by its reported delay). An uncalibrated microphone
+// used to be graded with an assumed 70 ms — on another phone, or over Bluetooth, that is systematic early / late marks.
+//
+// The record lives in the device settings (`latencyRoutes`, DEVICE_SETTINGS: never synced). Skipping is allowed, but
+// only into a stated "timing may be off" state where the take's absolute early / late is not judged (the player's own
+// steadiness still is). Untimed and rubato items never need it. Pure.
+
+import type { LatencySource } from './latency';
+
+/** One route's record: calibrated (the saved delay) or skipped (graded leniently until calibrated). */
+export type LatencyRouteRec = { ms: number; at: number } | { skipped: number };
+export type LatencyRoutes = Record<string, LatencyRouteRec>;
+export type RouteStatus = 'calibrated' | 'skipped' | 'needed';
+
+/** A reported audio-output delay above this is a wireless (Bluetooth) output: a route of its own. */
+export const WIRELESS_OUT_MS = 100;
+/** A calibrated delay outside these bounds is no real device: not saved (a missed click, a wrong input). */
+export const PLAUSIBLE_MS: Record<LatencySource, [number, number]> = { tap: [-40, 300], midi: [-40, 350], mic: [-40, 350] };
+/** Above this, the saved delay is long enough to name wireless audio (wired is steadier). */
+export const LONG_DELAY_MS = 120;
+
+export interface RouteParts {
+  source: LatencySource;
+  /** The MIDI input's name, the microphone id ('default' when none chosen); ignored for screen taps. */
+  input: string;
+  /** The chosen audio output id ('default'). */
+  output: string;
+  /** The browser's reported output delay (ms), null before the audio has started (unknown). */
+  outputMs: number | null;
+}
+
+const wireless = (outputMs: number | null) => outputMs !== null && outputMs >= WIRELESS_OUT_MS;
+
+/** The route's key: `mic:<id>><out>`, `midi:<name>><out>`, `tap><out>`, with `~bt` for a wireless output. */
+export function routeKey(p: RouteParts): string {
+  const head = p.source === 'tap' ? 'tap' : `${p.source}:${p.input || 'default'}`;
+  return `${head}>${p.output || 'default'}${wireless(p.outputMs) ? '~bt' : ''}`;
+}
+
+/**
+ * The route's status. Exact key first; while the output delay is not known yet (the audio has not started this visit),
+ * a record for the same input and output with either wireless mark counts (so a calibrated route is not asked again
+ * just because the page was reloaded). `legacyMs` is a delay saved before routes existed (the flat setting of the
+ * device in use): before any route was ever recorded (`routes` undefined) it counts as calibrated, so a player who
+ * calibrated before is not asked again; once routes exist (even emptied by a "calibrate again"), routes decide.
+ */
+export function routeStatus(routes: LatencyRoutes | undefined, p: RouteParts, legacyMs?: number): RouteStatus {
+  const rec = recordOf(routes, p);
+  if (rec) return 'ms' in rec ? 'calibrated' : 'skipped';
+  if (!routes) return legacyMs !== undefined && p.source !== 'tap' ? 'calibrated' : 'needed';
+  return 'needed';
+}
+
+/** The route's record, with the unknown-output fallback (see routeStatus). */
+export function recordOf(routes: LatencyRoutes | undefined, p: RouteParts): LatencyRouteRec | null {
+  if (!routes) return null;
+  const k = routeKey(p);
+  if (routes[k]) return routes[k];
+  if (p.outputMs === null) {
+    const alt = routes[`${k}~bt`];
+    if (alt) return alt;
+  }
+  return null;
+}
+
+/**
+ * The first route record ever written keeps what was calibrated before routes existed: every device profile with its
+ * own saved delay (deviceProfiles.ts: each MIDI input's `midiLatencyMs`, each mic's `micLatencyMs`) becomes a calibrated
+ * route on the output in use, so writing one route does not make the others ask again.
+ */
+export function seedLegacyRoutes(per: { midi?: Record<string, { midiLatencyMs?: number }>; mic?: Record<string, { micLatencyMs?: number }> } | undefined, flat: { midi?: number; mic?: number }, cur: { midi?: string | null; mic: string }, output: string, at: number): LatencyRoutes {
+  const out: LatencyRoutes = {};
+  const put = (source: 'midi' | 'mic', input: string, ms: number | undefined) => {
+    if (ms === undefined || !Number.isFinite(ms)) return;
+    out[routeKey({ source, input, output, outputMs: null })] = { ms, at };
+  };
+  for (const [name, p] of Object.entries(per?.midi ?? {})) put('midi', name, p.midiLatencyMs);
+  for (const [id, p] of Object.entries(per?.mic ?? {})) put('mic', id, p.micLatencyMs);
+  if (cur.midi) put('midi', cur.midi, flat.midi);
+  put('mic', cur.mic, flat.mic);
+  return out;
+}
+
+/** Is a calibrated delay plausible for its input? (A value outside is never saved.) */
+export function plausibleLatency(ms: number, source: LatencySource): boolean {
+  const [lo, hi] = PLAUSIBLE_MS[source];
+  return Number.isFinite(ms) && ms >= lo && ms <= hi;
+}
+
+/** The routes after a calibration (patch value). */
+export const withCalibrated = (routes: LatencyRoutes | undefined, key: string, ms: number, at: number): LatencyRoutes => ({ ...(routes ?? {}), [key]: { ms, at } });
+/** The routes after "skip": the route is graded leniently until calibrated (a calibrated route is never downgraded). */
+export function withSkipped(routes: LatencyRoutes | undefined, key: string, at: number): LatencyRoutes {
+  if (routes?.[key] && 'ms' in routes[key]) return routes;
+  return { ...(routes ?? {}), [key]: { skipped: at } };
+}
+
+/** The delay saved for a route (null when none: skipped or never calibrated). */
+export function routeMs(routes: LatencyRoutes | undefined, p: RouteParts): number | null {
+  const rec = recordOf(routes, p);
+  return rec && 'ms' in rec ? rec.ms : null;
+}

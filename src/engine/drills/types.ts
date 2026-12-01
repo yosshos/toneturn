@@ -987,6 +987,9 @@ export interface TouchReport {
 /** Per-device calibration (spec AI §2): latency and the player's velocity range. */
 export interface DrillCalibration {
   latencyMs: number;
+  /** ZOOMOUT-B: the route's timing calibration was skipped — `latencyMs` is a guess, so no absolute early / late
+   *  (rushing, dragging, pocket placement) is judged; steadiness and evenness still are. */
+  uncal?: boolean;
   velMin: number;
   velMax: number;
 }
@@ -1027,6 +1030,8 @@ export interface TakeMetrics {
   missing: number;
   timingMean: number | null;
   timingSD: number | null;
+  /** ZOOMOUT-B: graded on a route whose timing calibration was skipped ("timing may be off"): early / late not judged. */
+  latUncal?: boolean;
   /** IOI CV per hand (0..1). */
   cvR: number | null;
   cvL: number | null;

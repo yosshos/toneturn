@@ -47,7 +47,7 @@ export interface LimbChip {
  * window (at least 8 ms) is on time; under half its notes hit, it is a miss. Hi-hat open / closed and rim fold into
  * their drum. At most four chips, in kit order (cymbals, snare, toms, kick).
  */
-export function limbChips(d: Pick<import('./types').DrumMetrics, 'voices' | 'windowMs'>): LimbChip[] {
+export function limbChips(d: Pick<import('./types').DrumMetrics, 'voices' | 'windowMs'>, /** ZOOMOUT-B: timing calibration skipped — no early / late. */ uncal = false): LimbChip[] {
   const ORDER: import('./types').DrumVoice[] = ['crash', 'ride', 'hihat', 'snare', 'tom1', 'tom2', 'tom3', 'kick', 'hhPedal'];
   const fold = (v: import('./types').DrumVoice) => (v === 'hhOpen' ? 'hihat' : v === 'rim' ? 'snare' : v);
   const acc = new Map<import('./types').DrumVoice, { sum: number; k: number; n: number; of: number }>();
@@ -68,7 +68,7 @@ export function limbChips(d: Pick<import('./types').DrumMetrics, 'voices' | 'win
     .map((v) => {
       const a = acc.get(v)!;
       const mean = a.k ? Math.round(a.sum / a.k) : null;
-      const state: LimbChip['state'] = a.n / a.of < 0.5 || mean === null ? 'miss' : mean < -tol ? 'early' : mean > tol ? 'late' : 'ok';
+      const state: LimbChip['state'] = a.n / a.of < 0.5 || mean === null ? 'miss' : uncal ? 'ok' : mean < -tol ? 'early' : mean > tol ? 'late' : 'ok';
       return { voice: v, mean, state };
     });
 }
@@ -78,7 +78,8 @@ export function reviewOf(m: TakeMetrics, opts: { free?: boolean; canFree?: boole
   const ok = m.perNote.filter((r) => r.ok).length;
   const share = total ? ok / total : m.accuracy;
   const timed = !opts.free && m.timingMean !== null && Number.isFinite(m.timingMean);
-  const mean = timed ? m.timingMean! : 0;
+  // ZOOMOUT-B: a take on a route whose timing calibration was skipped has no trusted place vs the click (no early / late)
+  const mean = timed && !m.latUncal ? m.timingMean! : 0;
   const tendency: Tendency = mean < -EVEN_MS ? 'early' : mean > EVEN_MS ? 'late' : 'even';
   const cvs = [m.cvR, m.cvL].filter((x): x is number => x !== null && Number.isFinite(x));
   const even = opts.free ? null : evenGrade(cvs.length ? Math.max(...cvs) : null);

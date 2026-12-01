@@ -1843,4 +1843,12 @@
 .latency-cal .lat-pad.warm { opacity: 0.6; }
 .latency-cal .lat-result { margin: 0; }
 .latency-cal .lat-result.done b { color: var(--mint); }
+/* ZOOMOUT-B: the take's one-time timing check per device route (LatencyGateCard): compact, one screen */
+.latency-gate { display: grid; gap: 8px; }
+.latency-gate p { margin: 0; }
+.latency-gate .lat-pad { width: 112px; height: 112px; justify-self: center; font-size: 1.8rem; }
+.latency-gate .lat-pad.warm { opacity: 0.6; }
+.latency-gate .drill-actions { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+.lat-uncal, .tr-uncal { margin: 0; font-size: 0.85rem; }
+.tr-honest { margin: 4px 0 0; font-size: 0.85rem; }
 .topic-strip .ts.derived { opacity: .7; font-style: italic; }

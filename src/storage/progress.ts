@@ -262,6 +262,9 @@ export interface Settings {
   midiBiasMs?: number;
   /** Calibrated delay of the microphone pipeline (ms; absent = the built-in 70). */
   micLatencyMs?: number;
+  /** ZOOMOUT-B measurement trust: the timing calibration per device ROUTE (input × output, engine/latencyRoute.ts) —
+   *  calibrated (the median saved) or skipped (timing graded leniently). This device only (DEVICE_SETTINGS). */
+  latencyRoutes?: import('../engine/latencyRoute').LatencyRoutes;
   /** Response time affects scores. null = automatic (untimed for the first days). */
   timedScoring: boolean | null;
   /** First time the app was used on this device (ISO). */
@@ -549,7 +552,7 @@ export interface Settings {
  */
 export const DEVICE_SETTINGS: readonly (keyof Settings)[] = [
   'voiceConsent', 'keepAwake', 'voices', 'haptics', 'textScale', 'volume',
-  'tapLatencyMs', 'midiLatencyMs', 'midiBiasMs', 'micLatencyMs', 'drillCal', 'audioLatency', 'soundQuality', 'pianoDetail',
+  'tapLatencyMs', 'midiLatencyMs', 'midiBiasMs', 'micLatencyMs', 'latencyRoutes', 'drillCal', 'audioLatency', 'soundQuality', 'pianoDetail',
   'midiInput', 'midiPref', 'midiDevice', 'midiOctave', 'midiPedalInvert', 'midiGuitarChannels', 'midiBendRange', 'midiSound', 'midiSoundAsked', 'midiVolume', 'midiCurve',
   'audioOutput', 'computerKeys', 'micDeviceId', 'headphones', 'drumKit', 'perDevice', 'fingeringVoice',
 ];
