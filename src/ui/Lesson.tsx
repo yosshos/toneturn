@@ -69,6 +69,7 @@ import { SessionRecToggle } from './SessionRecSwitch';
 import { ANY_NOTE_ARM_MS, AnyNoteHint, useAnyNote } from './anyNote';
 import { CycleBuild, RhythmCircle } from './RhythmCircle';
 import { FeedbackMark, feedbackTone } from './FeedbackMark';
+import { testSessionId } from '../engine/sessionIds';
 
 /** §11.5: the answer tilt per area of the active course (the ledger's last 7 days; never blocks a lesson). */
 function lessonAreaTilt(course: CourseId | undefined, ratings: Ratings | undefined): Partial<Record<string, number>> {
@@ -100,6 +101,8 @@ interface Props {
   onProgress: (p: Progress) => void;
   /** Generated session (placement / review / puzzle) instead of a path lesson. */
   lessonDef?: LessonDef;
+  /** TV §4.2.0: the session id the opener chose (a path step's `step-…`, kept on resume); else a plain one. */
+  sessionId?: string;
   adapt?: (s: SessionState) => Question[] | null;
   /** Continue a saved session (its lesson is used as saved, already fitted). */
   resume?: Pick<SessionState, 'records' | 'index' | 'xp'>;
@@ -144,7 +147,7 @@ function lessonTakeInfo(q: Question | undefined, midiOn: boolean, plays: boolean
 }
 const targetMidiOf = (q: Question) => (q.kind === 'degree' || q.kind === 'sing' || q.kind === 'note-name' ? q.targetMidi : q.kind === 'sing-seq' || q.kind === 'sing-run' ? q.midis[0] : 60);
 
-export function LessonScreen({ t, lessonId, settings, autoStart, onMode, onExit, onAgain, onNext, onProgress, lessonDef, adapt, resume, onStep, onDone, nextLabel, secondary, stepOpen, ratings, playerName, onSettings, brief, briefSeen, onHideTopic, onKeepStep, onFullPractice, recent }: Props) {
+export function LessonScreen({ t, lessonId, settings, autoStart, onMode, onExit, onAgain, onNext, onProgress, lessonDef, sessionId: sessionIdIn, adapt, resume, onStep, onDone, nextLabel, secondary, stepOpen, ratings, playerName, onSettings, brief, briefSeen, onHideTopic, onKeepStep, onFullPractice, recent }: Props) {
   const [phones, setPhones] = useState(!!settings.headphones);
   const ctrlRef = useRef<LessonController | null>(null);
   const [change, setChange] = useState<{ change: RatingChange; peakBefore: number | null } | null>(null);
@@ -154,7 +157,8 @@ export function LessonScreen({ t, lessonId, settings, autoStart, onMode, onExit,
   const [streakThen, setStreakThen] = useState<(() => void) | null>(null);
   const [drill, setDrill] = useState<{ n: number; def: LessonDef } | null>(null);
   const drillable = lessonId !== 'placement' && !lessonDef?.exam && lessonDef?.id !== 'placement';
-  const sessionId = useMemo(() => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`, []);
+  // TV §4.2 step 5: Find my level's row is always the Ear test's (`test-ear-c-<ts>`), whatever the active course
+  const sessionId = useMemo(() => sessionIdIn ?? (lessonId === 'placement' || lessonDef?.id === 'placement' ? testSessionId('ear', true) : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`), []); // eslint-disable-line react-hooks/exhaustive-deps
   if (!ctrlRef.current) {
     // Aids (spec M.3): marked per question from the player's current ratings; aided items count as easier.
     // Sung questions sit inside the player's range (spec P.0): moved by octaves, or left out when they cannot fit.

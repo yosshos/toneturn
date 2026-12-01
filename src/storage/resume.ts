@@ -23,6 +23,9 @@ export interface SavedSession {
   index: number;
   xp: number;
   savedAt: string;
+  /** TV §4.2.0: the session's id (a path step's `step-<mode>-…`, Find my level's `test-ear-c-…`), kept so a resumed
+   *  session keeps its id and mode (LT §6.2). */
+  sessionId?: string;
 }
 /** Kept for the placement callers. */
 export type SavedPlacement = SavedSession;
@@ -58,10 +61,10 @@ function writeAll(list: SavedSession[]) {
   }
 }
 
-export function saveSession(key: string, title: string, s: SessionState, seed?: number): void {
+export function saveSession(key: string, title: string, s: SessionState, seed?: number, sessionId?: string): void {
   // Nothing answered yet: nothing worth keeping.
   if (!s.records.some((r) => r.outcome !== 'pending' || r.attempts.length)) return;
-  const v: SavedSession = { key, title, ...(seed !== undefined ? { seed } : {}), lesson: s.lesson, records: s.records, index: s.index, xp: s.xp, savedAt: new Date().toISOString() };
+  const v: SavedSession = { key, title, ...(seed !== undefined ? { seed } : {}), lesson: s.lesson, records: s.records, index: s.index, xp: s.xp, savedAt: new Date().toISOString(), ...(sessionId ? { sessionId } : {}) };
   writeAll([v, ...readAll().filter((x) => x.key !== key)]);
 }
 export function loadSession(key: string, now = Date.now()): SavedSession | null {

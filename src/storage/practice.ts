@@ -135,10 +135,20 @@ function flushTail() {
   persistPending();
 }
 
-/** The open screen and course (App calls this on every route / course change). */
-export function setPracticeContext(nextRoute: string, nextCourse: CourseId | undefined | null) {
-  const kind = kindOfRoute(nextRoute);
-  if (nextRoute === route && (nextCourse ?? '') === course) return;
+/** A screen's kind override (TV §4.2 step 6: every level-test screen sets the clock kind `test`). */
+let kindOverride: PracticeKind | null = null;
+/** The open screen and course (App calls this on every route / course change). `over` replaces the route's kind while
+ *  it is set (a level test runs on the drills, lesson or vocal screen, and its time is never measured). */
+export function setPracticeContext(nextRoute: string, nextCourse: CourseId | undefined | null, over: PracticeKind | null = null) {
+  const kind = kindOfRoute(nextRoute) === null ? null : (over ?? kindOfRoute(nextRoute));
+  if (nextRoute === route && (nextCourse ?? '') === course && over === kindOverride) return;
+  // the same screen changing into or out of a level test: the time so far goes to the old kind
+  if (nextRoute === route && over !== kindOverride && clock.kind && clock.pending > 0) {
+    const [c, ms] = clockLap(clock);
+    clock = c;
+    bookDefault(clock.kind!, course, ms);
+  }
+  kindOverride = over;
   // Leaving a practice screen: its unbooked time waits a moment for a late take, then goes to the screen's kind.
   if (nextRoute !== route && clock.kind && clock.pending > 0) {
     flushTail();
@@ -228,13 +238,15 @@ function book(parts: Omit<BucketParts, 'course' | 'kind'> & { kind?: PracticeKin
 }
 
 /** A drill take (recordDrill): time and cleanness on the item, its family and key. */
-export function bookDrillTake(state: ItemState, prev: ItemState | undefined, verdict: string | undefined) {
+export function bookDrillTake(state: ItemState, prev: ItemState | undefined, verdict: string | undefined, kind: 'technique' | 'test' = 'technique') {
   const clean = verdict === 'clean';
   const d = today();
   const last = state.history[state.history.length - 1];
   const bpm = clean && last && localDay(new Date(last.at)) === d ? last.bpm : undefined;
   const q: Quality = drillTakeQuality(state, clean, prev?.goalBpm ?? state.goalBpm);
-  const ms = book({ kind: 'technique', skill: state.family, key: state.key, q }, { id: `d:${state.itemId}`, c: clean ? 1 : 0, bpm });
+  const ms = book({ kind, skill: state.family, key: state.key, q }, { id: `d:${state.itemId}`, c: clean ? 1 : 0, bpm });
+  // a level-test take's lap is never a technique run's (A-PM-3 step 6): it stays out of the next row's duration
+  if (kind === 'test') return;
   const now = Date.now();
   run = { ms: (now - run.last > RUN_STALE_MS ? 0 : run.ms) + ms, last: now };
 }

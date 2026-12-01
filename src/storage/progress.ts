@@ -43,7 +43,8 @@ import type { TakeCounts } from '../engine/stretch';
 import { addDay, measuredMsOn, weekStart, type PracticeLedger } from '../engine/practiceTime';
 import { itemStatus, STATUS_ORDER } from '../engine/drills/itemStatus';
 import { resultKind } from '../engine/resultKind';
-import { normCourse, testOf, testXpSessionId } from '../engine/sessionIds';
+import { normCourse, testOf, testSessionId, testXpSessionId } from '../engine/sessionIds';
+type CourseId = import('../engine/courses').CourseId;
 
 /** SPEC-PRACTICE-SESSION §11.4: the lesson id Momentum's XP bonuses ride on (XP for the league, never a practice day). */
 export const BONUS_RESULT_ID = 'momentum-bonus';
@@ -894,7 +895,8 @@ export function resultFromSession(s: SessionState, sessionId: string, now: Date)
     completedAt: now.toISOString(),
     firstTry: s.records.filter((r) => r.outcome === 'correct').length,
     total: s.records.length,
-    xp: s.xp,
+    // BADGES D18 / TV §4.2 step 5: a level test pays no XP of its own (its 20 XP is the separate `test-xp` row)
+    xp: s.lesson.id === 'placement' ? 0 : s.xp,
     missed,
     items,
   };
@@ -1303,7 +1305,7 @@ export class ProgressStore {
   /** Best score of a 0.38 game (spec AE §8), plus Pitch Memory log entries. */
   /** A drill take's item state (spec AI); returns the new progress. Its XP also goes into `openTakeXp` until the
    *  session's row carries it (TV §4.2 3c). */
-  async recordDrill(state0: import('../engine/drills/types').ItemState, evs: RatingEvent[] = [], xp = 0, m?: { verdict: string; hands: string; cv: number | null }, extra?: { takeCounts?: TakeCounts }): Promise<Progress> {
+  async recordDrill(state0: import('../engine/drills/types').ItemState, evs: RatingEvent[] = [], xp = 0, m?: { verdict: string; hands: string; cv: number | null; test?: boolean }, extra?: { takeCounts?: TakeCounts }): Promise<Progress> {
     let prev: import('../engine/drills/types').ItemState | undefined;
     let state: import('../engine/drills/types').ItemState = state0;
     const next = await this.updateProgress((p0) => {
@@ -1328,7 +1330,7 @@ export class ProgressStore {
       return n;
     });
     markDrillDirty([state.itemId]);
-    safe(() => bookDrillTake(state, prev, m?.verdict), undefined);
+    safe(() => bookDrillTake(state, prev, m?.verdict, m?.test ? 'test' : 'technique'), undefined);
     return next;
   }
 
@@ -1888,6 +1890,17 @@ export function capSelfDays(measured: ReadonlySet<string>, self: Iterable<string
     out.push(d);
   }
   return out;
+}
+
+/** TV §4.2 step 5: the instrument / voice level test's one `test` row — lesson `technique-test`, id
+ *  `testSessionId(course, complete)`, no XP, no duration, `total = min(takes, 50)` with `firstTry` scaled to it (server
+ *  CHECK total 1..50). 0 takes: no row. */
+export function testResult(course: CourseId, takes: number, clean: number, complete: boolean, now = new Date()): LessonResult | null {
+  const t = Math.max(0, Math.floor(takes));
+  if (t <= 0) return null;
+  const total = Math.min(t, 50);
+  const firstTry = Math.max(0, Math.min(total, Math.round((Math.max(0, Math.min(clean, t)) * total) / t)));
+  return { lessonId: 'technique-test', lessonVersion: 1, sessionId: testSessionId(course, complete, now.getTime()), completedAt: now.toISOString(), firstTry, total, xp: 0, missed: [], items: [], course };
 }
 
 /** BADGES D18: the fixed level-test award. */

@@ -258,7 +258,7 @@ export interface TakeFacts {
   /** coach.ts easyTake: clean with room to spare. */
   easy?: boolean;
 }
-export type TakeInfo = { verdict: string; hands: string; cv: number | null; improvLine?: TakeMetrics['improvLine'] } & TakeFacts;
+export type TakeInfo = { verdict: string; hands: string; cv: number | null; improvLine?: TakeMetrics['improvLine']; /** A level-test take (A-PM-3 step 3): no XP, no session tally, booked under clock kind `test`. */ test?: boolean } & TakeFacts;
 /** The band facts of a take at tempo. */
 const tempoFacts = (d: Drill, st0: ItemState, m: TakeMetrics): Omit<TakeFacts, 'bpm'> => ({ stage: 'tempo', status: itemStatus(st0.takes ? st0 : undefined, d.startBpm, itemTargetBpm(d)), tier: itemTier(d), easy: easyTake(m, d) });
 export const DEFAULT_CAL: DrillCalibration = { latencyMs: 0, velMin: 20, velMax: 120 };
@@ -384,6 +384,10 @@ export interface DrillsProps {
   /** Open on the technique level test (after Find my level). */
   startTest?: boolean;
   onTestDone?: () => void;
+  /** TV §4.2 step 5: the instrument test's one end call, from its unmount (complete = Done pressed; 0 takes: never). */
+  onTestEnd?: (complete: boolean, counts: { takes: number; clean: number }, course: CourseId) => void;
+  /** Step 6: the test screen is open (the clock books its time under kind `test`). */
+  onTestActive?: (on: boolean) => void;
   /** Open on the songbook (Practice → Songs, 0.44). */
   songs?: boolean;
   /** "Sing a song" on the songbook page. */
@@ -437,7 +441,7 @@ export interface DrillsProps {
 
 type View = { k: 'test' } | { k: 'hub' } | { k: 'songs' } | { k: 'family'; f: FamilyDef } | { k: 'run'; queue: Drill[]; i: number; from: View; /** The practice coach on this family (coach.ts). */ coach?: FamilyDef; /** The coach over a key's ladder (no placement probe). */ ladder?: boolean; /** §12: a workout block's coach run — its minutes, and walked step by step in order. */ block?: { minutes: number; walk?: boolean; assign?: boolean; note?: string; exact?: boolean }; /** Today's technique plan (walked cell by cell, resumed where it stopped, as long as the block). */ today?: { at: number; minutes: number }; /** Owner 2026-11-25: the run's key for the day (storage/coachRun.ts) — stopped, it continues there. */ rk?: string; /** Reopened after a reload: `coach` is the saved ladder (Start over builds it afresh). */ reopened?: boolean } | { k: 'settings' } | { k: 'calib' } | { k: 'creator'; edit?: CustomDrill } | { k: 'kit'; then?: 'test'; start?: KitKind } | { k: 'keypage'; root: number; /** SPEC-PATH-TODAY-PRACTICE §2: the rung's item page lit on the key page, and how it was reached. */ rung?: { id: string; wayIn: WayIn }; /** Where Back goes (a family's level row, Today's cells). */ from?: View };
 
-export function Drills({ lang, settings, onSettings, items, onTake, onBack, queue, onQueueDone, startTest, onTestDone, songs, onSing, onVoice, onPieces, onEtude, atTarget, today, startToday, onItem, openKey, openGroup, openFamily, onTodayScreen, openLevel, wayIn, whereOf, onWhere, onFullPractice, channel, onImproviseLick, startCoach, onPractiseThis, practiseMin, queueKey: queueKeyIn, onDiag }: DrillsProps) {
+export function Drills({ lang, settings, onSettings, items, onTake, onBack, queue, onQueueDone, startTest, onTestDone, onTestEnd, onTestActive, songs, onSing, onVoice, onPieces, onEtude, atTarget, today, startToday, onItem, openKey, openGroup, openFamily, onTodayScreen, openLevel, wayIn, whereOf, onWhere, onFullPractice, channel, onImproviseLick, startCoach, onPractiseThis, practiseMin, queueKey: queueKeyIn, onDiag }: DrillsProps) {
   const tx = T[lang];
   const ds = drillSettingsOf(settings);
   const inst = ds.instrument ?? 'piano';
@@ -705,6 +709,8 @@ export function Drills({ lang, settings, onSettings, items, onTake, onBack, queu
           onOctave={(o) => onSettings({ midiOctave: o })}
           bassTuning={bassTuning}
           kit={settings.drumKit}
+          onTestEnd={onTestEnd}
+          onTestActive={onTestActive}
           onDone={(start) => {
             if (start) onSettings({ drillStart: { ...(settings.drillStart ?? {}), ...start } });
             if (startTest && onTestDone) onTestDone();
@@ -3142,8 +3148,36 @@ function Calibration({ lang, cal, onSave }: { lang: Lang; cal: DrillCalibration;
 
 type LevelTestProps = { lang: Lang; ds: DrillSettings; cal: DrillCalibration; items: Record<string, ItemState>; onTake: DrillsProps['onTake']; /** §5.5: the level test's fast-path take sounds toCell. */ onDiag?: (op: DiagOp) => void; onDone: (start: Partial<Record<FamilyId, number>> | null) => void; midiOctave: number; onOctave: (o: number) => void; onBassTuning?: (t: string) => void; kit?: Settings['drumKit']; /** SPEC-JAZZ-FOLD: the jazz pack is closed in the course — no jazz sections or steps. */ noJazz?: boolean; /** SPEC-STYLE-FOCUS §4: the course's main style — its short check closes the test. */ mainStyle?: StyleId };
 /** The playing level test: piano runs the section test (SPEC-LEVEL-TEST); the other instruments their probes. */
-function TechLevelTest(p: LevelTestProps & { bassTuning?: string }) {
-  return <SectionLevelTest {...p} />;
+function TechLevelTest({ onTestEnd, onTestActive, ...p }: LevelTestProps & { bassTuning?: string; onTestEnd?: DrillsProps['onTestEnd']; onTestActive?: DrillsProps['onTestActive'] }) {
+  // TV §4.2 step 5 (build shape from BADGES v8): the counts, the complete flag, the course (captured at mount) and the
+  // end prop live in refs; ONE effect with empty deps calls onTestEnd exactly once from the unmount cleanup, so every way
+  // out (Done, header back, a menu or Android back) ends the same way. A reload gives no unmount: no row (D19).
+  const counts = useRef({ takes: 0, clean: 0 });
+  const complete = useRef(false);
+  const course = useRef<CourseId>(courseOfInstrument(p.ds.instrument));
+  const end = useRef(onTestEnd);
+  end.current = onTestEnd;
+  const active = useRef(onTestActive);
+  active.current = onTestActive;
+  useEffect(() => {
+    active.current?.(true);
+    return () => {
+      active.current?.(false);
+      const c = counts.current;
+      if (c.takes > 0) end.current?.(complete.current, { ...c }, course.current);
+    };
+  }, []);
+  // step 3: a test take pays no XP and joins no session tally; its events are test events (placement data only)
+  const onTake: LevelTestProps['onTake'] = (st, evs, _xp, m) => {
+    counts.current = { takes: counts.current.takes + 1, clean: counts.current.clean + (m?.verdict === 'clean' ? 1 : 0) };
+    return p.onTake(st, evs.map((e) => ({ ...e, test: true as const })), 0, m ? { ...m, test: true } : m);
+  };
+  // `complete` is set before the parent hears Done
+  const onDone: LevelTestProps['onDone'] = (start) => {
+    complete.current = true;
+    p.onDone(start);
+  };
+  return <SectionLevelTest {...p} onTake={onTake} onDone={onDone} />;
 }
 
 const PIANO_TEST_TX = {

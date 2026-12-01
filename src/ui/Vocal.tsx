@@ -57,7 +57,7 @@ import type { Strings } from '../i18n/strings';
 import { MODE_NAMES } from '../engine/modes';
 import { pc } from '../engine/pitch';
 import { BrowserPitchCapture } from '../speech/pitchCapture';
-import { namingFor, type LessonResult, type Progress, type Settings, type VocalTake } from '../storage/progress';
+import { namingFor, testResult, type LessonResult, type Progress, type Settings, type VocalTake } from '../storage/progress';
 import { piano, SIMULATED, store } from './services';
 import { TIMED_KINDS } from '../engine/vocal';
 import { familyOfRef, isNewLevel, NEW_LEVEL_NAMES, VOICE_FAMILIES, vocalLevelByRef, voiceItemTags, voiceLevelUnlocked } from '../engine/voiceFamilies';
@@ -398,9 +398,11 @@ interface Props {
   startLevel?: number | null;
   /** Open the voice level test (the voice course's Find my level, 0.84). */
   startTest?: boolean;
+  /** TV §4.2 step 6: the voice level test is open (clock kind `test`). */
+  onTestActive?: (on: boolean) => void;
 }
 
-export function VocalScreen({ t, settings, progress, onSettings, onProgress, onBack, onRuns, onSingAlong, startWarmup, startLevel, startTest }: Props) {
+export function VocalScreen({ t, settings, progress, onSettings, onProgress, onBack, onRuns, onSingAlong, startWarmup, startLevel, startTest, onTestActive }: Props) {
   const gate = useMiniGate();
   const v = progress.vocal ?? { best: {}, passed: [], takes: [] };
   // The simulator (screenshots, e2e) can open any level directly: ?sim=1&vlevel=1101#/vocal.
@@ -447,7 +449,15 @@ export function VocalScreen({ t, settings, progress, onSettings, onProgress, onB
         lang={settings.uiLang === 'en' ? 'en' : 'he'}
         range={range}
         onBack={() => (startTest ? onBack() : setView({ kind: 'home' }))}
-        onDone={(starts) => (onSettings({ drillStart: { ...(settings.drillStart ?? {}), ...starts } as Settings['drillStart'] }), startTest ? onBack() : setView({ kind: 'home' }))}
+        onTestActive={onTestActive}
+        onDone={(starts, counts) => {
+          onSettings({ drillStart: { ...(settings.drillStart ?? {}), ...starts } as Settings['drillStart'] });
+          // A-LT-TV-1: one `test` row at Done, only with ≥ 1 take (no recordVocal; its 20 XP is the `test-xp` row)
+          const row = testResult('voice', counts.takes, counts.clean, true);
+          if (row) void store.recordCompletion(row).then(onProgress);
+          if (startTest) onBack();
+          else setView({ kind: 'home' });
+        }}
         renderTake={(rung, test, key) =>
           TIMED_KINDS.includes(rung.item.kind) ? (
             <TimedSession key={key} t={t} settings={settings} range={range} level={rung.level} items={[rung.item]} onExit={() => setView({ kind: 'home' })} onProgress={onProgress} onSettings={onSettings} test={test} />

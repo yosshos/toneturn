@@ -113,7 +113,7 @@ import { MicIcon } from './bits';
 import { STRINGS } from '../i18n/strings';
 import { baseOf, isTranslated, localeInfo, LOCALES } from '../i18n/locales';
 import { useLocale } from '../i18n/boot';
-import { bassTuningOf, dueReviews, gemsOf, lessonMastered, localDay, momentumOf, namingFor, ratingsOf, weeklyBonuses, withWeekGains, type Progress, type Settings, DEFAULT_SETTINGS, DEFAULT_SOUND, emptyProgress, mergeCloudSettings, withoutDeviceSettings } from '../storage/progress';
+import { bassTuningOf, dueReviews, gemsOf, testResult, lessonMastered, localDay, momentumOf, namingFor, ratingsOf, weeklyBonuses, withWeekGains, type Progress, type Settings, DEFAULT_SETTINGS, DEFAULT_SOUND, emptyProgress, mergeCloudSettings, withoutDeviceSettings } from '../storage/progress';
 import { activeMidiDevice, midiExpectedOf, migrateMidiExpectation, reconcileDevices, settingsDiff } from '../storage/deviceProfiles';
 import { enableMidiIfGranted, midiPrefOf, setInputPrefs } from '../speech/inputSource';
 import { setLatencyEnv } from './latencyGate';
@@ -121,7 +121,7 @@ import { freshStartIfNeeded, PROGRESS_EPOCH, remoteSettingsForEpoch } from '../s
 import { cloudConfigured, currentUser, signInWithGoogle, onAuthChange, pullSettings, pushSettings, syncProgress, uploadResults, type CloudUser } from '../cloud/cloud';
 import { onResultSaved, setResultAccount } from '../storage/resultsDirty';
 import { shortHash } from '../storage/sync';
-import { techSessionId } from '../engine/sessionIds';
+import { stepSessionId, techSessionId } from '../engine/sessionIds';
 import { streakInputsOf } from '../engine/datedLog';
 import { drillSync } from '../cloud/drillSync';
 import { onDrillDirty } from '../storage/drillDirty';
@@ -489,7 +489,7 @@ export function App() {
   /** The running lesson's save slot (every lesson keeps its place after each answer; playtesting, 0.35.2). */
   const [dropTick, setDropTick] = useState(0);
   type Brief = { kicker: string; title: string; about: string; topic?: string; keepStep?: string; level?: number; pathStep?: string };
-  const [slot, setSlot] = useState<{ key: string; title: string; seed?: number; resume?: SavedSession; brief?: Brief; briefSeen?: boolean } | null>(null);
+  const [slot, setSlot] = useState<{ key: string; title: string; seed?: number; resume?: SavedSession; brief?: Brief; briefSeen?: boolean; sessionId?: string } | null>(null);
   const [sync, setSync] = useState<SyncState>('idle');
   // SPEC-INPUT-SOURCE R1: MIDI first, automatically — enabled at start-up whenever the browser already granted it (and
   // when the grant appears later), whatever the preference says; the permission prompt itself only ever follows a tap.
@@ -876,7 +876,10 @@ export function App() {
     if (settings) rememberSplashPrefs({ lang: s.uiLang, reduced: s.reducedMotion ?? undefined });
   }, [settings, s.uiLang, s.reducedMotion]);
   // AUDIT-5 #1: the clock runs on practice screens only, and books time to the active course.
-  useEffect(() => setPracticeContext(route, settings?.activeCourse), [route, settings?.activeCourse]);
+  // TV §4.2 step 6: every level-test screen (the instrument test, Find my level, the voice test) sets the clock kind `test`.
+  const [testScreen, setTestScreen] = useState(false);
+  const testClock = testScreen || (route === 'lesson' && lessonId === 'placement');
+  useEffect(() => setPracticeContext(route, settings?.activeCourse, testClock ? 'test' : null), [route, settings?.activeCourse, testClock]);
   // My recordings (SPEC-PHRASE-STUDIO §6): takes know their screen, course and session; the settings' two switches; the
   // old vocal takes are copied in on first use; the retention policy runs once a little after start.
   const recFrom = useRef<Route>('home');
@@ -1451,7 +1454,7 @@ export function App() {
   /** Open a generated session in its save slot: an unfinished one in the same slot continues instead. */
   /** Owner 2026-11-13: "Again" on a recap starts the exercise at once — the brief page was already read. */
   const againing = useRef(false);
-  const openGenerated = (def: LessonDef, adapt?: (s: SessionState) => Question[] | null, consented = false, extra: { key?: string; title?: string; seed?: number; resume?: SavedSession; brief?: Brief } = {}) => {
+  const openGenerated = (def: LessonDef, adapt?: (s: SessionState) => Question[] | null, consented = false, extra: { key?: string; title?: string; seed?: number; resume?: SavedSession; brief?: Brief; sessionId?: string } = {}) => {
     if (!extra.resume && cooled()) return;
     if (!consented && s.mode === 'voice' && !s.voiceConsent) {
       setConsentThen(() => () => openGenerated(def, adapt, true, extra));
@@ -1462,7 +1465,9 @@ export function App() {
     const saved = extra.resume ?? (extra.seed === undefined ? loadSession(key) : null);
     noteOrigin();
     setGenerated({ def: saved ? saved.lesson : def, adapt });
-    setSlot({ key, title: extra.title ?? saved?.title ?? '', seed: extra.seed, resume: saved ?? undefined, brief: saved ? undefined : extra.brief, briefSeen: againing.current });
+    // TV §4.2.0: a resumed session keeps its id (and so its step mode); a new one takes the opener's
+    const sid = saved?.sessionId ?? extra.sessionId;
+    setSlot({ key, title: extra.title ?? saved?.title ?? '', seed: extra.seed, resume: saved ?? undefined, brief: saved ? undefined : extra.brief, briefSeen: againing.current, ...(sid ? { sessionId: sid } : {}) });
     againing.current = false;
     setLessonId(def.id);
     setLessonKey((k) => k + 1);
@@ -2131,7 +2136,7 @@ export function App() {
     }
     const how = mode === 'practice' ? 'step' : x.probe ? 'probe' : x.state === 'quick' ? 'quick' : 'step';
     const def = stepSession(step, seed, how);
-    if (def) return gate(`topic:${step.topic}`, () => openGenerated(def, undefined, false, { key: `pathstep:${step.id}`, title, brief: step.topic ? briefFor(step.topic, step.level ?? 1, { ...(x.state === 'tested' ? { keepStep: step.id } : {}), level: step.level ?? 1, pathStep: step.id }) : undefined }));
+    if (def) return gate(`topic:${step.topic}`, () => openGenerated(def, undefined, false, { key: `pathstep:${step.id}`, title, sessionId: stepSessionId(how, step.id), brief: step.topic ? briefFor(step.topic, step.level ?? 1, { ...(x.state === 'tested' ? { keepStep: step.id } : {}), level: step.level ?? 1, pathStep: step.id }) : undefined }));
     // A step that can't build a session (0.68.1): never a dead tap — practice its skill instead.
     pendingStep.current = null;
     practiceSkill(step.skill);
@@ -2246,7 +2251,7 @@ export function App() {
     return channelXp(xp, ch, profileOf(items, settings?.channelSelf?.[c], courseFamilies(c)), clean);
   };
   /** A take's facts (Drills.tsx TakeInfo): the verdict, plus what only the drill knows for the stretch band. */
-  type TakeM = { verdict: string; hands: string; cv: number | null; improvLine?: ImprovLine; bpm?: number; stage?: 'rubato' | 'slow' | 'tempo'; status?: ItemStatus; tier?: number; easy?: boolean };
+  type TakeM = { verdict: string; hands: string; cv: number | null; improvLine?: ImprovLine; bpm?: number; stage?: 'rubato' | 'slow' | 'tempo'; status?: ItemStatus; tier?: number; easy?: boolean; test?: boolean };
   /** SPEC-PRACTICE-SESSION §11.3: today's takes per item (the daily cap), ahead of the stored copy (writes are async). */
   const takeCounts = useRef<TakeCounts | undefined>(undefined);
   /** §11.3: easy takes in a row on one item (the 4th is comfort). */
@@ -2331,7 +2336,7 @@ export function App() {
     const clean = m?.verdict === 'clean';
     const paid = stretchXp(xp, band, nth, boostFor(momentumNow.last));
     const final = paid + (paid > 0 && clean && ch && channelGroup(ch) === 'memory' ? MEMORY_XP : 0);
-    noteTake(final, m?.verdict);
+    noteTake(final, m?.verdict, m?.test);
     // §11.6: the session's active time per band (only while today's session runs)
     const r = wrunRef.current;
     const ms = Math.max(0, (st.activeMs ?? 0) - (prev?.activeMs ?? 0));
@@ -2382,7 +2387,9 @@ export function App() {
     if (offered.length) out = (await store.payBonuses(offered, s.activeCourse)).progress;
     return out;
   };
-  const noteTake = (xp: number, verdict?: string) => {
+  const noteTake = (xp: number, verdict?: string, test?: boolean) => {
+    // A-PM-3 step 3: a level-test take joins no session tally (no XP either: its caller passes 0)
+    if (test) return;
     drillSessionXp.current += xp;
     drillSession.current = { takes: drillSession.current.takes + 1, clean: drillSession.current.clean + (verdict === 'clean' ? 1 : 0) };
   };
@@ -4574,10 +4581,11 @@ export function App() {
             openTopic(slot.brief!.topic!, slot.brief!.level ?? 1);
           } : undefined}
           lessonDef={generated?.def ?? slot?.resume?.lesson}
+          sessionId={slot?.sessionId}
           adapt={generated?.adapt}
           resume={slot?.resume}
           onStep={(st) => {
-            if (slot) saveSession(slot.key, slot.title, st, slot.seed);
+            if (slot) saveSession(slot.key, slot.title, st, slot.seed, slot.sessionId);
             // Five answers in, today is a practice day (the streak), even if the session is left unfinished.
             if (st.records.filter((r) => r.attempts.length).length === 5) void store.markPracticeDay().then(setProgress);
           }}
@@ -5392,9 +5400,14 @@ export function App() {
           atTarget={drillFrom.current === 'check'}
           startTest={drillFrom.current === 'test'}
           onTestDone={() => {
+            // TV §4.2 step 5: the test's row is written by onTestEnd (its unmount); this never writes one
             drillFrom.current = null;
-            void techResult('technique-test')?.then(setProgress);
             go('path');
+          }}
+          onTestActive={setTestScreen}
+          onTestEnd={(complete, c, course) => {
+            const row = testResult(course, c.takes, c.clean, complete);
+            if (row) void store.recordCompletion(row).then(setProgress);
           }}
         />
       )}
@@ -5727,6 +5740,7 @@ export function App() {
           key={vocalTest ? 'test' : vocalWarmup ? 'warmup' : `home-${vocalLevel ?? ''}`}
           startLevel={vocalLevel}
           startTest={vocalTest}
+          onTestActive={setTestScreen}
           t={t}
           settings={s}
           progress={progress}
