@@ -727,6 +727,8 @@ export interface PracticeHub {
   mixer?: () => void;
   /** SPEC-MY-SONG: practice over your own recording, measured with the course's own machinery. */
   mysong?: () => void;
+  /** The classical library (keys course): pieces and études by level, a slim entry in the Play group. */
+  classical?: () => void;
 }
 /** Practice-page cards and tools in the Paper language: each hub row → its glyph (a chrome note when a glyph is missing). */
 const HUB_ART: Record<string, string> = {
@@ -995,6 +997,15 @@ export function PlayScreen({ t, progress, onGame, onTrueFalse, onDuel, onOnline,
                 );
               })}
           </div>
+          {hub.classical && (
+            <button className="pt-lib" onClick={hub.classical} data-hub-group="play" data-hub-classical="1">
+              <span>
+                <b>{lang === 'he' ? 'ספרייה קלאסית' : 'Classical library'}</b>
+                <small>{lang === 'he' ? 'יצירות ואטיודים לפי רמה, נלמדים שלב אחרי שלב' : 'Pieces and études by level, learned stage by stage'}</small>
+              </span>
+              <Icon k="fwd" />
+            </button>
+          )}
           {rows.includes('games') && (
             <div className="pt-games" data-hub-group="games">
               <button className="pt-games-card" onClick={() => showGames(true)} data-hub="games">

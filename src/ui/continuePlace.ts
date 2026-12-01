@@ -24,7 +24,7 @@ const MAX_AGE_MS = 14 * 86400000;
 export function placeOfRoute(route: string): PlaceId | null {
   if (route === 'drills' || route === 'vocal') return 'technique';
   if (route === 'licks' || route === 'transcribe-coach') return 'licks';
-  if (route === 'repertoire' || route === 'charts' || route === 'pieces' || route === 'mysong' || route === 'songs') return 'repertoire';
+  if (route === 'repertoire' || route === 'charts' || route === 'pieces' || route === 'classical' || route === 'mysong' || route === 'songs') return 'repertoire';
   if (route === 'improv') return 'improv';
   if (route === 'learned') return 'lessons';
   return null;

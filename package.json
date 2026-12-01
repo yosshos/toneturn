@@ -30,6 +30,7 @@
     "measure-v17": "rolldown scripts/measure-v17.ts --platform node --format esm -o scripts/.measure-v17.mjs > scripts/.measure-v17.log && node scripts/.measure-v17.mjs",
     "measure-v18": "rolldown scripts/measure-v18.ts --platform node --format esm -o scripts/.measure-v18.mjs > scripts/.measure-v18.log && node scripts/.measure-v18.mjs",
     "measure-v19": "rolldown scripts/measure-v19.ts --platform node --format esm -o scripts/.measure-v19.mjs > scripts/.measure-v19.log && node scripts/.measure-v19.mjs",
+    "library-check": "rolldown scripts/library-check.ts --platform node --format esm -o scripts/.library-check.mjs > scripts/.library-check.log && node scripts/.library-check.mjs",
     "measure-v20": "rolldown scripts/measure-v20.ts --platform node --format esm -o scripts/.measure-v20.mjs > scripts/.measure-v20.log && node scripts/.measure-v20.mjs"
   },
   "dependencies": {

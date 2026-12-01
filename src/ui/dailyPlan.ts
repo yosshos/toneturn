@@ -91,6 +91,9 @@ interface Ctx {
   /** Any input that can measure playing (MIDI or the microphone). */
   input: boolean;
   cover?: CoverLog;
+  /** The learner's current classical-library piece (its stored id, Pieces.currentLibraryPiece): the Repertoire block may
+   *  offer it, through the offer gate (selector 'da.piece'). */
+  currentPiece?: string | null;
 }
 
 /** An area's name for the screens (the course section's name). */
@@ -327,7 +330,11 @@ export function daPlan(c: Ctx): DaPlan | null {
       const m = line.minutes + carry;
       carry = 0;
       if (ax.host === 'sight') plan.push({ id: 'da-reading', target: { kind: 'family', family: READING_FAMILY[inst], sight: true, axis: 'reading' }, minutes: m, axis: 'reading' });
-      else if (ax.host === 'repertoire') plan.push({ id: 'da-repertoire', target: { kind: 'improv', mode: 'repertoire' }, minutes: m, axis: 'repertoire' });
+      else if (ax.host === 'repertoire') {
+        // the learner's current library piece, when the gate offers it (its tier and edges are the gate's to judge)
+        const piece = c.currentPiece && canOffer({ kind: 'tune', ref: `piece:${c.currentPiece}` }, learner, ctx('da.piece', 'retained')).ok ? c.currentPiece : null;
+        plan.push({ id: 'da-repertoire', target: { kind: 'improv', mode: 'repertoire', ...(piece ? { piece } : {}) }, minutes: m, axis: 'repertoire' });
+      }
       else if (ax.host === 'improv' && (m >= 4 || !cands.some((x) => x.axis === 'improv' && x.offered))) plan.push({ id: 'da-improv', target: { kind: 'improv', mode: improvMode, ...(improvMode === 'improv' ? { style: improvStyleFor(c.s, c.course, c.day) } : {}) }, minutes: m, axis: 'improv' });
       else {
         const ks = pick(ax.id, m);

@@ -1,0 +1,329 @@
+// "Learn a piece, start to finish" (RESEARCH-CLASSICAL-PIECES-2026-12-01 §3, owner 2026-12-01): the ten stages around
+// the piece coach. The coach (coach.ts) already runs the tempo ladder, the joins, the full runs and the review; this
+// module adds what comes before and after, each stage measured and gated:
+//   0 meet the piece   — listen, see the map (sections, chunks, target tempo); one tap opens the work
+//   1 read-through     — one untimed wait-mode pass per chunk; its accuracy sets the start tempo and whether hands
+//                        separate is needed (data only, no pass / fail)
+//   2 hands separate   — only where needed (probe < 80 % or a hard spot): each hand 2 clean untimed passes
+//   3 rubato, HT       — owner rule "rubato then tempo": 2 clean untimed passes hands together open the ladder (required)
+//   4 tempo ladder     — coach.ts (built)
+//   5 joins, sections  — coach.ts (built)
+//   6 music layer      — from 80 % of the target: 2 reps in a row with every touch line passed (dynamics, articulation,
+//                        pedal, graded on MIDI); a chunk without written marks has nothing to pass
+//   7 performance runs — 2 clean full runs on different days (coach.ts); they count only once the music layer is passed
+//   8 memory           — an optional mark, never a gate: cold (8 h since the last practice), score hidden, 3 random
+//                        cue starts clean + 1 full run from memory
+//   9 review           — coach.ts maintenance (built)
+// Plans begun before the flow existed keep their progress: a chunk whose ladder has started skips stages 1–3. Pure.
+
+import { CLEAN_ACC, nextTask, recordRep, type CoachEvent, type PlanState, type RepResult, type Task } from './coach';
+import type { Piece } from './score';
+
+export type StageId = 'meet' | 'probe' | 'hands' | 'rubato' | 'ladder' | 'joins' | 'music' | 'runs' | 'memory' | 'review';
+export const STAGES: StageId[] = ['meet', 'probe', 'hands', 'rubato', 'ladder', 'joins', 'music', 'runs', 'memory', 'review'];
+export type PreStage = 'probe' | 'hands-R' | 'hands-L' | 'rubato';
+
+// ⚙ gates (defaults; a teacher may override later, SPEC-PIECE §4)
+/** Below this read-through accuracy a chunk gets hands separate first. */
+export const HANDS_BELOW = 0.8;
+/** Clean untimed passes per hand (stage 2) and hands together (stage 3). */
+export const HS_PASSES = 2;
+export const RUBATO_PASSES = 2;
+/** The music layer starts at this share of the target tempo and needs this many good reps in a row. */
+export const MUSIC_FROM = 0.8;
+export const MUSIC_STREAK = 2;
+/** Memory: hours since the last practice of the piece (cold), random starts, attempts per session. */
+export const MEMORY_COLD_H = 8;
+export const MEMORY_STARTS = 3;
+export const MEMORY_MAX_FAILS = 3;
+
+export interface ChunkFlow {
+  /** Read-through accuracy (stage 1). */
+  probe?: number;
+  /** Hands separate needed (stage 2). */
+  hands?: boolean;
+  /** Clean untimed passes: right hand, left hand, hands together. */
+  R?: number;
+  L?: number;
+  rubato?: number;
+  /** The music layer (stage 6): good reps in a row, passed, the touch line to work on. */
+  music?: { streak: number; done: boolean; focus?: string };
+}
+export interface MemorySession {
+  startedAt: string;
+  /** 8 h since the last practice when the session began (only a cold session earns the mark). */
+  cold: boolean;
+  /** Cue bars in the order drawn. */
+  cues: number[];
+  /** Index of the cue being tried. */
+  at: number;
+  /** Cue bars played clean from memory. */
+  starts: number[];
+  fails: number;
+  /** The full run from memory was clean. */
+  full: boolean;
+}
+export interface FlowState {
+  v: 1;
+  met: boolean;
+  timing: 'strict' | 'flexible';
+  /** Chunk ids (base chunks) whose bars carry written marks (dynamics, articulation, slurs, pedal). */
+  marked: string[];
+  chunks: Record<string, ChunkFlow>;
+  memory: { earned?: string; session?: MemorySession };
+}
+
+export type FlowEvent =
+  | { k: 'probe'; chunk: string; acc: number; hands: boolean; tempo: number }
+  | { k: 'handDone'; chunk: string; hand: 'R' | 'L' }
+  | { k: 'rubatoDone'; chunk: string }
+  | { k: 'prePass'; chunk: string; stage: PreStage; n: number; of: number }
+  | { k: 'preMiss'; chunk: string; stage: PreStage }
+  | { k: 'musicOn'; chunk: string }
+  | { k: 'musicDone'; chunk: string }
+  | { k: 'musicFirst' }
+  | { k: 'memoryStart'; clean: boolean; n: number }
+  | { k: 'memoryRun'; clean: boolean }
+  | { k: 'memoryEarned' }
+  | { k: 'memoryWarm' }
+  | { k: 'memoryRetry' };
+
+export interface FlowTask {
+  stage: StageId;
+  /** The bars to play (null on the meet page, or when nothing is due). */
+  task: Task | null;
+  /** Stages 1–3: an untimed pass of this kind (wait mode; slow and click-free on the microphone). */
+  pre?: PreStage;
+  /** Stage 8: a memory take (score hidden). */
+  memory?: 'start' | 'run';
+}
+
+// ---------------------------------------------------------------- set-up
+
+const isBase = (s: PlanState, id: string) => s.order.includes(id);
+const lastBarOf = (s: PlanState) => Math.max(...s.chunks.filter((c) => c.kind === 'chunk' || c.kind === 'spot').map((c) => c.to));
+
+/** Bars [from, to] carry something the music layer grades (a dynamic, hairpin, accent, staccato, slur, sf / fp, pedal). */
+export function hasMarks(p: Piece, from: number, to: number): boolean {
+  const t0 = p.bars[from]?.start ?? 0;
+  const t1 = (p.bars[to]?.start ?? t0) + (p.bars[to]?.beats ?? 0);
+  if ((p.pedal ?? []).some((x) => x.start < t1 && x.end > t0)) return true;
+  return p.notes.some((n) => n.bar >= from && n.bar <= to && (!!n.dyn || !!n.hair || !!n.accent || !!n.staccato || n.slur !== undefined || !!n.sub));
+}
+
+export function initFlow(p: Piece, plan: PlanState, timing: 'strict' | 'flexible' = 'strict', met = false): FlowState {
+  const marked = plan.chunks.filter((c) => isBase(plan, c.id) && hasMarks(p, c.from, c.to)).map((c) => c.id);
+  return { v: 1, met, timing, marked, chunks: {}, memory: {} };
+}
+/** A plan from before the flow: its started chunks are past stages 1–3; the meet page is behind it. */
+export function flowFor(p: Piece, plan: PlanState, flow: FlowState | undefined, timing: 'strict' | 'flexible' = 'strict'): FlowState {
+  if (flow) return flow;
+  return initFlow(p, plan, timing, plan.log.length > 0);
+}
+
+const cf = (f: FlowState, id: string): ChunkFlow => f.chunks[id] ?? {};
+const withChunk = (f: FlowState, id: string, c: ChunkFlow): FlowState => ({ ...f, chunks: { ...f.chunks, [id]: c } });
+const bothHands = (p: Piece, from: number, to: number) => {
+  const ns = p.notes.filter((n) => n.bar >= from && n.bar <= to);
+  return ns.some((n) => n.hand === 'R') && ns.some((n) => n.hand === 'L');
+};
+
+// ---------------------------------------------------------------- what to play
+
+/** The pre-ladder stage a base chunk still needs (null = its ladder may run). */
+export function preStageOf(plan: PlanState, flow: FlowState, p: Piece, chunkId: string): PreStage | null {
+  const c = plan.chunks.find((x) => x.id === chunkId);
+  if (!c || !isBase(plan, c.id) || c.best > 0 || c.status !== 'open') return null;
+  const s = cf(flow, c.id);
+  if (s.probe === undefined) return 'probe';
+  if (s.hands && bothHands(p, c.from, c.to)) {
+    if ((s.R ?? 0) < HS_PASSES) return 'hands-R';
+    if ((s.L ?? 0) < HS_PASSES) return 'hands-L';
+  }
+  if ((s.rubato ?? 0) < RUBATO_PASSES) return 'rubato';
+  return null;
+}
+
+/** The music layer is on for a chunk / join task (≥ 80 % of the target, written marks in its bars, not yet passed). */
+export function musicOn(plan: PlanState, flow: FlowState, t: Task): boolean {
+  if (t.tempo < MUSIC_FROM * plan.target) return false;
+  return baseIn(plan, t.from, t.to).some((c) => flow.marked.includes(c.id) && !cf(flow, c.id).music?.done);
+}
+const baseIn = (plan: PlanState, from: number, to: number) => plan.chunks.filter((c) => isBase(plan, c.id) && c.from >= from && c.to <= to);
+/** Every marked chunk passed its music layer (the full runs count from then on). */
+export const musicReady = (flow: FlowState): boolean => flow.marked.every((id) => !!cf(flow, id).music?.done);
+
+/** The next thing to do, with its stage. */
+export function flowTask(plan: PlanState, flow: FlowState, p: Piece): FlowTask {
+  if (!flow.met) return { stage: 'meet', task: null };
+  const ms = flow.memory.session;
+  if (ms) return memoryTask(plan, flow, p);
+  const t = nextTask(plan);
+  if (!t) return { stage: plan.done ? 'review' : 'runs', task: null };
+  if (t.kind === 'review' || (plan.done && t.kind === 'trouble')) return { stage: 'review', task: t };
+  if (t.kind === 'chunk' || t.kind === 'spot') {
+    const pre = preStageOf(plan, flow, p, t.chunk);
+    if (pre) return { stage: pre === 'probe' ? 'probe' : pre === 'rubato' ? 'rubato' : 'hands', task: t, pre };
+  }
+  const whole = t.kind === 'join' && t.from === 0 && t.to === lastBarOf(plan);
+  if (whole && t.tempo >= plan.target) return { stage: musicOn(plan, flow, t) ? 'music' : 'runs', task: t };
+  if (musicOn(plan, flow, t) && t.kind !== 'warm' && t.kind !== 'burst') return { stage: 'music', task: t };
+  if (t.kind === 'seam' || t.kind === 'join') return { stage: 'joins', task: t };
+  return { stage: 'ladder', task: t };
+}
+
+// ---------------------------------------------------------------- recording
+
+/** Meet the piece done (stage 0). */
+export const meet = (f: FlowState): FlowState => ({ ...f, met: true });
+
+/** One untimed pass (stages 1–3): accuracy and whether the player stopped. */
+export function recordPre(plan: PlanState, flow: FlowState, chunkId: string, pre: PreStage, r: { acc: number; stopped?: boolean }): { plan: PlanState; flow: FlowState; events: FlowEvent[] } {
+  const s = { ...cf(flow, chunkId) };
+  const ev: FlowEvent[] = [];
+  const clean = r.acc >= CLEAN_ACC && !r.stopped;
+  let pl = plan;
+  if (pre === 'probe') {
+    s.probe = Math.round(r.acc * 1000) / 1000;
+    const c = plan.chunks.find((x) => x.id === chunkId);
+    s.hands = r.acc < HANDS_BELOW || c?.kind === 'spot';
+    if (c) {
+      // the read-through sets the start tempo: a rough first pass starts lower, a fluent one a little higher
+      const k = r.acc < HANDS_BELOW ? 0.9 : r.acc >= 0.98 && !r.stopped ? 1.05 : 1;
+      const tempo = Math.max(30, Math.min(Math.round(plan.target * 0.65), Math.round(c.tempo * k)));
+      pl = { ...plan, chunks: plan.chunks.map((x) => (x.id === chunkId ? { ...x, tempo: k === 1 ? x.tempo : tempo } : x)) };
+      ev.push({ k: 'probe', chunk: chunkId, acc: s.probe, hands: !!s.hands, tempo: pl.chunks.find((x) => x.id === chunkId)!.tempo });
+    }
+    return { plan: pl, flow: withChunk(flow, chunkId, s), events: ev };
+  }
+  const key = pre === 'hands-R' ? 'R' : pre === 'hands-L' ? 'L' : 'rubato';
+  const of = pre === 'rubato' ? RUBATO_PASSES : HS_PASSES;
+  if (clean) {
+    s[key] = (s[key] ?? 0) + 1;
+    if (s[key]! >= of) ev.push(pre === 'rubato' ? { k: 'rubatoDone', chunk: chunkId } : { k: 'handDone', chunk: chunkId, hand: key as 'R' | 'L' });
+    else ev.push({ k: 'prePass', chunk: chunkId, stage: pre, n: s[key]!, of });
+  } else ev.push({ k: 'preMiss', chunk: chunkId, stage: pre });
+  return { plan: pl, flow: withChunk(flow, chunkId, s), events: ev };
+}
+
+/**
+ * One rep of a ladder / join / run task: the coach records it (the full run counts only once the music layer is
+ * passed), and the music layer counts it from 80 % of the target. `touch`: every touch line passed, and the worst one.
+ */
+export function recordFlowRep(plan: PlanState, flow: FlowState, task: Task, res: RepResult, now: Date, touch?: { ok: boolean; worst?: string }): { plan: PlanState; flow: FlowState; events: (CoachEvent | FlowEvent)[] } {
+  const ready = musicReady(flow);
+  const r = recordRep(plan, task, res, now, { fullRun: ready });
+  const ev: (CoachEvent | FlowEvent)[] = [...r.events];
+  let f = flow;
+  const clean = res.acc >= CLEAN_ACC && res.timingOk && !res.stopped;
+  const counted = task.kind === 'chunk' || task.kind === 'spot' || task.kind === 'join';
+  if (counted && task.tempo >= MUSIC_FROM * plan.target) {
+    for (const c of baseIn(plan, task.from, task.to)) {
+      if (!f.marked.includes(c.id)) continue;
+      const m = cf(f, c.id).music ?? { streak: 0, done: false };
+      if (m.done) continue;
+      const first = m.streak === 0 && !m.focus;
+      const good = clean && !!touch?.ok;
+      const next = { streak: good ? m.streak + 1 : 0, done: good && m.streak + 1 >= MUSIC_STREAK, ...(touch?.worst ? { focus: touch.worst } : m.focus ? { focus: m.focus } : {}) };
+      f = withChunk(f, c.id, { ...cf(f, c.id), music: next });
+      if (first && !next.done) ev.push({ k: 'musicOn', chunk: c.id });
+      if (next.done) ev.push({ k: 'musicDone', chunk: c.id });
+    }
+  }
+  const whole = task.kind === 'join' && task.from === 0 && task.to === lastBarOf(plan);
+  if (whole && clean && task.tempo >= plan.target && !ready && !musicReady(f)) ev.push({ k: 'musicFirst' });
+  return { plan: r.state, flow: f, events: ev };
+}
+
+// ---------------------------------------------------------------- memory (stage 8, an optional mark)
+
+/** The memory mark can be tried once the piece has had a clean full run at tempo. */
+export const memoryOpen = (plan: PlanState): boolean => plan.done || plan.fullRuns.length > 0;
+
+/** Cue points: section starts and chunk starts (Chaffin's structural cues), first to last. */
+export function cuePoints(p: Piece, plan: PlanState): number[] {
+  const last = lastBarOf(plan);
+  const xs = new Set<number>([0]);
+  p.bars.forEach((b, i) => b.boundary && i < last && xs.add(i));
+  for (const c of plan.chunks) if (isBase(plan, c.id) && c.from < last) xs.add(c.from);
+  return [...xs].sort((a, b) => a - b);
+}
+
+/** Hours since the last practice take of the piece (Infinity when never). */
+export function hoursSince(plan: PlanState, now: Date): number {
+  const last = plan.log.length ? Date.parse(plan.log[plan.log.length - 1].at) : NaN;
+  return Number.isFinite(last) ? (now.getTime() - last) / 3600000 : Infinity;
+}
+
+/** Begin a memory session: cold or not, the cues in a random order (`rand` for tests). */
+export function startMemory(p: Piece, plan: PlanState, flow: FlowState, now: Date, rand: () => number = Math.random): FlowState {
+  const cues = cuePoints(p, plan);
+  for (let i = cues.length - 1; i > 0; i--) {
+    const j = Math.floor(rand() * (i + 1));
+    [cues[i], cues[j]] = [cues[j], cues[i]];
+  }
+  return { ...flow, memory: { ...flow.memory, session: { startedAt: now.toISOString(), cold: hoursSince(plan, now) >= MEMORY_COLD_H, cues, at: 0, starts: [], fails: 0, full: false } } };
+}
+export const stopMemory = (flow: FlowState): FlowState => ({ ...flow, memory: { ...(flow.memory.earned ? { earned: flow.memory.earned } : {}) } });
+
+function memoryTask(plan: PlanState, flow: FlowState, p: Piece): FlowTask {
+  const ms = flow.memory.session!;
+  const last = lastBarOf(plan);
+  const all = cuePoints(p, plan);
+  if (ms.starts.length < Math.min(MEMORY_STARTS, ms.cues.length)) {
+    const cue = ms.cues[ms.at];
+    const nxt = all.find((x) => x > cue);
+    const to = Math.min(last, Math.max(cue + 1, (nxt ?? last + 1) - 1));
+    return { stage: 'memory', memory: 'start', task: { chunk: `mem${cue}`, kind: 'chunk', from: cue, to, tempo: plan.target } };
+  }
+  return { stage: 'memory', memory: 'run', task: { chunk: 'mem-run', kind: 'join', from: 0, to: last, tempo: plan.target } };
+}
+
+/** One memory take. The mark is earned by a cold session: 3 cue starts clean, then a clean full run from memory. */
+export function recordMemory(flow: FlowState, kind: 'start' | 'run', clean: boolean, day: string): { flow: FlowState; events: FlowEvent[] } {
+  const ms = flow.memory.session;
+  if (!ms) return { flow, events: [] };
+  const s = { ...ms, starts: [...ms.starts] };
+  const ev: FlowEvent[] = [];
+  if (kind === 'start') {
+    if (clean) s.starts.push(s.cues[s.at]);
+    else s.fails++;
+    s.at++;
+    ev.push({ k: 'memoryStart', clean, n: s.starts.length });
+    const need = Math.min(MEMORY_STARTS, s.cues.length);
+    if (s.fails > MEMORY_MAX_FAILS || (s.starts.length < need && s.at >= s.cues.length)) {
+      ev.push({ k: 'memoryRetry' });
+      return { flow: stopMemory(flow), events: ev };
+    }
+    return { flow: { ...flow, memory: { ...flow.memory, session: s } }, events: ev };
+  }
+  ev.push({ k: 'memoryRun', clean });
+  if (!clean) {
+    ev.push({ k: 'memoryRetry' });
+    return { flow: stopMemory(flow), events: ev };
+  }
+  if (!s.cold) {
+    ev.push({ k: 'memoryWarm' });
+    return { flow: stopMemory(flow), events: ev };
+  }
+  ev.push({ k: 'memoryEarned' });
+  return { flow: { ...stopMemory(flow), memory: { earned: day } }, events: ev };
+}
+
+// ---------------------------------------------------------------- the stage reached (progress per piece)
+
+/** The furthest stage the learner has reached (the library's progress mark). Memory is a separate mark (`memory.earned`). */
+export function stageOf(plan: PlanState | null | undefined, flow: FlowState | null | undefined): StageId | null {
+  if (!plan) return null;
+  if (plan.done) return 'review';
+  if (flow && !flow.met && !plan.log.length) return 'meet';
+  if (plan.fullRuns.length) return 'runs';
+  const chunks = Object.values(flow?.chunks ?? {});
+  if (chunks.some((c) => c.music && (c.music.streak > 0 || c.music.done || c.music.focus))) return 'music';
+  if (plan.chunks.some((c) => c.kind === 'seam' || c.kind === 'join')) return 'joins';
+  if (plan.chunks.some((c) => c.best > 0)) return 'ladder';
+  if (chunks.some((c) => (c.rubato ?? 0) > 0)) return 'rubato';
+  if (chunks.some((c) => (c.R ?? 0) > 0 || (c.L ?? 0) > 0)) return 'hands';
+  return flow?.met || plan.log.length ? 'probe' : 'meet';
+}
+export const stageIndex = (s: StageId | null): number => (s ? STAGES.indexOf(s) : -1);

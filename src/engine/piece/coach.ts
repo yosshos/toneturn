@@ -320,8 +320,11 @@ function weakest(s: PlanState, not?: string): Chunk | null {
   return open.sort((a, b) => share(s, a) - share(s, b) || a.from - b.from)[0];
 }
 
-/** Record one rep of the current task. */
-export function recordRep(st: PlanState, task: Task, res: RepResult, now: Date): { state: PlanState; events: CoachEvent[] } {
+/**
+ * Record one rep of the current task. `gate.fullRun === false` (the staged flow, piece/stages.ts: the music layer is not
+ * passed yet) keeps a clean run of the whole piece at target from counting as one of the two full runs.
+ */
+export function recordRep(st: PlanState, task: Task, res: RepResult, now: Date, gate?: { fullRun?: boolean }): { state: PlanState; events: CoachEvent[] } {
   const s = clone(st);
   const ev: CoachEvent[] = [];
   const clean = res.acc >= CLEAN_ACC && res.timingOk && !res.stopped;
@@ -424,7 +427,7 @@ export function recordRep(st: PlanState, task: Task, res: RepResult, now: Date):
 
   // Whole piece at target: a clean full run counts once per day; two days → done.
   const whole = s.chunks.find((x) => x.kind === 'join' && x.from === 0 && x.to === lastBar(s));
-  if (whole && whole.id === c.id && clean && c.tempo >= s.target && !s.fullRuns.includes(s.day)) {
+  if (whole && whole.id === c.id && clean && c.tempo >= s.target && gate?.fullRun !== false && !s.fullRuns.includes(s.day)) {
     s.fullRuns = [...s.fullRuns, s.day];
     ev.push({ k: 'fullRun' });
     if (s.fullRuns.length >= 2) {
