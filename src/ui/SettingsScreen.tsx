@@ -360,7 +360,7 @@ export function SettingsScreen({ t, settings: s, onChange, onBack, account, onIn
   const apName = APP_THEMES.find((x) => x.id === appearanceOf(s.theme))?.name[lang] ?? '';
   const SECS: { id: string; groups: string[]; title: string; values: string; icon: string; color: string }[] = [
     { id: 'me', groups: ['account', 'privacy', 'language'], title: he ? 'אני ושפה' : 'Me & language', values: [s.nickname, he ? (s.uiLang === 'he' ? 'עברית' : 'אנגלית') : s.uiLang === 'he' ? 'Hebrew' : 'English'].filter(Boolean).join(' · '), icon: 'account', color: '#A78BFA' },
-    { id: 'learn', groups: ['learning'], title: he ? 'הלימוד' : 'Learning', values: he ? `יעד יומי ${s.dailyGoal ?? 30} XP` : `Daily goal ${s.dailyGoal ?? 30} XP`, icon: 'learning', color: '#12C9B4' },
+    { id: 'learn', groups: ['learning'], title: he ? 'הלימוד' : 'Learning', values: he ? `יעד יומי ${dailyMinutesOf(s)} דק׳` : `Daily goal ${dailyMinutesOf(s)} min`, icon: 'learning', color: '#12C9B4' },
     { id: 'inst', groups: ['instrument', 'midi', 'input'], title: he ? 'הכלי והקלט' : 'Instrument & input', values: `${instName} · ${inputLine}`, icon: 'instrument', color: '#FFD43B' },
     { id: 'sound', groups: ['sound'], title: he ? 'צליל' : 'Sound', values: `${he ? 'עוצמה' : 'Volume'} ${Math.round((s.volume ?? 0.9) * 100)}%`, icon: 'sound', color: '#FF5FA2' },
     { id: 'display', groups: ['display'], title: he ? 'תצוגה' : 'Display', values: apName, icon: 'display', color: '#3AB8FF' },
@@ -583,12 +583,7 @@ export function SettingsScreen({ t, settings: s, onChange, onBack, account, onIn
           {/* SPEC-FINGERING §14.6: right after PracticeLength, only with a piano or drums course */}
           {(s.courses ?? []).some((c) => c === 'keys' || c === 'drums') && <FingerCoachCard lang={lang} s={s} onChange={onChange} />}
           <section className="set-card">
-            <Seg
-              label={lang === 'he' ? 'יעד יומי' : 'Daily goal'}
-              value={String(s.dailyGoal ?? 30)}
-              options={[10, 20, 30, 50].map((n) => [String(n), `${n} XP`] as [string, string])}
-              onChange={(v) => onChange({ dailyGoal: Number(v) })}
-            />
+            {/* Zoom-out D #2c (owner 2026-12-01): the daily goal is minutes (Practice above); the XP goal is gone. */}
             <label className="toggle-row">
               <input type="checkbox" checked={s.miniLessons ?? true} onChange={(e) => onChange({ miniLessons: e.target.checked })} data-mini-setting="1" />
               <span>

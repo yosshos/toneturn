@@ -172,6 +172,8 @@ export function WeeklySummaryCard({ lang, areaName, today = localDay(), snapshot
   if (!days.length || days[0] >= week) return null;
   const he = lang === 'he';
   const s = weeklySummary(all, today, areaName, lang);
+  // Zoom-out D #5: a week with no practice yet gets no card (never "0 minutes"); the comeback plan does the welcoming.
+  if ((s.tiles.find((t) => t.id === 'minutes')?.now ?? 0) <= 0) return null;
   const TILE: Record<string, { en: string; he: string }> = { minutes: { en: 'Minutes', he: 'דקות' }, closed: { en: 'Closed', he: 'נסגרו' }, days: { en: 'Practice days', he: 'ימי אימון' }, tempo: { en: 'Of target tempo', he: 'מטמפו היעד' } };
   const close = () => {
     setHidden(true);

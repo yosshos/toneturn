@@ -63,8 +63,6 @@ interface Props {
   startLessonLink?: boolean;
 }
 
-export const DAILY_GOAL_XP = 30;
-
 export type NodeState = 'done' | 'current' | 'open' | 'locked';
 
 /** Lesson i unlocks when lesson i-1 has been completed at least once. */

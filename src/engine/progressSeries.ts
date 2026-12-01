@@ -301,13 +301,16 @@ export function weeklySummary(all: Record<string, Snapshot>, today: string, area
     if (tn !== undefined && tp !== undefined && Math.abs(tn - tp) >= 0.05)
       cands.push({ kind: 'tempo', area: a, now: Math.round(tn * 100), prev: Math.round(tp * 100), pts: last14.filter((x) => x.tempo[a] !== undefined).map((x) => ({ day: x.day, v: x.tempo[a] })), score: Math.abs(tn - tp) / Math.max(0.1, tp) });
   }
-  cands.sort((x, y) => y.score - x.score);
-  const change = cands[0] ? (({ score: _s, ...c }) => c)(cands[0]) : null;
+  // Zoom-out D #5 (2026-12-01): the card headlines a gain, never a drop (a quieter week is a fact in the tiles, not the
+  // headline), and never "0 minutes on 0 practice days" (no discouraging zeros).
+  const gains = cands.filter((x) => x.now > x.prev).sort((x, y) => y.score - x.score);
+  const change = gains[0] ? (({ score: _s, ...c }) => c)(gains[0]) : null;
   const he = lang === 'he';
   const mins = tiles.find((x) => x.id === 'minutes')!.now;
   const days = tiles.find((x) => x.id === 'days')!.now;
   let sentence: string;
-  if (!change) sentence = he ? `השבוע ${mins} דקות ב־${days} ימי אימון.` : `This week: ${mins} minutes on ${days} practice days.`;
+  if (!change && mins <= 0) sentence = he ? 'שבוע חדש. אימון קצר אחד פותח אותו.' : 'A new week. One short session gets it going.';
+  else if (!change) sentence = he ? `השבוע ${mins} דקות ב־${days} ימי אימון.` : `This week: ${mins} minutes on ${days} practice days.`;
   else {
     const name = areaName(change.area);
     const up = change.now > change.prev;

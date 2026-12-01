@@ -68,9 +68,9 @@ test.describe('lesson', () => {
     await expect(page.locator('.star.won')).toHaveCount(3);
     await expect(page.getByRole('button', { name: /Replay 1/ })).toBeVisible();
     await page.getByRole('button', { name: 'Home' }).click();
-    // Lesson 1 runs with automatic aids (a new player is below Solid): each answer gives 80 % XP (8),
-    // plus the full speed bonus (3) for answering within the pace goal.
-    await expect(page.locator('.tc-goal')).toContainText('33/');
+    // Zoom-out D #2c: the one daily goal is minutes (30 by default); real practice never reads 0, and no XP goal.
+    await expect(page.locator('.tc-goal[data-today-goal="minutes"]')).toContainText(/[1-9]\d*\/30/);
+    await expect(page.locator('.tc-goal')).not.toContainText('XP');
     // Today (SPEC-TODAY): the workout and one small Find my level button — no topic list, no tools, no account card.
     await expect(page.locator('.tab[data-tab="home"]')).toContainText('Today');
     await expect(page.locator('.wk-card')).toBeVisible();
