@@ -48,10 +48,10 @@ const FAMS: [string, number][] = [
 test.describe('keys course', () => {
   test.use({ viewport: { width: 390, height: 844 } });
 
-  test("Technique: the pianist's ear topic and family; an ear level shows what to do, not the answer", async ({ page }) => {
+  test("Drills: the By ear area and the pianist's ear family; an ear level shows what to do, not the answer", async ({ page }) => {
     await seed(page);
     await page.goto('/?unlock#/drills');
-    await expect(page.locator('[data-topic="ear"]')).toContainText('Pianist');
+    await expect(page.locator('[data-topic="byear"]')).toContainText('By ear');
     await expect(page.locator('[data-family="k-ear"]')).toBeVisible();
     await openLevel(page, 'k-ear', 'k-ear-4');
     await expect(page.locator('[data-ear-card]')).toBeVisible();
@@ -62,7 +62,7 @@ test.describe('keys course', () => {
   test('trading fours: the card shows Listen / You bars with their chords, not the notes', async ({ page }) => {
     await seed(page);
     await page.goto('/?unlock#/drills');
-    await expect(page.locator('[data-topic="styles"]')).toContainText('Jazz piano');
+    await expect(page.locator('[data-topic="improv"]')).toContainText('Improvisation');
     await openLevel(page, 'k-bebop', 'k-bebop-8');
     await expect(page.locator('[data-ear-card]')).toBeVisible();
     await expect(page.locator('[data-ear-bars] .cc-chord').first()).toBeVisible();

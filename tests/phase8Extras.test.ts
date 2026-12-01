@@ -172,8 +172,8 @@ describe("the coach's tilt (client side; the plan changes only on yes)", () => {
   it('technique moving and improvisation still → +5 points of improvisation, with the measured reason', () => {
     const t = proposeTilt({ snaps: series((k) => 20 - k, () => 2), today: TODAY, course: 'keys' })!;
     expect(t.improv).toBe(0.05);
-    expect(t.reasons[0].en).toMatch(/technique closed \d+ items and improvisation none/);
-    expect(t.reasons[0].he).toMatch(/הטכניקה סגרה/);
+    expect(t.reasons[0].en).toMatch(/the drills closed \d+ items and improvisation none/);
+    expect(t.reasons[0].he).toMatch(/התרגילים סגרו/);
     expect(t.week).toBe(isoWeek(TODAY));
   });
   it('steps 5 points a week up to ±10, back toward 0 when the need is gone; nothing to propose = null', () => {

@@ -1829,7 +1829,7 @@ export const GAME_STEPS: Record<string, { domain: DomainId; skill: SkillId; sub:
   'rush-keysig': { domain: 'reading', skill: 'theory', sub: 'keys', title: { en: 'Key Signature Rush', he: 'מרוץ סימני מפתח' } },
   'rush-fretboard': { domain: 'instrument', skill: 'instrument', sub: 'fretboard', title: { en: 'Fretboard Sprint', he: 'ספרינט צוואר' }, forPlays: ['guitar', 'bass'] },
   peakhunter: { domain: 'instrument', skill: 'timbre', sub: 'eq', title: { en: 'Peak Hunter', he: 'צייד הפיקים' } },
-  drills: { domain: 'instrument', skill: 'instrument', sub: 'piano-tech', title: { en: 'Technique drills', he: 'תרגילי טכניקה' }, forPlays: ['keys', 'piano', 'guitar', 'bass'] },
+  drills: { domain: 'instrument', skill: 'instrument', sub: 'piano-tech', title: { en: 'Drills', he: 'תרגילים' }, forPlays: ['keys', 'piano', 'guitar', 'bass'] },
   // Drum games P1 (DRUMS_NICHE_PLAN §3): measured takes on the kit, in the drums course's instrument units.
   land: { domain: 'instrument', skill: 'instrument', sub: 'drum-tech', title: { en: 'Land It', he: 'לנחות על 1' }, forPlays: ['drums'] },
   'groove-echo': { domain: 'instrument', skill: 'instrument', sub: 'drum-tech', title: { en: 'Groove Echo', he: 'הד לגרוב' }, forPlays: ['drums'] },

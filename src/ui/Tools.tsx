@@ -88,7 +88,7 @@ export function PathExtras({
           {he ? 'חדרי תרגול' : 'Practice rooms'}
         </summary>
         <div className="room-list">
-          {room('drills-room', <NodeIcon kind="steps" size={22} />, he ? 'תרגילים טכניים' : 'Technique drills', he ? 'סולמות, ארפג׳ים ועוד — פסנתר, גיטרה ובס' : 'Scales, arpeggios and more — piano, guitar, bass', onDrills, { data: { 'data-room': 'drills' } })}
+          {room('drills-room', <NodeIcon kind="steps" size={22} />, he ? 'תרגילים' : 'Drills', he ? 'סולמות, ארפג׳ים ועוד — פסנתר, גיטרה ובס' : 'Scales, arpeggios and more — piano, guitar, bass', onDrills, { data: { 'data-room': 'drills' } })}
           {room('vocal-room', <NodeIcon kind="mic" size={22} />, t.vocalTitle, `${t.vocalLevel.replace('{n}', String(vocalLv))} · ${t.vocalLevelNames[vocalLv - 1]}`, () => onVocal(false), { data: { 'data-room': 'vocal' } })}
           {room('warmup-room', <NodeIcon kind="mic" size={22} />, t.vocalWarmup, t.vocalBlurb, () => onVocal(true), { data: { 'data-room': 'vocal-warmup' } })}
           {room('review-room', <NodeIcon kind="review" size={22} />, t.reviewN, reviewCount ? `${reviewCount} ${t.dueNow}` : nextDays ? t.nextReviewIn.replace('{n}', String(nextDays)) : t.nothingToReview, onReview, { badge: reviewCount, disabled: reviewCount === 0, data: { 'data-room': 'review' } })}

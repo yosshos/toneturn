@@ -49,7 +49,7 @@ export const COURSE_SECTIONS: Partial<Record<CourseId, CourseSection[]>> = {
     S('reading', 'Reading', 'קריאה', 'Notes and charts', 'תווים וצ׳ארטים', ['b-read', 'b-posread', 'b-up-read']),
   ],
   drums: [
-    S('technique', 'Technique', 'טכניקה', 'Strokes, rolls, rudiments, brushes', 'מכות, גלגולים, רודימנטים, מברשות', ['d-first', 'd-strokes', 'd-rolls', 'd-diddles', 'd-pas', 'd-stick', 'd-brush']),
+    S('technique', 'Rudiments', 'רודימנטים', 'Strokes, rolls, rudiments, brushes', 'מכות, גלגולים, רודימנטים, מברשות', ['d-first', 'd-strokes', 'd-rolls', 'd-diddles', 'd-pas', 'd-stick', 'd-brush']),
     S('groove', 'Time & groove', 'זמן וגרוב', 'Steady time and grooves', 'דופק יציב וגרובים', ['d-time', 'd-rock', 'd-funk', 'd-shuffle', 'd-jazz', 'd-linear']),
     S('coord', 'Coordination', 'תיאום', 'Four limbs, each with its own part', 'ארבע גפיים, כל אחת בתפקיד שלה', ['d-indep', 'd-feet', 'd-chapin']),
     S('styles', 'Styles & meters', 'סגנונות ומשקלים', 'Latin, Middle Eastern, prog, odd meters', 'לטיני, מזרחי, פרוג, משקלים אי־זוגיים', ['d-latin', 'd-mideast', 'd-prog', 'd-count', 'd-oddtempo']),

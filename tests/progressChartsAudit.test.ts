@@ -172,7 +172,7 @@ describe('the series behind charts 3, 6–9 and the weekly summary', () => {
     expect(w.tiles.map((t) => t.id)).toEqual(['minutes', 'closed', 'days', 'tempo']);
     expect(w.change?.kind).toBe('minutes');
     expect(w.change?.area).toBe('technique');
-    expect(w.sentence).toContain('טכניקה');
+    expect(w.sentence).toContain('תרגילים'); // the minutes kind 'technique' is labelled Drills (owner 2026-12-01)
   });
 });
 

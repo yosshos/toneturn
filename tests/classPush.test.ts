@@ -17,7 +17,7 @@ describe('class push planner (SPEC-CLASS-NOTIFICATIONS phase 1)', () => {
     expect(dueText('2026-11-26', '2026-11-26', 'he')).toBe('עד היום');
     expect(dueText('2026-11-25', '2026-11-26', 'he')).toBeNull();
     expect(dueText('2026-12-03', '2026-11-26', 'he')).toBe('עד 3.12');
-    expect(itemLine(assign(1, 0), '2026-11-26', 'he')).toBe('תרגיל טכניקה · בסולם G · 10 דק׳ · עד מחר');
+    expect(itemLine(assign(1, 0), '2026-11-26', 'he')).toBe('תרגיל · בסולם G · 10 דק׳ · עד מחר');
     // a chart ref is never parsed for a key
     expect(itemLine({ akind: 'chart', ref: 'chart~x@3/4', due: null, minutes: null }, '2026-11-26', 'he')).toBe('מהלך אקורדים');
   });
@@ -37,7 +37,7 @@ describe('class push planner (SPEC-CLASS-NOTIFICATIONS phase 1)', () => {
   it('builds the text from fixed strings only, and no details for a user not known to be an adult', () => {
     const one = planClassPush({ ...base, items: [assign(1, 5)] }).pushes[0];
     expect(one.title).toBe('משימה חדשה מהמורה');
-    expect(one.body).toBe('תרגיל טכניקה · בסולם G · 10 דק׳ · עד מחר');
+    expect(one.body).toBe('תרגיל · בסולם G · 10 דק׳ · עד מחר');
     for (const birthYear of [null, 2015, 2010]) {
       const p = planClassPush({ ...base, birthYear, items: [assign(1, 5)] }).pushes[0];
       expect(p.title).toBe('יש עדכון מהמורה');
@@ -49,12 +49,12 @@ describe('class push planner (SPEC-CLASS-NOTIFICATIONS phase 1)', () => {
 
   it("an overdue assignment pushes without a due day (owner Q7)", () => {
     const p = planClassPush({ ...base, items: [assign(1, 5, { due: '2026-11-20' })] }).pushes[0];
-    expect(p.body).toBe('תרגיל טכניקה · בסולם G · 10 דק׳');
+    expect(p.body).toBe('תרגיל · בסולם G · 10 דק׳');
   });
 
   it('feedback: a reply alone, and mixed with a new assignment', () => {
     const fb: ClassItem = { id: 9, role: 'student', kind: 'feedback', at: ago(5), upd: ago(4), class: 'c1', akind: 'drill', ref: 'drill:scales-3@0/10' };
-    expect(planClassPush({ ...base, items: [fb] }).pushes[0]).toMatchObject({ title: 'המורה הגיב על ההגשה שלך', body: 'תרגיל טכניקה · בסולם C · 10 דק׳' });
+    expect(planClassPush({ ...base, items: [fb] }).pushes[0]).toMatchObject({ title: 'המורה הגיב על ההגשה שלך', body: 'תרגיל · בסולם C · 10 דק׳' });
     expect(planClassPush({ ...base, items: [fb, assign(1, 5)] }).pushes[0]).toMatchObject({ title: 'עדכונים מהמורה', body: 'משימה חדשה · תגובה על הגשה' });
     // an edit just now (upd) holds it a little longer
     expect(planClassPush({ ...base, items: [{ ...fb, upd: ago(1) }] }).pushes).toHaveLength(0);
@@ -89,9 +89,9 @@ describe('class push planner (SPEC-CLASS-NOTIFICATIONS phase 1)', () => {
   it('A2: tomorrow without a streak, merged with the practice reminder when both go out', () => {
     const items = [{ assignment: 'a1', akind: 'drill', ref: 'drill:scales-3@7/10', due: '2026-11-27' }];
     const r = planDueReminder({ items, now: NOW, lang: 'he', birthYear: 1980, today: '2026-11-26' });
-    expect(r).toEqual({ title: 'משימה מהמורה עד מחר', body: 'תרגיל טכניקה · בסולם G · 10 דק׳', assignments: ['a1'] });
+    expect(r).toEqual({ title: 'משימה מהמורה עד מחר', body: 'תרגיל · בסולם G · 10 דק׳', assignments: ['a1'] });
     const m = planDueReminder({ items, now: NOW, lang: 'he', birthYear: 1980, today: '2026-11-26', streak: 4 });
-    expect(m?.body).toBe('תרגיל טכניקה · בסולם G · 10 דק׳. גם התוכנית של היום מחכה (4 ימי אימון ברצף).');
+    expect(m?.body).toBe('תרגיל · בסולם G · 10 דק׳. גם התוכנית של היום מחכה (4 ימי אימון ברצף).');
     expect(planDueReminder({ items, now: NOW, lang: 'he', birthYear: null, today: '2026-11-26' })?.body).toBe('לחיצה פותחת את הכיתה');
     expect(planDueReminder({ items, now: NOW, lang: 'he', notify: { classDue: false }, today: '2026-11-26' })).toBeNull();
     expect(planDueReminder({ items, now: NOW, lang: 'he', sent: { student: STUDENT_CAP }, today: '2026-11-26' })).toBeNull();

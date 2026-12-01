@@ -26,11 +26,11 @@ test.describe('bass course', () => {
     expect(h).toBeLessThanOrEqual(4);
   };
 
-  test('topics: time & groove, reading, bass ear and upright have their own tabs', async ({ page }) => {
+  test('topics: the bass skill-map areas (time & groove, lines, by ear, reading) have their own tabs', async ({ page }) => {
     await page.goto('/?sim=1#/drills');
     await page.locator('[data-inst="bass"]').click();
-    for (const t of ['time', 'reading', 'ear', 'upright']) await expect(page.locator(`[data-topic="${t}"]`)).toBeVisible();
-    await page.locator('[data-topic="time"]').click();
+    for (const t of ['technique', 'groove', 'lines', 'byear', 'reading']) await expect(page.locator(`[data-topic="${t}"]`)).toBeVisible();
+    await page.locator('[data-topic="groove"]').click();
     await expect(page.locator('[data-family="b-pocket"]')).toBeVisible();
     await expect(page.locator('[data-family="b-scale"]')).toHaveCount(0);
   });

@@ -583,7 +583,7 @@ export function sessionReason(inp: SuggestInput): NeedReason | null {
 }
 
 const AREA_WORD: Record<NeedArea | ImprovMode, { en: string; he: string }> = {
-  tech: { en: 'technique', he: 'טכניקה' },
+  tech: { en: 'drills', he: 'תרגילים' },
   improv: { en: 'improvisation', he: 'אימפרוביזציה' },
   repertoire: { en: 'repertoire', he: 'רפרטואר' },
   grooves: { en: 'grooves', he: 'גרובים' },

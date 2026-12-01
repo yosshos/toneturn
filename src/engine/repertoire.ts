@@ -451,7 +451,7 @@ export function wayLabel(w: RepWay, course: RepCourse): Bi {
     case 'guitarStd':
       return b('Comp the whole chart', 'ללוות את כל דף האקורדים');
     case 'level':
-      return b('Technique level', 'שלב טכניקה');
+      return b('Drill level', 'שלב בתרגילים');
     case 'chart':
       return b('Play along with the band', 'לנגן עם הלהקה');
     case 'topic':

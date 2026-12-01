@@ -157,7 +157,7 @@ export function listenCard(concept: Concept | null): ListenCard {
 
 /** The four slots' labels (the workout shows them by block id prefix). */
 export const SLOT_LABEL = {
-  technique: t('Technique', 'טכניקה'),
+  technique: t('Drills', 'תרגילים'),
   transpose: t('Repetition & transposition', 'חזרה והעברה לסולמות'),
   tunes: t('Tunes', 'שירים'),
   listen: t('Recordings', 'הקלטות'),

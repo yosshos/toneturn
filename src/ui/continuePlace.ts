@@ -39,7 +39,7 @@ export function rememberPlace(p: Omit<LastPlace, 'at'>, now = new Date()): void 
 }
 
 const PLACE_NAME: Record<PlaceId, { en: string; he: string }> = {
-  technique: { en: 'Technique', he: 'טכניקה' },
+  technique: { en: 'Drills', he: 'תרגילים' },
   licks: { en: 'Licks', he: 'ליקים' },
   repertoire: { en: 'Repertoire', he: 'רפרטואר' },
   improv: { en: 'Improvise', he: 'אלתור' },

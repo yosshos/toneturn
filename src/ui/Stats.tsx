@@ -281,7 +281,7 @@ export interface ProgressTabsProps {
 }
 
 /** The over-time charts' names: a course section ("keys:technique"), the lick book, or a kind of practice (minutes). */
-const KIND_NAME: Record<string, L> = { technique: { en: 'Technique', he: 'טכניקה' }, improv: { en: 'Improvisation', he: 'אלתור' }, repertoire: { en: 'Repertoire', he: 'רפרטואר' }, ear: { en: 'Ear and theory', he: 'שמיעה ותיאוריה' }, games: { en: 'Games', he: 'משחקים' }, other: { en: 'Other', he: 'אחר' }, lick: { en: 'Licks', he: 'ליקים' } };
+const KIND_NAME: Record<string, L> = { technique: { en: 'Drills', he: 'תרגילים' }, improv: { en: 'Improvisation', he: 'אלתור' }, repertoire: { en: 'Repertoire', he: 'רפרטואר' }, ear: { en: 'Ear and theory', he: 'שמיעה ותיאוריה' }, games: { en: 'Games', he: 'משחקים' }, other: { en: 'Other', he: 'אחר' }, lick: { en: 'Licks', he: 'ליקים' } };
 export function areaLabel(area: string, lang: Lang): string {
   if (KIND_NAME[area]) return KIND_NAME[area][lang];
   const ear = EAR_AREAS.find((x) => x.id === area);

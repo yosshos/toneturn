@@ -4018,7 +4018,7 @@ export function App() {
     : slot?.key.startsWith('real:')
     ? { label: s.uiLang === 'en' ? 'See the result' : 'לתוצאה', open: () => go('home') }
     : checkTechWaiting && checkTech.current
-    ? { label: s.uiLang === 'en' ? 'Technique part' : 'חלק הנגינה', open: startCheckTech }
+    ? { label: s.uiLang === 'en' ? 'Playing part' : 'חלק הנגינה', open: startCheckTech }
     : origin.path
     ? { label: s.uiLang === 'en' ? 'Next step' : 'לשלב הבא', open: openNextStep, secondary: workoutAction ?? undefined }
     : workoutAction
@@ -4100,7 +4100,7 @@ export function App() {
     if (id.startsWith('l:')) {
       if (LESSON_META[rest as LessonId]) return lessonTitle(rest as LessonId);
       const generic: Record<string, [string, string]> = { review: ['Review', 'חזרה'], topic: ['Topic lesson', 'שיעור נושא'], placement: ['Find my level', 'מציאת רמה'], 'weekly-puzzle': ['Weekly puzzle', 'חידה שבועית'] };
-      const g = generic[rest] ?? (rest.startsWith('vocal') ? ['Vocal technique', 'טכניקה קולית'] : null);
+      const g = generic[rest] ?? (rest.startsWith('vocal') ? ['Voice drills', 'תרגילי קול'] : null);
       return g ? g[s.uiLang === 'he' ? 1 : 0] : null;
     }
     if (id.startsWith('g:')) {

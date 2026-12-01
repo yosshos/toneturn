@@ -60,7 +60,7 @@ const POOL: Record<string, Make> = {
   steps2: (d) => ({ id: 'steps2', title: { en: 'Finish 2 path steps', he: 'לסיים 2 צעדים במסלול' }, now: d.stepsToday, target: 2, color: '#FFD43B', glyph: 'scales' }),
   min10: (d) => ({ id: 'min10', title: { en: 'Practice 10 minutes', he: 'להתאמן 10 דקות' }, now: Math.round(d.minutesToday), target: 10, color: '#12C9B4', glyph: 'tempo' }),
   sing3: (d) => ({ id: 'sing3', title: { en: 'Sing 3 melodies', he: 'לשיר 3 מנגינות' }, now: d.sessions.filter((s) => /sing|vocal/.test(s)).length, target: 3, color: '#12C9B4', glyph: 'sing' }),
-  tech3: (d) => ({ id: 'tech3', title: { en: '3 technique sessions', he: '3 אימוני טכניקה' }, now: d.sessions.filter((s) => s.startsWith('tech') || s.startsWith('technique')).length, target: 3, color: '#FFD43B', glyph: d.course === 'drums' ? 'sticks' : d.course === 'guitar' ? 'guitar' : d.course === 'bass' ? 'bass' : 'keys' }),
+  tech3: (d) => ({ id: 'tech3', title: { en: '3 drill sessions', he: '3 אימוני תרגילים' }, now: d.sessions.filter((s) => s.startsWith('tech') || s.startsWith('technique')).length, target: 3, color: '#FFD43B', glyph: d.course === 'drums' ? 'sticks' : d.course === 'guitar' ? 'guitar' : d.course === 'bass' ? 'bass' : 'keys' }),
   // Exam prep (0.67): what the Bagrut and entrance exams test — theory, reading, dictation, cadences.
   theory5: (d) => ({ id: 'theory5', title: { en: '5 exam-topic answers right', he: '5 תשובות נכונות בנושאי בחינה' }, now: d.events.filter((e) => sameDay(e.at, d.day) && e.set === undefined && EXAM_SKILLS.includes(e.skill) && (e.score ?? (e.correct ? 1 : 0)) >= 0.7).length, target: 5, color: '#FF8A3D', glyph: 'scales' }),
   // Jazz (EAR_THEORY_AUDIT): harmony by ear — chords, changes, reharmonization, lines.

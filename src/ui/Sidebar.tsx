@@ -34,7 +34,7 @@ interface Section extends Item {
 // what every course shares, then the tools. Songs, pieces, charts, technique… now live inside Practice, per course.
 /** Practice's children (phase 3, SPEC-PRACTICE-IA-3 §2): the course's places, then Games. */
 const PLACE_NAV: Record<string, Item> = {
-  drills: { id: 'drills', label: { en: 'Technique', he: 'טכניקה' } },
+  drills: { id: 'drills', label: { en: 'Drills', he: 'תרגילים' } },
   licks: { id: 'licks', label: { en: 'Licks', he: 'ליקים' } },
   repertoire: { id: 'repertoire', label: { en: 'Repertoire', he: 'רפרטואר' } },
   improv: { id: 'improv', label: { en: 'Improvise', he: 'אלתור' } },

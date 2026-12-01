@@ -45,7 +45,7 @@ export const DX = {
   frames: { week: { en: 'This week', he: 'השבוע' }, last: { en: 'Last week', he: 'שבוע שעבר' }, d30: { en: '30 days', he: '30 יום' } },
   inApp: { en: 'measured in the app', he: 'נמדד באפליקציה' },
   offApp: { en: 'logged away from it', he: 'נרשם מחוץ לה' },
-  none: { en: 'No practice measured here yet. The clock runs while you play: lessons, technique, games, songs.', he: 'עדיין לא נמדד כאן אימון. השעון רץ בזמן שמנגנים: שיעורים, טכניקה, משחקים, שירים.' },
+  none: { en: 'No practice measured here yet. The clock runs while you play: lessons, drills, games, songs.', he: 'עדיין לא נמדד כאן אימון. השעון רץ בזמן שמנגנים: שיעורים, תרגילים, משחקים, שירים.' },
   idle: { en: 'Time pauses after a minute without input.', he: 'הזמן נעצר אחרי דקה בלי קלט.' },
   weeks: { en: 'Last 8 weeks', he: '8 השבועות האחרונים' },
   byCourse: { en: 'By course', he: 'לפי קורס' },
@@ -84,7 +84,7 @@ export const DX = {
   srcLog: { en: 'Log', he: 'רישום' },
   kinds: {
     lesson: { en: 'Lessons', he: 'שיעורים' },
-    technique: { en: 'Technique', he: 'טכניקה' },
+    technique: { en: 'Drills', he: 'תרגילים' },
     game: { en: 'Games', he: 'משחקים' },
     ear: { en: 'Transcribing', he: 'תמלול' },
     vocal: { en: 'Voice', he: 'קול' },

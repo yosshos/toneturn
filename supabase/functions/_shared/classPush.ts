@@ -105,7 +105,7 @@ export function knownAdult(birthYear: number | null | undefined, now: Date): boo
 
 const KEYS = ['C', 'D♭', 'D', 'E♭', 'E', 'F', 'G♭', 'G', 'A♭', 'A', 'B♭', 'B'];
 const KIND: Record<string, { he: string; en: string }> = {
-  drill: { he: 'תרגיל טכניקה', en: 'Technique exercise' },
+  drill: { he: 'תרגיל', en: 'Drill' },
   lesson: { he: 'שיעור', en: 'Lesson' },
   topic: { he: 'רמה בנושא', en: 'Topic level' },
   chart: { he: 'מהלך אקורדים', en: 'Chord chart' },
@@ -139,7 +139,7 @@ export function dueText(due: string | null | undefined, today: string, lang: Lan
   return lang === 'he' ? `עד ${da}.${mo}` : `due ${mo}/${da}`;
 }
 
-/** One assignment's line: "Technique exercise · in G · 10 min · due tomorrow". */
+/** One assignment's line: "Drill · in G · 10 min · due tomorrow". */
 export function itemLine(it: Pick<ClassItem, 'akind' | 'ref' | 'due' | 'minutes'>, today: string, lang: Lang, withDue = true): string {
   const { key, minutes } = it.akind === 'drill' ? refParts(it.ref) : { key: null, minutes: null };
   const min = minutes ?? it.minutes ?? null;

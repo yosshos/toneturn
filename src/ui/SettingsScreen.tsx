@@ -1199,7 +1199,7 @@ function MidiPanel({ t, lang, pref, onPref, naming, s, onSettings }: { t: String
               <Seg label={GT.setBend[lang]} value={String(s.midiBendRange ?? 2)} options={(['2', '12', '24'] as const).map((n) => [n, n] as [string, string])} onChange={(v) => onSettings({ midiBendRange: Number(v) })} />
             </>
           )}
-          <p className="field-hint">{he ? 'עוצמת הנגינה (פיאנו–פורטה) מכיילים במסך התרגילים הטכניים ← הגדרות.' : 'Your soft-to-loud range is calibrated in Technique drills → settings.'}</p>
+          <p className="field-hint">{he ? 'עוצמת הנגינה (פיאנו–פורטה) מכיילים במסך התרגילים ← הגדרות.' : 'Your soft-to-loud range is calibrated in Drills → settings.'}</p>
         </>
       )}
     </section>
