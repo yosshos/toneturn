@@ -50,6 +50,43 @@ def compare(ly, m):
     return best
 
 
+def drift_matches(ly, gk, q, off):
+    """LilyPond's MIDI loses a tick at each rounding point -- a grace note (its time is taken from the music around it)
+    or an onset / length that is not a whole number of ticks (a quintuplet at 384 ppq) -- and the error adds up along
+    the staff's track (and the voice). Walk the notes in time order and let the drift of the note's staff (or of its
+    voice) move by at most one tick per rounding point since that staff's / voice's last matched note (+/-1 for the
+    ordinary rounding); with no rounding point the note must sit at the current drift. Returns {written key: MIDI key}
+    for the notes matched this way (a list: one key
+    may be written on two staves)."""
+    out = {}
+    state = {}
+    evs = sorted(ly, key=lambda x: (x[0], 0 if x[1].grace else 1))
+    for t, e in evs:
+        keys = (('staff', e.staff), ('voice', getattr(e, 'thread', None)))
+        odd = (t * q).denominator != 1 or (e.dur * q).denominator != 1
+        if e.grace or odd:
+            for kk in keys:
+                st = state.setdefault(kk, [0, 0])
+                st[1] += 1
+        if e.grace:
+            continue
+        k = (round(t * q) + off, e.p.midi())
+        hit = None
+        for kk in keys:
+            d, r = state.setdefault(kk, [0, 0])
+            for dt in sorted(range(d - 1 - r, d + 2 + r), key=lambda x: (abs(x - d), x)):
+                if (k[0] + dt, k[1]) in gk:
+                    hit = dt
+                    break
+            if hit is not None:
+                break
+        if hit is not None:
+            out.setdefault(k, []).append((k[0] + hit, k[1]))
+            for kk in keys:
+                state[kk] = [hit, 0]
+    return out
+
+
 def _cmp(ly, mn, q, off):
     want = {}
     graces = []
@@ -64,12 +101,14 @@ def _cmp(ly, mn, q, off):
         got.setdefault((on, pitch), []).append((d, ti))
     gk = set(got)
 
+    drifted = drift_matches(ly, gk, q, off)
+
     def find(k):
         for dt in (0, -1, 1, -2, 2, -3, 3, -4, 4):  # LilyPond rounds tuplet lengths to ticks; the error adds up
             kk = (k[0] + dt, k[1])
             if kk in gk:
                 return kk
-        return None
+        return drifted[k][0] if k in drifted else None
     missing = []
     longer_list = []
     matched = set()
@@ -117,6 +156,11 @@ def _cmp(ly, mn, q, off):
         else:
             still.append(k)
     missing = still
+    # a unison written on two staves is one written key, but with the drift its two MIDI notes may sit apart
+    miss_set = set(missing)
+    for k, hits in drifted.items():
+        if k in want and k not in miss_set:
+            matched.update(hits)
     extra = [k for k in gk if k not in matched]
     # grace notes: an unmatched MIDI note shortly before or at a written grace of the same pitch
     gl = list(graces)
