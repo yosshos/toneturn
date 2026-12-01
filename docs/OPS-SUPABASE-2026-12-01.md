@@ -2,9 +2,11 @@
 
 Doc status: canonical — platform floor for the closed beta: security advisor, auth settings, backups and plan (2026-12-01)
 
-Project `jgmahngenrpqnvbvpztf` (eu-central-1, status ACTIVE_HEALTHY). Everything below was read on 2026-12-01 through the Management API, read-only (advisors endpoint, auth config fields without secrets, and SELECT queries). Nothing was changed on the server.
+Project `jgmahngenrpqnvbvpztf` (eu-central-1, status ACTIVE_HEALTHY). Everything below was read on 2026-12-01 against this project ref only, read-only, through the same Supabase Management API and token that `.claude/tools/db-query.py` uses: SELECT queries, the advisors endpoint, and named auth-config fields (no secrets printed). Nothing was changed on the server. The Supabase MCP connector in the agent environment points at a different project and was not used for anything here.
 
-## 1. Security advisor (run 2026-12-01)
+**Owner action:** run the Security Advisor and Performance Advisor yourself in the ToneTurn dashboard (Advisors) to confirm the table below. Only the SQL checks are reproducible with the repo's read-only tool (`python -I .claude/tools/db-query.py -e "select ..."`); the advisor list and auth settings come from Management API reads, and the dashboard is the authoritative view.
+
+## 1. Security advisor (agent's read, 2026-12-01; owner to confirm in the dashboard)
 
 | Lint | Count | Level | Verdict | Action |
 |---|---|---|---|---|
@@ -17,6 +19,8 @@ Project `jgmahngenrpqnvbvpztf` (eu-central-1, status ACTIVE_HEALTHY). Everything
 Performance advisor: 37 `unindexed_foreign_keys` and 8 `unused_index` (INFO). Not a beta blocker; index the foreign keys that cascades and the class/social screens use most when real load arrives.
 
 ### Read-only checks (SQL)
+
+Re-confirmed with `python -I .claude/tools/db-query.py`: 60 tables, 0 without RLS, 8 security-definer trigger functions executable by anon (the ones migration `20261231120000` section 3 revokes).
 
 | Check | Result |
 |---|---|
