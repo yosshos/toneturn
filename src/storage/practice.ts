@@ -11,6 +11,7 @@
 
 import { onInput } from '../engine/inputCheck';
 import type { CourseId } from '../engine/courses';
+import { ledgerKindOf, resultKind } from '../engine/resultKind';
 import {
   addNote,
   bookItem,
@@ -247,8 +248,12 @@ function takeRun(): number {
 
 type ResultLike = { sessionId: string; lessonId: string; firstTry: number; total: number; durationMs?: number; note?: string; course?: CourseId; items?: { skill: string }[]; xpCounted?: boolean };
 
-/** A finished lesson / vocal session / practice-log entry. Returns the result with its measured duration. */
+/** A finished lesson / vocal session / practice-log entry. Returns the result with its measured duration.
+ *  SPEC-TEACHER-VIEW §4.2 (N2): a `reward` row is never booked (no lap, no tail, the run untouched, no duration); every
+ *  other row books under `ledgerKindOf(resultKind(r))`, so `minuteArea(ledger bucket) === resultKind(row)`. */
 export function bookResult<R extends ResultLike>(r: R, masteredBefore: boolean): R {
+  const kind = resultKind(r.sessionId, r.lessonId);
+  if (kind === 'reward') return r.durationMs === undefined ? r : { ...r, durationMs: undefined };
   let l = loadLedger();
   if (l.booked.includes(r.sessionId)) return r;
   if (isLog(r.lessonId)) {
@@ -262,15 +267,22 @@ export function bookResult<R extends ResultLike>(r: R, masteredBefore: boolean):
   if (r.xpCounted) {
     // A technique session (its takes were booked one by one): the duration is the run's takes plus the tail since the
     // last take, which is technique time too (not a lesson). No lesson item: the takes are on their own items.
-    const tail = book({ kind: 'technique', q: 'edge' });
-    const ms = takeRun() + tail;
+    const tail = book({ kind: ledgerKindOf(kind, r.lessonId) ?? 'technique', q: 'edge' });
+    // R3a: a repertoire row after a drill run carries the tail only (its takes were booked as technique already)
+    const runMs = takeRun();
+    const ms = kind === 'repertoire' ? tail : runMs + tail;
     commit(markBooked(loadLedger(), r.sessionId));
     return ms > 0 && !r.durationMs ? { ...r, durationMs: ms } : r;
   }
   const skills = new Map<string, number>();
   for (const it of r.items ?? []) skills.set(it.skill, (skills.get(it.skill) ?? 0) + 1);
   const skill = [...skills.entries()].sort((a, b) => b[1] - a[1])[0]?.[0];
-  const ms = book({ kind: r.lessonId.startsWith('vocal') ? 'vocal' : 'lesson', skill, q: lessonQuality(r, masteredBefore) }, { id: `l:${r.lessonId}`, c: r.firstTry, of: Math.max(1, r.total) });
+  const ms = book({ kind: ledgerKindOf(kind, r.lessonId) ?? 'lesson', skill, q: lessonQuality(r, masteredBefore) }, { id: `l:${r.lessonId}`, c: r.firstTry, of: Math.max(1, r.total) });
+  // a level test's lap is booked under `test` (never measured) and the row carries no duration (A-PM-3 step 5)
+  if (kind === 'test') {
+    commit(markBooked(loadLedger(), r.sessionId));
+    return r;
+  }
   commit(markBooked(loadLedger(), r.sessionId));
   return ms > 0 && !r.durationMs ? { ...r, durationMs: ms } : r;
 }

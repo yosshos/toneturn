@@ -13,14 +13,14 @@ describe('practice log (SPEC-0.48 §P1)', () => {
     expect(logXp(60, 15)).toBe(LOG_XP_PER_DAY - 15);
     expect(logXp(60, LOG_XP_PER_DAY)).toBe(0);
   });
-  it('counts toward the streak days and the day’s practice time, also when rebuilt without a duration', () => {
+  it('counts toward the day’s practice time (never a streak day: TV §4.2 `self`), also when rebuilt without a duration', () => {
     const now = new Date('2026-11-08T10:00:00Z');
     const r = makeLogResult('technique', 20, 0, now, 'b');
     const { durationMs: _d, ...synced } = r;
     void _d;
     const p = applyResult(emptyProgress(), synced, now);
     const day = localDay(now);
-    expect(practiceDays(p).has(day)).toBe(true);
+    expect(practiceDays(p).has(day)).toBe(false);
     expect(p.statsDays?.[day]?.ms).toBe(20 * 60000);
     expect(logXpOn(p.history, day, (iso) => localDay(new Date(iso)))).toBe(10);
   });

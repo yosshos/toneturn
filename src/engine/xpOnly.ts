@@ -1,10 +1,14 @@
-// The XP-only results (SPEC-DIAGNOSTIC-FEEDBACK Appendix A): Momentum's bonuses ('momentum-bonus', progress.ts) and the
+// The XP-only results (SPEC-DIAGNOSTIC-FEEDBACK Appendix A; the reward kind of SPEC-TEACHER-VIEW §4.2): Momentum's bonuses ('momentum-bonus', progress.ts) and the
 // sharer's bonus ('challenge-learned', encore/sharerBonus.ts) are ordinary result rows so the league and the day's ring
 // see their XP, but they are never a session, a lesson, practice minutes or a clean count. One registry for every reader
 // (progress, stats, result minutes, App's last-result readers and markers). Pure.
 
 /** Lesson ids of the results that carry XP only. */
-export const XP_ONLY_IDS: ReadonlySet<string> = new Set(['momentum-bonus', 'challenge-learned']);
+export const XP_ONLY_IDS: ReadonlySet<string> = new Set(['momentum-bonus', 'challenge-learned', 'unit-mastered', 'improv-vocab', 'xp-carry', 'test-xp']);
+/** The subset the LIVE server functions filter today (migration 20261219000000). SPEC-TEACHER-VIEW v32.4 §8 adds the other
+ *  four to the SQL reward set in its phase-0 migration (20270102000000); until then the server counts `unit-mastered` and
+ *  `improv-vocab` rows as sessions (a rare, harmless divergence) and no client writes `xp-carry` or `test-xp` rows. */
+export const XP_ONLY_IDS_LIVE_SQL: ReadonlySet<string> = new Set(['momentum-bonus', 'challenge-learned']);
 
 /** Is this lesson id an XP-only result? */
 export const isXpOnly = (lessonId: string): boolean => XP_ONLY_IDS.has(lessonId);

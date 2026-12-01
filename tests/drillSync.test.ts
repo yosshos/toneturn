@@ -241,10 +241,11 @@ describe('the store never lets a stale copy undo a merge (review 2)', () => {
   it('a take built on the copy from before a merge is merged onto the merged item (its own tempo and goal kept)', async () => {
     const { ProgressStore, emptyProgress } = await import('../src/storage/progress');
     const { memoryKV } = await import('../src/storage/kv');
-    const store = new ProgressStore(memoryKV());
+    const kv = memoryKV();
+    const store = new ProgressStore(kv);
     const id = item().itemId;
     const mine = item({ takes: 10, cleanBpm: 100, goalBpm: 104 });
-    await store.saveProgress({ ...emptyProgress(), drillItems: { [id]: mine } }, true);
+    await kv.set('progress', { ...emptyProgress(), drillItems: { [id]: mine } });
     // another device's row comes in: more stages and a faster clean tempo
     await store.mergeDrillItems([item({ takes: 8, cleanBpm: 110, stages: ['A-3'], history: [{ at: '2026-11-20', bpm: 110, cv: 0 }] })]);
     const merged = (await store.loadProgress()).drillItems![id];
@@ -259,14 +260,15 @@ describe('the store never lets a stale copy undo a merge (review 2)', () => {
     expect(after.history.some((h) => h.bpm === 110)).toBe(true);
   });
 
-  it('a whole-progress save from an older copy keeps the drill items as stored', async () => {
+  it('a progress update after a take keeps the drill items as stored (TV §4.2: read → f → write in one section)', async () => {
     const { ProgressStore, emptyProgress } = await import('../src/storage/progress');
     const { memoryKV } = await import('../src/storage/kv');
-    const store = new ProgressStore(memoryKV());
+    const kv = memoryKV();
+    const store = new ProgressStore(kv);
     const old = { ...emptyProgress(), drillItems: { a: item({ itemId: 'a', takes: 1 }) } };
-    await store.saveProgress(old, true);
+    await kv.set('progress', old);
     await store.recordDrill(item({ itemId: 'a', takes: 2 }));
-    await store.saveProgress({ ...old, xp: 99 });
+    await store.updateProgress((p) => ({ ...p, xp: 99 }));
     const p = await store.loadProgress();
     expect(p.xp).toBe(99);
     expect(p.drillItems!.a.takes).toBe(2);

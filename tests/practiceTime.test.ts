@@ -29,7 +29,7 @@ import {
 import { journalDays, latestNext, searchJournal } from '../src/engine/journal';
 import { brokeThrough, detectPlateaus, itemFading, itemPlateau, otherKey, passedAtTarget, skillPlateaus, stepBack } from '../src/engine/plateau';
 import { streakState, weekCovers } from '../src/engine/streak';
-import { MEASURED_STREAK_FROM, addSessionStats, emptyProgress, practiceDays, applyResult, type LessonResult } from '../src/storage/progress';
+import { addSessionStats, emptyProgress, practiceDays, applyResult, type LessonResult } from '../src/storage/progress';
 import { mergeResults } from '../src/storage/sync';
 import { _addPending, _resetPractice, addJournalNote, bookDrillTake, bookGameRun, bookResult, loadLedger } from '../src/storage/practice';
 import type { ItemState } from '../src/engine/drills/types';
@@ -258,14 +258,15 @@ describe('plateau detector', () => {
 
 describe('streak rules (AUDIT-5 #4)', () => {
   const log = (day: string): LessonResult => ({ lessonId: 'log:piece', lessonVersion: 1, sessionId: `log-${day}`, completedAt: `${day}T12:00:00`, firstTry: 0, total: 30, xp: 0, missed: [] });
-  it('logged minutes no longer make a streak day (from the cut-over), but earlier days stay', () => {
+  it('logged minutes never make a streak day; the piece coach does (TV §4.2: the cut-over gate is dropped)', () => {
     let p = emptyProgress();
     p = applyResult(p, log('2026-11-01'), new Date('2026-11-01T12:00:00'));
     p = applyResult(p, log('2026-11-20'), new Date('2026-11-20T12:00:00'));
+    p = applyResult(p, { ...log('2026-11-21'), sessionId: 'piece-2026-11-21' }, new Date('2026-11-21T12:00:00'));
     const days = practiceDays(p);
-    expect(days.has('2026-11-01')).toBe(true);
+    expect(days.has('2026-11-01')).toBe(false);
     expect(days.has('2026-11-20')).toBe(false);
-    expect(MEASURED_STREAK_FROM <= '2026-11-20').toBe(true);
+    expect(days.has('2026-11-21')).toBe(true);
     expect(addSessionStats(undefined, log('2026-11-20')).days).toEqual([]);
   });
   it('weekly-target mode: days off are rest days while the week makes its target', () => {

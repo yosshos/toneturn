@@ -32,7 +32,8 @@ export const NOTE_MAX = 500;
 
 export const QUALITIES = ['edge', 'consolidation', 'review', 'run', 'offapp'] as const;
 export type Quality = (typeof QUALITIES)[number];
-export const KINDS = ['lesson', 'technique', 'game', 'ear', 'vocal', 'song', 'chart', 'piece', 'improv', 'tool', 'offapp'] as const;
+/** `test` (A-PM-3 step 6): level-test time — booked apart, never measured practice (as `tool`). */
+export const KINDS = ['lesson', 'technique', 'game', 'ear', 'vocal', 'song', 'chart', 'piece', 'improv', 'tool', 'offapp', 'test'] as const;
 export type PracticeKind = (typeof KINDS)[number];
 
 /** Quality minutes = edge + consolidation (deliberate practice). */
@@ -297,7 +298,7 @@ export function measuredMsOn(l: PracticeLedger, day: string): number {
   let ms = 0;
   for (const [k, v] of Object.entries(l.days[day] ?? {})) {
     const b = parseBucket(k);
-    if (b.q !== 'offapp' && b.kind !== 'tool') ms += v;
+    if (b.q !== 'offapp' && b.kind !== 'tool' && b.kind !== 'test') ms += v;
   }
   return ms;
 }

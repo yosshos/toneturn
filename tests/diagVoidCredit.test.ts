@@ -50,8 +50,9 @@ const AT = '2026-11-29T10:00:00.000Z';
 async function storeWith(items: Record<string, ItemState>) {
   const { ProgressStore, emptyProgress } = await import('../src/storage/progress');
   const { memoryKV } = await import('../src/storage/kv');
-  const store = new ProgressStore(memoryKV());
-  await store.saveProgress({ ...emptyProgress(), xp: 123, drillItems: items }, true);
+  const kv = memoryKV();
+  const store = new ProgressStore(kv);
+  await kv.set('progress', { ...emptyProgress(), xp: 123, drillItems: items });
   return store;
 }
 

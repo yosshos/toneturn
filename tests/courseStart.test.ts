@@ -155,13 +155,13 @@ describe('course start: timing', () => {
   });
 
   it('the course level test: placement or playing test results, or technique start levels of the course', () => {
-    expect(levelTested('ear', [{ lessonId: 'placement', completedAt: NOW, course: 'ear' }])).toBe(true);
-    expect(levelTested('keys', [{ lessonId: 'placement', completedAt: NOW, course: 'ear' }])).toBe(false);
-    expect(levelTested('guitar', [], ['g-chords'])).toBe(true);
-    expect(levelTested('bass', [], ['g-chords'])).toBe(false);
+    expect(levelTested('ear', { ear: true })).toBe(true);
+    expect(levelTested('keys', { ear: true })).toBe(false);
+    expect(levelTested('guitar', {}, ['g-chords'])).toBe(true);
+    expect(levelTested('bass', {}, ['g-chords'])).toBe(false);
     // a finished voice level test (v- families in drillStart) never marks the keys course as tested
-    expect(levelTested('keys', [], ['v-breath', 'v-range'])).toBe(false);
-    expect(levelTested('keys', [], ['scales'])).toBe(true);
+    expect(levelTested('keys', {}, ['v-breath', 'v-range'])).toBe(false);
+    expect(levelTested('keys', {}, ['scales'])).toBe(true);
   });
 
   it('sessions 2 and 3 are the first week; then the card goes', () => {

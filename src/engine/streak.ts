@@ -69,6 +69,46 @@ export interface StreakState {
  * (or made) its target. 0 / absent = the daily streak. */
 export const WEEKLY_TARGETS = [3, 4, 5, 6] as const;
 
+/** A week the streak judges (SPEC-TEACHER-VIEW §4.2): a full week from the learner's week start, or the stub week a
+ *  week-start change leaves (1–6 days, engine/datedLog.ts weekRangeFn). */
+export interface WeekRange {
+  start: string;
+  end: string;
+  stub: boolean;
+  len: number;
+}
+
+/** Stub sessions (TV §4.2, shared with DA): the sessions a stub week of L days needs under a plan of n a week. */
+export function stubSessions(n: number, L: number): number {
+  if (L < 3) return 0;
+  return L - Math.round(((7 - n) * L) / 7);
+}
+
+const mondayWeek = (d: string): WeekRange => {
+  const start = weekOf(d);
+  return { start, end: addDays(start, 6), stub: false, len: 7 };
+};
+
+/** Is a missed day of this week a rest day: the week's need met, or (the open week) still in reach. */
+function rangeCovers(days: Set<string>, w: WeekRange, today: string, need: number): boolean {
+  let done = 0;
+  let left = 0;
+  for (let i = 0; i < w.len; i++) {
+    const d = addDays(w.start, i);
+    if (days.has(d) && d <= today) done++;
+    else if (d >= today) left++;
+  }
+  return done >= need || (w.start <= today && today <= w.end && done + left >= need);
+}
+
+/** A week's need: the lowest target in force on any of its days (the change week, DA round 12; a non-change week has
+ *  one target), and for a stub week `stubSessions(n, L)` in both modes. */
+function needOf(w: WeekRange, targetOn: (day: string) => number): number {
+  let n = 7;
+  for (let i = 0; i < w.len; i++) n = Math.min(n, targetOn(addDays(w.start, i)));
+  return w.stub ? stubSessions(n, w.len) : n;
+}
+
 /** Practice days in a Monday week, and whether a missed day in it is a rest day (the target met, or still in reach). */
 export function weekCovers(days: Set<string>, day: string, today: string, target: number): boolean {
   const w = weekOf(day);
@@ -89,8 +129,22 @@ export function weekCovers(days: Set<string>, day: string, today: string, target
  * - A missed day uses a freeze if one is equipped; otherwise the streak breaks.
  * - A repair bought within REPAIR_WINDOW_DAYS after a break restores the lost streak (the missed days count as repaired).
  */
-export function streakState(practiceDays: Iterable<string>, purchases: Purchase[], today: string, opts: { weeklyTarget?: number } = {}): StreakState {
+export function streakState(
+  practiceDays: Iterable<string>,
+  purchases: Purchase[],
+  today: string,
+  opts: {
+    weeklyTarget?: number;
+    /** TV §4.2: the weekly target in force on a day (7 = daily). Each missed day is judged by its own week's need. */
+    targetOn?: (day: string) => number;
+    /** TV §4.2: the week a day belongs to (the learner's week start, stub weeks). Default: Monday weeks. */
+    weekOf?: (day: string) => WeekRange;
+  } = {},
+): StreakState {
   const target = opts.weeklyTarget && opts.weeklyTarget > 0 && opts.weeklyTarget < 7 ? opts.weeklyTarget : 0;
+  const dated = !!(opts.targetOn || opts.weekOf);
+  const targetOnDay = opts.targetOn ?? ((): number => (target ? target : 7));
+  const rangeOf = opts.weekOf ?? mondayWeek;
   const restDays: string[] = [];
   const days = new Set(practiceDays);
   const sorted = [...days].filter((d) => d <= today).sort();
@@ -113,10 +167,12 @@ export function streakState(practiceDays: Iterable<string>, purchases: Purchase[
   fermatas = Math.min(MAX_FERMATAS, purchases.filter((p) => p.kind === 'fermata' && p.day < sorted[0]).length);
 
   for (let d = sorted[0]; d <= today; d = addDays(d, 1)) {
-    const wk = weekOf(d);
+    const range = rangeOf(d);
+    const wk = range.start;
     if (wk !== lastWeek) {
+      // the weekly free freeze, on the learner's week start; a stub week brings none (the first day always starts one)
+      if ((!range.stub || lastWeek === '') && freezes < MAX_FREEZES) freezes++;
       lastWeek = wk;
-      if (freezes < MAX_FREEZES) freezes++;
     }
     for (const p of byDay.get(d) ?? []) {
       if (p.kind === 'freeze' && freezes < MAX_FREEZES) freezes++;
@@ -131,7 +187,7 @@ export function streakState(practiceDays: Iterable<string>, purchases: Purchase[
       count++;
       if (MILESTONES.includes(count)) milestones.push({ days: count, day: d });
     } else if (d !== today) {
-      if (count > 0 && target && weekCovers(days, d, today, target)) restDays.push(d);
+      if (count > 0 && (dated ? needOf(range, targetOnDay) < range.len && rangeCovers(days, range, today, needOf(range, targetOnDay)) : target && weekCovers(days, d, today, target))) restDays.push(d);
       else if (count > 0 && fermatas > 0) {
         // a friend's fermata holds the first missed day after it arrived (it is what the gift is for; the player's own
         // freezes stay for later)
@@ -162,7 +218,7 @@ export function streakState(practiceDays: Iterable<string>, purchases: Purchase[
     best,
     repairable,
     next: nextDays ? { days: nextDays, left: nextDays - count } : null,
-    ...(target ? { restDays } : {}),
+    ...(target || (dated && restDays.length) ? { restDays } : {}),
   };
 }
 
