@@ -76,7 +76,7 @@ export function VariantGlyph({ g, size = 24 }: { g: BriefGlyph; size?: number })
 export const BRIEF_ARM_MS = 2500;
 
 /** The open brief: two short lines and when the count-in starts. */
-export function BriefCard({ brief, lang, free = false, auto, waitNote = false }: { brief: TaskBrief; lang: Lang; free?: boolean; /** Owner 2026-11-26: seconds until the count-in starts by itself (a flowing run). */ auto?: number; /** §5.3: reopened after a void — it waits for Ready. */ waitNote?: boolean }) {
+export function BriefCard({ brief, lang, free = false, auto, waitNote = false, children }: { brief: TaskBrief; lang: Lang; free?: boolean; /** Owner 2026-11-26: seconds until the count-in starts by itself (a flowing run). */ auto?: number; /** §5.3: reopened after a void — it waits for Ready. */ waitNote?: boolean; /** AUDIT-THEORY-HELP: the "About: <concept>" link (TheoryHelp.tsx), under the two lines. */ children?: ReactNode }) {
   return (
     <div className="task-brief" data-task-brief={brief.mode} role="note">
       {/* the full line is the tooltip: on a short phone the line is clamped to two lines (studio-screens.css) */}
@@ -85,6 +85,7 @@ export function BriefCard({ brief, lang, free = false, auto, waitNote = false }:
         {brief.glyph && <VariantGlyph g={brief.glyph} size={24} />}
         <bdi>{brief.how[lang]}</bdi>
       </p>
+      {children}
       <p className="tb-when">
         {waitNote
           ? lang === 'he'

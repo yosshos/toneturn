@@ -39,7 +39,7 @@ const DEEP_TX = {
   he: { go: 'לעומק', kicker: 'לעומק', hint: 'הנושא המלא — כ־2 דקות' },
 };
 
-export function MiniLessonPlayer({ t, settings, lesson, name, onFinish, startDeep = false }: { t: Strings; settings: Settings; lesson: MiniLesson; name: string | null; onFinish: (heardAll: boolean) => void; startDeep?: boolean }) {
+export function MiniLessonPlayer({ t, settings, lesson, name, onFinish, startDeep = false, startStep }: { t: Strings; settings: Settings; lesson: MiniLesson; name: string | null; onFinish: (heardAll: boolean) => void; startDeep?: boolean; /** AUDIT-THEORY-HELP: open on this step (a concept that one step of the lesson teaches). */ startStep?: number }) {
   const lang = settings.uiLang;
   const dx = DEEP_TX[lang];
   // The short core plays before exercises; "In depth" (lesson.more) is the full topic, offered after it.
@@ -49,7 +49,7 @@ export function MiniLessonPlayer({ t, settings, lesson, name, onFinish, startDee
   // Left half-way, a quick lesson continues from its step next time (playtesting, 0.35.3).
   const slotKey = `mini:${lesson.id}${deep ? ':deep' : ''}`;
   const [saved] = useState(() => loadSlot<{ i: number; heard: number[] }>(slotKey));
-  const [i, setI] = useState(() => Math.min(saved?.data.i ?? 0, steps.length - 1));
+  const [i, setI] = useState(() => Math.max(0, Math.min(startStep ?? saved?.data.i ?? 0, steps.length - 1)));
   const [phase, setPhase] = useState<Phase>('playing');
   const [celebrate, setCelebrate] = useState(false);
   const [term, setTerm] = useState<Term | null>(null);

@@ -1,0 +1,159 @@
+/* Theory help from the drills (src/ui/TheoryHelp.tsx, AUDIT-THEORY-HELP-2026-12-01): the brief card's "About" link, the
+   control row's icon and the overlay sheet. Quiet chrome (small icon buttons, no emoji); the sheet is an overlay, so the
+   exercise under it never scrolls. Logical properties only (LTR / RTL). */
+
+.th-about {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-block-start: 2px;
+  padding: 2px 0;
+  font-size: 0.85rem;
+  color: var(--ink-soft);
+  text-align: start;
+  max-width: 100%;
+}
+.th-about > span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.th-about.fresh {
+  color: var(--ink);
+  font-weight: 600;
+}
+.th-new {
+  flex: none;
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--ink);
+  background: color-mix(in srgb, var(--mint) 22%, transparent);
+  border: 1px solid color-mix(in srgb, var(--mint) 55%, transparent);
+}
+
+.take-start .th-icon {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  display: inline-grid;
+  place-items: center;
+}
+.th-icon.fresh {
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--mint) 60%, transparent);
+}
+
+.th-backdrop {
+  z-index: 60;
+}
+.sheet.th-sheet {
+  display: grid;
+  gap: 12px;
+  width: min(460px, 100%);
+}
+.th-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+.th-head small {
+  display: block;
+  color: var(--ink-dim);
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+.th-head h2 {
+  margin: 2px 0 0;
+  font-size: 1.25rem;
+  line-height: 1.25;
+}
+.th-term {
+  position: relative;
+  margin: 0;
+  padding-inline-end: 48px;
+  color: var(--ink-soft);
+  line-height: 1.45;
+}
+.th-term p {
+  margin: 0 0 4px;
+}
+.th-term b {
+  color: var(--ink);
+}
+.th-example {
+  font-size: 0.88rem;
+  color: var(--ink-dim);
+}
+.th-play {
+  position: absolute;
+  inset-inline-end: 0;
+  inset-block-start: 0;
+  width: 40px;
+  height: 40px;
+  display: inline-grid;
+  place-items: center;
+}
+.th-actions {
+  display: grid;
+  gap: 8px;
+}
+.th-actions .btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 46px;
+}
+.th-actions .btn small {
+  font-weight: 400;
+  opacity: 0.8;
+}
+.th-note {
+  margin: 0;
+  font-size: 0.78rem;
+  color: var(--ink-dim);
+  text-align: center;
+}
+
+/* The Path step sheet's lesson row and the Lessons screen's search (Learned.tsx). */
+.th-step-lesson {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.th-step-lesson .btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.ls-search {
+  display: grid;
+  gap: 8px;
+  margin-block: 4px 8px;
+}
+.ls-search input {
+  width: 100%;
+  min-height: 42px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--card);
+  color: var(--ink);
+  font: inherit;
+}
+.ls-search .chips {
+  margin: 0;
+}
+.ls-empty {
+  color: var(--ink-dim);
+  text-align: center;
+  margin: 12px 0;
+}
+.course-learn .in-entry-n {
+  display: inline-grid;
+  place-items: center;
+}

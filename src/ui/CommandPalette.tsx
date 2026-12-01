@@ -5,6 +5,8 @@ import { topicVerified } from '../engine/verifiedContent';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { TOPIC_GEN } from '../engine/topics';
 import { SONGBOOK } from '../content/songbook';
+import { MINI_LESSONS } from '../content/minilessons';
+import { GLOSSARY } from '../content/glossary';
 import type { NavId } from './Sidebar';
 
 type Lang = 'en' | 'he';
@@ -12,7 +14,10 @@ export type PaletteHit =
   | { kind: 'nav'; id: NavId; title: string; sub: string }
   | { kind: 'topic'; id: string; title: string; sub: string }
   | { kind: 'song'; id: string; title: string; sub: string }
-  | { kind: 'settings'; id: string; title: string; sub: string };
+  | { kind: 'settings'; id: string; title: string; sub: string }
+  // AUDIT-THEORY-HELP §5.4: every lesson (opens its player) and every glossary term (opens its sheet).
+  | { kind: 'lesson'; id: string; title: string; sub: string }
+  | { kind: 'term'; id: string; title: string; sub: string };
 
 const NAV: { id: NavId; en: string; he: string }[] = [
   // Phase 3: Today · Practice · Path; the four places; charts, scores and recordings are in Repertoire.
@@ -67,6 +72,8 @@ export function buildIndex(lang: Lang): (PaletteHit & { hay: string })[] {
     out.push({ kind: 'topic', id, title: T.title[lang], sub: T.levels.map((l) => l[lang]).slice(0, 3).join(' · '), hay: norm(`${T.title.en} ${T.title.he} ${T.levels.map((l) => `${l.en} ${l.he}`).join(' ')} ${id}`) });
   }
   for (const s of SONGBOOK) out.push({ kind: 'song', id: s.id, title: s.title[lang], sub: `${s.title[other]} · ${s.credit}`, hay: norm(`${s.title.en} ${s.title.he} ${s.credit}`) });
+  for (const l of Object.values(MINI_LESSONS)) out.push({ kind: 'lesson', id: l.id, title: l.title[lang], sub: l.takeaway[lang], hay: norm(`${l.title.en} ${l.title.he} lesson שיעור`) });
+  for (const g of GLOSSARY) out.push({ kind: 'term', id: g.id, title: g.label[lang], sub: g.explain[lang], hay: norm(`${g.label.en} ${g.label.he}`) });
   return out;
 }
 
@@ -76,7 +83,7 @@ export function searchIndex(index: (PaletteHit & { hay: string })[], q: string, 
   if (!words.length) return index.filter((x) => x.kind === 'nav').slice(0, max);
   return index
     .filter((x) => words.every((w) => x.hay.includes(w)))
-    .map((x) => ({ x, score: (norm(x.title).startsWith(words[0]) ? 0 : 1) + (x.kind === 'nav' ? 0 : x.kind === 'settings' ? 0.2 : x.kind === 'topic' ? 0.4 : 0.6) }))
+    .map((x) => ({ x, score: (norm(x.title).startsWith(words[0]) ? 0 : 1) + (x.kind === 'nav' ? 0 : x.kind === 'settings' ? 0.2 : x.kind === 'topic' ? 0.4 : x.kind === 'lesson' ? 0.5 : x.kind === 'term' ? 0.55 : 0.6) }))
     .sort((a, b) => a.score - b.score)
     .slice(0, max)
     .map(({ x }) => x);
@@ -115,7 +122,7 @@ export function CommandPalette({ lang, onPick }: { lang: Lang; onPick: (h: Palet
     onPick(h);
   };
   const he = lang === 'he';
-  const KIND: Record<PaletteHit['kind'], string> = he ? { nav: 'מסך', topic: 'נושא', song: 'שיר', settings: 'הגדרות' } : { nav: 'Screen', topic: 'Topic', song: 'Song', settings: 'Settings' };
+  const KIND: Record<PaletteHit['kind'], string> = he ? { nav: 'מסך', topic: 'נושא', song: 'שיר', settings: 'הגדרות', lesson: 'שיעור', term: 'מונח' } : { nav: 'Screen', topic: 'Topic', song: 'Song', settings: 'Settings', lesson: 'Lesson', term: 'Term' };
   return (
     <div className="sheet-backdrop palette-backdrop" onClick={() => setOpen(false)}>
       <div className="sheet palette" role="dialog" aria-modal="true" aria-label={he ? 'חיפוש' : 'Search'} onClick={(e) => e.stopPropagation()} data-palette="1">
@@ -123,7 +130,7 @@ export function CommandPalette({ lang, onPick }: { lang: Lang; onPick: (h: Palet
           ref={input}
           className="palette-input"
           value={q}
-          placeholder={he ? 'חיפוש נושא, שיר, כלי או הגדרה…' : 'Search a topic, song, tool or setting…'}
+          placeholder={he ? 'חיפוש נושא, שיעור, מונח, שיר או הגדרה…' : 'Search a topic, lesson, term, song or setting…'}
           onChange={(e) => (setQ(e.target.value), setI(0))}
           onKeyDown={(e) => {
             if (e.key === 'Escape') setOpen(false);

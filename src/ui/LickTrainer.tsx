@@ -23,6 +23,7 @@ import { piano } from './services';
 import { BrowserPitchCapture } from '../speech/pitchCapture';
 import { listenLoop } from './Flight';
 import { DrillTake, MarkLegend, TakeResult } from './DrillTake';
+import { theoryForLick } from './TheoryHelp';
 import { HF_OFF, hfStep, useHandsFree } from './handsFree';
 import { loadQueueAt, queueRunKey, saveQueueAt, clearQueueAt } from '../storage/coachRun';
 import { DEFAULT_CAL, DrillScore, drillSettingsOf } from './Drills';
@@ -220,7 +221,7 @@ export function LickRun({ lang, settings, l, inst, queue, items, onTake, onEnd, 
       </p>
       {hidden ? <EarLick drill={drill} sound={hearFrom?.(drill)} note={earNote} bpm={bpm} lang={lang} onReveal={() => setEar((x) => ({ ...x, [drill.itemId]: { ...earNow, revealed: true } }))} /> : <DrillScore drill={drill} ds={ds} result={res?.m} beat={res ? -1 : beat} lang={lang} />}
       {res && !hidden && <MarkLegend lang={lang} />}
-      {!res && <DrillTake key={`${drill.itemId}:${take}`} autoStart={again} drill={drill} bpm={bpm} lang={lang} cal={cal} onDone={(m, p) => (setBeat(-1), done(m, p))} onBeat={setBeat} drumsOk={settings.headphones} />}
+      {!res && <DrillTake key={`${drill.itemId}:${take}`} autoStart={again} drill={drill} bpm={bpm} lang={lang} cal={cal} onDone={(m, p) => (setBeat(-1), done(m, p))} onBeat={setBeat} drumsOk={settings.headphones} help={theoryForLick(lick.ctx)} />}
       {res && (
         <div onClickCapture={hfx.takeOver} className="lk-review">
           {hfx.bar}
