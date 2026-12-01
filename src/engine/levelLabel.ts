@@ -122,7 +122,7 @@ export const LEVEL_WORDS = {
   startAt: { en: 'You start at Level {n} in {area}. Your level is confirmed as you play.', he: 'אתם מתחילים ברמה {n} ב־{area}. הרמה מתאשרת תוך כדי נגינה.' },
   startFirst: { en: 'You start at First steps.', he: 'אתם מתחילים בצעדים ראשונים.' },
   startingSet: { en: 'Your starting levels are set', he: 'רמות ההתחלה שלכם נקבעו' },
-  techTestHint: { en: 'A short playing test (about 3 minutes) sets your starting level in each technique area.', he: 'בדיקת נגינה קצרה (כ־3 דקות) קובעת את רמת ההתחלה בכל תחום טכניקה.' },
+  techTestHint: { en: 'A short playing test (about 3 minutes) sets your starting level in each technique area.', he: 'בדיקת נגינה קצרה (כ־3 דקות) קובעת את רמת ההתחלה בכל תחום.' },
   practiceNotCounted: { en: 'Practice — not counted toward your level', he: 'תרגול — לא נספר לרמה' },
   hintedNotCounted: { en: 'A question you took a hint on does not count toward your level', he: 'שאלה שנעזרתם בה ברמז לא נספרת לרמה' },
   // ---- §6.22 the Today weekly card
