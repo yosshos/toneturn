@@ -27,6 +27,9 @@ function inQuietHours(hour: number, from: number, to: number): boolean {
 }
 
 export type Lang = 'en' | 'he';
+/** Zoom-out D #4: a translated language's push text by key (../_shared/pushText.ts pushTextOf), passed in so this file
+ *  stays import-free; absent = `lang`'s own hand-written text. */
+export type PushText = (key: string, vars?: Record<string, string | number>) => string;
 
 export interface ClassItem {
   id: number;
@@ -55,6 +58,7 @@ export interface ClassPlanInput {
   now: Date;
   tz: string;
   lang: Lang;
+  text?: PushText;
   quietFrom?: number | null;
   quietTo?: number | null;
   birthYear?: number | null;
@@ -129,10 +133,15 @@ export function refParts(ref: string | null | undefined): { key: number | null; 
 const dayDiff = (a: string, b: string) => Math.round((Date.parse(`${a}T12:00:00Z`) - Date.parse(`${b}T12:00:00Z`)) / 86400000);
 
 /** "until tomorrow" / "עד מחר", relative to the student's local day; past or absent → null. */
-export function dueText(due: string | null | undefined, today: string, lang: Lang): string | null {
+export function dueText(due: string | null | undefined, today: string, lang: Lang, text?: PushText): string | null {
   if (!due) return null;
   const d = dayDiff(due, today);
   if (d < 0) return null;
+  if (text) {
+    if (d <= 1) return text(d === 0 ? 'due_today' : 'due_tomorrow');
+    const [, mo, da] = due.split('-').map(Number);
+    return text('due_on', { d: text('date', { mo, da }) });
+  }
   if (d === 0) return lang === 'he' ? 'עד היום' : 'due today';
   if (d === 1) return lang === 'he' ? 'עד מחר' : 'due tomorrow';
   const [, mo, da] = due.split('-').map(Number);
@@ -140,13 +149,13 @@ export function dueText(due: string | null | undefined, today: string, lang: Lan
 }
 
 /** One assignment's line: "Technique exercise · in G · 10 min · due tomorrow". */
-export function itemLine(it: Pick<ClassItem, 'akind' | 'ref' | 'due' | 'minutes'>, today: string, lang: Lang, withDue = true): string {
+export function itemLine(it: Pick<ClassItem, 'akind' | 'ref' | 'due' | 'minutes'>, today: string, lang: Lang, withDue = true, text?: PushText): string {
   const { key, minutes } = it.akind === 'drill' ? refParts(it.ref) : { key: null, minutes: null };
   const min = minutes ?? it.minutes ?? null;
-  const parts = [kindName(it.akind, lang)];
-  if (key !== null) parts.push(lang === 'he' ? `בסולם ${KEYS[key]}` : `in ${KEYS[key]}`);
-  if (min) parts.push(lang === 'he' ? `${min} דק׳` : `${min} min`);
-  const d = withDue ? dueText(it.due, today, lang) : null;
+  const parts = [text ? text(`k_${KIND[it.akind ?? ''] ? it.akind : 'lesson'}`) : kindName(it.akind, lang)];
+  if (key !== null) parts.push(text ? text('in_key', { k: KEYS[key] }) : lang === 'he' ? `בסולם ${KEYS[key]}` : `in ${KEYS[key]}`);
+  if (min) parts.push(text ? text('min', { n: min }) : lang === 'he' ? `${min} דק׳` : `${min} min`);
+  const d = withDue ? dueText(it.due, today, lang, text) : null;
   if (d) parts.push(d);
   return parts.join(' · ');
 }
@@ -161,11 +170,23 @@ function ttlUntilDue(due: string | null | undefined, today: string, nowHour: num
 
 const GENERIC = { he: { title: 'יש עדכון מהמורה', body: 'לחיצה פותחת את הכיתה' }, en: { title: 'An update from your teacher', body: 'Tap to open your class' } };
 
-export function studentMessage(items: ClassItem[], today: string, lang: Lang, adult: boolean): { title: string; body: string } {
+export function studentMessage(items: ClassItem[], today: string, lang: Lang, adult: boolean, text?: PushText): { title: string; body: string } {
   const he = lang === 'he';
-  if (!adult) return GENERIC[lang];
+  if (!adult) return text ? { title: text('c_gen_t'), body: text('c_tap') } : GENERIC[lang];
   const assigns = items.filter((i) => i.kind === 'assign');
   const fbs = items.filter((i) => i.kind === 'feedback');
+  if (text) {
+    const n = (k1: string, kN: string, c: number) => (c === 1 ? text(k1) : text(kN, { n: c }));
+    if (assigns.length && fbs.length) return { title: text('c_upd_t'), body: `${n('c_new1', 'c_newN', assigns.length)} · ${n('c_fb1', 'c_fbN', fbs.length)}` };
+    if (assigns.length === 1) return { title: text('c_assign1_t'), body: itemLine(assigns[0], today, lang, true, text) };
+    if (assigns.length > 1) {
+      const soonest = assigns.map((a) => a.due).filter((d): d is string => !!d && dayDiff(d, today) >= 0).sort()[0];
+      const d = dueText(soonest, today, lang, text);
+      return { title: text('c_assignN_t', { n: assigns.length }), body: d ? text('c_first', { d }) : text('c_tap') };
+    }
+    if (fbs.length === 1) return { title: text('c_reply1_t'), body: itemLine(fbs[0], today, lang, false, text) };
+    return { title: text('c_replyN_t', { n: fbs.length }), body: text('c_tap') };
+  }
   if (assigns.length && fbs.length)
     return he
       ? { title: 'עדכונים מהמורה', body: `${assigns.length === 1 ? 'משימה חדשה' : `${assigns.length} משימות חדשות`} · ${fbs.length === 1 ? 'תגובה על הגשה' : `תגובות על ${fbs.length} הגשות`}` }
@@ -182,13 +203,15 @@ export function studentMessage(items: ClassItem[], today: string, lang: Lang, ad
   return he ? { title: `המורה הגיב על ${fbs.length} הגשות`, body: 'לחיצה פותחת את הכיתה' } : { title: `Your teacher replied to ${fbs.length} submissions`, body: 'Tap to open your class' };
 }
 
-export function teacherMessage(items: ClassItem[], lang: Lang): { title: string; body: string } {
+export function teacherMessage(items: ClassItem[], lang: Lang, text?: PushText): { title: string; body: string } {
   // a student's repeated takes of one assignment count once (the newest decides "to review")
   const work = new Map<string, ClassItem>();
   for (const i of items) work.set(`${i.student ?? `#${i.id}`}|${i.assignment ?? `#${i.id}`}`, i);
   const n = work.size;
   const students = new Set(items.map((i) => i.student ?? `#${i.id}`)).size;
   const open = [...work.values()].filter((i) => i.ungraded).length;
+  if (text)
+    return { title: text('t_title'), body: `${n === 1 ? text('t_sub1') : text('t_subN', { n })} ${students === 1 ? text('t_from1') : text('t_fromN', { n: students })} · ${open === 0 ? text('t_all') : text('t_open', { n: open })}` };
   if (lang === 'he') {
     const subs = n === 1 ? 'הגשה אחת' : `${n} הגשות`;
     const from = students === 1 ? 'מתלמיד אחד' : `מ־${students} תלמידים`;
@@ -216,7 +239,7 @@ export function planClassPush(inp: ClassPlanInput): ClassPlan {
     const newest = Math.min(...live.map((i) => age(i.upd ?? i.at)));
     const oldest = Math.max(...live.map((i) => age(i.at)));
     if (newest >= SETTLE_MIN || oldest >= MAX_WAIT_MIN) {
-      const m = studentMessage(live, day, inp.lang, knownAdult(inp.birthYear, inp.now));
+      const m = studentMessage(live, day, inp.lang, knownAdult(inp.birthYear, inp.now), inp.text);
       const assigns = live.filter((i) => i.kind === 'assign');
       const ttl = assigns.length ? Math.min(...assigns.map((a) => ttlUntilDue(a.due, day, hour))) : 3 * 24 * H;
       out.pushes.push({ role: 'student', ids: live.map((i) => i.id), ...m, ttl, urgency: 'high', tag: 'class', url: '/#/classes' });
@@ -227,7 +250,7 @@ export function planClassPush(inp: ClassPlanInput): ClassPlan {
   const tea = inp.items.filter((i) => i.role === 'teacher');
   if (tea.length && !on(inp.notify, 'classDigest')) out.drop.push({ role: 'teacher', ids: tea.map((i) => i.id) });
   else if (tea.length && hour === (inp.digestHour ?? DEFAULT_DIGEST_HOUR) && (inp.sent?.teacher ?? 0) < TEACHER_CAP) {
-    out.pushes.push({ role: 'teacher', ids: tea.map((i) => i.id), ...teacherMessage(tea, inp.lang), ttl: 24 * H, urgency: 'normal', tag: 'class-digest', url: '/#/classes' });
+    out.pushes.push({ role: 'teacher', ids: tea.map((i) => i.id), ...teacherMessage(tea, inp.lang, inp.text), ttl: 24 * H, urgency: 'normal', tag: 'class-digest', url: '/#/classes' });
   }
   return out;
 }
@@ -242,11 +265,17 @@ export interface DueItem {
 
 /** A2: tomorrow's assignments without a submission, at the student's reminder hour (merged with the practice
  *  reminder when that one goes out in the same run: `streak` = its streak count). Null = nothing to send. */
-export function planDueReminder(inp: { items: DueItem[]; now: Date; lang: Lang; birthYear?: number | null; notify?: Record<string, unknown> | null; sent?: { student?: number } | null; today: string; streak?: number | null }): { title: string; body: string; assignments: string[] } | null {
+export function planDueReminder(inp: { items: DueItem[]; now: Date; lang: Lang; text?: PushText; birthYear?: number | null; notify?: Record<string, unknown> | null; sent?: { student?: number } | null; today: string; streak?: number | null }): { title: string; body: string; assignments: string[] } | null {
   if (!inp.items.length || !on(inp.notify, 'classDue') || (inp.sent?.student ?? 0) >= STUDENT_CAP) return null;
   const he = inp.lang === 'he';
   const n = inp.items.length;
   const adult = knownAdult(inp.birthYear, inp.now);
+  const text = inp.text;
+  if (text) {
+    let b = adult && n === 1 ? itemLine(inp.items[0], inp.today, inp.lang, false, text) : text('c_tap');
+    if (typeof inp.streak === 'number' && inp.streak > 0) b = `${b}. ${text('due_plan', { n: inp.streak })}`;
+    return { title: n === 1 ? text('due_t1') : text('due_tN', { n }), body: b, assignments: inp.items.map((i) => i.assignment) };
+  }
   const title = he ? (n === 1 ? 'משימה מהמורה עד מחר' : `${n} משימות מהמורה עד מחר`) : n === 1 ? 'An assignment from your teacher is due tomorrow' : `${n} assignments from your teacher are due tomorrow`;
   let body = adult && n === 1 ? itemLine(inp.items[0], inp.today, inp.lang, false) : he ? 'לחיצה פותחת את הכיתה' : 'Tap to open your class';
   if (typeof inp.streak === 'number' && inp.streak > 0) body = he ? `${body}. גם התוכנית של היום מחכה (${inp.streak} ימי אימון ברצף).` : `${body}. Today's plan is waiting too (${inp.streak} practice days in a row).`;

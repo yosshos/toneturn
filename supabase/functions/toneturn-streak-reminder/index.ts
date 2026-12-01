@@ -10,13 +10,26 @@ import { createClient } from 'npm:@supabase/supabase-js@2.45.4';
 import webpush from 'npm:web-push@3.6.7';
 import { planSocialPush, type SocialItem } from '../_shared/socialPush.ts';
 import { planClassPush, planDueReminder, STUDENT_CAP, TEACHER_CAP, type ClassItem, type DueItem } from '../_shared/classPush.ts';
+import { isTableLang, pt, pushLang, pushTextOf, type PushLang } from '../_shared/pushText.ts';
+
+/** The stored language (any of the app's ten; migration 20261231120000) → the code path and the table text. */
+const langOf = (x: unknown): { lang: 'en' | 'he'; text: ReturnType<typeof pushTextOf>; code: PushLang } => {
+  const code = pushLang(x);
+  return { lang: code === 'he' ? 'he' : 'en', text: pushTextOf(code), code };
+};
 
 const MILESTONES = [3, 7, 14, 30, 50, 100, 200, 365];
 
 /** Message per kind (spec N.6). AUDIT-5 #4: plan-framed and emoji-free — what is waiting, not what could be lost; a
  * practice day is measured practice (a take, a finished session, or 5 measured minutes). */
-function message(kind: string, lang: 'en' | 'he', n: number): { title: string; body: string } {
+function message(kind: string, code: PushLang, n: number): { title: string; body: string } {
   const nextIsMilestone = MILESTONES.includes(n + 1);
+  if (isTableLang(code)) {
+    if (kind === 'freeze_used') return { title: pt(code, 's_freeze_t'), body: pt(code, 's_freeze_b', { n }) };
+    if (kind === 'at_risk') return { title: pt(code, 's_risk_t'), body: pt(code, 's_risk_b', { n }) };
+    return nextIsMilestone ? { title: pt(code, 's_mile_t', { n: n + 1 }), body: pt(code, 's_mile_b') } : { title: pt(code, 's_ready_t'), body: pt(code, 's_ready_b', { n }) };
+  }
+  const lang = code === 'he' ? 'he' : 'en';
   if (lang === 'he') {
     if (kind === 'freeze_used') return { title: 'ההקפאה כיסתה את אתמול', body: `${n} ימי אימון ברצף. התוכנית של היום מחכה.` };
     if (kind === 'at_risk') return { title: 'האימון של היום מחכה', body: `חמש דקות של נגינה נמדדת נספרות כיום אימון (${n} ברצף).` };
@@ -32,7 +45,16 @@ function message(kind: string, lang: 'en' | 'he', n: number): { title: string; b
 }
 
 /** One-off notifications (friend duels). */
-function queueMessage(kind: string, lang: 'en' | 'he', d: { from?: string; mine?: number; theirs?: number }): { title: string; body: string } {
+function queueMessage(kind: string, code: PushLang, d: { from?: string; mine?: number; theirs?: number }): { title: string; body: string } {
+  if (isTableLang(code)) {
+    const who = d.from || pt(code, 'friend');
+    if (kind === 'duel_new') return { title: pt(code, 'd_new_t'), body: pt(code, 'd_new_b', { who }) };
+    const a = d.mine ?? 0;
+    const b = d.theirs ?? 0;
+    const r = a > b ? pt(code, 'd_won') : a < b ? pt(code, 'd_lost', { who }) : pt(code, 'd_draw');
+    return { title: pt(code, 'd_over_t', { r }), body: pt(code, 'd_over_b', { who, a, b }) };
+  }
+  const lang = code === 'he' ? 'he' : 'en';
   const who = d.from || (lang === 'he' ? 'חבר' : 'A friend');
   if (kind === 'duel_new')
     return lang === 'he' ? { title: 'הוזמנתם לדו־קרב', body: `${who} שיחק את הסיבוב שלו — תורכם.` } : { title: 'You were challenged', body: `${who} played their round — your turn.` };
@@ -52,7 +74,7 @@ async function sendQueue(db: ReturnType<typeof createClient>) {
   let sent = 0;
   const done = new Set<number>();
   for (const r of rows ?? []) {
-    const m = queueMessage(r.kind, r.lang === 'he' ? 'he' : 'en', r.data ?? {});
+    const m = queueMessage(r.kind, pushLang(r.lang), r.data ?? {});
     try {
       await webpush.sendNotification(
         { endpoint: r.endpoint, keys: { p256dh: r.p256dh, auth: r.auth } },
@@ -81,7 +103,8 @@ async function sendSocial(db: ReturnType<typeof createClient>) {
       items: (r.items ?? []) as SocialItem[],
       now,
       tz: r.tz ?? 'UTC',
-      lang: r.lang === 'he' ? 'he' : 'en',
+      lang: langOf(r.lang).lang,
+      text: langOf(r.lang).text,
       quietFrom: r.quiet_from,
       quietTo: r.quiet_to,
       lastDay: r.last_day,
@@ -135,7 +158,8 @@ async function sendClass(db: DB) {
       items: (r.items ?? []) as ClassItem[],
       now,
       tz: r.tz ?? 'UTC',
-      lang: r.lang === 'he' ? 'he' : 'en',
+      lang: langOf(r.lang).lang,
+      text: langOf(r.lang).text,
       quietFrom: r.quiet_from,
       quietTo: r.quiet_to,
       birthYear: r.birth_year,
@@ -177,7 +201,7 @@ Deno.serve(async (req) => {
   const merged = new Set<string>();
   let dueSent = 0;
   const duePlan = (r: Record<string, unknown>, streak?: number) =>
-    planDueReminder({ items: (r.items ?? []) as DueItem[], now: new Date(), lang: r.lang === 'he' ? 'he' : 'en', birthYear: r.birth_year as number | null, notify: r.notify as Record<string, unknown> | null, sent: r.sent as { student?: number } | null, today: r.local_day as string, streak });
+    planDueReminder({ items: (r.items ?? []) as DueItem[], now: new Date(), lang: langOf(r.lang).lang, text: langOf(r.lang).text, birthYear: r.birth_year as number | null, notify: r.notify as Record<string, unknown> | null, sent: r.sent as { student?: number } | null, today: r.local_day as string, streak });
   const claimDue = async (r: Record<string, unknown>, assignments: string[]) => {
     const { data: ok } = await db.rpc('toneturn_class_due_claim', { p_user: r.user_id, p_day: r.local_day, p_cap: STUDENT_CAP, p_assignments: assignments });
     return !!ok;
@@ -189,7 +213,7 @@ Deno.serve(async (req) => {
   let sent = 0;
   let removed = 0;
   for (const s of due ?? []) {
-    let m = message(s.kind ?? 'evening', s.lang === 'he' ? 'he' : 'en', s.streak);
+    let m = message(s.kind ?? 'evening', pushLang(s.lang), s.streak);
     // the evening reminder and a class due reminder in the same run: one message
     const cd = s.user_id ? classDue.get(s.user_id) : undefined;
     if (cd && s.kind === 'evening') {

@@ -15,6 +15,8 @@ export interface PlanInput {
   now: Date;
   tz: string;
   lang: 'en' | 'he';
+  /** Zoom-out D #4: the text of a translated language (../_shared/pushText.ts pushTextOf); absent = `lang`'s own. */
+  text?: PushText;
   quietFrom?: number | null;
   quietTo?: number | null;
   /** The player's local day (YYYY-MM-DD) of the last social push, if any. */
@@ -26,6 +28,9 @@ export interface PlanInput {
 export type Plan =
   | { send: false; reason: 'empty' | 'budget' | 'quiet' | 'cheers-only' | 'collecting' }
   | { send: true; day: string; ids: number[]; title: string; body: string };
+
+/** A translated language's push text by key (pushText.ts); passed in, so this file stays import-free. */
+export type PushText = (key: string, vars?: Record<string, string | number>) => string;
 
 export const DEFAULT_QUIET = { from: 22, to: 8 };
 
@@ -52,20 +57,22 @@ export function inQuietHours(hour: number, from: number = DEFAULT_QUIET.from, to
 const distinct = (xs: string[]) => [...new Set(xs.filter(Boolean))];
 
 /** "A", "A and B", "A and 2 friends" (he: "A", "A ו־B", "A ועוד 2 חברים"). */
-export function whoText(names: string[], lang: 'en' | 'he', count?: number): string {
+export function whoText(names: string[], lang: 'en' | 'he', count?: number, text?: PushText): string {
   const ns = distinct(names);
   const n = Math.max(count ?? 0, ns.length);
-  const first = ns[0] ?? (lang === 'he' ? 'חבר' : 'A friend');
+  const first = ns[0] ?? (text ? text('friend') : lang === 'he' ? 'חבר' : 'A friend');
   if (n <= 1) return first;
+  if (text) return n === 2 && ns.length >= 2 ? text('and2', { a: ns[0], b: ns[1] }) : text('andN', { a: first, n: n - 1 });
   if (n === 2 && ns.length >= 2) return lang === 'he' ? `${ns[0]} ו־${ns[1]}` : `${ns[0]} and ${ns[1]}`;
   return lang === 'he' ? `${first} ועוד ${n - 1} חברים` : `${first} and ${n - 1} friends`;
 }
 
 /** One merged message for the items (most actionable first: duels, nudges, requests, quests, then cheers). */
-export function socialMessage(items: SocialItem[], lang: 'en' | 'he'): { title: string; body: string } {
+export function socialMessage(items: SocialItem[], lang: 'en' | 'he', text?: PushText): { title: string; body: string } {
   const he = lang === 'he';
   const from = (k: string) => items.filter((i) => i.kind === k).map((i) => i.data?.from ?? '');
   const count = (k: string) => items.filter((i) => i.kind === k).length;
+  if (text) return tableMessage(items, from, count, text);
   const parts: string[] = [];
   const duelNew = from('duel_new');
   if (duelNew.length) parts.push(he ? `הזמנה לדו־קרב מ־${whoText(duelNew, lang)}` : `${whoText(duelNew, lang)} challenged you to a duel`);
@@ -93,6 +100,29 @@ export function socialMessage(items: SocialItem[], lang: 'en' | 'he'): { title: 
   return { title: parts[0], body: parts.slice(1).join(' · ') || (he ? 'פתחו את האפליקציה כדי לראות' : 'Open the app to see') };
 }
 
+/** The same merged message in a translated language (the same order and the same rules as above). */
+function tableMessage(items: SocialItem[], from: (k: string) => string[], count: (k: string) => number, text: PushText): { title: string; body: string } {
+  const who = (names: string[]) => whoText(names, 'en', undefined, text);
+  const parts: string[] = [];
+  const add = (names: string[], key: string) => {
+    if (names.length) parts.push(text(key, { who: who(names) }));
+  };
+  add(from('duel_new'), 'so_duel');
+  const done = count('duel_done');
+  if (done) parts.push(done === 1 ? text('so_done1') : text('so_doneN', { n: done }));
+  add(from('together'), 'so_together');
+  add(items.filter((i) => i.kind === 'gift' && i.data?.gift === 'fermata').map((i) => i.data?.from ?? ''), 'so_fermata');
+  add(items.filter((i) => i.kind === 'gift' && i.data?.gift !== 'fermata').map((i) => i.data?.from ?? ''), 'so_ded');
+  add(from('dedication_done'), 'so_dedDone');
+  add(from('nudge'), 'so_nudge');
+  add(from('friend_req'), 'so_req');
+  add(from('quest'), 'so_quest');
+  const cheers = distinct(from('cheer'));
+  if (cheers.length) parts.push(cheers.length === 1 ? text('so_cheer1', { who: cheers[0] }) : text('so_cheerN', { n: cheers.length }));
+  if (!parts.length) return { title: 'The 7th Sense', body: text('so_news') };
+  return { title: parts[0], body: parts.slice(1).join(' · ') || text('so_open') };
+}
+
 /** Decide whether a player's pending social items go out now as one push. */
 export function planSocialPush(o: PlanInput): Plan {
   if (!o.items.length) return { send: false, reason: 'empty' };
@@ -104,6 +134,6 @@ export function planSocialPush(o: PlanInput): Plan {
   const oldest = Math.min(...actionable.map((i) => Date.parse(i.at)).filter((t) => Number.isFinite(t)));
   const wait = (o.collectMinutes ?? 30) * 60_000;
   if (Number.isFinite(oldest) && o.now.getTime() - oldest < wait) return { send: false, reason: 'collecting' };
-  const m = socialMessage(o.items, o.lang);
+  const m = socialMessage(o.items, o.lang, o.text);
   return { send: true, day, ids: o.items.map((i) => i.id), title: m.title, body: m.body };
 }
