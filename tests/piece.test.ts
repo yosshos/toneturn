@@ -55,6 +55,21 @@ describe('piece import (SPEC-PIECE §3)', () => {
     expect(performanceOrder([B(), B({ repeatStart: true }), B({ repeatEnd: true }), B()])).toEqual([0, 1, 2, 1, 2, 3]);
     expect(performanceOrder([B({ repeatStart: true }), B(), B({ ending: [1], repeatEnd: true }), B({ ending: [2] }), B()])).toEqual([0, 1, 2, 0, 1, 3, 4]);
   });
+  it('performance order: a repeat right after a 2nd ending starts there, not at the earlier repeat', () => {
+    const B = (o: Partial<{ repeatStart: boolean; repeatEnd: boolean; ending: number[] | null }> = {}) => ({ repeatStart: false, repeatEnd: false, ending: null, ...o });
+    // |: 0 1 |1. 2 :|2. 3 |: 4 5 :| 6
+    const withSign = [B({ repeatStart: true }), B(), B({ ending: [1], repeatEnd: true }), B({ ending: [2] }), B({ repeatStart: true }), B({ repeatEnd: true }), B()];
+    expect(performanceOrder(withSign)).toEqual([0, 1, 2, 0, 1, 3, 4, 5, 4, 5, 6]);
+    // the same with no forward sign after the 2nd ending: the repeat goes back to the bar after the ending
+    const noSign = withSign.map((b, i) => (i === 4 ? B() : b));
+    expect(performanceOrder(noSign)).toEqual([0, 1, 2, 0, 1, 3, 4, 5, 4, 5, 6]);
+    // two volta sections in a row (AABB form with 1st / 2nd endings in both halves)
+    const twoVoltas = [B(), B({ ending: [1], repeatEnd: true }), B({ ending: [2] }), B({ repeatStart: true }), B({ ending: [1], repeatEnd: true }), B({ ending: [2] })];
+    expect(performanceOrder(twoVoltas)).toEqual([0, 1, 0, 2, 3, 4, 3, 5]);
+    // a two-bar 2nd ending followed by a repeat
+    const longSecond = [B(), B({ ending: [1], repeatEnd: true }), B({ ending: [2] }), B({ ending: [2] }), B({ repeatStart: true }), B({ repeatEnd: true })];
+    expect(performanceOrder(longSecond)).toEqual([0, 1, 0, 2, 3, 4, 5, 4, 5]);
+  });
   it('reads a Standard MIDI File (two tracks → hands)', () => {
     const vlq = (n: number) => (n < 128 ? [n] : [0x80 | (n >> 7), n & 0x7f]);
     const track = (evs: number[]) => [0x4d, 0x54, 0x72, 0x6b, 0, 0, 0, evs.length, ...evs];

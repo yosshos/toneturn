@@ -302,14 +302,18 @@ export function performanceOrder(bars: Pick<RawBar, 'repeatStart' | 'repeatEnd' 
   let guard = 0;
   while (i < bars.length && guard++ < 20000) {
     const b = bars[i];
+    // The first bar after the last ending closes that repeat: back to pass 1, and a later backward repeat with no
+    // forward sign of its own returns here (not to the earlier repeat's start). Checked before the forward sign so a
+    // repeat that opens right after a 2nd ending is seen on pass 1.
+    if (!b.ending && inEnding) {
+      pass = 1;
+      inEnding = false;
+      start = i;
+    }
     if (b.repeatStart && pass === 1) start = i;
     if (b.ending && !b.ending.includes(pass)) {
       i++;
       continue;
-    }
-    if (!b.ending && pass === 2 && inEnding) {
-      pass = 1;
-      inEnding = false;
     }
     if (b.ending) inEnding = true;
     order.push(i);
