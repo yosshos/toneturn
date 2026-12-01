@@ -1,0 +1,219 @@
+// What every progress screen reads (docs/SPEC-PROGRESS-MODEL.md v12.18 §2.2–§2.3, §3.5, §3.6; the UI pass): one
+// course's area rows (`AreaLevel`) and its course level, built from today's stores through the engine (axisRank.ts Stage A
+// for instruments, earLevel.ts for Ear), with the TV pass-2 stores read through their interfaces (progressSources.ts).
+//
+// Fallbacks until the TV pass-2 writers land (each lights up on its own when the store is passed in):
+//   • `AxisStore` (`ax:<course>:store`): without it, no stored rank / shown high-water, no barHW, no placement and no
+//     `courseHW`: the shown level is today's derived Stage A rank (provisional, warm), the course level is the majority
+//     over those rows (display only, never stored), and every Placed marker is absent.
+//   • `EarTrialStore` / `EarRoundStore`: without them, Ear has no level source (the §3.6 interim): every Ear area shows
+//     the "no level" lines, no radar level, no moment; the Ear course level is omitted.
+//   • `LevelUpLog`: without it, no level-up moment and no "moved up" lines.
+// Content tiers: an exercise is a drill level (SM §4.4 `exerciseId`), its tier the highest `itemTier` of its items (the
+// coach's T tier; SM 2a's `contentTierOf` replaces it). Voice has no tier table yet (SM 2a): voice areas show started /
+// not started, never a level, until it lands.
+//
+// API: `courseAreas(course, src)`, `courseView(course, src)`, `instrumentExercises(course, axis)`.
+
+import { axesOf, axisOfFamily, LEVEL_HOME, type AxisDef } from './axes';
+import { axisRankStageA, instrumentAreaLevel, type AxisExercise } from './axisRank';
+import { courseLevel, isCounted, majorityLevel, topOf, type AreaLevel, type CourseHW, type CourseLevelView, type LevelUp } from './progressModel';
+import { earAreaLevel, EAR_AREAS, type EarArea, type EarTierEntry as EngineTierEntry, type EarState } from './earLevel';
+import { EAR_TIER } from '../content/earTier';
+import { stageAPasses, type AxisStore, type EarRoundStore, type EarTrialStore, type LevelUpLog } from './progressSources';
+import { DEFAULT_DRILL_SETTINGS, type Drill, type FamilyId, type ItemState } from './drills/types';
+import { familyById, itemTargetBpm, levelDrills, levelKeys } from './drills/plan';
+import { itemTier } from './drills/tiers';
+import type { CourseId } from './courses';
+
+/** Everything a progress screen can pass; every store is optional (the fallbacks above). */
+export interface ProgressSources {
+  items?: Record<string, ItemState>;
+  /** Voice: passed vocal level refs (progress.vocal.passed). */
+  vocalPassed?: readonly number[];
+  axis?: AxisStore | null;
+  earTrials?: EarTrialStore | null;
+  earRounds?: EarRoundStore | null;
+  levelUps?: LevelUpLog | null;
+  /** Improvisation's display gate (SM §2.6): true when no improvisation style and no scored take. */
+  improvGated?: boolean;
+  /** This device's id (Ear rounds are device-bound). */
+  deviceId?: string;
+  now?: number;
+}
+
+/** One row plus what the row screens need beyond `AreaLevel`. */
+export interface AreaRow extends AreaLevel {
+  def: AxisDef;
+  /** Exercises played on the axis (facts line). */
+  played: number;
+  /** Exercises passed at their target (sticky Stage A records, any tier). */
+  passed: number;
+  /** Ear: the §3.5 state (readiness and rounds); null on instruments. */
+  ear: { state: EarState; readyTier: number | null; working: number | null } | null;
+  /** True when this course's level source is not live yet (Ear §3.6 interim, voice before SM 2a). */
+  interim: boolean;
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Instrument exercises (one per drill level; memoised: catalogue content never changes at run time)
+
+interface ExerciseInfo {
+  ex: AxisExercise;
+  family: string;
+}
+const LEVEL_EX = new Map<string, ExerciseInfo[]>();
+
+/** A family's exercises: one per level, its tier the highest item tier of its items in the level's first key (a level's
+ *  tempo and note values are the same in every key), its key count from the level's key list. Never all 12 keys: that
+ *  generated ~2 000 drills per course on every Progress open. */
+function familyExercises(family: string): ExerciseInfo[] {
+  let out = LEVEL_EX.get(family);
+  if (out) return out;
+  out = [];
+  for (const lv of familyById(family as FamilyId)?.levels ?? []) {
+    const keys = levelKeys(lv, DEFAULT_DRILL_SETTINGS.keyOrder);
+    if (!keys.length) continue;
+    const drills = levelDrills({ ...lv, keys: [keys[0]] }, DEFAULT_DRILL_SETTINGS.keyOrder);
+    if (!drills.length) continue;
+    const ks = [...new Set(keys.map((k) => ((k % 12) + 12) % 12))];
+    out.push({ ex: { id: lv.id, available: true, tier: Math.max(...drills.map(itemTier)), keys: ks.length > 1 ? ks.length : 0, keySet: ks.length > 1 ? ks : undefined }, family });
+  }
+  LEVEL_EX.set(family, out);
+  return out;
+}
+
+/** A played item's level and drill: the family's levels generated in the item's key only (memoised per family and key). */
+const ITEM_HOME = new Map<string, { levelId: string; drill: Drill }>();
+const SCANNED = new Set<string>();
+function itemHome(st: ItemState): { levelId: string; drill: Drill } | null {
+  const hit = ITEM_HOME.get(st.itemId);
+  if (hit) return hit;
+  const key = (((st.key ?? 0) % 12) + 12) % 12;
+  const tag = `${st.family}|${key}`;
+  if (SCANNED.has(tag)) return null;
+  SCANNED.add(tag);
+  for (const lv of familyById(st.family as FamilyId)?.levels ?? []) {
+    const keys = levelKeys(lv, DEFAULT_DRILL_SETTINGS.keyOrder).map((k) => ((k % 12) + 12) % 12);
+    // a fixed-key level (a tune in its lead-sheet key) keeps its own key list; a keyed level is generated in this key
+    const one = keys.includes(key) ? [key] : Array.isArray(lv.keys) ? lv.keys.slice(0, 1) : [];
+    for (const d of one.length ? levelDrills({ ...lv, keys: one }, DEFAULT_DRILL_SETTINGS.keyOrder) : []) if (!ITEM_HOME.has(d.itemId)) ITEM_HOME.set(d.itemId, { levelId: lv.id, drill: d });
+  }
+  return ITEM_HOME.get(st.itemId) ?? null;
+}
+
+/** The exercises of an axis: its families' levels, with LEVEL_HOME moves in and out (SM §3.6). */
+export function instrumentExercises(course: CourseId, axis: AxisDef): AxisExercise[] {
+  const fams = new Set(axis.families);
+  for (const [lv, home] of Object.entries(LEVEL_HOME)) if (fams.has(home)) fams.add(lv.replace(/-\d+$/, ''));
+  const out: AxisExercise[] = [];
+  for (const f of fams) for (const e of familyExercises(f)) if (axisOfFamily(course, f, e.ex.id) === axis.id) out.push(e.ex);
+  return out;
+}
+
+function instrumentRows(course: CourseId, src: ProgressSources): AreaRow[] {
+  const items = src.items ?? {};
+  const top = topOf(course);
+  const playedItems = Object.values(items).filter((st) => st && st.takes > 0);
+  // played items by axis (their level's LEVEL_HOME move included)
+  const byAxis = new Map<string, { st: ItemState; levelId: string; drill: Drill }[]>();
+  for (const st of playedItems) {
+    const home = itemHome(st);
+    const ax = home ? axisOfFamily(course, String(st.family), home.levelId) : axisOfFamily(course, String(st.family));
+    if (!ax) continue;
+    if (!byAxis.has(ax)) byAxis.set(ax, []);
+    if (home) byAxis.get(ax)!.push({ st, ...home });
+  }
+  return axesOf(course).map((axis): AreaRow => {
+    const mine = byAxis.get(axis.id);
+    const started = !!mine;
+    const homes = new Map((mine ?? []).map((m) => [m.st.itemId, m]));
+    const passes = stageAPasses(Object.fromEntries((mine ?? []).map((m) => [m.st.itemId, m.st])), (st) => {
+      const m = homes.get(st.itemId);
+      if (!m) return null;
+      const d = m.drill;
+      const k = d.tonic ? d.tonic.key : d.spec.key;
+      return { exerciseId: m.levelId, tier: itemTier(d), key: ((k % 12) + 12) % 12, startBpm: d.startBpm, targetBpm: itemTargetBpm(d) };
+    });
+    const stored = src.axis ?? null;
+    const storedPasses = stored?.passes(course, axis.id) ?? [];
+    // the axis's whole exercise list only when something can rank on it (the breadth rule needs |E(t)|); a started axis
+    // with no pass shows "started" and no bar (never "0 of N")
+    const exs = !axis.repertoire && (passes.length || storedPasses.length) ? instrumentExercises(course, axis) : [];
+    const placed = stored?.placedTier(course, axis.id) ?? null;
+    const core = axisRankStageA({ exercises: exs, passes: [...passes, ...storedPasses], rankHW: stored?.rankHW(course, axis.id) ?? null, placedTier: placed, courseTop: top, started, barHW: stored?.barHW(course, axis.id) ?? null });
+    const counted = !axis.repertoire && !(axis.id === 'improv' && axis.gated && src.improvGated);
+    const { row } = instrumentAreaLevel(course, axis.id, core, stored?.shownHW(course, axis.id) ?? null, top, null, counted);
+    const playedEx = new Set((mine ?? []).map((m) => m.levelId));
+    return { ...row, status: axis.repertoire ? 'not-measured' : row.status, def: axis, played: playedEx.size, passed: new Set(passes.map((p) => p.exerciseId)).size, ear: null, interim: false };
+  });
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Voice (no tier table yet: started / not started only)
+
+function voiceRows(src: ProgressSources): AreaRow[] {
+  const passed = new Set(src.vocalPassed ?? []);
+  const any = passed.size > 0;
+  return axesOf('voice').map((axis): AreaRow => ({
+    course: 'voice', area: axis.id, level: null, top: topOf('voice'), status: axis.repertoire ? 'not-measured' : any ? 'started' : 'not-started', placed: src.axis?.placedTier('voice', axis.id) ?? null, provisional: false, bar: null,
+    counted: !axis.repertoire && !(axis.gated && src.improvGated), basis: 'warm', lastUp: null, def: axis, played: 0, passed: 0, ear: null, interim: true,
+  }));
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Ear (§3; the §3.6 interim while the trial / round stores have no writer)
+
+/** content/earTier.ts's keyed table as the engine's list (`topic:level` → one entry). */
+export const EAR_TABLE: EngineTierEntry[] = Object.entries(EAR_TIER).map(([k, e]) => {
+  const i = k.lastIndexOf(':');
+  return { area: e.area, topic: k.slice(0, i), level: Number(k.slice(i + 1)), tier: e.t, inRound: e.inRound };
+});
+
+function earRows(src: ProgressSources): AreaRow[] {
+  const live = !!(src.earTrials && src.earRounds);
+  const now = src.now ?? Date.now();
+  return EAR_AREAS.map((area: EarArea): AreaRow => {
+    const def = axesOf('ear').find((a) => a.id === area)!;
+    const r = earAreaLevel({ table: EAR_TABLE, area, placed: src.axis?.placedTier('ear', area) ?? null, trials: src.earTrials?.trials(area) ?? [], rounds: src.earRounds?.rounds(area) ?? [], summaries: src.earRounds?.summaries() ?? [], shownHW: src.axis?.shownHW('ear', area) ?? null, me: src.deviceId ?? 'this', now });
+    const counted = r.row.counted && !(area === 'improv' && src.improvGated);
+    return { ...r.row, counted, def, played: 0, passed: 0, ear: { state: r.state, readyTier: r.readyTier, working: r.working }, interim: !live };
+  });
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// The course
+
+/** Every area of a course, in the axis table's order. */
+export function courseAreas(course: CourseId, src: ProgressSources): AreaRow[] {
+  if (course === 'ear') return earRows(src);
+  if (course === 'voice') return voiceRows(src);
+  return instrumentRows(course, src);
+}
+
+export interface CourseViewModel {
+  course: CourseId;
+  areas: AreaRow[];
+  level: CourseLevelView;
+  /** True while the shown course level is derived for display only (no stored `courseHW`): TV pass 2 stores it. */
+  derived: boolean;
+  /** The course has no level source yet (Ear §3.6, voice before SM 2a): no course level is shown. */
+  interim: boolean;
+  levelUps: LevelUp[];
+}
+
+/**
+ * The course card's model (§2.3). With a stored `courseHW` the shown level is it; without one (before TV pass 2) the
+ * shown level is the majority over today's rows, display only (never stored, never a level-up: §2.3's high-water rule
+ * is the writer's job).
+ */
+export function courseView(course: CourseId, src: ProgressSources): CourseViewModel {
+  const areas = courseAreas(course, src);
+  const practised = areas.some((a) => a.status !== 'not-started' && a.status !== 'not-measured') || Object.values(src.items ?? {}).some((st) => st && st.takes > 0);
+  const interim = areas.length > 0 && areas.every((a) => a.interim);
+  const stored: CourseHW | null = src.axis?.courseHW(course) ?? null;
+  const counted = areas.filter((a) => isCounted({ area: a.area, status: a.status, gated: a.area === 'improv' && src.improvGated }));
+  const hw: CourseHW | null = interim ? null : stored ?? (counted.length ? { l: majorityLevel(counted.map((a) => a.level), undefined, topOf(course)), nLast: counted.length } : null);
+  const level = courseLevel(areas, hw, { practised, gatedImprov: src.improvGated, top: topOf(course) });
+  return { course, areas, level, derived: !stored && !interim, interim, levelUps: src.levelUps?.levelUps(course) ?? [] };
+}

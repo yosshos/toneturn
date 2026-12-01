@@ -10,7 +10,6 @@ import { CourseContext } from './courseContext';
 import { CourseSheet } from './CourseSwitcher';
 import { COURSE_AREAS, coursePlacementSkills, courseGoal, courseOf, switchCourse, type CourseId } from '../engine/courses';
 import { AREAS as INTAKE_AREAS } from '../engine/intake';
-import { miniForSkill } from '../content/refresher';
 import { CHALLENGES } from '../engine/improvRules';
 import { InsightsScreen } from './Insights';
 import { Sidebar, type NavId } from './Sidebar';
@@ -105,7 +104,8 @@ import { LESSON_ORDER, runLevelFor, runsWorkshop, type LessonDef, type LessonId,
 import type { SessionState } from '../engine/session';
 import type { DomainId } from '../engine/rating';
 import { adaptPlacement, placementLesson, puzzleBand, reviewLesson, weekId, weeklyPuzzle } from '../engine/adaptive';
-import { EarChordCard, SkillMap } from './SkillMap';
+import { SkillMap } from './SkillMap';
+import { courseLevelsOf } from './courseProgress';
 import { NickPrompt } from './Profile';
 import { shortName } from '../engine/pathNames';
 import { PathExtras } from './Tools';
@@ -145,7 +145,7 @@ import { ContinueStrip, WaitingAsk } from './TodayExtras';
 import type { SetKind } from '../engine/tournament';
 import type { GameKind } from '../game/memoryGame';
 import { MenuSheet } from './Menu';
-import { DomainTiles, GAMES2, PlayScreen, TabBar, TAB_ROUTES, WhatsNewButton, type TabId } from './Arcade';
+import { GAMES2, PlayScreen, TabBar, TAB_ROUTES, WhatsNewButton, type TabId } from './Arcade';
 import { Tuner } from './Tuner';
 import { ChordFinder } from './ChordFinder';
 import { ChordBuilder } from './ChordBuilder';
@@ -4604,7 +4604,7 @@ export function App() {
         />
       )}
       {route === 'settings' && (
-        <SettingsScreen t={t} settings={s} ratings={ratingsOf(progress)} onChange={updateSettings} onBack={() => go('home')} onPlans={() => go('plans')} onAdmin={plan?.admin ? () => go('admin') : undefined} onIntake={() => go('intake')} onDepth={() => go('depth')} onMixer={openMixer} account={<AccountCard t={t} user={user} sync={sync} />} />
+        <SettingsScreen t={t} settings={s} ratings={ratingsOf(progress)} courseLevels={courseLevelsOf(s.courses ?? ['ear'], progress)} onChange={updateSettings} onBack={() => go('home')} onPlans={() => go('plans')} onAdmin={plan?.admin ? () => go('admin') : undefined} onIntake={() => go('intake')} onDepth={() => go('depth')} onMixer={openMixer} account={<AccountCard t={t} user={user} sync={sync} />} />
       )}
       {route === 'depth' && <DepthScreen lang={s.uiLang} onBack={() => go(ACTIVE_PARTNER ? 'home' : 'settings')} onOpen={openDepthLink} />}
       {route === 'diagnostics' && <Diagnostics t={t} settings={s} onBack={() => go('home')} />}
@@ -4652,16 +4652,13 @@ export function App() {
           }
           overview={
             <>
-              {/* owner 2026-11-21: an instrument course shows its own sections (the radar, Skills) — not the ear's chord,
-                  areas and a challenge from another course */}
-              {!COURSE_SECTIONS[s.activeCourse ?? 'ear'] && <EarChordCard t={t} ratings={ratingsOf(progress)} bestLeague={s.bestLeague} />}
+              {/* PM §6.1: the Ear chord card and the rating-domain tiles are gone; the level card and the areas lead */}
               {COURSE_SECTIONS[s.activeCourse ?? 'ear'] && <CourseLearnCard lang={s.uiLang} course={s.activeCourse ?? 'ear'} learned={s.learned} onOpen={() => go('learned')} />}
-              {!COURSE_SECTIONS[s.activeCourse ?? 'ear'] && <DomainTiles t={t} progress={progress} onPractice={practiceSkill} lang={s.uiLang} onTechnique={() => go('drills')} onLearn={{ has: (k) => !!miniForSkill(k), open: (k) => openRefresher(miniForSkill(k)!, () => undefined) }} />}
               {challengeInCourse(s.activeCourse ?? 'ear') && <ChallengeCard input={badgeInputOf(progress, new Date(), s.uiLang === 'he' ? [5, 6] : undefined, { firstWins: firstWinCourses(s.courseStart) })} lang={s.uiLang} />}
             </>
           }
           map={<SkillMap t={t} lang={s.uiLang} progress={progress} vocabUse={vocabInUse(progress.drillItems ?? {}, s.lickBook)} styleFocus={focusOf(s, (s.activeCourse ?? 'ear') as CourseId)} bestLeague={s.bestLeague} rotationStats={s.rotationStats} onBack={() => go('home')} onPractice={practiceSkill} onPlacement={openPlacement} />}
-          badges={<BadgesView lang={s.uiLang} input={badgeInputOf(progress, new Date(), s.uiLang === 'he' ? [5, 6] : undefined, { firstWins: firstWinCourses(s.courseStart) })} log={progress.badges} earnedOnly course={s.activeCourse ?? 'ear'} courses={s.courses ?? ['ear']} />}
+          badges={<BadgesView lang={s.uiLang} input={badgeInputOf(progress, new Date(), s.uiLang === 'he' ? [5, 6] : undefined, { firstWins: firstWinCourses(s.courseStart) })} log={progress.badges} earnedOnly course={s.activeCourse ?? 'ear'} courses={s.courses ?? ['ear']} courseLevels={courseLevelsOf(s.courses ?? ['ear'], progress)} />}
         />
       )}
       <SoundBlocked lang={s.uiLang} />

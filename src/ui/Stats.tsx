@@ -4,8 +4,7 @@
 // numbers in LTR islands.
 
 import { useCourse } from './courseContext';
-import { courseOf, type CourseId } from '../engine/courses';
-import { courseLevel, DYN } from '../engine/courseSocial';
+import type { CourseId } from '../engine/courses';
 import { ladderFamiliesFor, TECH_DONE_STARS, techStars } from '../engine/ladderFacts';
 import { familyById } from '../engine/drills/plan';
 import { DEFAULT_DRILL_SETTINGS, type FamilyId } from '../engine/drills/types';
@@ -54,7 +53,8 @@ import { Icon } from './icons';
 import { ProgressOverTime } from './ProgressOverTime';
 import { EAR_AREAS } from '../engine/snapshot';
 import { intlTag } from '../i18n/translate';
-import { AreaProgressCard, useWeekMinutes } from './AreaProgress';
+import { AreaProgressCard, CourseLevelCard, useWeekMinutes } from './AreaProgress';
+import { useCourseView } from './courseProgress';
 import { resultMinutesByDay } from '../engine/resultMinutes';
 import { isXpOnly } from '../engine/xpOnly';
 
@@ -358,50 +358,34 @@ export function TotalsTiles({ tot, lang }: { tot: FrameTotals; lang: Lang }) {
       <Tile label={SX.days[lang]} value={<N>{tot.days}</N>} />
       <Tile label={SX.xp[lang]} value={<N>{tot.xp}</N>} />
       {tot.items > 0 && <Tile label={SX.items[lang]} value={<N>{tot.items}</N>} />}
-      {tot.items > 0 && <Tile label={SX.accuracy[lang]} value={<N>{pct(tot.accuracy)}</N>} />}
-      {tot.items > 0 && tot.medianMs !== null && <Tile label={SX.speed[lang]} value={<N>{secs(tot.medianMs)}</N>} />}
     </div>
   );
 }
 
 /** Overview (2026-11-29 redesign, owner: "ugly and unprofessional"; "show progress per area"): the course level and the
  *  week's measured time on top, then progress by area (rank + the way to the next), then the week's minutes per day. */
-function OverviewV2({ lang, ratings, progress }: { lang: 'he' | 'en'; ratings: Parameters<typeof domainValue>[0]; progress: Progress }) {
+function OverviewV2({ lang, progress }: { lang: 'he' | 'en'; progress: Progress }) {
   const he = lang === 'he';
   // 0.64 (owner): Progress is the active course's — its level, its radar.
-  const { active: course, mine } = useCourse();
-  const cdef = courseOf(course);
-  const { r, i, next, into } = courseLevel(course, ratings, mine);
+  const { active: course } = useCourse();
+  const view = useCourseView(course, progress);
   const ledger = useLedger();
   const wk = useWeekMinutes(ledger, progress.history ?? [], dayOfIso, lang);
   const maxMs = Math.max(1, ...wk.days.map((d) => d.ms));
-  const instrument = !!COURSE_SECTIONS[course];
   return (
     <>
-      <section className="ov-card ov-dyn" aria-label={he ? 'הדרגה' : 'Your level'}>
-        <div className="ov-head">
-          <small>{he ? `הדרגה ב${cdef.short.he}` : `Your level in ${cdef.short.en}`}</small>
-          {wk.total >= 60_000 && (
+      <CourseLevelCard
+        view={view}
+        lang={lang}
+        week={
+          wk.total >= 60_000 ? (
             <small className="ov-time" data-week-ms={wk.total}>
               <Dur ms={wk.total} lang={lang} /> {he ? 'השבוע' : 'this week'}
             </small>
-          )}
-        </div>
-        <div className="ov-chips" dir="ltr">
-          {DYN.map((d, k) => (
-            <span key={d.name} className={`ov-chip ${k < i ? 'past' : k === i ? 'now' : ''}`}>
-              {d.name}
-            </span>
-          ))}
-        </div>
-        <p className="ov-next">{r === null ? (he ? 'הדרגה תיקבע אחרי כמה תרגילים' : 'Your level is set after a few exercises') : next ? (he ? `עוד ${next.from - r} נקודות ל־${next.name}` : `${next.from - r} points to ${next.name}`) : he ? 'בדרגה הגבוהה ביותר' : 'At the top level'}</p>
-        {r !== null && (
-          <span className="ov-bar" aria-hidden="true">
-            <i style={{ width: `${Math.round((next ? Math.min(0.97, into) : 1) * 100)}%` }} />
-          </span>
-        )}
-      </section>
-      {instrument && <AreaProgressCard course={course} items={progress.drillItems ?? {}} lang={lang} />}
+          ) : undefined
+        }
+      />
+      <AreaProgressCard view={view} lang={lang} />
       {/* the week's measured minutes per day (not XP: one bonus-heavy day drew one huge bar); an empty week is one line */}
       <section className={`ov-card ov-week ${wk.total >= 60_000 ? '' : 'empty'}`} aria-label={he ? 'השבוע' : 'This week'} data-week-days={wk.active}>
         <div className="ov-head">
@@ -498,34 +482,13 @@ const RADAR_FAMILIES: Partial<Record<CourseId, [family: string, he: string, en: 
 };
 
 export function OverviewView(props: ProgressTabsProps) {
-  const { t, lang, progress, leagueLevels, friendLevels } = props;
-  const ps = P(progress);
-  const events = progress.ratingEvents ?? [];
-  const ratings = foldFromMemo(ps.ratingBase, events);
-  const o = overallRating(ratings);
-  const pl = o ? percentile(o.r, leagueLevels ?? []) : null;
-  const pf = o ? percentile(o.r, friendLevels ?? []) : null;
-  const peak = ps.peaks?.overall;
-  // owner 2026-11-21: the overall (ear) rating belongs to the Ear course; an instrument course has its level on top.
-  const instrument = !!COURSE_SECTIONS[useCourse().active];
+  const { lang, progress } = props;
+  // PM §6.1: the course level, the areas, effort. The Ear rating card and the personal-records card are gone (§6.1,
+  // §6.20: the only records surface is the Badges tab's strip).
   return (
     <div className="ps-view">
-      <OverviewV2 lang={lang} ratings={ratings} progress={progress} />
-      {!instrument && <section className="set-card ps-overall">
-        <div className="ps-overall-head">
-          <div>
-            <small>{SX.overall[lang]}</small>
-            <div className="ps-big">
-              {o ? <N>{`${o.r}${o.provisional ? '?' : ''}`}</N> : <NotYet t={t} />} {o && <span className="ps-band">{t.bands[band(o.r)]}</span>}
-            </div>
-          </div>
-        </div>
-        {peak && <p className="field-hint">{fill(SX.bestEver[lang], { r: peak.r, d: fmtDay(localDay(new Date(peak.at)), lang) })}</p>}
-        {pl !== null && <p className="ps-pct">{fill(SX.better[lang], { p: pl, g: SX.league[lang] })}</p>}
-        {pf !== null && <p className="ps-pct">{fill(SX.better[lang], { p: pf, g: SX.friends[lang] })}</p>}
-      </section>}
+      <OverviewV2 lang={lang} progress={progress} />
       {props.overview}
-      <RecordsCard progress={progress} lang={lang} />
       {props.links && <nav className="pv-links" aria-label={lang === 'he' ? 'עוד' : 'More'}>{props.links}</nav>}
     </div>
   );
