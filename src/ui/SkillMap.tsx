@@ -151,7 +151,7 @@ export function SkillMap({
                   const done = f.levels.filter((l) => techStars(l, items, DEFAULT_DRILL_SETTINGS.keyOrder) >= TECH_DONE_STARS).length;
                   return (
                     <li key={id}>
-                      <span>{f.title[lang]}</span>
+                      <span data-label-kind="topic">{f.title[lang]}</span>
                       <small dir="ltr">
                         {done} / {f.levels.length}
                       </small>

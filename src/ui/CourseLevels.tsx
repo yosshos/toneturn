@@ -16,7 +16,7 @@ export function CourseLevelChip({ course, level, lang, active = false }: { cours
   return (
     <span className={`cl-item ${active ? 'on' : ''}`} data-course-level={course}>
       <Glyph kind={c.glyph} color={c.color} size={26} />
-      <span className="cl-name">{c.short[lang]}</span>
+      <span className="cl-name" data-label-kind="nav">{c.short[lang]}</span>
       {level !== null ? (
         <span className="cl-lv">
           <LevelMark n={level} size={22} />
