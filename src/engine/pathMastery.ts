@@ -202,7 +202,8 @@ export function masteryLine(view: PathView, ctx: MasteryCtx, unitName: (u: PathU
         .filter((x) => countsForMastery(x) && ((x.mstars ?? 0) < MASTER_STARS || x.fade))
         .slice(0, 3)
         .map((x) => `${titleOf(x.step)} (${missingFor(x, ctx).text.en.replace(/^Missing: /, '')})`);
-      return `unit ${unitName(r.unit)}: ${r.m.mastered}/${r.m.total} mastered${r.m.checkPassed ? '' : ', checkpoint not passed'}${miss.length ? `; left: ${miss.join('; ')}` : ''}`;
+      // PM §6.28: no "n/m mastered" count on stars — what is left to close the unit
+      return `unit ${unitName(r.unit)}: close to sealed${r.m.checkPassed ? '' : ', checkpoint not passed'}${miss.length ? `; left: ${miss.join('; ')}` : ''}`;
     });
   return parts.join(' | ').slice(0, 400);
 }

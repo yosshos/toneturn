@@ -3,6 +3,7 @@
 // caller gets a reason and the app simply works as before. In sim mode (?sim=1) answers are scripted.
 
 import { supabase } from './cloud';
+import { sanitizeAiContext } from '../engine/analysis/aiPayload';
 
 export type AiKind = 'card' | 'weekly' | 'explain' | 'hint';
 export type AiError = 'signin' | 'cap' | 'unavailable';
@@ -42,18 +43,21 @@ function scripted(kind: AiKind, r: AiRequest): AiResult {
   const wk = typeof r.context.weakKeys === 'string' && r.context.weakKeys ? r.context.weakKeys : '';
   const keysEn = wk ? ` Weak keys: ${wk}.` : ' This week: ii–V lines in E♭, A♭ and D♭ at ♩80, slow and clean first.';
   const keysHe = wk ? ` סולמות חלשים: ${wk}.` : ' השבוע: שורות II–V ב־E♭, A♭ ו־D♭ ב־♩80, קודם לאט ונקי.';
-  // SPEC-PATH-ROLE §8: the weekly summary names the unit closest to mastery (from the digest's line).
-  const nm = typeof r.context.nearMastery === 'string' && r.context.nearMastery ? r.context.nearMastery.split(' | ')[0] : '';
+  // SPEC-PATH-ROLE §8 / PM §6.28: the weekly summary names the unit closest to sealed (from the digest's line).
+  const nm = typeof r.context.closeToSealed === 'string' && r.context.closeToSealed ? r.context.closeToSealed.split(' | ')[0] : '';
   const t: Record<AiKind, string> = {
     card: he ? 'הזיהוי של מז׳ור ומינור יציב. בפעם הבאה: שורות II–V ב־E♭ וב־A♭ ב־♩80.' : 'Major and minor are steady now. Next time: ii–V lines in E♭ and A♭ at ♩80.',
-    weekly: he ? `השבוע הזמן שלכם התייצב. הבלבול בין סקסטה לספטימה עדיין חוזר — שווה לתרגל את שתיהן זו לצד זו.${keysHe}${nm ? ` קרוב לשליטה: ${nm}.` : ''}` : `Your time steadied this week. The sixth/seventh mix-up still recurs — practice the two side by side.${keysEn}${nm ? ` Close to mastery: ${nm}.` : ''}`,
+    weekly: he ? `השבוע הזמן שלכם התייצב. הבלבול בין סקסטה לספטימה עדיין חוזר — שווה לתרגל את שתיהן זו לצד זו.${keysHe}${nm ? ` קרוב לחתימה: ${nm}.` : ''}` : `Your time steadied this week. The sixth/seventh mix-up still recurs — practice the two side by side.${keysEn}${nm ? ` Close to sealed: ${nm}.` : ''}`,
     explain: he ? 'הסבר לדוגמה (מצב סימולציה).' : 'A sample explanation (simulation mode).',
     hint: he ? 'הקשיבו לכיוון: האם הצליל השני עולה או יורד?' : 'Listen to the direction: does the second note go up or down?',
   };
   return { text: r.followups?.length ? (he ? 'תשובת המשך לדוגמה.' : 'A sample follow-up answer.') : t[kind] };
 }
 
-export async function askAi(kind: AiKind, r: AiRequest): Promise<AiResult> {
+export async function askAi(kind: AiKind, r0: AiRequest): Promise<AiResult> {
+  // PM §6.28 (owner M10): the AI gets levels, statuses, error tags and minutes — never a rating, the Ear Index, a star
+  // "mastered" count or a tier (one gate for every request; the edge function strips the same keys again)
+  const r: AiRequest = { ...r0, context: sanitizeAiContext(r0.context) };
   const key = JSON.stringify([kind, r]);
   const hit = memo.get(key);
   if (hit) return hit;

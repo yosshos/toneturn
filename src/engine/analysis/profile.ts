@@ -287,16 +287,28 @@ export function keyLineOf(keys: InstrumentKeys[], titleOf?: (f: FamilyId) => Bi)
  * The digest for the AI coach. `extra.nearMastery` (SPEC-PATH-ROLE §8): the path units close to mastery and what each
  * is missing (pathMastery.masteryLine) — the weekly summary names them.
  */
-export function profileDigest(p: Profile, extra: { nearMastery?: string } = {}) {
+export function profileDigest(p: Profile, extra: { nearMastery?: string } = {}): AiProfileDigest {
   // G3: a likely cause travels as a hypothesis with its confidence, so the coach phrases it carefully ("probably").
   // MEASUREMENT-AUDIT (second round): every long-term pattern carries its confidence, so the coach words each one as a
   // hypothesis of that strength (a finger is always flagged `hypothesis`).
   const row = (r: ProfileRow) => ({ id: r.id, area: r.source, finding: r.text.en, weeks: r.weeks || undefined, practise: r.note?.en, ...(r.hypothesis ? { hypothesis: true } : {}), ...(typeof r.confidence === 'number' ? { confidence: Math.round(r.confidence * 100) / 100 } : {}) });
+  // PM §6.28: the Ear Index is an internal rating — its rows never reach the AI
+  const aiRow = (r: ProfileRow) => !/^e:/.test(r.id) || r.source !== 'ear' || !/index/i.test(r.text.en);
   return {
-    strengths: p.strengths.map(row),
-    patterns: p.patterns.map(row),
-    resolved: p.gone.map((g) => ({ id: g.id, area: g.source, finding: g.text.en, lastSeen: g.since })),
+    strengths: p.strengths.filter(aiRow).map(row),
+    patterns: p.patterns.filter(aiRow).map(row),
+    resolved: p.gone.filter((g) => !/index/i.test(g.text.en)).map((g) => ({ id: g.id, area: g.source, finding: g.text.en, lastSeen: g.since })),
     ...(p.keyLine ? { weakKeys: p.keyLine } : {}),
-    ...(extra.nearMastery ? { nearMastery: extra.nearMastery } : {}),
+    ...(extra.nearMastery ? { closeToSealed: extra.nearMastery } : {}),
   };
+}
+
+/** PM §6.28 (guard `ai-payload-fields`): the digest the AI gets — no rating, Ear Index, "mastered" or tier field. */
+export interface AiProfileDigest {
+  strengths: { id: string; area: string; finding: string; weeks?: number; practise?: string; hypothesis?: boolean; confidence?: number }[];
+  patterns: { id: string; area: string; finding: string; weeks?: number; practise?: string; hypothesis?: boolean; confidence?: number }[];
+  resolved: { id: string; area: string; finding: string; lastSeen: unknown }[];
+  weakKeys?: string;
+  /** Path units close to sealed and what each still needs (pathMastery.masteryLine). */
+  closeToSealed?: string;
 }
