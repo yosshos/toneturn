@@ -244,7 +244,7 @@ describe('"Share my stats" enforced on the server (S0 + interim friends reader)'
   });
   it('the friends reader serves the friend’s own share and nulls what it does not allow', () => {
     const f = latestBody('toneturn_friends')!;
-    expect(f.head).toMatch(/course_levels jsonb, share text\)/);
+    expect(f.head).toMatch(/relation text, share text, since timestamptz/); // S1's final shape (SPEC-SOCIAL §3.1)
     expect(f.body).toMatch(/public\.toneturn_share_level\(r\.uid\)/);
     expect(f.body).toMatch(/v\.lvl = 'activity'/);
     expect(f.body).not.toMatch(/display_name/);

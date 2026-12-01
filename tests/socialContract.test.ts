@@ -201,3 +201,111 @@ describe('social-no-emoji', () => {
     expect(bad).toEqual([]);
   });
 });
+
+// ---------------------------------------------------------------- server, static (the S1 / S3 migration text)
+const MIG = 'supabase/migrations';
+const migFiles = readdirSync(join(__dirname, '..', MIG)).filter((f) => f.endsWith('.sql')).sort();
+const S1 = '20270103000000_toneturn_social_v2.sql';
+const S3 = '20270105000000_toneturn_social_v2_narrow.sql';
+const s1 = src(`${MIG}/${S1}`).replace(/\r\n/g, '\n');
+const s3 = src(`${MIG}/${S3}`).replace(/\r\n/g, '\n');
+/** Every top-level function body a migration text defines (name → body). */
+const bodies = (sql: string) => {
+  const out = new Map<string, string>();
+  const re = /create (?:or replace )?function public\.(\w+)\s*\(([^$]*?)\$\$([\s\S]*?)\$\$/g;
+  for (let m = re.exec(sql); m; m = re.exec(sql)) out.set(m[1], m[3]);
+  return out;
+};
+const S1_BODIES = bodies(s1);
+
+describe('social-migration-versions-grow', () => {
+  it('every migration has a unique 14-digit version', () => {
+    const v = migFiles.map((f) => f.slice(0, 14));
+    expect(migFiles.every((f) => /^\d{14}_[a-z0-9_]+\.sql$/.test(f))).toBe(true);
+    expect(new Set(v).size).toBe(v.length);
+  });
+  it('the §6 SOCIAL versions are present, in order, after the live 20261230000000', () => {
+    const plan = ['20270101000000_toneturn_social_v2_helpers.sql', '20270102000000_toneturn_teacher_view_0.sql', S1, S3];
+    for (const f of plan) expect(migFiles).toContain(f);
+    const idx = plan.map((f) => migFiles.indexOf(f));
+    expect([...idx].sort((a, b) => a - b)).toEqual(idx);
+    expect(plan.every((f) => f.slice(0, 14) > '20261230000000')).toBe(true);
+  });
+});
+
+describe('S1 migration: final bodies and grants (§1)', () => {
+  const owned = ['toneturn_friends', 'toneturn_league', 'toneturn_activity_payload_ok', 'toneturn_post_activity', 'toneturn_friends_activity',
+    'toneturn_cheer', 'toneturn_practised_on', 'toneturn_day_state', 'toneturn_report_streak_cover', 'toneturn_duets_view', 'toneturn_nudge',
+    'toneturn_room_name', 'toneturn_room_create_v2', 'toneturn_room_join', 'toneturn_room_state', 'toneturn_room_answer', 'toneturn_bingo_claim',
+    'toneturn_class_board', 'toneturn_class_settings', 'toneturn_class_hide_me', 'toneturn_class_week', 'toneturn_quest_view',
+    'toneturn_name_for', 'toneturn_duels_mine', 'toneturn_duel_notify'];
+  it('defines every S1-owned function with an empty search_path', () => {
+    for (const fn of owned) {
+      expect(S1_BODIES.has(fn), fn).toBe(true);
+      expect(new RegExp(`function public\\.${fn}\\([^$]*?set search_path = ''`).test(s1), fn).toBe(true);
+    }
+  });
+  it('internal helpers are revoked from authenticated; client RPCs are granted to it', () => {
+    for (const fn of ['toneturn_practised_on', 'toneturn_day_state', 'toneturn_room_name', 'toneturn_class_week', 'toneturn_name_for', 'toneturn_activity_payload_ok'])
+      expect(new RegExp(`revoke execute on function public\\.${fn}\\([^)]*\\) from public, anon, authenticated;`).test(s1), fn).toBe(true);
+    for (const fn of ['toneturn_friends', 'toneturn_league', 'toneturn_post_activity', 'toneturn_friends_activity', 'toneturn_cheer', 'toneturn_report_streak_cover',
+      'toneturn_duets_view', 'toneturn_nudge', 'toneturn_room_create_v2', 'toneturn_room_join', 'toneturn_room_state', 'toneturn_room_answer',
+      'toneturn_bingo_claim', 'toneturn_class_board', 'toneturn_class_settings', 'toneturn_class_hide_me', 'toneturn_quest_view', 'toneturn_duels_mine'])
+      expect(new RegExp(`grant execute on function public\\.${fn}\\([^)]*\\) to authenticated;`).test(s1), fn).toBe(true);
+  });
+  it('social-no-display-name / no rating read in any S1 or S3 body (the duel push included)', () => {
+    for (const [fn, b] of [...S1_BODIES, ...bodies(s3)]) {
+      expect(b, fn).not.toMatch(/display_name/);
+      expect(b, fn).not.toMatch(/\bp\.rating|pr\.rating/);
+    }
+  });
+  it('social-league-names: new players start at tier 1; blocked, unknown age, young and anonymous → Player', () => {
+    const b = S1_BODIES.get('toneturn_league')!;
+    expect(b).toMatch(/t := 1;/);
+    expect(b).toMatch(/toneturn_blocked_either\(me, x\.user_id\)\s*or p\.birth_year is null\s*or public\.toneturn_is_young\(x\.user_id\)/);
+    expect(b).toMatch(/'onBoards'\) = 'anonymous' then 'Player'/);
+  });
+  it('social-since-badge: since is served only for friends; social-share-server-enforced: effort only under activity', () => {
+    const b = S1_BODIES.get('toneturn_friends')!;
+    expect(b).toMatch(/case when g\.relation = 'friend' then g\.since end/);
+    expect(b).toMatch(/v\.relation = 'friend' and v\.lvl = 'activity'\) as act/);
+    expect(b).toMatch(/case when g\.act then public\.toneturn_week_xp_own\(g\.uid\) end/);
+    expect(b).toContain('(P[0-9]{2}|S02|F[0-9]{2})');
+  });
+  it('social-duet-weekly-rest: the walk follows the one principle and kept_today needs both', () => {
+    const b = S1_BODIES.get('toneturn_duets_view')!;
+    expect(b).toMatch(/kept_today := tog_today or \(me_today and them_today\)/);
+    expect(b).toMatch(/if ms = 'broken' or ts = 'broken' then exit; end if;/);
+    expect(b).toMatch(/if ms = 'alive' and ts = 'alive' then n := n \+ 1; end if;/);
+    expect(b).toMatch(/toneturn_day_state\(other, v_day, their_tz, their_today/);
+  });
+  it('social-board-order: days, then clean, then minutes; members see ±2 with no position numbers', () => {
+    const b = S1_BODIES.get('toneturn_class_board')!;
+    expect(b).toMatch(/order by t\.days desc, t\.clean desc, t\.minutes desc/);
+    expect(b).toMatch(/- 2 and \(select x\.pos from o x where x\.user_id = me\) \+ 2/);
+    expect(b).not.toMatch(/'pos', /);
+    expect(b).toMatch(/board_self_hidden or public\.toneturn_is_young\(m\.user_id\)/);
+  });
+  it('social-room-names / social-bingo-room: p_nick ignored, rejoin keeps the name, Bingo never answers', () => {
+    expect(S1_BODIES.get('toneturn_room_create_v2')).not.toMatch(/toneturn_clean_nick/);
+    expect(S1_BODIES.get('toneturn_room_join')).not.toMatch(/toneturn_clean_nick|update public\.toneturn_room_players/);
+    expect(S1_BODIES.get('toneturn_room_answer')).toMatch(/if r\.kind like 'bingo-%' then return; end if;/);
+    expect(s1).toContain('drop function if exists public.toneturn_room_create(text, int, bigint, text[], text);');
+    expect(s1).toMatch(/'jazz',[\s\S]*'bingo-chords', 'bingo-intervals', 'bingo-progressions'/);
+  });
+  it('social-nudge-messages, social-feed-check: the CHECKs', () => {
+    expect(s1).toContain("toneturn_nudges_message_check check (message in ('practise', 'duet'))");
+    expect(s1).toContain("check (kind in ('level', 'standard', 'badge', 'streak', 'quest', 'phrase'))");
+    expect(S1_BODIES.get('toneturn_nudge')).toMatch(/not in \('practise', 'duet'\) then raise exception 'bad message'/);
+  });
+  it('the 3-argument week measure is dropped after its callers moved', () => {
+    expect(s1.lastIndexOf('drop function if exists public.toneturn_week_measure(uuid, date, text);')).toBeGreaterThan(s1.indexOf('function public.toneturn_quest_view()'));
+    for (const fn of ['toneturn_class_board', 'toneturn_quest_view']) expect(S1_BODIES.get(fn), fn).not.toMatch(/toneturn_week_measure\([\w.]+, [\w.]+, (?:'|[\w.]+metric)/);
+  });
+  it('S3 removes the retired fields only', () => {
+    const f = bodies(s3).get('toneturn_friends')!;
+    expect(s3.replace(/^--.*$/gm, '')).not.toMatch(/lessons_done|rating_provisional|last_active/);
+    expect(f).toMatch(/case when g\.act then public\.toneturn_week_xp_own/);
+    expect(bodies(s3).get('toneturn_room_state')).toMatch(/'claims'/);
+  });
+});

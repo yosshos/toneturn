@@ -49,6 +49,7 @@ export const USER_TABLES: { table: string; cols: string[]; noExport?: boolean; r
   { table: 'toneturn_leagues', cols: ['user_id'] },
   // rooms
   { table: 'toneturn_room_answers', cols: ['user_id'] },
+  { table: 'toneturn_bingo_claims', cols: ['user_id'] },
   { table: 'toneturn_room_players', cols: ['user_id'] },
   { table: 'toneturn_rooms', cols: ['host'] },
   // shared phrases (Encore)
@@ -74,6 +75,7 @@ export const USER_TABLES: { table: string; cols: string[]; noExport?: boolean; r
   { table: 'toneturn_game_bests', cols: ['user_id'] },
   { table: 'toneturn_game_tier_bests', cols: ['user_id'] },
   { table: 'toneturn_streak_days', cols: ['user_id'] },
+  { table: 'toneturn_streak_cover', cols: ['user_id'] },
   { table: 'toneturn_drill_items', cols: ['user_id'] },
   { table: 'toneturn_progress_snapshots', cols: ['user_id'] },
   { table: 'toneturn_take_notes', cols: ['user_id'] },
