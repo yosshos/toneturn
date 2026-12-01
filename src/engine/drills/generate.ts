@@ -74,6 +74,7 @@ export const SCALE_INTERVALS: Record<ScaleType, number[]> = {
   lydian: [0, 2, 4, 6, 7, 9, 11],
   locrian: [0, 1, 3, 5, 6, 8, 10],
   'six-dim-m': [0, 2, 3, 5, 7, 8, 9, 11],
+  'minor-pent': [0, 3, 5, 7, 10],
 };
 
 /** Intervals for a direction: melodic minor comes down natural. */
@@ -429,6 +430,7 @@ const SCALE_T: Record<ScaleType, T2> = {
   lydian: t('lydian', 'לידי'),
   locrian: t('locrian', 'לוקרי'),
   'six-dim-m': t('minor 6th-diminished', 'מינור שישית-מוקטן'),
+  'minor-pent': t('minor pentatonic', 'פנטטוני מינורי'),
 };
 const MOTION_T: Record<Motion, T2> = {
   parallel: t('parallel', 'תנועה מקבילה'),
@@ -5335,6 +5337,17 @@ function overVamp(d: Drill, chart: string[]): Drill {
 const TP_PENT_OPS: PentId[] = ['inside-maj', 'lydian', 'dorian', 'altered'];
 const TP_PAIR_OPS: PairId[] = ['dorian', 'lydian', 'altered', 'lydian-dom', 'mixolydian'];
 
+/** The 24 orders of 1-2-3-5 (digital patterns), from 1-2-3-5 to 5-3-2-1, grouped by their first note. */
+const DIGITAL_ORDERS: number[][] = (() => {
+  const out: number[][] = [];
+  const go = (pre: number[], rest: number[]): void => {
+    if (!rest.length) out.push(pre);
+    else rest.forEach((d, i) => go([...pre, d], [...rest.slice(0, i), ...rest.slice(i + 1)]));
+  };
+  go([], [1, 2, 3, 5]);
+  return out;
+})();
+
 function genTheoryPlay(s: DrillSpec): Drill {
   const key = mod(s.key, 12);
   const kn = keyName(key);
@@ -5474,6 +5487,47 @@ function genTheoryPlay(s: DrillSpec): Drill {
       const nm = pairName(p, key, (x) => keyName(x));
       const ttl = title([t(`Triad-pair line ${nm} over ${kn}${p.chord} (${p.colour.en})`, `קו זוג משולשים ${nm} מעל ${kn}${p.chord} (${p.colour.he})`)], sw);
       return overVamp(lineDrill(sw, line, ttl, {}, SIG[key], 80), vamp(key, p.chord, Math.ceil(line[line.length - 1].beat / 4 + 0.5)));
+    }
+    case 'tp-digital': {
+      // The 24 orders of 1-2-3-5 (Bergonzi, Inside Improvisation 1, Melodic Structures): the option picks the first note
+      // (1, 2, 3 or 5) and its six orders, in close position above the root — over the major chord, then the minor (♭3).
+      const first = [1, 2, 3, 5][Math.min(3, op)];
+      const orders = DIGITAL_ORDERS.filter((o) => o[0] === first);
+      const root = pitchIn(key, 60);
+      const at = (d: number, minor: boolean) => root + (d === 1 ? 0 : d === 2 ? 2 : d === 3 ? (minor ? 3 : 4) : 7);
+      const ms = [false, true].flatMap((mi) => orders.flatMap((o) => o.map((d) => ({ p: at(d, mi), ct: d !== 2 }))));
+      const line = ms.map((m, i) => ({ p: m.p, beat: i / 2, dur: 0.5, ct: m.ct })).concat([{ p: root, beat: ms.length / 2, dur: 4, ct: true }]);
+      const names = orders.map((o) => o.join('')).join(' ');
+      const ttl = title([t(`1-2-3-5 orders from ${first}: ${names} · ${kn} then ${kn}m`, `סדרי 1-2-3-5 מ־${first}: ${names} · ${kn} ואז ${kn}m`)], s);
+      const bars = Math.ceil(line[line.length - 1].beat / 4) + 1;
+      return { ...lineDrill(s, line, ttl, {}, SIG[key], 60), chart: Array.from({ length: bars }, (_, b) => (b * 4 < ms.length / 4 ? kn : `${kn}m`)) };
+    }
+    case 'tp-digcycle':
+    case 'tp-digcycle16': {
+      // 1-2-3-5 round the cycle of 4ths (Bergonzi; the Aebersold cycle drills): a dominant 7th on each of the 12 roots
+      // from the key, each cell starting from the root nearest the last note (option 1: up, then 5-3-2-1 down from the
+      // 5th, alternating); two beats a chord in 8ths, or one beat a chord in 16ths. The key's root held at the end.
+      const per = s.kind === 'tp-digcycle16' ? 1 : 2;
+      const step = per / 4;
+      const ms: { p: number; ct: boolean }[] = [];
+      let last = pitchIn(key, 60);
+      for (let i = 0; i < 12; i++) {
+        const r = mod(key + 5 * i, 12);
+        const down = op === 1 && i % 2 === 1;
+        const cell = down ? [7, 4, 2, 0] : [0, 2, 4, 7];
+        const start = down ? nearestIn([mod(r + 7, 12)], last, 62, 79) : nearestIn([r], last, 55, 72);
+        const base = down ? start - 7 : start;
+        for (const c of cell) ms.push({ p: base + c, ct: c !== 2 });
+        last = ms[ms.length - 1].p;
+      }
+      const end = nearestIn([key], last, 55, 72);
+      const line = ms.map((m, i) => ({ p: m.p, beat: i * step, dur: step, ct: m.ct })).concat([{ p: end, beat: 12 * per, dur: 4, ct: true }]);
+      const how = op === 1 ? t('up, then 5-3-2-1 down', 'עולה, ואז 5-3-2-1 יורד') : t('1-2-3-5 up', '1-2-3-5 עולה');
+      const pace = per === 2 ? t('two beats a chord', 'שתי פעמות לאקורד') : t('a chord a beat', 'אקורד בכל פעמה');
+      const ttl = title([t(`Round the cycle of 4ths from ${kn}7: ${how.en}, ${pace.en}`, `לאורך מעגל הקוורטות מ־${kn}7: ${how.he}, ${pace.he}`)], s);
+      const perBar = 4 / per;
+      const chart = Array.from({ length: Math.ceil((12 * per) / 4) }, (_, b) => Array.from({ length: perBar }, (_, j) => `${keyName(key + 5 * (b * perBar + j))}7`).join('  ')).concat([`${kn}7`]);
+      return { ...lineDrill(s, line, ttl, {}, SIG[key], 60), chart };
     }
     case 'tp-iivi': {
       // ii–V–I in lines: the dorian pentatonic over ii (a minor pentatonic a step up), the altered triad pair over V
@@ -6255,6 +6309,13 @@ export function catalog(): FamilyDef[] {
         L('scales', 36, 'Harmonic minor formula pattern, 4 octaves', 'תבנית פורמולה במינור הרמוני, 4 אוקטבות', [
           sc({ hands: 'RL', minor: true, scale: 'harmonic', motion: 'formula', octaves: 4, perBeat: 4 }),
         ], 'minor', [SN[3], SN[7]]),
+        // Zoom-out A J13 (ABRSM jazz and RSL scale lists): the minor pentatonic in the minor keys, each hand at one and two
+        // octaves, then hands together parallel and contrary — placed beside the major pentatonic (levelPlacement.ts).
+        L('scales', 37, 'Minor pentatonic: each hand, then hands together, parallel and contrary', 'פנטטוני מינורי: כל יד, ואז ידיים יחד, מקביל ונגדי', [
+          ...HS({ scale: 'minor-pent', minor: true, octaves: 1 }),
+          ...HS({ scale: 'minor-pent', minor: true, octaves: 2 }),
+          ...HT4({ scale: 'minor-pent', minor: true }),
+        ], 'minor', [SN[2], SN[3]]),
       ],
     },
     {
@@ -6831,6 +6892,11 @@ export function catalog(): FamilyDef[] {
         JT('k-theory', 5, 'Line clichés and a melody reharmonised', 'ליין קלישה ומנגינה בהרמוניה מחודשת', [0, 1, 2, 3].map((o) => tp('tp-cliche', { option: o, hands: 'RL' })), cyc4, [50, 90]),
         JT('k-theory', 6, 'Triad-pair lines over a vamp', 'קווי זוגות משולשים מעל וואמפ', [0, 1, 2, 3, 4].map((o) => tp('tp-pairline', { option: o, swing: true })), cyc4, [70, 140]),
         JT('k-theory', 7, 'Colours through ii–V–I: pentatonics and the altered pair', 'צבעים לאורך ii–V–I: פנטטוניים והזוג האלטרד', [tp('tp-iivi', { swing: true })], cyc4, [70, 140]),
+        // Zoom-out A J1–J2: digital patterns (Bergonzi, Inside Improvisation 1) — the 24 orders of 1-2-3-5, then 1-2-3-5
+        // round the cycle of 4ths, two beats and then one beat a chord. Placed by KEYS_LEVEL_DIFF before the levels above.
+        JT('k-theory', 8, 'Digital patterns: the 24 orders of 1-2-3-5', 'תבניות דיגיטליות: 24 הסדרים של 1-2-3-5', [0, 1, 2, 3].map((o) => tp('tp-digital', { option: o })), cyc4, [60, 132]),
+        JT('k-theory', 9, '1-2-3-5 round the cycle of 4ths, two beats a chord', '1-2-3-5 לאורך מעגל הקוורטות, שתי פעמות לאקורד', [0, 1].map((o) => tp('tp-digcycle', { option: o })), cyc4, [60, 132]),
+        JT('k-theory', 10, '1-2-3-5 round the cycle of 4ths, a chord a beat', '1-2-3-5 לאורך מעגל הקוורטות, אקורד בכל פעמה', [0, 1].map((o) => tp('tp-digcycle16', { option: o })), cyc4, [50, 96]),
       ],
     },
     {

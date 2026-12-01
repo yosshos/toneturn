@@ -45,6 +45,8 @@ export const KEYS_PLACEMENT: Record<string, number> = {
   'scales-28': G(2), // 880
   // RSL keys G3: C blues.
   'scales-29': G(3) - 10, // 960
+  // Zoom-out A J13: the minor pentatonic in minor keys, after the major pentatonic and before the blues scale.
+  'scales-37': G(2) + 20, // 900
   // RSL keys G1–G2: A Dorian — each hand, then hands together (a grade later). The other modes keep the owner's
   // AUDIT-SCALES order after the jazz scales; Mixolydian moves to G6 with Dorian's hands-together level ahead of it.
   'scales-19': 1000,

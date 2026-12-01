@@ -30,7 +30,7 @@ describe('EAR_TIER entries (Ear-MAP-1/2)', () => {
   it('a two-choice exercise is never round-eligible; the new quick levels are', () => {
     expect(roundEligible('basics-beat:1')).toBe(false);
     expect(roundEligible('call-response:1')).toBe(false);
-    for (const k of ['odd-chord:1', 'odd-chord:2', 'odd-chord:3', 'sight-read:7', 'sight-read:8', 'sight-read:9', 'sight-read:10', 'sight-read:11', 'three-voice:5', 'three-voice:6', 'call-answer:1', 'call-answer:2', 'call-answer:3', 'call-answer:4', 'call-answer:5', 'call-answer:6', 'harmonic-rhythm:1', 'harmonic-rhythm:2', 'harmonic-rhythm:3'])
+    for (const k of ['odd-chord:1', 'odd-chord:2', 'odd-chord:3', 'sight-read:7', 'sight-read:8', 'sight-read:9', 'sight-read:10', 'sight-read:11', 'three-voice:5', 'three-voice:6', 'call-answer:1', 'call-answer:2', 'call-answer:3', 'call-answer:4', 'call-answer:5', 'call-answer:6', 'harmonic-rhythm:1', 'harmonic-rhythm:2', 'harmonic-rhythm:3', 'harmonic-sequence:1', 'harmonic-sequence:2', 'harmonic-sequence:3'])
       expect(roundEligible(k), k).toBe(true);
   });
   it('quick answers: a choice of ≥ 3, one note placed, ≤ 2 bars tapped', () => {

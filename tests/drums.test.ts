@@ -15,7 +15,7 @@ const FAMS = drumFamilies();
 // AUDIT-6 Stage B: the first steps lead (d-first, 8 levels).
 const V1: Record<string, number> = { 'd-first': 8, 'd-strokes': 8, 'd-rolls': 10, 'd-diddles': 10, 'd-time': 9, 'd-rock': 9, 'd-fills': 9 /* AUDIT-7 #12: + develop the groove */, 'd-read': 11, 'd-funk': 9 /* + SPEC-JAZZ-NEIGHBOURS §5 the second line */, 'd-shuffle': 8, 'd-indep': 8, 'd-mideast': 9, 'd-feet': 8, 'd-ear': 8, 'd-jazz': 12, 'd-latin': 7 /* 8–10 hidden until a teacher checks them (verifiedContent.ts) */, 'd-song': 8, 'd-prog': 11, 'd-count': 5, 'd-notation': 5, 'd-form': 5,
   // STAGE C (AUDIT-6 DA-10): the advanced families past 1400.
-  'd-pas': 12, 'd-stick': 6, 'd-synco': 6, 'd-chapin': 6, 'd-linear': 5, 'd-brush': 4, 'd-oddtempo': 5, 'd-trade': 5 };
+  'd-pas': 15, 'd-stick': 6, 'd-synco': 6, 'd-chapin': 6, 'd-linear': 5, 'd-brush': 4, 'd-oddtempo': 5, 'd-trade': 5 };
 const HE = /[֐-׿]/;
 const allDrills = (): { lv: DrumLevelDef; d: Drill }[] => FAMS.flatMap((f) => f.levels.filter((lv) => lv.level < (MORE_FROM[f.id] ?? 99)).flatMap((lv) => levelDrills(lv, 'fifths-up').map((d) => ({ lv, d }))));
 
@@ -281,5 +281,32 @@ describe('drum placement probe (§5)', () => {
     expect(strong).toMatchObject({ 'd-time': 6, 'd-rolls': 5, 'd-diddles': 3, 'd-strokes': 5, 'd-rock': 3, 'd-fills': 4, 'd-read': 5 });
     const mid = placeDrums({ pulse: { verdict: 'clean', sd: 20 }, hands: { verdict: 'clean', best: 95 }, groove: { verdict: 'almost' }, read: { verdict: 'clean' } }, fams);
     expect(mid).toMatchObject({ 'd-time': 4, 'd-rolls': 2, 'd-rock': 2, 'd-read': 3, 'd-strokes': 2 });
+  });
+});
+
+describe('the last PAS rudiments (#30, #36, #37; zoom-out A gap 9)', () => {
+  const gen = (kind: string, option: number) => generate({ family: 'd-pas', kind, option, key: 0, hands: 'RL', instrument: 'drums' });
+  const st = (d: Drill, n: number) => d.notes.slice(0, n).map((x) => (x.grace === 1 ? 'f' : x.grace === 2 ? 'd' : '') + x.hand).join(' ');
+  it('flam drag: lR LL R rL RR L in 6/8 (eighths), the middle note doubled', () => {
+    const d = gen('13:flamdrag', 0);
+    expect(d.meter).toBe(6);
+    expect(st(d, 8)).toBe('fR L L R fL R R L');
+    expect(d.notes.slice(0, 4).map((x) => x.beat)).toEqual([0, 1, 1.5, 2]);
+    expect(d.notes.length).toBe(64);
+  });
+  it('drag paradiddle #1: R llR L R R in 6/8, then mirrored', () => {
+    const d = gen('14:dragpara1', 0);
+    expect(st(d, 10)).toBe('R dR L R R L dL R L L');
+    expect(d.notes.slice(0, 5).map((x) => x.beat)).toEqual([0, 1, 1.5, 2, 2.5]);
+  });
+  it('drag paradiddle #2: R llR llR L R R in 2/4 units, then mirrored; lead left and frame-first variants', () => {
+    const d = gen('15:dragpara2', 0);
+    expect(d.meter).toBe(4);
+    expect(st(d, 12)).toBe('R dR dR L R R L dL dL R L L');
+    expect(d.notes.slice(0, 6).map((x) => x.beat)).toEqual([0, 0.5, 1, 1.25, 1.5, 1.75]);
+    expect(st(gen('15:dragpara2', 1), 6)).toBe('L dL dL R L L');
+    const frame = gen('15:dragpara2', 2);
+    expect(frame.notes.slice(0, 24).some((x) => x.grace)).toBe(false);
+    expect(frame.notes.slice(24).filter((x) => x.grace === 2).length).toBe(8);
   });
 });

@@ -53,6 +53,8 @@ const EAR: Record<string, string[]> = {
   'topic:sight-read:11': ['topic:note-reading:5'],
   'topic:odd-chord:1': ['lesson:major-minor'],
   'topic:harmonic-rhythm:1': ['lesson:cadences'],
+  // Zoom-out A E2: sequences after harmonic rhythm and the cadence types (root motion heard against a cadence first).
+  'topic:harmonic-sequence:1': ['topic:harmonic-rhythm:1', 'topic:cadence-types:1'],
   'topic:three-voice:5': ['topic:two-voice:3'],
   'topic:call-answer:1': ['topic:call-response:1'],
   'topic:figure-out:1': ['lesson:degrees-135'],

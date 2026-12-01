@@ -22,6 +22,9 @@ export const DRUM_TOP_PLACEMENT: Record<string, number> = {
   'd-pas-10': G(8) + 260, // Double ratamacue
   'd-pas-11': G(8) + 290, // Triple ratamacue
   'd-pas-12': G(8) + 320, // Lesson 25, single dragadiddle, double drag tap
+  'd-pas-13': G(8) + 245, // Flam drag (PAS #30): after the flam paradiddle-diddle
+  'd-pas-14': G(8) + 330, // Drag paradiddle #1 (PAS #36): after the single dragadiddle
+  'd-pas-15': G(8) + 345, // Drag paradiddle #2 (PAS #37)
   'd-stick-1': G(8) + 20, // Every 4-note sticking in 8ths
   'd-stick-2': G(8) + 80, // Every 4-note sticking in 16ths
   'd-stick-3': G(8) + 140, // 8-note stickings in 16ths

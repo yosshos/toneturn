@@ -235,7 +235,9 @@ export type Variant = 'even' | 'dotted' | 'rev-dotted' | 'groups3' | 'groups4' |
 export type Motion = 'parallel' | 'contrary' | 'third' | 'sixth' | 'tenth' | 'formula';
 export type ScaleType = 'major' | 'harmonic' | 'melodic' | 'natural' | 'chromatic' | 'mixolydian' | 'bebop-dom' | 'six-dim' | 'blues' | 'pentatonic'
   // AUDIT-SCALES: the other modes and the minor 6th-diminished scale (Cm6 + B°7) as scale items.
-  | 'dorian' | 'phrygian' | 'lydian' | 'locrian' | 'six-dim-m';
+  | 'dorian' | 'phrygian' | 'lydian' | 'locrian' | 'six-dim-m'
+  // Zoom-out A J13: the minor pentatonic as its own scale (in minor keys), not only the major form from another root.
+  | 'minor-pent';
 /** 'fingering' (owner 2026-11-21): by fingering family — the white-key group, then the black-key thumbs, then F and the flats. */
 export type KeyOrder = 'chromatic-up' | 'chromatic-down' | 'fifths-up' | 'fifths-down' | 'difficulty' | 'fingering';
 

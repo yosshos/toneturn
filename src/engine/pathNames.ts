@@ -176,6 +176,7 @@ const SHORT: Record<string, L2> = {
   'odd-chord': { en: 'Odd chord out', he: 'האקורד השונה' },
   'call-answer': { en: 'Choose the answer', he: 'לבחור תשובה' },
   'harmonic-rhythm': { en: 'Harmonic rhythm', he: 'קצב הרמוני' },
+  'harmonic-sequence': { en: 'Sequences', he: 'סקוונצות' },
   'one-hearing': { en: 'One hearing', he: 'השמעה אחת' },
   features: { en: 'Describe it', he: 'תארו את הקטע' },
   // HARMONY-REHARM

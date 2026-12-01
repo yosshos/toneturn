@@ -836,6 +836,7 @@ export const COMP_TITLE: Record<string, T2> = {
   'cp-accent': t('Accent comping', 'ליווי על ההדגשות'),
   'cp-twobar': t('Two-bar patterns', 'תבניות של שתי תיבות'),
   'cp-free': t('Free comping by rule', 'ליווי חופשי לפי כללים'),
+  'cp-waltz': t('Jazz waltz comping', 'ליווי ואלס ג׳אז'),
 };
 const COMP_ID: Record<string, CompRhythmId> = { 'cp-beat3': 'beat3', 'cp-basie': 'basie', 'cp-pushoff': 'pushoff', 'cp-twobar': 'twobar' };
 
@@ -850,7 +851,27 @@ function compVoicings(cs: TChord[]): Map<TChord, number[]> {
   }
   return m;
 }
+/**
+ * Zoom-out A J6: jazz-waltz comping in 3/4 — ii–V–I–VI, two bars a chord, twice (16 bars), the rootless voicings led
+ * as in the 4/4 patterns. Option 0: on 2 and 3 (the bass takes 1); option 1: two dotted quarters a bar, on 1 and the
+ * "and" of 2 (the 6/8 feel across the 3/4). No band or click on 2 and 4, so the item starts in free time (rubato.ts).
+ */
+function genWaltzComp(s: DrillSpec): Drill {
+  const key = mod12(s.key);
+  const op = s.option ?? 0;
+  const cs0 = tchords(LOOP.map((c) => ({ ...c, beats: 6 })), key);
+  const cs = [...cs0, ...cs0.map((c) => ({ ...c, beat: c.beat + 24 }))];
+  const bars = 16;
+  const V = compVoicings(cs);
+  const n = new Notes();
+  const hits = op === 1 ? [[0, 1.5], [1.5, 1.5]] : [[1, 1], [2, 1]];
+  for (let bar = 0; bar < bars; bar++) for (const [h, d] of hits) n.add(bar * 3 + h, d, 'L', V.get(chordAt(cs, bar * 3 + h))!);
+  const chart = Array.from({ length: bars }, (_, b) => symOf(chordAt(cs, b * 3), key));
+  const more = op === 1 ? t('two dotted quarters (6/8 feel)', 'שני רבעים מנוקדים (תחושת 6/8)') : t('on 2 and 3', 'על 2 ועל 3');
+  return mk(s, n, { title: ttl(COMP_TITLE['cp-waltz'], key, more), bpm: 120, beats: bars * 3, chart, extra: { meter: 3 }, spec: { swing: true } });
+}
 function genComp(s: DrillSpec): Drill {
+  if (s.kind === 'cp-waltz') return genWaltzComp(s);
   const key = mod12(s.key);
   const op = s.option ?? 0;
   const blues = s.kind === 'cp-leadin' ? op === 2 : op === 1;
@@ -1067,6 +1088,9 @@ export const COMP_ROWS: Row[] = [
   { kind: 'cp-accent', ops: [0, 1], rating: 1450, tempo: [80, 150] },
   { kind: 'cp-twobar', ops: [0, 1], rating: 1500, tempo: [90, 160] },
   { kind: 'cp-free', ops: [0, 1], rating: 1650, tempo: [90, 160] },
+  // Zoom-out A J6 (RESEARCH-EXERCISE-GAPS-PIANO): the jazz waltz in 3/4 — a new id (k-comp-8, ids never move), placed
+  // by its rating after the two-bar patterns and before free comping (k-comp is out of number order on the path).
+  { kind: 'cp-waltz', ops: [0, 1], rating: 1520, tempo: [100, 180] },
 ];
 export const IMPRO_ROWS: Row[] = [
   { kind: 'im-drone', ops: [0], rating: 780, tempo: [72, 120] },

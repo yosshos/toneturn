@@ -100,6 +100,7 @@ export const TOPIC_MARK: Record<string, string> = {
   'call-answer': 'Q→A',
   'odd-chord': '≠',
   'harmonic-rhythm': 'I·IV·V',
+  'harmonic-sequence': '−5+4',
   nashville: '1·4·5',
   transpose: 'key',
   'transpose-adv': 'alto',

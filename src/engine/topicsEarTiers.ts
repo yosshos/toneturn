@@ -13,6 +13,8 @@
 //                      echoes the call's rhythm and shape, then keeps its rhythm and lands home
 //   harmonic-rhythm    (new) Harmony L4–L6 (the audit's Ear list, E3): how often the chords change, in block chords and
 //                      in a texture, then whether the changes speed up toward the cadence
+//   harmonic-sequence  (new) Harmony L6–L8 (the audit's Ear list, E2): root motion by 5ths and 3rds; a two-chord model
+//                      moved down or up a step, or repeated in place; the four diatonic sequence types named
 //
 // Nothing here is a fixed tune: every line, progression and answer is drawn from rules (scale degrees, chord tones,
 // the tonic–predominant–dominant phrase, root motion) in a key and register from the seed. Pure and deterministic
@@ -597,3 +599,117 @@ TOPIC_GEN['harmonic-rhythm'] = {
   },
 };
 TOPIC_TAGS['harmonic-rhythm'] = tg(['cadences', 'progression', 1]);
+
+// ======================================================================= harmonic-sequence: patterns that repeat a step away
+//
+// The four diatonic sequences of common-practice harmony (Aldwell & Schachter, Laitz, Open Music Theory "Diatonic
+// sequences"), named by their root motion: descending fifths (−5/+4: I IV vii° iii vi ii), ascending fifths (+5/−4:
+// I V ii vi iii vii°), descending thirds (−4/+2: I V vi iii IV I) and ascending 5–6 (−3/+4: I vi ii vii° iii I). Every
+// chord is a diatonic root-position triad of a major key from the seed; the bass plays the roots, the upper voices
+// move to the nearest chord tones. Level 1 hears the root motion chord to chord (down 5ths, up 5ths, down 3rds);
+// level 2 hears a two-chord model moved down a step, up a step, or repeated in place (no sequence); level 3 names the
+// sequence type. Rule-generated: only the pattern of root steps is fixed, never a tune.
+
+/** Realised bass steps in scale degrees, cycled: −4 = down a 5th, +3 = up a 4th, −2 = down a 3rd, and so on. */
+const SEQ_STEPS: Record<string, number[]> = {
+  desc5: [-4, 3],
+  asc5: [4, -3],
+  down3: [-2],
+  desc3: [-3, 1],
+  asc56: [-2, 3],
+};
+/** Root degrees (with register) of `n` chords from I. */
+function seqRoots(steps: number[], n: number): number[] {
+  const out = [0];
+  for (let i = 1; i < n; i++) out.push(out[i - 1] + steps[(i - 1) % steps.length]);
+  return out;
+}
+const SEQ_BPM = 96;
+/** Root-position block chords, `beats` each (an optional gap after every pair: the model heard as a unit). */
+function seqStim(T: number, rootsDeg: number[], beats: number, pairGap = 0): Stimulus[] {
+  const voiced = voiceLead(T, rootsDeg);
+  const raw = rootsDeg.map((r) => idx(T - 12, r));
+  const mean = raw.reduce((a, m) => a + m, 0) / raw.length;
+  const shift = 12 * Math.round((45 - mean) / 12);
+  const b = 60 / SEQ_BPM;
+  const ev: NoteEvent[] = [];
+  let at = 0;
+  rootsDeg.forEach((_, i) => {
+    const strong = pairGap ? i % 2 === 0 : i === 0;
+    const [, ...up] = voiced[i];
+    for (const m of [raw[i] + shift, ...up]) ev.push({ midi: m, start: at, duration: beats * b * 0.9, velocity: strong ? 0.6 : 0.48 });
+    at += beats * b + (pairGap && i % 2 === 1 ? pairGap : 0);
+  });
+  return [eventsStim(ev, at + 0.3)];
+}
+const SEQ_L1: Record<string, ReturnType<typeof nm>> = {
+  desc5: nm('Down a 5th each time', 'בכל פעם קווינטה למטה', 'down a fifth', 'falling fifths', 'circle of fifths'),
+  asc5: nm('Up a 5th each time', 'בכל פעם קווינטה למעלה', 'up a fifth', 'rising fifths'),
+  down3: nm('Down a 3rd each time', 'בכל פעם טרצה למטה', 'down a third', 'falling thirds'),
+};
+const SEQ_L2: Record<string, ReturnType<typeof nm>> = {
+  down: nm('The pair moves down a step', 'הזוג יורד בצעד', 'down a step', 'lower'),
+  up: nm('The pair moves up a step', 'הזוג עולה בצעד', 'up a step', 'higher'),
+  same: nm('The pair repeats in place (no sequence)', 'הזוג חוזר במקום (לא סקוונצה)', 'repeats', 'the same', 'in place'),
+};
+const SEQ_L3: Record<string, ReturnType<typeof nm>> = {
+  desc5: nm('Descending fifths (down a 5th, up a 4th)', 'קווינטות יורדות (קווינטה למטה, קוורטה למעלה)', 'descending fifths'),
+  asc5: nm('Ascending fifths (up a 5th, down a 4th)', 'קווינטות עולות (קווינטה למעלה, קוורטה למטה)', 'ascending fifths'),
+  desc3: nm('Descending thirds (down a 4th, up a step)', 'טרצות יורדות (קוורטה למטה, צעד למעלה)', 'descending thirds'),
+  asc56: nm('Ascending 5–6 (down a 3rd, up a 4th)', 'עולה 5–6 (טרצה למטה, קוורטה למעלה)', 'ascending five six'),
+};
+const SEQ_LEVELS: (Bi & { difficulty: number })[] = [
+  { en: 'Root motion: down 5ths, up 5ths or down 3rds', he: 'תנועת השורשים: קווינטות למטה, קווינטות למעלה או טרצות למטה', difficulty: 1430 },
+  { en: 'By step: the pair moves down, up, or stays', he: 'בצעדים: הזוג יורד, עולה או נשאר', difficulty: 1500 },
+  { en: 'Name the sequence', he: 'לזהות את הסקוונצה', difficulty: 1600 },
+];
+
+TOPIC_GEN['harmonic-sequence'] = {
+  title: { en: 'Harmonic sequences', he: 'סקוונצות הרמוניות' },
+  skill: 'cadences',
+  levels: SEQ_LEVELS.map(({ en, he }) => ({ en, he })),
+  gen(seed, level, id) {
+    const k = Math.min(SEQ_LEVELS.length, Math.max(1, level));
+    const rnd = rng(seed);
+    const pc = Math.floor(rnd() * 12);
+    const T = 60 + pc - (pc > 6 ? 12 : 0);
+    const base = { id, topic: 'harmonic-sequence', level, seed, skill: 'cadences' as const, difficulty: SEQ_LEVELS[k - 1].difficulty };
+    if (k === 1) {
+      const play = (p: string): Stimulus[] => seqStim(T, seqRoots(SEQ_STEPS[p], 6), 2);
+      const keys = Object.keys(SEQ_L1);
+      const ans = pickR(rnd, keys);
+      return choiceQ({
+        ...base,
+        ask: { en: 'Six chords, roots in the bass. How does each root move to the next?', he: 'שישה אקורדים, השורשים בבס. איך כל שורש זז אל הבא?' },
+        names: SEQ_L1, answer: ans, choices: keys, stimulus: play(ans),
+        choiceStim: Object.fromEntries(keys.map((kk) => [kk, play(kk)])),
+      });
+    }
+    if (k === 2) {
+      // A two-chord model, three times: moved down a step (descending fifths), up a step (ascending 5–6 or ascending
+      // fifths), or repeated where it is (a repetition is not a sequence).
+      const upSteps = rnd() < 0.5 ? SEQ_STEPS.asc56 : SEQ_STEPS.asc5;
+      const x = pickR(rnd, [3, -3, -2]);
+      const STEPS: Record<string, number[]> = { down: SEQ_STEPS.desc5, up: upSteps, same: [x, -x] };
+      const play = (p: string): Stimulus[] => seqStim(T, seqRoots(STEPS[p], 6), 1.5, 0.35);
+      const keys = Object.keys(SEQ_L2);
+      const ans = pickR(rnd, keys);
+      return choiceQ({
+        ...base,
+        ask: { en: 'A pair of chords, played three times. Where does each repeat go?', he: 'זוג אקורדים, שלוש פעמים. לאן כל חזרה הולכת?' },
+        names: SEQ_L2, answer: ans, choices: keys, stimulus: play(ans),
+        choiceStim: Object.fromEntries(keys.map((kk) => [kk, play(kk)])),
+      });
+    }
+    const play = (p: string): Stimulus[] => seqStim(T, seqRoots(SEQ_STEPS[p], 6), 1.5, 0.2);
+    const keys = Object.keys(SEQ_L3);
+    const ans = pickR(rnd, keys);
+    return choiceQ({
+      ...base,
+      ask: { en: 'Which sequence is it?', he: 'איזו סקוונצה זו?' },
+      names: SEQ_L3, answer: ans, choices: keys, stimulus: play(ans),
+      choiceStim: Object.fromEntries(keys.map((kk) => [kk, play(kk)])),
+    });
+  },
+};
+TOPIC_TAGS['harmonic-sequence'] = tg(['cadences', 'progression', 1]);

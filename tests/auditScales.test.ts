@@ -465,3 +465,25 @@ describe('Echols (BARRY-HARRIS-METHOD.md Part F): the tesseract, the voicing lad
     }
   });
 });
+
+describe('the minor pentatonic as its own item (scales-37, zoom-out A J13)', () => {
+  const lv = catalog().find((f) => f.id === 'scales')!.levels.find((l) => l.id === 'scales-37')!;
+  it('each hand and hands together in the 12 minor keys: only 1 b3 4 5 b7, thumb off the black keys, untimed first, graded clean when perfect', () => {
+    expect(lv.keys).toBe('minor');
+    expect(lv.specs.length).toBe(8);
+    for (const sp of lv.specs)
+      for (let key = 0; key < 12; key++) {
+        const d = generate({ ...sp, key } as DrillSpec);
+        expect(d.notes.every((n) => [0, 3, 5, 7, 10].includes((((n.pitch - key) % 12) + 12) % 12)), d.itemId).toBe(true);
+        expect(d.notes.filter((n) => n.finger === 1).every((n) => !isBlack(n.pitch)), d.itemId).toBe(true);
+        expect(hasRubato(d)).toBe(true);
+        expect(analyzeTake(d, d.startBpm, perfect(d)).verdict, d.itemId).toBe('clean');
+      }
+    expect(generate({ ...lv.specs[0], key: 9 } as DrillSpec).title.en).toMatch(/^A minor pentatonic/);
+  });
+  it('placed beside the major pentatonic, before the blues scale', () => {
+    const d = (id: string) => stepCatalogue().find((s) => s.id === `tech:${id}`)!.difficulty;
+    expect(d('scales-37')).toBeGreaterThan(d('scales-28'));
+    expect(d('scales-37')).toBeLessThan(d('scales-29'));
+  });
+});
