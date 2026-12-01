@@ -21,12 +21,11 @@ describe('player profile', () => {
     expect(it1[0]).toMatchObject({ id: 'c:iv-asc|M6|m7', tone: 'pattern', action: { kind: 'topic', id: 'iv-asc', level: 2 } });
   });
 
-  it('a clear Ear Index rise over four weeks is a strength', () => {
+  it('PM §6.18: an Ear Index rise is never an insight (an internal rating never shows)', () => {
     const now = day('2026-11-14T10:00:00Z');
     const ear = [{ day: '2026-10-01', r: 1100 }, { day: '2026-10-15', r: 1110 }, { day: '2026-11-14', r: 1135 }];
     const items = profileItems({ model: null, groove: null, pairs: [], ear, now });
-    expect(items).toEqual([expect.objectContaining({ id: 'e:up', tone: 'strength' })]);
-    expect(items[0].text.en).toContain('25');
+    expect(items).toEqual([]);
   });
 
   it('counts the weeks in a row a pattern shows, and calls it recurring from two', () => {

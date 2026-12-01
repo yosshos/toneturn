@@ -217,3 +217,37 @@ export function useWeekMinutes(ledger: PracticeLedger, history: readonly { sessi
     return { days, total: days.reduce((a, d) => a + d.ms, 0), active: days.filter((d) => d.ms >= 60_000).length };
   }, [ledger, history, dayOf, lang]);
 }
+
+/**
+ * PM §6.22 / §6.7 the Today weekly card's level line: (1) a level-up this week ("<area> · Level 3 this week"), else (2)
+ * the nearest promotion ("<area> · 1 exercise to Level 3"; Ear "<area> · Level 3 ready · a short check is next"). Never a
+ * drop, never a zero. The rows are built after the first paint (Today opens fast).
+ */
+export function WeekLevelLine({ view, lang, today }: { view: CourseViewModel | null; lang: Lang; today: string }) {
+  if (!view) return null;
+  const weekAgo = new Date(Date.parse(today + 'T12:00:00') - 6 * 86_400_000).toISOString().slice(0, 10);
+  const up = view.levelUps.filter((r) => r.area !== '*' && r.to >= 1 && r.day >= weekAgo && r.day <= today).sort((a, b) => b.to - a.to)[0];
+  if (up) {
+    return (
+      <p className="wk-level" data-week-level={`${up.area}:${up.to}`}>
+        <AxisName course={up.course} axis={up.area} /> · <LevelText k="level" lang={lang} vars={{ n: up.to }} /> {lang === 'he' ? 'השבוע' : 'this week'}
+      </p>
+    );
+  }
+  const ready = view.areas.find((a) => a.ear?.state === 'ready' && a.ear.readyTier !== null);
+  if (ready) {
+    return (
+      <p className="wk-level" data-week-level={`${ready.area}:ready`}>
+        <AxisName course={ready.course} axis={ready.area} /> · <LevelText k="earReady" lang={lang} vars={{ n: ready.ear!.readyTier! }} />
+      </p>
+    );
+  }
+  const near = view.areas.filter((a) => a.counted && a.bar && a.bar.have > 0 && a.level !== null).sort((a, b) => a.bar!.need - a.bar!.have - (b.bar!.need - b.bar!.have))[0];
+  if (!near || !near.bar) return null;
+  const k = Math.max(1, near.bar.need - near.bar.have);
+  return (
+    <p className="wk-level" data-week-level={`${near.area}:${near.bar.next}`}>
+      <AxisName course={near.course} axis={near.area} /> · <LevelText k={k === 1 ? 'nextLevelEx1' : 'nextLevelEx'} lang={lang} vars={{ n: near.bar.next, k }} />
+    </p>
+  );
+}

@@ -7,7 +7,6 @@ import { pairWeeks, profileDigest } from '../engine/analysis/profile';
 import { AiCoachLine } from './AiExplain';
 import { loadProfileHistory, refreshProfile } from '../storage/profile';
 import { LevelStatsLine } from './LevelStats';
-import { RatingCard } from './Rating';
 import type { RatingChange } from '../engine/rating';
 import { useEffect, useRef, useState } from 'react';
 import { displayNote } from '../engine/pitch';
@@ -18,7 +17,6 @@ import type { LessonView } from '../game/controller';
 import { answerShort, capItems, capWords, choiceLabel, giveText, LESSON_META, questionBadge } from '../game/content';
 import type { Strings } from '../i18n/strings';
 import { namingFor, type Settings } from '../storage/progress';
-import { levelOf } from '../engine/level';
 import { Note, withNote } from './bits';
 import { median } from '../engine/scoring';
 import { AnyNoteHint, useAnyNote } from './anyNote';
@@ -52,7 +50,7 @@ interface Props {
   stepOpen?: { open: () => void };
 }
 
-export function Recap({ t, view, settings, onReplay, onCompare, onAgain, onHome, onNext, nextLabel, secondary, rating, playerName, xpTotals, covered = false, drill, stepOpen }: Props) {
+export function Recap({ t, view, settings, onReplay, onCompare, onAgain, onHome, onNext, nextLabel, secondary, playerName, covered = false, drill, stepOpen }: Props) {
   const s = view.session;
   const sm = summary(s);
   const [page, setPage] = useState(0);
@@ -140,7 +138,7 @@ export function Recap({ t, view, settings, onReplay, onCompare, onAgain, onHome,
     if (paced && slow > 0) lacks.push(fill(t.lackSlow, { n: slow }));
   }
 
-  const hasProgress = !!xpTotals || (goalMs !== null && paced) || lacks.length > 0 || (rating !== undefined && rating !== null);
+  const hasProgress = (goalMs !== null && paced) || lacks.length > 0;
   const pages = hasProgress ? 3 : 2;
   const go = (k: number) => {
     const n = Math.max(0, Math.min(pages - 1, k));
@@ -251,7 +249,7 @@ export function Recap({ t, view, settings, onReplay, onCompare, onAgain, onHome,
       <div className="rp-toni" aria-hidden="true">
         <Toni state="wow" size={96} />
       </div>
-      {xpTotals && <LevelBar t={t} before={xpTotals.before} after={xpTotals.after} />}
+      {/* PM §4, §8.2: the XP level bar is retired (XP is effort, on the league card; levels are skill) */}
 
       <p className="pace-line" data-pace-goal={goalMs ?? ''}>
         {goalMs !== null && paced && (
@@ -266,7 +264,7 @@ export function Recap({ t, view, settings, onReplay, onCompare, onAgain, onHome,
         )}
       </p>
 
-      {rating !== undefined && rating !== null && <RatingCard t={t} change={rating.change} peakBefore={rating.peakBefore} accuracy={sm.total ? sm.firstTry / sm.total : 0} />}
+      {/* PM §6.8: the rating card is gone (an internal rating never shows) */}
       </section>
       )}
 
@@ -410,24 +408,6 @@ function ScoreCount({ value, run = true }: { value: number; run?: boolean }) {
     };
   }, [value, run]);
   return <b dir="ltr">{v}</b>;
-}
-
-/** The level bar after a session: fills from where it was; a badge when a level was gained. */
-function LevelBar({ t, before, after }: { t: Strings; before: number; after: number }) {
-  const a = levelOf(before);
-  const b = levelOf(after);
-  const up = b.level > a.level;
-  return (
-    <section className="recap-level" data-level={b.level}>
-      <div className="rl-head">
-        <b>{fill(t.levelN, { n: b.level })}</b>
-        {up ? <span className="rl-badge">{fill(t.levelUp, { n: b.level })}</span> : <small dir="ltr">{fill(t.levelXp, { a: b.into, b: b.need })}</small>}
-      </div>
-      <span className="rl-bar" aria-hidden="true">
-        <span style={{ width: `${Math.round(b.pct * 100)}%`, ['--from' as string]: up ? '0%' : `${Math.round(a.pct * 100)}%` }} />
-      </span>
-    </section>
-  );
 }
 
 /** After the session (SPEC-AI §8): when today's tricky pair has shown on the profile for weeks, say so — a pattern, not a slip. */

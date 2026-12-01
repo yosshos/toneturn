@@ -161,7 +161,7 @@ const seenWeek = (): string | null => {
  * The weekly summary in Today (§5), once a week until closed: the 4 tiles with ▲/▼, one chart where the change was
  * largest, and one sentence. Shown from the second week of snapshots (a week to compare against).
  */
-export function WeeklySummaryCard({ lang, areaName, today = localDay(), snapshots, force = false }: { lang: Lang; areaName: (a: string) => string; today?: string; snapshots?: Record<string, Snapshot>; /** Tests: show regardless of the week already seen. */ force?: boolean }) {
+export function WeeklySummaryCard({ lang, areaName, today = localDay(), snapshots, force = false, levelLine }: { lang: Lang; areaName: (a: string) => string; today?: string; snapshots?: Record<string, Snapshot>; /** Tests: show regardless of the week already seen. */ force?: boolean; /** PM §6.22: the week in levels (a level-up, else the nearest promotion) — first on the card. */ levelLine?: React.ReactNode }) {
   const all = useSnaps(snapshots);
   const dark = useDark();
   const week = mondayOf(today);
@@ -174,7 +174,7 @@ export function WeeklySummaryCard({ lang, areaName, today = localDay(), snapshot
   const s = weeklySummary(all, today, areaName, lang);
   // Zoom-out D #5: a week with no practice yet gets no card (never "0 minutes"); the comeback plan does the welcoming.
   if ((s.tiles.find((t) => t.id === 'minutes')?.now ?? 0) <= 0) return null;
-  const TILE: Record<string, { en: string; he: string }> = { minutes: { en: 'Minutes', he: 'דקות' }, closed: { en: 'Closed', he: 'נסגרו' }, days: { en: 'Practice days', he: 'ימי אימון' }, tempo: { en: 'Of target tempo', he: 'מטמפו היעד' } };
+  const TILE: Record<string, { en: string; he: string }> = { minutes: { en: 'Minutes', he: 'דקות' }, closed: { en: 'Closed', he: 'נסגרו' }, days: { en: 'Practice days', he: 'ימי אימון' } };
   const close = () => {
     setHidden(true);
     try {
@@ -193,14 +193,16 @@ export function WeeklySummaryCard({ lang, areaName, today = localDay(), snapshot
           <Icon k="close" size={14} />
         </button>
       </div>
+      {levelLine}
       <div className="pgt-tiles">
-        {s.tiles.map((t) => {
+        {/* PM §6.3 / owner P5: the tempo index (it falls when items close) leaves; a delta shows only when it is a gain */}
+        {s.tiles.filter((t) => t.id !== 'tempo').map((t) => {
           const d = t.now - t.prev;
           return (
             <div key={t.id} className="pgt-tile" data-tile={t.id}>
               <span>{TILE[t.id][lang]}</span>
               <b dir="ltr">{t.id === 'tempo' ? `${t.now}%` : t.now}</b>
-              <small dir="ltr">{d === 0 ? '=' : `${d > 0 ? '▲' : '▼'} ${Math.abs(d)}`}</small>
+              <small dir="ltr">{d > 0 ? `▲ ${d}` : ''}</small>
             </div>
           );
         })}

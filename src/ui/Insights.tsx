@@ -1,4 +1,4 @@
-// Insights (0.50, docs/PLAN-ANALYSIS-AND-NEXT.md): what the player model found — the Ear Index, technique findings
+// Insights (0.50, docs/PLAN-ANALYSIS-AND-NEXT.md): what the player model found — the Ear areas (PM §6.18), technique findings
 // (fingers, hands, keys, scales, leaps, tempo), the hand map and the key map, the groove fingerprint, the confusion map
 // with "boss fights", and the trouble bars of the pieces. Every finding links to the exercise that trains it.
 
@@ -11,8 +11,11 @@ import { loadLedger } from '../storage/practice';
 import { STRINGS } from '../i18n/strings';
 import { findings, type PlayerModel } from '../engine/analysis/model';
 import { grooveFindings, type GrooveModel } from '../engine/analysis/groove';
-import { earIndex, earIndexHistory } from '../engine/rating';
-import { localDay, ratingsOf, type Progress } from '../storage/progress';
+import { localDay, type Progress } from '../storage/progress';
+import { useCourseView } from './courseProgress';
+import { AxisName } from './AxisName';
+import { LevelName } from './LevelName';
+import { noLevelWords } from './AreaProgress';
 import { loadGroove, loadModel } from '../storage/analysis';
 import { loadConfusions, topConfusions, type ConfusionMap } from '../storage/confusion';
 import { loadPieces, type StoredPiece } from './Pieces';
@@ -32,7 +35,7 @@ import { EmptyState } from './EmptyState';
 
 const TX = {
   en: {
-    title: 'Insights', ear: 'Ear Index', earHint: 'One number for your ear — built from the hardest items you beat, never from time spent.', provisional: 'still settling',
+    title: 'Insights', ear: 'Ear areas', earHint: 'Each area rises with a short check once its exercises are steady.',
     tech: 'Drills', hands: 'Hand map', handsHint: 'Each finger’s loudness against the hand’s average', keys: 'Key map', keysHint: 'Misses by key (darker = weaker)',
     groove: 'Groove fingerprint', grooveHint: 'Where your notes land against the beat (− early, + late), and how wide they spread',
     conf: 'Confusion map', confHint: 'The pairs you mix up most', boss: 'Practice this pair', trouble: 'Trouble bars', practise: 'Practice', none: 'Not enough data yet — keep practicing and this fills in.',
@@ -40,7 +43,7 @@ const TX = {
     early: 'early', late: 'late', back: 'Back', sub: { beat: 'Beats', '8': 'Eighths', '16': 'Sixteenths', trip: 'Triplets' } as Record<string, string>, bars: 'bars', weeks: 'Your timing by week', train: 'Train your groove',
   },
   he: {
-    title: 'תובנות', ear: 'מדד האוזן', earHint: 'מספר אחד לאוזן שלכם — נבנה מהפריטים הקשים ביותר שעברתם, לא מזמן אימון.', provisional: 'עדיין מתייצב',
+    title: 'תובנות', ear: 'תחומי השמיעה', earHint: 'כל תחום עולה בבדיקה קצרה, כשהתרגילים שלו יציבים.',
     tech: 'תרגילים', hands: 'מפת ידיים', handsHint: 'עוצמת כל אצבע ביחס לממוצע של היד', keys: 'מפת סולמות', keysHint: 'החטאות לפי סולם (כהה = חלש)',
     groove: 'טביעת הגרוב', grooveHint: 'איפה הצלילים שלכם נוחתים ביחס לפעמה (− מוקדם, + מאוחר), וכמה הם מתפזרים',
     conf: 'מפת בלבולים', confHint: 'הזוגות שאתם מבלבלים הכי הרבה', boss: 'לתרגל את הזוג', trouble: 'תיבות בעייתיות', practise: 'לתרגל', none: 'עוד אין מספיק נתונים — המשיכו להתאמן וזה יתמלא.',
@@ -65,12 +68,11 @@ export function InsightsScreen({ lang, progress, onBack, onTopic, onDrills, onDr
     void loadConfusions().then(setConf);
     void loadPieces().then(setPieces);
   }, []);
-  const ratings = ratingsOf(progress);
-  const ei = earIndex(ratings);
-  const fullHist = earIndexHistory(progress.ratingEvents ?? []);
-  const hist = fullHist.slice(-30);
+  // PM §6.18: the Ear Index is gone (card, history, the "Ear Index up" insight); an "Ear areas" card shows each v7 Ear
+  // area with its level (the §3.6 interim: "No level yet" until the Ear level source lands)
+  const earView = useCourseView('ear', progress);
   useEffect(() => {
-    void refreshProfile(fullHist, new Date(), withGameKeys(progress.drillItems, progress.gameKeys)).then(setProfile, () => {});
+    void refreshProfile([], new Date(), withGameKeys(progress.drillItems, progress.gameKeys)).then(setProfile, () => {});
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   const act = (a?: ProfileAction) =>
@@ -95,19 +97,18 @@ export function InsightsScreen({ lang, progress, onBack, onTopic, onDrills, onDr
       <PlateauSection lang={lang} progress={progress} onPlateau={onPlateau} label={plateauLabel} />
 
       {on('ear-index') && (
-      <section className="set-card in-ear" data-ear-index={ei?.r ?? ''}>
+      <section className="set-card in-ear" data-ear-areas={earView.areas.filter((a) => a.level !== null).length}>
         <div className="in-head">
           <h2>{tx.ear}</h2>
-          {ei ? (
-            <b className="in-big" dir="ltr">
-              {ei.r}
-            </b>
-          ) : (
-            <span className="not-yet">{STRINGS[lang].notYet}</span>
-          )}
         </div>
-        {ei?.provisional && <small className="field-hint">{tx.provisional}</small>}
-        {hist.length > 1 && <Spark pts={hist.map((p) => p.r)} />}
+        <ul className="lv-list">
+          {earView.areas.filter((a) => a.area !== 'improv').map((a) => (
+            <li key={a.area}>
+              <AxisName course="ear" axis={a.area} />
+              {a.level !== null ? <LevelName n={a.level} lang={lang} /> : <small className="ar-state">{noLevelWords(a, lang)}</small>}
+            </li>
+          ))}
+        </ul>
         <small className="field-hint">{tx.earHint}</small>
       </section>
       )}

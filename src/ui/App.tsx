@@ -50,7 +50,6 @@ import { AdminScreen, CoolDownSheet, PlansScreen } from './Plans';
 import { ScreenBoundary } from './ErrorBoundary';
 import { coolDown, loadPricing, myPlan, type MyPlan, type Pricing } from '../cloud/pricing';
 import { GrooveTrainerScreen } from './GrooveTrainer';
-import { earIndex } from '../engine/rating';
 import { MixerScreen } from './Mixer';
 import type { Drill, FamilyId, ItemState } from '../engine/drills/types';
 import { catalog, generate, type FamilyDef } from '../engine/drills/generate';
@@ -4624,11 +4623,11 @@ export function App() {
               <DiaryEntryCard lang={s.uiLang} onOpen={() => go('diary')} history={progress.history} />
               <button className="set-card in-entry" onClick={() => go('insights')} data-open-insights="1">
                 <span className="in-entry-n" dir="ltr">
-                  {COURSE_SECTIONS[s.activeCourse ?? 'ear'] || !earIndex(ratingsOf(progress)) ? <Icon k="target" size={22} /> : <b className="in-entry-num">{earIndex(ratingsOf(progress))!.r}</b>}
+                  <Icon k="target" size={22} />
                 </span>
                 <span className="in-entry-text">
                   <b>{s.uiLang === 'he' ? 'תובנות' : 'Insights'}</b>
-                  <small>{s.uiLang === 'he' ? 'מדד האוזן, מפת הידיים, טביעת הגרוב, מפת הבלבולים' : 'Ear Index, hand map, groove fingerprint, confusion map'}</small>
+                  <small>{s.uiLang === 'he' ? 'מפת הידיים, טביעת הגרוב, מפת הבלבולים' : 'Hand map, groove fingerprint, confusion map'}</small>
                 </span>
                 <span aria-hidden="true">
                   <Icon k="fwd" />

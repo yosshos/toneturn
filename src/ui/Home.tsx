@@ -2,7 +2,7 @@
 import { CourseChip } from './CourseSwitcher';
 import { ConsentBody } from './Recordings';
 import { useCourse } from './courseContext';
-import { DOMAINS, type DomainId } from '../engine/rating';
+import type { DomainId } from '../engine/rating';
 import { StreakChip } from './Streak';
 import type { StreakState } from '../engine/streak';
 import { applyUpdate, pwa } from '../pwa';
@@ -99,7 +99,7 @@ export const TOTALS: Partial<Record<LessonId, number>> = { 'bflat-two-homes': 3,
  * one small Find my level button. Everything else moved to its own place (Path: topics and practice rooms; Play:
  * puzzles and challenges; Progress: areas and ranks; Settings: account). First run keeps the welcome hero.
  */
-export function Home({ t, settings, progress, streak, onStreak, onPractice, onButtonsInstead, onMode, whatsNew, onPlacement, onFindLevel, levelAreas, onMenu, news, assigned, headerExtra, workout, aside, today, styleCard, startHero, startLessonLink, keysSound, bell }: Props) {
+export function Home({ t, settings, progress, streak, onStreak, onPractice, onButtonsInstead, onMode, whatsNew, onFindLevel, levelAreas, onMenu, news, assigned, headerExtra, workout, aside, today, styleCard, startHero, startLessonLink, keysSound, bell }: Props) {
   const [consentFor, setConsentFor] = useState<LessonId | null>(null);
   const [levelSheet, setLevelSheet] = useState(false);
   const lang = settings.uiLang;
@@ -201,22 +201,9 @@ export function Home({ t, settings, progress, streak, onStreak, onPractice, onBu
               <span>{he ? 'כל הקורס' : 'The whole course'}</span>
               <small>{he ? `${levelAreas.length} תחומים · 15–20 דק׳` : `${levelAreas.length} areas · 15–20 min`}</small>
             </button>
-            <p className="ls-or">{t.placementByDomain}</p>
-            <div className="ls-areas" role="group" aria-label={t.placementByDomain}>
-              {DOMAINS.filter((d) => levelAreas.includes(d.id)).map((d) => (
-                <button
-                  key={d.id}
-                  className="chip"
-                  data-domain={d.id}
-                  onClick={() => {
-                    setLevelSheet(false);
-                    onPlacement(d.id);
-                  }}
-                >
-                  {t.domainNames[d.id]}
-                </button>
-              ))}
-            </div>
+            {/* PM §6.27: "measure one area" lists only the Ear areas whose gated re-test is due (SPEC-PLACEMENT §9.4, a
+                2-level gap, once per 30 days); the rating domains are gone. Until that gate exists no area is due. */}
+            <p className="ls-or" data-level-none-due="1">{he ? 'אין כרגע תחום שמחכה לבדיקה' : 'No area is due for a check'}</p>
             <button className="btn ghost" onClick={() => setLevelSheet(false)}>
               {he ? 'ביטול' : 'Cancel'}
             </button>
