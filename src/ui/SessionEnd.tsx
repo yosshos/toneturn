@@ -16,6 +16,8 @@ import { BOOST_AT, momentumLine } from '../engine/momentum';
 import type { LevelUp } from '../engine/progressModel';
 import { useCourse } from './courseContext';
 import { progressStores } from './courseProgress';
+import { writeAxisSession } from './axisWriters';
+import { axisReaders } from '../storage/axisRows';
 import { LevelUpLines, LevelUpMoment, useSessionLevelUps } from './LevelUp';
 import { LevelMark } from './LevelMark';
 import { LevelText } from './LevelText';
@@ -189,7 +191,19 @@ export function SessionEnd({ lang, reward: r, momentum, feedback, onShare, onDon
   const course = useCourse().active;
   // PM §6.24: the one big moment is a level-up first; the session began about `minutes` ago (plus a margin for saves)
   const [since] = useState(() => Date.now() - (r.minutes + 10) * 60_000);
-  const ups = useSessionLevelUps(levelUps ?? progressStores().levelUps?.levelUps(course) ?? [], since);
+  // PM §2.8: the session ends here, so the axis write runs now (high-waters, course level, level-up log and its XP)
+  const [written, setWritten] = useState<readonly LevelUp[] | null>(null);
+  useEffect(() => {
+    if (levelUps) return;
+    let live = true;
+    void writeAxisSession(course)
+      .then(({ progress }) => live && setWritten(axisReaders(progress.axisRows).levelUps(course)))
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const ups = useSessionLevelUps(levelUps ?? written ?? progressStores().levelUps?.levelUps(course) ?? [], since);
   const top = ups.lines.filter((x) => x.area !== '*' && x.to >= 1).sort((a, b) => b.to - a.to)[0] ?? null;
   const [raised, setRaised] = useState(false);
   const ring = r.ring;

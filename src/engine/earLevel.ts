@@ -375,6 +375,8 @@ export interface EarRound {
   closedAt: number | null;
   /** Seeded from carry-over (§3A.4): the source course word for the copy. */
   seededFrom?: string;
+  /** The local day `ageRound` last counted (the 7-offerable-day close counts each day once). */
+  agedDay?: string;
 }
 
 export const roundId = (area: EarArea, t: number, deviceId: string, startedAt: number): string => `ear:${area}:${t}:${deviceId}:${startedAt}`;
@@ -419,18 +421,24 @@ export const CLOSE_AFTER_OFFERABLE_DAYS = 7;
  * the round) an open or abandoned round ages by one; after 7 it closes without a pass (`closed`; a fail for freshness when
  * LLR < 0). Item-blocked, carry-blocked and away days do not age it.
  */
-export function ageRound(r: EarRound, offerableDay: boolean, now: number): EarRound {
+export function ageRound(r: EarRound, offerableDay: boolean, now: number, day?: string): EarRound {
   if ((r.status !== 'open' && r.status !== 'abandoned') || !offerableDay) return r;
+  if (day !== undefined && r.agedDay === day) return r;
   const offerableDays = r.offerableDays + 1;
-  if (offerableDays >= CLOSE_AFTER_OFFERABLE_DAYS) return { ...r, offerableDays, status: 'closed', closedAt: now };
-  return { ...r, offerableDays };
+  const aged = day !== undefined ? { agedDay: day } : {};
+  if (offerableDays >= CLOSE_AFTER_OFFERABLE_DAYS) return { ...r, ...aged, offerableDays, status: 'closed', closedAt: now };
+  return { ...r, ...aged, offerableDays };
 }
 
 const RANK: Record<RoundStatus, number> = { passed: 4, failed: 3, closed: 2, abandoned: 1, open: 0 };
 
-/** Merge one id from two devices: passed > failed > closed > abandoned > open, the winner's fields; flags or-ed; a shown pass is absorbing. */
+/**
+ * Merge one id from two devices: passed > failed > closed > abandoned > open, the winner's fields; flags or-ed; a shown
+ * pass is absorbing. Ties on status go to more answers, then to more offerable days (the close only grows), then to the
+ * later close.
+ */
 export function mergeRound(a: EarRound, b: EarRound): EarRound {
-  const w = RANK[a.status] !== RANK[b.status] ? (RANK[a.status] > RANK[b.status] ? a : b) : a.answered !== b.answered ? (a.answered > b.answered ? a : b) : (a.closedAt ?? 0) >= (b.closedAt ?? 0) ? a : b;
+  const w = RANK[a.status] !== RANK[b.status] ? (RANK[a.status] > RANK[b.status] ? a : b) : a.answered !== b.answered ? (a.answered > b.answered ? a : b) : a.offerableDays !== b.offerableDays ? (a.offerableDays > b.offerableDays ? a : b) : (a.closedAt ?? 0) >= (b.closedAt ?? 0) ? a : b;
   const out: EarRound = { ...w, resumed: a.resumed || b.resumed, warm: a.warm || b.warm, retry: a.retry || b.retry, shown: a.shown || b.shown, abandonCount: Math.max(a.abandonCount, b.abandonCount), offerableDays: w.offerableDays };
   if (out.status === 'passed' && out.shown) return { ...out, warm: false, retry: false };
   return out;

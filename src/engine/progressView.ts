@@ -16,10 +16,10 @@
 // API: `courseAreas(course, src)`, `courseView(course, src)`, `instrumentExercises(course, axis)`.
 
 import { axesOf, axisOfFamily, LEVEL_HOME, type AxisDef } from './axes';
-import { axisRankStageA, instrumentAreaLevel, type AxisExercise } from './axisRank';
+import { axisRankStageA, instrumentAreaLevel, type AxisExercise, type AxisPass } from './axisRank';
 import { courseLevel, isCounted, majorityLevel, topOf, type AreaLevel, type CourseHW, type CourseLevelView, type LevelUp } from './progressModel';
 import { earAreaLevel, EAR_AREAS, roundOffer, type EarArea, type EarTierEntry as EngineTierEntry, type EarState, type RoundOffer } from './earLevel';
-import { EAR_TIER } from '../content/earTier';
+import { EAR_TIER, roundEligible } from '../content/earTier';
 import { stageAPasses, warmEvidenceOf, type AxisStore, type EarRoundStore, type EarTrialStore, type LevelUpLog } from './progressSources';
 import { DEFAULT_DRILL_SETTINGS, type Drill, type FamilyId, type ItemState } from './drills/types';
 import { familyById, itemTargetBpm, levelDrills, levelKeys } from './drills/plan';
@@ -53,6 +53,9 @@ export interface AreaRow extends AreaLevel {
   ear: { state: EarState; readyTier: number | null; working: number | null } | null;
   /** True when this course's level source is not live yet (Ear §3.6 interim, voice before SM 2a). */
   interim: boolean;
+  /** What the session-end writer stores for an instrument area (`ax:<course>:store`): the rank high-water and the
+   *  sticky Stage A passes derived from today's items. Absent on Ear and voice. */
+  persist?: { rankHW: number | null; passes: AxisPass[] };
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -145,7 +148,7 @@ function instrumentRows(course: CourseId, src: ProgressSources): AreaRow[] {
     const counted = !axis.repertoire && !(axis.id === 'improv' && axis.gated && src.improvGated);
     const { row } = instrumentAreaLevel(course, axis.id, core, stored?.shownHW(course, axis.id) ?? null, top, null, counted);
     const playedEx = new Set((mine ?? []).map((m) => m.levelId));
-    return { ...row, status: axis.repertoire ? 'not-measured' : row.status, def: axis, played: playedEx.size, passed: new Set(passes.map((p) => p.exerciseId)).size, ear: null, interim: false };
+    return { ...row, status: axis.repertoire ? 'not-measured' : row.status, def: axis, played: playedEx.size, passed: new Set(passes.map((p) => p.exerciseId)).size, ear: null, interim: false, persist: { rankHW: core.rankHW, passes } };
   });
 }
 
@@ -167,7 +170,8 @@ function voiceRows(src: ProgressSources): AreaRow[] {
 /** content/earTier.ts's keyed table as the engine's list (`topic:level` → one entry). */
 export const EAR_TABLE: EngineTierEntry[] = Object.entries(EAR_TIER).map(([k, e]) => {
   const i = k.lastIndexOf(':');
-  return { area: e.area, topic: k.slice(0, i), level: Number(k.slice(i + 1)), tier: e.t, inRound: e.inRound };
+  // round-eligible = `inRound` and a quick answer on every sampled item (a two-choice level is never in E(t), §3.2)
+  return { area: e.area, topic: k.slice(0, i), level: Number(k.slice(i + 1)), tier: e.t, inRound: roundEligible(k) };
 });
 
 function earRows(src: ProgressSources): AreaRow[] {

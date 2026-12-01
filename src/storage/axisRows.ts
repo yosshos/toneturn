@@ -118,14 +118,13 @@ export function mergeAxisRows(a: Record<string, AxisRow> | undefined, b: Record<
 
 // ------------------------------------------------------------------ row builders (what the writers hand to the store)
 
-/** Ear trials grouped into their rows (`ax:ear:log:trial:<area>:<t>`). */
+/** Ear trials grouped into their rows (`ax:ear:log:trial:<area>:<t>`), `cold` set over each row (a row's first write
+ *  is stored as built, so it must already carry the contrast rule; later merges re-evaluate it over the union). */
 export function earTrialRows(trials: readonly EarTrial[]): Record<string, AxisRow> {
+  const by: Record<string, EarTrial[]> = {};
+  for (const x of trials) (by[trialRowId(x.area, x.t)] ??= []).push(x);
   const out: Record<string, AxisRow> = {};
-  for (const x of trials) {
-    const id = trialRowId(x.area, x.t);
-    const cur = out[id];
-    out[id] = { kind: 'trials', trials: cur && cur.kind === 'trials' ? [...cur.trials, x] : [x] };
-  }
+  for (const [id, xs] of Object.entries(by)) out[id] = { kind: 'trials', trials: mergeEarTrials([], xs) };
   return out;
 }
 export const earRoundRow = (area: EarArea, rounds: readonly EarRound[], summaries: readonly EarRoundSummary[] = []): Record<string, AxisRow> => ({

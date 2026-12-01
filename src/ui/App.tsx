@@ -130,6 +130,10 @@ import { Home, lessonStates, TopBar } from './Home';
 import { COMEBACK_LINE, comebackBlocks, comebackOf, lastPracticeBefore } from '../engine/comeback';
 import { KeysSoundAsk, useMidiDevices, type KeysSoundProp } from './KeysSound';
 import { LessonScreen } from './lazyScreens';
+import { EarRoundScreen } from './lazyScreens';
+import { EarRoundEntry } from './EarRoundEntry';
+import { registerFromProgress, useAxisSessionWriter } from './axisWriters';
+import type { EarArea, RoundOffer } from '../engine/earLevel';
 import { SettingsScreen } from './lazyScreens';
 import { Diagnostics } from './lazyScreens';
 import { GameScreen, GameSetup } from './lazyScreens'; import type { GameSetupValue } from './Games';
@@ -337,7 +341,7 @@ import { rememberSplashPrefs } from './brand/splashDecision';
 const REP_REVIEW_ROUTES = ['repertoire', 'drills', 'charts', 'vocal', 'pieces', 'mysong', 'transcribe', 'transcribe-coach', 'improv', 'licks', 'singalong', 'perform', 'lesson', 'game', 'slowdown', 'mixer'] as const;
 const BAND_ROUTES = new Set<string>(['charts', 'improv', 'groove', 'metronome', 'mixer', 'slowdown', 'perform', 'highway', 'drills', 'workoutrun', 'land', 'groove-echo', 'odd-echo', 'time-lock', 'ghost-control', 'rudiment-rush', 'groove-off']);
 
-type Route = 'intake' | 'home' | 'path' | 'arcade' | 'lesson' | 'settings' | 'diagnostics' | 'games' | 'game' | 'friends' | 'skills' | 'daily' | 'duel' | 'duelplay' | 'online' | 'drone' | 'classes' | 'ghost' | 'truefalse' | 'vocal' | 'achievements' | 'singalong' | 'perform' | 'learned' | 'tuner' | 'metronome' | 'songs' | 'repertoire' | 'drills' | 'workout' | 'workoutrun' | 'peakhunter' | 'rush-chord' | 'rush-note' | 'rush-fretboard' | 'rush-interval' | 'rush-keysig' | 'rush-progression' | 'rush-voicing' | 'rush-scale' | 'rush-standard' | 'reharm' | 'transcribe' | 'bhtime' | 'riffecho' | 'polylock' | 'gameboard' | 'flight' | 'pitchmemory' | 'nametune' | 'tuneup' | 'highway' | 'melodypuzzle' | 'charts' | 'slowdown' | 'pieces' | 'mixer' | 'insights' | 'groove' | 'welcome' | 'coursestart' | 'puzzle' | 'improv' | 'exams' | 'plans' | 'admin' | 'land' | 'groove-echo' | 'odd-echo' | 'time-lock' | 'ghost-control' | 'rudiment-rush' | 'groove-off' | 'licks' | 'transcribe-coach' | 'chordfinder' | 'mysong' | 'chordbuilder' | 'playback' | 'voicingsprint' | 'changerace' | 'walkchanges' | 'rootsear' | 'harmonyhold' | 'singinterval' | 'kitread' | 'namegroove' | 'depth' | 'guidetone' | 'call5432' | 'enclosure' | 'crossword' | 'holdnote' | 'bordercontrol' | 'whichbrother' | 'runcatcher' | 'compcaller' | 'elevator' | 'diary' | 'staffrunner' | 'rootcatch' | 'strumchange' | 'rebound' | 'singback' | 'thirdjump' | 'darkside' | 'recordings' | 'encore' | 'whichpair' | 'mirror' | 'tonnetz' | 'teach' | 'challenges' | 'euclid' | 'classical';
+type Route = 'intake' | 'home' | 'path' | 'arcade' | 'lesson' | 'settings' | 'diagnostics' | 'games' | 'game' | 'friends' | 'skills' | 'daily' | 'duel' | 'duelplay' | 'online' | 'drone' | 'classes' | 'ghost' | 'truefalse' | 'vocal' | 'achievements' | 'singalong' | 'perform' | 'learned' | 'tuner' | 'metronome' | 'songs' | 'repertoire' | 'drills' | 'workout' | 'workoutrun' | 'peakhunter' | 'rush-chord' | 'rush-note' | 'rush-fretboard' | 'rush-interval' | 'rush-keysig' | 'rush-progression' | 'rush-voicing' | 'rush-scale' | 'rush-standard' | 'reharm' | 'transcribe' | 'bhtime' | 'riffecho' | 'polylock' | 'gameboard' | 'flight' | 'pitchmemory' | 'nametune' | 'tuneup' | 'highway' | 'melodypuzzle' | 'charts' | 'slowdown' | 'pieces' | 'mixer' | 'insights' | 'groove' | 'welcome' | 'coursestart' | 'puzzle' | 'improv' | 'exams' | 'plans' | 'admin' | 'land' | 'groove-echo' | 'odd-echo' | 'time-lock' | 'ghost-control' | 'rudiment-rush' | 'groove-off' | 'licks' | 'transcribe-coach' | 'chordfinder' | 'mysong' | 'chordbuilder' | 'playback' | 'voicingsprint' | 'changerace' | 'walkchanges' | 'rootsear' | 'harmonyhold' | 'singinterval' | 'kitread' | 'namegroove' | 'depth' | 'guidetone' | 'call5432' | 'enclosure' | 'crossword' | 'holdnote' | 'bordercontrol' | 'whichbrother' | 'runcatcher' | 'compcaller' | 'elevator' | 'diary' | 'staffrunner' | 'rootcatch' | 'strumchange' | 'rebound' | 'singback' | 'thirdjump' | 'darkside' | 'recordings' | 'encore' | 'whichpair' | 'mirror' | 'tonnetz' | 'teach' | 'challenges' | 'euclid' | 'classical' | 'earround';
 /** Invite links: #/online/CODE */
 const onlineCodeFromHash = () => (/^#\/?online\/(\w+)/.exec(location.hash)?.[1] ?? '');
 const PLAY_HASH = 'play';
@@ -359,7 +363,7 @@ const routeFromHash = (): Route => {
   const pr = practiceRouteOf(location.hash);
   if (pr) return pr;
   const h = location.hash.replace(/^#\/?/, '').replace(/^licks\/.*$/, 'licks').replace(/^online\/.*$/, 'online').replace(/^settings\/.*$/, 'settings').replace(/^recordings\/.*$/, 'recordings').replace(/^encore[/?].*$/, 'encore').replace(/^teach\/.*$/, 'teach').replace(/^challenges[/?].*$/, 'challenges');
-  return (['path', 'arcade', 'settings', 'diagnostics', 'games', 'friends', 'skills', 'daily', 'duel', 'online', 'drone', 'classes', 'ghost', 'truefalse', 'vocal', 'achievements', 'singalong', 'perform', 'learned', 'intake', 'tuner', 'metronome', 'songs', 'repertoire', 'drills', 'workout', 'workoutrun', 'peakhunter', 'rush-chord', 'rush-note', 'rush-fretboard', 'rush-interval', 'rush-keysig', 'rush-progression', 'rush-voicing', 'rush-scale', 'rush-standard', 'reharm', 'transcribe', 'bhtime', 'riffecho', 'polylock', 'gameboard', 'flight', 'pitchmemory', 'nametune', 'tuneup', 'highway', 'melodypuzzle', 'charts', 'slowdown', 'pieces', 'mixer', 'insights', 'groove', 'welcome', 'coursestart', 'puzzle', 'improv', 'exams', 'plans', 'admin', 'land', 'groove-echo', 'odd-echo', 'time-lock', 'ghost-control', 'rudiment-rush', 'groove-off', 'licks', 'transcribe-coach', 'chordfinder', 'mysong', 'chordbuilder', 'playback', 'voicingsprint', 'changerace', 'walkchanges', 'rootsear', 'harmonyhold', 'singinterval', 'kitread', 'namegroove', 'depth', 'bordercontrol', 'whichbrother', 'runcatcher', 'compcaller', 'elevator', 'guidetone', 'call5432', 'enclosure', 'crossword', 'holdnote', 'diary', 'staffrunner', 'rootcatch', 'strumchange', 'rebound', 'singback', 'thirdjump', 'darkside', 'recordings', 'encore', 'whichpair', 'euclid', 'mirror', 'tonnetz', 'teach', 'challenges', 'classical'] as Route[]).includes(h as Route) ? (h as Route) : 'home';
+  return (['path', 'arcade', 'settings', 'diagnostics', 'games', 'friends', 'skills', 'daily', 'duel', 'online', 'drone', 'classes', 'ghost', 'truefalse', 'vocal', 'achievements', 'singalong', 'perform', 'learned', 'intake', 'tuner', 'metronome', 'songs', 'repertoire', 'drills', 'workout', 'workoutrun', 'peakhunter', 'rush-chord', 'rush-note', 'rush-fretboard', 'rush-interval', 'rush-keysig', 'rush-progression', 'rush-voicing', 'rush-scale', 'rush-standard', 'reharm', 'transcribe', 'bhtime', 'riffecho', 'polylock', 'gameboard', 'flight', 'pitchmemory', 'nametune', 'tuneup', 'highway', 'melodypuzzle', 'charts', 'slowdown', 'pieces', 'mixer', 'insights', 'groove', 'welcome', 'coursestart', 'puzzle', 'improv', 'exams', 'plans', 'admin', 'land', 'groove-echo', 'odd-echo', 'time-lock', 'ghost-control', 'rudiment-rush', 'groove-off', 'licks', 'transcribe-coach', 'chordfinder', 'mysong', 'chordbuilder', 'playback', 'voicingsprint', 'changerace', 'walkchanges', 'rootsear', 'harmonyhold', 'singinterval', 'kitread', 'namegroove', 'depth', 'bordercontrol', 'whichbrother', 'runcatcher', 'compcaller', 'elevator', 'guidetone', 'call5432', 'enclosure', 'crossword', 'holdnote', 'diary', 'staffrunner', 'rootcatch', 'strumchange', 'rebound', 'singback', 'thirdjump', 'darkside', 'recordings', 'encore', 'whichpair', 'euclid', 'mirror', 'tonnetz', 'teach', 'challenges', 'classical', 'earround'] as Route[]).includes(h as Route) ? (h as Route) : 'home';
 };
 
 /** The level a generated modes lesson was made at (from its first question's pool size). */
@@ -418,6 +422,12 @@ export function App() {
     return () => r.stop();
   }, [progressReady]);
   useEffect(() => snapRec.current?.schedule(), [progress, settings?.lickBook, settings?.rotationStats, settings?.pathFacts]);
+  // PM phase E0: the progress screens read the `ax:` rows (registered before this render's screens read them); the axis
+  // write (high-waters, course level, level-up log) seeds at load and runs at each session end (SessionEnd, the Ear round)
+  registerFromProgress(progress);
+  useAxisSessionWriter(settings?.activeCourse, progressReady, false, setProgress);
+  // §3.3 the Ear promotion round on screen (route 'earround')
+  const [earRound, setEarRound] = useState<{ area: EarArea; offer: RoundOffer } | null>(null);
   // "mf cleared — f opens" (GAMES_TIERS_PLAN §2.3): one line for a few seconds after a run clears a tier.
   const [tierToast, setTierToast] = useState<{ tier: DynName; next: DynName | null } | null>(null);
   useEffect(() => {
@@ -4403,6 +4413,8 @@ export function App() {
                 onKeep={() => (setWaitAsked(waitArea, localDay(new Date(Date.now() + 14 * 86400000))), setWaitTick((n) => n + 1))}
               />
             )}
+            {/* §3.3: the Ear course's Today offers a ready area's short check (hidden when none is on offer) */}
+            {s.activeCourse === 'ear' && <EarRoundEntry progress={progress} lang={s.uiLang} onProgress={setProgress} onStart={(area, offer) => (setEarRound({ area, offer }), go('earround'))} />}
             <WorkoutCard
               t={t}
               lang={s.uiLang}
@@ -4645,6 +4657,10 @@ export function App() {
           }}
         />
       )}
+      {route === 'earround' && earRound && (
+        <EarRoundScreen key={`${earRound.area}:${earRound.offer.t}`} t={t} settings={s} area={earRound.area} offer={earRound.offer} playerName={playerFirstName} onMode={(mode) => updateSettings({ mode })} onProgress={setProgress} onExit={() => (setEarRound(null), go('home'))} />
+      )}
+      {route === 'earround' && !earRound && <RouteHome go={go} />}
       {route === 'lesson' && (
         <LessonScreen
           key={lessonKey}
@@ -5218,7 +5234,7 @@ export function App() {
                   const run = runRef.current;
                   if (run) runRef.current = { ...run, tally: { ...run.tally, xp: run.tally.xp + xp } };
                   // TV §4.2.1: the device XP and openTakeXp rise with the tally, so the session row's subtraction matches
-                  void store.recordTakeXp(xp).then(() => store.recordRatingEvents(evs)).then(setProgress);
+                  void store.recordTakeXp(xp).then(() => store.recordRatingEvents(evs.map((e) => ({ ...e, src: 'lick-use' })))).then(setProgress);
                 }}
                 startReview={lickReview.current}
                 vocab={vocabCtx()}
@@ -5316,7 +5332,7 @@ export function App() {
               .recordCompletion({ lessonId: t.lessonId, lessonVersion: 1, sessionId: e.id, completedAt: e.at, firstTry: e.correct ? 1 : 0, total: 1, xp: xpOfChannel(t.xp, channel ?? 'page-known', e.correct), missed: [], items: [{ id: e.id, skill: e.skill, difficulty: e.difficulty, correct: e.correct, tag: t.kind, score: e.score, tags: e.tags }], course: (s.activeCourse ?? 'keys') as CourseId })
               .then(setProgress);
           }}
-          onLickUsed={(evs, xp) => void store.recordRatingEvents(evs).then(setProgress).then(() => void xp)}
+          onLickUsed={(evs, xp) => void store.recordRatingEvents(evs.map((e) => ({ ...e, src: 'lick-use' }))).then(setProgress).then(() => void xp)}
           onBack={() => (improvWorkout.current ? ((improvWorkout.current = false), go('workoutrun')) : improvInit.current ? ((improvInit.current = null), backToRep(() => go('arcade'))) : improvLevelOpen.current?.wayIn === 'teacher' ? ((improvLevelOpen.current = null), go('friends')) : go('arcade'))}
           onOpenChart={(c) => ((chartInit.current = c), go('charts'))}
         />
@@ -5394,7 +5410,7 @@ export function App() {
             if (level && score > (s.improvBest?.[level] ?? -1)) updateSettings({ improvBest: { ...(s.improvBest ?? {}), [level]: score } });
             const lv = level ? IMPROV_LEVELS.find((x) => x.id === level)?.n ?? 0 : 0;
             void store
-              .recordRatingEvents([{ id: `improv:chart:${Date.now()}`, skill: 'improv', difficulty: Math.round((lv ? 900 + lv * 55 : 1050 + Math.min(200, chords * 15)) + Math.max(0, bpm - 90) * 2), correct: score >= 0.6, score, at: new Date().toISOString() }])
+              .recordRatingEvents([{ id: `improv:chart:${Date.now()}`, src: 'chart', skill: 'improv', difficulty: Math.round((lv ? 900 + lv * 55 : 1050 + Math.min(200, chords * 15)) + Math.max(0, bpm - 90) * 2), correct: score >= 0.6, score, at: new Date().toISOString() }])
               .then(setProgress);
           }}
         />}
@@ -5974,4 +5990,10 @@ export function App() {
 /** The month's area challenge only in a course that has that area (owner 2026-11-21: "Voice" in Piano). */
 function challengeInCourse(course: CourseId): boolean {
   return COURSE_AREAS[course].includes(challengeFor(new Date().toISOString().slice(0, 7)).area as DomainId);
+}
+
+/** A reload on a screen that needs state it no longer has (the Ear round): back to Today. */
+function RouteHome({ go }: { go: (r: 'home') => void }) {
+  useEffect(() => go('home'), []); // eslint-disable-line react-hooks/exhaustive-deps
+  return null;
 }

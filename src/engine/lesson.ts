@@ -680,6 +680,8 @@ export interface LessonDef {
   placementSinging?: boolean;
   /** A mock exam: no AI hints (SPEC-AI §9). */
   exam?: boolean;
+  /** An Ear promotion round (SPEC-PROGRESS-MODEL §3.3): no aids and no hints of any kind. */
+  noAids?: boolean;
   /** Find my level: the sections to measure (all skills, or one domain's). */
   placementSkills?: SkillId[];
   /** Find my level: sections the player chose to skip (not measured, not rated). */
