@@ -18,9 +18,9 @@
 import { axesOf, axisOfFamily, LEVEL_HOME, type AxisDef } from './axes';
 import { axisRankStageA, instrumentAreaLevel, type AxisExercise } from './axisRank';
 import { courseLevel, isCounted, majorityLevel, topOf, type AreaLevel, type CourseHW, type CourseLevelView, type LevelUp } from './progressModel';
-import { earAreaLevel, EAR_AREAS, type EarArea, type EarTierEntry as EngineTierEntry, type EarState } from './earLevel';
+import { earAreaLevel, EAR_AREAS, roundOffer, type EarArea, type EarTierEntry as EngineTierEntry, type EarState, type RoundOffer } from './earLevel';
 import { EAR_TIER } from '../content/earTier';
-import { stageAPasses, type AxisStore, type EarRoundStore, type EarTrialStore, type LevelUpLog } from './progressSources';
+import { stageAPasses, warmEvidenceOf, type AxisStore, type EarRoundStore, type EarTrialStore, type LevelUpLog } from './progressSources';
 import { DEFAULT_DRILL_SETTINGS, type Drill, type FamilyId, type ItemState } from './drills/types';
 import { familyById, itemTargetBpm, levelDrills, levelKeys } from './drills/plan';
 import { itemTier } from './drills/tiers';
@@ -216,4 +216,17 @@ export function courseView(course: CourseId, src: ProgressSources): CourseViewMo
   const hw: CourseHW | null = interim ? null : stored ?? (counted.length ? { l: majorityLevel(counted.map((a) => a.level), undefined, topOf(course)), nLast: counted.length } : null);
   const level = courseLevel(areas, hw, { practised, gatedImprov: src.improvGated, top: topOf(course) });
   return { course, areas, level, derived: !stored && !interim, interim, levelUps: src.levelUps?.levelUps(course) ?? [] };
+}
+
+/**
+ * §3.3 the promotion round on offer for an Ear area, inside an Ear session only. Without the trial / round stores (before
+ * TV pass 2 / phase E) nothing is ever offered (`kind: 'none'`).
+ */
+export function earRoundOfferOf(area: EarArea, src: ProgressSources, opts: { inEarSession: boolean; today: string; dueToday?: (ex: string) => boolean }): RoundOffer {
+  if (!src.earTrials || !src.earRounds) return { kind: 'none', t: null, retry: false, minutes: 0, reason: 'not-ready', readiness: null };
+  const now = src.now ?? Date.now();
+  const trials = src.earTrials.trials(area);
+  const rounds = src.earRounds.rounds(area);
+  const level = earAreaLevel({ table: EAR_TABLE, area, placed: src.axis?.placedTier('ear', area) ?? null, trials, rounds, summaries: src.earRounds.summaries(), shownHW: src.axis?.shownHW('ear', area) ?? null, me: src.deviceId ?? 'this', now }).row.level;
+  return roundOffer({ table: EAR_TABLE, area, level, placed: src.axis?.placedTier('ear', area) ?? null, trials, rounds, summaries: src.earRounds.summaries(), me: src.deviceId ?? 'this', now, today: opts.today, warmth: warmEvidenceOf(trials), dueToday: opts.dueToday ?? (() => false), inEarSession: opts.inEarSession });
 }

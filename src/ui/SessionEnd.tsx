@@ -13,6 +13,13 @@ import { PracticeCalendar } from './OverTimeCharts';
 import { SmallLine } from './ProgressOverTime';
 import type { Momentum } from '../engine/momentum';
 import { BOOST_AT, momentumLine } from '../engine/momentum';
+import type { LevelUp } from '../engine/progressModel';
+import { useCourse } from './courseContext';
+import { progressStores } from './courseProgress';
+import { LevelUpLines, LevelUpMoment, useSessionLevelUps } from './LevelUp';
+import { LevelMark } from './LevelMark';
+import { LevelText } from './LevelText';
+import { AxisName } from './AxisName';
 import { graphTitle, headlineLine, hm, milestoneText, stretchText, tomorrowText, type GraphChoice, type Milestone, type MilestoneKind, type SessionReward } from '../engine/sessionReward';
 
 type Lang = 'he' | 'en';
@@ -172,10 +179,18 @@ export interface SessionEndProps {
   onTotals?: () => void;
   /** §6: the answer to "Make it N minutes a day?" */
   onRaiseGoal?: (yes: boolean) => void;
+  /** PM §6.9 / §6.11: this session's level-up records (the `ax:<course>:log:level` log); absent = read from the
+   *  registered log (ui/courseProgress.ts) since the session began. */
+  levelUps?: readonly LevelUp[];
 }
 
-export function SessionEnd({ lang, reward: r, momentum, feedback, onShare, onDone, onTotals, onRaiseGoal }: SessionEndProps) {
+export function SessionEnd({ lang, reward: r, momentum, feedback, onShare, onDone, onTotals, onRaiseGoal, levelUps }: SessionEndProps) {
   const shown = useCountUp(r.minutes);
+  const course = useCourse().active;
+  // PM §6.24: the one big moment is a level-up first; the session began about `minutes` ago (plus a margin for saves)
+  const [since] = useState(() => Date.now() - (r.minutes + 10) * 60_000);
+  const ups = useSessionLevelUps(levelUps ?? progressStores().levelUps?.levelUps(course) ?? [], since);
+  const top = ups.lines.filter((x) => x.area !== '*' && x.to >= 1).sort((a, b) => b.to - a.to)[0] ?? null;
   const [raised, setRaised] = useState(false);
   const ring = r.ring;
   const head = headlineLine(r.parts)[lang];
@@ -193,7 +208,19 @@ export function SessionEnd({ lang, reward: r, momentum, feedback, onShare, onDon
             <h1>{head}</h1>
           </div>
         </header>
-        {r.big && <BigMilestone m={r.big} lang={lang} />}
+        {top ? (
+          <section className="se-big" data-milestone="levelUp" aria-live="polite">
+            <span className="se-big-art" aria-hidden="true">
+              <LevelMark n={top.to} size={40} />
+            </span>
+            <p>
+              <AxisName course={top.course} axis={top.area} /> · <LevelText k="reached" lang={lang} vars={{ n: top.to }} />
+            </p>
+          </section>
+        ) : (
+          r.big && <BigMilestone m={r.big} lang={lang} />
+        )}
+        <LevelUpLines records={ups.lines} lang={lang} />
         {r.small.length > 0 && (
           <ul className="se-chips">
             {r.small.map((m) => (
@@ -265,6 +292,7 @@ export function SessionEnd({ lang, reward: r, momentum, feedback, onShare, onDon
         {feedback && <div className="se-feedback">{feedback}</div>}
       </div>
 
+      <LevelUpMoment records={ups.moment} lang={lang} onContinue={ups.dismiss} />
       <footer className="se-actions">
         <button type="button" className="btn ghost" onClick={onShare}>
           <Icon k="share" size={16} /> {S.share[lang]}
