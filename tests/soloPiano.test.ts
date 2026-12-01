@@ -168,12 +168,12 @@ describe('free comping by rule', () => {
 
 describe('the four families', () => {
   const fams = catalog().filter((f) => (SP_FAMILIES as string[]).includes(f.id));
-  it('counts: k-lh 18, k-tex 20, k-comp 7, k-impro 7 levels built; on show without the hidden-until-verified ones', () => {
+  it('counts: k-lh 18, k-tex 20, k-comp 8 (+ the jazz waltz), k-impro 7 levels built; on show without the hidden-until-verified ones', () => {
     // src/engine/verifiedContent.ts: a head in 10ths, stride variations, the shuttle (k-lh); drop-2 sidesteps, the inner
     // voice (k-tex); Basie, push-off, accents (k-comp). Switched on 2026-11-15: walking 10ths, the call on the Charleston
     // on 3, the Charleston on 3.
-    expect(fams.map((f) => [f.id, f.levels.length])).toEqual([['k-lh', 11], ['k-tex', 18], ['k-comp', 4], ['k-impro', 7]]);
-    expect(LH_ROWS.length + TEX_ROWS.length + COMP_ROWS.length + IMPRO_ROWS.length).toBe(52);
+    expect(fams.map((f) => [f.id, f.levels.length])).toEqual([['k-lh', 11], ['k-tex', 18], ['k-comp', 5], ['k-impro', 7]]);
+    expect(LH_ROWS.length + TEX_ROWS.length + COMP_ROWS.length + IMPRO_ROWS.length).toBe(53);
   });
   it('every item generates in all 12 keys, the key in its id, notes on the keyboard', () => {
     for (const f of fams)
@@ -238,7 +238,7 @@ describe('wiring', () => {
     const glyphs = SP_FAMILIES.map((f) => FAMILY_GLYPH[f]);
     expect(new Set(glyphs).size).toBe(4);
     for (const g of glyphs) expect(Object.entries(FAMILY_GLYPH).filter(([, v]) => v === g)).toHaveLength(1);
-    expect(SP_FAMILIES.map((f) => familyLevelCount(f))).toEqual([18, 20, 7, 7]);
+    expect(SP_FAMILIES.map((f) => familyLevelCount(f))).toEqual([18, 20, 8, 7]);
     expect(familyLevelCount('k-harm')).toBe(13);
     // sp-stride is hidden until verified (its tenths, variations and shuttle): src/engine/verifiedContent.ts
     for (const id of ['sp-registers', 'sp-mango', 'sp-shells', 'sp-shared', 'sp-comping', 'sp-phrasing']) expect(MINI_LESSONS[id], id).toBeDefined();
@@ -253,5 +253,23 @@ describe('wiring', () => {
           expect(q.stimulus.length).toBeGreaterThan(0);
         }
     }
+  });
+});
+
+describe('jazz waltz comping (k-comp, zoom-out A J6)', () => {
+  it('3/4, 16 bars, rootless voicings on 2 and 3 or two dotted quarters, all 12 keys, untimed first', () => {
+    for (let key = 0; key < 12; key++)
+      for (const option of [0, 1]) {
+        const d = generate({ family: 'k-comp', kind: 'cp-waltz', key, hands: 'L', option });
+        expect(d.meter).toBe(3);
+        expect(d.beats).toBe(48);
+        expect(d.chart).toHaveLength(16);
+        expect(hasRubato(d)).toBe(true);
+        const onsets = [...new Set(d.notes.map((n) => n.beat))];
+        expect(onsets).toHaveLength(32);
+        const inBar = new Set(onsets.map((b) => Math.round((b % 3) * 2) / 2));
+        expect([...inBar].sort()).toEqual(option ? [0, 1.5] : [1, 2]);
+        expect(d.notes.every((n) => n.hand === 'L' && n.pitch >= 43 && n.pitch <= 72)).toBe(true);
+      }
   });
 });

@@ -66,6 +66,7 @@ export const SCALE_NAMES: Record<CreatorScale, T2> = {
   'six-dim-m': t2('Minor sixth-diminished (Barry Harris)', 'מינור שישית-מוקטן (בארי האריס)'),
   blues: t2('Blues', 'בלוז'),
   pentatonic: t2('Pentatonic', 'פנטטוני'),
+  'minor-pent': t2('Minor pentatonic', 'פנטטוני מינורי'),
   chromatic: t2('Chromatic', 'כרומטי'),
 };
 const isExtra = (s: string): s is ExtraMode => s in EXTRA_SCALES;

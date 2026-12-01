@@ -749,6 +749,10 @@ export const KEYS_LEVEL_DIFF: Record<string, number> = {
   // AUDIT-DEPTH-3 C1, #1, #3 (heads.ts): triads under a melody first (1250), then the 6-dim ladder — blocks, drop 2,
   // borrowing, a line that breaks into blocks at its peaks — 1450 → 1680 (inside the heads' band).
   'k-harm-9': 1450, 'k-harm-10': 1520, 'k-harm-11': 1600, 'k-harm-12': 1680, 'k-harm-13': 1250,
+  // Zoom-out A J1–J2: the digital patterns (k-theory 8–10, T5–T6) sit before the theory levels they feed; levels 1–7
+  // keep the places their index gave them (1400 + 70 a level).
+  'k-theory-1': 1400, 'k-theory-2': 1470, 'k-theory-3': 1540, 'k-theory-4': 1610, 'k-theory-5': 1680, 'k-theory-6': 1750, 'k-theory-7': 1820,
+  'k-theory-8': 1180, 'k-theory-9': 1250, 'k-theory-10': 1330,
 };
 /**
  * AUDIT-DEPTH-3 §0: the top of the path scale. A family whose levels would run past it by index (accomp, voicings,
@@ -765,6 +769,8 @@ export const NON_MONOTONE_FAMILIES = [
   'k-indep',
   // AUDIT-KEY-SESSION-FLOW #5: the plain ii–V–I flow (k-cadlib 27–29, g-cadlib 11–13) appended after the voicings, placed before them.
   'k-cadlib', 'g-cadlib',
+  // Zoom-out A J1–J2: the digital patterns (k-theory 8–10) are placed before k-theory 1–7.
+  'k-theory',
   'harris', 'scales', 'k-mmhm', 'k-sharm', 'k-harrisline', 'b-harrisline', 'g-harrisline', 'k-reharm', 'k-tune', 'k-harm', 'b-tune', 'g-tune', 'k-lh', 'k-tex', 'k-comp', 'k-impro',
   // AUDIT-6 (levelPlacement.ts): a level whose number came after harder ones moved to its grade; ids stay, so the number
   // can't follow (control-11 sight-reading, arpeggios-9, cadences-5/6, k-rhythm-2; the bass stylistic studies,

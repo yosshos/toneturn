@@ -166,7 +166,7 @@ describe('the four topics', () => {
 
 describe('k-theory: theory you play on the keys', () => {
   it('7 levels; every item generates in every key, on the keyboard, hands never crossing', () => {
-    expect(fam().levels).toHaveLength(7);
+    expect(fam().levels).toHaveLength(10); // + the digital patterns (zoom-out A J1–J2)
     for (const lv of fam().levels)
       for (const sp of lv.specs)
         for (let key = 0; key < 12; key++) {
@@ -256,13 +256,13 @@ describe('k-theory: theory you play on the keys', () => {
 });
 
 describe('wiring', () => {
-  it('jazz emphasis shows k-theory, classical hides it; its own path symbol; 7 badges in the keys course', () => {
+  it('jazz emphasis shows k-theory, classical hides it; its own path symbol; 10 badges in the keys course', () => {
     expect(shownFamilies({ emphasis: 'jazz' }).map((x) => x.id)).toContain('k-theory');
     expect(shownFamilies({ emphasis: 'classical' }).map((x) => x.id)).toContain('k-theory'); // SPEC-STYLE-FOCUS: no lock
     expect(GLYPHS[FAMILY_GLYPH['k-theory']]).toBeDefined();
     expect(Object.entries(FAMILY_GLYPH).filter(([k, g]) => k !== 'k-theory' && g === FAMILY_GLYPH['k-theory'])).toEqual([]);
     const bs = BADGES.filter((b) => b.id.startsWith('tech:k-theory:'));
-    expect(bs).toHaveLength(7);
+    expect(bs).toHaveLength(10);
     for (const b of bs) expect(badgeInCourse(b, 'keys'), b.id).toBe(true);
   });
   it('on the keys path from ~1400, after the rootless voicings and the first reharm level; topics on the jazz path at their level', () => {
@@ -390,4 +390,35 @@ describe('g-theory: theory you play on guitar', () => {
         }
     expect(fails).toEqual([]);
   }, 120_000);
+});
+
+describe('digital patterns (k-theory 8–10, zoom-out A J1–J2)', () => {
+  it('the 24 orders of 1-2-3-5: six per first note, major then minor, every key; untimed first (no band)', () => {
+    const seen = new Set<string>();
+    for (let o = 0; o < 4; o++)
+      for (let key = 0; key < 12; key++) {
+        const d = generate({ family: 'k-theory', kind: 'tp-digital', key, hands: 'R', option: o });
+        expect(d.notes.length).toBe(49);
+        expect(d.band).toBeUndefined();
+        expect(d.drums).toBeUndefined();
+        const rel = d.notes.slice(0, 24).map((n) => pc(n.pitch - key));
+        for (let i = 0; i < 6; i++) seen.add(rel.slice(i * 4, i * 4 + 4).join('-'));
+        expect(new Set(d.notes.slice(24, 48).map((n) => pc(n.pitch - key)))).toEqual(new Set([0, 2, 3, 7]));
+      }
+    expect(seen.size).toBe(24);
+  });
+  it('round the cycle: every chord its own 1-2-3-5 (or 5-3-2-1), all 12 roots, the line in the right hand', () => {
+    for (const kind of ['tp-digcycle', 'tp-digcycle16'])
+      for (const o of [0, 1])
+        for (let key = 0; key < 12; key++) {
+          const d = generate({ family: 'k-theory', kind, key, hands: 'R', option: o });
+          expect(d.notes.length).toBe(49);
+          for (let i = 0; i < 12; i++) {
+            const r = (key + 5 * i) % 12;
+            const cell = d.notes.slice(i * 4, i * 4 + 4).map((n) => pc(n.pitch - r));
+            expect(cell).toEqual(o === 1 && i % 2 ? [7, 4, 2, 0] : [0, 2, 4, 7]);
+          }
+          expect(d.notes.every((n) => n.pitch >= 55 && n.pitch <= 79)).toBe(true);
+        }
+  });
 });
