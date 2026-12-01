@@ -749,7 +749,7 @@ const established = (fams: FamilyDef[], root: number, p: Prereq, items: Record<s
  * inversions, then voicings and substitutions); Harris / HS options wait for their scales (the options left out).
  * Returns the rung's level (its specs narrowed when some options wait), or null when nothing of it is ready yet.
  */
-export function rungReady(fams: FamilyDef[], root: number, group: 'major' | 'minor', inst: LadderInst, b: { rung: LadderRung; lvl: LevelDef }, items: Record<string, ItemState>, memo?: PrereqMemo, selector: 'key.matrix' | 'key.session' = 'key.matrix'): LevelDef | null {
+export function rungReady(fams: FamilyDef[], root: number, group: 'major' | 'minor', inst: LadderInst, b: { rung: LadderRung; lvl: LevelDef }, items: Record<string, ItemState>, memo?: PrereqMemo, selector: 'key.matrix' | 'key.session' | 'strengthen' = 'key.matrix'): LevelDef | null {
   // SPEC-PROGRESS-MODEL v12.7 §15 (OG-1): one caller of the one offer gate — the explicit edges of the graph (the
   // harmony flow, the Harris options, the HS rungs), each met in this key or in 2 other keys (HS: 2 keys, any)
   // the fast "no edge" path: most rungs have no explicit edge (the gate would only confirm them)

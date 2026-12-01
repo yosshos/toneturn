@@ -11,7 +11,7 @@ import { families, itemTargetBpm, levelDrills, levelKeyProgress, levelKeys, plan
 import type { LevelDef } from './drills/generate';
 import { itemStatus } from './drills/itemStatus';
 import { cellDue } from './drills/keyMatrix';
-import { rungReady, type LadderRung, type PrereqMemo } from './drills/keyIndex';
+import { rowAdmitsSpec, rungReady, type LadderRung, type PrereqMemo } from './drills/keyIndex';
 import { hasEdgesInto } from './offer/graph';
 import { generate } from './drills/generate';
 import { techLevel } from './ladderFacts';
@@ -244,20 +244,28 @@ function strengthenGate(lv: LevelDef, ds: Drill[], ctx: MasteryCtx, memo: Prereq
   const fam = ds[0]?.spec.family as string | undefined;
   if (!fam || !hasEdgesInto(`tech:${lv.id}`)) return ds;
   const inst = fam.startsWith('g-') ? 'guitar' : fam.startsWith('b-') ? 'bass' : 'piano';
-  const group = lv.keys === 'minor' ? 'minor' : 'major';
   const fams = families(inst);
   const day = dayOf(ctx.now);
-  const byKey = new Map<number, Set<string> | null>();
+  const rung = { fam, id: lv.id, min: 0, block: 'E' } as LadderRung;
+  // 0.151.3: each option on its own row (major / minor), as the key matrix splits a rung (rowAdmitsSpec, by the option's
+  // tonality class) — a cadence level mixes major and minor ii–V–Is and the flow's edges are per row, so a minor option
+  // waits for the minor plain ii–V–i, not the major one. An option both rows admit passes when either row is ready.
+  const rows = (['major', 'minor'] as const).map((group) => ({ group, lvl: { ...lv, specs: lv.specs.filter((sp) => rowAdmitsSpec(rung, sp, group)) } })).filter((r) => r.lvl.specs.length);
+  const byKey = new Map<number, Set<string>>();
   return ds.filter((d) => {
     const st = ctx.items[d.itemId];
     const target = itemTargetBpm(d);
     if (st && itemStatus(st, d.startBpm, target) === 'closed' && cellDue([{ itemId: d.itemId, target }], ctx.items, st.last ?? '') <= day) return true;
     const k = d.spec.key;
     if (!byKey.has(k)) {
-      const ok = rungReady(fams, k, group, inst, { rung: { fam, id: lv.id, min: 0, block: 'E' } as LadderRung, lvl: lv }, ctx.items, memo);
-      byKey.set(k, ok ? new Set(levelDrills(ok, ctx.order).filter((x) => x.spec.key === k).map((x) => x.itemId)) : null);
+      const ids = new Set<string>();
+      for (const r of rows) {
+        const ok = rungReady(fams, k, r.group, inst, { rung, lvl: r.lvl }, ctx.items, memo, 'strengthen');
+        if (ok) for (const x of levelDrills(ok, ctx.order)) if (x.spec.key === k) ids.add(x.itemId);
+      }
+      byKey.set(k, ids);
     }
-    return byKey.get(k)?.has(d.itemId) ?? false;
+    return byKey.get(k)!.has(d.itemId);
   });
 }
 
