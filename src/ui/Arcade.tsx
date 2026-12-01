@@ -804,7 +804,7 @@ const INSTRUMENT_TILE: Partial<Record<CourseId, GlyphKind>> = { drums: 'drums', 
 /** The weekly puzzle and the live quiz rooms are ear & theory things. */
 const COURSE_SOCIAL: CourseId[] = ['ear'];
 /** Practice tiles (0.63): a colour per row, and the game kinds each course shows as their own tiles. */
-const TILE_COLOR: Record<string, string> = { repertoire: '#12C9B4', standards: '#6D28D9', lessons: '#FF8A3D', puzzle: '#A78BFA', drills: '#FFD43B', songs: '#12C9B4', pieces: '#FF5FA2', charts: '#A78BFA', improv: '#6D28D9', exams: '#FF8A3D', licks: '#6D28D9', transcribe: '#3AB8FF', mysong: '#FF8A3D' };
+const TILE_COLOR: Record<string, string> = { games: '#3AB8FF', repertoire: '#12C9B4', standards: '#6D28D9', lessons: '#FF8A3D', puzzle: '#A78BFA', drills: '#FFD43B', songs: '#12C9B4', pieces: '#FF5FA2', charts: '#A78BFA', improv: '#6D28D9', exams: '#FF8A3D', licks: '#6D28D9', transcribe: '#3AB8FF', mysong: '#FF8A3D' };
 const COURSE_TILE_CATS: Partial<Record<CourseId, GameCat[]>> = { ear: ['ear', 'rhythm', 'memory', 'read'], voice: ['voice'], keys: ['instrument'], guitar: ['instrument'], bass: ['instrument'], drums: ['instrument', 'rhythm'] };
 const CAT_GLYPH: Record<GameCat, GlyphKind> = { ear: 'intervals', rhythm: 'rhythm', memory: 'memory', read: 'sight', voice: 'sing', instrument: 'keys', social: 'duel' };
 /** The games list opens on the course's own category. */
@@ -996,28 +996,28 @@ export function PlayScreen({ t, progress, onGame, onTrueFalse, onDuel, onOnline,
                   </button>
                 );
               })}
-          </div>
-          {hub.classical && (
-            <button className="pt-lib" onClick={hub.classical} data-hub-group="play" data-hub-classical="1">
-              <span>
+            {/* Owner 2026-12-01: the classical library and the games are cards in the same grid (keys: six cards). */}
+            {hub.classical && (
+              <button className="pt-tile" style={{ ['--tile' as string]: TILE_COLOR.pieces }} onClick={hub.classical} data-hub="classical" data-hub-classical="1">
+                <span className="pt-icon">
+                  <HubIcon k="pieces" size={34} />
+                </span>
                 <b>{lang === 'he' ? 'ספרייה קלאסית' : 'Classical library'}</b>
-                <small>{lang === 'he' ? 'יצירות ואטיודים לפי רמה, נלמדים שלב אחרי שלב' : 'Pieces and études by level, learned stage by stage'}</small>
-              </span>
-              <Icon k="fwd" />
-            </button>
-          )}
+                <small>{lang === 'he' ? 'יצירות ואטיודים לפי רמה' : 'Pieces and études by level'}</small>
+              </button>
+            )}
+            {rows.includes('games') && (
+              <button className="pt-tile" style={{ ['--tile' as string]: TILE_COLOR.games }} onClick={() => showGames(true)} data-hub="games">
+                <span className="pt-icon">
+                  <HubIcon k="games" size={34} />
+                </span>
+                <b>{(course === 'drums' ? DRUMS_TX.games : ROW_TX.games)[lang][0]}</b>
+                <small>{(course === 'drums' ? DRUMS_TX.games : ROW_TX.games)[lang][1]}</small>
+              </button>
+            )}
+          </div>
           {rows.includes('games') && (
             <div className="pt-games" data-hub-group="games">
-              <button className="pt-games-card" onClick={() => showGames(true)} data-hub="games">
-                <span className="pt-games-icon" aria-hidden="true">
-                  <HubIcon k="games" size={28} />
-                </span>
-                <span className="pt-games-text">
-                  <b>{(course === 'drums' ? DRUMS_TX.games : ROW_TX.games)[lang][0]}</b>
-                  <small>{(course === 'drums' ? DRUMS_TX.games : ROW_TX.games)[lang][1]}</small>
-                </span>
-                <Icon k="fwd" />
-              </button>
               {/* A course with several kinds of games (Ear): one small chip per kind, opening the list on it. */}
               {(COURSE_TILE_CATS[course] ?? []).length > 1 && (
                 <div className="chips pt-game-cats">
