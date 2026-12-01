@@ -164,7 +164,7 @@ import { noteBadgeMerge, takeBadgeOrigin } from '../storage/badgeOrigin';
 import { installFactsSender, syncBadgeFacts } from '../cloud/badgeFacts';
 import { friendsSinceOf, FRIENDS_SINCE_EVENT } from '../storage/friendsSince';
 import { cardPick } from '../engine/badgeText';
-import { queueFacts } from '../storage/factsOutbox';
+import { clearFactsQueue, queueFacts } from '../storage/factsOutbox';
 import { useCoachQuiet } from './coachQuiet';
 import { familyById, itemTargetBpm } from '../engine/drills/plan';
 import { hubTodayDrills, improvOffered, inKeyDrills, lickOffered, tasteBeyond } from '../engine/drills/offerLevel';
@@ -713,6 +713,8 @@ export function App() {
       setResultAccount(u?.id ?? null);
       setUser(u);
       installFactsSender(u?.id ?? null);
+      // SPEC-BADGES §2.3: signed out, nothing queued for the last account is ever sent under another
+      if (!u) clearFactsQueue();
     };
     void currentUser().then(set);
     return onAuthChange(set);
