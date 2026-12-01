@@ -1,0 +1,157 @@
+// Adapters from today's stores to the progress model's inputs (docs/SPEC-PROGRESS-MODEL.md v12.18 §3A.1, §3.2a, §10.1;
+// SPEC-SKILL-MAP §4.3, §4.8). Pure: they read plain store data through the existing pure helpers (`resultKind`,
+// `itemPass`) and never write.
+//
+// API:
+//   • `levelEvidence(row)`: what a result row may feed — 'level' | 'test-only' | 'effort-only' | 'none' — by the TV kind
+//     table: a `test` row is test-only data (placement, never practice or a level), games and self-reports are effort only
+//     (owner M1), XP-only rows feed nothing.
+//   • `eventFeedsLevel(ev)`: the §3A.1 source rule for rating events (test events never; a `src` outside the allow-list
+//     never; strict mode also refuses events with no `src`, the post-E0 rule).
+//   • `earTrialOf(answer)`: one `EarTrial` from an Ear answer (a hint marks it aided: practice only, M7; a game never
+//     reaches here). `legacyEarTrials(events, resolve)`: the §10.1 legacy proxy (an event becomes a trial only when the
+//     caller's resolver maps it to exactly one topic level with a known k).
+//   • `stageAPasses(items, resolve)`: sticky Stage A pass records from `ItemState.passLog` (the A4 level pass:
+//     3 clean takes at ≥ 95 % of the target on ≥ 2 days), dated at the take that completed the pass.
+//   • `warmEvidenceOf(...)`: the cold rule's warm-up evidence from Ear trials and test takes.
+//
+// Stubbed behind interfaces until their writers exist (TV pass 2 / PM phase E0 / SM 2b):
+//   • `EarTrialStore` (the `ax:ear:log:trial:*` rows), `EarRoundStore` (`ax:ear:log:round:*`), `AxisStore` (`ax:<course>:store`:
+//     rankHW, shownHW, barHW, courseHW, placedTier) and `LevelUpLog` (`ax:<course>:log:level`): see their declarations.
+
+import { resultKind } from './resultKind';
+import { itemPass } from './drills/ladder';
+import type { ItemState } from './drills/types';
+import type { RatingEvent } from './rating';
+import { earTrialId, markCold, type EarArea, type EarRound, type EarRoundSummary, type EarTrial, type WarmEvidence, localDay, type DayOf } from './earLevel';
+import type { AxisPass } from './axisRank';
+import type { CourseHW, LevelUp } from './progressModel';
+import type { CourseId } from './courses';
+
+export type LevelEvidence = 'level' | 'test-only' | 'effort-only' | 'none';
+
+/** What a result row may feed (TV §4.2 kinds): `test` → placement only; `games` / `self` → effort only; `reward` → nothing. */
+export function levelEvidence(row: { sessionId: string; lessonId: string }): LevelEvidence {
+  const k = resultKind(row.sessionId, row.lessonId);
+  if (k === 'test') return 'test-only';
+  if (k === 'games' || k === 'self') return 'effort-only';
+  if (k === 'reward') return 'none';
+  return 'level';
+}
+
+/** §3A.1 the source rule: only lesson / topic / path-step answers and channelled drill events reach level readers. */
+export const LEVEL_SOURCES: ReadonlySet<string> = new Set(['lesson', 'drill']);
+export type SourcedEvent = RatingEvent & { src?: string };
+
+/**
+ * A rating event may feed a level reader (Path ✓, readiness, the Ear frontier) only when it is not a test event and its
+ * `src` is in the allow-list. `strict` = the post-E0 rule (an event with no `src` passes nothing); until the E0 writers tag
+ * every event, callers pass `strict: false` and rely on the row-level `levelEvidence`.
+ */
+export function eventFeedsLevel(ev: SourcedEvent, strict = false): boolean {
+  if (ev.test) return false;
+  if (ev.set !== undefined) return false;
+  if (ev.src === undefined) return !strict;
+  return LEVEL_SOURCES.has(ev.src);
+}
+
+/** An Ear answer as the session screens know it. */
+export interface EarAnswer {
+  area: EarArea;
+  t: number;
+  topic: string;
+  level: number;
+  k: number;
+  s: number;
+  /** §3A.2 rows 4 and 6 weigh 0.5. */
+  weight?: number;
+  /** A hint, a demo, or a replay beyond the allowance (R-hint): practice only. */
+  hinted?: boolean;
+  twoChoice?: boolean;
+  inRound: boolean;
+  roundAnswer?: boolean;
+  ch: string;
+  ts: number;
+  deviceId: string;
+  /** Disambiguates answers in the same millisecond. */
+  n?: number;
+}
+
+/** §3.2a: every Ear answer at a placed tier writes a trial with its flags; `cold` is set by `markCold` over the store. */
+export function earTrialOf(a: EarAnswer): EarTrial {
+  const ex = `${a.topic}:${a.level}`;
+  return { id: earTrialId(a.deviceId, a.ts, ex, a.n ?? 0), area: a.area, t: a.t, ex, k: a.k, s: Math.max(0, Math.min(1, a.s)), v: a.weight ?? 1, aided: !!a.hinted, twoChoice: !!a.twoChoice || a.k === 2, inRound: a.inRound, roundAnswer: !!a.roundAnswer, cold: false, ch: a.ch, ts: a.ts, deviceId: a.deviceId };
+}
+
+/**
+ * §10.1 the legacy proxy: a legacy rating event becomes an `EarTrial` only when `resolve` maps its skill and difficulty to
+ * exactly one EAR_TIER topic level with a known k; aided / two-choice / round-answer flags are false; `cold` is the
+ * contrast rule. Test, placement-set and non-allow-listed events are dropped (they stay in the Elo base only).
+ */
+export function legacyEarTrials(events: readonly SourcedEvent[], resolve: (ev: RatingEvent) => { area: EarArea; t: number; topic: string; level: number; k: number; inRound: boolean } | null, deviceId = 'legacy'): EarTrial[] {
+  const out: EarTrial[] = [];
+  for (const ev of events) {
+    if (!eventFeedsLevel(ev)) continue;
+    const r = resolve(ev);
+    if (!r || !r.inRound || r.k === 2) continue;
+    const ts = Date.parse(ev.at);
+    if (!Number.isFinite(ts)) continue;
+    out.push({ id: `legacy:${ev.id}`, area: r.area, t: r.t, ex: `${r.topic}:${r.level}`, k: r.k, s: ev.score ?? (ev.correct ? 1 : 0), v: 1, aided: false, twoChoice: false, inRound: true, roundAnswer: false, cold: false, ch: 'lesson', ts, deviceId });
+  }
+  return markCold(out);
+}
+
+/** How the caller maps an item to its Stage A exercise (SM §4.4 `exerciseId`, content tier, start / target tempo). */
+export type ExerciseResolver = (st: ItemState) => { exerciseId: string; tier: number; key: number | null; startBpm: number; targetBpm: number } | null;
+
+/**
+ * SM §4.3 / §4.4 Stage A passes from today's items: an item whose `passLog` holds the A4 level pass at its target
+ * (3 clean takes at ≥ 95 % of the target on ≥ 2 days) gives one sticky record for its (exercise, key), dated at the take
+ * that completed the pass. Thinned-click tags do not exist yet (SM phase 2b), so every logged take counts as full click.
+ */
+export function stageAPasses(items: Record<string, ItemState>, resolve: ExerciseResolver): AxisPass[] {
+  const out = new Map<string, AxisPass>();
+  for (const st of Object.values(items)) {
+    const r = resolve(st);
+    if (!r || !itemPass(st, r.startBpm, r.targetBpm).target) continue;
+    const log = [...(st.passLog ?? (st.history ?? []).map((h) => ({ at: h.at, bpm: h.bpm })))].sort((a, b) => (a.at < b.at ? -1 : 1));
+    let done: string | null = null;
+    for (let k = 1; k <= log.length && !done; k++) if (itemPass({ ...st, passLog: log.slice(0, k) }, r.startBpm, r.targetBpm).target) done = log[k - 1].at;
+    const at = Date.parse(done ?? st.last);
+    const key = `${r.exerciseId}|${r.key}`;
+    const cur = out.get(key);
+    if (!cur || at < cur.at) out.set(key, { exerciseId: r.exerciseId, tier: r.tier, key: r.key, at });
+  }
+  return [...out.values()].sort((a, b) => a.at - b.at);
+}
+
+/** Warm-up evidence (§3.3 Offered): Ear trials of the area (any flags) and test / placement takes in it, by primary area. */
+export function warmEvidenceOf(trials: readonly EarTrial[], tests: readonly { area: EarArea; ts: number; deviceId: string }[] = [], dayOf: DayOf = localDay): WarmEvidence[] {
+  return [...trials.map((x) => ({ area: x.area, at: x.ts, localDay: dayOf(x.ts), deviceId: x.deviceId })), ...tests.map((x) => ({ area: x.area, at: x.ts, localDay: dayOf(x.ts), deviceId: x.deviceId }))];
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Store interfaces (writers land with TV pass 2 / PM E0 / SM 2b; the engine reads these shapes)
+
+/** `ax:ear:log:trial:<area>:<t>[:<n>]` rows (§3.2a; merge = `mergeEarTrials`). */
+export interface EarTrialStore {
+  trials(area?: EarArea): EarTrial[];
+}
+/** `ax:ear:log:round:<area>` rows (§3.3; merge = `mergeRounds`) and the compaction summaries. */
+export interface EarRoundStore {
+  rounds(area?: EarArea): EarRound[];
+  summaries(): EarRoundSummary[];
+}
+/** `ax:<course>:store` (SM §4.8; merge max per key; `placedTier` by LT's `mergePlaced`). */
+export interface AxisStore {
+  rankHW(course: CourseId, area: string): number | null;
+  shownHW(course: CourseId, area: string): number | null;
+  barHW(course: CourseId, area: string): { next: number; into: number } | null;
+  courseHW(course: CourseId): CourseHW | null;
+  placedTier(course: CourseId, area: string): number | null;
+  passes(course: CourseId, area: string): AxisPass[];
+}
+/** `ax:<course>:log:level` (§2.8; merge = `mergeLevelUps`; never trimmed). */
+export interface LevelUpLog {
+  levelUps(course: CourseId): LevelUp[];
+}
