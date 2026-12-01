@@ -79,7 +79,7 @@ describe('one update function (round 8 R3)', () => {
       const start = cls.indexOf(`\n  async ${w}(`);
       const next = cls.indexOf('\n  async ', start + 5);
       const body = cls.slice(start, next < 0 ? undefined : next);
-      expect(/this\.(updateProgress|recordCompletion)\(/.test(body) || w === 'recordTakeXp', w).toBe(true);
+      expect(/this\.(updateProgress|updateBadged|recordCompletion)\(/.test(body) || w === 'recordTakeXp', w).toBe(true);
     }
     // the eight UI whole-object writers moved to updateProgress(p => …)
     const app = read('src/ui/App.tsx');

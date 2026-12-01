@@ -21,9 +21,14 @@ import { outcomeOf, type InputMode, type SessionState } from '../engine/session'
 import { ratingScore } from '../engine/scoring';
 import { questionSkill, questionTag, type Answer } from '../engine/lesson';
 import { questionTags, type Tag } from '../engine/taxonomy';
-import { mergeAwards } from '../engine/achievements';
 import { mergeRanks } from '../engine/ranks';
-import { mergeBadgeLog } from '../engine/badges';
+import { mySongShare, rowAggregates } from '../engine/badgeRows';
+import { mergeBadgeLog } from '../engine/badgeEngine';
+import { mergeBadgeFacts, pruneFacts, type BadgeFacts } from '../engine/badgeFacts';
+import { applyLocalBadgeWrites, localBadgeWrites } from '../engine/badgeLocal';
+import { stampLick } from '../engine/badgeLicks';
+import { addBadgeEvidence, installId } from './badgeEvidence';
+import { queueFacts } from './factsOutbox';
 import { mergeSessions, mergeSessionTotals } from '../engine/practiceSession';
 
 /** Items carry their tag vector (spec AD) so ratings and sub-skills can credit every skill they train. */
@@ -103,7 +108,7 @@ export interface Progress {
   granted?: Record<string, number>;
   /** Event ids already applied (completion + per-question awards). */
   applied: string[];
-  lessons: Record<string, { best: number; completions: number; lastAt: string }>;
+  lessons: Record<string, { best: number; completions: number; lastAt: string; /** SPEC-BADGES R04: My song's best first-try share. */ share?: number }>;
   history: LessonResult[];
   streak: { count: number; lastDay: string | null };
   review: ReviewEntry[];
@@ -133,6 +138,7 @@ export interface Progress {
   peaks?: import('../engine/stats').Peaks;
   counts?: import('../engine/stats').Counts;
   records?: import('../engine/stats').PersonalRecords;
+  /** @deprecated SPEC-BADGES §2.7: retired with achievements.ts; no longer merged (dropped at the next sync). */
   awards?: import('../engine/stats').Awards;
   /** Area ranks (spec AG §9): division per area + technique, with the 7-day no-demotion floor. */
   ranks?: import('../engine/ranks').Ranks;
@@ -229,7 +235,7 @@ export const PROGRESS_FIELD_CLASS: Record<keyof Progress, 'replace' | 'merge' | 
   games: 'replace', daily: 'replace', ghosts: 'replace', tfBest: 'replace', bests: 'replace', vocal: 'replace', lastTierClear: 'replace',
   pitchMemory: 'replace', gameKeys: 'replace', gameTiers: 'replace', gameXpDays: 'replace', tierRuns: 'replace', granted: 'replace', openTakeXp: 'replace',
   ratingEvents: 'merge', drillItems: 'merge', axisRows: 'merge', snapshots: 'merge', puzzles: 'merge', stats: 'merge', statsDays: 'merge', statsHours: 'merge', peaks: 'merge',
-  counts: 'merge', records: 'merge', awards: 'merge', ranks: 'merge', badges: 'merge', ratingBase: 'merge', sessions: 'merge', sessionTotals: 'merge',
+  counts: 'merge', records: 'merge', awards: 'replace', ranks: 'merge', badges: 'merge', ratingBase: 'merge', sessions: 'merge', sessionTotals: 'merge',
   paidBonuses: 'merge', takeCounts: 'merge', weekGains: 'merge', momentumWeeks: 'merge', raiseAskedOn: 'merge', sessionEnd: 'merge',
 };
 
@@ -1010,8 +1016,11 @@ export function applyResult(p: Progress, r: LessonResult, now: Date): Progress {
         best: Math.max(prev?.best ?? 0, r.firstTry),
         completions: (prev?.completions ?? 0) + 1,
         lastAt: r.completedAt,
+        ...(r.lessonId.startsWith('my-song-') && !isTest ? { share: mySongShare(prev?.share, r) } : prev?.share !== undefined ? { share: prev.share } : {}),
       },
     },
+    // SPEC-BADGES §1.1: the rebuilt badge aggregates (skipped for test, self and reward rows)
+    ...rowAggregates(p, r, kind),
     history: [...p.history, r],
     ...kept,
     // Spaced repetition: right first try → next box; a miss → box 0, due now. (Never for a level test.)
@@ -1092,10 +1101,35 @@ export function applyPuzzleSolve(p: Progress, pts: number, course: import('../en
   return applyResult({ ...p, gameXpDays: days }, r, now);
 }
 
+/** SPEC-BADGES F10: the chorus share that writes `chorus:<level>`. */
+export const CHORUS_SHARE = 0.9;
+/** SPEC-BADGES D05: evenness counts only from clean practice takes at ≥ this share of the target tempo. */
+export const EVEN_TARGET_SHARE = 0.95;
+
+/**
+ * SPEC-BADGES D05 (`evenCvTarget`, rule `min`, in percent): a clean, hands-together piano practice take at ≥ 95 % of
+ * the item's target tempo. The take's tempo is `m.bpm`, else the pass-log entry of this take. Drums and other
+ * instruments never count (their items are `hands: 'RL'` too).
+ */
+export function evenCvWrites(st: import('../engine/drills/types').ItemState, m: { verdict: string; hands: string; cv: number | null; bpm?: number } | undefined): { key: string; v: number; at: string }[] {
+  if (!m || m.verdict !== 'clean' || m.hands !== 'RL' || m.cv === null || !Number.isFinite(m.cv) || !st.targetBpm) return [];
+  if (/^(g|b|d|v)-/.test(String(st.family)) || String(st.family) === 'custom' || st.itemId.startsWith('lick:')) return [];
+  const log = st.passLog ?? [];
+  const bpm = m.bpm ?? (log.length && log[log.length - 1].at === st.last ? log[log.length - 1].bpm : 0);
+  if (!(bpm >= EVEN_TARGET_SHARE * st.targetBpm - 1e-9)) return [];
+  const pct = m.cv <= 1 ? m.cv * 100 : m.cv;
+  return [{ key: 'evenCvTarget', v: Math.round(pct * 100) / 100, at: st.last }];
+}
+
 /** SPEC-CLIMB-SYNC §5: a drill save built on an older revision than the stored item (a merge from another device came in
  *  after it was read) is merged onto the stored one — its own tempo and goal as the base, the rest the union. */
 function staleWrite(stored: import('../engine/drills/types').ItemState | undefined, state: import('../engine/drills/types').ItemState): import('../engine/drills/types').ItemState {
-  if (!stored || (stored.rev ?? '') === (state.rev ?? '')) return state;
+  if (!stored) return state;
+  if ((stored.rev ?? '') === (state.rev ?? '')) {
+    // SPEC-BADGES §1.1: the lick stamp is carried forward from the stored copy (the earlier of the two, or whichever is set)
+    const l = stored.lickClosedAt && (!state.lickClosedAt || stored.lickClosedAt < state.lickClosedAt) ? stored.lickClosedAt : undefined;
+    return l ? { ...state, lickClosedAt: l } : state;
+  }
   const m = mergeItem(state, stored, true);
   return stored.rev ? { ...m, rev: stored.rev } : m;
 }
@@ -1158,9 +1192,9 @@ export function mergeSyncedPure(reRead: Progress, out: { rows: readonly LessonRe
     peaks: mergePeaks(reRead.peaks, m.peaks),
     counts: mergeCounts(reRead.counts, m.counts),
     records: mergeRecords(reRead.records, m.records),
-    awards: mergeAwards(reRead.awards, m.awards),
     ranks: mergeRanks(reRead.ranks, m.ranks),
     badges: mergeBadgeLog(reRead.badges, m.badges),
+    badgeFacts: mergeBadgeFacts(reRead.badgeFacts, m.badgeFacts),
     ratingBase: mergeBase(reRead.ratingBase, m.ratingBase),
     sessions: mergeSessions(reRead.sessions, m.sessions),
     sessionTotals: mergeSessionTotals(reRead.sessionTotals, m.sessionTotals),
@@ -1262,6 +1296,49 @@ export class ProgressStore {
   }
 
   /**
+   * SPEC-BADGES §2.2 / §2.3 / §2.6: `updateProgress` for a LOCAL writer — the writer's section, then, in the same
+   * section, the badge facts its change implies (local-first into the `badgeFacts` cache) and the evidence ids; after
+   * the write resolves, the evidence joins `badgeEvidence` and the changed facts are queued for the server. Merge paths
+   * never use it (their evaluation is `'sync'`).
+   */
+  updateBadged(o: { chal?: boolean; device: string; now?: Date; writes?: { key: string; v: number; at: string }[]; evidence?: string[] }, f: (p: Progress) => Progress | Promise<Progress>): Promise<Progress> {
+    let changed: string[] = [];
+    let evidence: string[] = [];
+    let facts: BadgeFacts | undefined;
+    return this.updateProgress(async (p) => {
+      const n = await f(p);
+      if (n === p && !o.writes?.length) return p;
+      const now = o.now ?? new Date();
+      const w = localBadgeWrites(p, n, { chal: o.chal, device: o.device, now, writes: o.writes, evidence: o.evidence, streakDays, localDay });
+      const a = applyLocalBadgeWrites(n, w.writes);
+      changed = a.changed;
+      evidence = [...w.evidence, ...a.evidence];
+      facts = a.progress.badgeFacts;
+      return a.progress;
+    }).then((next) => {
+      safe(() => addBadgeEvidence(evidence), undefined);
+      safe(() => queueFacts(facts, changed), undefined);
+      return next;
+    });
+  }
+
+  /** SPEC-BADGES F10: a chorus (improvisation level) scored ≥ 0.9 writes `chorus:<level>` once (rule `first`), outside
+   *  any `improvBest` comparison, so a stale remote best cannot block it. */
+  async recordChorus(level: string | number, score: number, at = new Date().toISOString()): Promise<Progress> {
+    if (!(score >= CHORUS_SHARE)) return this.loadProgress();
+    const key = `chorus:${level}`.slice(0, 64);
+    return this.updateBadged({ device: installId(), writes: [{ key, v: 1, at }] }, (p) => p);
+  }
+
+  /** SPEC-BADGES §2.3: the server's rows folded into the cache (never a replace; the same prune as the server). */
+  async mergePulledFacts(server: BadgeFacts, now = new Date()): Promise<Progress> {
+    return this.updateProgress((p) => {
+      const merged = pruneFacts(mergeBadgeFacts(p.badgeFacts, server), now);
+      return JSON.stringify(merged ?? {}) === JSON.stringify(p.badgeFacts ?? {}) ? p : { ...p, badgeFacts: merged };
+    });
+  }
+
+  /**
    * SPEC-TEACHER-VIEW §4.2 `mergeSynced({ rows, merged })`: `runSync`'s locked merge. `serverIds` (the downloaded ids
    * plus the ids accepted in this call) seed the confirmations before the trim; `refused` marks constraint refusals.
    */
@@ -1327,7 +1404,7 @@ export class ProgressStore {
   ): Promise<Progress> {
     const course = tier ? await this.course() : undefined;
     let wrote = false;
-    const next = await this.updateProgress((p) => {
+    const next = await this.updateBadged({ chal: true, device: installId(), now }, (p) => {
       const at = now.toISOString();
       const events: RatingEvent[] = [];
       log.forEach((x, i) => {
@@ -1371,10 +1448,13 @@ export class ProgressStore {
   /** Best score of a 0.38 game (spec AE §8), plus Pitch Memory log entries. */
   /** A drill take's item state (spec AI); returns the new progress. Its XP also goes into `openTakeXp` until the
    *  session's row carries it (TV §4.2 3c). */
-  async recordDrill(state0: import('../engine/drills/types').ItemState, evs: RatingEvent[] = [], xp = 0, m?: { verdict: string; hands: string; cv: number | null; test?: boolean }, extra?: { takeCounts?: TakeCounts }): Promise<Progress> {
+  async recordDrill(state0: import('../engine/drills/types').ItemState, evs: RatingEvent[] = [], xp = 0, m?: { verdict: string; hands: string; cv: number | null; test?: boolean; bpm?: number }, extra?: { takeCounts?: TakeCounts; test?: true }): Promise<Progress> {
     let prev: import('../engine/drills/types').ItemState | undefined;
     let state: import('../engine/drills/types').ItemState = state0;
-    const next = await this.updateProgress((p0) => {
+    const isTest = !!(extra?.test || m?.test);
+    let stamped: string[] = [];
+    const badge = isTest ? { device: installId() } : { chal: true, device: installId(), evidence: [`item:${state0.itemId}@${state0.last}`], writes: evenCvWrites(state0, m) };
+    const next = await this.updateBadged(badge, (p0) => {
       // a take built on a copy from before a merge (another device's takes came in meanwhile): merged, never overwritten
       state = staleWrite(p0.drillItems?.[state0.itemId], state0);
       // SPEC-PRACTICE-SESSION §11: today's take counts (the daily cap) and the week's gains (a record, a status step up)
@@ -1383,8 +1463,6 @@ export class ProgressStore {
       let counts = p.counts;
       prev = p.drillItems?.[state.itemId];
       if (m?.verdict === 'clean') counts = bumpCount(counts, 'drillClean', 1);
-      if (prev && prev.cleanBpm > 0 && state.cleanBpm > prev.cleanBpm) counts = bumpCount(counts, 'tempoRecords', 1);
-      if (m?.verdict === 'clean' && m.hands === 'RL' && m.cv !== null) counts = bumpCount(counts, 'evenCv', m.cv, 'min');
       const day = localDay(new Date());
       const s0 = p.stats ?? { days: [], goodSessions: 0, xpByDay: {} };
       const stats = xp ? { ...s0, days: s0.days.includes(day) ? s0.days : [...s0.days, day].slice(-800), xpByDay: { ...s0.xpByDay, [day]: (s0.xpByDay[day] ?? 0) + xp } } : p.stats;
@@ -1393,9 +1471,16 @@ export class ProgressStore {
       const next0: Progress = fresh.length ? { ...base, ...withEvents(p, fresh) } : base;
       const n: Progress = fresh.length ? { ...next0, ...statsAfterEvents(base, fresh, ratingsOf(next0)) } : next0;
       if (fresh.length) n.snapshots = snapshot(n, new Date());
+      // SPEC-BADGES §1.1: the lick's closed stamp on every item of the (lick, instrument); a test take never stamps
+      const st = isTest ? null : stampLick(state.itemId, n.drillItems ?? {});
+      if (st) {
+        const rev = `m${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+        stamped = Object.keys(st);
+        n.drillItems = { ...(n.drillItems ?? {}), ...Object.fromEntries(Object.entries(st).map(([id, x]) => [id, { ...x, rev }])) };
+      }
       return n;
     });
-    markDrillDirty([state.itemId]);
+    markDrillDirty([state.itemId, ...stamped.filter((id) => id !== state.itemId)]);
     safe(() => bookDrillTake(state, prev, m?.verdict, m?.test ? 'test' : 'technique'), undefined);
     return next;
   }
@@ -1463,12 +1548,20 @@ export class ProgressStore {
   /** Replace a drill item's state without counting a take (AUDIT-5 #5: a plateau's step back on the tempo ladder). */
   async setDrillItem(state0: import('../engine/drills/types').ItemState): Promise<Progress> {
     let id = state0.itemId;
+    const stamped: string[] = [];
     const next = await this.updateProgress((p) => {
       const state = staleWrite(p.drillItems?.[state0.itemId], state0);
       id = state.itemId;
-      return { ...p, drillItems: { ...(p.drillItems ?? {}), [state.itemId]: state } };
+      const items = { ...(p.drillItems ?? {}), [state.itemId]: state };
+      // SPEC-BADGES §1.1: the same lick check, stamping the qualifying date (no take here)
+      const st = stampLick(state.itemId, items);
+      if (st) {
+        const rev = `m${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+        for (const [sid, x] of Object.entries(st)) (items[sid] = { ...x, rev }), stamped.push(sid);
+      }
+      return { ...p, drillItems: items };
     });
-    markDrillDirty([id]);
+    markDrillDirty([id, ...stamped.filter((x) => x !== id)]);
     return next;
   }
 
@@ -1521,15 +1614,29 @@ export class ProgressStore {
    *  marked dirty here); the ids that changed. */
   async mergeDrillItems(remote: import('../engine/drills/types').ItemState[]): Promise<{ progress: Progress; changed: string[] }> {
     let changed: string[] = [];
+    let stampedLocal: string[] = [];
     const progress = await this.updateProgress((p) => {
       const r = mergeItems(p.drillItems ?? {}, remote);
       if (!r.changed.length) return p;
+      // SPEC-BADGES §1.1: the cross-item lick re-check on the merged items; newly stamped items join `changed`
+      const local: string[] = [];
+      for (const id of [...r.changed]) {
+        const st = stampLick(id, r.items);
+        if (!st) continue;
+        for (const [sid, x] of Object.entries(st)) {
+          r.items[sid] = x;
+          if (!r.changed.includes(sid)) r.changed.push(sid), local.push(sid);
+        }
+      }
+      stampedLocal = local;
       // a new revision on every item a merge changed: a save still built on the copy before it is merged (staleWrite)
       const rev = `m${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
       for (const id of r.changed) r.items[id] = { ...r.items[id], rev };
       changed = r.changed;
       return { ...p, drillItems: r.items };
     });
+    // a sibling stamped here that the remote never sent goes up with the next drill push
+    if (stampedLocal.length) markDrillDirty(stampedLocal);
     return { progress, changed };
   }
 
@@ -1543,7 +1650,7 @@ export class ProgressStore {
     const tool = opts.src === 'tool';
     const course = isTier(d.tier) && !tool ? await this.course() : undefined;
     let p0: Progress | null = null;
-    const next = await this.updateProgress((p) => {
+    const next = await this.updateBadged({ chal: !tool, device: installId() }, (p) => {
       p0 = p;
       const bests = { ...(p.bests ?? {}), [game]: Math.max(p.bests?.[game] ?? 0, score) };
       const pitchMemory = memory ? [...(p.pitchMemory ?? []).filter((x) => x.day !== memory.day), memory].slice(-400) : p.pitchMemory;
@@ -1612,7 +1719,7 @@ export class ProgressStore {
   async recordTierRun(game: string, tier: DynName, score: number, detail: Record<string, unknown>, runId: string, now = new Date()): Promise<Progress> {
     const course = await this.course();
     let changed = false;
-    const next = await this.updateProgress((p) => {
+    const next = await this.updateBadged({ device: installId(), now }, (p) => {
       const n = applyGameRun(p, { game, tier, score, detail, runId: `${game}-${runId}`, course }, now).progress;
       changed = n !== p;
       return n;
@@ -1654,7 +1761,7 @@ export class ProgressStore {
   /** "True or false?" run: rating events for the Intervals skill (first answers) + best score per level. */
   /** Rating events from drills outside lessons (inner clock, improvisation, guitar from tab). Idempotent by id. */
   async recordRatingEvents(events: RatingEvent[], now = new Date()): Promise<Progress> {
-    return this.updateProgress((p) => {
+    return this.updateBadged({ chal: true, device: installId(), now }, (p) => {
       const have = new Set((p.ratingEvents ?? []).map((e) => e.id));
       const fresh = events.filter((e) => !have.has(e.id));
       if (!fresh.length) return p;
@@ -1667,7 +1774,7 @@ export class ProgressStore {
 
   async recordTrueFalse(level: number | string, score: number, events: RatingEvent[], now = new Date()): Promise<{ progress: Progress; best: boolean }> {
     let best = false;
-    const progress = await this.updateProgress((p) => {
+    const progress = await this.updateBadged({ chal: true, device: installId(), now }, (p) => {
       const have = new Set((p.ratingEvents ?? []).map((e) => e.id));
       const fresh = events.filter((e) => !have.has(e.id));
       const prevBest = p.tfBest?.[level] ?? 0;
@@ -1691,7 +1798,7 @@ export class ProgressStore {
   async recordVocal(r: LessonResult, takes: VocalTake[], opts: { passedLevel?: number | null; rangeMap?: Record<string, number> } = {}, now = new Date()): Promise<Progress> {
     const r1 = await this.withCourse(r.uid ? r : { ...r, ...resultTag() });
     let wrote = false;
-    const next = await this.updateProgress((p) => {
+    const next = await this.updateBadged({ device: installId(), now }, (p) => {
       if (p.applied.includes(`complete:${r.sessionId}`)) return p;
       const n = applyResult(p, safe(() => bookResult(r1, lessonMastered(p, r.lessonId)), r1), now);
       const v: VocalProgress = n.vocal ?? { best: {}, passed: [], takes: [] };
@@ -1720,7 +1827,7 @@ export class ProgressStore {
    */
   async markPracticeDay(now = new Date()): Promise<Progress> {
     // (the streak celebration at the end still treats this day as new: see provisionalDays)
-    return this.updateProgress((p) => {
+    return this.updateBadged({ device: installId(), now }, (p) => {
       const day = localDay(now);
       const st = p.stats ?? { days: [], goodSessions: 0, xpByDay: {} };
       if (streakDays(p).has(day)) return p;
@@ -1734,7 +1841,7 @@ export class ProgressStore {
    * records; a finished session counts its day for the streak (§4, SPEC-WORKOUT W15). Once per session id.
    */
   async recordSession(rec: import('../engine/practiceSession').SessionRecord): Promise<Progress> {
-    return this.updateProgress((p) => withSessionRecord(p, rec));
+    return this.updateBadged({ device: installId() }, (p) => withSessionRecord(p, rec));
   }
 
   /** Every recorded result carries the course the player was in (0.65, community per course). */
@@ -1772,7 +1879,7 @@ export class ProgressStore {
   async recordCompletion(r: LessonResult, now = new Date()): Promise<Progress> {
     const r1 = await this.withCourse(r.uid ? r : { ...r, ...resultTag() });
     let wrote = false;
-    const next = await this.updateProgress((p) => {
+    const next = await this.updateBadged({ device: installId(), now }, (p) => {
       if (p.applied.includes(`complete:${r.sessionId}`)) return p;
       // AUDIT-5 #1: the session's measured time rides on the result (durationMs); logs book their minutes off-app.
       // XP-only results (Momentum's bonuses, the sharer's bonus) are not practice: they never take the clock's time
