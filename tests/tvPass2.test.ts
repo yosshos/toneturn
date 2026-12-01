@@ -7,6 +7,7 @@ const mem: Record<string, string> = {};
   removeItem: (k: string) => void delete mem[k],
 };
 
+import { readFileSync } from 'node:fs';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { applyPuzzleSolve, applyResult, emptyProgress, ProgressStore, retirePerformEvents, testResult, testXpRow, type LessonResult, type Progress } from '../src/storage/progress';
 import { kindOfRoute } from '../src/engine/practiceTime';
@@ -95,5 +96,23 @@ describe('§4.2.2 writers no other spec owns', () => {
     expect(retirePerformEvents(p).ratingEvents?.map((e) => e.id)).toEqual(['improv:keys:scale:abc123', 'improv:chart:1764583200000']);
     const q = retirePerformEvents(p);
     expect(retirePerformEvents(q)).toBe(q);
+  });
+});
+
+describe('the session run in App.tsx (§4.2.1)', () => {
+  const app = readFileSync(new URL('../src/ui/App.tsx', import.meta.url), 'utf8');
+  it('tv-run-single-object: the run fields live only in activeRun, the pending fields only in pendingResult', () => {
+    for (const k of ['drillFrom', 'chartQueue', 'drillSession', 'drillSessionXp', 'pendingStep', 'repOpen', 'checkTech', 'pathTech', 'measuredStep']) {
+      expect(new RegExp(`const ${k} = useRef`).test(app), k).toBe(false);
+    }
+    expect(app).toContain("const drillFrom = runField('drillFrom')");
+    expect(app).toContain("const pendingStep = pendField('pendingStep')");
+  });
+  it('no bare tally reset remains: every start is beginRun, every own exit detaches', () => {
+    expect(app.includes('drillSession')).toBe(false);
+    for (const m of app.matchAll(/drillFrom\.current = ([^;\n]+)/g)) expect(m[1].trim()).toBe('null');
+    // go(), onHashRoute and the route effect all reach the one route rule
+    expect((app.match(/onRouteApp\(/g) ?? []).length).toBeGreaterThanOrEqual(4);
+    expect(app).toContain('useEffect(() => onRouteRef.current(route), [route]);');
   });
 });

@@ -157,6 +157,7 @@ describe('theory help: a lesson is never practice or evidence (guard)', () => {
   it('the instrument Path offers the lesson instead of playing it', () => {
     const app = readFileSync(join(__dirname, '..', 'src/ui/App.tsx'), 'utf-8');
     expect(app).not.toContain("gate(ladderLessonKey('tech', step.ladder)");
-    expect(app).toContain("return gate(null, () => go('drills'));");
+    // TV §4.2.1: gate(null) still (no lesson plays); its `then` starts the step's run and goes to the drills
+    expect(app).toMatch(/return gate\(null, \(\) => \{[\s\S]{0,400}?go\('drills'\);/);
   });
 });

@@ -388,6 +388,8 @@ export interface DrillsProps {
   onTestEnd?: (complete: boolean, counts: { takes: number; clean: number }, course: CourseId) => void;
   /** Step 6: the test screen is open (the clock books its time under kind `test`). */
   onTestActive?: (on: boolean) => void;
+  /** TV §4.2.2: a custom drill's run started (true) or left (false) — its takes are a `technique-custom` session. */
+  onCustomRun?: (on: boolean) => void;
   /** Open on the songbook (Practice → Songs, 0.44). */
   songs?: boolean;
   /** "Sing a song" on the songbook page. */
@@ -441,7 +443,7 @@ export interface DrillsProps {
 
 type View = { k: 'test' } | { k: 'hub' } | { k: 'songs' } | { k: 'family'; f: FamilyDef } | { k: 'run'; queue: Drill[]; i: number; from: View; /** The practice coach on this family (coach.ts). */ coach?: FamilyDef; /** The coach over a key's ladder (no placement probe). */ ladder?: boolean; /** §12: a workout block's coach run — its minutes, and walked step by step in order. */ block?: { minutes: number; walk?: boolean; assign?: boolean; note?: string; exact?: boolean }; /** Today's technique plan (walked cell by cell, resumed where it stopped, as long as the block). */ today?: { at: number; minutes: number }; /** Owner 2026-11-25: the run's key for the day (storage/coachRun.ts) — stopped, it continues there. */ rk?: string; /** Reopened after a reload: `coach` is the saved ladder (Start over builds it afresh). */ reopened?: boolean } | { k: 'settings' } | { k: 'calib' } | { k: 'creator'; edit?: CustomDrill } | { k: 'kit'; then?: 'test'; start?: KitKind } | { k: 'keypage'; root: number; /** SPEC-PATH-TODAY-PRACTICE §2: the rung's item page lit on the key page, and how it was reached. */ rung?: { id: string; wayIn: WayIn }; /** Where Back goes (a family's level row, Today's cells). */ from?: View };
 
-export function Drills({ lang, settings, onSettings, items, onTake, onBack, queue, onQueueDone, startTest, onTestDone, onTestEnd, onTestActive, songs, onSing, onVoice, onPieces, onEtude, atTarget, today, startToday, onItem, openKey, openGroup, openFamily, onTodayScreen, openLevel, wayIn, whereOf, onWhere, onFullPractice, channel, onImproviseLick, startCoach, onPractiseThis, practiseMin, queueKey: queueKeyIn, onDiag }: DrillsProps) {
+export function Drills({ lang, settings, onSettings, items, onTake, onBack, queue, onQueueDone, startTest, onTestDone, onTestEnd, onTestActive, onCustomRun, songs, onSing, onVoice, onPieces, onEtude, atTarget, today, startToday, onItem, openKey, openGroup, openFamily, onTodayScreen, openLevel, wayIn, whereOf, onWhere, onFullPractice, channel, onImproviseLick, startCoach, onPractiseThis, practiseMin, queueKey: queueKeyIn, onDiag }: DrillsProps) {
   const tx = T[lang];
   const ds = drillSettingsOf(settings);
   const inst = ds.instrument ?? 'piano';
@@ -467,6 +469,13 @@ export function Drills({ lang, settings, onSettings, items, onTake, onBack, queu
                 ? { k: 'family', f: openFamily }
                 : (reopenRun() ?? { k: 'hub' }),
   );
+  // TV §4.2.2: playing a custom drill (DrillCreator's Try, the hub's custom list) is a session start of its own label
+  const customRun = view.k === 'run' && view.queue.length > 0 && view.queue.every((d) => d.spec.family === 'custom');
+  const customCb = useRef(onCustomRun);
+  customCb.current = onCustomRun;
+  useEffect(() => {
+    customCb.current?.(customRun);
+  }, [customRun]);
   const opened = typeof openKey === 'number' || !!openFamily;
   // Phase 6 (SPEC-EAR-AND-READING §2, §3.1, §8): the channel profile (measured takes over the course's self-ratings),
   // this week's mix (kept in the settings, moved once a week), and today's sight dose (kept for the day).
