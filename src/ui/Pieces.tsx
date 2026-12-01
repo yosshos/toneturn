@@ -27,7 +27,8 @@ import { midi } from '../speech/midi';
 import { Icon } from './icons';
 import { flexJudge } from '../engine/piece/rubato';
 import { flowFor, flowTask, initFlow, meet, memoryOpen, recordFlowRep, recordMemory, recordPre, STAGES, stageOf, startMemory, stopMemory, type FlowEvent, type FlowState, type StageId } from '../engine/piece/stages';
-import { LIBRARY, libraryItem, libraryPieceId, loadLibraryPiece } from '../content/classicalLibrary';
+import { excerptOf, fullPieceOf, LIBRARY, libraryItem, libraryPieceId, loadLibraryPiece } from '../content/classicalLibrary';
+import { carryExcerpt } from '../engine/piece/excerpt';
 import type { LibraryItem } from '../engine/library/schema';
 import { HearButton } from './HearDrill';
 import '../classical.css';
@@ -64,16 +65,35 @@ export async function openLibraryPiece(item: LibraryItem, lang: 'en' | 'he'): Pr
   if (ps.some((x) => x.id === id)) return id;
   const piece = await loadLibraryPiece(item, lang);
   const target = Math.round(item.tempo ?? piece.tempo ?? 100);
-  const plan = initPlan(piece, { target }, localDay(new Date()));
+  let plan = initPlan(piece, { target }, localDay(new Date()));
+  // a full piece whose opening the learner practised as the engraved excerpt: carry that progress (the excerpt's own
+  // stored piece stays as it is)
+  const exId = excerptOf(item.id);
+  const ex = exId ? ps.find((x) => x.id === libraryPieceId(exId)) : undefined;
+  if (ex) plan = carryExcerpt(plan, ex.plan, 0, ex.piece.bars.length);
   const sp: StoredPiece = { id, piece, plan, flow: initFlow(piece, plan, item.timing), addedAt: new Date().toISOString(), minutes: {}, libId: item.id };
   await savePieces([sp, ...ps]);
   return id;
 }
 /** The stage each library piece has reached on this device, and its memory mark. */
-export function libraryProgress(ps: StoredPiece[]): Map<string, { stage: StageId | null; memory: boolean; done: boolean }> {
-  const out = new Map<string, { stage: StageId | null; memory: boolean; done: boolean }>();
+export function libraryProgress(ps: StoredPiece[]): Map<string, { stage: StageId | null; memory: boolean; done: boolean; excerpt?: boolean }> {
+  const out = new Map<string, { stage: StageId | null; memory: boolean; done: boolean; excerpt?: boolean }>();
   for (const sp of ps) if (sp.libId) out.set(sp.libId, { stage: stageOf(sp.plan, sp.flow), memory: !!sp.flow?.memory.earned, done: sp.plan.done });
+  // the library lists a full piece in place of its excerpt: until the full piece is started, its row shows how far the
+  // excerpt (its opening bars) came — never 'learned', the full piece is longer
+  for (const sp of ps) {
+    const full = sp.libId ? fullPieceOf(sp.libId) : null;
+    if (full && !out.has(full)) out.set(full, { stage: stageOf(sp.plan, sp.flow), memory: false, done: false, excerpt: true });
+  }
   return out;
+}
+/** The library rows on My pieces when the whole library is a tap away: the pieces started on this device, then the
+ *  essential pieces, by level — at most `max` (the full list, 100+ items, lives on the library screen). */
+export function libraryPreview(items: LibraryItem[], prog: Map<string, unknown>, max = 8): LibraryItem[] {
+  const byLevel = (a: LibraryItem, b: LibraryItem) => a.level - b.level || Number(b.essential) - Number(a.essential);
+  const started = items.filter((x) => prog.has(x.id)).sort(byLevel);
+  const ess = items.filter((x) => x.essential && !prog.has(x.id)).sort(byLevel);
+  return [...started, ...ess].slice(0, Math.max(max, started.length));
 }
 /** The learner's current library piece: the one practised most recently and not yet learned. */
 export function currentLibraryPiece(ps: StoredPiece[]): StoredPiece | null {
@@ -273,8 +293,7 @@ export function PiecesScreen({ settings, onBack, onMinutes, openId, onLibrary }:
       <h2 className="pc-lib-head">{tx.library}</h2>
       <p className="field-hint">{tx.libraryHint}</p>
       <ul className="ch-list pc-list" data-pd-library="1">
-        {[...LIBRARY]
-          .sort((a, b) => a.level - b.level || Number(b.essential) - Number(a.essential))
+        {(onLibrary ? libraryPreview(LIBRARY, libProg) : [...LIBRARY].sort((a, b) => a.level - b.level || Number(b.essential) - Number(a.essential)))
           .map((it) => {
             const pr = libProg.get(it.id);
             return (

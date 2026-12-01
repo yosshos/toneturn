@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { LIBRARY, LIBRARY_META, SEEDED, etudesFor, loadLibraryPiece } from '../src/content/classicalLibrary';
+import { LIBRARY, LIBRARY_ALL, LIBRARY_META, SEEDED, etudesFor, loadLibraryPiece } from '../src/content/classicalLibrary';
 import { ETUDE_FAMILIES, TAG_FAMILY, admit, etudeFamilyOf, licenceOf, metaErrors, rightsCheck, type LibraryMeta } from '../src/engine/library/schema';
 import { importLibraryScore } from '../src/engine/library/importScore';
 import { checkPiece, checkVoiceFill, errorsOf } from '../src/engine/library/validate';
 import { COURSE_SECTIONS } from '../src/engine/courseSections';
 import { MAIN_STYLES, STYLE_COURSES } from '../src/engine/styles';
 import { focusFromPicks, togglePick } from '../src/engine/styleFocus';
-import { browseLibrary } from '../src/engine/library/browse';
+import { browseLibrary, nearestLevel } from '../src/engine/library/browse';
 
 const base = (): LibraryMeta => ({ ...LIBRARY_META[0], id: 'test-piece' });
 
@@ -18,14 +18,14 @@ describe('GUARD: every library item has a valid rights record', () => {
       expect(metaErrors(m), m.id).toEqual([]);
       expect(['PD', 'CC0', 'CC-BY']).toContain(r.licence);
     }
-    expect(LIBRARY.length).toBe(LIBRARY_META.length);
+    expect(LIBRARY_ALL.length).toBe(LIBRARY_META.length);
   });
   it('ids are unique and the nine engraved excerpts are all seeded', () => {
     expect(new Set(LIBRARY_META.map((m) => m.id)).size).toBe(LIBRARY_META.length);
     for (const id of SEEDED) expect(LIBRARY_META.some((m) => m.notes.kind === 'pd' && m.notes.id === id), id).toBe(true);
   });
   it('every item is classical, piano, and its notes load', async () => {
-    for (const m of LIBRARY) {
+    for (const m of LIBRARY_ALL) {
       expect(m.style).toBe('classical');
       expect(m.instrument).toBe('piano');
       const p = await loadLibraryPiece(m);
@@ -104,13 +104,36 @@ describe('the library browser (pure)', () => {
     expect(browseLibrary(LIBRARY, { composer: 'Bach' }, 'en').every((x) => x.composerKey === 'Bach')).toBe(true);
     expect(browseLibrary(LIBRARY, { type: 'etude' }, 'en').every((x) => x.type === 'etude')).toBe(true);
     expect(browseLibrary(LIBRARY, { technique: 'counterpoint' }, 'en').every((x) => x.technique.includes('counterpoint'))).toBe(true);
-    // the two engraved excerpts and the four complete Mutopia inventions
-    expect(browseLibrary(LIBRARY, { q: 'invention' }, 'en').map((x) => x.id).sort()).toEqual(['bach-invention-04', 'bach-invention-08', 'bach-invention-13', 'bach-invention-14', 'invention-13', 'invention-8']);
-    expect(browseLibrary(LIBRARY, { q: 'BWV 846' }, 'en').map((x) => x.id).sort()).toEqual(['prelude-c', 'wtc1-prelude-c']);
-    expect(browseLibrary(LIBRARY, { q: 'אינוונציה' }, 'he').length).toBe(6);
+    // the four complete Mutopia inventions, each work once (the engraved excerpts of 8 and 13 are listed as the full pieces)
+    expect(browseLibrary(LIBRARY, { q: 'invention' }, 'en').map((x) => x.id).sort()).toEqual(['bach-invention-04', 'bach-invention-08', 'bach-invention-13', 'bach-invention-14']);
+    expect(browseLibrary(LIBRARY, { q: 'BWV 846' }, 'en').map((x) => x.id)).toEqual(['wtc1-prelude-c']);
+    expect(browseLibrary(LIBRARY, { q: 'אינוונציה' }, 'he').length).toBe(4);
     // within a level, the essential pieces come first
     const l1 = browseLibrary(LIBRARY, { level: 1 }, 'en');
     expect(l1[0].essential).toBe(true);
+  });
+  it('the essential filter and every level filter work on the full set; an empty level falls back to the nearest', () => {
+    const ess = browseLibrary(LIBRARY, { essential: true }, 'en');
+    expect(ess.length).toBeGreaterThan(10);
+    expect(ess.every((x) => x.essential)).toBe(true);
+    for (let lv = 0; lv <= 8; lv++) {
+      const xs = browseLibrary(LIBRARY, { level: lv }, 'en');
+      expect(xs.every((x) => x.level === lv)).toBe(true);
+      // a level with pieces never falls back; one without (level 0 today) shows the nearest level that has some
+      if (xs.length) expect(nearestLevel(LIBRARY, { level: lv }, 'en')).toBeNull();
+      else expect(browseLibrary(LIBRARY, { level: nearestLevel(LIBRARY, { level: lv }, 'en')! }, 'en').length).toBeGreaterThan(0);
+    }
+    expect(nearestLevel(LIBRARY, { level: 0 }, 'en')).toBe(1);
+    expect(nearestLevel(LIBRARY, {}, 'en')).toBeNull();
+    // nothing anywhere with these filters: no fallback level
+    expect(nearestLevel(LIBRARY, { level: 3, q: 'zzzz-no-such-piece' }, 'en')).toBeNull();
+  });
+  it('search stays fast on the full set (100+ items, every keystroke)', () => {
+    expect(LIBRARY.length).toBeGreaterThan(100);
+    const t0 = performance.now();
+    for (let i = 0; i < 200; i++) for (const q of ['b', 'ba', 'bach', 'bach inv', 'שופן', 'op 28']) browseLibrary(LIBRARY, { q }, i % 2 ? 'he' : 'en');
+    // 1,200 searches: well under a frame each
+    expect((performance.now() - t0) / 1200).toBeLessThan(5);
   });
 });
 

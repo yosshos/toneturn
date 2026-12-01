@@ -3,7 +3,7 @@
 // (engine/library/transfer.ts) and says so here. The étude itself is practised in the staged piece coach.
 
 import { useEffect, useMemo, useState } from 'react';
-import { LIBRARY } from '../content/classicalLibrary';
+import { excerptOf, LIBRARY, LIBRARY_ALL } from '../content/classicalLibrary';
 import { etudeTransfers, type EtudeTransfer } from '../engine/library/transfer';
 import { libraryProgress, loadPieces, STAGE_NAME } from './Pieces';
 import type { StageId } from '../engine/piece/stages';
@@ -20,7 +20,7 @@ export function EtudesCard({ lang, familyName, onOpen }: { lang: Lang; /** A fam
     void loadPieces()
       .then((ps) => {
         if (!alive) return;
-        setTr(etudeTransfers(ps, LIBRARY));
+        setTr(etudeTransfers(ps, LIBRARY_ALL));
         setStage(libraryProgress(ps));
       })
       .catch(() => undefined);
@@ -34,7 +34,7 @@ export function EtudesCard({ lang, familyName, onOpen }: { lang: Lang; /** A fam
       <h3>{he ? 'אטיודים' : 'Études'}</h3>
       <small className="field-hint">{he ? 'יצירות אמיתיות לכל משפחת טכניקה. ניגון נקי בטמפו מראה שהטכניקה עוברת למוזיקה.' : 'Real pieces for a technique family. A clean run at tempo shows the technique carries into music.'}</small>
       {etudes.map((e) => {
-        const t = tr.find((x) => x.etude === e.id);
+        const t = tr.find((x) => x.etude === e.id) ?? tr.find((x) => x.etude === excerptOf(e.id));
         const st = stage.get(e.id);
         return (
           <button key={e.id} className="drill-family" onClick={() => onOpen(e.id)} data-etude={e.id} data-etude-family={e.etudeFamily}>

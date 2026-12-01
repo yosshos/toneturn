@@ -18,11 +18,32 @@ export interface LibFilter {
 
 const norm = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/[.\s]+/g, ' ').trim();
 
+// each item's normalised search text, built once (the library has 100+ items and the search runs on every keystroke)
+const HAY = new WeakMap<LibraryItem, string>();
+const hayOf = (x: LibraryItem): string => {
+  let h = HAY.get(x);
+  if (h === undefined) {
+    h = norm([x.title.en, x.title.he, x.composer.en, x.composer.he, x.composerKey, x.catalogue, ...x.technique.flatMap((t) => [TECHNIQUE_NAME[t].en, TECHNIQUE_NAME[t].he])].join(' | '));
+    HAY.set(x, h);
+  }
+  return h;
+};
+
 export function matches(x: LibraryItem, q: string): boolean {
   const n = norm(q);
   if (!n) return true;
-  const hay = norm([x.title.en, x.title.he, x.composer.en, x.composer.he, x.composerKey, x.catalogue, ...x.technique.flatMap((t) => [TECHNIQUE_NAME[t].en, TECHNIQUE_NAME[t].he])].join(' | '));
+  const hay = hayOf(x);
   return n.split(' ').every((w) => hay.includes(w));
+}
+
+/** A level filter that finds nothing (an empty level, or no match there with the other filters): the nearest level
+ *  that has pieces with the same other filters (the lower one on a tie), or null. */
+export function nearestLevel(items: LibraryItem[], f: LibFilter, lang: 'en' | 'he'): number | null {
+  if (f.level === undefined) return null;
+  const lv = f.level;
+  const levels = [...new Set(browseLibrary(items, { ...f, level: undefined }, lang).map((x) => x.level))];
+  if (!levels.length || levels.includes(lv)) return null;
+  return levels.sort((a, b) => Math.abs(a - lv) - Math.abs(b - lv) || a - b)[0];
 }
 
 export function browseLibrary(items: LibraryItem[], f: LibFilter, lang: 'en' | 'he'): LibraryItem[] {

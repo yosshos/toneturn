@@ -5,7 +5,7 @@ import type { PathView } from '../src/engine/path';
 import type { Settings } from '../src/storage/progress';
 import { daPlan } from '../src/ui/dailyPlan';
 import { etudeTransfers, transferOf } from '../src/engine/library/transfer';
-import { LIBRARY } from '../src/content/classicalLibrary';
+import { LIBRARY_ALL as LIBRARY } from '../src/content/classicalLibrary';
 
 const DAY = '2026-12-01';
 const view: PathView = { units: [], history: [], current: null, progress: { done: 0, checked: 0, total: 0 }, sections: {} as PathView['sections'], freeze: null };
