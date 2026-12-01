@@ -31,9 +31,9 @@ import { CHANGELOG } from '../version';
 import { Changelog } from './Menu';
 import { lessonStates, NodeIcon, starsFor, TOTALS } from './Home';
 import { MicIcon, withNote } from './bits';
-import { RankCrest } from './Badges';
 import { areaProgress, divFloor, divisionFor, MASTER_DIV, rankLabel, techniqueProgress, type RankProgress } from '../engine/ranks';
-import { techniqueOf } from '../engine/rankBadges';
+import { familyLevel } from '../engine/drills/ladder';
+import type { FamilyId, ItemState } from '../engine/drills/types';
 import type { GameKind } from '../game/memoryGame';
 import { tierCard, tierInfo, tierKey, tierSpec } from '../engine/gameTiers';
 import { TierBadge } from './TierChips';
@@ -106,7 +106,7 @@ export const TAB_ICONS: Record<TabId, React.ReactNode> = {
 };
 
 /** A nav icon in the Paper language (src/ui/paper), simplified cut: tab bar, sidebar. */
-export function NavIcon({ id, size = 24 }: { id: TabId | 'tools' | 'achievements'; size?: number }) {
+export function NavIcon({ id, size = 24 }: { id: TabId | 'tools' | 'badges'; size?: number }) {
   const a = navArt(id);
   return a ? <PaperSvg art={a} cut="small" width={size} className="nav-pp" /> : null;
 }
@@ -329,7 +329,6 @@ export function DomainTiles({
               <span className="dt-top">
                 {rp.div !== null ? (
                   <span className="dt-rank">
-                    <RankCrest div={rp.div} size={30} lang={lang} />
                     <span className="dt-rank-name">{rankLabel(rp.div, lang)}</span>
                   </span>
                 ) : (
@@ -349,7 +348,7 @@ export function DomainTiles({
         {onTechnique &&
           (() => {
             // Technique (drills) has its own rank too (ranks.ts): same tile, opens the drills.
-            const rp = techniqueProgress(techniqueOf(progress.drillItems), progress.ranks?.technique);
+            const rp = techniqueProgress(techniqueInput(progress.drillItems), progress.ranks?.technique);
             const pct = Math.round(rp.frac * 100);
             const started = Object.values(progress.drillItems ?? {}).some((x) => x.takes > 0);
             return (
@@ -357,7 +356,6 @@ export function DomainTiles({
                 <span className="dt-top">
                   {rp.div !== null ? (
                     <span className="dt-rank">
-                      <RankCrest div={rp.div} size={30} lang={lang} />
                       <span className="dt-rank-name">{rankLabel(rp.div, lang)}</span>
                     </span>
                   ) : (
@@ -377,6 +375,18 @@ export function DomainTiles({
       {open && onLearn && <AreaSheet t={t} lang={lang} progress={progress} area={open} onClose={() => setOpen(null)} onPractice={(k) => (setOpen(null), onPractice(k))} learn={onLearn} />}
     </section>
   );
+}
+
+/** The technique tile's input: the level per played family (never own drills) and the take count. */
+function techniqueInput(items: Record<string, ItemState> | undefined): { levels: Partial<Record<FamilyId, number>>; takes: number } {
+  const list = Object.values(items ?? {});
+  const levels: Partial<Record<FamilyId, number>> = {};
+  for (const f of new Set(list.map((x) => x.family))) {
+    if (f === 'custom') continue;
+    const lv = familyLevel(list, f);
+    if (lv > 0) levels[f] = lv;
+  }
+  return { levels, takes: list.reduce((a, x) => a + x.takes, 0) };
 }
 
 /** One sub-skill's rank from its rating: the division and the bar to the next (never full below Master). */
@@ -403,7 +413,7 @@ function AreaSheet({ t, lang, progress, area, onClose, onPractice, learn }: { t:
       <div className="sheet area-sheet" role="dialog" aria-modal="true" aria-labelledby="area-sheet-title" onClick={(e) => e.stopPropagation()} style={{ ['--hue' as string]: DOMAIN_HUE[area] }} data-area-sheet={area}>
         <div className="menu-head">
           <h2 id="area-sheet-title">
-            <RankCrest div={rp.div} size={32} lang={lang} /> {t.domainNames[area]}
+            {t.domainNames[area]}
           </h2>
           <button className="icon-btn" onClick={onClose} aria-label={t.back}>
             <Icon k="close" />
@@ -426,7 +436,6 @@ function AreaSheet({ t, lang, progress, area, onClose, onPractice, learn }: { t:
                 <div className="as-info">
                   <span className="as-name">
                     <b>{t.skillNames[k]}</b>
-                    {rk && <RankCrest div={rk.div} size={20} lang={lang} />}
                   </span>
                   <span className="dt-bar" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={rk ? Math.round(rk.frac * 100) : 0} aria-label={t.skillNames[k]}>
                     <span style={{ width: rk ? `${Math.max(4, Math.round(rk.frac * 100))}%` : '0%' }} />

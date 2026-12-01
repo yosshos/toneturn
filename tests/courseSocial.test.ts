@@ -4,7 +4,6 @@ import { courseLevel, courseLevels, courseOfResult, courseSetKinds, firstKind, f
 import { inCourse } from '../src/engine/courses';
 import { stepCatalogue } from '../src/engine/path';
 import type { Ratings } from '../src/engine/rating';
-import { BADGES, badgeCourse, badgeInCourse } from '../src/engine/badges';
 
 const at = '2026-11-10T10:00:00.000Z';
 const res = (lessonId: string, o: Partial<ResultLike> = {}): ResultLike => ({ lessonId, completedAt: at, xp: 10, ...o });
@@ -93,35 +92,6 @@ describe('courseLevel', () => {
   });
 });
 
-describe('badge course tags', () => {
-  it('every badge is tagged', () => {
-    for (const b of BADGES) expect(b.course, b.id).toBeTruthy();
-  });
-  it('technique families → their instrument, vocal → voice, ear skills → ear, specials → general', () => {
-    const byId = (id: string) => BADGES.find((b) => b.id === id)!;
-    expect(byId('tech:scales:1').course).toBe('keys');
-    expect(BADGES.find((b) => b.id.startsWith('tech:g-fretting'))!.course).toBe('guitar');
-    expect(BADGES.find((b) => b.id.startsWith('tech:g-bass:'))!.course).toBe('bass');
-    expect(byId('tech:g-bassist').course).toBe('bass');
-    expect(byId('special:hat-trick').course).toBe('general');
-    expect(BADGES.find((b) => b.cat === 'season')!.course).toBe('general');
-    expect(byId('area:voice:bronze').course).toBe('voice');
-    expect(byId('area:pitch:bronze').course).toBe('ear');
-    expect(BADGES.find((b) => b.cat === 'skill' && b.group === 'singing')!.course).toBe('voice');
-    expect(BADGES.find((b) => b.cat === 'skill' && b.group === 'intervals')!.course).toBe('ear');
-    expect(badgeCourse({ id: 'x', cat: 'skill', group: 'theory' })).toEqual({ course: 'ear' });
-    expect(badgeCourse({ id: 'x', cat: 'skill', group: 'cadences' })).toEqual({ course: 'ear' });
-    expect(BADGES.some((b) => (b.alsoIn as string[] | undefined)?.includes('exam') || (b.course as string) === 'exam')).toBe(false);
-  });
-  it('the course filter shows the course + general (+ shared ones)', () => {
-    const guitar = BADGES.filter((b) => badgeInCourse(b, 'guitar'));
-    expect(guitar.some((b) => b.id === 'special:hat-trick')).toBe(true);
-    expect(guitar.some((b) => b.id === 'tech:scales:1')).toBe(false);
-    expect(guitar.some((b) => b.id === 'tech:clean-10')).toBe(true);
-    expect(guitar.some((b) => b.id === 'area:pitch:bronze')).toBe(false);
-    expect(BADGES.filter((b) => badgeInCourse(b, 'ear')).some((b) => b.id === 'area:pitch:bronze')).toBe(true);
-  });
-});
 
 describe('friendsInCourse', () => {
   const row = (name: string, relation: 'me' | 'friend' | 'incoming', course_levels?: Record<string, string> | null) => ({ name, relation, ...(course_levels !== undefined ? { course_levels } : {}) });

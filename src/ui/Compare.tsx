@@ -8,12 +8,9 @@ import type { FriendRow } from '../cloud/social';
 import type { DuelRow } from '../cloud/compete';
 import { DOMAINS, domainValue, overallRating, type DomainId } from '../engine/rating';
 import { canSeeActivity, canSeeLevels, compareAreas, duelRecord, foldFromMemo, pastMe, type AreaLevels, type Frame, type FrameTotals, type ShareStats } from '../engine/stats';
-import type { ProgressStats } from '../engine/achievements';
 import type { Strings } from '../i18n/strings';
 import { localDay, type Progress } from '../storage/progress';
 import { LevelStatsLine } from './LevelStats';
-import { RankCrest } from './Badges';
-import { divisionFor } from '../engine/ranks';
 import { fmtDuration } from './Stats';
 import { FrameChips, langOf, useStatsFrame } from './Trends';
 import { Icon } from './icons';
@@ -74,7 +71,7 @@ const CX = {
 
 /** Overall level + area levels of the player, from the based fold. */
 export function mySummary(p: Progress): { overall: number | null; areas: AreaLevels } {
-  const ps = p as ProgressStats;
+  const ps = p as Progress;
   const r = foldFromMemo(ps.ratingBase, p.ratingEvents ?? []);
   const areas: AreaLevels = {};
   for (const d of DOMAINS) {
@@ -216,7 +213,7 @@ export function CompareSheet({
                 <Row k={CX.streak[lang]} a={myStreak} b={seeAct ? friend.streak : null} />
                 <Row k={CX.weekXp[lang]} a={null} b={seeAct ? friend.week_xp : null} />
                 <Row k={CX.totalXp[lang]} a={progress.xp} b={seeAct ? friend.total_xp : null} />
-                <Row k={CX.lessons[lang]} a={(progress as ProgressStats).counts?.lessons ?? progress.history.length} b={seeAct ? friend.lessons_done : null} />
+                <Row k={CX.lessons[lang]} a={(progress as Progress).counts?.lessons ?? progress.history.length} b={seeAct ? friend.lessons_done : null} />
                 <Row k={CX.echo[lang]} a={progress.games?.melody ?? null} b={seeAct ? friend.best_melody : null} />
                 <Row k={CX.beat[lang]} a={progress.games?.rhythm ?? null} b={seeAct ? friend.best_rhythm : null} />
               </tbody>
@@ -265,7 +262,7 @@ function Cmp({ label, a, b, fmt, lowerBetter = false }: { label: string; a: numb
 export function PastMe({ t, progress }: { t: Strings; progress: Progress }) {
   const lang = langOf(t);
   const [frame] = useStatsFrame();
-  const ps = progress as ProgressStats;
+  const ps = progress as Progress;
   const { now, before } = useMemo(() => pastMe(ps.statsDays, frame, localDay(new Date())), [ps.statsDays, frame]);
   const b: FrameTotals | null = before;
   return (
@@ -355,7 +352,7 @@ export function FriendsBoard({ t, rows, share, onOpen }: { t: Strings; rows: Fri
                 <span className="cmp-bar" aria-hidden="true">
                   <span style={{ width: `${Math.round((100 * (v ?? 0)) / max)}%` }} />
                 </span>
-                {metric === 'level' && area !== 'all' && v !== null && <RankCrest div={divisionFor(v)} size={22} lang={lang} />}
+                
                 <b dir="ltr">{v ?? '—'}</b>
               </button>
             </li>

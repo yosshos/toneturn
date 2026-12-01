@@ -17,7 +17,6 @@ import type { Drill, PlayedNote, TakeMetrics } from '../src/engine/drills/types'
 import { FAMILY_GLYPH } from '../src/ui/stepGlyphs';
 import { GLYPHS } from '../src/ui/Glyph';
 import { stepCatalogue } from '../src/engine/path';
-import { BADGES } from '../src/engine/badges';
 import { ACOUSTIC_LEVELS } from '../src/engine/drumAcoustic';
 
 const NEW = ['d-song', 'd-prog', 'd-count', 'd-notation', 'd-form'];
@@ -65,7 +64,6 @@ describe('the new families: catalogue, symbols, path, badges', () => {
   it('every new level is a drums-course path step; badges per family', () => {
     const ids = new Set(stepCatalogue().map((s) => s.id));
     for (const lv of levels()) expect(ids.has(`tech:${lv.id}`), lv.id).toBe(true);
-    for (const id of NEW) expect(BADGES.some((b) => b.id.startsWith(`tech:drums:${id}:`)), id).toBe(true);
   });
   it('no new level is offered on an acoustic kit before a real-kit check (conservative)', () => {
     for (const lv of levels()) expect(ACOUSTIC_LEVELS.has(lv.id), lv.id).toBe(false);

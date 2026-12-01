@@ -20,7 +20,6 @@ import { accuracyFor } from '../src/engine/scoring';
 import { gradePlace, type ChoiceQuestion, type PlaceQuestion } from '../src/engine/lesson';
 import { FAMILY_GLYPH, TOPIC_GLYPH } from '../src/ui/stepGlyphs';
 import { GLYPHS } from '../src/ui/Glyph';
-import { BADGES } from '../src/engine/badges';
 import { MINI_LESSONS } from '../src/content/minilessons';
 import { UNIT_LESSON } from '../src/content/units';
 import { shortName } from '../src/engine/pathNames';
@@ -392,15 +391,6 @@ describe('wiring', () => {
       expect(shortName(t, TOPIC_GEN[t].title, 'en').length).toBeLessThanOrEqual(18);
       expect(shortName(t, TOPIC_GEN[t].title, 'he').length).toBeLessThanOrEqual(18);
     }
-  });
-  it('badges: family milestones / titles for every new family, all titles unique', () => {
-    const all = BADGES;
-    const NEW = [...GUITAR_TOP_FAMILIES, ...DRUM_TOP_FAMILIES, ...VOICE_TOP_FAMILIES.map((x) => x.id)];
-    const mine = all.filter((b) => NEW.some((f) => b.id.includes(`:${f}:`) || b.group === f));
-    expect(mine.length).toBeGreaterThan(40);
-    for (const b of mine) expect(all.filter((x) => x.name.en === b.name.en).length, b.name.en).toBe(1);
-    for (const f of [...DRUM_TOP_FAMILIES, ...VOICE_TOP_FAMILIES.map((x) => x.id)]) expect(all.some((b) => b.group === f), f).toBe(true);
-    for (const f of GUITAR_TOP_FAMILIES) expect(all.some((b) => b.id.includes(f)), f).toBe(true);
   });
   it('quick lessons for the new concepts, en + he', () => {
     for (const k of ['tech:g-speed', 'tech:g-fusion', 'tech:g-cmarr', 'tech:g-solojazz', 'tech:d-pas', 'tech:d-trade', 'vocal:2231', 'vocal:2241', 'topic:three-voice', 'topic:one-hearing', 'topic:features']) {

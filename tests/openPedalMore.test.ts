@@ -7,7 +7,6 @@ import { MORE_PEDAL_KEYS } from '../src/engine/drills/colorDrills';
 import { FIXED_KEY_LEVELS } from '../src/engine/drills/keys12';
 import { tuningById } from '../src/engine/fretboard';
 import { UNITS } from '../src/content/mini/reharmColor';
-import { BADGES } from '../src/engine/badges';
 
 const pc = (n: number) => ((n % 12) + 12) % 12;
 const g = (kind: string, key: number, option = 0) => generate({ family: 'g-color', kind, key, hands: 'R', instrument: 'guitar', option });
@@ -24,7 +23,6 @@ describe('more open-string pedals', () => {
       expect(UNITS[`tech:${lv.id}`]).toBe('pedal-point');
       expect(levelDrills(lv, 'fifths-up').length).toBeGreaterThan(0);
     }
-    expect(BADGES.some((b) => /Drop-D Pedal/.test(b.name.en))).toBe(true);
   });
   it('a non-idiomatic key throws (never a fretted "open" pedal)', () => {
     expect(() => g('gop-high', 0)).toThrow();

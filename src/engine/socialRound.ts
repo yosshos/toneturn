@@ -1,7 +1,9 @@
 // The social round (SPEC-SOCIAL §8, owner OK 2026-11-12): block filtering, report reasons, quick-message phrases,
 // challenge-link codes, friends'-activity milestones and their one-line texts, the friend quest's progress. Pure.
 
-import { BADGE_BY_ID, type Badge } from './badges';
+import { BADGE_BY_ID } from './badgeCatalog';
+import { activityLine, badgeName } from './badgeText';
+import type { BadgeDef } from './badgeTypes';
 import { AREA_NAME, rankLabel, type RankArea } from './ranks';
 import { courseOf, type CourseId } from './courses';
 import { REPERTOIRE, repResults, repStatus } from './repertoire';
@@ -73,9 +75,9 @@ export interface ActivityPost {
   key: string;
 }
 export const STREAK_MILESTONES = [7, 14, 30, 50, 100, 200, 365];
-const BIG_TONES = new Set(['gold', 'platinum', 'diamond', 'master']);
-/** Only the big badges go to friends (479 exist — every badge would flood the feed). */
-export const feedWorthyBadge = (b: Pick<Badge, 'cat' | 'tone'>) => b.cat === 'area' || b.cat === 'special' || b.cat === 'season' || (!!b.tone && BIG_TONES.has(b.tone));
+/** SPEC-BADGES §6.5: posted are P tiers III–IV (`feed: 'tiers3+'`) and the K summits (tier null); never firsts, never
+ *  levels or the first standard (they have their own rows). */
+export const feedWorthyBadge = (def: Pick<BadgeDef, 'feed' | 'family'>, tier: number | null): boolean => def.feed === 'tiers3+' && (def.family === 'K' || (tier ?? 0) >= 3);
 
 export interface MilestoneSnapshot {
   /** Course → level name (pp … ff). */
@@ -85,7 +87,8 @@ export interface MilestoneSnapshot {
   streak: number;
 }
 export interface MilestoneEvents {
-  badges?: Pick<Badge, 'id' | 'cat' | 'tone'>[];
+  /** SPEC-SOCIAL §3.4 payload `{id, tier}`: `id` = `<def>[:<inst>]` or a K id, `tier` 1–4 or null. */
+  badges?: { def: Pick<BadgeDef, 'id' | 'feed' | 'family'>; inst?: string; tier: number | null }[];
   rank?: { area: string; to: number; newTier: boolean; kind: string } | null;
 }
 
@@ -102,7 +105,11 @@ export function milestonePosts(prev: MilestoneSnapshot | null, next: MilestoneSn
     if (!done.has(p.key) && !out.some((x) => x.key === p.key)) out.push(p);
   };
   if (ev.rank?.newTier) add({ kind: 'rank', payload: { area: ev.rank.area, div: ev.rank.to }, key: `rank:${ev.rank.area}:${ev.rank.to}` });
-  for (const b of ev.badges ?? []) if (feedWorthyBadge(b)) add({ kind: 'badge', payload: { id: b.id }, key: `badge:${b.id}` });
+  for (const b of ev.badges ?? []) {
+    if (!feedWorthyBadge(b.def, b.tier)) continue;
+    const id = b.inst ? `${b.def.id}:${b.inst}` : b.def.id;
+    add({ kind: 'badge', payload: b.tier ? { id, tier: b.tier } : { id }, key: `badge:${id}#${b.tier ?? 0}` });
+  }
   if (prev) {
     for (const [c, lv] of Object.entries(next.levels)) {
       const was = prev.levels[c];
@@ -135,8 +142,13 @@ export function activityText(kind: string, payload: Record<string, unknown>, lan
   const num = (k: string) => Number(payload[k] ?? 0);
   switch (kind) {
     case 'badge': {
-      const b = BADGE_BY_ID[str('id')];
-      return b ? (he ? `קיבל תג: ${b.name.he}` : `earned a badge: ${b.name.en}`) : he ? 'קיבל תג חדש' : 'earned a new badge';
+      // SPEC-BADGES §6.5: "earned a badge: {name}"; an unknown id renders nothing
+      const segs = str('id').split(':');
+      let n = segs.length;
+      while (n > 1 && !BADGE_BY_ID.has(segs.slice(0, n).join(':'))) n--;
+      const def = BADGE_BY_ID.get(segs.slice(0, n).join(':'));
+      if (!def) return '';
+      return activityLine(badgeName({ def, inst: n < segs.length ? segs.slice(n).join(':') : undefined }, lang), lang);
     }
     case 'rank': {
       const area = AREA_NAME[str('area') as RankArea]?.[lang] ?? str('area');

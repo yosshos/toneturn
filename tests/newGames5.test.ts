@@ -18,7 +18,6 @@ import { WORKOUT_GAMES, JAZZ_WORKOUT_GAMES } from '../src/engine/workout2';
 import { COURSE_GAMES } from '../src/ui/courseRows';
 import { GAME_STEP_GLYPH } from '../src/ui/stepGlyphs';
 import { GLYPHS } from '../src/ui/Glyph';
-import { GAME_BADGE_GAMES } from '../src/engine/gameBadges';
 import { boardGames } from '../src/engine/gameBoard';
 import { isKeyGame, keyTakesOf, gameKeyTitle, gameKeyFamily } from '../src/engine/gameKeys';
 import { readFileSync } from 'node:fs';
@@ -394,7 +393,6 @@ describe('the new games connect like every game', () => {
       expect(Object.values(COURSE_GAMES).some((l) => l.includes(g)), g).toBe(true);
       expect(gameEvents(g, 80, { accuracy: 80, tier: 'mf', right: 6, wrong: 2, level: 4 }, '2026-11-15', 's').length, g).toBeGreaterThan(0);
       expect(boardGames([g])).toEqual([g]);
-      expect(GAME_BADGE_GAMES.some((b) => b.game === g), g).toBe(true);
     }
     const syms = NEW.map((g) => GAME_STEP_GLYPH[g]);
     expect(new Set(syms).size).toBe(syms.length);

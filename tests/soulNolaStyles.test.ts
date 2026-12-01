@@ -21,7 +21,6 @@ import { CHART_SETS } from '../src/engine/drills/chartDrills';
 import { COURSE_SECTIONS } from '../src/engine/courseSections';
 import { FAMILY_GLYPH } from '../src/ui/stepGlyphs';
 import { GLYPHS } from '../src/ui/Glyph';
-import { BADGES } from '../src/engine/badges';
 import { strandsFor } from '../src/engine/drills/levelTest';
 import { stepCatalogue } from '../src/engine/path';
 import { JAZZ_FAMILIES } from '../src/engine/courses';
@@ -91,13 +90,11 @@ describe('the families', () => {
     for (const f of Object.keys(FAMS)) {
       expect(COURSE_SECTIONS[courseOf(f)]!.filter((s) => s.families.includes(f)).length, f).toBe(1);
       expect(GLYPHS[FAMILY_GLYPH[f]], f).toBeTruthy();
-      if (!f.startsWith('b-')) expect(BADGES.filter((b) => b.id.startsWith(`tech:${f}:`)).length, f).toBe(fam(f).levels.length);
       for (const lv of fam(f).levels) expect(stepCatalogue().some((s) => s.id === `tech:${lv.id}`), lv.id).toBe(true);
       expect(MINI_LESSONS[UNITS[`tech:${f}`]], f).toBeTruthy();
     }
     const levels = [...strandsFor('piano', 'both'), ...strandsFor('piano', 'classical'), ...strandsFor('guitar', 'both'), ...strandsFor('bass', 'both')].flatMap((s) => s.rungs.map((r) => r.level));
     for (const id of ['k-gospel-5', 'k-souljazz-2', 'k-nola-2', 'k-odd-3', 'g-soul-2', 'b-soul-1', 'b-nola-1']) expect(levels, id).toContain(id);
-    expect(BADGES.filter((b) => b.id.startsWith('tech:k-organ:')).length).toBe(fam('k-organ').levels.length);
   });
 });
 

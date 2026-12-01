@@ -135,28 +135,35 @@ describe("friends' activity milestones", () => {
     expect(posts[1].payload).toMatchObject({ course: 'jazz', id: 'autumn-leaves', first: 1 });
     expect(posts[2].payload).toEqual({ n: 7 });
   });
-  it('skips posted keys, small badges and rank moves inside a tier; caps at three', () => {
+  it('skips posted keys, firsts, low P tiers and rank moves inside a tier; caps at three (SPEC-BADGES §6.5)', () => {
     const s = snap({}, [], 0);
+    const P = { id: 'P02', feed: 'tiers3+' as const, family: 'P' as const };
+    const F = { id: 'F04', feed: 'never' as const, family: 'F' as const };
+    const K = { id: 'tech:g-bass:summit-jazz', feed: 'tiers3+' as const, family: 'K' as const };
     const ev = {
       badges: [
-        { id: 'x-small', cat: 'skill' as const, tone: 'bronze' as const },
-        { id: 'x-big', cat: 'skill' as const, tone: 'gold' as const },
+        { def: F, tier: null },
+        { def: P, tier: 2 },
+        { def: P, tier: 3 },
       ],
       rank: { area: 'pitch', to: 7, newTier: false, kind: 'up' },
     };
-    expect(milestonePosts(s, s, ev, []).map((p) => p.key)).toEqual(['badge:x-big']);
-    expect(milestonePosts(s, s, ev, ['badge:x-big'])).toEqual([]);
+    expect(milestonePosts(s, s, ev, []).map((p) => p.key)).toEqual(['badge:P02#3']);
+    expect(milestonePosts(s, s, ev, []).map((p) => p.payload)).toEqual([{ id: 'P02', tier: 3 }]);
+    expect(milestonePosts(s, s, ev, ['badge:P02#3'])).toEqual([]);
     expect(milestonePosts(s, s, { rank: { area: 'pitch', to: 6, newTier: true, kind: 'up' } }, [])[0]).toMatchObject({ kind: 'rank', payload: { area: 'pitch', div: 6 } });
-    const many = { badges: ['a', 'b', 'c', 'd'].map((id) => ({ id, cat: 'special' as const })) };
+    const many = { badges: [1, 2, 3, 4].map((t) => ({ def: { ...P, id: `P0${t}` }, tier: 4 })) };
     expect(milestonePosts(s, s, many, []).length).toBe(3);
-    expect(feedWorthyBadge({ cat: 'area' })).toBe(true);
-    expect(feedWorthyBadge({ cat: 'sub', tone: 'silver' })).toBe(false);
+    expect(feedWorthyBadge(K, null)).toBe(true);
+    expect(feedWorthyBadge(F, null)).toBe(false);
+    expect(feedWorthyBadge(P, 4)).toBe(true);
   });
   it('renders one line per post in both languages', () => {
     expect(activityText('streak', { n: 30 }, 'en')).toBe('30 days in a row');
     expect(activityText('level', { course: 'ear', level: 'f' }, 'he')).toContain('f');
     expect(activityText('rank', { area: 'pitch', div: 6 }, 'en')).toMatch(/^reached /);
     expect(activityText('nonsense', {}, 'en')).toBe('');
+    expect(activityText('badge', { id: 'no-such-badge' }, 'en')).toBe('');
   });
 });
 

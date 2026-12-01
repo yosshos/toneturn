@@ -3,6 +3,7 @@
 import { supabase } from './cloud';
 import { swRegistration } from '../pwa';
 import { activeLocale } from '../i18n/translate';
+import { noteFriendsSince } from '../storage/friendsSince';
 
 /** Zoom-out D #4: the push text follows the screen's language — a translated locale when one is on, else he / en. */
 const pushLocale = (lang: 'he' | 'en'): string => activeLocale() ?? lang;
@@ -32,6 +33,8 @@ export interface FriendRow {
   /** This player's own share level as the server applies it (me and friend rows; 20270101000001 / SPEC-SOCIAL S1).
    *  Effort fields the friend does not share arrive as null and are hidden, never shown as 0. */
   share?: 'levels' | 'activity' | 'nothing' | null;
+  /** SPEC-SOCIAL v2.6 §3.1 / SPEC-BADGES S01: the friendship's date (friend rows only). */
+  since?: string | null;
 }
 
 export interface MyProfile {
@@ -56,6 +59,7 @@ export async function listFriends(): Promise<FriendRow[]> {
   if (!sb) return [];
   const { data, error } = await sb.rpc('toneturn_friends');
   if (error) throw error;
+  noteFriendsSince(data as FriendRow[]);
   return data as FriendRow[];
 }
 

@@ -27,8 +27,6 @@ import {
   type StatsState,
 } from '../src/engine/stats';
 import { foldRatings, type RatingEvent } from '../src/engine/rating';
-import { achievements, closestToUnlock, earnAwards, firstLaunchAwards, mergeAwards, tierOf } from '../src/engine/achievements';
-import { emptyProgress } from '../src/storage/progress';
 
 const TODAY = '2026-11-07';
 const pt = (day: string, r: number) => ({ day, r, n: 1 });
@@ -132,44 +130,6 @@ describe('peaks', () => {
     const st2 = statsAfterResult(st1, result('c', at, [{ ok: false }]), { intervals: { r: 1150, n: 13, correct: 10, recent: [] } });
     expect(st2.peaks!.intervals!.r).toBe(1200);
     expect(st2.statsDays!['2026-11-01'].bySkillR!.intervals).toBe(1150);
-  });
-});
-
-describe('award tiers (§5, S2, S7, S14)', () => {
-  it('threshold crossing', () => {
-    expect(tierOf(9, [10, 50, 200, 1000])).toBe(0);
-    expect(tierOf(10, [10, 50, 200, 1000])).toBe(1);
-    expect(tierOf(250, [10, 50, 200, 1000])).toBe(3);
-    expect(tierOf(4, [5], true)).toBe(1);
-    expect(tierOf(null, [5], true)).toBe(0);
-  });
-  it('tiers come from counters, keep the earned date and merge as max tier / earliest date', () => {
-    const p = { ...emptyProgress(), counts: { lessons: 55, duelsWon: 1 } };
-    const list = achievements(p);
-    const lessons = list.find((a) => a.id === 'ten-lessons')!;
-    expect(lessons).toMatchObject({ tier: 2, next: 200, got: true });
-    const first = earnAwards(undefined, list, '2026-11-01T10:00:00Z');
-    expect(first.awards['ten-lessons']).toEqual({ tier: 2, at: '2026-11-01T10:00:00Z' });
-    expect(first.newly.some((x) => x.id === 'duels-won')).toBe(true);
-    const again = earnAwards(first.awards, list, '2026-11-05T10:00:00Z');
-    expect(again.newly).toEqual([]);
-    expect(mergeAwards({ a: { tier: 2, at: '2026-03-01' } }, { a: { tier: 2, at: '2026-02-01' }, b: { tier: 1, at: '2026-01-01' } })).toEqual({ a: { tier: 2, at: '2026-02-01' }, b: { tier: 1, at: '2026-01-01' } });
-    expect(mergeAwards({ a: { tier: 1, at: '2026-01-01' } }, { a: { tier: 3, at: '2026-05-01' } }).a.tier).toBe(3);
-  });
-  it('a stored award is never taken away; first launch awards silently', () => {
-    const p = { ...emptyProgress(), awards: { 'ten-lessons': { tier: 3, at: '2026-01-01' } } };
-    expect(achievements(p).find((a) => a.id === 'ten-lessons')!.tier).toBe(3);
-    const q = { ...emptyProgress(), counts: { lessons: 12 } };
-    const f = firstLaunchAwards(q, {}, '2026-11-07T00:00:00Z');
-    expect(f.count).toBeGreaterThan(0);
-    expect(f.awards['ten-lessons'].pre).toBe(true);
-  });
-  it('closest to unlock: the top 3 by progress, started and unfinished', () => {
-    const p = { ...emptyProgress(), counts: { lessons: 9, duelsWon: 0, gates: 50 } };
-    const c = closestToUnlock(achievements(p));
-    expect(c.length).toBeLessThanOrEqual(3);
-    expect(c[0].id).toBe('ten-lessons');
-    expect(c.every((a) => a.progress > 0 && a.progress < 1)).toBe(true);
   });
 });
 

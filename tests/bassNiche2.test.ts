@@ -17,7 +17,6 @@ import { stepCatalogue } from '../src/engine/path';
 import { FAMILY_GLYPH } from '../src/ui/stepGlyphs';
 import { GLYPHS } from '../src/ui/Glyph';
 import { drillEvents } from '../src/engine/drills/events';
-import { BADGES } from '../src/engine/badges';
 import { lessonForUnit } from '../src/content/minilessons';
 import { STD_LADDER } from '../src/engine/drills/bassNiche2';
 import { STANDARD_CHANGES } from '../src/engine/standards';
@@ -81,10 +80,8 @@ describe('BASS_NICHE_PLAN P2: wiring', () => {
     for (const f of ['b-std', 'b-ext']) {
       expect(GLYPHS[FAMILY_GLYPH[f]], f).toBeDefined();
       expect(Object.entries(FAMILY_GLYPH).filter(([k, g]) => k !== f && g === FAMILY_GLYPH[f]).map(([k]) => k), f).toEqual([]);
-      expect(BADGES.some((b) => b.id === `tech:g-bass:${f}:${levelsOf(f).length}`), f).toBe(true);
       expect(lessonForUnit(`tech:${f}`), f).not.toBeNull();
     }
-    expect(BADGES.some((b) => b.id === 'tech:g-bass:setlist')).toBe(true);
     // Rated with a second skill (the upright and pick families carry the instrument tag only, as before).
     for (const l of P2_LEVELS().filter((x) => !/^b-(up-walk|pick)-/.test(x.id))) {
       const drill = levelDrills(l, 'fifths-up')[0];

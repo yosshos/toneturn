@@ -9,7 +9,6 @@ import { decodeHead, harmPlan, SERVED, WRITTEN_STYLES } from '../src/engine/dril
 import { classify, gradeVoicings } from '../src/engine/drills/voiceLead';
 import { HEADS } from '../src/content/heads';
 import { KEYS_LEVEL_DIFF } from '../src/engine/path';
-import { familyLevelCount } from '../src/engine/badges';
 import type { DrillSpec } from '../src/engine/drills/types';
 
 const pc = (n: number) => ((n % 12) + 12) % 12;
@@ -63,7 +62,6 @@ describe('k-harm 9–13: the new styles on every served head', () => {
     }
     expect(KEYS_LEVEL_DIFF['k-harm-13']).toBe(1250);
     expect([9, 10, 11, 12].map((n) => KEYS_LEVEL_DIFF[`k-harm-${n}`])).toEqual([1450, 1520, 1600, 1680]);
-    expect(familyLevelCount('k-harm')).toBeGreaterThanOrEqual(13);
   });
   it('voice-led styles: the clean path passes the grader, the melody on top, every note of the block in the style (12 keys)', () => {
     for (const [, id] of NEW.filter(([, x]) => !WRITTEN_STYLES.includes(x)))

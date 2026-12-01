@@ -13,7 +13,7 @@ import { courseRows } from './courseRows';
 export type NavId =
   | TabId
   | 'songs' | 'repertoire' | 'drills' | 'learned' | 'pieces' | 'charts' | 'improv' | 'licks' | 'puzzle' | 'exams' | 'gamelist'
-  | 'insights' | 'achievements' | 'diary' | 'recordings'
+  | 'insights' | 'badges' | 'diary' | 'recordings'
   | 'tuner' | 'metronome' | 'drone' | 'groove' | 'slowdown' | 'mixer' | 'log' | 'chordfinder' | 'chordbuilder'
   | 'placement' | 'diagnostics' | 'settings';
 
@@ -67,7 +67,7 @@ const sectionsFor = (rows: string[]): Section[] => [
 const SECTIONS: Section[] = sectionsFor(['drills', 'licks', 'repertoire', 'improv', 'games']);
 const SHARED: Section[] = [
   { id: 'friends', label: { en: 'Community & league', he: 'קהילה וליגה' }, icon: <NavIcon id="friends" size={22} /> },
-  { id: 'achievements', label: { en: 'Achievements', he: 'הישגים' }, icon: <NavIcon id="achievements" size={22} /> },
+  { id: 'badges', label: { en: 'Badges', he: 'תגים' }, icon: <NavIcon id="badges" size={22} /> },
 ];
 const TOOLS: Section = {
   id: 'tuner',

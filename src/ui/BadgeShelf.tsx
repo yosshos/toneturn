@@ -56,11 +56,16 @@ export function tiersOf(def: Pick<BadgeDef, 'tiers'>, course: CourseId | null): 
   return (course && def.tiers[course]?.length) || Math.max(1, ...Object.values(def.tiers).map((t) => t?.length ?? 0));
 }
 
-/** `<def>[:<inst>][#<tier>]` → its parts. */
-export function parseBadgeKey(key: string): { id: string; inst?: string; tier: number } {
+/** `<def>[:<inst>][#<tier>]` → its parts. A def id may itself hold colons (the K ids `tech:…`): the longest prefix
+ *  the catalogue knows is the def. */
+export function parseBadgeKey(key: string, has: (id: string) => boolean = (id) => BADGE_BY_ID.has(id)): { id: string; inst?: string; tier: number } {
   const [head, t] = key.split('#');
-  const i = head.indexOf(':');
-  return { id: i < 0 ? head : head.slice(0, i), inst: i < 0 ? undefined : head.slice(i + 1), tier: t ? Number(t) || 1 : 1 };
+  const segs = head.split(':');
+  let n = segs.length;
+  while (n > 1 && !has(segs.slice(0, n).join(':'))) n--;
+  const id = segs.slice(0, n).join(':');
+  const inst = n < segs.length ? segs.slice(n).join(':') : undefined;
+  return { id, inst, tier: t ? Number(t) || 1 : 1 };
 }
 
 /** Every logged key as an earned badge: the evaluation's when it has it, else rebuilt from the catalogue (a key earned

@@ -16,7 +16,6 @@ import { stepCatalogue } from '../src/engine/path';
 import { FAMILY_GLYPH } from '../src/ui/stepGlyphs';
 import { GLYPHS } from '../src/ui/Glyph';
 import { drillEvents } from '../src/engine/drills/events';
-import { BADGES } from '../src/engine/badges';
 import { lessonForUnit } from '../src/content/minilessons';
 import { BASS_SUMMITS, improvCaptureOpts } from '../src/engine/drills/bassNiche';
 import { courseOfResult } from '../src/engine/courseSocial';
@@ -44,7 +43,6 @@ describe('BASS_NICHE_PLAN P1: wiring', () => {
     for (const [a, b] of after) expect(d(a), `${a} after ${b}`).toBeGreaterThan(d(b));
     for (const f of NEW_FAMS) {
       expect(GLYPHS[FAMILY_GLYPH[f]], f).toBeDefined();
-      expect(BADGES.some((b) => b.id === `tech:g-bass:${f}:${families('bass').find((x) => x.id === f)!.levels.length}`), f).toBe(true);
       expect(lessonForUnit(`tech:${f}`), f).not.toBeNull();
       expect(courseOfResult({ lessonId: `tech:${f}-1`, completedAt: '2026-11-11T10:00:00Z', xp: 4 })).toBe('bass');
       const lv = families('bass').find((x) => x.id === f)!.levels[0];
@@ -54,7 +52,6 @@ describe('BASS_NICHE_PLAN P1: wiring', () => {
       expect(ev.tags![0].sub).toBe('instrument/bass-tech');
     }
     for (const t of ['jazz', 'prog'] as const) {
-      expect(BADGES.some((b) => b.id === `tech:g-bass:summit-${t}`)).toBe(true);
       for (const id of BASS_SUMMITS[t].levels) expect(NEW_LEVELS().concat(families('bass').flatMap((f) => f.levels)).some((l) => l.id === id), id).toBe(true);
     }
   });

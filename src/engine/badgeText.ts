@@ -6,7 +6,7 @@
 import { axisOf } from './axes';
 import { courseOf, type CourseId } from './courses';
 import { LEVEL_WORDS, levelLabel } from './levelLabel';
-import type { BadgeDef, BadgeFamily, FactArgs, Lang, Remains, RemainsUnit } from './badgeTypes';
+import type { BadgeDef, BadgeFamily, EarnedBadge, FactArgs, Lang, Remains, RemainsUnit } from './badgeTypes';
 
 /** §5.3: the shelf order of the family cards. */
 export const FAMILY_ORDER: BadgeFamily[] = ['L', 'F', 'D', 'T', 'C', 'R', 'E', 'B', 'V', 'P', 'S', 'G', 'K'];
@@ -207,3 +207,25 @@ export function alsoLine(names: readonly string[], lang: Lang): string | null {
 
 /** §6.5 the feed line. */
 export const activityLine = (name: string, lang: Lang): string => (lang === 'he' ? `קיבלו תג: ${name}` : `earned a badge: ${name}`);
+
+/** §6.2 card priority (D15): F04, F05 > L01 > the rest of F > D / T > C / R / E / B / V / K > P02, P03, P01, P04, P05 > S.
+ *  G02 never cards. Ties: earlier evidence first. */
+export function cardRank(e: Pick<EarnedBadge, 'def'>): number {
+  const { id, family } = e.def;
+  if (id === 'F04' || id === 'F05') return 0;
+  if (id === 'L01') return 1;
+  if (family === 'F') return 2;
+  if (family === 'L') return 3;
+  if (family === 'D' || family === 'T') return 4;
+  if (family === 'C' || family === 'R' || family === 'E' || family === 'B' || family === 'V' || family === 'K') return 5;
+  if (family === 'P') return 6 + Math.max(0, P_ORDER.indexOf(id)) / 10;
+  if (family === 'S') return 7;
+  return 8;
+}
+
+/** The session's one card and its "Also" names (≤ 2 more), by priority; null when nothing may card. */
+export function cardPick(cands: readonly EarnedBadge[]): { badge: EarnedBadge; also: EarnedBadge[] } | null {
+  const list = cands.filter((e) => e.def.family !== 'G').sort((a, b) => cardRank(a) - cardRank(b) || (a.at < b.at ? -1 : a.at > b.at ? 1 : 0));
+  if (!list.length) return null;
+  return { badge: list[0], also: list.slice(1, 3) };
+}

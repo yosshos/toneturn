@@ -16,7 +16,6 @@ import { tuningById } from '../src/engine/fretboard';
 import { COURSE_SECTIONS } from '../src/engine/courseSections';
 import { FAMILY_GLYPH } from '../src/ui/stepGlyphs';
 import { GLYPHS } from '../src/ui/Glyph';
-import { BADGES } from '../src/engine/badges';
 import { strandsFor } from '../src/engine/drills/levelTest';
 import { stepCatalogue } from '../src/engine/path';
 import { JAZZ_FAMILIES } from '../src/engine/courses';
@@ -84,7 +83,6 @@ describe('the families', () => {
       const course = f.startsWith('k-') ? 'keys' : 'guitar';
       expect(COURSE_SECTIONS[course]!.filter((s) => s.families.includes(f)).length, f).toBe(1);
       expect(GLYPHS[FAMILY_GLYPH[f]], f).toBeTruthy();
-      expect(BADGES.filter((b) => b.id.startsWith(`tech:${f}:`)).length, f).toBe(fam(f).levels.length);
       for (const lv of fam(f).levels) expect(stepCatalogue().some((s) => s.id === `tech:${lv.id}`), lv.id).toBe(true);
     }
     const levels = [...strandsFor('piano', 'both'), ...strandsFor('piano', 'classical'), ...strandsFor('guitar', 'both')].flatMap((s) => s.rungs.map((r) => r.level));
