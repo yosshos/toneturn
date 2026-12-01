@@ -152,6 +152,7 @@ import { ChordBuilder } from './lazyScreens';
 import { Metronome } from './lazyScreens';
 import { Drills, drillSettingsOf } from './Drills';
 import { earTestRows } from './levelTestWrite';
+import { levelTestMigrationDue, levelTestMigrationRows, markLevelTestMigrated } from './levelTestMigrate';
 import { badgeInputOf, refreshRanksBadges } from '../engine/rankBadges';
 import { PLACEMENT_ORDER, ratingDrift, recalibration } from '../engine/placement';
 import { mergePriors, tierPlacement } from '../engine/tierPlacement';
@@ -419,6 +420,14 @@ export function App() {
     return () => r.stop();
   }, [progressReady]);
   useEffect(() => snapRec.current?.schedule(), [progress, settings?.lickBook, settings?.rotationStats, settings?.pathFacts]);
+  // SPEC-LEVEL-TEST §12 / SPEC-PLACEMENT §9.6: the level-test migration, once per device (idempotent rows)
+  useEffect(() => {
+    if (!progressReady || !settings || !levelTestMigrationDue()) return;
+    markLevelTestMigrated();
+    const rows = levelTestMigrationRows(progress, settings, localDay(new Date()));
+    if (rows) void store.recordAxisRows(rows).then(setProgress);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [progressReady, !!settings]);
   // "mf cleared — f opens" (GAMES_TIERS_PLAN §2.3): one line for a few seconds after a run clears a tier.
   const [tierToast, setTierToast] = useState<{ tier: DynName; next: DynName | null } | null>(null);
   useEffect(() => {

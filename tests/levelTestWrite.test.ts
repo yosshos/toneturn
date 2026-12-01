@@ -90,3 +90,29 @@ describe('lt-summary-one-screen', () => {
     expect(html).toContain('לפי המבחן');
   });
 });
+
+describe('§12 / SPEC-PLACEMENT §9.6 the migration', () => {
+  it('lt-migrate-placed-tier: a tested course seeds migrated priors, bases and mark days; idempotent', async () => {
+    const { levelTestMigrationRows } = await import('../src/ui/levelTestMigrate');
+    const { mergeAxisRows } = await import('../src/storage/axisRows');
+    const p: Progress = { ...emptyProgress(), testsDone: { keys: true }, testsAt: { keys: '2026-11-20T10:00:00.000Z' } };
+    const rows = levelTestMigrationRows(p, { drillStart: { voicings: 5 } }, '2026-12-01')!;
+    const rec = axisReaders(rows).placedTier('keys', 'harmony');
+    expect(rec).not.toBeNull();
+    const p2: Progress = { ...p, axisRows: mergeAxisRows(p.axisRows, rows) };
+    expect(levelTestMigrationRows(p2, { drillStart: { voicings: 5 } }, '2026-12-02')).toBeNull();
+    // lt-migrate-never-overwrites-test: a test record on another device wins the merge
+    const withTest = mergeAxisRows(rows, { 'ax:keys:store': { kind: 'store', placedTier: { harmony: { t: 1, src: 'test', at: '2026-11-30T00:00:00.000Z' } } } });
+    expect(axisReaders(mergeAxisRows(withTest, rows)).placedTier('keys', 'harmony')).toBe(1);
+  });
+  it('pl-migrate-ear-placed-tier and from-set-events', async () => {
+    const { levelTestMigrationRows } = await import('../src/ui/levelTestMigrate');
+    const row = { lessonId: 'placement', lessonVersion: 3, sessionId: 'test-ear-c-x', completedAt: '2026-11-10T00:00:00.000Z', firstTry: 1, total: 1, xp: 0, missed: [], items: [{ id: 'a', skill: 'chords' as const, difficulty: 1400, correct: true, tag: 'place:chords', set: 1400, setN: 6 }, { id: 'b', skill: 'timing' as const, difficulty: 1400, correct: true, tag: 'place:timing', set: 1400, setN: 4 }] };
+    const p: Progress = { ...emptyProgress(), history: [row as never] };
+    const rows = levelTestMigrationRows(p, {}, '2026-12-01')!;
+    expect(axisReaders(rows).placedTier('ear', 'harmony')).toBeGreaterThan(0);
+    expect(axisReaders(rows).placedTier('ear', 'rhythm')).toBeNull();
+    const p2: Progress = { ...emptyProgress(), ratingEvents: [{ id: 'x', skill: 'chords', difficulty: 1400, correct: true, set: 1400, setN: 6, at: '2026-11-10T00:00:00.000Z' } as never] };
+    expect(axisReaders(levelTestMigrationRows(p2, {}, '2026-12-01')!).placedTier('ear', 'harmony')).toBeGreaterThan(0);
+  });
+});
