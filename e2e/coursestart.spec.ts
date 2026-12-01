@@ -36,8 +36,10 @@ async function welcome(page: Page, course: string, report: 'new' | 'bit' | 'well
   await expect(w.locator('.cs-ladder li')).toHaveCount(4);
   await fits(page, `${course} welcome`);
   await page.locator(`[data-report="${report}"]`).click();
-  // Phase 6 (SPEC-EAR-AND-READING §8.3): an instrument course asks two 1–5 self-ratings (by ear, from notes).
-  if (course !== 'ear' && course !== 'voice') {
+  // Phase 6 (SPEC-EAR-AND-READING §8.3): an instrument course asks two 1–5 self-ratings (by ear, from notes);
+  // zoom-out D #6: a complete beginner skips them and goes straight to music.
+  if (report === 'new') await expect(page.locator('[data-course-start="ratings"]')).toHaveCount(0);
+  else if (course !== 'ear' && course !== 'voice') {
     const r = page.locator(`[data-course-start="ratings"][data-cs-course="${course}"]`);
     await expect(r).toBeVisible();
     await fits(page, `${course} ratings`);
