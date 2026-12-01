@@ -1042,7 +1042,8 @@ describe('round 20 (v20): N1L, the opening rule, the real catalogue as harness i
   it('the real catalogue the v20 report was run on (exercises per tier T0 … T8)', () => {
     const counts = Object.fromEntries((['piano', 'guitar', 'bass'] as const).flatMap((i) => realCatalogues(i)).map((c) => [c.name, perTierCounts(c).join(' ')]));
     expect(counts).toEqual({
-      'piano/scales': '0 1 2 3 7 6 7 7 7',
+      // SPEC-SCALE-SWITCHING §6.1 (P2): + block K's rows in the scales area (SW0 T2, SW1 / SW2 T3, SW4's pairs T4)
+      'piano/scales': '0 1 3 5 8 6 7 7 7',
       'piano/arpeggios': '0 0 0 4 8 8 7 5 4',
       'piano/harmony': '6 5 4 15 13 10 14 17 12',
       'piano/independence': '0 2 4 9 4 3 4 6 3',

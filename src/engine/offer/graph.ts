@@ -13,14 +13,15 @@ export interface EdgeFrom {
   /** A keyed source in another key: the source's key = the target's key + off (a mode's parent major scale). */
   off?: number;
 }
-export type EdgeSource = 'cad' | 'harris' | 'hs' | 'flow' | 'default-chain' | 'ladder-wait' | 'game' | 'rep' | 'lesson' | 'beginner' | 'sub' | 'variant' | 'owner';
+export type EdgeSource = 'cad' | 'harris' | 'hs' | 'sw' | 'flow' | 'default-chain' | 'ladder-wait' | 'game' | 'rep' | 'lesson' | 'beginner' | 'sub' | 'variant' | 'owner';
 /** §15.3.1 classes: rows 1–3 (cadence, Harris, HS) and every edge whose source is a measured playing node are musical
  *  (own evidence only); concept-sourced edges are flow (level-covered too). */
 export type EdgeClass = 'musical' | 'flow';
 /** The rows 1–3 edges (the cadence flow, the Harris options, the HS rungs): the only edges drill selectors enforce until OG-2b. */
 // + the owner-named drill edges (scale → arpeggio, parent scale → mode, natural → harmonic / melodic minor, blues scale →
 // blues licks and improvisation; owner answers 2026-12-01, ownerEdges.ts): enforced in every selector as rows 1–3 are
-export const ROWS_1_3: ReadonlySet<EdgeSource> = new Set<EdgeSource>(['cad', 'harris', 'hs', 'owner']);
+// + the scale-switching ladder's catalogue prerequisites (SPEC-SCALE-SWITCHING §2.1, 'sw'), as the HS rungs' are
+export const ROWS_1_3: ReadonlySet<EdgeSource> = new Set<EdgeSource>(['cad', 'harris', 'hs', 'sw', 'owner']);
 export const isRows13 = (e: Pick<PrereqEdge, 'source'>): boolean => ROWS_1_3.has(e.source);
 /** §15.3.1 "by source kind": a measured playing source (`tech:`, `vocal:`, `licks:`, `transcribe:`) is musical, a concept flow. */
 export const classOfSource = (n: NodeId): EdgeClass => (/^(tech|vocal|licks|transcribe):/.test(n) ? 'musical' : 'flow');
@@ -104,13 +105,28 @@ function harris(): PrereqEdge[] {
   return out;
 }
 
-export const PREREQ_EDGES: readonly PrereqEdge[] = [...harmonyFlow(), ...harris(), ...ownerEdges()];
+// ---------------------------------------------------------------- the switching ladder (SPEC-SCALE-SWITCHING §2.1 Prereq.)
+// Only the prerequisites the spec names as catalogue levels: SW1 after SW0, SW2 after SW1, SW3 after SW1 in ≥ 2 keys,
+// SW4 after SW3 (its R and L items: the level closed). The scale-stage prerequisites (SW0 "A-1 / A-2 in the key", the
+// partner side's A-2, SW3's "A-1 / A-2 clean in every key") are key-session stages of one hand form, not catalogue
+// levels: the key session's link gate holds them (switchFamily.ts linkReady, keyIndex rungReady).
+function switching(): PrereqEdge[] {
+  const e = (to: string, from: string, keys: PrereqEdge['keys'], reason: string): PrereqEdge => ({ to: tech(to), from: [{ node: tech(from) }], kind: 'explicit', class: 'musical', keys, source: 'sw', reason });
+  return [
+    e('k-switch-2', 'k-switch-1', 'same-or-transfer', 'the scale from any degree first'),
+    e('k-switch-3', 'k-switch-2', 'same-or-transfer', 'two keys a 5th apart first'),
+    e('k-switch-4', 'k-switch-2', { any: 2 }, 'two keys a 5th apart in two keys first'),
+    e('k-switch-5', 'k-switch-4', 'same-or-transfer', 'the cycle, 2 bars each, first'),
+  ];
+}
+
+export const PREREQ_EDGES: readonly PrereqEdge[] = [...harmonyFlow(), ...harris(), ...switching(), ...ownerEdges()];
 
 /**
  * §15.3.1: the families whose level order is not a plain difficulty chain, or that carry explicit edges: no default
  * chain (their entry levels are roots). Everything else is 'default-chain'.
  */
-export const EXPLICIT_FAMILIES: ReadonlySet<string> = new Set(['k-cadlib', 'g-cadlib', 'cadences', 'harris', 'k-sharm', 'g-harris', 'g-harm', 'g-jazz', 'g-ctx', 'k-montuno', 'k-indep', 'licks']);
+export const EXPLICIT_FAMILIES: ReadonlySet<string> = new Set(['k-cadlib', 'g-cadlib', 'cadences', 'harris', 'k-sharm', 'g-harris', 'g-harm', 'g-jazz', 'g-ctx', 'k-montuno', 'k-indep', 'licks', 'k-switch']);
 export const familyOrderMode = (fam: string): 'default-chain' | 'explicit' => (EXPLICIT_FAMILIES.has(fam) ? 'explicit' : 'default-chain');
 
 const famOf = (n: NodeId): string => n.replace(/^tech:/, '').replace(/-\d+$/, '').replace(/-\*$/, '');

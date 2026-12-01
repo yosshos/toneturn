@@ -1390,6 +1390,18 @@ Object.assign(GLYPHS, {
       {head(22, 12, 4.4, 3.2)}
     </>
   ),
+  /** SPEC-SCALE-SWITCHING: switching scales mid-line: a climbing run crosses a bar line and goes on in the new key. */
+  switch: (
+    <>
+      {head(-20, 16, 4.2, 3.1)}
+      {head(-12, 8, 4.2, 3.1)}
+      {head(-4, 0, 4.2, 3.1)}
+      <path d="M2 -24 V24" {...sw} strokeWidth={2.4} />
+      {head(10, -6, 4.2, 3.1)}
+      {head(18, -14, 4.2, 3.1)}
+      <path d="M8 -20 l3 -4 l3 4" {...sw} strokeWidth={1.8} />
+    </>
+  ),
   /** Melodic / harmonic minor modes and the symmetric scales: an even ladder of heads under a bracket. */
   modesmm: (
     <>

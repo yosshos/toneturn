@@ -21,6 +21,7 @@ import { classifyOption, rowAdmits } from './tonality';
 import { BASS_STD } from './bass';
 import { crossesBeat, figureCell, hasTripletOnsets } from './crossRhythm';
 import { STD_LADDER } from './bassNiche2';
+import { linkReady } from './switchFamily';
 
 type Order = DrillSettings['keyOrder'];
 
@@ -291,8 +292,8 @@ export interface LadderRung {
   jazz?: boolean;
   /** A the scale, S the harmonised spine (3rds, triads, 7ths), B its other forms, C licks, D fingers/hands, E cadence, F jazz,
    *  G language in the key (the player's licks, phase 4), H the style block (SPEC-STYLE-FOCUS §5: comping patterns and
-   *  grooves of the styles, in the key). */
-  block: 'A' | 'S' | 'B' | 'C' | 'D' | 'E' | 'F' | 'G' | 'H' | 'R';
+   *  grooves of the styles, in the key), K the key linked to its neighbours (SPEC-SCALE-SWITCHING §6.1: switching scales). */
+  block: 'A' | 'S' | 'B' | 'C' | 'D' | 'E' | 'F' | 'G' | 'H' | 'R' | 'K';
   /** Block R (SPEC-EAR-AND-READING §3.1): the rung played by ear — "continue" = hear and continue (repMelody.hearAndContinue). */
   ear?: 'continue';
   /**
@@ -842,6 +843,14 @@ export function rungReady(fams: FamilyDef[], root: number, group: 'major' | 'min
   // flow, the Harris options, the HS rungs), each met in this key or in 2 other keys (HS: 2 keys, any)
   // the fast "no edge" path: most rungs have no explicit edge (the gate would only confirm them)
   void memo; // the shared learner keeps the per-snapshot memo (closedIndexOf)
+  // SPEC-SCALE-SWITCHING §6.1 linkPrereqOf (block K): an item waits for the scales it links — its own one-octave scale
+  // at its key-session stage in this key (A-1 / A-2, together A-3) and, for a pair, at least one open partner side (the
+  // neighbour's A-2; the fixed distant pairs the partner's A-3). Planner only (Train and the path keep the level open).
+  if (b.rung.block === 'K') {
+    const specs = b.lvl.specs.filter((sp) => linkReady({ ...(sp as LevelDef['specs'][number]), key: b.lvl.keys[0] as number } as Parameters<typeof linkReady>[0], items));
+    if (!specs.length) return null;
+    if (specs.length !== b.lvl.specs.length) b = { ...b, lvl: { ...b.lvl, specs } };
+  }
   if (!hasEdgesInto(`tech:${b.rung.id}`) && !stamping(learner0 ?? {})) return b.lvl;
   const learner = learner0 ?? keyLearner(fams, inst, items);
   const base = { kind: 'rung' as const, inst, fam: b.rung.fam, levelId: b.rung.id, root, group, ...(b.rung.tag ? { tag: b.rung.tag } : {}) };
@@ -947,7 +956,19 @@ export function keyCeilings(fams: FamilyDef[], root: number, group: 'major' | 'm
   return out;
 }
 
-export type KeyLadderOpts = { jazz?: boolean; rungs?: number; licks?: Lick[]; instrument?: LadderInst; focus?: StyleFocus; /** The time now (the week's visits, "just passed" today); default now. */ now?: number | string };
+/** SPEC-SCALE-SWITCHING §6.1: the day number (local) each rotating block was last served as the key session's visit 2. */
+export type RotLast = Partial<Record<'C' | 'D' | 'E' | 'K', number>>;
+export type KeyLadderOpts = {
+  jazz?: boolean;
+  rungs?: number;
+  licks?: Lick[];
+  instrument?: LadderInst;
+  focus?: StyleFocus;
+  /** The time now (the week's visits, "just passed" today); default now. */
+  now?: number | string;
+  /** §6.1 the rotation's stamps (device-local, storage/keyRotLast.ts); absent = read from this device. */
+  rotLast?: RotLast;
+};
 
 export function keyLadder(fams: FamilyDef[], root: number, group: FacetGroup, tier: number, items: Record<string, ItemState> = {}, opts: KeyLadderOpts = {}): FamilyDef | null {
   const p = keyLadderPicks(fams, root, group, tier, items, opts);
@@ -966,7 +987,7 @@ export function keyLadder(fams: FamilyDef[], root: number, group: FacetGroup, ti
 }
 
 /** The key ladder's picks (keyLadder's rungs before they are laid out): the warm-up scale and the chosen rungs, in teaching order. */
-export function keyLadderPicks(fams: FamilyDef[], root: number, group: FacetGroup, tier: number, items: Record<string, ItemState> = {}, opts: KeyLadderOpts = {}): { warm: LevelDef | null; chosenR: { i: number; rung: LadderRung; lvl: LevelDef }[] } | null {
+export function keyLadderPicks(fams: FamilyDef[], root: number, group: FacetGroup, tier: number, items: Record<string, ItemState> = {}, opts: KeyLadderOpts = {}): { warm: LevelDef | null; chosenR: { i: number; rung: LadderRung; lvl: LevelDef }[]; /** §6.1: every gated rung before the `justPassed` filter and the `per` cut (the rotation's stamped block reads it). */ all: { i: number; rung: LadderRung; lvl: LevelDef }[] } | null {
   if (group !== 'major' && group !== 'minor') return null;
   const { warm, built } = openKeyRungs(fams, root, group, tier, { ...opts, items });
   const now = opts.now ?? Date.now();
@@ -994,7 +1015,7 @@ export function keyLadderPicks(fams: FamilyDef[], root: number, group: FacetGrou
   // the spine (3rds, triads, 7ths along the whole scale) every session; from each other block the one needed most
   // (two from the harmonised forms and the fingers/hands block when the session is long); then back in teaching order.
   // The later rungs (the Aeolian, melodic minor, the modes: phase 7) give one rung a session between them (M).
-  const per: Record<string, number> = { S: 9, B: 1, A: 1, C: 2, D: 2, E: 1, F: 1, G: 1, M: 1, H: 1, R: 1 };
+  const per: Record<string, number> = { S: 9, B: 1, A: 1, C: 2, D: 2, E: 1, F: 1, G: 1, M: 1, H: 1, R: 1, K: 1 };
   const blockOf = (r: LadderRung) => (r.mode ? 'M' : r.block);
   // §3 enforced (keyWeekCoverage): every open rung twice a week — when a block's rungs still short of WEEK_VISITS need
   // more visits than the block's daily slots left this week (today included), its short rungs go first, the most
@@ -1021,5 +1042,5 @@ export function keyLadderPicks(fams: FamilyDef[], root: number, group: FacetGrou
     return k < (per[b] ?? 1) ? [inBlock.get(b)![k]] : [];
   });
   const chosenR = pickd.slice(0, opts.rungs ?? 99).sort((a, b) => a.i - b.i);
-  return { warm, chosenR };
+  return { warm, chosenR, all: [...all].sort((a, b) => a.i - b.i).map(({ i, rung, lvl }) => ({ i, rung, lvl })) };
 }

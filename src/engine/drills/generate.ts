@@ -33,6 +33,7 @@ import { genOddJazz, keysOddFamily } from './oddJazz'; // SPEC-JAZZ-NEIGHBOURS �
 import type { StyleId } from '../styles'; // AUDIT-7 #10: pop accompaniment, pedal levels 2–4
 import { genKeysClassic, keysClassicFamily } from './keysClassic'; // AUDIT-7 #11: public-domain classical pieces
 import { genModeScale, keysModesFamily, keysMmhmFamily, MODE_OPT, modeCustom } from './modeScales'; // SPEC-PRACTICE-KEYS §6: modes as full scales
+import { keysSwitchFamily } from './switchFamily'; // SPEC-SCALE-SWITCHING P2: the k-switch levels
 import { A_SECTION, beatsOf, callNotes, harmonyPlan, KEYS_STYLE, placeChords, progEarChords, PROG_EAR_NAME, type ProgEarKind } from './progEar'; // progressions by ear
 import { colourPcs, keyName as progKeyName, voiceChords } from '../progGrid';
 // AUDIT-DEPTH-3 #2–#4, C1/C3/C4: heads — harmonise a melody, comp a head, reharmonise it (headDrills.ts).
@@ -7035,6 +7036,8 @@ export function catalog(): FamilyDef[] {
     // SPEC-PRACTICE-KEYS §6: the major modes on a root as full scales; melodic / harmonic minor modes and symmetric scales.
     keysModesFamily(),
     keysMmhmFamily(),
+    // SPEC-SCALE-SWITCHING §2.1 (P2): switching scales mid-line (switchFamily.ts; the generator is genSwitch).
+    keysSwitchFamily(),
     // The jazz cadence chart library (JAZZ-CADENCE-INVENTORY gap list 1–7): every cadence in nine voicings, 12 keys.
     pianoCadenceFamily(),
   ]));

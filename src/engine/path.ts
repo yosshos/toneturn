@@ -684,6 +684,9 @@ export const KEYS_LEVEL_DIFF: Record<string, number> = {
   // SPEC-SCALE-SWITCHING §2.1 (P4): HS1 (the 12 dominants and their important minors), HS2 (the family of dominants),
   // HS3 (the family of minor 6ths), after harris-16 / -18 and the minor 6th-dim scale (harris-25)
   'harris-27': 1790, 'harris-28': 1820, 'harris-29': 1850,
+  // SPEC-SCALE-SWITCHING §2.1, §6.4 (P2): switching scales at their tiers (rating grade (r − 700) / 90: SW0 T2, SW1–SW2
+  // T3, SW3–SW4 T4, SW5 T5, SW6 T6), after the major scales each hand (scales-1, 700; LADDER_WAITS)
+  'k-switch-1': 900, 'k-switch-2': 980, 'k-switch-3': 1010, 'k-switch-4': 1070, 'k-switch-5': 1110, 'k-switch-6': 1170, 'k-switch-7': 1260,
   // AUDIT-SCALES (owner 2026-11-14): the scale matrix (one-octave hands together and minor scales early, the modes after
   // the jazz scales, 4 octaves last, under PATH_CAP), the Harris diminished scales up and down, hand independence, the
   // scale-harmonization ladder (lines / 3rds ~900–1100, triads / 7ths 1100–1350, drops, borrowing, Harris 1350–1700).

@@ -86,6 +86,8 @@ export type FamilyId =
   // symmetric scales (modeScales.ts).
   | 'k-modes'
   | 'k-mmhm'
+  // SPEC-SCALE-SWITCHING §2.1 (switchFamily.ts): switching scales mid-line, SW0–SW6 (genSwitch).
+  | 'k-switch'
   | 'k-sharm'
   | 'g-harm'
   // AUDIT-DEPTH-3 #2–#4, C1/C3/C4: heads — harmonise a melody (piano), chord-melody (guitar), comp a head step by step

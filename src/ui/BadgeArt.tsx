@@ -679,6 +679,16 @@ export const GLYPHS: Record<string, Glyph> = {
       {head(20, 18, 1.8)}
     </>
   ),
+  'family:k-switch': () => (
+    <>
+      {head(4, 19, 1.7)}
+      {head(8, 15, 1.7)}
+      {head(12, 11, 1.7)}
+      {p('M14 3V22', false)}
+      {head(17, 8, 1.7)}
+      {head(21, 4, 1.7)}
+    </>
+  ),
   'family:k-mmhm': () => (
     <>
       {head(4, 20, 1.7)}

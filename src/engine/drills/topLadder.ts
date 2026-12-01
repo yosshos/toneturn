@@ -15,7 +15,7 @@ import type { LadderArea } from './ladderAreas';
 import { tpDec } from './tpairDrills';
 
 type Spec = LevelDef['specs'][number];
-type Block = 'A' | 'S' | 'B' | 'C' | 'D' | 'E' | 'F' | 'G' | 'H' | 'R';
+type Block = 'A' | 'S' | 'B' | 'C' | 'D' | 'E' | 'F' | 'G' | 'H' | 'R' | 'K';
 export type RungRows = 'M' | 'm' | 'b';
 export type TopMode = 'aeolian' | 'melodic' | 'dorian' | 'phrygian' | 'lydian' | 'mixolydian' | 'locrian';
 
@@ -99,6 +99,25 @@ const pianoScales = (): TopRung[] =>
     ['M', 'scales-32', 6, { max: 8 }],
     ['M', 'scales-14', 6, { max: 8 }],
   ]);
+
+/**
+ * SPEC-SCALE-SWITCHING §6.1 (P2): block K "link" — today's key linked to its neighbours. First the keys a 5th up and
+ * down (SW0 T2, SW1 and SW2 T3), then the distant pairs (SW4's pairs: a step, a minor 3rd, a tritone above; T4). In the
+ * scales area with an explicit block 'K' (BLOCK_OF would derive 'A'); major rows only (minor rows: not in v1, Q3). The
+ * 12-key items (the cycles, SW5, SW6) live only in Train. The planner waits for the scales the rung links (keyIndex
+ * rungReady → switchFamily linkReady), never a lock.
+ */
+const pianoLink = (): TopRung[] =>
+  sec(
+    'scales',
+    [
+      ['M', 'k-switch-1', 2],
+      ['M', 'k-switch-2', 3],
+      ['M', 'k-switch-3', 3],
+      ['M', 'k-switch-5', 4, { pick: kindIs(/^sw-pair$/), title: T('Distant pairs: a step, a minor 3rd, a tritone above, hands together', 'זוגות רחוקים: טון, טרצה קטנה, טריטון מעל, ידיים יחד') }],
+    ],
+    { block: 'K' },
+  );
 
 const pianoArps = (): TopRung[] =>
   sec('arpeggios', [
@@ -435,7 +454,7 @@ const bassWalking = (): TopRung[] => {
 export function topRungs(inst: 'piano' | 'guitar' | 'bass'): TopRung[] {
   if (inst === 'guitar') return [...guitarScales(), ...guitarHarmony(), ...guitarArps(), ...guitarIndep(), ...guitarLines()];
   if (inst === 'bass') return [...bassScales(), ...bassArps(), ...bassWalking()];
-  return [...pianoScales(), ...pianoHarmony(), ...pianoArps(), ...pianoIndep(), ...pianoLines()];
+  return [...pianoScales(), ...pianoHarmony(), ...pianoArps(), ...pianoIndep(), ...pianoLines(), ...pianoLink()];
 }
 
 /**
