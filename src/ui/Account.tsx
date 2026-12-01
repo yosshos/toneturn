@@ -2,7 +2,8 @@ import { Icon } from './icons';
 import { useState } from 'react';
 import { cloudConfigured, signInWithGoogle, signOut, type CloudUser } from '../cloud/cloud';
 import { disablePush } from '../cloud/social';
-import type { Strings } from '../i18n/strings';
+import { STRINGS, type Strings } from '../i18n/strings';
+import { EmailSignIn } from './EmailSignIn';
 
 export type SyncState = 'idle' | 'syncing' | 'synced' | 'error';
 
@@ -34,6 +35,7 @@ export function AccountCard({ t, user, sync, compact }: { t: Strings; user: Clou
         >
           <GoogleG /> {t.signInGoogle}
         </button>
+        <EmailSignIn he={t === STRINGS.he} />
         {err && <p className="field-hint warn">{err}</p>}
       </section>
     );

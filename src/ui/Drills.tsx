@@ -1,6 +1,7 @@
 // Technique drills (spec AI): the hub (today's items, families, the technique map), a family's levels with the
 // 12-key heat map, the run loop with the tempo ladder, drills settings, calibration and the drill creator.
 
+import { reportError } from '../cloud/errlog';
 import { courseFamilies } from '../engine/courseSections';
 import { isOwn } from '../engine/drills/ownFingering';
 import { pianoTouch } from '../engine/drills/touch';
@@ -889,7 +890,8 @@ class RunGuard extends Component<{ children: ReactNode; onError: () => void }, {
   static getDerivedStateFromError() {
     return { failed: true };
   }
-  componentDidCatch() {
+  componentDidCatch(error: unknown) {
+    reportError(error, 'boundary');
     this.props.onError();
   }
   render() {

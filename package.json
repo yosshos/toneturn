@@ -13,6 +13,7 @@
     "preview:https": "vite preview --mode https --host",
     "typecheck": "tsc -b",
     "test": "vitest run",
+    "test:gate": "vitest run --reporter=dot tests/specsIndex.test.ts tests/noEmojiIcons.test.ts tests/brand.test.ts tests/i18n.test.ts tests/deadButtons.test.ts tests/privacy.test.ts tests/freshStart.test.ts tests/rowCounts.test.ts tests/xpOnlyRows.test.ts tests/boardNames.test.ts tests/rebuildKeepsLocal.test.ts tests/resume.test.ts tests/errlog.test.ts tests/platformCors.test.ts tests/scoring.test.ts tests/srs.test.ts tests/fsrs.test.ts tests/pitch.test.ts tests/timing.test.ts tests/enharmonic.test.ts tests/parser.test.ts tests/level.test.ts tests/levels.test.ts tests/rankProgress.test.ts tests/streak.test.ts tests/session.test.ts tests/scheduler.test.ts tests/dailyPlan.test.ts tests/shell.test.ts tests/content.test.ts tests/curriculum.test.ts tests/classPush.test.ts tests/socialRound.test.ts",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
     "test:all": "vitest run && playwright test",

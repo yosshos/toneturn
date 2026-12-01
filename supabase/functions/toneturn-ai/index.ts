@@ -8,15 +8,14 @@
 // Signed-in players only (the daily caps are per player). First-turn explanations are cached for everyone.
 // Secret: the Anthropic API key, as ANTHROPIC_API_KEY or under the owner's name for it (claude-7sense-cauch).
 // SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are provided by the platform.
+// Platform floor (2026-12-01): CORS only for the app's origins (../_shared/cors.ts; ALLOWED_ORIGINS adds more), and an
+// overall daily spend ceiling across all players (AI_DAILY_USD_CAP secret, USD per UTC day, default 5): every new
+// call's cost is estimated from its token usage into toneturn_ai_spend (migration 20261231120000); past the ceiling,
+// new answers stop with 503 'budget' until the next UTC day (cached answers still work).
 import { createClient } from 'npm:@supabase/supabase-js@2.45.4';
 import Anthropic from 'npm:@anthropic-ai/sdk@1.8.0';
-
-const CORS = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-  'Access-Control-Allow-Methods': 'POST, OPTIONS',
-};
-const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...CORS, 'Content-Type': 'application/json' } });
+import { corsHeaders, extraOrigins, foreignOrigin } from '../_shared/cors.ts';
+import { costMicroUsd, dailyCapMicro, overBudget } from '../_shared/aiSpend.ts';
 
 type Kind = 'card' | 'weekly' | 'explain' | 'hint';
 const MODEL: Record<Kind, string> = { card: 'claude-haiku-5-5', weekly: 'claude-opus-5-5', explain: 'claude-sonnet-5-5', hint: 'claude-sonnet-5-5' };
@@ -63,7 +62,12 @@ async function sha(s: string) {
 }
 
 Deno.serve(async (req) => {
+  const origin = req.headers.get('Origin');
+  const extra = extraOrigins(Deno.env.get('ALLOWED_ORIGINS'));
+  const CORS = corsHeaders(origin, 'POST, OPTIONS', extra);
+  const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...CORS, 'Content-Type': 'application/json' } });
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
+  if (foreignOrigin(origin, extra)) return json({ error: 'origin' }, 403);
   if (req.method !== 'POST') return json({ error: 'method' }, 405);
   let body: Record<string, unknown>;
   try {
@@ -118,6 +122,13 @@ Deno.serve(async (req) => {
   const { data: used } = await db.from('toneturn_ai_usage').select('n').eq('user_id', user.id).eq('day', day).eq('kind', kind).maybeSingle();
   if ((used?.n ?? 0) >= CAP[kind]) return json({ error: 'cap' }, 429);
 
+  // The overall ceiling across all players. A read error (migration not applied yet) does not block: the per-player
+  // caps still hold, and the error is logged.
+  const capMicro = dailyCapMicro(Deno.env.get('AI_DAILY_USD_CAP'));
+  const { data: spent, error: spentErr } = await db.from('toneturn_ai_spend').select('usd_micro').eq('day', day).maybeSingle();
+  if (spentErr) console.error('ai spend read failed', spentErr.code ?? '', spentErr.message ?? '');
+  else if (overBudget(Number(spent?.usd_micro ?? 0), capMicro)) return json({ error: 'budget' }, 503);
+
   const messages: { role: 'user' | 'assistant'; content: string }[] = [{ role: 'user', content: `Data from the app (JSON):\n${context}` }];
   for (const m of follow) {
     const role = m.role === 'assistant' ? 'assistant' : 'user';
@@ -130,18 +141,26 @@ Deno.serve(async (req) => {
   if (messages[messages.length - 1].role !== 'user') return json({ error: 'turns' }, 400);
 
   const client = new Anthropic({ apiKey: key });
-  const ask = async (extra = '') => {
+  let costMicro = 0;
+  const ask = async (more = '') => {
     const r = await client.messages.create({
       model,
       max_tokens: MAX_TOKENS[kind],
-      system: systemPrompt(kind, lang, naming) + extra,
+      system: systemPrompt(kind, lang, naming) + more,
       output_config: { effort: EFFORT[kind] },
       messages,
     });
+    costMicro += costMicroUsd(model, r.usage);
     if (r.stop_reason === 'refusal') return '';
     return r.content.map((b) => (b.type === 'text' ? b.text : '')).join('').trim();
   };
   let text = '';
+  const book = async () => {
+    if (costMicro <= 0) return;
+    const { error: e } = await db.rpc('toneturn_ai_spend_add', { p_day: day, p_micro: costMicro });
+    if (e) console.error('ai spend add failed', e.code ?? '', e.message ?? '');
+    costMicro = 0;
+  };
   try {
     text = await ask();
     // A hint that names the answer is no hint: one stricter try, then nothing.
@@ -152,11 +171,13 @@ Deno.serve(async (req) => {
       if (leaks(text)) text = '';
     }
   } catch (e) {
+    await book();
     if (e instanceof Anthropic.AuthenticationError) return json({ error: 'bad-key' }, 503);
     if (e instanceof Anthropic.RateLimitError) return json({ error: 'busy' }, 503);
     if (e instanceof Anthropic.APIError) return json({ error: 'api', status: e.status }, 502);
     return json({ error: 'failed' }, 500);
   }
+  await book();
   if (!text) return json({ error: 'empty' }, 502);
 
   await db.from('toneturn_ai_usage').upsert({ user_id: user.id, day, kind, n: (used?.n ?? 0) + 1 }, { onConflict: 'user_id,day,kind' });
