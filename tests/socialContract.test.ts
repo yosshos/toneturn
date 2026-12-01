@@ -13,6 +13,7 @@ import { effortLine, friendCourseView, knownPins } from '../src/ui/Compare';
 import { keptLabel } from '../src/ui/Duets';
 import { cheersLabel, boardRowText } from '../src/ui/Community';
 import { activityText } from '../src/engine/socialRound';
+import { metRestDays } from '../src/engine/streak';
 
 const src = (p: string) => readFileSync(join(__dirname, '..', p), 'utf8');
 const walk = (dir: string): string[] =>
@@ -307,5 +308,25 @@ describe('S1 migration: final bodies and grants (§1)', () => {
     expect(s3.replace(/^--.*$/gm, '')).not.toMatch(/lessons_done|rating_provisional|last_active/);
     expect(f).toMatch(/case when g\.act then public\.toneturn_week_xp_own/);
     expect(bodies(s3).get('toneturn_room_state')).toMatch(/'claims'/);
+  });
+});
+
+describe('social-cover-retry-and-wipe (client half): rest days of met weeks only', () => {
+  const w3 = { targetOn: () => 3 };
+  it('a met week reports its missed days, past and remaining; an open unmet week reports nothing', () => {
+    // Monday 2026-11-30 week, 3x: Monday, Tuesday, Thursday practised → met on Thursday
+    expect(metRestDays(['2026-11-30', '2026-12-01', '2026-12-03'], [], '2026-12-03', w3)).toEqual(['2026-12-02', '2026-12-04', '2026-12-05', '2026-12-06']);
+    // Monday and Tuesday only, viewed Tuesday: still in reach, never reported (restPending)
+    expect(metRestDays(['2026-11-30', '2026-12-01'], [], '2026-12-01', w3)).toEqual([]);
+  });
+  it('daily mode reports no rest days; no practice reports nothing', () => {
+    expect(metRestDays(['2026-11-30', '2026-12-01'], [], '2026-12-01')).toEqual([]);
+    expect(metRestDays([], [], '2026-12-01', w3)).toEqual([]);
+  });
+  it('the cloud call skips acknowledged days and is never sent for a restPending day', () => {
+    const s = src('src/cloud/social.ts');
+    expect(s).toMatch(/toneturn_report_streak_cover/);
+    expect(s).toMatch(/!acked\.includes\(d\)/);
+    expect(src('src/ui/App.tsx')).toMatch(/metRestDays\(streakDays\(progress\)/);
   });
 });

@@ -96,7 +96,7 @@ import { AchievementsScreen } from './lazyScreens';
 import { absoluteLesson, modesLesson, MODE_ID_LEVELS, wrongNotesLesson } from '../engine/lesson';
 import { TrueFalseScreen } from './lazyScreens';
 import { FreezeToast, StreakSheet } from './Streak';
-import { canBuy, canBuyCosmetic } from '../engine/streak';
+import { canBuy, canBuyCosmetic, metRestDays } from '../engine/streak';
 import { appearanceOf, resolvedTheme } from './themes';
 import { modesLevelFor, recommendFor } from '../engine/recommend';
 import { useCallback, useEffect, useRef, useState, useMemo } from 'react';
@@ -113,7 +113,7 @@ import { MicIcon } from './bits';
 import { STRINGS } from '../i18n/strings';
 import { baseOf, isTranslated, localeInfo, LOCALES } from '../i18n/locales';
 import { useLocale } from '../i18n/boot';
-import { bassTuningOf, dueReviews, gemsOf, retirePerformEvents, testResult, lessonMastered, localDay, momentumOf, namingFor, ratingsOf, weeklyBonuses, withWeekGains, type Progress, type Settings, DEFAULT_SETTINGS, DEFAULT_SOUND, emptyProgress, mergeCloudSettings, withoutDeviceSettings } from '../storage/progress';
+import { bassTuningOf, dueReviews, gemsOf, streakDays, retirePerformEvents, testResult, lessonMastered, localDay, momentumOf, namingFor, ratingsOf, weeklyBonuses, withWeekGains, type Progress, type Settings, DEFAULT_SETTINGS, DEFAULT_SOUND, emptyProgress, mergeCloudSettings, withoutDeviceSettings } from '../storage/progress';
 import { activeMidiDevice, midiExpectedOf, migrateMidiExpectation, reconcileDevices, settingsDiff } from '../storage/deviceProfiles';
 import { enableMidiIfGranted, midiPrefOf, setInputPrefs } from '../speech/inputSource';
 import { setLatencyEnv } from './latencyGate';
@@ -260,7 +260,7 @@ import { THEMES, checkpointParts, checkpointSession, recordStep, stepSession, st
 import { FriendsScreen } from './lazyScreens';
 import { useWakeLock } from './useWakeLock';
 import { clearPendingFriend, friendFromHash, pendingFriend, savePendingFriend, setFriendFlash } from '../engine/shareLinks';
-import { addFriend, enablePush, refreshPush, reportGameBest, reportRating, reportStreakDays, setProfile, uploadAvatar } from '../cloud/social';
+import { addFriend, enablePush, refreshPush, reportGameBest, reportRating, reportStreakCover, reportStreakDays, setProfile, uploadAvatar } from '../cloud/social';
 import { freshOf, loadSeen } from '../storage/classSeen';
 import { BellButton, BellSheet, useClassInbox } from './ClassBell';
 import { courseHasProgress, firstWeekDay, levelOfReport, levelTested, markSetup, markTasteDone, markTasteOpened, markWinSeen, migrateCourseStart, offerDue, pickProbes, reportCourse, sessionsSince, setPersonalGoal, setupNeeded, snoozeOffer, stageOf, goalById, tasteFor, type CourseStartMap, type ProgressFacts, type SelfReport } from '../engine/courseStart';
@@ -618,6 +618,12 @@ export function App() {
     reportedDays.current = key;
     void reportStreakDays(days).catch(() => {});
   }, [user, gems.streak.freezeDays, gems.streak.repairedDays]);
+  // SPEC-SOCIAL §2.5: rest days of met weeks keep a partner's duet day alive (retried until acknowledged)
+  useEffect(() => {
+    if (!user) return;
+    const rest = metRestDays(streakDays(progress), settings?.purchases ?? [], localDay(new Date()), streakInputsOf(settings));
+    void reportStreakCover(user.id, rest).catch(() => {});
+  }, [user, gems.streak.restDays?.join(','), gems.streak.count]); // eslint-disable-line react-hooks/exhaustive-deps
   // Testing round (owner 2026-11-19): after a fresh start, say so once, so it never looks like a bug.
   const [freshNotice, setFreshNotice] = useState(false);
   const progressRef = useRef(progress);

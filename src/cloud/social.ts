@@ -232,6 +232,30 @@ export async function reportStreakDays(days: { day: string; kind: 'freeze' | 're
   await sb.rpc('toneturn_report_streak_days', { p_days: days });
 }
 
+/** SPEC-SOCIAL §2.5: report `rest` days of met weeks (engine/streak.ts metRestDays) so a partner's duet day stays alive.
+ *  Re-sent on every sync until acknowledged (a device-local ack set per user; the server call is idempotent). Fermata
+ *  days already travel as `freeze` rows through reportStreakDays. */
+export async function reportStreakCover(userId: string, restDays: string[]): Promise<void> {
+  const sb = supabase();
+  if (!sb || !restDays.length) return;
+  const key = `tt.coverAck.${userId}`;
+  let acked: string[] = [];
+  try {
+    acked = JSON.parse(localStorage.getItem(key) ?? '[]') as string[];
+  } catch {
+    acked = [];
+  }
+  const todo = restDays.filter((d) => !acked.includes(d));
+  if (!todo.length) return;
+  const { error } = await sb.rpc('toneturn_report_streak_cover', { p_days: todo.map((day) => ({ day, kind: 'rest' })) });
+  if (error) return;
+  try {
+    localStorage.setItem(key, JSON.stringify([...acked, ...todo].sort().slice(-60)));
+  } catch {
+    /* storage unavailable: the next sync sends them again (idempotent) */
+  }
+}
+
 // ---------------------------------------------------------------- social profile (SPEC-SOCIAL §1–§2)
 
 export interface ProfilePatch {
