@@ -346,7 +346,7 @@ begin
   if not public.toneturn_teacher_can_read2(me, p_student) then raise exception 'not your student'; end if;
   if p_course is null or p_course not in ('keys', 'guitar', 'bass', 'drums', 'voice', 'ear') then raise exception 'bad course'; end if;
   if p_area is null or not (p_area = any (public.toneturn_course_axes(p_course))) then raise exception 'bad area'; end if;
-  if p_level is null or p_level not between 0 and case when p_course = 'voice' then 7 else 8 end then raise exception 'bad level'; end if;
+  if p_level is null or p_level not between 0 and (case when p_course = 'voice' then 7 else 8 end) then raise exception 'bad level'; end if;
   insert into public.toneturn_teacher_starts (teacher, student, course, area, level, at)
   values (me, p_student, p_course, p_area, p_level, t)
   on conflict (teacher, student, course, area) do update set level = excluded.level, at = excluded.at;
