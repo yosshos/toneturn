@@ -1234,6 +1234,9 @@ export interface ItemState {
   // ---- SPEC-BADGES §1.1: set-once item dates (written by applyTake on practice takes, merged at the earliest date) ----
   /** The first clean practice take: when and at what tempo (T02's start; F02 / F04 / F05 / F11 / F12 / F14–F17 dates). */
   firstClean?: { at: string; bpm: number };
+  /** SPEC-BADGES A-PM-3 step 1: the level test's takes on the item (the only field a test take writes): takes, clean
+   *  ones, at sight, by ear (fresh), the best clean tempo, the last. Merged max per field, latest `at`. */
+  test?: { n: number; clean: number; sight: number; fresh: number; bestBpm: number; at: string };
   /** When the item first reached its target (closed). Kept after a later `targetBpm` rise. */
   closedAt?: string;
   /** When closed and clean ≥ 1.25 × target first held (T03). */

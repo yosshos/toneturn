@@ -55,7 +55,7 @@ export function testFacts(p: Progress, course: CourseId, legacy: Starts | undefi
   } catch {
     /* no level source: the start reads the other facts */
   }
-  return { level, placed: placedRecsOf(p.axisRows, course), drillStart: startsOf(p.axisRows, legacy), report: report ?? null };
+  return { level, placed: placedRecsOf(p.axisRows, course), starts: startsOf(p.axisRows, legacy), report: report ?? null };
 }
 
 /** The instrument a family's starts row is keyed by (§5.2: `piano | guitar | bass | drums | voice`). */

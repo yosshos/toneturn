@@ -2,6 +2,8 @@
 // turned into the workout's blocks, every pick through the one offer gate (engine/offer/gate.ts, PM v12.7 §15). The
 // classic workout (workout2.suggestWorkout) stays the fallback: Settings → "Classic daily workout".
 
+import type { Starts } from '../storage/testRows';
+import { drillStartOf } from '../storage/drillStarts';
 import type { CourseId } from '../engine/courses';
 import type { Block, BlockTarget } from '../engine/workout2';
 import type { Drill, DrillSettings, ItemState } from '../engine/drills/types';
@@ -77,8 +79,13 @@ export interface DaPlan {
   noInput: boolean;
 }
 
+/** §5.2: the context's starts (through drillStartOf; a test context with only settings reads their legacy base). */
+const startsOfCtx = (c: Pick<Ctx, 's' | 'starts'>): Starts => c.starts ?? drillStartOf(null, c.s);
+
 interface Ctx {
   s: Settings;
+  /** SPEC-LEVEL-TEST §5.2: the starts (App's `drillStartOf(progress)`); absent = the settings' legacy base. */
+  starts?: Starts;
   ds: DrillSettings;
   items: Record<string, ItemState>;
   course: CourseId;
@@ -110,7 +117,7 @@ const CHAIN_INSTS: Record<string, LadderInst> = { keys: 'piano', guitar: 'guitar
  * variants, all kept in the matrix shape); the default chain reaches one tier down; every edge is met only by the
  * source item's own evidence (its closed state in this key or 2 other keys).
  */
-export function daLearner(c: Pick<Ctx, 's' | 'ds' | 'items' | 'course'>, opts: { jazz: boolean; tier: number; fams: FamilyDef[]; /** The levels the selector's catalogue holds (the matrix shape): the chain skips levels not in it (§15.3.1 "available"). */ inShape?: ReadonlySet<string> }): { learner: OfferLearner; areaTier: Record<string, number | null> } {
+export function daLearner(c: Pick<Ctx, 's' | 'ds' | 'items' | 'course' | 'starts'>, opts: { jazz: boolean; tier: number; fams: FamilyDef[]; /** The levels the selector's catalogue holds (the matrix shape): the chain skips levels not in it (§15.3.1 "available"). */ inShape?: ReadonlySet<string> }): { learner: OfferLearner; areaTier: Record<string, number | null> } {
   const inst = CHAIN_INSTS[c.course] ?? 'piano';
   const secs = COURSE_SECTIONS[c.course] ?? [];
   const ranks = sectionRanks(c.course, secs, c.items, 'en');
@@ -170,7 +177,7 @@ export function daLearner(c: Pick<Ctx, 's' | 'ds' | 'items' | 'course'>, opts: {
     placed: (node: string) => {
       const id = node.replace(/^tech:/, '');
       const fam = id.replace(/-\d+$/, '');
-      const start = (c.s.drillStart as Partial<Record<string, number>> | undefined)?.[fam];
+      const start = (startsOfCtx(c) as Partial<Record<string, number>>)[fam];
       const lv = famLevels.get(fam)?.find((l) => l.id === id);
       return !!start && !!lv && lv.level < start;
     },
@@ -233,7 +240,7 @@ export function daPlan(c: Ctx): DaPlan | null {
   const pace = paceOf(c.s.pace, c.course, group, { dailyMinutes: c.s.dailyMinutes, practiceDays: c.s.practiceDays });
   const T = Math.max(5, Math.min(180, Math.round(c.T)));
   const fams = families(inst);
-  const tier = matrixTierOf(c.s, c.ds, c.items);
+  const tier = matrixTierOf(c.s, c.ds, c.items, startsOfCtx(c));
   const jazz = jazzFirst({ focus });
   const licks = inst === 'piano' ? lickPool(c.items, c.s.lickBook) : [];
   const cells = keyMatrix(fams, tier, c.items, { jazz: c.ds.emphasis === 'jazz', day: c.day, instrument: inst, ...(inst === 'piano' ? { licks } : {}), focus });
@@ -261,8 +268,8 @@ export function daPlan(c: Ctx): DaPlan | null {
   const axes = axesOf(c.course, group, also);
   const lag = lagOf(Object.fromEntries(axes.map((a) => [a.id, areaTier[a.id] ?? null])));
   // the sight dose (DA §7): today's one fresh reading item; the area is coverable only with one
-  const sight = sightForToday((c.s as { sightDose?: StoredSight | null }).sightDose, { instrument: inst, items: c.items, order: c.ds.keyOrder, start: c.s.drillStart?.[READING_FAMILY[inst]], key: week ? (week.group === 'minor' ? (week.root + 3) % 12 : week.root) : null, day: c.day });
-  const sightOk = !!sight && !sight.done && canOffer(sightItem(sight.drill, sightLevelOf({ instrument: inst, items: c.items, order: c.ds.keyOrder, start: c.s.drillStart?.[READING_FAMILY[inst]] })), learner, ctx('dose.sight')).ok;
+  const sight = sightForToday((c.s as { sightDose?: StoredSight | null }).sightDose, { instrument: inst, items: c.items, order: c.ds.keyOrder, start: startsOfCtx(c)[READING_FAMILY[inst]], key: week ? (week.group === 'minor' ? (week.root + 3) % 12 : week.root) : null, day: c.day });
+  const sightOk = !!sight && !sight.done && canOffer(sightItem(sight.drill, sightLevelOf({ instrument: inst, items: c.items, order: c.ds.keyOrder, start: startsOfCtx(c)[READING_FAMILY[inst]] })), learner, ctx('dose.sight')).ok;
   const coverable = (id: string, host: string): boolean => {
     if (!c.input) return false;
     if (host === 'matrix') return cands.some((x) => x.axis === id && x.offered && !x.cool && x.s < 2);
@@ -278,7 +285,7 @@ export function daPlan(c: Ctx): DaPlan | null {
   const quota = doseQuota(c.course, group, pace.sessions, pace.minutes, wk);
   const owed = dosesOwed(log, c.course, c.day, quota);
   // a dose is owed only from area level 3 (Touch: with MIDI); its levels are the family's gated levels up to the current one
-  const doseLevels = (kind: 'time' | 'touch'): string[] => doseLevelsOf(fams, DOSE_FAMILY[kind], c.items, c.ds.keyOrder, c.s.drillStart as Partial<Record<string, number>> | undefined, learner, c.course, c.day);
+  const doseLevels = (kind: 'time' | 'touch'): string[] => doseLevelsOf(fams, DOSE_FAMILY[kind], c.items, c.ds.keyOrder, startsOfCtx(c), learner, c.course, c.day);
   const timeLv = c.course === 'keys' && (areaTier.time ?? -1) >= 3 && owed.time ? doseLevels('time') : [];
   const touchLv = c.course === 'keys' && c.midi && (areaTier.tone ?? -1) >= 3 && owed.touch ? doseLevels('touch') : [];
   const concept = (c.s.pathMode ?? 'guide') === 'guide' ? conceptStepOf(c.view) : null;
@@ -393,10 +400,10 @@ export function sightItem(d: Drill, level: { id: string } | null): OfferItem {
  * start counts, drillStart), each through the gate; the current level is always among them unless an explicit edge
  * waits (round 15: no new ceiling, no default chain on hub levels).
  */
-export function doseLevelsOf(fams: FamilyDef[], fam: string, items: Record<string, ItemState>, order: DrillSettings['keyOrder'], drillStart: Partial<Record<string, number>> | undefined, learner: OfferLearner, course: CourseId, day: string): string[] {
+export function doseLevelsOf(fams: FamilyDef[], fam: string, items: Record<string, ItemState>, order: DrillSettings['keyOrder'], starts: Partial<Record<string, number>> | undefined, learner: OfferLearner, course: CourseId, day: string): string[] {
   const f = fams.find((x) => x.id === fam);
   if (!f) return [];
-  const cur = currentLevel(f, items, order, drillStart?.[f.id]);
+  const cur = currentLevel(f, items, order, starts?.[f.id]);
   const upTo = f.levels.slice(0, f.levels.indexOf(cur) + 1);
   return offerFilter(upTo, (l) => ({ kind: 'level', fam: f.id, levelId: l.id }), learner, { selector: 'da.dose', mode: 'plan', course, day }).map((l) => l.id);
 }

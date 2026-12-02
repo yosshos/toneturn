@@ -1479,6 +1479,14 @@ export class ProgressStore {
     const next = await this.updateBadged(badge, (p0) => {
       // a take built on a copy from before a merge (another device's takes came in meanwhile): merged, never overwritten
       state = staleWrite(p0.drillItems?.[state0.itemId], state0);
+      // A-PM-3 step 4: a level-test take adds its (test-flagged) events for the internal Elo fold only and its item's test
+      // tally — no gains, take counts, counts, stats, statsDays / records / peaks, snapshot or XP
+      if (isTest) {
+        const fresh = evs.filter((e) => !(p0.ratingEvents ?? []).some((x) => x.id === e.id)).map((e) => ({ ...e, test: true as const, ...(e.src ? {} : { src: 'drill' as const }) }));
+        const base: Progress = { ...p0, drillItems: { ...(p0.drillItems ?? {}), [state.itemId]: state } };
+        prev = p0.drillItems?.[state.itemId];
+        return fresh.length ? { ...base, ...withEvents(p0, fresh) } : base;
+      }
       // SPEC-PRACTICE-SESSION §11: today's take counts (the daily cap) and the week's gains (a record, a status step up)
       const p = withDrillGains({ ...p0, ...(extra?.takeCounts ? { takeCounts: extra.takeCounts } : {}) }, p0.drillItems?.[state.itemId], state, localDay(new Date()));
       // Badge counters (spec AG §9): clean takes, tempo records, the best hands-together evenness.

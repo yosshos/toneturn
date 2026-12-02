@@ -1,6 +1,8 @@
 // Technique drills (spec AI): the hub (today's items, families, the technique map), a family's levels with the
 // 12-key heat map, the run loop with the tempo ladder, drills settings, calibration and the drill creator.
 
+import type { Starts } from '../storage/testRows';
+import { legacyStarts, startsMirror } from '../storage/drillStarts';
 import { reportError } from '../cloud/errlog';
 import { EtudesCard } from './EtudesCard';
 import { courseFamilies } from '../engine/courseSections';
@@ -95,11 +97,13 @@ function CoachDebrief({ lang, c, fam }: { lang: Lang; c: CoachState; fam: Family
 
 /** The core technique families whose passes set the player's tier (SPEC-COACH-2 §1). */
 const CORE_FAMILIES = ['scales', 'arpeggios', 'g-scales', 'g-arps', 'b-scale', 'b-chord'];
-function coachBackground(settings: Settings, ds: DrillSettings, fam: FamilyId, tier = -1): CoachBackground {
+export function coachBackground(settings: Settings, ds: DrillSettings, fam: FamilyId, tier = -1, starts: Starts = {}, tested = false): CoachBackground {
   const inst = ds.instrument ?? 'piano';
   const course = inst === 'piano' ? 'keys' : inst;
   const report = (settings.courseStart as Record<string, { report?: string } | undefined> | undefined)?.[course]?.report;
-  const from = settings.drillStart?.[fam];
+  const from = starts[fam];
+  // SPEC-LEVEL-TEST §5.2: after a test a family it did not place has no start — no probe, level 1 (never the self-report's)
+  if (from === undefined && tested) return { skilled: report === 'bit' || report === 'well' || tier >= 2, from: 1, noProbe: true };
   return { skilled: report === 'bit' || report === 'well' || tier >= 2, from };
 }
 const RUBATO_OFF = typeof navigator !== 'undefined' && navigator.webdriver && !new URLSearchParams(typeof location !== 'undefined' ? location.search : '').has('rubato');
@@ -374,6 +378,11 @@ export function DrillScore({ drill, ds, result, beat = -1, lang = 'en', bpm, liv
 }
 
 export interface DrillsProps {
+  /** SPEC-LEVEL-TEST §5.2: the level test's start per family (App's `drillStartOf(progress)`; Drills has no Progress). */
+  starts: Starts;
+  /** §5.2 (rounds 7–9): Drills' own course has a finished level test (`testsDone[courseOfInstrument(ds.instrument)]`):
+   *  an unplaced family gets no placement probe and starts at level 1. */
+  tested?: boolean;
   /** SPEC-LICKS-IN-IMPROV §5.4: the key page's "now improvise with it" after a lick closes in the key. */
   onImproviseLick?: (l: import('../engine/licks').Lick, key: number) => void;
   lang: Lang;
@@ -454,7 +463,7 @@ export interface DrillsProps {
 
 type View = { k: 'test' } | { k: 'hub' } | { k: 'songs' } | { k: 'family'; f: FamilyDef } | { k: 'run'; queue: Drill[]; i: number; from: View; /** The practice coach on this family (coach.ts). */ coach?: FamilyDef; /** The coach over a key's ladder (no placement probe). */ ladder?: boolean; /** §12: a workout block's coach run — its minutes, and walked step by step in order. */ block?: { minutes: number; walk?: boolean; assign?: boolean; note?: string; exact?: boolean }; /** Today's technique plan (walked cell by cell, resumed where it stopped, as long as the block). */ today?: { at: number; minutes: number }; /** Owner 2026-11-25: the run's key for the day (storage/coachRun.ts) — stopped, it continues there. */ rk?: string; /** Reopened after a reload: `coach` is the saved ladder (Start over builds it afresh). */ reopened?: boolean } | { k: 'settings' } | { k: 'calib' } | { k: 'creator'; edit?: CustomDrill } | { k: 'kit'; then?: 'test'; start?: KitKind } | { k: 'keypage'; root: number; /** SPEC-PATH-TODAY-PRACTICE §2: the rung's item page lit on the key page, and how it was reached. */ rung?: { id: string; wayIn: WayIn }; /** Where Back goes (a family's level row, Today's cells). */ from?: View };
 
-export function Drills({ lang, settings, onSettings, items, onTake, onBack, queue, onQueueDone, startTest, onTestDone, onTestEnd, onTestActive, onProgress, onCustomRun, songs, onSing, onVoice, onPieces, onEtude, atTarget, today, startToday, onItem, openKey, openGroup, openFamily, onTodayScreen, openLevel, wayIn, whereOf, onWhere, onFullPractice, channel, onImproviseLick, startCoach, onPractiseThis, practiseMin, queueKey: queueKeyIn, onDiag }: DrillsProps) {
+export function Drills({ starts, tested = false, lang, settings, onSettings, items, onTake, onBack, queue, onQueueDone, startTest, onTestDone, onTestEnd, onTestActive, onProgress, onCustomRun, songs, onSing, onVoice, onPieces, onEtude, atTarget, today, startToday, onItem, openKey, openGroup, openFamily, onTodayScreen, openLevel, wayIn, whereOf, onWhere, onFullPractice, channel, onImproviseLick, startCoach, onPractiseThis, practiseMin, queueKey: queueKeyIn, onDiag }: DrillsProps) {
   const tx = T[lang];
   const ds = drillSettingsOf(settings);
   const inst = ds.instrument ?? 'piano';
@@ -469,7 +478,7 @@ export function Drills({ lang, settings, onSettings, items, onTake, onBack, queu
         ? { k: 'kit' }
         : { k: 'test' }
       : startToday && today
-        ? (todayView(todayTech({ settings, ds, items, minutes: today.minutes, day: today.day }), { k: 'hub' }) ?? (queue?.length ? { k: 'run', queue, i: 0, from: { k: 'hub' } } : { k: 'hub' }))
+        ? (todayView(todayTech({ settings, starts, ds, items, minutes: today.minutes, day: today.day }), { k: 'hub' }) ?? (queue?.length ? { k: 'run', queue, i: 0, from: { k: 'hub' } } : { k: 'hub' }))
         : queue?.length
           ? { k: 'run', queue, i: 0, from: { k: 'hub' } }
           : songs
@@ -503,8 +512,8 @@ export function Drills({ lang, settings, onSettings, items, onTake, onBack, queu
   const chan: RunChan = { strong: chStrong, mix: chMix.mix, day: chDay, ...(channel ? { force: channel } : {}) };
   const sight = useMemo(() => {
     const inst = ds.instrument ?? 'piano';
-    return sightForToday(settings.sightDose, { instrument: inst, items, order: ds.keyOrder, start: settings.drillStart?.[READING_FAMILY[inst]], key: inst === 'drums' ? null : ((k) => (k ? improvRootOf(k) : null))(dayKeyIfKept(inst)), day: chDay });
-  }, [settings.sightDose, items, ds.instrument, ds.keyOrder, chDay]); // eslint-disable-line react-hooks/exhaustive-deps
+    return sightForToday(settings.sightDose, { instrument: inst, items, order: ds.keyOrder, start: starts[READING_FAMILY[inst]], key: inst === 'drums' ? null : ((k) => (k ? improvRootOf(k) : null))(dayKeyIfKept(inst)), day: chDay });
+  }, [settings.sightDose, items, ds.instrument, ds.keyOrder, chDay, starts]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (sight?.keep) onSettings({ sightDose: sight.keep });
   }, [sight?.keep?.day, sight?.drill.itemId]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -529,10 +538,10 @@ export function Drills({ lang, settings, onSettings, items, onTake, onBack, queu
   const [kGroup, setKGroupState] = useState<FacetGroup>(() => (typeof openKey === 'number' && openGroup ? openGroup : (lsGet('toneturn.keyGroup') as FacetGroup | null) ?? 'major'));
   const setKGroup = (g: FacetGroup) => (setKGroupState(g), lsSet('toneturn.keyGroup', g));
   // the advanced tabs (melodic / harmonic-minor modes) for a player past the basics: the course answers or the level test
-  const keysAdvanced = coachBackground(settings, ds, 'scales').skilled || Object.values(settings.drillStart ?? {}).some((x) => (x ?? 1) > 1);
+  const keysAdvanced = coachBackground(settings, ds, 'scales', -1, starts).skilled || Object.values(starts).some((x) => (x ?? 1) > 1);
   // SPEC-DAILY-WORKOUT: the key × exercise matrix (piano; phase 7: guitar and bass too), its summary and the projection at the player's minutes a day
   // SPEC-KEY-SESSION-2 §4.1: unmeasured — the self-report / level test (new T0, a bit T2, well T4)
-  const matrixTier = techTier >= 0 ? techTier : priorTier(settings, ds);
+  const matrixTier = techTier >= 0 ? techTier : priorTier(settings, ds, starts);
   // Phase 2: the hub's "part of today's workout" shows today's cells too — built a moment after the hub paints
   const [planReady, setPlanReady] = useState(false);
   useEffect(() => {
@@ -560,7 +569,7 @@ export function Drills({ lang, settings, onSettings, items, onTake, onBack, queu
   const [mv, setMvState] = useState<MatrixView>(readMatrixView);
   const setMv = (v: MatrixView) => (saveMatrixView(v), setMvState(v));
   const todayPlan = useMemo(
-    () => (keyMatrixSum && today ? todayTech({ settings, ds, items, minutes: today.minutes, day: today.day, cells: keyMatrixSum.cellsList }) : null),
+    () => (keyMatrixSum && today ? todayTech({ settings, starts, ds, items, minutes: today.minutes, day: today.day, cells: keyMatrixSum.cellsList }) : null),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [keyMatrixSum, today?.minutes, today?.day, mv],
   );
@@ -570,7 +579,7 @@ export function Drills({ lang, settings, onSettings, items, onTake, onBack, queu
    */
   const todayTopicLevels = useMemo(() => {
     if (!today || pView !== 'topic' || (view.k !== 'hub' && view.k !== 'family')) return null;
-    const tt = todayTech({ settings, ds, items, minutes: today.minutes, day: today.day });
+    const tt = todayTech({ settings, starts, ds, items, minutes: today.minutes, day: today.day });
     return tt ? new Set(tt.plan.map((p) => p.cell.level.id)) : null;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [today?.day, today?.minutes, pView, view.k, ds.instrument]);
@@ -599,7 +608,7 @@ export function Drills({ lang, settings, onSettings, items, onTake, onBack, queu
       if (kind === 'fam') return familiesOf(ds.instrument ?? 'piano').find((f) => f.id === a) ?? null;
       if (kind === 'key' && mi && (a === 'major' || a === 'minor')) return keySessionLadder(familiesOf(mi), Number(b), a, matrixTier, items, { jazz: ds.emphasis === 'jazz', instrument: mi, ...(mi === 'piano' ? { licks: lickPool(items, settings.lickBook) } : {}), focus: focusOf(settings, courseOfInstrument(ds.instrument)) });
       if (kind === 'today' && today) {
-        const v = todayView(todayTech({ settings, ds, items, minutes: today.minutes, day: today.day }), { k: 'hub' });
+        const v = todayView(todayTech({ settings, starts, ds, items, minutes: today.minutes, day: today.day }), { k: 'hub' });
         return v && v.k === 'run' ? (v.coach ?? null) : null;
       }
     } catch {
@@ -662,7 +671,7 @@ export function Drills({ lang, settings, onSettings, items, onTake, onBack, queu
           key={view.coach ? `coach:${view.coach.id}:${view.rk ?? ''}:${view.today ? 'today' : ''}` : 'run'}
           freshCoach={view.reopened && view.rk ? () => rebuildCoach(view.rk!) : undefined}
           coach={view.coach}
-          coachBg={view.coach ? { ...coachBackground(settings, ds, view.coach.id, techTier), ...(view.ladder ? { noProbe: true, skilled: techTier >= 2 || keysAdvanced, minutes: dailyMinutesOf(settings) } : {}), ...(view.today ? { walk: true, resumeAt: view.today.at, minutes: view.today.minutes } : {}), ...(view.block ? { minutes: view.block.minutes, ...(view.block.walk ? { walk: true, resumeAt: 0 } : {}), ...(view.block.exact ? { exact: true } : {}) } : {}), ...(focusOf(settings, courseOfInstrument(ds.instrument)).main === 'jazz' ? { jazz: true } : {}), ...(!view.ladder && !view.today && !view.block && ds.instrument !== 'drums' ? { gate: ds.instrument ?? 'piano' } : {}) } : undefined}
+          coachBg={view.coach ? { ...coachBackground(settings, ds, view.coach.id, techTier, starts, tested), ...(view.ladder ? { noProbe: true, skilled: techTier >= 2 || keysAdvanced, minutes: dailyMinutesOf(settings) } : {}), ...(view.today ? { walk: true, resumeAt: view.today.at, minutes: view.today.minutes } : {}), ...(view.block ? { minutes: view.block.minutes, ...(view.block.walk ? { walk: true, resumeAt: 0 } : {}), ...(view.block.exact ? { exact: true } : {}) } : {}), ...(focusOf(settings, courseOfInstrument(ds.instrument)).main === 'jazz' ? { jazz: true } : {}), ...(!view.ladder && !view.today && !view.block && ds.instrument !== 'drums' ? { gate: ds.instrument ?? 'piano' } : {}) } : undefined}
           onCoachStep={view.today && today ? (step) => setPlanAt(today.day, step) : undefined}
           resumeKey={view.coach ? view.rk : undefined}
           queueKey={!view.coach && runQueue.length > 1 ? (queueKeyIn && view.queue === queue ? queueKeyIn : queueRunKey(inst, runQueue.map((d) => d.itemId))) : undefined}
@@ -731,14 +740,14 @@ export function Drills({ lang, settings, onSettings, items, onTake, onBack, queu
           kit={settings.drumKit}
           onTestEnd={onTestEnd}
           onTestActive={onTestActive}
-          legacyStarts={settings.drillStart}
+          legacyStarts={legacyStarts(settings)}
           report={(settings.courseStart as Record<string, { report?: 'new' | 'bit' | 'well' } | undefined> | undefined)?.[courseOfInstrument(ds.instrument)]?.report ?? null}
           onDone={(result) => {
             // §4.4–§6.1: placedTier, the start outcomes (a lower start only when confirmed) and the mark days; the
-            // folded starts mirror into settings.drillStart until the ax: rows sync
+            // folded starts mirror into the settings blob until the ax: rows sync (drillStarts.ts)
             if (result)
-              void writeLevelTest(store, result, settings.drillStart, localDayOf()).then(({ progress, starts }) => {
-                onSettings({ drillStart: starts });
+              void writeLevelTest(store, result, legacyStarts(settings), localDayOf()).then(({ progress, starts: folded }) => {
+                onSettings(startsMirror(folded));
                 onProgress?.(progress);
               });
             if (startTest && onTestDone) onTestDone();
@@ -815,7 +824,7 @@ export function Drills({ lang, settings, onSettings, items, onTake, onBack, queu
     return (
       <main className="drills-screen" data-drills="keypage">
         {head(keyPageTitle(view.root, kGroup, lang), () => (view.from ? setView(view.from) : opened ? onBack() : setView({ k: 'hub' })))}
-        <KeyPage gained={gainedCells} onRung={(id) => setView({ k: 'keypage', root: view.root, rung: { id, wayIn: view.rung?.wayIn === 'today' ? 'today' : 'practice' }, ...(view.from ? { from: view.from } : {}) })} rung={view.rung ? { id: view.rung.id, wayIn: view.rung.wayIn, where: whereOf?.(view.rung.id) ?? null, onWhere } : undefined} focus={focusOf(settings, 'keys')} today={todayMarks ? { n: todayMarks.byKey.get(`${kGroup}-${view.root}`) ?? 0, ids: todayMarks.ids } : undefined} matrix={keyMatrixSum} idx={keyIdx} root={view.root} group={kGroup} items={items} lang={lang} ds={ds} onGroup={setKGroup} advanced={keysAdvanced} onOpenKey={(root, g) => (setKGroup(g), setView({ k: 'keypage', root }))} tier={techTier} prior={priorTier(settings, ds)} onCoach={(f, g) => setView({ k: 'run', queue: [], i: 0, from: view, coach: f, ladder: true, rk: `key:${inst}:${g}:${view.root}` })} resumable={(g) => hasCoachRun(`key:${inst}:${g}:${view.root}`)} onRun={(q) => setView({ k: 'run', queue: q, i: 0, from: view })} licks={lickPool(items, settings.lickBook)} onImproviseLick={onImproviseLick} onPractise={onPractiseThis} practiseMin={practiseMin} />
+        <KeyPage gained={gainedCells} onRung={(id) => setView({ k: 'keypage', root: view.root, rung: { id, wayIn: view.rung?.wayIn === 'today' ? 'today' : 'practice' }, ...(view.from ? { from: view.from } : {}) })} rung={view.rung ? { id: view.rung.id, wayIn: view.rung.wayIn, where: whereOf?.(view.rung.id) ?? null, onWhere } : undefined} focus={focusOf(settings, 'keys')} today={todayMarks ? { n: todayMarks.byKey.get(`${kGroup}-${view.root}`) ?? 0, ids: todayMarks.ids } : undefined} matrix={keyMatrixSum} idx={keyIdx} root={view.root} group={kGroup} items={items} lang={lang} ds={ds} onGroup={setKGroup} advanced={keysAdvanced} onOpenKey={(root, g) => (setKGroup(g), setView({ k: 'keypage', root }))} tier={techTier} prior={priorTier(settings, ds, starts)} onCoach={(f, g) => setView({ k: 'run', queue: [], i: 0, from: view, coach: f, ladder: true, rk: `key:${inst}:${g}:${view.root}` })} resumable={(g) => hasCoachRun(`key:${inst}:${g}:${view.root}`)} onRun={(q) => setView({ k: 'run', queue: q, i: 0, from: view })} licks={lickPool(items, settings.lickBook)} onImproviseLick={onImproviseLick} onPractise={onPractiseThis} practiseMin={practiseMin} />
       </main>
     );
   if (view.k === 'family')
@@ -848,7 +857,7 @@ export function Drills({ lang, settings, onSettings, items, onTake, onBack, queu
             {lang === 'he' ? `לתרגל את זה · ${practiseMin} דק׳` : `Practise this · ${practiseMin} min`}
           </button>
         ) : null}
-        <FamilyView lang={lang} ds={ds} f={view.f} items={items} start={settings.drillStart?.[view.f.id]} todayLevels={todayTopicLevels} assigned={assignedLv} onRun={(q, i) => setView({ k: 'run', queue: q, i, from: view })} onPage={(id, root) => setView({ k: 'keypage', root, rung: { id, wayIn: todayTopicLevels?.has(id) ? 'today' : 'practice' }, from: view })} />
+        <FamilyView lang={lang} ds={ds} f={view.f} items={items} start={starts[view.f.id]} todayLevels={todayTopicLevels} assigned={assignedLv} onRun={(q, i) => setView({ k: 'run', queue: q, i, from: view })} onPage={(id, root) => setView({ k: 'keypage', root, rung: { id, wayIn: todayTopicLevels?.has(id) ? 'today' : 'practice' }, from: view })} />
       </main>
     );
   // Phase 2 ("one today"): the hub's default view shows the shared plan (the workout block's cells), not a private list
@@ -880,6 +889,7 @@ export function Drills({ lang, settings, onSettings, items, onTake, onBack, queu
   ) : null;
   return (
     <Hub
+      starts={starts}
       lang={lang}
       onEtude={onEtude}
       ds={ds}
@@ -1058,7 +1068,7 @@ function TodayPart({ lang, plan, cells, minutes, left, gained, matrix, week, onR
   );
 }
 
-function Hub({ lang, ds, settings, items, head, channelStrip, onFamily, onFamilyPractise, onRun, onSettings, onCreate, onTest, onInstrument, onVoice, onKit, onKitSave, pView, onPView, keyGrid, todayPart, todayLevels, onEtude }: { /** The library's études under Technique (keys). */ onEtude?: (libId: string) => void; /** Phase 2: part of today's workout (replaces the old private "Today"). */ todayPart?: React.ReactNode; /** §3.4: today's technique levels (the family cards' mark). */ todayLevels?: Set<string> | null; /** By topic / by key (SPEC-PRACTICE-KEYS). */ pView?: PracticeView; onPView?: (v: PracticeView) => void; keyGrid?: ((general: React.ReactNode) => React.ReactNode) | null; /** Phase 6: the week's channel mix and today's sight dose. */ channelStrip?: React.ReactNode; onAddOns?: (v: NonNullable<DrillSettings['guitarAddOns']>) => void; onKit?: (start?: KitKind) => void; onKitSave?: (k: NonNullable<Settings['drumKit']>) => void; onVoice?: () => void; lang: Lang; ds: DrillSettings; settings: Settings; items: Record<string, ItemState>; head: React.ReactNode; onFamily: (f: FamilyDef) => void; /** Owner 2026-11-25: a family whose page holds nothing beyond its levels starts at once (brief, then practice). */ onFamilyPractise?: (f: FamilyDef) => void; onRun: (q: Drill[]) => void; onSettings: () => void; onCreate: (edit?: CustomDrill) => void; onTest: () => void; onInstrument: (i: 'piano' | 'guitar' | 'bass' | 'drums') => void }) {
+function Hub({ starts, lang, ds, settings, items, head, channelStrip, onFamily, onFamilyPractise, onRun, onSettings, onCreate, onTest, onInstrument, onVoice, onKit, onKitSave, pView, onPView, keyGrid, todayPart, todayLevels, onEtude }: { /** SPEC-LEVEL-TEST §5.2: the starts (drillStartOf). */ starts: Starts; /** The library's études under Technique (keys). */ onEtude?: (libId: string) => void; /** Phase 2: part of today's workout (replaces the old private "Today"). */ todayPart?: React.ReactNode; /** §3.4: today's technique levels (the family cards' mark). */ todayLevels?: Set<string> | null; /** By topic / by key (SPEC-PRACTICE-KEYS). */ pView?: PracticeView; onPView?: (v: PracticeView) => void; keyGrid?: ((general: React.ReactNode) => React.ReactNode) | null; /** Phase 6: the week's channel mix and today's sight dose. */ channelStrip?: React.ReactNode; onAddOns?: (v: NonNullable<DrillSettings['guitarAddOns']>) => void; onKit?: (start?: KitKind) => void; onKitSave?: (k: NonNullable<Settings['drumKit']>) => void; onVoice?: () => void; lang: Lang; ds: DrillSettings; settings: Settings; items: Record<string, ItemState>; head: React.ReactNode; onFamily: (f: FamilyDef) => void; /** Owner 2026-11-25: a family whose page holds nothing beyond its levels starts at once (brief, then practice). */ onFamilyPractise?: (f: FamilyDef) => void; onRun: (q: Drill[]) => void; onSettings: () => void; onCreate: (edit?: CustomDrill) => void; onTest: () => void; onInstrument: (i: 'piano' | 'guitar' | 'bass' | 'drums') => void }) {
   const tx = T[lang];
   // N10: the bass tuning hides the low-B levels on a bass without a low B.
   const bassTuning = bassTuningOf(settings);
@@ -1090,7 +1100,7 @@ function Hub({ lang, ds, settings, items, head, channelStrip, onFamily, onFamily
     // Bass / guitar (final bass check): their families have 4–18 levels, not the piano's 7 — same card. Piano too
     // (PIANO_AUDIT I6: its families have 7–17 levels; "level 2.3 / 7" was the tempo band), with its key heat row.
     {
-      const cur = hubFamilyLevel(f, items, ds.keyOrder, settings.drillStart?.[f.id], ds.instrument ?? 'piano');
+      const cur = hubFamilyLevel(f, items, ds.keyOrder, starts[f.id], ds.instrument ?? 'piano');
       // Owner 2026-11-25: when the family's page has nothing but its levels, the card itself starts practice (the brief,
       // then the coach from where the player is; stopped earlier today, it continues there). A small button beside it
       // still opens the levels.
@@ -1163,7 +1173,7 @@ function Hub({ lang, ds, settings, items, head, channelStrip, onFamily, onFamily
       {drums && onKit && <KitCard kit={settings.drumKit} lang={lang} onSetup={onKit} onKit={onKitSave} />}
       {/* DRUMS_NICHE_PLAN d-song L8: drum your own song's form over a typed chord chart. */}
       {drums && <DrumSongCard lang={lang} onRun={onRun} />}
-      {!settings.drillStart && !Object.keys(items).length && (
+      {!Object.keys(starts).length && !Object.keys(items).length && (
         <button className="btn primary" onClick={onTest} data-drills-test="1">
           {tx.test}
         </button>
@@ -1224,7 +1234,7 @@ function Hub({ lang, ds, settings, items, head, channelStrip, onFamily, onFamily
         <button className="btn ghost" onClick={onSettings} data-drills-settings="1">
           {tx.settings}
         </button>
-        {(settings.drillStart || Object.keys(items).length > 0) && (
+        {(Object.keys(starts).length > 0 || Object.keys(items).length > 0) && (
           <button className="btn ghost" onClick={onTest}>
             {tx.test}
           </button>
@@ -3425,7 +3435,7 @@ function SectionLevelTest({ lang, ds, cal, items, onTake, onDiag, onDone, midiOc
     // §5.5: the level test's fast path is graded + line (the line for 2 s, no credit, no looked mark); it sounds toCell
     const lf = levelFast(d, m, played, defaultChannel(d, stt), measured);
     const ldg = lf ?? markShown(ldg0);
-    const lad = applyTake(stt, m, d.startBpm, new Date().toISOString(), ds, { targetBpm: itemTargetBpm(d), channel: defaultChannel(d, stt), activeMs: drillTakeMs(d, d.startBpm), vary: hasDrawTable(d.spec) });
+    const lad = applyTake(stt, m, d.startBpm, new Date().toISOString(), ds, { targetBpm: itemTargetBpm(d), channel: defaultChannel(d, stt), activeMs: drillTakeMs(d, d.startBpm), vary: hasDrawTable(d.spec), test: true });
     onTake(lad.state, drillEvents(d, m, new Date().toISOString(), session.current, n.current++), drillXp(m), takeInfo(d, m));
     setLast(withDiag(m, ldg));
     // Show the marks for a moment, then move on by itself (owner: a mistake should simply move the test on).
@@ -3456,7 +3466,7 @@ function SectionLevelTest({ lang, ds, cal, items, onTake, onDiag, onDone, midiOc
     const setup = { byMic: byMicAtStart.current };
     const prevPlaced = known.current?.placed ?? {};
     const preview = testPlacement(course, runs.current, setup, prevPlaced, new Date().toISOString());
-    const confirm = lowerRows(course, known.current?.facts.drillStart ?? legacyStarts ?? {}, summary, measuredFamilies(course, runs.current, setup));
+    const confirm = lowerRows(course, known.current?.facts.starts ?? legacyStarts ?? {}, summary, measuredFamilies(course, runs.current, setup));
     const fams = cat.filter((f) => (summary[f.id] ?? 1) > 1).map((f) => ({ id: f.id, title: f.title[lang], stage: summary[f.id]!, inferred: inferred.includes(f.id) }));
     return (
       <LevelTestSummary
@@ -3493,7 +3503,7 @@ function SectionLevelTest({ lang, ds, cal, items, onTake, onDiag, onDone, midiOc
       const stt = items[d.itemId] ?? newItem(d);
       // Phase 1a (shadow): a channel check is a measured channel — every case graded + line (D4)
       const cdg = levelDiag(d, m, played, c.kind === 'ear' ? 'ear-fresh' : 'page-sight', true);
-      const lad = applyTake(stt, m, d.startBpm, new Date().toISOString(), ds, { targetBpm: itemTargetBpm(d), channel: c.kind === 'ear' ? 'ear-fresh' : 'page-sight', activeMs: drillTakeMs(d, d.startBpm), vary: hasDrawTable(d.spec) });
+      const lad = applyTake(stt, m, d.startBpm, new Date().toISOString(), ds, { targetBpm: itemTargetBpm(d), channel: c.kind === 'ear' ? 'ear-fresh' : 'page-sight', activeMs: drillTakeMs(d, d.startBpm), vary: hasDrawTable(d.spec), test: true });
       // §4.1: a channel check is its own run — the area and tier of the generated drill's own level
       const lv = levelOfDrill(d);
       const area = lv ? areaOfLevel(course, lv.id) : undefined;

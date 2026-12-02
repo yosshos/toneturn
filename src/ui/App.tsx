@@ -1,4 +1,5 @@
 import { COURSE_SECTIONS, courseFamilies } from '../engine/courseSections';
+import { earAxisOf } from '../engine/earPlacedTier';
 import { challengeFor } from '../engine/ranks';
 import { SoundBlocked } from './SoundBlocked';
 import { TodayCards } from './TodayCards';
@@ -156,7 +157,7 @@ import { Metronome } from './lazyScreens';
 import { Drills, drillSettingsOf } from './Drills';
 import { earTestPriors, earTestRows, retestOffer } from './levelTestWrite';
 import { RetestCard } from './LevelTestSummary';
-import { levelTestMigrationDue, levelTestMigrationRows, markLevelTestMigrated } from './levelTestMigrate';
+import { levelTestMigrationDue, levelTestMigrationRows, markLevelTestMigrated, markTickSeeded, tickSeedDue, tickSeedRows } from './levelTestMigrate';
 import { PLACEMENT_ORDER, ratingDrift, recalibration } from '../engine/placement';
 import { mergePriors, tierPlacement } from '../engine/tierPlacement';
 import { placementOfCourse, placementSkills } from '../engine/placement';
@@ -263,9 +264,11 @@ import { clearPendingChallenge, openChallenge, pendingChallenge, postMilestones,
 import { challengeFromHash, learnedStandards, type MilestoneEvents } from '../engine/socialRound';
 import { effectivePrivacy } from '../engine/privacy';
 import { loadSlot, parsePathStepKey, pathStepKey, saveSlot } from '../storage/resume';
+import { drillStartOf, hasStarts } from '../storage/drillStarts';
 import { assignRunKey, hasCoachRun, loadOpenRun, loadQueueIds } from '../storage/coachRun';
 import { addSessionRecord, clampDaily, dailyMinutesOf, legacyRunSlotKey, pickRun, practiceDaysOf, runSlotKey, sessionRecordOf, todayEditsFor, todayFocusFor, weeklyGoalMin, withTodayEdits, type SessionFocus } from '../engine/practiceSession';
-import { nodeTitle, PathView2, stepTitle, useMasteryView, usePathView, useTickWriter } from './Path';
+import { newlyTicked, nodeTitle, PathView2, stepTitle, useMasteryView, usePathView, useTickWriter } from './Path';
+import { dayNumber, daysOf, daysRows, tickKey } from '../storage/testRows';
 import { checkpointTech, checkTechStars, leadsTo, masteryLine, strengthenDrills, strengthenStep, unitMastery, UNIT_MASTERY_XP } from '../engine/pathMastery';
 import { THEMES, checkpointParts, checkpointSession, quickCheckLesson, quickCheckSeed, recordStep, stepSession, stepStars, testOutPassed, testOutSession, type PathStep, type PathUnit, type UnitStep } from '../engine/path';
 import { FriendsScreen } from './lazyScreens';
@@ -446,6 +449,14 @@ export function App() {
     if (!progressReady || !settings || !levelTestMigrationDue()) return;
     markLevelTestMigrated();
     const rows = levelTestMigrationRows(progress, settings, localDay(new Date()));
+    if (rows) void store.recordAxisRows(rows).then(setProgress);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [progressReady, !!settings]);
+  // §6.3 / §12 step 3: the ticked rows seeded once from every course's view (the active course's live facts included)
+  useEffect(() => {
+    if (!progressReady || !settings || !tickSeedDue()) return;
+    markTickSeeded();
+    const rows = tickSeedRows(progress, settings, localDay(new Date()));
     if (rows) void store.recordAxisRows(rows).then(setProgress);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [progressReady, !!settings]);
@@ -903,6 +914,8 @@ export function App() {
   const midiInUse = midiPref !== 'mic' && (midiLive.length > 0 || !!s00.computerKeys);
   const s0 = s00.midiInput === midiInUse ? s00 : { ...s00, midiInput: midiInUse };
   const s = forced ? { ...s0, uiLang: baseOf(forced), outputLang: baseOf(forced), locale: forced } : s0;
+  // SPEC-LEVEL-TEST §5.2: every start read goes through drillStartOf (the starts rows' fold)
+  const startsNow = (p: Progress = progress) => drillStartOf(p, s);
   const t = STRINGS[s.uiLang];
   const loc = localeInfo(s.locale ?? s.uiLang);
   // the class bell (SPEC-CLASS-NOTIFICATIONS §4.5): read again on the home screen and after the class page
@@ -1703,6 +1716,17 @@ export function App() {
     const only = skip.length ? placementSkills({ singing: s.mode === 'voice' || d === 'voice', domain: d, ...scope }).filter((k) => !skip.includes(k)) : undefined;
     startPlacement(seed, placementLesson(seed, { singing: s.mode === 'voice' || d === 'voice', domain: d, ...scope, priorities: (s.intake as Intake | null | undefined)?.priorities, priors: measuredPriors(), ...(only?.length ? { only } : {}), ...(jazzOn ? {} : { noJazz: true }) }));
   };
+  /** SPEC-PLACEMENT §9.4: the Ear re-test card opens an area-only check — the due areas' skills (priors one rung below
+   *  what is known), never the whole Find my level. */
+  const openEarAreaRetest = (areas: readonly string[]) => {
+    const jazzOn = jazzOpenIn(s, 'ear');
+    const all = coursePlacementSkills('ear', jazzOn) ?? placementSkills({ singing: s.mode === 'voice' });
+    const only = all.filter((k) => areas.includes(earAxisOf(k) ?? ''));
+    if (!only.length) return openPlacement();
+    clearPlacement();
+    const seed = (Date.now() ^ (Math.random() * 1e9)) >>> 0;
+    startPlacement(seed, placementLesson(seed, { singing: s.mode === 'voice', skills: only, only, priors: measuredPriors(), ...(jazzOn ? {} : { noJazz: true }) }));
+  };
   /** Catching up: only the sections this player has not been measured on yet. */
   const openCatchUpPlacement = (only: SkillId[]) => {
     const saved = loadPlacement();
@@ -1848,7 +1872,7 @@ export function App() {
         // the student's own matrix; else (a level outside the student's tier) the piano matrix at the first tier that has
         // the rung — the cell's exercise is the same at any tier
         const pianoLv = catalog().some((f) => f.levels.some((l) => l.id === id));
-        let cell = pick(projectionInput(settings, ds0, progress.drillItems ?? {})?.cells ?? []);
+        let cell = pick(projectionInput(settings, ds0, progress.drillItems ?? {}, drillStartOf(progress, settings))?.cells ?? []);
         for (let t = 0; !cell && pianoLv && t <= 9; t++) cell = pick(keyMatrix(catalog(), t, progress.drillItems ?? {}, { instrument: 'piano', groups: [group] }));
         if (cell) {
           // owner 2026-11-27: after the target, forms of the same scale in the same key (unless the teacher said "exactly")
@@ -2458,13 +2482,13 @@ export function App() {
     const items = progress.drillItems ?? {};
     // the licks and the practised approach cells (found by their pattern); clean = within the improvisation tier's timing
     const pool = vocabPool(items, s.lickBook);
-    const improvTier = rbiTier(s.activeCourse === 'keys' || s.activeCourse === 'guitar' || s.activeCourse === 'bass' ? matrixTierOf(s, drillSettingsOf(s), items) : 1, s.rotationTier);
+    const improvTier = rbiTier(s.activeCourse === 'keys' || s.activeCourse === 'guitar' || s.activeCourse === 'bass' ? matrixTierOf(s, drillSettingsOf(s), items, startsNow()) : 1, s.rotationTier);
     return {
       pool,
       // SPEC-STYLE-FOCUS §4: today's lick prefers the focus styles (THE weight; an untagged lick is jazz)
       // PM §15.4 licks.today (Q-OG-5): library licks under the ceiling (today's tier) and past their lick-step edges; own
       // captured licks exempt from the ceiling
-      today: todaysLick(pool.filter((l) => l.cell || lickOffered(l, undefined, drillSettingsOf(s).instrument ?? 'piano', items, 'licks.today', s.activeCourse === 'keys' || s.activeCourse === 'guitar' || s.activeCourse === 'bass' ? matrixTierOf(s, drillSettingsOf(s), items) : undefined)), s.lickBook, items, new Date(), (l) => styleWeight(s, (s.activeCourse ?? 'keys') as CourseId, l.style ?? 'jazz', localDay(new Date()))),
+      today: todaysLick(pool.filter((l) => l.cell || lickOffered(l, undefined, drillSettingsOf(s).instrument ?? 'piano', items, 'licks.today', s.activeCourse === 'keys' || s.activeCourse === 'guitar' || s.activeCourse === 'bass' ? matrixTierOf(s, drillSettingsOf(s), items, startsNow()) : undefined)), s.lickBook, items, new Date(), (l) => styleWeight(s, (s.activeCourse ?? 'keys') as CourseId, l.style ?? 'jazz', localDay(new Date()))),
       log: s.lickBook?.uses,
       closed: Object.fromEntries(pool.map((l) => [l.id, closedKeys(items, l.id)])),
       tol: lickTimingTol(improvTier),
@@ -2525,7 +2549,7 @@ export function App() {
     let playerTier: number | undefined;
     if (instr && m?.tier !== undefined) {
       try {
-        playerTier = matrixTierOf(s, drillSettingsOf(s), items);
+        playerTier = matrixTierOf(s, drillSettingsOf(s), items, startsNow());
       } catch {
         playerTier = undefined;
       }
@@ -2546,7 +2570,7 @@ export function App() {
       const bk = r && r.day === day && !r.finished ? r.blocks[r.at]?.target.kind : undefined;
       const area = instrumentAreaOfKind(kindOfRoute(route)) ?? (bk === 'keys' || bk === 'rubato' ? 'tech' : bk === 'improv' ? 'improv' : null);
       if (!area) return false;
-      const tier = cid === 'drums' ? undefined : matrixTierOf(s, drillSettingsOf(s), items);
+      const tier = cid === 'drums' ? undefined : matrixTierOf(s, drillSettingsOf(s), items, startsNow());
       const techShare = (tier ?? 2) <= 1 ? DAY_SHARES.techBeginner : DAY_SHARES.tech;
       const a = instrumentAreaStretch(closeness(items, day, { levels: IMPROV_LEVELS, best: s.improvBest }), weekAreaMinutes(loadLedger(), day, cid, true), techShare);
       return takeInWeakerArea(a, area);
@@ -2563,6 +2587,14 @@ export function App() {
   const take = (st: ItemState, evs: Parameters<typeof store.recordDrill>[1], xp: number, m?: TakeM, chained = false): TakeBand => {
     const items = progress?.drillItems ?? {};
     const prev = items[st.itemId];
+    // A-PM-3 step 3: a level-test take books nothing (no take count, session tally, band time, channel note, XP or
+    // bonus): only the item's test tally and its test-flagged events are saved
+    if (m?.test) {
+      const write = () => store.recordDrill(st, evs, 0, m, { test: true });
+      if (chained) void (drillWrites.current = drillWrites.current.then(write).then(setProgress).catch(() => {}));
+      else void write().then(setProgress);
+      return { band: 'work', factor: 0, reason: 'working' };
+    }
     const day = localDay(new Date());
     const ch = takeChannelOf(prev?.channels, st.channels);
     noteChannel(ch);
@@ -2598,7 +2630,7 @@ export function App() {
     const gains = { cells: 0, keys: 0 };
     if (closedNow) {
       try {
-        const pi = projectionInput(s, drillSettingsOf(s), p.drillItems ?? {});
+        const pi = projectionInput(s, drillSettingsOf(s), p.drillItems ?? {}, startsNow(p));
         const cells = (pi?.cells ?? []).filter((c) => c.tier !== 'rest');
         if (sessionWins.current.day !== day) sessionWins.current = { day, closed: [], keys: [] };
         for (const c of cells.filter((x) => x.need.s === 2 && cellItemIds(x).includes(st.itemId))) {
@@ -2911,7 +2943,7 @@ export function App() {
     go('drills');
   };
   const drillQueue = useMemo(
-    () => (route === 'drills' && (drillFrom.current === 'chart' || drillFrom.current === 'keys' || drillFrom.current === 'diary' || drillFrom.current === 'depth' || drillFrom.current === 'assign' || drillFrom.current === 'taste' || drillFrom.current === 'repertoire' || drillFrom.current === 'improv' || drillFrom.current === 'styletaste' || (drillFrom.current === 'path' && chartQueue.current) || drillFrom.current === 'check' || (drillFrom.current === 'workout' && chartQueue.current)) ? chartQueue.current ?? undefined : route === 'drills' && (drillFrom.current === 'path' || drillFrom.current === 'workout') && settings && progress ? hubTodayDrills({ ...drillSettingsOf(settings), bassTuning: bassTuningOf(settings), drumMic: drumMicOf(settings.drumKit) }, progress.drillItems ?? {}, settings.drillStart ?? {}, settings.customDrills ?? []).map((x) => x.drill) : undefined),
+    () => (route === 'drills' && (drillFrom.current === 'chart' || drillFrom.current === 'keys' || drillFrom.current === 'diary' || drillFrom.current === 'depth' || drillFrom.current === 'assign' || drillFrom.current === 'taste' || drillFrom.current === 'repertoire' || drillFrom.current === 'improv' || drillFrom.current === 'styletaste' || (drillFrom.current === 'path' && chartQueue.current) || drillFrom.current === 'check' || (drillFrom.current === 'workout' && chartQueue.current)) ? chartQueue.current ?? undefined : route === 'drills' && (drillFrom.current === 'path' || drillFrom.current === 'workout') && settings && progress ? hubTodayDrills({ ...drillSettingsOf(settings), bassTuning: bassTuningOf(settings), drumMic: drumMicOf(settings.drumKit) }, progress.drillItems ?? {}, drillStartOf(progress, settings), settings.customDrills ?? []).map((x) => x.drill) : undefined),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [route, drillsNonce],
   );
@@ -3226,6 +3258,13 @@ export function App() {
    * both reads use it, so a step opened while the write resolved can never take this row's credit.
    */
   const notePathResult = (p: Progress, step?: PStep | null) => {
+    // SPEC-LEVEL-TEST §6.3: the active course's ✓ shown before this result (the pre-result view) is written first, so a
+    // lower re-test in this result can never compute it away; the new view's ✓ follow from the post-render writer
+    {
+      const c = s.activeCourse ?? 'ear';
+      const keys = newlyTicked(c, pathView, new Set(Object.keys(daysOf(p.axisRows, 'ticked'))));
+      if (keys.length) void store.recordAxisRows(daysRows('ticked', keys, dayNumber(localDay(new Date())))).then(setProgress);
+    }
     const own = step !== undefined;
     const live = !own && !!runRef.current;
     noteRepSession(p);
@@ -3259,6 +3298,8 @@ export function App() {
       const passed = testOutPassed(ps.testOut, (r.items ?? []).map((it) => ({ id: it.id, correct: it.correct })));
       if (passed.length) {
         updateSettings({ pathFacts: { ...(settings.pathFacts ?? {}), tests: { ...(settings.pathFacts?.tests ?? {}), ...Object.fromEntries(passed.map((id) => [id, at])) } } });
+        // §6.3: a unit test-out's steps enter the durable ✓ set at once
+        void store.recordAxisRows(daysRows('ticked', passed.map((id) => tickKey(s.activeCourse ?? 'ear', id)), dayNumber(localDay(new Date())))).then(setProgress);
         void store.updateProgress((q) => ({ ...q, counts: bumpCount(q.counts, 'stepsByTest', passed.length) })).then(setProgress);
       }
       return;
@@ -3355,7 +3396,7 @@ export function App() {
     const own = COURSE_AREAS[course.id];
     // D2: the technique tier sets the split (a beginner 85/15); a classical emphasis plays repertoire beside technique.
     const dsW = drillSettingsOf(s);
-    const techTier = course.id === 'keys' || course.id === 'guitar' || course.id === 'bass' ? matrixTierOf(s, dsW, progress.drillItems ?? {}) : undefined;
+    const techTier = course.id === 'keys' || course.id === 'guitar' || course.id === 'bass' ? matrixTierOf(s, dsW, progress.drillItems ?? {}, startsNow()) : undefined;
     // SPEC-STYLE-FOCUS §4: the main style (classical: the improvisation share is repertoire) and today's band style.
     const mainStyle = focusOf(s, course.id).main;
     const inp: SuggestInput = { need: sessionNeed, techTier, mainStyle, improvStyle: improvStyleFor(s, course.id, today), teacher: teacherTp, tilt: activeTilt(s.aiTilt, today), total: tmpl ? tmpl.reduce((a, b) => a + b.minutes, 0) : baseMinutes, goal: courseGoal(course.id, !!s.examPrep, jazzFocusOn(s, course.id)), priorities: (s.intake as Intake | null | undefined)?.priorities ?? null, leaveOut: [...new Set([...(s.pathLeaveOut ?? []).filter((d) => course.id === 'ear' || !own.includes(d)), ...INTAKE_AREAS.filter((d) => !own.includes(d))])], reviewsDue: new Set(dueReviews(progress.review, now0).map((r) => r.key)).size, singer: course.id === 'voice' && !s.noMic, view: pathView, template: tmpl, technique: s.drills?.inWorkout !== false && (course.id === 'keys' || course.id === 'guitar' || course.id === 'bass' || course.id === 'drums'), licksDue: course.id === 'drums' || (course.id === 'ear' && !jazzOpenIn(s, 'ear')) ? 0 : dueLicks(s.lickBook?.review, now0).length - phrasesDueCount(s.lickBook, now0.toISOString()), phrasesDue: course.id === 'keys' || course.id === 'guitar' || course.id === 'bass' || course.id === 'voice' ? phrasesDueCount(s.lickBook, now0.toISOString()) : 0, piecesDue: course.id === 'ear' ? 0 : piecesDueN, repDue: course.id === 'ear' ? null : repDueKey(progress.history, course.id, today), pathMode: s.pathMode ?? 'guide', course: course.id, day: today, jazz: jazzFocusOn(s, course.id) ? 'focus' : jazzOpenIn(s, course.id) ? 'on' : 'off' };
@@ -3363,7 +3404,7 @@ export function App() {
     // classic one; every pick through the one offer gate. Any failure falls back to the classic plan.
     if (daOn(s, course.id) && !tmpl) {
       try {
-        const da = daPlan({ s, ds: dsW, items: progress.drillItems ?? {}, course: course.id, day: today, T: Math.max(5, baseMinutes - (teacherTp ? teacherTp.minutes - teacherTp.extend : 0)), reviewsDue: inp.reviewsDue, view: pathView, midi: !!s.midiInput, input: !!s.midiInput || !s.noMic, currentPiece: course.id === 'keys' ? curPiece : null });
+        const da = daPlan({ s, starts: startsNow(), ds: dsW, items: progress.drillItems ?? {}, course: course.id, day: today, T: Math.max(5, baseMinutes - (teacherTp ? teacherTp.minutes - teacherTp.extend : 0)), reviewsDue: inp.reviewsDue, view: pathView, midi: !!s.midiInput, input: !!s.midiInput || !s.noMic, currentPiece: course.id === 'keys' ? curPiece : null });
         if (da) return { blocks: withTeacher(da.blocks, teacherTp), reason: null, da };
       } catch (e) {
         console.warn('daily plan: falling back to the classic workout', e);
@@ -3779,7 +3820,7 @@ export function App() {
       });
       return { kind: 'families', families: fams };
     }
-    const inp = techBlockRuns(wCourse, ds.instrument) === 'matrix' ? projectionInput(s, ds, items) : null;
+    const inp = techBlockRuns(wCourse, ds.instrument) === 'matrix' ? projectionInput(s, ds, items, startsNow()) : null;
     if (!inp) return null;
     return { kind: 'matrix', data: focusSheet(inp.cells, today, keysInOrder(ds.keyOrder, false)) };
   };
@@ -3804,7 +3845,7 @@ export function App() {
   const improvDayKey = useMemo(() => {
     if (route !== 'improv') return 0;
     if (improvKeyNext.current !== null) return improvKeyNext.current;
-    const wk = ensureDayKey(s, drillSettingsOf(s), progress.drillItems ?? {}, today);
+    const wk = ensureDayKey(s, drillSettingsOf(s), progress.drillItems ?? {}, today, startsNow());
     return wk ? improvRootOf(wk) : 0;
   }, [route, today]); // eslint-disable-line react-hooks/exhaustive-deps
   /** §9.4: an area that keeps waiting (skipped or under a minute on 3 of the last 5 days, steps left in the unit). */
@@ -3973,7 +4014,7 @@ export function App() {
     let fam: FamilyDef | null = null;
     let walk = false;
     let queue: Drill[] | null = null;
-    const cellsNow = () => (inst && techBlockRuns(s.activeCourse, ds.instrument) === 'matrix' ? projectionInput(s, ds, items)?.cells ?? [] : []);
+    const cellsNow = () => (inst && techBlockRuns(s.activeCourse, ds.instrument) === 'matrix' ? projectionInput(s, ds, items, startsNow())?.cells ?? [] : []);
     if (tg.kind === 'rubato' && tg.cells?.length && inst) {
       // the new daily workout's warm-up: its picked cell, slowly, in free time (the coach starts a new item untimed)
       const byKey = new Map(cellsNow().map((c) => [cellKey(c), c]));
@@ -3986,7 +4027,7 @@ export function App() {
       const own = (tg.items ?? []).map(drillOfItem).filter((d): d is Drill => !!d);
       if (own.length) queue = own;
       else if (inst && techBlockRuns(s.activeCourse, ds.instrument) === 'matrix') {
-        const tt = todayTech({ settings: s, ds, items, minutes: techMin || b.minutes, day: today });
+        const tt = todayTech({ settings: s, starts: startsNow(), ds, items, minutes: techMin || b.minutes, day: today });
         const first = tt?.plan[tt.at] ?? tt?.plan[0];
         if (first) fam = planFamily([first], { en: 'Warm-up: slowly, in free time', he: 'חימום: לאט ובזמן חופשי' });
       } else {
@@ -3994,7 +4035,7 @@ export function App() {
         if (q.length) queue = q.slice(0, 1);
       }
     } else if (tg.kind === 'key') {
-      if (inst) fam = keySessionLadder(families(inst), tg.root, tg.group, matrixTierOf(s, ds, items), items, { jazz: ds.emphasis === 'jazz', instrument: inst, ...(inst === 'piano' ? { licks: lickPool(items, s.lickBook) } : {}), focus: focusOf(s, inst === 'piano' ? 'keys' : inst) });
+      if (inst) fam = keySessionLadder(families(inst), tg.root, tg.group, matrixTierOf(s, ds, items, startsNow()), items, { jazz: ds.emphasis === 'jazz', instrument: inst, ...(inst === 'piano' ? { licks: lickPool(items, s.lickBook) } : {}), focus: focusOf(s, inst === 'piano' ? 'keys' : inst) });
     } else if (tg.kind === 'rung' && tg.cells?.length) {
       // the new daily workout's segment: the cells the offer gate allowed, in the picked order, walked as long as the block
       const byKey = new Map(cellsNow().map((c) => [cellKey(c), c]));
@@ -4025,7 +4066,7 @@ export function App() {
     } else if (tg.kind === 'family' && tg.sight && inst) {
       // the new daily workout's Sight-reading: today's one fresh reading item (channelPlan sightForToday)
       const wk = dayKeyIfKept(inst, `${today}T12:00:00`);
-      const sd = sightForToday(s.sightDose, { instrument: inst, items, order: ds.keyOrder, start: s.drillStart?.[READING_FAMILY[inst]], key: wk ? improvRootOf(wk) : null, day: today });
+      const sd = sightForToday(s.sightDose, { instrument: inst, items, order: ds.keyOrder, start: startsNow()[READING_FAMILY[inst]], key: wk ? improvRootOf(wk) : null, day: today });
       if (sd?.keep) updateSettings({ sightDose: sd.keep });
       if (sd) queue = [sd.drill];
     } else if (tg.kind === 'family' && tg.levels) {
@@ -4155,7 +4196,7 @@ export function App() {
       if (s.activeCourse === 'drums' && b.target.kind === 'keys') {
         const day = localDay(new Date());
         const items = progress.drillItems ?? {};
-        const picks = drumStyleBlock(families('drums'), items, weightedFocus(s, 'drums', day), matrixTierOf(s, drillSettingsOf(s), items), Math.max(DRUM_GROOVE_MINUTES, Math.round(b.minutes * STYLE_SHARE)), day);
+        const picks = drumStyleBlock(families('drums'), items, weightedFocus(s, 'drums', day), matrixTierOf(s, drillSettingsOf(s), items, startsNow()), Math.max(DRUM_GROOVE_MINUTES, Math.round(b.minutes * STYLE_SHARE)), day);
         const styled = picks.map((x) => x.drill);
         q = [...styled, ...q.filter((d) => !styled.some((x) => x.itemId === d.itemId))];
       }
@@ -4328,9 +4369,9 @@ export function App() {
   // SPEC-COURSE-START: the level-test offer (after the first session for "well", after session 3 for the rest) and the
   // first-week card (sessions 2–3 weave in the path's probe steps).
   const csSessions = sessionsSince(progress.history, activeC, cStart?.tasteDoneAt);
-  const csOffer = offerDue(cStart, csSessions, levelTested(activeC, progress.testsDone, Object.keys(s.drillStart ?? {})), localDay(new Date()));
+  const csOffer = offerDue(cStart, csSessions, levelTested(activeC, progress.testsDone, Object.keys(startsNow())), localDay(new Date()));
   // SPEC-LEVEL-TEST §5.3 / SPEC-PLACEMENT §9.4: the re-test card (a tested course; never beside the first offer)
-  const csRetest = !csOffer && levelTested(activeC, progress.testsDone, Object.keys(s.drillStart ?? {}))
+  const csRetest = !csOffer && levelTested(activeC, progress.testsDone, Object.keys(startsNow()))
     ? retestOffer(progress, activeC, cStart, localDay(new Date()), { byMic: !s.midiInput, range: s.voiceRange, ratings: Object.fromEntries(Object.entries(ratingsOf(progress)).filter(([k, r]) => !k.includes('/') && r && evidence(r) === 'measured').map(([k, r]) => [k, r!.r])) })
     : null;
   const retestCard = csRetest && csRetest.areas.length > 0 ? (
@@ -4339,7 +4380,7 @@ export function App() {
       course={activeC}
       areas={csRetest.areas}
       down={csRetest.down}
-      onTest={() => (updateCourseStart((m) => answerRetest(m, activeC, new Date().toISOString())), findLevel())}
+      onTest={() => (updateCourseStart((m) => answerRetest(m, activeC, new Date().toISOString())), activeC === 'ear' ? openEarAreaRetest(csRetest.areas) : findLevel())}
       onLater={() => updateCourseStart((m) => answerRetest(m, activeC, new Date().toISOString()))}
     />
   ) : null;
@@ -4420,7 +4461,7 @@ export function App() {
     if (f.how === 'key') {
       const fam = familyById(st.family);
       const k = otherKey(progress.drillItems ?? {}, st.family, st.key, [0, 7, 2, 9, 4, 11, 6, 1, 8, 3, 10, 5]);
-      const q = fam ? inKeyDrills(fam, progress.drillItems ?? {}, drillSettingsOf(s).keyOrder, k, s.drillStart?.[st.family], drillSettingsOf(s).instrument ?? 'piano') : [];
+      const q = fam ? inKeyDrills(fam, progress.drillItems ?? {}, drillSettingsOf(s).keyOrder, k, startsNow()[st.family as FamilyId], drillSettingsOf(s).instrument ?? 'piano') : [];
       if (!q.length) return openDrillItem(f.id, from);
       beginRun({ origin: 'drills', label: 'technique', drillFrom: from, chartQueue: q });
       return go('drills');
@@ -4590,7 +4631,7 @@ export function App() {
             />
             {/* SPEC-WEEK-PLAN-TILT §2: this week's coach suggestion, while unanswered (it changes the plan above) */}
             {/* only while the plan above can still change: the plan view, not edited for today, no saved default (it is used as it is), technique in the workout, no run started today */}
-            {wFocus === 'plan' && !todayEdits && !tmplRaw && s.drills?.inWorkout !== false && !(wrun && wrun.day === today) && <CoachTilt today_ settings={s} lang={s.uiLang} course={wCourse as CourseId} today={today} weak={weakAreaOf(ratingsOf(progress))} onSettings={updateSettings} />}
+            {wFocus === 'plan' && !todayEdits && !tmplRaw && s.drills?.inWorkout !== false && !(wrun && wrun.day === today) && <CoachTilt today_ starts={startsNow()} settings={s} lang={s.uiLang} course={wCourse as CourseId} today={today} weak={weakAreaOf(ratingsOf(progress))} onSettings={updateSettings} />}
             </>
           }
           today={
@@ -4695,7 +4736,7 @@ export function App() {
           }}
         />
       )}
-      {route === 'path' && <PathView2 t={t} settings={s} progress={progress} view={pathView} onStep={openFromPath} onFullPractice={stepHome} sheetFor={pathSheetFor} onCourseIntro={() => setOpener({ spec: { kind: 'course', course: activeC, report: cStart?.report ?? 'new', replay: true, taste: tasteFor(activeC, cStart?.report, tasteJazz(activeC)).title, jazz: jazzOpenIn(s, activeC) } })} onAboutUnit={(u) => setOpener({ spec: unitOpenerSpec(u, true) })} onPracticeMissing={practiceMissing} onTestOut={openTestOut} onPlacement={() => (instrumentCourse ? openTechTest() : s.activeCourse === 'voice' ? openVoiceTest() : openPlacement())} onTechTest={instrumentCourse && cStart?.legacy && !s.drillStart && !Object.keys(progress.drillItems ?? {}).length ? openTechTest : undefined} onSettings={updateSettings} top={
+      {route === 'path' && <PathView2 t={t} settings={s} progress={progress} view={pathView} onStep={openFromPath} onFullPractice={stepHome} sheetFor={pathSheetFor} onCourseIntro={() => setOpener({ spec: { kind: 'course', course: activeC, report: cStart?.report ?? 'new', replay: true, taste: tasteFor(activeC, cStart?.report, tasteJazz(activeC)).title, jazz: jazzOpenIn(s, activeC) } })} onAboutUnit={(u) => setOpener({ spec: unitOpenerSpec(u, true) })} onPracticeMissing={practiceMissing} onTestOut={openTestOut} onPlacement={() => (instrumentCourse ? openTechTest() : s.activeCourse === 'voice' ? openVoiceTest() : openPlacement())} onTechTest={instrumentCourse && cStart?.legacy && !hasStarts(progress, s) && !Object.keys(progress.drillItems ?? {}).length ? openTechTest : undefined} onSettings={updateSettings} top={
         cStage !== 'done' ? (
           <CourseStartHero course={activeC} lang={s.uiLang} stage={cStage} cs={cStart} jazz={tasteJazz(activeC)} beyond={tasteIsBeyond()} onStart={continueCourseStart} onFindLevel={findLevel} compact />
         ) : (
@@ -4881,7 +4922,7 @@ export function App() {
           t={t}
           lang={s.uiLang}
           progress={progress}
-          matrix={() => projectionInput(s, drillSettingsOf(s), progress.drillItems ?? {})}
+          matrix={() => projectionInput(s, drillSettingsOf(s), progress.drillItems ?? {}, startsNow())}
           links={
             <>
               {/* 2026-11-29: one list with one icon column (the diary's big "16 s" squeezed its row, the log row had no icon) */}
@@ -5305,9 +5346,9 @@ export function App() {
           onPlateau={(f) => actOnPlateau(f, 'diary')}
         />
       )}
-      {route === 'insights' && <InsightsScreen coach={<CoachTilt settings={s} lang={s.uiLang} course={(s.activeCourse ?? 'ear') as CourseId} today={localDay(new Date())} weak={weakAreaOf(ratingsOf(progress))} onSettings={updateSettings} />} onPlateau={(f) => actOnPlateau(f, 'keys')} plateauLabel={ledgerLabel} lang={s.uiLang} progress={progress} nearMastery={masteryLine(mview, mctx, unitName, (st) => nodeTitle(st, s, 'en')) || undefined} onBack={() => go('skills')} onTopic={(id, lv) => openTopic(id, lv)} onDrills={() => go('drills')} onDrillKey={(family, key) => {
+      {route === 'insights' && <InsightsScreen coach={<CoachTilt starts={startsNow()} settings={s} lang={s.uiLang} course={(s.activeCourse ?? 'ear') as CourseId} today={localDay(new Date())} weak={weakAreaOf(ratingsOf(progress))} onSettings={updateSettings} />} onPlateau={(f) => actOnPlateau(f, 'keys')} plateauLabel={ledgerLabel} lang={s.uiLang} progress={progress} nearMastery={masteryLine(mview, mctx, unitName, (st) => nodeTitle(st, s, 'en')) || undefined} onBack={() => go('skills')} onTopic={(id, lv) => openTopic(id, lv)} onDrills={() => go('drills')} onDrillKey={(family, key) => {
             const f = familyById(family);
-            const q = f ? inKeyDrills(f, progress.drillItems ?? {}, drillSettingsOf(s).keyOrder, key, s.drillStart?.[family], drillSettingsOf(s).instrument ?? 'piano') : [];
+            const q = f ? inKeyDrills(f, progress.drillItems ?? {}, drillSettingsOf(s).keyOrder, key, startsNow()[family as FamilyId], drillSettingsOf(s).instrument ?? 'piano') : [];
             if (!q.length) return go('drills');
             beginRun({ origin: 'drills', label: 'technique', drillFrom: 'keys', chartQueue: q });
             go('drills');
@@ -5462,7 +5503,7 @@ export function App() {
           workout={improvWorkout.current}
           openLevel={improvLevelOpen.current}
           todayLevel={improvLevelToday(IMPROV_LEVELS, s.improvBest, wBlocks, (id) => improvOffered(id, drillSettingsOf(s).instrument ?? 'piano', progress.drillItems ?? {}))}
-          tier={rbiTier(s.activeCourse === 'keys' || s.activeCourse === 'guitar' || s.activeCourse === 'bass' ? matrixTierOf(s, drillSettingsOf(s), progress.drillItems ?? {}) : 1, s.rotationTier)}
+          tier={rbiTier(s.activeCourse === 'keys' || s.activeCourse === 'guitar' || s.activeCourse === 'bass' ? matrixTierOf(s, drillSettingsOf(s), progress.drillItems ?? {}, startsNow()) : 1, s.rotationTier)}
           dayKey={improvDayKey}
           onTier={(t) => updateSettings({ rotationTier: t })}
           onHarrisTier={(t) => updateSettings({ harrisTier: t })}
@@ -5572,6 +5613,8 @@ export function App() {
       {badgeCard && !coachQuiet && route !== 'lesson' && <BadgeCard badge={badgeCard.badge} also={badgeCard.also} lang={s.uiLang} onDone={() => setBadgeCard(null)} />}
       {route === 'drills' && (
         <Drills
+          starts={startsNow()}
+          tested={!!progress.testsDone?.[courseOfInstrument(drillSettingsOf(s).instrument)]}
           key={`${drillsKey === null ? (drillsFamily ? `drills-fam-${drillsFamily.id}` : 'drills') : `drills-key-${drillsKey}-${drillsGroup ?? ''}-${drillsLevel?.id ?? ''}`}-${drillsNonce}`}
           startCoach={drillFrom.current === 'workout' ? coachInit.current : drillFrom.current === 'assign' ? assignCoach.current : null}
           onPractiseThis={wCourse === 'keys' || wCourse === 'guitar' || wCourse === 'bass' || wCourse === 'drums' ? practiseThis : undefined}
@@ -5615,6 +5658,8 @@ export function App() {
           onItem={(st) => void (drillWrites.current = drillWrites.current.then(() => store.setDrillItem(st)).then(setProgress).catch(() => {}))}
           onDiag={diagOp}
           onTake={(st, evs, xp, m) => {
+            // A-PM-3 step 3: a level-test take credits no block, assignment, checkpoint or taste
+            if (m?.test) return take(st, evs, xp, m, true);
             creditTodayTake(st, progress.drillItems?.[st.itemId]?.activeMs ?? 0);
             // §5.2: an assignment's required channel — a take in another channel doesn't count toward it
             const asg = activeAssign.current;
@@ -5739,6 +5784,8 @@ export function App() {
       )}
       {route === 'songs' && (
         <Drills
+          starts={startsNow()}
+          tested={!!progress.testsDone?.[courseOfInstrument(drillSettingsOf(s).instrument)]}
           key="songs"
           lang={s.uiLang}
           settings={s}

@@ -127,7 +127,7 @@ export interface KnownFacts {
   /** `ax:<course>:store.placedTier`. */
   placed: Partial<Record<string, PlacedRec>>;
   /** `drillStartOf(p)`. */
-  drillStart: Partial<Record<string, number>>;
+  starts: Partial<Record<string, number>>;
   report?: 'new' | 'bit' | 'well' | null;
 }
 export const SELF_REPORT_WELL_TIER = 2;
@@ -159,7 +159,7 @@ export function knownTierOf(course: CourseId, x: Strand | VoiceStrand, facts: Kn
     put(a, facts.level[a]);
     const rec = facts.placed[a];
     if (isMeasured(rec)) put(a, rec.t);
-    for (const f of familiesOfStrand(x)) put(a, startTierOf(course, f, facts.drillStart[f], a));
+    for (const f of familiesOfStrand(x)) put(a, startTierOf(course, f, facts.starts[f], a));
   }
   if (perArea.size) return Math.min(...perArea.values());
   const priors = [...areas].map((a) => facts.placed[a]).filter(isPrior).map((r) => r.t);

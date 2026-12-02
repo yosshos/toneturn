@@ -3,6 +3,7 @@
 // from the matrix (todayPlan.ts) and kept on this device with where its run stopped, so both doors — and a reload —
 // land on the same cell. The key of the week is kept per week here too (the key grid and the workout read one value).
 
+import type { Starts } from '../storage/testRows';
 import type { DrillSettings, ItemState } from '../engine/drills/types';
 import type { Settings } from '../storage/progress';
 import { families, levelDrills } from '../engine/drills/plan';
@@ -42,25 +43,26 @@ const CORE_FAMILIES = ['scales', 'arpeggios', 'g-scales', 'g-arps', 'b-scale', '
 /** The matrix tier: the measured tier, else past the basics by the course answers / level test (2), else 0. */
 /** The core families' drills per instrument and key order, generated once (catalogue content; 0.151.1 speed). */
 const CORE_DRILLS = new Map<string, ReturnType<typeof levelDrills>>();
-export function matrixTierOf(settings: Pick<Settings, 'courseStart' | 'drillStart'>, ds: DrillSettings, items: Record<string, ItemState>): number {
+export function matrixTierOf(settings: Pick<Settings, 'courseStart'>, ds: DrillSettings, items: Record<string, ItemState>, starts: Starts): number {
   const ck = `${ds.instrument ?? 'piano'}|${String(ds.keyOrder)}`;
   let drills = CORE_DRILLS.get(ck);
   if (!drills) CORE_DRILLS.set(ck, (drills = families(ds.instrument ?? 'piano').filter((f) => CORE_FAMILIES.includes(f.id)).flatMap((f) => f.levels.flatMap((l) => levelDrills(l, ds.keyOrder)))));
   const tier = playerTier(drills, items);
   if (tier >= 0) return tier;
-  return priorTier(settings, ds);
+  return priorTier(settings, ds, starts);
 }
 
 /**
  * SPEC-KEY-SESSION-2 §4.1: the starting tier before any measured take — the course self-report (new T0, "a bit" T2,
  * "well" T4) or the level test (a start past the first levels: T2; the scales from level 8 on: T4), the higher.
  */
-export function priorTier(settings: Pick<Settings, 'courseStart' | 'drillStart'>, ds: Pick<DrillSettings, 'instrument'>): number {
+export function priorTier(settings: Pick<Settings, 'courseStart'>, ds: Pick<DrillSettings, 'instrument'>, starts0: Starts): number {
   const inst = ds.instrument ?? 'piano';
   const report = (settings.courseStart as Record<string, { report?: string } | undefined> | undefined)?.[inst === 'piano' ? 'keys' : inst]?.report;
   const self = report === 'well' ? 4 : report === 'bit' ? 2 : 0;
-  const starts = Object.values(settings.drillStart ?? {}).map((x) => x ?? 1);
-  const test = (settings.drillStart?.scales ?? 1) >= 8 ? 4 : starts.some((x) => x > 1) ? 2 : 0;
+  // SPEC-LEVEL-TEST §5.2: the starts through drillStartOf (the caller's `starts`)
+  const starts = Object.values(starts0).map((x) => x ?? 1);
+  const test = (starts0.scales ?? 1) >= 8 ? 4 : starts.some((x) => x > 1) ? 2 : 0;
   return Math.max(self, test);
 }
 
@@ -117,12 +119,12 @@ export const improvRootOf = (k: WeekKey): number => (k.group === 'minor' ? (k.ro
  * The key of the week, picking it from the matrix when this week has none kept yet (Improvise used to fall back to C).
  * Builds the matrix only then; null off the piano / guitar / bass or with nothing open.
  */
-export function ensureDayKey(settings: Pick<Settings, 'courseStart' | 'drillStart'> & Partial<Pick<Settings, 'lickBook' | 'styleFocus' | 'jazzFocus' | 'drills'>>, ds: DrillSettings, items: Record<string, ItemState>, day: string): WeekKey | null {
+export function ensureDayKey(settings: Pick<Settings, 'courseStart'> & Partial<Pick<Settings, 'lickBook' | 'styleFocus' | 'jazzFocus' | 'drills'>>, ds: DrillSettings, items: Record<string, ItemState>, day: string, starts: Starts): WeekKey | null {
   const inst = matrixInst(ds.instrument);
   if (!inst) return null;
   const kept = dayKeyIfKept(inst, `${day}T12:00:00`);
   if (kept) return kept;
-  const cells = keyMatrix(families(inst), matrixTierOf(settings, ds, items), items, { jazz: ds.emphasis === 'jazz', day, instrument: inst, ...(inst === 'piano' ? { licks: lickPool(items, settings.lickBook) } : {}), focus: focusOf(settings, inst === 'piano' ? 'keys' : inst) });
+  const cells = keyMatrix(families(inst), matrixTierOf(settings, ds, items, starts), items, { jazz: ds.emphasis === 'jazz', day, instrument: inst, ...(inst === 'piano' ? { licks: lickPool(items, settings.lickBook) } : {}), focus: focusOf(settings, inst === 'piano' ? 'keys' : inst) });
   const order = keysInOrder(ds.keyOrder, false);
   const group = keptWeekGroup(inst, () => weekGroupFor(cells, weekOf(`${day}T12:00:00`)), `${day}T12:00:00`);
   const root = keptWeekKey(group, inst, () => weekKeyFromMatrix(cells, group, order), `${day}T12:00:00`);
@@ -219,13 +221,13 @@ export function techBlockRuns(course: string | undefined, instrument: string | u
  * levels' drills). Kept for the day; built again when the block's minutes, the view or the instrument change. `cells`:
  * the matrix when the caller has it.
  */
-export function todayTech(a: { settings: Pick<Settings, 'courseStart' | 'drillStart'> & Partial<Pick<Settings, 'lickBook' | 'styleFocus' | 'jazzFocus' | 'drills'>>; ds: DrillSettings; items: Record<string, ItemState>; minutes: number; day: string; cells?: MatrixCell[] }): TodayTech | null {
+export function todayTech(a: { settings: Pick<Settings, 'courseStart'> & Partial<Pick<Settings, 'lickBook' | 'styleFocus' | 'jazzFocus' | 'drills'>>; starts: Starts; ds: DrillSettings; items: Record<string, ItemState>; minutes: number; day: string; cells?: MatrixCell[] }): TodayTech | null {
   const inst = matrixInst(a.ds.instrument);
   if (!inst || a.minutes <= 0) return null;
   const view = readMatrixView();
   // SPEC-STYLE-FOCUS §4–5: block H by the course's focus (60/30/10 in the plan's style slice)
   const focus = focusOf(a.settings, inst === 'piano' ? 'keys' : inst);
-  const cells = a.cells ?? keyMatrix(families(inst), matrixTierOf(a.settings, a.ds, a.items), a.items, { jazz: a.ds.emphasis === 'jazz', day: a.day, instrument: inst, ...(inst === 'piano' ? { licks: lickPool(a.items, a.settings.lickBook) } : {}), focus });
+  const cells = a.cells ?? keyMatrix(families(inst), matrixTierOf(a.settings, a.ds, a.items, a.starts), a.items, { jazz: a.ds.emphasis === 'jazz', day: a.day, instrument: inst, ...(inst === 'piano' ? { licks: lickPool(a.items, a.settings.lickBook) } : {}), focus });
   // D3: the key of the week — a major or (T2+, alternating weeks) a harmonic-minor row
   const group: MatrixGroup = keptWeekGroup(inst, () => weekGroupFor(cells, weekOf(`${a.day}T12:00:00`)), `${a.day}T12:00:00`);
   const order = keysInOrder(a.ds.keyOrder, false);
@@ -248,10 +250,10 @@ export function todayTech(a: { settings: Pick<Settings, 'courseStart' | 'drillSt
  * Phase 8 (D5): the matrix for the Progress page's measured time and projection — the same build as the key screen
  * (tier, jazz, the lick pool's block G on the piano, the focus's block H). Null off the piano / guitar / bass.
  */
-export function projectionInput(settings: Pick<Settings, 'courseStart' | 'drillStart'> & Partial<Pick<Settings, 'lickBook' | 'styleFocus' | 'jazzFocus' | 'drills'>>, ds: DrillSettings, items: Record<string, ItemState>): { cells: MatrixCell[]; items: Record<string, ItemState>; weekRoot: number | null; weekGroup?: MatrixGroup } | null {
+export function projectionInput(settings: Pick<Settings, 'courseStart'> & Partial<Pick<Settings, 'lickBook' | 'styleFocus' | 'jazzFocus' | 'drills'>>, ds: DrillSettings, items: Record<string, ItemState>, starts: Starts): { cells: MatrixCell[]; items: Record<string, ItemState>; weekRoot: number | null; weekGroup?: MatrixGroup } | null {
   const inst = matrixInst(ds.instrument);
   if (!inst) return null;
-  const cells = keyMatrix(families(inst), matrixTierOf(settings, ds, items), items, { jazz: ds.emphasis === 'jazz', instrument: inst, ...(inst === 'piano' ? { licks: lickPool(items, settings.lickBook) } : {}), focus: focusOf(settings, inst === 'piano' ? 'keys' : inst) });
+  const cells = keyMatrix(families(inst), matrixTierOf(settings, ds, items, starts), items, { jazz: ds.emphasis === 'jazz', instrument: inst, ...(inst === 'piano' ? { licks: lickPool(items, settings.lickBook) } : {}), focus: focusOf(settings, inst === 'piano' ? 'keys' : inst) });
   const wk = dayKeyIfKept(inst);
   return { cells, items, weekRoot: wk?.root ?? null, ...(wk ? { weekGroup: wk.group } : {}) };
 }

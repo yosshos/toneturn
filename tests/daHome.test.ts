@@ -62,14 +62,14 @@ describe('every block picks only items homed in its area; nothing twice in a ses
         const s = { courseStart: { [course]: { report } }, drillStart: {}, styleFocus: { [course]: { main, also: [] } } } as unknown as Settings;
         const ds = { instrument: inst, keyOrder: 'fifths-up' } as never;
         const items: Record<string, ItemState> = {};
-        const tier0 = matrixTierOf(s, ds, {});
+        const tier0 = matrixTierOf(s, ds, {}, {});
         const pool = keyMatrix(fams, tier0, {}, { day: DAY, instrument: inst, focus: { main, also: [] } });
         for (const c of pool) if (r() < 0.04) closeLevel(c.level, items);
         const T = [15, 20, 30, 45, 60][Math.floor(r() * 5)];
         const p = daPlan({ s, ds, items, course, day: DAY, T, reviewsDue: Math.floor(r() * 6), view, midi: true, input: true, cover: {} });
         expect(p, `${course} #${i}`).toBeTruthy();
         expect(p!.blocks.reduce((n, b) => n + b.minutes, 0)).toBe(T);
-        const tier = matrixTierOf(s, ds, items);
+        const tier = matrixTierOf(s, ds, items, {});
         const cells = new Map<string, MatrixCell>(keyMatrix(fams, tier, items, { day: DAY, instrument: inst, focus: { main, also: [] } }).map((c) => [cellKey(c), c]));
         const famBlock = new Map<string, string>();
         const rungBlock = new Map<string, string>();

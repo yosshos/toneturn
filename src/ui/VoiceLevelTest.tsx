@@ -257,7 +257,7 @@ export function VoiceLevelTest({
     });
     const prev = progress ? placedRecsOf(progress.axisRows, 'voice') : {};
     const preview = testPlacement('voice', testRuns, setup, prev, new Date().toISOString());
-    const cur = known.current?.drillStart ?? legacyStarts ?? {};
+    const cur = known.current?.starts ?? legacyStarts ?? {};
     const confirm = lowerRows('voice', cur, saved, measuredFamilies('voice', testRuns, setup));
     const fams = strands.filter((x) => summary[x.family]).map((x) => ({ id: x.family, title: x.title[lang], stage: summary[x.family] }));
     return (
