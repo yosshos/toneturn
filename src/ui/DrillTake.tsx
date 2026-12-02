@@ -662,6 +662,7 @@ export function DrillStaff({ drill, fingering = false, result, beat = -1, upTo, 
           sharps={drill.sharps}
           spells={items.some((x) => x.n?.spell) ? items.map((x) => x.n?.spell) : undefined}
           orns={items.some((x) => x.orn) ? items.map((x) => x.orn) : undefined}
+          arps={items.some((x) => x.n?.arp && x.extra?.length) ? items.map((x) => !!(x.n?.arp && x.extra?.length)) : undefined}
           chord={false}
           keyPc={k}
           clef={clef}

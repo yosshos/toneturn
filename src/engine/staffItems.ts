@@ -79,11 +79,13 @@ export function lineItems(o: LineItemsIn): LineItemsOut {
   // chord head group of that voice — not a column each (the held-notes drill's bars came out too long, off the screen)
   const sameOnset = new Map<ExpNote, number[]>();
   const dropped = new Set<ExpNote>();
-  if (two) {
+  // A rolled chord (a piece's arpeggio sign: no chordId, its notes are judged one by one) is one head group too, in one
+  // voice as in two, so the staff draws the chord with its roll line (NoteStaff `arps`).
+  if (two || all.some((n) => n.arp)) {
     const key = (n: ExpNote) => `${n.staffVoice === 2 ? 2 : 1}:${Math.round(bq(n) * 1e4)}`;
     const firstAt = new Map<string, ExpNote>();
     for (const n of all) {
-      if (n.chordId !== undefined) continue;
+      if (n.chordId !== undefined || (!two && !n.arp)) continue;
       const k = key(n);
       const f = firstAt.get(k);
       if (!f) firstAt.set(k, n);
@@ -163,7 +165,7 @@ export function lineItems(o: LineItemsIn): LineItemsOut {
     }
     return carry;
   };
-  if (!two) carry = build(xs, all, 1);
+  if (!two) carry = dropped.size ? build(xs.filter((n) => !dropped.has(n)), all.filter((n) => !dropped.has(n)), 1) : build(xs, all, 1);
   else {
     build(
       xs.filter((n) => n.staffVoice !== 2 && !dropped.has(n)),

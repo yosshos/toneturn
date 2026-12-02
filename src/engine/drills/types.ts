@@ -329,6 +329,8 @@ export interface ExpNote {
   swing?: boolean;
   /** Grace notes before this note, in the order played (drawn small before the head; engine/drills/grace.ts grades them). */
   graces?: Grace[];
+  /** Under an arpeggio sign (a piece's MusicXML <arpeggiate>): the staff draws the wavy roll line before the chord. Display only. */
+  arp?: boolean;
   /**
    * Two voices on one staff (0.99): 2 = the hand's lower voice, drawn stems down with its own rests (a held bass under a
    * moving inner voice, a chorale's alto under the soprano). Absent = voice 1 (stems up when the staff has two voices).

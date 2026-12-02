@@ -230,6 +230,8 @@ function drawScore(VF: VF, el: HTMLDivElement, piece: Piece, bars: LayoutBar[], 
           if (stem === -1) markVoice2(sn);
           // grace notes, small, before the head (never graded notes of their own)
           if (e.graces?.length && !rest) sn.addModifier(graceGroup(VF, e.graces, vfKey, clef, keySpec, stem === -1), 0);
+          // the arpeggio sign: a wavy vertical line before the chord (rolled, as written; no direction arrow)
+          if (e.arpeggiate && !rest) sn.addModifier(new VF.Stroke(VF.Stroke.Type.ARPEGGIO_DIRECTIONLESS), 0);
           if (!rest) {
             const mk = e.refs.map((r) => marks?.get(r)).find(Boolean);
             if (mk) sn.setStyle({ fillStyle: MARK[mk], strokeStyle: MARK[mk] });
