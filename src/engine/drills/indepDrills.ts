@@ -36,8 +36,29 @@ class Notes {
     for (const p of ps) this.list.push({ pitch: p, beat: r6(beat), dur: r6(dur), hand, ...(id !== undefined ? { chordId: id } : {}), ...extra });
   }
 }
+/**
+ * FIXES-FROM-PRACTICE 12 (owner 2026-12-02): held notes under (or over) moving fingers are two voices on one staff — the
+ * held notes one voice, the moving line the other (the higher group stems up). Written as one voice, the held heads took
+ * columns of their own at the moving notes' onsets, the bars came out too long and the line ran off the screen. Display
+ * only (`staffVoice`): grading reads pitches, times and `hold`.
+ */
+export function heldVoices(notes: ExpNote[]): ExpNote[] {
+  const out = notes.slice();
+  for (const h of ['R', 'L'] as const) {
+    const held = out.filter((x) => x.hand === h && x.hold);
+    const moving = out.filter((x) => x.hand === h && !x.hold);
+    if (!held.length || !moving.length) continue;
+    const avg = (xs: ExpNote[]) => xs.reduce((a, x) => a + x.pitch, 0) / xs.length;
+    const heldUp = avg(held) > avg(moving);
+    out.forEach((x, i) => {
+      if (x.hand === h) out[i] = { ...x, staffVoice: (x.hold ? heldUp : !heldUp) ? 1 : 2 };
+    });
+  }
+  return out;
+}
+
 function done(s: DrillSpec, n: Notes, title: T2, startBpm: number, goal: Partial<DrillGoal>): Drill {
-  const notes = n.list.slice().sort((a, b) => a.beat - b.beat || a.pitch - b.pitch);
+  const notes = heldVoices(n.list.slice().sort((a, b) => a.beat - b.beat || a.pitch - b.pitch));
   // minor: every note spelled on its degree's letter (G♯ in A minor, not A♭)
   if (s.minor) {
     const key = mod(s.key, 12);

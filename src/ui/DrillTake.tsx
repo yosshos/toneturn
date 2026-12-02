@@ -4,7 +4,7 @@
 import { DEVICE_ONLY_ABOVE, MIDI_IN_MS } from '../engine/latency';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { scoreInformedNotes } from '../engine/drills/pianoMic';
-import { lineItems as staffLineItems, longerThan8Bars } from '../engine/staffItems';
+import { drawnBarColumns, inferVoices, lineItems as staffLineItems, longerThan8Bars } from '../engine/staffItems';
 import type { Drill, PlayedNote, TakeMetrics, DrillCalibration } from '../engine/drills/types';
 import { analyzeTake, improvNotes, micUnmeasurable, tempoBand, thresholds } from '../engine/drills/analyze';
 import type { ExpNote, NoteResult, TouchMark } from '../engine/drills/types';
@@ -459,8 +459,12 @@ export function DrillStaff({ drill, fingering = false, result, beat = -1, upTo, 
     return [...ns.filter((n) => !hidden.has(n)), ...add].sort((a, b) => a.beat - b.beat || a.pitch - b.pitch);
   };
   /** The notes a drawn head stands for: an ornament's realisation, a chord's notes, or itself. */
-  const groupOf = (n: ExpNote, ns: ExpNote[]): ExpNote[] => ornGroup.get(n) ?? (n.chordId === undefined ? [n] : ns.filter((x) => x.chordId === n.chordId));
-  const rh = withOrns(drill.notes.filter((n) => n.hand === 'R' && (upTo === undefined || n.beat < upTo - 1e-6)));
+  // (two voices: notes of one voice starting together with one length are drawn as one head group — staffItems.ts)
+  const groupOf = (n: ExpNote, ns: ExpNote[]): ExpNote[] => ornGroup.get(n) ?? (n.chordId !== undefined ? ns.filter((x) => x.chordId === n.chordId) : n.staffVoice ? ns.filter((x) => x === n || (x.chordId === undefined && x.hand === n.hand && (x.staffVoice ?? 1) === (n.staffVoice ?? 1) && Math.abs(x.beat - n.beat) < 1e-6 && Math.abs(x.dur - n.dur) < 1e-6)) : [n]);
+  // FIXES-FROM-PRACTICE 12: held notes over / under a moving line of the same hand are drawn as two voices (staffItems)
+  const voiced = inferVoices(drill.notes);
+  const noteIndex = new Map(drill.notes.map((n, i) => [noteKey(n), i] as [string, number]));
+  const rh = withOrns(voiced.filter((n) => n.hand === 'R' && (upTo === undefined || n.beat < upTo - 1e-6)));
   const byKey = new Map<string, NoteResult>();
   for (const r of result?.perNote ?? []) byKey.set(noteKey(r.exp), r);
   const timingMs = result ? thresholds(tempoBand(result.nps)).sd * 2 : 0;
@@ -482,7 +486,7 @@ export function DrillStaff({ drill, fingering = false, result, beat = -1, upTo, 
     // B15: an 'ok' note keeps its offset too, for the faint tick between one and two SD limits
     return { mk, dev: mk === 'early' || mk === 'late' || mk === 'ok' ? (lv.get(noteKey(group[ms.indexOf(mk)]))?.dev ?? null) : null };
   };
-  const lh = withOrns(drill.notes.filter((n) => n.hand === 'L'));
+  const lh = withOrns(voiced.filter((n) => n.hand === 'L'));
   const pf = result ? priorFor(prior) : null;
   // MEASUREMENT-AUDIT: the touch marks of the take (a short / ringing note, a rolled or voiced chord, a jump in a shape,
   // a soft note, a bump after a crossing, a blurred pedal change), by note index.
@@ -539,7 +543,9 @@ export function DrillStaff({ drill, fingering = false, result, beat = -1, upTo, 
     const shownBars = drill.chart || paged || tl ? bars : bars.slice(0, 8);
     if (!shownBars.length) return null;
     const hands = [rh, lh].filter((h) => h.length);
-    const colsOf = hands.map((h) => barColumns(firstOfChord(h), shownBars, qk));
+    // FIXES-FROM-PRACTICE 12: the columns the staff really draws (two voices, ties over a beat, split rests), never fewer
+    // than the onset count — a line fitted to fewer columns than it draws came out wider than the room
+    const colsOf = hands.map((h) => { const c = barColumns(firstOfChord(h), shownBars, qk); const dr = drawnBarColumns(h, shownBars, qk); return c.map((x, i) => Math.max(x, dr[i] ?? 0)); });
     const barCols = shownBars.map((_, i) => Math.max(1, ...colsOf.map((c) => c[i])));
     // the staves of a line (hands together: a system of two) and their cropped heights from the written range, and the
     // lines in view (a paged score shows its window)
@@ -603,7 +609,10 @@ export function DrillStaff({ drill, fingering = false, result, beat = -1, upTo, 
     const maxCols = Math.max(0, ...lines.map(cols));
     const graced = !htPhone && phone() && all.some((n) => n.graces?.length);
     const sp = htPhone ? 0 : wideFit ? FIT_SPACING : graced ? graceSpacing(maxCols) : phone() ? 32 : 44;
-    const evenW = !htPhone && lines.filter(Boolean).length > 1 ? 90 + maxCols * sp : undefined;
+    // FIXES-FROM-PRACTICE 12: a fitted score draws every line at the fit's own width (its columns, as fitBars counted
+    // them) — counting each note (two held fingers, a second voice) made the card wider than the room: a sideways scroll
+    // that never followed the playhead
+    const evenW = wideFit ? wideFit.units : !htPhone && lines.filter(Boolean).length > 1 ? 90 + maxCols * sp : undefined;
     return lines.map((xs, li) => {
       if (!xs || (windowed && !playing && (li < win.from || li >= win.from + winN))) return null;
       const fing = fingering && xs.some((n) => n.finger);
@@ -640,7 +649,7 @@ export function DrillStaff({ drill, fingering = false, result, beat = -1, upTo, 
           spacing={htPhone ? htSpacing(items) : sp}
           minWidth={(lineItems.set(`${clef}${li}`, items.length), sysWidth?.(li) ?? evenW)}
           fit={htPhone || graced || !!wideFit}
-          boxW={wideFit ? (Math.max(220, sysWidth?.(li) ?? evenW ?? 90 + cols(xs) * sp) * wideFit.ss) / 10 : undefined}
+          boxW={wideFit ? Math.min(room ? room.w - 20 : Infinity, (Math.max(220, sysWidth?.(li) ?? evenW ?? 90 + cols(xs) * sp) * wideFit.ss) / 10) : undefined}
           key={`${clef}${li}`}
           notes={items.map((x) => (x.n ? x.n.pitch + shift : (x.p ?? 71)))}
           rests={items.map((x) => !x.n && x.p === undefined)}
@@ -659,7 +668,7 @@ export function DrillStaff({ drill, fingering = false, result, beat = -1, upTo, 
           durs={items.map((x) => x.dur)}
           labels={labels ? items.map((x) => (x.n ? labels[idx(x.n)] : '')) : undefined}
           marks={marks ? items.map((x) => (x.n ? marks[idx(x.n)] : undefined)) : undefined}
-          touch={touchAt.size ? items.map((x) => (x.n ? groupOf(x.n, ns).map((g) => touchAt.get(drill.notes.indexOf(g))).find(Boolean) : undefined)) : undefined}
+          touch={touchAt.size ? items.map((x) => (x.n ? groupOf(x.n, ns).map((g) => touchAt.get(noteIndex.get(noteKey(g)) ?? -1)).find(Boolean) : undefined)) : undefined}
           devs={devs ? items.map((x) => (x.n ? devs[idx(x.n)] : null)) : undefined}
           ghosts={ghosts ? items.map((x) => (x.n ? ghosts[idx(x.n)] : null)) : undefined}
           win={result ? timingMs : (live?.win ?? timingMs)}
@@ -716,7 +725,7 @@ export function DrillStaff({ drill, fingering = false, result, beat = -1, upTo, 
             const sysOf = (li: number) => Math.max(lineItems.get(`${rhClef}${li}`) ?? 0, lineItems.get(`bass${li}`) ?? 0);
             // a wide screen: every system as wide as the fullest one (one scale, justified lines), as one staff's lines are
             const widest = wideFit ? Math.max(0, ...Array.from({ length: nLines }, (_, li) => sysOf(li))) : 0;
-            const sys = (li: number) => (sp ? 90 + sp * (wideFit ? widest : sysOf(li)) : undefined);
+            const sys = (li: number) => (wideFit ? Math.max(wideFit.units, 90 + sp! * widest) : sp ? 90 + sp * sysOf(li) : undefined);
             const R = draw(rh, rhClef, paged, sys);
             const L = draw(lh, 'bass', paged, sys);
             return Array.from({ length: Math.max(R.length, L.length) }, (_, li) =>

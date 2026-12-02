@@ -3,7 +3,7 @@
 // MIDI, armed late enough for a slow reader). During the take the same instruction stays as one compact line — it never
 // lives only in a typed narrator line that vanishes.
 import { useState, type ReactNode } from 'react';
-import { briefStateOf, type BriefGlyph, type TaskBrief } from '../engine/drills/taskBrief';
+import { briefStateOf, recalledBriefs, rememberBrief, type BriefGlyph, type TaskBrief } from '../engine/drills/taskBrief';
 
 type Lang = 'en' | 'he';
 
@@ -121,15 +121,26 @@ export function BriefLine({ brief, lang, back = false }: { brief: TaskBrief; lan
  * The run's brief gate: which task kind the player last played or was briefed on, and the kinds briefed in this run.
  * `prop(brief)` says whether the take's brief is open; Ready marks the kind seen.
  */
-export function useBriefGate(initial: string | null = null): { prop: (b: TaskBrief) => BriefProp; seen: (kind: string) => void; last: string | null; reopen: (kind: string) => void; clearReopen: () => void } {
-  const [st, setSt] = useState<GateState>(() => gateStart(initial));
+export function useBriefGate(initial: string | null = null, opts: { /** FIXES-FROM-PRACTICE 18: start from the kinds briefed in the last minutes (a run opened again for the same exercise flows on); off in the level test. */ recall?: boolean } = {}): { prop: (b: TaskBrief) => BriefProp; seen: (kind: string) => void; last: string | null; reopen: (kind: string) => void; clearReopen: () => void } {
+  const [st, setSt] = useState<GateState>(() => (opts.recall ? gateRecall(initial, recalledBriefs()) : gateStart(initial)));
+  const seenKind = (kind: string) => {
+    if (opts.recall) rememberBrief(kind);
+    setSt((s) => gateSeen(s, kind));
+  };
   return {
     last: st.last,
-    seen: (kind) => setSt((s) => gateSeen(s, kind)),
+    seen: seenKind,
     reopen: (kind) => setSt((s) => gateReopen(s, kind)),
     clearReopen: () => setSt((s) => gateClear(s)),
-    prop: (b) => gateProp(st, b, () => setSt((s) => gateSeen(s, b.kind))),
+    prop: (b) => gateProp(st, b, () => seenKind(b.kind)),
   };
+}
+
+/** A gate that starts from the recalled briefs (the last kind briefed and every kind briefed in the window). */
+export function gateRecall(initial: string | null, r: { last: string | null; seen: ReadonlySet<string> }): GateState {
+  const s = gateStart(initial ?? r.last);
+  for (const k of r.seen) s.seen.add(k);
+  return s;
 }
 
 /** The gate's state: the last kind, the kinds briefed, and (§5.3) a kind reopened after a void. */

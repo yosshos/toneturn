@@ -263,7 +263,7 @@ import { clearPendingChallenge, openChallenge, pendingChallenge, postMilestones,
 import { challengeFromHash, learnedStandards, type MilestoneEvents } from '../engine/socialRound';
 import { effectivePrivacy } from '../engine/privacy';
 import { loadSlot, saveSlot } from '../storage/resume';
-import { hasCoachRun, loadOpenRun, loadQueueIds } from '../storage/coachRun';
+import { assignRunKey, hasCoachRun, loadOpenRun, loadQueueIds } from '../storage/coachRun';
 import { addSessionRecord, clampDaily, dailyMinutesOf, legacyRunSlotKey, pickRun, practiceDaysOf, runSlotKey, sessionRecordOf, todayEditsFor, todayFocusFor, weeklyGoalMin, withTodayEdits, type SessionFocus } from '../engine/practiceSession';
 import { nodeTitle, PathView2, stepTitle, useMasteryView, usePathView, useTickWriter } from './Path';
 import { checkpointTech, checkTechStars, leadsTo, masteryLine, strengthenDrills, strengthenStep, unitMastery, UNIT_MASTERY_XP } from '../engine/pathMastery';
@@ -1780,7 +1780,7 @@ export function App() {
   // §5.2: the assignment's options (its required channel) and the takes that met it.
   const activeAssign = useRef<{ a: AssignItem; t0: number; after: string | null; opts?: AssignOpts; tally?: ChannelTally } | null>(null);
   /** A timed technique assignment ("drill:<level>@<key>/<minutes>"): the coach on that rung in that key for so long. */
-  const assignCoach = useRef<{ fam: FamilyDef; minutes: number; walk?: boolean; assign?: boolean; note?: string | null } | null>(null);
+  const assignCoach = useRef<{ fam: FamilyDef; minutes: number; walk?: boolean; assign?: boolean; note?: string | null; exact?: boolean; resumeKey?: string } | null>(null);
   const submitAssign = (score: number, metrics: Record<string, unknown> = {}) => {
     const x = activeAssign.current;
     if (!x) return;
@@ -1854,7 +1854,8 @@ export function App() {
           };
           const forms = dr.exact || !pianoLv ? [] : scaleFormsFor(id, (r) => (firstTier(r) as (MatrixCell & { tier?: number }) | null)?.tier ?? null).map(firstTier).filter((c): c is MatrixCell => !!c);
           const plan = [cell, ...forms].map((c) => ({ cell: c, why: 'strengthen' as const }));
-          assignCoach.current = { fam: planFamily(plan, cell.level.title), minutes: dr.minutes, assign: true, note: a.note, ...(forms.length ? { walk: true } : {}), ...(dr.exact ? { exact: true } : {}) };
+          // owner rule (never lose progress): opened again, the homework continues where it stopped (its own run key)
+          assignCoach.current = { fam: planFamily(plan, cell.level.title), minutes: dr.minutes, assign: true, note: a.note, resumeKey: assignRunKey(a.id), ...(forms.length ? { walk: true } : {}), ...(dr.exact ? { exact: true } : {}) };
           beginRun({ origin: 'drills', label: 'technique-assign', drillFrom: 'assign' });
           setDrillsFamily(null);
           setDrillsLevel(null);

@@ -514,13 +514,23 @@ export function easyTake(m: TakeMetrics, drill: Drill): boolean {
   return (m.wrong ?? 0) === 0 && (m.hesitations ?? 0) === 0 && m.timingSD <= 0.6 * th.sd && (m.handsAbs === null || m.handsAbs === undefined || m.handsAbs <= 0.6 * th.hands);
 }
 
+/** The analysis lines (analyze.ts factors) that are about the time: these read "the time wavered". */
+const TIMING_WHY = /^(Timing unsteady|One note far off the beat|RH uneven|LH uneven|Uneven notes|Bumps at thumb crossings|Hands not together|Rushed|Dragged|Speeding|Slowing)/;
+
 /** What a missed take missed, in a few words. */
 export function missLine(m: TakeMetrics): T2 {
+  // FIXES-FROM-PRACTICE 13: the right notes in another octave — say that, not "notes missed" (callers add the full stop)
+  if (m.octave) return { he: m.octave.line.he.replace(/\.$/, ''), en: m.octave.line.en.replace(/\.$/, '') };
   const n = (m.wrong ?? 0) + (m.missing ?? 0);
   if (n === 1) return { he: 'פספסת תו אחד', en: 'One note missed' };
   if (n > 1 && n <= 3) return { he: `פספסת ${n} תווים`, en: `${n} notes missed` };
   if (n > 3) return { he: 'עוד לא בידיים', en: 'Not in the fingers yet' };
   if ((m.hesitations ?? 0) > 0) return { he: 'היו עצירות', en: 'A few stops' };
+  // FIXES-FROM-PRACTICE 18 (owner 2026-12-02): "the time wavered" was said for every take that missed on something other
+  // than the notes — held notes let go early, a touch, the dynamics — while his timing was well inside its limits. Only a
+  // timing factor says it; any other factor is named as the analysis found it.
+  const w = m.why?.en ?? '';
+  if (w && !TIMING_WHY.test(w) && !/^(Almost|Clean)\b/.test(w)) return { he: m.why.he, en: w };
   return { he: 'הקצב לא יציב', en: 'The time wavered' };
 }
 

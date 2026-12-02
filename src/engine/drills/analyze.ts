@@ -18,6 +18,7 @@ import { micTouchGoal, type EnvFrame } from './micTouch';
 import type { PedalEvent } from './pedal';
 import { MT } from '../../i18n/measureText';
 import { measureSwitches, switchFactors, switchWhy } from './switchMeasure';
+import { octaveOff } from '../diagnose/octave';
 
 const mod12 = (n: number): number => ((n % 12) + 12) % 12;
 /** Borrowing feedback: the voices of a 4-note chord, top to bottom. */
@@ -450,6 +451,10 @@ export function bassThresholds(band: number, mic: boolean): { cv: number; sd: nu
  * The limit is now max(CV × IOI, this floor). By microphone the 25 ms frame clock alone gives ~10 ms of IOI spread.
  */
 export const IOI_FLOOR_MS = { midi: 12, mic: 25 } as const;
+/** FIXES-FROM-PRACTICE 18: the onset SD limit is at least this share of the written interval (slow tempi). */
+export const SLOW_SD_SHARE = 0.04;
+/** …applied from this interval (ms) up: notes and beats a second apart or more (no subdivision to lean on). */
+export const SLOW_FROM_MS = 1000;
 
 /**
  * The player's technique tier (SPEC-COACH-2 §5; tiers.ts), set by the screen from the player's items. −1 = unknown: the
@@ -850,6 +855,14 @@ export function analyzeTake(drill: Drill, bpm: number, played0: PlayedNote[], ca
     th.cv = share.cv;
   }
   if (!opts.thresholds) th.cv = Math.max(th.cv, IOI_FLOOR_MS[opts.mic ? 'mic' : 'midi'] / ioiMs);
+  // FIXES-FROM-PRACTICE 18 (owner 2026-12-02, "time wavered" at ♩50): the onset SD limit is never tighter than a share of
+  // the written interval. A fixed 30 ms (or the tier table's 45 ms cap) asks for 2–3 % of a 1–1.5 s interval, below what
+  // steady players keep there (tapping studies: an SD of ~3–5 % of the interval, rising past ~1 s as the beat is no longer
+  // subdivided — Repp 2005; Wing & Kristofferson). Only where notes AND clicks are a second or more apart; his ♩50 eighths
+  // (600 ms) and every ordinary tempo are graded as before.
+  // The reference is the shorter of the note interval and the beat (the click): long notes under a clicking beat are
+  // timed against the beat, so a slow chord drill is not loosened by its long notes.
+  if (!opts.thresholds && Math.min(ioiMs, beatMs) >= SLOW_FROM_MS) th.sd = Math.max(th.sd, SLOW_SD_SHARE * Math.min(ioiMs, beatMs));
 
   const perNote: NoteResult[] = exp.map((e, i) => {
     const r: NoteResult = {
@@ -1242,15 +1255,24 @@ export function analyzeTake(drill: Drill, bpm: number, played0: PlayedNote[], ca
       if (d !== undefined) counts.set(d, (counts.get(d) ?? 0) + 1);
     });
     const best = [...counts.entries()].sort((x, y) => y[1] - x[1])[0];
-    return best && best[1] >= Math.max(3, nExp * 0.5) ? best[0] : undefined;
+    if (!best || best[1] < Math.max(3, nExp * 0.5)) return undefined;
+    // FIXES-FROM-PRACTICE 13: a shifted keyboard moves both hands — one hand alone an octave off is the player's (octave.ts)
+    const hands = (['R', 'L'] as const).filter((h) => exp.some((e) => e.hand === h));
+    const offIn = (h: 'R' | 'L') => exp.filter((e, i) => e.hand === h && !ok[i] && played.some((p) => Math.abs(p.on - T[i]) <= Math.max(120, beatMs * 0.45) && p.pitch - e.pitch === best[0])).length;
+    return hands.every((h) => offIn(h) >= 0.5 * exp.filter((e) => e.hand === h).length) ? best[0] : undefined;
   })();
   if (octaveShift !== undefined) {
     const n = Math.abs(octaveShift) / 12;
     why =
       octaveShift < 0
-        ? { en: `You played ${n === 1 ? "an octave" : n + " octaves"} lower than written — your keyboard may be shifted. Fix it below or in Settings → MIDI.`, he: `ניגנתם ${n === 1 ? "אוקטבה" : n + " אוקטבות"} נמוך מהכתוב — כנראה שהמקלדת מוזזת. אפשר לתקן כאן למטה או בהגדרות ← MIDI.` }
-        : { en: `You played ${n === 1 ? "an octave" : n + " octaves"} higher than written — your keyboard may be shifted. Fix it below or in Settings → MIDI.`, he: `ניגנתם ${n === 1 ? "אוקטבה" : n + " אוקטבות"} גבוה מהכתוב — כנראה שהמקלדת מוזזת. אפשר לתקן כאן למטה או בהגדרות ← MIDI.` };
+        ? { en: `You played ${n === 1 ? "an octave" : n + " octaves"} lower than written — play it ${n === 1 ? "an octave" : n + " octaves"} higher. If your keyboard is shifted, fix it below or in Settings → MIDI.`, he: `ניגנתם ${n === 1 ? "אוקטבה" : n + " אוקטבות"} נמוך מהכתוב — נגנו ${n === 1 ? "אוקטבה" : n + " אוקטבות"} גבוה יותר. אם המקלדת מוזזת, אפשר לתקן כאן למטה או בהגדרות ← MIDI.` }
+        : { en: `You played ${n === 1 ? "an octave" : n + " octaves"} higher than written — play it ${n === 1 ? "an octave" : n + " octaves"} lower. If your keyboard is shifted, fix it below or in Settings → MIDI.`, he: `ניגנתם ${n === 1 ? "אוקטבה" : n + " אוקטבות"} גבוה מהכתוב — נגנו ${n === 1 ? "אוקטבה" : n + " אוקטבות"} נמוך יותר. אם המקלדת מוזזת, אפשר לתקן כאן למטה או בהגדרות ← MIDI.` };
   }
+  // FIXES-FROM-PRACTICE 13 (owner 2026-12-02): the right notes in another octave — one hand, a stretch, or a whole take
+  // that is not a keyboard shift (accuracy above half) — get a line naming it instead of "n wrong". MIDI only: the piano
+  // microphone's pitch tracker makes octave errors of its own. The verdict is unchanged.
+  const octave = octaveShift === undefined && verdict !== 'clean' && !opts.mic && !opts.voice && !drill.goal.improv ? octaveOff(exp, ok, T, played, new Set(match.filter((j, i): j is number => j !== null && ok[i])), beatMs, drill.meter || 4) : null;
+  if (octave) why = octave.line;
 
   // Pedalling drills: the changes (B5: kept per change for the marks); a clean take names the pedal.
   const pc = goal.pedal ? touch.report.pedal : undefined;
@@ -1291,6 +1313,7 @@ export function analyzeTake(drill: Drill, bpm: number, played0: PlayedNote[], ca
     ...(extras.length ? { extras } : {}),
     ...(ga.graces.total ? { graces: ga.graces } : {}),
     ...(octaveShift !== undefined ? { octaveShift } : {}),
+    ...(octave ? { octave: { shift: octave.shift, scope: octave.scope, hand: octave.hand, bar: octave.bar, line: octave.line } } : octaveShift !== undefined && verdict !== 'clean' ? { octave: { shift: octaveShift, scope: 'all' as const, hand: null, bar: 1, line: why } } : {}),
     ...(unmeasured.length ? { unmeasured } : {}),
     ...(sections ? { sections } : {}),
     ...(drill.goal.improv ? { improv } : {}),

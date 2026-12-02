@@ -72,10 +72,32 @@ export function lineItems(o: LineItemsIn): LineItemsOut {
   };
   // (a step past q, so a bar's own start gives its end — never q itself; a guard keeps every loop moving)
   const barEndOf = (q: number) => Math.max(q + 0.25, barEnd(q + 1e-3));
-  const extraOf = (n: ExpNote) => (n.chordId === undefined ? undefined : ns.filter((x) => x.chordId === n.chordId && x !== n).map((x) => x.pitch + shift));
   // Two voices on this staff (0.99): each voice laid out on its own (notes, rests, ties), then merged in time order;
   // NoteStaff draws voice 1 stems up and voice 2 stems down. One voice: exactly as before.
   const two = ns.some((n) => n.staffVoice === 2);
+  // FIXES-FROM-PRACTICE 12: two voices, notes of ONE voice starting together without a chordId (two held fingers) are one
+  // chord head group of that voice — not a column each (the held-notes drill's bars came out too long, off the screen)
+  const sameOnset = new Map<ExpNote, number[]>();
+  const dropped = new Set<ExpNote>();
+  if (two) {
+    const key = (n: ExpNote) => `${n.staffVoice === 2 ? 2 : 1}:${Math.round(bq(n) * 1e4)}`;
+    const firstAt = new Map<string, ExpNote>();
+    for (const n of all) {
+      if (n.chordId !== undefined) continue;
+      const k = key(n);
+      const f = firstAt.get(k);
+      if (!f) firstAt.set(k, n);
+      else if (f.chordId === undefined && Math.abs(dq(f) - dq(n)) < 1e-6) {
+        sameOnset.set(f, [...(sameOnset.get(f) ?? []), n.pitch + shift]);
+        dropped.add(n);
+      }
+    }
+  }
+  const extraOf = (n: ExpNote): number[] | undefined => {
+    const c = n.chordId === undefined ? [] : ns.filter((x) => x.chordId === n.chordId && x !== n).map((x) => x.pitch + shift);
+    const o = sameOnset.get(n) ?? [];
+    return c.length || o.length ? [...c, ...o] : undefined;
+  };
   /** A length as written values: one voice, longest first (as before); two voices, never across a beat (layout.splitDur). */
   const splitIn = (at: number, d: number): number[] => (two ? splitDur(at, d) : split16(d));
   let carry: ExpNote | undefined;
@@ -144,13 +166,13 @@ export function lineItems(o: LineItemsIn): LineItemsOut {
   if (!two) carry = build(xs, all, 1);
   else {
     build(
-      xs.filter((n) => n.staffVoice !== 2),
-      all.filter((n) => n.staffVoice !== 2),
+      xs.filter((n) => n.staffVoice !== 2 && !dropped.has(n)),
+      all.filter((n) => n.staffVoice !== 2 && !dropped.has(n)),
       1,
     );
     build(
-      xs.filter((n) => n.staffVoice === 2),
-      all.filter((n) => n.staffVoice === 2),
+      xs.filter((n) => n.staffVoice === 2 && !dropped.has(n)),
+      all.filter((n) => n.staffVoice === 2 && !dropped.has(n)),
       2,
     );
     // merge the voices in time order (stable: voice 1 first at the same onset); tie-ins follow their items
@@ -167,3 +189,44 @@ export function lineItems(o: LineItemsIn): LineItemsOut {
 
 /** A score longer than 8 bars (DrillStaff pages it: every note drawn, never only the first 8 bars). */
 export const longerThan8Bars = (d: Pick<Drill, 'notes' | 'meter'>): boolean => d.notes.some((n) => n.beat >= (d.meter || 4) * 8 - 1e-6);
+
+/**
+ * FIXES-FROM-PRACTICE 12 (owner 2026-12-02): a hand whose notes overlap — a note held while others of the same hand start
+ * under it (a held finger, a held bass, a sustained top) — is two voices on its staff: the held notes one voice, the rest
+ * the other (the higher group stems up). Written as one voice, each held head took a column of its own and the bar ran
+ * past its fitted width, off the screen. Hands already written in two voices, and hands without overlaps (chords
+ * included), are returned as they are (the same objects). Display only.
+ */
+export function inferVoices(notes: readonly ExpNote[]): ExpNote[] {
+  const out = notes.slice();
+  for (const h of ['R', 'L'] as const) {
+    const hs = out.map((n, i) => ({ n, i })).filter((x) => x.n.hand === h);
+    if (hs.length < 3 || hs.some((x) => x.n.staffVoice === 2)) continue;
+    // a note is held when another note of the hand STARTS strictly inside it (a chord's notes start together: no overlap)
+    const held = new Set(hs.filter((x) => hs.some((y) => y.n.beat > x.n.beat + 1e-3 && y.n.beat < x.n.beat + x.n.dur - 1e-3)).map((x) => x.i));
+    // (a let-ring line, where nearly every note rings into the next, stays one voice: held notes are the few)
+    if (!held.size || held.size > 0.6 * hs.length) continue;
+    // a chord with a held member: the whole chord is held (one head group)
+    for (const x of hs) if (x.n.chordId !== undefined && hs.some((y) => held.has(y.i) && y.n.chordId === x.n.chordId)) held.add(x.i);
+    const avg = (xs: { n: ExpNote }[]) => xs.reduce((a, x) => a + x.n.pitch, 0) / Math.max(1, xs.length);
+    const up = avg(hs.filter((x) => held.has(x.i))) > avg(hs.filter((x) => !held.has(x.i)));
+    for (const x of hs) out[x.i] = { ...x.n, staffVoice: held.has(x.i) === up ? 1 : 2 };
+  }
+  return out;
+}
+
+/**
+ * The columns each bar of one staff draws (NoteStaff: one voice → every item and grace; two voices → every onset of
+ * either voice, and the graces): what the wide-screen fit counts, so a fitted line is drawn at the width it was fitted to.
+ * `ns`: one hand's notes as drawn (inferVoices applied); positions in quarter notes through `qk`.
+ */
+export function drawnBarColumns(ns: readonly ExpNote[], bounds: readonly (readonly [number, number])[], qk = 1): number[] {
+  const all = ns.filter((n, i) => n.chordId === undefined || ns.findIndex((m) => m.chordId === n.chordId) === i);
+  const sorted = [...all].sort((a, b) => a.beat - b.beat || a.pitch - b.pitch);
+  return bounds.map(([a, z]) => {
+    const xs = sorted.filter((n) => n.beat * qk >= a - 1e-6 && n.beat * qk < z - 1e-6);
+    const r = lineItems({ xs, all: sorted, ns: [...ns], lineStart: a, lineEnd: z, barEnd: () => z, qk, shift: 0 });
+    const graces = r.items.reduce((s, x) => s + (x.n?.graces?.length ?? 0), 0);
+    return Math.max(1, (r.two ? new Set(r.items.map((x) => Math.round(x.at * 1e4))).size : r.items.length) + graces);
+  });
+}

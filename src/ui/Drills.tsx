@@ -206,7 +206,7 @@ import { buildKeyIndex, keySession, LENS_NAME, LENS_SHORT, LENSES, pickWeekKey, 
 import { keysInOrder } from '../engine/drills/generate';
 import type { FocusTarget } from '../engine/workout2';
 import { FAMILY_FACETS, type FacetGroup } from '../engine/drills/keyFacet';
-import { sectionMode, taskBriefOf, taskKindOf, type SiblingSpec } from '../engine/drills/taskBrief';
+import { demoHeardRecently, recalledBriefs, rememberDemo, sectionMode, taskBriefOf, taskKindOf, type SiblingSpec } from '../engine/drills/taskBrief';
 import { useBriefGate, type BriefProp } from './TaskBrief';
 import { DRILLS_BLURB, drillAreaName, drillAreaOf, drillAreaOrder, drillCourseOf, type DrillInst } from './drillAreas';
 /** Key-neutral families (rhythm, independence, mechanics): General technique under the key cards. */
@@ -2070,7 +2070,8 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
   const bestPop = best ? <NewBestTempo lang={lang} bpm={best.bpm} prev={best.prev} title={best.title} onClose={() => setBest(null)} /> : null;
   // Owner 2026-11-24 (taskBrief.ts): a new task kind (another family, level, hand, reading / ear) opens with a short brief and
   // its count-in waits for Ready — the coach's next take no longer counts in by itself after a line read for ≤ 3 s.
-  const gate = useBriefGate();
+  // FIXES-FROM-PRACTICE 18: a run opened again for the same exercise (the daily session's next block) flows on
+  const gate = useBriefGate(null, { recall: true });
   useAnyNote(!drill, () => onEnd(count.current.takes, count.current.clean));
   // The coach's one press (start) and its end page: a note does it too.
   useAnyNote(!!coach && (!cStarted || !!cLine?.end), () => (cLine?.end ? onEnd(count.current.takes, count.current.clean) : document.querySelector<HTMLButtonElement>('[data-coach-start]')?.click()));
@@ -2353,7 +2354,7 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
     setCLine(null);
     setLive(null);
     // phase 6: a by-ear item is played first (its notation hidden) even when the coach planned no demo
-    const demo = (t.demo || !!presOf(t.drill)?.byEar) && hearable(t.drill);
+    const demo = ((t.demo && !demoHeardRecently(t.drill.itemId)) || !!presOf(t.drill)?.byEar) && hearable(t.drill);
     setCDemo(demo);
     setAgain(!demo);
     setTake((k) => k + 1);
@@ -2600,8 +2601,12 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
               if (saved0) coachRef.current = resumedState(saved0);
               setCStarted(true);
               // the intro named the first take: it counts as its brief
-              gate.seen(taskKindOf(cTake.drill, { level: cTake.level.id, ...(cTake.stageInfo ? { stage: { code: cTake.stageInfo.code, what: cTake.stageInfo.brief } } : {}), ...(presOf(cTake.drill)?.byEar ? { mode: 'ear' as const } : {}) }));
-              const demo = (cTake.demo || !!pres?.byEar) && hearable(cTake.drill);
+              const kind0 = taskKindOf(cTake.drill, { level: cTake.level.id, ...(cTake.stageInfo ? { stage: { code: cTake.stageInfo.code, what: cTake.stageInfo.brief } } : {}), ...(presOf(cTake.drill)?.byEar ? { mode: 'ear' as const } : {}) });
+              // FIXES-FROM-PRACTICE 18: briefed minutes ago (a run opened again for the same exercise): not read out again
+              const briefedAlready = recalledBriefs().seen.has(kind0);
+              gate.seen(kind0);
+              // FIXES-FROM-PRACTICE 18: a demo heard minutes ago (the same exercise, a run opened again) is not replayed
+              const demo = ((cTake.demo && !demoHeardRecently(cTake.drill.itemId)) || !!pres?.byEar) && hearable(cTake.drill);
               const go1 = () => {
                 setCDemo(demo);
                 setAgain(!demo);
@@ -2611,7 +2616,7 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
               // spoken on Start, as every later change of task is in the coach's line; the first take (its demo or its
               // count-in) waits for it. Reading mode: it starts at once.
               cSpeech.current?.abort();
-              if (!tts.speaking(lang)) return go1();
+              if (!tts.speaking(lang) || briefedAlready) return go1();
               const sp = new AbortController();
               cSpeech.current = sp;
               void startBrief(announce(cTake, lang))
@@ -2704,7 +2709,7 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
           {bar}
           {strip}
           {faded(<DrillScore drill={takeDrill} ds={ds} beat={beat} lang={lang} bpm={playBpm} />, { autoListen: false })}
-          <CoachDemo drill={takeDrill} bpm={ksPlay ? ksPlay.bpm : stage === 'quarters' ? QUARTERS_BPM : cTake.bpm} lang={lang} onBeat={setBeat} onDone={() => (setBeat(-1), setCDemo(false), setAgain(true), setTake((k) => k + 1))} />
+          <CoachDemo drill={takeDrill} bpm={ksPlay ? ksPlay.bpm : stage === 'quarters' ? QUARTERS_BPM : cTake.bpm} lang={lang} onBeat={setBeat} onDone={() => (rememberDemo(drill.itemId), setBeat(-1), setCDemo(false), setAgain(true), setTake((k) => k + 1))} />
         </div>
       );
     return (
