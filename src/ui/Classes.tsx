@@ -8,7 +8,6 @@ import { cloudConfigured, signInWithGoogle, type CloudUser } from '../cloud/clou
 import { normaliseCode, ROOM_CODE_RE } from '../cloud/rooms';
 import { BINGO_HOST_KEY } from './onlineKeys';
 import type { LessonId } from '../engine/lesson';
-import { SKILLS } from '../engine/rating';
 import { LESSON_META } from '../game/content';
 import type { Strings } from '../i18n/strings';
 import type { Settings } from '../storage/progress';
@@ -243,10 +242,6 @@ const startBingo = () => {
   location.hash = '/online';
 };
 
-function pct(s: { n: number; correct: number } | undefined) {
-  return s && s.n ? `${Math.round((100 * s.correct) / s.n)}%` : '–';
-}
-
 function TeacherCard({ t, c, lang, busy, act, onError, plans, onPlans }: { /** SPEC-WEEK-PLAN-TILT §1 */ plans?: WeekPlan[]; onPlans?: PlansUpdate; t: Strings; c: TeachingClass; lang: 'he' | 'en'; busy: boolean; act: (f: () => Promise<unknown>) => Promise<void>; title: (id: string) => string; onError: (e: string) => void }) {
   const [detail, setDetail] = useState<ClassDetail | null>(null);
   const loadDetail = useCallback(() => void classDetail(c.id).then(setDetail, () => {}), [c.id]);
@@ -255,7 +250,6 @@ function TeacherCard({ t, c, lang, busy, act, onError, plans, onPlans }: { /** S
   useEffect(() => {
     void classVocal(c.id).then(setVocal);
   }, [c.id]);
-  const shown = SKILLS.filter((k) => c.students.some((s) => s.skills[k]?.n));
   return (
     <section className="set-card class-card teacher">
       <div className="class-head">
@@ -283,15 +277,9 @@ function TeacherCard({ t, c, lang, busy, act, onError, plans, onPlans }: { /** S
             <thead>
               <tr>
                 <th>{t.nickname}</th>
-                <th>{t.overallRating}</th>
                 <th>{t.lessonsDoneShort}</th>
                 <th>XP 7d</th>
                 <th>{lang === 'he' ? 'רצף' : 'Streak'}</th>
-                {shown.map((k) => (
-                  <th key={k} title={t.skillNames[k]}>
-                    {t.skillNames[k]}
-                  </th>
-                ))}
                 <th>{t.lastActive}</th>
               </tr>
             </thead>
@@ -299,13 +287,9 @@ function TeacherCard({ t, c, lang, busy, act, onError, plans, onPlans }: { /** S
               {c.students.map((s) => (
                 <tr key={s.userId}>
                   <td>{s.name}</td>
-                  <td>{s.rating ? `${s.rating}${s.ratingProvisional ? '?' : ''}` : '–'}</td>
                   <td>{s.lessonsDone}</td>
                   <td>{s.weekXp}</td>
                   <td>{s.streak}</td>
-                  {shown.map((k) => (
-                    <td key={k}>{pct(s.skills[k])}</td>
-                  ))}
                   <td dir="ltr">{s.lastActive ? new Date(s.lastActive).toLocaleDateString(intlTag(lang)) : '–'}</td>
                 </tr>
               ))}
@@ -525,7 +509,7 @@ function EditAssignment({ a, lang, t, onSave, onCancel }: { a: AssignItem; lang:
           <input type="number" min={20} max={400} inputMode="numeric" value={bpm} onChange={(e) => setBpm(e.target.value)} dir="ltr" />
         </label>
         <label className="af-row">
-          <span>{he ? 'רמת דרישה' : 'Strictness'}</span>
+          <span>{he ? 'קפדנות' : 'Strictness'}</span>
           <select value={strict} onChange={(e) => setStrict(e.target.value as Strictness)}>
             <option value="lenient">{he ? 'מקלה' : 'Lenient'}</option>
             <option value="moderate">{he ? 'רגילה' : 'Moderate'}</option>

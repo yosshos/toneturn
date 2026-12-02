@@ -50,7 +50,7 @@ describe('game tiers', () => {
     expect(tierAllowed(info, 'pp')).toBe(true);
     expect(tierAllowed(info, 'mf')).toBe(true);
     expect(tierAllowed(info, 'f')).toBe(false);
-    expect(lockReason(info, 'f', 'en')).toBe('clear mp first');
+    expect(lockReason(info, 'f', 'en')).toBe('clear Stage 3 first');
     expect(tierAllowed({ ...info, forced: 'ff' }, 'ff')).toBe(true);
   });
 

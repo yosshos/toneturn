@@ -32,6 +32,7 @@ import {
 } from '../cloud/community';
 import { activityText, canSendQuick, challengeLink, phrasesFor, phraseText, questProgress, REPORT_REASONS, type QuestMetric, type ReportKind } from '../engine/socialRound';
 import { Icon } from './icons';
+import { TierStage } from './TierStage';
 
 type Lang = 'he' | 'en';
 const L = (lang: Lang, en: string, he: string) => (lang === 'he' ? he : en);
@@ -460,7 +461,7 @@ export function ChallengeSheet({ lang, ch, gameTitle, tierName, signedIn, onPlay
             </h2>
             {ch.kind === 'beat' ? (
               <p>
-                {gameTitle ?? ch.game} {tierName && <i className="dyn">{tierName}</i>} · {L(lang, 'score to beat', 'הניקוד לעבור')} <b dir="ltr">{(ch.score ?? 0).toLocaleString()}</b>
+                {gameTitle ?? ch.game} {tierName && <TierStage tier={tierName} lang={lang} word />} · {L(lang, 'score to beat', 'הניקוד לעבור')} <b dir="ltr">{(ch.score ?? 0).toLocaleString()}</b>
               </p>
             ) : (
               <p>{L(lang, 'Same questions for both of you. The duel is in Community → Duels.', 'אותן שאלות לשניכם. הדו־קרב מחכה בקהילה ← דו־קרבות.')}</p>
@@ -591,7 +592,7 @@ export function ReportsAdmin({ lang }: { lang: Lang }) {
       {rows === 'loading' ? (
         <p className="field-hint">{L(lang, 'Loading…', 'טוען…')}</p>
       ) : rows === null ? (
-        <p className="field-hint">{L(lang, 'Reports need the social-round migration on the server.', 'הדיווחים דורשים את עדכון השרת של הסבב החברתי.')}</p>
+        <p className="field-hint">{L(lang, 'Reports need the social-round migration on the server.', 'הדיווחים דורשים את עדכון השרת של הסיבוב החברתי.')}</p>
       ) : rows.length === 0 ? (
         <p className="field-hint">{L(lang, 'No open reports.', 'אין דיווחים פתוחים.')}</p>
       ) : (

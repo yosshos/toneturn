@@ -13,6 +13,7 @@ import { TierChips } from './TierChips';
 import { RushResultCard } from './GameResult';
 import { piano } from './services';
 import { KitStaff } from './KitStaff';
+import { TierStage } from './TierStage';
 
 export { KitStaff };
 
@@ -37,7 +38,7 @@ const TX = {
   playAgain: { en: 'Play again', he: 'לשחק שוב' },
   best: { en: 'Best', he: 'שיא' },
   bar: { en: 'Bar', he: 'תיבה' },
-  level: { en: 'Level', he: 'רמה' },
+  level: { en: 'Stage', he: 'שלב' },
 };
 const tx = (b: { en: string; he: string }, l: Lang) => b[l];
 const levelOf = (t: DynName) => Number(tierDef('kitread', t)?.levels?.[0] ?? 1);
@@ -240,7 +241,7 @@ export function KitRead({ lang, settings, saved, onSave, onExit, onResult, best,
           wrong={final.detail.wrong}
           stats={[
             { label: tx(TX.accuracy, lang), value: <span dir="ltr">{final.detail.accuracy}%</span> },
-            { label: tx(TX.level, lang), value: final.detail.tier ? <i className="dyn">{final.detail.tier}</i> : final.detail.level },
+            { label: tx(TX.level, lang), value: final.detail.tier ? <TierStage tier={final.detail.tier} lang={lang} /> : final.detail.level },
           ]}
           onAgain={() => begin(false)}
           onBack={back}

@@ -101,7 +101,7 @@ export function PathExtras({
       <details className="px-section" data-px="topics">
         <summary>
           {he ? 'כל הנושאים' : 'All topics'}
-          <small>{he ? '✓ = המסלול כבר סופר את הרמה' : '✓ = the path already counts that level'}</small>
+          <small>{he ? '✓ = המסלול כבר סופר את השלב' : '✓ = the path already counts that stage'}</small>
         </summary>
         <div className="modes-row">
           <b>{t.skillNames.modes}</b>

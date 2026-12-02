@@ -15,7 +15,8 @@ import { familyById } from '../engine/drills/plan';
 import type { FamilyId } from '../engine/drills/types';
 import type { CellState, FocusSheet } from '../engine/drills/focusSheet';
 import { ROLE_NAME } from './PracticeKeys';
-import { DOMAINS, type DomainId } from '../engine/rating';
+import type { DomainId } from '../engine/rating';
+import { DOMAIN_IDS, domainTopic } from './labels';
 import { DOMAIN_HUE, GAMES2 } from './Arcade';
 import { useCourse } from './courseContext';
 import { COURSE_AREAS } from '../engine/courses';
@@ -97,7 +98,6 @@ const W = {
     otherLen: 'Another length',
     focus: 'Focus',
     myPlan: 'My plan',
-    focusName: { instrument: 'Drills', pitch: 'Ear', time: 'Rhythm', reading: 'Reading', voice: 'Voice' } as Partial<Record<DomainId, string>>,
     split: 'Today’s split',
     startN: 'Start · {m} min',
     editLink: 'Edit',
@@ -179,7 +179,6 @@ const W = {
     otherLen: 'אורך אחר',
     focus: 'מיקוד',
     myPlan: 'התוכנית שלי',
-    focusName: { instrument: 'תרגילים', pitch: 'שמיעה', time: 'קצב', reading: 'קריאה', voice: 'קול' } as Partial<Record<DomainId, string>>,
     split: 'החלוקה של היום',
     startN: 'להתחיל · {m} דק׳',
     editLink: 'עריכה',
@@ -207,7 +206,7 @@ export function blockLabel(t: Strings, b: BlockTarget, lang: Lang, id?: string):
   if (slot) return slot[lang];
   switch (b.kind) {
     case 'area':
-      return t.domainNames[b.area];
+      return domainTopic(b.area, lang);
     case 'skill':
       return t.skillNames[b.skill] ?? b.skill;
     case 'topic':
@@ -233,7 +232,7 @@ export function blockLabel(t: Strings, b: BlockTarget, lang: Lang, id?: string):
       return tx.kinds[b.kind] ?? b.kind;
   }
 }
-const hueOf = (b: BlockTarget) => (b.kind === 'area' ? DOMAIN_HUE[b.area] : b.kind === 'path' ? 'var(--mint)' : b.kind === 'strengthen' || b.kind === 'keys' || b.kind === 'key' || b.kind === 'rung' || b.kind === 'item' || b.kind === 'family' ? 'var(--hue-instrument)' : b.kind === 'rubato' ? 'var(--gold)' : b.kind === 'improv' ? 'var(--hue-creative)' : b.kind === 'teacher' ? 'var(--purple)' : b.kind === 'warmup' || b.kind === 'mistakes' ? 'var(--gold)' : b.kind === 'game' ? 'var(--hue-creative)' : b.kind === 'vocal' ? 'var(--hue-voice)' : b.kind === 'practice' ? 'var(--hue-instrument)' : 'var(--hue-pitch)');
+const hueOf = (b: BlockTarget) => (b.kind === 'area' ? DOMAIN_HUE[b.area] : b.kind === 'path' ? 'var(--mint)' : b.kind === 'strengthen' || b.kind === 'keys' || b.kind === 'key' || b.kind === 'rung' || b.kind === 'item' || b.kind === 'family' ? 'var(--hue-instrument)' : b.kind === 'rubato' ? 'var(--amber)' : b.kind === 'improv' ? 'var(--hue-creative)' : b.kind === 'teacher' ? 'var(--purple)' : b.kind === 'warmup' || b.kind === 'mistakes' ? 'var(--amber)' : b.kind === 'game' ? 'var(--hue-creative)' : b.kind === 'vocal' ? 'var(--hue-voice)' : b.kind === 'practice' ? 'var(--hue-instrument)' : 'var(--hue-pitch)');
 
 /** The stacked bar of blocks. */
 function BlockBar({ blocks, run }: { blocks: Block[]; run?: WorkoutRun | null }) {
@@ -494,7 +493,7 @@ function PlanCard({ t, lang, blocks, nextLine, edited, onStart, onEdit, onReset,
         <div className="wk-focus" role="radiogroup" aria-label={tx.focus} data-wk-focus={focus}>
           {(['plan', ...focusAreas] as ('plan' | DomainId)[]).map((f) => (
             <button key={f} type="button" role="radio" aria-checked={focus === f} className={`wk-pill ${focus === f ? 'on' : ''}`} onClick={() => pick(f)} data-focus={f}>
-              {f === 'plan' ? tx.myPlan : (tx.focusName[f] ?? t.domainNames[f])}
+              {f === 'plan' ? tx.myPlan : domainTopic(f, lang)}
             </button>
           ))}
           {focusModes.map((m) => {
@@ -829,7 +828,7 @@ export function WorkoutEditor({
     change(rescale(bs, n));
   };
   const cov = coverage(bs, view);
-  const waitList = [...cov.waiting.entries()].map(([a, n]) => `${n} ${t.domainNames[a as DomainId]}`).join(', ');
+  const waitList = [...cov.waiting.entries()].map(([a, n]) => `${n} · ${domainTopic(a, lang)}`).join(', ');
   const filteredTopics = useMemo(() => addOptions.topics.filter((id) => !q || (TOPIC_GEN[id]?.title[lang] ?? id).toLowerCase().includes(q.toLowerCase())).slice(0, 30), [q, addOptions.topics, lang]);
 
   // Sectioned (length · where you are · blocks · presets) with the total and Done in a bottom bar.
@@ -1019,9 +1018,9 @@ export function WorkoutEditor({
               ))}
             </div>
             <div className="intake-chips">
-              {DOMAINS.map((d) => (
-                <button key={d.id} className="chip" style={{ ['--hue' as string]: DOMAIN_HUE[d.id] }} onClick={() => (change(add(bs, { kind: 'area', area: d.id }, 3)), setAdding(false))}>
-                  {t.domainNames[d.id]}
+              {DOMAIN_IDS.map((d) => (
+                <button key={d} className="chip" style={{ ['--hue' as string]: DOMAIN_HUE[d] }} onClick={() => (change(add(bs, { kind: 'area', area: d }, 3)), setAdding(false))}>
+                  {domainTopic(d, lang)}
                 </button>
               ))}
               {addOptions.games.map((g) => (

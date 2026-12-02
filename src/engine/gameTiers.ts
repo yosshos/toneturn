@@ -431,7 +431,7 @@ export const GAME_TIERS: Record<string, GameTierSpec> = {
 
 // ---------------------------------------------------------------- advanced games (P2 rest + P3, 0.70)
 // They open at mp: pp and p are listed (the card says "opens at mp") but cannot be picked.
-const OPENS = L('Opens at mp', 'נפתח ב־mp');
+const OPENS = L('Opens at Stage 3', 'נפתח בשלב 3');
 const advanced = (spec: Omit<GameTierSpec, 'minTier'>): GameTierSpec => ({ ...spec, minTier: 'mp' });
 
 /** Voicing Spy: hear a chord, name its voicing type (a Rush streak mode). */
@@ -1176,9 +1176,9 @@ export function tierAllowed(info: TierInfo, t: DynName): boolean {
 export function lockReason(info: TierInfo, t: DynName, lang: 'en' | 'he'): string | null {
   if (tierAllowed(info, t)) return null;
   const i = tierIndex(t);
-  if (info.minTier && i < tierIndex(info.minTier)) return lang === 'he' ? `נפתח ב־${info.minTier}` : `opens at ${info.minTier}`;
+  if (info.minTier && i < tierIndex(info.minTier)) return lang === 'he' ? `נפתח בשלב ${tierIndex(info.minTier) + 1}` : `opens at Stage ${tierIndex(info.minTier) + 1}`;
   const need = tierAt(i - 2);
-  return lang === 'he' ? `קודם לעבור את ${need}` : `clear ${need} first`;
+  return lang === 'he' ? `קודם לעבור את שלב ${tierIndex(need) + 1}` : `clear Stage ${tierIndex(need) + 1} first`;
 }
 
 /** The tier a game should start at: the forced one (path step) else the open one. */
@@ -1356,7 +1356,7 @@ export const DAILY_BANDS: DailyBand[] = ['soft', 'mid', 'loud'];
 export const bandOfTier = (t: DynName): DailyBand => (tierIndex(t) <= 1 ? 'soft' : tierIndex(t) <= 3 ? 'mid' : 'loud');
 /** The two tiers of a band (rounds alternate between them). */
 export const bandTiers = (b: DailyBand): [DynName, DynName] => (b === 'soft' ? ['pp', 'p'] : b === 'mid' ? ['mp', 'mf'] : ['f', 'ff']);
-export const BAND_NAMES: Record<DailyBand, Bi> = { soft: L('soft · pp–p', 'שקט · pp–p'), mid: L('mid · mp–mf', 'בינוני · mp–mf'), loud: L('loud · f–ff', 'חזק · f–ff') };
+export const BAND_NAMES: Record<DailyBand, Bi> = { soft: L('Stages 1–2', 'שלבים 1–2'), mid: L('Stages 3–4', 'שלבים 3–4'), loud: L('Stages 5–6', 'שלבים 5–6') };
 /** The bands a player may play: their own and one above. */
 export const bandsOpen = (own: DailyBand): DailyBand[] => DAILY_BANDS.slice(0, Math.min(3, DAILY_BANDS.indexOf(own) + 2));
 

@@ -13,6 +13,7 @@ import { clampDaily, DAILY, practiceDaysOf, WEEK_DAYS } from '../engine/practice
 import { personalOrder } from '../engine/intake';
 import { defaultPacks, GOAL_NAMES, GOALS, PACKS } from '../engine/path';
 import type { DomainId } from '../engine/rating';
+import { domainTopic } from './labels';
 import { rangeFromGlide, type VoiceRange } from '../engine/vocal';
 import type { SungFrame } from '../engine/sing';
 import { hzToMidi } from '../engine/pitch';
@@ -488,7 +489,7 @@ export function IntakeScreen({ t, settings, onDone, onSkip }: { t: Strings; sett
                 const out = (a.leaveOut ?? []).includes(ar);
                 return (
                   <button key={ar} className={`chip ${out ? '' : 'on'}`} aria-pressed={!out} data-area={ar} onClick={() => setA((x) => ({ ...x, leaveOut: out ? (x.leaveOut ?? []).filter((y) => y !== ar) : [...(x.leaveOut ?? []), ar] }))}>
-                    {t.domainNames[ar]}
+                    {domainTopic(ar, lang)}
                   </button>
                 );
               })}

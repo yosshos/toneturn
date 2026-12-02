@@ -41,6 +41,7 @@ import { TierChips } from './TierChips';
 import { InputCheck, InputWatchdog } from './InputCheck';
 import { RushResultCard } from './GameResult';
 import { piano } from './services';
+import { TierStage } from './TierStage';
 
 type Lang = 'he' | 'en';
 type Bi = { en: string; he: string };
@@ -53,7 +54,7 @@ const TX = {
   midiIn: { en: 'MIDI', he: 'MIDI' },
   mic: { en: 'Microphone', he: 'מיקרופון' },
   touch: { en: 'Screen', he: 'מסך' },
-  touchNote: { en: 'The screen pad is practice: rhythm only, it does not clear a level.', he: 'הפד במסך הוא תרגול: קצב בלבד, הוא לא עובר שלב.' },
+  touchNote: { en: 'The screen pad is practice: rhythm only, it does not clear a stage.', he: 'הפד במסך הוא תרגול: קצב בלבד, הוא לא עובר שלב.' },
   micNote: { en: 'The microphone hears the rhythm; MIDI also checks the chord.', he: 'המיקרופון שומע את הקצב; MIDI בודק גם את האקורד.' },
   start: { en: 'Start', he: 'להתחיל' },
   cont: { en: 'Continue', he: 'להמשיך' },
@@ -75,7 +76,7 @@ const TX = {
   over: { en: 'Results', he: 'תוצאות' },
   accuracy: { en: 'Accuracy', he: 'דיוק' },
   best: { en: 'Best', he: 'שיא' },
-  level: { en: 'Level', he: 'רמה' },
+  level: { en: 'Stage', he: 'שלב' },
   onTime: { en: 'on time', he: 'בזמן' },
   wrongChord: { en: 'other chord', he: 'אקורד אחר' },
   missed: { en: 'missed', he: 'חסרים' },
@@ -376,7 +377,7 @@ export function CompCaller({ lang, settings, saved, onSave, onExit, onResult, be
             </span>
             <span>
               <small>{tx(TX.level, lang)}</small>
-              <i className="dyn">{run.tier}</i>
+              <TierStage tier={run.tier} lang={lang} word />
             </span>
           </div>
           <p className="inst-meta" dir="ltr">
@@ -463,7 +464,7 @@ export function CompCaller({ lang, settings, saved, onSave, onExit, onResult, be
           wrong={run.asked - run.ok}
           stats={[
             { label: tx(TX.accuracy, lang), value: <span dir="ltr">{compResult(run, input).detail.accuracy}%</span>, key: 'acc' },
-            { label: tx(TX.level, lang), value: <i className="dyn">{run.tier}</i>, key: 'lv' },
+            { label: tx(TX.level, lang), value: <TierStage tier={run.tier} lang={lang} />, key: 'lv' },
           ]}
           note={input === 'touch' ? tx(TX.touchNote, lang) : undefined}
           onAgain={() => begin(false)}

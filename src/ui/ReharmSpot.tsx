@@ -25,6 +25,7 @@ import type { GameScreenProps } from './gameProps';
 import { G2Head, prefersCalm } from './Flight';
 import { TierChips } from './TierChips';
 import { piano } from './services';
+import { TierStage } from './TierStage';
 
 const TX = {
   en: {
@@ -56,7 +57,7 @@ const TX = {
     newBest: 'New personal best',
     again: 'Play again',
     bar: 'bar',
-    level: 'Level',
+    level: 'Stage',
   },
   he: {
     title: 'גלאי ההרמוניה',
@@ -87,7 +88,7 @@ const TX = {
     newBest: 'שיא אישי חדש',
     again: 'לשחק שוב',
     bar: 'תיבה',
-    level: 'רמה',
+    level: 'שלב',
   },
 };
 
@@ -275,7 +276,7 @@ export function ReharmSpot({ lang, settings, saved, onSave, onExit, onResult, be
         </span>
         <span>
           <small>{tx.level}</small>
-          <i className="dyn">{run.tier}</i>
+          <TierStage tier={run.tier} lang={lang} word />
         </span>
       </div>
 

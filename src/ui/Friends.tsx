@@ -14,6 +14,7 @@ import { socialInfo } from '../engine/gameTiers';
 import { courseOf, type CourseId } from '../engine/courses';
 import { courseFriends } from '../engine/courseSocial';
 import { LevelName } from './LevelName';
+import { LevelText } from './LevelText';
 import { courseLevelsOf } from './courseProgress';
 import { Glyph } from './Glyph';
 import { CHALLENGES_ON } from '../cloud/challenges';
@@ -359,12 +360,14 @@ function CourseFriends({ rows, course, myLevel, lang, settings, you, onOpen }: {
   return (
     <section className="set-card fr-board fr-course" data-fr-course={course}>
       <div className="fr-board-head">
-        <h2>{he ? `הרמה ב${c.short.he}` : `Level in ${c.short.en}`}</h2>
+        <h2>
+          <LevelText k="levelIn" lang={lang} vars={{ course: c.short[lang] }} />
+        </h2>
         <Glyph kind={c.glyph} color={c.color} size={30} />
       </div>
       {!v.known ? (
         <p className="fr-course-empty" data-fr-course-empty="1">
-          {he ? 'הרמות של החברים בכל קורס יופיעו אחרי שהם יעדכנו את האפליקציה.' : "Friends' course levels appear once they update the app."}
+          {he ? 'הקורסים של החברים יופיעו כאן אחרי שהם יעדכנו את האפליקציה.' : "Your friends' courses show here once they update the app."}
         </p>
       ) : (
         <>

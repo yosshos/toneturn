@@ -32,6 +32,7 @@ import { KeysPad } from './Instrument';
 import { NoteStaff } from './NoteViews';
 import { TierChips } from './TierChips';
 import { piano } from './services';
+import { TierStage } from './TierStage';
 
 const TX = {
   en: {
@@ -45,7 +46,7 @@ const TX = {
     best: 'Best',
     phrase: 'Phrase',
     score: 'Score',
-    level: 'Level',
+    level: 'Stage',
     replay: 'Replay',
     undo: 'Undo',
     submit: 'Submit',
@@ -74,7 +75,7 @@ const TX = {
     best: 'שיא',
     phrase: 'משפט',
     score: 'ניקוד',
-    level: 'רמה',
+    level: 'שלב',
     replay: 'שוב',
     undo: 'ביטול',
     submit: 'לשלוח',
@@ -347,7 +348,7 @@ export function TranscribeRace({ lang, settings, saved, onSave, onExit, onResult
         </span>
         <span>
           <small>{tx.level}</small>
-          <i className="dyn">{run.tier}</i>
+          <TierStage tier={run.tier} lang={lang} word />
         </span>
       </div>
 

@@ -23,6 +23,7 @@ import { catchTake, detectKeyChords, dotsOf, onsetEvents, type Caught, type Beat
 import { candidates, boundaries, clampSpan, snapHandleInfo, spanBars, MAX_BARS } from '../../engine/encore/segment';
 import { isGhost, splitHands, wrongNoteFix, type QuantMode } from '../../engine/encore/quantise';
 import { badge, whyLine, xpPreview, gradeOf } from '../../engine/encore/difficulty';
+import { StageName } from '../StageName';
 import { barSpanBeats, phraseBars, phraseFingers, phrasePitches, setOwnFinger, bestTempo, daysPractised, finalHand, forInstrument, handsOf, keyOrder, keysInRange, keysNeeded, makePhrase, nextKey, overCeiling, passedKeys, phraseDrill, phraseMap, phraseNeck, phraseRank, phraseRungs, planOf, promotion, RANK_NAME, roundToLadder, twoHands, type Hand } from '../../engine/encore/phrase';
 import { setInstrumentCtx, singerRange } from '../../engine/encore/placement';
 import { lickInstrumentOf } from '../LickTrainer';
@@ -44,7 +45,7 @@ import { ShareButton } from './Challenge';
 import { CHALLENGES_ON } from '../../cloud/challenges';
 import { shareCodeOf } from '../../engine/encore/community';
 import { DEDICATION_XP } from '../../engine/encore/gifts';
-import { Bi, Conf, DiffBadge, Dyn, EncoreGlyph, KeyB, KeyMap, KeyStrip, Seg, T, Tempo, kName, type Lang } from './bits';
+import { Bi, Conf, DiffBadge, StageMark, EncoreGlyph, KeyB, KeyMap, KeyStrip, Seg, T, Tempo, kName, type Lang } from './bits';
 import { Icon } from '../icons';
 import { EmptyState } from '../EmptyState';
 import { LicksHead } from '../LicksHead';
@@ -232,7 +233,7 @@ export function EncoreScreen(p: EncoreProps) {
           </div>
           {due.map((d) => (
             <button key={d.l.id} className="enc-card enc-due-card" onClick={() => nav(`run/${d.l.id}~${d.key}`)} data-due-phrase={d.l.id}>
-              <Dyn rank={phraseRank(d.l, items, bookRef.current, INST)} />
+              <StageMark rank={phraseRank(d.l, items, bookRef.current, INST)} />
               <span className="grow col">
                 <b className="t2">
                   <Bi text={T(d.l.name, lang)} />
@@ -1122,7 +1123,7 @@ function PhraseView({ lang, head, l, items, book, onDelete }: { lang: Lang; head
         </div>
       )}
       <div className="enc-card row enc-rank">
-        <Dyn rank={pr.rank} size={34} />
+        <StageMark rank={pr.rank} size={34} />
         <div className="grow col">
           <b className="t2">
             <bdi dir="ltr">{passed}</bdi> {he ? 'מתוך' : 'of'} <bdi dir="ltr">{keysNeeded(l, INST)}</bdi> {he ? 'סולמות ביעד' : 'keys at the target'}
@@ -1138,7 +1139,7 @@ function PhraseView({ lang, head, l, items, book, onDelete }: { lang: Lang; head
                     {he ? 'עוד' : ''} <bdi dir="ltr">{pr.need}</bdi> {he ? (pr.need === 1 ? 'סולם ל־' : 'סולמות ל־') : pr.need === 1 ? 'more key to ' : 'more keys to '}
                   </>
                 ) : he ? 'הקידום הבא: ' : 'Next: '}
-                <Dyn rank={pr.to} size={13} /> {pr.to === 5 ? (he ? '— “שלך”' : '— “yours”') : ''}
+                <StageName n={pr.to} lang={lang} /> {pr.to === 5 ? (he ? '— “שלך”' : '— “yours”') : ''}
               </small>
             </>
           )}
@@ -1421,7 +1422,7 @@ function YoursView({ lang, l, items, onClose }: { lang: Lang; l: Lick; items: Re
       </div>
       <div className="row enc-center-row">
         <Toni state="wow" size={48} />
-        <Dyn rank={5} size={30} />
+        <StageMark rank={5} size={30} />
       </div>
       <div className="enc-foot">
         <button className="btn primary enc-full" onClick={() => (location.hash = '/improv')} data-yours-useit="1">
@@ -1460,7 +1461,7 @@ function LibraryView({ lang, head, book, custom, items, onMakePhrase }: { lang: 
         <div className="row enc-sorts">
           {(['due', 'recent', 'rank'] as const).map((k) => (
             <button key={k} className={`ch ${sort === k ? 'on' : ''}`} onClick={() => setSort(k)} data-sort={k}>
-              {k === 'due' ? (he ? 'לחזרה קודם' : 'Due first') : k === 'recent' ? (he ? 'אחרונים' : 'Recent') : he ? 'דרגה' : 'Rank'}
+              {k === 'due' ? (he ? 'לחזרה קודם' : 'Due first') : k === 'recent' ? (he ? 'אחרונים' : 'Recent') : he ? 'התקדמות' : 'Progress'}
             </button>
           ))}
         </div>
@@ -1472,7 +1473,7 @@ function LibraryView({ lang, head, book, custom, items, onMakePhrase }: { lang: 
           x.kind === 'phrase' && x.lick ? (
             <li key={x.id}>
               <button className="enc-card enc-libcard" onClick={() => nav(`phrase/${x.id}`)} data-lib-phrase={x.id}>
-                <Dyn rank={x.rank} />
+                <StageMark rank={x.rank} />
                 <span className="grow col">
                   <b className="t2">
                     <Bi text={T(x.name, lang)} />
@@ -1486,7 +1487,7 @@ function LibraryView({ lang, head, book, custom, items, onMakePhrase }: { lang: 
                     ) : (
                       SRC[x.lick.source?.kind ?? 'lick'][lang]
                     )}{' '}
-                    · <KeyB k={x.lick.homeKey ?? 0} minor={!!x.lick.minor} /> · <bdi dir="ltr">{gradeOf(badge(x.lick, INST).D)}</bdi>
+                    · <KeyB k={x.lick.homeKey ?? 0} minor={!!x.lick.minor} /> · <bdi dir="ltr">≈ ABRSM {gradeOf(badge(x.lick, INST).D)}</bdi>
                   </small>
                   <KeyStrip passed={passedKeys(x.lick, items, INST).length} current={x.rank > 0 && x.rank < 5} />
                 </span>
@@ -1496,7 +1497,7 @@ function LibraryView({ lang, head, book, custom, items, onMakePhrase }: { lang: 
           ) : x.drill ? (
             <li key={x.id}>
               <div className="enc-card enc-libcard" data-lib-pattern={x.id}>
-                <Dyn rank={0} />
+                <StageMark rank={0} />
                 <span className="grow col">
                   <b className="t2">
                     <Bi text={T(x.name, lang)} />

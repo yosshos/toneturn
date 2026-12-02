@@ -447,7 +447,7 @@ function ShareSheet({ lang, settings, onSettings, head, phraseId }: ChallengePro
             <Icon k="minus" />
           </button>
           <span className="tiny" dir={lang === 'he' ? 'rtl' : 'ltr'}>
-            {L(lang, 'Level', 'רמה')} <b>{payload.level}</b>
+            {L(lang, 'Stage', 'שלב')} <b>{payload.level}</b>
           </span>
           <button className="ch" onClick={() => setLevel(Math.min(5, auto + 1, payload.level + 1))} disabled={payload.level >= Math.min(5, auto + 1)} aria-label={L(lang, 'Harder', 'קשה יותר')}>
             <Icon k="plus" />
@@ -761,7 +761,7 @@ function ChallengePage({ lang, settings, items, onSettings, head, code, beat, si
         {board.mine && rowEl(board.mine)}
         {rows && !board.ranked.length && !board.creator && <li className="t3 chl-empty">{L(lang, 'No measured results yet.', 'עוד אין תוצאות מדודות.')}</li>}
       </ol>
-      <small className="tiny chl-rule">{L(lang, 'Ranked by keys at the target · clean tempo · accuracy. Measured takes only.', 'דירוג: סולמות ביעד · טמפו נקי · דיוק. רק ניסיונות שנמדדו.')}</small>
+      <small className="tiny chl-rule">{L(lang, 'Ordered by keys at the target · clean tempo · accuracy. Measured takes only.', 'סדר: סולמות ביעד · טמפו נקי · דיוק. רק ניסיונות שנמדדו.')}</small>
       {msg && (
         <p className="t3" data-chl-msg="1">
           {msg}
@@ -802,7 +802,7 @@ function PhraseCard({ p, lang, items, book, big = false, line }: { p: SharedPhra
         {passed !== null && <KeyStrip passed={passed} n={Math.max(1, p.needed)} />}
       </span>
       <small className="t3">
-        <Bi text={p.ownerName} /> · {L(lang, 'level', 'רמה')} {p.level}
+        <Bi text={p.ownerName} /> · {L(lang, 'stage', 'שלב')} {p.level}
         {p.style ? (
           <>
             {' · '}
@@ -860,7 +860,7 @@ function GalleryView({ lang, settings, items, head, onBack }: ChallengeProps & {
           chip(
             band === i,
             <>
-              {L(lang, 'Level', 'רמה')} <bdi dir="ltr">{b[0] === b[1] ? b[0] : `${b[0]}–${b[1]}`}</bdi>
+              {L(lang, 'Stage', 'שלב')} <bdi dir="ltr">{b[0] === b[1] ? b[0] : `${b[0]}–${b[1]}`}</bdi>
             </>,
             () => setBand(band === i ? null : i),
             `level-${i}`,
@@ -1130,7 +1130,7 @@ export function PhrasePublicScreen({ code, beat, lang, signedIn, onOpenInApp, on
           </h1>
           <small className="t3">
             {L(lang, 'by ', 'מאת ')}
-            <Bi text={p.ownerName} /> · {INST[p.instrument][lang]} · {L(lang, 'level', 'רמה')} {p.level} · {L(lang, `${p.reached} reached the target`, `${p.reached} הגיעו ליעד`)}
+            <Bi text={p.ownerName} /> · {INST[p.instrument][lang]} · {L(lang, 'stage', 'שלב')} {p.level} · {L(lang, `${p.reached} reached the target`, `${p.reached} הגיעו ליעד`)}
           </small>
           <div className="enc-card col">
             <MiniStaff code={p.ref} />

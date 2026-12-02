@@ -3,9 +3,12 @@
 // on screen), G6 (area names), G9.1–9.2 (one word per sense, generated catalogue entries). Each rule runs in fail mode
 // over PM_SCREENS (the converted screens); widen the list as each screen lands (phases 2–5), never fork a rule.
 import { describe, expect, it } from 'vitest';
+import { readdirSync, statSync } from 'node:fs';
+import { join } from 'node:path';
 import { createElement as h, type ReactElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { importsOf, read, stringsOf, textNodes, within, type TextNode } from './guards/ast';
+import { importsOf, read, ROOT, stringsOf, textNodes, within, type TextNode } from './guards/ast';
+import { TierStage } from '../src/ui/TierStage';
 import { AXES } from '../src/engine/axes';
 import { LEVEL_TERMS, LEVEL_WORDS, levelCatalogue, type TermLocale } from '../src/engine/levelLabel';
 import { courseView } from '../src/engine/progressView';
@@ -38,6 +41,27 @@ export const PM_SCREENS = [
   'src/ui/LevelMark.tsx',
   'src/ui/AxisName.tsx',
   'src/ui/courseProgress.ts',
+  // the UI audit (PM §12, owner "no two layers", 2026-12-02): Stats, the Practice hub, the workout, intake, settings,
+  // the social screens, the game stage pickers, the lick library and the teacher pages
+  'src/ui/Stats.tsx',
+  'src/ui/Trends.tsx',
+  'src/ui/Arcade.tsx',
+  'src/ui/Workout.tsx',
+  'src/ui/Intake.tsx',
+  'src/ui/SettingsScreen.tsx',
+  'src/ui/Friends.tsx',
+  'src/ui/Compare.tsx',
+  'src/ui/Classes.tsx',
+  'src/ui/Tournament.tsx',
+  'src/ui/ChallengeCard.tsx',
+  'src/ui/TeacherLoop.tsx',
+  'src/ui/ShareCards.tsx',
+  'src/ui/TierChips.tsx',
+  'src/ui/TierStage.tsx',
+  'src/ui/GameBoard.tsx',
+  'src/ui/labels.ts',
+  'src/ui/encore/bits.tsx',
+  'src/ui/encore/Challenge.tsx',
 ];
 
 const banned = (files: string[], names: string[], from?: RegExp) => {
@@ -231,5 +255,76 @@ describe('G9: one word per sense in every locale (LEVEL_TERMS)', () => {
       }
       if (/^(round|roundOf|roundUp)$/.test(k)) expect(v.he, k).toMatch(/סיבוב/);
     }
+  });
+});
+
+// ---------------------------------------------------------------------------------------------------------------------
+// The whole-UI sweep (PM §12 U2, owner "no two layers"): G2's words over every file of src/ui and the UI string tables
+// (src/i18n/*.ts), G1-n / G4 over the whole UI. Each allowance is listed by text or key with its reason (§9.2 AL).
+
+const uiFiles = (d: string): string[] =>
+  readdirSync(join(ROOT, d)).flatMap((n) => {
+    const f = `${d}/${n}`;
+    return statSync(join(ROOT, f)).isDirectory() ? uiFiles(f) : /\.tsx?$/.test(n) ? [f] : [];
+  });
+const UI_FILES = [...uiFiles('src/ui'), ...uiFiles('src/i18n')];
+const RANK_WORD = /\b(rank(s|ed|ing)?|unranked)\b/i;
+/** Scale-degree and stairs senses of דרגה (G2-e AL): a degree beside a number, a key, a mode or notes. */
+const DEGREE_OK_TEXT = /\d|סולם|מז׳ור|מינור|ג׳אז|טוניקה|תווים|מרווחים|מדרג|בהדרגה|הדרגתי/;
+const DEGREE_OK_KEYS = /^(degrees|whichDegree|droneLadder|droneAll|droneBlurb|midiHint|topicNames|skillNames|areaHints|barryLevelNames|previewText|recReview)$/;
+/** By text (§9.2 AL): people ("the masters"), the scale-degree chip of the melody puzzle. */
+const UI_AL: { file?: string; key?: string; text: RegExp }[] = [
+  { text: /licks of the masters/ },
+  { file: 'src/ui/MelodyPuzzle.tsx', key: 'he', text: /^דרגות$/ },
+];
+const allowed = (f: string, key: string | null, t: string) => UI_AL.some((a) => (!a.file || a.file === f) && (!a.key || a.key === key) && a.text.test(t));
+
+describe('G2 over the whole UI (fail mode)', () => {
+  it('no metal, Master, band word, grade, rating, rank or progress "degree" in any UI string', () => {
+    const bad: string[] = [];
+    for (const f of UI_FILES) {
+      for (const s of stringsOf(f)) {
+        const t = s.text;
+        if (allowed(f, s.key, t)) continue;
+        if (/⟨x⟩/.test(t) && /^[a-z0-9:_./~⟨⟩x-]+$/.test(t)) continue; // an id built from parts ("unit-mastered-⟨x⟩-⟨x⟩")
+        if (METAL.test(t) && !/Horace Silver|gold-bg/.test(t)) bad.push(`${f} metal: ${t}`);
+        if (MASTER.test(t)) bad.push(`${f} master: ${t}`);
+        if (s.key && BAND_KEYS.test(s.key) && BAND_WORDS.test(t)) bad.push(`${f} band: ${t}`);
+        if (GRADE.test(t.replace(/⟨x⟩/g, '0')) && !BOARD.test(t)) bad.push(`${f} grade: ${t}`);
+        if (RATING.test(t)) bad.push(`${f} rating: ${t}`);
+        if (RANK_WORD.test(t)) bad.push(`${f} rank: ${t}`);
+        if (DEGREE_PROGRESS.test(t) && !DEGREE_OK_TEXT.test(t) && !(s.key && DEGREE_OK_KEYS.test(s.key))) bad.push(`${f} degree: ${t}`);
+        if (/["“”]almost["“”]|["“”״]כמעט["“”״]/i.test(t)) bad.push(`${f} almost: ${t}`);
+      }
+    }
+    expect(bad).toEqual([]);
+  });
+  it('G1-n: no UI read of t.domainNames; DOMAINS only in the app shell practice routing (DA relay)', () => {
+    for (const f of UI_FILES) {
+      expect(read(f).includes('domainNames'), f).toBe(false);
+      if (f !== 'src/ui/App.tsx') expect(banned([f], ['DOMAINS']), f).toEqual([]);
+    }
+  });
+  it('the retired string keys are gone (§8.3)', () => {
+    for (const k of ['levelN', 'levelUp', 'levelXp', 'bands', 'overallRating', 'rating', 'earChord', 'earChordHint', 'domainsHint', 'domainNames', 'domainUnmeasured', 'trendsHint', 'bandReached', 'practiceNoRating', 'evProvisional', 'trendUp', 'trendDown', 'trendNew']) {
+      expect(k in STRINGS.en, k).toBe(false);
+      expect(k in STRINGS.he, k).toBe(false);
+    }
+  });
+  it('no rating badge, rating trend, XP level or rank tile is left in the UI (Rating.tsx, engine/level, ranks labels)', () => {
+    for (const f of UI_FILES) {
+      for (const src of importsOf(f).keys()) expect(/(^|\/)Rating$|engine\/level$/.test(src), `${f}: ${src}`).toBe(false);
+      // App.tsx's overallRating feeds only the server's rating report (dropped with the rating columns, PM phase 7)
+      expect(banned([f], ['rankLabel', 'divisionFor', 'areaProgress', 'techniqueProgress', 'AREA_NAME', 'TrendDetail', 'RatingBadge', ...(f === 'src/ui/App.tsx' ? [] : ['overallRating']), 'skillsValue', 'domainValue']), f).toEqual([]);
+    }
+  });
+  it('G4: no .dyn render (class or CSS selector) anywhere; game tiers render as Stages (TierStage)', () => {
+    for (const f of UI_FILES) expect(/className="dyn|className=\{`dyn|['"]dyn enc-dyn/.test(read(f)), f).toBe(false);
+    const css = readdirSync(join(ROOT, 'src')).filter((n) => n.endsWith('.css'));
+    for (const c of css) expect(/\.dyn\b/.test(read(`src/${c}`)), c).toBe(false);
+    const html = renderToStaticMarkup(h(TierStage, { tier: 'mp', lang: 'en', word: true }));
+    expect(html).toContain('data-stage="3"');
+    expect(html).toContain('Stage 3');
+    expect(renderToStaticMarkup(h(TierStage, { tier: 'ff', lang: 'he', word: true }))).toContain('שלב 6');
   });
 });

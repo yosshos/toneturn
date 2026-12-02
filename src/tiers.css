@@ -1,10 +1,7 @@
-/* Game level tiers (GAMES_TIERS_PLAN): the setup picker and the card badge. Dynamics letters are notation:
-   bold italic serif, as on a score. */
-.dyn {
-  font-family: 'Times New Roman', Georgia, serif;
-  font-style: italic;
+/* Game stages (GAMES_TIERS_PLAN; PM §8.9: Stages 1–6, never pp–ff on screen): the setup picker and the card badge. */
+.stage {
   font-weight: 700;
-  letter-spacing: 0.02em;
+  font-variant-numeric: tabular-nums;
 }
 .tier-field {
   border: 0;
@@ -86,7 +83,7 @@
   color: var(--ink-dim);
   white-space: nowrap;
 }
-.tier-badge > .dyn {
+.tier-badge > .stage {
   font-size: 1rem;
   color: var(--ink);
 }

@@ -4,7 +4,6 @@ import { useStudioFrame } from './GameCover';
 import { GameCeleArt } from './GameCele';
 import { IsoMix } from './Iso';
 import { LevelStatsLine } from './LevelStats';
-import { RatingBadge } from './Rating';
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { dailyBoardBand, submitDailyBand, type DailyBoard } from '../cloud/daily';
 import { BAND_NAMES, bandOfTier, bandsOpen, bandTiers, socialInfo, startTier, tierSeed, type DailyBand, type DynName, type TierInfo } from '../engine/gameTiers';
@@ -125,7 +124,7 @@ export function DailyScreen({
           {day}
         </p>
         {!done && (
-          <div className="seg" role="radiogroup" aria-label={settings.uiLang === 'he' ? 'עוצמה' : 'Band'} data-daily-bands="1">
+          <div className="seg" role="radiogroup" aria-label={settings.uiLang === 'he' ? 'שלבים' : 'Stages'} data-daily-bands="1">
             {open.map((b) => (
               <button key={b} type="button" role="radio" aria-checked={band === b} className={band === b ? 'on' : ''} onClick={() => setBand(b)} data-band={b}>
                 <IsoMix text={BAND_NAMES[b][settings.uiLang]} />
@@ -187,7 +186,7 @@ export function DailyBoardCard({ t, board, signedIn, error, lang }: { t: Strings
           <li key={i} className={f.me ? 'me' : ''}>
             <span className="rank">{i + 1}</span>
             <span className="pname">
-              {f.me ? t.you : f.name} <RatingBadge r={f.rating} provisional={!!f.rating_provisional} t={t} size="sm" />
+              {f.me ? t.you : f.name}
             </span>
             <span className="squares" dir="ltr">
               {f.squares}

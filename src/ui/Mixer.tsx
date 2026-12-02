@@ -10,7 +10,7 @@ import { piano } from './services';
 import { Icon } from './icons';
 
 const TX = {
-  en: { title: 'Mixer', hint: 'Each sound has its own channel: level, EQ and effects. Changes are heard at once.', test: 'Test the mix', stop: 'Stop', reset: 'Reset to default', mute: 'Mute', solo: 'Solo', vol: 'Level', pan: 'Pan', low: 'Low', mid: 'Mid', high: 'High', comp: 'Compressor', chorus: 'Chorus', reverb: 'Reverb', delay: 'Delay', room: 'Room', hall: 'Hall', eq: 'EQ', fx: 'Effects', delayTime: 'Delay time', feedback: 'Repeats', back: 'Back', more: 'EQ & effects' },
+  en: { title: 'Mixer', hint: 'Each sound has its own channel: volume, EQ and effects. Changes are heard at once.', test: 'Test the mix', stop: 'Stop', reset: 'Reset to default', mute: 'Mute', solo: 'Solo', vol: 'Volume', pan: 'Pan', low: 'Low', mid: 'Mid', high: 'High', comp: 'Compressor', chorus: 'Chorus', reverb: 'Reverb', delay: 'Delay', room: 'Room', hall: 'Hall', eq: 'EQ', fx: 'Effects', delayTime: 'Delay time', feedback: 'Repeats', back: 'Back', more: 'EQ & effects' },
   he: { title: 'מיקסר', hint: 'לכל צליל ערוץ משלו: עוצמה, אקולייזר ואפקטים. השינויים נשמעים מיד.', test: 'לשמוע את המיקס', stop: 'עצירה', reset: 'חזרה לברירת המחדל', mute: 'השתקה', solo: 'סולו', vol: 'עוצמה', pan: 'פאן', low: 'נמוכים', mid: 'אמצע', high: 'גבוהים', comp: 'קומפרסור', chorus: 'קורוס', reverb: 'ריוורב', delay: 'דיליי', room: 'חדר', hall: 'אולם', eq: 'אקולייזר', fx: 'אפקטים', delayTime: 'זמן דיליי', feedback: 'חזרות', back: 'חזרה', more: 'אקולייזר ואפקטים' },
 };
 

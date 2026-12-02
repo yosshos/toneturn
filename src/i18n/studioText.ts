@@ -39,7 +39,7 @@ const S = {
     dailyGoal: 'Daily goal',
     league: 'League',
     leagueJoin: 'Join',
-    place: 'Rank {n}',
+    place: 'Place {n}',
     streak: 'Streak',
     days: 'days',
     daysLeft: '{d} days left',

@@ -7,7 +7,7 @@ import type { Settings } from '../../storage/progress';
 import { setInstrumentCtx } from '../../engine/encore/placement';
 import { duePhrases } from '../../engine/encore/connect';
 import { phraseRank } from '../../engine/encore/phrase';
-import { Bi, Dyn, EncoreGlyph, KeyB, T, Tempo, type Lang } from './bits';
+import { Bi, StageMark, EncoreGlyph, KeyB, T, Tempo, type Lang } from './bits';
 
 /** The course's instrument for Encore (as LickTrainer's lickInstrumentOf: keys → piano; Jazz → the player's own). */
 export function encoreInstOf(s: Pick<Settings, 'activeCourse' | 'instrument'>): LickInstrument {
@@ -35,7 +35,7 @@ export function EncoreTodayCard({ lang, book, items, onOpen, inst = 'piano', ran
           <Tempo bpm={d.bpm} /> · <bdi dir="ltr">{d.minutes}</bdi> {he ? 'דק׳' : 'min'}
         </small>
       </span>
-      <Dyn rank={phraseRank(d.l, items, book, inst)} />
+      <StageMark rank={phraseRank(d.l, items, book, inst)} />
     </button>
   );
 }

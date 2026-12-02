@@ -54,7 +54,7 @@ export function ImprovLevelPage({ lang, level, best, wayIn = 'practice', why = n
         ladder={improvLadder(best)}
         kicker={
           <>
-            {he ? 'אלתור · שלב ' : 'Improvise · level '}
+            {he ? 'אלתור · שלב ' : 'Improvise · stage '}
             <bdi dir="ltr">{level.n}</bdi>
             {best !== undefined && (
               <>

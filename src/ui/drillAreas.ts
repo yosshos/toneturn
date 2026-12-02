@@ -6,6 +6,7 @@
 import type { CourseId } from '../engine/courses';
 import { COURSE_SECTIONS, sectionOfFamily } from '../engine/courseSections';
 import { homeAxisOf } from '../engine/daHome';
+import { sectionAxisName } from './labels';
 
 type L = { en: string; he: string };
 export type DrillInst = 'piano' | 'guitar' | 'bass' | 'drums';
@@ -46,5 +47,9 @@ export function drillAreaName(inst: DrillInst | undefined, area: string): L {
   const course = drillCourseOf(inst);
   if (area === 'repertoire') return { en: 'Repertoire', he: 'רפרטואר' };
   if (area === 'other') return { en: 'More', he: 'עוד' };
-  return COURSE_SECTIONS[course]?.find((s) => s.id === area)?.name ?? { en: area, he: area };
+  // PM §8.6 / G2-i: a section reads as its v7 area's English name in every locale (no Hebrew area names)
+  const ax = sectionAxisName(course, area);
+  if (ax) return { en: ax, he: ax };
+  const sec = COURSE_SECTIONS[course]?.find((s) => s.id === area)?.name.en ?? area;
+  return { en: sec, he: sec };
 }

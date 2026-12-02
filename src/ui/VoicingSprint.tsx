@@ -17,6 +17,7 @@ import { TierChips } from './TierChips';
 import { InputCheck } from './InputCheck';
 import { RushResultCard } from './GameResult';
 import { piano } from './services';
+import { TierStage } from './TierStage';
 
 type Lang = 'he' | 'en';
 type Input = 'midi' | 'touch';
@@ -28,7 +29,7 @@ const TX = {
   input: { en: 'Play on', he: 'לנגן על' },
   midiIn: { en: 'MIDI keyboard', he: 'מקלדת MIDI' },
   touch: { en: 'Screen (practice)', he: 'מסך (תרגול)' },
-  touchNote: { en: 'Screen keys are practice: they do not clear a level.', he: 'מקשי המסך הם תרגול: הם לא עוברים שלב.' },
+  touchNote: { en: 'Screen keys are practice: they do not clear a stage.', he: 'מקשי המסך הם תרגול: הם לא עוברים שלב.' },
   start: { en: 'Start', he: 'להתחיל' },
   cont: { en: 'Continue', he: 'להמשיך' },
   newRun: { en: 'New run', he: 'ריצה חדשה' },
@@ -42,7 +43,7 @@ const TX = {
   over: { en: 'Results', he: 'תוצאות' },
   playAgain: { en: 'Play again', he: 'לשחק שוב' },
   best: { en: 'Best', he: 'שיא' },
-  level: { en: 'Level', he: 'רמה' },
+  level: { en: 'Stage', he: 'שלב' },
   waiting: { en: 'Play the voicing', he: 'נגנו את הוויסינג' },
 };
 const tx = (b: Bi, l: Lang) => b[l];
@@ -273,7 +274,7 @@ export function VoicingSprint({ lang, settings, saved, onSave, onExit, onResult,
           newBest={final.score > 0 && final.score > (best ?? 0)}
           right={final.detail.right}
           wrong={final.detail.wrong}
-          stats={[{ label: tx(TX.level, lang), value: final.detail.tier ? <i className="dyn">{final.detail.tier}</i> : final.detail.level }]}
+          stats={[{ label: tx(TX.level, lang), value: final.detail.tier ? <TierStage tier={final.detail.tier} lang={lang} /> : final.detail.level }]}
           note={final.detail.input === 'touch' ? tx(TX.touchNote, lang) : undefined}
           onAgain={() => begin(false)}
           onBack={back}

@@ -19,7 +19,7 @@ const TX = {
   en: {
     title: 'Changes Crossword',
     back: 'Back',
-    blurb: 'Hear the bars, then fill each one: root, quality and, from mp, the bass. Check locks what is right; the rest gets one more try.',
+    blurb: 'Hear the bars, then fill each one: root, quality and, from Stage 3, the bass. Check locks what is right; the rest gets one more try.',
     start: 'Start',
     cont: (n: number) => `Continue · puzzle ${n}`,
     newRun: 'New run',
@@ -45,7 +45,7 @@ const TX = {
   he: {
     title: 'תשבץ המהלכים',
     back: 'חזרה',
-    blurb: 'שומעים את התיבות וממלאים כל אחת: שורש, סוג, ומ־mp גם הבס. "בדיקה" נועלת את מה שנכון; השאר מקבל עוד ניסיון.',
+    blurb: 'שומעים את התיבות וממלאים כל אחת: שורש, סוג, ומשלב 3 גם הבס. "בדיקה" נועלת את מה שנכון; השאר מקבל עוד ניסיון.',
     start: 'להתחיל',
     cont: (n: number) => `להמשיך · תשבץ ${n}`,
     newRun: 'ריצה חדשה',

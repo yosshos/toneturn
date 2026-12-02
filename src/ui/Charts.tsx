@@ -166,8 +166,8 @@ export function ChartsScreen({ settings, onChange, onBack, onImprov, onDrill, on
       </section>
       <LeadSheetImport lang={lang} onAdd={addSheets} />
       <section className="set-card" data-improv-levels="1">
-        <h2>{lang === 'he' ? 'אלתור — שלבים' : 'Improvise — levels'}</h2>
-        <p className="field-hint">{lang === 'he' ? 'מהלכים שהולכים ונהיים קשים: מאקורד אחד ועד תחליפי טריטון, אלטרד וקולטריין. לכל שלב כללים מומלצים.' : 'Progressions that get harder: from one chord to tritone subs, altered dominants and Coltrane changes. Each level suggests rules.'}</p>
+        <h2>{lang === 'he' ? 'אלתור — שלבים' : 'Improvise — stages'}</h2>
+        <p className="field-hint">{lang === 'he' ? 'מהלכים שהולכים ונהיים קשים: מאקורד אחד ועד תחליפי טריטון, אלטרד וקולטריין. לכל שלב כללים מומלצים.' : 'Progressions that get harder: from one chord to tritone subs, altered dominants and Coltrane changes. Each stage suggests rules.'}</p>
         <ol className="ch-list ch-levels">
           {IMPROV_LEVELS.map((l) => {
             const best = settings.improvBest?.[l.id];

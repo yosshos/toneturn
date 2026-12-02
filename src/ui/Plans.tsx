@@ -17,7 +17,7 @@ const PLAN_NAME: Record<PlanId, { en: string; he: string }> = {
   lifetime: { en: 'Lifetime', he: 'לכל החיים' },
 };
 const PLAN_WHAT: Record<'plus' | 'teacher', { en: string; he: string }> = {
-  plus: { en: 'Unlimited practice, every topic and level, pieces, charts and the studio.', he: 'אימון ללא הגבלה, כל הנושאים והרמות, יצירות, מהלכים והסטודיו.' },
+  plus: { en: 'Unlimited practice, every topic and stage, pieces, charts and the studio.', he: 'אימון ללא הגבלה, כל הנושאים והשלבים, יצירות, מהלכים והסטודיו.' },
   teacher: { en: 'Everything in Plus, plus classes, assignments, the grading inbox and parent reports.', he: 'כל מה שבפלוס, ועוד כיתות, משימות, תיבת בדיקה ודוחות להורים.' },
 };
 

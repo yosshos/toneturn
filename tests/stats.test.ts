@@ -210,11 +210,11 @@ describe('history, calendar, records, month in review', () => {
     expect(r.run!.n).toBe(14);
   });
   it('month in review needs ≥ 3 days and is offered once after the month end (S16)', () => {
-    const m = monthReview(days, { 'ten-lessons': { tier: 1, at: '2026-10-21T10:00:00Z' } }, '2026-10')!;
+    const m = monthReview(days, '2026-10')!;
     expect(m).toMatchObject({ days: 3, items: 52, xp: 60 });
-    expect(m.gains[0]).toMatchObject({ skill: 'intervals', from: 1000, to: 1120, d: 120 });
-    expect(m.awards).toEqual([{ id: 'ten-lessons', tier: 1 }]);
-    expect(monthReview(days, undefined, '2026-08')).toBeNull();
+    expect(m).not.toHaveProperty('gains');
+    expect(m).not.toHaveProperty('awards');
+    expect(monthReview(days, '2026-08')).toBeNull();
     expect(dueMonthReview(TODAY, null, days)).toBe('2026-10');
     expect(dueMonthReview(TODAY, '2026-10', days)).toBeNull();
   });

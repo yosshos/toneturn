@@ -16,6 +16,7 @@ import { TierChips } from './TierChips';
 import { InputCheck } from './InputCheck';
 import { RushResultCard } from './GameResult';
 import { piano } from './services';
+import { TierStage } from './TierStage';
 
 type Lang = 'he' | 'en';
 const TX = {
@@ -39,7 +40,7 @@ const TX = {
   over: { en: 'Results', he: 'תוצאות' },
   playAgain: { en: 'Play again', he: 'לשחק שוב' },
   best: { en: 'Best', he: 'שיא' },
-  level: { en: 'Level', he: 'רמה' },
+  level: { en: 'Stage', he: 'שלב' },
 };
 const tx = (b: { en: string; he: string }, l: Lang) => b[l];
 const paramsOf = (t: DynName) => {
@@ -297,7 +298,7 @@ export function SingInterval({ lang, settings, saved, onSave, onExit, onResult, 
           newBest={siResult(final).score > 0 && siResult(final).score > (best ?? 0)}
           right={final.right}
           wrong={final.wrong}
-          stats={[{ label: tx(TX.level, lang), value: final.tier ? <i className="dyn">{final.tier}</i> : final.level }]}
+          stats={[{ label: tx(TX.level, lang), value: final.tier ? <TierStage tier={final.tier} lang={lang} /> : final.level }]}
           onAgain={() => void begin(false)}
           onBack={() => (stop(), onExit())}
         />

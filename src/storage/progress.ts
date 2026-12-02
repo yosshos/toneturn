@@ -520,10 +520,7 @@ export interface Settings {
   // ---- stats (spec AG) ----
   /** Share my stats with friends (S9). */
   shareStats?: import('../engine/stats').ShareStats;
-  /** Trophy case: up to 3 pinned awards. */
-  trophies?: string[];
   monthReviewSeen?: string;
-  awardsInit?: boolean;
   // ---- today's workout (spec AH) ----
   /** Saved defaults: "all" days, or a weekday "0".."6" (W13). */
   workoutTemplates?: Record<string, import('../engine/workout2').Block[]>;

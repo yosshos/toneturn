@@ -25,7 +25,7 @@ const TX = {
     title: 'Steps for the ear', steps: ['Hear', 'Play back', 'Write', '12 keys'], play: 'Play', loop: 'Loop', stop: 'Stop', band: 'Band', speed: 'Speed',
     hearHow: 'Listen until you can sing it in your head. Slow it down if you need — the pitch stays.', backHow: 'Count-in, then play it back from memory.', backVoice: 'Count-in, then sing it back.',
     reveal: 'Show the notes', revealed: 'Shown — this phrase counts less.', write: 'Write it as degrees of the key, in order.', check: 'Check', undo: 'Undo', next: 'Next', newPhrase: 'New phrase',
-    keysHow: 'Now play it in every key — the drills measure each one.', keep: 'Keep it in my licks', kept: 'In my licks', level: 'Level', again: 'Again', key: 'Key',
+    keysHow: 'Now play it in every key — the drills measure each one.', keep: 'Keep it in my licks', kept: 'In my licks', level: 'Stage', again: 'Again', key: 'Key',
     pitch: 'Pitch', rhythm: 'Rhythm', octave: 'You played it an octave away — that is fine.', done: 'Phrase done', toWrite: 'Write it', to12: 'Play in 12 keys',
   },
   he: {

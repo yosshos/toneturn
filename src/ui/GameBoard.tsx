@@ -12,17 +12,18 @@ import type { Progress } from '../storage/progress';
 import { G2Head } from './Flight';
 import { Glyph } from './Glyph';
 import { BeatMyScoreButton } from './Community';
+import { TierStage } from './TierStage';
 
 type Lang = 'he' | 'en';
 const TX = {
   title: { en: 'Game board', he: 'לוח המשחקים' },
   back: { en: 'Back', he: 'חזרה' },
   game: { en: 'Game', he: 'משחק' },
-  level: { en: 'Level', he: 'רמה' },
+  level: { en: 'Stage', he: 'שלב' },
   week: { en: 'This week · you and your friends', he: 'השבוע · אתם והחברים' },
   local: { en: 'Sign in to see your friends. Your own bests on this device:', he: 'התחברו כדי לראות חברים. השיאים שלכם במכשיר הזה:' },
   offline: { en: 'The board is not available right now — your own best is shown.', he: 'הלוח לא זמין כרגע — מוצג השיא שלכם.' },
-  empty: { en: 'No score at this level yet. Play it to open the board.', he: 'עוד אין ניקוד ברמה הזאת. שחקו בה כדי לפתוח את הלוח.' },
+  empty: { en: 'No score at this stage yet. Play it to open the board.', he: 'עוד אין ניקוד בשלב הזה. שחקו בו כדי לפתוח את הלוח.' },
   you: { en: 'You', he: 'אתם' },
   loading: { en: 'Loading…', he: 'טוען…' },
 };
@@ -96,7 +97,7 @@ export function GameBoard({ lang, progress, games, titleOf, tierFor, signedIn, o
             const ok = tiers.includes(t);
             return (
               <button key={t} type="button" role="radio" aria-checked={tier === t} disabled={!ok} className={`tier-chip ${tier === t ? 'on' : ''} ${t === open ? 'open' : ''}`} onClick={() => ok && setTier(t)} data-tier={t}>
-                <i className="dyn">{t}</i>
+                <TierStage tier={t} lang={lang} />
                 {mine[t] ? <small className="gboard-dot" aria-hidden="true" /> : null}
               </button>
             );

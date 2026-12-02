@@ -15,6 +15,7 @@ import { TierChips } from './TierChips';
 import { InputCheck } from './InputCheck';
 import { RushResultCard } from './GameResult';
 import { SetupSheet } from './SetupSheet';
+import { TierStage } from './TierStage';
 
 type Lang = 'he' | 'en';
 type Bi = { en: string; he: string };
@@ -70,7 +71,7 @@ const TX = {
   touch: { en: 'Screen (practice)', he: 'מסך (תרגול)' },
   lives: { en: 'Lives', he: 'חיים' },
   score: { en: 'Score', he: 'ניקוד' },
-  level: { en: 'Level', he: 'רמה' },
+  level: { en: 'Stage', he: 'שלב' },
   caseN: { en: 'Case', he: 'מקרה' },
   right: { en: 'Right', he: 'נכון' },
   part: { en: 'Half right', he: 'חצי נכון' },
@@ -222,7 +223,7 @@ export function CaseShell<G extends string>({ cfg, lang, settings, saved, onSave
             </span>
             <span>
               <small>{tx(TX.level, lang)}</small>
-              <i className="dyn">{run.tier}</i>
+              <TierStage tier={run.tier} lang={lang} word />
             </span>
           </div>
           <div className="ng-board" key={idx}>
@@ -266,7 +267,7 @@ export function CaseShell<G extends string>({ cfg, lang, settings, saved, onSave
           wrong={run.wrong}
           stats={[
             { label: tx(TX.accuracy, lang), value: <span dir="ltr">{run.parts.total ? Math.round((100 * run.parts.right) / run.parts.total) : 0}%</span>, key: 'acc' },
-            { label: tx(TX.level, lang), value: <i className="dyn">{run.tier}</i>, key: 'lv' },
+            { label: tx(TX.level, lang), value: <TierStage tier={run.tier} lang={lang} />, key: 'lv' },
           ]}
           note={run.input === 'touch' && cfg.touchNote ? tx(cfg.touchNote, lang) : undefined}
           onAgain={() => begin(false)}

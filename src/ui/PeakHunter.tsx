@@ -58,7 +58,7 @@ const TEXT = {
   en: {
     title: 'Peak Hunter',
     blurb: 'A is the plain sound. B has one frequency band boosted — at the same loudness. Find the boost on the slider: the closer, the more points.',
-    level: 'Level',
+    level: 'Stage',
     levels: { 1: 'Octave bands', 2: 'Third-octave bands', 3: 'Free · subtle · music', 4: 'Third octaves · amount · full mix' } as Record<PeakLevel, string>,
     amount: 'How much?',
     amountWrong: (db: number) => `amount was +${db} dB`,
