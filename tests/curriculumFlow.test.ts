@@ -67,8 +67,8 @@ describe('first steps are finished on the path', () => {
     const k1 = stepCatalogue().find((s) => s.id === 'tech:k-first-5')!;
     const facts = { steps: { 'tech:k-first-1': { stars: 1, at: 'x' }, 'tech:fingers-3': { stars: 1, at: 'x' } }, units: [{ id: 'u3', n: 3, steps: ['tech:fingers-3'], checked: [], at: 'x' }] };
     expect(playsPastFirstSteps(k1, facts)).toBe(false);
-    // A level test does.
-    expect(playsPastFirstSteps(k1, { tests: { 'tech:fingers-3': 'x' } })).toBe(true);
+    // SPEC-LEVEL-TEST §6.2: a level test only places them (Placed, hollow); own takes are the evidence.
+    expect(playsPastFirstSteps(k1, { placedBy: { 'tech:fingers-3': true } })).toBe(false);
     // So does a level played in the Drills hub (never scheduled by the path) before any first step.
     expect(playsPastFirstSteps(k1, { steps: { 'tech:fingers-3': { stars: 1, at: 'x' } } })).toBe(true);
   });

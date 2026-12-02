@@ -78,7 +78,7 @@ export interface LessonResult {
   /** Question keys that were missed / revealed — feeds the review queue. */
   missed: { questionId: string; key: string; answer: Answer; given: Answer[] }[];
   /** First-attempt results per rated item (ratings + review clearing). Absent on old results. */
-  items?: { id: string; skill: RatingEvent['skill']; difficulty: number; correct: boolean; tag: string; score?: number; /** Spec AD: the skills this item trains, with weights. */ tags?: RatingEvent['tags']; timeMs?: number | null; /** Placement: the measured rating. */ set?: number; /** Placement 3.0: evidence the set counts as, and fast-converging answers after it. */ setN?: number; fast?: number; /** Vocal technique: the take's metric values (teacher view). */ m?: Partial<Record<MetricKey, number>> }[];
+  items?: { id: string; skill: RatingEvent['skill']; difficulty: number; correct: boolean; tag: string; score?: number; /** Spec AD: the skills this item trains, with weights. */ tags?: RatingEvent['tags']; timeMs?: number | null; /** Placement: the measured rating. */ set?: number; /** Placement 3.0: evidence the set counts as, and fast-converging answers after it. */ setN?: number; fast?: number; /** SPEC-PLACEMENT §9.5 (v3.4–3.6): the search's clamped `lo` rung rating and the items asked in the skill. */ low?: number; asked?: number; /** Vocal technique: the take's metric values (teacher view). */ m?: Partial<Record<MetricKey, number>> }[];
   /** 0.61: the XP was already added take by take on this device (a technique session); the result carries it for
    * the server (teacher, league), and a rebuild from the server counts it once. Never uploaded. */
   xpCounted?: boolean;
@@ -609,6 +609,12 @@ export function mergeCloudSettings(local: Settings, remote: Partial<Settings>, p
     if (local[k] === undefined) delete keep[k];
     else keep[k] = local[k];
   }
+  // SPEC-LEVEL-TEST §5.3: an answered re-test card keeps the later time per course (a stale push never brings it back)
+  for (const [c, cs] of Object.entries(local.courseStart ?? {})) {
+    const mine = cs?.retestOfferAt;
+    const theirs = next.courseStart?.[c as keyof NonNullable<Settings['courseStart']>]?.retestOfferAt;
+    if (mine && (!theirs || mine > theirs)) next.courseStart = { ...(next.courseStart ?? {}), [c]: { ...(next.courseStart?.[c as keyof NonNullable<Settings['courseStart']>] ?? {}), retestOfferAt: mine } };
+  }
   return next;
 }
 
@@ -907,7 +913,7 @@ export function resultFromSession(s: SessionState, sessionId: string, now: Date)
   };
   // Find my level: each skill's rating is SET from where the player failed (staircase to failure).
   if (s.lesson.id === 'placement' && s.lesson.version >= 3) {
-    const sets = placementResults(s).map((x) => ({ id: `${sessionId}:place:${x.skill}`, skill: x.skill, difficulty: x.rating, correct: x.passed > 0, tag: `place:${x.skill}`, set: x.rating, ...(x.n !== undefined ? { setN: x.n } : {}), ...(x.fast ? { fast: x.fast } : {}) }));
+    const sets = placementResults(s).map((x) => ({ id: `${sessionId}:place:${x.skill}`, skill: x.skill, difficulty: x.rating, correct: x.passed > 0, tag: `place:${x.skill}`, set: x.rating, ...(x.n !== undefined ? { setN: x.n } : {}), ...(x.fast ? { fast: x.fast } : {}), low: x.low, asked: x.asked }));
     result.items = [...(result.items ?? []), ...sets];
   }
   if (s.lesson.id === 'weekly-puzzle') {

@@ -9,7 +9,9 @@
 //   • `ax:ear:log:round:<area>` — promotion rounds (`mergeRounds`) and their compaction summaries (union by area|t);
 //   • `ax:<course>:store` — rankHW / shownHW (max per area), barHW (the higher bar), courseHW (`mergeCourseHW`), the
 //     sticky passes per area (`mergePassRecords`) and `placedTier` (LT's prior / measured rule, below);
-//   • `ax:<course>:log:level` — LevelUp records (`mergeLevelUps`; never trimmed).
+//   • `ax:<course>:log:level` — LevelUp records (`mergeLevelUps`; never trimmed);
+//   • `ax:<inst>:starts:4:<k>` — the level test's start outcomes per family (SPEC-LEVEL-TEST §5.2; testRows.ts);
+//   • `ax:all:ticked:8:<k>` / `ax:all:marks:8:<k>` — the durable ✓ and the Placed mark days (§6.1, §6.3; testRows.ts).
 // Sync: these rows travel in `toneturn_drill_items` (SM §4.8) once drillSync pushes / pulls `ax:` ids (SM phase 2b);
 // until then they are this device's, kept through `rebuildProgress` and `mergeSynced` like the drill items.
 
@@ -18,15 +20,11 @@ import { mergeCourseHW, mergeHW, mergeLevelUps, type CourseHW, type LevelUp } fr
 import { mergePassRecords, type AxisPass } from '../engine/axisRank';
 import type { CourseId } from '../engine/courses';
 import type { AxisStore, EarRoundStore, EarTrialStore, LevelUpLog } from '../engine/progressSources';
+import { mergePlaced, placedT, type PlacedRec } from '../engine/placedRec';
+import { mergeDaysRow, mergeStartsRow, type DaysRow, type StartsRow } from './testRows';
 
-/** A placed start record (LT `placedTier[area]`): measured (`test`, `n1l`) or a prior (`migrated`, `self`, `teacher`). */
-export interface PlacedRec {
-  t: number;
-  src: 'test' | 'n1l' | 'migrated' | 'self' | 'teacher';
-  /** ISO time. */
-  at: string;
-}
-export const isPrior = (r: Pick<PlacedRec, 'src'>): boolean => r.src === 'migrated' || r.src === 'self' || r.src === 'teacher';
+/** A placed start record (LT `placedTier[area]`, SPEC-LEVEL-TEST §4.5): engine/placedRec.ts. */
+export { isGone, isMeasured, isPrior, mergePlaced, placedT, type GoneRec, type LiveRec, type PlacedRec } from '../engine/placedRec';
 
 export interface AxisStoreRow {
   kind: 'store';
@@ -41,18 +39,12 @@ export type AxisRow =
   | { kind: 'trials'; trials: EarTrial[] }
   | { kind: 'rounds'; rounds: EarRound[]; summaries?: EarRoundSummary[] }
   | AxisStoreRow
-  | { kind: 'levels'; ups: LevelUp[] };
+  | { kind: 'levels'; ups: LevelUp[] }
+  | { kind: 'starts'; fams: StartsRow }
+  | { kind: 'days'; days: DaysRow };
 
 export const axisStoreRowId = (course: CourseId): string => `ax:${course}:store`;
 export const levelLogRowId = (course: CourseId): string => `ax:${course}:log:level`;
-
-/** LT `mergePlaced`: a measured record always beats a prior; among measured or among priors the latest `at` wins. */
-export function mergePlaced(a: PlacedRec | undefined, b: PlacedRec | undefined): PlacedRec | undefined {
-  if (!a) return b;
-  if (!b) return a;
-  if (isPrior(a) !== isPrior(b)) return isPrior(a) ? b : a;
-  return b.at > a.at || (b.at === a.at && JSON.stringify(b) > JSON.stringify(a)) ? b : a;
-}
 
 const maxMap = (a: Record<string, number> | undefined, b: Record<string, number> | undefined): Record<string, number> | undefined => {
   if (!a) return b;
@@ -104,6 +96,8 @@ export function mergeAxisRow(a: AxisRow | undefined, b: AxisRow | undefined): Ax
   }
   if (a.kind === 'levels' && b.kind === 'levels') return { kind: 'levels', ups: mergeLevelUps(a.ups, b.ups) };
   if (a.kind === 'store' && b.kind === 'store') return mergeStore(a, b);
+  if (a.kind === 'starts' && b.kind === 'starts') return { kind: 'starts', fams: mergeStartsRow(a.fams, b.fams) };
+  if (a.kind === 'days' && b.kind === 'days') return { kind: 'days', days: mergeDaysRow(a.days, b.days) };
   return a;
 }
 
@@ -174,7 +168,7 @@ export function axisReaders(rows: Record<string, AxisRow> | undefined): AxisRead
     shownHW: (c, a) => store(c)?.shownHW?.[a] ?? null,
     barHW: (c, a) => store(c)?.barHW?.[a] ?? null,
     courseHW: (c) => store(c)?.courseHW ?? null,
-    placedTier: (c, a) => store(c)?.placedTier?.[a]?.t ?? null,
+    placedTier: (c, a) => placedT(store(c)?.placedTier?.[a]),
     passes: (c, a) => store(c)?.passes?.[a] ?? [],
     levelUps: (c) => {
       const r = rows?.[levelLogRowId(c)];

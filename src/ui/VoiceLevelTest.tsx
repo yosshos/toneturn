@@ -10,6 +10,10 @@ import type { VoiceTestMode } from './VoiceTimed';
 import { SIMULATED } from './services';
 import { setRecScreenKind } from './recKeep';
 import { Icon } from './icons';
+import { LevelTestSummary } from './LevelTestSummary';
+import { placedRecsOf, testFacts, type LevelTestResult } from './levelTestWrite';
+import { lowerRows, measuredFamilies, strandStartStep, testPlacement, type KnownFacts, type Run } from '../engine/testPlacement';
+import type { Progress } from '../storage/progress';
 
 type Lang = 'he' | 'en';
 const TX = {
@@ -51,17 +55,30 @@ const TX = {
 
 /** Left half-way (Back, reload), the test continues at the same section and step (never lose progress). */
 const SAVE_KEY = 'toneturn.voiceTest.v1';
+/** SPEC-LEVEL-TEST §7: a save older than this, or made with another range, is dropped. */
+const SAVE_DAYS = 7;
 interface Saved {
   families: string[];
   si: number;
   st: StrandState;
   starts: Record<string, number>;
   take: number;
+  /** §7: every finished section's final state (placedTier is computed from all of them). */
+  runs?: { family: string; st: StrandState; skipped?: true }[];
+  takes?: number;
+  clean?: number;
+  /** The test reached its summary. */
+  summary?: Record<string, number>;
+  range?: VoiceRange;
+  savedAt?: number;
 }
-const loadSaved = (families: string[]): Saved | null => {
+const loadSaved = (families: string[], range: VoiceRange): Saved | null => {
   try {
     const v = JSON.parse(localStorage.getItem(SAVE_KEY) ?? 'null') as Saved | null;
-    return v && v.families.join() === families.join() && v.si < families.length ? v : null;
+    if (!v || v.families.join() !== families.join() || (v.si >= families.length && !v.summary)) return null;
+    if (v.savedAt !== undefined && Date.now() - v.savedAt > SAVE_DAYS * 86400000) return null;
+    if (v.range && JSON.stringify(v.range) !== JSON.stringify(range)) return null;
+    return v;
   } catch {
     return null;
   }
@@ -92,13 +109,20 @@ export function VoiceLevelTest({
   onDone,
   onBack,
   onTestActive,
+  progress,
+  legacyStarts,
+  report,
 }: {
   lang: Lang;
   range: VoiceRange;
+  /** SPEC-LEVEL-TEST §3.1: the facts read once at Start. */
+  progress?: Progress;
+  legacyStarts?: Record<string, number>;
+  report?: 'new' | 'bit' | 'well' | null;
   /** The exercise screen for one step (VocalSession or TimedSession in test mode). */
   renderTake: (rung: VoiceRung, test: VoiceTestMode, key: string) => ReactNode;
   /** TV §4.2 step 5 (A-LT-TV-1): `counts` = the test's takes and clean takes (the one `test` row needs ≥ 1 take). */
-  onDone: (starts: Record<string, number>, counts: { takes: number; clean: number }) => void;
+  onDone: (starts: Record<string, number>, counts: { takes: number; clean: number }, result: LevelTestResult) => void;
   onBack: () => void;
   /** Step 6: the test is open (the clock books its time under kind `test`). */
   onTestActive?: (on: boolean) => void;
@@ -106,11 +130,16 @@ export function VoiceLevelTest({
   const tx = TX[lang];
   const strands = useMemo(() => voiceStrands(range), [range]);
   const families = strands.map((x) => x.family);
-  const [saved, setSaved] = useState(() => loadSaved(families));
+  const [saved, setSaved] = useState(() => loadSaved(families, range));
+  const known = useRef<KnownFacts | null>(null);
+  const runs = useRef<{ family: string; st: StrandState; skipped?: true }[]>([]);
+  const [lowerAreas, setLowerAreas] = useState<Set<string>>(new Set());
+  const startOf = (k: number): number | undefined => (strands[k] ? strandStartStep('voice', strands[k], known.current) : undefined);
   const [started, setStarted] = useState(false);
   const [si, setSi] = useState(0);
   const [st, setSt] = useState<StrandState>(() => voiceStartState(strands[0]));
   const [take, setTake] = useState(0);
+  const [summary, setSummary] = useState<Record<string, number> | null>(null);
   const [note, setNote] = useState<'clean' | 'almost' | 'not' | null>(null);
   const starts = useRef<Record<string, number>>({});
   const counts = useRef({ takes: 0, clean: 0 });
@@ -128,38 +157,48 @@ export function VoiceLevelTest({
   useEffect(() => {
     if (!started) return;
     try {
-      localStorage.setItem(SAVE_KEY, JSON.stringify({ families, si, st, starts: starts.current, take } satisfies Saved));
+      localStorage.setItem(SAVE_KEY, JSON.stringify({ families, si, st, starts: starts.current, take, runs: runs.current, takes: counts.current.takes, clean: counts.current.clean, ...(summary ? { summary } : {}), range, savedAt: Date.now() } satisfies Saved));
     } catch {
       /* private mode */
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [started, si, st, take]);
+  }, [started, si, st, take, summary]);
   const begin = (from: Saved | null) => {
+    // §3.1: the facts are read once, at Start (a resumed test keeps the starts it already chose)
+    known.current = progress ? testFacts(progress, 'voice', legacyStarts, report) : null;
     if (from) {
       setSi(from.si);
       setSt(from.st);
       starts.current = { ...from.starts };
+      runs.current = [...(from.runs ?? [])];
+      counts.current = { takes: from.takes ?? 0, clean: from.clean ?? 0 };
       setTake(from.take + 1);
-    } else clearSaved();
+      if (from.summary) setSummary(from.summary);
+    } else {
+      clearSaved();
+      runs.current = [];
+      setSt(voiceStartState(strands[0], startOf(0)));
+    }
     setSaved(null);
     void warmMic().then(() => setStarted(true));
   };
-  const [summary, setSummary] = useState<Record<string, number> | null>(null);
   const strand = strands[si];
   const rung = strand && st.at >= 0 ? strand.rungs[st.at] : null;
 
-  const finishStrand = (s: StrandState) => {
+  const finishStrand = (s: StrandState, skipped = false) => {
     const start = voiceStrandStart(strand, s);
+    // §4.1: a skipped section keeps its measured takes as raising evidence only
     if (start) starts.current[strand.family] = start;
+    runs.current = [...runs.current, { family: strand.family, st: s, ...(skipped ? { skipped: true as const } : {}) }];
     const k = si + 1;
     if (k >= strands.length) {
-      clearSaved();
+      // §7: the save stays until Done (a resume at the summary shows it again)
       // The first steps are not a section: the passed steps of the others prove them (withFirstSteps); so are the
       // families a section's steps ask the same of (withRelatedStarts: harmony singing from the ear's harmony steps).
       return setSummary(withFirstSteps(withRelatedStarts({ ...starts.current })));
     }
     setSi(k);
-    setSt(voiceStartState(strands[k]));
+    setSt(voiceStartState(strands[k], startOf(k)));
     setTake((t) => t + 1);
   };
   const onTake = (score: number, pass: number) => {
@@ -209,28 +248,44 @@ export function VoiceLevelTest({
       </main>
     );
   if (summary) {
-    const rows = strands.filter((x) => summary[x.family]);
+    // §4.3–§4.6: the voice areas' placedTier (records after the write), confirm rows for lowered measured families
+    const saved = Object.fromEntries(Object.entries(summary).map(([f, n]) => [f, savedVoiceStart(f, n)]));
+    const setup = { byMic: true };
+    const testRuns: Run[] = runs.current.flatMap((r) => {
+      const x = strands.find((y) => y.family === r.family);
+      return x ? [{ kind: 'section' as const, x, s: r.st, ...(r.skipped ? { skipped: true as const } : {}) }] : [];
+    });
+    const prev = progress ? placedRecsOf(progress.axisRows, 'voice') : {};
+    const preview = testPlacement('voice', testRuns, setup, prev, new Date().toISOString());
+    const cur = known.current?.drillStart ?? legacyStarts ?? {};
+    const confirm = lowerRows('voice', cur, saved, measuredFamilies('voice', testRuns, setup));
+    const fams = strands.filter((x) => summary[x.family]).map((x) => ({ id: x.family, title: x.title[lang], stage: summary[x.family] }));
     return (
-      <main className="panel-screen vocal vtimed" data-level-test-done="1">
+      <main className="panel-screen vocal vtimed">
         <header className="screen-head">
           <h1>{tx.title}</h1>
         </header>
-        <p className="vocal-instr">{rows.length ? tx.done : tx.none}</p>
-        <ul className="vt-phrases">
-          {rows.map((x) => (
-            <li key={x.family} className="good">
-              <span>{x.title[lang]}</span>
-              <b>{tx.level.replace('{n}', String(summary[x.family]))}</b>
-            </li>
-          ))}
-        </ul>
-        <button
-          className="btn mega"
-          data-test-finish="1"
-          onClick={() => onDone(Object.fromEntries(Object.entries(summary).map(([f, n]) => [f, savedVoiceStart(f, n)])), { ...counts.current })}
-        >
-          {tx.save}
-        </button>
+        <LevelTestSummary
+          lang={lang}
+          course="voice"
+          lines={preview.lines}
+          confirm={confirm}
+          families={fams}
+          lowerAreas={lowerAreas}
+          onLower={(a, on) =>
+            setLowerAreas((c) => {
+              const n = new Set(c);
+              if (on) n.add(a);
+              else n.delete(a);
+              return n;
+            })
+          }
+          doneLabel={tx.save}
+          onDone={() => {
+            clearSaved();
+            onDone(saved, { ...counts.current }, { course: 'voice', starts: saved, runs: testRuns, setup, lowerAreas: [...lowerAreas], ...counts.current });
+          }}
+        />
       </main>
     );
   }
@@ -246,7 +301,7 @@ export function VoiceLevelTest({
         {tx.section} {si + 1}/{strands.length} · <b>{strand.title[lang]}</b>
       </p>
       {note && <p className={`lt-verdict v-${note}`}>{tx[note]}</p>}
-      <button className="link vlt-skip" onClick={() => (setNote(null), finishStrand(st))}>
+      <button className="link vlt-skip" onClick={() => (setNote(null), finishStrand(st, true))}>
         {tx.skipSection}
       </button>
     </div>

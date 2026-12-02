@@ -413,8 +413,6 @@ export function searchRange(skill: SkillId, s: Pick<SearchState, 'lo' | 'hi' | '
  *  2026-11-19: the test inferred chords and cadences from degrees and intervals, so it never asked about harmony. */
 type SearchArea = DomainId | 'harmony';
 const HARMONY_SKILLS: SkillId[] = ['chords', 'cadences', 'modes'];
-/** Re-calibration offers area tests by the map's domains. */
-const domainAreaOf = (k: SkillId): DomainId => (k === 'rhythm-reading' ? 'time' : domainOf(k));
 const areaOf = (k: SkillId): SearchArea => (k === 'rhythm-reading' ? 'time' : HARMONY_SKILLS.includes(k) ? 'harmony' : domainOf(k));
 const mean = (xs: number[]) => xs.reduce((a, x) => a + x, 0) / xs.length;
 
@@ -646,9 +644,7 @@ export const RECAL = {
   /** … fall short by this much, with ≤ `demoteRight` right → "this seems hard — easier steps?" */
   demoteGap: -0.2,
   demoteRight: 4,
-  /** An area whose placement is older than this, or with ≥ 2 skills drifted ≥ `retestDrift`, is offered its area test. */
-  retestDays: 30,
-  retestDrift: 150,
+  // SPEC-PLACEMENT §9.4: the old area re-test (retestDays / retestDrift) is gone; re-tests follow SPEC-LEVEL-TEST §5.3.
   /** A prompt declined is not shown again for this skill for this many days. */
   snoozeDays: 7,
 } as const;
@@ -703,8 +699,6 @@ export interface Recalibration {
   promote: SkillId[];
   /** "This seems hard — easier steps?" (rebuild the current unit's unplayed steps from the new frontier). */
   demote: SkillId[];
-  /** Areas to offer a short re-test (the 8-item area placement). */
-  retest: DomainId[];
 }
 
 /** What to re-plan after a session (§6.2). Pure; `now` for the age of placements; `snoozed` = skills declined recently. */
@@ -712,21 +706,14 @@ export function recalibration(events: RatingEvent[], ratings: Ratings, now: Date
   const drifted: Recalibration['drifted'] = [];
   const promote: SkillId[] = [];
   const demote: SkillId[] = [];
-  const old = new Map<DomainId, number>();
-  const moved = new Map<DomainId, number>();
   for (const k of skills) {
     const f = skillForm(events, k);
     const r = ratings[k]?.r;
     if (f.placed !== null && r !== undefined && f.since >= RECAL.minAnswers && Math.abs(r - f.placed) >= RECAL.placementDrift) drifted.push({ skill: k, placed: f.placed, now: r, drift: r - f.placed });
-    if (f.placed !== null && r !== undefined && Math.abs(r - f.placed) >= RECAL.retestDrift) moved.set(domainAreaOf(k), (moved.get(domainAreaOf(k)) ?? 0) + 1);
-    if (f.placedAt) {
-      const days = (now.getTime() - new Date(f.placedAt).getTime()) / 864e5;
-      old.set(domainAreaOf(k), Math.max(old.get(domainAreaOf(k)) ?? 0, days));
-    }
     if (snoozed.includes(k) || f.n < RECAL.window) continue;
     if (f.gap >= RECAL.promoteGap && f.right >= RECAL.promoteRight) promote.push(k);
     else if (f.gap <= RECAL.demoteGap && f.right <= RECAL.demoteRight) demote.push(k);
   }
-  const retest = DOMAINS.map((d) => d.id).filter((d) => (moved.get(d) ?? 0) >= 2 || (old.has(d) && old.get(d)! >= RECAL.retestDays && [...drifted, ...promote.map((skill) => ({ skill }))].some((x) => domainAreaOf(x.skill) === d)));
-  return { drifted, redrawProjected: drifted.length > 0, promote, demote, retest };
+  void now;
+  return { drifted, redrawProjected: drifted.length > 0, promote, demote };
 }

@@ -10,7 +10,7 @@ import type { FamilyId } from '../src/engine/drills/types';
 
 const AT = '2026-11-16T10:00:00.000Z';
 const testedBy = (start: Partial<Record<FamilyId, number>>, families: string[]) =>
-  withLadderFacts({} as PathFacts, { families, items: {}, order: 'fifths-up', start, vocalPassed: [], at: AT }).tests ?? {};
+  withLadderFacts({} as PathFacts, { families, items: {}, order: 'fifths-up', start, vocalPassed: [], at: AT }).placedBy ?? {};
 const fam = (id: string) => [...catalog(), ...guitarCatalog()].find((f) => f.id === id)!;
 
 describe('testedLevelIds (pure)', () => {
@@ -46,26 +46,26 @@ describe('the path marks the levels put in front', () => {
   it('b-walk 19–21 (placed early) are ✓ once a harder walking rung is passed', () => {
     expect(techDifficulty('b-walk-19')!).toBeLessThan(techDifficulty('b-walk-11')!);
     const t = testedBy({ 'b-walk': 12 }, ['b-walk']);
-    for (const n of [1, 11, 19, 21]) expect(t[`tech:b-walk-${n}`], `b-walk-${n}`).toBe(AT);
+    for (const n of [1, 11, 19, 21]) expect(t[`tech:b-walk-${n}`], `b-walk-${n}`).toBe(true);
     expect(t['tech:b-walk-12']).toBeUndefined();
     expect(t['tech:b-walk-20']).toBeUndefined(); // ~1480: above b-walk 11
-    expect(testedBy({ 'b-walk': 15 }, ['b-walk'])['tech:b-walk-20']).toBe(AT);
+    expect(testedBy({ 'b-walk': 15 }, ['b-walk'])['tech:b-walk-20']).toBe(true);
     // b-walk 21 (the first blues line, ~985) after the 5th rung; 19 (~1350) not yet.
     const lo = testedBy({ 'b-walk': 6 }, ['b-walk']);
-    expect(lo['tech:b-walk-21']).toBe(AT);
+    expect(lo['tech:b-walk-21']).toBe(true);
     expect(lo['tech:b-walk-19']).toBeUndefined();
   });
   it('g-scales 13–15 (grades 5–7) are ✓ by the grade-7 picking rung; only 13 by the grade-5 scale rung', () => {
     const hi = testedBy({ 'g-scales': 8 }, ['g-scales']);
-    for (const n of [13, 14, 15]) expect(hi[`tech:g-scales-${n}`], `g-scales-${n}`).toBe(AT);
+    for (const n of [13, 14, 15]) expect(hi[`tech:g-scales-${n}`], `g-scales-${n}`).toBe(true);
     const lo = testedBy({ 'g-scales': 6 }, ['g-scales']);
-    expect(lo['tech:g-scales-13']).toBe(AT);
+    expect(lo['tech:g-scales-13']).toBe(true);
     expect(lo['tech:g-scales-14']).toBeUndefined();
     expect(lo['tech:g-scales-15']).toBeUndefined();
   });
   it('the old number rule still holds (levels below the start)', () => {
     const t = testedBy({ scales: 8 }, ['scales']);
-    for (let n = 1; n < 8; n++) expect(t[`tech:scales-${n}`], `scales-${n}`).toBe(AT);
+    for (let n = 1; n < 8; n++) expect(t[`tech:scales-${n}`], `scales-${n}`).toBe(true);
   });
 });
 

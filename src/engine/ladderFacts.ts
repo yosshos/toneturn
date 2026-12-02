@@ -153,18 +153,19 @@ export function withLadderFacts(
   if (!opts.families.length) return f;
   const steps = { ...(f.steps ?? {}) };
   const tests = { ...(f.tests ?? {}) };
+  const placedBy: Record<string, true> = {};
   const set = (id: string, stars: number) => {
     if (stars > (steps[id]?.stars ?? 0)) steps[id] = { stars, at: steps[id]?.at ?? opts.at, times: Math.max(1, steps[id]?.times ?? 0), firstAt: steps[id]?.firstAt ?? opts.at };
   };
   for (const fam of [...catalog(), ...guitarCatalog()]) {
     if (!opts.families.includes(fam.id)) continue;
     const start = opts.start[fam.id as FamilyId] ?? 1;
-    // Levels the playing test proved are ✓ by test (they stay open to practice): below the start by number, and by
-    // difficulty every level at or below the hardest of them (levels put in front later count too).
+    // SPEC-LEVEL-TEST §6.1: levels the playing test proved are Placed (hollow; practice confirms them): below the start
+    // by number, and by difficulty every level at or below the hardest of them (levels put in front later count too).
     const tested = testedLevelIds(fam.levels, start, techDifficulty);
     for (const lv of fam.levels) {
       const id = `tech:${lv.id}`;
-      if (tested.has(lv.id) && !tests[id]) tests[id] = opts.at;
+      if (tested.has(lv.id)) placedBy[id] = true;
       // SPEC-PATH-ROLE: a step is opened at 1 star (three keys clean at the base tempo). Facts only rise, so a ✓ given
       // under the old rule (three keys at the target tempo) is never taken away.
       // SPEC-PATH-TODAY-PRACTICE §4.4: a step that requires a channel opens only on clean takes in that channel
@@ -180,11 +181,11 @@ export function withLadderFacts(
     // P3: levels put in front of a family since the start was saved count too (voiceStartNow).
     const start = voiceStartNow(pr.id, (opts.start as Record<string, number | undefined>)[pr.id]);
     pr.refs.forEach((n, i) => {
-      if (i + 1 < start && !tests[`vocal:${n}`]) tests[`vocal:${n}`] = opts.at;
+      if (i + 1 < start) placedBy[`vocal:${n}`] = true;
       if (opts.vocalPassed.includes(n)) set(`vocal:${n}`, 3);
     });
   }
-  return { ...f, steps, tests };
+  return { ...f, steps, tests, ...(Object.keys(placedBy).length ? { placedBy } : {}) };
 }
 
 /**
