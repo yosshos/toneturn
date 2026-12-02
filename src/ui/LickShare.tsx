@@ -50,7 +50,7 @@ export function lickShareCard(i: LickShareInfo, lang: Lang): string {
       kind: i.what === 'exercise' ? (he ? 'תרגיל בטמפו היעד' : 'Exercise at target tempo') : he ? 'ליק בטמפו' : 'Lick at tempo',
       who: he ? `${by} ניגן/ה נקי` : `${by} played it clean`,
       tempo: `${i.key} · ♩${i.bpm}`,
-      foot: i.level ? (he ? `רמה ${i.level}` : `Level ${i.level}`) : '',
+      foot: i.level ? (he ? `שלב ${i.level}` : `Stage ${i.level}`) : '',
       cta: he ? 'לנסות גם' : 'Try it too',
     },
   });

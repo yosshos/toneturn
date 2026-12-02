@@ -17,6 +17,7 @@ import { courseSetKinds, type ResultLike } from '../engine/courseSocial';
 import { DuelLinkButton, PlayerSafety, QuickMessages } from './Community';
 import { effectivePrivacy } from '../engine/privacy';
 import { intlTag } from '../i18n/translate';
+import { TierStage } from './TierStage';
 
 const fill = (s: string, v: Record<string, string | number>) => Object.entries(v).reduce((a, [k, x]) => a.replaceAll(`{${k}}`, String(x)), s);
 
@@ -163,7 +164,7 @@ export function DuelsSection({ t, settings, friends, onPlaying, tier = 'pp' }: {
           {rows.map((d) => (
             <li key={d.id}>
               <span>
-                {d.iChallenged ? '→' : '←'} {d.other} · {names[d.kind]} · <i className="dyn">{seedTier(d.seed)}</i>
+                {d.iChallenged ? '→' : '←'} {d.other} · {names[d.kind]} · <TierStage tier={seedTier(d.seed)} lang={settings.uiLang} word />
               </span>
               {d.otherId && (
                 <button type="button" className="icon-btn cm-more" aria-expanded={openRow === d.id} aria-label={settings.uiLang === 'he' ? 'הודעות' : 'Messages'} onClick={() => setOpenRow(openRow === d.id ? null : d.id)} data-duel-more={d.id}>

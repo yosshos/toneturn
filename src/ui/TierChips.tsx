@@ -1,4 +1,4 @@
-// The level tier picker on every game setup screen (GAMES_TIERS_PLAN §2.2): six small buttons pp … ff, the open
+// The stage picker on every game setup screen (GAMES_TIERS_PLAN §2.2; PM §6.17): six small buttons, Stages 1–6, the open
 // tier preselected, lower tiers free (warm-up), one tier above open ("try" — rated), the rest locked with a one-line
 // reason. One line under the row says what the picked tier holds. Fits a phone row at 320 px.
 import '../tiers.css';
@@ -8,13 +8,14 @@ import { Icon } from './icons';
 import { GAMES_TX } from '../i18n/gamesText';
 import { IsoMix } from './Iso';
 import { lockReason, tierAllowed, tierDef, tierIndex, TIERS, type DynName, type TierInfo } from '../engine/gameTiers';
+import { TierStage, tierStageText } from './TierStage';
 
 type Lang = 'he' | 'en';
 const TX = {
-  level: { en: 'Level', he: 'רמה' },
-  yours: { en: 'your level', he: 'הרמה שלכם' },
-  next: { en: 'next', he: 'הבאה' },
-  tryUp: { en: 'one level up — rated', he: 'רמה אחת מעל — נמדד' },
+  level: { en: 'Stage', he: 'שלב' },
+  yours: { en: 'your stage', he: 'השלב שלכם' },
+  next: { en: 'next', he: 'הבא' },
+  tryUp: { en: 'one stage up — measured', he: 'שלב אחד מעל — נמדד' },
   warm: { en: 'warm-up', he: 'חימום' },
   cleared: { en: 'cleared', he: 'עברתם' },
 };
@@ -22,7 +23,7 @@ const TX = {
 type TierProps = { lang: Lang; info: TierInfo; value: DynName; onChange: (t: DynName) => void; game?: string };
 
 /**
- * The level is ONE compact row — "Level mp · what it holds ›" — that opens the pp … ff chooser in a sheet (redesign
+ * The stage is ONE compact row — "Stage 3 · what it holds ›" — that opens the Stage 1–6 chooser in a sheet (redesign
  * 2026-11-17).
  */
 export function TierChips(p: TierProps) {
@@ -40,7 +41,7 @@ export function TierChips(p: TierProps) {
       <button type="button" className="gs-row gs-tier-row" data-tiers={info.game} data-tier-row={value} aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(true)}>
         <span className="gs-row-k">{GAMES_TX.level[lang]}</span>
         <span className="gs-row-v">
-          <i className="dyn">{value}</i>
+          <TierStage tier={value} lang={lang} />
           {def ? <small>{lang === 'he' ? <IsoMix text={def.label.he} /> : def.label.en}</small> : null}
         </span>
         <span className="gs-chev" aria-hidden="true">
@@ -80,11 +81,11 @@ function TierField({ lang, info, value, onChange, game }: TierProps) {
       <legend>
         {TX.level[lang]}
         <small>
-          {TX.yours[lang]} <i className="dyn">{info.open}</i>
+          {TX.yours[lang]} <TierStage tier={info.open} lang={lang} word />
           {next ? (
             <>
               {' · '}
-              {TX.next[lang]} <i className="dyn">{next}</i>
+              {TX.next[lang]} <TierStage tier={next} lang={lang} word />
             </>
           ) : null}
         </small>
@@ -107,7 +108,7 @@ function TierField({ lang, info, value, onChange, game }: TierProps) {
               onClick={() => ok && onChange(t)}
               data-tier={t}
             >
-              <i className="dyn">{t}</i>
+              <TierStage tier={t} lang={lang} />
             </button>
           );
         })}
@@ -120,11 +121,11 @@ function TierField({ lang, info, value, onChange, game }: TierProps) {
   );
 }
 
-/** The "your level · next" chip of a game card. */
+/** The "your stage · next" chip of a game card. */
 export function TierBadge({ lang, tier, next, into, isNew }: { lang: Lang; tier: DynName; next: DynName | null; into: number; isNew: boolean }) {
   return (
-    <span className="tier-badge" data-tier-badge={tier} aria-label={`${TX.yours[lang]} ${tier}${next ? ` · ${TX.next[lang]} ${next}` : ''}`}>
-      <i className="dyn">{tier}</i>
+    <span className="tier-badge" data-tier-badge={tier} aria-label={`${TX.yours[lang]} ${tierStageText(tier, lang)}${next ? ` · ${TX.next[lang]} ${tierStageText(next, lang)}` : ''}`}>
+      <TierStage tier={tier} lang={lang} word />
       {next && (
         <>
           <span className="tier-bar" aria-hidden="true">
@@ -132,7 +133,7 @@ export function TierBadge({ lang, tier, next, into, isNew }: { lang: Lang; tier:
           </span>
           <small>
             {isNew ? (lang === 'he' ? 'חדש' : 'new') : `${TX.next[lang]} `}
-            {!isNew && <i className="dyn">{next}</i>}
+            {!isNew && <TierStage tier={next} lang={lang} word />}
           </small>
         </>
       )}

@@ -8,7 +8,6 @@ export const EL: Record<string, L> = {
   time: { he: 'זמן תשובה', en: 'Answer time' },
   weakest: { he: 'לחזור עליו', en: 'Go back to' },
   next: { he: 'הצעד הבא', en: 'Next step' },
-  toMaster: { he: 'הדרך למאסטר', en: 'The way to Master' },
   newBest: { he: 'שיא טמפו חדש', en: 'New best tempo' },
   prevBest: { he: 'השיא הקודם', en: 'Previous best' },
   share: { he: 'לשתף', en: 'Share' },

@@ -43,24 +43,24 @@ const TX = {
   en: {
     phrase: 'Phrase (play it)', phraseOpen: 'Play and assign a phrase', auto: 'Graded automatically', autoHint: 'Each key a student passes is graded by the strictness; tap a mark to override.', override: 'Override',
     dKey: 'Key', anyKey: 'Any key', dMin: 'Session, min (optional)',
-    kind: 'What', lesson: 'Path lesson', topic: 'Topic level', drill: 'Drill level', chart: 'Chord chart', piece: 'Piece',
-    level: 'Level', strict: 'Strictness', lenient: 'Lenient', moderate: 'Moderate', strictS: 'Strict', bpm: 'Target ♩', note: 'Note to the class',
+    kind: 'What', lesson: 'Path lesson', topic: 'Topic stage', drill: 'Drill stage', chart: 'Chord chart', piece: 'Piece',
+    level: 'Stage', strict: 'Strictness', lenient: 'Lenient', moderate: 'Moderate', strictS: 'Strict', bpm: 'Target ♩', note: 'Note to the class',
     due: 'Due', assign: 'Assign', voicing: 'Voicing', rhythm: 'Rhythm', mode: 'Mode', comp: 'Comp', improv: 'Improvise', rules: 'Improvise under rules', challenge: 'Challenge', over: 'Over', pieceText: 'What to practice (piece, bars, tempo…)',
     inbox: 'To grade', inboxEmpty: 'Nothing new to grade.', score: 'score', min: 'min', commentPh: 'A short comment…', great: 'Great', good: 'Good', again: 'Again', send: 'Send',
     heat: 'Class map', heatHint: 'First-try accuracy per skill, 30 days · practice minutes this week', behind: 'behind', minutes: 'min 7d',
     mine: 'Your assignments', progressOf: 'Items closed', open: 'Open', teacherSays: 'Teacher', sent: 'Sent', pass: 'passed', try: 'not yet',
-    parent: 'Parent link', parentHint: 'A page for your parent showing how you are doing: this week’s practice, your streak, what you have mastered and your teacher’s comments. No account needed. You can turn the link off at any time.', make: 'Make a link for a parent', copy: 'Copy', revoke: 'Turn off', copied: 'Copied',
+    parent: 'Parent link', parentHint: 'A page for your parent showing how you are doing: this week’s practice, your streak, what you have closed and your teacher’s comments. No account needed. You can turn the link off at any time.', make: 'Make a link for a parent', copy: 'Copy', revoke: 'Turn off', copied: 'Copied',
   },
   he: {
     phrase: 'משפט (לנגן)', phraseOpen: 'לנגן ולהטיל משפט', auto: 'נבדק אוטומטית', autoHint: 'כל סולם שתלמיד עובר נבדק לפי הקפדנות; נגיעה בסימן משנה את הציון.', override: 'לשנות',
     dKey: 'סולם', anyKey: 'כל סולם', dMin: 'סשן, דקות (לא חובה)',
-    kind: 'מה', lesson: 'שיעור במסלול', topic: 'רמה בנושא', drill: 'רמה בתרגילים', chart: 'מהלך אקורדים', piece: 'יצירה',
-    level: 'רמה', strict: 'קפדנות', lenient: 'מקלה', moderate: 'בינונית', strictS: 'קפדנית', bpm: 'טמפו יעד ♩', note: 'הערה לכיתה',
+    kind: 'מה', lesson: 'שיעור במסלול', topic: 'שלב בנושא', drill: 'שלב בתרגילים', chart: 'מהלך אקורדים', piece: 'יצירה',
+    level: 'שלב', strict: 'קפדנות', lenient: 'מקלה', moderate: 'בינונית', strictS: 'קפדנית', bpm: 'טמפו יעד ♩', note: 'הערה לכיתה',
     due: 'עד', assign: 'להטיל', voicing: 'קולות', rhythm: 'קצב', mode: 'מצב', comp: 'ליווי', improv: 'אלתור', rules: 'אלתור עם כללים', challenge: 'אתגר', over: 'על', pieceText: 'מה לתרגל (יצירה, תיבות, טמפו…)',
     inbox: 'לבדיקה', inboxEmpty: 'אין הגשות חדשות.', score: 'ציון', min: 'דק׳', commentPh: 'הערה קצרה…', great: 'מצוין', good: 'טוב', again: 'שוב', send: 'לשלוח',
     heat: 'מפת הכיתה', heatHint: 'דיוק בניסיון ראשון לכל מיומנות, 30 יום · דקות אימון השבוע', behind: 'מאחר בקצב', minutes: 'דק׳ 7 ימים',
     mine: 'המשימות שלך', progressOf: 'פריטים שנסגרו', open: 'לפתוח', teacherSays: 'המורה', sent: 'הוגש', pass: 'עבר', try: 'עוד לא',
-    parent: 'קישור להורים', parentHint: 'דף להורה שמראה איך הולך לכם: האימון השבוע, הרצף, מה כבר שולט, והערות המורה. ההורה לא צריך חשבון. אפשר לכבות את הקישור בכל רגע.', make: 'ליצור קישור להורה', copy: 'להעתיק', revoke: 'לכבות', copied: 'הועתק',
+    parent: 'קישור להורים', parentHint: 'דף להורה שמראה איך הולך לכם: האימון השבוע, הרצף, מה כבר נסגר, והערות המורה. ההורה לא צריך חשבון. אפשר לכבות את הקישור בכל רגע.', make: 'ליצור קישור להורה', copy: 'להעתיק', revoke: 'לכבות', copied: 'הועתק',
   },
 };
 
@@ -707,7 +707,7 @@ export function DigestScreen({ token, lang, t, onHome }: { token: string; lang: 
           <DigestOverTime token={token} lang={lang} />
           {d.mastered.length > 0 && (
             <section className="set-card">
-              <h3>{he ? 'נשלט החודש' : 'Mastered this month'}</h3>
+              <h3>{he ? 'נסגר החודש' : 'Closed this month'}</h3>
               <p>{d.mastered.map((k) => t.skillNames[k as keyof Strings['skillNames']] ?? k).join(' · ')}</p>
             </section>
           )}

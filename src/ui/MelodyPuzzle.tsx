@@ -58,7 +58,7 @@ export function isPuzzleSaved(x: unknown): x is PuzzleSaved {
 const T = {
   title: { en: 'Melody Puzzle', he: 'פאזל מנגינה' },
   back: { en: 'Back', he: 'חזרה' },
-  level: { en: 'Start level', he: 'רמת פתיחה' },
+  level: { en: 'Start stage', he: 'שלב פתיחה' },
   labels: { en: 'Tiles show', he: 'על האריחים' },
   degrees: { en: 'Degrees', he: 'דרגות' },
   names: { en: 'Note names', he: 'שמות תווים' },
@@ -88,7 +88,7 @@ const T = {
   empty: { en: 'empty', he: 'ריקה' },
   tray: { en: 'Tiles', he: 'אריחים' },
   over: { en: 'Puzzles done', he: 'הפאזלים הושלמו' },
-  reached: { en: 'Level reached', he: 'רמה שהושגה' },
+  reached: { en: 'Stage reached', he: 'השלב שהגעתם אליו' },
   playAgain: { en: 'Play again', he: 'שוב' },
   exit: { en: 'Exit', he: 'יציאה' },
   points: { en: 'points', he: 'נקודות' },

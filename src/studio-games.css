@@ -297,7 +297,7 @@
   gap: 8px;
   color: var(--ink-dim);
 }
-:root:root .gs-row-v .dyn {
+:root:root .gs-row-v .stage {
   flex: none;
   white-space: nowrap;
   font-size: 1.2rem;
@@ -470,7 +470,7 @@
   letter-spacing: 0;
   color: var(--ink-dim);
 }
-:root:root main[data-gframe] :is(.adv-hud, .g2-hud) :is(b, .dyn) {
+:root:root main[data-gframe] :is(.adv-hud, .g2-hud) :is(b, .stage) {
   font-size: 1rem;
   font-weight: 700;
   font-variant-numeric: tabular-nums;

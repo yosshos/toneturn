@@ -5,53 +5,37 @@
 
 import { useCourse } from './courseContext';
 import type { CourseId } from '../engine/courses';
-import { ladderFamiliesFor, TECH_DONE_STARS, techStars } from '../engine/ladderFacts';
-import { familyById } from '../engine/drills/plan';
-import { DEFAULT_DRILL_SETTINGS, type FamilyId } from '../engine/drills/types';
-import { COURSE_SECTIONS, sectionAxes } from '../engine/courseSections';
-import { VOCAL_PROGRAMS } from '../engine/path';
+import { COURSE_SECTIONS } from '../engine/courseSections';
+import { axesOf, axisName } from '../engine/axes';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { readLog } from '../engine/badgeEngine';
 import { badgeName } from '../engine/badgeText';
 import { shelfEntries } from './BadgeShelf';
-import type { SkillId } from '../engine/lesson';
-import { band, DOMAINS, domainValue, overallRating, skillsValue, SKILLS, type DomainId } from '../engine/rating';
 import {
   activityCalendar,
-  bestSessions,
-  compareBuckets,
+  DAY_PARTS,
+  dayPartOf,
   dueMonthReview,
-  foldFromMemo,
   frameRange,
-  frameSeries,
   frameTotals,
   historyRows,
-  INPUT_KINDS,
-  longSeries,
   monthReview,
-  nokBuckets,
-  percentile,
-  seriesFrom,
-  strongWeak,
-  timeOfDayBuckets,
   trickyPairs,
-  weekdayBuckets,
-  type Bucket,
   type DayPart,
   type FrameTotals,
-  type InputKind,
   type MonthReview,
   type SessionKind,
   type StatsDays,
 } from '../engine/stats';
 import type { Strings } from '../i18n/strings';
 import { localDay, practiceDays, type LessonResult, type Progress } from '../storage/progress';
-import { fmtDay, FrameChips, FrameDelta, Spark, TrendDetail, useStatsFrame } from './Trends';
+import { fmtDay, FrameChips, useStatsFrame } from './Trends';
 import { useLedger } from './useLedger';
 import { msByDay, withLedgerMs } from '../engine/practiceTime';
 import { Icon } from './icons';
 import { ProgressOverTime } from './ProgressOverTime';
 import { EAR_AREAS } from '../engine/snapshot';
+import { kindLabel } from './labels';
 import { intlTag } from '../i18n/translate';
 import { AreaProgressCard, CourseLevelCard, useWeekMinutes } from './AreaProgress';
 import { progressStores, useCourseView } from './courseProgress';
@@ -84,8 +68,6 @@ function usePracticeDays(days: StatsDays | undefined): StatsDays | undefined {
 type L = { en: string; he: string };
 type Lang = 'he' | 'en';
 const fill = (s: string, v: Record<string, string | number>) => Object.entries(v).reduce((a, [k, x]) => a.replaceAll(`{${k}}`, String(x)), s);
-const pct = (x: number | null) => (x === null ? '—' : `${Math.round(100 * x)}%`);
-const secs = (ms: number | null) => (ms === null ? '—' : `${(ms / 1000).toFixed(1)} s`);
 export function fmtDuration(ms: number, lang: Lang) {
   if (ms < 60000) return lang === 'he' ? `${Math.round(ms / 1000)} שנ׳` : `${Math.round(ms / 1000)} s`;
   const m = Math.round(ms / 60000);
@@ -108,71 +90,42 @@ export const SX = {
   tabs: { overview: { en: 'Overview', he: 'סקירה' }, time: { en: 'Over time', he: 'לאורך זמן' }, skills: { en: 'Skills', he: 'מיומנויות' }, activity: { en: 'Activity', he: 'פעילות' }, badges: { en: 'Badges', he: 'תגים' } } as Record<ProgressTab, L>,
   progress: { en: 'Progress', he: 'התקדמות' },
   historyTitle: { en: 'Session history', he: 'היסטוריית אימונים' },
-  highlights: { en: 'Highlights', he: 'נקודות בולטות' },
-  whenBest: { en: 'When you practice best', he: 'מתי אתם מתרגלים הכי טוב' },
-  earnedTitle: { en: 'Earned', he: 'הושגו' },
-  overall: { en: 'Overall level', he: 'רמה כללית' },
-  bestEver: { en: 'best ever {r} ({d})', he: 'השיא {r} ({d})' },
-  better: { en: 'Higher than {p}% of {g}', he: 'גבוה מ־{p}% מ{g}' },
-  league: { en: 'your league group', he: 'קבוצת הליגה שלך' },
-  friends: { en: 'your friends', he: 'החברים שלך' },
+  whenBest: { en: 'When you practice', he: 'מתי אתם מתרגלים' },
   items: { en: 'Answers', he: 'תשובות' },
-  accuracy: { en: 'Accuracy', he: 'דיוק' },
-  speed: { en: 'Median speed', he: 'מהירות חציונית' },
   time: { en: 'Practice time', he: 'זמן תרגול' },
   xp: { en: 'XP', he: 'XP' },
   days: { en: 'Days', he: 'ימים' },
-  areas: { en: 'Areas', he: 'תחומים' },
-  skills: { en: 'Skills', he: 'מיומנויות' },
   unmeasured: { en: 'not measured yet', he: 'עוד לא נמדד' },
-  inFrame: { en: '{n} answers · {a} right', he: '{n} תשובות · {a} נכונות' },
   noData: { en: 'Not enough data yet.', he: 'עדיין אין מספיק נתונים.' },
-  noDataHint: { en: 'Insights need at least 30 answers in each group and a clear difference.', he: 'תובנות צריכות לפחות 30 תשובות בכל קבוצה והבדל ברור.' },
   calendar: { en: 'Activity', he: 'פעילות' },
   calSummary: { en: '{n} practice days in the last year', he: '{n} ימי תרגול בשנה האחרונה' },
   less: { en: 'less', he: 'פחות' },
   more: { en: 'more', he: 'יותר' },
-  records: { en: 'Personal records', he: 'שיאים אישיים' },
-  fastPerfect: { en: 'Fastest perfect lesson', he: 'השיעור המושלם המהיר ביותר' },
-  run: { en: 'Longest run of right answers', he: 'רצף התשובות הנכונות הארוך ביותר' },
-  bestDay: { en: 'Best accuracy day', he: 'היום המדויק ביותר' },
-  longestStreak: { en: 'Longest streak', he: 'הרצף הארוך ביותר' },
   daysN: { en: '{n} days', he: '{n} ימים' },
-  inARow: { en: '{n} in a row', he: '{n} ברצף' },
-  // insights
-  byArea: { en: 'By area', he: 'לפי תחום' },
+  // when you practise (PM §6.19: minutes only)
   byTime: { en: 'By time of day', he: 'לפי שעה ביום' },
   byWeekday: { en: 'By day of the week', he: 'לפי יום בשבוע' },
-  byInput: { en: 'By input', he: 'לפי דרך תשובה' },
-  strongWeak: { en: 'Strongest and weakest', he: 'החזק והחלש ביותר' },
+  mostOn: { en: 'You practice most {d}.', he: 'אתם מתרגלים הכי הרבה {d}.' },
+  minUnit: { en: 'minutes', he: 'דקות' },
   tricky: { en: 'Tricky pairs', he: 'זוגות מבלבלים' },
-  bestSessions: { en: 'Sessions that went best', he: 'האימונים הטובים ביותר' },
-  moreAcc: { en: "You're {d} points more accurate {a} than {b}.", he: 'אתם מדויקים ב־{d} נקודות יותר {a} מאשר {b}.' },
-  strongest: { en: 'Strongest: {s} ({a}). Most room to grow: {w} ({b}).', he: 'הכי חזק: {s} ({a}). הכי הרבה מקום לצמוח: {w} ({b}).' },
   trickyLine: { en: '{a} heard as {g} — {n}×', he: '{a} נשמע כמו {g} — {n}×' },
-  allTime: { en: 'All time (time-of-day data is not split by frame).', he: 'כל הזמן (נתוני השעות לא מחולקים לפי טווח).' },
   dayParts: { morning: { en: 'in the morning', he: 'בבוקר' }, afternoon: { en: 'in the afternoon', he: 'אחר הצהריים' }, evening: { en: 'in the evening', he: 'בערב' }, night: { en: 'at night', he: 'בלילה' } } as Record<DayPart, L>,
   dayPartsShort: { morning: { en: 'Morning', he: 'בוקר' }, afternoon: { en: 'Afternoon', he: 'צהריים' }, evening: { en: 'Evening', he: 'ערב' }, night: { en: 'Night', he: 'לילה' } } as Record<DayPart, L>,
   onDay: { en: 'on {d}', he: 'ביום {d}' },
-  inputs: { voice: { en: 'Voice', he: 'קול' }, buttons: { en: 'Buttons', he: 'כפתורים' }, sing: { en: 'Singing', he: 'שירה' }, play: { en: 'Playing', he: 'נגינה' }, tap: { en: 'Tapping', he: 'הקשה' } } as Record<InputKind, L>,
-  withInput: { en: 'with {x}', he: 'ב{x}' },
   // history
-  allAreas: { en: 'All areas', he: 'כל התחומים' },
   allKinds: { en: 'All kinds', he: 'כל הסוגים' },
   kinds: { lesson: { en: 'Lessons', he: 'שיעורים' }, placement: { en: 'Find my level', he: 'מציאת רמה' }, puzzle: { en: 'Weekly puzzle', he: 'חידה שבועית' }, game: { en: 'Games', he: 'משחקים' }, vocal: { en: 'Vocal', he: 'קול' } } as Record<SessionKind, L>,
-  dayRow: { en: '{s} sessions · {n} answers · {a}', he: '{s} אימונים · {n} תשובות · {a}' },
+  dayRow: { en: '{s} sessions · {n} answers', he: '{s} אימונים · {n} תשובות' },
+  daySessions: { en: '{s} sessions', he: '{s} אימונים' },
   empty: { en: 'Nothing in this time frame.', he: 'אין כלום בטווח הזה.' },
-  area: { en: 'Area', he: 'תחום' },
   kind: { en: 'Kind', he: 'סוג' },
   // month
   month: { en: 'Month in review', he: 'סיכום החודש' },
   monthOpen: { en: 'Your month in review is ready', he: 'סיכום החודש שלכם מוכן' },
-  topArea: { en: 'Most practiced', he: 'הכי הרבה תרגול' },
   mMinutes: { en: 'Minutes', he: 'דקות' },
   mAvg: { en: 'Average session', he: 'אימון ממוצע' },
   mLongest: { en: 'Longest session', he: 'האימון הארוך' },
   mVsLast: { en: 'vs last month', he: 'לעומת החודש שעבר' },
-  gains: { en: 'Best gains', he: 'השיפורים הגדולים' },
   newAwards: { en: 'Badges this month', he: 'תגים החודש' },
   close: { en: 'Close', he: 'סגירה' },
   share: { en: 'Share', he: 'שיתוף' },
@@ -186,10 +139,6 @@ function weekdayName(w: number, lang: Lang) {
   // 2026-11-01 is a Sunday.
   return new Date(2026, 10, 1 + w).toLocaleDateString(intlTag(lang), { weekday: 'long' });
 }
-const areaLevel = (r: ReturnType<typeof foldFromMemo>, d: DomainId) => {
-  const v = domainValue(r, d);
-  return v ? Math.round(600 + v.v * 1000) : null;
-};
 
 // ======================================================================= ProgressTabs
 
@@ -225,15 +174,20 @@ export interface ProgressTabsProps {
   matrix?: () => import('./ProgressOverTime').ProjectionInput | null;
 }
 
-/** The over-time charts' names: a course section ("keys:technique"), the lick book, or a kind of practice (minutes). */
-const KIND_NAME: Record<string, L> = { technique: { en: 'Drills', he: 'תרגילים' }, improv: { en: 'Improvisation', he: 'אלתור' }, repertoire: { en: 'Repertoire', he: 'רפרטואר' }, ear: { en: 'Ear and theory', he: 'שמיעה ותיאוריה' }, games: { en: 'Games', he: 'משחקים' }, other: { en: 'Other', he: 'אחר' }, lick: { en: 'Licks', he: 'ליקים' } };
+/** The over-time charts' names (PM §8.6, G2-i): a course section or an Ear area reads as its v7 area's English name
+ *  (the same in every locale; no Hebrew area names), a kind of practice (minutes) through `kindLabel`. */
+const KIND_NAME: Record<string, L> = { technique: { en: 'Drills', he: 'תרגילים' }, improv: { en: 'Improvising', he: 'אלתורים' }, repertoire: { en: 'Pieces and tunes', he: 'יצירות ושירים' }, ear: { en: 'Ear and theory', he: 'שמיעה ותיאוריה' }, games: { en: 'Games', he: 'משחקים' }, other: { en: 'Other', he: 'אחר' }, lick: { en: 'Licks', he: 'ליקים' } };
+/** A snapshot section id → its v7 axis, where the ids differ (labels only; the snapshot keeps its ids). */
+const SECTION_AXIS: Record<string, string> = { 'keys:tone': 'touch', 'guitar:rhythm': 'comping', 'bass:groove': 'time', 'drums:groove': 'grooves', 'drums:styles': 'grooves', 'ear:pitch': 'melody', 'ear:memory': 'melody', 'ear:expression': 'melody' };
 export function areaLabel(area: string, lang: Lang): string {
-  if (KIND_NAME[area]) return KIND_NAME[area][lang];
-  const ear = EAR_AREAS.find((x) => x.id === area);
-  if (ear) return ear.name[lang];
+  if (KIND_NAME[area]) return kindLabel(KIND_NAME[area].en, KIND_NAME[area].he, lang);
   const [course, id] = area.split(':');
+  const ax = SECTION_AXIS[area] ?? id;
+  if (course && axesOf(course as CourseId).some((x) => x.id === ax)) return axisName(course as CourseId, ax);
+  const ear = EAR_AREAS.find((x) => x.id === area);
+  if (ear) return ear.name.en;
   const sec = (COURSE_SECTIONS as Record<string, { id: string; name: L }[] | undefined>)[course]?.find((x) => x.id === id);
-  return sec ? sec.name[lang] : area;
+  return sec ? sec.name.en : area;
 }
 
 export function ProgressTabs(props: ProgressTabsProps) {
@@ -356,71 +310,6 @@ function OverviewV2({ lang, progress }: { lang: 'he' | 'en'; progress: Progress 
 }
 const dayOfIso = (iso: string) => localDay(new Date(iso));
 
-/** The radar of a course (0.64): ear & theory → its areas (with the jazz pack open, improvising too — the old Jazz
- *  course's axis, SPEC-JAZZ-FOLD); an instrument → its technique families (share of levels passed); voice → its vocal
- *  programs. Values 0..1, null = not started. */
-/** A course's radar axes — the voice and ear courses' Skill Map radar draws these (SkillMap.EarSkillMap; AUDIT-SKILL-MAP:
- *  it drew all seven domains); Overview no longer draws a radar (owner 2026-11-21). `skills`: the ratings an Ear axis
- *  groups (a tap on it opens one of them). */
-export function courseAxes(course: CourseId, ratings: Parameters<typeof domainValue>[0], progress: Progress, lang: 'he' | 'en', jazz = false): { id?: string; label: string; v: number | null; skills?: SkillId[] }[] {
-  const skill = (k: SkillId, he: string, en: string) => ({ id: k as string, label: lang === 'he' ? he : en, v: ratings[k]?.n ? Math.max(0, Math.min(1, (ratings[k]!.r - 600) / 1000)) : null, skills: [k] });
-  // Owner 2026-11-19: the ear radar showed Voice (not this course's) and called improvising "Harmony" — now the axes
-  // are what the course teaches and its level test measures (courses.ts COURSE_PLACEMENT_SKILLS).
-  if (course === 'ear') {
-    const grp = (ks: SkillId[], he: string, en: string) => ({ id: en.toLowerCase(), label: lang === 'he' ? he : en, v: skillsValue(ratings, ks)?.v ?? null, skills: ks });
-    return [
-      grp(['degrees', 'intervals', 'pitch'], 'שמיעה', 'Ear'),
-      grp(['chords', 'cadences', 'modes'], 'הרמוניה', 'Harmony'),
-      grp(['rhythm-dictation', 'rhythm-reading', 'timing', 'tempo', 'meter'], 'קצב', 'Rhythm'),
-      grp(['sequences', 'rhythm', 'form'], 'זיכרון', 'Memory'),
-      grp(['notes', 'theory', 'sight', 'dictation'], 'קריאה', 'Reading'),
-      grp(['transpose', 'expression'], 'ביטוי', 'Expression'),
-      ...(jazz ? [skill('improv', 'אלתור', 'Improv')] : []),
-    ];
-  }
-  if (course === 'voice') {
-    const passed = progress.vocal?.passed ?? [];
-    // VOICE_CURRICULUM: the 16 families on six axes (the five meters of every take, plus jazz).
-    const AXES: [string[], string, string][] = [
-      [['v-pitch', 'v-ear', 'v-harmony'], 'גובה', 'Pitch'],
-      [['v-time', 'v-agility'], 'זמן', 'Time'],
-      [['v-breath', 'v-range'], 'נשימה', 'Breath'],
-      [['v-dyn', 'v-vib', 'v-inflect'], 'צבע', 'Shape'],
-      [['v-songs', 'v-sight', 'v-scale'], 'שירים', 'Songs'],
-      [['v-standards', 'v-scat', 'v-barry'], 'ג׳אז', 'Jazz'],
-    ];
-    return AXES.map(([ids, he, en]) => {
-      const refs = VOCAL_PROGRAMS.filter((pr) => ids.includes(pr.id)).flatMap((pr) => pr.refs);
-      const n = refs.filter((r) => passed.includes(r)).length;
-      return { id: en.toLowerCase(), label: lang === 'he' ? he : en, v: n ? n / Math.max(1, refs.length) : null };
-    });
-  }
-  // SPEC-COURSE-SECTIONS (owner 2026-11-21): an instrument course's axes are its sections — technique as one axis,
-  // time its own on piano — each the share of its families' levels passed (time also blends the timing of every take).
-  const secs = COURSE_SECTIONS[course];
-  if (secs) return sectionAxes(secs, progress.drillItems ?? {}, lang);
-  // Drums: the seven core families (reading too — it fell off at six, DRUMS_AUDIT I11); bass has its own six.
-  const own = RADAR_FAMILIES[course];
-  const fams = own ? own.map((x) => x[0]) : ladderFamiliesFor(course, DEFAULT_DRILL_SETTINGS).slice(0, course === 'drums' ? 7 : 6);
-  const items = progress.drillItems ?? {};
-  return fams.map((id, i) => {
-    const f = familyById(id as FamilyId);
-    const lv = f?.levels ?? [];
-    const done = lv.filter((l) => techStars(l, items, DEFAULT_DRILL_SETTINGS.keyOrder) >= TECH_DONE_STARS).length;
-    // A short name whole ("יד לוחצת", "Fretting hand"); a long one by its first word ("אקורדים והחלפות" → "אקורדים").
-    const name = f?.title[lang] ?? id;
-    const label = own ? own[i][lang === 'he' ? 1 : 2] : name.length <= 13 ? name : name.split(/[ ,(—]/)[0];
-    return { label, v: done ? done / Math.max(1, lv.length) : null };
-  });
-}
-/** A course's six radar axes with short labels (final bass check: "Plucking hand" and "Fretting hand" both cut to
- *  "יד" — two axes with one name). */
-const RADAR_FAMILIES: Partial<Record<CourseId, [family: string, he: string, en: string][]>> = {
-  bass: [['b-pluck', 'פריטה', 'Plucking'], ['b-fret', 'לחיצה', 'Fretting'], ['b-time', 'זמן', 'Time'], ['b-chord', 'הרמוניה', 'Harmony'], ['b-walk', 'בס מהלך', 'Walking'], ['b-read', 'קריאה', 'Reading']],
-  // PIANO_AUDIT I4: the first six catalogue families left the ear out and put "advanced" on the radar of a beginner.
-  keys: [['scales', 'סולמות', 'Scales'], ['arpeggios', 'ארפג׳יו', 'Arpeggios'], ['fingers', 'אצבעות', 'Fingers'], ['control', 'מגע', 'Touch'], ['cadences', 'הרמוניה', 'Harmony'], ['k-ear', 'שמיעה', 'Ear']],
-};
-
 export function OverviewView(props: ProgressTabsProps) {
   const { lang, progress } = props;
   // PM §6.1: the course level, the areas, effort. The Ear rating card and the personal-records card are gone (§6.1,
@@ -446,14 +335,13 @@ function Fold({ title, open, children }: { title: string; open?: boolean; childr
   );
 }
 
-/** Activity: how much and how well, over a chosen time frame — totals, the overall trend, the calendar, when you
- *  practice best, the highlights (best sessions + tricky answers), and the session history — each section folded. */
+/** Activity (PM §6.19): effort only, over a chosen time frame — totals (minutes, days, XP), the calendar, when you
+ *  practice (minutes), tricky answers, and the session history — each section folded. */
 export function ActivityView(props: ProgressTabsProps) {
-  const { t, lang, progress } = props;
+  const { lang, progress } = props;
   const ps = P(progress);
   const [frame] = useStatsFrame();
   const day = today();
-  const events = progress.ratingEvents ?? [];
   const timed = usePracticeDays(ps.statsDays);
   const tot = useMemo(() => frameTotals(timed, frame, day), [timed, frame, day]);
   return (
@@ -462,113 +350,11 @@ export function ActivityView(props: ProgressTabsProps) {
       <section className="set-card">
         <TotalsTiles tot={tot} lang={lang} />
       </section>
-      <TrendDetail t={t} events={events} skill="overall" lang={lang} base={ps.ratingBase} days={ps.statsDays} peaks={ps.peaks} chips={false} />
       <ActivityCalendar progress={progress} lang={lang} />
       <InsightsView {...props} folded />
       <Fold title={SX.historyTitle[lang]}>
         <HistoryView {...props} folded />
       </Fold>
-    </div>
-  );
-}
-
-export function StatsView({ t, lang, progress, leagueLevels, friendLevels }: ProgressTabsProps) {
-  const ps = P(progress);
-  const [frame] = useStatsFrame();
-  const day = today();
-  const events = progress.ratingEvents ?? [];
-  const ratings = foldFromMemo(ps.ratingBase, events);
-  const o = overallRating(ratings);
-  const timed = usePracticeDays(ps.statsDays);
-  const tot = useMemo(() => frameTotals(timed, frame, day), [timed, frame, day]);
-  const overallPts = useMemo(() => longSeries(ps.statsDays, seriesFrom(ps.ratingBase, events, 'overall'), 'overall'), [ps.statsDays, ps.ratingBase, events]);
-  const ofs = frameSeries(overallPts, frame, day);
-  const [sel, setSel] = useState<SkillId | 'overall'>('overall');
-  const skillRows = useMemo(
-    () =>
-      SKILLS.filter((k) => (ratings[k]?.n ?? 0) > 0).map((k) => {
-        const pts = longSeries(ps.statsDays, seriesFrom(ps.ratingBase, events, k), k);
-        return { k, r: ratings[k]!.r, fs: frameSeries(pts, frame, day) };
-      }),
-    [ratings, ps.statsDays, ps.ratingBase, events, frame, day],
-  );
-  const pl = o ? percentile(o.r, leagueLevels ?? []) : null;
-  const pf = o ? percentile(o.r, friendLevels ?? []) : null;
-  const peak = ps.peaks?.overall;
-  return (
-    <div className="ps-view">
-      <FrameChips lang={lang} />
-      <section className="set-card ps-overall">
-        <div className="ps-overall-head">
-          <div>
-            <small>{SX.overall[lang]}</small>
-            <div className="ps-big">
-              {o ? <N>{`${o.r}${o.provisional ? '?' : ''}`}</N> : <NotYet t={t} />} {o && <span className="ps-band">{t.bands[band(o.r)]}</span>}
-            </div>
-          </div>
-          <FrameDelta c={ofs.change} t={t} />
-        </div>
-        {peak && <p className="field-hint">{fill(SX.bestEver[lang], { r: peak.r, d: fmtDay(localDay(new Date(peak.at)), lang) })}</p>}
-        {pl !== null && <p className="ps-pct">{fill(SX.better[lang], { p: pl, g: SX.league[lang] })}</p>}
-        {pf !== null && <p className="ps-pct">{fill(SX.better[lang], { p: pf, g: SX.friends[lang] })}</p>}
-        <TotalsTiles tot={tot} lang={lang} />
-      </section>
-
-      <TrendDetail t={t} events={events} skill={sel} lang={lang} base={ps.ratingBase} days={ps.statsDays} peaks={ps.peaks} chips={false} />
-
-      <section className="set-card">
-        <h2>{SX.areas[lang]}</h2>
-        <ul className="ps-areas">
-          {DOMAINS.map((d) => {
-            const lv = areaLevel(ratings, d.id);
-            const a = tot.byArea[d.id];
-            return (
-              <li key={d.id} data-domain={d.id} className="ps-area">
-                <span className="ps-dot" aria-hidden="true" />
-                <b>{t.domainNames[d.id]}</b>
-                <span className="ps-area-lv">{lv === null ? <small className="field-hint">{SX.unmeasured[lang]}</small> : <N>{lv}</N>}</span>
-                <small className="field-hint">{a ? fill(SX.inFrame[lang], { n: a[0], a: pct(a[1] / a[0]) }) : '—'}</small>
-              </li>
-            );
-          })}
-        </ul>
-      </section>
-
-      <section className="set-card">
-        <h2>{SX.skills[lang]}</h2>
-        <ul className="ps-skills">
-          <li>
-            <button className={`ps-skill ${sel === 'overall' ? 'on' : ''}`} aria-pressed={sel === 'overall'} onClick={() => setSel('overall')}>
-              <span className="ps-skill-name">{SX.overall[lang]}</span>
-              <span className="ps-skill-now">
-                {o ? <N>{o.r}</N> : <NotYet t={t} />} <FrameDelta c={ofs.change} t={t} />
-              </span>
-              <Spark pts={ofs.pts} />
-            </button>
-          </li>
-          {skillRows.map(({ k, r, fs }) => {
-            const a = tot.bySkill[k];
-            const pk = ps.peaks?.[k];
-            return (
-              <li key={k}>
-                <button className={`ps-skill ${sel === k ? 'on' : ''}`} aria-pressed={sel === k} onClick={() => setSel(k)}>
-                  <span className="ps-skill-name">{t.skillNames[k]}</span>
-                  <span className="ps-skill-now">
-                    <N>{r}</N> <FrameDelta c={fs.change} t={t} />
-                  </span>
-                  <small className="ps-skill-facts">
-                    {pk && pk.r > r ? <>{fill(SX.bestEver[lang], { r: pk.r, d: fmtDay(localDay(new Date(pk.at)), lang) })} · </> : null}
-                    {a ? fill(SX.inFrame[lang], { n: a[0], a: pct(a[1] / a[0]) }) : '—'}
-                  </small>
-                  <Spark pts={fs.pts} />
-                </button>
-              </li>
-            );
-          })}
-        </ul>
-      </section>
-
-      <ActivityCalendar progress={progress} lang={lang} />
     </div>
   );
 }
@@ -638,61 +424,55 @@ export function ActivityCalendar({ progress, lang }: { progress: Progress; lang:
   );
 }
 
-// ======================================================================= Insights (S8, S15)
+// ======================================================================= When you practice (PM §6.19: minutes only)
 
-function BarRows<K extends string>({ buckets, label, lang }: { buckets: Bucket<K>[]; label: (k: K) => string; lang: Lang }) {
-  const shown = buckets.filter((b) => b.n > 0);
+type MinBucket<K extends string> = { key: K; min: number };
+function MinRows<K extends string>({ buckets, label, lang }: { buckets: MinBucket<K>[]; label: (k: K) => string; lang: Lang }) {
+  const shown = buckets.filter((b) => b.min >= 1);
   if (!shown.length) return <p className="field-hint">{SX.noData[lang]}</p>;
+  const max = Math.max(...shown.map((b) => b.min));
   return (
     <ul className="ps-bars">
-      {shown.map((b) => {
-        const a = b.ok / b.n;
-        return (
-          <li key={b.key}>
-            <span className="ps-bar-label">{label(b.key)}</span>
-            <span className="ps-bar" aria-hidden="true">
-              <span style={{ width: `${Math.round(100 * a)}%` }} />
-            </span>
-            <span className="ps-bar-v">
-              <N>{pct(a)}</N> <small className="field-hint">({<N>{b.n}</N>})</small>
-            </span>
-          </li>
-        );
-      })}
+      {shown.map((b) => (
+        <li key={b.key}>
+          <span className="ps-bar-label">{label(b.key)}</span>
+          <span className="ps-bar" aria-hidden="true">
+            <span style={{ width: `${Math.round((100 * b.min) / max)}%` }} />
+          </span>
+          <span className="ps-bar-v">
+            <N>{Math.round(b.min)}</N> <small className="field-hint">{SX.minUnit[lang]}</small>
+          </span>
+        </li>
+      ))}
     </ul>
   );
 }
-function Reading({ text, lang }: { text: string | null; lang: Lang }) {
-  return <p className="ps-reading">{text ?? SX.noData[lang]}</p>;
-}
+const topOf = <K extends string>(bs: MinBucket<K>[]): K | null => {
+  const ok = bs.filter((b) => b.min >= 1);
+  return ok.length >= 2 ? ok.reduce((a, b) => (b.min > a.min ? b : a)).key : null;
+};
 
-export function InsightsView({ t, lang, progress, folded }: ProgressTabsProps & { folded?: boolean }) {
-  const ps = P(progress);
+export function InsightsView({ lang, progress, folded }: ProgressTabsProps & { folded?: boolean }) {
   const [frame] = useStatsFrame();
   const day = today();
-  const timed = usePracticeDays(ps.statsDays);
-  const tot = useMemo(() => frameTotals(timed, frame, day), [timed, frame, day]);
-  const areaB = nokBuckets(tot.byArea);
-  const areaC = compareBuckets(areaB);
-  const tod = timeOfDayBuckets(ps.statsHours);
-  const todC = compareBuckets(tod);
-  const wd = weekdayBuckets(ps.statsHours);
-  const wdC = compareBuckets(wd);
-  const inB = INPUT_KINDS.map((k) => ({ key: k, n: tot.byInput[k]?.[0] ?? 0, ok: tot.byInput[k]?.[1] ?? 0 }));
-  const inC = compareBuckets(inB);
-  const sw = strongWeak(tot.bySkill);
+  const ledger = useLedger();
   const r = frameRange(frame, day);
+  const inRange = (d: string) => (r.start === null || d >= r.start) && d <= r.end;
   // Appendix A: XP-only rows (bonuses) are never a session here.
-  const kept = progress.history.filter((h) => {
-    if (isXpOnly(h.lessonId)) return false;
-    const d = localDay(new Date(h.completedAt));
-    return (r.start === null || d >= r.start) && d <= r.end;
-  });
-  const best = bestSessions(kept);
+  const kept = progress.history.filter((h) => !isXpOnly(h.lessonId) && inRange(localDay(new Date(h.completedAt))));
+  // minutes by weekday from the practice clock (every kind of practice), by time of day from the timed sessions
+  const wd: MinBucket<string>[] = Array.from({ length: 7 }, (_, w) => ({ key: String(w), min: 0 }));
+  for (const [d, ms] of Object.entries(msByDay(ledger))) if (inRange(d)) wd[new Date(`${d}T12:00:00`).getDay()].min += ms / 60000;
+  const tod: MinBucket<DayPart>[] = DAY_PARTS.map((key) => ({ key, min: 0 }));
+  for (const h of kept) {
+    const ms = (h as LessonResult & { durationMs?: number }).durationMs ?? 0;
+    if (ms > 0) tod[DAY_PARTS.indexOf(dayPartOf(new Date(h.completedAt).getHours()))].min += ms / 60000;
+  }
+  const wdTop = topOf(wd);
+  const todTop = topOf(tod);
+  const when = [wdTop !== null ? fill(SX.onDay[lang], { d: weekdayName(+wdTop, lang) }) : '', todTop ? SX.dayParts[todTop][lang] : ''].filter(Boolean).join(' ');
+  const most = when ? fill(SX.mostOn[lang], { d: when }) : null;
   const pairs = trickyPairs(kept);
-  const more = (c: { diff: number }, a: string, b: string) => fill(SX.moreAcc[lang], { d: c.diff, a, b });
-  // Each block folds on Activity (owner: no long scroll); the highlights — strongest / weakest, best sessions and
-  // tricky answers — are ONE section now (they were spread over two tabs).
   const Box = ({ title, open, children }: { title: string; open?: boolean; children: ReactNode }) =>
     folded ? (
       <Fold title={title} open={open}>
@@ -706,77 +486,41 @@ export function InsightsView({ t, lang, progress, folded }: ProgressTabsProps & 
     );
   return (
     <>
-      <Box title={SX.highlights[lang]} open>
-        <Reading lang={lang} text={sw && fill(SX.strongest[lang], { s: t.skillNames[sw.strong.key], a: pct(sw.strong.ok / sw.strong.n), w: t.skillNames[sw.weak.key], b: pct(sw.weak.ok / sw.weak.n) })} />
-        {best.length > 0 && (
-          <>
-            <h3 className="ps-sub-h">{SX.bestSessions[lang]}</h3>
-            <ul className="ps-list">
-              {best.map((x, i) => (
-                <li key={`${x.s.sessionId ?? ""}-${i}`}>
-                  <b>{fmtDay(localDay(new Date(x.s.completedAt)), lang)}</b> · <N>{pct(x.acc)}</N> · <N>{secs(x.medianMs)}</N>
-                </li>
-              ))}
-            </ul>
-          </>
-        )}
-        {pairs.length > 0 && (
-          <>
-            <h3 className="ps-sub-h">{SX.tricky[lang]}</h3>
-            <ul className="ps-list">
-              {pairs.map((x, i) => (
-                <li key={`${x.answer}|${x.given}|${i}`}>{fill(SX.trickyLine[lang], { a: x.answer, g: x.given, n: x.count })}</li>
-              ))}
-            </ul>
-          </>
-        )}
-      </Box>
-      <Box title={SX.whenBest[lang]}>
-        <h3 className="ps-sub-h">{SX.byTime[lang]}</h3>
-        <Reading lang={lang} text={todC && more(todC, SX.dayParts[todC.best.key][lang], SX.dayParts[todC.worst.key][lang])} />
-        <BarRows buckets={tod} label={(k) => SX.dayPartsShort[k][lang]} lang={lang} />
+      <Box title={SX.whenBest[lang]} open>
+        <p className="ps-reading">{most ?? SX.noData[lang]}</p>
         <h3 className="ps-sub-h">{SX.byWeekday[lang]}</h3>
-        <Reading lang={lang} text={wdC && more(wdC, fill(SX.onDay[lang], { d: weekdayName(+wdC.best.key, lang) }), fill(SX.onDay[lang], { d: weekdayName(+wdC.worst.key, lang) }))} />
-        <BarRows buckets={wd} label={(k) => weekdayName(+k, lang)} lang={lang} />
-        {tot.hasInput && (
+        <MinRows buckets={wd} label={(k) => weekdayName(+k, lang)} lang={lang} />
+        {tod.some((b) => b.min >= 1) && (
           <>
-            <h3 className="ps-sub-h">{SX.byInput[lang]}</h3>
-            <Reading lang={lang} text={inC && more(inC, fill(SX.withInput[lang], { x: SX.inputs[inC.best.key][lang] }), fill(SX.withInput[lang], { x: SX.inputs[inC.worst.key][lang] }))} />
-            <BarRows buckets={inB} label={(k) => SX.inputs[k][lang]} lang={lang} />
+            <h3 className="ps-sub-h">{SX.byTime[lang]}</h3>
+            <MinRows buckets={tod} label={(k) => SX.dayPartsShort[k][lang]} lang={lang} />
           </>
         )}
       </Box>
-      <Box title={SX.byArea[lang]}>
-        <Reading lang={lang} text={areaC && more(areaC, `${lang === 'he' ? 'ב' : 'in '}${t.domainNames[areaC.best.key]}`, `${lang === 'he' ? 'ב' : 'in '}${t.domainNames[areaC.worst.key]}`)} />
-        <BarRows buckets={areaB} label={(k) => t.domainNames[k]} lang={lang} />
-      </Box>
+      {pairs.length > 0 && (
+        <Box title={SX.tricky[lang]}>
+          <ul className="ps-list">
+            {pairs.map((x, i) => (
+              <li key={`${x.answer}|${x.given}|${i}`}>{fill(SX.trickyLine[lang], { a: x.answer, g: x.given, n: x.count })}</li>
+            ))}
+          </ul>
+        </Box>
+      )}
     </>
   );
 }
 
-// ======================================================================= History (S17)
+// ======================================================================= History (S17; PM §6.19: filter by kind, no area)
 
-export function HistoryView({ t, lang, progress, onOpenSession, folded }: ProgressTabsProps & { folded?: boolean }) {
+export function HistoryView({ lang, progress, onOpenSession, folded }: ProgressTabsProps & { folded?: boolean }) {
   const ps = P(progress);
   const [frame] = useStatsFrame();
-  const [area, setArea] = useState<DomainId | 'all'>('all');
   const [kind, setKind] = useState<SessionKind | 'all'>('all');
-  const rows = useMemo(() => historyRows<LessonResult>(progress.history, ps.statsDays, frame, today(), { area, kind }), [progress.history, ps.statsDays, frame, area, kind]);
+  const rows = useMemo(() => historyRows<LessonResult>(progress.history, ps.statsDays, frame, today(), { kind }), [progress.history, ps.statsDays, frame, kind]);
   return (
     <div className="ps-view">
       {!folded && <FrameChips lang={lang} />}
       <div className="ps-filters">
-        <label>
-          <span className="sr-only">{SX.area[lang]}</span>
-          <select value={area} onChange={(e) => setArea(e.target.value as DomainId | 'all')}>
-            <option value="all">{SX.allAreas[lang]}</option>
-            {DOMAINS.map((d) => (
-              <option key={d.id} value={d.id}>
-                {t.domainNames[d.id]}
-              </option>
-            ))}
-          </select>
-        </label>
         <label>
           <span className="sr-only">{SX.kind[lang]}</span>
           <select value={kind} onChange={(e) => setKind(e.target.value as SessionKind | 'all')}>
@@ -794,16 +538,20 @@ export function HistoryView({ t, lang, progress, onOpenSession, folded }: Progre
         {rows.map((r) =>
           r.type === 'session' ? (
             <li key={r.s.sessionId}>
-              <button className="ps-hrow" onClick={() => onOpenSession?.(r.s.sessionId)} disabled={!onOpenSession} data-domain={r.area ?? undefined}>
+              <button className="ps-hrow" onClick={() => onOpenSession?.(r.s.sessionId)} disabled={!onOpenSession}>
                 <span className="ps-dot" aria-hidden="true" />
                 <span className="ps-h-main">
                   <b>{SX.kinds[r.kind][lang]}</b>
-                  <small className="field-hint">
-                    {fmtDay(r.day, lang)} · {r.area ? t.domainNames[r.area] : '—'}
-                  </small>
+                  <small className="field-hint">{fmtDay(r.day, lang)}</small>
                 </span>
                 <span className="ps-h-facts">
-                  <N>{`${r.s.firstTry}/${r.s.total}`}</N> · <N>{`+${r.s.xp} XP`}</N>
+                  {r.s.total > 0 && (
+                    <>
+                      <N>{`${r.s.firstTry}/${r.s.total}`}</N>
+                      {' · '}
+                    </>
+                  )}
+                  <N>{`+${r.s.xp} XP`}</N>
                   {(r.s as LessonResult & { durationMs?: number }).durationMs ? (
                     <>
                       {' · '}
@@ -816,7 +564,7 @@ export function HistoryView({ t, lang, progress, onOpenSession, folded }: Progre
           ) : (
             <li key={`d:${r.day}`} className="ps-hday">
               <b>{fmtDay(r.day, lang, true)}</b>
-              <small className="field-hint">{fill(SX.dayRow[lang], { s: r.sessions, n: r.items, a: pct(r.items ? r.correct / r.items : null) })}</small>
+              {r.sessions > 0 && <small className="field-hint">{fill(r.items > 0 ? SX.dayRow[lang] : SX.daySessions[lang], { s: r.sessions, n: r.items })}</small>}
               <N>{`+${r.xp} XP`}</N>
             </li>
           ),

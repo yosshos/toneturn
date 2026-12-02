@@ -274,7 +274,7 @@ export function Diagnostics({ t, settings, onBack }: { t: Strings; settings: Set
         </div>
         {micStatus === 'ok' && (
           <div className="meter-wrap">
-            <div className="meter" aria-label="input level">
+            <div className="meter" aria-label="input volume">
               <span style={{ width: `${Math.min(100, (reading?.rms ?? 0) * 400)}%` }} />
             </div>
             <p dir="ltr">

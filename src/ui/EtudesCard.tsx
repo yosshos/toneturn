@@ -42,7 +42,7 @@ export function EtudesCard({ lang, familyName, onOpen }: { lang: Lang; /** A fam
               {e.composer[lang]} · {e.title[lang]}
             </b>
             <small dir="auto">
-              {familyName(e.etudeFamily!)} · {he ? 'רמה' : 'Level'} {e.level}
+              {familyName(e.etudeFamily!)} · {he ? 'שלב' : 'Stage'} {e.level}
               {t ? (he ? ' · עובר לטכניקה' : ' · carries into the technique') : st?.stage ? ` · ${STAGE_NAME[st.stage][lang]}` : ''}
             </small>
           </button>

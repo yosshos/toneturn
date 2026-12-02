@@ -1,6 +1,6 @@
 // The progress share card (docs/SPEC-PROGRESS-CHARTS.md §5; BUILD-PLAN-2026-11 phase 8): optional, from the "Over
 // time" tab — this week's four numbers with their change against last week, and one fact sentence when the data has
-// one. No ranking against others (comparison stays in the leagues). The mature language: a flat dark card, the logo,
+// one. No comparison with others (comparison stays in the leagues). The mature language: a flat dark card, the logo,
 // plain type, no emoji, no mascot, no gradient. An SVG string → PNG → the device's share sheet with the link back.
 
 import { useState } from 'react';
@@ -62,7 +62,7 @@ export function progressCardSvg(tiles: Tile[], line: string | null, lang: Lang):
     `<text x="${bx}" y="90" text-anchor="start" ${font} font-size="17" fill="#cbbcf2" direction="${dir}">${esc(he ? 'השבוע, מול השבוע שעבר' : 'This week, against last week')}</text>`,
     ...tiles.slice(0, 4).map(tile),
     line ? `<text x="${edge}" y="${H - 70}" text-anchor="start" ${font} font-size="19" fill="#ffffff" direction="${dir}">${esc(clip(line, 44))}</text>` : '',
-    `<text x="${edge}" y="${H - 38}" text-anchor="start" ${font} font-size="15" fill="#a99fd0" direction="${dir}">${esc(he ? 'בלי דירוג מול אחרים' : 'No ranking against others')}</text>`,
+    `<text x="${edge}" y="${H - 38}" text-anchor="start" ${font} font-size="15" fill="#a99fd0" direction="${dir}">${esc(he ? 'בלי השוואה לאחרים' : 'No comparison with others')}</text>`,
     `</svg>`,
   ].join('');
 }

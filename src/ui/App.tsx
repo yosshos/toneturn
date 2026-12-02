@@ -162,6 +162,8 @@ import { mergePriors, tierPlacement } from '../engine/tierPlacement';
 import { placementOfCourse, placementSkills } from '../engine/placement';
 import { foldFromMemo } from '../engine/stats';
 import { BadgeShelf, ChallengeCard, BadgeCard } from './lazyScreens';
+import { domainTopic } from './labels';
+import { TierStage } from './TierStage';
 import { badgeLogAfter, challengeMonth, evaluateBadges, readLog } from '../engine/badgeEngine';
 import { migrateBadges } from '../engine/badgeMigrate';
 import type { BadgeEval, EarnedBadge } from '../engine/badgeTypes';
@@ -2211,7 +2213,7 @@ export function App() {
     void store
       .recordCompletion({ lessonId: 'unit-mastered', lessonVersion: 1, sessionId: `unit-mastered-${shortHash(newly.map((u) => u.id).join('-'))}-${Date.now()}`, completedAt: at, firstTry: newly.length, total: newly.length, xp: UNIT_MASTERY_XP * newly.length, missed: [], items: [], ...(settings.activeCourse ? { course: settings.activeCourse } : {}) })
       .then(() => store.updateProgress((q) => ({ ...q, counts: bumpCount(q.counts, 'unitsMastered', newly.length) })).then(setProgress));
-    setAwardToast(settings.uiLang === 'en' ? `Unit ${unitName(newly[0])} mastered · +${UNIT_MASTERY_XP * newly.length} XP` : `יחידה ${unitName(newly[0])} נשלטת · ‎+${UNIT_MASTERY_XP * newly.length} XP`);
+    setAwardToast(settings.uiLang === 'en' ? `Unit ${unitName(newly[0])} sealed · +${UNIT_MASTERY_XP * newly.length} XP` : `יחידה ${unitName(newly[0])} נחתמה · ‎+${UNIT_MASTERY_XP * newly.length} XP`);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mview, progressReady]);
   const [checkTechWaiting, setCheckTechWaiting] = useState(false);
@@ -4536,7 +4538,7 @@ export function App() {
             {waitArea && (
               <WaitingAsk
                 lang={s.uiLang}
-                areaName={t.domainNames[waitArea]}
+                areaName={domainTopic(waitArea, s.uiLang)}
                 area={waitArea}
                 onLeaveOut={() => (setWaitAsked(waitArea, localDay(new Date(Date.now() + 14 * 86400000))), updateSettings({ pathLeaveOut: [...new Set([...(s.pathLeaveOut ?? []), waitArea])] }))}
                 onLessRoom={() => (setWaitAsked(waitArea, localDay(new Date(Date.now() + 14 * 86400000))), updateSettings({ pathLessRoom: [...new Set([...(s.pathLessRoom ?? []), waitArea])] }))}
@@ -5108,7 +5110,7 @@ export function App() {
       {recalOffer && route !== 'lesson' && !badgeCard && (
         <div className="sheet-backdrop" onClick={() => snoozeRecal()}>
           <div className="sheet recal-sheet" role="dialog" aria-modal="true" aria-labelledby="recal-title" onClick={(e) => e.stopPropagation()} data-recal={recalOffer.kind}>
-            <h2 id="recal-title">{recalOffer.kind === 'promote' ? (s.uiLang === 'en' ? 'You seem above this unit' : 'נראה שאתם מעל היחידה הזאת') : s.uiLang === 'en' ? `Your ${t.domainNames[recalOffer.area!]} level moved a lot` : `הרמה שלכם ב${t.domainNames[recalOffer.area!]} זזה הרבה`}</h2>
+            <h2 id="recal-title">{recalOffer.kind === 'promote' ? (s.uiLang === 'en' ? 'You seem above this unit' : 'נראה שאתם מעל היחידה הזאת') : s.uiLang === 'en' ? `Your answers moved a lot: ${domainTopic(recalOffer.area!, 'en')}` : `התשובות שלכם זזו הרבה: ${domainTopic(recalOffer.area!, 'he')}`}</h2>
             <p>{recalOffer.kind === 'promote' ? (s.uiLang === 'en' ? 'Your last answers are well above what this unit expects. Take the short jump-ahead test and skip what you already know?' : 'התשובות האחרונות שלכם הרבה מעל מה שהיחידה מצפה לו. לעשות את מבחן הקפיצה הקצר ולדלג על מה שאתם כבר יודעים?') : s.uiLang === 'en' ? 'A quick re-test (about 8 questions) puts your path back where you are.' : 'מבחן קצר מחדש (כ־8 שאלות) מחזיר את המסלול למקום שבו אתם נמצאים.'}</p>
             <div className="row">
               <button className="btn primary" onClick={() => { const o = recalOffer; setRecalOffer(null); if (o.kind === 'promote') { const u = pathView.units.find((x) => x.status === 'current'); if (u) openTestOut(u); } else if (instrumentCourse) openTechTest(); else openPlacement(o.area ?? null, true); }}>{recalOffer.kind === 'promote' ? (s.uiLang === 'en' ? 'Test out' : 'למבחן') : s.uiLang === 'en' ? 'Re-test' : 'למבחן קצר'}</button>
@@ -6094,12 +6096,12 @@ export function App() {
       <p className="tier-toast" role="status" data-tier-toast={tierToast.tier}>
         {s.uiLang === 'he' ? (
           <>
-            עברתם את <i className="dyn">{tierToast.tier}</i>
-            {tierToast.next ? <> — נפתחת <i className="dyn">{tierToast.next}</i></> : null}
+            עברתם את <TierStage tier={tierToast.tier} lang="he" word />
+            {tierToast.next ? <> — נפתח <TierStage tier={tierToast.next} lang="he" word /></> : null}
           </>
         ) : (
           <>
-            <i className="dyn">{tierToast.tier}</i> cleared{tierToast.next ? <> — <i className="dyn">{tierToast.next}</i> opens</> : null}
+            <TierStage tier={tierToast.tier} lang="en" word /> cleared{tierToast.next ? <> — <TierStage tier={tierToast.next} lang="en" word /> opens</> : null}
           </>
         )}
       </p>

@@ -45,8 +45,8 @@ export interface GameSetupValue {
 // ======================================================================= setup
 
 const NO_PADS_HINT = {
-  en: 'No pads at this level: sing it back or play it on your instrument (microphone).',
-  he: 'ברמה הזאת אין פדים: שירו בחזרה או נגנו על הכלי (מיקרופון).',
+  en: 'No pads at this stage: sing it back or play it on your instrument (microphone).',
+  he: 'בשלב הזה אין פדים: שירו בחזרה או נגנו על הכלי (מיקרופון).',
 };
 /** 0.76: Echo answered on a MIDI keyboard (each key → its degree, any octave). */
 const MIDI_TX = {

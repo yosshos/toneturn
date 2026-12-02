@@ -27,3 +27,19 @@ export const CHANNEL_LABEL: Record<string, Pair> = {
   'time-fresh': { en: 'New rhythm', he: 'מקצב חדש' },
 };
 export const channelLabel = (ch: string, lang: Lang): string => (CHANNEL_LABEL[ch] ? CHANNEL_LABEL[ch][lang] : ch);
+
+/** PM §8.13 / G1-n: the old rating domains (still the internal key of practice routing, the monthly challenge and the
+ *  intake priorities) are shown as practice topics, never as area names: what you practise, not where you stand. */
+export const DOMAIN_TOPIC: Record<string, Pair> = {
+  pitch: { en: 'Intervals and chords', he: 'מרווחים ואקורדים' },
+  time: { en: 'Rhythm and tempo', he: 'מקצב וטמפו' },
+  memory: { en: 'Melodic memory', he: 'זיכרון מלודי' },
+  voice: { en: 'Singing', he: 'שירה' },
+  reading: { en: 'Notes and theory', he: 'תווים ותיאוריה' },
+  creative: { en: 'Improvising and transposing', he: 'אלתור וטרנספוזיציה' },
+  instrument: { en: 'On your instrument', he: 'על הכלי' },
+  technique: { en: 'Drills', he: 'תרגילים' },
+};
+/** The domain ids in their display order (a picker's list; the rating module stays out of the UI, G1-n). */
+export const DOMAIN_IDS = ['pitch', 'time', 'memory', 'voice', 'reading', 'creative', 'instrument'] as const;
+export const domainTopic = (d: string, lang: Lang): string => (DOMAIN_TOPIC[d] ? topicLabel(DOMAIN_TOPIC[d].en, DOMAIN_TOPIC[d].he, lang) : d);

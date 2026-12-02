@@ -221,7 +221,7 @@ export const atTargetTempo = (res: { m: TakeMetrics; lad: { state: ItemState } }
 type Lang = 'he' | 'en';
 const T = {
   en: {
-    title: 'Drills', today: 'Today', start: 'Start', families: 'Drills', mine: 'My drills', create: 'Create a drill', settings: 'Drill settings', calib: 'Calibrate', level: 'Level', keys: 'Keys', done: 'done',
+    title: 'Drills', today: 'Today', start: 'Start', families: 'Drills', mine: 'My drills', create: 'Create a drill', settings: 'Drill settings', calib: 'Calibrate', level: 'Stage', keys: 'Keys', done: 'done',
     role: { 'warm-up': 'Warm-up', weak: 'Work on', maintenance: 'Keep fresh', variant: 'Variation', new: 'New' } as Record<string, string>,
     noMidi: 'Connect a MIDI keyboard for the full analysis (velocity, hands, legato). The microphone works for pitch and timing.',
     fingering: 'Show fingering', order: 'Key order', emphasis: 'Style', inPath: 'Drills in my path', inWorkout: 'Drills in the daily workout',
@@ -235,7 +235,7 @@ const T = {
     test: 'Find my playing level', testIntro: 'Short takes, one per step: a clean take gets one faster try, a miss simply moves on to the next step. This sets where every drill family starts and at what tempo.', testDone: 'Your playing level is set', skip: 'Skip', bestTempo: 'Clean up to',
   },
   he: {
-    title: 'תרגילים', today: 'היום', start: 'להתחיל', families: 'תרגילים', mine: 'התרגילים שלי', create: 'ליצור תרגיל', settings: 'הגדרות תרגילים', calib: 'כיול', level: 'רמה', keys: 'סולמות', done: 'הושלם',
+    title: 'תרגילים', today: 'היום', start: 'להתחיל', families: 'תרגילים', mine: 'התרגילים שלי', create: 'ליצור תרגיל', settings: 'הגדרות תרגילים', calib: 'כיול', level: 'שלב', keys: 'סולמות', done: 'הושלם',
     role: { 'warm-up': 'חימום', weak: 'לחזק', maintenance: 'לשמור טרי', variant: 'וריאציה', new: 'חדש' } as Record<string, string>,
     noMidi: 'חברו מקלדת MIDI לניתוח המלא (עוצמה, ידיים, לגאטו). המיקרופון מספיק לגובה ולתזמון.',
     fingering: 'להציג אצבוע', order: 'סדר הסולמות', emphasis: 'סגנון', inPath: 'תרגילים במסלול שלי', inWorkout: 'תרגילים באימון היומי',
@@ -1125,7 +1125,7 @@ function Hub({ lang, ds, settings, items, head, channelStrip, onFamily, onFamily
       return (
         <div key={f.id} className="drill-family-wrap">
           {card}
-          <button type="button" className="drill-family-levels" onClick={() => onFamily(f)} aria-label={lang === 'he' ? `השלבים של ${f.title[lang]}` : `${f.title[lang]}: levels`} data-family-levels={f.id}>
+          <button type="button" className="drill-family-levels" onClick={() => onFamily(f)} aria-label={lang === 'he' ? `השלבים של ${f.title[lang]}` : `${f.title[lang]}: stages`} data-family-levels={f.id}>
             <Icon k="more" size={18} />
           </button>
         </div>
@@ -1365,7 +1365,7 @@ function LevelPageLink({ lang, ds, levelId, onPage }: { lang: Lang; ds: DrillSet
   if (root === null) return null;
   return (
     <button type="button" className="link level-page-open" onClick={() => onPage(levelId, root)} data-level-page={levelId}>
-      {lang === 'he' ? 'הדף של השלב' : "The level's page"}
+      {lang === 'he' ? 'הדף של השלב' : "The stage's page"}
     </button>
   );
 }
@@ -1410,7 +1410,7 @@ function LevelGrid({ lang, ds, level, items, onRun }: { lang: Lang; ds: DrillSet
           {rec ? (
             <>
               {lang === 'he' ? 'שיא אישי' : 'Personal record'} <bdi dir="ltr">♩{rec.bpm}</bdi>
-              {lang === 'he' ? ` · וריאציה ${rec.variant} · טמפו הרמה ` : ` · variation ${rec.variant} · level tempo `}
+              {lang === 'he' ? ` · וריאציה ${rec.variant} · טמפו השלב ` : ` · variation ${rec.variant} · stage tempo `}
               <bdi dir="ltr">♩{rec.target}</bdi>
               {rec.day ? <> · <bdi dir="ltr">{rec.day}</bdi></> : null}
             </>
@@ -3112,7 +3112,7 @@ function DrillSettingsView({ lang, ds, onChange, onCalib, styleFocus }: { lang: 
         // 0.67 (owner): a keyboard without MIDI — hide the levels the microphone can't measure.
         <label className="row" data-piano-mic-only="1">
           <input type="checkbox" checked={!!ds.pianoMicOnly} onChange={(e) => onChange({ pianoMicOnly: e.target.checked })} />{' '}
-          {lang === 'he' ? 'מיקרופון בלבד (בלי MIDI): להסתיר שלבים שצריכים MIDI' : 'Microphone only (no MIDI): hide levels that need MIDI'}
+          {lang === 'he' ? 'מיקרופון בלבד (בלי MIDI): להסתיר שלבים שצריכים MIDI' : 'Microphone only (no MIDI): hide stages that need MIDI'}
         </label>
       )}
       <div className="row" data-live-marks-row="1">

@@ -2,14 +2,15 @@
 // thresholds, the reached tiers filled, a bar to the next one (≤ 92 %). No "x / y" counter, no metal names. It opens
 // the challenges screen. The value comes from the caller (the one challenge function the badge P05 also reads).
 
-import { AREA_NAME, challengeFor } from '../engine/ranks';
+import { challengeFor } from '../engine/ranks';
+import { domainTopic } from './labels';
 import type { Lang } from '../engine/badgeTypes';
 import { tierRoman } from '../engine/badgeText';
 import '../badges.css';
 
 const T = {
   title: { en: 'Challenge of the month', he: 'אתגר החודש' },
-  goal: { en: 'Right answers in {a} this month', he: 'תשובות נכונות ב{a} החודש' },
+  goal: { en: 'Right answers this month: {a}', he: 'תשובות נכונות החודש: {a}' },
 };
 
 export function ChallengeCard({ month, value, lang, onOpen }: { month: string; value: number; lang: Lang; onOpen?: () => void }) {
@@ -17,7 +18,7 @@ export function ChallengeCard({ month, value, lang, onOpen }: { month: string; v
   const tier = ch.tiers.filter((t) => value >= t).length;
   const next = tier < 3 ? ch.tiers[tier] : null;
   const p = next === null ? 1 : Math.min(0.92, value / next);
-  const a = AREA_NAME[ch.area][lang];
+  const a = domainTopic(ch.area, lang);
   const body = (
     <>
       <h2 className="bdg-h">

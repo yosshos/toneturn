@@ -13,7 +13,6 @@ import { daySnapshot, type Snapshot } from '../src/engine/snapshot';
 import { channelSeries, insights } from '../src/engine/progressSeries';
 import type { ItemState } from '../src/engine/drills/types';
 import { SkillMap } from '../src/ui/SkillMap';
-import { courseAxes } from '../src/ui/Stats';
 import { CourseContext, type CourseCtx } from '../src/ui/courseContext';
 import { registerProgressStores } from '../src/ui/courseProgress';
 import { STRINGS } from '../src/i18n/strings';
@@ -95,11 +94,6 @@ describe('F2: the Ear and Voice radars draw only the course\'s own areas', () =>
     renderToStaticMarkup(h(CourseContext.Provider, { value: ctx(course) }, h(SkillMap, { t: STRINGS.en, lang: 'en', progress, onBack: () => {}, onPractice: () => {}, onPlacement: () => {} })));
   const axisIds = (html: string) => [...html.matchAll(/data-axis="([^"]+)"/g)].map((m) => m[1]);
 
-  it('courseAxes: Ear has no Voice / Instrument axis; Voice its six vocal axes', () => {
-    const ear = courseAxes('ear', {}, progress, 'en').map((a) => a.label);
-    expect(ear).toEqual(['Ear', 'Harmony', 'Rhythm', 'Memory', 'Reading', 'Expression']);
-    expect(courseAxes('voice', {}, progress, 'en').map((a) => a.label)).toEqual(['Pitch', 'Time', 'Breath', 'Shape', 'Songs', 'Jazz']);
-  });
   // PM v12.18 §6.5 (2026-12-01): the radar draws the course's v7 axes (Ear: Melody, Harmony, Rhythm, Sight-reading,
   // Theory, + Improvisation with an improvising style), never the seven rating domains.
   const radarAxes = (html: string) => [...html.matchAll(/<text[^>]*data-axis="([^"]+)"/g)].map((m) => m[1]);
@@ -121,7 +115,7 @@ describe('F2: the Ear and Voice radars draw only the course\'s own areas', () =>
     expect(radarAxes(html)).toEqual(['ear:melody', 'ear:harmony', 'ear:rhythm', 'ear:reading', 'ear:theory']);
     expect(axisIds(html)).not.toContain('ear');
     expect(html).not.toContain('data-domain=');
-    expect(html).not.toContain(STRINGS.en.domainNames.voice + '<');
+    expect(html).not.toContain('Voice<');
     expect(html).not.toContain('Instrument &amp; sound');
     expect(html).not.toContain('Creative &amp; applied');
   });

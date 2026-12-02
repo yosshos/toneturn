@@ -72,7 +72,7 @@ const TX = {
   en: {
     title: 'Licks', all: 'All', review: 'Review', mine: 'My licks', earTab: 'Ear challenges', sentence: 'Combined sentence', transpose: 'Transpose by ear', heardIn: 'Heard in ', playIn: 'play it in ', none: 'Nothing due — your licks are fresh.', noneMine: 'Licks you know (3 stars) and your own transcribed phrases land here.',
     practise: 'Practice', useIt: 'Use it', add: 'Add to my licks', remove: 'Remove from my licks', locked: 'Use it opens at 3 stars (three keys at the target tempo).',
-    keys: 'Keys', tempo: 'Tempo', lv: 'Level', due: 'due', start: 'Start', stop: 'Stop', listen: 'Hear it',
+    keys: 'Keys', tempo: 'Tempo', lv: 'Stage', due: 'due', start: 'Start', stop: 'Stop', listen: 'Hear it',
     useHow: (n: string) => `Improvise over the band. Use "${n}" at least twice — in any key the band is in, over the right chords.`,
     found: 'Found', exact: 'the lick', shape: 'its shape', wrongChord: 'over another chord', passed: 'Used it — it is yours.', notYet: 'Not twice over the right chords yet.',
     reviewDone: 'Review done', reviewNext: 'Next', keysOnScreen: 'No MIDI keyboard: play here', of: 'of', voice: 'Sing it: pitch and time are measured.',

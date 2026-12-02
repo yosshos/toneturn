@@ -9,7 +9,7 @@ import { RecordingSettings } from './Recordings';
 import { Glyph, glyphForEmoji } from './Glyph';
 import { Icon, type IconKey } from './icons';
 import { REGISTRATIONS } from '../audio/organ';
-import { DOMAINS } from '../engine/rating';
+import { DOMAIN_IDS, domainTopic } from './labels';
 import { defaultPacks, GOAL_NAMES, GOALS, PACKS, type Goal } from '../engine/path';
 import { courseOf, JAZZ_FOCUS_COURSES, type CourseId } from '../engine/courses';
 import { toggleJazzFocus } from '../engine/jazzFold';
@@ -220,11 +220,11 @@ function MyPath({ t, s, onChange }: { t: Strings; s: Settings; onChange: (p: Par
       </div>
       <h3 className="intake-sub">{q.leaveAreas}</h3>
       <div className="intake-chips">
-        {DOMAINS.map((d) => {
-          const out = (s.pathLeaveOut ?? []).includes(d.id);
+        {DOMAIN_IDS.map((d) => {
+          const out = (s.pathLeaveOut ?? []).includes(d);
           return (
-            <button key={d.id} type="button" className={`chip ${out ? '' : 'on'}`} aria-pressed={!out} onClick={() => onChange({ pathLeaveOut: out ? (s.pathLeaveOut ?? []).filter((x) => x !== d.id) : [...(s.pathLeaveOut ?? []), d.id] })}>
-              {t.domainNames[d.id]}
+            <button key={d} type="button" className={`chip ${out ? '' : 'on'}`} aria-pressed={!out} onClick={() => onChange({ pathLeaveOut: out ? (s.pathLeaveOut ?? []).filter((x) => x !== d) : [...(s.pathLeaveOut ?? []), d] })}>
+              {domainTopic(d, lang)}
             </button>
           );
         })}
@@ -760,7 +760,7 @@ export function SettingsScreen({ t, settings: s, onChange, onBack, account, onIn
           <SoundQualitySetting lang={s.uiLang} s={s} onChange={onChange} />
           {onMixer && (
             <button className="btn ghost mx-open" onClick={onMixer} data-open-mixer="1">
-              {s.uiLang === 'he' ? 'מיקסר: עוצמות, אקולייזר ואפקטים' : 'Mixer: levels, EQ and effects'}
+              {s.uiLang === 'he' ? 'מיקסר: עוצמות, אקולייזר ואפקטים' : 'Mixer: volume, EQ and effects'}
             </button>
           )}
         </Group>
@@ -1132,7 +1132,7 @@ function MidiPanel({ t, lang, pref, onPref, naming, s, onSettings }: { t: String
                 </label>
                 <Seg
                   label={he ? 'תגובת מגע' : 'Touch response'}
-                  hint={he ? 'קלה: גם נגיעה עדינה נשמעת מלאה. כבדה: צריך ללחוץ חזק כדי לנגן חזק. קבועה: כל צליל באותה עוצמה.' : 'Light: a gentle touch already sounds full. Heavy: you must press hard to play loud. Fixed: every note at the same level.'}
+                  hint={he ? 'קלה: גם נגיעה עדינה נשמעת מלאה. כבדה: צריך ללחוץ חזק כדי לנגן חזק. קבועה: כל צליל באותה עוצמה.' : 'Light: a gentle touch already sounds full. Heavy: you must press hard to play loud. Fixed: every note at the same volume.'}
                   value={s.midiCurve ?? 'normal'}
                   options={[
                     ['light', he ? 'קלה' : 'Light'],
@@ -1449,7 +1449,7 @@ function PrivacySettings({ lang, s, onChange }: { lang: 'en' | 'he'; s: Settings
     <>
       <section className="set-card">
         <Seg<Preset>
-          label={he ? 'רמת פרטיות' : 'Privacy level'}
+          label={he ? 'פרטיות' : 'Privacy'}
           value={p.preset}
           options={[
             ['open', he ? 'פתוח' : 'Open'],
@@ -1487,7 +1487,7 @@ function PrivacySettings({ lang, s, onChange }: { lang: 'en' | 'he'; s: Settings
         {!eff.young && (
           <label className="toggle-row">
             <input type="checkbox" checked={eff.feed} onChange={(e) => set({ feed: e.target.checked })} data-privacy-feed="1" />
-            <span>{he ? 'לשתף חברים בהישגים (רמות, דרגות, רצפים)' : 'Share my milestones with friends (levels, ranks, streaks)'}</span>
+            <span>{he ? 'לשתף חברים בהישגים (רמות, תגים, רצפים)' : 'Share my milestones with friends (levels, badges, streaks)'}</span>
           </label>
         )}
         <div className="field-row quiet-hours" data-quiet-hours="1">

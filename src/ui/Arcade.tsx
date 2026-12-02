@@ -1,7 +1,5 @@
-// 0.37 "night arcade" pieces (docs/ui-redesign.md): tab bar, level ring, what's-new gift, today's mission,
-// domain tiles, the path as a winding road, and the Play hub.
+// 0.37 "night arcade" pieces (docs/ui-redesign.md): tab bar, what's-new gift and the Play hub.
 
-import { COURSE_AREAS } from '../engine/courses';
 import { RIcon } from './Recordings';
 import { DOMAIN_COLOR, Glyph, type GlyphKind } from './Glyph';
 import { PAPER } from './paper';
@@ -17,23 +15,12 @@ export { COURSE_GAMES, COURSE_ROWS, courseRows };
 import type { CourseId } from '../engine/courses';
 import { Icon } from './icons';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { levelOf } from '../engine/level';
-import { DOMAINS, domainValue, weakestSkill, type DomainId } from '../engine/rating';
-import type { SkillId, LessonId } from '../engine/lesson';
-import { TOPICS } from '../engine/recommend';
-import { personalOrder, type Intake } from '../engine/intake';
-import { displayNote, pc } from '../engine/pitch';
-import { LESSON_META } from '../game/content';
+import type { DomainId } from '../engine/rating';
 import type { Strings } from '../i18n/strings';
-import { localDay, namingFor, ratingsOf, type Progress, type Settings } from '../storage/progress';
+import { localDay, ratingsOf, type Progress } from '../storage/progress';
 import { weekId } from '../engine/adaptive';
 import { CHANGELOG } from '../version';
 import { Changelog } from './Menu';
-import { lessonStates, NodeIcon, starsFor, TOTALS } from './Home';
-import { MicIcon, withNote } from './bits';
-import { areaProgress, divFloor, divisionFor, MASTER_DIV, rankLabel, techniqueProgress, type RankProgress } from '../engine/ranks';
-import { familyLevel } from '../engine/drills/ladder';
-import type { FamilyId, ItemState } from '../engine/drills/types';
 import type { GameKind } from '../game/memoryGame';
 import { tierCard, tierInfo, tierKey, tierSpec } from '../engine/gameTiers';
 import { TierBadge } from './TierChips';
@@ -49,9 +36,6 @@ export const DOMAIN_HUE: Record<DomainId, string> = {
   creative: 'var(--hue-creative)',
   instrument: 'var(--hue-instrument)',
 };
-type TopicId = (typeof TOPICS)[number]['id'];
-const TOPIC_HUE: Record<TopicId, string> = { degrees: 'var(--hue-reading)', harmony: 'var(--hue-pitch)', intervals: 'var(--hue-memory)', singing: 'var(--hue-voice)', rhythm: 'var(--hue-time)' };
-const TOPIC_ICON: Record<TopicId, 'steps' | 'chord' | 'ear' | 'mic' | 'drum'> = { degrees: 'steps', harmony: 'chord', intervals: 'ear', singing: 'mic', rhythm: 'drum' };
 
 /** Light haptics (where supported, never with reduced motion). */
 export function buzz(kind: 'good' | 'bad') {
@@ -128,51 +112,6 @@ export function TabBar({ t, route, onGo, dot }: { t: Strings; route: TabId; onGo
   );
 }
 
-// ---------------------------------------------------------------------------------------------- level
-
-export function LevelRing({ xp, size = 46 }: { xp: number; size?: number }) {
-  const lv = levelOf(xp);
-  const r = 20;
-  const c = 2 * Math.PI * r;
-  return (
-    <span className="level-ring" style={{ width: size, height: size }}>
-      <svg viewBox="0 0 46 46" width={size} height={size} aria-hidden="true">
-        <circle cx="23" cy="23" r={r} className="lr-bg" />
-        <circle cx="23" cy="23" r={r} className="lr-fg" strokeDasharray={c} strokeDashoffset={c * (1 - lv.pct)} transform="rotate(-90 23 23)" />
-      </svg>
-      <b>{lv.level}</b>
-    </span>
-  );
-}
-
-export function greeting(t: Strings, now = new Date()) {
-  const h = now.getHours();
-  return h < 5 ? t.greetNight : h < 12 ? t.greetMorning : h < 17 ? t.greetAfternoon : h < 22 ? t.greetEvening : t.greetNight;
-}
-
-/** The player's card under the header: greeting, level ring and the bar to the next level. */
-export function PlayerStrip({ t, xp, name, onOpen }: { t: Strings; xp: number; name: string | null; onOpen: () => void }) {
-  const lv = levelOf(xp);
-  return (
-    <button className="player-strip" onClick={onOpen} aria-label={`${fill(t.levelN, { n: lv.level })} · ${fill(t.levelXp, { a: lv.into, b: lv.need })}`}>
-      <LevelRing xp={xp} />
-      <span className="ps-text">
-        <b>
-          {greeting(t)}
-          {name ? `, ${name}` : ''}
-        </b>
-        <span className="ps-line">
-          <span>{fill(t.levelN, { n: lv.level })}</span>
-          <span className="ps-bar" aria-hidden="true">
-            <span style={{ width: `${Math.round(lv.pct * 100)}%` }} />
-          </span>
-          <small dir="ltr">{fill(t.levelXp, { a: lv.into, b: lv.need })}</small>
-        </span>
-      </span>
-    </button>
-  );
-}
-
 // ---------------------------------------------------------------------------------------------- what's new
 
 /** A small gift in the header instead of a big card after updates; a dot while something is unseen. */
@@ -240,341 +179,7 @@ export function WhatsNewButton({ t, lang, unseen, onSeen }: { t: Strings; lang: 
   );
 }
 
-// ---------------------------------------------------------------------------------------------- mission
-
-export function MissionCard({ t, settings, lessonId, anyDone, todayXp, goalXp, onStart, title, blurb }: { t: Strings; settings: Settings; lessonId: LessonId; anyDone: boolean; todayXp: number; goalXp: number; onStart: () => void; title?: string; blurb?: string }) {
-  const lang = settings.uiLang;
-  const base = LESSON_META[lessonId];
-  // The next path step (spec AF D7) may be a topic level, a checkpoint …: its own title and line.
-  const meta = title ? { ...base, title: { en: title, he: title }, blurb: { en: blurb ?? '', he: blurb ?? '' } } : base;
-  const bb = displayNote(pc('Bb'), namingFor(settings.naming, lang), lang);
-  const pct = Math.min(1, todayXp / goalXp);
-  return (
-    <section className="mission-card" aria-label={t.todaysMission}>
-      <span className="mission-shine" aria-hidden="true" />
-      <small className="mission-kicker">{t.todaysMission}</small>
-      <h2 className="mission-title">{withNote(meta.title[lang], bb)}</h2>
-      <p className="mission-blurb">{meta.blurb[lang]}</p>
-      <div className="mission-row">
-        <button className="mission-play" data-continue="1" onClick={onStart} aria-label={`${anyDone ? t.continue : t.practice}: ${meta.title[lang].replace(/\{[nk]\}/g, bb)}`}>
-          {settings.mode === 'voice' ? (
-            <MicIcon />
-          ) : (
-            <Icon k="play" size={26} />
-          )}
-        </button>
-        <div className="mission-goal">
-          <div className="mg-head">
-            <span>{t.dailyGoal}</span>
-            <b dir="ltr">
-              {todayXp}/{goalXp} {t.xp}
-            </b>
-          </div>
-          <span className="mg-bar" role="progressbar" aria-valuemin={0} aria-valuemax={goalXp} aria-valuenow={Math.min(todayXp, goalXp)} aria-label={t.dailyGoal}>
-            <span style={{ width: `${Math.round(pct * 100)}%` }} />
-          </span>
-        </div>
-      </div>
-    </section>
-  );
-}
-
-// ---------------------------------------------------------------------------------------------- domains
-
-/** The line under an area's promotion bar: next rank, what locks it, or how far to the first rank. */
-function rankHint(p: RankProgress, lang: 'en' | 'he'): string {
-  const he = lang === 'he';
-  if (p.toFirst) return he ? `${p.toFirst.answers}/${p.toFirst.need} תשובות לדירוג` : `${p.toFirst.answers}/${p.toFirst.need} answers to rank`;
-  if (p.next === null) return he ? 'הדרגה העליונה' : 'Top rank';
-  if (p.needAnswers) return he ? `${rankLabel(p.next, lang)}: עוד ${p.needAnswers} תשובות` : `${rankLabel(p.next, lang)}: ${p.needAnswers} more answers`;
-  return `→ ${rankLabel(p.next, lang)}`;
-}
-
-export function DomainTiles({
-  t,
-  progress,
-  onPractice,
-  lang = 'en',
-  onTechnique,
-  onLearn,
-}: {
-  t: Strings;
-  progress: Progress;
-  onPractice: (k: SkillId) => void;
-  lang?: 'en' | 'he';
-  /** Adds the Technique tile (Progress tab). */
-  onTechnique?: () => void;
-  /** Progress tab (owner 2026-11-08): a tile opens the area sheet (sub-skills, ranks, Play / Learn) instead of playing. */
-  onLearn?: { has: (k: SkillId) => boolean; open: (k: SkillId) => void };
-}) {
-  const ratings = ratingsOf(progress);
-  const events = progress.ratingEvents ?? [];
-  const weakest = weakestSkill(ratings);
-  const [open, setOpen] = useState<DomainId | null>(null);
-  // 0.64 (owner): only the active course's areas.
-  const areas = COURSE_AREAS[useCourse().active];
-  return (
-    <section className="home-section domains" aria-label={t.domainsTitle}>
-      <h2 className="home-h">{t.domainsTitle}</h2>
-      <p className="field-hint">{t.domainsHint}</p>
-      <div className="domain-grid">
-        {DOMAINS.filter((d) => areas.includes(d.id)).map((d) => {
-          const v = domainValue(ratings, d.id);
-          const pick = weakestSkill(ratings, d.skills.filter((k) => k !== 'absolute'));
-          const hot = d.skills.includes(weakest);
-          const rp = areaProgress(ratings, events, d.id, progress.ranks?.[d.id]);
-          const pct = Math.round(rp.frac * 100);
-          return (
-            <button key={d.id} className="domain-tile" style={{ ['--hue' as string]: DOMAIN_HUE[d.id] }} onClick={() => (onLearn ? setOpen(d.id) : onPractice(pick))} data-domain={d.id}>
-              <span className="dt-top">
-                {rp.div !== null ? (
-                  <span className="dt-rank">
-                    <span className="dt-rank-name">{rankLabel(rp.div, lang)}</span>
-                  </span>
-                ) : (
-                  <span className="dt-dot" aria-hidden="true" />
-                )}
-                {hot && <span className="hot-chip">{t.hotChip}</span>}
-              </span>
-              <b>{t.domainNames[d.id]}</b>
-              <small>{t.skillNames[pick]}</small>
-              <span className="dt-bar" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} aria-label={rankHint(rp, lang)}>
-                <span style={{ width: v ? `${Math.max(4, pct)}%` : '0%' }} />
-              </span>
-              {v ? <small className="dt-next">{rankHint(rp, lang)}</small> : <small className="dt-none">{t.domainUnmeasured}</small>}
-            </button>
-          );
-        })}
-        {onTechnique &&
-          (() => {
-            // Technique (drills) has its own rank too (ranks.ts): same tile, opens the drills.
-            const rp = techniqueProgress(techniqueInput(progress.drillItems), progress.ranks?.technique);
-            const pct = Math.round(rp.frac * 100);
-            const started = Object.values(progress.drillItems ?? {}).some((x) => x.takes > 0);
-            return (
-              <button className="domain-tile" style={{ ['--hue' as string]: 'var(--hue-instrument)' }} onClick={onTechnique} data-domain="technique">
-                <span className="dt-top">
-                  {rp.div !== null ? (
-                    <span className="dt-rank">
-                      <span className="dt-rank-name">{rankLabel(rp.div, lang)}</span>
-                    </span>
-                  ) : (
-                    <span className="dt-dot" aria-hidden="true" />
-                  )}
-                </span>
-                <b>{lang === 'he' ? 'תרגילים' : 'Drills'}</b>
-                <small>{lang === 'he' ? 'הכלי שלכם, במדידה' : 'Your instrument, measured'}</small>
-                <span className="dt-bar" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} aria-label={rankHint(rp, lang)}>
-                  <span style={{ width: started ? `${Math.max(4, pct)}%` : '0%' }} />
-                </span>
-                {started ? <small className="dt-next">{rankHint(rp, lang)}</small> : <small className="dt-none">{t.domainUnmeasured}</small>}
-              </button>
-            );
-          })()}
-      </div>
-      {open && onLearn && <AreaSheet t={t} lang={lang} progress={progress} area={open} onClose={() => setOpen(null)} onPractice={(k) => (setOpen(null), onPractice(k))} learn={onLearn} />}
-    </section>
-  );
-}
-
-/** The technique tile's input: the level per played family (never own drills) and the take count. */
-function techniqueInput(items: Record<string, ItemState> | undefined): { levels: Partial<Record<FamilyId, number>>; takes: number } {
-  const list = Object.values(items ?? {});
-  const levels: Partial<Record<FamilyId, number>> = {};
-  for (const f of new Set(list.map((x) => x.family))) {
-    if (f === 'custom') continue;
-    const lv = familyLevel(list, f);
-    if (lv > 0) levels[f] = lv;
-  }
-  return { levels, takes: list.reduce((a, x) => a + x.takes, 0) };
-}
-
-/** One sub-skill's rank from its rating: the division and the bar to the next (never full below Master). */
-function skillRank(r: number): { div: number; frac: number } {
-  const div = divisionFor(r);
-  if (div >= MASTER_DIV) return { div, frac: 1 };
-  const lo = divFloor(div);
-  return { div, frac: Math.max(0, Math.min(0.99, (r - lo) / (divFloor(div + 1) - lo))) };
-}
-
-/** The area sheet: the area's rank and bar, then every sub-skill with its rank, a bar, and small Play / Learn buttons. */
-function AreaSheet({ t, lang, progress, area, onClose, onPractice, learn }: { t: Strings; lang: 'en' | 'he'; progress: Progress; area: DomainId; onClose: () => void; onPractice: (k: SkillId) => void; learn: { has: (k: SkillId) => boolean; open: (k: SkillId) => void } }) {
-  const ratings = ratingsOf(progress);
-  const d = DOMAINS.find((x) => x.id === area)!;
-  const rp = areaProgress(ratings, progress.ratingEvents ?? [], area, progress.ranks?.[area]);
-  const he = lang === 'he';
-  useEffect(() => {
-    const k = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
-    addEventListener('keydown', k);
-    return () => removeEventListener('keydown', k);
-  }, [onClose]);
-  return (
-    <div className="sheet-backdrop" onClick={onClose}>
-      <div className="sheet area-sheet" role="dialog" aria-modal="true" aria-labelledby="area-sheet-title" onClick={(e) => e.stopPropagation()} style={{ ['--hue' as string]: DOMAIN_HUE[area] }} data-area-sheet={area}>
-        <div className="menu-head">
-          <h2 id="area-sheet-title">
-            {t.domainNames[area]}
-          </h2>
-          <button className="icon-btn" onClick={onClose} aria-label={t.back}>
-            <Icon k="close" />
-          </button>
-        </div>
-        <div className="as-head">
-          <small>{rp.div !== null ? rankLabel(rp.div, lang) : t.domainUnmeasured}</small>
-          <span className="dt-bar" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(rp.frac * 100)} aria-label={rankHint(rp, lang)}>
-            <span style={{ width: `${Math.max(rp.div === null && !rp.frac ? 0 : 4, Math.round(rp.frac * 100))}%` }} />
-          </span>
-          <small className="dt-next">{rankHint(rp, lang)}</small>
-        </div>
-        <ul className="as-skills">
-          {d.skills.map((k) => {
-            const sr = ratings[k];
-            const measured = !!sr && sr.n > 0;
-            const rk = measured ? skillRank(sr!.r) : null;
-            return (
-              <li key={k} className="as-skill" data-skill={k}>
-                <div className="as-info">
-                  <span className="as-name">
-                    <b>{t.skillNames[k]}</b>
-                  </span>
-                  <span className="dt-bar" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={rk ? Math.round(rk.frac * 100) : 0} aria-label={t.skillNames[k]}>
-                    <span style={{ width: rk ? `${Math.max(4, Math.round(rk.frac * 100))}%` : '0%' }} />
-                  </span>
-                  <small>{rk ? `${rankLabel(rk.div, lang)}${sr!.n < 10 ? '?' : ''}` : t.domainUnmeasured}</small>
-                </div>
-                <div className="as-btns">
-                  {learn.has(k) && (
-                    <button className="icon-btn small" onClick={() => learn.open(k)} aria-label={`${he ? 'ללמוד' : 'Learn'}: ${t.skillNames[k]}`} title={he ? 'ללמוד' : 'Learn'} data-learn={k}>
-                      <Icon k="book" size={18} />
-                    </button>
-                  )}
-                  <button className="icon-btn small as-play" onClick={() => onPractice(k)} aria-label={`${he ? 'לתרגל' : 'Play'}: ${t.skillNames[k]}`} title={he ? 'לתרגל' : 'Play'} data-play={k}>
-                    <Icon k="play" size={16} />
-                  </button>
-                </div>
-              </li>
-            );
-          })}
-        </ul>
-      </div>
-    </div>
-  );
-}
-
 // ---------------------------------------------------------------------------------------------- path
-
-/** Horizontal position (0..100, from the reading start) of node i on the winding road. */
-export const roadX = (i: number) => 50 + 28 * Math.sin(i * 0.95);
-
-export function PathScreen({ t, settings, progress, onStart, onPlacement }: { t: Strings; settings: Settings; progress: Progress; onStart: (id: LessonId) => void; onPlacement: () => void }) {
-  const lang = settings.uiLang;
-  const bb = displayNote(pc('Bb'), namingFor(settings.naming, lang), lang);
-  const order = personalOrder((settings.intake as Intake | null | undefined)?.priorities, settings.track);
-  const states = lessonStates(progress, order);
-  const done = order.filter((id) => states[id] === 'done').length;
-  const topicOf = (id: LessonId): TopicId => TOPICS.find((tp) => tp.lessons.includes(id))?.id ?? 'degrees';
-  // Units: runs of consecutive lessons on one topic.
-  const units: { topic: TopicId; ids: LessonId[] }[] = [];
-  for (const id of order) {
-    const tp = topicOf(id);
-    if (units.length && units[units.length - 1].topic === tp) units[units.length - 1].ids.push(id);
-    else units.push({ topic: tp, ids: [id] });
-  }
-  const curRef = useRef<HTMLLIElement>(null);
-  const roadRef = useRef<HTMLOListElement>(null);
-  const road = useRoad(roadRef, `${lang}|${order.join()}|${done}`);
-  useEffect(() => {
-    curRef.current?.scrollIntoView({ block: 'center', behavior: 'instant' as ScrollBehavior });
-  }, []);
-  const topics = TOPICS.map((tp) => ({ id: tp.id, d: tp.lessons.filter((id) => (progress.lessons[id]?.completions ?? 0) > 0).length, n: tp.lessons.length }));
-  let k = 0;
-  return (
-    <main className="path-screen">
-      <header className="path-head">
-        <div className="ph-row">
-          <h1>{t.lessonPath}</h1>
-          <span className="count-chip" dir="auto">
-            {fill(t.pathCount, { d: done, n: order.length })}
-          </span>
-        </div>
-        <ul className="path-topics" aria-label={t.topics}>
-          {topics.map((tp) => (
-            <li key={tp.id} data-topic={tp.id} style={{ ['--hue' as string]: TOPIC_HUE[tp.id] }}>
-              <span className="pt-bar" role="progressbar" aria-valuemin={0} aria-valuemax={tp.n} aria-valuenow={tp.d} aria-label={t.topicNames[tp.id]}>
-                <span style={{ width: `${(100 * tp.d) / tp.n}%` }} />
-              </span>
-              <small>{t.topicNames[tp.id]}</small>
-            </li>
-          ))}
-        </ul>
-      </header>
-      <div className="road-wrap">
-      {road && (
-        <svg className="road-svg" width={road.w} height={road.h} viewBox={`0 0 ${road.w} ${road.h}`} aria-hidden="true">
-          <path className="road-bed" d={road.d} />
-          {road.doneD && <path className="road-done" d={road.doneD} />}
-        </svg>
-      )}
-      <ol className="road" ref={roadRef}>
-        {units.map((u, ui) => {
-          const unitLocked = u.ids.every((id) => states[id] === 'locked');
-          return [
-            <li key={`u${ui}`} className={`unit-banner ${unitLocked ? 'locked' : ''}`} style={{ ['--hue' as string]: TOPIC_HUE[u.topic] }}>
-              <span>
-                <small>{fill(t.unitN, { n: ui + 1 })}</small>
-                <b>{t.topicNames[u.topic]}</b>
-                {unitLocked && <small className="unit-hint">{t.pathNextUnit}</small>}
-              </span>
-              <span className="unit-icon" aria-hidden="true">
-                {unitLocked ? <Icon k="lock" size={20} /> : <NodeIcon kind={TOPIC_ICON[u.topic]} />}
-              </span>
-            </li>,
-            ...u.ids.map((id) => {
-              const i = k++;
-              const st = states[id];
-              const m = LESSON_META[id];
-              const best = progress.lessons[id]?.best ?? 0;
-              const stars = st === 'done' ? starsFor(best, TOTALS[id] ?? 1) : 0;
-              const x = roadX(i);
-              return (
-                <li key={id} ref={st === 'current' ? curRef : undefined} className={`node ${st}`} style={{ ['--x' as string]: `${x}%`, ['--hue' as string]: TOPIC_HUE[u.topic] }}>
-                  <button className="node-btn" disabled={st === 'locked'} onClick={() => onStart(id)} aria-label={`${i + 1}. ${m.title[lang].replace(/\{[nk]\}/g, bb)}`}>
-                    {st === 'current' && (
-                      <span className="start-bubble" aria-hidden="true">
-                        {t.startLesson} <Icon k="play" />
-                      </span>
-                    )}
-                    <span className="node-disc" aria-hidden="true">
-                      {st === 'locked' ? <span className="lock"><Icon k="lock" /></span> : <NodeIcon kind={m.icon} />}
-                    </span>
-                    <span className="node-text">
-                      {st === 'done' && (
-                        <span className="mini-stars" aria-label={`${stars} ${t.stars}`}>
-                          {[0, 1, 2].map((s) => (
-                            <span key={s} className={s < stars ? 'won' : ''}>
-                              ★
-                            </span>
-                          ))}
-                        </span>
-                      )}
-                      <b>{withNote(m.title[lang], bb)}</b>
-                    </span>
-                  </button>
-                </li>
-              );
-            }),
-          ];
-        })}
-      </ol>
-      </div>
-      <p className="path-foot">
-        <button className="link" onClick={onPlacement}>
-          {t.findLevel}
-        </button>
-      </p>
-    </main>
-  );
-}
 
 /** One road through every lesson disc, measured after layout (so banners and wrapped titles never break it). */
 export function useRoad(ref: React.RefObject<HTMLOListElement | null>, key: string) {
@@ -655,7 +260,7 @@ export const GAMES2: { id: 'drills' | 'highway' | 'flight' | 'melodypuzzle' | 'n
   { id: 'groove-echo', hue: 'var(--hue-time)', cat: 'rhythm', en: ['Groove Echo', 'Hear a groove, play it back on the kit.'], he: ['הד לגרוב', 'שומעים גרוב ומנגנים אותו בחזרה על המערכת.'] },
   { id: 'odd-echo', hue: 'var(--hue-time)', cat: 'rhythm', en: ['Odd-meter Echo', 'One bar of 7/8 or 9/8 — 2+2+3 or 3+2+2? Play it back.'], he: ['הד במשקל מוזר', 'תיבה של 7/8 או 9/8 — 2+2+3 או 3+2+2? נגנו אותה בחזרה.'] },
   // DRUMS_NICHE_PLAN P2: one surface (a pad by microphone too).
-  { id: 'time-lock', hue: 'var(--hue-time)', cat: 'rhythm', en: ['Time Lock', 'The click drops out for longer each round — keep the time.'], he: ['נעילת זמן', 'הקליק נעלם לזמן ארוך יותר בכל סבב — שמרו על הזמן.'] },
+  { id: 'time-lock', hue: 'var(--hue-time)', cat: 'rhythm', en: ['Time Lock', 'The click drops out for longer each round — keep the time.'], he: ['נעילת זמן', 'הקליק נעלם לזמן ארוך יותר בכל סיבוב — שמרו על הזמן.'] },
   { id: 'ghost-control', hue: 'var(--hue-time)', cat: 'instrument', en: ['Ghost Control', 'Accents, normal strokes and ghost notes — each in its band.'], he: ['שליטה ברפאים', 'הדגשות, מכות רגילות ותווי רפאים — כל אחת בעוצמה שלה.'] },
   { id: 'rudiment-rush', hue: 'var(--hue-time)', cat: 'instrument', en: ['Rudiment Rush', 'Two clean bars of a rudiment — faster after every pass.'], he: ['מרוץ רודימנטים', 'שתי תיבות נקיות של רודימנט — מהר יותר אחרי כל מעבר.'] },
   { id: 'groove-off', hue: 'var(--hue-time)', cat: 'social', en: ['Groove-off', 'The same three grooves for you and a friend — measured, at your own time.'], he: ['קרב גרובים', 'אותם שלושה גרובים לכם ולחבר — במדידה, כל אחד בזמנו.'] },
@@ -772,7 +377,7 @@ const HUB_TX = {
   mixer: { en: 'Mixer', he: 'מיקסר' },
   chordfinder: { en: 'Chord finder', he: 'מאתר אקורדים' },
   chordbuilder: { en: 'Chord builder', he: 'בונה אקורדים' },
-  games: { en: ['Games', 'By type, topic and level'], he: ['משחקים', 'לפי סוג, נושא ורמה'] },
+  games: { en: ['Games', 'By type, topic and difficulty'], he: ['משחקים', 'לפי סוג, נושא וקושי'] },
 };
 
 /** The Practice page (SPEC-IA-2, owner 2026-11-09): four groups by what you do — play, train, study — and the tools. */
@@ -840,7 +445,7 @@ const ROW_TX: Record<string, { en: [string, string]; he: [string, string] }> = {
   songs: { en: ['Songs', 'Play and sing real songs — by the chords you know'], he: ['שירים', 'לנגן ולשיר שירים אמיתיים — לפי האקורדים שאתם מכירים'] },
   pieces: { en: ['My pieces', 'Bring a score; the coach takes you to tempo'], he: ['היצירות שלי', 'מעלים תווים; המאמן מביא אתכם לטמפו'] },
   charts: { en: ['Charts & lead sheets', 'Backing tracks, standards, import a lead sheet'], he: ['מהלכים ודפי אקורדים', 'ליווי, סטנדרטים, ייבוא דף אקורדים'] },
-  drills: { en: ['Drills', 'Your instrument and your voice, level by level'], he: ['תרגילים', 'הכלי שלכם והקול שלכם, שלב אחר שלב'] },
+  drills: { en: ['Drills', 'Your instrument and your voice, stage by stage'], he: ['תרגילים', 'הכלי שלכם והקול שלכם, שלב אחר שלב'] },
   improv: { en: ['Improvise', 'Rules, phrasing, trading fours — over any chart'], he: ['אלתור', 'כללים, פרייזינג, חילופי ארבע — על כל מהלך'] },
   licks: { en: ['Licks', 'The library, mine, challenges, transcribe — 12 keys'], he: ['ליקים', 'הספרייה, שלי, אתגרים, תמלול — ב־12 סולמות'] },
   transcribe: { en: ['Transcribe', 'Hear it, play it back, write it, 12 keys'], he: ['תמלול', 'לשמוע, לנגן בחזרה, לכתוב, 12 סולמות'] },
@@ -1012,7 +617,7 @@ export function PlayScreen({ t, progress, onGame, onTrueFalse, onDuel, onOnline,
                   <HubIcon k="pieces" size={34} />
                 </span>
                 <b>{lang === 'he' ? 'ספרייה קלאסית' : 'Classical library'}</b>
-                <small>{lang === 'he' ? 'יצירות ואטיודים לפי רמה' : 'Pieces and études by level'}</small>
+                <small>{lang === 'he' ? 'יצירות ואטיודים לפי קושי' : 'Pieces and études by difficulty'}</small>
               </button>
             )}
             {rows.includes('games') && (

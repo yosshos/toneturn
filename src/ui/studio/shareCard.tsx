@@ -78,7 +78,7 @@ export function studioShareCardSvg(o: { title: string; by: string; bpm: number; 
   const kind = o.words?.kind ?? (he ? 'אתגר ליקים' : 'Lick challenge');
   const who = o.words?.who ?? (he ? `${o.by} מאתגר/ת אותך` : `${o.by} challenges you`);
   const tempo = o.words?.tempo ?? (he ? `♩${o.bpm} · ${o.keys} סולמות` : `♩${o.bpm} · ${o.keys} keys`);
-  const foot = o.words?.foot ?? (he ? `רמה ${o.level}` : `Level ${o.level}`);
+  const foot = o.words?.foot ?? (he ? `שלב ${o.level}` : `Stage ${o.level}`);
   const cta = o.words?.cta ?? (he ? 'לנסות את המשפט' : 'Try the phrase');
   const ctaW = 190;
   const ctaX = he ? 28 : W - 28 - ctaW;

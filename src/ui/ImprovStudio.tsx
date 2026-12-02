@@ -56,7 +56,7 @@ const SEG: Record<'en' | 'he', Record<Mode, string>> = {
 };
 const TX = {
   en: {
-    title: 'Improvisation studio', scales: 'Scale rotation', scalesHow: 'Improvise over the chords with the scale written on each one. The scales change as you go; the colour notes are what each scale adds.', todayLick: "Today's lick", todayLickHow: 'Work it in once a chorus', inWorkout: "Part of today's workout", useIt: 'Improvise with it', covLine: 'Colour coverage', inSetLine: 'in the scale', useit: "Today's lick", useitHow: 'One of your licks, picked by need (due for review, or the newest). Improvise over a chart and work it in where the chart marks it — or over the band through four keys.', overChart: 'Over a chart', overBand: 'Over the band, four keys', picked: 'Picked for you', rules: 'Rules', rulesHow: 'Improvise over a chart under rules — every note is checked. Choose a chart, then a challenge; or set your own rules in the chart.', chartFrom: 'Chart to play over', levels: 'Improvisation levels', standards: 'Standards', mine: 'My charts', phrasing: 'Phrasing', vary: 'Vary it', trade: 'Trading fours', chart: 'Chart', rule: 'Rule', start: 'Start', stop: 'Stop', tempo: 'Tempo', back: 'Back',
+    title: 'Improvisation studio', scales: 'Scale rotation', scalesHow: 'Improvise over the chords with the scale written on each one. The scales change as you go; the colour notes are what each scale adds.', todayLick: "Today's lick", todayLickHow: 'Work it in once a chorus', inWorkout: "Part of today's workout", useIt: 'Improvise with it', covLine: 'Colour coverage', inSetLine: 'in the scale', useit: "Today's lick", useitHow: 'One of your licks, picked by need (due for review, or the newest). Improvise over a chart and work it in where the chart marks it — or over the band through four keys.', overChart: 'Over a chart', overBand: 'Over the band, four keys', picked: 'Picked for you', rules: 'Rules', rulesHow: 'Improvise over a chart under rules — every note is checked. Choose a chart, then a challenge; or set your own rules in the chart.', chartFrom: 'Chart to play over', levels: 'Improvisation stages', standards: 'Standards', mine: 'My charts', phrasing: 'Phrasing', vary: 'Vary it', trade: 'Trading fours', chart: 'Chart', rule: 'Rule', start: 'Start', stop: 'Stop', tempo: 'Tempo', back: 'Back',
     ruleNames: ['At most one note a beat', 'At most 2 notes a beat', 'Phrases of one bar', 'Phrases of two bars', 'Phrases of four bars', 'A bar of rest between phrases'],
     phrasingHow: 'Improvise over the band. Think in sentences: say something, then leave space. The rule shapes it.',
     varyHow: 'Listen to the phrase, then play it back changed as asked. Keep something of it — its shape or its rhythm.',
@@ -68,16 +68,16 @@ const TX = {
     round: 'Round',
   },
   he: {
-    title: 'סטודיו לאלתור', scales: 'סבב סולמות', scalesHow: 'אלתרו מעל האקורדים בסולם שכתוב על כל אחד. הסולמות מתחלפים תוך כדי; צלילי הצבע הם מה שכל סולם מוסיף.', todayLick: 'הליק של היום', todayLickHow: 'שלבו אותו פעם בכל כורוס', inWorkout: 'חלק מהאימון של היום', useIt: 'לאלתר איתו', covLine: 'כיסוי צבע', inSetLine: 'בתוך הסולם', useit: 'הליק של היום', useitHow: 'אחד הליקים שלכם, לפי הצורך (חזרה שהגיע זמנה, או החדש ביותר). אלתרו על מהלך ושלבו אותו איפה שהמהלך מסמן — או מעל הלהקה בארבעה סולמות.', overChart: 'על מהלך', overBand: 'מעל הלהקה, ארבעה סולמות', picked: 'נבחר בשבילכם', rules: 'אלתור עם כללים', rulesHow: 'מאלתרים מעל מהלך תחת כללים — כל צליל נבדק. בחרו מהלך ואז אתגר; או קבעו כללים משלכם בתוך המהלך.', chartFrom: 'מהלך לאלתר עליו', levels: 'שלבי אלתור', standards: 'סטנדרטים', mine: 'המהלכים שלי', phrasing: 'פרייזינג', vary: 'וריאציה', trade: 'חילופי ארבע', chart: 'מהלך', rule: 'חוק', start: 'להתחיל', stop: 'עצירה', tempo: 'טמפו', back: 'חזרה',
+    title: 'סטודיו לאלתור', scales: 'מחזור סולמות', scalesHow: 'אלתרו מעל האקורדים בסולם שכתוב על כל אחד. הסולמות מתחלפים תוך כדי; צלילי הצבע הם מה שכל סולם מוסיף.', todayLick: 'הליק של היום', todayLickHow: 'שלבו אותו פעם בכל כורוס', inWorkout: 'חלק מהאימון של היום', useIt: 'לאלתר איתו', covLine: 'כיסוי צבע', inSetLine: 'בתוך הסולם', useit: 'הליק של היום', useitHow: 'אחד הליקים שלכם, לפי הצורך (חזרה שהגיע זמנה, או החדש ביותר). אלתרו על מהלך ושלבו אותו איפה שהמהלך מסמן — או מעל הלהקה בארבעה סולמות.', overChart: 'על מהלך', overBand: 'מעל הלהקה, ארבעה סולמות', picked: 'נבחר בשבילכם', rules: 'אלתור עם כללים', rulesHow: 'מאלתרים מעל מהלך תחת כללים — כל צליל נבדק. בחרו מהלך ואז אתגר; או קבעו כללים משלכם בתוך המהלך.', chartFrom: 'מהלך לאלתר עליו', levels: 'שלבי אלתור', standards: 'סטנדרטים', mine: 'המהלכים שלי', phrasing: 'פרייזינג', vary: 'וריאציה', trade: 'חילופי ארבע', chart: 'מהלך', rule: 'חוק', start: 'להתחיל', stop: 'עצירה', tempo: 'טמפו', back: 'חזרה',
     ruleNames: ['לכל היותר צליל אחד לפעמה', 'לכל היותר 2 צלילים לפעמה', 'משפטים של תיבה אחת', 'משפטים של שתי תיבות', 'משפטים של ארבע תיבות', 'תיבה של שקט בין משפטים'],
     phrasingHow: 'אלתרו מעל הלהקה. חשבו במשפטים: להגיד משהו, ואז להשאיר מקום. החוק מעצב את זה.',
     varyHow: 'הקשיבו למשפט, ואז נגנו אותו בחזרה בשינוי שהתבקש. שמרו משהו ממנו — הצורה או הקצב.',
-    tradeHow: 'אתם מנגנים ארבע תיבות; הלהקה והאפליקציה עונות עם הרעיון שלכם בפיתוח. שלושה סבבים.',
-    tradeEarHow: 'בשמיעה: הלהקה מנגנת ארבע תיבות עם משפט; אתם עונים לו בארבע הבאות — תפסו את הקצב או את המוטיב שלו. שלושה סבבים.',
+    tradeHow: 'אתם מנגנים ארבע תיבות; הלהקה והאפליקציה עונות עם הרעיון שלכם בפיתוח. שלושה סיבובים.',
+    tradeEarHow: 'בשמיעה: הלהקה מנגנת ארבע תיבות עם משפט; אתם עונים לו בארבע הבאות — תפסו את הקצב או את המוטיב שלו. שלושה סיבובים.',
     whoLeads: 'מי פותח', iLead: 'אני פותח', bandLeads: 'הלהקה פותחת (בשמיעה)', answered: 'עניתם למשפט', notAnswered: 'אין תשובה למשפט', lickRule: 'עם קלף ליק', none: 'בלי קלף ליק',
     asks: { displace: 'להזיז אותו בזמן (להתחיל על פעמה אחרת)', ornament: 'לקשט אותו (להוסיף צלילים סביבו)', transpose: 'להעביר לגובה אחר (אותה צורה)', answer: 'לענות לו (תשובה שמסתיימת בבית)' } as Record<Variation, string>,
     phrases: 'משפטים', space: 'שקט', density: 'צלילים לפעמה', arcs: 'משפטים שנבנים', motif: 'הרעיון הפותח חזר', times: 'פעמים', dev: 'פיתוח', listen: 'להקשיב', yourTurn: 'תורכם', keys: 'נגנו כאן אם אין מקלדת MIDI',
-    round: 'סבב',
+    round: 'סיבוב',
   },
 };
 
@@ -475,7 +475,7 @@ export function ImprovStudioScreen({ settings, onBack, onOpenChart, onLickUsed, 
       />
     );
   const lvPageBtn = (n: number) => (
-    <button type="button" className="icon-btn is-lv-page" onClick={() => setLvPage(n)} disabled={running} aria-label={lang === 'he' ? 'הדף של השלב' : "The level's page"} title={lang === 'he' ? 'הדף של השלב' : "The level's page"} data-improv-open={n}>
+    <button type="button" className="icon-btn is-lv-page" onClick={() => setLvPage(n)} disabled={running} aria-label={lang === 'he' ? 'הדף של השלב' : "The stage's page"} title={lang === 'he' ? 'הדף של השלב' : "The stage's page"} data-improv-open={n}>
       <Icon k="eye" size={18} />
     </button>
   );
@@ -714,7 +714,7 @@ export function ImprovStudioScreen({ settings, onBack, onOpenChart, onLickUsed, 
             {lang === 'he' ? `להקה: ${STYLE_TEXT[bandStyleId].he}` : `Band: ${STYLE_TEXT[bandStyleId].en}`}
           </button>
           <button role="radio" aria-checked={band === 'level'} className={`chip ${band === 'level' ? 'on' : ''}`} onClick={() => setBand('level')} disabled={running} data-is-band-pick="level">
-            {lang === 'he' ? 'הלהקה של השלב' : "The level's band"}
+            {lang === 'he' ? 'הלהקה של השלב' : "The stage's band"}
           </button>
         </div>
       )}

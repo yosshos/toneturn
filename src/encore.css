@@ -35,7 +35,7 @@ button.enc-card, button.enc-card-soft { cursor: pointer; width: 100%; }
 .enc-screen .ch.q { border-style: dashed; }
 .enc-screen .ch:disabled { opacity: 0.55; cursor: default; }
 .enc-conf { letter-spacing: 1px; font-size: 0.6rem; color: var(--accent); }
-.enc-dyn { font-family: var(--music), serif; font-style: italic; font-weight: 700; font-size: 1.3rem; line-height: 1; min-width: 28px; text-align: center; color: var(--ink); }
+.enc-stage { display: inline-flex; align-items: center; justify-content: center; flex: none; min-width: 28px; height: 28px; padding: 0 4px; border: 2px solid var(--outline); border-radius: 999px; font: 700 0.85rem var(--font); line-height: 1; color: var(--ink); font-variant-numeric: tabular-nums; }
 .enc-bdg { display: inline-flex; align-items: baseline; gap: 5px; border: 2px solid var(--outline); border-radius: 10px; padding: 2px 8px; font-weight: 700; font-size: 0.78rem; background: var(--card); white-space: nowrap; }
 .enc-bdg b { font-family: var(--display); font-weight: 400; font-size: 0.95rem; }
 .enc-bdg small { color: var(--ink-dim); }
@@ -188,7 +188,7 @@ button.enc-card, button.enc-card-soft { cursor: pointer; width: 100%; }
 
 /* Today card */
 .tc-encore { display: flex; align-items: center; gap: 10px; width: 100%; text-align: start; cursor: pointer; }
-.tc-encore .enc-dyn { font-size: 1.1rem; }
+.tc-encore .enc-stage { min-width: 24px; height: 24px; font-size: 0.78rem; }
 
 @media (max-height: 760px) {
   .enc-screen { gap: 7px; }

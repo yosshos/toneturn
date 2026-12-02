@@ -19,6 +19,7 @@ import { taskBriefOf } from '../engine/drills/taskBrief';
 import { DEFAULT_CAL, DrillScore, drillSettingsOf } from './Drills';
 import { G2Head } from './Flight';
 import { GameCeleArt } from './GameCele';
+import { TierStage } from './TierStage';
 
 type Lang = 'he' | 'en';
 type Bi = { en: string; he: string };
@@ -26,8 +27,8 @@ const TX = {
   title: { en: 'Groove-off', he: 'קרב גרובים' },
   back: { en: 'Back', he: 'חזרה' },
   blurb: { en: 'Three grooves, the same for you and a friend. Each take is measured: the verdict, every limb’s time, the tempo.', he: 'שלושה גרובים, אותם לכם ולחבר. כל טייק נמדד: התוצאה, הזמן של כל גפה, הטמפו.' },
-  level: { en: 'Your drum level', he: 'רמת התופים שלכם' },
-  done: { en: 'groove levels done', he: 'שלבי גרוב שהושלמו' },
+  level: { en: 'Your drum stage', he: 'השלב שלכם בתופים' },
+  done: { en: 'groove stages done', he: 'שלבי גרוב שהושלמו' },
   toNext: { en: 'to the next', he: 'עד הבאה' },
   newCode: { en: 'New challenge (code)', he: 'אתגר חדש (קוד)' },
   enter: { en: 'Play a friend’s code', he: 'לנגן קוד של חבר' },
@@ -35,8 +36,8 @@ const TX = {
   go: { en: 'Play', he: 'לנגן' },
   bad: { en: 'Not a Groove-off code.', he: 'זה לא קוד של קרב גרובים.' },
   challenge: { en: 'Challenge', he: 'לאתגר' },
-  round: { en: 'Round', he: 'סבב' },
-  next: { en: 'Next round', he: 'לסבב הבא' },
+  round: { en: 'Round', he: 'סיבוב' },
+  next: { en: 'Next round', he: 'לסיבוב הבא' },
   finish: { en: 'See the result', he: 'לתוצאה' },
   you: { en: 'You', he: 'אתם' },
   them: { en: 'Them', he: 'הם' },
@@ -153,7 +154,7 @@ export function GrooveOff({ lang, settings, items, signedIn, onExit, onResult }:
             </p>
           )}
           <p className="field-hint">
-            <i className="dyn">{seedTier(play.seed)}</i> · {tx(TX.tempo)} <bdi dir="ltr">{tempo ? `♩${tempo}` : '—'}</bdi>
+            <TierStage tier={seedTier(play.seed)} lang={lang} word /> · {tx(TX.tempo)} <bdi dir="ltr">{tempo ? `♩${tempo}` : '—'}</bdi>
           </p>
           {play.duelId ? (
             <p className="field-hint">{sent ? tx(TX.sent) : '…'}</p>
@@ -195,7 +196,7 @@ export function GrooveOff({ lang, settings, items, signedIn, onExit, onResult }:
           <span className="dg-rnd">
             {tx(TX.round)} {round + 1}/{rounds.length} ·{' '}
           </span>
-          <i className="dyn">{seedTier(play.seed)}</i> · <span dir="ltr">♩ {g.bpm}</span>
+          <TierStage tier={seedTier(play.seed)} lang={lang} word /> · <span dir="ltr">♩ {g.bpm}</span>
         </p>
         <p className="dg-cue">{tx(g.drill.title)}</p>
         <div className="dg-score">
@@ -226,7 +227,7 @@ export function GrooveOff({ lang, settings, items, signedIn, onExit, onResult }:
       <section className="set-card">
         <p className="field-hint gs-how">{tx(TX.blurb)}</p>
         <p className="go-level" data-go-level={level.tier}>
-          {tx(TX.level)} <i className="dyn">{level.tier}</i> · <bdi dir="ltr">{level.done}</bdi> {tx(TX.done)}
+          {tx(TX.level)} <TierStage tier={level.tier} lang={lang} word /> · <bdi dir="ltr">{level.done}</bdi> {tx(TX.done)}
           {level.toNext > 0 && (
             <small className="field-hint">
               {' '}
@@ -275,7 +276,7 @@ export function GrooveOff({ lang, settings, items, signedIn, onExit, onResult }:
             {rows.slice(0, 4).map((d) => (
               <li key={d.id}>
                 <span>
-                  {d.iChallenged ? '→' : '←'} {d.other} · <i className="dyn">{seedTier(d.seed)}</i>
+                  {d.iChallenged ? '→' : '←'} {d.other} · <TierStage tier={seedTier(d.seed)} lang={lang} word />
                 </span>
                 {d.myPoints === null ? (
                   <button className="btn small primary" onClick={() => begin({ seed: d.seed, duelId: d.id, reply: true })}>

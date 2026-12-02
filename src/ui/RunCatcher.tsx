@@ -18,6 +18,7 @@ import { TierChips } from './TierChips';
 import { InputCheck, InputWatchdog } from './InputCheck';
 import { RushResultCard } from './GameResult';
 import { piano } from './services';
+import { TierStage } from './TierStage';
 
 type Lang = 'he' | 'en';
 type Bi = { en: string; he: string };
@@ -48,7 +49,7 @@ const TX = {
   accuracy: { en: 'Notes in tune', he: 'צלילים מדויקים' },
   top: { en: 'Top clean tempo', he: 'טמפו נקי מרבי' },
   best: { en: 'Best', he: 'שיא' },
-  level: { en: 'Level', he: 'רמה' },
+  level: { en: 'Stage', he: 'שלב' },
 };
 const tx = (b: Bi, l: Lang) => b[l];
 const midiOf = (hz: number) => 69 + 12 * Math.log2(hz / 440);
@@ -269,7 +270,7 @@ export function RunCatcher({ lang, settings, saved, onSave, onExit, onResult, be
             </span>
             <span>
               <small>{tx(TX.level, lang)}</small>
-              <i className="dyn">{run.tier}</i>
+              <TierStage tier={run.tier} lang={lang} word />
             </span>
           </div>
           <p className="ng-ask">
@@ -330,7 +331,7 @@ export function RunCatcher({ lang, settings, saved, onSave, onExit, onResult, be
           stats={[
             { label: tx(TX.accuracy, lang), value: <span dir="ltr">{rcResult(run).detail.accuracy}%</span>, key: 'acc' },
             { label: tx(TX.top, lang), value: <span dir="ltr">{run.topPct ? `${run.topPct}%` : '–'}</span>, key: 'top' },
-            { label: tx(TX.level, lang), value: <i className="dyn">{run.tier}</i>, key: 'lv' },
+            { label: tx(TX.level, lang), value: <TierStage tier={run.tier} lang={lang} />, key: 'lv' },
           ]}
           onAgain={() => begin(false)}
           onBack={back}

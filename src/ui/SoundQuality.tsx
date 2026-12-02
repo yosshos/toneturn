@@ -226,7 +226,7 @@ export function SoundDiagnostics({ lang, sinkId }: { lang: Lang; sinkId?: string
     <section className="diag-card diag-sound" data-diag-sound="1">
       <h2>{he ? 'צליל: זיכרון והשהיה' : 'Sound: memory and latency'}</h2>
       <p>
-        {he ? 'רמת איכות' : 'Quality tier'}: <b>{TIER_NAME[mem.tier][lang]}</b> ({mem.quality === 'auto' ? (he ? 'אוטומטי' : 'automatic') : he ? 'נבחר' : 'chosen'}) · {he ? 'פענוח' : 'decode'} <span dir="ltr">{mem.rate ? `${mem.rate / 1000} kHz` : '—'}</span>
+        {he ? 'איכות' : 'Quality'}: <b>{TIER_NAME[mem.tier][lang]}</b> ({mem.quality === 'auto' ? (he ? 'אוטומטי' : 'automatic') : he ? 'נבחר' : 'chosen'}) · {he ? 'פענוח' : 'decode'} <span dir="ltr">{mem.rate ? `${mem.rate / 1000} kHz` : '—'}</span>
       </p>
       <p data-diag-mem={Math.round(mem.totalMB)}>
         {he ? 'זיכרון צליל' : 'Decoded sound'}: <b dir="ltr">{mem.totalMB.toFixed(1)} MB</b> / <span dir="ltr">{mem.budgetMB} MB</span> · {he ? 'שיא' : 'peak'} <span dir="ltr">{mem.peakMB.toFixed(1)} MB</span>

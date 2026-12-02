@@ -29,6 +29,7 @@ import { ItemHead, type WhereChip } from './ItemHead';
 import { useAssignFor, useTeaching } from './itemAssigns';
 import type { WayIn } from './practiceRoutes';
 import type { FocusTarget } from '../engine/workout2';
+import { StageName } from './StageName';
 
 type Lang = 'he' | 'en';
 export type PracticeView = 'topic' | 'key';
@@ -404,7 +405,7 @@ export function KeyPage({ resumable, prior, onRung, gained = 0, today, matrix, i
           <section key={r} className="kp-row" data-kp-row={r}>
             <button type="button" className="kp-row-head" onClick={() => setOpen(isOpen ? null : r)} aria-expanded={isOpen}>
               <b>{ROLE_NAME[r][lang]}</b>
-              <small>{he ? `שלב ${lv.at} מתוך ${lv.of}` : `Level ${lv.at} of ${lv.of}`}</small>
+              <small><StageName n={lv.at} of={lv.of} lang={he ? 'he' : 'en'} /></small>
               {lv.cur && <span className="kp-now">{lv.cur.level.title[lang]}</span>}
               <LevelBar done={lv.done} of={lv.of} />
             </button>
@@ -431,7 +432,7 @@ export function KeyPage({ resumable, prior, onRung, gained = 0, today, matrix, i
                         )}
                       </button>
                       {onRung && rung?.id !== e.level.id && (
-                        <button type="button" className="icon-btn kp-page" onClick={() => onRung(e.level.id)} aria-label={he ? 'הדף של השלב' : "The level's page"} title={he ? 'הדף של השלב' : "The level's page"} data-kp-page={e.level.id}>
+                        <button type="button" className="icon-btn kp-page" onClick={() => onRung(e.level.id)} aria-label={he ? 'הדף של השלב' : "The stage's page"} title={he ? 'הדף של השלב' : "The stage's page"} data-kp-page={e.level.id}>
                           <Icon k="eye" size={18} />
                         </button>
                       )}

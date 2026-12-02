@@ -3,11 +3,11 @@
 
 import type { ReactNode } from 'react';
 import type { CellState, MapRow } from '../../engine/encore/phrase';
-import { RANKS } from '../../engine/encore/phrase';
 import type { Dots } from '../../engine/encore/detect';
 import { keyName } from '../../engine/drills/generate';
 import { PAPER } from '../paper';
 import { PaperSvg } from '../paper/Paper';
+import { HINT_TIP } from '../../engine/levelLabel';
 
 export type Lang = 'he' | 'en';
 
@@ -62,11 +62,12 @@ export function Tempo({ bpm, eighth = false }: { bpm: number | string; eighth?: 
   );
 }
 
-/** The rank as the dynamics motif (levels are dynamics). Rank 0 is a dash ("sketch"). */
-export function Dyn({ rank, size }: { rank: number; size?: number }) {
+/** A phrase's stage as a numeral mark (PM §8.9: stages are numbers, never pp–ff). Stage 0 is a dash ("sketch"). */
+export function StageMark({ rank, size }: { rank: number; size?: number }) {
+  const n = Math.max(0, Math.min(6, rank));
   return (
-    <span className="dyn enc-dyn" style={size ? { fontSize: size } : undefined} aria-hidden="true" data-rank={rank}>
-      {RANKS[Math.max(0, Math.min(6, rank))]}
+    <span className="enc-stage" style={size ? { fontSize: size * 0.6, minWidth: size, height: size } : undefined} aria-hidden="true" data-rank={n}>
+      {n === 0 ? '—' : n}
     </span>
   );
 }
@@ -81,11 +82,11 @@ export function Conf({ d }: { d: Dots }) {
   );
 }
 
-/** The outlined difficulty chip: "grade 7 · 1330" (no colour coding by difficulty). */
+/** The outlined difficulty chip (PM §8.8): the grade hint only, "≈ ABRSM 7" with its tooltip; no difficulty number. */
 export function DiffBadge({ grade, D, lang }: { grade: number; D: number; lang: Lang }) {
   return (
-    <span className="enc-bdg" data-diff={D}>
-      {lang === 'he' ? 'דרגה' : 'Grade'} <b>{grade}</b> <small dir="ltr">{D}</small>
+    <span className="enc-bdg" data-diff={D} title={HINT_TIP[lang]}>
+      <bdi dir="ltr">≈ ABRSM {grade}</bdi>
     </span>
   );
 }

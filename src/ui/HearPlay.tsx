@@ -133,7 +133,7 @@ function playbackCfg(inst: PlaybackInst): TakeGameCfg<HearItem> {
     className: 'playback',
     tx: {
       title: { en: 'Play It Back', he: 'לנגן בחזרה' },
-      blurb: { en: `The key sounds, then a phrase. Play it back ${PB_ON[inst].en}. From f, after a count-in and in its rhythm; ff climbs to bebop lines. Six phrases, three lives.`, he: `הסולם נשמע, ואחריו משפט. נגנו אותו בחזרה ${PB_ON[inst].he}. מ־f — אחרי ספירה ובמקצב שלו; ב־ff עד קווי ביבופ. שישה משפטים, שלושה חיים.` },
+      blurb: { en: `The key sounds, then a phrase. Play it back ${PB_ON[inst].en}. From Stage 5, after a count-in and in its rhythm; Stage 6 climbs to bebop lines. Six phrases, three lives.`, he: `הסולם נשמע, ואחריו משפט. נגנו אותו בחזרה ${PB_ON[inst].he}. משלב 5 — אחרי ספירה ובמקצב שלו; בשלב 6 עד קווי ביבופ. שישה משפטים, שלושה חיים.` },
       unit: { en: 'Phrase', he: 'משפט' },
       play: { en: 'Play it back', he: 'לנגן בחזרה' },
       playing: { en: 'Your turn — play it', he: 'תורכם — נגנו' },

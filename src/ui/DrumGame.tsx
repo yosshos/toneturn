@@ -20,26 +20,27 @@ import { ZONE_NAME, zonesFor, zonesOf, type StickZones } from '../engine/rudimen
 import { rushTopBpm } from '../engine/drumRecords';
 import { G2Head } from './Flight';
 import { GameCeleArt } from './GameCele';
+import { TierStage } from './TierStage';
 
 type Lang = 'he' | 'en';
 const TX = {
   back: { en: 'Back', he: 'חזרה' },
   start: { en: 'Start', he: 'להתחיל' },
-  round: { en: 'Round', he: 'סבב' },
-  next: { en: 'Next round', he: 'לסבב הבא' },
+  round: { en: 'Round', he: 'סיבוב' },
+  next: { en: 'Next round', he: 'לסיבוב הבא' },
   again: { en: 'Play again', he: 'שוב' },
   done: { en: 'Done', he: 'סיום' },
   streak: { en: 'streak', he: 'רצף' },
   best: { en: 'best', he: 'שיא' },
   bestTempo: { en: 'best tempo', he: 'טמפו שיא' },
   newRecord: { en: 'a new personal record', he: 'שיא אישי חדש' },
-  passed: { en: 'rounds passed', he: 'סבבים שעברו' },
+  passed: { en: 'rounds passed', he: 'סיבובים שעברו' },
   zones: { en: 'Sticking zones', he: 'אזורי סטיקינג' },
   rimNote: { en: 'Your kit must send the rim as its own note.', he: 'המערכת צריכה לשלוח את השפה כתו נפרד.' },
   meter: { en: 'Meter', he: 'משקל' },
   evenMeter: { en: 'Grooves', he: 'גרובים' },
   oddMeter: { en: 'Odd meters', he: 'משקלים מוזרים' },
-  kit: { en: 'Played on the kit: an e-kit by MIDI, or a pad by microphone where the round allows it.', he: 'מנגנים על המערכת: תופים אלקטרוניים ב-MIDI, או פד במיקרופון כשהסבב מאפשר.' },
+  kit: { en: 'Played on the kit: an e-kit by MIDI, or a pad by microphone where the round allows it.', he: 'מנגנים על המערכת: תופים אלקטרוניים ב-MIDI, או פד במיקרופון כשהסיבוב מאפשר.' },
 };
 
 const ZONE_SHORT: Record<StickZones, { en: string; he: string }> = {
@@ -181,7 +182,7 @@ export function DrumGame({ game, lang, settings, onExit, onResult, best, tier: t
             {sum.detail.right}/{sum.detail.rounds}
           </p>
           <p className="field-hint">
-            {tx(TX.passed)} · <i className="dyn">{tier}</i> · <bdi dir="ltr">{sum.score}</bdi>
+            {tx(TX.passed)} · <TierStage tier={tier} lang={lang} word /> · <bdi dir="ltr">{sum.score}</bdi>
           </p>
           {game === 'rudiment-rush' && rushTopBpm(rushBpms) > 0 && (
             <p className="field-hint" data-rush-top={rushTopBpm(rushBpms)}>
@@ -212,7 +213,7 @@ export function DrumGame({ game, lang, settings, onExit, onResult, best, tier: t
         <span className="dg-rnd">
           {tx(TX.round)} {Math.min(DRUM_GAME_ROUNDS, round + 1)}/{DRUM_GAME_ROUNDS} ·{' '}
         </span>
-        <i className="dyn">{tier}</i> · <span dir="ltr">{r.drill.pulse === 8 ? '♪' : '♩'} {r.bpm}</span>
+        <TierStage tier={tier} lang={lang} word /> · <span dir="ltr">{r.drill.pulse === 8 ? '♪' : '♩'} {r.bpm}</span>
         {streak > 1 && (
           <>
             {' · '}

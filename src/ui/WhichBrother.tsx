@@ -216,7 +216,7 @@ const CFG: CaseGameCfg<'whichbrother'> = {
   title: { en: 'Which Brother?', he: 'איזה אח?' },
   blurb: { en: 'G7, B♭7, D♭7, E7: four brothers, one dim, one home. Hear which one resolves, then play it. Three lives.', he: 'G7, B♭7, D♭7, E7: ארבעה אחים, מוקטן אחד, בית אחד. שומעים מי נפתר, ואז מנגנים אותו. שלושה חיים.' },
   inputFor: (level) => (isPlayLevel(level) ? 'keys' : 'choice'),
-  touchNote: { en: 'Screen keys are practice: they do not clear a level.', he: 'מקשי המסך הם תרגול: הם לא עוברים שלב.' },
+  touchNote: { en: 'Screen keys are practice: they do not clear a stage.', he: 'מקשי המסך הם תרגול: הם לא עוברים שלב.' },
   board: (c) => <Board {...c} />,
   keyInst: 'piano',
 };
