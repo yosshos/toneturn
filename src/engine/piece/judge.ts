@@ -102,11 +102,13 @@ const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
  * One line naming what was played against what was written (diagnostic-feedback rule): where (the bar), which hand,
  * what. Null on a clean take (the coach's own line says what happens next).
  */
-export function takeLine(p: Piece, from: number, m: TakeMetrics, j: PieceJudgement, lang: Lang): string | null {
+export function takeLine(p: Piece, from: number, m: TakeMetrics, j: PieceJudgement, lang: Lang, parts?: Record<'R' | 'L', { en: string; he: string }>): string | null {
   if (!j.issue) return null;
   const he = lang === 'he';
   const t0 = p.bars[from]?.start ?? 0;
   const where = (bar: number) => barLabel(p, bar, bar, lang);
+  // the coach's two parts: the hands, or (guitar, piece/instrument.ts) the melody and the bass
+  const PART = { en: { R: parts?.R.en ?? HAND.en.R, L: parts?.L.en ?? HAND.en.L }, he: { R: parts?.R.he ?? HAND.he.R, L: parts?.L.he ?? HAND.he.L } };
   if (m.octaveShift) {
     const up = m.octaveShift > 0;
     const n = Math.abs(m.octaveShift) / 12;
@@ -124,7 +126,7 @@ export function takeLine(p: Piece, from: number, m: TakeMetrics, j: PieceJudgeme
     const bar = j.errorBar ?? miss[0]?.bar ?? from;
     const inBar = miss.filter((x) => x.bar === bar);
     const hands = new Set(inBar.map((x) => x.r.exp.hand));
-    const hand = hands.size === 1 ? HAND[lang][[...hands][0] as 'R' | 'L'] : null;
+    const hand = hands.size === 1 ? PART[lang][[...hands][0] as 'R' | 'L'] : null;
     const first = inBar[0];
     const near = first ? (m.extras ?? []).find((e) => Math.abs(e.beat - first.r.exp.beat) <= 0.5) : undefined;
     const head = `${cap(where(bar))}${hand ? `, ${hand}` : ''}`;
@@ -153,7 +155,7 @@ export function takeLine(p: Piece, from: number, m: TakeMetrics, j: PieceJudgeme
     }
     if (best) {
       const early = best.d < 0 ? 'L' : 'R';
-      return he ? `${cap(where(best.bar))}: ${HAND.he[early]} מקדימה את ${HAND.he[early === 'L' ? 'R' : 'L']} — שתי הידיים יחד.` : `${cap(where(best.bar))}: ${HAND.en[early]} comes in before the ${HAND.en[early === 'L' ? 'R' : 'L']} — land them together.`;
+      return he ? `${cap(where(best.bar))}: ${parts ? `${PART.he[early]} לפני ${PART.he[early === 'L' ? 'R' : 'L']} — לנגן אותם יחד` : `${PART.he[early]} מקדימה את ${PART.he[early === 'L' ? 'R' : 'L']} — שתי הידיים יחד`}.` : `${cap(where(best.bar))}: ${PART.en[early]} comes in before the ${PART.en[early === 'L' ? 'R' : 'L']} — land them together.`;
     }
   }
   let worst: { bar: number; d: number } | null = null;

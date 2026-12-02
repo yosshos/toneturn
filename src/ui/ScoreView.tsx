@@ -43,6 +43,7 @@ export function ScoreView({
   onBar,
   barsPerLine,
   focusKey,
+  octaveClef = false,
 }: {
   piece: Piece;
   /** Bars shown (default all). */
@@ -61,6 +62,8 @@ export function ScoreView({
   barsPerLine?: number;
   /** FIXES 2026-12-02 item 4: a new value (a new take, a restart) scrolls the score to the start of `rangeFrom`. */
   focusKey?: string | number;
+  /** The treble clef with an 8 below (guitar: written an octave above the sound; piece/instrument.ts). */
+  octaveClef?: boolean;
 }) {
   const layout = useMemo(() => layoutPiece(piece), [piece]);
   const last = Math.min(layout.length - 1, to ?? layout.length - 1);
@@ -80,14 +83,14 @@ export function ScoreView({
         const el = ref.current;
         if (cancelled || !el) return;
         el.innerHTML = '';
-        setGeo(drawScore(VF, el, piece, bars, perLine, marks));
+        setGeo(drawScore(VF, el, piece, bars, perLine, marks, octaveClef));
       })
       .catch(() => setFailed(true));
     return () => {
       cancelled = true;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [piece, from, last, perLine, markKey]);
+  }, [piece, from, last, perLine, markKey, octaveClef]);
 
   // cursor position (percent of the drawn width / height)
   const cur = (() => {
@@ -169,7 +172,7 @@ function scrollBox(box: HTMLElement, top: number) {
   else box.scrollTop = top;
 }
 
-function drawScore(VF: VF, el: HTMLDivElement, piece: Piece, bars: LayoutBar[], perLine: number, marks?: Map<number, NoteMark>): ScoreGeometry {
+function drawScore(VF: VF, el: HTMLDivElement, piece: Piece, bars: LayoutBar[], perLine: number, marks?: Map<number, NoteMark>, octaveClef = false): ScoreGeometry {
   const keyPc = keyPcOf(piece.fifths);
   const keySpec = FIFTHS_KEY[Math.max(0, Math.min(14, piece.fifths + 7))];
   const hasL = bars.some((b) => b.hands.L.some((e) => e.midis.length));
@@ -200,7 +203,7 @@ function drawScore(VF: VF, el: HTMLDivElement, piece: Piece, bars: LayoutBar[], 
       const top = new VF.Stave(x, y, w);
       const bot = hasL ? new VF.Stave(x, y + 100, w) : null;
       if (k === 0) {
-        top.addClef('treble').addKeySignature(keySpec);
+        top.addClef('treble', 'default', octaveClef ? '8vb' : undefined).addKeySignature(keySpec);
         bot?.addClef('bass').addKeySignature(keySpec);
         const prev = bars[li * perLine - 1];
         if (!prev || prev.sig.join() !== b.sig.join() || li === 0) {

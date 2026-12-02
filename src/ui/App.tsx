@@ -4797,8 +4797,8 @@ export function App() {
             puzzle: () => go('puzzle'),
             exams: () => go('exams'),
             mixer: openMixer,
-            // The classical library (keys course): a slim entry in the Play group, beside Repertoire.
-            ...(s.activeCourse === 'keys' ? { classical: openClassical } : {}),
+            // The classical library (keys course; the guitar library, Beta, on the guitar course): a card in the Play group.
+            ...(s.activeCourse === 'keys' || s.activeCourse === 'guitar' ? { classical: openClassical } : {}),
           }}
           onOnline={() => {
             setOnlineFacts(null);
@@ -5259,7 +5259,7 @@ export function App() {
           key={`pieces-${engineArg(location.hash) ?? ''}`}
           settings={s}
           openId={engineArg(location.hash)}
-          onLibrary={s.activeCourse === 'keys' ? openClassical : undefined}
+          onLibrary={s.activeCourse === 'keys' || s.activeCourse === 'guitar' ? openClassical : undefined}
           // Phase 3 fix: Back returns to where it was opened from (the piece page, Mine, the songbook).
           onBack={() => backToRep(() => (workoutPending.current ? go('workoutrun') : openRep({ tab: 'mine', mine: 'scores' })))}
           onMinutes={(min, cleanReps) => {
@@ -5273,6 +5273,7 @@ export function App() {
       {route === 'classical' && (
         <ClassicalLibraryScreen
           lang={s.uiLang}
+          instrument={s.activeCourse === 'guitar' ? 'guitar' : 'piano'}
           onBack={() => {
             const h = classicalReturn.current;
             classicalReturn.current = null;
@@ -5738,7 +5739,7 @@ export function App() {
             go('charts');
           }}
           onSongbook={['keys', 'guitar', 'bass'].includes(s.activeCourse ?? 'ear') ? () => ((repReturn.current = location.hash), go('songs')) : undefined}
-          onClassical={s.activeCourse === 'keys' ? openClassical : undefined}
+          onClassical={s.activeCourse === 'keys' || s.activeCourse === 'guitar' ? openClassical : undefined}
         />
       )}
       {route === 'songs' && (

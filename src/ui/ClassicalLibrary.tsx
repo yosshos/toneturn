@@ -4,10 +4,11 @@
 // marked. A piece opens in the piece coach, staged. Phone first; two columns on a wide screen. No emoji.
 
 import { useEffect, useMemo, useState } from 'react';
-import { LIBRARY } from '../content/classicalLibrary';
+import { libraryFor } from '../content/classicalLibrary';
+import { pieceInstrument, type PieceInstrumentId } from '../engine/piece/instrument';
 import { browseLibrary, facetsOf, nearestLevel, type LibFilter } from '../engine/library/browse';
 import { TECHNIQUE_NAME, type LibraryItem, type Period } from '../engine/library/schema';
-import { ContinueList, continuePieces, libraryProgress, loadPieces, openLibraryPiece, STAGE_NAME, type StoredPiece } from './Pieces';
+import { ContinueList, continuePieces, libraryProgress, loadPieces, openLibraryPiece, stageName, type StoredPiece } from './Pieces';
 import { Icon } from './icons';
 import '../classical.css';
 
@@ -20,8 +21,11 @@ const PERIOD: Record<Period, { en: string; he: string }> = {
   modern: { en: 'Early modern', he: 'מודרני מוקדם' },
 };
 
-export function ClassicalLibraryScreen({ lang, onBack, onOpen, initial }: { lang: Lang; onBack: () => void; /** A library piece is ready on this device: open it in the piece coach. */ onOpen: (storedId: string) => void; initial?: LibFilter }) {
+export function ClassicalLibraryScreen({ lang, onBack, onOpen, initial, instrument = 'piano' }: { lang: Lang; onBack: () => void; /** A library piece is ready on this device: open it in the piece coach. */ onOpen: (storedId: string) => void; initial?: LibFilter; /** The piano library, or the guitar library (Beta; the same coach, piece/instrument.ts). */ instrument?: PieceInstrumentId }) {
   const he = lang === 'he';
+  const inst = pieceInstrument(instrument);
+  const guitar = instrument === 'guitar';
+  const LIBRARY = useMemo(() => libraryFor(instrument), [instrument]);
   const [f, setF] = useState<LibFilter>(initial ?? {});
   const [prog, setProg] = useState<ReturnType<typeof libraryProgress>>(new Map());
   const [stored, setStored] = useState<StoredPiece[]>([]);
@@ -32,17 +36,17 @@ export function ClassicalLibraryScreen({ lang, onBack, onOpen, initial }: { lang
       .then((ps) => {
         if (!alive) return;
         setProg(libraryProgress(ps));
-        setStored(ps.filter((x) => !!x.libId));
+        setStored(ps.filter((x) => !!x.libId && (x.instrument ?? 'piano') === instrument));
       })
       .catch(() => undefined);
     return () => {
       alive = false;
     };
   }, []);
-  const facets = useMemo(() => facetsOf(LIBRARY), []);
+  const facets = useMemo(() => facetsOf(LIBRARY), [LIBRARY]);
   // a level with nothing for these filters (or none at all yet): show the nearest level that has pieces, and say so
-  const near = useMemo(() => nearestLevel(LIBRARY, f, lang), [f, lang]);
-  const items = useMemo(() => browseLibrary(LIBRARY, near === null ? f : { ...f, level: near }, lang), [f, lang, near]);
+  const near = useMemo(() => nearestLevel(LIBRARY, f, lang), [LIBRARY, f, lang]);
+  const items = useMemo(() => browseLibrary(LIBRARY, near === null ? f : { ...f, level: near }, lang), [LIBRARY, f, lang, near]);
   const byLevel = useMemo(() => {
     const m = new Map<number, LibraryItem[]>();
     for (const x of items) m.set(x.level, [...(m.get(x.level) ?? []), x]);
@@ -62,16 +66,19 @@ export function ClassicalLibraryScreen({ lang, onBack, onOpen, initial }: { lang
     </button>
   );
   return (
-    <main className="panel-screen cl-lib" data-classical-library="1">
+    <main className="panel-screen cl-lib" data-classical-library="1" data-library-instrument={instrument}>
       <header className="screen-head">
         <button className="icon-btn" onClick={onBack} aria-label={he ? 'חזרה' : 'Back'}>
           <Icon k="back" />
         </button>
-        <h1>{he ? 'ספרייה קלאסית' : 'Classical library'}</h1>
+        <h1>{guitar ? (he ? 'ספרייה קלאסית לגיטרה' : 'Classical guitar library') : he ? 'ספרייה קלאסית' : 'Classical library'}</h1>
+        {inst.beta && <small className="cl-beta" data-library-beta="1">Beta</small>}
       </header>
       {/* FIXES 2026-12-02 item 14: the pieces under way first, each with its progress */}
       <ContinueList rows={continuePieces(stored, lang)} lang={lang} onOpen={onOpen} />
-      <p className="field-hint">{he ? 'יצירות ואטיודים לפסנתר בנחלת הכלל, בתווים שכתבנו בעצמנו. כל יצירה נלמדת שלב אחרי שלב: קריאה, לאט בלי טמפו, סולם הטמפו, המוזיקה, ניגונים מלאים.' : 'Piano pieces and études in the public domain, in our own engraving. Each one is learned stage by stage: read it, slowly without tempo, up the tempo ladder, the music, full runs.'}</p>
+      {guitar ? (
+        <p className="field-hint">{he ? 'יצירות ואטיודים לגיטרה קלאסית בנחלת הכלל. כל יצירה נלמדת שלב אחרי שלב, באותו מאמן כמו בפסנתר. בטא: המיקרופון מקשיב לצלילים ולזמן מול התווים; הדינמיקה עוד לא נמדדת.' : 'Classical guitar pieces and études in the public domain, learned stage by stage with the same coach as the piano. Beta: the microphone listens for the written notes and their time; dynamics are not measured yet.'}</p>
+      ) : (<p className="field-hint">{he ? 'יצירות ואטיודים לפסנתר בנחלת הכלל, בתווים שכתבנו בעצמנו. כל יצירה נלמדת שלב אחרי שלב: קריאה, לאט בלי טמפו, סולם הטמפו, המוזיקה, ניגונים מלאים.' : 'Piano pieces and études in the public domain, in our own engraving. Each one is learned stage by stage: read it, slowly without tempo, up the tempo ladder, the music, full runs.'}</p>)}
       <input className="cl-search" type="search" value={f.q ?? ''} onChange={(e) => set({ q: e.target.value })} placeholder={he ? 'חיפוש: יצירה, מלחין, מספר קטלוגי, טכניקה' : 'Search: piece, composer, catalogue number, technique'} aria-label={he ? 'חיפוש' : 'Search'} data-library-search="1" />
       <div className="cl-filters">
         <div className="cl-filter" role="group" aria-label={he ? 'סוג' : 'Type'}>
@@ -133,7 +140,7 @@ export function ClassicalLibraryScreen({ lang, onBack, onOpen, initial }: { lang
                       {pr?.stage && (
                         <span className={`cl-stage ${pr.done ? 'learned' : ''}`} data-stage={pr.stage}>
                           {pr.excerpt ? (he ? 'הפתיחה: ' : 'Opening: ') : ''}
-                          {pr.done ? (he ? 'נלמדה' : 'Learned') : STAGE_NAME[pr.stage][lang]}
+                          {pr.done ? (he ? 'נלמדה' : 'Learned') : stageName(pr.stage, lang, inst)}
                           {pr.memory ? (he ? ' · מהזיכרון' : ' · by heart') : ''}
                         </span>
                       )}
@@ -145,7 +152,7 @@ export function ClassicalLibraryScreen({ lang, onBack, onOpen, initial }: { lang
           </section>
         ))
       ) : (
-        <p className="cl-note" data-library-empty="1">{he ? 'לא נמצאה יצירה. נסו מילה אחרת או פחות מסננים.' : 'No piece found. Try another word or fewer filters.'}</p>
+        <p className="cl-note" data-library-empty="1">{!LIBRARY.length ? (he ? 'היצירות יגיעו אחרי שהתווים שלהן ייבדקו וייובאו.' : 'The pieces arrive once their scores are checked and imported.') : he ? 'לא נמצאה יצירה. נסו מילה אחרת או פחות מסננים.' : 'No piece found. Try another word or fewer filters.'}</p>
       )}
       <p className="cl-note">{he ? 'הספרייה גדלה רמה אחרי רמה; כל יצירה חדשה נבדקת תיבה אחר תיבה מול מהדורה בנחלת הכלל.' : 'The library grows level by level; every new piece is checked bar by bar against a public-domain edition.'}</p>
     </main>

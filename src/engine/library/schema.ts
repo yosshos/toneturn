@@ -44,6 +44,12 @@ export const TECHNIQUE_TAGS = [
   'dynamics',
   'pedal',
   'rubato',
+  // the guitar library (content/guitarLibrary.ts)
+  'rest-stroke',
+  'slurs',
+  'shifts',
+  'campanella',
+  'barre',
 ] as const;
 export type TechniqueTag = (typeof TECHNIQUE_TAGS)[number];
 
@@ -70,6 +76,11 @@ export const TECHNIQUE_NAME: Record<TechniqueTag, Bi> = {
   dynamics: { en: 'Dynamics', he: 'דינמיקה' },
   pedal: { en: 'Pedal', he: 'פדל' },
   rubato: { en: 'Rubato', he: 'רובטו' },
+  'rest-stroke': { en: 'Rest stroke', he: 'אפויאנדו' },
+  slurs: { en: 'Slurs', he: 'ליגאדו' },
+  shifts: { en: 'Position shifts', he: 'מעברי פוזיציה' },
+  campanella: { en: 'Campanella', he: 'קמפנלה' },
+  barre: { en: 'Barré', he: 'בארה' },
 };
 
 /**
@@ -104,7 +115,10 @@ export interface LibraryMeta {
   /** Stable lowercase id (progress and URLs use it). */
   id: string;
   type: LibraryType;
-  instrument: 'piano';
+  /** The piano library, or the guitar library (Beta; piece/instrument.ts grades it by microphone, score-informed). */
+  instrument: 'piano' | 'guitar';
+  /** Semitones from the score file's pitches to the sounding pitch (a guitar file written an octave up: −12). */
+  soundingShift?: number;
   composer: Bi;
   /** The composer's surname for sorting and the composer filter (Latin). */
   composerKey: string;
@@ -197,14 +211,16 @@ export function metaErrors(m: LibraryMeta): string[] {
   if (!m.technique?.length || m.technique.some((t) => !(TECHNIQUE_TAGS as readonly string[]).includes(t))) e.push('technique tags');
   if (!['unchecked', 'checked', 'fingered'].includes(m.qa)) e.push('qa status');
   if (m.timing !== 'strict' && m.timing !== 'flexible') e.push('timing style');
-  if (m.type === 'etude' && !etudeFamilyOf(m)) e.push('an étude needs a technique family');
+  if (m.instrument !== 'piano' && m.instrument !== 'guitar') e.push('instrument');
+  // a piano étude is listed under its keys technique family; a guitar étude has none (yet)
+  if (m.type === 'etude' && m.instrument === 'piano' && !etudeFamilyOf(m)) e.push('an étude needs a technique family');
   if (m.excerpt && (!m.excerpt.en || !m.excerpt.he)) e.push('excerpt en + he');
   return e;
 }
 
 /** The étude's technique family: the explicit one, else the first tag that maps into a technique family. */
-export function etudeFamilyOf(m: Pick<LibraryMeta, 'type' | 'family' | 'technique'>): FamilyId | undefined {
-  if (m.type !== 'etude') return undefined;
+export function etudeFamilyOf(m: Pick<LibraryMeta, 'type' | 'family' | 'technique'> & { instrument?: LibraryMeta['instrument'] }): FamilyId | undefined {
+  if (m.type !== 'etude' || (m.instrument && m.instrument !== 'piano')) return undefined;
   if (m.family) return ETUDE_FAMILIES.includes(m.family) ? m.family : undefined;
   for (const t of m.technique) {
     const f = TAG_FAMILY[t];
