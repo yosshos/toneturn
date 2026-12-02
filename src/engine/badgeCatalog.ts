@@ -642,7 +642,7 @@ const SPECS: Spec[] = [
   S({ id: 'R02', slug: 'advanced-piece', family: 'R', courses: ALL, hidden: false, tiers: null, feed: 'never', source: 'repertoire', name: { en: 'Advanced Piece', he: 'יצירה מתקדמת' }, fact: { en: '{piece} · {date}', he: '{piece} · {date}' },
     instances: () => BADGE_COURSES,
     measure: (c, inst) => single(minDated(learned(c, inst as CourseId, (it) => it.tier === 4))) }),
-  S({ id: 'R03', slug: 'by-heart', family: 'R', courses: ['keys'], hidden: false, tiers: [1, 3, 10], type: 'count', feed: 'never', source: 'repertoire', unit: 'pieces', off: true, name: { en: 'By Heart', he: 'בעל פה' }, fact: { en: '{piece} · {n} bars · {date}', he: '{piece} · {n} תיבות · {date}' },
+  S({ id: 'R03', slug: 'by-heart', family: 'R', courses: ['keys'], hidden: false, tiers: [1, 3, 10], type: 'count', feed: 'never', source: 'repertoire', unit: 'pieces', name: { en: 'By Heart', he: 'בעל פה' }, fact: { en: '{piece} · {n} bars · {date}', he: '{piece} · {n} תיבות · {date}' },
     supply: () => 'unbounded',
     measure: (c) => units(Object.entries(c.facts).filter(([k]) => k.startsWith('piece:')).map(([k, f]) => ({ at: f.at, ev: `fact:${k}@${f.at}`, fact: { piece: k.slice(6) } }))) }),
   S({ id: 'R04', slug: 'my-song', family: 'R', courses: ALL, hidden: false, tiers: null, feed: 'never', source: 'mysong', name: { en: 'My Song', he: 'השיר שלי' }, fact: { en: '{date}', he: '{date}' },
