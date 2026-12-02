@@ -1,10 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { firstWinCourses, markRealDone, markRealOpened, markRealSeen, REAL_MUSIC, realMusicCard, realMusicFor, skipReal, SELF_REPORTS, type CourseStartMap, type CourseStartState } from '../src/engine/courseStart';
 import { realDrills, tasteLesson } from '../src/engine/tasteLessons';
-import { BADGE_BY_ID, BADGES, badgeInCourse, earnedBadges } from '../src/engine/badges';
-import { resolveGlyph } from '../src/ui/BadgeArt';
-import { badgeInputOf } from '../src/engine/rankBadges';
-import { emptyProgress } from '../src/storage/progress';
+
 import type { CourseId } from '../src/engine/courses';
 
 const COURSES: CourseId[] = ['ear', 'keys', 'guitar', 'bass', 'drums', 'voice'];
@@ -96,25 +93,10 @@ describe('day 3: the first real-music moment (SPEC-COURSE-START)', () => {
 });
 
 describe('"First session" badge (catalogue)', () => {
-  it('one per course, in its course, drawn, earned by the measured first win', () => {
-    for (const c of COURSES) {
-      const b = BADGE_BY_ID[`special:first:${c}`];
-      expect(b, c).toBeDefined();
-      expect(b.course).toBe(c);
-      expect(badgeInCourse(b, c)).toBe(true);
-      expect(resolveGlyph(b).fallback).toBe(false);
-    }
-    expect(BADGES.filter((b) => b.id.startsWith('special:first:'))).toHaveLength(6);
-    const got = earnedBadges({ today: '2026-11-11', firstWins: ['keys'] }).map((b) => b.id);
-    expect(got).toContain('special:first:keys');
-    expect(got).not.toContain('special:first:ear');
-  });
 
   it('first wins come from the course-start state, never for migrated courses; the input carries them', () => {
     const m: CourseStartMap = { keys: started, ear: { legacy: true, win: started.win }, bass: { report: 'bit' } };
     expect(firstWinCourses(m)).toEqual(['keys']);
     expect(firstWinCourses(undefined)).toEqual([]);
-    const x = badgeInputOf(emptyProgress(), new Date('2026-11-11T12:00:00Z'), undefined, { firstWins: ['keys'] });
-    expect(x.firstWins).toEqual(['keys']);
   });
 });

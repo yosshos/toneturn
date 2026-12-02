@@ -32,7 +32,6 @@ import { analyzeTake } from '../src/engine/drills/analyze';
 import { hasRubato } from '../src/engine/drills/rubato';
 import { KEYS_LEVEL_DIFF, PATH_CAP, stepCatalogue } from '../src/engine/path';
 import { FAMILY_GLYPH } from '../src/ui/stepGlyphs';
-import { familyLevelCount } from '../src/engine/badges';
 import { genTopic, TOPIC_GEN } from '../src/engine/topicKit';
 import { HEADS } from '../src/content/heads';
 import { MINI_LESSONS } from '../src/content/minilessons';
@@ -239,8 +238,6 @@ describe('wiring', () => {
     const glyphs = SP_FAMILIES.map((f) => FAMILY_GLYPH[f]);
     expect(new Set(glyphs).size).toBe(4);
     for (const g of glyphs) expect(Object.entries(FAMILY_GLYPH).filter(([, v]) => v === g)).toHaveLength(1);
-    expect(SP_FAMILIES.map((f) => familyLevelCount(f))).toEqual([18, 20, 8, 7]);
-    expect(familyLevelCount('k-harm')).toBe(13);
     // sp-stride is hidden until verified (its tenths, variations and shuttle): src/engine/verifiedContent.ts
     for (const id of ['sp-registers', 'sp-mango', 'sp-shells', 'sp-shared', 'sp-comping', 'sp-phrasing']) expect(MINI_LESSONS[id], id).toBeDefined();
     expect(MINI_LESSONS['sp-stride']).toBeUndefined();

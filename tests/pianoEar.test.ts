@@ -13,7 +13,6 @@ import type { PlaceQuestion } from '../src/engine/lesson';
 import { ladderFamiliesFor } from '../src/engine/ladderFacts';
 import { FAMILY_GLYPH, GAME_STEP_GLYPH, TOPIC_GLYPH } from '../src/ui/stepGlyphs';
 import { GLYPHS } from '../src/ui/Glyph';
-import { BADGES, badgeInCourse, keysEarClean, KEYS_EAR_ITEMS } from '../src/engine/badges';
 import { LESSONS, UNITS } from '../src/content/mini/instrument';
 import { humanTake } from './pianoTake';
 
@@ -25,7 +24,6 @@ const inWin = (d: Drill, beat: number) => d.listen!.windows.some(([a, b]) => bea
 describe("the pianist's ear: content", () => {
   it('has 16 levels (10–16: progressions by ear) and 28 items (kind × option), each with a call, hidden answers and calm tempo', () => {
     expect(EAR.levels.length).toBe(16);
-    expect(new Set(EAR.levels.flatMap((l) => l.specs.map((s) => `${s.kind}:${s.option ?? 0}`))).size).toBe(KEYS_EAR_ITEMS);
     for (const d of ear()) {
       expect(d.show).toBe('none');
       expect(d.listen!.notes.length).toBeGreaterThan(0);
@@ -212,11 +210,3 @@ describe('the piano topics', () => {
   });
 });
 
-describe("the pianist's ear: badges", () => {
-  it('three milestones in the keys course, counted by different items played back clean', () => {
-    const bs = BADGES.filter((b) => b.id.startsWith('tech:k-ear:'));
-    expect(bs.length).toBe(3);
-    for (const b of bs) expect(badgeInCourse(b, 'keys') && !badgeInCourse(b, 'drums')).toBe(true);
-    expect(keysEarClean({ 'k-ear:echo-motif:0:R': 72, 'k-ear:echo-motif:7:R': 72, 'k-ear:echo-motif:0:R:op1': 80, 'scales:scale:0:R': 66 })).toBe(2);
-  });
-});

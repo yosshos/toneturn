@@ -20,7 +20,6 @@ import { TOPIC_GROUPS } from '../src/engine/topicGroups';
 import { revealCoach } from '../src/engine/coach';
 import { gameEvents } from '../src/engine/gameRating';
 import { clearsRun, gameXp, tierSpec } from '../src/engine/gameTiers';
-import { GAME_BADGE_GAMES } from '../src/engine/gameBadges';
 import { WORKOUT_GAMES } from '../src/engine/workout2';
 import { COURSE_GAMES } from '../src/ui/courseRows';
 import { walkPath } from './helpers/flowWalk';
@@ -226,6 +225,5 @@ describe('the Tonnetz game', () => {
     expect(WORKOUT_GAMES.ear).toContain('tonnetz');
     expect(COURSE_GAMES.ear).toContain('tonnetz');
     expect(tierSpec('tonnetz')?.tiers.ff.levels).toEqual([6]);
-    expect(GAME_BADGE_GAMES.find((g) => g.game === 'tonnetz')?.course).toBe('ear');
   });
 });

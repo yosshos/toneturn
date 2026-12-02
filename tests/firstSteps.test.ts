@@ -12,7 +12,6 @@ import { techLevel } from '../src/engine/ladderFacts';
 import { echoTimeline, gradeReading, onsetBeats, countInPulses, meterOf } from '../src/engine/rhythm';
 import { TOPIC_GEN } from '../src/engine/topics';
 import { FAMILY_GLYPH, TOPIC_GLYPH } from '../src/ui/stepGlyphs';
-import { BADGES } from '../src/engine/badges';
 import { MINI_LESSONS } from '../src/content/minilessons';
 import { UNIT_LESSON } from '../src/content/units';
 import { hasShortName } from '../src/engine/pathNames';
@@ -348,12 +347,6 @@ describe('wiring', () => {
     const marks = ['rhythm-echo', 'intervals-down', 'chord-member', 'melody-change'].map((t) => TOPIC_GLYPH[t]);
     expect(marks.every(Boolean)).toBe(true);
     for (const m of marks) expect(Object.values(TOPIC_GLYPH).filter((g) => g === m).length, m).toBe(1);
-  });
-  it('badges: one per level for the keys and guitar families, named milestones for bass and drums, unique titles', () => {
-    for (const [f, n] of [['k-first', 11], ['k-read', 15], ['g-first', 8], ['g-riff', 5]] as const) expect(BADGES.filter((b) => b.id.startsWith(`tech:${f}:`)).length, f).toBe(n);
-    const named = BADGES.filter((b) => b.group === 'b-first' || b.group === 'd-first');
-    expect(named.length).toBe(6);
-    expect(named.every((b) => !/first steps:/i.test(b.name.en))).toBe(true);
   });
   it('the path names, mini-lessons and level-test rungs point at real things', () => {
     for (const t of ['rhythm-echo', 'intervals-down', 'chord-member', 'melody-change']) expect(hasShortName(t), t).toBe(true);

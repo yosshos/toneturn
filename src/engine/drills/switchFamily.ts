@@ -46,7 +46,7 @@ export function keysSwitchFamily(): FamilyDef {
     // SW5: one root, the scale type changes every 2 bars (P4)
     lv(6, 'One root, the scale changes every 2 bars: hands together', 'שורש אחד, הסולם מתחלף כל 2 תיבות: ידיים יחד', [0, 1, 2].map((o) => sp('sw-par', 'RL', o)), NPS[5]),
     // SW6: SW3 / SW4 at speed, 4 octaves in 16ths (P4)
-    lv(7, 'The cycle and the pairs at speed: 4 octaves in 16ths', 'המעגל והזוגות במהירות: 4 אוקטבות בשש־עשריות', [...[0, 1, 2, 3].map((o) => sp('sw-cycle', 'RL', o, { perBeat: 4 })), ...[1, 2, 3].map((o) => sp('sw-pair', 'RL', o, { perBeat: 4 }))], NPS[6]),
+    lv(7, 'The cycle and the pairs at speed: 4 octaves in 16ths', 'המעגל והזוגות במהירות: 4 אוקטבות בשש־עשריות', [...[0, 1, 2, 3].map((o) => sp('sw-cycle', 'RL', o, { perBeat: 4, octaves: 4 })), ...[1, 2, 3].map((o) => sp('sw-pair', 'RL', o, { perBeat: 4, octaves: 4 }))], NPS[6]),
   ];
   return { id: F, title: t('Switching scales', 'מעבר בין סולמות'), style: 'both', levels };
 }

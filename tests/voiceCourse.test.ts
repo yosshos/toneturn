@@ -235,9 +235,9 @@ describe('the voice placement probe (§8)', () => {
   });
   it('levels before the probed start are ✓ by test on the path (open to practise), never "done"', () => {
     const f = withLadderFacts({}, { families: ['v-songs'], items: {}, order: 'fifths-up' as never, start: { 'v-songs': 3 } as never, vocalPassed: [], at: '2026-11-11T10:00:00Z' });
-    expect(f.tests?.['vocal:1301']).toBeDefined();
-    expect(f.tests?.['vocal:1302']).toBeDefined();
-    expect(f.tests?.['vocal:1303']).toBeUndefined();
+    expect(f.placedBy?.['vocal:1301']).toBeDefined();
+    expect(f.placedBy?.['vocal:1302']).toBeDefined();
+    expect(f.placedBy?.['vocal:1303']).toBeUndefined();
     expect(f.steps?.['vocal:1301']).toBeUndefined();
   });
 });

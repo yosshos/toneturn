@@ -1368,3 +1368,9 @@ export function socialInfo(ratings: Ratings, course: CourseId, state: GameTierSt
   const open = Math.min(DYN_NAMES.length - 1, Math.max(i, c + 1));
   return { game: 'social', open: DYN_NAMES[open], cleared: state?.cleared ?? null, max: tierAt(open + 1), rated: r === null ? null : tierOfRating(r), provisional: r === null };
 }
+
+/** The tier index cleared in a game (−1 = none); G02's per-game stage (SPEC-BADGES D7; moved from gameBadges.ts). */
+export function gameClearedIndex(tiers: GameTiers | undefined, game: string): number {
+  const c = tiers?.[tierKey(game)]?.cleared;
+  return c ? tierIndex(c) : -1;
+}

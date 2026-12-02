@@ -14,7 +14,6 @@ import { clearsRun, gameXp, tierSpec, TIERS } from '../src/engine/gameTiers';
 import { boardGames } from '../src/engine/gameBoard';
 import { GAME_STEP_GLYPH } from '../src/ui/stepGlyphs';
 import { GLYPHS } from '../src/ui/Glyph';
-import { GAME_BADGE_GAMES } from '../src/engine/gameBadges';
 import { GAMES2, GAME_GLYPH } from '../src/ui/Arcade';
 import { UNIT_LESSON } from '../src/content/units';
 
@@ -152,7 +151,6 @@ describe('Mirror connects to everything', () => {
     expect(GAME_STEP_GLYPH.mirror).toBe('mirror');
     expect(GAME_GLYPH.mirror).toBe('mirror');
     expect(GLYPHS.mirror).toBeDefined();
-    expect(GAME_BADGE_GAMES.some((b) => b.game === 'mirror')).toBe(true);
     expect(UNIT_LESSON['game:mirror']).toBe('negative-harmony');
   });
 });

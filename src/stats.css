@@ -232,23 +232,6 @@
 }
 
 /* ---------- records ---------- */
-.ps-records dl {
-  margin: 0;
-  display: grid;
-  gap: 8px;
-}
-.ps-rec {
-  display: flex;
-  justify-content: space-between;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-.ps-rec dt {
-  color: var(--ink-soft);
-}
-.ps-rec dd {
-  margin: 0;
-}
 
 /* ---------- insights ---------- */
 .ps-reading {
@@ -349,23 +332,6 @@
 .tier-badge.tier-silver { color: var(--tier-silver); }
 .tier-badge.tier-gold { color: var(--tier-gold); }
 .tier-badge.tier-diamond { color: var(--tier-diamond); }
-.aw-card {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  gap: 4px 12px;
-  padding: 12px;
-  border-radius: 16px;
-  background: var(--card-2);
-  border: 2px solid transparent;
-  opacity: 0.75;
-}
-.aw-card.got {
-  opacity: 1;
-}
-.aw-card.tier-bronze { border-color: var(--tier-bronze); }
-.aw-card.tier-silver { border-color: var(--tier-silver); }
-.aw-card.tier-gold { border-color: var(--tier-gold); }
-.aw-card.tier-diamond { border-color: var(--tier-diamond); }
 .aw-icon {
   font-size: 1.8rem;
   line-height: 1;
@@ -374,18 +340,6 @@
   display: grid;
   gap: 3px;
   min-width: 0;
-}
-.aw-bar {
-  display: block;
-  block-size: 8px;
-  border-radius: 999px;
-  background: rgba(244, 241, 255, 0.08);
-  overflow: hidden;
-}
-.aw-bar > span {
-  display: block;
-  block-size: 100%;
-  background: var(--gold);
 }
 .aw-actions {
   grid-column: 1 / -1;

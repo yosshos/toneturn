@@ -33,7 +33,7 @@ export const WRITER_SITES: WriterSite[] = [
   { name: 'recordVocal', file: 'src/ui/VoiceTimed.tsx', count: 1, what: 'timed voice levels (vocal*)' },
   { name: 'recordTierRun', file: 'src/ui/Tournament.tsx', count: 2, what: 'tiered game rows (game-*) through applyGameRun' },
   { name: 'recordTierRun', file: 'src/ui/TrueFalse.tsx', count: 1, what: 'Truth or Bluff tier rows (game-*)' },
-  { name: 'payBonuses', file: 'src/ui/App.tsx', count: 4, what: 'momentum-bonus rows (rank promotion, weekly goal, session end, drill gains)' },
+  { name: 'payBonuses', file: 'src/ui/App.tsx', count: 3, what: 'momentum-bonus rows (weekly goal, session end, drill gains; the rank-promotion bonus retired with the ranks moment, SPEC-BADGES §3.3)' },
   // ---- raw writers (PM's half)
   { name: 'recordRatingEvents', file: 'src/ui/App.tsx', count: 2, what: 'Licks onUsed and onLickUsed events (lick-use)' },
   { name: 'recordGameRounds', file: 'src/ui/Games.tsx', count: 1, what: 'memory-game rounds (g:*), tiered rows through applyGameRun' },

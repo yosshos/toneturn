@@ -25,7 +25,6 @@ import '../src/engine/topics';
 import { applyGameRun, emptyProgress } from '../src/storage/progress';
 import type { Ratings } from '../src/engine/rating';
 import { dailySet, tournamentSet } from '../src/engine/tournament';
-import { BADGE_BY_ID, earnedBadges } from '../src/engine/badges';
 
 const R = (r: number, n: number): Ratings => ({ chords: { r, n, rd: 0 } as never });
 
@@ -162,15 +161,6 @@ describe('game tiers', () => {
     expect(dailySet('2026-11-10', 'soft').map((q) => q.answer)).toEqual(dailySet('2026-11-10').map((q) => q.answer));
   });
 
-  it('tier badges', () => {
-    const tiers = { 'rush-chord': { cleared: 'ff' as const, recent: {}, best: {}, runs: 3 }, 'rush-progression': { cleared: 'f' as const, recent: {}, best: {}, runs: 3 }, 'rush-interval': { cleared: 'f' as const, recent: {}, best: {}, runs: 3 } };
-    const got = earnedBadges({ today: '2026-11-10', gameTiers: tiers }).map((b) => b.id);
-    expect(got).toContain('special:tier-first');
-    expect(got).toContain('special:tier-ff');
-    expect(got).toContain('special:tierc:ear:f');
-    expect(got).not.toContain('special:tierc:ear:ff');
-    expect(BADGE_BY_ID['special:tierc:ear:f'].course).toBe('ear');
-  });
 
   it('daily bands', () => {
     expect(bandOfTier('pp')).toBe('soft');

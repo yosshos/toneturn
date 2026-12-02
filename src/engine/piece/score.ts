@@ -18,6 +18,8 @@ export interface PieceNote {
   /** Articulation marks on the note. */
   staccato?: boolean;
   accent?: boolean;
+  /** Under an arpeggio sign (MusicXML <arpeggiate>): the chord is rolled, as written — not played together. */
+  arpeggiate?: boolean;
   /** Dynamic in force (pp … ff) when the score says so. */
   dyn?: string;
   /** Under a hairpin (MusicXML <wedge>): crescendo or diminuendo. */
@@ -84,6 +86,7 @@ interface RawNote {
   tieStop: boolean;
   staccato?: boolean;
   accent?: boolean;
+  arpeggiate?: boolean;
   dyn?: string;
   hair?: 'cresc' | 'dim';
   slur?: number;
@@ -104,6 +107,9 @@ interface RawBar {
   repeatEnd: boolean;
   /** Volta numbers on this bar ("1", "2", "1, 2"). */
   ending: number[] | null;
+  /** An ending bracket opens on this bar / closes on it (stop or discontinue): the bars between inherit its numbers. */
+  endingOpen?: boolean;
+  endingClose?: boolean;
   boundary: boolean;
   tempo?: number;
   fifths?: number;
@@ -210,6 +216,8 @@ function readPart(part: XNode): RawBar[] {
         if (rep?.attrs.direction === 'backward') bar.repeatEnd = true;
         const end = kid(el, 'ending');
         if (end && (end.attrs.type === 'start' || !bar.ending)) bar.ending = (end.attrs.number ?? '1').split(/[,\s]+/).filter(Boolean).map(Number);
+        if (end?.attrs.type === 'start') bar.endingOpen = true;
+        if (end?.attrs.type === 'stop' || end?.attrs.type === 'discontinue') bar.endingClose = true;
         if (txt(el, 'bar-style') === 'light-light' || txt(el, 'bar-style') === 'light-heavy') {
           // a double bar ends a section: the next bar starts one (marked when it is read)
           (bar as RawBar & { endsSection?: boolean }).endsSection = true;
@@ -277,6 +285,7 @@ function readPart(part: XNode): RawBar[] {
           tieStop: ties.some((t) => t.attrs.type === 'stop'),
           ...(kid(art, 'staccato') || kid(art, 'staccatissimo') ? { staccato: true } : {}),
           ...(kid(art, 'accent') || kid(art, 'strong-accent') ? { accent: true } : {}),
+          ...(kid(notations, 'arpeggiate') ? { arpeggiate: true } : {}),
           ...(dyn ? { dyn } : {}),
           ...(fg >= 1 && fg <= 5 ? { finger: fg } : {}),
         });
@@ -288,7 +297,24 @@ function readPart(part: XNode): RawBar[] {
     if (prev?.endsSection) bar.boundary = true;
     out.push(bar);
   }
+  fillEndings(out);
   return out;
+}
+
+/** A bracket that spans several bars is written on its first and last bar only: the bars between get its numbers.
+ *  Only when the bracket is closed (stop / discontinue) before another bracket or repeat sign; an unclosed start stays
+ *  on its own bar. */
+function fillEndings(bars: RawBar[]): void {
+  for (let i = 0; i < bars.length; i++) {
+    const b = bars[i];
+    if (!b.endingOpen || b.endingClose || !b.ending) continue;
+    let j = i + 1;
+    while (j < bars.length && !bars[j].endingClose && !bars[j].endingOpen && !bars[j].repeatStart && !bars[j].repeatEnd) j++;
+    if (j >= bars.length || !bars[j].endingClose || bars[j].endingOpen) continue;
+    if (bars[j].ending && bars[j].ending!.join() !== b.ending.join()) continue;
+    for (let k = i + 1; k <= j; k++) bars[k].ending = [...b.ending];
+    i = j;
+  }
 }
 
 /** Repeats and voltas → the order the bars are played. */
@@ -302,14 +328,18 @@ export function performanceOrder(bars: Pick<RawBar, 'repeatStart' | 'repeatEnd' 
   let guard = 0;
   while (i < bars.length && guard++ < 20000) {
     const b = bars[i];
+    // The first bar after the last ending closes that repeat: back to pass 1, and a later backward repeat with no
+    // forward sign of its own returns here (not to the earlier repeat's start). Checked before the forward sign so a
+    // repeat that opens right after a 2nd ending is seen on pass 1.
+    if (!b.ending && inEnding) {
+      pass = 1;
+      inEnding = false;
+      start = i;
+    }
     if (b.repeatStart && pass === 1) start = i;
     if (b.ending && !b.ending.includes(pass)) {
       i++;
       continue;
-    }
-    if (!b.ending && pass === 2 && inEnding) {
-      pass = 1;
-      inEnding = false;
     }
     if (b.ending) inEnding = true;
     order.push(i);
@@ -359,7 +389,7 @@ function expand(raw: RawBar[], title: string, composer?: string): Piece {
         continue;
       }
       const vv = voiceOf(hand, n.voice);
-      const pn: PieceNote = { midi: n.midi, start: t + n.at, dur: n.dur, bar: k, hand, ...(n.finger ? { finger: n.finger } : {}), ...(n.sub ? { sub: n.sub } : {}), ...(n.uc ? { uc: true } : {}), ...(n.hair ? { hair: n.hair } : {}), ...(n.slur !== undefined ? { slur: n.slur } : {}), ...(n.staccato ? { staccato: true } : {}), ...(n.accent ? { accent: true } : {}), ...(n.dyn ? { dyn: n.dyn } : {}), ...(n.graces ? { graces: n.graces } : {}), ...(vv ? { voice: vv } : {}) };
+      const pn: PieceNote = { midi: n.midi, start: t + n.at, dur: n.dur, bar: k, hand, ...(n.finger ? { finger: n.finger } : {}), ...(n.sub ? { sub: n.sub } : {}), ...(n.uc ? { uc: true } : {}), ...(n.hair ? { hair: n.hair } : {}), ...(n.slur !== undefined ? { slur: n.slur } : {}), ...(n.staccato ? { staccato: true } : {}), ...(n.accent ? { accent: true } : {}), ...(n.arpeggiate ? { arpeggiate: true } : {}), ...(n.dyn ? { dyn: n.dyn } : {}), ...(n.graces ? { graces: n.graces } : {}), ...(vv ? { voice: vv } : {}) };
       notes.push(pn);
       if (n.tieStart) open.set(key, pn);
       else open.delete(key);

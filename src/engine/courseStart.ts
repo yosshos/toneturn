@@ -55,6 +55,8 @@ export interface CourseStartState {
   winSeenAt?: string;
   /** "Not now" on the level-test offer: hidden until this local day (inclusive). */
   offerSnoozeUntil?: string;
+  /** SPEC-LEVEL-TEST §5.3: the re-test card was answered ("Test now" / "Not now"), ISO; hidden for 30 days. */
+  retestOfferAt?: string;
   goal?: PersonalGoal;
   /** Day 3: the first "real music" moment (a full chorus with the band). */
   real?: RealMusicState;
@@ -106,6 +108,8 @@ export function setupNeeded(c: CourseId, s: SetupFacts): boolean {
 
 const put = (m: CourseStartMap | undefined, c: CourseId, patch: Partial<CourseStartState>): CourseStartMap => ({ ...(m ?? {}), [c]: { ...(m?.[c] ?? {}), ...patch } });
 
+/** SPEC-LEVEL-TEST §5.3: the re-test card answered (either button), never on show. */
+export const answerRetest = (m: CourseStartMap | undefined, c: CourseId, now: string): CourseStartMap => put(m, c, { retestOfferAt: now });
 export const reportCourse = (m: CourseStartMap | undefined, c: CourseId, report: SelfReport, now: string): CourseStartMap => put(m, c, { report, welcomeAt: m?.[c]?.welcomeAt ?? now });
 export const markSetup = (m: CourseStartMap | undefined, c: CourseId, now: string, skipped = false): CourseStartMap => put(m, c, { setupAt: now, ...(skipped ? { setupSkipped: true } : {}) });
 export const markTasteOpened = (m: CourseStartMap | undefined, c: CourseId, now: string): CourseStartMap => (m?.[c]?.tasteAt ? (m ?? {}) : put(m, c, { tasteAt: now }));

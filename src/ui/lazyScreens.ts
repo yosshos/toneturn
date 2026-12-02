@@ -45,8 +45,6 @@ const loadPerform = () => import('./Perform');
 export const PerformScreen = lazyNamed(loadPerform, 'PerformScreen');
 const loadSingAlong = () => import('./SingAlong');
 export const SingAlongScreen = lazyNamed(loadSingAlong, 'SingAlongScreen');
-const loadExtras = () => import('./Extras');
-export const AchievementsScreen = lazyNamed(loadExtras, 'AchievementsScreen');
 const loadTrueFalse = () => import('./TrueFalse');
 export const TrueFalseScreen = lazyNamed(loadTrueFalse, 'TrueFalseScreen');
 const loadTools = () => import('./Tools');
@@ -55,6 +53,8 @@ const loadAccount = () => import('./Account');
 export const AccountCard = lazyInline(loadAccount, 'AccountCard');
 const loadLesson = () => import('./Lesson');
 export const LessonScreen = lazyNamed(loadLesson, 'LessonScreen');
+const loadEarRound = () => import('./EarRound');
+export const EarRoundScreen = lazyNamed(loadEarRound, 'EarRoundScreen');
 const loadSettingsScreen = () => import('./SettingsScreen');
 export const SettingsScreen = lazyNamed(loadSettingsScreen, 'SettingsScreen');
 const loadDiagnostics = () => import('./Diagnostics');
@@ -78,12 +78,12 @@ const loadChordBuilder = () => import('./ChordBuilder');
 export const ChordBuilder = lazyNamed(loadChordBuilder, 'ChordBuilder');
 const loadMetronome = () => import('./Metronome');
 export const Metronome = lazyNamed(loadMetronome, 'Metronome');
-const loadBadges = () => import('./Badges');
-export const BadgesView = lazyInline(loadBadges, 'BadgesView');
-export const ChallengeCard = lazyInline(loadBadges, 'ChallengeCard');
-const loadBadgeUnlock = () => import('./BadgeUnlock');
-export const BadgeUnlock = lazyInline(loadBadgeUnlock, 'BadgeUnlock');
-export const RankUpUnlock = lazyInline(loadBadgeUnlock, 'RankUpUnlock');
+const loadBadgeShelf = () => import('./BadgeShelf');
+export const BadgeShelf = lazyInline(loadBadgeShelf, 'BadgeShelf');
+const loadChallengeCard = () => import('./ChallengeCard');
+export const ChallengeCard = lazyInline(loadChallengeCard, 'ChallengeCard');
+const loadBadgeCard = () => import('./BadgeCard');
+export const BadgeCard = lazyInline(loadBadgeCard, 'BadgeCard');
 const loadCommunity = () => import('./Community');
 export const ChallengeSheet = lazyInline(loadCommunity, 'ChallengeSheet');
 const loadFriends = () => import('./Friends');
@@ -206,7 +206,7 @@ export const GameBoard = lazyNamed(loadGameBoard, 'GameBoard');
 /** The screens a player is most likely to open next from Today / Practice: fetched (and parsed) once the first screen
  *  is idle, so the first tap never waits. The rest load on demand, from the service worker's cache once installed. */
 // (Drills, the workout run, Path and Today's cards are in the first chunk already.)
-export const LIKELY_NEXT = [loadLesson, loadSettingsScreen, loadTools, loadBadgeUnlock, loadAccount, loadRepertoire, loadencoreEncore, loadMetronome, loadTuner];
+export const LIKELY_NEXT = [loadLesson, loadSettingsScreen, loadTools, loadBadgeCard, loadAccount, loadRepertoire, loadencoreEncore, loadMetronome, loadTuner];
 
 /** Called by main.tsx right after the first render: warms the likely-next screens on idle. */
 export function prefetchLikelyScreens(): void {

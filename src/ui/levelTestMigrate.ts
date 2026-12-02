@@ -1,0 +1,90 @@
+// The level test's migration (docs/SPEC-LEVEL-TEST.md v2.12 §12; SPEC-PLACEMENT v3.13 §9.6), at the build's first
+// start, once per device: local, no users, no notices. Every record it writes is deterministic (its `at` is the
+// course's last test time, else PROGRESS_EPOCH), so a second run, or another device's run, merges to the same rows.
+//
+//   1. `drillStart` → the starts rows' `base` (merged by max); `startsOf(rows, settings.drillStart)` already folds the
+//      legacy start as the base, so only the rows are written here.
+//   2. `placedTier` seed per tested instrument / voice course (`migratePlacedTier`, src 'migrated', a prior) and the old
+//      Ear placement (`migrateEarPlacedTier`, from the latest placement row's set items, else the set events).
+//   3. Mark days: every ladder step the starts place gets the migration day.
+//   The ticked-rows seed (§6.3) is not built yet (see the build notes).
+
+import type { CourseId } from '../engine/courses';
+import { levelTested } from '../engine/courseStart';
+import { strandsFor } from '../engine/drills/levelTest';
+import { migrateEarPlacedTier, type EarSet } from '../engine/earPlacedTier';
+import { PLACEMENT_EVIDENCE } from '../engine/placement';
+import { familiesOfStrand, instrumentOfCourse, migratePlacedTier } from '../engine/testPlacement';
+import { voiceStrands } from '../engine/voiceLevelTest';
+import { axisStoreRow, mergeAxisRows, type AxisRow } from '../storage/axisRows';
+import { PROGRESS_EPOCH, type Progress, type Settings } from '../storage/progress';
+import { dayNumber, daysOf, daysRows, startsOf, startsRows } from '../storage/testRows';
+import { instOfFamily, placedStepIds } from './levelTestWrite';
+
+const COURSES: CourseId[] = ['keys', 'guitar', 'bass', 'drums', 'voice'];
+const FLAG = 'toneturn.levelTestMigrated.v1';
+
+/** The rows the migration adds (pure); null when there is nothing to add. */
+export function levelTestMigrationRows(p: Progress, s: Pick<Settings, 'drillStart' | 'voiceRange'>, today: string): Record<string, AxisRow> | null {
+  const legacy = s.drillStart ?? {};
+  let rows: Record<string, AxisRow> = {};
+  // 1. the legacy starts as bases
+  rows = mergeAxisRows(rows, startsRows({}, instOfFamily, legacy)) ?? rows;
+  const starts = startsOf(mergeAxisRows(p.axisRows, rows), legacy);
+  // 2. the placedTier seed: a prior with a deterministic `at`, so every measured record beats it in the merge
+  for (const c of COURSES) {
+    if (!levelTested(c, p.testsDone, Object.keys(legacy))) continue;
+    let strands;
+    if (c === 'voice') {
+      if (!s.voiceRange) continue;
+      strands = voiceStrands(s.voiceRange);
+    } else {
+      const inst = instrumentOfCourse(c);
+      if (!inst) continue;
+      strands = strandsFor(inst, 'both');
+    }
+    const own = new Set(strands.flatMap(familiesOfStrand));
+    const mine = Object.fromEntries(Object.entries(starts).filter(([f]) => own.has(f)));
+    const seed = migratePlacedTier(c, mine, strands, p.testsAt?.[c] ?? `${PROGRESS_EPOCH}T00:00:00.000Z`);
+    if (Object.keys(seed).length) rows = mergeAxisRows(rows, axisStoreRow(c, { placedTier: seed })) ?? rows;
+  }
+  // the old Ear placement (§9.6): the latest placement row's set items, else each skill's latest set event
+  {
+    const row = [...p.history].filter((r) => r.lessonId === 'placement').sort((a, b) => (a.completedAt < b.completedAt ? 1 : -1))[0];
+    let sets: EarSet[] = [];
+    let at: string | undefined = row?.completedAt;
+    if (row) sets = (row.items ?? []).filter((it) => typeof it.set === 'number').map((it) => ({ skill: it.skill, rating: it.set!, asked: it.asked ?? (it.setN === undefined || it.setN >= PLACEMENT_EVIDENCE.follow ? 1 : 0), derived: it.setN === PLACEMENT_EVIDENCE.derived }));
+    else {
+      const latest = new Map<string, { rating: number; setN?: number; at: string }>();
+      for (const e of p.ratingEvents ?? []) if (typeof e.set === 'number' && e.at && (!latest.has(e.skill) || latest.get(e.skill)!.at < e.at)) latest.set(e.skill, { rating: e.set, setN: e.setN, at: e.at });
+      sets = [...latest.entries()].map(([skill, x]) => ({ skill, rating: x.rating, asked: x.setN === undefined || x.setN >= PLACEMENT_EVIDENCE.follow ? 1 : 0, derived: x.setN === PLACEMENT_EVIDENCE.derived }));
+      at = [...latest.values()].map((x) => x.at).sort().pop();
+    }
+    if (sets.length && at) {
+      const seed = migrateEarPlacedTier(sets, at);
+      if (Object.keys(seed).length) rows = mergeAxisRows(rows, axisStoreRow('ear', { placedTier: seed })) ?? rows;
+    }
+  }
+  // 3. mark days for the steps the starts place
+  const marks = daysOf(p.axisRows, 'marks');
+  const fresh = placedStepIds(starts).filter((id) => marks[id] === undefined);
+  if (fresh.length) rows = mergeAxisRows(rows, daysRows('marks', fresh, dayNumber(today))) ?? rows;
+  const merged = mergeAxisRows(p.axisRows, rows);
+  return JSON.stringify(merged) === JSON.stringify(p.axisRows) ? null : rows;
+}
+
+/** Once per device (a flag in localStorage); the rows are idempotent, so a lost flag only repeats the same merge. */
+export function levelTestMigrationDue(): boolean {
+  try {
+    return localStorage.getItem(FLAG) !== '1';
+  } catch {
+    return false;
+  }
+}
+export function markLevelTestMigrated(): void {
+  try {
+    localStorage.setItem(FLAG, '1');
+  } catch {
+    /* private mode */
+  }
+}

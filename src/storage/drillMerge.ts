@@ -4,6 +4,7 @@
 // passed it. Merging is idempotent: an item merged with itself, or with a copy it already holds, comes out the same.
 
 import type { ItemState } from '../engine/drills/types';
+import { CLIMB_TIERS, climbQualifyingDate, closedQualifyingDate, earliestDate, itemClosed, overQualifyingDate } from '../engine/drills/ladder';
 
 /** The ladder's own caps (ladder.ts): the history keeps 200 days, the pass log 60 takes. */
 const HISTORY_CAP = 200;
@@ -42,7 +43,11 @@ function mergeChannels(a: ItemState['channels'], b: ItemState['channels']): Item
   for (const k of new Set([...Object.keys(a ?? {}), ...Object.keys(b ?? {})]) as Set<keyof NonNullable<ItemState['channels']>>) {
     const x = a?.[k];
     const y = b?.[k];
-    out[k] = { n: Math.max(x?.n ?? 0, y?.n ?? 0), clean: Math.max(x?.clean ?? 0, y?.clean ?? 0), best: Math.max(x?.best ?? 0, y?.best ?? 0) };
+    const row: NonNullable<NonNullable<ItemState['channels']>[typeof k]> = { n: Math.max(x?.n ?? 0, y?.n ?? 0), clean: Math.max(x?.clean ?? 0, y?.clean ?? 0), best: Math.max(x?.best ?? 0, y?.best ?? 0) };
+    // SPEC-BADGES §1.1: the set-once date merges at the earliest
+    const at = earliestDate(x?.at, y?.at);
+    if (at) row.at = at;
+    out[k] = row;
   }
   return out;
 }
@@ -98,10 +103,33 @@ export function mergeItem(a: ItemState, b: ItemState, preferA = false): ItemStat
     const npb = perOf(c, out.itemId);
     return npb !== null && (out.cleanBpm * npb) / 60 >= c.nps * 0.98 ? undefined : c;
   };
+  mergeItemDates(out, a, b);
   const ceil = mergeCeil(live(a.ceil), live(b.ceil));
   if (ceil) out.ceil = ceil;
   else delete out.ceil;
   return out;
+}
+
+/** SPEC-BADGES §1.1 "Stamped on merge too": each set-once date is min(a, b, qualifyingDate(merged)), so the date is a
+ *  function of the union, never of sync order. Mutates `out` (the merged copy). */
+function mergeItemDates(out: ItemState, a: ItemState, b: ItemState): void {
+  const fc = [a.firstClean, b.firstClean].filter((x): x is NonNullable<ItemState['firstClean']> => !!x).sort((x, y) => (x.at < y.at ? -1 : x.at > y.at ? 1 : x.bpm - y.bpm))[0];
+  if (fc) out.firstClean = fc;
+  else delete out.firstClean;
+  const closed = earliestDate(a.closedAt, b.closedAt, itemClosed(out) ? closedQualifyingDate(out) : undefined);
+  if (closed) out.closedAt = closed;
+  else delete out.closedAt;
+  const over = earliestDate(a.overAt, b.overAt, out.closedAt ? overQualifyingDate(out) : undefined);
+  if (over) out.overAt = over;
+  else delete out.overAt;
+  if (a.climbAt || b.climbAt || out.firstClean) {
+    const slots = CLIMB_TIERS.map((_, i) => earliestDate(a.climbAt?.[i], b.climbAt?.[i], climbQualifyingDate(out, i + 1)) ?? null);
+    if (slots.some(Boolean)) out.climbAt = slots;
+    else delete out.climbAt;
+  }
+  const lick = earliestDate(a.lickClosedAt, b.lickClosedAt);
+  if (lick) out.lickClosedAt = lick;
+  else delete out.lickClosedAt;
 }
 
 /** Same content (field order aside)? Merging is skipped for rows that change nothing. */

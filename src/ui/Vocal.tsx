@@ -68,6 +68,8 @@ import { MORE_INSTR, METRIC_NAMES, RUN_INSTR, TONE_NAMES, VT } from '../content/
 import { restTakes, TimedSession, type VoiceTestMode } from './VoiceTimed';
 import { restAdvice } from '../engine/voiceP2';
 import { VoiceLevelTest } from './VoiceLevelTest';
+import { writeLevelTest } from './levelTestWrite';
+import { localDayOf } from '../storage/coachRun';
 import { LatencyCalibrate } from './LatencyCalibrate';
 import { Glyph, DOMAIN_COLOR } from './Glyph';
 import { FAMILY_GLYPH } from './stepGlyphs';
@@ -450,11 +452,20 @@ export function VocalScreen({ t, settings, progress, onSettings, onProgress, onB
         range={range}
         onBack={() => (startTest ? onBack() : setView({ kind: 'home' }))}
         onTestActive={onTestActive}
-        onDone={(starts, counts) => {
-          onSettings({ drillStart: { ...(settings.drillStart ?? {}), ...starts } as Settings['drillStart'] });
+        progress={progress}
+        legacyStarts={settings.drillStart as Record<string, number> | undefined}
+        report={(settings.courseStart as Record<string, { report?: 'new' | 'bit' | 'well' } | undefined> | undefined)?.voice?.report ?? null}
+        onDone={(_starts, counts, result) => {
           // A-LT-TV-1: one `test` row at Done, only with ≥ 1 take (no recordVocal; its 20 XP is the `test-xp` row)
           const row = testResult('voice', counts.takes, counts.clean, true);
-          if (row) void store.recordCompletion(row).then(onProgress);
+          // SPEC-LEVEL-TEST §4.4–§6.1 (only with ≥ 1 take): placedTier, the start outcomes (a lower start only when
+          // confirmed), the mark days; the folded starts mirror into settings.drillStart until the ax: rows sync
+          if (counts.takes > 0)
+            void writeLevelTest(store, result, settings.drillStart, localDayOf()).then(({ progress: p, starts }) => {
+              onSettings({ drillStart: starts as Settings['drillStart'] });
+              onProgress(p);
+              if (row) void store.recordCompletion(row).then(onProgress);
+            });
           if (startTest) onBack();
           else setView({ kind: 'home' });
         }}

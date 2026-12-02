@@ -10,7 +10,6 @@ import { gradePlace, placeKey, type PlaceQuestion } from '../src/engine/lesson';
 import { phraseRetry } from '../src/engine/coach';
 import '../src/engine/topicsJazzEar';
 import { FAMILY_GLYPH } from '../src/ui/stepGlyphs';
-import { BADGE_FAMILIES, KEYS_FAMILIES } from '../src/engine/badges';
 import { strandsFor } from '../src/engine/drills/levelTest';
 import { MINI_LESSONS } from '../src/content/minilessons';
 import { UNIT_LESSON } from '../src/content/units';
@@ -153,8 +152,6 @@ describe('phrases by ear: wiring', () => {
   it('glyphs, badges, lessons, the level test, tracks and add-ons', () => {
     for (const f of ['k-phrase', 'g-phrase', 'b-phrase']) expect(FAMILY_GLYPH[f], f).toBeTruthy();
     expect(new Set(['k-phrase', 'g-phrase', 'b-phrase'].map((f) => FAMILY_GLYPH[f])).size).toBe(3);
-    expect(BADGE_FAMILIES).toEqual(expect.arrayContaining(['k-phrase', 'g-phrase']));
-    expect(KEYS_FAMILIES).toEqual(expect.arrayContaining(['k-phrase', 'g-phrase']));
     const ml = MINI_LESSONS['phrase-by-ear'];
     expect(ml.title.en).toBe('Learning lines by ear');
     for (const f of ['k-phrase', 'g-phrase', 'b-phrase']) expect(UNIT_LESSON[`tech:${f}`]).toBe('phrase-by-ear');

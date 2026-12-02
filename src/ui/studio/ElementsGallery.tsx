@@ -1,12 +1,11 @@
 // Dev-only (#/dev/elements?part=…&lang=he|en&theme=light|dark): the studio design elements in the real components,
-// for screenshots. Parts: badges (leagues, ranks, badges), rankup, tempo, instruments, share.
+// for screenshots. Parts: badges (leagues, badge discs, the badge card), tempo, instruments, share.
 
 import { useEffect } from 'react';
-import { BADGES } from '../../engine/badges';
+import { BADGE_DEFS } from '../../engine/badgeCatalog';
 import { TUNINGS } from '../../engine/fretboard';
-import { BadgeArt } from '../BadgeArt';
-import { RankCrest } from '../Badges';
-import { RankUpUnlock } from '../BadgeUnlock';
+import { BadgeDisc } from '../BadgeDisc';
+import { BadgeCard } from '../BadgeCard';
 import { Keyboard } from '../bits';
 import { KeysPad, Neck } from '../Instrument';
 import { LeagueBadge, LeagueLadder } from '../LeagueBadge';
@@ -30,7 +29,7 @@ export function ElementsGallery() {
     r.dir = lang === 'he' ? 'rtl' : 'ltr';
   }, []);
   const he = lang === 'he';
-  const badges = BADGES.filter((b) => b.cat === 'skill').slice(0, 4);
+  const badges = BADGE_DEFS.slice(0, 12);
   const notes = [60, 64, 67, 65, 69, 67, 64, 62];
   return (
     <main className="panel-screen el-gallery" dir={he ? 'rtl' : 'ltr'} style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 18, background: 'var(--bg)', color: 'var(--ink)', minHeight: '100vh' }}>
@@ -46,24 +45,16 @@ export function ElementsGallery() {
             <LeagueLadder tier={3} names={LEAGUES[lang]} />
           </section>
           <section>
-            <h2>{he ? 'דרגות' : 'Ranks'}</h2>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
-              {[0, 4, 8, 9, 13, 15, null].map((d, i) => (
-                <RankCrest key={i} div={d} size={52} lang={lang} />
-              ))}
-            </div>
-          </section>
-          <section>
             <h2>{he ? 'תגים' : 'Badges'}</h2>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
               {badges.map((b, i) => (
-                <BadgeArt key={b.id} badge={b} earned={i < 3} size={72} lang={lang} />
+                <BadgeDisc key={b.id} family={b.family} size={72} tier={1} of={Array.isArray(b.tiers) ? b.tiers.length : 1} outline={i >= 3} label={b.id} />
               ))}
             </div>
           </section>
         </>
       )}
-      {part === 'rankup' && <RankUpUnlock change={{ area: 'technique', to: 8 }} lang={lang} onDone={() => {}} />}
+      {part === 'card' && badges[0] && <BadgeCard badge={{ key: badges[0].id, def: badges[0], tier: 1, of: 1, at: new Date().toISOString(), fact: { date: new Date().toISOString() } }} lang={lang} onDone={() => {}} />}
       {part === 'tempo' && (
         <section className="rp-cele" style={{ textAlign: 'center', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8 }}>
           <Toni state="celebrating" size={120} />

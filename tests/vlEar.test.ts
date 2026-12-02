@@ -15,7 +15,6 @@ import { hasShortName } from '../src/engine/pathNames';
 import { TOPIC_GLYPH } from '../src/ui/stepGlyphs';
 import { GLYPHS } from '../src/ui/Glyph';
 import { TOPIC_GROUPS } from '../src/engine/topicGroups';
-import { BADGES } from '../src/engine/badges';
 import { guitarCatalog } from '../src/engine/drills/guitar';
 import { generate } from '../src/engine/drills/generate';
 import { levelDrills } from '../src/engine/drills/plan';
@@ -128,7 +127,6 @@ describe('vl-ear: voice leading by ear', () => {
     expect(hasShortName('vl-ear')).toBe(true);
     expect(MINI_LESSONS[UNIT_LESSON['topic:vl-ear']]?.id).toBe('vl-ear');
     for (let l = 1; l <= 4; l++) expect(refresherFor(genTopic('vl-ear', 7, l, 'r'))?.id).toBe('vl-ear');
-    expect(BADGES.some((b) => b.id === 'sub:chords/voice-leading')).toBe(true);
   });
 });
 

@@ -15,7 +15,6 @@ import { RULE_CARDS, cardKept } from '../src/engine/ruleCards';
 import { mod12, VQ_DEF } from '../src/engine/bebopVocab';
 import { FAMILY_GLYPH, TOPIC_GLYPH } from '../src/ui/stepGlyphs';
 import { GLYPHS } from '../src/ui/Glyph';
-import { BADGES } from '../src/engine/badges';
 import { MINI_LESSONS, lessonForUnit } from '../src/content/minilessons';
 import { pianoStrands, guitarStrands, bassStrands } from '../src/engine/drills/levelTest';
 import { TOPIC_GEN } from '../src/engine/topicKit';
@@ -309,8 +308,6 @@ describe('wiring (everything connects)', () => {
     expect(TOPIC_GLYPH['intro-ending']).toBeDefined();
   });
   it('badges, XP skills, lessons and the level test reach the new families', () => {
-    expect(BADGES.some((b) => b.id.includes('k-gig'))).toBe(true);
-    expect(BADGES.some((b) => b.id.includes('g-gig'))).toBe(true);
     const sk = (kind: string, option = 0) => {
       const d = generate({ family: 'k-gig', kind, key: 0, hands: 'RL', option } as DrillSpec);
       const m = analyzeTake(d, 80, playAt(d, 80, d.notes.map((n) => ({ p: n.pitch, beat: n.beat, dur: n.dur }))));

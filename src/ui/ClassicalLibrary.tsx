@@ -5,7 +5,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { LIBRARY } from '../content/classicalLibrary';
-import { browseLibrary, facetsOf, type LibFilter } from '../engine/library/browse';
+import { browseLibrary, facetsOf, nearestLevel, type LibFilter } from '../engine/library/browse';
 import { TECHNIQUE_NAME, type LibraryItem, type Period } from '../engine/library/schema';
 import { libraryProgress, loadPieces, openLibraryPiece, STAGE_NAME } from './Pieces';
 import { Icon } from './icons';
@@ -35,7 +35,9 @@ export function ClassicalLibraryScreen({ lang, onBack, onOpen, initial }: { lang
     };
   }, []);
   const facets = useMemo(() => facetsOf(LIBRARY), []);
-  const items = useMemo(() => browseLibrary(LIBRARY, f, lang), [f, lang]);
+  // a level with nothing for these filters (or none at all yet): show the nearest level that has pieces, and say so
+  const near = useMemo(() => nearestLevel(LIBRARY, f, lang), [f, lang]);
+  const items = useMemo(() => browseLibrary(LIBRARY, near === null ? f : { ...f, level: near }, lang), [f, lang, near]);
   const byLevel = useMemo(() => {
     const m = new Map<number, LibraryItem[]>();
     for (const x of items) m.set(x.level, [...(m.get(x.level) ?? []), x]);
@@ -94,10 +96,17 @@ export function ClassicalLibraryScreen({ lang, onBack, onOpen, initial }: { lang
       <p className="cl-legend">
         <span className="cl-ess" aria-hidden="true" /> {he ? 'חיונית: מהיצירות המרכזיות ברמה שלה' : 'Essential: a cornerstone of its level'}
       </p>
+      {near !== null && (
+        <p className="cl-note" data-library-nearest={near}>
+          {he ? `ברמה ${f.level} אין עדיין יצירה כזו; הנה רמה ${near}, הקרובה אליה.` : `Nothing at level ${f.level} yet with these filters; here is level ${near}, the nearest.`}
+        </p>
+      )}
       {byLevel.length ? (
         byLevel.map(([level, xs]) => (
           <section key={level} data-library-level-group={level}>
-            <h2 className="cl-level">{he ? 'רמה' : 'Level'} {level}</h2>
+            <h2 className="cl-level">
+              {he ? 'רמה' : 'Level'} {level} <small className="cl-count">· {xs.length}</small>
+            </h2>
             <ul className="cl-list">
               {xs.map((it) => {
                 const pr = prog.get(it.id);
@@ -116,6 +125,7 @@ export function ClassicalLibraryScreen({ lang, onBack, onOpen, initial }: { lang
                       </span>
                       {pr?.stage && (
                         <span className={`cl-stage ${pr.done ? 'learned' : ''}`} data-stage={pr.stage}>
+                          {pr.excerpt ? (he ? 'הפתיחה: ' : 'Opening: ') : ''}
                           {pr.done ? (he ? 'נלמדה' : 'Learned') : STAGE_NAME[pr.stage][lang]}
                           {pr.memory ? (he ? ' · מהזיכרון' : ' · by heart') : ''}
                         </span>

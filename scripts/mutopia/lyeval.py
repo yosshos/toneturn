@@ -87,10 +87,10 @@ class PitchPass:
         if k == 'rel':
             ref = n[1] if n[1] is not None else self.rel_default
             c2 = {'mode': 'rel', 'ref': ref, 'fixed': None}
-            r = self.pp(n[2], c2)
-            if c['mode'] == 'rel':
-                c['ref'] = c2['ref']
-            return r
+            # a \relative nested in another is independent, and the outer one carries on from its own last pitch as if
+            # the nested block were not there (LilyPond's Relative_octave_music hands back the pitch it was given;
+            # Mutopia's own MIDI agrees: Grieg Op. 65/6 after \lowerrepeated)
+            return self.pp(n[2], c2)
         if k == 'fixed':
             c2 = {'mode': 'fixed', 'ref': None, 'fixed': n[1]}
             return self.pp(n[2], c2)

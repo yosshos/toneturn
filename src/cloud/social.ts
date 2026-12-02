@@ -3,6 +3,7 @@
 import { supabase } from './cloud';
 import { swRegistration } from '../pwa';
 import { activeLocale } from '../i18n/translate';
+import { noteFriendsSince } from '../storage/friendsSince';
 
 /** Zoom-out D #4: the push text follows the screen's language — a translated locale when one is on, else he / en. */
 const pushLocale = (lang: 'he' | 'en'): string => activeLocale() ?? lang;
@@ -78,6 +79,7 @@ export async function listFriends(): Promise<FriendRow[]> {
   if (!sb) return [];
   const { data, error } = await sb.rpc('toneturn_friends');
   if (error) throw error;
+  noteFriendsSince(data as FriendRow[]);
   return data as FriendRow[];
 }
 

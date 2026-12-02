@@ -55,9 +55,35 @@ export const LIBRARY_META: LibraryMeta[] = [
   ...MUTOPIA_META,
 ];
 
-/** The library as shown: only items with a valid rights record and schema (the guard test fails on any other). */
-export const LIBRARY: LibraryItem[] = admit(LIBRARY_META);
-export const libraryItem = (id: string): LibraryItem | undefined => LIBRARY.find((x) => x.id === id);
+/**
+ * Engraved excerpts that are the opening of a complete Mutopia piece in the library (full piece id → excerpt id). The
+ * excerpt's bars are the full piece's first bars, bar for bar (tests/classicalExcerpts.test.ts checks every pair), so
+ * the library lists the full piece once; the excerpt's record stays, because a learner's stored progress points at it
+ * (StoredPiece.libId) and the keys path's k-classic ladder plays it. Opening the full piece carries what was learned on
+ * the excerpt (engine/piece/excerpt.ts); the excerpt's own record and progress are never changed.
+ */
+export const FULL_PIECE_EXCERPT: Readonly<Record<string, string>> = {
+  'minuet-g-anh114': 'minuet-g',
+  'burgmuller-100-01': 'la-candeur',
+  'clementi-36-1-i': 'clementi-36-1',
+  'fur-elise-full': 'fur-elise',
+  'wtc1-prelude-c': 'prelude-c',
+  'bach-invention-08': 'invention-8',
+  'bach-invention-13': 'invention-13',
+  'wtc1-prelude-c-minor': 'prelude-c-minor',
+};
+const EXCERPT_FULL: Record<string, string> = Object.fromEntries(Object.entries(FULL_PIECE_EXCERPT).map(([full, ex]) => [ex, full]));
+
+/** Every admitted record (lookups: stored progress may point at a record that is not listed). */
+export const LIBRARY_ALL: LibraryItem[] = admit(LIBRARY_META);
+/** The full piece that lists an excerpt in the library (when it is admitted). */
+export const fullPieceOf = (excerptId: string): string | null => (EXCERPT_FULL[excerptId] && LIBRARY_ALL.some((x) => x.id === EXCERPT_FULL[excerptId]) ? EXCERPT_FULL[excerptId] : null);
+/** The engraved excerpt of a full piece, if there is one. */
+export const excerptOf = (fullId: string): string | null => FULL_PIECE_EXCERPT[fullId] ?? null;
+/** The library as shown: only items with a valid rights record and schema (the guard test fails on any other), each
+ *  work once — an excerpt whose full piece is in the library is listed as that full piece. */
+export const LIBRARY: LibraryItem[] = LIBRARY_ALL.filter((x) => !fullPieceOf(x.id));
+export const libraryItem = (id: string): LibraryItem | undefined => LIBRARY_ALL.find((x) => x.id === id);
 /** The études (Drills → Technique, by family). */
 export const etudesFor = (family: string): LibraryItem[] => LIBRARY.filter((x) => x.type === 'etude' && x.etudeFamily === family);
 /** The id a library piece is stored under on the device (the piece coach's StoredPiece.id). */

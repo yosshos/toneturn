@@ -12,7 +12,6 @@ import { TOPIC_GEN } from '../src/engine/topics';
 import type { PlaceQuestion } from '../src/engine/lesson';
 import { FAMILY_GLYPH, TOPIC_GLYPH } from '../src/ui/stepGlyphs';
 import { GLYPHS } from '../src/ui/Glyph';
-import { BADGES, badgeInCourse } from '../src/engine/badges';
 import { MINI_LESSONS } from '../src/content/minilessons';
 import { UNIT_LESSON } from '../src/content/units';
 import { humanTake, steadySd } from './pianoTake';
@@ -183,11 +182,6 @@ describe('PIANO_JAZZ wiring', () => {
     expect(topics.has('key-sixdim') && topics.has('key-jazz')).toBe(true);
   });
   it('badges in the keys course and rating shares: Barry harmony, extensions / voicings / progressions, improvising', () => {
-    for (const f of NEW) {
-      const bs = BADGES.filter((b) => b.group === f);
-      expect(bs.filter((b) => b.id.startsWith(`tech:${f}:`)).length, f).toBe(7);
-      for (const b of bs) expect(badgeInCourse(b, 'keys'), b.id).toBe(true);
-    }
     const tags = (d: Drill) => drillEvents(d, analyzeTake(d, 80, humanTake(d, 80, 6, 1)), '2026-11-10T00:00:00Z', 's', 0).flatMap((e) => e.tags ?? []).map((t) => t.sub);
     expect(tags(generate({ family: 'k-sixdim', kind: 'sd-dom', key: 0, hands: 'R' }))).toContain('chords/barry');
     expect(tags(generate({ family: 'k-reharm', kind: 'rh-altered', key: 0, hands: 'RL' }))).toContain('chords/extension');

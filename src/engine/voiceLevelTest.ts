@@ -84,7 +84,8 @@ export function voiceTake(s: StrandState, strand: VoiceStrand, score: number, pa
   return advance(recordTake(s, verdictOf(score, pass)), strand.rungs.length);
 }
 
-export const voiceStartState = (strand: VoiceStrand): StrandState => startState(strand.rungs.length);
+/** SPEC-LEVEL-TEST §3.2: `prior` = the step one tier below what is known (sectionStart); none: v1's default. */
+export const voiceStartState = (strand: VoiceStrand, prior?: number): StrandState => startState(strand.rungs.length, prior);
 
 /**
  * Where the family starts after its section: after the hardest clean level, or at an "almost" edge level itself.

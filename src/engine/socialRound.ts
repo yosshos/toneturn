@@ -1,7 +1,9 @@
 // The social round (SPEC-SOCIAL §8, owner OK 2026-11-12): block filtering, report reasons, quick-message phrases,
 // challenge-link codes, friends'-activity milestones and their one-line texts, the friend quest's progress. Pure.
 
-import { BADGE_BY_ID } from './badges';
+import { BADGE_BY_ID } from './badgeCatalog';
+import { activityLine, badgeName } from './badgeText';
+import type { BadgeDef } from './badgeTypes';
 import { courseOf, type CourseId } from './courses';
 import { REPERTOIRE, repResults, repStatus } from './repertoire';
 
@@ -74,9 +76,14 @@ export interface ActivityPost {
 }
 export const STREAK_MILESTONES = [7, 14, 30, 50, 100, 200, 365];
 const FEED_COURSES = new Set(['ear', 'voice', 'keys', 'guitar', 'bass', 'drums']);
-/** BADGES §6.5: P01–P05 at tiers III–IV (effort), or a K summit `tech:g-…` with no tier (levels). Nothing else posts. */
+/** The server's payload rule (SOCIAL §3.4 `toneturn_activity_payload_ok`): P01–P05 at tiers III–IV (effort), or a K
+ *  summit `tech:g-…` with no tier (levels). Nothing else posts. */
 export const feedBadgeOk = (id: string, tier: number | null | undefined) =>
   (/^P0[1-5]$/.test(id) && (tier === 3 || tier === 4)) || (/^tech:g-[a-z0-9:-]{1,40}$/.test(id) && tier == null);
+/** SPEC-BADGES §6.5: posted are P tiers III–IV (`feed: 'tiers3+'`) and the K summits (tier null); never firsts, never
+ *  levels or the first standard (they have their own rows). Area ranks are retired and never post. */
+export const feedWorthyBadge = (def: Pick<BadgeDef, 'feed' | 'family'>, tier: number | null): boolean =>
+  def.feed === 'tiers3+' && (def.family === 'K' ? tier == null : def.family === 'P' && (tier ?? 0) >= 3);
 
 export interface MilestoneSnapshot {
   /** Course → course level (PM Level 0–8; null = not placed). A string here is a pre-v2 snapshot (pp … ff): ignored. */
@@ -86,10 +93,9 @@ export interface MilestoneSnapshot {
   streak: number;
 }
 export interface MilestoneEvents {
-  /** Newly earned badges; only the ids `feedBadgeOk` accepts post (BADGES §6.5). */
-  badges?: { id: string; tier?: number | null }[];
-  /** Ignored: area ranks never post (SPEC-SOCIAL D3). Kept so older callers type-check. */
-  rank?: unknown;
+  /** SPEC-SOCIAL §3.4 payload `{id, tier}`: `id` = `<def>[:<inst>]` or a K id, `tier` 1–4 or null. Only what both
+   *  `feedWorthyBadge` and `feedBadgeOk` accept posts. */
+  badges?: { def: Pick<BadgeDef, 'id' | 'feed' | 'family'>; inst?: string; tier: number | null }[];
 }
 
 /**
@@ -102,7 +108,11 @@ export function milestonePosts(prev: MilestoneSnapshot | null, next: MilestoneSn
   const add = (p: ActivityPost) => {
     if (!done.has(p.key) && !out.some((x) => x.key === p.key)) out.push(p);
   };
-  for (const b of ev.badges ?? []) if (feedBadgeOk(b.id, b.tier)) add({ kind: 'badge', payload: { id: b.id, tier: b.tier ?? null }, key: `badge:${b.id}:${b.tier ?? ''}` });
+  for (const b of ev.badges ?? []) {
+    const id = b.inst ? `${b.def.id}:${b.inst}` : b.def.id;
+    if (!feedWorthyBadge(b.def, b.tier) || !feedBadgeOk(id, b.tier)) continue;
+    add({ kind: 'badge', payload: { id, tier: b.tier ?? null }, key: `badge:${id}#${b.tier ?? 0}` });
+  }
   if (prev) {
     for (const [c, lv] of Object.entries(next.levels)) {
       const was = prev.levels?.[c];
@@ -137,9 +147,13 @@ export function activityText(kind: string, payload: Record<string, unknown>, lan
   const num = (k: string) => Number(payload[k] ?? 0);
   switch (kind) {
     case 'badge': {
-      // An id this app does not know renders nothing (§3.4).
-      const b = BADGE_BY_ID[str('id')];
-      return b ? (he ? `קיבלו תג: ${b.name.he}` : `earned a badge: ${b.name.en}`) : '';
+      // SPEC-BADGES §6.5: "earned a badge: {name}"; an unknown id renders nothing (§3.4)
+      const segs = str('id').split(':');
+      let n = segs.length;
+      while (n > 1 && !BADGE_BY_ID.has(segs.slice(0, n).join(':'))) n--;
+      const def = BADGE_BY_ID.get(segs.slice(0, n).join(':'));
+      if (!def) return '';
+      return activityLine(badgeName({ def, inst: n < segs.length ? segs.slice(n).join(':') : undefined }, lang), lang);
     }
     case 'level': {
       const n = num('level');

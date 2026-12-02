@@ -22,8 +22,6 @@ import { averageSession, bookTime, emptyLedger, monthTotals, yearTotal } from '.
 import { addSession, focusAreas, focusBlocks, nextBlock, startRun, total, type Block } from '../src/engine/workout2';
 import { DEFAULT_SETTINGS, emptyProgress, migrateSettings, practiceDays, withSessionRecord } from '../src/storage/progress';
 import { rebuildProgress } from '../src/storage/sync';
-import { badgeInputOf } from '../src/engine/rankBadges';
-import { earnedBadges } from '../src/engine/badges';
 import { COURSE_AREAS } from '../src/engine/courses';
 import { unitLenOf } from '../src/engine/path';
 
@@ -111,11 +109,6 @@ describe('session records (§8)', () => {
     expect(workoutDaysOf([rec('2026-11-02', 1), rec('2026-11-01', 1), rec('2026-11-01', 2), rec('2026-11-03', 1, { finished: false })])).toEqual(['2026-11-01', '2026-11-02']);
     let p = emptyProgress();
     for (let d = 1; d <= 7; d++) p = withSessionRecord(p, rec(`2026-11-0${d}`, 60000));
-    const input = badgeInputOf(p, new Date('2026-11-07T12:00:00'));
-    expect(input.workoutDays).toHaveLength(7);
-    const got = new Set(earnedBadges(input).map((b) => b.id));
-    expect(got.has('special:weekly-ritual')).toBe(true);
-    expect(got.has('special:iron-routine')).toBe(false);
   });
 });
 

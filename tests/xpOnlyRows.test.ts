@@ -4,13 +4,12 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { XP_ONLY_IDS, XP_ONLY_IDS_LIVE_SQL, isXpOnly, lastRealResult, realResultCount, realResults } from '../src/engine/xpOnly';
-import { BONUS_RESULT_ID, emptyProgress, type LessonResult } from '../src/storage/progress';
+import { BONUS_RESULT_ID, type LessonResult } from '../src/storage/progress';
 import { SHARER_RESULT_ID } from '../src/engine/encore/sharerBonus';
 import { historyRows, statsAfterResult, bestSessions } from '../src/engine/stats';
 import { courseHasProgress, migrateCourseStart, sessionsSince } from '../src/engine/courseStart';
 import { journalDays } from '../src/engine/journal';
 import { emptyLedger } from '../src/engine/practiceTime';
-import { achievements } from '../src/engine/achievements';
 import { resultArea } from '../src/engine/resultMinutes';
 
 const row = (lessonId: string, sessionId: string, completedAt: string, o: Partial<LessonResult> = {}): LessonResult => ({ lessonId, lessonVersion: 1, sessionId, completedAt, firstTry: 4, total: 5, xp: 10, missed: [], items: [], ...o });
@@ -125,12 +124,5 @@ describe('with a bonus row last', () => {
     expect(days.flatMap((d) => d.sessions.map((s) => s.sessionId))).toEqual(['s1']);
     expect(days.map((d) => d.day)).not.toContain('2026-11-29');
     expect(resultArea(sharer('c', '2026-11-29T12:00:00Z'))).toBeNull();
-  });
-  it('the first-lesson and lessons achievements ignore bonus rows', () => {
-    const p = emptyProgress();
-    p.history = [bonus('b1', '2026-11-29T08:00:00Z'), sharer('c1', '2026-11-29T08:00:01Z')];
-    const a = achievements(p);
-    expect(a.find((x) => x.id === 'first-lesson')!.got).toBe(false);
-    expect(a.find((x) => x.id === 'ten-lessons')!.value).toBe(0);
   });
 });

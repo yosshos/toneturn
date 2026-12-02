@@ -11,7 +11,6 @@ import { stepCatalogue } from '../src/engine/path';
 import { VOICE_FAMILIES } from '../src/engine/voiceFamilies';
 import { COURSE_GAMES } from '../src/ui/courseRows';
 import { bonusSteps } from '../src/engine/pathBonus';
-import { gameBadgeSeeds } from '../src/engine/gameBadges';
 import { workoutGame, WORKOUT_GAMES } from '../src/engine/workout2';
 import { MINI_LESSONS } from '../src/content/minilessons';
 import { strandsFor } from '../src/engine/drills/levelTest';
@@ -84,10 +83,8 @@ describe('hidden everywhere', () => {
     for (const v of of('vocal:')) expect(refs.includes(Number(v)), v).toBe(false);
   });
   it('games: lists, badges and the workout rotation leave hidden games out', () => {
-    const seeds = gameBadgeSeeds();
     for (const g of of('game:')) {
       for (const c of Object.keys(COURSE_GAMES) as CourseId[]) expect(COURSE_GAMES[c], `${c} ${g}`).not.toContain(g);
-      expect(seeds.some((x) => x.id.startsWith(`special:game:${g}:`)), g).toBe(false);
       for (const c of Object.keys(WORKOUT_GAMES) as CourseId[])
         for (let d = 0; d < 20; d++) expect(workoutGame(c, `2026-11-${String(d + 1).padStart(2, '0')}`)).not.toBe(g);
     }

@@ -7,6 +7,7 @@ import {
   challengeLink,
   CHALLENGE_CODE_RE,
   feedBadgeOk,
+  feedWorthyBadge,
   milestonePosts,
   phrasesFor,
   phraseText,
@@ -141,14 +142,26 @@ describe("friends' activity milestones (SPEC-SOCIAL v2 §3.4)", () => {
     expect(milestonePosts(snap({ jazz: 1 }, [], 0), snap({ jazz: 2 }, [], 0), {}, [])).toEqual([]);
     expect(milestonePosts(snap({ ear: null }, [], 0), snap({ ear: 0 }, [], 0), {}, [])).toEqual([]);
   });
-  it('badges: only P01–P05 at tiers III–IV and K summits post; area ranks never post; caps at three', () => {
+  it('badges: only P01–P05 at tiers III–IV and K summits post (SPEC-BADGES §6.5); never firsts; caps at three', () => {
     const s = snap({}, [], 0);
-    expect(milestonePosts(s, s, { badges: [{ id: 'x-big' }, { id: 'P01', tier: 2 }, { id: 'P02', tier: 3 }] }, []).map((p) => p.key)).toEqual(['badge:P02:3']);
-    expect(milestonePosts(s, s, { badges: [{ id: 'tech:g-keys-1', tier: null }] }, [])[0].payload).toEqual({ id: 'tech:g-keys-1', tier: null });
-    expect(milestonePosts(s, s, { rank: { area: 'pitch', to: 6, newTier: true } }, [])).toEqual([]);
-    expect(milestonePosts(s, s, { badges: ['P01', 'P02', 'P03', 'P04'].map((id) => ({ id, tier: 4 })) }, []).length).toBe(3);
+    const P = { id: 'P02', feed: 'tiers3+' as const, family: 'P' as const };
+    const F = { id: 'F04', feed: 'never' as const, family: 'F' as const };
+    const K = { id: 'tech:g-bass:summit-jazz', feed: 'tiers3+' as const, family: 'K' as const };
+    const Kplain = { id: 'tech:g-vibrato', feed: 'never' as const, family: 'K' as const };
+    const ev = { badges: [{ def: F, tier: null }, { def: P, tier: 2 }, { def: P, tier: 3 }] };
+    expect(milestonePosts(s, s, ev, []).map((p) => p.key)).toEqual(['badge:P02#3']);
+    expect(milestonePosts(s, s, ev, []).map((p) => p.payload)).toEqual([{ id: 'P02', tier: 3 }]);
+    expect(milestonePosts(s, s, ev, ['badge:P02#3'])).toEqual([]);
+    // the K summit posts in the server's exact shape {id, tier: null}; a non-summit K never posts
+    expect(milestonePosts(s, s, { badges: [{ def: K, tier: null }, { def: Kplain, tier: null }] }, []).map((p) => p.payload)).toEqual([{ id: 'tech:g-bass:summit-jazz', tier: null }]);
+    const many = { badges: [1, 2, 3, 4].map((t) => ({ def: { ...P, id: `P0${t}` }, tier: 4 })) };
+    expect(milestonePosts(s, s, many, []).length).toBe(3);
+    expect(feedWorthyBadge(K, null)).toBe(true);
+    expect(feedWorthyBadge(F, null)).toBe(false);
+    expect(feedWorthyBadge(P, 4)).toBe(true);
     expect(feedBadgeOk('P05', 4)).toBe(true);
     expect(feedBadgeOk('S02', 4)).toBe(false);
+    expect(feedBadgeOk('P01:keys', 4)).toBe(false);
   });
   it('renders one line per post in both languages; old kinds render nothing', () => {
     expect(activityText('streak', { n: 30 }, 'en')).toBe('30 days in a row');
@@ -158,6 +171,9 @@ describe("friends' activity milestones (SPEC-SOCIAL v2 §3.4)", () => {
     expect(activityText('unit', {}, 'en')).toBe('');
     expect(activityText('phrase', { bpm: 180, inst: 'keys' }, 'en')).toBe('closed a phrase of their own in all 12 keys (♩180)');
     expect(activityText('nonsense', {}, 'en')).toBe('');
+    expect(activityText('badge', { id: 'no-such-badge' }, 'en')).toBe('');
+    expect(activityText('badge', { id: 'P01', tier: 3 }, 'en')).toBe('earned a badge: Streak');
+    expect(activityText('badge', { id: 'tech:g-bass:summit-jazz', tier: null }, 'en')).toBe('earned a badge: Jazz Summit');
   });
 });
 

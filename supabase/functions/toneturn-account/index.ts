@@ -47,6 +47,11 @@ export const USER_TABLES: { table: string; cols: string[]; noExport?: boolean; r
   { table: 'toneturn_reports', cols: ['reporter', 'reported'], noExport: true },
   { table: 'toneturn_phrase_reports', cols: ['reporter', 'user_id'], noExport: true },   // resolved_by: set null by its FK
   { table: 'toneturn_leagues', cols: ['user_id'] },
+  // TV phase 0 (20270102000000)
+  { table: 'toneturn_teacher_starts', cols: ['teacher', 'student'] },
+  { table: 'toneturn_board_days', cols: ['user_id'] },
+  { table: 'toneturn_item_days', cols: ['user_id'] },
+  { table: 'toneturn_snapshot_bulk_log', cols: ['user_id'], noExport: true },
   // rooms
   { table: 'toneturn_room_answers', cols: ['user_id'] },
   { table: 'toneturn_bingo_claims', cols: ['user_id'] },
@@ -77,6 +82,8 @@ export const USER_TABLES: { table: string; cols: string[]; noExport?: boolean; r
   { table: 'toneturn_streak_days', cols: ['user_id'] },
   { table: 'toneturn_streak_cover', cols: ['user_id'] },
   { table: 'toneturn_drill_items', cols: ['user_id'] },
+  // SPEC-BADGES §2.3 (20270104000000): the measured badge facts
+  { table: 'toneturn_badge_facts', cols: ['user_id'] },
   { table: 'toneturn_progress_snapshots', cols: ['user_id'] },
   { table: 'toneturn_take_notes', cols: ['user_id'] },
   { table: 'toneturn_calib_traces', cols: ['user_id'] },

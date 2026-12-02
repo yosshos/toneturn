@@ -57,3 +57,11 @@ Questions that come up overnight are added here, each with a recommended answer.
 - Offer gate (PM §15) CLEAN after review round 23 (v12.18).
 - Build started: TV phase 0 (shared result layer) pass 1 = 0.152.0, merged on the branch but **not deployed**, so this morning you practise on the tested 0.151.3. I will deploy 0.152.0 after your session. Corrected 2026-12-01 (owner): a level test pays its fixed 20 XP (D18) and keeps the streak; a practice-log entry keeps the streak and pays no XP (commit 278061f5).
 - Seen, not fixed yet: a Hebrew style-taster card on the English Today.
+
+# 2026-12-02: branches waiting for the owner's go (0.154.0 live)
+Each is built and tested on its own branch. None is merged or deployed.
+- `pm-e0`: Ear level writers, stored levels that never fall, level-up log, the Ear promotion round (card on Today), event source tags, Ear radar hidden until the first level. Open: sync of `ax:` rows (SM 2b), freshness channels, trial retention.
+- `social-s1`: SOCIAL S1 + S3 client and migrations 20270103000000 (S1, apply after a dry run) and 20270105000000 (S3, only after the client deploy). Edge functions to redeploy: toneturn-streak-reminder, toneturn-account.
+- `levtest`: LT v2.12 / PL v3.13 (re-test start, placedTier, summary screen, re-test offer, migration, Placed ladder steps, durable ticks). Open: Placed Ear steps with quick check, drillStartOf readers, test-only takes.
+- `badges`: 70 measured badges (12 families), shelf, card, migration 20270104000000 (dry run first), old wall retired. Behaviour change: the rank-up moment and its +100 XP are gone with the old ranks.
+- Next jobs: load speed phase 2 (lazy engine and content, cache buildPath/catalog), UI audit across all screens, then stabilisation.

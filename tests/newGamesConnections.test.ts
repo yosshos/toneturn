@@ -12,7 +12,6 @@ import { clearsRun, gameXp, tierSpec, TIERS } from '../src/engine/gameTiers';
 import { boardGames } from '../src/engine/gameBoard';
 import { GAME_STEP_GLYPH } from '../src/ui/stepGlyphs';
 import { GLYPHS } from '../src/ui/Glyph';
-import { GAME_BADGE_GAMES } from '../src/engine/gameBadges';
 import { inCourse, type CourseId } from '../src/engine/courses';
 import { TAKES_PER_RUN } from '../src/engine/instGames';
 
@@ -61,7 +60,6 @@ describe('the new games connect to everything', () => {
     for (const g of glyphs) expect(GLYPHS[g], g).toBeDefined();
     expect(new Set(glyphs).size).toBe(5);
     for (const g of ALL_NEW) {
-      expect(GAME_BADGE_GAMES.some((b) => b.game === g), g).toBe(true);
       const spec = tierSpec(g)!;
       expect(spec, g).toBeTruthy();
       for (const t of TIERS) expect(spec.tiers[t].label.he, `${g} ${t}`).toMatch(/[א-ת]/);

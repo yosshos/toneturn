@@ -101,8 +101,8 @@ describe('technique and vocal ladders in the course path (0.61, owner)', () => {
     expect(withLadderFacts({}, { families: ['scales'], items: startKeys(keys3), order: ds.keyOrder, start: {}, vocalPassed: [], at: '2026-11-09T10:00:00Z' }).steps?.['tech:scales-1']?.stars).toBe(1);
     const f = withLadderFacts({}, { families: ['scales'], items: passed(drills.length), order: ds.keyOrder, start: { scales: 3 }, vocalPassed: [], at: '2026-11-09T10:00:00Z' });
     expect(f.steps?.['tech:scales-1']?.stars).toBe(5);
-    expect(f.tests?.['tech:scales-2']).toBeTruthy();
-    expect(f.tests?.['tech:scales-3']).toBeUndefined();
+    expect(f.placedBy?.['tech:scales-2']).toBeTruthy();
+    expect(f.placedBy?.['tech:scales-3']).toBeUndefined();
   });
 
   it('a level done opens the next level of its family on the path', { timeout: 180_000 }, () => {

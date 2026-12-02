@@ -92,7 +92,7 @@ export function withHint(q: Question): Question {
 
 /** Mark questions that will show an aid and lower their difficulty accordingly. */
 export function withAids(lesson: LessonDef, mode: AidMode, ratings: Ratings): LessonDef {
-  if (NO_AIDS.has(lesson.id)) return lesson;
+  if (NO_AIDS.has(lesson.id) || lesson.noAids) return lesson;
   return {
     ...lesson,
     questions: lesson.questions.map((q) => {

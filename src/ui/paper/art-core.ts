@@ -235,17 +235,17 @@ export function navArt(id: string, date = new Date().getDate()): Art | null {
         an('pulse', { o: [24, 14] }, det(P('M9 9 C 6 12, 6 17, 9 20', 'accentline', 2.2))),
         rich(H(24, 41, 2.2, 'accent')),
       );
-    case 'achievements':
+    case 'badges':
+      // SPEC-BADGES §5.7: three stacked tonal sheets with a note head (the badge disc's construction)
       return art(
-        'tan',
+        'lilac',
         'purple',
-        P('M14 3 L22 3 L26 18 L18 20 Z', 'accent'),
-        P('M34 3 L26 3 L22 18 L30 20 Z', 'accent'),
-        an('swing', { o: [24, 18] }, Ci(24, 30, 14, 'body'),
-        Ci(24, 30, 9.6, 'light'),
-        H(23, 32.5, 4, 'ink'),
-        L(26.6, 31.4, 26.6, 23, 'inkline', 1.8),
-        rich(P('M26.6 23.2 Q30 24.4 29 27.6', 'inkline', 1.4))),
+        R(8, 10, 30, 30, 10, 'accent', 'rotate(-9 23 25)'),
+        R(10, 7, 30, 30, 10, 'light', 'rotate(6 25 22)'),
+        an('rise', {}, R(9, 9, 30, 30, 10, 'body'),
+        H(23, 27, 5, 'ink'),
+        L(27.4, 25.6, 27.4, 15, 'inkline', 2)),
+        rich(P('M27.4 15.2 Q31 16.4 30 19.6', 'inkline', 1.4), Ci(35, 13, 1.8, 'accent')),
       );
     default:
       return null;

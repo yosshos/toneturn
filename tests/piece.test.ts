@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { parseMidi, parseMusicXml, performanceOrder, notesIn, type Piece } from '../src/engine/piece/score';
+import { checkPiece } from '../src/engine/library/validate';
+import { chunkDrill } from '../src/engine/piece/toDrill';
 import { barMastery, initPlan, nextTask, planProgress, recordRep, segment, startDay, type PlanState } from '../src/engine/piece/coach';
 
 const note = (step: string, oct: number, dur: number, extra = '') => `<note><pitch><step>${step}</step><octave>${oct}</octave></pitch><duration>${dur}</duration>${extra}</note>`;
@@ -54,6 +56,47 @@ describe('piece import (SPEC-PIECE §3)', () => {
     expect(performanceOrder([B(), B({ repeatEnd: true }), B()])).toEqual([0, 1, 0, 1, 2]);
     expect(performanceOrder([B(), B({ repeatStart: true }), B({ repeatEnd: true }), B()])).toEqual([0, 1, 2, 1, 2, 3]);
     expect(performanceOrder([B({ repeatStart: true }), B(), B({ ending: [1], repeatEnd: true }), B({ ending: [2] }), B()])).toEqual([0, 1, 2, 0, 1, 3, 4]);
+  });
+  it('reads endings that span several bars (start … stop / discontinue) as one bracket', () => {
+    const bar = (n: number, left = '', right = '') =>
+      `<measure number="${n}">${n === 1 ? '<attributes><divisions>1</divisions><time><beats>4</beats><beat-type>4</beat-type></time><staves>2</staves></attributes>' : ''}${left ? `<barline location="left">${left}</barline>` : ''}${note('C', 4 + (n % 2), 4, '<staff>1</staff>')}${right ? `<barline location="right">${right}</barline>` : ''}</measure>`;
+    const xml = `<?xml version="1.0"?><score-partwise version="3.1"><part-list><score-part id="P1"><part-name>P</part-name></score-part></part-list><part id="P1">${[
+      bar(1, '<repeat direction="forward"/>'),
+      bar(2, '<ending number="1" type="start"/>'),
+      bar(3, '', '<ending number="1" type="stop"/><repeat direction="backward"/>'),
+      bar(4, '<ending number="2" type="start"/>'),
+      bar(5, '', '<ending number="2" type="discontinue"/>'),
+      bar(6, '<repeat direction="forward"/>'),
+      bar(7, '', '<repeat direction="backward"/>'),
+    ].join('')}</part></score-partwise>`;
+    expect(parseMusicXml(xml).bars.map((b) => b.number)).toEqual(['1', '2', '3', '1', '4', '5', '6', '7', '6', '7']);
+  });
+  it('a chord under an arpeggio sign is rolled: read as such, a wide one is a warning, not judged as struck together', () => {
+    const arp = '<notations><arpeggiate/></notations>';
+    const chord = (a: string) =>
+      `<?xml version="1.0"?><score-partwise version="3.1"><part-list><score-part id="P1"><part-name>P</part-name></score-part></part-list><part id="P1"><measure number="1"><attributes><divisions>1</divisions><time><beats>4</beats><beat-type>4</beat-type></time><staves>2</staves></attributes>${note('C', 3, 4, `<staff>2</staff>${a}`)}<note><chord/><pitch><step>G</step><octave>4</octave></pitch><duration>4</duration><staff>2</staff>${a}</note></measure></part></score-partwise>`;
+    const rolled = parseMusicXml(chord(arp));
+    expect(rolled.notes.every((n) => n.arpeggiate)).toBe(true);
+    // C3–G4 (19 semitones) in one hand: rolled → a warning for the checker; struck → an error
+    expect(checkPiece(rolled).filter((i) => i.code === 'span').map((i) => i.severity)).toEqual(['warn']);
+    expect(checkPiece(parseMusicXml(chord(''))).filter((i) => i.code === 'span').map((i) => i.severity)).toEqual(['error']);
+    expect(chunkDrill(rolled, 't', 0, 0, 60).notes.every((n) => n.chordId === undefined)).toBe(true);
+    expect(chunkDrill(parseMusicXml(chord('')), 't', 0, 0, 60).notes.every((n) => n.chordId !== undefined)).toBe(true);
+  });
+  it('performance order: a repeat right after a 2nd ending starts there, not at the earlier repeat', () => {
+    const B = (o: Partial<{ repeatStart: boolean; repeatEnd: boolean; ending: number[] | null }> = {}) => ({ repeatStart: false, repeatEnd: false, ending: null, ...o });
+    // |: 0 1 |1. 2 :|2. 3 |: 4 5 :| 6
+    const withSign = [B({ repeatStart: true }), B(), B({ ending: [1], repeatEnd: true }), B({ ending: [2] }), B({ repeatStart: true }), B({ repeatEnd: true }), B()];
+    expect(performanceOrder(withSign)).toEqual([0, 1, 2, 0, 1, 3, 4, 5, 4, 5, 6]);
+    // the same with no forward sign after the 2nd ending: the repeat goes back to the bar after the ending
+    const noSign = withSign.map((b, i) => (i === 4 ? B() : b));
+    expect(performanceOrder(noSign)).toEqual([0, 1, 2, 0, 1, 3, 4, 5, 4, 5, 6]);
+    // two volta sections in a row (AABB form with 1st / 2nd endings in both halves)
+    const twoVoltas = [B(), B({ ending: [1], repeatEnd: true }), B({ ending: [2] }), B({ repeatStart: true }), B({ ending: [1], repeatEnd: true }), B({ ending: [2] })];
+    expect(performanceOrder(twoVoltas)).toEqual([0, 1, 0, 2, 3, 4, 3, 5]);
+    // a two-bar 2nd ending followed by a repeat
+    const longSecond = [B(), B({ ending: [1], repeatEnd: true }), B({ ending: [2] }), B({ ending: [2] }), B({ repeatStart: true }), B({ repeatEnd: true })];
+    expect(performanceOrder(longSecond)).toEqual([0, 1, 0, 2, 3, 4, 5, 4, 5]);
   });
   it('reads a Standard MIDI File (two tracks → hands)', () => {
     const vlq = (n: number) => (n < 128 ? [n] : [0x80 | (n >> 7), n & 0x7f]);

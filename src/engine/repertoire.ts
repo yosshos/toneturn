@@ -471,3 +471,14 @@ export function repRefs(it: RepItem): { songs: string[]; standards: string[]; le
   }
   return out;
 }
+
+/** Standards (tiers 3 and 4) and advanced pieces learned per course, from the repertoire results in progress.lessons
+ *  (SPEC-BADGES F13 / R01 / R02; moved here from rankBadges.ts, A-PM-8). */
+export function repertoireOf(p: { lessons: Record<string, { best: number; completions: number }> }): Partial<Record<CourseId, { standards: number; advanced: number }>> {
+  const out: Partial<Record<CourseId, { standards: number; advanced: number }>> = {};
+  for (const c of Object.keys(REPERTOIRE) as CourseId[]) {
+    const k = repCounts(c as RepCourse, repResults(p.lessons, c as RepCourse));
+    if (k.standards || k.tier[4]) out[c] = { standards: k.standards, advanced: k.tier[4] };
+  }
+  return out;
+}

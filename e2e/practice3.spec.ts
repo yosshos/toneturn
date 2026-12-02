@@ -37,13 +37,13 @@ test.describe('phone', () => {
   test.use({ viewport: { width: 390, height: 844 } });
 
   for (const lang of ['he', 'en'] as const) {
-    test(`Practice page (${lang}): four places, games below, the tools strip without the log; old rows gone`, async ({ page }) => {
+    test(`Practice page (${lang}): four places plus the classical library and games as cards, the tools strip without the log; old rows gone`, async ({ page }) => {
       await seed(page, lang);
       await open(page, lang, '/arcade');
       const hub = page.locator('[data-practice-hub]');
       await expect(hub).toBeVisible();
-      await expect(hub.locator('.pt-places [data-hub]')).toHaveCount(4);
-      for (const k of ['drills', 'licks', 'repertoire', 'improv']) await expect(hub.locator(`.pt-places [data-hub="${k}"]`)).toBeVisible();
+      await expect(hub.locator('.pt-places [data-hub]')).toHaveCount(6);
+      for (const k of ['drills', 'licks', 'repertoire', 'improv', 'classical', 'games']) await expect(hub.locator(`.pt-places [data-hub="${k}"]`)).toBeVisible();
       await expect(hub.locator('[data-hub="games"]')).toBeVisible();
       for (const k of ['charts', 'pieces', 'mysong', 'transcribe', 'standards', 'log']) await expect(page.locator(`[data-hub="${k}"]`)).toHaveCount(0);
       await expect(page.locator('details.pt-more')).toHaveCount(0);
@@ -178,7 +178,7 @@ test.describe('phone', () => {
   test('per course: drums improvise on the kit, no Licks; Ear has Lessons, Repertoire, Puzzle', async ({ page }) => {
     await seed(page, 'en', 'drums');
     await open(page, 'en', '/arcade');
-    await expect(page.locator('.pt-places [data-hub]')).toHaveCount(3);
+    await expect(page.locator('.pt-places [data-hub]')).toHaveCount(4); // three places + games
     await expect(page.locator('[data-hub="licks"]')).toHaveCount(0);
     await page.locator('[data-hub="improv"]').click();
     await expect(page.locator('[data-drum-improv]')).toBeVisible();

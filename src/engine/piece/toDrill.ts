@@ -24,9 +24,10 @@ export function chunkDrill(p: Piece, pieceId: string, from: number, to: number, 
   const groups = new Map<string, number>();
   let gid = 0;
   const notes: ExpNote[] = ns.map((n) => {
-    // one voice of one hand (two voices starting together are not one chord)
+    // one voice of one hand (two voices starting together are not one chord); a chord under an arpeggio sign is rolled
+    // as written, so it is not judged as notes struck together
     const key = `${n.hand}:${n.voice ?? 1}:${Math.round(n.start * 48)}`;
-    const same = ns.filter((m) => m.hand === n.hand && (m.voice ?? 1) === (n.voice ?? 1) && Math.abs(m.start - n.start) < 1e-3).length > 1;
+    const same = !n.arpeggiate && ns.filter((m) => m.hand === n.hand && (m.voice ?? 1) === (n.voice ?? 1) && Math.abs(m.start - n.start) < 1e-3).length > 1;
     if (same && !groups.has(key)) groups.set(key, gid++);
     // MEASUREMENT-AUDIT G1: the written dynamics, hairpins, staccato dots and slurs reach the take (graded per passage).
     const dm = dynMarkOf(n.dyn);

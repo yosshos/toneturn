@@ -11,7 +11,8 @@ import { duelRecord, type ShareStats } from '../engine/stats';
 import { axesOf } from '../engine/axes';
 import { courseOf, COURSE_IDS, type CourseId } from '../engine/courses';
 import { v2CourseLevel } from '../engine/courseSocial';
-import { BADGE_BY_ID } from '../engine/badges';
+import { defOfKey } from '../engine/badgeCatalog';
+import { badgeName } from '../engine/badgeText';
 import { LevelMark } from './LevelMark';
 import { LevelName } from './LevelName';
 import { AxisName } from './AxisName';
@@ -60,8 +61,11 @@ export function knownPins(pins: Pin[] | null | undefined, lang: Lang): { key: st
   return (pins ?? [])
     .slice(0, 3)
     .map((p) => {
-      const b = BADGE_BY_ID[p.b] ?? BADGE_BY_ID[p.b.split(':')[0]];
-      return b ? { key: p.b, name: b.name[lang], tier: p.t ? ROMAN[p.t] ?? '' : '' } : null;
+      // `b` = `<def>[:<inst>]` or a K id (SOCIAL §3.3); the longest known def id wins (K ids contain colons)
+      const def = typeof p?.b === 'string' ? defOfKey(p.b) : undefined;
+      if (!def) return null;
+      const inst = p.b.length > def.id.length ? p.b.slice(def.id.length + 1) : undefined;
+      return { key: p.b, name: badgeName({ def, inst }, lang), tier: p.t ? ROMAN[p.t] ?? '' : '' };
     })
     .filter((x): x is { key: string; name: string; tier: string } => !!x);
 }

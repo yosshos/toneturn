@@ -17,7 +17,6 @@ import { CHORUS_FORMS, assembleChorus, barsOf, cellsFor, chorusChecks, defaultPl
 import { mod12, VQ_DEF } from '../src/engine/bebopVocab';
 import { FAMILY_GLYPH } from '../src/ui/stepGlyphs';
 import { GLYPHS } from '../src/ui/Glyph';
-import { BADGES } from '../src/engine/badges';
 import { MINI_LESSONS, lessonForUnit } from '../src/content/minilessons';
 import type { Drill, PlayedNote } from '../src/engine/drills/types';
 
@@ -218,7 +217,6 @@ describe('wiring', () => {
     for (const f of FAMS) for (const lv of famOf(f).levels) expect(ids.has(`tech:${lv.id}`), lv.id).toBe(true);
   });
   it('badges for the keys and guitar families, lessons for every family', () => {
-    for (const f of ['k-solo', 'g-solo', 'k-ctx', 'g-ctx']) expect(BADGES.some((b) => b.id.includes(f)), f).toBe(true);
     for (const f of FAMS) {
       expect(lessonForUnit(`tech:${f}`), f).toBeTruthy();
     }

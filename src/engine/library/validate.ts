@@ -37,9 +37,11 @@ export function checkPiece(p: Piece, level = 8): ScoreIssue[] {
   }
   // one hand's chord: notes starting together
   const chords = new Map<string, number[]>();
+  const rolled = new Map<string, boolean>();
   for (const n of p.notes) {
     const k = `${n.hand}:${Math.round(n.start * 48)}`;
     chords.set(k, [...(chords.get(k) ?? []), n.midi]);
+    rolled.set(k, (rolled.get(k) ?? true) && !!n.arpeggiate);
   }
   for (const [k, ms] of chords) {
     if (ms.length < 2) continue;
@@ -47,7 +49,10 @@ export function checkPiece(p: Piece, level = 8): ScoreIssue[] {
     const hand = k[0] as PieceHand;
     const at = Number(k.slice(2)) / 48;
     const bar = p.bars.findIndex((b) => at >= b.start - 1e-6 && at < b.start + b.beats - 1e-6);
-    if (span >= SPAN_ERROR) out.push({ code: 'span', severity: 'error', bar: barNo(Math.max(0, bar)), hand, detail: `a ${span}-semitone chord in one hand (${nm(Math.min(...ms))}–${nm(Math.max(...ms))})` });
+    // a chord the score marks to be rolled (every note under the arpeggio sign) is played one note after another:
+    // a wide one is a question for the checker (warn), not an impossible stretch
+    if (span >= SPAN_ERROR && rolled.get(k)) out.push({ code: 'span', severity: 'warn', bar: barNo(Math.max(0, bar)), hand, detail: `a rolled ${span}-semitone chord (arpeggio sign) in one hand (${nm(Math.min(...ms))}–${nm(Math.max(...ms))})` });
+    else if (span >= SPAN_ERROR) out.push({ code: 'span', severity: 'error', bar: barNo(Math.max(0, bar)), hand, detail: `a ${span}-semitone chord in one hand (${nm(Math.min(...ms))}–${nm(Math.max(...ms))})` });
     else if (span > spanMax(level)) out.push({ code: 'span', severity: 'warn', bar: barNo(Math.max(0, bar)), hand, detail: `a ${span}-semitone stretch at level ${level} (${nm(Math.min(...ms))}–${nm(Math.max(...ms))})` });
   }
   // the same key struck again before it was released, in one hand

@@ -127,13 +127,21 @@ export const LESSONS: MiniLesson[] = [
     ],
     more: [
       {
-        say: { en: 'In a sequence the chords are heard as a pattern more than as functions; the key is felt again at the cadence that ends it.', he: 'בסקוונצה שומעים את האקורדים כדגם יותר מאשר כתפקידים; הסולם מורגש שוב בקדנצה שמסיימת אותה.' },
+        say: { en: 'In a sequence the chords are heard as a pattern more than as functions; the key is felt again at the cadence that ends it. That is why a sequence so often leads straight into a cadence: it is the way back home.', he: 'בסקוונצה שומעים את האקורדים כדגם יותר מאשר כתפקידים; הסולם מורגש שוב בקדנצה שמסיימת אותה. לכן סקוונצה מובילה כל כך הרבה פעמים ישר אל קדנצה: זו הדרך חזרה הביתה.' },
       },
       {
         say: { en: 'In a major key the descending fifths sequence passes through vii°, the diminished triad, and goes on to iii; inside a sequence that is normal.', he: 'בסולם מז׳ורי סקוונצת הקווינטות היורדות עוברת דרך vii°, המשולש המוקטן, וממשיכה אל iii; בתוך סקוונצה זה רגיל.' },
+        play: seq([C, F, Bdim, Em]),
       },
       {
         say: { en: 'Add a 7th to each chord and the descending fifths sequence becomes a chain of ii–V motions, the root motion of many jazz standards.', he: 'מוסיפים ספטימה לכל אקורד, וסקוונצת הקווינטות היורדות הופכת לשרשרת של תנועות ii–V, תנועת השורשים של סטנדרטים רבים בג׳אז.' },
+      },
+      {
+        say: { en: 'A sequence that stays inside the key is diatonic: its copies keep the scale, so a major chord can return as a minor one. A sequence that copies the exact intervals, adding accidentals, is a real sequence and passes through other keys.', he: 'סקוונצה שנשארת בתוך הסולם היא דיאטונית: החזרות שומרות על הסולם, ולכן אקורד מז׳ורי יכול לחזור כמינורי. סקוונצה שמעתיקה את המרווחים בדיוק, ומוסיפה סימני היתק, היא סקוונצה ממשית ועוברת דרך סולמות אחרים.' },
+      },
+      {
+        say: { en: 'A model is rarely repeated more than two or three times: after that the ear predicts every chord, and the composer breaks off toward a cadence.', he: 'דגם חוזר לרוב לא יותר משתיים או שלוש פעמים: אחרי זה האוזן כבר מנחשת כל אקורד, והמלחין עוצר ופונה לקדנצה.' },
+        play: seq([C, F, Bdim, Em, Am, Dm, G, C]),
       },
     ],
   },

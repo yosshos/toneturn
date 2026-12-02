@@ -45,9 +45,9 @@ describe('P3 levels sit where the plan puts them, old progress kept', () => {
     expect(voiceStartNow('v-songs', undefined)).toBe(1);
     expect(voiceStartNow('v-breath', 3)).toBe(3);
     const f = withLadderFacts({}, { families: ['v-songs', 'v-ear'], items: {}, order: 'fifths-up' as never, start: { 'v-songs': 3, 'v-ear': 2 } as never, vocalPassed: [], at: '2026-11-11T10:00:00Z' });
-    for (const n of [1309, 1301, 1302, 1203, 8]) expect(f.tests?.[`vocal:${n}`], String(n)).toBeDefined();
-    expect(f.tests?.['vocal:1303']).toBeUndefined();
-    expect(f.tests?.['vocal:1204']).toBeUndefined();
+    for (const n of [1309, 1301, 1302, 1203, 8]) expect(f.placedBy?.[`vocal:${n}`], String(n)).toBeDefined();
+    expect(f.placedBy?.['vocal:1303']).toBeUndefined();
+    expect(f.placedBy?.['vocal:1204']).toBeUndefined();
   });
   it('rated as real sub-skills: intervals, the inner ear, songs', () => {
     expect(voiceItemTags(1204, item(1204)).tags.some((t) => t.sub === 'singing/intervals')).toBe(true);

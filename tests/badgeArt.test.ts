@@ -1,85 +1,97 @@
-﻿import { describe, expect, it } from 'vitest';
-import { createElement as h, Fragment } from 'react';
+// SPEC-BADGES §5.7 / §6.3 / B1 / B2 / B9: the disc (three tonal sheets, ink glyphs on lemon / teal / sky, pips), the
+// shelf and the card rendered in both languages: no "x / y" or "x of y" outside names, no bar over 92 %, no metal
+// words, no emoji.
+import { describe, expect, it } from 'vitest';
+import { createElement as h } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { BADGES, GUITAR_BADGE_FAMILIES } from '../src/engine/badges';
-import { BadgeArt, glyphKeyOf, GLYPHS, registerFamilyGlyph, resolveGlyph } from '../src/ui/BadgeArt';
-import { BadgeUnlock, RankUpUnlock } from '../src/ui/BadgeUnlock';
+import type { BadgeDef, BadgeEval, EarnedBadge } from '../src/engine/badgeTypes';
+import { BadgeDisc, FAMILY_HUE, glyphInk } from '../src/ui/BadgeDisc';
+import { BadgeShelf } from '../src/ui/BadgeShelf';
+import { BadgeCard } from '../src/ui/BadgeCard';
+import { RecordsStrip } from '../src/ui/BadgeRecords';
+import { contrast, INK, isYellow } from '../src/ui/paper/kit';
 
-const ids = (html: string) => [...html.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]);
+const def = (id: string, family: BadgeDef['family'], tiers: number[] | null = null, fact = '{item} · ♩{bpm} · {date}'): BadgeDef => ({
+  id,
+  slug: id.toLowerCase(),
+  family,
+  courses: 'all',
+  hidden: false,
+  tiers,
+  value: () => null,
+  name: { en: `Badge ${id}`, he: `תג ${id}` },
+  fact: { en: fact, he: fact },
+  feed: 'never',
+  source: 'none',
+});
+const e = (d: BadgeDef, at: string, tier = 1): EarnedBadge => ({ key: `${d.id}${d.tiers ? `#${tier}` : ''}`, def: d, tier, of: Array.isArray(d.tiers) ? d.tiers.length : 1, at, fact: { item: 'Snare reading in 2/4, 3/4 and 6/8', bpm: 96, date: at } });
 
-describe('glyph registry', () => {
-  it('every badge resolves to a glyph; no fallback for area / skill / technique / special', () => {
-    for (const b of BADGES) {
-      const r = resolveGlyph(b);
-      expect(typeof r.glyph, b.id).toBe('function');
-      if (['area', 'skill', 'technique', 'special', 'season', 'sub'].includes(b.cat)) expect(r.fallback, `${b.id} ג†’ ${r.key}`).toBe(false);
-    }
+const metals = /Bronze|Silver|Gold|Diamond|Platinum|Master|ארד|כסף|זהב|יהלום|דרגה/;
+/** B2: the rendered text with every [data-name] subtree removed. */
+const visible = (html: string) =>
+  html
+    .replace(/<span data-name="">[^<]*<\/span>/g, '')
+    .replace(/aria-label="[^"]*"/g, '')
+    .replace(/<[^>]+>/g, ' ');
+
+describe('the disc', () => {
+  it('three sheets, a glyph, pips only for tiered badges', () => {
+    const one = renderToStaticMarkup(h(BadgeDisc, { family: 'F', size: 64 }));
+    expect((one.match(/class="bdg-sheet/g) ?? []).length).toBe(3);
+    expect(one).not.toContain('bdg-pips');
+    const tiered = renderToStaticMarkup(h(BadgeDisc, { family: 'P', tier: 2, of: 4 }));
+    expect((tiered.match(/bdg-pip on/g) ?? []).length).toBe(2);
+    expect((tiered.match(/class="bdg-pip"/g) ?? []).length).toBe(1); // the next tier, outlined
   });
-  it('sub-skill badges reuse their skill glyph', () => {
-    for (const b of BADGES.filter((x) => x.cat === 'sub')) expect(glyphKeyOf(b), b.id).toBe(`skill:${b.group}`);
+  it('ink glyphs on lemon, teal and sky; every glyph reads on its sheet', () => {
+    for (const f of ['F', 'P', 'C'] as const) expect(glyphInk(FAMILY_HUE[f])).toBe(INK);
+    for (const hue of Object.values(FAMILY_HUE)) expect(contrast(glyphInk(hue), hue)).toBeGreaterThanOrEqual(3);
   });
-  it('every guitar family and guitar special has its own drawn glyph (not the generic guitar)', () => {
-    for (const f of GUITAR_BADGE_FAMILIES) {
-      const lv = resolveGlyph({ id: `tech:${f}:1`, cat: 'technique', group: f });
-      expect(lv.key, f).toBe(`family:${f}`);
-      expect(GLYPHS[lv.key], f).toBeDefined();
-      expect(lv.glyph, f).not.toBe(GLYPHS['family:guitar']);
-    }
-    const specials = BADGES.filter((b) => /^tech:g-[^:]+$/.test(b.id));
-    expect(specials.length).toBeGreaterThanOrEqual(5);
-    for (const b of specials) expect(GLYPHS[glyphKeyOf(b)], b.id).toBeDefined();
-    const fams = new Set(GUITAR_BADGE_FAMILIES.map((f) => GLYPHS[`family:${f}`]));
-    expect(fams.size).toBe(GUITAR_BADGE_FAMILIES.length);
-  });
-  it('level pips follow the family length', () => {
-    // g-impro has 7 levels since the guitar trade (g-impro 7).
-    const b = BADGES.find((x) => x.id === 'tech:g-impro:2')!;
-    const html = renderToStaticMarkup(h(BadgeArt, { badge: b, earned: true }));
-    expect([...html.matchAll(/cy="13.2"/g)].length).toBe(7);
-  });
-  it('unknown guitar families get the guitar glyph, and new families can register one', () => {
-    const g = resolveGlyph({ id: 'tech:g-strum:1', cat: 'technique', group: 'g-strum' });
-    expect(g.fallback).toBe(false);
-    expect(g.glyph).toBe(GLYPHS['family:guitar']);
-    const mine = () => null;
-    registerFamilyGlyph('g-barre', mine);
-    expect(resolveGlyph({ id: 'tech:g-barre:2', cat: 'technique', group: 'g-barre' }).glyph).toBe(mine);
+  it('no pale yellow sheet behind a glyph (only the full lemon carries one)', () => {
+    const html = renderToStaticMarkup(h(BadgeDisc, { family: 'F' }));
+    const fills = [...html.matchAll(/fill="(#[0-9a-f]{6})"/g)].map((m) => m[1]);
+    for (const c of fills) if (c !== '#ffd43b') expect(isYellow(c), c).toBe(false);
   });
 });
 
-describe('BadgeArt', () => {
-  it('renders every badge, earned and locked, as an accessible svg', { timeout: 180_000 }, () => {
-    for (const b of BADGES)
-      for (const earned of [true, false]) {
-        const html = renderToStaticMarkup(h(BadgeArt, { badge: b, earned, size: 48 }));
-        expect(html.startsWith('<svg'), b.id).toBe(true);
-        expect(html, b.id).toContain('role="img"');
-        expect(html, b.id).toContain('aria-label=');
-        expect(html, b.id).not.toMatch(/\p{Extended_Pictographic}/u);
-        if (!earned) expect(html, b.id).toContain('(locked)');
-      }
+describe('shelf, records and card (B1, B2, B9)', () => {
+  const P02 = def('P02', 'P', [3, 12, 26, 52], '{n} weeks · {date}');
+  const F04 = def('F04', 'F');
+  const ev: BadgeEval = {
+    earned: [e(F04, '2026-11-20T10:00:00Z'), { ...e(P02, '2026-11-25T10:00:00Z'), fact: { n: 3, date: '2026-11-25T10:00:00Z' } }],
+    next: [{ def: P02, tier: 2, remains: { n: 9, unit: 'weeks' }, into: 0.99 }],
+    records: { longestStreak: { n: 12, at: '2026-11-25' }, bestWeek: { ms: 5 * 3600000, week: '2026-11-23' }, fastest: [{ item: 'C major scale', family: 'scales', bpm: 120 }], kit: [], rush: 0 },
+    closedMonths: [],
+  };
+  const log = { F04: '2026-11-20T10:00:00Z', 'P02#1': '2026-11-25T10:00:00Z' };
+  for (const lang of ['en', 'he'] as const) {
+    it(`renders in ${lang} without counters, metals or emoji`, () => {
+      const html = renderToStaticMarkup(h(BadgeShelf, { lang, log, ev, course: 'keys', courses: ['keys'] }));
+      const text = visible(html);
+      expect(text).not.toMatch(/\d+\s*\/\s*\d+/);
+      expect(text).not.toMatch(/\d+\s*(of|מתוך)\s*\d+/);
+      expect(text).not.toMatch(metals);
+      expect(html).not.toMatch(/\p{Extended_Pictographic}/u);
+      // the bar is capped at 92 %
+      for (const m of html.matchAll(/width:(\d+)%/g)) expect(Number(m[1])).toBeLessThanOrEqual(92);
+      // names are marked, so "2/4" inside a name passes
+      expect(html).toContain('data-name');
+      expect(html).toContain(lang === 'en' ? 'Records' : 'שיאים');
+      const card = renderToStaticMarkup(h(BadgeCard, { badge: ev.earned[1], also: [ev.earned[0]], lang, onDone: () => {} }));
+      expect(card).toContain('role="dialog"');
+      expect(card).toContain('aria-modal="true"');
+      expect(visible(card)).not.toMatch(metals);
+      expect(card).not.toMatch(/New badge|Nice!|\p{Extended_Pictographic}/u);
+    });
+  }
+  it('a counter inside a name is not data-name free text (B2 fixture "4 / 645" fails)', () => {
+    expect(visible('<span>4 / 645</span>')).toMatch(/\d+\s*\/\s*\d+/);
+    expect(visible('<span data-name="">Snare reading in 2/4</span>')).not.toMatch(/\d+\s*\/\s*\d+/);
   });
-  it('gradient ids are unique across many instances in one tree', () => {
-    const html = renderToStaticMarkup(h(Fragment, null, ...BADGES.map((b, i) => h(BadgeArt, { key: b.id, badge: b, earned: i % 2 === 0 }))));
-    const all = ids(html);
-    // Paper medals (flat, no gradients): the sweep gradient + the clip per badge.
-    expect(all.length).toBeGreaterThan(BADGES.length * 1.5);
-    expect(new Set(all).size).toBe(all.length);
-    for (const ref of html.matchAll(/url\(#([^)]+)\)/g)) expect(all, ref[1]).toContain(ref[1]);
-  });
-  it('decorative mode hides from assistive tech; Hebrew label', () => {
-    expect(renderToStaticMarkup(h(BadgeArt, { badge: BADGES[0], earned: true, decorative: true }))).toContain('aria-hidden="true"');
-    expect(renderToStaticMarkup(h(BadgeArt, { badge: BADGES[0], earned: false, lang: 'he' }))).toContain(BADGES[0].name.he);
-  });
-});
-
-describe('BadgeUnlock', () => {
-  it('renders the first badge with a counter and the rank variant with its label', () => {
-    const html = renderToStaticMarkup(h(BadgeUnlock, { badges: BADGES.slice(0, 5), lang: 'en', onDone: () => {} }));
-    expect(html).toContain('role="dialog"');
-    expect(html).toContain('1/3');
-    expect(html).toContain('Nice!');
-    const r = renderToStaticMarkup(h(RankUpUnlock, { change: { area: 'time', to: 7, kind: 'up' }, lang: 'en', onDone: () => {} }));
-    expect(r).toContain('Gold II in Rhythm &amp; time');
+  it('the empty shelf: one line and one button, no records strip without records', () => {
+    const html = renderToStaticMarkup(h(BadgeShelf, { lang: 'en', log: {}, ev: null, course: 'keys', courses: ['keys'], onStart: () => {} }));
+    expect(html).toContain('Your first badges come with your first exercises.');
+    expect(html).toContain('Start practising');
+    expect(renderToStaticMarkup(h(RecordsStrip, { records: { fastest: [], kit: [] }, lang: 'en' }))).toBe('');
   });
 });
