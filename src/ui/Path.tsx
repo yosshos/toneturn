@@ -210,7 +210,7 @@ export function pathInputFrom(s: Settings, p: Progress, now = new Date()): PathI
     ...inp,
     ladderFamilies: families,
     ladderHidden: ladderHiddenFor(course, s.bassTuning, drumMicOf(s.drumKit), !!s.drills?.pianoMicOnly, ds, focus),
-    facts: withLadderFacts(inp.facts, { families, items: p.drillItems ?? {}, order: ds.keyOrder, start: drillStartOf(p, s), vocalPassed: p.vocal?.passed ?? [], at: now.toISOString() }),
+    facts: withLadderFacts(inp.facts, { families, items: p.drillItems ?? {}, order: ds.keyOrder, start: drillStartOf(p, s), placedLevels: new Set(Object.keys(daysOf(p.axisRows, 'placedlv'))), vocalPassed: p.vocal?.passed ?? [], at: now.toISOString() }),
   };
 }
 

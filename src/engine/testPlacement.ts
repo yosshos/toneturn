@@ -194,6 +194,17 @@ export type Run =
 
 export const MIDI_ONLY_AXES = ['touch'];
 
+/** §6.1: the levels the run's clean steps proved exactly (`Rung.own`), as path step ids `tech:<level>`; skipped
+ *  sections and missed or "almost" steps prove none. */
+export function ownPlacedLevels(runs: readonly Run[]): string[] {
+  const out = new Set<string>();
+  for (const r of runs) {
+    if (r.kind !== 'section' || r.skipped) continue;
+    for (const e of r.s.log ?? []) if (e.v === 'clean') for (const id of (r.x.rungs[e.i] as { own?: string[] } | undefined)?.own ?? []) out.add(`tech:${id}`);
+  }
+  return [...out];
+}
+
 const logOf = (s: StrandState) => s.log ?? [];
 /** §4.1: a step is measured when it had a take and this setup can measure its own level. */
 export function measuredStep(course: CourseId, x: Strand | VoiceStrand, s: StrandState, i: number, setup: Setup): boolean {
