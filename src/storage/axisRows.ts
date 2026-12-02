@@ -12,16 +12,20 @@
 //   • `ax:<course>:log:level` — LevelUp records (`mergeLevelUps`; never trimmed);
 //   • `ax:<inst>:starts:4:<k>` — the level test's start outcomes per family (SPEC-LEVEL-TEST §5.2; testRows.ts);
 //   • `ax:all:ticked:8:<k>` / `ax:all:marks:8:<k>` — the durable ✓ and the Placed mark days (§6.1, §6.3; testRows.ts).
-// Sync: these rows travel in `toneturn_drill_items` (SM §4.8) once drillSync pushes / pulls `ax:` ids (SM phase 2b);
-// until then they are this device's, kept through `rebuildProgress` and `mergeSynced` like the drill items.
+// Sync (SM §4.8 phase 2b): these rows travel in `toneturn_drill_items` beside the drill items (cloud/drillSync.ts
+// `pushAxisRows` / the `ax:` branch of `pullDrillItems`); no server change. Every store write and every pulled merge runs
+// `normalizeAxisRows`: the Ear trials of one (area, t) are unioned over all their shards, kept by `retainTrials`, `cold`
+// re-marked over the union, and re-sharded by a hash of the trial id at 22 KB (the shard count never shrinks, so no
+// shard is orphaned); round rows fold finals older than 365 days into summaries that carry `upTo` (a copy of a folded
+// record arriving later is not counted twice). A row over 24 KB is refused by the push with a logged error, never dropped.
 
-import { mergeEarTrials, mergeRounds, trialRowId, roundRowId, type EarArea, type EarRound, type EarRoundSummary, type EarTrial } from '../engine/earLevel';
+import { compactRounds, markCold, mergeEarTrials, mergeRounds, retainTrials, RETRY_WINDOW_MS, trialRowId, roundRowId, type EarArea, type EarRound, type EarRoundSummary, type EarTrial } from '../engine/earLevel';
 import { mergeCourseHW, mergeHW, mergeLevelUps, type CourseHW, type LevelUp } from '../engine/progressModel';
 import { mergePassRecords, type AxisPass } from '../engine/axisRank';
 import type { CourseId } from '../engine/courses';
 import type { AxisStore, EarRoundStore, EarTrialStore, LevelUpLog } from '../engine/progressSources';
 import { mergePlaced, placedT, type PlacedRec } from '../engine/placedRec';
-import { mergeDaysRow, mergeStartsRow, type DaysRow, type StartsRow } from './testRows';
+import { fnv1a32, mergeDaysRow, mergeStartsRow, type DaysRow, type StartsRow } from './testRows';
 
 /** A placed start record (LT `placedTier[area]`, SPEC-LEVEL-TEST §4.5): engine/placedRec.ts. */
 export { isGone, isMeasured, isPrior, mergePlaced, placedT, type GoneRec, type LiveRec, type PlacedRec } from '../engine/placedRec';
@@ -75,14 +79,18 @@ function mergeStore(a: AxisStoreRow, b: AxisStoreRow): AxisStoreRow {
   };
 }
 
+/** Per (area, t) the summary folded up to the later moment (`upTo`: it counts every final record before it); a tie goes to
+ *  the larger text, so both sides pick the same one. */
 const mergeSummaries = (a: readonly EarRoundSummary[] = [], b: readonly EarRoundSummary[] = []): EarRoundSummary[] => {
   const m = new Map<string, EarRoundSummary>();
   for (const s of [...a, ...b]) {
     const k = `${s.area}|${s.t}`;
     const cur = m.get(k);
-    if (!cur || JSON.stringify(s) > JSON.stringify(cur)) m.set(k, s);
+    const su = s.upTo ?? -Infinity;
+    const cu = cur?.upTo ?? -Infinity;
+    if (!cur || su > cu || (su === cu && stableJson(s) > stableJson(cur))) m.set(k, s);
   }
-  return [...m.values()];
+  return [...m.values()].sort((x, y) => (x.area < y.area ? -1 : x.area > y.area ? 1 : x.t - y.t));
 };
 
 /** One row's merge (same id on both sides); rows of different kinds keep `a` (never happens for a well-formed id). */
@@ -160,9 +168,12 @@ export function axisReaders(rows: Record<string, AxisRow> | undefined): AxisRead
     const r = rows?.[axisStoreRowId(c)];
     return r && r.kind === 'store' ? r : null;
   };
+  // the trials of every shard, once each, `cold` over the union (a merge not yet normalized reads the same)
+  let trials: EarTrial[] | null = null;
+  const allTrials = (): EarTrial[] => (trials ??= mergeEarTrials([], all.flatMap(([id, r]) => (r.kind === 'trials' && id.startsWith('ax:ear:log:trial:') ? r.trials : []))));
   return {
-    trials: (area) => all.flatMap(([id, r]) => (r.kind === 'trials' && id.startsWith('ax:ear:log:trial:') ? r.trials : [])).filter((x) => !area || x.area === area),
-    rounds: (area) => all.flatMap(([, r]) => (r.kind === 'rounds' ? r.rounds : [])).filter((x) => !area || x.area === area),
+    trials: (area) => allTrials().filter((x) => !area || x.area === area),
+    rounds: (area) => all.flatMap(([, r]) => (r.kind === 'rounds' ? liveRounds(r) : [])).filter((x) => !area || x.area === area),
     summaries: () => all.flatMap(([, r]) => (r.kind === 'rounds' ? (r.summaries ?? []) : [])),
     rankHW: (c, a) => store(c)?.rankHW?.[a] ?? null,
     shownHW: (c, a) => store(c)?.shownHW?.[a] ?? null,
@@ -175,4 +186,188 @@ export function axisReaders(rows: Record<string, AxisRow> | undefined): AxisRead
       return r && r.kind === 'levels' ? r.ups : [];
     },
   };
+}
+
+// ------------------------------------------------------------------ sync (SM §4.8 phase 2b; cloud/drillSync.ts)
+
+/** The drill-item table carries these ids as `ax:` rows (never as drill items). */
+export const isAxisRowId = (id: string): boolean => id.startsWith('ax:');
+/** A trial shard is filled to at most this many characters (the push refuses a row over 24 KB, testRows.ts). */
+export const TRIAL_SHARD_BYTES = 22 * 1024;
+const MAX_TRIAL_SHARDS = 256;
+
+/** Key-sorted JSON: rows compared across devices (the server's jsonb reorders keys). */
+export function stableJson(x: unknown): string {
+  const sort = (v: unknown): unknown => {
+    if (Array.isArray(v)) return v.map(sort);
+    if (v && typeof v === 'object') return Object.fromEntries(Object.keys(v as object).sort().map((k) => [k, sort((v as Record<string, unknown>)[k])]));
+    return v;
+  };
+  return JSON.stringify(sort(x));
+}
+
+const TRIAL_ROW = /^ax:ear:log:trial:([a-z]+):(-?\d+)(?::(\d+))?$/;
+/** `ax:ear:log:trial:<area>:<t>[:<n>]` → its parts (shard 0 = no suffix). */
+export function parseTrialRowId(id: string): { area: EarArea; t: number; shard: number } | null {
+  const m = TRIAL_ROW.exec(id);
+  return m ? { area: m[1] as EarArea, t: Number(m[2]), shard: m[3] ? Number(m[3]) : 0 } : null;
+}
+
+const isObj = (x: unknown): x is Record<string, unknown> => !!x && typeof x === 'object' && !Array.isArray(x);
+const numMap = (x: unknown): Record<string, number> | undefined =>
+  isObj(x) ? (Object.fromEntries(Object.entries(x).filter(([, v]) => typeof v === 'number' && Number.isFinite(v))) as Record<string, number>) : undefined;
+const STATUSES = new Set(['open', 'abandoned', 'passed', 'failed', 'closed']);
+const okTrial = (x: unknown): x is EarTrial => isObj(x) && typeof x.id === 'string' && typeof x.area === 'string' && typeof x.t === 'number' && typeof x.ex === 'string' && typeof x.ts === 'number' && Number.isFinite(x.ts);
+const okRound = (x: unknown): x is EarRound => isObj(x) && typeof x.id === 'string' && typeof x.area === 'string' && typeof x.t === 'number' && typeof x.startedAt === 'number' && STATUSES.has(x.status as string);
+const okSummary = (x: unknown): x is EarRoundSummary => isObj(x) && typeof x.area === 'string' && typeof x.t === 'number' && typeof x.k === 'number';
+const objOf = <T,>(v: unknown, ok: (e: unknown) => boolean): Record<string, T> | undefined => (isObj(v) ? (Object.fromEntries(Object.entries(v).filter(([, e]) => ok(e))) as Record<string, T>) : undefined);
+
+/**
+ * A row as pulled from the server: checked by kind, the known fields only (an older build that took it for a drill item
+ * may have added some), or null when it is not a row this build reads. Merged with itself, so its own rules hold.
+ */
+export function cleanAxisRow(x: unknown): AxisRow | null {
+  if (!isObj(x)) return null;
+  let r: AxisRow;
+  switch (x.kind) {
+    case 'trials':
+      r = { kind: 'trials', trials: Array.isArray(x.trials) ? x.trials.filter(okTrial) : [] };
+      break;
+    case 'rounds': {
+      const summaries = Array.isArray(x.summaries) ? x.summaries.filter(okSummary) : [];
+      r = { kind: 'rounds', rounds: Array.isArray(x.rounds) ? x.rounds.filter(okRound) : [], ...(summaries.length ? { summaries } : {}) };
+      break;
+    }
+    case 'levels':
+      r = { kind: 'levels', ups: Array.isArray(x.ups) ? (x.ups.filter((u) => isObj(u) && typeof u.id === 'string' && typeof u.at === 'string') as unknown as LevelUp[]) : [] };
+      break;
+    case 'store': {
+      const rankHW = numMap(x.rankHW);
+      const shownHW = numMap(x.shownHW);
+      const barHW = objOf<{ next: number; into: number }>(x.barHW, (e) => isObj(e) && typeof e.next === 'number' && typeof e.into === 'number');
+      const passes = objOf<AxisPass[]>(x.passes, (e) => Array.isArray(e));
+      const placedTier = objOf<PlacedRec>(x.placedTier, (e) => isObj(e));
+      r = {
+        kind: 'store',
+        ...(rankHW ? { rankHW } : {}),
+        ...(shownHW ? { shownHW } : {}),
+        ...(barHW ? { barHW } : {}),
+        ...(isObj(x.courseHW) ? { courseHW: x.courseHW as unknown as CourseHW } : {}),
+        ...(passes ? { passes } : {}),
+        ...(placedTier ? { placedTier } : {}),
+      };
+      break;
+    }
+    case 'starts':
+      r = { kind: 'starts', fams: isObj(x.fams) ? (Object.fromEntries(Object.entries(x.fams).filter(([, e]) => isObj(e) && Array.isArray(e.ops))) as StartsRow) : {} };
+      break;
+    case 'days':
+      r = { kind: 'days', days: numMap(x.days) ?? {} };
+      break;
+    default:
+      return null;
+  }
+  return mergeAxisRow(r, r) ?? null;
+}
+
+const isFinal = (r: EarRound): boolean => r.status === 'passed' || r.status === 'failed' || r.status === 'closed';
+const endOf = (r: EarRound): number => r.closedAt ?? r.startedAt;
+/** A round row's records minus the finals its summaries already count (`upTo`). */
+function liveRounds(row: { rounds: EarRound[]; summaries?: EarRoundSummary[] }): EarRound[] {
+  if (!row.summaries?.length) return row.rounds;
+  const up = new Map(row.summaries.map((s) => [`${s.area}|${s.t}`, s.upTo ?? -Infinity]));
+  return row.rounds.filter((r) => !(isFinal(r) && endOf(r) < (up.get(`${r.area}|${r.t}`) ?? -Infinity)));
+}
+
+type RoundsRow = Extract<AxisRow, { kind: 'rounds' }>;
+/** §3.3 compaction for sync: finals older than 365 days fold into the summaries, which then count everything before
+ *  `upTo` = the fold's cutoff (so a stale copy of a folded record is dropped, not counted again). */
+export function compactRoundRow(row: RoundsRow, now: number): RoundsRow {
+  const { rounds, summaries } = compactRounds(liveRounds(row), now, row.summaries ?? []);
+  const cutoff = now - RETRY_WINDOW_MS + 1;
+  const sums = mergeSummaries([], summaries.map((s) => ({ ...s, upTo: Math.max(s.upTo ?? -Infinity, cutoff) })));
+  const rs = [...rounds].sort((a, b) => a.startedAt - b.startedAt || (a.id < b.id ? -1 : 1));
+  return { kind: 'rounds', rounds: rs, ...(sums.length ? { summaries: sums } : {}) };
+}
+
+/**
+ * The retention boundary of (area, t)'s trials (§3.2a): the latest failed round, or closed with LLR < 0, from the raw
+ * records and the summaries. Raw (no device's view): never later than any device's own freshness boundary, so every
+ * device keeps at least what its readiness reads, and all devices keep the same set.
+ */
+export function trialBoundary(rows: Record<string, AxisRow>, area: EarArea, t: number): number | null {
+  const row = rows[roundRowId(area)];
+  if (!row || row.kind !== 'rounds') return null;
+  let b = -Infinity;
+  for (const r of liveRounds(row)) if (r.t === t && !r.warm && (r.status === 'failed' || (r.status === 'closed' && r.llr < 0))) b = Math.max(b, endOf(r));
+  for (const s of row.summaries ?? []) if (s.area === area && s.t === t && s.lastFreshAt !== null) b = Math.max(b, s.lastFreshAt);
+  return Number.isFinite(b) ? b : null;
+}
+
+/** (area, t)'s trials over `minShards` or more rows, each trial in shard fnv1a32(id) mod S, every shard ≤ TRIAL_SHARD_BYTES. */
+export function shardTrials(area: EarArea, t: number, trials: readonly EarTrial[], minShards = 1): Record<string, AxisRow> {
+  const lens = trials.map((x) => JSON.stringify(x).length + 1);
+  const hs = trials.map((x) => fnv1a32(x.id));
+  const total = lens.reduce((a, b) => a + b, 0);
+  const wrap = JSON.stringify({ kind: 'trials', trials: [] }).length;
+  let S = Math.max(1, minShards, Math.ceil(total / (TRIAL_SHARD_BYTES - wrap)));
+  for (; S < MAX_TRIAL_SHARDS; S++) {
+    const sizes = new Array<number>(S).fill(wrap);
+    hs.forEach((h, i) => (sizes[h % S] += lens[i]));
+    if (sizes.every((z) => z <= TRIAL_SHARD_BYTES)) break;
+  }
+  const by: EarTrial[][] = Array.from({ length: S }, () => []);
+  trials.forEach((x, i) => by[hs[i] % S].push(x));
+  return Object.fromEntries(by.map((xs, n) => [trialRowId(area, t, n), { kind: 'trials', trials: xs } as AxisRow]));
+}
+
+/**
+ * The rows as they are stored and synced: round rows compacted (`compactRoundRow`), each (area, t)'s trials unioned over
+ * all its shards, kept by `retainTrials` (since the boundary, plus the newest 400 per exercise), `cold` re-marked over
+ * what is kept, re-sharded. `touched` limits the work to those rows' groups (a round row touches its area's trials).
+ * Idempotent; the same union gives the same rows on every device.
+ */
+export function normalizeAxisRows(rows: Record<string, AxisRow> | undefined, now: number, touched?: Iterable<string>): Record<string, AxisRow> {
+  const out: Record<string, AxisRow> = { ...(rows ?? {}) };
+  const touch = touched ? new Set(touched) : null;
+  const roundAreas = new Set<string>();
+  for (const [id, r] of Object.entries(out)) {
+    if (r.kind !== 'rounds' || (touch && !touch.has(id))) continue;
+    out[id] = compactRoundRow(r, now);
+    roundAreas.add(id.slice('ax:ear:log:round:'.length));
+  }
+  const groups = new Map<string, { area: EarArea; t: number; ids: string[] }>();
+  for (const id of Object.keys(out)) {
+    const p = parseTrialRowId(id);
+    if (!p) continue;
+    const k = `${p.area}:${p.t}`;
+    const g = groups.get(k) ?? { area: p.area, t: p.t, ids: [] };
+    g.ids.push(id);
+    groups.set(k, g);
+  }
+  for (const g of groups.values()) {
+    if (touch && !roundAreas.has(g.area) && !g.ids.some((id) => touch.has(id))) continue;
+    const union = mergeEarTrials(
+      [],
+      g.ids.flatMap((id) => {
+        const r = out[id];
+        return r.kind === 'trials' ? r.trials : [];
+      }),
+    );
+    const kept = markCold(retainTrials(union, trialBoundary(out, g.area, g.t)));
+    const minShards = Math.max(...g.ids.map((id) => parseTrialRowId(id)!.shard)) + 1;
+    for (const id of g.ids) delete out[id];
+    Object.assign(out, shardTrials(g.area, g.t, kept, minShards));
+  }
+  return out;
+}
+
+/** The ids whose row differs between two row sets (new, changed or gone). */
+export function axisRowsChanged(before: Record<string, AxisRow> | undefined, after: Record<string, AxisRow> | undefined): string[] {
+  const ids = new Set([...Object.keys(before ?? {}), ...Object.keys(after ?? {})]);
+  return [...ids].filter((id) => {
+    const a = before?.[id];
+    const b = after?.[id];
+    return a !== b && (!a || !b || stableJson(a) !== stableJson(b));
+  });
 }

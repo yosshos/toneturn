@@ -50,7 +50,7 @@ import { itemStatus, STATUS_ORDER } from '../engine/drills/itemStatus';
 import { resultKind } from '../engine/resultKind';
 import { normCourse, testOf, testSessionId, testXpSessionId } from '../engine/sessionIds';
 type CourseId = import('../engine/courses').CourseId;
-import { mergeAxisRows } from './axisRows';
+import { axisRowsChanged, isAxisRowId, mergeAxisRows, normalizeAxisRows } from './axisRows';
 import { srcOfResult } from '../engine/eventSource';
 
 /** SPEC-PRACTICE-SESSION §11.4: the lesson id Momentum's XP bonuses ride on (XP for the league, never a practice day). */
@@ -1295,14 +1295,20 @@ export class ProgressStore {
    */
   updateProgress(f: (p: Progress) => Progress | Promise<Progress>): Promise<Progress> {
     return this.drillLock(async () => {
+      this.axisFromSync = false;
       const p = await this.loadProgress();
       const n0 = await f(p);
       if (n0 === p) return p;
       const next = await this.trimmed(n0);
       await this.kv.set('progress', next);
+      // SM §4.8 phase 2b: every local writer's changed `ax:` rows go up with the drill sync (a pulled merge does not:
+      // the sync itself decides what goes back)
+      if (next.axisRows !== p.axisRows && !this.axisFromSync) safe(() => markDrillDirty(axisRowsChanged(p.axisRows, next.axisRows)), undefined);
       return next;
     });
   }
+  /** Set inside a section by `mergeAxisRowsRemote` (one section at a time: the lock). */
+  private axisFromSync = false;
 
   /**
    * SPEC-BADGES §2.2 / §2.3 / §2.6: `updateProgress` for a LOCAL writer — the writer's section, then, in the same
@@ -1501,9 +1507,32 @@ export class ProgressStore {
   async recordAxisRows(rows: Record<string, import('./axisRows').AxisRow>): Promise<Progress> {
     if (!Object.keys(rows).length) return this.loadProgress();
     return this.updateProgress((p) => {
-      const axisRows = mergeAxisRows(p.axisRows, rows);
-      return JSON.stringify(axisRows) === JSON.stringify(p.axisRows) ? p : { ...p, axisRows };
+      // SM §4.8 phase 2b: normalized (trial retention + shards, round compaction); `updateProgress` marks the changed
+      // rows for the drill sync's push
+      const axisRows = normalizeAxisRows(mergeAxisRows(p.axisRows, rows), Date.now(), Object.keys(rows));
+      return axisRowsChanged(p.axisRows, axisRows).length ? { ...p, axisRows } : p;
     });
+  }
+
+  /**
+   * SM §4.8 phase 2b: `ax:` rows pulled from another device (already cleaned, cloud/drillSync.ts) merged into the rows as
+   * they are now (union / max, then `normalizeAxisRows`); the ids that changed here. An `ax:` id an older build took for a
+   * drill item is lifted out of `drillItems` into the rows. Not marked dirty here: the sync decides what goes back up.
+   */
+  async mergeAxisRowsRemote(remote: Record<string, import('./axisRows').AxisRow>): Promise<{ progress: Progress; changed: string[] }> {
+    let changed: string[] = [];
+    const progress = await this.updateProgress((p) => {
+      const stray = Object.keys(p.drillItems ?? {}).filter(isAxisRowId);
+      const merged = mergeAxisRows(p.axisRows, remote);
+      const axisRows = normalizeAxisRows(merged, Date.now(), Object.keys(remote));
+      changed = axisRowsChanged(p.axisRows, axisRows);
+      if (!changed.length && !stray.length) return p;
+      this.axisFromSync = true;
+      const n: Progress = { ...p, axisRows };
+      if (stray.length) n.drillItems = Object.fromEntries(Object.entries(p.drillItems ?? {}).filter(([id]) => !isAxisRowId(id)));
+      return n;
+    });
+    return { progress, changed };
   }
 
   /** Take XP with no item state (Licks `onUsed`, TV §4.2.1): the device XP and `openTakeXp` rise together, so the
