@@ -28,7 +28,9 @@ import {
   type Stimulus,
 } from '../engine/lesson';
 import { intervalOctaveOk, evaluateSung, type SungResult } from '../engine/sing';
-import { SEQ_TOL_CENTS, SING_PASS_CENTS, seqPulse, seqTiming, type SeqPulse } from '../engine/singPulse';
+import { seqPulse, seqTiming, type SeqPulse } from '../engine/singPulse';
+import { earNoteInfo, earSeqInfo, earSeqMiss, sungNoteCounts, sungRule } from '../engine/sungRule';
+import type { CourseId } from '../engine/courses';
 import { gradeSungSequence } from '../engine/memory';
 import { gradeReading,
   gradeHolds, readTimeline, echoTimeline, countInPulses, meterOf, onsetBeats } from '../engine/rhythm';
@@ -161,6 +163,8 @@ export interface ControllerSettings {
   playerName?: string | null;
   /** Rhythm reading: also listen for "ta" / knocks in voice mode (default off — the tap pad is the input). */
   rhythmByVoice?: boolean;
+  /** The course the lesson runs in: decides how a sung note is graded (engine/sungRule.ts; absent = Ear). */
+  course?: CourseId;
 }
 
 export interface ControllerHooks {
@@ -905,17 +909,33 @@ export class LessonController {
         }
         continue;
       }
-      // An interval from a played note: the right note name in the wrong octave is wrong ("octave off").
-      if (q.promptBy === 'interval' && q.interval && sung.detectedMidi !== null && !intervalOctaveOk(sung.detectedMidi, q.targetMidi - q.interval.semis, q.interval.semis)) {
+      // How a sung note is graded is the course's (engine/sungRule.ts): Ear = the right note, Voice = in tune too.
+      const rule = sungRule(this.cfg.course, q.difficulty);
+      // An interval from a played note: the right note name in the wrong octave. Voice: wrong ("octave off").
+      // Ear: the right note, said as information.
+      const octaveWrong = q.promptBy === 'interval' && !!q.interval && sung.detectedMidi !== null && !intervalOctaveOk(sung.detectedMidi, q.targetMidi - q.interval.semis, q.interval.semis);
+      if (octaveWrong && !rule.octaveFree) {
         const wrong = { ...sung, status: 'wrong' as const, remarks: ['octave-off' as const] };
         this.emit('sung', wrong);
         if (await this.evaluate('wrong', signal, wrong, { timeMs: this.elapsed(voicedAt), modality: 'sing', remark: l === 'en' ? 'Octave off' : 'אוקטבה לא נכונה' })) return;
         continue;
       }
-      this.emit('sung', sung);
       // Owner 2026-11-13: a few cents off must not stop the singer. Close counts (the direction is still said).
       const off = Math.abs(sung.cents ?? 999);
-      const close = (sung.status === 'sharp' || sung.status === 'flat') && off <= SING_PASS_CENTS;
+      const counts = sung.status === 'accurate' || ((sung.status === 'sharp' || sung.status === 'flat') && sungNoteCounts(sung.cents ?? 999, rule));
+      if (rule.course === 'ear') {
+        // Ear (owner 2026-12-02): the right note counts; how in tune it was is information, never the miss. Past the
+        // band it is nearer another note: a different note, said as such (not "a little high").
+        const octave = octaveWrong && sung.detectedMidi !== null ? (Math.sign(sung.detectedMidi - q.targetMidi) as -1 | 0 | 1) : 0;
+        const shown: SungResult = counts ? sung : { ...sung, status: 'wrong', remarks: undefined };
+        this.emit('sung', shown);
+        // (within the 'accurate' band the usual "Spot on" / remark line is said; the info line is for the rest)
+        const info = counts ? earNoteInfo(sung.status === 'accurate' ? 0 : (sung.cents ?? 0), octave, l) : null;
+        if (await this.evaluate(counts ? 'accurate' : 'wrong', signal, shown, { timeMs: this.elapsed(voicedAt), modality: 'sing', remark: info ?? undefined })) return;
+        continue;
+      }
+      this.emit('sung', sung);
+      const close = counts && sung.status !== 'accurate';
       const high = sung.status === 'sharp';
       const remark = close ? (l === 'en' ? `Counted — a little ${high ? 'high' : 'low'} (${off}¢)` : `נחשב — קצת ${high ? 'גבוה' : 'נמוך'} (${off} סנט)`) : undefined;
       if (await this.evaluate(close ? 'accurate' : sung.status, signal, sung, { timeMs: this.elapsed(voicedAt), modality: 'sing', remark })) return;
@@ -1008,7 +1028,9 @@ export class LessonController {
         await this.waitFor(signal);
         continue;
       }
-      const g = res.kind !== 'frames' ? null : q.kind === 'sing-run' ? gradeRun(res.frames, q.midis, q.run.nps) : gradeSungSequence(res.frames, q.midis, SEQ_TOL_CENTS);
+      // How a sung note is graded is the course's (engine/sungRule.ts): Ear = the right notes, Voice = in tune too.
+      const rule = sungRule(this.cfg.course, q.difficulty);
+      const g = res.kind !== 'frames' ? null : q.kind === 'sing-run' ? gradeRun(res.frames, q.midis, q.run.nps) : gradeSungSequence(res.frames, q.midis, rule.passCents, { ownTuning: rule.ownTuning, octaveFree: rule.octaveFree });
       // Time against the grid (beat 1 in the frames' clock, the microphone's delay taken out).
       const timing = pulse && zeroPerf !== null && res.kind === 'frames' && !this.ad.simulated ? seqTiming(res.frames, pulse, (zeroPerf - capT0 + (this.cfg.micLatencyMs ?? 0)) / 1000) : null;
       if (!g || g.unclear) {
@@ -1029,11 +1051,16 @@ export class LessonController {
         const summary = [g.pass ? '' : runSummary(g, l), runDiagnosis(g, l)].filter(Boolean).join(' · ');
         this.patch({ caption: summary || null, runFrames: res.kind === 'frames' ? res.frames : null });
       }
-      const items = q.kind === 'sing-seq' && res.kind === 'frames' ? sungMelodyRemarks(res.frames, q.midis) : [];
+      const seqG = q.kind === 'sing-seq' && 'tuning' in g ? g : null;
+      const ear = rule.course === 'ear' && !!seqG;
+      const items = q.kind === 'sing-seq' && res.kind === 'frames' && !ear ? sungMelodyRemarks(res.frames, q.midis) : [];
       // Timing is half the grade and must hold for a pass (loose window, at least half the notes).
       const timeShare = timing ? timing.inTime / timing.total : null;
       const timeLine = timing ? (l === 'en' ? `In time: ${timing.inTime}/${timing.total}` : `בזמן: ${timing.inTime}/${timing.total}`) : null;
-      const remark = [timeLine, items.length ? melodyRemarkText(items, l) : null].filter(Boolean).join(' · ') || undefined;
+      // Ear (owner 2026-12-02): a pass says how it was sung as information; a miss says which note was a different note
+      // (never how in tune the rest were). Voice: the per-note intonation remarks, as before.
+      const earLine = !ear || !seqG ? null : seqG.pass ? earSeqInfo(seqG.tuning ?? null, seqG.octaveNotes ?? [], l) : earSeqMiss(statuses, seqG.extra, l);
+      const remark = [timeLine, ear ? earLine : items.length ? melodyRemarkText(items, l) : null].filter(Boolean).join(' · ') || undefined;
       const pass = g.pass && (timeShare === null || timeShare >= 0.5);
       const accuracy = timeShare === null ? g.accuracy : Math.round((0.5 * g.accuracy + 0.5 * timeShare) * 1000) / 1000;
       if (await this.evaluate(pass ? 'accurate' : 'wrong', signal, undefined, { timeMs: this.elapsed(voicedAt), modality: 'sing', accuracy, seqNotes: statuses, remark, precision: timeShare ?? undefined })) return;
