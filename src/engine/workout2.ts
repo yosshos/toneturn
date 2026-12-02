@@ -979,10 +979,23 @@ export function focusBlocks(area: DomainId, totalMin: number, suggested: Block[]
 // ---------------------------------------------------------------- the path link (§9)
 
 /** What a block serves next: a path step (current unit first, then the next unit), or free practice. */
+/**
+ * Fix list 2026-12-02 item 17 (owner: lessons repeated themselves in the daily workout; his data 2026-12-01: the topic
+ * step key-read.1 at 19:54 and its practice copy key-read.1~u1p1 at 19:55): a unit's practice copies (path.ts
+ * practiceStep, `<id>~u<n>p<k>`: the same lesson with a fresh set of items) are kept for another session — within one
+ * session no lesson is served twice, under any of its step ids.
+ */
+export const stepBase = (id: string): string => id.split('~')[0];
+export function servedLesson(id: string, done: Iterable<string>): boolean {
+  const b = stepBase(id);
+  for (const d of done) if (stepBase(d) === b) return true;
+  return false;
+}
+
 export function nextForBlock(b: Block, view: PathView, done: Set<string>): { step: UnitStep; unitId: string } | { free: BlockTarget } | null {
   const cur = view.units.find((u) => u.status === 'current');
   const next = view.units.find((u) => u.status === 'projected');
-  const open = (x: UnitStep) => !done.has(x.step.id) && (x.state === 'current' || x.state === 'open' || x.state === 'quick' || x.state === 'refresh' || x.state === 'locked');
+  const open = (x: UnitStep) => !servedLesson(x.step.id, done) && (x.state === 'current' || x.state === 'open' || x.state === 'quick' || x.state === 'refresh' || x.state === 'locked');
   const fits = (s: PathStep): boolean => {
     const t = b.target;
     if (t.kind === 'path') return true;
@@ -1054,7 +1067,8 @@ export function conceptStepOf(view: PathView, done: Set<string> = new Set()): { 
   const ticked = new Set(all.filter((x) => x.state === 'done' || x.state === 'mastered' || x.state === 'tested').map((x) => x.step.id));
   for (const id of done) ticked.add(id);
   const learner: OfferLearner = { course: 'ear', areas: {}, items: {}, ticked, available: (n) => onPath.has(n), memo: new Map(), tierOf: () => 0, areaOf: () => '', steps: STEP_PREREQ };
-  const open = (x: UnitStep) => !done.has(x.step.id) && (x.state === 'current' || x.state === 'open' || x.state === 'quick' || x.state === 'refresh');
+  // item 17: a lesson served earlier in this session (under any of its step ids) waits for another session
+  const open = (x: UnitStep) => !servedLesson(x.step.id, done) && (x.state === 'current' || x.state === 'open' || x.state === 'quick' || x.state === 'refresh');
   const rest = cur.steps.filter((x) => x.step.kind !== 'check' && x.step.kind !== 'review' && open(x));
   const pick = cur.steps.find((x) => open(x) && (x.step.kind === 'lesson' || x.step.kind === 'topic' || (x.step.kind === 'check' && rest.length === 0)) && canOffer({ kind: 'step', stepId: x.step.id }, learner, { selector: 'da.concept', mode: 'plan', course: 'ear', day: '' }).ok);
   return pick ? { step: pick, unitId: cur.id } : null;

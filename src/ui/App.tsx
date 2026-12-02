@@ -165,7 +165,7 @@ import { familyById, itemTargetBpm } from '../engine/drills/plan';
 import { hubTodayDrills, improvOffered, inKeyDrills, lickOffered, tasteBeyond } from '../engine/drills/offerLevel';
 import { blockLabel, setLabelCourse, WorkoutCard, WorkoutEditor, WorkoutRunScreen, type DaCardInfo } from './Workout';
 import type { SessionEndProps } from './SessionEnd';
-import { addSession, plusFive, areaMinutes, betweenNow, blockLeftMs, canRescale, clearBetween, contextSwap, creditBlock, extendLast, feedbackNudge, focusAreas, focusBlocks, focusIdOf, improvMode, markServed, parseFocus, reasonLine, rescale, sessionReason, targetFocusBlocks, total as blocksTotal, nextBlock, nextForBlock, nudgedRatings, runLeftMs, startRun, suggestWorkout, improvLevelToday, pieceWhyToday, teacherItems, teacherToday, openTeacherWork, teacherPick, workedToday, techBlockOf, unitRemaining, unserved, validateTemplate, waitingArea, withTeacher, type Block, type BlockTarget, type FocusMode, type FocusTarget, type SuggestInput, type WorkoutRun } from '../engine/workout2';
+import { addSession, plusFive, areaMinutes, betweenNow, blockLeftMs, canRescale, clearBetween, contextSwap, creditBlock, extendLast, feedbackNudge, focusAreas, focusBlocks, focusIdOf, improvMode, markServed, parseFocus, reasonLine, rescale, sessionReason, targetFocusBlocks, total as blocksTotal, nextBlock, nextForBlock, nudgedRatings, runLeftMs, startRun, suggestWorkout, improvLevelToday, pieceWhyToday, teacherItems, teacherToday, openTeacherWork, teacherPick, workedToday, servedLesson, techBlockOf, unitRemaining, unserved, validateTemplate, waitingArea, withTeacher, type Block, type BlockTarget, type FocusMode, type FocusTarget, type SuggestInput, type WorkoutRun } from '../engine/workout2';
 import { closeness, slippingItems, weekAreaMinutes } from '../engine/sessionNeed';
 import { focusSheet, itemCells, rungCells, type CellState } from '../engine/drills/focusSheet';
 import { cellDue, cellItemIds, cellKey, keyMatrix, type MatrixCell } from '../engine/drills/keyMatrix';
@@ -3828,7 +3828,8 @@ export function App() {
     if (tg.kind === 'topic' && TOPIC_GEN[tg.topic]) return { title: `${TOPIC_GEN[tg.topic].title[s.uiLang]} · 1`, open: () => openTopic(tg.topic, 1) };
     const cur = pathView.current;
     const unit = pathView.units.find((u) => u.status === 'current');
-    if (cur && unit && stepOpens(cur.step)) return { title: nodeTitle(cur.step, s, s.uiLang), open: () => openPathStep(cur, unit, 'step') };
+    // fix list 2026-12-02 item 17: never the lesson this session already served (a practice copy of it included)
+    if (cur && unit && stepOpens(cur.step) && !servedLesson(cur.step.id, r.steps)) return { title: nodeTitle(cur.step, s, s.uiLang), open: () => openPathStep(cur, unit, 'step') };
     return skillOpen(weakestSkill(ratings));
   };
   const runCurrent = (r: WorkoutRun) => {
