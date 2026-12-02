@@ -165,7 +165,7 @@ import { familyById, itemTargetBpm } from '../engine/drills/plan';
 import { hubTodayDrills, improvOffered, inKeyDrills, lickOffered, tasteBeyond } from '../engine/drills/offerLevel';
 import { blockLabel, setLabelCourse, WorkoutCard, WorkoutEditor, WorkoutRunScreen, type DaCardInfo } from './Workout';
 import type { SessionEndProps } from './SessionEnd';
-import { addSession, plusFive, areaMinutes, betweenNow, blockLeftMs, canRescale, clearBetween, contextSwap, creditBlock, extendLast, feedbackNudge, focusAreas, focusBlocks, focusIdOf, improvMode, markServed, parseFocus, reasonLine, rescale, sessionReason, targetFocusBlocks, total as blocksTotal, nextBlock, nextForBlock, nudgedRatings, runLeftMs, startRun, suggestWorkout, improvLevelToday, pieceWhyToday, teacherItems, teacherToday, openTeacherWork, teacherPick, techBlockOf, unitRemaining, unserved, validateTemplate, waitingArea, withTeacher, type Block, type BlockTarget, type FocusMode, type FocusTarget, type SuggestInput, type WorkoutRun } from '../engine/workout2';
+import { addSession, plusFive, areaMinutes, betweenNow, blockLeftMs, canRescale, clearBetween, contextSwap, creditBlock, extendLast, feedbackNudge, focusAreas, focusBlocks, focusIdOf, improvMode, markServed, parseFocus, reasonLine, rescale, sessionReason, targetFocusBlocks, total as blocksTotal, nextBlock, nextForBlock, nudgedRatings, runLeftMs, startRun, suggestWorkout, improvLevelToday, pieceWhyToday, teacherItems, teacherToday, openTeacherWork, teacherPick, workedToday, techBlockOf, unitRemaining, unserved, validateTemplate, waitingArea, withTeacher, type Block, type BlockTarget, type FocusMode, type FocusTarget, type SuggestInput, type WorkoutRun } from '../engine/workout2';
 import { closeness, slippingItems, weekAreaMinutes } from '../engine/sessionNeed';
 import { focusSheet, itemCells, rungCells, type CellState } from '../engine/drills/focusSheet';
 import { cellDue, cellItemIds, cellKey, keyMatrix, type MatrixCell } from '../engine/drills/keyMatrix';
@@ -1737,7 +1737,11 @@ export function App() {
     activeAssign.current = null;
     // owner 2026-11-27: the coach's closing line goes with the result (the teacher, and calibration, can read it later)
     const end = x.a.kind === 'drill' ? takeLastCoachLine() : null;
-    void submitResult(x.a.id, score, activeSince(x.t0) / 60000, { ...metrics, ...(end ? { line: end.he, lineEn: end.en } : {}), ...(x.opts && x.opts.channel !== 'free' ? { channel: x.opts.channel, otherChannel: x.tally?.other ?? 0 } : {}) })
+    const minutes = activeSince(x.t0) / 60000;
+    // fix list 2026-12-02 item 5: the take counts on this device at once (the teacher block and Home see it sent before
+    // the server answers; the refresh below replaces it)
+    setAssignMine((as) => as.map((a) => (a.id === x.a.id ? { ...a, submissions: [{ id: `local-${Date.now()}`, createdAt: new Date().toISOString(), score, minutes: Math.round(minutes), comment: null, mark: null }, ...a.submissions] } : a)));
+    void submitResult(x.a.id, score, minutes, { ...metrics, ...(end ? { line: end.he, lineEn: end.en } : {}), ...(x.opts && x.opts.channel !== 'free' ? { channel: x.opts.channel, otherChannel: x.tally?.other ?? 0 } : {}) })
       // owner 2026-11-27: back on Home the list shows this one done and the next one marked
       .then(() => myAssignments())
       .then((as) => setAssignMine(as))
@@ -2896,6 +2900,12 @@ export function App() {
       // played on the level's page (runs inside the technique screen): the takes counted on the way
       else if (tl.takes > 0) submitAssign(tl.clean / tl.takes, { takes: tl.takes, clean: tl.clean });
       else activeAssign.current = null;
+      // fix list 2026-12-02 item 5: homework opened by the workout's teacher block goes on with the workout — the block
+      // is credited with the session's active time and the run screen shows what comes next (it used to land on Home)
+      if (run?.fromWorkout || workoutPending.current) {
+        if (done) void done.then((p) => noteWorkoutResult(p, null));
+        return go('workoutrun');
+      }
       // owner 2026-11-27: after homework, Home with the homework card (the next one marked), not the Community page
       afterAssign.current = true;
       return go('home');
@@ -3184,7 +3194,13 @@ export function App() {
   // 0.151.2: the teacher block serves only what is still open — the class list marks lessons alone done, so a passed
   // drill / topic / chart assignment (the student's own list) drops out, and with none left the block goes and its
   // minutes go back to the plan
-  const assignedOpen = useMemo(() => openTeacherWork(assigned, new Set(assignMine.filter((a) => assignState(a) === 'passed').map((a) => a.id))), [assigned, assignMine]);
+  // fix list 2026-12-02 item 5: and an assignment already worked today (sent, even below its pass bar) is not served
+  // again today — it stays on Home as sent, and the block goes on to the rest of the workout
+  const assignedOpen = useMemo(() => {
+    const day = localDay(new Date());
+    const done = assignMine.filter((a) => assignState(a) === 'passed' || workedToday(a.submissions, day, a.kind === 'drill' ? parseDrillRef(a.ref).minutes : null, (iso) => localDay(new Date(iso))));
+    return openTeacherWork(assigned, new Set(done.map((a) => a.id)));
+  }, [assigned, assignMine]);
   const teacherTp = useMemo(() => teacherToday(teacherItems(assignedOpen), localDay(now0), baseMinutes), [assignedOpen, baseMinutes]); // eslint-disable-line react-hooks/exhaustive-deps
   const tmplRaw = s.workoutTemplates?.[String(now0.getDay())] ?? s.workoutTemplates?.all ?? null;
   // W6: a default saved before its date was kept starts its 30 days now

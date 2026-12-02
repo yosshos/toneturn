@@ -730,6 +730,19 @@ export function teacherItems(as: readonly { id?: string; lessonId: string; dueOn
 export function openTeacherWork<A extends { id: string }>(as: readonly A[], passed: ReadonlySet<string>): A[] {
   return as.filter((a) => !passed.has(a.id));
 }
+/**
+ * Fix list 2026-12-02 item 5: an assignment worked today leaves today's teacher block — a submission sent today (with a
+ * session length named by the teacher, e.g. "drill:scales-3@5/5", today's minutes reach it, a minute's grace). It stays
+ * on Home as sent until it passes or the teacher marks it, and tomorrow's block serves it again. Without this a drill
+ * assignment sent below its pass bar (the owner's F major: 8 clean of 11 = 0.64 under "moderate" 0.75) reopened from its
+ * start on the next press of the daily workout.
+ */
+export function workedToday(subs: readonly { createdAt: string; minutes?: number | null }[], day: string, sessionMin: number | null, dayOf: (iso: string) => string): boolean {
+  const today = subs.filter((x) => dayOf(x.createdAt) === day);
+  if (!today.length) return false;
+  if (!sessionMin) return true;
+  return today.reduce((n, x) => n + (x.minutes ?? 0), 0) >= sessionMin - 1;
+}
 /** The assignment a teacher block opens: the first open one it serves (its ids are assignment ids, or lesson ids in a
  *  run saved before 0.151.2); null when none is left. */
 export function teacherPick<A extends { id: string; lessonId: string }>(as: readonly A[], ids: readonly string[] | undefined): A | null {
