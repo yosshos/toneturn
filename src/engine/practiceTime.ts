@@ -43,7 +43,7 @@ export const isQuality = (q: Quality) => q === 'edge' || q === 'consolidation';
 
 /** Screens that are not practice (menus, lists, settings, reading, the tuner). Anything else counts as a game. */
 const NOT_PRACTICE = new Set([
-  'intake', 'studio', 'home', 'path', 'arcade', 'settings', 'diagnostics', 'games', 'friends', 'skills', 'achievements', 'learned',
+  'intake', 'studio', 'home', 'path', 'arcade', 'settings', 'diagnostics', 'games', 'friends', 'skills', 'learned',
   'repertoire', 'workout', 'workoutrun', 'insights', 'welcome', 'coursestart', 'plans', 'admin', 'land', 'tuner', 'mixer', 'classes', 'exams',
   'depth', 'chordfinder', 'duel', 'diary', 'recordings',
   // Encore v2: the teacher's phrase sheet and the student's assignment page (the practice itself runs in Encore)

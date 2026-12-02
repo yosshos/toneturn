@@ -4,6 +4,8 @@
 // profile, audio / MIDI calibration and sound choices, recordings, own charts and drills. Results finished before the
 // cutoff are ignored when they come back from the cloud, and cloud settings from before the epoch only bring back
 // the kept keys — so an old device or an old cloud copy cannot restore the old progress.
+import { clearBadgeDeviceState } from './badgeEvidence';
+import { clearFactsQueue } from './factsOutbox';
 import { DEFAULT_SETTINGS, DEVICE_SETTINGS, emptyProgress, migrateSettings, streakDays, PROGRESS_CUTOFF, PROGRESS_EPOCH, withoutDeviceSettings, type LessonResult, type Progress, type Settings } from './progress';
 
 export { PROGRESS_EPOCH };
@@ -107,6 +109,18 @@ export async function freshStartIfNeeded(store: FreshStore): Promise<boolean> {
       } catch {
         /* storage blocked */
       }
+    }
+    // SPEC-BADGES §2.3: the client fresh start empties the facts cache (keepStreak starts empty), the put queue, the
+    // install id (a new `chal:` key at 0), the session's evidence and the per-account refused / friends caches
+    clearBadgeDeviceState();
+    clearFactsQueue();
+    try {
+      for (let i = l.length - 1; i >= 0; i--) {
+        const k = l.key(i);
+        if (k && (k.startsWith('toneturn.factsRefused:') || k.startsWith('toneturn.friendsSince:') || k === 'toneturn.badgeSeen')) l.removeItem(k);
+      }
+    } catch {
+      /* storage blocked */
     }
     if (typeof indexedDB !== 'undefined') for (const db of PROGRESS_DBS) try { indexedDB.deleteDatabase(db); } catch { /* ignore */ }
   } else if (settings.progressEpoch !== PROGRESS_EPOCH) {

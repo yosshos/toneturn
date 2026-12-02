@@ -92,7 +92,6 @@ import { topicLesson, TOPIC_GEN } from '../engine/topics';
 import { LESSON_META } from '../game/content';
 import { displayNote, pc } from '../engine/pitch';
 import { SingAlongScreen } from './lazyScreens';
-import { AchievementsScreen } from './lazyScreens';
 import { absoluteLesson, modesLesson, MODE_ID_LEVELS, wrongNotesLesson } from '../engine/lesson';
 import { TrueFalseScreen } from './lazyScreens';
 import { FreezeToast, StreakSheet } from './Streak';
@@ -117,7 +116,7 @@ import { bassTuningOf, dueReviews, gemsOf, retirePerformEvents, testResult, less
 import { activeMidiDevice, midiExpectedOf, migrateMidiExpectation, reconcileDevices, settingsDiff } from '../storage/deviceProfiles';
 import { enableMidiIfGranted, midiPrefOf, setInputPrefs } from '../speech/inputSource';
 import { setLatencyEnv } from './latencyGate';
-import { freshStartIfNeeded, PROGRESS_EPOCH, remoteSettingsForEpoch } from '../storage/freshStart';
+import { freshStartIfNeeded, PROGRESS_CUTOFF, PROGRESS_EPOCH, remoteSettingsForEpoch } from '../storage/freshStart';
 import { cloudConfigured, currentUser, signInWithGoogle, onAuthChange, pullSettings, pushSettings, syncProgress, uploadResults, type CloudUser } from '../cloud/cloud';
 import { onResultSaved, setResultAccount } from '../storage/resultsDirty';
 import { shortHash } from '../storage/sync';
@@ -158,15 +157,21 @@ import { Drills, drillSettingsOf } from './Drills';
 import { earTestPriors, earTestRows, retestOffer } from './levelTestWrite';
 import { RetestCard } from './LevelTestSummary';
 import { levelTestMigrationDue, levelTestMigrationRows, markLevelTestMigrated } from './levelTestMigrate';
-import { badgeInputOf, refreshRanksBadges } from '../engine/rankBadges';
 import { PLACEMENT_ORDER, ratingDrift, recalibration } from '../engine/placement';
 import { mergePriors, tierPlacement } from '../engine/tierPlacement';
 import { placementOfCourse, placementSkills } from '../engine/placement';
 import { foldFromMemo } from '../engine/stats';
-import { BadgesView, ChallengeCard } from './lazyScreens';
-import type { RankChange } from '../engine/ranks';
-import type { Badge } from '../engine/badges';
-import { BadgeUnlock, RankUpUnlock } from './lazyScreens';
+import { BadgeShelf, ChallengeCard, BadgeCard } from './lazyScreens';
+import { badgeLogAfter, challengeMonth, evaluateBadges, readLog } from '../engine/badgeEngine';
+import { migrateBadges } from '../engine/badgeMigrate';
+import type { BadgeEval, EarnedBadge } from '../engine/badgeTypes';
+import { withFacts } from '../engine/badgeFacts';
+import { badgeCards, badgeEvidence, markBadgesSeen, setBadgeCards } from '../storage/badgeEvidence';
+import { noteBadgeMerge, takeBadgeOrigin } from '../storage/badgeOrigin';
+import { installFactsSender, syncBadgeFacts } from '../cloud/badgeFacts';
+import { friendsSinceOf, FRIENDS_SINCE_EVENT } from '../storage/friendsSince';
+import { cardPick } from '../engine/badgeText';
+import { clearFactsQueue, queueFacts } from '../storage/factsOutbox';
 import { useCoachQuiet } from './coachQuiet';
 import { familyById, itemTargetBpm } from '../engine/drills/plan';
 import { hubTodayDrills, improvOffered, inKeyDrills, lickOffered, tasteBeyond } from '../engine/drills/offerLevel';
@@ -198,8 +203,7 @@ import { foldSubs } from '../engine/taxonomy';
 import { DOMAINS, evidence, weakestSkill } from '../engine/rating';
 import { useMotion } from './motion';
 import { ICON_MOTION_ROUTES } from './paper/motion';
-import { awardName, MonthReviewIcon, ProgressTabs, shareCanvas } from './Stats';
-import { achievements, earnAwards, firstAwardsLine, firstLaunchAwards } from '../engine/achievements';
+import { MonthReviewIcon, ProgressTabs, shareCanvas } from './Stats';
 import { bumpCount } from '../engine/stats';
 import { gameAccuracy } from '../engine/gameRating';
 import '../tiers.css';
@@ -262,7 +266,7 @@ import { loadSlot, saveSlot } from '../storage/resume';
 import { hasCoachRun, loadOpenRun, loadQueueIds } from '../storage/coachRun';
 import { addSessionRecord, clampDaily, dailyMinutesOf, legacyRunSlotKey, pickRun, practiceDaysOf, runSlotKey, sessionRecordOf, todayEditsFor, todayFocusFor, weeklyGoalMin, withTodayEdits, type SessionFocus } from '../engine/practiceSession';
 import { nodeTitle, PathView2, stepTitle, useMasteryView, usePathView, useTickWriter } from './Path';
-import { checkpointTech, checkTechStars, leadsTo, masteryLine, rankHold, strengthenDrills, strengthenStep, unitMastery, UNIT_MASTERY_XP } from '../engine/pathMastery';
+import { checkpointTech, checkTechStars, leadsTo, masteryLine, strengthenDrills, strengthenStep, unitMastery, UNIT_MASTERY_XP } from '../engine/pathMastery';
 import { THEMES, checkpointParts, checkpointSession, recordStep, stepSession, stepStars, testOutPassed, testOutSession, type PathStep, type PathUnit, type UnitStep } from '../engine/path';
 import { FriendsScreen } from './lazyScreens';
 import { useWakeLock } from './useWakeLock';
@@ -278,7 +282,7 @@ import { StyleCards } from './StyleTaster';
 import { focusSuggestions, myAssignments } from '../cloud/teacher';
 import { tasteDrills, tasteLesson } from '../engine/tasteLessons';
 import { realDrills } from '../engine/tasteLessons';
-import { firstWinCourses, markRealDone, markRealOpened, markRealSeen, realMusicCard, realMusicFor, skipReal } from '../engine/courseStart';
+import { markRealDone, markRealOpened, markRealSeen, realMusicCard, realMusicFor, skipReal } from '../engine/courseStart';
 import { RealMusicCard, xpGoalOfMinutes } from './CourseStart';
 import { Opener, type OpenerSpec } from './Opener';
 import { stepGlyphOf } from './Path';
@@ -326,7 +330,7 @@ import { kindOfRoute, measuredMsOn, weekStart } from '../engine/practiceTime';
 import { instrumentAreaOfKind, instrumentAreaStretch, takeInWeakerArea } from '../engine/areaStretch';
 import { DAY_SHARES } from '../engine/workout2';
 import { addBandMs, bumpTake, stretchXp, takeBand, type TakeBand, type TakeCounts, type T2 } from '../engine/stretch';
-import { boostFor, cellBonus, dayRecordBonus, keyBonus, promotionBonus, sessionBonus, type Bonus } from '../engine/momentum';
+import { boostFor, cellBonus, dayRecordBonus, keyBonus, sessionBonus, type Bonus } from '../engine/momentum';
 import { hm, milestoneText, sessionReward, type SessionReward } from '../engine/sessionReward';
 import { installSnapshotRecorder, noteImprovTake } from '../storage/snapshots';
 import { drumStyleBlock, DRUM_GROOVE_MINUTES } from '../engine/drills/drumStyleBlock';
@@ -344,7 +348,7 @@ import { rememberSplashPrefs } from './brand/splashDecision';
 const REP_REVIEW_ROUTES = ['repertoire', 'drills', 'charts', 'vocal', 'pieces', 'mysong', 'transcribe', 'transcribe-coach', 'improv', 'licks', 'singalong', 'perform', 'lesson', 'game', 'slowdown', 'mixer'] as const;
 const BAND_ROUTES = new Set<string>(['charts', 'improv', 'groove', 'metronome', 'mixer', 'slowdown', 'perform', 'highway', 'drills', 'workoutrun', 'land', 'groove-echo', 'odd-echo', 'time-lock', 'ghost-control', 'rudiment-rush', 'groove-off']);
 
-type Route = 'intake' | 'home' | 'path' | 'arcade' | 'lesson' | 'settings' | 'diagnostics' | 'games' | 'game' | 'friends' | 'skills' | 'daily' | 'duel' | 'duelplay' | 'online' | 'drone' | 'classes' | 'ghost' | 'truefalse' | 'vocal' | 'achievements' | 'singalong' | 'perform' | 'learned' | 'tuner' | 'metronome' | 'songs' | 'repertoire' | 'drills' | 'workout' | 'workoutrun' | 'peakhunter' | 'rush-chord' | 'rush-note' | 'rush-fretboard' | 'rush-interval' | 'rush-keysig' | 'rush-progression' | 'rush-voicing' | 'rush-scale' | 'rush-standard' | 'reharm' | 'transcribe' | 'bhtime' | 'riffecho' | 'polylock' | 'gameboard' | 'flight' | 'pitchmemory' | 'nametune' | 'tuneup' | 'highway' | 'melodypuzzle' | 'charts' | 'slowdown' | 'pieces' | 'mixer' | 'insights' | 'groove' | 'welcome' | 'coursestart' | 'puzzle' | 'improv' | 'exams' | 'plans' | 'admin' | 'land' | 'groove-echo' | 'odd-echo' | 'time-lock' | 'ghost-control' | 'rudiment-rush' | 'groove-off' | 'licks' | 'transcribe-coach' | 'chordfinder' | 'mysong' | 'chordbuilder' | 'playback' | 'voicingsprint' | 'changerace' | 'walkchanges' | 'rootsear' | 'harmonyhold' | 'singinterval' | 'kitread' | 'namegroove' | 'depth' | 'guidetone' | 'call5432' | 'enclosure' | 'crossword' | 'holdnote' | 'bordercontrol' | 'whichbrother' | 'runcatcher' | 'compcaller' | 'elevator' | 'diary' | 'staffrunner' | 'rootcatch' | 'strumchange' | 'rebound' | 'singback' | 'thirdjump' | 'darkside' | 'recordings' | 'encore' | 'whichpair' | 'mirror' | 'tonnetz' | 'teach' | 'challenges' | 'euclid' | 'classical' | 'earround';
+type Route = 'intake' | 'home' | 'path' | 'arcade' | 'lesson' | 'settings' | 'diagnostics' | 'games' | 'game' | 'friends' | 'skills' | 'daily' | 'duel' | 'duelplay' | 'online' | 'drone' | 'classes' | 'ghost' | 'truefalse' | 'vocal' | 'singalong' | 'perform' | 'learned' | 'tuner' | 'metronome' | 'songs' | 'repertoire' | 'drills' | 'workout' | 'workoutrun' | 'peakhunter' | 'rush-chord' | 'rush-note' | 'rush-fretboard' | 'rush-interval' | 'rush-keysig' | 'rush-progression' | 'rush-voicing' | 'rush-scale' | 'rush-standard' | 'reharm' | 'transcribe' | 'bhtime' | 'riffecho' | 'polylock' | 'gameboard' | 'flight' | 'pitchmemory' | 'nametune' | 'tuneup' | 'highway' | 'melodypuzzle' | 'charts' | 'slowdown' | 'pieces' | 'mixer' | 'insights' | 'groove' | 'welcome' | 'coursestart' | 'puzzle' | 'improv' | 'exams' | 'plans' | 'admin' | 'land' | 'groove-echo' | 'odd-echo' | 'time-lock' | 'ghost-control' | 'rudiment-rush' | 'groove-off' | 'licks' | 'transcribe-coach' | 'chordfinder' | 'mysong' | 'chordbuilder' | 'playback' | 'voicingsprint' | 'changerace' | 'walkchanges' | 'rootsear' | 'harmonyhold' | 'singinterval' | 'kitread' | 'namegroove' | 'depth' | 'guidetone' | 'call5432' | 'enclosure' | 'crossword' | 'holdnote' | 'bordercontrol' | 'whichbrother' | 'runcatcher' | 'compcaller' | 'elevator' | 'diary' | 'staffrunner' | 'rootcatch' | 'strumchange' | 'rebound' | 'singback' | 'thirdjump' | 'darkside' | 'recordings' | 'encore' | 'whichpair' | 'mirror' | 'tonnetz' | 'teach' | 'challenges' | 'euclid' | 'classical' | 'earround';
 /** Invite links: #/online/CODE */
 const onlineCodeFromHash = () => (/^#\/?online\/(\w+)/.exec(location.hash)?.[1] ?? '');
 const PLAY_HASH = 'play';
@@ -366,7 +370,7 @@ const routeFromHash = (): Route => {
   const pr = practiceRouteOf(location.hash);
   if (pr) return pr;
   const h = location.hash.replace(/^#\/?/, '').replace(/^licks\/.*$/, 'licks').replace(/^online\/.*$/, 'online').replace(/^settings\/.*$/, 'settings').replace(/^recordings\/.*$/, 'recordings').replace(/^encore[/?].*$/, 'encore').replace(/^teach\/.*$/, 'teach').replace(/^challenges[/?].*$/, 'challenges');
-  return (['path', 'arcade', 'settings', 'diagnostics', 'games', 'friends', 'skills', 'daily', 'duel', 'online', 'drone', 'classes', 'ghost', 'truefalse', 'vocal', 'achievements', 'singalong', 'perform', 'learned', 'intake', 'tuner', 'metronome', 'songs', 'repertoire', 'drills', 'workout', 'workoutrun', 'peakhunter', 'rush-chord', 'rush-note', 'rush-fretboard', 'rush-interval', 'rush-keysig', 'rush-progression', 'rush-voicing', 'rush-scale', 'rush-standard', 'reharm', 'transcribe', 'bhtime', 'riffecho', 'polylock', 'gameboard', 'flight', 'pitchmemory', 'nametune', 'tuneup', 'highway', 'melodypuzzle', 'charts', 'slowdown', 'pieces', 'mixer', 'insights', 'groove', 'welcome', 'coursestart', 'puzzle', 'improv', 'exams', 'plans', 'admin', 'land', 'groove-echo', 'odd-echo', 'time-lock', 'ghost-control', 'rudiment-rush', 'groove-off', 'licks', 'transcribe-coach', 'chordfinder', 'mysong', 'chordbuilder', 'playback', 'voicingsprint', 'changerace', 'walkchanges', 'rootsear', 'harmonyhold', 'singinterval', 'kitread', 'namegroove', 'depth', 'bordercontrol', 'whichbrother', 'runcatcher', 'compcaller', 'elevator', 'guidetone', 'call5432', 'enclosure', 'crossword', 'holdnote', 'diary', 'staffrunner', 'rootcatch', 'strumchange', 'rebound', 'singback', 'thirdjump', 'darkside', 'recordings', 'encore', 'whichpair', 'euclid', 'mirror', 'tonnetz', 'teach', 'challenges', 'classical', 'earround'] as Route[]).includes(h as Route) ? (h as Route) : 'home';
+  return (['path', 'arcade', 'settings', 'diagnostics', 'games', 'friends', 'skills', 'daily', 'duel', 'online', 'drone', 'classes', 'ghost', 'truefalse', 'vocal', 'singalong', 'perform', 'learned', 'intake', 'tuner', 'metronome', 'songs', 'repertoire', 'drills', 'workout', 'workoutrun', 'peakhunter', 'rush-chord', 'rush-note', 'rush-fretboard', 'rush-interval', 'rush-keysig', 'rush-progression', 'rush-voicing', 'rush-scale', 'rush-standard', 'reharm', 'transcribe', 'bhtime', 'riffecho', 'polylock', 'gameboard', 'flight', 'pitchmemory', 'nametune', 'tuneup', 'highway', 'melodypuzzle', 'charts', 'slowdown', 'pieces', 'mixer', 'insights', 'groove', 'welcome', 'coursestart', 'puzzle', 'improv', 'exams', 'plans', 'admin', 'land', 'groove-echo', 'odd-echo', 'time-lock', 'ghost-control', 'rudiment-rush', 'groove-off', 'licks', 'transcribe-coach', 'chordfinder', 'mysong', 'chordbuilder', 'playback', 'voicingsprint', 'changerace', 'walkchanges', 'rootsear', 'harmonyhold', 'singinterval', 'kitread', 'namegroove', 'depth', 'bordercontrol', 'whichbrother', 'runcatcher', 'compcaller', 'elevator', 'guidetone', 'call5432', 'enclosure', 'crossword', 'holdnote', 'diary', 'staffrunner', 'rootcatch', 'strumchange', 'rebound', 'singback', 'thirdjump', 'darkside', 'recordings', 'encore', 'whichpair', 'euclid', 'mirror', 'tonnetz', 'teach', 'challenges', 'classical', 'earround'] as Route[]).includes(h as Route) ? (h as Route) : 'home';
 };
 
 /** The level a generated modes lesson was made at (from its first question's pool size). */
@@ -399,12 +403,18 @@ async function drillSyncNow(userId: string, onMerged?: (p: import('../storage/pr
     merge: async (remote) => {
       const r = await store.mergeDrillItems(remote);
       // the screen's copy follows the merge at once (not only after the push): its next save builds on the merged items
-      if (r.changed.length) onMerged?.(r.progress);
+      if (r.changed.length) (noteBadgeMerge(), onMerged?.(r.progress));
       return { items: r.progress.drillItems ?? {}, changed: r.changed };
     },
   }).catch(() => false);
   return { progress: await store.loadProgress(), ok };
 }
+
+/** The later of two ISO times. */
+const maxIso = (a: string, b: string): string => (a > b ? a : b);
+/** The month's challenge value (the monthly challenge card; ranks.ts challengeProgress). */
+/** SPEC-BADGES P05: the card reads the same `challengeMonth` as the badge (rows + every device's `chal:` facts). */
+const challengeValue = (p: Progress, month: string): number => challengeMonth(p, month).value;
 
 export function App() {
   const [settings, setSettings] = useState<Settings | null>(null);
@@ -609,7 +619,7 @@ export function App() {
     updateSettings({ ...switchCourse(settings, c), ...(inst ? { drills: { ...drillSettingsOf(settings), instrument: inst } } : {}) });
     // 0.64 (owner): stay where you are — the same screen of the other course (only a screen that belongs to one
     // exercise falls back to Today).
-    if (!['home', 'path', 'arcade', 'skills', 'friends', 'achievements', 'insights'].includes(route)) go('home');
+    if (!['home', 'path', 'arcade', 'skills', 'friends', 'insights'].includes(route)) go('home');
     // SPEC-COURSE-START: a course never started (and never played) opens with its own welcome card.
     if (c !== (settings.activeCourse ?? 'ear') && !settings.courseStart?.[c] && !courseHasProgress(c, courseFactsOf(settings, progress))) go('coursestart');
   };
@@ -700,9 +710,16 @@ export function App() {
       const u = await currentUser().catch(() => null);
       const local = await store.loadProgress();
       // TV §4.2: the locked merge — a result recorded while the sync was in flight survives
+      noteBadgeMerge();
       setProgress(await store.mergeSynced(await syncProgress(local, u?.id ?? null)));
       // SPEC-CLIMB-SYNC §3: the drill items (tempi, stages, history) across devices
       const d = u ? await drillSyncNow(u.id, setProgress) : null;
+      // SPEC-BADGES §2.3: the badge facts pull (merged by key rule), then the reconcile; the next evaluation is 'sync'
+      if (u) {
+        noteBadgeMerge();
+        const f = await syncBadgeFacts(u.id, (srv) => store.mergePulledFacts(srv)).catch(() => null);
+        if (f) setProgress(f);
+      }
       setSync(d && !d.ok ? 'error' : 'synced');
     } catch (e) {
       console.warn('[toneturn] sync failed', e);
@@ -716,6 +733,9 @@ export function App() {
     const set = (u: CloudUser | null) => {
       setResultAccount(u?.id ?? null);
       setUser(u);
+      installFactsSender(u?.id ?? null);
+      // SPEC-BADGES §2.3: signed out, nothing queued for the last account is ever sent under another
+      if (!u) clearFactsQueue();
     };
     void currentUser().then(set);
     return onAuthChange(set);
@@ -843,6 +863,7 @@ export function App() {
           // entry on a tie); a union that added local entries pushes the merged object again
           const u = unionSettingsLogs(prev, remote as Partial<Settings>);
           const next = { ...mergeCloudSettings(prev, remote, purchases, PROGRESS_EPOCH), ...u.logs };
+          noteBadgeMerge();
           // stored too, so the next start (even offline) begins from the merged copy
           void store.patchSettings(settingsDiff(prev, next));
           if (stale || u.pushBack) void pushSettings(user.id, next).catch(() => {});
@@ -1937,31 +1958,8 @@ export function App() {
     setRoute('lesson');
   };
 
-  // ---- awards (spec AG §5, S7): earned after each save; a toast after the session, never during a question ----
+  // Short notes after a save (a challenge beaten, a unit sealed, a lesson's bonus); never badges (SPEC-BADGES §6.2).
   const [awardToast, setAwardToast] = useState<string | null>(null);
-  useEffect(() => {
-    if (!settings || !progress.applied.length) return;
-    if (route === 'lesson') return; // never during a session
-    const extra = { bestLeague: settings.bestLeague, learned: learnedCount(settings) };
-    const at = new Date().toISOString();
-    if (!settings.awardsInit) {
-      const { count } = firstLaunchAwards(progress, extra, at);
-      // TV §4.2: computed from the fresh stored progress inside the section, never from the screen's copy
-      void store.updateProgress((p) => ({ ...p, awards: firstLaunchAwards(p, extra, at).awards })).then(setProgress);
-      updateSettings({ awardsInit: true });
-      // AUDIT-GAMES §6: the shown language (a forced ?lang too), and "1 award", not "1 awards".
-      if (count > 0 && !settings.cleanView) setAwardToast(firstAwardsLine(count, s.uiLang));
-      return;
-    }
-    const { newly } = earnAwards(progress.awards, achievements(progress, extra), at);
-    if (!newly.length) return;
-    void store.updateProgress((p) => ({ ...p, awards: earnAwards(p.awards, achievements(p, extra), at).awards })).then(setProgress);
-    if (!settings.cleanView) {
-      const best = newly.sort((a, b) => b.tier - a.tier)[0];
-      setAwardToast(`${awardName(best.id, s.uiLang)}${newly.length > 1 ? ` +${newly.length - 1}` : ''}`);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [progress.applied.length, progress.ratingEvents?.length, progress.bests, route, settings?.awardsInit]);
   // ---- re-calibration after every session (docs/SPEC-PLACEMENT.md §6): the level, the path and the workout follow
   // the evidence more often than at unit boundaries ----
   const [recalOffer, setRecalOffer] = useState<{ kind: 'promote' | 'retest'; key: string; area?: DomainId } | null>(null);
@@ -2071,42 +2069,94 @@ export function App() {
     go(route as Route);
   };
 
-  // ---- area ranks + badges (spec AG §9): refreshed after each save, the unlock overlay after the session ----
-  const [unlock, setUnlock] = useState<{ badges: Badge[]; rank?: RankChange } | null>(null);
-  // B3: badges and rank-ups wait while a coach run is on screen (they show when it ends)
+  // ---- badges (SPEC-BADGES §2.6, §6): derived after each change, off the take path; one quiet card per session ----
   const coachQuiet = useCoachQuiet();
+  const [badgeEval, setBadgeEval] = useState<BadgeEval | null>(null);
+  const [badgeCard, setBadgeCard] = useState<{ badge: EarnedBadge; also: EarnedBadge[] } | null>(null);
+  const [friendsTick, setFriendsTick] = useState(0);
   useEffect(() => {
-    if (!settings || route === 'lesson') return;
-    // SPEC-PATH-ROLE §6 Q2: an area with an open checkpoint on the path waits for it before it moves up.
-    const r = refreshRanksBadges(progress, new Date(), settings.uiLang === 'he' ? [5, 6] : undefined, { firstWins: firstWinCourses(settings.courseStart) }, rankHold(pathView));
-    if (!r) return;
-    // SPEC-PRACTICE-SESSION §11.4: a rank promotion pays +100 (once per area and division) and counts in Momentum —
-    // not on the first run of ranks (what was reached before is not news)
-    // TV §4.2: refreshed again from the fresh stored progress inside the section; the promotions come from that run
-    let fresh: typeof r | null = null;
-    void store.updateProgress((p) => {
-      fresh = refreshRanksBadges(p, new Date(), settings.uiLang === 'he' ? [5, 6] : undefined, { firstWins: firstWinCourses(settings.courseStart) }, rankHold(pathView));
-      return fresh ? fresh.next : p;
-    }).then(async (stored) => {
-      const fr = (fresh ?? null) as typeof r | null;
-      const promoted = stored.ranks && fr && progress.ranks ? fr.rankChanges.filter((c) => c.kind === 'up') : [];
-      if (!promoted.length) return setProgress(stored);
-      const day = localDay(new Date());
-      await store.patchRewards((q) => withWeekGains(q, day, { promotions: promoted.length }));
-      const paid = await store.payBonuses(promoted.map((c) => promotionBonus(c.area, String(c.to), weekStart(day))), settings.activeCourse);
-      setProgress(paid.progress);
-    });
-    if (settings.cleanView || !settings.awardsInit) return;
-    // First run of badges (an update): what was earned before is logged quietly, one note instead of a parade.
-    if (!progress.badges) {
-      if (r.newly.length) setAwardToast(settings.uiLang === 'en' ? `${r.newly.length} badges from before are in Progress → Badges` : `${r.newly.length} תגים מלפני כן מחכים בהתקדמות ← תגים`);
-      return;
-    }
-    const up = r.rankChanges.filter((c) => c.newTier || c.kind === 'up').sort((a, b) => b.to - a.to)[0];
-    if (up || r.newly.length) setUnlock({ badges: r.newly, rank: up });
-    if (up || r.newly.length) feedPost({ badges: r.newly, rank: up ?? null });
+    const on = () => setFriendsTick((n) => n + 1);
+    window.addEventListener(FRIENDS_SINCE_EVENT, on);
+    return () => window.removeEventListener(FRIENDS_SINCE_EVENT, on);
+  }, []);
+  useEffect(() => {
+    if (!settings || !progressReady) return;
+    const run = () => {
+      const origin = takeBadgeOrigin();
+      const social = friendsSinceOf(user?.id);
+      const now = new Date();
+      let newly: EarnedBadge[] = [];
+      let ev: BadgeEval | null = null;
+      let first = false;
+      const facts: string[] = [];
+      void store
+        .updateProgress((p) => {
+          // §2.7: the one-time local migration (implied maps, first facts fill, item-date backfill); silent
+          const mig = migrateBadges(p, now);
+          const migrated = mig.progress !== p;
+          if (migrated) facts.push(...mig.facts);
+          p = mig.progress;
+          const e = evaluateBadges(p, settings, social, now);
+          ev = e;
+          first = migrated || !Object.keys(readLog(p.badges)).length;
+          const r = badgeLogAfter(p.badges, e);
+          newly = r.newly;
+          // §2.3: closed months (chalwon:<m>, dated <m>-01, never before the cutoff) and the longest streak (streakBest)
+          const writes = e.closedMonths.map((m) => ({ key: `chalwon:${m.month}`, v: m.tier, at: maxIso(`${m.month}-01T00:00:00.000Z`, PROGRESS_CUTOFF) }));
+          const ls = e.records.longestStreak;
+          if (ls) writes.push({ key: 'streakBest', v: ls.n, at: maxIso(ls.at, PROGRESS_CUTOFF) });
+          const f = withFacts(p.badgeFacts, writes);
+          facts.push(...f.changed);
+          return r.log === p.badges && f.facts === p.badgeFacts && !migrated ? p : { ...p, badges: r.log, badgeFacts: f.facts };
+        })
+        .then((stored) => {
+          if (ev) setBadgeEval(ev);
+          if (stored.badges !== progress.badges || stored.badgeFacts !== progress.badgeFacts) setProgress(stored);
+          if (facts.length) queueFacts(stored.badgeFacts, facts);
+          const keys = newly.map((x) => x.key);
+          // §2.7 point 4: the first derivation is silent (no card, no line), and its keys are seen
+          if (first) return markBadgesSeen(keys);
+          if (origin !== 'local' || !newly.length) return;
+          const evid = badgeEvidence();
+          const cand = newly.filter((x) => x.ev && evid.has(x.ev)).map((x) => x.key);
+          if (cand.length) setBadgeCards([...new Set([...badgeCards(), ...cand])]);
+        });
+    };
+    const w = window as Window & { requestIdleCallback?: (f: () => void) => number; cancelIdleCallback?: (n: number) => void };
+    const idle = !!w.requestIdleCallback;
+    const id = idle ? w.requestIdleCallback!(run) : window.setTimeout(run, 0);
+    return () => {
+      if (idle && w.cancelIdleCallback) w.cancelIdleCallback(id);
+      else window.clearTimeout(id);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [progress.applied.length, progress.ratingEvents?.length, progress.drillItems, route, firstWinCourses(settings?.courseStart).join()]);
+  }, [progress, settings?.purchases, settings?.pathFacts, settings?.lickBook, settings?.courseStart, user?.id, friendsTick, progressReady]);
+  // §6.1 / §6.2: the card shows on a non-practice screen only, one per practice session (else one per local day)
+  useEffect(() => {
+    if (!settings || badgeCard || coachQuiet || settings.cleanView || !badgeEval) return;
+    if (!['home', 'path', 'skills', 'friends', 'arcade', 'insights'].includes(route)) return;
+    const cands = badgeCards();
+    if (!cands.length) return;
+    const budget = `${progress.sessionEnd?.id ?? localDay(new Date())}`;
+    try {
+      if (localStorage.getItem('toneturn.badgeCardBudget') === budget) return;
+    } catch {
+      /* private mode */
+    }
+    const ev = badgeEval;
+    const pick = cardPick(cands.map((k) => ev.earned.find((x) => x.key === k)).filter((x): x is EarnedBadge => !!x));
+    setBadgeCards([]);
+    if (!pick) return;
+    try {
+      localStorage.setItem('toneturn.badgeCardBudget', budget);
+    } catch {
+      /* ignore */
+    }
+    setBadgeCard(pick);
+    // §6.5: only P tiers III–IV and K summits are posted (feedWorthyBadge)
+    feedPost({ badges: [pick.badge, ...pick.also].map((x) => ({ def: x.def, inst: x.inst, tier: x.of > 1 ? x.tier : null })) });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [route, badgeEval, coachQuiet]);
   // SPEC-PRACTICE-SESSION §11.4: the weekly goal (+100) and four full weeks (+200) also when reached outside a session
   useEffect(() => {
     if (route !== 'home' || !settings) return;
@@ -2170,7 +2220,7 @@ export function App() {
     return { kicker: `${shortName(topic, T.title, s.uiLang)} ${level}`, title: T.title[s.uiLang], about: T.levels[level - 1]?.[s.uiLang] ?? '', topic, ...extra };
   };
   /** Progress on a tab: the Skill Map (after a level test, "See my Skill Map"), Over time (Today's weekly ring). */
-  const openProgressTab = (tab: 'skills' | 'time') => {
+  const openProgressTab = (tab: 'skills' | 'time' | 'badges') => {
     try {
       sessionStorage.setItem('toneturn.progressTab', tab);
     } catch {
@@ -4272,6 +4322,7 @@ export function App() {
       return go('arcade');
     }
     if (id === 'mixer') return openMixer();
+    if (id === 'badges') return openProgressTab('badges');
     if (id === 'log') return setLogOpen(true);
     if (id === 'improv') (improvInit.current = null), (improvWorkout.current = false);
     go(id as Route);
@@ -4767,9 +4818,6 @@ export function App() {
           t={t}
           lang={s.uiLang}
           progress={progress}
-          extra={{ bestLeague: s.bestLeague, learned: learnedCount(s) }}
-          pinned={s.trophies}
-          onPin={(trophies) => updateSettings({ trophies })}
           matrix={() => projectionInput(s, drillSettingsOf(s), progress.drillItems ?? {})}
           links={
             <>
@@ -4807,11 +4855,11 @@ export function App() {
             <>
               {/* PM §6.1: the Ear chord card and the rating-domain tiles are gone; the level card and the areas lead */}
               {COURSE_SECTIONS[s.activeCourse ?? 'ear'] && <CourseLearnCard lang={s.uiLang} course={s.activeCourse ?? 'ear'} learned={s.learned} onOpen={() => go('learned')} />}
-              {challengeInCourse(s.activeCourse ?? 'ear') && <ChallengeCard input={badgeInputOf(progress, new Date(), s.uiLang === 'he' ? [5, 6] : undefined, { firstWins: firstWinCourses(s.courseStart) })} lang={s.uiLang} />}
+              {challengeInCourse(s.activeCourse ?? 'ear') && <ChallengeCard month={localDay(new Date()).slice(0, 7)} value={challengeValue(progress, localDay(new Date()).slice(0, 7))} lang={s.uiLang} onOpen={() => go('challenges')} />}
             </>
           }
           map={<SkillMap t={t} lang={s.uiLang} progress={progress} vocabUse={vocabInUse(progress.drillItems ?? {}, s.lickBook)} styleFocus={focusOf(s, (s.activeCourse ?? 'ear') as CourseId)} bestLeague={s.bestLeague} rotationStats={s.rotationStats} onBack={() => go('home')} onPractice={practiceSkill} onPlacement={openPlacement} />}
-          badges={<BadgesView lang={s.uiLang} input={badgeInputOf(progress, new Date(), s.uiLang === 'he' ? [5, 6] : undefined, { firstWins: firstWinCourses(s.courseStart) })} log={progress.badges} earnedOnly course={s.activeCourse ?? 'ear'} courses={s.courses ?? ['ear']} courseLevels={courseLevelsOf(s.courses ?? ['ear'], progress)} />}
+          badges={<BadgeShelf lang={s.uiLang} log={readLog(progress.badges)} ev={badgeEval} course={(s.activeCourse ?? 'ear') as CourseId} courses={(s.courses ?? ['ear']) as CourseId[]} onStart={() => go('home')} />}
         />
       )}
       <SoundBlocked lang={s.uiLang} />
@@ -4884,6 +4932,7 @@ export function App() {
           onNavigate={(r) => {
             setMenuOpen(false);
             if (r === 'placement') findLevel();
+            else if (r === 'badges') openProgressTab('badges');
             else if (r === 'truefalse') gate('game:truefalse', () => go('truefalse'));
             else go(r);
           }}
@@ -5008,7 +5057,7 @@ export function App() {
           }}
         />
       )}
-      {recalOffer && route !== 'lesson' && !unlock && (
+      {recalOffer && route !== 'lesson' && !badgeCard && (
         <div className="sheet-backdrop" onClick={() => snoozeRecal()}>
           <div className="sheet recal-sheet" role="dialog" aria-modal="true" aria-labelledby="recal-title" onClick={(e) => e.stopPropagation()} data-recal={recalOffer.kind}>
             <h2 id="recal-title">{recalOffer.kind === 'promote' ? (s.uiLang === 'en' ? 'You seem above this unit' : 'נראה שאתם מעל היחידה הזאת') : s.uiLang === 'en' ? `Your ${t.domainNames[recalOffer.area!]} level moved a lot` : `הרמה שלכם ב${t.domainNames[recalOffer.area!]} זזה הרבה`}</h2>
@@ -5441,6 +5490,8 @@ export function App() {
             // an "improvise under rules" assignment: the take is the submission
             if (activeAssign.current?.a.kind === 'chart' && activeAssign.current.a.ref?.startsWith('rules:')) submitAssign(score, { bpm, rules: true });
             if (level && score > (s.improvBest?.[level] ?? -1)) updateSettings({ improvBest: { ...(s.improvBest ?? {}), [level]: score } });
+            // SPEC-BADGES F10: the chorus fact, gated outside the improvBest comparison
+            if (level && score >= 0.9) void store.recordChorus(level, score).then(setProgress);
             const lv = level ? IMPROV_LEVELS.find((x) => x.id === level)?.n ?? 0 : 0;
             void store
               .recordRatingEvents([{ id: `improv:chart:${Date.now()}`, src: 'chart', skill: 'improv', difficulty: Math.round((lv ? 900 + lv * 55 : 1050 + Math.min(200, chords * 15)) + Math.max(0, bpm - 90) * 2), correct: score >= 0.6, score, at: new Date().toISOString() }])
@@ -5455,14 +5506,7 @@ export function App() {
         <ChordBuilder lang={s.uiLang} settings={s} course={s.activeCourse === 'guitar' ? 'guitar' : 'keys'} onBack={() => go(toolFrom.current)} onResult={(r) => void store.recordGame2('cadence-builder', r.score, undefined, r.detail, { src: 'tool' }).then(setProgress)} />
       )}
       {route === 'metronome' && <Metronome lang={s.uiLang} settings={s} onChange={updateSettings} onBack={() => go(toolFrom.current)} />}
-      {unlock &&
-        !coachQuiet &&
-        route !== 'lesson' &&
-        (unlock.rank ? (
-          <RankUpUnlock change={unlock.rank} lang={s.uiLang} onDone={() => setUnlock(unlock.badges.length ? { badges: unlock.badges } : null)} />
-        ) : (
-          <BadgeUnlock badges={unlock.badges} lang={s.uiLang} onDone={() => setUnlock(null)} />
-        ))}
+      {badgeCard && !coachQuiet && route !== 'lesson' && <BadgeCard badge={badgeCard.badge} also={badgeCard.also} lang={s.uiLang} onDone={() => setBadgeCard(null)} />}
       {route === 'drills' && (
         <Drills
           key={`${drillsKey === null ? (drillsFamily ? `drills-fam-${drillsFamily.id}` : 'drills') : `drills-key-${drillsKey}-${drillsGroup ?? ''}-${drillsLevel?.id ?? ''}`}-${drillsNonce}`}
@@ -5899,7 +5943,6 @@ export function App() {
       )}
       {route === 'drone' && <DroneScreen t={t} settings={s} onBack={() => go(toolFrom.current)} />}
       {route === 'perform' && <PerformScreen t={t} settings={s} onBack={() => go('home')} onProgress={setProgress} vocab={vocabCtx()} />}
-      {route === 'achievements' && <AchievementsScreen t={t} progress={progress} extra={{ bestLeague: s.bestLeague, learned: learnedCount(s), lessonsTotal: Object.keys(MINI_LESSONS).length }} onBack={() => go('skills')} />}
       {route === 'singalong' && <SingAlongScreen t={t} settings={s} onBack={() => go('vocal')} />}
       {route === 'vocal' && (
         <VocalScreen

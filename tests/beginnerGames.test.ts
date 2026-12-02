@@ -18,7 +18,6 @@ import { isKeyGame, keyTakesOf } from '../src/engine/gameKeys';
 import { boardGames } from '../src/engine/gameBoard';
 import { GAME_STEP_GLYPH } from '../src/ui/stepGlyphs';
 import { GLYPHS } from '../src/ui/Glyph';
-import { GAME_BADGE_GAMES } from '../src/engine/gameBadges';
 import { DRUM_QUEST_GAMES } from '../src/engine/quests';
 import { gameVerified } from '../src/engine/verifiedContent';
 import type { CourseId } from '../src/engine/courses';
@@ -344,10 +343,5 @@ describe('connections: everything connects', () => {
     const glyphs = B_GAMES.map((g) => GAME_STEP_GLYPH[g]);
     for (const k of glyphs) expect(GLYPHS[k], k).toBeDefined();
     expect(new Set(glyphs).size).toBe(5);
-    for (const g of B_GAMES) {
-      const b = GAME_BADGE_GAMES.find((x) => x.game === g);
-      expect(b, g).toBeDefined();
-      expect(b!.course).toBe(COURSE[g].course);
-    }
   });
 });

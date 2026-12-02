@@ -168,7 +168,6 @@
 :root:root .limb-chips li { border: 1px solid var(--line-strong); } /* feedback2.css */
 :root:root[data-theme] .recap-row .recap-mark { border: 1px solid var(--line-strong); } /* feedback2.css */
 :root:root[data-theme] .recap .coach-insight.pair { border: 1px solid var(--line-strong); } /* feedback2.css */
-:root:root .bd-tone { font-weight: 700; } /* badges.css */
 :root:root .drill-family .lvl { font-weight: 700; } /* drills.css */
 :root:root .ear-card { border: 1px solid var(--line-strong); } /* drills.css */
 :root:root .ear-bars li { border: 1px solid var(--line-strong); } /* drills.css */
@@ -553,51 +552,6 @@
 }
 
 /* ---- badges and ranks: flat tiles on the card, the tier colour as a soft wash only */
-:root:root .bd-tile {
-  border: 0;
-  background: var(--st-surface-2);
-}
-:root:root .bd-tile.got {
-  background: linear-gradient(160deg, color-mix(in srgb, var(--rc, #ffc94d) 16%, var(--card)), var(--st-surface-2) 75%);
-}
-:root:root .bd-icon {
-  filter: drop-shadow(0 2px 3px rgba(30, 16, 51, 0.18));
-}
-:root:root .bd-name {
-  font-weight: 600;
-}
-:root:root .bd-tone {
-  font-weight: 600;
-  letter-spacing: 0.02em;
-  text-transform: none;
-}
-:root:root .bd-group > summary {
-  font-weight: 600;
-}
-:root:root .ar-cell .ar-btn {
-  border: 0;
-  box-shadow: none;
-}
-:root:root .bd-ch-tiers li {
-  border: 0;
-}
-/* the achievements list: cards with a soft shadow; earned = full ink and a teal mark, locked = dimmed (no gold rim) */
-:root:root .achievements .badge-grid li {
-  border: 0;
-  box-shadow: var(--ss-sh-s);
-  opacity: 1;
-}
-:root:root .achievements .badge-grid li:not(.got) {
-  background: var(--st-surface-2);
-  box-shadow: none;
-}
-:root:root .achievements .badge-grid li:not(.got) :is(b, strong) {
-  color: var(--ink-soft);
-}
-:root:root .achievements .badge-grid li.got {
-  border: 0;
-  box-shadow: var(--ss-sh-s), inset 0 0 0 1.5px var(--accent);
-}
 
 /* ---- progress: the radar and level cards (no ink outlines; the radar's grid a hairline) */
 :root:root .ps-view :is(.ps-tile, .ps-area, .ps-skill, .ps-card, .lvl-card, .level-card) {

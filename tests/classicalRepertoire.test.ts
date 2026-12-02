@@ -12,7 +12,6 @@ import { techLevel } from '../src/engine/ladderFacts';
 import { catalog, type LevelDef } from '../src/engine/drills/generate';
 import { stepCatalogue } from '../src/engine/path';
 import { AUDIT7_PLACEMENT } from '../src/engine/audit7Placement';
-import { BADGES } from '../src/engine/badges';
 import { hasRubato } from '../src/engine/drills/rubato';
 
 const lv = (id: string): LevelDef => techLevel(id)!;
@@ -178,7 +177,6 @@ describe('the ladder and the wiring', () => {
     const ds = f.levels.map((l) => cat.find((s) => s.id === `tech:${l.id}`)!.difficulty);
     expect([...ds].sort((a, b) => a - b)).toEqual(ds);
     for (const l of f.levels) expect(AUDIT7_PLACEMENT[l.id], l.id).toBeDefined();
-    expect(BADGES.filter((b) => b.id.startsWith('tech:k-classic:')).length).toBe(PD_PIECES.length);
     for (const id of ['k-classic-3', 'k-classic-5', 'k-classic-7', 'k-classic-8', 'k-classic-9']) expect(hasRubato(levelDrills(lv(id), 'fifths-up')[0]), id).toBe(true);
     // the alla breve sonatina prints 2/2
     expect(levelDrills(lv('k-classic-5'), 'fifths-up')[0].sigText).toBe('2/2');

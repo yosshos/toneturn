@@ -18,7 +18,6 @@ import { pianoStrands, guitarStrands, bassStrands } from '../src/engine/drills/l
 import { stepCatalogue } from '../src/engine/path';
 import { FAMILY_GLYPH } from '../src/ui/stepGlyphs';
 import { GLYPHS } from '../src/ui/Glyph';
-import { BADGES, badgeInCourse } from '../src/engine/badges';
 import { MINI_LESSONS, lessonForUnit } from '../src/content/minilessons';
 import { TOPIC_GEN } from '../src/engine/topics';
 import { revealCoach } from '../src/engine/coach';
@@ -323,13 +322,6 @@ describe('wiring', () => {
       }
     expect(diff('tech:k-vocab-1')).toBeLessThan(diff('tech:k-vocab-2'));
     expect(diff('tech:g-bebop-1')).toBeLessThan(diff('tech:g-bebop-2'));
-  });
-  it('badges: 7 for the keys family, one per guitar level, the bass milestones', () => {
-    const k = BADGES.filter((b) => b.id.startsWith('tech:k-vocab:'));
-    expect(k).toHaveLength(7);
-    for (const b of k) expect(badgeInCourse(b, 'keys'), b.id).toBe(true);
-    expect(BADGES.filter((b) => b.id.startsWith('tech:g-bebop:'))).toHaveLength(12);
-    expect(BADGES.filter((b) => b.id.startsWith('tech:g-bass:b-bebop:')).length).toBeGreaterThanOrEqual(2);
   });
   it('a lesson opens every level (family or level lesson), en + he, with note demos and no emoji', () => {
     for (const [fam, levels] of allLevels())

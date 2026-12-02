@@ -35,7 +35,7 @@ const NAV: { id: NavId; en: string; he: string }[] = [
   { id: 'exams', en: 'Exams: Bagrut & conservatory', he: 'מבחנים: בגרות וקונסרבטוריון' },
   { id: 'skills', en: 'Progress', he: 'התקדמות' },
   { id: 'insights', en: 'Insights', he: 'תובנות' },
-  { id: 'achievements', en: 'Achievements', he: 'הישגים' },
+  { id: 'badges', en: 'Badges', he: 'תגים' },
   { id: 'friends', en: 'Community', he: 'קהילה' },
   { id: 'tuner', en: 'Tuner', he: 'טיונר' },
   { id: 'metronome', en: 'Metronome', he: 'מטרונום' },

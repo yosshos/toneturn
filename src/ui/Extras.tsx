@@ -1,10 +1,6 @@
-// Spec S: the daily workout planner card, the achievements screen and "then vs. now" for vocal takes.
+// Spec S: the daily workout planner card and "then vs. now" for vocal takes (the achievements screen retired with SPEC-BADGES).
 
-import { Glyph, glyphForEmoji } from './Glyph';
 import { useEffect, useMemo, useState } from 'react';
-import { type AchievementExtra, achievements } from '../engine/achievements';
-import { AWARD_TEXT } from './Stats';
-import { langOf } from './Trends';
 import { planWorkout, stepKey, type WorkoutStep } from '../engine/workout';
 import { LESSON_META } from '../game/content';
 import { foldSubs, SUB_BY_ID } from '../engine/taxonomy';
@@ -12,7 +8,6 @@ import { TOPIC_GEN } from '../engine/topics';
 import { STRINGS, type Strings } from '../i18n/strings';
 import { dueReviews, lessonMastered, localDay, ratingsOf, type Progress, type Settings } from '../storage/progress';
 import { getTakeAudio, listTakes, thenAndNowOf, type RecTake } from '../storage/recordings';
-import { Icon } from './icons';
 
 const fill = (s: string, v: Record<string, string | number>) => Object.entries(v).reduce((a, [k, x]) => a.replaceAll(`{${k}}`, String(x)), s);
 
@@ -149,39 +144,6 @@ export function WorkoutCard({ t, progress, settings, onOpen }: { t: Strings; pro
       </ol>
       <p className="field-hint">{done === plan.length ? t.workoutDone : fill(t.workoutProgress, { n: done, m: plan.length })}</p>
     </section>
-  );
-}
-
-export function AchievementsScreen({ t, progress, extra, onBack }: { t: Strings; progress: Progress; extra?: AchievementExtra; onBack: () => void }) {
-  const list = achievements(progress, extra);
-  const got = list.filter((a) => a.got).length;
-  return (
-    <main className="panel-screen achievements">
-      <header className="screen-head">
-        <button className="icon-btn" onClick={onBack} aria-label={t.back}>
-          <Icon k="back" />
-        </button>
-        <h1>{t.achievementsTitle}</h1>
-      </header>
-      <p className="field-hint">{fill(t.achievementsCount, { n: got, m: list.length })}</p>
-      <ul className="badge-grid">
-        {list.map((a) => (
-          <li key={a.id} className={a.got ? 'got' : ''}>
-            <span className="badge-icon" aria-hidden="true">
-              <Glyph kind={glyphForEmoji(a.icon)} color="#FFD43B" size={40} />
-            </span>
-            {/* Newer awards have their text in AWARD_TEXT (Stats); never show a bare id. */}
-            <b>{t.achievementNames[a.id] ?? AWARD_TEXT[a.id]?.name[langOf(t)] ?? a.id}</b>
-            <small>{t.achievementHints[a.id] ?? (AWARD_TEXT[a.id]?.hint[langOf(t)] ?? '').replace('{v}', String(a.next ?? a.tiers?.[a.tiers.length - 1] ?? ''))}</small>
-            {!a.got && (
-              <span className="metric-bar" aria-hidden="true">
-                <span style={{ width: `${Math.round(a.progress * 100)}%` }} />
-              </span>
-            )}
-          </li>
-        ))}
-      </ul>
-    </main>
   );
 }
 

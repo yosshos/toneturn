@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { planWorkout, weakestSkills } from '../src/engine/workout';
-import { achievements } from '../src/engine/achievements';
-import { emptyProgress } from '../src/storage/progress';
+
 import { thenAndNow } from '../src/storage/takes';
 
 describe('workout planner', () => {
@@ -22,18 +21,6 @@ describe('workout planner', () => {
     const w = weakestSkills({ degrees: { r: 1300, n: 10, correct: 8, recent: [] }, chords: { r: 900, n: 10, correct: 3, recent: [] } }, false);
     expect(w).not.toContain('technique');
     expect(w.indexOf('chords')).toBeLessThan(w.indexOf('degrees'));
-  });
-});
-
-describe('achievements', () => {
-  it('none on an empty profile; progress values in range', () => {
-    const a = achievements(emptyProgress());
-    expect(a.every((x) => !x.got && x.progress >= 0 && x.progress <= 1)).toBe(true);
-  });
-  it('a vocal take unlocks the steady-hold badge', () => {
-    const p = emptyProgress();
-    p.vocal = { best: {}, passed: [], takes: [{ at: '', item: 'v1-3', level: 1, score: 0.9, m: { duration: 8.4, stability: 5 } }] };
-    expect(achievements(p).find((x) => x.id === 'steady-8')!.got).toBe(true);
   });
 });
 

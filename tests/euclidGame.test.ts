@@ -10,7 +10,6 @@ import { gameEvents } from '../src/engine/gameRating';
 import { clearsRun, gameXp, tierSpec, TIERS } from '../src/engine/gameTiers';
 import { GAME_STEP_GLYPH } from '../src/ui/stepGlyphs';
 import { GLYPHS } from '../src/ui/Glyph';
-import { GAME_BADGE_GAMES } from '../src/engine/gameBadges';
 import { inCourse } from '../src/engine/courses';
 import { lessonForUnit } from '../src/content/minilessons';
 import { TOPIC_MARK } from '../src/ui/stepMarks';
@@ -88,7 +87,6 @@ describe('Euclid connects to everything', () => {
     const g = GAME_STEP_GLYPH.euclid;
     expect(GLYPHS[g]).toBeDefined();
     expect(Object.entries(GAME_STEP_GLYPH).filter(([, v]) => v === g).map(([k]) => k)).toEqual(['euclid']);
-    expect(GAME_BADGE_GAMES.some((x) => x.game === 'euclid')).toBe(true);
     const spec = tierSpec('euclid')!;
     for (const t of TIERS) expect(spec.tiers[t].label.he, t).toMatch(/[א-ת]/);
     const at = '2026-11-19T10:00:00Z';

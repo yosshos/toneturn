@@ -44,7 +44,6 @@
 :root:root:root[data-theme] .pv-links .in-entry-text small { font-size: 0.8rem; line-height: 1.35; }
 
 /* records: rows that were reached */
-:root:root:root[data-theme] .ps-records h2 { font-size: 1rem; font-weight: 700; }
 
 /* over time: where each area stands */
 .pt-stand { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 12px; }

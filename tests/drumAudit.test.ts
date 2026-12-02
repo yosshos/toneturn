@@ -9,7 +9,6 @@ import { levelDrills } from '../src/engine/drills/plan';
 import { generate } from '../src/engine/drills/generate';
 import { beamBeats, dotted, restsOf } from '../src/engine/drumNotation';
 import type { Drill } from '../src/engine/drills/types';
-import { BADGES, badgeInCourse } from '../src/engine/badges';
 import { courseSetKinds } from '../src/engine/courseSocial';
 import { dailyQuests } from '../src/engine/quests';
 import { stepCatalogue } from '../src/engine/path';
@@ -177,13 +176,6 @@ describe('snare reading engraving', () => {
 });
 
 describe('the drums course across the app (everything connects)', () => {
-  it('drum families have their own badges (milestones) in the drums course; instrument area badges show there too', () => {
-    const drum = BADGES.filter((b) => b.id.startsWith('tech:drums:'));
-    expect(new Set(drum.map((b) => b.group)).size).toBe(FAMS.length);
-    for (const b of drum) expect(b.course).toBe('drums');
-    expect(BADGES.some((b) => b.cat === 'area' && b.group === 'instrument' && badgeInCourse(b, 'drums'))).toBe(true);
-    expect(drum.every((b) => !badgeInCourse(b, 'keys'))).toBe(true);
-  });
   it('duels in the drums course offer rhythm only', () => {
     expect(courseSetKinds('drums', ['mixed', 'chords', 'intervals', 'beat', 'echo'] as never[])).toEqual(['beat']);
   });

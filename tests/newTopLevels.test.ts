@@ -6,7 +6,6 @@ import { guitarCatalog } from '../src/engine/drills/guitar';
 import { DUO_FORMS, duoGuides } from '../src/engine/drills/bass';
 import { itemVerified } from '../src/engine/verifiedContent';
 import { FAMILY_GLYPH } from '../src/ui/stepGlyphs';
-import { FAMILY_NAME, familyLevelCount } from '../src/engine/badges';
 import { ladderStepById } from '../src/engine/path';
 import { JAZZ_FAMILIES } from '../src/engine/courses';
 import { UNIT_LESSON } from '../src/content/units';
@@ -92,8 +91,6 @@ describe('the new top-tier levels', () => {
   it('are wired: glyphs, badges, jazz list, lessons, path ratings at their plan tier', () => {
     for (const f of ['k-hlfast', 'b-hlfast']) expect(FAMILY_GLYPH[f], f).toBeDefined();
     expect(FAMILY_GLYPH['k-hlfast']).not.toBe(FAMILY_GLYPH['g-hlfast']);
-    expect(FAMILY_NAME['k-hlfast'].he).toMatch(/[֐-׿]/);
-    expect(familyLevelCount('k-hlfast')).toBe(4);
     for (const f of ['k-hlfast', 'b-hlfast']) expect(JAZZ_FAMILIES).toContain(f);
     expect(UNIT_LESSON['tech:k-hlfast']).toBeDefined();
     expect(UNIT_LESSON['tech:b-hlfast']).toBeDefined();

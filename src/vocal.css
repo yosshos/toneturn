@@ -462,36 +462,6 @@
   color: var(--mint);
   font-weight: 800;
 }
-.badge-grid {
-  list-style: none;
-  padding: 0;
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-  gap: 10px;
-}
-.badge-grid li {
-  display: grid;
-  gap: 4px;
-  padding: 12px;
-  border-radius: 16px;
-  background: var(--card);
-  border: 1px solid var(--line);
-  opacity: 0.75;
-}
-.badge-grid li.got {
-  opacity: 1;
-  border-color: var(--gold);
-}
-.badge-icon {
-  font-size: 1.8rem;
-  filter: grayscale(1);
-}
-.badge-grid li.got .badge-icon {
-  filter: none;
-}
-.badge-grid small {
-  color: var(--ink-dim);
-}
 .then-now {
   list-style: none;
   padding: 0;

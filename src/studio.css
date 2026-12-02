@@ -125,9 +125,6 @@
 :root:root .feedback.retry b { font-family: var(--font); font-weight: 650; } /* arcade.css */
 :root:root .feedback.reveal b { font-family: var(--font); font-weight: 650; } /* arcade.css */
 :root:root .xp-fly { font-family: var(--font); font-weight: 650; } /* arcade.css */
-:root:root .bu-kicker { font-family: var(--font); font-weight: 650; } /* badges.css */
-:root:root .bu-title { font-family: var(--font); font-weight: 650; } /* badges.css */
-:root:root .bu-btn { font-family: var(--font); font-weight: 700; } /* badges.css */
 :root:root .bg-cue { font-family: var(--font); font-weight: 650; } /* beginnergames.css */
 :root:root .chl-rank { font-family: var(--font); font-weight: 650; } /* challenges.css */
 :root:root .cb-name b { font-family: var(--font); font-weight: 650; } /* chordbuilder.css */
@@ -283,7 +280,7 @@
   color: var(--ink-c);
 }
 /* THE main action: lemon, ink outline, the one hard shadow (straight down) */
-:root:root :is(.btn.mega, .bu-btn, .tap-pad) {
+:root:root :is(.btn.mega, .tap-pad) {
   border: 1.5px solid var(--st-cta-edge);
   border-radius: 16px;
   background: var(--lemon);
@@ -291,14 +288,14 @@
   font-weight: 700;
   box-shadow: 0 3px 0 var(--st-cta-edge);
 }
-:root:root :is(.btn.mega, .bu-btn, .tap-pad):hover:not(:disabled) {
+:root:root :is(.btn.mega, .tap-pad):hover:not(:disabled) {
   background: color-mix(in srgb, var(--lemon) 92%, #ffffff);
 }
-:root:root :is(.btn.mega, .bu-btn, .tap-pad):active:not(:disabled) {
+:root:root :is(.btn.mega, .tap-pad):active:not(:disabled) {
   transform: translateY(3px);
   box-shadow: 0 0 0 var(--st-cta-edge);
 }
-:root:root[data-theme='contrast'] :is(.btn.mega, .bu-btn, .tap-pad) {
+:root:root[data-theme='contrast'] :is(.btn.mega, .tap-pad) {
   border-color: #ffffff;
   box-shadow: 0 3px 0 #ffffff;
 }
@@ -390,12 +387,9 @@
   border-radius: 24px 24px 0 0;
   box-shadow: 0 -8px 30px rgba(30, 16, 51, 0.12);
 }
-:root:root :is(.bu-card, .mini-player, .mini-celebrate) {
+:root:root :is(.mini-player, .mini-celebrate) {
   border: 0;
   box-shadow: 0 12px 40px rgba(30, 16, 51, 0.18);
-}
-:root:root .bu-overlay .bu-card {
-  box-shadow: 0 12px 40px rgba(30, 16, 51, 0.18), 0 0 0 100vmax rgb(30 16 51 / 0.35);
 }
 :root:root :is(.sim-banner, .simulated) {
   border: 1px solid var(--line);
