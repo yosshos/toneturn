@@ -2539,9 +2539,17 @@ const GKEYS_MINOR = [9, 4, 2, 7, 11, 0, 5, 6, 1, 8, 10, 3];
 const BLUES_KEYS = [9, 4, 7, 2, 0, 5, 10];
 const CYC4 = [0, 5, 10, 3, 8, 1, 6, 11, 4, 9, 2, 7];
 
-/** Families → ordered levels → spec templates (spec §4). */
+/**
+ * Families → ordered levels → spec templates (spec §4). Load speed 2: built once and shared (pure; ≈0.25 s a build,
+ * called on every Today render before); callers must not mutate it.
+ */
 export function guitarCatalog(): GuitarFamilyDef[] {
-  const L = (fam: string, level: number, en: string, he: string, specs: SpecTemplate[], keys: LevelDef['keys'], genres?: GuitarStyle[]): GuitarLevelDef => ({
+  return (GUITAR_CATALOG ??= buildGuitarCatalog());
+}
+let GUITAR_CATALOG: GuitarFamilyDef[] | null = null;
+/** The guitar / bass / drums catalogue built afresh (tests compare it with the shared one). */
+export function buildGuitarCatalog(): GuitarFamilyDef[] {
+  const L =(fam: string, level: number, en: string, he: string, specs: SpecTemplate[], keys: LevelDef['keys'], genres?: GuitarStyle[]): GuitarLevelDef => ({
     id: `${fam}-${level}`,
     level,
     title: t(en, he),

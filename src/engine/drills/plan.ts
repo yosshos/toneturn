@@ -180,11 +180,26 @@ export const itemTargetBpm = (drill: Drill): number => {
   return v;
 };
 
+/** The families (item-id prefixes) the player has items in, per items map (load speed 2; a map that gained or lost
+ *  keys since is read again). */
+const ITEM_FAMILIES = new WeakMap<Record<string, ItemState>, { ids: string[]; fams: Set<string> }>();
+export function itemFamilies(items: Record<string, ItemState>): Set<string> {
+  const ids = Object.keys(items);
+  const hit = ITEM_FAMILIES.get(items);
+  if (hit && hit.ids.length === ids.length && hit.ids.every((k, i) => k === ids[i])) return hit.fams;
+  const fams = new Set(ids.map((k) => k.slice(0, k.indexOf(':') >>> 0)));
+  ITEM_FAMILIES.set(items, { ids, fams });
+  return fams;
+}
+
 /**
  * Stars of a level from measured takes (A4): 1 = min(3, items) items clean at the start tempo, 2 = half the items
  * passed at the target tempo (3 clean on 2 days, ladder.itemPass); see the five-star scale below. Self-report never counts.
  */
 export function levelStars(level: LevelDef, items: Record<string, ItemState>, order: DrillSettings['keyOrder']): number {
+  // Load speed 2: no item of the level's families at all → 0 stars without generating the level (every item id of a
+  // level starts with its spec's family — tests/loadSpeedCaches.test.ts sweeps it; the path asks this of every level).
+  if (!level.specs.some((sp) => itemFamilies(items).has(sp.family))) return 0;
   const ds = levelDrills(level, order);
   if (!ds.length) return 0;
   const ps = ds.map((d) => itemPass(items[d.itemId], d.startBpm, targetBpmOf(level, d)));

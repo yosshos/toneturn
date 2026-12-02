@@ -156,6 +156,13 @@ function sharedRegister(hi: HeadIn, type: string): HeadIn {
 
 /** The voice-leading goal of a harmonising item (one phrase in one style). */
 export function harmPlan(s: DrillSpec): { hi: HeadIn; goal: VLGoal; phrase: number; path: number[][] } {
+  const { hi, goal, phrase } = harmGoal(s);
+  return { hi, goal, phrase, path: cleanPath(goal) };
+}
+
+/** harmPlan without its model path (load speed 2: the catalogue only asks whether a phrase can be set — harmable —
+ *  and the clean path is most of the cost); throws exactly where harmPlan does. */
+export function harmGoal(s: DrillSpec): { hi: HeadIn; goal: VLGoal; phrase: number } {
   const { head, phrase } = decodeHead(s.option);
   const style = HARM_STYLES[s.kind.slice(3)];
   if (!style) throw new Error(`Unknown harmonisation style: ${s.kind}`);
@@ -176,7 +183,7 @@ export function harmPlan(s: DrillSpec): { hi: HeadIn; goal: VLGoal; phrase: numb
     flats: !sharpKey(hi.tonic),
     ...(style.over ? { over: true } : {}),
   };
-  return { hi, goal, phrase, path: cleanPath(goal) };
+  return { hi, goal, phrase };
 }
 
 /**
@@ -1004,7 +1011,7 @@ function harmable(idx: number, kind: string, phrase: number): boolean {
     let ok = true;
     for (let key = 0; key < 12 && ok; key++) {
       try {
-        harmPlan({ family: 'k-harm', kind, key, hands: 'RL', option: opt(idx, phrase) });
+        harmGoal({ family: 'k-harm', kind, key, hands: 'RL', option: opt(idx, phrase) });
       } catch {
         ok = false;
       }
