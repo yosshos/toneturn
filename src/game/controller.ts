@@ -413,7 +413,7 @@ export class LessonController {
 
   /** A hint asked for (the keyboard on degree ↔ name questions): the current question gets its aid, at the aid's cost. */
   useHint() {
-    if (this.view.stage !== 'question' || noHints(this.s.lesson.id)) return;
+    if (this.view.stage !== 'question' || noHints(this.s.lesson.id) || this.s.lesson.noAids) return;
     const i = this.s.index;
     const q = this.s.lesson.questions[i];
     if (!q || isResolved(this.s.records[i])) return;

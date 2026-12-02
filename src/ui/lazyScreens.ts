@@ -55,6 +55,8 @@ const loadAccount = () => import('./Account');
 export const AccountCard = lazyInline(loadAccount, 'AccountCard');
 const loadLesson = () => import('./Lesson');
 export const LessonScreen = lazyNamed(loadLesson, 'LessonScreen');
+const loadEarRound = () => import('./EarRound');
+export const EarRoundScreen = lazyNamed(loadEarRound, 'EarRoundScreen');
 const loadSettingsScreen = () => import('./SettingsScreen');
 export const SettingsScreen = lazyNamed(loadSettingsScreen, 'SettingsScreen');
 const loadDiagnostics = () => import('./Diagnostics');

@@ -70,6 +70,7 @@ import { ANY_NOTE_ARM_MS, AnyNoteHint, useAnyNote } from './anyNote';
 import { CycleBuild, RhythmCircle } from './RhythmCircle';
 import { FeedbackMark, feedbackTone } from './FeedbackMark';
 import { testSessionId } from '../engine/sessionIds';
+import { writeEarTrials } from './axisWriters';
 
 /** §11.5: the answer tilt per area of the active course (the ledger's last 7 days; never blocks a lesson). */
 function lessonAreaTilt(course: CourseId | undefined, ratings: Ratings | undefined): Partial<Record<string, number>> {
@@ -222,9 +223,14 @@ export function LessonScreen({ t, lessonId, settings, autoStart, onMode, onExit,
           recordConfusion(d.question, d.answer);
         },
         resume,
-        onStep,
+        // PM §3.2a: every Ear answer at a placed tier is an Ear trial, written as it is answered (idempotent ids)
+        onStep: (st) => {
+          void writeEarTrials(st, sessionId).catch(() => {});
+          onStep?.(st);
+        },
         onComplete: (s) => {
           onDone?.();
+          void writeEarTrials(s, sessionId).catch(() => {});
           void (async () => {
             // Rating card (spec L.3): compare ratings before and after this session.
             const before = await store.loadProgress();
@@ -452,7 +458,7 @@ export function LessonScreen({ t, lessonId, settings, autoStart, onMode, onExit,
   // Rhythm exercises have no note views; for everything else keysGiveAway() keeps the answer hidden.
   // Degree ↔ name questions: an unasked-for keyboard lets the player count to the answer — it waits for Hint (0.50.2).
   const keysAreHint = !answered && !q.aid && keyboardIsHint(q);
-  const canHint = keysAreHint && !isTimeOnly(q) && !noHints(v.session.lesson.id);
+  const canHint = keysAreHint && !isTimeOnly(q) && !noHints(v.session.lesson.id) && !v.session.lesson.noAids;
   // 0.70 (owner): a rhythm / time question (rhythm memory, meter, tempo…) shows no keyboard — it means nothing there.
   // A question whose sound has no pitched notes (rhythms, markers, rests, percussion events) is about time, not keys.
   const timeQuestion = isTimeOnly(q);
@@ -478,7 +484,7 @@ export function LessonScreen({ t, lessonId, settings, autoStart, onMode, onExit,
   const refresher = lesson.id === 'placement' ? null : refresherFor(q, lessonId);
   const placementSkill = isStaircase ? (/^p:([a-z-]+):/.exec(q.id)?.[1] as SkillId | undefined) : undefined;
   // Hints only in practice: never in a level test, nor in a mock exam.
-  const hintAllowed = !isStaircase && !noHints(lesson.id) && lesson.id !== 'placement' && !lesson.exam;
+  const hintAllowed = !isStaircase && !noHints(lesson.id) && lesson.id !== 'placement' && !lesson.exam && !lesson.noAids;
   const label = (a: unknown) => {
     if (a === undefined) return undefined;
     const c = choiceLabel(q, a as never, lang, nm);
@@ -799,7 +805,7 @@ export function LessonScreen({ t, lessonId, settings, autoStart, onMode, onExit,
                 <CtlIcon k="hint" /> <span className="ctl-label">{lang === 'he' ? 'רמז' : 'Hint'}</span>
               </button>
             )}
-            {refresher && openRefresher && (
+            {refresher && openRefresher && !lesson.noAids && (
               <button
                 className="btn small ctl-btn refresh-concept"
                 data-refresh={refresher.id}

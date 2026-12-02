@@ -46,6 +46,7 @@ import { resultKind } from '../engine/resultKind';
 import { normCourse, testOf, testSessionId, testXpSessionId } from '../engine/sessionIds';
 type CourseId = import('../engine/courses').CourseId;
 import { mergeAxisRows } from './axisRows';
+import { srcOfResult } from '../engine/eventSource';
 
 /** SPEC-PRACTICE-SESSION §11.4: the lesson id Momentum's XP bonuses ride on (XP for the league, never a practice day). */
 export const BONUS_RESULT_ID = 'momentum-bonus';
@@ -948,7 +949,9 @@ export function applyResult(p: Progress, r: LessonResult, now: Date): Progress {
   const prev = p.lessons[r.lessonId];
   const at = r.completedAt;
   const setAt = new Date(new Date(at).getTime() + 1).toISOString();
-  const tf = isTest ? { test: true as const } : {};
+  // PM §3A.1: every event carries its source (lesson / drill pass the allow-list; game, chart, mysong never do)
+  const src0 = srcOfResult(r.sessionId, r.lessonId);
+  const tf = { ...(isTest ? { test: true as const } : {}), ...(src0 ? { src: src0 } : {}) };
   const newEvents: RatingEvent[] = (r.items ?? []).map((it) => (it.set !== undefined ? { id: it.id, skill: it.skill, difficulty: it.difficulty, correct: it.correct, set: it.set, ...(it.setN !== undefined ? { setN: it.setN } : {}), ...(it.fast ? { fast: it.fast } : {}), ...(it.tags ? { tags: it.tags } : {}), ...tf, at: setAt } : { id: it.id, skill: it.skill, difficulty: it.difficulty, correct: it.correct, score: it.score, ...(it.tags ? { tags: it.tags } : {}), ...tf, at }));
   const cleared = new Set((r.items ?? []).filter((it) => it.correct).map((it) => it.tag));
   const puzzles = { ...(p.puzzles ?? {}) };
@@ -1308,11 +1311,12 @@ export class ProgressStore {
           skill: kind === 'melody' ? 'sequences' : 'rhythm',
           difficulty: tier ? tierDifficulty(tier, Math.max(0, x.length - 3), 6) : 760 + 70 * x.length,
           correct: kind === 'rhythm' && x.memoryPass !== undefined ? x.memoryPass : x.pass,
+          src: 'game',
           at,
         });
         // Precision: only on rhythm rounds whose pattern was remembered, graded 0..1.
         if (kind === 'rhythm' && x.precision !== undefined && x.precision !== null) {
-          events.push({ id: `g:timing:${seed}:${i}`, skill: 'timing', difficulty: x.timingDifficulty ?? 1000, correct: x.precision >= 0.5, score: x.precision, at });
+          events.push({ id: `g:timing:${seed}:${i}`, skill: 'timing', difficulty: x.timingDifficulty ?? 1000, correct: x.precision >= 0.5, score: x.precision, src: 'game', at });
         }
       });
       const have = new Set((p.ratingEvents ?? []).map((e) => e.id));
@@ -1358,7 +1362,8 @@ export class ProgressStore {
       const day = localDay(new Date());
       const s0 = p.stats ?? { days: [], goodSessions: 0, xpByDay: {} };
       const stats = xp ? { ...s0, days: s0.days.includes(day) ? s0.days : [...s0.days, day].slice(-800), xpByDay: { ...s0.xpByDay, [day]: (s0.xpByDay[day] ?? 0) + xp } } : p.stats;
-      const fresh = evs.filter((e) => !(p.ratingEvents ?? []).some((x) => x.id === e.id));
+      // PM §3A.1: a take's events are channelled drill events unless the caller tagged another source
+      const fresh = evs.filter((e) => !(p.ratingEvents ?? []).some((x) => x.id === e.id)).map((e) => (e.src ? e : { ...e, src: 'drill' }));
       const base: Progress = { ...p, xp: p.xp + xp, ...(xp > 0 ? { openTakeXp: (p.openTakeXp ?? 0) + xp } : {}), ...(stats ? { stats } : {}), ...(counts ? { counts } : {}), drillItems: { ...(p.drillItems ?? {}), [state.itemId]: state } };
       const next0: Progress = fresh.length ? { ...base, ...withEvents(p, fresh) } : base;
       const n: Progress = fresh.length ? { ...next0, ...statsAfterEvents(base, fresh, ratingsOf(next0)) } : next0;
@@ -1536,7 +1541,7 @@ export class ProgressStore {
       const at = new Date().toISOString();
       const evs = gameEvents(game, score, memory ? { ...(detail ?? {}), cents: memory.cents } : detail, at, Date.now().toString(36))
         .filter((e) => !(p.ratingEvents ?? []).some((x) => x.id === e.id))
-        .map((e) => (tool ? { ...e, src: 'tool' } : e));
+        .map((e) => ({ ...e, src: tool ? 'tool' : 'game' }));
       if (tool) return evs.length ? { ...p, bests, ...withEvents(p, evs) } : { ...p, bests };
       // AUDIT-GAMES §1: a key-relative game's takes write key cells (key mastery), like drill takes.
       const kt = isKeyGame(game) ? keyTakesOf(d) : null;
@@ -1639,7 +1644,7 @@ export class ProgressStore {
     let best = false;
     const progress = await this.updateProgress((p) => {
       const have = new Set((p.ratingEvents ?? []).map((e) => e.id));
-      const fresh = events.filter((e) => !have.has(e.id));
+      const fresh = events.filter((e) => !have.has(e.id)).map((e) => ({ ...e, src: e.src ?? 'game' }));
       const prevBest = p.tfBest?.[level] ?? 0;
       best = score > prevBest;
       const next0: Progress = {

@@ -124,10 +124,19 @@ export function LevelUpLines({ records, lang }: { records: readonly LevelUp[]; l
   );
 }
 
-/** The moment host for a session end: the unseen records since `since`, shown once, then marked seen. */
+/** The moment host for a session end: the unseen records since `since`, shown once, then marked seen. Records written
+ *  after the screen opened (the session-end write) join while the moment is still open. */
 export function useSessionLevelUps(records: readonly LevelUp[], since: number): { moment: LevelUp[]; lines: LevelUp[]; dismiss: () => void } {
-  const [mine] = useState(() => unseenLevelUps(records.filter((r) => Date.parse(r.at) >= since)));
+  const [mine, setMine] = useState(() => unseenLevelUps(records.filter((r) => Date.parse(r.at) >= since)));
   const [open, setOpen] = useState(true);
+  useEffect(() => {
+    if (!open) return;
+    const add = unseenLevelUps(records.filter((r) => Date.parse(r.at) >= since));
+    setMine((prev) => {
+      const more = add.filter((r) => !prev.some((x) => x.id === r.id));
+      return more.length ? [...prev, ...more] : prev;
+    });
+  }, [records, since, open]);
   useEffect(() => {
     // Level 0 lines are shown in place: seen as soon as they render
     const zero = mine.filter((r) => r.to < 1).map((r) => r.id);
