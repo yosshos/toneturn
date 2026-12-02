@@ -103,26 +103,27 @@ export function ContinueList({ rows, lang, onOpen }: { rows: ContinueRow[]; lang
   const he = lang === 'he';
   return (
     <section className="pc-continue" data-piece-continue={rows.length}>
-      <h2 className="pc-lib-head">{he ? 'להמשיך' : 'Continue'}</h2>
-      <ul className="ch-list pc-list">
+      <h2 className="cl-level">{he ? 'להמשיך' : 'Continue'}</h2>
+      <ul className="cl-list">
         {rows.map((r) => (
           <li key={r.id}>
-            <button className="ch-row pc-cont-row" onClick={() => onOpen(r.id)} data-piece-continue-row={r.id}>
-              <span className="pc-name">
+            <button className="cl-row" onClick={() => onOpen(r.id)} data-piece-continue-row={r.id}>
+              <span className="cl-row-text">
                 <b dir="auto">{r.title}</b>
-                <span className="dt-bar" aria-hidden="true">
+                <span className="pc-cont-bar" aria-hidden="true">
                   <span style={{ width: `${Math.max(2, Math.round(r.pct * 100))}%` }} />
                 </span>
                 <small dir="auto">
-                  {r.stage ? STAGE_NAME[r.stage][lang] : ''}
-                  {r.stage ? ' · ' : ''}
+                  {r.stage ? `${STAGE_NAME[r.stage][lang]} · ` : ''}
                   <bdi>
                     {r.bars}/{r.of}
                   </bdi>{' '}
                   {he ? 'תיבות' : 'bars'}
                 </small>
               </span>
-              <small dir="ltr">{Math.round(r.pct * 100)}%</small>
+              <span className="cl-stage" dir="ltr">
+                {Math.round(r.pct * 100)}%
+              </span>
             </button>
           </li>
         ))}
@@ -439,9 +440,9 @@ export function flowLine(evs: FlowEvent[], lang: 'en' | 'he'): string | null {
       case 'memoryRun': return e.clean ? null : he ? 'הניגון המלא נשבר.' : 'The full run broke down.';
       case 'memoryStart': return e.clean ? (he ? `מהזיכרון: נקי (${e.n} מתוך 3).` : `From memory: clean (${e.n} of 3).`) : he ? 'עוד לא מהזיכרון — נקודת ההתחלה הבאה.' : 'Not from memory yet — the next starting point.';
       case 'musicFirst': return he ? 'ניגון נקי בטמפו — הוא ייחשב כשגם הדינמיקה והמגע יעברו.' : 'A clean run at tempo — it counts once the dynamics and touch pass too.';
-      case 'musicDone': return he ? 'המוזיקה שם: הדינמיקה והמגע עברו פעמיים ברצף.' : 'The music is there: dynamics and touch passed twice in a row.';
-      case 'rubatoDone': return he ? 'פעמיים נקי בלי טמפו — סולם הטמפו נפתח.' : 'Clean twice without tempo — the tempo ladder opens.';
-      case 'handDone': return e.hand === 'R' ? (he ? 'יד ימין נקייה פעמיים. עכשיו יד שמאל.' : 'Right hand clean twice. Now the left hand.') : he ? 'יד שמאל נקייה פעמיים. עכשיו שתי הידיים, לאט, בלי טמפו.' : 'Left hand clean twice. Now hands together, slowly, no tempo.';
+      case 'musicDone': return he ? 'המוזיקה שם: הדינמיקה והמגע עברו פעמיים.' : 'The music is there: dynamics and touch passed twice.';
+      case 'rubatoDone': return he ? 'נקי בלי טמפו — סולם הטמפו נפתח.' : 'Clean without tempo — the tempo ladder opens.';
+      case 'handDone': return e.hand === 'R' ? (he ? 'יד ימין נקייה. עכשיו יד שמאל.' : 'Right hand clean. Now the left hand.') : he ? 'יד שמאל נקייה. עכשיו שתי הידיים, לאט, בלי טמפו.' : 'Left hand clean. Now hands together, slowly, no tempo.';
       case 'probe': return e.hands ? (he ? `קריאה ראשונה: ${Math.round(e.acc * 100)}%. קודם כל יד לחוד.` : `First read-through: ${Math.round(e.acc * 100)}%. Each hand on its own first.`) : he ? `קריאה ראשונה: ${Math.round(e.acc * 100)}%. עכשיו לאט, ידיים יחד, בלי טמפו.` : `First read-through: ${Math.round(e.acc * 100)}%. Now slowly, hands together, no tempo.`;
       case 'musicOn': return he ? 'מכאן גם המוזיקה נמדדת: דינמיקה, ארטיקולציה, פדל.' : 'From here the music counts too: dynamics, articulation, pedal.';
       case 'prePass': return he ? `נקי (${e.n} מתוך ${e.of}).` : `Clean (${e.n} of ${e.of}).`;
