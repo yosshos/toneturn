@@ -38,7 +38,7 @@ create table if not exists public.toneturn_take_details (
 create index if not exists toneturn_take_details_at on public.toneturn_take_details (user_id, at);
 
 alter table public.toneturn_take_details enable row level security;
-revoke all on public.toneturn_take_details from anon;
+revoke all on public.toneturn_take_details from anon, authenticated;
 grant select, insert, delete on public.toneturn_take_details to authenticated;
 
 drop policy if exists "take details: own read" on public.toneturn_take_details;
