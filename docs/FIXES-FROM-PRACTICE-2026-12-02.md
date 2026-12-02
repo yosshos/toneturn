@@ -32,7 +32,7 @@ These come from the owner's spoken notes during practice.
    - Find the trigger and gating (audio unlock, first block, TalkToggle/useNarration) and make the brief always spoken at every task-kind change.
 
 ## Drills
-10. **Thirds are not uniform.**
+10. **Thirds are not uniform. Owner correction 2026-12-02: the mistake was likely his own; the exercise was probably consistent with the other thirds drills.** Low priority: only a quick audit to confirm every thirds generator ends the same way, and add a guard test if one is missing.
     - Until now the top note of scales in thirds was the ROOT in the top octave; in A♭ (key session / daily workout) the top was the THIRD.
     - Audit every thirds generator (k-sharm, g-harm, scales-in-thirds, keyCoach stages, key session thirds rung) and make one canonical rule everywhere, with a guard test.
 11. **Scale over a left-hand ostinato.**
