@@ -27,7 +27,7 @@ import { axesOf } from '../src/engine/axes';
 
 const piano = strandsFor('piano', 'both');
 const strand = (id: string): Strand => piano.find((x) => x.id === id)!;
-const facts = (f: Partial<KnownFacts> = {}): KnownFacts => ({ level: {}, placed: {}, drillStart: {}, ...f });
+const facts = (f: Partial<KnownFacts> = {}): KnownFacts => ({ level: {}, placed: {}, starts: {}, ...f });
 /** A section run from verdicts on given steps (in order). */
 function run(x: Strand, takes: [number, Verdict][], skipped = false): Run {
   let s: StrandState = startState(x.rungs.length, takes[0]?.[0] ?? 0);

@@ -241,12 +241,12 @@ describe('everything connects (XP, league, path, level test, workout) for the ne
   it('the workout: the guitar and the bass get today’s technique cells from their matrix (piano unchanged)', () => {
     for (const inst of ['guitar', 'bass'] as const) {
       const ds = { instrument: inst, keyOrder: 'fifths-up', emphasis: 'pop' } as unknown as DrillSettings;
-      const tt = todayTech({ settings: { courseStart: { [inst]: { report: 'well' } } } as never, ds, items: {}, minutes: 20, day: '2026-11-22' });
+      const tt = todayTech({ starts: {}, settings: { courseStart: { [inst]: { report: 'well' } } } as never, ds, items: {}, minutes: 20, day: '2026-11-22' });
       expect(tt, inst).toBeTruthy();
       expect(tt!.plan.length).toBeGreaterThan(0);
       for (const p of tt!.plan) expect(p.cell.level.specs.every((s) => (s.family as string).startsWith(inst === 'guitar' ? 'g-' : 'b-'))).toBe(true);
     }
-    expect(todayTech({ settings: {} as never, ds: { instrument: 'drums', keyOrder: 'fifths-up' } as unknown as DrillSettings, items: {}, minutes: 20, day: '2026-11-22' })).toBeNull();
+    expect(todayTech({ starts: {}, settings: {} as never, ds: { instrument: 'drums', keyOrder: 'fifths-up' } as unknown as DrillSettings, items: {}, minutes: 20, day: '2026-11-22' })).toBeNull();
     // the key of the week's cells include the Aeolian in teaching order after the key's own (T2: at T3 the top-tier
     // ladder's own rungs fill the week's cap before the later rows)
     const cells = keyMatrix(families('piano'), 2, {});

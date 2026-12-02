@@ -2,9 +2,10 @@
 // current unit, and the ratings follow one of the audits' learner models.
 //  - steady: each passed step lifts its skill by ≤ 40 (the projection rule buildUnit itself uses);
 //  - strong: six real rating events per step through rate(), 5 of 6 right, tagged with the step's sub-skill;
-//  - placed: a Find-my-level entry (placement `set` events on every skill), then the strong model.
+//  - placed: a Find-my-level entry (placement `set` events on every skill, and its placed topic steps: SPEC-PLACEMENT
+//    §9.5, the steps at or below the search's `low`, here 100 under the set), then the strong model.
 import { courseInput, type CourseId } from '../../src/engine/courses';
-import { buildPath, eligible, FIRST_STEP_FAMILIES, frontierOf, GAME_PREREQ, LADDER_AFTER, MEASURED_STEP_LEVELS, PREREQ_TARGETS, STEP_PREREQ, stepCatalogue, type PathFacts, type PathInput, type PathStep } from '../../src/engine/path';
+import { buildPath, earPlacedBy, eligible, FIRST_STEP_FAMILIES, frontierOf, GAME_PREREQ, LADDER_AFTER, MEASURED_STEP_LEVELS, PREREQ_TARGETS, STEP_PREREQ, stepCatalogue, type PathFacts, type PathInput, type PathStep } from '../../src/engine/path';
 import { FLOW_GAME_PREREQ, FLOW_PREREQ, LADDER_WAITS, REP_PREREQ } from '../../src/engine/pathPrereq';
 import { PREREQ } from '../../src/engine/intake';
 import { ladderFamiliesFor, ladderHiddenFor } from '../../src/engine/ladderFacts';
@@ -57,7 +58,9 @@ export function walkPath(course: CourseId, track: PathInput['track'], model: Mod
     // Ladder levels well below the placed level: ✓ by the playing test.
     const tests: Record<string, string> = {};
     for (const s of stepCatalogue()) if (s.ladder && eligible(s, inp0) && s.difficulty < (opts.placeAt ?? 1300) - 200) tests[s.id] = at(0);
-    facts = { tests };
+    // §9.5: the placement places the topic steps at or below each skill's `low` (Placed: skipped, never a ✓)
+    const placedBy = earPlacedBy(Object.fromEntries([...skills].map((k) => [k, { low: (opts.placeAt ?? 1300) - 100 }])));
+    facts = { tests, placedBy };
   }
   const units: WalkUnit[] = [];
   let ended = false;
@@ -73,7 +76,7 @@ export function walkPath(course: CourseId, track: PathInput['track'], model: Mod
       break;
     }
     const before = new Set<string>([...Object.keys(facts.steps ?? {}), ...Object.keys(facts.tests ?? {}), ...v.history.flatMap((h) => h.steps.map((x) => x.step.id))]);
-    for (const uu of v.units) for (const x of uu.steps) if (x.state === 'tested' && uu.status !== 'projected') before.add(x.step.id);
+    for (const uu of v.units) for (const x of uu.steps) if ((x.state === 'tested' || x.state === 'placed') && uu.status !== 'projected') before.add(x.step.id);
     const ids = cur.steps.map((x) => x.step.id);
     const snap = inp;
     units.push({ ids, before, quick: new Set(cur.steps.filter((x) => x.catchup).map((x) => x.step.id)), fr: (k) => frontierOf(k, snap) });
@@ -98,7 +101,7 @@ export function walkPath(course: CourseId, track: PathInput['track'], model: Mod
     clock += 24;
     facts = { ...facts, steps, units: [...(facts.units ?? []), ...(v.freeze ? [{ ...v.freeze, at: stamp }] : [])] };
   }
-  const known = new Set<string>([...Object.keys(facts.steps ?? {}), ...Object.keys(facts.tests ?? {}), ...(last?.history.flatMap((h) => h.steps.map((x) => x.step.id)) ?? [])]);
+  const known = new Set<string>([...Object.keys(facts.steps ?? {}), ...Object.keys(facts.tests ?? {}), ...Object.keys(facts.placedBy ?? {}), ...(last?.history.flatMap((h) => h.steps.map((x) => x.step.id)) ?? [])]);
   const left = stepCatalogue().filter((s) => eligible(s, inp0) && !known.has(s.id)).map((s) => s.id);
   return { units, left, ended, inp: inp0 };
 }

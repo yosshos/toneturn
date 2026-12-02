@@ -7,8 +7,11 @@
 //   2. `placedTier` seed per tested instrument / voice course (`migratePlacedTier`, src 'migrated', a prior) and the old
 //      Ear placement (`migrateEarPlacedTier`, from the latest placement row's set items, else the set events).
 //   3. Mark days: every ladder step the starts place gets the migration day.
-//   The ticked-rows seed (§6.3) is not built yet (see the build notes).
+//   4. The ticked rows (§6.3, §12 step 3): every ✓ a course's path shows now — the active course from its live facts, every
+//      other course in `pathFactsBy` with the live active facts in `otherDone` — keyed by `tickKey` (`tickSeedRows`).
 
+import { buildPath } from '../engine/path';
+import { newlyTicked, pathInputFrom } from './Path';
 import type { CourseId } from '../engine/courses';
 import { levelTested } from '../engine/courseStart';
 import { strandsFor } from '../engine/drills/levelTest';
@@ -71,6 +74,43 @@ export function levelTestMigrationRows(p: Progress, s: Pick<Settings, 'drillStar
   if (fresh.length) rows = mergeAxisRows(rows, daysRows('marks', fresh, dayNumber(today))) ?? rows;
   const merged = mergeAxisRows(p.axisRows, rows);
   return JSON.stringify(merged) === JSON.stringify(p.axisRows) ? null : rows;
+}
+
+/**
+ * §6.3 / §12 step 3: the ticked rows seeded from every course's current view (pure; null when nothing is new). A course
+ * other than the active one is built from its parked facts, with the active course's LIVE facts in `pathFactsBy` (never
+ * the stale parked copy).
+ */
+export function tickSeedRows(p: Progress, s: Settings, today: string): Record<string, AxisRow> | null {
+  const active = (s.activeCourse ?? 'ear') as CourseId;
+  const have = new Set(Object.keys(daysOf(p.axisRows, 'ticked')));
+  const keys = new Set<string>();
+  const courses: CourseId[] = [active, ...(Object.keys(s.pathFactsBy ?? {}) as CourseId[]).filter((c) => c !== active)];
+  for (const c of courses) {
+    const sc: Settings = c === active ? s : { ...s, activeCourse: c, pathFacts: s.pathFactsBy?.[c], pathKeep: s.pathKeepBy?.[c], pathFactsBy: { ...(s.pathFactsBy ?? {}), [active]: s.pathFacts } };
+    try {
+      for (const k of newlyTicked(c, buildPath(pathInputFrom(sc, p)), have)) keys.add(k);
+    } catch {
+      /* a course whose path cannot build here: its ✓ is written when its path is shown */
+    }
+  }
+  return keys.size ? daysRows('ticked', [...keys], dayNumber(today)) : null;
+}
+
+const TICK_FLAG = 'toneturn.tickSeed.v1';
+export function tickSeedDue(): boolean {
+  try {
+    return localStorage.getItem(TICK_FLAG) !== '1';
+  } catch {
+    return false;
+  }
+}
+export function markTickSeeded(): void {
+  try {
+    localStorage.setItem(TICK_FLAG, '1');
+  } catch {
+    /* private mode */
+  }
 }
 
 /** Once per device (a flag in localStorage); the rows are idempotent, so a lost flag only repeats the same merge. */

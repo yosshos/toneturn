@@ -146,7 +146,8 @@ export function startsRows(ops: Partial<Record<FamilyId, StartOp>>, instOf: (f: 
 
 // ------------------------------------------------------------------ ticked and marks rows (§6.1, §6.3)
 
-export type DaysKind = 'ticked' | 'marks';
+/** `placedlv`: per-level placed records (§6.1, `Rung.own`): a level a test step proved exactly, as `tech:<level>`. */
+export type DaysKind = 'ticked' | 'marks' | 'placedlv';
 export type DaysRow = Record<string, number>;
 export const daysRowId = (kind: DaysKind, key: string, mod = DAYS_MOD): string => `ax:all:${kind}:${mod}:${fnv1a32(key) % mod}`;
 const isDaysRowId = (kind: DaysKind, id: string): boolean => new RegExp(`^ax:all:${kind}:\\d+:\\d+$`).test(id);

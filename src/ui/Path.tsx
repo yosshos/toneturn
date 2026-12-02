@@ -2,6 +2,7 @@
 // a sticky unit header, the glide to the current step, steps that rise in as they scroll into view, and a
 // "back to my step" button (§10.1). Reduced motion: no glide, no stagger, no bounce.
 
+import { drillStartOf, legacyStarts } from '../storage/drillStarts';
 import { PaperGlyph, type GlyphKind } from './Glyph';
 import { FILM, UNIT_THEMES, unitThemeOf } from '../content/openers';
 import { ladderFamiliesFor, ladderHiddenFor, withLadderFacts } from '../engine/ladderFacts';
@@ -21,7 +22,7 @@ import type { Progress, Settings } from '../storage/progress';
 import { namingFor, ratingsOf, dueReviews } from '../storage/progress';
 import { dayNumber, daysOf, daysRows, tickKey } from '../storage/testRows';
 import { localDayOf } from '../storage/coachRun';
-import { buildPath, defaultPacks, nextIds, THEMES, type Goal, type PathInput, type PathStep, type PathUnit, type PathView, type UnitStep } from '../engine/path';
+import { buildPath, defaultPacks, nextIds, quickCheckLesson, quickCheckSeed, THEMES, withEarPlaced, type Goal, type PathInput, type PathStep, type PathUnit, type PathView, type UnitStep } from '../engine/path';
 import { difficultyTier, levelSections, type LadderSection } from '../engine/pathLadder';
 import { levelHint } from '../engine/levelLabel';
 import type { CourseId } from '../engine/courses';
@@ -177,7 +178,11 @@ export function pathInputFrom(s: Settings, p: Progress, now = new Date()): PathI
     ratings: ratingsOf(p),
     events: p.ratingEvents ?? [],
     // PIANO_JAZZ P2: repertoire results are done repertoire steps (measured on the item's own practice).
-    facts: withRepFacts(withLessonFacts(s.pathFacts ?? {}, p), p.lessons),
+    // SPEC-PLACEMENT §9.5: the Ear placement's topic steps are Placed (from the placement rows, never a ✓)
+    facts: withEarPlaced(withRepFacts(withLessonFacts(s.pathFacts ?? {}, p), p.lessons), p.earPlaced),
+    // SPEC-LEVEL-TEST §6.2: own answers end a Placed state; a passed `pquick` check ticks it
+    ...(p.ownAnswered ? { ownAnswered: p.ownAnswered } : {}),
+    ...(p.quickPassed ? { quickPassed: p.quickPassed } : {}),
     keep: s.pathKeep ?? [],
     reviewDue: new Set(dueReviews(p.review, now).map((r) => r.key)).size,
     now,
@@ -205,7 +210,7 @@ export function pathInputFrom(s: Settings, p: Progress, now = new Date()): PathI
     ...inp,
     ladderFamilies: families,
     ladderHidden: ladderHiddenFor(course, s.bassTuning, drumMicOf(s.drumKit), !!s.drills?.pianoMicOnly, ds, focus),
-    facts: withLadderFacts(inp.facts, { families, items: p.drillItems ?? {}, order: ds.keyOrder, start: s.drillStart ?? {}, vocalPassed: p.vocal?.passed ?? [], at: now.toISOString() }),
+    facts: withLadderFacts(inp.facts, { families, items: p.drillItems ?? {}, order: ds.keyOrder, start: drillStartOf(p, s), placedLevels: new Set(Object.keys(daysOf(p.axisRows, 'placedlv'))), vocalPassed: p.vocal?.passed ?? [], at: now.toISOString() }),
   };
 }
 
@@ -215,7 +220,7 @@ export function usePathView(s: Settings, p: Progress): PathView {
   return useMemo(
     () => buildPath(pathInputFrom(s, p)),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [s.activeCourse, s.examPrep, s.jazzFocus, s.jazzOpen, s.styleFocus, s.intake, s.track, s.goal, s.pathHidden, s.noSing, s.noMic, s.pathLeaveOut, s.pathPacks, s.pathFacts, s.pathKeep, s.midiInput, s.instrument, s.drills, s.drillStart, s.bassTuning, s.drumKit, p.ratingEvents?.length, p.review.length, p.lessons, p.drillItems, p.vocal, p.axisRows, day],
+    [s.activeCourse, s.examPrep, s.jazzFocus, s.jazzOpen, s.styleFocus, s.intake, s.track, s.goal, s.pathHidden, s.noSing, s.noMic, s.pathLeaveOut, s.pathPacks, s.pathFacts, s.pathKeep, s.midiInput, s.instrument, s.drills, legacyStarts(s), s.bassTuning, s.drumKit, p.ratingEvents?.length, p.review.length, p.lessons, p.drillItems, p.vocal, p.axisRows, p.earPlaced, p.ownAnswered, p.quickPassed, day],
   );
 }
 
@@ -223,7 +228,7 @@ export function usePathView(s: Settings, p: Progress): PathView {
 export function newlyTicked(course: string, view: PathView, everTicked: ReadonlySet<string>): string[] {
   const out = new Set<string>();
   for (const u of [...view.history, ...view.units])
-    for (const x of u.steps) if ((x.state === 'done' || x.state === 'mastered' || x.state === 'tested') && !x.fromPlacement) out.add(tickKey(course, x.step.id));
+    for (const x of u.steps) if (x.state === 'done' || x.state === 'mastered' || x.state === 'tested') out.add(tickKey(course, x.step.id));
   return [...out].filter((k) => !everTicked.has(k));
 }
 
@@ -387,6 +392,13 @@ export function PathView2({
   const courseCtx = useCourse();
   // SPEC-PATH-ROLE §8: open / opened (a thin ring filling with the stars) / mastered (a full gold ring) / refresh (silver).
   const { view, ctx: mctx } = useMasteryView(view0, settings, progress);
+  // SPEC-LEVEL-TEST §6.2: a placed topic step's action — "Quick check" when one can be built (fitted, seeded from the
+  // step's own `pquick` count, no day: the tap opens the same lesson), else "Practise"
+  const placedQuick = useMemo(() => {
+    const out = new Map<string, boolean>();
+    for (const u of view0.units) for (const x of u.steps) if (x.state === 'placed' && x.step.kind === 'topic') out.set(x.step.id, !!quickCheckLesson(x.step, quickCheckSeed(x.step.id, progress.pquickCount?.[x.step.id] ?? 0), settings.voiceRange));
+    return out;
+  }, [view0, progress.pquickCount, settings.voiceRange]);
   const [sheet, setSheet] = useState<{ x: UnitStep; unit: PathUnit } | null>(null);
   // SPEC-PATH-TODAY-PRACTICE §3.1: the step's closing screen (opened ✓) — the note and "Keep practising now"; waits for the
   // step's result to land in the view (a moment after the run ends), then shows once
@@ -533,6 +545,7 @@ export function PathView2({
             {isCur && <small className="node-go">{studioText(lang).goPill}</small>}
             {isCur && x.probe && <small className="node-tag">{tx.probe}</small>}
             {st === 'quick' && <small className="node-tag">{tx.quick}</small>}
+            {st === 'placed' && placedQuick.has(x.step.id) && <small className="node-tag" data-placed-action={placedQuick.get(x.step.id) ? 'quick' : 'practise'}>{placedQuick.get(x.step.id) ? tx.quick : lang === 'he' ? 'תרגול' : 'Practise'}</small>}
             {x.step.bonus && st !== 'done' && st !== 'mastered' && <small className="node-tag" data-bonus="1">{tx.bonus}</small>}
             {(st === 'refresh' || x.fade) && <small className="node-tag">{tx.refresh}</small>}
             {opened && stepsInWorkout().has(x.step.id) && <small className="node-tag node-inwk" data-in-workout="1">{lang === 'he' ? 'באימון' : 'in workout'}</small>}

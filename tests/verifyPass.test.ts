@@ -60,14 +60,14 @@ describe('1. "+2 min" keeps today’s technique plan and its place', () => {
   });
   it('todayTech: a longer block keeps the plan and resumes at the cell reached (it used to start again at cell 0)', async () => {
     const { todayTech, setPlanAt } = await import('../src/ui/todayTech');
-    const a = todayTech({ settings, ds, items: {}, minutes: 30, day: DAY })!;
+    const a = todayTech({ settings, starts: {}, ds, items: {}, minutes: 30, day: DAY })!;
     expect(a.plan.length).toBeGreaterThan(2);
     setPlanAt(DAY, 2);
-    const b = todayTech({ settings, ds, items: {}, minutes: 32, day: DAY })!;
+    const b = todayTech({ settings, starts: {}, ds, items: {}, minutes: 32, day: DAY })!;
     expect(b.at).toBe(2);
     expect(b.plan.slice(0, a.plan.length).map((p) => cellKey(p.cell))).toEqual(a.plan.map((p) => cellKey(p.cell)));
     // and again on reload (the kept plan is the extended one, its place too)
-    const c = todayTech({ settings, ds, items: {}, minutes: 32, day: DAY })!;
+    const c = todayTech({ settings, starts: {}, ds, items: {}, minutes: 32, day: DAY })!;
     expect(c.at).toBe(2);
     expect(c.plan.map((p) => cellKey(p.cell))).toEqual(b.plan.map((p) => cellKey(p.cell)));
   });

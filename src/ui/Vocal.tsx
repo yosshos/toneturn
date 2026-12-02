@@ -1,6 +1,7 @@
 // Vocal technique (spec addendum P): range calibration, the 10-level ladder, the daily warm-up, a live
 // pitch trace, per-take metric cards with a tip and listen-back, the range map and per-metric trends.
 
+import { legacyStarts, startsMirror } from '../storage/drillStarts';
 import { Icon } from './icons';
 import { vocalTags } from '../engine/taxonomy';
 import type { SkillId } from '../engine/lesson';
@@ -454,16 +455,16 @@ export function VocalScreen({ t, settings, progress, onSettings, onProgress, onB
         onBack={() => (startTest ? onBack() : setView({ kind: 'home' }))}
         onTestActive={onTestActive}
         progress={progress}
-        legacyStarts={settings.drillStart as Record<string, number> | undefined}
+        legacyStarts={legacyStarts(settings) as Record<string, number> | undefined}
         report={(settings.courseStart as Record<string, { report?: 'new' | 'bit' | 'well' } | undefined> | undefined)?.voice?.report ?? null}
         onDone={(_starts, counts, result) => {
           // A-LT-TV-1: one `test` row at Done, only with ≥ 1 take (no recordVocal; its 20 XP is the `test-xp` row)
           const row = testResult('voice', counts.takes, counts.clean, true);
           // SPEC-LEVEL-TEST §4.4–§6.1 (only with ≥ 1 take): placedTier, the start outcomes (a lower start only when
-          // confirmed), the mark days; the folded starts mirror into settings.drillStart until the ax: rows sync
+          // confirmed), the mark days; the folded starts mirror into the settings blob until the ax: rows sync
           if (counts.takes > 0)
-            void writeLevelTest(store, result, settings.drillStart, localDayOf()).then(({ progress: p, starts }) => {
-              onSettings({ drillStart: starts as Settings['drillStart'] });
+            void writeLevelTest(store, result, legacyStarts(settings), localDayOf()).then(({ progress: p, starts }) => {
+              onSettings(startsMirror(starts));
               onProgress(p);
               if (row) void store.recordCompletion(row).then(onProgress);
             });

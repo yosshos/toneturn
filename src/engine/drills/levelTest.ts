@@ -18,6 +18,9 @@ export interface Rung {
   places: Partial<Record<FamilyId, number>>;
   /** Which of the level's items is played (index into its specs; default the first). */
   spec?: number;
+  /** SPEC-LEVEL-TEST §6.1: levels this step proves exactly when clean, beyond its family starts (a level whose number
+   *  is out of difficulty order — a start naming it would name harder levels too). Kept as per-level placed records. */
+  own?: string[];
 }
 
 export interface Strand {
@@ -60,7 +63,7 @@ export const STRAND_TITLE: Record<StrandId, T2> = {
 };
 const EAR_T: T2 = { en: 'Ear', he: 'אוזן' };
 
-const r = (level: string, key: number, places: Rung['places'], spec?: number): Rung => ({ level, key, places, ...(spec !== undefined ? { spec } : {}) });
+const r = (level: string, key: number, places: Rung['places'], spec?: number, own?: string[]): Rung => ({ level, key, places, ...(spec !== undefined ? { spec } : {}), ...(own?.length ? { own } : {}) });
 
 // Keys move from step to step (owner: "it only tested me in C").
 // Owner 2026-11-19 (the test checks everything the course covers): the first steps at the piano (k-first, ≤900) are
@@ -76,21 +79,24 @@ const HANDS: Rung[] = [
   // SPEC-SCALE-SWITCHING §6.5 (P2): two keys a 5th apart (SW1) in G places switching scales; every later row carries it
   r('k-switch-2', 7, { 'k-first': 11, scales: 6, fingers: 5, arpeggios: 5, control: 5, advanced: 1, 'k-sharm': 6, 'k-indep': 2, 'k-switch': 3 }),
   r('k-indep-5', 3, { 'k-first': 11, scales: 6, fingers: 5, arpeggios: 5, control: 5, advanced: 1, 'k-sharm': 8, 'k-indep': 4, 'k-switch': 3 }),
+  // SPEC-SCALE-SWITCHING §6.5: distant switches (k-switch-6, 1170) place switching scales 1–6 by number; the steps
+  // from the modes on (1540+) also prove the top level, k-switch-7 (1260), by its own record (a start can name 7 at most)
+  r('k-switch-6', 4, { 'k-first': 11, scales: 6, fingers: 5, arpeggios: 5, control: 5, advanced: 1, 'k-sharm': 8, 'k-indep': 4, 'k-switch': 7 }),
   // SPEC-KEY-SESSION: 7th chords through the scale and Hanon place the first approach lick and the key's octaves and leaps.
-  r('fingers-6', 10, { 'k-first': 11, scales: 8, fingers: 7, arpeggios: 7, control: 7, advanced: 3, 'k-sharm': 12, 'k-indep': 5, 'k-keylick': 1, 'k-keyx': 2, 'k-switch': 3 }),
+  r('fingers-6', 10, { 'k-first': 11, scales: 8, fingers: 7, arpeggios: 7, control: 7, advanced: 3, 'k-sharm': 12, 'k-indep': 5, 'k-keylick': 1, 'k-keyx': 2, 'k-switch': 7 }),
   // AUDIT-7 #11: a graded piece (Bach's Prelude in C, G5) places the classical tier and the pedal's first steps.
-  r('k-classic-6', 0, { 'k-first': 11, scales: 8, fingers: 7, arpeggios: 7, control: 7, advanced: 3, 'k-sharm': 12, 'k-indep': 5, 'k-keylick': 1, 'k-keyx': 2, 'k-classic': 6, 'k-pedal': 2, 'k-switch': 3 }),
+  r('k-classic-6', 0, { 'k-first': 11, scales: 8, fingers: 7, arpeggios: 7, control: 7, advanced: 3, 'k-sharm': 12, 'k-indep': 5, 'k-keylick': 1, 'k-keyx': 2, 'k-classic': 6, 'k-pedal': 2, 'k-switch': 7 }),
   // SPEC-PRACTICE-KEYS §6: aeolian each hand, 1 and 2 octaves (~1540) places the modes on a root.
-  r('k-modes-1', 5, { 'k-first': 11, scales: 8, fingers: 7, arpeggios: 7, control: 7, advanced: 3, 'k-sharm': 12, 'k-indep': 5, 'k-keylick': 1, 'k-keyx': 2, 'k-classic': 6, 'k-pedal': 2, 'k-modes': 2, 'k-switch': 3 }),
+  r('k-modes-1', 5, { 'k-first': 11, scales: 8, fingers: 7, arpeggios: 7, control: 7, advanced: 3, 'k-sharm': 12, 'k-indep': 5, 'k-keylick': 1, 'k-keyx': 2, 'k-classic': 6, 'k-pedal': 2, 'k-modes': 2, 'k-switch': 7 }, undefined, ['k-switch-7']),
   // RESEARCH-TOP-TIERS §7: a T7 and a T8 step per area (scales, arpeggios, independence), breadth-first, one take each:
   // T7 jazz 7ths 3 octaves HT (arpeggios), harmonic minor 4 octaves (scales), leaps and double 6ths (independence);
   // T8 the chromatic scale in octaves HT (N15), broken alternate-note four-note chords (N3), the modes 4 octaves HT.
-  r('arpeggios-12', 8, { 'k-first': 11, fingers: 7, control: 7, 'k-sharm': 12, 'k-indep': 5, 'k-keylick': 1, 'k-keyx': 2, 'k-classic': 6, 'k-pedal': 2, 'k-modes': 2, scales: 8, advanced: 3, arpeggios: 13, 'k-switch': 3 }),
-  r('scales-36', 2, { 'k-first': 11, fingers: 7, control: 7, 'k-sharm': 12, 'k-indep': 5, 'k-keylick': 1, 'k-keyx': 2, 'k-classic': 6, 'k-pedal': 2, 'k-modes': 2, advanced: 3, arpeggios: 13, scales: 36, 'k-switch': 3 }),
-  r('advanced-8', 7, { 'k-first': 11, fingers: 7, control: 7, 'k-sharm': 12, 'k-indep': 5, 'k-keylick': 1, 'k-keyx': 2, 'k-classic': 6, 'k-pedal': 2, 'k-modes': 2, arpeggios: 13, scales: 36, advanced: 9, 'k-switch': 3 }),
-  r('advanced-10', 0, { 'k-first': 11, fingers: 7, control: 7, 'k-sharm': 12, 'k-indep': 5, 'k-keylick': 1, 'k-keyx': 2, 'k-classic': 6, 'k-pedal': 2, 'k-modes': 2, arpeggios: 13, scales: 36, advanced: 11, 'k-switch': 3 }),
-  r('arpeggios-17', 5, { 'k-first': 11, fingers: 7, control: 7, 'k-sharm': 12, 'k-indep': 5, 'k-keylick': 1, 'k-keyx': 2, 'k-classic': 6, 'k-pedal': 2, 'k-modes': 2, arpeggios: 17, scales: 36, advanced: 11, 'k-switch': 3 }),
-  r('scales-32', 10, { 'k-first': 11, fingers: 7, control: 7, 'k-sharm': 12, 'k-indep': 5, 'k-keylick': 1, 'k-keyx': 2, 'k-classic': 6, 'k-pedal': 2, 'k-modes': 2, arpeggios: 17, scales: 36, advanced: 11, 'k-switch': 3 }),
+  r('arpeggios-12', 8, { 'k-first': 11, fingers: 7, control: 7, 'k-sharm': 12, 'k-indep': 5, 'k-keylick': 1, 'k-keyx': 2, 'k-classic': 6, 'k-pedal': 2, 'k-modes': 2, scales: 8, advanced: 3, arpeggios: 13, 'k-switch': 7 }, undefined, ['k-switch-7']),
+  r('scales-36', 2, { 'k-first': 11, fingers: 7, control: 7, 'k-sharm': 12, 'k-indep': 5, 'k-keylick': 1, 'k-keyx': 2, 'k-classic': 6, 'k-pedal': 2, 'k-modes': 2, advanced: 3, arpeggios: 13, scales: 36, 'k-switch': 7 }, undefined, ['k-switch-7']),
+  r('advanced-8', 7, { 'k-first': 11, fingers: 7, control: 7, 'k-sharm': 12, 'k-indep': 5, 'k-keylick': 1, 'k-keyx': 2, 'k-classic': 6, 'k-pedal': 2, 'k-modes': 2, arpeggios: 13, scales: 36, advanced: 9, 'k-switch': 7 }, undefined, ['k-switch-7']),
+  r('advanced-10', 0, { 'k-first': 11, fingers: 7, control: 7, 'k-sharm': 12, 'k-indep': 5, 'k-keylick': 1, 'k-keyx': 2, 'k-classic': 6, 'k-pedal': 2, 'k-modes': 2, arpeggios: 13, scales: 36, advanced: 11, 'k-switch': 7 }, undefined, ['k-switch-7']),
+  r('arpeggios-17', 5, { 'k-first': 11, fingers: 7, control: 7, 'k-sharm': 12, 'k-indep': 5, 'k-keylick': 1, 'k-keyx': 2, 'k-classic': 6, 'k-pedal': 2, 'k-modes': 2, arpeggios: 17, scales: 36, advanced: 11, 'k-switch': 7 }, undefined, ['k-switch-7']),
+  r('scales-32', 10, { 'k-first': 11, fingers: 7, control: 7, 'k-sharm': 12, 'k-indep': 5, 'k-keylick': 1, 'k-keyx': 2, 'k-classic': 6, 'k-pedal': 2, 'k-modes': 2, arpeggios: 17, scales: 36, advanced: 11, 'k-switch': 7 }, undefined, ['k-switch-7']),
 ];
 // MEASUREMENT-AUDIT G8: touch is tested before it is placed (control used to be inferred from the hands steps): one
 // level, a crescendo out and back, voicing, the pedal, dynamics in contrary motion, soft at speed. MIDI only — by
@@ -248,8 +254,9 @@ const METER: Rung[] = [
   r('k-odd-3', 7, { 'k-first': 11, 'k-rhythm': 7, 'k-odd': 4 }),
   // Zoom-out A J6: jazz-waltz comping in 3/4 (k-comp-8, 1520) is a meter step (the comping section is at its 16-step
   // cap). k-comp's numbers are out of difficulty order (free comping, k-comp-7, sits at 1650), so a start can't name
-  // the waltz without naming free comping too: the step proves the comping levels up to the two-bar patterns (1500).
-  r('k-comp-8', 2, { 'k-first': 11, 'k-rhythm': 7, 'k-odd': 4, 'k-comp': 7 }),
+  // the waltz without naming free comping too: the step proves the comping levels up to the two-bar patterns (1500)
+  // and places the waltz itself by its own per-level record (Rung.own).
+  r('k-comp-8', 2, { 'k-first': 11, 'k-rhythm': 7, 'k-odd': 4, 'k-comp': 7 }, undefined, ['k-comp-8']),
 ];
 
 /** The piano test by emphasis: hands, chords, comping, reading, ear, rhythm & meter (all), and jazz lines (jazz / both). */

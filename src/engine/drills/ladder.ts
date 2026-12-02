@@ -119,6 +119,14 @@ const worstCv = (m: TakeMetrics): number | null => {
  * goal, not after "Slower", goes into the pass log (A4).
  */
 export function applyTake(state: ItemState, metrics: TakeMetrics, bpm: number, at: string, _settings: DrillSettings = DEFAULT_DRILL_SETTINGS, opts: TakeOpts = {}): LadderResult {
+  // A-PM-3 step 1: a level-test take leaves every ladder field as it is (tempo, goal, streak, history, passLog, channels,
+  // takes, last, activeMs, …) and writes only the item's test tally
+  if (opts.test) {
+    const t0 = state.test ?? { n: 0, clean: 0, sight: 0, fresh: 0, bestBpm: 0, at };
+    const clean = metrics.verdict === 'clean';
+    const test = { n: t0.n + 1, clean: t0.clean + (clean ? 1 : 0), sight: t0.sight + (opts.channel === 'page-sight' ? 1 : 0), fresh: t0.fresh + (opts.channel === 'ear-fresh' ? 1 : 0), bestBpm: clean ? Math.max(t0.bestBpm, Math.round(bpm)) : t0.bestBpm, at: at > t0.at ? at : t0.at };
+    return { state: { ...state, test }, next: { bpm: state.goalBpm, action: 'again' }, message: { en: '', he: '' } };
+  }
   const s: ItemState = {
     ...state,
     ewma: { ...state.ewma },

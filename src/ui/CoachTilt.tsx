@@ -4,6 +4,7 @@
 // the weekly summary, and (SPEC-WEEK-PLAN-TILT §2) on Today under the workout card while this week's proposal is
 // unanswered — never inside an exercise, never a toast.
 
+import type { Starts } from '../storage/testRows';
 import { useEffect, useMemo, useState } from 'react';
 import type { Settings } from '../storage/progress';
 import type { CourseId } from '../engine/courses';
@@ -20,7 +21,7 @@ import '../progress-time.css';
 
 type Lang = 'he' | 'en';
 
-export function CoachTilt({ settings: s, lang, course, today, weak, onSettings, snapshots, today_ = false }: { /** SPEC-WEEK-PLAN-TILT §2: the Today card — this week's unanswered tilt only (no taster, gone once answered). */ today_?: boolean; settings: Settings; lang: Lang; course: CourseId; today: string; weak: WeakArea; onSettings: (p: Partial<Settings>) => void; /** Tests: the snapshots instead of the device store. */ snapshots?: Record<string, Snapshot> }) {
+export function CoachTilt({ settings: s, starts, lang, course, today, weak, onSettings, snapshots, today_ = false }: { /** SPEC-LEVEL-TEST §5.2: the starts (App's drillStartOf; CoachTilt has no Progress). */ starts: Starts; /** SPEC-WEEK-PLAN-TILT §2: the Today card — this week's unanswered tilt only (no taster, gone once answered). */ today_?: boolean; settings: Settings; lang: Lang; course: CourseId; today: string; weak: WeakArea; onSettings: (p: Partial<Settings>) => void; /** Tests: the snapshots instead of the device store. */ snapshots?: Record<string, Snapshot> }) {
   const he = lang === 'he';
   const [snaps, setSnaps] = useState<Record<string, Snapshot> | null>(snapshots ?? null);
   useEffect(() => {
@@ -31,7 +32,7 @@ export function CoachTilt({ settings: s, lang, course, today, weak, onSettings, 
   const prev = s.aiTilt && s.aiTilt.week !== week ? s.aiTilt : null;
   const tilt = useMemo(() => (snaps ? proposeTilt({ snaps, today, course, stats: s.rotationStats, prev }) : null), [snaps, today, course, s.rotationStats, prev?.week]); // eslint-disable-line react-hooks/exhaustive-deps
   const nudge = useMemo(() => tasterNudge(s, course, today, weak), [s.styleTaste, s.styleFocus, course, today, weak]); // eslint-disable-line react-hooks/exhaustive-deps
-  const tier = useMemo(() => (course === 'keys' || course === 'guitar' || course === 'bass' ? matrixTierOf(s, drillSettingsOf(s), {}) : 2), [course, s.courseStart, s.drillStart]); // eslint-disable-line react-hooks/exhaustive-deps
+  const tier = useMemo(() => (course === 'keys' || course === 'guitar' || course === 'bass' ? matrixTierOf(s, drillSettingsOf(s), {}, starts) : 2), [course, s.courseStart, starts]); // eslint-disable-line react-hooks/exhaustive-deps
   const base = 1 - (tier <= 1 ? DAY_SHARES.techBeginner : DAY_SHARES.tech);
   // the weekly summary may word the tilt and the taster (sent only once the server's prompt knows them, AI_TILT_SERVER)
   useEffect(() => {

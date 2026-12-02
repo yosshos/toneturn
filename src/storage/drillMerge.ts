@@ -87,6 +87,12 @@ export function mergeItem(a: ItemState, b: ItemState, preferA = false): ItemStat
   out.history = unionDays(a.history, b.history);
   const passLog = unionLog(a.passLog, b.passLog, PASS_CAP);
   if (passLog) out.passLog = passLog;
+  // A-PM-3 step 1: the level test's tally, max per field, the latest `at`
+  if (a.test || b.test) {
+    const x = a.test ?? b.test!;
+    const y = b.test ?? a.test!;
+    out.test = { n: Math.max(x.n, y.n), clean: Math.max(x.clean, y.clean), sight: Math.max(x.sight, y.sight), fresh: Math.max(x.fresh, y.fresh), bestBpm: Math.max(x.bestBpm, y.bestBpm), at: x.at >= y.at ? x.at : y.at };
+  }
   const channels = mergeChannels(a.channels, b.channels);
   if (channels) out.channels = channels;
   // SPEC-DIAGNOSTIC-FEEDBACK §5.3 / §6.1 / R6: the sounding and looked marks take the later moment; the side log the union

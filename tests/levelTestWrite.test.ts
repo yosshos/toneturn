@@ -200,9 +200,9 @@ describe('§6.3 any ✓ once shown stays', () => {
     const view = { history: [], units: [{ steps: [st('topic:a:1', 'tested'), st('check:u2', 'done'), st('tech:x-1', 'placed'), st('topic:b:1', 'open')] }] } as never;
     expect(newlyTicked('ear', view, new Set(['topic:a:1']))).toEqual(['ear/check:u2']);
   });
-  it('a ✓ from the placement alone is never written to the durable set', async () => {
+  it('a placed step (the placement alone) is never written to the durable set', async () => {
     const { newlyTicked } = await import('../src/ui/Path');
-    const view = { history: [], units: [{ steps: [{ step: { id: 'topic:a:1' }, state: 'tested', fromPlacement: true }, { step: { id: 'topic:b:1' }, state: 'tested' }] }] } as never;
+    const view = { history: [], units: [{ steps: [{ step: { id: 'topic:a:1' }, state: 'placed' }, { step: { id: 'topic:b:1' }, state: 'tested' }] }] } as never;
     expect(newlyTicked('ear', view, new Set())).toEqual(['topic:b:1']);
   });
 });

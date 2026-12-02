@@ -21,7 +21,7 @@ import { axesOf } from '../engine/axes';
 import { PLACEMENT_ORDER } from '../engine/placement';
 import type { SkillId } from '../engine/lesson';
 import type { PlacedRec } from '../engine/placedRec';
-import { areaOfRung, familyOfLevel, instrumentOfCourse, measuredFamilies, retestable, retestDue, testPlacement, type KnownFacts, type RetestArea, type Run, type Setup, type TestCourse } from '../engine/testPlacement';
+import { areaOfRung, familyOfLevel, ownPlacedLevels, instrumentOfCourse, measuredFamilies, retestable, retestDue, testPlacement, type KnownFacts, type RetestArea, type Run, type Setup, type TestCourse } from '../engine/testPlacement';
 import { VOICE_FAMILIES, voiceStartNow } from '../engine/voiceFamilies';
 import { axisReaders, axisStoreRow, axisStoreRowId, mergeAxisRows, type AxisRow } from '../storage/axisRows';
 import type { Progress } from '../storage/progress';
@@ -55,7 +55,7 @@ export function testFacts(p: Progress, course: CourseId, legacy: Starts | undefi
   } catch {
     /* no level source: the start reads the other facts */
   }
-  return { level, placed: placedRecsOf(p.axisRows, course), drillStart: startsOf(p.axisRows, legacy), report: report ?? null };
+  return { level, placed: placedRecsOf(p.axisRows, course), starts: startsOf(p.axisRows, legacy), report: report ?? null };
 }
 
 /** The instrument a family's starts row is keyed by (§5.2: `piano | guitar | bass | drums | voice`). */
@@ -96,8 +96,11 @@ export function levelTestRows(p: Progress, r: LevelTestResult, legacy: Starts | 
   let rows = mergeAxisRows(p.axisRows, startsRows(ops, instOfFamily, legacy ?? {})) ?? {};
   if (Object.keys(records).length) rows = mergeAxisRows(rows, axisStoreRow(course, { placedTier: records })) ?? rows;
   const starts = startsOf(rows, legacy);
+  // §6.1: the levels a step proved exactly (Rung.own) are per-level placed records, independent of the family start
+  const own = ownPlacedLevels(r.runs);
+  if (own.length) rows = mergeAxisRows(rows, daysRows('placedlv', own, dayNumber(today))) ?? rows;
   const marks = daysOf(rows, 'marks');
-  const fresh = placedStepIds(starts).filter((id) => marks[id] === undefined);
+  const fresh = [...new Set([...placedStepIds(starts), ...own])].filter((id) => marks[id] === undefined);
   if (fresh.length) rows = mergeAxisRows(rows, daysRows('marks', fresh, dayNumber(today))) ?? rows;
   return { axisRows: rows, starts, written: records };
 }

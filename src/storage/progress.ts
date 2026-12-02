@@ -51,6 +51,7 @@ import { resultKind } from '../engine/resultKind';
 import { normCourse, testOf, testSessionId, testXpSessionId } from '../engine/sessionIds';
 type CourseId = import('../engine/courses').CourseId;
 import { axisRowsChanged, isAxisRowId, mergeAxisRows, normalizeAxisRows } from './axisRows';
+import { stepRowFields } from './stepRows';
 import { srcOfResult } from '../engine/eventSource';
 
 /** SPEC-PRACTICE-SESSION §11.4: the lesson id Momentum's XP bonuses ride on (XP for the league, never a practice day). */
@@ -205,6 +206,14 @@ export interface Progress {
   testsAt?: Partial<Record<import('../engine/courses').CourseId, string>>;
   /** A-LT-TV-2: the latest `test-xp` reward per course (ISO), rebuilt. */
   lastTestXpAt?: Partial<Record<import('../engine/courses').CourseId, string>>;
+  /** SPEC-PLACEMENT §9.5: per Ear skill, the rating up to which its topic steps are Placed (stepRows.ts), rebuilt. */
+  earPlaced?: Partial<Record<import('../engine/lesson').SkillId, import('./stepRows').EarPlacedSkill>>;
+  /** SPEC-LEVEL-TEST §6.2 (a): steps with an own answer (a `step-…` session row), and when; rebuilt. */
+  ownAnswered?: Record<string, string>;
+  /** §6.2 order 3: steps whose `pquick` check passed (every question first-try right), and when; rebuilt. */
+  quickPassed?: Record<string, { at: string; n: number }>;
+  /** §6.2: the distinct `pquick` sessions per step (the quick check's seed; never decreasing); rebuilt. */
+  pquickCount?: Record<string, number>;
 }
 
 /** SPEC-BADGES §1.1 `resultDays[d]`. */
@@ -232,6 +241,7 @@ export interface FinePitchLevel {
 export const PROGRESS_FIELD_CLASS: Record<keyof Progress, 'replace' | 'merge' | 'rebuilt'> = {
   version: 'rebuilt', xp: 'rebuilt', applied: 'rebuilt', lessons: 'rebuilt', history: 'rebuilt', streak: 'rebuilt', review: 'rebuilt',
   placementUnlocks: 'rebuilt', testsDone: 'rebuilt', testsAt: 'rebuilt', lastTestXpAt: 'rebuilt',
+  earPlaced: 'rebuilt', ownAnswered: 'rebuilt', quickPassed: 'rebuilt', pquickCount: 'rebuilt',
   resultDays: 'rebuilt', resultAreas: 'rebuilt', firstRow: 'rebuilt', finePitch: 'rebuilt', badgeFacts: 'merge',
   games: 'replace', daily: 'replace', ghosts: 'replace', tfBest: 'replace', bests: 'replace', vocal: 'replace', lastTierClear: 'replace',
   pitchMemory: 'replace', gameKeys: 'replace', gameTiers: 'replace', gameXpDays: 'replace', tierRuns: 'replace', granted: 'replace', openTakeXp: 'replace',
@@ -1018,6 +1028,8 @@ export function applyResult(p: Progress, r: LessonResult, now: Date): Progress {
     xp: p.xp + (r.xpCounted || isTest ? 0 : r.xp),
     ...open,
     ...testFields(p, r, kind),
+    // SPEC-LEVEL-TEST §6.2 / SPEC-PLACEMENT §9.5: placed Ear marks, own answers, quick-check passes and counts
+    ...stepRowFields(p, r, isTest),
     applied: [...p.applied, eventId].slice(-500),
     lessons: {
       ...p.lessons,
@@ -1484,6 +1496,14 @@ export class ProgressStore {
     const next = await this.updateBadged(badge, (p0) => {
       // a take built on a copy from before a merge (another device's takes came in meanwhile): merged, never overwritten
       state = staleWrite(p0.drillItems?.[state0.itemId], state0);
+      // A-PM-3 step 4: a level-test take adds its (test-flagged) events for the internal Elo fold only and its item's test
+      // tally — no gains, take counts, counts, stats, statsDays / records / peaks, snapshot or XP
+      if (isTest) {
+        const fresh = evs.filter((e) => !(p0.ratingEvents ?? []).some((x) => x.id === e.id)).map((e) => ({ ...e, test: true as const, ...(e.src ? {} : { src: 'drill' as const }) }));
+        const base: Progress = { ...p0, drillItems: { ...(p0.drillItems ?? {}), [state.itemId]: state } };
+        prev = p0.drillItems?.[state.itemId];
+        return fresh.length ? { ...base, ...withEvents(p0, fresh) } : base;
+      }
       // SPEC-PRACTICE-SESSION §11: today's take counts (the daily cap) and the week's gains (a record, a status step up)
       const p = withDrillGains({ ...p0, ...(extra?.takeCounts ? { takeCounts: extra.takeCounts } : {}) }, p0.drillItems?.[state.itemId], state, localDay(new Date()));
       // Badge counters (spec AG §9): clean takes, tempo records, the best hands-together evenness.

@@ -127,7 +127,7 @@ export interface KnownFacts {
   /** `ax:<course>:store.placedTier`. */
   placed: Partial<Record<string, PlacedRec>>;
   /** `drillStartOf(p)`. */
-  drillStart: Partial<Record<string, number>>;
+  starts: Partial<Record<string, number>>;
   report?: 'new' | 'bit' | 'well' | null;
 }
 export const SELF_REPORT_WELL_TIER = 2;
@@ -159,7 +159,7 @@ export function knownTierOf(course: CourseId, x: Strand | VoiceStrand, facts: Kn
     put(a, facts.level[a]);
     const rec = facts.placed[a];
     if (isMeasured(rec)) put(a, rec.t);
-    for (const f of familiesOfStrand(x)) put(a, startTierOf(course, f, facts.drillStart[f], a));
+    for (const f of familiesOfStrand(x)) put(a, startTierOf(course, f, facts.starts[f], a));
   }
   if (perArea.size) return Math.min(...perArea.values());
   const priors = [...areas].map((a) => facts.placed[a]).filter(isPrior).map((r) => r.t);
@@ -193,6 +193,17 @@ export type Run =
   | { kind: 'check'; area: string; level: string; spec: number; verdict: Verdict };
 
 export const MIDI_ONLY_AXES = ['touch'];
+
+/** §6.1: the levels the run's clean steps proved exactly (`Rung.own`), as path step ids `tech:<level>`; skipped
+ *  sections and missed or "almost" steps prove none. */
+export function ownPlacedLevels(runs: readonly Run[]): string[] {
+  const out = new Set<string>();
+  for (const r of runs) {
+    if (r.kind !== 'section' || r.skipped) continue;
+    for (const e of r.s.log ?? []) if (e.v === 'clean') for (const id of (r.x.rungs[e.i] as { own?: string[] } | undefined)?.own ?? []) out.add(`tech:${id}`);
+  }
+  return [...out];
+}
 
 const logOf = (s: StrandState) => s.log ?? [];
 /** §4.1: a step is measured when it had a take and this setup can measure its own level. */

@@ -148,7 +148,7 @@ export function workoutCreditsStep(step: { id: string; kind: string }, firstTry:
  */
 export function withLadderFacts(
   f: PathFacts,
-  opts: { families: string[]; items: Record<string, ItemState>; order: DrillSettings['keyOrder']; start: Partial<Record<FamilyId, number>>; vocalPassed: number[]; at: string; /** §4.4: steps that require a channel (default: stepChannel.STEP_CHANNEL). */ channels?: Record<string, StepChannel>; /** §4.4: the path's steps (their own `channel` field wins over the table; default: the path's ladder steps). */ steps?: readonly { id: string; channel?: StepChannel }[] },
+  opts: { families: string[]; items: Record<string, ItemState>; order: DrillSettings['keyOrder']; start: Partial<Record<FamilyId, number>>; vocalPassed: number[]; at: string; /** §6.1: per-level placed records (`ax:all:placedlv:*`, `tech:<level>` ids): levels a test step proved exactly. */ placedLevels?: ReadonlySet<string>; /** §4.4: steps that require a channel (default: stepChannel.STEP_CHANNEL). */ channels?: Record<string, StepChannel>; /** §4.4: the path's steps (their own `channel` field wins over the table; default: the path's ladder steps). */ steps?: readonly { id: string; channel?: StepChannel }[] },
 ): PathFacts {
   if (!opts.families.length) return f;
   const steps = { ...(f.steps ?? {}) };
@@ -165,7 +165,7 @@ export function withLadderFacts(
     const tested = testedLevelIds(fam.levels, start, techDifficulty);
     for (const lv of fam.levels) {
       const id = `tech:${lv.id}`;
-      if (tested.has(lv.id)) placedBy[id] = true;
+      if (tested.has(lv.id) || opts.placedLevels?.has(id)) placedBy[id] = true;
       // SPEC-PATH-ROLE: a step is opened at 1 star (three keys clean at the base tempo). Facts only rise, so a ✓ given
       // under the old rule (three keys at the target tempo) is never taken away.
       // SPEC-PATH-TODAY-PRACTICE §4.4: a step that requires a channel opens only on clean takes in that channel
