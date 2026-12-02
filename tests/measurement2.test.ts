@@ -249,7 +249,7 @@ describe('Melody over accompaniment (pieces)', () => {
   it('above in 6 of 8 bars: the per-passage count', () => {
     const m = analyzeTake(d, 80, take(d, 80, { vel: (x) => (x.hand === 'R' ? (Math.floor(x.beat / 4) < 6 ? 85 : 60) : 60) }), CAL);
     const l = line(m, 'melody')!;
-    expect(l.text.he).toBe('המנגינה בלטה ב־6 מתוך 8 תיבות');
+    expect(l.text.he).toBe('המנגינה בלטה מעל הליווי ב־6 מתוך 8 תיבות');
     expect(l.ok).toBe(true);
     expect(m.touch!.melody).toEqual({ bars: 6, of: 8 });
   });
@@ -260,6 +260,8 @@ describe('Melody over accompaniment (pieces)', () => {
     expect(l.why).toBeDefined();
     expect(m.touch!.tags).toContain('melody');
     expect(m.touch!.marks.filter((x) => x.mark === 'flat').length).toBe(5);
+    // FIXES 2026-12-02 item 2: the miss names the bars, not a count ("0 of 4")
+    expect(l.text.en).toBe('Bars 4–8: the right-hand melody too soft under the accompaniment');
   });
   it('two equal single lines (counterpoint) are not melody and accompaniment: no claim', () => {
     const inv: ExpNote[] = [];

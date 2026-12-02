@@ -159,7 +159,9 @@ export const MT = {
   modelAccent: (bar: number, beat: number): L => ({ en: `The model leans on bar ${bar}, beat ${beat}`, he: `במקור יש הדגשה בתיבה ${bar}, פעמה ${beat}` }),
   whyModel: { en: 'Hear the model again: where it grows, where it leans.', he: 'להקשיב שוב למקור: איפה הוא גדל, על מה הוא נשען.' },
   // ---- melody over the accompaniment (pieces) ----
-  melodyAbove: (n: number, of: number): L => ({ en: `Melody above in ${n} of ${of} bars`, he: `המנגינה בלטה ב־${n} מתוך ${of} תיבות` }),
+  melodyAbove: (n: number, of: number): L => ({ en: `The melody sang out over the accompaniment in ${n} of ${of} bars`, he: `המנגינה בלטה מעל הליווי ב־${n} מתוך ${of} תיבות` }),
+  /** FIXES 2026-12-02 item 2: where the melody sank under the accompaniment (a bar label from barsLabel). */
+  melodyUnder: (where: L): L => ({ en: `${where.en}: the right-hand melody too soft under the accompaniment`, he: `${where.he}: המנגינה ביד ימין חלשה מדי מתחת לליווי` }),
   whyMelody: { en: 'The melody hand heavier, the accompaniment lighter.', he: 'יד המנגינה כבדה יותר, הליווי קל יותר.' },
   // ---- the piano by microphone (micTouch.ts): loudness steps, shapes and the release, from the sound's energy ----
   micStepOk: (db: number): L => ({ en: `p and f apart (${db} dB)`, he: `p ו־f נפרדים (${db} dB)` }),

@@ -50,10 +50,10 @@ describe('the staged flow (stages 0–3 before the ladder)', () => {
     expect(r.plan.chunks[0].tempo).toBeGreaterThan(plan.chunks[0].tempo);
     const t2 = flowTask(r.plan, r.flow, p);
     expect(t2.pre).toBe('rubato');
-    // two clean untimed passes open the ladder; a miss doesn't count
+    // after a fluent read-through one clean untimed pass opens the ladder (owner 2026-12-02: no grinding); a miss or a
+    // stop doesn't count
     let f = recordPre(r.plan, r.flow, t2.task!.chunk, 'rubato', { acc: 0.9 }).flow;
     expect(flowTask(r.plan, f, p).pre).toBe('rubato');
-    f = recordPre(r.plan, f, t2.task!.chunk, 'rubato', { acc: 1 }).flow;
     f = recordPre(r.plan, f, t2.task!.chunk, 'rubato', { acc: 1, stopped: true }).flow;
     expect(flowTask(r.plan, f, p).pre).toBe('rubato');
     f = recordPre(r.plan, f, t2.task!.chunk, 'rubato', { acc: 1 }).flow;
@@ -61,7 +61,7 @@ describe('the staged flow (stages 0–3 before the ladder)', () => {
     expect(flowTask(r.plan, f, p).pre).toBeUndefined();
   });
 
-  it('a rough read-through brings hands separate (each hand twice) and a lower start tempo', () => {
+  it('a rough read-through brings hands separate (each hand once), two rubato passes and a lower start tempo', () => {
     const p = piece();
     const plan = initPlan(p, { target: 112 }, 'd1');
     const flow = meet(initFlow(p, plan));
@@ -70,10 +70,14 @@ describe('the staged flow (stages 0–3 before the ladder)', () => {
     expect(r.plan.chunks[0].tempo).toBeLessThan(plan.chunks[0].tempo);
     expect(flowTask(r.plan, r.flow, p).pre).toBe('hands-R');
     let f = r.flow;
-    for (let i = 0; i < 2; i++) f = recordPre(r.plan, f, id, 'hands-R', { acc: 1 }).flow;
+    f = recordPre(r.plan, f, id, 'hands-R', { acc: 1 }).flow;
     expect(flowTask(r.plan, f, p).pre).toBe('hands-L');
-    for (let i = 0; i < 2; i++) f = recordPre(r.plan, f, id, 'hands-L', { acc: 1 }).flow;
+    f = recordPre(r.plan, f, id, 'hands-L', { acc: 1 }).flow;
     expect(flowTask(r.plan, f, p).pre).toBe('rubato');
+    f = recordPre(r.plan, f, id, 'rubato', { acc: 1 }).flow;
+    expect(flowTask(r.plan, f, p).pre).toBe('rubato');
+    f = recordPre(r.plan, f, id, 'rubato', { acc: 1 }).flow;
+    expect(flowTask(r.plan, f, p).stage).toBe('ladder');
   });
 
   it('a plan from before the flow keeps its progress (started chunks skip stages 1–3)', () => {
