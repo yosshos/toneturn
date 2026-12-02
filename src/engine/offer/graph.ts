@@ -51,6 +51,20 @@ export const TRANSFER_KEYS = 2;
 
 const tech = (id: string) => `tech:${id}`;
 
+/**
+ * The style specs that comp over a cadence substitution (cadences.ts group 'sub': ♭II7, ♭III7, the backdoor ♭VII7, the
+ * borrowed ♭VI): data, checked against the generated charts by tests/offerGateEverywhere ("every styled spec over a
+ * substitution is held"). latinStyles.ts BOSSA: option = progression + 10 × variant; progressions 1 (ii–♭II7–I),
+ * 3 (iii–♭III7–ii–♭II7–I), 4 (iv–♭VII7–I), 5 (I–♭VImaj7). The guitar's gb-one plays one grip (never a progression).
+ * Edge source 'cad' (rows 1–3): every selector enforces it, and E4 (iii) 'entered' never waives it.
+ */
+export const STYLE_SUB_SPECS: readonly { fam: string; kind: string; options?: number[]; src: string; pick: string }[] = [
+  { fam: 'k-brazil', kind: '^bz-', options: [1, 3, 4, 5, 11, 13, 14, 15], src: 'k-cadlib-29', pick: 'set:iivi-(triads|sevenths)~' },
+  { fam: 'g-brazil', kind: '^gb-(?!one$)', options: [1, 3, 4, 5, 11, 13, 14, 15], src: 'g-cadlib-13', pick: 'set:iivi-(triads|sevenths)~' },
+  // soulStyles.ts k-gospel-10 (VI7sus–♭VI7–II7–V7): ♭VI7 is the tritone sub of II7
+  { fam: 'k-gospel', kind: '^gs-trit$', src: 'k-cadlib-29', pick: 'set:iivi-(triads|sevenths)~' },
+];
+
 // ---------------------------------------------------------------- row 1: the harmony flow (cadPrereqOf, keyIndex.ts:684)
 function harmonyFlow(): PrereqEdge[] {
   const out: PrereqEdge[] = [];
@@ -76,6 +90,10 @@ function harmonyFlow(): PrereqEdge[] {
     // other drop-2 levels (g-cadlib-4…10) do
     out.push(e(tech('g-jazz-4'), [{ node: tech('g-cadlib-13'), pick: all }], group, 'triads and drop 2 in inversions first'));
   }
+  // Owner practice 2026-12-01 (FIXES item 8): a style family's comping over a cadence substitution waits for the plain
+  // ii–V–I in inversions, as the cadence library's substitution levels do. The style rungs (block H) take their tier from
+  // the level number (styleRungTier), so k-brazil-3 ("ii–♭II7–I", bossa) opened at T0 with no edge at all.
+  for (const s of STYLE_SUB_SPECS) out.push({ to: tech(`${s.fam}-*`), from: [{ node: tech(s.src), pick: s.pick }], kind: 'explicit', class: 'musical', keys: 'same-or-transfer', group: 'major', appliesTo: { kind: s.kind, ...(s.options ? { options: s.options } : {}) }, source: 'cad', reason: 'the ii–V–I in inversions first' });
   // PM §15.3.2 row 1, minor 7 (C20): cadences-7 (minor deceptive / plagal / Picardy) after a plain minor cadence — the
   // minor mirror of cadences-2's edge (cadences-7 sits on the minor rows only)
   out.push({ to: tech('cadences-7'), from: [{ node: tech('cadences-3') }, { node: tech('k-cadlib-27'), pick: 'set:iivi-m-triads~' }], kind: 'explicit', class: 'musical', keys: 'same-or-transfer', source: 'cad', reason: 'a plain minor cadence first' });

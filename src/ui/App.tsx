@@ -177,7 +177,7 @@ import { familyById, itemTargetBpm } from '../engine/drills/plan';
 import { hubTodayDrills, improvOffered, inKeyDrills, lickOffered, tasteBeyond } from '../engine/drills/offerLevel';
 import { blockLabel, setLabelCourse, WorkoutCard, WorkoutEditor, WorkoutRunScreen, type DaCardInfo } from './Workout';
 import type { SessionEndProps } from './SessionEnd';
-import { addSession, plusFive, areaMinutes, betweenNow, blockLeftMs, canRescale, clearBetween, contextSwap, creditBlock, extendLast, feedbackNudge, focusAreas, focusBlocks, focusIdOf, improvMode, markServed, parseFocus, reasonLine, rescale, sessionReason, targetFocusBlocks, total as blocksTotal, nextBlock, nextForBlock, nudgedRatings, runLeftMs, startRun, suggestWorkout, improvLevelToday, pieceWhyToday, teacherItems, teacherToday, openTeacherWork, teacherPick, techBlockOf, unitRemaining, unserved, validateTemplate, waitingArea, withTeacher, type Block, type BlockTarget, type FocusMode, type FocusTarget, type SuggestInput, type WorkoutRun } from '../engine/workout2';
+import { addSession, plusFive, areaMinutes, betweenNow, blockLeftMs, canRescale, clearBetween, contextSwap, creditBlock, extendLast, feedbackNudge, focusAreas, focusBlocks, focusIdOf, improvMode, markServed, parseFocus, reasonLine, rescale, sessionReason, targetFocusBlocks, total as blocksTotal, nextBlock, nextForBlock, nudgedRatings, runLeftMs, startRun, suggestWorkout, improvLevelToday, pieceWhyToday, teacherItems, teacherToday, openTeacherWork, teacherPick, workedToday, servedLesson, techBlockOf, unitRemaining, unserved, validateTemplate, waitingArea, withTeacher, type Block, type BlockTarget, type FocusMode, type FocusTarget, type SuggestInput, type WorkoutRun } from '../engine/workout2';
 import { closeness, slippingItems, weekAreaMinutes } from '../engine/sessionNeed';
 import { focusSheet, itemCells, rungCells, type CellState } from '../engine/drills/focusSheet';
 import { cellDue, cellItemIds, cellKey, keyMatrix, type MatrixCell } from '../engine/drills/keyMatrix';
@@ -1787,7 +1787,11 @@ export function App() {
     activeAssign.current = null;
     // owner 2026-11-27: the coach's closing line goes with the result (the teacher, and calibration, can read it later)
     const end = x.a.kind === 'drill' ? takeLastCoachLine() : null;
-    void submitResult(x.a.id, score, activeSince(x.t0) / 60000, { ...metrics, ...(end ? { line: end.he, lineEn: end.en } : {}), ...(x.opts && x.opts.channel !== 'free' ? { channel: x.opts.channel, otherChannel: x.tally?.other ?? 0 } : {}) })
+    const minutes = activeSince(x.t0) / 60000;
+    // fix list 2026-12-02 item 5: the take counts on this device at once (the teacher block and Home see it sent before
+    // the server answers; the refresh below replaces it)
+    setAssignMine((as) => as.map((a) => (a.id === x.a.id ? { ...a, submissions: [{ id: `local-${Date.now()}`, createdAt: new Date().toISOString(), score, minutes: Math.round(minutes), comment: null, mark: null }, ...a.submissions] } : a)));
+    void submitResult(x.a.id, score, minutes, { ...metrics, ...(end ? { line: end.he, lineEn: end.en } : {}), ...(x.opts && x.opts.channel !== 'free' ? { channel: x.opts.channel, otherChannel: x.tally?.other ?? 0 } : {}) })
       // owner 2026-11-27: back on Home the list shows this one done and the next one marked
       .then(() => myAssignments())
       .then((as) => setAssignMine(as))
@@ -2930,6 +2934,21 @@ export function App() {
     if (from === 'workout') {
       drillToday.current = false;
       coachInit.current = null;
+      // fix list 2026-12-02 item 7 (one decision owner): a block's coach run that reached its own end (its saved run
+      // cleared) ends the block — credited with the active time played, and never reopened for the minutes the active
+      // clock still shows (the coach's clock and the workout's had decided apart: "we'll come back", then the same
+      // exercise again). Stopped by the player, the run stays saved and Continue resumes it.
+      const lb = liveBlock.current;
+      const wr = wrunRef.current;
+      if (lb?.coach && wr && !wr.finished && wr.day === today) {
+        const b = wr.blocks.find((x) => x.id === lb.id);
+        if (b && !hasCoachRun(blockRunKey(wr, b))) {
+          flushLive();
+          liveBlock.current = null;
+          const r2 = wrunRef.current;
+          if (r2 && !r2.finished && r2.blocks[r2.at]?.id === lb.id) saveRun({ ...nextBlock(r2), between: lb.id });
+        }
+      }
     }
     if (from === 'repertoire') {
       // A repertoire item practiced as drills: one result for the item (score = clean takes / takes), with the course;
@@ -2977,6 +2996,12 @@ export function App() {
       // played on the level's page (runs inside the technique screen): the takes counted on the way
       else if (tl.takes > 0) submitAssign(tl.clean / tl.takes, { takes: tl.takes, clean: tl.clean });
       else activeAssign.current = null;
+      // fix list 2026-12-02 item 5: homework opened by the workout's teacher block goes on with the workout — the block
+      // is credited with the session's active time and the run screen shows what comes next (it used to land on Home)
+      if (run?.fromWorkout || workoutPending.current) {
+        if (done) void done.then((p) => noteWorkoutResult(p, null));
+        return go('workoutrun');
+      }
       // owner 2026-11-27: after homework, Home with the homework card (the next one marked), not the Community page
       afterAssign.current = true;
       return go('home');
@@ -3268,7 +3293,13 @@ export function App() {
   // 0.151.2: the teacher block serves only what is still open — the class list marks lessons alone done, so a passed
   // drill / topic / chart assignment (the student's own list) drops out, and with none left the block goes and its
   // minutes go back to the plan
-  const assignedOpen = useMemo(() => openTeacherWork(assigned, new Set(assignMine.filter((a) => assignState(a) === 'passed').map((a) => a.id))), [assigned, assignMine]);
+  // fix list 2026-12-02 item 5: and an assignment already worked today (sent, even below its pass bar) is not served
+  // again today — it stays on Home as sent, and the block goes on to the rest of the workout
+  const assignedOpen = useMemo(() => {
+    const day = localDay(new Date());
+    const done = assignMine.filter((a) => assignState(a) === 'passed' || workedToday(a.submissions, day, a.kind === 'drill' ? parseDrillRef(a.ref).minutes : null, (iso) => localDay(new Date(iso))));
+    return openTeacherWork(assigned, new Set(done.map((a) => a.id)));
+  }, [assigned, assignMine]);
   const teacherTp = useMemo(() => teacherToday(teacherItems(assignedOpen), localDay(now0), baseMinutes), [assignedOpen, baseMinutes]); // eslint-disable-line react-hooks/exhaustive-deps
   const tmplRaw = s.workoutTemplates?.[String(now0.getDay())] ?? s.workoutTemplates?.all ?? null;
   // W6: a default saved before its date was kept starts its 30 days now
@@ -3482,7 +3513,7 @@ export function App() {
    * W3 for blocks that run on their own screens (Improvise, a game, the vocal warm-up, the drums' technique): the block
    * is credited with the player's ACTIVE time there, every few seconds and on the way back — not in full on entry.
    */
-  const liveBlock = useRef<{ id: string; t0: number; credited: number; /** The block's screen (the first route after it opened). */ route?: string; /** The screens the block spans (the Repertoire review: the piece and the practice opened from it). */ routes?: readonly string[] } | null>(null);
+  const liveBlock = useRef<{ id: string; t0: number; credited: number; /** The block's screen (the first route after it opened). */ route?: string; /** The screens the block spans (the Repertoire review: the piece and the practice opened from it). */ routes?: readonly string[]; /** Fix list 2026-12-02 item 7: a coach run owns its block's end (the live clock credits it, never cuts it). */ coach?: boolean } | null>(null);
   const flushLive = () => {
     const lb = liveBlock.current;
     const r = wrunRef.current;
@@ -3494,16 +3525,19 @@ export function App() {
     if (i < 0) return (liveBlock.current = null), undefined;
     if (ms > 0) saveRun(creditBlock(r, lb.id, ms));
     if (blockLeftMs(wrunRef.current!, i) <= 0) {
-      // §5: the block's time is up — the between-blocks screen shows at the end of the take (below), not only on Back
-      if (wrunRef.current?.between === lb.id && lb.route) liveTimeUp.current = lb.routes ?? [lb.route];
+      // §5: the block's time is up — the between-blocks screen shows at the end of the take (below), not only on Back.
+      // Fix list 2026-12-02 item 7: never under a coach run — the coach ends the block at its own natural point (it
+      // used to be cut right after "Faster", the live clock and the coach's clock deciding apart)
+      if (wrunRef.current?.between === lb.id && lb.route && !lb.coach) liveTimeUp.current = lb.routes ?? [lb.route];
+      if (lb.coach) return;
       liveBlock.current = null;
     }
   };
   /** The screen of a live block whose time ran out: waiting for the take in progress to end. */
   const liveTimeUp = useRef<readonly string[] | null>(null);
-  const startLive = (id: string, routes?: readonly string[]) => {
+  const startLive = (id: string, routes?: readonly string[], coach = false) => {
     flushLive();
-    liveBlock.current = { id, t0: Date.now(), credited: 0, ...(routes ? { routes } : {}) };
+    liveBlock.current = { id, t0: Date.now(), credited: 0, ...(routes ? { routes } : {}), ...(coach ? { coach: true } : {}) };
   };
   useEffect(() => {
     const id = window.setInterval(flushLive, 5000);
@@ -3878,7 +3912,8 @@ export function App() {
     if (tg.kind === 'topic' && TOPIC_GEN[tg.topic]) return { title: `${TOPIC_GEN[tg.topic].title[s.uiLang]} · 1`, open: () => openTopic(tg.topic, 1) };
     const cur = pathView.current;
     const unit = pathView.units.find((u) => u.status === 'current');
-    if (cur && unit && stepOpens(cur.step)) return { title: nodeTitle(cur.step, s, s.uiLang), open: () => openPathStep(cur, unit, 'step') };
+    // fix list 2026-12-02 item 17: never the lesson this session already served (a practice copy of it included)
+    if (cur && unit && stepOpens(cur.step) && !servedLesson(cur.step.id, r.steps)) return { title: nodeTitle(cur.step, s, s.uiLang), open: () => openPathStep(cur, unit, 'step') };
     return skillOpen(weakestSkill(ratings));
   };
   const runCurrent = (r: WorkoutRun) => {
@@ -4012,13 +4047,18 @@ export function App() {
       }
     }
     if (!fam && !queue?.length) return false;
-    startLive(b.id);
+    startLive(b.id, undefined, !!fam);
     blockQueueKey.current = null;
     beginRun({ origin: 'drills', label: 'technique', drillFrom: 'workout', chartQueue: fam ? null : queue ? blockList(b, queue) : null });
     drillToday.current = false;
     // owner 2026-11-25: the block's coach run is kept for the day under the session and the block — stopped (Back, a
     // reload, the app closed), Continue on Today opens it where it stopped
-    coachInit.current = fam ? { fam, minutes: b.minutes, walk, resumeKey: wrunRef.current ? blockRunKey(wrunRef.current, b) : `block:${today}:${b.id}` } : null;
+    // fix list 2026-12-02 item 7: a fresh coach run gets what is LEFT of its block (a block reopened after a short run
+    // used to start a full-length coach from its first cell: the same exercise again)
+    const wr = wrunRef.current;
+    const bi = wr ? wr.blocks.findIndex((x) => x.id === b.id) : -1;
+    const leftMin = wr && bi >= 0 ? Math.max(1, Math.round(blockLeftMs(wr, bi) / 60000)) : b.minutes;
+    coachInit.current = fam ? { fam, minutes: leftMin, walk, resumeKey: wr ? blockRunKey(wr, b) : `block:${today}:${b.id}` } : null;
     setDrillsNonce((n) => n + 1);
     go('drills');
     return true;
