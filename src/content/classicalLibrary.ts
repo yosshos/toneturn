@@ -12,6 +12,8 @@ import type { Piece } from '../engine/piece/score';
 import { parseMusicXml } from '../engine/piece/score';
 import { pdPiece, pdToPiece, PD_PIECES } from './classicalPD';
 import { MUTOPIA_META } from './library/mutopia';
+import { GUITAR_META } from './guitarLibrary';
+import { pieceInstrument } from '../engine/piece/instrument';
 
 const pd = (id: string) => {
   const p = pdPiece(id);
@@ -53,6 +55,8 @@ export const LIBRARY_META: LibraryMeta[] = [
   seed('prelude-c-minor', { type: 'piece', composerKey: 'Bach', level: 8, published: 1866, publishedBasis: 'Breitkopf & Härtel (1866)', technique: ['velocity', 'broken-chords', 'independence'], essential: false, qa: 'checked', timing: 'strict', period: 'baroque' }),
   // the Mutopia pieces: complete scores, converted from LilyPond + MIDI and cross-checked (content/library/mutopia.ts)
   ...MUTOPIA_META,
+  // the guitar library (Beta): empty until the owner approves its sources (docs/GUITAR-CATALOGUE-2026-12-02.md)
+  ...GUITAR_META,
 ];
 
 /**
@@ -84,6 +88,8 @@ export const excerptOf = (fullId: string): string | null => FULL_PIECE_EXCERPT[f
  *  work once — an excerpt whose full piece is in the library is listed as that full piece. */
 export const LIBRARY: LibraryItem[] = LIBRARY_ALL.filter((x) => !fullPieceOf(x.id));
 export const libraryItem = (id: string): LibraryItem | undefined => LIBRARY_ALL.find((x) => x.id === id);
+/** One instrument's library (the piano library, or the guitar library). */
+export const libraryFor = (instrument: LibraryItem['instrument']): LibraryItem[] => LIBRARY.filter((x) => x.instrument === instrument);
 /** The études (Drills → Technique, by family). */
 export const etudesFor = (family: string): LibraryItem[] => LIBRARY.filter((x) => x.type === 'etude' && x.etudeFamily === family);
 /** The id a library piece is stored under on the device (the piece coach's StoredPiece.id). */
@@ -95,14 +101,18 @@ const SCORES = import.meta.glob('./library/*.musicxml', { query: '?raw', import:
 
 /** An item's notes as the piece coach's model. */
 export async function loadLibraryPiece(item: LibraryItem, lang: 'en' | 'he' = 'en'): Promise<Piece> {
+  // the instrument makes the piece its own (guitar: melody and bass parts, the sounding pitch; piece/instrument.ts)
+  const inst = pieceInstrument(item.instrument);
+  const shift = item.soundingShift ?? 0;
+  const own = (p: Piece): Piece => inst.prepare(shift ? { ...p, notes: p.notes.map((n) => ({ ...n, midi: n.midi + shift })), ...(p.ornaments ? { ornaments: p.ornaments.map((o) => ({ ...o, pitch: o.pitch + shift })) } : {}) } : p);
   if (item.notes.kind === 'pd') {
     const p = pdToPiece(pd(item.notes.id), lang);
-    return { ...p, ...(item.tempo ? { tempo: item.tempo } : {}) };
+    return own({ ...p, ...(item.tempo ? { tempo: item.tempo } : {}) });
   }
   const load = SCORES[`./library/${item.notes.file}`];
   if (!load) throw new Error(`library score ${item.notes.file} is missing`);
   const piece = parseMusicXml(await load());
-  return { ...piece, title: item.title[lang], composer: item.composer[lang], ...(item.tempo ? { tempo: item.tempo } : {}) };
+  return own({ ...piece, title: item.title[lang], composer: item.composer[lang], ...(item.tempo ? { tempo: item.tempo } : {}) });
 }
 
 /** Seeds cover the engraved excerpts exactly (a new excerpt in classicalPD.ts needs its record here). */

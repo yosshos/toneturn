@@ -6,9 +6,8 @@ import { recordTakeAnalysis } from '../storage/analysis';
 import { refreshProfile } from '../storage/profile';
 import { unzipMxl } from '../engine/leadsheet';
 import { parseMidi, parseMusicXml, type Piece } from '../engine/piece/score';
-import { barMastery, CLEAN_ACC, initPlan, maintOf, planProgress, reviewDue, startDay, type CoachEvent, type PlanState, type RepResult, type Task } from '../engine/piece/coach';
+import { barMastery, CLEAN_ACC, initPlan, maintOf, planProgress, reviewDue, startDay, type CoachEvent, type PlanState, type Task } from '../engine/piece/coach';
 import { barLabel, chunkDrill } from '../engine/piece/toDrill';
-import { judgeTake, takeLine } from '../engine/piece/judge';
 import { continuePieces as continueRows, type ContinueRow } from '../engine/piece/continue';
 import type { PlayedNote, TakeMetrics } from '../engine/drills/types';
 import { shadowDiag } from './diagSite';
@@ -26,9 +25,12 @@ import { DEFAULT_CAL } from './drillSettings';
 import { inputLatency } from '../engine/latency';
 import { midi } from '../speech/midi';
 import { Icon } from './icons';
-import { flexJudge, type FlexResult } from '../engine/piece/rubato';
-import { flowFor, flowTask, initFlow, meet, memoryOpen, recordFlowRep, recordMemory, recordPre, STAGES, stageOf, startMemory, stopMemory, type FlowEvent, type FlowState, type FlowTask, type StageId } from '../engine/piece/stages';
-import { excerptOf, fullPieceOf, LIBRARY, libraryItem, libraryPieceId, loadLibraryPiece } from '../content/classicalLibrary';
+import { pieceTake } from '../engine/piece/take';
+import { PIANO, pieceInstrument, type PieceInstrument, type PieceInstrumentId } from '../engine/piece/instrument';
+import { guitarInputPref } from '../speech/guitarInput';
+import { PieceTab } from './PieceTab';
+import { flowFor, flowTask, initFlow, meet, memoryOpen, recordPre, STAGES, stageOf, startMemory, stopMemory, type FlowEvent, type FlowState, type FlowTask, type StageId } from '../engine/piece/stages';
+import { excerptOf, fullPieceOf, libraryFor, libraryItem, libraryPieceId, loadLibraryPiece } from '../content/classicalLibrary';
 import { carryExcerpt } from '../engine/piece/excerpt';
 import type { LibraryItem } from '../engine/library/schema';
 import { HearButton } from './HearDrill';
@@ -45,6 +47,8 @@ export interface StoredPiece {
   flow?: FlowState;
   /** A classical-library item (content/classicalLibrary.ts): its id. */
   libId?: string;
+  /** The instrument whose adapter grades and draws it (piece/instrument.ts); absent = piano. */
+  instrument?: PieceInstrumentId;
 }
 
 const kv: KV = (() => {
@@ -72,7 +76,7 @@ export async function openLibraryPiece(item: LibraryItem, lang: 'en' | 'he'): Pr
   const exId = excerptOf(item.id);
   const ex = exId ? ps.find((x) => x.id === libraryPieceId(exId)) : undefined;
   if (ex) plan = carryExcerpt(plan, ex.plan, 0, ex.piece.bars.length);
-  const sp: StoredPiece = { id, piece, plan, flow: initFlow(piece, plan, item.timing), addedAt: new Date().toISOString(), minutes: {}, libId: item.id };
+  const sp: StoredPiece = { id, piece, plan, flow: initFlow(piece, plan, item.timing), addedAt: new Date().toISOString(), minutes: {}, libId: item.id, ...(item.instrument !== 'piano' ? { instrument: item.instrument } : {}) };
   await savePieces([sp, ...ps]);
   return id;
 }
@@ -148,6 +152,7 @@ const TX = {
     done: 'You can play the whole piece at the target tempo.', again: 'Again', minutes: 'min today',
     review: 'Review run', reviewDue: 'Review due', nextReview: 'Next review',
     library: 'Classical library', libraryHint: 'Public-domain pieces in our own engraving, learned stage by stage.', grade: 'Level',
+    guitarLibrary: 'Classical guitar library', guitarHint: 'Public-domain guitar pieces, learned stage by stage; the microphone listens to the notes and the time.', libraryEmpty: 'The pieces arrive once their scores are checked and imported.',
   },
   he: {
     title: 'היצירות שלי', add: 'להוסיף יצירה', formats: 'MusicXML (‏.musicxml, ‏.xml, ‏.mxl) או MIDI (‏.mid). ממיוזסקור: קובץ ← ייצוא ← MusicXML.', none: 'עדיין אין יצירות.', bad: 'לא ניתן לקרוא את הקובץ:',
@@ -156,16 +161,24 @@ const TX = {
     done: 'אתם מנגנים את כל היצירה בטמפו היעד.', again: 'שוב', minutes: 'דק׳ היום',
     review: 'ניגון חזרה', reviewDue: 'חזרה היום', nextReview: 'החזרה הבאה',
     library: 'ספרייה קלאסית', libraryHint: 'יצירות בנחלת הכלל, בתווים שכתבנו בעצמנו, שלב אחרי שלב.', grade: 'רמה',
+    guitarLibrary: 'ספרייה קלאסית לגיטרה', guitarHint: 'יצירות לגיטרה בנחלת הכלל, שלב אחרי שלב; המיקרופון מקשיב לצלילים ולזמן.', libraryEmpty: 'היצירות יגיעו אחרי שהתווים שלהן ייבדקו וייובאו.',
   },
 };
 
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
+/** "Right hand alone" / "The melody alone" (the instrument's parts, piece/instrument.ts). */
+const partAlone = (inst: PieceInstrument, h: 'R' | 'L', lang: 'en' | 'he') => (inst.id === 'piano' ? (lang === 'he' ? (h === 'R' ? 'יד ימין לבד' : 'יד שמאל לבד') : h === 'R' ? 'Right hand alone' : 'Left hand alone') : lang === 'he' ? `${inst.parts[h].he} לבד` : `${cap(inst.parts[h].en)} alone`);
+/** "Hands together" / "Melody and bass together". */
+const together = (inst: PieceInstrument, lang: 'en' | 'he') => (inst.id === 'piano' ? (lang === 'he' ? 'ידיים יחד' : 'Hands together') : lang === 'he' ? `${inst.parts.R.he} ו${inst.parts.L.he} יחד` : `${cap(inst.parts.R.en)} and ${inst.parts.L.en} together`);
+/** A stage's name on this instrument (the parts stage is named after its parts). */
+export const stageName = (st: StageId, lang: 'en' | 'he', inst: PieceInstrument = PIANO) => (st === 'hands' ? inst.partsStage[lang] : STAGE_NAME[st][lang]);
+
 /**
  * Toni's brief for the next task (FIXES 2026-12-02 item 3): what to play, where and how fast — spoken when the task
  * changes (a new kind, passage or stage), as in the key session. Written for the ear: "tempo 60", not "♩ = 60".
  */
-export function briefOf(ft: FlowTask, p: Piece, lang: 'en' | 'he'): string | null {
+export function briefOf(ft: FlowTask, p: Piece, lang: 'en' | 'he', inst: PieceInstrument = PIANO): string | null {
   const t = ft.task;
   if (!t) return null;
   const he = lang === 'he';
@@ -174,11 +187,11 @@ export function briefOf(ft: FlowTask, p: Piece, lang: 'en' | 'he'): string | nul
   if (ft.memory) return ft.memory === 'start' ? (he ? `מהזיכרון, מ${bars}.` : `From memory, starting at ${bars}.`) : he ? 'מהזיכרון, כל היצירה.' : 'From memory, the whole piece.';
   switch (ft.pre) {
     case 'probe': return he ? `קריאה ראשונה של ${bars}, בלי טמפו — רק למצוא את הצלילים.` : `A first read-through of ${bars}, no tempo — just find the notes.`;
-    case 'hands-R': return he ? `יד ימין לבד, ${bars}, בלי טמפו.` : `Right hand alone, ${bars}, no tempo.`;
-    case 'hands-L': return he ? `יד שמאל לבד, ${bars}, בלי טמפו.` : `Left hand alone, ${bars}, no tempo.`;
-    case 'rubato': return he ? `ידיים יחד, לאט ובלי טמפו: ${bars}.` : `Hands together, slowly, no tempo: ${bars}.`;
+    case 'hands-R': return he ? `${partAlone(inst, 'R', lang)}, ${bars}, בלי טמפו.` : `${partAlone(inst, 'R', lang)}, ${bars}, no tempo.`;
+    case 'hands-L': return he ? `${partAlone(inst, 'L', lang)}, ${bars}, בלי טמפו.` : `${partAlone(inst, 'L', lang)}, ${bars}, no tempo.`;
+    case 'rubato': return he ? `${together(inst, lang)}, לאט ובלי טמפו: ${bars}.` : `${together(inst, lang)}, slowly, no tempo: ${bars}.`;
   }
-  if (ft.stage === 'music') return he ? `${bars} ${at}. עכשיו גם המוזיקה: הדינמיקה, המגע והפדל הכתובים.` : `${cap(bars)} ${at}. Now the music too: the written dynamics, touch and pedal.`;
+  if (ft.stage === 'music') return inst.id === 'piano' ? (he ? `${bars} ${at}. עכשיו גם המוזיקה: הדינמיקה, המגע והפדל הכתובים.` : `${cap(bars)} ${at}. Now the music too: the written dynamics, touch and pedal.`) : he ? `${bars} ${at}. עכשיו גם המוזיקה: ${inst.musicWords.he}.` : `${cap(bars)} ${at}. Now the music too: ${inst.musicWords.en}.`;
   switch (t.kind) {
     case 'loop': return he ? `${bars} לבד, ${at}.` : `${cap(bars)} on its own, ${at}.`;
     case 'seam': return he ? `החיבור: ${bars}, ${at}.` : `The join: ${bars}, ${at}.`;
@@ -231,6 +244,10 @@ export function coachLine(evs: CoachEvent[], lang: 'en' | 'he', p: Piece, plan: 
 export function PiecesScreen({ settings, onBack, onMinutes, openId, onLibrary, onByHeart }: { settings: Settings; onBack: () => void; /** SPEC-BADGES B7: a clean whole-piece run from memory at the target tempo (the `piece:` badge facts). */ onByHeart?: (pieceId: string, bars: number, bpm: number) => void; /** The classical library screen. */ onLibrary?: () => void; onMinutes: (minutes: number, cleanReps: number) => void; /** Opened on one piece (Repertoire's piece page): its practice opens at once and Back returns there. */ openId?: string | null }) {
   const lang = settings.uiLang;
   const tx = TX[lang];
+  // the course's instrument: new pieces get its adapter; its library is listed (piece/instrument.ts)
+  const instId: PieceInstrumentId = settings.activeCourse === 'guitar' ? 'guitar' : 'piano';
+  const inst = pieceInstrument(instId);
+  const lib = useMemo(() => libraryFor(instId), [instId]);
   const [pieces, setPieces] = useState<StoredPiece[] | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [setup, setSetup] = useState<{ piece: Piece; target: number; size: number; backward: boolean } | null>(null);
@@ -251,7 +268,7 @@ export function PiecesScreen({ settings, onBack, onMinutes, openId, onLibrary, o
       const name = f.name.replace(/\.[^.]+$/, '');
       const bytes = new Uint8Array(await f.arrayBuffer());
       const zip = bytes[0] === 0x50 && bytes[1] === 0x4b; // .mxl is a zip
-      const piece = /\.(mid|midi)$/i.test(f.name) ? parseMidi(bytes, name) : parseMusicXml(zip ? await unzipMxl(bytes) : new TextDecoder().decode(bytes));
+      const piece = inst.prepare(/\.(mid|midi)$/i.test(f.name) ? parseMidi(bytes, name) : parseMusicXml(zip ? await unzipMxl(bytes) : new TextDecoder().decode(bytes)));
       if (piece.title === 'Untitled') piece.title = name;
       if (!piece.notes.length) throw new Error('no notes');
       setSetup({ piece, target: Math.round(piece.tempo ?? 100), size: 4, backward: false });
@@ -264,7 +281,7 @@ export function PiecesScreen({ settings, onBack, onMinutes, openId, onLibrary, o
     const id = typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : `${Date.now()}`;
     const plan = initPlan(setup.piece, { target: setup.target, chunkBars: setup.size, backward: setup.backward }, localDay(new Date()));
     // the set-up page was the piece's first meeting (title, bars, target): the staged flow starts at the read-through
-    const sp: StoredPiece = { id, piece: setup.piece, plan, flow: initFlow(setup.piece, plan, 'strict', true), addedAt: new Date().toISOString(), minutes: {} };
+    const sp: StoredPiece = { id, piece: setup.piece, plan, flow: initFlow(setup.piece, plan, 'strict', true), addedAt: new Date().toISOString(), minutes: {}, ...(instId !== 'piano' ? { instrument: instId } : {}) };
     const next = [sp, ...(pieces ?? [])];
     setPieces(next);
     void savePieces(next);
@@ -330,7 +347,7 @@ export function PiecesScreen({ settings, onBack, onMinutes, openId, onLibrary, o
         </button>
         <h1>{tx.title}</h1>
       </header>
-      <ContinueList rows={continuePieces(pieces ?? [], lang)} lang={lang} onOpen={setOpen} />
+      <ContinueList rows={continuePieces((pieces ?? []).filter((sp) => (sp.instrument ?? 'piano') === instId), lang)} lang={lang} onOpen={setOpen} />
       <label className="btn pc-add">
         + {tx.add}
         <input type="file" accept=".musicxml,.xml,.mxl,.mid,.midi,application/vnd.recordare.musicxml,application/vnd.recordare.musicxml+xml,audio/midi" hidden onChange={(e) => e.target.files?.[0] && void importFile(e.target.files[0])} data-piece-file="1" />
@@ -339,7 +356,7 @@ export function PiecesScreen({ settings, onBack, onMinutes, openId, onLibrary, o
       {err && <p className="field-hint ch-err">{err}</p>}
       {pieces && !pieces.length && <p className="field-hint">{tx.none}</p>}
       <ul className="ch-list pc-list">
-        {(pieces ?? []).map((sp) => {
+        {(pieces ?? []).filter((sp) => (sp.instrument ?? 'piano') === instId).map((sp) => {
           const pr = planProgress(sp.plan, sp.piece.bars.length);
           return (
             <li key={sp.id}>
@@ -365,10 +382,14 @@ export function PiecesScreen({ settings, onBack, onMinutes, openId, onLibrary, o
         })}
       </ul>
       {/* The classical library (content/classicalLibrary.ts): its pieces open in the same coach, staged (piece/stages.ts). */}
-      <h2 className="pc-lib-head">{tx.library}</h2>
-      <p className="field-hint">{tx.libraryHint}</p>
+      <h2 className="pc-lib-head">
+        {inst.id === 'guitar' ? tx.guitarLibrary : tx.library}
+        {inst.beta && <small className="cl-beta" data-library-beta="1">Beta</small>}
+      </h2>
+      <p className="field-hint">{inst.id === 'guitar' ? tx.guitarHint : tx.libraryHint}</p>
+      {!lib.length && <p className="field-hint" data-library-empty="1">{tx.libraryEmpty}</p>}
       <ul className="ch-list pc-list" data-pd-library="1">
-        {(onLibrary ? libraryPreview(LIBRARY, libProg) : [...LIBRARY].sort((a, b) => a.level - b.level || Number(b.essential) - Number(a.essential)))
+        {(onLibrary ? libraryPreview(lib, libProg) : [...lib].sort((a, b) => a.level - b.level || Number(b.essential) - Number(a.essential)))
           .map((it) => {
             const pr = libProg.get(it.id);
             return (
@@ -386,7 +407,7 @@ export function PiecesScreen({ settings, onBack, onMinutes, openId, onLibrary, o
             );
           })}
       </ul>
-      {onLibrary && (
+      {onLibrary && lib.length > 0 && (
         <button className="link" onClick={onLibrary} data-open-library="1">
           {lang === 'he' ? 'כל הספרייה: לפי רמה, מלחין וטכניקה' : 'The whole library: by level, composer and technique'}
         </button>
@@ -398,19 +419,8 @@ export function PiecesScreen({ settings, onBack, onMinutes, openId, onLibrary, o
 /** The result stays on the score this long (at least) before the next take starts by itself (as the key session). */
 const REVIEW_MS = 1800;
 
-/** A flexible piece's take, in one line: where it stopped, unevenness, or the tempo against the task's. */
-export function flexWhy(fx: FlexResult, errorBar: number | null, p: Piece, lang: 'en' | 'he'): string {
-  const he = lang === 'he';
-  const where = errorBar !== null ? cap(barLabel(p, errorBar, errorBar, lang)) : null;
-  if (fx.acc < CLEAN_ACC) return he ? `${where ? `${where}: ` : ''}חסרים צלילים — לאט יותר, כל צליל.` : `${where ? `${where}: ` : ''}notes were missing — slower, every note.`;
-  switch (fx.why) {
-    case 'hesitation': return he ? `${where ? `${where}: ` : ''}עצרתם — המשיכו לזרום, גם עם טעות.` : `${where ? `${where}: ` : ''}you stopped — keep it flowing, even through a slip.`;
-    case 'jitter': return he ? 'הצלילים לא אחידים — תנו לפעמה לשאת אתכם.' : 'The notes were uneven — let the pulse carry you.';
-    case 'slow': return he ? `לאט מהמשימה (♩ = ${fx.meanBpm}).` : `Slower than the task (♩ = ${fx.meanBpm}).`;
-    case 'fast': return he ? `מהר מהמשימה (♩ = ${fx.meanBpm}).` : `Faster than the task (♩ = ${fx.meanBpm}).`;
-  }
-  return he ? 'עוד לא נקי.' : 'Not clean yet.';
-}
+/** A flexible piece's take, in one line (now with the one take path, piece/take.ts). */
+export { flexWhy } from '../engine/piece/take';
 
 const FLOW_KINDS = new Set<string>(['probe', 'handDone', 'rubatoDone', 'prePass', 'preMiss', 'musicOn', 'musicDone', 'musicFirst', 'memoryStart', 'memoryRun', 'memoryEarned', 'memoryWarm', 'memoryRetry']);
 
@@ -428,8 +438,9 @@ export const STAGE_NAME: Record<StageId, { en: string; he: string }> = {
 };
 
 /** The flow's words for what just happened (one line; null when the coach's own line says it). */
-export function flowLine(evs: FlowEvent[], lang: 'en' | 'he'): string | null {
+export function flowLine(evs: FlowEvent[], lang: 'en' | 'he', inst: PieceInstrument = PIANO): string | null {
   const he = lang === 'he';
+  const other = inst.id !== 'piano';
   const order: FlowEvent['k'][] = ['memoryEarned', 'memoryWarm', 'memoryRetry', 'memoryRun', 'memoryStart', 'musicFirst', 'musicDone', 'rubatoDone', 'handDone', 'probe', 'musicOn', 'prePass', 'preMiss'];
   for (const k of order) {
     const e = evs.find((x) => x.k === k);
@@ -440,12 +451,19 @@ export function flowLine(evs: FlowEvent[], lang: 'en' | 'he'): string | null {
       case 'memoryRetry': return he ? 'היצירה צריכה את התווים עוד קצת. נסו את הזיכרון ביום אחר.' : 'This one needs the score a little longer. Try from memory another day.';
       case 'memoryRun': return e.clean ? null : he ? 'הניגון המלא נשבר.' : 'The full run broke down.';
       case 'memoryStart': return e.clean ? (he ? `מהזיכרון: נקי (${e.n} מתוך 3).` : `From memory: clean (${e.n} of 3).`) : he ? 'עוד לא מהזיכרון — נקודת ההתחלה הבאה.' : 'Not from memory yet — the next starting point.';
-      case 'musicFirst': return he ? 'ניגון נקי בטמפו — הוא ייחשב כשגם הדינמיקה והמגע יעברו.' : 'A clean run at tempo — it counts once the dynamics and touch pass too.';
-      case 'musicDone': return he ? 'המוזיקה שם: הדינמיקה והמגע עברו פעמיים.' : 'The music is there: dynamics and touch passed twice.';
+      case 'musicFirst': if (other) return null;
+        return he ? 'ניגון נקי בטמפו — הוא ייחשב כשגם הדינמיקה והמגע יעברו.' : 'A clean run at tempo — it counts once the dynamics and touch pass too.';
+      case 'musicDone': if (other) return he ? 'שלב המוזיקה הושלם.' : 'The music stage is done.';
+        return he ? 'המוזיקה שם: הדינמיקה והמגע עברו פעמיים.' : 'The music is there: dynamics and touch passed twice.';
       case 'rubatoDone': return he ? 'נקי בלי טמפו — סולם הטמפו נפתח.' : 'Clean without tempo — the tempo ladder opens.';
-      case 'handDone': return e.hand === 'R' ? (he ? 'יד ימין נקייה. עכשיו יד שמאל.' : 'Right hand clean. Now the left hand.') : he ? 'יד שמאל נקייה. עכשיו שתי הידיים, לאט, בלי טמפו.' : 'Left hand clean. Now hands together, slowly, no tempo.';
-      case 'probe': return e.hands ? (he ? `קריאה ראשונה: ${Math.round(e.acc * 100)}%. קודם כל יד לחוד.` : `First read-through: ${Math.round(e.acc * 100)}%. Each hand on its own first.`) : he ? `קריאה ראשונה: ${Math.round(e.acc * 100)}%. עכשיו לאט, ידיים יחד, בלי טמפו.` : `First read-through: ${Math.round(e.acc * 100)}%. Now slowly, hands together, no tempo.`;
-      case 'musicOn': return he ? 'מכאן גם המוזיקה נמדדת: דינמיקה, ארטיקולציה, פדל.' : 'From here the music counts too: dynamics, articulation, pedal.';
+      case 'handDone':
+        if (other) return e.hand === 'R' ? (he ? `${inst.parts.R.he} נקייה. עכשיו ${inst.parts.L.he}.` : `${cap(inst.parts.R.en)} clean. Now the ${inst.parts.L.en}.`) : he ? `${inst.parts.L.he} נקי. עכשיו ${together(inst, lang)}, לאט, בלי טמפו.` : `${cap(inst.parts.L.en)} clean. Now ${together(inst, lang).toLowerCase()}, slowly, no tempo.`;
+        return e.hand === 'R' ? (he ? 'יד ימין נקייה. עכשיו יד שמאל.' : 'Right hand clean. Now the left hand.') : he ? 'יד שמאל נקייה. עכשיו שתי הידיים, לאט, בלי טמפו.' : 'Left hand clean. Now hands together, slowly, no tempo.';
+      case 'probe':
+        if (other) return e.hands ? (he ? `קריאה ראשונה: ${Math.round(e.acc * 100)}%. קודם ${inst.parts.R.he} ו${inst.parts.L.he}, כל אחד לחוד.` : `First read-through: ${Math.round(e.acc * 100)}%. The ${inst.parts.R.en} and the ${inst.parts.L.en} on their own first.`) : he ? `קריאה ראשונה: ${Math.round(e.acc * 100)}%. עכשיו לאט, בלי טמפו.` : `First read-through: ${Math.round(e.acc * 100)}%. Now slowly, no tempo.`;
+        return e.hands ? (he ? `קריאה ראשונה: ${Math.round(e.acc * 100)}%. קודם כל יד לחוד.` : `First read-through: ${Math.round(e.acc * 100)}%. Each hand on its own first.`) : he ? `קריאה ראשונה: ${Math.round(e.acc * 100)}%. עכשיו לאט, ידיים יחד, בלי טמפו.` : `First read-through: ${Math.round(e.acc * 100)}%. Now slowly, hands together, no tempo.`;
+      case 'musicOn': if (other) return he ? `שלב המוזיקה: ${inst.musicWords.he}.` : `The music stage: ${inst.musicWords.en}.`;
+        return he ? 'מכאן גם המוזיקה נמדדת: דינמיקה, ארטיקולציה, פדל.' : 'From here the music counts too: dynamics, articulation, pedal.';
       case 'prePass': return he ? `נקי (${e.n} מתוך ${e.of}).` : `Clean (${e.n} of ${e.of}).`;
       case 'preMiss': return he ? 'עוד לא נקי — שוב, לאט ככל שצריך.' : 'Not clean yet — again, as slowly as you need.';
     }
@@ -464,21 +482,21 @@ export function byHeartRun(ft: Pick<FlowTask, 'memory'>, task: Pick<Task, 'from'
 }
 
 /** The ten stages as a strip: done, now, ahead (memory is a mark of its own). */
-function StageStrip({ now, reached, memory, lang }: { now: StageId; reached: StageId | null; memory: boolean; lang: 'en' | 'he' }) {
+function StageStrip({ now, reached, memory, lang, inst }: { now: StageId; reached: StageId | null; memory: boolean; lang: 'en' | 'he'; inst: PieceInstrument }) {
   const ri = reached ? STAGES.indexOf(reached) : -1;
   const ni = STAGES.indexOf(now);
   return (
-    <div className="cl-stages" data-stage={now} aria-label={`${lang === 'he' ? 'שלב' : 'Stage'} ${ni + 1}/${STAGES.length}: ${STAGE_NAME[now][lang]}`}>
+    <div className="cl-stages" data-stage={now} aria-label={`${lang === 'he' ? 'שלב' : 'Stage'} ${ni + 1}/${STAGES.length}: ${stageName(now, lang, inst)}`}>
       <ol dir="ltr" aria-hidden="true">
         {STAGES.map((st, i) => (
-          <li key={st} className={`${i === ni ? 'now' : ''} ${i < Math.max(ni, ri) || (st === 'memory' && memory) ? 'done' : ''} ${st === 'memory' ? 'mark' : ''}`} title={STAGE_NAME[st][lang]} />
+          <li key={st} className={`${i === ni ? 'now' : ''} ${i < Math.max(ni, ri) || (st === 'memory' && memory) ? 'done' : ''} ${st === 'memory' ? 'mark' : ''}`} title={stageName(st, lang, inst)} />
         ))}
       </ol>
       <span>
         <small dir="ltr">
           {ni + 1}/{STAGES.length}
         </small>{' '}
-        <b>{STAGE_NAME[now][lang]}</b>
+        <b>{stageName(now, lang, inst)}</b>
       </span>
     </div>
   );
@@ -490,6 +508,8 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart }: {
   const tx = TX[lang];
   const p = sp.piece;
   const lib = sp.libId ? libraryItem(sp.libId) : undefined;
+  // the instrument adapter (piece/instrument.ts): input + grading, notation, its parts' names — the coach is shared
+  const inst = pieceInstrument(sp.instrument ?? lib?.instrument);
   const [plan, setPlan] = useState<PlanState>(() => startDay(sp.plan, localDay(new Date())));
   const [flow, setFlow] = useState<FlowState>(() => flowFor(p, sp.plan, sp.flow, lib?.timing ?? 'strict'));
   const [line, setLine] = useState<string | null>(null);
@@ -515,6 +535,9 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart }: {
   const ft = flowTask(plan, flow, p);
   const task = ft.task;
   const hasMidi = midi.devices.length > 0;
+  const src = inst.srcOf(hasMidi, guitarInputPref());
+  /** The untimed stages wait for each note (a MIDI keyboard); otherwise a slow take with the click. */
+  const wait = inst.waitMode(src);
   const flexible = flow.timing === 'flexible';
   // stages 1–3 are untimed: wait mode on MIDI; on the microphone a slow take with the click (measured, timing not judged)
   const untimed = !!ft.pre;
@@ -531,16 +554,18 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart }: {
   });
   useEffect(() => {
     // Toni opens with the brief of the task waiting (the meet page has none)
-    if (ft.stage !== 'meet') void say([briefOf(ft, p, lang)]);
+    if (ft.stage !== 'meet') void say([briefOf(ft, p, lang, inst)]);
     return () => {
       speech.current?.abort();
       if (timer.current) window.clearTimeout(timer.current);
     };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  const drill = useMemo(() => (task ? chunkDrill(p, sp.id, task.from, task.to, bpm, { ...(hand ? { hand } : {}), flexible: flexible && !untimed }) : null), [p, sp.id, task?.from, task?.to, bpm, hand, flexible, untimed]); // eslint-disable-line react-hooks/exhaustive-deps
-  const whole = useMemo(() => chunkDrill(p, sp.id, 0, p.bars.length - 1, plan.target), [p, sp.id, plan.target]);
+  const drill = useMemo(() => (task ? inst.drill(chunkDrill(p, sp.id, task.from, task.to, bpm, { ...(hand ? { hand } : {}), flexible: flexible && !untimed })) : null), [p, sp.id, task?.from, task?.to, bpm, hand, flexible, untimed]); // eslint-disable-line react-hooks/exhaustive-deps
+  const whole = useMemo(() => inst.drill(chunkDrill(p, sp.id, 0, p.bars.length - 1, plan.target)), [p, sp.id, plan.target]); // eslint-disable-line react-hooks/exhaustive-deps
+  // the score as drawn on this instrument (guitar: one treble staff an octave above the sound; marks keep their indexes)
+  const view = useMemo(() => inst.view(p), [p]); // eslint-disable-line react-hooks/exhaustive-deps
   const mastery = useMemo(() => barMastery(plan, p.bars.length), [plan, p.bars.length]);
-  const cal = { ...DEFAULT_CAL, ...(settings.drillCal ?? {}), latencyMs: inputLatency(settings, hasMidi ? 'midi' : 'mic') };
+  const cal = { ...DEFAULT_CAL, ...(settings.drillCal ?? {}), latencyMs: inputLatency(settings, src) };
   const save = (pl: PlanState, fl: FlowState) => onSave({ ...sp, plan: pl, flow: fl });
   const leave = () => {
     const min = Math.round((Date.now() - t0.current) / 60000);
@@ -584,7 +609,7 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart }: {
     beatAt.current = null;
     setCursor(null);
     const nft = flowTask(pl, fl, p);
-    const brief = changed(ft, nft) ? briefOf(nft, p, lang) : null;
+    const brief = changed(ft, nft) ? briefOf(nft, p, lang, inst) : null;
     if (!o.take) {
       apply(pl, fl, false);
       void say([ln, brief]);
@@ -609,7 +634,7 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart }: {
     if (!task || !ft.pre) return;
     const r = recordPre(plan, flow, task.chunk, ft.pre, { acc, stopped });
     if (acc >= CLEAN_ACC && !stopped) clean.current++;
-    after(r.plan, r.flow, flowLine(r.events, lang), { take: true });
+    after(r.plan, r.flow, flowLine(r.events, lang, inst), { take: true });
   };
   const colour = (m: TakeMetrics, from: number) => {
     const mk = new Map<number, NoteMark>();
@@ -630,77 +655,51 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart }: {
       /* never in the way of the take */
     }
   };
-  const onTake = (m: TakeMetrics, played: PlayedNote[] = []) => {
+  const onTake = (m0: TakeMetrics, played0: PlayedNote[] = [], frames?: readonly unknown[]) => {
     if (!task || !drill) return;
+    // ONE take path for every instrument (piece/take.ts): the adapter grades, the shared judge and coach decide
+    const out = pieceTake({ p, plan, flow, ft, drill, m: m0, played: played0, frames, cal, inst, src, bpm, flexible, lang, now: new Date(), day: localDay(new Date()) });
+    const m = out.m;
+    const played = out.played;
     setLast(m);
     setLastTask(task);
     colour(m, task.from);
-    if (untimed) {
-      const stopped = m.hesitations > 1;
-      noteDetail(m, played, { acc: m.accuracy, timingOk: true, stopped, errorBar: null }, m.accuracy >= CLEAN_ACC && !stopped, m.why?.en ?? null, bpm);
-      return onPre(m.accuracy, stopped);
+    if (out.kind === 'pre') {
+      noteDetail(m, played, out.res, out.clean, out.whyEn, bpm);
+      if (out.clean) clean.current++;
+      return after(out.plan, out.flow, flowLine(out.events as FlowEvent[], lang, inst), { take: true });
     }
-    // notes first, then time against a fair, tempo-relative tolerance; the music layer never blocks a ladder take (judge.ts)
-    const j = judgeTake(p, task.from, m, task.tempo, plan.target, { mic: !hasMidi });
-    let res: RepResult = j;
-    let why = takeLine(p, task.from, m, j, lang);
-    let whyEn = lang === 'en' ? why : takeLine(p, task.from, m, j, 'en');
-    // a flexible piece: accuracy and timing on the player's own smooth tempo, not the click's grid (rubato.ts)
-    if (flexible && played.length) {
-      const t0b = p.bars[task.from]?.start ?? 0;
-      const bounds = p.bars.map((b, i) => (b.boundary && i > task.from && i <= task.to ? b.start - t0b : -1)).filter((x) => x >= 0);
-      const fx = flexJudge(drill.notes.map((n) => ({ beat: n.beat, pitch: n.pitch })), played, task.tempo, { boundaries: bounds, end: drill.beats });
-      const miss = drill.notes.map((n, i) => (fx.match[i] === null ? n.beat + t0b : -1)).filter((x) => x >= 0);
-      const barOf = (at: number) => p.bars.findIndex((b) => at >= b.start - 1e-6 && at < b.start + b.beats - 1e-6);
-      const bad = new Map<number, number>();
-      for (const at of miss) {
-        const bar = barOf(at);
-        if (bar >= 0) bad.set(bar, (bad.get(bar) ?? 0) + 1);
-      }
-      const hesBar = fx.hesitations.length ? barOf(fx.hesitations[0] + t0b) : -1;
-      const errorBar = bad.size ? [...bad.entries()].sort((a, b) => b[1] - a[1] || a[0] - b[0])[0][0] : hesBar >= 0 ? hesBar : null;
-      const ok = fx.acc >= CLEAN_ACC && fx.ok;
-      res = { acc: fx.acc, timingOk: fx.ok, stopped: false, errorBar, margin: ok ? Math.min(Math.max(0, (fx.acc - CLEAN_ACC) / (1 - CLEAN_ACC)), fx.jitter <= fx.jitterMax / 2 ? 1 : 0.5) : 0 };
-      why = ok ? null : flexWhy(fx, errorBar, p, lang);
-      whyEn = ok ? null : lang === 'en' ? why : flexWhy(fx, errorBar, p, 'en');
-    }
-    if (ft.memory) {
-      const ok = res.acc >= CLEAN_ACC && res.timingOk && !res.stopped;
-      noteDetail(m, played, res, ok, whyEn, task.tempo);
-      if (ok) clean.current++;
+    if (out.kind === 'memory') {
+      noteDetail(m, played, out.res, out.clean, out.whyEn, task.tempo);
+      if (out.clean) clean.current++;
       // SPEC-BADGES B7 (R03): the whole piece clean from memory, score hidden, at or above the target tempo
-      const byHeart = byHeartRun(ft, task, ok, plan.target);
+      const byHeart = byHeartRun(ft, task, out.clean, plan.target);
       if (byHeart) onByHeart?.(sp.libId ?? sp.id, byHeart.bars, byHeart.bpm);
-      const r = recordMemory(flow, ft.memory, ok, localDay(new Date()));
-      return after(plan, r.flow, flowLine(r.events, lang), { take: true, issue: why });
+      return after(out.plan, out.flow, flowLine(out.events as FlowEvent[], lang, inst), { take: true, issue: out.why });
     }
     // SPEC-DIAGNOSTIC-FEEDBACK Phase 1a (shadow): the chunk take's diagnosis and a DiagTrace
     shadowDiag({ site: 'piece', drill, m, played, clickBpm: task.tempo, timed: true, channel: defaultChannel(drill, undefined) });
     void recordTakeAnalysis(drill, m, task.tempo).then(() => refreshProfile()).catch(() => {});
-    // the music layer is graded on MIDI (the microphone can't measure dynamics, pedal or articulation reliably)
-    const lines = m.touch?.lines ?? [];
-    const worst = lines.find((l) => !l.ok)?.id;
-    const touch = hasMidi ? { ok: lines.every((l) => l.ok), ...(worst ? { worst } : {}) } : { ok: true };
-    const r = recordFlowRep(plan, flow, task, res, new Date(), touch);
-    noteDetail(m, played, res, r.plan.log.length > plan.log.length ? !!r.plan.log[r.plan.log.length - 1]?.clean : res.acc >= CLEAN_ACC && res.timingOk && !res.stopped, whyEn, task.tempo);
-    if (r.plan.log[r.plan.log.length - 1]?.clean) clean.current++;
+    noteDetail(m, played, out.res, out.clean, out.whyEn, task.tempo);
+    if (out.plan.log.length > plan.log.length && out.plan.log[out.plan.log.length - 1]?.clean) clean.current++;
     const isFlow = (e: CoachEvent | FlowEvent): e is FlowEvent => FLOW_KINDS.has(e.k);
-    const flowEvs = r.events.filter(isFlow);
-    const coachEvs = r.events.filter((e): e is CoachEvent => !isFlow(e));
-    after(r.plan, r.flow, flowLine(flowEvs, lang) ?? coachLine(coachEvs, lang, p, r.plan), { take: true, issue: why, rest: coachEvs.some((e) => e.k === 'rest') });
+    const flowEvs = out.events.filter(isFlow);
+    const coachEvs = out.events.filter((e): e is CoachEvent => !isFlow(e));
+    after(out.plan, out.flow, flowLine(flowEvs, lang, inst) ?? coachLine(coachEvs, lang, p, out.plan), { take: true, issue: out.why, rest: coachEvs.some((e) => e.k === 'rest') });
   };
   const kindLabel = (t: Task) => (t.kind === 'review' ? tx.review : t.kind === 'trouble' ? tx.trouble : t.kind === 'loop' ? tx.loop : t.kind === 'seam' ? tx.seam : t.kind === 'join' ? tx.join : t.kind === 'warm' ? tx.warm : t.kind === 'burst' ? tx.burst : t.kind === 'spot' ? tx.spot : tx.chunk1);
-  const preLabel = ft.pre === 'probe' ? (he ? 'קריאה ראשונה, בלי טמפו' : 'Read it through, no tempo') : ft.pre === 'hands-R' ? (he ? 'יד ימין לבד, בלי טמפו' : 'Right hand alone, no tempo') : ft.pre === 'hands-L' ? (he ? 'יד שמאל לבד, בלי טמפו' : 'Left hand alone, no tempo') : ft.pre === 'rubato' ? (he ? 'ידיים יחד, לאט, בלי טמפו' : 'Hands together, slowly, no tempo') : null;
+  const preLabel = ft.pre === 'probe' ? (he ? 'קריאה ראשונה, בלי טמפו' : 'Read it through, no tempo') : ft.pre === 'hands-R' || ft.pre === 'hands-L' ? `${partAlone(inst, ft.pre === 'hands-R' ? 'R' : 'L', lang)}, ${he ? 'בלי טמפו' : 'no tempo'}` : ft.pre === 'rubato' ? `${together(inst, lang)}, ${he ? 'לאט, בלי טמפו' : 'slowly, no tempo'}` : null;
   const memLabel = ft.memory === 'start' ? (he ? 'מהזיכרון, מנקודה אקראית' : 'From memory, a random start') : ft.memory === 'run' ? (he ? 'מהזיכרון, כל היצירה' : 'From memory, the whole piece') : null;
   const focus = task ? flow.chunks[plan.chunks.find((c) => plan.order.includes(c.id) && task.from >= c.from && task.from <= c.to)?.id ?? '']?.music?.focus : undefined;
   const reached = stageOf(plan, flow);
-  const strip = <StageStrip now={ft.stage === 'review' && !task ? 'review' : ft.stage} reached={reached} memory={!!flow.memory.earned} lang={lang} />;
+  const strip = <StageStrip now={ft.stage === 'review' && !task ? 'review' : ft.stage} reached={reached} memory={!!flow.memory.earned} lang={lang} inst={inst} />;
   const head = (
     <header className="screen-head">
       <button className="icon-btn" onClick={leave} aria-label={tx.back}>
         <Icon k="back" />
       </button>
       <h1 dir="auto">{p.title}</h1>
+      {inst.beta && <small className="cl-beta" data-piece-beta="1">Beta</small>}
     </header>
   );
 
@@ -735,7 +734,7 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart }: {
             </button>
           </div>
         </section>
-        <ScoreView piece={p} cursorBeat={null} activeBar={null} rangeFrom={segs[0]?.from ?? 0} rangeTo={segs[0]?.to ?? 0} />
+        <ScoreView piece={view} octaveClef={inst.notation.octaveClef} cursorBeat={null} activeBar={null} rangeFrom={segs[0]?.from ?? 0} rangeTo={segs[0]?.to ?? 0} />
       </main>
     );
   }
@@ -774,7 +773,7 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart }: {
           <div className="pc-task">
             <b>{memLabel ?? preLabel ?? kindLabel(task)}</b>
             <span dir="ltr">
-              {barLabel(p, task.from, task.to, lang)} · {tx.tempo} {untimed && hasMidi ? task.tempo : bpm}
+              {barLabel(p, task.from, task.to, lang)} · {tx.tempo} {untimed && wait ? task.tempo : bpm}
               <small> / {plan.target}</small>
             </span>
           </div>
@@ -785,7 +784,7 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart }: {
           )}
           {ft.stage === 'music' && (
             <p className="field-hint cl-focus" data-music-focus={focus ?? ''}>
-              {hasMidi ? (he ? 'עכשיו גם המוזיקה: הדינמיקה, הארטיקולציה והפדל הכתובים.' : 'Now the music too: the written dynamics, articulation and pedal.') : he ? 'המוזיקה נמדדת עם מקלדת MIDI; במיקרופון נמדדים הצלילים והזמן.' : 'The music layer is graded with a MIDI keyboard; the microphone grades notes and time.'}
+              {inst.id !== 'piano' ? (he ? `עכשיו גם המוזיקה: ${inst.musicWords.he}. המיקרופון מודד את הצלילים והזמן.` : `Now the music too: ${inst.musicWords.en}. The microphone grades the notes and the time.`) : hasMidi ? (he ? 'עכשיו גם המוזיקה: הדינמיקה, הארטיקולציה והפדל הכתובים.' : 'Now the music too: the written dynamics, articulation and pedal.') : he ? 'המוזיקה נמדדת עם מקלדת MIDI; במיקרופון נמדדים הצלילים והזמן.' : 'The music layer is graded with a MIDI keyboard; the microphone grades notes and time.'}
             </p>
           )}
           {issue && (
@@ -801,7 +800,8 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart }: {
             </p>
           ) : (
             <ScoreView
-              piece={p}
+              piece={view}
+              octaveClef={inst.notation.octaveClef}
               cursorBeat={cursor === null ? null : cursor + (p.bars[task.from]?.start ?? 0)}
               activeBar={cursor === null ? null : Math.min(task.to, p.bars.findIndex((b) => b.start + b.beats > cursor + (p.bars[task.from]?.start ?? 0)))}
               rangeFrom={task.from}
@@ -810,8 +810,9 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart }: {
               focusKey={gen}
             />
           )}
+          {inst.notation.tab && !ft.memory && <PieceTab piece={p} from={task.from} to={task.to} lang={lang} />}
           {last && !ft.memory && <MarkLegend lang={lang} />}
-          {untimed && hasMidi ? (
+          {untimed && wait ? (
             <WaitMode
               key={`w-${task.chunk}-${ft.pre}-${gen}`}
               piece={p}
@@ -837,7 +838,7 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart }: {
                 hear={!ft.memory}
                 autoStart={auto}
                 onBeat={(b) => (beatAt.current = b >= 0 ? { beat: b, t: performance.now() } : null)}
-                onDone={(m, pl) => onTake(m, pl)}
+                onDone={(m, pl, fr) => onTake(m, pl, fr)}
               />
             </div>
           )}

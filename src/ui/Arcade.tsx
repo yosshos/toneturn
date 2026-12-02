@@ -616,8 +616,8 @@ export function PlayScreen({ t, progress, onGame, onTrueFalse, onDuel, onOnline,
                 <span className="pt-icon">
                   <HubIcon k="pieces" size={34} />
                 </span>
-                <b>{lang === 'he' ? 'ספרייה קלאסית' : 'Classical library'}</b>
-                <small>{lang === 'he' ? 'יצירות ואטיודים לפי קושי' : 'Pieces and études by difficulty'}</small>
+                <b>{course === 'guitar' ? (lang === 'he' ? 'גיטרה קלאסית' : 'Classical guitar') : lang === 'he' ? 'ספרייה קלאסית' : 'Classical library'}</b>
+                <small>{course === 'guitar' ? (lang === 'he' ? 'יצירות לפי קושי · בטא' : 'Pieces by difficulty · Beta') : lang === 'he' ? 'יצירות ואטיודים לפי קושי' : 'Pieces and études by difficulty'}</small>
               </button>
             )}
             {rows.includes('games') && (

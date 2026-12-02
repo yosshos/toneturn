@@ -1,0 +1,124 @@
+// One take of a piece, start to finish, for every instrument (owner 2026-12-02: one coach, no double work). Pure.
+//
+// The take engine's metrics → the instrument adapter's grading (piece/instrument.ts: the only instrument-specific
+// step) → the shared judge (notes first, then time; judge.ts), or the flexible judge (rubato.ts) → the staged flow
+// (stages.ts) and the ladder (coach.ts). The piece screen only adds what is seen and heard (marks, Toni, the server
+// row). A new rule in the coach reaches piano and guitar alike because both call this.
+
+import type { Drill, DrillCalibration, PlayedNote, TakeMetrics } from '../drills/types';
+import { CLEAN_ACC, type CoachEvent, type PlanState, type RepResult } from './coach';
+import { judgeTake, takeLine } from './judge';
+import { flexJudge, type FlexResult } from './rubato';
+import { recordFlowRep, recordMemory, recordPre, type FlowEvent, type FlowState, type FlowTask } from './stages';
+import { barLabel } from './toDrill';
+import type { Piece } from './score';
+import type { PieceInstrument, TakeSrc } from './instrument';
+
+type Lang = 'en' | 'he';
+const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
+/** A flexible piece's take, in one line: where it stopped, unevenness, or the tempo against the task's. */
+export function flexWhy(fx: FlexResult, errorBar: number | null, p: Piece, lang: Lang): string {
+  const he = lang === 'he';
+  const where = errorBar !== null ? cap(barLabel(p, errorBar, errorBar, lang)) : null;
+  if (fx.acc < CLEAN_ACC) return he ? `${where ? `${where}: ` : ''}חסרים צלילים — לאט יותר, כל צליל.` : `${where ? `${where}: ` : ''}notes were missing — slower, every note.`;
+  switch (fx.why) {
+    case 'hesitation': return he ? `${where ? `${where}: ` : ''}עצרתם — המשיכו לזרום, גם עם טעות.` : `${where ? `${where}: ` : ''}you stopped — keep it flowing, even through a slip.`;
+    case 'jitter': return he ? 'הצלילים לא אחידים — תנו לפעמה לשאת אתכם.' : 'The notes were uneven — let the pulse carry you.';
+    case 'slow': return he ? `לאט מהמשימה (♩ = ${fx.meanBpm}).` : `Slower than the task (♩ = ${fx.meanBpm}).`;
+    case 'fast': return he ? `מהר מהמשימה (♩ = ${fx.meanBpm}).` : `Faster than the task (♩ = ${fx.meanBpm}).`;
+  }
+  return he ? 'עוד לא נקי.' : 'Not clean yet.';
+}
+
+export interface PieceTakeIn {
+  p: Piece;
+  plan: PlanState;
+  flow: FlowState;
+  ft: FlowTask;
+  /** The chunk drill the take played (after the adapter's drill step). */
+  drill: Drill;
+  /** The take engine's metrics, played notes and (microphone) raw frames. */
+  m: TakeMetrics;
+  played: PlayedNote[];
+  frames?: readonly unknown[];
+  cal: DrillCalibration;
+  inst: PieceInstrument;
+  /** The input when the take does not say (older engines): the screen's guess. */
+  src: TakeSrc;
+  /** The take's tempo (the untimed stages run slower than the task). */
+  bpm: number;
+  flexible: boolean;
+  lang: Lang;
+  now: Date;
+  day: string;
+}
+
+export interface PieceTakeOut {
+  kind: 'pre' | 'memory' | 'rep';
+  plan: PlanState;
+  flow: FlowState;
+  events: (CoachEvent | FlowEvent)[];
+  /** The take as the adapter graded it (marks, the server row). */
+  m: TakeMetrics;
+  played: PlayedNote[];
+  res: RepResult;
+  clean: boolean;
+  /** What the take did against the score (one line, UI language; null on a clean take) and its English for the record. */
+  why: string | null;
+  whyEn: string | null;
+  /** The input the take listened to. */
+  src: TakeSrc;
+}
+
+/** One take: graded by the instrument, judged and recorded by the one coach. */
+export function pieceTake(x: PieceTakeIn): PieceTakeOut {
+  const { p, plan, flow, ft, drill, inst, lang } = x;
+  const task = ft.task!;
+  const src: TakeSrc = x.m.src ?? x.src;
+  const g = inst.grade(drill, x.bpm, x.m, x.played, x.frames, x.cal);
+  const m = g.m;
+  const played = g.played;
+  const base = { m, played, src };
+  if (ft.pre) {
+    const stopped = m.hesitations > 1;
+    const r = recordPre(plan, flow, task.chunk, ft.pre, { acc: m.accuracy, stopped });
+    return { ...base, kind: 'pre', plan: r.plan, flow: r.flow, events: r.events, res: { acc: m.accuracy, timingOk: true, stopped, errorBar: null }, clean: m.accuracy >= CLEAN_ACC && !stopped, why: null, whyEn: m.why?.en ?? null };
+  }
+  // notes first, then time against a fair, tempo-relative tolerance; the music layer never blocks a ladder take (judge.ts)
+  const j = judgeTake(p, task.from, m, task.tempo, plan.target, { mic: src === 'mic' });
+  let res: RepResult = j;
+  let why = takeLine(p, task.from, m, j, lang, inst.parts);
+  let whyEn = lang === 'en' ? why : takeLine(p, task.from, m, j, 'en', inst.parts);
+  // a flexible piece: accuracy and timing on the player's own smooth tempo, not the click's grid (rubato.ts)
+  if (x.flexible && played.length) {
+    const t0b = p.bars[task.from]?.start ?? 0;
+    const bounds = p.bars.map((b, i) => (b.boundary && i > task.from && i <= task.to ? b.start - t0b : -1)).filter((v) => v >= 0);
+    const fx = flexJudge(drill.notes.map((n) => ({ beat: n.beat, pitch: n.pitch })), played, task.tempo, { boundaries: bounds, end: drill.beats });
+    const miss = drill.notes.map((n, i) => (fx.match[i] === null ? n.beat + t0b : -1)).filter((v) => v >= 0);
+    const barOf = (at: number) => p.bars.findIndex((b) => at >= b.start - 1e-6 && at < b.start + b.beats - 1e-6);
+    const bad = new Map<number, number>();
+    for (const at of miss) {
+      const bar = barOf(at);
+      if (bar >= 0) bad.set(bar, (bad.get(bar) ?? 0) + 1);
+    }
+    const hesBar = fx.hesitations.length ? barOf(fx.hesitations[0] + t0b) : -1;
+    const errorBar = bad.size ? [...bad.entries()].sort((a, b) => b[1] - a[1] || a[0] - b[0])[0][0] : hesBar >= 0 ? hesBar : null;
+    const ok = fx.acc >= CLEAN_ACC && fx.ok;
+    res = { acc: fx.acc, timingOk: fx.ok, stopped: false, errorBar, margin: ok ? Math.min(Math.max(0, (fx.acc - CLEAN_ACC) / (1 - CLEAN_ACC)), fx.jitter <= fx.jitterMax / 2 ? 1 : 0.5) : 0 };
+    why = ok ? null : flexWhy(fx, errorBar, p, lang);
+    whyEn = ok ? null : lang === 'en' ? why : flexWhy(fx, errorBar, p, 'en');
+  }
+  const ok = res.acc >= CLEAN_ACC && res.timingOk && !res.stopped;
+  if (ft.memory) {
+    const r = recordMemory(flow, ft.memory, ok, x.day);
+    return { ...base, kind: 'memory', plan, flow: r.flow, events: r.events, res, clean: ok, why, whyEn };
+  }
+  // the music layer is graded where the instrument's input can measure it (MIDI keyboard); elsewhere it never blocks
+  const lines = m.touch?.lines ?? [];
+  const worst = lines.find((l) => !l.ok)?.id;
+  const touch = inst.musicGraded(src) ? { ok: lines.every((l) => l.ok), ...(worst ? { worst } : {}) } : { ok: true };
+  const r = recordFlowRep(plan, flow, task, res, x.now, touch);
+  const logged = r.plan.log.length > plan.log.length ? !!r.plan.log[r.plan.log.length - 1]?.clean : ok;
+  return { ...base, kind: 'rep', plan: r.plan, flow: r.flow, events: r.events, res, clean: logged, why, whyEn };
+}

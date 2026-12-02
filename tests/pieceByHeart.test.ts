@@ -23,8 +23,8 @@ describe('which memory take counts as by heart', () => {
   });
   it('the coach calls it only in the memory branch; the memo checklist never writes a piece fact', () => {
     const src = readFileSync('src/ui/Pieces.tsx', 'utf8');
-    const mem = src.slice(src.indexOf('if (ft.memory) {'), src.indexOf('recordMemory(flow, ft.memory'));
-    expect(mem).toContain('byHeartRun(ft, task, ok, plan.target)');
+    const mem = src.slice(src.indexOf("if (out.kind === 'memory') {"), src.indexOf('return after(out.plan, out.flow', src.indexOf("if (out.kind === 'memory') {")));
+    expect(mem).toContain('byHeartRun(ft, task, out.clean, plan.target)');
     expect(src.match(/onByHeart\?\.\(/g)?.length).toBe(1);
     expect(readFileSync('src/engine/practiceMethod.ts', 'utf8')).not.toMatch(/piece:|recordPieceMemory/);
   });
