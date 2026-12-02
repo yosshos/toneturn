@@ -73,6 +73,10 @@ export const CONCEPT_LESSON: Record<string, ConceptDef> = {
   'bh-borrow': c('Borrowing', 'השאלה', 'bh-borrow', { term: 'barry-harris' }),
   'bh-four-dim': c('The four diminished scales', 'ארבעת הסולמות המוקטנים', 'bh-four-dim', { term: 'barry-harris' }),
   'bh-six-over': c('Which 6 chord over it?', 'איזה אקורד שש מעליו?', 'bh-six-over', { term: 'barry-harris' }),
+  // zoom-out A: the new piano levels (mini/pianoLevels.ts)
+  'minor-pentatonic': c('The minor pentatonic', 'הפנטטוני המינורי', 'minor-pentatonic', { term: 'pentatonic' }),
+  'digital-patterns': c('Digital patterns: 1-2-3-5', 'תבניות דיגיטליות: 1-2-3-5', 'digital-patterns'),
+  'jazz-waltz': c('Jazz waltz comping', 'ליווי ואלס ג׳אז', 'jazz-waltz', { term: 'time-signature' }),
 };
 
 const range = (prefix: string, from: number, to: number): string[] => Array.from({ length: to - from + 1 }, (_, i) => `${prefix}-${from + i}`);
@@ -122,6 +126,9 @@ const LEVELS_OF: Record<string, string[]> = {
   'bh-borrow': [...range('k-sharm', 20, 25), 'k-sharm-31', 'k-sharm-38'],
   'bh-four-dim': ['k-sharm-2', 'k-sharm-34'],
   'bh-six-over': ['k-sharm-28', 'k-sharm-32'],
+  'minor-pentatonic': ['scales-37'],
+  'digital-patterns': range('k-theory', 8, 10),
+  'jazz-waltz': ['k-comp-8'],
 };
 
 /** Technique level id → conceptId. */

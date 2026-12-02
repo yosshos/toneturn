@@ -246,6 +246,10 @@ const METER: Rung[] = [
   r('k-rhythm-6', 5, { 'k-first': 11, 'k-rhythm': 7 }),
   // SPEC-JAZZ-NEIGHBOURS §6: shells on the groups of 9/8 (2+2+2+3) place the odd meters in jazz.
   r('k-odd-3', 7, { 'k-first': 11, 'k-rhythm': 7, 'k-odd': 4 }),
+  // Zoom-out A J6: jazz-waltz comping in 3/4 (k-comp-8, 1520) is a meter step (the comping section is at its 16-step
+  // cap). k-comp's numbers are out of difficulty order (free comping, k-comp-7, sits at 1650), so a start can't name
+  // the waltz without naming free comping too: the step proves the comping levels up to the two-bar patterns (1500).
+  r('k-comp-8', 2, { 'k-first': 11, 'k-rhythm': 7, 'k-odd': 4, 'k-comp': 7 }),
 ];
 
 /** The piano test by emphasis: hands, chords, comping, reading, ear, rhythm & meter (all), and jazz lines (jazz / both). */
