@@ -1,6 +1,13 @@
-// The piece coach (SPEC-PIECE §2): chunks, an accuracy-gated tempo ladder, step-back loops on the bar with the
+// The piece coach (SPEC-PIECE §2): chunks, an accuracy-adaptive tempo ladder, step-back loops on the bar with the
 // error, adding and joining chunks with a seam, interleaving, a warm-up on a new day, and the finish. Pure:
 // every function takes the plan state and returns a new one plus what happened (for the coach's words).
+//
+// The ladder (FIXES-FROM-PRACTICE-2026-12-02 items 1, 15; owner rules "rise every clean take", "never the same take
+// twice at one tempo"): every clean take raises the tempo, by more when the take had room to spare (judge.ts margin);
+// a near miss eases the tempo a little, a real miss loops the bar with the error once, slower; no fixed rep counts.
+// Fatigue and interleaving: at most TAKE_CAP takes in a row on one passage, then another passage (the weakest open
+// one, or the next new one) and back later — Carter & Grahn 2016 (interleaved beats blocked in advanced players),
+// Duke, Simmons & Cash 2009 (the best pianists fixed errors at once and moved on once a passage was right).
 
 import type { Piece } from './score';
 
@@ -32,6 +39,8 @@ export interface Chunk {
   downs: number;
   /** Highest tempo with a passed criterion. */
   best: number;
+  /** Clean takes of this chunk (any tempo). */
+  cleans?: number;
 }
 
 export interface RepResult {
@@ -43,6 +52,8 @@ export interface RepResult {
   stopped?: boolean;
   /** Bar (piece index) with the most errors, when known. */
   errorBar?: number | null;
+  /** How far inside the clean bar the take was (0 = just clean … 1 = near perfect; judge.ts). Absent: from `acc`. */
+  margin?: number;
 }
 
 export interface RepLog {
@@ -73,7 +84,7 @@ export interface PlanState {
   repsOnCursor: number;
   totalUps: number;
   /** Fix-the-bar loop after a step back. */
-  loop: { chunk: string; bar: number; tempo: number; clean: number } | null;
+  loop: { chunk: string; bar: number; tempo: number; clean: number; takes?: number } | null;
   /** One short burst at target tempo is due (every 5th step up). */
   burst: { chunk: string } | null;
   /** Warm-up queue on a new day (chunk ids). */
@@ -96,7 +107,10 @@ export interface PlanState {
 }
 
 export type CoachEvent =
-  | { k: 'stepUp'; chunk: string; tempo: number }
+  /** `big`: the take had room to spare, so the step was bigger. */
+  | { k: 'stepUp'; chunk: string; tempo: number; big?: boolean }
+  /** A near miss: a touch slower for the next take (never the same take twice at one tempo). */
+  | { k: 'ease'; chunk: string; tempo: number }
   | { k: 'stepBack'; chunk: string; bar: number; tempo: number }
   | { k: 'loopDone'; chunk: string }
   | { k: 'slower'; chunk: string; tempo: number }
@@ -123,14 +137,22 @@ export interface Task {
 // ---------------------------------------------------------------- tuning (⚙ research defaults, SPEC-PIECE §2)
 
 export const CLEAN_ACC = 0.95;
-const FAIL_ACC = 0.8;
-const UP_STREAK = 3;
-const MAX_UPS_IN_ROW = 3;
+/** At or above this a miss is a near miss (one slip): ease the tempo, stay on the passage. */
+const NEAR_ACC = 0.9;
 const UNLOCK_AT = 0.7;
-const ROTATE_EVERY = 3;
+/** Takes in a row on one passage before the coach moves to another (fatigue, interleaving). */
+export const TAKE_CAP = 4;
+/** A burst at full tempo after this many step-ups. */
+const BURST_EVERY = 8;
+/** Clean takes a new chunk / a seam needs before it is joined to what came before. */
+const JOIN_AFTER = 2;
 const r = (x: number) => Math.round(x);
 /** Step size by how close the tempo is to the target. */
 export const stepPct = (tempo: number, target: number) => (tempo < 0.7 * target ? 0.05 : tempo < 0.9 * target ? 0.03 : 0.02);
+/** The step after a clean take: the base step, larger when the take had room to spare (margin 0..1). */
+export const stepAfter = (tempo: number, target: number, margin: number) => stepPct(tempo, target) * (margin >= 0.85 ? 1.8 : margin >= 0.5 ? 1.2 : margin >= 0.2 ? 0.8 : 0.5);
+/** A take's margin when the caller gave none: the notes' room above the clean bar (timing assumed in tolerance). */
+const marginOf = (res: RepResult) => res.margin ?? Math.max(0, Math.min(1, (res.acc - CLEAN_ACC) / (1 - CLEAN_ACC))) * 0.7;
 
 // ---------------------------------------------------------------- segmentation
 
@@ -368,31 +390,25 @@ export function recordRep(st: PlanState, task: Task, res: RepResult, now: Date, 
     return { state: s, events: ev };
   }
   if (task.kind === 'loop' && s.loop) {
-    if (clean) s.loop.clean++;
-    if (s.loop.clean >= 2) {
+    // one clean take of the bar fixes it; a miss goes slower (never the same take twice at one tempo); three takes at
+    // most, then back to the passage whatever happened (no grinding on one bar)
+    s.loop = { ...s.loop, takes: (s.loop.takes ?? 0) + 1, clean: s.loop.clean + (clean ? 1 : 0) };
+    if (s.loop.clean >= 1 || (s.loop.takes ?? 0) >= 3) {
       s.loop = null;
       ev.push({ k: 'loopDone', chunk: c.id });
-    }
+      rotateIfDue(s, c, ev);
+    } else s.loop.tempo = Math.max(30, Math.min(s.loop.tempo - 1, r(s.loop.tempo * 0.95)));
     return { state: s, events: ev };
   }
 
   s.repsOnCursor++;
   c.recent = [...c.recent, clean].slice(-5);
   if (clean) {
+    // every clean take rises (or, at the target, finishes the passage)
     c.fails = 0;
     c.downs = 0;
-  } else c.fails++;
-
-  const streak = (() => {
-    let k = 0;
-    for (let i = c.recent.length - 1; i >= 0 && c.recent[i]; i--) k++;
-    return k;
-  })();
-  const passed = streak >= UP_STREAK || (c.recent.length >= 5 && c.recent.filter(Boolean).length >= 4 && clean);
-
-  if (passed) {
+    c.cleans = (c.cleans ?? 0) + 1;
     c.best = Math.max(c.best, c.tempo);
-    c.recent = [];
     const isWhole = c.kind === 'join' && c.from === 0 && c.to === lastBar(s);
     if (c.tempo >= s.target) {
       // the whole piece stays open until two clean full runs on different days (below)
@@ -401,27 +417,38 @@ export function recordRep(st: PlanState, task: Task, res: RepResult, now: Date, 
         ev.push({ k: 'chunkDone', chunk: c.id });
       }
     } else {
-      c.tempo = Math.min(s.target, Math.max(c.tempo + 1, r(c.tempo * (1 + stepPct(c.tempo, s.target)))));
+      const m = marginOf(res);
+      const from = c.tempo;
+      c.tempo = Math.min(s.target, Math.max(c.tempo + 1, r(c.tempo * (1 + stepAfter(c.tempo, s.target, m)))));
       s.upsInRow++;
       s.totalUps++;
-      ev.push({ k: 'stepUp', chunk: c.id, tempo: c.tempo });
-      if (s.totalUps % 5 === 0 && c.kind !== 'seam') {
+      ev.push({ k: 'stepUp', chunk: c.id, tempo: c.tempo, ...(m >= 0.85 && c.tempo - from >= 3 ? { big: true } : {}) });
+      if (s.totalUps % BURST_EVERY === 0 && c.kind !== 'seam' && c.tempo < s.target) {
         s.burst = { chunk: c.id };
         ev.push({ k: 'burst', chunk: c.id });
       }
     }
     grow(s, c, ev);
-  } else if (!clean && (c.fails >= 2 || res.acc < FAIL_ACC)) {
-    c.fails = 0;
-    c.downs++;
-    c.recent = [];
-    const bar = res.errorBar ?? c.from;
-    s.loop = { chunk: c.id, bar: Math.max(c.from, Math.min(c.to, bar)), tempo: Math.max(30, r(c.tempo * 0.9)), clean: 0 };
-    ev.push({ k: 'stepBack', chunk: c.id, bar: s.loop.bar, tempo: s.loop.tempo });
-    if (c.downs >= 3) {
-      c.downs = 0;
-      c.tempo = Math.max(30, r(c.tempo * 0.95));
-      ev.push({ k: 'slower', chunk: c.id, tempo: c.tempo });
+  } else {
+    c.fails++;
+    const near = res.acc >= NEAR_ACC && !res.stopped;
+    if (near && c.fails === 1) {
+      // one slip: a touch slower next time, same passage
+      c.tempo = Math.max(30, Math.min(c.tempo - 1, r(c.tempo * 0.97)));
+      ev.push({ k: 'ease', chunk: c.id, tempo: c.tempo });
+    } else {
+      c.fails = 0;
+      c.downs++;
+      if (res.errorBar !== null && res.errorBar !== undefined) {
+        // a note problem: the bar with the error, slower, once clean
+        s.loop = { chunk: c.id, bar: Math.max(c.from, Math.min(c.to, res.errorBar)), tempo: Math.max(30, r(c.tempo * 0.9)), clean: 0, takes: 0 };
+        ev.push({ k: 'stepBack', chunk: c.id, bar: s.loop.bar, tempo: s.loop.tempo });
+        c.tempo = Math.max(30, Math.min(c.tempo - 1, r(c.tempo * 0.97)));
+      } else {
+        // a time problem across the passage: the whole passage slower
+        c.tempo = Math.max(30, Math.min(c.tempo - 1, r(c.tempo * 0.93)));
+        ev.push({ k: 'slower', chunk: c.id, tempo: c.tempo });
+      }
     }
   }
 
@@ -438,21 +465,7 @@ export function recordRep(st: PlanState, task: Task, res: RepResult, now: Date, 
     }
   }
 
-  // Interleave: after a few step-ups in a row, or a few reps, move to the weakest other open chunk.
-  const open = s.chunks.filter((x) => x.status === 'open');
-  const due = s.upsInRow >= MAX_UPS_IN_ROW || (open.length >= 3 && s.repsOnCursor >= ROTATE_EVERY + (clean ? 1 : 0));
-  if ((due || c.status === 'done') && !s.loop) {
-    const w = weakest(s, c.id);
-    if (w) {
-      s.cursor = w.id;
-      s.upsInRow = 0;
-      s.repsOnCursor = 0;
-      ev.push({ k: 'rotate', chunk: w.id });
-    } else if (c.status === 'done') {
-      const any = s.chunks.find((x) => x.status === 'open');
-      if (any) s.cursor = any.id;
-    }
-  }
+  rotateIfDue(s, c, ev);
 
   // Fatigue: the last 9 reps in 3 blocks, each block worse than the one before → suggest a break.
   const last = s.log.slice(-9);
@@ -465,7 +478,40 @@ export function recordRep(st: PlanState, task: Task, res: RepResult, now: Date, 
 
 const lastBar = (s: PlanState) => Math.max(...s.chunks.filter((c) => c.kind === 'chunk' || c.kind === 'spot').map((c) => c.to));
 
-/** After a step up: open the next base chunk, then a seam, then the joined block. */
+/**
+ * Interleave (and fatigue): after TAKE_CAP takes in a row on one passage, or when it is done, move on — to the weakest
+ * other open passage, else the next new chunk (opened early) — and come back to this one later. Waits for a loop to end.
+ */
+function rotateIfDue(s: PlanState, c: Chunk, ev: CoachEvent[]) {
+  const due = s.repsOnCursor >= TAKE_CAP;
+  if (!(due || c.status === 'done') || s.loop || s.cursor !== c.id) return;
+  const w = weakest(s, c.id) ?? openNext(s, c);
+  if (w) {
+    s.cursor = w.id;
+    s.upsInRow = 0;
+    s.repsOnCursor = 0;
+    ev.push({ k: 'rotate', chunk: w.id });
+    return;
+  }
+  if (c.status === 'done') {
+    const any = s.chunks.find((x) => x.status === 'open');
+    if (any) s.cursor = any.id;
+  }
+  s.repsOnCursor = 0;
+}
+
+/** The next locked base chunk in learning order, opened now (rotation when nothing else is open). */
+function openNext(s: PlanState, c: Chunk): Chunk | null {
+  // even a passage not yet clean is left for a while: fresh material, then back to it (no grinding)
+  const next = s.order.map((id) => byId(s, id)).find((b) => b.status === 'locked');
+  if (!next) return null;
+  next.status = 'open';
+  if (c.best > 0) next.tempo = Math.max(next.tempo, Math.min(r(c.best * 0.9), s.target));
+  if (next.kind === 'spot' && c.best > 0) next.tempo = Math.max(30, r(next.tempo * 0.85));
+  return next;
+}
+
+/** After a clean take: open the next base chunk, then a seam, then the joined block. */
 function grow(s: PlanState, c: Chunk, ev: CoachEvent[]) {
   const base = s.order.map((id) => byId(s, id));
   const idx = base.findIndex((b) => b.id === c.id);
@@ -484,7 +530,7 @@ function grow(s: PlanState, c: Chunk, ev: CoachEvent[]) {
     }
   }
   // 2. a base chunk that just passed its first step, and whose predecessor is open → the seam between them
-  if (idx > 0 && c.best > 0) {
+  if (idx > 0 && (c.cleans ?? 0) >= JOIN_AFTER) {
     const prev = base[idx - 1];
     const [a, b] = prev.from < c.from ? [prev, c] : [c, prev];
     const seamId = `s${a.id}-${b.id}`;
@@ -498,7 +544,7 @@ function grow(s: PlanState, c: Chunk, ev: CoachEvent[]) {
     }
   }
   // 3. a seam that passed → the joined block of everything learned so far (replaces the previous join)
-  if (c.kind === 'seam' && c.best > 0) {
+  if (c.kind === 'seam' && (c.cleans ?? 0) >= JOIN_AFTER) {
     const learned = base.filter((b) => b.status !== 'locked');
     const from = Math.min(...learned.map((b) => b.from));
     const to = Math.max(...learned.map((b) => b.to));

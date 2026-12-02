@@ -2195,6 +2195,11 @@ button.chip.on {
 .pc-task { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
 .pc-task small { color: var(--ink-dim); }
 .pc-coach { margin: 0; padding: 8px 10px; border-radius: 10px; background: color-mix(in srgb, var(--accent, var(--mint)) 10%, transparent); }
+/* FIXES 2026-12-02 item 2: what the take did against the score, one line */
+.pc-issue { margin: 0; padding: 6px 10px; border-radius: 10px; border-inline-start: 3px solid #d6337a; background: color-mix(in srgb, #d6337a 7%, transparent); font-size: 0.95em; }
+/* the result stays on screen while Toni speaks; the next take starts by itself ("Next" skips the wait) */
+.pc-take.wait { pointer-events: none; opacity: 0.7; transition: opacity 0.2s; }
+.pc-next { align-self: center; }
 
 .ch-play .ch-go { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: stretch; }
 

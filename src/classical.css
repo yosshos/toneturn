@@ -44,6 +44,11 @@
 .cl-kind { flex: none; font-size: 0.72rem; font-weight: 700; padding: 1px 7px; border-radius: 9px; background: var(--card-2, #eee8f5); color: var(--ink-dim, #6b6380); }
 .cl-stage { flex: none; font-size: 0.75rem; font-weight: 700; padding: 3px 9px; border-radius: 12px; background: var(--card-2, #eee8f5); }
 .cl-stage.learned { background: var(--teal, #12c9b4); color: #08332d; }
+/* FIXES 2026-12-02 item 14: "Continue" — the pieces under way first, each with its progress */
+.pc-continue { display: flex; flex-direction: column; gap: 6px; margin-bottom: 8px; }
+.pc-continue .cl-level { margin: 0; }
+.pc-cont-bar { display: block; width: 100%; max-width: 260px; height: 6px; margin: 4px 0 2px; border-radius: 99px; overflow: hidden; background: color-mix(in srgb, var(--ink, #1d1530) 10%, transparent); }
+.pc-cont-bar > span { display: block; height: 100%; border-radius: inherit; background: var(--accent, var(--mint, #12c9b4)); }
 .cl-note { margin: 4px 0 0; font-size: 0.82rem; color: var(--ink-dim, #6b6380); text-align: center; }
 .cl-legend { display: flex; align-items: center; gap: 6px; font-size: 0.8rem; color: var(--ink-dim, #6b6380); }
 
