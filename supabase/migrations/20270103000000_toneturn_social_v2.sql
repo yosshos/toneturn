@@ -121,7 +121,7 @@ begin
       if (d ->> 'kind') in ('rest', 'fermata') and (d ->> 'day') ~ '^\d{4}-\d{2}-\d{2}$'
          and to_char(to_date(d ->> 'day', 'YYYY-MM-DD'), 'YYYY-MM-DD') = d ->> 'day'
          and (d ->> 'day')::date between current_date - 400
-             and current_date + case when d ->> 'kind' = 'rest' then 7 else 1 end then
+             and current_date + (case when d ->> 'kind' = 'rest' then 7 else 1 end) then
         insert into public.toneturn_streak_cover (user_id, day, kind) values (me, (d ->> 'day')::date, d ->> 'kind')
         on conflict (user_id, day) do nothing;
       end if;

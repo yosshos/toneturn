@@ -112,7 +112,8 @@ begin
   assert public.toneturn_day_state(b, t, 'UTC', t, null, null, null) = 'pending', 'day-state: own today pending';
   assert public.toneturn_day_state(b, t - 5, 'UTC', t, t - 8, t - 4, null) = 'alive', 'day-state: in run alive';
   assert public.toneturn_day_state(b, t - 3, 'UTC', t, t - 8, t - 4, t - 2) = 'pending', 'day-state: above aliveThrough, in pendingThrough';
-  assert public.toneturn_day_state(b, t - 9, 'UTC', t, t - 8, t - 4, t - 2) = 'broken', 'day-state: before runFrom broken';
+  -- t - 9 holds a practice-log row (practised since owner 2026-12-01), so the day before runFrom with no practice is t - 10 (reward only)
+  assert public.toneturn_day_state(b, t - 10, 'UTC', t, t - 8, t - 4, t - 2) = 'broken', 'day-state: before runFrom broken';
 end $$;
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"00000000-0000-4000-8000-0000000000b1","role":"authenticated"}';
@@ -228,14 +229,20 @@ select public.toneturn_class_hide_me('00000000-0000-4000-8000-00000000c1a5', tru
 create temp table fx_board_a on commit drop as select public.toneturn_class_board('00000000-0000-4000-8000-00000000c1a5') as b;
 set local request.jwt.claims = '{"sub":"00000000-0000-4000-8000-0000000000b1","role":"authenticated"}';
 create temp table fx_board_b on commit drop as select public.toneturn_class_board('00000000-0000-4000-8000-00000000c1a5') as b;
+-- D (Dorian) ranks 3rd of B, C, D, N on equal measures (name order), so N's row falls inside D's ±2 window; B ranks 1st and sees 1–3 only
+set local request.jwt.claims = '{"sub":"00000000-0000-4000-8000-0000000000d1","role":"authenticated"}';
+create temp table fx_board_d on commit drop as select public.toneturn_class_board('00000000-0000-4000-8000-00000000c1a5') as b;
 reset role;
 do $$
-declare t jsonb := (select b from fx_board_t); a jsonb := (select b from fx_board_a); bb jsonb := (select b from fx_board_b);
+declare t jsonb := (select b from fx_board_t); a jsonb := (select b from fx_board_a); bb jsonb := (select b from fx_board_b); d jsonb := (select b from fx_board_d);
 begin
   assert jsonb_array_length(t -> 'rows') = 5 and (t -> 'rows' -> 0) ? 'self_hidden', 'board: teacher sees every row with self_hidden';
   assert (a ->> 'hidden_me')::boolean and jsonb_array_length(a -> 'rows') = 1, 'board-hide-me: own row only';
   assert not exists (select 1 from jsonb_array_elements(bb -> 'rows') r where r ->> 'name' = 'Alto'), 'board-hide-me: absent for others';
   assert jsonb_array_length(bb -> 'rows') <= 5 and not exists (select 1 from jsonb_array_elements(bb -> 'rows') r where r ? 'pos' or r ? 'self_hidden'),
     'board-window: no positions, no teacher fields';
-  assert exists (select 1 from jsonb_array_elements(bb -> 'rows') r where r ->> 'name' = 'Player'), 'board: anonymous member named Player';
+  assert jsonb_array_length(bb -> 'rows') = 3 and (bb -> 'rows' -> 0 ->> 'me')::boolean, 'board-window: at the top, self plus 2 below';
+  assert exists (select 1 from jsonb_array_elements(d -> 'rows') r where r ->> 'name' = 'Player'), 'board: anonymous member named Player';
+  assert not exists (select 1 from jsonb_array_elements(d -> 'rows') r where r ->> 'name' = 'Nameless')
+     and not exists (select 1 from jsonb_array_elements(bb -> 'rows') r where r ->> 'name' = 'Nameless'), 'board: anonymous nickname never shown';
 end $$;
