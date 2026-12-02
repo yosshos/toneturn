@@ -228,7 +228,7 @@ export function coachLine(evs: CoachEvent[], lang: 'en' | 'he', p: Piece, plan: 
   return null;
 }
 
-export function PiecesScreen({ settings, onBack, onMinutes, openId, onLibrary }: { settings: Settings; onBack: () => void; /** The classical library screen. */ onLibrary?: () => void; onMinutes: (minutes: number, cleanReps: number) => void; /** Opened on one piece (Repertoire's piece page): its practice opens at once and Back returns there. */ openId?: string | null }) {
+export function PiecesScreen({ settings, onBack, onMinutes, openId, onLibrary, onByHeart }: { settings: Settings; onBack: () => void; /** SPEC-BADGES B7: a clean whole-piece run from memory at the target tempo (the `piece:` badge facts). */ onByHeart?: (pieceId: string, bars: number, bpm: number) => void; /** The classical library screen. */ onLibrary?: () => void; onMinutes: (minutes: number, cleanReps: number) => void; /** Opened on one piece (Repertoire's piece page): its practice opens at once and Back returns there. */ openId?: string | null }) {
   const lang = settings.uiLang;
   const tx = TX[lang];
   const [pieces, setPieces] = useState<StoredPiece[] | null>(null);
@@ -272,7 +272,7 @@ export function PiecesScreen({ settings, onBack, onMinutes, openId, onLibrary }:
     setOpen(id);
   };
   const cur = pieces?.find((p) => p.id === open);
-  if (cur) return <PiecePractice settings={settings} sp={cur} onSave={update} onBack={() => (openId && open === openId ? onBack() : setOpen(null))} onMinutes={onMinutes} />;
+  if (cur) return <PiecePractice settings={settings} sp={cur} onSave={update} onBack={() => (openId && open === openId ? onBack() : setOpen(null))} onMinutes={onMinutes} onByHeart={onByHeart} />;
 
   if (setup)
     return (
@@ -453,6 +453,16 @@ export function flowLine(evs: FlowEvent[], lang: 'en' | 'he'): string | null {
   return null;
 }
 
+/**
+ * SPEC-BADGES B7 (R03, D14): a memory take that counts as "by heart" — the whole-piece run (bar 0 to the last bar) of the
+ * From-memory session (score hidden, stages.ts memoryTask: the `join` from bar 0 to the plan's last bar), clean, at or
+ * above the piece's target tempo. A cue start, a shown-score take or a slower run never counts. Pure.
+ */
+export function byHeartRun(ft: Pick<FlowTask, 'memory'>, task: Pick<Task, 'from' | 'to' | 'tempo' | 'kind'> | null | undefined, clean: boolean, target: number): { bars: number; bpm: number } | null {
+  if (ft.memory !== 'run' || !task || !clean || task.kind !== 'join' || task.from !== 0 || task.to < 0 || task.tempo < target) return null;
+  return { bars: task.to + 1, bpm: Math.round(task.tempo) };
+}
+
 /** The ten stages as a strip: done, now, ahead (memory is a mark of its own). */
 function StageStrip({ now, reached, memory, lang }: { now: StageId; reached: StageId | null; memory: boolean; lang: 'en' | 'he' }) {
   const ri = reached ? STAGES.indexOf(reached) : -1;
@@ -474,7 +484,7 @@ function StageStrip({ now, reached, memory, lang }: { now: StageId; reached: Sta
   );
 }
 
-function PiecePractice({ settings, sp, onSave, onBack, onMinutes }: { settings: Settings; sp: StoredPiece; onSave: (sp: StoredPiece) => void; onBack: () => void; onMinutes: (minutes: number, cleanReps: number) => void }) {
+function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart }: { settings: Settings; sp: StoredPiece; onSave: (sp: StoredPiece) => void; onBack: () => void; onMinutes: (minutes: number, cleanReps: number) => void; onByHeart?: (pieceId: string, bars: number, bpm: number) => void }) {
   const lang = settings.uiLang;
   const he = lang === 'he';
   const tx = TX[lang];
@@ -658,6 +668,9 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes }: { settings: 
       const ok = res.acc >= CLEAN_ACC && res.timingOk && !res.stopped;
       noteDetail(m, played, res, ok, whyEn, task.tempo);
       if (ok) clean.current++;
+      // SPEC-BADGES B7 (R03): the whole piece clean from memory, score hidden, at or above the target tempo
+      const byHeart = byHeartRun(ft, task, ok, plan.target);
+      if (byHeart) onByHeart?.(sp.libId ?? sp.id, byHeart.bars, byHeart.bpm);
       const r = recordMemory(flow, ft.memory, ok, localDay(new Date()));
       return after(plan, r.flow, flowLine(r.events, lang), { take: true, issue: why });
     }

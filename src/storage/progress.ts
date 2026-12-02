@@ -1345,6 +1345,17 @@ export class ProgressStore {
     return this.updateBadged({ device: installId(), writes: [{ key, v: 1, at }] }, (p) => p);
   }
 
+  /** SPEC-BADGES B7 (R03, D14): a clean whole-piece run from memory (score hidden) at or above the piece's target tempo
+   *  writes `piece:<pieceId>` (v = the piece's bars, rule `first`) and `piecebpm:<pieceId>` (v = bpm, rule `max`) into
+   *  the badgeFacts cache in its own section, with their `fact:` evidence, and queues the put. A shown-score run and the
+   *  memo checklist never call it. Keys longer than 64 characters are refused by the server, so such a piece is not written. */
+  async recordPieceMemory(pieceId: string, bars: number, bpm: number, at = new Date().toISOString()): Promise<Progress> {
+    const key = `piece:${pieceId}`;
+    const bkey = `piecebpm:${pieceId}`;
+    if (!pieceId || bkey.length > 64 || !(bars > 0) || !(bpm > 0)) return this.loadProgress();
+    return this.updateBadged({ device: installId(), writes: [{ key, v: Math.round(bars), at }, { key: bkey, v: Math.round(bpm), at }] }, (p) => p);
+  }
+
   /** SPEC-BADGES §2.3: the server's rows folded into the cache (never a replace; the same prune as the server). */
   async mergePulledFacts(server: BadgeFacts, now = new Date()): Promise<Progress> {
     return this.updateProgress((p) => {

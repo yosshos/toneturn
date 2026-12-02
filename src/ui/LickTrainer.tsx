@@ -53,6 +53,10 @@ import { assignedKeys, itemKey, useMyAssigns, useTeaching } from './itemAssigns'
 import type { WayIn } from './practiceRoutes';
 import { localDay } from '../storage/progress';
 import { BidiText } from './BidiText';
+import { LatencyGateCard } from './LatencyCalibrate';
+import { liveRouteMs, reopenRouteCalibration, saveRouteCalibration, skipRouteCalibration, useRouteStatus } from './latencyGate';
+import { inputSource } from '../speech/inputSource';
+import { UNCAL_LINE } from '../engine/drills/notMeasured';
 
 /** The item page's main button by the way in (SPEC-PATH-TODAY-PRACTICE §2). */
 const ITEM_MAIN: Record<WayIn, { en: string; he: string }> = {
@@ -310,7 +314,15 @@ export function UseIt({ lang, settings, lick, inst, onResult, vocab }: { lang: L
   const t0 = useRef(0);
   const notes = useRef<ImpNote[]>([]);
   const beatS = 60 / bpm;
-  const latency = inputLatency(settings, midi.devices.length ? 'midi' : 'mic') / 1000;
+  // ZOOMOUT-B (measurement trust), as DrillTake: the take over the band is timed, so its route (input x output) is
+  // calibrated once before the first one; the on-screen keys (piano without MIDI) have no route to calibrate.
+  const gateSrc: 'midi' | 'mic' | null = midi.devices.length ? 'midi' : inst !== 'piano' ? 'mic' : null;
+  const gateDev = gateSrc === 'midi' ? inputSource('keys').device : null;
+  const routeSt = useRouteStatus(gateSrc ?? 'mic', gateDev);
+  const calNeeded = gateSrc !== null && routeSt === 'needed';
+  const uncal = gateSrc !== null && routeSt === 'skipped';
+  const routeLat = gateSrc ? liveRouteMs(gateSrc, gateDev) : null;
+  const latency = (routeLat ?? inputLatency(settings, midi.devices.length ? 'midi' : 'mic')) / 1000;
   const onNote = (m: number, at = performance.now()) => {
     if (!t0.current) return;
     notes.current.push({ midi: m, beat: ((at - t0.current) / 1000 - latency) / beatS });
@@ -380,10 +392,21 @@ export function UseIt({ lang, settings, lick, inst, onResult, vocab }: { lang: L
           </li>
         ))}
       </ol>
+      {uncal && !running && (
+        <p className="field-hint lat-uncal" data-lat-uncal="1">
+          {UNCAL_LINE[lang === 'he' ? 'he' : 'en']}{' '}
+          <button type="button" className="link" onClick={() => gateSrc && reopenRouteCalibration(gateSrc, gateDev)} data-lat-recal="1">
+            {lang === 'he' ? 'לכייל' : 'Calibrate'}
+          </button>
+        </p>
+      )}
       {running ? (
         <button className="btn primary" onClick={() => ctl.current?.abort()}>
           {tx.stop}
         </button>
+      ) : calNeeded && gateSrc ? (
+        // once per device route, before the first timed take; saving never starts the take (Start does)
+        <LatencyGateCard lang={lang === 'he' ? 'he' : 'en'} src={gateSrc} onSaved={(ms) => saveRouteCalibration(gateSrc, gateDev, ms)} onSkip={() => skipRouteCalibration(gateSrc, gateDev)} />
       ) : (
         <button className="btn primary" onClick={() => void start()} data-useit-start="1">
           {tx.start} · <span dir="ltr">♩ {bpm}</span>

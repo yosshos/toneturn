@@ -5260,6 +5260,8 @@ export function App() {
           settings={s}
           openId={engineArg(location.hash)}
           onLibrary={s.activeCourse === 'keys' ? openClassical : undefined}
+          // SPEC-BADGES B7: the From-memory whole-piece run writes the `piece:` facts (R03)
+          onByHeart={(id, bars, bpm) => void store.recordPieceMemory(id, bars, bpm).then(setProgress)}
           // Phase 3 fix: Back returns to where it was opened from (the piece page, Mine, the songbook).
           onBack={() => backToRep(() => (workoutPending.current ? go('workoutrun') : openRep({ tab: 'mine', mine: 'scores' })))}
           onMinutes={(min, cleanReps) => {
