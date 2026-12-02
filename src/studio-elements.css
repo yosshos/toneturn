@@ -50,7 +50,6 @@
 :root:root .league-ladder li.now .league-tile { transform: scale(1.1); filter: drop-shadow(0 0 0 #ffd43b); }
 :root:root .league-ladder li.ahead .league-tile { opacity: 0.45; filter: grayscale(0.6); }
 :root:root .rank-shield { flex: none; display: block; overflow: visible; }
-:root:root .bu-medal .rank-shield .rs-rays { transform-origin: 38px 40px; animation: el-rays 14s linear infinite; }
 @keyframes el-rays { to { transform: rotate(360deg); } }
 :root:root[data-motion='reduced'] .rank-shield .rs-rays { animation: none; }
 @media (prefers-reduced-motion: reduce) { :root:root .rank-shield .rs-rays { animation: none; } }
@@ -73,13 +72,6 @@
 :root:root .cel-weak br { display: none; }
 
 /* rank up / badge unlock */
-:root:root[data-theme] .bu-card { border: 0; box-shadow: 0 6px 0 color-mix(in srgb, var(--ink-c, #1e1033) 14%, transparent); }
-:root:root .bu-medal .rank-shield { width: 200px; height: 200px; }
-:root:root .bu-glow { opacity: 0.35; }
-:root:root[data-theme] .bu-btn { border: 0; box-shadow: 0 4px 0 #c98a00; font-family: inherit; font-weight: 700; }
-:root:root .bu-bar { width: min(100%, 280px); height: 10px; margin: 10px auto 2px; border-radius: 6px; background: color-mix(in srgb, var(--ink, #1e1033) 16%, transparent); overflow: hidden; }
-:root:root .bu-bar i { display: block; height: 100%; border-radius: 6px; background: var(--fb-ok); }
-:root:root [dir='rtl'] .bu-bar i { margin-inline-start: 0; }
 
 /* new best tempo */
 :root:root .cel-tempo { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 0; }

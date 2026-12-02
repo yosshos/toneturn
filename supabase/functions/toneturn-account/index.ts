@@ -54,6 +54,7 @@ export const USER_TABLES: { table: string; cols: string[]; noExport?: boolean; r
   { table: 'toneturn_snapshot_bulk_log', cols: ['user_id'], noExport: true },
   // rooms
   { table: 'toneturn_room_answers', cols: ['user_id'] },
+  { table: 'toneturn_bingo_claims', cols: ['user_id'] },
   { table: 'toneturn_room_players', cols: ['user_id'] },
   { table: 'toneturn_rooms', cols: ['host'] },
   // shared phrases (Encore)
@@ -79,7 +80,10 @@ export const USER_TABLES: { table: string; cols: string[]; noExport?: boolean; r
   { table: 'toneturn_game_bests', cols: ['user_id'] },
   { table: 'toneturn_game_tier_bests', cols: ['user_id'] },
   { table: 'toneturn_streak_days', cols: ['user_id'] },
+  { table: 'toneturn_streak_cover', cols: ['user_id'] },
   { table: 'toneturn_drill_items', cols: ['user_id'] },
+  // SPEC-BADGES §2.3 (20270104000000): the measured badge facts
+  { table: 'toneturn_badge_facts', cols: ['user_id'] },
   { table: 'toneturn_progress_snapshots', cols: ['user_id'] },
   { table: 'toneturn_take_notes', cols: ['user_id'] },
   { table: 'toneturn_calib_traces', cols: ['user_id'] },

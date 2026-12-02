@@ -6,6 +6,7 @@ import { ClassBoardCard } from './Community';
 import { classVocal, createClass, deleteClass, joinClass, leaveClass, myClasses, newClassCode, unassign, type ClassKind, type MyClasses, type StudentVocal, type TeachingClass } from '../cloud/classes';
 import { cloudConfigured, signInWithGoogle, type CloudUser } from '../cloud/cloud';
 import { normaliseCode, ROOM_CODE_RE } from '../cloud/rooms';
+import { BINGO_HOST_KEY } from './onlineKeys';
 import type { LessonId } from '../engine/lesson';
 import { SKILLS } from '../engine/rating';
 import { LESSON_META } from '../game/content';
@@ -231,6 +232,17 @@ export function ClassesScreen({ t, settings, onSettings, user, onBack, onOpenIte
   );
 }
 
+/** The Class tab's "Start Ear Bingo" (SPEC-SOCIAL §3.8): Online opens with a big-screen Ear Bingo room preset; class
+ *  members join by the room code. */
+const startBingo = () => {
+  try {
+    sessionStorage.setItem(BINGO_HOST_KEY, '1');
+  } catch {
+    /* private mode: the picker opens without the preset */
+  }
+  location.hash = '/online';
+};
+
 function pct(s: { n: number; correct: number } | undefined) {
   return s && s.n ? `${Math.round((100 * s.correct) / s.n)}%` : '–';
 }
@@ -260,7 +272,7 @@ function TeacherCard({ t, c, lang, busy, act, onError, plans, onPlans }: { /** S
         </small>
       </div>
       {c.kind !== 'studio' && <ClassMedianSetting classId={c.id} lang={lang} />}
-      {c.kind !== 'studio' && <ClassBoardCard lang={lang} classId={c.id} teacher />}
+      {c.kind !== 'studio' && <ClassBoardCard lang={lang} classId={c.id} teacher onBingo={startBingo} />}
       {detail?.students && detail.students.length > 0 && <StudentsPanel students={detail.students} assignments={detail.assignments} lang={lang} onChanged={loadDetail} onError={onError} />}
       <h3>{lang === 'he' ? 'נתוני התלמידים' : 'Student data'}</h3>
       {c.students.length === 0 ? (
@@ -594,49 +606,59 @@ export function doneLately(a: AssignItem, now = Date.now()): boolean {
   return !!last && now - Date.parse(last) < DONE_SHOWN_MS;
 }
 
-/** Home card: the student's homework in the teacher's order (soonest due first) — the exercise's own name, the due day
- *  in words, "new" since the last look; a tap opens the assignment itself. Owner 2026-11-27: a done one stays for a week
- *  with a check ("it just vanished"), and the card says how many are done. */
+/**
+ * The Home card's two lists (fix list 2026-12-02 item 6): the open homework (anything not passed: new, sent below its
+ * bar, sent again) in the teacher's order, and the done ones of the last week, newest first, behind a closed "Done (n)"
+ * line — as Google Classroom's To do / Done and Khan Academy's Active / Past keep finished work out of the way while it
+ * stays one tap from view. Done work never takes the card's room from what is left.
+ */
+export function homeworkLists(items: AssignItem[], now = Date.now()): { open: AssignItem[]; done: AssignItem[] } {
+  const byDue = (x: AssignItem, y: AssignItem) => (x.dueOn ?? '9999').localeCompare(y.dueOn ?? '9999') || x.createdAt.localeCompare(y.createdAt); // owner 2026-11-27: homework in the teacher's order (1 before 4)
+  const lastTake = (a: AssignItem) => a.submissions.reduce((m, x) => (x.createdAt > m ? x.createdAt : m), '');
+  return {
+    open: items.filter((a) => assignState(a) !== 'passed').sort(byDue),
+    done: items.filter((a) => doneLately(a, now)).sort((x, y) => lastTake(y).localeCompare(lastTake(x))),
+  };
+}
+/** Open rows the card shows before "n more on the class page". */
+export const HOMEWORK_ROWS = 4;
+
+/** Home card: the open homework in the teacher's order (soonest due first) — the exercise's own name, the due day in
+ *  words, "new" since the last look; a tap opens the assignment itself. The week's done ones (owner 2026-11-27: "it
+ *  just vanished") sit closed under "Done (n)" (fix list 2026-12-02 item 6: they took half of Home). */
 export function AssignedCard({ t, items, lang, onOpen, fresh, next }: { t: Strings; items: AssignItem[]; lang: 'he' | 'en'; onOpen: (a: AssignItem) => void; /** New since the last look (SPEC-CLASS-NOTIFICATIONS §4.5). */ fresh?: Set<string>; /** Just back from one (owner 2026-11-27): the first open one is marked "Next". */ next?: boolean }) {
-  const now = Date.now();
-  const open = items
-    .filter((a) => assignState(a) !== 'passed' || doneLately(a, now))
-    .sort((x, y) => (x.dueOn ?? '9999').localeCompare(y.dueOn ?? '9999') || x.createdAt.localeCompare(y.createdAt)); // owner 2026-11-27: homework in the teacher's order (1 before 4)
-  const doneN = open.filter((a) => assignState(a) === 'passed').length;
-  if (!open.length) return null;
-  // the open ones first in the first four places, so a done list never hides what is left
-  const rows = [...open.filter((a) => assignState(a) !== 'passed'), ...open.filter((a) => assignState(a) === 'passed')].slice(0, Math.max(4, Math.min(6, open.length)));
-  const shown = open.filter((a) => rows.includes(a));
+  const { open, done } = homeworkLists(items);
+  if (!open.length && !done.length) return null;
+  const shown = open.slice(0, HOMEWORK_ROWS);
+  const he = lang === 'he';
+  const row = (a: AssignItem, isDone: boolean, isNext: boolean) => (
+    <li key={a.id}>
+      <button type="button" className={`ac-row${isDone ? ' done' : ''}${isNext ? ' next' : ''}`} onClick={() => onOpen(a)} data-assigned={a.id} data-assigned-state={isDone ? 'done' : 'open'} {...(isNext ? { 'data-assigned-next': '1' } : {})}>
+        <span className="ac-title">
+          {isDone && <Icon k="check" size={16} className="ac-check" />}
+          {itemTitle(a, lang, t)}
+          {fresh?.has(a.id) && <span className="new-mark" data-new-assignment={a.id}>{he ? 'חדש' : 'New'}</span>}
+        </span>
+        {isDone ? null : isNext ? <small className="ac-next">{he ? 'הבאה' : 'Next'}</small> : dueShort(a.dueOn, lang) && <small>{dueShort(a.dueOn, lang)}</small>}
+      </button>
+    </li>
+  );
   return (
-    <section className="assigned-card" aria-label={t.yourAssignments} data-assigned-card={open.length - doneN}>
-      <h2>
-        {t.yourAssignments}
-        {doneN > 0 && (
-          <small className="ac-done-count" data-assigned-done={doneN}>
-            {lang === 'he' ? ` · ${doneN} מתוך ${open.length} בוצעו` : ` · ${doneN} of ${open.length} done`}
-          </small>
-        )}
-      </h2>
-      <small className="ac-class">{[...new Set(open.map((a) => a.className).filter(Boolean))].join(' · ')}</small>
-      <ul className="assign-list">
-        {shown.map((a) => {
-          const done = assignState(a) === 'passed';
-          const isNext = !!next && !done && a.id === rows.find((r) => assignState(r) !== 'passed')?.id;
-          return (
-          <li key={a.id}>
-            <button type="button" className={`ac-row${done ? ' done' : ''}${isNext ? ' next' : ''}`} onClick={() => onOpen(a)} data-assigned={a.id} data-assigned-state={done ? 'done' : 'open'} {...(isNext ? { 'data-assigned-next': '1' } : {})}>
-              <span className="ac-title">
-                {done && <Icon k="check" size={16} className="ac-check" />}
-                {itemTitle(a, lang, t)}
-                {fresh?.has(a.id) && <span className="new-mark" data-new-assignment={a.id}>{lang === 'he' ? 'חדש' : 'New'}</span>}
-              </span>
-              {done ? <small>{lang === 'he' ? 'בוצע' : 'Done'}</small> : isNext ? <small className="ac-next">{lang === 'he' ? 'הבאה' : 'Next'}</small> : dueShort(a.dueOn, lang) && <small>{dueShort(a.dueOn, lang)}</small>}
-            </button>
-          </li>
-          );
-        })}
-      </ul>
-      {open.length > shown.length && <small className="ac-more">{lang === 'he' ? `ועוד ${open.length - shown.length} בדף הכיתה` : `${open.length - shown.length} more on the class page`}</small>}
+    <section className="assigned-card" aria-label={t.yourAssignments} data-assigned-card={open.length}>
+      <h2>{t.yourAssignments}</h2>
+      <small className="ac-class">{[...new Set([...open, ...done].map((a) => a.className).filter(Boolean))].join(' · ')}</small>
+      {open.length ? (
+        <ul className="assign-list">{shown.map((a, i) => row(a, false, !!next && i === 0))}</ul>
+      ) : (
+        <p className="ac-none" data-assigned-none="1">{he ? 'אין משימות פתוחות' : 'Nothing open'}</p>
+      )}
+      {open.length > shown.length && <small className="ac-more">{he ? `ועוד ${open.length - shown.length} בדף הכיתה` : `${open.length - shown.length} more on the class page`}</small>}
+      {done.length > 0 && (
+        <details className="ac-done" data-assigned-done={done.length}>
+          <summary>{he ? `בוצעו (${done.length})` : `Done (${done.length})`}</summary>
+          <ul className="assign-list">{done.slice(0, 6).map((a) => row(a, true, false))}</ul>
+        </details>
+      )}
     </section>
   );
 }

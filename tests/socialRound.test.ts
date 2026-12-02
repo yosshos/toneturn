@@ -6,6 +6,7 @@ import {
   challengeFromHash,
   challengeLink,
   CHALLENGE_CODE_RE,
+  feedBadgeOk,
   feedWorthyBadge,
   milestonePosts,
   phrasesFor,
@@ -125,38 +126,54 @@ describe('quick messages', () => {
   });
 });
 
-describe("friends' activity milestones", () => {
-  const snap = (levels: Record<string, string>, standards: string[], streak: number): MilestoneSnapshot => ({ levels, standards, streak });
-  it('first run only remembers; later diffs post levels, standards and streak milestones', () => {
-    expect(milestonePosts(null, snap({ ear: 'mf' }, ['jazz:autumn'], 40), {}, [])).toEqual([]);
-    const posts = milestonePosts(snap({ ear: 'mp', keys: 'p' }, [], 6), snap({ ear: 'mf', keys: 'p' }, ['jazz:autumn-leaves'], 7), {}, []);
+describe("friends' activity milestones (SPEC-SOCIAL v2 §3.4)", () => {
+  const snap = (levels: Record<string, number | string | null>, standards: string[], streak: number): MilestoneSnapshot => ({ levels, standards, streak });
+  it('first run only remembers; later diffs post course levels, standards and streak milestones in the server shapes', () => {
+    expect(milestonePosts(null, snap({ ear: 3 }, ['keys:autumn'], 40), {}, [])).toEqual([]);
+    const posts = milestonePosts(snap({ ear: 2, keys: 1 }, [], 6), snap({ ear: 3, keys: 1 }, ['keys:autumn-leaves'], 7), {}, []);
     expect(posts.map((p) => p.kind)).toEqual(['level', 'standard', 'streak']);
-    expect(posts[0].payload).toEqual({ course: 'ear', level: 'mf' });
-    expect(posts[1].payload).toMatchObject({ course: 'jazz', id: 'autumn-leaves', first: 1 });
-    expect(posts[2].payload).toEqual({ n: 7 });
+    expect(posts[0].payload).toEqual({ course: 'ear', level: 3 });
+    expect(posts[1].payload).toEqual({ course: 'keys', id: 'autumn-leaves', first: '1' });
+    expect(posts[2].payload).toEqual({ n: '7' });
   });
-  it('skips posted keys, small badges and rank moves inside a tier; caps at three', () => {
+  it('never posts Level 0, voice above 7, a pre-v2 string snapshot or an unknown course', () => {
+    expect(milestonePosts(snap({ ear: 'mp' }, [], 0), snap({ ear: 4 }, [], 0), {}, [])).toEqual([]);
+    expect(milestonePosts(snap({ voice: 7 }, [], 0), snap({ voice: 8 }, [], 0), {}, [])).toEqual([]);
+    expect(milestonePosts(snap({ jazz: 1 }, [], 0), snap({ jazz: 2 }, [], 0), {}, [])).toEqual([]);
+    expect(milestonePosts(snap({ ear: null }, [], 0), snap({ ear: 0 }, [], 0), {}, [])).toEqual([]);
+  });
+  it('badges: only P01–P05 at tiers III–IV and K summits post (SPEC-BADGES §6.5); never firsts; caps at three', () => {
     const s = snap({}, [], 0);
-    const ev = {
-      badges: [
-        { id: 'x-small', cat: 'skill' as const, tone: 'bronze' as const },
-        { id: 'x-big', cat: 'skill' as const, tone: 'gold' as const },
-      ],
-      rank: { area: 'pitch', to: 7, newTier: false, kind: 'up' },
-    };
-    expect(milestonePosts(s, s, ev, []).map((p) => p.key)).toEqual(['badge:x-big']);
-    expect(milestonePosts(s, s, ev, ['badge:x-big'])).toEqual([]);
-    expect(milestonePosts(s, s, { rank: { area: 'pitch', to: 6, newTier: true, kind: 'up' } }, [])[0]).toMatchObject({ kind: 'rank', payload: { area: 'pitch', div: 6 } });
-    const many = { badges: ['a', 'b', 'c', 'd'].map((id) => ({ id, cat: 'special' as const })) };
+    const P = { id: 'P02', feed: 'tiers3+' as const, family: 'P' as const };
+    const F = { id: 'F04', feed: 'never' as const, family: 'F' as const };
+    const K = { id: 'tech:g-bass:summit-jazz', feed: 'tiers3+' as const, family: 'K' as const };
+    const Kplain = { id: 'tech:g-vibrato', feed: 'never' as const, family: 'K' as const };
+    const ev = { badges: [{ def: F, tier: null }, { def: P, tier: 2 }, { def: P, tier: 3 }] };
+    expect(milestonePosts(s, s, ev, []).map((p) => p.key)).toEqual(['badge:P02#3']);
+    expect(milestonePosts(s, s, ev, []).map((p) => p.payload)).toEqual([{ id: 'P02', tier: 3 }]);
+    expect(milestonePosts(s, s, ev, ['badge:P02#3'])).toEqual([]);
+    // the K summit posts in the server's exact shape {id, tier: null}; a non-summit K never posts
+    expect(milestonePosts(s, s, { badges: [{ def: K, tier: null }, { def: Kplain, tier: null }] }, []).map((p) => p.payload)).toEqual([{ id: 'tech:g-bass:summit-jazz', tier: null }]);
+    const many = { badges: [1, 2, 3, 4].map((t) => ({ def: { ...P, id: `P0${t}` }, tier: 4 })) };
     expect(milestonePosts(s, s, many, []).length).toBe(3);
-    expect(feedWorthyBadge({ cat: 'area' })).toBe(true);
-    expect(feedWorthyBadge({ cat: 'sub', tone: 'silver' })).toBe(false);
+    expect(feedWorthyBadge(K, null)).toBe(true);
+    expect(feedWorthyBadge(F, null)).toBe(false);
+    expect(feedWorthyBadge(P, 4)).toBe(true);
+    expect(feedBadgeOk('P05', 4)).toBe(true);
+    expect(feedBadgeOk('S02', 4)).toBe(false);
+    expect(feedBadgeOk('P01:keys', 4)).toBe(false);
   });
-  it('renders one line per post in both languages', () => {
+  it('renders one line per post in both languages; old kinds render nothing', () => {
     expect(activityText('streak', { n: 30 }, 'en')).toBe('30 days in a row');
-    expect(activityText('level', { course: 'ear', level: 'f' }, 'he')).toContain('f');
-    expect(activityText('rank', { area: 'pitch', div: 6 }, 'en')).toMatch(/^reached /);
+    expect(activityText('level', { course: 'ear', level: 3 }, 'en')).toMatch(/^moved up to Level 3 in /);
+    expect(activityText('level', { course: 'ear', level: 'f' }, 'he')).toBe('');
+    expect(activityText('rank', { area: 'pitch', div: 6 }, 'en')).toBe('');
+    expect(activityText('unit', {}, 'en')).toBe('');
+    expect(activityText('phrase', { bpm: 180, inst: 'keys' }, 'en')).toBe('closed a phrase of their own in all 12 keys (♩180)');
     expect(activityText('nonsense', {}, 'en')).toBe('');
+    expect(activityText('badge', { id: 'no-such-badge' }, 'en')).toBe('');
+    expect(activityText('badge', { id: 'P01', tier: 3 }, 'en')).toBe('earned a badge: Streak');
+    expect(activityText('badge', { id: 'tech:g-bass:summit-jazz', tier: null }, 'en')).toBe('earned a badge: Jazz Summit');
   });
 });
 

@@ -253,3 +253,41 @@ export function canBuy(kind: 'freeze' | 'repair', balance: number, st: StreakSta
   if (kind === 'freeze') return st.freezes < MAX_FREEZES;
   return st.repairable !== null;
 }
+
+/**
+ * SPEC-SOCIAL §2.5: the `rest` days the device reports (toneturn_report_streak_cover) so a partner's duet day stays
+ * alive. Only weeks whose target is already met (a met target cannot be lost), the current and the previous week, never
+ * a day before the current run's first day (`runFrom`), and taken from the evaluation at today + 28 (the report-day
+ * call skips an unpractised today and holds no remaining days). In-reach rest of an open, unmet week is never reported.
+ */
+export function metRestDays(
+  practiceDays: Iterable<string>,
+  purchases: Purchase[],
+  today: string,
+  opts: { targetOn?: (day: string) => number; weekOf?: (day: string) => WeekRange } = {},
+): string[] {
+  const days = new Set([...practiceDays].filter((d) => d <= today));
+  if (!days.size) return [];
+  const targetOn = opts.targetOn ?? (() => 7);
+  const rangeOf = opts.weekOf ?? mondayWeek;
+  const now = streakState(days, purchases, today, opts);
+  if (now.count <= 0) return [];
+  // runFrom: walk back while a day is practised or covered in the report-day call; the run's first practised day
+  const covered = new Set([...now.freezeDays, ...now.repairedDays, ...(now.restDays ?? [])]);
+  let runFrom = '';
+  for (let d = days.has(today) ? today : addDays(today, -1), i = 0; i < 4000 && (days.has(d) || covered.has(d)); d = addDays(d, -1), i++) {
+    if (days.has(d)) runFrom = d;
+  }
+  if (!runFrom) return [];
+  const ahead = streakState(days, purchases, addDays(today, 28), opts);
+  const cur = rangeOf(today);
+  const prev = rangeOf(addDays(cur.start, -1));
+  const met = (w: WeekRange) => {
+    if (targetOn(w.start) >= 7 && !w.stub) return false;   // daily mode has no rest days
+    let done = 0;
+    for (let i = 0; i < w.len; i++) if (days.has(addDays(w.start, i))) done++;
+    return done >= needOf(w, targetOn);
+  };
+  const ok = [prev, cur].filter(met);
+  return (ahead.restDays ?? []).filter((d) => d >= runFrom && !days.has(d) && ok.some((w) => w.start <= d && d <= w.end)).sort();
+}

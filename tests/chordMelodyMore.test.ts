@@ -5,7 +5,6 @@ import { guitarCatalog, generateGuitar } from '../src/engine/drills/guitar';
 import { levelDrills } from '../src/engine/drills/plan';
 import { decodeHead } from '../src/engine/drills/headDrills';
 import { chordAt, headIn, notesIn, sixDimUnder } from '../src/engine/heads';
-import { familyLevelCount } from '../src/engine/badges';
 import { isDrop2 } from '../src/engine/drills/voiceLead';
 import type { DrillSpec } from '../src/engine/drills/types';
 
@@ -22,7 +21,6 @@ describe('g-cmel 7–9', () => {
   it('levels, grades 9–10, titles and badges', () => {
     expect(fam().levels).toHaveLength(9);
     expect([lv(7).specs[0].kind, lv(8).specs[0].kind, lv(9).specs[0].kind]).toEqual(['cm-six', 'cm-every', 'cm-solo']);
-    expect(familyLevelCount('g-cmel')).toBeGreaterThanOrEqual(9);
   });
   it('6-dim blocks: every 4-note block is drop 2 with the melody on top, a 6th chord or its dim (12 keys)', () => {
     for (const s of lv(7).specs)

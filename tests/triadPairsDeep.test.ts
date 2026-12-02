@@ -26,15 +26,12 @@ import { TOPIC_GEN } from '../src/engine/topics';
 import { gradePlace, placeKey, type ChoiceQuestion, type PlaceQuestion } from '../src/engine/lesson';
 import { FAMILY_GLYPH, GAME_STEP_GLYPH } from '../src/ui/stepGlyphs';
 import { GLYPHS } from '../src/ui/Glyph';
-import { GLYPHS as BADGE_GLYPHS } from '../src/ui/BadgeArt';
-import { BADGES, badgeInCourse } from '../src/engine/badges';
 import { MINI_LESSONS } from '../src/content/minilessons';
 import { UNIT_LESSON } from '../src/content/units';
 import { GAME_TIERS, clearsRun } from '../src/engine/gameTiers';
 import { BONUS_GAMES } from '../src/engine/pathBonus';
 import { JAZZ_WORKOUT_GAMES } from '../src/engine/workout2';
 import { KEY_GAMES } from '../src/engine/gameKeys';
-import { GAME_BADGE_GAMES } from '../src/engine/gameBadges';
 import { WP_ITEMS, WP_POOL, isWPSave, newWPSave, playedPair, wpAnswer, wpItem, wpOver, wpResult, wpRun, wrongPairs } from '../src/engine/whichPair';
 import type { Drill, PlayedNote } from '../src/engine/drills/types';
 import { humanTake } from './pianoTake';
@@ -504,9 +501,7 @@ describe('Which Pair? (the game)', () => {
     expect(BONUS_GAMES.some((b) => b.game === 'whichpair')).toBe(true);
     expect(JAZZ_WORKOUT_GAMES.ear).toContain('whichpair');
     expect(KEY_GAMES).toContain('whichpair');
-    expect(GAME_BADGE_GAMES.some((g) => g.game === 'whichpair')).toBe(true);
     expect(GLYPHS[GAME_STEP_GLYPH.whichpair]).toBeDefined();
-    expect(BADGE_GLYPHS['special:game:whichpair']).toBeDefined();
     expect(MINI_LESSONS[UNIT_LESSON['game:whichpair']]).toBeDefined();
   });
 });
@@ -519,12 +514,6 @@ describe('wiring', () => {
       expect(TWELVE_KEY_FAMILIES, f).toContain(f);
       expect(MINI_LESSONS[UNIT_LESSON[`tech:${f}`]], f).toBeDefined();
     }
-    const kb = BADGES.filter((b) => b.id.startsWith('tech:k-tpair:'));
-    expect(kb).toHaveLength(16);
-    for (const b of kb) expect(badgeInCourse(b, 'keys'), b.id).toBe(true);
-    expect(BADGES.filter((b) => b.id.startsWith('tech:g-tpair:'))).toHaveLength(7);
-    expect(BADGE_GLYPHS['family:k-tpair']).toBeDefined();
-    expect(BADGE_GLYPHS['family:g-tpair']).toBeDefined();
     const rungs = (ss: { rungs: { level: string }[] }[]) => ss.flatMap((s) => s.rungs.map((r) => r.level));
     expect(rungs(pianoStrands('jazz'))).toContain('k-tpair-6');
     expect(rungs(guitarStrands())).toContain('g-tpair-4');

@@ -12,8 +12,6 @@ import { hasRubato } from '../src/engine/drills/rubato';
 import { strandsFor } from '../src/engine/drills/levelTest';
 import { FAMILY_GLYPH } from '../src/ui/stepGlyphs';
 import { GLYPHS } from '../src/ui/Glyph';
-import { BADGES } from '../src/engine/badges';
-import { resolveGlyph } from '../src/ui/BadgeArt';
 import { drillEvents } from '../src/engine/drills/events';
 import { analyzePedal, type PedalEvent } from '../src/engine/drills/pedal';
 import { analyzeDrumTake, type DrumTakeHit } from '../src/engine/drills/drumAnalyze';
@@ -318,13 +316,6 @@ describe('wiring: path, courses, glyphs, badges, level test, skill map', () => {
       expect(s, id).toBeDefined();
       expect(s!.difficulty, id).toBeLessThanOrEqual(PATH_CAP);
     }
-  });
-  it('badges: a title per level (k-read 15, k-pop 6, k-pedal 3, k-classic, g-scales 18), named bass milestones, drawn art', () => {
-    for (const [f, n] of [['k-read', 15], ['k-pop', 6], ['k-pedal', 3], ['k-classic', PD_PIECES.length], ['g-scales', 21]] as const) expect(BADGES.filter((b) => b.id.startsWith(`tech:${f}:`)).length, f).toBe(n);
-    for (const f of ['b-riff', 'b-feel']) expect(BADGES.some((b) => b.group === f && !/:/.test(b.name.en)), f).toBe(true);
-    for (const b of BADGES.filter((x) => /^tech:k-(pop|pedal|classic):/.test(x.id))) expect(resolveGlyph(b).fallback, b.id).toBe(false);
-    const names = BADGES.map((b) => b.name.en);
-    for (const b of BADGES.filter((x) => /^tech:(k-(pop|pedal|classic)|g-bass:b-(riff|feel)):/.test(x.id))) expect(names.filter((n) => n === b.name.en).length, b.name.en).toBe(1);
   });
   it('the level tests reach the new levels', () => {
     const p = (e: 'classical' | 'jazz' | 'both') => strandsFor('piano', e).flatMap((s) => s.rungs.map((r) => r.level));

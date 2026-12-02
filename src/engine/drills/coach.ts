@@ -608,7 +608,9 @@ export function coachAfter(fam0: FamilyDef, c0: CoachState, take: CoachTake, m: 
       const d = drillOf(lv, 0, w.key, order);
       return { state: c, line: { he: `${line.he} חוזרים לנקודה קשה: ${d.title.he}.`, en: `${line.en} Back to a hard spot: ${d.title.en}.` }, end: false };
     }
-    if (timeUp) return { state: c, line: summary(fam0, c, line), end: true };
+    // fix list 2026-12-02 item 7: the session's last line is the take's verdict and the summary — never a step forward
+    // it will not take ("Faster.", "New step", "Same tempo, now …" announced, then another exercise)
+    if (timeUp) return { state: c, line: summary(fam0, c, clean ? praise : m.verdict === 'almost' ? { he: 'כמעט.', en: 'Almost.' } : { he: `${missLine(m).he}.`, en: `${missLine(m).en}.` }), end: true };
     const t = coachTake(fam0, c, items, order, freeOk);
     return { state: c, line: { he: `${line.he} ${announce(t, 'he', take)}`, en: `${line.en} ${announce(t, 'en', take)}` }, end: false };
   };
@@ -849,6 +851,17 @@ export function coachAfter(fam0: FamilyDef, c0: CoachState, take: CoachTake, m: 
   if (c.misses < MISSES_TO_PARK) return next({ he: `${ml.he}. שוב, בלי למהר.`, en: `${ml.en}. Again, no rush.` });
   // Parked: a weak spot to revisit; on to the next key.
   const key = c.keys[c.keyIdx];
+  // fix list 2026-12-02 item 7: "we'll come back to this" moves on — a step with one key (today's cells: one key each)
+  // goes to the next step; with nothing else to go to it stays, slower and from the start, without that promise
+  // (it used to say "we'll come back" and serve the same exercise at once)
+  const nk = nextKeyIdx(c);
+  if (nk === c.keyIdx && c.step + 1 >= c.steps.length) {
+    c.misses = 0;
+    c.almost = 0;
+    c.slower++;
+    if (c.at) c.at = Math.max(30, Math.round(take.bpm * SLOWER));
+    return next({ he: `${ml.he}. לאט יותר, מההתחלה.`, en: `${ml.en}. Slower, from the start.` });
+  }
   if (!c.weak.some((w) => w.step === c.step && w.key === key)) c.weak = [...c.weak, { step: c.step, key }];
   c.misses = 0;
   c.slower = 0;
@@ -856,7 +869,12 @@ export function coachAfter(fam0: FamilyDef, c0: CoachState, take: CoachTake, m: 
   c.almost = 0;
   c.spec = 0;
   c.at = undefined;
-  c.keyIdx = nextKeyIdx(c);
+  if (nk === c.keyIdx) {
+    const nl = toStep(fam, c, c.step + 1, items, order);
+    c.demo = true;
+    return next({ he: `נחזור לזה אחר כך. עכשיו: ${nl.title.he}.`, en: `We'll come back to this. Now: ${nl.title.en}.` });
+  }
+  c.keyIdx = nk;
   return next({ he: 'נחזור לזה אחר כך.', en: "We'll come back to this." });
 }
 

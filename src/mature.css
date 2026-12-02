@@ -72,6 +72,8 @@
   box-shadow: none;
 }
 :root:not([data-theme='violet']) .road .node.open .node-disc { box-shadow: none; border: 1.5px solid var(--hue, var(--mint)); color: var(--ink); }
+/* SPEC-LEVEL-TEST §6.2: a step the level test placed — hollow (dashed), never a check; practice confirms it */
+.road .node.placed .node-disc { background: transparent; border: 1.5px dashed var(--hue, var(--mint)); box-shadow: none; color: var(--ink-2, var(--ink)); }
 :root:not([data-theme='violet']) .road .node.current .node-disc {
   width: 64px;
   height: 64px;

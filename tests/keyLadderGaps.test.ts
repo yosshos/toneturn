@@ -17,7 +17,6 @@ import { drillEvents, drillXp } from '../src/engine/drills/events';
 import { barronOffsets, soWhatOffsets } from '../src/engine/drills/chartDrills';
 import { LICKS, lickProblems } from '../src/engine/licks';
 import { isVerified } from '../src/engine/verifiedContent';
-import { familyLevelCount } from '../src/engine/badges';
 import { KEYS_LEVEL_DIFF } from '../src/engine/path';
 import type { Drill, DrillSpec, ItemState, PlayedNote } from '../src/engine/drills/types';
 
@@ -111,7 +110,6 @@ describe('the new levels: 12 keys, rubato first then the tempo ladder, a perfect
       expect(drillXp(m)).toBeGreaterThan(0);
       expect(drillEvents(d, m, '2026-11-23T10:00:00.000Z', 's', 0).flatMap((e) => e.tags ?? []).length, id).toBeGreaterThan(0);
     }
-    expect(familyLevelCount('k-sharm')).toBe(48);
   }, 180000);
   it('guitar g-harm 14–16 inside the neck, bass b-chord 17–18 on the bass, every key', () => {
     for (const id of ['g-harm-14', 'g-harm-15', 'g-harm-16', 'b-chord-17', 'b-chord-18']) {
@@ -125,7 +123,6 @@ describe('the new levels: 12 keys, rubato first then the tempo ladder, a perfect
           for (const n of d.notes) expect(n.fret! >= 0 && n.fret! <= 22, `${d.itemId} ${n.fret}`).toBe(true);
         }
     }
-    expect(familyLevelCount('g-harm')).toBe(16);
     // the guitar's inversions are block triads on 3-string sets in 3/4; the cells and 9ths single notes in position
     const ti = generate({ family: 'g-harm', kind: 'hl-ti', key: 2, hands: 'R', instrument: 'guitar', option: 0 });
     expect(ti.meter).toBe(3);

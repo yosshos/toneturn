@@ -25,6 +25,11 @@ import { GATE_CALLS, SELECTORS } from '../src/engine/offer/registry';
 import { freshInKey } from '../src/ui/PracticeKeys';
 import type { PathStep, PathView, UnitStep } from '../src/engine/path';
 import type { Drill, DrillSettings, ItemState } from '../src/engine/drills/types';
+import type { LevelDef } from '../src/engine/drills/generate';
+import type { StyleFocus } from '../src/engine/styleFocus';
+import { specDrills } from '../src/engine/drills/plan';
+import { styleOfLevel } from '../src/engine/styles';
+import { edgesInto, isRows13 } from '../src/engine/offer/graph';
 
 const order = 'fifths-up' as const;
 const DAY = '2026-12-01';
@@ -35,12 +40,19 @@ interface Learner {
   tier: number;
   start: Partial<Record<string, number>>;
   items: Record<string, ItemState>;
+  /** The course's style focus (block H's style rungs); absent = none. */
+  focus?: StyleFocus;
 }
 const LEARNERS: Learner[] = [
   { name: 'fresh Level-2 pianist', inst: 'piano', tier: 2, start: {}, items: {} },
   { name: 'placed-T3 pianist', inst: 'piano', tier: 3, start: { 'k-cadlib': 4, scales: 8, arpeggios: 6, 'k-sharm': 5 }, items: {} },
   { name: 'guitarist', inst: 'guitar', tier: 3, start: {}, items: {} },
   { name: 'bassist', inst: 'bass', tier: 3, start: {}, items: {} },
+  // FIXES 2026-12-02 item 8: the owner's focus (jazz, also classical and Brazil): block H's style rungs (k-brazil-3 at T0
+  // comped "ii–♭II7–I" in C; the style rungs' tier comes from the level number, styleRungTier) — every learner above saw
+  // the 'rest' style rungs too, but no spec-level check looked inside a level for a substitution
+  { name: 'T0 pianist with a Brazil focus', inst: 'piano', tier: 0, start: {}, items: {}, focus: { main: 'jazz', also: ['classical', 'brazil'] } as StyleFocus },
+  { name: 'guitarist with a Brazil focus', inst: 'guitar', tier: 3, start: {}, items: {}, focus: { main: 'jazz', also: ['brazil'] } as StyleFocus },
 ];
 
 /** A cadence-flow level after the plain ii–V–I: every k-cadlib / g-cadlib level except the flow's entry rungs. */
@@ -62,17 +74,48 @@ const levelOfDrillId = (d: Drill): string => {
 };
 const rungLevel = (rung: string) => rung.slice(rung.indexOf(':') + 1);
 
+/**
+ * Does a catalogue spec comp / play over a cadence substitution (cadences.ts group 'sub')? Read from the generated chart
+ * in its first key, with a major tonic (the chart's last chord): a dominant 7th resolving down a half step (the tritone
+ * sub, the chromatic dominants) or the backdoor ♭VII7–I.
+ */
+const PC: Record<string, number> = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
+const chordOf = (sym: string): { pc: number; q: string } | null => {
+  const m = /^([A-G])([b♭#♯]?)(.*)$/.exec(sym.trim());
+  if (!m) return null;
+  return { pc: (PC[m[1]] + (m[2] === 'b' || m[2] === '♭' ? 11 : m[2] ? 1 : 0)) % 12, q: m[3] };
+};
+const SUB_MEMO = new Map<string, boolean>();
+function subSpec(l: LevelDef, k: number): boolean {
+  const mk = `${l.id}|${k}|${String((l.specs[k] as { kind?: string }).kind)}|${(l.specs[k] as { option?: number }).option ?? ''}`;
+  const hit = SUB_MEMO.get(mk);
+  if (hit !== undefined) return hit;
+  let v = false;
+  try {
+    const d = specDrills(l, k, 'fifths-up')[0];
+    const syms = (d?.chart ?? []).flatMap((bar) => bar.split(/\s+/)).map(chordOf).filter((x): x is { pc: number; q: string } => !!x);
+    const tonic = syms[syms.length - 1];
+    if (tonic && /^(maj7|6|6\/9|maj9|maj13|)$/.test(tonic.q))
+      // a dominant 7th resolving down a half step (the tritone sub's resolution: ♭II7–I, ♭III7–ii), or the backdoor ♭VII7–I
+      v = syms.some((c, i) => { const nx = syms[i + 1]; if (!nx || !/^7/.test(c.q)) return false; const down = (c.pc - nx.pc + 12) % 12; return down === 1 || (down === 10 && nx.pc === tonic.pc); });
+  } catch {
+    v = false;
+  }
+  SUB_MEMO.set(mk, v);
+  return v;
+}
+
 /** Every selector's output for one learner, as (selector, level / item id, tier info). */
-function runAll(L: Learner): { sel: string; id: string; lickLevel?: number; own?: boolean }[] {
-  const out: { sel: string; id: string; lickLevel?: number; own?: boolean }[] = [];
+function runAll(L: Learner): { sel: string; id: string; lickLevel?: number; own?: boolean; sub?: boolean }[] {
+  const out: { sel: string; id: string; lickLevel?: number; own?: boolean; sub?: boolean }[] = [];
   const fams = families(L.inst);
   const items = { ...L.items };
   const ds = { instrument: L.inst, keyOrder: order } as DrillSettings;
   // K
-  for (const c of keyMatrix(fams, L.tier, items, { instrument: L.inst, day: DAY, ...(L.inst === 'piano' ? { licks: LICKS } : {}) })) if (c.need.s < 2) out.push({ sel: 'key.matrix', id: rungLevel(c.rung), ...(c.block === 'G' ? { lickLevel: LICKS.find((l) => `lick-${l.id}` === c.rung)?.level } : {}) });
+  for (const c of keyMatrix(fams, L.tier, items, { instrument: L.inst, day: DAY, ...(L.inst === 'piano' ? { licks: LICKS } : {}), ...(L.focus ? { focus: L.focus } : {}) })) if (c.need.s < 2) out.push({ sel: 'key.matrix', id: rungLevel(c.rung), ...(c.level.specs.some((_, k) => subSpec(c.level, k)) ? { sub: true } : {}), ...(c.block === 'G' ? { lickLevel: LICKS.find((l) => `lick-${l.id}` === c.rung)?.level } : {}) });
   for (const [root, g] of [[0, 'major'], [3, 'minor']] as const) {
-    const p = keyLadderPicks(fams, root, g, L.tier, items, { instrument: L.inst, ...(L.inst === 'piano' ? { licks: LICKS } : {}) });
-    for (const x of p?.chosenR ?? []) out.push({ sel: 'key.session', id: x.rung.id, ...(x.rung.block === 'G' ? { lickLevel: LICKS.find((l) => `lick-${l.id}` === x.rung.id)?.level } : {}) });
+    const p = keyLadderPicks(fams, root, g, L.tier, items, { instrument: L.inst, ...(L.inst === 'piano' ? { licks: LICKS } : {}), ...(L.focus ? { focus: L.focus } : {}) });
+    for (const x of p?.chosenR ?? []) out.push({ sel: 'key.session', id: x.rung.id, ...(x.lvl.specs.some((_, k) => subSpec(x.lvl, k)) ? { sub: true } : {}), ...(x.rung.block === 'G' ? { lickLevel: LICKS.find((l) => `lick-${l.id}` === x.rung.id)?.level } : {}) });
     for (const x of keyWeekCoverage(fams, root, g, L.tier, items, { instrument: L.inst }).short) out.push({ sel: 'key.week', id: x.rung.id });
   }
   // H
@@ -129,6 +172,7 @@ describe('offer gate everywhere: every registered selector, four learners', () =
       for (const s of ['key.matrix', 'key.session', 'drills.hub', 'coach.start', 'drills.inKey', 'workout.game', 'improv.random']) expect(sels, `${L.name}: ${s} returned something`).toContain(s);
       for (const x of got) {
         expect(pastPlain(x.id), `${L.name}: ${x.sel} offered ${x.id} before the plain ii–V–I`).toBe(false);
+        expect(x.sub ?? false, `${L.name}: ${x.sel} offered ${x.id} over a cadence substitution before the plain ii–V–I`).toBe(false);
         if (x.lickLevel !== undefined && !x.own) expect(x.lickLevel, `${L.name}: ${x.sel} lick ${x.id} above the ceiling T${L.tier}`).toBeLessThanOrEqual(L.tier);
         expect(['lick:blues-grace', 'lick:blues-down', 'lick:blues-trip', 'lick-blues-grace', 'lick-blues-down', 'lick-blues-trip', 'improv:blues'], `${L.name}: ${x.sel} ${x.id}`).not.toContain(x.id);
       }
@@ -136,6 +180,29 @@ describe('offer gate everywhere: every registered selector, four learners', () =
       if (L.inst === 'piano') expect(got.some((x) => x.sel === 'drills.hub' && x.id === 'k-cadlib-27')).toBe(true);
       if (L.inst === 'guitar') expect(got.some((x) => x.sel === 'drills.hub' && x.id === 'g-cadlib-11')).toBe(true);
     }, 120000);
+});
+
+describe('every styled spec over a cadence substitution waits for the plain ii–V–I (FIXES 2026-12-02 item 8)', () => {
+  // block H's style rungs take their tier from the level number (styleRungTier), not from their content: a style level
+  // that comps over ♭II7 / ♭III7 / the backdoor / ♭VI must carry the cadence flow's edge, as the k-cadlib substitutions do
+  it('piano and guitar: each such spec has a rows 1–3 edge from the flow (k-cadlib-29 / g-cadlib-13)', () => {
+    const src: Record<'piano' | 'guitar', string> = { piano: 'tech:k-cadlib-29', guitar: 'tech:g-cadlib-13' };
+    let n = 0;
+    const missing: string[] = [];
+    for (const inst of ['piano', 'guitar'] as const)
+      for (const f of families(inst))
+        for (const l of f.levels) {
+          if (!styleOfLevel(l, f) || f.id.endsWith('cadlib')) continue;
+          l.specs.forEach((sp, k) => {
+            if (!subSpec(l, k)) return;
+            n++;
+            const es = edgesInto(`tech:${l.id}`, { option: (sp as { option?: number }).option ?? 0, kind: String((sp as { kind?: string }).kind), group: 'major' }).filter(isRows13);
+            if (!es.some((e) => e.from.some((x) => x.node === src[inst]))) missing.push(`${l.id} spec ${k} (${String((sp as { kind?: string }).kind)} o${(sp as { option?: number }).option ?? 0}): ${(specDrills(l, k, 'fifths-up')[0]?.chart ?? []).join(' | ')}`);
+          });
+        }
+    expect(missing, `styled specs over a substitution with no edge from the plain ii–V–I flow`).toEqual([]);
+    expect(n, 'the bossa substitution specs are found').toBeGreaterThan(5);
+  }, 300000);
 });
 
 // ---------------------------------------------------------------- registry completeness (§15.4 guard, lite)

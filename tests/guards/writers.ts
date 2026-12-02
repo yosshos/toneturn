@@ -25,7 +25,7 @@ export interface WriterSite {
 
 export const WRITER_SITES: WriterSite[] = [
   // ---- row writers
-  { name: 'recordCompletion', file: 'src/ui/App.tsx', count: 11, what: 'instrument level test (technique-test, test-<course>-<c|a>-<ts>, from TechLevelTest onTestEnd), practice log (log:*), sharer bonus (challenge-learned), unit-mastered, improv-vocab, techResult (technique labels, xpCounted), repertoire after drills ×2 (rep-*, xpCounted), workout off-app block (wk- log:other), piece coach (piece- log:piece), My song (my-song-*), chart comping (chart-comp), repertoire chart score (rep-*)' },
+  { name: 'recordCompletion', file: 'src/ui/App.tsx', count: 12, what: 'Ear Bingo (ear-bingo, bingo-<code>-<ts>: Online.tsx Bingo branch onResult, row from engine/bingo.ts bingoResult; SPEC-SOCIAL §3.8), instrument level test (technique-test, test-<course>-<c|a>-<ts>, from TechLevelTest onTestEnd), practice log (log:*), sharer bonus (challenge-learned), unit-mastered, improv-vocab, techResult (technique labels, xpCounted), repertoire after drills ×2 (rep-*, xpCounted), workout off-app block (wk- log:other), piece coach (piece- log:piece), My song (my-song-*), chart comping (chart-comp), repertoire chart score (rep-*)' },
   { name: 'recordPuzzleSolve', file: 'src/ui/App.tsx', count: 1, what: 'the progression puzzle (game-prog-puzzle, game:prog-puzzle:<yyyymmdd>; §4.2.2)' },
   { name: 'recordCompletion', file: 'src/ui/Lesson.tsx', count: 1, what: 'every Lesson (catalogue ids, topic, review, weekly-puzzle, placement)' },
   { name: 'recordCompletion', file: 'src/ui/Vocal.tsx', count: 1, what: 'voice level test (technique-test, test-voice-c-<ts>, A-LT-TV-1)' },
@@ -33,7 +33,7 @@ export const WRITER_SITES: WriterSite[] = [
   { name: 'recordVocal', file: 'src/ui/VoiceTimed.tsx', count: 1, what: 'timed voice levels (vocal*)' },
   { name: 'recordTierRun', file: 'src/ui/Tournament.tsx', count: 2, what: 'tiered game rows (game-*) through applyGameRun' },
   { name: 'recordTierRun', file: 'src/ui/TrueFalse.tsx', count: 1, what: 'Truth or Bluff tier rows (game-*)' },
-  { name: 'payBonuses', file: 'src/ui/App.tsx', count: 4, what: 'momentum-bonus rows (rank promotion, weekly goal, session end, drill gains)' },
+  { name: 'payBonuses', file: 'src/ui/App.tsx', count: 3, what: 'momentum-bonus rows (weekly goal, session end, drill gains; the rank-promotion bonus retired with the ranks moment, SPEC-BADGES §3.3)' },
   // ---- raw writers (PM's half)
   { name: 'recordRatingEvents', file: 'src/ui/App.tsx', count: 2, what: 'Licks onUsed and onLickUsed events (lick-use)' },
   { name: 'recordGameRounds', file: 'src/ui/Games.tsx', count: 1, what: 'memory-game rounds (g:*), tiered rows through applyGameRun' },

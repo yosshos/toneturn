@@ -63,7 +63,7 @@ export class FakeRoomServer {
         const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
         const code = `TEST${A[Math.floor(this.n / 32) % 32]}${A[this.n % 32]}`;
         this.rooms.set(id, {
-          id, code, host: me, kind, rounds, seed, windowMs: Math.max(3000, Math.min(60_000, opts.windowMs ?? 10_000)), state: 'lobby', round: -1, roundOpen: false,
+          id, code, host: me, kind: kind as SetKind, rounds, seed, windowMs: Math.max(3000, Math.min(60_000, opts.windowMs ?? 10_000)), state: 'lobby', round: -1, roundOpen: false,
           startedAt: 0, closedAt: null, answered: 0, keys, players: [{ userId: me, nickname: nick(name), spectator: !!opts.hostScreen }], answers: [],
           hostScreen: !!opts.hostScreen,
         });

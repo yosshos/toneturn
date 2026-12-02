@@ -77,9 +77,9 @@ export function uploadableBy(r: Pick<LessonResult, 'uid'>, uid: string, owner: s
 
 /** Rebuild progress from results; streaks follow each result's own completion time. */
 import { mergeBase, mergeCounts, mergePeaks, mergeRecords, mergeStatsDays, mergeStatsHours } from '../engine/stats';
-import { mergeAwards } from '../engine/achievements';
 import { mergeRanks } from '../engine/ranks';
-import { mergeBadgeLog } from '../engine/badges';
+import { mergeBadgeLog } from '../engine/badgeEngine';
+import { mergeBadgeFacts } from '../engine/badgeFacts';
 import { mergeSessions, mergeSessionTotals } from '../engine/practiceSession';
 
 export function rebuildProgress(results: LessonResult[], local?: Progress): Progress {
@@ -107,9 +107,9 @@ export function rebuildProgress(results: LessonResult[], local?: Progress): Prog
     peaks: mergePeaks(local.peaks, rebuilt.peaks),
     counts: mergeCounts(local.counts, rebuilt.counts),
     records: mergeRecords(local.records, rebuilt.records),
-    awards: mergeAwards(local.awards, rebuilt.awards),
     ranks: mergeRanks(local.ranks, rebuilt.ranks),
     badges: mergeBadgeLog(local.badges, rebuilt.badges),
+    badgeFacts: mergeBadgeFacts(local.badgeFacts, rebuilt.badgeFacts),
     ratingBase: mergeBase(local.ratingBase, rebuilt.ratingBase),
     bests: local.bests,
     // Vocal technique bests, passed levels, take history and range map live only on this device (the results carry

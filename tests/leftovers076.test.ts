@@ -1,10 +1,6 @@
 // Small leftovers (DRUMS_NICHE_PLAN "Not built", guitar, bass): game badges and quests, the foot splash, the drum
 // speed records, the drum-style topic, the guitar trade's model line.
-import { gameVerified } from '../src/engine/verifiedContent';
 import { describe, expect, it } from 'vitest';
-import { BADGES, BADGE_BY_ID, badgeInCourse } from '../src/engine/badges';
-import { GAME_BADGE_GAMES } from '../src/engine/gameBadges';
-import { resolveGlyph } from '../src/ui/BadgeArt';
 import { dailyQuests, ADV_QUEST_GAMES, DRUM_QUEST_GAMES } from '../src/engine/quests';
 import { pedalKind, splashCheck, withSplash } from '../src/engine/drills/drumSplash';
 import { levelRecord, rushTopBpm } from '../src/engine/drumRecords';
@@ -14,38 +10,9 @@ import { stepCatalogue } from '../src/engine/path';
 import { TOPIC_GLYPH } from '../src/ui/stepGlyphs';
 import { families, levelDrills } from '../src/engine/drills/plan';
 import type { Drill, ItemState, TakeMetrics } from '../src/engine/drills/types';
-import type { GameTiers } from '../src/engine/gameTiers';
 import { buildChord, cadenceMotion, cadenceRunDetail, CADENCES, checkHeld, closeVoicings, voiceCadence } from '../src/engine/chordBuilder';
 import { identifyChord } from '../src/engine/chordFinder';
 
-describe('game badges', () => {
-  it('three per game (mp, f, ff), drawn, no emoji, in the right course', () => {
-    // 12 at 0.76; the AUDIT-GAMES §4.2 new games add theirs
-    expect(GAME_BADGE_GAMES.length).toBeGreaterThanOrEqual(12);
-    // a game hidden until verified (src/engine/verifiedContent.ts) has no badges on show
-    for (const g of GAME_BADGE_GAMES.filter((x) => gameVerified(x.game)))
-      for (const t of ['mp', 'f', 'ff']) {
-        const b = BADGE_BY_ID[`special:game:${g.game}:${t}`];
-        expect(b, `${g.game}:${t}`).toBeDefined();
-        expect(b.name.en).not.toMatch(/\p{Extended_Pictographic}/u);
-        const r = resolveGlyph(b);
-        expect(r.fallback).toBe(false);
-        expect(r.key).toBe(`special:game:${g.game}`);
-        expect(badgeInCourse(b, g.course)).toBe(true);
-      }
-    expect(new Set(GAME_BADGE_GAMES.map((g) => resolveGlyph({ id: `special:game:${g.game}:f`, cat: 'special' }).glyph)).size).toBe(new Set(GAME_BADGE_GAMES.map((g) => g.game)).size);
-    expect(badgeInCourse(BADGE_BY_ID['special:game:time-lock:f'], 'drums')).toBe(true);
-    expect(badgeInCourse(BADGE_BY_ID['special:game:time-lock:f'], 'ear')).toBe(false);
-  });
-  it('earned by the tier cleared', () => {
-    const tiers: GameTiers = { 'time-lock': { cleared: 'f', recent: {}, best: {}, runs: 3 } };
-    const b = (id: string) => BADGES.find((x) => x.id === id)!.rule({ today: '2026-11-12', gameTiers: tiers });
-    expect(b('special:game:time-lock:mp').done).toBe(true);
-    expect(b('special:game:time-lock:f').done).toBe(true);
-    expect(b('special:game:time-lock:ff').done).toBe(false);
-    expect(b('special:game:polylock:mp').done).toBe(false);
-  });
-});
 
 describe('game quests', () => {
   const day = '2026-11-12';

@@ -2,9 +2,9 @@
 // the nav in the bar, path nodes, course icons and the badges. Query: ?only=a,b (names or prefixes ending in *),
 // &sec=glyphs|nav|badges|chrome|scenes (default all), &theme=light|dark. e2e/paperGallery.spec.ts screenshots it.
 import { useEffect, useRef, useState } from 'react';
-import { BADGES } from '../../engine/badges';
+import { BADGE_DEFS } from '../../engine/badgeCatalog';
 import { COURSES } from '../../engine/courses';
-import { BadgeArt } from '../BadgeArt';
+import { BadgeDisc } from '../BadgeDisc';
 import { GLYPHS } from '../Glyph';
 import { Flame } from '../Streak';
 import { PAPER } from './index';
@@ -20,7 +20,7 @@ import { NODE_GLYPH, NodeIcon } from '../Home';
 import { INSTRUMENT_ART, medalArt, PATH_CHECK_ART, PATH_CHECK_VIEWBOX, PATH_REPEAT_ART, PATH_REPEAT_VIEWBOX } from './art-scenes';
 
 const q = () => new URLSearchParams(location.hash.split('?')[1] ?? '');
-const NAV = ['home', 'path', 'arcade', 'skills', 'friends', 'tools', 'achievements'];
+const NAV = ['home', 'path', 'arcade', 'skills', 'friends', 'tools', 'badges'];
 /** The motion review set (sec=motion): one icon per motion of the vocabulary, and the nav. */
 export const MOTION_SET = ['keys', 'guitar', 'bass', 'drums', 'sing', 'ear', 'tempo', 'encore', 'fire', 'record', 'echo', 'mixer', 'slow', 'sight', 'scales', 'cymbal', 'book', 'swingtime'];
 
@@ -272,9 +272,9 @@ export function PaperGallery() {
         <section>
           <h2>badges</h2>
           <div className="pg-row">
-            {BADGES.filter((b) => match(b.id)).map((b, i) => (
+            {BADGE_DEFS.filter((b) => match(b.id)).map((b, i) => (
               <span key={b.id} data-play="1">
-                <BadgeArt badge={b} earned={i % 7 !== 3} size={72} />
+                <BadgeDisc family={b.family} size={72} tier={1} of={Array.isArray(b.tiers) ? b.tiers.length : 1} outline={i % 7 === 3} label={b.id} />
               </span>
             ))}
           </div>

@@ -1,0 +1,42 @@
+// "Continue" (FIXES-FROM-PRACTICE-2026-12-02 item 14): the pieces begun on this device and not yet learned, the most
+// recently practised first, each with how far it came — bars practised clean, the share of the piece, the stage.
+// Shown first on the classical library and on My pieces. Pure.
+
+import { barMastery, planProgress, type PlanState } from './coach';
+import { stageOf, type FlowState, type StageId } from './stages';
+import type { Piece } from './score';
+
+export interface ContinueRow {
+  id: string;
+  title: string;
+  /** Bars practised clean at some tempo / all bars. */
+  bars: number;
+  of: number;
+  /** Share of the piece learned (planProgress, 0..1). */
+  pct: number;
+  stage: StageId | null;
+  /** The last practice (ISO). */
+  at: string;
+}
+
+export interface ContinueSource {
+  id: string;
+  piece: Piece;
+  plan: PlanState;
+  flow?: FlowState;
+  addedAt: string;
+  libId?: string;
+}
+
+/** Started = a take was played or a stage was begun; learned pieces live in the review, not here. */
+export function continuePieces(ps: readonly ContinueSource[], titleOf: (sp: ContinueSource) => string = (sp) => sp.piece.title): ContinueRow[] {
+  const lastAt = (sp: ContinueSource) => sp.plan.log[sp.plan.log.length - 1]?.at ?? sp.addedAt;
+  return ps
+    .filter((sp) => !sp.plan.done && (sp.plan.log.length > 0 || Object.keys(sp.flow?.chunks ?? {}).length > 0))
+    .sort((a, b) => lastAt(b).localeCompare(lastAt(a)))
+    .map((sp) => {
+      const n = sp.piece.bars.length;
+      const m = barMastery(sp.plan, n);
+      return { id: sp.id, title: titleOf(sp), bars: m.filter((x) => x > 0).length, of: n, pct: planProgress(sp.plan, n), stage: stageOf(sp.plan, sp.flow), at: lastAt(sp) };
+    });
+}

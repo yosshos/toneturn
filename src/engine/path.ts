@@ -88,11 +88,14 @@ export interface PathStep {
 export type Pack = 'jazz' | 'maqam' | 'absolute' | 'production' | 'post-tonal';
 export const PACKS: Pack[] = ['jazz', 'maqam', 'absolute', 'production', 'post-tonal'];
 
-export type StepState = 'done' | 'mastered' | 'tested' | 'quick' | 'refresh' | 'current' | 'open' | 'locked';
+/** `placed` (SPEC-LEVEL-TEST §6.2): a step the level test proved — hollow, skipped, never a ✓, closed only by practice. */
+export type StepState = 'done' | 'mastered' | 'tested' | 'placed' | 'quick' | 'refresh' | 'current' | 'open' | 'locked';
 
 export interface UnitStep {
   step: PathStep;
   state: StepState;
+  /** A ✓ from the level test's set alone (CheckVerdict.fromPlacement): shown, never written to the ticked rows. */
+  fromPlacement?: true;
   stars?: number;
   /**
    * SPEC-PATH-ROLE §8: the one star scale 0–5 (1–3 = opened, 4 = half the keys at the target / repeated clean,
@@ -132,8 +135,10 @@ export interface PathFacts {
   steps?: Record<string, { stars: number; at: string; times?: number; firstAt?: string }>;
   /** Units frozen when they became current (id, step ids, the ✓ at freeze time). */
   units?: { id: string; n: number; steps: string[]; checked: string[]; at: string }[];
-  /** "✓ by test" events (jump-ahead). */
+  /** "✓ by test" events (jump-ahead: unit test-outs only, P16). */
   tests?: Record<string, string>;
+  /** SPEC-LEVEL-TEST §6.1: steps the level test placed (derived at render from the starts; never persisted). */
+  placedBy?: Record<string, true>;
   /** SPEC-PATH-ROLE §4: technique steps whose unit checkpoint's technique part passed ("checked in keys"), and when. */
   keysChecked?: Record<string, string>;
   /** SPEC-PATH-ROLE §8: units sealed as mastered (every step at 5★ and the checkpoint passed), and when — the bonus
@@ -223,6 +228,8 @@ export interface PathInput {
   now: Date;
   /** The course this path belongs to (0.61, SPEC-COURSES); none = the old mixed path. */
   course?: CourseId;
+  /** SPEC-LEVEL-TEST §6.3: every ✓ once shown (`ax:all:ticked:*` tick keys); with no course a unit-scoped id never counts. */
+  everTicked?: ReadonlySet<string>;
   /** 0.61: the technique families / vocal programs this player's course path may use, in teaching order. Absent = no ladder steps. */
   ladderFamilies?: string[];
   /** Ladder level ids left out of the path (N10: low-B levels on a bass without a low B). */
@@ -1051,7 +1058,9 @@ const subNudge = (ev: SubEvidence | undefined) => (ev && ev.n >= 3 ? Math.max(-1
 // ---------------------------------------------------------------- ✓ (§6 + §13)
 
 export interface CheckVerdict {
-  state: 'tested' | 'quick' | 'refresh' | null;
+  state: 'tested' | 'placed' | 'quick' | 'refresh' | null;
+  /** The ✓ stands only on the level test's set (SPEC-PLACEMENT §9.5 interim): never written to the ticked rows. */
+  fromPlacement?: true;
   why?: { en: string; he: string };
 }
 
@@ -1076,19 +1085,37 @@ export function playsPastFirstSteps(s: PathStep, facts: PathFacts): boolean {
   const done = Object.entries(facts.steps ?? {}).filter(([, v]) => v.stars > 0).map(([k]) => k);
   if (done.some((id) => LADDER_BY_ID!.get(id)?.ladder?.family === fam)) return false;
   const scheduled = new Set((facts.units ?? []).flatMap((u) => u.steps));
-  const ids = [...done.filter((id) => !scheduled.has(id)), ...Object.keys(facts.tests ?? {})];
+  // SPEC-LEVEL-TEST §6.2: own takes only (steps with own stars off the path); a placed step is no evidence here
+  const ids = done.filter((id) => !scheduled.has(id));
   return ids.some((id) => {
     const o = LADDER_BY_ID!.get(id);
     return !!o && o.kind === s.kind && o.ladder!.instrument === s.ladder!.instrument && !FIRST_STEP_FAMILIES.includes(o.ladder!.family) && o.difficulty >= PAST_FIRST_STEPS;
   });
 }
 
+/** SPEC-LEVEL-TEST §6.3: the step showed a ✓ before (its tick key is in the durable set). */
+export function everTickedStep(s: Pick<PathStep, 'id'>, inp: Pick<PathInput, 'everTicked' | 'course'>): boolean {
+  if (!inp.everTicked?.size) return false;
+  const unit = /(^|:)u\d+(:|$)|~u\d+p\d+$/.test(s.id);
+  if (unit) return !!inp.course && inp.everTicked.has(`${inp.course}/${s.id}`);
+  return inp.everTicked.has(s.id);
+}
+const KEPT_WHY = { en: '✓ · time for a refresh', he: '✓ · הגיע הזמן לרענון' };
+
+/** §6.2's one order: a ✓ once shown stays (with "refresh" when the live rules no longer give it). */
 export function checkStep(s: PathStep, inp: PathInput, subs: Map<string, SubEvidence>): CheckVerdict {
+  const v = checkStepLive(s, inp, subs);
+  if (v.state === 'tested' || !everTickedStep(s, inp)) return v;
+  return { state: 'tested', why: KEPT_WHY };
+}
+
+function checkStepLive(s: PathStep, inp: PathInput, subs: Map<string, SubEvidence>): CheckVerdict {
   // Ladder steps are passed only by measured playing / singing (owner, 0.61) — never by rating evidence.
   if (s.ladder) {
-    if (inp.facts.tests?.[s.id]) return { state: 'tested', why: { en: '✓ from your playing test', he: '✓ ממבחן הנגינה' } };
-    // The first steps (posture, holding, the first notes) are ✓ once the player has played past them on the same instrument.
+    // The first steps (posture, holding, the first notes) are ✓ once the player's own playing shows a later step.
     if (FIRST_STEP_FAMILIES.includes(s.ladder.family) && playsPastFirstSteps(s, inp.facts)) return { state: 'tested', why: { en: '✓ you already play past the first steps', he: '✓ אתם כבר מנגנים מעבר לצעדים הראשונים' } };
+    // SPEC-LEVEL-TEST §6.2: a step the level test proved is Placed (hollow, skipped) until the learner's own takes close it.
+    if (inp.facts.placedBy?.[s.id]) return { state: 'placed', why: s.kind === 'vocal' ? { en: 'Placed · sing to confirm', he: 'שיבוץ · שירו לאישור' } : { en: 'Placed · play to confirm', he: 'שיבוץ · נגנו לאישור' } };
     return { state: null };
   }
   if (s.kind === 'check' || s.kind === 'review') return { state: null };
@@ -1113,7 +1140,10 @@ export function checkStep(s: PathStep, inp: PathInput, subs: Map<string, SubEvid
   const anyRight = (ev?.correct ?? 0) > 0 || prereqSubs.some((p) => (subs.get(p)?.correct ?? 0) > 0);
   if (!anyRight) return pl && pl.r - 100 >= s.difficulty ? { state: 'quick', why: { en: 'Looks easy for you — a quick check?', he: 'נראה לכם קל — בדיקה קצרה?' } } : { state: null };
   // P2: the evidence ceiling (no ✓ above what was really shown, twice of three).
+  // SPEC-PLACEMENT §9.5 drops the placement's lift together with Placed Ear steps (not built yet); until then a ✓ the
+  // placement alone gives is marked `fromPlacement` and never enters the durable ticked set (SPEC-LEVEL-TEST §6.3).
   const h = Math.max(ev?.h ?? 0, pl ? pl.r - 100 : 0);
+  const lifted = s.difficulty > (ev?.h ?? 0) + 50 || !ev || ev.n < 3 || ev.sessions < 2;
   if (s.difficulty > h + 50) return { state: null };
   // Repetitions: ≥ 3 answers in ≥ 2 sessions, unless the level test measured the skill.
   if (!pl && (!ev || ev.n < 3 || ev.sessions < 2)) return { state: null };
@@ -1129,6 +1159,7 @@ export function checkStep(s: PathStep, inp: PathInput, subs: Map<string, SubEvid
   const n = ev?.correct ?? 0;
   return {
     state: 'tested',
+    ...(lifted ? { fromPlacement: true as const } : {}),
     why: pl && n < 3
       ? { en: `✓ from your level test${n ? ` and ${n} right answers` : ''}`, he: `✓ ממבחן הרמה${n ? ` ו־${n} תשובות נכונות` : ''}` }
       : { en: `✓ because: ${n} right, ${sp !== undefined ? 'at your speed, ' : ''}within ${Math.max(1, days)} days`, he: `✓ כי: ${n} נכונות, ${sp !== undefined ? 'בקצב שלכם, ' : ''}ב־${Math.max(1, days)} הימים האחרונים` },
@@ -1207,7 +1238,8 @@ export function buildPath(inp: PathInput): PathView {
   const verdict = new Map<string, CheckVerdict>();
   for (const s of all) verdict.set(s.id, checkStep(s, inp, subs));
   const isDone = (id: string) => (doneSteps[id]?.stars ?? 0) > 0;
-  const isChecked = (id: string) => verdict.get(id)?.state === 'tested';
+  // a placed step is skipped like a ✓ one (never scheduled again), but it is never a ✓ (SPEC-LEVEL-TEST §6.2)
+  const isChecked = (id: string) => verdict.get(id)?.state === 'tested' || verdict.get(id)?.state === 'placed';
   const L = unitLenOf(inp.minutes);
 
   const stateOf = (s: PathStep, extra?: Partial<UnitStep>): UnitStep => {
@@ -1219,7 +1251,8 @@ export function buildPath(inp: PathInput): PathView {
       return { step: s, state: ms >= 5 ? 'mastered' : 'done', stars: d.stars, mstars: ms, ...extra };
     }
     const v = verdict.get(s.id);
-    if (v?.state === 'tested') return { step: s, state: 'tested', why: v.why, mstars: 0, ...extra };
+    if (v?.state === 'tested') return { step: s, state: 'tested', why: v.why, mstars: 0, ...(v.fromPlacement ? { fromPlacement: true as const } : {}), ...extra };
+    if (v?.state === 'placed') return { step: s, state: 'placed', why: v.why, mstars: 0, ...extra };
     if (v?.state === 'refresh') return { step: s, state: 'refresh', why: v.why, ...extra };
     return { step: s, state: 'open', ...extra };
   };
@@ -1236,11 +1269,12 @@ export function buildPath(inp: PathInput): PathView {
     const steps = f.steps
       .map((id) => byId.get(id) ?? virtualStep(id, f.id))
       .filter((s): s is PathStep => !!s)
-      .map((s) => (f.checked.includes(s.id) && !isDone(s.id) ? { step: s, state: 'tested' as StepState } : stateOf(s)));
+      // a ladder step is passed only by measured playing: an old freeze's "✓ by test" ladder step reads its live state
+      .map((s) => (f.checked.includes(s.id) && !isDone(s.id) && !s.ladder ? { step: s, state: 'tested' as StepState } : stateOf(s)));
     steps.forEach((x) => placedIds.add(x.step.id));
     // SPEC-PATH-ROLE §4 / §6 Q2 (owner): the checkpoint is promotion, never a gate — a unit whose steps are done is past
     // and the next unit opens; its checkpoint stays open (pendingChecks) and only the rank waits for it.
-    const complete = steps.every((x) => x.step.bonus || x.step.kind === 'check' || x.state === 'done' || x.state === 'mastered' || x.state === 'tested');
+    const complete = steps.every((x) => x.step.bonus || x.step.kind === 'check' || x.state === 'done' || x.state === 'mastered' || x.state === 'tested' || x.state === 'placed');
     units.push(mkUnit(f.id, f.n, steps, complete ? 'past' : 'current'));
   }
   // Only the last unfinished frozen unit is current; earlier unfinished ones are past (superseded by a rebuild).
@@ -1979,7 +2013,7 @@ export function pendingChecks(view: PathView): { unit: PathUnit; step: UnitStep 
     const chk = u.steps.find((x) => x.step.kind === 'check');
     if (!chk || chk.state === 'done' || chk.state === 'mastered' || chk.state === 'tested') continue;
     const rest = u.steps.filter((x) => x.step.kind !== 'check' && !x.step.bonus);
-    if (rest.every((x) => x.state === 'done' || x.state === 'mastered' || x.state === 'tested')) out.push({ unit: u, step: chk });
+    if (rest.every((x) => x.state === 'done' || x.state === 'mastered' || x.state === 'tested' || x.state === 'placed')) out.push({ unit: u, step: chk });
   }
   return out;
 }

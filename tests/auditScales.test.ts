@@ -11,7 +11,6 @@ import { tesseract } from '../src/engine/topicsBorrow';
 import { noteAt, tuningById } from '../src/engine/fretboard';
 import { KEYS_LEVEL_DIFF, stepCatalogue } from '../src/engine/path';
 import { FAMILY_GLYPH } from '../src/ui/stepGlyphs';
-import { familyLevelCount } from '../src/engine/badges';
 import { MINI_LESSONS } from '../src/content/minilessons';
 import { UNIT_LESSON } from '../src/content/units';
 import { TOPIC_GEN, genTopic, asChoice } from '../src/engine/topicKit';
@@ -283,9 +282,6 @@ describe('wiring', () => {
   it('glyphs, badges, lessons for the new families', () => {
     for (const f of ['k-indep', 'k-sharm', 'g-harm']) expect(FAMILY_GLYPH[f], f).toBeDefined();
     expect(new Set(['k-indep', 'k-sharm', 'g-harm'].map((f) => FAMILY_GLYPH[f])).size).toBe(3);
-    expect(familyLevelCount('k-indep')).toBe(13); // RESEARCH-TOP-TIERS: k-indep-13, the RH line over a LH walking bass
-    expect(familyLevelCount('k-sharm')).toBe(48);
-    expect(familyLevelCount('g-harm')).toBe(16);
     for (const id of ['hand-independence', 'scale-harm', 'bh-four-dim', 'bh-borrow']) expect(MINI_LESSONS[id], id).toBeDefined();
     expect(UNIT_LESSON['tech:k-indep-1']).toBe('hand-independence');
     expect(UNIT_LESSON['tech:k-sharm-19']).toBe('bh-borrow');

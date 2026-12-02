@@ -6,17 +6,14 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { createElement as h } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { BADGES } from '../src/engine/badges';
-import { glyphKeyOf } from '../src/ui/BadgeArt';
 import { PAPER } from '../src/ui/paper';
 import { navArt } from '../src/ui/paper/art-core';
-import { badgePaper, BADGE_ONLY } from '../src/ui/paper/art-badge';
 import type { Anim, Art } from '../src/ui/paper/kit';
 import { ICON_MOTION_ROUTES, MOTION_MS, motionsOf, nodeEvent, playIcon, tapAllowed } from '../src/ui/paper/motion';
 import { hasMotion, PaperSvg } from '../src/ui/paper/Paper';
 
-const NAV = ['home', 'path', 'arcade', 'skills', 'friends', 'tools', 'achievements'];
-const ALL: [string, Art][] = [...Object.entries(PAPER), ...Object.entries(BADGE_ONLY), ...NAV.map((id) => [`nav:${id}`, navArt(id, 16)!] as [string, Art])];
+const NAV = ['home', 'path', 'arcade', 'skills', 'friends', 'tools', 'badges'];
+const ALL: [string, Art][] = [...Object.entries(PAPER), ...NAV.map((id) => [`nav:${id}`, navArt(id, 16)!] as [string, Art])];
 const CSS = readFileSync('src/paper-motion.css', 'utf8').split(String.fromCharCode(13, 10)).join(String.fromCharCode(10)); // CRLF checkouts (Windows)
 const VOCAB = Object.keys(MOTION_MS) as (Anim | 'lift')[];
 
@@ -33,11 +30,10 @@ describe('icon motion data', () => {
     }
     // the default lift carries the motif's nod wherever a drawing has the tilted accent head (every music mark)
     expect(own + nod).toBeGreaterThan(ALL.length * 0.85);
-    for (const b of BADGES) expect(motionsOf(badgePaper(glyphKeyOf(b))!).length, b.id).toBeGreaterThan(0);
     // The signature set: the courses, the nav and the shared tools carry their own motion.
     for (const k of ['keys', 'guitar', 'bass', 'drums', 'sing', 'ear', 'jazz', 'encore', 'fire', 'tempo', 'tune', 'record', 'echo', 'drone', 'mixer', 'slow'])
       expect(motionsOf(PAPER[k])[0], k).not.toBe('lift');
-    for (const id of ['path', 'arcade', 'tools', 'achievements']) expect(motionsOf(navArt(id)!)[0], id).not.toBe('lift');
+    for (const id of ['path', 'arcade', 'tools', 'badges']) expect(motionsOf(navArt(id)!)[0], id).not.toBe('lift');
     expect(own).toBeGreaterThan(100);
   });
 

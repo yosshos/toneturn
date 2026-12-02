@@ -88,7 +88,8 @@ export function SkillMap({
         <h1>{t.skillMap}</h1>
       </header>
       <p className="field-hint">{he ? 'המפה של התחומים בקורס. לחצו על תחום כדי לראות מה הוא כולל.' : 'The map of the course areas. Tap an area to see what it covers.'}</p>
-      <LevelRadar view={view} areas={areas} lang={lang} onPick={pick} selected={open} />
+      {/* owner: no empty displays — the Ear radar waits for the first Ear level (a passed round) */}
+      {!(course === 'ear' && !anyLevel) && <LevelRadar view={view} areas={areas} lang={lang} onPick={pick} selected={open} />}
       {courseLv !== null && (
         <p className="radar-key">
           <LevelText k="radarKey" lang={lang} vars={{ n: courseLv, top: view.areas[0]?.top ?? 8 }} />

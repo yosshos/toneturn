@@ -1204,7 +1204,7 @@ export interface ItemState {
   rubato?: { free: number; quarters: number; skipped?: boolean };
   // ---- BUILD-PLAN-2026-11 phase 1: the take's channel and active time (absent on older items) ----
   /** Takes per channel (itemStatus.ts Channel): count, clean count, best clean tempo. */
-  channels?: Partial<Record<'page-sight' | 'page-known' | 'ear-fresh' | 'ear-known' | 'unaided', { n: number; clean: number; best: number }>>;
+  channels?: Partial<Record<'page-sight' | 'page-known' | 'ear-fresh' | 'ear-known' | 'unaided', { n: number; clean: number; best: number; /** SPEC-BADGES §1.1: set once, when `clean` first reaches 1 (merged earliest). */ at?: string }>>;
   /** Active milliseconds played on this item (the take lengths), for time per cell. */
   activeMs?: number;
   /** BUILD-PLAN §0.2 (phase 2): the coach's limit rule fired here — "a ceiling for now" at this tempo; the matrix doesn't
@@ -1231,6 +1231,17 @@ export interface ItemState {
    *  Advanced by exactly 1 per take (applyTake with `opts.vary`, or the free / quarters stage branch); merged by max.
    *  Absent = 0; never set on items without a draw table. */
   vyN?: number;
+  // ---- SPEC-BADGES §1.1: set-once item dates (written by applyTake on practice takes, merged at the earliest date) ----
+  /** The first clean practice take: when and at what tempo (T02's start; F02 / F04 / F05 / F11 / F12 / F14–F17 dates). */
+  firstClean?: { at: string; bpm: number };
+  /** When the item first reached its target (closed). Kept after a later `targetBpm` rise. */
+  closedAt?: string;
+  /** When closed and clean ≥ 1.25 × target first held (T03). */
+  overAt?: string;
+  /** T02 slots, indexed by T02's tiers (×1.4, ×1.8): when the item's climb first reached each. */
+  climbAt?: (string | null)[];
+  /** D08: when the item's lick first reached the closed status (stamped on every item of the lick and instrument). */
+  lickClosedAt?: string;
 }
 
 /** The player's own drill (spec AI §12 owner request): a pattern in scale degrees, run through every key. */

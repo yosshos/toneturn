@@ -878,9 +878,12 @@ export function areaLevels(ratings: Ratings, domainValue: (r: Ratings, d: Domain
 
 // ======================================================================= privacy (S9)
 
-/** Settings → "Share my stats with friends". Default: levels only. */
+/** Settings → "Share my stats with friends" (SPEC-SOCIAL §2.1; enforced on the server). */
 export type ShareStats = 'levels' | 'activity' | 'nothing';
-export const DEFAULT_SHARE: ShareStats = 'levels';
-/** What a friend may see of a player with this setting (absent = a pre-0.38 friend: the server already shares activity). */
+/** The default by age, the same rule as `toneturn_share_level`: 'activity' for a player known to be 13+, 'levels' for a
+ *  young player or an unknown birth year (`capped`). */
+export const defaultShare = (capped: boolean): ShareStats => (capped ? 'levels' : 'activity');
+/** The choices offered: a capped player (young or unknown age) never gets 'activity'. */
+export const shareChoices = (capped: boolean): ShareStats[] => (capped ? ['levels', 'nothing'] : ['levels', 'activity', 'nothing']);
+/** Whether a friend shares levels. The server already nulls what is not shared; this only picks a note to show. */
 export const canSeeLevels = (s: ShareStats | null | undefined) => s !== 'nothing';
-export const canSeeActivity = (s: ShareStats | null | undefined) => s === undefined || s === null || s === 'activity';

@@ -1,9 +1,10 @@
 // Weekly league card, asynchronous friend duels and "players at your level" lines (spec S.7, S.8, L.5).
+// SPEC-SOCIAL v2 §3.2, §4.2, §4.4: the league runs on the UTC Monday ("League week · ends Sunday 23:59 UTC"), its
+// number is League XP (never the friends board's week XP); a move up is one calm card (no confetti, no mascot, no
+// chord), a move down is never a card, only a line on the league card.
 
-import { Toni } from './Toni';
 import { LeagueBadge, LeagueLadder } from './LeagueBadge';
-import { LADDER, tierOf, TOP_TIER } from '../engine/league';
-import { piano } from './services';
+import { tierOf, TOP_TIER } from '../engine/league';
 import { useCallback, useEffect, useState } from 'react';
 import { seedTier, tierSeed, type DynName } from '../engine/gameTiers';
 import { createDuel, leagueZone, myDuels, myLeague, submitDuel, type DuelKind, type DuelRow, type League } from '../cloud/compete';
@@ -16,7 +17,6 @@ import { courseSetKinds, type ResultLike } from '../engine/courseSocial';
 import { DuelLinkButton, PlayerSafety, QuickMessages } from './Community';
 import { effectivePrivacy } from '../engine/privacy';
 import { intlTag } from '../i18n/translate';
-import { PaperSheets } from './paper/Sheets';
 
 const fill = (s: string, v: Record<string, string | number>) => Object.entries(v).reduce((a, [k, x]) => a.replaceAll(`{${k}}`, String(x)), s);
 
@@ -34,19 +34,21 @@ export function LeagueCard({ t, lang, onBestTier, lastSeen, onSeen, history }: {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   if (!league) return null;
-  const days = Math.max(0, Math.ceil((new Date(league.endsAt).getTime() - Date.now()) / 86_400_000));
   const n = league.members.length;
+  const LX = LEAGUE_TX[lang];
+  const tierName = t.leagueTiers[league.tier - 1];
   return (
     <>
-    {move && <LeagueMove t={t} from={move.from} to={move.to} onClose={() => setMove(null)} />}
+    {move && move.to > move.from && <LeagueMoveCard lang={lang} tierName={tierName} onClose={() => setMove(null)} />}
     <section className={`set-card league-card tier-${league.tier}`} aria-label={t.leagueTitle} style={{ ['--tier-color' as string]: tierOf(league.tier).color }}>
       <div className="league-head">
         <LeagueBadge tier={league.tier} size={78} ghostNext title={t.leagueTiers[league.tier - 1]} />
         <div>
           <small className="league-kicker">{t.leagueTitle}</small>
           <h2 data-league-tier={league.tier}>{t.leagueTiers[league.tier - 1]}</h2>
-          <p className="field-hint">{fill(t.leagueEnds, { d: days })}</p>
-          {history && <CourseXpLine history={history} endsAt={league.endsAt} lang={lang} />}
+          <p className="field-hint" data-league-week="1">{LX.week}</p>
+          {move && move.to < move.from && <p className="field-hint" data-league-down="1">{fill(LX.down, { tier: tierName })}</p>}
+          {history && <CourseXpLine history={history} endsAt={league.endsAt} lang={lang} serverXp={league.members.find((m) => m.me)?.xp ?? null} />}
           <p className="league-goal">{league.tier < TOP_TIER ? fill(tierOf(league.tier).minXp > 1 ? t.leagueGoalXp : t.leagueGoal, { n: tierOf(league.tier).promote, xp: tierOf(league.tier).minXp, next: t.leagueTiers[league.tier] }) : t.leagueTop}</p>
         </div>
       </div>
@@ -63,7 +65,7 @@ export function LeagueCard({ t, lang, onBestTier, lastSeen, onSeen, history }: {
                 {m.me ? `${m.name} (${t.you})` : m.name} {zone === 'up' ? '▲' : zone === 'up-needs-xp' ? '△' : zone === 'down' ? '▼' : ''}
               </span>
               <span className="pbest" dir="ltr">
-                {m.xp.toLocaleString(intlTag(lang))} XP
+                {m.xp.toLocaleString(intlTag(lang))} {LX.xp}
               </span>
             </li>
           );
@@ -199,45 +201,25 @@ export function DuelsSection({ t, settings, friends, onPlaying, tier = 'pp' }: {
 }
 
 
-/**
- * A league move (spec Y.5). Up: the new note drops onto the staff while the chord plays up to it.
- * Down: the top note falls off the staff while it sounds, sliding an octave down.
- */
-export function LeagueMove({ t, from, to, onClose }: { t: Strings; from: number; to: number; onClose: () => void }) {
-  const up = to > from;
-  useEffect(() => {
-    const c = new AbortController();
-    void piano.unlock().then(() => {
-      const chord = LADDER.slice(0, up ? to : from).map((n) => n.midi);
-      const ev = up
-        ? chord.map((m, i) => ({ midi: m, start: 0.5 + i * 0.16, duration: i === chord.length - 1 ? 1.8 : 1.4, velocity: i === chord.length - 1 ? 0.8 : 0.5 }))
-        : [
-            ...chord.map((m) => ({ midi: m, start: 0, duration: 0.9, velocity: 0.45 })),
-            { midi: tierOf(from).midi, start: 0.8, duration: 0.35, velocity: 0.6 },
-            { midi: tierOf(from).midi - 12, start: 1.3, duration: 0.9, velocity: 0.4 },
-          ];
-      return piano.play(ev, 3, c.signal);
-    }).catch(() => {});
-    return () => c.abort();
-  }, [up, from, to]);
-  const name = t.leagueTiers[to - 1];
-  const title = up ? (to === TOP_TIER ? t.leagueUpTop : fill(t.leagueUpTitle, { name })) : fill(t.leagueDownTitle, { name });
+const LEAGUE_TX = {
+  en: { week: 'League week · ends Sunday 23:59 UTC', xp: 'League XP', kicker: 'League', up: 'Moved up to the {tier} league', ends: 'Ends Sunday 23:59 UTC', down: 'This week: {tier} league', also: 'Also: {tier} league', go: 'Continue' },
+  he: { week: 'שבוע הליגה · מסתיים ביום ראשון ב־23:59 UTC', xp: 'נקודות ליגה', kicker: 'ליגה', up: 'עליתם לליגה: {tier}', ends: 'מסתיים ביום ראשון ב־23:59 UTC', down: 'השבוע: ליגה {tier}', also: 'וגם: ליגה {tier}', go: 'המשך' },
+};
+/** "Also: {tier} league" — the line a level-up or badge card carries when a league move up is queued behind it. */
+export const leagueAlsoLine = (lang: 'he' | 'en', tierName: string) => fill(LEAGUE_TX[lang].also, { tier: tierName });
+
+/** A league move up (SPEC-SOCIAL §4.4, D7): one calm card on the league tab — kicker, title, one line, Continue. No
+ *  confetti, no mascot, no chord; static under reduced motion (it never animates). A move down never shows a card. */
+export function LeagueMoveCard({ lang, tierName, onClose }: { lang: 'he' | 'en'; tierName: string; onClose: () => void }) {
+  const LX = LEAGUE_TX[lang];
   return (
-    <div className="mini-overlay" role="dialog" aria-modal="true" aria-label={title}>
-      <div className={`mini-celebrate league-move ${up ? 'up' : 'down'}`} data-league-move={up ? 'up' : 'down'} style={{ ['--tier-color' as string]: tierOf(to).color }}>
-        <span className="cele-toni">
-          <Toni state={up ? 'streak' : 'close'} size={84} />
-        </span>
-        <span className="ps-host league-move-badge">
-          {up && <PaperSheets tone="sun" />}
-          <LeagueBadge tier={to} size={150} arrive={up} falling={up ? [] : LADDER.slice(to, from).map((n) => n.tier)} title={name} />
-        </span>
-        <h2>{title}</h2>
-        <p className="mini-takeaway">{up ? fill(t.leagueUpHint, { note: tierOf(to).symbol }) : t.leagueDownHint}</p>
-        <button className="btn primary" data-league-move-ok="1" onClick={onClose}>
-          {t.leagueMoveGo}
-        </button>
-      </div>
-    </div>
+    <section className="set-card league-move-card" data-league-move="up" aria-live="polite">
+      <small className="league-kicker">{LX.kicker}</small>
+      <h2>{fill(LX.up, { tier: tierName })}</h2>
+      <p className="field-hint">{LX.ends}</p>
+      <button className="btn primary small" data-league-move-ok="1" onClick={onClose}>
+        {LX.go}
+      </button>
+    </section>
   );
 }

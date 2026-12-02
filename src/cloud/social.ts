@@ -3,35 +3,58 @@
 import { supabase } from './cloud';
 import { swRegistration } from '../pwa';
 import { activeLocale } from '../i18n/translate';
+import { noteFriendsSince } from '../storage/friendsSince';
 
 /** Zoom-out D #4: the push text follows the screen's language — a translated locale when one is on, else he / en. */
 const pushLocale = (lang: 'he' | 'en'): string => activeLocale() ?? lang;
 
+/** PM `course_levels` v2 per course: `{ l?: course level 0–8, u?: last rise, a: { [axis]: AreaRec } }`. A pre-v2 app
+ *  still sends a dynamics name (pp … ff) as a string; readers treat that as "no level yet". */
+export interface CourseLevelRec {
+  l?: number;
+  u?: string;
+  a?: Record<string, { l?: number; i?: number; p?: number; v?: 1; u?: string }>;
+}
+export type CourseLevelsJson = Record<string, CourseLevelRec | string>;
+/** A pinned badge on the friend card (≤ 3; SPEC-SOCIAL §3.3): def id with instance, or a K id; tier 1–4 or null. */
+export interface Pin {
+  b: string;
+  t?: number | null;
+}
+
+/** One row of `toneturn_friends()` (SPEC-SOCIAL v2 §3.1). Everything a friend does not share arrives as null and is
+ *  hidden, never shown as 0 (memory no-discouraging-zeros). The server decides; the client renders what it gets. */
 export interface FriendRow {
   user_id: string;
   name: string;
   relation: 'me' | 'friend' | 'incoming' | 'outgoing';
+  /** This player's own share level as the server applies it (me and friend rows). */
+  share?: 'levels' | 'activity' | 'nothing' | null;
+  /** The friendship request date (friends only). */
+  since?: string | null;
+  /** Week XP: the player's OWN week in their own zone (§2.2), never the league number. Effort class. */
   week_xp: number | null;
   total_xp: number | null;
+  /** The reported streak (effort class). */
   streak: number | null;
-  lessons_done: number | null;
   best_melody: number | null;
   best_rhythm: number | null;
-  last_active: string | null;
-  /** Overall rating (spec L); absent until the server has the rating migration. */
-  rating?: number | null;
-  rating_provisional?: boolean | null;
-  /** Social profile (20261123 migration): flag, picture icon + colour, and whether their photo may be shown to me. */
+  /** Active duets (effort class). */
+  duets?: number | null;
   country?: string | null;
   avatar_icon?: string | null;
   avatar_color?: string | null;
   has_photo?: boolean | null;
-  /** My level in each course, e.g. {"bass":"mf","ear":"f"} (20261127 migration; absent on older servers, null for
-   *  pending rows, {} until that player's app sends it). */
-  course_levels?: Record<string, string> | null;
-  /** This player's own share level as the server applies it (me and friend rows; 20270101000001 / SPEC-SOCIAL S1).
-   *  Effort fields the friend does not share arrive as null and are hidden, never shown as 0. */
-  share?: 'levels' | 'activity' | 'nothing' | null;
+  /** Levels class: null under 'nothing'. */
+  course_levels?: CourseLevelsJson | null;
+  /** Levels class: non-effort pins; effort pins only under 'activity'. */
+  pins?: Pin[] | null;
+}
+
+/** The course level (0–8) in a `course_levels` entry, or null (pre-v2 string, missing, not placed). */
+export function courseLevelOf(cl: CourseLevelsJson | null | undefined, course: string): number | null {
+  const v = cl?.[course];
+  return v && typeof v === 'object' && typeof v.l === 'number' && Number.isInteger(v.l) && v.l >= 0 && v.l <= 8 ? v.l : null;
 }
 
 export interface MyProfile {
@@ -56,6 +79,7 @@ export async function listFriends(): Promise<FriendRow[]> {
   if (!sb) return [];
   const { data, error } = await sb.rpc('toneturn_friends');
   if (error) throw error;
+  noteFriendsSince(data as FriendRow[]);
   return data as FriendRow[];
 }
 
@@ -83,12 +107,23 @@ export async function reportGameBest(kind: 'melody' | 'rhythm', best: number) {
   await supabase()?.rpc('toneturn_report_game_best', { p_kind: kind, p_best: best });
 }
 
-/** Rank by this week's XP, then streak, then name. "me" included. Pending rows excluded. */
-export function weeklyBoard(rows: FriendRow[]): FriendRow[] {
-  return rows
-    .filter((r) => r.relation === 'me' || r.relation === 'friend')
-    .sort((a, b) => (b.week_xp ?? 0) - (a.week_xp ?? 0) || (b.streak ?? 0) - (a.streak ?? 0) || a.name.localeCompare(b.name));
+/** The friends board (SPEC-SOCIAL §4.1): `ranked` = me and every friend whose week XP is served, by week XP, then
+ *  streak, then name; `levelsOnly` = friends sharing levels only (no number, no zero); `quiet` = friends sharing
+ *  nothing (name and icon only). Pending rows excluded. */
+export function friendsBoard(rows: FriendRow[]): { ranked: FriendRow[]; levelsOnly: FriendRow[]; quiet: FriendRow[] } {
+  const mine = rows.filter((r) => r.relation === 'me' || r.relation === 'friend');
+  const byName = (a: FriendRow, b: FriendRow) => a.name.localeCompare(b.name);
+  const ranked = mine
+    .filter((r) => r.relation === 'me' || r.week_xp != null)
+    .sort((a, b) => (b.week_xp ?? 0) - (a.week_xp ?? 0) || (b.streak ?? 0) - (a.streak ?? 0) || byName(a, b));
+  const rest = mine.filter((r) => !ranked.includes(r));
+  return { ranked, levelsOnly: rest.filter((r) => r.share !== 'nothing').sort(byName), quiet: rest.filter((r) => r.share === 'nothing').sort(byName) };
 }
+/** Me and every friend on one list (board order first). */
+export const weeklyBoard = (rows: FriendRow[]): FriendRow[] => {
+  const b = friendsBoard(rows);
+  return [...b.ranked, ...b.levelsOnly, ...b.quiet];
+};
 
 // ---------------------------------------------------------------- push
 
@@ -199,6 +234,30 @@ export async function reportStreakDays(days: { day: string; kind: 'freeze' | 're
   await sb.rpc('toneturn_report_streak_days', { p_days: days });
 }
 
+/** SPEC-SOCIAL §2.5: report `rest` days of met weeks (engine/streak.ts metRestDays) so a partner's duet day stays alive.
+ *  Re-sent on every sync until acknowledged (a device-local ack set per user; the server call is idempotent). Fermata
+ *  days already travel as `freeze` rows through reportStreakDays. */
+export async function reportStreakCover(userId: string, restDays: string[]): Promise<void> {
+  const sb = supabase();
+  if (!sb || !restDays.length) return;
+  const key = `tt.coverAck.${userId}`;
+  let acked: string[] = [];
+  try {
+    acked = JSON.parse(localStorage.getItem(key) ?? '[]') as string[];
+  } catch {
+    acked = [];
+  }
+  const todo = restDays.filter((d) => !acked.includes(d));
+  if (!todo.length) return;
+  const { error } = await sb.rpc('toneturn_report_streak_cover', { p_days: todo.map((day) => ({ day, kind: 'rest' })) });
+  if (error) return;
+  try {
+    localStorage.setItem(key, JSON.stringify([...acked, ...todo].sort().slice(-60)));
+  } catch {
+    /* storage unavailable: the next sync sends them again (idempotent) */
+  }
+}
+
 // ---------------------------------------------------------------- social profile (SPEC-SOCIAL §1–§2)
 
 export interface ProfilePatch {
@@ -287,6 +346,8 @@ export interface DuetRow {
   best: number;
   me_today: boolean;
   them_today: boolean;
+  /** Both practised today (or a together session finished today): today already counts (§3.6). */
+  kept_today?: boolean;
 }
 
 /** My duets (pending and active) with today's status for both and the shared streak. */

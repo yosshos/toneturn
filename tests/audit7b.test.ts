@@ -27,7 +27,6 @@ import { songNotes } from '../src/content/songbook';
 import { voiceStrands } from '../src/engine/voiceLevelTest';
 import { FAMILY_GLYPH, TOPIC_GLYPH } from '../src/ui/stepGlyphs';
 import { GLYPHS } from '../src/ui/Glyph';
-import { BADGES } from '../src/engine/badges';
 import { MINI_LESSONS } from '../src/content/minilessons';
 import { UNIT_LESSON } from '../src/content/units';
 import { shortName } from '../src/engine/pathNames';
@@ -351,11 +350,6 @@ describe('wiring (everything connects)', () => {
     expect(voiceItemTags(2311, vocalLevelByRef(2311)!.items[0]).skill).toBe('improv');
     expect(voiceItemTags(2105, vocalLevelByRef(2105)!.items[0]).tags.some((x) => x.sub === 'timing/precision')).toBe(true);
   });
-  it('badges for every new voice family, all titles unique', () => {
-    for (const f of AUDIT7_VOICE_FAMILIES.map((x) => x.id)) expect(BADGES.some((b) => b.group === f), f).toBe(true);
-    const mine = BADGES.filter((b) => AUDIT7_VOICE_FAMILIES.some((f) => b.group === f.id));
-    for (const b of mine) expect(BADGES.filter((x) => x.name.en === b.name.en).length, b.name.en).toBe(1);
-  });
   it('quick lessons open the new steps, en + he', () => {
     for (const k of ['topic:note-values', 'topic:interval-number', 'vocal:2104', 'vocal:2301', 'vocal:2311', 'vocal:2321', 'tech:g-jblues', 'tech:b-walk-21']) {
       const l = MINI_LESSONS[UNIT_LESSON[k]];
@@ -381,7 +375,6 @@ describe('wiring (everything connects)', () => {
     expect(JAZZ_LADDER_FAMILIES).toEqual(expect.arrayContaining(['g-jblues', 'b-walk', 'v-jazz1']));
     expect(GLYPHS[FAMILY_GLYPH['g-jblues']]).toBeDefined();
     expect(Object.entries(FAMILY_GLYPH).filter(([k, x]) => k !== 'g-jblues' && x === FAMILY_GLYPH['g-jblues'])).toEqual([]);
-    for (let l = 1; l <= 4; l++) expect(BADGES.some((b) => b.id === `tech:g-jblues:${l}`), `${l}`).toBe(true);
     expect(strandsFor('guitar', 'both').flatMap((s) => s.rungs.map((r) => r.level))).toContain('g-jblues-2');
   });
 });

@@ -14,7 +14,6 @@ import { clearsRun, gameXp, tierSpec, TIERS } from '../src/engine/gameTiers';
 import { boardGames } from '../src/engine/gameBoard';
 import { GAME_STEP_GLYPH } from '../src/ui/stepGlyphs';
 import { GLYPHS } from '../src/ui/Glyph';
-import { GAME_BADGE_GAMES } from '../src/engine/gameBadges';
 import { guitarCatalog } from '../src/engine/drills/guitar';
 import { levelDrills } from '../src/engine/drills/plan';
 import { generate } from '../src/engine/drills/generate';
@@ -222,7 +221,6 @@ describe('the two games connect to everything', () => {
     expect(Object.entries(GAME_STEP_GLYPH).filter(([, v]) => gl.includes(v)).map(([k]) => k).sort()).toEqual(['darkside', 'thirdjump']);
     const at = '2026-11-16T10:00:00Z';
     for (const g of ['thirdjump', 'darkside']) {
-      expect(GAME_BADGE_GAMES.some((b) => b.game === g), g).toBe(true);
       const spec = tierSpec(g)!;
       for (const t of TIERS) expect(spec.tiers[t].label.he, `${g} ${t}`).toMatch(/[א-ת]/);
       const d = { right: 9, wrong: 1, tier: 'mf' };

@@ -12,8 +12,6 @@ import { addGameKeyTakes, gameKeyFamily, gameKeyTitle, keyTakesOf, withGameKeys 
 import { instrumentKeys, keyMastery } from '../src/engine/analysis/keyMastery';
 import { NTS_TUNES } from '../src/engine/topicsAdvGames';
 import { TOPIC_GEN } from '../src/engine/topicKit';
-import '../src/engine/topicsAdvGames';
-import { firstAwardsLine } from '../src/engine/achievements';
 import { gameEvents } from '../src/engine/gameRating';
 import { boardGames } from '../src/engine/gameBoard';
 import { duelOutcome } from '../src/engine/tournament';
@@ -150,12 +148,6 @@ describe('Hebrew parity', () => {
     // a Hebrew prefix glued to a Latin word keeps the prefix outside the isolate
     expect(isoSegments('תופים ב-MIDI, או פד')).toEqual(['תופים ב-', { ltr: 'MIDI,' }, ' או פד']);
     expect(isoSegments('במקלדת ה־MIDI — הוא')).toEqual(['במקלדת ה־', { ltr: 'MIDI' }, ' — הוא']);
-  });
-  it('the first-launch awards toast: language and plural', () => {
-    expect(firstAwardsLine(1, 'en')).not.toMatch(/1 awards/);
-    expect(firstAwardsLine(3, 'en')).toMatch(/^3 awards/);
-    expect(firstAwardsLine(1, 'he')).toMatch(/פרס אחד/);
-    expect(firstAwardsLine(2, 'he')).not.toMatch(/[A-Za-z]/);
   });
 });
 

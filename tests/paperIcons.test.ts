@@ -3,9 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import { createElement as h } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { BADGES } from '../src/engine/badges';
 import { COURSES } from '../src/engine/courses';
-import { glyphKeyOf } from '../src/ui/BadgeArt';
 import { Glyph, GLYPHS, paperFallbacks } from '../src/ui/Glyph';
 import { PAPER } from '../src/ui/paper';
 import { ART_CORE, navArt } from '../src/ui/paper/art-core';
@@ -15,14 +13,13 @@ import { ART_GUITAR } from '../src/ui/paper/art-guitar';
 import { ART_BASS } from '../src/ui/paper/art-bass';
 import { ART_KEYS } from '../src/ui/paper/art-keys';
 import { ART_VOICE } from '../src/ui/paper/art-voice';
-import { badgePaper, BADGE_ONLY } from '../src/ui/paper/art-badge';
 import { contrast, HUES, isYellow, tones, type Art } from '../src/ui/paper/kit';
 import { paperParts, PaperSvg } from '../src/ui/paper/Paper';
 import { BONUS_STEP_GLYPH, FAMILY_GLYPH, GAME_STEP_GLYPH, LESSON_GLYPH, TOPIC_GLYPH } from '../src/ui/stepGlyphs';
 
 const ROLES = new Set(['body', 'accent', 'light', 'ink', 'mark', 'line', 'inkline', 'wire', 'accentline', 'tube', 'dash', 'shine']);
 const SHAPES = new Set(['ellipse', 'rect', 'path', 'circle', 'line', 'text', 'polygon']);
-const ALL: [string, Art][] = [...Object.entries(PAPER), ...Object.entries(BADGE_ONLY)];
+const ALL: [string, Art][] = [...Object.entries(PAPER)];
 
 describe('Paper glyph set', () => {
   it('every glyph name renders (Paper, or its old drawing as a listed fallback)', () => {
@@ -100,7 +97,7 @@ describe('Paper glyph set', () => {
   });
 
   it('nav glyphs have a simplified cut; courses and Encore are drawn', () => {
-    for (const id of ['home', 'path', 'arcade', 'skills', 'friends', 'tools', 'achievements']) {
+    for (const id of ['home', 'path', 'arcade', 'skills', 'friends', 'tools', 'badges']) {
       const a = navArt(id, 16)!;
       expect(a, id).toBeTruthy();
       expect(paperParts(a, 'small').length, id).toBeLessThan(paperParts(a, 'badge').length);
@@ -109,7 +106,4 @@ describe('Paper glyph set', () => {
     expect(PAPER.encore).toBeDefined();
   });
 
-  it('every badge has a Paper drawing', () => {
-    for (const b of BADGES) expect(badgePaper(glyphKeyOf(b)), `${b.id} ג†’ ${glyphKeyOf(b)}`).toBeTruthy();
-  });
 });

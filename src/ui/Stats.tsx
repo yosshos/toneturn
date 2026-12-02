@@ -1,4 +1,4 @@
-// Progress tab (docs/SPEC-STATS.md §3): Map · Stats · Insights · History · Awards.
+// Progress tab (docs/SPEC-STATS.md §3): Overview · Over time · Skills · Activity · Badges (SPEC-BADGES §5).
 // Every number follows the shared time frame (Trends.tsx). Data-viz rules as in Trends: one axis, level
 // bands, tooltips, a table view, ▲/▼ never colour alone; time axes left → right in both languages,
 // numbers in LTR islands.
@@ -10,9 +10,10 @@ import { familyById } from '../engine/drills/plan';
 import { DEFAULT_DRILL_SETTINGS, type FamilyId } from '../engine/drills/types';
 import { COURSE_SECTIONS, sectionAxes } from '../engine/courseSections';
 import { VOCAL_PROGRAMS } from '../engine/path';
-import { Glyph, glyphForEmoji } from './Glyph';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { achievements, AWARD_CATEGORIES, closestToUnlock, tierName, type Achievement, type AchievementExtra, type AwardCategory, type ProgressStats, type TierName } from '../engine/achievements';
+import { readLog } from '../engine/badgeEngine';
+import { badgeName } from '../engine/badgeText';
+import { shelfEntries } from './BadgeShelf';
 import type { SkillId } from '../engine/lesson';
 import { band, DOMAINS, domainValue, overallRating, skillsValue, SKILLS, type DomainId } from '../engine/rating';
 import {
@@ -30,7 +31,6 @@ import {
   monthReview,
   nokBuckets,
   percentile,
-  personalRecords,
   seriesFrom,
   strongWeak,
   timeOfDayBuckets,
@@ -105,7 +105,7 @@ export const Dur = ({ ms, lang }: { ms: number; lang: Lang }) => <bdi data-dur="
 // ======================================================================= strings
 
 export const SX = {
-  tabs: { overview: { en: 'Overview', he: 'סקירה' }, time: { en: 'Over time', he: 'לאורך זמן' }, skills: { en: 'Skills', he: 'מיומנויות' }, activity: { en: 'Activity', he: 'פעילות' }, awards: { en: 'Awards', he: 'הישגים' } } as Record<ProgressTab, L>,
+  tabs: { overview: { en: 'Overview', he: 'סקירה' }, time: { en: 'Over time', he: 'לאורך זמן' }, skills: { en: 'Skills', he: 'מיומנויות' }, activity: { en: 'Activity', he: 'פעילות' }, badges: { en: 'Badges', he: 'תגים' } } as Record<ProgressTab, L>,
   progress: { en: 'Progress', he: 'התקדמות' },
   historyTitle: { en: 'Session history', he: 'היסטוריית אימונים' },
   highlights: { en: 'Highlights', he: 'נקודות בולטות' },
@@ -164,18 +164,6 @@ export const SX = {
   empty: { en: 'Nothing in this time frame.', he: 'אין כלום בטווח הזה.' },
   area: { en: 'Area', he: 'תחום' },
   kind: { en: 'Kind', he: 'סוג' },
-  // awards
-  closest: { en: 'Closest to unlock', he: 'הכי קרוב לפתיחה' },
-  trophyCase: { en: 'Trophy case', he: 'ארון הגביעים' },
-  pin: { en: 'Pin', he: 'הצמדה' },
-  unpin: { en: 'Unpin', he: 'ביטול הצמדה' },
-  pinHint: { en: 'Pin up to 3 awards to your profile.', he: 'אפשר להצמיד עד 3 הישגים לפרופיל.' },
-  earned: { en: 'earned {d}', he: 'הושג {d}' },
-  pre038: { en: 'earned before 0.38', he: 'הושג לפני 0.38' },
-  nextTier: { en: 'next: {v}', he: 'הבא: {v}' },
-  share: { en: 'Share', he: 'שיתוף' },
-  cats: { practice: { en: 'Practice', he: 'תרגול' }, path: { en: 'Path', he: 'מסלול' }, levels: { en: 'Levels', he: 'רמות' }, ear: { en: 'Ear', he: 'שמיעה' }, voice: { en: 'Voice', he: 'קול' }, instrument: { en: 'Instrument & sound', he: 'כלי וסאונד' }, games: { en: 'Games', he: 'משחקים' }, social: { en: 'Social', he: 'חברתי' }, memory: { en: 'Memory', he: 'זיכרון' }, learning: { en: 'Learning', he: 'למידה' } } as Record<AwardCategory, L>,
-  tiers: { bronze: { en: 'Bronze', he: 'ארד' }, silver: { en: 'Silver', he: 'כסף' }, gold: { en: 'Gold', he: 'זהב' }, diamond: { en: 'Diamond', he: 'יהלום' } } as Record<TierName, L>,
   // month
   month: { en: 'Month in review', he: 'סיכום החודש' },
   monthOpen: { en: 'Your month in review is ready', he: 'סיכום החודש שלכם מוכן' },
@@ -185,71 +173,15 @@ export const SX = {
   mLongest: { en: 'Longest session', he: 'האימון הארוך' },
   mVsLast: { en: 'vs last month', he: 'לעומת החודש שעבר' },
   gains: { en: 'Best gains', he: 'השיפורים הגדולים' },
-  newAwards: { en: 'Awards', he: 'הישגים' },
+  newAwards: { en: 'Badges this month', he: 'תגים החודש' },
   close: { en: 'Close', he: 'סגירה' },
+  share: { en: 'Share', he: 'שיתוף' },
 };
-
-/** Award names and hints (inline strings; the old t.achievementNames cover only pre-0.38 ids). */
-export const AWARD_TEXT: Record<string, { name: L; hint: L }> = {
-  'first-lesson': { name: { en: 'First lesson', he: 'שיעור ראשון' }, hint: { en: 'Finish any lesson', he: 'לסיים שיעור כלשהו' } },
-  'ten-lessons': { name: { en: 'Lessons', he: 'שיעורים' }, hint: { en: 'Finish {v} lessons', he: 'לסיים {v} שיעורים' } },
-  days: { name: { en: 'Practice days', he: 'ימי תרגול' }, hint: { en: 'Practice on {v} different days', he: 'לתרגל ב־{v} ימים שונים' } },
-  streak: { name: { en: 'Best streak', he: 'רצף שיא' }, hint: { en: 'A streak of {v} days', he: 'רצף של {v} ימים' } },
-  'all-lessons': { name: { en: 'The whole path', he: 'כל המסלול' }, hint: { en: 'Finish every path lesson once', he: 'לסיים כל שיעור במסלול פעם אחת' } },
-  units: { name: { en: 'Units', he: 'יחידות' }, hint: { en: 'Finish {v} units', he: 'לסיים {v} יחידות' } },
-  'steps-test': { name: { en: 'Tested out', he: 'עברתי במבחן' }, hint: { en: '{v} path steps passed by test', he: '{v} צעדים במסלול שעברו במבחן' } },
-  checkpoints: { name: { en: 'Three-star checkpoints', he: 'נקודות ביקורת בשלושה כוכבים' }, hint: { en: '{v} checkpoints at 3 stars', he: '{v} נקודות ביקורת בשלושה כוכבים' } },
-  'area-level': { name: { en: 'Area level', he: 'רמה בתחום' }, hint: { en: 'Any area at {v}', he: 'תחום כלשהו ב־{v}' } },
-  'all-areas': { name: { en: 'Every area measured', he: 'כל התחומים נמדדו' }, hint: { en: 'Measure all {v} areas', he: 'למדוד את כל {v} התחומים' } },
-  overall: { name: { en: 'Overall level', he: 'רמה כללית' }, hint: { en: 'Overall level {v}', he: 'רמה כללית {v}' } },
-  'perfect-lesson': { name: { en: 'Perfect lessons', he: 'שיעורים מושלמים' }, hint: { en: '{v} lessons with every answer right first time', he: '{v} שיעורים שבהם כל התשובות נכונות בניסיון הראשון' } },
-  'fine-pitch': { name: { en: 'Fine pitch', he: 'גובה עדין' }, hint: { en: 'Tell pitches {v} cents apart', he: 'להבחין בגבהים בהפרש {v} סנט' } },
-  'mode-ear': { name: { en: 'Mode ear', he: 'אוזן למודוסים' }, hint: { en: 'Reach {v} in Modes by ear', he: 'להגיע ל־{v} במודוסים בשמיעה' } },
-  'vocal-ladder': { name: { en: 'Vocal ladder', he: 'סולם הקול' }, hint: { en: 'Pass {v} vocal levels', he: 'לעבור {v} רמות קול' } },
-  'mode-singer': { name: { en: 'Mode singer', he: 'זמר המודוסים' }, hint: { en: 'Pass {v} scales & modes levels', he: 'לעבור {v} רמות סולמות ומודוסים' } },
-  'octave-leap': { name: { en: 'Octave leap in tune', he: 'קפיצת אוקטבה מדויקת' }, hint: { en: 'Score 80% on the octave-leap exercise', he: '80% בתרגיל קפיצת האוקטבה' } },
-  'steady-8': { name: { en: '8-second steady hold', he: 'החזקה יציבה של 8 שניות' }, hint: { en: 'Hold one note steady for 8 seconds', he: 'להחזיק צליל יציב 8 שניות' } },
-  'even-vibrato': { name: { en: 'Even vibrato', he: 'ויברטו אחיד' }, hint: { en: 'A vibrato with under 10% unevenness', he: 'ויברטו עם פחות מ־10% חוסר אחידות' } },
-  'range-map': { name: { en: 'Range explorer', he: 'חוקר המנעד' }, hint: { en: 'Complete the range map', he: 'להשלים את מפת המנעד' } },
-  'first-tuneup': { name: { en: 'First tune-up', he: 'כיוון ראשון' }, hint: { en: 'Tune your instrument once', he: 'לכוון את הכלי פעם אחת' } },
-  'tuneup-5c': { name: { en: 'Tight tuning', he: 'כיוון מדויק' }, hint: { en: 'A tune-up within {v} cents on average', he: 'כיוון בממוצע של עד {v} סנט' } },
-  'fretboard-all': { name: { en: 'Whole fretboard', he: 'כל הצוואר' }, hint: { en: 'Find every note on the fretboard', he: 'למצוא כל תו על הצוואר' } },
-  'eq-third': { name: { en: 'Third-octave ears', he: 'אוזן של שליש אוקטבה' }, hint: { en: 'Name EQ bands at third-octave', he: 'לזהות פסי EQ ברזולוציה של שליש אוקטבה' } },
-  'flight-100': { name: { en: '100 gates', he: '100 שערים' }, hint: { en: 'Fly through {v} gates in Flight', he: 'לעבור {v} שערים בטיסה' } },
-  'echo-10': { name: { en: 'Echo chain', he: 'שרשרת הד' }, hint: { en: 'An Echo Chain of {v} notes', he: 'שרשרת הד של {v} צלילים' } },
-  'beat-10': { name: { en: 'Beat chain', he: 'שרשרת קצב' }, hint: { en: 'A Beat Echo of {v} beats', he: 'הד קצב של {v} פעמות' } },
-  'highway-fc': { name: { en: 'Full combo', he: 'קומבו מלא' }, hint: { en: 'A Highway run without a miss', he: 'ריצת כביש בלי פספוס' } },
-  'name-tune-900': { name: { en: 'Name That Tune 900', he: 'זהו את המנגינה 900' }, hint: { en: 'Score {v} in Name That Tune', he: '{v} נקודות בזהו את המנגינה' } },
-  'tf-40': { name: { en: '40 in a run', he: '40 בריצה אחת' }, hint: { en: 'Score 40 in one True-or-false run', he: '40 נקודות בריצה אחת של נכון או לא' } },
-  'puzzle-gold': { name: { en: 'Puzzle gold', he: 'זהב בחידה' }, hint: { en: 'Solve a weekly puzzle on the first try', he: 'לפתור חידה שבועית בניסיון הראשון' } },
-  'league-ninth': { name: { en: 'The Ninth', he: 'ה־9' }, hint: { en: 'Reach the Ninth league', he: 'להגיע לליגת ה־9' } },
-  'league-13': { name: { en: 'The full chord (13)', he: 'האקורד המלא (13)' }, hint: { en: 'Reach the 13 league', he: 'להגיע לליגת 13' } },
-  'duels-won': { name: { en: 'Duels won', he: 'דו־קרבות שניצחתי' }, hint: { en: 'Win {v} duels', he: 'לנצח ב־{v} דו־קרבות' } },
-  friends: { name: { en: 'Friends', he: 'חברים' }, hint: { en: 'Have {v} friends', he: 'להיות עם {v} חברים' } },
-  'pitch-memory': { name: { en: 'Pitch memory days', he: 'ימי זיכרון גובה' }, hint: { en: 'Pitch Memory on {v} days', he: 'זיכרון גובה ב־{v} ימים' } },
-  'pitch-memory-10c': { name: { en: 'Pitch from memory', he: 'גובה מהזיכרון' }, hint: { en: 'Within {v} cents from memory', he: 'עד {v} סנט מהזיכרון' } },
-  'learned-10': { name: { en: 'Ten topics learned', he: 'עשרה נושאים שלמדתי' }, hint: { en: 'Hear 10 quick lessons to the end', he: 'להקשיב ל־10 שיעורים קצרים עד הסוף' } },
-  'learned-all': { name: { en: 'Every quick lesson', he: 'כל השיעורים הקצרים' }, hint: { en: 'Hear every quick lesson to the end', he: 'להקשיב לכל השיעורים הקצרים עד הסוף' } },
-};
-export const awardName = (id: string, lang: Lang) => AWARD_TEXT[id]?.name[lang] ?? id;
-export const awardHint = (a: Pick<Achievement, 'id' | 'next' | 'tiers'>, lang: Lang) => fill(AWARD_TEXT[a.id]?.hint[lang] ?? '', { v: a.next ?? a.tiers[a.tiers.length - 1] });
-
-const TIER_GLYPH: Record<TierName, string> = { bronze: '●', silver: '◆', gold: '★', diamond: '✦' };
-/** Tier badge: colour + glyph + label (S18 — never colour alone). */
-export function TierBadge({ a, lang }: { a: Pick<Achievement, 'tier' | 'tiers'>; lang: Lang }) {
-  const n = tierName(a);
-  if (!n) return null;
-  return (
-    <span className={`tier-badge tier-${n}`}>
-      <span aria-hidden="true">{TIER_GLYPH[n]}</span> {SX.tiers[n][lang]}
-    </span>
-  );
-}
 
 // ======================================================================= shared helpers
 
 const today = () => localDay(new Date());
-const P = (p: Progress) => p as ProgressStats;
+const P = (p: Progress) => p;
 function weekdayName(w: number, lang: Lang) {
   // 2026-11-01 is a Sunday.
   return new Date(2026, 10, 1 + w).toLocaleDateString(intlTag(lang), { weekday: 'long' });
@@ -262,10 +194,10 @@ const areaLevel = (r: ReturnType<typeof foldFromMemo>, d: DomainId) => {
 // ======================================================================= ProgressTabs
 
 /** Four tabs (owner 2026-11-07: six overlapping tabs, cut labels, the same data twice). */
-export type ProgressTab = 'overview' | 'time' | 'skills' | 'activity' | 'awards';
-const TABS: ProgressTab[] = ['overview', 'time', 'skills', 'activity', 'awards'];
+export type ProgressTab = 'overview' | 'time' | 'skills' | 'activity' | 'badges';
+const TABS: ProgressTab[] = ['overview', 'time', 'skills', 'activity', 'badges'];
 /** Old tab names (links, stored state) → their new home. */
-const OLD_TAB: Record<string, ProgressTab> = { map: 'skills', stats: 'overview', insights: 'activity', history: 'activity', badges: 'awards' };
+const OLD_TAB: Record<string, ProgressTab> = { map: 'skills', stats: 'overview', insights: 'activity', history: 'activity', awards: 'badges' };
 export const toTab = (x: string | null | undefined): ProgressTab | null => (x ? (TABS.includes(x as ProgressTab) ? (x as ProgressTab) : (OLD_TAB[x] ?? null)) : null);
 const TAB_KEY = 'toneturn.progressTab';
 
@@ -279,18 +211,14 @@ export interface ProgressTabsProps {
   overview?: ReactNode;
   /** The rows at the end of Overview (insights, diary, logging away from the app, recordings): one list, one icon column. */
   links?: ReactNode;
-  /** Ranks + badges view (spec AG §9), mounted by the app. */
+  /** SPEC-BADGES §5: the badge shelf, mounted by the app. */
   badges?: ReactNode;
   children?: ReactNode;
-  extra?: AchievementExtra;
   /** Overall levels of the league group / friends this week (percentile, S13; hidden under 5). */
   leagueLevels?: number[];
   friendLevels?: number[];
   /** Tap a kept session → its recap. */
   onOpenSession?: (sessionId: string) => void;
-  /** Trophy case (Settings.trophies, ≤ 3). */
-  pinned?: string[];
-  onPin?: (ids: string[]) => void;
   /** Start on a tab (e.g. from a "what's new" link). */
   initial?: ProgressTab | string;
   /** Phase 8 (D5): the key × exercise matrix for measured time and the projection ("Over time" only). */
@@ -343,12 +271,7 @@ export function ProgressTabs(props: ProgressTabsProps) {
         {tab === 'time' && <ProgressOverTime lang={lang} areaName={(a) => areaLabel(a, lang)} course={courseId} matrix={courseId === 'keys' || courseId === 'guitar' || courseId === 'bass' ? props.matrix : undefined} resultMinutes={resMin} />}
         {tab === 'skills' && (props.map ?? props.children)}
         {tab === 'activity' && <ActivityView {...props} />}
-        {tab === 'awards' && (
-          <>
-            {props.badges}
-            <AwardsView {...props} earnedOnly />
-          </>
-        )}
+        {tab === 'badges' && props.badges}
       </div>
     </div>
   );
@@ -646,7 +569,6 @@ export function StatsView({ t, lang, progress, leagueLevels, friendLevels }: Pro
       </section>
 
       <ActivityCalendar progress={progress} lang={lang} />
-      <RecordsCard progress={progress} lang={lang} />
     </div>
   );
 }
@@ -712,39 +634,6 @@ export function ActivityCalendar({ progress, lang }: { progress: Progress; lang:
           </tbody>
         </table>
       </details>
-    </section>
-  );
-}
-
-// ---------------------------------------------------------------- personal records (S20)
-
-export function RecordsCard({ progress, lang }: { progress: Progress; lang: Lang }) {
-  const ps = P(progress);
-  const r = personalRecords(ps.records, ps.statsDays, practiceDays(progress));
-  const d = (iso: string) => fmtDay(localDay(new Date(iso)), lang, true);
-  // 2026-11-29: only the records reached (three "Not yet" rows read as an empty state); the best clean tempo counts too
-  const fastest = Object.values(progress.drillItems ?? {}).reduce<{ bpm: number; at: string } | null>((a, st) => (st && st.takes > 0 && st.cleanBpm > (a?.bpm ?? 0) ? { bpm: Math.round(st.cleanBpm), at: st.history?.at(-1)?.at ?? st.last } : a), null);
-  const rows: [string, ReactNode, string | null][] = [
-    ...(fastest ? [[lang === 'he' ? 'הטמפו הנקי הגבוה ביותר' : 'Fastest clean tempo', <N key="t">{`♩${fastest.bpm}`}</N>, fastest.at ? d(fastest.at) : null] as [string, ReactNode, string | null]] : []),
-    ...(r.streak ? [[SX.longestStreak[lang], fill(SX.daysN[lang], { n: r.streak.n }), fmtDay(r.streak.end, lang, true)] as [string, ReactNode, string | null]] : []),
-    ...(r.run ? [[SX.run[lang], fill(SX.inARow[lang], { n: r.run.n }), d(r.run.at)] as [string, ReactNode, string | null]] : []),
-    ...(r.bestDay ? [[SX.bestDay[lang], <N key="b">{`${pct(r.bestDay.acc)} · ${r.bestDay.items}`}</N>, fmtDay(r.bestDay.day, lang, true)] as [string, ReactNode, string | null]] : []),
-    ...(r.fastPerfect ? [[SX.fastPerfect[lang], <Dur key="f" ms={r.fastPerfect.ms} lang={lang} />, d(r.fastPerfect.at)] as [string, ReactNode, string | null]] : []),
-  ];
-  if (!rows.length) return null;
-  return (
-    <section className="set-card ps-records">
-      <h2>{SX.records[lang]}</h2>
-      <dl>
-        {rows.map(([k, v, when]) => (
-          <div key={k} className="ps-rec">
-            <dt>{k}</dt>
-            <dd>
-              <b>{v}</b> {when && <small className="field-hint">{when}</small>}
-            </dd>
-          </div>
-        ))}
-      </dl>
     </section>
   );
 }
@@ -937,123 +826,7 @@ export function HistoryView({ t, lang, progress, onOpenSession, folded }: Progre
   );
 }
 
-// ======================================================================= Awards (§5, S18, S21, S22)
-
-export function AwardCard({ a, lang, pinned, onTogglePin, onShare }: { a: Achievement; lang: Lang; pinned?: boolean; onTogglePin?: () => void; onShare?: () => void }) {
-  const n = tierName(a);
-  return (
-    <li className={`aw-card ${a.got ? 'got' : ''} ${n ? `tier-${n}` : ''}`}>
-      <span className="aw-icon" aria-hidden="true">
-        <Glyph kind={glyphForEmoji(a.icon)} color="#FFD43B" size={40} />
-      </span>
-      <span className="aw-main">
-        <b>{awardName(a.id, lang)}</b>
-        <TierBadge a={a} lang={lang} />
-        <small className="field-hint">{awardHint(a, lang)}</small>
-        {a.next !== null && (
-          <span className="aw-bar" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(100 * a.progress)} aria-label={fill(SX.nextTier[lang], { v: a.next })}>
-            <span style={{ width: `${Math.round(100 * a.progress)}%` }} />
-          </span>
-        )}
-        {a.got && <small className="field-hint">{a.pre ? SX.pre038[lang] : a.at ? fill(SX.earned[lang], { d: fmtDay(localDay(new Date(a.at)), lang, true) }) : ''}</small>}
-      </span>
-      {a.got && (onTogglePin || onShare) && (
-        <span className="aw-actions">
-          {onTogglePin && (
-            <button className="chip" aria-pressed={!!pinned} onClick={onTogglePin}>
-              {pinned ? SX.unpin[lang] : SX.pin[lang]}
-            </button>
-          )}
-          {onShare && (
-            <button className="chip" onClick={onShare}>
-              {SX.share[lang]}
-            </button>
-          )}
-        </span>
-      )}
-    </li>
-  );
-}
-
-export function AwardsView({ lang, progress, extra, pinned = [], onPin, earnedOnly }: ProgressTabsProps & { earnedOnly?: boolean }) {
-  const all = useMemo(() => achievements(progress, extra), [progress, extra]);
-  // Progress → Awards shows only what you earned (owner: unearned badges should not appear); "closest" stays on badges.
-  const list = earnedOnly ? all.filter((a) => a.got) : all;
-  const close = earnedOnly ? [] : closestToUnlock(all);
-  const toggle = (id: string) => {
-    if (!onPin) return;
-    onPin(pinned.includes(id) ? pinned.filter((x) => x !== id) : [...pinned, id].slice(-3));
-  };
-  const share = (a: Achievement) => void shareAward(a, lang);
-  const got = list.filter((a) => a.got).length;
-  return (
-    <div className="ps-view">
-      <p className="field-hint">
-        <N>{`${got} / ${list.length}`}</N>
-      </p>
-      {close.length > 0 && (
-        <section className="set-card">
-          <h2>{SX.closest[lang]}</h2>
-          <ul className="aw-list">
-            {close.map((a) => (
-              <AwardCard key={a.id} a={a} lang={lang} />
-            ))}
-          </ul>
-        </section>
-      )}
-      <TrophyCase list={list} pinned={pinned} lang={lang} />
-      {onPin && <p className="field-hint">{SX.pinHint[lang]}</p>}
-      {AWARD_CATEGORIES.map((c) => {
-        const xs = list.filter((a) => a.cat === c);
-        if (!xs.length) return null;
-        return (
-          <section key={c} className="set-card">
-            <h2>{SX.cats[c][lang]}</h2>
-            <ul className="aw-list">
-              {xs.map((a) => (
-                <AwardCard key={a.id} a={a} lang={lang} pinned={pinned.includes(a.id)} onTogglePin={onPin ? () => toggle(a.id) : undefined} onShare={() => share(a)} />
-              ))}
-            </ul>
-          </section>
-        );
-      })}
-    </div>
-  );
-}
-
-export function TrophyCase({ list, pinned, lang }: { list: Achievement[]; pinned: string[]; lang: Lang }) {
-  const shown = pinned.map((id) => list.find((a) => a.id === id && a.got)).filter((a): a is Achievement => !!a);
-  return (
-    <section className="set-card aw-case" aria-label={SX.trophyCase[lang]}>
-      <h2>{SX.trophyCase[lang]}</h2>
-      <ul className="aw-case-row">
-        {[0, 1, 2].map((i) => {
-          const a = shown[i];
-          const n = a ? tierName(a) : null;
-          return (
-            <li key={i} className={`aw-slot ${n ? `tier-${n}` : 'empty'}`}>
-              {a ? (
-                <>
-                  <span className="aw-icon" aria-hidden="true">
-                    <Glyph kind={glyphForEmoji(a.icon)} color="#FFD43B" size={40} />
-                  </span>
-                  <small>{awardName(a.id, lang)}</small>
-                  <TierBadge a={a} lang={lang} />
-                </>
-              ) : (
-                <Icon k="plus" />
-              )}
-            </li>
-          );
-        })}
-      </ul>
-    </section>
-  );
-}
-
 // ======================================================================= share card (S22)
-
-const TIER_HEX: Record<TierName, string> = { bronze: '#CD7F32', silver: '#C0C6D6', gold: '#FFD43B', diamond: '#7DE3FF' };
 
 /** Draw on a canvas and hand it to Web Share (files), else download a PNG. */
 export async function shareCanvas(draw: (ctx: CanvasRenderingContext2D, w: number, h: number) => void, filename: string, text: string): Promise<'shared' | 'downloaded' | 'failed'> {
@@ -1099,36 +872,6 @@ export async function shareCanvas(draw: (ctx: CanvasRenderingContext2D, w: numbe
   } catch {
     return 'failed';
   }
-}
-
-export function shareAward(a: Achievement, lang: Lang) {
-  const n = tierName(a);
-  const name = awardName(a.id, lang);
-  return shareCanvas(
-    (ctx, w, h) => {
-      ctx.textAlign = 'center';
-      ctx.strokeStyle = n ? TIER_HEX[n] : '#FFD43B';
-      ctx.lineWidth = 18;
-      ctx.beginPath();
-      ctx.arc(w / 2, h / 2 - 110, 190, 0, Math.PI * 2);
-      ctx.stroke();
-      // A tilted note head (the app's symbol language) instead of the award's emoji (2026-11-12: no emoji drawn).
-      ctx.fillStyle = '#f4f1ff';
-      ctx.beginPath();
-      ctx.ellipse(w / 2, h / 2 - 110, 110, 78, -0.35, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.font = '700 64px Rubik, system-ui, sans-serif';
-      ctx.direction = lang === 'he' ? 'rtl' : 'ltr';
-      ctx.fillText(name, w / 2, h / 2 + 180);
-      if (n) {
-        ctx.font = '700 46px Rubik, system-ui, sans-serif';
-        ctx.fillStyle = n ? TIER_HEX[n] : '#FFD43B';
-        ctx.fillText(`${TIER_GLYPH[n]} ${SX.tiers[n][lang]}`, w / 2, h / 2 + 260);
-      }
-    },
-    `toneturn-${a.id}.png`,
-    name,
-  );
 }
 
 export function shareMonth(m: MonthReview, lang: Lang, t: Strings, ups?: LevelUp[]) {
@@ -1226,7 +969,9 @@ function MonthMelody({ days, month, lang }: { days: Record<string, { items: numb
 
 export function MonthReviewSheet({ t, lang, progress, month, onClose }: { t: Strings; lang: Lang; progress: Progress; month: string; onClose: () => void }) {
   const ps = P(progress);
-  const m = monthReview(ps.statsDays, ps.awards, month, progress.sessions);
+  const m = monthReview(ps.statsDays, undefined, month, progress.sessions);
+  // SPEC-BADGES §3.3: "Badges this month" from the badge log (catalogue keys only).
+  const monthBadges = useMemo(() => shelfEntries(Object.fromEntries(Object.entries(readLog(progress.badges)).filter(([, at]) => localDay(new Date(at)).slice(0, 7) === month)), null), [progress.badges, month]);
   // PM §6.21: the month celebrates levels moved up (every LevelUp of the month: per area the highest; at most one course
   // line), minutes, days and badges — no rating gains, no accuracy, no rating-domain "most practised"
   const course = useCourse().active;
@@ -1278,12 +1023,12 @@ export function MonthReviewSheet({ t, lang, progress, month, onClose }: { t: Str
                 ))}
               </ul>
             )}
-            {m.awards.length > 0 && (
+            {monthBadges.length > 0 && (
               <>
                 <h3>{SX.newAwards[lang]}</h3>
-                <ul className="ps-list">
-                  {m.awards.map((a) => (
-                    <li key={a.id}>{awardName(a.id, lang)}</li>
+                <ul className="ps-list" data-month-badges={monthBadges.length}>
+                  {monthBadges.map((b) => (
+                    <li key={b.key}>{badgeName(b, lang)}</li>
                   ))}
                 </ul>
               </>

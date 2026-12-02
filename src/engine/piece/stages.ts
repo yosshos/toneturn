@@ -4,11 +4,12 @@
 //   0 meet the piece   — listen, see the map (sections, chunks, target tempo); one tap opens the work
 //   1 read-through     — one untimed wait-mode pass per chunk; its accuracy sets the start tempo and whether hands
 //                        separate is needed (data only, no pass / fail)
-//   2 hands separate   — only where needed (probe < 80 % or a hard spot): each hand 2 clean untimed passes
-//   3 rubato, HT       — owner rule "rubato then tempo": 2 clean untimed passes hands together open the ladder (required)
+//   2 hands separate   — only where needed (probe < 80 % or a hard spot): each hand 1 clean untimed pass
+//   3 rubato, HT       — owner rule "rubato then tempo": clean untimed passes hands together open the ladder (required):
+//                        1 after a fluent read-through (≥ 95 %, both hands), else 2 (owner 2026-12-02: no grinding)
 //   4 tempo ladder     — coach.ts (built)
 //   5 joins, sections  — coach.ts (built)
-//   6 music layer      — from 80 % of the target: 2 reps in a row with every touch line passed (dynamics, articulation,
+//   6 music layer      — from 80 % of the target: 2 reps (not necessarily in a row) with every touch line passed (dynamics, articulation,
 //                        pedal, graded on MIDI); a chunk without written marks has nothing to pass
 //   7 performance runs — 2 clean full runs on different days (coach.ts); they count only once the music layer is passed
 //   8 memory           — an optional mark, never a gate: cold (8 h since the last practice), score hidden, 3 random
@@ -26,9 +27,11 @@ export type PreStage = 'probe' | 'hands-R' | 'hands-L' | 'rubato';
 // ⚙ gates (defaults; a teacher may override later, SPEC-PIECE §4)
 /** Below this read-through accuracy a chunk gets hands separate first. */
 export const HANDS_BELOW = 0.8;
-/** Clean untimed passes per hand (stage 2) and hands together (stage 3). */
-export const HS_PASSES = 2;
+/** Clean untimed passes per hand (stage 2) and hands together (stage 3; 1 after a fluent read-through, rubatoNeed). */
+export const HS_PASSES = 1;
 export const RUBATO_PASSES = 2;
+/** A read-through this good (hands together) needs one rubato pass, not two. */
+export const FLUENT_PROBE = 0.95;
 /** The music layer starts at this share of the target tempo and needs this many good reps in a row. */
 export const MUSIC_FROM = 0.8;
 export const MUSIC_STREAK = 2;
@@ -46,7 +49,7 @@ export interface ChunkFlow {
   R?: number;
   L?: number;
   rubato?: number;
-  /** The music layer (stage 6): good reps in a row, passed, the touch line to work on. */
+  /** The music layer (stage 6): good reps so far (a miss no longer resets it), passed, the touch line to work on. */
   music?: { streak: number; done: boolean; focus?: string };
 }
 export interface MemorySession {
@@ -122,6 +125,8 @@ export function flowFor(p: Piece, plan: PlanState, flow: FlowState | undefined, 
 }
 
 const cf = (f: FlowState, id: string): ChunkFlow => f.chunks[id] ?? {};
+/** Clean rubato passes a chunk needs: one after a fluent read-through, else RUBATO_PASSES. */
+export const rubatoNeed = (c: ChunkFlow): number => ((c.probe ?? 0) >= FLUENT_PROBE && !c.hands ? 1 : RUBATO_PASSES);
 const withChunk = (f: FlowState, id: string, c: ChunkFlow): FlowState => ({ ...f, chunks: { ...f.chunks, [id]: c } });
 const bothHands = (p: Piece, from: number, to: number) => {
   const ns = p.notes.filter((n) => n.bar >= from && n.bar <= to);
@@ -140,7 +145,7 @@ export function preStageOf(plan: PlanState, flow: FlowState, p: Piece, chunkId: 
     if ((s.R ?? 0) < HS_PASSES) return 'hands-R';
     if ((s.L ?? 0) < HS_PASSES) return 'hands-L';
   }
-  if ((s.rubato ?? 0) < RUBATO_PASSES) return 'rubato';
+  if ((s.rubato ?? 0) < rubatoNeed(s)) return 'rubato';
   return null;
 }
 
@@ -197,7 +202,7 @@ export function recordPre(plan: PlanState, flow: FlowState, chunkId: string, pre
     return { plan: pl, flow: withChunk(flow, chunkId, s), events: ev };
   }
   const key = pre === 'hands-R' ? 'R' : pre === 'hands-L' ? 'L' : 'rubato';
-  const of = pre === 'rubato' ? RUBATO_PASSES : HS_PASSES;
+  const of = pre === 'rubato' ? rubatoNeed(s) : HS_PASSES;
   if (clean) {
     s[key] = (s[key] ?? 0) + 1;
     if (s[key]! >= of) ev.push(pre === 'rubato' ? { k: 'rubatoDone', chunk: chunkId } : { k: 'handDone', chunk: chunkId, hand: key as 'R' | 'L' });
@@ -224,7 +229,7 @@ export function recordFlowRep(plan: PlanState, flow: FlowState, task: Task, res:
       if (m.done) continue;
       const first = m.streak === 0 && !m.focus;
       const good = clean && !!touch?.ok;
-      const next = { streak: good ? m.streak + 1 : 0, done: good && m.streak + 1 >= MUSIC_STREAK, ...(touch?.worst ? { focus: touch.worst } : m.focus ? { focus: m.focus } : {}) };
+      const next = { streak: good ? m.streak + 1 : m.streak, done: good && m.streak + 1 >= MUSIC_STREAK, ...(touch?.worst ? { focus: touch.worst } : m.focus ? { focus: m.focus } : {}) };
       f = withChunk(f, c.id, { ...cf(f, c.id), music: next });
       if (first && !next.done) ev.push({ k: 'musicOn', chunk: c.id });
       if (next.done) ev.push({ k: 'musicDone', chunk: c.id });

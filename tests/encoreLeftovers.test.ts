@@ -150,9 +150,9 @@ describe('the magnet flags a suggested boundary (§5.2)', () => {
 });
 
 describe('friends\' activity: "the phrase is yours" (§8.5)', () => {
-  it('one line in both languages, grade and tempo only', () => {
-    expect(activityText('phrase', { grade: 6, bpm: 180 }, 'en')).toBe('mastered a phrase of their own in all 12 keys (grade 6 · ♩180)');
-    expect(activityText('phrase', { grade: 6, bpm: 180 }, 'he')).toContain('12');
-    expect(activityText('phrase', {}, 'en')).toBe('mastered a phrase of their own in all 12 keys');
+  it('one line in both languages, tempo only (SPEC-SOCIAL v2 §3.4: no grade)', () => {
+    expect(activityText('phrase', { bpm: 180, inst: 'keys' }, 'en')).toBe('closed a phrase of their own in all 12 keys (♩180)');
+    expect(activityText('phrase', { bpm: 180, inst: 'keys' }, 'he')).toContain('12');
+    expect(activityText('phrase', {}, 'en')).toBe('closed a phrase of their own in all 12 keys');
   });
 });

@@ -42,6 +42,7 @@ export function ScoreView({
   marks,
   onBar,
   barsPerLine,
+  focusKey,
 }: {
   piece: Piece;
   /** Bars shown (default all). */
@@ -58,6 +59,8 @@ export function ScoreView({
   marks?: Map<number, NoteMark>;
   onBar?: (bar: number) => void;
   barsPerLine?: number;
+  /** FIXES 2026-12-02 item 4: a new value (a new take, a restart) scrolls the score to the start of `rangeFrom`. */
+  focusKey?: string | number;
 }) {
   const layout = useMemo(() => layoutPiece(piece), [piece]);
   const last = Math.min(layout.length - 1, to ?? layout.length - 1);
@@ -115,9 +118,22 @@ export function ScoreView({
     if (!cur || !wrap.current || cur.sys === sysRef.current) return;
     sysRef.current = cur.sys;
     const box = wrap.current;
-    const y = (cur.top / 100) * box.scrollHeight;
-    box.scrollTo({ top: Math.max(0, y - 8), behavior: 'smooth' });
+    const inner = box.firstElementChild as HTMLElement | null;
+    const y = (cur.top / 100) * (inner?.offsetHeight || box.scrollHeight);
+    scrollBox(box, Math.max(0, y - 8));
   }, [cur]);
+  // a new take or a restart: back to the start of the practiced range (owner: on restart the score stayed at the end)
+  useEffect(() => {
+    const box = wrap.current;
+    if (!box || !geo) return;
+    sysRef.current = -1;
+    const i = Math.max(0, (rangeFrom ?? from) - from);
+    const g = geo.bars[i];
+    if (!g) return;
+    const inner = box.firstElementChild as HTMLElement | null;
+    const y = (g.y0 / geo.height) * (inner?.offsetHeight || box.scrollHeight);
+    scrollBox(box, Math.max(0, y - 8));
+  }, [focusKey, rangeFrom, geo]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <div className="score-view" ref={wrap} data-score="1">
@@ -145,6 +161,12 @@ export function ScoreView({
       {failed && <p className="staff-fallback">{piece.title}</p>}
     </div>
   );
+}
+
+/** Scroll the score's own box (smooth where the browser supports it). */
+function scrollBox(box: HTMLElement, top: number) {
+  if (typeof box.scrollTo === 'function') box.scrollTo({ top, behavior: 'smooth' });
+  else box.scrollTop = top;
 }
 
 function drawScore(VF: VF, el: HTMLDivElement, piece: Piece, bars: LayoutBar[], perLine: number, marks?: Map<number, NoteMark>): ScoreGeometry {

@@ -1,15 +1,18 @@
-// Duet streaks (SPEC-SOCIAL §3, owner OK 2026-11-08): a streak kept together with a friend — a day counts only when
-// both practiced. Shown at the top of Community → Friends: up to five duets with today's status for both, invites to
-// accept, a nudge when the partner has not practiced yet, and "start a duet" with a friend.
+// Duet streaks (SPEC-SOCIAL v2 §3.6, C6): a day counts when both partners' own streaks are alive on it — a rest day,
+// a freeze, a repair or a fermata keeps the duet; it breaks only on a day one partner's own streak broke. Label
+// "{n} days kept together", hidden at 0. Shown at the top of Community → Friends: up to five duets with today's status
+// for both, invites to accept, a nudge ("Our duet is waiting") when the partner has not practised yet.
 
 import { Icon } from './icons';
 import { useCallback, useEffect, useState } from 'react';
 import { duetAction, listDuets, nudge, type DuetRow, type FriendRow } from '../cloud/social';
 
 const TX = {
-  en: { title: 'Duet streaks', hint: 'A day counts when you both practice.', start: 'Start a duet', pick: 'Choose a friend', invite: 'Invite', accept: 'Accept', waiting: 'Invited — waiting', nudge: 'Nudge', nudged: 'Nudged ✓', end: 'End duet', endQ: 'End the duet with', both: 'Both practiced today', you: 'You practiced — waiting for them', them: 'They practiced — your turn', none: 'Nobody yet today', days: 'days', max: 'Up to 5 duets', invitedYou: 'invited you', error: 'Could not do that right now.' },
-  he: { title: 'רצף בזוגות', hint: 'יום נספר כששניכם מתאמנים.', start: 'להתחיל רצף זוגי', pick: 'בחרו חבר', invite: 'להזמין', accept: 'לאשר', waiting: 'הוזמן — ממתינים', nudge: 'תזכורת', nudged: 'נשלחה ✓', end: 'לסיים', endQ: 'לסיים את הרצף עם', both: 'שניכם התאמנתם היום', you: 'התאמנתם — מחכים לחבר', them: 'החבר התאמן — תורכם', none: 'אף אחד עוד לא היום', days: 'ימים', max: 'עד 5 רצפים', invitedYou: 'הזמין אתכם', error: 'לא ניתן כרגע.' },
+  en: { title: 'Duet streaks', hint: 'A day counts when both your streaks are alive, rest days included.', start: 'Start a duet', pick: 'Choose a friend', invite: 'Invite', accept: 'Accept', waiting: 'Invited, waiting', nudge: 'Our duet is waiting', nudged: 'Reminder sent', end: 'End duet', endQ: 'End the duet with', both: 'Both practised today', you: 'You practised, waiting for them', them: 'They practised, your turn', none: 'Nobody yet today', kept: 'Kept today', days: '{n} days kept together', day1: '1 day kept together', best: 'best {n}', max: 'Up to 5 duets', invitedYou: 'invited you', error: 'Could not do that right now.' },
+  he: { title: 'רצף בזוגות', hint: 'יום נספר כששני הרצפים שלכם חיים, כולל ימי מנוחה.', start: 'להתחיל רצף זוגי', pick: 'בחירת חבר', invite: 'להזמין', accept: 'לאשר', waiting: 'נשלחה הזמנה, ממתינים', nudge: 'הרצף הזוגי שלנו מחכה', nudged: 'התזכורת נשלחה', end: 'לסיים', endQ: 'לסיים את הרצף עם', both: 'שניכם התאמנתם היום', you: 'התאמנתם, מחכים לשותפים', them: 'השותפים התאמנו, תורכם', none: 'עוד אף אחד היום', kept: 'נשמר היום', days: '{n} ימים שמרתם יחד', day1: 'יום אחד שמרתם יחד', best: 'שיא {n}', max: 'עד 5 רצפים', invitedYou: 'הזמינו אתכם', error: 'לא ניתן כרגע.' },
 };
+/** "{n} days kept together" (n ≥ 2), the singular at 1, '' at 0 (hidden). */
+export const keptLabel = (n: number, lang: 'en' | 'he') => (n <= 0 ? '' : n === 1 ? TX[lang].day1 : TX[lang].days.replace('{n}', String(n)));
 
 export function DuetsStrip({ lang, friends }: { lang: 'en' | 'he'; friends: FriendRow[] }) {
   const tx = TX[lang];
@@ -46,7 +49,7 @@ export function DuetsStrip({ lang, friends }: { lang: 'en' | 'he'; friends: Frie
   const inDuet = new Set(live.map((d) => d.friend));
   const free = friends.filter((f) => f.relation === 'friend' && !inDuet.has(f.user_id));
   if (!live.length && !free.length) return null;
-  const state = (d: DuetRow) => (d.me_today && d.them_today ? 'both' : d.me_today ? 'you' : d.them_today ? 'them' : 'none');
+  const state = (d: DuetRow) => (d.kept_today ? 'kept' : d.me_today && d.them_today ? 'both' : d.me_today ? 'you' : d.them_today ? 'them' : 'none');
   const cur = live.find((d) => d.friend === open) ?? null;
   return (
     <section className="set-card duets" data-duets="1">
@@ -60,12 +63,12 @@ export function DuetsStrip({ lang, friends }: { lang: 'en' | 'he'; friends: Frie
             const st = state(d);
             return (
               <li key={d.friend}>
-                <button className={`duet ${d.status} st-${st} ${open === d.friend ? 'on' : ''}`} onClick={() => setOpen(open === d.friend ? null : d.friend)} data-duet={d.status} aria-label={`${d.name}: ${d.status === 'active' ? `${d.streak} ${tx.days}, ${tx[st]}` : d.invited_by_me ? tx.waiting : tx.invitedYou}`}>
-                  <span className="duet-flames" aria-hidden="true">
-                    <i className={d.me_today ? 'lit' : ''}><Icon k="flame" /></i>
-                    <i className={d.them_today ? 'lit' : ''}><Icon k="flame" /></i>
+                <button className={`duet ${d.status} st-${st} ${open === d.friend ? 'on' : ''}`} onClick={() => setOpen(open === d.friend ? null : d.friend)} data-duet={d.status} aria-label={`${d.name}: ${d.status === 'active' ? [keptLabel(d.streak, lang), tx[st]].filter(Boolean).join(', ') : d.invited_by_me ? tx.waiting : tx.invitedYou}`}>
+                  <span className="duet-marks" aria-hidden="true">
+                    <i className={d.me_today ? 'lit' : ''} />
+                    <i className={d.them_today ? 'lit' : ''} />
                   </span>
-                  <b dir="ltr">{d.status === 'active' ? d.streak : '…'}</b>
+                  <b dir="ltr">{d.status === 'active' ? (d.streak > 0 ? d.streak : '') : '…'}</b>
                   <small dir="auto">{d.name}</small>
                 </button>
               </li>
@@ -86,8 +89,8 @@ export function DuetsStrip({ lang, friends }: { lang: 'en' | 'he'; friends: Frie
           ) : (
             <>
               <p>
-                {tx[state(cur)]} · <b dir="ltr">{cur.streak}</b> {tx.days}
-                {cur.best > cur.streak ? <small dir="ltr"> (best {cur.best})</small> : null}
+                {[tx[state(cur)], keptLabel(cur.streak, lang)].filter(Boolean).join(' · ')}
+                {cur.best > cur.streak ? <small> ({tx.best.replace('{n}', String(cur.best))})</small> : null}
               </p>
               {!cur.them_today && (
                 <button
@@ -102,7 +105,7 @@ export function DuetsStrip({ lang, friends }: { lang: 'en' | 'he'; friends: Frie
                   }
                   data-duet-nudge="1"
                 >
-                  {nudged[cur.friend] ? tx.nudged : tx.nudge}
+                  <Icon k="bell" size={14} /> {nudged[cur.friend] ? tx.nudged : tx.nudge}
                 </button>
               )}
             </>

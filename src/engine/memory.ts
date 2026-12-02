@@ -526,30 +526,60 @@ export interface SungSequenceGrade {
   unclear: boolean;
   /** Notes sung with the right name in the wrong octave (against the item's octave). */
   octaveOff?: number;
+  /** octaveFree: the notes (0-based) that counted although sung in another octave than the item's. */
+  octaveNotes?: number[];
+  /** ownTuning: the take's own tuning (cents), the median offset of the notes that clearly counted; null = too few. */
+  tuning?: number | null;
 }
+
+/** How a sung sequence is judged (engine/sungRule.ts decides per course; defaults = the strict, octave-exact reading). */
+export interface SungSequenceOptions {
+  /** Count a note whose nearest semitone, with the take's own tuning taken out, is the target. */
+  ownTuning?: boolean;
+  /** The right note name in another octave counts (reported in octaveNotes). */
+  octaveFree?: boolean;
+}
+
+/** Ear own-tuning: half a semitone, after the take's common offset is taken out (sungRule.EAR_NEAREST_CENTS). */
+const OWN_TUNING_NEAREST = 50;
 
 /**
  * Grade a sung sequence against target MIDI notes (octave-insensitive): segment the capture into
  * notes, map each to the target pitch class within ±tolCents (else "wrong"), then align in order.
  */
-export function gradeSungSequence(frames: SungFrame[], targetMidis: number[], tolCents = 50): SungSequenceGrade {
+export function gradeSungSequence(frames: SungFrame[], targetMidis: number[], tolCents = 50, opts: SungSequenceOptions = {}): SungSequenceGrade {
   const segs = segmentNotes(frames);
   if (!segs.length) return { pass: false, accuracy: 0, notes: targetMidis.map(() => ({ status: 'missed' })), extra: 0, unclear: true };
-  const ids = [...new Set(targetMidis.map((m) => ((m % 12) + 12) % 12))];
-  // Each segment: the nearest note name of the item (within the tolerance) and its octave against the nearest target
-  // of that name. The whole item may sit in another octave (the most common offset); a note off that octave is wrong.
-  const named = segs.map((sg) => {
-    let best: number | null = null;
-    let bestD = Infinity;
-    for (const id of ids) {
-      const c = ((((sg.midi - id) * 100 + 600) % 1200) + 1200) % 1200 - 600;
-      if (Math.abs(c) < bestD) {
-        bestD = Math.abs(c);
-        best = id;
+  const pcOf = (m: number) => ((m % 12) + 12) % 12;
+  const ids = [...new Set(targetMidis.map(pcOf))];
+  const fold = (c: number) => ((((c + 600) % 1200) + 1200) % 1200) - 600;
+  /** The item's note name nearest a pitch (signed cents), after `shiftCents` are taken out. */
+  const nearestId = (midi: number, shiftCents = 0) => {
+    let id = ids[0];
+    let c = Infinity;
+    for (const x of ids) {
+      const d = fold((midi - x) * 100 - shiftCents);
+      if (Math.abs(d) < Math.abs(c)) {
+        c = d;
+        id = x;
       }
     }
-    if (bestD > tolCents || best === null) return { sg, near: null as number | null, off: 0 };
-    const same = targetMidis.filter((m) => ((m % 12) + 12) % 12 === best);
+    return { id, c };
+  };
+  const raw = segs.map((sg) => nearestId(sg.midi));
+  // The take's own tuning: the median offset of the notes that clearly count (2 or more).
+  const sure = raw.filter((r) => Math.abs(r.c) <= tolCents).map((r) => r.c).sort((a, b) => a - b);
+  const tuning = sure.length >= 2 ? Math.round(sure.length % 2 ? sure[sure.length >> 1] : (sure[sure.length / 2 - 1] + sure[sure.length / 2]) / 2) : null;
+  // Each segment: the nearest note name of the item (within the tolerance) and its octave against the nearest target
+  // of that name. The whole item may sit in another octave (the most common offset); a note off that octave is wrong.
+  const named = segs.map((sg, k) => {
+    let best: number | null = Math.abs(raw[k].c) <= tolCents ? raw[k].id : null;
+    if (best === null && opts.ownTuning && tuning !== null) {
+      const own = nearestId(sg.midi, tuning);
+      if (Math.abs(own.c) < OWN_TUNING_NEAREST) best = own.id;
+    }
+    if (best === null) return { sg, near: null as number | null, off: 0 };
+    const same = targetMidis.filter((m) => pcOf(m) === best);
     const near = same.reduce((a, b) => (Math.abs(b - sg.midi) < Math.abs(a - sg.midi) ? b : a));
     return { sg, near, off: octaveOffset(sg.midi, near) };
   });
@@ -568,8 +598,20 @@ export function gradeSungSequence(frames: SungFrame[], targetMidis: number[], to
     given.push(v);
     lastEnd = n.sg.end;
   }
-  const g = gradeMelody(targetMidis, given);
+  const strict = gradeMelody(targetMidis, given);
+  // octaveFree (Ear): graded on note names; a note right only by name is reported (octaveNotes), not failed.
+  const g = opts.octaveFree ? gradeMelody(targetMidis.map(pcOf), given.map((v) => (v === null ? null : pcOf(v)))) : strict;
   const ok = g.notes.filter((n) => n.status === 'ok').length;
-  const octaveOff = g.notes.filter((n) => n.status === 'wrong' && n.given !== null && (((n.given - n.target) % 12) + 12) % 12 === 0).length;
-  return { pass: g.pass, accuracy: ok / (targetMidis.length + g.extra), notes: g.notes.map((n) => ({ status: n.status })), extra: g.extra, unclear: false, octaveOff };
+  const octaveOff = strict.notes.filter((n) => n.status === 'wrong' && n.given !== null && (((n.given - n.target) % 12) + 12) % 12 === 0).length;
+  const octaveNotes = opts.octaveFree ? g.notes.map((n, i) => (n.status === 'ok' && strict.notes[i]?.status !== 'ok' ? i : -1)).filter((i) => i >= 0) : undefined;
+  return {
+    pass: g.pass,
+    accuracy: ok / (targetMidis.length + g.extra),
+    notes: g.notes.map((n) => ({ status: n.status })),
+    extra: g.extra,
+    unclear: false,
+    octaveOff,
+    ...(octaveNotes ? { octaveNotes } : {}),
+    ...(opts.ownTuning ? { tuning } : {}),
+  };
 }

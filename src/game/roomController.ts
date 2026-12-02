@@ -11,8 +11,6 @@ export type RoomPhase = 'connecting' | 'lobby' | 'countdown' | 'playing' | 'answ
 export interface RoomStanding {
   userId: string;
   nickname: string;
-  rating?: number | null;
-  ratingProvisional?: boolean;
   points: number;
   correct: number;
   totalTimeMs: number;
@@ -44,7 +42,7 @@ export async function createRoom(backend: RoomBackend, kind: SetKind, rounds: nu
 
 export function roomStandings(players: RoomSnapshot['players'], results: RoomRoundResult[]): RoomStanding[] {
   const table = (rs: RoomRoundResult[]) => {
-    const rows = players.filter((p) => !p.spectator).map((p) => ({ userId: p.userId, nickname: p.nickname, rating: p.rating, ratingProvisional: p.ratingProvisional, points: 0, correct: 0, totalTimeMs: 0 }));
+    const rows = players.filter((p) => !p.spectator).map((p) => ({ userId: p.userId, nickname: p.nickname, points: 0, correct: 0, totalTimeMs: 0 }));
     for (const r of rs)
       for (const a of r.answers) {
         const row = rows.find((x) => x.userId === a.userId);
@@ -173,7 +171,8 @@ export class RoomController {
   }
 
   private onSnap(s: RoomSnapshot) {
-    this.items ??= tournamentSet(s.kind, s.rounds, s.seed);
+    // Bingo rooms never reach this controller (Online.tsx routes them to BingoRoom).
+    this.items ??= tournamentSet(s.kind as SetKind, s.rounds, s.seed);
     this.patch({ snap: s, isHost: s.host === s.me, standings: roomStandings(s.players, s.results) });
     if (s.state === 'lobby') {
       if (this.view.phase === 'connecting') this.patch({ phase: 'lobby' });

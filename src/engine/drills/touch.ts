@@ -999,16 +999,23 @@ function melodyOf(drill: Drill, per: NoteResult[], span: number, add: Adder): To
   let ok = 0;
   let of = 0;
   const marks: { i: number; mark: TouchMark }[] = [];
-  for (const g of bars.values()) {
+  const flat: number[] = [];
+  for (const [b, g] of bars) {
     if (!g.m.length || !g.a.length) continue;
     of++;
     if (med(g.m) - med(g.a) >= need) ok++;
-    else if (g.first >= 0) marks.push({ i: g.first, mark: 'flat' });
+    else {
+      flat.push(b);
+      if (g.first >= 0) marks.push({ i: g.first, mark: 'flat' });
+    }
   }
   if (of < 2) return undefined;
   const share = ok / of;
   const good = share >= 0.75 - 1e-9;
-  add({ id: 'melody', ok: good, text: MT.melodyAbove(ok, of), ...(good ? {} : { why: MT.whyMelody }) }, good ? 0.5 : Math.min(1.4, 1 + (0.75 - share) / 0.25), good ? null : 'melody', marks);
+  // FIXES 2026-12-02 item 2: name the bars where the melody sank, not "0 of 4" (bars as printed, drill.barBase)
+  const base = drill.barBase ?? 1;
+  const where = flat.length ? barsLabel(base + Math.min(...flat), base + Math.max(...flat)) : null;
+  add({ id: 'melody', ok: good, text: good || !where ? MT.melodyAbove(ok, of) : MT.melodyUnder(where), ...(good ? {} : { why: MT.whyMelody }) }, good ? 0.5 : Math.min(1.4, 1 + (0.75 - share) / 0.25), good ? null : 'melody', marks);
   return { bars: ok, of };
 }
 

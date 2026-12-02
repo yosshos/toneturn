@@ -254,3 +254,53 @@ export function decodeClaim(s: string | null | undefined): number[] | null {
     .filter((n) => Number.isInteger(n) && n >= 0 && n < CELLS);
   return xs;
 }
+
+// ---------------------------------------------------------------- the result row (SPEC-SOCIAL §3.8, C4)
+
+/** XP per cell marked on a called item: the Ear lesson rule (xpPerCorrect 10, engine/lesson.ts). */
+export const BINGO_XP_PER_MARK = 10;
+export const BINGO_LESSON_ID = 'ear-bingo';
+
+/**
+ * The one result row a player's device writes when a room card ends (a win, a loss, Over, or leaving after at least
+ * one call). Its kind is `ear` (lesson `ear-bingo`, session `bingo-<roomCode>-<ts>`): Ear minutes, a practice day,
+ * XP; it never ticks a Path step and never moves a level. Winning gives nothing extra. null before the first call.
+ */
+export function bingoResult(
+  room: { code: string },
+  card: BingoCardData,
+  calls: readonly string[],
+  startedAt: number,
+  marks: Iterable<number> = [],
+  now = Date.now(),
+): { lessonId: string; lessonVersion: number; sessionId: string; completedAt: string; firstTry: number; total: number; xp: number; missed: []; items: []; course: 'ear'; durationMs: number } | null {
+  const heard = calls.slice(0, 24);
+  const total = heard.length;
+  if (total < 1) return null;
+  const called = new Set(heard);
+  const firstTry = Math.min(total, [...new Set(marks)].filter((i) => i >= 0 && i < CELLS && called.has(card.cells[i])).length);
+  const xp = Math.min(firstTry * BINGO_XP_PER_MARK, total * 20);
+  const code = (room.code || 'ROOM').replace(/[^A-Za-z0-9]/g, '').toUpperCase() || 'ROOM';
+  return {
+    lessonId: BINGO_LESSON_ID,
+    lessonVersion: 1,
+    sessionId: `bingo-${code}-${now}`,
+    completedAt: new Date(now).toISOString(),
+    firstTry,
+    total,
+    xp,
+    missed: [],
+    items: [],
+    course: 'ear',
+    durationMs: Math.max(0, Math.min(now - startedAt, 90 * 60_000)),
+  };
+}
+
+/** The first valid claim in claim order (every device reaches the same answer from the seed and the claims). */
+export function firstValidClaim(set: BingoSet, seed: number, calls: readonly string[], claims: readonly { user_id: string; marks: string; called: number }[]): string | null {
+  for (const c of claims) {
+    const marks = c.marks.split(',').map(Number).filter((n) => Number.isInteger(n) && n >= 0 && n < CELLS);
+    if (validateClaim(bingoCard(set, seed, c.user_id), marks, calls.slice(0, Math.max(0, c.called))).valid) return c.user_id;
+  }
+  return null;
+}

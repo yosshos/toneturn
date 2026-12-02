@@ -7,7 +7,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { LIBRARY } from '../content/classicalLibrary';
 import { browseLibrary, facetsOf, nearestLevel, type LibFilter } from '../engine/library/browse';
 import { TECHNIQUE_NAME, type LibraryItem, type Period } from '../engine/library/schema';
-import { libraryProgress, loadPieces, openLibraryPiece, STAGE_NAME } from './Pieces';
+import { ContinueList, continuePieces, libraryProgress, loadPieces, openLibraryPiece, STAGE_NAME, type StoredPiece } from './Pieces';
 import { Icon } from './icons';
 import '../classical.css';
 
@@ -24,11 +24,16 @@ export function ClassicalLibraryScreen({ lang, onBack, onOpen, initial }: { lang
   const he = lang === 'he';
   const [f, setF] = useState<LibFilter>(initial ?? {});
   const [prog, setProg] = useState<ReturnType<typeof libraryProgress>>(new Map());
+  const [stored, setStored] = useState<StoredPiece[]>([]);
   const [busy, setBusy] = useState<string | null>(null);
   useEffect(() => {
     let alive = true;
     void loadPieces()
-      .then((ps) => alive && setProg(libraryProgress(ps)))
+      .then((ps) => {
+        if (!alive) return;
+        setProg(libraryProgress(ps));
+        setStored(ps.filter((x) => !!x.libId));
+      })
       .catch(() => undefined);
     return () => {
       alive = false;
@@ -64,6 +69,8 @@ export function ClassicalLibraryScreen({ lang, onBack, onOpen, initial }: { lang
         </button>
         <h1>{he ? 'ספרייה קלאסית' : 'Classical library'}</h1>
       </header>
+      {/* FIXES 2026-12-02 item 14: the pieces under way first, each with its progress */}
+      <ContinueList rows={continuePieces(stored, lang)} lang={lang} onOpen={onOpen} />
       <p className="field-hint">{he ? 'יצירות ואטיודים לפסנתר בנחלת הכלל, בתווים שכתבנו בעצמנו. כל יצירה נלמדת שלב אחרי שלב: קריאה, לאט בלי טמפו, סולם הטמפו, המוזיקה, ניגונים מלאים.' : 'Piano pieces and études in the public domain, in our own engraving. Each one is learned stage by stage: read it, slowly without tempo, up the tempo ladder, the music, full runs.'}</p>
       <input className="cl-search" type="search" value={f.q ?? ''} onChange={(e) => set({ q: e.target.value })} placeholder={he ? 'חיפוש: יצירה, מלחין, מספר קטלוגי, טכניקה' : 'Search: piece, composer, catalogue number, technique'} aria-label={he ? 'חיפוש' : 'Search'} data-library-search="1" />
       <div className="cl-filters">

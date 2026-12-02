@@ -14,7 +14,7 @@ interface Props {
   settings: Settings;
   user: CloudUser | null;
   onClose: () => void;
-  onNavigate: (r: 'tuner' | 'metronome' | 'drone' | 'friends' | 'settings' | 'diagnostics' | 'games' | 'classes' | 'placement' | 'truefalse' | 'achievements' | 'exams' | 'improv' | 'charts' | 'groove' | 'slowdown') => void;
+  onNavigate: (r: 'tuner' | 'metronome' | 'drone' | 'friends' | 'settings' | 'diagnostics' | 'games' | 'classes' | 'placement' | 'truefalse' | 'badges' | 'exams' | 'improv' | 'charts' | 'groove' | 'slowdown') => void;
   onSettings: (p: Partial<Settings>) => void;
   /** 0.61: what's new and the month review moved here from the top bar. */
   extra?: React.ReactNode;
@@ -93,7 +93,7 @@ export function MenuSheet({ t, settings, user, onClose, onNavigate, onSettings, 
               ['diagnostics', 'mic', t.diagnostics],
             ]],
             [lang === 'he' ? 'אני' : 'You', [
-              ['achievements', 'medal', t.achievementsTitle],
+              ['badges', 'star', lang === 'he' ? 'תגים' : 'Badges'],
               ['settings', 'gear', t.settings],
             ]],
           ] as const

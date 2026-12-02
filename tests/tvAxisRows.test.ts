@@ -41,7 +41,7 @@ describe('ax: rows', () => {
     expect(axisReaders(after).placedTier('keys', 'tech')).toBe(5);
     const later = foldTeacherStarts([{ course: 'keys', area: 'tech', level: 1, at: '2026-12-03T10:00:00Z' }], KNOWN, TIER);
     expect(axisReaders(mergeAxisRows(after, later)).placedTier('keys', 'tech')).toBe(5);
-    expect(mergePlaced({ t: 1, src: 'teacher', at: '2026-12-01' }, { t: 2, src: 'teacher', at: '2026-12-02' })?.t).toBe(2);
+    expect(mergePlaced({ t: 1, src: 'teacher', at: '2026-12-01' }, { t: 2, src: 'teacher', at: '2026-12-02' })).toMatchObject({ t: 2 });
     // the level stays PM's: a start sets no rank or shown high-water
     expect(axisReaders(starts).rankHW('keys', 'tech')).toBeNull();
   });

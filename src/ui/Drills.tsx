@@ -59,7 +59,12 @@ import { RubatoTake } from './RubatoTake';
 import { hearable, playDrill } from './HearDrill';
 import { devBpm } from './fakeTake';
 import { useAnyNote } from './anyNote';
-import { piano, tts } from './services';
+import { piano, store, tts } from './services';
+import { testFacts, writeLevelTest, placedRecsOf, type LevelTestResult } from './levelTestWrite';
+import { LevelTestSummary } from './LevelTestSummary';
+import { areaOfLevel, lowerRows, measuredFamilies, strandStartStep, testPlacement, type KnownFacts, type Run } from '../engine/testPlacement';
+import type { PlacedRec } from '../engine/placedRec';
+import type { Progress } from '../storage/progress';
 import { gateDrills, hubFamilyLevel, inKeyDrills } from '../engine/drills/offerLevel';
 import { SESSION_MIN, announce, coachable, coachAfter, coachFamOf, easyTake, missLine, coachStage, coachStart, coachTake, rubatoDoneByCoach, summary as coachSummary, type CoachBackground, type CoachState, type CoachTake } from '../engine/drills/coach';
 /** SPEC-COACH-2 §3: the course self-report ("some" / "a lot") or a level-test start past level 1 → past the basics. */
@@ -122,6 +127,7 @@ import type { WayIn } from './practiceRoutes';
 import { rungKeyOf } from './itemRoutes';
 import { drawVary, generate, hasDrawTable } from '../engine/drills/generate';
 import { advance, finishPlaces, strandsFor, recordTake, startState, strandPlaces, testStart, type StrandId, type StrandState } from '../engine/drills/levelTest';
+import { levelOfDrill } from '../engine/drills/plan';
 import { micUnmeasurable } from '../engine/drills/analyze';
 import { pathPianoLevels } from '../engine/ladderFacts';
 import { type GuitarLevelDef } from '../engine/drills/guitar';
@@ -200,7 +206,7 @@ import { buildKeyIndex, keySession, LENS_NAME, LENS_SHORT, LENSES, pickWeekKey, 
 import { keysInOrder } from '../engine/drills/generate';
 import type { FocusTarget } from '../engine/workout2';
 import { FAMILY_FACETS, type FacetGroup } from '../engine/drills/keyFacet';
-import { demoHeardRecently, rememberDemo, sectionMode, taskBriefOf, taskKindOf, type SiblingSpec } from '../engine/drills/taskBrief';
+import { demoHeardRecently, recalledBriefs, rememberDemo, sectionMode, taskBriefOf, taskKindOf, type SiblingSpec } from '../engine/drills/taskBrief';
 import { useBriefGate, type BriefProp } from './TaskBrief';
 import { DRILLS_BLURB, drillAreaName, drillAreaOf, drillAreaOrder, drillCourseOf, type DrillInst } from './drillAreas';
 /** Key-neutral families (rhythm, independence, mechanics): General technique under the key cards. */
@@ -391,6 +397,8 @@ export interface DrillsProps {
   onTestEnd?: (complete: boolean, counts: { takes: number; clean: number }, course: CourseId) => void;
   /** Step 6: the test screen is open (the clock books its time under kind `test`). */
   onTestActive?: (on: boolean) => void;
+  /** SPEC-LEVEL-TEST §4.4–§6.1: the level test wrote its placement rows (the new progress). */
+  onProgress?: (p: Progress) => void;
   /** TV §4.2.2: a custom drill's run started (true) or left (false) — its takes are a `technique-custom` session. */
   onCustomRun?: (on: boolean) => void;
   /** Open on the songbook (Practice → Songs, 0.44). */
@@ -446,7 +454,7 @@ export interface DrillsProps {
 
 type View = { k: 'test' } | { k: 'hub' } | { k: 'songs' } | { k: 'family'; f: FamilyDef } | { k: 'run'; queue: Drill[]; i: number; from: View; /** The practice coach on this family (coach.ts). */ coach?: FamilyDef; /** The coach over a key's ladder (no placement probe). */ ladder?: boolean; /** §12: a workout block's coach run — its minutes, and walked step by step in order. */ block?: { minutes: number; walk?: boolean; assign?: boolean; note?: string; exact?: boolean }; /** Today's technique plan (walked cell by cell, resumed where it stopped, as long as the block). */ today?: { at: number; minutes: number }; /** Owner 2026-11-25: the run's key for the day (storage/coachRun.ts) — stopped, it continues there. */ rk?: string; /** Reopened after a reload: `coach` is the saved ladder (Start over builds it afresh). */ reopened?: boolean } | { k: 'settings' } | { k: 'calib' } | { k: 'creator'; edit?: CustomDrill } | { k: 'kit'; then?: 'test'; start?: KitKind } | { k: 'keypage'; root: number; /** SPEC-PATH-TODAY-PRACTICE §2: the rung's item page lit on the key page, and how it was reached. */ rung?: { id: string; wayIn: WayIn }; /** Where Back goes (a family's level row, Today's cells). */ from?: View };
 
-export function Drills({ lang, settings, onSettings, items, onTake, onBack, queue, onQueueDone, startTest, onTestDone, onTestEnd, onTestActive, onCustomRun, songs, onSing, onVoice, onPieces, onEtude, atTarget, today, startToday, onItem, openKey, openGroup, openFamily, onTodayScreen, openLevel, wayIn, whereOf, onWhere, onFullPractice, channel, onImproviseLick, startCoach, onPractiseThis, practiseMin, queueKey: queueKeyIn, onDiag }: DrillsProps) {
+export function Drills({ lang, settings, onSettings, items, onTake, onBack, queue, onQueueDone, startTest, onTestDone, onTestEnd, onTestActive, onProgress, onCustomRun, songs, onSing, onVoice, onPieces, onEtude, atTarget, today, startToday, onItem, openKey, openGroup, openFamily, onTodayScreen, openLevel, wayIn, whereOf, onWhere, onFullPractice, channel, onImproviseLick, startCoach, onPractiseThis, practiseMin, queueKey: queueKeyIn, onDiag }: DrillsProps) {
   const tx = T[lang];
   const ds = drillSettingsOf(settings);
   const inst = ds.instrument ?? 'piano';
@@ -723,8 +731,16 @@ export function Drills({ lang, settings, onSettings, items, onTake, onBack, queu
           kit={settings.drumKit}
           onTestEnd={onTestEnd}
           onTestActive={onTestActive}
-          onDone={(start) => {
-            if (start) onSettings({ drillStart: { ...(settings.drillStart ?? {}), ...start } });
+          legacyStarts={settings.drillStart}
+          report={(settings.courseStart as Record<string, { report?: 'new' | 'bit' | 'well' } | undefined> | undefined)?.[courseOfInstrument(ds.instrument)]?.report ?? null}
+          onDone={(result) => {
+            // §4.4–§6.1: placedTier, the start outcomes (a lower start only when confirmed) and the mark days; the
+            // folded starts mirror into settings.drillStart until the ax: rows sync
+            if (result)
+              void writeLevelTest(store, result, settings.drillStart, localDayOf()).then(({ progress, starts }) => {
+                onSettings({ drillStart: starts });
+                onProgress?.(progress);
+              });
             if (startTest && onTestDone) onTestDone();
             else setView({ k: 'hub' });
           }}
@@ -1613,6 +1629,8 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
   const cTimer = useRef<number | null>(null);
   const cSpeech = useRef<AbortController | null>(null);
   useEffect(() => () => (cTimer.current && window.clearTimeout(cTimer.current), cSpeech.current?.abort()), []);
+  // fix list 2026-12-02 item 9: the voice gets ready while the intro is read (the session's first lines were silent)
+  useEffect(() => void (coach && tts.warm(lang)), [coach, lang]);
   // the dynamics lens (owner 2026-11-21) on the coach's takes too: the same exercise with a shape or touch, picked on the intro
   const [cLens, setCLensState] = useState<Lens>(() => (lsGet('toneturn.lens') as Lens | null) ?? 'none');
   const setCLens = (l: Lens) => (setCLensState(l), lsSet('toneturn.lens', l));
@@ -2578,16 +2596,33 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
             className="btn mega primary"
             onClick={() => {
               void piano.unlock();
+              tts.unlock();
               // a resumed run: the time on the intro is not counted either (its clocks move on to now)
               if (saved0) coachRef.current = resumedState(saved0);
               setCStarted(true);
               // the intro named the first take: it counts as its brief
-              gate.seen(taskKindOf(cTake.drill, { level: cTake.level.id, ...(cTake.stageInfo ? { stage: { code: cTake.stageInfo.code, what: cTake.stageInfo.brief } } : {}), ...(presOf(cTake.drill)?.byEar ? { mode: 'ear' as const } : {}) }));
+              const kind0 = taskKindOf(cTake.drill, { level: cTake.level.id, ...(cTake.stageInfo ? { stage: { code: cTake.stageInfo.code, what: cTake.stageInfo.brief } } : {}), ...(presOf(cTake.drill)?.byEar ? { mode: 'ear' as const } : {}) });
+              // FIXES-FROM-PRACTICE 18: briefed minutes ago (a run opened again for the same exercise): not read out again
+              const briefedAlready = recalledBriefs().seen.has(kind0);
+              gate.seen(kind0);
               // FIXES-FROM-PRACTICE 18: a demo heard minutes ago (the same exercise, a run opened again) is not replayed
               const demo = ((cTake.demo && !demoHeardRecently(cTake.drill.itemId)) || !!pres?.byEar) && hearable(cTake.drill);
-              setCDemo(demo);
-              setAgain(!demo);
-              setTake((k) => k + 1);
+              const go1 = () => {
+                setCDemo(demo);
+                setAgain(!demo);
+                setTake((k) => k + 1);
+              };
+              // fix list 2026-12-02 item 9 (owner: "an exercise often starts with no speech"): the session's brief is
+              // spoken on Start, as every later change of task is in the coach's line; the first take (its demo or its
+              // count-in) waits for it. Reading mode: it starts at once.
+              cSpeech.current?.abort();
+              if (!tts.speaking(lang) || briefedAlready) return go1();
+              const sp = new AbortController();
+              cSpeech.current = sp;
+              void startBrief(announce(cTake, lang))
+                .reduce<Promise<void>>((p, x) => p.then(() => (sp.signal.aborted ? undefined : tts.speak(x, lang, sp.signal))), Promise.resolve())
+                .catch(() => {})
+                .then(() => void (sp.signal.aborted || go1()));
             }}
             data-coach-start="1"
           >
@@ -2963,6 +2998,11 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
 
 /** The coach's pause on the result before the next take counts in (plus the spoken line). */
 const COACH_REVIEW_MS = 1800;
+/** Fix list 2026-12-02 item 9: the coach session's spoken brief on Start — its first take named, sentence by sentence
+ *  (each sentence a recording where one exists, the voice otherwise). */
+export function startBrief(line: string): string[] {
+  return line.split(/(?<=[.!?])\s+/).map((x) => x.trim()).filter(Boolean);
+}
 /** Owner 2026-11-26 (continuous practice): a new stage's brief in a coach run is read for this long, then the count-in starts
  *  by itself (Ready or a note starts it sooner). */
 const COACH_BRIEF_MS = 4000;
@@ -3167,7 +3207,7 @@ function Calibration({ lang, cal, onSave }: { lang: Lang; cal: DrillCalibration;
   );
 }
 
-type LevelTestProps = { lang: Lang; ds: DrillSettings; cal: DrillCalibration; items: Record<string, ItemState>; onTake: DrillsProps['onTake']; /** §5.5: the level test's fast-path take sounds toCell. */ onDiag?: (op: DiagOp) => void; onDone: (start: Partial<Record<FamilyId, number>> | null) => void; midiOctave: number; onOctave: (o: number) => void; onBassTuning?: (t: string) => void; kit?: Settings['drumKit']; /** SPEC-JAZZ-FOLD: the jazz pack is closed in the course — no jazz sections or steps. */ noJazz?: boolean; /** SPEC-STYLE-FOCUS §4: the course's main style — its short check closes the test. */ mainStyle?: StyleId };
+type LevelTestProps = { lang: Lang; ds: DrillSettings; cal: DrillCalibration; items: Record<string, ItemState>; onTake: DrillsProps['onTake']; /** §5.5: the level test's fast-path take sounds toCell. */ onDiag?: (op: DiagOp) => void; onDone: (result: LevelTestResult | null) => void; /** §3.1: settings.drillStart (the legacy base of the starts fold). */ legacyStarts?: Partial<Record<FamilyId, number>>; /** The course's self-report ("well" is a prior). */ report?: 'new' | 'bit' | 'well' | null; midiOctave: number; onOctave: (o: number) => void; onBassTuning?: (t: string) => void; kit?: Settings['drumKit']; /** SPEC-JAZZ-FOLD: the jazz pack is closed in the course — no jazz sections or steps. */ noJazz?: boolean; /** SPEC-STYLE-FOCUS §4: the course's main style — its short check closes the test. */ mainStyle?: StyleId };
 /** The playing level test: piano runs the section test (SPEC-LEVEL-TEST); the other instruments their probes. */
 function TechLevelTest({ onTestEnd, onTestActive, ...p }: LevelTestProps & { bassTuning?: string; onTestEnd?: DrillsProps['onTestEnd']; onTestActive?: DrillsProps['onTestActive'] }) {
   // TV §4.2 step 5 (build shape from BADGES v8): the counts, the complete flag, the course (captured at mount) and the
@@ -3194,9 +3234,9 @@ function TechLevelTest({ onTestEnd, onTestActive, ...p }: LevelTestProps & { bas
     return p.onTake(st, evs.map((e) => ({ ...e, test: true as const })), 0, m ? { ...m, test: true } : m);
   };
   // `complete` is set before the parent hears Done
-  const onDone: LevelTestProps['onDone'] = (start) => {
+  const onDone: LevelTestProps['onDone'] = (result) => {
     complete.current = true;
-    p.onDone(start);
+    p.onDone(result ? { ...result, takes: counts.current.takes, clean: counts.current.clean } : null);
   };
   return <SectionLevelTest {...p} onTake={onTake} onDone={onDone} />;
 }
@@ -3231,9 +3271,26 @@ const PIANO_TEST_TX = {
 };
 
 /** The playing level test: sections of real levels, adaptive, one take per step (docs/SPEC-LEVEL-TEST.md). */
-function SectionLevelTest({ lang, ds, cal, items, onTake, onDiag, onDone, midiOctave, onOctave, kit, bassTuning, noJazz, mainStyle }: LevelTestProps & { bassTuning?: string }) {
+function SectionLevelTest({ lang, ds, cal, items, onTake, onDiag, onDone, midiOctave, onOctave, kit, bassTuning, noJazz, mainStyle, legacyStarts, report }: LevelTestProps & { bassTuning?: string }) {
   const tx = PIANO_TEST_TX[lang];
   const inst = ds.instrument ?? 'piano';
+  const course = courseOfInstrument(ds.instrument);
+  // §3.1: what the app knows, read once at Start (a test never moves its own start points); the placed records before
+  // the test (the summary shows the records after the write)
+  const known = useRef<{ facts: KnownFacts; placed: Partial<Record<string, PlacedRec>> } | null>(null);
+  const loaded = useRef<Progress | null>(null);
+  useEffect(() => {
+    let live = true;
+    void store.loadProgress().then((p) => {
+      if (live) loaded.current = p;
+    });
+    return () => {
+      live = false;
+    };
+  }, []);
+  const runs = useRef<Run[]>([]);
+  const byMicAtStart = useRef(false);
+  const [lowerAreas, setLowerAreas] = useState<Set<string>>(new Set());
   const cat = useMemo(() => familiesOf(inst), [inst]);
   // Only steps this player's setup shows (guitar add-ons, the bass track and tuning, a practice pad or acoustic kit),
   // and on piano without MIDI only what a microphone can measure (loudness, release, pedal can never pass by mic).
@@ -3269,6 +3326,15 @@ function SectionLevelTest({ lang, ds, cal, items, onTake, onDiag, onDone, midiOc
   const [started, setStarted] = useState(false);
   const [si, setSi] = useState(0);
   const [st, setSt] = useState<StrandState>(() => startState(strands[0]?.rungs.length ?? 0));
+  const startOf = (k: number): number => (strands[k] ? strandStartStep(course, strands[k], known.current?.facts ?? null) : 0);
+  const begin = () => {
+    const p = loaded.current;
+    known.current = p ? { facts: testFacts(p, course, legacyStarts, report), placed: placedRecsOf(p.axisRows, course) } : null;
+    byMicAtStart.current = inputSource(inputKindOf(inst)).src !== 'midi';
+    runs.current = [];
+    setSt(startState(strands[0]?.rungs.length ?? 0, startOf(0)));
+    setStarted(true);
+  };
   const [last, setLast] = useState<TakeMetrics | null>(null);
   const [take, setTake] = useState(0);
   const [auto, setAuto] = useState(false);
@@ -3322,6 +3388,7 @@ function SectionLevelTest({ lang, ds, cal, items, onTake, onDiag, onDone, midiOc
   const rung = strand && st.at >= 0 ? strand.rungs[st.at] : null;
   const finishStrand = (s: StrandState) => {
     placed.current.push({ strand: strand.id, places: strandPlaces(strand, s) });
+    runs.current.push({ kind: 'section', x: strand, s });
     const k = si + 1;
     if (k >= strands.length) {
       const fin = finishPlaces(placed.current, inputSource('keys').src !== 'midi' && inst === 'piano');
@@ -3333,7 +3400,7 @@ function SectionLevelTest({ lang, ds, cal, items, onTake, onDiag, onDone, midiOc
       return list.length ? setChecks({ list, i: 0, places }) : setSummary(places);
     }
     setSi(k);
-    setSt(startState(strands[k].rungs.length));
+    setSt(startState(strands[k].rungs.length, startOf(k)));
     setLast(null);
     setAuto(false);
     setTake((t) => t + 1);
@@ -3375,7 +3442,7 @@ function SectionLevelTest({ lang, ds, cal, items, onTake, onDiag, onDone, midiOc
           <li data-lt-checks="1">{lang === 'he' ? 'משמיעה ומהדף: שתי בדיקות קצרות' : 'By ear and at sight: two short checks'}</li>
         </ol>
         <div className="drill-actions">
-          <button className="btn primary" onClick={() => setStarted(true)} data-test-start="1">
+          <button className="btn primary" onClick={begin} data-test-start="1">
             <Icon k="play" /> {tx.start}
           </button>
           <button className="btn ghost" onClick={() => onDone(null)}>
@@ -3384,31 +3451,34 @@ function SectionLevelTest({ lang, ds, cal, items, onTake, onDiag, onDone, midiOc
         </div>
       </div>
     );
-  if (summary)
+  if (summary) {
+    // §4.6: the records after the write, per tested area; one confirm row per area with a lower measured family
+    const setup = { byMic: byMicAtStart.current };
+    const prevPlaced = known.current?.placed ?? {};
+    const preview = testPlacement(course, runs.current, setup, prevPlaced, new Date().toISOString());
+    const confirm = lowerRows(course, known.current?.facts.drillStart ?? legacyStarts ?? {}, summary, measuredFamilies(course, runs.current, setup));
+    const fams = cat.filter((f) => (summary[f.id] ?? 1) > 1).map((f) => ({ id: f.id, title: f.title[lang], stage: summary[f.id]!, inferred: inferred.includes(f.id) }));
     return (
-      <div className="drill-opts card" data-level-test-done="1">
-        <h2>{tx.done}</h2>
-        <p className="field-hint">{tx.sumHead}</p>
-        <ul className="lt-summary">
-          {cat
-            .filter((f) => (summary[f.id] ?? 1) > 1)
-            .map((f) => (
-              <li key={f.id} {...(inferred.includes(f.id) ? { 'data-inferred': '1', title: MT.inferredNote[lang] } : {})}>
-                {f.title[lang]} · <b dir="ltr">{summary[f.id]}</b>
-                {inferred.includes(f.id) && <span className="field-hint"> · {MT.inferred[lang]}</span>}
-              </li>
-            ))}
-        </ul>
-        {inferred.length > 0 && (
-          <p className="field-hint" data-inferred-note="1">
-            {MT.inferredNote[lang]}
-          </p>
-        )}
-        <button className="btn primary" onClick={() => onDone(summary)} data-test-finish="1">
-          {tx.next}
-        </button>
-      </div>
+      <LevelTestSummary
+        lang={lang}
+        course={course}
+        lines={preview.lines}
+        confirm={confirm}
+        families={fams}
+        lowerAreas={lowerAreas}
+        onLower={(a, on) =>
+          setLowerAreas((cur) => {
+            const n = new Set(cur);
+            if (on) n.add(a);
+            else n.delete(a);
+            return n;
+          })
+        }
+        onDone={() => onDone({ course, starts: summary, runs: [...runs.current], setup, lowerAreas: [...lowerAreas], takes: 0, clean: 0 })}
+        doneLabel={tx.next}
+      />
     );
+  }
   if (checks) {
     const c = checks.list[checks.i];
     const nextCheck = () => {
@@ -3424,6 +3494,10 @@ function SectionLevelTest({ lang, ds, cal, items, onTake, onDiag, onDone, midiOc
       // Phase 1a (shadow): a channel check is a measured channel — every case graded + line (D4)
       const cdg = levelDiag(d, m, played, c.kind === 'ear' ? 'ear-fresh' : 'page-sight', true);
       const lad = applyTake(stt, m, d.startBpm, new Date().toISOString(), ds, { targetBpm: itemTargetBpm(d), channel: c.kind === 'ear' ? 'ear-fresh' : 'page-sight', activeMs: drillTakeMs(d, d.startBpm), vary: hasDrawTable(d.spec) });
+      // §4.1: a channel check is its own run — the area and tier of the generated drill's own level
+      const lv = levelOfDrill(d);
+      const area = lv ? areaOfLevel(course, lv.id) : undefined;
+      if (lv && area) runs.current.push({ kind: 'check', area, level: lv.id, spec: 0, verdict: m.verdict });
       onTake(lad.state, drillEvents(d, m, new Date().toISOString(), session.current, n.current++), drillXp(m), takeInfo(d, m));
       setLast(withDiag(m, cdg));
       timer.current = window.setTimeout(nextCheck, m.verdict === 'clean' ? 1600 : 2600);

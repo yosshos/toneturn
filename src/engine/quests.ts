@@ -75,7 +75,7 @@ const POOL: Record<string, Make> = {
   // Repertoire (SPEC-REPERTOIRE): a piece of the course's repertoire, and one from Blues & progressions.
   rep1: (d) => ({ id: 'rep1', title: { en: 'Practice a repertoire piece', he: 'להתאמן על יצירה מהרפרטואר' }, now: d.sessions.filter((s) => parseRepLesson(s)?.course === d.course).length, target: 1, color: '#12C9B4', glyph: 'scales' }),
   rep2: (d) => ({ id: 'rep2', title: { en: 'A piece from Blues & progressions', he: 'יצירה מבלוז ומהלכים' }, now: d.sessions.filter((s) => { const r = parseRepLesson(s); return !!r && r.course === d.course && repItem(r.course, r.id)?.tier === 2; }).length, target: 1, color: '#A78BFA', glyph: 'scales' }),
-  // Game badges (gameBadges.ts): the newer drum games and the advanced games get a quest of their own — meet the goal
+  // Game stages: the newer drum games and the advanced games get a quest of their own — meet the goal
   // of your level once today (a measured run, gameTiers.clearsRun).
   drumGame: (d) => ({ id: 'drumGame', title: { en: "Meet a drum game's goal", he: 'לעמוד ביעד של משחק תופים' }, now: (d.tierRuns ?? []).filter((r) => r.pass && sameDay(r.at, d.day) && DRUM_QUEST_GAMES.includes(r.game)).length, target: 1, color: '#FF5FA2', glyph: 'sticks' }),
   advGame: (d) => ({ id: 'advGame', title: { en: "Meet an advanced game's goal", he: 'לעמוד ביעד של משחק מתקדם' }, now: (d.tierRuns ?? []).filter((r) => r.pass && sameDay(r.at, d.day) && ADV_QUEST_GAMES.includes(r.game)).length, target: 1, color: '#A78BFA', glyph: 'scales' }),

@@ -111,7 +111,7 @@ const KEYS = ['C', 'D♭', 'D', 'E♭', 'E', 'F', 'G♭', 'G', 'A♭', 'A', 'B�
 const KIND: Record<string, { he: string; en: string }> = {
   drill: { he: 'תרגיל', en: 'Drill' },
   lesson: { he: 'שיעור', en: 'Lesson' },
-  topic: { he: 'רמה בנושא', en: 'Topic level' },
+  topic: { he: 'שלב בנושא', en: 'Topic stage' },  // SPEC-SOCIAL D6 / PM §6.14
   chart: { he: 'מהלך אקורדים', en: 'Chord chart' },
   piece: { he: 'יצירה', en: 'Piece' },
   phrase: { he: 'משפט לנגן', en: 'Phrase' },

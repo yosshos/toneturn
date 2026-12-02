@@ -59,7 +59,7 @@ export function motionAllowed(): boolean {
  * Every other route is an exercise, a game or a tool in use — no icon motion there.
  */
 export const ICON_MOTION_ROUTES: ReadonlySet<string> = new Set([
-  'home', 'path', 'arcade', 'skills', 'friends', 'achievements', 'games', 'drills', 'insights', 'exams', 'plans', 'recordings', 'encore', 'challenges',
+  'home', 'path', 'arcade', 'skills', 'friends', 'games', 'drills', 'insights', 'exams', 'plans', 'recordings', 'encore', 'challenges',
   'classes', 'learned', 'repertoire', 'pieces', 'songs', 'teach', 'diary', 'settings', 'workout', 'online', 'duel',
 ]);
 /** Exercise screens never animate icons: lessons and games run on #/play; Encore's run / record / capture screens. */

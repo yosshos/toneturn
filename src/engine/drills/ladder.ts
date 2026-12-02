@@ -28,6 +28,8 @@ export interface TakeOpts {
   activeMs?: number;
   /** SPEC-SCALE-SWITCHING §4.2: the item has a draw table (`hasDrawTable(drill.spec)`): the take advances `vyN` by 1. */
   vary?: boolean;
+  /** A-PM-3 step 1: a level-test take. SPEC-BADGES B12: it never writes the set-once item dates. */
+  test?: true;
 }
 
 /**
@@ -148,7 +150,14 @@ export function applyTake(state: ItemState, metrics: TakeMetrics, bpm: number, a
   // SPEC-SCALE-SWITCHING §4.2: the next take draws the next line (one of exactly two places that advance it)
   if (opts.vary) s.vyN = (s.vyN ?? 0) + 1;
   s.last = at;
-  s.channels = tallyChannel(s.channels, opts.channel ?? 'page-known', metrics.verdict === 'clean', bpm);
+  {
+    const ch = opts.channel ?? 'page-known';
+    const prevAt = s.channels?.[ch]?.at;
+    s.channels = tallyChannel(s.channels, ch, metrics.verdict === 'clean', bpm);
+    const cur = s.channels[ch];
+    // SPEC-BADGES §1.1: channels[ch].at is set once, when the channel's clean first reaches 1 (never by a test take)
+    if (cur && (prevAt || (cur.clean >= 1 && !opts.test))) s.channels = { ...s.channels, [ch]: { ...cur, at: prevAt ?? at } };
+  }
   if (opts.activeMs && opts.activeMs > 0) s.activeMs = (s.activeMs ?? 0) + Math.round(opts.activeMs);
   const B = wholeBpm(bpm, target);
   const goal0 = s.goalBpm;
@@ -227,9 +236,119 @@ export function applyTake(state: ItemState, metrics: TakeMetrics, bpm: number, a
     };
   }
 
-  const res: LadderResult = { state: s, next: { bpm: s.goalBpm, action }, message };
+  const dated = opts.test ? s : withItemDates(s, at, clean ? B : 0);
+  const res: LadderResult = { state: dated, next: { bpm: s.goalBpm, action }, message };
   if (target && s.goalBpm >= target) res.targetReached = true;
   return res;
+}
+
+// ───────────────────────────── SPEC-BADGES §1.1: set-once item dates ─────────────────────────────
+
+/** T02's tiers (×1.4, ×1.8); `climbAt[k − 1]` is indexed by them. */
+export const CLIMB_TIERS = [1.4, 1.8] as const;
+/** T02: a climb counts only when the record day is at least this many days after the first clean take. */
+export const CLIMB_MIN_DAYS = 14;
+/** T03: clean at or above this share of the target, once closed. */
+export const OVER_SHARE = 1.25;
+const DAY_MS = 86400000;
+
+/** closed(st) (§1.1): the item passed its level target. */
+export const itemClosed = (st: ItemState): boolean => !!st.targetBpm && itemPass(st, 0, st.targetBpm).target;
+
+/** The qualifying date of `closed`: the pass-log entry at which PASS_TAKES and PASS_DAYS first both hold. */
+export function closedQualifyingDate(st: ItemState): string | undefined {
+  if (!st.targetBpm) return undefined;
+  const all = st.passLog ?? (st.history ?? []).map((h) => ({ at: h.at, bpm: h.bpm }));
+  const days = new Set<string>();
+  let n = 0;
+  for (const x of [...all].sort((a, b) => (a.at < b.at ? -1 : a.at > b.at ? 1 : 0))) {
+    if (x.bpm < PASS_SHARE * st.targetBpm - 1e-9) continue;
+    n += 1;
+    days.add(x.at.slice(0, 10));
+    if (n >= PASS_TAKES && days.size >= PASS_DAYS) return x.at;
+  }
+  return undefined;
+}
+
+/** The qualifying date of T03's condition (a clean record ≥ 1.25 × target, not before the close). */
+export function overQualifyingDate(st: ItemState): string | undefined {
+  if (!st.targetBpm || !itemClosed(st)) return undefined;
+  const from = st.closedAt ?? closedQualifyingDate(st) ?? '';
+  const h = (st.history ?? []).filter((x) => x.bpm >= OVER_SHARE * st.targetBpm! - 1e-9).map((x) => (x.at < from ? from : x.at)).sort();
+  return h[0];
+}
+
+/** The qualifying date of T02 slot k − 1: the first history record ≥ 14 days after the first clean with the ratio. */
+export function climbQualifyingDate(st: ItemState, k: number): string | undefined {
+  const f = st.firstClean;
+  if (!f || !(f.bpm > 0)) return undefined;
+  const t0 = Date.parse(f.at);
+  const tier = CLIMB_TIERS[k - 1];
+  const hit = (st.history ?? []).filter((x) => Date.parse(x.at) - t0 >= CLIMB_MIN_DAYS * DAY_MS - 1 && x.bpm / f.bpm >= tier - 1e-9).map((x) => x.at).sort();
+  return hit[0];
+}
+
+const minDate = (...xs: (string | null | undefined)[]): string | undefined => {
+  let m: string | undefined;
+  for (const x of xs) if (x && (!m || x < m)) m = x;
+  return m;
+};
+export { minDate as earliestDate };
+
+/**
+ * The set-once dates after a practice take at `at` (cleanBpm `cleanB` when the take was clean, else 0). Each date is
+ * written once and never moves later; pure. A test take never calls this (B12).
+ */
+export function withItemDates(st: ItemState, at: string, cleanB: number): ItemState {
+  let s = st;
+  const set = (patch: Partial<ItemState>) => (s = s === st ? { ...st, ...patch } : { ...s, ...patch });
+  if (cleanB > 0 && !s.firstClean) set({ firstClean: { at, bpm: cleanB } });
+  if (!s.closedAt && itemClosed(s)) set({ closedAt: minDate(closedQualifyingDate(s), at) });
+  if (s.closedAt && !s.overAt && s.targetBpm && s.cleanBpm >= OVER_SHARE * s.targetBpm - 1e-9) set({ overAt: at < s.closedAt ? s.closedAt : at });
+  if (cleanB > 0 && s.firstClean && s.firstClean.bpm > 0 && Date.parse(at) - Date.parse(s.firstClean.at) >= CLIMB_MIN_DAYS * DAY_MS - 1) {
+    const slots = (s.climbAt ?? []).slice();
+    let changed = false;
+    CLIMB_TIERS.forEach((tier, i) => {
+      if (!slots[i] && cleanB / s.firstClean!.bpm >= tier - 1e-9) (slots[i] = at), (changed = true);
+    });
+    if (changed) set({ climbAt: CLIMB_TIERS.map((_, i) => slots[i] ?? null) });
+  }
+  return s;
+}
+
+/** §1.1 Backfill (one time, at the badge migration): the set-once dates of an item that predates them. Where the
+ *  pass log or history no longer holds the entry, the date is `last` (a stated gap). Pure; returns the same object
+ *  when nothing is added. `channels[ch].at` = `last` for a channel with clean ≥ 1. */
+export function backfillItemDates(st: ItemState): ItemState {
+  let s = st;
+  const set = (patch: Partial<ItemState>) => (s = { ...s, ...patch });
+  if (!s.firstClean && s.cleanBpm > 0) {
+    const h = [...(s.history ?? [])].sort((a, b) => (a.at < b.at ? -1 : 1))[0];
+    set({ firstClean: h ? { at: h.at, bpm: h.bpm } : { at: s.last, bpm: s.cleanBpm } });
+  }
+  if (!s.closedAt && itemClosed(s)) set({ closedAt: closedQualifyingDate(s) ?? s.last });
+  if (s.closedAt && !s.overAt && s.targetBpm && s.cleanBpm >= OVER_SHARE * s.targetBpm - 1e-9) set({ overAt: overQualifyingDate(s) ?? s.last });
+  if (s.firstClean) {
+    const slots = CLIMB_TIERS.map((_, i) => s.climbAt?.[i] ?? climbQualifyingDate(s, i + 1) ?? null);
+    if (slots.some(Boolean) && slots.some((x, i) => x !== (s.climbAt?.[i] ?? null))) set({ climbAt: slots });
+  }
+  if (s.channels) {
+    let ch = s.channels;
+    for (const [k, v] of Object.entries(s.channels)) if (v && v.clean >= 1 && !v.at) ch = { ...ch, [k]: { ...v, at: s.last } };
+    if (ch !== s.channels) set({ channels: ch });
+  }
+  return s;
+}
+
+/** Backfill over a whole item map (same object when nothing changed). */
+export function backfillItems(items: Record<string, ItemState> | undefined): Record<string, ItemState> | undefined {
+  if (!items) return items;
+  let out: Record<string, ItemState> | null = null;
+  for (const [id, st] of Object.entries(items)) {
+    const b = backfillItemDates(st);
+    if (b !== st) (out ??= { ...items })[id] = b;
+  }
+  return out ?? items;
 }
 
 // ───────────────────────────── weakness and today's items ─────────────────────────────

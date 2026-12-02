@@ -141,7 +141,7 @@ describe('sung pitch scoring', () => {
   });
 });
 
-function run(id: Parameters<typeof makeLesson>[0], script: ScriptStep[], sing: SingStep[] = [], mode: 'voice' | 'buttons' = 'voice') {
+function run(id: Parameters<typeof makeLesson>[0], script: ScriptStep[], sing: SingStep[] = [], mode: 'voice' | 'buttons' = 'voice', course?: 'ear' | 'voice') {
   const lesson = makeLesson(id, 5);
   const stt = new ScriptedTranscriber(script);
   const pitch = new ScriptedPitch(sing);
@@ -149,7 +149,7 @@ function run(id: Parameters<typeof makeLesson>[0], script: ScriptStep[], sing: S
   const c = new LessonController(
     lesson,
     { audio: new FakeAudio(), tts, stt, mic: new FakeMic(), pitch, clock: immediateClock, simulated: true },
-    { inputLang: 'en', outputLang: 'en', naming: 'letter' },
+    { inputLang: 'en', outputLang: 'en', naming: 'letter', course },
     mode,
   );
   stt.expected = () => c.getView().question.answer;
@@ -178,8 +178,8 @@ describe('controller with new lesson kinds', () => {
     expect(c.getView().session.records.every((r) => r.outcome === 'correct')).toBe(true);
   });
 
-  it('singing: accurate, flat→retry→accurate, unclear does not cost an attempt', async () => {
-    const { c, tts, pitch } = run('sing-home-five', [], [5, -80, 10, { noise: true }, { silence: true }, 0]);
+  it('singing (Voice course): accurate, flat→retry→accurate, unclear does not cost an attempt', async () => {
+    const { c, tts, pitch } = run('sing-home-five', [], [5, -80, 10, { noise: true }, { silence: true }, 0], 'voice', 'voice');
     await c.start();
     await until(() => c.getView().stage === 'complete');
     const recs = c.getView().session.records;
@@ -217,8 +217,8 @@ describe('controller with new lesson kinds', () => {
     await until(() => c.getView().stage === 'complete');
   });
 
-  it('a sung note a little off (within 60 cents) counts, and says so', async () => {
-    const { c, tts } = run('sing-home-five', [], [45, -55, 0]);
+  it('a sung note a little off (within 60 cents) counts, and says so (Voice course)', async () => {
+    const { c, tts } = run('sing-home-five', [], [45, -55, 0], 'voice', 'voice');
     await c.start();
     await until(() => c.getView().stage === 'complete');
     expect(c.getView().session.records.map((r) => r.outcome)).toEqual(['correct', 'correct', 'correct']);
