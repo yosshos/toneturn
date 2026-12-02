@@ -2853,6 +2853,21 @@ export function App() {
     if (from === 'workout') {
       drillToday.current = false;
       coachInit.current = null;
+      // fix list 2026-12-02 item 7 (one decision owner): a block's coach run that reached its own end (its saved run
+      // cleared) ends the block — credited with the active time played, and never reopened for the minutes the active
+      // clock still shows (the coach's clock and the workout's had decided apart: "we'll come back", then the same
+      // exercise again). Stopped by the player, the run stays saved and Continue resumes it.
+      const lb = liveBlock.current;
+      const wr = wrunRef.current;
+      if (lb?.coach && wr && !wr.finished && wr.day === today) {
+        const b = wr.blocks.find((x) => x.id === lb.id);
+        if (b && !hasCoachRun(blockRunKey(wr, b))) {
+          flushLive();
+          liveBlock.current = null;
+          const r2 = wrunRef.current;
+          if (r2 && !r2.finished && r2.blocks[r2.at]?.id === lb.id) saveRun({ ...nextBlock(r2), between: lb.id });
+        }
+      }
     }
     if (from === 'repertoire') {
       // A repertoire item practiced as drills: one result for the item (score = clean takes / takes), with the course;
@@ -3414,7 +3429,7 @@ export function App() {
    * W3 for blocks that run on their own screens (Improvise, a game, the vocal warm-up, the drums' technique): the block
    * is credited with the player's ACTIVE time there, every few seconds and on the way back — not in full on entry.
    */
-  const liveBlock = useRef<{ id: string; t0: number; credited: number; /** The block's screen (the first route after it opened). */ route?: string; /** The screens the block spans (the Repertoire review: the piece and the practice opened from it). */ routes?: readonly string[] } | null>(null);
+  const liveBlock = useRef<{ id: string; t0: number; credited: number; /** The block's screen (the first route after it opened). */ route?: string; /** The screens the block spans (the Repertoire review: the piece and the practice opened from it). */ routes?: readonly string[]; /** Fix list 2026-12-02 item 7: a coach run owns its block's end (the live clock credits it, never cuts it). */ coach?: boolean } | null>(null);
   const flushLive = () => {
     const lb = liveBlock.current;
     const r = wrunRef.current;
@@ -3426,16 +3441,19 @@ export function App() {
     if (i < 0) return (liveBlock.current = null), undefined;
     if (ms > 0) saveRun(creditBlock(r, lb.id, ms));
     if (blockLeftMs(wrunRef.current!, i) <= 0) {
-      // §5: the block's time is up — the between-blocks screen shows at the end of the take (below), not only on Back
-      if (wrunRef.current?.between === lb.id && lb.route) liveTimeUp.current = lb.routes ?? [lb.route];
+      // §5: the block's time is up — the between-blocks screen shows at the end of the take (below), not only on Back.
+      // Fix list 2026-12-02 item 7: never under a coach run — the coach ends the block at its own natural point (it
+      // used to be cut right after "Faster", the live clock and the coach's clock deciding apart)
+      if (wrunRef.current?.between === lb.id && lb.route && !lb.coach) liveTimeUp.current = lb.routes ?? [lb.route];
+      if (lb.coach) return;
       liveBlock.current = null;
     }
   };
   /** The screen of a live block whose time ran out: waiting for the take in progress to end. */
   const liveTimeUp = useRef<readonly string[] | null>(null);
-  const startLive = (id: string, routes?: readonly string[]) => {
+  const startLive = (id: string, routes?: readonly string[], coach = false) => {
     flushLive();
-    liveBlock.current = { id, t0: Date.now(), credited: 0, ...(routes ? { routes } : {}) };
+    liveBlock.current = { id, t0: Date.now(), credited: 0, ...(routes ? { routes } : {}), ...(coach ? { coach: true } : {}) };
   };
   useEffect(() => {
     const id = window.setInterval(flushLive, 5000);
@@ -3944,13 +3962,18 @@ export function App() {
       }
     }
     if (!fam && !queue?.length) return false;
-    startLive(b.id);
+    startLive(b.id, undefined, !!fam);
     blockQueueKey.current = null;
     beginRun({ origin: 'drills', label: 'technique', drillFrom: 'workout', chartQueue: fam ? null : queue ? blockList(b, queue) : null });
     drillToday.current = false;
     // owner 2026-11-25: the block's coach run is kept for the day under the session and the block — stopped (Back, a
     // reload, the app closed), Continue on Today opens it where it stopped
-    coachInit.current = fam ? { fam, minutes: b.minutes, walk, resumeKey: wrunRef.current ? blockRunKey(wrunRef.current, b) : `block:${today}:${b.id}` } : null;
+    // fix list 2026-12-02 item 7: a fresh coach run gets what is LEFT of its block (a block reopened after a short run
+    // used to start a full-length coach from its first cell: the same exercise again)
+    const wr = wrunRef.current;
+    const bi = wr ? wr.blocks.findIndex((x) => x.id === b.id) : -1;
+    const leftMin = wr && bi >= 0 ? Math.max(1, Math.round(blockLeftMs(wr, bi) / 60000)) : b.minutes;
+    coachInit.current = fam ? { fam, minutes: leftMin, walk, resumeKey: wr ? blockRunKey(wr, b) : `block:${today}:${b.id}` } : null;
     setDrillsNonce((n) => n + 1);
     go('drills');
     return true;
