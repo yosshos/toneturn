@@ -26,7 +26,10 @@ describe('durations in Hebrew', () => {
   it('no Stats or Compare duration is wrapped as LTR text any more', () => {
     const stats = readFileSync('src/ui/Stats.tsx', 'utf8');
     expect(stats).not.toMatch(/<N>\{[^}]*fmtDuration/);
+    // SPEC-SOCIAL v2 §4: the friend card (S1) shows no practice time at all (its effort line is week XP and streak),
+    // so it has no duration to wrap; if one comes back it goes through <Dur>, never fmtDuration in LTR text.
     const cmp = readFileSync('src/ui/Compare.tsx', 'utf8');
-    expect(cmp).toContain('<bdi>{fmt(a)}</bdi>');
+    expect(cmp).not.toMatch(/fmtDuration/);
+    expect(cmp).not.toMatch(/dir="ltr"[^>]*>\s*\{[^}]*(?:fmt|dur)\w*\(/i);
   });
 });

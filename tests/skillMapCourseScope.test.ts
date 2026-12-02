@@ -15,6 +15,7 @@ import type { ItemState } from '../src/engine/drills/types';
 import { SkillMap } from '../src/ui/SkillMap';
 import { courseAxes } from '../src/ui/Stats';
 import { CourseContext, type CourseCtx } from '../src/ui/courseContext';
+import { registerProgressStores } from '../src/ui/courseProgress';
 import { STRINGS } from '../src/i18n/strings';
 import type { Progress } from '../src/storage/progress';
 vi.setConfig({ testTimeout: 180_000 });
@@ -102,8 +103,20 @@ describe('F2: the Ear and Voice radars draw only the course\'s own areas', () =>
   // PM v12.18 §6.5 (2026-12-01): the radar draws the course's v7 axes (Ear: Melody, Harmony, Rhythm, Sight-reading,
   // Theory, + Improvisation with an improvising style), never the seven rating domains.
   const radarAxes = (html: string) => [...html.matchAll(/<text[^>]*data-axis="([^"]+)"/g)].map((m) => m[1]);
-  it('the Ear Skill Map radar is the v7 Ear axes, not the seven domains', () => {
+  it('the Ear radar waits for the first Ear level (owner: no empty displays); the area rows show before it', () => {
     const html = render('ear');
+    expect(html).not.toContain('data-radar-axes=');
+    expect(html).toContain('data-area-row="melody"');
+  });
+  it('the Ear Skill Map radar is the v7 Ear axes, not the seven domains', () => {
+    // one passed Ear level (the axis store's shown high-water mark) brings the radar in
+    registerProgressStores({ axis: { shownHW: (c: string, a: string) => (c === 'ear' && a === 'melody' ? 1 : null), rankHW: () => null, barHW: () => null, courseHW: () => null, placedTier: () => null, passes: () => [] } as never });
+    let html: string;
+    try {
+      html = render('ear');
+    } finally {
+      registerProgressStores({ axis: null });
+    }
     expect(html).toContain('data-radar-axes="5"');
     expect(radarAxes(html)).toEqual(['ear:melody', 'ear:harmony', 'ear:rhythm', 'ear:reading', 'ear:theory']);
     expect(axisIds(html)).not.toContain('ear');

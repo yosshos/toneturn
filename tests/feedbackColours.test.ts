@@ -30,8 +30,18 @@ describe('celebrations: no confetti, no particle bursts', () => {
     });
     expect(hits).toEqual([]);
   });
-  it('the Paper sheets stand in: streak milestone, badge / rank unlock, mini-lesson learned, league up', () => {
-    for (const f of ['src/ui/Streak.tsx', 'src/ui/BadgeUnlock.tsx', 'src/ui/MiniLesson.tsx', 'src/ui/Compete.tsx']) expect(readFileSync(f, 'utf8'), f).toContain('<PaperSheets');
+  it('the Paper sheets stand in: streak milestone, mini-lesson learned; the badge card stacks its disc sheets; league up is one calm card', () => {
+    for (const f of ['src/ui/Streak.tsx', 'src/ui/MiniLesson.tsx']) expect(readFileSync(f, 'utf8'), f).toContain('<PaperSheets');
+    // SPEC-BADGES §6.3 / §5.7: the old BadgeUnlock and rank-up overlay are retired; the one badge card shows the
+    // BadgeDisc, whose three Paper sheets stack in (static under reduced motion). No particles, no mascot.
+    const card = code(readFileSync('src/ui/BadgeCard.tsx', 'utf8'));
+    expect(card).toContain('<BadgeDisc');
+    expect(card).not.toMatch(/<Toni\b|<Burst\b/);
+    // SPEC-SOCIAL v2 §4.4 (D7): a league move up is one calm, static card — no sheets, no mascot, no chord.
+    const compete = code(readFileSync('src/ui/Compete.tsx', 'utf8'));
+    const move = compete.slice(compete.indexOf('export function LeagueMoveCard'));
+    expect(move.length).toBeGreaterThan(30);
+    expect(move.slice(0, move.indexOf('\n}') + 2)).not.toMatch(/<PaperSheets|<Toni\b|piano\.play/);
     const html = renderToStaticMarkup(createElement(PaperSheets, { tone: 'sun' }));
     expect(html).toContain('aria-hidden="true"');
     expect(html.match(/<i>/g)).toHaveLength(3);
