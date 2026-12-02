@@ -51,6 +51,7 @@ import { resultKind } from '../engine/resultKind';
 import { normCourse, testOf, testSessionId, testXpSessionId } from '../engine/sessionIds';
 type CourseId = import('../engine/courses').CourseId;
 import { mergeAxisRows } from './axisRows';
+import { stepRowFields } from './stepRows';
 import { srcOfResult } from '../engine/eventSource';
 
 /** SPEC-PRACTICE-SESSION §11.4: the lesson id Momentum's XP bonuses ride on (XP for the league, never a practice day). */
@@ -205,6 +206,14 @@ export interface Progress {
   testsAt?: Partial<Record<import('../engine/courses').CourseId, string>>;
   /** A-LT-TV-2: the latest `test-xp` reward per course (ISO), rebuilt. */
   lastTestXpAt?: Partial<Record<import('../engine/courses').CourseId, string>>;
+  /** SPEC-PLACEMENT §9.5: per Ear skill, the rating up to which its topic steps are Placed (stepRows.ts), rebuilt. */
+  earPlaced?: Partial<Record<import('../engine/lesson').SkillId, import('./stepRows').EarPlacedSkill>>;
+  /** SPEC-LEVEL-TEST §6.2 (a): steps with an own answer (a `step-…` session row), and when; rebuilt. */
+  ownAnswered?: Record<string, string>;
+  /** §6.2 order 3: steps whose `pquick` check passed (every question first-try right), and when; rebuilt. */
+  quickPassed?: Record<string, { at: string; n: number }>;
+  /** §6.2: the distinct `pquick` sessions per step (the quick check's seed; never decreasing); rebuilt. */
+  pquickCount?: Record<string, number>;
 }
 
 /** SPEC-BADGES §1.1 `resultDays[d]`. */
@@ -232,6 +241,7 @@ export interface FinePitchLevel {
 export const PROGRESS_FIELD_CLASS: Record<keyof Progress, 'replace' | 'merge' | 'rebuilt'> = {
   version: 'rebuilt', xp: 'rebuilt', applied: 'rebuilt', lessons: 'rebuilt', history: 'rebuilt', streak: 'rebuilt', review: 'rebuilt',
   placementUnlocks: 'rebuilt', testsDone: 'rebuilt', testsAt: 'rebuilt', lastTestXpAt: 'rebuilt',
+  earPlaced: 'rebuilt', ownAnswered: 'rebuilt', quickPassed: 'rebuilt', pquickCount: 'rebuilt',
   resultDays: 'rebuilt', resultAreas: 'rebuilt', firstRow: 'rebuilt', finePitch: 'rebuilt', badgeFacts: 'merge',
   games: 'replace', daily: 'replace', ghosts: 'replace', tfBest: 'replace', bests: 'replace', vocal: 'replace', lastTierClear: 'replace',
   pitchMemory: 'replace', gameKeys: 'replace', gameTiers: 'replace', gameXpDays: 'replace', tierRuns: 'replace', granted: 'replace', openTakeXp: 'replace',
@@ -1018,6 +1028,8 @@ export function applyResult(p: Progress, r: LessonResult, now: Date): Progress {
     xp: p.xp + (r.xpCounted || isTest ? 0 : r.xp),
     ...open,
     ...testFields(p, r, kind),
+    // SPEC-LEVEL-TEST §6.2 / SPEC-PLACEMENT §9.5: placed Ear marks, own answers, quick-check passes and counts
+    ...stepRowFields(p, r, isTest),
     applied: [...p.applied, eventId].slice(-500),
     lessons: {
       ...p.lessons,

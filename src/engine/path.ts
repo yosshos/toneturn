@@ -20,6 +20,8 @@ import { DOMAINS, domainOf, evidence, expected, type DomainId, type RatingEvent,
 import { BASICS_ORDER, LESSON_AREA, PREREQ } from './intake';
 import { LESSON_ORDER, makeLesson, type LessonDef, type LessonId, type Question, type SkillId } from './lesson';
 import { TOPIC_GEN, genTopic, topicLesson } from './topicKit';
+import { fitQuestion } from './voiceFit';
+import type { VoiceRange } from './vocal';
 import type { Track } from './intake';
 import { inCourse, isJazzStep, JAZZ_GAMES, isKeysForAll, PIANO_ONLY_JAZZ_TOPICS, playsKeys, type CourseId } from './courses';
 import { stepTier, tierSpec } from './gameTiers';
@@ -94,8 +96,6 @@ export type StepState = 'done' | 'mastered' | 'tested' | 'placed' | 'quick' | 'r
 export interface UnitStep {
   step: PathStep;
   state: StepState;
-  /** A ✓ from the level test's set alone (CheckVerdict.fromPlacement): shown, never written to the ticked rows. */
-  fromPlacement?: true;
   stars?: number;
   /**
    * SPEC-PATH-ROLE §8: the one star scale 0–5 (1–3 = opened, 4 = half the keys at the target / repeated clean,
@@ -230,6 +230,10 @@ export interface PathInput {
   course?: CourseId;
   /** SPEC-LEVEL-TEST §6.3: every ✓ once shown (`ax:all:ticked:*` tick keys); with no course a unit-scoped id never counts. */
   everTicked?: ReadonlySet<string>;
+  /** SPEC-LEVEL-TEST §6.2 (a): steps with an own answer (Progress.ownAnswered, rebuilt from `step-…` rows). */
+  ownAnswered?: Readonly<Record<string, string>>;
+  /** §6.2 order 3 / SPEC-PLACEMENT §9.5 step 2: placed steps whose `pquick` check passed (Progress.quickPassed). */
+  quickPassed?: Readonly<Record<string, { at: string; n: number }>>;
   /** 0.61: the technique families / vocal programs this player's course path may use, in teaching order. Absent = no ladder steps. */
   ladderFamilies?: string[];
   /** Ladder level ids left out of the path (N10: low-B levels on a bass without a low B). */
@@ -1059,8 +1063,6 @@ const subNudge = (ev: SubEvidence | undefined) => (ev && ev.n >= 3 ? Math.max(-1
 
 export interface CheckVerdict {
   state: 'tested' | 'placed' | 'quick' | 'refresh' | null;
-  /** The ✓ stands only on the level test's set (SPEC-PLACEMENT §9.5 interim): never written to the ticked rows. */
-  fromPlacement?: true;
   why?: { en: string; he: string };
 }
 
@@ -1109,6 +1111,9 @@ export function checkStep(s: PathStep, inp: PathInput, subs: Map<string, SubEvid
   return { state: 'tested', why: KEPT_WHY };
 }
 
+/** One step's verdict over an input (the sub-skill evidence built from its events): for checks and tests. */
+export const stepVerdict = (s: PathStep, inp: PathInput): CheckVerdict => checkStep(s, inp, subEvidence(inp.events));
+
 function checkStepLive(s: PathStep, inp: PathInput, subs: Map<string, SubEvidence>): CheckVerdict {
   // Ladder steps are passed only by measured playing / singing (owner, 0.61) — never by rating evidence.
   if (s.ladder) {
@@ -1124,6 +1129,24 @@ function checkStepLive(s: PathStep, inp: PathInput, subs: Map<string, SubEvidenc
   // Bonus games and repertoire items (pathBonus.ts): only their own measured results pass them.
   if (s.bonus || s.rep) return { state: null };
   if (inp.keep.includes(s.id)) return { state: null };
+  const rated = ratingRules(s, inp, subs);
+  // SPEC-PLACEMENT §9.5 / SPEC-LEVEL-TEST §6.2: a placed topic step — the quick check's own ✓ first (it ignores the P,
+  // ceiling and repetitions rules); else Placed until the rating rules give ✓ AND the step has an own answer (a unit
+  // test-out passes it too). A miss, a failed check or one own answer never makes it worse.
+  if (inp.facts.placedBy?.[s.id]) {
+    const qp = inp.quickPassed?.[s.id];
+    if (qp) return { state: 'tested', why: QUICK_WHY(qp.n) };
+    if (rated.state === 'tested' && (inp.ownAnswered?.[s.id] || inp.facts.tests?.[s.id])) return rated;
+    return { state: 'placed', why: EAR_PLACED_WHY };
+  }
+  return rated;
+}
+
+const EAR_PLACED_WHY = { en: 'Placed · answer to confirm', he: 'שיבוץ · ענו לאישור' };
+const QUICK_WHY = (n: number) => ({ en: `✓ because: ${n} right in a quick check`, he: `✓ כי: ${n} נכונות בבדיקה קצרה` });
+
+/** §9.5 step 4: the rating rules (the placement's set no longer lifts the ceiling or waives the repetitions). */
+function ratingRules(s: PathStep, inp: PathInput, subs: Map<string, SubEvidence>): CheckVerdict {
   const ev = subs.get(s.sub);
   const F = frontierOf(s.skill, inp) + subNudge(ev);
   const P = expected(F, s.difficulty);
@@ -1139,30 +1162,25 @@ function checkStepLive(s: PathStep, inp: PathInput, subs: Map<string, SubEvidenc
   const prereqSubs = SUB_PREREQ[s.sub] ?? [];
   const anyRight = (ev?.correct ?? 0) > 0 || prereqSubs.some((p) => (subs.get(p)?.correct ?? 0) > 0);
   if (!anyRight) return pl && pl.r - 100 >= s.difficulty ? { state: 'quick', why: { en: 'Looks easy for you — a quick check?', he: 'נראה לכם קל — בדיקה קצרה?' } } : { state: null };
-  // P2: the evidence ceiling (no ✓ above what was really shown, twice of three).
-  // SPEC-PLACEMENT §9.5 drops the placement's lift together with Placed Ear steps (not built yet); until then a ✓ the
-  // placement alone gives is marked `fromPlacement` and never enters the durable ticked set (SPEC-LEVEL-TEST §6.3).
-  const h = Math.max(ev?.h ?? 0, pl ? pl.r - 100 : 0);
-  const lifted = s.difficulty > (ev?.h ?? 0) + 50 || !ev || ev.n < 3 || ev.sessions < 2;
+  // P2: the evidence ceiling (no ✓ above what was really shown, twice of three). SPEC-PLACEMENT §9.5: the placement's
+  // set no longer lifts it (its steps are Placed instead).
+  const h = ev?.h ?? 0;
   if (s.difficulty > h + 50) return { state: null };
-  // Repetitions: ≥ 3 answers in ≥ 2 sessions, unless the level test measured the skill.
-  if (!pl && (!ev || ev.n < 3 || ev.sessions < 2)) return { state: null };
+  // Repetitions: ≥ 3 answers in ≥ 2 sessions (§9.5: also after a placement).
+  if (!ev || ev.n < 3 || ev.sessions < 2) return { state: null };
   // Not on a slide.
   if (ev && ev.n >= 3 && ev.ewma < 0.75) return { state: null };
   // Speed (P4): neutral without data.
   const sp = inp.speed?.[s.sub];
   if (sp !== undefined && sp > 1.25) return { state: null };
   // Recency (P8): older than 60 days → needs a refresh.
-  const last = Math.max(ev?.last ?? 0, pl?.at ?? 0);
+  const last = ev.last;
   if (inp.now.getTime() - last > 60 * DAY) return { state: 'refresh', why: { en: 'Known before — time for a refresh', he: 'ידעתם — הגיע הזמן לרענון' } };
   const days = Math.round((inp.now.getTime() - last) / DAY);
-  const n = ev?.correct ?? 0;
+  const n = ev.correct;
   return {
     state: 'tested',
-    ...(lifted ? { fromPlacement: true as const } : {}),
-    why: pl && n < 3
-      ? { en: `✓ from your level test${n ? ` and ${n} right answers` : ''}`, he: `✓ ממבחן הרמה${n ? ` ו־${n} תשובות נכונות` : ''}` }
-      : { en: `✓ because: ${n} right, ${sp !== undefined ? 'at your speed, ' : ''}within ${Math.max(1, days)} days`, he: `✓ כי: ${n} נכונות, ${sp !== undefined ? 'בקצב שלכם, ' : ''}ב־${Math.max(1, days)} הימים האחרונים` },
+    why: { en: `✓ because: ${n} right, ${sp !== undefined ? 'at your speed, ' : ''}within ${Math.max(1, days)} days`, he: `✓ כי: ${n} נכונות, ${sp !== undefined ? 'בקצב שלכם, ' : ''}ב־${Math.max(1, days)} הימים האחרונים` },
   };
 }
 
@@ -1251,7 +1269,7 @@ export function buildPath(inp: PathInput): PathView {
       return { step: s, state: ms >= 5 ? 'mastered' : 'done', stars: d.stars, mstars: ms, ...extra };
     }
     const v = verdict.get(s.id);
-    if (v?.state === 'tested') return { step: s, state: 'tested', why: v.why, mstars: 0, ...(v.fromPlacement ? { fromPlacement: true as const } : {}), ...extra };
+    if (v?.state === 'tested') return { step: s, state: 'tested', why: v.why, mstars: 0, ...extra };
     if (v?.state === 'placed') return { step: s, state: 'placed', why: v.why, mstars: 0, ...extra };
     if (v?.state === 'refresh') return { step: s, state: 'refresh', why: v.why, ...extra };
     return { step: s, state: 'open', ...extra };
@@ -2048,6 +2066,61 @@ export function stepSession(s: PathStep, seed: number, mode: 'step' | 'probe' | 
   if (s.kind !== 'topic' || !s.topic) return null;
   return topicLesson(s.topic, s.level ?? 1, seed, mode === 'probe' ? 4 : mode === 'quick' ? 3 : 6);
 }
+
+/**
+ * SPEC-PLACEMENT §9.5: the Ear topic steps the placement rows mark (Progress.earPlaced): a catalogue topic step of a
+ * placing skill whose difficulty is at or below that skill's `low`. Never a ✓ — they show Placed (SPEC-LEVEL-TEST §6.2).
+ */
+export function earPlacedBy(earPlaced: Partial<Record<SkillId, { low: number | null }>> | undefined): Record<string, true> {
+  const out: Record<string, true> = {};
+  if (!earPlaced) return out;
+  for (const s of stepCatalogue()) {
+    if (s.kind !== 'topic' || !s.topic) continue;
+    const low = earPlaced[s.skill]?.low;
+    if (typeof low === 'number' && s.difficulty <= low) out[s.id] = true;
+  }
+  return out;
+}
+
+/** The facts with the Ear placement's placed topic steps added (ladder steps keep theirs). */
+export function withEarPlaced(f: PathFacts, earPlaced: Parameters<typeof earPlacedBy>[0]): PathFacts {
+  const ear = earPlacedBy(earPlaced);
+  return Object.keys(ear).length ? { ...f, placedBy: { ...(f.placedBy ?? {}), ...ear } } : f;
+}
+
+/** Is a question sung (it has notes to sing)? */
+const isSung = (q: Question) => q.kind === 'sing' || q.kind === 'sing-seq' || q.kind === 'sing-run';
+
+/**
+ * SPEC-LEVEL-TEST §6.2: the quick check of a placed topic step, built already fitted to the learner's range — the
+ * `quick` draw (3 questions), topped up with draws of the same step (seeds seed + 1 … seed + 8) keeping only questions
+ * that fit (with a range: `fitQuestion(q, range) !== null`, in its fitted form; without one, sung questions are left
+ * out). The first 3 fitting are renumbered `${topic}-1 … -n`; n ≥ 2 gives the lesson, fewer gives null (no check).
+ */
+export function quickCheckLesson(step: PathStep, seed: number, range: VoiceRange | null | undefined): LessonDef | null {
+  const first = stepSession(step, seed, 'quick');
+  if (!first || !step.topic) return null;
+  const kept: Question[] = [];
+  const take = (qs: readonly Question[]) => {
+    for (const q of qs) {
+      if (kept.length >= 3) return;
+      const f = range ? fitQuestion(q, range) : isSung(q) ? null : q;
+      if (f) kept.push(f);
+    }
+  };
+  take(first.questions);
+  for (let k = 1; k <= 8 && kept.length < 3; k++) take(topicLesson(step.topic, step.level ?? 1, (seed + k) >>> 0, 3).questions);
+  if (kept.length < 2) return null;
+  return { ...first, questions: kept.map((q, i) => ({ ...q, id: `${step.topic}-${i + 1}` }) as Question) };
+}
+
+/** The quick check's seed: the step id and its own `pquick` count (no day: render and tap build the same lesson). */
+export const quickCheckSeed = (stepId: string, pquickCount: number): number => {
+  let h = 2166136261;
+  const t = `${stepId}|${pquickCount}`;
+  for (let i = 0; i < t.length; i++) h = Math.imul(h ^ t.charCodeAt(i), 16777619) >>> 0;
+  return h >>> 0;
+};
 
 /** The checkpoint of a unit (P7): 8 mixed items from its steps, 2–3 per area. */
 export function checkpointSession(unit: PathUnit, seed: number): LessonDef {

@@ -262,12 +262,12 @@ import { ChallengeSheet } from './lazyScreens';
 import { clearPendingChallenge, openChallenge, pendingChallenge, postMilestones, savePendingChallenge, type OpenedChallenge } from '../cloud/community';
 import { challengeFromHash, learnedStandards, type MilestoneEvents } from '../engine/socialRound';
 import { effectivePrivacy } from '../engine/privacy';
-import { loadSlot, saveSlot } from '../storage/resume';
+import { loadSlot, parsePathStepKey, pathStepKey, saveSlot } from '../storage/resume';
 import { assignRunKey, hasCoachRun, loadOpenRun, loadQueueIds } from '../storage/coachRun';
 import { addSessionRecord, clampDaily, dailyMinutesOf, legacyRunSlotKey, pickRun, practiceDaysOf, runSlotKey, sessionRecordOf, todayEditsFor, todayFocusFor, weeklyGoalMin, withTodayEdits, type SessionFocus } from '../engine/practiceSession';
 import { nodeTitle, PathView2, stepTitle, useMasteryView, usePathView, useTickWriter } from './Path';
 import { checkpointTech, checkTechStars, leadsTo, masteryLine, strengthenDrills, strengthenStep, unitMastery, UNIT_MASTERY_XP } from '../engine/pathMastery';
-import { THEMES, checkpointParts, checkpointSession, recordStep, stepSession, stepStars, testOutPassed, testOutSession, type PathStep, type PathUnit, type UnitStep } from '../engine/path';
+import { THEMES, checkpointParts, checkpointSession, quickCheckLesson, quickCheckSeed, recordStep, stepSession, stepStars, testOutPassed, testOutSession, type PathStep, type PathUnit, type UnitStep } from '../engine/path';
 import { FriendsScreen } from './lazyScreens';
 import { useWakeLock } from './useWakeLock';
 import { clearPendingFriend, friendFromHash, pendingFriend, savePendingFriend, setFriendFlash } from '../engine/shareLinks';
@@ -1713,6 +1713,13 @@ export function App() {
   /** The home card's "continue": path lessons through their own opener (mini-lesson gate, unlocks). */
   const continueSession = (v: SavedSession) => {
     if (v.key.startsWith('path:')) return openLesson(v.key.slice(5) as LessonId);
+    // SPEC-LEVEL-TEST §6.2: a unit-scoped step's save names its course; it never opens inside another course
+    const pk = parsePathStepKey(v.key);
+    if (pk?.course && pk.course !== (s.activeCourse ?? 'ear') && settings) {
+      const c = pk.course as CourseId;
+      const inst = c === 'keys' ? 'piano' : c === 'guitar' || c === 'bass' || c === 'drums' ? c : null;
+      updateSettings({ ...switchCourse(settings, c), ...(inst ? { drills: { ...drillSettingsOf(settings), instrument: inst } } : {}) });
+    }
     openGenerated(v.lesson, undefined, false, { key: v.key, title: v.title, resume: v });
   };
   /** A saved screen: vocal levels open straight at their level; the rest show their own "continue" button. */
@@ -2314,7 +2321,7 @@ export function App() {
       const tech = parts.tech.length && settings ? checkpointTech(unit, drillSettingsOf(settings).keyOrder, seed) : null;
       checkTech.current = tech && tech.drills.length ? { id: step.id, drills: tech.drills, steps: Object.keys(tech.keys), t0: new Date().toISOString(), qStars: parts.questions.length ? null : 3, clean: new Set() } : null;
       setCheckTechWaiting(false);
-      if (parts.questions.length) return openGenerated(checkpointSession(unit, seed), undefined, false, { key: `pathstep:${step.id}`, title });
+      if (parts.questions.length) return openGenerated(checkpointSession(unit, seed), undefined, false, { key: pathStepKey(s.activeCourse ?? 'ear', step.id), title });
       pendingStep.current = null;
       if (checkTech.current) return startCheckTech();
       return go('path');
@@ -2366,9 +2373,13 @@ export function App() {
       }
       return go((step.game === 'transcribe' && !step.bonus ? 'transcribe-coach' : step.game) as Route);
     }
-    const how = mode === 'practice' ? 'step' : x.probe ? 'probe' : x.state === 'quick' ? 'quick' : 'step';
-    const def = stepSession(step, seed, how);
-    if (def) return gate(`topic:${step.topic}`, () => openGenerated(def, undefined, false, { key: `pathstep:${step.id}`, title, sessionId: stepSessionId(how, step.id), brief: step.topic ? briefFor(step.topic, step.level ?? 1, { ...(x.state === 'tested' ? { keepStep: step.id } : {}), level: step.level ?? 1, pathStep: step.id }) : undefined }));
+    // SPEC-LEVEL-TEST §6.2: a placed step opens its quick check (`pquick`, built fitted, the seed from the step's own
+    // `pquick` count: the label the path showed); with none possible it opens its step session
+    const qc = mode !== 'practice' && x.state === 'placed' ? quickCheckLesson(step, quickCheckSeed(step.id, progress.pquickCount?.[step.id] ?? 0), s.voiceRange) : null;
+    const how = mode === 'practice' ? 'step' : qc ? 'pquick' : x.probe ? 'probe' : x.state === 'quick' ? 'quick' : 'step';
+    const def = qc ?? stepSession(step, seed, how === 'pquick' ? 'quick' : how);
+    // each mode saves under its own key, built from the tick key (a unit-scoped step's names its course)
+    if (def) return gate(`topic:${step.topic}`, () => openGenerated(def, undefined, false, { key: pathStepKey(s.activeCourse ?? 'ear', step.id, how), title, sessionId: stepSessionId(how, step.id), brief: step.topic ? briefFor(step.topic, step.level ?? 1, { ...(x.state === 'tested' ? { keepStep: step.id } : {}), level: step.level ?? 1, pathStep: step.id }) : undefined }));
     // A step that can't build a session (0.68.1): never a dead tap — practice its skill instead.
     pendingStep.current = null;
     practiceSkill(step.skill);
@@ -3812,8 +3823,10 @@ export function App() {
     if (tm && TOPIC_GEN[tm[1]]) return openTopic(tm[1], Number(tm[2]));
     if (k.startsWith('puzzle:')) return openPuzzle();
     if (k.startsWith('absolute:')) return openAbsolute(Number(k.split(':')[1]) || 1);
-    if (k.startsWith('pathstep:')) {
-      const id = k.slice(9);
+    const pk = parsePathStepKey(k);
+    // a save of another course's step is not on this path (no "Again" from it)
+    if (pk && (!pk.course || pk.course === (s.activeCourse ?? 'ear'))) {
+      const id = pk.stepId;
       const unit = pathView.units.find((u) => u.steps.some((x) => x.step.id === id));
       const x = unit?.steps.find((y) => y.step.id === id);
       if (unit && x && x.step.kind !== 'check') return openPathStep(x, unit, 'practice');
@@ -4301,9 +4314,11 @@ export function App() {
   // SPEC-PATH-TODAY-PRACTICE §3.1: the step's closing screen — when this session opened the path step (✓ now), the recap
   // says so and offers "Keep practising now" (the step's home in Practice)
   const stepOpenNow = (() => {
-    if (!origin.path || !slot?.key.startsWith('pathstep:')) return null;
-    const x = pathView.units.flatMap((u) => u.steps).find((y) => y.step.id === slot.key.slice(9));
-    if (!x || (x.state !== 'done' && x.state !== 'mastered')) return null;
+    const pk = origin.path && slot ? parsePathStepKey(slot.key) : null;
+    if (!pk || (pk.course && pk.course !== (s.activeCourse ?? 'ear'))) return null;
+    const x = pathView.units.flatMap((u) => u.steps).find((y) => y.step.id === pk.stepId);
+    // SPEC-LEVEL-TEST §6.2: after a passed quick check the step is ✓ (`tested`) — "✓ now" finds it too
+    if (!x || (x.state !== 'done' && x.state !== 'mastered' && !(pk.mode === 'pquick' && x.state === 'tested'))) return null;
     const f = stepHome(x);
     return f ? { open: f } : null;
   })();

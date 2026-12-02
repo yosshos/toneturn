@@ -3,6 +3,7 @@
 // level; opening the same thing again continues it, and the home screen offers the latest unfinished one.
 import type { LessonDef } from '../engine/lesson';
 import type { SessionState } from '../engine/session';
+import { isUnitScoped, tickKey } from './testRows';
 
 const KEY = 'toneturn.resume.v2';
 const OLD_PLACEMENT_KEY = 'toneturn.placement.resume.v1';
@@ -27,6 +28,27 @@ export interface SavedSession {
    *  session keeps its id and mode (LT §6.2). */
   sessionId?: string;
 }
+// ------------------------------------------------------------------ path-step save keys (SPEC-LEVEL-TEST §6.2)
+
+const MODE_RE = /:(step|probe|quick|pquick)$/;
+/** A path step's save key, built from its tick key: a step session `pathstep:<tickKey>:<mode>`, the checkpoint (no
+ *  mode) `pathstep:<tickKey>`; so a unit-scoped step's save names its course (`pathstep:keys/check:u3`). */
+export const pathStepKey = (course: string, stepId: string, mode?: string): string => `pathstep:${tickKey(course, stepId)}${mode ? `:${mode}` : ''}`;
+/** A `pathstep:` key → its course (null for a course-free catalogue id), step id and mode; null for any other key. */
+export function parsePathStepKey(key: string): { course: string | null; stepId: string; mode: string | null } | null {
+  if (!key.startsWith('pathstep:')) return null;
+  let id = key.slice(9);
+  const m = MODE_RE.exec(id);
+  if (m) id = id.slice(0, -m[0].length);
+  const c = /^([a-z]+)\/(.+)$/.exec(id);
+  return { course: c ? c[1] : null, stepId: c ? c[2] : id, mode: m ? m[1] : null };
+}
+/** §6.2 / §12 step 6: an old unprefixed save of a unit-scoped step (`pathstep:check:u3`) is never read. */
+const legacyUnitSave = (key: string): boolean => {
+  const k = parsePathStepKey(key);
+  return !!k && k.course === null && isUnitScoped(k.stepId);
+};
+
 /** Kept for the placement callers. */
 export type SavedPlacement = SavedSession;
 
@@ -42,7 +64,7 @@ function readAll(now = Date.now()): SavedSession[] {
   try {
     const list = JSON.parse(ls()?.getItem(KEY) ?? '[]') as SavedSession[];
     return (Array.isArray(list) ? list : []).filter(
-      (v) => v?.lesson?.questions?.length && v.records?.length === v.lesson.questions.length && now - new Date(v.savedAt).getTime() <= MAX_AGE_MS,
+      (v) => v?.lesson?.questions?.length && v.records?.length === v.lesson.questions.length && now - new Date(v.savedAt).getTime() <= MAX_AGE_MS && !legacyUnitSave(v.key),
     );
   } catch {
     return [];
