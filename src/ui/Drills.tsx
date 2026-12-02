@@ -209,6 +209,7 @@ import { FAMILY_FACETS, type FacetGroup } from '../engine/drills/keyFacet';
 import { demoHeardRecently, recalledBriefs, rememberDemo, sectionMode, taskBriefOf, taskKindOf, type SiblingSpec } from '../engine/drills/taskBrief';
 import { useBriefGate, type BriefProp } from './TaskBrief';
 import { DRILLS_BLURB, drillAreaName, drillAreaOf, drillAreaOrder, drillCourseOf, type DrillInst } from './drillAreas';
+import { countLabel } from '../engine/levelLabel';
 /** Key-neutral families (rhythm, independence, mechanics): General technique under the key cards. */
 const GENERAL_FAMILY = (id: string): boolean => FAMILY_FACETS[id]?.scope === 'neutral';
 
@@ -2494,7 +2495,7 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
     const cs = coachRef.current!;
     const ksInfo = cs.ks ? cTake.stageInfo : undefined;
     // owner 2026-11-27: "step 1 of 1" said nothing in a one-step session (a teacher's assignment) — the clock below says it
-    const stepTx = ksInfo ? `${ksInfo.title[lang]} · ${ksInfo.name[lang]}` : cs.steps.length < 2 ? '' : he ? `שלב ${cs.step + 1} מתוך ${cs.steps.length}` : `Step ${cs.step + 1} of ${cs.steps.length}`;
+    const stepTx = ksInfo ? `${ksInfo.title[lang]} · ${ksInfo.name[lang]}` : cs.steps.length < 2 ? '' : countLabel(cs.step + 1, cs.steps.length, lang);
     /** Where the session stands (the next take's step and tempo): the same after a stop and a resume (e2e). */
     const atTx = `${cs.step}:${cs.keyIdx}:${cs.spec}:${cs.ks ? `${cs.ks.nps.toFixed(3)}:${cs.ks.per}:${cs.ks.passed.length}` : `${cs.up}:${cs.slower}`}`;
     const endNow = () => {

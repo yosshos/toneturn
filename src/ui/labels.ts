@@ -3,6 +3,9 @@
 // through AxisName. The guard recognises these wrappers by name, so a Hebrew word that matches an area name is allowed
 // only as their argument.
 
+import { axesOf, axisName } from '../engine/axes';
+import type { CourseId } from '../engine/courses';
+
 type Lang = 'he' | 'en';
 type Pair = { en: string; he: string };
 
@@ -43,3 +46,12 @@ export const DOMAIN_TOPIC: Record<string, Pair> = {
 /** The domain ids in their display order (a picker's list; the rating module stays out of the UI, G1-n). */
 export const DOMAIN_IDS = ['pitch', 'time', 'memory', 'voice', 'reading', 'creative', 'instrument'] as const;
 export const domainTopic = (d: string, lang: Lang): string => (DOMAIN_TOPIC[d] ? topicLabel(DOMAIN_TOPIC[d].en, DOMAIN_TOPIC[d].he, lang) : d);
+
+/** PM §8.6: a course-section or old Ear-area id (snapshots, the drill topic filter) → its v7 area id, where they differ.
+ *  Labels only; the stored ids stay. */
+export const SECTION_AXIS: Record<string, string> = { 'keys:tone': 'touch', 'guitar:rhythm': 'comping', 'bass:groove': 'time', 'drums:groove': 'grooves', 'drums:styles': 'grooves', 'ear:pitch': 'melody', 'ear:memory': 'melody', 'ear:expression': 'melody' };
+/** The English v7 area name of a section (the same in every locale, G6), or null when the course has no such area. */
+export function sectionAxisName(course: CourseId, id: string): string | null {
+  const ax = SECTION_AXIS[`${course}:${id}`] ?? id;
+  return axesOf(course).some((x) => x.id === ax) ? axisName(course, ax) : null;
+}

@@ -24,7 +24,7 @@ const rnd = (seed: number) => {
 };
 
 describe('advanced games: tiers', () => {
-  it('open at mp; pp and p say "opens at mp"; six tiers each', () => {
+  it('open at mp; pp and p say "opens at Stage 3"; six tiers each', () => {
     for (const g of ADV) {
       const spec = GAME_TIERS[g];
       expect(spec, g).toBeTruthy();
@@ -34,8 +34,8 @@ describe('advanced games: tiers', () => {
       expect(info.open).toBe('mp');
       expect(tierAllowed(info, 'pp')).toBe(false);
       expect(tierAllowed(info, 'mf')).toBe(true);
-      expect(lockReason(info, 'p', 'en')).toBe('opens at mp');
-      expect(lockReason(info, 'p', 'he')).toContain('mp');
+      expect(lockReason(info, 'p', 'en')).toBe('opens at Stage 3'); // PM §8.9: stages, never pp–ff
+      expect(lockReason(info, 'p', 'he')).toBe('נפתח בשלב 3');
     }
   });
   it('every tier rung is a real topic level that generates a heard choice', () => {

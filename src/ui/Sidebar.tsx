@@ -228,7 +228,7 @@ export function Sidebar({ route, lang, onNav, badges, me, extra }: { route: stri
           </span>
           <span className="sn-label sn-me-text">
             <b>{me.name ?? (lang === 'he' ? 'הפרופיל שלי' : 'My profile')}</b>
-            <small>{lang === 'he' ? `רצף: ${me.streak} ימים` : `${me.streak}-day streak`}</small>
+            {me.streak > 0 && <small>{lang === 'he' ? (me.streak === 1 ? 'רצף: יום אחד' : `רצף: ${me.streak} ימים`) : `${me.streak}-day streak`}</small>}
           </span>
         </button>
         <button className="sn-collapse" onClick={toggleCollapsed} aria-label={lang === 'he' ? (collapsed ? 'להרחיב את התפריט' : 'לכווץ את התפריט') : collapsed ? 'Expand the menu' : 'Collapse the menu'} aria-pressed={collapsed}>

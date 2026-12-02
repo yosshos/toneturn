@@ -6,7 +6,6 @@
 import { useCourse } from './courseContext';
 import type { CourseId } from '../engine/courses';
 import { COURSE_SECTIONS } from '../engine/courseSections';
-import { axesOf, axisName } from '../engine/axes';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { readLog } from '../engine/badgeEngine';
 import { badgeName } from '../engine/badgeText';
@@ -35,7 +34,7 @@ import { msByDay, withLedgerMs } from '../engine/practiceTime';
 import { Icon } from './icons';
 import { ProgressOverTime } from './ProgressOverTime';
 import { EAR_AREAS } from '../engine/snapshot';
-import { kindLabel } from './labels';
+import { kindLabel, sectionAxisName } from './labels';
 import { intlTag } from '../i18n/translate';
 import { AreaProgressCard, CourseLevelCard, useWeekMinutes } from './AreaProgress';
 import { progressStores, useCourseView } from './courseProgress';
@@ -99,6 +98,7 @@ export const SX = {
   noData: { en: 'Not enough data yet.', he: 'עדיין אין מספיק נתונים.' },
   calendar: { en: 'Activity', he: 'פעילות' },
   calSummary: { en: '{n} practice days in the last year', he: '{n} ימי תרגול בשנה האחרונה' },
+  calSummary1: { en: '1 practice day in the last year', he: 'יום תרגול אחד בשנה האחרונה' },
   less: { en: 'less', he: 'פחות' },
   more: { en: 'more', he: 'יותר' },
   daysN: { en: '{n} days', he: '{n} ימים' },
@@ -177,13 +177,11 @@ export interface ProgressTabsProps {
 /** The over-time charts' names (PM §8.6, G2-i): a course section or an Ear area reads as its v7 area's English name
  *  (the same in every locale; no Hebrew area names), a kind of practice (minutes) through `kindLabel`. */
 const KIND_NAME: Record<string, L> = { technique: { en: 'Drills', he: 'תרגילים' }, improv: { en: 'Improvising', he: 'אלתורים' }, repertoire: { en: 'Pieces and tunes', he: 'יצירות ושירים' }, ear: { en: 'Ear and theory', he: 'שמיעה ותיאוריה' }, games: { en: 'Games', he: 'משחקים' }, other: { en: 'Other', he: 'אחר' }, lick: { en: 'Licks', he: 'ליקים' } };
-/** A snapshot section id → its v7 axis, where the ids differ (labels only; the snapshot keeps its ids). */
-const SECTION_AXIS: Record<string, string> = { 'keys:tone': 'touch', 'guitar:rhythm': 'comping', 'bass:groove': 'time', 'drums:groove': 'grooves', 'drums:styles': 'grooves', 'ear:pitch': 'melody', 'ear:memory': 'melody', 'ear:expression': 'melody' };
 export function areaLabel(area: string, lang: Lang): string {
   if (KIND_NAME[area]) return kindLabel(KIND_NAME[area].en, KIND_NAME[area].he, lang);
   const [course, id] = area.split(':');
-  const ax = SECTION_AXIS[area] ?? id;
-  if (course && axesOf(course as CourseId).some((x) => x.id === ax)) return axisName(course as CourseId, ax);
+  const ax = course ? sectionAxisName(course as CourseId, id ?? '') : null;
+  if (ax) return ax;
   const ear = EAR_AREAS.find((x) => x.id === area);
   if (ear) return ear.name.en;
   const sec = (COURSE_SECTIONS as Record<string, { id: string; name: L }[] | undefined>)[course]?.find((x) => x.id === id);
@@ -249,8 +247,9 @@ export function TotalsTiles({ tot, lang }: { tot: FrameTotals; lang: Lang }) {
       {/* 2026-11-29: practice time first; answers, accuracy and speed only when there were answers (an instrument
           player's takes are not answers — three dashes read as nothing done) */}
       <Tile label={SX.time[lang]} value={tot.hasTime && tot.ms > 0 ? <Dur ms={tot.ms} lang={lang} /> : <span className="not-yet">{SX.unmeasured[lang]}</span>} />
-      <Tile label={SX.days[lang]} value={<N>{tot.days}</N>} />
-      <Tile label={SX.xp[lang]} value={<N>{tot.xp}</N>} />
+      {/* PM §8.13 / G3-z: no discouraging zero — a count shows from its first unit */}
+      {tot.days > 0 && <Tile label={SX.days[lang]} value={<N>{tot.days}</N>} />}
+      {tot.xp > 0 && <Tile label={SX.xp[lang]} value={<N>{tot.xp}</N>} />}
       {tot.items > 0 && <Tile label={SX.items[lang]} value={<N>{tot.items}</N>} />}
     </div>
   );
@@ -389,7 +388,7 @@ export function ActivityCalendar({ progress, lang }: { progress: Progress; lang:
   return (
     <section className="set-card ps-cal" aria-label={SX.calendar[lang]}>
       <h2>{SX.calendar[lang]}</h2>
-      <p className="field-hint">{fill(SX.calSummary[lang], { n: active })}</p>
+      {active > 0 && <p className="field-hint">{active === 1 ? SX.calSummary1[lang] : fill(SX.calSummary[lang], { n: active })}</p>}
       <div className="ps-cal-scroll" dir="ltr" ref={scrollRef}>
         <svg viewBox={`0 0 ${w} ${h}`} width={w} height={h} role="img" aria-label={fill(SX.calSummary[lang], { n: active })}>
           {weeks.map((col, x) =>
@@ -488,8 +487,12 @@ export function InsightsView({ lang, progress, folded }: ProgressTabsProps & { f
     <>
       <Box title={SX.whenBest[lang]} open>
         <p className="ps-reading">{most ?? SX.noData[lang]}</p>
-        <h3 className="ps-sub-h">{SX.byWeekday[lang]}</h3>
-        <MinRows buckets={wd} label={(k) => weekdayName(+k, lang)} lang={lang} />
+        {wd.some((b) => b.min >= 1) && (
+          <>
+            <h3 className="ps-sub-h">{SX.byWeekday[lang]}</h3>
+            <MinRows buckets={wd} label={(k) => weekdayName(+k, lang)} lang={lang} />
+          </>
+        )}
         {tod.some((b) => b.min >= 1) && (
           <>
             <h3 className="ps-sub-h">{SX.byTime[lang]}</h3>
@@ -717,7 +720,7 @@ function MonthMelody({ days, month, lang }: { days: Record<string, { items: numb
 
 export function MonthReviewSheet({ t, lang, progress, month, onClose }: { t: Strings; lang: Lang; progress: Progress; month: string; onClose: () => void }) {
   const ps = P(progress);
-  const m = monthReview(ps.statsDays, undefined, month, progress.sessions);
+  const m = monthReview(ps.statsDays, month, progress.sessions);
   // SPEC-BADGES §3.3: "Badges this month" from the badge log (catalogue keys only).
   const monthBadges = useMemo(() => shelfEntries(Object.fromEntries(Object.entries(readLog(progress.badges)).filter(([, at]) => localDay(new Date(at)).slice(0, 7) === month)), null), [progress.badges, month]);
   // PM §6.21: the month celebrates levels moved up (every LevelUp of the month: per area the highest; at most one course

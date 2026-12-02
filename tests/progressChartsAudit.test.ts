@@ -48,7 +48,7 @@ describe('the Ear course gets its own areas (§1–2)', () => {
     expect(ownArea('ear')('ear:harmony')).toBe(true);
     expect(ownArea('ear')('keys:technique')).toBe(false);
     expect(ownArea('keys')('ear:harmony')).toBe(false);
-    expect(areaLabel('ear:rhythm', 'he')).toBe('קצב');
+    expect(areaLabel('ear:rhythm', 'he')).toBe('Rhythm'); // PM §8.6: the v7 area's English name in every locale
     const hues = new Set(EAR_AREAS.map((a) => areaColor(a.id)));
     expect(hues.size).toBe(EAR_AREAS.length);
     const days = Array.from({ length: 20 }, (_, i) => new Date(Date.UTC(2026, 10, 1) + i * 86400000).toISOString().slice(0, 10));

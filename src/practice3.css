@@ -34,6 +34,8 @@
 
 /* The tools: a strip of small icons, no heading. One row where it fits; on a narrow phone it wraps into even rows
    (never a hidden sideways scroller — the last tools would sit off screen with no sign they are there). */
+/* the tools strip spans the hub (a desktop flex rule shrank it to one 64 px column, UI audit 2026-12-02) */
+:root[data-theme] .practice-hub.v3-places > .pt-strip { align-self: stretch; width: 100%; }
 :root[data-theme] .pt-strip .pt-tool-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: 8px; }
 :root[data-theme] .pt-strip .pt-tool { width: 64px; justify-self: center; }
 :root[data-theme] .pt-strip .pt-tool small { overflow-wrap: normal; word-break: keep-all; }

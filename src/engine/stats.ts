@@ -10,7 +10,7 @@
 //   awards      Record<id, AwardEntry>       achievements/tiers earned (achievements.ts)
 //   ratingBase  RatingBase                   the trimmed prefix of rating events, folded (S1)
 
-import { applyEvent, DOMAINS, domainOf, overallRating, PROVISIONAL_UNTIL, SKILLS, type DomainId, type RatingEvent, type Ratings, type TrendPoint } from './rating';
+import { applyEvent, DOMAINS, domainOf, overallRating, PROVISIONAL_UNTIL, type DomainId, type RatingEvent, type Ratings, type TrendPoint } from './rating';
 import type { SkillId } from './lesson';
 import { XP_ONLY_IDS } from './xpOnly';
 
@@ -810,9 +810,6 @@ export interface MonthReview {
   accuracy: number | null;
   xp: number;
   ms: number;
-  topArea: DomainId | null;
-  gains: { skill: SkillId; from: number | null; to: number; d: number }[];
-  awards: { id: string; tier: number }[];
   /** SPEC-PRACTICE-SESSION §6: the month's minutes, average and longest session, each with last month's (null: none). */
   practice: MonthPractice;
 }
@@ -834,34 +831,20 @@ export function monthPractice(days: StatsDays | undefined, sessions: readonly { 
   const top = (xs: { activeMs: number }[]) => (xs.length ? Math.round(Math.max(...xs.map((x) => x.activeMs)) / 60000) : null);
   return { minutes: Math.round(msIn(month) / 60000), prevMinutes: hadDays(prev) ? Math.round(msIn(prev) / 60000) : null, avgMin: avg(fin(month)), prevAvgMin: avg(fin(prev)), longestMin: top(fin(month)), prevLongestMin: top(fin(prev)) };
 }
-/** Data for one month (null under 3 practice days). Gains: level at month end vs the last level before it. */
-export function monthReview(days: StatsDays | undefined, awards: Awards | undefined, month: string, sessions?: readonly { day: string; activeMs: number; finished: boolean }[]): MonthReview | null {
+/** Data for one month (null under 3 practice days): effort only (PM §6.21; no rating gains, no rating-domain area). */
+export function monthReview(days: StatsDays | undefined, month: string, sessions?: readonly { day: string; activeMs: number; finished: boolean }[]): MonthReview | null {
   const all = Object.entries(days ?? {}).sort((a, b) => a[0].localeCompare(b[0]));
   const inMonth = all.filter(([d]) => monthOf(d) === month);
   const active = inMonth.filter(([, d]) => d.items > 0 || d.sessions > 0);
   if (active.length < MONTH_MIN_DAYS) return null;
   const t = totalsIn(days, { start: `${month}-01`, end: `${month}-31` });
-  const topArea = (Object.entries(t.byArea) as [DomainId, NOk][]).sort((a, b) => b[1][0] - a[1][0])[0]?.[0] ?? null;
-  const gains: MonthReview['gains'] = [];
-  for (const k of SKILLS) {
-    let to: number | undefined;
-    for (const [, d] of inMonth) if (d.bySkillR?.[k] !== undefined) to = d.bySkillR[k];
-    if (to === undefined) continue;
-    let from: number | null = null;
-    for (const [day, d] of all) if (monthOf(day) < month && d.bySkillR?.[k] !== undefined) from = d.bySkillR[k]!;
-    gains.push({ skill: k, from, to, d: from === null ? 0 : to - from });
-  }
-  gains.sort((a, b) => b.d - a.d);
-  const aw = Object.entries(awards ?? {})
-    .filter(([, a]) => !a.pre && monthOf(localDay(new Date(a.at))) === month)
-    .map(([id, a]) => ({ id, tier: a.tier }));
-  return { month, days: active.length, items: t.items, accuracy: t.accuracy, xp: t.xp, ms: t.ms, topArea, gains: gains.filter((g) => g.d > 0).slice(0, 3), awards: aw, practice: monthPractice(days, sessions, month) };
+  return { month, days: active.length, items: t.items, accuracy: t.accuracy, xp: t.xp, ms: t.ms, practice: monthPractice(days, sessions, month) };
 }
 /** The month to offer (S16): the previous month, at the first open after it ended, if not seen and ≥ 3 days. */
 export function dueMonthReview(today: string, seenMonth: string | null | undefined, days: StatsDays | undefined): string | null {
   const m = prevMonth(monthOf(today));
   if (seenMonth && seenMonth >= m) return null;
-  return monthReview(days, undefined, m) ? m : null;
+  return monthReview(days, m) ? m : null;
 }
 
 // ======================================================================= area levels (for compare / profile)

@@ -80,7 +80,7 @@ export function TodayAside({ lang, progress, streak, puzzleRows, onPuzzle, onDai
             </li>
           ))}
         </ol>
-        <small>{he ? `רצף: ${streak} ימים` : `${streak}-day streak`}</small>
+        {streak > 0 && <small>{he ? (streak === 1 ? 'רצף: יום אחד' : `רצף: ${streak} ימים`) : `${streak}-day streak`}</small>}
       </section>
       <section>
         <h3>{he ? 'האתגר היומי' : 'Daily challenge'}</h3>

@@ -22,6 +22,7 @@ import { ProgressShareButton } from './ShareCards';
 import '../progress-time.css';
 import { intlTag } from '../i18n/translate';
 import { withResultMinutes } from '../engine/resultMinutes';
+import { kindLabel } from './labels';
 
 /** What the projection needs (the app builds the matrix the same way the key screen does). */
 export interface ProjectionInput {
@@ -327,10 +328,10 @@ export function ProgressOverTime({ lang, areaName, today = localDay(new Date()),
   const CH = { ear: { en: 'By ear', he: 'משמיעה' }, page: { en: 'From the page', he: 'מהדף' }, memory: { en: 'From memory', he: 'מהזיכרון' } };
   const chParts = (['page', 'ear', 'memory'] as const).map((k) => ({ id: k, name: tx(CH[k], lang), color: k === 'ear' ? areaColor('byear', mode) : k === 'page' ? areaColor('reading', mode) : areaColor('form', mode) }));
   const splitParts = [
-    { id: 'path', name: he ? 'מסלול' : 'Path', color: areaColor('ear', mode) },
-    { id: 'technique', name: he ? 'טכניקה' : 'Technique', color: areaColor('technique', mode) },
-    { id: 'improv', name: he ? 'אלתור' : 'Improvisation', color: areaColor('improv', mode) },
-    { id: 'other', name: he ? 'אחר' : 'Other', color: neutral },
+    { id: 'path', name: kindLabel('Path', 'מסלול', lang), color: areaColor('ear', mode) },
+    { id: 'technique', name: kindLabel('Drills', 'תרגילים', lang), color: areaColor('technique', mode) },
+    { id: 'improv', name: kindLabel('Improvising', 'אלתורים', lang), color: areaColor('improv', mode) },
+    { id: 'other', name: kindLabel('Other', 'אחר', lang), color: neutral },
   ];
   const lastSnap = snaps[snaps.length - 1];
   const firstSnap = snaps[0];
@@ -354,13 +355,14 @@ export function ProgressOverTime({ lang, areaName, today = localDay(new Date()),
         </ul>
       )}
       <div className="pgt-tiles">
-        {tiles.map((t) => {
+        {/* PM §8.13 / G3-z: a count tile with nothing in either week is left out (never a 0, never an empty dash) */}
+        {tiles.filter((t) => !(t.now === 0 && t.prev === 0 && t.id !== 'minutes')).map((t) => {
           const d = t.now - t.prev;
           return (
             <div key={t.id} className="pgt-tile" data-tile={t.id}>
               <span>{tx(TILE[t.id], lang)}</span>
               {/* a tile with nothing measured in either week says so instead of a 0 */}
-              <b dir="ltr">{t.now === 0 && t.prev === 0 && t.id !== 'up' ? '—' : t.id === 'tempo' ? `${t.now}%` : t.now}</b>
+              <b dir="ltr">{t.now === 0 && t.prev === 0 ? '—' : t.id === 'tempo' ? `${t.now}%` : t.now}</b>
               <small dir="ltr">{t.now === 0 && t.prev === 0 ? (he ? 'עוד לא נמדד' : 'not measured yet') : d > 0 ? `▲ ${d} ${he ? 'מול שבוע שעבר' : 'vs last week'}` : ''}</small>
             </div>
           );

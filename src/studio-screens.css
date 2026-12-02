@@ -1128,6 +1128,35 @@
     padding-block: 6px;
   }
 }
+/* UI audit 2026-12-02: on a taller phone the open brief card (before Ready) pushed a tall score ~60 px past the screen.
+   With the card open, the run is the same screen-tall flex column as on a short phone: the scrolling staff box (three
+   or more lines) shrinks, down to two full lines, so the exercise stays on one screen. */
+@media (max-width: 520px) and (min-height: 761px) {
+  :root:root .app:has(> .drills-screen[data-drills='run'] > .drill-run .task-brief) {
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+    max-height: 100dvh;
+  }
+  :root:root .drills-screen[data-drills='run']:has(> .drill-run .task-brief) {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    min-height: 0;
+  }
+  :root:root .drills-screen[data-drills='run'] > .drill-run:has(.task-brief) {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+  :root:root .drills-screen[data-drills='run'] > .drill-run:has(.task-brief) > * {
+    flex-shrink: 0;
+  }
+  :root:root .drills-screen[data-drills='run'] > .drill-run:has(.task-brief) > .drill-staff:not(.ht):not(.drill-tab):has(> .staff-line ~ .staff-line ~ .staff-line) {
+    flex-shrink: 1;
+    min-height: 188px;
+  }
+}
 /* the input line ("Microphone (no keyboard connected) · Connect a keyboard") is centred in the take: it never grows
    wider than the take (it spilled past both edges at 320 px in English); its label ellipsizes instead */
 :root:root .drill-run .input-src-chip {
