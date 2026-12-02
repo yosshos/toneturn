@@ -406,6 +406,15 @@ async function drillSyncNow(userId: string, onMerged?: (p: import('../storage/pr
       if (r.changed.length) (noteBadgeMerge(), onMerged?.(r.progress));
       return { items: r.progress.drillItems ?? {}, changed: r.changed };
     },
+    // SM §4.8 phase 2b: the `ax:` rows (axis stores, Ear trials / rounds, level-ups, level-test starts and ticks)
+    axis: {
+      rows: async () => (await store.loadProgress()).axisRows ?? {},
+      merge: async (remote) => {
+        const r = await store.mergeAxisRowsRemote(remote);
+        if (r.changed.length) (noteBadgeMerge(), onMerged?.(r.progress));
+        return { rows: r.progress.axisRows ?? {}, changed: r.changed };
+      },
+    },
   }).catch(() => false);
   return { progress: await store.loadProgress(), ok };
 }
