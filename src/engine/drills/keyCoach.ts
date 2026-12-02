@@ -685,7 +685,7 @@ export function ksTake(fam: FamilyDef, c: CoachState, _items: Record<string, Ite
   const tl = thinAt(c, drill0);
   const k = tl > 0 ? thinLadder(c.thin)[tl] : null;
   const drill = k ? withThin(drill0, k) : drill0;
-  const base = { drill, level, demo: c.demo && c.spec === 0, kind: 'main' as const, spec: c.spec, stageInfo: s, ...(ks.probe ? { probe: true } : {}), ...(ks.chal?.pending ? { challenge: true } : {}), ...(k ? { thin: k, held: true } : {}) };
+  const base = { drill, level, demo: c.demo && c.spec === 0, kind: 'main' as const, spec: c.spec, stageInfo: itemStageInfo(s, level, drill0), ...(ks.probe ? { probe: true } : {}), ...(ks.chal?.pending ? { challenge: true } : {}), ...(k ? { thin: k, held: true } : {}) };
   if (ks.free && freeOk(drill) && hasRubato(drill)) return { ...base, stage: 'free', bpm: drill.startBpm };
   const nps = npsOf(ks.bpm, ks.per);
   // the item's own ♩ (what the ladder logs): whole, but never rounded out of the pass band (wholeBpm)
@@ -719,8 +719,59 @@ const join = (...ls: (CoachLine | null | undefined)[]): CoachLine => {
 };
 
 /** What changes from one item of a stage to the next (S7, S11): the hand, the octaves, the motion, double notes / blocks — or the next one. */
-export function itemSwitch(l: Pick<LevelDef, 'specs'>, from: number, to: number): PhraseId[] {
-  return specSwitch(l.specs[from] as SwitchSpec, l.specs[to] as SwitchSpec);
+export function itemSwitch(l: Pick<LevelDef, 'specs'>, from: number, to: number): LinePart[] {
+  const ph = specSwitch(l.specs[from] as SwitchSpec, l.specs[to] as SwitchSpec);
+  // FIXES-FROM-PRACTICE 11 (owner 2026-12-02): the LH ostinato changed (1-5-8-5 → 1-5-10 → back) and the coach only said
+  // "Next one." — when the material itself changes (another exercise or pattern of the rung), the new one is named
+  const now = materialSwitch(l, from, to);
+  return now ? [...ph.filter((p) => p !== 'nextOne'), now] : ph;
+}
+
+/** The exercise / pattern of an item, `kind` and `option` (the axes the hands / motion / octave phrases don't cover). */
+const materialOf = (s: { kind?: string; option?: number }): string => `${s.kind ?? ''}#${(s.option ?? 0) % 100}`;
+
+/** A rung whose items differ in their material (two ostinatos, two held-note patterns), not only in hands or octaves. */
+export function rotatesMaterial(l: Pick<LevelDef, 'specs'>): boolean {
+  return new Set(l.specs.map((s) => materialOf(s as { kind?: string; option?: number }))).size > 1;
+}
+
+/** What an item plays, from its title ("A♭ major: the scale over a LH 3-note ostinato across the bar" → "the scale over
+ *  a LH 3-note ostinato across the bar"; "Held notes: hold 1 and 3, fingers 2-4-5 move · C · RH" → "hold 1 and 3, …"). */
+export function itemWhat(d: Pick<Drill, 'title'>): T2 | null {
+  const cut = (x: string): string | null => {
+    const k = x.indexOf(': ');
+    const tail = (k >= 0 ? x.slice(k + 2) : '').split(' · ')[0].trim();
+    return tail || null;
+  };
+  const en = cut(d.title.en);
+  const he = cut(d.title.he);
+  return en && he ? { en, he } : null;
+}
+
+/** The coach's line when the next item plays other material: "Now: the scale over a LH 1-5-10 ostinato." (said in English). */
+export function materialSwitch(l: Pick<LevelDef, 'specs'> & Partial<LevelDef>, from: number, to: number): CoachLine | null {
+  const a = l.specs[from] as { kind?: string; option?: number } | undefined;
+  const b = l.specs[to] as { kind?: string; option?: number } | undefined;
+  if (!a || !b || materialOf(a) === materialOf(b) || !('id' in l) || !l.id) return null;
+  let w: T2 | null = null;
+  try {
+    w = itemWhat(stageDrill(l as LevelDef, to));
+  } catch {
+    w = null;
+  }
+  if (!w) return null;
+  const en = `Now: ${w.en}.`;
+  return { en, he: `עכשיו: ${w.he}.`, say: [en], sayHe: [] };
+}
+
+/** SPEC-KEY-SESSION-2 §6 + FIXES-FROM-PRACTICE 11: a rung that rotates material briefs each item by what it plays (the
+ *  rung's title alone named both ostinatos alike, so the brief never showed which one was due). */
+export function itemStageInfo(s: StageInfo, l: Pick<LevelDef, 'specs'>, d: Pick<Drill, 'title'>): StageInfo {
+  if (!rotatesMaterial(l)) return s;
+  const w = itemWhat(d);
+  if (!w) return s;
+  const cap = (x: string) => x.charAt(0).toUpperCase() + x.slice(1);
+  return { ...s, brief: { en: `${cap(w.en)}.`, he: `${w.he}.` } };
 }
 type SwitchSpec = { hands?: string; octaves?: number; motion?: string; family?: string; kind?: string; perBeat?: number; swing?: boolean; scale?: string; minor?: boolean; variant?: string };
 const MOTION_PHRASE: Record<string, PhraseId> = { parallel: 'parallel', contrary: 'contrary', third: 'apart3', sixth: 'apart6', tenth: 'apart10', formula: 'formula' };
@@ -843,7 +894,7 @@ export function ksAfter(fam: FamilyDef, c0: CoachState, take: CoachTake, m: Take
   let extra: PhraseId | null = null;
   let newStage = false;
 
-  const enterAnnounce = (step: number, spec = 0, at?: { nps: number; per?: number }, say?: PhraseId[]) => {
+  const enterAnnounce = (step: number, spec = 0, at?: { nps: number; per?: number }, say?: LinePart[]) => {
     enter(fam, c, step, items, spec, at);
     dir = [...(say ?? inf(lv(fam, c)).say)];
     // SPEC-DIAGNOSTIC-FEEDBACK F2 / rule B1: a new stage says its fixed phrases, plus every variant axis on which it differs
@@ -1346,7 +1397,8 @@ export function ksAfter(fam: FamilyDef, c0: CoachState, take: CoachTake, m: Take
   if ((leave === 'done' || ks.limited.includes(baseId(level))) && s.code === 'run' && !ks.finished.includes(s.visit)) ks.finished.push(s.visit);
   const closingDue = closingV >= 0 && !ks.closing && total - elapsed <= closingMs(c);
   const timeUp = elapsed >= total;
-  const verdictLine = line(headX ?? head);
+  // FIXES-FROM-PRACTICE 13: a take in another octave names it right after the verdict (shown; said in English)
+  const verdictLine = !clean && m.octave ? join(line(headX ?? head), { ...m.octave.line, say: [m.octave.line.en], sayHe: [] }) : line(headX ?? head);
   const lim = limitLine ? join(limitLine, extra ? line(extra) : null) : extra ? line(extra) : null;
   // B3: leaving a rung never says "faster" / "again" first — only the verdict, the limit, the target
   const keptDir = dir.filter((p) => p === 'target' || p === 'known' || p === 'clickAll');

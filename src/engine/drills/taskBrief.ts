@@ -126,8 +126,19 @@ export function taskKindOf(drill: Pick<Drill, 'spec'> & Partial<Pick<Drill, 'sho
     s.perBeat ?? '',
     s.swing ? 'swing' : '',
     s.variant && s.variant !== 'even' ? s.variant : '',
+    // FIXES-FROM-PRACTICE 11: the exercise's pattern (two ostinatos, two held-note patterns of one kind) — another
+    // option is another task
+    s.option ? `op${s.option}` : '',
   ].join('|');
 }
+
+/** The material of a task kind (family · exercise kind · option): what notes it plays, apart from hands, motion and
+ *  octaves (taskKindOf's fields 2, 4 and the last). */
+const materialOfKind = (k: string): string => {
+  const f = k.split('|');
+  if (f.length < 5) return '';
+  return `${f[2] ?? ''}|${f[4] ?? ''}|${f[f.length - 1] ?? ''}`;
+};
 
 /**
  * Does the next task open with a brief? Yes when its kind differs from the last task the player played (or saw briefed),
@@ -146,7 +157,47 @@ export function needsBrief(prev: string | null, next: string, seen?: ReadonlySet
  */
 export function briefStateOf(prev: string | null, next: string, seen?: ReadonlySet<string>): 'open' | 'compact' | 'none' {
   if (prev === next) return 'none';
+  // FIXES-FROM-PRACTICE 11 (owner 2026-12-02): a return to other MATERIAL (the LH ostinato 1-5-10 back to 1-5-8-5) is
+  // never only a compact line — he kept the previous pattern and was graded wrong. A return that changes only hands,
+  // motion or octaves of the same exercise keeps the compact line (B8).
+  if (seen?.has(next) && prev !== null && materialOfKind(prev) !== materialOfKind(next)) return 'open';
   return seen?.has(next) ? 'compact' : 'open';
+}
+
+/**
+ * FIXES-FROM-PRACTICE 18 (owner 2026-12-02): "after the untimed demo and his take it re-read the whole brief and replayed
+ * the demo" — the run was opened again (a new block of the daily session for the same exercise) and started from
+ * nothing: a new gate and the coach's first-take demo. Briefs and demos are remembered across runs for a while (on this
+ * device, in memory): a task kind briefed in the last BRIEF_RECALL_MS flows on, and an item whose demo was heard in that
+ * time is not demonstrated again. The level test keeps its own gate (every section is briefed there). Pure (clock passed).
+ */
+export const BRIEF_RECALL_MS = 15 * 60_000;
+const briefedAt = new Map<string, number>();
+const demoAt = new Map<string, number>();
+let lastBriefed: { kind: string; at: number } | null = null;
+export function rememberBrief(kind: string, now: number = Date.now()): void {
+  briefedAt.set(kind, now);
+  lastBriefed = { kind, at: now };
+}
+/** The kinds briefed in the window, and the last one (the run's `prev`). */
+export function recalledBriefs(now: number = Date.now()): { last: string | null; seen: Set<string> } {
+  const seen = new Set<string>();
+  for (const [k, at] of briefedAt) if (now - at <= BRIEF_RECALL_MS) seen.add(k);
+  return { last: lastBriefed && now - lastBriefed.at <= BRIEF_RECALL_MS ? lastBriefed.kind : null, seen };
+}
+export function rememberDemo(itemId: string, now: number = Date.now()): void {
+  demoAt.set(itemId, now);
+}
+/** The item's demo was heard in the window: the coach does not play it again. */
+export function demoHeardRecently(itemId: string, now: number = Date.now()): boolean {
+  const at = demoAt.get(itemId);
+  return at !== undefined && now - at <= BRIEF_RECALL_MS;
+}
+/** Tests: forget everything. */
+export function forgetBriefs(): void {
+  briefedAt.clear();
+  demoAt.clear();
+  lastBriefed = null;
 }
 
 /** A level-test section's mode: its reading section is sight-reading, its ear section by ear, the rest from the drill. */
