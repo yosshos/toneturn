@@ -12,7 +12,7 @@ import { bandOfBpm, thresholds } from '../src/engine/drills/analyze';
 import { DEFAULT_DRILL_SETTINGS, type ItemState, type TakeMetrics } from '../src/engine/drills/types';
 import { keySessionLadder } from '../src/engine/drills/stages';
 import type { FamilyDef } from '../src/engine/drills/generate';
-import { clearCoachRun, clearOpenRun, clearQueueAt, coachRunPlayable, hasCoachRun, loadCoachRun, loadOpenRun, loadQueueAt, loadQueueIds, queueRunKey, resumedState, saveCoachRun, saveOpenRun, saveQueueAt } from '../src/storage/coachRun';
+import { assignRunKey, clearCoachRun, clearOpenRun, clearQueueAt, coachRunPlayable, hasCoachRun, loadCoachRun, loadOpenRun, loadQueueAt, loadQueueIds, queueRunKey, resumedState, saveCoachRun, saveOpenRun, saveQueueAt } from '../src/storage/coachRun';
 
 const mem = new Map<string, string>();
 (globalThis as { localStorage?: unknown }).localStorage = {
@@ -100,6 +100,21 @@ describe('coach runs resume the same day', () => {
     expect(sig(coachTake(v.fam, r, items, order))).toBe(sig(coachTake(fam, c, items, order)));
   });
 
+  it("a teacher's drill homework opened again from Home continues where it stopped (its own key per assignment)", () => {
+    // owner rule (never lose progress): the F-major assignment restarted from its first stage every time it was opened
+    expect(assignRunKey('a-123')).toBe('assign:a-123');
+    expect(assignRunKey('a-123')).not.toBe(assignRunKey('a-124'));
+    const fam = familyById('scales')!;
+    const items: Record<string, ItemState> = {};
+    let c = coachStart(fam, items, order, T0, { noProbe: true, exact: true });
+    for (let k = 0; k < 5; k++) c = step(fam, c, items, T0 + k * 30_000).nx.state;
+    saveCoachRun({ key: assignRunKey('a-123'), day: DAY, fam, state: c, xp: 5, takes: 5, clean: 5, bests: [] }, T0 + 200_000);
+    const v = loadCoachRun(assignRunKey('a-123'), DAY)!;
+    expect(v).not.toBeNull();
+    const r = resumedState(v, T0 + 600_000);
+    expect(sig(coachTake(v.fam, r, items, order))).toBe(sig(coachTake(fam, c, items, order)));
+    expect(loadCoachRun(assignRunKey('a-124'), DAY)).toBeNull();
+  });
   it('another day: nothing to continue — a new session starts (and the old day drops out on the next save)', () => {
     const fam = familyById('scales')!;
     const c = coachStart(fam, {}, order, T0, { noProbe: true });

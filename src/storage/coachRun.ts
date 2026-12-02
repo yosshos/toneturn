@@ -18,7 +18,8 @@ const MAX_RUNS = 6;
 const MAX_QUEUES = 12;
 
 export interface CoachSave {
-  /** Which run: `fam:<inst>:<family>`, `key:<inst>:<group>:<root>`, `today:<inst>`, `block:<session>:<block>`. */
+  /** Which run: `fam:<inst>:<family>`, `key:<inst>:<group>:<root>`, `today:<inst>`, `block:<session>:<block>`,
+   *  `assign:<assignment>` (a teacher's drill homework). */
   key: string;
   /** The local day it belongs to ('YYYY-MM-DD'). */
   day: string;
@@ -76,6 +77,9 @@ export function saveCoachRun(v: Omit<CoachSave, 'savedAt' | 'ver'>, now = Date.n
 export function loadCoachRun(key: string, day = localDayOf()): CoachSave | null {
   return readRuns(day).find((x) => x.key === key) ?? null;
 }
+/** Owner rule (never lose progress): a teacher's drill homework opened again from Home continues where it stopped — its
+ *  run is kept under the assignment's own key (it used to start a fresh coach from the first stage every time). */
+export const assignRunKey = (assignmentId: string): string => `assign:${assignmentId}`;
 export const hasCoachRun = (key: string, day = localDayOf()): boolean => !!loadCoachRun(key, day);
 export function clearCoachRun(key: string, day = localDayOf()): void {
   const all = readRuns(day);
