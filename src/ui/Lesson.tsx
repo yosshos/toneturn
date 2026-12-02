@@ -205,6 +205,8 @@ export function LessonScreen({ t, lessonId, settings, autoStart, onMode, onExit,
         micLatencyMs: settings.micLatencyMs,
         playerName: playerName ?? null,
         rhythmByVoice: settings.rhythmByVoice ?? true,
+        // How a sung note is graded (engine/sungRule.ts): Ear = the right note, Voice = in tune too.
+        course: settings.activeCourse,
       },
       settings.mode,
       {
@@ -1241,7 +1243,8 @@ function FeedbackBanner({ v, t, lang, settings, onExplain }: { v: LessonView; t:
   switch (f.kind) {
     case 'correct':
     case 'correct-retry':
-      text = f.sung ? sungText : performed ? t.correct : `${t.correct} ${ansText}`;
+      // Ear (engine/sungRule.ts): a counted note a little off is the right note; the cents are the information line.
+      text = f.sung ? (settings.activeCourse !== 'voice' && (f.sung.status === 'sharp' || f.sung.status === 'flat') ? t.singCounted : sungText) : performed ? t.correct : `${t.correct} ${ansText}`;
       break;
     case 'retry':
       // Grid dictation: one line — the parts right so far (the fix-it pass opens on the grid).

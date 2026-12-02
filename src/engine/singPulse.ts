@@ -14,10 +14,8 @@ export interface SeqPulse {
   length: number;
 }
 
-/** A single sung note passes within this many cents (the status says sharp / flat, the take still counts). */
-export const SING_PASS_CENTS = 60;
-/** Sung sequences: a note counts as that note within this many cents (was 50). */
-export const SEQ_TOL_CENTS = 65;
+// The pass band of a sung note (single or in a sequence) is the course's: engine/sungRule.ts (Ear = the right note,
+// Voice = vocal.passCents).
 
 /** The grid a sung sequence is sung on: the reference's own rhythm, or an even pace. */
 export function seqPulse(q: SingSeqQuestion | SingRunQuestion): SeqPulse | null {
