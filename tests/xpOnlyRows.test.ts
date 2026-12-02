@@ -92,7 +92,7 @@ describe('with a bonus row last', () => {
     const aside = readFileSync(new URL('../src/ui/Asides.tsx', import.meta.url), 'utf8');
     expect(aside).toMatch(/progress\.history\.filter\(\(h\) => !isXpOnly\(h\.lessonId\)\)/);
     const stats = readFileSync(new URL('../src/ui/Stats.tsx', import.meta.url), 'utf8');
-    expect(stats).toMatch(/if \(isXpOnly\(h\.lessonId\)\) return false;/);
+    expect(stats).toMatch(/!isXpOnly\(h\.lessonId\)/);
   });
   it('Stats lists no bonus session, and a bonus is never a session or a lesson in the stats', () => {
     const h = [row('intervals-1', 's1', '2026-11-29T08:00:00Z'), bonus('b1', '2026-11-29T08:00:01Z'), sharer('c1', '2026-11-29T08:00:02Z')];

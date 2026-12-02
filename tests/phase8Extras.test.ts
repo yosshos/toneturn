@@ -83,7 +83,7 @@ describe('measured time and the projection (D5: the Progress page only)', () => 
     expect(src('ui/PracticeKeys.tsx')).not.toMatch(/min a day: \$\{/);
     expect(src('ui/ProgressOverTime.tsx')).toContain('<ProjectionCard p={proj} lang={lang} />');
     expect(src('ui/Stats.tsx')).toContain("matrix={courseId === 'keys' || courseId === 'guitar' || courseId === 'bass' ? props.matrix : undefined}");
-    expect(src('ui/App.tsx')).toContain('matrix={() => projectionInput(s, drillSettingsOf(s), progress.drillItems ?? {})}');
+    expect(src('ui/App.tsx')).toContain('matrix={() => projectionInput(s, drillSettingsOf(s), progress.drillItems ?? {}, startsNow())}');
   });
 });
 
@@ -502,7 +502,7 @@ describe('share cards (a share image after a clean tempo; the week), mature, no 
     const svg = progressCardSvg([...tiles], 'Reading rose 12 points in this period.', 'he');
     expect(svg).toContain('▲ 40');
     expect(svg).toContain('=');
-    expect(svg).toContain('בלי דירוג מול אחרים');
+    expect(svg).toContain('בלי השוואה לאחרים');
     expect(svg).not.toMatch(/Gradient|[\u{1F300}-\u{1FAFF}]/u);
     expect(progressShareText([...tiles], 'en')).toMatch(/^This week: 140 minutes of practice, 6 items closed, 5 practice days/);
   });
