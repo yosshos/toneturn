@@ -1613,6 +1613,8 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
   const cTimer = useRef<number | null>(null);
   const cSpeech = useRef<AbortController | null>(null);
   useEffect(() => () => (cTimer.current && window.clearTimeout(cTimer.current), cSpeech.current?.abort()), []);
+  // fix list 2026-12-02 item 9: the voice gets ready while the intro is read (the session's first lines were silent)
+  useEffect(() => void (coach && tts.warm(lang)), [coach, lang]);
   // the dynamics lens (owner 2026-11-21) on the coach's takes too: the same exercise with a shape or touch, picked on the intro
   const [cLens, setCLensState] = useState<Lens>(() => (lsGet('toneturn.lens') as Lens | null) ?? 'none');
   const setCLens = (l: Lens) => (setCLensState(l), lsSet('toneturn.lens', l));
@@ -2577,15 +2579,29 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
             className="btn mega primary"
             onClick={() => {
               void piano.unlock();
+              tts.unlock();
               // a resumed run: the time on the intro is not counted either (its clocks move on to now)
               if (saved0) coachRef.current = resumedState(saved0);
               setCStarted(true);
               // the intro named the first take: it counts as its brief
               gate.seen(taskKindOf(cTake.drill, { level: cTake.level.id, ...(cTake.stageInfo ? { stage: { code: cTake.stageInfo.code, what: cTake.stageInfo.brief } } : {}), ...(presOf(cTake.drill)?.byEar ? { mode: 'ear' as const } : {}) }));
               const demo = (cTake.demo || !!pres?.byEar) && hearable(cTake.drill);
-              setCDemo(demo);
-              setAgain(!demo);
-              setTake((k) => k + 1);
+              const go1 = () => {
+                setCDemo(demo);
+                setAgain(!demo);
+                setTake((k) => k + 1);
+              };
+              // fix list 2026-12-02 item 9 (owner: "an exercise often starts with no speech"): the session's brief is
+              // spoken on Start, as every later change of task is in the coach's line; the first take (its demo or its
+              // count-in) waits for it. Reading mode: it starts at once.
+              cSpeech.current?.abort();
+              if (!tts.speaking(lang)) return go1();
+              const sp = new AbortController();
+              cSpeech.current = sp;
+              void startBrief(announce(cTake, lang))
+                .reduce<Promise<void>>((p, x) => p.then(() => (sp.signal.aborted ? undefined : tts.speak(x, lang, sp.signal))), Promise.resolve())
+                .catch(() => {})
+                .then(() => void (sp.signal.aborted || go1()));
             }}
             data-coach-start="1"
           >
@@ -2961,6 +2977,11 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
 
 /** The coach's pause on the result before the next take counts in (plus the spoken line). */
 const COACH_REVIEW_MS = 1800;
+/** Fix list 2026-12-02 item 9: the coach session's spoken brief on Start — its first take named, sentence by sentence
+ *  (each sentence a recording where one exists, the voice otherwise). */
+export function startBrief(line: string): string[] {
+  return line.split(/(?<=[.!?])\s+/).map((x) => x.trim()).filter(Boolean);
+}
 /** Owner 2026-11-26 (continuous practice): a new stage's brief in a coach run is read for this long, then the count-in starts
  *  by itself (Ready or a note starts it sooner). */
 const COACH_BRIEF_MS = 4000;

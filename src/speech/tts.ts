@@ -14,6 +14,9 @@ import { activeLocale, translate } from '../i18n/translate';
 /** How long the first English line waits for the list of recordings (a phone on a slow network; 0.66–0.68: 1.5 s,
  *  after which the line was read instead of played). */
 export const MANIFEST_WAIT_MS = 4000;
+/** Fix list 2026-12-02 item 9: a line asked while the on-device voice is loading waits this long for it (it used to be
+ *  read silently: the first lines of a session — its brief — had no voice, the later ones did). */
+export const VOICE_WAIT_MS = 2500;
 
 /** What the player needs from the narrator engine (KokoroNarrator; a fake in tests). */
 export interface Narrator {
@@ -112,6 +115,21 @@ export class BrowserPromptPlayer implements PromptPlayer {
     await Promise.race([rec.load(), new Promise((r) => setTimeout(r, MANIFEST_WAIT_MS))]);
   }
 
+  /**
+   * Fix list 2026-12-02 item 9: get the voice ready before the first line is needed (a practice run's intro, a workout
+   * block opening): the recordings' list, and the on-device voice where it is worth loading. Nothing in reading mode.
+   */
+  warm(lang: 'he' | 'en'): void {
+    if (!this.wanted(lang)) return;
+    const rec = this.localeRec() ?? this.recordings;
+    if (rec && !rec.loaded) void rec.load();
+    if (this.localeRec() !== undefined) return;
+    const n = this.narrator;
+    if (!n || n.isReady || n.state.state === 'unavailable') return;
+    if (n.state.state === 'downloading') return void n.ensure();
+    void n.worthLoading().then((ok) => (ok ? n.ensure() : false)).catch(() => false);
+  }
+
   unlock() {
     // The recordings' manifest is small: fetch it as soon as English narration may be wanted.
     const rec = this.localeRec() ?? this.recordings;
@@ -178,7 +196,10 @@ export class BrowserPromptPlayer implements PromptPlayer {
     if (!n.isReady) {
       if (n.state.state === 'unavailable' || (n.state.state === 'off' && !(await n.worthLoading()))) return readPause(raw, signal);
       const loading = n.ensure();
-      if (!this.force || !(await loading)) return readPause(raw, signal);
+      // item 9: a voice already loading (warm) is waited for a moment, so a session's first lines are spoken too
+      const ok = this.force ? await loading : await Promise.race([loading, new Promise<boolean>((r) => setTimeout(() => r(false), VOICE_WAIT_MS))]);
+      if (signal.aborted) throw new Cancelled();
+      if (!ok) return readPause(raw, signal);
     }
     try {
       await n.speak(text, signal, shown(raw));
