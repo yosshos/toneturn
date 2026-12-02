@@ -1,9 +1,11 @@
 // Take traces on this device (SPEC-PRACTICE-INTELLIGENCE §2.4, P1 shadow mode): one compact record per judged take
-// (engine/drills/tendency.ts), the newest MAX kept, for calibration and later the long-term model. Never synced (the
-// long-term buckets will be); exportable as JSON for calibration sessions.
+// (engine/drills/tendency.ts), the newest MAX kept, for calibration and later the long-term model; exportable as JSON for
+// calibration sessions (a calibration account uploads them: cloud/calibUpload.ts). Also the queue of per-take detail
+// rows waiting for the server (engine/takeDetail.ts).
 
 import type { TakeTrace } from '../engine/drills/tendency';
 import type { DiagResult, DiagSite, Wv, WvN } from '../engine/diagnose';
+import type { TakeDetail } from '../engine/takeDetail';
 import { indexedKV, memoryKV, type KV } from './kv';
 
 /** The newest MAX traces, and none older than KEEP_DAYS (§2.4: 60–90 days on the device). */
@@ -143,10 +145,61 @@ export function withLabel<T extends { wv?: Wv; wvN?: WvN }>(t: T, label: 'right'
   return { ...t, ...(t.wv ? { wv: { ...t.wv, label } } : {}), ...(t.wvN ? { wvN: { ...t.wvN, label } } : {}) };
 }
 
+// ───────────────────────────── per-take detail: the upload queue (engine/takeDetail.ts) ─────────────────────────────
+// Unlike the traces (kept here for the timing model), a detail row is only waiting for the server: it leaves the queue
+// once the server took it (cloud/calibUpload.ts syncTakeDetails). Offline / signed out it waits, bounded.
+
+/** The most rows waiting (the oldest drop first) and the oldest kept (the server keeps 180 days too). */
+export const DETAIL_QUEUE_MAX = 1500;
+export const DETAIL_KEEP_DAYS = 180;
+let detailCache: TakeDetail[] | null = null;
+/** A detail row's key on the device and on the server: kind, item and time. */
+export const detailKey = (t: Pick<TakeDetail, 'k' | 'id' | 'at'>): string => `${t.k}|${t.id}|${t.at}`;
+
+export async function pendingDetails(): Promise<TakeDetail[]> {
+  if (detailCache) return detailCache;
+  detailCache = (await kv.get<TakeDetail[]>('detail')) ?? [];
+  return detailCache;
+}
+
+/** The queue with one more row: no repeat key, none older than the keep window, at most `max` (oldest drop). Pure. */
+export function withQueued(cur: readonly TakeDetail[], t: TakeDetail, max = DETAIL_QUEUE_MAX, keepDays = DETAIL_KEEP_DAYS): TakeDetail[] {
+  const cutoff = new Date(Date.parse(t.at) - keepDays * 86_400_000).toISOString();
+  const k = detailKey(t);
+  const next = [...cur.filter((x) => x.at >= cutoff && detailKey(x) !== k), t];
+  return next.length > max ? next.slice(next.length - max) : next;
+}
+
+/** Queue one take's detail (serialised with the trace writes; never throws). */
+export function queueDetail(t: TakeDetail | null): Promise<unknown> {
+  if (!t) return chain;
+  chain = chain
+    .then(async () => {
+      detailCache = withQueued(await pendingDetails(), t);
+      await kv.set('detail', detailCache);
+    })
+    .catch(() => {});
+  return chain;
+}
+
+/** The server took these rows: they leave the queue. */
+export function dropDetails(keys: ReadonlySet<string>): Promise<unknown> {
+  if (!keys.size) return chain;
+  chain = chain
+    .then(async () => {
+      detailCache = (await pendingDetails()).filter((x) => !keys.has(detailKey(x)));
+      await kv.set('detail', detailCache);
+    })
+    .catch(() => {});
+  return chain;
+}
+
 /** Tests / the fresh start. */
 export async function clearTraces(): Promise<void> {
   cache = [];
   diagCache = [];
+  detailCache = [];
   await kv.set('list', []);
   await kv.set('diag', []);
+  await kv.set('detail', []);
 }

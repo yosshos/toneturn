@@ -12,6 +12,7 @@ import { judgeTake, takeLine } from '../engine/piece/judge';
 import { continuePieces as continueRows, type ContinueRow } from '../engine/piece/continue';
 import type { PlayedNote, TakeMetrics } from '../engine/drills/types';
 import { shadowDiag } from './diagSite';
+import { emitDetail, pieceDetailOf, type PieceCtx } from '../engine/takeDetail';
 import { defaultChannel } from '../engine/drills/channel';
 import { tts } from './services';
 import { indexedKV, memoryKV, type KV } from '../storage/kv';
@@ -227,7 +228,7 @@ export function coachLine(evs: CoachEvent[], lang: 'en' | 'he', p: Piece, plan: 
   return null;
 }
 
-export function PiecesScreen({ settings, onBack, onMinutes, openId, onLibrary }: { settings: Settings; onBack: () => void; /** The classical library screen. */ onLibrary?: () => void; onMinutes: (minutes: number, cleanReps: number) => void; /** Opened on one piece (Repertoire's piece page): its practice opens at once and Back returns there. */ openId?: string | null }) {
+export function PiecesScreen({ settings, onBack, onMinutes, openId, onLibrary, onByHeart }: { settings: Settings; onBack: () => void; /** SPEC-BADGES B7: a clean whole-piece run from memory at the target tempo (the `piece:` badge facts). */ onByHeart?: (pieceId: string, bars: number, bpm: number) => void; /** The classical library screen. */ onLibrary?: () => void; onMinutes: (minutes: number, cleanReps: number) => void; /** Opened on one piece (Repertoire's piece page): its practice opens at once and Back returns there. */ openId?: string | null }) {
   const lang = settings.uiLang;
   const tx = TX[lang];
   const [pieces, setPieces] = useState<StoredPiece[] | null>(null);
@@ -271,7 +272,7 @@ export function PiecesScreen({ settings, onBack, onMinutes, openId, onLibrary }:
     setOpen(id);
   };
   const cur = pieces?.find((p) => p.id === open);
-  if (cur) return <PiecePractice settings={settings} sp={cur} onSave={update} onBack={() => (openId && open === openId ? onBack() : setOpen(null))} onMinutes={onMinutes} />;
+  if (cur) return <PiecePractice settings={settings} sp={cur} onSave={update} onBack={() => (openId && open === openId ? onBack() : setOpen(null))} onMinutes={onMinutes} onByHeart={onByHeart} />;
 
   if (setup)
     return (
@@ -452,6 +453,16 @@ export function flowLine(evs: FlowEvent[], lang: 'en' | 'he'): string | null {
   return null;
 }
 
+/**
+ * SPEC-BADGES B7 (R03, D14): a memory take that counts as "by heart" — the whole-piece run (bar 0 to the last bar) of the
+ * From-memory session (score hidden, stages.ts memoryTask: the `join` from bar 0 to the plan's last bar), clean, at or
+ * above the piece's target tempo. A cue start, a shown-score take or a slower run never counts. Pure.
+ */
+export function byHeartRun(ft: Pick<FlowTask, 'memory'>, task: Pick<Task, 'from' | 'to' | 'tempo' | 'kind'> | null | undefined, clean: boolean, target: number): { bars: number; bpm: number } | null {
+  if (ft.memory !== 'run' || !task || !clean || task.kind !== 'join' || task.from !== 0 || task.to < 0 || task.tempo < target) return null;
+  return { bars: task.to + 1, bpm: Math.round(task.tempo) };
+}
+
 /** The ten stages as a strip: done, now, ahead (memory is a mark of its own). */
 function StageStrip({ now, reached, memory, lang }: { now: StageId; reached: StageId | null; memory: boolean; lang: 'en' | 'he' }) {
   const ri = reached ? STAGES.indexOf(reached) : -1;
@@ -473,7 +484,7 @@ function StageStrip({ now, reached, memory, lang }: { now: StageId; reached: Sta
   );
 }
 
-function PiecePractice({ settings, sp, onSave, onBack, onMinutes }: { settings: Settings; sp: StoredPiece; onSave: (sp: StoredPiece) => void; onBack: () => void; onMinutes: (minutes: number, cleanReps: number) => void }) {
+function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart }: { settings: Settings; sp: StoredPiece; onSave: (sp: StoredPiece) => void; onBack: () => void; onMinutes: (minutes: number, cleanReps: number) => void; onByHeart?: (pieceId: string, bars: number, bpm: number) => void }) {
   const lang = settings.uiLang;
   const he = lang === 'he';
   const tx = TX[lang];
@@ -610,16 +621,30 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes }: { settings: 
     }
     setMarks(mk);
   };
+  /** The take's detail row for the server (engine/takeDetail.ts): fire and forget. */
+  const noteDetail = (m: TakeMetrics, played: PlayedNote[], res: PieceCtx['res'], clean: boolean, why: string | null, tempo: number) => {
+    if (!task) return;
+    try {
+      emitDetail(pieceDetailOf({ pieceId: sp.id, ...(sp.libId ? { libId: sp.libId } : {}), chunk: task.chunk, from: task.from, to: task.to, stage: ft.stage, task: task.kind, pre: ft.pre ?? null, memory: ft.memory ?? null, ...(hand ? { hand } : {}), tempo, target: plan.target, flexible, res, clean, why }, m, played, drill));
+    } catch {
+      /* never in the way of the take */
+    }
+  };
   const onTake = (m: TakeMetrics, played: PlayedNote[] = []) => {
     if (!task || !drill) return;
     setLast(m);
     setLastTask(task);
     colour(m, task.from);
-    if (untimed) return onPre(m.accuracy, m.hesitations > 1);
+    if (untimed) {
+      const stopped = m.hesitations > 1;
+      noteDetail(m, played, { acc: m.accuracy, timingOk: true, stopped, errorBar: null }, m.accuracy >= CLEAN_ACC && !stopped, m.why?.en ?? null, bpm);
+      return onPre(m.accuracy, stopped);
+    }
     // notes first, then time against a fair, tempo-relative tolerance; the music layer never blocks a ladder take (judge.ts)
     const j = judgeTake(p, task.from, m, task.tempo, plan.target, { mic: !hasMidi });
     let res: RepResult = j;
     let why = takeLine(p, task.from, m, j, lang);
+    let whyEn = lang === 'en' ? why : takeLine(p, task.from, m, j, 'en');
     // a flexible piece: accuracy and timing on the player's own smooth tempo, not the click's grid (rubato.ts)
     if (flexible && played.length) {
       const t0b = p.bars[task.from]?.start ?? 0;
@@ -637,10 +662,15 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes }: { settings: 
       const ok = fx.acc >= CLEAN_ACC && fx.ok;
       res = { acc: fx.acc, timingOk: fx.ok, stopped: false, errorBar, margin: ok ? Math.min(Math.max(0, (fx.acc - CLEAN_ACC) / (1 - CLEAN_ACC)), fx.jitter <= fx.jitterMax / 2 ? 1 : 0.5) : 0 };
       why = ok ? null : flexWhy(fx, errorBar, p, lang);
+      whyEn = ok ? null : lang === 'en' ? why : flexWhy(fx, errorBar, p, 'en');
     }
     if (ft.memory) {
       const ok = res.acc >= CLEAN_ACC && res.timingOk && !res.stopped;
+      noteDetail(m, played, res, ok, whyEn, task.tempo);
       if (ok) clean.current++;
+      // SPEC-BADGES B7 (R03): the whole piece clean from memory, score hidden, at or above the target tempo
+      const byHeart = byHeartRun(ft, task, ok, plan.target);
+      if (byHeart) onByHeart?.(sp.libId ?? sp.id, byHeart.bars, byHeart.bpm);
       const r = recordMemory(flow, ft.memory, ok, localDay(new Date()));
       return after(plan, r.flow, flowLine(r.events, lang), { take: true, issue: why });
     }
@@ -652,6 +682,7 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes }: { settings: 
     const worst = lines.find((l) => !l.ok)?.id;
     const touch = hasMidi ? { ok: lines.every((l) => l.ok), ...(worst ? { worst } : {}) } : { ok: true };
     const r = recordFlowRep(plan, flow, task, res, new Date(), touch);
+    noteDetail(m, played, res, r.plan.log.length > plan.log.length ? !!r.plan.log[r.plan.log.length - 1]?.clean : res.acc >= CLEAN_ACC && res.timingOk && !res.stopped, whyEn, task.tempo);
     if (r.plan.log[r.plan.log.length - 1]?.clean) clean.current++;
     const isFlow = (e: CoachEvent | FlowEvent): e is FlowEvent => FLOW_KINDS.has(e.k);
     const flowEvs = r.events.filter(isFlow);

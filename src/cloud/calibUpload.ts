@@ -5,6 +5,8 @@
 import { supabase } from './cloud';
 import { loadTraces } from '../storage/takeTraces';
 import type { TakeTrace } from '../engine/drills/tendency';
+import { DETAIL_MAX_CHARS, type TakeDetail } from '../engine/takeDetail';
+import { detailKey, dropDetails, pendingDetails, queueDetail } from '../storage/takeTraces';
 
 const SENT_KEY = 'tt.calibSentAt';
 const BATCH = 200;
@@ -115,4 +117,120 @@ export function calibEnabled(): Promise<boolean> {
 /** Signed out / another account: ask the server again. */
 export function resetCalibUpload(): void {
   enabled = null;
+  detailAllowed = null;
+}
+
+// ───────────────────────────── per-take detail (owner 2026-12-02) ─────────────────────────────
+// The queue of storage/takeTraces.ts (piece, sung and drill rows of engine/takeDetail.ts) goes to the table
+// toneturn_take_details (migration 20270107000000), the player's own rows only (RLS). Batched, a repeat is ignored by
+// the server (key: user, kind, item, time); a row leaves the device's queue once the server has it, so an offline take
+// waits for the next round. Never in the way of a take: queueing is fire and forget, sending runs after it.
+//
+// WHO SENDS: a calibration account (the server's toneturn_calib_enabled flag, the same gate as the traces), until the
+// owner widens it — TAKE_DETAIL_ALL_USERS = true sends for every signed-in player (the table is built for that: each
+// player writes and reads only their own rows). Everyone else's queue is dropped once the server says no.
+
+/** Widen the detail upload from the calibration accounts to every signed-in player (owner's call; the privacy page
+ *  already lists "your practice results … how accurately and how fast" for signed-in players). */
+export const TAKE_DETAIL_ALL_USERS = false;
+/** Rows per request, and requests per round (the rest waits for the next round). */
+export const DETAIL_BATCH = 100;
+export const DETAIL_ROUNDS = 10;
+const DETAIL_COLS = ['kind', 'item_id', 'at', 'verdict', 'tempo', 'acc', 'd'] as const;
+
+/** A queued detail as the table's row (without user_id: the transport adds the signed-in player's). Pure. */
+export function detailRow(t: TakeDetail): { kind: string; item_id: string; at: string; verdict: string | null; tempo: number | null; acc: number | null; d: Record<string, unknown> } {
+  return { kind: t.k, item_id: t.id.slice(0, 200), at: t.at, verdict: t.verdict ? t.verdict.slice(0, 24) : null, tempo: t.tempo, acc: t.acc, d: t.d };
+}
+/** Tests: the table's columns. */
+export const detailCols = (): readonly string[] => DETAIL_COLS;
+
+export interface DetailBackend {
+  /** May this player send (signed in, and the gate open)? null = cannot tell now (offline / signed out): keep the queue. */
+  allowed(): Promise<boolean | null>;
+  /** Insert the rows (repeats ignored). Throws on failure (the rows stay queued). */
+  insert(rows: ReturnType<typeof detailRow>[]): Promise<void>;
+}
+let detailBackend: DetailBackend | null = null;
+let detailAllowed: boolean | null = null;
+/** Tests: a fake server (null = back to Supabase). */
+export function setDetailBackend(b: DetailBackend | null): void {
+  detailBackend = b;
+}
+function detailServer(): DetailBackend | null {
+  if (detailBackend) return detailBackend;
+  const sb = supabase();
+  if (!sb) return null;
+  return {
+    async allowed() {
+      const { data: s } = await sb.auth.getSession();
+      if (!s.session) return null;
+      if (TAKE_DETAIL_ALL_USERS) return true;
+      if (detailAllowed !== null) return detailAllowed;
+      // a definite answer is kept for the session; an error (offline) asks again next round
+      const r = await Promise.resolve(sb.rpc('toneturn_calib_enabled')).then((x) => (x.error ? null : x.data === true), () => null);
+      detailAllowed = r;
+      return r;
+    },
+    async insert(rows) {
+      const user = (await sb.auth.getSession()).data.session?.user;
+      if (!user) throw new Error('signed out');
+      const { error } = await sb.from('toneturn_take_details').upsert(rows.map((r) => ({ ...r, user_id: user.id })), { onConflict: 'user_id,kind,item_id,at', ignoreDuplicates: true });
+      if (error) throw error;
+    },
+  };
+}
+
+let detailRunning: Promise<number> | null = null;
+/** Send the queued detail rows. Resolves to how many left the queue (sent; or dropped when this player sends none). */
+export function syncTakeDetails(): Promise<number> {
+  if (detailRunning) return detailRunning;
+  detailRunning = (async () => {
+    const s = detailServer();
+    if (!s) return 0;
+    const ok = await s.allowed();
+    if (ok === null) return 0;
+    const todo = (await pendingDetails()).slice();
+    if (!todo.length) return 0;
+    if (!ok) {
+      await dropDetails(new Set(todo.map(detailKey)));
+      return todo.length;
+    }
+    let sent = 0;
+    for (let i = 0, round = 0; i < todo.length && round < DETAIL_ROUNDS; i += DETAIL_BATCH, round++) {
+      const part = todo.slice(i, i + DETAIL_BATCH).filter((t) => JSON.stringify(t.d).length <= DETAIL_MAX_CHARS * 2);
+      try {
+        if (part.length) await s.insert(part.map(detailRow));
+      } catch {
+        break; // offline or refused: the rest waits for the next round
+      }
+      await dropDetails(new Set(todo.slice(i, i + DETAIL_BATCH).map(detailKey)));
+      sent += part.length;
+    }
+    return sent;
+  })()
+    .catch(() => 0)
+    .finally(() => {
+      detailRunning = null;
+    });
+  return detailRunning;
+}
+
+/** How long after a take the queue is sent (takes in a run go up together). */
+export const DETAIL_SEND_MS = 8000;
+let detailTimer: ReturnType<typeof setTimeout> | null = null;
+/** Queue one take's detail and send soon (fire and forget; never throws, never waits). */
+export function noteTakeDetail(t: TakeDetail | null): void {
+  if (!t) return;
+  try {
+    void queueDetail(t).then(() => {
+      if (detailTimer !== null) return;
+      detailTimer = setTimeout(() => {
+        detailTimer = null;
+        void syncTakeDetails();
+      }, DETAIL_SEND_MS);
+    });
+  } catch {
+    /* never in the way of the take */
+  }
 }

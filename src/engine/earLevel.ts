@@ -540,6 +540,9 @@ export interface EarRoundSummary {
   lastFailAt: number | null;
   lastFreshAt: number | null;
   lastPassAt: number | null;
+  /** Sync (storage/axisRows.ts `compactRoundRow`): every final record of this (area, t) that ended before this moment is
+   *  already counted here, so a copy of it arriving from another device is not counted twice. */
+  upTo?: number;
 }
 export function compactRounds(rounds: readonly EarRound[], now: number, prior: readonly EarRoundSummary[] = []): { rounds: EarRound[]; summaries: EarRoundSummary[] } {
   const keep: EarRound[] = [];

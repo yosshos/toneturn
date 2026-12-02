@@ -185,6 +185,12 @@ export interface MelodyGrade {
  * note doesn't shift every later result. `given` uses pad indices, null = unmatched pitch.
  */
 export function gradeMelody(target: number[], given: (number | null)[]): MelodyGrade {
+  const g = alignMelody(target, given);
+  return { ...g, notes: g.notes.map(({ target: t, given: v, status }) => ({ target: t, given: v, status })) };
+}
+
+/** gradeMelody with, per target note, the index of the given note it was aligned with (`gi`; absent = missed). */
+function alignMelody(target: number[], given: (number | null)[]): Omit<MelodyGrade, 'notes'> & { notes: (MelodyGrade['notes'][number] & { gi?: number })[] } {
   if (given.length === 0) return { pass: false, notes: target.map((t) => ({ target: t, given: null, status: 'missed' })), extra: 0, unclear: true };
   const n = target.length;
   const m = given.length;
@@ -194,13 +200,13 @@ export function gradeMelody(target: number[], given: (number | null)[]): MelodyG
       const sub = D[i - 1][j - 1] + (target[i - 1] === given[j - 1] ? 0 : 1);
       D[i][j] = Math.min(sub, D[i - 1][j] + 1, D[i][j - 1] + 1);
     }
-  const notes: MelodyGrade['notes'] = [];
+  const notes: (MelodyGrade['notes'][number] & { gi?: number })[] = [];
   let extra = 0;
   let i = n;
   let j = m;
   while (i > 0 || j > 0) {
     if (i > 0 && j > 0 && D[i][j] === D[i - 1][j - 1] + (target[i - 1] === given[j - 1] ? 0 : 1)) {
-      notes.unshift({ target: target[i - 1], given: given[j - 1], status: target[i - 1] === given[j - 1] ? 'ok' : 'wrong' });
+      notes.unshift({ target: target[i - 1], given: given[j - 1], status: target[i - 1] === given[j - 1] ? 'ok' : 'wrong', gi: j - 1 });
       i--;
       j--;
     } else if (i > 0 && D[i][j] === D[i - 1][j] + 1) {
@@ -530,6 +536,8 @@ export interface SungSequenceGrade {
   octaveNotes?: number[];
   /** ownTuning: the take's own tuning (cents), the median offset of the notes that clearly counted; null = too few. */
   tuning?: number | null;
+  /** Per target note: the sung note aligned with it (fractional MIDI, start in s on the frames' clock); null = none. */
+  sung?: ({ midi: number; start: number } | null)[];
 }
 
 /** How a sung sequence is judged (engine/sungRule.ts decides per course; defaults = the strict, octave-exact reading). */
@@ -587,6 +595,8 @@ export function gradeSungSequence(frames: SungFrame[], targetMidis: number[], to
   // The written note each segment stands for, taken back from the item's octave (a note off that octave lands on a
   // note that is not the one asked for).
   const given: (number | null)[] = [];
+  /** The sung segment each given note starts with (per-note detail: engine/takeDetail.ts). */
+  const givenSeg: SungNote[] = [];
   let lastEnd = -1;
   for (const n of named) {
     const v = n.near === null ? null : n.near + 12 * (n.off - shift);
@@ -596,11 +606,12 @@ export function gradeSungSequence(frames: SungFrame[], targetMidis: number[], to
       continue;
     }
     given.push(v);
+    givenSeg.push(n.sg);
     lastEnd = n.sg.end;
   }
   const strict = gradeMelody(targetMidis, given);
   // octaveFree (Ear): graded on note names; a note right only by name is reported (octaveNotes), not failed.
-  const g = opts.octaveFree ? gradeMelody(targetMidis.map(pcOf), given.map((v) => (v === null ? null : pcOf(v)))) : strict;
+  const g = opts.octaveFree ? alignMelody(targetMidis.map(pcOf), given.map((v) => (v === null ? null : pcOf(v)))) : alignMelody(targetMidis, given);
   const ok = g.notes.filter((n) => n.status === 'ok').length;
   const octaveOff = strict.notes.filter((n) => n.status === 'wrong' && n.given !== null && (((n.given - n.target) % 12) + 12) % 12 === 0).length;
   const octaveNotes = opts.octaveFree ? g.notes.map((n, i) => (n.status === 'ok' && strict.notes[i]?.status !== 'ok' ? i : -1)).filter((i) => i >= 0) : undefined;
@@ -613,5 +624,6 @@ export function gradeSungSequence(frames: SungFrame[], targetMidis: number[], to
     octaveOff,
     ...(octaveNotes ? { octaveNotes } : {}),
     ...(opts.ownTuning ? { tuning } : {}),
+    sung: g.notes.map((n) => (n.gi === undefined ? null : { midi: Math.round(givenSeg[n.gi].midi * 1000) / 1000, start: Math.round(givenSeg[n.gi].start * 1000) / 1000 })),
   };
 }
