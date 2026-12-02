@@ -52,12 +52,16 @@ import { installPartner } from './partner';
 import { installIconTaps } from './ui/paper/motion';
 import { installErrorLog } from './cloud/errlog';
 import { RootBoundary } from './ui/ErrorBoundary';
+import { loadMini } from './content/miniStore';
 // Last: the studio screens and the studio game frame.
 import './studio-screens.css';
 import './studio-games.css';
 import './studio-elements.css';
 // The remaining screens and the sweep of the base sheets; last, so its by-hand rules win.
 import './studio-rest.css';
+
+// Load speed 2: the mini-lessons chunk starts now, alongside the first render (Today shows no lesson; src/content/miniStore.ts).
+void loadMini().catch(() => undefined);
 
 // Service worker (app shell, updates, push) only in production builds.
 initPwa(import.meta.env.PROD);

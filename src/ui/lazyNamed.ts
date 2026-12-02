@@ -1,5 +1,6 @@
 // React.lazy for named exports, plus idle prefetch (zoom-out D/E: the first paint loads Today only).
 import { createElement, lazy, Suspense, type ComponentType, type LazyExoticComponent } from 'react';
+import { loadMini } from '../content/miniStore';
 
 type Loader<M> = () => Promise<M>;
 
@@ -36,7 +37,8 @@ export function lazyNamed<
   K extends string,
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   M extends { [P in K]: ComponentType<any> }>(load: Loader<M>, name: K): LazyExoticComponent<M[K]> {
-  return lazy(() => withRetry(load).then((m) => ({ default: m[name] })));
+  // load speed 2: a screen renders once the mini-lessons chunk is in too (its lessons, refreshers, "About" links)
+  return lazy(() => Promise.all([withRetry(load), withRetry(loadMini)]).then(([m]) => ({ default: m[name] })));
 }
 
 /** lazyNamed for a part drawn over or inside a screen (a sheet, a card, a celebration): it waits in its own

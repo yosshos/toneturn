@@ -22,7 +22,7 @@ import { TouchLines } from './TouchLines';
 import { ScoreView } from './ScoreView';
 import { WaitMode } from './WaitMode';
 import type { NoteMark } from '../engine/noteMarks';
-import { DEFAULT_CAL } from './Drills';
+import { DEFAULT_CAL } from './drillSettings';
 import { inputLatency } from '../engine/latency';
 import { midi } from '../speech/midi';
 import { Icon } from './icons';

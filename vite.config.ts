@@ -93,6 +93,8 @@ export default defineConfig(({ mode }) => ({
   worker: { format: 'es' },
   test: {
     include: ['tests/**/*.test.ts'],
+    // load speed 2: the lazily loaded mini-lessons are in before every test file (src/content/miniStore.ts)
+    setupFiles: ['tests/setupMini.ts'],
     environment: 'node',
     // The generator sweeps (every topic × level, every drill × key) are heavy when 80+ files run in parallel.
     testTimeout: 30000,

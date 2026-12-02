@@ -2,7 +2,7 @@
 // discover shown as silhouettes. Any lesson can be replayed from here.
 
 import { useState } from 'react';
-import { MINI_LESSONS } from '../content/minilessons';
+import { MINI_LESSONS } from '../content/miniStore';
 import type { AreaId, MiniLesson } from '../content/miniTypes';
 import type { Strings } from '../i18n/strings';
 import type { Settings } from '../storage/progress';

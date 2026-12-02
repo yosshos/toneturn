@@ -202,11 +202,16 @@ const loadPolyLock = () => import('./PolyLock');
 export const PolyLock = lazyNamed(loadPolyLock, 'PolyLock');
 const loadGameBoard = () => import('./GameBoard');
 export const GameBoard = lazyNamed(loadGameBoard, 'GameBoard');
+// load speed 2: the Drills screen (and the take, the coach's UI) out of the first chunk; drillSettings.ts keeps its helpers
+const loadDrills = () => import('./Drills');
+export const Drills = lazyNamed(loadDrills, 'Drills');
+const loadPieces = () => import('./Pieces');
+export const PiecesScreen = lazyNamed(loadPieces, 'PiecesScreen');
 
 /** The screens a player is most likely to open next from Today / Practice: fetched (and parsed) once the first screen
  *  is idle, so the first tap never waits. The rest load on demand, from the service worker's cache once installed. */
-// (Drills, the workout run, Path and Today's cards are in the first chunk already.)
-export const LIKELY_NEXT = [loadLesson, loadSettingsScreen, loadTools, loadBadgeCard, loadAccount, loadRepertoire, loadencoreEncore, loadMetronome, loadTuner];
+// (The workout run, Path and Today's cards are in the first chunk already; Drills is the first one warmed.)
+export const LIKELY_NEXT = [loadDrills, loadLesson, loadSettingsScreen, loadTools, loadBadgeCard, loadAccount, loadRepertoire, loadencoreEncore, loadMetronome, loadTuner];
 
 /** Called by main.tsx right after the first render: warms the likely-next screens on idle. */
 export function prefetchLikelyScreens(): void {

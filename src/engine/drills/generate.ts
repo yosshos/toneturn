@@ -6044,9 +6044,17 @@ export interface FamilyDef {
   styleId?: StyleId;
 }
 
-/** Families → ordered levels → spec templates (spec §4–§5). */
+/**
+ * Families → ordered levels → spec templates (spec §4–§5). Load speed 2: built once and shared (the catalogue is pure
+ * — its only input, the verified-content gate, is static — and ≈1 s to build); callers must not mutate it.
+ */
 export function catalog(): FamilyDef[] {
-  const L = (fam: string, level: number, en: string, he: string, specs: SpecTemplate[], keys: LevelDef['keys'] = 'major', nps?: [number, number]): LevelDef => ({
+  return (CATALOG ??= buildCatalog());
+}
+let CATALOG: FamilyDef[] | null = null;
+/** The catalogue built afresh (tests compare it with the shared one). */
+export function buildCatalog(): FamilyDef[] {
+  const L =(fam: string, level: number, en: string, he: string, specs: SpecTemplate[], keys: LevelDef['keys'] = 'major', nps?: [number, number]): LevelDef => ({
     id: `${fam}-${level}`,
     level,
     title: t(en, he),

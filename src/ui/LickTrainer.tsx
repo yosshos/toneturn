@@ -2,6 +2,7 @@
 // tempo grid and stars, the measured run (the drills engine: MIDI or microphone, the tempo ladder), the spaced review
 // and the "Use it" challenge over a band. Per course it plays on the course's instrument (the voice sings it).
 
+import { lickInstrumentOf } from './lickInstrument';
 import { courseFamilies } from '../engine/courseSections';
 import { focusOf, picksOf } from '../engine/styleFocus';
 import { STYLE_TEXT, type StyleId } from '../engine/styles';
@@ -97,13 +98,8 @@ const TX = {
   },
 };
 
-/** The course's instrument (keys → piano, guitar, bass, voice); Jazz and Ear use the player's own instrument. */
-export function lickInstrumentOf(s: Pick<Settings, 'activeCourse' | 'instrument'>): LickInstrument {
-  const c = s.activeCourse;
-  if (c === 'keys') return 'piano';
-  if (c === 'guitar' || c === 'bass' || c === 'voice') return c;
-  return s.instrument === 'guitar' ? 'guitar' : s.instrument === 'bass' ? 'bass' : s.instrument === 'voice' ? 'voice' : 'piano';
-}
+// load speed 2: lickInstrumentOf lives in lickInstrument.ts (Today's teacher card and the item routes need it alone)
+export { lickInstrumentOf };
 export const calOf = (s: Settings): DrillCalibration => ({ ...DEFAULT_CAL, ...(s.drillCal ?? {}), latencyMs: inputLatency(s, midi.devices.length ? 'midi' : 'mic') });
 
 export function Stars({ n, of = 5 }: { n: number; of?: number }) {

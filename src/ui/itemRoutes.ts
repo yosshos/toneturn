@@ -9,7 +9,7 @@ import { levelKeys, shownFamilies } from '../engine/drills/plan';
 import { LICKS } from '../engine/licks';
 import { lickLadder } from '../engine/statusLadder';
 import type { Settings } from '../storage/progress';
-import { lickInstrumentOf } from './LickTrainer';
+import { lickInstrumentOf } from './lickInstrument';
 import { dayKeyIfKept } from './todayTech';
 import { weekKeyForLevel } from '../engine/drills/todayPlan';
 

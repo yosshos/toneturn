@@ -5,7 +5,7 @@ import { Icon } from './icons';
 import { vocalTags } from '../engine/taxonomy';
 import type { SkillId } from '../engine/lesson';
 import { useMiniGate } from './MiniLesson';
-import { vocalUnit } from '../content/units';
+import { vocalUnit } from '../content/miniStore';
 import { NotesView } from './NotesView';
 import { loadClick, PulseNotes, pulseClicks, saveClick, usePulseNow, type Pulse, type PulseClock } from './PulseNotes';
 import { remarksFor } from '../engine/feedback';

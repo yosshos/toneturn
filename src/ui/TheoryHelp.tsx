@@ -7,11 +7,10 @@
 // evidence — it writes only the lesson's existing "seen" flags (learned / miniSeen, by App's player); no XP, minutes,
 // ticks, `knows`, streak or Path ✓ (guarded by tests/theoryHelp.test.ts).
 import { createContext, useContext, useMemo, useState, type ReactNode } from 'react';
-import { MINI_LESSONS, ladderLessonKey, lessonForUnit } from '../content/minilessons';
+import { MINI_LESSONS, ladderLessonKey, lessonForUnit, UNIT_LESSON } from '../content/miniStore';
 import type { Bi, MiniLesson } from '../content/miniTypes';
 import { TERM_BY_ID, termsIn, type Term } from '../content/glossary';
 import { CONCEPT_LESSON, DRILL_CONCEPT, TOPIC_LEVEL_CONCEPT } from '../content/theoryConcepts';
-import { UNIT_LESSON } from '../content/units';
 import { levelOfDrill } from '../engine/drills/plan';
 import { courseFamilies } from '../engine/courseSections';
 import type { CourseId } from '../engine/courses';

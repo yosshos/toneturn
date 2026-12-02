@@ -112,7 +112,9 @@ import { drillTakeMs } from './takeClock';
 import { bassTuningOf, type Settings } from '../storage/progress';
 import type { RatingEvent } from '../engine/rating';
 import type { CustomDrill, Drill, DrillCalibration, DrillSettings, DrillSpec, FamilyId, ItemState, KeyOrder, PlayedNote, TakeMetrics } from '../engine/drills/types';
-import { DEFAULT_DRILL_SETTINGS } from '../engine/drills/types';
+// load speed 2: the settings helpers live in drillSettings.ts (Today and the path need them without this screen)
+import { DEFAULT_CAL, drillSettingsOf } from './drillSettings';
+export { DEFAULT_CAL, drillSettingsOf };
 import { keyName } from '../engine/drills/generate';
 import type { FamilyDef, LevelDef } from '../engine/drills/generate';
 import { applyTake, drillKeyOf, drillMinorOf, familyLevel, newItem, withStageVary, type LadderResult } from '../engine/drills/ladder';
@@ -131,12 +133,11 @@ import { levelOfDrill } from '../engine/drills/plan';
 import { micUnmeasurable } from '../engine/drills/analyze';
 import { pathPianoLevels } from '../engine/ladderFacts';
 import { type GuitarLevelDef } from '../engine/drills/guitar';
-import { guitarAddOnsOf } from '../engine/drills/guitarMeta';
 import { StyleChips } from './StyleChips';
 import { focusOf, withFocus } from '../engine/styleFocus';
 import type { StyleId } from '../engine/styles';
 import { FAMILY_LESSON } from '../content/mini/guitar';
-import { MINI_LESSONS } from '../content/minilessons';
+import { MINI_LESSONS } from '../content/miniStore';
 import { MiniLessonPlayer } from './MiniLesson';
 import { STRINGS } from '../i18n/strings';
 import { isGuitarDrill } from '../engine/drills/events';
@@ -270,7 +271,6 @@ export interface TakeFacts {
 export type TakeInfo = { verdict: string; hands: string; cv: number | null; improvLine?: TakeMetrics['improvLine']; /** A level-test take (A-PM-3 step 3): no XP, no session tally, booked under clock kind `test`. */ test?: boolean } & TakeFacts;
 /** The band facts of a take at tempo. */
 const tempoFacts = (d: Drill, st0: ItemState, m: TakeMetrics): Omit<TakeFacts, 'bpm'> => ({ stage: 'tempo', status: itemStatus(st0.takes ? st0 : undefined, d.startBpm, itemTargetBpm(d)), tier: itemTier(d), easy: easyTake(m, d) });
-export const DEFAULT_CAL: DrillCalibration = { latencyMs: 0, velMin: 20, velMax: 120 };
 /** The drill calibration with the input's calibrated delay (MIDI when a keyboard is connected, else the microphone). */
 // B7: in the guitar / bass course with the microphone chosen over a connected MIDI device, the mic's latency applies.
 const calOf = (s: Settings): DrillCalibration => ({ ...DEFAULT_CAL, ...(s.drillCal ?? {}), latencyMs: inputLatency(s, inputSource(s.activeCourse === 'guitar' || s.activeCourse === 'bass' ? 'guitar' : 'keys').src) });
@@ -279,23 +279,6 @@ const inputKindOf = (inst: string | undefined): ItemInput => (inst === 'guitar' 
 /** Family stripe colours: domain tokens only (COURSE-FEEDBACK-UI §3.3) — play lemon, harmony lilac, ear sky, theory tangerine, time pink, improvisation purple. */
 const FAM_HUE: Partial<Record<FamilyId, string>> = { scales: 'var(--hue-instrument)', arpeggios: 'var(--hue-instrument)', fingers: 'var(--hue-instrument)', control: 'var(--hue-instrument)', advanced: 'var(--hue-instrument)', voicings: 'var(--hue-instrument)', 'k-keys': 'var(--hue-instrument)', 'k-indep': 'var(--hue-instrument)', 'k-lh': 'var(--hue-instrument)', 'k-tex': 'var(--hue-instrument)', 'k-switch': 'var(--hue-instrument)', custom: 'var(--hue-instrument)', cadences: 'var(--lilac)', harris: 'var(--lilac)', jazz: 'var(--lilac)', 'k-sixdim': 'var(--lilac)', 'k-dimcol': 'var(--lilac)', 'k-bebop': 'var(--lilac)', 'k-reharm': 'var(--lilac)', 'k-vocab': 'var(--lilac)', 'k-harrisline': 'var(--lilac)', 'k-hlfast': 'var(--lilac)', 'k-ctone': 'var(--lilac)', 'k-mediant': 'var(--lilac)', 'k-organ': 'var(--lilac)', 'k-vl': 'var(--lilac)', 'k-harm': 'var(--lilac)', 'k-tune': 'var(--lilac)', 'k-sharm': 'var(--lilac)', 'k-ctx': 'var(--lilac)', 'k-gig': 'var(--lilac)', 'k-ear': 'var(--hue-pitch)', 'k-phrase': 'var(--hue-pitch)', 'k-theory': 'var(--tangerine)', 'k-comp': 'var(--hue-time)', accomp: 'var(--hue-time)', 'k-solo': 'var(--purple)', 'k-impro': 'var(--purple)' , 'k-tpair': 'var(--tangerine)', 'g-tpair': 'var(--tangerine)', 'b-tpair': 'var(--tangerine)'};
 const HANDS_TX: Record<Lang, Record<string, string>> = { en: { R: 'RH', L: 'LH', RL: 'HT' }, he: { R: 'ימין', L: 'שמאל', RL: 'ביחד' } };
-
-/** Drill settings with the instrument defaulting to the player's (guitar / bass players get guitar drills). */
-export function drillSettingsOf(s: Pick<Settings, 'drills' | 'instrument'> & { activeCourse?: Settings['activeCourse']; courses?: Settings['courses']; leftHanded?: boolean }): DrillSettings {
-  const inst = s.instrument === 'guitar' ? 'guitar' : s.instrument === 'bass' ? 'bass' : 'piano';
-  // 0.64: an instrument course decides the technique instrument (keys → piano, guitar, bass), however the course was reached.
-  const byCourse: DrillSettings['instrument'] | null = s.activeCourse === 'keys' ? 'piano' : s.activeCourse === 'guitar' ? 'guitar' : s.activeCourse === 'bass' ? 'bass' : s.activeCourse === 'drums' ? 'drums' : null;
-  // owner 2026-11-25: the old "continuous practice" switch a device may still carry is dropped (practice always flows)
-  const { continuous: _c, continuousAccuracy: _ca, ...stored } = (s.drills ?? {}) as Partial<DrillSettings>;
-  void _c;
-  void _ca;
-  const out0: DrillSettings = { ...DEFAULT_DRILL_SETTINGS, instrument: inst as DrillSettings['instrument'], ...stored };
-  // GUITAR_DEEPENING §5 (owner 2026-11-11): the guitar add-ons, migrated from the old single style when never set
-  // (jazz pre-ticked for a player who also takes the Jazz course).
-  // The left-handed neck (Settings → instrument) mirrors the drill's chord boxes too; never stored with the drill settings.
-  const out: DrillSettings = { ...out0, guitarAddOns: guitarAddOnsOf(out0, s.courses), leftHanded: !!s.leftHanded };
-  return byCourse ? { ...out, instrument: byCourse } : out;
-}
 
 /**
  * A drill's notes: tab for guitar / bass (and / or notation by the setting), the staff for piano. Bass (0.64): reading
