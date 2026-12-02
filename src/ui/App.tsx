@@ -65,9 +65,9 @@ import { emptyTally, tallyTake, takeChannel, type ChannelTally } from '../engine
 import { activeSince, installActivity, lastInputAt, takeBusy } from './activity';
 import { DigestScreen } from './TeacherLoop';
 import { IMPROV_LEVELS } from '../engine/charts';
-import { loadPieces, PiecesScreen, piecesDue, openLibraryPiece, currentLibraryPiece } from './Pieces';
+// load speed 2: the piece coach (and the classical library's catalogue) load on demand; the due count reads them once
+import { PiecesScreen } from './lazyScreens';
 import { ClassicalLibraryScreen } from './lazyScreens';
-import { libraryItem } from '../content/classicalLibrary';
 import { SlowDownScreen } from './lazyScreens';
 import { MySongScreen } from './lazyScreens';
 import { ChartsScreen } from './lazyScreens'; import type { MyChart, VocabCtx } from './Charts';
@@ -80,11 +80,11 @@ import { catchUp, hasCatchUp } from '../engine/catchup';
 import { CatchUpCard, ResumePlacementCard, ResumeSessionCard } from './CatchUp';
 import { intakeDraftProgress } from './intakeDraft';
 import { clearSlot, latestAnything, latestSession, clearPlacement, clearSession, loadPlacement, loadSession, PLACEMENT_KEY, placementProgressOf, saveSession, sessionProgressOf, type SavedSession } from '../storage/resume';
-import { vocalUnit } from '../content/units';
 import { MiniGateContext, MiniLessonPlayer, RefresherContext } from './MiniLesson';
 import { CourseLearnCard, lessonSeenPatch, TheoryHelpContext, TheorySheet, theoryForTerm, type TheoryHelpApi, type TheoryTarget } from './TheoryHelp';
 import { LearnedScreen, learnedCount } from './Learned';
-import { ladderLessonKey, lessonForUnit, MINI_LESSONS } from '../content/minilessons';
+// load speed 2: the mini-lessons arrive in their own chunk (miniStore.ts); App re-renders when they are in
+import { ladderLessonKey, lessonForUnit, loadMini, miniLoaded, MINI_LESSONS, useMiniLoaded, vocalUnit } from '../content/miniStore';
 import { guitarVoiceOf } from '../engine/drills/guitarMeta';
 import type { MiniLesson } from '../content/miniTypes';
 import { PerformScreen } from './lazyScreens';
@@ -153,7 +153,8 @@ import { Tuner } from './lazyScreens';
 import { ChordFinder } from './lazyScreens';
 import { ChordBuilder } from './lazyScreens';
 import { Metronome } from './lazyScreens';
-import { Drills, drillSettingsOf } from './Drills';
+import { Drills } from './lazyScreens';
+import { drillSettingsOf } from './drillSettings';
 import { earTestPriors, earTestRows, retestOffer } from './levelTestWrite';
 import { RetestCard } from './LevelTestSummary';
 import { levelTestMigrationDue, levelTestMigrationRows, markLevelTestMigrated } from './levelTestMigrate';
@@ -417,6 +418,7 @@ const maxIso = (a: string, b: string): string => (a > b ? a : b);
 const challengeValue = (p: Progress, month: string): number => challengeMonth(p, month).value;
 
 export function App() {
+  useMiniLoaded();
   const [settings, setSettings] = useState<Settings | null>(null);
   const [progress, setProgress] = useState<Progress>(emptyProgress());
   const [progressReady, setProgressReady] = useState(false);
@@ -1613,7 +1615,13 @@ export function App() {
   /** The unit opener just played (owner 2026-11-18): it REPLACES the first screen of what the unit opens with — the
    *  mini-lesson's first step when one is due, otherwise the exercise's brief page. Read once by the next gate(). */
   const openerReplaces = useRef(false);
-  const gate = (unit: string | null, start: () => void) => {
+  const gate = (unitOf: string | null | (() => string | null), start: () => void): void => {
+    // load speed 2: a step opened before the mini-lessons chunk is in waits for it (its lesson may be due)
+    if (!miniLoaded()) {
+      void loadMini().then(() => gate(unitOf, start));
+      return;
+    }
+    const unit = typeof unitOf === 'function' ? unitOf() : unitOf;
     const l = unit ? lessonForUnit(unit) : null;
     const cur = settings;
     const replaced = openerReplaces.current;
@@ -1912,7 +1920,7 @@ export function App() {
     const m = /^vocal-(modes-|harmony-|barry-|sight-|orn-)?(\d+)$/.exec(id);
     if (m) {
       const lv = (m[1] === 'modes-' ? 100 : m[1] === 'harmony-' ? 200 : m[1] === 'barry-' ? 300 : m[1] === 'sight-' ? 400 : m[1] === 'orn-' ? 500 : 0) + Number(m[2]);
-      return gate(vocalUnit(lv), () => {
+      return gate(() => vocalUnit(lv), () => {
         setVocalWarmup(false);
         setVocalLevel(lv);
         go('vocal');
@@ -2346,7 +2354,7 @@ export function App() {
       setVocalLevel(Number(step.ladder.ref));
       // A vocal level with its own quick lesson ("vocal:<level>", the first steps) opens with it the first time.
       // Curriculum audit R2: else the family's track lesson (breath, pitch, scales, sight, scat …), as the Vocal screen does.
-      return gate(ladderLessonKey('vocal', step.ladder), () => go('vocal'));
+      return gate(() => ladderLessonKey('vocal', step.ladder!), () => go('vocal'));
     }
     // A game inside the unit (0.38): its result is recorded as the step's stars when the game ends.
     if (step.kind === 'game' && step.game) {
@@ -3315,7 +3323,9 @@ export function App() {
   useEffect(() => {
     if (route === 'pieces') return;
     let live = true;
-    void loadPieces().then((ps) => live && (setPiecesDueN(piecesDue(ps, today).length), setCurPiece(currentLibraryPiece(ps)?.id ?? null))).catch(() => {});
+    void import('./Pieces')
+      .then((P) => P.loadPieces().then((ps) => live && (setPiecesDueN(P.piecesDue(ps, today).length), setCurPiece(P.currentLibraryPiece(ps)?.id ?? null))))
+      .catch(() => {});
     return () => {
       live = false;
     };
@@ -5562,8 +5572,10 @@ export function App() {
           onPractiseThis={wCourse === 'keys' || wCourse === 'guitar' || wCourse === 'bass' || wCourse === 'drums' ? practiseThis : undefined}
           practiseMin={baseMinutes}
           onEtude={s.activeCourse === 'keys' ? (libId) => {
-            const it = libraryItem(libId);
-            if (it) void openLibraryPiece(it, s.uiLang).then(openLibraryInCoach);
+            void Promise.all([import('../content/classicalLibrary'), import('./Pieces')]).then(([L, P]) => {
+              const it = L.libraryItem(libId);
+              if (it) void P.openLibraryPiece(it, s.uiLang).then(openLibraryInCoach);
+            });
           } : undefined}
           openKey={drillsKey}
           openGroup={drillsKey === null ? null : drillsGroup}

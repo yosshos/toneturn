@@ -5,7 +5,7 @@
 import { PaperGlyph, type GlyphKind } from './Glyph';
 import { FILM, UNIT_THEMES, unitThemeOf } from '../content/openers';
 import { ladderFamiliesFor, ladderHiddenFor, withLadderFacts } from '../engine/ladderFacts';
-import { drillSettingsOf } from './Drills';
+import { drillSettingsOf } from './drillSettings';
 import { Iso } from './Iso';
 import { courseInput } from '../engine/courses';
 import { coursePacks, jazzFocusOn, jazzStartLevel } from '../engine/jazzFold';

@@ -5,7 +5,7 @@ import { topicVerified } from '../engine/verifiedContent';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { TOPIC_GEN } from '../engine/topics';
 import { SONGBOOK } from '../content/songbook';
-import { MINI_LESSONS } from '../content/minilessons';
+import { MINI_LESSONS } from '../content/miniStore';
 import { GLOSSARY } from '../content/glossary';
 import type { NavId } from './Sidebar';
 

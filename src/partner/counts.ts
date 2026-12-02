@@ -4,7 +4,7 @@ import { families, familyById, levelKeys } from '../engine/drills/plan';
 import { VOICE_FAMILIES } from '../engine/voiceFamilies';
 import { stepCatalogue } from '../engine/path';
 import { TOPIC_GEN } from '../engine/topics';
-import { MINI_LESSONS } from '../content/minilessons';
+import { MINI_LESSONS } from '../content/miniStore';
 import { CARD_IDS } from '../engine/ruleCards';
 import { TOPIC_GROUPS } from '../engine/topicGroups';
 import { MATRIX_MODES, MATRIX_OCTAVES, MATRIX_SCALES, cellRequired, scaleCoverage, type HandsMode } from '../engine/drills/scaleMatrix';

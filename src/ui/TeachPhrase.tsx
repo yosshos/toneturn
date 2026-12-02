@@ -12,7 +12,7 @@ import '../encore.css';
 import '../teachphrase.css';
 import type { ItemState } from '../engine/drills/types';
 import type { Lick, LickBook, LickInstrument } from '../engine/licks';
-import { lickInstrumentOf } from './LickTrainer';
+import { lickInstrumentOf } from './lickInstrument';
 import type { Settings } from '../storage/progress';
 import { midi } from '../speech/midi';
 import { piano } from './services';

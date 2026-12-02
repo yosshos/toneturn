@@ -15,7 +15,7 @@ import { activeTilt, isoWeek, proposeTilt, tasterNudge, tiltLine } from '../engi
 import { loadSnapshots } from '../storage/snapshots';
 import { setWeeklyExtra } from '../cloud/ai';
 import { matrixTierOf } from './todayTech';
-import { drillSettingsOf } from './Drills';
+import { drillSettingsOf } from './drillSettings';
 import '../progress-time.css';
 
 type Lang = 'he' | 'en';

@@ -5,7 +5,7 @@
 import { useState } from 'react';
 import type { Drill, TakeMetrics } from '../engine/drills/types';
 import { chordSymbol, measuredOf, optimalPath, typeName } from '../engine/drills/voiceLead';
-import { MINI_LESSONS } from '../content/minilessons';
+import { MINI_LESSONS } from '../content/miniStore';
 import { VL_LEVEL_LESSON } from '../content/mini/voiceLead';
 import { MiniLessonPlayer } from './MiniLesson';
 import { STRINGS } from '../i18n/strings';
