@@ -152,7 +152,10 @@ describe('k-rhythm (keys) and g-meter (guitar)', () => {
     for (const [op, shift] of [[0, 0.5], [1, 1]] as const) {
       const d = generate({ family: 'k-rhythm', kind: 'kr-displace', key: 0, hands: 'RL', option: op });
       const starts = [...new Set(d.notes.filter((n) => n.hand === 'R' && n.dur === 0.5).map((n) => n.beat))];
-      close(starts, [0, 1.5, 3, 4, 5.5, 7, 8 + shift, 9.5 + shift, 11 + shift, 12 + shift, 13.5 + shift, 15 + shift]);
+      close(starts, [0, 1.5, 3, 4, 5.5, 7, 8 + shift, 9.5 + shift, 11 + shift, 12 + shift, 13.5 + shift, 15 + shift].filter((x) => x < 16));
+      // fix list 12 guard: a stab moved onto the final chord's downbeat joins the chord (no doubled heads at one time)
+      const end = d.notes.filter((n) => n.hand === 'R' && Math.abs(n.beat - 16) < 1e-6).map((n) => n.pitch);
+      expect(new Set(end).size).toBe(end.length);
     }
   });
   it('the guitar\'s 7:4 over the bar is exact', () => {

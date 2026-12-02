@@ -157,11 +157,17 @@ export function genKeysRhythm(s: DrillSpec): Drill {
       const FIG = [0, 1.5, 3];
       const c = [deg(T, 2), deg(T, 4), deg(T, 7)];
       for (let b = 0; b < 16; b++) n.add(b, 1, 'L', [b % 2 ? B + 7 : B], b % 4 === 0);
-      // (a stab moved onto the final chord's downbeat — beat 4 moved by a quarter — is left out: it doubled the chord's E
-      // and G at one time, two heads in one column and a key that can't be played twice at once; staffFitFamilies guard)
-      for (let bar = 0; bar < 4; bar++) for (const f of FIG) if (bar * 4 + f + (bar >= 2 ? shift : 0) < 16 - 1e-6) n.add(bar * 4 + f + (bar >= 2 ? shift : 0), 0.5, 'R', c, true);
+      // (a stab moved onto the final chord's downbeat — beat 4 moved by a quarter — joins that chord: written apart it doubled
+      // the chord's E and G at one time, two heads in one column and keys that can't be played twice at once)
+      let onEnd = false;
+      for (let bar = 0; bar < 4; bar++)
+        for (const f of FIG) {
+          const at = bar * 4 + f + (bar >= 2 ? shift : 0);
+          if (at >= 16 - 1e-6) onEnd = true;
+          else n.add(at, 0.5, 'R', c, true);
+        }
       n.add(16, 2, 'L', [B]);
-      n.add(16, 2, 'R', [T, deg(T, 2), deg(T, 4)]);
+      n.add(16, 2, 'R', onEnd ? [...new Set([T, deg(T, 2), deg(T, 4), ...c])].sort((x, y) => x - y) : [T, deg(T, 2), deg(T, 4)]);
       const nm = op % 2 ? t('a quarter', 'ברבע') : t('an 8th', 'בשמינית');
       return done(s, n, tk(`Displacement: the figure moved by ${nm.en}`, `הזזה: הדמות זזה ${nm.he}`, key), 76);
     }

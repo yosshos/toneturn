@@ -142,15 +142,16 @@ describe('18 — two voices in one hand at ♩50: the miss line names what faile
   });
   it('slow tempi: the onset SD limit is a share of the interval, not a fixed 30 ms', () => {
     const q = byId('scales:scale:0:R:o1');
-    // ♩40 in eighths: 750 ms between notes → the limit is at least 4.5 % of it (34 ms)
-    const bpm = 40;
+    // ♩30 in eighths: a second between notes, two between clicks → the limit is 4 % of a second (40 ms), not 30 ms
+    const bpm = 30;
     const ioi = 60000 / bpm / 2;
     const sd = 32;
     const noisy = take(q, bpm).map((p, i) => ({ ...p, on: p.on + (i % 2 ? sd : -sd) }));
     const m = analyzeTake(q, bpm, noisy);
+    expect(m.timingSD!).toBeGreaterThan(30);
     expect(SLOW_SD_SHARE * ioi).toBeGreaterThan(m.timingSD!);
     expect(m.why.en).not.toMatch(/Timing unsteady/);
-    // and at an ordinary tempo nothing changed: the same spread at ♩100 is graded as before
+    // at ordinary tempi nothing changed (his ♩50 eighths included: 600 ms between notes): the same spread at ♩100 fails
     const m2 = analyzeTake(q, 100, take(q, 100).map((p, i) => ({ ...p, on: p.on + (i % 2 ? sd : -sd) })));
     expect(m2.verdict).not.toBe('clean');
   });

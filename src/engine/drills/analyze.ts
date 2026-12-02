@@ -452,7 +452,9 @@ export function bassThresholds(band: number, mic: boolean): { cv: number; sd: nu
  */
 export const IOI_FLOOR_MS = { midi: 12, mic: 25 } as const;
 /** FIXES-FROM-PRACTICE 18: the onset SD limit is at least this share of the written interval (slow tempi). */
-export const SLOW_SD_SHARE = 0.045;
+export const SLOW_SD_SHARE = 0.04;
+/** …applied from this interval (ms) up: notes and beats a second apart or more (no subdivision to lean on). */
+export const SLOW_FROM_MS = 1000;
 
 /**
  * The player's technique tier (SPEC-COACH-2 §5; tiers.ts), set by the screen from the player's items. −1 = unknown: the
@@ -856,8 +858,11 @@ export function analyzeTake(drill: Drill, bpm: number, played0: PlayedNote[], ca
   // FIXES-FROM-PRACTICE 18 (owner 2026-12-02, "time wavered" at ♩50): the onset SD limit is never tighter than a share of
   // the written interval. A fixed 30 ms (or the tier table's 45 ms cap) asks for 2–3 % of a 1–1.5 s interval, below what
   // steady players keep there (tapping studies: an SD of ~3–5 % of the interval, rising past ~1 s as the beat is no longer
-  // subdivided — Repp 2005; Wing & Kristofferson). At ordinary tempi (≤ ~700 ms between notes) nothing changes.
-  if (!opts.thresholds) th.sd = Math.max(th.sd, SLOW_SD_SHARE * ioiMs);
+  // subdivided — Repp 2005; Wing & Kristofferson). Only where notes AND clicks are a second or more apart; his ♩50 eighths
+  // (600 ms) and every ordinary tempo are graded as before.
+  // The reference is the shorter of the note interval and the beat (the click): long notes under a clicking beat are
+  // timed against the beat, so a slow chord drill is not loosened by its long notes.
+  if (!opts.thresholds && Math.min(ioiMs, beatMs) >= SLOW_FROM_MS) th.sd = Math.max(th.sd, SLOW_SD_SHARE * Math.min(ioiMs, beatMs));
 
   const perNote: NoteResult[] = exp.map((e, i) => {
     const r: NoteResult = {
