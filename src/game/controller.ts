@@ -29,7 +29,8 @@ import {
 } from '../engine/lesson';
 import { intervalOctaveOk, evaluateSung, type SungResult } from '../engine/sing';
 import { seqPulse, seqTiming, type SeqPulse } from '../engine/singPulse';
-import { earNoteInfo, earSeqInfo, earSeqMiss, sungNoteCounts, sungRule } from '../engine/sungRule';
+import { earNoteInfo, earSeqInfo, earSeqMiss, sungNoteCounts, sungRule, type SungRule } from '../engine/sungRule';
+import { centsOctave, emitDetail, sungDetailOf, sungNotes, type SungCtx } from '../engine/takeDetail';
 import type { CourseId } from '../engine/courses';
 import { gradeSungSequence } from '../engine/memory';
 import { gradeReading,
@@ -914,6 +915,13 @@ export class LessonController {
       // An interval from a played note: the right note name in the wrong octave. Voice: wrong ("octave off").
       // Ear: the right note, said as information.
       const octaveWrong = q.promptBy === 'interval' && !!q.interval && sung.detectedMidi !== null && !intervalOctaveOk(sung.detectedMidi, q.targetMidi - q.interval.semis, q.interval.semis);
+      {
+        // the take's detail row (engine/takeDetail.ts): the note, its cents and octave, and how the rule read it
+        const counted = sung.status === 'accurate' || ((sung.status === 'sharp' || sung.status === 'flat') && sungNoteCounts(sung.cents ?? 999, rule));
+        const v = octaveWrong && !rule.octaveFree ? 'octave' : counted ? 'ok' : sung.status;
+        const co = sung.detectedMidi !== null ? centsOctave(sung.detectedMidi, q.targetMidi) : null;
+        this.noteSung(q, rule, { form: 'note', verdict: v === 'ok' ? 'clean' : 'not', acc: v === 'ok' ? 1 : 0, notes: [{ t: q.targetMidi, c: co ? co.c : sung.cents, o: co ? co.o : 0, on: null, v }], why: (sung.remarks ?? []).join(',') || null });
+      }
       if (octaveWrong && !rule.octaveFree) {
         const wrong = { ...sung, status: 'wrong' as const, remarks: ['octave-off' as const] };
         this.emit('sung', wrong);
@@ -939,6 +947,16 @@ export class LessonController {
       const high = sung.status === 'sharp';
       const remark = close ? (l === 'en' ? `Counted — a little ${high ? 'high' : 'low'} (${off}¢)` : `נחשב — קצת ${high ? 'גבוה' : 'נמוך'} (${off} סנט)`) : undefined;
       if (await this.evaluate(close ? 'accurate' : sung.status, signal, sung, { timeMs: this.elapsed(voicedAt), modality: 'sing', remark })) return;
+    }
+  }
+
+  /** A sung take's detail row for the server (engine/takeDetail.ts; the app's sink queues it). Never a simulated take. */
+  private noteSung(q: { id: string }, rule: SungRule, o: Omit<SungCtx, 'id' | 'rule' | 'passCents' | 'lesson'>): void {
+    if (this.ad.simulated) return;
+    try {
+      emitDetail(sungDetailOf({ id: q.id, rule: rule.course, passCents: rule.passCents, lesson: this.s.lesson.id, ...o }));
+    } catch {
+      /* never in the way of the take */
     }
   }
 
@@ -1063,6 +1081,12 @@ export class LessonController {
       const remark = [timeLine, ear ? earLine : items.length ? melodyRemarkText(items, l) : null].filter(Boolean).join(' · ') || undefined;
       const pass = g.pass && (timeShare === null || timeShare >= 0.5);
       const accuracy = timeShare === null ? g.accuracy : Math.round((0.5 * g.accuracy + 0.5 * timeShare) * 1000) / 1000;
+      if (res.kind === 'frames') {
+        // the take's detail row (engine/takeDetail.ts): per note the cents, octave, onset against the grid, verdict
+        const grid = pulse && zeroPerf !== null ? { onsets: pulse.onsets, zero: (zeroPerf - capT0 + (this.cfg.micLatencyMs ?? 0)) / 1000 } : null;
+        const notes = q.kind === 'sing-run' && 'clarity' in g ? q.midis.map((t, i) => ({ t, c: g.notes[i]?.cents ?? null, o: 0, on: null, v: g.notes[i]?.status ?? 'missed' })) : sungNotes(q.midis, seqG?.sung ?? [], statuses, grid);
+        this.noteSung(q, rule, { form: q.kind === 'sing-run' ? 'run' : 'seq', verdict: pass ? 'clean' : 'not', acc: accuracy, notes, tuning: seqG?.tuning ?? null, inTime: timing ? [timing.inTime, timing.total] : null, extra: g.extra, why: remark ?? null, tempo: pulse ? Math.round(60 / pulse.beat) : null });
+      }
       if (await this.evaluate(pass ? 'accurate' : 'wrong', signal, undefined, { timeMs: this.elapsed(voicedAt), modality: 'sing', accuracy, seqNotes: statuses, remark, precision: timeShare ?? undefined })) return;
     }
   }

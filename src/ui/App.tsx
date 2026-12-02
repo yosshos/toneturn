@@ -58,7 +58,8 @@ import { drumMicOf, VOICE_PERC } from '../engine/drumKit';
 import { guitarCatalog } from '../engine/drills/guitar';
 import { levelDrills } from '../engine/drills/plan';
 import { listenCard, tuneSlotLevels } from '../engine/practiceMethod';
-import { resetCalibUpload, syncCalibTraces } from '../cloud/calibUpload';
+import { noteTakeDetail, resetCalibUpload, syncCalibTraces, syncTakeDetails } from '../cloud/calibUpload';
+import { setDetailSink } from '../engine/takeDetail';
 import { takeLastCoachLine } from '../storage/lastCoachLine';
 import { assignOptsFor, assignState, parseTopicRef, submitResult, type AssignItem, type AssignOpts } from '../cloud/teacher';
 import { emptyTally, tallyTake, takeChannel, type ChannelTally } from '../engine/assignChannel';
@@ -415,6 +416,9 @@ const maxIso = (a: string, b: string): string => (a > b ? a : b);
 /** The month's challenge value (the monthly challenge card; ranks.ts challengeProgress). */
 /** SPEC-BADGES P05: the card reads the same `challengeMonth` as the badge (rows + every device's `chal:` facts). */
 const challengeValue = (p: Progress, month: string): number => challengeMonth(p, month).value;
+
+// Per-take detail rows from the engines (piece coach, sung notes, drills) go to the upload queue (cloud/calibUpload.ts).
+setDetailSink(noteTakeDetail);
 
 export function App() {
   const [settings, setSettings] = useState<Settings | null>(null);
@@ -846,7 +850,13 @@ export function App() {
   // Calibration accounts send the take traces kept on this device that the server doesn't have yet (owner 2026-11-27)
   useEffect(() => {
     resetCalibUpload();
-    if (user) void syncCalibTraces();
+    if (!user) return;
+    void syncCalibTraces();
+    // the per-take detail queue (cloud/calibUpload.ts): now, and whenever the connection comes back
+    void syncTakeDetails();
+    const online = () => void syncTakeDetails();
+    window.addEventListener('online', online);
+    return () => window.removeEventListener('online', online);
   }, [user?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // The cloud copy is merged only once this device's own settings have loaded (else the local load replaced the merge,

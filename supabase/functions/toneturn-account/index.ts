@@ -87,6 +87,7 @@ export const USER_TABLES: { table: string; cols: string[]; noExport?: boolean; r
   { table: 'toneturn_progress_snapshots', cols: ['user_id'] },
   { table: 'toneturn_take_notes', cols: ['user_id'] },
   { table: 'toneturn_calib_traces', cols: ['user_id'] },
+  { table: 'toneturn_take_details', cols: ['user_id'] },   // per-take detail rows (20270107000000)
   { table: 'toneturn_calib_accounts', cols: ['user_id'] },
   // push, AI, plans, support
   { table: 'toneturn_push_queue', cols: ['user_id'] },

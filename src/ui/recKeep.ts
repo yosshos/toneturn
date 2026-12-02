@@ -19,6 +19,7 @@ import { midi } from '../speech/midi';
 import { addCaptureTap, type CaptureSegment } from '../speech/captureTap';
 import type { PitchCapture } from '../game/adapters';
 import { packNotes, recordingPrefs, saveTake, type NewTake, type RecKind, type RecTake } from '../storage/recordings';
+import { drillDetailOf, emitDetail } from '../engine/takeDetail';
 
 type T2 = { en: string; he: string };
 /** Takes kept by a screen's own keeper (drill, vocal, chart): a game on screen then keeps no second take of them. */
@@ -156,10 +157,21 @@ export function keepDrillTake(drill: Drill, m: TakeMetrics, played: PlayedNote[]
   }
 }
 
+/** The take's detail row for the server (engine/takeDetail.ts; a piece chunk is the piece coach's own row). Fire and
+ *  forget. */
+export function noteDrillDetail(drill: Drill, m: TakeMetrics, played: PlayedNote[], bpm: number): void {
+  try {
+    emitDetail(drillDetailOf(drill, m, played, { bpm, course: courseNow, ctx: (screenKind ?? kindHint) ?? KIND_OF_ROUTE[routeNow] ?? 'drill' }));
+  } catch {
+    /* never in the way of the take */
+  }
+}
+
 /** DrillTake's onDone, keeping the take on the way. */
 export function keepingTakes<A extends unknown[]>(drill: Drill, bpm: number, onDone: (m: TakeMetrics, played: PlayedNote[], ...rest: A) => void) {
   return (m: TakeMetrics, played: PlayedNote[], ...rest: A) => {
     keepDrillTake(drill, m, played ?? [], bpm);
+    noteDrillDetail(drill, m, played ?? [], bpm);
     onDone(m, played, ...rest);
   };
 }

@@ -12,6 +12,7 @@ import { judgeTake, takeLine } from '../engine/piece/judge';
 import { continuePieces as continueRows, type ContinueRow } from '../engine/piece/continue';
 import type { PlayedNote, TakeMetrics } from '../engine/drills/types';
 import { shadowDiag } from './diagSite';
+import { emitDetail, pieceDetailOf, type PieceCtx } from '../engine/takeDetail';
 import { defaultChannel } from '../engine/drills/channel';
 import { tts } from './services';
 import { indexedKV, memoryKV, type KV } from '../storage/kv';
@@ -610,16 +611,30 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes }: { settings: 
     }
     setMarks(mk);
   };
+  /** The take's detail row for the server (engine/takeDetail.ts): fire and forget. */
+  const noteDetail = (m: TakeMetrics, played: PlayedNote[], res: PieceCtx['res'], clean: boolean, why: string | null, tempo: number) => {
+    if (!task) return;
+    try {
+      emitDetail(pieceDetailOf({ pieceId: sp.id, ...(sp.libId ? { libId: sp.libId } : {}), chunk: task.chunk, from: task.from, to: task.to, stage: ft.stage, task: task.kind, pre: ft.pre ?? null, memory: ft.memory ?? null, ...(hand ? { hand } : {}), tempo, target: plan.target, flexible, res, clean, why }, m, played, drill));
+    } catch {
+      /* never in the way of the take */
+    }
+  };
   const onTake = (m: TakeMetrics, played: PlayedNote[] = []) => {
     if (!task || !drill) return;
     setLast(m);
     setLastTask(task);
     colour(m, task.from);
-    if (untimed) return onPre(m.accuracy, m.hesitations > 1);
+    if (untimed) {
+      const stopped = m.hesitations > 1;
+      noteDetail(m, played, { acc: m.accuracy, timingOk: true, stopped, errorBar: null }, m.accuracy >= CLEAN_ACC && !stopped, m.why?.en ?? null, bpm);
+      return onPre(m.accuracy, stopped);
+    }
     // notes first, then time against a fair, tempo-relative tolerance; the music layer never blocks a ladder take (judge.ts)
     const j = judgeTake(p, task.from, m, task.tempo, plan.target, { mic: !hasMidi });
     let res: RepResult = j;
     let why = takeLine(p, task.from, m, j, lang);
+    let whyEn = lang === 'en' ? why : takeLine(p, task.from, m, j, 'en');
     // a flexible piece: accuracy and timing on the player's own smooth tempo, not the click's grid (rubato.ts)
     if (flexible && played.length) {
       const t0b = p.bars[task.from]?.start ?? 0;
@@ -637,9 +652,11 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes }: { settings: 
       const ok = fx.acc >= CLEAN_ACC && fx.ok;
       res = { acc: fx.acc, timingOk: fx.ok, stopped: false, errorBar, margin: ok ? Math.min(Math.max(0, (fx.acc - CLEAN_ACC) / (1 - CLEAN_ACC)), fx.jitter <= fx.jitterMax / 2 ? 1 : 0.5) : 0 };
       why = ok ? null : flexWhy(fx, errorBar, p, lang);
+      whyEn = ok ? null : lang === 'en' ? why : flexWhy(fx, errorBar, p, 'en');
     }
     if (ft.memory) {
       const ok = res.acc >= CLEAN_ACC && res.timingOk && !res.stopped;
+      noteDetail(m, played, res, ok, whyEn, task.tempo);
       if (ok) clean.current++;
       const r = recordMemory(flow, ft.memory, ok, localDay(new Date()));
       return after(plan, r.flow, flowLine(r.events, lang), { take: true, issue: why });
@@ -652,6 +669,7 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes }: { settings: 
     const worst = lines.find((l) => !l.ok)?.id;
     const touch = hasMidi ? { ok: lines.every((l) => l.ok), ...(worst ? { worst } : {}) } : { ok: true };
     const r = recordFlowRep(plan, flow, task, res, new Date(), touch);
+    noteDetail(m, played, res, r.plan.log.length > plan.log.length ? !!r.plan.log[r.plan.log.length - 1]?.clean : res.acc >= CLEAN_ACC && res.timingOk && !res.stopped, whyEn, task.tempo);
     if (r.plan.log[r.plan.log.length - 1]?.clean) clean.current++;
     const isFlow = (e: CoachEvent | FlowEvent): e is FlowEvent => FLOW_KINDS.has(e.k);
     const flowEvs = r.events.filter(isFlow);
