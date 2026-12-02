@@ -42,6 +42,11 @@ These come from the owner's spoken notes during practice.
     - Likely from the 0.154.0 wide-staff layout (src/engine/staffLayout.ts, DrillTake.tsx).
     - Audit all drill families at phone and desktop sizes; fit bars to width (an exercise fits one screen); if a line must scroll, follow the playhead. Add a guard test.
 
+13. **Octave-off detection (owner, 2026-12-02 morning).** On A♭ he once played an octave below what was written (or similar) and got no "play it an octave higher" message.
+    - We agreed earlier that this feedback exists: diagnostic feedback that names what the learner actually did vs what was intended, including an octave shift or another way of playing that would pass as a different exercise.
+    - Verify it is implemented (search the diagnose engine: src/engine/diagnose/, the octave/transpose checks, the diagnostic-feedback spec), find why it didn't fire on that take (which drill, which input path, mic or MIDI), and make it work across all drills.
+    - Add a guard test: a take played exactly an octave lower or higher gets the octave line, not just "wrong".
+
 ## Also remember (from earlier)
 - **Decide:** the rank-up moment and its +100 XP go away with the old ranks (the `badges` branch); level-ups in the new model also pay 100 XP.
 - **Owner items:** Supabase Pro, SMTP provider, Anthropic spend cap, legal draft details, YouTube links (artifact https://claude.ai/artifact/LWFpS6UeufjuMu2UKHvZWN), real-player recordings.
