@@ -118,6 +118,9 @@ for (const lang of ['en', 'he'] as const)
       const input = { name: 'MIDI Guitar', onmidimessage: null };
       (window as unknown as { __fakeMidi: unknown }).__fakeMidi = input;
       Object.defineProperty(navigator, 'requestMIDIAccess', { value: async () => ({ inputs: new Map([['g', input]]), onstatechange: null }), configurable: true });
+      // the app enables MIDI only once the browser has granted it (SPEC-INPUT-SOURCE, enableMidiIfGranted): grant it here
+      const q = navigator.permissions.query.bind(navigator.permissions);
+      navigator.permissions.query = ((d: { name: string }) => (d.name === 'midi' ? Promise.resolve({ state: 'granted', onchange: null }) : q(d as PermissionDescriptor))) as typeof navigator.permissions.query;
     });
     await seed(page, lang, { midiInput: true });
     await page.evaluate(() => localStorage.removeItem('tt.guitar.input'));
