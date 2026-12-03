@@ -80,10 +80,24 @@ function legacyAt(ref: number, takes: readonly VoiceTakeLike[], fallback: number
   return Number.isFinite(at) ? at : fallback;
 }
 
-/** §6 item 3: the one-time legacy records of `vocal.passed`, by area. `fallback` = the `at` of a level without a take. */
-export function voiceLegacyPasses(vocal: VocalLike | undefined, fallback: number): Record<string, AxisPass[]> {
+/**
+ * The release of SPEC-VOICE-2 stage 3 (ISO): a pass is `legacy` only with evidence from before it. A build cannot ship
+ * before this time; set it to the real release date when it ships (like snapshot.ts VOICE_RANGE_FOOTNOTE).
+ */
+export const VOICE2_RELEASE_AT = '2026-12-04T00:00:00Z';
+
+/** A passed level with evidence from before the release: a saved take of it before `release`, or no take of it left
+ *  (takes are cut to the last 400; a pass always saves its takes, so a pass after the release has one after it). */
+export function legacyEligible(ref: number, takes: readonly VoiceTakeLike[], release: number): boolean {
+  const mine = takes.filter((t) => t.level === ref).map((t) => timeOf(t.at));
+  return !mine.length || mine.some((t) => t < release);
+}
+
+/** §6 item 3: the one-time legacy records of `vocal.passed` passed before the release, by area. `fallback` = the `at` of a
+ *  level without a take. A pass after the release never becomes `legacy` (it needs its warm evidence). */
+export function voiceLegacyPasses(vocal: VocalLike | undefined, fallback: number, release = Date.parse(VOICE2_RELEASE_AT)): Record<string, AxisPass[]> {
   const takes = vocal?.takes ?? [];
-  return byArea([...new Set(vocal?.passed ?? [])].map((ref) => record(ref, legacyAt(ref, takes, fallback), 'legacy')));
+  return byArea([...new Set(vocal?.passed ?? [])].filter((ref) => legacyEligible(ref, takes, release)).map((ref) => record(ref, legacyAt(ref, takes, fallback), 'legacy')));
 }
 
 /** The warm evidence of one level: the time of the first passing take on its second local day, else null. */

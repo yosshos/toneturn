@@ -698,7 +698,27 @@ export function voiceLevelUnlocked(f: Pick<VoiceFamily, 'refs'>, n: number, done
   return i <= 0 || done.has(n) || practised.has(n) || done.has(f.refs[i - 1]);
 }
 
-let ITEM_REF: Map<string, number> | null = null;
+/**
+ * §4.3.1 grandfathering (review of stages 1–3, coordinator decision; [[never-lose-progress]]): the unlock rule of the
+ * build before SPEC-VOICE-2, frozen. A level was open when it was its family's first, the one before it (in VOICE_ORDER_V1)
+ * or the one before it by number was passed, or it sat in a family's former order (FORMER_REFS_V1: the first entry always
+ * open, the others after the former previous one). Never edit.
+ */
+export const FORMER_REFS_V1: Readonly<Record<string, readonly number[]>> = { 'v-agility': [1601, 1602], 'v-songs': [1301, 1302, 1303, 1304, 1305, 1306, 1308, 1307], 'v-ear': [8, 1201, 1202], 'v-time': [9, 1101, 1102, 1103, 1104, 1105, 1106, 1107] };
+/** Every level open under the old rule for a learner who passed `passed` (the families of VOICE_ORDER_V1). */
+export function voiceOldRuleOpen(passed: ReadonlySet<number>): number[] {
+  const out = new Set<number>();
+  for (const [id, f] of Object.entries(VOICE_ORDER_V1)) {
+    const old = FORMER_REFS_V1[id];
+    f.refs.forEach((n, i) => {
+      const j = old ? old.indexOf(n) : -1;
+      if (i <= 0 || passed.has(f.refs[i - 1]) || passed.has(n - 1) || j === 0 || (j > 0 && passed.has(old![j - 1]))) out.add(n);
+    });
+  }
+  return [...out].sort((a, b) => a - b);
+}
+
+let ITEM_REF: Map<string, number[]> | null = null;
 /**
  * §4.3.1: the levels with a saved take (`vocal.takes[].level`, 0 = no ref) or a best of one of their items (`vocal.best`,
  * even 0: takes are cut to the last 400).
@@ -710,12 +730,10 @@ export function voicePractised(p: { vocal?: { takes?: readonly { level: number }
   if (Object.keys(best).length) {
     if (!ITEM_REF) {
       ITEM_REF = new Map();
-      for (const [n, l] of BY_REF) for (const it of l.items) if (!ITEM_REF.has(it.id)) ITEM_REF.set(it.id, n);
+      // every level an item belongs to (an item id shared by levels marks each of them)
+      for (const [n, l] of BY_REF) for (const it of l.items) ITEM_REF.set(it.id, [...(ITEM_REF.get(it.id) ?? []), n]);
     }
-    for (const id of Object.keys(best)) {
-      const n = ITEM_REF.get(id);
-      if (n !== undefined) out.add(n);
-    }
+    for (const id of Object.keys(best)) for (const n of ITEM_REF.get(id) ?? []) out.add(n);
   }
   return out;
 }

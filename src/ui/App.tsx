@@ -269,8 +269,7 @@ import { clearPendingChallenge, openChallenge, pendingChallenge, postMilestones,
 import { challengeFromHash, learnedStandards, type MilestoneEvents } from '../engine/socialRound';
 import { effectivePrivacy } from '../engine/privacy';
 import { loadSlot, parsePathStepKey, pathStepKey, saveSlot } from '../storage/resume';
-import { drillStartOf, hasStarts, legacyStarts, voiceDone, voiceStickyRefs } from '../storage/drillStarts';
-import { voicePractised } from '../engine/voiceFamilies';
+import { drillStartOf, hasStarts, legacyStarts, voiceDone, voiceKeptOpen, voiceStickyRefs } from '../storage/drillStarts';
 import { voiceAxisPractiseRef } from '../engine/voiceTier';
 import { assignRunKey, hasCoachRun, loadOpenRun, loadQueueIds } from '../storage/coachRun';
 import { addSessionRecord, clampDaily, dailyMinutesOf, legacyRunSlotKey, pickRun, practiceDaysOf, runSlotKey, sessionRecordOf, todayEditsFor, todayFocusFor, weeklyGoalMin, withTodayEdits, type SessionFocus } from '../engine/practiceSession';
@@ -475,7 +474,10 @@ export function App() {
   // SPEC-VOICE-2 §6 item 3: the voice course's one-time legacy pass records (vocal.passed), once per device
   useEffect(() => {
     if (!progressReady) return;
-    void ensureVoiceLegacy().then((p) => p && setProgress(p));
+    // re-read after the write (never a progress object from before other writes that finished meanwhile)
+    void ensureVoiceLegacy().then(async (changed) => {
+      if (changed) setProgress(await store.loadProgress());
+    });
   }, [progressReady]);
   // §6.3 / §12 step 3: the ticked rows seeded once from every course's view (the active course's live facts included)
   useEffect(() => {
@@ -2008,7 +2010,7 @@ export function App() {
   const practiceVocalAxis = (axis: string) => {
     const sticky = voiceStickyRefs(progress.axisRows);
     const legacy = legacyStarts(settings);
-    const ref = voiceAxisPractiseRef(axis, (f) => voiceDone(f, progress, legacy, sticky), voicePractised(progress));
+    const ref = voiceAxisPractiseRef(axis, (f) => voiceDone(f, progress, legacy, sticky), voiceKeptOpen(progress));
     setVocalWarmup(false);
     setVocalLevel(ref);
     if (ref === null) return go('vocal');

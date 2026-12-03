@@ -15,7 +15,7 @@
 import type { Progress, Settings } from './progress';
 import { daysOf, foldStartsEntry, startsOf, unionVoice2StartsRows, type Starts, type StoredOp } from './testRows';
 import type { FamilyId } from '../engine/drills/types';
-import { translateV1, v2ToShown, VOICE_FAMILIES, VOICE_ORDER_V1, voiceOrderV2, voicePlaceableBy } from '../engine/voiceFamilies';
+import { translateV1, v2ToShown, VOICE_FAMILIES, VOICE_ORDER_V1, voiceOrderV2, voicePlaceableBy, voicePractised } from '../engine/voiceFamilies';
 
 type Legacy = Pick<Settings, 'drillStart'> | null | undefined;
 type Rows = Record<string, { kind: string }> | undefined;
@@ -144,6 +144,21 @@ export function voiceStickyRefs(rows: Rows): number[] {
   const out = new Set<number>();
   for (const ps of Object.values(r.passes ?? {})) for (const p of ps ?? []) if (p.exerciseId.startsWith('vocal:')) out.add(Number(p.exerciseId.slice(6)));
   return [...out];
+}
+
+/** §4.3.1 grandfathering: the levels open under the old unlock rule (synced `ax:all:voiceopen`, ui/voiceLegacy.ts). */
+export function voiceGrandfathered(rows: Rows): Set<number> {
+  return new Set(
+    Object.keys(daysOf(rows, 'voiceopen'))
+      .filter((k) => k.startsWith('vocal:'))
+      .map((k) => Number(k.slice(6))),
+  );
+}
+/** §4.3.1: the levels that stay open without a done previous one — practised (this device) ∪ grandfathered (synced). */
+export function voiceKeptOpen(p: Pick<Progress, 'axisRows' | 'vocal'>): ReadonlySet<number> {
+  const out = new Set<number>(voicePractised(p));
+  for (const r of voiceGrandfathered(p.axisRows)) out.add(r);
+  return out;
 }
 
 /**
