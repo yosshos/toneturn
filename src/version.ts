@@ -18,6 +18,12 @@ export interface ChangeEntry {
 /** Newest first. Keep entries short and player-facing. */
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.157.1',
+    date: '2026-12-03',
+    en: ['Piece coach: the cursor follows the notes again and the score scrolls with it; a note on the keys no longer starts a count-in while Toni is speaking or the result is on screen'],
+    he: ['מאמן היצירות: הסמן שוב עובר על התווים והתווים נגללים איתו; צליל על המקלדת כבר לא מתחיל ספירה בזמן שטוני מדבר או כשהתוצאה על המסך'],
+  },
+  {
     version: '0.157.0',
     date: '2026-12-03',
     en: ['Classical guitar library: 64 public-domain and CC BY pieces, Levels 0–8 (Carulli, Giuliani, Sor, Carcassi, Mertz, Bach, Tárrega and more), on the same piece coach as piano', 'Score credits: each piece shows its source and licence; a credits page in Settings', 'Your path keeps every basic area: you can give an area less room, never leave it out; only singing and the microphone can be switched off', 'Guitar coach: melody and bass follow the voices in the score'],

@@ -523,6 +523,8 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart }: {
   const [auto, setAuto] = useState(false);
   /** Toni is speaking / the result is on screen before the next take ("Next" skips it). */
   const [waiting, setWaiting] = useState(false);
+  /** Toni is speaking (owner 2026-12-03: a note on the keys must not start a count-in under his voice). */
+  const [talking, setTalking] = useState(false);
   const pending = useRef<{ pl: PlanState; fl: FlowState; auto: boolean } | null>(null);
   const speech = useRef<AbortController | null>(null);
   const timer = useRef<number | null>(null);
@@ -544,14 +546,20 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart }: {
   const hand = ft.pre === 'hands-R' ? 'R' : ft.pre === 'hands-L' ? 'L' : undefined;
   const slow = Math.max(30, Math.round(plan.target * 0.4));
   const bpm = task ? (untimed ? slow : task.tempo) : plan.target;
+  // Owner 2026-12-03 (the cursor froze, no scroll): this interval was re-created on every render, so when the screen
+  // re-rendered more often than every 50 ms it never fired and the cursor stood still. One interval per tempo now.
+  const bpmRef = useRef(bpm);
+  bpmRef.current = bpm;
+  const hasTask = !!task;
   useEffect(() => {
+    if (!hasTask) return;
     const id = setInterval(() => {
       const b = beatAt.current;
-      if (!b || !task) return;
-      setCursor(b.beat + Math.min(0.98, Math.max(0, (performance.now() - b.t) / (60000 / bpm))));
+      if (!b) return;
+      setCursor(b.beat + Math.min(0.98, Math.max(0, (performance.now() - b.t) / (60000 / bpmRef.current))));
     }, 50);
     return () => clearInterval(id);
-  });
+  }, [hasTask]);
   useEffect(() => {
     // Toni opens with the brief of the task waiting (the meet page has none)
     if (ft.stage !== 'meet') void say([briefOf(ft, p, lang, inst)]);
@@ -581,10 +589,14 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart }: {
     speech.current?.abort();
     const ac = new AbortController();
     speech.current = ac;
+    setTalking(true);
     return lines
       .filter((x): x is string => !!x)
       .reduce<Promise<void>>((pr, x) => pr.then(() => (ac.signal.aborted ? undefined : tts.speak(spoken(x, lang), lang, ac.signal))), Promise.resolve())
-      .catch(() => {});
+      .catch(() => {})
+      .finally(() => {
+        if (speech.current === ac) setTalking(false);
+      });
   };
   /** Show the next task: a new take, the score back at its start; Toni's brief when the task changed. */
   const apply = (pl: PlanState, fl: FlowState, flowOn: boolean) => {
@@ -843,6 +855,14 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart }: {
                 cal={cal}
                 hear={!ft.memory}
                 autoStart={auto}
+                hold={waiting || talking}
+                onCount={(on) => {
+                  // Play pressed while Toni speaks (a brief): the take wins, Toni stops
+                  if (on && speech.current) {
+                    speech.current.abort();
+                    setTalking(false);
+                  }
+                }}
                 onBeat={(b) => (beatAt.current = b >= 0 ? { beat: b, t: performance.now() } : null)}
                 onDone={(m, pl, fr) => onTake(m, pl, fr)}
               />

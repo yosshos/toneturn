@@ -1,0 +1,111 @@
+import { expect, test, type Page } from '@playwright/test';
+
+// Owner 2026-12-03 (0.157, the Minuet on the tempo ladder, MIDI): "the cursor disappeared, it doesn't move between the
+// notes and there is no scroll" and "the count-in starts while Toni is still talking". Causes: the coach's 50 ms
+// cursor interval was re-created on every render (a busy screen starved it, the cursor froze after a beat or two); a
+// note on the keys counted as Play while the last result / Toni was still on (a count-in under his voice, then the
+// next take cut it off). Guards: on the ladder the cursor walks the whole passage and the score scrolls with it; a
+// note during the result does not start a count-in.
+test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, ...(process.env.E2E_BASE ? { baseURL: process.env.E2E_BASE } : {}) });
+
+type MidiIn = { onmidimessage: null | ((e: { data: Uint8Array; timeStamp: number }) => void) };
+
+const setUp = async (page: Page) => {
+  await page.addInitScript(() => {
+    const input = { id: 'k1', name: 'Test Keys', manufacturer: 'T', state: 'connected', connection: 'open', type: 'input', addEventListener() {}, removeEventListener() {}, onmidimessage: null };
+    (window as unknown as { __midiIn: typeof input }).__midiIn = input;
+    Object.defineProperty(navigator, 'requestMIDIAccess', { value: async () => ({ inputs: new Map([['1', input]]), outputs: new Map(), onstatechange: null }) });
+  });
+  await page.goto('/manifest.webmanifest');
+  await page.evaluate(async () => {
+    const now = new Date().toISOString();
+    const progress = { version: 1, xp: 0, applied: [], lessons: {}, history: [], streak: { count: 1, lastDay: now.slice(0, 10) }, review: [] };
+    const drills = { showFingering: true, keyOrder: 'fifths-up', continuous: 'off', continuousAccuracy: 0.95, emphasis: 'both', inPath: true, inWorkout: true, instrument: 'piano' };
+    const settings = { version: 2, uiLang: 'he', inputLang: 'he', outputLang: 'he', mode: 'buttons', voiceConsent: true, intake: { v: 1, at: now, music: 1, singing: 1, theory: 1, reading: 1, plays: ['keys'], priorities: null, motivation: 'learn', minutes: 10, goal: 'general', packs: [], noSing: false, noMic: false }, courses: ['ear', 'keys'], activeCourse: 'keys', seenVersion: '9.9.9', drills, midiInput: 'auto' };
+    await new Promise((res, rej) => {
+      const r = indexedDB.open('toneturn', 1);
+      r.onupgradeneeded = () => r.result.createObjectStore('kv');
+      r.onsuccess = () => {
+        const tx = r.result.transaction('kv', 'readwrite');
+        tx.objectStore('kv').put(progress, 'progress');
+        tx.objectStore('kv').put(settings, 'settings');
+        tx.oncomplete = res;
+        tx.onerror = rej;
+      };
+      r.onerror = rej;
+    });
+  });
+  await page.goto('/?unlock=all#/settings/midi');
+  await page.getByRole('radio').filter({ hasText: /אוטומטי|Auto/ }).first().click().catch(() => {});
+  await page.waitForTimeout(800);
+  await page.goto('/?unlock=all#/classical');
+  await page.getByText('מינואט בסול מז׳ור', { exact: true }).first().click();
+  await page.getByRole('button', { name: 'להתחיל', exact: true }).click();
+  await page.waitForTimeout(1500);
+  // every passage past the untimed stages: the tempo ladder (the owner's state)
+  await page.evaluate(async () => {
+    const db = await new Promise<IDBDatabase>((r) => {
+      const q = indexedDB.open('toneturn-pieces');
+      q.onsuccess = () => r(q.result);
+    });
+    const all = await new Promise<{ plan: { chunks: { id: string }[] }; flow: { met: boolean; chunks: Record<string, unknown> } }[]>((r) => {
+      const q = db.transaction('pieces').objectStore('pieces').get('all');
+      q.onsuccess = () => r(q.result);
+    });
+    const sp = all[0];
+    sp.flow.met = true;
+    for (const c of sp.plan.chunks) sp.flow.chunks[c.id] = { probe: 1, hands: false, R: 9, L: 9, rubato: 9 };
+    await new Promise((r) => {
+      const tx = db.transaction('pieces', 'readwrite');
+      tx.objectStore('pieces').put(all, 'all');
+      tx.oncomplete = r;
+    });
+  });
+  await page.reload();
+  await expect(page.getByText('סולם הטמפו').first()).toBeVisible();
+  const again = page.getByRole('button', { name: 'חיבור מחדש' });
+  if (await again.isVisible().catch(() => false)) await again.click();
+  await expect(page.getByText(/MIDI: Test Keys/)).toBeVisible();
+};
+
+test('the tempo ladder: the cursor walks the passage, the score follows, a note during the result starts nothing', async ({ page }) => {
+  test.setTimeout(120_000);
+  await setUp(page);
+  await page.locator('[data-drill-play]').click();
+  // sample the cursor through the take (bars 1–4 at the ladder's tempo), holding a note on each beat
+  const r = await page.evaluate(async () => {
+    const w = window as unknown as { __midiIn: MidiIn };
+    const send = (b: number[]) => w.__midiIn.onmidimessage?.({ data: new Uint8Array(b), timeStamp: performance.now() });
+    const t0 = performance.now();
+    while (!document.querySelector('.score-cursor') && performance.now() - t0 < 15000) await new Promise((res) => setTimeout(res, 20));
+    const bpm = Number(document.body.innerText.match(/♩ = (\d+)/)?.[1] ?? 80);
+    const xs: string[] = [];
+    const scrolls: number[] = [];
+    const id = setInterval(() => {
+      const c = document.querySelector('.score-cursor') as HTMLElement | null;
+      if (c) xs.push(`${c.style.top}|${c.style.left}`);
+      scrolls.push((document.querySelector('[data-score]') as HTMLElement).scrollTop);
+    }, 250);
+    for (let i = 0; i < 12; i++) {
+      send([0x90, 67, 80]);
+      await new Promise((res) => setTimeout(res, 60000 / bpm - 30));
+      send([0x80, 67, 0]);
+      await new Promise((res) => setTimeout(res, 30));
+    }
+    clearInterval(id);
+    return { distinct: new Set(xs).size, n: xs.length, scrolls };
+  });
+  // the cursor keeps moving: (almost) every sample is a new place
+  expect(r.distinct, JSON.stringify(r)).toBeGreaterThan(r.n * 0.7);
+  // one bar a line on a phone: the score scrolls along with the cursor
+  expect(Math.max(...r.scrolls), JSON.stringify(r.scrolls)).toBeGreaterThan(r.scrolls[0] + 100);
+  // the take's result: a note on the keys while it is on screen does not start a count-in
+  await expect(page.locator('[data-piece-next]')).toBeVisible({ timeout: 10_000 });
+  await page.evaluate(() => {
+    const w = window as unknown as { __midiIn: MidiIn };
+    w.__midiIn.onmidimessage?.({ data: new Uint8Array([0x90, 60, 80]), timeStamp: performance.now() });
+    w.__midiIn.onmidimessage?.({ data: new Uint8Array([0x80, 60, 0]), timeStamp: performance.now() });
+  });
+  await page.waitForTimeout(300);
+  await expect(page.getByText(/^ספירה/)).toHaveCount(0);
+});
