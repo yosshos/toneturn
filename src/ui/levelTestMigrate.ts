@@ -21,7 +21,8 @@ import { familiesOfStrand, instrumentOfCourse, migratePlacedTier } from '../engi
 import { voiceStrands } from '../engine/voiceLevelTest';
 import { axisStoreRow, mergeAxisRows, type AxisRow } from '../storage/axisRows';
 import { PROGRESS_EPOCH, type Progress, type Settings } from '../storage/progress';
-import { dayNumber, daysOf, daysRows, startsOf, startsRows } from '../storage/testRows';
+import { dayNumber, daysOf, daysRows, startsRows } from '../storage/testRows';
+import { startsOfV2, voicePlacedAll } from '../storage/drillStarts';
 import { instOfFamily, placedStepIds } from './levelTestWrite';
 
 const COURSES: CourseId[] = ['keys', 'guitar', 'bass', 'drums', 'voice'];
@@ -32,8 +33,11 @@ export function levelTestMigrationRows(p: Progress, s: Pick<Settings, 'drillStar
   const legacy = s.drillStart ?? {};
   let rows: Record<string, AxisRow> = {};
   // 1. the legacy starts as bases
+  // SPEC-VOICE-2 §6.2: step 1 keeps `instOfFamily` (voice bases are old places: v1 rows only, never `ax:voice2`)
   rows = mergeAxisRows(rows, startsRows({}, instOfFamily, legacy)) ?? rows;
-  const starts = startsOf(mergeAxisRows(p.axisRows, rows), legacy);
+  const withBases = mergeAxisRows(p.axisRows, rows);
+  const starts = startsOfV2(withBases, legacy);
+  const placedV = voicePlacedAll(withBases, legacy);
   // 2. the placedTier seed: a prior with a deterministic `at`, so every measured record beats it in the merge
   for (const c of COURSES) {
     if (!levelTested(c, p.testsDone, Object.keys(legacy))) continue;
@@ -48,7 +52,7 @@ export function levelTestMigrationRows(p: Progress, s: Pick<Settings, 'drillStar
     }
     const own = new Set(strands.flatMap(familiesOfStrand));
     const mine = Object.fromEntries(Object.entries(starts).filter(([f]) => own.has(f)));
-    const seed = migratePlacedTier(c, mine, strands, p.testsAt?.[c] ?? `${PROGRESS_EPOCH}T00:00:00.000Z`);
+    const seed = migratePlacedTier(c, mine, strands, p.testsAt?.[c] ?? `${PROGRESS_EPOCH}T00:00:00.000Z`, c === 'voice' ? placedV : undefined);
     if (Object.keys(seed).length) rows = mergeAxisRows(rows, axisStoreRow(c, { placedTier: seed })) ?? rows;
   }
   // the old Ear placement (§9.6): the latest placement row's set items, else each skill's latest set event

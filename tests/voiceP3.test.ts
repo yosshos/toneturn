@@ -19,7 +19,8 @@ const fam = (id: string) => VOICE_FAMILIES.find((f) => f.id === id)!;
 
 describe('P3 levels sit where the plan puts them, old progress kept', () => {
   it('F10 L1 / L3 / L5 around the old ear levels, F13 L1 opens the songs; every one a path step with a name', () => {
-    expect(fam('v-ear').refs).toEqual([1203, 8, 1204, 1201, 1205, 1202, 1206, 1207]);
+    // SPEC-VOICE-2 §4.2: the new order (no tier lifts)
+    expect(fam('v-ear').refs).toEqual([1203, 1204, 1201, 8, 1206, 1205, 1202, 1207]);
     expect(fam('v-songs').refs[0]).toBe(1309);
     expect(fam('v-songs').refs.slice(1, 3)).toEqual([1301, 1302]);
     const steps = new Set(stepCatalogue().filter((s) => s.kind === 'vocal').map((s) => s.ladder!.ref));
@@ -30,23 +31,25 @@ describe('P3 levels sit where the plan puts them, old progress kept', () => {
       expect(NEW_LEVEL_NAMES[n].en.length).toBeGreaterThan(2);
     }
   });
-  it('nothing open before is locked: the old first levels stay open, an old level opens by its old predecessor', () => {
-    expect(voiceLevelUnlocked(fam('v-songs'), 1301, [])).toBe(true);
-    expect(voiceLevelUnlocked(fam('v-ear'), 8, [])).toBe(true);
-    // 1201 came after 8; 1204 now sits between them
-    expect(voiceLevelUnlocked(fam('v-ear'), 1201, [8])).toBe(true);
-    expect(voiceLevelUnlocked(fam('v-ear'), 1201, [])).toBe(false);
-    expect(voiceLevelUnlocked(fam('v-ear'), 1204, [8])).toBe(true);
-    expect(voiceLevelUnlocked(fam('v-songs'), 1302, [])).toBe(false);
-    expect(voiceLevelUnlocked(fam('v-songs'), 1302, [1301])).toBe(true);
+  // SPEC-VOICE-2 §4.3.1: family order only (the by-number rule and FORMER_REFS are gone; V2-UNLOCK-1 covers the rest)
+  it('nothing done is locked: a done or practised level stays open, the next opens by its family predecessor', () => {
+    const none = new Set<number>();
+    expect(voiceLevelUnlocked(fam('v-songs'), 1301, none, none)).toBe(false);
+    expect(voiceLevelUnlocked(fam('v-songs'), 1301, new Set([1309]), none)).toBe(true);
+    expect(voiceLevelUnlocked(fam('v-ear'), 8, none, none)).toBe(false);
+    expect(voiceLevelUnlocked(fam('v-ear'), 8, new Set([8]), none)).toBe(true);
+    expect(voiceLevelUnlocked(fam('v-ear'), 8, none, new Set([8]))).toBe(true);
+    expect(voiceLevelUnlocked(fam('v-ear'), 1201, new Set([1204]), none)).toBe(true);
+    expect(voiceLevelUnlocked(fam('v-songs'), 1302, new Set([1301]), none)).toBe(true);
   });
-  it('a saved placement start counts the levels put in front: ✓ by test stays on the same old levels', () => {
-    expect(voiceStartNow('v-songs', 3)).toBe(4);
+  it('a saved placement start is a place in the shown family (§6.2: `before` = 0)', () => {
+    expect(voiceStartNow('v-songs', 3)).toBe(3);
     expect(voiceStartNow('v-songs', undefined)).toBe(1);
     expect(voiceStartNow('v-breath', 3)).toBe(3);
     const f = withLadderFacts({}, { families: ['v-songs', 'v-ear'], items: {}, order: 'fifths-up' as never, start: { 'v-songs': 3, 'v-ear': 2 } as never, vocalPassed: [], at: '2026-11-11T10:00:00Z' });
-    for (const n of [1309, 1301, 1302, 1203, 8]) expect(f.placedBy?.[`vocal:${n}`], String(n)).toBeDefined();
-    expect(f.placedBy?.['vocal:1303']).toBeUndefined();
+    // SPEC-VOICE-2 §6.2: a start is a place in the shown family (no `before`)
+    for (const n of [1309, 1301, 1203]) expect(f.placedBy?.[`vocal:${n}`], String(n)).toBeDefined();
+    expect(f.placedBy?.['vocal:1302']).toBeUndefined();
     expect(f.placedBy?.['vocal:1204']).toBeUndefined();
   });
   it('rated as real sub-skills: intervals, the inner ear, songs', () => {

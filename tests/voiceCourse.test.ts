@@ -234,10 +234,11 @@ describe('the voice placement probe (§8)', () => {
     expect(Math.max(...Object.entries(jazz).filter(([f]) => f !== 'v-first').map(([, n]) => n))).toBeLessThanOrEqual(4);
   });
   it('levels before the probed start are ✓ by test on the path (open to practise), never "done"', () => {
+    // SPEC-VOICE-2 §6.2: the start is a place in the shown family (1309, 1301 before place 3)
     const f = withLadderFacts({}, { families: ['v-songs'], items: {}, order: 'fifths-up' as never, start: { 'v-songs': 3 } as never, vocalPassed: [], at: '2026-11-11T10:00:00Z' });
+    expect(f.placedBy?.['vocal:1309']).toBeDefined();
     expect(f.placedBy?.['vocal:1301']).toBeDefined();
-    expect(f.placedBy?.['vocal:1302']).toBeDefined();
-    expect(f.placedBy?.['vocal:1303']).toBeUndefined();
+    expect(f.placedBy?.['vocal:1302']).toBeUndefined();
     expect(f.steps?.['vocal:1301']).toBeUndefined();
   });
 });

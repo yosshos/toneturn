@@ -22,10 +22,11 @@ import { PLACEMENT_ORDER } from '../engine/placement';
 import type { SkillId } from '../engine/lesson';
 import type { PlacedRec } from '../engine/placedRec';
 import { areaOfRung, familyOfLevel, ownPlacedLevels, instrumentOfCourse, measuredFamilies, retestable, retestDue, testPlacement, type KnownFacts, type RetestArea, type Run, type Setup, type TestCourse } from '../engine/testPlacement';
-import { VOICE_FAMILIES, voiceStartNow } from '../engine/voiceFamilies';
+import { shownToV2, VOICE_FAMILIES, voiceOrderV2, voiceStartNow } from '../engine/voiceFamilies';
 import { axisReaders, axisStoreRow, axisStoreRowId, mergeAxisRows, type AxisRow } from '../storage/axisRows';
+import { isVoiceFamily, omitVoice, startsOfV2, voicePlacedAll, voiceStartFacts } from '../storage/drillStarts';
 import type { Progress } from '../storage/progress';
-import { dayNumber, daysOf, daysRows, startOps, startsOf, startsRows, type Starts } from '../storage/testRows';
+import { dayNumber, daysOf, daysRows, newestOpAt, startOps, startsRows, unionStartsRows, VOICE2_INST, type StartOp, type Starts } from '../storage/testRows';
 
 /** §4.7: what Done hands over. */
 export interface LevelTestResult {
@@ -36,6 +37,9 @@ export interface LevelTestResult {
   setup: Setup;
   /** The learner's "Use the test's" choices (§5.2). */
   lowerAreas: string[];
+  /** SPEC-VOICE-2 §6.2: voice levels a section proved outside its family's order (withRelatedStarts), written as
+   *  `placedlv` `vocal:<ref>`. */
+  placedRefs?: number[];
   takes: number;
   clean: number;
 }
@@ -55,7 +59,8 @@ export function testFacts(p: Progress, course: CourseId, legacy: Starts | undefi
   } catch {
     /* no level source: the start reads the other facts */
   }
-  return { level, placed: placedRecsOf(p.axisRows, course), starts: startsOf(p.axisRows, legacy), report: report ?? null };
+  // SPEC-VOICE-2 §6.2: voice starts through startsOfV2; the placed voice levels for startTierOf
+  return { level, placed: placedRecsOf(p.axisRows, course), starts: startsOfV2(p.axisRows, legacy), ...(course === 'voice' ? { voicePlaced: voicePlacedAll(p.axisRows, legacy) } : {}), report: report ?? null };
 }
 
 /** The instrument a family's starts row is keyed by (§5.2: `piano | guitar | bass | drums | voice`). */
@@ -65,6 +70,9 @@ export const instOfFamily = (f: FamilyId): string => {
   const insts = (fam as { instruments?: string[] } | undefined)?.instruments;
   return insts?.length ? insts[0] : 'piano';
 };
+/** SPEC-VOICE-2 §6.2: `levelTestRows` writes voice starts to the versioned rows `ax:voice2:starts`; everything else as
+ *  `instOfFamily` (the old migration's step 1 keeps `instOfFamily`, so legacy bases stay in v1). */
+export const instOfFamilyV2 = (f: FamilyId): string => (isVoiceFamily(f) ? VOICE2_INST : instOfFamily(f));
 
 /** §6.1: the ladder steps a set of starts places (`tech:<level>` / `vocal:<ref>`). */
 export function placedStepIds(starts: Starts): string[] {
@@ -91,13 +99,28 @@ export function levelTestRows(p: Progress, r: LevelTestResult, legacy: Starts | 
   const course: CourseId = r.course;
   const { records } = testPlacement(course, r.runs, r.setup, placedRecsOf(p.axisRows, course), at);
   const measured = measuredFamilies(course, r.runs, r.setup);
-  const cur = startsOf(p.axisRows, legacy);
+  const cur = startsOfV2(p.axisRows, legacy);
   const ops = startOps(cur, r.starts, measured, new Set(r.lowerAreas), at);
-  let rows = mergeAxisRows(p.axisRows, startsRows(ops, instOfFamily, legacy ?? {})) ?? {};
+  // SPEC-VOICE-2 §6.2: a voice op counts places in the v2 order. A family's first write here seeds its translated v1
+  // start as a `set` at the newest v1 op's time (0 when none), and places the v1-placed levels after it (placedlv).
+  const seed: Partial<Record<FamilyId, StartOp[]>> = {};
+  const seedPlaced: string[] = [];
+  for (const [f, o] of Object.entries(ops) as [FamilyId, StartOp][]) {
+    if (!o || !isVoiceFamily(f)) continue;
+    ops[f] = { ...o, next: shownToV2(f, o.next) };
+    const facts = voiceStartFacts(f, p.axisRows, legacy);
+    if (!facts || facts.hasV2) continue;
+    seed[f] = [{ next: facts.v2, mode: 'set', at: newestOpAt(unionStartsRows(p.axisRows)[f]) ?? '000000' }];
+    const before = new Set(voiceOrderV2(f).slice(0, Math.max(0, facts.v2 - 1)));
+    for (const ref of facts.doneV1) if (!before.has(ref)) seedPlaced.push(`vocal:${ref}`);
+  }
+  // §6.2 build note (levelTestWrite.ts:96): the voice families' legacy bases never reach a v2 row (omitVoice)
+  let rows = mergeAxisRows(p.axisRows, startsRows(ops, instOfFamilyV2, omitVoice(legacy), seed)) ?? {};
   if (Object.keys(records).length) rows = mergeAxisRows(rows, axisStoreRow(course, { placedTier: records })) ?? rows;
-  const starts = startsOf(rows, legacy);
-  // §6.1: the levels a step proved exactly (Rung.own) are per-level placed records, independent of the family start
-  const own = ownPlacedLevels(r.runs);
+  const starts = startsOfV2(rows, legacy);
+  // §6.1: the levels a step proved exactly (Rung.own) are per-level placed records, independent of the family start;
+  // SPEC-VOICE-2 §6.2: so are the v1-placed levels of a seeded family and the levels withRelatedStarts proved
+  const own = [...new Set([...ownPlacedLevels(r.runs), ...seedPlaced, ...(r.placedRefs ?? []).map((n) => `vocal:${n}`)])];
   if (own.length) rows = mergeAxisRows(rows, daysRows('placedlv', own, dayNumber(today))) ?? rows;
   const marks = daysOf(rows, 'marks');
   const fresh = [...new Set([...placedStepIds(starts), ...own])].filter((id) => marks[id] === undefined);

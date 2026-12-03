@@ -5,17 +5,143 @@
 // §12 step 1 (migration): the legacy `settings.drillStart` is the rows' base. Until the `ax:` rows sync between devices
 // (SM phase 2b) the folded value is also mirrored into the settings blob, so this module is the only place (with the
 // migration and the type) that names the legacy field — the token guard `lt-starts-migration` holds it to that.
+//
+// SPEC-VOICE-2 §6.2 (versioned voice starts): the voice families' starts are read from `ax:voice2:starts` (places in the
+// new order, `voiceOrderV2`) when the family has an entry there; otherwise the v1 value (rows + legacy base) is
+// translated read-only through VOICE_ORDER_V1. Every value this module returns is a start in the SHOWN family
+// (`VOICE_FAMILIES[f].refs`, 1-based), so callers keep indexing the family they show. The mirror keeps the voice values
+// of `settings.drillStart` unchanged (old places, for old builds and the translation).
 
 import type { Progress, Settings } from './progress';
-import { startsOf, type Starts } from './testRows';
+import { daysOf, foldStartsEntry, startsOf, unionVoice2StartsRows, type Starts } from './testRows';
+import type { FamilyId } from '../engine/drills/types';
+import { translateV1, v2ToShown, VOICE_FAMILIES, VOICE_ORDER_V1, voiceOrderV2 } from '../engine/voiceFamilies';
 
 type Legacy = Pick<Settings, 'drillStart'> | null | undefined;
+type Rows = Record<string, { kind: string }> | undefined;
 
-/** §5.2: the start per family, read everywhere (the rows' fold over the legacy base). */
-export const drillStartOf = (p: Pick<Progress, 'axisRows'> | null | undefined, s?: Legacy): Starts => startsOf(p?.axisRows, s?.drillStart);
+/** The voice families (shown, or with a v1 order). */
+const VOICE_IDS = new Set<string>([...VOICE_FAMILIES.map((f) => f.id), ...Object.keys(VOICE_ORDER_V1)]);
+export const isVoiceFamily = (f: string): boolean => VOICE_IDS.has(f);
+
+/** §6.2: the legacy starts without the voice families (`legacyBase` never reaches a v2 row). */
+export const omitVoice = (s: Starts | undefined): Starts => Object.fromEntries(Object.entries(s ?? {}).filter(([f]) => !isVoiceFamily(f))) as Starts;
+
+interface VoiceStartFacts {
+  /** The family's start in the v2 order (`voiceOrderV2`). */
+  v2: number;
+  /** True when the family has an entry in `ax:voice2:starts` (then v1 is never read again). */
+  hasV2: boolean;
+  /** The refs v1 placed (only without a v2 entry). */
+  doneV1: number[];
+}
+
+/** The rows read once per call: the v2 union, the v1 fold (rows + legacy base) and the placed voice levels. */
+interface Read {
+  v2: ReturnType<typeof unionVoice2StartsRows>;
+  v1: Starts;
+  placedlv: number[];
+}
+const readOf = (rows: Rows, legacy: Starts | undefined): Read => ({
+  v2: unionVoice2StartsRows(rows),
+  v1: startsOf(rows, legacy),
+  placedlv: Object.keys(daysOf(rows, 'placedlv'))
+    .filter((k) => k.startsWith('vocal:'))
+    .map((k) => Number(k.slice(6))),
+});
+
+function factsOf(family: string, r: Read): VoiceStartFacts | null {
+  const e = r.v2[family];
+  if (e) return { v2: foldStartsEntry(e), hasV2: true, doneV1: [] };
+  const v1 = r.v1[family as FamilyId];
+  if (typeof v1 !== 'number') return null;
+  const t = translateV1(family, v1);
+  return { v2: t.start, hasV2: false, doneV1: t.done };
+}
+
+function placedOf(family: string, r: Read): Set<number> {
+  const full = voiceOrderV2(family);
+  const out = new Set<number>();
+  const f = factsOf(family, r);
+  if (f) {
+    for (const x of full.slice(0, Math.max(0, f.v2 - 1))) out.add(x);
+    for (const x of f.doneV1) out.add(x);
+  }
+  const mine = new Set(full);
+  for (const x of r.placedlv) if (mine.has(x)) out.add(x);
+  return out;
+}
+
+/** §6.2: one voice family's start facts (v2 order), or null when neither v2 nor v1 holds a value. */
+export const voiceStartFacts = (family: string, rows: Rows, legacy: Starts | undefined): VoiceStartFacts | null => factsOf(family, readOf(rows, legacy));
+
+/** §6.2: a voice family's start, in the shown family (v2 entry wins; else v1 translated read-only). */
+export function voiceStartOf(family: string, rows: Rows, legacy: Starts | undefined): number | undefined {
+  const f = voiceStartFacts(family, rows, legacy);
+  return f ? v2ToShown(family, f.v2) : undefined;
+}
+
+/** §6.2: `startsOf` with every voice family read through `voiceStartOf`. */
+export function startsOfV2(rows: Rows, legacy: Starts | undefined): Starts {
+  const r = readOf(rows, legacy);
+  const out: Starts = { ...r.v1 };
+  const fams = new Set<string>([...Object.keys(out).filter(isVoiceFamily), ...Object.keys(r.v2)]);
+  for (const f of fams) {
+    const x = factsOf(f, r);
+    if (x) out[f as FamilyId] = v2ToShown(f, x.v2);
+    else delete out[f as FamilyId];
+  }
+  return out;
+}
+
+/**
+ * §6.2 `voicePlaced(family, rows, legacy)`: the places before the start (v2 order) ∪ the family's `placedlv` `vocal:<ref>`
+ * records ∪ (without a v2 entry) the refs v1 placed. Placed is never passed: it shows hollow and opens the next level.
+ */
+export const voicePlaced = (family: string, rows: Rows, legacy: Starts | undefined): ReadonlySet<number> => placedOf(family, readOf(rows, legacy));
+
+/** Every voice family's placed refs (the path's ladder facts and the level test's known facts). */
+export function voicePlacedAll(rows: Rows, legacy: Starts | undefined): Record<string, number[]> {
+  const r = readOf(rows, legacy);
+  const out: Record<string, number[]> = {};
+  for (const f of VOICE_FAMILIES) {
+    const s = placedOf(f.id, r);
+    if (s.size) out[f.id] = [...s];
+  }
+  return out;
+}
+
+/** §4.3 / §4.3.1: the voice levels with a sticky pass record (`legacy` or `warm`) in `ax:voice:store` (any area). */
+export function voiceStickyRefs(rows: Rows): number[] {
+  const r = rows?.['ax:voice:store'] as { kind: string; passes?: Record<string, { exerciseId: string }[]> } | undefined;
+  if (!r || r.kind !== 'store') return [];
+  const out = new Set<number>();
+  for (const ps of Object.values(r.passes ?? {})) for (const p of ps ?? []) if (p.exerciseId.startsWith('vocal:')) out.add(Number(p.exerciseId.slice(6)));
+  return [...out];
+}
+
+/**
+ * §4.3.1 `voiceDone`: `vocal.passed` ∪ the sticky voice passes (`ax:voice:store`, when it exists: §7 stage 3) ∪
+ * `voicePlaced`. The sticky passes are read by the caller and handed in (`sticky`).
+ */
+export function voiceDone(familyId: string, p: Pick<Progress, 'axisRows' | 'vocal'>, legacy: Starts | undefined, sticky: Iterable<number> = []): ReadonlySet<number> {
+  const out = new Set<number>(p.vocal?.passed ?? []);
+  for (const r of sticky) out.add(r);
+  for (const r of voicePlaced(familyId, p.axisRows, legacy)) out.add(r);
+  return out;
+}
+
+/** §5.2: the start per family, read everywhere (the rows' fold over the legacy base; voice through `startsOfV2`). */
+export const drillStartOf = (p: Pick<Progress, 'axisRows'> | null | undefined, s?: Legacy): Starts => startsOfV2(p?.axisRows, s?.drillStart);
 /** "No start yet" = an empty result (a literal `!settings.drillStart` swap would never be falsy). */
 export const hasStarts = (p: Pick<Progress, 'axisRows'> | null | undefined, s?: Legacy): boolean => Object.keys(drillStartOf(p, s)).length > 0;
 /** The legacy value itself (the migration's base, the readers' memo dependency); never a start reader. */
 export const legacyStarts = (s: Legacy): Starts | undefined => s?.drillStart;
-/** The settings patch that mirrors the folded starts into the blob (until the `ax:` rows sync). */
-export const startsMirror = (starts: Starts): Pick<Settings, 'drillStart'> => ({ drillStart: starts });
+/**
+ * The settings patch that mirrors the folded starts into the blob (until the `ax:` rows sync). SPEC-VOICE-2 §6.2: the
+ * voice families keep their previous values (old places) unchanged; every other family takes the new fold.
+ */
+export const startsMirror = (starts: Starts, prev: Legacy): Pick<Settings, 'drillStart'> => {
+  const keep = Object.entries(prev?.drillStart ?? {}).filter(([f]) => isVoiceFamily(f));
+  return { drillStart: { ...omitVoice(starts), ...Object.fromEntries(keep) } as Starts };
+};

@@ -123,20 +123,24 @@ export interface KnownFacts {
   placed: Partial<Record<string, PlacedRec>>;
   /** `drillStartOf(p)`. */
   starts: Partial<Record<string, number>>;
+  /** SPEC-VOICE-2 §6.2: the placed refs per voice family (`voicePlaced`); startTierOf reads only these for voice. */
+  voicePlaced?: Partial<Record<string, readonly number[]>>;
   report?: 'new' | 'bit' | 'well' | null;
 }
 export const SELF_REPORT_WELL_TIER = 2;
 
 /** The hardest tier a saved start proves in one area (the levels it marks done, each at its lowest spec index). */
-export function startTierOf(course: CourseId, family: string, start: number | undefined, area: string): number | null {
-  if (!start || start <= 1) return null;
+export function startTierOf(course: CourseId, family: string, start: number | undefined, area: string, voicePlaced?: readonly number[]): number | null {
   if (course === 'voice') {
     const f = VOICE_FAMILIES.find((x) => x.id === family);
     if (!f) return null;
-    // SPEC-VOICE-2 §4.1: the refs whose own axis is the area (LEVEL_HOME moves), not the family's axis
-    const ts = f.refs.slice(0, Math.max(0, voiceStartNow(family, start) - 1)).filter((ref) => voiceAxisOf(ref) === area).map(vocalTierOf);
+    // SPEC-VOICE-2 §6.2: the family's placed refs (voicePlaced) when known, else the shown levels before the start;
+    // §4.1: only the refs whose own axis is the area (LEVEL_HOME moves), not the family's axis
+    const refs = voicePlaced ?? (start && start > 1 ? f.refs.slice(0, Math.max(0, voiceStartNow(family, start) - 1)) : []);
+    const ts = refs.filter((ref) => voiceAxisOf(ref) === area).map(vocalTierOf);
     return ts.length ? Math.max(...ts) : null;
   }
+  if (!start || start <= 1) return null;
   const fam = familyById(family as FamilyId);
   if (!fam) return null;
   const ids = [...testedLevelIds(fam.levels, start, techDifficulty)].filter((id) => areaOfLevel(course, id) === area);
@@ -155,7 +159,7 @@ export function knownTierOf(course: CourseId, x: Strand | VoiceStrand, facts: Kn
     put(a, facts.level[a]);
     const rec = facts.placed[a];
     if (isMeasured(rec)) put(a, rec.t);
-    for (const f of familiesOfStrand(x)) put(a, startTierOf(course, f, facts.starts[f], a));
+    for (const f of familiesOfStrand(x)) put(a, startTierOf(course, f, facts.starts[f], a, facts.voicePlaced?.[f]));
   }
   if (perArea.size) return Math.min(...perArea.values());
   const priors = [...areas].map((a) => facts.placed[a]).filter(isPrior).map((r) => r.t);
@@ -395,7 +399,7 @@ export const retestable = (r?: PlacedRec): boolean => !!r && !('gone' in r) && (
  * families with a saved start > 1 and a rung of their own in the current sections (not MIDI-only or pedal), snapped
  * down; `into` for Technique sub-areas a start proves. A prior: every class beats it.
  */
-export function migratePlacedTier(course: CourseId, starts: Partial<Record<string, number>>, strands: readonly (Strand | VoiceStrand)[], at: string): Record<string, PlacedRec> {
+export function migratePlacedTier(course: CourseId, starts: Partial<Record<string, number>>, strands: readonly (Strand | VoiceStrand)[], at: string, voicePlaced?: Partial<Record<string, readonly number[]>>): Record<string, PlacedRec> {
   const own = new Set<string>();
   for (const x of strands) for (const f of familiesOfStrand(x)) own.add(f);
   const perArea = new Map<string, number[]>();
@@ -404,7 +408,7 @@ export function migratePlacedTier(course: CourseId, starts: Partial<Record<strin
     if (typeof start !== 'number' || start <= 1 || !own.has(f) || MIC_BLIND_FAMILIES.includes(f as FamilyId)) continue;
     for (const ax of axesOf(course)) {
       if (ax.repertoire || MIDI_ONLY_AXES.includes(ax.id)) continue;
-      const t = startTierOf(course, f, start, ax.id);
+      const t = startTierOf(course, f, start, ax.id, voicePlaced?.[f]);
       if (t === null) continue;
       perArea.set(ax.id, [...(perArea.get(ax.id) ?? []), t]);
       if (ax.id === 'technique' && t >= subAreaFirstTier(course, f)) into.add(f);

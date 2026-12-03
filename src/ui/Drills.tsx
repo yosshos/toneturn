@@ -731,7 +731,7 @@ export function Drills({ starts, tested = false, lang, settings, onSettings, ite
             // folded starts mirror into the settings blob until the ax: rows sync (drillStarts.ts)
             if (result)
               void writeLevelTest(store, result, legacyStarts(settings), localDayOf()).then(({ progress, starts: folded }) => {
-                onSettings(startsMirror(folded));
+                onSettings(startsMirror(folded, settings));
                 onProgress?.(progress);
               });
             if (startTest && onTestDone) onTestDone();

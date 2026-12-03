@@ -8,7 +8,8 @@ const G = (grade: number): number => Math.round(700 + 90 * grade);
 export const AUDIT7_VOICE_PLACEMENT: Record<string, number> = {
   // v-first 4–7 (#8): RSL Vocals Debut–G1 — match a played note, sing back a two-bar rhythm on "da" (RSL ear test 2),
   // echo five notes, a four-bar song with the band. The family keeps opening the path before everything.
-  'vocal:2104': 740,
+  // SPEC-VOICE-2 §4.2: 680 (was 740) — matching a note now comes before the slide (2103, 700) in v-first
+  'vocal:2104': 680,
   'vocal:2105': 780,
   'vocal:2106': G(1) + 30, // 820
   'vocal:2107': G(2) - 10, // 870

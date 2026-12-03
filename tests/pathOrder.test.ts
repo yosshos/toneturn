@@ -82,12 +82,15 @@ describe('instrument paths open families by difficulty (AUDIT-CONTENT-THEORY §�
     expect(scales === -1 || scales >= thumb).toBe(true);
   });
 
-  it('voice: the first steps lead; time feel opens on the click, the 16ths after swing', () => {
+  it('voice: the first steps lead; time feel opens on the click, the 16ths before swing (SPEC-VOICE-2 §4.2)', () => {
     const u = walk('voice', 2);
     expect(u[0].find((id) => id.startsWith('vocal:'))).toBe('vocal:2101');
     const time = VOICE_FAMILIES.find((f) => f.id === 'v-time')!.refs;
     expect(time[0]).toBe(1101);
-    expect(time.indexOf(9)).toBeGreaterThan(time.indexOf(1104));
+    // SPEC-VOICE-2 §4.2 (supersedes AUDIT-CONTENT-THEORY §ב.5 here): 9 (raw 1246, T5) after 1103 and before swing 1104
+    // (1311), so monotoneFamily no longer lifts it to T6; it still comes after the click, rests and anticipations
+    expect(time.indexOf(9)).toBe(time.indexOf(1104) - 1);
+    expect(time.indexOf(9)).toBeGreaterThan(time.indexOf(1103));
     const d = (n: number) => stepCatalogue().find((s) => s.id === `vocal:${n}`)!.difficulty;
     for (let i = 1; i < time.length; i++) expect(d(time[i]), String(time[i])).toBeGreaterThan(d(time[i - 1]));
   });
