@@ -40,9 +40,27 @@ export function waitGroups(p: Piece, from: number, to: number, hand?: 'R' | 'L')
   return [...map.values()].sort((a, b) => a.at - b.at);
 }
 
+/**
+ * Owner 2026-12-03 (Minuet, right hand alone, both hands played): one hand practised, the other hand's written notes
+ * played along are right, not wrong keys. For each group: the other hand's pitches sounding around it — starting
+ * between the previous group and the next one, or held across this one.
+ */
+export function otherHandKeys(p: Piece, from: number, to: number, hand: 'R' | 'L' | undefined, groups: readonly WaitGroup[]): Set<number>[] {
+  if (!hand) return groups.map(() => new Set());
+  const other = notesIn(p, from, to).filter((n) => n.hand !== hand);
+  return groups.map((g, k) => {
+    const lo = groups[k - 1]?.at ?? -Infinity;
+    const hi = groups[k + 1]?.at ?? Infinity;
+    const out = new Set<number>();
+    for (const n of other) if ((n.start >= lo - 1e-6 && n.start <= hi + 1e-6) || (n.start <= g.at + 1e-6 && n.start + n.dur > g.at + 1e-6)) out.add(n.midi);
+    return out;
+  });
+}
+
 
 export function WaitMode({ piece, from, to, hand, lang, bpm = 50, onCursor, onMarks, onDone }: { piece: Piece; from: number; to: number; /** The stage's slow tempo: a stop is measured against the written gap at it. */ bpm?: number; /** One hand only (hands separate). */ hand?: 'R' | 'L'; lang: 'en' | 'he'; onCursor: (beat: number | null) => void; /** The marks; `played` = the key pressed where a written note was wrong (Piece.notes index → MIDI). */ onMarks: (m: Map<number, NoteMark>, played?: Map<number, number[]>) => void; /** The passage played: accuracy, and the stops (a wait longer than WAIT_STOP_MS). */ onDone: (acc: number, stops: number, miss: WaitMiss, log: WaitLog) => void }) {
   const groups = useMemo(() => waitGroups(piece, from, to, hand), [piece, from, to, hand]);
+  const otherOk = useMemo(() => otherHandKeys(piece, from, to, hand, groups), [piece, from, to, hand, groups]);
   const lastAt = useRef<number | null>(null);
   const stops = useRef(0);
   const [i, setI] = useState(0);
@@ -79,6 +97,8 @@ export function WaitMode({ piece, from, to, hand, lang, bpm = 50, onCursor, onMa
       }
       // a grace note before the onset: accepted, never wrong (and not needed)
       if (!g.midis.includes(m) && g.graces?.includes(m) && !g.midis.some((x) => down.current.has(x))) return;
+      // hands separate: the other hand playing its own written notes along is right, never a wrong key
+      if (!g.midis.includes(m) && otherOk[iRef.current]?.has(m)) return;
       t0.current ??= performance.now();
       if (!g.midis.includes(m)) {
         misses.current++;

@@ -2270,7 +2270,7 @@ button.chip.on {
 .score-view .score-sung { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; z-index: -1; }
 .score-view.hide-notes .vf-stavenote, .score-view.hide-notes .vf-beam, .score-view.hide-notes .vf-stavetie, .score-view.hide-notes .vf-stem { visibility: hidden; }
 .sung-staff { display: flex; flex-direction: column; gap: 6px; width: 100%; }
-.sung-staff .score-view { max-height: max(190px, min(44vh, calc(100vh - 480px))); }
+.sung-staff .score-view { max-height: max(180px, min(44vh, calc(100vh - 530px))); }
 .sung-staff .sung-row { display: flex; align-items: center; gap: 10px; justify-content: center; font-size: 0.82rem; color: var(--muted, #6b6785); }
 .sung-meter { display: flex; align-items: center; gap: 8px; flex: 1; max-width: 260px; }
 .sung-meter .sm-track { position: relative; flex: 1; height: 6px; border-radius: 3px; background: linear-gradient(90deg, #d6337a 0 15%, #a8650f 15% 32%, #0b7a6d 32% 68%, #a8650f 68% 85%, #d6337a 85%); opacity: 0.85; }
