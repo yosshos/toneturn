@@ -2265,6 +2265,21 @@ button.chip.on {
 .score-view [data-live='wrong'] path, .score-view [data-live='missed'] path { fill: #d6337a; stroke: #d6337a; }
 /* the note played instead of the written one (owner 2026-12-03, as in Piano Marvel) */
 .score-view .score-played { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
+/* SPEC-SUNG-TIME §4.6: the sung line and the window bars sit under the notes; ear items hide the notes while singing */
+.score-view.sung .score-inner { isolation: isolate; }
+.score-view .score-sung { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; z-index: -1; }
+.score-view.hide-notes .vf-stavenote, .score-view.hide-notes .vf-beam, .score-view.hide-notes .vf-stavetie, .score-view.hide-notes .vf-stem { visibility: hidden; }
+.sung-staff { display: flex; flex-direction: column; gap: 6px; width: 100%; }
+.sung-staff .score-view { max-height: 32vh; }
+.sung-staff .sung-row { display: flex; align-items: center; gap: 10px; justify-content: center; font-size: 0.82rem; color: var(--muted, #6b6785); }
+.sung-meter { display: flex; align-items: center; gap: 8px; flex: 1; max-width: 260px; }
+.sung-meter .sm-track { position: relative; flex: 1; height: 6px; border-radius: 3px; background: linear-gradient(90deg, #d6337a 0 15%, #a8650f 15% 32%, #0b7a6d 32% 68%, #a8650f 68% 85%, #d6337a 85%); opacity: 0.85; }
+.sung-meter .sm-track b { position: absolute; top: -4px; width: 3px; height: 14px; margin-left: -1.5px; border-radius: 2px; background: #1d1a2e; transition: left 0.08s linear; }
+.sung-meter .sm-track b.idle { opacity: 0.25; }
+.view-toggle { display: inline-flex; gap: 4px; }
+.score-view .score-hits { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.score-view .score-hits rect { pointer-events: all; fill: transparent; cursor: pointer; }
+.score-view .score-hits rect.sel { fill: rgba(11, 122, 109, 0.08); stroke: rgba(11, 122, 109, 0.5); stroke-width: 1.5; }
 .pc-wait { display: inline-flex; gap: 6px; align-items: center; font-size: 0.9rem; }
 .pieces .ch-list { list-style: none; margin: 0; padding: 0; display: grid; }
 .pieces .ch-row { all: unset; box-sizing: border-box; width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 12px 2px; border-top: 1px solid var(--line); cursor: pointer; }

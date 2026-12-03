@@ -8,6 +8,8 @@ import type { SkillId } from '../engine/lesson';
 import { useMiniGate } from './MiniLesson';
 import { vocalUnit } from '../content/miniStore';
 import { NotesView } from './NotesView';
+import { SungStaff } from './SungStaff';
+import { melodyMarks } from '../engine/sungLine';
 import { loadClick, PulseNotes, pulseClicks, saveClick, usePulseNow, type Pulse, type PulseClock } from './PulseNotes';
 import { remarksFor } from '../engine/feedback';
 import { sungMelodyRemarks } from '../engine/feedbackMelody';
@@ -845,6 +847,9 @@ function VocalSession({
   });
   const best = useRef<Record<string, { score: number; take: VocalTake }>>(saved?.best ?? {});
   const feed = useMemo(() => new SingFeed(), []);
+  // SPEC-SUNG-TIME §4.6: the staff reads the take's frames straight from the feed (beat 1 = 0 on a timed take)
+  const feedFrames = useMemo(() => () => feed.frames, [feed]);
+  const feedZero = useMemo(() => () => 0, []);
   const [why, setWhy] = useState(false);
   // Fading support: after a strong take of a melody, the next takes are sung blind (outlines only until review).
   const strongTakes = useRef<Record<string, number>>({});
@@ -1339,6 +1344,27 @@ function VocalSession({
     : shownTargets.map((m) => ({ midi: m }));
   if (pulse) for (const k of moneyNotes(shownTargets, laneTargets.map((x) => x.dur ?? 0))) laneTargets[k].golden = true;
   const melNotes = phase === 'result' && grade && !grade.unclear && pulse ? grade.melody?.notes ?? null : null;
+  // SPEC-SUNG-TIME §4.6: a timed melody or sight line is sung on the staff (cursor, window bars, the sung line), and
+  // its marks come there after the take; ear items keep the notes hidden until then.
+  const staffItem = !!pulse && (item.kind === 'melody' || item.kind === 'sight');
+  const vocalStaff = staffItem && pulse ? (
+    <SungStaff
+      targets={shownTargets}
+      pulse={pulse}
+      frames={feedFrames}
+      zero={feedZero}
+      clockZero={phase !== 'result' ? pulseClock?.zero ?? null : null}
+      pass={pass}
+      marks={melNotes ? melodyMarks(melNotes, pass, pulse.beat) : undefined}
+      // fading support: after a strong take a melody is sung blind (the notes come back in the review)
+      hideNotes={hidden || (phase === 'singing' && (strongTakes.current[item.id] ?? 0) >= 1)}
+      range={range}
+      lang={lang}
+      onNote={melNotes ? setSel : undefined}
+      selected={sel}
+      playTime={playing ? () => (player.current ? player.current.currentTime - playOffset.current : null) : null}
+    />
+  ) : null;
   const playClock = playing ? () => (player.current ? player.current.currentTime - playOffset.current : null) : null;
   const togglePlay = () => {
     if (!audioUrl) return;
@@ -1469,7 +1495,7 @@ function VocalSession({
       {/* After a sight-singing take the review lane (blocks, chips, curve) stands in for the score. */}
       {isSight(item) && phase !== 'result' ? (
         <div className="sight-score">
-          <NotesView midis={shownTargets} keyPc={pc(sightKeyName(item, shownTargets[0]))} settings={settings} durs={item.durs} clef={item.more?.clef ?? (range.low <= 45 ? 'bass' : undefined)} now={pulseNow} />
+          {vocalStaff ?? <NotesView midis={shownTargets} keyPc={pc(sightKeyName(item, shownTargets[0]))} settings={settings} durs={item.durs} clef={item.more?.clef ?? (range.low <= 45 ? 'bass' : undefined)} now={pulseNow} />}
           <div className="pulse-wrap compact">
             <PulseNotes clock={pulseClock} count={0} labels={null} beatOnly />
             <small className="field-hint">♩ = {item.bpm ?? 72}</small>
@@ -1492,7 +1518,7 @@ function VocalSession({
       {hpHint && phase === 'singing' && <p className="hint hp-hint">{t.headphoneHint}</p>}
       {pulse && phase !== 'result' && phase !== 'singing' && !isSight(item) && (
         <div className="pulse-wrap">
-          <PulseNotes clock={pulseClock} count={targets.length} labels={hiddenTask ? null : isSight(item) ? null : targets.map((m) => noteLabel(m, settings))} />
+          <PulseNotes clock={pulseClock} count={staffItem ? 0 : targets.length} beatOnly={staffItem} labels={hiddenTask ? null : isSight(item) ? null : targets.map((m) => noteLabel(m, settings))} />
           <button className={`chip pn-click${clickOn ? ' on' : ''}`} aria-pressed={clickOn} onClick={() => (setClickOn(!clickOn), saveClick(!clickOn))}>
             <Icon k="metronome" /> {settings.uiLang === 'en' ? 'Click' : 'קליק'}
           </button>
@@ -1507,7 +1533,8 @@ function VocalSession({
       {/* Sight-singing: the score is the task and carries the now-cue; a lane would give the pitches away (and
           push the screen past a phone). It shows the take only in review. */}
       <div className="sing-lane-wrap">
-      {(!isSight(item) || phase === 'result') && <SingLane
+      {staffItem && (!isSight(item) || phase === 'result') && vocalStaff}
+      {(!isSight(item) || phase === 'result') && !staffItem && <SingLane
         feed={feed}
         targets={laneTargets}
         mode={pulse ? 'melody' : 'hold'}

@@ -15,8 +15,11 @@ import { lessonSections, placementPlanOf } from '../engine/placement';
 import { TalkToggle } from './TalkToggle';
 import { PlacementMeter } from './PlacementMeter';
 import { GrandStaff, NoteStaff } from './NoteViews';
-import { PitchTrace } from './Vocal';
 import { PulseNotes } from './PulseNotes';
+import { SungStaff } from './SungStaff';
+import { seqPulse } from '../engine/singPulse';
+import type { SungFrame } from '../engine/sing';
+import type { SingRunQuestion, SingSeqQuestion } from '../engine/lesson';
 import { reportPuzzle } from '../cloud/compete';
 import { fitLessonToRange, fitQuestions } from '../engine/voiceFit';
 import { keyboardIsHint, noHints, withAids } from '../engine/aids';
@@ -626,16 +629,19 @@ export function LessonScreen({ t, lessonId, settings, autoStart, onMode, onExit,
             ) : q.kind === 'sing-seq' ? (
               // sight-singing (a written line): the degrees would give the answer away — shown only with the result
               <>
-                {v.singPulse && <PulseNotes clock={v.singPulse} count={q.midis.length} labels={null} />}
+                {/* SPEC-SUNG-TIME §4.6: the staff with the sung line; ear / memory lines stay hidden until the take is graded */}
+                <LessonSungStaff q={q} v={v} settings={settings} hide={!q.show && !v.feedback} />
+                {v.singPulse && <PulseNotes clock={v.singPulse} count={q.midis.length} labels={null} beatOnly={!!seqPulse(q)} />}
                 {hpHint && <p className="hint hp-hint">{t.headphoneHint}</p>}
                 {q.show && !v.feedback ? null : <SeqTargets degrees={q.degrees} notes={v.feedback?.seqNotes} />}
               </>
             ) : q.kind === 'sing-run' ? (
               <>
-                {v.singPulse && <PulseNotes clock={v.singPulse} count={q.midis.length} labels={null} />}
+                <LessonSungStaff q={q} v={v} settings={settings} hide={false} />
+                {v.singPulse && <PulseNotes clock={v.singPulse} count={q.midis.length} labels={null} beatOnly />}
                 {hpHint && <p className="hint hp-hint">{t.headphoneHint}</p>}
-                <RunTargets offsets={q.run.offsets} notes={v.feedback?.seqNotes} caption={v.caption} />
-                {v.feedback?.seqNotes && v.runFrames && v.runFrames.length > 0 && <PitchTrace frames={v.runFrames} targets={q.midis} seconds={q.midis.length / q.run.nps + 0.5} label={t.runTrace} />}
+                {/* the staff carries the contour and the sung line (§4.6); the run's summary stays */}
+                <RunTargets offsets={q.run.offsets} notes={v.feedback?.seqNotes} caption={v.caption} contour={false} />
               </>
             ) : q.kind === 'rhythm-read' ? (
               <ReadPrompt q={q} v={v} lang={lang} onTap={(ms) => ctrl.tapBeat(ms)} onRelease={(ms) => ctrl.tapRelease(ms)} t={t} onLane={(ms, lane) => ctrl.tapBeat(ms, lane)} />
@@ -1488,25 +1494,54 @@ function AnswerChips({ f, t, goalMs }: { f: NonNullable<LessonView['feedback']>;
 
 /** Degrees to sing, then a per-note result strip (spec H #3). */
 /** A run as a contour of dots (height = pitch); after an attempt each dot shows its status (spec K.3). */
-function RunTargets({ offsets, notes, caption }: { offsets: number[]; notes?: string[]; caption?: string | null }) {
+function RunTargets({ offsets, notes, caption, contour = true }: { offsets: number[]; notes?: string[]; caption?: string | null; contour?: boolean }) {
   const lo = Math.min(...offsets);
   const hi = Math.max(...offsets);
   const mark: Record<string, string> = { ok: '✓', sharp: '↑', flat: '↓', smeared: '~', wrong: '✗', missed: '·' };
   return (
     <div className="run-targets">
-      <ol className="run-contour" dir="ltr" aria-label="run contour">
+      {contour && <ol className="run-contour" dir="ltr" aria-label="run contour">
         {offsets.map((o, i) => (
           <li key={i} className={`run-dot ${notes?.[i] ?? ''}`} style={{ ['--h' as string]: hi === lo ? 0.5 : (o - lo) / (hi - lo) }}>
             {notes && <small>{mark[notes[i]] ?? '·'}</small>}
           </li>
         ))}
-      </ol>
+      </ol>}
       {notes && caption && (
         <p className="run-summary" dir="auto">
           {caption}
         </p>
       )}
     </div>
+  );
+}
+
+const NO_FRAMES: readonly SungFrame[] = [];
+/**
+ * SPEC-SUNG-TIME §4.6: a lesson's timed sung line on the staff (sing-seq on a grid, sing-run). The take's frames grow
+ * in place in the controller's view; the marks come with the graded take.
+ */
+function LessonSungStaff({ q, v, settings, hide }: { q: SingSeqQuestion | SingRunQuestion; v: LessonView; settings: Settings; hide: boolean }) {
+  const pulse = useMemo(() => seqPulse(q), [q]);
+  const line = v.singLine && v.singLine.qid === q.id ? v.singLine : null;
+  const frames = useMemo(() => (line ? () => line.frames : () => NO_FRAMES), [line]);
+  const zero = useMemo(() => (line ? () => line.zero : () => null), [line]);
+  if (!pulse) return null;
+  return (
+    <SungStaff
+      targets={q.midis}
+      pulse={pulse}
+      run={q.kind === 'sing-run'}
+      frames={frames}
+      zero={zero}
+      clockZero={v.singPulse?.zero ?? null}
+      pass={line?.pass ?? 60}
+      marks={line?.marks ?? undefined}
+      hideNotes={hide}
+      range={settings.voiceRange}
+      meter={!!v.singPulse}
+      lang={settings.uiLang}
+    />
   );
 }
 

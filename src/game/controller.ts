@@ -34,6 +34,8 @@ import { centsOctave, emitDetail, sungDetailOf, sungNotes, type SungCtx } from '
 import type { CourseId } from '../engine/courses';
 import { gradeSungSequence } from '../engine/memory';
 import { gradeSungWindows, windowInTime, windowTimeLine, type SungGrid, type WindowGrade } from '../engine/sungWindows';
+import { sungMarks } from '../engine/sungLine';
+import type { NoteMark } from '../engine/noteMarks';
 import { gradeReading,
   gradeHolds, readTimeline, echoTimeline, countInPulses, meterOf, onsetBeats } from '../engine/rhythm';
 import { applyClicks, gradeLanes, gradeTempo, tempoTimeline } from '../engine/clicks';
@@ -76,6 +78,20 @@ import {
 } from './content';
 
 export type FeedbackKind = 'correct' | 'correct-retry' | 'retry' | 'reveal' | 'skipped' | 'silence' | 'unclear' | 'ambiguous';
+
+/** SPEC-SUNG-TIME §4.6: one timed sung take for the staff view. */
+export interface SingLineTake {
+  /** The question it belongs to (a new question shows no old line). */
+  qid: string;
+  /** Raw frames (the capture's clock); pushed in place while the take runs. */
+  frames: SungFrame[];
+  /** Beat 1 on the frames' clock (s, the mic's delay out); null until the clicks are scheduled. */
+  zero: number | null;
+  /** Per note after the take. */
+  marks: Map<number, NoteMark> | null;
+  /** The course's pass band (cents): the line's teal tier. */
+  pass: number;
+}
 
 export interface SingLive {
   /** Cents from target (octave-folded), null while unvoiced. */
@@ -128,6 +144,8 @@ export interface LessonView {
   caption: string | null;
   /** The last sung run (for the pitch trace under the contour). */
   runFrames?: SungFrame[] | null;
+  /** SPEC-SUNG-TIME §4.6: the timed sung line's take for the staff (frames grow in place while it runs). */
+  singLine?: SingLineTake | null;
   error: AccessError | null;
   /** Silence retries exhausted: waiting for a tap (Listen) or a button answer. */
   needsListenTap: boolean;
@@ -236,6 +254,7 @@ export class LessonController {
       feedback: null,
       caption: null,
       runFrames: null,
+      singLine: null,
       error: null,
       needsListenTap: false,
       singLive: null,
@@ -994,6 +1013,9 @@ export class LessonController {
       // SPEC-SUNG-TIME §4.4 / §12.2: the clicks' heard times, filled once the timeline is scheduled; the capture blanks
       // the frames each click can reach.
       const blank: number[] = [];
+      // §4.6: the staff draws the take as it comes (one object a take; frames pushed in place, zero once known)
+      const line: SingLineTake | null = pulse ? { qid: q.id, frames: [], zero: null, marks: null, pass: sungRule(this.cfg.course, q.difficulty).passCents } : null;
+      if (line) this.patch({ singLine: line });
       const res = await this.ad.pitch.sing({
         signal,
         ignoreFirstMs: pulse ? Math.max(450, lead * 1000 - 350) : 450,
@@ -1030,6 +1052,7 @@ export class LessonController {
                 (i, accent) => this.patch({ beat: { i, accent, n: n++, count: i < pulse.countIn ? pulse.countIn - i : 0 } }),
                 (perf) => {
                   zeroPerf = perf;
+                  if (line) line.zero = (perf - capT0 + lat) / 1000;
                   this.patch({ singPulse: { pulse, zero: perf } });
                 },
                 (heard) => blank.push(...heard),
@@ -1040,6 +1063,7 @@ export class LessonController {
         },
         onFrame: (f) => {
           if (this.s.turn !== turn) return;
+          line?.frames.push(f);
           if (f.hz && f.confidence > 0.8) {
             voicedAt ??= this.now();
             this.patch({ mic: 'speech' });
@@ -1081,6 +1105,8 @@ export class LessonController {
         continue;
       }
       const statuses = g.notes.map((n) => n.status);
+      // §4.6: the marks on the staff after the take (time from the windows where they graded it)
+      if (line) this.patch({ singLine: { ...line, frames: res.kind === 'frames' ? res.frames : line.frames, zero: zeroSec ?? line.zero, marks: sungMarks(statuses, wg?.notes.map((n) => n.timing)) } });
       if (q.kind === 'sing-run' && 'clarity' in g) {
         // Per-note summary + the weakest factor (spec K diagnosis); the pitch trace is shown with it.
         const summary = [g.pass ? '' : runSummary(g, l), runDiagnosis(g, l)].filter(Boolean).join(' · ');
