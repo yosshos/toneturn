@@ -4,7 +4,7 @@ Doc status: canonical — the map of every docs/SPEC-*.md and who owns what (202
 
 **How to use.** Check this index before you build anything from a spec. The canonical owners are listed first: for a topic, follow the spec named in "Owner topics" of a canonical row. A **partly superseded** spec may be followed except for the sections its `Doc status:` line names; read those in the new home first. A **superseded** or **historical** spec is reasoning and history only: never build from it. Every spec carries a `Doc status:` line under its title, and `tests/specsIndex.test.ts` checks that line, this table and the pinned versions. When a spec's header version changes, the guard fails until its row here and every row that pins it are re-checked and re-pinned. That failure is the signal to re-read the dependents. "Pins" are the versions of the specs a row's status was judged against.
 
-Counts: 22 canonical, 30 partly superseded, 5 superseded, 5 historical (62 specs).
+Counts: 23 canonical, 30 partly superseded, 5 superseded, 5 historical (63 specs).
 
 ## Who owns what
 
@@ -33,6 +33,7 @@ Counts: 22 canonical, 30 partly superseded, 5 superseded, 5 historical (62 specs
 | `SPEC-SOCIAL.md` | canonical | v2.7 | social data contract: friends, league, week XP, class board, feed, practised_on, duets, rooms, Bingo, profile card | — | `SPEC-PROGRESS-MODEL.md` v12.18; `SPEC-BADGES.md` v13.9; `SPEC-TEACHER-VIEW.md` v32.5 |
 | `SPEC-AI.md` | canonical | — | key mastery AI notes | — | `SPEC-PROGRESS-MODEL.md` v12.18 |
 | `SPEC-CLASS-NOTIFICATIONS.he.md` | canonical | v2 | class notifications (teacher, student, parent) | — | `SPEC-TEACHER-VIEW.md` v32.5 |
+| `SPEC-SUNG-TIME.he.md` | canonical | — | timing in sung exercises (window grading, pitchless click and blanking, srun tempo ladder, sung-line staff) | — | — |
 | `SPEC-FINGERING.md` | canonical | v28 | fingering training | — | `SPEC-PROGRESS-MODEL.md` v12.18 |
 | `SPEC-I18N.md` | canonical | — | screen languages, translation pipeline | — | `SPEC-PROGRESS-MODEL.md` v12.18 |
 | `SPEC-IA-2.md` | canonical | — | navigation, sound menu | — | — |
