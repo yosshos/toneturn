@@ -63,12 +63,15 @@ const playTake = async (page: Page, chords: number[][]) => {
   await page.locator('[data-drill-play]').click();
   await page.evaluate((chords) => {
     const inp = (window as unknown as Win).__midiIn;
-    const send = (d: number[]) => inp.onmidimessage?.({ data: new Uint8Array(d), timeStamp: performance.now() });
+    // one stamp per chord, as a keyboard stamps its own events (sounding each note-on takes time in a headless page)
+    let stamp = 0;
+    const send = (d: number[]) => inp.onmidimessage?.({ data: new Uint8Array(d), timeStamp: stamp });
     const box = document.querySelector('.drill-beat')!;
     let n = 0;
     let down: number[] = [];
     new MutationObserver(() => {
       if (!box.classList.contains('play')) return;
+      stamp = performance.now();
       if (n % 4 === 0 && n / 4 < chords.length) {
         const next = chords[n / 4];
         for (const p of down) if (!next.includes(p)) send([0x80, p, 0]);
