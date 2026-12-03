@@ -2659,7 +2659,7 @@ button.chip.on {
 .coach-demo { padding: 6px 0; }
 .coach-end .coach-xp { font-family: var(--display); font-size: 22px; margin: 4px 0 10px; }
 .take-start { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; }
-.take-start .btn.mega { flex: 0 1 auto; min-width: 0; margin: 0; }
+.take-start .btn.mega { flex: 0 1 auto; min-width: 0; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .hear-btn { flex: none; display: inline-flex; align-items: center; gap: 6px; margin: 0; }
 @media (max-width: 520px) { .hear-btn { padding-inline: 12px; } }
 @media (max-width: 420px) { .coach-bar .coach-meta { display: none; } }

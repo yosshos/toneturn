@@ -14,6 +14,9 @@
   max-width: 100%;
 }
 .th-about > span:last-child {
+  /* a flex item keeps its content width unless allowed to shrink: a long concept name pushed the brief off a phone
+     (Stage C e2e, Hebrew) */
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;

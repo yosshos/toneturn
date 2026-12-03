@@ -1053,6 +1053,13 @@
   padding: 6px 4px;
   gap: 0;
 }
+/* the page arrows stay in sight: when the box is shrunk to fit a phone, its bottom rows scroll and the arrows were
+   half hidden under the brief (g-cmarr, 320×720) */
+:root:root .drill-run .drill-staff > .tab-pager {
+  position: sticky;
+  bottom: 0;
+  background: var(--ss-surface);
+}
 /* the next-key finger strip (48 px) sits under the score on a piano item: on a short phone the score box gives up a
    little of its 46vh (it scrolls inside anyway), so the notices, the meter and Play still fit one screen */
 @media (max-height: 760px) {
@@ -1119,6 +1126,19 @@
     overflow: hidden;
     font-size: 14px;
     line-height: 1.3;
+  }
+  /* a narrow short phone (320×720): the what-line is one line (the screen's title already names the level), the
+     count-in hint one line — the brief once ran past the right edge instead of wrapping; wrapped, it was 25 px tall */
+  @media (max-width: 360px) {
+    :root:root .drill-run .task-brief .tb-what {
+      -webkit-line-clamp: 1;
+      line-clamp: 1;
+    }
+    :root:root .drill-run .task-brief .tb-when {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
   }
   :root:root .drill-run .drill-take {
     gap: 6px;

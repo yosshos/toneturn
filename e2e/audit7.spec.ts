@@ -78,6 +78,7 @@ for (const lang of ['en', 'he'] as const) {
         await expect(page.locator('[data-drills="run"]')).toBeVisible();
         await page.waitForTimeout(600);
         const p = await problems(page);
+        if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/a7-${lang}-${level}.png`, fullPage: true });
         if (p.length) {
           bad.push(`${level}: ${p.join(', ')}`);
           await page.screenshot({ path: `test-results/a7-${lang}-${level}.png`, fullPage: true });

@@ -140,6 +140,8 @@
 }
 .drill-take {
   display: grid;
+  /* the column is the screen, not the widest row: a long Hebrew start row pushed the take 3 px off a 320 phone */
+  grid-template-columns: minmax(0, 1fr);
   gap: 10px;
   justify-items: center;
 }
@@ -775,7 +777,7 @@ button.km-cell:focus-visible { outline: 2px solid var(--ink); outline-offset: 1p
 .ch-measured { display: block; color: var(--ink-dim); }
 /* Task brief (owner 2026-11-24, taskBrief.ts): a new task kind waits on two short lines and Ready; during the take the
    same instruction stays as one compact line. */
-.task-brief { width: 100%; display: grid; gap: 2px; padding: 8px 12px; border-radius: 12px; background: color-mix(in srgb, var(--ink) 6%, transparent); border-inline-start: 3px solid var(--lilac); text-align: start; }
+.task-brief { width: 100%; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; padding: 8px 12px; border-radius: 12px; background: color-mix(in srgb, var(--ink) 6%, transparent); border-inline-start: 3px solid var(--lilac); text-align: start; }
 .task-brief p { margin: 0; }
 .task-brief .tb-what { font-weight: 600; font-size: 15px; line-height: 1.35; color: var(--ink); }
 .task-brief .tb-how { font-size: 14px; color: var(--ink-soft); }
@@ -786,7 +788,8 @@ button.km-cell:focus-visible { outline: 2px solid var(--ink); outline-offset: 1p
 .task-brief-line.tb-back { padding: 4px 10px; border-radius: 10px; background: color-mix(in srgb, var(--ink) 6%, transparent); border-inline-start: 3px solid var(--lilac); color: var(--ink); white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 /* SPEC-DIAGNOSTIC-FEEDBACK §7.3: the variant glyph (Paper: tonal strips, no outlines); the changed axis in the accent */
 .variant-glyph { flex: none; vertical-align: middle; margin-inline-end: 6px; }
-.task-brief .tb-how { display: flex; align-items: center; min-height: 24px; }
+.task-brief .tb-how { display: flex; flex-wrap: wrap; align-items: center; column-gap: 12px; min-height: 24px; }
+.task-brief .tb-how > .th-about { flex: 1 1 150px; min-width: 0; margin-block-start: 0; }
 .task-brief-line .variant-glyph { margin-inline-end: 4px; vertical-align: -3px; }
 .variant-glyph .vg-strip, .variant-glyph .vg-hump, .variant-glyph .vg-beam { stroke: color-mix(in srgb, var(--ink) 38%, transparent); }
 .variant-glyph .vg-note { fill: color-mix(in srgb, var(--ink) 38%, transparent); }

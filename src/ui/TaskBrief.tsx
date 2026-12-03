@@ -81,11 +81,13 @@ export function BriefCard({ brief, lang, free = false, auto, waitNote = false, c
     <div className="task-brief" data-task-brief={brief.mode} role="note">
       {/* the full line is the tooltip: on a short phone the line is clamped to two lines (studio-screens.css) */}
       <p className="tb-what" title={brief.what[lang]}>{brief.what[lang]}</p>
-      <p className="tb-how">
+      {/* the "About" link shares the how-line when it fits (a short "♩ 56"), else wraps under it: its own line ran a
+          brief 22 px past a 320×720 phone (Stage C e2e) */}
+      <div className="tb-how">
         {brief.glyph && <VariantGlyph g={brief.glyph} size={24} />}
         <bdi>{brief.how[lang]}</bdi>
-      </p>
-      {children}
+        {children}
+      </div>
       <p className="tb-when">
         {waitNote
           ? lang === 'he'

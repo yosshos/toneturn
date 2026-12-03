@@ -18,6 +18,12 @@ export interface ChangeEntry {
 /** Newest first. Keep entries short and player-facing. */
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.158.2',
+    date: '2026-12-03',
+    en: ['Exercises on a small phone: the short brief before a task no longer runs off the screen in Hebrew, and its About link shares a line when it fits', 'Guitar: the page arrows under a long tab stay in sight'],
+    he: ['תרגילים בטלפון קטן: התקציר שלפני התרגיל כבר לא גולש מהמסך בעברית, והקישור "על הנושא" עולה לשורה של הטמפו כשיש מקום', 'גיטרה: חצי הדפדוף מתחת לטאב ארוך נשארים גלויים'],
+  },
+  {
     version: '0.158.1',
     date: '2026-12-03',
     en: ['Piece coach, hands separate (right hand alone or left hand alone): the other hand is no longer judged. Its keys, even wrong ones, are not counted as mistakes and are not drawn on the staff of the hand you practise', 'Scores: a second voice is drawn only in the bars where it plays (no stray rests in every bar)'],

@@ -73,6 +73,7 @@ for (const lang of ['en', 'he'] as const) {
       for (const f of fams) {
         await runLevel(page, lang, f, `${f}-1`);
         const p = await problems(page);
+        if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/stagec-${lang}-${f}.png` });
         if (p.length) {
           bad.push(`${f}-1: ${p.join(', ')}`);
           await page.screenshot({ path: `test-results/stagec-${lang}-${f}.png`, fullPage: true });
