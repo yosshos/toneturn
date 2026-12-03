@@ -23,6 +23,7 @@ test.describe('bass course', () => {
       if (banner) banner.style.display = 'none';
       return document.scrollingElement!.scrollHeight - window.innerHeight;
     });
+    if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/bass-fit-${Date.now()}.png`, fullPage: true });
     expect(h).toBeLessThanOrEqual(4);
   };
 

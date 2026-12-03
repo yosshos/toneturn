@@ -18,6 +18,12 @@ export interface ChangeEntry {
 /** Newest first. Keep entries short and player-facing. */
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.158.3',
+    date: '2026-12-03',
+    en: ['Bass and guitar on a phone: while the brief is open, a long tab box shrinks to one line and scrolls, so the exercise fits one screen'],
+    he: ['בס וגיטרה בטלפון: כשהתקציר פתוח, תיבת טאב ארוכה מתכווצת לשורה אחת ונגללת, כך שהתרגיל נכנס במסך אחד'],
+  },
+  {
     version: '0.158.2',
     date: '2026-12-03',
     en: ['Exercises on a small phone: the short brief before a task no longer runs off the screen in Hebrew, and its About link shares a line when it fits', 'Guitar: the page arrows under a long tab stay in sight'],

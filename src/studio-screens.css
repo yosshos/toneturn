@@ -1176,6 +1176,15 @@
     flex-shrink: 1;
     min-height: 188px;
   }
+  /* a paged tab box (two tab lines + the arrows) shrinks too, down to one line and its arrows (sticky, always in
+     sight): a bass quick study with its chord row ran 61 px past a 375×780 phone */
+  :root:root .drills-screen[data-drills='run'] > .drill-run:has(.task-brief) > .drill-staff.drill-tab:not(.ht):has(> .tab-pager) {
+    flex-shrink: 1;
+    min-height: 170px;
+    overflow: auto;
+    grid-auto-rows: max-content;
+    align-content: start;
+  }
 }
 /* the input line ("Microphone (no keyboard connected) · Connect a keyboard") is centred in the take: it never grows
    wider than the take (it spilled past both edges at 320 px in English); its label ellipsizes instead */
