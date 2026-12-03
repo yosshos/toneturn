@@ -61,7 +61,7 @@ export function SungStaff({ targets, pulse, run, frames, zero, clockZero, pass, 
   const perLine = bars >= 2 && total / 2 >= need(dense) ? 2 : 1;
   const units = Math.round(Math.max(total / perLine, need(dense)));
   const overlay: SungOverlay = useMemo(
-    () => ({ frames, zero, targets, onsets: pulse.onsets, starts: sp.starts, end, shift, pass, onNote, selected, blind: !!hideNotes && !marks }),
+    () => ({ frames, zero, targets, onsets: pulse.onsets, starts: sp.starts, end, shift, pass, onNote, selected, blind: !!hideNotes }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [frames, zero, sp, end, shift, pass, onNote, selected, hideNotes, marks],
   );

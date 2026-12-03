@@ -157,6 +157,14 @@ describe('the window engine', () => {
       expect(run(1)).toEqual(['ok', 'missed', 'missed']);
       expect(run(2)).toEqual(['ok', 'ok', 'ok']);
     });
+    it('a short previous note (0.1 s) with a dipped edge before the blank is still a restart', () => {
+      const pt = (t: number, m: number | null, rms: number, blanked = false) => ({ t, m, rms, blanked });
+      const pts = [pt(0, F, 0.1), pt(0.02, F, 0.1), pt(0.04, F, 0.1), pt(0.06, F, 0.03), pt(0.08, null, 0, true), pt(0.1, F, 0.1), pt(0.12, F, 0.1)];
+      expect(blankBreak(pts, 4, 4, true)).toBe(true);
+      // the same short note held level into the blank is no restart
+      const flat = pts.map((p, k) => (k === 3 ? { ...p, rms: 0.1 } : p));
+      expect(blankBreak(flat, 4, 4, true)).toBe(false);
+    });
     it('fix 2: after an unsung note only an unvoiced frame next to the blank counts', () => {
       const pt = (m: number | null, rms: number, blanked = false) => ({ t: 0, m, rms, blanked });
       const dipped = [pt(F, 0.1), pt(F, 0.1), pt(F, 0.1), pt(F, 0.03), pt(null, 0, true), pt(F, 0.1), pt(F, 0.1)];

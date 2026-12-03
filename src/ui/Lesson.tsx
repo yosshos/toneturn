@@ -1536,7 +1536,8 @@ function LessonSungStaff({ q, v, settings, hide }: { q: SingSeqQuestion | SingRu
       zero={zero}
       clockZero={v.singPulse?.zero ?? null}
       pass={line?.pass ?? 60}
-      marks={line?.marks ?? undefined}
+      // a retry keeps the notes hidden: its marks would point at them
+      marks={hide ? undefined : line?.marks ?? undefined}
       hideNotes={hide}
       range={settings.voiceRange}
       meter={!!v.singPulse}
