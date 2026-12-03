@@ -16,11 +16,13 @@ import { defaultChannel } from '../engine/drills/channel';
 import { tts } from './services';
 import { indexedKV, memoryKV, type KV } from '../storage/kv';
 import { localDay, type Settings } from '../storage/progress';
-import { DrillTake, MarkLegend } from './DrillTake';
+import { DrillTake } from './DrillTake';
 import { TouchLines } from './TouchLines';
-import { ScoreView } from './ScoreView';
+import { ScoreLegend, ScoreView } from './ScoreView';
 import { WaitMode } from './WaitMode';
-import { waitMissLine, type WaitMiss } from '../engine/piece/waitTake';
+import { PassageBar } from './PassageBar';
+import { noteNameIn, waitMissLine, type WaitMiss } from '../engine/piece/waitTake';
+import { scoreTake } from '../engine/piece/scoreMarks';
 import type { NoteMark } from '../engine/noteMarks';
 import { DEFAULT_CAL } from './drillSettings';
 import { inputLatency } from '../engine/latency';
@@ -526,6 +528,8 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart }: {
   const [waiting, setWaiting] = useState(false);
   /** Toni is speaking (owner 2026-12-03: a note on the keys must not start a count-in under his voice). */
   const [talking, setTalking] = useState(false);
+  /** Owner 2026-12-03: while Toni briefs the next passage the score is already there (its range, scrolled to its start). */
+  const [preview, setPreview] = useState<{ from: number; to: number } | null>(null);
   const pending = useRef<{ pl: PlanState; fl: FlowState; auto: boolean } | null>(null);
   const speech = useRef<AbortController | null>(null);
   const timer = useRef<number | null>(null);
@@ -534,6 +538,18 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart }: {
   // score cursor: beat steps from the take, glided between beats at the take's tempo
   const [cursor, setCursor] = useState<number | null>(null);
   const [marks, setMarks] = useState<Map<number, NoteMark> | undefined>(undefined);
+  /** Owner 2026-12-03: the notes light up as they are played (green right, orange early, purple late, pink wrong). */
+  const [live, setLive] = useState<Map<number, NoteMark> | undefined>(undefined);
+  /** Owner 2026-12-03 (as in Piano Marvel): the note played where a written one was wrong — after the take / live. */
+  const [played, setPlayed] = useState<Map<number, number[]> | undefined>(undefined);
+  const [playedLive, setPlayedLive] = useState<Map<number, number[]> | undefined>(undefined);
+  /** A take is running (count-in on until it ends): the last take's marks step aside for the live ones. */
+  const [running, setRunning] = useState(false);
+  useEffect(() => {
+    setRunning(false);
+    setLive(undefined);
+    setPlayedLive(undefined);
+  }, [gen]);
   const beatAt = useRef<{ beat: number; t: number } | null>(null);
   const ft = flowTask(plan, flow, p);
   const task = ft.task;
@@ -552,6 +568,30 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart }: {
   const bpmRef = useRef(bpm);
   bpmRef.current = bpm;
   const hasTask = !!task;
+  // the score reads the take's beat every frame (a glide, not 20 steps a second); the state above only moves the bar tint
+  const fromStart = useRef(0);
+  fromStart.current = task ? (p.bars[task.from]?.start ?? 0) : 0;
+  const cursorSource = useMemo(
+    () => () => {
+      const b = beatAt.current;
+      if (!b) return null;
+      return b.beat + Math.min(0.15, Math.max(0, (performance.now() - b.t) / (60000 / bpmRef.current))) + fromStart.current;
+    },
+    [],
+  );
+  const passageSource = useMemo(
+    () => () => {
+      const b = cursorSource();
+      return b === null ? null : b - fromStart.current;
+    },
+    [cursorSource],
+  );
+  const memFrom = ft.memory && task ? task.from : -1;
+  const memTo = ft.memory && task ? task.to : -1;
+  const passageBars = useMemo(
+    () => (memFrom < 0 ? [] : p.bars.slice(memFrom, memTo + 1).map((b, i) => ({ label: b.number ?? String(memFrom + i + 1), beats: b.beats }))),
+    [p, memFrom, memTo],
+  );
   useEffect(() => {
     if (!hasTask) return;
     const id = setInterval(() => {
@@ -605,6 +645,7 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart }: {
     if (timer.current) window.clearTimeout(timer.current);
     timer.current = null;
     setWaiting(false);
+    setPreview(null);
     setPlan(pl);
     setFlow(fl);
     setAuto(flowOn);
@@ -633,7 +674,15 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart }: {
     pending.current = { pl, fl, auto: flowOn };
     setWaiting(true);
     const started = performance.now();
-    void say([o.issue ?? null, ln, brief]).then(() => {
+    // the result is said over the passage just played; the next passage's brief over the next passage (owner 2026-12-03)
+    const ahead = brief && nft.task && (nft.task.from !== task?.from || nft.task.to !== task?.to) ? { from: nft.task.from, to: nft.task.to } : null;
+    void say([o.issue ?? null, ln])
+      .then(() => {
+        if (!pending.current || pending.current.pl !== pl || !brief) return;
+        if (ahead) setPreview(ahead);
+        return say([brief]);
+      })
+      .then(() => {
       if (!pending.current || pending.current.pl !== pl) return;
       timer.current = window.setTimeout(() => pending.current && apply(pending.current.pl, pending.current.fl, pending.current.auto), Math.max(0, REVIEW_MS - (performance.now() - started)) + 300);
     });
@@ -649,18 +698,16 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart }: {
     const ok = acc >= CLEAN_ACC && !stopped;
     if (ok) clean.current++;
     // owner 2026-12-03: a miss names what happened (the wrong note vs the written one, or where the stop was)
-    after(r.plan, r.flow, flowLine(r.events, lang, inst), { take: true, issue: ok || !miss ? null : waitMissLine(miss, lang) });
+    after(r.plan, r.flow, flowLine(r.events, lang, inst), { take: true, issue: ok || !miss ? null : waitMissLine(miss, lang, noteNameIn(p.fifths, p.sharps)) });
   };
+  // owner 2026-12-03 ("check the wrong-note marks again"): the right note off the beat is early / late, not wrong
   const colour = (m: TakeMetrics, from: number) => {
-    const mk = new Map<number, NoteMark>();
-    const s0 = p.bars[from]?.start ?? 0;
-    for (const nr of m.perNote) {
-      const abs = nr.exp.beat + s0;
-      const idx = p.notes.findIndex((n) => n.midi === nr.exp.pitch && Math.abs(n.start - abs) < 1e-3);
-      if (idx >= 0) mk.set(idx, nr.ok ? 'ok' : nr.played ? 'wrong' : 'missed');
-    }
-    setMarks(mk);
+    const t = scoreTake(p, from, m.perNote, m.extras);
+    setMarks(t.marks);
+    setPlayed(t.played);
   };
+  /** Sounding pitch → where the score writes it (guitar: an octave up). */
+  const toWritten = (pl: Map<number, number[]> | undefined) => (pl && inst.notation.written ? new Map([...pl].map(([k, v]) => [k, v.map((x) => x + inst.notation.written)])) : pl);
   /** The take's detail row for the server (engine/takeDetail.ts): fire and forget. */
   const noteDetail = (m: TakeMetrics, played: PlayedNote[], res: PieceCtx['res'], clean: boolean, why: string | null, tempo: number) => {
     if (!task) return;
@@ -816,23 +863,28 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart }: {
           {/* the touch lines belong to the music layer: shown only once it is on (owner: "melody above, 0 of 4" mid-ladder) */}
           {ft.stage === 'music' && last && lastTask && lastTask.from === task.from && lastTask.to === task.to && !untimed && <TouchLines t={last.touch} lang={lang} max={1} missesOnly />}
           {ft.memory ? (
-            <p className="cl-hidden" data-score-hidden="1">
-              {he ? 'התווים מוסתרים. נגנו מהזיכרון.' : 'The score is hidden. Play from memory.'}
-            </p>
+            <div className="cl-hidden" data-score-hidden="1">
+              <p>{he ? 'התווים מוסתרים. נגנו מהזיכרון.' : 'The score is hidden. Play from memory.'}</p>
+              {/* owner 2026-12-03: the whole passage, bar by bar, and where the take is in it */}
+              <PassageBar bars={passageBars} source={passageSource} lang={he ? 'he' : 'en'} />
+            </div>
           ) : (
             <ScoreView
               piece={view}
               octaveClef={inst.notation.octaveClef}
               cursorBeat={cursor === null ? null : cursor + (p.bars[task.from]?.start ?? 0)}
               activeBar={cursor === null ? null : Math.min(task.to, p.bars.findIndex((b) => b.start + b.beats > cursor + (p.bars[task.from]?.start ?? 0)))}
-              rangeFrom={task.from}
-              rangeTo={task.to}
-              marks={untimed && wait ? marks : last && lastTask && lastTask.from === task.from && lastTask.to === task.to ? marks : undefined}
+              rangeFrom={preview?.from ?? task.from}
+              rangeTo={preview?.to ?? task.to}
+              marks={untimed && wait ? marks : !running && last && lastTask && lastTask.from === task.from && lastTask.to === task.to ? marks : undefined}
               focusKey={gen}
+              live={untimed ? undefined : live}
+              played={toWritten(untimed && wait ? played : running ? playedLive : !untimed && last && lastTask && lastTask.from === task.from && lastTask.to === task.to ? played : undefined)}
+              cursorSource={untimed && wait ? undefined : cursorSource}
             />
           )}
           {inst.notation.tab && !ft.memory && <PieceTab piece={p} from={task.from} to={task.to} lang={lang} />}
-          {last && !ft.memory && <MarkLegend lang={lang} />}
+          {(last || (untimed && wait)) && !ft.memory && <ScoreLegend lang={he ? 'he' : 'en'} />}
           {untimed && wait ? (
             <WaitMode
               key={`w-${task.chunk}-${ft.pre}-${gen}`}
@@ -843,7 +895,10 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart }: {
               lang={lang}
               onCursor={(b) => setCursor(b)}
               bpm={slow}
-              onMarks={setMarks}
+              onMarks={(mk, pl) => {
+                setMarks(mk);
+                setPlayed(pl);
+              }}
               onDone={(acc, stops, miss) => {
                 setCursor(null);
                 onPre(acc, (stops ?? 0) > 0, miss);
@@ -861,6 +916,7 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart }: {
                 autoStart={auto}
                 hold={waiting || talking}
                 onCount={(on) => {
+                  if (on) setRunning(true);
                   // Play pressed while Toni speaks (a brief): the take wins, Toni stops
                   if (on && speech.current) {
                     speech.current.abort();
@@ -868,7 +924,13 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart }: {
                   }
                 }}
                 onBeat={(b) => (beatAt.current = b >= 0 ? { beat: b, t: performance.now() } : null)}
-                onDone={(m, pl, fr) => onTake(m, pl, fr)}
+                liveMarks={!ft.memory && !untimed}
+                onLive={(l) => {
+                  const t = l && l.perNote.length ? scoreTake(p, task.from, l.perNote, l.extras) : null;
+                  setLive(t?.marks);
+                  setPlayedLive(t?.played);
+                }}
+                onDone={(m, pl, fr) => (setRunning(false), onTake(m, pl, fr))}
               />
             </div>
           )}

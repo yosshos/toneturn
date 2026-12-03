@@ -23,11 +23,24 @@ export interface WaitMiss {
   wrongs: number;
 }
 
+import { spellIn } from '../aids';
+import type { PitchClass } from '../pitch';
+
 const NOTE = ['C', 'C♯', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B'];
 export const noteName = (midi: number) => `${NOTE[((midi % 12) + 12) % 12]}${Math.floor(midi / 12) - 1}`;
 
+const FIFTHS_KEY = ['Cb', 'Gb', 'Db', 'Ab', 'Eb', 'Bb', 'F', 'C', 'G', 'D', 'A', 'E', 'B', 'F#', 'C#'];
+/** A note named as the score in this key spells it (G♯ in G major, not A♭) — the line and the staff agree. */
+export const noteNameIn = (fifths: number, sharps?: readonly number[]) => (midi: number): string => {
+  const k = FIFTHS_KEY[Math.max(0, Math.min(14, fifths + 7))];
+  const key: PitchClass = { letter: k[0] as PitchClass['letter'], acc: (k[1] === 'b' ? -1 : k[1] === '#' ? 1 : 0) as PitchClass['acc'] };
+  const s = spellIn(midi, key, sharps);
+  return `${s.letter}${s.acc === 1 ? '♯' : s.acc === -1 ? '♭' : ''}${s.octave}`;
+};
+
 /** The one line for a take that was not clean: the wrong note first (what was played vs written), else the stop. */
-export function waitMissLine(m: WaitMiss, lang: 'en' | 'he'): string | null {
+export function waitMissLine(m: WaitMiss, lang: 'en' | 'he', name: (midi: number) => string = noteName): string | null {
+  const noteName = name;
   const he = lang === 'he';
   if (m.wrong) {
     const { bar, played, want } = m.wrong;

@@ -4,7 +4,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { stopAllowedMs, waitMissLine, WAIT_STOP_MS } from '../src/engine/piece/waitTake';
+import { noteNameIn, stopAllowedMs, waitMissLine, WAIT_STOP_MS } from '../src/engine/piece/waitTake';
 
 const src = (f: string) => readFileSync(join(__dirname, '..', f), 'utf8');
 
@@ -15,6 +15,9 @@ describe('the untimed take names its miss', () => {
   });
   it('the right note an octave away is named as an octave', () => {
     expect(waitMissLine({ wrongs: 1, wrong: { bar: '9', played: 55, want: 67 } }, 'en')).toMatch(/wrong octave, the score has G4/);
+  });
+  it('named as the key spells it: G sharp in G major', () => {
+    expect(waitMissLine({ wrongs: 1, wrong: { bar: '1', played: 68, want: 69 } }, 'en', noteNameIn(1))).toBe('Bar 1: you played G♯4, the score has A4.');
   });
   it('a stop: where and how long', () => {
     expect(waitMissLine({ wrongs: 0, stop: { bar: '11', ms: 7200 } }, 'en')).toBe('Bar 11: a 7-second stop. Slow is fine, just keep going.');
@@ -37,7 +40,7 @@ describe('wiring', () => {
   it('wait mode marks show on the score, the miss line reaches the coach, the slow tempo reaches wait mode', () => {
     const pieces = src('src/ui/Pieces.tsx');
     expect(pieces).toMatch(/marks=\{untimed && wait \? marks/);
-    expect(pieces).toMatch(/waitMissLine\(miss, lang\)/);
+    expect(pieces).toMatch(/waitMissLine\(miss, lang, noteNameIn\(p\.fifths, p\.sharps\)\)/);
     expect(pieces).toMatch(/bpm=\{slow\}/);
     const wm = src('src/ui/WaitMode.tsx');
     expect(wm).toMatch(/stopAllowedMs\(g\.at - prev\.at, bpm\)/);

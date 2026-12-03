@@ -2,7 +2,7 @@
 // that wrap to the screen, ties, rests — with a moving cursor and a highlighted bar, colour marks per note after a take,
 // and a callback for tapping a bar. Drawn with VexFlow (already in the app); the layout comes from engine/piece/layout.
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactElement } from 'react';
 import type { Piece } from '../engine/piece/score';
 import { layoutPiece, VF_DUR, type LayoutBar, type LayoutEv } from '../engine/piece/layout';
 import { spellIn } from '../engine/aids';
@@ -29,6 +29,8 @@ export interface ScoreGeometry {
   bars: { x0: number; x1: number; y0: number; y1: number; sys: number; /** Notehead centres by onset (quarter beats in the bar, 0..1 of the width): the cursor glides between them. */ anchors?: { at: number; x: number }[] }[];
   width: number;
   height: number;
+  /** Per drawn note (Piece.notes index): its head's x, its staff's top line y and line gap (SVG units), and the clef. */
+  heads?: Map<number, { x: number; top: number; sp: number; bass: boolean }>;
 }
 
 export function ScoreView({
@@ -44,6 +46,9 @@ export function ScoreView({
   barsPerLine,
   focusKey,
   octaveClef = false,
+  live,
+  cursorSource,
+  played,
 }: {
   piece: Piece;
   /** Bars shown (default all). */
@@ -64,6 +69,21 @@ export function ScoreView({
   focusKey?: string | number;
   /** The treble clef with an 8 below (guitar: written an octave above the sound; piece/instrument.ts). */
   octaveClef?: boolean;
+  /**
+   * Owner 2026-12-03 ("green on the notes it passed"): marks while the take runs, by Piece.notes index. Painted on the
+   * drawn notes in place (no redraw), so a mark per played note costs nothing.
+   */
+  live?: Map<number, NoteMark>;
+  /**
+   * Owner 2026-12-03 ("the cursor jumps, sometimes against the tempo"): the running take's beat (as cursorBeat), read
+   * every frame — the cursor glides from note to note with no React render; null = use cursorBeat.
+   */
+  cursorSource?: () => number | null;
+  /**
+   * Owner 2026-12-03 ("show the note I played, like Piano Marvel"): where a written note was wrong, the notes played
+   * instead (MIDI, in the drawing's pitch) — drawn beside it on the staff, with its accidental and ledger lines.
+   */
+  played?: Map<number, number[]>;
 }) {
   const layout = useMemo(() => layoutPiece(piece), [piece]);
   const last = Math.min(layout.length - 1, to ?? layout.length - 1);
@@ -93,38 +113,66 @@ export function ScoreView({
   }, [piece, from, last, perLine, markKey, octaveClef]);
 
   // cursor position (percent of the drawn width / height)
-  const cur = (() => {
-    if (!geo || cursorBeat === null || cursorBeat === undefined) return null;
-    let b = cursorBeat;
-    for (let i = 0; i < bars.length; i++) {
-      if (b < bars[i].beats || i === bars.length - 1) {
-        const g = geo.bars[i];
-        // 0.85 (owner: the cursor sat off the notes): notes are not spaced by time, so the cursor runs from notehead to
-        // notehead, each stretch in its note's own time — not at one speed across the bar.
-        const an = [...(g.anchors?.length ? g.anchors : [{ at: 0, x: g.x0 }]), { at: bars[i].beats, x: g.x1 }];
-        let left = g.x0;
-        for (let k = 0; k < an.length - 1; k++) {
-          if (b >= an[k].at - 1e-6 || k === 0) {
-            const span = an[k + 1].at - an[k].at;
-            left = an[k].x + (an[k + 1].x - an[k].x) * (span > 1e-6 ? Math.max(0, Math.min(1, (b - an[k].at) / span)) : 0);
-          }
-        }
-        return { left: left * 100, top: (g.y0 / geo.height) * 100, h: ((g.y1 - g.y0) / geo.height) * 100, sys: g.sys };
-      }
-      b -= bars[i].beats;
-    }
-    return null;
-  })();
+  const cur = geo && cursorBeat !== null && cursorBeat !== undefined ? cursorPos(geo, bars, cursorBeat) : null;
   // keep the cursor's system in view
   const sysRef = useRef(-1);
-  useEffect(() => {
-    if (!cur || !wrap.current || cur.sys === sysRef.current) return;
-    sysRef.current = cur.sys;
+  const follow = (c: { top: number; sys: number }) => {
+    if (!wrap.current || c.sys === sysRef.current) return;
+    sysRef.current = c.sys;
     const box = wrap.current;
     const inner = box.firstElementChild as HTMLElement | null;
-    const y = (cur.top / 100) * (inner?.offsetHeight || box.scrollHeight);
+    const y = (c.top / 100) * (inner?.offsetHeight || box.scrollHeight);
     scrollBox(box, Math.max(0, y - 8));
-  }, [cur]);
+  };
+  useEffect(() => {
+    if (cur && !cursorSource) follow(cur);
+  }); // eslint-disable-line react-hooks/exhaustive-deps
+  // the take's own cursor: every frame, straight onto the element (a React render a frame was the old jumpiness)
+  const curEl = useRef<HTMLSpanElement>(null);
+  const srcRef = useRef(cursorSource);
+  srcRef.current = cursorSource;
+  const fallback = useRef(cur);
+  fallback.current = cur;
+  useEffect(() => {
+    if (!geo) return;
+    let raf = 0;
+    const tick = () => {
+      raf = requestAnimationFrame(tick);
+      const el = curEl.current;
+      const src = srcRef.current;
+      if (!el || !src) return;
+      const b = src();
+      const c = b === null ? fallback.current : cursorPos(geo, bars, b);
+      if (!c) {
+        el.style.display = 'none';
+        return;
+      }
+      // a glide inside a system; a new system is a jump (no sweep back across the page)
+      el.style.transition = b !== null || c.sys !== Number(el.dataset.sys) ? 'none' : '';
+      el.dataset.sys = String(c.sys);
+      el.style.display = '';
+      el.style.left = `${c.left}%`;
+      el.style.top = `${c.top}%`;
+      el.style.height = `${c.h}%`;
+      follow(c);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [geo, from, last]); // eslint-disable-line react-hooks/exhaustive-deps
+  // live marks: painted on the drawn notes (data-ni = their Piece.notes indexes) — no redraw
+  const liveKey = live ? [...live.entries()].map(([k, v]) => `${k}${v}`).join(',') : '';
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || !geo) return;
+    el.querySelectorAll<SVGElement>('[data-ni]').forEach((n) => {
+      const mk = (n.dataset.ni ?? '')
+        .split(' ')
+        .map((r) => live?.get(Number(r)))
+        .find(Boolean);
+      if (mk) n.setAttribute('data-live', mk);
+      else n.removeAttribute('data-live');
+    });
+  }, [liveKey, geo]); // eslint-disable-line react-hooks/exhaustive-deps
   // a new take or a restart: back to the start of the practiced range (owner: on restart the score stayed at the end)
   useEffect(() => {
     const box = wrap.current;
@@ -159,11 +207,130 @@ export function ScoreView({
               />
             );
           })}
-        {cur && <span className="score-cursor" style={{ left: `${cur.left}%`, top: `${cur.top}%`, height: `${cur.h}%` }} aria-hidden="true" />}
+        {geo && <PlayedHeads geo={geo} played={played} marks={live ?? marks} piece={piece} />}
+        {cursorSource ? (
+          <span ref={curEl} className="score-cursor" style={{ display: 'none' }} aria-hidden="true" data-score-cursor="1" />
+        ) : (
+          cur && <span className="score-cursor" style={{ left: `${cur.left}%`, top: `${cur.top}%`, height: `${cur.h}%` }} aria-hidden="true" data-score-cursor="1" />
+        )}
       </div>
       {failed && <p className="staff-fallback">{piece.title}</p>}
     </div>
   );
+}
+
+const STEP: Record<string, number> = { C: 0, D: 1, E: 2, F: 3, G: 4, A: 5, B: 6 };
+const SHARPS = 'FCGDAEB';
+const FLATS = 'BEADGCF';
+
+/**
+ * Owner 2026-12-03 ("make it clear which note should have been played and which one I played"): a written note that was
+ * not played is drawn empty (a hollow pink ring over its head); a key played instead of / beside it is a filled pink
+ * head beside it, with its sign and ledger lines. A written note played together with a wrong one stays filled.
+ */
+function PlayedHeads({ geo, played, marks, piece }: { geo: ScoreGeometry; played?: Map<number, number[]>; marks?: Map<number, NoteMark>; piece: Piece }) {
+  const keyPc = keyPcOf(piece.fifths);
+  const keyAcc = (letter: string) => (piece.fifths > 0 && SHARPS.slice(0, piece.fifths).includes(letter) ? 1 : piece.fifths < 0 && FLATS.slice(0, -piece.fifths).includes(letter) ? -1 : 0);
+  const place = (h: NonNullable<ScoreGeometry['heads']> extends Map<number, infer H> ? H : never, m: number) => {
+    const sp = spellIn(m, keyPc, piece.sharps);
+    const step = sp.octave * 7 + STEP[sp.letter];
+    const topStep = h.bass ? 3 * 7 + 5 : 5 * 7 + 3; // A3 / F5 on the top line
+    return { sp, step, topStep, y: h.top + ((topStep - step) * h.sp) / 2 };
+  };
+  const out: ReactElement[] = [];
+  // the written notes not played: hollow
+  for (const [i, mk] of marks ?? []) {
+    if (mk !== 'missed') continue;
+    const h = geo.heads?.get(i);
+    const n = piece.notes[i];
+    if (!h || !n) continue;
+    const { y } = place(h, n.midi);
+    out.push(<ellipse key={`r${i}`} cx={h.x} cy={y} rx={h.sp * 0.74} ry={h.sp * 0.54} transform={`rotate(-20 ${h.x} ${y})`} fill="#fff" stroke="#d6337a" strokeWidth={1.5} data-missed-head={i} />);
+  }
+  // the keys played instead / beside: filled, beside the written note
+  for (const [i, ms] of played ?? []) {
+    const h = geo.heads?.get(i);
+    if (!h) continue;
+    ms.forEach((m, j) => {
+      const { sp, step, topStep, y } = place(h, m);
+      const x = h.x + h.sp * (2 + j * 2.4);
+      const rx = h.sp * 0.66;
+      const ledgers: number[] = [];
+      for (let k = topStep + 2; k <= step; k += 2) ledgers.push(h.top - ((k - topStep) * h.sp) / 2);
+      for (let k = topStep - 10; k >= step; k -= 2) ledgers.push(h.top + ((topStep - k) * h.sp) / 2);
+      const acc = sp.acc !== keyAcc(sp.letter) ? (sp.acc === 1 ? '♯' : sp.acc === -1 ? '♭' : '♮') : '';
+      out.push(
+        <g key={`p${i}-${m}`} data-played-head={m}>
+          {ledgers.map((ly, k) => (
+            <line key={k} x1={x - rx * 1.6} x2={x + rx * 1.6} y1={ly} y2={ly} stroke="#d6337a" strokeWidth={1.2} />
+          ))}
+          {acc && (
+            <text x={x - rx * 1.4} y={y + h.sp * 0.45} fontSize={h.sp * 2.2} fontWeight={700} textAnchor="end" fill="#d6337a">
+              {acc}
+            </text>
+          )}
+          <ellipse cx={x} cy={y} rx={rx} ry={h.sp * 0.44} transform={`rotate(-20 ${x} ${y})`} fill="#d6337a" />
+        </g>,
+      );
+    });
+  }
+  if (!out.length) return null;
+  return (
+    <svg className="score-played" viewBox={`0 0 ${geo.width} ${geo.height}`} preserveAspectRatio="none" aria-hidden="true">
+      {out}
+    </svg>
+  );
+}
+
+/** A small legend for the piece's score: what each colour and shape means. */
+export function ScoreLegend({ lang }: { lang: 'he' | 'en' }) {
+  const he = lang === 'he';
+  const head = (fill: string, stroke?: string) => (
+    <svg viewBox="0 0 16 12" width="16" height="12" aria-hidden="true">
+      <ellipse cx="8" cy="6" rx="6" ry="4" transform="rotate(-20 8 6)" fill={fill} stroke={stroke ?? 'none'} strokeWidth={stroke ? 1.6 : 0} />
+    </svg>
+  );
+  const items: [ReactElement, string][] = [
+    [head('#0b7a6d'), he ? 'נכון' : 'Right'],
+    [head('#c25a12'), he ? 'מוקדם' : 'Early'],
+    [head('#6d28d9'), he ? 'מאוחר' : 'Late'],
+    [head('#fff', '#d6337a'), he ? 'לא ניגנתם' : 'Not played'],
+    [head('#d6337a'), he ? 'ניגנתם (שגוי)' : 'You played (wrong)'],
+  ];
+  return (
+    <p className="mark-legend" data-score-legend="1">
+      {items.map(([icon, label]) => (
+        <span key={label} className="ml-item">
+          {icon}
+          {label}
+        </span>
+      ))}
+    </p>
+  );
+}
+
+/** The cursor's place for a beat (quarter beats from the first bar shown): percent of the drawing's width / height. */
+export function cursorPos(geo: ScoreGeometry, bars: readonly { beats: number }[], beat: number): { left: number; top: number; h: number; sys: number } | null {
+  let b = beat;
+  for (let i = 0; i < bars.length; i++) {
+    if (b < bars[i].beats || i === bars.length - 1) {
+      const g = geo.bars[i];
+      if (!g) return null;
+      // 0.85 (owner: the cursor sat off the notes): notes are not spaced by time, so the cursor runs from notehead to
+      // notehead, each stretch in its note's own time — not at one speed across the bar.
+      const an = [...(g.anchors?.length ? g.anchors : [{ at: 0, x: g.x0 }]), { at: bars[i].beats, x: g.x1 }];
+      let left = g.x0;
+      for (let k = 0; k < an.length - 1; k++) {
+        if (b >= an[k].at - 1e-6 || k === 0) {
+          const span = an[k + 1].at - an[k].at;
+          left = an[k].x + (an[k + 1].x - an[k].x) * (span > 1e-6 ? Math.max(0, Math.min(1, (b - an[k].at) / span)) : 0);
+        }
+      }
+      return { left: left * 100, top: (g.y0 / geo.height) * 100, h: ((g.y1 - g.y0) / geo.height) * 100, sys: g.sys };
+    }
+    b -= bars[i].beats;
+  }
+  return null;
 }
 
 /** Scroll the score's own box (smooth where the browser supports it). */
@@ -190,6 +357,7 @@ function drawScore(VF: VF, el: HTMLDivElement, piece: Piece, bars: LayoutBar[], 
     return `${s.letter.toLowerCase()}${s.acc === -1 ? 'b' : s.acc === 1 ? '#' : ''}/${s.octave}`;
   };
   const ties: { a: InstanceType<VF['StaveNote']>; b: InstanceType<VF['StaveNote']> | null }[] = [];
+  const tagged: [InstanceType<VF['StaveNote']>, readonly number[], InstanceType<VF['Stave']>, boolean][] = [];
   let pendingTie: Record<string, InstanceType<VF['StaveNote']> | null> = {};
   for (let li = 0; li < lines; li++) {
     const row = bars.slice(li * perLine, li * perLine + perLine);
@@ -236,6 +404,7 @@ function drawScore(VF: VF, el: HTMLDivElement, piece: Piece, bars: LayoutBar[], 
           // the arpeggio sign: a wavy vertical line before the chord (rolled, as written; no direction arrow)
           if (e.arpeggiate && !rest) sn.addModifier(new VF.Stroke(VF.Stroke.Type.ARPEGGIO_DIRECTIONLESS), 0);
           if (!rest) {
+            tagged.push([sn, e.refs, clef === 'bass' && bot ? bot : top, clef === 'bass']);
             const mk = e.refs.map((r) => marks?.get(r)).find(Boolean);
             if (mk) sn.setStyle({ fillStyle: MARK[mk], strokeStyle: MARK[mk] });
             const tk = `${hand}${stem}`;
@@ -294,6 +463,13 @@ function drawScore(VF: VF, el: HTMLDivElement, piece: Piece, bars: LayoutBar[], 
     }
   }
   pendingTie = {};
+  // each drawn note carries its Piece.notes indexes, for the live marks
+  geo.heads = new Map();
+  for (const [sn, refs, st, bass] of tagged) {
+    sn.getSVGElement()?.setAttribute('data-ni', refs.join(' '));
+    const h = { x: headX(sn), top: st.getYForLine(0), sp: st.getSpacingBetweenLines(), bass };
+    for (const r of refs) geo.heads.set(r, h);
+  }
   const svg = el.querySelector('svg');
   if (svg) {
     svg.setAttribute('viewBox', `0 0 ${W} ${H}`);

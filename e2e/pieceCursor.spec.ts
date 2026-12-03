@@ -78,11 +78,19 @@ test('the tempo ladder: the cursor walks the passage, the score follows, a note 
     const w = window as unknown as { __midiIn: MidiIn };
     const send = (b: number[]) => w.__midiIn.onmidimessage?.({ data: new Uint8Array(b), timeStamp: performance.now() });
     const t0 = performance.now();
-    while (!document.querySelector('.score-cursor') && performance.now() - t0 < 15000) await new Promise((res) => setTimeout(res, 20));
+    // the cursor is drawn every frame once the take's beat runs (hidden in the count-in)
+    const shown = () => {
+      const c = document.querySelector('.score-cursor') as HTMLElement | null;
+      return !!c && c.style.display !== 'none' && !!c.style.left;
+    };
+    while (!shown() && performance.now() - t0 < 15000) await new Promise((res) => setTimeout(res, 20));
     const bpm = Number(document.body.innerText.match(/♩ = (\d+)/)?.[1] ?? 80);
     const xs: string[] = [];
     const scrolls: number[] = [];
+    let live = 0;
     const id = setInterval(() => {
+      // owner 2026-12-03: the notes light up while the take runs (no redraw: a data-live mark on the drawn note)
+      live = Math.max(live, document.querySelectorAll('[data-score] [data-live]').length);
       const c = document.querySelector('.score-cursor') as HTMLElement | null;
       if (c) xs.push(`${c.style.top}|${c.style.left}`);
       scrolls.push((document.querySelector('[data-score]') as HTMLElement).scrollTop);
@@ -94,12 +102,13 @@ test('the tempo ladder: the cursor walks the passage, the score follows, a note 
       await new Promise((res) => setTimeout(res, 30));
     }
     clearInterval(id);
-    return { distinct: new Set(xs).size, n: xs.length, scrolls };
+    return { distinct: new Set(xs).size, n: xs.length, scrolls, live };
   });
   // the cursor keeps moving: (almost) every sample is a new place
   expect(r.distinct, JSON.stringify(r)).toBeGreaterThan(r.n * 0.7);
   // one bar a line on a phone: the score scrolls along with the cursor
   expect(Math.max(...r.scrolls), JSON.stringify(r.scrolls)).toBeGreaterThan(r.scrolls[0] + 100);
+  expect(r.live, 'live marks during the take').toBeGreaterThan(0);
   // the take's result: a note on the keys while it is on screen does not start a count-in
   await expect(page.locator('[data-piece-next]')).toBeVisible({ timeout: 10_000 });
   await page.evaluate(() => {
@@ -145,4 +154,9 @@ test('slowly, no tempo (wait mode): a wrong key is named and marked', async ({ p
   await expect(page.locator('[data-piece-issue]')).toContainText(/ניגנתם .+, כתוב /);
   const pink = await page.evaluate(() => [...document.querySelectorAll('[data-score] svg *')].some((e) => (e.getAttribute('fill') ?? '').toLowerCase() === '#d6337a' || (e.getAttribute('style') ?? '').toLowerCase().includes('#d6337a')));
   expect(pink).toBe(true);
+  // owner 2026-12-03 (as in Piano Marvel): the key pressed is drawn beside the written note
+  await expect(page.locator('[data-score] [data-played-head]')).toHaveCount(1);
+  // the written note that was not played is drawn empty
+  await expect(page.locator('[data-score] [data-missed-head]')).toHaveCount(1);
+  if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/played-head.png` });
 });

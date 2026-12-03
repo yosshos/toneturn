@@ -40,7 +40,7 @@ export function waitGroups(p: Piece, from: number, to: number, hand?: 'R' | 'L')
 }
 
 
-export function WaitMode({ piece, from, to, hand, lang, bpm = 50, onCursor, onMarks, onDone }: { piece: Piece; from: number; to: number; /** The stage's slow tempo: a stop is measured against the written gap at it. */ bpm?: number; /** One hand only (hands separate). */ hand?: 'R' | 'L'; lang: 'en' | 'he'; onCursor: (beat: number | null) => void; onMarks: (m: Map<number, NoteMark>) => void; /** The passage played: accuracy, and the stops (a wait longer than WAIT_STOP_MS). */ onDone: (acc: number, stops: number, miss: WaitMiss) => void }) {
+export function WaitMode({ piece, from, to, hand, lang, bpm = 50, onCursor, onMarks, onDone }: { piece: Piece; from: number; to: number; /** The stage's slow tempo: a stop is measured against the written gap at it. */ bpm?: number; /** One hand only (hands separate). */ hand?: 'R' | 'L'; lang: 'en' | 'he'; onCursor: (beat: number | null) => void; /** The marks; `played` = the key pressed where a written note was wrong (Piece.notes index → MIDI). */ onMarks: (m: Map<number, NoteMark>, played?: Map<number, number[]>) => void; /** The passage played: accuracy, and the stops (a wait longer than WAIT_STOP_MS). */ onDone: (acc: number, stops: number, miss: WaitMiss) => void }) {
   const groups = useMemo(() => waitGroups(piece, from, to, hand), [piece, from, to, hand]);
   const lastAt = useRef<number | null>(null);
   const stops = useRef(0);
@@ -51,6 +51,7 @@ export function WaitMode({ piece, from, to, hand, lang, bpm = 50, onCursor, onMa
   const marks = useRef(new Map<number, NoteMark>());
   const misses = useRef(0);
   const miss = useRef<WaitMiss>({ wrongs: 0 });
+  const playedAt = useRef(new Map<number, number[]>());
   const barOf = (at: number) => {
     const t = (piece.bars[from]?.start ?? 0) + at;
     const b = piece.bars.find((x) => t >= x.start - 1e-6 && t < x.start + x.beats - 1e-6) ?? piece.bars[from];
@@ -59,7 +60,8 @@ export function WaitMode({ piece, from, to, hand, lang, bpm = 50, onCursor, onMa
   const hasMidi = midi.devices.length > 0;
   useEffect(() => {
     // a new pass starts clean: the last pass's marks go
-    onMarks(new Map());
+    playedAt.current = new Map();
+    onMarks(new Map(), new Map());
     onCursor(groups[0]?.at ?? null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [groups]);
@@ -78,8 +80,15 @@ export function WaitMode({ piece, from, to, hand, lang, bpm = 50, onCursor, onMa
         miss.current.wrongs++;
         if (!miss.current.wrong) miss.current.wrong = { bar: barOf(g.at), played: m, want: g.midis.reduce((a, b) => (Math.abs(b - m) < Math.abs(a - m) ? b : a)) };
         setWrong((w) => w + 1);
-        g.refs.forEach((r) => marks.current.set(r, 'wrong'));
-        onMarks(new Map(marks.current));
+        // owner 2026-12-03 (as in Piano Marvel): the key pressed is drawn beside the nearest written note; the written
+        // note is empty (not played) — or red too when it is held down with the wrong key (both played together)
+        const want = g.midis.reduce((a, b) => (Math.abs(b - m) < Math.abs(a - m) ? b : a));
+        const at = g.refs.find((r) => piece.notes[r]?.midi === want) ?? g.refs[0];
+        if (at !== undefined) {
+          playedAt.current.set(at, [...(playedAt.current.get(at) ?? []).filter((x) => x !== m), m]);
+          marks.current.set(at, down.current.has(want) ? 'wrong' : 'missed');
+        }
+        onMarks(new Map(marks.current), new Map(playedAt.current));
         return;
       }
       down.current.add(m);
@@ -92,7 +101,7 @@ export function WaitMode({ piece, from, to, hand, lang, bpm = 50, onCursor, onMa
         }
         lastAt.current = now;
         g.refs.forEach((r) => !marks.current.has(r) && marks.current.set(r, 'ok'));
-        onMarks(new Map(marks.current));
+        onMarks(new Map(marks.current), new Map(playedAt.current));
         down.current = new Set();
         const n = iRef.current + 1;
         iRef.current = n;

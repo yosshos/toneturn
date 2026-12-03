@@ -901,6 +901,9 @@ function usePrep(drill: Drill): { left: number; skip: () => void } {
 }
 
 /** Play a drill once: count-in, metronome, record; resolves with the analysis. */
+/** Owner 2026-12-03: a note this long before beat 0 (at most half a beat) still counts — early, not missing. */
+export const PRE_ROLL_MS = 250;
+
 export function DrillTake({ drill, bpm, lang, onDone, onBeat, drumsOk, onDrums, kit, hold = false, autoStart = false, liveMarks = false, onLive, onCount, onHeard, hear = true, brief, briefAutoMs, cal: calIn, help }: { /** Owner 2026-12-03 (the piece coach): Toni is speaking / the last result is on screen: a note on the keyboard does not start the take (only Play does). */ hold?: boolean; /** AUDIT-THEORY-HELP: the concept behind the take (undefined = the drill's level; null = none, e.g. a level test). */ help?: TheoryTarget | null; /** Owner 2026-11-26 (continuous practice): an open brief in a flowing run starts by itself after this long (the card shows a countdown; Ready or a note starts it sooner). */ briefAutoMs?: number; /** Owner 2026-11-24 (taskBrief.ts): the task's brief — open (a new kind: the card, and the count-in waits for Ready, never auto-starts) or only the compact line during the take. */ brief?: BriefProp; /** The Listen button beside Play (off in a level test: reading is measured). */ hear?: boolean; /** The count-in is running (true) or not: the score's first head pulses. */ onCount?: (on: boolean) => void; /** Rule-card items (§4.7 note roles): the improvised notes heard so far, in beats (null when the take ends). */ onHeard?: (notes: { beat: number; midi: number }[] | null) => void; /** Slice 5: grade each note as it is played and hand the marks to the score (practice); off = calm (the meter only). */ liveMarks?: boolean; /** The running take's settled notes (null when it ends). */ onLive?: (l: LiveTake | null) => void; /** Owner 2026-11-13: "Again" starts the take at once (count-in), no second Play press. */ autoStart?: boolean; drill: Drill; bpm: number; lang: Lang; cal: DrillCalibration; /** SPEC-DIAGNOSTIC-FEEDBACK §3.1: the third argument is the take's raw microphone frames (absent on MIDI / untimed takes). */ onDone: (m: TakeMetrics, played: PlayedNote[], frames?: readonly { t: number; hz: number | null }[]) => void; /** Beat index of the take (after the count-in; −1 when idle) — for a score cursor. */ onBeat?: (beat: number) => void; /** B5: headphones / line-in confirmed (undefined = never asked). An audio-routing choice only — it never passes anything. */ drumsOk?: boolean; onDrums?: (headphones: boolean) => void; /** Drums: the player's kit (map, velocity bands, practice-pad mode). */ kit?: KitProfile }) {
   onDone = useKeptTakes(drill, bpm, onDone); // My recordings: every take is kept, mic takes with their audio (SPEC-PHRASE-STUDIO §6.1)
   const tx = TX[lang];
@@ -1174,10 +1177,22 @@ export function DrillTake({ drill, bpm, lang, onDone, onBeat, drumsOk, onDrums, 
         })
       : null;
     let earlyT: number | null = null;
-    const offMidi = midi.onNote((m, on, at, vel, ch = 0) => {
+    // Owner 2026-12-03: "I came in a few hundredths early and it said I didn't play the first note at all". The take's
+    // zero arrives 60 ms before beat 0 (the audio engine's response-start timer), and every note before it was dropped.
+    // Notes are kept from the count-in on and replayed once zero is known; those up to PRE_ROLL_MS before beat 0 count
+    // (as early), earlier ones (hands finding the keys during the count-in) do not.
+    const preRoll: [number, boolean, number, number, number][] = [];
+    const preRollMs = Math.min(PRE_ROLL_MS, bms(0.5));
+    const onNoteH = (m: number, on: boolean, at: number, vel: number, ch = 0) => {
       // a microphone take (mic only, or a guitar on its mic) never mixes in a connected keyboard's notes
-      if (!zero || (!useMidi && !drum)) return;
+      if (!useMidi && !drum) return;
+      if (!zero) {
+        preRoll.push([m, on, at, vel, ch]);
+        if (preRoll.length > 64) preRoll.shift();
+        return;
+      }
       const t = at - zero - cal.latencyMs;
+      if (on && t < -preRollMs) return;
       if (on) {
         const n: ChannelNote = { pitch: m, on: t, off: null, vel, ch };
         chNotes.push(n);
@@ -1196,7 +1211,8 @@ export function DrillTake({ drill, bpm, lang, onDone, onBeat, drumsOk, onDrums, 
         if (earlyOk && earlyT === null && open.size === 0 && !pedalWas && p && p.on >= bms(lastOnBeat) - beatS * 500 && notes.length >= drill.notes.length * 0.8)
           earlyT = window.setTimeout(() => tlAbort.abort(), EARLY_END_MS);
       }
-    });
+    };
+    const offMidi = midi.onNote((m, on, at, vel, ch = 0) => onNoteH(m, on, at, vel, ch));
     const offBend = guitarItem && useMidi ? midi.onBend((ch, cents, at) => zero && bends.push({ ch, cents, at: at - zero - cal.latencyMs })) : null;
     // A MIDI guitar's notes with their string / fret (when it sends a channel per string) and its bends as a pitch trace.
     const midiGuitar = () => {
@@ -1361,6 +1377,8 @@ export function DrillTake({ drill, bpm, lang, onDone, onBeat, drumsOk, onDrums, 
         },
         (perf) => {
           zero = perf;
+          // the notes played just before (early on beat 1) — see onNoteH
+          for (const e of preRoll.splice(0)) onNoteH(...e);
           markTakeZero(perf);
           setArm({ start: armStart, due: perf + bms(firstBeat) });
         },

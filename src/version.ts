@@ -18,6 +18,12 @@ export interface ChangeEntry {
 /** Newest first. Keep entries short and player-facing. */
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.157.3',
+    date: '2026-12-03',
+    en: ['Piece coach: notes light up as you play (green right, orange early, purple late, pink wrong or missed), and a right note off the beat is no longer marked wrong; a written note you did not play is drawn empty and the note you played is red beside it (both red when played together); the cursor glides every frame; a first note a little before beat 1 counts (early, not missing); while Toni explains the next take the score already shows its bars; from memory, a bar split into the passage measures shows where you are'],
+    he: ['מאמן היצירות: התווים נצבעים תוך כדי נגינה (ירוק נכון, כתום מוקדם, סגול מאוחר, ורוד שגוי או חסר), וצליל נכון שלא בזמן כבר לא מסומן כשגוי; צליל כתוב שלא נוגן מופיע ריק והצליל שניגנתם באדום לידו (שניהם באדום אם נוגנו יחד); הסמן גולש בצורה חלקה; צליל ראשון קצת לפני הפעמה הראשונה נקלט (מוקדם, לא חסר); כשטוני מסביר את הנגינה הבאה התווים כבר מראים את התיבות שלה; בנגינה מהזיכרון, פס מחולק לתיבות הקטע מראה איפה אתם'],
+  },
+  {
     version: '0.157.2',
     date: '2026-12-03',
     en: ['Piece coach, untimed passes on MIDI: a wrong key is marked on the score and named (what you played, what is written); a stop names its bar; a long written note played slowly is no longer a stop'],

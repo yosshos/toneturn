@@ -2258,6 +2258,13 @@ button.chip.on {
 .score-bar.now { background: rgba(255, 201, 77, 0.22); outline: 2px solid rgba(255, 166, 0, 0.55); }
 .score-bar:focus-visible { outline: 2px solid #2b6cff; }
 .score-cursor { position: absolute; width: 3px; margin-left: -1px; background: #ff3b6b; border-radius: 2px; pointer-events: none; transition: left 0.12s linear; }
+/* live marks while the take runs (owner 2026-12-03): painted on the drawn notes, the same colours as after the take */
+.score-view [data-live='ok'] path { fill: #0b7a6d; stroke: #0b7a6d; }
+.score-view [data-live='early'] path { fill: #c25a12; stroke: #c25a12; }
+.score-view [data-live='late'] path { fill: #6d28d9; stroke: #6d28d9; }
+.score-view [data-live='wrong'] path, .score-view [data-live='missed'] path { fill: #d6337a; stroke: #d6337a; }
+/* the note played instead of the written one (owner 2026-12-03, as in Piano Marvel) */
+.score-view .score-played { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
 .pc-wait { display: inline-flex; gap: 6px; align-items: center; font-size: 0.9rem; }
 .pieces .ch-list { list-style: none; margin: 0; padding: 0; display: grid; }
 .pieces .ch-row { all: unset; box-sizing: border-box; width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 12px 2px; border-top: 1px solid var(--line); cursor: pointer; }
