@@ -216,7 +216,7 @@ describe('keys: harris 19–24, guitar: g-harris 8–10, bass: b-barry 7–8', (
 
 describe('wiring', () => {
   const base: PathInput = {
-    track: 'pro', goal: 'general', hidden: [], noSing: false, noMic: false, priorities: null, leaveOut: [],
+    track: 'pro', goal: 'general', hidden: [], noSing: false, noMic: false, priorities: null, 
     packs: ['jazz', 'maqam', 'absolute', 'production', 'post-tonal'], plays: [], minutes: 10, ratings: {}, events: [],
     facts: {}, keep: [], reviewDue: 0, now: new Date('2026-11-14T10:00:00Z'),
   };

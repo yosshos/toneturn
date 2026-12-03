@@ -72,7 +72,7 @@ Doc status: canonical — levels, the skill scale, effort and XP, the Ear promot
 | M5 | Momentum uses **effort words** plus "does not change your level" | §4 |
 | M6 | A game block in an Ear session fills **balance minutes only**, plus at least one non-game Ear item | A-DA |
 | M7 | **A hinted answer counts as practice** (XP, minutes) and **never toward the level** | §3.2 decision row |
-| M9 | **Leave-out applies to modes and hardware only** (no mic, no singing); whole areas use pace or focus | A-DA |
+| M9 | **Leave-out applies to modes and hardware only** (no mic, no singing); whole areas use pace or focus. Removed 2026-12-03 (owner): topics cannot be left out; only modes and hardware. | A-DA |
 | M10 | The AI receives **levels, statuses, error tags and minutes only** | §6.28 |
 | Z4 | Guard scope: src, supabase/functions, new migrations, sw-template.js, every i18n catalogue in every locale, the full what's-new history | §9 |
 | Z6 | AI prompts and payloads get a PM section, with a prompt version in the answer cache | §6.28 |

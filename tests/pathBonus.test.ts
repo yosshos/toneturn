@@ -10,7 +10,7 @@ import { GLYPHS } from '../src/ui/Glyph';
 import { tierSpec } from '../src/engine/gameTiers';
 
 const base: PathInput = {
-  track: 'pro', goal: 'general', hidden: [], noSing: false, noMic: false, priorities: null, leaveOut: [],
+  track: 'pro', goal: 'general', hidden: [], noSing: false, noMic: false, priorities: null, 
   packs: ['jazz'], plays: [], minutes: 10, ratings: {}, events: [], facts: {}, keep: [], reviewDue: 0, now: new Date('2026-11-11T10:00:00Z'),
 };
 const ALL: CourseId[] = COURSES.map((c) => c.id);

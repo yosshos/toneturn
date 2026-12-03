@@ -226,8 +226,6 @@ export function courseInput(base: PathInput, c: CourseId, examPrep = false, jazz
     plays: def.plays.length ? def.plays : base.plays,
     packs,
     ...(jazzFocus ? { jazzFocus: true } : {}),
-    // Choosing a course is choosing to do it: its own area is never "left out" (nor improvising, in jazz focus).
-    leaveOut: base.leaveOut.filter((d) => !(c === 'voice' && d === 'voice') && !(jazzFocus && d === 'creative') && !(INSTR[def.plays[0] ?? ''] && d === 'instrument')),
     noSing: c === 'voice' ? false : base.noSing,
   };
 }

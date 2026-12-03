@@ -4,9 +4,9 @@ import { buildPath, type PathInput } from '../src/engine/path';
 import { add, addSession, canRescale, coverage, LIMITS, move, nextForBlock, preset, remove, rescale, setMinutes, startRun, suggestWorkout, total, validateTemplate, type Block } from '../src/engine/workout2';
 
 const now = new Date('2026-11-07T12:00:00Z');
-const pin: PathInput = { track: 'hobby', goal: 'general', hidden: [], noSing: false, noMic: false, priorities: ['time', 'pitch', 'memory', 'reading', 'voice', 'creative', 'instrument'], leaveOut: [], packs: [], plays: [], minutes: 10, ratings: {}, events: [], facts: {}, keep: [], reviewDue: 0, now };
+const pin: PathInput = { track: 'hobby', goal: 'general', hidden: [], noSing: false, noMic: false, priorities: ['time', 'pitch', 'memory', 'reading', 'voice', 'creative', 'instrument'], packs: [], plays: [], minutes: 10, ratings: {}, events: [], facts: {}, keep: [], reviewDue: 0, now };
 const view = buildPath(pin);
-const sugg = (t: number, extra: Partial<Parameters<typeof suggestWorkout>[0]> = {}) => suggestWorkout({ total: t, goal: 'general', priorities: pin.priorities, leaveOut: [], reviewsDue: 0, singer: false, view, ...extra });
+const sugg = (t: number, extra: Partial<Parameters<typeof suggestWorkout>[0]> = {}) => suggestWorkout({ total: t, goal: 'general', priorities: pin.priorities, reviewsDue: 0, singer: false, view, ...extra });
 
 describe("today's workout (spec AH)", () => {
   it('suggestions have the exact shapes and sum to the total (W4)', () => {
@@ -21,10 +21,6 @@ describe("today's workout (spec AH)", () => {
     expect(sugg(10).map((b) => b.target.kind)).toEqual(['path']);
     expect(sugg(10, { reviewsDue: 2 }).map((b) => b.target.kind)).toEqual(['warmup', 'path']);
     expect(sugg(30).at(-1)!.target.kind).toBe('game');
-  });
-  it('left-out areas are never suggested (no area blocks are generated)', () => {
-    const bs = sugg(20, { leaveOut: ['time', 'pitch'] });
-    expect(bs.some((b) => b.target.kind === 'area' && (b.target.area === 'time' || b.target.area === 'pitch'))).toBe(false);
   });
   it('rescale keeps locked blocks, ≥ 2 each, sums exactly; refuses what cannot fit (W5)', () => {
     const bs: Block[] = sugg(20).map((b, i) => (i === 1 ? { ...b, locked: true } : b));
@@ -83,6 +79,7 @@ describe("today's workout (spec AH)", () => {
   });
   it('template validation drops what no longer exists (W6)', () => {
     const t: Block[] = [{ id: 'a', target: { kind: 'area', area: 'voice' }, minutes: 3 }, { id: 'b', target: { kind: 'topic', topic: 'gone' }, minutes: 3 }, { id: 'c', target: { kind: 'path' }, minutes: 4 }];
-    expect(validateTemplate(t, { leaveOut: ['voice'], topics: new Set(['intervals-all']), hidden: [], games: new Set() }).map((b) => b.id)).toEqual(['c']);
+    // An area block is kept: no area can be left out (SPEC-DAILY-ALLOCATION DA-LEAVE-1, owner 2026-12-03).
+    expect(validateTemplate(t, { topics: new Set(['intervals-all']), hidden: [], games: new Set() }).map((b) => b.id)).toEqual(['a', 'c']);
   });
 });

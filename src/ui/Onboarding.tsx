@@ -102,13 +102,12 @@ export function quickIntake(goal: Goal, inst: string, music: Level4): IntakeResu
     motivation: 'learn',
     minutes: 10,
     goal,
-    leaveOut: [],
     packs: defaultPacks(trackOf({ music, theory, reading }), plays, goal),
     noSing: false,
     noMic: false,
   };
   const s = intakeSettings(intake);
-  const patch: Partial<Settings> = { intake, track: s.track, cleanView: s.cleanView, miniLessons: s.miniLessons, ...(s.noteViews ? { noteViews: s.noteViews } : {}), goal, pathLeaveOut: [], pathPacks: intake.packs, noSing: false, noMic: false };
+  const patch: Partial<Settings> = { intake, track: s.track, cleanView: s.cleanView, miniLessons: s.miniLessons, ...(s.noteViews ? { noteViews: s.noteViews } : {}), goal, pathPacks: intake.packs, noSing: false, noMic: false };
   if (inst === 'guitar' || inst === 'bass' || inst === 'keys' || inst === 'strings') patch.instrument = inst;
   return { intake, patch };
 }

@@ -33,7 +33,7 @@ describe('every step of the ear path (its jazz top levels included) has its own 
 });
 
 const base: PathInput = {
-  track: 'pro', goal: 'general', hidden: [], noSing: false, noMic: false, priorities: null, leaveOut: [],
+  track: 'pro', goal: 'general', hidden: [], noSing: false, noMic: false, priorities: null, 
   packs: ['jazz', 'maqam', 'absolute', 'production', 'post-tonal'], plays: [], minutes: 10, ratings: {}, events: [],
   facts: {}, keep: [], reviewDue: 0, now: new Date('2026-11-10T10:00:00Z'),
 };

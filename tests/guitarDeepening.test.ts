@@ -202,7 +202,7 @@ describe("guitar deepening: the guitarist's ear", () => {
 
 describe('guitar deepening: the core path and add-ons (§5, owner 2026-11-11)', () => {
   const ds = (o: Partial<DrillSettings> = {}): DrillSettings => ({ ...DEFAULT_DRILL_SETTINGS, instrument: 'guitar', ...o });
-  const base = { leaveOut: [], packs: ['pop', 'jazz'], plays: ['guitar'], track: 'standard', facts: {}, keep: [], reviewDue: 0, now: new Date('2026-11-11') } as never;
+  const base = { packs: ['pop', 'jazz'], plays: ['guitar'], track: 'standard', facts: {}, keep: [], reviewDue: 0, now: new Date('2026-11-11') } as never;
   // SPEC-STYLE-FOCUS (owner 2026-11-22): every family is open in Practice; the path pushes the jazz core and the styles
   // in focus (the old add-ons are styles now: prog, flamenco, fingerstyle; country levels are the country style).
   const pathOf = (d: DrillSettings, focus: StyleFocus = { main: 'jazz', also: [] }) => {

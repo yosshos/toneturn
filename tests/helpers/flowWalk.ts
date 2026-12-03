@@ -33,7 +33,7 @@ export interface Walk {
   inp: PathInput;
 }
 
-export const baseInput: PathInput = { track: 'explorer', goal: 'general', hidden: [], noSing: false, noMic: false, priorities: null, leaveOut: [], packs: [], plays: [], minutes: 10, ratings: {} as PathInput['ratings'], events: [], facts: {}, keep: [], reviewDue: 0, now: new Date('2026-11-18T10:00:00Z') };
+export const baseInput: PathInput = { track: 'explorer', goal: 'general', hidden: [], noSing: false, noMic: false, priorities: null, packs: [], plays: [], minutes: 10, ratings: {} as PathInput['ratings'], events: [], facts: {}, keep: [], reviewDue: 0, now: new Date('2026-11-18T10:00:00Z') };
 
 /** SPEC-JAZZ-FOLD: the jazz pack closed (a beginner), open (an intermediate / advanced background) or in jazz focus. */
 export type JazzMode = 'off' | 'on' | 'focus';

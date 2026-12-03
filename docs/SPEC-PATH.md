@@ -47,7 +47,7 @@ also when they are taken again — the path changes."*
 | Input | From | Effect |
 |---|---|---|
 | Areas in order of importance | questionnaire (*rank the areas*) | how many steps each area gets in a unit (§5.2) |
-| Areas left out, optional packs | questionnaire (new question) + Settings → *My path* | steps of those areas / packs never appear |
+| Areas left out, optional packs | questionnaire (new question) + Settings → *My path* | steps of those areas / packs never appear. **Areas: Removed 2026-12-03 (owner): topics cannot be left out; only modes and hardware.** Packs stay (opt-in extras). |
 | What you play | questionnaire | instrument steps (neck / keys / play-back); vocal-technique steps only for singers |
 | Track (explorer / hobby / student / pro) | questionnaire | starting frontier, importance of skills, how much explanation |
 | Minutes a day | questionnaire | unit length (5 → 6 steps, 10 → 8, 20 → 10) and steps per day |
@@ -164,6 +164,8 @@ Retaking the questionnaire never deletes done steps or ✓ earned by evidence; i
 
 ## 9. Content choices
 
+> Removed 2026-12-03 (owner): topics cannot be left out; only modes and hardware. The questionnaire step now offers only the optional packs and the modes (*no singing*, *no microphone*); no area chips in the questionnaire or in Settings → My path, and no *Hide this topic*.
+
 Questionnaire, after *rank the areas*: **"Anything to leave out?"** — chips for every area and every optional
 pack (pre-selected by the rules in §4), plus *Singing* (off → vocal technique and singing steps out; pitch steps
 answered by playing or buttons). Settings → **My path**: the same chips, the area order (drag), unit length, and
@@ -252,7 +254,7 @@ Yousician and learning-science findings.
 | D1 | **Units = a theme + the spiral** | 10 themes rotate (below). A unit takes its theme's sub-skills first (score bonus), every chosen area still appears by share; a theme with nothing to offer at the player's level is skipped. Each section passes through the themes again, one level deeper. |
 | D2 | **A goal + the area ranking** | Questionnaire asks *What's your goal?* (one): General · Sing in tune · An ear for jazz · Read & write music · A guitarist's ear · A producer's ear · Exam prep (aural & theory) · Maqam & Mizrahi music. The goal gives area weights, packs and skill boosts; the ranking multiplies the area weights (final = goal × rank, normalised). |
 | D3 | **Cautious ✓ + quick check** | §6 + §13 as written; borderline steps become 3-item *quick checks*. |
-| D4 | **Leave out: area, pack, mode, single topic** | Settings → *My path* and the questionnaire: areas; packs; modes *no singing* (drops sung steps) and *no microphone* (drops sung + play-back steps; taps and buttons stay); a step's ⋯ menu → *Hide this topic* (all its levels; undo in My path). |
+| D4 | **Leave out: area, pack, mode, single topic** — *Removed 2026-12-03 (owner): topics cannot be left out; only modes and hardware. (Area and single-topic leave-out are gone; packs and the modes stay.)* | Settings → *My path* and the questionnaire: areas; packs; modes *no singing* (drops sung steps) and *no microphone* (drops sung + play-back steps; taps and buttons stay); a step's ⋯ menu → *Hide this topic* (all its levels; undo in My path). |
 | D5 | **Sections skeleton + 2 detailed units** | Beginner / Developing / Solid / Advanced banners with % known; the current section shows its units (past collapsed, current, 2 projected); later sections appear as locked silhouettes listing their themes. |
 | D6 | **Rebuild at the unit boundary**, at once after questionnaire / level test (P5, P14) | as §13. |
 | D7 | **Path and Today's plan merged** | Home: the mission card = the next path step; a **2-minute warm-up** card (due reviews or the weakest sub-skill, 4 items) before it when something is due; the old Today's plan becomes **Practice** (free practice: topics, tools, weak spots) in the menu / Practice tools. |

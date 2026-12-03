@@ -173,8 +173,8 @@ describe('the Repertoire workout block offers a piece due for review (SPEC-PRACT
     expect(REP_REVIEW_DAYS).toBe(7);
   });
   it('the workout adds a short review block that opens the piece (the score coach first when a score is due)', () => {
-    const view = buildPath({ track: 'hobby', goal: 'general', hidden: [], noSing: false, noMic: false, priorities: ['time', 'pitch', 'memory', 'reading', 'voice', 'creative', 'instrument'], leaveOut: [], packs: [], plays: [], minutes: 20, ratings: {}, events: [], facts: {}, keep: [], reviewDue: 0, now: new Date('2026-11-12T12:00:00Z') });
-    const base = { total: 15, goal: 'general' as const, priorities: null, leaveOut: [], reviewsDue: 0, singer: false, view };
+    const view = buildPath({ track: 'hobby', goal: 'general', hidden: [], noSing: false, noMic: false, priorities: ['time', 'pitch', 'memory', 'reading', 'voice', 'creative', 'instrument'], packs: [], plays: [], minutes: 20, ratings: {}, events: [], facts: {}, keep: [], reviewDue: 0, now: new Date('2026-11-12T12:00:00Z') });
+    const base = { total: 15, goal: 'general' as const, priorities: null, reviewsDue: 0, singer: false, view };
     const rep = suggestWorkout({ ...base, repDue: 'rep:keys:x' }).find((b) => b.target.kind === 'game' && b.target.game === 'rep-review');
     expect(rep).toMatchObject({ minutes: 3, target: { piece: 'rep:keys:x' } });
     const both = suggestWorkout({ ...base, repDue: 'rep:keys:x', piecesDue: 1 });

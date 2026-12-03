@@ -24,7 +24,7 @@ import { drillEvents } from '../src/engine/drills/events';
 import type { Drill, TakeMetrics } from '../src/engine/drills/types';
 
 const base: PathInput = {
-  track: 'hobby', goal: 'general', hidden: [], noSing: false, noMic: false, priorities: null, leaveOut: [], packs: [], plays: [], minutes: 10,
+  track: 'hobby', goal: 'general', hidden: [], noSing: false, noMic: false, priorities: null, packs: [], plays: [], minutes: 10,
   ratings: {} as PathInput['ratings'], events: [], facts: {}, keep: [], reviewDue: 0, now: new Date('2026-11-10T10:00:00Z'),
 };
 const BASS = defaultTuning('bass');

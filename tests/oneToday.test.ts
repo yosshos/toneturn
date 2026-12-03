@@ -141,9 +141,9 @@ describe('the coach as long as the block, walking the plan, the ceiling (phase 2
 });
 
 const now = new Date('2026-11-22T12:00:00Z');
-const pin: PathInput = { track: 'hobby', goal: 'general', hidden: [], noSing: false, noMic: false, priorities: ['time', 'pitch', 'memory', 'reading', 'voice', 'creative', 'instrument'], leaveOut: [], packs: [], plays: [], minutes: 10, ratings: {}, events: [], facts: {}, keep: [], reviewDue: 0, now };
+const pin: PathInput = { track: 'hobby', goal: 'general', hidden: [], noSing: false, noMic: false, priorities: ['time', 'pitch', 'memory', 'reading', 'voice', 'creative', 'instrument'], packs: [], plays: [], minutes: 10, ratings: {}, events: [], facts: {}, keep: [], reviewDue: 0, now };
 const view = buildPath(pin);
-const sugg = (t: number, extra: Partial<Parameters<typeof suggestWorkout>[0]> = {}) => suggestWorkout({ total: t, goal: 'general', priorities: pin.priorities, leaveOut: [], reviewsDue: 0, singer: false, view, opened: 5, technique: true, course: 'keys', day: DAY, ...extra });
+const sugg = (t: number, extra: Partial<Parameters<typeof suggestWorkout>[0]> = {}) => suggestWorkout({ total: t, goal: 'general', priorities: pin.priorities, reviewsDue: 0, singer: false, view, opened: 5, technique: true, course: 'keys', day: DAY, ...extra });
 const mins = (bs: Block[], k: string) => bs.filter((b) => b.target.kind === k).reduce((a, b) => a + b.minutes, 0);
 
 describe('the daily workout is the single plan (D2)', () => {
@@ -171,7 +171,7 @@ describe('the daily workout is the single plan (D2)', () => {
     expect(sugg(30, { emphasis: 'classical' }).find((x) => x.target.kind === 'improv')!.target).toEqual({ kind: 'improv', mode: 'repertoire' });
     expect(sugg(30, { course: 'drums' }).find((x) => x.target.kind === 'improv')!.target).toEqual({ kind: 'improv', mode: 'grooves' });
     expect(improvMode('guitar', 'jazz')).toBe('improv');
-    const ear = suggestWorkout({ total: 20, goal: 'general', priorities: pin.priorities, leaveOut: [], reviewsDue: 0, singer: false, view, opened: 5, course: 'ear', day: DAY });
+    const ear = suggestWorkout({ total: 20, goal: 'general', priorities: pin.priorities, reviewsDue: 0, singer: false, view, opened: 5, course: 'ear', day: DAY });
     expect(ear.some((x) => x.target.kind === 'keys' || x.target.kind === 'improv')).toBe(false);
     expect(ear.some((x) => x.target.kind === 'strengthen')).toBe(true);
   });

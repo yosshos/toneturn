@@ -10,7 +10,7 @@ const base: PathInput = {
   noSing: false,
   noMic: false,
   priorities: null,
-  leaveOut: [],
+  
   packs: ['jazz'],
   plays: [],
   minutes: 10,
@@ -71,9 +71,8 @@ describe('courses (SPEC-COURSES)', () => {
     expect(courseInput(base, 'ear', false, true).goal).toBe('jazz');
     expect(courseInput(base, 'ear', true, true).goal).toBe('exam');
   });
-  it('choosing the voice course undoes "leave singing out"', () => {
-    const inp = courseInput({ ...base, leaveOut: ['voice'], noSing: true }, 'voice');
-    expect(inp.leaveOut).not.toContain('voice');
+  it('choosing the voice course undoes "no singing"', () => {
+    const inp = courseInput({ ...base, noSing: true }, 'voice');
     expect(inp.noSing).toBe(false);
   });
   it('switching parks the current course and restores the other, losing nothing', () => {

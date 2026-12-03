@@ -404,7 +404,7 @@ describe('N10 low-B levels only with a low B', () => {
   });
   it('left out of the bass path on a 4-string', () => {
     const step = stepCatalogue().find((s) => s.id === 'tech:b-walk-17')!;
-    const base = { leaveOut: [], packs: [], plays: ['bass'], track: undefined, course: 'bass', ladderFamilies: ['b-walk'] } as unknown as Parameters<typeof eligible>[1];
+    const base = { packs: [], plays: ['bass'], track: undefined, course: 'bass', ladderFamilies: ['b-walk'] } as unknown as Parameters<typeof eligible>[1];
     // BASS_NICHE_PLAN P4: the fretless level is hidden on every fretted bass.
     expect(ladderHiddenFor('bass', 'bass')).toEqual([...RETIRED_BASS_LEVELS, ...LOW_B_LEVELS, ...SIX_STRING_LEVELS, ...FRETLESS_LEVELS]);
     expect(ladderHiddenFor('bass', 'bass5')).toEqual([...RETIRED_BASS_LEVELS, ...SIX_STRING_LEVELS, ...FRETLESS_LEVELS]);

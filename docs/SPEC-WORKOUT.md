@@ -154,6 +154,7 @@ The editor shows under the blocks:
 - If an area was **skipped or cut to < 1 min on 3 of the last 5 days** while it still has steps in the current
   unit, the card asks once (dismissible for 2 weeks): *"Rhythm keeps waiting. Leave it out of your path, give it
   less room in each unit, or keep it?"* → *Leave out* (spec AF D4) · *Less room* (its weight halves) · *Keep*.
+  *Leave out*: Removed 2026-12-03 (owner): topics cannot be left out; only modes and hardware. The question is now "Give it less room in each unit, or keep it?".
 - *"Make this my default"* with lasting time per area **also updates the path weights** (the template's area
   minutes become the area shares of future units), so path and workout stay aligned.
 - The path screen marks steps done in a workout with a tiny "⏱ in workout" note in their history, and the current

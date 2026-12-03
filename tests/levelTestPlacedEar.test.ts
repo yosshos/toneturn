@@ -27,7 +27,7 @@ const stepRow = (mode: 'step' | 'pquick' | 'quick', id: string, h: number, answe
 const fold = (rows: LessonResult[], p: Progress = emptyProgress()) => rows.reduce((q, r) => applyResult(q, r, new Date(r.completedAt)), p);
 
 const input = (p: Progress, events: RatingEvent[] = []): PathInput => ({
-  track: 'hobby', goal: 'general', hidden: [], noSing: false, noMic: false, priorities: null, leaveOut: [], packs: [], plays: [], minutes: 10,
+  track: 'hobby', goal: 'general', hidden: [], noSing: false, noMic: false, priorities: null, packs: [], plays: [], minutes: 10,
   ratings: { intervals: { r: 1500, n: 40, correct: 35, recent: [] } } as never, events, facts: { placedBy: earPlacedBy(p.earPlaced) }, keep: [], reviewDue: 0, now: NOW,
   ...(p.ownAnswered ? { ownAnswered: p.ownAnswered } : {}), ...(p.quickPassed ? { quickPassed: p.quickPassed } : {}), course: 'ear',
 });

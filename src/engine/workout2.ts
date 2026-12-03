@@ -83,7 +83,6 @@ export interface SuggestInput {
   total: number;
   goal: Goal;
   priorities: DomainId[] | null;
-  leaveOut: DomainId[];
   reviewsDue: number;
   singer: boolean;
   view: PathView;
@@ -216,11 +215,10 @@ export function splitShares(T: number, sh: { new: number; strengthen: number; re
 }
 
 /** W6: drop or replace blocks whose target no longer exists for this player. */
-export function validateTemplate(bs: Block[], ok: { leaveOut: DomainId[]; topics: Set<string>; hidden: string[]; games: Set<string> }): Block[] {
+export function validateTemplate(bs: Block[], ok: { topics: Set<string>; hidden: string[]; games: Set<string> }): Block[] {
   const out: Block[] = [];
   for (const b of bs) {
     const t = b.target;
-    if (t.kind === 'area' && ok.leaveOut.includes(t.area)) continue;
     if (t.kind === 'topic' && (!ok.topics.has(t.topic) || ok.hidden.includes(t.topic))) continue;
     if (t.kind === 'game' && !ok.games.has(t.game)) continue;
     out.push({ ...b, minutes: Math.max(LIMITS.minBlock, b.minutes) });

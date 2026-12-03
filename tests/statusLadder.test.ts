@@ -157,7 +157,7 @@ describe('a technique step opens the rung in the key of the week (§3.3)', () =>
 describe('the ladder beside the path node ✓ (§4.2)', () => {
   it('every opened step carries a ladder; the stars stay internal', () => {
     const now = new Date('2026-11-14T12:00:00Z');
-    const pin: PathInput = { track: 'hobby', goal: 'general', hidden: [], noSing: false, noMic: false, priorities: ['time', 'pitch', 'memory', 'reading', 'voice', 'creative', 'instrument'], leaveOut: [], packs: [], plays: [], minutes: 10, ratings: {}, events: [], facts: {}, keep: [], reviewDue: 0, now };
+    const pin: PathInput = { track: 'hobby', goal: 'general', hidden: [], noSing: false, noMic: false, priorities: ['time', 'pitch', 'memory', 'reading', 'voice', 'creative', 'instrument'], packs: [], plays: [], minutes: 10, ratings: {}, events: [], facts: {}, keep: [], reviewDue: 0, now };
     const view0 = buildPath(pin);
     const u = view0.units.find((x) => x.status === 'current')!;
     const x = u.steps.find((y) => y.step.kind !== 'check' && y.step.kind !== 'review')!;

@@ -12,10 +12,10 @@ import type { ItemState } from '../src/engine/drills/types';
 
 const now = new Date('2026-11-24T12:00:00Z');
 const DAY = '2026-11-24';
-const pin: PathInput = { track: 'hobby', goal: 'general', hidden: [], noSing: false, noMic: false, priorities: ['time', 'pitch', 'memory', 'reading', 'voice', 'creative', 'instrument'], leaveOut: [], packs: [], plays: [], minutes: 30, ratings: {}, events: [], facts: {}, keep: [], reviewDue: 0, now };
+const pin: PathInput = { track: 'hobby', goal: 'general', hidden: [], noSing: false, noMic: false, priorities: ['time', 'pitch', 'memory', 'reading', 'voice', 'creative', 'instrument'], packs: [], plays: [], minutes: 30, ratings: {}, events: [], facts: {}, keep: [], reviewDue: 0, now };
 const view = buildPath(pin);
-const inst = (t: number, extra: Partial<SuggestInput> = {}) => suggestWorkout({ total: t, goal: 'general', priorities: null, leaveOut: [], reviewsDue: 0, singer: false, view, opened: 5, technique: true, course: 'keys', techTier: 2, day: DAY, ...extra });
-const ear = (t: number, extra: Partial<SuggestInput> = {}) => suggestWorkout({ total: t, goal: 'general', priorities: null, leaveOut: [], reviewsDue: 0, singer: false, view, opened: 5, course: 'ear', day: DAY, ...extra });
+const inst = (t: number, extra: Partial<SuggestInput> = {}) => suggestWorkout({ total: t, goal: 'general', priorities: null, reviewsDue: 0, singer: false, view, opened: 5, technique: true, course: 'keys', techTier: 2, day: DAY, ...extra });
+const ear = (t: number, extra: Partial<SuggestInput> = {}) => suggestWorkout({ total: t, goal: 'general', priorities: null, reviewsDue: 0, singer: false, view, opened: 5, course: 'ear', day: DAY, ...extra });
 const kinds = (bs: Block[]) => bs.map((b) => b.target.kind);
 const short = (b: Block) => b.target.kind === 'warmup' || b.target.kind === 'rubato' || b.target.kind === 'vocal' || (b.target.kind === 'game' && ['licks', 'encore', 'pieces', 'rep-review'].includes(b.target.game));
 const pleasant = (b: Block) => b.target.kind === 'improv' || b.target.kind === 'game';
@@ -140,7 +140,7 @@ describe('§3.2 the coach moves the shares by need', () => {
     const s = inst(30, { need: { slipping: ['a', 'b'] } });
     expect(s[0].target).toEqual({ kind: 'rubato', items: ['a', 'b'] });
     expect(inst(15, { need: { slipping: ['a'] } })[0]).toMatchObject({ target: { kind: 'rubato', items: ['a'] }, minutes: 2 });
-    const base: SuggestInput = { total: 30, goal: 'general', priorities: null, leaveOut: [], reviewsDue: 0, singer: false, view, opened: 5, technique: true, course: 'keys', techTier: 2 };
+    const base: SuggestInput = { total: 30, goal: 'general', priorities: null, reviewsDue: 0, singer: false, view, opened: 5, technique: true, course: 'keys', techTier: 2 };
     expect(sessionReason(base)).toBeNull();
     const r = sessionReason({ ...base, need: { week: { tech: 30, improv: 2 }, slipping: ['a'] } })!;
     expect(r).toMatchObject({ kind: 'neglect', area: 'improv' });

@@ -204,7 +204,7 @@ describe('Phrase / Vary / Trade record results (one rated result each)', () => {
 });
 
 describe("the workout's improvisation block (D2) and today's lick", () => {
-  const base = { goal: 'general' as never, priorities: null, leaveOut: [], reviewsDue: 0, singer: false, view: { units: [] } as never, licksDue: 0, opened: 4, technique: true, course: 'keys' as const };
+  const base = { goal: 'general' as never, priorities: null, reviewsDue: 0, singer: false, view: { units: [] } as never, licksDue: 0, opened: 4, technique: true, course: 'keys' as const };
   it('an instrument course: ~20 % path, the rest 70/30 technique / improvisation (beginner 85/15)', () => {
     const w = suggestWorkout({ ...base, total: 40, techTier: 2 });
     const m = (k: string) => w.filter((b) => b.target.kind === k).reduce((a, b) => a + b.minutes, 0);

@@ -122,7 +122,7 @@ describe('registrations', () => {
   });
 
   it('in the Ear course (not Jazz), right after the symmetric scales, each topic after the one before', () => {
-    const base = { track: 'student', goal: 'general', hidden: [], noSing: false, noMic: false, priorities: null, leaveOut: [], packs: [], plays: [], minutes: 10, ratings: {}, events: [], facts: {}, keep: [], reviewDue: 0, now: new Date('2026-11-19T10:00:00Z') } as unknown as PathInput;
+    const base = { track: 'student', goal: 'general', hidden: [], noSing: false, noMic: false, priorities: null, packs: [], plays: [], minutes: 10, ratings: {}, events: [], facts: {}, keep: [], reviewDue: 0, now: new Date('2026-11-19T10:00:00Z') } as unknown as PathInput;
     const cat = stepCatalogue();
     for (const t of TOPICS) {
       const s = cat.find((x) => x.id === `topic:${t}:1`)!;

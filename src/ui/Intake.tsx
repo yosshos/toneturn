@@ -13,7 +13,6 @@ import { clampDaily, DAILY, practiceDaysOf, WEEK_DAYS } from '../engine/practice
 import { personalOrder } from '../engine/intake';
 import { defaultPacks, GOAL_NAMES, GOALS, PACKS } from '../engine/path';
 import type { DomainId } from '../engine/rating';
-import { domainTopic } from './labels';
 import { rangeFromGlide, type VoiceRange } from '../engine/vocal';
 import type { SungFrame } from '../engine/sing';
 import { hzToMidi } from '../engine/pitch';
@@ -300,7 +299,6 @@ export function IntakeScreen({ t, settings, onDone, onSkip }: { t: Strings; sett
     motivation: (a.motivation ?? 'learn') as Motivation,
     minutes: (a.minutes ?? DAILY.def) as IntakeMinutes,
     goal: a.goal ?? 'general',
-    leaveOut: a.leaveOut ?? [],
     packs: a.packs ?? defaultPacks(trackOf({ music: (a.music ?? 0) as Level4, theory: (a.theory ?? 0) as Level4, reading: (a.reading ?? 0) as 0 | 1 | 2 }), a.plays ?? [], a.goal ?? 'general'),
     noSing: !!a.noSing,
     noMic: !!a.noMic,
@@ -316,7 +314,6 @@ export function IntakeScreen({ t, settings, onDone, onSkip }: { t: Strings; sett
     else if (settings.goal === 'exam') patch.examPrep = false;
     // SPEC-JAZZ-FOLD: "An ear for jazz" is the Ear course in jazz focus (the Jazz course is gone).
     if (intake.goal === 'jazz') Object.assign(patch, switchCourse(settings, 'ear'), { jazzFocus: toggleJazzFocus(settings, 'ear', true) });
-    patch.pathLeaveOut = intake.leaveOut;
     patch.pathPacks = intake.packs;
     patch.noSing = intake.noSing;
     patch.noMic = intake.noMic;
@@ -483,17 +480,6 @@ export function IntakeScreen({ t, settings, onDone, onSkip }: { t: Strings; sett
           <>
             <h1>{q.leaveQ}</h1>
             <p className="intake-text">{q.leaveHint}</p>
-            <h2 className="intake-sub">{q.leaveAreas}</h2>
-            <div className="intake-chips">
-              {AREAS.map((ar) => {
-                const out = (a.leaveOut ?? []).includes(ar);
-                return (
-                  <button key={ar} className={`chip ${out ? '' : 'on'}`} aria-pressed={!out} data-area={ar} onClick={() => setA((x) => ({ ...x, leaveOut: out ? (x.leaveOut ?? []).filter((y) => y !== ar) : [...(x.leaveOut ?? []), ar] }))}>
-                    {domainTopic(ar, lang)}
-                  </button>
-                );
-              })}
-            </div>
             <h2 className="intake-sub">{q.leavePacks}</h2>
             <div className="intake-chips">
               {PACKS.map((pk) => {

@@ -12,7 +12,7 @@ const base: PathInput = {
   noSing: false,
   noMic: false,
   priorities: null,
-  leaveOut: [],
+  
   packs: [],
   plays: [],
   minutes: 10,

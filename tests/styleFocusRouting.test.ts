@@ -232,7 +232,7 @@ describe('the core ii–V–I unit includes its neighbour-style moment (§9)', (
       track: 'student',
       minutes: 10,
       facts: { steps },
-      leaveOut: [],
+      
       packs: [],
       plays: ['keys'],
       goal: 'general',

@@ -32,8 +32,6 @@ export interface Intake {
   minutes: IntakeMinutes;
   /** The path goal (spec AF D2). */
   goal?: import('./path').Goal;
-  /** What to leave out of the path (D4). */
-  leaveOut?: DomainId[];
   packs?: import('./path').Pack[];
   noSing?: boolean;
   noMic?: boolean;
