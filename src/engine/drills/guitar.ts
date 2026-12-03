@@ -2151,7 +2151,9 @@ function genReading(s: DrillSpec, tu: Tuning): Drill {
   }
   const roman = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII'][P] ?? String(P);
   const title = t(`Reading in position ${roman}${strs ? ' (strings 1–3)' : ''}${rhythmic ? ', mixed rhythms' : ''} · ${NAMES[key]}`, `קריאה במצב ${roman}${strs ? ' (מיתרים 1–3)' : ''}${rhythmic ? ', מקצבים מעורבים' : ''} · ${NAMES[key]}`);
-  return finish(s, tu, evs, { title, bpm: 60, evenness: false });
+  // Reading is from the staff (owner 2026-12-03): the player's tab setting must not turn it into TAB reading,
+  // as bass reading already does (bass.ts show: 'staff').
+  return { ...finish(s, tu, evs, { title, bpm: 60, evenness: false }), show: 'staff' };
 }
 
 // ───────────────────────────── I: target notes over forms ─────────────────────────────

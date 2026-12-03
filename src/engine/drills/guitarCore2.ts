@@ -550,7 +550,8 @@ function genReading2(s: DrillSpec, tu: Tuning): Drill {
         }
       }
       const rom = (n: number) => ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII'][n];
-      return finish(s, tu, evs, { title: T(`Reading in two positions: ${rom(p1)} → ${rom(p2)}, a shift and ledger lines`, `קריאה בשני מצבים: ${rom(p1)} ← ${rom(p2)}, מעבר וקווי עזר`, key), bpm: 70, evenness: false });
+      // reading is from the staff (owner 2026-12-03), whatever the player's tab setting
+      return { ...finish(s, tu, evs, { title: T(`Reading in two positions: ${rom(p1)} → ${rom(p2)}, a shift and ledger lines`, `קריאה בשני מצבים: ${rom(p1)} ← ${rom(p2)}, מעבר וקווי עזר`, key), bpm: 70, evenness: false }), show: 'staff' };
     }
     case 'lead-sheet': {
       // A lead sheet of our own: a 4-bar melody (chord tone on each 1) over chord symbols, then comp the symbols.
@@ -586,7 +587,7 @@ function genReading2(s: DrillSpec, tu: Tuning): Drill {
         for (const at of [0, 2]) evs.push({ beat: 16 + bar * 4 + at, dur: 2, notes: sh.dots.map((x) => ({ s: x.s, f: x.f, finger: x.finger, tech: 'strum-down' as GuitarTechnique, stroke: 'D' as Stroke })) });
       });
       const d = finish(s, tu, evs, { title: T(`Lead sheet: play the melody, then comp the chords (${op + 1})`, `דף אקורדים: לנגן את המנגינה, ואז ללוות באקורדים (${op + 1})`, key), bpm: 70, evenness: false, goal: { chordTonesOnBeats: true } });
-      return { ...d, chart: [...chart, ...chart] };
+      return { ...d, chart: [...chart, ...chart], show: 'staff' };
     }
   }
   throw new Error(`Unknown reading kind ${s.kind}`);

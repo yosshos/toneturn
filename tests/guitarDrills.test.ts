@@ -416,3 +416,15 @@ describe('guitar drills: plan', () => {
     expect(items.every((i) => ['g-fretting', 'g-chords', 'g-scales'].includes(i.drill.spec.family))).toBe(true);
   });
 });
+
+describe('owner 2026-12-03: guitar reading is from the staff', () => {
+  it('every g-reading level draws notation, whatever the tab setting', () => {
+    const fam = guitarCatalog().find((f) => f.id === 'g-reading')!;
+    expect(fam.levels.length).toBeGreaterThanOrEqual(5);
+    for (const lv of fam.levels) for (const sp of lv.specs) {
+      // a rhythm chart (slashes and hits) is read as a chart, not as pitches on the staff
+      if (sp.kind === 'chart-hits') continue;
+      expect(generateGuitar({ ...sp, key: lv.keys[0] ?? 0 } as DrillSpec).show, `${lv.id} ${sp.kind}`).toBe('staff');
+    }
+  });
+});
