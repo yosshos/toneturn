@@ -18,6 +18,12 @@ export interface ChangeEntry {
 /** Newest first. Keep entries short and player-facing. */
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.159.0',
+    date: '2026-12-04',
+    en: ['Voice: real levels for each voice area, and a new Expression and control area (dynamics, vibrato, articulation and breath)', 'Voice: the next level opens in family order; levels already open stay open', 'Voice: the microphone level is set from each recording, so a quiet or loud phone is judged fairly'],
+    he: ['קול: רמות אמיתיות לכל תחום בקול, ותחום חדש של הבעה ושליטה (דינמיקה, ויברטו, ארטיקולציה ונשימה)', 'קול: הרמה הבאה נפתחת לפי סדר המשפחה; רמות שכבר פתוחות נשארות פתוחות', 'קול: עוצמת המיקרופון נקבעת מכל הקלטה לחוד, כך שטלפון שקט או חזק נשפט בהגינות'],
+  },
+  {
     version: '0.158.3',
     date: '2026-12-03',
     en: ['Bass and guitar on a phone: while the brief is open, a long tab box shrinks to one line and scrolls, so the exercise fits one screen'],
