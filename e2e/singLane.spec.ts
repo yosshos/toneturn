@@ -47,13 +47,15 @@ for (const lang of ['en', 'he'] as const) {
       if (SHOTS) await page.screenshot({ path: `docs/voice-ui-shots/s1-${c.name}-ready-${lang}.png` });
       await sing.click();
       // live: the lane, the readout and the meter, with a note name once the voice is heard
-      await expect(page.locator('.sing-lane.is-live')).toBeVisible({ timeout: 30_000 });
+      const staff = c.name === 'melody'; // SPEC-SUNG-TIME §4.6: a timed melody is sung on the staff
+      await expect(page.locator(staff ? '[data-sung-staff]' : '.sing-lane.is-live')).toBeVisible({ timeout: 30_000 });
       await expect(page.locator('.sing-readout')).toBeVisible();
       await expect(page.locator('.zone-meter')).toBeVisible();
       await expect(page.locator('.sing-readout .sr-note > bdi')).toBeVisible({ timeout: 15_000 });
       await page.waitForTimeout(c.name === 'melody' ? 900 : 1600);
       expect(await overflow(page), 'live screen').toBeLessThanOrEqual(2);
-      await expect(page.locator('.sl-trail').first()).toHaveAttribute('d', /L/);
+      if (staff) await expect(page.locator('[data-line-tier]').first()).toBeAttached({ timeout: 15_000 });
+      else await expect(page.locator('.sl-trail').first()).toHaveAttribute('d', /L/);
       if (SHOTS) await page.screenshot({ path: `docs/voice-ui-shots/s1-${c.name}-live-${lang}.png` });
       if (c.name === 'vibrato') {
         // slice 4: the vibrato chip draws the measured wave (rate, width) over the goal's ghost
@@ -63,7 +65,7 @@ for (const lang of ['en', 'he'] as const) {
       }
       // review
       await expect(page.locator('.take-card')).toBeVisible({ timeout: 60_000 });
-      await expect(page.locator('.sing-lane.is-review')).toBeVisible();
+      await expect(page.locator(staff ? '[data-window-bar][data-mark]' : '.sing-lane.is-review').first()).toBeVisible();
       await expect(page.locator('.take-score b')).toContainText('%');
       expect(await overflow(page), 'review screen').toBeLessThanOrEqual(2);
       if (SHOTS) await page.screenshot({ path: `docs/voice-ui-shots/s1-${c.name}-review-${lang}.png` });
@@ -73,12 +75,9 @@ for (const lang of ['en', 'he'] as const) {
         if (SHOTS) await page.screenshot({ path: `docs/voice-ui-shots/s4-vibrato-review-${lang}.png` });
       }
       if (c.name === 'melody') {
-        // slice 2: per-note chips over the blocks, a money note's double outline, tap a note for its detail
-        await expect(page.locator('.sl-chip').first()).toBeVisible();
-        expect(await page.locator('.sl-chip').count()).toBe(5);
-        await expect(page.locator('.sl-outline-2')).toHaveCount(1);
-        await expect(page.locator('.sl-centre')).toHaveAttribute('d', /L/);
-        await page.locator('.sl-hit').nth(3).click();
+        // one window bar a note, in its mark's colour; a tap on a note opens its detail
+        await expect(page.locator('[data-window-bar][data-mark]')).toHaveCount(5);
+        await page.locator('[data-sung-note="3"]').click();
         await expect(page.locator('.note-detail')).toBeVisible();
         expect(await overflow(page), 'note detail').toBeLessThanOrEqual(2);
         if (SHOTS) await page.screenshot({ path: `docs/voice-ui-shots/s2-melody-note-${lang}.png` });
@@ -137,11 +136,12 @@ for (const lang of ['en', 'he'] as const) {
     await mel.click();
     await expect(page.locator('.take-card')).toBeVisible({ timeout: 60_000 });
     await page.locator('.vocal .vocal-actions .btn.ghost').filter({ hasText: /Try again|לנסות שוב/ }).click();
-    await expect(page.locator('.sing-lane.is-live.blind')).toBeVisible({ timeout: 30_000 });
+    await expect(page.locator('[data-sung-staff] [data-hide-notes]')).toBeVisible({ timeout: 30_000 });
     await page.waitForTimeout(3500);
     expect(await overflow(page)).toBeLessThanOrEqual(2);
     if (SHOTS) await page.screenshot({ path: `docs/voice-ui-shots/s5-blind-live-${lang}.png` });
-    await expect(page.locator('.sing-lane.is-review:not(.blind)')).toBeVisible({ timeout: 60_000 });
+    await expect(page.locator('[data-window-bar][data-mark]').first()).toBeVisible({ timeout: 60_000 });
+    await expect(page.locator('[data-sung-staff] [data-hide-notes]')).toHaveCount(0);
   });
 }
 
@@ -153,7 +153,7 @@ for (const lang of ['en', 'he'] as const) {
       await page.goto(`/?sim=1&simrt=1&unlock=all&lang=${lang}&vlevel=${lv}#/vocal`);
       const sing = page.locator('.vocal .vocal-actions .btn.mega').first();
       await expect(sing).toBeVisible({ timeout: 60_000 });
-      await expect(page.locator('.sight-score .note-staff').first()).toBeVisible();
+      await expect(page.locator('.sight-score [data-sung-staff] svg').first()).toBeVisible();
       expect(await overflow(page), 'ready').toBeLessThanOrEqual(2);
       await sing.click();
       await expect(page.locator('.sing-readout')).toBeVisible({ timeout: 30_000 });
@@ -162,7 +162,7 @@ for (const lang of ['en', 'he'] as const) {
       expect(await overflow(page), 'live').toBeLessThanOrEqual(2);
       if (SHOTS && lv === 405) await page.screenshot({ path: `docs/voice-ui-shots/sight-${lv}-live-${lang}.png` });
       await expect(page.locator('.take-card')).toBeVisible({ timeout: 60_000 });
-      await expect(page.locator('.sing-lane.is-review')).toBeVisible();
+      await expect(page.locator('[data-window-bar][data-mark]').first()).toBeVisible();
       expect(await overflow(page), 'review').toBeLessThanOrEqual(2);
       if (SHOTS && lv === 405) await page.screenshot({ path: `docs/voice-ui-shots/sight-${lv}-review-${lang}.png` });
     });

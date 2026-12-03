@@ -1357,7 +1357,7 @@ function VocalSession({
       pass={pass}
       marks={melNotes ? melodyMarks(melNotes, pass, pulse.beat) : undefined}
       // fading support: after a strong take a melody is sung blind (the notes come back in the review)
-      hideNotes={hidden || (phase === 'singing' && (strongTakes.current[item.id] ?? 0) >= 1)}
+      hideNotes={hidden || (!isSight(item) && phase === 'singing' && (strongTakes.current[item.id] ?? 0) >= 1)}
       range={range}
       lang={lang}
       onNote={melNotes ? setSel : undefined}
@@ -1444,8 +1444,8 @@ function VocalSession({
         {!test && fill(t.vocalItemOf, { i: i + 1, n: items.length })}
         {noteCount > 1 && ` · ${fill(t.vocalNoteOf, { i: noteIdx + 1, n: noteCount })}`}
       </p>
-      {/* sight-singing: the instruction gives the score its room while singing (the brief already said it) */}
-      {phase !== 'result' && !(isSight(item) && phase === 'singing') && <p className="vocal-instr">
+      {/* a score take: the instruction gives the staff its room while singing (the brief already said it) */}
+      {phase !== 'result' && !((isSight(item) || (!!pulse && item.kind === 'melody')) && phase === 'singing') && <p className="vocal-instr">
         {item.ear
           ? earInstruction(item, settings.uiLang === 'en' ? 'en' : 'he', (s) => t.intervalNames[String(s)] ?? '')
           : item.kind === 'scale' && item.scale
@@ -1518,7 +1518,7 @@ function VocalSession({
       {hpHint && phase === 'singing' && <p className="hint hp-hint">{t.headphoneHint}</p>}
       {pulse && phase !== 'result' && phase !== 'singing' && !isSight(item) && (
         <div className="pulse-wrap">
-          <PulseNotes clock={pulseClock} count={staffItem ? 0 : targets.length} beatOnly={staffItem} labels={hiddenTask ? null : isSight(item) ? null : targets.map((m) => noteLabel(m, settings))} />
+          <PulseNotes clock={pulseClock} count={targets.length} labels={hiddenTask ? null : isSight(item) ? null : targets.map((m) => noteLabel(m, settings))} />
           <button className={`chip pn-click${clickOn ? ' on' : ''}`} aria-pressed={clickOn} onClick={() => (setClickOn(!clickOn), saveClick(!clickOn))}>
             <Icon k="metronome" /> {settings.uiLang === 'en' ? 'Click' : 'קליק'}
           </button>

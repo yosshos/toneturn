@@ -60,9 +60,9 @@ export function SungStaff({ targets, pulse, run, frames, zero, clockZero, pass, 
   const perLine = bars >= 2 && total / 2 >= need(dense) ? 2 : 1;
   const units = Math.round(Math.max(total / perLine, need(dense)));
   const overlay: SungOverlay = useMemo(
-    () => ({ frames, zero, targets, onsets: pulse.onsets, starts: sp.starts, end, shift, pass, onNote, selected }),
+    () => ({ frames, zero, targets, onsets: pulse.onsets, starts: sp.starts, end, shift, pass, onNote, selected, blind: !!hideNotes && !marks }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [frames, zero, sp, end, shift, pass, onNote, selected],
+    [frames, zero, sp, end, shift, pass, onNote, selected, hideNotes, marks],
   );
   const clockRef = useRef(clockZero);
   clockRef.current = clockZero;
@@ -82,7 +82,7 @@ export function SungStaff({ targets, pulse, run, frames, zero, clockZero, pass, 
   return (
     <div className="sung-staff" ref={box} data-sung-staff="1" data-low-voice={low ? '1' : undefined}>
       <ScoreView piece={sp.piece} cursorBeat={null} cursorSource={cursorSource} marks={marks} octaveClef={low} barsPerLine={perLine} units={units} sung={overlay} hideNotes={!!hideNotes} focusKey={clockZero ?? 0} />
-      {meter && <SungMeter frames={frames} zero={zero} targets={targets} onsets={pulse.onsets} pass={pass} lang={lang} />}
+      {meter && !hideNotes && <SungMeter frames={frames} zero={zero} targets={targets} onsets={pulse.onsets} pass={pass} lang={lang} />}
     </div>
   );
 }

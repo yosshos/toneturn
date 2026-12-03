@@ -176,6 +176,17 @@ export function melodyMarks(notes: readonly { cents: number | null; octave?: boo
   return out;
 }
 
+/** The line's colour while the written notes are hidden: it must say nothing about right or wrong. */
+export const LINE_BLIND_COLOR = '#5b5775';
+
+/**
+ * Where a hidden-note line is drawn: its own pitch's ordinary place (in half spaces from the written head), with no
+ * magnified scale around the hidden note, which would show where it is.
+ */
+export function blindOffsetSteps(sung: number, written: number): number {
+  return diatonicPos(sung) - diatonicPos(written);
+}
+
 export interface SungPiece {
   piece: Piece;
   /** Each note's written start (quarter beats). */

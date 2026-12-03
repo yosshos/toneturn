@@ -12,7 +12,7 @@ import { headX } from './NoteViews';
 import { VF_ORNAMENT } from '../engine/ornaments';
 import { graceGroup, markVoice2, signAfterGrace } from './vfGrace';
 import type { SungFrame } from '../engine/sing';
-import { ARROW_MIN_SEC, LINE_COLOR, lineTier, lineWidth, rmsRange, sungLinePoints, timeToQ } from '../engine/sungLine';
+import { ARROW_MIN_SEC, blindOffsetSteps, LINE_BLIND_COLOR, LINE_COLOR, lineTier, lineWidth, rmsRange, sungLinePoints, timeToQ, type LineTier } from '../engine/sungLine';
 
 /** SPEC-SUNG-TIME §4.6: the sung line drawn on a one-staff piece built from the targets (engine/sungLine.sungPiece). */
 export interface SungOverlay {
@@ -34,6 +34,8 @@ export interface SungOverlay {
   onNote?: (i: number) => void;
   /** The selected note (outlined column). */
   selected?: number | null;
+  /** The written notes are hidden: a neutral line at the pitch's own place, no tiers, no arrows (no answer hints). */
+  blind?: boolean;
 }
 
 type VF = typeof import('vexflow/bravura');
@@ -123,7 +125,9 @@ export function ScoreView({
   const bars = layout.slice(from, last + 1);
   const ref = useRef<HTMLDivElement>(null);
   const wrap = useRef<HTMLDivElement>(null);
-  const [geo, setGeo] = useState<ScoreGeometry | null>(null);
+  // the geometry belongs to the piece it was measured on: a new piece with more bars must not read the old one's
+  const [drawn, setDrawn] = useState<{ geo: ScoreGeometry; piece: Piece } | null>(null);
+  const geo = drawn && drawn.piece === piece ? drawn.geo : null;
   const [failed, setFailed] = useState(false);
   // A phone: one bar a system, so the grand staff's heads draw at 9 px or more (COURSE-FEEDBACK-UI follow-up).
   const perLine = barsPerLine ?? (typeof window === 'undefined' ? 4 : window.innerWidth < 400 ? 1 : window.innerWidth < 560 ? 2 : 4);
@@ -136,7 +140,7 @@ export function ScoreView({
         const el = ref.current;
         if (cancelled || !el) return;
         el.innerHTML = '';
-        setGeo(drawScore(VF, el, piece, bars, perLine, marks, octaveClef, units));
+        setDrawn({ geo: drawScore(VF, el, piece, bars, perLine, marks, octaveClef, units), piece });
       })
       .catch(() => setFailed(true));
     return () => {
@@ -227,6 +231,7 @@ export function ScoreView({
         {geo &&
           bars.map((b, i) => {
             const g = geo.bars[i];
+            if (!g) return null; // a longer range, not drawn yet
             const pi = from + i;
             const inRange = rangeFrom !== undefined && rangeTo !== undefined && pi >= rangeFrom && pi <= rangeTo;
             return (
@@ -315,9 +320,10 @@ function SungLayer({ geo, bars, piece, sung, marks }: { geo: ScoreGeometry; bars
     const range = rmsRange(pts.map((p) => p.rms));
     const xy = pts.map((p) => {
       const a = at(qOf(p.t));
-      return a ? { x: a.x, y: headY(a.top, sung.targets[p.i] + sung.shift) - (p.off * sp) / 2, sys: a.sys } : null;
+      const off = sung.blind ? blindOffsetSteps(p.sung, sung.targets[p.i]) : p.off;
+      return a ? { x: a.x, y: headY(a.top, sung.targets[p.i] + sung.shift) - (off * sp) / 2, sys: a.sys } : null;
     });
-    type Run = { tier: string; k: number; t0: number };
+    type Run = { tier: LineTier | 'blind'; k: number; t0: number };
     let run: Run | null = null;
     const t0Of = (r: Run | null) => r?.t0;
     const long = (r: { k: number; t0: number }) => pts[r.k].t - r.t0 >= ARROW_MIN_SEC;
@@ -332,13 +338,13 @@ function SungLayer({ geo, bars, piece, sung, marks }: { geo: ScoreGeometry; bars
       const p = pts[k];
       const a = xy[k - 1];
       const c = xy[k];
-      const tier = lineTier(p.centre, sung.pass);
+      const tier = sung.blind ? 'blind' : lineTier(p.centre, sung.pass);
       if (run && (run.tier !== tier || p.brk)) {
         if (run.tier === 'off' && long(run)) arrow(run.k);
         run = null;
       }
       if (!a || !c || p.brk || a.sys !== c.sys) continue;
-      out.push(<line key={`l${k}`} x1={a.x} y1={a.y} x2={c.x} y2={c.y} stroke={LINE_COLOR[tier]} strokeWidth={lineWidth(p.rms, range, sp)} strokeLinecap="round" data-line-tier={tier} />);
+      out.push(<line key={`l${k}`} x1={a.x} y1={a.y} x2={c.x} y2={c.y} stroke={tier === 'blind' ? LINE_BLIND_COLOR : LINE_COLOR[tier]} strokeWidth={lineWidth(p.rms, range, sp)} strokeLinecap="round" data-line-tier={tier} />);
       run = { tier, k, t0: t0Of(run) ?? pts[k - 1].t };
     }
     if (run?.tier === 'off' && long(run)) arrow(run.k);

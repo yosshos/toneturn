@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { diatonicPos, lineTier, lineWidth, lowVoice, melodyMarks, rmsRange, sungLinePoints, sungMarks, sungOffsetSteps, sungPiece, timeToQ, LINE_MAX_W, LINE_MIN_W } from '../src/engine/sungLine';
+import { blindOffsetSteps, diatonicPos, lineTier, lineWidth, lowVoice, melodyMarks, rmsRange, sungLinePoints, sungMarks, sungOffsetSteps, sungPiece, timeToQ, LINE_MAX_W, LINE_MIN_W } from '../src/engine/sungLine';
 import { ANALYSIS_HALF_SEC } from '../src/engine/sungWindows';
 import type { SungFrame } from '../src/engine/sing';
 import { meterPos } from '../src/ui/SungStaff';
@@ -24,6 +24,11 @@ describe('SPEC-SUNG-TIME §4.6: pitch → staff place', () => {
       expect(o).toBeGreaterThanOrEqual(prev - 1e-9);
       prev = o;
     }
+  });
+  it('hidden notes: the pitch’s own place, no magnified scale around the hidden note', () => {
+    expect(blindOffsetSteps(70, 69)).toBeCloseTo(diatonicPos(70) - diatonicPos(69));
+    // the same sung pitch lands on the same staff height whatever note is hidden
+    for (const w of [67, 69, 72]) expect(diatonicPos(w) + blindOffsetSteps(70.3, w)).toBeCloseTo(diatonicPos(70.3));
   });
   it('diatonic place: naturals a step apart, E–F and B–C a step for one semitone', () => {
     expect(diatonicPos(60)).toBe(diatonicPos(48) + 7);

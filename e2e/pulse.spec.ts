@@ -37,11 +37,12 @@ test('sight-singing: the due note lights on the staff after the count-in', async
   await page.goto(`/?sim=1&unlock=all&lang=en&vlevel=401#/vocal`);
   const play = page.locator('.mini-gate .btn.mega, .gate-play, [data-gate-play]').first();
   if (await play.isVisible({ timeout: 15_000 }).catch(() => false)) await play.click();
-  await expect(page.locator('.sight-score .note-staff svg').first()).toBeVisible({ timeout: 60_000 });
+  await expect(page.locator('.sight-score [data-sung-staff] svg').first()).toBeVisible({ timeout: 60_000 });
   expect(await overflow(page)).toBeLessThanOrEqual(4);
   await page.locator('.vocal-actions .btn.mega').first().click();
   await expect(page.locator('.pn-beat.count')).toBeVisible({ timeout: 15_000 });
-  await expect(page.locator('.sight-score .staff-now')).toBeVisible({ timeout: 15_000 });
+  // SPEC-SUNG-TIME §4.6: the gliding cursor is the now-cue on the staff
+  await expect(page.locator('.sight-score .score-cursor')).toBeVisible({ timeout: 15_000 });
   await page.screenshot({ path: 'test-results/pulse-sight.png' });
 });
 
