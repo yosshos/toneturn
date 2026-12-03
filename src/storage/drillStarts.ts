@@ -13,9 +13,9 @@
 // of `settings.drillStart` unchanged (old places, for old builds and the translation).
 
 import type { Progress, Settings } from './progress';
-import { daysOf, foldStartsEntry, startsOf, unionVoice2StartsRows, type Starts } from './testRows';
+import { daysOf, foldStartsEntry, startsOf, unionVoice2StartsRows, type Starts, type StoredOp } from './testRows';
 import type { FamilyId } from '../engine/drills/types';
-import { translateV1, v2ToShown, VOICE_FAMILIES, VOICE_ORDER_V1, voiceOrderV2 } from '../engine/voiceFamilies';
+import { translateV1, v2ToShown, VOICE_FAMILIES, VOICE_ORDER_V1, voiceOrderV2, voicePlaceableBy } from '../engine/voiceFamilies';
 
 type Legacy = Pick<Settings, 'drillStart'> | null | undefined;
 type Rows = Record<string, { kind: string }> | undefined;
@@ -34,6 +34,8 @@ interface VoiceStartFacts {
   hasV2: boolean;
   /** The refs v1 placed (only without a v2 entry). */
   doneV1: number[];
+  /** The v2 entry's ops (which op could place which level: `voicePlaceableBy`). */
+  ops: StoredOp[];
 }
 
 /** The rows read once per call: the v2 union, the v1 fold (rows + legacy base) and the placed voice levels. */
@@ -52,11 +54,35 @@ const readOf = (rows: Rows, legacy: Starts | undefined): Read => ({
 
 function factsOf(family: string, r: Read): VoiceStartFacts | null {
   const e = r.v2[family];
-  if (e) return { v2: foldStartsEntry(e), hasV2: true, doneV1: [] };
+  if (e) return { v2: foldStartsEntry(e), hasV2: true, doneV1: [], ops: e.ops };
   const v1 = r.v1[family as FamilyId];
   if (typeof v1 !== 'number') return null;
   const t = translateV1(family, v1);
-  return { v2: t.start, hasV2: false, doneV1: t.done };
+  return { v2: t.start, hasV2: false, doneV1: t.done, ops: [] };
+}
+
+/**
+ * The places before a v2 start that it really places: a level of VOICE2_UNBUILT_AT_V2 only when an op that reaches past it
+ * was written after it was built (`voicePlaceableBy`), so a level unbuilt when an op was written never becomes placed by
+ * that op. A translated v1 start (no ops) never sits past an unbuilt level (its start = the first level v1 did not place).
+ */
+function placedBeforeStart(family: string, f: VoiceStartFacts): number[] {
+  return voiceOrderV2(family)
+    .slice(0, Math.max(0, f.v2 - 1))
+    .filter((ref, i) => voicePlaceableBy(ref, '000000') || f.ops.some((o) => o[0] >= i + 2 && voicePlaceableBy(ref, o[2])));
+}
+
+/** A v2 start in the shown family: the first shown level before the start that is not placed (a level built after the
+ *  op), else every shown level before it (`v2ToShown`). Today (nothing built since) this is `v2ToShown`. */
+function shownStart(family: string, f: VoiceStartFacts): number {
+  const placed = new Set(placedBeforeStart(family, f));
+  const full = voiceOrderV2(family);
+  const shown = VOICE_FAMILIES.find((x) => x.id === family)?.refs ?? [];
+  const gap = shown.findIndex((ref) => {
+    const i = full.indexOf(ref);
+    return i >= 0 && i < f.v2 - 1 && !placed.has(ref);
+  });
+  return gap >= 0 ? gap + 1 : v2ToShown(family, f.v2);
 }
 
 function placedOf(family: string, r: Read): Set<number> {
@@ -64,7 +90,7 @@ function placedOf(family: string, r: Read): Set<number> {
   const out = new Set<number>();
   const f = factsOf(family, r);
   if (f) {
-    for (const x of full.slice(0, Math.max(0, f.v2 - 1))) out.add(x);
+    for (const x of placedBeforeStart(family, f)) out.add(x);
     for (const x of f.doneV1) out.add(x);
   }
   const mine = new Set(full);
@@ -78,7 +104,7 @@ export const voiceStartFacts = (family: string, rows: Rows, legacy: Starts | und
 /** §6.2: a voice family's start, in the shown family (v2 entry wins; else v1 translated read-only). */
 export function voiceStartOf(family: string, rows: Rows, legacy: Starts | undefined): number | undefined {
   const f = voiceStartFacts(family, rows, legacy);
-  return f ? v2ToShown(family, f.v2) : undefined;
+  return f ? shownStart(family, f) : undefined;
 }
 
 /** §6.2: `startsOf` with every voice family read through `voiceStartOf`. */
@@ -88,7 +114,7 @@ export function startsOfV2(rows: Rows, legacy: Starts | undefined): Starts {
   const fams = new Set<string>([...Object.keys(out).filter(isVoiceFamily), ...Object.keys(r.v2)]);
   for (const f of fams) {
     const x = factsOf(f, r);
-    if (x) out[f as FamilyId] = v2ToShown(f, x.v2);
+    if (x) out[f as FamilyId] = shownStart(f, x);
     else delete out[f as FamilyId];
   }
   return out;

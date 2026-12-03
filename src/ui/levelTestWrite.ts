@@ -104,7 +104,7 @@ export function levelTestRows(p: Progress, r: LevelTestResult, legacy: Starts | 
   // SPEC-VOICE-2 §6.2: a voice op counts places in the v2 order. A family's first write here seeds its translated v1
   // start as a `set` at the newest v1 op's time (0 when none), and places the v1-placed levels after it (placedlv).
   const seed: Partial<Record<FamilyId, StartOp[]>> = {};
-  const seedPlaced: string[] = [];
+  let seedPlaced: number[] = [];
   for (const [f, o] of Object.entries(ops) as [FamilyId, StartOp][]) {
     if (!o || !isVoiceFamily(f)) continue;
     ops[f] = { ...o, next: shownToV2(f, o.next) };
@@ -112,15 +112,26 @@ export function levelTestRows(p: Progress, r: LevelTestResult, legacy: Starts | 
     if (!facts || facts.hasV2) continue;
     seed[f] = [{ next: facts.v2, mode: 'set', at: newestOpAt(unionStartsRows(p.axisRows)[f]) ?? '000000' }];
     const before = new Set(voiceOrderV2(f).slice(0, Math.max(0, facts.v2 - 1)));
-    for (const ref of facts.doneV1) if (!before.has(ref)) seedPlaced.push(`vocal:${ref}`);
+    for (const ref of facts.doneV1) if (!before.has(ref)) seedPlaced.push(ref);
   }
   // §6.2 build note (levelTestWrite.ts:96): the voice families' legacy bases never reach a v2 row (omitVoice)
   let rows = mergeAxisRows(p.axisRows, startsRows(ops, instOfFamilyV2, omitVoice(legacy), seed)) ?? {};
   if (Object.keys(records).length) rows = mergeAxisRows(rows, axisStoreRow(course, { placedTier: records })) ?? rows;
   const starts = startsOfV2(rows, legacy);
+  // SPEC-VOICE-2 §6.2 (review fix): a family this test LOWERED (its own `set` op) places nothing at or above its final
+  // start — neither the v1-placed levels of its seed nor the levels withRelatedStarts proved
+  let related = r.placedRefs ?? [];
+  const lowered = (Object.entries(ops) as [FamilyId, StartOp][]).filter(([f, o]) => o && o.mode === 'set' && isVoiceFamily(f));
+  for (const [f] of lowered) {
+    const fin = voiceStartFacts(f, rows, legacy)?.v2 ?? 1;
+    const full = voiceOrderV2(f);
+    const atOrAbove = (ref: number) => full.includes(ref) && full.indexOf(ref) >= fin - 1;
+    seedPlaced = seedPlaced.filter((ref) => !atOrAbove(ref));
+    related = related.filter((ref) => !atOrAbove(ref));
+  }
   // §6.1: the levels a step proved exactly (Rung.own) are per-level placed records, independent of the family start;
   // SPEC-VOICE-2 §6.2: so are the v1-placed levels of a seeded family and the levels withRelatedStarts proved
-  const own = [...new Set([...ownPlacedLevels(r.runs), ...seedPlaced, ...(r.placedRefs ?? []).map((n) => `vocal:${n}`)])];
+  const own = [...new Set([...ownPlacedLevels(r.runs), ...seedPlaced.map((n) => `vocal:${n}`), ...related.map((n) => `vocal:${n}`)])];
   if (own.length) rows = mergeAxisRows(rows, daysRows('placedlv', own, dayNumber(today))) ?? rows;
   const marks = daysOf(rows, 'marks');
   const fresh = [...new Set([...placedStepIds(starts), ...own])].filter((id) => marks[id] === undefined);

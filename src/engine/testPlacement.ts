@@ -404,8 +404,13 @@ export function migratePlacedTier(course: CourseId, starts: Partial<Record<strin
   for (const x of strands) for (const f of familiesOfStrand(x)) own.add(f);
   const perArea = new Map<string, number[]>();
   const into = new Set<string>();
-  for (const [f, start] of Object.entries(starts)) {
-    if (typeof start !== 'number' || start <= 1 || !own.has(f) || MIC_BLIND_FAMILIES.includes(f as FamilyId)) continue;
+  // SPEC-VOICE-2 §6.2 (review fix): a voice family counts when it has placed levels (`voicePlaced`), not by its start: a
+  // translated v1 start can be 1 while v1 placed levels after it (v-time 3 → 2411, with 1101 and 1102 placed)
+  const fams = course === 'voice' && voicePlaced ? [...new Set([...Object.keys(starts), ...Object.keys(voicePlaced)])] : Object.keys(starts);
+  for (const f of fams) {
+    const start = starts[f];
+    const has = course === 'voice' && voicePlaced ? (voicePlaced[f]?.length ?? 0) > 0 : typeof start === 'number' && start > 1;
+    if (!has || !own.has(f) || MIC_BLIND_FAMILIES.includes(f as FamilyId)) continue;
     for (const ax of axesOf(course)) {
       if (ax.repertoire || MIDI_ONLY_AXES.includes(ax.id)) continue;
       const t = startTierOf(course, f, start, ax.id, voicePlaced?.[f]);

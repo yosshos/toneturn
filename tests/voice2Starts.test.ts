@@ -1,12 +1,12 @@
 // SPEC-VOICE-2 §8 V2-MIG-1 (versioned voice starts, §6.2) and V2-UNLOCK-1 (family-order unlock, §4.3.1).
 import { describe, expect, it } from 'vitest';
 import { emptyProgress, type Progress, type Settings } from '../src/storage/progress';
-import { mergeAxisRows, type AxisRow } from '../src/storage/axisRows';
+import { axisReaders, mergeAxisRows, type AxisRow } from '../src/storage/axisRows';
 import { at36, daysOf, startsRows, startsRowId, unionStartsRows, unionVoice2StartsRows, type StartOp, type Starts } from '../src/storage/testRows';
 import { startsMirror, startsOfV2 as startsOfV2T, voiceDone as voiceDoneT, voicePlaced as voicePlacedT, voiceStartOf as voiceStartOfT } from '../src/storage/drillStarts';
 import { instOfFamily, levelTestRows as levelTestRowsT, testFacts as testFactsT, type LevelTestResult } from '../src/ui/levelTestWrite';
 import { levelTestMigrationRows } from '../src/ui/levelTestMigrate';
-import { shownToV2, translateV1, v2ToShown, VOICE_FAMILIES, VOICE_ORDER_V1, vocalLevelByRef, voiceLevelUnlocked, voiceOrderV2, voicePractised } from '../src/engine/voiceFamilies';
+import { shownToV2, translateV1, v2ToShown, VOICE2_BUILT_SINCE, VOICE2_UNBUILT_AT_V2, VOICE_FAMILIES, VOICE_ORDER_V1, vocalLevelByRef, voiceLevelUnlocked, voiceOrderV2, voicePlaceableBy, voicePractised } from '../src/engine/voiceFamilies';
 import { voiceStartState, voiceStrands, voiceTake } from '../src/engine/voiceLevelTest';
 import type { Run } from '../src/engine/testPlacement';
 
@@ -199,6 +199,73 @@ describe('V2-MIG-1 cases', () => {
     const again = levelTestRows(p1, voiceResult({ 'v-ear': 5 }), { 'v-ear': 3 }, new Date('2026-12-04T10:00:00Z'), '2026-12-04');
     expect(again.starts['v-ear']).toBe(5);
     expect(v2Entry(again.axisRows, 'v-ear')!.ops.filter((o) => o[1] === 1).length).toBe(1); // no second seed
+  });
+});
+
+describe('review fixes: unbuilt levels are never placed by an op written before they were built (§6.2)', () => {
+  it('(b) contents: v-time v1 3 + a test at 4 places exactly 1101, 1102, 1103 (never 2411–2416)', () => {
+    const p = withRows(v1Rows({ 'v-time': 3 }, { 'v-time': op(3, 'max', T1) }));
+    const out = levelTestRows(p, voiceResult({ 'v-time': 4 }), { 'v-time': 3 }, new Date('2026-12-03T10:00:00Z'), '2026-12-03');
+    expect([...voicePlaced('v-time', out.axisRows, { 'v-time': 3 })].sort((a, b) => a - b)).toEqual([1101, 1102, 1103]);
+    expect(out.starts['v-time']).toBe(4);
+  });
+
+  it('a start past the family end stops after its last built level; 2410 and the unbuilt entry levels stay unplaced', () => {
+    const shown = fam('v-dyn').refs;
+    expect(shownToV2('v-dyn', shown.length + 1)).toBe(voiceOrderV2('v-dyn').indexOf(shown[shown.length - 1]) + 2);
+    expect(shownToV2('v-dyn', shown.length + 5)).toBe(shownToV2('v-dyn', shown.length + 1));
+    const p = withRows(v1Rows({ 'v-dyn': 1 }));
+    const out = levelTestRows(p, voiceResult({ 'v-dyn': shown.length + 1 }), {}, new Date('2026-12-03T10:00:00Z'), '2026-12-03');
+    const placed = voicePlaced('v-dyn', out.axisRows, {});
+    expect([...placed].sort((a, b) => a - b)).toEqual([...shown].sort((a, b) => a - b));
+    for (const r of VOICE2_UNBUILT_AT_V2) expect(placed.has(r), String(r)).toBe(false);
+  });
+
+  it('once a level is built, an op written before its release still never places it; a later op does', () => {
+    const since = VOICE2_BUILT_SINCE as Record<number, string>;
+    try {
+      since[2411] = at36('2027-01-01T00:00:00Z');
+      expect(voicePlaceableBy(2411, at36('2026-12-03T10:00:00Z'))).toBe(false);
+      expect(voicePlaceableBy(2411, at36('2027-02-01T00:00:00Z'))).toBe(true);
+      expect(voicePlaceableBy(2412, at36('2027-02-01T00:00:00Z'))).toBe(false); // no release time = never
+      const p = withRows(v1Rows({ 'v-time': 3 }, { 'v-time': op(3, 'max', T1) }));
+      const old = levelTestRows(p, voiceResult({ 'v-time': 4 }), { 'v-time': 3 }, new Date('2026-12-03T10:00:00Z'), '2026-12-03').axisRows;
+      expect(voicePlaced('v-time', old, {}).has(2411)).toBe(false);
+      const v2op = startsRows({ 'v-time': { next: 10, mode: 'max', at: at36('2027-02-01T00:00:00Z') } } as never, () => 'voice2') as unknown as Rows;
+      expect(voicePlaced('v-time', mergeAxisRows(old, v2op), {}).has(2411)).toBe(true);
+      expect(voicePlaced('v-time', mergeAxisRows(old, v2op), {}).has(2412)).toBe(false);
+    } finally {
+      delete since[2411];
+    }
+  });
+
+  it('every shown level that was unbuilt at v2 has its release time (the build that adds it must add one)', () => {
+    for (const f of VOICE_FAMILIES) for (const r of f.refs) if (VOICE2_UNBUILT_AT_V2.has(r)) expect(VOICE2_BUILT_SINCE[r], `${f.id} ${r}`).toBeDefined();
+  });
+
+  it('a translated v1 start never places an unbuilt level', () => {
+    for (const [f, v1] of Object.entries(VOICE_ORDER_V1))
+      for (let n = 1; n <= v1.refs.length + 1; n++) for (const r of voicePlaced(f, v1Rows({ [f]: n }), undefined)) expect(VOICE2_UNBUILT_AT_V2.has(r), `${f} ${n} ${r}`).toBe(false);
+  });
+
+  it('a test that LOWERS a seeded family places nothing at or above its final start (v-ear v1 3, lowered to 2: 8 not placed)', () => {
+    const p = withRows(v1Rows({ 'v-ear': 3 }));
+    const r: LevelTestResult = { ...voiceResult({ 'v-ear': 2 }, [missedRun('v-ear')]), lowerAreas: ['pitch', 'harmony'] };
+    const out = levelTestRows(p, r, { 'v-ear': 3 }, new Date('2026-12-03T10:00:00Z'), '2026-12-03');
+    expect(out.starts['v-ear']).toBe(2);
+    expect(daysOf(out.axisRows, 'placedlv')['vocal:8']).toBeUndefined();
+    expect([...voicePlaced('v-ear', out.axisRows, { 'v-ear': 3 })]).toEqual([1203]);
+    // not lowered: the seed's v1-placed level after the start stays placed
+    const up = levelTestRows(p, voiceResult({ 'v-ear': 4 }), { 'v-ear': 3 }, new Date('2026-12-03T10:00:00Z'), '2026-12-03');
+    expect(daysOf(up.axisRows, 'placedlv')['vocal:8']).toBeDefined();
+  });
+
+  it('the migration seeds the Time prior for a v1 learner with v-time 3 (translated start 1, 1101 and 1102 placed)', () => {
+    const rows = levelTestMigrationRows({ ...emptyProgress(), testsDone: { voice: true } }, { drillStart: { 'v-time': 3 }, voiceRange: { low: 48, high: 72 } } as never, '2026-12-03') ?? {};
+    const rec = axisReaders(rows).placedTier('voice', 'time');
+    expect(rec).not.toBeNull();
+    const stored = (rows['ax:voice:store'] as unknown as { placedTier: Record<string, { src: string }> }).placedTier.time;
+    expect(stored.src).toBe('migrated');
   });
 });
 

@@ -631,15 +631,39 @@ const PLANNED_ORDER: Record<string, number[]> = {
 export const voiceOrderV2 = (familyId: string): readonly number[] => PLANNED_ORDER[familyId] ?? ALL_VOICE_FAMILIES.find((f) => f.id === familyId)?.refs ?? [];
 const shownRefs = (familyId: string): readonly number[] => VOICE_FAMILIES.find((f) => f.id === familyId)?.refs ?? [];
 
+/**
+ * §6.2 (review of stages 1–3): the refs of the v2 orders that were NOT built (shown) when versioned starts shipped —
+ * the planned 2401–2455 (§7 stage 10) and the levels hidden until verified. Frozen: a level unbuilt when a start op is
+ * written never becomes placed by that op (`voicePlaceableBy`). Never edit; add a release time to VOICE2_BUILT_SINCE.
+ */
+export const VOICE2_UNBUILT_AT_V2: ReadonlySet<number> = new Set([
+  309, 2401, 2402, 2403, 2404, 2405, 2406, 2407, 2408, 2409, 2410, 2411, 2412, 2413, 2414, 2415, 2416, 2421, 2422, 2423, 2424, 2425, 2431, 2432, 2433,
+  2434, 2435, 2436, 2437, 2438, 2439, 2440, 2441, 2451, 2452, 2453, 2454, 2455,
+]);
+/**
+ * When a level of VOICE2_UNBUILT_AT_V2 is built (shown), the release time (at36: Unix seconds, base 36, 6+ chars) from
+ * which start ops may place it. A shown level missing here is never placed by a start op (tests/voice2Starts.test.ts
+ * lists them, so the build that adds it adds its time).
+ */
+export const VOICE2_BUILT_SINCE: Readonly<Record<number, string>> = {};
+const cmpAt36 = (a: string, b: string): number => (a.length !== b.length ? a.length - b.length : a < b ? -1 : a > b ? 1 : 0);
+/** §6.2: whether a start op written at `at` (at36) may place `ref`: the level was built when the op was written. */
+export function voicePlaceableBy(ref: number, at: string): boolean {
+  if (!VOICE2_UNBUILT_AT_V2.has(ref)) return true;
+  const since = VOICE2_BUILT_SINCE[ref];
+  return since !== undefined && cmpAt36(at, since) >= 0;
+}
+
 /** A start in the shown family (1-based: the levels before it are done) → its place in the v2 order (just after the last
- *  done level, so an unbuilt level after it is never counted done). */
+ *  done level, so an unbuilt level after it is never counted done). A start past the family's end → just after its last
+ *  built level (never past the planned, unbuilt ones). */
 export function shownToV2(familyId: string, p: number): number {
   const shown = shownRefs(familyId);
   const full = voiceOrderV2(familyId);
-  if (p <= 1) return Math.max(1, p);
-  if (p - 1 >= shown.length) return full.length + 1;
-  const i = full.indexOf(shown[p - 2]);
-  return i < 0 ? p : i + 2;
+  if (p <= 1 || !shown.length) return Math.max(1, Math.min(p, 1));
+  const last = Math.min(p - 1, shown.length);
+  const i = full.indexOf(shown[last - 1]);
+  return i < 0 ? last + 1 : i + 2;
 }
 /** A place in the v2 order → the start in the shown family (the shown levels before it, + 1). */
 export function v2ToShown(familyId: string, q: number): number {
