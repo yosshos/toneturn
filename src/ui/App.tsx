@@ -104,6 +104,7 @@ import { LESSON_ORDER, runLevelFor, runsWorkshop, type LessonDef, type LessonId,
 import type { SessionState } from '../engine/session';
 import type { DomainId } from '../engine/rating';
 import { adaptPlacement, placementLesson, puzzleBand, reviewLesson, weekId, weeklyPuzzle } from '../engine/adaptive';
+import { loadRunRungs } from './runRungStore';
 import { SkillMap } from './SkillMap';
 import { courseLevelsOf } from './courseProgress';
 import { NickPrompt } from './Profile';
@@ -1784,11 +1785,12 @@ export function App() {
     go(r);
   };
   /** Can the due mistakes be rebuilt as a review session? (Due tags from old lessons may not rebuild — 0.68.1.) */
-  const canReview = () => reviewLesson(progress.review, 1) !== null;
+  const canReview = () => reviewLesson(progress.review, 1, undefined, undefined, { runRung: loadRunRungs() }) !== null;
   /** The review of due mistakes; never a dead tap (0.68.1, owner): when none of the due items can be rebuilt, the
    * weakest skill's practice opens instead. */
   const openReview = (fallback: SkillId = weakestSkill(ratingsOf(progress))) => {
-    const def = reviewLesson(progress.review, Date.now() >>> 0);
+    // SPEC-SUNG-TIME §16.2: fast run reviews at this device's tempo-ladder rung
+    const def = reviewLesson(progress.review, Date.now() >>> 0, undefined, undefined, { runRung: loadRunRungs() });
     if (def) return openGenerated(def, undefined, false, { key: 'review', title: t.review });
     practiceSkill(fallback);
   };

@@ -8,6 +8,8 @@ import type { SkillId } from '../engine/lesson';
 import { useMiniGate } from './MiniLesson';
 import { vocalUnit } from '../content/miniStore';
 import { NotesView } from './NotesView';
+import { SungStaff } from './SungStaff';
+import { melodyMarks } from '../engine/sungLine';
 import { loadClick, PulseNotes, pulseClicks, saveClick, usePulseNow, type Pulse, type PulseClock } from './PulseNotes';
 import { remarksFor } from '../engine/feedback';
 import { sungMelodyRemarks } from '../engine/feedbackMelody';
@@ -48,6 +50,7 @@ import {
   memoryFactor,
   scaleTonic,
   VOCAL_TOP_LEVEL,
+  type MelodyGrid,
   type MetricKey,
   type TakeGrade,
   type VibratoStyle,
@@ -83,6 +86,7 @@ import { NoVoiceBanner, VoiceCheck } from './VoiceCheck';
 import { prefersCalm } from './Flight';
 
 import { paceFrames, SIM_RT } from './simRt';
+import { useHeadphoneHint } from './headphoneHint';
 import { MT } from '../i18n/measureText';
 
 const fill = (s: string, v: Record<string, string | number>) => Object.entries(v).reduce((a, [k, x]) => a.replaceAll(`{${k}}`, String(x)), s);
@@ -823,6 +827,8 @@ function VocalSession({
   const [noteIdx, setNoteIdx] = useState(saved?.noteIdx ?? 0);
   const [phase, setPhase] = useState<Phase>('ready');
   const [frames, setFrames] = useState<SungFrame[]>([]);
+  /** The graded take's grid (SPEC-SUNG-TIME §12.3; its frames already shifted so beat 1 = 0), or null. */
+  const [takeGrid, setTakeGrid] = useState<MelodyGrid | null>(null);
   const [grade, setGrade] = useState<TakeGrade | null>(null);
   const [audioUrl, setAudioUrl] = useState<string | null>(null);
   const [onsetAt, setOnsetAt] = useState<number | null>(null);
@@ -841,6 +847,9 @@ function VocalSession({
   });
   const best = useRef<Record<string, { score: number; take: VocalTake }>>(saved?.best ?? {});
   const feed = useMemo(() => new SingFeed(), []);
+  // SPEC-SUNG-TIME §4.6: the staff reads the take's frames straight from the feed (beat 1 = 0 on a timed take)
+  const feedFrames = useMemo(() => () => feed.frames, [feed]);
+  const feedZero = useMemo(() => () => 0, []);
   const [why, setWhy] = useState(false);
   // Fading support: after a strong take of a melody, the next takes are sung blind (outlines only until review).
   const strongTakes = useRef<Record<string, number>>({});
@@ -883,6 +892,8 @@ function VocalSession({
   const pulse = useMemo(() => (multiNote(item) ? null : pulseOf(item, targets)), [item, targets]);
   /** The notes are the task (scale by name, by ear): the now-cue shows dots, the reference lights nothing. */
   const hiddenTask = (item.kind === 'scale' && item.scale?.hear === 'tonic') || !!item.ear;
+  // SPEC-SUNG-TIME §4.4.4: once, while singing on the click without headphones
+  const hpHint = useHeadphoneHint(phase === 'singing' && !!pulse && !SIMULATED);
 
   useEffect(
     () => () => {
@@ -902,6 +913,7 @@ function VocalSession({
     captureT0.current = null;
     setGrade(null);
     setFrames([]);
+    setTakeGrid(null);
     setOnsetAt(null);
     setAudioUrl(null);
     setPulseClock(null);
@@ -924,6 +936,8 @@ function VocalSession({
     const buf: SungFrame[] = [];
     let onset: number | null = null;
     let got: SungFrame[] | null = null;
+    /** Beat 1 on the raw frames' clock (s, the mic's delay out) once known: SPEC-SUNG-TIME §13.1. */
+    let zero: number | null = null;
     let audio: Blob | undefined;
     let tick: ReturnType<typeof setInterval> | undefined;
     const startTicking = () => {
@@ -1034,15 +1048,60 @@ function VocalSession({
       c.signal.addEventListener('abort', () => clickCtl.abort());
       captureT0.current = performance.now() + lead * 1000;
       feed.zeroWall = captureT0.current;
+      // SPEC-SUNG-TIME §12.3 / §13.1: beat 1 on the frames' clock = (the clicks' heard start + the count-in + the mic's
+      // delay − the capture's real start). Known once both moments are in; until then the raw frames wait (§15.4).
+      const timed = !!pulse && !SIMULATED;
+      const latMs = settings.micLatencyMs ?? 70; // §13.4: uncalibrated = 70 ms on this path
+      let heardStart: number | null = null;
+      let capT0: number | null = null;
+      const waiting: SungFrame[] = [];
+      /** §4.4 / §12.2: when each click is heard (perf ms); the capture blanks the frames they reach. */
+      const blank: number[] = [];
+      const keepAt = (f: SungFrame, z: number) => {
+        if (f.t >= z - 0.4) keep({ ...f, t: f.t - z });
+      };
+      /** Review fix 3: the click failed to start (no heard start by the capture's start, or play rejected): the frames
+       *  shift by the count-in at once, as before, so the live view draws; no grid. */
+      let fellBack = false;
+      const fallBack = () => {
+        if (fellBack || zero !== null) return;
+        fellBack = true;
+        for (const f of waiting.splice(0)) if (f.t >= lead - 0.4) keep({ ...f, t: f.t - lead });
+      };
+      const settleZero = () => {
+        if (fellBack || zero !== null || heardStart === null || capT0 === null) return;
+        const z = (heardStart + lead * 1000 + latMs - capT0) / 1000;
+        zero = z;
+        // the frames now carry the mic's delay out: the lane, its clock and the playback follow the same clock
+        feed.latency = 0;
+        feed.zeroWall = heardStart + lead * 1000 + latMs;
+        captureT0.current = feed.zeroWall;
+        playOffset.current = z;
+        for (const f of waiting.splice(0)) keepAt(f, z);
+      };
       if (pulse) {
-        const pc = pulseClicks(pulse, clickOn);
+        const pc = pulseClicks(pulse, clickOn, 4, !SIMULATED);
         setPulseClock({ pulse, zero: captureT0.current });
         // STAGE C one part from the score: the other parts sound in time with the take (with headphones; without, the
         // bleed-gated take below plays them).
         const parts = item.more?.parts ? partEvents(item, targets, lead, pulse.beat) : [];
-        void piano.play([...pc.events, ...parts], Math.max(pc.length, ...parts.map((e) => e.start + e.duration + 0.2)), clickCtl.signal).catch(() => {});
+        void piano
+          .play([...pc.events, ...parts], Math.max(pc.length, ...parts.map((e) => e.start + e.duration + 0.2)), clickCtl.signal, (heard) => {
+            if (c.signal.aborted) return;
+            heardStart = heard;
+            // §18.2: only the clicks blank (the score's other parts are the bleed gate's)
+            blank.push(...pc.events.map((e) => heard + e.start * 1000));
+            setPulseClock({ pulse, zero: heard + lead * 1000 });
+            settleZero();
+          })
+          .catch(() => fallBack());
       }
       const keepShifted = (f: SungFrame) => {
+        if (timed && !fellBack) {
+          if (zero === null) waiting.push(f);
+          else keepAt(f, zero);
+          return;
+        }
         if (f.t >= lead - 0.4) keep(lead ? { ...f, t: f.t - lead } : f);
       };
       if (SIMULATED) {
@@ -1083,9 +1142,18 @@ function VocalSession({
           record: true,
           // G15: the spectral centroid on held notes (brightness within the note, soft information)
           centroid: item.kind === 'hold' || item.kind === 'straight' || item.kind === 'messa',
+          blank,
+          blankLatMs: latMs,
+          onCapturing: () => {
+            capT0 = performance.now();
+            settleZero();
+            // the clicks' start is reported as they are scheduled, before the capture opens: none by now = no click
+            if (timed && heardStart === null) fallBack();
+          },
           onFrame: keepShifted,
         });
         clickCtl.abort();
+        if (zero === null) fallBack();
         if (r.kind === 'frames') {
           got = lead ? buf : r.frames;
           audio = r.audio;
@@ -1106,7 +1174,10 @@ function VocalSession({
     setFrames(got ?? []);
     feed.load(got ?? []);
     setSel(null);
-    const g = got ? (MORE_KINDS.includes(item.kind) ? gradeMore(item, got, range) : gradeTake(item, got, range, style, noteIdx)) : { unclear: true, score: 0, metrics: [], weakest: null };
+    // The take's grid (frames already shifted so beat 1 = 0): only when its zero is known (§12.3); else as before.
+    const grid: MelodyGrid | null = pulse && zero !== null ? { zero: 0, onsets: pulse.onsets, beat: pulse.beat, end: pulse.length } : null;
+    setTakeGrid(grid);
+    const g = got ? (MORE_KINDS.includes(item.kind) ? gradeMore(item, got, range, grid) : gradeTake(item, got, range, style, noteIdx, grid)) : { unclear: true, score: 0, metrics: [], weakest: null };
     setGrade(g);
     if (!g.unclear && !SIMULATED) noteVocalDetail(g);
     if (!g.unclear && g.score >= 0.8) strongTakes.current[item.id] = (strongTakes.current[item.id] ?? 0) + 1;
@@ -1250,7 +1321,7 @@ function VocalSession({
   const remarkLine = (() => {
     if (!grade || grade.unclear || !frames.length) return null;
     if (['melody', 'leap', 'rhythmic', 'scale', 'staccato', 'harmony-line', 'vibrato-notes', 'sight'].includes(item.kind)) {
-      const items = sungMelodyRemarks(frames, shownTargets);
+      const items = sungMelodyRemarks(frames, shownTargets, takeGrid);
       return items.length ? melodyRemarkText(items, settings.uiLang) : null;
     }
     // Glides move on purpose; ornaments are judged by shape and speed (their own metrics), not as one note.
@@ -1273,6 +1344,27 @@ function VocalSession({
     : shownTargets.map((m) => ({ midi: m }));
   if (pulse) for (const k of moneyNotes(shownTargets, laneTargets.map((x) => x.dur ?? 0))) laneTargets[k].golden = true;
   const melNotes = phase === 'result' && grade && !grade.unclear && pulse ? grade.melody?.notes ?? null : null;
+  // SPEC-SUNG-TIME §4.6: a timed melody or sight line is sung on the staff (cursor, window bars, the sung line), and
+  // its marks come there after the take; ear items keep the notes hidden until then.
+  const staffItem = !!pulse && (item.kind === 'melody' || item.kind === 'sight');
+  const vocalStaff = staffItem && pulse ? (
+    <SungStaff
+      targets={shownTargets}
+      pulse={pulse}
+      frames={feedFrames}
+      zero={feedZero}
+      clockZero={phase !== 'result' ? pulseClock?.zero ?? null : null}
+      pass={pass}
+      marks={melNotes ? melodyMarks(melNotes, pass, pulse.beat) : undefined}
+      // fading support: after a strong take a melody is sung blind (the notes come back in the review)
+      hideNotes={hidden || (!isSight(item) && phase === 'singing' && (strongTakes.current[item.id] ?? 0) >= 1)}
+      range={range}
+      lang={lang}
+      onNote={melNotes ? setSel : undefined}
+      selected={sel}
+      playTime={playing ? () => (player.current ? player.current.currentTime - playOffset.current : null) : null}
+    />
+  ) : null;
   const playClock = playing ? () => (player.current ? player.current.currentTime - playOffset.current : null) : null;
   const togglePlay = () => {
     if (!audioUrl) return;
@@ -1352,8 +1444,8 @@ function VocalSession({
         {!test && fill(t.vocalItemOf, { i: i + 1, n: items.length })}
         {noteCount > 1 && ` · ${fill(t.vocalNoteOf, { i: noteIdx + 1, n: noteCount })}`}
       </p>
-      {/* sight-singing: the instruction gives the score its room while singing (the brief already said it) */}
-      {phase !== 'result' && !(isSight(item) && phase === 'singing') && <p className="vocal-instr">
+      {/* a score take: the instruction gives the staff its room while singing (the brief already said it) */}
+      {phase !== 'result' && !((isSight(item) || (!!pulse && item.kind === 'melody')) && phase === 'singing') && <p className="vocal-instr">
         {item.ear
           ? earInstruction(item, settings.uiLang === 'en' ? 'en' : 'he', (s) => t.intervalNames[String(s)] ?? '')
           : item.kind === 'scale' && item.scale
@@ -1403,7 +1495,7 @@ function VocalSession({
       {/* After a sight-singing take the review lane (blocks, chips, curve) stands in for the score. */}
       {isSight(item) && phase !== 'result' ? (
         <div className="sight-score">
-          <NotesView midis={shownTargets} keyPc={pc(sightKeyName(item, shownTargets[0]))} settings={settings} durs={item.durs} clef={item.more?.clef ?? (range.low <= 45 ? 'bass' : undefined)} now={pulseNow} />
+          {vocalStaff ?? <NotesView midis={shownTargets} keyPc={pc(sightKeyName(item, shownTargets[0]))} settings={settings} durs={item.durs} clef={item.more?.clef ?? (range.low <= 45 ? 'bass' : undefined)} now={pulseNow} />}
           <div className="pulse-wrap compact">
             <PulseNotes clock={pulseClock} count={0} labels={null} beatOnly />
             <small className="field-hint">♩ = {item.bpm ?? 72}</small>
@@ -1423,6 +1515,7 @@ function VocalSession({
           <PulseNotes clock={pulseClock} count={0} labels={null} beatOnly />
         </div>
       )}
+      {hpHint && phase === 'singing' && <p className="hint hp-hint">{t.headphoneHint}</p>}
       {pulse && phase !== 'result' && phase !== 'singing' && !isSight(item) && (
         <div className="pulse-wrap">
           <PulseNotes clock={pulseClock} count={targets.length} labels={hiddenTask ? null : isSight(item) ? null : targets.map((m) => noteLabel(m, settings))} />
@@ -1440,7 +1533,8 @@ function VocalSession({
       {/* Sight-singing: the score is the task and carries the now-cue; a lane would give the pitches away (and
           push the screen past a phone). It shows the take only in review. */}
       <div className="sing-lane-wrap">
-      {(!isSight(item) || phase === 'result') && <SingLane
+      {staffItem && (!isSight(item) || phase === 'result') && vocalStaff}
+      {(!isSight(item) || phase === 'result') && !staffItem && <SingLane
         feed={feed}
         targets={laneTargets}
         mode={pulse ? 'melody' : 'hold'}

@@ -42,11 +42,12 @@ export class FakeAudio implements AudioEngine, RhythmAudio {
   stopAll() {
     this.log.push('stop');
   }
-  async playTimeline(tl: RhythmTimelineLike, signal: AbortSignal, onBeat?: (i: number, accent: boolean) => void, onResponseStart?: (perf: number) => void) {
+  async playTimeline(tl: RhythmTimelineLike, signal: AbortSignal, onBeat?: (i: number, accent: boolean) => void, onResponseStart?: (perf: number) => void, onScheduled?: (heard: number[]) => void) {
     if (signal.aborted) throw new Cancelled();
     this.log.push(`timeline:${tl.wood.length}`);
-    tl.clicks.forEach((c, i) => onBeat?.(i, c.accent));
     const start = 1000;
+    onScheduled?.(tl.clicks.filter((c) => !c.silent).map((c) => start + (c.t - tl.responseAt) * 1000));
+    tl.clicks.forEach((c, i) => onBeat?.(i, c.accent));
     onResponseStart?.(start);
     this.respond(start);
     await Promise.resolve();

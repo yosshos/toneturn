@@ -11,6 +11,32 @@ import type { NoteMark } from '../engine/noteMarks';
 import { headX } from './NoteViews';
 import { VF_ORNAMENT } from '../engine/ornaments';
 import { graceGroup, markVoice2, signAfterGrace } from './vfGrace';
+import type { SungFrame } from '../engine/sing';
+import { ARROW_MIN_SEC, BLIND_REF, diatonicPos, LINE_BLIND_COLOR, LINE_COLOR, lineTier, lineWidth, rmsRange, sungLinePoints, timeToQ, type LineTier } from '../engine/sungLine';
+
+/** SPEC-SUNG-TIME §4.6: the sung line drawn on a one-staff piece built from the targets (engine/sungLine.sungPiece). */
+export interface SungOverlay {
+  /** The take's frames so far (polled every frame while it runs). */
+  frames: () => readonly SungFrame[];
+  /** Beat 1 on the frames' clock (s); null = not known yet (no line). */
+  zero: () => number | null;
+  /** Sounding pitches, one per Piece.notes index. */
+  targets: readonly number[];
+  /** s from beat 1, and each note's written start (quarter beats). */
+  onsets: readonly number[];
+  starts: readonly number[];
+  end: { s: number; q: number };
+  /** The drawing's transposition (12 under the treble clef with an 8 below). */
+  shift: number;
+  /** The course's pass band (cents). */
+  pass: number;
+  /** A tap on a note's column (the review's note detail). */
+  onNote?: (i: number) => void;
+  /** The selected note (outlined column). */
+  selected?: number | null;
+  /** The written notes are hidden: a neutral line at the pitch's own place, no tiers, no arrows (no answer hints). */
+  blind?: boolean;
+}
 
 type VF = typeof import('vexflow/bravura');
 let vfPromise: Promise<VF> | null = null;
@@ -49,6 +75,9 @@ export function ScoreView({
   live,
   cursorSource,
   played,
+  sung,
+  hideNotes = false,
+  units,
 }: {
   piece: Piece;
   /** Bars shown (default all). */
@@ -84,13 +113,21 @@ export function ScoreView({
    * instead (MIDI, in the drawing's pitch) — drawn beside it on the staff, with its accidental and ledger lines.
    */
   played?: Map<number, number[]>;
+  /** SPEC-SUNG-TIME §4.6: the sung line and each note's window bar, under the heads. */
+  sung?: SungOverlay;
+  /** Ear and memory items while singing: an empty staff (the notes are drawn but hidden, so nothing moves on reveal). */
+  hideNotes?: boolean;
+  /** Drawing units a bar (default 300): fewer = a bigger staff on the same width. */
+  units?: number;
 }) {
   const layout = useMemo(() => layoutPiece(piece), [piece]);
   const last = Math.min(layout.length - 1, to ?? layout.length - 1);
   const bars = layout.slice(from, last + 1);
   const ref = useRef<HTMLDivElement>(null);
   const wrap = useRef<HTMLDivElement>(null);
-  const [geo, setGeo] = useState<ScoreGeometry | null>(null);
+  // the geometry belongs to the piece it was measured on: a new piece with more bars must not read the old one's
+  const [drawn, setDrawn] = useState<{ geo: ScoreGeometry; piece: Piece } | null>(null);
+  const geo = drawn && drawn.piece === piece ? drawn.geo : null;
   const [failed, setFailed] = useState(false);
   // A phone: one bar a system, so the grand staff's heads draw at 9 px or more (COURSE-FEEDBACK-UI follow-up).
   const perLine = barsPerLine ?? (typeof window === 'undefined' ? 4 : window.innerWidth < 400 ? 1 : window.innerWidth < 560 ? 2 : 4);
@@ -103,14 +140,14 @@ export function ScoreView({
         const el = ref.current;
         if (cancelled || !el) return;
         el.innerHTML = '';
-        setGeo(drawScore(VF, el, piece, bars, perLine, marks, octaveClef));
+        setDrawn({ geo: drawScore(VF, el, piece, bars, perLine, marks, octaveClef, units), piece });
       })
       .catch(() => setFailed(true));
     return () => {
       cancelled = true;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [piece, from, last, perLine, markKey, octaveClef]);
+  }, [piece, from, last, perLine, markKey, octaveClef, units]);
 
   // cursor position (percent of the drawn width / height)
   const cur = geo && cursorBeat !== null && cursorBeat !== undefined ? cursorPos(geo, bars, cursorBeat) : null;
@@ -187,12 +224,14 @@ export function ScoreView({
   }, [focusKey, rangeFrom, geo]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
-    <div className="score-view" ref={wrap} data-score="1">
+    <div className={`score-view${hideNotes ? ' hide-notes' : ''}${sung ? ' sung' : ''}`} ref={wrap} data-score="1" data-hide-notes={hideNotes ? '1' : undefined}>
       <div className="score-inner">
+        {geo && sung && <SungLayer geo={geo} bars={bars} piece={piece} sung={sung} marks={marks} />}
         <div ref={ref} />
         {geo &&
           bars.map((b, i) => {
             const g = geo.bars[i];
+            if (!g) return null; // a longer range, not drawn yet
             const pi = from + i;
             const inRange = rangeFrom !== undefined && rangeTo !== undefined && pi >= rangeFrom && pi <= rangeTo;
             return (
@@ -208,6 +247,7 @@ export function ScoreView({
             );
           })}
         {geo && <PlayedHeads geo={geo} played={played} marks={live ?? marks} piece={piece} />}
+        {geo && sung?.onNote && <SungHits geo={geo} bars={bars} sung={sung} />}
         {cursorSource ? (
           <span ref={curEl} className="score-cursor" style={{ display: 'none' }} aria-hidden="true" data-score-cursor="1" />
         ) : (
@@ -220,6 +260,123 @@ export function ScoreView({
 }
 
 const STEP: Record<string, number> = { C: 0, D: 1, E: 2, F: 3, G: 4, A: 5, B: 6 };
+
+/**
+ * SPEC-SUNG-TIME §4.6: under the heads, each note's window bar (grey; the mark's colour after the take) and the sung
+ * line (raw pitch, coloured by its centre, as thick as its level). Polls the frames while they grow (~20 a second).
+ */
+function SungLayer({ geo, bars, piece, sung, marks }: { geo: ScoreGeometry; bars: readonly { beats: number }[]; piece: Piece; sung: SungOverlay; marks?: Map<number, NoteMark> }) {
+  const [, setTick] = useState(0);
+  const seen = useRef('');
+  useEffect(() => {
+    let raf = 0;
+    let last = 0;
+    const loop = (now: number) => {
+      raf = requestAnimationFrame(loop);
+      if (now - last < 50) return;
+      last = now;
+      const k = `${sung.frames().length}:${sung.zero()}`;
+      if (k !== seen.current) {
+        seen.current = k;
+        setTick((x) => x + 1);
+      }
+    };
+    raf = requestAnimationFrame(loop);
+    return () => cancelAnimationFrame(raf);
+  }, [sung]);
+  const keyPc = keyPcOf(piece.fifths);
+  const head0 = [...(geo.heads ?? [])][0];
+  if (!head0) return null;
+  const sp = head0[1].sp;
+  // the staff's top line below its system's top (one staff: the same in every system)
+  const topOff = head0[1].top - (geo.bars[piece.notes[head0[0]]?.bar ?? 0]?.y0 ?? 0);
+  const TOP_STEP = 5 * 7 + 3; // F5 on the top line of the treble staff
+  const at = (q: number) => {
+    const c = cursorPos(geo, bars, q);
+    return c ? { x: (c.left / 100) * geo.width, top: (c.top / 100) * geo.height + topOff, sys: c.sys } : null;
+  };
+  const headY = (top: number, midi: number) => {
+    const s = spellIn(midi, keyPc, piece.sharps);
+    return top + ((TOP_STEP - (s.octave * 7 + STEP[s.letter])) * sp) / 2;
+  };
+  const qOf = (t: number) => timeToQ(t, sung.onsets, sung.starts, sung.end);
+  const out: ReactElement[] = [];
+  // the window bars: how long each note is held — under the staff, and under the lowest head with its ledger lines
+  // (hidden notes: a fixed place, so the bars say nothing about the lowest hidden note)
+  const barDrop = sung.blind ? 5.4 * sp : Math.max(5.4 * sp, ...sung.targets.map((m) => headY(0, m + sung.shift) + sp * 1.1));
+  sung.targets.forEach((_, i) => {
+    const a = at(sung.starts[i]);
+    const q1 = i + 1 < sung.starts.length ? sung.starts[i + 1] : sung.end.q;
+    const b = at(q1 - 1e-3);
+    if (!a || !b) return;
+    const mk = marks?.get(i);
+    const fill = mk ? MARK[mk] : '#d9d6e6';
+    const y = a.top + barDrop;
+    const x1 = b.sys === a.sys ? b.x : geo.bars.filter((g) => g.sys === a.sys).reduce((m, g) => Math.max(m, g.x1 * geo.width), a.x);
+    out.push(<rect key={`w${i}`} x={a.x - sp * 0.4} y={y} width={Math.max(sp * 0.4, x1 - a.x - sp * 0.2)} height={sp * 0.28} rx={sp * 0.14} fill={fill} opacity={mk ? 0.75 : 1} data-window-bar={i} data-mark={mk} />);
+  });
+  const zero = sung.zero();
+  const pts = zero === null ? [] : sungLinePoints(sung.frames(), sung.targets, sung.onsets, zero, undefined, { fold: !sung.blind, endS: sung.end.s });
+  if (pts.length) {
+    const range = rmsRange(pts.map((p) => p.rms));
+    const xy = pts.map((p) => {
+      const a = at(qOf(p.t));
+      // hidden notes: the sung pitch's own staff place against a fixed line (B4), nothing taken from the hidden note
+      if (sung.blind) return a ? { x: a.x, y: headY(a.top, BLIND_REF) - ((diatonicPos(p.sung + sung.shift) - diatonicPos(BLIND_REF)) * sp) / 2, sys: a.sys } : null;
+      return a ? { x: a.x, y: headY(a.top, sung.targets[p.i] + sung.shift) - (p.off * sp) / 2, sys: a.sys } : null;
+    });
+    type Run = { tier: LineTier | 'blind'; k: number; t0: number };
+    let run: Run | null = null;
+    const t0Of = (r: Run | null) => r?.t0;
+    const long = (r: { k: number; t0: number }) => pts[r.k].t - r.t0 >= ARROW_MIN_SEC;
+    const arrow = (k: number) => {
+      const p = pts[k];
+      const c = xy[k];
+      if (!c) return;
+      const up = p.centre > 0;
+      out.push(<text key={`a${k}`} x={c.x + sp * 0.4} y={c.y + (up ? -sp * 0.4 : sp * 1.1)} fontSize={sp * 0.95} fill={LINE_COLOR.off} data-line-arrow={up ? 'up' : 'down'}>{up ? '▲' : '▼'}</text>);
+    };
+    for (let k = 1; k < pts.length; k++) {
+      const p = pts[k];
+      const a = xy[k - 1];
+      const c = xy[k];
+      const tier = sung.blind ? 'blind' : lineTier(p.centre, sung.pass);
+      if (run && (run.tier !== tier || p.brk)) {
+        if (run.tier === 'off' && long(run)) arrow(run.k);
+        run = null;
+      }
+      if (!a || !c || p.brk || a.sys !== c.sys) continue;
+      out.push(<line key={`l${k}`} x1={a.x} y1={a.y} x2={c.x} y2={c.y} stroke={tier === 'blind' ? LINE_BLIND_COLOR : LINE_COLOR[tier]} strokeWidth={lineWidth(p.rms, range, sp)} strokeLinecap="round" data-line-tier={tier} />);
+      run = { tier, k, t0: t0Of(run) ?? pts[k - 1].t };
+    }
+    if (run?.tier === 'off' && long(run)) arrow(run.k);
+  }
+  return (
+    <svg className="score-sung" viewBox={`0 0 ${geo.width} ${geo.height}`} preserveAspectRatio="none" aria-hidden="true" data-sung-line={pts.length}>
+      <g opacity={0.85}>{out}</g>
+    </svg>
+  );
+}
+
+/** The review: each note's column is a tap target (its window, the staff's height). */
+function SungHits({ geo, bars, sung }: { geo: ScoreGeometry; bars: readonly { beats: number }[]; sung: SungOverlay }) {
+  return (
+    <svg className="score-hits" viewBox={`0 0 ${geo.width} ${geo.height}`} preserveAspectRatio="none">
+      {sung.targets.map((m, i) => {
+        const a = cursorPos(geo, bars, sung.starts[i]);
+        const b = cursorPos(geo, bars, (i + 1 < sung.starts.length ? sung.starts[i + 1] : sung.end.q) - 1e-3);
+        if (!a || !b) return null;
+        const x0 = (a.left / 100) * geo.width;
+        const x1 = b.sys === a.sys ? (b.left / 100) * geo.width : x0 + 24;
+        const y0 = (a.top / 100) * geo.height;
+        return (
+          <rect key={i} x={x0 - 8} y={y0} width={Math.max(16, x1 - x0)} height={(a.h / 100) * geo.height} rx={6} className={sung.selected === i ? 'sel' : ''} onClick={() => sung.onNote?.(i)} role="button" aria-label={`note ${i + 1}`} data-sung-note={i} data-midi={m} />
+        );
+      })}
+    </svg>
+  );
+}
+
 const SHARPS = 'FCGDAEB';
 const FLATS = 'BEADGCF';
 
@@ -339,12 +496,12 @@ function scrollBox(box: HTMLElement, top: number) {
   else box.scrollTop = top;
 }
 
-function drawScore(VF: VF, el: HTMLDivElement, piece: Piece, bars: LayoutBar[], perLine: number, marks?: Map<number, NoteMark>, octaveClef = false): ScoreGeometry {
+function drawScore(VF: VF, el: HTMLDivElement, piece: Piece, bars: LayoutBar[], perLine: number, marks?: Map<number, NoteMark>, octaveClef = false, units?: number): ScoreGeometry {
   const keyPc = keyPcOf(piece.fifths);
   const keySpec = FIFTHS_KEY[Math.max(0, Math.min(14, piece.fifths + 7))];
   const hasL = bars.some((b) => b.hands.L.some((e) => e.midis.length));
   // the drawing's width follows the bars a system (≈ 300 units a bar up to 900): one bar on a phone scales to ~0.9
-  const W = Math.min(900, Math.max(1, perLine) * 300);
+  const W = units ? Math.max(1, perLine) * units : Math.min(900, Math.max(1, perLine) * 300);
   const sysH = hasL ? 230 : 130;
   const lines = Math.ceil(bars.length / perLine);
   const H = lines * sysH + 20;

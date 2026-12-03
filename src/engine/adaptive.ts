@@ -38,7 +38,8 @@ import {
 import { PROGRESSIONS, SEVENTHS, type ProgressionId, type SeventhQuality } from './jazz';
 import { songById } from './songs';
 import { pc, type PitchClass } from './pitch';
-import { buildRun, MAX_RUN_LEVEL, RUN_LEVELS, SCALES, type RunMaterial, type RunShape, type RunSpec } from './runs';
+import { atTempo, buildRun, MAX_RUN_LEVEL, RUN_LEVELS, SCALES, type RunMaterial, type RunShape, type RunSpec } from './runs';
+import { FAST_RUN_NPS, rungFor, type RunRungs } from './runRung';
 import { band, type Band, type Ratings } from './rating';
 
 // ======================================================================= placement
@@ -131,7 +132,12 @@ const parsePc = (s: string): PitchClass | null => {
 };
 
 /** Rebuild a fresh question that tests the same thing as a review tag (new voicing / register where possible). */
-export function questionFromTag(tag: string, seed: number, id: string): Question | null {
+/** `opts.runRung` (SPEC-SUNG-TIME §16.2): a review builds a fast run at its level's tempo-ladder rung. */
+export interface FromTagOptions {
+  runRung?: RunRungs;
+}
+
+export function questionFromTag(tag: string, seed: number, id: string, opts: FromTagOptions = {}): Question | null {
   const rnd = mulberry32(seed);
   const [kind, a, b] = tag.split(':');
   if (kind === 'topic') {
@@ -255,8 +261,16 @@ export function questionFromTag(tag: string, seed: number, id: string): Question
       if (!(material in SCALES)) return null;
       const def = RUN_LEVELS[level - 1];
       const start = shape === 'down' || shape === 'zigzag' ? (def.len > 6 ? 'top' : 'fifth') : 'tonic';
-      const run: RunSpec = { offsets: buildRun(material, shape, def.len, start), nps: kind === 'srun' ? Number(parts[5]) || def.nps : def.nps, material, shape, level };
-      if (kind === 'srun') return singRunQuestion(id, key, run, parts[6] === 'told' ? 'told' : 'echo');
+      // SPEC-SUNG-TIME §18.1: a fast level's review runs at the level's own speed (an old tag's slowed speed is ignored)
+      const fast = def.nps >= FAST_RUN_NPS;
+      const run: RunSpec = { offsets: buildRun(material, shape, def.len, start), nps: kind === 'srun' && !fast ? Number(parts[5]) || def.nps : def.nps, material, shape, level };
+      if (kind === 'srun') {
+        const prompt = parts[6] === 'told' ? 'told' : 'echo';
+        if (!fast || !opts.runRung) return singRunQuestion(id, key, run, prompt);
+        // §15.2 / §19: one question at the rung, carrying the full speed and the rung
+        const rung = rungFor(opts.runRung, level);
+        return singRunQuestion(id, key, rung === 1 ? { ...run, fullNps: def.nps, rung } : { ...atTempo(run, rung), fullNps: def.nps, slowed: true, rung }, prompt);
+      }
       return runIdQuestion(id, key, run, parts[5] === 'shape' ? 'shape' : 'material');
     }
     case 'seq': {
@@ -271,14 +285,14 @@ export function questionFromTag(tag: string, seed: number, id: string): Question
 
 /** Up to `max` most recent review items as a session; null when there is nothing to review. */
 /** Due items only (spaced repetition); fresh misses (lowest box) first, then the most recent. */
-export function reviewLesson(items: ReviewItem[], seed: number, max = 5, now = new Date()): LessonDef | null {
+export function reviewLesson(items: ReviewItem[], seed: number, max = 5, now = new Date(), opts: FromTagOptions = {}): LessonDef | null {
   const due = items.filter((it) => new Date(it.due ?? it.addedAt).getTime() <= now.getTime());
   const recent = [...due].sort((a, b) => (a.box ?? 0) - (b.box ?? 0) || b.addedAt.localeCompare(a.addedAt));
   const qs: Question[] = [];
   const used = new Set<string>();
   for (const it of recent) {
     if (qs.length >= max || used.has(it.key)) continue;
-    const q = questionFromTag(it.key, seed + qs.length * 31, `r${qs.length + 1}`);
+    const q = questionFromTag(it.key, seed + qs.length * 31, `r${qs.length + 1}`, opts);
     if (q) {
       qs.push(q);
       used.add(it.key);

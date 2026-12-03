@@ -119,6 +119,8 @@ export function segmentNotes(
     pending = [];
   };
   for (const f of frames) {
+    // A blanked click frame (SPEC-SUNG-TIME §4.4) is neither voice nor a break: the note goes on across it.
+    if (f.blanked) continue;
     const voiced = !!f.hz && f.confidence >= minConfidence && f.hz > 60 && f.hz < 1200;
     if (!voiced) {
       gap++;

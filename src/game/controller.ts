@@ -33,6 +33,9 @@ import { earNoteInfo, earSeqInfo, earSeqMiss, sungNoteCounts, sungRule, type Sun
 import { centsOctave, emitDetail, sungDetailOf, sungNotes, type SungCtx } from '../engine/takeDetail';
 import type { CourseId } from '../engine/courses';
 import { gradeSungSequence } from '../engine/memory';
+import { gradeSungWindows, windowInTime, windowTimeLine, type SungGrid, type WindowGrade } from '../engine/sungWindows';
+import { sungMarks } from '../engine/sungLine';
+import type { NoteMark } from '../engine/noteMarks';
 import { gradeReading,
   gradeHolds, readTimeline, echoTimeline, countInPulses, meterOf, onsetBeats } from '../engine/rhythm';
 import { applyClicks, gradeLanes, gradeTempo, tempoTimeline } from '../engine/clicks';
@@ -75,6 +78,20 @@ import {
 } from './content';
 
 export type FeedbackKind = 'correct' | 'correct-retry' | 'retry' | 'reveal' | 'skipped' | 'silence' | 'unclear' | 'ambiguous';
+
+/** SPEC-SUNG-TIME §4.6: one timed sung take for the staff view. */
+export interface SingLineTake {
+  /** The question it belongs to (a new question shows no old line). */
+  qid: string;
+  /** Raw frames (the capture's clock); pushed in place while the take runs. */
+  frames: SungFrame[];
+  /** Beat 1 on the frames' clock (s, the mic's delay out); null until the clicks are scheduled. */
+  zero: number | null;
+  /** Per note after the take. */
+  marks: Map<number, NoteMark> | null;
+  /** The course's pass band (cents): the line's teal tier. */
+  pass: number;
+}
 
 export interface SingLive {
   /** Cents from target (octave-folded), null while unvoiced. */
@@ -127,6 +144,8 @@ export interface LessonView {
   caption: string | null;
   /** The last sung run (for the pitch trace under the contour). */
   runFrames?: SungFrame[] | null;
+  /** SPEC-SUNG-TIME §4.6: the timed sung line's take for the staff (frames grow in place while it runs). */
+  singLine?: SingLineTake | null;
   error: AccessError | null;
   /** Silence retries exhausted: waiting for a tap (Listen) or a button answer. */
   needsListenTap: boolean;
@@ -235,6 +254,7 @@ export class LessonController {
       feedback: null,
       caption: null,
       runFrames: null,
+      singLine: null,
       error: null,
       needsListenTap: false,
       singLive: null,
@@ -989,13 +1009,23 @@ export class LessonController {
       signal.addEventListener('abort', () => clicks.abort(), { once: true });
       let capT0 = 0;
       let zeroPerf: number | null = null;
+      const lat = this.cfg.micLatencyMs ?? 70;
+      // SPEC-SUNG-TIME §4.4 / §12.2: the clicks' heard times, filled once the timeline is scheduled; the capture blanks
+      // the frames each click can reach.
+      const blank: number[] = [];
+      // §4.6: the staff draws the take as it comes (one object a take; frames pushed in place, zero once known)
+      const line: SingLineTake | null = pulse ? { qid: q.id, frames: [], zero: null, marks: null, pass: sungRule(this.cfg.course, q.difficulty).passCents } : null;
+      if (line) this.patch({ singLine: line });
       const res = await this.ad.pitch.sing({
         signal,
         ignoreFirstMs: pulse ? Math.max(450, lead * 1000 - 350) : 450,
         maxMs: (q.kind === 'sing-run' ? (q.midis.length / q.run.nps) * 1000 * 2 + 4000 : q.degrees.length * 1200 + 3500) + lead * 1000,
         silenceMs: 4500 + lead * 1000,
         endSilenceMs: q.kind === 'sing-run' ? 900 : 1100,
-        hopMs: q.kind === 'sing-run' ? runHopMs(q.run.nps) : undefined,
+        // SPEC-SUNG-TIME §15.3: a slowed run keeps the full tempo's hop
+        hopMs: q.kind === 'sing-run' ? runHopMs(q.run.fullNps ?? q.run.nps) : undefined,
+        blank,
+        blankLatMs: lat,
         onCapturing: () => {
           if (this.s.turn !== turn) return;
           capT0 = this.now();
@@ -1003,10 +1033,12 @@ export class LessonController {
           this.patch({ mic: 'capturing' });
           if (pulse) {
             const beats = Math.ceil(pulse.length / pulse.beat) + 1;
+            // SPEC-SUNG-TIME §4.2 / §15.4: the mic is open for singing, so every click (the count-in too) is the pitchless
+            // 'tick' at full volume.
             const tl = {
               clicks: [
-                ...Array.from({ length: pulse.countIn }, (_, k) => ({ t: k * pulse.beat, accent: k === 0, count: true })),
-                ...Array.from({ length: beats }, (_, b) => ({ t: lead + b * pulse.beat, accent: b % 4 === 0, soft: true })),
+                ...Array.from({ length: pulse.countIn }, (_, k) => ({ t: k * pulse.beat, accent: k === 0, count: true, kind: 'tick' as const })),
+                ...Array.from({ length: beats }, (_, b) => ({ t: lead + b * pulse.beat, accent: b % 4 === 0, kind: 'tick' as const })),
               ],
               wood: [],
               responseAt: lead,
@@ -1020,8 +1052,10 @@ export class LessonController {
                 (i, accent) => this.patch({ beat: { i, accent, n: n++, count: i < pulse.countIn ? pulse.countIn - i : 0 } }),
                 (perf) => {
                   zeroPerf = perf;
+                  if (line) line.zero = (perf - capT0 + lat) / 1000;
                   this.patch({ singPulse: { pulse, zero: perf } });
                 },
+                (heard) => blank.push(...heard),
               )
               .catch(() => {})
               .finally(() => this.patch({ beat: null }));
@@ -1029,6 +1063,7 @@ export class LessonController {
         },
         onFrame: (f) => {
           if (this.s.turn !== turn) return;
+          line?.frames.push(f);
           if (f.hz && f.confidence > 0.8) {
             voicedAt ??= this.now();
             this.patch({ mic: 'speech' });
@@ -1048,9 +1083,15 @@ export class LessonController {
       }
       // How a sung note is graded is the course's (engine/sungRule.ts): Ear = the right notes, Voice = in tune too.
       const rule = sungRule(this.cfg.course, q.difficulty);
-      const g = res.kind !== 'frames' ? null : q.kind === 'sing-run' ? gradeRun(res.frames, q.midis, q.run.nps) : gradeSungSequence(res.frames, q.midis, rule.passCents, { ownTuning: rule.ownTuning, octaveFree: rule.octaveFree });
-      // Time against the grid (beat 1 in the frames' clock, the microphone's delay taken out).
-      const timing = pulse && zeroPerf !== null && res.kind === 'frames' && !this.ad.simulated ? seqTiming(res.frames, pulse, (zeroPerf - capT0 + (this.cfg.micLatencyMs ?? 0)) / 1000) : null;
+      // Beat 1 on the frames' clock, the microphone's delay taken out (SPEC-SUNG-TIME §13.4: uncalibrated = 70 ms).
+      const zeroSec = pulse && zeroPerf !== null ? (zeroPerf - capT0 + lat) / 1000 : null;
+      // SPEC-SUNG-TIME §4.3: a sung line with a grid and a known zero is graded window by window (pitch and time in
+      // one pass); without one (simulator, a failed timeline, a run) the segment graders stay as they were.
+      const sgrid: SungGrid | null = q.kind === 'sing-seq' && pulse && zeroSec !== null && res.kind === 'frames' && !this.ad.simulated ? { zero: zeroSec, onsets: pulse.onsets, beat: pulse.beat, end: pulse.length } : null;
+      const wg: WindowGrade | null = sgrid && res.kind === 'frames' ? gradeSungWindows(res.frames, q.midis, sgrid, rule.passCents, { ownTuning: rule.ownTuning, octaveFree: rule.octaveFree }) : null;
+      const g = res.kind !== 'frames' ? null : q.kind === 'sing-run' ? gradeRun(res.frames, q.midis, q.run.nps, q.run.fullNps) : (wg ?? gradeSungSequence(res.frames, q.midis, rule.passCents, { ownTuning: rule.ownTuning, octaveFree: rule.octaveFree }));
+      // Time against the grid: from the windows (§15.1), else the segment onsets (runs).
+      const timing = wg ? { inTime: windowInTime(wg), total: q.midis.length } : pulse && zeroSec !== null && res.kind === 'frames' && !this.ad.simulated ? seqTiming(res.frames, pulse, zeroSec) : null;
       if (!g || g.unclear) {
         this.s = noteUnclear(this.s, turn);
         this.silentCount++;
@@ -1064,6 +1105,8 @@ export class LessonController {
         continue;
       }
       const statuses = g.notes.map((n) => n.status);
+      // §4.6: the marks on the staff after the take (time from the windows where they graded it)
+      if (line) this.patch({ singLine: { ...line, frames: res.kind === 'frames' ? res.frames : line.frames, zero: zeroSec ?? line.zero, marks: sungMarks(statuses, wg?.notes.map((n) => n.timing)) } });
       if (q.kind === 'sing-run' && 'clarity' in g) {
         // Per-note summary + the weakest factor (spec K diagnosis); the pitch trace is shown with it.
         const summary = [g.pass ? '' : runSummary(g, l), runDiagnosis(g, l)].filter(Boolean).join(' · ');
@@ -1071,21 +1114,23 @@ export class LessonController {
       }
       const seqG = q.kind === 'sing-seq' && 'tuning' in g ? g : null;
       const ear = rule.course === 'ear' && !!seqG;
-      const items = q.kind === 'sing-seq' && res.kind === 'frames' && !ear ? sungMelodyRemarks(res.frames, q.midis) : [];
+      const items = q.kind === 'sing-seq' && res.kind === 'frames' && !ear ? sungMelodyRemarks(res.frames, q.midis, sgrid) : [];
       // Timing is half the grade and must hold for a pass (loose window, at least half the notes).
       const timeShare = timing ? timing.inTime / timing.total : null;
       const timeLine = timing ? (l === 'en' ? `In time: ${timing.inTime}/${timing.total}` : `בזמן: ${timing.inTime}/${timing.total}`) : null;
       // Ear (owner 2026-12-02): a pass says how it was sung as information; a miss says which note was a different note
       // (never how in tune the rest were). Voice: the per-note intonation remarks, as before.
-      const earLine = !ear || !seqG ? null : seqG.pass ? earSeqInfo(seqG.tuning ?? null, seqG.octaveNotes ?? [], l) : earSeqMiss(statuses, seqG.extra, l);
-      const remark = [timeLine, ear ? earLine : items.length ? melodyRemarkText(items, l) : null].filter(Boolean).join(' · ') || undefined;
+      // A repeated note sung without a new start says so (§12.4), not "not heard".
+      const again = wg ? wg.notes.map((x, i) => (x.reattack === false ? i : -1)).filter((i) => i >= 0) : [];
+      const earLine = !ear || !seqG ? null : seqG.pass ? earSeqInfo(seqG.tuning ?? null, seqG.octaveNotes ?? [], l) : earSeqMiss(statuses.map((st, i) => (again.includes(i) ? 'ok' : st)), seqG.extra, l);
+      const remark = [timeLine, windowTimeLine(wg, l), ear ? earLine : items.length ? melodyRemarkText(items, l) : null].filter(Boolean).join(' · ') || undefined;
       const pass = g.pass && (timeShare === null || timeShare >= 0.5);
       const accuracy = timeShare === null ? g.accuracy : Math.round((0.5 * g.accuracy + 0.5 * timeShare) * 1000) / 1000;
       if (res.kind === 'frames') {
         // the take's detail row (engine/takeDetail.ts): per note the cents, octave, onset against the grid, verdict
-        const grid = pulse && zeroPerf !== null ? { onsets: pulse.onsets, zero: (zeroPerf - capT0 + (this.cfg.micLatencyMs ?? 0)) / 1000 } : null;
+        const grid = pulse && zeroSec !== null ? { onsets: pulse.onsets, zero: zeroSec } : null;
         const notes = q.kind === 'sing-run' && 'clarity' in g ? q.midis.map((t, i) => ({ t, c: g.notes[i]?.cents ?? null, o: 0, on: null, v: g.notes[i]?.status ?? 'missed' })) : sungNotes(q.midis, seqG?.sung ?? [], statuses, grid);
-        this.noteSung(q, rule, { form: q.kind === 'sing-run' ? 'run' : 'seq', verdict: pass ? 'clean' : 'not', acc: accuracy, notes, tuning: seqG?.tuning ?? null, inTime: timing ? [timing.inTime, timing.total] : null, extra: g.extra, why: remark ?? null, tempo: pulse ? Math.round(60 / pulse.beat) : null });
+        this.noteSung(q, rule, { form: q.kind === 'sing-run' ? 'run' : 'seq', verdict: pass ? 'clean' : 'not', acc: accuracy, notes, tuning: seqG?.tuning ?? null, inTime: timing ? [timing.inTime, timing.total] : null, extra: g.extra, why: remark ?? null, tempo: pulse ? Math.round(60 / pulse.beat) : null, ...(q.kind === 'sing-run' && q.run.slowed ? { slowed: true } : {}), ...(q.kind === 'sing-run' && q.run.rung !== undefined ? { rung: q.run.rung } : {}) });
       }
       if (await this.evaluate(pass ? 'accurate' : 'wrong', signal, undefined, { timeMs: this.elapsed(voicedAt), modality: 'sing', accuracy, seqNotes: statuses, remark, precision: timeShare ?? undefined })) return;
     }

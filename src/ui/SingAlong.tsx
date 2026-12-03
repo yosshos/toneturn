@@ -22,6 +22,19 @@ import { SingFeed } from './singFeed';
 import { paceFrames, SIM_RT } from './simRt';
 import { NoVoiceBanner } from './VoiceCheck';
 import { prefersCalm } from './Flight';
+import { SungStaff } from './SungStaff';
+import type { NoteMark } from '../engine/noteMarks';
+
+const VIEW_KEY = 'toneturn.singalongView.v1';
+const loadView = (): 'roll' | 'staff' => {
+  try {
+    return localStorage.getItem(VIEW_KEY) === 'staff' ? 'staff' : 'roll';
+  } catch {
+    return 'roll';
+  }
+};
+/** A sing-along note's share in the band as a mark: not sung = missed, half or more = right. */
+const alongMark = (g: number | null): NoteMark => (g === null ? 'missed' : g >= 0.5 ? 'ok' : 'wrong');
 
 const BPM = 84;
 /** Usual major-key spelling for a tonic pitch class. */
@@ -38,8 +51,13 @@ export function SingAlongScreen({ t, settings, onBack }: { t: Strings; settings:
   // The click keeps the beat under the whole song (not only the count-in), so the roll's cursor is never the only cue.
   const [clickOn, setClickOn] = useState(loadClick);
   const [remark, setRemark] = useState<string | null>(null);
+  // SPEC-SUNG-TIME §4.6: the roll or the staff (with the sung line), kept on the device
+  const [view, setView] = useState(loadView);
+  const [clockZero, setClockZero] = useState<number | null>(null);
   const ctl = useRef<AbortController | null>(null);
   const feed = useMemo(() => new SingFeed(), []);
+  const feedFrames = useMemo(() => () => feed.frames, [feed]);
+  const feedZero = useMemo(() => () => 0, []);
   useEffect(() => () => ctl.current?.abort(), []);
   const range = settings.voiceRange ?? DEFAULT_RANGE;
   const lang = settings.uiLang;
@@ -68,6 +86,7 @@ export function SingAlongScreen({ t, settings, onBack }: { t: Strings; settings:
     if (guide) void piano.play(tl.notes.map((n) => ({ midi: n.midi, start: n.start, duration: n.dur * 0.92, velocity: 0.35 })), end + 0.2, c.signal).catch(() => {});
     const t0 = performance.now();
     feed.zeroWall = t0;
+    setClockZero(t0);
     const tick = setInterval(() => setNow((performance.now() - t0) / 1000), 50);
     let got: SungFrame[] = [];
     const buf: SungFrame[] = [];
@@ -97,6 +116,7 @@ export function SingAlongScreen({ t, settings, onBack }: { t: Strings; settings:
     setNow(end);
     setFrames(got);
     feed.load(got);
+    setClockZero(null);
     setGrade(gradeSingAlong(got, tl.notes));
     const items = sungMelodyRemarks(got, tl.notes.map((n) => n.midi));
     setRemark(items.length ? melodyRemarkText(items, settings.uiLang) : null);
@@ -153,12 +173,51 @@ export function SingAlongScreen({ t, settings, onBack }: { t: Strings; settings:
       <p className="field-hint" dir="ltr">
         {noteLabel(tl.tonic, settings, keyPc)} · ♩ = {BPM}
       </p>
+      <div className="view-toggle" role="group" aria-label={lang === 'en' ? 'View' : 'תצוגה'}>
+        {(['roll', 'staff'] as const).map((k) => (
+          <button
+            key={k}
+            className={`chip${view === k ? ' on' : ''}`}
+            aria-pressed={view === k}
+            disabled={phase === 'count' || phase === 'singing'}
+            data-view={k}
+            onClick={() => {
+              setView(k);
+              try {
+                localStorage.setItem(VIEW_KEY, k);
+              } catch {
+                /* private mode */
+              }
+            }}
+          >
+            {k === 'roll' ? (lang === 'en' ? 'Roll' : 'גלגלת') : lang === 'en' ? 'Staff' : 'תווים'}
+          </button>
+        ))}
+      </div>
+      {view === 'staff' ? (
+        <div className="sing-lane-wrap">
+          <SungStaff
+            targets={tl.notes.map((n) => n.midi)}
+            pulse={{ beat: 60 / BPM, onsets: tl.notes.map((n) => n.start), length: tl.notes[tl.notes.length - 1].start + tl.notes[tl.notes.length - 1].dur }}
+            frames={feedFrames}
+            zero={feedZero}
+            clockZero={clockZero}
+            pass={passCents()}
+            marks={grade ? new Map(grade.notes.map((g, i) => [i, alongMark(g)])) : undefined}
+            range={settings.voiceRange}
+            meter={phase === 'singing'}
+            lang={lang === 'en' ? 'en' : 'he'}
+          />
+          <NoVoiceBanner feed={feed} live={phase === 'singing'} from={tl.notes[0]?.start ?? 0} lang={lang === 'en' ? 'en' : 'he'} />
+        </div>
+      ) : (
       <div className="sing-lane-wrap">
         <SingLane feed={feed} targets={tl.notes.map((n) => ({ midi: n.midi, start: n.start, dur: n.dur }))} mode="song" seconds={0} tol={35} pass={passCents()} live={phase === 'count' || phase === 'singing'} settings={settings} beat={60 / BPM} compact={phase === 'done'} fermata={phase === 'done' && !!grade && grade.total >= 0.9} calm={prefersCalm(settings)} label={song.title[lang]} />
         <LaneNote feed={feed} live={phase === 'singing'} settings={settings} />
         <NoVoiceBanner feed={feed} live={phase === 'singing'} from={tl.notes[0]?.start ?? 0} lang={lang === 'en' ? 'en' : 'he'} />
       </div>
-      <NotesView midis={tl.notes.map((n) => n.midi)} keyPc={keyPc} settings={settings} />
+      )}
+      {view === 'roll' && <NotesView midis={tl.notes.map((n) => n.midi)} keyPc={keyPc} settings={settings} />}
       {phase === 'count' && <p className="vocal-cue vib">1 · 2 · 3 · 4</p>}
       {grade && (
         <section className="take-card" aria-live="polite">

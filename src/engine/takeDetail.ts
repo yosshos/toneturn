@@ -331,6 +331,9 @@ export interface SungCtx {
   extra?: number;
   why?: string | null;
   at?: string;
+  /** SPEC-SUNG-TIME review fix 5: a run sung below tempo (never rated), and the tempo-ladder rung it was built at. */
+  slowed?: boolean;
+  rung?: number | null;
 }
 
 /** Signed cents of a fractional MIDI pitch from a target, folded into ±600, and the octave it was sung in. Pure. */
@@ -352,6 +355,8 @@ export function sungDetailOf(c: SungCtx): TakeDetail {
     ...(c.tuning !== undefined && c.tuning !== null ? { tuning: c.tuning } : {}),
     ...(c.inTime ? { inTime: c.inTime } : {}),
     ...(c.extra ? { extra: c.extra } : {}),
+    ...(c.slowed ? { slowed: true } : {}),
+    ...(c.rung !== undefined && c.rung !== null ? { rung: c.rung } : {}),
     why: line(c.why ?? null),
   };
   return capDetail({ k: 'sung', id: c.id, at: c.at ?? new Date().toISOString(), verdict: c.verdict, tempo: c.tempo ? r1(c.tempo) : null, acc: c.acc === null ? null : r3(c.acc), d });

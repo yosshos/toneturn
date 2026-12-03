@@ -14,6 +14,8 @@ export interface SungFrame {
   centroid?: number;
   /** Octave band powers (drumAcoustic.BAND_EDGES) when asked for: an acoustic drum kit by microphone. */
   bands?: number[];
+  /** SPEC-SUNG-TIME §4.4: the app's own click was in the analysis window (hz = null): neither voice nor a gap. */
+  blanked?: boolean;
 }
 
 export type SungStatus = 'accurate' | 'sharp' | 'flat' | 'wrong' | 'unclear';

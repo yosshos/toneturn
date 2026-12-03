@@ -1511,7 +1511,8 @@ export function runsWorkshop(level: number, seed = Date.now()): LessonDef {
   const qs: Question[] = [];
   for (let r = 0; r < 2; r++) {
     const run = runAt(level, Math.floor(rnd() * 1e9));
-    [0.6, 0.8, 1].forEach((f, i) => qs.push(singRunQuestion(`q${r * 3 + i + 1}`, keys[r], f === 1 ? run : atTempo(run, f), 'echo')));
+    // SPEC-SUNG-TIME §18.1: the 60 % and 80 % takes are marked slowed (never rated, never a review); 100 % counts.
+    [0.6, 0.8, 1].forEach((f, i) => qs.push(singRunQuestion(`q${r * 3 + i + 1}`, keys[r], f === 1 ? run : { ...atTempo(run, f), fullNps: run.nps, slowed: true }, 'echo')));
   }
   return { id: 'runs-workshop', version: 1, skill: 'agility', scoring: { xpPerCorrect: 12, attemptLimit: 3 }, intro: [], questions: qs };
 }
@@ -1887,7 +1888,8 @@ export interface NoteEvent {
   inst?: 'bass' | 'hum' | 'piano';
 }
 
-export type PercKind = 'click' | 'accent' | 'wood' | 'kick' | 'snare' | 'snare-soft' | 'hat' | 'bell' | 'ride' | 'ride-bell' | 'hat-foot' | 'hat-open' | 'rim' | 'crash' | 'tom-hi' | 'tom-lo' | 'brush-sweep' | 'brush-tap';
+/** 'tick' (SPEC-SUNG-TIME §4.2): a pitchless band-passed noise click, for the clicks under a sung take. */
+export type PercKind = 'click' | 'accent' | 'wood' | 'tick' | 'kick' | 'snare' | 'snare-soft' | 'hat' | 'bell' | 'ride' | 'ride-bell' | 'hat-foot' | 'hat-open' | 'rim' | 'crash' | 'tom-hi' | 'tom-lo' | 'brush-sweep' | 'brush-tap';
 
 const ROMAN: Record<Roman, { deg: number; q: ChordQuality }> = {
   I: { deg: 0, q: 'maj' },
@@ -2043,7 +2045,8 @@ export function questionTag(q: Question): string {
     case 'name-seq':
       return `nameseq:${k(q.key)}:${q.degrees.join('-')}:${q.given}`;
     case 'sing-run':
-      return `srun:${k(q.key)}:${q.run.level}:${q.run.material}:${q.run.shape}:${q.run.nps}:${q.prompt}`;
+      // SPEC-SUNG-TIME §13.3: always the full speed, so a slowed review keeps its item id
+      return `srun:${k(q.key)}:${q.run.level}:${q.run.material}:${q.run.shape}:${q.run.fullNps ?? q.run.nps}:${q.prompt}`;
     case 'run-id':
       return `runid:${k(q.key)}:${q.run.level}:${q.run.material}:${q.run.shape}:${q.aspect}`;
   }
