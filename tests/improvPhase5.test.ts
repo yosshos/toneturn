@@ -14,7 +14,7 @@ import { LICKS } from '../src/engine/licks';
 import { ROTATION_LEVELS, rotationCharts } from '../src/ui/ScaleRotation';
 
 const lvl = (n: number) => IMPROV_LEVELS.find((x) => x.n === n)!.text;
-const src = (f: string) => readFileSync(new URL(`../src/${f}`, import.meta.url), 'utf8');
+const src = (f: string) => readFileSync(new URL(`../src/${f}`, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
 
 describe('the lead sheet: the scale per chord from the spec menus only', () => {
   it('every cell carries a scale its function opens at the tier, a family and a tag in both languages', () => {
@@ -252,6 +252,6 @@ describe('Improvise: its own place, and a button on every piece', () => {
   it('the place route stays; old routes are untouched', () => {
     const app = src('ui/App.tsx');
     expect(app).toContain("{route === 'improv' && s.activeCourse !== 'drums' && (");
-    expect(app).toContain("improvInit.current = chart;\r\n      improvWorkout.current = false;");
+    expect(app).toContain("improvInit.current = chart;\n      improvWorkout.current = false;");
   });
 });
