@@ -138,6 +138,17 @@ describe('V2-MAP-2: no level is lifted a tier (raw rating vs path rating)', () =
 /** Levels with fewer than 3 items: AUD F1.4 levels get `withRepeats` in §7 stage 5; the rest are not in the spec's thin
  *  list (two items outside Stage C). The list only shrinks. */
 const THIN_STAGE5 = [4, 604, 605, 802, 803, 904, 1003, 1005, 1308, 1401, 1702, 1703, 2263, 2303, 2304];
+/** Every shown level with fewer than 3 items, with its item count (the exceptions, listed one by one: reported to the
+ *  owner; the spec's rule says 3). One-item levels = THIN_STAGE5; the two-item ones are outside AUD F1.4's list. */
+const THIN_LEVELS: Record<number, number> = {
+  4: 1, 5: 2, 204: 2, 205: 2, 307: 2, 310: 2, 601: 2, 602: 2, 603: 2, 604: 1, 605: 1, 705: 2, 801: 2, 802: 1, 803: 1, 804: 2,
+  902: 2, 903: 2, 904: 1, 1001: 2, 1002: 2, 1003: 1, 1004: 2, 1005: 1, 1103: 2, 1105: 2, 1106: 2, 1107: 2, 1108: 2, 1109: 2,
+  1110: 2, 1111: 2, 1112: 2, 1113: 2, 1304: 2, 1305: 2, 1307: 2, 1308: 1, 1401: 1, 1402: 2, 1403: 2, 1404: 2, 1405: 2,
+  1406: 2, 1409: 2, 1410: 2, 1502: 2, 1503: 2, 1504: 2, 1505: 2, 1506: 2, 1507: 2, 1508: 2, 1509: 2, 1510: 2, 1601: 2,
+  1602: 2, 1701: 2, 1702: 1, 1703: 1, 2107: 2, 2211: 2, 2212: 2, 2213: 2, 2221: 2, 2222: 2, 2223: 2, 2241: 2, 2242: 2,
+  2243: 2, 2251: 2, 2252: 2, 2253: 2, 2261: 2, 2262: 2, 2263: 1, 2271: 2, 2272: 2, 2273: 2, 2302: 2, 2303: 1, 2304: 1,
+  2311: 2, 2312: 2, 2313: 2, 2314: 2, 2324: 2, 2325: 2,
+};
 /** Non-empty tiers of a ranked axis with fewer than 2 exercises. The spec's start list (after the §4.7 content) is
  *  Time T3, Time T4, Expression T0, Sight-reading T3, Pitch T4, Range T4, Improvisation T1; the rest wait for the
  *  planned levels (§7 stage 10). The list only shrinks. */
@@ -161,13 +172,14 @@ const ONE_EXERCISE_TIERS: Record<string, string> = {
 };
 
 describe('V2-MAP-3: content per tier (interim voiceTierOf)', () => {
-  it('no level with fewer than 3 items, except the listed ones', () => {
-    const thin: number[] = [];
-    for (const f of VOICE_FAMILIES) for (const n of f.refs) if ((vocalLevelByRef(n)?.items.length ?? 0) < 3) thin.push(n);
-    for (const n of THIN_STAGE5) expect(thin, String(n)).toContain(n);
-    // two-item levels outside AUD F1.4: reported to the owner (the spec's rule says 3; its list names only these)
-    const other = thin.filter((n) => !THIN_STAGE5.includes(n));
-    for (const n of other) expect(vocalLevelByRef(n)!.items.length, String(n)).toBe(2);
+  it('no level with fewer than 3 items, except the listed ones (exactly: a fixed level must leave the list)', () => {
+    const thin: Record<number, number> = {};
+    for (const f of VOICE_FAMILIES) for (const n of f.refs) {
+      const k = vocalLevelByRef(n)?.items.length ?? 0;
+      if (k < 3) thin[n] = k;
+    }
+    expect(thin).toEqual(THIN_LEVELS);
+    expect(Object.entries(THIN_LEVELS).filter(([, k]) => k === 1).map(([n]) => Number(n)).sort((a, b) => a - b)).toEqual([...THIN_STAGE5].sort((a, b) => a - b));
   });
   it('no non-empty tier of a ranked axis with fewer than 2 exercises, except the listed ones', () => {
     const n = new Map<string, number>();
@@ -181,6 +193,7 @@ describe('V2-MAP-3: content per tier (interim voiceTierOf)', () => {
       }
     }
     const ones = [...n].filter(([, c]) => c < 2).map(([k]) => k).sort();
-    for (const k of ones) expect(ONE_EXERCISE_TIERS[k], k).toBeDefined();
+    // exactly the list: a tier that gained its second exercise must leave it (the list can only shrink)
+    expect(ones).toEqual(Object.keys(ONE_EXERCISE_TIERS).sort());
   });
 });

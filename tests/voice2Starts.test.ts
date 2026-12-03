@@ -3,8 +3,9 @@ import { describe, expect, it } from 'vitest';
 import { emptyProgress, type Progress, type Settings } from '../src/storage/progress';
 import { axisReaders, mergeAxisRows, type AxisRow } from '../src/storage/axisRows';
 import { at36, daysOf, startsRows, startsRowId, unionStartsRows, unionVoice2StartsRows, type StartOp, type Starts } from '../src/storage/testRows';
-import { startsMirror, startsOfV2 as startsOfV2T, voiceDone as voiceDoneT, voicePlaced as voicePlacedT, voiceStartOf as voiceStartOfT } from '../src/storage/drillStarts';
-import { instOfFamily, levelTestRows as levelTestRowsT, testFacts as testFactsT, type LevelTestResult } from '../src/ui/levelTestWrite';
+import { startsMirror, startsOfV2 as startsOfV2T, voiceDone as voiceDoneT, voicePlaced as voicePlacedT, voiceStartOf as voiceStartOfT, voiceStickyRefs } from '../src/storage/drillStarts';
+import { axisStoreRow } from '../src/storage/axisRows';
+import { instOfFamily, levelTestRows as levelTestRowsT, testFacts as testFactsT, writeLevelTest, type LevelTestResult } from '../src/ui/levelTestWrite';
 import { levelTestMigrationRows } from '../src/ui/levelTestMigrate';
 import { shownToV2, translateV1, v2ToShown, VOICE2_BUILT_SINCE, VOICE2_UNBUILT_AT_V2, VOICE_FAMILIES, VOICE_ORDER_V1, vocalLevelByRef, voiceLevelUnlocked, voiceOrderV2, voicePlaceableBy, voicePractised } from '../src/engine/voiceFamilies';
 import { voiceStartState, voiceStrands, voiceTake } from '../src/engine/voiceLevelTest';
@@ -14,7 +15,7 @@ import type { Run } from '../src/engine/testPlacement';
 type L = Record<string, number> | undefined;
 const startsOfV2 = (r: Rows | undefined, l?: L) => startsOfV2T(r, l as Starts) as Record<string, number>;
 const voicePlaced = (f: string, r: Rows | undefined, l?: L) => voicePlacedT(f, r, l as Starts);
-const voiceDone = (f: string, p: Progress, l?: L) => voiceDoneT(f, p, l as Starts);
+const voiceDone = (f: string, p: Progress, l?: L, sticky: number[] = []) => voiceDoneT(f, p, l as Starts, sticky);
 const voiceStartOf = (f: string, r: Rows | undefined, l?: L) => voiceStartOfT(f, r, l as Starts);
 const levelTestRows = (p: Progress, r: LevelTestResult, l: L, now: Date, today: string) => {
   const o = levelTestRowsT(p, r, l as Starts, now, today);
@@ -77,9 +78,11 @@ describe('V2-MIG-1: v1 starts translate into the new order (§6.2 examples)', ()
         // every level v1 placed stays placed; nothing past it that v1 did not place (unbuilt levels aside)
         for (const r of v1.refs.slice(0, eff - 1)) expect(placed.has(r), `${f} ${n} ${r}`).toBe(true);
         for (const r of placed) if (fam(f).refs.includes(r)) expect(v1.refs.slice(0, eff - 1).includes(r), `${f} ${n} ${r}`).toBe(true);
-        const p = withRows(rows);
-        expect(voiceDone(f, p, undefined).size).toBe(placed.size);
-        expect(p.vocal?.passed ?? []).toEqual([]);
+        // with real passes on the device: done = placed ∪ passed exactly, and the translation adds nothing to vocal.passed
+        const passed = [fam(f).refs[fam(f).refs.length - 1]];
+        const p: Progress = { ...withRows(rows), vocal: { best: {}, passed: [...passed], takes: [] } };
+        expect([...voiceDone(f, p, undefined)].sort((a, b) => a - b), `${f} ${n}`).toEqual([...new Set([...placed, ...passed])].sort((a, b) => a - b));
+        expect(p.vocal!.passed).toEqual(passed);
       }
     }
   });
@@ -138,6 +141,11 @@ describe('V2-MIG-1 cases', () => {
     expect(e.ops.filter((o) => o[1] === 0)).toEqual([[6, 0, at36('2026-12-03T11:00:00Z')]]);
     expect(startsOfV2(m, {})['v-ear']).toBe(6);
     expect(daysOf(m, 'placedlv')['vocal:8']).toBeDefined();
+    // the two writes differ (own ops at different times and values); the merge is order-free
+    expect(JSON.stringify(v2Entry(a, 'v-ear'))).not.toBe(JSON.stringify(v2Entry(b, 'v-ear')));
+    expect(v2Entry(a, 'v-ear')!.ops).toContainEqual([4, 0, at36('2026-12-03T10:00:00Z')]);
+    expect(v2Entry(b, 'v-ear')!.ops).toContainEqual([6, 0, at36('2026-12-03T11:00:00Z')]);
+    expect(JSON.stringify(unionVoice2StartsRows(mergeAxisRows(b, a)))).toBe(JSON.stringify(unionVoice2StartsRows(m)));
   });
 
   it('(d2) a lowering in v1 on one device: the later seed (2) wins over the earlier one (5), never the max', () => {
@@ -166,6 +174,20 @@ describe('V2-MIG-1 cases', () => {
     expect(same.starts['v-agility']).toBe(11);
     const up = levelTestRows(p, voiceResult({ 'v-agility': 12 }), { 'v-agility': 2 }, new Date('2026-12-03T10:00:00Z'), '2026-12-03');
     expect(up.starts['v-agility']).toBe(12);
+  });
+
+  it('(g) through writeLevelTest: an instrument test, then the mirror keeps the voice values of settings.drillStart', async () => {
+    const prev = { drillStart: { 'v-ear': 3, 'v-time': 2, scales: 2 } } as unknown as Settings;
+    let p = withRows(v1Rows({ 'v-ear': 3, 'v-time': 2 }));
+    const store = { updateProgress: async (f: (q: Progress) => Progress) => (p = f(p)) };
+    const keys: LevelTestResult = { course: 'keys', starts: { scales: 6 } as Starts, runs: [], setup: { byMic: false }, lowerAreas: [], takes: 1, clean: 1 };
+    const out = await writeLevelTest(store, keys, prev.drillStart, '2026-12-03');
+    // the fold reads voice in the new order (v-time 2 → translated 1) — the mirror must not store that
+    expect((out.starts as Record<string, number>)['v-time']).toBe(1);
+    const m = startsMirror(out.starts, prev).drillStart as Record<string, number>;
+    expect(m['v-ear']).toBe(3);
+    expect(m['v-time']).toBe(2);
+    expect(Object.keys(p.axisRows ?? {}).some((k) => k.startsWith('ax:voice2'))).toBe(false);
   });
 
   it('(g) the mirror: after a voice test and an instrument test, the voice values of settings.drillStart are unchanged', () => {
@@ -198,6 +220,10 @@ describe('V2-MIG-1 cases', () => {
     expect(testFacts(p1, 'voice', { 'v-ear': 3 }).starts['v-ear']).toBe(5);
     const again = levelTestRows(p1, voiceResult({ 'v-ear': 5 }), { 'v-ear': 3 }, new Date('2026-12-04T10:00:00Z'), '2026-12-04');
     expect(again.starts['v-ear']).toBe(5);
+    // cur = the v2 fold (5), not the legacy mirror (3): the same result writes no new op, a higher one writes `max` vs 5
+    expect(v2Entry(again.axisRows, 'v-ear')!.ops).toEqual(v2Entry(p1.axisRows, 'v-ear')!.ops);
+    const up = levelTestRows(p1, voiceResult({ 'v-ear': 6 }), { 'v-ear': 3 }, new Date('2026-12-04T10:00:00Z'), '2026-12-04');
+    expect(v2Entry(up.axisRows, 'v-ear')!.ops).toContainEqual([shownToV2('v-ear', 6), 0, at36('2026-12-04T10:00:00Z')]);
     expect(v2Entry(again.axisRows, 'v-ear')!.ops.filter((o) => o[1] === 1).length).toBe(1); // no second seed
   });
 });
@@ -271,15 +297,17 @@ describe('review fixes: unbuilt levels are never placed by an op written before 
 
 describe('V2-UNLOCK-1: family order only, in both directions (§4.3.1)', () => {
   const none = new Set<number>();
-  it('⇔ for every family and level: first, done, practised, or the one before it done', () => {
-    for (const f of [...VOICE_FAMILIES, ...['v-time', 'v-dyn', 'v-vib', 'v-sight', 'v-harmony', 'v-impro'].map((id) => ({ id, refs: [...voiceOrderV2(id)] }))]) {
-      const done = new Set(f.refs.filter((_, i) => i % 3 === 0));
-      const practised = new Set(f.refs.filter((_, i) => i % 5 === 2));
-      f.refs.forEach((n, i) => {
-        const want = i === 0 || done.has(n) || practised.has(n) || done.has(f.refs[i - 1]);
-        expect(voiceLevelUnlocked(f, n, done, practised), `${f.id} ${n}`).toBe(want);
-      });
-    }
+  it('independent tables: which levels are open for given done / practised sets', () => {
+    // v-ear (shown): 1203 1204 1201 8 1206 1205 1202 1207; done 1203, 1201; practised 1206
+    expect(fam('v-ear').refs).toEqual([1203, 1204, 1201, 8, 1206, 1205, 1202, 1207]);
+    const ear = fam('v-ear').refs.filter((n) => voiceLevelUnlocked(fam('v-ear'), n, new Set([1203, 1201]), new Set([1206])));
+    expect(ear).toEqual([1203, 1204, 1201, 8, 1206]);
+    // v-time (planned order): done 2411, 2414, 1102; practised 9
+    const time = { refs: [...voiceOrderV2('v-time')] };
+    const open = time.refs.filter((n) => voiceLevelUnlocked(time, n, new Set([2411, 2414, 1102]), new Set([9])));
+    expect(open).toEqual([2411, 2412, 2414, 2415, 1102, 1103, 9]);
+    // nothing done or practised: only the first level
+    expect(fam('v-dyn').refs.filter((n) => voiceLevelUnlocked(fam('v-dyn'), n, none, none))).toEqual([fam('v-dyn').refs[0]]);
   });
   it('the cases: new levels never open by number or across families', () => {
     const order = (id: string) => ({ refs: [...voiceOrderV2(id)] });
@@ -295,6 +323,40 @@ describe('V2-UNLOCK-1: family order only, in both directions (§4.3.1)', () => {
     expect(voiceLevelUnlocked(order('v-time'), 1101, none, new Set([1101]))).toBe(true);
     expect(voiceLevelUnlocked(order('v-time'), 1102, none, new Set([1101]))).toBe(false);
   });
+  it('voiceDone = vocal.passed ∪ the sticky records ∪ placed', () => {
+    const rows = mergeAxisRows(v1Rows({ 'v-ear': 2 }), axisStoreRow('voice', { passes: { pitch: [{ exerciseId: 'vocal:1201', tier: 2, key: null, at: 1, source: 'warm' }] } }))!;
+    const p: Progress = { ...withRows(rows), vocal: { best: {}, passed: [1206], takes: [] } };
+    const sticky = voiceStickyRefs(p.axisRows);
+    expect(sticky).toEqual([1201]);
+    expect([...voiceDone('v-ear', p, undefined, sticky)].sort((a, b) => a - b)).toEqual([1201, 1203, 1206, 8].sort((a, b) => a - b));
+    expect(voiceLevelUnlocked(fam('v-ear'), 8, voiceDone('v-ear', p, undefined, sticky), none)).toBe(true);
+  });
+
+  it('§4.3.1 protected levels stay open with a real take or best, and are closed without', () => {
+    const cases: [string, number, number][] = [
+      ['v-time', 1101, 2416],
+      ['v-dyn', 901, 2405],
+      ['v-sight', 401, 2434],
+      ['v-harmony', 201, 2422],
+      ['v-range', 4, 6],
+      ['v-time', 1104, 9],
+    ];
+    for (const [f, n, after] of cases) {
+      const order = { refs: [...voiceOrderV2(f)] };
+      expect(order.refs.indexOf(n) - 1, `${f} ${n}`).toBe(order.refs.indexOf(after));
+      const byTake = voicePractised({ vocal: { takes: [{ level: n }], best: {} } });
+      const byBest = voicePractised({ vocal: { takes: [], best: { [vocalLevelByRef(n)!.items[0].id]: 0 } } });
+      expect(voiceLevelUnlocked(order, n, none, byTake), `${f} ${n} take`).toBe(true);
+      expect(voiceLevelUnlocked(order, n, none, byBest), `${f} ${n} best`).toBe(true);
+      expect(voiceLevelUnlocked(order, n, none, none), `${f} ${n} none`).toBe(false);
+    }
+    for (const [f, n] of [['v-ear', 8], ['v-time', 9], ['v-agility', 1601], ['v-songs', 1301]] as const) {
+      const byTake = voicePractised({ vocal: { takes: [{ level: n }], best: {} } });
+      expect(voiceLevelUnlocked(fam(f), n, none, byTake), `${f} ${n}`).toBe(true);
+      expect(voiceLevelUnlocked(fam(f), n, none, none), `${f} ${n}`).toBe(false);
+    }
+  });
+
   it('practised = a saved take of the level or a best of one of its items (even 0)', () => {
     const item = vocalLevelByRef(1204)!.items[0].id;
     const s = voicePractised({ vocal: { takes: [{ level: 1101 }, { level: 0 }], best: { [item]: 0 } } });
