@@ -69,6 +69,9 @@ export interface Piece {
   /** Written sustain pedal (MusicXML <pedal>): down … up spans in quarter beats (performance order); a "change" ends one
    *  span and starts the next at the same beat. Graded on MIDI in the music layer (piece/toDrill.ts). */
   pedal?: { start: number; end: number }[];
+  /** The score had one staff: its hands are a split by pitch around middle C, not the score's own (a guitar piece
+   *  takes its parts from the voices instead; piece/instrument.ts guitarParts). */
+  oneStaff?: true;
 }
 
 const STEP: Record<string, number> = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
@@ -405,10 +408,11 @@ function expand(raw: RawBar[], title: string, composer?: string): Piece {
     t += rb.beats;
   });
   // One staff only: split by pitch around middle C so "hands" still mean something.
-  if (!notes.some((n) => n.hand === 'L')) for (const n of notes) n.hand = n.midi < 60 && notes.some((m) => m.midi >= 60) ? 'L' : 'R';
+  const oneStaff = !notes.some((n) => n.hand === 'L');
+  if (oneStaff) for (const n of notes) n.hand = n.midi < 60 && notes.some((m) => m.midi >= 60) ? 'L' : 'R';
   notes.sort((a, b) => a.start - b.start || a.midi - b.midi);
   if (pedDown !== null && t > pedDown) pedal.push({ start: pedDown, end: t });
-  return { title, ...(composer ? { composer } : {}), bars, notes, tempo: raw.find((b) => b.tempo)?.tempo, fifths: raw[0].fifths ?? 0, source: 'musicxml', ...(pedal.length ? { pedal } : {}) };
+  return { title, ...(composer ? { composer } : {}), bars, notes, tempo: raw.find((b) => b.tempo)?.tempo, fifths: raw[0].fifths ?? 0, source: 'musicxml', ...(pedal.length ? { pedal } : {}), ...(oneStaff ? { oneStaff: true as const } : {}) };
 }
 
 // ---------------------------------------------------------------- Standard MIDI File

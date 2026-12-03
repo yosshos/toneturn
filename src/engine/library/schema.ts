@@ -18,7 +18,7 @@ export type LibraryLicence = 'PD' | 'CC0' | 'CC-BY';
 export type QaStatus = 'unchecked' | 'checked' | 'fingered';
 /** How the timing of a take is judged (rubato.ts): the click's grid, or the player's own smooth local tempo. */
 export type TimingStyle = 'strict' | 'flexible';
-export type Period = 'baroque' | 'classical' | 'romantic' | 'impressionist' | 'modern';
+export type Period = 'renaissance' | 'baroque' | 'classical' | 'romantic' | 'impressionist' | 'modern';
 
 /** What a piece trains (a closed list: the library's technique filter and the étude → family link). */
 export const TECHNIQUE_TAGS = [

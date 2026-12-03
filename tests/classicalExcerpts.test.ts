@@ -35,8 +35,9 @@ describe('one library entry per work', () => {
     // the seed with no full piece in the library stays listed
     expect(LIBRARY.some((x) => x.id === 'ode-to-joy')).toBe(true);
     expect(fullPieceOf('ode-to-joy')).toBeNull();
-    // every title appears once per composer and catalogue number among the excerpts' works
-    const keys = LIBRARY.map((x) => `${x.composerKey}|${x.catalogue}|${x.title.en}`);
+    // every title appears once per composer and catalogue number among the excerpts' works, per instrument (the
+    // guitar library has its own setting of the Minuet in G, BWV Anh. 114)
+    const keys = LIBRARY.map((x) => `${x.instrument}|${x.composerKey}|${x.catalogue}|${x.title.en}`);
     expect(new Set(keys).size).toBe(keys.length);
   });
 });

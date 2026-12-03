@@ -150,7 +150,9 @@ class Ev:
 class Timeline:
     """The timeline walk. Times are Fractions of a whole note."""
 
-    def __init__(self, unfold=False):
+    def __init__(self, unfold=False, implicit_staff=False):
+        # implicit_staff (guitar): notes written outside any \new Staff go to one implicit staff, as in LilyPond
+        self.implicit_staff = implicit_staff
         self.events = []
         self.marks = []  # (t, staff, thread, kind, value)
         self.times = []  # (t, n, d)
@@ -178,6 +180,9 @@ class Timeline:
 
     def run(self, node):
         self.thread_staff['top'] = None
+        if self.implicit_staff:
+            self.thread_staff['top'] = '@staff0'
+            self.staves.append('@staff0')
         e = self.ev(node, F(0), {'thread': 'top', 'scale': F(1), 'grace': None, 'unfold': self.unfold_all})
         self.end = max(self.end, e)
         return self

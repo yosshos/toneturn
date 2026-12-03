@@ -14,6 +14,7 @@ import '../classical.css';
 
 type Lang = 'en' | 'he';
 const PERIOD: Record<Period, { en: string; he: string }> = {
+  renaissance: { en: 'Renaissance', he: 'רנסנס' },
   baroque: { en: 'Baroque', he: 'בארוק' },
   classical: { en: 'Classical era', he: 'התקופה הקלאסית' },
   romantic: { en: 'Romantic', he: 'רומנטי' },

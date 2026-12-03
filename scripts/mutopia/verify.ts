@@ -21,7 +21,9 @@ for (const f of readdirSync(dir).filter((x) => x.endsWith('.musicxml'))) {
   try {
     const p = parseMusicXml(xml);
     const r6 = (x: number) => Math.round(x * 1e6) / 1e6;
-    const got = p.notes.map((n) => [r6(n.start), n.midi, r6(n.dur), n.hand === 'R' ? 1 : 2] as const).sort((a, b) => a[0] - b[0] || a[1] - b[1] || a[2] - b[2] || a[3] - b[3]);
+    // a guitar file has one staff (expected: staff 1 for every note); the parser's middle-C split is not the score's
+    const staffOf = (n: (typeof p.notes)[number]) => (meta.instrument === 'guitar' && p.oneStaff ? 1 : n.hand === 'R' ? 1 : 2);
+    const got = p.notes.map((n) => [r6(n.start), n.midi, r6(n.dur), staffOf(n)] as const).sort((a, b) => a[0] - b[0] || a[1] - b[1] || a[2] - b[2] || a[3] - b[3]);
     const want = exp.map((e) => [r6(frac(e[0])), e[1], r6(frac(e[2])), e[3]] as const).sort((a, b) => a[0] - b[0] || a[1] - b[1] || a[2] - b[2] || a[3] - b[3]);
     let diff = 0;
     const first: unknown[] = [];

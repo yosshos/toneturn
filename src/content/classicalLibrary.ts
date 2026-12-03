@@ -55,7 +55,7 @@ export const LIBRARY_META: LibraryMeta[] = [
   seed('prelude-c-minor', { type: 'piece', composerKey: 'Bach', level: 8, published: 1866, publishedBasis: 'Breitkopf & Härtel (1866)', technique: ['velocity', 'broken-chords', 'independence'], essential: false, qa: 'checked', timing: 'strict', period: 'baroque' }),
   // the Mutopia pieces: complete scores, converted from LilyPond + MIDI and cross-checked (content/library/mutopia.ts)
   ...MUTOPIA_META,
-  // the guitar library (Beta): empty until the owner approves its sources (docs/GUITAR-CATALOGUE-2026-12-02.md)
+  // the guitar library (Beta): the Mutopia rows of docs/GUITAR-CATALOGUE-2026-12-02.md (owner OK 2026-12-03)
   ...GUITAR_META,
 ];
 
@@ -90,14 +90,17 @@ export const LIBRARY: LibraryItem[] = LIBRARY_ALL.filter((x) => !fullPieceOf(x.i
 export const libraryItem = (id: string): LibraryItem | undefined => LIBRARY_ALL.find((x) => x.id === id);
 /** One instrument's library (the piano library, or the guitar library). */
 export const libraryFor = (instrument: LibraryItem['instrument']): LibraryItem[] => LIBRARY.filter((x) => x.instrument === instrument);
+/** The credits page's sheet-music list: every listed piece whose edition asks for credit (CC BY), with its line. */
+export const libraryCredits = (): { id: string; instrument: LibraryItem['instrument']; title: LibraryItem['title']; composer: LibraryItem['composer']; attribution: string }[] =>
+  LIBRARY.filter((x) => x.attribution?.trim()).map((x) => ({ id: x.id, instrument: x.instrument, title: x.title, composer: x.composer, attribution: x.attribution! }));
 /** The études (Drills → Technique, by family). */
 export const etudesFor = (family: string): LibraryItem[] => LIBRARY.filter((x) => x.type === 'etude' && x.etudeFamily === family);
 /** The id a library piece is stored under on the device (the piece coach's StoredPiece.id). */
 export const libraryPieceId = (id: string) => `lib:${id}`;
 export const libraryIdOf = (storedId: string): string | null => (storedId.startsWith('lib:') ? storedId.slice(4) : null);
 
-// Library score files (MusicXML), bundled lazily: src/content/library/<file>.musicxml
-const SCORES = import.meta.glob('./library/*.musicxml', { query: '?raw', import: 'default' }) as Record<string, () => Promise<string>>;
+// Library score files (MusicXML), bundled lazily: src/content/library/<file>.musicxml (the guitar library's in guitar/)
+const SCORES = import.meta.glob(['./library/*.musicxml', './library/guitar/*.musicxml'], { query: '?raw', import: 'default' }) as Record<string, () => Promise<string>>;
 
 /** An item's notes as the piece coach's model. */
 export async function loadLibraryPiece(item: LibraryItem, lang: 'en' | 'he' = 'en'): Promise<Piece> {

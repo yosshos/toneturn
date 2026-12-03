@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { LIBRARY, LIBRARY_ALL, LIBRARY_META, SEEDED, etudesFor, loadLibraryPiece } from '../src/content/classicalLibrary';
+import { LIBRARY, LIBRARY_ALL, LIBRARY_META, SEEDED, etudesFor, libraryFor, loadLibraryPiece } from '../src/content/classicalLibrary';
 import { ETUDE_FAMILIES, TAG_FAMILY, admit, etudeFamilyOf, licenceOf, metaErrors, rightsCheck, type LibraryMeta } from '../src/engine/library/schema';
 import { importLibraryScore } from '../src/engine/library/importScore';
 import { checkPiece, checkVoiceFill, errorsOf } from '../src/engine/library/validate';
@@ -24,13 +24,13 @@ describe('GUARD: every library item has a valid rights record', () => {
     expect(new Set(LIBRARY_META.map((m) => m.id)).size).toBe(LIBRARY_META.length);
     for (const id of SEEDED) expect(LIBRARY_META.some((m) => m.notes.kind === 'pd' && m.notes.id === id), id).toBe(true);
   });
-  it('every item is classical, piano, and its notes load', async () => {
+  it('every item is classical, piano or guitar, and its notes load', async () => {
     for (const m of LIBRARY_ALL) {
       expect(m.style).toBe('classical');
-      expect(m.instrument).toBe('piano');
+      expect(['piano', 'guitar']).toContain(m.instrument);
       const p = await loadLibraryPiece(m);
       expect(p.notes.length, m.id).toBeGreaterThan(0);
-      expect(errorsOf(checkPiece(p, m.level)), m.id).toEqual([]);
+      expect(errorsOf(checkPiece(p, m.level, m.instrument)), m.id).toEqual([]);
     }
   });
 });
@@ -71,7 +71,8 @@ describe('études: linked to a technique family in the Technique area', () => {
     for (const f of Object.values(TAG_FAMILY)) expect(techFams, f).toContain(f!);
   });
   it('seeded études have a family and are listed under it', () => {
-    const et = LIBRARY.filter((x) => x.type === 'etude');
+    // the piano's études (a guitar étude has no keys technique family yet: schema.ts)
+    const et = LIBRARY.filter((x) => x.type === 'etude' && x.instrument === 'piano');
     expect(et.length).toBeGreaterThan(0);
     for (const e of et) {
       expect(e.etudeFamily).toBeTruthy();
@@ -123,7 +124,8 @@ describe('the library browser (pure)', () => {
       if (xs.length) expect(nearestLevel(LIBRARY, { level: lv }, 'en')).toBeNull();
       else expect(browseLibrary(LIBRARY, { level: nearestLevel(LIBRARY, { level: lv }, 'en')! }, 'en').length).toBeGreaterThan(0);
     }
-    expect(nearestLevel(LIBRARY, { level: 0 }, 'en')).toBe(1);
+    // the piano library has no level 0 (the guitar library has): its level-0 filter falls back to level 1
+    expect(nearestLevel(libraryFor('piano'), { level: 0 }, 'en')).toBe(1);
     expect(nearestLevel(LIBRARY, {}, 'en')).toBeNull();
     // nothing anywhere with these filters: no fallback level
     expect(nearestLevel(LIBRARY, { level: 3, q: 'zzzz-no-such-piece' }, 'en')).toBeNull();

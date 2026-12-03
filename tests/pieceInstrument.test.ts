@@ -246,6 +246,16 @@ describe('guitar notation and parts', () => {
     // a MIDI line: the lowest note of a two-note onset is the bass
     const flat: Piece = { ...one, source: 'midi', notes: one.notes.map(({ voice: _v, ...n }) => n) };
     expect(guitarParts(flat).notes.map((n) => n.hand)).toEqual(['R', 'L']);
+    // one staff: the parser's middle-C split is redone from the voices (a melody note below C4 stays in the melody)
+    const split: Piece = { ...one, oneStaff: true, notes: [
+      { midi: 57, start: 0, dur: 1, bar: 0, hand: 'L', voice: 1 },
+      { midi: 45, start: 0, dur: 2, bar: 0, hand: 'L', voice: 2 },
+      { midi: 64, start: 1, dur: 1, bar: 0, hand: 'R', voice: 1 },
+    ] };
+    const parts = guitarParts(split);
+    expect(parts.notes.map((n) => n.hand)).toEqual(['R', 'L', 'R']);
+    expect(parts.oneStaff).toBeUndefined();
+    expect(guitarParts(parts)).toBe(parts);
   });
 
   it('the score is drawn on one treble staff an octave above the sound, note for note (marks keep their index)', () => {
@@ -280,8 +290,10 @@ describe('guitar notation and parts', () => {
   });
 });
 
-describe('the guitar library: same rights rule, empty until the owner approves the sources', () => {
-  it('lists nothing yet; every guitar record passes the rights rule and the schema', () => {
+describe('the guitar library: same rights rule (the pieces themselves: tests/guitarLibrary.test.ts)', () => {
+  it('lists exactly the guitar records that pass the rights rule and the schema, and none is dropped', () => {
+    expect(libraryFor('guitar').length).toBeGreaterThan(0);
+    expect(libraryFor('guitar').length).toBe(GUITAR_META.length);
     expect(libraryFor('guitar')).toEqual(GUITAR_META.filter((m) => rightsCheck(m).ok && metaErrors(m).length === 0));
     expect(libraryFor('piano').length).toBeGreaterThan(0);
     expect(libraryFor('piano').every((x) => x.instrument === 'piano')).toBe(true);

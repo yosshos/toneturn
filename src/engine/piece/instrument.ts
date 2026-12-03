@@ -80,11 +80,13 @@ export const PIANO: PieceInstrument = {
 
 /**
  * The guitar's parts: voice 1 (stems up, the melody) is 'R', voice 2 (stems down, the bass) is 'L'. A piece already on
- * two staves keeps its hands. A single line without voices (a MIDI file) puts the lowest note of each onset with two or
- * more notes in the bass, the rest in the melody.
+ * two staves keeps its hands; one staff (the parser's middle-C split, `oneStaff`) is split again by its voices. A single
+ * line without voices (a MIDI file) puts the lowest note of each onset with two or more notes in the bass, the rest in
+ * the melody.
  */
-export function guitarParts(p: Piece): Piece {
-  if (p.notes.some((n) => n.hand === 'L')) return p;
+export function guitarParts(piece: Piece): Piece {
+  const { oneStaff, ...p } = piece;
+  if (!oneStaff && p.notes.some((n) => n.hand === 'L')) return piece;
   const voiced = p.notes.some((n) => n.voice === 2);
   if (voiced) return { ...p, notes: p.notes.map((n) => ({ ...n, hand: n.voice === 2 ? 'L' : 'R', voice: undefined })) };
   const lowest = new Map<number, number>();
@@ -96,7 +98,7 @@ export function guitarParts(p: Piece): Piece {
   }
   return { ...p, notes: p.notes.map((n) => {
     const k = Math.round(n.start * 48);
-    return (count.get(k) ?? 0) > 1 && n.midi === lowest.get(k) ? { ...n, hand: 'L' as const } : n;
+    return { ...n, hand: (count.get(k) ?? 0) > 1 && n.midi === lowest.get(k) ? ('L' as const) : ('R' as const) };
   }) };
 }
 

@@ -25,8 +25,9 @@ const PIANO: [number, number] = [21, 108];
 const NAMES = ['C', 'C♯', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B'];
 const nm = (m: number) => `${NAMES[m % 12]}${Math.floor(m / 12) - 1}`;
 
-/** Checks on the piece model (both importers' output). */
-export function checkPiece(p: Piece, level = 8): ScoreIssue[] {
+/** Checks on the piece model (both importers' output). On the guitar the parts are melody and bass, not two hands: a
+ *  chord's stretch is the fretting hand's question (the tab places it), so the piano's hand-span check is left out. */
+export function checkPiece(p: Piece, level = 8, instrument: 'piano' | 'guitar' = 'piano'): ScoreIssue[] {
   const out: ScoreIssue[] = [];
   const barNo = (i: number) => p.bars[i]?.number ?? String(i + 1);
   if (!p.notes.length) out.push({ code: 'empty', severity: 'error', bar: '1', detail: 'the score has no notes' });
@@ -44,7 +45,7 @@ export function checkPiece(p: Piece, level = 8): ScoreIssue[] {
     rolled.set(k, (rolled.get(k) ?? true) && !!n.arpeggiate);
   }
   for (const [k, ms] of chords) {
-    if (ms.length < 2) continue;
+    if (ms.length < 2 || instrument === 'guitar') continue;
     const span = Math.max(...ms) - Math.min(...ms);
     const hand = k[0] as PieceHand;
     const at = Number(k.slice(2)) / 48;

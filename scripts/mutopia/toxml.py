@@ -137,16 +137,17 @@ def prepare(evs, names, mode):
     return mains + [e for e in out if e.grace], cut
 
 
-def build(tl, evs, tempo_qpm, title):
-    """Returns (xml text, info, final events, segments or None)."""
+def build(tl, evs, tempo_qpm, title, staves=2):
+    """Returns (xml text, info, final events, segments or None). `staves`: 2 (piano: right and left hand) or 1 (guitar:
+    one treble staff, its voices kept; the app's guitar adapter reads the lower voice as the bass)."""
     names = [s for s in tl.staves]
     used = {e.staff for e in evs}
     if not used <= set(names):
         raise LyError(f'notes on an unknown staff {used - set(names)}')
     names = [s for s in names if s in used]
-    if len(names) != 2:
-        raise LyError(f'{len(names)} staves with notes (need 2: right and left hand)')
-    sidx = {names[0]: 1, names[1]: 2}
+    if len(names) != staves:
+        raise LyError(f'{len(names)} staves with notes (need 2: right and left hand)' if staves == 2 else f'{len(names)} staves with notes (need 1)')
+    sidx = {names[0]: 1, names[1]: 2} if staves == 2 else {names[0]: 1}
     cands = []
     for mode in ('display', 'home'):
         pe, cut = prepare(evs, names, mode)
@@ -373,7 +374,8 @@ def build(tl, evs, tempo_qpm, title):
             attrs.append(f'<time><beats>{sig[0]}</beats><beat-type>{sig[1]}</beat-type></time>')
             prev_sig = sig
         if bi == 0:
-            attrs.append('<staves>2</staves><clef number="1"><sign>G</sign><line>2</line></clef><clef number="2"><sign>F</sign><line>4</line></clef>')
+            attrs.append('<staves>2</staves><clef number="1"><sign>G</sign><line>2</line></clef><clef number="2"><sign>F</sign><line>4</line></clef>' if staves == 2
+                         else '<clef><sign>G</sign><line>2</line></clef>')
         implicit = ' implicit="yes"' if bl < full else ''
         m = [f'<measure number="{numbers[bi]}"{implicit}>']
         if attrs:
@@ -455,6 +457,10 @@ def build(tl, evs, tempo_qpm, title):
             pos = t
             m.append(xml)
             pos += adv
+        # a short (implicit) bar whose end is silence written as a spacer ("<gis' e''>4 s8" before a mid-piece
+        # \partial): the parser reads an implicit bar's length from its notes and rests, so the silence is written out
+        if implicit and pos < be and bi != len(bars) - 1:
+            m.append(f'<note><rest/><duration>{dv(be - pos)}</duration><voice>1</voice><staff>1</staff></note>')
         right = []
         for num, typ in endings.get(bs, []):
             if typ in ('stop', 'discontinue'):

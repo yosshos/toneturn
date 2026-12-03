@@ -5,6 +5,10 @@ from fractions import Fraction as F
 
 import smf
 
+# the guitar build (build.py --instrument guitar): a tie written into a rest ("a4~ r8", an engraving slip) makes
+# LilyPond's MIDI hold the key on into the next written note of that pitch; that note is then explained, not missing
+OPEN_TIE_OK = False
+
 
 def midi_notes(m):
     out = []
@@ -138,8 +142,11 @@ def _cmp(ly, mn, q, off):
     # a written note the MIDI does not restart: the same key is still sounding from an earlier note (a unison
     # overlap between voices, or a grace note of the same pitch just before it) -- LilyPond merges them
     ly_by_pitch = {}
+    open_ties = {}
     for (tk, pitch), es in want.items():
         ly_by_pitch.setdefault(pitch, []).append((tk, max(e.dur for e in es) * q))
+        if OPEN_TIE_OK and any(getattr(e, 'open_tie', False) for e in es):
+            open_ties.setdefault(pitch, []).append(tk)
     gr_by_pitch = {}
     for tk, pitch in graces:
         gr_by_pitch.setdefault(pitch, []).append(tk)
@@ -148,7 +155,8 @@ def _cmp(ly, mn, q, off):
     for k in missing:
         tk, pitch = k
         sounding = [(on, d) for (on, p2), lst in got.items() if p2 == pitch and on < tk - 1 for d, _ in lst if on + d >= tk - 1]
-        explained = any(t2 < tk and t2 + d2 > tk for t2, d2 in ly_by_pitch.get(pitch, [])) or             any(tk - q // 2 <= g <= tk for g in gr_by_pitch.get(pitch, []))
+        explained = any(t2 < tk and t2 + d2 > tk for t2, d2 in ly_by_pitch.get(pitch, [])) or             any(tk - q // 2 <= g <= tk for g in gr_by_pitch.get(pitch, [])) or \
+            any(t2 < tk and abs(on - t2) <= 1 for t2 in open_ties.get(pitch, []) for on, _ in sounding)
         if sounding and explained:
             covered.append(k)
             for on, d in sounding:

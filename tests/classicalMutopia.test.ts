@@ -69,6 +69,6 @@ describe('the library grew by levels', () => {
   it('Mutopia pieces sit at levels 1–8 and the études are linked to a technique family', () => {
     const levels = new Set(MUTOPIA_META.map((m) => m.level));
     for (let l = 1; l <= 8; l++) expect(levels.has(l), `level ${l}`).toBe(true);
-    for (const e of LIBRARY.filter((x) => x.type === 'etude')) expect(e.etudeFamily, e.id).toBeTruthy();
+    for (const e of LIBRARY.filter((x) => x.type === 'etude' && x.instrument === 'piano')) expect(e.etudeFamily, e.id).toBeTruthy();
   });
 });

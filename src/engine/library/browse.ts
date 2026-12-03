@@ -54,7 +54,7 @@ export function browseLibrary(items: LibraryItem[], f: LibFilter, lang: 'en' | '
 
 /** The values present (the filter chips show only what the library holds). */
 export function facetsOf(items: LibraryItem[]): { levels: number[]; composers: string[]; techniques: TechniqueTag[]; periods: Period[] } {
-  const ORDER: Period[] = ['baroque', 'classical', 'romantic', 'impressionist', 'modern'];
+  const ORDER: Period[] = ['renaissance', 'baroque', 'classical', 'romantic', 'impressionist', 'modern'];
   return {
     periods: ORDER.filter((p) => items.some((x) => x.period === p)),
     levels: [...new Set(items.map((x) => x.level))].sort((a, b) => a - b),

@@ -17,6 +17,7 @@ import { focusOf, withFocus } from '../engine/styleFocus';
 import { StyleChips } from './StyleChips';
 import { TOPIC_GEN } from '../engine/topicKit';
 import { TUNINGS } from '../engine/fretboard';
+import type { libraryCredits } from '../content/classicalLibrary';
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { displayNote, pc, spokenNote } from '../engine/pitch';
 import type { Strings } from '../i18n/strings';
@@ -905,6 +906,27 @@ const SetIcon = ({ k }: { k: string }) => <Icon k={SET_ICON[k] ?? 'settings'} si
 
 /** Settings on a computer (SPEC-DESKTOP §4, owner 2026-11-08): categories in a column, the chosen one as a page. */
 const PaneCtx = createContext<{ wide: boolean; active: string; groups: string[] } | null>(null);
+/** The credits page's sheet-music list: every CC BY edition in the classical libraries with its credit line (also shown
+ *  with its piece). The library loads only when the list is opened (it is not in the settings bundle). */
+function ScoreCredits({ he }: { he: boolean }) {
+  const [rows, setRows] = useState<ReturnType<typeof libraryCredits> | null>(null);
+  const load = () => {
+    if (!rows) void import('../content/classicalLibrary').then((L) => setRows(L.libraryCredits()));
+  };
+  return (
+    <details className="field-hint credits score-credits" data-score-credits="1" onToggle={load}>
+      <summary>{he ? 'תווים: קרדיטים למהדורות' : 'Sheet music: edition credits'}</summary>
+      <ul>
+        {(rows ?? []).map((c) => (
+          <li key={c.id} data-score-credit={c.id}>
+            {c.title[he ? 'he' : 'en']} ({c.composer[he ? 'he' : 'en']}): <span dir="ltr">{c.attribution}</span>
+          </li>
+        ))}
+      </ul>
+    </details>
+  );
+}
+
 function useWide() {
   const q = '(min-width: 1100px)';
   const [wide, setWide] = useState(() => typeof matchMedia !== 'undefined' && matchMedia(q).matches);
@@ -1361,6 +1383,7 @@ function SoundSetting({ t, s, onChange }: { t: Strings; s: Settings; onChange: (
           ))}
           <li>{he ? 'האורגן והפסנתר החשמלי ממודלים באפליקציה. כל הדגימות נערכו וקודדו מחדש.' : 'The organ and the tine piano are modelled in the app. All samples trimmed and re-encoded.'}</li>
         </ul>
+        <ScoreCredits he={he} />
       </section>
       <section className="set-card" data-band-card="1">
         <h2>{he ? 'הלהקה' : 'The band'}</h2>

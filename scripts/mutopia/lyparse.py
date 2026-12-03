@@ -136,6 +136,8 @@ class Parser:
         self.flags = set()
         self.version = None
         self.included = []
+        # Scheme aliases of \rightHandFinger (#(define RH rightHandFinger)): guitar right-hand fingering, engraving only
+        self.rh = {'rightHandFinger'}
         self.load(path)
 
     # ---------------------------------------------------------------- token stream
@@ -275,6 +277,9 @@ class Parser:
                 self.next()
                 # a top-level Scheme helper whose whole body is one layout override (Chopin Op. 10/5's DynamikText):
                 # calling it later moves a grob and plays nothing (the MIDI cross-check would catch any note it made)
+                rh = re.fullmatch(r"#\(define\s+(\w+)\s+rightHandFinger\s*\)", t.v.strip())
+                if rh:
+                    self.rh.add(rh.group(1))
                 m = re.fullmatch(r"#\(define\*?\s+\((\S+)[^)]*\)\s*\(ly:export\s+\(mus:override\s[^()]*(\([^()]*\)[^()]*)?\)\)\)", t.v.strip())
                 if m:
                     self.layout_fns.add(m.group(1))
@@ -473,6 +478,10 @@ class Parser:
         elif t.k == 'CMD' and t.v in POST_NOARG and t.v not in self.vars and t.v not in MUSIC_NOARG:
             posts = self.parse_posts()
             self.vars[name] = ('post', posts)
+        elif t.k == 'CMD' and t.v in self.rh:
+            self.next()
+            self.skip_value()
+            self.vars[name] = ('post', [])
         else:
             m = self.parse_music()
             self.vars[name] = ('music', m)
@@ -621,6 +630,12 @@ class Parser:
                 self.next()
                 if self.next().v == 'markup':
                     self.skip_markup()
+            elif t.k == 'CMD' and str(t.v).isdigit():
+                # a string number (guitar: c\2): engraving only
+                self.next()
+            elif t.k == 'CMD' and t.v in self.rh:
+                self.next()
+                self.skip_value()
             else:
                 return posts
 
@@ -673,6 +688,12 @@ class Parser:
                 return []
             if t.v == 'bendAfter':
                 self.next()
+                return []
+            if t.v in self.rh:
+                # guitar right-hand fingering (p i m a): engraving only
+                self.skip_value()
+                return []
+            if str(t.v).isdigit():
                 return []
             if t.v in POST_NOARG:
                 return self.post_cmd(t.v)
@@ -880,6 +901,25 @@ class Parser:
             return ('fixed', ref, self.parse_music())
         if v == 'absolute':
             return ('abs', self.parse_music())
+        if v == 'transposition':
+            # the instrument's transposition: moves only LilyPond's MIDI, never the coded notes (the guitar build
+            # matches the MIDI at a whole-octave offset instead)
+            self.parse_bare_pitch()
+            return None
+        if v == 'sequential':
+            return self.parse_music()
+        if v in ('chordmode', 'chords', 'lyricmode', 'lyrics', 'figuremode', 'figures'):
+            # chord names / lyrics / figures: no notes (their contexts are not played, lyeval)
+            if self.peek().k == 'CMD' and self.peek().v == 'with':
+                self.next()
+                self.skip_block()
+            self.skip_block()
+            return None
+        if v in self.rh:
+            self.skip_value()
+            return ('posts', [])
+        if str(v).isdigit():
+            return ('posts', [])
         if v == 'transpose':
             a = self.parse_bare_pitch()
             b = self.parse_bare_pitch()
@@ -1094,6 +1134,10 @@ class Parser:
             raise LyError(f'variable \\{v} of kind {kind}')
         if v in ('<', '>', '!', '(', ')', '[', ']', '~'):
             return ('posts', [('hair', v)] if v in '<>!' else [])
+        if v in ('deprecatedcresc', 'deprecateddim'):
+            return None
+        if v in ('deprecatedendcresc', 'deprecatedenddim'):
+            return ('posts', [('hair', '!')])
         if v in POST_NOARG and v not in MUSIC_NOARG:
             return ('posts', self.post_cmd(v))
         if v in MUSIC_NOARG:

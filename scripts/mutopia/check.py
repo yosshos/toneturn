@@ -39,6 +39,10 @@ def midis(folder):
     return out
 
 
+# the guitar build (build.py --instrument guitar): a score without \new Staff has one implicit staff
+IMPLICIT_STAFF = False
+
+
 def evaluate(parser, score, unfold=False, rd='version'):
     pp = PitchPass(parser.version)
     if rd == 'c1':
@@ -46,7 +50,7 @@ def evaluate(parser, score, unfold=False, rd='version'):
     elif rd == 'f':
         pp.rel_default = P(-1, 3, 0)
     music = pp.run(score['music'])
-    tl = Timeline(unfold=unfold).run(music)
+    tl = Timeline(unfold=unfold, implicit_staff=IMPLICIT_STAFF).run(music)
     return tl
 
 

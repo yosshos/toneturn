@@ -4,6 +4,7 @@
 // ok (no error-level issue, a valid rights record and schema); warnings go to the human check against the edition.
 // Used by scripts/library-check.ts and the library tests. Pure.
 
+import { guitarParts } from '../piece/instrument';
 import { parseMidi, parseMusicXml, type Piece } from '../piece/score';
 import { metaErrors, rightsCheck, type LibraryMeta, type RightsCheck } from './schema';
 import { checkPiece, checkVoiceFill, errorsOf, type ScoreIssue } from './validate';
@@ -28,7 +29,9 @@ export function importLibraryScore(src: { xml: string } | { midi: Uint8Array }, 
     piece = 'xml' in src ? parseMusicXml(src.xml) : parseMidi(src.midi, meta.title.en);
     // the record names the piece (the file's own title / composer lines vary by edition)
     piece = { ...piece, title: meta.title.en, composer: meta.composer.en, ...(meta.tempo ? { tempo: meta.tempo } : {}) };
-    issues = [...checkPiece(piece, meta.level), ...('xml' in src ? checkVoiceFill(src.xml) : [])];
+    // a guitar piece is checked in its own parts (melody / bass from the voices), as the coach will hold it
+    if (meta.instrument === 'guitar') piece = guitarParts(piece);
+    issues = [...checkPiece(piece, meta.level, meta.instrument), ...('xml' in src ? checkVoiceFill(src.xml) : [])];
   } catch (e) {
     return { piece: null, issues, rights, meta: metaE, ok: false, error: (e as Error).message };
   }

@@ -519,3 +519,63 @@ scans would be a separate approval, listed per piece on request.
 | 96 | 8 | [BachJS/BWV997/bwv997-02fuga/bwv997-02fuga.mid](https://www.mutopiaproject.org/ftp/BachJS/BWV997/bwv997-02fuga/bwv997-02fuga.mid) | 13K | Public Domain | mirror listing id=51; FTP index (Wayback 2026-04-14) |
 
 **Totals:** 130 files, 496 KB (64 Public Domain, 66 CC BY).
+
+## 8. Import result (2026-12-03)
+
+Built by the piano pipeline, run with `--instrument guitar` (`scripts/mutopia/build.py`, `install.py`; guitar rows in `scripts/mutopia/manifest_guitar.py`, URLs in `scripts/mutopia/guitar-urls.txt`). Output: `src/content/library/guitar/*.musicxml` and `src/content/library/guitarMutopia.ts`. The piano output is unchanged.
+
+**Downloads:** all 130 files from §7, from www.mutopiaproject.org, and nothing else. The GitHub fallback was not needed. MIDI files were used only for the cross-check and are not in the repo.
+
+**Licences:** every file header matched its §7 row.
+- Giuliani Op. 50 (Stephen Rhen) and the Eggers Guitar-Skole files: CC BY 3.0.
+- The five Carulli Eggers files: CC BY 4.0.
+- Everything else: Public Domain.
+- No BY-SA, NC or ND licences.
+
+Each CC BY record carries the §6 credit line, with the licence version taken from the file header. The credit shows on the piece's meet page and in Settings, under "Score credits".
+
+**Admitted:** 64 pieces from 63 rows. Row 66, Carcassi Op. 59, holds two preludes; each is its own piece.
+
+| Level | Admitted | Rows (id) |
+|---|---|---|
+| 0 | 8 | 1 carulli-241-1; 4-10 horetzky-air-08/39/06/05/58/46/10 |
+| 1 | 7 | 14-16 giuliani-50-01/02/03; 17 carulli-241-4; 18 sor-44-02; 19 mertz-andante-a-minor; 20 greensleeves-guitar |
+| 2 | 10 | 22-25 giuliani-50-04/08/11/13; 26 minuet-g-anh114-guitar; 27 carulli-241-5; 28 sor-landler-e; 29 coste-menuet-e-minor; 30 mertz-andantino-a-minor; 32 knize-study-3 |
+| 3 | 11 | 36-39 giuliani-50-12/15/19/22; 40 carcassi-allegretto-a; 41 carcassi-allegretto-f; 42 carulli-valse-d; 43 coste-gavotte-d-minor; 44 mertz-andante-g; 45 sanz-preludio; 46 knize-study-5 |
+| 4 | 12 | 48 mertz-adagio-e-minor; 49 carcassi-60-01; 50 sor-35-14; 51-53 giuliani-50-24/29/32; 54 carulli-poco-allegro-f; 55 carcassi-allegretto-e; 56 mertz-andantino-a; 57 mertz-moderato-a; 58 coste-allegro-d-minor; 59 milan-pavana-2 |
+| 5 | 6 | 64 carcassi-60-03; 65 carcassi-60-09; 66 carcassi-59-prelude-1, carcassi-59-prelude-2; 67 mertz-etude-a-minor; 69 brahms-39-03-guitar |
+| 6 | 5 | 74-76 carcassi-60-07/08/15; 77 bach-prelude-bwv999; 79 brahms-39-09-guitar |
+| 7 | 1 | 86 bach-997-sarabande |
+| 8 | 4 | 90 bach-997-gigue; 94 bach-997-double; 95 bach-997-prelude; 96 bach-997-fuga |
+
+**Dropped:** 2 rows. Both use drop-D tuning (sixth string to D), which their headers confirm. Their low D2 (MIDI 38) is below the standard-tuning range that the coach and the tab handle. They can be added once scordatura is supported.
+- Row 31, Galilei Saltarello (L2).
+- Row 88, Tárrega Claro de Luna (L7).
+
+**Octave offsets (§3, sounding pitch, low E = MIDI 40):** each record stores `soundingShift`, and the loader applies it.
+- `0` (the file uses a `treble_8` clef, so it is already at sounding pitch), 9 pieces: mertz-etude-a-minor, brahms-39-03-guitar, brahms-39-09-guitar, bach-prelude-bwv999, and the five BWV 997 movements.
+- `-12` (a plain treble clef written an octave above the sound), the other 55 pieces.
+- Sounding ranges after the shift: lowest notes MIDI 40-48, highest 64-77. Every piece's lowest note is at most MIDI 52.
+
+**MIDI cross-check:** every note matched Mutopia's MIDI, with 0 missing and 0 extra notes.
+- Files that set `\transposition c` were compared at a -12 offset, as their MIDI is.
+- Kníže's `\transposition c,` file matched at 0.
+
+**Round trip:** all 64 pass, with a MusicXML diff of 0, no zero-length notes, and no import errors.
+
+**Converter changes made for the guitar files, all of which leave the piano output unchanged:**
+- one-staff MusicXML;
+- right-hand fingering (`\rightHandFinger` and its aliases) and string numbers ignored;
+- `\transposition`, `\sequential`, chord and lyric blocks, and the old `\deprecatedcresc` commands handled;
+- the folder-named main file chosen;
+- a staff created for notes written outside any staff;
+- an open tie into a rest (Carcassi Op. 60 No. 15, "a4~ r8") accepted against the MIDI;
+- a short bar that ends in a spacer written out as a rest (Sor Ländler, the mid-piece `\partial 8` at its repeat).
+
+**Coach changes:**
+- On a one-staff score, the guitar's melody and bass parts now come from the voices; before, the parser split them by pitch at middle C.
+- The guitar import check leaves out the piano hand-span rule.
+
+**Still to do: the bar-by-bar scan check.** All 64 records are `qa: 'unchecked'`. Every admitted row above needs the check against a pre-1930 scan before it is marked checked. Two rows need it most:
+- Row 26, Anh. 114: the publication year is from memory.
+- Row 76, Carcassi Op. 60 No. 15: the tie slip noted above.

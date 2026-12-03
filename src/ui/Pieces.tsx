@@ -717,6 +717,12 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart }: {
             {lib ? ` · ${he ? 'רמה' : 'Level'} ${lib.level}` : ''} · {p.bars.length} {tx.bars} · <span dir="ltr">{tx.tempo} {plan.target}</span>
           </p>
           {lib?.excerpt && <p className="field-hint" dir="auto">{lib.excerpt[lang]}</p>}
+          {/* a CC BY edition's credit line, wherever the piece is shown (the credits page lists them all) */}
+          {lib?.attribution && (
+            <p className="field-hint cl-credit" dir="ltr" data-piece-credit={lib.id}>
+              {lib.attribution}
+            </p>
+          )}
           <h2 className="cl-sub">{he ? 'המפה' : 'The map'}</h2>
           <ol className="cl-map" data-piece-map={segs.length}>
             {segs.map((c) => (
