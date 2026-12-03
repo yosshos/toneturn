@@ -158,5 +158,20 @@ test('slowly, no tempo (wait mode): a wrong key is named and marked', async ({ p
   await expect(page.locator('[data-score] [data-played-head]')).toHaveCount(1);
   // the written note that was not played is drawn empty
   await expect(page.locator('[data-score] [data-missed-head]')).toHaveCount(1);
+  // the pass is queued for the server with its wrong key (owner 2026-12-03: these passes sent nothing)
+  const row = await page.evaluate(async () => {
+    const db = await new Promise<IDBDatabase>((r) => {
+      const q = indexedDB.open('toneturn-traces');
+      q.onsuccess = () => r(q.result);
+    });
+    if (!db.objectStoreNames.contains('traces')) return null;
+    const v = await new Promise<{ d: { mode?: string; wrong?: number; wk?: unknown[] } }[] | undefined>((r) => {
+      const q = db.transaction('traces').objectStore('traces').get('detail');
+      q.onsuccess = () => r(q.result);
+    });
+    return (v ?? []).find((x) => x.d.mode === 'wait') ?? null;
+  });
+  expect(row?.d.wrong).toBe(1);
+  expect(row?.d.wk?.length).toBe(1);
   if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/played-head.png` });
 });

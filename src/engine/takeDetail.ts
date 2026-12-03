@@ -263,6 +263,42 @@ export function pieceDetailOf(c: PieceCtx, m: TakeMetrics, played: readonly Play
   return capDetail({ k: 'piece', id: c.pieceId, at: c.at ?? new Date().toISOString(), verdict: c.clean ? 'clean' : 'not', tempo: c.tempo > 0 ? r1(c.tempo) : null, acc: r3(c.res.acc), d });
 }
 
+/**
+ * An untimed piece pass on MIDI (wait mode: read-through, hands separate, slowly with no tempo) — owner 2026-12-03:
+ * "what happened in bars 9–12 this morning?" had no answer, these passes sent nothing. Every wrong key (bar, pressed,
+ * written, ms into the pass) and every wait between onsets longer than 5 s (bar, ms, the allowed wait), capped.
+ */
+export interface WaitLog {
+  acc: number;
+  notes: number;
+  durMs: number;
+  wrongs: { bar: string; played: number; want: number; ms: number }[];
+  waits: { bar: string; ms: number; allowed: number; stop: boolean }[];
+}
+
+/** A wait-mode pass as a detail row. Pure. */
+export function waitDetailOf(c: PieceCtx, w: WaitLog): TakeDetail {
+  const d: Record<string, unknown> = {
+    ...(c.libId ? { lib: c.libId } : {}),
+    mode: 'wait',
+    chunk: c.chunk,
+    bars: [c.from, c.to],
+    stage: c.stage,
+    ...(c.pre ? { pre: c.pre } : {}),
+    hands: c.hand ?? 'both',
+    target: c.target,
+    slow: c.tempo,
+    notes: w.notes,
+    wrong: w.wrongs.length,
+    stops: w.waits.filter((x) => x.stop).length,
+    dur: Math.round(w.durMs),
+    why: line(c.why),
+    wk: w.wrongs.slice(0, 24).map((x) => [x.bar, x.played, x.want, Math.round(x.ms)]),
+    wt: w.waits.slice(0, 24).map((x) => [x.bar, Math.round(x.ms), Math.round(x.allowed), x.stop ? 1 : 0]),
+  };
+  return capDetail({ k: 'piece', id: c.pieceId, at: c.at ?? new Date().toISOString(), verdict: c.clean ? 'clean' : 'not', tempo: null, acc: r3(w.acc), d });
+}
+
 // ───────────────────────────── sung ─────────────────────────────
 
 /** One sung note: target MIDI, signed cents from it (octave-folded; null = not heard), the octave sung against the

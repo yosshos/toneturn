@@ -7,6 +7,7 @@ import type { NoteMark } from '../engine/noteMarks';
 import { midi } from '../speech/midi';
 import { Icon } from './icons';
 import { stopAllowedMs, WAIT_STOP_MS, type WaitMiss } from '../engine/piece/waitTake';
+import type { WaitLog } from '../engine/takeDetail';
 
 export { WAIT_STOP_MS };
 
@@ -40,7 +41,7 @@ export function waitGroups(p: Piece, from: number, to: number, hand?: 'R' | 'L')
 }
 
 
-export function WaitMode({ piece, from, to, hand, lang, bpm = 50, onCursor, onMarks, onDone }: { piece: Piece; from: number; to: number; /** The stage's slow tempo: a stop is measured against the written gap at it. */ bpm?: number; /** One hand only (hands separate). */ hand?: 'R' | 'L'; lang: 'en' | 'he'; onCursor: (beat: number | null) => void; /** The marks; `played` = the key pressed where a written note was wrong (Piece.notes index → MIDI). */ onMarks: (m: Map<number, NoteMark>, played?: Map<number, number[]>) => void; /** The passage played: accuracy, and the stops (a wait longer than WAIT_STOP_MS). */ onDone: (acc: number, stops: number, miss: WaitMiss) => void }) {
+export function WaitMode({ piece, from, to, hand, lang, bpm = 50, onCursor, onMarks, onDone }: { piece: Piece; from: number; to: number; /** The stage's slow tempo: a stop is measured against the written gap at it. */ bpm?: number; /** One hand only (hands separate). */ hand?: 'R' | 'L'; lang: 'en' | 'he'; onCursor: (beat: number | null) => void; /** The marks; `played` = the key pressed where a written note was wrong (Piece.notes index → MIDI). */ onMarks: (m: Map<number, NoteMark>, played?: Map<number, number[]>) => void; /** The passage played: accuracy, and the stops (a wait longer than WAIT_STOP_MS). */ onDone: (acc: number, stops: number, miss: WaitMiss, log: WaitLog) => void }) {
   const groups = useMemo(() => waitGroups(piece, from, to, hand), [piece, from, to, hand]);
   const lastAt = useRef<number | null>(null);
   const stops = useRef(0);
@@ -52,6 +53,9 @@ export function WaitMode({ piece, from, to, hand, lang, bpm = 50, onCursor, onMa
   const misses = useRef(0);
   const miss = useRef<WaitMiss>({ wrongs: 0 });
   const playedAt = useRef(new Map<number, number[]>());
+  /** The pass's log for the server (owner 2026-12-03: these passes sent nothing, so a failed pass could not be explained). */
+  const t0 = useRef<number | null>(null);
+  const log = useRef<Pick<WaitLog, 'wrongs' | 'waits'>>({ wrongs: [], waits: [] });
   const barOf = (at: number) => {
     const t = (piece.bars[from]?.start ?? 0) + at;
     const b = piece.bars.find((x) => t >= x.start - 1e-6 && t < x.start + x.beats - 1e-6) ?? piece.bars[from];
@@ -75,8 +79,10 @@ export function WaitMode({ piece, from, to, hand, lang, bpm = 50, onCursor, onMa
       }
       // a grace note before the onset: accepted, never wrong (and not needed)
       if (!g.midis.includes(m) && g.graces?.includes(m) && !g.midis.some((x) => down.current.has(x))) return;
+      t0.current ??= performance.now();
       if (!g.midis.includes(m)) {
         misses.current++;
+        log.current.wrongs.push({ bar: barOf(g.at), played: m, want: g.midis.reduce((a, b) => (Math.abs(b - m) < Math.abs(a - m) ? b : a)), ms: performance.now() - t0.current });
         miss.current.wrongs++;
         if (!miss.current.wrong) miss.current.wrong = { bar: barOf(g.at), played: m, want: g.midis.reduce((a, b) => (Math.abs(b - m) < Math.abs(a - m) ? b : a)) };
         setWrong((w) => w + 1);
@@ -95,7 +101,9 @@ export function WaitMode({ piece, from, to, hand, lang, bpm = 50, onCursor, onMa
       if (g.midis.every((x) => down.current.has(x))) {
         const now = performance.now();
         const prev = groups[iRef.current - 1];
-        if (lastAt.current !== null && prev && now - lastAt.current > stopAllowedMs(g.at - prev.at, bpm)) {
+        const allowed = prev ? stopAllowedMs(g.at - prev.at, bpm) : 0;
+        if (lastAt.current !== null && prev && now - lastAt.current > WAIT_STOP_MS) log.current.waits.push({ bar: barOf(prev.at), ms: now - lastAt.current, allowed, stop: now - lastAt.current > allowed });
+        if (lastAt.current !== null && prev && now - lastAt.current > allowed) {
           stops.current++;
           if (!miss.current.stop) miss.current.stop = { bar: barOf(prev.at), ms: now - lastAt.current };
         }
@@ -109,7 +117,8 @@ export function WaitMode({ piece, from, to, hand, lang, bpm = 50, onCursor, onMa
         if (n >= groups.length) {
           onCursor(null);
           const total = groups.length;
-          onDone(Math.max(0, (total - Math.min(total, misses.current)) / total), stops.current, miss.current);
+          const acc = Math.max(0, (total - Math.min(total, misses.current)) / total);
+          onDone(acc, stops.current, miss.current, { acc, notes: total, durMs: performance.now() - (t0.current ?? performance.now()), ...log.current });
         } else onCursor(groups[n].at);
       }
     });

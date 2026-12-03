@@ -11,7 +11,7 @@ import { barLabel, chunkDrill } from '../engine/piece/toDrill';
 import { continuePieces as continueRows, type ContinueRow } from '../engine/piece/continue';
 import type { PlayedNote, TakeMetrics } from '../engine/drills/types';
 import { shadowDiag } from './diagSite';
-import { emitDetail, pieceDetailOf, type PieceCtx } from '../engine/takeDetail';
+import { emitDetail, pieceDetailOf, waitDetailOf, type PieceCtx, type WaitLog } from '../engine/takeDetail';
 import { defaultChannel } from '../engine/drills/channel';
 import { tts } from './services';
 import { indexedKV, memoryKV, type KV } from '../storage/kv';
@@ -692,13 +692,22 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart }: {
     if (pending.current) apply(pending.current.pl, pending.current.fl, pending.current.auto);
   };
   /** Stages 1–3: one untimed pass. */
-  const onPre = (acc: number, stopped: boolean, miss?: WaitMiss) => {
+  const onPre = (acc: number, stopped: boolean, miss?: WaitMiss, log?: WaitLog) => {
     if (!task || !ft.pre) return;
     const r = recordPre(plan, flow, task.chunk, ft.pre, { acc, stopped });
     const ok = acc >= CLEAN_ACC && !stopped;
     if (ok) clean.current++;
     // owner 2026-12-03: a miss names what happened (the wrong note vs the written one, or where the stop was)
-    after(r.plan, r.flow, flowLine(r.events, lang, inst), { take: true, issue: ok || !miss ? null : waitMissLine(miss, lang, noteNameIn(p.fifths, p.sharps)) });
+    const issue = ok || !miss ? null : waitMissLine(miss, lang, noteNameIn(p.fifths, p.sharps));
+    // ...and the pass reaches the server (wait mode sent nothing: "what happened in bars 9–12?" had no answer)
+    if (log) {
+      try {
+        emitDetail(waitDetailOf({ pieceId: sp.id, ...(sp.libId ? { libId: sp.libId } : {}), chunk: task.chunk, from: task.from, to: task.to, stage: ft.stage, task: task.kind, pre: ft.pre, ...(hand ? { hand } : {}), tempo: slow, target: plan.target, flexible, res: { acc, timingOk: true, stopped }, clean: ok, why: issue }, log));
+      } catch {
+        /* never in the way of the take */
+      }
+    }
+    after(r.plan, r.flow, flowLine(r.events, lang, inst), { take: true, issue });
   };
   // owner 2026-12-03 ("check the wrong-note marks again"): the right note off the beat is early / late, not wrong
   const colour = (m: TakeMetrics, from: number) => {
@@ -899,9 +908,9 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart }: {
                 setMarks(mk);
                 setPlayed(pl);
               }}
-              onDone={(acc, stops, miss) => {
+              onDone={(acc, stops, miss, log) => {
                 setCursor(null);
-                onPre(acc, (stops ?? 0) > 0, miss);
+                onPre(acc, (stops ?? 0) > 0, miss, log);
               }}
             />
           ) : (

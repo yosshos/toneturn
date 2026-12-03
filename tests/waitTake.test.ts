@@ -44,6 +44,23 @@ describe('wiring', () => {
     expect(pieces).toMatch(/bpm=\{slow\}/);
     const wm = src('src/ui/WaitMode.tsx');
     expect(wm).toMatch(/stopAllowedMs\(g\.at - prev\.at, bpm\)/);
-    expect(wm).toMatch(/stops\.current, miss\.current\)/);
+    expect(wm).toMatch(/stops\.current, miss\.current, \{ acc/);
+  });
+});
+
+describe('the untimed pass reaches the server (owner 2026-12-03: "what happened in bars 9–12?" had no data)', () => {
+  it('a wait-mode pass becomes a piece detail row: wrong keys and long waits with their bars', async () => {
+    const { waitDetailOf } = await import('../src/engine/takeDetail');
+    const row = waitDetailOf(
+      { pieceId: 'lib:minuet-g-anh114', libId: 'minuet-g-anh114', chunk: 'c2', from: 8, to: 11, stage: 'rubato', task: 'chunk', pre: 'rubato', tempo: 40, target: 100, flexible: false, res: { acc: 0.9, timingOk: true, stopped: true }, clean: false, why: 'Bar 10: a 7-second stop.' },
+      { acc: 0.9, notes: 20, durMs: 41000, wrongs: [{ bar: '10', played: 66, want: 67, ms: 12000 }], waits: [{ bar: '11', ms: 7200, allowed: 5000, stop: true }, { bar: '9', ms: 6000, allowed: 9000, stop: false }] },
+    );
+    expect(row.k).toBe('piece');
+    expect(row.verdict).toBe('not');
+    expect(row.d).toMatchObject({ mode: 'wait', bars: [8, 11], stage: 'rubato', wrong: 1, stops: 1, wk: [['10', 66, 67, 12000]], wt: [['11', 7200, 5000, 1], ['9', 6000, 9000, 0]] });
+  });
+  it('wiring: wait mode logs the pass and the coach emits it', () => {
+    expect(src('src/ui/WaitMode.tsx')).toMatch(/log\.current\.wrongs\.push/);
+    expect(src('src/ui/Pieces.tsx')).toMatch(/emitDetail\(waitDetailOf\(/);
   });
 });

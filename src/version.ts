@@ -18,6 +18,12 @@ export interface ChangeEntry {
 /** Newest first. Keep entries short and player-facing. */
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.157.4',
+    date: '2026-12-03',
+    en: ['Piece coach: the slowly-with-no-tempo passes are now saved like the other takes (each wrong key and each long wait with its bar), so a failed pass can be explained'],
+    he: ['מאמן היצירות: מעברים בשלב לאט בלי טמפו נשמרים עכשיו כמו שאר הנגינות (כל צליל שגוי וכל המתנה ארוכה עם התיבה שלה), כך שאפשר להסביר מעבר שלא עבר'],
+  },
+  {
     version: '0.157.3',
     date: '2026-12-03',
     en: ['Piece coach: notes light up as you play (green right, orange early, purple late, pink wrong or missed), and a right note off the beat is no longer marked wrong; a written note you did not play is drawn empty and the note you played is red beside it (both red when played together); the cursor glides every frame; a first note a little before beat 1 counts (early, not missing); while Toni explains the next take the score already shows its bars; from memory, a bar split into the passage measures shows where you are'],
