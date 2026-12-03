@@ -53,6 +53,11 @@ export const WINDOW_VOICED_SHARE = 0.35;
 export const WINDOW_IN_BAND_SHARE = 0.5;
 /** A new start of a repeated note: a dip of this many dB below the previous note's median level. */
 export const REATTACK_DIP_DB = 6;
+/**
+ * Next to a blanked click a smaller dip is enough: the frame's analysis window straddles the hidden consonant, so half
+ * of it is silence, about 3 dB down. Legato under a click keeps its full level on both sides.
+ */
+export const BLANK_EDGE_DIP_DB = 3;
 /** Ear own tuning: half a semitone after the take's common offset (sungRule.EAR_NEAREST_CENTS). */
 const OWN_TUNING_NEAREST = 50;
 
@@ -108,7 +113,10 @@ export function gradeSungWindows(frames: SungFrame[], targets: readonly number[]
   const gaps = pts.slice(1).map((p, k) => p.t - pts[k].t).filter((d) => d > 0);
   const dt = gaps.length ? median(gaps) : 1 / 30;
 
-  const inWin = wins.map(([a, b]) => pts.filter((p) => p.t >= a && p.t < b));
+  // Review fix 3: a note is graded on its window from start + min(R, half the note) on. A singer up to R late is on
+  // time, and on a short note the previous pitch would otherwise fill half the window; lateness is the timing rule's.
+  const measured = wins.map(([a, b]): [number, number] => [a + Math.min(R, 0.5 * (b - a)), b]);
+  const inWin = measured.map(([a, b]) => pts.filter((p) => p.t >= a && p.t < b));
   const voicedIn = inWin.map((ps) => ps.filter((p) => p.m !== null));
   const med = voicedIn.map((vs) => (vs.length ? median(vs.map((p) => p.m!)) : null));
   const foldOf = (m: number, i: number) => fold((m - targets[i]) * 100);
@@ -127,9 +135,9 @@ export function gradeSungWindows(frames: SungFrame[], targets: readonly number[]
     return Math.abs(free ? fold(c - tuning) : c - tuning) < OWN_TUNING_NEAREST;
   };
   const free = !!opts.octaveFree;
-  /** At least 35 % of the window voiced (the frames a window should hold, blanked click frames left out). */
+  /** At least 35 % of the measured window voiced (the frames it should hold, blanked click frames left out). */
   const sungEnough = (i: number) => {
-    const [a, b] = wins[i];
+    const [a, b] = measured[i];
     const blanked = inWin[i].filter((p) => p.blanked).length;
     const expected = Math.max(inWin[i].length, Math.round((b - a) / dt)) - blanked;
     return voicedIn[i].length > 0 && voicedIn[i].length >= WINDOW_VOICED_SHARE * Math.max(1, expected);
@@ -159,12 +167,16 @@ export function gradeSungWindows(frames: SungFrame[], targets: readonly number[]
     const status: NoteStatus = graded ? 'ok' : sungEnough(i) ? 'wrong' : 'missed';
     let onset: number | null = null;
     if (status !== 'missed') {
+      // Review fix 4: after a note of the same name (an octave leap) the onset is found at the exact octave, or the
+      // previous note's tail would read as an early entry. The grade itself stays octave-free.
+      const sameName = i > 0 && (((targets[i] - targets[i - 1]) % 12) + 12) % 12 === 0;
+      const onsetFree = free && !sameName;
       const cand: number[] = [];
       pts.forEach((p, k) => {
-        if (p.m !== null && p.t >= ws - R && p.t < we && p.t >= from && inBand(p.m, i, free)) cand.push(k);
+        if (p.m !== null && p.t >= ws - R && p.t < we && p.t >= from && inBand(p.m, i, onsetFree)) cand.push(k);
       });
       for (const k of cand) {
-        if (pts[k].t >= ws || runFrom(pts, k, i, free, inBand) >= 3) {
+        if (pts[k].t >= ws || runFrom(pts, k, i, onsetFree, inBand) >= 3) {
           onset = pts[k].t;
           break;
         }
@@ -204,15 +216,35 @@ function runFrom(pts: Pt[], k: number, i: number, free: boolean, inBand: (m: num
 
 /**
  * Where a repeated note starts again: the first voiced frame after an unvoiced frame, or after a level dip of
- * REATTACK_DIP_DB under the previous note's median, inside [a, b] (blanked click frames are neither). null = none.
+ * REATTACK_DIP_DB under the previous note's median, inside [a, b]. null = none.
+ *
+ * Review fix 1: the click falls on the beat, right where a repeated note restarts, and its blank can hide the
+ * consonant. A run of blanked frames counts as a break when a frame next to it on either side is unvoiced or dipped
+ * (BLANK_EDGE_DIP_DB); the restart is then the first voiced frame after the blank. With
+ * full-level voice on both sides (legato under a click) it is no break. A gap wholly inside the blank with full-level
+ * voice on both sides cannot be told from legato and does not count.
  */
 export function reattackAt(pts: Pt[], a: number, b: number, end: number, prevVoiced: Pt[]): number | null {
   const dip = prevVoiced.length ? median(prevVoiced.map((p) => p.rms)) * 10 ** (-REATTACK_DIP_DB / 20) : Infinity;
+  const edge = prevVoiced.length ? median(prevVoiced.map((p) => p.rms)) * 10 ** (-BLANK_EDGE_DIP_DB / 20) : Infinity;
+  const gapAt = (x: Pt | undefined) => !!x && !x.blanked && x.m === null;
+  const lowAt = (x: Pt | undefined) => !!x && !x.blanked && x.m !== null && x.rms <= edge;
   for (let k = 0; k < pts.length; k++) {
     const p = pts[k];
     if (p.t < a) continue;
     if (p.t > b) break;
-    if (p.blanked) continue;
+    if (p.blanked) {
+      let e = k;
+      while (e + 1 < pts.length && pts[e + 1].blanked) e++;
+      const before = pts[k - 1];
+      const after = pts[e + 1];
+      if (gapAt(before) || gapAt(after) || lowAt(before) || lowAt(after)) {
+        // the restart: the first voice after the blank
+        for (let j = e + 1; j < pts.length && pts[j].t < end; j++) if (!pts[j].blanked && pts[j].m !== null) return pts[j].t;
+      }
+      k = e;
+      continue;
+    }
     const gap = p.m === null;
     const low = !gap && p.rms <= dip;
     if (!gap && !low) continue;

@@ -1104,7 +1104,7 @@ export class LessonController {
         // the take's detail row (engine/takeDetail.ts): per note the cents, octave, onset against the grid, verdict
         const grid = pulse && zeroSec !== null ? { onsets: pulse.onsets, zero: zeroSec } : null;
         const notes = q.kind === 'sing-run' && 'clarity' in g ? q.midis.map((t, i) => ({ t, c: g.notes[i]?.cents ?? null, o: 0, on: null, v: g.notes[i]?.status ?? 'missed' })) : sungNotes(q.midis, seqG?.sung ?? [], statuses, grid);
-        this.noteSung(q, rule, { form: q.kind === 'sing-run' ? 'run' : 'seq', verdict: pass ? 'clean' : 'not', acc: accuracy, notes, tuning: seqG?.tuning ?? null, inTime: timing ? [timing.inTime, timing.total] : null, extra: g.extra, why: remark ?? null, tempo: pulse ? Math.round(60 / pulse.beat) : null });
+        this.noteSung(q, rule, { form: q.kind === 'sing-run' ? 'run' : 'seq', verdict: pass ? 'clean' : 'not', acc: accuracy, notes, tuning: seqG?.tuning ?? null, inTime: timing ? [timing.inTime, timing.total] : null, extra: g.extra, why: remark ?? null, tempo: pulse ? Math.round(60 / pulse.beat) : null, ...(q.kind === 'sing-run' && q.run.slowed ? { slowed: true } : {}), ...(q.kind === 'sing-run' && q.run.rung !== undefined ? { rung: q.run.rung } : {}) });
       }
       if (await this.evaluate(pass ? 'accurate' : 'wrong', signal, undefined, { timeMs: this.elapsed(voicedAt), modality: 'sing', accuracy, seqNotes: statuses, remark, precision: timeShare ?? undefined })) return;
     }

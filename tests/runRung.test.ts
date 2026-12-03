@@ -1,6 +1,8 @@
 // SPEC-SUNG-TIME step 3: the tempo ladder for reviews of fast sung runs (§4.1, §13.3, §15.2, §16.1–16.2, §17, §18.1, §19).
 import { describe, expect, it } from 'vitest';
-import { nextRungs, parseRunRungs, rungOutcomes, type RungOutcome } from '../src/engine/runRung';
+import { canonicalRunTag, mergeRunReviewKeys, nextRungs, parseRunRungs, rungOutcomes, type RungOutcome } from '../src/engine/runRung';
+import { sungDetailOf } from '../src/engine/takeDetail';
+import { scheduleReview } from '../src/storage/progress';
 import { questionFromTag, reviewLesson } from '../src/engine/adaptive';
 import { questionTag, runsWorkshop, type SingRunQuestion } from '../src/engine/lesson';
 import { advance, createSession, grade, newTurn } from '../src/engine/session';
@@ -92,6 +94,45 @@ describe('the review builds a fast run at its rung', () => {
     const fr = syntheticRun([60, 62, 64, 67, 69, 72], 2.4, { cents: [40, 40, 40, 40, 40, 40] });
     expect(gradeRun(fr, [60, 62, 64, 67, 69, 72], 2.4).notes[0].status).toBe('sharp');
     expect(gradeRun(fr, [60, 62, 64, 67, 69, 72], 2.4, 4).notes[0].status).toBe('ok');
+  });
+});
+
+describe('review fix 2: old slowed srun review keys join the full-speed key', () => {
+  const e = (key: string, due: string, extra: Record<string, unknown> = {}) => ({ questionId: 'q', key, answer: 'accurate' as const, addedAt: '2026-11-01T00:00:00Z', due, ...extra });
+  it('a fast level\'s slowed key is rewritten; slow levels, runid and other tags stay', () => {
+    expect(canonicalRunTag('srun:C0:4:min-penta:turn:2.4:echo')).toBe('srun:C0:4:min-penta:turn:4:echo');
+    expect(canonicalRunTag('srun:C0:5:major:thirds:3.6:echo')).toBe('srun:C0:5:major:thirds:4.5:echo');
+    expect(canonicalRunTag('srun:C0:4:min-penta:turn:4:echo')).toBe('srun:C0:4:min-penta:turn:4:echo');
+    expect(canonicalRunTag('srun:C0:2:major:up:1.6:echo')).toBe('srun:C0:2:major:up:1.6:echo');
+    expect(canonicalRunTag('runid:C0:4:min-penta:turn:shape')).toBe('runid:C0:4:min-penta:turn:shape');
+    expect(canonicalRunTag('seq:C0:1-2-3')).toBe('seq:C0:1-2-3');
+  });
+  it('merges duplicates keeping the earlier due; idempotent; other entries untouched and in order', () => {
+    const other = e('seq:C0:1-2-3', '2026-12-05T00:00:00Z');
+    const items = [e('srun:C0:4:min-penta:turn:2.4:echo', '2026-11-20T00:00:00Z', { box: 0 }), other, e('srun:C0:4:min-penta:turn:3.2:echo', '2026-11-25T00:00:00Z'), e('srun:C0:4:min-penta:turn:4:echo', '2026-12-10T00:00:00Z', { box: 2 })];
+    const m = mergeRunReviewKeys(items);
+    expect(m.map((x) => x.key)).toEqual(['srun:C0:4:min-penta:turn:4:echo', 'seq:C0:1-2-3']);
+    expect(m[0]).toMatchObject({ due: '2026-11-20T00:00:00Z', box: 0 });
+    expect(m[1]).toBe(other);
+    expect(mergeRunReviewKeys(m)).toEqual(m);
+    expect(items[0].key).toBe('srun:C0:4:min-penta:turn:2.4:echo'); // pure
+  });
+  it('a correct full-speed review now clears the old slowed miss', () => {
+    const old = [e('srun:C0:4:min-penta:turn:2.4:echo', '2026-11-20T00:00:00Z')];
+    const after = scheduleReview(old, new Set(['srun:C0:4:min-penta:turn:4:echo']), [], '2026-12-03T10:00:00Z');
+    expect(after).toHaveLength(1);
+    expect(after[0].key).toBe('srun:C0:4:min-penta:turn:4:echo');
+    expect(after[0].due! > '2026-12-03T10:00:00Z').toBe(true);
+  });
+});
+
+describe('review fix 5: a slowed run still sends its detail row, marked', () => {
+  it('d.slowed and d.rung', () => {
+    const d = sungDetailOf({ id: 'r1', rule: 'ear', form: 'run', verdict: 'clean', acc: 0.9, notes: [], slowed: true, rung: 0.8 }).d;
+    expect(d).toMatchObject({ slowed: true, rung: 0.8 });
+    const full = sungDetailOf({ id: 'r1', rule: 'ear', form: 'run', verdict: 'clean', acc: 0.9, notes: [], rung: 1 }).d;
+    expect(full.slowed).toBeUndefined();
+    expect(full.rung).toBe(1);
   });
 });
 

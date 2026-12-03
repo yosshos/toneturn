@@ -7,6 +7,7 @@
 // a miss at 100 % goes back to 80 %. A pass only on the second try leaves the rung as it was. Pure.
 
 import type { Question } from './lesson';
+import { RUN_LEVELS } from './runs';
 import type { QuestionRecord } from './session';
 
 export type Rung = 0.6 | 0.8 | 1;
@@ -59,6 +60,41 @@ export function rungOutcomes(questions: readonly Question[], records: readonly P
     const o = records[i]?.outcome;
     out.push({ level: q.run.level, rung: q.run.rung, result: o === 'correct' ? 'pass' : o === 'revealed' ? 'miss' : 'none' });
   });
+  return out;
+}
+
+/**
+ * Review fix 2: the workshop once stored misses under the slowed speed (`srun:…:2.4:echo` at a 4 n/s level). Reviews
+ * now rebuild a fast level at its own speed, so such a key would never be answered and stay due for ever. The key a
+ * fast-level srun tag belongs to: the level's own speed in place of the stored one. Other tags unchanged.
+ */
+export function canonicalRunTag(key: string): string {
+  if (!key.startsWith('srun:')) return key;
+  const p = key.split(':');
+  const def = RUN_LEVELS[Number(p[2]) - 1];
+  if (p.length < 7 || !def || def.nps < FAST_RUN_NPS || Number(p[5]) === def.nps) return key;
+  p[5] = String(def.nps);
+  return p.join(':');
+}
+
+/** Review entries with every fast-level srun key at its canonical key; two entries of one key keep the earlier due.
+ *  Pure and idempotent; entries of other tags pass through untouched and in order. */
+export function mergeRunReviewKeys<T extends { key: string; addedAt: string; due?: string }>(items: readonly T[]): T[] {
+  const out: T[] = [];
+  const at = new Map<string, number>();
+  for (const e of items) {
+    if (!e.key.startsWith('srun:')) {
+      out.push(e);
+      continue;
+    }
+    const key = canonicalRunTag(e.key);
+    const ne = key === e.key ? e : { ...e, key };
+    const k = at.get(key);
+    if (k === undefined) {
+      at.set(key, out.length);
+      out.push(ne);
+    } else if ((ne.due ?? ne.addedAt) < (out[k].due ?? out[k].addedAt)) out[k] = ne;
+  }
   return out;
 }
 

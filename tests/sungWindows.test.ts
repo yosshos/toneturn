@@ -96,6 +96,73 @@ describe('the window engine', () => {
     expect(segmentNotes(fr).length).toBe(1);
   });
 
+  describe('review fix 1: a restart hidden under the click', () => {
+    /** The click on every beat blanks [beat − 30 ms, beat + 50 ms). */
+    const onBeat = (f: SungFrame): SungFrame => {
+      const rel = f.t - ZERO - Math.round((f.t - ZERO) / BEAT) * BEAT;
+      return f.t >= ZERO - 0.04 && rel >= -0.03 && rel < 0.05 ? { ...f, hz: null, confidence: 0, blanked: true } : f;
+    };
+    /** "F F F": around each beat the edge frames at `edge` level, the middle (`mid`: null = a gap) under the blank. */
+    const repeats = (edge: number, mid: number | null, edgeAfter = edge): Part[] => {
+      const out: Part[] = [];
+      for (let i = 0; i < 3; i++) {
+        const ws = ZERO + i * BEAT;
+        const nx = ZERO + (i + 1) * BEAT;
+        out.push({ m: F, from: ws + 0.05, to: ws + 0.09, rms: i ? edgeAfter : 0.1 });
+        out.push({ m: F, from: ws + 0.09, to: nx - 0.07, rms: 0.1 });
+        out.push({ m: F, from: nx - 0.07, to: nx - 0.03, rms: edge });
+        out.push({ m: mid === null ? null : F, from: nx - 0.03, to: nx + 0.05, rms: mid ?? 0.001 });
+      }
+      return out;
+    };
+    const grade3 = (parts: Part[]) => gradeSungWindows(frames(parts, ZERO + 3 * BEAT + 0.5, onBeat), [F, F, F], grid(3), 60, opts);
+    it('a consonant gap exactly under the blank passes (its edges are half in the gap, ~3.7 dB down)', () => {
+      const g = grade3(repeats(0.065, null));
+      expect(g.notes.map((n) => n.status)).toEqual(['ok', 'ok', 'ok']);
+      expect(g.notes.map((n) => n.timing)).toEqual(['on', 'on', 'on']);
+    });
+    it('a dip under the blank passes when the frame before it shows the dip', () => {
+      expect(grade3(repeats(0.04, 0.04, 0.1)).notes.map((n) => n.status)).toEqual(['ok', 'ok', 'ok']);
+    });
+    it('legato under the click (full level on both sides) still fails the repeats', () => {
+      const g = grade3(repeats(0.1, 0.1));
+      expect(g.notes.map((n) => n.status)).toEqual(['ok', 'missed', 'missed']);
+      expect(g.notes[2].reattack).toBe(false);
+      // a gap wholly inside the blank with full-level voice on both sides cannot be told from legato
+      expect(grade3(repeats(0.1, null)).notes[1].status).toBe('missed');
+    });
+  });
+
+  describe('review fix 3: short notes are graded from start + min(R, half the note)', () => {
+    // eighths of 0.35 s on a 0.6 s beat (R = 0.2 s); the previous note held legato into the late one
+    const short = (lag: number) => {
+      const parts: Part[] = [
+        { m: F, from: ZERO, to: ZERO + 0.35 + lag },
+        { m: G, from: ZERO + 0.35 + lag, to: ZERO + 0.68 },
+        { m: A, from: ZERO + 0.7, to: ZERO + 1.03 },
+      ];
+      return gradeSungWindows(frames(parts, ZERO + 1.5), [F, G, A], { zero: ZERO, onsets: [0, 0.35, 0.7], beat: 0.6, end: 1.05 }, 60, opts);
+    };
+    it('180 ms late: on time and the right note', () => {
+      const g = short(0.18);
+      expect(g.notes[1].status).toBe('ok');
+      expect(g.notes[1].timing).toBe('on');
+      expect(g.pass).toBe(true);
+    });
+    it('300 ms late: the previous pitch fills the measured part, so wrong, and late', () => {
+      const g = short(0.3);
+      expect(g.notes[1].status).toBe('wrong');
+      expect(g.notes[1].timing).toBe('late');
+    });
+  });
+
+  it('review fix 4: an octave leap is found at its exact octave, so the tail before it is not "early"', () => {
+    const ts = [F, F + 12, G];
+    const g = gradeSungWindows(frames(sungLine(ts), ZERO + 3 * BEAT + 0.5), ts, grid(3), 65, { ...opts, octaveFree: true, ownTuning: true });
+    expect(g.notes.map((n) => n.status)).toEqual(['ok', 'ok', 'ok']);
+    expect(g.notes[1].timing).toBe('on');
+  });
+
   it('detection lag (100 ms after the window opens) is still on time; 300 ms is late', () => {
     const ts = [F, G, A, G];
     const lag = gradeSungWindows(frames(sungLine(ts, 0.1), ZERO + 4 * BEAT + 0.5), ts, grid(4), 60, opts);

@@ -20,6 +20,7 @@ import { placementUnlocks } from '../engine/recommend';
 import { outcomeOf, type InputMode, type SessionState } from '../engine/session';
 import { ratingScore } from '../engine/scoring';
 import { questionSkill, questionTag, type Answer, type Question } from '../engine/lesson';
+import { canonicalRunTag, mergeRunReviewKeys } from '../engine/runRung';
 import { questionTags, type Tag } from '../engine/taxonomy';
 import { mergeRanks } from '../engine/ranks';
 import { mySongShare, rowAggregates } from '../engine/badgeRows';
@@ -842,7 +843,11 @@ export const dueReviews = (items: ReviewEntry[], now: Date) => items.filter((e) 
  * is predicted to fall to 90 %; once that gap passes REVIEW_GRADUATE_DAYS the tag leaves the queue. A miss is graded
  * "again" (its memory lapses, it is due now).
  */
-export function scheduleReview(items: ReviewEntry[], correctTags: Set<string>, missed: ReviewEntry[], at: string): ReviewEntry[] {
+export function scheduleReview(items0: ReviewEntry[], correctTags0: Set<string>, missed0: ReviewEntry[], at: string): ReviewEntry[] {
+  // SPEC-SUNG-TIME review fix 2: old slowed srun keys join their level's full-speed key (history rebuilds included)
+  const items = mergeRunReviewKeys(items0);
+  const missed = mergeRunReviewKeys(missed0);
+  const correctTags = new Set([...correctTags0].map(canonicalRunTag));
   const missedKeys = new Set(missed.map((m) => m.key));
   const prevByKey = new Map(items.map((e) => [e.key, e]));
   const out: ReviewEntry[] = [];
@@ -1429,7 +1434,10 @@ export class ProgressStore {
 
   async loadProgress(): Promise<Progress> {
     const p = await this.kv.get<Progress>('progress');
-    return p && p.version === PROGRESS_VERSION ? p : emptyProgress();
+    if (!p || p.version !== PROGRESS_VERSION) return emptyProgress();
+    // SPEC-SUNG-TIME review fix 2: an old slowed srun review key joins its level's full-speed key
+    const review = mergeRunReviewKeys(p.review ?? []);
+    return p.review && review.length === p.review.length && review.every((e, i) => e === p.review[i]) ? p : { ...p, review };
   }
 
   async loadSettings(): Promise<Settings> {
