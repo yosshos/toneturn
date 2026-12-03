@@ -9,7 +9,7 @@ import type { NoteEvent } from './lesson';
 import type { SungFrame } from './sing';
 import { hzToMidi, midiToHz } from './pitch';
 import { gradeMicro, synthDetached } from './voiceP2';
-import { bandScore, finish, holdMetrics, inBandScore, M, melodyMetrics, reachScore, UNCLEAR, gradeMelody, type MetricScore, type TakeGrade, type VocalItem, type VocalKind, type VoiceRange, itemTargets, synthHold, synthMelody, gradeHold } from './vocal';
+import { bandScore, finish, holdMetrics, inBandScore, M, melodyMetrics, reachScore, UNCLEAR, gradeMelody, type MelodyGrid, type MetricScore, type TakeGrade, type VocalItem, type VocalKind, type VoiceRange, itemTargets, synthHold, synthMelody, gradeHold } from './vocal';
 
 export const MORE_KINDS: VocalKind[] = ['breath-hold', 'breath-phrase', 'breath-plan', 'fine-tune', 'drift-phrase', 'siren', 'terraced-scale', 'edge', 'terraced', 'accents', 'arc', 'vibrato-jazz', 'vibrato-widen', 'inflect', 'micro'];
 
@@ -81,7 +81,8 @@ function pearson(a: number[], b: number[]): number {
 }
 
 /** Grade a further kind (the caller sends the others to gradeTake). */
-export function gradeMore(item: VocalItem, frames: SungFrame[], range: VoiceRange): TakeGrade {
+/** `grid` (SPEC-SUNG-TIME §13.2): a timed take's grid, handed to the melodies it grades. */
+export function gradeMore(item: VocalItem, frames: SungFrame[], range: VoiceRange, grid?: MelodyGrid | null): TakeGrade {
   const tg = itemTargets(item, range);
   switch (item.kind) {
     case 'breath-hold': {
@@ -102,7 +103,7 @@ export function gradeMore(item: VocalItem, frames: SungFrame[], range: VoiceRang
     }
     case 'breath-phrase':
     case 'breath-plan': {
-      const g = gradeMelody({ ...item, kind: 'melody' }, frames, tg);
+      const g = gradeMelody({ ...item, kind: 'melody' }, frames, tg, grid);
       if (g.unclear || !g.melody) return g;
       const m = g.melody;
       const first = m.notes.find((n) => n.start !== null)?.start ?? 0;
@@ -161,7 +162,7 @@ export function gradeMore(item: VocalItem, frames: SungFrame[], range: VoiceRang
       );
     }
     case 'drift-phrase': {
-      const g = gradeMelody({ ...item, kind: 'melody' }, frames, tg);
+      const g = gradeMelody({ ...item, kind: 'melody' }, frames, tg, grid);
       if (g.unclear || !g.melody) return g;
       const ns = g.melody.notes;
       const a = ns[0].cents;
@@ -183,7 +184,7 @@ export function gradeMore(item: VocalItem, frames: SungFrame[], range: VoiceRang
       );
     }
     case 'terraced-scale': {
-      const g = gradeMelody({ ...item, kind: 'melody' }, frames, tg);
+      const g = gradeMelody({ ...item, kind: 'melody' }, frames, tg, grid);
       if (g.unclear || !g.melody) return g;
       const dbs = noteDbs(frames, tg);
       const per = Math.round(tg.length / (item.more?.reps ?? 3));
@@ -204,7 +205,7 @@ export function gradeMore(item: VocalItem, frames: SungFrame[], range: VoiceRang
       return finish([M('duration', h.bestStretchSec, 's', reachScore(h.bestStretchSec, item.seconds * 0.9), 3), M('intonation', h.intonation, '¢', bandScore(h.intonation, [10, 25, 40]), 2)], { hold: h });
     }
     case 'terraced': {
-      const g = gradeMelody({ ...item, kind: 'melody' }, frames, tg);
+      const g = gradeMelody({ ...item, kind: 'melody' }, frames, tg, grid);
       if (g.unclear || !g.melody) return g;
       const d = noteDbs(frames, tg);
       const steps = d.slice(1).map((x, i) => (x !== null && d[i] !== null ? x - d[i]! : 0));
@@ -214,7 +215,7 @@ export function gradeMore(item: VocalItem, frames: SungFrame[], range: VoiceRang
     }
     case 'accents':
     case 'arc': {
-      const g = gradeMelody({ ...item, kind: 'melody' }, frames, tg);
+      const g = gradeMelody({ ...item, kind: 'melody' }, frames, tg, grid);
       if (g.unclear || !g.melody) return g;
       const d = noteDbs(frames, tg);
       const out: MetricScore[] = g.metrics.filter((x) => x.key === 'hit');
@@ -280,7 +281,7 @@ export function gradeMore(item: VocalItem, frames: SungFrame[], range: VoiceRang
     case 'inflect': {
       const shape = item.more?.shape ?? 'scoop';
       if (shape === 'ghost') {
-        const g = gradeMelody({ ...item, kind: 'melody' }, frames, tg);
+        const g = gradeMelody({ ...item, kind: 'melody' }, frames, tg, grid);
         if (g.unclear || !g.melody) return g;
         const d = noteDbs(frames, tg);
         const mid = Math.floor(tg.length / 2);

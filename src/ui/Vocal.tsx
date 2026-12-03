@@ -48,6 +48,7 @@ import {
   memoryFactor,
   scaleTonic,
   VOCAL_TOP_LEVEL,
+  type MelodyGrid,
   type MetricKey,
   type TakeGrade,
   type VibratoStyle,
@@ -823,6 +824,8 @@ function VocalSession({
   const [noteIdx, setNoteIdx] = useState(saved?.noteIdx ?? 0);
   const [phase, setPhase] = useState<Phase>('ready');
   const [frames, setFrames] = useState<SungFrame[]>([]);
+  /** The graded take's grid (SPEC-SUNG-TIME §12.3; its frames already shifted so beat 1 = 0), or null. */
+  const [takeGrid, setTakeGrid] = useState<MelodyGrid | null>(null);
   const [grade, setGrade] = useState<TakeGrade | null>(null);
   const [audioUrl, setAudioUrl] = useState<string | null>(null);
   const [onsetAt, setOnsetAt] = useState<number | null>(null);
@@ -902,6 +905,7 @@ function VocalSession({
     captureT0.current = null;
     setGrade(null);
     setFrames([]);
+    setTakeGrid(null);
     setOnsetAt(null);
     setAudioUrl(null);
     setPulseClock(null);
@@ -924,6 +928,8 @@ function VocalSession({
     const buf: SungFrame[] = [];
     let onset: number | null = null;
     let got: SungFrame[] | null = null;
+    /** Beat 1 on the raw frames' clock (s, the mic's delay out) once known: SPEC-SUNG-TIME §13.1. */
+    let zero: number | null = null;
     let audio: Blob | undefined;
     let tick: ReturnType<typeof setInterval> | undefined;
     const startTicking = () => {
@@ -1034,16 +1040,53 @@ function VocalSession({
       c.signal.addEventListener('abort', () => clickCtl.abort());
       captureT0.current = performance.now() + lead * 1000;
       feed.zeroWall = captureT0.current;
+      // SPEC-SUNG-TIME §12.3 / §13.1: beat 1 on the frames' clock = (the clicks' heard start + the count-in + the mic's
+      // delay − the capture's real start). Known once both moments are in; until then the raw frames wait (§15.4).
+      const timed = !!pulse && !SIMULATED;
+      const latMs = settings.micLatencyMs ?? 70; // §13.4: uncalibrated = 70 ms on this path
+      let heardStart: number | null = null;
+      let capT0: number | null = null;
+      const waiting: SungFrame[] = [];
+      const keepAt = (f: SungFrame, z: number) => {
+        if (f.t >= z - 0.4) keep({ ...f, t: f.t - z });
+      };
+      const settleZero = () => {
+        if (zero !== null || heardStart === null || capT0 === null) return;
+        const z = (heardStart + lead * 1000 + latMs - capT0) / 1000;
+        zero = z;
+        // the frames now carry the mic's delay out: the lane, its clock and the playback follow the same clock
+        feed.latency = 0;
+        feed.zeroWall = heardStart + lead * 1000 + latMs;
+        captureT0.current = feed.zeroWall;
+        playOffset.current = z;
+        for (const f of waiting.splice(0)) keepAt(f, z);
+      };
       if (pulse) {
         const pc = pulseClicks(pulse, clickOn);
         setPulseClock({ pulse, zero: captureT0.current });
         // STAGE C one part from the score: the other parts sound in time with the take (with headphones; without, the
         // bleed-gated take below plays them).
         const parts = item.more?.parts ? partEvents(item, targets, lead, pulse.beat) : [];
-        void piano.play([...pc.events, ...parts], Math.max(pc.length, ...parts.map((e) => e.start + e.duration + 0.2)), clickCtl.signal).catch(() => {});
+        void piano
+          .play([...pc.events, ...parts], Math.max(pc.length, ...parts.map((e) => e.start + e.duration + 0.2)), clickCtl.signal, (heard) => {
+            if (c.signal.aborted) return;
+            heardStart = heard;
+            setPulseClock({ pulse, zero: heard + lead * 1000 });
+            settleZero();
+          })
+          .catch(() => {});
       }
       const keepShifted = (f: SungFrame) => {
+        if (timed) {
+          if (zero === null) waiting.push(f);
+          else keepAt(f, zero);
+          return;
+        }
         if (f.t >= lead - 0.4) keep(lead ? { ...f, t: f.t - lead } : f);
+      };
+      /** No heard start came (the sound failed): the frames shift by the count-in as before, with no grid. */
+      const flushWaiting = () => {
+        for (const f of waiting.splice(0)) if (f.t >= lead - 0.4) keep({ ...f, t: f.t - lead });
       };
       if (SIMULATED) {
         const sim = simulatedFrames(item, targets, noteIdx);
@@ -1083,9 +1126,14 @@ function VocalSession({
           record: true,
           // G15: the spectral centroid on held notes (brightness within the note, soft information)
           centroid: item.kind === 'hold' || item.kind === 'straight' || item.kind === 'messa',
+          onCapturing: () => {
+            capT0 = performance.now();
+            settleZero();
+          },
           onFrame: keepShifted,
         });
         clickCtl.abort();
+        if (zero === null) flushWaiting();
         if (r.kind === 'frames') {
           got = lead ? buf : r.frames;
           audio = r.audio;
@@ -1106,7 +1154,10 @@ function VocalSession({
     setFrames(got ?? []);
     feed.load(got ?? []);
     setSel(null);
-    const g = got ? (MORE_KINDS.includes(item.kind) ? gradeMore(item, got, range) : gradeTake(item, got, range, style, noteIdx)) : { unclear: true, score: 0, metrics: [], weakest: null };
+    // The take's grid (frames already shifted so beat 1 = 0): only when its zero is known (§12.3); else as before.
+    const grid: MelodyGrid | null = pulse && zero !== null ? { zero: 0, onsets: pulse.onsets, beat: pulse.beat, end: pulse.length } : null;
+    setTakeGrid(grid);
+    const g = got ? (MORE_KINDS.includes(item.kind) ? gradeMore(item, got, range, grid) : gradeTake(item, got, range, style, noteIdx, grid)) : { unclear: true, score: 0, metrics: [], weakest: null };
     setGrade(g);
     if (!g.unclear && !SIMULATED) noteVocalDetail(g);
     if (!g.unclear && g.score >= 0.8) strongTakes.current[item.id] = (strongTakes.current[item.id] ?? 0) + 1;
@@ -1250,7 +1301,7 @@ function VocalSession({
   const remarkLine = (() => {
     if (!grade || grade.unclear || !frames.length) return null;
     if (['melody', 'leap', 'rhythmic', 'scale', 'staccato', 'harmony-line', 'vibrato-notes', 'sight'].includes(item.kind)) {
-      const items = sungMelodyRemarks(frames, shownTargets);
+      const items = sungMelodyRemarks(frames, shownTargets, takeGrid);
       return items.length ? melodyRemarkText(items, settings.uiLang) : null;
     }
     // Glides move on purpose; ornaments are judged by shape and speed (their own metrics), not as one note.

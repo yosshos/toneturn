@@ -9,6 +9,7 @@ import type { SungFrame } from './sing';
 import { segmentNotes } from './memory';
 import { itemOctave, octaveOffset } from './feedback';
 import { keyedBase } from './voiceTop';
+import { ANALYSIS_HALF_SEC, gradeSungWindows, noteWindows, type SungGrid } from './sungWindows';
 
 // ------------------------------------------------------------------ voice range (P.0)
 
@@ -359,7 +360,12 @@ export interface MelodyNote {
   start: number | null;
   /** The right note name in the wrong octave (against the octave the rest of the item was sung in): not a hit. */
   octave?: boolean;
+  /** With a grid (SPEC-SUNG-TIME §13.2): the onset against its written place (ms, + late / − early); null = not heard. */
+  onsetMs?: number | null;
 }
+
+/** A Voice-course take's grid on the frames' clock (SPEC-SUNG-TIME §12.3): beat 1 at `zero`, the written onsets. */
+export type MelodyGrid = SungGrid & { frameShift?: number };
 
 export interface MelodyMetrics {
   unclear: boolean;
@@ -388,7 +394,30 @@ export function passCents(difficulty?: number): number {
   return (difficulty ?? 1200) < LENIENT_BELOW ? PASS_CENTS.lenient : PASS_CENTS.strict;
 }
 
-export function melodyMetrics(frames: SungFrame[], targets: number[], beatSec?: number, onsets?: number[], hitCents: number = PASS_CENTS.strict): MelodyMetrics {
+/** Settle time (first 80 ms run within 35 ¢) and overshoot (first 200 ms, in the direction of travel) of a segment. */
+function settleOvershoot(frames: SungFrame[], seg: { start: number; end: number }, targets: number[], i: number): { settle: number | null; overshoot: number } {
+  const inSeg = frames.filter((f) => voiced(f) && f.t >= seg.start && f.t <= seg.end).map((f) => ({ t: f.t, c: fold((hzToMidi(f.hz!) - targets[i]) * 100) }));
+  let settle: number | null = null;
+  for (let a = 0; a < inSeg.length; a++) {
+    let b = a;
+    while (b < inSeg.length && Math.abs(inSeg[b].c) <= 35) b++;
+    if (b > a && inSeg[b - 1].t - inSeg[a].t >= 0.08) {
+      settle = Math.round((inSeg[a].t - seg.start) * 1000);
+      break;
+    }
+    a = b;
+  }
+  const dir = i > 0 ? Math.sign(targets[i] - targets[i - 1]) : 0;
+  const early = inSeg.filter((p) => p.t - seg.start <= 0.2).map((p) => p.c * dir);
+  return { settle, overshoot: dir && early.length ? Math.max(0, Math.max(...early)) : 0 };
+}
+
+/**
+ * `grid` (SPEC-SUNG-TIME §12.3, §13.2, §16.3): which note was heard (hit), its cents and its onset come from the window
+ * engine; legato, settling, overshoot stay measured on the segments. Timing is measured only where it already was
+ * (a beat or written onsets given). Without a grid: exactly as before.
+ */
+export function melodyMetrics(frames: SungFrame[], targets: number[], beatSec?: number, onsets?: number[], hitCents: number = PASS_CENTS.strict, grid?: MelodyGrid | null): MelodyMetrics {
   const segs = segmentNotes(frames);
   const empty: MelodyMetrics = { unclear: true, notes: targets.map((t) => ({ target: t, cents: null, settleMs: null, overshoot: 0, start: null })), hit: 0, intonation: 0, transitionMs: 0, overshoot: 0, legato: 0, timingMs: null, octaveOff: 0 };
   if (!segs.length) return empty;
@@ -415,20 +444,7 @@ export function melodyMetrics(frames: SungFrame[], targets: number[], beatSec?: 
     const seg = segs[found];
     j = found + 1;
     matched.push({ i, seg });
-    const inSeg = frames.filter((f) => voiced(f) && f.t >= seg.start && f.t <= seg.end).map((f) => ({ t: f.t, c: fold((hzToMidi(f.hz!) - targets[i]) * 100) }));
-    let settle: number | null = null;
-    for (let a = 0; a < inSeg.length; a++) {
-      let b = a;
-      while (b < inSeg.length && Math.abs(inSeg[b].c) <= 35) b++;
-      if (b > a && inSeg[b - 1].t - inSeg[a].t >= 0.08) {
-        settle = Math.round((inSeg[a].t - seg.start) * 1000);
-        break;
-      }
-      a = b;
-    }
-    const dir = i > 0 ? Math.sign(targets[i] - targets[i - 1]) : 0;
-    const early = inSeg.filter((p) => p.t - seg.start <= 0.2).map((p) => p.c * dir);
-    const overshoot = dir && early.length ? Math.max(0, Math.max(...early)) : 0;
+    const { settle, overshoot } = settleOvershoot(frames, seg, targets, i);
     notes.push({ target: targets[i], cents: fold((seg.midi - targets[i]) * 100), settleMs: settle, overshoot, start: seg.start });
   }
   // Octave-aware: the whole item may sit an octave (or more) away from the written one — a low voice singing a
@@ -448,6 +464,49 @@ export function melodyMetrics(frames: SungFrame[], targets: number[], beatSec?: 
     if (matched[k].i !== matched[k - 1].i + 1) continue;
     joins++;
     if (matched[k].seg.start - matched[k - 1].seg.end < 0.08) smooth++;
+  }
+  if (grid) {
+    // The window engine decides which notes were heard and when (strict octave, the Voice band); a shared segment
+    // gives its settle and overshoot to the window it starts in only.
+    const w = gradeSungWindows(frames, targets, grid, hitCents, { frameShift: grid.frameShift });
+    if (w.unclear) return empty;
+    const wins = noteWindows(grid, targets.length);
+    const sh = grid.frameShift ?? ANALYSIS_HALF_SEC;
+    const shaped: (MelodyNote & { measured: boolean })[] = targets.map((t, i) => {
+      const wn = w.notes[i];
+      if (wn.status === 'missed' || wn.cents === null) return { target: t, cents: null, settleMs: null, overshoot: 0, start: null, onsetMs: null, measured: false };
+      const [a, b] = wins[i];
+      const seg = segs.find((s) => s.start - sh >= a && s.start - sh < b);
+      const so = seg ? settleOvershoot(frames, seg, targets, i) : null;
+      return {
+        target: t,
+        cents: fold(wn.cents),
+        settleMs: so ? so.settle : null,
+        overshoot: so ? so.overshoot : 0,
+        start: wn.onset,
+        onsetMs: wn.onset === null ? null : Math.round((wn.onset - a) * 1000),
+        ...(wn.octave ? { octave: true } : {}),
+        measured: !!so,
+      };
+    });
+    const wHits = shaped.filter((_, i) => w.notes[i].status === 'ok');
+    const heard = shaped.map((n, i) => ({ n, i })).filter((x) => x.n.start !== null);
+    let wTiming: number | null = null;
+    if ((onsets || beatSec) && heard.length >= 2) {
+      const t0 = heard[0].n.start! - grid.onsets[heard[0].i];
+      wTiming = Math.round(mean(heard.slice(1).map((x) => Math.abs(x.n.start! - (t0 + grid.onsets[x.i])) * 1000)));
+    }
+    return {
+      unclear: false,
+      notes: shaped.map(({ measured: _m, ...n }) => n),
+      hit: wHits.length / targets.length,
+      intonation: mean(wHits.map((n) => Math.abs(n.cents!))),
+      transitionMs: Math.round(mean(shaped.slice(1).filter((n) => n.settleMs !== null).map((n) => n.settleMs!))),
+      overshoot: mean(shaped.slice(1).filter((n) => n.measured).map((n) => n.overshoot)),
+      legato: joins ? smooth / joins : 0,
+      timingMs: wTiming,
+      octaveOff: shaped.filter((n) => n.octave).length,
+    };
   }
   let timingMs: number | null = null;
   if (onsets && matched.length >= 2) {
@@ -1083,11 +1142,11 @@ export function sightKeyName(item: VocalItem, firstTarget: number): string {
 }
 
 /** Sight-singing (spec V.1): pitch and the written rhythm. */
-export function gradeSight(item: VocalItem, frames: SungFrame[], targets: number[]): TakeGrade {
+export function gradeSight(item: VocalItem, frames: SungFrame[], targets: number[], grid?: MelodyGrid | null): TakeGrade {
   const beat = 60 / (item.bpm ?? 72);
   const durs = item.durs ?? targets.map(() => 1);
   const onsets = durs.map((_, i) => durs.slice(0, i).reduce((a, b) => a + b, 0) * beat);
-  const m = melodyMetrics(frames, targets, undefined, onsets, passCents(item.difficulty));
+  const m = melodyMetrics(frames, targets, undefined, onsets, passCents(item.difficulty), grid);
   if (m.unclear) return { ...UNCLEAR, melody: m };
   const out: MetricScore[] = [M('hit', m.hit * 100, '%', m.hit, 3), M('intonation', m.intonation, '¢', bandScore(m.intonation, BANDS.intonation), 1.5)];
   if (m.timingMs !== null) out.push(M('timing', m.timingMs, 'ms', bandScore(m.timingMs, [60, 110, 200]), 2));
@@ -1604,10 +1663,10 @@ export function melodyGrid(item: VocalItem): number {
   return item.bpm ? 60 / item.bpm / (item.perBeat ?? 1) : 0.55;
 }
 
-export function gradeMelody(item: VocalItem, frames: SungFrame[], targets: number[]): TakeGrade {
+export function gradeMelody(item: VocalItem, frames: SungFrame[], targets: number[], grid?: MelodyGrid | null): TakeGrade {
   const lenient = (item.difficulty ?? 1200) < LENIENT_BELOW;
   // Every melody is sung on a pulse now (count-in, click, now-chip), so every melody is timed.
-  const m = melodyMetrics(frames, targets, item.ear ? (item.kind === 'rhythmic' || item.kind === 'staccato' ? melodyGrid(item) : undefined) : melodyGrid(item), undefined, passCents(item.difficulty));
+  const m = melodyMetrics(frames, targets, item.ear ? (item.kind === 'rhythmic' || item.kind === 'staccato' ? melodyGrid(item) : undefined) : melodyGrid(item), undefined, passCents(item.difficulty), grid);
   if (m.unclear) return { ...UNCLEAR, melody: m };
   const out: MetricScore[] = [M('hit', m.hit * 100, '%', m.hit, 2.5), M('intonation', m.intonation, '¢', bandScore(m.intonation, lenient ? LENIENT.intonation : BANDS.intonation), lenient ? 0.75 : 1.5)];
   if (item.kind === 'staccato') {
@@ -1659,8 +1718,9 @@ export function vibratoConsistency(takes: { rate: number; extent: number }[]): n
   return bandScore(spread, [0.08, 0.16, 0.3]);
 }
 
-/** Grade any item (range items are graded per note by the caller with `gradeHold`). */
-export function gradeTake(item: VocalItem, frames: SungFrame[], range: VoiceRange, style: VibratoStyle = 'pop', noteIndex = 0): TakeGrade {
+/** Grade any item (range items are graded per note by the caller with `gradeHold`). `grid`: a timed take's grid on the
+ *  frames' clock (SPEC-SUNG-TIME §12.3), used by the melodies and sight-singing; without it everything is as before. */
+export function gradeTake(item: VocalItem, frames: SungFrame[], range: VoiceRange, style: VibratoStyle = 'pop', noteIndex = 0, grid?: MelodyGrid | null): TakeGrade {
   const targets = itemTargets(item, range);
   switch (item.kind) {
     case 'glide':
@@ -1670,7 +1730,7 @@ export function gradeTake(item: VocalItem, frames: SungFrame[], range: VoiceRang
     case 'rhythmic':
     case 'staccato':
     case 'scale':
-      return gradeMelody(item, frames, targets);
+      return gradeMelody(item, frames, targets, grid);
     case 'range':
       return gradeHold({ ...item, kind: 'hold' }, frames, targets[noteIndex], style);
     case 'vibrato-register':
@@ -1689,9 +1749,9 @@ export function gradeTake(item: VocalItem, frames: SungFrame[], range: VoiceRang
       return gradeHold({ ...item, kind: item.more?.straight ? 'straight' : 'hold' }, frames, targets[0], style);
     }
     case 'harmony-line':
-      return gradeMelody({ ...item, kind: 'rhythmic' }, frames, targets);
+      return gradeMelody({ ...item, kind: 'rhythmic' }, frames, targets, grid);
     case 'sight':
-      return gradeSight(item, frames, targets);
+      return gradeSight(item, frames, targets, grid);
     case 'ornament':
       return gradeOrnament(item, frames, targets[0]);
     case 'dynamic':

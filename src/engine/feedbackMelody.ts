@@ -4,10 +4,23 @@
 import { itemOctave, melodyRemarks, octaveOffset, type Remark } from './feedback';
 import { segmentNotes } from './memory';
 import type { SungFrame } from './sing';
+import { windowFrames, type SungGrid } from './sungWindows';
+import { hzToMidi } from './pitch';
 
-export function sungMelodyRemarks(frames: SungFrame[], targets: number[]): { index: number; remarks: Remark[] }[] {
-  const segs = segmentNotes(frames);
+/** `grid` (SPEC-SUNG-TIME §4.3): each note's remarks from its own window, so the words match the window grade. */
+export function sungMelodyRemarks(frames: SungFrame[], targets: number[], grid?: (SungGrid & { frameShift?: number }) | null): { index: number; remarks: Remark[] }[] {
   const fold = (c: number) => ((((c + 600) % 1200) + 1200) % 1200) - 600;
+  if (grid) {
+    const med = (xs: number[]) => xs.slice().sort((a, b) => a - b)[xs.length >> 1];
+    const wins = windowFrames(frames, grid, targets.length, grid.frameShift);
+    const notes = wins
+      .map((fs, index) => ({ index, frames: fs, target: targets[index], m: fs.length ? med(fs.map((f) => hzToMidi(f.hz!))) : null }))
+      .filter((x) => x.m !== null && Math.abs(fold((x.m - x.target) * 100)) <= 150)
+      .map((x) => ({ ...x, off: octaveOffset(x.m!, x.target) }));
+    const shift = itemOctave(notes.map((x) => x.off));
+    return melodyRemarks(notes.map((x) => ({ index: x.index, frames: x.frames, target: x.target, octave: x.off !== shift })));
+  }
+  const segs = segmentNotes(frames);
   const notes: { index: number; frames: SungFrame[]; target: number; off: number }[] = [];
   let j = 0;
   targets.forEach((target, index) => {

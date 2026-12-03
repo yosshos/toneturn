@@ -33,6 +33,7 @@ import { earNoteInfo, earSeqInfo, earSeqMiss, sungNoteCounts, sungRule, type Sun
 import { centsOctave, emitDetail, sungDetailOf, sungNotes, type SungCtx } from '../engine/takeDetail';
 import type { CourseId } from '../engine/courses';
 import { gradeSungSequence } from '../engine/memory';
+import { gradeSungWindows, windowInTime, windowTimeLine, type SungGrid, type WindowGrade } from '../engine/sungWindows';
 import { gradeReading,
   gradeHolds, readTimeline, echoTimeline, countInPulses, meterOf, onsetBeats } from '../engine/rhythm';
 import { applyClicks, gradeLanes, gradeTempo, tempoTimeline } from '../engine/clicks';
@@ -989,6 +990,7 @@ export class LessonController {
       signal.addEventListener('abort', () => clicks.abort(), { once: true });
       let capT0 = 0;
       let zeroPerf: number | null = null;
+      const lat = this.cfg.micLatencyMs ?? 70;
       const res = await this.ad.pitch.sing({
         signal,
         ignoreFirstMs: pulse ? Math.max(450, lead * 1000 - 350) : 450,
@@ -1048,9 +1050,15 @@ export class LessonController {
       }
       // How a sung note is graded is the course's (engine/sungRule.ts): Ear = the right notes, Voice = in tune too.
       const rule = sungRule(this.cfg.course, q.difficulty);
-      const g = res.kind !== 'frames' ? null : q.kind === 'sing-run' ? gradeRun(res.frames, q.midis, q.run.nps) : gradeSungSequence(res.frames, q.midis, rule.passCents, { ownTuning: rule.ownTuning, octaveFree: rule.octaveFree });
-      // Time against the grid (beat 1 in the frames' clock, the microphone's delay taken out).
-      const timing = pulse && zeroPerf !== null && res.kind === 'frames' && !this.ad.simulated ? seqTiming(res.frames, pulse, (zeroPerf - capT0 + (this.cfg.micLatencyMs ?? 0)) / 1000) : null;
+      // Beat 1 on the frames' clock, the microphone's delay taken out (SPEC-SUNG-TIME §13.4: uncalibrated = 70 ms).
+      const zeroSec = pulse && zeroPerf !== null ? (zeroPerf - capT0 + lat) / 1000 : null;
+      // SPEC-SUNG-TIME §4.3: a sung line with a grid and a known zero is graded window by window (pitch and time in
+      // one pass); without one (simulator, a failed timeline, a run) the segment graders stay as they were.
+      const sgrid: SungGrid | null = q.kind === 'sing-seq' && pulse && zeroSec !== null && res.kind === 'frames' && !this.ad.simulated ? { zero: zeroSec, onsets: pulse.onsets, beat: pulse.beat, end: pulse.length } : null;
+      const wg: WindowGrade | null = sgrid && res.kind === 'frames' ? gradeSungWindows(res.frames, q.midis, sgrid, rule.passCents, { ownTuning: rule.ownTuning, octaveFree: rule.octaveFree }) : null;
+      const g = res.kind !== 'frames' ? null : q.kind === 'sing-run' ? gradeRun(res.frames, q.midis, q.run.nps) : (wg ?? gradeSungSequence(res.frames, q.midis, rule.passCents, { ownTuning: rule.ownTuning, octaveFree: rule.octaveFree }));
+      // Time against the grid: from the windows (§15.1), else the segment onsets (runs).
+      const timing = wg ? { inTime: windowInTime(wg), total: q.midis.length } : pulse && zeroSec !== null && res.kind === 'frames' && !this.ad.simulated ? seqTiming(res.frames, pulse, zeroSec) : null;
       if (!g || g.unclear) {
         this.s = noteUnclear(this.s, turn);
         this.silentCount++;
@@ -1071,19 +1079,21 @@ export class LessonController {
       }
       const seqG = q.kind === 'sing-seq' && 'tuning' in g ? g : null;
       const ear = rule.course === 'ear' && !!seqG;
-      const items = q.kind === 'sing-seq' && res.kind === 'frames' && !ear ? sungMelodyRemarks(res.frames, q.midis) : [];
+      const items = q.kind === 'sing-seq' && res.kind === 'frames' && !ear ? sungMelodyRemarks(res.frames, q.midis, sgrid) : [];
       // Timing is half the grade and must hold for a pass (loose window, at least half the notes).
       const timeShare = timing ? timing.inTime / timing.total : null;
       const timeLine = timing ? (l === 'en' ? `In time: ${timing.inTime}/${timing.total}` : `בזמן: ${timing.inTime}/${timing.total}`) : null;
       // Ear (owner 2026-12-02): a pass says how it was sung as information; a miss says which note was a different note
       // (never how in tune the rest were). Voice: the per-note intonation remarks, as before.
-      const earLine = !ear || !seqG ? null : seqG.pass ? earSeqInfo(seqG.tuning ?? null, seqG.octaveNotes ?? [], l) : earSeqMiss(statuses, seqG.extra, l);
-      const remark = [timeLine, ear ? earLine : items.length ? melodyRemarkText(items, l) : null].filter(Boolean).join(' · ') || undefined;
+      // A repeated note sung without a new start says so (§12.4), not "not heard".
+      const again = wg ? wg.notes.map((x, i) => (x.reattack === false ? i : -1)).filter((i) => i >= 0) : [];
+      const earLine = !ear || !seqG ? null : seqG.pass ? earSeqInfo(seqG.tuning ?? null, seqG.octaveNotes ?? [], l) : earSeqMiss(statuses.map((st, i) => (again.includes(i) ? 'ok' : st)), seqG.extra, l);
+      const remark = [timeLine, windowTimeLine(wg, l), ear ? earLine : items.length ? melodyRemarkText(items, l) : null].filter(Boolean).join(' · ') || undefined;
       const pass = g.pass && (timeShare === null || timeShare >= 0.5);
       const accuracy = timeShare === null ? g.accuracy : Math.round((0.5 * g.accuracy + 0.5 * timeShare) * 1000) / 1000;
       if (res.kind === 'frames') {
         // the take's detail row (engine/takeDetail.ts): per note the cents, octave, onset against the grid, verdict
-        const grid = pulse && zeroPerf !== null ? { onsets: pulse.onsets, zero: (zeroPerf - capT0 + (this.cfg.micLatencyMs ?? 0)) / 1000 } : null;
+        const grid = pulse && zeroSec !== null ? { onsets: pulse.onsets, zero: zeroSec } : null;
         const notes = q.kind === 'sing-run' && 'clarity' in g ? q.midis.map((t, i) => ({ t, c: g.notes[i]?.cents ?? null, o: 0, on: null, v: g.notes[i]?.status ?? 'missed' })) : sungNotes(q.midis, seqG?.sung ?? [], statuses, grid);
         this.noteSung(q, rule, { form: q.kind === 'sing-run' ? 'run' : 'seq', verdict: pass ? 'clean' : 'not', acc: accuracy, notes, tuning: seqG?.tuning ?? null, inTime: timing ? [timing.inTime, timing.total] : null, extra: g.extra, why: remark ?? null, tempo: pulse ? Math.round(60 / pulse.beat) : null });
       }
