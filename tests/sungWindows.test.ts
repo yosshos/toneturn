@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { gradeSungSequence, segmentNotes } from '../src/engine/memory';
 import { midiToHz } from '../src/engine/pitch';
 import type { SungFrame } from '../src/engine/sing';
-import { gradeSungTake, gradeSungWindows, windowInTime, windowTimeLine, type SungGrid } from '../src/engine/sungWindows';
+import { blankBreak, gradeSungTake, gradeSungWindows, windowInTime, windowTimeLine, type SungGrid } from '../src/engine/sungWindows';
 import { melodyMetrics } from '../src/engine/vocal';
 import { sungMelodyRemarks } from '../src/engine/feedbackMelody';
 
@@ -116,13 +116,46 @@ describe('the window engine', () => {
       return out;
     };
     const grade3 = (parts: Part[]) => gradeSungWindows(frames(parts, ZERO + 3 * BEAT + 0.5, onBeat), [F, F, F], grid(3), 60, opts);
-    it('a consonant gap exactly under the blank passes (its edges are half in the gap, ~3.7 dB down)', () => {
-      const g = grade3(repeats(0.065, null));
+    it('a consonant gap exactly under the blank passes (the voice closes into it, its edge frames ~8 dB down)', () => {
+      const g = grade3(repeats(0.04, null));
       expect(g.notes.map((n) => n.status)).toEqual(['ok', 'ok', 'ok']);
       expect(g.notes.map((n) => n.timing)).toEqual(['on', 'on', 'on']);
     });
     it('a dip under the blank passes when the frame before it shows the dip', () => {
       expect(grade3(repeats(0.04, 0.04, 0.1)).notes.map((n) => n.status)).toEqual(['ok', 'ok', 'ok']);
+    });
+    const legatoUnder = (gain: (t: number) => number) =>
+      gradeSungWindows(frames([{ m: F, from: ZERO, to: ZERO + 3 * BEAT - 0.05 }], ZERO + 3 * BEAT + 0.5, (f) => onBeat(f.hz ? { ...f, rms: f.rms * gain(f.t) } : f)), [F, F, F], grid(3), 60, opts);
+    it('legato with ±3 dB vibrato-like level changes under the click still fails the repeats', () => {
+      const g = legatoUnder((t) => 10 ** ((3 * Math.sin(2 * Math.PI * 6 * t)) / 20));
+      expect(g.notes.map((n) => n.status)).toEqual(['ok', 'missed', 'missed']);
+    });
+    it('legato tapering 4 dB into each beat still fails the repeats', () => {
+      const g = legatoUnder((t) => {
+        const toBeat = ZERO + Math.ceil((t - ZERO) / BEAT) * BEAT - t; // s before the next beat
+        return toBeat < 0.15 ? 10 ** ((-4 * (1 - toBeat / 0.15)) / 20) : 1;
+      });
+      expect(g.notes.map((n) => n.status)).toEqual(['ok', 'missed', 'missed']);
+    });
+    it('one unvoiced frame next to the blank (click leakage) is no break; two are', () => {
+      // the n frames just before each blanked run (after the first beat) turn unvoiced
+      const run = (n: number) => {
+        const fr = frames([{ m: F, from: ZERO, to: ZERO + 3 * BEAT - 0.05 }], ZERO + 3 * BEAT + 0.5, onBeat);
+        fr.forEach((f, k) => {
+          if (f.blanked && !fr[k - 1].blanked && f.t > ZERO + 0.3) for (let j = 1; j <= n; j++) fr[k - j] = { ...fr[k - j], hz: null, confidence: 0 };
+        });
+        return gradeSungWindows(fr, [F, F, F], grid(3), 60, opts).notes.map((x) => x.status);
+      };
+      expect(run(1)).toEqual(['ok', 'missed', 'missed']);
+      expect(run(2)).toEqual(['ok', 'ok', 'ok']);
+    });
+    it('fix 2: after an unsung note only an unvoiced frame next to the blank counts', () => {
+      const pt = (m: number | null, rms: number, blanked = false) => ({ t: 0, m, rms, blanked });
+      const dipped = [pt(F, 0.1), pt(F, 0.1), pt(F, 0.1), pt(F, 0.03), pt(null, 0, true), pt(F, 0.1), pt(F, 0.1)];
+      expect(blankBreak(dipped, 4, 4, true)).toBe(true);
+      expect(blankBreak(dipped, 4, 4, false)).toBe(false);
+      const gap = [pt(F, 0.1), pt(null, 0.001), pt(null, 0, true), pt(F, 0.1)];
+      expect(blankBreak(gap, 2, 2, false)).toBe(true);
     });
     it('legato under the click (full level on both sides) still fails the repeats', () => {
       const g = grade3(repeats(0.1, 0.1));

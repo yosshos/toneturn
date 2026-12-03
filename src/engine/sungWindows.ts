@@ -53,11 +53,6 @@ export const WINDOW_VOICED_SHARE = 0.35;
 export const WINDOW_IN_BAND_SHARE = 0.5;
 /** A new start of a repeated note: a dip of this many dB below the previous note's median level. */
 export const REATTACK_DIP_DB = 6;
-/**
- * Next to a blanked click a smaller dip is enough: the frame's analysis window straddles the hidden consonant, so half
- * of it is silence, about 3 dB down. Legato under a click keeps its full level on both sides.
- */
-export const BLANK_EDGE_DIP_DB = 3;
 /** Ear own tuning: half a semitone after the take's common offset (sungRule.EAR_NEAREST_CENTS). */
 const OWN_TUNING_NEAREST = 50;
 
@@ -218,17 +213,17 @@ function runFrom(pts: Pt[], k: number, i: number, free: boolean, inBand: (m: num
  * Where a repeated note starts again: the first voiced frame after an unvoiced frame, or after a level dip of
  * REATTACK_DIP_DB under the previous note's median, inside [a, b]. null = none.
  *
- * Review fix 1: the click falls on the beat, right where a repeated note restarts, and its blank can hide the
- * consonant. A run of blanked frames counts as a break when a frame next to it on either side is unvoiced or dipped
- * (BLANK_EDGE_DIP_DB); the restart is then the first voiced frame after the blank. With
- * full-level voice on both sides (legato under a click) it is no break. A gap wholly inside the blank with full-level
- * voice on both sides cannot be told from legato and does not count.
+ * Review fixes 1 and 6: the click falls on the beat, right where a repeated note restarts, and its blank can hide the
+ * consonant. Frames next to a blanked run are judged by the blank rule only (`blankBreak`): a local dip (the frame
+ * next to the blank against the voiced frames 2–3 further out on its side, REATTACK_DIP_DB), or two unvoiced frames on
+ * one side, or one unvoiced frame plus a local dip on the other side (a single unvoiced frame can be click leakage
+ * when the device's real latency differs from the setting). A held note's own level changes (vibrato, a taper into
+ * the beat) are no break. A gap wholly inside the blank with full-level voice on both sides cannot be told from
+ * legato and does not count.
  */
 export function reattackAt(pts: Pt[], a: number, b: number, end: number, prevVoiced: Pt[]): number | null {
   const dip = prevVoiced.length ? median(prevVoiced.map((p) => p.rms)) * 10 ** (-REATTACK_DIP_DB / 20) : Infinity;
-  const edge = prevVoiced.length ? median(prevVoiced.map((p) => p.rms)) * 10 ** (-BLANK_EDGE_DIP_DB / 20) : Infinity;
-  const gapAt = (x: Pt | undefined) => !!x && !x.blanked && x.m === null;
-  const lowAt = (x: Pt | undefined) => !!x && !x.blanked && x.m !== null && x.rms <= edge;
+  const nextToBlank = (k: number) => !!pts[k - 1]?.blanked || !!pts[k + 1]?.blanked;
   for (let k = 0; k < pts.length; k++) {
     const p = pts[k];
     if (p.t < a) continue;
@@ -236,15 +231,14 @@ export function reattackAt(pts: Pt[], a: number, b: number, end: number, prevVoi
     if (p.blanked) {
       let e = k;
       while (e + 1 < pts.length && pts[e + 1].blanked) e++;
-      const before = pts[k - 1];
-      const after = pts[e + 1];
-      if (gapAt(before) || gapAt(after) || lowAt(before) || lowAt(after)) {
+      if (blankBreak(pts, k, e, prevVoiced.length > 0)) {
         // the restart: the first voice after the blank
         for (let j = e + 1; j < pts.length && pts[j].t < end; j++) if (!pts[j].blanked && pts[j].m !== null) return pts[j].t;
       }
       k = e;
       continue;
     }
+    if (nextToBlank(k)) continue; // the blank rule decides
     const gap = p.m === null;
     const low = !gap && p.rms <= dip;
     if (!gap && !low) continue;
@@ -256,6 +250,25 @@ export function reattackAt(pts: Pt[], a: number, b: number, end: number, prevVoi
     }
   }
   return null;
+}
+
+/** Is the blanked run pts[k..e] a break? See reattackAt. `prevSung` = the previous note's window had voice (fix 2:
+ *  with none, only an unvoiced frame next to the blank counts). */
+export function blankBreak(pts: Pt[], k: number, e: number, prevSung: boolean): boolean {
+  const unv = (j: number) => !!pts[j] && !pts[j].blanked && pts[j].m === null;
+  if (!prevSung) return unv(k - 1) || unv(e + 1);
+  /** The frame at `j` is a local dip against the voiced frames 2–3 further out (direction `side`). */
+  const localDip = (j: number, side: -1 | 1) => {
+    const x = pts[j];
+    if (!x || x.blanked || x.m === null) return false;
+    const ref = [j + 2 * side, j + 3 * side].map((r) => pts[r]).filter((r) => r && !r.blanked && r.m !== null);
+    return ref.length > 0 && x.rms <= median(ref.map((r) => r.rms)) * 10 ** (-REATTACK_DIP_DB / 20);
+  };
+  const dipBefore = localDip(k - 1, -1);
+  const dipAfter = localDip(e + 1, 1);
+  if (dipBefore || dipAfter) return true;
+  if ((unv(k - 1) && unv(k - 2)) || (unv(e + 1) && unv(e + 2))) return true;
+  return (unv(k - 1) && dipAfter) || (unv(e + 1) && dipBefore);
 }
 
 /** A lesson's sung line: the window engine with a grid, else the segment grader exactly as before. */
