@@ -1186,8 +1186,8 @@ function ratingRules(s: PathStep, inp: PathInput, subs: Map<string, SubEvidence>
 
 // ---------------------------------------------------------------- building
 
-/** Area weights (D2): goal × rank. An area the goal weighs 0 stays out unless the player ranked it in the top 3. */
-function areaWeights(inp: PathInput): Map<DomainId, number> {
+/** Area weights (D2): goal × rank; every area keeps a share (no zero weight). */
+export function areaWeights(inp: PathInput): Map<DomainId, number> {
   const areas = DOMAINS.map((d) => d.id);
   const m = new Map<DomainId, number>();
   const gw = GOAL_WEIGHTS[inp.goal] ?? GOAL_WEIGHTS.general;
@@ -1198,9 +1198,10 @@ function areaWeights(inp: PathInput): Map<DomainId, number> {
   };
   for (const a of areas) {
     const g = gw[AREA_ORDER.indexOf(a)] ?? 1;
-    const top3 = (inp.priorities ?? []).slice(0, 3).includes(a);
-    const w = (g || (top3 ? 1 : 0)) * rankW(a) * (inp.lessRoom?.includes(a) ? 0.5 : 1);
-    if (w > 0) m.set(a, w);
+    // Owner 2026-12-03: basic areas are never left out. The default share follows how important we know the area is
+    // (the goal row); the player only shifts frequency (rank, "less room"). A goal weight of 0 counts as 1; singing
+    // alone can be off, and that is a mode (noSing), filtered elsewhere.
+    m.set(a, Math.max(1, g) * rankW(a) * (inp.lessRoom?.includes(a) ? 0.5 : 1));
   }
   return m;
 }

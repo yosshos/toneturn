@@ -5,7 +5,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { buildPath } from '../src/engine/path';
+import { areaWeights, buildPath, GOAL_WEIGHTS } from '../src/engine/path';
 import { DEFAULT_SETTINGS, emptyProgress, migrateLeaveOut, migrateSettings, type Settings } from '../src/storage/progress';
 import { pathInputFrom } from '../src/ui/Path';
 
@@ -65,5 +65,18 @@ describe('no topic leave-out (owner 2026-12-03)', () => {
     const m = migrateSettings({ ...base, version: 2, pathLeaveOut: 'garbage', pathHidden: null } as unknown as Settings) as unknown as Record<string, unknown>;
     expect('pathLeaveOut' in m).toBe(false);
     expect('pathHidden' in m).toBe(false);
+  });
+});
+
+describe('no zero share for a basic area (owner 2026-12-03: frequency may change, never zero)', () => {
+  it('every goal, ranked or not, with or without less room, gives every area a positive weight', () => {
+    for (const goal of Object.keys(GOAL_WEIGHTS)) {
+      for (const priorities of [null, ['creative', 'pitch', 'time']]) {
+        for (const lessRoom of [[], ['pitch', 'time', 'memory', 'voice', 'reading', 'creative', 'instrument']]) {
+          const w = areaWeights({ goal, priorities, lessRoom } as unknown as Parameters<typeof areaWeights>[0]);
+          for (const a of ['pitch', 'time', 'memory', 'voice', 'reading', 'creative', 'instrument']) expect(w.get(a as never) ?? 0, `${goal} ${a}`).toBeGreaterThan(0);
+        }
+      }
+    }
   });
 });
