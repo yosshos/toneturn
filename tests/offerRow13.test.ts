@@ -33,7 +33,7 @@ describe('no row-13 edges in the drill selectors', () => {
   });
   it('a new drummer\'s plan is not empty (drums keep the classic workout in slice 1)', () => {
     expect(daOn({}, 'drums')).toBe(false);
-    const inp = { total: 30, goal: 'general', priorities: null, leaveOut: [], reviewsDue: 0, singer: false, view: { units: [], history: [], current: null, progress: { done: 0, checked: 0, total: 0 }, sections: {}, freeze: null }, technique: true, course: 'drums', day: '2026-12-01', techTier: 0 } as unknown as SuggestInput;
+    const inp = { total: 30, goal: 'general', priorities: null, reviewsDue: 0, singer: false, view: { units: [], history: [], current: null, progress: { done: 0, checked: 0, total: 0 }, sections: {}, freeze: null }, technique: true, course: 'drums', day: '2026-12-01', techTier: 0 } as unknown as SuggestInput;
     const bs = suggestWorkout(inp);
     expect(bs.length).toBeGreaterThan(0);
     expect(bs.reduce((n, b) => n + b.minutes, 0)).toBe(30);

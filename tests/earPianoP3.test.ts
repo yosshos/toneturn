@@ -26,7 +26,7 @@ describe('upper structures and rootless voicings (Ear & theory)', () => {
     expect(T.levels.length).toBe(4);
     const d = [1, 2, 3, 4].map((l) => genTopic('upper-rootless', 7, l, 'x').difficulty);
     expect([...d].sort((a, b) => a - b)).toEqual(d);
-    const base = { track: 'pro', goal: 'general', hidden: [], noSing: false, noMic: false, priorities: null, leaveOut: [], packs: ['jazz'], plays: [], minutes: 10, ratings: {}, events: [], facts: {}, keep: [], reviewDue: 0, now: new Date('2026-11-12T10:00:00Z') } as never;
+    const base = { track: 'pro', goal: 'general', hidden: [], noSing: false, noMic: false, priorities: null, packs: ['jazz'], plays: [], minutes: 10, ratings: {}, events: [], facts: {}, keep: [], reviewDue: 0, now: new Date('2026-11-12T10:00:00Z') } as never;
     const steps = stepCatalogue().filter((s) => s.topic === 'upper-rootless');
     expect(steps.length).toBe(4);
     // SPEC-JAZZ-FOLD: rootless and upper-structure voicings are jazz ear — Ear's top levels, with the jazz pack only.

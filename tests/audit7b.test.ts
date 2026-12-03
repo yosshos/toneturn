@@ -146,7 +146,7 @@ describe('#13 counterpoint in the Ear course', () => {
     for (const s of ss) {
       expect(s.pack, s.id).toBeUndefined();
       expect(inCourse(s, 'ear'), s.id).toBe(true);
-      expect(eligible(s, { leaveOut: [], packs: [], plays: [], track: 'student', course: 'ear' }), s.id).toBe(true);
+      expect(eligible(s, { packs: [], plays: [], track: 'student', course: 'ear' }), s.id).toBe(true);
     }
   });
 });
@@ -154,7 +154,7 @@ describe('#13 counterpoint in the Ear course', () => {
 describe('#2 the jazz entry for guitar, bass and voice', () => {
   // SPEC-JAZZ-FOLD: the performed jazz steps are their instrument / voice course's (jazz pack open); the jazz ear is Ear's.
   const courseOfPlays = (plays: string[]) => (plays.includes('guitar') ? 'guitar' : plays.includes('bass') ? 'bass' : plays.includes('voice') ? 'voice' : 'ear') as 'guitar' | 'bass' | 'voice' | 'ear';
-  const jazz = (plays: string[], fams: string[], course = courseOfPlays(plays)) => cat().filter((s) => eligible(s, { leaveOut: [], packs: ['jazz'], plays, track: 'hobby', course, ladderFamilies: fams }));
+  const jazz = (plays: string[], fams: string[], course = courseOfPlays(plays)) => cat().filter((s) => eligible(s, { packs: ['jazz'], plays, track: 'hobby', course, ladderFamilies: fams }));
   it('performed jazz steps below 1000 for each instrument', () => {
     const g = jazz(['guitar'], [...JAZZ_LADDER_FAMILIES]).filter((s) => s.difficulty < 1000 && s.ladder);
     const b = jazz(['bass'], [...JAZZ_LADDER_FAMILIES]).filter((s) => s.difficulty < 1000 && s.ladder);
@@ -250,7 +250,7 @@ describe('#8 #9 the voice: first steps, jazz entry, improvising in pop, pop and 
     for (const l of [...FIRST_MORE_LEVELS, ...JAZZ_START_LEVELS]) expect(AUDIT7_VOICE_PLACEMENT[`vocal:${l.level}`]).toBeLessThan(1000);
   });
   it('the voice course’s beginner band (700–999) is no longer thin', () => {
-    const voice = (packs: ('jazz')[]) => cat().filter((s) => eligible(s, { leaveOut: [], packs, plays: ['voice'], track: 'hobby', course: 'voice', ladderFamilies: VOCAL_PROGRAMS.map((p) => p.id) }));
+    const voice = (packs: ('jazz')[]) => cat().filter((s) => eligible(s, { packs, plays: ['voice'], track: 'hobby', course: 'voice', ladderFamilies: VOCAL_PROGRAMS.map((p) => p.id) }));
     const v = voice([]);
     // SPEC-JAZZ-FOLD: the singer's jazz entry (v-jazz1) waits for the jazz pack; the band stays full without it.
     expect(v.filter((s) => s.difficulty >= 700 && s.difficulty < 1000).length).toBeGreaterThanOrEqual(28);

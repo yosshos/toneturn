@@ -5,7 +5,7 @@ import { foldRatings, type RatingEvent } from '../src/engine/rating';
 import { buildPath, stepCatalogue, type PathInput } from '../src/engine/path';
 
 const now = new Date('2026-11-07T12:00:00Z');
-const pin = (events: RatingEvent[]): PathInput => ({ track: 'hobby', goal: 'general', hidden: [], noSing: false, noMic: false, priorities: null, leaveOut: [], packs: [], plays: [], minutes: 10, ratings: foldRatings(events), events, facts: {}, keep: [], reviewDue: 0, now });
+const pin = (events: RatingEvent[]): PathInput => ({ track: 'hobby', goal: 'general', hidden: [], noSing: false, noMic: false, priorities: null, packs: [], plays: [], minutes: 10, ratings: foldRatings(events), events, facts: {}, keep: [], reviewDue: 0, now });
 
 describe('single-player games count (0.38)', () => {
   it('right / wrong become that many events (≤ 12), tagged with the skill', () => {

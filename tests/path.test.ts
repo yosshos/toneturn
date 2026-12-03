@@ -12,7 +12,7 @@ const base = (over: Partial<PathInput> = {}): PathInput => ({
   noSing: false,
   noMic: false,
   priorities: ['time', 'pitch', 'memory', 'reading', 'voice', 'creative', 'instrument'],
-  leaveOut: [],
+  
   packs: [],
   plays: ['guitar'],
   minutes: 10,
@@ -55,10 +55,9 @@ describe('learning path (spec AF)', () => {
     expect(JSON.stringify(buildPath(base()).units.map((u) => u.steps.map((s) => s.step.id)))).toBe(JSON.stringify(buildPath(base()).units.map((u) => u.steps.map((s) => s.step.id))));
   });
 
-  it('left-out areas and no-singing never appear', () => {
-    const v = buildPath(base({ leaveOut: ['voice', 'creative'], noSing: true }));
+  it('no-singing drops sung steps (a mode); no area can be left out (owner 2026-12-03)', () => {
+    const v = buildPath(base({ noSing: true }));
     const steps = v.units.flatMap((u) => u.steps.map((s) => s.step)).filter((s) => s.kind !== 'check');
-    expect(steps.some((s) => s.domain === 'voice' || s.domain === 'creative')).toBe(false);
     expect(steps.some((s) => s.sung)).toBe(false);
   });
 

@@ -30,9 +30,9 @@ test.describe('intake questionnaire', () => {
     await expect(page.locator('[data-area="voice"] .rank-n')).toHaveText('5');
     await page.screenshot({ path: 'test-results/intake-3-rank.png' });
     await page.locator('.intake-row .btn.mega').click();
-    // 0.38: anything to leave out (spec AF D4) — leave out "creative & applied"
+    // Extras and ways of answering: packs and modes only — topics cannot be left out (owner 2026-12-03)
     await expect(page.locator('main.intake[data-step="leave"]')).toBeVisible();
-    await page.locator('[data-area="creative"]').click();
+    await expect(page.locator('main.intake[data-step="leave"] [data-area]')).toHaveCount(0);
     await page.screenshot({ path: 'test-results/intake-3b-leave.png' });
     await page.locator('main.intake[data-step="leave"] .btn.mega').click();
     await page.locator('.intake-opt[data-v="learn"]').click();
@@ -57,9 +57,8 @@ test.describe('intake questionnaire', () => {
     // Home: the path follows the order (rhythm first); the hero starts the course (SPEC-COURSE-START).
     await expect(page.locator('.first-run-cta')).toContainText('להתחיל את הקורס');
     await page.locator('.tab[data-tab="path"]').click();
-    // The spiral path: rhythm (ranked first) is in the first unit; "creative" (left out) is not.
+    // The spiral path: rhythm (ranked first) is in the first unit.
     await expect(page.locator('.road .node').filter({ hasText: /קצב|פעמה/ }).first()).toBeVisible();
-    await expect(page.locator('.road .node').filter({ hasText: /הבעה|מצב רוח|ארטיקולציה/ })).toHaveCount(0);
     // Settings: take it again
     await page.goto('/?sim=1&lang=he#/settings/learning');
     await expect(page.locator('[data-intake-retake]')).toBeVisible();

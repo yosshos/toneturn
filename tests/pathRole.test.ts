@@ -13,10 +13,10 @@ import { updateRanks } from '../src/engine/ranks';
 import { profileDigest } from '../src/engine/analysis/profile';
 
 const now = new Date('2026-11-14T12:00:00Z');
-const pin: PathInput = { track: 'hobby', goal: 'general', hidden: [], noSing: false, noMic: false, priorities: ['time', 'pitch', 'memory', 'reading', 'voice', 'creative', 'instrument'], leaveOut: [], packs: [], plays: [], minutes: 10, ratings: {}, events: [], facts: {}, keep: [], reviewDue: 0, now };
+const pin: PathInput = { track: 'hobby', goal: 'general', hidden: [], noSing: false, noMic: false, priorities: ['time', 'pitch', 'memory', 'reading', 'voice', 'creative', 'instrument'], packs: [], plays: [], minutes: 10, ratings: {}, events: [], facts: {}, keep: [], reviewDue: 0, now };
 const order = DEFAULT_DRILL_SETTINGS.keyOrder;
 const fresh = buildPath(pin);
-const sugg = (t: number, extra: Partial<Parameters<typeof suggestWorkout>[0]> = {}) => suggestWorkout({ total: t, goal: 'general', priorities: pin.priorities, leaveOut: [], reviewsDue: 0, singer: false, view: fresh, ...extra });
+const sugg = (t: number, extra: Partial<Parameters<typeof suggestWorkout>[0]> = {}) => suggestWorkout({ total: t, goal: 'general', priorities: pin.priorities, reviewsDue: 0, singer: false, view: fresh, ...extra });
 const mins = (bs: Block[], k: string) => bs.filter((b) => b.target.kind === k).reduce((a, b) => a + b.minutes, 0);
 const iso = (d: number) => new Date(now.getTime() - d * 86400000).toISOString();
 

@@ -87,7 +87,7 @@ describe('course openers: data', () => {
     const { courseInput } = await import('../src/engine/courses');
     const { unitThemeOf } = await import('../src/content/openers');
     await import('../src/engine/topics');
-    const base = { track: 'explorer', goal: 'general', hidden: [], noSing: false, noMic: false, priorities: null, leaveOut: [], packs: [], plays: [], minutes: 10, ratings: {}, events: [], facts: {}, keep: [], reviewDue: 0, now: new Date('2026-11-18T10:00:00Z') } as unknown as Parameters<typeof courseInput>[0];
+    const base = { track: 'explorer', goal: 'general', hidden: [], noSing: false, noMic: false, priorities: null, packs: [], plays: [], minutes: 10, ratings: {}, events: [], facts: {}, keep: [], reviewDue: 0, now: new Date('2026-11-18T10:00:00Z') } as unknown as Parameters<typeof courseInput>[0];
     let facts: Record<string, unknown> = {};
     const met: string[] = [];
     for (let u = 0; u < 8; u++) {

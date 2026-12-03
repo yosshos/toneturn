@@ -450,12 +450,10 @@ export interface Settings {
   // ---- the learning path (spec AF): choices and facts; synced with the settings (P9) ----
   /** The questionnaire goal. */
   goal?: import('../engine/path').Goal;
-  /** Areas left out of the path. */
-  pathLeaveOut?: import('../engine/rating').DomainId[];
+  // Removed 2026-12-03 (owner): `pathLeaveOut` (areas left out) and `pathHidden` (topics hidden). Topics cannot be
+  // left out, only modes and hardware (noSing / noMic). migrateLeaveOut retires old saved values once.
   /** Optional content packs on (null/absent = defaults from track, plays and goal). */
   pathPacks?: import('../engine/path').Pack[];
-  /** Topics hidden from the path. */
-  pathHidden?: string[];
   /** Modes left out. */
   noSing?: boolean;
   noMic?: boolean;
@@ -725,8 +723,18 @@ export function migrateSettings(raw: Partial<Settings> | undefined): Settings {
   if (!raw.version || raw.version < 2) {
     return { ...DEFAULT_SETTINGS, mode: raw.mode ?? DEFAULT_SETTINGS.mode, voiceConsent: raw.voiceConsent ?? false, reducedMotion: raw.reducedMotion ?? null };
   }
-  const s = migrateMidiPref(migrateBassTuning({ ...withCourses({ ...DEFAULT_SETTINGS, ...raw, voices: { ...DEFAULT_SETTINGS.voices, ...(raw.voices ?? {}) } }) }));
+  const s = migrateLeaveOut(migrateMidiPref(migrateBassTuning({ ...withCourses({ ...DEFAULT_SETTINGS, ...raw, voices: { ...DEFAULT_SETTINGS.voices, ...(raw.voices ?? {}) } }) })));
   return LOCALES.some((l) => l.code === s.inputLang) ? s : { ...s, inputLang: DEFAULT_SETTINGS.inputLang };
+}
+
+/** SPEC-DAILY-ALLOCATION §8 / PM M9, owner 2026-12-03: topics cannot be left out, only modes and hardware. An old
+ *  `pathLeaveOut` is retired once: a `voice` entry (it meant "no singing") becomes `noSing: true`, every other area
+ *  entry is dropped; an old `pathHidden` (topics hidden from the path) is dropped too. Nothing else changes. */
+export function migrateLeaveOut(s: Settings): Settings {
+  const old = s as Settings & { pathLeaveOut?: unknown; pathHidden?: unknown };
+  if (old.pathLeaveOut === undefined && old.pathHidden === undefined) return s;
+  const { pathLeaveOut, pathHidden: _hidden, ...rest } = old;
+  return Array.isArray(pathLeaveOut) && pathLeaveOut.includes('voice') ? { ...rest, noSing: true } : rest;
 }
 
 /** SPEC-INPUT-SOURCE §3.1: the old MIDI on/off becomes the three-way preference once (true → auto, false → mic only,

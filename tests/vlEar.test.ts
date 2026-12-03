@@ -115,7 +115,7 @@ describe('vl-ear: voice leading by ear', () => {
 
   it('wiring: ear path at rising difficulty, group, symbol, short name, lesson, badge', () => {
     const base: PathInput = {
-      track: 'pro', goal: 'general', hidden: [], noSing: false, noMic: false, priorities: null, leaveOut: [],
+      track: 'pro', goal: 'general', hidden: [], noSing: false, noMic: false, priorities: null, 
       packs: [], plays: [], minutes: 10, ratings: {}, events: [], facts: {}, keep: [], reviewDue: 0, now: new Date('2026-11-14T10:00:00Z'),
     };
     const on = stepCatalogue().filter((s) => s.topic === 'vl-ear' && eligible(s, courseInput(base, 'ear')));

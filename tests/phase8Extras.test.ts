@@ -190,7 +190,7 @@ describe("the coach's tilt (client side; the plan changes only on yes)", () => {
     expect(proposeTilt({ snaps: flat, today: TODAY, course: 'keys', stats })!.reasons[0].en).toMatch(/Colour coverage/);
   });
   it('the daily plan: unchanged without a yes; the improvisation block grows with an accepted tilt', () => {
-    const base = { goal: 'general' as never, priorities: null, leaveOut: [], reviewsDue: 0, singer: false, view: { units: [] } as never, licksDue: 0, opened: 4, technique: true, course: 'keys' as const, total: 60, techTier: 2 };
+    const base = { goal: 'general' as never, priorities: null, reviewsDue: 0, singer: false, view: { units: [] } as never, licksDue: 0, opened: 4, technique: true, course: 'keys' as const, total: 60, techTier: 2 };
     const imp = (w: ReturnType<typeof suggestWorkout>) => w.filter((b) => b.target.kind === 'improv').reduce((a, b) => a + b.minutes, 0);
     const plain = suggestWorkout(base);
     expect(imp(suggestWorkout({ ...base, tilt: 0 }))).toBe(imp(plain));
@@ -541,7 +541,7 @@ describe('everything connects (XP, league, path, level test, workout) for the ne
     expect(path).toContain("'dictation/'");
   });
   it('the workout: the improvisation block opens Improvise (the Barry Harris way is one tap there); the lick block opens Licks', () => {
-    const base = { goal: 'general' as never, priorities: null, leaveOut: [], reviewsDue: 0, singer: false, view: { units: [] } as never, licksDue: 2, opened: 4, technique: true, course: 'keys' as const, total: 40, techTier: 2 };
+    const base = { goal: 'general' as never, priorities: null, reviewsDue: 0, singer: false, view: { units: [] } as never, licksDue: 2, opened: 4, technique: true, course: 'keys' as const, total: 40, techTier: 2 };
     const w = suggestWorkout(base);
     expect(w.some((b) => b.target.kind === 'improv')).toBe(true);
     expect(src('ui/ImprovStudio.tsx')).toContain("{mode === 'scales' && track === 'B' && <HarrisWay");

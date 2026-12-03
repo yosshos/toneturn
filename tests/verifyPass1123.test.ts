@@ -26,7 +26,7 @@ import type { ItemState } from '../src/engine/drills/types';
 import '../src/engine/topics';
 
 const JAZZ = { main: 'jazz' as const, also: [] };
-const base: PathInput = { track: 'student', goal: 'general', hidden: [], noSing: false, noMic: false, priorities: null, leaveOut: [], packs: [], plays: [], minutes: 10, ratings: {} as PathInput['ratings'], events: [], facts: {}, keep: [], reviewDue: 0, now: new Date('2026-11-23T10:00:00Z') };
+const base: PathInput = { track: 'student', goal: 'general', hidden: [], noSing: false, noMic: false, priorities: null, packs: [], plays: [], minutes: 10, ratings: {} as PathInput['ratings'], events: [], facts: {}, keep: [], reviewDue: 0, now: new Date('2026-11-23T10:00:00Z') };
 const inputOf = (course: CourseId, facts: PathFacts = {}): PathInput => ({
   ...courseInput(base, course),
   ladderFamilies: ladderFamiliesFor(course, DEFAULT_DRILL_SETTINGS),

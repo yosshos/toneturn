@@ -10,7 +10,7 @@ import { DEFAULT_DRILL_SETTINGS } from '../src/engine/drills/types';
 import { G, LEVEL_PLACEMENT, monotoneFamily } from '../src/engine/levelPlacement';
 import { TOPIC_GEN } from '../src/engine/topicKit';
 
-const base: PathInput = { track: 'hobby', goal: 'general', hidden: [], noSing: false, noMic: false, priorities: null, leaveOut: [], packs: [], plays: [], minutes: 10, ratings: {} as PathInput['ratings'], events: [], facts: {}, keep: [], reviewDue: 0, now: new Date('2026-11-15T10:00:00Z') };
+const base: PathInput = { track: 'hobby', goal: 'general', hidden: [], noSing: false, noMic: false, priorities: null, packs: [], plays: [], minutes: 10, ratings: {} as PathInput['ratings'], events: [], facts: {}, keep: [], reviewDue: 0, now: new Date('2026-11-15T10:00:00Z') };
 /** A course's path input as the app builds it (Path.tsx pathInputFrom), with default drill settings. */
 // SPEC-JAZZ-FOLD: `jazz` = the jazz pack open (an intermediate background, climbing past mf, or jazz focus).
 const inputFor = (c: CourseId, plays: string[] = [], facts: PathFacts = {}, jazz = true): PathInput => {

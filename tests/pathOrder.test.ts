@@ -11,7 +11,7 @@ import { shortName } from '../src/engine/pathNames';
 import { VOICE_FAMILIES } from '../src/engine/voiceFamilies';
 import { guitarStrands, drumStrands } from '../src/engine/drills/levelTest';
 
-const base: PathInput = { track: 'hobby', goal: 'general', hidden: [], noSing: false, noMic: false, priorities: null, leaveOut: [], packs: [], plays: [], minutes: 10, ratings: {} as PathInput['ratings'], events: [], facts: {}, keep: [], reviewDue: 0, now: new Date('2026-11-14T10:00:00Z') };
+const base: PathInput = { track: 'hobby', goal: 'general', hidden: [], noSing: false, noMic: false, priorities: null, packs: [], plays: [], minutes: 10, ratings: {} as PathInput['ratings'], events: [], facts: {}, keep: [], reviewDue: 0, now: new Date('2026-11-14T10:00:00Z') };
 // SPEC-JAZZ-FOLD: `jazz` = the jazz pack open (walking bass is a jazz family).
 const inputFor = (c: CourseId, facts: PathFacts = {}, jazz = false): PathInput => ({ ...courseInput({ ...base, packs: jazz ? ['jazz'] : base.packs }, c), ladderFamilies: ladderFamiliesFor(c, DEFAULT_DRILL_SETTINGS), ladderHidden: ladderHiddenFor(c, undefined, undefined, false, DEFAULT_DRILL_SETTINGS), facts });
 

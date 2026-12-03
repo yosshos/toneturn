@@ -79,7 +79,7 @@ describe('guitar audit: content', () => {
 });
 
 describe('guitar audit: course wiring', () => {
-  const inp = (course: 'guitar' | 'bass', plays: string[]) => ({ leaveOut: [], packs: [], plays, track: 'hobby' as const, course, ladderFamilies: [] });
+  const inp = (course: 'guitar' | 'bass', plays: string[]) => ({ packs: [], plays, track: 'hobby' as const, course, ladderFamilies: [] });
   it('the guitar path has no bass-only topic levels, the bass path no guitar-only shapes', () => {
     const cat = stepCatalogue().filter((s) => !s.ladder);
     const g = cat.filter((s) => eligible(s, inp('guitar', ['guitar']))).map((s) => s.id);

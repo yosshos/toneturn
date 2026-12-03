@@ -201,14 +201,15 @@ export interface PathInput {
   track: Track;
   /** The questionnaire goal (D2). */
   goal: Goal;
-  /** Topics the player hid (D4). */
+  /** Engine filter for topics. The app passes [] (owner 2026-12-03: a learner cannot hide or leave out topics). */
   hidden: string[];
   /** Modes left out (D4). */
   noSing: boolean;
   noMic: boolean;
   /** Areas in order of importance; null = mixed (equal). */
   priorities: DomainId[] | null;
-  leaveOut: DomainId[];
+  // No areas-left-out input any more: topics cannot be left out, only modes and hardware (noSing / noMic) —
+  // SPEC-DAILY-ALLOCATION §8 / PM M9, owner 2026-12-03.
   /** SPEC-WORKOUT §9.4 "Less room": areas whose weight in each unit halves (the "keeps waiting" question). */
   lessRoom?: DomainId[];
   packs: Pack[];
@@ -942,15 +943,14 @@ function measuredSteps(): PathStep[] {
 // ---------------------------------------------------------------- filters
 
 /** Steps this player's path can contain (areas, packs, instruments, singing). */
-export function eligible(s: PathStep, inp: Pick<PathInput, 'leaveOut' | 'packs' | 'plays' | 'track'> & Partial<Pick<PathInput, 'hidden' | 'noSing' | 'noMic' | 'course' | 'ladderFamilies' | 'ladderHidden'>>): boolean {
+export function eligible(s: PathStep, inp: Pick<PathInput, 'packs' | 'plays' | 'track'> & Partial<Pick<PathInput, 'hidden' | 'noSing' | 'noMic' | 'course' | 'ladderFamilies' | 'ladderHidden'>>): boolean {
   if (inp.course && !inCourse(s, inp.course)) return false;
   // Ladder steps only where the course asked for them (and only for its families / programs).
   if (s.ladder && !inp.ladderFamilies?.includes(s.ladder.family)) return false;
   if (s.ladder && inp.ladderHidden?.includes(s.ladder.ref)) return false;
   // AUDIT-7 #2: the pianist's solo-hand topics only for a player of the keys.
   if (s.topic && PIANO_ONLY_JAZZ_TOPICS.includes(s.topic) && !playsKeys(inp.plays)) return false;
-  if (inp.leaveOut.includes(s.domain)) return false;
-  if (s.sung && (inp.leaveOut.includes('voice') || inp.noSing)) return false;
+  if (s.sung && inp.noSing) return false;
   if (s.mic && inp.noMic) return false;
   if (s.topic && inp.hidden?.includes(s.topic)) return false;
   if (s.pack && !inp.packs.includes(s.pack)) return false;
@@ -1186,9 +1186,9 @@ function ratingRules(s: PathStep, inp: PathInput, subs: Map<string, SubEvidence>
 
 // ---------------------------------------------------------------- building
 
-/** Area weights (D2): goal × rank. An area the goal weighs 0 stays out unless the player ranked it in the top 3. */
-function areaWeights(inp: PathInput): Map<DomainId, number> {
-  const areas = DOMAINS.map((d) => d.id).filter((a) => !inp.leaveOut.includes(a));
+/** Area weights (D2): goal × rank; every area keeps a share (no zero weight). */
+export function areaWeights(inp: PathInput): Map<DomainId, number> {
+  const areas = DOMAINS.map((d) => d.id);
   const m = new Map<DomainId, number>();
   const gw = GOAL_WEIGHTS[inp.goal] ?? GOAL_WEIGHTS.general;
   const rankW = (a: DomainId) => {
@@ -1198,9 +1198,10 @@ function areaWeights(inp: PathInput): Map<DomainId, number> {
   };
   for (const a of areas) {
     const g = gw[AREA_ORDER.indexOf(a)] ?? 1;
-    const top3 = (inp.priorities ?? []).slice(0, 3).includes(a);
-    const w = (g || (top3 ? 1 : 0)) * rankW(a) * (inp.lessRoom?.includes(a) ? 0.5 : 1);
-    if (w > 0) m.set(a, w);
+    // Owner 2026-12-03: basic areas are never left out. The default share follows how important we know the area is
+    // (the goal row); the player only shifts frequency (rank, "less room"). A goal weight of 0 counts as 1; singing
+    // alone can be off, and that is a mode (noSing), filtered elsewhere.
+    m.set(a, Math.max(1, g) * rankW(a) * (inp.lessRoom?.includes(a) ? 0.5 : 1));
   }
   return m;
 }
@@ -1371,8 +1372,6 @@ export function buildPath(inp: PathInput): PathView {
       if (mp && onPath.has(mp) && !taken.has(mp) && !passedBy(mp)) return false;
     }
     for (const p of SUB_PREREQ[s.sub] ?? []) {
-      const area = domainOf(p.split('/')[0] as SkillId);
-      if (inp.leaveOut.includes(area)) continue; // P15
       if (!pathSubs.has(p)) continue;
       if (!seenSubs.has(p)) return false;
     }

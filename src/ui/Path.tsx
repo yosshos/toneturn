@@ -60,7 +60,6 @@ const TX = {
     locked: 'Coming up',
     practice: 'Practice anyway',
     keep: 'Keep it on my path',
-    hide: 'Hide this topic',
     quick: 'Quick check',
     refresh: 'Needs a refresh',
     probe: 'A short probe',
@@ -102,7 +101,6 @@ const TX = {
     locked: 'בקרוב',
     practice: 'לתרגל בכל זאת',
     keep: 'להשאיר במסלול',
-    hide: 'להסתיר את הנושא',
     quick: 'בדיקה קצרה',
     refresh: 'צריך רענון',
     probe: 'בדיקה קצרה ראשונה',
@@ -165,12 +163,12 @@ export function pathInputFrom(s: Settings, p: Progress, now = new Date()): PathI
   const base: PathInput = {
     track,
     goal,
-    hidden: s.pathHidden ?? [],
+    // Owner 2026-12-03: topics cannot be left out or hidden (only modes and hardware); old saved choices are ignored.
+    hidden: [],
     noSing: !!s.noSing,
     noMic: !!s.noMic,
     noDrills: s.drills?.inPath === false,
     priorities: intake?.priorities ?? null,
-    leaveOut: s.pathLeaveOut ?? [],
     lessRoom: s.pathLessRoom ?? [],
     packs: s.pathPacks ?? defaultPacks(track, plays, goal),
     plays,
@@ -220,7 +218,7 @@ export function usePathView(s: Settings, p: Progress): PathView {
   return useMemo(
     () => buildPath(pathInputFrom(s, p)),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [s.activeCourse, s.examPrep, s.jazzFocus, s.jazzOpen, s.styleFocus, s.intake, s.track, s.goal, s.pathHidden, s.noSing, s.noMic, s.pathLeaveOut, s.pathPacks, s.pathFacts, s.pathKeep, s.midiInput, s.instrument, s.drills, legacyStarts(s), s.bassTuning, s.drumKit, p.ratingEvents?.length, p.review.length, p.lessons, p.drillItems, p.vocal, p.axisRows, p.earPlaced, p.ownAnswered, p.quickPassed, day],
+    [s.activeCourse, s.examPrep, s.jazzFocus, s.jazzOpen, s.styleFocus, s.intake, s.track, s.goal, s.noSing, s.noMic, s.pathPacks, s.pathFacts, s.pathKeep, s.midiInput, s.instrument, s.drills, legacyStarts(s), s.bassTuning, s.drumKit, p.ratingEvents?.length, p.review.length, p.lessons, p.drillItems, p.vocal, p.axisRows, p.earPlaced, p.ownAnswered, p.quickPassed, day],
   );
 }
 

@@ -69,7 +69,7 @@ describe('sessions on the ramp', () => {
 });
 
 describe('the beginner path: what a step builds on comes first, in an earlier unit', () => {
-  const base: PathInput = { track: 'explorer', goal: 'general', hidden: [], noSing: false, noMic: false, priorities: null, leaveOut: [], packs: [], plays: [], minutes: 10, ratings: {} as PathInput['ratings'], events: [], facts: {}, keep: [], reviewDue: 0, now: new Date('2026-11-18T10:00:00Z') };
+  const base: PathInput = { track: 'explorer', goal: 'general', hidden: [], noSing: false, noMic: false, priorities: null, packs: [], plays: [], minutes: 10, ratings: {} as PathInput['ratings'], events: [], facts: {}, keep: [], reviewDue: 0, now: new Date('2026-11-18T10:00:00Z') };
   function walk(n: number): string[][] {
     let facts: PathFacts = {};
     const out: string[][] = [];

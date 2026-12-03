@@ -10,7 +10,6 @@ import { techLevel, techQueue, workoutCreditsStep } from '../engine/ladderFacts'
 import { CourseContext } from './courseContext';
 import { CourseSheet } from './CourseSwitcher';
 import { COURSE_AREAS, coursePlacementSkills, courseGoal, courseOf, switchCourse, type CourseId } from '../engine/courses';
-import { AREAS as INTAKE_AREAS } from '../engine/intake';
 import { CHALLENGES } from '../engine/improvRules';
 import { InsightsScreen } from './lazyScreens';
 import { Sidebar, type NavId } from './Sidebar';
@@ -3421,16 +3420,15 @@ export function App() {
     }
   }, [today, route === 'home', settings?.activeCourse]); // eslint-disable-line react-hooks/exhaustive-deps
   const suggestion = useMemo(() => {
-    const tmpl = tmplRaw ? validateTemplate(tmplRaw, { leaveOut: s.pathLeaveOut ?? [], topics: new Set(Object.keys(TOPIC_GEN)), hidden: s.pathHidden ?? [], games: new Set(GAMES2.map((g) => g.id)) }) : null;
+    const tmpl = tmplRaw ? validateTemplate(tmplRaw, { topics: new Set(Object.keys(TOPIC_GEN)), hidden: [], games: new Set(GAMES2.map((g) => g.id)) }) : null;
     // 0.61 (SPEC-COURSES): the workout belongs to the active course — its own areas, its goal, its warm-ups only.
     const course = courseOf(s.activeCourse);
-    const own = COURSE_AREAS[course.id];
     // D2: the technique tier sets the split (a beginner 85/15); a classical emphasis plays repertoire beside technique.
     const dsW = drillSettingsOf(s);
     const techTier = course.id === 'keys' || course.id === 'guitar' || course.id === 'bass' ? matrixTierOf(s, dsW, progress.drillItems ?? {}, startsNow()) : undefined;
     // SPEC-STYLE-FOCUS §4: the main style (classical: the improvisation share is repertoire) and today's band style.
     const mainStyle = focusOf(s, course.id).main;
-    const inp: SuggestInput = { need: sessionNeed, techTier, mainStyle, improvStyle: improvStyleFor(s, course.id, today), teacher: teacherTp, tilt: activeTilt(s.aiTilt, today), total: tmpl ? tmpl.reduce((a, b) => a + b.minutes, 0) : baseMinutes, goal: courseGoal(course.id, !!s.examPrep, jazzFocusOn(s, course.id)), priorities: (s.intake as Intake | null | undefined)?.priorities ?? null, leaveOut: [...new Set([...(s.pathLeaveOut ?? []).filter((d) => course.id === 'ear' || !own.includes(d)), ...INTAKE_AREAS.filter((d) => !own.includes(d))])], reviewsDue: new Set(dueReviews(progress.review, now0).map((r) => r.key)).size, singer: course.id === 'voice' && !s.noMic, view: pathView, template: tmpl, technique: s.drills?.inWorkout !== false && (course.id === 'keys' || course.id === 'guitar' || course.id === 'bass' || course.id === 'drums'), licksDue: course.id === 'drums' || (course.id === 'ear' && !jazzOpenIn(s, 'ear')) ? 0 : dueLicks(s.lickBook?.review, now0).length - phrasesDueCount(s.lickBook, now0.toISOString()), phrasesDue: course.id === 'keys' || course.id === 'guitar' || course.id === 'bass' || course.id === 'voice' ? phrasesDueCount(s.lickBook, now0.toISOString()) : 0, piecesDue: course.id === 'ear' ? 0 : piecesDueN, repDue: course.id === 'ear' ? null : repDueKey(progress.history, course.id, today), pathMode: s.pathMode ?? 'guide', course: course.id, day: today, jazz: jazzFocusOn(s, course.id) ? 'focus' : jazzOpenIn(s, course.id) ? 'on' : 'off' };
+    const inp: SuggestInput = { need: sessionNeed, techTier, mainStyle, improvStyle: improvStyleFor(s, course.id, today), teacher: teacherTp, tilt: activeTilt(s.aiTilt, today), total: tmpl ? tmpl.reduce((a, b) => a + b.minutes, 0) : baseMinutes, goal: courseGoal(course.id, !!s.examPrep, jazzFocusOn(s, course.id)), priorities: (s.intake as Intake | null | undefined)?.priorities ?? null, reviewsDue: new Set(dueReviews(progress.review, now0).map((r) => r.key)).size, singer: course.id === 'voice' && !s.noMic, view: pathView, template: tmpl, technique: s.drills?.inWorkout !== false && (course.id === 'keys' || course.id === 'guitar' || course.id === 'bass' || course.id === 'drums'), licksDue: course.id === 'drums' || (course.id === 'ear' && !jazzOpenIn(s, 'ear')) ? 0 : dueLicks(s.lickBook?.review, now0).length - phrasesDueCount(s.lickBook, now0.toISOString()), phrasesDue: course.id === 'keys' || course.id === 'guitar' || course.id === 'bass' || course.id === 'voice' ? phrasesDueCount(s.lickBook, now0.toISOString()) : 0, piecesDue: course.id === 'ear' ? 0 : piecesDueN, repDue: course.id === 'ear' ? null : repDueKey(progress.history, course.id, today), pathMode: s.pathMode ?? 'guide', course: course.id, day: today, jazz: jazzFocusOn(s, course.id) ? 'focus' : jazzOpenIn(s, course.id) ? 'on' : 'off' };
     // docs/BUILD-DA-SLICE-1.md: the new daily workout (DA v16.5) on the courses it plans, unless the learner chose the
     // classic one; every pick through the one offer gate. Any failure falls back to the classic plan.
     if (daOn(s, course.id) && !tmpl) {
@@ -3445,7 +3443,7 @@ export function App() {
     const why = sessionReason(inp);
     return { blocks: suggestWorkout(inp), reason: why ? reasonLine(why, improvMode(course.id, dsW.emphasis, mainStyle)) : null, da: null as DaPlan | null };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pathView, baseMinutes, tmplRaw, s.goal, s.examPrep, s.jazzFocus, s.jazzOpen, s.styleFocus, s.styleTaste, s.aiTilt, s.pathPacks, s.pathLeaveOut, s.pathHidden, s.mode, s.noSing, s.noMic, progress.review.length, today, progress.history.length, piecesDueN, curPiece, s.pathMode, teacherTp, s.drills?.emphasis, sessionNeed, s.dailyPlan, s.pace, s.practiceDays, s.midiInput, progress.drillItems]);
+  }, [pathView, baseMinutes, tmplRaw, s.goal, s.examPrep, s.jazzFocus, s.jazzOpen, s.styleFocus, s.styleTaste, s.aiTilt, s.pathPacks, s.mode, s.noSing, s.noMic, progress.review.length, today, progress.history.length, piecesDueN, curPiece, s.pathMode, teacherTp, s.drills?.emphasis, sessionNeed, s.dailyPlan, s.pace, s.practiceDays, s.midiInput, progress.drillItems]);
   // Zoom-out D #5: back after a gap of COMEBACK_GAP_DAYS or more, today's suggestion is one short, easy block — never
   // the full-length plan (src/engine/comeback.ts; the plan builders stay as they are). A saved default is left alone.
   const comeback = useMemo(() => {
@@ -3883,7 +3881,7 @@ export function App() {
   const [waitTick, setWaitTick] = useState(0);
   const waitArea = useMemo(
     () => (route !== 'home' ? null : waitingArea(readAreaLog(), [...unitRemaining(pathView).byArea.entries()].filter(([, n]) => n > 0).map(([a]) => a), today, waitAsked())),
-    [route, pathView, today, waitTick, s.pathLeaveOut, s.pathLessRoom], // eslint-disable-line react-hooks/exhaustive-deps
+    [route, pathView, today, waitTick, s.pathLessRoom], // eslint-disable-line react-hooks/exhaustive-deps
   );
   /** W10: today's context swaps blocks that need the mic / sound / an instrument (no instrument: technique and improvisation too). */
   const withContext = (bs: Block[]): Block[] => contextSwap(bs, wctx);
@@ -4625,7 +4623,6 @@ export function App() {
                 lang={s.uiLang}
                 areaName={domainTopic(waitArea, s.uiLang)}
                 area={waitArea}
-                onLeaveOut={() => (setWaitAsked(waitArea, localDay(new Date(Date.now() + 14 * 86400000))), updateSettings({ pathLeaveOut: [...new Set([...(s.pathLeaveOut ?? []), waitArea])] }))}
                 onLessRoom={() => (setWaitAsked(waitArea, localDay(new Date(Date.now() + 14 * 86400000))), updateSettings({ pathLessRoom: [...new Set([...(s.pathLessRoom ?? []), waitArea])] }))}
                 onKeep={() => (setWaitAsked(waitArea, localDay(new Date(Date.now() + 14 * 86400000))), setWaitTick((n) => n + 1))}
               />
@@ -4900,11 +4897,6 @@ export function App() {
           onAgain={() => ((againing.current = true), window.setTimeout(() => (againing.current = false), 0), generated?.def.id === 'placement' ? openPlacement(generated.def.placementDomain ?? null, true) : generated?.def.id === 'review' ? openReview() : generated?.def.id === 'modes' ? openModes(modesAgainLevel(generated.def)) : generated?.def.id === 'wrong-notes' ? openWrongNotes(wrongLevel) : generated ? againGenerated() : openLesson(lessonId))}
           brief={slot?.brief}
           briefSeen={!!slot?.briefSeen}
-          onHideTopic={slot?.brief?.topic ? () => {
-            updateSettings({ pathHidden: [...new Set([...(s.pathHidden ?? []), slot.brief!.topic!])] });
-            pendingStep.current = null;
-            go('path');
-          } : undefined}
           onKeepStep={slot?.brief?.keepStep ? () => updateSettings({ pathKeep: [...new Set([...(s.pathKeep ?? []), slot.brief!.keepStep!])] }) : undefined}
           onFullPractice={slot?.brief?.pathStep && slot.brief.topic ? () => {
             // SPEC-PATH-TODAY-PRACTICE §3.1: the topic's own practice, beyond the step's minimum (free, not the step).

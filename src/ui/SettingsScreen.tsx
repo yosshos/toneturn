@@ -9,13 +9,11 @@ import { RecordingSettings } from './Recordings';
 import { Glyph, glyphForEmoji } from './Glyph';
 import { Icon, type IconKey } from './icons';
 import { REGISTRATIONS } from '../audio/organ';
-import { DOMAIN_IDS, domainTopic } from './labels';
 import { defaultPacks, GOAL_NAMES, GOALS, PACKS, type Goal } from '../engine/path';
 import { courseOf, JAZZ_FOCUS_COURSES, type CourseId } from '../engine/courses';
 import { toggleJazzFocus } from '../engine/jazzFold';
 import { focusOf, withFocus } from '../engine/styleFocus';
 import { StyleChips } from './StyleChips';
-import { TOPIC_GEN } from '../engine/topicKit';
 import { TUNINGS } from '../engine/fretboard';
 import type { libraryCredits } from '../content/classicalLibrary';
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
@@ -160,7 +158,7 @@ function MyPath({ t, s, onChange }: { t: Strings; s: Settings; onChange: (p: Par
   const q = t.intake;
   const plays = ((s.intake as { plays?: string[] } | null | undefined)?.plays ?? []) as string[];
   const packs = s.pathPacks ?? defaultPacks(s.track ?? 'hobby', plays, s.goal ?? 'general');
-  const L = lang === 'en' ? { title: 'My path', goal: 'Goal', hidden: 'Hidden topics (tap to bring back)', rebuild: 'Rebuild my path', rebuilt: 'Your next unit will be built again.', share: 'Share my stats with friends', shareNames: { levels: 'Levels only', activity: 'Levels and activity', nothing: 'Nothing' } } : { title: 'המסלול שלי', goal: 'מטרה', hidden: 'נושאים מוסתרים (הקישו כדי להחזיר)', rebuild: 'לבנות מחדש את המסלול', rebuilt: 'היחידה הבאה תיבנה מחדש.', share: 'לשתף את הנתונים שלי עם חברים', shareNames: { levels: 'רק רמות', activity: 'רמות ופעילות', nothing: 'כלום' } };
+  const L = lang === 'en' ? { title: 'My path', goal: 'Goal', rebuild: 'Rebuild my path', rebuilt: 'Your next unit will be built again.', share: 'Share my stats with friends', shareNames: { levels: 'Levels only', activity: 'Levels and activity', nothing: 'Nothing' } } : { title: 'המסלול שלי', goal: 'מטרה', rebuild: 'לבנות מחדש את המסלול', rebuilt: 'היחידה הבאה תיבנה מחדש.', share: 'לשתף את הנתונים שלי עם חברים', shareNames: { levels: 'רק רמות', activity: 'רמות ופעילות', nothing: 'כלום' } };
   const [note, setNote] = useState<string | null>(null);
   return (
     <section className="set-card my-path" data-my-path="1">
@@ -219,17 +217,6 @@ function MyPath({ t, s, onChange }: { t: Strings; s: Settings; onChange: (p: Par
           </div>
         ))}
       </div>
-      <h3 className="intake-sub">{q.leaveAreas}</h3>
-      <div className="intake-chips">
-        {DOMAIN_IDS.map((d) => {
-          const out = (s.pathLeaveOut ?? []).includes(d);
-          return (
-            <button key={d} type="button" className={`chip ${out ? '' : 'on'}`} aria-pressed={!out} onClick={() => onChange({ pathLeaveOut: out ? (s.pathLeaveOut ?? []).filter((x) => x !== d) : [...(s.pathLeaveOut ?? []), d] })}>
-              {domainTopic(d, lang)}
-            </button>
-          );
-        })}
-      </div>
       <h3 className="intake-sub">{q.leavePacks}</h3>
       <div className="intake-chips">
         {PACKS.map((pk) => {
@@ -250,18 +237,6 @@ function MyPath({ t, s, onChange }: { t: Strings; s: Settings; onChange: (p: Par
           <Icon k="mic" /><Icon k="close" size={12} /> {q.noMic}
         </button>
       </div>
-      {(s.pathHidden ?? []).length > 0 && (
-        <>
-          <h3 className="intake-sub">{L.hidden}</h3>
-          <div className="intake-chips">
-            {(s.pathHidden ?? []).map((id) => (
-              <button key={id} type="button" className="chip" onClick={() => onChange({ pathHidden: (s.pathHidden ?? []).filter((x) => x !== id) })}>
-                ↩ {TOPIC_GEN[id]?.title[lang] ?? id}
-              </button>
-            ))}
-          </div>
-        </>
-      )}
       <button
         type="button"
         className="btn small ghost"

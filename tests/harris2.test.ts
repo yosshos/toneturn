@@ -291,7 +291,7 @@ describe('drills (k-sixdim 11–13, k-reharm 9–10, g-harris 7)', () => {
 
 describe('wiring', () => {
   const base: PathInput = {
-    track: 'pro', goal: 'general', hidden: [], noSing: false, noMic: false, priorities: null, leaveOut: [],
+    track: 'pro', goal: 'general', hidden: [], noSing: false, noMic: false, priorities: null, 
     packs: ['jazz', 'maqam', 'absolute', 'production', 'post-tonal'], plays: [], minutes: 10, ratings: {}, events: [],
     facts: {}, keep: [], reviewDue: 0, now: new Date('2026-11-14T10:00:00Z'),
   };

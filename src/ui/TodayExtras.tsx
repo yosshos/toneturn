@@ -26,20 +26,17 @@ export function ContinueStrip({ lang }: { lang: Lang }) {
 }
 
 /**
- * §9.4: "Rhythm keeps waiting. Leave it out of your path, give it less room in each unit, or keep it?" — asked once,
- * dismissible for two weeks (the caller keeps the date).
+ * §9.4: "Rhythm keeps waiting. Give it less room in each unit, or keep it?" — asked once, dismissible for two weeks (the
+ * caller keeps the date). "Leave it out" was removed 2026-12-03 (owner): topics cannot be left out, only modes and hardware.
  */
-export function WaitingAsk({ lang, area, areaName, onLeaveOut, onLessRoom, onKeep }: { lang: Lang; area: DomainId; areaName: string; onLeaveOut: () => void; onLessRoom: () => void; onKeep: () => void }) {
+export function WaitingAsk({ lang, area, areaName, onLessRoom, onKeep }: { lang: Lang; area: DomainId; areaName: string; onLessRoom: () => void; onKeep: () => void }) {
   const he = lang === 'he';
   return (
     <section className="card wk-waiting" data-waiting-area={area} aria-label={he ? `${areaName} מחכה` : `${areaName} keeps waiting`}>
       <p dir="auto">
-        <b>{he ? `${areaName} מחכה.` : `${areaName} keeps waiting.`}</b> {he ? 'להוציא מהמסלול, לתת פחות מקום בכל יחידה, או להשאיר?' : 'Leave it out of your path, give it less room in each unit, or keep it?'}
+        <b>{he ? `${areaName} מחכה.` : `${areaName} keeps waiting.`}</b> {he ? 'לתת פחות מקום בכל יחידה, או להשאיר?' : 'Give it less room in each unit, or keep it?'}
       </p>
       <div className="row wk-waiting-actions">
-        <button className="btn small ghost" onClick={onLeaveOut} data-wait="out">
-          {he ? 'להוציא' : 'Leave out'}
-        </button>
         <button className="btn small ghost" onClick={onLessRoom} data-wait="less">
           {he ? 'פחות מקום' : 'Less room'}
         </button>
