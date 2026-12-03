@@ -265,6 +265,14 @@ describe('review fixes: unbuilt levels are never placed by an op written before 
     }
   });
 
+  it('the frozen unbuilt list is complete: every planned level not shown at v2 is in it (review round 2)', () => {
+    const ids = new Set([...VOICE_FAMILIES.map((f) => f.id), ...Object.keys(VOICE_ORDER_V1)]);
+    for (const id of ids) {
+      const shown = new Set(VOICE_FAMILIES.find((f) => f.id === id)?.refs ?? []);
+      for (const r of voiceOrderV2(id)) if (!shown.has(r) && !VOICE2_BUILT_SINCE[r]) expect(VOICE2_UNBUILT_AT_V2.has(r), `${id} ${r}`).toBe(true);
+    }
+  });
+
   it('every shown level that was unbuilt at v2 has its release time (the build that adds it must add one)', () => {
     for (const f of VOICE_FAMILIES) for (const r of f.refs) if (VOICE2_UNBUILT_AT_V2.has(r)) expect(VOICE2_BUILT_SINCE[r], `${f.id} ${r}`).toBeDefined();
   });

@@ -332,7 +332,7 @@ export const voiceSnapKey = (area: string): string => `voice:${area}`;
  * footnote shown yet.
  */
 export const VOICE_RANGE_FOOTNOTE: { since: string | null; en: string; he: string } = {
-  since: null,
+  since: '2026-12-04',
   en: 'Before {date}: included breath and vibrato',
   he: 'לפני {date}: כלל נשימה וויברטו',
 };

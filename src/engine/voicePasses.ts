@@ -84,7 +84,9 @@ function legacyAt(ref: number, takes: readonly VoiceTakeLike[], fallback: number
  * The release of SPEC-VOICE-2 stage 3 (ISO): a pass is `legacy` only with evidence from before it. A build cannot ship
  * before this time; set it to the real release date when it ships (like snapshot.ts VOICE_RANGE_FOOTNOTE).
  */
-export const VOICE2_RELEASE_AT = '2026-12-04T00:00:00Z';
+// 0.159.0 shipped 2026-12-04; set a day later so a device still on the old build that day keeps its passes as legacy
+// (review round 2: an early value is the costlier mistake; tests need it before 2026-12-10)
+export const VOICE2_RELEASE_AT = '2026-12-05T12:00:00Z';
 
 /** A passed level with evidence from before the release: a saved take of it before `release`, or no take of it left
  *  (takes are cut to the last 400; a pass always saves its takes, so a pass after the release has one after it). */
