@@ -2117,6 +2117,25 @@ export class PianoEngine implements AudioEngine, RhythmAudio {
     const ctx = this.ctx!;
     const g = ctx.createGain();
     g.connect(this.cueBus);
+    if (kind === 'tick') {
+      // SPEC-SUNG-TIME §4.2: 8 ms of white noise through a 3–6 kHz band-pass, no oscillator at all — nothing periodic
+      // for the pitch detector to take for a sung note. The accent is only louder.
+      const src = ctx.createBufferSource();
+      src.buffer = this.noise;
+      const bp = ctx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.value = 4243; // the geometric middle of 3–6 kHz
+      bp.Q.value = 1.41; // ≈ 3 kHz wide
+      const eg = ctx.createGain();
+      eg.gain.setValueAtTime(0, at);
+      eg.gain.linearRampToValueAtTime(4 * velocity, at + 0.0005);
+      eg.gain.setValueAtTime(4 * velocity, at + 0.007);
+      eg.gain.linearRampToValueAtTime(0, at + 0.008);
+      src.connect(bp).connect(eg).connect(g);
+      src.start(at);
+      src.stop(at + 0.02);
+      return;
+    }
     if (kind === 'wood') {
       // two resonant noise bands + a falling sine tick → hollow "tok"
       const bands: [number, number, number][] = [
@@ -2182,6 +2201,7 @@ export class PianoEngine implements AudioEngine, RhythmAudio {
     signal: AbortSignal,
     onBeat?: (i: number, accent: boolean) => void,
     onResponseStart?: (perfMs: number) => void,
+    onScheduled?: (heardPerf: number[]) => void,
   ): Promise<number> {
     const ctx = this.ctx;
     if (!ctx) return Promise.reject(new Error('Audio not unlocked'));
@@ -2189,7 +2209,9 @@ export class PianoEngine implements AudioEngine, RhythmAudio {
     const t0 = ctx.currentTime + 0.12;
     // A silent click still counts the beat (score cursor) but is not heard (bass click-displacement drills).
     // 0.66 (owner): the count-in sounds different from the clicks that follow (a woodblock), so you know when to start.
-    tl.clicks.forEach((c) => !c.silent && this.perc(c.count ? 'wood' : c.accent ? 'accent' : 'click', t0 + c.t, c.soft ? 0.4 : c.count ? 0.95 : undefined));
+    // SPEC-SUNG-TIME §4.2: under a sung take every click is the pitchless 'tick' at full volume (the count-in too).
+    tl.clicks.forEach((c) => !c.silent && (c.kind === 'tick' ? this.perc('tick', t0 + c.t, c.accent ? 1 : 0.8) : this.perc(c.count ? 'wood' : c.accent ? 'accent' : 'click', t0 + c.t, c.soft ? 0.4 : c.count ? 0.95 : undefined)));
+    onScheduled?.(tl.clicks.filter((c) => !c.silent).map((c) => this.heardAt(t0 + c.t)));
     tl.wood.forEach((w, i) => {
       const d = tl.drums?.[i];
       this.perc(d === 'k' ? 'kick' : d === 's' ? 'snare' : 'wood', t0 + w, 0.85);

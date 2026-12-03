@@ -84,6 +84,7 @@ import { NoVoiceBanner, VoiceCheck } from './VoiceCheck';
 import { prefersCalm } from './Flight';
 
 import { paceFrames, SIM_RT } from './simRt';
+import { useHeadphoneHint } from './headphoneHint';
 import { MT } from '../i18n/measureText';
 
 const fill = (s: string, v: Record<string, string | number>) => Object.entries(v).reduce((a, [k, x]) => a.replaceAll(`{${k}}`, String(x)), s);
@@ -886,6 +887,8 @@ function VocalSession({
   const pulse = useMemo(() => (multiNote(item) ? null : pulseOf(item, targets)), [item, targets]);
   /** The notes are the task (scale by name, by ear): the now-cue shows dots, the reference lights nothing. */
   const hiddenTask = (item.kind === 'scale' && item.scale?.hear === 'tonic') || !!item.ear;
+  // SPEC-SUNG-TIME §4.4.4: once, while singing on the click without headphones
+  const hpHint = useHeadphoneHint(phase === 'singing' && !!pulse && !SIMULATED);
 
   useEffect(
     () => () => {
@@ -1047,6 +1050,8 @@ function VocalSession({
       let heardStart: number | null = null;
       let capT0: number | null = null;
       const waiting: SungFrame[] = [];
+      /** §4.4 / §12.2: when each click is heard (perf ms); the capture blanks the frames they reach. */
+      const blank: number[] = [];
       const keepAt = (f: SungFrame, z: number) => {
         if (f.t >= z - 0.4) keep({ ...f, t: f.t - z });
       };
@@ -1062,7 +1067,7 @@ function VocalSession({
         for (const f of waiting.splice(0)) keepAt(f, z);
       };
       if (pulse) {
-        const pc = pulseClicks(pulse, clickOn);
+        const pc = pulseClicks(pulse, clickOn, 4, !SIMULATED);
         setPulseClock({ pulse, zero: captureT0.current });
         // STAGE C one part from the score: the other parts sound in time with the take (with headphones; without, the
         // bleed-gated take below plays them).
@@ -1071,6 +1076,8 @@ function VocalSession({
           .play([...pc.events, ...parts], Math.max(pc.length, ...parts.map((e) => e.start + e.duration + 0.2)), clickCtl.signal, (heard) => {
             if (c.signal.aborted) return;
             heardStart = heard;
+            // §18.2: only the clicks blank (the score's other parts are the bleed gate's)
+            blank.push(...pc.events.map((e) => heard + e.start * 1000));
             setPulseClock({ pulse, zero: heard + lead * 1000 });
             settleZero();
           })
@@ -1126,6 +1133,8 @@ function VocalSession({
           record: true,
           // G15: the spectral centroid on held notes (brightness within the note, soft information)
           centroid: item.kind === 'hold' || item.kind === 'straight' || item.kind === 'messa',
+          blank,
+          blankLatMs: latMs,
           onCapturing: () => {
             capT0 = performance.now();
             settleZero();
@@ -1474,6 +1483,7 @@ function VocalSession({
           <PulseNotes clock={pulseClock} count={0} labels={null} beatOnly />
         </div>
       )}
+      {hpHint && phase === 'singing' && <p className="hint hp-hint">{t.headphoneHint}</p>}
       {pulse && phase !== 'result' && phase !== 'singing' && !isSight(item) && (
         <div className="pulse-wrap">
           <PulseNotes clock={pulseClock} count={targets.length} labels={hiddenTask ? null : isSight(item) ? null : targets.map((m) => noteLabel(m, settings))} />

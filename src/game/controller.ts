@@ -991,6 +991,9 @@ export class LessonController {
       let capT0 = 0;
       let zeroPerf: number | null = null;
       const lat = this.cfg.micLatencyMs ?? 70;
+      // SPEC-SUNG-TIME §4.4 / §12.2: the clicks' heard times, filled once the timeline is scheduled; the capture blanks
+      // the frames each click can reach.
+      const blank: number[] = [];
       const res = await this.ad.pitch.sing({
         signal,
         ignoreFirstMs: pulse ? Math.max(450, lead * 1000 - 350) : 450,
@@ -998,6 +1001,8 @@ export class LessonController {
         silenceMs: 4500 + lead * 1000,
         endSilenceMs: q.kind === 'sing-run' ? 900 : 1100,
         hopMs: q.kind === 'sing-run' ? runHopMs(q.run.nps) : undefined,
+        blank,
+        blankLatMs: lat,
         onCapturing: () => {
           if (this.s.turn !== turn) return;
           capT0 = this.now();
@@ -1005,10 +1010,12 @@ export class LessonController {
           this.patch({ mic: 'capturing' });
           if (pulse) {
             const beats = Math.ceil(pulse.length / pulse.beat) + 1;
+            // SPEC-SUNG-TIME §4.2 / §15.4: the mic is open for singing, so every click (the count-in too) is the pitchless
+            // 'tick' at full volume.
             const tl = {
               clicks: [
-                ...Array.from({ length: pulse.countIn }, (_, k) => ({ t: k * pulse.beat, accent: k === 0, count: true })),
-                ...Array.from({ length: beats }, (_, b) => ({ t: lead + b * pulse.beat, accent: b % 4 === 0, soft: true })),
+                ...Array.from({ length: pulse.countIn }, (_, k) => ({ t: k * pulse.beat, accent: k === 0, count: true, kind: 'tick' as const })),
+                ...Array.from({ length: beats }, (_, b) => ({ t: lead + b * pulse.beat, accent: b % 4 === 0, kind: 'tick' as const })),
               ],
               wood: [],
               responseAt: lead,
@@ -1024,6 +1031,7 @@ export class LessonController {
                   zeroPerf = perf;
                   this.patch({ singPulse: { pulse, zero: perf } });
                 },
+                (heard) => blank.push(...heard),
               )
               .catch(() => {})
               .finally(() => this.patch({ beat: null }));

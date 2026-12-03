@@ -6,9 +6,10 @@ import { openCapture, stopStream } from './mic';
 import { micFrame } from '../engine/micFrame';
 import { isPulseFrame, notifyInput } from '../engine/inputCheck';
 import { announceSegment, captureTapsOn, captureTapsWantAudio, makeSegment } from './captureTap';
+import { blankedAt } from '../engine/clickBlank';
 
 export class BrowserPitchCapture implements PitchCapture {
-  async sing({ signal, maxMs = 4500, silenceMs = 4000, endSilenceMs, hopMs, onCapturing, onFrame, record, ignoreFirstMs = 0, chroma, minHz, fftSize, centroid, bands }: SingOptions): Promise<SingCaptureResult> {
+  async sing({ signal, maxMs = 4500, silenceMs = 4000, endSilenceMs, hopMs, onCapturing, onFrame, record, ignoreFirstMs = 0, chroma, minHz, fftSize, centroid, bands, blank, blankLatMs = 70 }: SingOptions): Promise<SingCaptureResult> {
     if (signal.aborted) return { kind: 'aborted' };
     const r = await openCapture({ echoCancellation: false, noiseSuppression: false, autoGainControl: false });
     if (!r.ok) return { kind: 'error', error: r.error };
@@ -92,7 +93,7 @@ export class BrowserPitchCapture implements PitchCapture {
         if (anC && spec && !quiet) anC.getFloatFrequencyData(spec);
         if (anB && specB && !quiet) anB.getFloatFrequencyData(specB);
         // The features themselves are pure (micFrame.ts), so the recording corpus (tests/corpus) computes the same.
-        const f: SungFrame = micFrame({
+        let f: SungFrame = micFrame({
           t,
           quiet,
           buf,
@@ -103,10 +104,12 @@ export class BrowserPitchCapture implements PitchCapture {
           centroid,
           bands: anB && specB ? { db: specB, fftSize: anB.fftSize } : null,
         });
+        // SPEC-SUNG-TIME §4.4: a frame whose analysis window holds one of the app's own clicks is no voice.
+        if (blank?.length && blankedAt(t0 + t * 1000, blank, blankLatMs, (an.fftSize / ctx.sampleRate) * 1000)) f = { ...f, hz: null, confidence: 0, blanked: true };
         frames.push(f);
         seg?.frames.push(f);
         // The input check's watchdog: a clear signal reached the microphone.
-        if (!quiet && isPulseFrame(f)) notifyInput('mic');
+        if (!quiet && !f.blanked && isPulseFrame(f)) notifyInput('mic');
         onFrame?.(f);
         const voiced = !!f.hz && f.confidence > 0.8;
         if (voiced) {

@@ -102,6 +102,14 @@ export interface SingOptions {
   minHz?: number;
   /** Analyser window (samples). Default 2048; bass drills pass 4096 (≈ 85 ms at 48 kHz). */
   fftSize?: number;
+  /**
+   * SPEC-SUNG-TIME §4.4 / §12.1: performance.now() times at which the app's own clicks are heard (filled while the
+   * capture runs). A frame analysed within [click + blankLatMs − 10, click + blankLatMs + window + 30] ms is blanked:
+   * hz = null, `blanked` = true; it neither opens nor extends the capture.
+   */
+  blank?: number[];
+  /** The microphone's delay (ms) for `blank`. Default 70. */
+  blankLatMs?: number;
   /** Also compute the spectral centroid (Hz) per frame (bass plucking zone / slap advice). */
   centroid?: boolean;
   /** Also compute octave band powers per frame (an acoustic drum kit: which drum was hit). */
@@ -121,7 +129,16 @@ export interface PitchCapture {
 
 export interface RhythmTimelineLike {
   /** `soft`: a quieter click (under the player's own answer, so a knock microphone is not fooled). */
-  clicks: { t: number; accent: boolean; soft?: boolean; silent?: boolean; /** A count-in click (heard as a woodblock, counted down on screen). */ count?: boolean }[];
+  clicks: {
+    t: number;
+    accent: boolean;
+    soft?: boolean;
+    silent?: boolean;
+    /** A count-in click (heard as a woodblock, counted down on screen). */
+    count?: boolean;
+    /** 'tick' (SPEC-SUNG-TIME §13.5): the pitchless click at full volume, while the mic is open for singing; wins over `count`. */
+    kind?: 'tick';
+  }[];
   wood: number[];
   /** Kick ('k') or snare ('s') for each `wood` hit (Drum Echo); otherwise woodblock. */
   drums?: ('k' | 's')[];
@@ -140,6 +157,8 @@ export interface RhythmAudio {
     signal: AbortSignal,
     onBeat?: (i: number, accent: boolean) => void,
     onResponseStart?: (perfMs: number) => void,
+    /** SPEC-SUNG-TIME §12.2: called once, when every click is scheduled, with the performance.now() time each is heard. */
+    onScheduled?: (heardPerf: number[]) => void,
   ): Promise<number>;
 }
 

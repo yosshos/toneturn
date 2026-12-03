@@ -71,6 +71,7 @@ import { CycleBuild, RhythmCircle } from './RhythmCircle';
 import { FeedbackMark, feedbackTone } from './FeedbackMark';
 import { testSessionId } from '../engine/sessionIds';
 import { writeEarTrials } from './axisWriters';
+import { useHeadphoneHint } from './headphoneHint';
 
 /** §11.5: the answer tilt per area of the active course (the ledger's last 7 days; never blocks a lesson). */
 function lessonAreaTilt(course: CourseId | undefined, ratings: Ratings | undefined): Partial<Record<string, number>> {
@@ -268,6 +269,8 @@ export function LessonScreen({ t, lessonId, settings, autoStart, onMode, onExit,
   }
   const ctrl = ctrlRef.current;
   const v = useSyncExternalStore(ctrl.subscribe, ctrl.getView);
+  // SPEC-SUNG-TIME §4.4.4: once, while singing on the click without headphones
+  const hpHint = useHeadphoneHint(!!v.singPulse && !SIMULATED);
   const openRefresher = useRefresher();
   // The AI teacher (SPEC-AI §9): "Explain more" after a miss or on the brief, a hint before answering in practice.
   const [ai, setAi] = useState<{ kind: 'explain' | 'hint'; context: Record<string, unknown>; resume: boolean } | null>(null);
@@ -619,11 +622,13 @@ export function LessonScreen({ t, lessonId, settings, autoStart, onMode, onExit,
               // sight-singing (a written line): the degrees would give the answer away — shown only with the result
               <>
                 {v.singPulse && <PulseNotes clock={v.singPulse} count={q.midis.length} labels={null} />}
+                {hpHint && <p className="hint hp-hint">{t.headphoneHint}</p>}
                 {q.show && !v.feedback ? null : <SeqTargets degrees={q.degrees} notes={v.feedback?.seqNotes} />}
               </>
             ) : q.kind === 'sing-run' ? (
               <>
                 {v.singPulse && <PulseNotes clock={v.singPulse} count={q.midis.length} labels={null} />}
+                {hpHint && <p className="hint hp-hint">{t.headphoneHint}</p>}
                 <RunTargets offsets={q.run.offsets} notes={v.feedback?.seqNotes} caption={v.caption} />
                 {v.feedback?.seqNotes && v.runFrames && v.runFrames.length > 0 && <PitchTrace frames={v.runFrames} targets={q.midis} seconds={q.midis.length / q.run.nps + 0.5} label={t.runTrace} />}
               </>
