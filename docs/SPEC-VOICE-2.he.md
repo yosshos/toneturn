@@ -1,5 +1,5 @@
 # SPEC-VOICE-2: קורס הקול, מפת כישורים אמיתית, תוכנית יומית גנרית ומאמן ברמת הפסנתר (v9)
-Doc status: canonical — clean after review round 9 (2026-12-03); build in §7 order after the SUNG-TIME merge
+Doc status: canonical — clean after review round 9; build in §7 order after the SUNG-TIME merge (2026-12-03)
 
 טיוטה 9, 2026-12-03, נקייה אחרי סבב סקירה 9 (סעיף 10). נבדק מול `redesign-v2` ב־cfe0936b.
 

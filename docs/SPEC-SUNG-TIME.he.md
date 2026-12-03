@@ -1,5 +1,5 @@
 # SPEC-SUNG-TIME: זמן בתרגילי שירה
-Doc status: canonical — timing in sung exercises: window grading, the pitchless click, the srun tempo ladder; the staff view (§4.6) waits for the owner's design approval (2026-12-03)
+Doc status: canonical — timing in sung exercises: window grading, the pitchless click, the srun tempo ladder; the staff view (§4.6) built after the owner approved the demo (2026-12-03)
 
 טיוטה 11 (נקייה, סבב 9), 2026-12-03. ההחלטות נסגרו (סעיף 7). כוללת את סבבי הסקירה 1–8 (סעיפים 9, 10, 12, 13, 15, 16, 17 ו־18). כשיש סתירה, הסעיף המאוחר גובר.
 
