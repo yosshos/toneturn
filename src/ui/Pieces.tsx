@@ -20,6 +20,7 @@ import { DrillTake, MarkLegend } from './DrillTake';
 import { TouchLines } from './TouchLines';
 import { ScoreView } from './ScoreView';
 import { WaitMode } from './WaitMode';
+import { waitMissLine, type WaitMiss } from '../engine/piece/waitTake';
 import type { NoteMark } from '../engine/noteMarks';
 import { DEFAULT_CAL } from './drillSettings';
 import { inputLatency } from '../engine/latency';
@@ -642,11 +643,13 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart }: {
     if (pending.current) apply(pending.current.pl, pending.current.fl, pending.current.auto);
   };
   /** Stages 1–3: one untimed pass. */
-  const onPre = (acc: number, stopped: boolean) => {
+  const onPre = (acc: number, stopped: boolean, miss?: WaitMiss) => {
     if (!task || !ft.pre) return;
     const r = recordPre(plan, flow, task.chunk, ft.pre, { acc, stopped });
-    if (acc >= CLEAN_ACC && !stopped) clean.current++;
-    after(r.plan, r.flow, flowLine(r.events, lang, inst), { take: true });
+    const ok = acc >= CLEAN_ACC && !stopped;
+    if (ok) clean.current++;
+    // owner 2026-12-03: a miss names what happened (the wrong note vs the written one, or where the stop was)
+    after(r.plan, r.flow, flowLine(r.events, lang, inst), { take: true, issue: ok || !miss ? null : waitMissLine(miss, lang) });
   };
   const colour = (m: TakeMetrics, from: number) => {
     const mk = new Map<number, NoteMark>();
@@ -824,7 +827,7 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart }: {
               activeBar={cursor === null ? null : Math.min(task.to, p.bars.findIndex((b) => b.start + b.beats > cursor + (p.bars[task.from]?.start ?? 0)))}
               rangeFrom={task.from}
               rangeTo={task.to}
-              marks={last && lastTask && lastTask.from === task.from && lastTask.to === task.to ? marks : undefined}
+              marks={untimed && wait ? marks : last && lastTask && lastTask.from === task.from && lastTask.to === task.to ? marks : undefined}
               focusKey={gen}
             />
           )}
@@ -839,10 +842,11 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart }: {
               {...(hand ? { hand } : {})}
               lang={lang}
               onCursor={(b) => setCursor(b)}
+              bpm={slow}
               onMarks={setMarks}
-              onDone={(acc, stops) => {
+              onDone={(acc, stops, miss) => {
                 setCursor(null);
-                onPre(acc, (stops ?? 0) > 0);
+                onPre(acc, (stops ?? 0) > 0, miss);
               }}
             />
           ) : (

@@ -18,6 +18,12 @@ export interface ChangeEntry {
 /** Newest first. Keep entries short and player-facing. */
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.157.2',
+    date: '2026-12-03',
+    en: ['Piece coach, untimed passes on MIDI: a wrong key is marked on the score and named (what you played, what is written); a stop names its bar; a long written note played slowly is no longer a stop'],
+    he: ['מאמן היצירות, מעברים בלי טמפו ב-MIDI: צליל שגוי מסומן בתווים ונאמר מה ניגנתם ומה כתוב; עצירה נאמרת עם התיבה שלה; תו ארוך שמנוגן לאט כבר לא נחשב עצירה'],
+  },
+  {
     version: '0.157.1',
     date: '2026-12-03',
     en: ['Piece coach: the cursor follows the notes again and the score scrolls with it; a note on the keys no longer starts a count-in while Toni is speaking or the result is on screen'],

@@ -6,6 +6,9 @@ import { notesIn, type Piece } from '../engine/piece/score';
 import type { NoteMark } from '../engine/noteMarks';
 import { midi } from '../speech/midi';
 import { Icon } from './icons';
+import { stopAllowedMs, WAIT_STOP_MS, type WaitMiss } from '../engine/piece/waitTake';
+
+export { WAIT_STOP_MS };
 
 export interface WaitGroup {
   /** Beat from the start of the range. */
@@ -36,10 +39,8 @@ export function waitGroups(p: Piece, from: number, to: number, hand?: 'R' | 'L')
   return [...map.values()].sort((a, b) => a.at - b.at);
 }
 
-/** A wait longer than this between two onsets is a stop (the staged flow's "no stop" rule). */
-export const WAIT_STOP_MS = 5000;
 
-export function WaitMode({ piece, from, to, hand, lang, onCursor, onMarks, onDone }: { piece: Piece; from: number; to: number; /** One hand only (hands separate). */ hand?: 'R' | 'L'; lang: 'en' | 'he'; onCursor: (beat: number | null) => void; onMarks: (m: Map<number, NoteMark>) => void; /** The passage played: accuracy, and the stops (a wait longer than WAIT_STOP_MS). */ onDone: (acc: number, stops: number) => void }) {
+export function WaitMode({ piece, from, to, hand, lang, bpm = 50, onCursor, onMarks, onDone }: { piece: Piece; from: number; to: number; /** The stage's slow tempo: a stop is measured against the written gap at it. */ bpm?: number; /** One hand only (hands separate). */ hand?: 'R' | 'L'; lang: 'en' | 'he'; onCursor: (beat: number | null) => void; onMarks: (m: Map<number, NoteMark>) => void; /** The passage played: accuracy, and the stops (a wait longer than WAIT_STOP_MS). */ onDone: (acc: number, stops: number, miss: WaitMiss) => void }) {
   const groups = useMemo(() => waitGroups(piece, from, to, hand), [piece, from, to, hand]);
   const lastAt = useRef<number | null>(null);
   const stops = useRef(0);
@@ -49,8 +50,16 @@ export function WaitMode({ piece, from, to, hand, lang, onCursor, onMarks, onDon
   const down = useRef(new Set<number>());
   const marks = useRef(new Map<number, NoteMark>());
   const misses = useRef(0);
+  const miss = useRef<WaitMiss>({ wrongs: 0 });
+  const barOf = (at: number) => {
+    const t = (piece.bars[from]?.start ?? 0) + at;
+    const b = piece.bars.find((x) => t >= x.start - 1e-6 && t < x.start + x.beats - 1e-6) ?? piece.bars[from];
+    return String(b?.number ?? from + 1);
+  };
   const hasMidi = midi.devices.length > 0;
   useEffect(() => {
+    // a new pass starts clean: the last pass's marks go
+    onMarks(new Map());
     onCursor(groups[0]?.at ?? null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [groups]);
@@ -66,6 +75,8 @@ export function WaitMode({ piece, from, to, hand, lang, onCursor, onMarks, onDon
       if (!g.midis.includes(m) && g.graces?.includes(m) && !g.midis.some((x) => down.current.has(x))) return;
       if (!g.midis.includes(m)) {
         misses.current++;
+        miss.current.wrongs++;
+        if (!miss.current.wrong) miss.current.wrong = { bar: barOf(g.at), played: m, want: g.midis.reduce((a, b) => (Math.abs(b - m) < Math.abs(a - m) ? b : a)) };
         setWrong((w) => w + 1);
         g.refs.forEach((r) => marks.current.set(r, 'wrong'));
         onMarks(new Map(marks.current));
@@ -74,7 +85,11 @@ export function WaitMode({ piece, from, to, hand, lang, onCursor, onMarks, onDon
       down.current.add(m);
       if (g.midis.every((x) => down.current.has(x))) {
         const now = performance.now();
-        if (lastAt.current !== null && now - lastAt.current > WAIT_STOP_MS) stops.current++;
+        const prev = groups[iRef.current - 1];
+        if (lastAt.current !== null && prev && now - lastAt.current > stopAllowedMs(g.at - prev.at, bpm)) {
+          stops.current++;
+          if (!miss.current.stop) miss.current.stop = { bar: barOf(prev.at), ms: now - lastAt.current };
+        }
         lastAt.current = now;
         g.refs.forEach((r) => !marks.current.has(r) && marks.current.set(r, 'ok'));
         onMarks(new Map(marks.current));
@@ -85,7 +100,7 @@ export function WaitMode({ piece, from, to, hand, lang, onCursor, onMarks, onDon
         if (n >= groups.length) {
           onCursor(null);
           const total = groups.length;
-          onDone(Math.max(0, (total - Math.min(total, misses.current)) / total), stops.current);
+          onDone(Math.max(0, (total - Math.min(total, misses.current)) / total), stops.current, miss.current);
         } else onCursor(groups[n].at);
       }
     });

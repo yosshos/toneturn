@@ -1,0 +1,46 @@
+// Owner 2026-12-03 (bars 9–12, slowly with no tempo, MIDI): a pass failed with "not clean yet" and nothing marked.
+// The untimed take now names the miss (the wrong note vs the written one, or the stop and its bar), marks the wrong
+// place on the score, and a stop is measured against the written gap at the stage's slow tempo.
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { stopAllowedMs, waitMissLine, WAIT_STOP_MS } from '../src/engine/piece/waitTake';
+
+const src = (f: string) => readFileSync(join(__dirname, '..', f), 'utf8');
+
+describe('the untimed take names its miss', () => {
+  it('a wrong note: what was played and what is written, in its bar', () => {
+    expect(waitMissLine({ wrongs: 1, wrong: { bar: '10', played: 66, want: 67 } }, 'en')).toBe('Bar 10: you played F♯4, the score has G4.');
+    expect(waitMissLine({ wrongs: 3, wrong: { bar: '10', played: 66, want: 67 } }, 'he')).toBe('תיבה 10: ניגנתם F♯4, כתוב G4 (3 צלילים שגויים בסך הכול).');
+  });
+  it('the right note an octave away is named as an octave', () => {
+    expect(waitMissLine({ wrongs: 1, wrong: { bar: '9', played: 55, want: 67 } }, 'en')).toMatch(/wrong octave, the score has G4/);
+  });
+  it('a stop: where and how long', () => {
+    expect(waitMissLine({ wrongs: 0, stop: { bar: '11', ms: 7200 } }, 'en')).toBe('Bar 11: a 7-second stop. Slow is fine, just keep going.');
+  });
+  it('nothing to say on a clean pass', () => {
+    expect(waitMissLine({ wrongs: 0 }, 'en')).toBeNull();
+  });
+});
+
+describe('a stop is measured against the written gap', () => {
+  it('never below 5 s', () => {
+    expect(stopAllowedMs(0.5, 60)).toBe(WAIT_STOP_MS);
+  });
+  it('a dotted half at the slow tempo gets room (2.5 × the written length)', () => {
+    expect(stopAllowedMs(3, 50)).toBeCloseTo(9000, 0);
+  });
+});
+
+describe('wiring', () => {
+  it('wait mode marks show on the score, the miss line reaches the coach, the slow tempo reaches wait mode', () => {
+    const pieces = src('src/ui/Pieces.tsx');
+    expect(pieces).toMatch(/marks=\{untimed && wait \? marks/);
+    expect(pieces).toMatch(/waitMissLine\(miss, lang\)/);
+    expect(pieces).toMatch(/bpm=\{slow\}/);
+    const wm = src('src/ui/WaitMode.tsx');
+    expect(wm).toMatch(/stopAllowedMs\(g\.at - prev\.at, bpm\)/);
+    expect(wm).toMatch(/stops\.current, miss\.current\)/);
+  });
+});

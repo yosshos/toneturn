@@ -10,7 +10,7 @@ test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, ...(process.en
 
 type MidiIn = { onmidimessage: null | ((e: { data: Uint8Array; timeStamp: number }) => void) };
 
-const setUp = async (page: Page) => {
+const setUp = async (page: Page, stage: 'ladder' | 'rubato' = 'ladder') => {
   await page.addInitScript(() => {
     const input = { id: 'k1', name: 'Test Keys', manufacturer: 'T', state: 'connected', connection: 'open', type: 'input', addEventListener() {}, removeEventListener() {}, onmidimessage: null };
     (window as unknown as { __midiIn: typeof input }).__midiIn = input;
@@ -43,7 +43,7 @@ const setUp = async (page: Page) => {
   await page.getByRole('button', { name: 'להתחיל', exact: true }).click();
   await page.waitForTimeout(1500);
   // every passage past the untimed stages: the tempo ladder (the owner's state)
-  await page.evaluate(async () => {
+  await page.evaluate(async (stage) => {
     const db = await new Promise<IDBDatabase>((r) => {
       const q = indexedDB.open('toneturn-pieces');
       q.onsuccess = () => r(q.result);
@@ -54,18 +54,19 @@ const setUp = async (page: Page) => {
     });
     const sp = all[0];
     sp.flow.met = true;
-    for (const c of sp.plan.chunks) sp.flow.chunks[c.id] = { probe: 1, hands: false, R: 9, L: 9, rubato: 9 };
+    for (const c of sp.plan.chunks) sp.flow.chunks[c.id] = { probe: 1, hands: false, R: 9, L: 9, rubato: stage === 'ladder' ? 9 : 0 };
     await new Promise((r) => {
       const tx = db.transaction('pieces', 'readwrite');
       tx.objectStore('pieces').put(all, 'all');
       tx.oncomplete = r;
     });
-  });
+  }, stage);
   await page.reload();
-  await expect(page.getByText('סולם הטמפו').first()).toBeVisible();
+  await expect(page.getByText(stage === 'ladder' ? 'סולם הטמפו' : 'לאט, בלי טמפו').first()).toBeVisible();
   const again = page.getByRole('button', { name: 'חיבור מחדש' });
   if (await again.isVisible().catch(() => false)) await again.click();
-  await expect(page.getByText(/MIDI: Test Keys/)).toBeVisible();
+  if (stage === 'ladder') await expect(page.getByText(/MIDI: Test Keys/)).toBeVisible();
+  else await expect(page.getByText(/מצב המתנה עובד עם מקלדת MIDI/)).toHaveCount(0);
 };
 
 test('the tempo ladder: the cursor walks the passage, the score follows, a note during the result starts nothing', async ({ page }) => {
@@ -108,4 +109,40 @@ test('the tempo ladder: the cursor walks the passage, the score follows, a note 
   });
   await page.waitForTimeout(300);
   await expect(page.getByText(/^ספירה/)).toHaveCount(0);
+});
+
+// Owner 2026-12-03 (slowly, no tempo, MIDI): "it says I made a mistake without marking where". One wrong key in the
+// pass: the line names what was played vs written, and the place is marked on the score.
+test('slowly, no tempo (wait mode): a wrong key is named and marked', async ({ page }) => {
+  test.setTimeout(120_000);
+  await setUp(page, 'rubato');
+  await expect(page.locator('[data-wait-mode]')).toBeVisible();
+  await page.evaluate(async () => {
+    const w = window as unknown as { __midiIn: MidiIn };
+    const send = (b: number[]) => w.__midiIn.onmidimessage?.({ data: new Uint8Array(b), timeStamp: performance.now() });
+    const wm = await import('/src/ui/WaitMode.tsx' as string);
+    const db = await new Promise<IDBDatabase>((r) => {
+      const q = indexedDB.open('toneturn-pieces');
+      q.onsuccess = () => r(q.result);
+    });
+    const all = await new Promise<{ piece: unknown }[]>((r) => {
+      const q = db.transaction('pieces').objectStore('pieces').get('all');
+      q.onsuccess = () => r(q.result);
+    });
+    const groups = wm.waitGroups(all[0].piece, 0, 3) as { midis: number[] }[];
+    for (let i = 0; i < groups.length; i++) {
+      if (i === 2) {
+        // a slip: one semitone below the written note
+        send([0x90, groups[i].midis[0] - 1, 80]);
+        send([0x80, groups[i].midis[0] - 1, 0]);
+      }
+      for (const m of groups[i].midis) send([0x90, m, 80]);
+      await new Promise((res) => setTimeout(res, 120));
+      for (const m of groups[i].midis) send([0x80, m, 0]);
+      await new Promise((res) => setTimeout(res, 60));
+    }
+  });
+  await expect(page.locator('[data-piece-issue]')).toContainText(/ניגנתם .+, כתוב /);
+  const pink = await page.evaluate(() => [...document.querySelectorAll('[data-score] svg *')].some((e) => (e.getAttribute('fill') ?? '').toLowerCase() === '#d6337a' || (e.getAttribute('style') ?? '').toLowerCase().includes('#d6337a')));
+  expect(pink).toBe(true);
 });

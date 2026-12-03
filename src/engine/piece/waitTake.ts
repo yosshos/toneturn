@@ -1,0 +1,44 @@
+// The untimed MIDI take (wait mode: read-through, hands separate, slowly with no tempo) — what a miss was, in one line.
+// Owner 2026-12-03 (bars 9–12, the rubato stage): "it says I made a mistake without marking where; if I played a wrong
+// note, mark it in red and say what I played". A rubato take failed on a wrong key (marks never shown in this mode) or
+// on a fixed 5-second "stop", even over a long written note played slowly — and the line only said "not clean yet".
+
+/** A wait longer than this between two onsets is always allowed (the staged flow's "no stop" rule starts above it). */
+export const WAIT_STOP_MS = 5000;
+
+/**
+ * The longest wait between two onsets that is still not a stop: 5 s, or two and a half times the written gap at the
+ * stage's slow tempo (a dotted half at ♩ = 50 is 3.6 s written; slowly, as the stage asks, is not stopping).
+ */
+export function stopAllowedMs(gapBeats: number, slowBpm: number): number {
+  return Math.max(WAIT_STOP_MS, 2.5 * Math.max(0, gapBeats) * (60000 / Math.max(20, slowBpm)));
+}
+
+export interface WaitMiss {
+  /** First wrong key: the bar's label, what was pressed, what the score has there (the nearest written note). */
+  wrong?: { bar: string; played: number; want: number };
+  /** First stop: the bar's label and how long the wait was. */
+  stop?: { bar: string; ms: number };
+  /** Wrong keys in all. */
+  wrongs: number;
+}
+
+const NOTE = ['C', 'C♯', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B'];
+export const noteName = (midi: number) => `${NOTE[((midi % 12) + 12) % 12]}${Math.floor(midi / 12) - 1}`;
+
+/** The one line for a take that was not clean: the wrong note first (what was played vs written), else the stop. */
+export function waitMissLine(m: WaitMiss, lang: 'en' | 'he'): string | null {
+  const he = lang === 'he';
+  if (m.wrong) {
+    const { bar, played, want } = m.wrong;
+    const more = m.wrongs > 1 ? (he ? ` (${m.wrongs} צלילים שגויים בסך הכול)` : ` (${m.wrongs} wrong notes in all)`) : '';
+    const oct = played % 12 === want % 12;
+    if (oct) return he ? `תיבה ${bar}: ${noteName(played)} באוקטבה הלא נכונה, כתוב ${noteName(want)}${more}.` : `Bar ${bar}: ${noteName(played)} in the wrong octave, the score has ${noteName(want)}${more}.`;
+    return he ? `תיבה ${bar}: ניגנתם ${noteName(played)}, כתוב ${noteName(want)}${more}.` : `Bar ${bar}: you played ${noteName(played)}, the score has ${noteName(want)}${more}.`;
+  }
+  if (m.stop) {
+    const s = Math.round(m.stop.ms / 1000);
+    return he ? `תיבה ${m.stop.bar}: עצירה של ${s} שניות. לאט זה בסדר, רק בלי לעצור.` : `Bar ${m.stop.bar}: a ${s}-second stop. Slow is fine, just keep going.`;
+  }
+  return null;
+}
