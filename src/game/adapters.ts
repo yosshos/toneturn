@@ -117,9 +117,10 @@ export interface SingOptions {
 }
 
 export type SingCaptureResult =
-  | { kind: 'frames'; frames: SungFrame[]; audio?: Blob }
+  | { kind: 'frames'; frames: SungFrame[]; audio?: Blob; agc?: boolean }
   | { kind: 'silence' }
-  | { kind: 'aborted' }
+  /** `agc` when the capture had opened (a "Stop" take is graded too). */
+  | { kind: 'aborted'; agc?: boolean }
   | { kind: 'error'; error: AccessError };
 
 /** Monophonic pitch capture for singing tasks (mic only during the capture window). */

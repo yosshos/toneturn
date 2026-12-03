@@ -8,22 +8,19 @@ import { isPulseFrame, notifyInput } from '../engine/inputCheck';
 import { announceSegment, captureTapsOn, captureTapsWantAudio, makeSegment } from './captureTap';
 import { blankedAt } from '../engine/clickBlank';
 
-// SPEC-VOICE-2 §5 (`VocalTake.agc`): whether the browser honoured `autoGainControl: false` on the last capture opened
-// here (read once, from the track's settings, when the capture opens). undefined = not reported (treated as unmeasured).
-let LAST_AGC: boolean | undefined;
-/** True when automatic gain control was on in the last sung capture (its takes never feed Expression, §3.2). */
-export const lastCaptureAgc = (): boolean | undefined => LAST_AGC;
-
 export class BrowserPitchCapture implements PitchCapture {
   async sing({ signal, maxMs = 4500, silenceMs = 4000, endSilenceMs, hopMs, onCapturing, onFrame, record, ignoreFirstMs = 0, chroma, minHz, fftSize, centroid, bands, blank, blankLatMs = 70 }: SingOptions): Promise<SingCaptureResult> {
     if (signal.aborted) return { kind: 'aborted' };
     const r = await openCapture({ echoCancellation: false, noiseSuppression: false, autoGainControl: false });
     if (!r.ok) return { kind: 'error', error: r.error };
+    // SPEC-VOICE-2 §5 (`VocalTake.agc`): whether the browser honoured `autoGainControl: false` on THIS capture (read once,
+    // from the track's settings, when it opens), carried on its own result. undefined = not reported (unmeasured).
+    let agc: boolean | undefined;
     try {
-      const agc = (r.stream.getAudioTracks()[0]?.getSettings?.() as { autoGainControl?: unknown } | undefined)?.autoGainControl;
-      LAST_AGC = typeof agc === 'boolean' ? agc : undefined;
+      const v = (r.stream.getAudioTracks()[0]?.getSettings?.() as { autoGainControl?: unknown } | undefined)?.autoGainControl;
+      agc = typeof v === 'boolean' ? v : undefined;
     } catch {
-      LAST_AGC = undefined;
+      agc = undefined;
     }
     if (signal.aborted) {
       stopStream(r.stream);
@@ -82,7 +79,8 @@ export class BrowserPitchCapture implements PitchCapture {
     return new Promise<SingCaptureResult>((resolve) => {
       let firstVoiced = -1;
       let lastVoiced = -1;
-      const finish = (res: SingCaptureResult) => {
+      const finish = (res0: SingCaptureResult) => {
+        const res: SingCaptureResult = agc !== undefined && (res0.kind === 'frames' || res0.kind === 'aborted') ? { ...res0, agc } : res0;
         clearInterval(timer);
         signal.removeEventListener('abort', onAbort);
         const done = () => {

@@ -60,7 +60,7 @@ import {
 import type { Strings } from '../i18n/strings';
 import { MODE_NAMES } from '../engine/modes';
 import { pc } from '../engine/pitch';
-import { BrowserPitchCapture, lastCaptureAgc } from '../speech/pitchCapture';
+import { BrowserPitchCapture } from '../speech/pitchCapture';
 import { namingFor, testResult, type LessonResult, type Progress, type Settings, type VocalTake } from '../storage/progress';
 import { piano, SIMULATED, store } from './services';
 import { passCents, TIMED_KINDS } from '../engine/vocal';
@@ -943,6 +943,8 @@ function VocalSession({
     /** Beat 1 on the raw frames' clock (s, the mic's delay out) once known: SPEC-SUNG-TIME §13.1. */
     let zero: number | null = null;
     let audio: Blob | undefined;
+    /** SPEC-VOICE-2 §5: this take's own capture reported automatic gain control (undefined = not reported). */
+    let agc: boolean | undefined;
     let tick: ReturnType<typeof setInterval> | undefined;
     const startTicking = () => {
       const startClock = performance.now();
@@ -1013,6 +1015,7 @@ function VocalSession({
       setPhase('singing');
       startTicking();
       const r = await capture;
+      if (r.kind === 'frames' || r.kind === 'aborted') agc = r.agc;
       if (r.kind === 'frames' || (r.kind === 'aborted' && stopped.current)) {
         got = buf;
         if (r.kind === 'frames') audio = r.audio;
@@ -1158,6 +1161,7 @@ function VocalSession({
         });
         clickCtl.abort();
         if (zero === null) fallBack();
+        if (r.kind === 'frames' || r.kind === 'aborted') agc = r.agc;
         if (r.kind === 'frames') {
           got = lead ? buf : r.frames;
           audio = r.audio;
@@ -1199,7 +1203,7 @@ function VocalSession({
       const m: VocalTake['m'] = {};
       for (const x of g.metrics) if (m[x.key] === undefined) m[x.key] = x.value;
       if (memoryItem(item)) m.references = refsRef.current;
-      const agc = lastCaptureAgc(); // SPEC-VOICE-2 §5
+      // SPEC-VOICE-2 §5: `agc` of this take's own capture
       const tk: VocalTake = { at: new Date().toISOString(), item: item.id, level: typeof level === 'number' ? level : 0, score: g.score, m, ...(agc !== undefined ? { agc } : {}) };
       if (!best.current[key] || best.current[key].score < g.score) best.current[key] = { score: g.score, take: tk };
     }
