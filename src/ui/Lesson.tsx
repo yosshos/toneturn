@@ -630,7 +630,7 @@ export function LessonScreen({ t, lessonId, settings, autoStart, onMode, onExit,
               // sight-singing (a written line): the degrees would give the answer away — shown only with the result
               <>
                 {/* SPEC-SUNG-TIME §4.6: the staff with the sung line; ear / memory lines stay hidden until the take is graded */}
-                <LessonSungStaff q={q} v={v} settings={settings} hide={!q.show && !v.feedback} />
+                <LessonSungStaff q={q} v={v} settings={settings} hide={!q.show && !(v.feedback && ['correct', 'correct-retry', 'reveal'].includes(v.feedback.kind))} />
                 {v.singPulse && <PulseNotes clock={v.singPulse} count={q.midis.length} labels={null} beatOnly={!!seqPulse(q)} />}
                 {hpHint && <p className="hint hp-hint">{t.headphoneHint}</p>}
                 {q.show && !v.feedback ? null : <SeqTargets degrees={q.degrees} notes={v.feedback?.seqNotes} />}

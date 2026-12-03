@@ -12,7 +12,7 @@ import { headX } from './NoteViews';
 import { VF_ORNAMENT } from '../engine/ornaments';
 import { graceGroup, markVoice2, signAfterGrace } from './vfGrace';
 import type { SungFrame } from '../engine/sing';
-import { ARROW_MIN_SEC, blindOffsetSteps, LINE_BLIND_COLOR, LINE_COLOR, lineTier, lineWidth, rmsRange, sungLinePoints, timeToQ, type LineTier } from '../engine/sungLine';
+import { ARROW_MIN_SEC, BLIND_REF, diatonicPos, LINE_BLIND_COLOR, LINE_COLOR, lineTier, lineWidth, rmsRange, sungLinePoints, timeToQ, type LineTier } from '../engine/sungLine';
 
 /** SPEC-SUNG-TIME §4.6: the sung line drawn on a one-staff piece built from the targets (engine/sungLine.sungPiece). */
 export interface SungOverlay {
@@ -302,7 +302,8 @@ function SungLayer({ geo, bars, piece, sung, marks }: { geo: ScoreGeometry; bars
   const qOf = (t: number) => timeToQ(t, sung.onsets, sung.starts, sung.end);
   const out: ReactElement[] = [];
   // the window bars: how long each note is held — under the staff, and under the lowest head with its ledger lines
-  const barDrop = Math.max(5.4 * sp, ...sung.targets.map((m) => headY(0, m + sung.shift) + sp * 1.1));
+  // (hidden notes: a fixed place, so the bars say nothing about the lowest hidden note)
+  const barDrop = sung.blind ? 5.4 * sp : Math.max(5.4 * sp, ...sung.targets.map((m) => headY(0, m + sung.shift) + sp * 1.1));
   sung.targets.forEach((_, i) => {
     const a = at(sung.starts[i]);
     const q1 = i + 1 < sung.starts.length ? sung.starts[i + 1] : sung.end.q;
@@ -315,13 +316,14 @@ function SungLayer({ geo, bars, piece, sung, marks }: { geo: ScoreGeometry; bars
     out.push(<rect key={`w${i}`} x={a.x - sp * 0.4} y={y} width={Math.max(sp * 0.4, x1 - a.x - sp * 0.2)} height={sp * 0.28} rx={sp * 0.14} fill={fill} opacity={mk ? 0.75 : 1} data-window-bar={i} data-mark={mk} />);
   });
   const zero = sung.zero();
-  const pts = zero === null ? [] : sungLinePoints(sung.frames(), sung.targets, sung.onsets, zero);
+  const pts = zero === null ? [] : sungLinePoints(sung.frames(), sung.targets, sung.onsets, zero, undefined, { fold: !sung.blind, endS: sung.end.s });
   if (pts.length) {
     const range = rmsRange(pts.map((p) => p.rms));
     const xy = pts.map((p) => {
       const a = at(qOf(p.t));
-      const off = sung.blind ? blindOffsetSteps(p.sung, sung.targets[p.i]) : p.off;
-      return a ? { x: a.x, y: headY(a.top, sung.targets[p.i] + sung.shift) - (off * sp) / 2, sys: a.sys } : null;
+      // hidden notes: the sung pitch's own staff place against a fixed line (B4), nothing taken from the hidden note
+      if (sung.blind) return a ? { x: a.x, y: headY(a.top, BLIND_REF) - ((diatonicPos(p.sung + sung.shift) - diatonicPos(BLIND_REF)) * sp) / 2, sys: a.sys } : null;
+      return a ? { x: a.x, y: headY(a.top, sung.targets[p.i] + sung.shift) - (p.off * sp) / 2, sys: a.sys } : null;
     });
     type Run = { tier: LineTier | 'blind'; k: number; t0: number };
     let run: Run | null = null;

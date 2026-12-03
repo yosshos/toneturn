@@ -53,6 +53,9 @@ export const WINDOW_VOICED_SHARE = 0.35;
 export const WINDOW_IN_BAND_SHARE = 0.5;
 /** A new start of a repeated note: a dip of this many dB below the previous note's median level. */
 export const REATTACK_DIP_DB = 6;
+/** Next to a click's blank the level is judged against this much voice on the same side (s): one vibrato cycle at
+ *  5–7 Hz, so a vibrato trough is not taken for a new start. */
+export const BLANK_REF_SEC = 0.18;
 /** Ear own tuning: half a semitone after the take's common offset (sungRule.EAR_NEAREST_CENTS). */
 const OWN_TUNING_NEAREST = 50;
 
@@ -229,9 +232,11 @@ export function reattackAt(pts: Pt[], a: number, b: number, end: number, prevVoi
     if (p.t < a) continue;
     if (p.t > b) break;
     if (p.blanked) {
+      let s0 = k;
+      while (s0 > 0 && pts[s0 - 1].blanked) s0--; // a blank that began before the window: its real start
       let e = k;
       while (e + 1 < pts.length && pts[e + 1].blanked) e++;
-      if (blankBreak(pts, k, e, prevVoiced.length > 0)) {
+      if (blankBreak(pts, s0, e, prevVoiced.length > 0)) {
         // the restart: the first voice after the blank
         for (let j = e + 1; j < pts.length && pts[j].t < end; j++) if (!pts[j].blanked && pts[j].m !== null) return pts[j].t;
       }
@@ -257,18 +262,20 @@ export function reattackAt(pts: Pt[], a: number, b: number, end: number, prevVoi
 export function blankBreak(pts: Pt[], k: number, e: number, prevSung: boolean): boolean {
   const unv = (j: number) => !!pts[j] && !pts[j].blanked && pts[j].m === null;
   if (!prevSung) return unv(k - 1) || unv(e + 1);
-  /** The frame at `j` is a local dip against the voiced frames 2–3 further out (direction `side`). */
+  /** The frame at `j` is a local dip against the median of the voiced frames on its side over one vibrato cycle
+   *  (BLANK_REF_SEC): a vibrato trough sits a few dB under that median, a consonant's edge well under it. */
   const localDip = (j: number, side: -1 | 1) => {
     const x = pts[j];
     if (!x || x.blanked || x.m === null) return false;
-    const ref = [j + 2 * side, j + 3 * side].map((r) => pts[r]).filter((r) => r && !r.blanked && r.m !== null);
+    const ref: Pt[] = [];
+    for (let r = j + 2 * side; r >= 0 && r < pts.length && Math.abs(pts[r].t - x.t) <= BLANK_REF_SEC; r += side) if (!pts[r].blanked && pts[r].m !== null) ref.push(pts[r]);
     return ref.length > 0 && x.rms <= median(ref.map((r) => r.rms)) * 10 ** (-REATTACK_DIP_DB / 20);
   };
   const dipBefore = localDip(k - 1, -1);
   const dipAfter = localDip(e + 1, 1);
   if (dipBefore || dipAfter) return true;
-  if ((unv(k - 1) && unv(k - 2)) || (unv(e + 1) && unv(e + 2))) return true;
-  return (unv(k - 1) && dipAfter) || (unv(e + 1) && dipBefore);
+  // (a local dip on either side is a break by itself; one unvoiced frame alone is not: click leakage)
+  return (unv(k - 1) && unv(k - 2)) || (unv(e + 1) && unv(e + 2));
 }
 
 /** A lesson's sung line: the window engine with a grid, else the segment grader exactly as before. */

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { blindOffsetSteps, diatonicPos, lineTier, lineWidth, lowVoice, melodyMarks, rmsRange, sungLinePoints, sungMarks, sungOffsetSteps, sungPiece, timeToQ, LINE_MAX_W, LINE_MIN_W } from '../src/engine/sungLine';
+import { diatonicPos, lineTier, lineWidth, lowVoice, melodyMarks, rmsRange, sungLinePoints, sungMarks, sungOffsetSteps, sungPiece, timeToQ, LINE_MAX_W, LINE_MIN_W } from '../src/engine/sungLine';
 import { ANALYSIS_HALF_SEC } from '../src/engine/sungWindows';
 import type { SungFrame } from '../src/engine/sing';
 import { meterPos } from '../src/ui/SungStaff';
@@ -25,10 +25,12 @@ describe('SPEC-SUNG-TIME §4.6: pitch → staff place', () => {
       prev = o;
     }
   });
-  it('hidden notes: the pitch’s own place, no magnified scale around the hidden note', () => {
-    expect(blindOffsetSteps(70, 69)).toBeCloseTo(diatonicPos(70) - diatonicPos(69));
-    // the same sung pitch lands on the same staff height whatever note is hidden
-    for (const w of [67, 69, 72]) expect(diatonicPos(w) + blindOffsetSteps(70.3, w)).toBeCloseTo(diatonicPos(70.3));
+  it('hidden notes: no octave fold onto the hidden line, and no points far outside the take', () => {
+    const fr: SungFrame[] = Array.from({ length: 80 }, (_, k) => ({ t: k * 0.02 - 0.5, hz: hz(57.2), confidence: 0.9, rms: 0.1 }));
+    const blind = sungLinePoints(fr, [69], [0], 0, 0, { fold: false, endS: 0.6 });
+    expect(blind[5].sung).toBeCloseTo(57.2); // the pitch as sung, not folded onto the hidden 69
+    expect(Math.min(...blind.map((p) => p.t))).toBeGreaterThanOrEqual(-0.1 - 1e-9);
+    expect(Math.max(...blind.map((p) => p.t))).toBeLessThanOrEqual(0.7 + 1e-9);
   });
   it('diatonic place: naturals a step apart, E–F and B–C a step for one semitone', () => {
     expect(diatonicPos(60)).toBe(diatonicPos(48) + 7);

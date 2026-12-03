@@ -46,7 +46,8 @@ export function SungStaff({ targets, pulse, run, frames, zero, clockZero, pass, 
     const w = box.current?.offsetWidth;
     if (w && Math.abs(w - width) > 8) setWidth(w);
   }); // eslint-disable-line react-hooks/exhaustive-deps
-  const low = lowVoice(range, targets);
+  // with the notes hidden the clef must not come from them (a low line would show as the 8vb clef)
+  const low = lowVoice(range, hideNotes ? [] : targets);
   const shift = low ? 12 : 0;
   const onsetsKey = pulse.onsets.join(',');
   const sp = useMemo(() => sungPiece(targets, pulse.onsets, pulse.length, pulse.beat, { run, shift }), [targets.join(','), onsetsKey, pulse.length, pulse.beat, run, shift]); // eslint-disable-line react-hooks/exhaustive-deps

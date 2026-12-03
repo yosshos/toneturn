@@ -130,6 +130,14 @@ describe('the window engine', () => {
       const g = legatoUnder((t) => 10 ** ((3 * Math.sin(2 * Math.PI * 6 * t)) / 20));
       expect(g.notes.map((n) => n.status)).toEqual(['ok', 'missed', 'missed']);
     });
+    it('legato with vibrato-like level changes fails the repeats at any phase, up to ±4 dB', () => {
+      // a sung vibrato moves the level by ±2–4 dB; a 10 dB swing (±5) is beyond it and may read as a new start
+      for (const db of [3, 4])
+        for (const ph of [0, 0.25, 0.5, 0.75]) {
+          const g = legatoUnder((t) => 10 ** ((db * Math.sin(2 * Math.PI * (6 * t + ph))) / 20));
+          expect(g.notes.map((n) => n.status), `±${db} dB, phase ${ph}`).toEqual(['ok', 'missed', 'missed']);
+        }
+    });
     it('legato tapering 4 dB into each beat still fails the repeats', () => {
       const g = legatoUnder((t) => {
         const toBeat = ZERO + Math.ceil((t - ZERO) / BEAT) * BEAT - t; // s before the next beat

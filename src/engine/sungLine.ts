@@ -31,6 +31,10 @@ const MAX_JOIN_SEC = 0.15;
 const CARRY_SEC = 0.15;
 /** A pink stretch shorter than this gets no ▲ / ▼ (a passing scoop between notes). */
 export const ARROW_MIN_SEC = 0.15;
+/** Voice this far before the first onset or after the line's end is still drawn; beyond it, not. */
+export const LINE_EDGE_SEC = 0.1;
+/** Hidden notes: the line is placed against this pitch (B4, the treble staff's middle line), never the hidden note. */
+export const BLIND_REF = 71;
 
 /** The colour tier of a stretch from its centre (cents from the written note) and the course's pass band. */
 export function lineTier(centreCents: number, pass: number): LineTier {
@@ -102,7 +106,7 @@ export function noteAt(onsets: readonly number[], t: number): number {
  * The line's points from the take's frames. `zero` = beat 1 on the frames' clock (s). The take's octave against the
  * written line (a low voice an octave down) is folded out, so the line runs along the notes.
  */
-export function sungLinePoints(frames: readonly SungFrame[], targets: readonly number[], onsets: readonly number[], zero: number, delay = ANALYSIS_HALF_SEC): LinePoint[] {
+export function sungLinePoints(frames: readonly SungFrame[], targets: readonly number[], onsets: readonly number[], zero: number, delay = ANALYSIS_HALF_SEC, opts: { fold?: boolean; endS?: number } = {}): LinePoint[] {
   if (!targets.length) return [];
   type Raw = { t: number; i: number; m: number; rms: number; brk: boolean };
   const raw: Raw[] = [];
@@ -111,6 +115,8 @@ export function sungLinePoints(frames: readonly SungFrame[], targets: readonly n
   for (const f of frames) {
     if (f.blanked) continue; // a click: not drawn, no break (the grader cannot see under it either)
     const t = f.t - zero - delay;
+    // voice in the count-in or after the line would pile up at the staff's edges
+    if (t < (onsets[0] ?? 0) - LINE_EDGE_SEC || (opts.endS !== undefined && t > opts.endS + LINE_EDGE_SEC)) continue;
     if (!f.hz || f.confidence < MIN_CONF) {
       gap = true;
       continue;
@@ -128,7 +134,7 @@ export function sungLinePoints(frames: readonly SungFrame[], targets: readonly n
   }
   if (!raw.length) return [];
   const d = raw.map((r) => r.m - targets[r.i]).sort((a, b) => a - b);
-  const oct = 12 * Math.round(d[Math.floor(d.length / 2)] / 12);
+  const oct = opts.fold === false ? 0 : 12 * Math.round(d[Math.floor(d.length / 2)] / 12);
   const pts: LinePoint[] = raw.map((r) => {
     const sung = r.m - oct;
     return { t: r.t, i: r.i, sung, off: sungOffsetSteps(sung, targets[r.i]), cents: (sung - targets[r.i]) * 100, centre: 0, rms: r.rms, brk: r.brk };
@@ -178,14 +184,6 @@ export function melodyMarks(notes: readonly { cents: number | null; octave?: boo
 
 /** The line's colour while the written notes are hidden: it must say nothing about right or wrong. */
 export const LINE_BLIND_COLOR = '#5b5775';
-
-/**
- * Where a hidden-note line is drawn: its own pitch's ordinary place (in half spaces from the written head), with no
- * magnified scale around the hidden note, which would show where it is.
- */
-export function blindOffsetSteps(sung: number, written: number): number {
-  return diatonicPos(sung) - diatonicPos(written);
-}
 
 export interface SungPiece {
   piece: Piece;
