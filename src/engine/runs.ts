@@ -26,6 +26,12 @@ export interface RunSpec {
   material: RunMaterial;
   shape: RunShape;
   level: number;
+  /** SPEC-SUNG-TIME §13.3: a review sung below tempo keeps the level's full speed here (the item id is built from it). */
+  fullNps?: number;
+  /** Sung below tempo (a tempo-ladder rung or the workshop's 60 / 80 %): never rated, never a review or a mistake. */
+  slowed?: boolean;
+  /** The tempo-ladder rung a review was built at (0.6 / 0.8 / 1); absent = not on the ladder. */
+  rung?: 0.6 | 0.8 | 1;
 }
 
 export interface RunFactors {
@@ -204,8 +210,9 @@ function align(target: number[], given: number[]): { ti: number | null; gi: numb
   return out;
 }
 
-export function gradeRun(frames: SungFrame[], targetMidis: number[], nps: number): RunGrade {
-  const tol = runTolerance(nps);
+/** `tolNps` (SPEC-SUNG-TIME §13.3): a slowed run keeps the full tempo's pitch tolerance; the notes split at `nps`. */
+export function gradeRun(frames: SungFrame[], targetMidis: number[], nps: number, tolNps?: number): RunGrade {
+  const tol = runTolerance(tolNps ?? nps);
   const segs = segmentNotes(frames, runSegmentOptions(nps));
   const n = targetMidis.length;
   if (!segs.length) return { notes: targetMidis.map(() => ({ status: 'missed', cents: null })), extra: 0, pitch: 0, clarity: 0, evenness: 0, accuracy: 0, pass: false, unclear: true };

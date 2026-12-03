@@ -72,6 +72,8 @@ import { FeedbackMark, feedbackTone } from './FeedbackMark';
 import { testSessionId } from '../engine/sessionIds';
 import { writeEarTrials } from './axisWriters';
 import { useHeadphoneHint } from './headphoneHint';
+import { loadRunRungs, saveRunRungs } from './runRungStore';
+import { nextRungs, rungOutcomes } from '../engine/runRung';
 
 /** §11.5: the answer tilt per area of the active course (the ledger's last 7 days; never blocks a lesson). */
 function lessonAreaTilt(course: CourseId | undefined, ratings: Ratings | undefined): Partial<Record<string, number>> {
@@ -233,6 +235,9 @@ export function LessonScreen({ t, lessonId, settings, autoStart, onMode, onExit,
         onComplete: (s) => {
           onDone?.();
           void writeEarTrials(s, sessionId).catch(() => {});
+          // SPEC-SUNG-TIME §17: the run reviews' tempo-ladder rungs move with this session's results (on this device)
+          const rungs = rungOutcomes(s.lesson.questions, s.records);
+          if (rungs.length) saveRunRungs(nextRungs(loadRunRungs(), rungs));
           void (async () => {
             // Rating card (spec L.3): compare ratings before and after this session.
             const before = await store.loadProgress();

@@ -1000,7 +1000,8 @@ export class LessonController {
         maxMs: (q.kind === 'sing-run' ? (q.midis.length / q.run.nps) * 1000 * 2 + 4000 : q.degrees.length * 1200 + 3500) + lead * 1000,
         silenceMs: 4500 + lead * 1000,
         endSilenceMs: q.kind === 'sing-run' ? 900 : 1100,
-        hopMs: q.kind === 'sing-run' ? runHopMs(q.run.nps) : undefined,
+        // SPEC-SUNG-TIME §15.3: a slowed run keeps the full tempo's hop
+        hopMs: q.kind === 'sing-run' ? runHopMs(q.run.fullNps ?? q.run.nps) : undefined,
         blank,
         blankLatMs: lat,
         onCapturing: () => {
@@ -1064,7 +1065,7 @@ export class LessonController {
       // one pass); without one (simulator, a failed timeline, a run) the segment graders stay as they were.
       const sgrid: SungGrid | null = q.kind === 'sing-seq' && pulse && zeroSec !== null && res.kind === 'frames' && !this.ad.simulated ? { zero: zeroSec, onsets: pulse.onsets, beat: pulse.beat, end: pulse.length } : null;
       const wg: WindowGrade | null = sgrid && res.kind === 'frames' ? gradeSungWindows(res.frames, q.midis, sgrid, rule.passCents, { ownTuning: rule.ownTuning, octaveFree: rule.octaveFree }) : null;
-      const g = res.kind !== 'frames' ? null : q.kind === 'sing-run' ? gradeRun(res.frames, q.midis, q.run.nps) : (wg ?? gradeSungSequence(res.frames, q.midis, rule.passCents, { ownTuning: rule.ownTuning, octaveFree: rule.octaveFree }));
+      const g = res.kind !== 'frames' ? null : q.kind === 'sing-run' ? gradeRun(res.frames, q.midis, q.run.nps, q.run.fullNps) : (wg ?? gradeSungSequence(res.frames, q.midis, rule.passCents, { ownTuning: rule.ownTuning, octaveFree: rule.octaveFree }));
       // Time against the grid: from the windows (§15.1), else the segment onsets (runs).
       const timing = wg ? { inTime: windowInTime(wg), total: q.midis.length } : pulse && zeroSec !== null && res.kind === 'frames' && !this.ad.simulated ? seqTiming(res.frames, pulse, zeroSec) : null;
       if (!g || g.unclear) {

@@ -19,7 +19,7 @@ import { addSessionRecord, type SessionRecord } from '../engine/practiceSession'
 import { placementUnlocks } from '../engine/recommend';
 import { outcomeOf, type InputMode, type SessionState } from '../engine/session';
 import { ratingScore } from '../engine/scoring';
-import { questionSkill, questionTag, type Answer } from '../engine/lesson';
+import { questionSkill, questionTag, type Answer, type Question } from '../engine/lesson';
 import { questionTags, type Tag } from '../engine/taxonomy';
 import { mergeRanks } from '../engine/ranks';
 import { mySongShare, rowAggregates } from '../engine/badgeRows';
@@ -898,14 +898,20 @@ export function visibleStreak(streak: Progress['streak'], now: Date): number {
   return dayDiff(streak.lastDay, localDay(now)) <= 1 ? streak.count : 0;
 }
 
+/** SPEC-SUNG-TIME §16.1 / §18.1: a run sung below tempo (a tempo-ladder rung, the workshop's 60 / 80 %). */
+const slowedRun = (q: Question | undefined) => q?.kind === 'sing-run' && !!q.run.slowed;
+
 export function resultFromSession(s: SessionState, sessionId: string, now: Date): LessonResult {
+  // A slowed run never reaches the rating, the sequences row, the mistakes or the review queue (§16.1): filtered here,
+  // since progress is rebuilt from the stored results.
   const missed = s.records
     .map((r, i) => ({ r, q: s.lesson.questions[i] }))
+    .filter(({ q }) => !slowedRun(q))
     .filter(({ r }) => r.outcome === 'revealed' || r.outcome === 'correct-retry')
     .map(({ r, q }) => ({ questionId: q.id, key: questionTag(q), answer: q.answer, given: r.attempts.map((a) => a.answer) }));
   const items = s.records
     .map((r, i) => ({ r, q: s.lesson.questions[i] }))
-    .filter(({ r }) => r.attempts.length > 0) // skipped / never answered → not rated
+    .filter(({ r, q }) => r.attempts.length > 0 && !slowedRun(q)) // skipped / never answered → not rated
     .map(({ r, q }) => {
       const o = outcomeOf(r, s.timed ?? false);
       const k = o.correctOn ?? 1;
@@ -926,7 +932,7 @@ export function resultFromSession(s: SessionState, sessionId: string, now: Date)
     .concat(
       s.records
         .map((r, i) => ({ r, q: s.lesson.questions[i] }))
-        .filter(({ r, q }) => (q.kind === 'sing-seq' || q.kind === 'sing-run') && r.attempts.length > 0)
+        .filter(({ r, q }) => (q.kind === 'sing-seq' || q.kind === 'sing-run') && r.attempts.length > 0 && !slowedRun(q))
         .map(({ r, q }) => {
           const o = outcomeOf(r, s.timed ?? false);
           const acc = Math.max(0, ...o.attempts.map((a) => a.accuracy));
