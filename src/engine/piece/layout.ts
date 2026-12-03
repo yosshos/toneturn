@@ -85,14 +85,16 @@ export function layoutPiece(p: Piece): LayoutBar[] {
     extra.push({ n: { midi: o.pitch, start: o.beat, dur: o.dur, bar: p.notes[refs[0]].bar, hand: o.hand, ...(v ? { voice: v } : {}) }, i: refs[0], refs, orn: o.kind });
   }
   const vnotes: VN[] = [...p.notes.map((n, i) => ({ n, i, refs: [i] })).filter(({ i }) => !hidden.has(i)), ...extra];
-  // Two voices on a staff (0.99): a hand with any voice-2 note is laid out as two voices, each filling every bar with
-  // its own notes and rests (voice 1 = notes without a voice or voice 1).
-  const twoVoices = (h: PieceHand) => vnotes.some(({ n }) => n.hand === h && n.voice === 2);
+  // Two voices on a staff (0.99): a bar where a hand's voice 2 sounds is laid out as two voices, each filling the bar
+  // with its own notes and rests (voice 1 = notes without a voice or voice 1). Owner 2026-12-03 (Minuet in G: one
+  // voice-2 note in bar 1 drew a dotted-half rest in every bar of both staves): a bar where voice 2 is silent is one
+  // voice, with no rests for the absent voice (as engraved).
+  const sounds = (b: Piece['bars'][number], n: PieceNote) => n.start < b.start + b.beats - 1e-6 && n.start + n.dur > b.start + 1e-6;
   return p.bars.map((b, bi) => {
     const hands = { R: [] as LayoutEv[], L: [] as LayoutEv[] };
     const hands2: Partial<Record<PieceHand, LayoutEv[]>> = {};
     for (const h of ['R', 'L'] as PieceHand[]) {
-      const two = twoVoices(h);
+      const two = vnotes.some(({ n }) => n.hand === h && n.voice === 2 && sounds(b, n));
       hands[h] = voiceEvs(b, vnotes.filter(({ n }) => n.hand === h && (!two || n.voice !== 2)));
       if (two) hands2[h] = voiceEvs(b, vnotes.filter(({ n }) => n.hand === h && n.voice === 2));
     }

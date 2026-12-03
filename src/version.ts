@@ -18,6 +18,12 @@ export interface ChangeEntry {
 /** Newest first. Keep entries short and player-facing. */
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.158.1',
+    date: '2026-12-03',
+    en: ['Piece coach, hands separate (right hand alone or left hand alone): the other hand is no longer judged. Its keys, even wrong ones, are not counted as mistakes and are not drawn on the staff of the hand you practise', 'Scores: a second voice is drawn only in the bars where it plays (no stray rests in every bar)'],
+    he: ['מאמן היצירות, ידיים בנפרד (יד ימין לבד או יד שמאל לבד): היד השנייה כבר לא נבדקת. הצלילים שלה, גם שגויים, לא נספרים כטעות ולא מצוירים על החמשה של היד שמתרגלים', 'תווים: קול שני מצויר רק בתיבות שבהן הוא מנגן (בלי הפסקות מיותרות בכל תיבה)'],
+  },
+  {
     version: '0.158.0',
     date: '2026-12-03',
     en: ['Voice: timed sung lines are graded by a time window around each beat, with a click that the pitch reader ignores and a tempo ladder for fast runs', 'Voice: a staff shows your sung pitch as a live line against the written notes (on ear and memory items the notes appear only after the take)', 'Guitar: reading drills always show notation, whatever the tab setting', 'Piece coach: with hands separate, notes of the other hand played in their place no longer count as wrong keys'],

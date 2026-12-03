@@ -522,6 +522,27 @@ export function pairVoicingMisses(exp: { chordId?: number }[], specs: NonNullabl
  * tempo-band CV / SD limits (bass, A7). `opts.mic`: the piano was heard by the microphone (no velocity, no key
  * release): looser timing limits, and a drill whose goal needs MIDI never passes (only measured practice counts).
  */
+/**
+ * Hands separate (drill.along): a played note belongs to the other hand when its pitch is one that hand writes within
+ * a bar of it, or lies nearer that hand's notes there than the practised hand's (a tie stays practised). Those notes
+ * leave the take: never extras, never paired with a written note.
+ */
+export function alongOff<T extends { pitch: number; on: number }>(drill: Drill, bpm: number, played: T[]): T[] {
+  const along = drill.along;
+  if (!along?.length) return played;
+  const bar = Math.max(1, drill.meter);
+  const dist = (m: number, xs: readonly number[]) => xs.reduce((d, x) => Math.min(d, Math.abs(x - m)), Infinity);
+  return played.filter((p) => {
+    const b = beatAtMs(drill, p.on, bpm);
+    const o = along.filter((n) => Math.abs(n.beat - b) <= bar).map((n) => n.pitch);
+    const oth = o.length ? o : along.map((n) => n.pitch);
+    const own = drill.notes.filter((n) => Math.abs(n.beat - b) <= bar).map((n) => n.pitch);
+    if (own.includes(p.pitch) && !o.includes(p.pitch)) return true;
+    if (o.includes(p.pitch) && !own.includes(p.pitch)) return false;
+    return !(dist(p.pitch, oth) < dist(p.pitch, own.length ? own : drill.notes.map((n) => n.pitch)));
+  });
+}
+
 /** Guitar / bass drills (explicit instrument, or a g-/b- family): keyboard-only messages don't apply. */
 const isFretted = (d: Drill): boolean => d.spec.instrument === 'guitar' || d.spec.instrument === 'bass' || /^[gb]-/.test(String(d.spec.family));
 
@@ -537,7 +558,7 @@ export function analyzeTake(drill: Drill, bpm: number, played0: PlayedNote[], ca
   // anticipations — the written notes are only a model.
   if (drill.goal.freeComp) return analyzeFreeCompTake(drill, bpm, played0);
   // Improv mode: the right hand above the split plays freely and is checked elsewhere (against the chord-scales).
-  const played1 = drill.freeAbove !== undefined ? played0.filter((p) => p.pitch < drill.freeAbove!) : played0;
+  const played1 = alongOff(drill, bpm, drill.freeAbove !== undefined ? played0.filter((p) => p.pitch < drill.freeAbove!) : played0);
   const exp = drill.notes;
   const goal = drill.goal;
   const tolK = Math.max(1, goal.timingTolerance ?? 1);

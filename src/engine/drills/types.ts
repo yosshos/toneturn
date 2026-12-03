@@ -489,6 +489,11 @@ export interface Drill {
   rubatoOnly?: boolean;
   /** Chart drills, improv mode (owner 2026-11-08): notes at or above this pitch are the free right hand — not graded. */
   freeAbove?: number;
+  /**
+   * A piece's hands separate (owner 2026-12-03, Minuet): the other hand's written notes (beat, pitch). The other hand
+   * playing along is not judged: a played note nearer its notes than the practised hand's leaves the take.
+   */
+  along?: { beat: number; pitch: number }[];
   spec: DrillSpec;
   /** Stable id of this item (family + kind + key + hands + motion + options): progress is stored per item. */
   itemId: string;

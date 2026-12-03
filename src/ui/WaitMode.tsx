@@ -1,7 +1,7 @@
 // Wait mode (0.49): no tempo — the cursor waits on each chord / note until the player has pressed all of it (MIDI),
 // then moves on. Wrong notes are counted and coloured; for beginners and for learning a new passage by heart.
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { notesIn, type Piece } from '../engine/piece/score';
 import type { NoteMark } from '../engine/noteMarks';
 import { midi } from '../speech/midi';
@@ -41,110 +41,144 @@ export function waitGroups(p: Piece, from: number, to: number, hand?: 'R' | 'L')
 }
 
 /**
- * Owner 2026-12-03 (Minuet, right hand alone, both hands played): one hand practised, the other hand's written notes
- * played along are right, not wrong keys. For each group: the other hand's pitches sounding around it — starting
- * between the previous group and the next one, or held across this one.
+ * Owner 2026-12-03 (Minuet in G, "Right hand alone, no tempo", both hands played): every left-hand key was taken for a
+ * wrong key, drawn in red beside the nearest right-hand note on the treble staff, and that right-hand note left hollow.
+ * With one hand practised the other hand is not judged at all. A key outside the current group belongs to the other
+ * hand when
+ *  · it is a pitch the other hand writes within a bar of this group (or holds across it), or
+ *  · it lies nearer the other hand's notes there than the practised hand's (a wrong left-hand key too).
+ * Where the other hand rests for that bar, its notes across the whole passage stand in. A tie stays the practised
+ * hand's (a wrong key).
  */
-export function otherHandKeys(p: Piece, from: number, to: number, hand: 'R' | 'L' | undefined, groups: readonly WaitGroup[]): Set<number>[] {
-  if (!hand) return groups.map(() => new Set());
-  const other = notesIn(p, from, to).filter((n) => n.hand !== hand);
-  return groups.map((g, k) => {
-    const lo = groups[k - 1]?.at ?? -Infinity;
-    const hi = groups[k + 1]?.at ?? Infinity;
-    const out = new Set<number>();
-    for (const n of other) if ((n.start >= lo - 1e-6 && n.start <= hi + 1e-6) || (n.start <= g.at + 1e-6 && n.start + n.dur > g.at + 1e-6)) out.add(n.midi);
-    return out;
+export function otherHandSide(p: Piece, from: number, to: number, hand: 'R' | 'L' | undefined, groups: readonly WaitGroup[]): ((m: number) => boolean)[] {
+  if (!hand) return groups.map(() => () => false);
+  const all = notesIn(p, from, to);
+  const other = all.filter((n) => n.hand !== hand);
+  const mine = all.filter((n) => n.hand === hand);
+  if (!other.length) return groups.map(() => () => false);
+  const barLen = p.bars[from]?.beats ?? 4;
+  const near = (ns: typeof all, at: number) => ns.filter((n) => (n.start >= at - barLen - 1e-6 && n.start <= at + barLen + 1e-6) || (n.start <= at + 1e-6 && n.start + n.dur > at + 1e-6));
+  const dist = (m: number, xs: readonly number[]) => xs.reduce((d, x) => Math.min(d, Math.abs(x - m)), Infinity);
+  return groups.map((g) => {
+    const o = near(other, g.at);
+    const oth = (o.length ? o : other).map((n) => n.midi);
+    const own = [...g.midis, ...near(mine, g.at).map((n) => n.midi)];
+    const exact = new Set(o.map((n) => n.midi));
+    return (m: number) => !g.midis.includes(m) && (exact.has(m) || dist(m, oth) < dist(m, own));
   });
 }
 
+export type WaitEvent = 'none' | 'grace' | 'other' | 'wrong' | 'held' | 'next' | 'done';
+
+/** The wait pass's judge, pure (the time comes in): one key at a time → what it was, and the marks so far. */
+export class WaitJudge {
+  readonly groups: WaitGroup[];
+  private readonly side: ((m: number) => boolean)[];
+  i = 0;
+  wrongs = 0;
+  stops = 0;
+  readonly marks = new Map<number, NoteMark>();
+  readonly playedAt = new Map<number, number[]>();
+  readonly miss: WaitMiss = { wrongs: 0 };
+  readonly log: Pick<WaitLog, 'wrongs' | 'waits'> = { wrongs: [], waits: [] };
+  t0: number | null = null;
+  private lastAt: number | null = null;
+  private down = new Set<number>();
+  constructor(
+    private readonly piece: Piece,
+    private readonly from: number,
+    to: number,
+    hand: 'R' | 'L' | undefined,
+    private readonly bpm = 50,
+  ) {
+    this.groups = waitGroups(piece, from, to, hand);
+    this.side = otherHandSide(piece, from, to, hand, this.groups);
+  }
+  private barOf(at: number): string {
+    const p = this.piece;
+    const t = (p.bars[this.from]?.start ?? 0) + at;
+    const b = p.bars.find((x) => t >= x.start - 1e-6 && t < x.start + x.beats - 1e-6) ?? p.bars[this.from];
+    return String(b?.number ?? this.from + 1);
+  }
+  get acc(): number {
+    const total = this.groups.length;
+    return total ? Math.max(0, (total - Math.min(total, this.wrongs)) / total) : 1;
+  }
+  note(m: number, on: boolean, now: number): WaitEvent {
+    const g = this.groups[this.i];
+    if (!g) return 'none';
+    if (!on) {
+      this.down.delete(m);
+      return 'none';
+    }
+    // a grace note before the onset: accepted, never wrong (and not needed)
+    if (!g.midis.includes(m) && g.graces?.includes(m) && !g.midis.some((x) => this.down.has(x))) return 'grace';
+    // hands separate: the other hand is not judged — its keys are neither wrong nor drawn
+    if (this.side[this.i]?.(m)) return 'other';
+    this.t0 ??= now;
+    if (!g.midis.includes(m)) {
+      const want = g.midis.reduce((a, b) => (Math.abs(b - m) < Math.abs(a - m) ? b : a));
+      this.wrongs++;
+      this.log.wrongs.push({ bar: this.barOf(g.at), played: m, want, ms: now - this.t0 });
+      this.miss.wrongs++;
+      if (!this.miss.wrong) this.miss.wrong = { bar: this.barOf(g.at), played: m, want };
+      // owner 2026-12-03 (as in Piano Marvel): the key pressed is drawn beside the nearest written note; the written
+      // note is empty (not played) — or red too when it is held down with the wrong key (both played together)
+      const at = g.refs.find((r) => this.piece.notes[r]?.midi === want) ?? g.refs[0];
+      if (at !== undefined) {
+        this.playedAt.set(at, [...(this.playedAt.get(at) ?? []).filter((x) => x !== m), m]);
+        this.marks.set(at, this.down.has(want) ? 'wrong' : 'missed');
+      }
+      return 'wrong';
+    }
+    this.down.add(m);
+    if (!g.midis.every((x) => this.down.has(x))) return 'held';
+    const prev = this.groups[this.i - 1];
+    const allowed = prev ? stopAllowedMs(g.at - prev.at, this.bpm) : 0;
+    if (this.lastAt !== null && prev && now - this.lastAt > WAIT_STOP_MS) this.log.waits.push({ bar: this.barOf(prev.at), ms: now - this.lastAt, allowed, stop: now - this.lastAt > allowed });
+    if (this.lastAt !== null && prev && now - this.lastAt > allowed) {
+      this.stops++;
+      if (!this.miss.stop) this.miss.stop = { bar: this.barOf(prev.at), ms: now - this.lastAt };
+    }
+    this.lastAt = now;
+    g.refs.forEach((r) => !this.marks.has(r) && this.marks.set(r, 'ok'));
+    this.down = new Set();
+    this.i++;
+    return this.i >= this.groups.length ? 'done' : 'next';
+  }
+}
 
 export function WaitMode({ piece, from, to, hand, lang, bpm = 50, onCursor, onMarks, onDone }: { piece: Piece; from: number; to: number; /** The stage's slow tempo: a stop is measured against the written gap at it. */ bpm?: number; /** One hand only (hands separate). */ hand?: 'R' | 'L'; lang: 'en' | 'he'; onCursor: (beat: number | null) => void; /** The marks; `played` = the key pressed where a written note was wrong (Piece.notes index → MIDI). */ onMarks: (m: Map<number, NoteMark>, played?: Map<number, number[]>) => void; /** The passage played: accuracy, and the stops (a wait longer than WAIT_STOP_MS). */ onDone: (acc: number, stops: number, miss: WaitMiss, log: WaitLog) => void }) {
-  const groups = useMemo(() => waitGroups(piece, from, to, hand), [piece, from, to, hand]);
-  const otherOk = useMemo(() => otherHandKeys(piece, from, to, hand, groups), [piece, from, to, hand, groups]);
-  const lastAt = useRef<number | null>(null);
-  const stops = useRef(0);
+  const judge = useMemo(() => new WaitJudge(piece, from, to, hand, bpm), [piece, from, to, hand, bpm]);
+  const groups = judge.groups;
   const [i, setI] = useState(0);
   const [wrong, setWrong] = useState(0);
-  const iRef = useRef(0);
-  const down = useRef(new Set<number>());
-  const marks = useRef(new Map<number, NoteMark>());
-  const misses = useRef(0);
-  const miss = useRef<WaitMiss>({ wrongs: 0 });
-  const playedAt = useRef(new Map<number, number[]>());
-  /** The pass's log for the server (owner 2026-12-03: these passes sent nothing, so a failed pass could not be explained). */
-  const t0 = useRef<number | null>(null);
-  const log = useRef<Pick<WaitLog, 'wrongs' | 'waits'>>({ wrongs: [], waits: [] });
-  const barOf = (at: number) => {
-    const t = (piece.bars[from]?.start ?? 0) + at;
-    const b = piece.bars.find((x) => t >= x.start - 1e-6 && t < x.start + x.beats - 1e-6) ?? piece.bars[from];
-    return String(b?.number ?? from + 1);
-  };
   const hasMidi = midi.devices.length > 0;
   useEffect(() => {
     // a new pass starts clean: the last pass's marks go
-    playedAt.current = new Map();
     onMarks(new Map(), new Map());
     onCursor(groups[0]?.at ?? null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [groups]);
+  }, [judge]);
   useEffect(() => {
     const off = midi.onNote((m, on) => {
-      const g = groups[iRef.current];
-      if (!g) return;
-      if (!on) {
-        down.current.delete(m);
-        return;
-      }
-      // a grace note before the onset: accepted, never wrong (and not needed)
-      if (!g.midis.includes(m) && g.graces?.includes(m) && !g.midis.some((x) => down.current.has(x))) return;
-      // hands separate: the other hand playing its own written notes along is right, never a wrong key
-      if (!g.midis.includes(m) && otherOk[iRef.current]?.has(m)) return;
-      t0.current ??= performance.now();
-      if (!g.midis.includes(m)) {
-        misses.current++;
-        log.current.wrongs.push({ bar: barOf(g.at), played: m, want: g.midis.reduce((a, b) => (Math.abs(b - m) < Math.abs(a - m) ? b : a)), ms: performance.now() - t0.current });
-        miss.current.wrongs++;
-        if (!miss.current.wrong) miss.current.wrong = { bar: barOf(g.at), played: m, want: g.midis.reduce((a, b) => (Math.abs(b - m) < Math.abs(a - m) ? b : a)) };
-        setWrong((w) => w + 1);
-        // owner 2026-12-03 (as in Piano Marvel): the key pressed is drawn beside the nearest written note; the written
-        // note is empty (not played) — or red too when it is held down with the wrong key (both played together)
-        const want = g.midis.reduce((a, b) => (Math.abs(b - m) < Math.abs(a - m) ? b : a));
-        const at = g.refs.find((r) => piece.notes[r]?.midi === want) ?? g.refs[0];
-        if (at !== undefined) {
-          playedAt.current.set(at, [...(playedAt.current.get(at) ?? []).filter((x) => x !== m), m]);
-          marks.current.set(at, down.current.has(want) ? 'wrong' : 'missed');
-        }
-        onMarks(new Map(marks.current), new Map(playedAt.current));
-        return;
-      }
-      down.current.add(m);
-      if (g.midis.every((x) => down.current.has(x))) {
-        const now = performance.now();
-        const prev = groups[iRef.current - 1];
-        const allowed = prev ? stopAllowedMs(g.at - prev.at, bpm) : 0;
-        if (lastAt.current !== null && prev && now - lastAt.current > WAIT_STOP_MS) log.current.waits.push({ bar: barOf(prev.at), ms: now - lastAt.current, allowed, stop: now - lastAt.current > allowed });
-        if (lastAt.current !== null && prev && now - lastAt.current > allowed) {
-          stops.current++;
-          if (!miss.current.stop) miss.current.stop = { bar: barOf(prev.at), ms: now - lastAt.current };
-        }
-        lastAt.current = now;
-        g.refs.forEach((r) => !marks.current.has(r) && marks.current.set(r, 'ok'));
-        onMarks(new Map(marks.current), new Map(playedAt.current));
-        down.current = new Set();
-        const n = iRef.current + 1;
-        iRef.current = n;
-        setI(n);
-        if (n >= groups.length) {
+      const now = performance.now();
+      const e = judge.note(m, on, now);
+      if (e === 'wrong') {
+        setWrong(judge.wrongs);
+        onMarks(new Map(judge.marks), new Map(judge.playedAt));
+      } else if (e === 'next' || e === 'done') {
+        onMarks(new Map(judge.marks), new Map(judge.playedAt));
+        setI(judge.i);
+        if (e === 'done') {
           onCursor(null);
-          const total = groups.length;
-          const acc = Math.max(0, (total - Math.min(total, misses.current)) / total);
-          onDone(acc, stops.current, miss.current, { acc, notes: total, durMs: performance.now() - (t0.current ?? performance.now()), ...log.current });
-        } else onCursor(groups[n].at);
+          onDone(judge.acc, judge.stops, judge.miss, { acc: judge.acc, notes: groups.length, durMs: now - (judge.t0 ?? now), ...judge.log });
+        } else onCursor(groups[judge.i].at);
       }
     });
     return off;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [groups]);
+  }, [judge]);
   const he = lang === 'he';
   return (
     <div className="wait-mode" data-wait-mode="1">

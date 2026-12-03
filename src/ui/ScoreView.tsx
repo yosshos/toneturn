@@ -564,7 +564,8 @@ function drawScore(VF: VF, el: HTMLDivElement, piece: Piece, bars: LayoutBar[], 
             tagged.push([sn, e.refs, clef === 'bass' && bot ? bot : top, clef === 'bass']);
             const mk = e.refs.map((r) => marks?.get(r)).find(Boolean);
             if (mk) sn.setStyle({ fillStyle: MARK[mk], strokeStyle: MARK[mk] });
-            const tk = `${hand}${stem}`;
+            // by voice, not stem: a bar of one voice and a bar of two keep voice 1's ties
+            const tk = `${hand}${stem === -1 ? 2 : 1}`;
             if (pendingTie[tk] && e.cont) ties.push({ a: pendingTie[tk]!, b: sn });
             pendingTie[tk] = e.tie ? sn : null;
           }

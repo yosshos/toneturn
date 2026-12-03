@@ -10,7 +10,7 @@ test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, ...(process.en
 
 type MidiIn = { onmidimessage: null | ((e: { data: Uint8Array; timeStamp: number }) => void) };
 
-const setUp = async (page: Page, stage: 'ladder' | 'rubato' = 'ladder') => {
+const setUp = async (page: Page, stage: 'ladder' | 'rubato' | 'hands-R' = 'ladder') => {
   await page.addInitScript(() => {
     const input = { id: 'k1', name: 'Test Keys', manufacturer: 'T', state: 'connected', connection: 'open', type: 'input', addEventListener() {}, removeEventListener() {}, onmidimessage: null };
     (window as unknown as { __midiIn: typeof input }).__midiIn = input;
@@ -54,7 +54,7 @@ const setUp = async (page: Page, stage: 'ladder' | 'rubato' = 'ladder') => {
     });
     const sp = all[0];
     sp.flow.met = true;
-    for (const c of sp.plan.chunks) sp.flow.chunks[c.id] = { probe: 1, hands: false, R: 9, L: 9, rubato: stage === 'ladder' ? 9 : 0 };
+    for (const c of sp.plan.chunks) sp.flow.chunks[c.id] = stage === 'hands-R' ? { probe: 1, hands: true, R: 0, L: 0, rubato: 0 } : { probe: 1, hands: false, R: 9, L: 9, rubato: stage === 'ladder' ? 9 : 0 };
     await new Promise((r) => {
       const tx = db.transaction('pieces', 'readwrite');
       tx.objectStore('pieces').put(all, 'all');
@@ -62,7 +62,7 @@ const setUp = async (page: Page, stage: 'ladder' | 'rubato' = 'ladder') => {
     });
   }, stage);
   await page.reload();
-  await expect(page.getByText(stage === 'ladder' ? 'סולם הטמפו' : 'לאט, בלי טמפו').first()).toBeVisible();
+  await expect(page.getByText(stage === 'ladder' ? 'סולם הטמפו' : stage === 'hands-R' ? 'יד ימין לבד' : 'לאט, בלי טמפו').first()).toBeVisible();
   const again = page.getByRole('button', { name: 'חיבור מחדש' });
   if (await again.isVisible().catch(() => false)) await again.click();
   if (stage === 'ladder') await expect(page.getByText(/MIDI: Test Keys/)).toBeVisible();
@@ -174,4 +174,46 @@ test('slowly, no tempo (wait mode): a wrong key is named and marked', async ({ p
   expect(row?.d.wrong).toBe(1);
   expect(row?.d.wk?.length).toBe(1);
   if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/played-head.png` });
+});
+
+// Owner 2026-12-03 (Minuet in G, "Right hand alone, no tempo", both hands played): every left-hand key was drawn red
+// beside a right-hand note on the treble staff and that note left hollow. The left hand is not judged in this step.
+test('hands separate, right hand alone: the left hand playing along is not judged or drawn', async ({ page }) => {
+  test.setTimeout(120_000);
+  await setUp(page, 'hands-R');
+  await expect(page.locator('[data-wait-mode]')).toBeVisible();
+  const n = await page.evaluate(async () => {
+    const w = window as unknown as { __midiIn: MidiIn };
+    const send = (b: number[]) => w.__midiIn.onmidimessage?.({ data: new Uint8Array(b), timeStamp: performance.now() });
+    const db = await new Promise<IDBDatabase>((r) => {
+      const q = indexedDB.open('toneturn-pieces');
+      q.onsuccess = () => r(q.result);
+    });
+    const all = await new Promise<{ piece: { bars: { start: number }[]; notes: { midi: number; start: number; bar: number; hand: string }[] }; plan: { chunks: { from: number; to: number }[] } }[]>((r) => {
+      const q = db.transaction('pieces').objectStore('pieces').get('all');
+      q.onsuccess = () => r(q.result);
+    });
+    const { piece, plan } = all[0];
+    const c = plan.chunks[0];
+    const ns = piece.notes.filter((x) => x.bar >= c.from && x.bar <= c.to);
+    // both hands, onset by onset, the left hand first (and one left-hand key a semitone off)
+    const onsets = [...new Set(ns.map((x) => x.start))].sort((a, b) => a - b);
+    let bent = false;
+    for (const t of onsets) {
+      const at = ns.filter((x) => x.start === t).sort((a, b) => (a.hand === 'L' ? 0 : 1) - (b.hand === 'L' ? 0 : 1));
+      const keys = at.map((x) => (x.hand === 'L' && !bent ? ((bent = true), x.midi + 1) : x.midi));
+      for (const m of keys) send([0x90, m, 80]);
+      await new Promise((res) => setTimeout(res, 120));
+      for (const m of keys) send([0x80, m, 0]);
+      await new Promise((res) => setTimeout(res, 60));
+    }
+    return ns.filter((x) => x.hand === 'L').length;
+  });
+  expect(n).toBeGreaterThan(0);
+  // the pass is clean: no wrong key, every right-hand note played (with the left hand judged, it failed)
+  await expect(page.getByText('יד ימין נקייה').first()).toBeVisible();
+  await expect(page.locator('[data-piece-issue]')).toHaveCount(0);
+  await expect(page.locator('[data-score] [data-played-head]')).toHaveCount(0);
+  await expect(page.locator('[data-score] [data-missed-head]')).toHaveCount(0);
+  await expect(page.locator('[data-wait-mode] small')).toHaveCount(0);
 });

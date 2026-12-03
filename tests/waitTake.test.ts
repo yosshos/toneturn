@@ -43,8 +43,9 @@ describe('wiring', () => {
     expect(pieces).toMatch(/waitMissLine\(miss, lang, noteNameIn\(p\.fifths, p\.sharps\)\)/);
     expect(pieces).toMatch(/bpm=\{slow\}/);
     const wm = src('src/ui/WaitMode.tsx');
-    expect(wm).toMatch(/stopAllowedMs\(g\.at - prev\.at, bpm\)/);
-    expect(wm).toMatch(/stops\.current, miss\.current, \{ acc/);
+    expect(wm).toMatch(/stopAllowedMs\(g\.at - prev\.at, this\.bpm\)/);
+    expect(wm).toMatch(/new WaitJudge\(piece, from, to, hand, bpm\)/);
+    expect(wm).toMatch(/onDone\(judge\.acc, judge\.stops, judge\.miss, \{ acc/);
   });
 });
 
@@ -60,7 +61,7 @@ describe('the untimed pass reaches the server (owner 2026-12-03: "what happened 
     expect(row.d).toMatchObject({ mode: 'wait', bars: [8, 11], stage: 'rubato', wrong: 1, stops: 1, wk: [['10', 66, 67, 12000]], wt: [['11', 7200, 5000, 1], ['9', 6000, 9000, 0]] });
   });
   it('wiring: wait mode logs the pass and the coach emits it', () => {
-    expect(src('src/ui/WaitMode.tsx')).toMatch(/log\.current\.wrongs\.push/);
+    expect(src('src/ui/WaitMode.tsx')).toMatch(/this\.log\.wrongs\.push/);
     expect(src('src/ui/Pieces.tsx')).toMatch(/emitDetail\(waitDetailOf\(/);
   });
 });

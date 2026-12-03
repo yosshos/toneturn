@@ -50,6 +50,7 @@ export function chunkDrill(p: Piece, pieceId: string, from: number, to: number, 
     keySig: FIFTHS_KEY[Math.max(0, Math.min(14, p.fifths + 7))],
     goal: { evenness: false, hands: both, marks: true, lengths: true, ...(changes.length && !o.hand ? { pedal: { style: 'legato' as const, changes } } : {}) },
     ...(o.flexible ? { click: 'fade' as const } : {}),
+    ...(o.hand ? { along: notesIn(p, from, to).filter((n) => n.hand !== o.hand).map((n) => ({ beat: n.start, pitch: n.midi })) } : {}),
     startBpm: bpm,
     barBase: Number(p.bars[from]?.number) || from + 1,
   };
