@@ -1055,8 +1055,16 @@ function VocalSession({
       const keepAt = (f: SungFrame, z: number) => {
         if (f.t >= z - 0.4) keep({ ...f, t: f.t - z });
       };
+      /** Review fix 3: the click failed to start (no heard start by the capture's start, or play rejected): the frames
+       *  shift by the count-in at once, as before, so the live view draws; no grid. */
+      let fellBack = false;
+      const fallBack = () => {
+        if (fellBack || zero !== null) return;
+        fellBack = true;
+        for (const f of waiting.splice(0)) if (f.t >= lead - 0.4) keep({ ...f, t: f.t - lead });
+      };
       const settleZero = () => {
-        if (zero !== null || heardStart === null || capT0 === null) return;
+        if (fellBack || zero !== null || heardStart === null || capT0 === null) return;
         const z = (heardStart + lead * 1000 + latMs - capT0) / 1000;
         zero = z;
         // the frames now carry the mic's delay out: the lane, its clock and the playback follow the same clock
@@ -1081,19 +1089,15 @@ function VocalSession({
             setPulseClock({ pulse, zero: heard + lead * 1000 });
             settleZero();
           })
-          .catch(() => {});
+          .catch(() => fallBack());
       }
       const keepShifted = (f: SungFrame) => {
-        if (timed) {
+        if (timed && !fellBack) {
           if (zero === null) waiting.push(f);
           else keepAt(f, zero);
           return;
         }
         if (f.t >= lead - 0.4) keep(lead ? { ...f, t: f.t - lead } : f);
-      };
-      /** No heard start came (the sound failed): the frames shift by the count-in as before, with no grid. */
-      const flushWaiting = () => {
-        for (const f of waiting.splice(0)) if (f.t >= lead - 0.4) keep({ ...f, t: f.t - lead });
       };
       if (SIMULATED) {
         const sim = simulatedFrames(item, targets, noteIdx);
@@ -1138,11 +1142,13 @@ function VocalSession({
           onCapturing: () => {
             capT0 = performance.now();
             settleZero();
+            // the clicks' start is reported as they are scheduled, before the capture opens: none by now = no click
+            if (timed && heardStart === null) fallBack();
           },
           onFrame: keepShifted,
         });
         clickCtl.abort();
-        if (zero === null) flushWaiting();
+        if (zero === null) fallBack();
         if (r.kind === 'frames') {
           got = lead ? buf : r.frames;
           audio = r.audio;
