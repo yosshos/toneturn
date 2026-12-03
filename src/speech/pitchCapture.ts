@@ -13,6 +13,15 @@ export class BrowserPitchCapture implements PitchCapture {
     if (signal.aborted) return { kind: 'aborted' };
     const r = await openCapture({ echoCancellation: false, noiseSuppression: false, autoGainControl: false });
     if (!r.ok) return { kind: 'error', error: r.error };
+    // SPEC-VOICE-2 §5 (`VocalTake.agc`): whether the browser honoured `autoGainControl: false` on THIS capture (read once,
+    // from the track's settings, when it opens), carried on its own result. undefined = not reported (unmeasured).
+    let agc: boolean | undefined;
+    try {
+      const v = (r.stream.getAudioTracks()[0]?.getSettings?.() as { autoGainControl?: unknown } | undefined)?.autoGainControl;
+      agc = typeof v === 'boolean' ? v : undefined;
+    } catch {
+      agc = undefined;
+    }
     if (signal.aborted) {
       stopStream(r.stream);
       return { kind: 'aborted' };
@@ -70,7 +79,8 @@ export class BrowserPitchCapture implements PitchCapture {
     return new Promise<SingCaptureResult>((resolve) => {
       let firstVoiced = -1;
       let lastVoiced = -1;
-      const finish = (res: SingCaptureResult) => {
+      const finish = (res0: SingCaptureResult) => {
+        const res: SingCaptureResult = agc !== undefined && (res0.kind === 'frames' || res0.kind === 'aborted') ? { ...res0, agc } : res0;
         clearInterval(timer);
         signal.removeEventListener('abort', onAbort);
         const done = () => {

@@ -30,7 +30,7 @@ export const progressStores = (): ProgressStores => STORES;
 
 /** The sources of one course from the synced progress and the registered stores. */
 export function sourcesOf(progress: Pick<Progress, 'drillItems' | 'vocal'>, improvGated?: boolean): ProgressSources {
-  return { items: progress.drillItems ?? {}, vocalPassed: progress.vocal?.passed ?? [], improvGated, ...STORES };
+  return { items: progress.drillItems ?? {}, vocalPassed: progress.vocal?.passed ?? [], vocalTakes: progress.vocal?.takes ?? [], improvGated, ...STORES };
 }
 
 /** One course's view model, memoised on the stores it reads. */

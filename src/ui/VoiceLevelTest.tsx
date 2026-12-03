@@ -14,6 +14,7 @@ import { LevelTestSummary } from './LevelTestSummary';
 import { placedRecsOf, testFacts, type LevelTestResult } from './levelTestWrite';
 import { lowerRows, measuredFamilies, strandStartStep, testPlacement, type KnownFacts, type Run } from '../engine/testPlacement';
 import type { Progress } from '../storage/progress';
+import { startsOfV2 } from '../storage/drillStarts';
 
 type Lang = 'he' | 'en';
 const TX = {
@@ -195,7 +196,8 @@ export function VoiceLevelTest({
       // §7: the save stays until Done (a resume at the summary shows it again)
       // The first steps are not a section: the passed steps of the others prove them (withFirstSteps); so are the
       // families a section's steps ask the same of (withRelatedStarts: harmony singing from the ear's harmony steps).
-      return setSummary(withFirstSteps(withRelatedStarts({ ...starts.current })));
+      // SPEC-VOICE-2 §6.2: the related levels are refs (placedlv), added at Done
+      return setSummary(withFirstSteps({ ...starts.current }));
     }
     setSi(k);
     setSt(voiceStartState(strands[k], startOf(k)));
@@ -257,7 +259,8 @@ export function VoiceLevelTest({
     });
     const prev = progress ? placedRecsOf(progress.axisRows, 'voice') : {};
     const preview = testPlacement('voice', testRuns, setup, prev, new Date().toISOString());
-    const cur = known.current?.starts ?? legacyStarts ?? {};
+    // SPEC-VOICE-2 §6.2: without progress, the legacy starts are read through startsOfV2 too (voice translated)
+    const cur = known.current?.starts ?? startsOfV2(undefined, legacyStarts);
     const confirm = lowerRows('voice', cur, saved, measuredFamilies('voice', testRuns, setup));
     const fams = strands.filter((x) => summary[x.family]).map((x) => ({ id: x.family, title: x.title[lang], stage: summary[x.family] }));
     return (
@@ -283,7 +286,7 @@ export function VoiceLevelTest({
           doneLabel={tx.save}
           onDone={() => {
             clearSaved();
-            onDone(saved, { ...counts.current }, { course: 'voice', starts: saved, runs: testRuns, setup, lowerAreas: [...lowerAreas], ...counts.current });
+            onDone(saved, { ...counts.current }, { course: 'voice', starts: saved, runs: testRuns, setup, lowerAreas: [...lowerAreas], placedRefs: withRelatedStarts(summary), ...counts.current });
           }}
         />
       </main>

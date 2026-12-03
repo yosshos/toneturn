@@ -258,6 +258,9 @@ export interface VocalTake {
   score: number;
   /** Raw metric values of the take (for the per-metric trends). */
   m: Partial<Record<MetricKey, number>>;
+  /** SPEC-VOICE-2 §5: true when the browser's automatic gain control was on (the take never feeds Expression);
+   *  undefined = an older take, or not reported (counted as unmeasured, not as on). */
+  agc?: boolean;
 }
 
 export interface VocalProgress {
@@ -266,6 +269,9 @@ export interface VocalProgress {
   takes: VocalTake[];
   /** Range map: latest score per range note (MIDI → 0..1). */
   rangeMap?: Record<string, number>;
+  /** SPEC-VOICE-2 §6 item 3: when this device's one-time legacy pass records (and the §4.3.1 grandfathered open levels)
+   *  were written, in the same write. Absent = not yet (retried at the next start). */
+  legacyAt?: string;
 }
 
 export interface GhostRun {
@@ -1896,7 +1902,7 @@ export class ProgressStore {
       for (const t of takes) best[t.item] = Math.max(best[t.item] ?? 0, t.score);
       const passed = opts.passedLevel && !v.passed.includes(opts.passedLevel) ? [...v.passed, opts.passedLevel].sort((a, b) => a - b) : v.passed;
       wrote = true;
-      return { ...n, vocal: { best, passed, takes: [...v.takes, ...takes].slice(-400), rangeMap: opts.rangeMap ? { ...(v.rangeMap ?? {}), ...opts.rangeMap } : v.rangeMap } };
+      return { ...n, vocal: { ...(v.legacyAt ? { legacyAt: v.legacyAt } : {}), best, passed, takes: [...v.takes, ...takes].slice(-400), rangeMap: opts.rangeMap ? { ...(v.rangeMap ?? {}), ...opts.rangeMap } : v.rangeMap } };
     });
     if (wrote) markResultSaved();
     return next;

@@ -2,7 +2,7 @@
 // a sticky unit header, the glide to the current step, steps that rise in as they scroll into view, and a
 // "back to my step" button (§10.1). Reduced motion: no glide, no stagger, no bounce.
 
-import { drillStartOf, legacyStarts } from '../storage/drillStarts';
+import { drillStartOf, legacyStarts, voicePlacedAll } from '../storage/drillStarts';
 import { PaperGlyph, type GlyphKind } from './Glyph';
 import { FILM, UNIT_THEMES, unitThemeOf } from '../content/openers';
 import { ladderFamiliesFor, ladderHiddenFor, withLadderFacts } from '../engine/ladderFacts';
@@ -208,7 +208,7 @@ export function pathInputFrom(s: Settings, p: Progress, now = new Date()): PathI
     ...inp,
     ladderFamilies: families,
     ladderHidden: ladderHiddenFor(course, s.bassTuning, drumMicOf(s.drumKit), !!s.drills?.pianoMicOnly, ds, focus),
-    facts: withLadderFacts(inp.facts, { families, items: p.drillItems ?? {}, order: ds.keyOrder, start: drillStartOf(p, s), placedLevels: new Set(Object.keys(daysOf(p.axisRows, 'placedlv'))), vocalPassed: p.vocal?.passed ?? [], at: now.toISOString() }),
+    facts: withLadderFacts(inp.facts, { families, items: p.drillItems ?? {}, order: ds.keyOrder, start: drillStartOf(p, s), placedLevels: new Set(Object.keys(daysOf(p.axisRows, 'placedlv'))), vocalPlaced: voicePlacedAll(p.axisRows, legacyStarts(s)), vocalPassed: p.vocal?.passed ?? [], at: now.toISOString() }),
   };
 }
 

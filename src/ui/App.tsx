@@ -160,6 +160,7 @@ import { drillSettingsOf } from './drillSettings';
 import { earTestPriors, earTestRows, retestOffer } from './levelTestWrite';
 import { RetestCard } from './LevelTestSummary';
 import { levelTestMigrationDue, levelTestMigrationRows, markLevelTestMigrated, markTickSeeded, tickSeedDue, tickSeedRows } from './levelTestMigrate';
+import { ensureVoiceLegacy } from './voiceLegacy';
 import { PLACEMENT_ORDER, ratingDrift, recalibration } from '../engine/placement';
 import { mergePriors, tierPlacement } from '../engine/tierPlacement';
 import { placementOfCourse, placementSkills } from '../engine/placement';
@@ -268,7 +269,8 @@ import { clearPendingChallenge, openChallenge, pendingChallenge, postMilestones,
 import { challengeFromHash, learnedStandards, type MilestoneEvents } from '../engine/socialRound';
 import { effectivePrivacy } from '../engine/privacy';
 import { loadSlot, parsePathStepKey, pathStepKey, saveSlot } from '../storage/resume';
-import { drillStartOf, hasStarts } from '../storage/drillStarts';
+import { drillStartOf, hasStarts, legacyStarts, voiceDone, voiceKeptOpen, voiceStickyRefs } from '../storage/drillStarts';
+import { voiceAxisPractiseRef } from '../engine/voiceTier';
 import { assignRunKey, hasCoachRun, loadOpenRun, loadQueueIds } from '../storage/coachRun';
 import { addSessionRecord, clampDaily, dailyMinutesOf, legacyRunSlotKey, pickRun, practiceDaysOf, runSlotKey, sessionRecordOf, todayEditsFor, todayFocusFor, weeklyGoalMin, withTodayEdits, type SessionFocus } from '../engine/practiceSession';
 import { newlyTicked, nodeTitle, PathView2, stepTitle, useMasteryView, usePathView, useTickWriter } from './Path';
@@ -469,6 +471,14 @@ export function App() {
     if (rows) void store.recordAxisRows(rows).then(setProgress);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [progressReady, !!settings]);
+  // SPEC-VOICE-2 §6 item 3: the voice course's one-time legacy pass records (vocal.passed), once per device
+  useEffect(() => {
+    if (!progressReady) return;
+    // re-read after the write (never a progress object from before other writes that finished meanwhile)
+    void ensureVoiceLegacy().then(async (changed) => {
+      if (changed) setProgress(await store.loadProgress());
+    });
+  }, [progressReady]);
   // §6.3 / §12 step 3: the ticked rows seeded once from every course's view (the active course's live facts included)
   useEffect(() => {
     if (!progressReady || !settings || !tickSeedDue()) return;
@@ -1995,6 +2005,17 @@ export function App() {
       openGenerated(runsWorkshop(runLevelFor(r?.n ? r.r : null)), undefined, false, { key: 'runs-workshop', title: t.skillNames.agility });
     });
   // Practice a skill at the player's level: the lesson on that skill's ladder that fits their rating.
+  /** SPEC-VOICE-2 §4.3.1 (SkillMap :168): Vocal on the axis's lowest open level not done yet. The offer gate of §4.4
+   *  (DA's `vocalSource`, stage 4) is not built yet: the level opens through the brief gate, like a path step. */
+  const practiceVocalAxis = (axis: string) => {
+    const sticky = voiceStickyRefs(progress.axisRows);
+    const legacy = legacyStarts(settings);
+    const ref = voiceAxisPractiseRef(axis, (f) => voiceDone(f, progress, legacy, sticky), voiceKeptOpen(progress));
+    setVocalWarmup(false);
+    setVocalLevel(ref);
+    if (ref === null) return go('vocal');
+    gate(() => vocalUnit(ref), () => go('vocal'));
+  };
   const practiceSkill = (k: SkillId) => {
     const rec = recommendFor(k, ratingsOf(progress), (id) => lessonMastered(progress, id));
     if (rec.kind === 'puzzle') return openPuzzle();
@@ -4987,7 +5008,7 @@ export function App() {
               {challengeInCourse(s.activeCourse ?? 'ear') && <ChallengeCard month={localDay(new Date()).slice(0, 7)} value={challengeValue(progress, localDay(new Date()).slice(0, 7))} lang={s.uiLang} onOpen={() => go('challenges')} />}
             </>
           }
-          map={<SkillMap t={t} lang={s.uiLang} progress={progress} vocabUse={vocabInUse(progress.drillItems ?? {}, s.lickBook)} styleFocus={focusOf(s, (s.activeCourse ?? 'ear') as CourseId)} bestLeague={s.bestLeague} rotationStats={s.rotationStats} onBack={() => go('home')} onPractice={practiceSkill} onPlacement={openPlacement} />}
+          map={<SkillMap t={t} lang={s.uiLang} progress={progress} vocabUse={vocabInUse(progress.drillItems ?? {}, s.lickBook)} styleFocus={focusOf(s, (s.activeCourse ?? 'ear') as CourseId)} bestLeague={s.bestLeague} rotationStats={s.rotationStats} onBack={() => go('home')} onPractice={practiceSkill} onPracticeVocal={practiceVocalAxis} onPlacement={openPlacement} />}
           badges={<BadgeShelf lang={s.uiLang} log={readLog(progress.badges)} ev={badgeEval} course={(s.activeCourse ?? 'ear') as CourseId} courses={(s.courses ?? ['ear']) as CourseId[]} onStart={() => go('home')} />}
         />
       )}

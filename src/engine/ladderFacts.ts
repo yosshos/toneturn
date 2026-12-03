@@ -10,7 +10,7 @@ import { guitarAddOnsOf } from './drills/guitarMeta';
 import { drumFamilies } from './drills/drums';
 import { kitHiddenLevels } from './drumAcoustic';
 import { hiddenBassLevels, pianoMicHiddenLevels, type DrumMic, levelDrills, levelStars, shownFamilies, targetBpmOf } from './drills/plan';
-import { itemPass } from './drills/ladder';
+import { itemPass } from './drills/ladder';
 import { gateDrills, instOfFamily } from './drills/offerLevel';
 import type { Drill, DrillSettings, FamilyId, ItemState } from './drills/types';
 import { ladderStepById, stepCatalogue, stepStars, VOCAL_PROGRAMS, type PathFacts } from './path';
@@ -148,7 +148,7 @@ export function workoutCreditsStep(step: { id: string; kind: string }, firstTry:
  */
 export function withLadderFacts(
   f: PathFacts,
-  opts: { families: string[]; items: Record<string, ItemState>; order: DrillSettings['keyOrder']; start: Partial<Record<FamilyId, number>>; vocalPassed: number[]; at: string; /** §6.1: per-level placed records (`ax:all:placedlv:*`, `tech:<level>` ids): levels a test step proved exactly. */ placedLevels?: ReadonlySet<string>; /** §4.4: steps that require a channel (default: stepChannel.STEP_CHANNEL). */ channels?: Record<string, StepChannel>; /** §4.4: the path's steps (their own `channel` field wins over the table; default: the path's ladder steps). */ steps?: readonly { id: string; channel?: StepChannel }[] },
+  opts: { families: string[]; items: Record<string, ItemState>; order: DrillSettings['keyOrder']; start: Partial<Record<FamilyId, number>>; vocalPassed: number[]; at: string; /** §6.1: per-level placed records (`ax:all:placedlv:*`, `tech:<level>` ids): levels a test step proved exactly. */ placedLevels?: ReadonlySet<string>; /** SPEC-VOICE-2 §6.2: the placed voice levels per family (`voicePlaced`); when given, the voice start is not read. */ vocalPlaced?: Partial<Record<string, readonly number[]>>; /** §4.4: steps that require a channel (default: stepChannel.STEP_CHANNEL). */ channels?: Record<string, StepChannel>; /** §4.4: the path's steps (their own `channel` field wins over the table; default: the path's ladder steps). */ steps?: readonly { id: string; channel?: StepChannel }[] },
 ): PathFacts {
   if (!opts.families.length) return f;
   const steps = { ...(f.steps ?? {}) };
@@ -178,10 +178,12 @@ export function withLadderFacts(
   for (const pr of VOCAL_PROGRAMS) {
     if (!opts.families.includes(pr.id)) continue;
     // The voice placement probe (VOICE_CURRICULUM §8) saves a start per family in the same drillStart map.
-    // P3: levels put in front of a family since the start was saved count too (voiceStartNow).
+    // SPEC-VOICE-2 §6.2: the placed levels are `voicePlaced` (start, placedlv and the v1-placed refs) when the caller
+    // has them; else the levels before the start (voiceStartNow is the identity: `before` = 0).
     const start = voiceStartNow(pr.id, (opts.start as Record<string, number | undefined>)[pr.id]);
+    const placed = opts.vocalPlaced ? new Set(opts.vocalPlaced[pr.id] ?? []) : null;
     pr.refs.forEach((n, i) => {
-      if (i + 1 < start) placedBy[`vocal:${n}`] = true;
+      if (placed ? placed.has(n) : i + 1 < start) placedBy[`vocal:${n}`] = true;
       if (opts.vocalPassed.includes(n)) set(`vocal:${n}`, 3);
     });
   }

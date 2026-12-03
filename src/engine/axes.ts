@@ -74,7 +74,9 @@ export const AXES: Record<CourseId, AxisDef[]> = {
   voice: [
     A('pitch', 'Pitch', 'Singing in tune: melodies, intervals, lines', 'שירה מדויקת: מנגינות, מרווחים, קווים', ['v-first', 'v-pitch', 'v-scale', 'v-ear', 'v-barry', 'v-arp2', 'v-leaps']),
     A('time', 'Time', 'Placing sung notes on the pulse', 'למקם את הצלילים על הדופק', ['v-time']),
-    A('range', 'Range & agility', 'Your comfortable range, breath, leaps and runs (never extremes)', 'המנעד הנוח שלכם, נשימה, קפיצות וריצות (בלי קצוות)', ['v-range', 'v-breath', 'v-vib', 'v-agility', 'v-runs']),
+    A('range', 'Range & agility', 'Your comfortable range, leaps and runs (never extremes)', 'המנעד הנוח שלכם, קפיצות וריצות (בלי קצוות)', ['v-range', 'v-agility', 'v-runs']),
+    // SPEC-VOICE-2 §3.2, §4.1: the 7th axis (breath and vibrato leave Range); measured by the microphone only.
+    A('expression', 'Expression & control', 'Dynamics, vibrato, articulation and breath, as the microphone measures them', 'הבעה ושליטה: דינמיקה, ויברטו, ארטיקולציה ונשימה, כפי שהמיקרופון מודד', ['v-breath', 'v-dyn', 'v-vib', 'v-inflect', 'v-artic']),
     A('harmony', 'Harmony', 'Holding your part against other voices', 'להחזיק את הקול שלכם מול קולות אחרים', ['v-harmony', 'v-part']),
     A('reading', 'Sight-reading', 'Singing new music from the page', 'לשיר מהדף מוזיקה שלא ראיתם', ['v-sight', 'v-quick']),
     A('improv', 'Improvisation', 'Scat over changes', 'סקאט על מהלכי אקורדים', ['v-scat', 'v-scat2', 'v-impro', 'v-jazz1'], { gated: true }),
@@ -116,6 +118,17 @@ export const LEVEL_HOME: Record<string, string> = {
   'd-first-5': 'd-rock',
   'd-first-7': 'd-read',
   'd-stick-6': 'd-chapin',
+  // SPEC-VOICE-2 §4.1: voice levels by their path step id `vocal:<ref>` (decimal, no leading zeros).
+  'vocal:2105': 'v-time',
+  'vocal:1201': 'v-harmony',
+  'vocal:1202': 'v-harmony',
+  'vocal:303': 'v-harmony',
+  'vocal:304': 'v-harmony',
+  'vocal:305': 'v-harmony',
+  'vocal:501': 'v-agility',
+  'vocal:502': 'v-agility',
+  'vocal:503': 'v-agility',
+  'vocal:504': 'v-agility',
 };
 
 export const axesOf = (course: CourseId): AxisDef[] => AXES[course] ?? [];

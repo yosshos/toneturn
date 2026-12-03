@@ -50,7 +50,10 @@ describe('v-agility: real agility levels before the two bebop lines', () => {
 
   it('runs, turns and melisma first; the bebop-line songs stay the top levels', () => {
     expect(fam.refs.slice(-2)).toEqual([1601, 1602]);
-    expect(fam.refs.slice(0, -2)).toEqual(RUN_LEVELS.map((l) => l.level));
+    // SPEC-VOICE-2 §4.2: 1607 (pentatonic runs) before 1606 so monotoneFamily lifts no tier
+    const runs = RUN_LEVELS.map((l) => l.level).filter((n) => n !== 1607);
+    runs.splice(runs.indexOf(1606), 0, 1607);
+    expect(fam.refs.slice(0, -2)).toEqual(runs);
     for (const n of fam.refs) expect(NEW_LEVEL_NAMES[n], String(n)).toBeDefined();
     const shapes = new Set(RUN_LEVELS.flatMap((l) => l.items.map((it) => it.run!.shape)));
     expect([...shapes].sort()).toEqual(['blues', 'melisma', 'penta', 'run', 'turn']);
@@ -89,10 +92,11 @@ describe('v-agility: real agility levels before the two bebop lines', () => {
   });
 
   it('players who had the bebop lines open keep them; saved starts move past the new levels', () => {
-    expect(voiceLevelUnlocked(fam, 1601, [])).toBe(true);
-    expect(voiceLevelUnlocked(fam, 1604, [])).toBe(false);
-    expect(voiceLevelUnlocked(fam, 1604, [1603])).toBe(true);
-    expect(voiceStartNow('v-agility', 2)).toBe(fam.refs.indexOf(1602) + 1);
+    // SPEC-VOICE-2 §4.3.1 / §6.2: a level practised or done stays open; an old start is translated (V2-MIG-1)
+    expect(voiceLevelUnlocked(fam, 1601, new Set(), new Set([1601]))).toBe(true);
+    expect(voiceLevelUnlocked(fam, 1604, new Set(), new Set())).toBe(false);
+    expect(voiceLevelUnlocked(fam, 1604, new Set([1603]), new Set())).toBe(true);
+    expect(voiceStartNow('v-agility', 2)).toBe(2);
     for (const n of RUN_LEVELS.map((l) => l.level)) expect(vocalUnit(n)).toBe('vocal:agility');
     expect(UNIT_LESSON['vocal:agility']).toBe('voice-agility');
     expect(MINI_LESSONS['voice-agility']).toBeDefined();

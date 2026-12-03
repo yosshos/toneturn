@@ -121,8 +121,9 @@ describe('F2: the Ear and Voice radars draw only the course\'s own areas', () =>
   });
   it('the Voice Skill Map radar is the v7 voice axes (Repertoire beside it, Improvisation gated)', () => {
     const html = render('voice');
-    expect(html).toContain('data-radar-axes="5"');
-    expect(radarAxes(html)).toEqual(['voice:pitch', 'voice:time', 'voice:range', 'voice:harmony', 'voice:reading']);
+    // SPEC-VOICE-2 §4.3: the radar has the 7th axis (Expression & control); Improvisation is gated here
+    expect(html).toContain('data-radar-axes="6"');
+    expect(radarAxes(html)).toEqual(['voice:pitch', 'voice:time', 'voice:range', 'voice:expression', 'voice:harmony', 'voice:reading']);
     expect(html).not.toContain('Instrument &amp; sound');
     expect(html).not.toContain('Memory &amp; structure');
   });

@@ -86,7 +86,8 @@ describe('sung intervals beyond the sixth (v-ear 1206, 1207)', () => {
     return gradeTake(it, synthLine(notes), WIDE);
   };
   it('appended to the family, named, path steps, rated as sung intervals', () => {
-    expect(fam.refs.slice(-2)).toEqual([1206, 1207]);
+    // SPEC-VOICE-2 §4.2: 1206 now before 1205 (no tier lift); 1207 stays last
+    expect(fam.refs.slice(-4)).toEqual([1206, 1205, 1202, 1207]);
     const steps = new Set(stepCatalogue().filter((s) => s.kind === 'vocal').map((s) => s.ladder!.ref));
     for (const n of [1206, 1207]) {
       expect(steps.has(String(n))).toBe(true);

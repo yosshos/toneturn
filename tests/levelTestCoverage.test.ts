@@ -114,13 +114,13 @@ describe('the voice test covers every axis of the voice radar', () => {
   it('harmony singing is placed by the ear section’s harmony steps, never above them', () => {
     const ear = VOICE_FAMILIES.find((x) => x.id === 'v-ear')!;
     const posOf = (ref: number) => ear.refs.indexOf(ref) + 1;
-    expect(withRelatedStarts({})['v-harmony']).toBeUndefined();
+    // SPEC-VOICE-2 §6.2: the proved levels are refs (written as placedlv), not a start
+    expect(withRelatedStarts({})).toEqual([]);
     // the ear's steps before its first harmony step: nothing about harmony proved
-    expect(withRelatedStarts({ 'v-ear': posOf(1201) })['v-harmony']).toBeUndefined();
+    expect(withRelatedStarts({ 'v-ear': posOf(1201) })).toEqual([]);
     // the first harmony-hold step passed: the first two held-part levels
-    expect(withRelatedStarts({ 'v-ear': posOf(1201) + 1 })['v-harmony']).toBe(3);
+    expect(withRelatedStarts({ 'v-ear': posOf(1201) + 1 })).toEqual([201, 202]);
     // the harder one passed: all held parts, never the moving lines (harmony-line)
-    expect(withRelatedStarts({ 'v-ear': posOf(1202) + 1 })['v-harmony']).toBe(4);
-    expect(withRelatedStarts({ 'v-ear': 9, 'v-harmony': 6 })['v-harmony']).toBe(6);
+    expect(withRelatedStarts({ 'v-ear': posOf(1202) + 1 })).toEqual([201, 202, 203]);
   });
 });

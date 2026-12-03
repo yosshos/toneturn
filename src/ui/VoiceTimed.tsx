@@ -60,6 +60,8 @@ interface Take {
   turns?: number[];
   follow?: number;
   falls?: { falls: number; phrases: number };
+  /** SPEC-VOICE-2 §5: the take's own capture reported automatic gain control (undefined = not reported). */
+  agc?: boolean;
   /** P3 colla voce then in time: the re-entry's offset from the written downbeat (s), null = not back on the bar. */
   reentry?: number | null;
 }
@@ -171,7 +173,8 @@ export function TimedSession({ t, settings, range, level, items, onExit, onProgr
       if (item.song?.mine && mine?.id) void noteSongScore(mine.id, 'voice', tk.grade.score);
       const m: VocalTake['m'] = {};
       for (const x of tk.grade.metrics) if (m[x.key] === undefined) m[x.key] = x.value;
-      const vt: VocalTake = { at: new Date().toISOString(), item: item.id, level, score: tk.grade.score, m };
+      // SPEC-VOICE-2 §5: `agc` of this take's own capture
+      const vt: VocalTake = { at: new Date().toISOString(), item: item.id, level, score: tk.grade.score, m, ...(tk.agc !== undefined ? { agc: tk.agc } : {}) };
       if (!best.current[item.id] || best.current[item.id].score < tk.grade.score) best.current[item.id] = { score: tk.grade.score, take: vt };
     }
   };
@@ -746,6 +749,7 @@ export async function captureTimed(a: {
   let calibrated = false;
   let zero = 0;
   let got: SungFrame[] = [];
+  let capAgc: boolean | undefined;
   if (SIMULATED) {
     zero = performance.now() + 400;
     a.onClock(zero, beat);
@@ -813,6 +817,7 @@ export async function captureTimed(a: {
     a.onClock(zero, beat);
     if (events.length) void piano.play(events, length, signal).catch(() => {});
     const r = await cap;
+    if (r.kind === 'frames' || r.kind === 'aborted') capAgc = r.agc;
     piano.stopAll();
     void own?.close().catch(() => {});
     if (r.kind === 'aborted' && !a.stopped.current) return null;
@@ -841,6 +846,7 @@ export async function captureTimed(a: {
     const res = gradeScat(item, got, tonicPc);
     take = { grade: res.grade, slots: res.slots, kinds: res.kinds, turns: res.turns };
   }
+  if (capAgc !== undefined) take.agc = capAgc;
   return { frames: got, take };
 }
 /** The bar(s) of a time item: one cell per eighth, the targets marked, the current beat lit. */

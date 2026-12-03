@@ -517,11 +517,18 @@ export interface VoiceFamily {
   refs: number[];
   /** The stage the family's first levels belong to (VOICE_CURRICULUM §8). */
   stage: 'A' | 'B' | 'C' | 'D';
-  /** P3: levels put in front of the family after placement starts were saved — a saved start counts that many more. */
+  /** P3 (v1 only): levels put in front of the family after placement starts were saved. SPEC-VOICE-2 §6.2: 0 in every
+   *  family in the new order; the old value lives only in VOICE_ORDER_V1. */
   before?: number;
 }
 
 const nums = (base: number, levels: VocalLevel[]) => levels.map((_, i) => base + i + 1);
+/** `a` moved to just before `b` (SPEC-VOICE-2 §4.2 order changes). */
+const inFront = (refs: number[], a: number, b: number): number[] => {
+  const out = refs.filter((x) => x !== a);
+  out.splice(out.indexOf(b), 0, a);
+  return out;
+};
 
 /**
  * The 15 families + Barry Harris, in teaching order (= path order: the first ones open first). AUDIT-6 V-W1: each
@@ -529,27 +536,29 @@ const nums = (base: number, levels: VocalLevel[]) => levels.map((_, i) => base +
  * G1–G3), Barry Harris's lines (308–310) before the harder rule levels; small inversions (the singer's leaps) stay
  * in their curated place and the path keeps the family rising (levelPlacement.monotoneFamily).
  * Step ids (`vocal:<n>`) are unchanged; only the order moved.
+ * SPEC-VOICE-2 §4.2 (2026-12-03): v-ear, v-range, v-time, v-agility, v-first and v-sight reordered so no level is lifted
+ * a tier by monotoneFamily; no `before` (§6.2: saved starts are translated through VOICE_ORDER_V1).
  */
 const ALL_VOICE_FAMILIES: VoiceFamily[] = [
   // The on-ramp first (owner: "every great jazz singer can sing a simple song perfectly — start here"), with the breath.
   // P2 levels sit where they teach (my song before the performance take); old levels keep opening by number.
   // P3: F13 L1 (echo one phrase of a simple song) opens the family.
-  { id: 'v-songs', title: { en: 'Songs with the band', he: 'שירים עם להקה' }, refs: [1309, ...SONG_LEVELS.slice(0, -1).map((l) => l.level), 1308, ...SONG_LEVELS.slice(-1).map((l) => l.level)], stage: 'A', before: 1 },
+  { id: 'v-songs', title: { en: 'Songs with the band', he: 'שירים עם להקה' }, refs: [1309, ...SONG_LEVELS.slice(0, -1).map((l) => l.level), 1308, ...SONG_LEVELS.slice(-1).map((l) => l.level)], stage: 'A' },
   { id: 'v-breath', title: { en: 'Breath & sustain', he: 'נשימה והחזקה' }, refs: [1, ...BREATH_LEVELS.map((l) => l.level)], stage: 'A' },
   { id: 'v-pitch', title: { en: 'Pitch & intonation', he: 'גובה ואינטונציה' }, refs: [2, 7, ...PITCH_LEVELS.map((l) => l.level), 704], stage: 'A' },
-  { id: 'v-range', title: { en: 'Range & registers', he: 'מנעד ורגיסטרים' }, refs: [4, 6, ...RANGE_LEVELS.map((l) => l.level)], stage: 'A' },
+  { id: 'v-range', title: { en: 'Range & registers', he: 'מנעד ורגיסטרים' }, refs: [6, 4, ...RANGE_LEVELS.map((l) => l.level)], stage: 'A' },
   // AUDIT-CONTENT-THEORY §ב.5: the family opened on its hardest level (old ladder 9, 16ths at ♩66–80); it now sits after
   // the swing and on-top / laid-back levels, and the family opens on the click.
-  { id: 'v-time', title: { en: 'Time feel', he: 'תחושת זמן' }, refs: [1101, 1102, 1103, 1104, 1105, 9, 1108, 1106, 1109, 1107, 1110, 1111, 1112, 1113], stage: 'A' },
+  { id: 'v-time', title: { en: 'Time feel', he: 'תחושת זמן' }, refs: [1101, 1102, 1103, 9, 1104, 1105, 1108, 1106, 1109, 1107, 1110, 1111, 1112, 1113], stage: 'A' },
   // P3: F10 L1 echo, L3 intervals and L5 audiation as sung levels, where the plan puts them (L2 = ladder 8).
   // §ב.5: sevenths, the octave and ninths after the tensions (appended: saved placement starts keep their levels).
-  { id: 'v-ear', title: { en: "The singer's ear", he: 'האוזן של הזמר' }, refs: [1203, 8, 1204, 1201, 1205, 1202, 1206, 1207], stage: 'A', before: 1 },
+  { id: 'v-ear', title: { en: "The singer's ear", he: 'האוזן של הזמר' }, refs: [1203, 1204, 1201, 8, 1206, 1205, 1202, 1207], stage: 'A' },
   { id: 'v-dyn', title: { en: 'Dynamics', he: 'דינמיקה' }, refs: [901, 5, ...DYN_LEVELS.slice(1).map((l) => l.level)], stage: 'B' },
   { id: 'v-scale', title: { en: 'Scales & modes', he: 'סולמות ומודוסים בשירה' }, refs: [101, 102, ...ARPEGGIO_LEVELS.map((l) => l.level), 103, 104, 105, 107, 106, ...nums(100, MODE_LEVELS).slice(7)], stage: 'B' },
-  { id: 'v-sight', title: { en: 'Sight-singing', he: 'שירה מתווים' }, refs: [401, 402, 403, 404, 1903, 1901, 1904, ...nums(400, SIGHT_LEVELS).slice(4), 1902], stage: 'B' },
+  { id: 'v-sight', title: { en: 'Sight-singing', he: 'שירה מתווים' }, refs: [401, 402, 403, 1903, 404, 1901, 1904, ...nums(400, SIGHT_LEVELS).slice(4), 1902], stage: 'B' },
   { id: 'v-vib', title: { en: 'Vibrato control', he: 'שליטה בוויברטו' }, refs: [3, 10, 1001, 1002, 1004, 11, 1003, 1005], stage: 'B' },
   // AUDIT-5 V-11: runs, turns and melisma (60 → 120 %) before the two bebop lines, which stay the top levels.
-  { id: 'v-agility', title: { en: 'Agility & bebop lines', he: 'גמישות וקווי ביבופ' }, refs: [...RUN_LEVELS, ...AGILITY_LEVELS].map((l) => l.level), stage: 'C', before: RUN_LEVELS.length },
+  { id: 'v-agility', title: { en: 'Agility & bebop lines', he: 'גמישות וקווי ביבופ' }, refs: inFront([...RUN_LEVELS, ...AGILITY_LEVELS].map((l) => l.level), 1607, 1606), stage: 'C' },
   { id: 'v-harmony', title: { en: 'Harmony singing', he: 'שירה בהרמוניה' }, refs: [201, 202, 203, 204, 1701, 205, 1702, 1703], stage: 'B' },
   { id: 'v-inflect', title: { en: 'Ornaments & inflections', he: 'קישוטים וגוונים' }, refs: [501, 502, 1801, 503, 1802, 504], stage: 'C' },
   { id: 'v-standards', title: { en: 'Standards & ballads', he: 'סטנדרטים ובלדות' }, refs: [1401, 1402, 1403, 1404, 1405, 1406, 1408, 1407, 1409, 1410], stage: 'C' },
@@ -562,29 +571,172 @@ const ALL_VOICE_FAMILIES: VoiceFamily[] = [
   // AUDIT-7 (#2, #8, #9): the singer's jazz entry, improvising outside jazz, pop and theatre style (voiceAudit7.ts).
   ...AUDIT7_VOICE_FAMILIES,
   // AUDIT-7 #8: four more measured first steps (match a note, a rhythm sung back, five notes echoed, a four-bar song).
-  { id: 'v-first', title: { en: 'First steps', he: 'צעדים ראשונים' }, refs: [...FIRST_LEVELS, ...FIRST_MORE_LEVELS].map((l) => l.level), stage: 'A' },
+  { id: 'v-first', title: { en: 'First steps', he: 'צעדים ראשונים' }, refs: inFront([...FIRST_LEVELS, ...FIRST_MORE_LEVELS].map((l) => l.level), 2104, 2103), stage: 'A' },
   { id: 'v-barry', title: { en: 'Barry Harris lines', he: 'קווים של בארי האריס' }, refs: [301, 303, 302, 308, 304, 309, 310, 305, 306, 307], stage: 'D' },
 ];
 /** The families as shown: levels hidden until verified (verifiedContent.ts) left out; saved progress keeps their refs. */
 export const VOICE_FAMILIES: VoiceFamily[] = ALL_VOICE_FAMILIES.map((f) => (f.refs.every(vocalVerified) ? f : { ...f, refs: f.refs.filter(vocalVerified) })).filter((f) => f.refs.length > 0);
 
-/** The families' level order before P3 put new levels in (a level that was open then stays open). */
-const FORMER_REFS: Record<string, number[]> = { 'v-agility': [1601, 1602], 'v-songs': [1301, 1302, 1303, 1304, 1305, 1306, 1308, 1307], 'v-ear': [8, 1201, 1202], 'v-time': [9, 1101, 1102, 1103, 1104, 1105, 1106, 1107] };
+/**
+ * SPEC-VOICE-2 §6.2: a frozen copy of the families' `refs` and `before` as the live build stored starts against them
+ * (VOICE_FAMILIES after the verified filter; identical at cfe0936b and fd3d47f6). A v1 start (`ax:voice:starts`,
+ * settings.drillStart) is a place in this order; it is translated read-only into the new order. Never edit.
+ */
+export const VOICE_ORDER_V1: Readonly<Record<string, { refs: readonly number[]; before?: number }>> = {
+  'v-songs': { refs: [1309, 1301, 1302, 1303, 1304, 1305, 1306, 1308, 1307], before: 1 },
+  'v-breath': { refs: [1, 601, 602, 603, 604, 605] },
+  'v-pitch': { refs: [2, 7, 701, 702, 703, 705, 704] },
+  'v-range': { refs: [4, 6, 801, 802, 803, 804] },
+  'v-time': { refs: [1101, 1102, 1103, 1104, 1105, 9, 1108, 1106, 1109, 1107, 1110, 1111, 1112, 1113] },
+  'v-ear': { refs: [1203, 8, 1204, 1201, 1205, 1202, 1206, 1207], before: 1 },
+  'v-dyn': { refs: [901, 5, 902, 903, 904] },
+  'v-scale': { refs: [101, 102, 2001, 103, 104, 105, 107, 106, 108] },
+  'v-sight': { refs: [401, 402, 403, 404, 1903, 1901, 1904, 405, 1902] },
+  'v-vib': { refs: [3, 10, 1001, 1002, 1004, 11, 1003, 1005] },
+  'v-agility': { refs: [1603, 1604, 1605, 1606, 1607, 1608, 1609, 1610, 1611, 1601, 1602], before: 9 },
+  'v-harmony': { refs: [201, 202, 203, 204, 1701, 205, 1702, 1703] },
+  'v-inflect': { refs: [501, 502, 1801, 503, 1802, 504] },
+  'v-standards': { refs: [1401, 1402, 1403, 1404, 1405, 1406, 1408, 1407, 1409, 1410] },
+  'v-scat': { refs: [1501, 1507, 1508, 1511, 1502, 1503, 1504, 1509, 1505, 1506, 1510] },
+  'v-arp2': { refs: [2201, 2202, 2203] },
+  'v-leaps': { refs: [2211, 2212, 2213] },
+  'v-runs': { refs: [2221, 2222, 2223] },
+  'v-quick': { refs: [2231, 2232, 2233] },
+  'v-part': { refs: [2241, 2242, 2243] },
+  'v-style': { refs: [2251, 2252, 2253] },
+  'v-scat2': { refs: [2261, 2262, 2263] },
+  'v-top': { refs: [2271, 2272, 2273] },
+  'v-jazz1': { refs: [2301, 2302, 2303, 2304] },
+  'v-impro': { refs: [2311, 2312, 2313, 2314] },
+  'v-pop': { refs: [2321, 2322, 2323, 2324, 2325] },
+  'v-first': { refs: [2101, 2102, 2103, 2104, 2105, 2106, 2107] },
+  'v-barry': { refs: [301, 303, 302, 308, 304, 310, 305, 306, 307] },
+};
 
 /**
- * Whether a level of a family is open: the family's first, or the one before it (in the family, or by the old
- * number) passed — or it was open in the family's order before new levels were put in front of it.
+ * SPEC-VOICE-2 §4.2 / §6.2: the new order of the families whose planned levels (2401–2455, §7 stage 10) are not built yet.
+ * Places in `ax:voice2:starts` rows count in this order, so a start saved now keeps its meaning when those levels land.
+ * Every other family's order is its full list (`ALL_VOICE_FAMILIES`, before the verified filter).
  */
-export function voiceLevelUnlocked(f: Pick<VoiceFamily, 'id' | 'refs'>, n: number, passed: number[]): boolean {
-  const i = f.refs.indexOf(n);
-  if (i <= 0 || passed.includes(f.refs[i - 1]) || passed.includes(n - 1)) return true;
-  const old = FORMER_REFS[f.id];
-  const j = old ? old.indexOf(n) : -1;
-  return j === 0 || (j > 0 && passed.includes(old![j - 1]));
+const PLANNED_ORDER: Record<string, number[]> = {
+  'v-time': [2411, 2412, 2413, 2414, 2415, 2416, 1101, 1102, 1103, 9, 1104, 1105, 1108, 1106, 1109, 1107, 1110, 1111, 1112, 1113],
+  'v-dyn': [2407, 2405, 901, 2406, 5, 902, 903, 904, 2410],
+  'v-vib': [3, 2408, 10, 1001, 2409, 1002, 1004, 11, 1003, 1005],
+  'v-sight': [2431, 2433, 2432, 2434, 401, 402, 403, 2435, 2436, 1903, 2437, 2438, 404, 2439, 1901, 2440, 1904, 2441, 405, 1902],
+  'v-harmony': [2421, 2422, 201, 202, 2423, 2424, 203, 204, 2425, 1701, 205, 1702, 1703],
+  'v-impro': [2311, 2312, 2313, 2451, 2452, 2455, 2314, 2453, 2454],
+  'v-artic': [2401, 2402, 2403, 2404],
+};
+/** §6.2: the order `ax:voice2:starts` places count in (the shown family is this list without unbuilt / hidden levels). */
+export const voiceOrderV2 = (familyId: string): readonly number[] => PLANNED_ORDER[familyId] ?? ALL_VOICE_FAMILIES.find((f) => f.id === familyId)?.refs ?? [];
+const shownRefs = (familyId: string): readonly number[] => VOICE_FAMILIES.find((f) => f.id === familyId)?.refs ?? [];
+
+/**
+ * §6.2 (review of stages 1–3): the refs of the v2 orders that were NOT built (shown) when versioned starts shipped —
+ * the planned 2401–2455 (§7 stage 10) and the levels hidden until verified. Frozen: a level unbuilt when a start op is
+ * written never becomes placed by that op (`voicePlaceableBy`). Never edit; add a release time to VOICE2_BUILT_SINCE.
+ */
+export const VOICE2_UNBUILT_AT_V2: ReadonlySet<number> = new Set([
+  309, 2401, 2402, 2403, 2404, 2405, 2406, 2407, 2408, 2409, 2410, 2411, 2412, 2413, 2414, 2415, 2416, 2421, 2422, 2423, 2424, 2425, 2431, 2432, 2433,
+  2434, 2435, 2436, 2437, 2438, 2439, 2440, 2441, 2451, 2452, 2453, 2454, 2455,
+]);
+/**
+ * When a level of VOICE2_UNBUILT_AT_V2 is built (shown), the release time (at36: Unix seconds, base 36, 6+ chars) from
+ * which start ops may place it. A shown level missing here is never placed by a start op (tests/voice2Starts.test.ts
+ * lists them, so the build that adds it adds its time).
+ */
+export const VOICE2_BUILT_SINCE: Readonly<Record<number, string>> = {};
+const cmpAt36 = (a: string, b: string): number => (a.length !== b.length ? a.length - b.length : a < b ? -1 : a > b ? 1 : 0);
+/** §6.2: whether a start op written at `at` (at36) may place `ref`: the level was built when the op was written. */
+export function voicePlaceableBy(ref: number, at: string): boolean {
+  if (!VOICE2_UNBUILT_AT_V2.has(ref)) return true;
+  const since = VOICE2_BUILT_SINCE[ref];
+  return since !== undefined && cmpAt36(at, since) >= 0;
 }
 
-/** A saved placement start (drillStart) in the family's current order: levels put in front since then count too. */
-export const voiceStartNow = (familyId: string, start: number | undefined): number => (start === undefined || start <= 1 ? start ?? 1 : start + (VOICE_FAMILIES.find((f) => f.id === familyId)?.before ?? 0));
+/** A start in the shown family (1-based: the levels before it are done) → its place in the v2 order (just after the last
+ *  done level, so an unbuilt level after it is never counted done). A start past the family's end → just after its last
+ *  built level (never past the planned, unbuilt ones). */
+export function shownToV2(familyId: string, p: number): number {
+  const shown = shownRefs(familyId);
+  const full = voiceOrderV2(familyId);
+  if (p <= 1 || !shown.length) return Math.max(1, Math.min(p, 1));
+  const last = Math.min(p - 1, shown.length);
+  const i = full.indexOf(shown[last - 1]);
+  return i < 0 ? last + 1 : i + 2;
+}
+/** A place in the v2 order → the start in the shown family (the shown levels before it, + 1). */
+export function v2ToShown(familyId: string, q: number): number {
+  const shown = new Set(shownRefs(familyId));
+  return voiceOrderV2(familyId).slice(0, Math.max(0, q - 1)).filter((r) => shown.has(r)).length + 1;
+}
+
+/**
+ * §6.2: a v1 start, read-only, in the new order. `done` = the refs v1 placed (places 1…(start − 1) of VOICE_ORDER_V1,
+ * its `before` counted); the new start = the first place of the v2 order whose ref is not done.
+ */
+export function translateV1(familyId: string, n: number): { start: number; done: number[] } {
+  const v1 = VOICE_ORDER_V1[familyId];
+  if (!v1) return { start: Math.max(1, n), done: [] };
+  const eff = n <= 1 ? 1 : n + (v1.before ?? 0);
+  const done = v1.refs.slice(0, Math.max(0, eff - 1));
+  const set = new Set(done);
+  const full = voiceOrderV2(familyId);
+  const i = full.findIndex((r) => !set.has(r));
+  return { start: i < 0 ? full.length + 1 : i + 1, done: [...done] };
+}
+
+/** A saved start in the family's order. SPEC-VOICE-2 §6.2: `before` = 0 everywhere, so this is the identity. */
+export const voiceStartNow = (_familyId: string, start: number | undefined): number => start ?? 1;
+
+/**
+ * SPEC-VOICE-2 §4.3.1: a level is open when it is the family's first, done (passed, sticky pass or placed), practised,
+ * or the level before it in the family is done. Family order only: the old by-number rule and FORMER_REFS are gone.
+ */
+export function voiceLevelUnlocked(f: Pick<VoiceFamily, 'refs'>, n: number, done: ReadonlySet<number>, practised: ReadonlySet<number>): boolean {
+  const i = f.refs.indexOf(n);
+  return i <= 0 || done.has(n) || practised.has(n) || done.has(f.refs[i - 1]);
+}
+
+/**
+ * §4.3.1 grandfathering (review of stages 1–3, coordinator decision; [[never-lose-progress]]): the unlock rule of the
+ * build before SPEC-VOICE-2, frozen. A level was open when it was its family's first, the one before it (in VOICE_ORDER_V1)
+ * or the one before it by number was passed, or it sat in a family's former order (FORMER_REFS_V1: the first entry always
+ * open, the others after the former previous one). Never edit.
+ */
+export const FORMER_REFS_V1: Readonly<Record<string, readonly number[]>> = { 'v-agility': [1601, 1602], 'v-songs': [1301, 1302, 1303, 1304, 1305, 1306, 1308, 1307], 'v-ear': [8, 1201, 1202], 'v-time': [9, 1101, 1102, 1103, 1104, 1105, 1106, 1107] };
+/** Every level open under the old rule for a learner who passed `passed` (the families of VOICE_ORDER_V1). */
+export function voiceOldRuleOpen(passed: ReadonlySet<number>): number[] {
+  const out = new Set<number>();
+  for (const [id, f] of Object.entries(VOICE_ORDER_V1)) {
+    const old = FORMER_REFS_V1[id];
+    f.refs.forEach((n, i) => {
+      const j = old ? old.indexOf(n) : -1;
+      if (i <= 0 || passed.has(f.refs[i - 1]) || passed.has(n - 1) || j === 0 || (j > 0 && passed.has(old![j - 1]))) out.add(n);
+    });
+  }
+  return [...out].sort((a, b) => a - b);
+}
+
+let ITEM_REF: Map<string, number[]> | null = null;
+/**
+ * §4.3.1: the levels with a saved take (`vocal.takes[].level`, 0 = no ref) or a best of one of their items (`vocal.best`,
+ * even 0: takes are cut to the last 400).
+ */
+export function voicePractised(p: { vocal?: { takes?: readonly { level: number }[]; best?: Record<string, number> } }): ReadonlySet<number> {
+  const out = new Set<number>();
+  for (const t of p.vocal?.takes ?? []) if (t.level) out.add(t.level);
+  const best = p.vocal?.best ?? {};
+  if (Object.keys(best).length) {
+    if (!ITEM_REF) {
+      ITEM_REF = new Map();
+      // every level an item belongs to (an item id shared by levels marks each of them)
+      for (const [n, l] of BY_REF) for (const it of l.items) ITEM_REF.set(it.id, [...(ITEM_REF.get(it.id) ?? []), n]);
+    }
+    for (const id of Object.keys(best)) for (const n of ITEM_REF.get(id) ?? []) out.add(n);
+  }
+  return out;
+}
 
 /** Every vocal level by its number: the old programs and the new families. */
 const BY_REF = new Map<number, VocalLevel>();

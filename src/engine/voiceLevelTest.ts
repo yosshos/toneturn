@@ -148,10 +148,9 @@ export function withFirstSteps(starts: Record<string, number>): Record<string, n
   return s && s > (starts['v-first'] ?? 1) ? { ...starts, 'v-first': s } : starts;
 }
 
-/** The start as saved (drillStart): families with levels put in front later count those on reading (voiceStartNow). */
-export function savedVoiceStart(family: string, start: number): number {
-  const before = VOICE_FAMILIES.find((f) => f.id === family)?.before ?? 0;
-  return Math.max(1, start - before);
+/** The start as saved. SPEC-VOICE-2 §6.2: `before` = 0 in every family, so this is the identity. */
+export function savedVoiceStart(_family: string, start: number): number {
+  return Math.max(1, start);
 }
 
 /**
@@ -161,9 +160,12 @@ export function savedVoiceStart(family: string, start: number): number {
  */
 const RELATED: { family: string; from: string; kind: VocalKind }[] = [{ family: 'v-harmony', from: 'v-ear', kind: 'harmony-hold' }];
 
-/** The test's starts with the related families they prove (a higher start already there stays). */
-export function withRelatedStarts(starts: Record<string, number>): Record<string, number> {
-  const out = { ...starts };
+/**
+ * The levels of the related families the test's starts prove. SPEC-VOICE-2 §6.2: refs, not a start (in the new order
+ * they are not the family's first levels); the test writes them as `placedlv` `vocal:<ref>`.
+ */
+export function withRelatedStarts(starts: Record<string, number>): number[] {
+  const out: number[] = [];
   for (const rel of RELATED) {
     const src = VOICE_FAMILIES.find((x) => x.id === rel.from);
     const dst = VOICE_FAMILIES.find((x) => x.id === rel.family);
@@ -171,14 +173,11 @@ export function withRelatedStarts(starts: Record<string, number>): Record<string
     let top = -Infinity;
     for (const ref of src.refs.slice(0, Math.max(0, (starts[rel.from] ?? 1) - 1)))
       if ((vocalLevelByRef(ref)?.items ?? []).some((x) => x.kind === rel.kind)) top = Math.max(top, levelRating(ref) ?? -Infinity);
-    let n = 0;
     for (const ref of dst.refs) {
       const items = vocalLevelByRef(ref)?.items ?? [];
       const r = levelRating(ref);
-      if (!items.length || items.some((x) => x.kind !== rel.kind) || r === undefined || r > top) break;
-      n++;
+      if (items.length && items.every((x) => x.kind === rel.kind) && r !== undefined && r <= top) out.push(ref);
     }
-    if (n > 0 && n + 1 > (out[rel.family] ?? 1)) out[rel.family] = n + 1;
   }
   return out;
 }

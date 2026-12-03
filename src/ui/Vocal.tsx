@@ -1,7 +1,7 @@
 // Vocal technique (spec addendum P): range calibration, the 10-level ladder, the daily warm-up, a live
 // pitch trace, per-take metric cards with a tip and listen-back, the range map and per-metric trends.
 
-import { legacyStarts, startsMirror } from '../storage/drillStarts';
+import { legacyStarts, startsMirror, voiceDone, voiceKeptOpen, voiceStickyRefs } from '../storage/drillStarts';
 import { Icon } from './icons';
 import { vocalTags } from '../engine/taxonomy';
 import type { SkillId } from '../engine/lesson';
@@ -468,7 +468,7 @@ export function VocalScreen({ t, settings, progress, onSettings, onProgress, onB
           // confirmed), the mark days; the folded starts mirror into the settings blob until the ax: rows sync
           if (counts.takes > 0)
             void writeLevelTest(store, result, legacyStarts(settings), localDayOf()).then(({ progress: p, starts }) => {
-              onSettings(startsMirror(starts));
+              onSettings(startsMirror(starts, settings));
               onProgress(p);
               if (row) void store.recordCompletion(row).then(onProgress);
             });
@@ -588,7 +588,7 @@ export function VocalScreen({ t, settings, progress, onSettings, onProgress, onB
           <small>{VT.probeHint[settings.uiLang === 'en' ? 'en' : 'he']}</small>
         </span>
       </button>
-      <VoiceFamilies t={t} settings={settings} passed={v.passed} best={v.best} open={openFam} onOpen={(id) => {
+      <VoiceFamilies t={t} settings={settings} progress={progress} passed={v.passed} best={v.best} open={openFam} onOpen={(id) => {
         setOpenFam(id);
         try {
           if (id) localStorage.setItem('toneturn.voiceFamily', id);
@@ -636,8 +636,12 @@ export function VocalScreen({ t, settings, progress, onSettings, onProgress, onB
  * The voice course's families (VOICE_CURRICULUM §5), grouped by stage. Old levels sit in their family by number (a
  * display map — never renumbered), so every level passed or open before stays passed or open.
  */
-function VoiceFamilies({ t, settings, passed, best, open, onOpen, onLevel, onRuns }: { t: Strings; settings: Settings; passed: number[]; best: Record<string, number>; open: string | null; onOpen: (id: string | null) => void; onLevel: (lv: number) => void; onRuns: () => void }) {
+function VoiceFamilies({ t, settings, progress, passed, best, open, onOpen, onLevel, onRuns }: { t: Strings; settings: Settings; progress: Progress; passed: number[]; best: Record<string, number>; open: string | null; onOpen: (id: string | null) => void; onLevel: (lv: number) => void; onRuns: () => void }) {
   const lang = settings.uiLang === 'en' ? 'en' : 'he';
+  // SPEC-VOICE-2 §4.3.1: open by family order on done (passed ∪ sticky passes ∪ placed) and practised levels
+  // practised (this device) ∪ grandfathered (the old rule's open levels, synced): §4.3.1 + the review's never-lose rule
+  const practised = useMemo(() => voiceKeptOpen(progress), [progress]);
+  const sticky = useMemo(() => voiceStickyRefs(progress.axisRows), [progress.axisRows]);
   const stages = ['A', 'B', 'C', 'D'] as const;
   const levelBest = (n: number) => {
     const items = vocalLevelByRef(n)?.items ?? [];
@@ -654,6 +658,7 @@ function VoiceFamilies({ t, settings, passed, best, open, onOpen, onLevel, onRun
             {VOICE_FAMILIES.filter((f) => f.stage === st).map((f) => {
               const done = f.refs.filter((n) => passed.includes(n)).length;
               const isOpen = open === f.id;
+              const doneSet = isOpen ? voiceDone(f.id, progress, legacyStarts(settings), sticky) : null;
               return (
                 <li key={f.id} className="vfam" data-family={f.id}>
                   <button className="vfam-head" aria-expanded={isOpen} onClick={() => onOpen(isOpen ? null : f.id)}>
@@ -680,7 +685,7 @@ function VoiceFamilies({ t, settings, passed, best, open, onOpen, onLevel, onRun
                       )}
                       {f.refs.map((n, i) => {
                         const ok = passed.includes(n);
-                        const unlocked = i === 0 || voiceLevelUnlocked(f, n, passed);
+                        const unlocked = i === 0 || voiceLevelUnlocked(f, n, doneSet ?? new Set(passed), practised);
                         const b = levelBest(n);
                         const harmony = (n > HARMONY_BASE && n < BARRY_BASE) || (n > 1700 && n < 1800);
                         return (
@@ -939,6 +944,8 @@ function VocalSession({
     /** Beat 1 on the raw frames' clock (s, the mic's delay out) once known: SPEC-SUNG-TIME §13.1. */
     let zero: number | null = null;
     let audio: Blob | undefined;
+    /** SPEC-VOICE-2 §5: this take's own capture reported automatic gain control (undefined = not reported). */
+    let agc: boolean | undefined;
     let tick: ReturnType<typeof setInterval> | undefined;
     const startTicking = () => {
       const startClock = performance.now();
@@ -1009,6 +1016,7 @@ function VocalSession({
       setPhase('singing');
       startTicking();
       const r = await capture;
+      if (r.kind === 'frames' || r.kind === 'aborted') agc = r.agc;
       if (r.kind === 'frames' || (r.kind === 'aborted' && stopped.current)) {
         got = buf;
         if (r.kind === 'frames') audio = r.audio;
@@ -1154,6 +1162,7 @@ function VocalSession({
         });
         clickCtl.abort();
         if (zero === null) fallBack();
+        if (r.kind === 'frames' || r.kind === 'aborted') agc = r.agc;
         if (r.kind === 'frames') {
           got = lead ? buf : r.frames;
           audio = r.audio;
@@ -1195,7 +1204,8 @@ function VocalSession({
       const m: VocalTake['m'] = {};
       for (const x of g.metrics) if (m[x.key] === undefined) m[x.key] = x.value;
       if (memoryItem(item)) m.references = refsRef.current;
-      const tk: VocalTake = { at: new Date().toISOString(), item: item.id, level: typeof level === 'number' ? level : 0, score: g.score, m };
+      // SPEC-VOICE-2 §5: `agc` of this take's own capture
+      const tk: VocalTake = { at: new Date().toISOString(), item: item.id, level: typeof level === 'number' ? level : 0, score: g.score, m, ...(agc !== undefined ? { agc } : {}) };
       if (!best.current[key] || best.current[key].score < g.score) best.current[key] = { score: g.score, take: tk };
     }
   };

@@ -91,6 +91,24 @@ function foldFamily(e: { base?: number; ops: StoredOp[] }, legacy?: number): num
   return v;
 }
 
+/** The fold of one family's entry (exported for the voice v2 rows, which fold without the legacy base: SPEC-VOICE-2 §6.2). */
+export const foldStartsEntry = (e: { base?: number; ops: StoredOp[] }, legacy?: number): number => foldFamily(e, legacy);
+/** The newest op time of an entry (at36), or null when it has none. */
+export const newestOpAt = (e: { ops: StoredOp[] } | undefined): string | null => (e?.ops ?? []).map((o) => o[2]).reduce<string | null>((m, x) => (m === null || cmpAt(x, m) > 0 ? x : m), null);
+
+/**
+ * SPEC-VOICE-2 §6.2: the versioned voice starts rows `ax:voice2:starts:<mod>:<k>` (`startsRowId('voice2', family)`), in the
+ * new family order. `isStartsRowId` deliberately never matches them, so an old build's `unionStartsRows` skips them.
+ */
+export const VOICE2_INST = 'voice2';
+export const isVoice2StartsRowId = (id: string): boolean => /^ax:voice2:starts:\d+:\d+$/.test(id);
+/** The union of every `ax:voice2:starts:*` row. */
+export function unionVoice2StartsRows(rows: Record<string, { kind: string }> | undefined): StartsRow {
+  let out: StartsRow = {};
+  for (const [id, r] of Object.entries(rows ?? {})) if (isVoice2StartsRowId(id) && r.kind === 'starts') out = mergeStartsRow(out, (r as unknown as { fams: StartsRow }).fams);
+  return out;
+}
+
 /** The union of every `ax:*:starts:*` row (every modulus). */
 export function unionStartsRows(rows: Record<string, { kind: string }> | undefined): StartsRow {
   let out: StartsRow = {};
@@ -131,8 +149,9 @@ export function startOps(cur: Starts, next: Starts, measured: ReadonlyMap<string
   return ops;
 }
 
-/** The rows that carry these ops (and, once, the legacy bases: §12 step 1). `instOf` names a family's instrument. */
-export function startsRows(ops: Partial<Record<FamilyId, StartOp>>, instOf: (f: FamilyId) => string, legacyBase: Starts = {}): Record<string, { kind: 'starts'; fams: StartsRow }> {
+/** The rows that carry these ops (and, once, the legacy bases: §12 step 1). `instOf` names a family's instrument;
+ *  `extra` adds more ops per family (SPEC-VOICE-2 §6.2: the v2 seed `set`, merged with the test's own op). */
+export function startsRows(ops: Partial<Record<FamilyId, StartOp>>, instOf: (f: FamilyId) => string, legacyBase: Starts = {}, extra: Partial<Record<FamilyId, StartOp[]>> = {}): Record<string, { kind: 'starts'; fams: StartsRow }> {
   const out: Record<string, { kind: 'starts'; fams: StartsRow }> = {};
   const put = (f: FamilyId, e: { base?: number; ops: StoredOp[] }) => {
     const id = startsRowId(instOf(f), f);
@@ -140,6 +159,7 @@ export function startsRows(ops: Partial<Record<FamilyId, StartOp>>, instOf: (f: 
     out[id] = { kind: 'starts', fams: mergeStartsRow(cur, { [f]: e }) };
   };
   for (const [f, b] of Object.entries(legacyBase) as [FamilyId, number][]) if (typeof b === 'number' && b > 1) put(f, { base: b, ops: [] });
+  for (const [f, xs] of Object.entries(extra) as [FamilyId, StartOp[]][]) if (xs?.length) put(f, { ops: xs.map(storedOf) });
   for (const [f, o] of Object.entries(ops) as [FamilyId, StartOp][]) if (o) put(f, { ops: [storedOf(o)] });
   return out;
 }
@@ -147,7 +167,8 @@ export function startsRows(ops: Partial<Record<FamilyId, StartOp>>, instOf: (f: 
 // ------------------------------------------------------------------ ticked and marks rows (§6.1, §6.3)
 
 /** `placedlv`: per-level placed records (§6.1, `Rung.own`): a level a test step proved exactly, as `tech:<level>`. */
-export type DaysKind = 'ticked' | 'marks' | 'placedlv';
+/** `voiceopen`: SPEC-VOICE-2 §4.3.1 grandfathering — the voice levels open under the old unlock rule (`vocal:<ref>`). */
+export type DaysKind = 'ticked' | 'marks' | 'placedlv' | 'voiceopen';
 export type DaysRow = Record<string, number>;
 export const daysRowId = (kind: DaysKind, key: string, mod = DAYS_MOD): string => `ax:all:${kind}:${mod}:${fnv1a32(key) % mod}`;
 const isDaysRowId = (kind: DaysKind, id: string): boolean => new RegExp(`^ax:all:${kind}:\\d+:\\d+$`).test(id);

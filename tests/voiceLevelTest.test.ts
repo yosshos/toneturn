@@ -41,7 +41,7 @@ describe('voice level test: sections of the course, one take per step', () => {
     st = voiceTake(st, s, 0.95, 0.7);
     st = voiceTake(st, s, 0.1, 0.7);
     expect(voiceStrandStart(s, st)).toBe(Math.min(s.size, r.pos + 1));
-    expect(savedVoiceStart('v-songs', 4)).toBe(3); // a family with a level put in front counts it on reading
+    expect(savedVoiceStart('v-songs', 4)).toBe(4); // SPEC-VOICE-2 §6.2: no `before`, the identity
   });
 });
 

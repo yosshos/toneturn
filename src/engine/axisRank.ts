@@ -27,6 +27,9 @@ export interface AxisPass extends PassRecord {
   band?: boolean;
   /** SM §4.3 full click only: thinned-click or lens takes never count toward a rank pass (absent = full click). */
   fullClick?: boolean;
+  /** SPEC-VOICE-2 §4.3, voice only: 'legacy' = a level in `vocal.passed` recorded once at the first start of the build;
+   *  'warm' = a later pass with its warm evidence (2 passing takes on 2 local days). Informational; counted alike. */
+  source?: 'warm' | 'legacy';
 }
 
 export interface StageAInput {

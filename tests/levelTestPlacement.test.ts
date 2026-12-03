@@ -155,7 +155,8 @@ describe('§4 placedTier', () => {
       guitar: { technique: 0, time: 1, harmony: 0, comping: 0, chordmelody: 6, improv: 2, byear: 1, reading: 1 },
       bass: { technique: 0, time: 0, lines: 0, improv: 2, byear: 0, reading: 0 },
       drums: { technique: 0, coord: 1, grooves: 0, form: 2, byear: 1, reading: 1 },
-      voice: { pitch: 0, time: 3, range: 2, harmony: 3, reading: 3, improv: 2 },
+      // SPEC-VOICE-2 §4.2: path-rating tiers, LEVEL_HOME moves (2105 → Time), the 7th axis Expression
+      voice: { pitch: 0, time: 0, range: 2, expression: 0, harmony: 2, reading: 2, improv: 1 },
     });
     expect(subAreaFirstTier('keys', 'advanced')).toBe(3);
   });
