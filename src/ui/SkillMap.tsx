@@ -12,7 +12,9 @@ import { STYLE_TEXT, styleOfLevel, type StyleId } from '../engine/styles';
 import { catalog, type LevelDef } from '../engine/drills/generate';
 import { guitarCatalog } from '../engine/drills/guitar';
 import { useCourse } from './courseContext';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
+import { VOICE_FAMILIES } from '../engine/voiceFamilies';
+import { voiceStickyRefs } from '../storage/drillStarts';
 import type { SkillId } from '../engine/lesson';
 import type { DomainId } from '../engine/rating';
 import type { Strings } from '../i18n/strings';
@@ -41,6 +43,7 @@ export function SkillMap({
   progress,
   onBack,
   onPractice,
+  onPracticeVocal,
   onPlacement,
   styleFocus,
   rotationStats,
@@ -51,6 +54,8 @@ export function SkillMap({
   progress: Progress;
   onBack: () => void;
   onPractice: (skill: SkillId) => void;
+  /** SPEC-VOICE-2 §4.3.1 (:168): Voice's "Practise" opens the Vocal screen on the axis's lowest open level. */
+  onPracticeVocal?: (axis: string) => void;
   onPlacement: (domain?: DomainId | null) => void;
   bestLeague?: number;
   /** SPEC-STYLE-FOCUS §4: the "My styles" strip. */
@@ -68,6 +73,10 @@ export function SkillMap({
   const areas = view.areas.filter((a) => a.status !== 'not-measured' && !(a.area === 'improv' && gated));
   const items = progress.drillItems ?? {};
   const [open, setOpen] = useState<string | null>(null);
+  // SPEC-VOICE-2 §4.3.1 (:147): Voice lists its families too — done = passed here or a sticky pass record (placed is not)
+  const vocal = progress.vocal;
+  const axisRows = progress.axisRows;
+  const voiceDoneRefs = useMemo(() => (course === 'voice' ? new Set([...(vocal?.passed ?? []), ...voiceStickyRefs(axisRows)]) : null), [course, vocal, axisRows]);
   const played = areas.filter((a) => a.status !== 'not-started');
   // the next to work on: the started area furthest below the course level (DA's lag), else the next one to open
   const courseLv = view.interim ? null : view.level.level;
@@ -144,6 +153,22 @@ export function SkillMap({
                 {he ? 'ליקים בשפה שלי' : 'licks in my language'}
               </p>
             )}
+            {a.def.families.length > 0 && course === 'voice' && voiceDoneRefs && (
+              <ul className="sm-fams">
+                {a.def.families.map((id) => {
+                  const f = VOICE_FAMILIES.find((x) => x.id === id);
+                  if (!f) return null;
+                  return (
+                    <li key={id}>
+                      <span data-label-kind="topic">{f.title[lang]}</span>
+                      <small dir="ltr">
+                        {f.refs.filter((r) => voiceDoneRefs.has(r)).length} / {f.refs.length}
+                      </small>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
             {a.def.families.length > 0 && course !== 'voice' && (
               <ul className="sm-fams">
                 {a.def.families.map((id) => {
@@ -167,6 +192,10 @@ export function SkillMap({
               </button>
             ) : course !== 'voice' ? (
               <button className="link" onClick={() => (location.hash = '/drills')} data-section-practice={a.area}>
+                {he ? 'לתרגל' : 'Practice'}
+              </button>
+            ) : onPracticeVocal ? (
+              <button className="link" onClick={() => onPracticeVocal(a.area)} data-section-practice={a.area}>
                 {he ? 'לתרגל' : 'Practice'}
               </button>
             ) : null}

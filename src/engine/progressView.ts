@@ -10,13 +10,14 @@
 //     the "no level" lines, no radar level, no moment; the Ear course level is omitted.
 //   • `LevelUpLog`: without it, no level-up moment and no "moved up" lines.
 // Content tiers: an exercise is a drill level (SM §4.4 `exerciseId`), its tier the highest `itemTier` of its items (the
-// coach's T tier; SM 2a's `contentTierOf` replaces it). Voice has no tier table yet (SM 2a): voice areas show started /
-// not started, never a level, until it lands.
+// coach's T tier; SM 2a's `contentTierOf` replaces it). Voice (SPEC-VOICE-2 §4.3): real levels like the instruments —
+// one exercise per built level (`vocal:<ref>`, voiceTier.ts), the sticky `legacy` / `warm` records (voicePasses.ts).
 //
 // API: `courseAreas(course, src)`, `courseView(course, src)`, `instrumentExercises(course, axis)`.
 
 import { axesOf, axisOfFamily, LEVEL_HOME, type AxisDef } from './axes';
-import { axisRankStageA, instrumentAreaLevel, type AxisExercise, type AxisPass } from './axisRank';
+import { axisRankStageA, instrumentAreaLevel, mergePassRecords, type AxisExercise, type AxisPass } from './axisRank';
+import { voiceExercises, voicePlayedByArea, voiceWarmPasses, type VoiceTakeLike } from './voicePasses';
 import { courseLevel, isCounted, majorityLevel, topOf, type AreaLevel, type CourseHW, type CourseLevelView, type LevelUp } from './progressModel';
 import { earAreaLevel, EAR_AREAS, roundOffer, type EarArea, type EarTierEntry as EngineTierEntry, type EarState, type RoundOffer } from './earLevel';
 import { EAR_TIER, roundEligible } from '../content/earTier';
@@ -31,6 +32,8 @@ export interface ProgressSources {
   items?: Record<string, ItemState>;
   /** Voice: passed vocal level refs (progress.vocal.passed). */
   vocalPassed?: readonly number[];
+  /** Voice: the saved takes (progress.vocal.takes): the warm evidence and "played" (SPEC-VOICE-2 §4.3). */
+  vocalTakes?: readonly VoiceTakeLike[];
   axis?: AxisStore | null;
   earTrials?: EarTrialStore | null;
   earRounds?: EarRoundStore | null;
@@ -51,10 +54,10 @@ export interface AreaRow extends AreaLevel {
   passed: number;
   /** Ear: the §3.5 state (readiness and rounds); null on instruments. */
   ear: { state: EarState; readyTier: number | null; working: number | null } | null;
-  /** True when this course's level source is not live yet (Ear §3.6 interim, voice before SM 2a). */
+  /** True when this course's level source is not live yet (Ear §3.6 interim). */
   interim: boolean;
-  /** What the session-end writer stores for an instrument area (`ax:<course>:store`): the rank high-water and the
-   *  sticky Stage A passes derived from today's items. Absent on Ear and voice. */
+  /** What the session-end writer stores for an instrument or voice area (`ax:<course>:store`): the rank high-water and
+   *  the sticky passes derived from today's items (voice: the warm records). Absent on Ear. */
   persist?: { rankHW: number | null; passes: AxisPass[] };
 }
 
@@ -153,15 +156,25 @@ function instrumentRows(course: CourseId, src: ProgressSources): AreaRow[] {
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
-// Voice (no tier table yet: started / not started only)
+// Voice (SPEC-VOICE-2 §4.3): built like `instrumentRows`; the course level is the majority of the 7 areas (6 while
+// improvisation is gated). Placed is never a pass (only `placedTier`, hollow).
 
 function voiceRows(src: ProgressSources): AreaRow[] {
-  const passed = new Set(src.vocalPassed ?? []);
-  const any = passed.size > 0;
-  return axesOf('voice').map((axis): AreaRow => ({
-    course: 'voice', area: axis.id, level: null, top: topOf('voice'), status: axis.repertoire ? 'not-measured' : any ? 'started' : 'not-started', placed: src.axis?.placedTier('voice', axis.id) ?? null, provisional: false, bar: null,
-    counted: !axis.repertoire && !(axis.gated && src.improvGated), basis: 'warm', lastUp: null, def: axis, played: 0, passed: 0, ear: null, interim: true,
-  }));
+  const top = topOf('voice');
+  const warm = voiceWarmPasses({ passed: src.vocalPassed ?? [], takes: src.vocalTakes ?? [] });
+  const played = voicePlayedByArea(src.vocalTakes);
+  const stored = src.axis ?? null;
+  return axesOf('voice').map((axis): AreaRow => {
+    const passes = warm[axis.id] ?? [];
+    const all = mergePassRecords(stored?.passes('voice', axis.id) ?? [], passes);
+    const refs = played.get(axis.id);
+    const started = !!refs?.size || all.length > 0;
+    const exs = !axis.repertoire && all.length ? voiceExercises(axis.id) : [];
+    const core = axisRankStageA({ exercises: exs, passes: all, rankHW: stored?.rankHW('voice', axis.id) ?? null, placedTier: stored?.placedTier('voice', axis.id) ?? null, courseTop: top, started, barHW: stored?.barHW('voice', axis.id) ?? null });
+    const counted = !axis.repertoire && !(axis.gated && src.improvGated);
+    const { row } = instrumentAreaLevel('voice', axis.id, core, stored?.shownHW('voice', axis.id) ?? null, top, null, counted);
+    return { ...row, status: axis.repertoire ? 'not-measured' : row.status, def: axis, played: refs?.size ?? 0, passed: new Set(all.filter((p) => p.countsForRank !== false).map((p) => p.exerciseId)).size, ear: null, interim: false, persist: { rankHW: core.rankHW, passes } };
+  });
 }
 
 // ---------------------------------------------------------------------------------------------------------------------

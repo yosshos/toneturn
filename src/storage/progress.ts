@@ -258,6 +258,9 @@ export interface VocalTake {
   score: number;
   /** Raw metric values of the take (for the per-metric trends). */
   m: Partial<Record<MetricKey, number>>;
+  /** SPEC-VOICE-2 §5: true when the browser's automatic gain control was on (the take never feeds Expression);
+   *  undefined = an older take, or not reported (counted as unmeasured, not as on). */
+  agc?: boolean;
 }
 
 export interface VocalProgress {

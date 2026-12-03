@@ -53,7 +53,7 @@ export async function loadSnapshots(): Promise<Record<string, Snapshot>> {
 }
 
 /** What the day's snapshot reads besides the items and the ledger (the app passes it from settings and progress). */
-export type RecordExtra = Pick<SnapExtra, 'book' | 'modeStats' | 'ear' | 'mixTarget'> & {
+export type RecordExtra = Pick<SnapExtra, 'book' | 'modeStats' | 'ear' | 'voice' | 'mixTarget'> & {
   /** Today's minutes per kind from the synced results' durations (engine/resultMinutes): a phone that only opened the
    *  app no longer pushes 0 minutes over the day another device measured (2026-11-29). */
   resultMinutes?: Record<string, number>;

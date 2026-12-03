@@ -14,7 +14,7 @@ import { paceFrames, SIM_RT } from './simRt';
 import { NoVoiceBanner } from './VoiceCheck';
 import { prefersCalm } from './Flight';
 import { zonePass, zoneTolerance } from '../engine/vocalLive';
-import { BrowserPitchCapture } from '../speech/pitchCapture';
+import { BrowserPitchCapture, lastCaptureAgc } from '../speech/pitchCapture';
 import { BleedGate } from '../engine/bleed';
 import { atRange, type TakeGrade, type VocalItem, type VoiceRange } from '../engine/vocal';
 import type { SungFrame } from '../engine/sing';
@@ -171,7 +171,8 @@ export function TimedSession({ t, settings, range, level, items, onExit, onProgr
       if (item.song?.mine && mine?.id) void noteSongScore(mine.id, 'voice', tk.grade.score);
       const m: VocalTake['m'] = {};
       for (const x of tk.grade.metrics) if (m[x.key] === undefined) m[x.key] = x.value;
-      const vt: VocalTake = { at: new Date().toISOString(), item: item.id, level, score: tk.grade.score, m };
+      const agc = lastCaptureAgc(); // SPEC-VOICE-2 §5
+      const vt: VocalTake = { at: new Date().toISOString(), item: item.id, level, score: tk.grade.score, m, ...(agc !== undefined ? { agc } : {}) };
       if (!best.current[item.id] || best.current[item.id].score < tk.grade.score) best.current[item.id] = { score: tk.grade.score, take: vt };
     }
   };

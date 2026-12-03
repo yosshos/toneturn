@@ -12,7 +12,7 @@ import { axisOfFamily } from './axes';
 import { tierOfRating } from './drills/tiers';
 import { LEVEL_PLACEMENT } from './levelPlacement';
 import { GAME_STEPS, stepCatalogue } from './path';
-import { familyOfRef } from './voiceFamilies';
+import { familyOfRef, vocalLevelByRef, voiceLevelUnlocked, VOICE_FAMILIES } from './voiceFamilies';
 
 /** The voice axes (§4.1: seven ranked axes and Repertoire). */
 export type VoiceAxisId = 'pitch' | 'time' | 'range' | 'expression' | 'harmony' | 'reading' | 'improv' | 'repertoire';
@@ -125,4 +125,22 @@ export function voiceKeyAxis(key: VoiceKey): string | undefined {
   if (step) return step.axis;
   const g = key.startsWith('game:') ? key.slice(5) : key;
   return VOICE_GAME_AXIS[g];
+}
+
+/**
+ * §4.3.1 SkillMap "Practise" (:168): the lowest level of an axis that is open and not done yet (by path rating, then
+ * family order), else the lowest open one; null when none is open. `doneOf(familyId)` = `voiceDone` of the family.
+ */
+export function voiceAxisPractiseRef(axis: string, doneOf: (familyId: string) => ReadonlySet<number>, practised: ReadonlySet<number>): number | null {
+  let best: { ref: number; r: number; done: boolean } | null = null;
+  for (const f of VOICE_FAMILIES) {
+    if (VOICE_COVERAGE_ONLY.has(f.id)) continue;
+    const done = doneOf(f.id);
+    for (const ref of f.refs) {
+      if (voiceAxisOf(ref) !== axis || !vocalLevelByRef(ref) || !voiceLevelUnlocked(f, ref, done, practised)) continue;
+      const cand = { ref, r: voicePathRating(`vocal:${ref}`) ?? Infinity, done: done.has(ref) };
+      if (!best || (best.done && !cand.done) || (best.done === cand.done && cand.r < best.r)) best = cand;
+    }
+  }
+  return best?.ref ?? null;
 }

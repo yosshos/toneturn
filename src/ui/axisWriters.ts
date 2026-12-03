@@ -26,6 +26,7 @@ import type { SessionState } from '../engine/session';
 import type { CourseId } from '../engine/courses';
 import { registerProgressStores } from './courseProgress';
 import { store } from './services';
+import { ensureVoiceLegacy } from './voiceLegacy';
 
 const DEVICE_KEY = 'tt.axisDevice';
 let DEVICE: string | null = null;
@@ -99,11 +100,13 @@ function setSeedMark(course: string, takes: number): void {
  * screen; SessionEnd reads the log itself) and the progress after the write.
  */
 export async function writeAxisSession(course: CourseId, opts: { improvGated?: boolean; silent?: boolean } = {}): Promise<{ progress: Progress; result: AxisWriteResult; changed: boolean }> {
+  // SPEC-VOICE-2 §6 item 3: the one-time legacy records are in before the voice course's first write (its silent seed)
+  if (course === 'voice') await ensureVoiceLegacy();
   const p = await store.loadProgress();
   const now = new Date();
   const takes = takesOf(p);
   const silent = opts.silent || (course !== 'ear' && silentByTakes(seedMarks()[course], takes));
-  const result = axisSessionWrite({ course, rows: p.axisRows, items: p.drillItems, vocalPassed: p.vocal?.passed, improvGated: opts.improvGated, deviceId: axisDeviceId(), now, day: localDay(now), silent });
+  const result = axisSessionWrite({ course, rows: p.axisRows, items: p.drillItems, vocalPassed: p.vocal?.passed, vocalTakes: p.vocal?.takes, improvGated: opts.improvGated, deviceId: axisDeviceId(), now, day: localDay(now), silent });
   if (course !== 'ear') setSeedMark(course, takes);
   let next = p;
   if (Object.keys(result.rows).length) next = await store.recordAxisRows(result.rows);

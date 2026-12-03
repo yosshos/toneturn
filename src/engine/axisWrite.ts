@@ -10,7 +10,8 @@
 //   • a level-up = a rise of an area's shownHW or of courseHW (§2.8); the first write is silent (§10.1 step 4), and so is
 //     a write the caller marks `silent` (a sync that brought a whole history in at once is not this session's work);
 //   • +100 XP per area moment (Level ≥ 1), paid once per record id; a course rise pays nothing (D5, M9).
-// Interim courses (voice before SM 2a; Ear without its stores) write nothing.
+// Interim courses (Ear without its stores) write nothing. Voice is live since SPEC-VOICE-2 stage 3 (§4.3): its first
+// write is the silent seed like any course's (the one-time legacy records are merged before it, ui/voiceLegacy.ts).
 
 import { axisReaders, axisStoreRow, axisStoreRowId, levelUpRow, type AxisRow, type AxisStoreRow } from '../storage/axisRows';
 import { isCounted, LEVEL_UP_XP, levelUpRewards, levelUpsFor, nextCourseHW, seedCourseHW, topOf, type CourseHW, type LevelUp } from './progressModel';
@@ -18,12 +19,15 @@ import { courseView, type ProgressSources } from './progressView';
 import type { AxisPass } from './axisRank';
 import type { CourseId } from './courses';
 import type { ItemState } from './drills/types';
+import type { VoiceTakeLike } from './voicePasses';
 
 export interface AxisWriteInput {
   course: CourseId;
   rows: Record<string, AxisRow> | undefined;
   items?: Record<string, ItemState>;
   vocalPassed?: readonly number[];
+  /** Voice: the saved takes (the warm evidence, SPEC-VOICE-2 §4.3). */
+  vocalTakes?: readonly VoiceTakeLike[];
   improvGated?: boolean;
   deviceId: string;
   now: Date;
@@ -47,9 +51,9 @@ export interface AxisWriteResult {
 const EMPTY: AxisWriteResult = { rows: {}, ups: [], xp: [], seeded: false };
 
 /** The sources of one course from the stored rows (the screens get the same through courseProgress.ts). */
-export function sourcesFromRows(i: Pick<AxisWriteInput, 'rows' | 'items' | 'vocalPassed' | 'improvGated' | 'deviceId' | 'now'>): ProgressSources {
+export function sourcesFromRows(i: Pick<AxisWriteInput, 'rows' | 'items' | 'vocalPassed' | 'vocalTakes' | 'improvGated' | 'deviceId' | 'now'>): ProgressSources {
   const r = axisReaders(i.rows);
-  return { items: i.items ?? {}, vocalPassed: i.vocalPassed ?? [], improvGated: i.improvGated, axis: r, earTrials: r, earRounds: r, levelUps: r, deviceId: i.deviceId, now: i.now.getTime() };
+  return { items: i.items ?? {}, vocalPassed: i.vocalPassed ?? [], vocalTakes: i.vocalTakes ?? [], improvGated: i.improvGated, axis: r, earTrials: r, earRounds: r, levelUps: r, deviceId: i.deviceId, now: i.now.getTime() };
 }
 
 /** §2.8 / §10.1: what one course's session end stores. */

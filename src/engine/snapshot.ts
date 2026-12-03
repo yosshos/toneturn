@@ -36,7 +36,8 @@ export interface Snapshot {
   /** §1, the full ladder above "closed" (BUILD-PLAN D4): of the closed items per area, how many stand at each upper step
    *  (each item at its highest: all 12 keys → in my language → in the fingers). `status.closed` stays the total closed. */
   ladder?: Record<string, Partial<Record<UpperStep, number>>>;
-  /** The Ear course's areas (ear:pitch, ear:harmony …): the level per area, 0..1 (the ratings, as its radar). */
+  /** The Ear course's areas (pitch, harmony …): the level per area, 0..1 (the ratings, as its radar). SPEC-VOICE-2 §6
+   *  item 6: the voice course's areas too, as `voice:<area>` (`voiceSnapKey`) with the area's Level (0–7). */
   level?: Record<string, number>;
   /** Takes by channel, cumulative (ear = by ear, page = from the page, memory = unaided): the week's mix is a difference. */
   chTakes?: ChannelMix;
@@ -129,6 +130,8 @@ export interface SnapExtra {
   improvDay?: { n: number; inSet: number };
   /** The Ear course: its finished steps and its levels per area. */
   ear?: { steps: EarStep[]; level?: Record<string, number> };
+  /** SPEC-VOICE-2 §6 item 6: the voice course's shown Level per area (areas with a level only). */
+  voice?: { level: Record<string, number> };
   /** The latest snapshot before this day and the one about a week before it (the channel deltas). */
   prior?: Snapshot;
   weekAgo?: Snapshot;
@@ -296,7 +299,7 @@ export function daySnapshot(day: string, items: Record<string, ItemState>, minut
     practised: total > 0,
     ...stuckField(items),
     ...(Object.keys(ladder).length ? { ladder } : {}),
-    ...(extra.ear?.level && Object.keys(extra.ear.level).length ? { level: extra.ear.level } : {}),
+    ...levelField(extra),
     ...(ch.ear + ch.page + ch.memory > 0 ? { chTakes: ch } : {}),
     ...(chMinutes ? { chMinutes } : {}),
     ...(mix !== undefined ? { mix } : {}),
@@ -321,6 +324,26 @@ function languageLicks(uses: { id: string; key: number; session: string }[] | un
   return new Set([...by.entries()].filter(([, e]) => e.s.size >= 3 && e.k.size >= 2).map(([id]) => id));
 }
 /** Improvisation: colour coverage over the mode × function stats (weighted by takes), the day's in-scale rate, the map. */
+/** SPEC-VOICE-2 §6 item 6: the snapshot key of a voice area (`voice:expression` is new with the Expression axis). */
+export const voiceSnapKey = (area: string): string => `voice:${area}`;
+/**
+ * §6 item 6: the footnote under `voice:range` — before the release Range & agility also held breath and vibrato (they
+ * moved to Expression & control). `since` = the release date (YYYY-MM-DD), set by the owner at release; null = no
+ * footnote shown yet.
+ */
+export const VOICE_RANGE_FOOTNOTE: { since: string | null; en: string; he: string } = {
+  since: null,
+  en: 'Before {date}: included breath and vibrato',
+  he: 'לפני {date}: כלל נשימה וויברטו',
+};
+
+/** The Ear levels (bare area ids) and the voice levels (`voice:<area>`) in one map; absent when both are empty. */
+function levelField(extra: SnapExtra): Pick<Snapshot, 'level'> {
+  const out: Record<string, number> = { ...(extra.ear?.level ?? {}) };
+  for (const [a, v] of Object.entries(extra.voice?.level ?? {})) if (Number.isFinite(v)) out[voiceSnapKey(a)] = v;
+  return Object.keys(out).length ? { level: out } : {};
+}
+
 function improvField(extra: SnapExtra): Pick<Snapshot, 'improv'> {
   const st = extra.modeStats ?? {};
   const ents = Object.entries(st).filter(([, v]) => v && v.n > 0);

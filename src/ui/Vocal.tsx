@@ -60,7 +60,7 @@ import {
 import type { Strings } from '../i18n/strings';
 import { MODE_NAMES } from '../engine/modes';
 import { pc } from '../engine/pitch';
-import { BrowserPitchCapture } from '../speech/pitchCapture';
+import { BrowserPitchCapture, lastCaptureAgc } from '../speech/pitchCapture';
 import { namingFor, testResult, type LessonResult, type Progress, type Settings, type VocalTake } from '../storage/progress';
 import { piano, SIMULATED, store } from './services';
 import { passCents, TIMED_KINDS } from '../engine/vocal';
@@ -1199,7 +1199,8 @@ function VocalSession({
       const m: VocalTake['m'] = {};
       for (const x of g.metrics) if (m[x.key] === undefined) m[x.key] = x.value;
       if (memoryItem(item)) m.references = refsRef.current;
-      const tk: VocalTake = { at: new Date().toISOString(), item: item.id, level: typeof level === 'number' ? level : 0, score: g.score, m };
+      const agc = lastCaptureAgc(); // SPEC-VOICE-2 §5
+      const tk: VocalTake = { at: new Date().toISOString(), item: item.id, level: typeof level === 'number' ? level : 0, score: g.score, m, ...(agc !== undefined ? { agc } : {}) };
       if (!best.current[key] || best.current[key].score < g.score) best.current[key] = { score: g.score, take: tk };
     }
   };

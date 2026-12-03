@@ -55,7 +55,7 @@ export function testFacts(p: Progress, course: CourseId, legacy: Starts | undefi
   const level: Partial<Record<string, number | null>> = {};
   try {
     const rd = axisReaders(p.axisRows);
-    for (const a of courseAreas(course, { items: p.drillItems ?? {}, vocalPassed: p.vocal?.passed ?? [], axis: rd, earTrials: rd, earRounds: rd })) level[a.area] = a.level;
+    for (const a of courseAreas(course, { items: p.drillItems ?? {}, vocalPassed: p.vocal?.passed ?? [], vocalTakes: p.vocal?.takes ?? [], axis: rd, earTrials: rd, earRounds: rd })) level[a.area] = a.level;
   } catch {
     /* no level source: the start reads the other facts */
   }
@@ -190,7 +190,7 @@ export function retestAreasOf(p: Progress, course: CourseId, o: { byMic: boolean
   const level: Partial<Record<string, number | null>> = {};
   try {
     const rd = axisReaders(p.axisRows);
-    for (const a of courseAreas(course, { items: p.drillItems ?? {}, vocalPassed: p.vocal?.passed ?? [], axis: rd, earTrials: rd, earRounds: rd })) level[a.area] = a.level;
+    for (const a of courseAreas(course, { items: p.drillItems ?? {}, vocalPassed: p.vocal?.passed ?? [], vocalTakes: p.vocal?.takes ?? [], axis: rd, earTrials: rd, earRounds: rd })) level[a.area] = a.level;
   } catch {
     /* no level source */
   }
