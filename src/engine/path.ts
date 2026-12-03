@@ -1369,7 +1369,14 @@ export function buildPath(inp: PathInput): PathView {
     // Licks / transcription: the previous measured level of the course first (Instruments audit R5).
     if (s.game === 'licks' || s.game === 'transcribe') {
       const mp = measuredPrev(s.id);
-      if (mp && onPath.has(mp) && !taken.has(mp) && !passedBy(mp)) return false;
+      // A passed-by lower level lets this one through only once that level could itself be taken (its own step
+      // prerequisites met): audit 2026-12-03 F1.1, licks:voice:2 came in unit 6 while licks:voice:1 waited for
+      // its prerequisites until unit 50. Every lower level of the chain counts (transcribe:voice:5 → 3 → 1).
+      for (let p = mp; p; p = measuredPrev(p)) {
+        if (!onPath.has(p) || taken.has(p)) continue;
+        const ps = byId.get(p)!;
+        if (!passedBy(p) || stepPrereqs(ps).some((pid) => waitsFor(ps, pid, scheduled))) return false;
+      }
     }
     for (const p of SUB_PREREQ[s.sub] ?? []) {
       if (!pathSubs.has(p)) continue;
