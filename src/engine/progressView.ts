@@ -108,7 +108,7 @@ function itemHome(st: ItemState): { levelId: string; drill: Drill } | null {
 /** The exercises of an axis: its families' levels, with LEVEL_HOME moves in and out (SM §3.6). */
 export function instrumentExercises(course: CourseId, axis: AxisDef): AxisExercise[] {
   const fams = new Set(axis.families);
-  for (const [lv, home] of Object.entries(LEVEL_HOME)) if (fams.has(home)) fams.add(lv.replace(/-\d+$/, ''));
+  for (const [lv, home] of Object.entries(LEVEL_HOME)) if (fams.has(home) && !lv.startsWith('vocal:')) fams.add(lv.replace(/-\d+$/, ''));
   const out: AxisExercise[] = [];
   for (const f of fams) for (const e of familyExercises(f)) if (axisOfFamily(course, f, e.ex.id) === axis.id) out.push(e.ex);
   return out;

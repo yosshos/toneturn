@@ -15,7 +15,8 @@ import { itemTier, tierOfRating } from './drills/tiers';
 import { defaultStart, MIC_BLIND_FAMILIES, testedLevelIds, type Strand, type StrandState, type Verdict } from './drills/levelTest';
 import { techDifficulty } from './ladderFacts';
 import type { VoiceStrand } from './voiceLevelTest';
-import { VOICE_FAMILIES, vocalLevelByRef, voiceStartNow } from './voiceFamilies';
+import { VOICE_FAMILIES, voiceStartNow } from './voiceFamilies';
+import { VOICE_COVERAGE_ONLY, voiceAxisOf, voiceTierOf } from './voiceTier';
 import { isMeasured, isPrior, placedT, type PlacedRec } from './placedRec';
 
 type Instrument = NonNullable<DrillSettings['instrument']>;
@@ -55,15 +56,9 @@ export function levelTierOf(levelId: string, spec = 0): number | null {
   return t;
 }
 
-const vocalRating = (ref: number): number | undefined => {
-  const ds = (vocalLevelByRef(ref)?.items ?? []).map((x) => x.difficulty).filter((x): x is number => typeof x === 'number');
-  return ds.length ? ds.reduce((a, b) => a + b, 0) / ds.length : undefined;
-};
-/** A vocal level's content tier (H2 §1.2, cap T7); null when its items carry no rating. */
-export function vocalTierOf(ref: number): number | null {
-  const r = vocalRating(ref);
-  return r === undefined ? null : tierOfRating(r, 'voice');
-}
+/** SPEC-VOICE-2 §4.2: a vocal level's content tier (cap T7), never null (voiceTier.ts: verified basis, else the interim
+ *  rule on the level's path rating). */
+export const vocalTierOf = (ref: number): number => voiceTierOf(`vocal:${ref}`);
 
 /** SM §3.6: the area of a level (LEVEL_HOME first, then its family). */
 export const areaOfLevel = (course: CourseId, levelId: string): string | undefined => {
@@ -71,7 +66,7 @@ export const areaOfLevel = (course: CourseId, levelId: string): string | undefin
   return f ? axisOfFamily(course, f, levelId) : undefined;
 };
 export const isVoiceStrand = (x: Strand | VoiceStrand): x is VoiceStrand => 'family' in x && !('id' in x);
-export const areaOfRung = (course: CourseId, x: Strand | VoiceStrand, i: number): string | undefined => (isVoiceStrand(x) ? axisOfFamily('voice', x.family) : areaOfLevel(course, x.rungs[i].level));
+export const areaOfRung = (course: CourseId, x: Strand | VoiceStrand, i: number): string | undefined => (isVoiceStrand(x) ? voiceAxisOf(x.rungs[i].level) : areaOfLevel(course, x.rungs[i].level));
 export const rungTier = (x: Strand | VoiceStrand, i: number): number | null => (isVoiceStrand(x) ? vocalTierOf(x.rungs[i].level) : levelTierOf(x.rungs[i].level, x.rungs[i].spec ?? 0));
 /** The families a section's steps are levels of. */
 export const familiesOfStrand = (x: Strand | VoiceStrand): string[] => (isVoiceStrand(x) ? [x.family] : [...new Set(x.rungs.map((r) => familyOfLevel(r.level)).filter((f): f is FamilyId => !!f))]);
@@ -94,7 +89,7 @@ function courseTiers(course: CourseId): Map<string, Set<number>> {
     if (sub && a === 'technique') subs.set(sub, Math.min(subs.get(sub) ?? Infinity, t));
   };
   if (course === 'voice') {
-    for (const f of VOICE_FAMILIES) for (const ref of f.refs) add(axisOfFamily('voice', f.id), vocalTierOf(ref));
+    for (const f of VOICE_FAMILIES) for (const ref of f.refs) if (!VOICE_COVERAGE_ONLY.has(f.id)) add(voiceAxisOf(ref), vocalTierOf(ref));
   } else {
     const inst = instrumentOfCourse(course);
     if (inst) for (const f of families(inst)) for (const l of f.levels) add(areaOfLevel(course, l.id), levelTierOf(l.id, 0), f.id);
@@ -137,8 +132,9 @@ export function startTierOf(course: CourseId, family: string, start: number | un
   if (!start || start <= 1) return null;
   if (course === 'voice') {
     const f = VOICE_FAMILIES.find((x) => x.id === family);
-    if (!f || axisOfFamily('voice', family) !== area) return null;
-    const ts = f.refs.slice(0, Math.max(0, voiceStartNow(family, start) - 1)).map(vocalTierOf).filter((t): t is number => t !== null);
+    if (!f) return null;
+    // SPEC-VOICE-2 §4.1: the refs whose own axis is the area (LEVEL_HOME moves), not the family's axis
+    const ts = f.refs.slice(0, Math.max(0, voiceStartNow(family, start) - 1)).filter((ref) => voiceAxisOf(ref) === area).map(vocalTierOf);
     return ts.length ? Math.max(...ts) : null;
   }
   const fam = familyById(family as FamilyId);
