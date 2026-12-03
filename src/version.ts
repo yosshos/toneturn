@@ -18,6 +18,12 @@ export interface ChangeEntry {
 /** Newest first. Keep entries short and player-facing. */
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.157.0',
+    date: '2026-12-03',
+    en: ['Classical guitar library: 64 public-domain and CC BY pieces, Levels 0–8 (Carulli, Giuliani, Sor, Carcassi, Mertz, Bach, Tárrega and more), on the same piece coach as piano', 'Score credits: each piece shows its source and licence; a credits page in Settings', 'Your path keeps every basic area: you can give an area less room, never leave it out; only singing and the microphone can be switched off', 'Guitar coach: melody and bass follow the score's voices'],
+    he: ['ספרייה לגיטרה קלאסית: 64 יצירות בנחלת הכלל וב-CC BY, רמות 0–8 (קרולי, ג'וליאני, סור, קרקסי, מרץ, באך, טארגה ועוד), על אותו מאמן יצירות כמו בפסנתר', 'קרדיטים לתווים: כל יצירה מציגה את המקור והרישיון; דף קרדיטים בהגדרות', 'המסלול שומר על כל התחומים הבסיסיים: אפשר לתת לתחום פחות מקום, אבל לא להוציא אותו; רק שירה ומיקרופון אפשר לכבות', 'מאמן הגיטרה: מלודיה ובס לפי הקולות שבתווים'],
+  },
+  {
     version: '0.156.0',
     date: '2026-12-02',
     en: ['One language across the app: Stats show effort only, games use Stage 1–6, old ratings, ranks and metals are gone', 'Faster start: lessons load beside the first screen, heavy catalogues are built once (the guitar course opens far faster)', 'Level test: Placed Ear steps with a short quick check, test takes never count as practice, checks for only the areas that are due', 'Your levels, ticks and placement sync between your devices', 'New short lessons: minor pentatonic, digital patterns, jazz-waltz comping; the rolled-chord sign on the staff; learn a piece by heart', 'Classical guitar (beta): the same piece coach as piano, listening through the microphone; pieces arrive soon'],
