@@ -18,6 +18,12 @@ export interface ChangeEntry {
 /** Newest first. Keep entries short and player-facing. */
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.158.0',
+    date: '2026-12-03',
+    en: ['Voice: timed sung lines are graded by a time window around each beat, with a click that the pitch reader ignores and a tempo ladder for fast runs', 'Voice: a staff shows your sung pitch as a live line against the written notes (on ear and memory items the notes appear only after the take)', 'Guitar: reading drills always show notation, whatever the tab setting', 'Piece coach: with hands separate, notes of the other hand played in their place no longer count as wrong keys'],
+    he: ['קול: שורות שירה בזמן נבדקות לפי חלון זמן סביב כל פעמה, עם קליק שקורא הצליל מתעלם ממנו וסולם טמפו לריצות מהירות', 'קול: חמשה שמציגה את הגובה ששרת כקו חי מול התווים הכתובים (בפריטי שמיעה וזיכרון התווים מופיעים רק אחרי השירה)', 'גיטרה: תרגילי הקריאה מציגים תמיד תווים, בלי קשר להגדרת הטאבים', 'מאמן היצירות: בידיים נפרדות, צלילים של היד השנייה שנוגנו במקומם כבר לא נספרים כשגויים'],
+  },
+  {
     version: '0.157.4',
     date: '2026-12-03',
     en: ['Piece coach: the slowly-with-no-tempo passes are now saved like the other takes (each wrong key and each long wait with its bar), so a failed pass can be explained'],
