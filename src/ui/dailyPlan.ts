@@ -28,6 +28,7 @@ import {
   daysLeftOf,
   defaultHostOf,
   doseQuota,
+  VOICE_DA_ON,
   dosesOwed,
   gameBlockMinutes,
   lagOf,
@@ -74,7 +75,7 @@ export function saveCover(c: CoverLog): void {
 }
 
 /** The new daily workout is on unless the learner chose the classic one (and the course is one the slice plans). */
-export const daOn = (s: Pick<Settings, 'dailyPlan'>, course: CourseId | string | undefined): boolean => s.dailyPlan !== 'classic' && daSupported(course);
+export const daOn = (s: Pick<Settings, 'dailyPlan'>, course: CourseId | string | undefined, voiceOn: boolean = VOICE_DA_ON): boolean => s.dailyPlan !== 'classic' && daSupported(course) && (course !== 'voice' || voiceOn);
 
 export interface DaPlan {
   blocks: Block[];

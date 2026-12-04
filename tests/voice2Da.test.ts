@@ -13,37 +13,20 @@
 //            (the §6 numbers came from the external harness model; this file's model reads below them even with the old
 //            6 voice axes, so the rows are a record, not the spec's numbers).
 //   DA-COV-5: the consequence line (`belowMinimum`) ⇔ `projectWeek` < 3, and the plan carries it.
-import { describe, expect, it } from "vitest";
-import "../src/engine/topics";
-import { daPlan, practisedAxes, vocalSource } from "../src/ui/dailyPlan";
-import {
-  axesOf,
-  belowMinimum,
-  noteCover,
-  presetPace,
-  projectWeek,
-  weekStartOf,
-  type CoverLog,
-  type StyleGroup,
-} from "../src/engine/dailyAllocation";
-import { VOICE_FAMILIES } from "../src/engine/voiceFamilies";
-import { VOICE_GAME_AXIS, voiceAxisOf } from "../src/engine/voiceTier";
-import { voicePlaced } from "../src/storage/drillStarts";
-import type { PathView } from "../src/engine/path";
-import type { Progress, Settings } from "../src/storage/progress";
+import { describe, expect, it } from 'vitest';
+import '../src/engine/topics';
+import { daOn, daPlan, practisedAxes, vocalSource } from '../src/ui/dailyPlan';
+import { VOICE_DA_ON, axesOf, belowMinimum, noteCover, presetPace, projectWeek, weekStartOf, type CoverLog, type StyleGroup } from '../src/engine/dailyAllocation';
+import { VOICE_FAMILIES } from '../src/engine/voiceFamilies';
+import { VOICE_GAME_AXIS, voiceAxisOf } from '../src/engine/voiceTier';
+import { voicePlaced } from '../src/storage/drillStarts';
+import type { PathView } from '../src/engine/path';
+import type { Progress, Settings } from '../src/storage/progress';
 
-const emptyView: PathView = {
-  units: [],
-  history: [],
-  current: null,
-  progress: { done: 0, checked: 0, total: 0 },
-  sections: {} as PathView["sections"],
-  freeze: null,
-};
-const D0 = Date.parse("2026-11-30T12:00:00Z"); // a Monday
-const dayOf = (n: number) =>
-  new Date(D0 + n * 86400000).toISOString().slice(0, 10);
-type Vocal = NonNullable<Progress["vocal"]>;
+const emptyView: PathView = { units: [], history: [], current: null, progress: { done: 0, checked: 0, total: 0 }, sections: {} as PathView['sections'], freeze: null };
+const D0 = Date.parse('2026-11-30T12:00:00Z'); // a Monday
+const dayOf = (n: number) => new Date(D0 + n * 86400000).toISOString().slice(0, 10);
+type Vocal = NonNullable<Progress['vocal']>;
 
 interface Profile {
   id: string;
@@ -51,42 +34,15 @@ interface Profile {
   vocal: (day: string) => Vocal;
 }
 // a classical learner with a passed Repertoire song (its last take 8 days before the start: due) and practised levels
-const REP_REF = VOICE_FAMILIES.flatMap((f) => f.refs).find(
-  (n) => voiceAxisOf(n) === "repertoire",
-)!;
+const REP_REF = VOICE_FAMILIES.flatMap((f) => f.refs).find((n) => voiceAxisOf(n) === 'repertoire')!;
 const PROFILES: Profile[] = [
+  { id: 'new', report: 'new', vocal: () => ({ best: {}, passed: [], takes: [] }) },
+  { id: 'bit', report: 'bit', vocal: () => ({ best: {}, passed: [], takes: [] }) },
+  { id: 'well', report: 'well', vocal: () => ({ best: {}, passed: [], takes: [] }) },
   {
-    id: "new",
-    report: "new",
-    vocal: () => ({ best: {}, passed: [], takes: [] }),
-  },
-  {
-    id: "bit",
-    report: "bit",
-    vocal: () => ({ best: {}, passed: [], takes: [] }),
-  },
-  {
-    id: "well",
-    report: "well",
-    vocal: () => ({ best: {}, passed: [], takes: [] }),
-  },
-  {
-    id: "songs",
-    report: "bit",
-    vocal: () => ({
-      best: {},
-      passed: [REP_REF],
-      takes: [
-        {
-          level: REP_REF,
-          at: "2026-11-22T10:00:00.000Z",
-        } as Vocal["takes"][number],
-        {
-          level: 101,
-          at: "2026-11-28T10:00:00.000Z",
-        } as Vocal["takes"][number],
-      ],
-    }),
+    id: 'songs',
+    report: 'bit',
+    vocal: () => ({ best: {}, passed: [REP_REF], takes: [{ level: REP_REF, at: '2026-11-22T10:00:00.000Z' } as Vocal['takes'][number], { level: 101, at: '2026-11-28T10:00:00.000Z' } as Vocal['takes'][number]] }),
   },
 ];
 
@@ -96,23 +52,9 @@ interface SimOut {
   /** Per week (from week 2): per axis, [times practised, days coverable]. */
   weeks: Record<string, [number, number]>[];
 }
-function sim(
-  main: StyleGroup,
-  prof: Profile,
-  sessions: number,
-  T: number,
-  label: string,
-  weeks = 4,
-): SimOut {
-  const s = {
-    courseStart: { voice: { report: prof.report } },
-    drillStart: {},
-    styleFocus: { voice: { main, also: [] } },
-    pace: { voice: { label, sessions, minutes: T } },
-    dailyMinutes: T,
-    practiceDays: sessions,
-  } as unknown as Settings;
-  const styleAxes = axesOf("voice", main).map((a) => a.id);
+function sim(main: StyleGroup, prof: Profile, sessions: number, T: number, label: string, weeks = 4): SimOut {
+  const s = { courseStart: { voice: { report: prof.report } }, drillStart: {}, styleFocus: { voice: { main, also: [] } }, pace: { voice: { label, sessions, minutes: T } }, dailyMinutes: T, practiceDays: sessions } as unknown as Settings;
+  const styleAxes = axesOf('voice', main).map((a) => a.id);
   let cover: CoverLog = {};
   const out: SimOut = { sessions: [], weeks: [] };
   const byWeek = new Map<string, Record<string, [number, number]>>();
@@ -120,31 +62,13 @@ function sim(
     const dow = d % 7;
     if (dow >= sessions) continue; // the practice days: the first `sessions` days of the week
     const day = dayOf(d);
-    const c = {
-      s,
-      ds: { instrument: "piano", keyOrder: "fifths-up" } as never,
-      items: {},
-      course: "voice",
-      day,
-      T,
-      reviewsDue: dow % 2 === 0 ? 3 : 0,
-      view: emptyView,
-      midi: false,
-      input: true,
-      cover,
-      voice: { vocal: prof.vocal(day), axisRows: {}, mic: true },
-    } as Parameters<typeof daPlan>[0];
+    const c = { s, ds: { instrument: 'piano', keyOrder: 'fifths-up' } as never, items: {}, course: 'voice', day, T, reviewsDue: dow % 2 === 0 ? 3 : 0, view: emptyView, midi: false, input: true, cover, voice: { vocal: prof.vocal(day), axisRows: {}, mic: true } } as Parameters<typeof daPlan>[0];
     const src = vocalSource(c)!;
     const cov = styleAxes.filter((a) => src.coverable(a, src.hostOf(a)));
     const plan = daPlan(c)!;
     out.sessions.push({ day, plan, T });
-    const ax = practisedAxes({
-      blocks: plan.blocks,
-      used: Object.fromEntries(
-        plan.blocks.map((b) => [b.id, b.minutes * 60000]),
-      ),
-    });
-    cover = noteCover(cover, "voice", day, ax);
+    const ax = practisedAxes({ blocks: plan.blocks, used: Object.fromEntries(plan.blocks.map((b) => [b.id, b.minutes * 60000])) });
+    cover = noteCover(cover, 'voice', day, ax);
     const wk = weekStartOf(day);
     const w = byWeek.get(wk) ?? {};
     for (const a of cov) {
@@ -154,25 +78,15 @@ function sim(
     }
     byWeek.set(wk, w);
   }
-  out.weeks = [...byWeek.keys()]
-    .sort()
-    .slice(1)
-    .map((k) => byWeek.get(k)!);
+  out.weeks = [...byWeek.keys()].sort().slice(1).map((k) => byWeek.get(k)!);
   return out;
 }
 /** The fewest times a coverable axis was practised in a week (an axis coverable on fewer days counts those days). */
-const minWeekly = (o: SimOut, need: number) =>
-  Math.min(
-    ...o.weeks.flatMap((w) =>
-      Object.values(w).map(([n, days]) =>
-        days < need ? n + (need - days) : n,
-      ),
-    ),
-  );
+const minWeekly = (o: SimOut, need: number) => Math.min(...o.weeks.flatMap((w) => Object.values(w).map(([n, days]) => (days < need ? n + (need - days) : n))));
 
-const STYLES: StyleGroup[] = ["jazz", "pop", "classical"];
-const PRESETS = ["daily", "3x", "1x"] as const;
-const NEED = { daily: 7, "3x": 3, "1x": 1 } as const;
+const STYLES: StyleGroup[] = ['jazz', 'pop', 'classical'];
+const PRESETS = ['daily', '3x', '1x'] as const;
+const NEED = { daily: 7, '3x': 3, '1x': 1 } as const;
 
 /**
  * RELEASE BLOCKER (§4.4 "if the 1× claim does not hold, DA §5.1 and the allocation are fixed, not the mechanism"): the
@@ -184,39 +98,35 @@ const NEED = { daily: 7, "3x": 3, "1x": 1 } as const;
  * this list only shrinks.
  */
 const COV_SHORT: Record<string, number> = {
-  "jazz|bit|3x": 2,
-  "jazz|well|3x": 2,
-  "pop|bit|daily": 5,
-  "pop|well|daily": 5,
-  "pop|bit|3x": 2,
-  "pop|well|3x": 2,
-  "pop|bit|1x": 0,
-  "pop|well|1x": 0,
-  "pop|songs|daily": 5,
-  "pop|songs|3x": 2,
-  "pop|songs|1x": 0,
-  "jazz|songs|3x": 2,
+  'jazz|bit|3x': 2,
+  'jazz|well|3x': 2,
+  'pop|bit|daily': 5,
+  'pop|well|daily': 5,
+  'pop|bit|3x': 2,
+  'pop|well|3x': 2,
+  'pop|bit|1x': 0,
+  'pop|well|1x': 0,
+  'pop|songs|daily': 5,
+  'pop|songs|3x': 2,
+  'pop|songs|1x': 0,
+  'jazz|songs|3x': 2,
   // classical with a song due: Repertoire is a seventh coverable area (classical has no Improvisation)
-  "classical|songs|daily": 6,
-  "classical|songs|3x": 2,
+  'classical|songs|daily': 6,
+  'classical|songs|3x': 2,
 };
 
-describe("V2-DA-2: the voice plan in the DA harness (7 axes)", () => {
+describe('V2-DA-2: the voice plan in the DA harness (7 axes)', () => {
   const runs = new Map<string, SimOut>();
-  const run = (
-    st: StyleGroup,
-    prof: Profile,
-    label: (typeof PRESETS)[number],
-  ) => {
+  const run = (st: StyleGroup, prof: Profile, label: (typeof PRESETS)[number]) => {
     const k = `${st}|${prof.id}|${label}`;
     if (!runs.has(k)) {
-      const p = presetPace("voice", st, label);
+      const p = presetPace('voice', st, label);
       runs.set(k, sim(st, prof, p.sessions, p.minutes, label));
     }
     return runs.get(k)!;
   };
 
-  it("DA-COV-1…3: every coverable axis at the preset count (daily / 3× / 1×), except the listed release blockers (exactly)", () => {
+  it('DA-COV-1…3: every coverable axis at the preset count (daily / 3× / 1×), except the listed release blockers (exactly)', () => {
     const short: Record<string, number> = {};
     for (const st of STYLES)
       for (const prof of PROFILES)
@@ -227,221 +137,130 @@ describe("V2-DA-2: the voice plan in the DA harness (7 axes)", () => {
     expect(short).toEqual(COV_SHORT);
   });
 
-  it("the shape of every session: minutes sum to T; the warm-up first and only from Range; a game block only in its axis segment; no level twice; each block homed in its axis", () => {
+  it('the shape of every session: minutes sum to T; the warm-up first and only from Range; a game block only in its axis segment; no level twice; each block homed in its axis', () => {
     // the presets (10–25 min) and longer days, where the game block exists (DA rule 8: from 30 min)
     const all: [string, SimOut][] = [];
     for (const st of STYLES)
       for (const prof of PROFILES) {
-        for (const label of PRESETS)
-          all.push([`${st}|${prof.id}|${label}`, run(st, prof, label)]);
-        for (const T of [30, 45, 60])
-          all.push([`${st}|${prof.id}|${T}`, sim(st, prof, 5, T, "custom", 2)]);
+        for (const label of PRESETS) all.push([`${st}|${prof.id}|${label}`, run(st, prof, label)]);
+        for (const T of [30, 45, 60]) all.push([`${st}|${prof.id}|${T}`, sim(st, prof, 5, T, 'custom', 2)]);
       }
     let gamesSeen = 0;
     let warmRefs = 0;
     for (const [id, o] of all)
       for (const { plan, T, day } of o.sessions) {
-        {
-          {
-            const at = `${id}|${day}`;
-            const bs = plan.blocks;
-            expect(
-              bs.reduce((n, b) => n + b.minutes, 0),
-              at,
-            ).toBe(T);
-            // DA rule 1: a vocal warm-up on every voice day, first, from Range only
-            const warm = bs.filter((b) => b.id === "da-warm");
-            expect(warm.length, at).toBe(1);
-            expect(bs[0].id, at).toBe("da-warm");
-            const w = warm[0].target;
-            expect(w.kind === "vocal" && w.warm && w.axis === "range", at).toBe(
-              true,
-            );
-            for (const r of (w.kind === "vocal" && w.refs) || [])
-              expect(voiceAxisOf(r), `${at} warm ${r}`).toBe("range");
-            warmRefs += (w.kind === "vocal" && w.refs?.length) || 0;
-            // DA rule 8: at most one game block, from 30 min, right after a segment of the game's own axis
-            const games = bs
-              .map((b, i) => [b, i] as const)
-              .filter(([b]) => b.target.kind === "game");
-            expect(games.length, at).toBeLessThanOrEqual(1);
-            for (const [g, i] of games) {
-              expect(T, at).toBeGreaterThanOrEqual(30);
-              const game = g.target.kind === "game" ? g.target.game : "";
-              const host = bs[i - 1];
-              expect(
-                host?.target.kind === "vocal" && host.target.axis,
-                `${at} game ${game}`,
-              ).toBe(VOICE_GAME_AXIS[game]);
-              expect(
-                host.minutes,
-                `${at} game ${game}: the non-game part`,
-              ).toBeGreaterThanOrEqual(3);
-              // the non-game part's levels are picked for its own minutes (3 min a level), not the whole segment's
-              expect(
-                host.target.kind === "vocal"
-                  ? (host.target.refs ?? []).length
-                  : 0,
-                `${at} game ${game}: levels beside it`,
-              ).toBeLessThanOrEqual(Math.max(1, Math.floor(host.minutes / 3)));
-              gamesSeen++;
-            }
-            // every voice block plays only levels of its own axis, and no level is in two blocks
-            const seen = new Set<number>();
-            for (const b of bs) {
-              if (b.target.kind !== "vocal" || b.target.warm) continue;
-              for (const r of b.target.refs ?? []) {
-                expect(voiceAxisOf(r), `${at} ${b.id} ${r}`).toBe(
-                  b.target.axis,
-                );
-                expect(seen.has(r), `${at} ${r} twice`).toBe(false);
-                seen.add(r);
-              }
-            }
-            for (const r of (w.kind === "vocal" && w.refs) || [])
-              expect(seen.has(r), `${at} warm ${r} also in a segment`).toBe(
-                false,
-              );
+        const at = `${id}|${day}`;
+        const bs = plan.blocks;
+        expect(bs.reduce((n, b) => n + b.minutes, 0), at).toBe(T);
+        // DA rule 1: a vocal warm-up on every voice day, first, from Range only
+        const warm = bs.filter((b) => b.id === 'da-warm');
+        expect(warm.length, at).toBe(1);
+        expect(bs[0].id, at).toBe('da-warm');
+        const w = warm[0].target;
+        expect(w.kind === 'vocal' && w.warm && w.axis === 'range', at).toBe(true);
+        for (const r of (w.kind === 'vocal' && w.refs) || []) expect(voiceAxisOf(r), `${at} warm ${r}`).toBe('range');
+        warmRefs += (w.kind === 'vocal' && w.refs?.length) || 0;
+        // DA rule 8: at most one game block, from 30 min, right after a segment of the game's own axis
+        const games = bs.map((b, i) => [b, i] as const).filter(([b]) => b.target.kind === 'game');
+        expect(games.length, at).toBeLessThanOrEqual(1);
+        for (const [g, i] of games) {
+          expect(T, at).toBeGreaterThanOrEqual(30);
+          const game = g.target.kind === 'game' ? g.target.game : '';
+          const host = bs[i - 1];
+          expect(host?.target.kind === 'vocal' && host.target.axis, `${at} game ${game}`).toBe(VOICE_GAME_AXIS[game]);
+          expect(host.minutes, `${at} game ${game}: the non-game part`).toBeGreaterThanOrEqual(3);
+          // the non-game part's levels are picked for its own minutes (3 min a level), not the whole segment's
+          expect(host.target.kind === 'vocal' ? (host.target.refs ?? []).length : 0, `${at} game ${game}: levels beside it`).toBeLessThanOrEqual(Math.max(1, Math.floor(host.minutes / 3)));
+          gamesSeen++;
+        }
+        // every voice block plays only levels of its own axis, and no level is in two blocks
+        const seen = new Set<number>();
+        for (const b of bs) {
+          if (b.target.kind !== 'vocal' || b.target.warm) continue;
+          for (const r of b.target.refs ?? []) {
+            expect(voiceAxisOf(r), `${at} ${b.id} ${r}`).toBe(b.target.axis);
+            expect(seen.has(r), `${at} ${r} twice`).toBe(false);
+            seen.add(r);
           }
         }
+        for (const r of (w.kind === 'vocal' && w.refs) || []) expect(seen.has(r), `${at} warm ${r} also in a segment`).toBe(false);
       }
     // the checks above ran on real cases: game blocks and warm-ups on Range levels both occur
     expect(gamesSeen).toBeGreaterThan(0);
     expect(warmRefs).toBeGreaterThan(0);
   });
 
-  it("Repertoire: a passed song due for review gets the classical Repertoire block (retained mode); none due, no block", () => {
-    const songs = run(
-      "classical",
-      PROFILES.find((p) => p.id === "songs")!,
-      "daily",
-    );
-    expect(
-      songs.sessions.some((x) =>
-        x.plan.blocks.some(
-          (b) =>
-            b.id === "da-repertoire" &&
-            b.target.kind === "vocal" &&
-            b.target.refs?.includes(REP_REF),
-        ),
-      ),
-    ).toBe(true);
-    const bit = run(
-      "classical",
-      PROFILES.find((p) => p.id === "bit")!,
-      "daily",
-    );
-    expect(
-      bit.sessions.some((x) =>
-        x.plan.blocks.some((b) => b.id === "da-repertoire"),
-      ),
-    ).toBe(false);
+  it('Repertoire: a passed song due for review gets the classical Repertoire block (retained mode); none due, no block', () => {
+    const songs = run('classical', PROFILES.find((p) => p.id === 'songs')!, 'daily');
+    expect(songs.sessions.some((x) => x.plan.blocks.some((b) => b.id === 'da-repertoire' && b.target.kind === 'vocal' && b.target.refs?.includes(REP_REF)))).toBe(true);
+    const bit = run('classical', PROFILES.find((p) => p.id === 'bit')!, 'daily');
+    expect(bit.sessions.some((x) => x.plan.blocks.some((b) => b.id === 'da-repertoire'))).toBe(false);
   });
 
-  it("DA-COV-4: the measured minimum weekly count at 10–30 min (7 / 5 days, reviews on alternate days) — recorded", () => {
+  it('DA-COV-4: the measured minimum weekly count at 10–30 min (7 / 5 days, reviews on alternate days) — recorded', () => {
     // DA §6 voice rows for comparison (external harness, 6 axes): jazz 10 → 3 / 2, 15 → 5 / 3, 20 → daily with ≤ 3 due,
     // 25 / 30 → daily; pop 10 → 4 / 3, 15 on → daily
     const got: Record<string, string> = {};
-    for (const st of ["jazz", "pop"] as const)
-      for (const T of [10, 15, 20, 25, 30])
-        got[`${st} ${T}`] = [7, 5]
-          .map((days) =>
-            minWeekly(sim(st, PROFILES[1], days, T, "custom"), days),
-          )
-          .join(" / ");
+    for (const st of ['jazz', 'pop'] as const)
+      for (const T of [10, 15, 20, 25, 30]) got[`${st} ${T}`] = [7, 5].map((days) => minWeekly(sim(st, PROFILES[1], days, T, 'custom'), days)).join(' / ');
     expect(got).toEqual({
-      "jazz 10": "2 / 1",
-      "jazz 15": "3 / 2",
-      "jazz 20": "5 / 3",
-      "jazz 25": "7 / 5",
-      "jazz 30": "7 / 5",
-      "pop 10": "2 / 1",
-      "pop 15": "3 / 2",
-      "pop 20": "5 / 3",
-      "pop 25": "7 / 5",
-      "pop 30": "7 / 5",
+      'jazz 10': '2 / 1',
+      'jazz 15': '3 / 2',
+      'jazz 20': '5 / 3',
+      'jazz 25': '7 / 5',
+      'jazz 30': '7 / 5',
+      'pop 10': '2 / 1',
+      'pop 15': '3 / 2',
+      'pop 20': '5 / 3',
+      'pop 25': '7 / 5',
+      'pop 30': '7 / 5',
     });
   });
 
-  it("DA-COV-5: the consequence line is belowMinimum ⇔ projectWeek < 3, on the plan of every preset", () => {
+  it('DA-COV-5: the consequence line is belowMinimum ⇔ projectWeek < 3, on the plan of every preset', () => {
     for (const st of STYLES)
       for (const label of PRESETS) {
-        const p = presetPace("voice", st, label);
-        expect(belowMinimum("voice", st, p), `${st} ${label}`).toBe(
-          projectWeek("voice", st, p.sessions, p.minutes) < 3,
-        );
-        expect(belowMinimum("voice", st, p), `${st} ${label}`).toBe(
-          label === "1x",
-        );
-        expect(
-          run(st, PROFILES[1], label).sessions[0].plan.below,
-          `${st} ${label}`,
-        ).toBe(label === "1x");
+        const p = presetPace('voice', st, label);
+        expect(belowMinimum('voice', st, p), `${st} ${label}`).toBe(projectWeek('voice', st, p.sessions, p.minutes) < 3);
+        expect(belowMinimum('voice', st, p), `${st} ${label}`).toBe(label === '1x');
+        expect(run(st, PROFILES[1], label).sessions[0].plan.below, `${st} ${label}`).toBe(label === '1x');
       }
   });
 
   it('no microphone: no voice plan (§4.4: "not measured without a microphone"); the classic workout stays', () => {
-    const c = {
-      s: {
-        courseStart: { voice: { report: "bit" } },
-        styleFocus: { voice: { main: "jazz", also: [] } },
-      } as unknown as Settings,
-      ds: {} as never,
-      items: {},
-      course: "voice",
-      day: dayOf(0),
-      T: 25,
-      reviewsDue: 0,
-      view: emptyView,
-      midi: false,
-      input: false,
-      cover: {},
-      voice: {
-        vocal: { best: {}, passed: [], takes: [] },
-        axisRows: {},
-        mic: false,
-      },
-    } as Parameters<typeof daPlan>[0];
+    const c = { s: { courseStart: { voice: { report: 'bit' } }, styleFocus: { voice: { main: 'jazz', also: [] } } } as unknown as Settings, ds: {} as never, items: {}, course: 'voice', day: dayOf(0), T: 25, reviewsDue: 0, view: emptyView, midi: false, input: false, cover: {}, voice: { vocal: { best: {}, passed: [], takes: [] }, axisRows: {}, mic: false } } as Parameters<typeof daPlan>[0];
     expect(daPlan(c)).toBe(null);
     expect(daPlan({ ...c, voice: undefined })).toBe(null);
   });
 });
 
-describe("V2-CAND-1: a singer placed at 5 (no passes)", () => {
+describe('the release gate: the voice daily plan stays off until the owner decides the voice presets', () => {
+  it('VOICE_DA_ON is false: daOn is false for voice whatever the settings or the mic; instruments as before', () => {
+    expect(VOICE_DA_ON).toBe(false);
+    for (const s of [{}, { dailyPlan: undefined }, { dailyPlan: 'classic' as const }, { noMic: false }, { noMic: true }]) expect(daOn(s as never, 'voice')).toBe(false);
+    // the instruments are unchanged by the gate
+    for (const c of ['keys', 'guitar', 'bass']) {
+      expect(daOn({}, c)).toBe(true);
+      expect(daOn({ dailyPlan: 'classic' }, c)).toBe(false);
+    }
+    expect(daOn({}, 'ear')).toBe(false);
+    expect(daOn({}, 'drums')).toBe(false);
+    // turned on, voice follows the same rule as the instruments (the plan itself is tested above, without the gate)
+    expect(daOn({}, 'voice', true)).toBe(true);
+    expect(daOn({ dailyPlan: 'classic' }, 'voice', true)).toBe(false);
+  });
+});
+
+describe('V2-CAND-1: a singer placed at 5 (no passes)', () => {
   it("vocalSource's candidates for the family start at its 5th level, the four before it placed (never passed)", () => {
-    const fam = VOICE_FAMILIES.find((f) => f.id === "v-breath")!;
-    const legacy = { "v-breath": 5 } as unknown as Parameters<
-      typeof voicePlaced
-    >[2];
-    const placed = voicePlaced("v-breath", {}, legacy);
+    const fam = VOICE_FAMILIES.find((f) => f.id === 'v-breath')!;
+    const legacy = { 'v-breath': 5 } as unknown as Parameters<typeof voicePlaced>[2];
+    const placed = voicePlaced('v-breath', {}, legacy);
     // the placed set is the family's first four levels (v1 and v2 orders agree on them)
-    expect([...placed].sort((a, b) => a - b)).toEqual(
-      fam.refs.slice(0, 4).sort((a, b) => a - b),
-    );
-    const c = {
-      s: {
-        courseStart: { voice: { report: "well" } },
-        drillStart: legacy,
-        styleFocus: { voice: { main: "jazz", also: [] } },
-      } as unknown as Settings,
-      ds: {} as never,
-      items: {},
-      course: "voice",
-      day: dayOf(0),
-      T: 30,
-      reviewsDue: 0,
-      view: emptyView,
-      midi: false,
-      input: true,
-      cover: {},
-      voice: {
-        vocal: { best: {}, passed: [], takes: [] },
-        axisRows: {},
-        mic: true,
-      },
-    } as Parameters<typeof daPlan>[0];
+    expect([...placed].sort((a, b) => a - b)).toEqual(fam.refs.slice(0, 4).sort((a, b) => a - b));
+    const c = { s: { courseStart: { voice: { report: 'well' } }, drillStart: legacy, styleFocus: { voice: { main: 'jazz', also: [] } } } as unknown as Settings, ds: {} as never, items: {}, course: 'voice', day: dayOf(0), T: 30, reviewsDue: 0, view: emptyView, midi: false, input: true, cover: {}, voice: { vocal: { best: {}, passed: [], takes: [] }, axisRows: {}, mic: true } } as Parameters<typeof daPlan>[0];
     const src = vocalSource(c)!;
-    const mine = src.candidates().filter((x) => x.fam === "v-breath");
+    const mine = src.candidates().filter((x) => x.fam === 'v-breath');
     const ref = (k: string) => Number(k.slice(6));
     expect(mine.map((x) => ref(x.key))).toEqual(fam.refs.slice(0, 5));
     for (const x of mine.slice(0, 4)) {
@@ -450,11 +269,7 @@ describe("V2-CAND-1: a singer placed at 5 (no passes)", () => {
     }
     expect(mine[4].placed).toBeUndefined();
     // the first level the plan can bring is the 5th: the only open, not-placed one
-    expect(mine.filter((x) => !x.placed).map((x) => ref(x.key))).toEqual([
-      fam.refs[4],
-    ]);
-    expect(
-      fam.refs.slice(5).some((n) => mine.some((x) => ref(x.key) === n)),
-    ).toBe(false);
+    expect(mine.filter((x) => !x.placed).map((x) => ref(x.key))).toEqual([fam.refs[4]]);
+    expect(fam.refs.slice(5).some((n) => mine.some((x) => ref(x.key) === n))).toBe(false);
   });
 });

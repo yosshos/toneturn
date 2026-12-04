@@ -13,6 +13,12 @@ import { reviewMinutes, warmMinutes } from './workout2';
  *  bass; the vocal levels on voice, SPEC-VOICE-2 §4.4). Others keep the classic workout. */
 export const DA_COURSES: readonly CourseId[] = ['keys', 'guitar', 'bass', 'voice'];
 export const daSupported = (c: CourseId | string | undefined | null): boolean => !!c && (DA_COURSES as readonly string[]).includes(c);
+/**
+ * SPEC-VOICE-2 §4.4 release gate: the voice daily plan is built and tested (`daPlan` plans voice; V2-DA-2) but stays off
+ * in the app until the owner decides the voice presets (DA §5.1): with the 7 voice areas the jazz / pop 3x, pop daily and
+ * pop 1x presets miss their weekly counts (tests/voice2Da.test.ts COV_SHORT). Off: voice keeps the classic workout.
+ */
+export const VOICE_DA_ON = false;
 
 export type StyleGroup = 'jazz' | 'classical' | 'pop';
 const JAZZ = ['jazz', 'neworleans', 'soul', 'brazil', 'afrocuban'];
