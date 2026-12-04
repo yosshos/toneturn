@@ -1,7 +1,7 @@
 # SPEC-VOICE-PHONATION: תנועות, זמזום, רטט שפתיים ומנעד לפי אופן הפקה (v5)
 Doc status: canonical — draft 5, after review round 4; not for build: on-device phonation analysis (vowels, hum, trills), shadow mode with per-user per-vowel go-live, trill continuity from the SAX envelope with level-driven capture for trill items (trill levels as warm-up until validated, two claims; hum and straw on the path), open-ended range glides per vowel and phonation (`voiceRanges`), v-sovt and v-vowel levels 2501–2508 and 2511–2518 (2026-12-04)
 
-טיוטה 5, 2026-12-04, אחרי סבב סקירה 4 (חוסם אחד, 6 לתיקון, 9 קטנים; סעיף 16). נבדק מול `redesign-v2`: הקוד ב־c61f5dff (ה־commit האחרון ב־`src/` הוא 1ea77237), ‏SAX v8 (טיוטה 8, 41a2cdcd). **לא לבנייה** עד סבב נקי ([[spec-review-until-clean]]). הבעלים אישר את המטרה ב־2026-12-04.
+טיוטה 5, 2026-12-04, אחרי סבב סקירה 4 (חוסם אחד, 6 לתיקון, 9 קטנים; סעיף 16). נבדק מול `redesign-v2`: הקוד ב־c61f5dff (ה־commit האחרון ב־`src/` הוא 1ea77237), ‏SAX v8 (טיוטה 8, 90d939b5). **לא לבנייה** עד סבב נקי ([[spec-review-until-clean]]). הבעלים אישר את המטרה ב־2026-12-04.
 
 **הערה על שורת הסטטוס:** `tests/specsIndex.test.ts` מתיר רק canonical / partly superseded / superseded / historical. לכן, כמו ב־SPEC-SAX, הסטטוס הוא canonical והמילה "draft" נמצאת בתיאור. המסמך **לא** מחייב בנייה.
 
@@ -903,7 +903,7 @@ interface VowelCal {
 
 **קטנים:** N1 "אין דרגה **חדשה** עם תרגיל אחד" (6.1). N2 `vocalLevelByRef`. N3 `kind: 'grader'` תיעוד בלבד. N4 אף קורא לא מעביר `playback`. N5 בלי בלוק DA. N6 בלי דגל `warmup` (`level: 0` מספיק). N7 בסירנה כל חור ≥ 100 מ״ש הוא שבירה. N8 ‏f0 ‏110 ו־330 דרך ההקלטה: 36/36. N9 `voiced` עם `> 0.8` כמו בהקלטה.
 
-**אחרי הסבב:** הצמדה ל־SAX v8 (41a2cdcd; בלי שינוי בממשק שלנו מ־v7; v6 הוסיף `reason: 'no-sub'`, גם על `'ok'`, ו־2·f0 קורא אותו, 4.4; ‏7.2.1 של SAX כולל את התוספת שלנו, 21 + 24 = 45).
+**אחרי הסבב:** הצמדה ל־SAX v8 (90d939b5; בלי שינוי בממשק שלנו מ־v7; v6 הוסיף `reason: 'no-sub'`, גם על `'ok'`, ו־2·f0 קורא אותו, 4.4; ‏7.2.1 של SAX כולל את התוספת שלנו, 21 + 24 = 45).
 
 **שורה ל־docs/SPECS-INDEX.md:**
 
