@@ -183,7 +183,13 @@ export function envModulation(env: number[], blockHz: number, lo = 15, hi = 45):
 
 ### 4.4 החיבור להקלטה (בלי לשנות שום קורא קיים)
 
-- **`SingOptions.spectral?: SpectralAsk`**, ובנוסף בקשת המעטפת של SAX G20 (`envTap`), בשם ובחתימה ש־SAX קובע. השדה מוגדר פעם אחת לשני המסמכים.
+- **`SingOptions.spectral?: SpectralAsk`**, ובנוסף בקשת המעטפת של SAX G20 (`envTap`), כלומר `SingOptions.envTap?` של SAX G2, ‏`SingOptions.octConf?` של SAX §7.2(א). השדות מוגדרים פעם אחת לשני המסמכים.
+- **התאמה ל־SAX v2 §7 (הפרופיל המשותף):**
+  - **רצועת ה־f0 (3.1) נשענת על האוקטבה.** שגיאת אוקטבה של YIN (למשל דיווח אוקטבה נמוכה) הייתה מכניסה צליל גבוה לרצועה A. לכן פריט עם ניתוח תנועה מבקש `octConf`, וכשהחציון של הצליל מתחת ל־`profile.octave.minConf` (הצליל `octave: 'unsure'`), **הרצועה נקבעת לפי המועמד הגבוה מבין השניים** (שמרני): אין ציון תנועה.
+  - **מדיניות האוקטבה (`OctavePolicy`) ו־`MonoRule` לא נוגעים במנתח.** הוא לא מדרג גובה; הבודקים הקיימים מדרגים, לפי הפרופיל של הקול (`VOICE_PROFILE`, כולל O6 של SAX).
+  - **`SungCtx.rule` לא מורחב** (SAX G18). ‏`ph` לכל צליל הוא שדה נוסף ב־`SungNoteDetail`, לא כלל חדש.
+  - **הצעה ל־SAX (לא כאן):** `MonoProfile.spectral?: SpectralAsk` (4.6).
+  - **MONO-CAPTURE-1** של SAX §7.5(ד) מכסה גם את `spectral`: כבוי → אותן מסגרות.
 - **`MicFrameInput.spectral?`** → ‏`micFrame` קורא ל־`spectralFrame` רק כשהשדה קיים, בדיוק כמו `chroma` ו־`centroid` היום. כך זה רץ גם על `tests/corpus` בלי מכשיר.
 - **`SungFrame.ph?: SpectralFeatures`**, ‏**`SungFrame.env`** ו־**`SungFrame.envGap`** כפי ש־SAX G20 מגדיר אותם.
 - **בלי הדגלים:** אף שדה לא נוסף, והמסגרות זהות עד הסיבית (PH-GOLD-1).
