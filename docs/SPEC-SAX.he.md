@@ -1,7 +1,7 @@
-# SPEC-SAX: קורס סקסופון, פרופיל כלי מונופוני גנרי ומדידה כנה (v5)
-Doc status: canonical — draft 5, after review round 4; not for build: the sax course (registered through the course registry R1), the generic monophonic profile (MonoProfile) with a shared octave stage (score-informed octave robustness, octavePolicy; voice holds to phrase), sax axes and tiers, the sax daily-plan source, written-pitch space (2026-12-04)
+# SPEC-SAX: קורס סקסופון, פרופיל כלי מונופוני גנרי ומדידה כנה (v6)
+Doc status: canonical — draft 6, after review round 5; not for build: the sax course (registered through the course registry R1), the generic monophonic profile (MonoProfile) with a shared octave stage (score-informed octave robustness, octavePolicy; voice holds to phrase), sax axes and tiers, the sax daily-plan source, written-pitch space (2026-12-04)
 
-טיוטה 5, 2026-12-04, אחרי סבב סקירה 4 (סעיף 17). נבדק מול `redesign-v2` ב־fe06ff04 (אין שינוי קוד ב־`src/` מאז c61f5dff; ‏R3 ב־6b3c53ab; ‏‏SPEC-COURSE-REGISTRY טיוטה 2, 29fb2d07, ורשימת השמות שלו מטיוטה 3, נספח ב). **תלוי ב־R3 ו־R1** (9.1, O9). **לא לבנייה** עד סבב נקי ([[spec-review-until-clean]]). הבעלים אישר את המחקר ב־2026-12-04.
+טיוטה 6, 2026-12-04, אחרי סבב סקירה 5 (סעיף 17). נבדק מול `redesign-v2` ב־afbbc5c8 (אין שינוי קוד ב־`src/` מאז c61f5dff; ‏R3 ב־6b3c53ab; ‏SPEC-COURSE-REGISTRY טיוטה 3, ‏82b844e5, ורשימת השמות שלו, נספח ב; ‏SPEC-VOICE-PHONATION טיוטה 4, ‏afbbc5c8). **תלוי ב־R3 ו־R1, בסדר R3 → R1 → שכבת ה־mono → סקסופון** (9.1, O9). **לא לבנייה** עד סבב נקי ([[spec-review-until-clean]]). הבעלים אישר את המחקר ב־2026-12-04.
 
 **הערה על שורת הסטטוס:** `tests/specsIndex.test.ts` מתיר רק canonical / partly superseded / superseded / historical. לכן, כמו בטיוטה 1 של SPEC-VOICE-2 (fa2f5257), הסטטוס הוא canonical והמילה "draft" נמצאת בתיאור. המסמך **לא** מחייב בנייה.
 
@@ -212,7 +212,7 @@ Doc status: canonical — draft 5, after review round 4; not for build: the sax 
 | G4 | בערך 8 | 6/8 | D, b | C4–C6 | כרומטיות, טנוטו |
 | G5 | 8–16 | | A, B♭, E♭, e, g | C4–D6 | סינקופה פשוטה |
 | G6 | 12–16 | 9/8, 5/8, 5/4 | E, A♭, f♯, c | C4–E♭6 | swung |
-| G7 | sungRule.ts:39 `sungRule(course: CourseId \| null \| undefined, …)` | voice / ear; **כל קורס אחר מקבל בשקט את כלל ה־Ear** (sungRule.ts:39–41) | **הפרמטר מצטמצם ל־`'ear' \| 'voice' \| null \| undefined`** (null/undefined = Ear, כמו היום; S10). ה־controller (game/controller.ts:934, :1017, :1085, שמעביר `this.cfg.course`) ממפה בעצמו, ב־**`switch (course)` ממצה**: `'voice'` → `'voice'`; ‏`'ear'`, null, undefined → `'ear'`; **כל קורס אחר: זורק ב־dev; ב־prod רושם `sungRule:unmapped` ומחזיר null**, והביצוע מוצג "לא נמדד", לא בכלל ה־Ear. **אסור** הטרנרי `c === 'voice' ? 'voice' : 'ear'`, שמחזיר את ברירת המחדל השקטה. ‏`SungRule.course` לא מורחב; לסקסופון טיפוס נפרד `MonoRule` (mono/profile.ts), שלא נכנס ל־game/controller. **אין משחקי סקסופון ב־v1** (12) |
+| G7 | 16–20 | 7/8, 7/4 | c♯, f | B3–F6 | |
 | G8 | 16–24 | 12/8 | B, D♭ | B♭3–F6 | קישוטים פשוטים |
 
 (עמודת "חידוש" לסטקטו/הדגשות/טנוטו/קישוטים: לפי קריאת הסוקר ב־S21 בסבב 1.)
@@ -394,8 +394,8 @@ export const SAX_ARP_FACTOR = [0.72, 0.72, 0.75, 0.75, 0.75, 0.75, 0.72, 0.72, 0
 | 3 | קרשנדו/דימינואנדו בלי סטייה ≥ 15¢; partial 3 על B♭/B/C נמוכים; palm keys D6–F6 בגובה (ביחס ל־`tuningRef`); `s-low` עד B♭3 (P1 נפתח) | proposal |
 | 4 | ויברטו (קלאסי): 4 גלים לפעמה ב־♩=72 → 4.8 ± 0.4 Hz, וב־♩=80 → 5.3 ± 0.4 Hz; partials 4–5 | S2 [V2]; S45 [R2] |
 | 5 | שליטה בקצב: 3 מול 4 גלים לפעמה; pp על צלילים נמוכים; partials עד 6; **שער אלטיסימו** = partials עד 6 נקיים על שלושה צלילי יסוד | proposal |
-| 6 | **אלטיסימו ראשון: G6–A6 כתוב** ±30¢ (ג׳אז/פופ, Q7); מנגינת אוברטונים | proposal |
-| 7 | סולם אלטיסימו עד C7; טווח דינמיקה ≥ 15 dB יחסי | proposal |
+| 6 | **ג׳אז/פופ:** אלטיסימו ראשון G6–A6 כתוב ±30¢ (Q7); מנגינת אוברטונים. **קלאסי** (S11 של סבב 5; בלי אלטיסימו): ויברטו קלאסי בטמפו, מעבר 4↔5 גלים לפעמה ב־♩ 60–92 (המדד של T4–T5, SAX-VIB-1); ‏palm keys D6–F6 ברצועת T6; ‏partials עד 8. **כולם:** טווח דינמיקה ≥ 12 dB יחסי, בצל עד הכיול | proposal |
+| 7 | **ג׳אז/פופ:** סולם אלטיסימו עד C7. **קלאסי:** pp שמתחיל על B♭3–C4 (`not-speaking` לא מופיע, והרמה היחסית בשליש התחתון של הביצוע); ‏palm keys ברצועת T7. **כולם:** טווח דינמיקה ≥ 15 dB יחסי, בצל עד הכיול | proposal |
 | 8 | אלטיסימו עד F7 בסולמות | **proposal** (בלי מקור; הציטוט של Rascher מטיוטה 2 הוסר, S1 לא מכיל אותו) |
 
 **Time**
@@ -556,14 +556,28 @@ export interface MonoProfile {
      - **הגבול הכן האמיתי:** פרופיל הקול בעומק ≈ 1.0 מגיע ל־1.09, ‏0.01 מתחת לסף. החזקות בקול מתעלמות מקריאות למטה (7.2.1), ולכן זה לא פוגע בהן.
      - **`half` ≥ 0.45 (k > 0)** לא מפריד לבד. ההכרעה כאן היא ב־`sub`.
      - **`conf ≥ 0.9` חלש:** הוא חותך רק את התחום 0.85–0.90. ‏YIN לא מחזיר גובה כש־CMNDF ≥ 0.15, ולכן `conf` תמיד > 0.85 (N4).
-3. **רציפות וצליל** (`noteOctave`, O-2). **הצורה הסופית** (טיוטה 5; השינויים מטיוטה 4 לסוף הסעיף):
+     - **הרגיסטר העליון, עד `maxHz` של כל פרופיל** (S10 של סבב 5; `sweep6.mjs`: אותו YIN ואותו `sub` כמו `sweep5.mjs`, עם `minHz`/`maxHz` של הפרופיל, ‏24 גבהים × 5 זרעים) [R5]:
+
+       | מה | אלט, ‏880–1710 Hz (`maxHz` 1760, ‏`minHz` 110) | טנור, ‏660–1282 Hz (`maxHz` 1320, ‏`minHz` 85) |
+       |---|---|---|
+       | נכון (רגיל, H2 חזק, ויברטו 50¢), ‏SNR 10–30 | k = 0 ב־100% | k = 0 ב־100% |
+       | חציון `sub` על k = 0 (f0Sure), ‏SNR 10 / 15 | −35.4 / −40.8 | −35.4 / −40.6 |
+       | הכפלת מחזור 0.8 / 0.95 / 1.0, ‏SNR 15 ו־30 | אף פעם לא בטוח− (0%) | אף פעם לא בטוח− (0%) |
+       | אוקטבה למטה נקייה, ‏SNR 15 ו־30 | בטוח− 100% | בטוח− 100% |
+       | ספקטרום זוגי −30 / −40 / −45, ‏SNR 30 | בטוח+ 0 / 0 / 8% | בטוח+ 0 / 0 / 8% |
+       | **הרגיסטר האמצעי עם ה־`maxHz` הגבוה** (אלט 140–880, טנור 104–660), נכון עם H2 חזק, ‏SNR 10–30 | k = 0 ב־100% (YIN לא בחר τ/2) | k = 0 ב־100% |
+       | overblow ברגיסטר האמצעי, ‏SNR 20 ו־30 | בטוח+ 100% | בטוח+ 100% |
+
+       כלומר אותם ספים מחזיקים עד `maxHz`, ו־−45 dB הוא אותו גבול כן. overblow של הצליל העליון עצמו לא נמדד: התוצאה מעל `maxHz` (ומעל טווח הכלי). סופרן ובריטון נמדדים עד ה־`maxHz` שלהם בשלב 13.
+3. **רציפות וצליל** (`noteOctave`, O-2). **הצורה הסופית** (טיוטה 6; השינויים לסוף הסעיף):
    ```ts
    noteOctave(frames, R, policy, opts?: { lineOffset?: number; minRunMs?: number; playback?: boolean })
      → { offset: number; state: 'ok' | 'off' | 'unsure'; f0Sure: boolean;
-         reason?: 'playback' | 'no-oct' | 'mixed' | 'unsure-frames' }
+         reason?: 'playback' | 'no-oct' | 'no-sub' | 'mixed' | 'unsure-frames' }
+       // reason can sit on 'ok' too: 'no-sub' (draft 6). Read f0Sure for trust, reason for why.
    ```
    - **המסגרות:** הקוליות והיציבות שחלון ה־YIN שלהן בתוך הצליל.
-   - **R של `state`:** ב־`'strict'` ‏R עצמו, **ו־`lineOffset` מתעלמים ממנו** (`'strict'` = האוקטבה הכתובה). ב־`'phrase'` ‏R + 12·`lineOffset`. ב־`'free'` ‏`state` תמיד `'ok'`.
+   - **R של `state`:** ב־`'strict'` ‏R עצמו, **ו־`lineOffset` מתעלמים ממנו** (`'strict'` = האוקטבה הכתובה). ב־`'phrase'` ‏R + 12·`lineOffset`. ב־`'free'` ‏`state` הוא `'ok'`, **חוץ מ־`opts.playback`**, שקודם לכל מדיניות (סעיף 1 בסדר למטה; כך `f0Sure` נשאר false; N4).
    - **המכנה:** כל המסגרות. מסגרת מצביעה ל־k רק אם |r| ≤ 100¢, או k = 0. מסגרת עם |r| > 100¢ ו־k ≠ 0 ("גובה אחר") נמצאת במכנה ולא מצביעה לאף k.
    - **רצף:** רצף של מסגרות עם אותו k ≠ 0 נספר רק אם הוא ≥ 3 מסגרות **וגם** ≥ `minRunMs` (60 מ״ש). **מה שובר רצף:** מסגרת עם k אחר, מסגרת לא קולית, ומסגרת לא בטוחה. אין גישור על פני מסגרת לא קולית.
    - **`offset`:** ה־k של ≥ 60% מהמסגרות. אין רוב כזה → ה־k השכיח (מדווח בלבד).
@@ -571,10 +585,15 @@ export interface MonoProfile {
      1. `opts.playback` (נגינת concert חופפת בלי אוזניות, שלב 5) → `'unsure'`, ‏`reason: 'playback'`;
      2. `'ok'`: ‏≥ 60% מהמסגרות ב־k = 0;
      3. `'off'`: ‏`offset ≠ 0` **עם ≥ 60% מהמסגרות בו**, ו־≥ 80% מהן בטוחות ובתוך רצפים שנספרים [הצעה];
-     4. `'unsure'`: כל השאר. ‏`reason`: ‏`'no-oct'` (אין `oct`), ‏`'mixed'` (אין k עם 60%), ‏`'unsure-frames'` (רוב ב־k ≠ 0, אבל לא מספיק בטוחות). **‏`'unsure'` לא נענש אף פעם.**
-   - **`f0Sure`** (S11, בשביל SPEC-VOICE-PHONATION, שבונה רצועות מ־2·f0): האם ה־f0 של הצליל אמין. **לא תלוי במדיניות:** תמיד מחושב מקריאה `'strict'` מול R′ = R + 12·(`lineOffset` ?? 0):
+     4. `'unsure'`: כל השאר. ‏`reason`: ‏`'no-oct'` (אין `oct`), ‏`'no-sub'` (אין `sub`, למטה), ‏`'mixed'` (אין k עם 60%), ‏`'unsure-frames'` (רוב ב־k ≠ 0, אבל לא מספיק בטוחות). **‏`'unsure'` לא נענש אף פעם.**
+   - **סדר הסיבות:** `'playback'` > `'no-oct'` > `'no-sub'` > `'mixed'` / `'unsure-frames'`.
+   - **`sub` חסר (`'no-sub'`, S4 של סבב 5):** ב־fallback (אין אנלייזר שני, או קלט offline בלי `subBuf`) ‏`oct` קיים ו־`sub` הוא null. אז:
+     - רוב ב־k = 0 → ‏`state: 'ok'` **עם `reason: 'no-sub'`** ו־`f0Sure: false`. **זו הסיבה הראשונה שמופיעה גם על `'ok'`**: הציון לא משתנה, ומי שצריך לדעת אם ה־f0 אמין קורא `f0Sure`, ומי שצריך לדעת למה קורא `reason`;
+     - רוב ב־k > 0 → ‏`'unsure'`, ‏`reason: 'no-sub'` (k > 0 לא בטוח בלי `sub`, שלב 2);
+     - רוב ב־k < 0 → כרגיל (k < 0 לא צריך `sub`).
+   - **`f0Sure`** (S11): האם ה־f0 של הצליל אמין. ב־SPEC-VOICE-PHONATION טיוטה 4 (afbbc5c8) הוא **לדיווח בלבד**: הרצועות שם נבנות מאשכולות k של `frameOctave` (≥ 20% מהמסגרות), ו־2·f0 רק כש־`reason` הוא `'no-oct'` או `'no-sub'` (N5). **לא תלוי במדיניות:** תמיד מחושב מקריאה `'strict'` מול R′ = R + 12·(`lineOffset` ?? 0):
      - הקריאה מול R′ היא `'off'` → true;
-     - הקריאה מול R′ היא `'ok'` → true רק אם `oct` קיים, החציון של `sub` במסגרות k = 0 ≤ **−30 dB**, והחציון של `conf` ≥ 0.9 [הצעה; נמדד, למטה];
+     - הקריאה מול R′ היא `'ok'` → true רק אם `oct` קיים, **`sub` קיים** (אחרת `'no-sub'`, ו־false), החציון של `sub` במסגרות k = 0 ≤ **−30 dB**, והחציון של `conf` ≥ 0.9 [הצעה; נמדד, למטה];
      - `'unsure'` (כל `reason`, כולל `'playback'`) → false.
      - **למה −30 ולא −40:** צליל שנוגן אוקטבה למטה בספקטרום זוגי נקרא ב־YIN **על היעד** (k = 0). ‏`sub` שלו: חציון −27.0 כשהאי־זוגיים ב־−30 dB (נתפס, `f0Sure = false` ב־100%), וחציון −36.3 … −36.8 כשהם ב־−40 dB (לא נתפס: הגבול הכן של למעלה).
      - **המרווח, נמדד** (`sweep5.mjs`, מחלקות נכונות: נקי, H2 חזק, ויברטו 50¢; החציון של `sub` על מסגרות k = 0):
@@ -587,12 +606,17 @@ export interface MonoProfile {
        | 30 | −54.0 | −42.6 | −36.7 | 3 מתוך 120 |
 
        הכלל הוא על **החציון של הצליל**, ולכן מסגרות בודדות מעל −30 לא משנות. המרווח של החציון: ≈ 5 dB ב־SNR 10, ‏≈ 10 dB ב־SNR 15. נגינה נשימתית מאוד (SNR < 10) לא נמדדה. אם `f0Sure` שגוי, זה בצד הבטוח: PHONATION לא מדרג את הצליל.
-   - **השימוש ב־PHONATION:** ה־callback סוגר על R ועל המדיניות: `octaveSure = (note) => noteOctave(note.frames, note.R, policy, { lineOffset }).f0Sure`.
+   - **השימוש ב־PHONATION (טיוטה 4):** ‏`noteOctave(note.frames, R, 'strict', { lineOffset })` לכל צליל, R = יעד הצליל. הרצועה מאשכולות k; ‏`f0Sure` לדיווח; ‏`reason` קובע: ‏`'playback'` → אין רצועה; ‏`'no-oct'` או `'no-sub'` → 2·f0 (ה־fallback שלו).
    - **השינויים מטיוטה 4, לכותב PHONATION** (תואם לאחור: שדות נוספים בלבד):
      - **חדש:** ‏`reason?` בתוצאה, ו־`opts.playback?`.
      - **`f0Sure` מוגדר עכשיו בכל מדיניות:** תמיד מקריאה `'strict'` מול R + 12·`lineOffset`. ב־`'strict'` בלי `lineOffset` הערך זהה לטיוטה 4.
      - **`lineOffset` ב־`'strict'`:** לא משנה את `state`, אבל כן משנה את `f0Sure`. זמר שכל הקו שלו אוקטבה מתחת ל־`lineOffset` = −1 מקבל `state: 'off'`, ו־`f0Sure` נקבע מול הקו (k = 0 ו־`sub`).
      - **`'off'`** דורש עכשיו במפורש 60% מהמסגרות ב־`offset`.
+   - **השינויים בטיוטה 6, לכותב PHONATION** (שדות וערכים נוספים בלבד):
+     - **`reason: 'no-sub'`** (חדש). **יכול להופיע גם על `state: 'ok'`.** זה השדה שהשורה "2·f0 רק כשאין `oct`, או ב־fallback של SAX" צריכה.
+     - `f0Sure` false כש־`sub` חסר (היה לא מוגדר).
+     - ב־`'free'`: ‏`playback` קודם, ‏`'unsure'`.
+     - **R תמיד בגובה צליל** (sounding). בסקסופון: R_j = E_j − `transpose` + `tuningCents`/100 (7.3 שלב 6). בקול אין שינוי (transpose 0).
 4. **צליל ≤ D4 כתוב** לא נכשל על אוקטבה עד הכיול (שלב 12): `octave-check` (10.1).
 5. **דרון או ליווי בלי אוזניות (S4).** דרון בגובה היעד, ב־−26 dB במיקרופון, הופך overblow אמיתי של +12 ל"לא בטוח" ב־120/120 מסגרות (rv3 של הסוקר): הדרון יושב על הביטים של f/2. לכן, בזמן שנגינת concert (דרון, ליווי, הדגמה) חופפת לביצוע, ואין אוזניות מאושרות:
    - הקורא מעביר `opts.playback: true` לצלילים שחופפים. התוצאה: ‏`state: 'unsure'`, ‏`reason: 'playback'`, ‏`f0Sure: false`.
@@ -608,7 +632,7 @@ export interface MonoProfile {
   - כלומר `'strict'` מעניש פחות ממה שאפשר. זה הכיוון הנכון: אף פעם לא מענישים כשלא בטוחים.
 - **למסמכים תלויים** (SPEC-VOICE-PHONATION):
   - `SingOptions.octFields?` ו־`envTap?` נשארים.
-  - ‏`noteOctave` מחזיר `{ offset, state, f0Sure, reason? }` (שלב 3). **אין שדה `sure`**. מי שקרא `sure === false` כ"לא בטוח" קורא `f0Sure === false`. השינויים מטיוטה 4: סוף שלב 3.
+  - ‏`noteOctave` מחזיר `{ offset, state, f0Sure, reason? }` (שלב 3; ‏`reason` גם על `'ok'`: ‏`'no-sub'`). **אין שדה `sure`**. מי שקרא `sure === false` כ"לא בטוח" קורא `f0Sure === false`. השינויים מטיוטה 4 ומטיוטה 5: סוף שלב 3.
   - ‏`frameOctave(frame, R).sure` נשאר לכל מסגרת.
   - המעטפת: ‏`envAt0` והסינון לפני הדצימציה (G20).
 - **בדיקה:** הניסוי הופך ל־`tests/monoOctave.test.ts` (MONO-OCT-1, ‏-2, ‏-6, ‏-8). הוא מריץ את `frameOctave` ו־`noteOctave` של הקוד על PCM דרך `micFrame` עם `subBuf`, ב־SNR מוגדר.
@@ -682,13 +706,14 @@ export interface MonoProfile {
 6. **מסכה אחת לכל ביצוע (S6).** ‏`holdCents` מחזיר `flipMask` (האינדקסים של מסגרות הקפיצה). קריאות על תת־קבוצות של אותה החזקה מקבלות `opts.flipMask` ולא מחשבות H מחדש:
    - `vibrato-jazz`: החלק המוקדם והחלק המאוחר (vocalMore.ts:252–253);
    - `breath-hold`: החלק האחרון (vocalMore.ts:93).
+   - **מקטעי `vowel-switch`** (SPEC-VOICE-PHONATION טיוטה 4, 5.2 שם: החציונים לכל מקטע של `vowelPitchHold`): כל מקטע מקבל את `opts.flipMask` של ההחזקה כולה. ‏`hum-open` לא צריך: ‏`humHeld` לא קורא סנטים.
 
    כך קפיצה בשליש האחרון היא קפיצה גם בתת־הקבוצה המאוחרת, ולא "האוקטבה שלה".
 - **החזקה שלמה באוקטבה אחרת, בטוחה:** למעלה: H = +1, ואין קפיצות. למטה: H = 0, והמסגרות לא בטווח של H + 1, ולכן אין קפיצות. בטון, כמו היום (vocal.test.ts:67 נשאר ירוק). **לא בטוחה:** נספרת כ־k = 0 ‏(H = 0), והמסגרות לא בטוחות, ולכן אין קפיצות. כמו היום.
 
 **שירים וקווים לא נכנסים לשינוי הזה** (השינוי הקטן, מומלץ). ‏`longNoteSteadiness` (voiceGrade.ts:411–417), ‏`hasVibrato` (vocal.ts:310), ‏`gradeVibratoNotes` (vocal.ts:1698) ו־`gradeSong` קוראים ל־`holdMetrics`/`centsTrack` בלי opts, ולכן נשארים `'free'`. אם יוחלט אחרת, זה שינוי שלישי עם צנרת `lineOffset` ובדיקות משלו (לא במסמך הזה).
 
-**פריטי הקול המושפעים: רשימה סגורה** (כל קורא שמעביר `{ octave: voiceHoldPolicy() }`, כש־`voiceHoldPolicy() = VOICE_OCT_PHRASE ? 'phrase' : 'free'`). ‏**19 סוגים**:
+**פריטי הקול המושפעים: רשימה סגורה** (כל קורא שמעביר `{ octave: voiceHoldPolicy() }`, כש־`voiceHoldPolicy() = VOICE_OCT_PHRASE ? 'phrase' : 'free'`). ‏‏**21 סוגים** (19 בקוד היום, ועוד 2 מ־SPEC-VOICE-PHONATION טיוטה 4):
 
 | נתיב | `VocalKind` | איפה |
 |---|---|---|
@@ -696,14 +721,17 @@ export interface MonoProfile {
 | `gradeTake` → ‏`gradeHold` | **`range`** (לכל צליל, בקצוות הטווח: שם קורות קפיצות הפלסט); **`vibrato-register`**; **`harmony-hold`** בשני המצבים (כולל הבחירה החופשית על `nearestMidi`); ענף **`default`** | vocal.ts:1734–1735, :1736–1737, :1740–1749, :1760 |
 | `gradeDynamic` | `dynamic` | vocal.ts:1394, :1415 |
 | `gradeMore` | `breath-hold`, ‏`fine-tune` (כולל O-5b), ‏`edge`, ‏`vibrato-jazz`, ‏`vibrato-widen`, ענף **`default`** | vocalMore.ts:89–93, :141–143, :203, :248–253, :266, :318 |
+| `gradeMore` → ‏`gradeHold`, על ההחזקה כולה (PHONATION טיוטה 4, ‏`MoreKind` חדשים) | **`vowel-switch`**, ‏**`hum-open`**: **כמו `hold`**, עם `{ octave: voiceHoldPolicy() }` | PHONATION 5.2 |
 
-**לא מושפעים: כל שאר 23 הסוגים של `VocalKind`** (vocal.ts:650, ‏:653, ‏:655), בשם (N6):
+**לא מושפעים: 24 סוגים**, בשם (N6): ‏23 מתוך 42 הסוגים שבקוד היום (vocal.ts:650, ‏:653, ‏:655), ועוד `phon-glide` מ־PHONATION טיוטה 4. **סה״כ `VocalKind`:** ‏42 בקוד + 3 מ־PHONATION = 45 = 21 מושפעים + 24 לא מושפעים.
 - קווים: `melody`, ‏`leap`, ‏`rhythmic`, ‏`staccato`, ‏`scale`, ‏`sight`, ‏`harmony-line`, ‏`ornament`, ‏`glide`, ‏`vibrato-notes`, ומנוע החלונות;
 - מתוזמנים: `time`, ‏`song`, ‏`scat`;
 - `MoreKind` שלא מגיעים ל־`holdMetrics`: `breath-phrase`, ‏`breath-plan`, ‏`drift-phrase`, ‏`siren`, ‏`terraced-scale`, ‏`terraced`, ‏`accents`, ‏`arc`, ‏`inflect`, ‏`micro`;
 - הסוגים של voiceGrade.ts ו־voiceP2.ts (`gradeMicro`, ‏`gradeRubato` ועוד). הסוקר בדק שאף אחד מהם לא מגיע ל־`holdMetrics`;
 - כל ה־Ear והמשחקים. **משחק `harmony-hold`** (ui/HarmonyHold.tsx:198) משתמש ב־`gradeHold(perChord, win)` **של engine/harmonyHold.ts**, לא בזה של vocal.ts, ולכן הוא מחוץ לשינוי. אין להעביר אליו מדיניות (N7);
 - `rangeFromGlide` של מבחן ההצבה.
+- **PHONATION טיוטה 4:** ‏**`phon-glide`** (`MoreKind` שלא מגיע ל־`holdMetrics`).
+- **פריטי `phon: 'trill'`** (בכל `kind`: ‏`hold`, ‏`siren`, ‏`phon-glide`) מנותבים ל־`trillGrade` **לפני** בדיקת ה־kind (Vocal.tsx:1189), ולא מגיעים ל־`gradeHold` או ל־`holdMetrics`. זו **הערה על השורה של `hold`**, לא סוג נוסף בספירה: ‏`hold` ברשימה המושפעת לא חל עליהם.
 
 **קליטה.** כשהדגל דלוק, פריטים מהטבלה פותחים `sing()` עם `octFields: true`. ‏`sub` מגיע מהאנלייזר השני של 4096 (O-1b, גנרי), ולכן גם קפיצות מעל יעדים נמוכים של קול גברי נמדדות. ‏MONO-CAPTURE-1 מוכיח ש־`hz`, ‏`confidence` ו־`rms` זהים לסיבית. ב־fallback בלי אנלייזר שני, קפיצה למעלה מיעד שה־f/2 שלו מתחת ל־150 Hz "לא בטוחה", והשינוי לא פועל שם.
 
@@ -742,7 +770,7 @@ export interface MonoProfile {
 | VOICE-OCT-10 | **מחוץ לשינוי:** `vibrato-notes`, ‏`song` (`longNoteSteadiness`), ‏Ear (sing-seq, ‏singinterval) עם קפיצות: זהים להיום |
 | VOICE-OCT-11 | **הכפלת מחזור בזנב** (S2): החזקה ב־**165 Hz וב־220 Hz** (פרופיל הקול), עם 0.5 ש׳ אחרונות בהכפלת מחזור 0.8 ו־0.95, ‏SNR 20 ו־30. הבדיקה מוודאת קודם ש־YIN באמת קורא שם k = −1 (אחרת היא לא בודקת כלום). תוצאה: **אין קפיצה**, אין `octaveFlip` ואין `octave-flip`, ו־H = 0. **‏110 Hz נשאר כמקרה נפרד:** תת־האוקטבה (55 Hz) מחוץ לטווח של YIN, המסגרות לא קוליות, והתוצאה זהה להיום |
 | VOICE-OCT-12 | **החלפת ספקטרום:** 60% ראשונים בספקטרום זוגי ב־−30 dB (YIN קורא +12, לא בטוח), ו־40% אחרונים בספקטרום רגיל. ‏H = 0, אין קפיצות, תוצאה זהה להיום |
-| VOICE-OCT-13 | **מסכה אחת:** `vibrato-jazz` ו־`breath-hold` עם קפיצה בשליש האחרון: תת־הקבוצה המאוחרת מקבלת `flipMask`, והקפיצה מוצאת גם שם (לא "האוקטבה שלה") |
+| VOICE-OCT-13 | **מסכה אחת:** `vibrato-jazz`, ‏`breath-hold` ומקטעי `vowel-switch` (PHONATION) עם קפיצה בשליש האחרון: תת־הקבוצה המאוחרת מקבלת `flipMask`, והקפיצה מוצאת גם שם (לא "האוקטבה שלה") |
 | VOICE-OCT-14 | **בלי opts:** ‏`holdMetrics(frames, target)` מחזיר אובייקט עם בדיוק המפתחות של היום (אין `octaveFlip`, אין `octave`), גם כשיש `oct` במסגרות |
 
 ### 7.3 מסלול הטכניקה: `monoNotes`
@@ -777,7 +805,7 @@ export function monoNotes(frames: SungFrame[], profile: MonoProfile, expected: r
    - **שוויון:** קודם התאמה, אחר כך הצפוי המוקדם יותר.
    - **צליל מותאם עם pc ≤ 0.7:** ‏`expected` = E_j, ‏`cents` = 100·(d − 12·o). ‏`o` משמש רק ליישור. **האוקטבה שנשמעה נקבעת בשלב 6** מ־`noteOctave(...).offset`, ו־`pitch` = E_j + 12·`offset`. כך היישור והאוקטבה לא יכולים לסתור זה את זה (S5). כך +55¢ = הצליל הנכון עם `sharp`, ו־+80¢ = צליל אחר.
    - **צליל מותאם עם pc > 0.7, או צליל נוסף:** עיגול רגיל (צליל אחר), ‏`expected` = null.
-6. **אוקטבה:** `noteOctave(frames, E_j, 'strict')` (O-2) לכל צליל מותאם:
+6. **אוקטבה:** `noteOctave(rawFrames, R_j, 'strict')` (O-2) לכל צליל מותאם, כאשר **R_j = E_j − `profile.transpose` + `tuningCents`/100, בגובה צליל** (sounding, כולל היסט המפגש), ו־`rawFrames` הן המסגרות של הצליל **לפני** ההמרה של שלב 2 (S3 של סבב 5). ‏`frameOctave` מגדיר R בגובה צליל (7.2 א שלב 2). עם E_j הכתוב, אלט היה נותן u ≈ +900¢ (k = 1, ‏r = −300¢, "גובה אחר") וטנור u ≈ +1400¢, וכל צליל היה `'unsure'`: בדיקת האוקטבה לא הייתה יורה אף פעם. **אותו כלל** ב־`frameOctave` של `saxAnalyze` ובכל פריט החזקה של סקסופון. התוצאה:
    - `state 'ok'` → ‏`octave: 'ok'`;
    - `state 'off'` מעל D4 כתוב (או אחרי הכיול) → ‏`'up'`/`'down'`, והצליל שגוי;
    - `state 'off'` על צליל ≤ D4 כתוב, עד הכיול → ‏**`'check'`** (`octave-check`, 10.1): מוצג, לא מכשיל;
@@ -788,7 +816,7 @@ export function monoNotes(frames: SungFrame[], profile: MonoProfile, expected: r
    - **גבולות כנים:** יחסי לביצוע בלבד. מרחק, `agc`, החדר והאוזניות משנים אותו, ולכן אין לו משמעות מוחלטת ולא משווים אותו בין ביצועים.
    - **`analyzeTake` לא מדרג אותו תחת `mono`** (הטבלה בשלב 8). רק `saxAnalyze` משתמש בו, כמידע (הדגשות, שלב 9).
 8. **`analyzeTake` (B2, B3):**
-   - **הקלט:** `PlayedNote[]`, ‏`{ pitch, on, off, vel }` כמו היום, ועוד שדות צד אופציונליים ש־`analyzeTake` מתעלם מהם: `cents?`, ‏`art?`, ו־**`oct?: { offset: number; state: MonoNote['octave'] }`** (drills/types.ts:941).
+   - **הקלט:** `PlayedNote[]`, ‏`{ pitch, on, off, vel }` כמו היום, ועוד שדות צד אופציונליים ש־`analyzeTake` מתעלם מהם: `cents?`, ‏`art?`, ו־**`oct?: { offset: number; state: MonoNote['octave']; reason?: NoteOctave['reason'] }`** (drills/types.ts:941; N7).
    - **`pitch` שנמסר:** **E_j, אלא אם `octave` הוא `'up'`/`'down'`** (כלומר `'off'` בטוח שלא תחת `octave-check`). אז E_j + 12·`noteOctave(...).offset` (לא `o` של היישור). כך צליל `'unsure'` או `'check'` הוא `ok` ב־`analyzeTake`, ולא מוריד את `accuracy` ואת הפסק (analyze.ts:1269–1273 סופר צלילים כאלה כ־`!ok[i]`). צליל נוסף: הגובה המעוגל, כמו היום. ‏`PlayedNote.oct` נושא גם את `reason`.
    - **האפשרויות: `{ mono: true }`** (חדש, analyze.ts:549). ‏**`mic` לא מועבר:** `mic` אומר "פסנתר שנשמע במיקרופון", ויש לו תופעות לוואי של פסנתר. ‏`mono` ו־`mic` יחד → שגיאה ב־dev. בלי `mono`: זהה לסיבית (MONO-VOICE-1 מריץ את `analyzeTake` עם `mic`, בלי `mic`, ובלי `mono`).
 
@@ -797,23 +825,27 @@ export function monoNotes(frames: SungFrame[], profile: MonoProfile, expected: r
      | :442, :856 | ספי SD (`th.sd ≥ 28`, ‏`th.hands ≥ 35`) | כמו `mic`: גבולות שעון המסגרות, כוונה מוצהרת |
      | :874, :878 | רצפות IOI | כמו `mic` |
      | :1214 | `{ mic }` לחישוב ה־switch | כמו `mic` |
-     | :552, :554, :771 | `vl`, ‏`ct`, ‏`holds` (מהירות קלידים ושחרור) | מדולגים, כמו `mic` |
+     | :552, :554, :771 | **:552 `goal.vl`** (החזרה מוקדמת להובלת קולות), **:554 `goal.ct`** (החזרה מוקדמת ל"צליל אחד, הרבה אקורדים"), ‏:771 `holds` (שחרור) | מדולגים, כמו `mic`: השומרים ב־:552 וב־:554 הופכים ל־`!opts.mic && !opts.mono` |
      | :990 | `cresc` מהמהירויות | מדולג, כמו `mic` |
      | :1295 | `octaveOff` | מדולג, כמו `mic` |
-     | :899 | `analyzeTouch` (מהירות, פדל, אקורדים, אנרגיית `micTouch`) | **מדולג:** `touch` הוא התוצאה הריקה (בלי factors, ‏report בלי `shape`), ולכן :906, :990 ו־:1218 לא קוראים כלום. ארטיקולציה ודינמיקה ב־`saxAnalyze` |
+     | :899 | `analyzeTouch` | **רץ, עם `{ mono: true }`** (B1 של סבב 5; ‏`TouchOpts.mono?` חדש, מועבר בקריאה ב־:899). **‏`pianoTouch` = false:** המקור הוא שורת `pianoTouch` של sax ב־9.1 (1), כי touch.ts:109 היא רשימת החרגה ו־`'sax'` לא בה; **assert ב־dev:** `opts.mono` ⇒ `!pianoTouch(drill)`. לכן `velOk` ו־`releaseOk` false, ולא רצים: כל מה שבתוך `if (velOk)` (touch.ts:1055–1071: shape, ‏zones, ‏hairpins, ‏level, ‏fingers, ‏accents, ‏subito, ‏model, ‏melody), ‏`chordsOf`, ‏`lengthsOf`, ‏`articulationOf`, ‏pedal ו־una corda. ‏`analyzeMicTouch` לא רץ (אין `mic`). **רצים:** **G5 drift** (:1100–1118, "rushed ♩a→♩b" / "dragged", מ־4%); **G5 swing** (:1120–1126, לפי השער בשורה הבאה); **G10/G11 `trillOf` / `leapsOf`** (:1074–1079), תזמון בלבד (`velOk = false`): התנאי ב־:1074 מקבל `\|\| opts.mono` |
+     | :576–578, :899 | swing | **`swingMeasured` ו־`swingR` לא משתנים** (זמני הציפייה נשארים לפי היחס שנמדד; בלי זה נגן סווינג בסלור היה נענש דרך SD מול 2/3). ‏`analyzeTake` מעביר ל־`analyzeTouch` את `swing` **רק כשכל צליל מותאם הוא `PlayedNote.art === 'tongued'`** (P5). אחרת `swing` = null: אין `report.swing` ואין factor, ו־`saxAnalyze` אומר "הסווינג לא נמדד (סלור)" / "Swing not measured (slurred)". זה המקום היחיד ש־`analyzeTake` קורא שדה צד |
      | :969–986 | `velSD`, ‏`bandHit` (`even-*` תחת `lvl`) | **מדולג** (אין לו שער `mic`; היום מנוטרל רק כי vel = 64) |
+     | :691, :1320 ו־`TakeMetrics` | המדדים `velSD`, ‏`velMean`, ‏`bandHit`, ‏`accentGap` | **null תחת `mono`** (N6): אף מסך (DrillTake.tsx:1694, "vel SD") או רשומה לא קורא את `vel` של המעטפת כמהירות MIDI |
      | :998–1013 | `accentGap` ("הדגשות חלשות מדי", ‏"הקול העליון לא שר") | **מדולג** |
      | :1015–1048 | factors של `goal.articulation` מ־`artBy` (לגאטו: פערים וחפיפה; סטקטו `kdr`; פורטטו) | **מדולג.** ‏`kot`/`kdr` נשארים במדדים, בלי factor |
      | :1069–1075 | `handArt` | **מדולג** |
      | (בדיקה של כל factor) | :913 wrong/missing, ‏:922–928 אי־שוויון (`cv`), ‏:941 SD זמן, ‏:947 צליל רחוק, ‏sections, ‏phrase/playRest, ‏`fs` (תיבות ריקות, צלילים מחוץ לאקורד), כרטיסי כללים, ‏hesitations, ‏graces, ‏:1218 switch | **נשארים.** ‏:922–928 עם הנוסח של `fretted` ("Uneven notes", לא "RH") |
      | | :934 "Bumps at thumb crossings", ‏:955 hands, ‏goal.register (C3–G4 של קולות פסנתר), ‏pairVoicing | **מדולגים** (פסנתר בלבד) |
-     | | :964 chordSpread, ‏ct, ‏vl, ‏החזרה של קול | null במונופוני; **assert** ב־dev שהם null תחת `mono` |
+     | | :963 `chordSpread`, ‏:1083 `voiceLeading` (`goal.chordSets`), ‏החזרה של קול | null במונופוני; **assert** ב־dev שהם null תחת `mono` |
+     | :826, :1077 | `chordToneOnBeats` (`goal.chordTonesOnBeats`) | **נשאר.** קווי האריס צריכים אותו (:1231); על קו אחד הוא לא null, ולכן **אין עליו assert** |
+     | :1231 | הקלה של האריס (`accClean` ב־90% עם צלילי אקורד בכל פעמה) | **לפי תפקיד המשפחה, לא לפי שם:** היום `family === 'harris' \|\| 'k-bebop'` מילולי, ולכן `s-harris` (וגם `g-harris`, באג קיים) מקבל את כלל ה־100%. התיקון: אתר (1ב) ב־9.1 |
      | :906 | `micFew` | **מדולג** |
      | :963, :1348 | `pianoTouch` | **false** |
      | :1222 | `micUnmeasurable` (sev 999, "צריך מקלדת MIDI") | **מדולג** |
      | :1269–1290 | `octaveShift` ("המקלדת מוזזת") | **לא מחושב.** ‏`saxAnalyze` עושה `octave-line` |
 
-   - `voice` **כבוי**, כי הוא משנה את התזמון (:860, :870). סווינג ואורך צליל מ־`off` נשארים.
+   - `voice` **כבוי**, כי הוא משנה את התזמון (:860, :870). **אורך צליל נמדד רק ב־`saxAnalyze`** (סטקטו, legato-tongued): ‏`holds`, ‏`artBy`, ‏`lengthsOf` ו־`handArt` מדולגים. סווינג: השורה בטבלה (טיוטה 5 אמרה "סווינג ואורך צליל מ־`off` נשארים", וזה לא היה נכון).
 9. **`saxAnalyze`**, אחרי `analyzeTake`:
    - **רצועה:** צליל שנמצא נכון אבל |`cents`| > רצועת הדרגה → `sharp`/`flat`.
    - **אוקטבה, מ־`PlayedNote.oct`:** ‏`'up'`/`'down'` → ‏`octave±`; ‏`'check'` → ‏`octave-check`; ‏`'unsure'` → ‏`octave-unsure`.
@@ -838,10 +870,10 @@ export function monoNotes(frames: SungFrame[], profile: MonoProfile, expected: r
 | G2 | adapters.ts:101–102 `SingOptions` | `minHz`, ‏`fftSize` | + `maxHz?`, ‏`lowpass?`, ‏`octFields?` (O-3), ‏`envTap?`. ‏pitchCapture.ts:12, :111 מעבירים |
 | G3 | micFrame.ts:28–32 | `minHz` בלבד | + `maxHz`; בלי: ברירת המחדל של YIN |
 | G4 | yin.ts `downsample` | ממוצע של 4 | `lowpass: true` → FIR של 15 ברזים, windowed-sinc (Hamming), חיתוך ב־0.8 מה־Nyquist החדש [הצעה] (N4). מספרי הבריטון ב־7.2 א נמדדו עם ממוצע ועם FIR של הסוקר, והתוצאות זהות. בלי הדגל: אותו ממוצע (בס לא משתנה) |
-| G5 | vocal.ts:26 `voiced()` | 55–1400, 0.8 | `voiced(f, minConf, hz = [55, 1400])` |
+| G5 | vocal.ts:26 `voiced()` | 55–1400, 0.8 | `voiced(f, minConf, hz = [55, 1400])`, מ־`profile.voicedHz` (טבלת הקליטה) |
 | G5b | **sungWindows.ts:61 `isVoiced`** | **60–1200**, 0.8 | `isVoiced(f, hz = [60, 1200])`, מ־`profile.windowVoicedHz`. נפרד מ־G5, כדי שחיבור `VOICE_PROFILE` לא ישנה את הקול |
 | G6 | vocal.ts:393 `passCents` | 65/60 | נשאר. ‏`VOICE_PROFILE.passCents = (t, d) => passCents(d)` |
-| G7 | sungRule.ts:39 `sungRule` | voice / ear; **כל קורס אחר מקבל בשקט את כלל ה־Ear** (sungRule.ts:39–41) | לא מרחיבים את `SungRule.course`, ו**מצמצמים את הפרמטר ל־`'ear' \| 'voice'`** (7.5 ה). לסקסופון טיפוס נפרד `MonoRule` (mono/profile.ts), שלא נכנס ל־game/controller. **אין משחקי סקסופון ב־v1** (12); משחקים יבואו אחר כך כענף `MonoRule` נפרד ב־controller, במפרט משלהם |
+| G7 | sungRule.ts:39 `sungRule(course: CourseId \| null \| undefined, …)` | voice / ear; **כל קורס אחר מקבל בשקט את כלל ה־Ear** (sungRule.ts:39–41) | **הפרמטר מצטמצם ל־`'ear' \| 'voice' \| null \| undefined`** (null/undefined = Ear, כמו היום; S10). ה־controller (game/controller.ts:934, :1017, :1085, שמעביר `this.cfg.course`) ממפה בעצמו, ב־**`switch (course)` ממצה**: `'voice'` → `'voice'`; `'ear'`, null, undefined → `'ear'`; **כל קורס אחר: זורק ב־dev; ב־prod רושם `sungRule:unmapped` ומחזיר null**, והביצוע מוצג "לא נמדד", לא בכלל ה־Ear. **אסור** הטרנרי `c === 'voice' ? 'voice' : 'ear'`, שמחזיר את ברירת המחדל השקטה. `SungRule.course` לא מורחב; לסקסופון טיפוס נפרד `MonoRule` (mono/profile.ts), שלא נכנס ל־game/controller. **אין משחקי סקסופון ב־v1** (12); משחקים יבואו אחר כך כענף `MonoRule` נפרד ב־controller, במפרט משלהם. גרסה אחת בלבד של השורה הזאת (S7 של סבב 5) |
 | G8 | sungWindows.ts:49–71 | קבועים | `WindowOptions.profile?` ‏→ `window`, ‏`windowVoicedHz`, ‏`octave`. בלי: היום |
 | G9 | sungWindows.ts `reattackAt` | dip ב־`rms` של המסגרת, או מסגרת לא קולית | עם `env`: ה־dip נבדק על המעטפת. בלי: היום. **שליליים:** שפל של ויברטו וקרשנדו רך על צליל מוחזק לא נחשבים התחלה (SAX-ARTIC-1) |
 | G10 | vocal.ts:150–178 `vibratoOf` | 15¢, 3.5–8.5 | `vibratoOf(track, residual, v = VOICE_VIBRATO)` |
@@ -861,14 +893,18 @@ export function monoNotes(frames: SungFrame[], profile: MonoProfile, expected: r
 
 **ערכי הקליטה לפי פרופיל** (N8; [הצעה], לכיול בשלב 12. הטווחים בצליל, S39–S40 [?], וההמרות [calc]):
 
-| פרופיל | הצליל הנמוך (sounding) | `minHz` | `maxHz` | `fftSize` | `lowpass` | `hopMs` | מסלול בניסוי 7.2 א |
-|---|---|---|---|---|---|---|---|
-| קול, Ear | — | 70 (היום) | 1100 (היום) | 2048 | — | 33 (היום) | 1 |
-| בס | — | היום (`bassPitchOpts`) | היום | היום | כן (היום) | היום | 2 |
-| אלט | D♭3 ≈ 138.6 Hz | 110 | 1760 | 2048 | — | 20 | 1 |
-| טנור | A♭2 ≈ 103.8 Hz | 85 | 1320 | 2048 | — | 20 | 1 |
-| סופרן | A♭3 ≈ 207.7 Hz | 170 | 2350 | 2048 | — | 20 | 1 |
-| בריטון | D♭2 ≈ 69.3 Hz (A1 ≈ 55 Hz עם A נמוך) | 50 | 880 | 4096 | כן | 20, ‏33 אם SAX-DEV-1 נכשל | 2 |
+| פרופיל | הצליל הנמוך (sounding) | `minHz` | `maxHz` | `voicedHz` / `windowVoicedHz` | `fftSize` | `lowpass` | `hopMs` | מסלול בניסוי 7.2 א |
+|---|---|---|---|---|---|---|---|---|
+| קול, Ear | — | 70 (היום) | 1100 (היום) | 55–1400 / 60–1200 (היום) | 2048 | — | 33 (היום) | 1 |
+| בס | — | היום (`bassPitchOpts`) | היום | היום | היום | כן (היום) | היום | 2 |
+| אלט | D♭3 ≈ 138.6 Hz | 110 | 1760 | 110–1760 / 110–1760 | 2048 | — | 20 | 1 |
+| טנור | A♭2 ≈ 103.8 Hz | 85 | 1320 | 85–1320 / 85–1320 | 2048 | — | 20 | 1 |
+| סופרן | A♭3 ≈ 207.7 Hz | 170 | **2640** | 170–2640 / 170–2640 | 2048 | — | 20 | 1 |
+| בריטון | D♭2 ≈ 69.3 Hz (A1 ≈ 55 Hz עם A נמוך) | 50 | 880 | 50–880 / 50–880 | 4096 | כן | 20, ‏33 אם SAX-DEV-1 נכשל | 2 |
+
+- **למה ה־`maxHz` האלה** (S9, ‏S10 של סבב 5): הצליל העליון המדורג הוא F7 כתוב (Sound T8). אלט: A♭6 ≈ 1661 Hz בצליל; טנור: E♭6 ≈ 1245 Hz; עם ויברטו וכיפוף ≈ +50¢: ‏≈ 1710 / 1282 Hz. התקרה האמיתית של YIN היא `sampleRate` / floor(`sampleRate` / `maxHz`): ‏1760 → 1778 Hz ב־48 kHz ו־1764 ב־44.1 kHz; ‏1320 → 1333 / 1336 Hz. **סופרן:** F7 כתוב = D♯7 ≈ 2489 Hz, ולכן ≥ 2640 (N7). ‏1100 לאלט היה חותך מ־B♭6 כתוב (T7–T8).
+- **השערים הקוליים** (`voicedHz` ל־`voiced()`, G5; ‏`windowVoicedHz` למנוע החלונות, G5b) = [`minHz`, `maxHz`] בכל פרופיל סקסופון. בלי זה, ברירות המחדל של היום (55–1400, ‏60–1200) היו הופכות את האלטיסימו של האלט ללא קולי.
+- **המחיר של `maxHz` גבוה:** YIN רשאי לבחור τ/2 בצלילים עם H2 חזק עד `maxHz`/2. נמדד ב־7.2 א (שורת "הרגיסטר האמצעי"): ‏k = 0 ב־100%. שלב האוקטבה הוא הרשת אם זה קורה באודיו אמיתי. ‏MONO-OCT-9.
 
 ### 7.5 ערובה: הקול וה־Ear לא משתנים, חוץ משינוי מכוון אחד
 
@@ -894,11 +930,10 @@ export function monoNotes(frames: SungFrame[], profile: MonoProfile, expected: r
    - **מצב ברמת המודול** (S4): לעץ הקפוא יש עותקים משלו של משתנים גלובליים: `analyze.ts:464 gradeTier` (`setGradeTier`, נקבע ב־Drills.tsx:518; משנה את הספים של `analyzeTake`), ‏`encore/placement.ts:297 ctx` (`setInstrumentCtx`), ‏`offer/gate.ts:82 STAMPS`. הדיפרנציאל **קורא לכל setter בשני העצים עם אותו ערך**, ומגריל `gradeTier ∈ {−1, 0…8}`. רשימת ה־setters נוצרת בסקריפט (כל `export function set*` וכל `let` ברמת המודול שמיוצא setter שלו), ו־MONO-FROZEN-1 נכשל על setter שלא נקרא.
    - **חיים:**
      - קפיאה מחדש רק ב־commit שנסקר, עם MANIFEST חדש.
-     - **`tests/frozen/` נמחק** אחרי שהשער של 1ב עבר וריצת הקורפוס התקבלה.
+     - **`tests/frozen/` נשאר עד שהשער של שלב 5 עובר** (S6 של סבב 5). שלב 2 (G1–G23) ושלב 5 (`analyzeTake` עם `mono`) צריכים אותו כהעתק הייחוס ל"בלי האפשרות: זהה לסיבית" (MONO-VOICE-1, ‏SAX-TECH-3). נמחק אחרי השער של שלב 5 וריצת הקורפוס שלו.
+     - **שינוי התנהגות מכוון בקובץ מהסגירה לפני כן** (חוץ מ־O6 של 1ב) = קפיאה מחדש ב־commit שנסקר, עם MANIFEST חדש ושורה בטבלת ה־goldens.
      - עד אז `tsc -b` בודק 296 קבצים נוספים (`include: ["tests"]`). ה־ratchets של R3 סורקים רק את `src/`, ולכן הם לא מושפעים (הסוקר בדק).
-   - **סדר מול R1** (S4): שלבים 3 ו־7 של R1 עורכים קבצים בסגירה (analyze.ts, ‏guitarAnalyze.ts, ‏tierBounds.ts, ‏touch.ts…). **הבחירה: (ב).** שינויי R1 שנכנסים בין הקפאה לשער חייבים להשאיר את MONO-VOICE-1 ירוק בלי לשנות אותו, וזה משמש גם כהוכחת השקילות של R1. תיקוני `KNOWN_GAP` (שלב 13 של R1) לא נכנסים לפני השער של 1ב.
-     - חבילות מ־`node_modules` לא מוקפאות (נעולות ב־package-lock).
-     - הרשימה נוצרת בסקריפט (`scripts/freezeClosure.mjs` [הצעה]), ונשמרת ב־`tests/frozen/MANIFEST.json` עם ה־commit וה־hash של כל קובץ.
+   - **סדר מול R1** (S5 של סבב 5): **1א מתחיל אחרי ש־R1 מוזג, וההקפאה נלקחת ב־commit הזה** (אפשרות (א)). כך שינויי R1 (שלבים 3 ו־7 שלו עורכים analyze.ts, ‏guitarAnalyze.ts, ‏tierBounds.ts, ‏touch.ts) כבר בעץ הקפוא, ושני הבניינים לא קשורים זה בזה. טיוטה 5 בחרה (ב), במקביל, וזה סתר את סדר הבעלים R3 → R1 → mono → sax. תיקוני `KNOWN_GAP` (שלב 13 של R1) לא נכנסים לפני השער של שלב 5, או נכנסים עם קפיאה מחדש.
    - **MONO-FROZEN-1:** כל import בתוך `tests/frozen/` (סטטי, דינמי ו־`import type`) נפתר לקובץ בתוך `tests/frozen/` או לחבילה. **אף import לא מגיע ל־`src/`.** כל קובץ ב־MANIFEST קיים וה־hash שלו תואם. **ונכשל** על `import.meta.glob`, ‏`import()` לא מילולי, ‏`new URL(…, import.meta.url)` או `require(` בתוך העץ (היום אין אף אחד).
    - `pitchCapture.ts` (דפדפן) לא מוקפא. הוא מכוסה ב־MONO-CAPTURE-1 (עם ובלי האפשרויות).
 
@@ -944,8 +979,8 @@ export function monoNotes(frames: SungFrame[], profile: MonoProfile, expected: r
 | אפשרות | בעד | נגד |
 |---|---|---|
 | **אלט** | הנפוץ אצל מתחילים [?] S28b; הטווח בתוך YIN כמעט כולו | בג׳אז "הקול" ההיסטורי הוא בעיקר טנור (ידע כללי, לא מקור) |
-| **טנור** | מבוגרים בג׳אז; התוכן זהה (8.0) | `maxHz` 1400 לאלטיסימו |
-| סופרן / בריטון | — | סופרן עד 2000 Hz לא נבדק; בריטון צריך מסנן ו־4096 |
+| **טנור** | מבוגרים בג׳אז; התוכן זהה (8.0) | `maxHz` 1320 לאלטיסימו (E♭6 בצליל + 50¢; טבלת הקליטה ב־7.4) |
+| סופרן / בריטון | — | סופרן עד ≈ 2490 Hz (F7 כתוב) לא נבדק; בריטון צריך מסנן ו־4096 |
 
 **ההחלטה (D3, Q1):** אלט וטנור בהשקה, סופרן ובריטון בשלב 13. **קורס אחד או קורס לכל סוג: Q17.**
 
@@ -970,7 +1005,7 @@ export function monoNotes(frames: SungFrame[], profile: MonoProfile, expected: r
   - `notation: { written: transpose, fifths, octaveClef: false, tab: false }`; ‏`beta: true` (כמו `GUITAR.beta`, piece/instrument.ts:107).
 - **יצירה עם יותר מקול אחד:** הקול העליון, עם הודעה.
 - **`tests/pieceInstrument.test.ts`** מוודא שלוגיקת המאמן לא משתנה.
-- **מסלול הקליטה:** מסלול הגיטרה פותח קליטת גיטרה עם chroma (piece/instrument.ts:119), ו־`grade()` מקבל את המסגרות שלה. לסקסופון שדה חדש `PieceInstrument.capture: 'poly-chroma' | 'mono'`, ובו `'mono'`: מנוע הביצוע פותח קליטה בסגנון `sing()` עם `profile.capture`, ‏`envTap` ו־`octFields`, ו־`grade()` מקבל `SungFrame[]`. **השדה חי במתאם, מחוץ לרישום** (R1 D12). ברישום: ‏`InstrumentDef.piece` = `'sax'`, מזהה בלבד (האיחוד `'piano' | 'guitar' | null` מתרחב בשלב 4 של SAX; המתאם נשאר ב־piece/instrument.ts).
+- **מסלול הקליטה:** מסלול הגיטרה פותח קליטת גיטרה עם chroma (piece/instrument.ts:119), ו־`grade()` מקבל את המסגרות שלה. לסקסופון שדה חדש `PieceInstrument.capture: 'poly-chroma' | 'mono'`, ובו `'mono'`: מנוע הביצוע פותח קליטה בסגנון `sing()` עם `profile.capture`, ‏`envTap` ו־`octFields`, ו־`grade()` מקבל `SungFrame[]`. **השדה חי במתאם, מחוץ לרישום** (R1 D12). ברישום: ‏`InstrumentDef.piece` = **`'sax-alto'`** בשורת האלט ו־**`'sax-tenor'`** בשורת הטנור (`PieceInstrumentId`, G13; S8 של סבב 5), כך שחיפוש המתאם בוחר `SAX_ALTO` או `SAX_TENOR`. האיחוד `'piano' | 'guitar' | null` מתרחב בשני הערכים בשלב 4 של SAX; המתאמים נשארים ב־piece/instrument.ts.
 
 ### 8.4 התקדמות לפי סוג
 
@@ -990,11 +1025,11 @@ export function monoNotes(frames: SungFrame[], profile: MonoProfile, expected: r
 ### 9.1 המקור: `saxSource`, דרך רישום הקורס (R1)
 
 **תלות: R3 ו־R1 קודמים לסקסופון** (O9, החלטת בעלים 2026-12-04):
-- **R3:** בדיקת החיווט `tests/courseWiring.test.ts` (3c753cec), עם `wiringGaps(courses, fixture)` ו־`WIRING_DUMP=1`.
+- **R3:** בדיקת החיווט `tests/courseWiring.test.ts` (6b3c53ab), עם `wiringGaps(courses, fixture)` ו־`WIRING_DUMP=1`.
 - **R1:** רישום קורס וכלי אחד (`InstrumentDef` + ‏`CourseEntry`; ‏`CourseDef` נשאר טיפוס התצוגה של courses.ts; ‏‏‏docs/SPEC-COURSE-REGISTRY.he.md, טיוטה בסקירה; ‏docs/RESEARCH-INSTRUMENT-EXPANSION.he.md §R1). **המסמך הזה לא תלוי בפרטי הטיוטה של R1.** הוא קובע רק את הערכים של sax ואת האתרים ש־R3 לא רואה. השמות של R1 קובעים, והקורס **נרשם דרך R1**: אף טבלה לא נערכת ביד. ‏‏`MonoProfile` הוא **`InstrumentDef.mono`**, שדה עליון (`import type { MonoProfile }`), ונכנס ב**שלב 4** של SAX (רשימת השמות של הרישום, טיוטה 3). ‏`MonoProfile` עצמו נבנה בשלב 2. **הרישום:** שורה ב־`COURSE_IDS` + ‏`COURSE_DEFS`, ושורות ב־`INSTRUMENT_IDS` + ‏`INSTRUMENT_DEFS` לאלט ולטנור, שתיהן עם `storedAs: 'sax'` (קורס אחד לכל הסוגים; הסוג ב־`settings.saxType` ובפרטי הביצוע).
 
 **(0) השער (S7).** כש־`'sax'` רשום: **`wiringGaps([...COURSE_IDS], saxFixture)` = []**. ‏R3 ב־**6b3c53ab**.
-- זו כל רשימת R3. ב־6b3c53ab, על קורס `s-` מדומה: **90 שורות פער** ב־dump של הסוקר (`oct4/wiring.txt`; הסוקר סופר ≈ 104 כולל רשומות ה־inventory):
+- זו כל רשימת R3. ב־6b3c53ab, על קורס `s-` מדומה: **90 שורות פער** (ה־dump של הסוקר, `oct4/wiring.txt`):
   - **פונקציות שנופלות בשקט ל־keys/piano:** `courseOfFamily`, ‏`itemCourse`, ‏`parseItem`, ‏`instrumentOf` (keyMastery), ‏`instOfFamily`, ‏`isDrumFamily`/`placeDrums`, ‏`drillEvents`, ‏`drillInst`, ‏`pianoTouch`, ‏`isBassDrill`, ‏`notMeasuredLine`, ‏`feedsGroove`, ‏`fadeable`, ‏`unisonLine`, ‏`isMixedSticking`, ‏`customFromDrill`, ‏`withBassTuning`, ‏`generateRaw`, ‏`courseOf` (courses.ts, ‏`?? COURSES[0]`), ‏`normCourse`, ‏`decodePhraseRef`/`submissionKey` (encore), ‏`drillCourseOf`, ‏`instrumentOfCourse`, ‏`courseTopTier`;
   - **טבלות בלי מפתח sax:** `COURSE_AREAS`, ‏`AXES`, ‏`COURSE_SECTIONS`, ‏`COURSE_OPENERS`, ‏`COURSE_UNIT`, ‏`LADDER`, ‏`PROMISE`, ‏`TASTES`, ‏`DRILL_PREFIX`, ‏`FAMILY_HOME`, ‏`CHAIN_INSTS`, ‏`WARM_ROTATION`, ‏`DA_COURSES`, ‏חמשת מקורות התגים, ועוד;
   - **18 unions** (`TestCourse`, ‏`KeyInstrument`, ‏`LadderInst`, ‏`TierInst`, ‏`DrillInst`, ‏`PieceInstrumentId` ועוד).
@@ -1022,7 +1057,7 @@ export function monoNotes(frames: SungFrame[], profile: MonoProfile, expected: r
 | `DRILL_PREFIX` (courseStart) | `s-` → `'sax'`. משפחת `s-` **לא** נספרת כהתקדמות keys |
 | `courseOfFamily`, ‏`itemCourse`, ‏`drillCourseOf`, ‏`courseOf` | `s-*` → `'sax'` |
 | `instOfFamily`, ‏`instrumentOf`, ‏`drillInst`, ‏`drillEvents`, ‏`customFromDrill` | `'sax'` |
-| `notMeasuredLine` (`InstrumentDef.notMeasured: 'mono'`, כמו ברישום) | שורת "לא נמדד" של סקסופון (5.3): אצבוע, צליל, סאבטון, גראול, חצי לשון |
+| `notMeasuredLine` (מ־**`InstrumentDef.mono.notMeasured`**, המערך של `MonoProfile`, 7.1; N3) | שורת "לא נמדד" של סקסופון (5.3): אצבוע, צליל, סאבטון, גראול, חצי לשון |
 | `courseTopTier` | 8 |
 | `AXES`, ‏`COURSE_AREAS`, ‏`FAMILY_HOME` | צירי 6.1, כולל `s-phrase` → ‏`byear` |
 | `COURSE_SECTIONS` (engine/courseSections.ts; ui/dailyPlan.ts:137–138) | Technique (scales, arpeggios), Sound, Time, Improv, By ear, Reading |
@@ -1047,6 +1082,8 @@ export function monoNotes(frames: SungFrame[], profile: MonoProfile, expected: r
 | `materialOf` | tierBounds.ts:66–81 | `s-arp` → ‏`'arpeggio'` | SAX-TIER-2 |
 | `coverable`, ‏`segmentTarget` | ui/dailyPlan.ts:259–268, :327–333 | Sound כבלוק משפחה ((2) למטה) | SAX-DA-1 |
 | `sungRule` | sungRule.ts:39 | לא מגיעים לשם (G7) | SAX-RULE-2 |
+| הקלת האריס | analyze.ts:1231 (`drill.spec.family === 'harris' \|\| 'k-bebop'`, מילולי) | `s-harris` (ותיקון אגב ל־`g-harris`, באג קיים) | **לפי תפקיד:** `isHarrisLine(family)`, מ־`materialOf` / שורת הרישום (`role: 'harris-line'` [הצעה]), לא מרשימת שמות. ‏SAX-TECH-3: ‏`s-harris` ב־92% עם צלילי אקורד בכל פעמה → נקי |
+| `SESSION_COURSES` | sessionIds.ts:11 (רשימה מילולית; מזינה את `TEST_SESSION_RE`, ‏`TECH_SESSION_RE`, ‏`COMP_SESSION_RE`, ‏`IMPROV_SESSION_RE`) | + `'sax'` **בסוף**, יחד עם `toneturn_test_of` בשרת (11, שורה 10) | `testOf(testSessionId('sax', false))` = `{ course: 'sax', complete: false }` (SAX-SERVER-1) |
 
 - **ratchet:** אין ratchet שני. SAX-REG-1 משתמש ב־**ratchets ההשוואה של R3** (`instrument === '<id>'`, השוואות קורס, תוויות `case`, עם תקרות לכל קובץ), ומוסיף רק את ה־probes של (1ב).
 - **Path.tsx:314 ו־openers.ts:108:** ‏R3 מסמן אותם `not-course` (הם לא מסתעפים לפי קורס). טיוטה 3 מנתה אותם כברירות מחדל שקטות; הוסרו, בהתאם ל־R3.
@@ -1200,10 +1237,18 @@ export function monoNotes(frames: SungFrame[], profile: MonoProfile, expected: r
 | 6 | 20261204000000_toneturn_phrase_challenges.sql:55 | `toneturn_shared_phrases.instrument` CHECK | + `'sax'` |
 | 7 | …phrase_challenges.sql:368 | תקרת קצב התווים לפי כלי (`else 16`) | + `when 'sax' then 12` [הצעה; ביבופ ב־♩=300 ≈ 10 צלילים לשנייה] |
 | 8 | 20261207000000_toneturn_take_notes.sql:18 | `toneturn_take_notes.instrument` CHECK | + `'sax'` |
-| 9 | 20261127000000_toneturn_course_levels.sql:20–28 `toneturn_clean_course_levels` | מסנן כתיבה: רק מפתחות ידועים, רק ערכי pp–ff | **לא משתנה כאן.** הוא עדיין חי (`toneturn_set_profile` קורא לו), מכיר את `'jazz'`/`'exam'` ואת סולם pp–ff שבוטל, ולכן ככל הנראה **זורק היום את רשומות v2 של כל הקורס**. זה באג קיים, מחוץ לסקסופון. דווח לבעלים של CR-SERVER-1; כשיתוקן, הרשימה שלו תכלול את `'sax'` |
+| 9 | 20261127000000_toneturn_course_levels.sql:20–28 `toneturn_clean_course_levels` | מסנן הכתיבה של `toneturn_set_profile`: רק מפתחות קורס ידועים, רק ערכי pp–ff | **+ `'sax'`, בשלב 4 עצמו.** **היום הוא זורק רק את drums** (`drumsLevelDroppedOnServer` של הרישום): הלקוח שולח `courseLevels()` (courseSocial.ts:156; ‏App.tsx:1371, ‏:1377), כלומר מחרוזות pp–ff, ו־`courseLevelsPayload` (progressModel.ts:382) לא נשלח. בלי השורה, מהשלב 4 הוא זורק גם את sax, ו"חברים לפי קורס" לא מראה כלום. **לא תלוי בשלב 13ב של הרישום** (שם הפונקציה מוגדרת מחדש מ־`COURSE_IDS`, ו־`'sax'` נשאר). טיוטה 5 אמרה "זורק את רשומות v2 של כל הקורסים"; זה לא נכון (S2 של סבב 5) |
+| 10 | …teacher_view_0.sql:82–88 `toneturn_test_of` | ה־regex `'^test-(keys\|guitar\|bass\|drums\|voice\|ear)-(c\|a)-\d{1,16}$'` | **+ `sax` בסוף החלופות:** `(keys\|guitar\|bass\|drums\|voice\|ear\|sax)`. **התאום בלקוח, באותו שלב:** `SESSION_COURSES` (sessionIds.ts:11) += `'sax'` בסוף. ‏tvResultKind.test.ts:56 משווה את **הטקסט** של `TEST_SESSION_RE.source` ל־SQL, ולכן הסדר זהה בשניהם (B2 של סבב 5) |
 
+- **בלי שורה 10** (probe של הסוקר, `r5/testof3.mjs`, העתק מילולי של sessionIds.ts:11–27 ושל השומר ב־progress.ts:2214–2216): ‏`testOf('test-sax-a-…')` = null, ולכן `testFields` (progress.ts:1005–1008) ו־`testXpRow` (:2214–2216) נופלים ל־`r.course` **ומדלגים על השומר `!complete`**: מבחן רמה של sax שננטש מסמן `testsDone.sax` ומשלם את שורת `test-xp` של 20 XP. גם `tech-sax-<ts>`, ‏`comp-sax-…` ו־`improv:sax:…` לא מתפרקים.
+- **`SESSION_COURSES` נשאר רשימה מילולית**, לא נגזר מ־`COURSE_IDS`: הסדר של `COURSE_IDS` ברישום (`ear, voice, keys…`) היה משנה את טקסט ה־regex ומחייב migration של SQL בלי סיבה. במקום זה בדיקת שוויון: `new Set(SESSION_COURSES)` = `new Set(COURSE_IDS)` (SAX-SERVER-1). **בקשה לרישום:** שורה ב־§6.1.1 שלו, ו־CR-SERVER-1 שסורק גם חלופות regex בשרת (הצפי: `COURSE_IDS`).
+- **מזהי השורות של sax** (S1 של סבב 5). ‏`toneturn_result_kind` בשרת מחזיר `'ear'` לכל מזהה לא מוכר (teacher_view_0.sql:75: "a lesson shipped without a migration still counts as Ear"), והלקוח `'other'` (resultKind.ts:63). לכן כל שורה של sax משתמשת רק במזהים שכבר מסווגים:
+  - מפגשי תרגילים: `tech-sax-<ts>` (`techSessionId('sax')`; ‏`like 'tech-%'` בשרת, ‏`startsWith('tech-')` בלקוח → `'technique'`), עם שיעור מ־`TECH_LESSONS` (`technique`, ‏`technique-assign`…) או `tech:<family>`;
+  - מבחני רמה: `test-sax-(c|a)-<ts>` עם `technique-test` / `placement` → `'test'`;
+  - מאמן היצירות: `piece-…` עם `log:piece` → `'repertoire'`.
+  - **אין מזהה שיעור חדש:** ‏`s-tune`, פריטי Sound, ‏`MonoTake` וצעדי הרובטו הם ביצועי תרגיל באותו מפגש. מזהה חדש בעתיד = שורה בשני התאומים, באותו migration.
 - **הערך של כלי בביצועים:** `'sax'` (= `storedAs`), אחד לכל הסוגים.
-- **SAX-SERVER-1** = ‏CR-SERVER-1 של הרישום ירוק כש־`'sax'` רשום, ועוד ב־dry-run: קריאה לכל פונקציה בטבלה עם `'sax'`, וכתיבה לכל טבלה. ‏CR-SERVER-1 מצהיר יחס צפוי לכל רשימה בשרת (בעדכון של הרישום). השורות 1–8 הן הקלט של sax אליו.
+- **SAX-SERVER-1** = ‏CR-SERVER-1 של הרישום ירוק כש־`'sax'` רשום, ועוד ב־dry-run: קריאה לכל פונקציה בטבלה עם `'sax'`, וכתיבה לכל טבלה. ‏CR-SERVER-1 מצהיר יחס צפוי לכל רשימה בשרת (בעדכון של הרישום). השורות 1–10 הן הקלט של sax אליו. **ועוד, בלקוח וב־dry-run:** ‏(א) `testOf(testSessionId('sax', false))` = `{ course: 'sax', complete: false }`; ‏(ב) `testXpRow` על מבחן sax שננטש = null; ‏(ג) `select * from toneturn_test_of('test-sax-c-1')` = `('sax', true)`; ‏(ד) `toneturn_set_profile` עם `{"sax":"mf"}` שומר את המפתח; ‏(ה) `resultKind` = `'technique'` ל־(`tech-sax-1`, ‏`technique`) ול־(`tech-sax-1`, ‏`tech:s-tone`), בלקוח ובשרת (החצי של tvResultKind); ‏(ו) `new Set(SESSION_COURSES)` = `new Set(COURSE_IDS)`.
 - **בלקוח:** ‏`CourseId` מתרחב, ו־`tsc -b` מוצא כל `switch` / `Record<CourseId, …>`.
 
 ---
@@ -1234,12 +1279,12 @@ export function monoNotes(frames: SungFrame[], profile: MonoProfile, expected: r
 | # | שלב | תלוי ב | גודל |
 |---|---|---|---|
 | **0** | **R3 ו־R1** (מפרטים ובנייה נפרדים; O9). ‏R1 נותן את הרישום; R3 מאמת את רשימת 9.1 | — | L |
-| **1א** | **שלב האוקטבה המשותף, גנרי, ראשון** (7.2): קודם ההעתק הקפוא של הסגירה הטרנזיטיבית והמסגרת הדיפרנציאלית (7.5 א–ד), אחר כך O-1–O-8, ‏`MonoProfile` מינימלי (`VOICE_PROFILE`: ‏`hold: 'free'`, ‏`line: 'phrase'`; ‏`EAR_PROFILE`: ‏`'free'`). ‏‏‏MONO-OCT-1…9 (כולל 3b), ‏MONO-FROZEN-1. **הכול זהה לסיבית** | 0 (רק בשביל `InstrumentDef.mono`; אפשר במקביל ל־R1) | M |
+| **1א** | **שלב האוקטבה המשותף, גנרי, ראשון** (7.2): קודם ההעתק הקפוא של הסגירה הטרנזיטיבית והמסגרת הדיפרנציאלית (7.5 א–ד), אחר כך O-1–O-8, ‏`MonoProfile` מינימלי (`VOICE_PROFILE`: ‏`hold: 'free'`, ‏`line: 'phrase'`; ‏`EAR_PROFILE`: ‏`'free'`). ‏‏‏MONO-OCT-1…9 (כולל 3b), ‏MONO-FROZEN-1. **הכול זהה לסיבית** | 0: **אחרי ש־R1 מוזג** (O9; ההקפאה ב־commit הזה, 7.5 א) | M |
 | **1ב** | **החזקות בקול → `'phrase'`** (O6, 7.2.1): ‏`VOICE_OCT_PHRASE`, האנלייזר השני, ‏`octRev`, משוב `octave-flip`. השער עם רשימת ה־goldens הסגורה; VOICE-OCT-1…14 | 1א | S |
 | 2 | ריפקטור הפרופיל, בטוח לקול: G1–G23 עם ברירות מחדל זהות; 7.5 ה–ח; ‏`MonoProfile` | 1ב | M |
 | 3 | בדיקות YIN סינתטיות (MONO-YIN-1), המעטפת המסוננת (MONO-ENV-1, ‏MONO-CAPTURE-3), ותקציב מעבד (G23, ‏SAX-DEV-1, כולל fallback הבריטון ל־hop 33) | 2 | S |
-| 4 | רישום `'sax'` ב־R1 (`COURSE_IDS` + ‏`COURSE_DEFS` עם `daSource: 'mono'`; ‏`INSTRUMENT_IDS` + ‏`INSTRUMENT_DEFS` לאלט ולטנור, עם `mono`, ‏`piece: 'sax'`, ‏`playback`, ‏`storedAs: 'sax'`), ההחלטות של 9.1 ב־R3, ‏`SAX_BENCH_NPS`, ‏`BOUNDS.sax`. **ה־migration של השרת (11), ‏dry-run קודם; ‏SAX-SERVER-1** | 0, 2 | M |
-| 5 | `monoNotes`, ‏`analyzeTake` עם `mono` (7.3 שלב 8), ‏`saxAnalyze`, ‏Technique ו־Time על המחסנית, ‏`keyMatrix`, 8.0 | 4 | L |
+| 4 | רישום `'sax'` ב־R1 (`COURSE_IDS` + ‏`COURSE_DEFS` עם `daSource: 'mono'`; ‏`INSTRUMENT_IDS` + ‏`INSTRUMENT_DEFS` לאלט ולטנור, עם `mono`, ‏`piece: 'sax-alto'` / `'sax-tenor'`, ‏`playback`, ‏`storedAs: 'sax'`), ההחלטות של 9.1 ב־R3, ‏`SAX_BENCH_NPS`, ‏`BOUNDS.sax`. **ה־migration של השרת (11, שורות 1–10) ו־`SESSION_COURSES` בלקוח באותו שלב, ‏dry-run קודם; ‏SAX-SERVER-1** | 0, 2 | M |
+| 5 | `monoNotes`, ‏`analyzeTake` ו־`analyzeTouch` עם `mono` (7.3 שלב 8), הקלת האריס לפי תפקיד, ‏`saxAnalyze`, ‏Technique ו־Time על המחסנית, ‏`keyMatrix`, 8.0. **השער כולל MONO-VOICE-1 מול `tests/frozen/`**, ואחריו העץ הקפוא נמחק (7.5 א) | 4 | L |
 | 6 | Sound & control (`s-tune`, ‏`s-first`, ‏`s-low`, ‏`s-tone`, ‏`s-over`, ‏`s-dyn`, ‏`s-vib`), ‏`MonoTake`, ‏`loud`, מפת אינטונציה | 2, 4 | M |
 | 7 | תצוגת כתוב/concert, G13, ‏`settings.saxType` | 4 | M |
 | 8 | מאמן היצירות | 5, 7 | M |
@@ -1267,13 +1312,13 @@ export function monoNotes(frames: SungFrame[], profile: MonoProfile, expected: r
 | **MONO-OCT-1** | **ספקטרום זוגי** (H1, H3, H5), **לכל פרופיל מטבלת 7.4** (קול/Ear, אלט, טנור, סופרן, בריטון) דרך `micFrame` עם ה־`capture` של הפרופיל ו־`subBuf`, ‏SNR 30. ‏**−30 ו־−40 dB:** לא בטוח ב־100%, אף פעם `octave+` בטוח. ‏**−45 ו־−50 dB:** בטוח+ (≥ 95%), **הגבול הכן, מקובע** |
 | **MONO-OCT-2** | **הכפלת מחזור**, עומק 0.5–1.0 (שלושה מודלים: מחזור לסירוגין, AM ב־f0/2, ומחזור לסירוגין עם ריצוד 3%), ‏SNR 15 ו־30, **לכל פרופיל מטבלת 7.4** (S1): **אף פעם לא בטוח−** (0 מסגרות). ‏`half` המקסימלי נרשם. הקול בעומק 1.0 (≈ 1.09) מסומן "גבול כן, מרווח 0.01": הבדיקה נכשלת אם הסף יורד מתחת ל־1.1. **ועוד צליל ליד הרצפה** של כל פרופיל: לא בטוח או "לא נשמע". (מסלול 2, ‏2048 / ‏28 Hz, נשאר מבחן מאמץ מתועד בלבד) |
 | **MONO-OCT-6** | **שגיאות אמיתיות מזוהות, לכל פרופיל:** overblow ב־SNR ≥ 20 → בטוח ≥ 99%; ‏**SNR 15 → בטוח ≥ 50%** (נמדד 51–68%); ‏SNR 10 → נרשם בלבד. פלסט ב־SNR 25 → ≥ 99%. אוקטבה למטה נקייה → **בטוח ≥ 99% ב־SNR ≥ 15** (בריטון: ב־SNR ≥ 10). אוקטבה למטה עם H2 חזק → **אף פעם לא בטוח** (מקובע; זה מקרה מפתח האוקטבה שנשכח, MONO-OCT-10). **מסגרות נכונות** (נקי, ויברטו, H2 חזק, ‏SNR 10–30): k = 0 ב־100%. **fallback:** בלי `subBuf` → ‏`sub = null` → k > 0 תמיד לא בטוח |
-| **MONO-OCT-3** | **קו שלם אוקטבה למטה** (8 צלילים, −12): ‏`'phrase'` (קול) → 8 × ok, כמו היום; ‏`'strict'` (כלי) → 8 × `octave-`, לא עובר |
+| **MONO-OCT-3** | **קו שלם אוקטבה למטה** (8 צלילים, −12): ‏`'phrase'` (קול) → 8 × ok, כמו היום; ‏`'strict'` (כלי) → 8 × `octave-`, לא עובר. **ובסקסופון, R בגובה צליל** (S3 של סבב 5): קו +12 נקי באלט (`transpose` +9) ובטנור (+14), מעל D4 כתוב, דרך `monoNotes` → ‏`octave+` על כל צליל, **לא** `'unsure'`; אותו קו בגובה הנכון → ok |
 | **MONO-OCT-3b** | **מנוע החלונות ב־`'strict'`** (S3): מנגינה דרך `gradeSungWindows`, ודרך `gradeSungTake` (O-7c, ההעברה ב־:283) אל `gradeSungSequence`. צליל אחד בספקטרום זוגי (לא בטוח) → **לא נכשל**, מסומן `octave-unsure`. צליל אחד ב־+12 נקי → ‏`octave+` |
 | **MONO-OCT-4** | **קפיצת אוקטבה באמצע קו** (צליל 5 ב־+12): ‏`'phrase'` ו־`'strict'` → צליל 5 `octave+`; ‏`'free'` → ok |
 | **MONO-OCT-5** | **פריט 2:1:** F נמוך ואז F+12 → שני יעדים נפרדים ב־`'strict'`; F מוחזק לכל אורכו → השני נכשל |
 | **MONO-OCT-7** | **דרון** (S4): דרון בגובה היעד, ב־−26 dB במיקרופון, ו־overblow אמיתי של +12. בלי אוזניות: ‏`state: 'unsure'` עם סיבה `'playback'`, והמשוב "האוקטבה לא נמדדת כשהדרון פועל". עם אוזניות מאושרות (בלי דרון באות): בטוח+ |
-| **MONO-OCT-8** | **הצורה של `noteOctave`** (S11): צליל נכון, ספקטרום רגיל, ‏SNR 25 → `{ offset: 0, state: 'ok', f0Sure: true }`. צליל שנוגן אוקטבה למטה בספקטרום זוגי ב־−30 (‏YIN קורא k = 0) → ‏`state: 'ok'`, ‏`f0Sure: false`. צליל לא בטוח → ‏`f0Sure: false`. בלי `oct` → ‏`f0Sure: false`. ‏‏‏`'off'` בטוח → ‏`f0Sure: true`. **חצי ב־k = 0 וחצי ב־+1 → ‏`state: 'unsure'`, ‏`reason: 'mixed'`, ‏`f0Sure: false`.** ‏`playback: true` → ‏`'unsure'`, ‏`reason: 'playback'`. **`f0Sure` זהה בשלוש המדיניות.** ‏`lineOffset: −1` ב־`'strict'` על קו שלם אוקטבה למטה → ‏`state: 'off'`, ‏`f0Sure` מול הקו. מסגרות עם |r| > 100¢ נספרות במכנה ולא מצביעות. ‏`'free'` → ‏`state: 'ok'` תמיד. ‏`f0Sure` של מחלקות נכונות ב־SNR 10, ‏15, ‏20, ‏30 → true ב־≥ 95% מהצלילים |
-| **MONO-OCT-9** | **הרגיסטר העליון** (470–1250 Hz, ‏`maxHz` של האלט והסופרן): נכון → k = 0 ב־100%; overblow ב־SNR ≥ 20 → בטוח+ ≥ 99%; ספקטרום זוגי −30/−40 → לא בטוח; הכפלת מחזור → אף פעם לא בטוח− |
+| **MONO-OCT-8** | **הצורה של `noteOctave`** (S11): צליל נכון, ספקטרום רגיל, ‏SNR 25 → `{ offset: 0, state: 'ok', f0Sure: true }`. צליל שנוגן אוקטבה למטה בספקטרום זוגי ב־−30 (‏YIN קורא k = 0) → ‏`state: 'ok'`, ‏`f0Sure: false`. צליל לא בטוח → ‏`f0Sure: false`. בלי `oct` → ‏`f0Sure: false`. ‏‏‏`'off'` בטוח → ‏`f0Sure: true`. **חצי ב־k = 0 וחצי ב־+1 → ‏`state: 'unsure'`, ‏`reason: 'mixed'`, ‏`f0Sure: false`.** ‏`playback: true` → ‏`'unsure'`, ‏`reason: 'playback'`. **`f0Sure` זהה בשלוש המדיניות.** ‏`lineOffset: −1` ב־`'strict'` על קו שלם אוקטבה למטה → ‏`state: 'off'`, ‏`f0Sure` מול הקו. מסגרות עם |r| > 100¢ נספרות במכנה ולא מצביעות. ‏‏`'free'` בלי playback → ‏`state: 'ok'`; ‏`'free'` עם `playback` → ‏`'unsure'`, ‏`'playback'`. **בלי `subBuf` (fallback):** צליל נכון → `{ state: 'ok', f0Sure: false, reason: 'no-sub' }`; ‏overblow → ‏`'unsure'`, ‏`reason: 'no-sub'`; אוקטבה למטה נקייה → ‏`'off'` (k < 0 לא צריך `sub`). ‏`f0Sure` של מחלקות נכונות ב־SNR 10, ‏15, ‏20, ‏30 → true ב־≥ 95% מהצלילים |
+| **MONO-OCT-9** | **הרגיסטר העליון, עד `maxHz` של כל פרופיל** (S10 של סבב 5): ‏470–1250 Hz, ואלט 880–1710 Hz (`maxHz` 1760), טנור 660–1282 Hz (`maxHz` 1320); סופרן ובריטון עד ה־`maxHz` שלהם בשלב 13. נכון (רגיל, H2 חזק, ויברטו) → k = 0 ב־100%; ‏overblow ב־SNR ≥ 20 (מתחת ל־`maxHz`/2) → בטוח+ ≥ 99%; ספקטרום זוגי −30/−40 → לא בטוח; הכפלת מחזור → אף פעם לא בטוח−; אוקטבה למטה נקייה → בטוח−. **והרגיסטר האמצעי עם ה־`maxHz` הגבוה:** צלילים נכונים עם H2 חזק → k = 0 ב־100% (YIN לא בוחר τ/2). הקלט: `sweep6.mjs` (7.2 א) |
 | **MONO-OCT-10** | **מפתח אוקטבה שנשכח** (S3), אחרי קורפוס שלב 12: הקלטות "מפתח אוקטבה משוחרר, אותו אצבוע" לכל סוג ורגיסטר. נרשם שיעור בטוח−; אם הוא נמוך, השורה של 5.3 נשארת. עד הקורפוס: מקרה סינתטי עם H2 חזק → `'unsure'`, ‏`reason: 'unsure-frames'`, לא נכשל |
 | **MONO-FROZEN-1** | 7.5 (א): כל import בתוך `tests/frozen/` (סטטי, דינמי, `import type`) נפתר בתוך העץ הקפוא או לחבילה; **אף import לא מגיע ל־`src/`**. ה־MANIFEST שלם, ה־hashes תואמים, והרשימה שווה לפלט של `tsc --listFilesOnly` ב־commit הבסיסי. נכשל על `import.meta.glob`, ‏`import()` לא מילולי, ‏`new URL(…, import.meta.url)`, ‏`require(`, ועל setter ברמת המודול שהדיפרנציאל לא קורא לו בשני העצים |
 | MONO-YIN-1 | דיוק גובה: סינוס, מסור, ספקטרום זוגי, הכפלת מחזור, רעש נשימה: 58, 65, 104, 139, 208, 880, 1245, 1661, 1865 Hz. שגיאה ≤ 5¢ עד 800 Hz, ≤ 10¢ מעליה, כשהאוקטבה נכונה |
@@ -1281,8 +1326,8 @@ export function monoNotes(frames: SungFrame[], profile: MonoProfile, expected: r
 | MONO-PITCH-1 | 8.0: אלט וטנור, אותם יעדים כתובים, Hz שונים, ‏`ok` בשניהם |
 | MONO-TUNE-1 | `tuningRef`: היסט −40¢ במפגש → `tune-off`, הרצועה סביב −25¢, לא מעבר שקט. ‏`'take'` על כל הצלילים היציבים |
 | SAX-TECH-1 | סולם עם צליל אחד ב־+45¢ → `sharp` (לא ok ולא צליל אחר); ‏+55¢ → `sharp`; ‏+80¢ → צליל אחר |
-| SAX-TECH-2 | סולם של 8 צלילים ב־+12, מעל D4 כתוב (צליל נקי, בטוח) → `octave-line`, **בלי** טקסט המקלדת המוזזת; אותו סולם בספקטרום זוגי → "לא בטוח באוקטבה", לא כישלון |
-| **SAX-TECH-3** | **`analyzeTake(…, { mono: true })`** (B3 של סבב 3, B1 של סבב 4), על `analyzeTake` האמיתי: ‏(i) מטרת `legato` עם פערים של 30 מ״ש (לגאטו בלשון של סקסופון); ‏(ii) הדגשה כל צליל רביעי עם `vel` שטוח; ‏(iii) `even-p` עם `vel` 100; ‏(iv) `s-artic` עם הדגשות; ‏(v) סטקטו; ‏(vi) legato-tongued של T6. **בכולם:** אין "Not legato", אין "Accents too weak", אין factor של מהירות או שחרור, אין טקסט "מקלדת MIDI", אין `micFew`, אין גורמי touch, ‏`pianoTouch` = false. **ובדיקה מלאה:** לכל factor ב־analyze.ts, הטבלה של 7.3 שלב 8 אומרת אם הוא נשאר או מדולג, ו־test שמריץ את כל ה־fixtures של התרגילים עם `mono` מוודא שאף factor מהרשימה "מדולג" לא מופיע. אותו קלט בלי `mono` (ועם `mic`) → זהה לסיבית להיום |
+| SAX-TECH-2 | **באלט ובטנור** (R_j בגובה צליל, 7.3 שלב 6): סולם של 8 צלילים ב־+12, מעל D4 כתוב (צליל נקי, בטוח) → `octave-line`, **בלי** טקסט המקלדת המוזזת; אותו סולם בספקטרום זוגי → "לא בטוח באוקטבה", לא כישלון |
+| **SAX-TECH-3** | **`analyzeTake(…, { mono: true })`** (B3 של סבב 3, B1 של סבבים 4 ו־5), על `analyzeTake` ו־`analyzeTouch` האמיתיים. **שליליים:** ‏(i) מטרת `legato` עם פערים של 30 מ״ש (לגאטו בלשון של סקסופון); ‏(ii) הדגשה כל צליל רביעי עם `vel` שטוח; ‏(iii) `even-p` עם `vel` 100; ‏(iv) `s-artic` עם הדגשות; ‏(v) סטקטו; ‏(vi) legato-tongued של T6. **בכולם:** אין "Not legato", אין "Accents too weak", אין factor של מהירות או שחרור, אין טקסט "מקלדת MIDI", אין `micFew`, ‏`pianoTouch` = false, והמדדים `velSD`/`velMean`/`bandHit`/`accentGap` = null. **חיוביים** (B1 של סבב 5): ‏(vii) סולם שמאיץ מ־♩=100 ל־♩=112 → factor ה־drift ("rushed"); ‏(viii) שמיניות סווינג **בלשון** מחוץ ל־`swingBand` → factor הסווינג; אותן שמיניות **בסלור** → אין `report.swing` ואין factor, ו־`saxAnalyze` אומר "הסווינג לא נמדד (סלור)"; ‏(ix) טריל עם קבוצה מאוחרת → שורת `trillOf`; ‏(x) קו `s-harris` ב־92% עם צלילי אקורד בכל פעמה → **נקי**, כמו בפסנתר (וגם `g-harris`); ‏(xi) `chordToneOnBeats` לא null על `s-harris`, ואין assert. **ובדיקה מלאה:** לכל factor ב־analyze.ts ו־touch.ts, הטבלה של 7.3 שלב 8 אומרת אם הוא נשאר או מדולג, ו־test שמריץ את כל ה־fixtures של התרגילים עם `mono` מוודא שאף factor מהרשימה "מדולג" לא מופיע. אותו קלט בלי `mono` (ועם `mic`) → זהה לסיבית לעץ הקפוא (7.5 א, שנשאר עד השער של שלב 5) |
 | **SAX-ACC-1** | **הדגשות מהמעטפת** (שלב 7ב): PCM עם הדגשה של +6 dB כל צליל רביעי → `vel` של המודגשים ≥ 64 + 20, ו־`saxAnalyze` מסמן אותם (מידע). ‏`agc` דלוק → מסומן "יחסי בלבד". ‏`analyzeTake` עם `mono` לא מוסיף factor על אותו קלט |
 | **SAX-TECH-4** | **אוקטבה לא בטוחה ו־check לא מכשילות** (B2): קו שלם בספקטרום זוגי → הפסק לפי מחלקות הצליל (נקי), ו־`accuracy` = 1. קו של 8 צלילים ב־+12 על צלילים ≤ D4 כתוב, לפני הכיול → ‏`octave-check` על כל צליל, והפסק לא נכשל. ‏`PlayedNote.pitch` = ‏E_j בשני המקרים, ו־`oct` נושא את מה שנשמע |
 | **SAX-PIECE-1** | מאמן היצירות: יצירת Klosé/Ferling עם הדגשות ודינמיקה, דרך `monoNotes` → ‏`analyzeTake(…, { mono: true })` → ‏`saxAnalyze`. אין גורם sev 999, אין "צריך מקלדת MIDI"; הדינמיקה מוצגת כמידע |
@@ -1297,7 +1342,7 @@ export function monoNotes(frames: SungFrame[], profile: MonoProfile, expected: r
 | SAX-RUBATO-1 | חופשי → רבעים → טמפו; חופשי לא נספר |
 | SAX-ARTIC-1 | **על PCM דרך `micFrame` ו־`envTap` מדומה, כולל המסנן של G20** (לא `SungFrame` מוכנים): 4 צלילים חוזרים עם dip של 25 מ״ש ל־−20 dB, ‏♩=80 ו־120 → 4 התחלות. **שליליים:** שפל ויברטו (±40¢, 5.5 Hz) וקרשנדו רך על צליל מוחזק → 0 התחלות. **ועוד: *fp* וירידות מהירות (12 ו־20 dB ב־≤ 10 מ״ש) על צליל מוחזק → 0 התחלות** (S10). ‏`envGap` → "לא נמדד", לא `slurred` |
 | SAX-STAC-1 | פער 27% IOI → סטקטו נכון; לגאטו בפריט סטקטו → `not-staccato` |
-| SAX-SWING-1 | זוגות בסלור ב־2:1 ידוע → היחס לא מדווח (פריט לא כולו בלשון); זוגות בלשון → 2.0 ± 0.1 |
+| SAX-SWING-1 | זוגות בסלור ב־2:1 ידוע → אין `report.swing` ואין factor (פריט לא כולו בלשון), ‏`swingR` לא משתנה, ו"הסווינג לא נמדד (סלור)"; זוגות בלשון → 2.0 ± 0.1, ומחוץ ל־`swingBand` → factor הסווינג (7.3 שלב 8) |
 | SAX-VIB-1 | ♩=80, 4 גלים → יעד 5.33 ± 0.4 Hz: 5.5 Hz עובר, 4.8 Hz לא. ‏8¢ present בסקסופון ולא בקול (15¢) |
 | SAX-OVER-1 | partial מזוהה כקרוב ביותר בתוך ±50¢; הסנטים לא נכנסים לציון |
 | SAX-BREATH-1 | פער ½ פעמה בראש סולם → לא `late`; באמצע → `breath-gap` |
@@ -1305,7 +1350,7 @@ export function monoNotes(frames: SungFrame[], profile: MonoProfile, expected: r
 | SAX-DA-1 | רתמה, 6 / 5 צירים: DA-COV-1…5. ‏**Sound מתוכנן; החימום קיים והוא בלוק משפחה של Sound; שורת Time בספר מוזנת ממנת הזמן.** תוכניות הזהב של keys/guitar/bass/voice זהות |
 | **SAX-DA-2** | קלאסי ב־T0–T5: החלוקה 26/24/4/–/10/20/16. אין פריט Repertoire שאפשר להציע → הדקות ל־Reading עד פי 2 מהחלק הבסיסי שלו, והיתר ל־Technique; אף פעם לא דקות ריקות |
 | **SAX-DEV-1** | G23, במכשיר: hop 20 עם `octFields` ו־`envTap`, ‏60 ש׳, ≥ 47.5 מסגרות בשנייה באנדרואיד בינוני ובאייפון, לאלט/טנור (2048) ולבריטון (4096). כישלון בבריטון → ‏hop 33, נשמר בהגדרות המכשיר |
-| **SAX-SERVER-1** | 11: ‏CR-SERVER-1 ירוק כש־`'sax'` רשום (כל רשימת קורס וכלי בשרת, בהגדרה האחרונה, מכילה `'sax'` לפי היחס שהרישום מצהיר). ב־dry-run של ה־migration: כל פונקציה בטבלה מקבלת `'sax'`, וכל טבלה מקבלת שורת sax |
+| **SAX-SERVER-1** | 11: ‏CR-SERVER-1 ירוק כש־`'sax'` רשום (כל רשימת קורס וכלי בשרת, בהגדרה האחרונה, מכילה `'sax'` לפי היחס שהרישום מצהיר, **כולל חלופות regex**). ב־dry-run של ה־migration: כל פונקציה בטבלה מקבלת `'sax'`, וכל טבלה מקבלת שורת sax. **ועוד** (B2, ‏S1, ‏S2 של סבב 5): ‏`testOf(testSessionId('sax', false))` = `{ course: 'sax', complete: false }`; ‏`testXpRow` על מבחן sax שננטש = null; ‏`toneturn_test_of('test-sax-c-1')` = `('sax', true)`; ‏`toneturn_set_profile` עם `{"sax":"mf"}` שומר את המפתח; ‏`resultKind` = `'technique'` ל־`tech-sax-<ts>` עם `technique` ועם `tech:s-tone`, בשני התאומים; ‏`new Set(SESSION_COURSES)` = `new Set(COURSE_IDS)` |
 | SAX-TIER-1 | `basis` בטבלה, או `proposal`; אין `proposal` שנקרא כבסיס; אין `syllabus:` למקור [?] |
 | SAX-LEGAL-1 | לכל פריט רפרטואר רשומת זכויות (PD §6) **עם תאריך המהדורה** (לא היצירה). ‏Klosé: תוצאת חיפוש החידוש ב־CCE 1970–71 למהדורת Carl Fischer 1943 (לוח 24978), או Leduc 1881 / הזנה בלי תוספות 1943. לכל פריט T0–T5 שדה `verified: 'record' \| 'record+content'` |
 | SAX-LEGAL-2 | לכל קובץ ב־`public/samples/sax/` רשומה ב־`LICENSES.json` עם רישיון PD או חופשי (8.5) |
@@ -1326,12 +1371,12 @@ export function monoNotes(frames: SungFrame[], profile: MonoProfile, expected: r
 - **Q6. צליל:** לא מדורג; רמז "השוו לביצוע הקודם". **המלצה:** כן.
 - **Q7. אלטיסימו** (מ־G6 כתוב). ‏ABRSM לא דורשת, ולכן נגן קלאסי ב־G8 בלי אלטיסימו ייתקע ב־Sound 5.
   - (א) מדורג רק כשג׳אז/פופ ראשי; (ב) מוצע לכולם, לא מדרג בקלאסי מתחת ל־T8; (ג) בקלאסי מדורג רק ב־T8 (הרפרטואר הצרפתי משתמש בו ברמה מתקדמת).
-  - **המלצה:** (א) + (ג).
+  - **המלצה:** (א) + (ג). **ובלי להיתקע:** לקלאסי יש תוכן Sound מדורג ב־T6–T7 בלי אלטיסימו (ויברטו בטמפו, palm keys ברצועה, partials עד 8, ‏pp בצלילים נמוכים; 6.3; S11 של סבב 5). כך נגן קלאסי עולה מעל Sound 5 בלי אלטיסימו, וכלל הרוב של רמת הקורס (N = 5 בקלאסי) לא נעצר בגלל Sound. האלטיסימו בקלאסי מדורג רק ב־T8.
 - **Q8. האריס:** האם כללי הקו המאומתים (`harrisLineDrills`) עוברים לסקסופון בלי שינוי, רק בטווח אחר? **המלצה:** כן, בלי תוכן חדש.
 - **Q9. (א)** Klosé *25 Exercices journaliers* (Leduc 1881; בחוץ עד בדיקת הזכויות של 9.2), ‏Ferling 1837 (מקור), ‏Armstrong 1927, כל אחד עם רשומת זכויות. **המלצה:** כן. **(ב)** ההיתר מ־2026-11-27 למנגינות תרגול מחוללות (נוסח לקול): חל גם על `sightGen` ו־`s-first` של הסקסופון? **המלצה:** כן.
 - **Q10. קליק:** חזותי חובה, הודעת אוזניות, מטר מהטלפון. **המלצה:** כן.
 - **Q11. EWI / MIDI:** לא עכשיו.
-- **Q12. מתי לבנות?** אחרי R3 ו־R1 (O9). שלבים 1א ו־1ב אפשר במקביל ל־R1, כי הם לא תלויים ברישום. הקורס עצמו בסדר הקורסים.
+- **Q12. מתי לבנות?** בסדר של הבעלים (O9): **R3 → R1 → שכבת ה־mono (1א, 1ב) → סקסופון.** 1א מתחיל אחרי ש־R1 מוזג, וההקפאה של 7.5 נלקחת שם. הקורס עצמו בסדר הקורסים. (טיוטה 5 הציעה 1א במקביל ל־R1; זה סתר את הסדר שנקבע, והוסר.)
 - **Q13. ויברטו בג׳אז:** מדווח, לא מדורג. **המלצה:** כן.
 - **Q14. ספירה על ספים לא מכוילים:** האם דרגות Sound ו־Technique נספרות לרמה, XP, ליגה ותגים לפני שלב 12? **המלצה:** XP ורצף כן (מאמץ מדוד); **רמה ותגים רק מתוכן שלא תלוי בספים** (Time, Reading, By ear, מעבר בגובה ±30¢); **Sound ודינמיקה נספרים לרמה רק אחרי שלב 12**.
 - **Q15. מדיניות האוקטבה בקול: הוכרעה** (O6, 2026-12-04): הקול עובר ל־`'phrase'` (7.2.1), כולל עמידות הגלאי. ה־Ear נשאר `'free'`. נשאר פתוח רק: **הודעת changelog למשתמשי הקול על `octave-flip`?** **המלצה:** כן, שורה אחת.
@@ -1521,6 +1566,7 @@ export function monoNotes(frames: SungFrame[], profile: MonoProfile, expected: r
 **שקילת ספים:** כל הספים החדשים (1.1, ‏−30 ל־`f0Sure`, ‏60 Hz, ‏−40 dB ב־MONO-ENV-1, ‏10 פריטים לדרגה) מסומנים [הצעה].
 
 **מקורות:** S46–S48 [V2] (תאריך, מו״ל, לוח, סריקה; לא התוכן); S49 ברמת חיפוש; S50 [?].
+
 ### סבב 4 (טיוטה 4 → טיוטה 5)
 
 **חוסמים:**
@@ -1551,8 +1597,42 @@ export function monoNotes(frames: SungFrame[], profile: MonoProfile, expected: r
 **לכותבים אחרים:**
 - **SPEC-VOICE-PHONATION:** הצורה של `noteOctave` השתנתה בתאימות לאחור (`reason?`, ‏`opts.playback?`, ‏`f0Sure` לא תלוי במדיניות, ו־`lineOffset` ב־`'strict'` משפיע רק על `f0Sure`). הרשימה: 7.2 א שלב 3. ‏PHONATION צריך גם להצמיד את SAX ל־v5.
 - **SPEC-COURSE-REGISTRY:** ‏`capture.maxHz` של sax בטבלה 6.2 שלו (1100 / 1400) שונה מטבלת הקליטה כאן (אלט 1760, טנור 1320). הערכים של SAX 7.4 קובעים. ‏‏`daSource: 'mono'`, ‏`piece: 'sax'` ו־`playback` מתווספים בשלב 4 של SAX, כמו ברשימה שלו. השורות 1–8 של 11 הן הקלט ל־CR-SERVER-1.
+
+### סבב 5 (טיוטה 5 → טיוטה 6)
+
+**חוסמים:**
+- **B1 (`{ mono }` דילג על כל `analyzeTouch`, ואיבד drift, סווינג, טריל וקפיצות):**
+  - `analyzeTouch` רץ עם `{ mono: true }` (`TouchOpts.mono?`). ‏`pianoTouch` false מהרישום, עם assert ב־dev. לכן לא רץ כלום ממה שתלוי במהירות או בשחרור.
+  - drift נשאר; סווינג נשאר רק כשכל הצלילים בלשון (`swingR` לא משתנה, ובסלור רק ה־factor והדיווח יורדים); ‏`trillOf` / `leapsOf` רצים בתזמון בלבד (`|| opts.mono` ב־:1074).
+  - "אורך צליל מ־`off` נשאר" תוקן: אורך נמדד רק ב־`saxAnalyze`.
+  - "ct" פוצל: `goal.ct` (:554, החזרה מוקדמת, מדולג) מול `chordToneOnBeats` (:826, ‏:1077, נשאר, בלי assert). ‏`voiceLeading` null עם assert.
+  - הקלת האריס (:1231) לפי תפקיד המשפחה, כאתר (1ב). זה מתקן גם את `g-harris`.
+  - SAX-TECH-3 קיבל חיוביים: drift, סווינג בלשון ובסלור, טריל, ‏`s-harris` ב־92%. ‏SAX-SWING-1 מיושר.
+- **B2 (מזהי המפגש בלי 'sax'):** שורה 10 ב־11 (`toneturn_test_of`), והתאום `SESSION_COURSES` באותו שלב. ‏`sax` בסוף שתי הרשימות, כי בדיקת ההתאמה משווה טקסט. הרשימה נשארת מילולית, עם בדיקת שוויון מול `COURSE_IDS`. ‏SAX-SERVER-1 בודק מבחן שננטש, ‏`test_of` ב־dry-run, ו־`resultKind`.
+
+**לתיקון:**
+- **S1:** מזהי השורות של sax נקראים בשמם (`tech-sax-<ts>`, ‏`TECH_LESSONS` / `tech:<family>`, ‏`test-sax-…`, ‏`piece-…`). אין מזהה שיעור חדש. ה־fallback של השרת ל־Ear מתועד.
+- **S2:** שורה 9 תוקנה: היום נזרק רק drums. ‏`'sax'` נכנס ב־migration של שלב 4 עצמו, בלי תלות בשלב 13ב של הרישום.
+- **S3:** R בגובה צליל: R_j = E_j − `transpose` + `tuningCents`/100, על המסגרות הגולמיות. ‏MONO-OCT-3 ו־SAX-TECH-2 באלט ובטנור.
+- **S4:** ‏`reason: 'no-sub'`, גם על `'ok'`, עם סדר סיבות. ‏`f0Sure` false בלי `sub`. ‏MONO-OCT-8.
+- **S5:** הסדר R3 → R1 → mono → sax. ‏1א אחרי ש־R1 מוזג, וההקפאה שם (אפשרות (א)). ההמלצה לבנות במקביל הוסרה מ־13, ‏Q12 ו־7.5.
+- **S6:** ‏`tests/frozen/` נשאר עד השער של שלב 5. שינוי מכוון לפני כן = קפיאה מחדש שנסקרת.
+- **S7:** שורת G7 של ABRSM sight-reading הוחזרה. ל־`sungRule` יש גרסה אחת, ב־7.4 G7.
+- **S8:** ‏`piece: 'sax-alto'` / `'sax-tenor'`.
+- **S9:** ‏8.1: טנור 1320. ההסבר של `maxHz` מתחת לטבלת הקליטה.
+- **S10:** עמודת `voicedHz` / `windowVoicedHz` = [`minHz`, `maxHz`]. נמדד עד `maxHz` (`sweep6.mjs`, טבלה ב־7.2 א): אותם ספים מחזיקים. ‏MONO-OCT-9 מורחב.
+- **S11:** ל־Sound בקלאסי יש תוכן ב־T6–T7 בלי אלטיסימו (ויברטו בטמפו, palm keys, ‏partials עד 8, ‏pp בנמוכים), ו־Q7 מעודכן.
+
+**הערות קטנות:** N1 (R3: ‏6b3c53ab, ‏90 שורות); ‏N2 (הכפילויות ב־7.5 א נמחקו); ‏N3 (`InstrumentDef.mono.notMeasured`); ‏N4 (ב־`'free'` ה־playback קודם); ‏N5 (PHONATION טיוטה 4 נכנסה: ‏`f0Sure` לדיווח, רצועות מאשכולות, ו־`reason` מבדיל `'no-oct'` / `'no-sub'`); ‏N6 (מדדי ה־vel null תחת `mono`); ‏N7 (סופרן 2640; ‏`PlayedNote.oct.reason?`).
+
+**מ־SPEC-VOICE-PHONATION טיוטה 4 (7.2.1):** ‏`vowel-switch` ו־`hum-open` בשורת `gradeMore`, כמו `hold` (21 מושפעים). ‏`phon-glide` ופריטי `phon: 'trill'` (הערה על `hold`) ברשימת הלא מושפעים (24). סה״כ 45 = ‏42 בקוד + 3. מקטעי `vowel-switch` מקבלים את `flipMask` של ההחזקה (סעיף 6, ‏VOICE-OCT-13).
+
+**לכותבים אחרים:**
+- **SPEC-VOICE-PHONATION:** ‏`reason: 'no-sub'` הוא השדה ל"2·f0 ב־fallback של SAX", והוא יכול להופיע גם על `state: 'ok'`. ‏R בגובה צליל (בקול אין שינוי). ‏PHONATION צריך להצמיד את SAX ל־v6.
+- **SPEC-COURSE-REGISTRY:** שורה ל־`toneturn_test_of` ול־`SESSION_COURSES` ב־§6.1.1, ו־CR-SERVER-1 שסורק חלופות regex. עמודת `maxHz` של sax בטבלה 6.2 שלו (1100 / 1400): להסיר (היא שייכת למתאם, D12 שלו) או לתקן ל־1760 / 1320. ‏`piece` הוא `'sax-alto'` / `'sax-tenor'`, לא `'sax'`. ההצמדה ל־SAX: ‏v6.
+
 **שורה ל־docs/SPECS-INDEX.md:**
 
 ```
-| `SPEC-SAX.he.md` | canonical | v5 | sax course, draft 5 after review round 4 (not for build): registered through the course registry (R1 names: `InstrumentDef.mono`, `CourseEntry`; gate = R3 `wiringGaps` empty; server migration for 'sax'); shared octave stage first (score-informed octave robustness from an SNR sweep, `noteOctave` → offset/state/f0Sure, `octavePolicy` strict/phrase/free; voice holds move to 'phrase' by owner decision, upward flips only, versioned, closed golden list, frozen transitive closure), generic monophonic profile (`MonoProfile`, filtered envelope tap with `envAt0`), `monoNotes` with DP alignment and `analyzeTake` mono mode (no piano velocity/release factors; envelope `vel`), sax axes and content tiers, the sax speed bench, written-pitch space, `saxSource` for the daily plan, sax measurement limits | — | `SPEC-VOICE-2.he.md` v9; `SPEC-SUNG-TIME.he.md`; `SPEC-SKILL-MAP.md` v7; `SPEC-DAILY-ALLOCATION.md` v16.6; `SPEC-PROGRESS-MODEL.md` v12.18; `SPEC-LEVEL-TEST.md` v2.12 |
+| `SPEC-SAX.he.md` | canonical | v6 | sax course, draft 6 after review round 5 (not for build): registered through the course registry (R1 names: `InstrumentDef.mono`, `CourseEntry`, `piece` 'sax-alto'/'sax-tenor'; gate = R3 `wiringGaps` empty; build order R3 → R1 → mono layer → sax; server migration for 'sax' incl. the level-test session regex and its client twin `SESSION_COURSES`); shared octave stage first (score-informed octave robustness from an SNR sweep up to each profile's `maxHz`, sounding-pitch reference, `noteOctave` → offset/state/f0Sure/reason incl. 'no-sub', `octavePolicy` strict/phrase/free; voice holds move to 'phrase' by owner decision, upward flips only, 21 affected kinds incl. PHONATION's, versioned, closed golden list, frozen transitive closure kept until the mono analyzeTake gate), generic monophonic profile (`MonoProfile`, per-profile voiced gates, filtered envelope tap with `envAt0`), `monoNotes` with DP alignment and `analyzeTake`/`analyzeTouch` mono mode (no piano velocity/release factors; drift, tongued swing, trills and leaps kept; Harris lenience by family role), sax axes and content tiers (classical Sound T6–T7 without altissimo), the sax speed bench, written-pitch space, `saxSource` for the daily plan, sax measurement limits | — | `SPEC-VOICE-2.he.md` v9; `SPEC-SUNG-TIME.he.md`; `SPEC-SKILL-MAP.md` v7; `SPEC-DAILY-ALLOCATION.md` v16.6; `SPEC-PROGRESS-MODEL.md` v12.18; `SPEC-LEVEL-TEST.md` v2.12 |
 ```
