@@ -91,12 +91,19 @@ describe('which bars the coach line names (review 3 S2)', () => {
     // the same "Bar 7 …" line in both languages names bar index 6
     expect(coachLine([{ k: 'stepBack', chunk: c1.id, bar: 6, tempo: 52 }], 'en', minuet, plan)).toMatch(/^Bar 7 /);
     expect(coachLine([{ k: 'stepBack', chunk: c1.id, bar: 6, tempo: 52 }], 'he', minuet, plan)).toMatch(/7/);
+    // review 4 S1: a step up after a take with a pink note
+    expect(coachLine([{ k: 'stepUp', chunk: c1.id, tempo: 63 }], 'en', minuet, plan, 1)).toBe('Passed — up to ♩ = 63.');
+    expect(coachLine([{ k: 'stepUp', chunk: c1.id, tempo: 63 }], 'en', minuet, plan)).toBe('Clean — up to ♩ = 63.');
   });
   it('memory starts keep their progress line (review 3 S1); a wrong note is never "Clean" (review 3 N3)', () => {
     expect(flowLine([{ k: 'memoryStart', clean: true, n: 2 }] as never, 'en')).toBe('From memory: clean (2 of 3).');
     expect(flowLine([{ k: 'prePass', n: 1, of: 2 }] as never, 'en', undefined, 1)).toBe('Passed (1 of 2).');
     expect(flowLine([{ k: 'prePass', n: 1, of: 2 }] as never, 'he', undefined, 1)).toBe('עבר (1 מתוך 2).');
     expect(flowLine([{ k: 'prePass', n: 1, of: 2 }] as never, 'en')).toBe('Clean (1 of 2).');
+  });
+  it('review 4 S1: a ladder step or a memory start with a pink note says passed, not clean', () => {
+    expect(flowLine([{ k: 'memoryStart', clean: true, n: 2 }] as never, 'en', undefined, 1)).toBe('From memory: passed (2 of 3).');
+    expect(flowLine([{ k: 'memoryStart', clean: true, n: 2 }] as never, 'he', undefined, 1)).toBe('מהזיכרון: עבר (2 מתוך 3).');
   });
 });
 
