@@ -296,16 +296,26 @@ let LINES: Lick[] | null = null;
  * tempo ladder the level's. Built once.
  */
 export function lineLicks(): Lick[] {
-  if (LINES) return LINES;
+  if (!LINES) for (const step of lineLicksSteps()) step();
+  return LINES!;
+}
+/**
+ * lineLicks' first build as steps, one spec each (drills perf, review 1: it generates two drills per line spec — a long
+ * task when the drills screen's lick pool is first read); none once built. Same order as ever; kept by the last step.
+ */
+export function* lineLicksSteps(): Generator<() => void> {
+  if (LINES) return;
   const out: Lick[] = [];
   for (const f of catalog().filter((x) => (LINE_FAMILIES as readonly string[]).includes(x.id)))
     for (const lv of f.levels)
-      lv.specs.forEach((sp, i) => {
-        const l = lineLick(f.id, lv, sp as unknown as Record<string, unknown>, i);
-        if (l) out.push(l);
-      });
-  LINES = out;
-  return out;
+      for (let i = 0; i < lv.specs.length; i++) {
+        const sp = lv.specs[i];
+        yield () => {
+          const l = lineLick(f.id, lv, sp as unknown as Record<string, unknown>, i);
+          if (l) out.push(l);
+        };
+      }
+  yield () => void (LINES ??= out);
 }
 
 const LINE_Q: Record<string, string> = { alt: 'alt', '7': '7', dim7: 'dim7', hd7: 'hd7', m6: 'm6', m7: 'm7', maj7: 'maj7', '6': '6' };

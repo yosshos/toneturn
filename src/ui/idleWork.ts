@@ -2,16 +2,29 @@
 // of every played level, the key matrix's shape) never holds the main thread for long. Each slice runs steps until its
 // budget is spent (a step itself is small: one generated drill, one matrix cell), then yields to the browser. Not on
 // the browser (tests, node): the steps run at once, in order.
+//
+// Review 1 (S1, S3): no slice while a take / practice screen is on (activity.practiceBusy) or the page is hidden; an
+// idle callback's own deadline is kept; without requestIdleCallback (Safari / iOS) the slices are spaced by a timer gap;
+// a step that throws is logged and skipped, so the job always reaches its end (onDone).
+
+import { practiceBusy } from './activity';
 
 export type Step = () => void;
 export interface IdleJob {
   cancel: () => void;
 }
 
-type IdleWin = { requestIdleCallback?: (f: (d: { timeRemaining: () => number }) => void, o?: { timeout: number }) => number; cancelIdleCallback?: (n: number) => void };
+type Deadline = { timeRemaining: () => number; didTimeout?: boolean };
+type IdleWin = { requestIdleCallback?: (f: (d: Deadline) => void, o?: { timeout: number }) => number; cancelIdleCallback?: (n: number) => void };
 
 /** A slice's budget (ms): well under a frame, so input and paint stay smooth. */
 export const SLICE_MS = 8;
+/** The gap between timer slices when the browser has no idle callback (Safari / iOS): about a third of the time busy. */
+export const TIMER_GAP_MS = 24;
+/** The gap between the slices of an urgent job (the screen waits on it): input and paint still get in between. */
+export const URGENT_GAP_MS = 4;
+/** The wait before looking again while a take is on or the page is hidden. */
+export const BUSY_WAIT_MS = 400;
 
 /**
  * Run `steps` in slices between frames; `onDone` after the last. `steps` may be an iterator that yields steps lazily
@@ -21,32 +34,47 @@ export const SLICE_MS = 8;
 export function runSliced(steps: Iterable<Step>, onDone?: () => void, opts: { urgent?: boolean; sliceMs?: number } = {}): IdleJob {
   const it = steps[Symbol.iterator]();
   let cancelled = false;
+  let logged = false;
+  /** One step (its generator body included); false at the end. A throwing step is logged once a job and skipped. */
+  const runOne = (): boolean => {
+    try {
+      const r = it.next();
+      if (r.done) return false;
+      r.value();
+    } catch (e) {
+      if (!logged) console.error('[idleWork] a background step failed (skipped):', e);
+      logged = true;
+    }
+    return true;
+  };
   const w = (typeof window !== 'undefined' ? window : undefined) as (Window & IdleWin) | undefined;
   if (!w) {
-    for (let r = it.next(); !r.done; r = it.next()) r.value();
+    while (runOne());
     onDone?.();
     return { cancel: () => {} };
   }
   const budget = opts.sliceMs ?? SLICE_MS;
   let handle: number | null = null;
   let viaIdle = false;
-  const slice = () => {
+  const finish = () => {
+    if (!cancelled) onDone?.();
+  };
+  const slice = (d?: Deadline) => {
     handle = null;
     if (cancelled) return;
-    const end = performance.now() + budget;
+    if (practiceBusy() || (typeof document !== 'undefined' && document.hidden)) return void schedule(BUSY_WAIT_MS);
+    // an idle callback's own deadline (never past the budget); a timed-out one gets a short slice, a timer slice its budget
+    const left = d ? d.timeRemaining() : budget;
+    if (d && left <= 0 && !d.didTimeout) return void schedule();
+    const end = performance.now() + (d ? (left > 0 ? Math.min(budget, left) : Math.min(budget, 4)) : budget);
     do {
-      const r = it.next();
-      if (r.done) {
-        onDone?.();
-        return;
-      }
-      r.value();
+      if (!runOne()) return void finish();
     } while (performance.now() < end && !cancelled);
     if (!cancelled) schedule();
   };
-  const schedule = () => {
-    viaIdle = !opts.urgent && !!w.requestIdleCallback;
-    handle = viaIdle ? w.requestIdleCallback!(slice, { timeout: 500 }) : window.setTimeout(slice, 0);
+  const schedule = (wait?: number) => {
+    viaIdle = wait === undefined && !opts.urgent && !!w.requestIdleCallback;
+    handle = viaIdle ? w.requestIdleCallback!(slice, { timeout: 1000 }) : window.setTimeout(() => slice(), wait ?? (opts.urgent ? URGENT_GAP_MS : TIMER_GAP_MS));
   };
   schedule();
   return {

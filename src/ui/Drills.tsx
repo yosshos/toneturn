@@ -52,7 +52,7 @@ import { NOTE_BAND_NAME, PHRASE_BAND_NAME } from '../engine/phraseOrg';
 import { refreshProfile } from '../storage/profile';
 import { coachRunPlayable, clearCoachRun, clearOpenRun, clearQueueAt, hasCoachRun, loadCoachRun, loadOpenRun, loadQueueAt, queueRunKey, resumedState, saveCoachRun, saveOpenRun, saveQueueAt, type CoachSave } from '../storage/coachRun';
 import { keyList, skillKeysOf, type KeyCell } from '../engine/analysis/keyMastery';
-import { useHubCards } from './hubCards';
+import { familyDirect, useHubCards } from './hubCards';
 import { runSliced } from './idleWork';
 import { KeyMap12 } from './KeyMap12';
 import { liveMarksOn, type LiveMarksPref, type LiveTake } from '../engine/drills/liveGrade';
@@ -183,6 +183,7 @@ import { referenceOf } from '../content/references';
 import { Icon } from './icons';
 import { GROUP_NAME, KeyGrid, KeyPage, ViewSwitch, type PracticeView } from './PracticeKeys';
 import { lickPool } from '../engine/vocab';
+import { lineLicksSteps } from '../engine/licks';
 import { PlaceSpark } from './PlaceSpark';
 import type { CourseId } from '../engine/courses';
 import { itemTier } from '../engine/drills/tiers';
@@ -195,7 +196,7 @@ import { FadedScore } from './FadedScore';
 import { ChannelStrip, type RunChan } from './ChannelStrip';
 import { keyMatrix, matrixShapeSteps, matrixSummary, projectionDays, type MatrixCell, type MatrixView } from '../engine/drills/keyMatrix';
 import { planFamily, rungMinutes, weekKeyFromMatrix, whyCounts, type PlanCell } from '../engine/drills/todayPlan';
-import { coreTier, coreTierSteps, dayKeyIfKept, improvRootOf, keptWeekKey, matrixInst, priorTier, noteMatrixSeen, readMatrixView, saveMatrixView, setPlanAt, todayTech, type TodayTech } from './todayTech';
+import { coreTier, coreTierJob, dayKeyIfKept, provisionalTier, improvRootOf, keptWeekKey, matrixInst, priorTier, noteMatrixSeen, readMatrixView, saveMatrixView, setPlanAt, todayTech, type TodayTech } from './todayTech';
 import { coolingDown, itemStatus, withCeiling, type ItemStatus } from '../engine/drills/itemStatus';
 import { dayNo, keySessionLadder, subDrill } from '../engine/drills/stages';
 import { stampKeyRotLast } from '../storage/keyRotLast';
@@ -512,11 +513,15 @@ export function Drills({ starts, tested = false, lang, settings, onSettings, ite
   // Practice by key (SPEC-PRACTICE-KEYS): the view and the scale-family tab, remembered on this device.
   const [pView, setPViewState] = useState<PracticeView>(() => lsGet('toneturn.practiceView') === 'key' ? 'key' : 'topic');
   const setPView = (v: PracticeView) => (setPViewState(v), lsSet('toneturn.practiceView', v));
-  // Drills perf (cold open): on the hub by topic nothing shown reads the tier, so while its core levels are not generated
-  // yet the tier waits for the slices below (they generate them first); every other view reads it at once
-  const [, setTierTick] = useState(0);
-  const tierCold = view.k === 'hub' && pView !== 'key' && coreTierSteps(ds.instrument, ds.keyOrder, items).length > 0;
-  const techTier = useMemo(() => (tierCold ? -1 : coreTier(ds.instrument, ds.keyOrder, items)), [ds.instrument, ds.keyOrder, items, tierCold]);
+  // Drills perf (cold open): before the plan is ready, on the hub by topic nothing shown reads the tier, so it waits for
+  // the slices below (exact, read level by level: tierJob). Review 1 (B1): once the plan is ready, and on every other
+  // view, it is read at once for the snapshot on screen — the matrix, today's plan and the "new exercises" note are only
+  // built after the plan is ready, so never from a provisional tier (a snapshot from a cloud sync is read afresh).
+  const [planReady, setPlanReady] = useState(false);
+  const [tierJob, setTierJob] = useState<{ items: Record<string, ItemState>; inst: DrillSettings['instrument']; order: DrillSettings['keyOrder']; tier: number } | null>(null);
+  const tierKnown = !!tierJob && tierJob.items === items && tierJob.inst === ds.instrument && tierJob.order === ds.keyOrder;
+  const tierCold = provisionalTier({ planReady, hub: view.k === 'hub', keyView: pView === 'key', known: tierKnown });
+  const techTier = useMemo(() => (tierCold ? -1 : tierKnown ? tierJob!.tier : coreTier(ds.instrument, ds.keyOrder, items)), [ds.instrument, ds.keyOrder, items, tierCold, tierKnown, tierJob]);
   useEffect(() => setGradeTier(techTier), [techTier]);
   const [kGroup, setKGroupState] = useState<FacetGroup>(() => (typeof openKey === 'number' && openGroup ? openGroup : (lsGet('toneturn.keyGroup') as FacetGroup | null) ?? 'major'));
   const setKGroup = (g: FacetGroup) => (setKGroupState(g), lsSet('toneturn.keyGroup', g));
@@ -525,34 +530,40 @@ export function Drills({ starts, tested = false, lang, settings, onSettings, ite
   // SPEC-DAILY-WORKOUT: the key × exercise matrix (piano; phase 7: guitar and bass too), its summary and the projection at the player's minutes a day
   // SPEC-KEY-SESSION-2 §4.1: unmeasured — the self-report / level test (new T0, a bit T2, well T4)
   const matrixTier = techTier >= 0 ? techTier : priorTier(settings, ds, starts);
-  // Phase 2: the hub's "part of today's workout" shows today's cells too — built a moment after the hub paints
-  const [planReady, setPlanReady] = useState(false);
+  // Phase 2: the hub's "part of today's workout" shows today's cells too — built a moment after the hub paints (planReady)
   // the matrix's options (block G (phase 4): the lick pool's licks are rungs of every key, piano)
   const matrixMi = matrixInst(ds.instrument);
   const matrixOptsOf = () => (matrixMi ? { jazz: ds.emphasis === 'jazz', instrument: matrixMi, ...(matrixMi === 'piano' ? { licks: lickPool(items, settings.lickBook) } : {}), focus: focusOf(settings, courseOfInstrument(ds.instrument)) } : null);
+  const onHub = view.k === 'hub';
   useEffect(() => {
-    // Drills perf (cold open): after the hub paints, between frames: the core levels (the tier), then the matrix's shape
-    // (every key's rungs and their drills); then the plan is ready (a warm session: at once)
+    // Drills perf (cold open): after the hub paints, between frames: the tier (the core levels, read level by level),
+    // the lick pool, then the matrix's shape (every key's rungs and their drills); then the plan is ready (a warm
+    // session: at once). Review 1 (S1): only while the hub is open — left, the job stops; back, it goes on from there.
+    if (planReady || !onHub) return;
     if (!matrixMi) {
       const id = window.setTimeout(() => setPlanReady(true), 30);
       return () => window.clearTimeout(id);
     }
+    const inst = ds.instrument;
+    const order = ds.keyOrder;
+    const snap = items;
     function* steps(): Generator<() => void> {
-      yield* coreTierSteps(ds.instrument, ds.keyOrder, items);
-      let tier = 0;
+      let tier = -1;
+      yield* coreTierJob(inst, order, snap, (t) => {
+        tier = t;
+        setTierJob({ items: snap, inst, order, tier: t });
+      });
       let opts: ReturnType<typeof matrixOptsOf> = null;
-      yield () => {
-        const t = coreTier(ds.instrument, ds.keyOrder, items);
-        tier = t >= 0 ? t : priorTier(settings, ds, starts);
-        opts = matrixOptsOf();
-        setTierTick((x) => x + 1);
-      };
-      if (opts) yield* matrixShapeSteps(familiesOf(matrixMi!), tier, opts);
+      let at = 0;
+      if (matrixMi === 'piano') yield* lineLicksSteps();
+      yield () => void (opts = matrixOptsOf());
+      yield () => void (at = tier >= 0 ? tier : priorTier(settings, ds, starts));
+      if (opts) yield* matrixShapeSteps(familiesOf(matrixMi!), at, opts);
     }
     const job = runSliced(steps(), () => setPlanReady(true), { sliceMs: 16 });
     return () => job.cancel();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [onHub, planReady]);
   const keyMatrixSum = useMemo(() => {
     // built only when the key screen, a key page or (with a technique block today) the hub is open (the first build
     // takes a moment; later ones are cheap)
@@ -1121,8 +1132,10 @@ function Hub({ starts, lang, ds, settings, items, head, channelStrip, onFamily, 
       // then the coach from where the player is; stopped earlier today, it continues there). A small button beside it
       // still opens the levels.
       const direct = !!onFamilyPractise && !!cd.direct;
+      // review 1 (S2): a card still being read answers a tap at once (its "starts practice" test, one drill)
+      const tap = () => (onFamilyPractise && (cd.direct ?? familyDirect(f, ds)) ? onFamilyPractise(f) : onFamily(f));
       const card = (
-        <button key={f.id} className="drill-family" style={drums ? undefined : { ['--hue' as string]: FAM_HUE[f.id] }} onClick={() => (direct ? onFamilyPractise!(f) : onFamily(f))} data-family={f.id} data-family-direct={direct ? '1' : undefined}>
+        <button key={f.id} className="drill-family" style={drums ? undefined : { ['--hue' as string]: FAM_HUE[f.id] }} onClick={tap} data-family={f.id} data-family-direct={direct ? '1' : undefined}>
           <b title={f.title[lang]}>
             {f.title[lang]}
             {todayLevels && f.levels.some((l) => todayLevels.has(l.id)) && <TodayMark lang={lang} short />}
@@ -1311,7 +1324,7 @@ function SkillKeyMap({ lang, ds, f, items, start, onRun }: { lang: Lang; ds: Dri
 }
 
 // familyDirect (owner 2026-11-25: a family card that starts practice at once) lives with the hub's cards (hubCards.ts)
-export { familyDirect } from './hubCards';
+export { familyDirect };
 
 /** GUITAR_DEEPENING: the quick lesson behind a new guitar family (ear, comping, Barry Harris, prog), opened on demand. */
 function FamilyLesson({ family, settings }: { family: string; settings: Settings }) {

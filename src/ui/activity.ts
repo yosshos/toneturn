@@ -66,3 +66,21 @@ export function holdTake(): () => void {
   };
 }
 export const takeBusy = (): boolean => holds > 0;
+
+/**
+ * A practice screen is open (a lesson / game / duel, the drill take screen): background work (idleWork.ts) waits, so
+ * timing, the playhead and the microphone never compete with it. `holdPracticeScreen()` marks one; the returned
+ * function releases it.
+ */
+let screens = 0;
+export function holdPracticeScreen(): () => void {
+  screens++;
+  let done = false;
+  return () => {
+    if (done) return;
+    done = true;
+    screens = Math.max(0, screens - 1);
+  };
+}
+/** A take in progress or a practice screen open: no background work now. */
+export const practiceBusy = (): boolean => holds > 0 || screens > 0;

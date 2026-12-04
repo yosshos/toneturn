@@ -9,7 +9,7 @@ import type { Settings } from '../storage/progress';
 import { families, itemKinds, levelDrills, levelPlayed, levelWarmSteps } from '../engine/drills/plan';
 import { keysInOrder } from '../engine/drills/generate';
 import { weekOf, type LadderInst } from '../engine/drills/keyIndex';
-import { playerTier } from '../engine/drills/tiers';
+import { playerTier, playerTierAcc } from '../engine/drills/tiers';
 import { keyMatrix, type MatrixCell, type MatrixGroup, type MatrixView } from '../engine/drills/keyMatrix';
 import { lickPool } from '../engine/vocab';
 import { focusOf, weightedFocus } from '../engine/styleFocus';
@@ -56,6 +56,24 @@ export function coreTier(inst: DrillSettings['instrument'], order: DrillSettings
 export function coreTierSteps(inst: DrillSettings['instrument'], order: DrillSettings['keyOrder'], items: Record<string, ItemState>): (() => void)[] {
   return playedCoreLevels(inst, items).flatMap((l) => levelWarmSteps(l, order));
 }
+/**
+ * coreTier itself as steps (review 1, S1: on a long history its read is a long task): each played core level generated,
+ * then its drills read into the tier, a level a step; `done(tier)` gets exactly coreTier(inst, order, items).
+ */
+export function* coreTierJob(inst: DrillSettings['instrument'], order: DrillSettings['keyOrder'], items: Record<string, ItemState>, done: (tier: number) => void): Generator<() => void> {
+  const acc = playerTierAcc();
+  for (const l of playedCoreLevels(inst, items)) {
+    yield* levelWarmSteps(l, order);
+    yield () => acc.add(levelDrills(l, order), items);
+  }
+  yield () => done(acc.tier());
+}
+/**
+ * The drills screen's tier may be provisional (−1, read later in slices: coreTierJob) only before its plan is ready, on
+ * the hub by topic, while the exact tier of the snapshot on screen is not known (review 1, B1): everything that keeps a
+ * tier (the matrix, today's plan, the "new exercises" note, a take's grading) runs after that or on another view.
+ */
+export const provisionalTier = (o: { planReady: boolean; hub: boolean; keyView: boolean; known: boolean }): boolean => !o.planReady && o.hub && !o.keyView && !o.known;
 /** The matrix tier: the measured tier, else past the basics by the course answers / level test (2), else 0. */
 export function matrixTierOf(settings: Pick<Settings, 'courseStart'>, ds: DrillSettings, items: Record<string, ItemState>, starts: Starts): number {
   const tier = coreTier(ds.instrument, ds.keyOrder, items);

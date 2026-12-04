@@ -77,17 +77,33 @@ export function itemToleranceTier(d: Drill, bpm = itemTargetBpm(d)): number {
  * least two keys. −1 when nothing is passed yet (unknown — grading stays as it was).
  */
 export function playerTier(drills: Drill[], items: Record<string, ItemState>): number {
+  const acc = playerTierAcc();
+  acc.add(drills, items);
+  return acc.tier();
+}
+
+/**
+ * playerTier read in parts (drills perf, review 1): `add` a batch of drills at a time (a level each, between frames);
+ * `tier()` is playerTier over every drill added (the keys per tier are a union, so the order and the batches don't matter).
+ */
+export function playerTierAcc(): { add: (drills: Drill[], items: Record<string, ItemState>) => void; tier: () => number } {
   const keysAt = new Map<number, Set<number>>();
-  for (const d of drills) {
-    const st = items[d.itemId];
-    if (!st || st.cleanBpm <= 0) continue;
-    if (st.cleanBpm < itemTargetBpm(d) * 0.97) continue;
-    const t = itemTier(d);
-    const ks = keysAt.get(t) ?? new Set<number>();
-    ks.add(d.tonic ? d.tonic.key : d.spec.key);
-    keysAt.set(t, ks);
-  }
-  let best = -1;
-  for (const [t, ks] of keysAt) if (ks.size >= 2 && t > best) best = t;
-  return best;
+  return {
+    add: (drills, items) => {
+      for (const d of drills) {
+        const st = items[d.itemId];
+        if (!st || st.cleanBpm <= 0) continue;
+        if (st.cleanBpm < itemTargetBpm(d) * 0.97) continue;
+        const t = itemTier(d);
+        const ks = keysAt.get(t) ?? new Set<number>();
+        ks.add(d.tonic ? d.tonic.key : d.spec.key);
+        keysAt.set(t, ks);
+      }
+    },
+    tier: () => {
+      let best = -1;
+      for (const [t, ks] of keysAt) if (ks.size >= 2 && t > best) best = t;
+      return best;
+    },
+  };
 }

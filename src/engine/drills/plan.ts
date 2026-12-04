@@ -219,7 +219,10 @@ export function firstSpecDrill(level: LevelDef, specIndex: number, order: DrillS
   return gen({ ...sp, key: stdKey === undefined ? key : (((key - stdKey) % 12) + 12) % 12 });
 }
 
-/** firstSpecDrill would only look up (nothing to generate). */
+/**
+ * firstSpecDrill has nothing to generate that waiting would save: its drill is kept already, or it is one never kept
+ * (a written chorus, a lick rung: made afresh on every call, as gen always did — cheap, one drill).
+ */
 export function firstSpecDrillWarm(level: LevelDef, specIndex: number, order: DrillSettings['keyOrder']): boolean {
   const kept = cachableLevel(level) ? LEVEL_LISTS.get(level) : undefined;
   if (kept && kept.specs === level.specs && kept.keys === level.keys && kept.by.has(`S${specIndex}|${String(order)}`)) return true;

@@ -10,10 +10,11 @@ import type { ItemState } from '../engine/drills/types';
 import { families, itemKinds, levelPlayed, levelWarmSteps, shownFamilies } from '../engine/drills/plan';
 import { matrixShapeSteps } from '../engine/drills/keyMatrix';
 import { lickPool } from '../engine/vocab';
+import { lineLicksSteps } from '../engine/licks';
 import { focusOf } from '../engine/styleFocus';
 import { courseOfInstrument } from '../engine/channelPlan';
 import { drumMicOf } from '../engine/drumKit';
-import { coreTierSteps, matrixInst, matrixTierOf } from './todayTech';
+import { coreTierJob, matrixInst, priorTier } from './todayTech';
 import { drillSettingsOf } from './drillSettings';
 import { drillAreaOf, drillAreaOrder } from './drillAreas';
 import { runSliced, type IdleJob, type Step } from './idleWork';
@@ -24,9 +25,13 @@ export function* drillWarmSteps(settings: Settings, items: Record<string, ItemSt
   const ds = drillSettingsOf(settings);
   // only in the drill instrument's own course
   if (settings.activeCourse !== courseOfInstrument(ds.instrument)) return;
-  yield* coreTierSteps(ds.instrument, ds.keyOrder, items);
-  // the hub's cards, in the order they show (the families' played levels)
-  const fams = shownFamilies({ ...ds, bassTuning: bassTuningOf(settings), drumMic: !matrixInst(ds.instrument) && drumMicOf(settings.drumKit) });
+  // the tier, level by level (review 1, S1: never one long read)
+  let measured = -1;
+  yield* coreTierJob(ds.instrument, ds.keyOrder, items, (t) => void (measured = t));
+  // the hub's cards, in the order they show (the families' played levels); the families list in a step of its own (with
+  // the piano's "microphone only" it reads every piano level)
+  let fams: ReturnType<typeof shownFamilies> = [];
+  yield () => void (fams = shownFamilies({ ...ds, bassTuning: bassTuningOf(settings), drumMic: !matrixInst(ds.instrument) && drumMicOf(settings.drumKit) }));
   const kinds = itemKinds(items);
   for (const area of drillAreaOrder(ds.instrument))
     for (const f of fams.filter((x) => drillAreaOf(ds.instrument, x.id) === area)) {
@@ -37,9 +42,15 @@ export function* drillWarmSteps(settings: Settings, items: Record<string, ItemSt
   // the key matrix's shape at the player's tier, with the hub's options
   const mi = matrixInst(ds.instrument);
   if (!mi) return;
+  // matrixTierOf, from the tier read above; the lick pool in a step of its own
   let tier = 0;
-  yield () => void (tier = matrixTierOf(settings, ds, items, starts));
-  yield* matrixShapeSteps(families(mi), tier, { jazz: ds.emphasis === 'jazz', instrument: mi, ...(mi === 'piano' ? { licks: lickPool(items, settings.lickBook) } : {}), focus: focusOf(settings, courseOfInstrument(ds.instrument)) });
+  yield () => void (tier = measured >= 0 ? measured : priorTier(settings, ds, starts));
+  let licks: ReturnType<typeof lickPool> = [];
+  if (mi === 'piano') {
+    yield* lineLicksSteps();
+    yield () => void (licks = lickPool(items, settings.lickBook));
+  }
+  yield* matrixShapeSteps(families(mi), tier, { jazz: ds.emphasis === 'jazz', instrument: mi, ...(mi === 'piano' ? { licks } : {}), focus: focusOf(settings, courseOfInstrument(ds.instrument)) });
 }
 
 /** Start the warm-up in idle time; cancel it with the returned job. */

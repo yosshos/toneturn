@@ -8,7 +8,7 @@ import { useEffect, useMemo, useState } from 'react';
 import type { DrillSettings, ItemState } from '../engine/drills/types';
 import type { FamilyDef, LevelDef } from '../engine/drills/generate';
 import type { Starts } from '../storage/testRows';
-import { itemKinds, levelDone, levelPlayed, levelWarm, levelWarmSteps, passableKinds } from '../engine/drills/plan';
+import { currentLevel, itemKinds, levelDone, levelPlayed, levelWarm, levelWarmSteps, passableKinds } from '../engine/drills/plan';
 import { familyLevel } from '../engine/drills/ladder';
 import { hubFamilyLevel, type HubInst } from '../engine/drills/offerLevel';
 import { matrixInst } from './todayTech';
@@ -64,11 +64,32 @@ interface Ctx {
 /** The levels of a family that reading its card may generate: those with an item of their kinds. */
 const playedLevels = (f: FamilyDef, c: Ctx): LevelDef[] => f.levels.filter((l) => levelPlayed(l, c.kinds));
 const familyWarm = (f: FamilyDef, c: Ctx): boolean => (!c.withDirect || familyDirectWarm(f, c.ds)) && playedLevels(f, c).every((l) => levelWarm(l, c.order));
-const levelPart = (f: FamilyDef, c: Ctx): Pick<HubCard, 'cur' | 'done' | 'direct'> => ({
-  cur: hubFamilyLevel(f, c.items, c.order, c.starts[f.id], c.inst),
-  done: f.levels.map((l) => levelDone(l, c.items, c.order, c.passable)),
-  direct: c.withDirect && familyDirect(f, c.ds),
-});
+type LevelPart = Pick<HubCard, 'cur' | 'done' | 'direct'>;
+/**
+ * A card's level part (`cur`: its hub level when already read). Review 1 (S3): a card that cannot be read (a level that
+ * fails to generate) is logged and shows its current level without pips — never '…' for ever.
+ */
+function levelPart(f: FamilyDef, c: Ctx, cur?: LevelDef | null): LevelPart {
+  try {
+    return {
+      cur: cur ?? hubFamilyLevel(f, c.items, c.order, c.starts[f.id], c.inst),
+      done: f.levels.map((l) => levelDone(l, c.items, c.order, c.passable)),
+      direct: c.withDirect && familyDirect(f, c.ds),
+    };
+  } catch (e) {
+    console.error(`[hubCards] the ${f.id} card could not be read:`, e);
+    const safe = <T,>(g: () => T, or: T): T => {
+      try {
+        return g();
+      } catch {
+        return or;
+      }
+    };
+    return { cur: safe(() => currentLevel(f, c.items, c.order, c.starts[f.id]), f.levels[0]), done: f.levels.map(() => false), direct: safe(() => c.withDirect && familyDirect(f, c.ds), false) };
+  }
+}
+/** The render reads warm cards for at most this long (a very long history: the rest come in the slices just after). */
+const RENDER_BUDGET_MS = 40;
 
 /**
  * The cards of `shown` (the families on screen, in screen order) for `fams` (the instrument's families). Returns a map
@@ -78,6 +99,8 @@ const levelPart = (f: FamilyDef, c: Ctx): Pick<HubCard, 'cur' | 'done' | 'direct
 export function useHubCards(fams: FamilyDef[], shown: FamilyDef[], items: Record<string, ItemState>, ds: DrillSettings, inst: HubInst, starts: Starts, drums: boolean, withDirect = false): Map<string, HubCard> {
   const order = ds.keyOrder;
   const startsKey = JSON.stringify(starts);
+  // the key strips fade by the day (review 1, N4): a new day reads them again
+  const dayKey = new Date().toDateString();
   // the cheap part, every card at once; the context the level parts read
   const base = useMemo(() => {
     const byFam = new Map<string, ItemState[]>();
@@ -89,14 +112,19 @@ export function useHubCards(fams: FamilyDef[], shown: FamilyDef[], items: Record
     const keyCells = drums ? null : skillKeysByFamily(items);
     const ctx: Ctx = { items, order, inst, starts, passable: passableKinds(items), kinds: itemKinds(items), ds, withDirect };
     const cards = new Map<string, HubCard>(fams.map((f) => [f.id, { lv: familyLevel(byFam.get(f.id) ?? [], f.id), cells: keyCells?.get(f.id)?.cells }]));
-    return { ctx, cards, done: new Map<string, Pick<HubCard, 'cur' | 'done' | 'direct'>>() };
+    return { ctx, cards, done: new Map<string, LevelPart>() };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [items, fams, order, inst, drums, startsKey, withDirect]);
+  }, [items, fams, order, inst, drums, startsKey, withDirect, dayKey]);
   // the level parts already read for this snapshot (a card read once is never read again on a re-render)
   const [tick, setTick] = useState(0);
   const shownIds = shown.map((f) => f.id).join(',');
-  // warm cards are read during the render (no flash of empty pips in a warm session)
-  for (const f of shown) if (!base.done.has(f.id) && familyWarm(f, base.ctx)) base.done.set(f.id, levelPart(f, base.ctx));
+  // warm cards are read during the render (no flash of empty pips in a warm session), within a time budget
+  const t0 = performance.now();
+  for (const f of shown) {
+    if (base.done.has(f.id)) continue;
+    if (performance.now() - t0 > RENDER_BUDGET_MS) break;
+    if (familyWarm(f, base.ctx)) base.done.set(f.id, levelPart(f, base.ctx));
+  }
   const pending = shown.filter((f) => !base.done.has(f.id));
   const pendingIds = pending.map((f) => f.id).join(',');
   useEffect(() => {
@@ -110,7 +138,7 @@ export function useHubCards(fams: FamilyDef[], shown: FamilyDef[], items: Record
         let cur: LevelDef | null = null;
         yield () => void (cur = hubFamilyLevel(f, base.ctx.items, base.ctx.order, base.ctx.starts[f.id], base.ctx.inst));
         yield () => {
-          if (!base.done.has(f.id)) base.done.set(f.id, { cur: cur!, done: f.levels.map((l) => levelDone(l, base.ctx.items, base.ctx.order, base.ctx.passable)), direct: base.ctx.withDirect && familyDirect(f, base.ctx.ds) });
+          if (!base.done.has(f.id)) base.done.set(f.id, levelPart(f, base.ctx, cur));
           setTick((t) => t + 1);
         };
       }

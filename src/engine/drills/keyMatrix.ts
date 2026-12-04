@@ -71,7 +71,9 @@ interface CellDrill {
   /** The spec (option) of the level it comes from. */
   spec: number;
 }
-const cellDrills = (level: LevelDef): CellDrill[] => level.specs.flatMap((_, k) => specDrills(level, k, 'fifths-up').map((d) => ({ itemId: d.itemId, beats: d.beats, startBpm: d.startBpm, target: itemTargetBpm(d), spec: k })));
+/** One spec's part of a cell's drills (its items through the keys, each with its target tempo). */
+const cellSpecDrills = (level: LevelDef, k: number): CellDrill[] => specDrills(level, k, 'fifths-up').map((d) => ({ itemId: d.itemId, beats: d.beats, startBpm: d.startBpm, target: itemTargetBpm(d), spec: k }));
+const cellDrills = (level: LevelDef): CellDrill[] => level.specs.flatMap((_, k) => cellSpecDrills(level, k));
 
 /**
  * SPEC-DAILY-WORKOUT §2: after play, the estimate moves toward the player's own measured time (a moving average): a
@@ -117,16 +119,21 @@ type CellShape = Omit<MatrixCell, 'need' | 'minutes'> & { drills: CellDrill[]; /
 const shapeCache = new Map<string, CellShape[]>();
 
 type ShapeOpts = { jazz?: boolean; groups?: MatrixGroup[]; licks?: Lick[]; instrument?: LadderInst; focus?: StyleFocus };
+/** The ladder openKeyRungs reads when none is given (review 1, N1: one shape for "none" and its default). */
+const LADDER_DEFAULT: LadderInst = 'piano';
 const shapeKey = (fams: FamilyDef[], tier: number, opts: ShapeOpts): string => {
   const groups = opts.groups ?? (tier >= MINOR_FROM_TIER ? ['major', 'minor'] : ['major']);
   // block G (phase 4): the pool's licks are part of the shape (an own lick's notes too: an edit rebuilds it)
   const licks = (opts.licks ?? []).map((l) => `${l.id}:${l.notes.length}:${l.notes.reduce((a, n) => a + n[0] * 7 + n[1] * 3, 0)}`).join(',');
   const focus = opts.focus ? `${opts.focus.main}+${opts.focus.also.join('+')}` : '';
-  return `${opts.instrument}|${fams.map((f) => f.id).join(',')}|${tier}|${jazzFirst(opts) ? 1 : 0}|${groups.join(',')}|${licks}|${focus}`;
+  return `${opts.instrument ?? LADDER_DEFAULT}|${fams.map((f) => f.id).join(',')}|${tier}|${jazzFirst(opts) ? 1 : 0}|${groups.join(',')}|${licks}|${focus}`;
 };
 /**
- * The shape's build as small steps (drills perf, cold open): a key's rungs, then one cell (its drills generated) per
- * step; the last step keeps the shape. Run to the end at once by matrixShape, or between frames (matrixShapeSteps).
+ * The shape's build as small steps (drills perf, cold open): a row's tonality classes one option a step, then per key
+ * (its rungs read between steps: cheap once the classes are in) each cell's specs generated a step each, then the cell;
+ * the last step keeps the shape. Run to the end at once by matrixShape, or between frames (matrixShapeSteps). The steps
+ * must run in the order they come, each once (a cell's step joins the parts its spec steps read just before it); the
+ * generator itself reads nothing a step makes, so the steps may be listed first and run after.
  */
 function* shapeBuild(fams: FamilyDef[], tier: number, opts: ShapeOpts, key: string): Generator<() => void> {
   const groups = opts.groups ?? (tier >= MINOR_FROM_TIER ? ['major', 'minor'] : ['major']);
@@ -135,12 +142,12 @@ function* shapeBuild(fams: FamilyDef[], tier: number, opts: ShapeOpts, key: stri
     // the row's tonality classes first, one option a step (the first openKeyRungs would class them all at once)
     yield* rungClassSteps(fams, group, opts.instrument);
     for (let root = 0; root < 12; root++) {
-      let rungs: ReturnType<typeof openKeyRungs> | null = null;
-      yield () => void (rungs = openKeyRungs(fams, root, group, tier, opts));
-      const { warm, built } = rungs!;
-      const cell = (level: LevelDef, rung: string, block: MatrixCell['block'], i: number, mode?: KeyMode): CellShape => ({ root, group, rung, block, i, level, ...(mode ? { mode } : {}), drills: cellDrills(level) });
-      // each spec's drills generated in a step of its own first (a cell can hold several heavy items)
-      const specSteps = (level: LevelDef) => level.specs.map((_, k) => () => void specDrills(level, k, 'fifths-up'));
+      const { warm, built } = openKeyRungs(fams, root, group, tier, opts);
+      // each spec's part of the cell (its drills generated, their target tempos) in a step of its own first (a cell can
+      // hold several heavy items); the cell's step then joins the parts in spec order — cellDrills(level)
+      let parts: CellDrill[][] = [];
+      const specSteps = (level: LevelDef) => [() => void (parts = []), ...level.specs.map((_, k) => () => void (parts[k] = cellSpecDrills(level, k)))];
+      const cell = (level: LevelDef, rung: string, block: MatrixCell['block'], i: number, mode?: KeyMode): CellShape => ({ root, group, rung, block, i, level, ...(mode ? { mode } : {}), drills: parts.flat() });
       if (warm) {
         yield* specSteps(warm);
         yield () => void out.push(cell(warm, warm.id.replace(`key-${root}-`, ''), 'W', -1));
@@ -166,6 +173,8 @@ function matrixShape(fams: FamilyDef[], tier: number, opts: ShapeOpts): CellShap
   for (const step of shapeBuild(fams, tier, opts, key)) step();
   return shapeCache.get(key)!;
 }
+/** The matrix's shape (cells without the player's items; built at once when missing) — the tests compare it with the old build. */
+export const matrixShapeOf = (fams: FamilyDef[], tier: number, opts: ShapeOpts): readonly CellShape[] => matrixShape(fams, tier, opts);
 /** Is the matrix's shape for these options built (keyMatrix then only reads the player's items)? */
 export const matrixShapeReady = (fams: FamilyDef[], tier: number, opts: ShapeOpts): boolean => shapeCache.has(shapeKey(fams, tier, opts));
 /** The shape's build as steps to run between frames (ui/idleWork.ts); none when it is built. */
