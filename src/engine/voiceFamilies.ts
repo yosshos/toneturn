@@ -818,6 +818,32 @@ export function voiceOldRuleOpen(passed: ReadonlySet<number>): number[] {
   return [...out].sort((a, b) => a - b);
 }
 
+/**
+ * Review round 2 of stages 6/10a/10d ([[never-lose-progress]]): v-time and v-harmony as they were shown before stage 10
+ * put 2411–2416 and 2421–2425 among them, and the time those levels are released (VOICE2_BUILT_SINCE: 2026-12-06T12:00Z).
+ * Never edit.
+ */
+export const ORDER_BEFORE_STAGE10: Readonly<Record<string, readonly number[]>> = {
+  'v-time': [1101, 1102, 1103, 9, 1104, 1105, 1108, 1106, 1109, 1107, 1110, 1111, 1112, 1113],
+  'v-harmony': [201, 202, 203, 204, 1701, 205, 1702, 1703],
+};
+export const STAGE10_RELEASE_AT = '2026-12-06T12:00:00Z';
+/**
+ * The levels a learner keeps open from before stage 10, whatever the new levels in front of them say: a level whose
+ * previous one in ORDER_BEFORE_STAGE10 was passed before the release (203 after 202, 1701 after 204), and a family's
+ * former first level (1101, 201) once anything at or after it was passed or sung before the release. A learner who
+ * started after the release follows the new order. `passedBefore` / `sungBefore`: refs with a pass / a take dated before
+ * STAGE10_RELEASE_AT (voiceKeptOpen collects them).
+ */
+export function voiceStage10Kept(passedBefore: ReadonlySet<number>, sungBefore: ReadonlySet<number>): number[] {
+  const out: number[] = [];
+  for (const o of Object.values(ORDER_BEFORE_STAGE10))
+    o.forEach((ref, i) => {
+      if (i === 0 ? o.some((r) => passedBefore.has(r) || sungBefore.has(r)) : passedBefore.has(o[i - 1])) out.push(ref);
+    });
+  return out;
+}
+
 let ITEM_REF: Map<string, number[]> | null = null;
 /**
  * §4.3.1: the levels with a saved take (`vocal.takes[].level`, 0 = no ref) or a best of one of their items (`vocal.best`,

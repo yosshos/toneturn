@@ -15,7 +15,8 @@
 import type { Progress, Settings } from './progress';
 import { daysOf, foldStartsEntry, startsOf, unionVoice2StartsRows, type Starts, type StoredOp } from './testRows';
 import type { FamilyId } from '../engine/drills/types';
-import { translateV1, v2ToShown, VOICE_FAMILIES, VOICE_ORDER_V1, voiceOrderV2, voicePlaceableBy, voicePractised } from '../engine/voiceFamilies';
+import { STAGE10_RELEASE_AT, translateV1, v2ToShown, VOICE_FAMILIES, VOICE_ORDER_V1, voiceOrderV2, voicePlaceableBy, voicePractised, voiceStage10Kept } from '../engine/voiceFamilies';
+import { legacyEligible } from '../engine/voicePasses';
 
 type Legacy = Pick<Settings, 'drillStart'> | null | undefined;
 type Rows = Record<string, { kind: string }> | undefined;
@@ -154,11 +155,26 @@ export function voiceGrandfathered(rows: Rows): Set<number> {
       .map((k) => Number(k.slice(6))),
   );
 }
-/** §4.3.1: the levels that stay open without a done previous one — practised (this device) ∪ grandfathered (synced). */
+/** §4.3.1: the levels that stay open without a done previous one — practised (this device) ∪ grandfathered (synced) ∪
+ *  the levels kept from before stage 10 (voiceStage10Kept). */
 export function voiceKeptOpen(p: Pick<Progress, 'axisRows' | 'vocal'>): ReadonlySet<number> {
   const out = new Set<number>(voicePractised(p));
   for (const r of voiceGrandfathered(p.axisRows)) out.add(r);
+  for (const r of voiceStage10Kept(...voiceBeforeStage10(p))) out.add(r);
   return out;
+}
+/**
+ * The evidence from before stage 10's release: the levels passed before it (`vocal.passed` with a take before it or no
+ * take left, as the legacy records judge it; or a sticky pass record dated before it) and the levels sung before it.
+ */
+export function voiceBeforeStage10(p: Pick<Progress, 'axisRows' | 'vocal'>): [Set<number>, Set<number>] {
+  const release = Date.parse(STAGE10_RELEASE_AT);
+  const takes = p.vocal?.takes ?? [];
+  const passed = new Set((p.vocal?.passed ?? []).filter((ref) => legacyEligible(ref, takes, release)));
+  const r = p.axisRows?.['ax:voice:store'] as { kind: string; passes?: Record<string, { exerciseId: string; at: number }[]> } | undefined;
+  if (r?.kind === 'store') for (const ps of Object.values(r.passes ?? {})) for (const x of ps ?? []) if (x.exerciseId.startsWith('vocal:') && x.at < release) passed.add(Number(x.exerciseId.slice(6)));
+  const sung = new Set(takes.filter((t) => t.level && Date.parse(t.at) < release).map((t) => t.level));
+  return [passed, sung];
 }
 
 /**
