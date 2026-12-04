@@ -6,7 +6,7 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { createElement, type ReactElement } from 'react';
+import { createElement, isValidElement, type ReactElement, type ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { COURSE_IDS, type CourseId } from '../src/engine/courses';
 import { CourseContext, type CourseCtx } from '../src/ui/courseContext';
@@ -14,7 +14,7 @@ import { Sidebar } from '../src/ui/Sidebar';
 import { PlayScreen } from '../src/ui/Arcade';
 import { MenuSheet } from '../src/ui/Menu';
 import { STRINGS } from '../src/i18n/strings';
-import { DEFAULT_SETTINGS, emptyProgress } from '../src/storage/progress';
+import { DEFAULT_SETTINGS, emptyProgress, type Progress } from '../src/storage/progress';
 import { CHECK_LINKS, navRoute, navTree, practicePlaces, PROGRESS_LINKS, sectionOf, YOU_LINKS } from '../src/ui/navRegistry';
 import { COURSE_NAV, courseRows } from '../src/ui/courseRows';
 import { buildIndex } from '../src/ui/CommandPalette';
@@ -71,21 +71,65 @@ const sideChildren = (m: (typeof MODES)[number], route: string, lang: 'en' | 'he
     .flatMap((sub) => find(sub, isButton))
     .map((e) => keyOf(e, 'data-nav'));
 const sideHeads = (m: (typeof MODES)[number]) => find(sidebar(m, 'home'), (e) => isButton(e) && hasClass(e, 'sn-item')).map((e) => keyOf(e, 'data-nav'));
+/** A component's own element tree, its host elements with their props (handlers included): the component is called
+ *  inside a probe component during a server render, so its hooks run as usual. Review round 2: a card that opens the
+ *  wrong screen renders exactly like the right one — fire its onClick and see what it opens. */
+interface Host { cls: string[]; props: Record<string, unknown> }
+function treeOf<P>(m: (typeof MODES)[number], C: (p: P) => ReactNode, props: P): Host[] {
+  let tree: ReactNode = null;
+  const Probe = () => (tree = C(props));
+  render(m, createElement(Probe));
+  const out: Host[] = [];
+  const walk = (n: ReactNode): void => {
+    if (Array.isArray(n)) return n.forEach(walk);
+    if (!isValidElement(n)) return;
+    const pr = n.props as Record<string, unknown>;
+    if (typeof n.type === 'string') out.push({ cls: String(pr.className ?? '').split(/\s+/), props: pr });
+    walk(pr.children as ReactNode);
+  };
+  walk(tree);
+  return out;
+}
+/** Fire a host's onClick; what the opener received. */
+const opened = (h: Host, calls: string[]) => {
+  calls.length = 0;
+  (h.props.onClick as () => void)();
+  return [...calls];
+};
+
 /** The Practice page's place cards and tools strip (data-hub keys; a place's key is its Practice row). */
 const ROW_TO_ID: Record<string, string> = { lessons: 'learned', games: 'gamelist' };
-const practice = (m: (typeof MODES)[number], lang: 'en' | 'he' = 'en') => {
-  const t = STRINGS[lang];
-  const html = render(m, createElement(PlayScreen, { t, progress: emptyProgress(), onGame: () => {}, onTrueFalse: () => {}, onDuel: () => {}, onOnline: () => {}, onGhost: () => {}, onDaily: () => {}, onPuzzle: () => {}, lang, hub: () => {} }));
+/** Two learners: a fresh one, and one who has practised (a card shown only after practice must be in the side menu too). */
+const practised = (): Progress => {
+  const p = emptyProgress();
+  const day = new Date().toISOString();
+  return {
+    ...p,
+    xp: 2400,
+    streak: { count: 5, lastDay: day.slice(0, 10) },
+    lessons: { 'l-1': { best: 1, completions: 3, lastAt: day } },
+    history: [{ lessonId: 'l-1', lessonVersion: 1, sessionId: 's-1', completedAt: day, firstTry: 8, total: 10, xp: 40, missed: [] }],
+    games: { melody: 7, rhythm: 5 },
+    bests: { intervals: 12 },
+    tfBest: { all: 9 },
+  } as Progress;
+};
+const LEARNERS: [string, () => Progress][] = [['fresh', emptyProgress], ['practised', practised]];
+const playProps = (lang: 'en' | 'he', progress: Progress, hub: (id: string) => void) => ({ t: STRINGS[lang], progress, onGame: () => {}, onTrueFalse: () => {}, onDuel: () => {}, onOnline: () => {}, onGhost: () => {}, onDaily: () => {}, onPuzzle: () => {}, lang, hub });
+const practice = (m: (typeof MODES)[number], lang: 'en' | 'he' = 'en', progress: Progress = emptyProgress()) => {
+  const html = render(m, createElement(PlayScreen, playProps(lang, progress, () => {})));
   const dom = parseDom(html);
-  const hub = one(dom, (e) => 'data-practice-hub' in e.attrs, 'the Practice hub');
-  const grid = one(hub, (e) => hasClass(e, 'pt-places'), 'the places grid');
-  const strip = one(hub, (e) => e.attrs['data-hub-group'] === 'tools', 'the tools strip');
+  one(dom, (e) => 'data-practice-hub' in e.attrs, 'the Practice hub');
+  const grid = one(dom, (e) => hasClass(e, 'pt-places'), 'the places grid');
+  const strip = one(dom, (e) => e.attrs['data-hub-group'] === 'tools', 'the tools strip');
   // every clickable thing and every tile in the card and tool areas, with or without data-hub
   const inGrid = find(grid, (e) => isButton(e) || hasClass(e, 'pt-tile') || hasClass(e, 'pt-tool'));
   const inStrip = find(strip, (e) => isButton(e) || hasClass(e, 'pt-tile') || hasClass(e, 'pt-tool'));
-  // and nothing card-like anywhere else on the hub (outside the grid and the strip only the games' kind chips and the
-  // continue button may be clickable)
-  const elsewhere = find(hub, (e) => (isButton(e) || hasClass(e, 'pt-tile') || hasClass(e, 'pt-tool') || 'data-hub' in e.attrs) && !inGrid.includes(e) && !inStrip.includes(e) && !('data-hub-cat' in e.attrs) && !('data-continue-go' in e.attrs));
+  // and nothing card-like anywhere else on the WHOLE page (title row included): outside the grid and the strip only the
+  // games' kind chips, the continue button, the exam-prep switch and the recordings link (a Progress link, checked
+  // in the first test) may be clickable
+  const allowed = (e: El) => 'data-hub-cat' in e.attrs || 'data-continue-go' in e.attrs || 'data-exam-prep' in e.attrs || 'data-open-recordings' in e.attrs;
+  const elsewhere = find(dom, (e) => (isButton(e) || hasClass(e, 'pt-tile') || hasClass(e, 'pt-tool') || 'data-hub' in e.attrs) && !inGrid.includes(e) && !inStrip.includes(e) && !allowed(e));
   return {
     html,
     places: inGrid.map((e) => keyOf(e, 'data-hub')).map((k) => ROW_TO_ID[k] ?? k),
@@ -93,20 +137,52 @@ const practice = (m: (typeof MODES)[number], lang: 'en' | 'he' = 'en') => {
     elsewhere: elsewhere.map((e) => `${e.tag}.${e.attrs.class ?? ''}[${e.attrs['data-hub'] ?? ''}]`),
   };
 };
-/** The menu sheet's rows: every button in its link lists. */
-const sheet = (m: (typeof MODES)[number]) =>
-  find(parseDom(render(m, createElement(MenuSheet, { t: STRINGS.en, settings: { ...DEFAULT_SETTINGS, uiLang: 'en' }, user: null, onClose: () => {}, onNavigate: () => {}, onSettings: () => {} }))), (e) => hasClass(e, 'menu-links'))
-    .flatMap((nav) => find(nav, isButton))
-    .map((e) => keyOf(e, 'data-menu'));
+const sheetProps = (onNavigate: (id: string) => void) => ({ t: STRINGS.en, settings: { ...DEFAULT_SETTINGS, uiLang: 'en' as const }, user: null, onClose: () => {}, onNavigate, onSettings: () => {} });
+/** The menu sheet's rows: every element anywhere in the sheet with a data-menu key or the menu-link class, and every
+ *  button in a link list (review round 2: a row in another container counts too). */
+const sheet = (m: (typeof MODES)[number]) => {
+  const dom = parseDom(render(m, createElement(MenuSheet, sheetProps(() => {}))));
+  const rows = new Set([...find(dom, (e) => 'data-menu' in e.attrs || hasClass(e, 'menu-link')), ...find(dom, (e) => hasClass(e, 'menu-links')).flatMap((nav) => find(nav, isButton))]);
+  return descendants(dom).filter((e) => rows.has(e)).map((e) => keyOf(e, 'data-menu'));
+};
 const name = (m: (typeof MODES)[number]) => `${m.course}${m.examPrep ? ' exam-prep' : ''} jazz:${m.jazz}`;
 
 describe('side menu ⇄ in-screen menus (navRegistry.ts)', () => {
-  it('Practice: the side menu lists exactly the cards the Practice page shows, in its order', () => {
+  it('Practice: the side menu lists exactly the cards the Practice page shows, in its order (fresh and practised)', () => {
+    for (const m of MODES)
+      for (const [who, progress] of LEARNERS) {
+        const p = practice(m, 'en', progress());
+        expect(p.places.length, name(m)).toBeGreaterThan(0);
+        expect(sideChildren(m, 'arcade'), `${name(m)} ${who}`).toEqual(p.places);
+        expect(sideChildren(m, 'tuner'), `${name(m)} ${who}`).toEqual(p.tools);
+        expect(p.elsewhere, `${name(m)} ${who}: a card outside the places grid and the tools strip`).toEqual([]);
+      }
+    expect(sideChildren(MODES[0], 'insights')).toContain('recordings'); // the title row's recordings link
+  });
+  it('every card, tool and menu row opens its own screen (a recording opener)', () => {
+    const calls: string[] = [];
+    const rec = (id: string) => void calls.push(id);
     for (const m of MODES) {
-      const p = practice(m);
-      expect(p.places.length, name(m)).toBeGreaterThan(0);
-      expect(sideChildren(m, 'arcade'), name(m)).toEqual(p.places);
-      expect(p.elsewhere, `${name(m)}: a card outside the places grid and the tools strip`).toEqual([]);
+      for (const [who, progress] of LEARNERS) {
+        const hosts = treeOf(m, PlayScreen as (p: ReturnType<typeof playProps>) => ReactNode, playProps('en', progress(), rec));
+        const tiles = hosts.filter((h) => h.cls.includes('pt-tile') || h.cls.includes('pt-tool') || 'data-hub' in h.props);
+        const p = practice(m, 'en', progress());
+        expect(tiles.length, `${name(m)} ${who}`).toBe(p.places.length + p.tools.length);
+        for (const h of tiles) {
+          const key = String(h.props['data-hub']);
+          const id = h.cls.includes('pt-tile') ? (ROW_TO_ID[key] ?? key) : key;
+          // the games card opens the games list on the page itself
+          expect(opened(h, calls), `${name(m)} ${who}: the "${key}" card`).toEqual(id === 'gamelist' ? [] : [id]);
+        }
+      }
+      const rows = treeOf(m, MenuSheet as (p: ReturnType<typeof sheetProps>) => ReactNode, sheetProps(rec)).filter((h) => 'data-menu' in h.props || h.cls.includes('menu-link'));
+      expect(rows.map((h) => String(h.props['data-menu'])), name(m)).toEqual(sheet(m));
+      for (const h of rows) expect(opened(h, calls), `${name(m)}: menu row ${String(h.props['data-menu'])}`).toEqual([h.props['data-menu']]);
+      for (const route of ['arcade', 'tuner', 'diagnostics', 'insights']) {
+        const subs = treeOf(m, Sidebar as (p: Parameters<typeof Sidebar>[0]) => ReactNode, { route, lang: 'en', onNav: rec, me: { name: 'A', streak: 0, onOpen: () => {} } }).filter((h) => h.cls.includes('sn-subitem'));
+        expect(subs.length, `${name(m)} ${route}`).toBe(sideChildren(m, route).length);
+        for (const h of subs) expect(opened(h, calls), `${name(m)}: side item ${String(h.props['data-nav'])}`).toEqual([h.props['data-nav']]);
+      }
     }
   });
   it('Tools: the side menu, the Practice tools strip and the menu sheet list the same tools', () => {
@@ -186,6 +262,13 @@ describe('side menu ⇄ in-screen menus (navRegistry.ts)', () => {
   });
   it('no screen keeps its own hard-coded menu list', () => {
     const src = (f: string) => readFileSync(join(__dirname, '..', 'src', 'ui', f), 'utf8');
+    // one card, one tool and one menu row in the source, each drawn from the registry (review round 2: a second,
+    // hard-coded one shown only in some state would slip past the rendered checks)
+    const count = (text: string, re: RegExp) => [...text.matchAll(re)].length;
+    expect(count(src('Arcade.tsx'), /\bpt-tile\b(?!-)/g), 'pt-tile in Arcade.tsx').toBe(1);
+    expect(count(src('Arcade.tsx'), /\bpt-tool\b(?!-)/g), 'pt-tool in Arcade.tsx').toBe(1);
+    expect(count(src('Menu.tsx'), /data-menu=/g), 'data-menu= in Menu.tsx').toBe(1);
+    expect(count(src('Menu.tsx'), /\bmenu-link\b(?!-)/g), 'menu-link in Menu.tsx').toBe(1);
     // the old literal lists (Sidebar TOOLS / PLACE_NAV, PlayScreen's tools array, the menu sheet's rows, the palette NAV)
     expect(src('Sidebar.tsx')).not.toMatch(/PLACE_NAV|TOOLS_GUITAR|TOOLS_KEYS|children: \[/);
     expect(src('Arcade.tsx')).not.toMatch(/\['tuner', 'chordfinder'/);

@@ -98,7 +98,11 @@ const placeEntry = (row: string, course: CourseId): NavEntry | null => {
   const tx = COURSE_PLACE_TX[course][row] ?? PLACE_TX[row];
   const id = PLACE_ID[row];
   if (!tx || !id) return null;
-  return { id, hub: row, label: { en: tx.en[0], he: tx.he[0] }, blurb: { en: tx.en[1], he: tx.he[1] }, ...(PLACE_SEARCH[id] ? { search: PLACE_SEARCH[id] } : {}) };
+  // A course's own name for a place still answers to the shared name in search (review 2026-12-04: the voice's
+  // "תרגילי קול" must be found by "תרגילים").
+  const base = PLACE_TX[row];
+  const aliases = base ? [base.en[0], base.he[0]].filter((w) => w !== tx.en[0] && w !== tx.he[0]) : [];
+  return { id, hub: row, label: { en: tx.en[0], he: tx.he[0] }, blurb: { en: tx.en[1], he: tx.he[1] }, ...(PLACE_SEARCH[id] ? { search: PLACE_SEARCH[id] } : {}), ...(aliases.length ? { aliases } : {}) };
 };
 
 /**
