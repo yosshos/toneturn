@@ -14,7 +14,7 @@ import { lineLicksSteps } from '../engine/licks';
 import { focusOf } from '../engine/styleFocus';
 import { courseOfInstrument } from '../engine/channelPlan';
 import { drumMicOf } from '../engine/drumKit';
-import { coreTierJob, matrixInst, priorTier } from './todayTech';
+import { coreTierJob, matrixInst, matrixTierOf, priorTier } from './todayTech';
 import { drillSettingsOf } from './drillSettings';
 import { drillAreaOf, drillAreaOrder } from './drillAreas';
 import { runSliced, type IdleJob, type Step } from './idleWork';
@@ -26,7 +26,7 @@ export function* drillWarmSteps(settings: Settings, items: Record<string, ItemSt
   // only in the drill instrument's own course
   if (settings.activeCourse !== courseOfInstrument(ds.instrument)) return;
   // the tier, level by level (review 1, S1: never one long read)
-  let measured = -1;
+  let measured: number | null = null;
   yield* coreTierJob(ds.instrument, ds.keyOrder, items, (t) => void (measured = t));
   // the hub's cards, in the order they show (the families' played levels); the families list in a step of its own (with
   // the piano's "microphone only" it reads every piano level)
@@ -44,7 +44,8 @@ export function* drillWarmSteps(settings: Settings, items: Record<string, ItemSt
   if (!mi) return;
   // matrixTierOf, from the tier read above; the lick pool in a step of its own
   let tier = 0;
-  yield () => void (tier = measured >= 0 ? measured : priorTier(settings, ds, starts));
+  // (a tier job that could not read every level leaves it to matrixTierOf itself)
+  yield () => void (tier = measured === null ? matrixTierOf(settings, ds, items, starts) : measured >= 0 ? measured : priorTier(settings, ds, starts));
   let licks: ReturnType<typeof lickPool> = [];
   if (mi === 'piano') {
     yield* lineLicksSteps();

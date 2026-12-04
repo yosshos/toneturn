@@ -18,7 +18,7 @@ import type { FamilyId } from '../engine/drills/types';
 import { FAMILY_LESSON } from '../content/mini/guitar';
 import { VL_LEVEL_LESSON } from '../content/mini/voiceLead';
 import { ladderInstOf } from '../engine/tuneLadder';
-import { runSliced, type Step } from './idleWork';
+import { reportBackgroundError, runSliced, type Step } from './idleWork';
 
 export interface HubCard {
   /** The family's tempo level (familyLevel). */
@@ -77,7 +77,7 @@ function levelPart(f: FamilyDef, c: Ctx, cur?: LevelDef | null): LevelPart {
       direct: c.withDirect && familyDirect(f, c.ds),
     };
   } catch (e) {
-    console.error(`[hubCards] the ${f.id} card could not be read:`, e);
+    reportBackgroundError(`hubCards ${f.id}`, e);
     const safe = <T,>(g: () => T, or: T): T => {
       try {
         return g();

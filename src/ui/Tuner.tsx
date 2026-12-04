@@ -2,6 +2,7 @@
 // The microphone is opened only while this screen is open; nothing is recorded.
 
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { holdPracticeScreen } from './activity';
 import { courseInstrumentOf, type Settings } from '../storage/progress';
 import { BrowserPitchCapture } from '../speech/pitchCapture';
 import { MidiPitchCapture } from '../speech/midi';
@@ -22,6 +23,8 @@ const noteName = (m: number, sol: boolean) => `${(sol ? NAMES_SOL : NAMES_EN)[((
 
 export function Tuner({ lang, settings, onChange, onBack }: { lang: Lang; settings: Settings; onChange: (p: Partial<Settings>) => void; onBack: () => void }) {
   const tx = TX[lang];
+  // idle work (idleWork.ts) waits while the tuner listens
+  useEffect(() => holdPracticeScreen(), []);
   const preset = presetById(settings.tunerPreset ?? (courseInstrumentOf(settings) === 'bass' ? 'bass' : courseInstrumentOf(settings) === 'guitar' ? 'guitar' : 'chromatic'));
   const a4 = settings.a4 ?? 440;
   const sol = settings.naming === 'solfege' || (settings.naming === 'auto' && lang === 'he');

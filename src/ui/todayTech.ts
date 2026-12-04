@@ -62,11 +62,19 @@ export function coreTierSteps(inst: DrillSettings['instrument'], order: DrillSet
  */
 export function* coreTierJob(inst: DrillSettings['instrument'], order: DrillSettings['keyOrder'], items: Record<string, ItemState>, done: (tier: number) => void): Generator<() => void> {
   const acc = playerTierAcc();
-  for (const l of playedCoreLevels(inst, items)) {
+  const levels = playedCoreLevels(inst, items);
+  let read = 0;
+  for (const l of levels) {
     yield* levelWarmSteps(l, order);
-    yield () => acc.add(levelDrills(l, order), items);
+    yield () => {
+      acc.add(levelDrills(l, order), items);
+      read++;
+    };
   }
-  yield () => done(acc.tier());
+  // review 2 (SF2): a level that failed to read (its step skipped) leaves the tier unknown — never a partial one
+  yield () => {
+    if (read === levels.length) done(acc.tier());
+  };
 }
 /**
  * The drills screen's tier may be provisional (−1, read later in slices: coreTierJob) only before its plan is ready, on

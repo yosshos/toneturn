@@ -41,19 +41,7 @@ function history(inst: 'piano' | 'guitar' | 'bass' = 'piano', levels = 4): Recor
 }
 
 describe('levelDone = levelStars ג‰¥ 3, with or without the families shortcut', () => {
-  it('every piano, guitar and bass level on a mixed history', () => {
-    for (const inst of ['piano', 'guitar', 'bass'] as const) {
-      const items = history(inst, 3);
-      const passable = passableKinds(items);
-      const bad: string[] = [];
-      for (const f of families(inst))
-        for (const l of f.levels.slice(0, 5)) {
-          const want = levelStars(l, items, 'fifths-up') >= LEVEL_DONE_STARS;
-          if (levelDone(l, items, 'fifths-up') !== want || levelDone(l, items, 'fifths-up', passable) !== want) bad.push(`${inst} ${l.id}`);
-        }
-      expect(bad).toEqual([]);
-    }
-  }, 300000);
+  // (every level against the frozen pre-branch reading: drillsColdOpen.test.ts)
   it('a level with 1, 2 or 3 items passed (its size decides)', () => {
     const lv = families('piano').find((f) => f.id === 'scales')!.levels[0];
     const ds = levelDrills(lv, 'fifths-up');

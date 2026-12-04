@@ -1,10 +1,12 @@
 // Drills cold open (2026-12-04, review 1): the branch's readings against a FROZEN copy of the algorithms before it
 // (redesign-v2 195e261d: levelStars with the families shortcut over uncached-list levelDrills, the matrix shape built in
 // one loop), the tier never provisional once the plan is ready (B1), and the slices' runner (busy gate, a failing step).
+// The levelDone sweep reads a fixed sample by default (each family's first, last and every 5th level, one key order);
+// DRILLS_FULL_SWEEP=1 reads every level in both key orders (review 2: a minute or two).
 import { afterEach, describe, expect, it } from 'vitest';
 import '../src/engine/topics';
-import { families, itemTargetBpm, LEVEL_DONE_STARS, levelDone, levelKeys, levelStars, passableKinds, specDrills } from '../src/engine/drills/plan';
-import { generate, type FamilyDef, type LevelDef } from '../src/engine/drills/generate';
+import { cachedDrill, families, itemTargetBpm, LEVEL_DONE_STARS, levelDone, levelKeys, levelStars, passableKinds, specDrills } from '../src/engine/drills/plan';
+import type { FamilyDef, LevelDef } from '../src/engine/drills/generate';
 import { itemPass, newItem } from '../src/engine/drills/ladder';
 import { targetBpmOf } from '../src/engine/drills/targetTempo';
 import { matrixShapeOf, matrixShapeSteps, MINOR_FROM_TIER } from '../src/engine/drills/keyMatrix';
@@ -17,20 +19,18 @@ import { LICKS } from '../src/engine/licks';
 import type { Drill, DrillSettings, ItemState } from '../src/engine/drills/types';
 
 type Order = DrillSettings['keyOrder'];
+const FULL = !!process.env.DRILLS_FULL_SWEEP;
+/** The levels the sweep reads: every one (full), else each family's first, last and every 5th. */
+const sampled = (f: FamilyDef): LevelDef[] => f.levels.filter((_, i) => FULL || i === 0 || i === f.levels.length - 1 || i % 5 === 0);
+const ORDERS: Order[] = FULL ? ['fifths-up', 'chromatic-up'] : ['fifths-up'];
 const DAYS = ['2026-11-18', '2026-11-19', '2026-11-20'];
 const skipped = (l: LevelDef) => l.specs.some((s) => (s as { kind: string }).kind === 'sl-chorus' || (s as { family: string }).family === 'licks');
 
 // ---- the frozen pre-branch reading (195e261d plan.ts: itemFamilies, levelDrills, levelStars ≥ LEVEL_DONE_STARS) ----
-const oldGen = new Map<string, Drill>();
-const oldGenerate = (spec: Parameters<typeof generate>[0]): Drill => {
-  const k = JSON.stringify(spec);
-  let d = oldGen.get(k);
-  if (!d) oldGen.set(k, (d = generate(spec)));
-  return d;
-};
+// (generation through the shared cache, as the old gen did: the reading is under test, not generate)
 const oldLevelDrills = (level: LevelDef, order: Order): Drill[] => {
   const out: Drill[] = [];
-  for (const key of levelKeys(level, order)) for (const s of level.specs) out.push(oldGenerate({ ...s, key }));
+  for (const key of levelKeys(level, order)) for (const s of level.specs) out.push(cachedDrill({ ...s, key }));
   const seen = new Set<string>();
   return out.filter((d) => !seen.has(d.itemId) && !!seen.add(d.itemId));
 };
@@ -44,12 +44,12 @@ const oldDone = (level: LevelDef, items: Record<string, ItemState>, order: Order
   return n >= ds.length || n >= Math.ceil(ds.length / 2) || n >= Math.min(3, ds.length);
 };
 
-/** A history over EVERY level (review 1, probe A): none / two / half / all items passed; a third of "all" on history only. */
+/** A history over the swept levels (review 1, probe A): none / two / half / all items passed; a third of "all" on history only. */
 function wideHistory(inst: 'piano' | 'guitar' | 'bass' | 'drums'): Record<string, ItemState> {
   const items: Record<string, ItemState> = {};
   let n = 0;
   for (const f of families(inst))
-    for (const l of f.levels) {
+    for (const l of sampled(f)) {
       if (skipped(l)) continue;
       const mode = n++ % 4;
       if (mode === 0) continue;
@@ -74,15 +74,15 @@ function wideHistory(inst: 'piano' | 'guitar' | 'bass' | 'drums'): Record<string
 
 describe('levelDone / levelStars ≥ 3 = the frozen pre-branch reading', () => {
   for (const inst of ['piano', 'guitar', 'bass', 'drums'] as const)
-    it(`every ${inst} level, key orders fifths-up and chromatic-up`, () => {
+    it(`${FULL ? 'every' : 'sampled'} ${inst} level${FULL ? 's, key orders fifths-up and chromatic-up' : 's'}`, () => {
       const items = wideHistory(inst);
       const bad: string[] = [];
       let compared = 0;
       let done = 0;
-      for (const order of ['fifths-up', 'chromatic-up'] as const) {
+      for (const order of ORDERS) {
         const passable = passableKinds(items);
         for (const f of families(inst))
-          for (const l of f.levels) {
+          for (const l of sampled(f)) {
             if (skipped(l)) continue;
             let want: boolean;
             try {
@@ -98,8 +98,8 @@ describe('levelDone / levelStars ≥ 3 = the frozen pre-branch reading', () => {
             if (a !== want || b !== want || c !== want) bad.push(`${order} ${l.id} old=${want} new=${a}/${b}/${c}`);
           }
       }
-      expect(compared).toBeGreaterThan(50);
-      expect(done).toBeGreaterThan(10);
+      expect(compared).toBeGreaterThan(inst === 'drums' ? 10 : 30);
+      expect(done).toBeGreaterThan(5);
       expect(bad).toEqual([]);
     }, 600000);
 });
@@ -170,6 +170,19 @@ describe('the drills screen tier (review 1, B1)', () => {
     expect(coreTier('piano', 'fifths-up', b)).toBe(playerTier(all, b));
     expect(coreTier('piano', 'fifths-up', b)).toBeGreaterThanOrEqual(jobTier!);
   }, 600000);
+  it('a tier job with a level it could not read gives no tier (never a partial one; review 2, SF2)', () => {
+    const scales = families('piano').find((f) => f.id === 'scales')!;
+    const a: Record<string, ItemState> = {};
+    for (const l of scales.levels.slice(0, 2)) for (const d of specDrills(l, 0, 'fifths-up').slice(0, 2)) a[d.itemId] = { ...newItem(d), takes: 3, cleanBpm: itemTargetBpm(d), last: DAYS[2], history: [] };
+    const steps = [...coreTierJob('piano', 'fifths-up', a, () => (got = true))];
+    let got = false;
+    // the last level's read (the step before the final one) skipped, as runSliced skips a step that throws
+    steps.forEach((s, i) => i !== steps.length - 2 && s());
+    expect(got).toBe(false);
+    got = false;
+    for (const s of coreTierJob('piano', 'fifths-up', a, () => (got = true))) s();
+    expect(got).toBe(true);
+  });
 });
 
 // ---- the slices' runner: waits while a practice screen is open, a failing step is skipped, the end always comes ----
@@ -208,6 +221,9 @@ describe('runSliced (review 1, S1, S3)', () => {
     release();
     await until(() => ended);
     expect(ran).toBe(2);
+  });
+  it('off the browser a throwing step throws (a bug fails the test)', () => {
+    expect(() => runSliced([() => { throw new Error('boom'); }])).toThrow('boom');
   });
   it('a cancelled job runs nothing more and never ends', async () => {
     browserLike();

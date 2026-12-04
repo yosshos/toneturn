@@ -518,10 +518,23 @@ export function Drills({ starts, tested = false, lang, settings, onSettings, ite
   // view, it is read at once for the snapshot on screen — the matrix, today's plan and the "new exercises" note are only
   // built after the plan is ready, so never from a provisional tier (a snapshot from a cloud sync is read afresh).
   const [planReady, setPlanReady] = useState(false);
-  const [tierJob, setTierJob] = useState<{ items: Record<string, ItemState>; inst: DrillSettings['instrument']; order: DrillSettings['keyOrder']; tier: number } | null>(null);
-  const tierKnown = !!tierJob && tierJob.items === items && tierJob.inst === ds.instrument && tierJob.order === ds.keyOrder;
+  type TierRead = { items: Record<string, ItemState>; inst: DrillSettings['instrument']; order: DrillSettings['keyOrder']; tier: number };
+  const [tierJob, setTierJob] = useState<TierRead | null>(null);
+  // review 2 (N-c, N-d): the last tier read at once on any view is kept too, so the hub (back from a page) and the run
+  // view (a tap on the hub) reuse whichever exact reading of this snapshot exists
+  const tierRead = useRef<TierRead | null>(null);
+  const sameRead = (r: TierRead | null): r is TierRead => !!r && r.items === items && r.inst === ds.instrument && r.order === ds.keyOrder;
+  const tierKnown = sameRead(tierJob) || sameRead(tierRead.current);
   const tierCold = provisionalTier({ planReady, hub: view.k === 'hub', keyView: pView === 'key', known: tierKnown });
-  const techTier = useMemo(() => (tierCold ? -1 : tierKnown ? tierJob!.tier : coreTier(ds.instrument, ds.keyOrder, items)), [ds.instrument, ds.keyOrder, items, tierCold, tierKnown, tierJob]);
+  const techTier = useMemo(() => {
+    if (tierCold) return -1;
+    if (sameRead(tierJob)) return tierJob.tier;
+    if (sameRead(tierRead.current)) return tierRead.current.tier;
+    const tier = coreTier(ds.instrument, ds.keyOrder, items);
+    tierRead.current = { items, inst: ds.instrument, order: ds.keyOrder, tier };
+    return tier;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ds.instrument, ds.keyOrder, items, tierCold, tierJob]);
   useEffect(() => setGradeTier(techTier), [techTier]);
   const [kGroup, setKGroupState] = useState<FacetGroup>(() => (typeof openKey === 'number' && openGroup ? openGroup : (lsGet('toneturn.keyGroup') as FacetGroup | null) ?? 'major'));
   const setKGroup = (g: FacetGroup) => (setKGroupState(g), lsSet('toneturn.keyGroup', g));
@@ -1134,8 +1147,11 @@ function Hub({ starts, lang, ds, settings, items, head, channelStrip, onFamily, 
       const direct = !!onFamilyPractise && !!cd.direct;
       // review 1 (S2): a card still being read answers a tap at once (its "starts practice" test, one drill)
       const tap = () => (onFamilyPractise && (cd.direct ?? familyDirect(f, ds)) ? onFamilyPractise(f) : onFamily(f));
+      // review 2 (SF1): a card still being read says so — `data-family-direct="pending"` until its "starts practice" test is
+      // known (a selector for a non-direct card, :not([data-family-direct]), waits for the answer), and aria-busy
+      const loading = !!onFamilyPractise && cd.direct === undefined;
       const card = (
-        <button key={f.id} className="drill-family" style={drums ? undefined : { ['--hue' as string]: FAM_HUE[f.id] }} onClick={tap} data-family={f.id} data-family-direct={direct ? '1' : undefined}>
+        <button key={f.id} className="drill-family" style={drums ? undefined : { ['--hue' as string]: FAM_HUE[f.id] }} onClick={tap} data-family={f.id} data-family-direct={direct ? '1' : loading ? 'pending' : undefined} data-family-loading={loading ? '1' : undefined} aria-busy={loading || undefined}>
           <b title={f.title[lang]}>
             {f.title[lang]}
             {todayLevels && f.levels.some((l) => todayLevels.has(l.id)) && <TodayMark lang={lang} short />}

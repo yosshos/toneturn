@@ -5,9 +5,22 @@
 //
 // Review 1 (S1, S3): no slice while a take / practice screen is on (activity.practiceBusy) or the page is hidden; an
 // idle callback's own deadline is kept; without requestIdleCallback (Safari / iOS) the slices are spaced by a timer gap;
-// a step that throws is logged and skipped, so the job always reaches its end (onDone).
+// a step that throws is logged and skipped, so the job always reaches its end (onDone). Review 2 (SF2): each distinct
+// error is reported (errlog) as well; off the browser (tests) it is thrown, so a bug fails the test. A job whose result
+// needs every step (the tier, the line licks) checks that its steps all ran before it keeps anything.
 
 import { practiceBusy } from './activity';
+import { reportError } from '../cloud/errlog';
+
+/** Log and report a background error once per distinct message (a page session). */
+const seen = new Set<string>();
+export function reportBackgroundError(where: string, e: unknown): void {
+  const msg = `${where}: ${e instanceof Error ? e.message : String(e)}`;
+  if (seen.has(msg)) return;
+  seen.add(msg);
+  console.error(`[${where}]`, e);
+  reportError(e, 'manual');
+}
 
 export type Step = () => void;
 export interface IdleJob {
@@ -34,22 +47,21 @@ export const BUSY_WAIT_MS = 400;
 export function runSliced(steps: Iterable<Step>, onDone?: () => void, opts: { urgent?: boolean; sliceMs?: number } = {}): IdleJob {
   const it = steps[Symbol.iterator]();
   let cancelled = false;
-  let logged = false;
-  /** One step (its generator body included); false at the end. A throwing step is logged once a job and skipped. */
+  /** One step (its generator body included); false at the end. A throwing step is reported and skipped. */
   const runOne = (): boolean => {
     try {
       const r = it.next();
       if (r.done) return false;
       r.value();
     } catch (e) {
-      if (!logged) console.error('[idleWork] a background step failed (skipped):', e);
-      logged = true;
+      reportBackgroundError('idleWork', e);
     }
     return true;
   };
   const w = (typeof window !== 'undefined' ? window : undefined) as (Window & IdleWin) | undefined;
   if (!w) {
-    while (runOne());
+    // off the browser (tests, node): at once, and a throwing step throws
+    for (let r = it.next(); !r.done; r = it.next()) r.value();
     onDone?.();
     return { cancel: () => {} };
   }

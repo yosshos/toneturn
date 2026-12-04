@@ -4,6 +4,7 @@
 // pendulum follows the audio clock too, so it swings exactly to what you hear.
 
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { holdPracticeScreen } from './activity';
 import { clampBpm, DEFAULT_METRO, defaultAccents, DRUM_KITS, KIT_NAME, GROOVES, grooveCycle, grooveHits, grooveSteps, groovesOf, STYLE_NAME, stepSeconds, tapBpm, tempoName, type DrumKit, type GrooveStyle, type MetroSettings } from '../engine/grooves';
 import type { Settings } from '../storage/progress';
 import { piano } from './services';
@@ -47,6 +48,8 @@ const fill = (s: string, v: Record<string, string | number>) => s.replace(/\{(\w
 
 export function Metronome({ lang, settings, onChange, onBack }: { lang: Lang; settings: Settings; onChange: (p: Partial<Settings>) => void; onBack: () => void }) {
   const he = lang === 'he';
+  // idle work (idleWork.ts) waits while the metronome is open
+  useEffect(() => holdPracticeScreen(), []);
   const [m, setM] = useState<MetroSettings>(() => ({ ...DEFAULT_METRO, ...(settings.metronome ?? {}) }));
   const [running, setRunning] = useState(false);
   const [beat, setBeat] = useState(-1);

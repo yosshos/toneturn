@@ -121,6 +121,9 @@ const gen = (spec: Parameters<typeof generate>[0]): Drill => {
   return d;
 };
 
+/** A drill from its spec through the shared generation cache (the tests' frozen readings reuse generation, which they don't test). */
+export const cachedDrill = (spec: Parameters<typeof generate>[0]): Drill => gen(spec);
+
 /** Each item once: a key-free item (guitar natural harmonics) generates the same item in every key of its level. */
 const uniq = (ds: Drill[]): Drill[] => {
   const seen = new Set<string>();
