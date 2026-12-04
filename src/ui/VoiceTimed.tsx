@@ -23,7 +23,7 @@ import { chartBacking, chordAtBeat, parseChart, transposeChart } from '../engine
 import { embellishPlan, sheetNotes, songBacking, songPlan, voiceSong, type SongGrade, type SongPlan } from '../engine/voiceSongs';
 import { feelVerdict, swingBand, synthDahs, synthLine, voiceOnsets, type TimeFeel } from '../engine/voiceTime';
 import { collaParts, collaSections, gradeCollaMulti, gradeCollaSong, synthCollaSections, gradeRubatoSong, gradeScat, gradeSong, gradeTime, MOTIF_ANSWER_AT, motifCell, phraseFalls, scatCentre, scatChart, scatTurns, songTol } from '../engine/voiceGrade';
-import { familyOfRef, NEW_LEVEL_NAMES, vocalLevelByRef, voiceItemTags } from '../engine/voiceFamilies';
+import { familyOfRef, NEW_LEVEL_NAMES, sparsePassOk, vocalLevelByRef, voiceItemTags } from '../engine/voiceFamilies';
 import { Follower, paceOf, rejoinAt, restAdvice, stretchSegment, sungLine, synthColla, synthRubato, synthTrade, tradeOpening, tradeReply, type RestTake } from '../engine/voiceP2';
 import type { PNote } from '../engine/improvPhrasing';
 import { NoteStaff } from './NoteViews';
@@ -181,7 +181,8 @@ export function TimedSession({ t, settings, range, level, items, onExit, onProgr
   const finishLevel = async () => {
     const perItem = items.map((it) => ({ it, score: best.current[it.id]?.score ?? 0 }));
     const mean = perItem.reduce((a, x) => a + x.score, 0) / Math.max(1, perItem.length);
-    const passed = mean >= lvDef.pass;
+    // SPEC-VOICE-2 §4.2: a sparse level (repeats in another key) also needs two different items clean
+    const passed = mean >= lvDef.pass && sparsePassOk(lvDef.level, perItem.filter((x) => x.score >= lvDef.pass).map((x) => x.it.id));
     const rated = perItem.filter((x) => best.current[x.it.id]);
     const r: LessonResult = {
       lessonId: `vocal-f-${level}`,

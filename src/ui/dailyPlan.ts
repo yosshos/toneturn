@@ -48,7 +48,7 @@ import {
 import { matrixInst, matrixTierOf, dayKeyIfKept } from './todayTech';
 import { homeAxisOf } from '../engine/daHome';
 import { closedIndexOf } from '../engine/offer/graph';
-import { voiceDone, voiceKeptOpen, voicePlaced, voiceStickyRefs } from '../storage/drillStarts';
+import { legacyStarts, voiceDone, voiceKeptOpen, voicePlaced, voiceStickyRefs } from '../storage/drillStarts';
 import type { Progress } from '../storage/progress';
 import { VOICE_FAMILIES, vocalLevelByRef, voiceLevelUnlocked, voicePractised } from '../engine/voiceFamilies';
 import { VOICE_GAME_AXIS, voiceAxisOf, voicePathRating, voiceTierOf } from '../engine/voiceTier';
@@ -384,7 +384,7 @@ export function vocalSource(c: Ctx): DaSource | null {
   const v = c.voice;
   if (!v?.mic) return null;
   const p = { vocal: v.vocal, axisRows: v.axisRows } as Pick<Progress, 'axisRows' | 'vocal'>;
-  const legacy = c.s.drillStart as Starts | undefined;
+  const legacy = legacyStarts(c.s);
   const sticky = voiceStickyRefs(p.axisRows);
   const kept = voiceKeptOpen(p);
   const practised = voicePractised(p);
@@ -435,7 +435,7 @@ export function vocalSource(c: Ctx): DaSource | null {
   const open = (axis: string) => cands.filter((x) => x.axis === axis && x.offered && !x.cool && x.s < 2);
   const dueSongs = () => cands.filter((x) => x.axis === 'repertoire' && x.offered && x.s === 2 && !!x.due && x.due <= c.day);
   const hostOf = (axis: string): AxisHost => (axis === 'reading' ? 'sight' : axis === 'improv' ? 'improv' : axis === 'repertoire' ? 'repertoire' : 'matrix');
-  const games = (axis: string) => Object.keys(VOICE_GAME_AXIS).filter((g) => VOICE_GAME_AXIS[g] === axis && canOffer({ kind: 'game', game: g, stage: 1 }, plainLearner('voice'), ctx('da.game')).ok);
+  const games = (axis: string) => Object.keys(VOICE_GAME_AXIS).filter((g) => VOICE_GAME_AXIS[g] === axis && canOffer({ kind: 'game', game: g, stage: 1 }, plainLearner('voice'), ctx('workout.game')).ok);
   const dayNo = Math.floor(now / DAY_MS);
   return {
     course: 'voice',
@@ -543,16 +543,17 @@ function planOf(c: Ctx, src: DaSource, focus: ReturnType<typeof focusOf>): DaPla
       if (!ax) continue;
       const m = line.minutes + carry;
       carry = 0;
-      const seg = src.segmentTarget(ax.id, m, pick);
+      // DA rule 8 (Ear / Voice only; gameBlockMinutes is 0 on instruments): one game block a day hosts part of a
+      // segment of its axis, beside a non-game part that feeds the area by count; the levels are picked for that part
+      const g0 = src.gameFor && !gameDone ? gameBlockMinutes(c.course, T, m) : 0;
+      const game = g0 > 0 ? src.gameFor!(ax.id) : null;
+      const g = game ? g0 : 0;
+      const seg = src.segmentTarget(ax.id, m - g, pick);
       if (!seg) {
         carry = m; // nothing homed here is allowed today: the minutes go to the next lagging area
         continue;
       }
       claim(seg.picked);
-      // DA rule 8 (Ear / Voice only; gameBlockMinutes is 0 on instruments): one game block a day hosts part of a
-      // segment of its axis, beside a non-game part that feeds the area by count
-      const g = src.gameFor && !gameDone ? gameBlockMinutes(c.course, T, m) : 0;
-      const game = g > 0 ? src.gameFor!(ax.id) : null;
       if (game) {
         gameDone = true;
         plan.push({ id: `da-${ax.id}`, target: seg.target, minutes: m - g, axis: ax.id });

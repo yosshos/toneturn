@@ -39,8 +39,9 @@ export const SELECTORS: readonly SelectorDef[] = [
   S('today.tech', 'K', 'src/engine/drills/todayPlan.ts', ['todayTechPlan'], ['plan', 'retained'], 'inherits', { inherits: 'key.matrix' }),
   S('today.week', 'K', 'src/engine/drills/keyIndex.ts', ['pickWeekKey'], ['plan'], 'gated', { note: 'C24: callers pass the gated drills (Drills.tsx weekKey)' }),
   S('review.dueClosed', 'K', 'src/engine/drills/todayPlan.ts', ['dueClosed'], ['retained'], 'inherits', { inherits: 'key.matrix' }),
-  S('da.coverage', 'K', 'src/ui/dailyPlan.ts', ['daPlan'], ['plan', 'retained'], 'gated'),
-  S('da.piece', 'D', 'src/ui/dailyPlan.ts', ['daPlan'], ['plan'], 'gated'),
+  // SPEC-VOICE-2 §4.4: daPlan reads a course source; the sources make the gated picks
+  S('da.coverage', 'K', 'src/ui/dailyPlan.ts', ['daPlan', 'matrixSource', 'vocalSource'], ['plan', 'retained'], 'gated'),
+  S('da.piece', 'D', 'src/ui/dailyPlan.ts', ['daPlan', 'matrixSource'], ['plan'], 'gated'),
   S('da.dose', 'K', 'src/ui/dailyPlan.ts', ['doseLevelsOf'], ['plan', 'retained'], 'gated'),
   // H: the hub and the coach
   S('drills.hub', 'H', 'src/engine/drills/offerLevel.ts', ['hubLevel', 'hubTodayDrills', 'hubFamilyLevel'], ['plan', 'retained'], 'gated'),
