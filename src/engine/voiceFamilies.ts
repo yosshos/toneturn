@@ -736,7 +736,7 @@ export const VOICE2_UNBUILT_AT_V2: ReadonlySet<number> = new Set([
  * written from it may place those levels (VOICE2_BUILT_SINCE), and the evidence from before it keeps the old order open
  * (voiceStage10Kept, storage/drillStarts.ts voiceBeforeStage10).
  */
-export const STAGE10_RELEASE_AT = '2026-12-04T10:00:00Z';
+export const STAGE10_RELEASE_AT = '2026-12-04T14:45:00Z';
 const at36Of = (iso: string): string => Math.floor(Date.parse(iso) / 1000).toString(36).padStart(6, '0');
 const STAGE10_AT36 = at36Of(STAGE10_RELEASE_AT);
 export const VOICE2_BUILT_SINCE: Readonly<Record<number, string>> = {
