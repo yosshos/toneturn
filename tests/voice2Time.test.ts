@@ -1,15 +1,16 @@
-// SPEC-VOICE-2 §4.7.2 (§7 stage 10a): Time at T0–T2 — 2411, 2413, 2414, 2415 (2412 and 2416 not built: their content is
-// open in the spec). Their rules, their place in v-time, the ST in-time window max(120 ms, ⅓ beat), and V2-WIN-2: the
+// SPEC-VOICE-2 §4.7.2 (§7 stage 10a): Time at T0–T2 — 2411–2416 (2412 and 2416 as the owner decided them 2026-12-04). Their rules, their place in v-time, the ST in-time window max(120 ms, ⅓ beat), and V2-WIN-2: the
 // app's own click blanked inside a held note is neither an onset nor a gap.
 import { describe, expect, it } from 'vitest';
 import { familyOfRef, NEW_LEVEL_NAMES, VOICE2_BUILT_SINCE, VOICE2_UNBUILT_AT_V2, vocalLevelByRef, voiceOrderV2 } from '../src/engine/voiceFamilies';
 import { gradeTime, timeClicks } from '../src/engine/voiceGrade';
+import { ONE_BAR_RHYTHMS, sessionEchoItem } from '../src/engine/vocal';
+import { sessionEarItem } from '../src/engine/voiceEar';
 import { synthDahs, voiceOnsets } from '../src/engine/voiceTime';
 import { voiceAxisOf, voiceTierOf } from '../src/engine/voiceTier';
 import { VOICE2_TIER_PLAN } from '../src/engine/voice2Placement';
 import type { SungFrame } from '../src/engine/sing';
 
-const BUILT = [2411, 2413, 2414, 2415];
+const BUILT = [2411, 2412, 2413, 2414, 2415, 2416];
 const lvl = (n: number) => vocalLevelByRef(n)!;
 const beatsOf = (n: number) => lvl(n).items.map((it) => it.time!);
 
@@ -17,13 +18,14 @@ describe('§4.7.2 the new Time levels', () => {
   it('built, shown first in v-time in the planned order, Time axis, the planned tier, 3+ items, named in en + he', () => {
     const fam = familyOfRef(2411)!;
     expect(fam.id).toBe('v-time');
-    expect(fam.refs.slice(0, 5)).toEqual([...BUILT, 1101]);
-    expect(voiceOrderV2('v-time').filter((r) => fam.refs.includes(r)).slice(0, 4)).toEqual(BUILT);
+    expect(fam.refs.slice(0, 7)).toEqual([...BUILT, 1101]);
+    expect(voiceOrderV2('v-time').filter((r) => fam.refs.includes(r)).slice(0, 6)).toEqual(BUILT);
     for (const n of BUILT) {
       expect(voiceAxisOf(n)).toBe('time');
       expect(voiceTierOf(`vocal:${n}`), String(n)).toBe(VOICE2_TIER_PLAN[`vocal:${n}`]);
       expect(lvl(n).items.length).toBeGreaterThanOrEqual(3);
       for (const it of lvl(n).items) expect(it.kind).toBe('time');
+      expect(lvl(n).items.every((it) => it.time!.say), String(n)).toBe(true);
       expect(NEW_LEVEL_NAMES[n].en.length).toBeGreaterThan(3);
       expect(NEW_LEVEL_NAMES[n].he.length).toBeGreaterThan(3);
       for (const it of lvl(n).items) expect(it.time!.say!.he.length, it.id).toBeGreaterThan(10);
@@ -31,7 +33,6 @@ describe('§4.7.2 the new Time levels', () => {
       expect(VOICE2_UNBUILT_AT_V2.has(n)).toBe(true);
       expect(VOICE2_BUILT_SINCE[n]).toBe(Math.floor(Date.parse('2026-12-06T12:00:00Z') / 1000).toString(36));
     }
-    for (const n of [2412, 2416]) expect(vocalLevelByRef(n), String(n)).toBeUndefined();
   });
 
   it('2411: one note, whole and half notes on every click, ♩60', () => {
@@ -44,6 +45,53 @@ describe('§4.7.2 the new Time levels', () => {
         expect([2, 4]).toContain(ends[i] - h);
         expect(Math.floor(h / 4)).toBe(Math.floor((ends[i] - 0.001) / 4)); // never across the bar line
       });
+    }
+  });
+
+  it('2412 (owner): a one-bar spoken echo of quarters and halves, answered in bar 2', () => {
+    // every rhythm of one 4/4 bar from quarters and halves, and nothing else
+    expect(ONE_BAR_RHYTHMS.map((r) => r.join(' ')).sort()).toEqual(['1 1 1 1', '1 1 2', '1 2 1', '2 1 1', '2 2']);
+    for (const ts of beatsOf(2412)) {
+      expect(ts.spoken).toBe(true);
+      expect(ts.feel).toBe('call');
+      expect(ts.echoGen).toBe(1);
+      expect(ts.bars).toBe(2);
+      expect(ts.answerAt).toBe(4);
+      expect(ts.callDurs!.every((d) => d === 1 || d === 2)).toBe(true);
+      expect(ts.callDurs!.reduce((a, b) => a + b, 0)).toBe(4);
+      expect(ts.hits).toEqual(ts.call!.map((x) => x + 4));
+    }
+  });
+
+  it('2412: each session draws its own calls by rule, 3+ different rhythms, from every rhythm in turn', () => {
+    const seen = new Set<string>();
+    for (let seed = 1; seed <= 60; seed++) {
+      const items = lvl(2412).items.map((it) => sessionEarItem(it, seed));
+      const rh = items.map((it) => it.time!.callDurs!.join(' '));
+      expect(new Set(rh).size, `seed ${seed}`).toBe(items.length);
+      expect(items.length).toBeGreaterThanOrEqual(3);
+      for (const it of items) {
+        expect(it.id).toMatch(/^vf2412-/);
+        expect(it.time!.hits).toEqual(it.time!.call!.map((x) => x + 4));
+        expect(sessionEchoItem(it, seed).time!.callDurs).toEqual(it.time!.callDurs);
+      }
+      rh.forEach((r) => seen.add(r));
+    }
+    expect(seen.size).toBe(ONE_BAR_RHYTHMS.length);
+  });
+
+  it('2416 (owner): one note on every beat; a full count-in, then the click on 2 and 4 only; graded on all four beats', () => {
+    for (const it of lvl(2416).items) {
+      const ts = it.time!;
+      expect(ts.hits).toEqual(Array.from({ length: ts.bars * 4 }, (_, k) => k));
+      expect(ts.clickOn).toEqual([1, 3]);
+      const beat = 60 / ts.bpm;
+      const ev = timeClicks(it);
+      const count = ev.filter((e) => e.start < 4 * beat - 1e-9);
+      expect(count.map((e) => Math.round(e.start / beat))).toEqual([0, 1, 2, 3]);
+      const bar = ev.filter((e) => e.start >= 4 * beat - 1e-9).map((e) => Math.round(e.start / beat - 4) % 4);
+      expect(bar.length).toBe(ts.bars * 2);
+      for (const b of bar) expect([1, 3]).toContain(b);
     }
   });
 
@@ -160,6 +208,24 @@ describe('V2-WIN-2 (review): an attack sung exactly on a blanked click is on tim
         expect(g.grade.score, it.id).toBeGreaterThanOrEqual(lvl(n).pass);
       }
     });
+  it('2416: attacks on every beat, blanked only around the clicks on 2 and 4: all matched, on time, passing', () => {
+    for (const it of lvl(2416).items) {
+      const ts = it.time!;
+      const beat = 60 / ts.bpm;
+      const hits = ts.hits.map((h) => h * beat);
+      const clicks = clicksOf(it);
+      // the blank sits only on the clicks: 2 and 4 of every bar, never 1 and 3
+      expect(clicks.map((c) => Math.round(c / beat) % 4).every((b) => b === 1 || b === 3)).toBe(true);
+      const f = synthDahs(hits, 60, { len: beat * 0.85, end: hits[hits.length - 1] + 2 }).map(blankAt(clicks));
+      expect(f.some((x) => x.blanked)).toBe(true);
+      for (const x of f.filter((y) => y.blanked)) expect(clicks.some((c) => x.t >= c - 0.01 && x.t <= c + 0.073)).toBe(true);
+      const g = gradeTime(it, voiceOnsets(f));
+      expect(g.feel!.n, it.id).toBe(hits.length);
+      expect(Math.abs(g.feel!.meanMs), it.id).toBeLessThanOrEqual(20);
+      expect(g.grade.score, it.id).toBeGreaterThanOrEqual(lvl(2416).pass);
+    }
+  });
+
   it('the older time items keep their own clicks (wood count-in, accent / click) and are not blanked', () => {
     for (const ref of [1101, 1102, 1103, 1104, 1105, 1106, 1107, 1108, 1109, 1110, 1111, 1112, 1113])
       for (const it of lvl(ref).items) {

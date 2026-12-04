@@ -681,6 +681,8 @@ export interface TimeSpec {
   callDurs?: number[];
   /** SPEC-VOICE-2 §4.6: spoken on "dah" (no pitch asked); the onset is the level's rise either way. */
   spoken?: boolean;
+  /** SPEC-VOICE-2 §4.7.2 (2412): the one-bar call is drawn every session (`sessionEchoItem`), quarters and halves. */
+  echoGen?: 1;
   /** What to sing, when the feel's own instruction is not enough (odd-meter scat syllables, 3 against 2). */
   say?: { en: string; he: string };
 }
@@ -1369,6 +1371,40 @@ export function sessionHarmonyItem(item: VocalItem, seed: number): VocalItem {
   if (!item.harmonyGen) return item;
   const h = harmonyLine((seed ^ hashId(item.id)) >>> 0, item.harmonyGen);
   return { ...item, ...h, seconds: Math.ceil((h.melody.length * 60) / (item.bpm ?? 72)) + 1 };
+}
+
+// ---------------------------------------------------------------- SPEC-VOICE-2 §4.7.2 (2412) one-bar spoken echo
+
+/** Every rhythm of one 4/4 bar made of quarters and halves (owner 2026-12-04: no eighths before 2413), as note lengths. */
+export const ONE_BAR_RHYTHMS: readonly (readonly number[])[] = (() => {
+  const out: number[][] = [];
+  const go = (acc: number[], left: number) => {
+    if (!left) return void out.push(acc);
+    for (const d of [1, 2]) if (d <= left) go([...acc, d], left - d);
+  };
+  go([], 4);
+  return out;
+})();
+/** A one-bar echo item with this session's call: the rhythms in a seeded order, item k takes the k-th, so a session's
+ *  items never repeat one (5 rhythms, 3+ items). Same id, tempo and difficulty. */
+export function sessionEchoItem(item: VocalItem, seed: number): VocalItem {
+  const ts = item.time;
+  if (!ts?.echoGen) return item;
+  const k = Math.max(0, Number(/-(\d+)$/.exec(item.id)?.[1] ?? 1) - 1);
+  let a = seed >>> 0 || 1;
+  const rnd = () => ((a = (Math.imul(a, 1664525) + 1013904223) >>> 0) / 4294967296);
+  const order = ONE_BAR_RHYTHMS.map((r) => ({ r, w: rnd() })).sort((x, y) => x.w - y.w).map((x) => x.r);
+  return { ...item, time: echoBar(ts, order[k % order.length]) };
+}
+/** The call (onsets, lengths) of one bar of these note lengths, answered in the next bar. */
+export function echoBar(ts: TimeSpec, durs: readonly number[]): TimeSpec {
+  const call: number[] = [];
+  let at = 0;
+  for (const d of durs) {
+    call.push(at);
+    at += d;
+  }
+  return { ...ts, call, callDurs: [...durs], answerAt: ts.meter, hits: call.map((x) => x + ts.meter) };
 }
 
 const SIGHT = (level: number, seed: number, bpm: number, difficulty: number): Omit<VocalItem, 'id' | 'level'> => {

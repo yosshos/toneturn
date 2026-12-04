@@ -5,7 +5,7 @@
 
 import { vocalVerified } from './verifiedContent';
 import { rampOrder } from './rampLevel';
-import { BARRY_LEVELS, DEFAULT_RANGE, HARMONY_LEVELS, LADDER, MODE_LEVELS, ORNAMENT_LEVELS, SIGHT_LEVELS, harmonyLine, itemTargets, type HarmonyGen, type VocalItem, type VocalLevel, type VoiceRange } from './vocal';
+import { BARRY_LEVELS, DEFAULT_RANGE, HARMONY_LEVELS, LADDER, MODE_LEVELS, ONE_BAR_RHYTHMS, ORNAMENT_LEVELS, SIGHT_LEVELS, echoBar, harmonyLine, itemTargets, type HarmonyGen, type VocalItem, type VocalLevel, type VoiceRange } from './vocal';
 import { SONGBOOK, songNotes } from '../content/songbook';
 import { VOICE_TOP_FAMILIES, VOICE_TOP_LEVELS, VOICE_TOP_NAMES } from './voiceTop';
 import { AUDIT7_VOICE_FAMILIES, AUDIT7_VOICE_LEVELS, AUDIT7_VOICE_NAMES, FIRST_MORE_LEVELS } from './voiceAudit7';
@@ -91,17 +91,31 @@ export const TIME_LEVELS: VocalLevel[] = [
 // ---------------------------------------------------------------- SPEC-VOICE-2 §4.7.2 Time at T0–T2 (2411–2416)
 // Before 1101 (T2) in v-time. Each item is a rhythm built only from the values the spec names for its level; the sung
 // pitch is free (one note), only the onsets are graded (VoiceTimed, the ST click, blanking and zero; §4.6).
-// 2412 (one bar of spoken echo: its note values) and 2416 (the click on 2 and 4: what is sung) are not built: the spec
-// leaves their content open.
+// 2412 and 2416: content decided by the owner 2026-12-04 (the spec had left it open): 2412 a one-bar spoken echo of
+// quarters and halves, drawn every session; 2416 one note on every beat with the click on 2 and 4 only.
 
 const ST_SAY = {
   wholeHalf: { en: 'One note on "dah": whole and half notes, each one started on its click. Start every note again.', he: 'צליל אחד על "דה": שלמים וחצאים, כל אחד מתחיל על הקליק שלו. התחילו כל צליל מחדש.' },
   rests: { en: 'One note on "dah" on the beats; stay silent on the rests.', he: 'צליל אחד על "דה" על הפעמות; שקט בהפסקות.' },
   spoken: { en: 'Listen to two bars, then say them back on "dah", spoken, in time.', he: 'הקשיבו לשתי תיבות, ואז אמרו אותן בחזרה על "דה", בדיבור, בזמן.' },
+  echo1: { en: 'Listen to one bar, then say it back on "dah", in time: quarters and halves.', he: 'הקשיבו לתיבה אחת, ואז אמרו אותה בחזרה על "דה", בזמן: רבעים וחצאים.' },
+  twoFour: { en: 'One note on "dah" on every beat. The click plays only on 2 and 4: keep 1 and 3 yourself.', he: 'צליל אחד על "דה" על כל פעמה. הקליק נשמע רק על 2 ו־4: את 1 ו־3 שומרים לבד.' },
   echo: { en: 'Listen to two bars, then sing them back on "dah": the rests silent, the tied note held through.', he: 'הקשיבו לשתי תיבות, ואז שירו אותן בחזרה על "דה": שקט בהפסקות, והצליל הקשור מוחזק עד הסוף.' },
 };
 /** One note on the click: onsets `hits` (beats) over `bars` bars of 4/4, every beat clicked. */
 const ONE = (bpm: number, bars: number, hits: number[], say: Bi, difficulty: number): Item => ({ ...TIME(bpm, bars, hits, 'on', difficulty, { say }), at: 0.4 });
+/** 2412: a one-bar spoken call of quarters and halves, answered in bar 2; the catalogue holds rhythm `k`, each session
+ *  draws its own (`sessionEchoItem`). */
+const ECHO1 = (bpm: number, k: number, difficulty: number): Item => ({
+  kind: 'time',
+  seconds: (3 * 4 * 60) / bpm,
+  reference: 'before',
+  at: 0.4,
+  time: echoBar({ bpm, meter: 4, bars: 2, hits: [], feel: 'call', say: ST_SAY.echo1, spoken: true, echoGen: 1 }, ONE_BAR_RHYTHMS[k]),
+  difficulty,
+});
+/** 2416: one note on every beat of `bars` bars; after a full count-in the click sounds only on beats 2 and 4. */
+const TWO_FOUR = (bpm: number, bars: number, difficulty: number): Item => ({ ...TIME(bpm, bars, Array.from({ length: bars * 4 }, (_, k) => k), 'on', difficulty, { say: ST_SAY.twoFour, clickOn: [1, 3] }), at: 0.4 });
 /** Call and response, two bars each: the app plays the call (its written lengths), the singer answers in bars 3–4. */
 const ECHO2 = (bpm: number, call: number[], durs: number[], say: Bi, difficulty: number, spoken = false): Item => ({
   kind: 'time',
@@ -115,6 +129,8 @@ const ECHO2 = (bpm: number, call: number[], durs: number[], say: Bi, difficulty:
 export const TIME_ENTRY_LEVELS: VocalLevel[] = [
   // 2411 (T0): one note, whole and half notes on the click, ♩60
   lv(2411, 0.6, [ONE(60, 4, [0, 4, 8, 12], ST_SAY.wholeHalf, 720), ONE(60, 4, [0, 2, 4, 6, 8, 10, 12, 14], ST_SAY.wholeHalf, 730), ONE(60, 4, [0, 4, 6, 8, 12, 14], ST_SAY.wholeHalf, 740), ONE(60, 4, [0, 2, 4, 8, 10, 12], ST_SAY.wholeHalf, 750)]),
+  // 2412 (T0, GAP V9 Stoloff; owner 2026-12-04): a one-bar spoken echo of quarters and halves, ♩60–72
+  lv(2412, 0.6, [ECHO1(60, 0, 750), ECHO1(66, 2, 760), ECHO1(72, 4, 770)]),
   // 2413 (T1, GAP V9 Stoloff): spoken scat, a two-bar call with eighths, answered
   lv(2413, 0.6, [
     ECHO2(80, [0, 1, 1.5, 2, 3, 4, 5, 5.5, 6], [1, 0.5, 0.5, 1, 1, 1, 0.5, 0.5, 2], ST_SAY.spoken, 820, true),
@@ -129,6 +145,8 @@ export const TIME_ENTRY_LEVELS: VocalLevel[] = [
     ECHO2(84, [0, 0.5, 1, 2, 3.5, 5, 6, 6.5], [0.5, 0.5, 1, 1, 1.5, 1, 0.5, 0.5], ST_SAY.echo, 910),
     ECHO2(88, [0, 2, 2.5, 4, 5.5, 6, 7], [1.5, 0.5, 1.5, 1, 0.5, 1, 1], ST_SAY.echo, 920),
   ]),
+  // 2416 (T2; owner 2026-12-04): one note on every beat, the click on 2 and 4 only, ♩72–88
+  lv(2416, 0.6, [TWO_FOUR(72, 4, 940), TWO_FOUR(80, 4, 950), TWO_FOUR(88, 4, 960)]),
 ];
 
 
@@ -716,6 +734,8 @@ export const VOICE2_BUILT_SINCE: Readonly<Record<number, string>> = {
   2413: 'tpmhc0',
   2414: 'tpmhc0',
   2415: 'tpmhc0',
+  2412: 'tpmhc0',
+  2416: 'tpmhc0',
   // §7 stage 10d, same release
   2421: 'tpmhc0',
   2423: 'tpmhc0',
@@ -937,6 +957,8 @@ export const NEW_LEVEL_NAMES: Record<number, Bi> = {
   2413: { en: 'Spoken scat, call and answer', he: 'סקאט מדובר, שאלה ותשובה' },
   2414: { en: 'Quarter rests', he: 'הפסקות רבע' },
   2415: { en: 'Two-bar echo: rests and a tie', he: 'הד של שתי תיבות: הפסקות וליגטורה' },
+  2412: { en: 'One-bar echo, spoken', he: 'הד של תיבה אחת, בדיבור' },
+  2416: { en: 'The click on 2 and 4', he: 'הקליק על 2 ו־4' },
   2421: { en: 'Hold the tonic, the other voice moves', he: 'מחזיקים את הטוניקה, הקול השני זז' },
   2423: { en: 'By ear: a third above the line', he: 'לפי שמיעה: טרצה מעל הקו' },
   2424: { en: 'By ear: a third or a sixth below', he: 'לפי שמיעה: טרצה או סקסטה מתחת' },

@@ -400,7 +400,8 @@ const openLevel = (level: number, range: VoiceRange): View => {
   const seed = Date.now() >>> 0;
   // STAGE C: key-relative items take this session's key (all 12 in turn).
   const items = levelDef(level).items.map((it, k) => sessionKeyItem(sessionEarItem(it, seed), seed, k)).filter((it) => itemFits(it, range));
-  return isTimedLevel(level) ? { kind: 'timed', level, items: levelDef(level).items } : { kind: 'session', level, items };
+  // A timed level's generated calls (2412) are drawn for this session too; the other timed items are unchanged.
+  return isTimedLevel(level) ? { kind: 'timed', level, items: levelDef(level).items.map((it) => sessionEarItem(it, seed)) } : { kind: 'session', level, items };
 };
 
 interface Props {
