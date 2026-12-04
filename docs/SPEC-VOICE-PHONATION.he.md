@@ -1,11 +1,11 @@
-# SPEC-VOICE-PHONATION: תנועות, זמזום, רטט שפתיים ומנעד לפי אופן הפקה (v3)
-Doc status: canonical — draft 3, after review round 2; not for build: on-device phonation analysis (vowels, hum, trills), shadow mode with per-user per-vowel go-live, v-sovt hidden until its grader passes, open-ended range glides per vowel and phonation (`voiceRanges`), v-sovt and v-vowel levels 2501–2508 and 2511–2518 (2026-12-04)
+# SPEC-VOICE-PHONATION: תנועות, זמזום, רטט שפתיים ומנעד לפי אופן הפקה (v3.1)
+Doc status: canonical — draft 3.1, after review round 2, aligned to SAX v4; not for build: on-device phonation analysis (vowels, hum, trills), shadow mode with per-user per-vowel go-live, v-sovt hidden until its grader passes, open-ended range glides per vowel and phonation (`voiceRanges`), v-sovt and v-vowel levels 2501–2508 and 2511–2518 (2026-12-04)
 
-טיוטה 3, 2026-12-04, אחרי סבב סקירה 2 (2 חוסמים, 17 לתיקון, 12 קטנים; סעיף 16). נבדק מול `redesign-v2`: הקוד ב־c61f5dff (ה־commit האחרון ב־`src/` הוא 1ea77237, לפי הסוקר), ‏SAX v3 (טיוטה 3, ב־commit מאז 9f5671ae; עכשיו be95e958). **לא לבנייה** עד סבב נקי ([[spec-review-until-clean]]). הבעלים אישר את המטרה ב־2026-12-04.
+טיוטה 3.1, 2026-12-04, אחרי סבב סקירה 2, מיושרת ל־SAX v4 (98c8014d; סעיף 16) (2 חוסמים, 17 לתיקון, 12 קטנים; סעיף 16). נבדק מול `redesign-v2`: הקוד ב־c61f5dff (ה־commit האחרון ב־`src/` הוא 1ea77237, לפי הסוקר), ‏SAX v4 (טיוטה 4, 98c8014d). **לא לבנייה** עד סבב נקי ([[spec-review-until-clean]]). הבעלים אישר את המטרה ב־2026-12-04.
 
 **הערה על שורת הסטטוס:** `tests/specsIndex.test.ts` מתיר רק canonical / partly superseded / superseded / historical. לכן, כמו ב־SPEC-SAX, הסטטוס הוא canonical והמילה "draft" נמצאת בתיאור. המסמך **לא** מחייב בנייה.
 
-**קלט:** SPEC-VOICE-2 v9 (V2), SPEC-SUNG-TIME (ST), SPEC-SAX v3 (SAX, טיוטה 3), SPEC-COURSE-REGISTRY v1 (R1, טיוטה 1), SPEC-SKILL-MAP v7 (SM), SPEC-DAILY-ALLOCATION v16.6 (DA), SPEC-PROGRESS-MODEL v12.18 (PM), docs/RESEARCH-INSTRUMENT-EXPANSION.he.md. מחקר רשת (סעיף 15).
+**קלט:** SPEC-VOICE-2 v9 (V2), SPEC-SUNG-TIME (ST), SPEC-SAX v4 (SAX, טיוטה 4), SPEC-COURSE-REGISTRY v1 (R1, טיוטה 1), SPEC-SKILL-MAP v7 (SM), SPEC-DAILY-ALLOCATION v16.6 (DA), SPEC-PROGRESS-MODEL v12.18 (PM), docs/RESEARCH-INSTRUMENT-EXPANSION.he.md. מחקר רשת (סעיף 15).
 
 **סימון מקורות** (כמו ב־SAX):
 - **[V]**: הדף נקרא ממש, והטענה נמצאת בו. **[V-rev]**: נקרא במלואו ע״י הסוקר בסבב 1 (לא על ידי).
@@ -22,7 +22,7 @@ Doc status: canonical — draft 3, after review round 2; not for build: on-devic
   - V2 §4.2, כלל הקצב למתחילים ("מתחת ל־1100, ב־v-breath וב־v-scale רמה חדשה לכל היותר פעם בשתי יחידות"): מורחב ל־v-sovt ול־v-vowel (6.1, ‏S15);
   - V2 §3.2, שורת "`agc === true` לא נספר ב־Expression": **רק למשפחה v-vowel** (ההמלצה ב־Q-D3; אפס שינוי ברמות קיימות). החלופה לכל Expression מוצגת ב־Q-D3 כשינוי מוצהר;
   - ST §12.4: **לא מתוקן.** `vowel-switch` אינו פריט רשת (5.2), ולכן §12.4 לא חל עליו. ‏2514–2517 **הם** פריטי רשת, ו־ST חל עליהם כמו שהוא (5.2);
-  - SAX G20, לסבב הבא של SAX (לא נערך כאן): (א) `envAt0` לכל מסגרת, אינדקס הדגימה של הבלוק הראשון ב־`env` (4.5); (ב) מעטפת מיושרת ומסוננת (יישור ומעביר־נמוכים < 60 Hz בתוך ה־worklet, ואז דילול), שתמנע את אדוות f0 גם בזיהוי הלשון של SAX (4.5).
+  - SAX G20: **שתי הבקשות של טיוטה 3 נכנסו ל־SAX v4** (`envAt0` ו־`envTrack` להסרת כפילויות; ריבוע ו־Butterworth של 60 Hz לפני הדצימציה). אין עוד תיקון פתוח ל־SAX.
 - **תלות ב־SAX ו־R1 (סדר מפורש, 11):** שכבת ה־mono המשותפת של SAX §7 (שלבים 1א/1ב, כולל שלב האוקטבה: `frameOctave` / `noteOctave`), ‏G20 (`envTap`) ורישום הקורסים R1 (SPEC-COURSE-REGISTRY) נבנים **לפני** שלב 2 כאן. בלעדיהם: חלופה מקומית מוגדרת (4.6).
 - **הוראות הבעלים שחלות כאן:** [[only-verified-theory]], [[exercise-fits-one-screen]], [[compact-questions-feedback]], [[diagnostic-feedback]], [[never-lose-progress]], [[timing-cue-always]] (בפריטי הרשת 2514–2517, דרך ST), [[everything-connects]] (6.1, ‏Q-D7), [[calibration-accounts]], [[readable-contrast]], [[mature-clean-ui]].
 
@@ -62,7 +62,7 @@ Doc status: canonical — draft 3, after review round 2; not for build: on-devic
 | צל | `LINE_LIVE`, ‏`lineShown(..., micShadow)` | diagnose/cases.ts:106–110 [code] |
 | טבלת פרטים | `toneturn_take_details`, ‏`kind 'sung'`: לכל צליל 5־יה [target, cents, octave, onset, verdict]. נשלח רק מחשבונות הכיול (`toneturn_calib_enabled`) עד `TAKE_DETAIL_ALL_USERS`. ‏`d` < 8192, הלקוח חותך ב־4000 תווים (`capDetail` חוצה רשימות שלמות). ‏`weight` נמצא ב־`toneturn_calib_accounts` | migrations 20270107000000, 20261218000000; src/cloud/calibUpload.ts:125–178; takeDetail.ts:32, :347–353 [code] |
 | מזהי רמות | 2401–2455 שמורים ל־V2. **2500–2599 פנוי** | [code] |
-| SAX v3 | G2: ‏`SingOptions.envTap?`, ‏`octFields?`; ‏O-1b: עם `octFields` **אנלייזר שני של 4096** ו־8 תדרי Goertzel למסגרת (`sub`); G20: ‏AudioWorklet `envTap`, ‏RMS לבלוק של 128 דגימות, ‏`env: number[]`, ‏`envGap` (אינדקס הבלוק נשמר בפנים, לא נחשף); §7.2: ‏`frameOctave(frame, R)`, ‏`noteOctave(frames, R, policy, opts) → { offset, sure }`; ‏O6: החזקות בקול ל־`'phrase'` מאחורי `VOICE_OCT_PHRASE` (כבוי: בלי בקשת `octFields`); §7.5: ‏MONO-VOICE-1, ‏MONO-CAPTURE-1. **טיוטה, לא לבנייה** | SPEC-SAX v3 |
+| SAX v4 | G2: ‏`SingOptions.envTap?`, ‏`octFields?`; ‏O-1b: עם `octFields` **אנלייזר שני של 4096** ו־8 תדרי Goertzel למסגרת (`sub`); **G20:** ‏AudioWorklet `envTap`: ‏x², ‏Butterworth מסדר 4 ב־60 Hz **לפני** הדצימציה ל־`sampleRate`/128, ‏`env: number[]`, **`envAt0`** (האינדקס הגלובלי של `env[0]`), ‏`envGap`, ‏`envDelaySamples`; **`envTrack(frames)` → `{ block0, env, gaps }`** (mono/envelope.ts) מסיר כפילויות; §7.2: ‏`frameOctave(frame, R)`, **`noteOctave(frames, R, policy, opts) → { offset, state: 'ok' \| 'off' \| 'unsure', f0Sure }`** (אין יותר `sure`); ‏O6: החזקות בקול ל־`'phrase'` מאחורי `VOICE_OCT_PHRASE` (כבוי: בלי בקשת `octFields`); §7.5: ‏MONO-VOICE-1, ‏MONO-CAPTURE-1/3, ‏MONO-ENV-1. **טיוטה, לא לבנייה** | SPEC-SAX v4 |
 
 ---
 
@@ -93,7 +93,7 @@ Doc status: canonical — draft 3, after review round 2; not for build: on-devic
 | ילד (A3–A5) | ≈ 40% | ≈ 35% | ≈ 20% | ≈ 20% |
 
 - **המשמעות, בכנות:** אצל קולות גבוהים ציון התנועה יחול בעיקר על a, e, o, ועל החלק התחתון של המנעד. ב־i וב־u כמעט רק "כנראה". זה כתוב ב־Q-D2 ובשורת השער (3.8).
-- **בלי שלב האוקטבה של SAX** (`noteOctave`, לפני ש־SAX §7.2 נבנה): f0 יכול להיות שגוי באוקטבה, וצליל גבוה ייכנס לרצועה A. **החלופה:** כל צליל נחשב לא בטוח, והרצועה נקבעת לפי 2·f0. בפועל: כמעט אין ציון תנועה עד ש־`noteOctave` קיים. זה בכוונה.
+- **בלי שלב האוקטבה של SAX** (`noteOctave`, לפני ש־SAX §7.2 נבנה): f0 יכול להיות שגוי באוקטבה, וצליל גבוה ייכנס לרצועה A. **החלופה:** כל צליל נחשב `f0Sure = false`, והרצועה נקבעת לפי 2·f0. בפועל: כמעט אין ציון תנועה עד ש־`noteOctave` קיים. זה בכוונה.
 - **שיפור אפשרי (לא בגרסה 1):** WLP [P4 ?, P5 ?] או התאמת מעטפת להרמוניות [?], רק אם PH-SYN-2 מראה הרחבה של A בלי טעויות בטוחות.
 
 ### 3.2 תנועות קרובות
@@ -164,9 +164,8 @@ export interface SpectralFeatures {
 /** No gates inside: the caller decides (quiet / blanked / unvoiced / SNR). */
 export function spectralFrame(buf: Float32Array, sampleRate: number, f0: number | null, ask: SpectralAsk): SpectralFeatures;
 
-/** One de-duplicated block series per take (§4.5), then the trill rate and depth in a window. */
-export function envSeries(frames: SungFrame[], blockHz: number): { v: number[]; gap: boolean[] };
-export function envModulation(series: number[], blockHz: number, lo = 15, hi = 45): { rateHz: number | null; depthDb: number; coverage: number };
+/** Trill rate and depth in a window of SAX's de-duplicated, filtered envelope (envTrack, §4.5). */
+export function envModulation(series: Float32Array, blockHz: number, lo = 15, hi = 45): { rateHz: number | null; depthDb: number; coverage: number };
 ```
 
 - **אין `db`** (סבב 2, S5): ה־SNR נמדד על `rms` (7.2).
@@ -206,27 +205,24 @@ export function envModulation(series: number[], blockHz: number, lo = 15, hi = 4
 
 - **`SingOptions.spectral?: SpectralAsk`**, ובנוסף `SingOptions.envTap?` (SAX G2/G20) ו־`SingOptions.octFields?` (SAX O-3). שדות SAX מוגדרים פעם אחת, ב־SAX.
 - **`octFields` בפריטי 2511–2517 תמיד**, גם כש־`VOICE_OCT_PHRASE` כבוי. **זה לא מדליק החזקות `'phrase'`:** מדיניות האוקטבה של הציון היא מה ש־SAX קובע לפריט (O6, מאחורי הדגל שלו). **דרישה ל־SAX (ובדיקה כאן, PH-GOLD-1):** הציון קורא את `oct` רק לפי הדגל, לא לפי נוכחות השדה, ולכן `gradeTake` של 2511–2517 זהה עם `oct` ובלעדיו כשהדגל כבוי.
-- **`octaveSure`** (סבב 2, S6): לכל צליל, ‏`noteOctave(frames, R, 'strict', opts)`, כאשר **R = יעד הצליל** (בקו: ‏+12·`lineOffset`, כמו SAX §7.2(ב)). זו **קריאת מדידה נפרדת**, לא מדיניות הציון. התוצאה `{ offset: k, sure }`:
-  - `sure` ו־k = 0 → בטוח, ה־f0 כמו שהוא (k = 0 נחשב בטוח);
-  - `sure` ו־k ≠ 0 → בטוח, הרצועה לפי f0·2^k;
-  - לא `sure` → לא בטוח, הרצועה לפי המועמד הגבוה (2·f0).
+- **אמינות ה־f0 של הצליל** (סבב 2, S6; מיושר ל־SAX v4): לכל צליל, ‏`noteOctave(frames, R, 'strict', { lineOffset })`, כאשר **R = יעד הצליל** (בקו: ‏`lineOffset` של הקו, כמו SAX §7.2(ב)). זו **קריאת מדידה נפרדת**, לא מדיניות הציון. התוצאה `{ offset, state, f0Sure }`; **הרצועה נקבעת רק מ־`f0Sure`**, שזה בדיוק מה ש־SAX הגדיר בשבילנו (S11 שם):
+  - `f0Sure === true` (‏`state` ‏`'ok'` עם `sub` ≤ −30 dB ו־`conf` ≥ 0.9, או `state === 'off'`): ה־f0 שנמדד אמין → הרצועה לפי ה־f0 הזה, **כמו שהוא**. ב־`'off'` הזמר באוקטבה אחרת מהיעד, אבל ה־f0 נכון, ולכן אין הכפלה ב־2^offset;
+  - `f0Sure === false` (‏`'unsure'`, או `'ok'` בלי `oct` או עם `sub` גבוה, כלומר אולי אוקטבה למטה ממה ש־YIN בחר): לא אמין → הרצועה לפי המועמד הגבוה (2·f0), כלומר כמעט תמיד לא A;
+  - **`state` לא משמש להחלטה הזו**, ו־`'ok'` לבדו **אינו** "בטוח". ‏`state` נרשם בשורת הפרטים לדיווח בלבד.
 - **`MicFrameInput.spectral?`** → ‏`micFrame` קורא ל־`spectralFrame` רק כשהשדה קיים **ו**המסגרת לא `quiet` **ו**יש `y.hz`, כמו `chroma`. כך זה רץ גם על `tests/corpus`.
 - **השתקה** (סבב 2, N1): ההשתקה נקבעת אחרי `micFrame` (pitchCapture.ts:118). **`ph` מוסר רק כשהוא קיים:** ‏`if (f.ph) { const { ph, ...r } = f; return { ...r, hz: null, confidence: 0, blanked: true } }`, ואחרת השורה של היום כמו שהיא. בלי `spectral` אין מפתח `ph` בכלל, והמסגרת זהה עד הסיבית, כולל סדר המפתחות. **PH-CAP-1** בודק את זה (MONO-CAPTURE-1 של SAX לא מכסה את ההסרה).
-- **`SungFrame.ph?: SpectralFeatures`.** ‏`SungFrame.env`, ‏`envGap` (ו־`envAt0`, אם SAX מוסיף; 4.5) כפי ש־SAX G20 מגדיר.
+- **`SungFrame.ph?: SpectralFeatures`.** ‏`SungFrame.env`, ‏`envAt0`, ‏`envGap` כפי ש־SAX G20 (v4) מגדיר.
 - **"קולי":** ‏`phonationOf` משתמש ב־`voiced` של SAX G5 (`voiced(f, minConf, hz)`) כשהוא קיים; עד אז העתק מקומי ב־mono/phonation.ts עם אותם קבועים (55–1400, ‏0.8). `vocal.ts` לא משתנה.
 - **בלי הדגלים:** אף שדה לא נוסף, והמסגרות זהות עד הסיבית (PH-GOLD-1).
 
-### 4.5 המעטפת והרטט
+### 4.5 המעטפת והרטט (מיושר ל־SAX v4)
 
-- **הבעיה:** בלוק של 128 דגימות (2.67 מ״ש ב־48 kHz) קצר ממחזור קול (2.5–14 מ״ש). ה־RMS של בלוק נושא אדווה ב־f0 ובהרמוניות שלו, ובסדרת הבלוקים (375 Hz ב־48 kHz, ‏344.5 Hz ב־44.1 kHz) היא מתקפלת. **דוגמה [calc]:** ‏f0 = 200 Hz → ‏2f0 = 400 Hz מתקפל ל־25 Hz; ‏f0 = 360 Hz → 15 Hz.
-- **מה כבר מגביל אותה** (תיקון לטיוטה 2, סבב 2 S3): האינטגרציה של 2.67 מ״ש בבלוק היא חלון מלבני שהאפסים שלו ב־k·375 Hz. רכיב שמתקפל ל־15–45 Hz נמצא בתוך 45 Hz מאפס כזה, ולכן מוחלש ב־18 dB לפחות (|sinc| ≈ δ / (375·k)) [calc]. בדוגמה: 400 Hz, ‏25 Hz מהאפס → ≈ ‎−23.5 dB.
-- **ההחלקה של טיוטה 2 בוטלה.** ממוצע נע על max(2 מחזורים, 10 מ״ש) **לא** מסיר את האדווה (אחרי הדגימה היא כבר רכיב של 25 Hz, ובוקס של 10 מ״ש מעביר 25 Hz ב־≈ 0.9), **ומוחק את הרטט** בגובה נמוך: ב־f0 = 130 Hz בוקס של 15.4 מ״ש מחליש 35 Hz ב־≈ 4.6 dB, ורטט של 8 dB נקרא ≈ 4.4 dB, מתחת לשער של 6 dB; ב־f0 = 70 Hz (28.6 מ״ש) האפס הראשון בדיוק ב־35 Hz [calc]. גם בוקס של מחזור אחד לא מבטל אדווה מקופלת (התדר המקופל אינו כפולה של f0), ולכן לא נלקח.
-- **העיצוב בגרסה 1:** בלי החלקה. סדרת הבלוקים כמו שהיא, עם שער העומק (≥ 6 dB) ושער ה־f0 היציב. PH-SYN-4 בודק שאין רטט מדומה בכל f0 בין 70 ל־700 Hz, ב־44.1 וב־48 kHz.
-- **העיצוב המועדף, לסבב הבא של SAX** (לא נערך כאן): ב־worklet, יישור (ערך מוחלט או ריבוע) ומעביר־נמוכים < 60 Hz בקצב האודיו, ואז דילול. כך האדווה מסוננת **לפני** הדגימה, וזה עוזר גם לזיהוי הלשון של SAX (dip מדומה). אם PH-SYN-4 נכשל בגרסה 1, זה התיקון, לא החלקה אחרי הדגימה.
-- **תפירת הבלוקים** (סבב 2, S4): ב־G20 כל בלוק שייך לכל מסגרת שהחלון שלה (t − 43 מ״ש, t] מכיל את סופו, ולכן ב־hop 20 כל בלוק מופיע בבערך שתי מסגרות. `envSeries` בונה סדרה אחת בלי כפילויות:
-  - **עם `envAt0`** (בקשה ל־SAX G20: אינדקס הדגימה של הבלוק הראשון ב־`env`, שכבר מחושב בפנים): בלוק j של מסגרת הוא באינדקס `envAt0 + 128·j`; לוקחים כל אינדקס פעם אחת. **פער באינדקסים** (אינדקס חסר בין שתי מסגרות) → `gap` בבלוקים האלה.
-  - **בלי `envAt0`** (עד ש־SAX מוסיף): מכל מסגרת רק הבלוקים החדשים, `round((t − t_prev) · blockHz)` האחרונים ב־`env`. ‏`t − t_prev > 1.5·hop` או `envGap` → `gap`.
-- **כיסוי:** בלוק עם `gap`, או בתוך חלון השתקה, לא נספר. חלון של 0.5 שנייה עם פחות מ־80% בלוקים נספרים → `rateHz: null` [הצעה].
+- **הבעיה:** בלוק של 128 דגימות (2.67 מ״ש ב־48 kHz) קצר ממחזור קול (2.5–14 מ״ש). RMS פשוט של בלוק נושא אדווה ב־f0 ובהרמוניות שלו, ובסדרת הבלוקים (375 Hz ב־48 kHz, ‏344.5 Hz ב־44.1 kHz) היא מתקפלת לתוך פס הטריל. **דוגמה [calc]:** ‏f0 = 200 Hz → ‏2f0 = 400 Hz מתקפל ל־25 Hz; ‏f0 = 360 Hz → 15 Hz.
+- **נפתר ב־SAX v4 (G20), כפי שביקשנו בטיוטה 3:** ב־worklet ‏e[n] = x[n]², ‏Butterworth מסדר 4 ב־60 Hz **לפני** הדצימציה, ו־`env` = √ של הערך המסונן בסוף כל בלוק. לפי SAX [calc שם]: הנחתה ≥ 59 dB ב־330 Hz (48 kHz) ו־≥ 55 dB ב־300 Hz (44.1 kHz), ‏−0.4 dB ב־45 Hz. כלומר האדווה מסוננת לפני הקיפול, והטריל (15–45 Hz) עובר כמעט בלי הנחתה. **אין כאן שום החלקה או תיקון משלנו** (ההחלקה של טיוטה 2 והעיצוב "בלי החלקה" של טיוטה 3 בוטלו).
+- **השהיית הקבוצה** (≈ 6.9 מ״ש ב־DC, `envDelaySamples`) מופחתת כבר ב־SAX במיפוי השעון. לטריל, שמודד קצב ועומק בחלון של 0.5 שנייה, היא לא משנה.
+- **הסרת כפילויות:** ב־hop 20 כל בלוק מופיע בכ־2 מסגרות. **משתמשים ב־`envTrack(frames)` של SAX** (mono/envelope.ts) → ‏`{ block0, env: Float32Array, gaps }`, שלוקח כל בלוק פעם אחת לפי `envAt0`. **אין `envSeries` משלנו ואין תפירה לפי זמן** (שתי הדרכים של טיוטה 3 בוטלו). ‏`envModulation(track.env, blockHz)`, כאשר `blockHz = sampleRate / 128`.
+- **כיסוי:** בלוק בתוך `gaps`, או בתוך חלון השתקה, לא נספר. חלון של 0.5 שנייה עם פחות מ־80% בלוקים נספרים → `rateHz: null` [הצעה].
+- **PH-SYN-4** עדיין בודק את השרשרת כולה (דרך המסנן של SAX): אין רטט מדומה בכל f0 בין 70 ל־700 Hz, ב־44.1 וב־48 kHz, ועומק ±2 dB ב־70/110/130 Hz.
 
 ### 4.6 החלופה המקומית, לפני ש־SAX נבנה
 
@@ -245,14 +241,14 @@ export interface PhonHeard { label: VowelKey | 'hum' | 'trill' | 'unknown'; conf
 /** One note's (or one glide window's) verdict from its frames. The caller passes the frames already cut (§5.2, §9.1). */
 export function phonationOf(
   frames: SungFrame[], cal: VowelCal | null,
-  o: { asked?: PhonKey; micOk: boolean; pairsOk: string[]; floorDb: number | null; octave?: { k: number; sure: boolean } },  // octave: SAX noteOctave(…, 'strict'), §4.4; absent = not sure
+  o: { asked?: PhonKey; micOk: boolean; pairsOk: string[]; floorDb: number | null; octave?: { state: 'ok' | 'off' | 'unsure'; f0Sure: boolean } },  // SAX v4 noteOctave(…, 'strict'), §4.4; absent = f0 not sure
 ): PhonHeard;
 ```
 
 - **תנועה:** d² (Mahalanobis) של חציון (F1, F2) ב־Bark לכל תבנית, **אחרי אינטרפולציה של התבנית ל־f0 של הצליל** (7.1). ‏`unknown` כש־d² לקרובה > 9.21 (χ², 2 דרגות חופש, 0.99) [calc].
   - **הערה (סבב 2, N12):** d² של **חציון** מול שונות של **מסגרות** קטן מה־d² האמיתי של החציון, כלומר שמרני: פחות "תנועה אחרת". **לא "לתקן" את זה** בכיול על ידי כיווץ השונות; אם צריך, משנים את הסף אחרי PH-SYN-3.
 - **זמזום:** `hf` מתחת לסף התבנית האישית (בלי כיול ‎−25 dB‎ [הצעה]), ו־F1 נמוך.
-- **רטט:** `envModulation` על `envSeries` של המסגרות, בתחום, עומק ≥ 6 dB, כיסוי ≥ 80%, f0 קולי יציב.
+- **רטט:** `envModulation` על `envTrack(frames).env` של SAX, בתחום, עומק ≥ 6 dB, כיסוי ≥ 80%, f0 קולי יציב.
 
 ### 4.8 כלי נשיפה בעתיד (בלי לערוך את SAX)
 
@@ -617,10 +613,10 @@ interface VowelCal {
 
 | מקום | שינוי |
 |---|---|
-| `src/engine/mono/spectral.ts` (חדש) | `spectralFrame`, ‏`envSeries` (תפירת הבלוקים, 4.5), ‏`envModulation`, FIR |
+| `src/engine/mono/spectral.ts` (חדש) | `spectralFrame`, ‏`envModulation` (על `envTrack` של SAX, 4.5), FIR |
 | `src/engine/mono/phonation.ts` (חדש) | `VowelKey`, ‏`PhonKey`, ‏`phonationOf`, ‏`PHONATION_LIVE`, ‏`SOVT_GRADED`, ‏`modeRangeOf`, ‏`ceilA`, הביטחון, בניית `VowelCal` ואינטרפולציה, `isLive(settings, v, label)`, ‏`voiced` מקומי (4.6) |
 | `micFrame.ts` | `MicFrameInput.spectral?`. בלי: אותו פלט |
-| `sing.ts` `SungFrame` | `ph?` (ו־`env`, ‏`envGap`, ‏`envAt0?` של SAX) |
+| `sing.ts` `SungFrame` | `ph?` (ו־`env`, ‏`envAt0`, ‏`envGap` של SAX v4) |
 | `src/game/adapters.ts` `SingOptions`, ‏`pitchCapture.ts` | `spectral?`. ‏:118 מסירה `ph` רק כשהוא קיים (4.4). ‏`noiseSuppression` בפועל מ־`getSettings()`. תווית ה־track מוחזרת ב־`SingCaptureResult` |
 | `vocal.ts` | `VocalItem.phon?`, ‏`VocalItem.vowels?`, ‏`VocalItem.segSec?`. ‏`MetricKey`: ‏`vowelMatch`, ‏`vowelSteady`, ‏`vowelPitchHold`, ‏`vowelDbHold`, ‏`humHeld`, ‏`trillHeld` (משקל 0 בצל) |
 | `vocalMore.ts` | `MORE_KINDS` ו־`MoreKind` += `'vowel-switch' \| 'hum-open' \| 'phon-glide'`, עם `case` ב־`gradeMore`, ‏`simulateMore`, ‏`moreReference`; ‏`sovtTrack`, ‏`sovtGrade`, ‏`isSovt`. ‏`breakOf` לא משתנה |
@@ -684,7 +680,7 @@ interface VowelCal {
 | PH-SYN-3 | "אין טעות בטוחה": 2,000 אותות אקראיים (סט, f0, תנועה, SNR 10–40 dB, מיקרופון): שיעור תוויות שגויות עם `conf ≥ 0.8`, חסם Wilson עליון ≤ 1% |
 | PH-SYN-4 | **רטט:** אפנון 18/22/24/30/35 Hz, עומק 6–20 dB, f0 ‏70–440 → קצב ±2 Hz, **ועומק נמדד ±2 dB ב־f0 70, 110 ו־130 Hz** (סבב 2, S3). **לא רטט:** ויברטו 5.5 Hz ±50¢; רעד 6 Hz; פריי 40 Hz; קליק `tick` ♩=120; **תנועות רגילות ב־f0 ‏70–700 Hz בחצאי טונים, ב־44.1 וב־48 kHz: אפס רטט** (אדוות f0, 4.5). **ורטט אף פעם לא מדווח כוויברטו** ב־`vibratoOf` (קיפול, 3.6) |
 | PH-SYN-5 | זמזום (תהודה 250, אנטי־תהודה 1000) מול u ו־o: הפרדה ≥ 95%, זמזום מדומה ≤ 3% |
-| PH-SYN-6 | מסגרת `blanked` → אין `ph`; ‏`envGap` וכיסוי < 80% → ‏`rateHz: null`. **תפירה** (סבב 2, S4): ‏hop 20 עם בלוקים חופפים בין מסגרות → כל בלוק פעם אחת בסדרה (עם `envAt0` ובלעדיו); אינדקס חסר → `gap`; ריצוד ±8 מ״ש ב־`setInterval` → אותה סדרה |
+| PH-SYN-6 | מסגרת `blanked` → אין `ph`; ‏`envGap` וכיסוי < 80% → ‏`rateHz: null`. **הסרת כפילויות:** נבדקת ב־SAX (MONO-CAPTURE-3, ‏MONO-ENV-1); כאן רק שהטריל קורא את `envTrack` ולא את `env` הגולמי: ‏hop 20 עם בלוקים חופפים → אותו `rateHz` כמו בסדרה בלי חפיפה; `gaps` → הבלוקים לא נספרים |
 | PH-SYN-7 | **`sovtGrade` על רטט** (חוסם B1). **200** החזקות וסירנות סינתטיות: אפנון 20–35 Hz, ‏6–20 dB, תנודת f0 ±50–300¢ בכל מחזור, **10–30% מסגרות עם `confidence < 0.8` ברצפים של 1–3**, ‏f0 ‏110–440. **מעבר:** (א) **הדוגמה של 5.1.1 בדיוק: לא "לא ברור", ‏`breaks` = 0, ‏`voicedSec` ≥ 3.9**; (ב) "שבירה" מדומה בסירנה נקייה **≤ 3/200** (חסם Wilson עליון ≈ 4.3%); (ג) אף ביצוע לא נגמר מוקדם; (ד) נשירה מכוונת של 300 מ״ש → שבירה אחת. **דיווח בלבד:** הבודקים של היום (`breakOf` הגולמי, `gradeHold`) על אותם אותות, ו**ההזזה של `intonation` בתנודה אסימטרית**; הבודקים של 2102 |
 | PH-SYN-8 | `vowel-switch`: f0 קבוע עם החלפות תנועה → ‏`vowelPitchHold` ≈ 0 (≤ 5¢); קפיצה של 30¢ בתנועה אחת → ≈ 30. **מעבר עם נשירה של 60 מ״ש:** ‏`longestVoiced` לא נקטע, ו־`stability` בתוך רצועת ההחזקה. **ההנחיה:** התחלה מאוחרת ב־0.4 שנייה → המקטעים זזים איתה. ופריט "פה־פה־פה" קיים: ציון זהה להיום (§12.4 לא נגעו בו) |
 | PH-RANGE-1 | `modeRangeOf` על גלישות פתוחות סינתטיות: גלישה ב־"i" שמגיעה 3 חצאי טונים מעל גלישה ב־"a" → ההפרש נמדד (±1); **זהה ל־`rangeFromGlide` כשהטווח ≥ 12, ורק בלי סינון תוויות** (עם סינון החלונות 9.1 המסגרות שונות; סבב 2, N10); ‏null מתחת ל־7; קטע שעולה ביותר מ־12 dB **נספר** ומקבל את הרמז; עם `agc` → ‏`ModeRange.agc`; ‏`by` לפי החלונות והדגל |
@@ -781,7 +777,7 @@ interface VowelCal {
 - S1 גובה הכיול העליון = **הנמוך** מבין השניים; סגורות בגובה הנמוך בלבד כשהתקרה < 3 חצאי טונים מעליו (7.1).
 - S2 בדיקת הדלקה לכל תנועה בגובה בתוך `ceilA(v)`; טבלת כיסוי לפי סוג קול ותנועה (3.1); `at` נמוך ל־i/u; התוצאה הכנה ב־Q-D2; ‏10/10 ≈ 72% (8.2).
 - S3 ההחלקה בוטלה, עם החשבון; העיצוב המועדף (יישור ומעביר־נמוכים ב־worklet) לסבב של SAX; ‏PH-SYN-4 בודק עומק ±2 dB ב־70/110/130 Hz (4.5).
-- S4 `envSeries`: תפירה עם `envAt0` (בקשה ל־SAX) ובלעדיו; אינדקס חסר → `gap`; ‏PH-SYN-6.
+- S4 הסרת כפילויות לפי `envAt0` (בקשה ל־SAX; נכנסה ל־SAX v4 כ־`envTrack`, ראו 3.1 למטה); ‏PH-SYN-6.
 - S5 SNR על `20·log10(rms)` בשני הצדדים; ≥ 10 מסגרות או S = 0.5; ‏`db` הוסר (4.1, 7.2).
 - S6 `octaveSure`: ‏R = היעד (+12·`lineOffset`), ‏`'strict'`, ‏k = 0 בטוח, קריאת מדידה בלבד; ‏`octFields` ב־2511–2517 בלי להדליק `'phrase'`; עלות האנלייזר השני ו־Goertzel בטבלה; ‏PH-DEV-1 יחסי; ‏PH-CAP-1 (4.3, 4.4).
 - S7 2514–2517 הם פריטי רשת; ‏`vowelMatch` מחלון ה־ST, 60% האמצעיים, בלי מושתקות; ≈ 12 מסגרות לצליל (5.2).
@@ -802,8 +798,14 @@ interface VowelCal {
 
 **אחרי הסבב, לפני ה־commit השני של טיוטה 3:** החציון ב־`sovtTrack` הוחלף ב־midhinge (רטט ליד Nyquist של hop 20), ‏`intonation` מתואר לפי הקוד (ממוצע עם סימן), ‏`phon-glide` מוצא מ־`isSovt`, ורמות v-vowel בצל מוצאות גם מהמכנה של דרגת Expression.
 
+### 3.1: יישור ל־SAX v4 (98c8014d), בלי סבב סקירה
+
+- **`noteOctave`** מחזיר עכשיו `{ offset, state: 'ok' | 'off' | 'unsure', f0Sure }`; אין `sure`. הרצועה נקבעת מ־`f0Sure` בלבד (4.4); ‏`'ok'` לבדו אינו "בטוח", ו־`'off'` עם `f0Sure` משתמש ב־f0 כמו שהוא (בלי הכפלה ב־2^offset, שהייתה טעות בטיוטה 3). החתימה של `phonationOf` (4.7), 3.1 ו־2 עודכנו.
+- **`envTap`** מסונן לפני הדצימציה, ו־`envTrack` מסיר כפילויות לפי `envAt0`, כפי שביקשנו. ‏`envSeries`, תפירה לפי זמן ו"בלי החלקה" הוסרו (4.1, 4.5, 10, ‏PH-SYN-6). אין עוד תיקון פתוח ל־SAX (הכותרת).
+- הצמדה ל־`SPEC-SAX.he.md` v4.
+
 **שורה ל־docs/SPECS-INDEX.md:**
 
 ```
-| `SPEC-VOICE-PHONATION.he.md` | canonical | v3 | voice phonation, draft 3 after review round 2 (not for build): on-device spectral/phonation analyser (`src/engine/mono/spectral.ts`, LPC formants with per-vowel f0 bands, hum, trills on the de-duplicated SAX G20 `envTap` block series), calibration inside each vowel's band A (`vowelCal`, per-vowel `live`), mic approval by track label, shadow mode (`PHONATION_LIVE`, `SOVT_GRADED`) with Wilson-bound exit, routed `sovtGrade` on a rolling-median track, v-sovt hidden until it passes, no Expression credit from shadow passes, open-ended range glides (`voiceRanges`, synced with push-back), families v-sovt (Range) and v-vowel (Expression), levels 2501–2508 and 2511–2518; amends V2 §4.1, the V2 §4.2 pacing rule and (for v-vowel only) the V2 §3.2 AGC rule after approval | — | `SPEC-VOICE-2.he.md` v9; `SPEC-SUNG-TIME.he.md`; `SPEC-SAX.he.md` v3; `SPEC-SKILL-MAP.md` v7; `SPEC-DAILY-ALLOCATION.md` v16.6; `SPEC-PROGRESS-MODEL.md` v12.18 |
+| `SPEC-VOICE-PHONATION.he.md` | canonical | v3.1 | voice phonation, draft 3.1 after review round 2, aligned to SAX v4 (not for build): on-device spectral/phonation analyser (`src/engine/mono/spectral.ts`, LPC formants with per-vowel f0 bands, hum, trills on SAX G20's filtered `envTap` envelope de-duplicated by `envTrack`, f0 band trust from `noteOctave(…).f0Sure`), calibration inside each vowel's band A (`vowelCal`, per-vowel `live`), mic approval by track label, shadow mode (`PHONATION_LIVE`, `SOVT_GRADED`) with Wilson-bound exit, routed `sovtGrade` on a rolling-median track, v-sovt hidden until it passes, no Expression credit from shadow passes, open-ended range glides (`voiceRanges`, synced with push-back), families v-sovt (Range) and v-vowel (Expression), levels 2501–2508 and 2511–2518; amends V2 §4.1, the V2 §4.2 pacing rule and (for v-vowel only) the V2 §3.2 AGC rule after approval | — | `SPEC-VOICE-2.he.md` v9; `SPEC-SUNG-TIME.he.md`; `SPEC-SAX.he.md` v4; `SPEC-SKILL-MAP.md` v7; `SPEC-DAILY-ALLOCATION.md` v16.6; `SPEC-PROGRESS-MODEL.md` v12.18 |
 ```
