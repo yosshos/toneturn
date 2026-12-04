@@ -373,15 +373,15 @@ ABRSM אומרת שהמהירויות הן "הנחיה כללית", לא ציו�
 
 | מדד | אמין? | תנאים | סף התחלתי | משקל |
 |---|---|---|---|---|
-| גובה מוחזק (חציון החלק היציב) | **כן** | טלפון במטר, AGC כבוי, `minHz`/`maxHz` לפי כלי | T0–2 ±30¢, T3–5 ±20¢, T6–8 ±12¢ [הצעה] | ציון |
+| גובה מוחזק (חציון החלק היציב) | **כן** | טלפון במטר, AGC כבוי, `minHz`/`maxHz` לפי כלי. **ביחס לנקודת כיוון** (`tuningRef`, 7.1): A440 רק בפריטי כיוון ופייה; בשאר, ההיסט של צליל הכיוון בתחילת המפגש (או חציון הביצוע) מוסר קודם | T0–2 ±30¢, T3–5 ±20¢, T6–8 ±12¢ סביב ההיסט [הצעה] | ציון |
 | | | | מקצוענים: חציון סטייה +6.4¢ (Rollins) עד +14¢ (Clifford Brown, חצוצרה) ביחס לכיוון של הסולו עצמו [V S20] | |
 | גובה מעל 800 Hz | חלקית | `maxHz` מורם, ובדיקה סינתטית | ±20¢ עד הבדיקה | ציון |
 | בריטון 65–70 Hz | חלקית | מסנן + חלון 4096 | ±30¢ | ציון (שלב מאוחר) |
 | אוקטבה | **כן** | `octaveFree: false` | שגיאה = `octave+` / `octave-` | ציון |
 | זמן התחלה, בלשון | **כן** | מתעלמים מ־40–60 מ״ש ראשונים של גובה | `timeWindow` של ST | ציון |
 | זמן התחלה, בסלור | חלקית | שינוי גובה בלבד | כמו ST, עם חלון של `detectOnsets` | ציון |
-| צליל חוזר חייב לשון (ST §12.4) | **כן** | `hopMs` ≤ 10 בפריטי ארטיקולציה | פער של לפחות מסגרת לא קולית אחת, או ירידה של 6 dB | ציון |
-| סטקטו מול לגאטו | **כן** | פער עוצמה של 2 מסגרות לפחות | פער ≥ 20% מה־IOI. סטקטו נמדד כ־25–29% [V S13] | ציון |
+| צליל חוזר חייב לשון (ST §12.4) | **חלקית**, עד ש־SAX-ARTIC-1 עובר על PCM | **מעטפת קצרה** (`env`, G20), לא `rms` של המסגרת: `micFrame` מחשב `rms` על 2048 הדגימות האחרונות (≈ 43 מ״ש, micFrame.ts:31–33), ולכן dip של 25 מ״ש נמרח. ‏`hopMs` קטן לבדו רק מוסיף מסגרות | dip ≥ 6 dB במעטפת, באורך ≥ 8 מ״ש, סמוך לתחילת החלון | ציון אחרי הבדיקה; עד אז רמז |
+| סטקטו מול לגאטו | **כן** (פער ארוך: 25–29% מה־IOI ≥ 60 מ״ש ב־♩=120 שמיניות [calc]) | מעטפת `env`; פער ≥ 2 מסגרות של `rms` מספיק בטמפו איטי | פער ≥ 20% מה־IOI. סטקטו נמדד כ־25–29% [V S13] | ציון |
 | לשון רכה מול סלור | **לא** | 25 מ״ש ≈ מסגרת אחת | מאזינים טועים ב־18–25% [V S13] | רמז |
 | חצי־לשון / ghost | **לא** | | | רמז |
 | קצב ויברטו | **כן** | צליל ≥ 1 שנייה | קלאסי 4.5–6 Hz [V S2 calc]. ג׳אז: מדווח, לא מדורג | ציון (קלאסי) |
@@ -507,7 +507,7 @@ export const SAX_SPEED_NPS = [1.67, 2.0, 2.4, 2.8, 3.2, 3.73, 4.4, 5.28, 5.8];
 | 3–5 | משפטי ii–V של 2 תיבות; קווי בס | proposal |
 | 6–8 | ‏`transcribe:sax:*`, כורוס מהקלטה של נגן שמת לפני 1955 **רק אחרי אישור עורך דין** (PD §3). אחרת: הקלטות של הבעלים / Encore | PD §3 [V] |
 
-**Sight-reading:** לפי הטבלה של 4.1.8, אחד לאחד. ‏T1 = G1 … ‏T7 = G8. ‏T8 = קריאה מהירה (quick study), כמו `k-read-10`.
+**Sight-reading:** לפי הטבלה של 4.1.8, במיפוי של PM §2.4: ‏T1 = G1, ‏T2 = G2–G3, ‏T3 = G4, ‏T4 = G5, ‏T5 = G6, ‏T6 = G7, ‏T7 = G8. ‏T8 = קריאה מהירה (quick study), כמו `k-read-10`.
 
 **Repertoire:**
 - **אטיודים:** Klosé 1881 ו־Ferling 1837, הוזנו מהמקור.
@@ -546,7 +546,12 @@ export interface MonoProfile {
   /** Key-signature shift in fifths (alto/bari +3, tenor/soprano +2, voice 0). */
   fifths: number;
   clef: { clef: 'treble'; octaveClef: boolean };              // voice: from the saved range (sungLine.lowVoice); sax: treble, no 8
-  capture: { minHz: number; maxHz: number; fftSize: 2048 | 4096; hopMs: number; lowpass?: boolean };
+  /** envBlock: a short-window loudness envelope (samples per block, e.g. 128 ≈ 2.7 ms) over the samples since the last
+   *  frame (G20). Articulation reads it, never the frame's 43 ms rms. Voice: absent (no envelope, as today). */
+  capture: { minHz: number; maxHz: number; fftSize: 2048 | 4096; hopMs: number; lowpass?: boolean; envBlock?: number };
+  /** The pitch the cents are measured from. 'a440': tune-up and mouthpiece items only. 'session': the offset of the
+   *  session's tune-up note. 'take': the take's median offset of its clearly-right notes. Voice: 'a440' (today's absolute band). */
+  tuningRef: 'a440' | 'session' | 'take';
   /** Voiced-frame gate (vocal.ts:26 today: 55–1400 Hz, conf ≥ 0.8). */
   voicedHz: [number, number]; minConf: number;
   /** Pass band (± cents) by content tier; voice = passCents(difficulty) unchanged. */
@@ -572,7 +577,9 @@ export interface MonoProfile {
 | `fftSize` / `hopMs` | 2048 / 33 (כמו היום) | 2048 / 10 בפריטי ארטיקולציה, 20 בשאר | כמו אלט | כמו אלט | 4096 / 20, ‏`lowpass` |
 | `voicedHz` | 55–1400 | 120–1700 | 90–1400 | 190–2000 | 58–700 |
 | `passCents` | `passCents(difficulty)` | 30 / 20 / 12 לפי T (5.2) | כמו אלט | כמו אלט | כמו אלט, ‏+5 מתחת ל־80 Hz |
-| `ownTuning` / `octaveFree` | false / false | false / **false** (P2) | | | |
+| `ownTuning` / `octaveFree` | false / false | false / **false** (P2). ‏`ownTuning` הוא כלל ה־Ear (חצי טון קרוב), ולא הכלי לכיוון של כלי | | | |
+| `tuningRef` | `'a440'` (כמו היום) | `'session'`; ‏`'a440'` בפריטי כיוון ופייה; ‏`'take'` כשאין צליל כיוון במפגש. **נימוק:** מקצוענים נמדדים מול הכיוון של עצמם (S20), ופייה שיושבת 15¢ גבוה לא צריכה להכשיל כל צליל | | | |
+| `capture.envBlock` | — | 128 | | | |
 | `window` | 0.35 / 0.5 / 6 / max(0.12, b/3) | 0.35 / 0.6 / 6 / אותו דבר [הצעה] | | | |
 | `onset` | `rms-rise` | `energy+pitch` | | | |
 | `vibrato` | 15¢, ‏3.5–8.5, ‏`EXTENT_BAND` | 8¢, ‏3.5–7.5; classical 4.5–6 Hz מדורג; jazz מדווח | | | |
@@ -598,17 +605,20 @@ export interface MonoProfile {
 | G6 | vocal.ts:393 `passCents` | 65/60 | נשאר. ‏`VOICE_PROFILE.passCents = (t, d) => passCents(d)` |
 | G7 | sungRule.ts:39 `sungRule(course, d)` | voice / ear | **לא נוגעים.** פונקציה חדשה `monoRule(profile, tier)` מחזירה `SungRule` עם `course: 'mono'` (הרחבת union). ‏`sungNoteCounts` לא משתנה |
 | G8 | sungWindows.ts:49–71 (‏`WINDOW_*`, ‏`REATTACK_DIP_DB`, ‏`timeWindow`) | קבועים | `WindowOptions.profile?`. בלעדיו, אותם קבועים. ‏`gradeSungWindows` קורא `opts.profile?.window ?? VOICE_WINDOW` |
-| G9 | sungWindows.ts `reattackAt` | dip של 6 dB או מסגרת לא קולית | כמו היום, עם `hopMs` ≤ 10 בסקסופון. שם 25 מ״ש של לשון = 2–3 מסגרות |
+| G9 | sungWindows.ts `reattackAt` | dip של 6 dB ב־`rms` של המסגרת, או מסגרת לא קולית | בלי פרופיל: כמו היום. עם `capture.envBlock`: ה־dip נבדק על המעטפת הקצרה (G20). ‏`hopMs` קטן לבדו לא מספיק, כי כל מסגרת היא חלון של 2048 דגימות |
 | G10 | vocal.ts:150–178 `vibratoOf` | `present` עם 15¢, ‏3.5–8.5 | `vibratoOf(track, residual, v = VOICE_VIBRATO)` |
 | G11 | vocal.ts:567 `EXTENT_BAND` | pop / classical | נשאר לקול. סקסופון: `profile.vibrato.norm` |
 | G12 | sungLine.ts:40 `lineTier(c, pass)`, :109 `sungLinePoints` | גובה צליל, סול / סול עם 8 מתחת | `sungLinePoints(..., opts.transpose?)`. הנקודות זזות ב־`profile.transpose` לציור בלבד. הצבע לפי `pass` של הפרופיל |
 | G13 | piece/instrument.ts:46–55 `notation` | `written`, ‏`octaveClef`, ‏`tab` | נוסף `fifths?: number`. ‏ScoreView.tsx:531 מוסיף אותו ל־`keySpec`. בלי השדה: 0. ‏`PieceInstrumentId` מקבל `'sax-alto' \| 'sax-tenor'` |
+| | | | **עטיפה:** סימן המפתח המוזז נשמר ב־\|fifths\| ≤ 6. מעל +6 → −12 (למשל concert E, ‏4♯ + 3 = 7♯ → 5♭ = D♭; concert B, ‏5♯ + 3 = 8♯ → 4♭ = A♭). ב־±6 נבחר הצד עם במולים (G♭ ולא F♯) [הצעה]. **האיות** של כל צליל נגזר מהמפתח המוזז ולא מ־MIDI לבד |
 | G14 | voiceFit.ts:22–76, vocal.ts:22–40 | הזזת אוקטבה למנעד | נקרא רק כש־`range.mode === 'fitted'`. בסקסופון פריט שחורג מהמנעד הוא באג תוכן (בדיקה SAX-RANGE-1) |
 | G15 | voiceTime.ts:30 `voiceOnsets` / guitarAnalyze.ts:103 `detectOnsets` | כל אחד לכלי שלו | ‏`monoOnsets(frames, profile)` בוחר לפי `profile.onset`. אף אחת מהשתיים לא משתנה |
 | G16 | clickBlank.ts, bleed.ts | גנריים כבר | בלי שינוי |
 | G17 | progress.ts:253 `VocalTake.agc` | בקול בלבד | `MonoTake { agc?, clip? }` לסקסופון. ‏`clip` = יותר מ־0.5% דגימות ב־\|x\| ≥ 0.99 בביצוע [הצעה]. ‏`VocalTake` לא משתנה |
 | G18 | takeDetail.ts:315 `SungCtx` | קול | נוסף `inst?: MonoId`. לכל צליל `w` (כתוב) לצד `t` (צליל) |
 | G19 | drills/types.ts:387, :1300, :1326; keyIndex.ts:363; tuneLadder.ts:12; stages.ts `TierInst`; vocabDrills.ts:42 `REG` | בלי sax | נוסף `'sax'` (רשימת הקוראים בסעיף 13) |
+| G20 | micFrame.ts:28–33, pitchCapture.ts:139 | `rms` על 2048 הדגימות האחרונות | `MicFrameInput.envBlock?` → `SungFrame.env?: number[]`: ‏RMS של בלוקים רצופים של `envBlock` דגימות, על הדגימות שהגיעו מאז המסגרת הקודמת (החלק החדש של אותו buffer). בלי הדגל: אין `env`, והכול כמו היום |
+| G21 | `TakeMetrics` (drills/types.ts) | אין `agc` / `clip` | ביצועי הטכניקה (מחסנית התרגילים, D1) נושאים `agc?` ו־`clip?` ב־`TakeMetrics`, כמו `MonoTake`. ‏Sound ודינמיקה לא נספרים כשאחד מהם true |
 
 ### 7.4 ערובה: הקול לא משתנה
 
@@ -685,18 +695,19 @@ export interface MonoProfile {
 
 ### 9.1 המקור: `saxSource`
 
-`saxSource` = `matrixSource` (ui/dailyPlan.ts:286) עם `instrument: 'sax'`, ושני שינויים:
+`saxSource` = עוטף של `matrixSource` (ui/dailyPlan.ts:286) עם `instrument: 'sax'`. שני שינויים, כולם **בתוך העוטף**; ‏`matrixSource` לא משתנה:
 
-1. **`hostOf('sound')` = `'family'`.** בלוק משפחה מ־`s-tone`, ‏`s-over`, ‏`s-dyn`, ‏`s-vib` ו־`s-alt`, כמו `'family'` של time ו־tone בכלים (dailyAllocation.ts:184).
-   - **`coverable`:** יש רמה פתוחה ומוצעת (`canOffer`).
-   - **`segmentTarget`:** `{ kind: 'drill', family, level }` הקיים.
+1. **`hostOf`:** ‏`defaultHostOf` לכל ציר, חוץ מ־`hostOf('sound')` = `'family'`.
+   - **הבעיה:** היום `coverable` של `matrixSource` מחזיר `false` לכל host שאינו matrix / sight / improv / repertoire (ui/dailyPlan.ts:327–333 [code]). ‏`'family'` נופל לשם. בלי דריסה, Sound לא היה מתוכנן אף פעם.
+   - **`coverable`:** הדריסה בעוטף: `host === 'family' && axis === 'sound'` → ‏`c.input` ויש רמה פתוחה ומוצעת (`canOffer`) ב־`s-tone`, ‏`s-over`, ‏`s-dyn`, ‏`s-vib` או `s-alt`. כל שאר הצירים → `matrixSource.coverable` כמו שהוא.
+   - **`segmentTarget(axis, minutes, pick)`** (החתימה בקוד, ui/dailyPlan.ts:259–268): ל־`'sound'` מחזיר `{ target: { kind: 'family', family, axis: 'sound' }, picked: [] }`, עם המשפחה שהרמה הפתוחה הנמוכה שלה הכי רחוקה מהדרגה. לשאר, `matrixSource.segmentTarget`.
 2. **`warmAxis: ['sound']`.**
    - **החימום:** צלילים ארוכים ו־2:1, שנחצבים מהמקטע של Sound. הדקות נזקפות ל־Sound.
    - **כמו בקול,** שם Range מארח את החימום (V2 §4.4).
    - **מקור:** הסקר מ־1997 שם צלילים ארוכים במקום השני [V S11]. ‏Norton פותח ב־10 דקות צליל [V S12].
 
 - **`DA_COURSES`** מקבל `'sax'`. ‏`daPlan` (ui/dailyPlan.ts:365) בוחרת `saxSource` כש־`course === 'sax'`.
-- **V2-DA-1** (תוכניות הזהב של הכלים) רץ שוב ונשאר ירוק.
+- **V2-DA-1** (תוכניות הזהב של הכלים) רץ שוב ונשאר ירוק: העוטף לא נוגע ב־`matrixSource`.
 
 ### 9.2 חלוקה בסיסית (מתקן את DA §3.3 אחרי אישור)
 
@@ -839,18 +850,18 @@ export interface MonoProfile {
 | MONO-VOICE-1 | **שער.** פלטי הזהב של הקול (7.4) זהים עד הסיבית אחרי שלב 1 |
 | MONO-BASS-1 | `bassPitchOpts` בלי `lowpass`: אותן מסגרות |
 | MONO-YIN-1 | סינוס ומסור: 58, 65, 104, 139, 208, 880, 1245, 1865 Hz. שגיאה ≤ 5¢ עד 800 Hz ו־≤ 10¢ מעליה. אין שגיאת אוקטבה |
-| MONO-PROF-1 | לכל פרופיל sax: ‏`range` בתוך `capture`; ‏`transpose` ו־`fifths` נכונים (אלט: concert C → כתוב A, ‏+3♯) |
+| MONO-PROF-1 | לכל פרופיל sax: ‏`range` בתוך `capture`; ‏`transpose` ו־`fifths` נכונים (אלט: concert C → כתוב A, ‏+3♯). **עטיפה:** אלט concert E → כתוב D♭ (5♭), ‏concert B → A♭ (4♭); אין סימן מפתח עם יותר מ־6 סימנים, והאיות לפי המפתח המוזז |
 | SAX-RANGE-1 | כל פריט sax מחולל, על 500 זרעים, בתוך `range` של אלט **ושל** טנור בגובה כתוב (B♭3–F6), חוץ מ־`s-alt` |
 | SAX-12K-1 | כל משפחת Technique מ־T2 מחוללת 12 מפתחות ([[all-12-keys]]) |
 | SAX-RUBATO-1 | פריט טכניקה חדש: חופשי → רבעים → טמפו. ביצועים חופשיים לא נספרים |
 | SAX-OCT-1 | צליל באוקטבה הלא נכונה = `octave±`, לא `ok` |
-| SAX-ARTIC-1 | סינתטיקה: 4 צלילים חוזרים עם פער 25 מ״ש ב־`hopMs` 10 → 4 התחלות. אותו דבר ב־`hopMs` 33 → מסומן "לא נמדד" ולא `slurred` |
+| SAX-ARTIC-1 | **על PCM, דרך `micFrame`** (לא `SungFrame` מוכנים, שעוברים בלי לבדוק כלום): סינתזה של מסור עם מעטפת, 4 צלילים חוזרים עם dip של 25 מ״ש ל־−20 dB, ב־♩=80 וב־♩=120. עם `envBlock` 128 → 4 התחלות. בלי `envBlock` → מסומן "לא נמדד" ולא `slurred`. ‏**עד שהבדיקה עוברת גם על הקלטות אמיתיות (שלב 11), "צליל חוזר חייב לשון" הוא רמז** |
 | SAX-STAC-1 | פער 27% מה־IOI → `detached`. לגאטו → אין פער |
 | SAX-VIB-1 | ויברטו סינתטי 4.8 Hz ‏±20¢ → present, ובתוך הנורמה הקלאסית. ‏4.8 Hz ‏±10¢ → present בסקסופון (8¢) ולא בקול (15¢) |
 | SAX-OVER-1 | פריט 2:1 מצפה לשני גבהים. partial 7 נבדק מול −31¢ |
 | SAX-BREATH-1 | פער ½ פעמה בראש סולם של 2 אוקטבות → לא `late` |
 | SAX-CLIP-1 | ביצוע עם 1% קליפינג → `clip: true`, ולא נספר ב־Sound |
-| SAX-DA-1 | ברתמה עם 6 צירים: DA-COV-1…5. החימום רק מ־Sound. ‏V2-DA-1 עדיין ירוק |
+| SAX-DA-1 | ברתמה עם 6 צירים: DA-COV-1…5. ‏Sound מתוכנן (`coverable` של העוטף true כשיש רמה פתוחה). החימום רק מ־Sound. ‏**תוכניות הזהב של keys / guitar / bass ו־V2-DA-1 זהות** |
 | SAX-TIER-1 | לכל רמה: `basis` בטבלת `SYLLABUS_REFS`, או `proposal`. אין `proposal` שנקרא כבסיס |
 | SAX-LEGAL-1 | לכל פריט רפרטואר: רשומת זכויות (PD §6) |
 
@@ -877,11 +888,17 @@ export interface MonoProfile {
   - **המלצה:** 2–3 נגנים (אלט וטנור, מתחיל ומתקדם), 30 דקות כל אחד, לפי תסריט קבוע. עד אז Beta והספים בצל.
 - **Q5. רצועת המעבר.**
   - **המלצה:** ‏±30¢ ב־T0–2, ‏±20¢ ב־T3–5, ‏±12¢ ב־T6–8, על החלק היציב. זה צר יותר מהקול (60–65¢), כי לכלי יש גובה קבוע. מכיילים בשלב 11.
+  - **ביחס למה:** לא ל־A440. הרצועה סביב ההיסט של צליל הכיוון בתחילת המפגש (`tuningRef: 'session'`). ‏A440 נבדק רק בפריטי כיוון ופייה. כך מקצוען שמכוון 10¢ גבוה לא נכשל בכל צליל (S20).
 - **Q6. איכות צליל: האם לוותר על ציון לגמרי?**
   - **המלצה:** כן. מדרגים יציבות, גובה, דינמיקה וויברטו. צליל וסאבטון כרמז בלבד, עם "השוו לביצוע הקודם שלכם".
 - **Q7. מתי אלטיסימו?**
   - **הרקע:** ‏ABRSM לא דורשת.
   - **המלצה:** palm keys ב־T2–T3, אוברטונים ב־T2–T5 כשער, צלילי אלטיסימו ראשונים ב־T6 וסולם ב־T7. מתאים לג׳אז.
+  - **ההשלכה על הרמה:** נגן קלאסי ברמת ABRSM 8 בלי אלטיסימו ייתקע ב־Sound ברמה 5. הרמז "≈ ABRSM" יציג אותו נמוך מדי.
+  - **שתי אפשרויות:**
+    - (א) אלטיסימו מדורג רק כשסגנון הג׳אז או הפופ הוא הראשי. בקלאסי, Sound T6–T7 = דינמיקה, ויברטו ואוברטונים, בלי אלטיסימו;
+    - (ב) אלטיסימו מוצע לכולם, אבל לא מדרג מתחת ל־T8 בקלאסי.
+  - **המלצה:** (א). היא שומרת על כוונת הבחינה, ובג׳אז אלטיסימו נשאר חלק מהשפה.
 - **Q8. האריס לכלי נשיפה.**
   - **הרקע:** לא מצאתי מקור ייעודי לכלי נשיפה.
   - **השאלה המדויקת:** האם כללי הקו המאומתים (`harrisLineDrills`: כללי חצי הטון בסולם הדומיננטי, טריולות, 3→♭9) עוברים לסקסופון בלי שינוי, רק בטווח אחר?
@@ -889,6 +906,7 @@ export interface MonoProfile {
 - **Q9. מקורות אטיודים ורפרטואר.**
   - **המקורות:** Klosé 1881, ‏Ferling Op. 31 ב־1837 (המקור לאבוב), ‏Armstrong *50 Hot Choruses* 1927.
   - **המלצה:** לאשר את שלושתם, כל אחד עם רשומת זכויות לפי PD §6. בלי מהדורות Mule ו־Lacour.
+  - **שאלה נוספת:** ההיתר מ־2026-11-27 למנגינות תרגול שהאפליקציה כותבת (דיאטוניות, לאלמנט אחד) נוסח לקורס הקול. האם הוא חל גם על `sightGen` של הסקסופון ועל `s-first`? **המלצה:** כן, באותם תנאים.
 - **Q10. קליק מול קרן חזקה.**
   - **המלצה:** סמן חזותי חובה. הודעה חד־פעמית "עם אוזניות זה מדויק יותר". מרחק של מטר מהטלפון.
 - **Q11. ‏EWI / MIDI wind controller?**
