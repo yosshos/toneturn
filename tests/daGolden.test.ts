@@ -1,0 +1,201 @@
+// SPEC-VOICE-2 §4.4 / §8 V2-DA-1: golden daily plans for keys, guitar and bass, recorded from the plan code BEFORE the
+// `DaSource` refactor (dailyPlan.ts / dailyAllocation.ts unchanged since cfe0936b). After the refactor `matrixSource`
+// (with `sectionRanks` and `defaultHostOf`) must reproduce every one exactly.
+//
+// The DA §4.3 matrix on what `daPlan` reads today (spec ambiguity, resolved): §4.3's run14 matrix also varies per-exercise
+// dues, Q17 cells, add-ons, the check pass, the game axis and a starved axis — none of them is an input of the slice-1
+// `daPlan`, so they cannot vary here. What does vary: course × style (main, and one `also` case) × learner (beginner, a
+// tested start, a generated learner, an advanced one with doses owed) × the 22 lengths of the max-blocks table's range
+// (10 … 180) × reviews due 0 / 1 / 3 / 9 / 20, with the concept ready (guide); and at 10 / 30 / 60: choose (no concept),
+// guide with no concept ready, no MIDI, no input, a sub-daily week cover log, a week whose doses are fed, the 3× and 1×
+// paces, a second day (another week key), and (piano classical) the current library piece. The advanced learner's plans
+// take seconds each, so it runs a subset (two styles, six lengths, the dose / week variants, the paces).
+//
+// Regenerate (only before a refactor, never to make a change pass): DA_GOLDEN_WRITE=1 npx vitest run tests/daGolden.test.ts
+import { describe, expect, it } from 'vitest';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import '../src/engine/topics';
+import { families, itemTargetBpm, specDrills } from '../src/engine/drills/plan';
+import { newItem } from '../src/engine/drills/ladder';
+import { keyMatrix } from '../src/engine/drills/keyMatrix';
+import type { LevelDef } from '../src/engine/drills/generate';
+import type { ItemState } from '../src/engine/drills/types';
+import type { PathView } from '../src/engine/path';
+import type { Settings } from '../src/storage/progress';
+import { daPlan } from '../src/ui/dailyPlan';
+import { matrixTierOf } from '../src/ui/todayTech';
+
+const FILE = new URL('./fixtures/daGolden.json', import.meta.url);
+const DAY = '2026-11-30';
+const DAY2 = '2026-12-09';
+const emptyView: PathView = { units: [], history: [], current: null, progress: { done: 0, checked: 0, total: 0 }, sections: {} as PathView['sections'], freeze: null };
+// a current unit whose one open step is a topic with no prerequisite: the concept line is ready (guide)
+const conceptView = {
+  ...emptyView,
+  units: [{ id: 'u-golden', status: 'current', steps: [{ step: { id: 'topic:golden-concept:1', kind: 'topic', topic: 'golden-concept', level: 1, skill: 'intervals', sub: 'x', domain: 'intervals', difficulty: 800, choices: 4 }, state: 'current' }] }],
+} as unknown as PathView;
+
+const rng = (seed: number) => () => {
+  seed |= 0;
+  seed = (seed + 0x6d2b79f5) | 0;
+  let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+};
+const closeLevel = (l: LevelDef, items: Record<string, ItemState>, order: 'fifths-up' = 'fifths-up') => {
+  l.specs.forEach((_, k) => {
+    for (const d of specDrills(l, k, order)) items[d.itemId] = { ...newItem(d), takes: 6, cleanBpm: itemTargetBpm(d), last: '2026-11-20', passLog: ['2026-11-19', '2026-11-20', '2026-11-20'].map((at) => ({ at, bpm: itemTargetBpm(d) })) };
+  });
+};
+
+const COURSES = [
+  ['keys', 'piano'],
+  ['guitar', 'guitar'],
+  ['bass', 'bass'],
+] as const;
+const STYLES: { main: string; also: string[] }[] = [
+  { main: 'jazz', also: [] },
+  { main: 'pop', also: [] },
+  { main: 'classical', also: [] },
+  { main: 'jazz', also: ['classical'] },
+];
+const TS = [10, 11, 12, 13, 14, 15, 17, 20, 22, 25, 27, 30, 35, 40, 45, 50, 60, 75, 90, 105, 120, 180];
+const DUES = [0, 1, 3, 9, 20];
+/** The variants run at one length per style (10 / 30 / 60 / 30): every variant meets every length across the styles. */
+const VARIANT_TS = [[10], [30], [60], [30]];
+
+type Learner = { id: string; s: (course: string, focus: { main: string; also: string[] }) => Settings; items: Record<string, ItemState> };
+function learners(course: string, inst: 'piano' | 'guitar' | 'bass'): Learner[] {
+  const base = (report: string, extra: Partial<Settings> = {}) => (c: string, focus: { main: string; also: string[] }) => ({ courseStart: { [c]: { report } }, drillStart: {}, styleFocus: { [c]: focus }, ...extra }) as unknown as Settings;
+  const fams = families(inst);
+  const ds = { instrument: inst, keyOrder: 'fifths-up' } as never;
+  // a generated learner: ~6 % of the beginner's matrix closed (daHome.test's generator)
+  const gen: Record<string, ItemState> = {};
+  {
+    const s = base('bit')(course, { main: 'jazz', also: [] });
+    const r = rng(9100 + course.length);
+    for (const c of keyMatrix(fams, matrixTierOf(s, ds, {}, {}), {}, { day: DAY, instrument: inst, focus: { main: 'jazz', also: [] } })) if (r() < 0.06) closeLevel(c.level, gen);
+  }
+  // an advanced learner: every level of every family up to the 8th closed (area levels ≥ 3: the doses are owed)
+  const adv: Record<string, ItemState> = {};
+  for (const f of fams) for (const l of f.levels.slice(0, 8)) closeLevel(l, adv);
+  const startFam = fams[0]?.id;
+  return [
+    { id: 'new', s: base('new'), items: {} },
+    { id: 'tested', s: (c, f) => ({ ...base('well')(c, f), drillStart: startFam ? { [startFam]: 4 } : {} }) as unknown as Settings, items: {} },
+    { id: 'gen', s: base('bit'), items: gen },
+    { id: 'adv', s: base('well'), items: adv },
+  ];
+}
+
+const coverSub = (course: string) => ({ [course]: { '2026-11-24': ['technique', 'harmony'], '2026-11-26': ['improv', 'byear', 'reading'], '2026-11-28': ['dose-time'] } });
+const coverDoses = (course: string) => ({ [course]: { '2026-11-24': ['dose-time', 'dose-touch'], '2026-11-25': ['dose-time', 'dose-touch'] } });
+
+interface Case {
+  id: string;
+  run: () => unknown;
+}
+function cases(): Case[] {
+  const out: Case[] = [];
+  for (const [course, inst] of COURSES) {
+    const ds = { instrument: inst, keyOrder: 'fifths-up' } as never;
+    for (const L of learners(course, inst))
+      for (const st of STYLES) {
+        const sid = `${st.main}${st.also.length ? '+' + st.also.join('+') : ''}`;
+        const s0 = L.s(course, st);
+        const ctx = (o: Record<string, unknown> = {}) => ({ s: s0, ds, items: L.items, course, day: DAY, T: 30, reviewsDue: 0, view: conceptView, midi: true, input: true, cover: {}, ...o }) as Parameters<typeof daPlan>[0];
+        const key = (x: string) => `${course}|${L.id}|${sid}|${x}`;
+        // every length; the reviews due rotate over the lengths (each count meets short, middle and long sessions)
+        TS.forEach((T, i) => out.push({ id: key(`T${T}|due${DUES[(i + STYLES.indexOf(st)) % DUES.length]}`), run: () => daPlan(ctx({ T, reviewsDue: DUES[(i + STYLES.indexOf(st)) % DUES.length] })) }));
+        for (const T of VARIANT_TS[STYLES.indexOf(st)]) {
+          out.push({ id: key(`T${T}|choose`), run: () => daPlan(ctx({ T, s: { ...s0, pathMode: 'choose' } })) });
+          out.push({ id: key(`T${T}|noconcept`), run: () => daPlan(ctx({ T, view: emptyView })) });
+          out.push({ id: key(`T${T}|nomidi`), run: () => daPlan(ctx({ T, midi: false })) });
+          out.push({ id: key(`T${T}|noinput`), run: () => daPlan(ctx({ T, midi: false, input: false })) });
+          out.push({ id: key(`T${T}|coversub`), run: () => daPlan(ctx({ T, cover: coverSub(course) })) });
+          out.push({ id: key(`T${T}|coverdoses`), run: () => daPlan(ctx({ T, cover: coverDoses(course) })) });
+          out.push({ id: key(`T${T}|day2`), run: () => daPlan(ctx({ T, day: DAY2 })) });
+          if (course === 'keys' && st.main === 'classical') out.push({ id: key(`T${T}|piece`), run: () => daPlan(ctx({ T, currentPiece: 'bach-minuet-g' })) });
+        }
+        for (const [label, sessions, minutes] of [
+          ['3x', 5, 20],
+          ['1x', 3, 15],
+        ] as const)
+          for (const due of [0, 3]) out.push({ id: key(`pace${label}|due${due}`), run: () => daPlan(ctx({ T: minutes, reviewsDue: due, s: { ...s0, pace: { [course]: { label, sessions, minutes } }, dailyMinutes: minutes, practiceDays: sessions } })) });
+      }
+  }
+  // the advanced learner's plans take seconds each (its large closed matrix): a subset of its cases keeps the test in
+  // minutes — two styles (jazz, classical), six lengths, the variants that read its doses and week, and the paces
+  return out.filter((c) => {
+    const [, l, sid, x] = c.id.split('|');
+    if (l !== 'adv') return true;
+    if (sid !== 'jazz' && sid !== 'classical') return false;
+    const T = /^T(\d+)$/.exec(x)?.[1];
+    if (T && !c.id.split('|')[4]?.startsWith('due')) return ['nomidi', 'coverdoses', 'day2', 'piece'].includes(c.id.split('|')[4]);
+    return T ? ADV_TS.includes(Number(T)) : x.startsWith('pace');
+  });
+}
+const ADV_TS = [10, 15, 20, 30, 60, 120];
+
+const canon = (v: unknown): string => JSON.stringify(v ?? null);
+const hash = (s: string) => createHash('sha256').update(s).digest('hex').slice(0, 16);
+
+interface Golden {
+  /** Case id → index into `plans`. */
+  cases: Record<string, number>;
+  /** The distinct plans (canonical JSON). */
+  plans: string[];
+}
+
+describe('V2-DA-1: golden daily plans (keys, guitar, bass)', () => {
+  it('every case of the matrix reproduces its recorded plan', () => {
+    const t0 = Date.now();
+    const cs = cases();
+    const got: Record<string, string> = {};
+    const byL = new Map<string, number>();
+    for (const c of cs) {
+      const t1 = Date.now();
+      got[c.id] = canon(c.run());
+      const l = c.id.split('|').slice(0, 2).join('|');
+      byL.set(l, (byL.get(l) ?? 0) + Date.now() - t1);
+    }
+    const ms = Date.now() - t0;
+    console.log(`daGolden: ${cs.length} cases in ${ms} ms; ${[...byL].map(([l, t]) => `${l} ${t}`).join(', ')}`);
+    if (process.env.DA_GOLDEN_WRITE === '1') {
+      const plans: string[] = [];
+      const at = new Map<string, number>();
+      const g: Golden = { cases: {}, plans };
+      for (const [id, p] of Object.entries(got)) {
+        let i = at.get(p);
+        if (i === undefined) at.set(p, (i = plans.push(p) - 1));
+        g.cases[id] = i;
+      }
+      writeFileSync(FILE, JSON.stringify(g, null, 0) + '\n');
+      console.log(`daGolden: wrote ${Object.keys(g.cases).length} cases, ${plans.length} distinct plans, sha ${hash(JSON.stringify(g))}`);
+      return;
+    }
+    expect(existsSync(FILE)).toBe(true);
+    const g = JSON.parse(readFileSync(FILE, 'utf8')) as Golden;
+    expect(Object.keys(got).sort()).toEqual(Object.keys(g.cases).sort());
+    const bad: string[] = [];
+    for (const [id, p] of Object.entries(got)) if (p !== g.plans[g.cases[id]]) bad.push(id);
+    expect(bad.slice(0, 20), `${bad.length} plans differ from the goldens`).toEqual([]);
+  }, 600_000);
+
+  it('the goldens exercise every block kind the plan can make (otherwise they prove nothing about those branches)', () => {
+    const g = JSON.parse(readFileSync(FILE, 'utf8')) as Golden;
+    for (const [course] of COURSES) {
+      const ids = new Set<string>();
+      for (const [id, i] of Object.entries(g.cases)) {
+        if (!id.startsWith(`${course}|`)) continue;
+        const p = JSON.parse(g.plans[i]) as { blocks: { id: string; target: { kind: string } }[] } | null;
+        for (const b of p?.blocks ?? []) ids.add(b.target.kind === 'rung' ? 'rung' : b.id.replace(/-\d+$/, ''));
+      }
+      const want = ['da-warm', 'da-review', 'da-concept', 'da-reading', 'da-improv', 'rung', ...(course === 'keys' ? ['da-time', 'da-touch', 'da-repertoire'] : course === 'guitar' ? ['da-repertoire'] : [])];
+      for (const w of want) expect([...ids], `${course}: ${w}`).toContain(w);
+      // no input: the plan is still made, flagged (the screen shows "not measured")
+      expect(Object.entries(g.cases).some(([id, i]) => id.startsWith(`${course}|`) && id.endsWith('|noinput') && (JSON.parse(g.plans[i]) as { noInput?: boolean } | null)?.noInput === true), `${course}: a no-input plan`).toBe(true);
+    }
+  });
+});
