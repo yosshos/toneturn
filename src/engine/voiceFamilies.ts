@@ -5,7 +5,7 @@
 
 import { vocalVerified } from './verifiedContent';
 import { rampOrder } from './rampLevel';
-import { BARRY_LEVELS, HARMONY_LEVELS, LADDER, MODE_LEVELS, ORNAMENT_LEVELS, SIGHT_LEVELS, type VocalItem, type VocalLevel } from './vocal';
+import { BARRY_LEVELS, DEFAULT_RANGE, HARMONY_LEVELS, LADDER, MODE_LEVELS, ORNAMENT_LEVELS, SIGHT_LEVELS, itemTargets, type VocalItem, type VocalLevel, type VoiceRange } from './vocal';
 import { SONGBOOK, songNotes } from '../content/songbook';
 import { VOICE_TOP_FAMILIES, VOICE_TOP_LEVELS, VOICE_TOP_NAMES } from './voiceTop';
 import { AUDIT7_VOICE_FAMILIES, AUDIT7_VOICE_LEVELS, AUDIT7_VOICE_NAMES, FIRST_MORE_LEVELS } from './voiceAudit7';
@@ -758,16 +758,44 @@ export const SPARSE_MIN_ITEMS = 3;
 const clamp01 = (x: number) => Math.round(Math.max(0, Math.min(1, x)) * 100) / 100;
 const shiftAt = (at: VocalItem['at'], d: number): VocalItem['at'] => (Array.isArray(at) ? at.map((x) => clamp01(x + d)) : clamp01((at ?? 0.5) + d));
 /**
+ * Kinds whose sung notes do not follow `at`: the timed songs, scat and time items take their key from the range, and an
+ * edge item sits just above the range. A moved `at` would repeat the same exercise, so they get no repeat (review of
+ * stage 5: "two different items" must be two different things to sing).
+ */
+const AT_BLIND: ReadonlySet<VocalItem['kind']> = new Set(['song', 'scat', 'time', 'edge']);
+/** The singer ranges a repeat must differ in: the default range and a low and a high one around it. */
+export const SPARSE_CHECK_RANGES: readonly VoiceRange[] = [DEFAULT_RANGE, { low: 48, high: 60 }, { low: 57, high: 69 }];
+const baseIdOf = (id: string) => id.replace(/~k[23]$/, '');
+/**
+ * What a singer actually sings for an item in a range (the notes after the range placement), as a comparable key. A
+ * STAGE C keyed item (`more.key12`) is sung in its session key (voiceTop.sessionKeyItem, by its place in the level), so
+ * each such item, its repeat included, is its own key; an `at`-blind kind is its base exercise.
+ */
+export function sungContent(item: VocalItem, range: VoiceRange): string {
+  if (AT_BLIND.has(item.kind) && !item.more?.key12) return `x:${baseIdOf(item.id)}`;
+  return `${item.kind}:${item.more?.key ?? ''}:${JSON.stringify(itemTargets(item, range))}`;
+}
+/**
  * §4.2 `withRepeats(level, n)`, after `lv()`: for each base item b, `{ ...b, id: b.id~k2, at: clamp(b.at + 0.12) }`, then
  * `~k3` at `b.at − 0.12`, until the level has `n` items (build note: the repeats are added in that order — every base
  * item's ~k2 first — and stop at n, since the spec asks for "at least 3"). Explicit ids (never by position: `lv()` and
  * `L()` number by place); the existing ids never change. An absent `at` is the middle of the range (itemTargets' 0.5).
+ * A repeat is kept only when it is a different thing to sing (review of stage 5): a keyed STAGE C item always is (its
+ * own place, its own session key); an `at`-blind kind never is; any other repeat only when its notes differ from every
+ * item before it in each of SPARSE_CHECK_RANGES. Nothing else is invented, so such a level can stay under n.
  */
 export function withRepeats(level: VocalLevel, n = SPARSE_MIN_ITEMS): VocalLevel {
   if (level.items.length >= n) return level;
   const base = level.items;
   const reps = [...base.map((b) => ({ ...b, id: `${b.id}~k2`, at: shiftAt(b.at, 0.12) })), ...base.map((b) => ({ ...b, id: `${b.id}~k3`, at: shiftAt(b.at, -0.12) }))];
-  return { ...level, items: [...base, ...reps.slice(0, n - base.length)] };
+  const items = [...base];
+  for (const r of reps) {
+    if (items.length >= n) break;
+    if (AT_BLIND.has(r.kind) && !r.more?.key12) continue;
+    if (!r.more?.key12 && !SPARSE_CHECK_RANGES.every((g) => items.every((x) => sungContent(x, g) !== sungContent(r, g)))) continue;
+    items.push(r);
+  }
+  return { ...level, items };
 }
 const STAGE_C_SPARSE = VOICE_TOP_FAMILIES.flatMap((f) => f.refs).filter((n) => BY_REF.get(n)?.items.length === 2);
 /** §4.2: the sparse levels (the listed ones and STAGE C's two-item levels). */
@@ -777,12 +805,15 @@ for (const n of SPARSE_LEVELS) {
   if (l) BY_REF.set(n, withRepeats(l));
 }
 /**
- * §4.2: a sparse level passes only with at least two different items clean (each item id counts, so a fixed song's
- * repeat in another key is a second item: 1308 and 1401 stay passable), besides the level's own pass mark.
+ * §4.2: a sparse level passes only with two different things sung clean, besides the level's own pass mark. "Different"
+ * is what was sung (`sungContent` in the singer's range), not the item id; and the need is min(2, the different things
+ * this session offers): items that do not fit the singer's range are left out of a session (Vocal.tsx `itemFits`), so a
+ * session with one fitting item passes on it, as before the sparse rule (review of stage 5).
  */
-export function sparsePassOk(level: number, cleanItemIds: Iterable<string>): boolean {
+export function sparsePassOk(level: number, clean: readonly VocalItem[], session: readonly VocalItem[], range: VoiceRange): boolean {
   if (!SPARSE_LEVELS.has(level)) return true;
-  return new Set(cleanItemIds).size >= 2;
+  const need = Math.min(2, new Set(session.map((x) => sungContent(x, range))).size);
+  return new Set(clean.map((x) => sungContent(x, range))).size >= need;
 }
 
 // Curriculum flow (rule 3, Voice-Drums audit R9/V14): a level's items rise in difficulty (ties and unrated items keep

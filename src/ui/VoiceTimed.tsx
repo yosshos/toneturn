@@ -95,7 +95,7 @@ export function TimedSession({ t, settings, range, level, items, onExit, onProgr
   const [guide, setGuide] = useState(false);
   const [loop, setLoop] = useState<{ phrase: number; scale: number } | null>(null);
   const [calDone, setCalDone] = useState(settings.micLatencyMs !== undefined || SIMULATED);
-  const [summary, setSummary] = useState<{ score: number; passed: boolean; rest?: string } | null>(null);
+  const [summary, setSummary] = useState<{ score: number; passed: boolean; oneMore?: boolean; rest?: string } | null>(null);
   const [mine, setMine] = useState<{ plan: SongPlan; buffer: AudioBuffer; id?: string } | null>(null);
   /** P3 colla voce then in time: where the take is (free, the band's count-in, in time). */
   const [colla, setColla] = useState<'free' | 'count' | 'tempo' | null>(null);
@@ -182,7 +182,8 @@ export function TimedSession({ t, settings, range, level, items, onExit, onProgr
     const perItem = items.map((it) => ({ it, score: best.current[it.id]?.score ?? 0 }));
     const mean = perItem.reduce((a, x) => a + x.score, 0) / Math.max(1, perItem.length);
     // SPEC-VOICE-2 §4.2: a sparse level (repeats in another key) also needs two different items clean
-    const passed = mean >= lvDef.pass && sparsePassOk(lvDef.level, perItem.filter((x) => x.score >= lvDef.pass).map((x) => x.it.id));
+    const meanOk = mean >= lvDef.pass;
+    const passed = meanOk && sparsePassOk(lvDef.level, perItem.filter((x) => x.score >= lvDef.pass).map((x) => x.it), items, range);
     const rated = perItem.filter((x) => best.current[x.it.id]);
     const r: LessonResult = {
       lessonId: `vocal-f-${level}`,
@@ -205,7 +206,7 @@ export function TimedSession({ t, settings, range, level, items, onExit, onProgr
       const ad = restAdvice(restTakes(pr.vocal?.takes ?? []), new Date());
       if (ad.suggest) rest = ad.tired ? L(VT.restTired) : fill(L(VT.restSuggest), { m: ad.minutes });
     }
-    setSummary({ score: mean, passed, rest });
+    setSummary({ score: mean, passed, ...(meanOk && !passed ? { oneMore: true } : {}), rest });
     setPhase('summary');
     piano.cue(passed ? 'complete' : 'correct');
   };
@@ -229,7 +230,7 @@ export function TimedSession({ t, settings, range, level, items, onExit, onProgr
         </header>
         <section className="vocal-summary" aria-live="polite">
           <div className="big-score">{Math.round(summary.score * 100)}%</div>
-          <p>{summary.passed ? L(VT.levelPassed) : fill(L(VT.levelNotYet), { need: Math.round(lvDef.pass * 100) })}</p>
+          <p>{summary.passed ? L(VT.levelPassed) : summary.oneMore ? L(VT.levelOneMore) : fill(L(VT.levelNotYet), { need: Math.round(lvDef.pass * 100) })}</p>
           {summary.rest && <p className="care-note" data-rest-note="1">{summary.rest}</p>}
         </section>
         <button className="btn mega" onClick={onExit}>

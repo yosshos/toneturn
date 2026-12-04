@@ -2,17 +2,23 @@
 // the voice path (V2-PATH-1).
 import { describe, expect, it } from 'vitest';
 import { eligible, stepCatalogue, PACE_ABOVE_MEDIAN, PACE_BELOW } from '../src/engine/path';
-import { SPARSE_LEVELS, SPARSE_LISTED, sparsePassOk, vocalLevelByRef, withRepeats } from '../src/engine/voiceFamilies';
-import { VOICE_TOP_FAMILIES } from '../src/engine/voiceTop';
+import { SPARSE_CHECK_RANGES, SPARSE_LEVELS, SPARSE_LISTED, SPARSE_MIN_ITEMS, sparsePassOk, sungContent, vocalLevelByRef } from '../src/engine/voiceFamilies';
+import { DEFAULT_RANGE, itemFits, itemTargets, TIMED_KINDS, type VocalItem, type VoiceRange } from '../src/engine/vocal';
+import { sessionEarItem } from '../src/engine/voiceEar';
+import { STRINGS } from '../src/i18n/strings';
+import { VT } from '../src/content/voiceCourseText';
+import { sessionKeyItem, VOICE_TOP_FAMILIES } from '../src/engine/voiceTop';
 import { courseBase, walkPath } from './helpers/flowWalk';
 
 describe('sparse levels (§4.2, AUD F1.4)', () => {
-  it('every listed level and every two-item STAGE C level has at least 3 items; the base ids are unchanged and first', () => {
+  const AT_BLIND = new Set(['song', 'scat', 'time', 'edge']);
+  const notes = (it: VocalItem, r: VoiceRange) => JSON.stringify(itemTargets(it, r));
+  const shifted = (b: VocalItem, d: number): VocalItem => ({ ...b, at: Array.isArray(b.at) ? b.at.map((x) => Math.min(1, Math.max(0, x + d))) : Math.min(1, Math.max(0, (b.at ?? 0.5) + d)) } as VocalItem);
+  it('every listed level and every two-item STAGE C level is sparse; the base ids are unchanged and first; repeats are ~k2/~k3 of a base', () => {
     for (const n of SPARSE_LISTED) expect(SPARSE_LEVELS.has(n)).toBe(true);
     for (const f of VOICE_TOP_FAMILIES) for (const n of f.refs) if (vocalLevelByRef(n)?.items.filter((x) => !x.id.includes('~')).length === 2) expect(SPARSE_LEVELS.has(n), String(n)).toBe(true);
     for (const n of SPARSE_LEVELS) {
       const items = vocalLevelByRef(n)!.items;
-      expect(items.length, String(n)).toBeGreaterThanOrEqual(3);
       const base = items.filter((x) => !x.id.includes('~'));
       expect(base.length, String(n)).toBeLessThanOrEqual(2);
       for (const r of items.filter((x) => x.id.includes('~'))) {
@@ -21,22 +27,79 @@ describe('sparse levels (§4.2, AUD F1.4)', () => {
       }
     }
   });
-  it('the spec examples: vf604-1~k2, v4-1~k2; ~k2 is 0.12 higher, ~k3 0.12 lower, clamped', () => {
-    expect(vocalLevelByRef(604)!.items.map((x) => x.id)).toEqual(['vf604-1', 'vf604-1~k2', 'vf604-1~k3']);
-    expect(vocalLevelByRef(604)!.items.map((x) => x.at)).toEqual([0.35, 0.47, 0.23]);
+  it('a repeat is a different thing to sing: its notes differ from every other item in each check range (a keyed STAGE C repeat is its own session key); no at-blind repeat', () => {
+    for (const n of SPARSE_LEVELS) {
+      const items = vocalLevelByRef(n)!.items;
+      items.forEach((r, k) => {
+        if (!r.id.includes('~')) return;
+        expect(AT_BLIND.has(r.kind) && !r.more?.key12, r.id).toBe(false);
+        if (r.more?.key12) return;
+        for (const g of SPARSE_CHECK_RANGES) for (const x of items.slice(0, k)) expect(notes(r, g), `${r.id} vs ${x.id} in ${g.low}-${g.high}`).not.toBe(notes(x, g));
+      });
+      // a level left under 3 items had no other repeat that would sing differently (nothing is invented)
+      if (items.length < SPARSE_MIN_ITEMS)
+        for (const b of items.filter((x) => !x.id.includes('~') && !x.more?.key12)) {
+          if (AT_BLIND.has(b.kind)) continue;
+          for (const d of [0.12, -0.12]) {
+            if (items.some((x) => x.id === `${b.id}~k${d > 0 ? 2 : 3}`)) continue;
+            const c = shifted(b, d);
+            expect(SPARSE_CHECK_RANGES.some((g) => items.some((x) => notes(x, g) === notes(c, g))), `${b.id} ${d}`).toBe(true);
+          }
+        }
+    }
+    // the review's same-exercise cases: no repeat any more
+    for (const n of [802, 803, 904, 1308, 1401, 2251, 2252, 2253, 2303]) expect(vocalLevelByRef(n)!.items.some((x) => x.id.includes('~')), String(n)).toBe(false);
+  });
+  it('the spec examples: v4-1~k2/~k3 (0.12 higher / lower, clamped); vf604-1 keeps only the repeat that sings differently', () => {
     expect(vocalLevelByRef(4)!.items.map((x) => x.id)).toEqual(['v4-1', 'v4-1~k2', 'v4-1~k3']);
     expect(vocalLevelByRef(4)!.items[1].at).toEqual([0.12, 0.37, 0.62, 0.87, 1]);
-    // a fixed song (no `at`) sits in the middle of the range: its repeats go above and below it
-    expect(vocalLevelByRef(1308)!.items.map((x) => x.at)).toEqual([undefined, 0.62, 0.38]);
-    const two = { level: 1, pass: 0.7, kind: ['hold' as const], items: [{ id: 'a', at: 0.5 }, { id: 'b', at: 0.95 }] } as unknown as Parameters<typeof withRepeats>[0];
-    expect(withRepeats(two).items.map((x) => [x.id, x.at])).toEqual([['a', 0.5], ['b', 0.95], ['a~k2', 0.62]]);
+    const l604 = vocalLevelByRef(604)!.items;
+    expect(l604.map((x) => [x.id, x.at])).toEqual([['vf604-1', 0.35], ['vf604-1~k3', 0.23]]);
+    for (const g of SPARSE_CHECK_RANGES) expect(notes(l604[1], g)).not.toBe(notes(l604[0], g));
+    // the dropped ~k2 (0.47) sings what the base sings in some check range
+    expect(SPARSE_CHECK_RANGES.some((g) => notes(shifted(l604[0], 0.12), g) === notes(l604[0], g))).toBe(true);
   });
-  it('a sparse level passes only with two different items clean (a repeat is a second item); others are unchanged', () => {
-    expect(sparsePassOk(604, ['vf604-1'])).toBe(false);
-    expect(sparsePassOk(604, ['vf604-1', 'vf604-1'])).toBe(false);
-    expect(sparsePassOk(604, ['vf604-1', 'vf604-1~k2'])).toBe(true);
-    expect(sparsePassOk(1308, ['vf1308-1~k2', 'vf1308-1~k3'])).toBe(true);
-    expect(sparsePassOk(601, ['vf601-1'])).toBe(true);
+  it('a sparse level passes only with two different things sung clean: what was sung counts, not the item id; others are unchanged', () => {
+    const r = DEFAULT_RANGE;
+    const [b, k3] = vocalLevelByRef(604)!.items;
+    const same = { ...b, id: 'vf604-1~k2', at: 0.47 } as VocalItem; // sings what the base sings in the default range
+    expect(notes(same, r)).toBe(notes(b, r));
+    const session = [b, k3, same];
+    expect(sparsePassOk(604, [b], session, r)).toBe(false);
+    expect(sparsePassOk(604, [b, b], session, r)).toBe(false);
+    expect(sparsePassOk(604, [b, same], session, r)).toBe(false); // two ids, one thing sung
+    expect(sparsePassOk(604, [b, k3], session, r)).toBe(true);
+    const v601 = vocalLevelByRef(601)!.items;
+    expect(sparsePassOk(601, v601.slice(0, 1), v601, r)).toBe(true);
+  });
+  it('every sparse level stays passable in every session: need = min(2, the different things that fit this session) (24 seeds x 3 ranges)', () => {
+    const onePasses = new Set<number>();
+    for (const n of SPARSE_LEVELS) {
+      const def = vocalLevelByRef(n)!;
+      const timed = def.items.some((it) => TIMED_KINDS.includes(it.kind));
+      for (const g of SPARSE_CHECK_RANGES)
+        for (let s = 0; s < 24; s++) {
+          const seed = (s * 7919 + 13) >>> 0;
+          // as Vocal.tsx openLevel builds a session (timed levels take the raw items)
+          const session = timed ? def.items : def.items.map((it, k) => sessionKeyItem(sessionEarItem(it, seed), seed, k)).filter((it) => itemFits(it, g));
+          if (!session.length) continue;
+          const distinct = new Set(session.map((x) => sungContent(x, g))).size;
+          const tag = `${n} seed ${seed} ${g.low}-${g.high}`;
+          // all clean always passes
+          expect(sparsePassOk(n, session, session, g), tag).toBe(true);
+          // one clean item passes exactly when the session offers one thing to sing
+          for (const x of session) expect(sparsePassOk(n, [x], session, g), `${tag} ${x.id}`).toBe(distinct < 2);
+          if (distinct < 2 && def.items.length >= 2) onePasses.add(n);
+        }
+    }
+    // the review's cases: one different thing fits these sessions, and a level of 2+ items passes on it (before the
+    // fix it needed two different item ids clean, so these sessions could never pass)
+    for (const n of [2213, 2221, 2223]) expect(onePasses.has(n), String(n)).toBe(true);
+  });
+  it('the summary names the real reason when the score is reached but the sparse rule is not (en, he)', () => {
+    for (const lang of ['en', 'he'] as const) expect(STRINGS[lang].vocalLevelOneMore.length, lang).toBeGreaterThan(5);
+    expect(VT.levelOneMore.en).toMatch(/one more different item/);
+    expect(VT.levelOneMore.he.length).toBeGreaterThan(5);
   });
 });
 

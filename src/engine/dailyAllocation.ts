@@ -17,6 +17,9 @@ export const daSupported = (c: CourseId | string | undefined | null): boolean =>
  * SPEC-VOICE-2 §4.4 release gate: the voice daily plan is built and tested (`daPlan` plans voice; V2-DA-2) but stays off
  * in the app until the owner decides the voice presets (DA §5.1): with the 7 voice areas the jazz / pop 3x, pop daily and
  * pop 1x presets miss their weekly counts (tests/voice2Da.test.ts COV_SHORT). Off: voice keeps the classic workout.
+ * MUST FIX before this is turned on (review of stage 5): a daily-plan voice block opens only its first level,
+ * `refs[0]` (src/ui/App.tsx, the vocal branch of the block opener: setVocalLevel(b.target.refs?.[0])); the block's other
+ * levels are never reached from the plan.
  */
 export const VOICE_DA_ON = false;
 

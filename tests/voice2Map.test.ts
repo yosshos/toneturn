@@ -5,7 +5,7 @@ import { axesOf, axisOfFamily, LEVEL_HOME } from '../src/engine/axes';
 import { tierOfRating } from '../src/engine/drills/tiers';
 import { PATH_CAP, stepCatalogue, vocalItemsRating } from '../src/engine/path';
 import { LEVEL_PLACEMENT, monotoneFamily } from '../src/engine/levelPlacement';
-import { VOICE_FAMILIES, vocalLevelByRef, voiceOrderV2 } from '../src/engine/voiceFamilies';
+import { SPARSE_LEVELS, VOICE_FAMILIES, vocalLevelByRef, voiceOrderV2 } from '../src/engine/voiceFamilies';
 import { VOICE2_PLACEMENT, VOICE2_TIER_PLAN } from '../src/engine/voice2Placement';
 import { VOICE_COVERAGE_ONLY, VOICE_GAME_AXIS, VOICE_STEP_AXIS, VOICE_TIER, voiceAxisOf, voiceBasisTier, voiceKeyAxis, voiceTierOf } from '../src/engine/voiceTier';
 
@@ -135,9 +135,17 @@ describe('V2-MAP-2: no level is lifted a tier (raw rating vs path rating)', () =
 
 // ------------------------------------------------------------------------------------------------- V2-MAP-3
 
-/** AUD F1.4's thin levels: since §7 stage 5 they carry `withRepeats` (voiceFamilies.ts SPARSE_LEVELS) and have 3 items;
- *  so do STAGE C's two-item levels. */
-const THIN_STAGE5 = [4, 604, 605, 802, 803, 904, 1003, 1005, 1308, 1401, 1702, 1703, 2263, 2303, 2304];
+/** AUD F1.4's thin levels: since §7 stage 5 they carry `withRepeats` (voiceFamilies.ts SPARSE_LEVELS); these reach 3
+ *  items with repeats that sing differently. */
+const THIN_STAGE5 = [4, 1003, 1005, 1703];
+/** Sparse levels that stay thin because a repeat would sing the same exercise (review of stage 5): a moved `at` does not
+ *  change the notes (604 / 605 / 1702 keep the one repeat that does; 802, 803, 904 none), and the songs, scat and edge
+ *  items take their key from the range. Nothing is invented for them; they pass on min(2, different things that fit)
+ *  (sparsePassOk). Item counts. */
+const THIN_SAME_EXERCISE: Record<number, number> = {
+  604: 2, 605: 2, 802: 1, 803: 1, 904: 1, 1308: 1, 1401: 1, 1702: 2, 2251: 2, 2252: 2, 2253: 2, 2261: 2, 2262: 2, 2263: 1,
+  2271: 2, 2303: 1, 2304: 1,
+};
 /** Every shown level with fewer than 3 items, with its item count (the exceptions, listed one by one: reported to the
  *  owner; the spec's rule says 3). No one-item level is left (stage 5); the two-item ones are outside AUD F1.4's list and STAGE C. The list only
  *  shrinks. */
@@ -177,8 +185,9 @@ describe('V2-MAP-3: content per tier (interim voiceTierOf)', () => {
       const k = vocalLevelByRef(n)?.items.length ?? 0;
       if (k < 3) thin[n] = k;
     }
-    expect(thin).toEqual(THIN_LEVELS);
+    expect(thin).toEqual({ ...THIN_LEVELS, ...THIN_SAME_EXERCISE });
     expect(Object.values(THIN_LEVELS).filter((k) => k < 2)).toEqual([]);
+    for (const n of Object.keys(THIN_SAME_EXERCISE)) expect(SPARSE_LEVELS.has(Number(n)), n).toBe(true);
     for (const n of THIN_STAGE5) expect(vocalLevelByRef(n)!.items.length, String(n)).toBeGreaterThanOrEqual(3);
   });
   it('no non-empty tier of a ranked axis with fewer than 2 exercises, except the listed ones', () => {
