@@ -168,12 +168,15 @@ export const isUnitEndStep = (s: PathStep): boolean => !!s.bonus || !!s.rep;
 /**
  * The steps that close a unit (after its game, before its checkpoint): a repertoire item every third unit whose tier
  * fits the unit (its difficulty ≤ the unit's + 100), and a bonus game every other unit once the unit is as deep as the
- * game. `open` = eligible steps not yet taken (in the catalogue's difficulty order).
+ * game. `open` = eligible steps not yet taken (in the catalogue's difficulty order). `ceiling` = the hardest regular
+ * step still ahead on the path: a repertoire item harder than that would never fit a later unit, so a slot with no
+ * fitting item takes it instead of the item being lost (review round 2: ear + jazz at 1400 lost Coltrane changes once
+ * the path's deepest units had passed).
  */
-export function unitEndSteps(n: number, unitDifficulty: number, open: PathStep[]): PathStep[] {
+export function unitEndSteps(n: number, unitDifficulty: number, open: PathStep[], ceiling = Infinity): PathStep[] {
   const out: PathStep[] = [];
   if (n % 3 === 0) {
-    const rep = open.find((s) => s.rep && s.difficulty <= unitDifficulty + 100);
+    const rep = open.find((s) => s.rep && s.difficulty <= unitDifficulty + 100) ?? open.find((s) => s.rep && s.difficulty > ceiling);
     if (rep) out.push(rep);
   }
   if (n % 2 === 0) {

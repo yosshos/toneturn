@@ -21,8 +21,8 @@ import type { SungFrame } from '../engine/sing';
 import type { NoteEvent } from '../engine/lesson';
 import { chartBacking, chordAtBeat, parseChart, transposeChart } from '../engine/charts';
 import { embellishPlan, sheetNotes, songBacking, songPlan, voiceSong, type SongGrade, type SongPlan } from '../engine/voiceSongs';
-import { feelVerdict, swingBand, synthDahs, synthLine, voiceOnsets, type TimeFeel } from '../engine/voiceTime';
-import { collaParts, collaSections, gradeCollaMulti, gradeCollaSong, synthCollaSections, gradeRubatoSong, gradeScat, gradeSong, gradeTime, MOTIF_ANSWER_AT, motifCell, phraseFalls, scatCentre, scatChart, scatTurns, songTol } from '../engine/voiceGrade';
+import { feelVerdict, swingBand, synthDahs, synthLine, voiceOnsetsMarked, type TimeFeel } from '../engine/voiceTime';
+import { collaParts, collaSections, gradeCollaMulti, gradeCollaSong, synthCollaSections, gradeRubatoSong, gradeScat, gradeSong, gradeTime, isVoice2Level, MOTIF_ANSWER_AT, timeClicks, timeTakeOnsets, motifCell, phraseFalls, scatCentre, scatChart, scatTurns, songTol } from '../engine/voiceGrade';
 import { familyOfRef, NEW_LEVEL_NAMES, sparsePassOk, vocalLevelByRef, voiceItemTags } from '../engine/voiceFamilies';
 import { Follower, paceOf, rejoinAt, restAdvice, stretchSegment, sungLine, synthColla, synthRubato, synthTrade, tradeOpening, tradeReply, type RestTake } from '../engine/voiceP2';
 import type { PNote } from '../engine/improvPhrasing';
@@ -32,6 +32,9 @@ import { noteSongScore } from './MySong';
 import { pc } from '../engine/pitch';
 import { COLLA_TEXT, METRIC_NAMES, MOTIF_KIND_NAMES, SCAT_INSTR, SONG_INSTR, TIME_INSTR, VT } from '../content/voiceCourseText';
 import { keepVocalTake } from './recKeep';
+import { emitDetail, type TakeDetail } from '../engine/takeDetail';
+import { scatDetailRows, songDetailRows, timeDetailRows, type ScatChorus } from '../engine/voiceDetail';
+import { improvReportBy } from '../engine/perform';
 import type { LessonResult, Progress, Settings, VocalTake } from '../storage/progress';
 import type { Strings } from '../i18n/strings';
 
@@ -51,6 +54,8 @@ interface Take {
   grade: TakeGrade;
   feel?: TimeFeel | null;
   swing?: { ratio: number; pairs: number };
+  /** Every matched attack was under a click's blank: the timing was not measured. */
+  timingHidden?: boolean;
   song?: SongGrade;
   slots?: ('ok' | 'off' | null)[];
   /** A loop of one phrase (practice, not counted). */
@@ -534,18 +539,20 @@ export async function captureTimed(a: {
   let rejoin: number | null = null;
   /** P3 follow-up, a free section in the middle: every downbeat where the band came back in. */
   let collaRejoins: number[] | null = null;
+  /** SPEC-VOICE-2 §4.6 / §4.7.2: a new time level (2401–2455) takes ST's click, blanking and zero. */
+  const st = item.kind === 'time' && isVoice2Level(item.level);
+  // Review round 3 (S2): with headphones the click never reaches the mic, so nothing is blanked and every attack is timed.
+  // Review round 4 (S6): the spoken items (2412, 2413; any level rise is an attack) blank whatever the switch says: the
+  // switch is sticky and global, and a click leaking from speakers would otherwise be an attack on the beat.
+  const blanked = st && (!headphones || !!item.time?.spoken);
   if (item.kind === 'time' && item.time) {
     const ts = item.time;
     beat = 60 / ts.bpm;
     lead = ts.meter * beat;
     const note = atRange(range, 0.4);
-    for (let k = 0; k < ts.meter; k++) events.push({ midi: 0, start: k * beat, duration: 0.05, velocity: 0.8, perc: 'wood' });
-    for (let b = 0; b < ts.bars * ts.meter; b++) {
-      if (ts.silent && b >= ts.silent[0] && b < ts.silent[1]) continue;
-      if (ts.clickOn && !ts.clickOn.includes(b % ts.meter)) continue;
-      events.push({ midi: 0, start: lead + b * beat, duration: 0.05, velocity: b % ts.meter === 0 ? 0.7 : 0.5, perc: b % ts.meter === 0 ? 'accent' : 'click' });
-    }
-    for (const x of ts.call ?? []) events.push({ midi: note, start: lead + x * beat, duration: beat * 0.4, velocity: 0.7 });
+    events.push(...timeClicks(item, st));
+    // The call sounds for its written lengths when it has them (a tie is one long note, a rest is silence).
+    (ts.call ?? []).forEach((x, k) => events.push({ midi: note, start: lead + x * beat, duration: ts.callDurs?.[k] !== undefined ? Math.max(0.1, ts.callDurs[k] * beat * 0.92) : beat * 0.4, velocity: 0.7 }));
     length = lead + ts.bars * ts.meter * beat + 0.6;
   } else if (item.kind === 'song' && plan && span && item.song?.mine) {
     beat = plan.beat;
@@ -750,6 +757,8 @@ export async function captureTimed(a: {
   const gate = !headphones && gatePitches.length ? new BleedGate(gatePitches) : null;
   let calibrated = false;
   let zero = 0;
+  /** SPEC-SUNG-TIME §4.4 / §12.2: when each click is heard (perf ms), for a time item; the capture blanks the frames it reaches. */
+  const blank: number[] = [];
   let got: SungFrame[] = [];
   let capAgc: boolean | undefined;
   if (SIMULATED) {
@@ -771,6 +780,7 @@ export async function captureTimed(a: {
     const ready = new Promise<void>((r) => (started = r));
     const cap = new BrowserPitchCapture().sing({
       signal,
+      ...(blanked ? { blank, blankLatMs: settings.micLatencyMs ?? 70 } : {}),
       maxMs: (length + 1) * 1000,
       silenceMs: 600_000,
       endSilenceMs: 600_000,
@@ -817,7 +827,17 @@ export async function captureTimed(a: {
       });
     } else zero = piano.heardTime((piano.audioNow() ?? 0) + 0.06) + lead * 1000;
     a.onClock(zero, beat);
-    if (events.length) void piano.play(events, length, signal).catch(() => {});
+    if (events.length)
+      void piano
+        .play(events, length, signal, (heard) => {
+          if (!st) return;
+          // §12.3: beat 1 = the clicks' heard start + the count-in (the mic's delay comes off each frame); the beat strip
+          // moves to the same clock the take is graded on
+          zero = heard + lead * 1000;
+          a.onClock(zero, beat);
+          blank.push(...events.filter((e) => e.perc).map((e) => heard + e.start * 1000));
+        })
+        .catch(() => {});
     const r = await cap;
     if (r.kind === 'frames' || r.kind === 'aborted') capAgc = r.agc;
     piano.stopAll();
@@ -830,8 +850,9 @@ export async function captureTimed(a: {
   piano.stopAll();
   let take: Take;
   if (item.kind === 'time') {
-    const res = gradeTime(item, voiceOnsets(got));
-    take = { grade: res.grade, feel: res.feel, swing: res.swing };
+    const on = voiceOnsetsMarked(got, item.time?.spoken ? { anyAttack: true } : {});
+    const res = gradeTime(item, on.t, on.hidden, { blanked });
+    take = { grade: res.grade, feel: res.feel, swing: res.swing, ...(res.timingHidden ? { timingHidden: true } : {}) };
   } else if (item.kind === 'song' && plan && span && item.song?.freeUntil !== undefined && item.song.freeAgain) {
     const res = gradeCollaMulti(item, got, plan, span.from, span.to, collaRejoins ?? []);
     take = { grade: res.grade, song: res.song, follow: res.follow, reentry: res.reentry, feel: res.song.feel };
@@ -849,7 +870,40 @@ export async function captureTimed(a: {
     take = { grade: res.grade, slots: res.slots, kinds: res.kinds, turns: res.turns };
   }
   if (capAgc !== undefined) take.agc = capAgc;
+  if (!SIMULATED && !take.grade.unclear) emitTimedDetail(item, got, take, plan, span, tonicPc, a.loop, blanked);
   return { frames: got, take };
+}
+
+/** SPEC-VOICE-2 §4.5.6: the take's detail rows for the server (time: one; song: a row per phrase and a summary; scat: a
+ *  row per chorus). Fire and forget. */
+function emitTimedDetail(item: VocalItem, got: SungFrame[], take: Take, plan: SongPlan | null, span: { from: number; to: number } | null, tonicPc: number, loop: { phrase: number; scale: number } | null, blanked: boolean) {
+  try {
+    const m: Record<string, number> = {};
+    for (const x of take.grade.metrics) if (m[x.key] === undefined) m[x.key] = x.value;
+    const c = { lesson: `vocal-${item.level}`, verdict: take.grade.score >= (vocalLevelByRef(item.level)?.pass ?? 0.6) ? 'clean' : 'not', acc: take.grade.score, m, seed: item.seed ?? null, key: item.kind === 'time' ? null : tonicPc, ...(take.agc !== undefined ? { agc: take.agc } : {}), loop, why: take.grade.weakest };
+    let rows: TakeDetail[] = [];
+    if (item.kind === 'time') {
+      const on = voiceOnsetsMarked(got, item.time?.spoken ? { anyAttack: true } : {});
+      const g = timeTakeOnsets(item, on.t, on.hidden, blanked);
+      rows = timeDetailRows(item, g.t, take.feel ?? null, c, g.hidden);
+    }
+    else if (item.kind === 'song' && plan && span && take.song) rows = songDetailRows(item, take.song, plan, span.from, span.to, c);
+    else if (item.kind === 'scat' && item.scat) {
+      const ch = scatChart(item, tonicPc);
+      const loops = item.scat.loops ?? 1;
+      const per = ch.beats / loops;
+      const beat = 60 / item.scat.bpm;
+      const choruses: ScatChorus[] = Array.from({ length: loops }, (_, k) => {
+        if (take.slots) return { slots: take.slots.slice((k * per) / 2, ((k + 1) * per) / 2) };
+        const fr = got.filter((f) => f.t >= k * per * beat && f.t < (k + 1) * per * beat).map((f) => ({ ...f, t: f.t - k * per * beat }));
+        return { report: improvReportBy(fr, ch.pcsAt, item.scat!.bpm) };
+      });
+      rows = scatDetailRows(item, choruses, c);
+    }
+    for (const r of rows) emitDetail(r);
+  } catch {
+    /* never in the way of the take */
+  }
 }
 /** The bar(s) of a time item: one cell per eighth, the targets marked, the current beat lit. */
 function BeatStrip({ item, beatNow }: { item: VocalItem; beatNow: number }) {
@@ -911,7 +965,9 @@ function FeelLine({ take, item, lang }: { take: Take; item: VocalItem; lang: Lan
   if (take.swing && item.time) {
     const [lo, hi] = swingBand(item.time.bpm);
     lines.push(fill(L(VT.swingRatio), { r: take.swing.ratio, lo, hi }));
-  } else if (take.feel && take.feel.n > 0 && (item.kind === 'time' || item.song?.feel || item.song?.rhythm)) {
+  } else if (take.timingHidden) {
+    lines.push(L(VT.timingHidden));
+  } else if (take.feel && (take.feel.timed ?? take.feel.n) > 0 && (item.kind === 'time' || item.song?.feel || item.song?.rhythm)) {
     const v = feelVerdict(take.feel);
     lines.push(`${L(VT.feel[v])} · ${fill(L(VT.meanLate), { ms: Math.abs(take.feel.meanMs), dir: take.feel.meanMs >= 0 ? L(VT.late) : L(VT.early), sd: take.feel.sdMs })}`);
   }

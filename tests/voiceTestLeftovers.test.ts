@@ -42,10 +42,14 @@ describe('the first steps after the level test', () => {
   });
   it('a passed pitch step proves holding, sliding and matching (1–4); the rhythm needs a time step', () => {
     expect(firstStepsStart({ 'v-pitch': 2 })).toBe(5);
-    expect(firstStepsStart({ 'v-pitch': 2, 'v-time': 2 })).toBe(7);
+    // (v-time 2 = only 2411, long notes on the click; 3 = 2412 too, a one-bar echo of quarters and halves (760), still
+    // easier than the rhythm sung back (780); 4 = 2413 too — SPEC-VOICE-2 §4.7.2)
+    expect(firstStepsStart({ 'v-pitch': 2, 'v-time': 2 })).toBe(5);
+    expect(firstStepsStart({ 'v-pitch': 2, 'v-time': 3 })).toBe(5);
+    expect(firstStepsStart({ 'v-pitch': 2, 'v-time': 4 })).toBe(7);
   });
   it('pitch, time and a song passed: every first step is ✓ (v-first 4–7 no longer stay to do)', () => {
-    const s = withFirstSteps({ 'v-pitch': 3, 'v-time': 2, 'v-songs': 2 });
+    const s = withFirstSteps({ 'v-pitch': 3, 'v-time': 4, 'v-songs': 2 });
     expect(s['v-first']).toBe(first.refs.length + 1);
     const f = withLadderFacts({}, { families: ['v-first'], items: {}, order: 'fifths-up', start: s as never, vocalPassed: [], at: '2026-11-16T10:00:00Z' });
     for (const ref of first.refs) expect(f.placedBy?.[`vocal:${ref}`], `vocal:${ref}`).toBeDefined();

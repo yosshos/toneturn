@@ -5,7 +5,7 @@
 
 import { vocalVerified } from './verifiedContent';
 import { rampOrder } from './rampLevel';
-import { BARRY_LEVELS, DEFAULT_RANGE, HARMONY_LEVELS, LADDER, MODE_LEVELS, ORNAMENT_LEVELS, SIGHT_LEVELS, itemTargets, type VocalItem, type VocalLevel, type VoiceRange } from './vocal';
+import { BARRY_LEVELS, DEFAULT_RANGE, HARMONY_LEVELS, LADDER, MODE_LEVELS, ONE_BAR_RHYTHMS, ORNAMENT_LEVELS, SIGHT_LEVELS, echoBar, harmonyLine, isHoldGen, itemTargets, type HarmonyGen, type VocalItem, type VocalLevel, type VoiceRange } from './vocal';
 import { SONGBOOK, songNotes } from '../content/songbook';
 import { VOICE_TOP_FAMILIES, VOICE_TOP_LEVELS, VOICE_TOP_NAMES } from './voiceTop';
 import { AUDIT7_VOICE_FAMILIES, AUDIT7_VOICE_LEVELS, AUDIT7_VOICE_NAMES, FIRST_MORE_LEVELS } from './voiceAudit7';
@@ -86,6 +86,67 @@ export const TIME_LEVELS: VocalLevel[] = [
   // AUDIT-CONTENT-THEORY R-3/R-5 (the voice course had no meter or cross-rhythm): triplets, sung 3:2, the hemiola,
   // 5/4 and 7/8 scatted in their groups, then only the group starts. Each says what to sing (TimeSpec.say).
   ...meterLevels(),
+];
+
+// ---------------------------------------------------------------- SPEC-VOICE-2 §4.7.2 Time at T0–T2 (2411–2416)
+// Before 1101 (T2) in v-time. Each item is a rhythm built only from the values the spec names for its level; the sung
+// pitch is free (one note), only the onsets are graded (VoiceTimed, the ST click, blanking and zero; §4.6).
+// 2412 and 2416: content decided by the owner 2026-12-04 (the spec had left it open): 2412 a one-bar spoken echo of
+// quarters and halves, drawn every session; 2416 one note on every beat with the click on 2 and 4 only.
+
+const ST_SAY = {
+  wholeHalf: { en: 'One note on "dah": whole and half notes, each one started on its click. Start every note again.', he: 'צליל אחד על "דה": שלמים וחצאים, כל אחד מתחיל על הקליק שלו. התחילו כל צליל מחדש.' },
+  rests: { en: 'One note on "dah" on the beats; stay silent on the rests.', he: 'צליל אחד על "דה" על הפעמות; שקט בהפסקות.' },
+  spoken: { en: 'Listen to two bars, then say them back on "dah", spoken, in time.', he: 'הקשיבו לשתי תיבות, ואז אמרו אותן בחזרה על "דה", בדיבור, בזמן.' },
+  echo1: { en: 'Listen to one bar, then say it back on "dah", in time: quarters and halves.', he: 'הקשיבו לתיבה אחת, ואז אמרו אותה בחזרה על "דה", בזמן: רבעים וחצאים.' },
+  twoFour: { en: 'One note on "dah" on every beat. The click plays only on 2 and 4: keep 1 and 3 yourself.', he: 'צליל אחד על "דה" על כל פעמה. הקליק נשמע רק על 2 ו־4: את 1 ו־3 שומרים לבד.' },
+  echo: { en: 'Listen to two bars, then sing them back on "dah": the rests silent, the tied note held through.', he: 'הקשיבו לשתי תיבות, ואז שירו אותן בחזרה על "דה": שקט בהפסקות, והצליל הקשור מוחזק עד הסוף.' },
+};
+/** One note on the click: onsets `hits` (beats) over `bars` bars of 4/4, every beat clicked. */
+const ONE = (bpm: number, bars: number, hits: number[], say: Bi, difficulty: number): Item => ({ ...TIME(bpm, bars, hits, 'on', difficulty, { say }), at: 0.4 });
+/** 2412: a one-bar spoken call of quarters and halves, answered in bar 2; the catalogue holds rhythm `k`, each session
+ *  draws its own (`sessionEchoItem`). */
+const ECHO1 = (bpm: number, k: number, difficulty: number): Item => ({
+  kind: 'time',
+  seconds: (3 * 4 * 60) / bpm,
+  reference: 'before',
+  at: 0.4,
+  time: echoBar({ bpm, meter: 4, bars: 2, hits: [], feel: 'call', say: ST_SAY.echo1, spoken: true, echoGen: 1 }, ONE_BAR_RHYTHMS[k]),
+  difficulty,
+});
+/** 2416: one note on every beat of `bars` bars; after a full count-in the click sounds only on beats 2 and 4. */
+const TWO_FOUR = (bpm: number, bars: number, difficulty: number): Item => ({ ...TIME(bpm, bars, Array.from({ length: bars * 4 }, (_, k) => k), 'on', difficulty, { say: ST_SAY.twoFour, clickOn: [1, 3] }), at: 0.4 });
+/** Call and response, two bars each: the app plays the call (its written lengths), the singer answers in bars 3–4. */
+const ECHO2 = (bpm: number, call: number[], durs: number[], say: Bi, difficulty: number, spoken = false): Item => ({
+  kind: 'time',
+  seconds: (5 * 4 * 60) / bpm,
+  reference: 'before',
+  at: 0.4,
+  time: { bpm, meter: 4, bars: 4, hits: call.map((x) => x + 8), feel: 'call', call, callDurs: durs, answerAt: 8, say, ...(spoken ? { spoken: true } : {}) },
+  difficulty,
+});
+
+export const TIME_ENTRY_LEVELS: VocalLevel[] = [
+  // 2411 (T0): one note, whole and half notes on the click, ♩60
+  lv(2411, 0.6, [ONE(60, 4, [0, 4, 8, 12], ST_SAY.wholeHalf, 720), ONE(60, 4, [0, 2, 4, 6, 8, 10, 12, 14], ST_SAY.wholeHalf, 730), ONE(60, 4, [0, 4, 6, 8, 12, 14], ST_SAY.wholeHalf, 740), ONE(60, 4, [0, 2, 4, 8, 10, 12], ST_SAY.wholeHalf, 750)]),
+  // 2412 (T0, GAP V9 Stoloff; owner 2026-12-04): a one-bar spoken echo of quarters and halves, ♩60–72
+  lv(2412, 0.6, [ECHO1(60, 0, 750), ECHO1(66, 2, 760), ECHO1(72, 4, 770)]),
+  // 2413 (T1, GAP V9 Stoloff): spoken scat, a two-bar call with eighths, answered
+  lv(2413, 0.6, [
+    ECHO2(80, [0, 1, 1.5, 2, 3, 4, 5, 5.5, 6], [1, 0.5, 0.5, 1, 1, 1, 0.5, 0.5, 2], ST_SAY.spoken, 820, true),
+    ECHO2(84, [0, 0.5, 1, 2, 2.5, 3, 4, 6], [0.5, 0.5, 1, 0.5, 0.5, 1, 2, 2], ST_SAY.spoken, 830, true),
+    ECHO2(88, [0, 1, 2, 2.5, 3, 4, 4.5, 5, 6], [1, 1, 0.5, 0.5, 1, 0.5, 0.5, 1, 2], ST_SAY.spoken, 840, true),
+  ]),
+  // 2414 (T1, RSL G1): one note with quarter rests, ♩70–80
+  lv(2414, 0.6, [ONE(70, 4, rep([0, 1, 2], 4), ST_SAY.rests, 850), ONE(76, 4, rep([0, 2, 3], 4), ST_SAY.rests, 860), ONE(80, 4, [0, 1, 2, 5, 6, 7, 8, 10, 12, 13, 15], ST_SAY.rests, 870)]),
+  // 2415 (T2, RSL G2): a two-bar echo with eighths, rests and a tie
+  lv(2415, 0.6, [
+    ECHO2(80, [0, 1, 1.5, 3, 4.5, 5, 6], [1, 0.5, 1, 1.5, 0.5, 1, 1], ST_SAY.echo, 900),
+    ECHO2(84, [0, 0.5, 1, 2, 3.5, 5, 6, 6.5], [0.5, 0.5, 1, 1, 1.5, 1, 0.5, 0.5], ST_SAY.echo, 910),
+    ECHO2(88, [0, 2, 2.5, 4, 5.5, 6, 7], [1.5, 0.5, 1.5, 1, 0.5, 1, 1], ST_SAY.echo, 920),
+  ]),
+  // 2416 (T2; owner 2026-12-04): one note on every beat, the click on 2 and 4 only, ♩72–88
+  lv(2416, 0.6, [TWO_FOUR(72, 4, 940), TWO_FOUR(80, 4, 950), TWO_FOUR(88, 4, 960)]),
 ];
 
 
@@ -336,6 +397,30 @@ export const HARMONY_MORE_LEVELS: VocalLevel[] = [
   lv(1703, 0.55, [LINE({ steps: [4, 5, 2, 0, 5, 2, 4], chords: [[0, 7], [0, 9], [-1, 7], [-3, 4], [0, 9], [-1, 5], [0, 7]], bpm: 60, perBeat: 1, at: 0.4 }, 1500)]),
 ];
 
+// ---------------------------------------------------------------- SPEC-VOICE-2 §4.7.4 harmony entry (stage 10d)
+
+/** A harmony item on a generated line (`harmonyLine`): a fresh line every session (`sessionHarmonyItem`); the line in
+ *  the catalogue is the one of seed `k` (for the level list, range fit and the tests). One note a beat. 2421 holds the
+ *  tonic for the whole line (graded as a hold); 2423–2425 are by ear (the staff stays empty while singing). */
+const GEN = (g: HarmonyGen, k: number, bpm: number, difficulty: number): Item => {
+  const h = harmonyLine(k, g);
+  const beats = h.melody.length;
+  return { kind: 'harmony-line', seconds: Math.ceil((beats * 60) / bpm) + 1, reference: 'during', at: g.gen === 3 ? 0.55 : 0.35, ...h, bpm, perBeat: isHoldGen(g) ? 1 / beats : 1, harmonyGen: g, difficulty };
+};
+export const HARMONY_ENTRY_LEVELS: VocalLevel[] = [
+  // T2: hold the tonic while the other voice moves by step
+  lv(2421, 0.6, [GEN({ gen: 1 }, 1, 66, 880), GEN({ gen: 1 }, 2, 72, 900), GEN({ gen: 1 }, 3, 76, 920)]),
+  // T2 (owner 2026-12-04): hold the 5th while the other voice moves — both readings, mixed: (A) the third, fifth and
+  // octave above the held note; (B) the tonic triad's degrees 3, 5 and 8
+  lv(2422, 0.6, [GEN({ gen: 5, reading: 'A' }, 1, 66, 930), GEN({ gen: 5, reading: 'B' }, 2, 66, 940), GEN({ gen: 5, reading: 'A' }, 3, 72, 950), GEN({ gen: 5, reading: 'B' }, 4, 72, 960)]),
+  // T3, by ear: a diatonic third above a line moving by step (major)
+  lv(2423, 0.58, [GEN({ gen: 2 }, 1, 66, 1080), GEN({ gen: 2 }, 2, 72, 1100), GEN({ gen: 2 }, 3, 76, 1120)]),
+  // T4, by ear: a third or a sixth below a line with skips (major)
+  lv(2424, 0.58, [GEN({ gen: 3, below: 3 }, 1, 66, 1160), GEN({ gen: 3, below: 6 }, 2, 66, 1180), GEN({ gen: 3, below: 3 }, 3, 72, 1180), GEN({ gen: 3, below: 6 }, 4, 72, 1200)]),
+  // T5, by ear: a third above a line with leaps up to a fifth (minor)
+  lv(2425, 0.56, [GEN({ gen: 4 }, 1, 66, 1280), GEN({ gen: 4 }, 2, 72, 1300), GEN({ gen: 4 }, 3, 76, 1320)]),
+];
+
 // ---------------------------------------------------------------- F12 inflections (1800)
 
 const INF = (shape: 'scoop' | 'fall' | 'bend' | 'ghost', at: number, difficulty: number, steps?: number[]): Item => ({ kind: 'inflect', seconds: 3, reference: 'before', at, more: { shape }, ...(steps ? { steps, noteSecs: steps.map(() => 0.5) } : {}), difficulty });
@@ -506,7 +591,7 @@ export const FIRST_LEVELS: VocalLevel[] = [
 ];
 
 /** Every new level of the families. */
-export const NEW_LEVELS: VocalLevel[] = [...AUDIT7_VOICE_LEVELS, ...VOICE_TOP_LEVELS, ...FIRST_LEVELS, ...EAR_P3_LEVELS, ...SONG_ECHO_LEVELS, ...MICRO_LEVELS, ...READ_LEVELS, ...MY_SONG_LEVELS, ...STANDARD_MORE_LEVELS, ...SCAT_P2_LEVELS, ...SIGHT_MORE_LEVELS, ...ARPEGGIO_LEVELS, ...SCAT_MORE_LEVELS, ...BREATH_LEVELS, ...PITCH_LEVELS, ...RANGE_LEVELS, ...DYN_LEVELS, ...VIB_LEVELS, ...TIME_LEVELS, ...EAR_LEVELS, ...SONG_LEVELS, ...STANDARD_LEVELS, ...SCAT_LEVELS, ...RUN_LEVELS, ...AGILITY_LEVELS, ...HARMONY_MORE_LEVELS, ...INFLECT_LEVELS];
+export const NEW_LEVELS: VocalLevel[] = [...TIME_ENTRY_LEVELS, ...HARMONY_ENTRY_LEVELS, ...AUDIT7_VOICE_LEVELS, ...VOICE_TOP_LEVELS, ...FIRST_LEVELS, ...EAR_P3_LEVELS, ...SONG_ECHO_LEVELS, ...MICRO_LEVELS, ...READ_LEVELS, ...MY_SONG_LEVELS, ...STANDARD_MORE_LEVELS, ...SCAT_P2_LEVELS, ...SIGHT_MORE_LEVELS, ...ARPEGGIO_LEVELS, ...SCAT_MORE_LEVELS, ...BREATH_LEVELS, ...PITCH_LEVELS, ...RANGE_LEVELS, ...DYN_LEVELS, ...VIB_LEVELS, ...TIME_LEVELS, ...EAR_LEVELS, ...SONG_LEVELS, ...STANDARD_LEVELS, ...SCAT_LEVELS, ...RUN_LEVELS, ...AGILITY_LEVELS, ...HARMONY_MORE_LEVELS, ...INFLECT_LEVELS];
 
 // ---------------------------------------------------------------- the families
 
@@ -549,7 +634,8 @@ const ALL_VOICE_FAMILIES: VoiceFamily[] = [
   { id: 'v-range', title: { en: 'Range & registers', he: 'מנעד ורגיסטרים' }, refs: [6, 4, ...RANGE_LEVELS.map((l) => l.level)], stage: 'A' },
   // AUDIT-CONTENT-THEORY §ב.5: the family opened on its hardest level (old ladder 9, 16ths at ♩66–80); it now sits after
   // the swing and on-top / laid-back levels, and the family opens on the click.
-  { id: 'v-time', title: { en: 'Time feel', he: 'תחושת זמן' }, refs: [1101, 1102, 1103, 9, 1104, 1105, 1108, 1106, 1109, 1107, 1110, 1111, 1112, 1113], stage: 'A' },
+  // SPEC-VOICE-2 §4.7.2: the T0–T2 entry (2411–2416, built ones only) opens the family, in PLANNED_ORDER's order.
+  { id: 'v-time', title: { en: 'Time feel', he: 'תחושת זמן' }, refs: [...TIME_ENTRY_LEVELS.map((l) => l.level), 1101, 1102, 1103, 9, 1104, 1105, 1108, 1106, 1109, 1107, 1110, 1111, 1112, 1113], stage: 'A' },
   // P3: F10 L1 echo, L3 intervals and L5 audiation as sung levels, where the plan puts them (L2 = ladder 8).
   // §ב.5: sevenths, the octave and ninths after the tensions (appended: saved placement starts keep their levels).
   { id: 'v-ear', title: { en: "The singer's ear", he: 'האוזן של הזמר' }, refs: [1203, 1204, 1201, 8, 1206, 1205, 1202, 1207], stage: 'A' },
@@ -559,7 +645,7 @@ const ALL_VOICE_FAMILIES: VoiceFamily[] = [
   { id: 'v-vib', title: { en: 'Vibrato control', he: 'שליטה בוויברטו' }, refs: [3, 10, 1001, 1002, 1004, 11, 1003, 1005], stage: 'B' },
   // AUDIT-5 V-11: runs, turns and melisma (60 → 120 %) before the two bebop lines, which stay the top levels.
   { id: 'v-agility', title: { en: 'Agility & bebop lines', he: 'גמישות וקווי ביבופ' }, refs: inFront([...RUN_LEVELS, ...AGILITY_LEVELS].map((l) => l.level), 1607, 1606), stage: 'C' },
-  { id: 'v-harmony', title: { en: 'Harmony singing', he: 'שירה בהרמוניה' }, refs: [201, 202, 203, 204, 1701, 205, 1702, 1703], stage: 'B' },
+  { id: 'v-harmony', title: { en: 'Harmony singing', he: 'שירה בהרמוניה' }, refs: [2421, 2422, 201, 202, 2423, 2424, 203, 204, 2425, 1701, 205, 1702, 1703], stage: 'B' },
   { id: 'v-inflect', title: { en: 'Ornaments & inflections', he: 'קישוטים וגוונים' }, refs: [501, 502, 1801, 503, 1802, 504], stage: 'C' },
   { id: 'v-standards', title: { en: 'Standards & ballads', he: 'סטנדרטים ובלדות' }, refs: [1401, 1402, 1403, 1404, 1405, 1406, 1408, 1407, 1409, 1410], stage: 'C' },
   { id: 'v-scat', title: { en: 'Scat & improvisation', he: 'סקאט ואלתור' }, refs: [1501, 1507, 1508, 1511, 1502, 1503, 1504, 1509, 1505, 1506, 1510], stage: 'C' },
@@ -645,7 +731,28 @@ export const VOICE2_UNBUILT_AT_V2: ReadonlySet<number> = new Set([
  * which start ops may place it. A shown level missing here is never placed by a start op (tests/voice2Starts.test.ts
  * lists them, so the build that adds it adds its time).
  */
-export const VOICE2_BUILT_SINCE: Readonly<Record<number, string>> = {};
+/**
+ * The ONE release time of SPEC-VOICE-2 stage 10 (2411–2416, 2421–2425): set it to the deploy time at merge. Start ops
+ * written from it may place those levels (VOICE2_BUILT_SINCE), and the evidence from before it keeps the old order open
+ * (voiceStage10Kept, storage/drillStarts.ts voiceBeforeStage10).
+ */
+export const STAGE10_RELEASE_AT = '2026-12-04T10:00:00Z';
+const at36Of = (iso: string): string => Math.floor(Date.parse(iso) / 1000).toString(36).padStart(6, '0');
+const STAGE10_AT36 = at36Of(STAGE10_RELEASE_AT);
+export const VOICE2_BUILT_SINCE: Readonly<Record<number, string>> = {
+  // §7 stage 10a and 10d, released at STAGE10_RELEASE_AT
+  2411: STAGE10_AT36,
+  2413: STAGE10_AT36,
+  2414: STAGE10_AT36,
+  2415: STAGE10_AT36,
+  2412: STAGE10_AT36,
+  2416: STAGE10_AT36,
+  2422: STAGE10_AT36,
+  2421: STAGE10_AT36,
+  2423: STAGE10_AT36,
+  2424: STAGE10_AT36,
+  2425: STAGE10_AT36,
+};
 const cmpAt36 = (a: string, b: string): number => (a.length !== b.length ? a.length - b.length : a < b ? -1 : a > b ? 1 : 0);
 /** §6.2: whether a start op written at `at` (at36) may place `ref`: the level was built when the op was written. */
 export function voicePlaceableBy(ref: number, at: string): boolean {
@@ -716,6 +823,31 @@ export function voiceOldRuleOpen(passed: ReadonlySet<number>): number[] {
     });
   }
   return [...out].sort((a, b) => a - b);
+}
+
+/**
+ * Review round 2 of stages 6/10a/10d ([[never-lose-progress]]): v-time and v-harmony as they were shown before stage 10
+ * put 2411–2416 and 2421–2425 among them, and the time those levels are released (STAGE10_RELEASE_AT).
+ * Never edit.
+ */
+export const ORDER_BEFORE_STAGE10: Readonly<Record<string, readonly number[]>> = {
+  'v-time': [1101, 1102, 1103, 9, 1104, 1105, 1108, 1106, 1109, 1107, 1110, 1111, 1112, 1113],
+  'v-harmony': [201, 202, 203, 204, 1701, 205, 1702, 1703],
+};
+/**
+ * The levels a learner keeps open from before stage 10, whatever the new levels in front of them say: a level whose
+ * previous one in ORDER_BEFORE_STAGE10 was passed before the release (203 after 202, 1701 after 204), and a family's
+ * former first level (1101, 201) once anything at or after it was passed or sung before the release. A learner who
+ * started after the release follows the new order. `passedBefore` / `sungBefore`: refs with a pass / a take dated before
+ * STAGE10_RELEASE_AT (voiceKeptOpen collects them).
+ */
+export function voiceStage10Kept(passedBefore: ReadonlySet<number>, sungBefore: ReadonlySet<number>): number[] {
+  const out: number[] = [];
+  for (const o of Object.values(ORDER_BEFORE_STAGE10))
+    o.forEach((ref, i) => {
+      if (i === 0 ? o.some((r) => passedBefore.has(r) || sungBefore.has(r)) : passedBefore.has(o[i - 1])) out.push(ref);
+    });
+  return out;
 }
 
 let ITEM_REF: Map<string, number[]> | null = null;
@@ -856,6 +988,18 @@ export const NEW_LEVEL_NAMES: Record<number, Bi> = {
   1801: { en: 'Scoops and falls', he: 'החלקות פנימה ונפילות' },
   1802: { en: 'Blue-note bends and ghost notes', he: 'כיפופי בלוז וצלילי רפאים' },
   1101: { en: 'On the click', he: 'על הקליק' },
+  // SPEC-VOICE-2 §4.7.2
+  2411: { en: 'Long notes on the click', he: 'צלילים ארוכים על הקליק' },
+  2413: { en: 'Spoken scat, call and answer', he: 'סקאט מדובר, שאלה ותשובה' },
+  2414: { en: 'Quarter rests', he: 'הפסקות רבע' },
+  2415: { en: 'Two-bar echo: rests and a tie', he: 'הד של שתי תיבות: הפסקות וליגטורה' },
+  2412: { en: 'One-bar echo, spoken', he: 'הד של תיבה אחת, בדיבור' },
+  2416: { en: 'The click on 2 and 4', he: 'הקליק על 2 ו־4' },
+  2422: { en: 'Hold the fifth, the other voice moves', he: 'מחזיקים את הדרגה החמישית, הקול השני זז' },
+  2421: { en: 'Hold the tonic, the other voice moves', he: 'מחזיקים את הטוניקה, הקול השני זז' },
+  2423: { en: 'By ear: a third above the line', he: 'לפי שמיעה: טרצה מעל הקו' },
+  2424: { en: 'By ear: a third or a sixth below', he: 'לפי שמיעה: טרצה או סקסטה מתחת' },
+  2425: { en: 'By ear: a third above, in minor', he: 'לפי שמיעה: טרצה מעל, במינור' },
   2101: { en: 'Stand tall, hold with the drone', he: 'עומדים זקוף, מחזיקים עם הצליל' },
   2102: { en: 'Lip trill or straw: hold the note', he: 'רטט שפתיים או קשית: מחזיקים צליל' },
   2103: { en: 'Slide onto the note', he: 'מחליקים אל הצליל' },

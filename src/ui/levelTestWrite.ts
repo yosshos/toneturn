@@ -22,9 +22,9 @@ import { PLACEMENT_ORDER } from '../engine/placement';
 import type { SkillId } from '../engine/lesson';
 import type { PlacedRec } from '../engine/placedRec';
 import { areaOfRung, familyOfLevel, ownPlacedLevels, instrumentOfCourse, measuredFamilies, retestable, retestDue, testPlacement, type KnownFacts, type RetestArea, type Run, type Setup, type TestCourse } from '../engine/testPlacement';
-import { shownToV2, VOICE_FAMILIES, voiceOrderV2, voiceStartNow } from '../engine/voiceFamilies';
+import { ORDER_BEFORE_STAGE10, shownToV2, VOICE_FAMILIES, voiceOrderV2, voiceStartNow } from '../engine/voiceFamilies';
 import { axisReaders, axisStoreRow, axisStoreRowId, mergeAxisRows, type AxisRow } from '../storage/axisRows';
-import { isVoiceFamily, omitVoice, startsOfV2, voicePlacedAll, voiceStartFacts } from '../storage/drillStarts';
+import { isVoiceFamily, omitVoice, startsOfV2, utcDayNumber, voiceOpenBeforeStage10, voicePlacedAll, voiceStartFacts } from '../storage/drillStarts';
 import type { Progress } from '../storage/progress';
 import { dayNumber, daysOf, daysRows, newestOpAt, startOps, startsRows, unionStartsRows, VOICE2_INST, type StartOp, type Starts } from '../storage/testRows';
 
@@ -114,8 +114,13 @@ export function levelTestRows(p: Progress, r: LevelTestResult, legacy: Starts | 
     const before = new Set(voiceOrderV2(f).slice(0, Math.max(0, facts.v2 - 1)));
     for (const ref of facts.doneV1) if (!before.has(ref)) seedPlaced.push(ref);
   }
+  // Review round 4 (S8): this test's ops may compact the stage-10 families' pre-release ops away (a lowering `set`); the
+  // levels open on the evidence from before the release are frozen first as synced `voiceopen` days (never lose progress)
+  const touches10 = Object.keys(ops).some((f) => f in ORDER_BEFORE_STAGE10);
+  const frozen = touches10 ? voiceOpenBeforeStage10(p, legacy) : [];
   // §6.2 build note (levelTestWrite.ts:96): the voice families' legacy bases never reach a v2 row (omitVoice)
   let rows = mergeAxisRows(p.axisRows, startsRows(ops, instOfFamilyV2, omitVoice(legacy), seed)) ?? {};
+  if (frozen.length) rows = mergeAxisRows(rows, daysRows('voiceopen', frozen.map((n) => `vocal:${n}`), dayNumber(today))) ?? rows;
   if (Object.keys(records).length) rows = mergeAxisRows(rows, axisStoreRow(course, { placedTier: records })) ?? rows;
   const starts = startsOfV2(rows, legacy);
   // SPEC-VOICE-2 §6.2 (review fix): a family this test LOWERED (its own `set` op) places nothing at or above its final
@@ -132,7 +137,8 @@ export function levelTestRows(p: Progress, r: LevelTestResult, legacy: Starts | 
   // §6.1: the levels a step proved exactly (Rung.own) are per-level placed records, independent of the family start;
   // SPEC-VOICE-2 §6.2: so are the v1-placed levels of a seeded family and the levels withRelatedStarts proved
   const own = [...new Set([...ownPlacedLevels(r.runs), ...seedPlaced.map((n) => `vocal:${n}`), ...related.map((n) => `vocal:${n}`)])];
-  if (own.length) rows = mergeAxisRows(rows, daysRows('placedlv', own, dayNumber(today))) ?? rows;
+  // review round 4 N6: placedlv days are the UTC day (compared with the stage-10 release's UTC day)
+  if (own.length) rows = mergeAxisRows(rows, daysRows('placedlv', own, utcDayNumber(now.getTime()))) ?? rows;
   const marks = daysOf(rows, 'marks');
   const fresh = [...new Set([...placedStepIds(starts), ...own])].filter((id) => marks[id] === undefined);
   if (fresh.length) rows = mergeAxisRows(rows, daysRows('marks', fresh, dayNumber(today))) ?? rows;
