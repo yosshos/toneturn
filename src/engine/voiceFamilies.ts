@@ -748,6 +748,43 @@ SIGHT_LEVELS.forEach((l, i) => BY_REF.set(401 + i, l));
 ORNAMENT_LEVELS.forEach((l, i) => BY_REF.set(501 + i, l));
 for (const l of NEW_LEVELS) BY_REF.set(l.level, l);
 
+/**
+ * SPEC-VOICE-2 §4.2 sparse levels (AUD F1.4): the levels with fewer than three items — the listed ones and every STAGE C
+ * level (the top ladder, voiceTop.ts) with two — get "a repeat in another key" up to three items. Computed, not listed by
+ * hand, for STAGE C.
+ */
+export const SPARSE_LISTED: readonly number[] = [4, 604, 605, 802, 803, 904, 1003, 1005, 1308, 1401, 1702, 1703, 2263, 2303, 2304];
+export const SPARSE_MIN_ITEMS = 3;
+const clamp01 = (x: number) => Math.round(Math.max(0, Math.min(1, x)) * 100) / 100;
+const shiftAt = (at: VocalItem['at'], d: number): VocalItem['at'] => (Array.isArray(at) ? at.map((x) => clamp01(x + d)) : clamp01((at ?? 0.5) + d));
+/**
+ * §4.2 `withRepeats(level, n)`, after `lv()`: for each base item b, `{ ...b, id: b.id~k2, at: clamp(b.at + 0.12) }`, then
+ * `~k3` at `b.at − 0.12`, until the level has `n` items (build note: the repeats are added in that order — every base
+ * item's ~k2 first — and stop at n, since the spec asks for "at least 3"). Explicit ids (never by position: `lv()` and
+ * `L()` number by place); the existing ids never change. An absent `at` is the middle of the range (itemTargets' 0.5).
+ */
+export function withRepeats(level: VocalLevel, n = SPARSE_MIN_ITEMS): VocalLevel {
+  if (level.items.length >= n) return level;
+  const base = level.items;
+  const reps = [...base.map((b) => ({ ...b, id: `${b.id}~k2`, at: shiftAt(b.at, 0.12) })), ...base.map((b) => ({ ...b, id: `${b.id}~k3`, at: shiftAt(b.at, -0.12) }))];
+  return { ...level, items: [...base, ...reps.slice(0, n - base.length)] };
+}
+const STAGE_C_SPARSE = VOICE_TOP_FAMILIES.flatMap((f) => f.refs).filter((n) => BY_REF.get(n)?.items.length === 2);
+/** §4.2: the sparse levels (the listed ones and STAGE C's two-item levels). */
+export const SPARSE_LEVELS: ReadonlySet<number> = new Set([...SPARSE_LISTED, ...STAGE_C_SPARSE]);
+for (const n of SPARSE_LEVELS) {
+  const l = BY_REF.get(n);
+  if (l) BY_REF.set(n, withRepeats(l));
+}
+/**
+ * §4.2: a sparse level passes only with at least two different items clean (each item id counts, so a fixed song's
+ * repeat in another key is a second item: 1308 and 1401 stay passable), besides the level's own pass mark.
+ */
+export function sparsePassOk(level: number, cleanItemIds: Iterable<string>): boolean {
+  if (!SPARSE_LEVELS.has(level)) return true;
+  return new Set(cleanItemIds).size >= 2;
+}
+
 // Curriculum flow (rule 3, Voice-Drums audit R9/V14): a level's items rise in difficulty (ties and unrated items keep
 // their written order), so a session climbs instead of dropping back after a hard item.
 for (const [n, l] of BY_REF) {

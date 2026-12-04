@@ -65,7 +65,7 @@ import { namingFor, testResult, type LessonResult, type Progress, type Settings,
 import { piano, SIMULATED, store } from './services';
 import { passCents, TIMED_KINDS } from '../engine/vocal';
 import { emitDetail, sungDetailOf, type SungNoteDetail } from '../engine/takeDetail';
-import { familyOfRef, isNewLevel, NEW_LEVEL_NAMES, VOICE_FAMILIES, vocalLevelByRef, voiceItemTags, voiceLevelUnlocked } from '../engine/voiceFamilies';
+import { familyOfRef, isNewLevel, NEW_LEVEL_NAMES, sparsePassOk, VOICE_FAMILIES, vocalLevelByRef, voiceItemTags, voiceLevelUnlocked } from '../engine/voiceFamilies';
 import { earInstruction, earReference, earReplayNote, earShown, sessionEarItem } from '../engine/voiceEar';
 import { partEvents, sessionKeyItem } from '../engine/voiceTop';
 import { gradeMore, moreReference, simulateMore, MORE_KINDS } from '../engine/vocalMore';
@@ -1248,7 +1248,8 @@ function VocalSession({
     });
     const mean = perItem.reduce((a, x) => a + x.score, 0) / perItem.length;
     const lvDef = typeof level === 'number' ? levelDef(level) : null;
-    const passed = lvDef ? mean >= lvDef.pass : false;
+    // SPEC-VOICE-2 §4.2: a sparse level (repeats in another key) also needs two different items clean
+    const passed = lvDef ? mean >= lvDef.pass && sparsePassOk(lvDef.level, perItem.filter((x) => x.score >= lvDef.pass).map((x) => x.it.id)) : false;
     const rated = perItem.filter((x) => Object.keys(best.current).some((k) => k === x.it.id || k.startsWith(`${x.it.id}#`)));
     const now = new Date().toISOString();
     const r: LessonResult = {
