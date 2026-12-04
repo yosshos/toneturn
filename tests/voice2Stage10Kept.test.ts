@@ -2,9 +2,12 @@
 // 2425 between 204 and 1701, and 2411–2416 / 2421–2422 before 1101 / 201. A learner who passed or sang there before the
 // release keeps those levels open; one who starts after the release follows the new order.
 import { describe, expect, it } from 'vitest';
-import { familyOfRef, ORDER_BEFORE_STAGE10, STAGE10_RELEASE_AT, VOICE2_BUILT_SINCE, voiceLevelUnlocked } from '../src/engine/voiceFamilies';
+import { familyOfRef, ORDER_BEFORE_STAGE10, STAGE10_RELEASE_AT, VOICE2_BUILT_SINCE, VOICE_FAMILIES, voiceLevelUnlocked } from '../src/engine/voiceFamilies';
 import { voiceDone, voiceKeptOpen, voicePlaced } from '../src/storage/drillStarts';
-import { at36, daysRows } from '../src/storage/testRows';
+import { at36, daysRows, startsRows } from '../src/storage/testRows';
+import { instOfFamily, levelTestRows } from '../src/ui/levelTestWrite';
+import { mergeAxisRows } from '../src/storage/axisRows';
+import { emptyProgress } from '../src/storage/progress';
 import type { Progress } from '../src/storage/progress';
 
 // relative to the one release constant (it is set to the deploy time at merge)
@@ -117,5 +120,53 @@ describe('a pre-release pass whose takes rolled out of the buffer (S3)', () => {
     const rolled = (rows: P['axisRows']) => learner([201, 202], [{ level: 202, at: AFTER }], rows);
     expect(open(rolled({}), 203)).toBe(false);
     expect(open(rolled(store), 203)).toBe(true);
+  });
+});
+
+// Review round 4 (B1', S8), through the real level-test write.
+describe('a level test after the release never closes what was open before it (B1\', S8)', () => {
+  const R = Date.parse(STAGE10_RELEASE_AT);
+  const at = (days: number) => new Date(R + days * 86400e3);
+  const day = (d: Date) => d.toISOString().slice(0, 10);
+  const openAll = (p: P, legacy: Record<string, number> | undefined, fam: string) => {
+    const f = VOICE_FAMILIES.find((x) => x.id === fam)!;
+    const done = voiceDone(fam, p, legacy as never);
+    const kept = voiceKeptOpen(p, legacy as never);
+    return f.refs.filter((r) => voiceLevelUnlocked(f, r, done, kept));
+  };
+  const test = (p: P, fam: string, shown: number, legacy: Record<string, number> | undefined, when: Date) =>
+    levelTestRows({ ...emptyProgress(), ...p } as never, { course: 'voice', starts: { [fam]: shown }, runs: [], setup: { byMic: true }, lowerAreas: [], takes: 1, clean: 1 } as never, legacy as never, when, day(when)).axisRows as P['axisRows'];
+
+  it('a v1 learner (v-harmony 3 or 5) tested after the release keeps 203 / 1701 open', () => {
+    for (const [v1, shown, ref] of [[3, 5, 203], [3, 3, 203], [5, 7, 1701], [5, 9, 1701]] as const) {
+      const legacy = { 'v-harmony': v1 };
+      const v1Rows = startsRows({ 'v-harmony': { next: v1, mode: 'max', at: at36(at(-3).toISOString()) } } as never, instOfFamily, legacy as never) as unknown as P['axisRows'];
+      const p0 = learner([], [], v1Rows);
+      const before = openAll(p0, legacy, 'v-harmony');
+      expect(before, `${v1}`).toContain(ref);
+      const p1 = learner([], [], test(p0, 'v-harmony', shown, legacy, at(1)));
+      const after = openAll(p1, legacy, 'v-harmony');
+      expect(before.filter((r) => !after.includes(r)), `v1 ${v1} test ${shown}`).toEqual([]);
+    }
+  });
+
+  it('a post-release test freezes the pre-release opens, so a later lowering set (compacting the old ops) closes none of them, 201 included', () => {
+    const v2 = (ops: [number, 0 | 1, string][]) => ({ 'ax:voice2:starts:4:2': { kind: 'starts', fams: { 'v-harmony': { ops } } } }) as unknown as P['axisRows'];
+    const pre = learner([], [], v2([[5, 0, at36(at(-2).toISOString())]]));
+    const before = openAll(pre, undefined, 'v-harmony');
+    expect(before).toEqual(expect.arrayContaining([201, 202, 203]));
+    // the test after the release (it writes the freeze), then a lowering `set 1` after it
+    const tested = test(pre, 'v-harmony', 5, undefined, at(1));
+    const lowered = learner([], [], mergeAxisRows(tested as never, v2([[1, 1, at36(at(2).toISOString())]]) as never) as P['axisRows']);
+    const after = openAll(lowered, undefined, 'v-harmony');
+    expect(before.filter((r) => !after.includes(r))).toEqual([]);
+    // without the freeze the same lowering closes them (why it is written)
+    const bare = learner([], [], mergeAxisRows(pre as never, v2([[1, 1, at36(at(2).toISOString())]]) as never) as P['axisRows']);
+    expect(openAll(bare, undefined, 'v-harmony')).not.toContain(201);
+  });
+
+  it('a learner with nothing before the release gets no freeze (the new order holds)', () => {
+    const rows = test(learner([], []), 'v-harmony', 3, undefined, at(1));
+    expect(Object.keys(rows ?? {}).some((k) => k.startsWith('ax:all:voiceopen'))).toBe(false);
   });
 });
