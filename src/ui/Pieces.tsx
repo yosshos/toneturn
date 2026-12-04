@@ -24,6 +24,7 @@ import { PassageBar } from './PassageBar';
 import { noteNameIn, waitMissLine, type WaitMiss } from '../engine/piece/waitTake';
 import { scoreTake } from '../engine/piece/scoreMarks';
 import { barAt, carriedBeat } from '../engine/piece/scoreCursor';
+import { debriefLines, restHolds, restStep, sessionDebrief, takeFeedback, type RestState, type SessionTake } from '../engine/piece/feedback';
 import type { NoteMark } from '../engine/noteMarks';
 import { DEFAULT_CAL } from './drillSettings';
 import { inputLatency } from '../engine/latency';
@@ -33,7 +34,7 @@ import { pieceTake } from '../engine/piece/take';
 import { PIANO, pieceInstrument, type PieceInstrument, type PieceInstrumentId } from '../engine/piece/instrument';
 import { guitarInputPref } from '../speech/guitarInput';
 import { PieceTab } from './PieceTab';
-import { flowFor, flowTask, initFlow, meet, memoryOpen, recordPre, STAGES, stageOf, startMemory, stopMemory, type FlowEvent, type FlowState, type FlowTask, type StageId } from '../engine/piece/stages';
+import { flowFor, flowTask, initFlow, meet, memoryOpen, recordPre, repeatOf, STAGES, stageOf, startMemory, stopMemory, type FlowEvent, type FlowState, type FlowTask, type StageId } from '../engine/piece/stages';
 import { excerptOf, fullPieceOf, libraryFor, libraryItem, libraryPieceId, loadLibraryPiece } from '../content/classicalLibrary';
 import { carryExcerpt } from '../engine/piece/excerpt';
 import type { LibraryItem } from '../engine/library/schema';
@@ -420,8 +421,8 @@ export function PiecesScreen({ settings, onBack, onMinutes, openId, onLibrary, o
   );
 }
 
-/** The result stays on the score this long (at least) before the next take starts by itself (as the key session). */
-const REVIEW_MS = 1800;
+/** The result stays on the score this long (at least) before the next take's count-in starts by itself. */
+const NEXT_MS = 900;
 
 /** A flexible piece's take, in one line (now with the one take path, piece/take.ts). */
 export { flexWhy } from '../engine/piece/take';
@@ -632,6 +633,21 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart }: {
   const mastery = useMemo(() => barMastery(plan, p.bars.length), [plan, p.bars.length]);
   const cal = { ...DEFAULT_CAL, ...(settings.drillCal ?? {}), latencyMs: inputLatency(settings, src) };
   const save = (pl: PlanState, fl: FlowState) => onSave({ ...sp, plan: pl, flow: fl });
+  /** Owner 2026-12-04: the takes of this session, for the one debrief at its end (not a review after every take). */
+  const session = useRef<SessionTake[]>([]);
+  /** The rest prompt (a question that holds everything) and the end-of-session debrief. */
+  const [rest, setRest] = useState<RestState>('closed');
+  const [debrief, setDebrief] = useState<string[] | null>(null);
+  const endSession = () => {
+    if (timer.current) window.clearTimeout(timer.current);
+    timer.current = null;
+    setRest('ended');
+    const ls = debriefLines(sessionDebrief(session.current), lang, (a, b) => barLabel(p, a, b, lang));
+    setDebrief(ls);
+    void say([ls.slice(0, 2).join(' ')]);
+  };
+  /** Back: the debrief first when this session played anything; Back (or Done) on the debrief leaves. */
+  const back = () => (debrief || !session.current.length ? leave() : endSession());
   const leave = () => {
     const min = Math.round((Date.now() - t0.current) / 60000);
     const day = localDay(new Date());
@@ -673,9 +689,13 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart }: {
   /** Same kind of task (the take flows on by itself); a new kind gets its brief and waits for Play (owner rule). */
   const sameKind = (a: FlowTask, b: FlowTask) => !!a.task && !!b.task && a.stage === b.stage && a.pre === b.pre && a.memory === b.memory && a.task.kind === b.task.kind;
   const changed = (a: FlowTask, b: FlowTask) => !b.task || !a.task || !sameKind(a, b) || a.task.chunk !== b.task.chunk || a.task.from !== b.task.from || a.task.to !== b.task.to;
-  const after = (pl: PlanState, fl: FlowState, ln: string | null, o: { issue?: string | null; take?: boolean; rest?: boolean } = {}) => {
+  const after = (pl: PlanState, fl: FlowState, ln0: string | null, o: { issue?: string | null; take?: boolean; rest?: boolean; wrong?: number; clean?: boolean } = {}) => {
+    // Owner 2026-12-04: after a take ONE short line — the count of wrong notes (the staff marks which), or the one
+    // issue, or the coach's result — then straight on; no second phrase after a pause, no review after every take.
+    const nft0 = flowTask(pl, fl, p);
+    const ln = o.take ? takeFeedback({ wrong: o.wrong ?? 0, clean: !!o.clean, issue: o.issue ?? null, result: o.rest ? null : ln0, same: !changed(ft, nft0) }, lang) : ln0;
     setLine(ln);
-    setIssue(o.issue ?? null);
+    setIssue(o.take ? null : (o.issue ?? null));
     save(pl, fl);
     beatAt.current = null;
     waitBeat.current = null;
@@ -684,26 +704,34 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart }: {
     const brief = changed(ft, nft) ? briefOf(nft, p, lang, inst) : null;
     if (!o.take) {
       apply(pl, fl, false);
-      void say([ln, brief]);
+      void say([[ln, brief].filter(Boolean).join(' ') || null]);
       return;
     }
-    // the result stays on the score while Toni says it (and the next task when it changed), then the next take
-    const flowOn = sameKind(ft, nft) && !o.rest;
+    // the result stays on the score while Toni says its one line, then the next count-in (hands-free)
+    const flowOn = sameKind(ft, nft);
     pending.current = { pl, fl, auto: flowOn };
     setWaiting(true);
+    // a rest recommendation is a question: nothing plays or moves on until it is answered (Continue / Stop here)
+    if (o.rest) {
+      setRest((r) => restStep(r, 'rest'));
+      void say([lang === 'he' ? 'הפסקה קצרה?' : 'Take a break?']);
+      return;
+    }
     const started = performance.now();
-    // the result is said over the passage just played; the next passage's brief over the next passage (owner 2026-12-03)
+    // a new kind of task: its brief in the same breath (one utterance), and it waits for Play (owner rule)
     const ahead = brief && nft.task && (nft.task.from !== task?.from || nft.task.to !== task?.to) ? { from: nft.task.from, to: nft.task.to } : null;
-    void say([o.issue ?? null, ln])
-      .then(() => {
-        if (!pending.current || pending.current.pl !== pl || !brief) return;
-        if (ahead) setPreview(ahead);
-        return say([brief]);
-      })
-      .then(() => {
+    if (ahead && !flowOn) setPreview(ahead);
+    void say([[ln, flowOn ? null : brief].filter(Boolean).join(' ') || null]).then(() => {
       if (!pending.current || pending.current.pl !== pl) return;
-      timer.current = window.setTimeout(() => pending.current && apply(pending.current.pl, pending.current.fl, pending.current.auto), Math.max(0, REVIEW_MS - (performance.now() - started)) + 300);
+      timer.current = window.setTimeout(() => pending.current && apply(pending.current.pl, pending.current.fl, pending.current.auto), Math.max(0, NEXT_MS - (performance.now() - started)));
     });
+  };
+  /** The rest prompt answered: Continue → the next take's count-in at once; Stop here → the session's debrief. */
+  const answerRest = (a: 'continue' | 'stop') => {
+    speech.current?.abort();
+    setRest((r) => restStep(r, a));
+    if (a === 'stop') return endSession();
+    if (pending.current) apply(pending.current.pl, pending.current.fl, true);
   };
   const next = () => {
     speech.current?.abort();
@@ -725,13 +753,30 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart }: {
         /* never in the way of the take */
       }
     }
-    after(r.plan, r.flow, flowLine(r.events, lang, inst), { take: true, issue });
+    const wrongBars: Record<number, number> = {};
+    for (const x of log?.wrongs ?? []) {
+      const b = p.bars.findIndex((y, i) => i >= task.from && i <= task.to && y.number === x.bar);
+      if (b >= 0) wrongBars[b] = (wrongBars[b] ?? 0) + 1;
+    }
+    const wrong = miss?.wrongs ?? 0;
+    session.current.push({ from: task.from, to: task.to, tempo: 0, clean: ok, wrong, wrongBars });
+    after(r.plan, r.flow, flowLine(r.events, lang, inst), { take: true, issue, wrong, clean: ok });
   };
   // owner 2026-12-03 ("check the wrong-note marks again"): the right note off the beat is early / late, not wrong
-  const colour = (m: TakeMetrics, from: number) => {
+  const colour = (m: TakeMetrics, from: number): { wrong: number; wrongBars: Record<number, number> } => {
     const t = scoreTake(p, from, m.perNote, m.extras);
     setMarks(t.marks);
     setPlayed(t.played);
+    // the pink notes on the staff: the count said after the take, and their bars for the session's debrief
+    const wrongBars: Record<number, number> = {};
+    let wrong = 0;
+    for (const [i, mk] of t.marks) {
+      if (mk !== 'wrong' && mk !== 'missed') continue;
+      wrong++;
+      const b = p.notes[i]?.bar;
+      if (b !== undefined) wrongBars[b] = (wrongBars[b] ?? 0) + 1;
+    }
+    return { wrong, wrongBars };
   };
   /** Sounding pitch → where the score writes it (guitar: an octave up). */
   const toWritten = (pl: Map<number, number[]> | undefined) => (pl && inst.notation.written ? new Map([...pl].map(([k, v]) => [k, v.map((x) => x + inst.notation.written)])) : pl);
@@ -752,11 +797,13 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart }: {
     const played = out.played;
     setLast(m);
     setLastTask(task);
-    colour(m, task.from);
+    const w = colour(m, task.from);
+    session.current.push({ from: task.from, to: task.to, tempo: out.kind === 'pre' ? 0 : task.tempo, clean: out.clean, ...w });
+    const said = { take: true, wrong: w.wrong, clean: out.clean };
     if (out.kind === 'pre') {
       noteDetail(m, played, out.res, out.clean, out.whyEn, bpm);
       if (out.clean) clean.current++;
-      return after(out.plan, out.flow, flowLine(out.events as FlowEvent[], lang, inst), { take: true });
+      return after(out.plan, out.flow, flowLine(out.events as FlowEvent[], lang, inst), said);
     }
     if (out.kind === 'memory') {
       noteDetail(m, played, out.res, out.clean, out.whyEn, task.tempo);
@@ -764,7 +811,7 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart }: {
       // SPEC-BADGES B7 (R03): the whole piece clean from memory, score hidden, at or above the target tempo
       const byHeart = byHeartRun(ft, task, out.clean, plan.target);
       if (byHeart) onByHeart?.(sp.libId ?? sp.id, byHeart.bars, byHeart.bpm);
-      return after(out.plan, out.flow, flowLine(out.events as FlowEvent[], lang, inst), { take: true, issue: out.why });
+      return after(out.plan, out.flow, flowLine(out.events as FlowEvent[], lang, inst), { ...said, issue: out.why });
     }
     // SPEC-DIAGNOSTIC-FEEDBACK Phase 1a (shadow): the chunk take's diagnosis and a DiagTrace
     shadowDiag({ site: 'piece', drill, m, played, clickBpm: task.tempo, timed: true, channel: defaultChannel(drill, undefined) });
@@ -774,7 +821,7 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart }: {
     const isFlow = (e: CoachEvent | FlowEvent): e is FlowEvent => FLOW_KINDS.has(e.k);
     const flowEvs = out.events.filter(isFlow);
     const coachEvs = out.events.filter((e): e is CoachEvent => !isFlow(e));
-    after(out.plan, out.flow, flowLine(flowEvs, lang, inst) ?? coachLine(coachEvs, lang, p, out.plan), { take: true, issue: out.why, rest: coachEvs.some((e) => e.k === 'rest') });
+    after(out.plan, out.flow, flowLine(flowEvs, lang, inst) ?? coachLine(coachEvs, lang, p, out.plan), { ...said, issue: out.why, rest: coachEvs.some((e) => e.k === 'rest') });
   };
   const kindLabel = (t: Task) => (t.kind === 'review' ? tx.review : t.kind === 'trouble' ? tx.trouble : t.kind === 'loop' ? tx.loop : t.kind === 'seam' ? tx.seam : t.kind === 'join' ? tx.join : t.kind === 'warm' ? tx.warm : t.kind === 'burst' ? tx.burst : t.kind === 'spot' ? tx.spot : tx.chunk1);
   const preLabel = ft.pre === 'probe' ? (he ? 'קריאה ראשונה, בלי טמפו' : 'Read it through, no tempo') : ft.pre === 'hands-R' || ft.pre === 'hands-L' ? `${partAlone(inst, ft.pre === 'hands-R' ? 'R' : 'L', lang)}, ${he ? 'בלי טמפו' : 'no tempo'}` : ft.pre === 'rubato' ? `${together(inst, lang)}, ${he ? 'לאט, בלי טמפו' : 'slowly, no tempo'}` : null;
@@ -784,7 +831,7 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart }: {
   const strip = <StageStrip now={ft.stage === 'review' && !task ? 'review' : ft.stage} reached={reached} memory={!!flow.memory.earned} lang={lang} inst={inst} />;
   const head = (
     <header className="screen-head">
-      <button className="icon-btn" onClick={leave} aria-label={tx.back}>
+      <button className="icon-btn" onClick={back} aria-label={tx.back}>
         <Icon k="back" />
       </button>
       <h1 dir="auto">{p.title}</h1>
@@ -847,7 +894,22 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart }: {
           <span key={i} className={task && i >= task.from && i <= task.to ? 'now' : ''} style={{ ['--m' as string]: x }} title={p.bars[i].number} />
         ))}
       </div>
-      {!task || !drill ? (
+      {debrief ? (
+        // owner 2026-12-04: the one detailed debrief, at the end of the session
+        <section className="set-card pc-debrief" data-session-debrief="1">
+          <h2 className="cl-sub">{he ? 'סיכום התרגול' : 'Session summary'}</h2>
+          <ul>
+            {debrief.map((l) => (
+              <li key={l} dir="auto">
+                {l}
+              </li>
+            ))}
+          </ul>
+          <button className="btn primary" onClick={leave} data-debrief-done="1">
+            {he ? 'סיום' : 'Done'}
+          </button>
+        </section>
+      ) : !task || !drill ? (
         <section className="set-card">
           {line && <p className="pc-coach">{line}</p>}
           <p>{tx.done}</p>
@@ -868,7 +930,9 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart }: {
           <div className="pc-task">
             <b>{memLabel ?? preLabel ?? kindLabel(task)}</b>
             <span dir="ltr">
-              {barLabel(p, task.from, task.to, lang)} · {tx.tempo} {untimed && wait ? task.tempo : bpm}
+              {barLabel(p, task.from, task.to, lang)}
+              {/* owner 2026-12-04: a played-out repeat is named, never a silent jump back to the start */}
+              {repeatOf(plan, p, task.chunk) && <small data-piece-repeat="1"> ({he ? 'חזרה' : 'repeat'})</small>} · {tx.tempo} {untimed && wait ? task.tempo : bpm}
               <small> / {plan.target}</small>
             </span>
           </div>
@@ -945,7 +1009,7 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart }: {
                 cal={cal}
                 hear={!ft.memory}
                 autoStart={auto}
-                hold={waiting || talking}
+                hold={waiting || talking || restHolds(rest)}
                 onCount={(on) => {
                   if (on) setRunning(true);
                   // Play pressed while Toni speaks (a brief): the take wins, Toni stops
@@ -969,7 +1033,23 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart }: {
               />
             </div>
           )}
-          {waiting && (
+          {rest === 'open' && (
+            // owner 2026-12-04: a rest is a question — nothing plays or moves on until it is answered
+            <div className="pc-rest-back" data-rest-prompt="1">
+              <div className="pc-rest" role="dialog" aria-modal="true" aria-labelledby="pc-rest-q">
+                <p id="pc-rest-q">{he ? 'הפסקה קצרה?' : 'Take a break?'}</p>
+                <div className="pc-rest-go">
+                  <button className="btn ghost small" onClick={() => answerRest('stop')} data-rest-stop="1">
+                    {he ? 'לעצור כאן' : 'Stop here'}
+                  </button>
+                  <button className="btn primary small" onClick={() => answerRest('continue')} data-rest-continue="1" autoFocus>
+                    {he ? 'להמשיך' : 'Continue'}
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+          {waiting && rest === 'closed' && (
             <button className="btn ghost small pc-next" onClick={next} data-piece-next="1">
               {he ? 'הלאה' : 'Next'} <Icon k="fwd" size={14} />
             </button>

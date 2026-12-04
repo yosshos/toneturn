@@ -2200,6 +2200,12 @@ button.chip.on {
 /* the result stays on screen while Toni speaks; the next take starts by itself ("Next" skips the wait) */
 .pc-take.wait { pointer-events: none; opacity: 0.7; transition: opacity 0.2s; }
 .pc-next { align-self: center; }
+/* owner 2026-12-04: the rest prompt — a small question that holds the session; the end-of-session debrief */
+.pc-rest-back { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; background: rgba(20, 12, 40, 0.32); }
+.pc-rest { min-width: 240px; max-width: 320px; padding: 16px 18px; border-radius: 14px; background: var(--card, #fff); color: var(--ink, #1e1033); box-shadow: 0 10px 30px rgba(20, 12, 40, 0.25); }
+.pc-rest p { margin: 0 0 12px; font-weight: 600; }
+.pc-rest-go { display: flex; gap: 8px; justify-content: flex-end; }
+.pc-debrief ul { margin: 0 0 12px; padding-inline-start: 18px; display: grid; gap: 4px; }
 
 .ch-play .ch-go { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: stretch; }
 

@@ -155,15 +155,17 @@ export function WaitMode({ piece, from, to, hand, lang, bpm = 50, onCursor, onMa
   const [wrong, setWrong] = useState(0);
   const hasMidi = midi.devices.length > 0;
   useEffect(() => {
-    // a new pass starts clean: the last pass's marks go
-    onMarks(new Map(), new Map());
+    // owner 2026-12-04: the next pass follows at once, so the last pass's marks stay on the staff until its first key
     onCursor(groups[0]?.at ?? null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [judge]);
   useEffect(() => {
     const off = midi.onNote((m, on) => {
       const now = performance.now();
+      const fresh = judge.t0 === null;
       const e = judge.note(m, on, now);
+      // the pass's first key: the last pass's marks go
+      if (fresh && judge.t0 !== null && e !== 'wrong') onMarks(new Map(judge.marks), new Map(judge.playedAt));
       if (e === 'wrong') {
         setWrong(judge.wrongs);
         onMarks(new Map(judge.marks), new Map(judge.playedAt));

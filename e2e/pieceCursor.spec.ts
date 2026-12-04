@@ -151,7 +151,9 @@ test('slowly, no tempo (wait mode): a wrong key is named and marked', async ({ p
       await new Promise((res) => setTimeout(res, 60));
     }
   });
-  await expect(page.locator('[data-piece-issue]')).toContainText(/ניגנתם .+, כתוב /);
+  // owner 2026-12-04: one short line, the count only — the staff shows which note (the full line goes to the server row)
+  await expect(page.locator('.pc-coach').first()).toContainText('צליל שגוי אחד — שוב.');
+  await expect(page.locator('[data-piece-issue]')).toHaveCount(0);
   const pink = await page.evaluate(() => [...document.querySelectorAll('[data-score] svg *')].some((e) => (e.getAttribute('fill') ?? '').toLowerCase() === '#d6337a' || (e.getAttribute('style') ?? '').toLowerCase().includes('#d6337a')));
   expect(pink).toBe(true);
   // owner 2026-12-03 (as in Piano Marvel): the key pressed is drawn beside the written note
@@ -216,4 +218,80 @@ test('hands separate, right hand alone: the left hand playing along is not judge
   await expect(page.locator('[data-score] [data-played-head]')).toHaveCount(0);
   await expect(page.locator('[data-score] [data-missed-head]')).toHaveCount(0);
   await expect(page.locator('[data-wait-mode] small')).toHaveCount(0);
+});
+
+// Owner 2026-12-04 ("in the no-tempo stage the cursor is not in sync with what I play and lags behind"): in wait mode
+// the cursor moved through React state, the whole score was redrawn for each new mark, then a 120 ms slide. Now the
+// chord's last key puts the cursor on the next onset's notehead at the next frame, and the score is never redrawn.
+test('slowly, no tempo (wait mode): the cursor follows the keys at once, onto the next notehead, no redraw', async ({ page }) => {
+  test.setTimeout(120_000);
+  await setUp(page, 'rubato');
+  await expect(page.locator('[data-wait-mode]')).toBeVisible();
+  await expect(page.locator('[data-score-cursor]')).toBeVisible();
+  const r = await page.evaluate(async () => {
+    const w = window as unknown as { __midiIn: MidiIn };
+    const send = (b: number[]) => w.__midiIn.onmidimessage?.({ data: new Uint8Array(b), timeStamp: performance.now() });
+    const wm = await import('/src/ui/WaitMode.tsx' as string);
+    const db = await new Promise<IDBDatabase>((r) => {
+      const q = indexedDB.open('toneturn-pieces');
+      q.onsuccess = () => r(q.result);
+    });
+    const all = await new Promise<{ piece: unknown; plan: { chunks: { from: number; to: number }[]; order: string[] } }[]>((r) => {
+      const q = db.transaction('pieces').objectStore('pieces').get('all');
+      q.onsuccess = () => r(q.result);
+    });
+    const range = document.querySelectorAll('[data-score-bar].range');
+    const from = Number(range[0].getAttribute('data-score-bar'));
+    const to = Number(range[range.length - 1].getAttribute('data-score-bar'));
+    const groups = wm.waitGroups(all[0].piece, from, to) as { midis: number[]; refs: number[] }[];
+    const svg = document.querySelector('[data-score] svg');
+    const cursor = () => document.querySelector('.score-cursor') as HTMLElement;
+    const cx = () => {
+      const b = cursor().getBoundingClientRect();
+      return b.left + b.width / 2;
+    };
+    /** The written heads of a group: the nearest one's centre to the cursor. */
+    const off = (refs: number[]) => {
+      const x = cx();
+      let best = Infinity;
+      for (const r of refs)
+        for (const g of document.querySelectorAll(`[data-score] [data-ni]`)) {
+          if (!(g.getAttribute('data-ni') ?? '').split(' ').includes(String(r))) continue;
+          for (const h of g.querySelectorAll('.vf-notehead')) {
+            const b = h.getBoundingClientRect();
+            best = Math.min(best, Math.abs(b.left + b.width / 2 - x));
+          }
+        }
+      return best;
+    };
+    const frame = () => new Promise((res) => requestAnimationFrame(() => res(null)));
+    const offs: number[] = [off(groups[0].refs)];
+    const lags: number[] = [];
+    const n = Math.min(groups.length - 1, 14);
+    for (let i = 0; i < n; i++) {
+      const before = cursor().style.left;
+      const t = performance.now();
+      for (const m of groups[i].midis) send([0x90, m, 80]);
+      // the frame the cursor moves on
+      while (cursor().style.left === before && performance.now() - t < 1000) await frame();
+      lags.push(performance.now() - t);
+      // no slide: where it is now is where it stays
+      await frame();
+      offs.push(off(groups[i + 1].refs));
+      for (const m of groups[i].midis) send([0x80, m, 0]);
+      await new Promise((res) => setTimeout(res, 80));
+    }
+    return { offs, lags, sameSvg: document.querySelector('[data-score] svg') === svg, marks: document.querySelectorAll('[data-score] [data-mark="ok"]').length, n };
+  });
+  // on the notehead of the next onset to play (a few px for the stroke and rounding)
+  expect(Math.max(...r.offs), JSON.stringify(r.offs)).toBeLessThan(4);
+  // within a frame or two of the last key of the chord (the very first key also wakes the app's own sound: not counted)
+  // (before 2026-12-04 the median was ~58 ms with 500 ms long tasks: a full score redraw per key + a background loop)
+  const lags = r.lags.slice(1).sort((a, b) => a - b);
+  expect(lags[Math.floor(lags.length / 2)], JSON.stringify(r.lags)).toBeLessThan(35);
+  expect(lags.filter((x) => x > 100).length, JSON.stringify(r.lags)).toBeLessThanOrEqual(1);
+  // the played notes are painted green on the same drawing (not a redraw per note)
+  expect(r.sameSvg).toBe(true);
+  expect(r.marks).toBeGreaterThanOrEqual(r.n);
+  if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/wait-cursor.png` });
 });
