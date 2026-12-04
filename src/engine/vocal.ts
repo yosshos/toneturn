@@ -1419,10 +1419,18 @@ export function sessionEchoItem(item: VocalItem, seed: number): VocalItem {
   const ts = item.time;
   if (!ts?.echoGen) return item;
   const k = Math.max(0, Number(/-(\d+)$/.exec(item.id)?.[1] ?? 1) - 1);
-  let a = seed >>> 0 || 1;
+  // the seed hashed first (a 32-bit finalizer): neighbouring seeds (Date.now() a session apart) draw unrelated orders
+  let a = hash32(seed) || 1;
   const rnd = () => ((a = (Math.imul(a, 1664525) + 1013904223) >>> 0) / 4294967296);
   const order = ONE_BAR_RHYTHMS.map((r) => ({ r, w: rnd() })).sort((x, y) => x.w - y.w).map((x) => x.r);
   return { ...item, time: echoBar(ts, order[k % order.length]) };
+}
+/** A 32-bit integer hash (murmur3's finalizer): spreads neighbouring seeds over the whole range. */
+export function hash32(x: number): number {
+  let h = x >>> 0;
+  h = Math.imul(h ^ (h >>> 16), 0x85ebca6b) >>> 0;
+  h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35) >>> 0;
+  return (h ^ (h >>> 16)) >>> 0;
 }
 /** The call (onsets, lengths) of one bar of these note lengths, answered in the next bar. */
 export function echoBar(ts: TimeSpec, durs: readonly number[]): TimeSpec {

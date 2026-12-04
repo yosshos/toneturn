@@ -64,7 +64,7 @@ import { BrowserPitchCapture } from '../speech/pitchCapture';
 import { namingFor, testResult, type LessonResult, type Progress, type Settings, type VocalTake } from '../storage/progress';
 import { piano, SIMULATED, store } from './services';
 import { harmonyGatePitches, isHoldGen, passCents, TIMED_KINDS } from '../engine/vocal';
-import { centsOctave, emitDetail, sungDetailOf, type SungNoteDetail } from '../engine/takeDetail';
+import { centsOctave, emitDetail, keyPc, sungDetailOf, type SungNoteDetail } from '../engine/takeDetail';
 import { noteDbHold } from '../engine/voiceDetail';
 import { familyOfRef, isNewLevel, NEW_LEVEL_NAMES, sparsePassOk, VOICE_FAMILIES, vocalLevelByRef, voiceItemTags, voiceLevelUnlocked } from '../engine/voiceFamilies';
 import { earInstruction, earReference, earReplayNote, earShown, sessionEarItem } from '../engine/voiceEar';
@@ -1254,7 +1254,8 @@ function VocalSession({
           : [];
       const m: Record<string, number> = {};
       for (const x of g.metrics) if (m[x.key] === undefined) m[x.key] = x.value;
-      const key = targets.length ? targets[0] - (item.steps?.[0] ?? 0) : null;
+      // the key as a pitch class, as the timed rows write it (review round 2)
+      const key = targets.length ? keyPc(targets[0] - (item.steps?.[0] ?? 0)) : null;
       emitDetail(sungDetailOf({ id: multiNote(item) ? `${item.id}#${noteIdx}` : item.id, rule: 'voice', form: 'vocal', passCents: pass, lesson: typeof level === 'number' ? `vocal-${level}` : String(level), verdict: g.score >= 0.6 ? 'clean' : 'not', acc: g.score, tempo: item.bpm ?? null, notes, why: g.weakest, m, key, seed: item.seed ?? null, ...(agc !== undefined ? { agc } : {}) }));
     } catch {
       /* never in the way of the take */

@@ -323,8 +323,8 @@ export interface SungCtx {
   rule: 'ear' | 'voice';
   /** single note, sequence, run, a Voice-trainer take, or (SPEC-VOICE-2 §4.5.6) a timed Voice take: time / song / scat. */
   form: 'note' | 'seq' | 'run' | 'vocal' | 'time' | 'song' | 'scat';
-  /** SPEC-VOICE-2 §4.5.6, the take: its metrics, the generator seed, the key (tonic MIDI or pitch class), automatic gain
-   *  control, a practice loop. */
+  /** SPEC-VOICE-2 §4.5.6, the take: its metrics, the generator seed, the key (the tonic's pitch class 0–11, `keyPc`, in
+   *  every row kind), automatic gain control, a practice loop. */
   m?: Record<string, number> | null;
   seed?: number | null;
   key?: number | null;
@@ -351,6 +351,9 @@ export interface SungCtx {
   rung?: number | null;
 }
 
+/** A row's `key`: the tonic's pitch class (0 = C … 11 = B), from a MIDI tonic or a pitch class. Pure. */
+export const keyPc = (tonic: number): number => ((Math.round(tonic) % 12) + 12) % 12;
+
 /** Signed cents of a fractional MIDI pitch from a target, folded into ±600, and the octave it was sung in. Pure. */
 export function centsOctave(sung: number, target: number): { c: number; o: number } {
   const raw = (sung - target) * 100;
@@ -364,6 +367,8 @@ export function sungDetailOf(c: SungCtx): TakeDetail {
   // SPEC-VOICE-2 §4.5.6: `db` and `h` are appended after the five old positions (the server reads by position).
   const wide = c.notes.some((n) => n.db !== undefined || n.h !== undefined);
   const d: Record<string, unknown> = {
+    // the form's own fields first: the reserved keys below always win (review round 2)
+    ...(c.more ?? {}),
     rule: c.rule,
     form: c.form,
     ...(c.passCents !== undefined ? { pass: c.passCents } : {}),
@@ -378,7 +383,6 @@ export function sungDetailOf(c: SungCtx): TakeDetail {
     // SPEC-VOICE-2 §4.5.6 row version: a Voice row from stage 6 on (`on` against the grid, signed `o`, `db` / `h`) is
     // rv 2, so it is never read as an older Voice-trainer row with the same positions; `v` stays as it is until stage 7
     ...(VOICE_FORMS.has(c.form) ? { rv: 2 } : {}),
-    ...(c.more ?? {}),
     ...(c.notes.length > MAX_SUNG_NOTES ? { of: c.notes.length } : {}),
     ...(c.tuning !== undefined && c.tuning !== null ? { tuning: c.tuning } : {}),
     ...(c.inTime ? { inTime: c.inTime } : {}),

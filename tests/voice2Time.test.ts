@@ -301,3 +301,21 @@ describe('review round 2: a blank neither times a hidden attack nor hides a dip 
       }
   });
 });
+
+describe('review round 2 nit: the 2412 session seed is hashed', () => {
+  it('neighbouring seeds draw unrelated calls: every rhythm comes first about as often, and the next seed rarely repeats it', () => {
+    const it0 = lvl(2412).items[0];
+    const first = (seed: number) => JSON.stringify(sessionEchoItem(it0, seed).time!.callDurs);
+    const t0 = 1764800000000 >>> 0;
+    const count = new Map<string, number>();
+    let same = 0;
+    for (let s = 0; s < 1000; s++) {
+      const f = first(t0 + s);
+      count.set(f, (count.get(f) ?? 0) + 1);
+      if (s && f === first(t0 + s - 1)) same++;
+    }
+    expect(count.size).toBe(ONE_BAR_RHYTHMS.length);
+    for (const n of count.values()) expect(n).toBeGreaterThan(120);
+    expect(same).toBeLessThan(320);
+  });
+});

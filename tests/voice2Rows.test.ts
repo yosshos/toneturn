@@ -2,7 +2,7 @@
 // take; song: a row per phrase and a summary; scat: a row per chorus — every row under DETAIL_MAX_CHARS, even at the
 // largest sizes. Also the Voice-trainer row: signed octave, `on` against the grid, `db` / `h` after the old positions.
 import { describe, expect, it } from 'vitest';
-import { centsOctave, DETAIL_MAX_CHARS, sungDetailOf } from '../src/engine/takeDetail';
+import { centsOctave, DETAIL_MAX_CHARS, keyPc, sungDetailOf } from '../src/engine/takeDetail';
 import { noteDbHold, scatDetailRows, songDetailRows, timeDetailRows } from '../src/engine/voiceDetail';
 import { DEFAULT_RANGE, type VocalItem } from '../src/engine/vocal';
 import { songPlan, voiceSong, type SongGrade } from '../src/engine/voiceSongs';
@@ -154,5 +154,19 @@ describe('review round 2: the take seed in the rows (§4.5.6)', () => {
     const it2412 = sessionEarItem(vocalLevelByRef(2412)!.items[0], 42);
     expect(timeDetailRows(it2412, [4, 5], null, { ...common, seed: it2412.seed })[0].d.seed).toBe(42);
     expect(sungDetailOf({ id: 'x', rule: 'voice', form: 'vocal', verdict: 'clean', acc: 1, notes: [], seed: 7 }).d.seed).toBe(7);
+  });
+});
+
+describe('review round 2 nits: reserved keys win, one meaning of `key`', () => {
+  it('a form field in `more` never overrides a reserved key', () => {
+    const r = sungDetailOf({ id: 'x', rule: 'voice', form: 'time', verdict: 'clean', acc: 1, notes: [], seed: 3, more: { rv: 9, form: 'song', notes: 'no', seed: 1, hits: 4 } });
+    expect(r.d).toMatchObject({ rv: 2, form: 'time', seed: 3, hits: 4 });
+    expect(Array.isArray(r.d.notes)).toBe(true);
+  });
+  it('`key` is the tonic pitch class in every row kind', () => {
+    expect(keyPc(60)).toBe(0);
+    expect(keyPc(67)).toBe(7);
+    expect(keyPc(-1)).toBe(11);
+    expect(keyPc(7)).toBe(7);
   });
 });
