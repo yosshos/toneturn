@@ -343,7 +343,14 @@ const FULL_TABLES: Record<string, Readonly<Record<string, unknown>>> = {
 type Presence = true | Na;
 interface PartialTable { file: string; name: string; keys: () => string[]; decl: Record<CourseId, Presence> }
 const SRC = join(__dirname, '..', 'src');
-const read = (rel: string): string => readFileSync(join(SRC, rel), 'utf8');
+/** Every source file is read once per run (review round 5 B1: twelve ratchets used to re-read ~40 MB of src/ each). */
+const TEXT = new Map<string, string>();
+const textOf = (p: string): string => {
+  let t = TEXT.get(p);
+  if (t === undefined) TEXT.set(p, (t = readFileSync(p, 'utf8')));
+  return t;
+};
+const read = (rel: string): string => textOf(join(SRC, rel));
 
 /** Top-level keys of an object literal `NAME…= { … }` in a source file (strings, comments and regex literals skipped). */
 export function literalKeys(src: string, name: string): string[] {
@@ -678,22 +685,41 @@ const REMOVED_RATCHETS: { ratchet: string; why: string }[] = [
 ];
 interface CeilingsFile { patterns: Record<string, string>; scopes?: Record<string, Scope>; ceilings: Record<string, Record<string, number>> }
 const scopeOf = (name: string): Scope => RATCHETS[name]?.scope ?? 'all';
+/** Counts per file, memoized by (pattern, flags, scope): the one-way check re-counts a base pattern without a re-scan. */
+const COUNTS = new Map<string, Record<string, number>>();
 const countWith = (re: RegExp, scope: Scope = 'all'): Record<string, number> => {
+  const key = `${re.source}|${re.flags}|${scope}`;
+  const hit = COUNTS.get(key);
+  if (hit) return hit;
   const files = SCOPES[scope];
   const by: Record<string, number> = {};
   for (const f of srcFiles()) {
     const rel = relative(SRC, f).replace(/\\/g, '/');
     if (!files(rel)) continue;
-    const n = (readFileSync(f, 'utf8').match(re) ?? []).length;
+    const n = (textOf(f).match(re) ?? []).length;
     if (n) by[rel] = n;
   }
-  return sorted(by);
+  const out = sorted(by);
+  COUNTS.set(key, out);
+  return out;
 };
 const ratchetCounts = (): Record<string, Record<string, number>> => Object.fromEntries(Object.entries(RATCHETS).map(([name, r]) => [name, countWith(r.re, r.scope)]));
 type Base = { file: CeilingsFile | null; from: string; equalityOnly?: boolean } | { error: string };
 const gitOut = (args: string): string => execSync(`git ${args}`, { cwd: join(__dirname, '..'), stdio: ['ignore', 'pipe', 'ignore'] }).toString();
-/** The base ceilings: in CI the first parent's copy; off CI the copy origin/main has (null = no ceilings file yet). */
+/** The CI base commit: RATCHET_BASE (pages.yml passes github.event.before, the main tip before the push), unless it is
+ *  empty or all zeros (workflow_dispatch, a first push): then null, and the first parent is used (review round 5 S1). */
+const ciBaseRef = (v: string | undefined): string | null => (v && /^[0-9a-f]{7,40}$/i.test(v) && !/^0+$/.test(v) ? v : null);
+/** The base ceilings: in CI the copy main had before the push (else the first parent's); off CI the copy origin/main has
+ *  (null = no ceilings file yet). */
 const baseCeilings = (ci = !!process.env.CI): Base => {
+  const pushBase = ci ? ciBaseRef(process.env.RATCHET_BASE) : null;
+  if (pushBase) {
+    try {
+      return { file: JSON.parse(gitOut(`show ${pushBase}:${CEILINGS_REL}`)) as CeilingsFile, from: `${pushBase.slice(0, 8)} (CI: main before the push)` };
+    } catch {
+      return { file: null, from: `CI: the pre-push commit ${pushBase.slice(0, 8)} is missing or has no ceilings file: equality only`, equalityOnly: true };
+    }
+  }
   if (ci) {
     try {
       gitOut('rev-parse --verify HEAD~1');
@@ -724,7 +750,8 @@ const baseCeilings = (ci = !!process.env.CI): Base => {
 };
 /** Everything `next` does against `base` that is not reviewed (RAISES, PATTERN_CHANGES, NEW_RATCHETS): `errors`; and the
  *  review entries the base already covers: `stale` (an error off CI, a warning in CI). */
-const oneWayProblems = (next: CeilingsFile, base: CeilingsFile | null): { errors: string[]; stale: string[] } => {
+type Counter = (re: RegExp, scope: Scope) => Record<string, number>;
+const oneWayProblems = (next: CeilingsFile, base: CeilingsFile | null, count: Counter = countWith): { errors: string[]; stale: string[] } => {
   const out: string[] = [];
   const stale: string[] = [];
   const has = (name: string) => !!base?.patterns?.[name];
@@ -745,7 +772,7 @@ const oneWayProblems = (next: CeilingsFile, base: CeilingsFile | null): { errors
     if (changed) {
       if (!PATTERN_CHANGES.some((r) => r.ratchet === name)) out.push(`${name}: the pattern or scope differs from main's: list it in PATTERN_CHANGES`);
       // the base pattern in the base scope on today's tree: an edited pattern or a narrowed scope must not hide a raise
-      const old = countWith(new RegExp(b.patterns[name], 'g'), baseScope ?? scopeOf(name));
+      const old = count(new RegExp(b.patterns[name], 'g'), baseScope ?? scopeOf(name));
       for (const [f, n] of Object.entries(old)) if (!allowed(f, n)) out.push(`${name} ${f} (main's pattern): ${b.ceilings[name]?.[f] ?? 0} → ${n} (needs a RAISES entry)`);
     }
   }
@@ -756,10 +783,10 @@ const oneWayProblems = (next: CeilingsFile, base: CeilingsFile | null): { errors
   return { errors: out, stale };
 };
 /** The verdict the ratchet test enforces: errors always fail; stale entries fail off CI and only warn in CI. */
-const ratchetVerdict = (next: CeilingsFile, base: Base, ci: boolean): { fail: string[]; warn: string[] } => {
+const ratchetVerdict = (next: CeilingsFile, base: Base, ci: boolean, count: Counter = countWith): { fail: string[]; warn: string[] } => {
   if ('error' in base) return { fail: [base.error], warn: [] };
   if (base.equalityOnly) return { fail: [], warn: [`one-way check skipped: ${base.from}`] };
-  const p = oneWayProblems(next, base.file);
+  const p = oneWayProblems(next, base.file, count);
   return ci ? { fail: p.errors, warn: p.stale } : { fail: [...p.errors, ...p.stale], warn: [] };
 };
 
@@ -1109,7 +1136,7 @@ const listHits = (): { file: string; line: number; i: number; ids: string[] }[] 
     const rel = relative(SRC, f).replace(/\\/g, '/');
     if (!NOT_AUDIO(rel)) continue;
     // the whole file (an array may span lines, as the ratchet counts it); the hit sits on the line where it starts
-    const text = readFileSync(f, 'utf8');
+    const text = textOf(f);
     const seen = new Map<number, number>();
     for (const m of text.matchAll(new RegExp(COURSE_LIST_LITERAL_RE.source, 'g'))) {
       const line = text.slice(0, m.index).split('\n').length - 1;
@@ -1147,16 +1174,20 @@ const claimLists = (): { problems: string[]; ids: Map<ListSite, string[]> } => {
 };
 const PREFIX_RE = /startsWith\('(g|b|d|k|v|s)-'\)/g;
 const FALLBACK_RE = /\]\s*\?\? '(piano|keys|ear)'|\?\? COURSES\[0\]/g;
+let SRC_FILES: string[] | undefined;
 function srcFiles(dir = SRC): string[] {
-  return readdirSync(dir).flatMap((n) => {
+  if (dir === SRC && SRC_FILES) return SRC_FILES;
+  const out = readdirSync(dir).flatMap((n) => {
     const p = join(dir, n);
     return statSync(p).isDirectory() ? srcFiles(p) : /\.tsx?$/.test(n) ? [p] : [];
   });
+  if (dir === SRC) SRC_FILES = out;
+  return out;
 }
 const countByFile = (re: RegExp): Record<string, number> => {
   const out: Record<string, number> = {};
   for (const f of srcFiles()) {
-    const n = (readFileSync(f, 'utf8').match(re) ?? []).length;
+    const n = (textOf(f).match(re) ?? []).length;
     if (n) out[relative(SRC, f).replace(/\\/g, '/')] = n;
   }
   return out;
@@ -1295,7 +1326,7 @@ describe('R3 course wiring: every course is handled explicitly everywhere', () =
     const found: string[] = [];
     for (const f of srcFiles()) {
       const rel = relative(SRC, f).replace(/\\/g, '/');
-      for (const m of readFileSync(f, 'utf8').matchAll(/^(?:export )?const ([A-Za-z_]+): (?:Readonly<)?Partial<Record<CourseId/gm)) found.push(`${rel} ${m[1]}`);
+      for (const m of textOf(f).matchAll(/^(?:export )?const ([A-Za-z_]+): (?:Readonly<)?Partial<Record<CourseId/gm)) found.push(`${rel} ${m[1]}`);
     }
     const listed = PARTIAL_TABLES.filter((t) => !['INSTR', 'CHAIN_INSTS', 'WARM_ROTATION'].includes(t.name)).map((t) => `${t.file} ${t.name}`);
     expect(found.sort()).toEqual(listed.sort());
@@ -1366,9 +1397,9 @@ describe('R3 course wiring: every course is handled explicitly everywhere', () =
     const v = ratchetVerdict(file, base, ci);
     for (const w of v.warn) console.warn(`courseWiring ratchets (${'error' in base ? '' : base.from}): ${w}`);
     expect(v.fail, `against ${'error' in base ? 'no base' : base.from}`).toEqual([]);
-  }, 180_000);
+  }, 60_000);
 
-  it('ratchet base: a branch needs its review entries, a merge passes against its first parent, stale entries warn only in CI', () => {
+  it('ratchet base: a branch needs its review entries, a push passes against main before it, stale entries warn only in CI', () => {
     const cur = JSON.parse(readFileSync(CEILINGS_FILE, 'utf8')) as CeilingsFile;
     const drop = (f: CeilingsFile, names: string[]): CeilingsFile => ({
       patterns: Object.fromEntries(Object.entries(f.patterns).filter(([k]) => !names.includes(k))),
@@ -1379,31 +1410,43 @@ describe('R3 course wiring: every course is handled explicitly everywhere', () =
     const oldMain = drop(cur, newNames);
     for (const r of PATTERN_CHANGES) oldMain.patterns[r.ratchet] = `${cur.patterns[r.ratchet]}(?!x)`;
     const before: Base = { file: oldMain, from: 'old main' };
+    // a stub counter (review round 5 B1): main's pattern on today's tree counts what the current pattern counts
+    const stub: Counter = (re) => {
+      const name = Object.keys(cur.patterns).find((k) => re.source === cur.patterns[k] || re.source === `${cur.patterns[k]}(?!x)`);
+      return name ? cur.ceilings[name] : {};
+    };
+    const verdict = (next: CeilingsFile, base: Base, ci: boolean) => ratchetVerdict(next, base, ci, stub);
     // 1. the branch before the merge (off CI, base origin/main = old main): the entries are needed and present → passes
-    expect(ratchetVerdict(cur, before, false)).toEqual({ fail: [], warn: [] });
+    expect(verdict(cur, before, false)).toEqual({ fail: [], warn: [] });
     // … and a new ratchet without its entry fails
     const extra: CeilingsFile = { patterns: { ...cur.patterns, zzz: 'x' }, ceilings: { ...cur.ceilings, zzz: { 'a.ts': 1 } } };
-    expect(ratchetVerdict(extra, before, false).fail).toContain('zzz: a new ratchet (not on main): list it in NEW_RATCHETS');
+    expect(verdict(extra, before, false).fail).toContain('zzz: a new ratchet (not on main): list it in NEW_RATCHETS');
     // … and a raise against the base fails in CI too
     const raised: CeilingsFile = { patterns: cur.patterns, ceilings: { ...cur.ceilings, caseLabel: { ...cur.ceilings.caseLabel, 'zz/new.ts': 1 } } };
-    expect(ratchetVerdict(raised, before, true).fail).toContain('caseLabel zz/new.ts: 0 → 1 (needs a RAISES entry)');
-    // 2. the merge commit in CI against its first parent (= old main): passes, no warnings
-    expect(ratchetVerdict(cur, before, true)).toEqual({ fail: [], warn: [] });
-    // 3. the next commit on main (base = HEAD^1 = the merged file): the entries are stale → a warning in CI, an error off CI
+    expect(verdict(raised, before, true).fail).toContain('caseLabel zz/new.ts: 0 → 1 (needs a RAISES entry)');
+    // 2. the push in CI against main before it (RATCHET_BASE = github.event.before: a fast-forward of many commits or a
+    //    merge alike): passes, no warnings. A raise in any pushed commit shows in the tip's counts, so it fails (case 1).
+    expect(verdict(cur, before, true)).toEqual({ fail: [], warn: [] });
+    // 3. the next push (base = main after this one): the entries are stale → a warning in CI, an error off CI
     const after: Base = { file: cur, from: 'merged main' };
-    const ci = ratchetVerdict(cur, after, true);
+    const ci = verdict(cur, after, true);
     expect(ci.fail).toEqual([]);
     expect(ci.warn.length).toBe(PATTERN_CHANGES.length + NEW_RATCHETS.length + RAISES.length);
-    expect(ratchetVerdict(cur, after, false).fail.length).toBe(ci.warn.length);
+    expect(verdict(cur, after, false).fail.length).toBe(ci.warn.length);
     // 5. dropping a ratchet main has, or narrowing its scope, is not silent (review round 4 S4)
     const { courseCompare: _cc, ...restC } = cur.ceilings;
     const { courseCompare: _cp, ...restP } = cur.patterns;
     const dropped: CeilingsFile = { patterns: restP, scopes: cur.scopes, ceilings: restC };
-    expect(ratchetVerdict(dropped, after, true).fail).toContain('courseCompare: removed (main has it): list it in REMOVED_RATCHETS');
+    expect(verdict(dropped, after, true).fail).toContain('courseCompare: removed (main has it): list it in REMOVED_RATCHETS');
     const narrowed: CeilingsFile = { ...cur, scopes: { ...cur.scopes, caseLabel: 'all' } };
-    const wider = ratchetVerdict(narrowed, { file: { ...cur, scopes: { ...cur.scopes, caseLabel: 'not-audio' } }, from: 'm' }, true).fail;
+    const wider = verdict(narrowed, { file: { ...cur, scopes: { ...cur.scopes, caseLabel: 'not-audio' } }, from: 'm' }, true).fail;
     expect(wider).toContain('caseLabel: the pattern or scope differs from main\'s: list it in PATTERN_CHANGES');
     // 4. CI with no parent, or a parent without the file: equality only, with a warning
-    expect(ratchetVerdict(cur, { file: null, from: 'p', equalityOnly: true }, true)).toEqual({ fail: [], warn: ['one-way check skipped: p'] });
-  }, 180_000);
+    expect(verdict(cur, { file: null, from: 'p', equalityOnly: true }, true)).toEqual({ fail: [], warn: ['one-way check skipped: p'] });
+    // 6. the CI base ref: github.event.before, unless empty or all zeros (workflow_dispatch, a first push) → first parent
+    expect(ciBaseRef(undefined)).toBeNull();
+    expect(ciBaseRef('')).toBeNull();
+    expect(ciBaseRef('0000000000000000000000000000000000000000')).toBeNull();
+    expect(ciBaseRef('1ea77237')).toBe('1ea77237');
+  }, 30_000);
 });
