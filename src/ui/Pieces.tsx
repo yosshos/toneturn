@@ -23,6 +23,7 @@ import { WaitMode } from './WaitMode';
 import { PassageBar } from './PassageBar';
 import { noteNameIn, waitMissLine, type WaitMiss } from '../engine/piece/waitTake';
 import { scoreTake } from '../engine/piece/scoreMarks';
+import { barAt, carriedBeat } from '../engine/piece/scoreCursor';
 import type { NoteMark } from '../engine/noteMarks';
 import { DEFAULT_CAL } from './drillSettings';
 import { inputLatency } from '../engine/latency';
@@ -551,6 +552,7 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart }: {
     setPlayedLive(undefined);
   }, [gen]);
   const beatAt = useRef<{ beat: number; t: number } | null>(null);
+  const tintRef = useRef<(beat: number | null) => void>(() => {});
   const ft = flowTask(plan, flow, p);
   const task = ft.task;
   const hasMidi = midi.devices.length > 0;
@@ -573,12 +575,26 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart }: {
   fromStart.current = task ? (p.bars[task.from]?.start ?? 0) : 0;
   const cursorSource = useMemo(
     () => () => {
-      const b = beatAt.current;
-      if (!b) return null;
-      return b.beat + Math.min(0.15, Math.max(0, (performance.now() - b.t) / (60000 / bpmRef.current))) + fromStart.current;
+      const b = carriedBeat(beatAt.current, performance.now(), bpmRef.current);
+      return b === null ? null : b + fromStart.current;
     },
     [],
   );
+  // Owner 2026-12-04 ("in the no-tempo stage the cursor is not in sync with what I play, it lags behind"): wait mode
+  // moved the cursor through React state (a render of this whole screen, then the score redrawn for the new mark, then
+  // a 120 ms CSS slide). Now the note that completes a chord writes the next onset here, and the score's frame loop
+  // puts the cursor on it at the next frame — no clock, no render in between.
+  const waitBeat = useRef<number | null>(null);
+  const waitSource = useMemo(() => () => waitBeat.current, []);
+  /** The bar the bar tint was last set for: the state changes once a bar, not 20 times a second. */
+  const tintBar = useRef(-1);
+  const tint = (beat: number | null) => {
+    const bar = beat === null ? -1 : barAt(p.bars, beat + fromStart.current);
+    if (bar === tintBar.current && beat !== null) return;
+    tintBar.current = bar;
+    setCursor(beat);
+  };
+  tintRef.current = tint;
   const passageSource = useMemo(
     () => () => {
       const b = cursorSource();
@@ -597,7 +613,7 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart }: {
     const id = setInterval(() => {
       const b = beatAt.current;
       if (!b) return;
-      setCursor(b.beat + Math.min(0.98, Math.max(0, (performance.now() - b.t) / (60000 / bpmRef.current))));
+      tintRef.current(b.beat);
     }, 50);
     return () => clearInterval(id);
   }, [hasTask]);
@@ -651,7 +667,8 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart }: {
     setAuto(flowOn);
     setGen((g) => g + 1);
     beatAt.current = null;
-    setCursor(null);
+    waitBeat.current = null;
+    tint(null);
   };
   /** Same kind of task (the take flows on by itself); a new kind gets its brief and waits for Play (owner rule). */
   const sameKind = (a: FlowTask, b: FlowTask) => !!a.task && !!b.task && a.stage === b.stage && a.pre === b.pre && a.memory === b.memory && a.task.kind === b.task.kind;
@@ -661,7 +678,8 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart }: {
     setIssue(o.issue ?? null);
     save(pl, fl);
     beatAt.current = null;
-    setCursor(null);
+    waitBeat.current = null;
+    tint(null);
     const nft = flowTask(pl, fl, p);
     const brief = changed(ft, nft) ? briefOf(nft, p, lang, inst) : null;
     if (!o.take) {
@@ -889,7 +907,7 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart }: {
               focusKey={gen}
               live={untimed ? undefined : live}
               played={toWritten(untimed && wait ? played : running ? playedLive : !untimed && last && lastTask && lastTask.from === task.from && lastTask.to === task.to ? played : undefined)}
-              cursorSource={untimed && wait ? undefined : cursorSource}
+              cursorSource={untimed && wait ? waitSource : cursorSource}
             />
           )}
           {inst.notation.tab && !ft.memory && <PieceTab piece={p} from={task.from} to={task.to} lang={lang} />}
@@ -902,14 +920,18 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart }: {
               to={task.to}
               {...(hand ? { hand } : {})}
               lang={lang}
-              onCursor={(b) => setCursor(b)}
+              onCursor={(b) => {
+                waitBeat.current = b === null ? null : b + fromStart.current;
+                tint(b);
+              }}
               bpm={slow}
               onMarks={(mk, pl) => {
                 setMarks(mk);
                 setPlayed(pl);
               }}
               onDone={(acc, stops, miss, log) => {
-                setCursor(null);
+                waitBeat.current = null;
+                tint(null);
                 onPre(acc, (stops ?? 0) > 0, miss, log);
               }}
             />
@@ -932,7 +954,11 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart }: {
                     setTalking(false);
                   }
                 }}
-                onBeat={(b) => (beatAt.current = b >= 0 ? { beat: b, t: performance.now() } : null)}
+                onBeat={(b) => {
+                  // the take's end (−1): the bar tint keeps the last place (no jump back to the bar's start)
+                  if (b < 0 && beatAt.current) setCursor(beatAt.current.beat);
+                  beatAt.current = b >= 0 ? { beat: b, t: performance.now() } : null;
+                }}
                 liveMarks={!ft.memory && !untimed}
                 onLive={(l) => {
                   const t = l && l.perNote.length ? scoreTake(p, task.from, l.perNote, l.extras) : null;

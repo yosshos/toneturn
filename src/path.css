@@ -2258,6 +2258,12 @@ button.chip.on {
 .score-bar.now { background: rgba(255, 201, 77, 0.22); outline: 2px solid rgba(255, 166, 0, 0.55); }
 .score-bar:focus-visible { outline: 2px solid #2b6cff; }
 .score-cursor { position: absolute; width: 3px; margin-left: -1px; background: #ff3b6b; border-radius: 2px; pointer-events: none; transition: left 0.12s linear; }
+/* the take's marks (owner 2026-12-04): painted on the drawn notes, no redraw of the score per note played; live marks win */
+.score-view [data-mark='ok'] path { fill: #0b7a6d; stroke: #0b7a6d; }
+.score-view [data-mark='early'] path { fill: #c25a12; stroke: #c25a12; }
+.score-view [data-mark='late'] path { fill: #6d28d9; stroke: #6d28d9; }
+.score-view [data-mark='wrong'] path, .score-view [data-mark='missed'] path { fill: #d6337a; stroke: #d6337a; }
+.score-view [data-mark='extra'] path { fill: #1e1033; stroke: #1e1033; }
 /* live marks while the take runs (owner 2026-12-03): painted on the drawn notes, the same colours as after the take */
 .score-view [data-live='ok'] path { fill: #0b7a6d; stroke: #0b7a6d; }
 .score-view [data-live='early'] path { fill: #c25a12; stroke: #c25a12; }
