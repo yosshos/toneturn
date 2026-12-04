@@ -41,6 +41,8 @@ export interface NavEntry {
   short?: Tx;
   /** The search palette's line, when it says more than the label. */
   search?: Tx;
+  /** More words the palette finds it by, in any language (never shown, so not translated): its earlier names. */
+  aliases?: string[];
 }
 
 // ───────────────────────────── Practice: the course's places ─────────────────────────────
@@ -140,7 +142,7 @@ export const PROGRESS_LINKS: (NavEntry & { id: ProgressLinkId })[] = [
 ];
 /** Check yourself (the menu sheet's group since 2026-11-08): the level test and the mic & sound check. */
 export const CHECK_LINKS: NavEntry[] = [
-  { id: 'placement', label: { en: 'Find my level', he: 'מציאת הרמה שלי' } },
+  { id: 'placement', label: { en: 'Find my level', he: 'מציאת הרמה שלי' }, aliases: ['בדיקת רמה', 'מבחן רמה', 'level test', 'placement'] },
   // The screen's own name (strings.ts `diagnostics`); the palette also finds it by what it checks.
   { id: 'diagnostics', label: { en: 'Voice check', he: 'בדיקת קול' }, search: { en: 'Mic & sound check', he: 'בדיקת מיקרופון וצליל' } },
 ];

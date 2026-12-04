@@ -25,25 +25,79 @@ const MODES: { course: CourseId; examPrep: boolean; jazz: Jazz }[] = COURSE_IDS.
 );
 const ctxOf = (m: (typeof MODES)[number]): CourseCtx => ({ active: m.course, mine: [m.course], open: () => {}, examPrep: m.examPrep, setExamPrep: () => {}, jazzOn: m.jazz !== 'off', jazzFocus: m.jazz === 'focus', setJazzFocus: () => {} });
 const render = (m: (typeof MODES)[number], el: ReactElement) => renderToStaticMarkup(createElement(CourseContext.Provider, { value: ctxOf(m) }, el));
-const all = (html: string, re: RegExp) => [...html.matchAll(re)].map((x) => x[1]);
+/** The rendered markup as a small element tree (React's server output is well formed), queried by attribute and class
+ *  token — never by the order or exact spelling of attributes (review round 1: `pt-tile pt-new`, or data-hub written
+ *  before the class, slipped past a string match). */
+interface El { tag: string; attrs: Record<string, string>; children: El[]; parent: El | null }
+const VOID = new Set(['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'source', 'track', 'wbr']);
+const unescape = (s: string) => s.replace(/&quot;/g, '"').replace(/&#x27;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
+function parseDom(html: string): El {
+  const root: El = { tag: '#root', attrs: {}, children: [], parent: null };
+  let cur = root;
+  for (const m of html.matchAll(/<!--[\s\S]*?-->|<(\/?)([a-zA-Z][\w:-]*)((?:\s+[^\s=>/]+(?:=(?:"[^"]*"|'[^']*'|[^\s>]+))?)*)\s*(\/?)>/g)) {
+    if (!m[2]) continue;
+    const tag = m[2].toLowerCase();
+    if (m[1]) {
+      let n: El | null = cur;
+      while (n && n.tag !== tag) n = n.parent;
+      if (n?.parent) cur = n.parent;
+      continue;
+    }
+    const attrs: Record<string, string> = {};
+    for (const a of m[3].matchAll(/([^\s=>/]+)(?:=(?:"([^"]*)"|'([^']*)'|([^\s>]+)))?/g)) attrs[a[1].toLowerCase()] = unescape(a[2] ?? a[3] ?? a[4] ?? '');
+    const el: El = { tag, attrs, children: [], parent: cur };
+    cur.children.push(el);
+    if (!m[4] && !VOID.has(tag)) cur = el;
+  }
+  return root;
+}
+const descendants = (el: El): El[] => el.children.flatMap((c) => [c, ...descendants(c)]);
+const find = (el: El, pred: (e: El) => boolean): El[] => descendants(el).filter(pred);
+const hasClass = (e: El, c: string) => (e.attrs.class ?? '').split(/\s+/).includes(c);
+const one = (el: El, pred: (e: El) => boolean, what: string): El => {
+  const xs = find(el, pred);
+  if (xs.length !== 1) throw new Error(`${what}: ${xs.length} found`);
+  return xs[0];
+};
+/** An element's key in the given attribute, or a marker that fails every comparison (a tile without a key counts). */
+const keyOf = (e: El, attr: string) => e.attrs[attr] ?? `<${e.tag}.${e.attrs.class ?? ''} without ${attr}>`;
+const isButton = (e: El) => e.tag === 'button' || e.tag === 'a' || e.attrs.role === 'button';
 
-/** The side menu's sub-items of the section a route opens (one section is open at a time). */
+const sidebar = (m: (typeof MODES)[number], route: string, lang: 'en' | 'he' = 'en') => parseDom(render(m, createElement(Sidebar, { route, lang, onNav: () => {}, me: { name: 'A', streak: 0, onOpen: () => {} } })));
+/** The side menu's sub-items of the section a route opens (one section is open at a time): every button in the open
+ *  sub-lists, keyed or not. */
 const sideChildren = (m: (typeof MODES)[number], route: string, lang: 'en' | 'he' = 'en') =>
-  all(render(m, createElement(Sidebar, { route, lang, onNav: () => {}, me: { name: 'A', streak: 0, onOpen: () => {} } })), /class="sn-subitem[^"]*"[^>]*data-nav="([^"]+)"/g);
-const sideHeads = (m: (typeof MODES)[number]) => all(render(m, createElement(Sidebar, { route: 'home', lang: 'en', onNav: () => {}, me: { name: 'A', streak: 0, onOpen: () => {} } })), /class="sn-item[^"]*"[^>]*data-nav="([^"]+)"/g);
+  find(sidebar(m, route, lang), (e) => hasClass(e, 'sn-sub'))
+    .flatMap((sub) => find(sub, isButton))
+    .map((e) => keyOf(e, 'data-nav'));
+const sideHeads = (m: (typeof MODES)[number]) => find(sidebar(m, 'home'), (e) => isButton(e) && hasClass(e, 'sn-item')).map((e) => keyOf(e, 'data-nav'));
 /** The Practice page's place cards and tools strip (data-hub keys; a place's key is its Practice row). */
 const ROW_TO_ID: Record<string, string> = { lessons: 'learned', games: 'gamelist' };
 const practice = (m: (typeof MODES)[number], lang: 'en' | 'he' = 'en') => {
   const t = STRINGS[lang];
   const html = render(m, createElement(PlayScreen, { t, progress: emptyProgress(), onGame: () => {}, onTrueFalse: () => {}, onDuel: () => {}, onOnline: () => {}, onGhost: () => {}, onDaily: () => {}, onPuzzle: () => {}, lang, hub: () => {} }));
+  const dom = parseDom(html);
+  const hub = one(dom, (e) => 'data-practice-hub' in e.attrs, 'the Practice hub');
+  const grid = one(hub, (e) => hasClass(e, 'pt-places'), 'the places grid');
+  const strip = one(hub, (e) => e.attrs['data-hub-group'] === 'tools', 'the tools strip');
+  // every clickable thing and every tile in the card and tool areas, with or without data-hub
+  const inGrid = find(grid, (e) => isButton(e) || hasClass(e, 'pt-tile') || hasClass(e, 'pt-tool'));
+  const inStrip = find(strip, (e) => isButton(e) || hasClass(e, 'pt-tile') || hasClass(e, 'pt-tool'));
+  // and nothing card-like anywhere else on the hub (outside the grid and the strip only the games' kind chips and the
+  // continue button may be clickable)
+  const elsewhere = find(hub, (e) => (isButton(e) || hasClass(e, 'pt-tile') || hasClass(e, 'pt-tool') || 'data-hub' in e.attrs) && !inGrid.includes(e) && !inStrip.includes(e) && !('data-hub-cat' in e.attrs) && !('data-continue-go' in e.attrs));
   return {
     html,
-    places: all(html, /class="pt-tile"[^>]*data-hub="([^"]+)"/g).map((k) => ROW_TO_ID[k] ?? k),
-    tools: all(html, /class="pt-tool"[^>]*data-hub="([^"]+)"/g),
+    places: inGrid.map((e) => keyOf(e, 'data-hub')).map((k) => ROW_TO_ID[k] ?? k),
+    tools: inStrip.map((e) => keyOf(e, 'data-hub')),
+    elsewhere: elsewhere.map((e) => `${e.tag}.${e.attrs.class ?? ''}[${e.attrs['data-hub'] ?? ''}]`),
   };
 };
+/** The menu sheet's rows: every button in its link lists. */
 const sheet = (m: (typeof MODES)[number]) =>
-  all(render(m, createElement(MenuSheet, { t: STRINGS.en, settings: { ...DEFAULT_SETTINGS, uiLang: 'en' }, user: null, onClose: () => {}, onNavigate: () => {}, onSettings: () => {} })), /data-menu="([^"]+)"/g);
+  find(parseDom(render(m, createElement(MenuSheet, { t: STRINGS.en, settings: { ...DEFAULT_SETTINGS, uiLang: 'en' }, user: null, onClose: () => {}, onNavigate: () => {}, onSettings: () => {} }))), (e) => hasClass(e, 'menu-links'))
+    .flatMap((nav) => find(nav, isButton))
+    .map((e) => keyOf(e, 'data-menu'));
 const name = (m: (typeof MODES)[number]) => `${m.course}${m.examPrep ? ' exam-prep' : ''} jazz:${m.jazz}`;
 
 describe('side menu ⇄ in-screen menus (navRegistry.ts)', () => {
@@ -52,6 +106,7 @@ describe('side menu ⇄ in-screen menus (navRegistry.ts)', () => {
       const p = practice(m);
       expect(p.places.length, name(m)).toBeGreaterThan(0);
       expect(sideChildren(m, 'arcade'), name(m)).toEqual(p.places);
+      expect(p.elsewhere, `${name(m)}: a card outside the places grid and the tools strip`).toEqual([]);
     }
   });
   it('Tools: the side menu, the Practice tools strip and the menu sheet list the same tools', () => {

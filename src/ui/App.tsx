@@ -4570,7 +4570,8 @@ export function App() {
     if (id === 'log') return setLogOpen(true);
     if (id === 'improv') (improvInit.current = null), (improvWorkout.current = false);
     // The voice's Drills are the vocal programs (courseRows.ts COURSE_NAV).
-    go(navRoute(id, activeC) as Route);
+    // The course the menus were built from (CourseContext), so the list and its routes never disagree.
+    go(navRoute(id, courseCtx.active) as Route);
   };
 
   // AUDIT-5 #5: act on a plateau — step back on the tempo ladder, another key, or open the item (loop the weak bars

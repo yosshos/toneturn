@@ -26,7 +26,13 @@ export type PaletteHit =
 function navEntries(ctx?: NavCtx): NavEntry[] {
   if (ctx) return allNavEntries(ctx);
   const out = new Map<NavId, NavEntry>();
-  for (const course of COURSE_IDS) for (const e of allNavEntries({ course })) if (!out.has(e.id)) out.set(e.id, e);
+  // one entry per screen; it is found by every course's name for it (the voice's "Voice drills", the others' "Drills")
+  const every = COURSE_IDS.flatMap((course) => [false, true].flatMap((examPrep) => (['off', 'on'] as const).map((jazz): NavCtx => ({ course, examPrep, jazz }))));
+  for (const c of every)
+    for (const e of allNavEntries(c)) {
+      const had = out.get(e.id);
+      out.set(e.id, had ? { ...had, aliases: [...(had.aliases ?? []), e.label.en, e.label.he] } : e);
+    }
   return [...out.values()];
 }
 const SETTINGS: { id: string; en: string; he: string }[] = [
@@ -46,7 +52,7 @@ const norm = (s: string) => s.toLowerCase().normalize('NFKD').replace(/[֑-ׇ]/g
 export function buildIndex(lang: Lang, ctx?: NavCtx): (PaletteHit & { hay: string })[] {
   const other: Lang = lang === 'he' ? 'en' : 'he';
   const out: (PaletteHit & { hay: string })[] = [];
-  for (const n of navEntries(ctx)) out.push({ kind: 'nav', id: n.id, title: (n.search ?? n.label)[lang], sub: lang === 'he' ? 'מסך' : 'Screen', hay: norm(`${n.label.en} ${n.label.he} ${n.search?.en ?? ''} ${n.search?.he ?? ''}`) });
+  for (const n of navEntries(ctx)) out.push({ kind: 'nav', id: n.id, title: (n.search ?? n.label)[lang], sub: lang === 'he' ? 'מסך' : 'Screen', hay: norm(`${n.label.en} ${n.label.he} ${n.search?.en ?? ''} ${n.search?.he ?? ''} ${(n.aliases ?? []).join(' ')}`) });
   for (const st of SETTINGS) out.push({ kind: 'settings', id: st.id, title: st[lang], sub: lang === 'he' ? 'הגדרות' : 'Settings', hay: norm(`${st.en} ${st.he} settings הגדרות`) });
   for (const [id, T] of Object.entries(TOPIC_GEN)) {
     if (!topicVerified(id)) continue;

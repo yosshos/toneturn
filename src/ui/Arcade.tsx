@@ -14,7 +14,7 @@ import '../practice3.css';
 export { COURSE_GAMES, COURSE_ROWS, courseRows };
 import type { CourseId } from '../engine/courses';
 import { Icon } from './icons';
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { DomainId } from '../engine/rating';
 import type { Strings } from '../i18n/strings';
 import { localDay, ratingsOf, type Progress } from '../storage/progress';
@@ -376,8 +376,9 @@ export function PlayScreen({ t, progress, onGame, onTrueFalse, onDuel, onOnline,
   const courseNow = useCourse();
   const { active: course, examPrep, setExamPrep, jazzOn } = courseNow;
   // 2026-12-04: the places and tools come from the navigation registry, the side menu's own lists.
-  const navCtx = navCtxOf(courseNow);
-  const places = practicePlaces(navCtx);
+  const navCtx = useMemo(() => navCtxOf(courseNow), [courseNow.active, courseNow.examPrep, courseNow.jazzOn, courseNow.jazzFocus]); // eslint-disable-line react-hooks/exhaustive-deps
+  const places = useMemo(() => practicePlaces(navCtx), [navCtx]);
+  const tools = useMemo(() => practiceTools(navCtx), [navCtx]);
   const hasGames = places.some((p) => p.id === 'gamelist');
   // SPEC-JAZZ-FOLD: the jazz games only while the jazz pack is open in the course.
   const gamesHere = courseGames(course, jazzOn);
@@ -539,7 +540,7 @@ export function PlayScreen({ t, progress, onGame, onTrueFalse, onDuel, onOnline,
           )}
           <section className="pt-tools pt-strip" aria-label={HUB_TX.tools[lang]} data-hub-group="tools">
             <div className="pt-tool-row">
-              {practiceTools(navCtx).map((e) => (
+              {tools.map((e) => (
                 <button key={e.id} className="pt-tool" onClick={() => hub(e.id)} data-hub={e.id} aria-label={(e.short ?? e.label)[lang]} title={(e.short ?? e.label)[lang]}>
                   <HubIcon k={e.id} size={22} />
                   <small>{(e.short ?? e.label)[lang]}</small>

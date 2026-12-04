@@ -4,7 +4,7 @@
 // all positioning is logical. Below 1100 px (or when collapsed) it is a narrow rail of icons with tooltips.
 import { CourseChip } from './CourseSwitcher';
 import { useCourse } from './courseContext';
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { NavIcon } from './Arcade';
 import { Logo } from './brand/Logo';
 import { Icon } from './icons';
@@ -71,7 +71,7 @@ export function Sidebar({ route, lang, onNav, badges, me, extra }: { route: stri
     });
   };
   const course = useCourse();
-  const tree = navTree(navCtxOf(course));
+  const tree = useMemo(() => navTree(navCtxOf(course)), [course.active, course.examPrep, course.jazzOn, course.jazzFocus]); // eslint-disable-line react-hooks/exhaustive-deps
   const badge = (id: NavId) => {
     const b = badges?.[id];
     if (!b) return null;
