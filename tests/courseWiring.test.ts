@@ -135,9 +135,19 @@ const drillOf = (fx: Fixture): Drill => {
   if (!fx.drill) throw new Error('no drill');
   return fx.drill;
 };
-/** A copy of the fixture's drill with four alternating-then-doubled hand strokes (R L R R) — sticking-shaped. */
-const stickingDrill = (fx: Fixture): Drill => {
+/**
+ * Run a drill probe twice: on the drill as generated (spec.instrument set) and on a copy with spec.instrument removed,
+ * so the family prefix alone must decide (most sites test `instrument === … || family.startsWith(…)`: without the second
+ * run the prefix branch would be dead in this test). Equal → the value; different → both, which never matches a decision.
+ */
+const both = <T>(fx: Fixture, f: (d: Drill) => T): T | { withInstrument: T; prefixOnly: T } => {
   const d = drillOf(fx);
+  const a = f(d);
+  const b = f({ ...d, spec: { ...d.spec, instrument: undefined } });
+  return JSON.stringify(a) === JSON.stringify(b) ? a : { withInstrument: a, prefixOnly: b };
+};
+/** A copy of a drill with four alternating-then-doubled hand strokes (R L R R) — sticking-shaped. */
+const stickingDrill = (d: Drill): Drill => {
   const n0 = d.notes[0];
   return { ...d, notes: ['R', 'L', 'R', 'R'].map((hand, i) => ({ ...n0, beat: i, hand: hand as 'R' | 'L', chordId: undefined })) };
 };
@@ -161,10 +171,10 @@ const PROBES: Probe[] = [
     { ear: NO_FAMILIES, voice: 'one-segment kind', keys: 'one-segment kind', guitar: 'one-segment kind', bass: 'one-segment kind', drums: 'two-segment kind' },
     (fx) => perFamily(fx, (f) => (parseItem({ itemId: `${f}:1:rock:0`, family: f, key: 0 } as never).kind === '1:rock' ? 'two-segment kind' : 'one-segment kind'))),
   probe('engine/analysis/keyMastery.ts instrumentOf', ['engine/analysis/keyMastery.ts NO_KEYS', 'engine/analysis/keyMastery.ts instrumentOf'],
-    { ear: NO_FAMILIES, voice: 'voice', keys: 'piano', guitar: 'guitar', bass: 'bass', drums: null } as Record<CourseId, KeyInstrument | null | Na>,
+    { ear: NO_FAMILIES, voice: 'voice', keys: 'piano', guitar: 'guitar', bass: 'bass', drums: null } satisfies Record<CourseId, KeyInstrument | null | Na>,
     (fx) => perFamily(fx, (f) => instrumentOf(f as FamilyId))),
   probe('engine/drills/offerLevel.ts instOfFamily', ['engine/drills/offerLevel.ts instOfFamily'],
-    { ear: NO_FAMILIES, voice: na('voice families are not offered through the drill hub'), keys: 'piano', guitar: 'guitar', bass: 'bass', drums: 'drums' } as Record<CourseId, HubInst | Na>,
+    { ear: NO_FAMILIES, voice: na('voice families are not offered through the drill hub'), keys: 'piano', guitar: 'guitar', bass: 'bass', drums: 'drums' } satisfies Record<CourseId, HubInst | Na>,
     (fx) => perFamily(fx, instOfFamily)),
   probe('engine/courseStart.ts DRILL_PREFIX (courseHasProgress)', ['engine/courseStart.ts DRILL_PREFIX'],
     // a family's items count as progress in exactly its own course (voice counts vocal levels instead)
@@ -180,61 +190,64 @@ const PROBES: Probe[] = [
   // ── drill classifiers (silent default: piano technique) ──
   probe('engine/drills/events.ts drillEvents (isGuitarDrill / isBassTechDrill / isDrumDrill / secondTag)',
     ['engine/drills/events.ts isGuitarDrill', 'engine/drills/events.ts isBassTechDrill', 'engine/drills/events.ts isDrumDrill', 'engine/drills/events.ts secondTag'],
-    { ear: NOT_DRILLS, voice: NOT_DRILLS, keys: 'instrument/piano-tech', guitar: 'instrument/guitar-tech', bass: 'instrument/bass-tech', drums: 'instrument/drum-tech' },
-    (fx) => drillEvents(drillOf(fx), M, '2026-12-04T00:00:00Z', 's', 0)[0]?.tags?.[0]?.sub),
+    // the technique sub-skill (isDrumDrill / isBassTechDrill / isGuitarDrill) and the timing share (secondTag: the d- catch-all
+    // gives drums 0.3; keys and bass get the evenness 0.2)
+    { ear: NOT_DRILLS, voice: NOT_DRILLS, keys: 'instrument/piano-tech@0.8 + timing/subdivide@0.2', guitar: 'instrument/guitar-tech@1', bass: 'instrument/bass-tech@0.8 + timing/subdivide@0.2', drums: 'instrument/drum-tech@0.7 + timing/subdivide@0.3' },
+    (fx) => both(fx, (d) => drillEvents(d, M, '2026-12-04T00:00:00Z', 's', 0)[0]?.tags?.map((t) => `${t.sub}@${t.w}`).join(' + '))),
   probe('engine/drills/events.ts isGuitarDrill', [],
     { ear: NOT_DRILLS, voice: NOT_DRILLS, keys: false, guitar: true, bass: true, drums: false },
-    (fx) => isGuitarDrill(drillOf(fx))),
+    (fx) => both(fx, isGuitarDrill)),
   probe('engine/drills/events.ts isBassTechDrill', [],
     { ear: NOT_DRILLS, voice: NOT_DRILLS, keys: false, guitar: false, bass: true, drums: false },
-    (fx) => isBassTechDrill(drillOf(fx))),
+    (fx) => both(fx, isBassTechDrill)),
   probe('engine/drills/events.ts isDrumDrill', [],
     { ear: NOT_DRILLS, voice: NOT_DRILLS, keys: false, guitar: false, bass: false, drums: true },
-    (fx) => isDrumDrill(drillOf(fx))),
+    (fx) => both(fx, isDrumDrill)),
   probe('engine/drills/tierBounds.ts drillInst', ['engine/drills/tierBounds.ts drillInst'],
-    { ear: NOT_DRILLS, voice: NOT_DRILLS, keys: 'piano', guitar: 'guitar', bass: 'bass', drums: na('drums are tiered by the drum ladder, not TierInst') } as Record<CourseId, TierInst | Na>,
-    (fx) => drillInst(drillOf(fx))),
+    { ear: NOT_DRILLS, voice: NOT_DRILLS, keys: 'piano', guitar: 'guitar', bass: 'bass', drums: na('drums are tiered by the drum ladder, not TierInst') } satisfies Record<CourseId, TierInst | Na>,
+    (fx) => both(fx, drillInst)),
   probe('engine/drills/touch.ts pianoTouch', ['engine/drills/touch.ts pianoTouch'],
     // true = graded for piano touch (velocity) on MIDI
     { ear: NOT_DRILLS, voice: NOT_DRILLS, keys: true, guitar: false, bass: false, drums: na('drum velocity is graded by drumAnalyze, not pianoTouch') },
-    (fx) => pianoTouch(drillOf(fx), false)),
+    (fx) => both(fx, (d) => pianoTouch(d, false))),
   probe('engine/drills/guitarAnalyze.ts isBassDrill', ['engine/drills/guitarAnalyze.ts isBassDrill'],
     { ear: NOT_DRILLS, voice: NOT_DRILLS, keys: false, guitar: false, bass: true, drums: false },
-    (fx) => isBassDrill(drillOf(fx))),
+    (fx) => both(fx, isBassDrill)),
   probe('ui/DrillTake.tsx isBassDrill', ['ui/DrillTake.tsx isBassDrill'],
     { ear: NOT_DRILLS, voice: NOT_DRILLS, keys: false, guitar: false, bass: true, drums: false },
-    (fx) => uiIsBassDrill(drillOf(fx))),
+    (fx) => both(fx, uiIsBassDrill)),
   probe('engine/drills/notMeasured.ts notMeasuredLine', ['engine/drills/notMeasured.ts isBass'],
     { ear: NOT_DRILLS, voice: NOT_DRILLS, keys: 'piano line', guitar: 'guitar line', bass: 'bass line', drums: 'drum line' },
     (fx) => {
-      const en = notMeasuredLine(drillOf(fx), 'mic').en;
-      return /each stroke/.test(en) ? 'drum line' : en === 'Not measured: tone and posture.' ? 'bass line' : /buzz, muting/.test(en) ? 'guitar line' : /inside a chord/.test(en) ? 'piano line' : en;
+      const line = (d: Drill) => {
+        const en = notMeasuredLine(d, 'mic').en;
+        return /each stroke/.test(en) ? 'drum line' : en === 'Not measured: tone and posture.' ? 'bass line' : /buzz, muting/.test(en) ? 'guitar line' : /inside a chord/.test(en) ? 'piano line' : en;
+      };
+      return both(fx, line);
     }),
   probe('engine/analysis/groove.ts feedsGroove', ['engine/analysis/groove.ts feedsGroove'],
     { ear: NOT_DRILLS, voice: NOT_DRILLS, keys: false, guitar: false, bass: true, drums: false },
-    (fx) => feedsGroove(drillOf(fx))),
+    (fx) => both(fx, feedsGroove)),
   probe('engine/channelPlan.ts fadeable', ['engine/channelPlan.ts fadeable'],
     { ear: NOT_DRILLS, voice: NOT_DRILLS, keys: true, guitar: true, bass: true, drums: false },
-    (fx) => fadeable({ ...drillOf(fx), show: undefined, untimed: undefined, listen: undefined, phrase: undefined, form: undefined, chart: undefined, goal: {} } as unknown as Drill)),
+    (fx) => both(fx, (d) => fadeable({ ...d, show: undefined, untimed: undefined, listen: undefined, phrase: undefined, form: undefined, chart: undefined, goal: {} } as unknown as Drill))),
   probe('engine/drills/bandTimeline.ts unisonLine', ['engine/drills/bandTimeline.ts unisonLine'],
     // with a unison part and no written line: pitched courses double their own notes, drums none
     { ear: NOT_DRILLS, voice: NOT_DRILLS, keys: 'doubles', guitar: 'doubles', bass: 'doubles', drums: 'silent' },
-    (fx) => (unisonLine({ ...drillOf(fx), unison: {} } as unknown as Drill).length ? 'doubles' : 'silent')),
+    (fx) => both(fx, (d) => (unisonLine({ ...d, unison: {} } as unknown as Drill).length ? 'doubles' : 'silent'))),
   probe('engine/fingering/drums.ts isMixedSticking', ['engine/fingering/drums.ts isMixedSticking'],
     { ear: NOT_DRILLS, voice: NOT_DRILLS, keys: false, guitar: false, bass: false, drums: true },
-    (fx) => isMixedSticking(stickingDrill(fx))),
+    (fx) => both(fx, (d) => isMixedSticking(stickingDrill(d)))),
   probe('engine/drills/custom.ts customFromDrill', ['engine/drills/custom.ts customFromDrill'],
     { ear: NOT_DRILLS, voice: NOT_DRILLS, keys: 'piano', guitar: 'guitar', bass: 'bass', drums: na('drum items are not copied into the drill creator') },
-    (fx) => {
-      const c = customFromDrill(drillOf(fx), 'x', '2026-12-04T00:00:00Z');
-      return c ? (c.instrument ?? 'piano') : null;
-    }),
+    (fx) =>
+      both(fx, (d) => {
+        const c = customFromDrill(d, 'x', '2026-12-04T00:00:00Z');
+        return c ? (c.instrument ?? 'piano') : null;
+      })),
   probe('engine/drills/plan.ts withBassTuning', ['engine/drills/plan.ts withBassTuning'],
     { ear: NOT_DRILLS, voice: NOT_DRILLS, keys: 'unchanged', guitar: 'unchanged', bass: 'retuned', drums: 'unchanged' },
-    (fx) => {
-      const d = drillOf(fx);
-      return withBassTuning([{ ...d, spec: { ...d.spec, tuning: undefined } }], 'bass5')[0].spec.tuning === 'bass5' ? 'retuned' : 'unchanged';
-    }),
+    (fx) => both(fx, (d) => (withBassTuning([{ ...d, spec: { ...d.spec, tuning: undefined } }], 'bass5')[0].spec.tuning === 'bass5' ? 'retuned' : 'unchanged'))),
   probe('engine/drills/generate.ts generateRaw (dispatch by prefix)', ['engine/drills/generate.ts generateRaw', 'engine/drills/guitar.ts generateGuitar'],
     // which generator built it, seen as the spec instrument it stamps (piano leaves it empty)
     { ear: NOT_DRILLS, voice: NOT_DRILLS, keys: 'piano', guitar: 'guitar', bass: 'bass', drums: 'drums' },
@@ -255,10 +268,10 @@ const PROBES: Probe[] = [
     { ear: 'ear', voice: 'voice', keys: 'keys', guitar: 'guitar', bass: 'bass', drums: 'drums' },
     (fx) => normCourse(fx.id)),
   probe('engine/encore/assign.ts decodePhraseRef', ['engine/encore/assign.ts decodePhraseRef'],
-    { ear: na('no phrases'), voice: 'voice', keys: 'piano', guitar: 'guitar', bass: 'bass', drums: na('no pitched phrases') } as Record<CourseId, LickInstrument | Na>,
+    { ear: na('no phrases'), voice: 'voice', keys: 'piano', guitar: 'guitar', bass: 'bass', drums: na('no pitched phrases') } satisfies Record<CourseId, LickInstrument | Na>,
     (fx) => phraseOn(fx.lick ?? '?')),
   probe('engine/encore/assign.ts submissionKey', ['engine/encore/assign.ts submissionKey'],
-    { ear: na('no phrases'), voice: 'voice', keys: 'piano', guitar: 'guitar', bass: 'bass', drums: na('no pitched phrases') } as Record<CourseId, LickInstrument | Na>,
+    { ear: na('no phrases'), voice: 'voice', keys: 'piano', guitar: 'guitar', bass: 'bass', drums: na('no pitched phrases') } satisfies Record<CourseId, LickInstrument | Na>,
     (fx) => submissionKey({ kind: 'phrase', key: 0, bpm: 100, inst: fx.lick })?.inst ?? null),
   probe('ui/drillAreas.ts drillCourseOf', ['ui/drillAreas.ts drillCourseOf'],
     { ear: NOT_DRILLS, voice: NOT_DRILLS, keys: 'keys', guitar: 'guitar', bass: 'bass', drums: 'drums' },
@@ -424,7 +437,8 @@ const UNEXPORTED_UNIONS = ['ui/drillAreas.ts DrillCourse', 'ui/DrillCreator.tsx 
 
 export interface Gap { place: string; course: string; why: string }
 const show = (x: unknown): string => (x === undefined ? 'undefined' : JSON.stringify(x));
-const PIANOISH = new Set(['"piano"', '"keys"', '"ear"', '"instrument/piano-tech"', '"piano line"', 'true', '["keys"]']);
+/** What a probe answering "like piano / keys / Ear" looks like (the fallback the fake course reveals). */
+const isPianoish = (shown: string): boolean => /^"(piano|keys|ear)"$|^\["keys"\]$|^true$|piano-tech|piano line/.test(shown);
 
 /** Every place that does not handle a course explicitly (pure; [] = fully wired). */
 export function wiringGaps(courses: readonly string[], fixture: (c: string) => Fixture): Gap[] {
@@ -441,7 +455,7 @@ export function wiringGaps(courses: readonly string[], fixture: (c: string) => F
       }
       if (exp === undefined) {
         const today = show(act);
-        gaps.push({ place: p.place, course: c, why: `no decision for the course; today it returns ${today}${PIANOISH.has(today) ? ' (silent piano/Ear fallback)' : ''}` });
+        gaps.push({ place: p.place, course: c, why: `no decision for the course; today it returns ${today}${isPianoish(today) ? ' (silent piano/Ear fallback)' : ''}` });
       } else if (!isNa(exp) && show(act) !== show(exp)) gaps.push({ place: p.place, course: c, why: `declared ${show(exp)}, got ${show(act)}` });
     }
     for (const [place, t] of Object.entries(FULL_TABLES)) if (!(c in t)) gaps.push({ place, course: c, why: 'no entry' });

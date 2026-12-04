@@ -160,7 +160,7 @@ Doc status: canonical — draft 1, before independent review; not for build: one
 ### 2.6 מה R3 בודק היום
 
 `tests/courseWiring.test.ts` (‏`3c753cec`):
-- **55 בדיקות הקידומת:** ‏44 נבדקות בזמן ריצה, 10 צריכות את R1 (פונקציות פנימיות: `examLevels`, ‏`isBassFamily`, ‏`guitarItemId`, ‏`generateGuitarMeter`, ‏`keyOf`, ‏`switchLines.instOf` ×2, ‏`strengthenGate` ×2, ‏`itemIdVerified`), ואחת אינה מסווג קורס (`standardRef.resolve`).
+- **55 בדיקות הקידומת:** ‏44 נבדקות בזמן ריצה (כל probe על drill רץ פעמיים: עם `spec.instrument` ובלעדיו, כך שהקידומת לבדה מכריעה; בדיקת מוטציה: הסרת `startsWith('b-')` מ־DrillTake.tsx מפילה את הבדיקה), 10 צריכות את R1 (פונקציות פנימיות: `examLevels`, ‏`isBassFamily`, ‏`guitarItemId`, ‏`generateGuitarMeter`, ‏`keyOf`, ‏`switchLines.instOf` ×2, ‏`strengthenGate` ×2, ‏`itemIdVerified`), ואחת אינה מסווג קורס (`standardRef.resolve`).
 - **8 החיפושים:** 4 בזמן ריצה, 2 בסריקת קוד (`CHAIN_INSTS`), ו־2 אינם לפי קורס.
 - 12 טבלאות מלאות, 22 טבלאות חלקיות או לפי מחרוזת, 5 טבלאות תגים, ו־18 unions (שורת החלטה לכל קורס, נבדקת בזמן הקומפילציה).
 - **Ratchets:** כל בדיקת קידומת, חיפוש או טבלה חלקית חדשה נכשלת עד שהיא נרשמת.
