@@ -822,7 +822,7 @@ export function monoNotes(frames: SungFrame[], profile: MonoProfile, expected: r
 ### 9.1 המקור: `saxSource`, דרך רישום הקורס (R1)
 
 **תלות: R3 ו־R1 קודמים לסקסופון** (O9, החלטת בעלים 2026-12-04):
-- **R3:** בדיקת חיווט אוטומטית לכל קורס (`tests/courseConformance.test.ts`), שנבנית עכשיו בידי סוכן אחר.
+- **R3:** בדיקת חיווט אוטומטית לכל קורס (`tests/courseWiring.test.ts`, נבנה ב־3c753cec), שנבנית עכשיו בידי סוכן אחר.
 - **R1:** רישום קורס וכלי אחד (`InstrumentProfile` + ‏`CourseDef`; ‏docs/SPEC-COURSE-REGISTRY.he.md, במפרט; ‏docs/RESEARCH-INSTRUMENT-EXPANSION.he.md §R1).
 - **מה זה אומר לסקסופון:**
   - הקורס **נרשם דרך R1**, ואף טבלה לא נערכת ביד.
