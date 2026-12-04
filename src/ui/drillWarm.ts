@@ -19,16 +19,14 @@ import { drillAreaOf, drillAreaOrder } from './drillAreas';
 import { runSliced, type IdleJob, type Step } from './idleWork';
 import { familyDirect, familyDirectWarm } from './hubCards';
 
-const INSTRUMENT_COURSES = ['keys', 'guitar', 'bass', 'drums'];
-
 /** The warm-up's steps (exported for the tests); none outside an instrument course. */
 export function* drillWarmSteps(settings: Settings, items: Record<string, ItemState>, starts: Starts): Generator<Step> {
-  if (!INSTRUMENT_COURSES.includes(settings.activeCourse ?? '')) return;
   const ds = drillSettingsOf(settings);
-  const inst = ds.instrument ?? 'piano';
-  yield* coreTierSteps(inst, ds.keyOrder, items);
+  // only in the drill instrument's own course
+  if (settings.activeCourse !== courseOfInstrument(ds.instrument)) return;
+  yield* coreTierSteps(ds.instrument, ds.keyOrder, items);
   // the hub's cards, in the order they show (the families' played levels)
-  const fams = shownFamilies({ ...ds, bassTuning: bassTuningOf(settings), drumMic: inst === 'drums' && drumMicOf(settings.drumKit) });
+  const fams = shownFamilies({ ...ds, bassTuning: bassTuningOf(settings), drumMic: !matrixInst(ds.instrument) && drumMicOf(settings.drumKit) });
   const kinds = itemKinds(items);
   for (const area of drillAreaOrder(ds.instrument))
     for (const f of fams.filter((x) => drillAreaOf(ds.instrument, x.id) === area)) {

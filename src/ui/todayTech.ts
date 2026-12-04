@@ -41,7 +41,7 @@ export const saveMatrixView = (v: MatrixView) => lsSet(MV_KEY, v);
 /** The core families whose passes set the technique tier (SPEC-COACH-2 §1; the same list as the technique screen). */
 export const CORE_FAMILIES = ['scales', 'arpeggios', 'g-scales', 'g-arps', 'b-scale', 'b-chord'];
 /** The core families' levels the player has items of (only their drills can carry a measured tier). */
-const playedCoreLevels = (inst: NonNullable<DrillSettings['instrument']>, items: Record<string, ItemState>) => {
+const playedCoreLevels = (inst: DrillSettings['instrument'], items: Record<string, ItemState>) => {
   const kinds = itemKinds(items);
   return families(inst).filter((f) => CORE_FAMILIES.includes(f.id)).flatMap((f) => f.levels.filter((l) => levelPlayed(l, kinds)));
 };
@@ -49,16 +49,16 @@ const playedCoreLevels = (inst: NonNullable<DrillSettings['instrument']>, items:
  * The measured technique tier (SPEC-COACH-2 §1): playerTier over the core families' drills. Drills perf (cold open):
  * only the levels with an item of their kinds are generated — a drill without an item adds nothing to playerTier.
  */
-export function coreTier(inst: NonNullable<DrillSettings['instrument']>, order: DrillSettings['keyOrder'], items: Record<string, ItemState>): number {
+export function coreTier(inst: DrillSettings['instrument'], order: DrillSettings['keyOrder'], items: Record<string, ItemState>): number {
   return playerTier(playedCoreLevels(inst, items).flatMap((l) => levelDrills(l, order)), items);
 }
 /** coreTier's generation as steps to run between frames (ui/idleWork.ts). */
-export function coreTierSteps(inst: NonNullable<DrillSettings['instrument']>, order: DrillSettings['keyOrder'], items: Record<string, ItemState>): (() => void)[] {
+export function coreTierSteps(inst: DrillSettings['instrument'], order: DrillSettings['keyOrder'], items: Record<string, ItemState>): (() => void)[] {
   return playedCoreLevels(inst, items).flatMap((l) => levelWarmSteps(l, order));
 }
 /** The matrix tier: the measured tier, else past the basics by the course answers / level test (2), else 0. */
 export function matrixTierOf(settings: Pick<Settings, 'courseStart'>, ds: DrillSettings, items: Record<string, ItemState>, starts: Starts): number {
-  const tier = coreTier(ds.instrument ?? 'piano', ds.keyOrder, items);
+  const tier = coreTier(ds.instrument, ds.keyOrder, items);
   if (tier >= 0) return tier;
   return priorTier(settings, ds, starts);
 }

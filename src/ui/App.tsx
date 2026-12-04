@@ -1830,6 +1830,21 @@ export function App() {
     window.addEventListener('hashchange', go);
     return () => window.removeEventListener('hashchange', go);
   }, [settingsReady]);
+  // Drills perf (cold open, 2026-12-04): once the progress is in, the active instrument course's drills hub is built in
+  // idle time (its played levels, the key matrix's shape), so the first open of Drills finds it ready (drillWarm.ts)
+  useEffect(() => {
+    if (!settings || !progressReady) return;
+    let job: { cancel: () => void } | null = null;
+    let gone = false;
+    void import('./drillWarm').then((m) => {
+      if (!gone) job = m.warmDrills(s, progress.drillItems ?? {}, startsNow());
+    });
+    return () => {
+      gone = true;
+      job?.cancel();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [progressReady, !!settings, s.activeCourse]);
   // Back into the exercise (0.50.2): a phone that closed the tab in the background reloads the app on #/play — open the
   // session that was cut off (saved after every answer) where it stood, instead of the home screen.
   const resumeRef = useRef({ resumePlacement, continueSession });
@@ -2173,21 +2188,6 @@ export function App() {
     window.addEventListener(FRIENDS_SINCE_EVENT, on);
     return () => window.removeEventListener(FRIENDS_SINCE_EVENT, on);
   }, []);
-  // Drills perf (cold open, 2026-12-04): once the progress is in, the active instrument course's drills hub is built in
-  // idle time (its played levels, the key matrix's shape), so the first open of Drills finds it ready (drillWarm.ts)
-  useEffect(() => {
-    if (!settings || !progressReady) return;
-    let job: { cancel: () => void } | null = null;
-    let gone = false;
-    void import('./drillWarm').then((m) => {
-      if (!gone) job = m.warmDrills(s, progress.drillItems ?? {}, startsNow());
-    });
-    return () => {
-      gone = true;
-      job?.cancel();
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [progressReady, !!settings, s.activeCourse]);
   useEffect(() => {
     if (!settings || !progressReady) return;
     const run = () => {

@@ -515,8 +515,8 @@ export function Drills({ starts, tested = false, lang, settings, onSettings, ite
   // Drills perf (cold open): on the hub by topic nothing shown reads the tier, so while its core levels are not generated
   // yet the tier waits for the slices below (they generate them first); every other view reads it at once
   const [, setTierTick] = useState(0);
-  const tierCold = view.k === 'hub' && pView !== 'key' && coreTierSteps(ds.instrument ?? 'piano', ds.keyOrder, items).length > 0;
-  const techTier = useMemo(() => (tierCold ? -1 : coreTier(ds.instrument ?? 'piano', ds.keyOrder, items)), [ds.instrument, ds.keyOrder, items, tierCold]);
+  const tierCold = view.k === 'hub' && pView !== 'key' && coreTierSteps(ds.instrument, ds.keyOrder, items).length > 0;
+  const techTier = useMemo(() => (tierCold ? -1 : coreTier(ds.instrument, ds.keyOrder, items)), [ds.instrument, ds.keyOrder, items, tierCold]);
   useEffect(() => setGradeTier(techTier), [techTier]);
   const [kGroup, setKGroupState] = useState<FacetGroup>(() => (typeof openKey === 'number' && openGroup ? openGroup : (lsGet('toneturn.keyGroup') as FacetGroup | null) ?? 'major'));
   const setKGroup = (g: FacetGroup) => (setKGroupState(g), lsSet('toneturn.keyGroup', g));
@@ -537,13 +537,12 @@ export function Drills({ starts, tested = false, lang, settings, onSettings, ite
       const id = window.setTimeout(() => setPlanReady(true), 30);
       return () => window.clearTimeout(id);
     }
-    const inst0 = ds.instrument ?? 'piano';
     function* steps(): Generator<() => void> {
-      yield* coreTierSteps(inst0, ds.keyOrder, items);
+      yield* coreTierSteps(ds.instrument, ds.keyOrder, items);
       let tier = 0;
       let opts: ReturnType<typeof matrixOptsOf> = null;
       yield () => {
-        const t = coreTier(inst0, ds.keyOrder, items);
+        const t = coreTier(ds.instrument, ds.keyOrder, items);
         tier = t >= 0 ? t : priorTier(settings, ds, starts);
         opts = matrixOptsOf();
         setTierTick((x) => x + 1);
@@ -1109,7 +1108,7 @@ function Hub({ starts, lang, ds, settings, items, head, channelStrip, onFamily, 
   // start, filled in card by card between frames (hubCards.ts) — the hub paints at once
   const keyView = !drums && pView === 'key' && !!keyGrid;
   const onScreen = keyView ? fams.filter((f) => GENERAL_FAMILY(f.id)) : famTopics.filter((k) => topic === 'all' || topic === k).flatMap((k) => fams.filter((f) => drillAreaOf(ds.instrument, f.id) === k));
-  const cards = useHubCards(fams, onScreen, items, ds, starts, drums, !!onFamilyPractise);
+  const cards = useHubCards(fams, onScreen, items, ds, ds.instrument ?? 'piano', starts, drums, !!onFamilyPractise);
   const famCard = (f: FamilyDef) => {
     const cd = cards.get(f.id)!;
     const lv = cd.lv;

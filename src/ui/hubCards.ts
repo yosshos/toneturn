@@ -10,7 +10,8 @@ import type { FamilyDef, LevelDef } from '../engine/drills/generate';
 import type { Starts } from '../storage/testRows';
 import { itemKinds, levelDone, levelPlayed, levelWarm, levelWarmSteps, passableKinds } from '../engine/drills/plan';
 import { familyLevel } from '../engine/drills/ladder';
-import { hubFamilyLevel } from '../engine/drills/offerLevel';
+import { hubFamilyLevel, type HubInst } from '../engine/drills/offerLevel';
+import { matrixInst } from './todayTech';
 import { skillKeysByFamily, type KeyCell } from '../engine/analysis/keyMastery';
 import { coachable, coachableWarm } from '../engine/drills/coach';
 import type { FamilyId } from '../engine/drills/types';
@@ -39,7 +40,8 @@ export function familyDirect(f: FamilyDef, ds: DrillSettings): boolean {
   return coachable(f, ds.keyOrder);
 }
 function directMaybe(f: FamilyDef, ds: DrillSettings): boolean {
-  if (ds.instrument === 'drums') return false;
+  // drums: no coach (the only drill instrument without a key matrix)
+  if (!matrixInst(ds.instrument)) return false;
   if (FAMILY_LESSON[f.id]) return false;
   if (Object.keys(VL_LEVEL_LESSON).some((lv) => lv.startsWith(`${f.id}-`))) return false;
   if (f.id === 'k-tune' || f.id === 'g-tune' || f.id === 'b-tune' || ladderInstOf(f.id as FamilyId)) return false;
@@ -73,9 +75,8 @@ const levelPart = (f: FamilyDef, c: Ctx): Pick<HubCard, 'cur' | 'done' | 'direct
  * by family id; a card's `cur` / `done` / `direct` are absent until its levels are read. `withDirect`: the hub offers cards
  * that start practice at once.
  */
-export function useHubCards(fams: FamilyDef[], shown: FamilyDef[], items: Record<string, ItemState>, ds: DrillSettings, starts: Starts, drums: boolean, withDirect = false): Map<string, HubCard> {
+export function useHubCards(fams: FamilyDef[], shown: FamilyDef[], items: Record<string, ItemState>, ds: DrillSettings, inst: HubInst, starts: Starts, drums: boolean, withDirect = false): Map<string, HubCard> {
   const order = ds.keyOrder;
-  const inst = ds.instrument ?? 'piano';
   const startsKey = JSON.stringify(starts);
   // the cheap part, every card at once; the context the level parts read
   const base = useMemo(() => {
