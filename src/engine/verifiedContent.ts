@@ -288,7 +288,7 @@ export function itemIdVerified(itemId: string): boolean {
   const bl = BASS_KIND_LEVEL[`${fam}:${p[1] ?? ''}`];
   if (bl && !isVerified(`level:${bl}`)) return false;
   // a game's key takes ("k-game-call5432:game:…")
-  const g = /^[kgb]-game-(.+)$/.exec(fam);
+  const g = /^[kgbv]-game-(.+)$/.exec(fam);
   if (g) return isVerified(`game:${g[1]}`);
   // drum kinds are "<level>:<name>": the level decides
   if (fam.startsWith('d-') && /^\d+$/.test(p[1] ?? '')) return isVerified(`level:${fam}-${p[1]}`);

@@ -18,6 +18,12 @@ export interface ChangeEntry {
 /** Newest first. Keep entries short and player-facing. */
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.161.0',
+    date: '2026-12-04',
+    en: ['Voice: new time levels - echo a spoken one-bar rhythm, and sing every beat with the click on 2 and 4 only', 'Voice: a new harmony level in the voice path', 'Voice: everything you already passed or placed stays open', 'Fixes: voice games show their names, the drums level now reaches your friends'],
+    he: ['קול: רמות זמן חדשות - הד לקצב מדובר של תיבה, ושירה על כל פעמה כשהקליק רק על 2 ו־4', 'קול: רמת הרמוניה חדשה במסלול הקול', 'קול: כל מה שכבר עברתם או שובצתם אליו נשאר פתוח', 'תיקונים: משחקי הקול מציגים את שמם, ורמת התופים מגיעה עכשיו לחברים'],
+  },
+  {
     version: '0.160.0',
     date: '2026-12-04',
     en: ['Voice: levels with few items repeat an exercise in another key only when it really sings differently', 'Voice: such a level passes with two different items clean, or one when only one fits your range that day', 'Voice: a demanding step on the path waits one unit, once'],

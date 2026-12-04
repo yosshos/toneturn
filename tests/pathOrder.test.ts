@@ -86,7 +86,10 @@ describe('instrument paths open families by difficulty (AUDIT-CONTENT-THEORY §�
     const u = walk('voice', 2);
     expect(u[0].find((id) => id.startsWith('vocal:'))).toBe('vocal:2101');
     const time = VOICE_FAMILIES.find((f) => f.id === 'v-time')!.refs;
-    expect(time[0]).toBe(1101);
+    // SPEC-VOICE-2 §4.7.2 (stage 10a, 2412 / 2416 by the owner): the T0–T2 entry opens it on the click (2411 long
+    // notes), then 1101
+    expect(time[0]).toBe(2411);
+    expect(time.indexOf(1101)).toBe(6);
     // SPEC-VOICE-2 §4.2 (supersedes AUDIT-CONTENT-THEORY §ב.5 here): 9 (raw 1246, T5) after 1103 and before swing 1104
     // (1311), so monotoneFamily no longer lifts it to T6; it still comes after the click, rests and anticipations
     expect(time.indexOf(9)).toBe(time.indexOf(1104) - 1);

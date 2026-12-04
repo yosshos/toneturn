@@ -362,6 +362,8 @@ export interface MelodyNote {
   octave?: boolean;
   /** With a grid (SPEC-SUNG-TIME §13.2): the onset against its written place (ms, + late / − early); null = not heard. */
   onsetMs?: number | null;
+  /** SPEC-VOICE-2 §4.5.6: the sung pitch (fractional MIDI, the segment's or the window's median), for the signed octave. */
+  sung?: number;
 }
 
 /** A Voice-course take's grid on the frames' clock (SPEC-SUNG-TIME §12.3): beat 1 at `zero`, the written onsets. */
@@ -445,7 +447,7 @@ export function melodyMetrics(frames: SungFrame[], targets: number[], beatSec?: 
     j = found + 1;
     matched.push({ i, seg });
     const { settle, overshoot } = settleOvershoot(frames, seg, targets, i);
-    notes.push({ target: targets[i], cents: fold((seg.midi - targets[i]) * 100), settleMs: settle, overshoot, start: seg.start });
+    notes.push({ target: targets[i], cents: fold((seg.midi - targets[i]) * 100), settleMs: settle, overshoot, start: seg.start, sung: seg.midi });
   }
   // Octave-aware: the whole item may sit an octave (or more) away from the written one — a low voice singing a
   // treble line — but every note must keep that octave. A note that jumps an octave against the rest is wrong.
@@ -485,6 +487,7 @@ export function melodyMetrics(frames: SungFrame[], targets: number[], beatSec?: 
         overshoot: so ? so.overshoot : 0,
         start: wn.onset,
         onsetMs: wn.onset === null ? null : Math.round((wn.onset - a) * 1000),
+        ...(wn.midi !== null ? { sung: wn.midi } : {}),
         ...(wn.octave ? { octave: true } : {}),
         measured: !!so,
       };
@@ -674,6 +677,12 @@ export interface TimeSpec {
   /** Call and response: the app's call (beats) is played first, the singer copies it `answerAt` beats later. */
   call?: number[];
   answerAt?: number;
+  /** SPEC-VOICE-2 §4.7.2: the call's written lengths (beats), so a tie sounds as one long note and a rest as silence. */
+  callDurs?: number[];
+  /** SPEC-VOICE-2 §4.6: spoken on "dah" (no pitch asked); the onset is the level's rise either way. */
+  spoken?: boolean;
+  /** SPEC-VOICE-2 §4.7.2 (2412): the one-bar call is drawn every session (`sessionEchoItem`), quarters and halves. */
+  echoGen?: 1;
   /** What to sing, when the feel's own instruction is not enough (odd-meter scat syllables, 3 against 2). */
   say?: { en: string; he: string };
 }
@@ -795,6 +804,10 @@ export interface VocalItem {
   durs?: number[];
   /** Sight-singing: the generator level (1–5) that writes this item a fresh melody every session. */
   sightGen?: number;
+  /** SPEC-VOICE-2 §4.7.4: a harmony item on a line drawn every session (`harmonyLine`). */
+  harmonyGen?: HarmonyGen;
+  /** SPEC-VOICE-2 §4.5.6: the seed this session's copy was drawn with (`sessionEarItem`), written into its detail rows. */
+  seed?: number;
   /** Agility (v-agility): a run, turn or melisma at a share of its full tempo (60 / 80 / 100 / 120 %). */
   run?: { pct: number; shape: 'run' | 'penta' | 'blues' | 'turn' | 'melisma' };
   /** Harmony line: a chord per sung note instead of a melody (semitones from the line's base). */
@@ -1031,6 +1044,16 @@ export function itemAccompaniment(item: VocalItem, range: VoiceRange): number[] 
   }
   return [];
 }
+/** The pitches the bleed gate treats as the app's own sound in a harmony take. A held line (2421, 2422) leaves the
+ *  held note out: in 2422 reading B the other voice also sounds the 5th, and the singer's correct note would be
+ *  dropped unless it were far louder than the speaker. The gate's floor (no louder than the leak = not a voice) still
+ *  keeps the app's own note at leak level from passing for a silent singer. */
+export function harmonyGatePitches(item: VocalItem, range: VoiceRange): number[] {
+  const acc = itemAccompaniment(item, range);
+  if (!isHoldGen(item.harmonyGen)) return acc;
+  const held = itemTargets(item, range)[0];
+  return acc.filter((m) => m !== held);
+}
 
 /** Barry Harris track (spec T): scales, the diminished chord changes, free choice, resolution, half-step
  *  lines and the harmonised 6th-diminished scale. */
@@ -1255,6 +1278,169 @@ export function sessionSightItem(item: VocalItem, seed: number): VocalItem {
   if (item.kind !== 'sight' || !item.sightGen) return item;
   const m = sightMelody((seed ^ hashId(item.id)) >>> 0, item.sightGen);
   return { ...item, steps: m.steps, durs: m.durs };
+}
+
+// ---------------------------------------------------------------- SPEC-VOICE-2 §4.7.4 harmony on a generated line
+
+/**
+ * The harmony generators (`harmonyGen`), a fresh line every session (`sessionHarmonyItem`). The app plays `melody`; the
+ * singer sings `steps` (both semitones from the tonic, scale degrees through `sightSemis`):
+ *  1  hold — the singer holds the tonic while the other voice moves by step (above it, degrees 2–6, starting and ending
+ *     on the tonic triad);
+ *  2  by ear, a diatonic third above a line moving by step (major);
+ *  3  by ear, a third or a sixth below (`below`) a line with steps and skips (major);
+ *  4  by ear, a third above a line with leaps up to a fifth (minor).
+ * The line starts on a note of the tonic triad and ends on the tonic (gen 2–4), like `sightMelody`; both lines keep only
+ * major, minor and perfect melodic intervals (`sightLineOk`), and every vertical is a major or minor third or sixth
+ * (V2-HARM-1). Nothing is written by hand: each line is drawn from these rules with the seed. `pre` = the tonic triad,
+ * played before the count-in (semitones from the first sung note), so the key is heard before singing by ear.
+ */
+export interface HarmonyGen {
+  gen: 1 | 2 | 3 | 4 | 5;
+  /** gen 3: the harmony a third (3) or a sixth (6) below the line. */
+  below?: 3 | 6;
+  /** gen 5 (2422, owner 2026-12-04): the singer holds the 5th; the other voice moves between (A) the third, fifth and
+   *  octave above the held note, or (B) the tonic triad's degrees 3, 5 and 8 of the key. */
+  reading?: 'A' | 'B';
+}
+/** A generator whose sung part is one held note (2421 the tonic, 2422 the 5th): graded as a hold. */
+export const isHoldGen = (g: HarmonyGen | undefined): boolean => g?.gen === 1 || g?.gen === 5;
+export function harmonyLine(seed: number, g: HarmonyGen): { melody: number[]; steps: number[]; pre: number[] } {
+  const out = (h: { melody: number[]; steps: number[] }) => ({ ...h, pre: [0, minor ? 3 : 4, 7].map((x) => x - h.steps[0]) });
+  let a = seed >>> 0;
+  const rnd = () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+  const pickOf = <T,>(xs: readonly T[]): T => xs[Math.floor(rnd() * xs.length)];
+  const minor = g.gen === 4;
+  // Both voices strictly in the key: natural minor in gen 4 (no raised 6th / 7th, so no cross-relation between them).
+  const NAT = minor ? [0, 2, 3, 5, 7, 8, 10] : [0, 2, 4, 5, 7, 9, 11];
+  const semis = (degs: number[]) => degs.map((x) => 12 * Math.floor(x / 7) + NAT[((x % 7) + 7) % 7]);
+  /** No run in one direction outlines a tritone (F–B, B–F) in the sung part. */
+  const noTritoneRun = (xs: number[]) => {
+    for (let i = 0; i < xs.length; i++)
+      for (let j = i + 1; j < xs.length; j++) {
+        const dir = Math.sign(xs[i + 1] - xs[i]);
+        if (xs.slice(i, j + 1).some((x, k, a) => k > 0 && Math.sign(x - a[k - 1]) !== dir)) break;
+        if (Math.abs(xs[j] - xs[i]) === 6) return false;
+      }
+    return true;
+  };
+  if (g.gen === 5) {
+    // The 5th held (degree 4); the other voice leaps between three notes, never the same twice running, 9 notes, and
+    // comes home on the last one: (A) B, D, G above a held G (degrees 6, 8, 11) ending on the octave; (B) E, G, C
+    // (degrees 2, 4, 7) ending on the tonic.
+    const set = g.reading === 'A' ? [6, 8, 11] : [2, 4, 7];
+    const home = g.reading === 'A' ? 11 : 7;
+    const degs: number[] = [pickOf(set.filter((x) => x !== home))];
+    while (degs.length < 8) degs.push(pickOf(set.filter((x) => x !== degs[degs.length - 1] && (degs.length < 7 || x !== home))));
+    degs.push(home);
+    return out({ melody: semis(degs), steps: [7] });
+  }
+  if (g.gen === 1) {
+    for (let tries = 0; tries < 200; tries++) {
+      let d = pickOf([2, 4]);
+      const degs = [d];
+      // 9 notes (8 steps, so it can end on the triad again): the last lands on the first beat of bar 3
+      while (degs.length < 9) {
+        let dir = rnd() < 0.5 ? -1 : 1;
+        if (d + dir < 1 || d + dir > 5) dir = -dir;
+        degs.push((d += dir));
+      }
+      if (d !== 2 && d !== 4) continue;
+      return out({ melody: semis(degs), steps: [0] });
+    }
+    return out({ melody: semis([2, 3, 4, 3, 2, 1, 2, 3, 4]), steps: [0] });
+  }
+  // 7 notes: an even number of steps could never end on the tonic by step from a triad note
+  const n = 7;
+  const maxLeap = g.gen === 2 ? 1 : g.gen === 3 ? 2 : 4;
+  const off = g.gen === 3 ? -(g.below === 6 ? 5 : 2) : 2;
+  // Inside a sixth (so the sung part fits a small range): above the tonic for a harmony above, up to the octave below it.
+  const [lo, hi] = g.gen === 3 ? [2, 7] : [0, 5];
+  for (let tries = 0; tries < 400; tries++) {
+    let d = pickOf([0, 2, 4, 7].filter((x) => x >= lo && x <= hi));
+    const degs = [d];
+    for (let i = 1; i < n - 1; i++) {
+      const mag = maxLeap === 1 || rnd() < 0.5 ? 1 : 2 + Math.floor(rnd() * (maxLeap - 1));
+      let dir = rnd() < 0.5 ? -1 : 1;
+      if (d + dir * mag < lo || d + dir * mag > hi) dir = -dir;
+      if (d + dir * mag < lo || d + dir * mag > hi) break;
+      degs.push((d += dir * mag));
+    }
+    if (degs.length !== n - 1) continue;
+    // End on the tonic (or its octave), moving into it within the line's own motion (by step on a stepwise line). A
+    // third below ends on a note of the tonic triad too: the line ends on its 3rd or 5th, the harmony on 1 or 3.
+    const ends = (g.gen === 3 && g.below !== 6 ? [2, 4] : [0, 7]).filter((e) => e >= lo && e <= hi && e !== d && Math.abs(e - d) <= maxLeap);
+    if (!ends.length) continue;
+    degs.push(pickOf(ends));
+    const melody = semis(degs);
+    const hDegs = degs.map((x) => x + off);
+    const steps = semis(hDegs);
+    if (!sightLineOk(degs, melody, minor) || !sightLineOk(hDegs, steps, false)) continue;
+    if (!steps.every((h, i) => HARMONY_VERTICALS.includes(Math.abs(h - melody[i])))) continue;
+    if (!noTritoneRun(steps)) continue;
+    return out({ melody, steps });
+  }
+  // A plain scale fragment (never reached in practice: the tests draw 500 seeds per generator).
+  const degs = g.gen === 3 ? [5, 6, 5, 4, 5, 6, 7] : [2, 1, 0, 1, 2, 1, 0];
+  const hDegs = degs.map((x) => x + off);
+  return out({ melody: semis(degs), steps: semis(hDegs) });
+}
+/** V2-HARM-1: the only vertical intervals a generated harmony makes (minor / major third, minor / major sixth). */
+export const HARMONY_VERTICALS: readonly number[] = [3, 4, 8, 9];
+
+/** A harmony item with a fresh line for this session: same id, level, tempo and difficulty. */
+export function sessionHarmonyItem(item: VocalItem, seed: number): VocalItem {
+  if (!item.harmonyGen) return item;
+  const h = harmonyLine((seed ^ hashId(item.id)) >>> 0, item.harmonyGen);
+  return { ...item, ...h, seconds: Math.ceil((h.melody.length * 60) / (item.bpm ?? 72)) + 1 };
+}
+
+// ---------------------------------------------------------------- SPEC-VOICE-2 §4.7.2 (2412) one-bar spoken echo
+
+/** Every rhythm of one 4/4 bar made of quarters and halves (owner 2026-12-04: no eighths before 2413), as note lengths. */
+export const ONE_BAR_RHYTHMS: readonly (readonly number[])[] = (() => {
+  const out: number[][] = [];
+  const go = (acc: number[], left: number) => {
+    if (!left) return void out.push(acc);
+    for (const d of [1, 2]) if (d <= left) go([...acc, d], left - d);
+  };
+  go([], 4);
+  return out;
+})();
+/** A one-bar echo item with this session's call: the rhythms in a seeded order, item k takes the k-th, so a session's
+ *  items never repeat one (5 rhythms, 3+ items). Same id, tempo and difficulty. */
+export function sessionEchoItem(item: VocalItem, seed: number): VocalItem {
+  const ts = item.time;
+  if (!ts?.echoGen) return item;
+  const k = Math.max(0, Number(/-(\d+)$/.exec(item.id)?.[1] ?? 1) - 1);
+  // the seed hashed first (a 32-bit finalizer): neighbouring seeds (Date.now() a session apart) draw unrelated orders
+  let a = hash32(seed) || 1;
+  const rnd = () => ((a = (Math.imul(a, 1664525) + 1013904223) >>> 0) / 4294967296);
+  const order = ONE_BAR_RHYTHMS.map((r) => ({ r, w: rnd() })).sort((x, y) => x.w - y.w).map((x) => x.r);
+  return { ...item, time: echoBar(ts, order[k % order.length]) };
+}
+/** A 32-bit integer hash (murmur3's finalizer): spreads neighbouring seeds over the whole range. */
+export function hash32(x: number): number {
+  let h = x >>> 0;
+  h = Math.imul(h ^ (h >>> 16), 0x85ebca6b) >>> 0;
+  h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35) >>> 0;
+  return (h ^ (h >>> 16)) >>> 0;
+}
+/** The call (onsets, lengths) of one bar of these note lengths, answered in the next bar. */
+export function echoBar(ts: TimeSpec, durs: readonly number[]): TimeSpec {
+  const call: number[] = [];
+  let at = 0;
+  for (const d of durs) {
+    call.push(at);
+    at += d;
+  }
+  return { ...ts, call, callDurs: [...durs], answerAt: ts.meter, hits: call.map((x) => x + ts.meter) };
 }
 
 const SIGHT = (level: number, seed: number, bpm: number, difficulty: number): Omit<VocalItem, 'id' | 'level'> => {
@@ -1749,6 +1935,17 @@ export function gradeTake(item: VocalItem, frames: SungFrame[], range: VoiceRang
       return gradeHold({ ...item, kind: item.more?.straight ? 'straight' : 'hold' }, frames, targets[0], style);
     }
     case 'harmony-line':
+      // SPEC-VOICE-2 §4.7.4 (2421, 2422): the tonic / the 5th held for the whole line — graded as a hold (settle, intonation, steadiness,
+      // held for the line's length)
+      if (isHoldGen(item.harmonyGen)) {
+        const g = gradeHold({ ...item, kind: 'hold', seconds: Math.max(2, item.seconds - 1.5) }, frames, targets[0], style);
+        if (g.unclear) return g;
+        // Stopping early is not holding under the line: the share held scales the score — counted once, so the
+        // duration metric is shown with no weight of its own (review fix 8).
+        const held = g.metrics.find((m) => m.key === 'duration')?.score ?? 0;
+        const f = finish(g.metrics.map((m) => (m.key === 'duration' ? { ...m, weight: 0 } : m)), { hold: g.hold });
+        return { ...g, ...f, score: Math.round(f.score * held * 1000) / 1000 };
+      }
       return gradeMelody({ ...item, kind: 'rhythmic' }, frames, targets, grid);
     case 'sight':
       return gradeSight(item, frames, targets, grid);

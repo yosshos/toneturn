@@ -63,8 +63,9 @@ import { pc } from '../engine/pitch';
 import { BrowserPitchCapture } from '../speech/pitchCapture';
 import { namingFor, testResult, type LessonResult, type Progress, type Settings, type VocalTake } from '../storage/progress';
 import { piano, SIMULATED, store } from './services';
-import { passCents, TIMED_KINDS } from '../engine/vocal';
-import { emitDetail, sungDetailOf, type SungNoteDetail } from '../engine/takeDetail';
+import { harmonyGatePitches, isHoldGen, passCents, TIMED_KINDS } from '../engine/vocal';
+import { centsOctave, emitDetail, keyPc, sungDetailOf, type SungNoteDetail } from '../engine/takeDetail';
+import { noteDbHold } from '../engine/voiceDetail';
 import { familyOfRef, isNewLevel, NEW_LEVEL_NAMES, sparsePassOk, VOICE_FAMILIES, vocalLevelByRef, voiceItemTags, voiceLevelUnlocked } from '../engine/voiceFamilies';
 import { earInstruction, earReference, earReplayNote, earShown, sessionEarItem } from '../engine/voiceEar';
 import { partEvents, sessionKeyItem } from '../engine/voiceTop';
@@ -268,6 +269,7 @@ function simulatedFrames(item: VocalItem, targets: number[], noteIdx: number): S
     case 'harmony-hold':
       return synthHold(targets[0], { seconds: item.seconds + 0.3, jitter: 2 });
     case 'harmony-line':
+      if (isHoldGen(item.harmonyGen)) return synthHold(targets[0], { seconds: item.seconds - 1, jitter: 2 });
       return synthMelody(targets, 60 / (item.bpm ?? 72));
     case 'ornament':
       return synthOrnament(item, targets[0]);
@@ -286,6 +288,16 @@ function simulatedFrames(item: VocalItem, targets: number[], noteIdx: number): S
  * The grid a melodic take is sung on — the reference's own pace — so the take gets a count-in, a click
  * and the notes lighting up in time (null = sung freely: holds, glides, harmony over the app's sound).
  */
+/** SPEC-VOICE-2 §4.7.4: the harmony is found by ear (2423–2425): no notes on the staff while singing. */
+const byEarHarmony = (item: VocalItem): boolean => !!item.harmonyGen && item.harmonyGen.gen >= 2 && item.harmonyGen.gen <= 4;
+const HARM_GEN_INSTR: Record<'holdTonic' | 'holdFifth' | 'thirdAbove' | 'thirdBelow' | 'sixthBelow', { en: string; he: string }> = {
+  holdFifth: { en: 'After the count-in the other voice moves around you: hold the 5th of the key, steady and in tune.', he: 'אחרי הספירה הקול השני זז סביבכם: החזיקו את הדרגה החמישית של הסולם, יציב ומדויק.' },
+  holdTonic: { en: 'After the count-in the other voice moves by step: hold the tonic under it, steady and in tune.', he: 'אחרי הספירה הקול השני זז בצעדים: החזיקו מתחתיו את הטוניקה, יציב ומדויק.' },
+  thirdAbove: { en: 'By ear: after the count-in a line plays. Sing a third above it, in the key, in time.', he: 'לפי שמיעה: אחרי הספירה מתנגן קו. שירו טרצה מעליו, בסולם, בזמן.' },
+  thirdBelow: { en: 'By ear: after the count-in a line plays. Sing a third below it, in the key, in time.', he: 'לפי שמיעה: אחרי הספירה מתנגן קו. שירו טרצה מתחתיו, בסולם, בזמן.' },
+  sixthBelow: { en: 'By ear: after the count-in a line plays. Sing a sixth below it, in the key, in time.', he: 'לפי שמיעה: אחרי הספירה מתנגן קו. שירו סקסטה מתחתיו, בסולם, בזמן.' },
+};
+
 export function pulseOf(item: VocalItem, targets: number[]): Pulse | null {
   if (targets.length < 2 || item.reference === 'during') return null;
   if (!item.ear && (item.kind === 'melody' || item.kind === 'leap' || item.kind === 'rhythmic' || item.kind === 'staccato')) {
@@ -389,7 +401,8 @@ const openLevel = (level: number, range: VoiceRange): View => {
   const seed = Date.now() >>> 0;
   // STAGE C: key-relative items take this session's key (all 12 in turn).
   const items = levelDef(level).items.map((it, k) => sessionKeyItem(sessionEarItem(it, seed), seed, k)).filter((it) => itemFits(it, range));
-  return isTimedLevel(level) ? { kind: 'timed', level, items: levelDef(level).items } : { kind: 'session', level, items };
+  // A timed level's generated calls (2412) are drawn for this session too; the other timed items are unchanged.
+  return isTimedLevel(level) ? { kind: 'timed', level, items: levelDef(level).items.map((it) => sessionEarItem(it, seed)) } : { kind: 'session', level, items };
 };
 
 interface Props {
@@ -640,7 +653,7 @@ function VoiceFamilies({ t, settings, progress, passed, best, open, onOpen, onLe
   const lang = settings.uiLang === 'en' ? 'en' : 'he';
   // SPEC-VOICE-2 §4.3.1: open by family order on done (passed ∪ sticky passes ∪ placed) and practised levels
   // practised (this device) ∪ grandfathered (the old rule's open levels, synced): §4.3.1 + the review's never-lose rule
-  const practised = useMemo(() => voiceKeptOpen(progress), [progress]);
+  const practised = useMemo(() => voiceKeptOpen(progress, legacyStarts(settings)), [progress, settings]);
   const sticky = useMemo(() => voiceStickyRefs(progress.axisRows), [progress.axisRows]);
   const stages = ['A', 'B', 'C', 'D'] as const;
   const levelBest = (n: number) => {
@@ -896,7 +909,7 @@ function VocalSession({
   const shownTargets = multiNote(item) ? [targets[noteIdx]] : targets;
   const pulse = useMemo(() => (multiNote(item) ? null : pulseOf(item, targets)), [item, targets]);
   /** The notes are the task (scale by name, by ear): the now-cue shows dots, the reference lights nothing. */
-  const hiddenTask = (item.kind === 'scale' && item.scale?.hear === 'tonic') || !!item.ear;
+  const hiddenTask = (item.kind === 'scale' && item.scale?.hear === 'tonic') || !!item.ear || byEarHarmony(item);
   // SPEC-SUNG-TIME §4.4.4: once, while singing on the click without headphones
   const hpHint = useHeadphoneHint(phase === 'singing' && !!pulse && !SIMULATED);
 
@@ -965,7 +978,7 @@ function VocalSession({
 
     if (needGate) {
       const partNotes = item.more?.parts ? partEvents(item, targets, 0, 60 / (item.bpm ?? 72)) : [];
-      const gate = new BleedGate(item.kind === 'harmony-line' || item.kind === 'harmony-hold' ? acc : partNotes.length ? [...new Set(partNotes.map((e) => e.midi))] : [shownTargets[0]]);
+      const gate = new BleedGate(item.kind === 'harmony-line' ? harmonyGatePitches(item, range) : item.kind === 'harmony-hold' ? acc : partNotes.length ? [...new Set(partNotes.map((e) => e.midi))] : [shownTargets[0]]);
       let stage: 'cal' | 'pre' | 'sing' = 'cal';
       let lastT = 0;
       let tStart = 0;
@@ -1188,7 +1201,7 @@ function VocalSession({
     setTakeGrid(grid);
     const g = got ? (MORE_KINDS.includes(item.kind) ? gradeMore(item, got, range, grid) : gradeTake(item, got, range, style, noteIdx, grid)) : { unclear: true, score: 0, metrics: [], weakest: null };
     setGrade(g);
-    if (!g.unclear && !SIMULATED) noteVocalDetail(g);
+    if (!g.unclear && !SIMULATED) noteVocalDetail(g, got ?? [], grid, agc);
     if (!g.unclear && g.score >= 0.8) strongTakes.current[item.id] = (strongTakes.current[item.id] ?? 0) + 1;
     if (audio) setAudioUrl(URL.createObjectURL(audio));
     // My recordings (SPEC-PHRASE-STUDIO §6.1): every graded take keeps its sung notes, and its audio unless switched off.
@@ -1210,19 +1223,40 @@ function VocalSession({
     }
   };
 
-  /** The take's detail row for the server (engine/takeDetail.ts): per note the target, cents, octave and verdict
-   *  (Voice rule: the course's pass band); a melody's onsets in ms from its first sung note. Fire and forget. */
-  const noteVocalDetail = (g: TakeGrade) => {
+  /** The take's detail row for the server (engine/takeDetail.ts): per note the target, cents, signed octave, the onset
+   *  against the take's grid (SPEC-VOICE-2 §4.5.6; null without a grid), the verdict, its level against the take's
+   *  median and the share of its span held; the take's metrics, key and `agc`. Fire and forget. */
+  const noteVocalDetail = (g: TakeGrade, frames: SungFrame[], grid: MelodyGrid | null, agc: boolean | undefined) => {
     try {
       const pass = passCents(item.difficulty);
       const mel = g.melody?.notes;
-      const t0 = mel?.find((n) => n.start !== null)?.start ?? null;
+      const spans: ([number, number] | null)[] = mel
+        ? mel.map((n, i) => {
+            if (grid) return [grid.onsets[i], grid.onsets[i + 1] ?? grid.end ?? grid.onsets[i] + grid.beat];
+            if (n.start === null) return null;
+            const nx = mel.slice(i + 1).find((x) => x.start !== null)?.start;
+            return [n.start, nx ?? n.start + 0.6];
+          })
+        : [];
+      const lv = noteDbHold(frames, spans);
       const notes: SungNoteDetail[] = mel
-        ? mel.map((n) => ({ t: n.target, c: n.cents === null ? null : Math.round(n.cents), o: n.octave ? 1 : 0, on: n.start !== null && t0 !== null ? Math.round((n.start - t0) * 1000) : null, v: n.cents === null ? 'missed' : n.octave ? 'octave' : Math.abs(n.cents) <= pass ? 'ok' : 'off' }))
+        ? mel.map((n, i) => ({
+            t: n.target,
+            c: n.cents === null ? null : Math.round(n.cents),
+            o: n.sung !== undefined ? centsOctave(n.sung, n.target).o : n.octave ? 1 : 0,
+            on: grid && n.start !== null && grid.onsets[i] !== undefined ? Math.round((n.start - grid.onsets[i]) * 1000) : null,
+            v: n.cents === null ? 'missed' : n.octave ? 'octave' : Math.abs(n.cents) <= pass ? 'ok' : 'off',
+            db: lv[i]?.db ?? null,
+            h: lv[i]?.h ?? null,
+          }))
         : g.hold && targets[noteIdx] !== undefined
           ? [{ t: targets[noteIdx], c: Math.round(g.hold.intonation), o: 0, on: null, v: Math.abs(g.hold.intonation) <= pass ? 'ok' : 'off' }]
           : [];
-      emitDetail(sungDetailOf({ id: multiNote(item) ? `${item.id}#${noteIdx}` : item.id, rule: 'voice', form: 'vocal', passCents: pass, lesson: typeof level === 'number' ? `vocal-${level}` : String(level), verdict: g.score >= 0.6 ? 'clean' : 'not', acc: g.score, tempo: item.bpm ?? null, notes, why: g.weakest }));
+      const m: Record<string, number> = {};
+      for (const x of g.metrics) if (m[x.key] === undefined) m[x.key] = x.value;
+      // the key as a pitch class, as the timed rows write it (review round 2)
+      const key = targets.length ? keyPc(targets[0] - (item.steps?.[0] ?? 0)) : null;
+      emitDetail(sungDetailOf({ id: multiNote(item) ? `${item.id}#${noteIdx}` : item.id, rule: 'voice', form: 'vocal', passCents: pass, lesson: typeof level === 'number' ? `vocal-${level}` : String(level), verdict: g.score >= 0.6 ? 'clean' : 'not', acc: g.score, tempo: item.bpm ?? null, notes, why: g.weakest, m, key, seed: item.seed ?? null, ...(agc !== undefined ? { agc } : {}) }));
     } catch {
       /* never in the way of the take */
     }
@@ -1347,8 +1381,9 @@ function VocalSession({
   })();
   // Scales asked by name: only the tonic is shown until the take is graded (the notes are the task).
   // Ear items (P3): only the given note — none for audiation — until the take is graded.
-  const hidden = (item.kind === 'scale' && item.scale?.hear === 'tonic' && phase !== 'result') || (!!item.ear && phase !== 'result');
-  const visible = hidden ? (item.ear ? earShown(item, shownTargets) : shownTargets.slice(0, 1)) : shownTargets;
+  // SPEC-VOICE-2 §4.7.4: a harmony by ear — the staff stays empty until the take is graded (ST §4.6.2)
+  const hidden = (item.kind === 'scale' && item.scale?.hear === 'tonic' && phase !== 'result') || ((!!item.ear || byEarHarmony(item)) && phase !== 'result');
+  const visible = hidden ? (item.ear ? earShown(item, shownTargets) : byEarHarmony(item) ? [] : shownTargets.slice(0, 1)) : shownTargets;
   const lang = settings.uiLang === 'en' ? 'en' : 'he';
   const tol = zoneTolerance(item);
   const pass = zonePass(item);
@@ -1489,6 +1524,8 @@ function VocalSession({
             ? t.dynInstr[item.curve ?? 'cresc']
           : MORE_KINDS.includes(item.kind)
             ? fill(MORE_INSTR[item.kind === 'inflect' ? item.more?.shape ?? 'scoop' : item.kind]?.[settings.uiLang === 'en' ? 'en' : 'he'] ?? '', { s: item.seconds })
+          : item.harmonyGen
+            ? HARM_GEN_INSTR[item.harmonyGen.gen === 3 ? (item.harmonyGen.below === 6 ? 'sixthBelow' : 'thirdBelow') : item.harmonyGen.gen === 1 ? 'holdTonic' : item.harmonyGen.gen === 5 ? 'holdFifth' : 'thirdAbove'][settings.uiLang === 'en' ? 'en' : 'he']
           : item.kind === 'harmony-hold' && item.more?.tone
             ? fill(MORE_INSTR.tone[settings.uiLang === 'en' ? 'en' : 'he'], { tone: TONE_NAMES[item.more.tone]?.[settings.uiLang === 'en' ? 'en' : 'he'] ?? item.more.tone }) + (item.more.straight ? ` ${MORE_INSTR.straightTone[settings.uiLang === 'en' ? 'en' : 'he']}` : '')
           : item.kind === 'harmony-hold' && item.accompany?.length === 1
