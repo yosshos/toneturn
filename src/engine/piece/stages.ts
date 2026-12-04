@@ -136,7 +136,7 @@ const bothHands = (p: Piece, from: number, to: number) => {
 // ---------------------------------------------------------------- what to play
 
 /** The pre-ladder stage a base chunk still needs (null = its ladder may run). */
-export function preStageOf(plan: PlanState, flow: FlowState, p: Piece, chunkId: string, seen: ReadonlySet<string> = new Set()): PreStage | null {
+export function preStageOf(plan: PlanState, flow: FlowState, p: Piece, chunkId: string): PreStage | null {
   const c = plan.chunks.find((x) => x.id === chunkId);
   if (!c || !isBase(plan, c.id) || c.best > 0 || c.status !== 'open') return null;
   // Owner 2026-12-04 (the Minuet, "at bar 16 it sent me back to bars 1–4, no tempo"): the repeat is played out in
@@ -145,9 +145,13 @@ export function preStageOf(plan: PlanState, flow: FlowState, p: Piece, chunkId: 
   // ...only when another copy really is past them: a locked copy (a "start from the end" plan meets the repeat first)
   // is not learned yet, so this one goes through the untimed stages itself (review B1). Either direction (review 2
   // S2): in a backward plan the later copy is learned first, and the earlier copy then skips its untimed stages too.
-  const next = new Set(seen).add(c.id);
-  const learned = (x: PlanState['chunks'][number]) => x.best > 0 || x.status === 'done' || (x.status === 'open' && !next.has(x.id) && preStageOf(plan, flow, p, x.id, next) === null);
+  // sameMusic is the whole class of copies, so each copy's own state is checked once — linear, no recursion (review 3 N2)
+  const learned = (x: PlanState['chunks'][number]) => x.best > 0 || x.status === 'done' || (x.status === 'open' && ownPre(flow, p, x) === null);
   if (sameMusic(plan, p, c.id).some(learned)) return null;
+  return ownPre(flow, p, c);
+}
+/** A chunk's own untimed stages, from its own flow only (its copies aside). */
+function ownPre(flow: FlowState, p: Piece, c: PlanState['chunks'][number]): PreStage | null {
   const s = cf(flow, c.id);
   if (s.probe === undefined) return 'probe';
   if (s.hands && bothHands(p, c.from, c.to)) {
@@ -190,6 +194,27 @@ export function sameMusic(plan: PlanState, p: Piece, chunkId: string): PlanState
   const key = musicKey(p, c.from, c.to);
   if (!key.includes('@')) return [];
   return plan.chunks.filter((x) => x.id !== c.id && isBase(plan, x.id) && x.to - x.from === c.to - c.from && musicKey(p, x.from, x.to) === key).sort((a, b) => a.from - b.from);
+}
+
+/**
+ * Owner 2026-12-04 (round-1 N5): a repeat that goes to the tempo ladder starts at the tempo its learned copy already
+ * reached (the best clean tempo of any same-music copy, either direction), clamped to the target — not at the normal
+ * unlock tempo. Only an open base chunk with no clean tempo and no timed take of its own is raised (a chunk that has
+ * been slowed down on its own ladder keeps its tempo); a copy with no clean tempo yet changes nothing. Pure; returns
+ * the same plan when nothing changes.
+ */
+export function seedRepeatTempo(plan: PlanState, p: Piece): PlanState {
+  let out: PlanState['chunks'] | null = null;
+  plan.chunks.forEach((c, i) => {
+    if (c.status !== 'open' || c.best > 0 || !isBase(plan, c.id) || plan.log.some((x) => x.chunk === c.id)) return;
+    const reached = Math.max(0, ...sameMusic(plan, p, c.id).map((x) => x.best));
+    if (reached <= 0) return;
+    const t = Math.min(plan.target, reached);
+    if (t <= c.tempo) return;
+    out ??= [...plan.chunks];
+    out[i] = { ...c, tempo: t };
+  });
+  return out ? { ...plan, chunks: out } : plan;
 }
 
 /** The music layer is on for a chunk / join task (≥ 80 % of the target, written marks in its bars, not yet passed). */

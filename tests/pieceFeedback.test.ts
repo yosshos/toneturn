@@ -4,6 +4,9 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { countLine, debriefLines, restHolds, restStep, sessionDebrief, takeFeedback, type SessionTake } from '../src/engine/piece/feedback';
+import { parseMusicXml } from '../src/engine/piece/score';
+import { initPlan } from '../src/engine/piece/coach';
+import { coachBars, coachLine, flowLine } from '../src/ui/Pieces';
 
 const src = (f: string) => readFileSync(join(__dirname, '..', f), 'utf8');
 
@@ -74,6 +77,29 @@ describe('the end-of-session debrief', () => {
   });
 });
 
+describe('which bars the coach line names (review 3 S2)', () => {
+  const minuet = parseMusicXml(src('src/content/library/minuet-g-anh114.musicxml'));
+  const plan = initPlan(minuet, { target: 100 }, '2026-12-04');
+  const c1 = plan.chunks.find((c) => c.id === plan.order[1])!;
+  it('by the event, in any language: a step back names its bar, a new part / join / rotate its chunk', () => {
+    expect(coachBars([{ k: 'stepBack', chunk: c1.id, bar: 6, tempo: 52 }], plan)).toEqual({ from: 6, to: 6 });
+    expect(coachBars([{ k: 'newChunk', chunk: c1.id }], plan)).toEqual({ from: c1.from, to: c1.to });
+    expect(coachBars([{ k: 'rotate', chunk: c1.id }] as never, plan)).toEqual({ from: c1.from, to: c1.to });
+    // the line coachLine says is the one whose bars are given (join outranks a step up)
+    expect(coachBars([{ k: 'stepUp', chunk: c1.id, tempo: 70 }, { k: 'join', chunk: c1.id }], plan)).toEqual({ from: c1.from, to: c1.to });
+    expect(coachBars([{ k: 'stepUp', chunk: c1.id, tempo: 70 }], plan)).toBeNull();
+    // the same "Bar 7 …" line in both languages names bar index 6
+    expect(coachLine([{ k: 'stepBack', chunk: c1.id, bar: 6, tempo: 52 }], 'en', minuet, plan)).toMatch(/^Bar 7 /);
+    expect(coachLine([{ k: 'stepBack', chunk: c1.id, bar: 6, tempo: 52 }], 'he', minuet, plan)).toMatch(/7/);
+  });
+  it('memory starts keep their progress line (review 3 S1); a wrong note is never "Clean" (review 3 N3)', () => {
+    expect(flowLine([{ k: 'memoryStart', clean: true, n: 2 }] as never, 'en')).toBe('From memory: clean (2 of 3).');
+    expect(flowLine([{ k: 'prePass', n: 1, of: 2 }] as never, 'en', undefined, 1)).toBe('Passed (1 of 2).');
+    expect(flowLine([{ k: 'prePass', n: 1, of: 2 }] as never, 'he', undefined, 1)).toBe('עבר (1 מתוך 2).');
+    expect(flowLine([{ k: 'prePass', n: 1, of: 2 }] as never, 'en')).toBe('Clean (1 of 2).');
+  });
+});
+
 describe('wiring', () => {
   it('the coach speaks one line a take, the rest is a modal, the debrief is at the end', () => {
     const p = src('src/ui/Pieces.tsx');
@@ -84,7 +110,6 @@ describe('wiring', () => {
     // review S1 / S2: Continue honours the saved flow and brief; a new passage keeps its brief and preview
     expect(p).toMatch(/apply\(pc\.pl, pc\.fl, pc\.auto\)/);
     // review 2 S3: the same kind on a new passage says the short "Next:" inside the line, never the long brief too
-    expect(p).toMatch(/!flowOn \? brief : null/);
     expect(p).toMatch(/nextLine\(nft, p, lang\)/);
     // review 2 S1: Continue on the same kind says the brief, then counts in; DrillTake's auto-start waits for the hold
     expect(p).toMatch(/if \(pc\.auto && pc\.brief\)/);
@@ -93,6 +118,19 @@ describe('wiring', () => {
     expect(p).toMatch(/'Take a break\?'\]\.filter\(Boolean\)/);
     expect(p).toMatch(/Passed \(\$\{e\.n\} of/);
     expect(p).not.toMatch(/const wrong = miss\?\.wrongs/);
+    // review 3 S1: memory starts keep their "(2 of 3)" line and their brief (no short "Next:")
+    expect(p).toMatch(/flowOn && ahead && !nft\.memory \? nextLine\(nft, p, lang\)/);
+    expect(p).toMatch(/!flowOn \|\| \(ahead && !short\) \? brief : null/);
+    // review 3 S2: bars-twice by the coach event's bars, not by text
+    expect(p).not.toMatch(/ln0\?\.includes\(/);
+    expect(p).toMatch(/bars: fl0 \? null : coachBars\(coachEvs, out\.plan\)/);
+    // review 3 N3: the DrillTake untimed path passes the pink-note count too
+    expect(p).toMatch(/flowLine\(out\.events as FlowEvent\[\], lang, inst, w\.wrong\), said\)/);
+    // review 3 N1: a Play press marks the auto-start as used
+    expect(src('src/ui/DrillTake.tsx')).toMatch(/const start = async \(\) => \{\s+\/\/[^\n]*\n\s+autoFired\.current = true;/);
+    // owner (round-1 N5): every plan the coach moves to is seeded with the repeat's reached tempo
+    expect(p).toMatch(/const pl = seedRepeatTempo\(pl0, p\)/);
+    expect(p).toMatch(/seedRepeatTempo\(startDay\(sp\.plan/);
     // owner 2026-12-04: a played-out repeat is named on the task line (never a silent jump back to bar 1)
     expect(p).toMatch(/repeatOf\(plan, p, task\.chunk\)/);
   });

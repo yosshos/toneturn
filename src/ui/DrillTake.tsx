@@ -1042,6 +1042,8 @@ export function DrillTake({ drill, bpm, lang, onDone, onBeat, drumsOk, onDrums, 
   }, [hold]);
   if (drill.untimed) return <UntimedTake drill={drill} lang={lang} cal={cal} onDone={onDone} />;
   const start = async () => {
+    // a Play press while held counts as the auto-start: the lifted hold never starts the take a second time (review 3 N1)
+    autoFired.current = true;
     if (autoTimer.current !== null) window.clearInterval(autoTimer.current);
     autoTimer.current = null;
     setAutoLeft(0);

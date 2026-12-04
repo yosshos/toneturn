@@ -34,7 +34,7 @@ import { pieceTake } from '../engine/piece/take';
 import { PIANO, pieceInstrument, type PieceInstrument, type PieceInstrumentId } from '../engine/piece/instrument';
 import { guitarInputPref } from '../speech/guitarInput';
 import { PieceTab } from './PieceTab';
-import { flowFor, flowTask, initFlow, meet, memoryOpen, recordPre, repeatOf, STAGES, stageOf, startMemory, stopMemory, type FlowEvent, type FlowState, type FlowTask, type StageId } from '../engine/piece/stages';
+import { flowFor, flowTask, initFlow, meet, memoryOpen, recordPre, repeatOf, seedRepeatTempo, STAGES, stageOf, startMemory, stopMemory, type FlowEvent, type FlowState, type FlowTask, type StageId } from '../engine/piece/stages';
 import { excerptOf, fullPieceOf, libraryFor, libraryItem, libraryPieceId, loadLibraryPiece } from '../content/classicalLibrary';
 import { carryExcerpt } from '../engine/piece/excerpt';
 import type { LibraryItem } from '../engine/library/schema';
@@ -224,6 +224,23 @@ export function nextLine(ft: FlowTask, p: Piece, lang: 'en' | 'he'): string | nu
 /** A line as Toni says it ("♩ = 60" → "tempo 60", no symbols). */
 const spoken = (s: string, lang: 'en' | 'he') => s.replace(/♩\s*=\s*/g, lang === 'he' ? 'טמפו ' : 'tempo ').replace(/[✓—]/g, (c) => (c === '—' ? ',' : ''));
 
+const COACH_PICK = ['reviewRun', 'pieceDone', 'fullRun', 'join', 'seam', 'newChunk', 'chunkDone', 'rest', 'stepBack', 'slower', 'ease', 'loopDone', 'rotate', 'stepUp', 'burst'] as const;
+/** The coach's events, most important first (coachLine says the first). */
+const coachPick = (evs: CoachEvent[]): CoachEvent[] => COACH_PICK.map((k) => evs.find((x) => x.k === k)).filter((e): e is CoachEvent => !!e);
+/**
+ * The bars coachLine names (review 3 S2: by event, not by matching text, so the same in every language), or null.
+ * Beside a brief that names overlapping bars the coach line is dropped (bars never twice in one breath).
+ */
+export function coachBars(evs: CoachEvent[], plan: PlanState): { from: number; to: number } | null {
+  const e = coachPick(evs)[0];
+  if (!e) return null;
+  if (e.k === 'stepBack') return { from: e.bar, to: e.bar };
+  if (e.k === 'join' || e.k === 'newChunk' || e.k === 'chunkDone' || e.k === 'rotate') {
+    const c = plan.chunks.find((x) => x.id === e.chunk);
+    return c ? { from: c.from, to: c.to } : null;
+  }
+  return null;
+}
 /** The coach's words for what just happened (one line, the most important event). */
 export function coachLine(evs: CoachEvent[], lang: 'en' | 'he', p: Piece, plan: PlanState): string | null {
   const he = lang === 'he';
@@ -231,10 +248,7 @@ export function coachLine(evs: CoachEvent[], lang: 'en' | 'he', p: Piece, plan: 
     const c = plan.chunks.find((x) => x.id === id);
     return c ? barLabel(p, c.from, c.to, lang) : '';
   };
-  const pick = ['reviewRun', 'pieceDone', 'fullRun', 'join', 'seam', 'newChunk', 'chunkDone', 'rest', 'stepBack', 'slower', 'ease', 'loopDone', 'rotate', 'stepUp', 'burst'] as const;
-  for (const k of pick) {
-    const e = evs.find((x) => x.k === k);
-    if (!e) continue;
+  for (const e of coachPick(evs)) {
     switch (e.k) {
       case 'reviewRun':
         if (!e.clean) return he ? 'הניגון נשבר — מחר עוד ניגון חזרה, והתיבות החלשות קודם.' : 'The run broke down — another review run tomorrow, weak bars first.';
@@ -528,7 +542,7 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart }: {
   const lib = sp.libId ? libraryItem(sp.libId) : undefined;
   // the instrument adapter (piece/instrument.ts): input + grading, notation, its parts' names — the coach is shared
   const inst = pieceInstrument(sp.instrument ?? lib?.instrument);
-  const [plan, setPlan] = useState<PlanState>(() => startDay(sp.plan, localDay(new Date())));
+  const [plan, setPlan] = useState<PlanState>(() => seedRepeatTempo(startDay(sp.plan, localDay(new Date())), sp.piece));
   const [flow, setFlow] = useState<FlowState>(() => flowFor(p, sp.plan, sp.flow, lib?.timing ?? 'strict'));
   const [line, setLine] = useState<string | null>(null);
   /** What the last take did against the score (one line; null on a clean take). */
@@ -716,7 +730,9 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart }: {
   /** Same kind of task (the take flows on by itself); a new kind gets its brief and waits for Play (owner rule). */
   const sameKind = (a: FlowTask, b: FlowTask) => !!a.task && !!b.task && a.stage === b.stage && a.pre === b.pre && a.memory === b.memory && a.task.kind === b.task.kind;
   const changed = (a: FlowTask, b: FlowTask) => !b.task || !a.task || !sameKind(a, b) || a.task.chunk !== b.task.chunk || a.task.from !== b.task.from || a.task.to !== b.task.to;
-  const after = (pl: PlanState, fl: FlowState, ln0: string | null, o: { issue?: string | null; take?: boolean; rest?: boolean; wrong?: number; clean?: boolean } = {}) => {
+  const after = (pl0: PlanState, fl: FlowState, ln0: string | null, o: { issue?: string | null; take?: boolean; rest?: boolean; wrong?: number; clean?: boolean; bars?: { from: number; to: number } | null } = {}) => {
+    // owner 2026-12-04 (round-1 N5): a repeat going to the ladder starts at the tempo its learned copy reached
+    const pl = seedRepeatTempo(pl0, p);
     // Owner 2026-12-04: after a take ONE short line — the count of wrong notes (the staff marks which), or the one
     // issue, or the coach's result — then straight on; no second phrase after a pause, no review after every take.
     const nft = flowTask(pl, fl, p);
@@ -725,11 +741,14 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart }: {
     const ahead = brief && nft.task && (nft.task.from !== task?.from || nft.task.to !== task?.to) ? { from: nft.task.from, to: nft.task.to } : null;
     // review 2 S3: the same kind moving to a new passage says only the count and "Next: bars 5–8, ♩ = 60." — the
     // coach's own line ("Adding the next part: bars 5–8") and the long brief would name the bars two more times
-    const short = flowOn && ahead ? nextLine(nft, p, lang) : null;
+    // (review 3 S1: not from memory: a memory start keeps its "(2 of 3)" line and its own brief)
+    const short = flowOn && ahead && !nft.memory ? nextLine(nft, p, lang) : null;
     const next = o.take && !o.rest ? short : null;
-    // ...and a coach line naming the very bars the brief names next is dropped (bars never twice in one breath)
-    const nb = brief && nft.task ? barLabel(p, nft.task.from, nft.task.to, lang) : null;
-    const result = o.rest || next ? null : nb && ln0?.includes(nb) ? null : ln0;
+    // ...and a coach line naming bars the brief names next is dropped (bars never twice in one breath; review 3 S2: by
+    // the coach event's bars, not by matching text)
+    const t1 = nft.task;
+    const twice = !!(brief && t1 && o.bars && o.bars.from <= t1.to && o.bars.to >= t1.from);
+    const result = o.rest || next || twice ? null : ln0;
     const ln = o.take ? takeFeedback({ wrong: o.wrong ?? 0, clean: !!o.clean, issue: o.issue ?? null, result, same: !o.rest && !changed(ft, nft), next }, lang) : ln0;
     setLine(ln);
     setIssue(o.take ? null : (o.issue ?? null));
@@ -756,7 +775,7 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart }: {
     // a new kind: its brief in the same breath (it then waits for Play, owner rule); the same kind on a new passage:
     // the short "Next:" is already in the line
     if (ahead) setPreview(ahead);
-    void say([[ln, !flowOn ? brief : null].filter(Boolean).join(' ') || null]).then(() => {
+    void say([[ln, !flowOn || (ahead && !short) ? brief : null].filter(Boolean).join(' ') || null]).then(() => {
       if (!pending.current || pending.current.pl !== pl) return;
       timer.current = window.setTimeout(() => pending.current && apply(pending.current.pl, pending.current.fl, pending.current.auto), Math.max(0, NEXT_MS - (performance.now() - started)));
     });
@@ -857,7 +876,8 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart }: {
     if (out.kind === 'pre') {
       noteDetail(m, played, out.res, out.clean, out.whyEn, bpm);
       if (out.clean) clean.current++;
-      return after(out.plan, out.flow, flowLine(out.events as FlowEvent[], lang, inst), said);
+      // review 3 N3: a counted pass with a pink note is not "clean" here either
+      return after(out.plan, out.flow, flowLine(out.events as FlowEvent[], lang, inst, w.wrong), said);
     }
     if (out.kind === 'memory') {
       noteDetail(m, played, out.res, out.clean, out.whyEn, task.tempo);
@@ -875,7 +895,8 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart }: {
     const isFlow = (e: CoachEvent | FlowEvent): e is FlowEvent => FLOW_KINDS.has(e.k);
     const flowEvs = out.events.filter(isFlow);
     const coachEvs = out.events.filter((e): e is CoachEvent => !isFlow(e));
-    after(out.plan, out.flow, flowLine(flowEvs, lang, inst) ?? coachLine(coachEvs, lang, p, out.plan), { ...said, issue: out.why, rest: coachEvs.some((e) => e.k === 'rest') });
+    const fl0 = flowLine(flowEvs, lang, inst);
+    after(out.plan, out.flow, fl0 ?? coachLine(coachEvs, lang, p, out.plan), { ...said, issue: out.why, rest: coachEvs.some((e) => e.k === 'rest'), bars: fl0 ? null : coachBars(coachEvs, out.plan) });
   };
   const kindLabel = (t: Task) => (t.kind === 'review' ? tx.review : t.kind === 'trouble' ? tx.trouble : t.kind === 'loop' ? tx.loop : t.kind === 'seam' ? tx.seam : t.kind === 'join' ? tx.join : t.kind === 'warm' ? tx.warm : t.kind === 'burst' ? tx.burst : t.kind === 'spot' ? tx.spot : tx.chunk1);
   const preLabel = ft.pre === 'probe' ? (he ? 'קריאה ראשונה, בלי טמפו' : 'Read it through, no tempo') : ft.pre === 'hands-R' || ft.pre === 'hands-L' ? `${partAlone(inst, ft.pre === 'hands-R' ? 'R' : 'L', lang)}, ${he ? 'בלי טמפו' : 'no tempo'}` : ft.pre === 'rubato' ? `${together(inst, lang)}, ${he ? 'לאט, בלי טמפו' : 'slowly, no tempo'}` : null;

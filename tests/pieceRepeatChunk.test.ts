@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { parseMusicXml } from '../src/engine/piece/score';
 import { initPlan, type PlanState } from '../src/engine/piece/coach';
-import { flowTask, initFlow, preStageOf, repeatOf, type FlowState } from '../src/engine/piece/stages';
+import { flowTask, initFlow, preStageOf, repeatOf, sameMusic, seedRepeatTempo, type FlowState } from '../src/engine/piece/stages';
 
 const src = (f: string) => readFileSync(join(__dirname, '..', f), 'utf8');
 const minuet = parseMusicXml(src('src/content/library/minuet-g-anh114.musicxml'));
@@ -70,6 +70,54 @@ describe('a repeat is not new material', () => {
     expect(preStageOf(plan, fl, minuet, r.first!.id)).toBe('probe'); // both copies new: no endless back-and-forth
     const past: FlowState = { ...fl, chunks: { [r.id]: { probe: 0.97, hands: false, R: 0, L: 0, rubato: 1 } } };
     expect(preStageOf(plan, past, minuet, r.first!.id)).toBeNull();
+  });
+
+  it('many open copies of the same music: linear, no back-and-forth (review 3 N2)', () => {
+    // 40 identical bars: 10 copies of one chunk, all open, none learned
+    const notes = ['C', 'D', 'E', 'F'].map((s) => `<note><pitch><step>${s}</step><octave>4</octave></pitch><duration>1</duration><type>quarter</type></note>`).join('');
+    const attrs = '<attributes><divisions>1</divisions><key><fifths>0</fifths></key><time><beats>4</beats><beat-type>4</beat-type></time><clef><sign>G</sign><line>2</line></clef></attributes>';
+    const bars = Array.from({ length: 40 }, (_, i) => `<measure number="${i + 1}">${i === 0 ? attrs : ''}${notes}</measure>`).join('');
+    const p = parseMusicXml(`<?xml version="1.0"?><score-partwise version="3.1"><part-list><score-part id="P1"><part-name>P</part-name></score-part></part-list><part id="P1">${bars}</part></score-partwise>`);
+    const pl0 = initPlan(p, { target: 100 }, '2026-12-04');
+    const plan: PlanState = { ...pl0, chunks: pl0.chunks.map((c) => ({ ...c, status: 'open' })) };
+    const id = pl0.order[0];
+    expect(sameMusic(plan, p, id).length).toBeGreaterThanOrEqual(8);
+    const fl = initFlow(p, plan, 'strict', true);
+    const t0 = performance.now();
+    expect(preStageOf(plan, fl, p, id)).toBe('probe');
+    expect(performance.now() - t0).toBeLessThan(200);
+    // one copy past its own untimed stages: every other copy skips them
+    const other = sameMusic(plan, p, id).at(-1)!;
+    expect(preStageOf(plan, { ...fl, chunks: { [other.id]: { probe: 0.97, hands: false, R: 0, L: 0, rubato: 1 } } }, p, id)).toBeNull();
+  });
+
+  it('a repeat on the ladder starts at the tempo its learned copy reached, clamped to the target (owner, round-1 N5)', () => {
+    const r = reps[0];
+    const first = r.first!;
+    const mk = (best: number, own: Partial<PlanState['chunks'][number]> = {}, target = 100): PlanState => ({
+      ...plan0,
+      target,
+      chunks: plan0.chunks.map((c) => (c.id === first.id ? { ...c, status: 'done', best, tempo: Math.max(best, c.tempo) } : c.id === r.id ? { ...c, status: 'open', best: 0, tempo: 60, ...own } : c)),
+      cursor: r.id,
+    });
+    const tempoOf = (pl: PlanState) => seedRepeatTempo(pl, minuet).chunks.find((c) => c.id === r.id)!.tempo;
+    expect(tempoOf(mk(88))).toBe(88);
+    expect(tempoOf(mk(120))).toBe(100); // clamped to the target
+    // the ladder task uses it
+    const pl = seedRepeatTempo(mk(88), minuet);
+    const flow: FlowState = { ...initFlow(minuet, pl, 'strict', true), chunks: { [first.id]: { probe: 0.97, hands: false, R: 0, L: 0, rubato: 1 } } };
+    expect(flowTask(pl, flow, minuet)).toMatchObject({ stage: 'ladder', task: { chunk: r.id, tempo: 88 } });
+    // the learned copy has no clean tempo yet: today's rule (unchanged)
+    const none = mk(0);
+    expect(seedRepeatTempo(none, minuet)).toBe(none);
+    // the copy learned later (either direction): the earlier copy is raised too
+    const back: PlanState = { ...plan0, chunks: plan0.chunks.map((c) => (c.id === r.id ? { ...c, status: 'done', best: 80 } : c.id === first.id ? { ...c, status: 'open', best: 0, tempo: 55 } : c)), cursor: first.id };
+    expect(seedRepeatTempo(back, minuet).chunks.find((c) => c.id === first.id)!.tempo).toBe(80);
+    // a repeat already working its own ladder (a timed take of its own) keeps its tempo: no raise after a slow-down
+    const worked: PlanState = { ...mk(88), log: [{ at: '2026-12-04T10:00:00Z', chunk: r.id, tempo: 60, acc: 0.8, clean: false, bar: null }] };
+    expect(tempoOf(worked)).toBe(60);
+    // never lowered
+    expect(tempoOf(mk(50))).toBe(60);
   });
 
   it('a new section (not a repeat) still starts with the read-through', () => {
