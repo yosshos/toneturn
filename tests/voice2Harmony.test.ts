@@ -9,7 +9,7 @@ import { familyOfRef, NEW_LEVEL_NAMES, VOICE2_BUILT_SINCE, VOICE2_UNBUILT_AT_V2,
 import { voiceAxisOf, voiceTierOf } from '../src/engine/voiceTier';
 import { VOICE2_TIER_PLAN } from '../src/engine/voice2Placement';
 
-const BUILT = [2421, 2423, 2424, 2425];
+const BUILT = [2421, 2422, 2423, 2424, 2425];
 const lvl = (n: number) => vocalLevelByRef(n)!;
 const GENS: HarmonyGen[] = [{ gen: 2 }, { gen: 3, below: 3 }, { gen: 3, below: 6 }, { gen: 4 }];
 const MAJOR = [0, 2, 4, 5, 7, 9, 11];
@@ -97,6 +97,44 @@ describe('V2-HARM-1: generated harmony targets are thirds or sixths only', () =>
     }
   });
 
+  it('gen 5 (2422, owner): the 5th held; the other voice moves between B, D, G above it (A) or E, G, C (B), diatonic', () => {
+    // in C: held G = 7; (A) B4 D5 G5 = 11, 14, 19; (B) E4 G4 C5 = 4, 7, 12
+    const SET = { A: [11, 14, 19], B: [4, 7, 12] } as const;
+    for (const reading of ['A', 'B'] as const)
+      for (let seed = 1; seed <= 300; seed++) {
+        const { melody, steps, pre } = harmonyLine(seed, { gen: 5, reading });
+        expect(steps).toEqual([7]);
+        expect(melody.length).toBe(9);
+        for (const m of melody) expect(SET[reading]).toContain(m);
+        for (let i = 1; i < melody.length; i++) expect(melody[i]).not.toBe(melody[i - 1]);
+        expect(melody[melody.length - 1]).toBe(reading === 'A' ? 19 : 12);
+        for (const m of melody) expect(MAJOR).toContain(pc(m));
+        // the melodic intervals are a minor third, a fourth or a minor sixth
+        for (let i = 1; i < melody.length; i++) expect([3, 5, 8]).toContain(Math.abs(melody[i] - melody[i - 1]));
+        // the tonic triad before the count-in, from the held 5th
+        expect(pre).toEqual([-7, -3, 0]);
+      }
+  });
+
+  it('2422 mixes both readings, 3+ items, and is graded like 2421 (a hold, the share held once)', () => {
+    const items = lvl(2422).items;
+    expect(items.length).toBeGreaterThanOrEqual(3);
+    expect(new Set(items.map((it) => it.harmonyGen!.reading))).toEqual(new Set(['A', 'B']));
+    for (const it of items) {
+      expect(it.harmonyGen!.gen).toBe(5);
+      const tg = itemTargets(it, DEFAULT_RANGE);
+      expect(tg).toHaveLength(1);
+      const full = gradeTake(it, synthHold(tg[0], { seconds: it.seconds - 1, jitter: 2 }), DEFAULT_RANGE);
+      expect(full.score, it.id).toBeGreaterThanOrEqual(lvl(2422).pass);
+      expect(gradeTake(it, synthHold(tg[0] - 2, { seconds: it.seconds - 1, jitter: 2 }), DEFAULT_RANGE).score, it.id).toBeLessThan(lvl(2422).pass);
+      const half = gradeTake(it, synthHold(tg[0], { seconds: (it.seconds - 1) / 2, jitter: 2 }), DEFAULT_RANGE);
+      expect(half.score, it.id).toBeLessThan(lvl(2422).pass);
+      const held = half.metrics.find((m) => m.key === 'duration')!;
+      expect(held.weight).toBe(0);
+      expect(half.score, it.id).toBeCloseTo(full.score * held.score, 1);
+    }
+  });
+
   it('the tonic triad is played first (pre), from the first sung note; minor in gen 4', () => {
     const a = harmonyLine(7, { gen: 2 });
     expect(a.pre).toEqual([0, 4, 7].map((x) => x - a.steps[0]));
@@ -109,7 +147,7 @@ describe('§4.7.4 the new Harmony levels', () => {
   it('built, in v-harmony in the planned order, Harmony axis, the planned tier, 3+ items, named in en + he, released', () => {
     const fam = familyOfRef(2421)!;
     expect(fam.id).toBe('v-harmony');
-    expect(fam.refs).toEqual([2421, 201, 202, 2423, 2424, 203, 204, 2425, 1701, 205, 1702, 1703]);
+    expect(fam.refs).toEqual([2421, 2422, 201, 202, 2423, 2424, 203, 204, 2425, 1701, 205, 1702, 1703]);
     expect(voiceOrderV2('v-harmony').filter((r) => fam.refs.includes(r))).toEqual(fam.refs);
     for (const n of BUILT) {
       expect(voiceAxisOf(n)).toBe('harmony');
@@ -125,7 +163,6 @@ describe('§4.7.4 the new Harmony levels', () => {
       expect(VOICE2_UNBUILT_AT_V2.has(n)).toBe(true);
       expect(VOICE2_BUILT_SINCE[n]).toBe(Math.floor(Date.parse('2026-12-06T12:00:00Z') / 1000).toString(36));
     }
-    expect(vocalLevelByRef(2422)).toBeUndefined();
     expect(lvl(2421).items.every((it) => it.harmonyGen!.gen === 1)).toBe(true);
     expect(lvl(2423).items.every((it) => it.harmonyGen!.gen === 2)).toBe(true);
     expect(new Set(lvl(2424).items.map((it) => it.harmonyGen!.below))).toEqual(new Set([3, 6]));

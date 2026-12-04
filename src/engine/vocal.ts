@@ -1284,10 +1284,15 @@ export function sessionSightItem(item: VocalItem, seed: number): VocalItem {
  * played before the count-in (semitones from the first sung note), so the key is heard before singing by ear.
  */
 export interface HarmonyGen {
-  gen: 1 | 2 | 3 | 4;
+  gen: 1 | 2 | 3 | 4 | 5;
   /** gen 3: the harmony a third (3) or a sixth (6) below the line. */
   below?: 3 | 6;
+  /** gen 5 (2422, owner 2026-12-04): the singer holds the 5th; the other voice moves between (A) the third, fifth and
+   *  octave above the held note, or (B) the tonic triad's degrees 3, 5 and 8 of the key. */
+  reading?: 'A' | 'B';
 }
+/** A generator whose sung part is one held note (2421 the tonic, 2422 the 5th): graded as a hold. */
+export const isHoldGen = (g: HarmonyGen | undefined): boolean => g?.gen === 1 || g?.gen === 5;
 export function harmonyLine(seed: number, g: HarmonyGen): { melody: number[]; steps: number[]; pre: number[] } {
   const out = (h: { melody: number[]; steps: number[] }) => ({ ...h, pre: [0, minor ? 3 : 4, 7].map((x) => x - h.steps[0]) });
   let a = seed >>> 0;
@@ -1313,6 +1318,17 @@ export function harmonyLine(seed: number, g: HarmonyGen): { melody: number[]; st
       }
     return true;
   };
+  if (g.gen === 5) {
+    // The 5th held (degree 4); the other voice leaps between three notes, never the same twice running, 9 notes, and
+    // comes home on the last one: (A) B, D, G above a held G (degrees 6, 8, 11) ending on the octave; (B) E, G, C
+    // (degrees 2, 4, 7) ending on the tonic.
+    const set = g.reading === 'A' ? [6, 8, 11] : [2, 4, 7];
+    const home = g.reading === 'A' ? 11 : 7;
+    const degs: number[] = [pickOf(set.filter((x) => x !== home))];
+    while (degs.length < 8) degs.push(pickOf(set.filter((x) => x !== degs[degs.length - 1] && (degs.length < 7 || x !== home))));
+    degs.push(home);
+    return out({ melody: semis(degs), steps: [7] });
+  }
   if (g.gen === 1) {
     for (let tries = 0; tries < 200; tries++) {
       let d = pickOf([2, 4]);
@@ -1899,9 +1915,9 @@ export function gradeTake(item: VocalItem, frames: SungFrame[], range: VoiceRang
       return gradeHold({ ...item, kind: item.more?.straight ? 'straight' : 'hold' }, frames, targets[0], style);
     }
     case 'harmony-line':
-      // SPEC-VOICE-2 §4.7.4 (2421): the tonic held for the whole line — graded as a hold (settle, intonation, steadiness,
+      // SPEC-VOICE-2 §4.7.4 (2421, 2422): the tonic / the 5th held for the whole line — graded as a hold (settle, intonation, steadiness,
       // held for the line's length)
-      if (item.harmonyGen?.gen === 1) {
+      if (isHoldGen(item.harmonyGen)) {
         const g = gradeHold({ ...item, kind: 'hold', seconds: Math.max(2, item.seconds - 1.5) }, frames, targets[0], style);
         if (g.unclear) return g;
         // Stopping early is not holding under the line: the share held scales the score — counted once, so the

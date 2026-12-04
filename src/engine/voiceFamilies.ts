@@ -5,7 +5,7 @@
 
 import { vocalVerified } from './verifiedContent';
 import { rampOrder } from './rampLevel';
-import { BARRY_LEVELS, DEFAULT_RANGE, HARMONY_LEVELS, LADDER, MODE_LEVELS, ONE_BAR_RHYTHMS, ORNAMENT_LEVELS, SIGHT_LEVELS, echoBar, harmonyLine, itemTargets, type HarmonyGen, type VocalItem, type VocalLevel, type VoiceRange } from './vocal';
+import { BARRY_LEVELS, DEFAULT_RANGE, HARMONY_LEVELS, LADDER, MODE_LEVELS, ONE_BAR_RHYTHMS, ORNAMENT_LEVELS, SIGHT_LEVELS, echoBar, harmonyLine, isHoldGen, itemTargets, type HarmonyGen, type VocalItem, type VocalLevel, type VoiceRange } from './vocal';
 import { SONGBOOK, songNotes } from '../content/songbook';
 import { VOICE_TOP_FAMILIES, VOICE_TOP_LEVELS, VOICE_TOP_NAMES } from './voiceTop';
 import { AUDIT7_VOICE_FAMILIES, AUDIT7_VOICE_LEVELS, AUDIT7_VOICE_NAMES, FIRST_MORE_LEVELS } from './voiceAudit7';
@@ -405,11 +405,14 @@ export const HARMONY_MORE_LEVELS: VocalLevel[] = [
 const GEN = (g: HarmonyGen, k: number, bpm: number, difficulty: number): Item => {
   const h = harmonyLine(k, g);
   const beats = h.melody.length;
-  return { kind: 'harmony-line', seconds: Math.ceil((beats * 60) / bpm) + 1, reference: 'during', at: g.gen === 3 ? 0.55 : 0.35, ...h, bpm, perBeat: g.gen === 1 ? 1 / beats : 1, harmonyGen: g, difficulty };
+  return { kind: 'harmony-line', seconds: Math.ceil((beats * 60) / bpm) + 1, reference: 'during', at: g.gen === 3 ? 0.55 : 0.35, ...h, bpm, perBeat: isHoldGen(g) ? 1 / beats : 1, harmonyGen: g, difficulty };
 };
 export const HARMONY_ENTRY_LEVELS: VocalLevel[] = [
   // T2: hold the tonic while the other voice moves by step
   lv(2421, 0.6, [GEN({ gen: 1 }, 1, 66, 880), GEN({ gen: 1 }, 2, 72, 900), GEN({ gen: 1 }, 3, 76, 920)]),
+  // T2 (owner 2026-12-04): hold the 5th while the other voice moves — both readings, mixed: (A) the third, fifth and
+  // octave above the held note; (B) the tonic triad's degrees 3, 5 and 8
+  lv(2422, 0.6, [GEN({ gen: 5, reading: 'A' }, 1, 66, 930), GEN({ gen: 5, reading: 'B' }, 2, 66, 940), GEN({ gen: 5, reading: 'A' }, 3, 72, 950), GEN({ gen: 5, reading: 'B' }, 4, 72, 960)]),
   // T3, by ear: a diatonic third above a line moving by step (major)
   lv(2423, 0.58, [GEN({ gen: 2 }, 1, 66, 1080), GEN({ gen: 2 }, 2, 72, 1100), GEN({ gen: 2 }, 3, 76, 1120)]),
   // T4, by ear: a third or a sixth below a line with skips (major)
@@ -642,7 +645,7 @@ const ALL_VOICE_FAMILIES: VoiceFamily[] = [
   { id: 'v-vib', title: { en: 'Vibrato control', he: 'שליטה בוויברטו' }, refs: [3, 10, 1001, 1002, 1004, 11, 1003, 1005], stage: 'B' },
   // AUDIT-5 V-11: runs, turns and melisma (60 → 120 %) before the two bebop lines, which stay the top levels.
   { id: 'v-agility', title: { en: 'Agility & bebop lines', he: 'גמישות וקווי ביבופ' }, refs: inFront([...RUN_LEVELS, ...AGILITY_LEVELS].map((l) => l.level), 1607, 1606), stage: 'C' },
-  { id: 'v-harmony', title: { en: 'Harmony singing', he: 'שירה בהרמוניה' }, refs: [2421, 201, 202, 2423, 2424, 203, 204, 2425, 1701, 205, 1702, 1703], stage: 'B' },
+  { id: 'v-harmony', title: { en: 'Harmony singing', he: 'שירה בהרמוניה' }, refs: [2421, 2422, 201, 202, 2423, 2424, 203, 204, 2425, 1701, 205, 1702, 1703], stage: 'B' },
   { id: 'v-inflect', title: { en: 'Ornaments & inflections', he: 'קישוטים וגוונים' }, refs: [501, 502, 1801, 503, 1802, 504], stage: 'C' },
   { id: 'v-standards', title: { en: 'Standards & ballads', he: 'סטנדרטים ובלדות' }, refs: [1401, 1402, 1403, 1404, 1405, 1406, 1408, 1407, 1409, 1410], stage: 'C' },
   { id: 'v-scat', title: { en: 'Scat & improvisation', he: 'סקאט ואלתור' }, refs: [1501, 1507, 1508, 1511, 1502, 1503, 1504, 1509, 1505, 1506, 1510], stage: 'C' },
@@ -736,6 +739,7 @@ export const VOICE2_BUILT_SINCE: Readonly<Record<number, string>> = {
   2415: 'tpmhc0',
   2412: 'tpmhc0',
   2416: 'tpmhc0',
+  2422: 'tpmhc0',
   // §7 stage 10d, same release
   2421: 'tpmhc0',
   2423: 'tpmhc0',
@@ -959,6 +963,7 @@ export const NEW_LEVEL_NAMES: Record<number, Bi> = {
   2415: { en: 'Two-bar echo: rests and a tie', he: 'הד של שתי תיבות: הפסקות וליגטורה' },
   2412: { en: 'One-bar echo, spoken', he: 'הד של תיבה אחת, בדיבור' },
   2416: { en: 'The click on 2 and 4', he: 'הקליק על 2 ו־4' },
+  2422: { en: 'Hold the fifth, the other voice moves', he: 'מחזיקים את הדרגה החמישית, הקול השני זז' },
   2421: { en: 'Hold the tonic, the other voice moves', he: 'מחזיקים את הטוניקה, הקול השני זז' },
   2423: { en: 'By ear: a third above the line', he: 'לפי שמיעה: טרצה מעל הקו' },
   2424: { en: 'By ear: a third or a sixth below', he: 'לפי שמיעה: טרצה או סקסטה מתחת' },

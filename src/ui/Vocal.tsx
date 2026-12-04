@@ -63,7 +63,7 @@ import { pc } from '../engine/pitch';
 import { BrowserPitchCapture } from '../speech/pitchCapture';
 import { namingFor, testResult, type LessonResult, type Progress, type Settings, type VocalTake } from '../storage/progress';
 import { piano, SIMULATED, store } from './services';
-import { passCents, TIMED_KINDS } from '../engine/vocal';
+import { isHoldGen, passCents, TIMED_KINDS } from '../engine/vocal';
 import { centsOctave, emitDetail, sungDetailOf, type SungNoteDetail } from '../engine/takeDetail';
 import { noteDbHold } from '../engine/voiceDetail';
 import { familyOfRef, isNewLevel, NEW_LEVEL_NAMES, sparsePassOk, VOICE_FAMILIES, vocalLevelByRef, voiceItemTags, voiceLevelUnlocked } from '../engine/voiceFamilies';
@@ -269,7 +269,7 @@ function simulatedFrames(item: VocalItem, targets: number[], noteIdx: number): S
     case 'harmony-hold':
       return synthHold(targets[0], { seconds: item.seconds + 0.3, jitter: 2 });
     case 'harmony-line':
-      if (item.harmonyGen?.gen === 1) return synthHold(targets[0], { seconds: item.seconds - 1, jitter: 2 });
+      if (isHoldGen(item.harmonyGen)) return synthHold(targets[0], { seconds: item.seconds - 1, jitter: 2 });
       return synthMelody(targets, 60 / (item.bpm ?? 72));
     case 'ornament':
       return synthOrnament(item, targets[0]);
@@ -289,8 +289,9 @@ function simulatedFrames(item: VocalItem, targets: number[], noteIdx: number): S
  * and the notes lighting up in time (null = sung freely: holds, glides, harmony over the app's sound).
  */
 /** SPEC-VOICE-2 §4.7.4: the harmony is found by ear (2423–2425): no notes on the staff while singing. */
-const byEarHarmony = (item: VocalItem): boolean => !!item.harmonyGen && item.harmonyGen.gen >= 2;
-const HARM_GEN_INSTR: Record<'holdTonic' | 'thirdAbove' | 'thirdBelow' | 'sixthBelow', { en: string; he: string }> = {
+const byEarHarmony = (item: VocalItem): boolean => !!item.harmonyGen && item.harmonyGen.gen >= 2 && item.harmonyGen.gen <= 4;
+const HARM_GEN_INSTR: Record<'holdTonic' | 'holdFifth' | 'thirdAbove' | 'thirdBelow' | 'sixthBelow', { en: string; he: string }> = {
+  holdFifth: { en: 'After the count-in the other voice moves around you: hold the 5th of the key, steady and in tune.', he: 'אחרי הספירה הקול השני זז סביבכם: החזיקו את הדרגה החמישית של הסולם, יציב ומדויק.' },
   holdTonic: { en: 'After the count-in the other voice moves by step: hold the tonic under it, steady and in tune.', he: 'אחרי הספירה הקול השני זז בצעדים: החזיקו מתחתיו את הטוניקה, יציב ומדויק.' },
   thirdAbove: { en: 'By ear: after the count-in a line plays. Sing a third above it, in the key, in time.', he: 'לפי שמיעה: אחרי הספירה מתנגן קו. שירו טרצה מעליו, בסולם, בזמן.' },
   thirdBelow: { en: 'By ear: after the count-in a line plays. Sing a third below it, in the key, in time.', he: 'לפי שמיעה: אחרי הספירה מתנגן קו. שירו טרצה מתחתיו, בסולם, בזמן.' },
@@ -1523,7 +1524,7 @@ function VocalSession({
           : MORE_KINDS.includes(item.kind)
             ? fill(MORE_INSTR[item.kind === 'inflect' ? item.more?.shape ?? 'scoop' : item.kind]?.[settings.uiLang === 'en' ? 'en' : 'he'] ?? '', { s: item.seconds })
           : item.harmonyGen
-            ? HARM_GEN_INSTR[item.harmonyGen.gen === 3 ? (item.harmonyGen.below === 6 ? 'sixthBelow' : 'thirdBelow') : item.harmonyGen.gen === 1 ? 'holdTonic' : 'thirdAbove'][settings.uiLang === 'en' ? 'en' : 'he']
+            ? HARM_GEN_INSTR[item.harmonyGen.gen === 3 ? (item.harmonyGen.below === 6 ? 'sixthBelow' : 'thirdBelow') : item.harmonyGen.gen === 1 ? 'holdTonic' : item.harmonyGen.gen === 5 ? 'holdFifth' : 'thirdAbove'][settings.uiLang === 'en' ? 'en' : 'he']
           : item.kind === 'harmony-hold' && item.more?.tone
             ? fill(MORE_INSTR.tone[settings.uiLang === 'en' ? 'en' : 'he'], { tone: TONE_NAMES[item.more.tone]?.[settings.uiLang === 'en' ? 'en' : 'he'] ?? item.more.tone }) + (item.more.straight ? ` ${MORE_INSTR.straightTone[settings.uiLang === 'en' ? 'en' : 'he']}` : '')
           : item.kind === 'harmony-hold' && item.accompany?.length === 1
