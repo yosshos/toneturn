@@ -139,6 +139,11 @@ const bothHands = (p: Piece, from: number, to: number) => {
 export function preStageOf(plan: PlanState, flow: FlowState, p: Piece, chunkId: string): PreStage | null {
   const c = plan.chunks.find((x) => x.id === chunkId);
   if (!c || !isBase(plan, c.id) || c.best > 0 || c.status !== 'open') return null;
+  // Owner 2026-12-04 (the Minuet, "at bar 16 it sent me back to bars 1–4, no tempo"): the repeat is played out in
+  // performance order, so bars 17–20 are bars 1–4 again — a new chunk with no flow of its own, back to the untimed
+  // stages. Music already learned is not new material: its untimed stages are the first time's.
+  const first = repeatOf(plan, p, c.id);
+  if (first && (first.best > 0 || first.status === 'done' || preStageOf(plan, flow, p, first.id) === null)) return null;
   const s = cf(flow, c.id);
   if (s.probe === undefined) return 'probe';
   if (s.hands && bothHands(p, c.from, c.to)) {
@@ -147,6 +152,24 @@ export function preStageOf(plan: PlanState, flow: FlowState, p: Piece, chunkId: 
   }
   if ((s.rubato ?? 0) < rubatoNeed(s)) return 'rubato';
   return null;
+}
+
+/** The notes of bars from..to, relative to their start (pitch, onset, hand): equal for a repeat of the same music. */
+const musicKey = (p: Piece, from: number, to: number): string => {
+  const t0 = p.bars[from]?.start ?? 0;
+  const ns = p.notes.filter((n) => n.bar >= from && n.bar <= to).map((n) => `${n.hand}${n.midi}@${Math.round((n.start - t0) * 48)}`);
+  return `${to - from}|${p.bars.slice(from, to + 1).map((b) => b.beats).join(',')}|${ns.sort().join(' ')}`;
+};
+/**
+ * An earlier base chunk with the same music (a repeat played out in performance order, the same bars printed again):
+ * the first one, or null. Pure.
+ */
+export function repeatOf(plan: PlanState, p: Piece, chunkId: string): PlanState['chunks'][number] | null {
+  const c = plan.chunks.find((x) => x.id === chunkId);
+  if (!c || !isBase(plan, c.id)) return null;
+  const key = musicKey(p, c.from, c.to);
+  if (!key.includes('@')) return null;
+  return plan.chunks.filter((x) => x.id !== c.id && isBase(plan, x.id) && x.from < c.from && x.to - x.from === c.to - c.from).sort((a, b) => a.from - b.from).find((x) => musicKey(p, x.from, x.to) === key) ?? null;
 }
 
 /** The music layer is on for a chunk / join task (≥ 80 % of the target, written marks in its bars, not yet passed). */

@@ -1,0 +1,49 @@
+// Owner 2026-12-04 (Minuet in G, MIDI): "after about bar 16 the coach suddenly sent me back to the first 4 bars, no
+// tempo". The repeat is played out in performance order: bars 17–20 are bars 1–4 again, a chunk of their own with no
+// flow yet — so it started over at the untimed stages. A repeat of music already past its untimed stages goes straight
+// to the ladder; it is named as the repeat.
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { parseMusicXml } from '../src/engine/piece/score';
+import { initPlan, type PlanState } from '../src/engine/piece/coach';
+import { flowTask, initFlow, preStageOf, repeatOf, type FlowState } from '../src/engine/piece/stages';
+
+const src = (f: string) => readFileSync(join(__dirname, '..', f), 'utf8');
+const minuet = parseMusicXml(src('src/content/library/minuet-g-anh114.musicxml'));
+
+describe('a repeat is not new material', () => {
+  const plan0 = initPlan(minuet, { target: 100 }, '2026-12-04');
+  const reps = plan0.order.map((id) => ({ id, first: repeatOf(plan0, minuet, id) })).filter((x) => x.first);
+  it('the Minuet’s played-out repeat has chunks that repeat earlier ones, bar for bar', () => {
+    expect(reps.length).toBeGreaterThan(0);
+    for (const r of reps) {
+      const c = plan0.chunks.find((x) => x.id === r.id)!;
+      expect(minuet.bars[c.from].number).toBe(minuet.bars[r.first!.from].number);
+    }
+    // the first time through is no repeat
+    expect(repeatOf(plan0, minuet, plan0.order[0])).toBeNull();
+  });
+
+  it('reaching the repeat after the first time is learned: the ladder, not the untimed stages again', () => {
+    const r = reps[0];
+    const first = r.first!;
+    const plan: PlanState = {
+      ...plan0,
+      chunks: plan0.chunks.map((c) => (c.id === first.id ? { ...c, status: 'done', best: 100, tempo: 100 } : c.id === r.id ? { ...c, status: 'open', best: 0, tempo: 60 } : c.from < (plan0.chunks.find((x) => x.id === r.id)!.from) ? { ...c, status: 'done', best: 100 } : c)),
+      cursor: r.id,
+    };
+    const flow: FlowState = { ...initFlow(minuet, plan, 'strict', true), chunks: { [first.id]: { probe: 0.97, hands: false, R: 0, L: 0, rubato: 1 } } };
+    expect(preStageOf(plan, flow, minuet, r.id)).toBeNull();
+    const ft = flowTask(plan, flow, minuet);
+    expect(ft.task?.chunk).toBe(r.id);
+    expect(ft.pre).toBeUndefined();
+    expect(ft.stage).toBe('ladder');
+  });
+
+  it('a new section (not a repeat) still starts with the read-through', () => {
+    const fresh = plan0.order.find((id) => id !== plan0.order[0] && !repeatOf(plan0, minuet, id))!;
+    const plan: PlanState = { ...plan0, chunks: plan0.chunks.map((c) => (c.id === fresh ? { ...c, status: 'open' } : c)), cursor: fresh };
+    expect(preStageOf(plan, initFlow(minuet, plan, 'strict', true), minuet, fresh)).toBe('probe');
+  });
+});
