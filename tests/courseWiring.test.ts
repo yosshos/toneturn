@@ -29,7 +29,7 @@ import { COURSE_GAMES, COURSE_ROWS, JAZZ_ROWS } from '../src/ui/courseRows';
 import { COURSE_SECTIONS } from '../src/engine/courseSections';
 import { COURSE_SUB } from '../src/engine/courseSocial';
 import { feedsGroove } from '../src/engine/analysis/groove';
-import { instrumentOf, type KeyInstrument } from '../src/engine/analysis/keyMastery';
+import { instrumentOf, phraseInstrument, type KeyInstrument } from '../src/engine/analysis/keyMastery';
 import { itemCourse, parseItem } from '../src/engine/badgeCtx';
 import { fadeable } from '../src/engine/channelPlan';
 import { unisonLine } from '../src/engine/drills/bandTimeline';
@@ -62,8 +62,11 @@ import type { RiffInstrument } from '../src/engine/riffEcho';
 import type { InstrumentId as PartnerInstrument } from '../src/partner/counts';
 import type { ItemInput } from '../src/speech/inputSource';
 import type { Drill, FamilyId, TakeMetrics } from '../src/engine/drills/types';
-import { isGameKeyFamily } from '../src/engine/gameKeys';
-import { existsSync, writeFileSync } from 'node:fs';
+import { gameKeyTitle, isGameKeyFamily } from '../src/engine/gameKeys';
+import { itemIdVerified } from '../src/engine/verifiedContent';
+import { evenCvWrites } from '../src/storage/progress';
+import { writeFileSync } from 'node:fs';
+import { execSync } from 'node:child_process';
 
 // ───────────────────────────── decisions: "does not apply" is explicit ─────────────────────────────
 
@@ -435,27 +438,87 @@ const UNION_ROWS = {
 /** Unions that cannot be imported (not exported): checked by source scan only — R1 replaces them. */
 const UNEXPORTED_UNIONS = ['ui/drillAreas.ts DrillCourse', 'ui/DrillCreator.tsx Inst', 'ui/SoloChorus.tsx Inst'];
 
-// ───────────────────────────── edge families: the classifiers disagree today (SPEC-COURSE-REGISTRY §2.2.1) ─────────────────────────────
-// What each family classifier answers TODAY for the families where they disagree, byte for byte (wrong answers
-// included), next to the family's real owner. Every answer that differs from the owner must be a named KNOWN_GAP, and
-// every KNOWN_GAP must still be wrong today (a fixed gap is removed here in the same commit as the fix).
+// ───────────────────────────── family classifiers: today's answers, and the named wrong ones (SPEC-COURSE-REGISTRY §2.2.1) ─────────────────────────────
+// Eight classifier columns are computed for EVERY catalogue family (owner = the catalogue it is in) and for the edge ids
+// (owner declared here). Every answer that differs from the owner's must be matched by exactly one KNOWN_GAPS entry; every
+// entry must match at least one wrong answer (a fixed gap is removed here in the same commit as the fix); and the edge
+// rows are pinned byte for byte, wrong answers included.
 type Owner = { course: CourseId; inst: KeyInstrument | 'drums' } | null;
-interface EdgeRow { owner: Owner; courseOfFamily: CourseId; itemCourse: CourseId | null; instrumentOf: KeyInstrument | null; instOfFamily: HubInst; game: boolean; progressIn: CourseId[] }
-const EDGE_FAMILIES: Record<string, EdgeRow> = {
-  'g-bass': { owner: { course: 'bass', inst: 'bass' }, courseOfFamily: 'guitar', itemCourse: 'guitar', instrumentOf: 'bass', instOfFamily: 'guitar', game: false, progressIn: ['guitar'] },
-  scales: { owner: { course: 'keys', inst: 'piano' }, courseOfFamily: 'keys', itemCourse: 'keys', instrumentOf: 'piano', instOfFamily: 'piano', game: false, progressIn: ['keys'] },
-  'b-up-arco': { owner: { course: 'bass', inst: 'bass' }, courseOfFamily: 'bass', itemCourse: 'bass', instrumentOf: 'bass', instOfFamily: 'bass', game: false, progressIn: ['bass'] },
-  'v-pitch': { owner: { course: 'voice', inst: 'voice' }, courseOfFamily: 'keys', itemCourse: 'voice', instrumentOf: 'voice', instOfFamily: 'piano', game: false, progressIn: [] },
-  'v-game-x': { owner: { course: 'voice', inst: 'voice' }, courseOfFamily: 'keys', itemCourse: 'voice', instrumentOf: 'voice', instOfFamily: 'piano', game: true, progressIn: [] },
-  'k-game-x': { owner: { course: 'keys', inst: 'piano' }, courseOfFamily: 'keys', itemCourse: 'keys', instrumentOf: 'piano', instOfFamily: 'piano', game: true, progressIn: ['keys'] },
-  'g-game-x': { owner: { course: 'guitar', inst: 'guitar' }, courseOfFamily: 'guitar', itemCourse: 'guitar', instrumentOf: 'guitar', instOfFamily: 'guitar', game: true, progressIn: ['guitar'] },
-  'b-game-x': { owner: { course: 'bass', inst: 'bass' }, courseOfFamily: 'bass', itemCourse: 'bass', instrumentOf: 'bass', instOfFamily: 'bass', game: true, progressIn: ['bass'] },
-  'd-first': { owner: { course: 'drums', inst: 'drums' }, courseOfFamily: 'drums', itemCourse: 'drums', instrumentOf: null, instOfFamily: 'drums', game: false, progressIn: ['drums'] },
-  licks: { owner: null, courseOfFamily: 'keys', itemCourse: 'keys', instrumentOf: null, instOfFamily: 'piano', game: false, progressIn: ['keys'] },
-  custom: { owner: null, courseOfFamily: 'keys', itemCourse: 'keys', instrumentOf: null, instOfFamily: 'piano', game: false, progressIn: [] },
-  transcribe: { owner: null, courseOfFamily: 'keys', itemCourse: 'keys', instrumentOf: null, instOfFamily: 'piano', game: false, progressIn: ['keys'] },
+interface Answers {
+  courseOfFamily: CourseId; itemCourse: CourseId | null; instrumentOf: KeyInstrument | null; instOfFamily: HubInst;
+  game: boolean; progressIn: CourseId[]; evenCv: boolean; gameTitle: boolean | null; gameVerified: boolean | null;
+}
+type Col = Exclude<keyof Answers, 'game'>;
+const COLS: Col[] = ['courseOfFamily', 'itemCourse', 'instrumentOf', 'instOfFamily', 'progressIn', 'evenCv', 'gameTitle', 'gameVerified'];
+/** The two games the edge rows use: one verified, one not (verifiedContent.ts). */
+const EDGE_GAMES: Record<string, boolean> = { rootsear: true, call5432: false };
+const gameOf = (f: string): string | null => /^[a-z]-game-(.+)$/.exec(f)?.[1] ?? null;
+const P: Owner = { course: 'keys', inst: 'piano' };
+const EDGE_OWNERS: Record<string, Owner> = {
+  'g-bass': { course: 'bass', inst: 'bass' }, scales: P, 'b-up-arco': { course: 'bass', inst: 'bass' }, 'v-pitch': { course: 'voice', inst: 'voice' },
+  'k-game-rootsear': P, 'k-game-call5432': P, 'g-game-rootsear': { course: 'guitar', inst: 'guitar' }, 'b-game-rootsear': { course: 'bass', inst: 'bass' },
+  'v-game-rootsear': { course: 'voice', inst: 'voice' }, 'v-game-call5432': { course: 'voice', inst: 'voice' },
+  'd-first': { course: 'drums', inst: 'drums' }, licks: null, custom: null, transcribe: null,
 };
-/** Lick-book item ids: the course is read from the third id segment (badgeCtx.ts:73–75); unknown → 'keys'. */
+const itemIdOf = (f: string) => (f === 'licks' ? 'lick:a:piano:0' : `${f}:x:0`);
+const EVEN_M = { verdict: 'clean', hands: 'RL', cv: 0.05, bpm: 100 };
+const todayAnswers = (f: string): Answers => {
+  const g = gameOf(f);
+  return {
+    courseOfFamily: courseOfFamily(f),
+    itemCourse: itemCourse(itemIdOf(f), f),
+    instrumentOf: instrumentOf(f as FamilyId),
+    instOfFamily: instOfFamily(f),
+    game: isGameKeyFamily(f),
+    progressIn: COURSE_IDS.filter((c) => courseHasProgress(c, { history: [], drillFamilies: [f] } as never)),
+    evenCv: evenCvWrites({ family: f, itemId: itemIdOf(f), targetBpm: 100, passLog: [] } as never, EVEN_M).length > 0,
+    gameTitle: g ? !!gameKeyTitle(f) : null,
+    gameVerified: g ? itemIdVerified(`${f}:game:0`) : null,
+  };
+};
+const intended = (f: string, o: Owner, fn: Col): unknown => {
+  const g = gameOf(f);
+  switch (fn) {
+    case 'courseOfFamily': case 'itemCourse': return o?.course ?? null;
+    case 'instrumentOf': return o && o.inst !== 'drums' ? o.inst : null;
+    case 'instOfFamily': return o && o.inst !== 'voice' ? o.inst : null;
+    case 'progressIn': return o && o.course !== 'voice' ? [o.course] : []; // voice counts its vocal levels, not families
+    case 'evenCv': return o?.inst === 'piano'; // the piano evenness log
+    case 'gameTitle': return g ? true : null;
+    case 'gameVerified': return g ? (EDGE_GAMES[g] ?? true) : null;
+  }
+};
+/** Every family the app knows: the catalogues (owner = the catalogue) + the edge ids (owner declared). */
+const allOwners = (): Map<string, Owner> => {
+  const m = new Map<string, Owner>();
+  const put = (id: string, o: Owner) => {
+    if (m.has(id) && JSON.stringify(m.get(id)) !== JSON.stringify(o)) throw new Error(`${id}: two catalogue owners`);
+    m.set(id, o);
+  };
+  for (const f of families('piano')) put(f.id, P);
+  for (const i of ['guitar', 'bass', 'drums'] as const) for (const f of families(i)) put(f.id, { course: i, inst: i });
+  for (const f of VOICE_FAMILIES) put(f.id, { course: 'voice', inst: 'voice' });
+  for (const [id, o] of Object.entries(EDGE_OWNERS)) put(id, o);
+  return m;
+};
+/** The edge rows, pinned byte for byte (wrong answers included). */
+const EDGE_TODAY: Record<string, Answers> = {
+  'g-bass': { courseOfFamily: 'guitar', itemCourse: 'guitar', instrumentOf: 'bass', instOfFamily: 'guitar', game: false, progressIn: ['guitar'], evenCv: false, gameTitle: null, gameVerified: null },
+  scales: { courseOfFamily: 'keys', itemCourse: 'keys', instrumentOf: 'piano', instOfFamily: 'piano', game: false, progressIn: ['keys'], evenCv: true, gameTitle: null, gameVerified: null },
+  'b-up-arco': { courseOfFamily: 'bass', itemCourse: 'bass', instrumentOf: 'bass', instOfFamily: 'bass', game: false, progressIn: ['bass'], evenCv: false, gameTitle: null, gameVerified: null },
+  'v-pitch': { courseOfFamily: 'keys', itemCourse: 'voice', instrumentOf: 'voice', instOfFamily: 'piano', game: false, progressIn: [], evenCv: false, gameTitle: null, gameVerified: null },
+  'k-game-rootsear': { courseOfFamily: 'keys', itemCourse: 'keys', instrumentOf: 'piano', instOfFamily: 'piano', game: true, progressIn: ['keys'], evenCv: true, gameTitle: true, gameVerified: true },
+  'k-game-call5432': { courseOfFamily: 'keys', itemCourse: 'keys', instrumentOf: 'piano', instOfFamily: 'piano', game: true, progressIn: ['keys'], evenCv: true, gameTitle: true, gameVerified: false },
+  'g-game-rootsear': { courseOfFamily: 'guitar', itemCourse: 'guitar', instrumentOf: 'guitar', instOfFamily: 'guitar', game: true, progressIn: ['guitar'], evenCv: false, gameTitle: true, gameVerified: true },
+  'b-game-rootsear': { courseOfFamily: 'bass', itemCourse: 'bass', instrumentOf: 'bass', instOfFamily: 'bass', game: true, progressIn: ['bass'], evenCv: false, gameTitle: true, gameVerified: true },
+  'v-game-rootsear': { courseOfFamily: 'keys', itemCourse: 'voice', instrumentOf: 'voice', instOfFamily: 'piano', game: true, progressIn: [], evenCv: false, gameTitle: false, gameVerified: true },
+  'v-game-call5432': { courseOfFamily: 'keys', itemCourse: 'voice', instrumentOf: 'voice', instOfFamily: 'piano', game: true, progressIn: [], evenCv: false, gameTitle: false, gameVerified: true },
+  'd-first': { courseOfFamily: 'drums', itemCourse: 'drums', instrumentOf: null, instOfFamily: 'drums', game: false, progressIn: ['drums'], evenCv: false, gameTitle: null, gameVerified: null },
+  licks: { courseOfFamily: 'keys', itemCourse: 'keys', instrumentOf: null, instOfFamily: 'piano', game: false, progressIn: ['keys'], evenCv: false, gameTitle: null, gameVerified: null },
+  custom: { courseOfFamily: 'keys', itemCourse: 'keys', instrumentOf: null, instOfFamily: 'piano', game: false, progressIn: [], evenCv: false, gameTitle: null, gameVerified: null },
+  transcribe: { courseOfFamily: 'keys', itemCourse: 'keys', instrumentOf: null, instOfFamily: 'piano', game: false, progressIn: ['keys'], evenCv: true, gameTitle: null, gameVerified: null },
+};
+/** Item ids classified by an id segment: badgeCtx itemCourse (lick: / tx:) and keyMastery phraseInstrument (lick:enc-…). */
 const LICK_IDS: Record<string, { today: CourseId | null; owner: CourseId | null }> = {
   'lick:a:piano': { today: 'keys', owner: 'keys' },
   'lick:a:guitar': { today: 'guitar', owner: 'guitar' },
@@ -465,53 +528,69 @@ const LICK_IDS: Record<string, { today: CourseId | null; owner: CourseId | null 
   'lick:a:sax': { today: 'keys', owner: null },
   'tx:a': { today: null, owner: null },
 };
-type Classifier = 'courseOfFamily' | 'itemCourse' | 'instOfFamily' | 'instrumentOf' | 'progressIn';
-/** The wrong classifications R1 keeps byte for byte (D11) and fixes one by one afterwards, each as its own step. */
-const KNOWN_GAPS: Record<string, { fn: Classifier | 'lickItem'; ids: string[] }[]> = {
-  gBassAsGuitar: [{ fn: 'courseOfFamily', ids: ['g-bass'] }, { fn: 'itemCourse', ids: ['g-bass'] }, { fn: 'instOfFamily', ids: ['g-bass'] }, { fn: 'progressIn', ids: ['g-bass'] }],
-  voiceAsKeysInSnapshot: [{ fn: 'courseOfFamily', ids: ['v-pitch', 'v-game-x'] }],
-  voiceAsPianoInHub: [{ fn: 'instOfFamily', ids: ['v-pitch', 'v-game-x'] }],
-  unownedAsKeys: [{ fn: 'courseOfFamily', ids: ['licks', 'custom', 'transcribe'] }, { fn: 'itemCourse', ids: ['licks', 'custom', 'transcribe'] }, { fn: 'instOfFamily', ids: ['licks', 'custom', 'transcribe'] }, { fn: 'progressIn', ids: ['licks', 'transcribe'] }],
-  lickItemByIdSegment: [{ fn: 'lickItem', ids: ['lick:a', 'lick:a:sax'] }],
+const PHRASE_IDS: Record<string, KeyInstrument | null> = {
+  'lick:enc-x:piano:0': 'piano', 'lick:enc-x:guitar:0': 'guitar', 'lick:enc-x:bass:0': 'bass', 'lick:enc-x:voice:0': 'voice',
+  'lick:enc-x:sax:0': null, // no key map for an unknown instrument segment (today; R1 makes it loud)
 };
-const intended = (o: Owner, fn: Classifier): unknown => {
-  if (fn === 'courseOfFamily' || fn === 'itemCourse') return o?.course ?? null;
-  if (fn === 'instrumentOf') return o && o.inst !== 'drums' ? o.inst : null;
-  if (fn === 'instOfFamily') return o && o.inst !== 'voice' ? o.inst : null;
-  return o && o.course !== 'voice' ? [o.course] : []; // voice counts its vocal levels as progress, not families
+type GapFn = Col | 'lickItem';
+/** The wrong answers R1 keeps byte for byte (D11), each fixed afterwards as its own owner-visible step. Ids are predicates. */
+const KNOWN_GAPS: Record<string, { fn: GapFn; ids: RegExp }[]> = {
+  gBassAsGuitar: (['courseOfFamily', 'itemCourse', 'instOfFamily', 'progressIn'] as const).map((fn) => ({ fn, ids: /^g-bass$/ })),
+  voiceAsKeysInSnapshot: [{ fn: 'courseOfFamily', ids: /^v-/ }],
+  voiceAsPianoInHub: [{ fn: 'instOfFamily', ids: /^v-/ }],
+  unownedAsKeys: [
+    ...(['courseOfFamily', 'itemCourse', 'instOfFamily'] as const).map((fn) => ({ fn, ids: /^(licks|custom|transcribe)$/ })),
+    { fn: 'progressIn', ids: /^(licks|transcribe)$/ },
+  ],
+  transcribeAsPianoEvenness: [{ fn: 'evenCv', ids: /^transcribe$/ }],
+  voiceGameTitle: [{ fn: 'gameTitle', ids: /^v-game-/ }],
+  voiceGameVerified: [{ fn: 'gameVerified', ids: /^v-game-/ }],
+  lickItemByIdSegment: [{ fn: 'lickItem', ids: /^lick:a(:sax)?$/ }],
 };
-const todayEdge = (f: string): Omit<EdgeRow, 'owner'> => ({
-  courseOfFamily: courseOfFamily(f),
-  itemCourse: itemCourse(`${f}:x:0`, f),
-  instrumentOf: instrumentOf(f as FamilyId),
-  instOfFamily: instOfFamily(f),
-  game: isGameKeyFamily(f),
-  progressIn: COURSE_IDS.filter((c) => courseHasProgress(c, { history: [], drillFamilies: [f] } as never)),
-});
+/** How many wrong answers each gap owns today (asserted: moving an answer between gaps fails). */
+const GAP_SIZES: Record<string, number> = {
+  gBassAsGuitar: 4, voiceAsKeysInSnapshot: 30, voiceAsPianoInHub: 30, unownedAsKeys: 11, transcribeAsPianoEvenness: 1,
+  voiceGameTitle: 2, voiceGameVerified: 1, lickItemByIdSegment: 2,
+};
+const wrongAnswers = (): string[] => {
+  const out: string[] = [];
+  for (const [f, o] of allOwners()) {
+    const t = todayAnswers(f);
+    for (const fn of COLS) if (JSON.stringify(t[fn]) !== JSON.stringify(intended(f, o, fn))) out.push(`${fn} ${f}`);
+  }
+  for (const [id, r] of Object.entries(LICK_IDS)) if (r.today !== r.owner) out.push(`lickItem ${id}`);
+  return out.sort();
+};
 
-// ───────────────────────────── monotone ratchets: counts per file may fall, never rise (SPEC-COURSE-REGISTRY §2.7) ─────────────────────────────
-// Ceilings live in tests/fixtures/courseWiringCeilings.json. WIRING_CEILINGS_WRITE=1 lowers them to today's counts and
-// refuses to raise any (or to add a file). Every R1 step lowers them in the same commit.
+// ───────────────────────────── one-way ratchets: per-file counts equal their ceilings; ceilings only fall (SPEC-COURSE-REGISTRY §2.7) ─────────────────────────────
+// tests/fixtures/courseWiringCeilings.json holds { patterns, ceilings }. Every file's count must EQUAL its ceiling: a new
+// check fails ("use the registry"), a removed one fails until the ceiling is lowered (WIRING_CEILINGS_WRITE=1, same
+// commit). A ceiling above the committed one (git HEAD) fails unless listed in RAISES, or unless that ratchet's pattern
+// itself changed in this commit.
 const CEILINGS_FILE = join(__dirname, 'fixtures', 'courseWiringCeilings.json');
 const NOT_AUDIO = (rel: string) => !/^audio\//.test(rel);
+const C_ID = "'(?:ear|voice|keys|guitar|bass|drums)'";
 const RATCHETS: Record<string, { re: RegExp; files?: (rel: string) => boolean }> = {
   /** startsWith('<1–3 letters>-'): every family / kind prefix check, course or not. */
   shortPrefix: { re: /startsWith\(['"`][a-z]{1,3}-/g },
-  /** /^(g|b|d|v)-/.test, /^[kgbv]-game-/ and the like. */
-  regexPrefix: { re: /\/\^\(?[a-z|]{1,12}\)?-\/\.test|\/\^\[[a-z]+\]-/g },
+  /** /^(g|b|d|v)-/.test, /^[kgb]-game-(.+)$/.exec, .match(/^…-/) and the like. */
+  regexPrefix: { re: /\/\^(?:\([a-z|]+\)|\[[a-z]+\]|[a-z]{1,3})-[^/\n]*\/[a-z]*\.(?:test|exec)\(|\.match\(\/\^(?:\([a-z|]+\)|\[[a-z]+\]|[a-z]{1,3})-/g },
   /** ?? '<course | instrument>': a silent default to a course or an instrument. */
   nullishDefault: { re: /\?\? '(piano|keys|ear|guitar|bass|drums|voice)'/g },
   /** Partial<Record<course or instrument type, …>>: tsc does not find a missing course. */
   partialRecord: { re: /Partial<Record<(CourseId|Instrument|KeyInstrument|LickInstrument|PlaybackInst|RepCourse|TestCourse|PieceInstrumentId)\b/g },
   /** `as Record<…>` / `as Partial<Record<…>>` casts that hide a missing key. */
   asRecord: { re: /as (Partial<)?Record<(CourseId|Instrument|KeyInstrument|LickInstrument|PlaybackInst|RepCourse|TestCourse)\b/g },
-  /** course === '<id>' comparisons. */
-  courseCompare: { re: /\b(activeCourse|course|courseId|cid|c|co)(\.id)? (===|!==) '(ear|voice|keys|guitar|bass|drums)'/g },
+  /** course comparisons: any `…course` / `…Course` / `courseId` / activeC / cid / c / co (also `.id`), either side, and `[course literals].includes(`. */
+  courseCompare: { re: new RegExp(`\\b(?:\\w*[cC]ourse(?:Id)?|activeC|cid|c|co)(?:\\.id)? (?:===|!==) ${C_ID}|${C_ID} (?:===|!==) [\\w.]+|\\[(?:${C_ID},? ?)+\\]\\.includes\\(`, 'g') },
   /** instrument === '<id>' comparisons (src/audio/ excluded: sound-bank names). */
   instCompare: { re: /\b(inst|instrument|i|ins)(\.id)? (===|!==) '(piano|keys|guitar|bass|drums|voice|upright|organ)'/g, files: NOT_AUDIO },
   /** case '<course | instrument>': labels. */
   caseLabel: { re: /case '(ear|voice|keys|guitar|bass|drums|piano)':/g, files: NOT_AUDIO },
 };
+/** Reviewed raises above the committed ceilings (empty: none). */
+const RAISES: { ratchet: string; file: string; to: number; why: string }[] = [];
+interface CeilingsFile { patterns: Record<string, string>; ceilings: Record<string, Record<string, number>> }
 const ratchetCounts = (): Record<string, Record<string, number>> => {
   const out: Record<string, Record<string, number>> = {};
   const texts = srcFiles().map((f) => [relative(SRC, f).replace(/\\/g, '/'), readFileSync(f, 'utf8')] as const);
@@ -526,7 +605,26 @@ const ratchetCounts = (): Record<string, Record<string, number>> => {
   }
   return out;
 };
-const total = (o: Record<string, number>) => Object.values(o).reduce((a, n) => a + n, 0);
+const committedCeilings = (): CeilingsFile | null => {
+  try {
+    return JSON.parse(execSync('git show HEAD:tests/fixtures/courseWiringCeilings.json', { cwd: join(__dirname, '..'), stdio: ['ignore', 'pipe', 'ignore'] }).toString()) as CeilingsFile;
+  } catch {
+    return null; // no git, or no committed file yet
+  }
+};
+/** The raises of `next` over `base` (same pattern only), minus the reviewed RAISES. */
+const unreviewedRaises = (next: CeilingsFile, base: CeilingsFile | null): string[] => {
+  if (!base?.patterns) return [];
+  const out: string[] = [];
+  for (const [name, by] of Object.entries(next.ceilings)) {
+    if (base.patterns[name] !== next.patterns[name]) continue; // the pattern itself changed: reviewed as code
+    for (const [f, n] of Object.entries(by)) {
+      const was = base.ceilings[name]?.[f] ?? 0;
+      if (n > was && !RAISES.some((r) => r.ratchet === name && r.file === f && r.to === n)) out.push(`${name} ${f}: ${was} → ${n}`);
+    }
+  }
+  return out;
+};
 
 // ───────────────────────────── the check ─────────────────────────────
 
@@ -750,45 +848,48 @@ describe('R3 course wiring: every course is handled explicitly everywhere', () =
     expect(coverage(FALLBACK_SITES)).toEqual({ total: 8, runtime: 4, static: 2, needsR1: 0, notCourse: 2 });
   });
 
-  it('edge families: every classifier answers exactly what it answers today (wrong answers included)', () => {
-    for (const [f, row] of Object.entries(EDGE_FAMILIES)) {
-      const { owner: _o, ...want } = row;
-      expect(todayEdge(f), f).toEqual(want);
-    }
+  it('family classifiers: the edge rows answer exactly what they answer today (wrong answers included)', () => {
+    for (const [f, want] of Object.entries(EDGE_TODAY)) expect(todayAnswers(f), f).toEqual(want);
+    expect(Object.keys(EDGE_TODAY).sort()).toEqual(Object.keys(EDGE_OWNERS).sort());
     for (const [id, r] of Object.entries(LICK_IDS)) expect(itemCourse(id, 'licks'), id).toBe(r.today);
-    // the game families are the prefix table of gameKeys.ts (k/g/b/v), one regex
-    expect(Object.entries(EDGE_FAMILIES).filter(([, r]) => r.game).map(([f]) => f).sort()).toEqual(['b-game-x', 'g-game-x', 'k-game-x', 'v-game-x']);
+    for (const [id, inst] of Object.entries(PHRASE_IDS)) expect(phraseInstrument(id), id).toBe(inst);
+    // the game families: one regex in isGameKeyFamily (k/g/b/v), but [kgb] in gameKeyTitle and itemIdVerified
+    expect(Object.entries(EDGE_TODAY).filter(([, r]) => r.game).map(([f]) => f[0])).toEqual(['k', 'k', 'g', 'b', 'v', 'v']);
   });
 
-  it('edge families: every wrong classification is a named KNOWN_GAP, and every KNOWN_GAP is still wrong', () => {
-    const wrong = new Set<string>();
-    for (const [f, row] of Object.entries(EDGE_FAMILIES)) {
-      for (const fn of ['courseOfFamily', 'itemCourse', 'instrumentOf', 'instOfFamily', 'progressIn'] as const) {
-        if (JSON.stringify(row[fn]) !== JSON.stringify(intended(row.owner, fn))) wrong.add(`${fn} ${f}`);
+  it('family classifiers: over every catalogue family and edge id, each wrong answer belongs to exactly one KNOWN_GAP', () => {
+    const wrong = wrongAnswers();
+    const owners = (w: string) => Object.entries(KNOWN_GAPS).filter(([, es]) => es.some((e) => w.startsWith(`${e.fn} `) && e.ids.test(w.slice(e.fn.length + 1)))).map(([g]) => g);
+    expect(wrong.filter((w) => owners(w).length !== 1), 'a wrong answer with no gap name (or two)').toEqual([]);
+    for (const [g, es] of Object.entries(KNOWN_GAPS)) for (const e of es) {
+      expect(wrong.some((w) => w.startsWith(`${e.fn} `) && e.ids.test(w.slice(e.fn.length + 1))), `${g} ${e.fn} ${e.ids}: fixed? remove it`).toBe(true);
+    }
+    const size: Record<string, number> = {};
+    for (const w of wrong) for (const g of owners(w)) size[g] = (size[g] ?? 0) + 1;
+    expect(size).toEqual(GAP_SIZES);
+  });
+
+  it('one-way ratchets: every file\'s count equals its ceiling, and no ceiling rises above the committed one unreviewed', () => {
+    const now = ratchetCounts();
+    const patterns = Object.fromEntries(Object.entries(RATCHETS).map(([k, r]) => [k, r.re.source]));
+    if (process.env.WIRING_CEILINGS_WRITE) {
+      const next: CeilingsFile = { patterns, ceilings: now };
+      expect(unreviewedRaises(next, committedCeilings()), 'a ceiling is never raised without a RAISES entry').toEqual([]);
+      writeFileSync(CEILINGS_FILE, `${JSON.stringify(next, null, 1)}\n`);
+    }
+    const file = JSON.parse(readFileSync(CEILINGS_FILE, 'utf8')) as CeilingsFile;
+    expect(file.patterns, 'a ratchet pattern changed: rewrite the ceilings (WIRING_CEILINGS_WRITE=1)').toEqual(patterns);
+    const diff: string[] = [];
+    for (const name of Object.keys(RATCHETS)) {
+      const files = new Set([...Object.keys(now[name]), ...Object.keys(file.ceilings[name] ?? {})]);
+      for (const f of files) {
+        const n = now[name][f] ?? 0;
+        const c = file.ceilings[name]?.[f] ?? 0;
+        if (n > c) diff.push(`${name} ${f}: ${n} > ceiling ${c} (a new course / instrument check: use the registry, or raise it with a RAISES entry)`);
+        if (n < c) diff.push(`${name} ${f}: ${n} < ceiling ${c} (lower the ceiling: WIRING_CEILINGS_WRITE=1)`);
       }
     }
-    for (const [id, r] of Object.entries(LICK_IDS)) if (r.today !== r.owner) wrong.add(`lickItem ${id}`);
-    const named = new Set(Object.values(KNOWN_GAPS).flatMap((g) => g.flatMap((x) => x.ids.map((id) => `${x.fn} ${id}`))));
-    expect([...wrong].sort()).toEqual([...named].sort());
-    expect(Object.keys(KNOWN_GAPS).sort()).toEqual(['gBassAsGuitar', 'lickItemByIdSegment', 'unownedAsKeys', 'voiceAsKeysInSnapshot', 'voiceAsPianoInHub']);
-  });
-
-  it('monotone ratchets: no file has more course / instrument checks than its ceiling', () => {
-    const now = ratchetCounts();
-    if (process.env.WIRING_CEILINGS_WRITE) {
-      const old = existsSync(CEILINGS_FILE) ? (JSON.parse(readFileSync(CEILINGS_FILE, 'utf8')) as Record<string, Record<string, number>>) : null;
-      if (old) for (const [name, by] of Object.entries(now)) for (const [f, n] of Object.entries(by)) expect(n, `${name} ${f}: a ceiling is never raised`).toBeLessThanOrEqual(old[name]?.[f] ?? 0);
-      writeFileSync(CEILINGS_FILE, `${JSON.stringify(now, null, 1)}\n`);
-    }
-    const ceil = JSON.parse(readFileSync(CEILINGS_FILE, 'utf8')) as Record<string, Record<string, number>>;
-    expect(Object.keys(ceil).sort()).toEqual(Object.keys(RATCHETS).sort());
-    const over: string[] = [];
-    for (const [name, by] of Object.entries(now)) for (const [f, n] of Object.entries(by)) if (n > (ceil[name]?.[f] ?? 0)) over.push(`${name} ${f}: ${n} > ${ceil[name]?.[f] ?? 0}`);
-    expect(over, 'a new course / instrument check: use the registry (SPEC-COURSE-REGISTRY), or explain it and raise the ceiling in review').toEqual([]);
-    // the totals SPEC-COURSE-REGISTRY §2.7 reports (ceilings; counts may only fall)
-    expect(Object.fromEntries(Object.entries(ceil).map(([k, v]) => [k, [total(v), Object.keys(v).length]]))).toEqual({
-      shortPrefix: [109, 56], regexPrefix: [11, 9], nullishDefault: [200, 59], partialRecord: [53, 22], asRecord: [13, 4],
-      courseCompare: [378, 72], instCompare: [341, 91], caseLabel: [21, 6],
-    });
+    expect(diff).toEqual([]);
+    expect(unreviewedRaises(file, committedCeilings()), 'a ceiling above the committed one needs a RAISES entry').toEqual([]);
   });
 });
