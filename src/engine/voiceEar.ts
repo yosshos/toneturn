@@ -112,6 +112,11 @@ export function genAudiation(motifLen: number, r: () => number): { lead: number[
  * fresh written melody of their level (`sessionSightItem`). Other items are unchanged.
  */
 export function sessionEarItem(item: VocalItem, seed: number): VocalItem {
+  const out = drawEarItem(item, seed);
+  // SPEC-VOICE-2 §4.5.6: a drawn copy keeps its seed, so its detail rows can say which line or rhythm it was
+  return out === item ? item : { ...out, seed: seed >>> 0 };
+}
+function drawEarItem(item: VocalItem, seed: number): VocalItem {
   if (item.kind === 'sight') return sessionSightItem(item, seed);
   if (item.harmonyGen) return sessionHarmonyItem(item, seed);
   if (item.time?.echoGen) return sessionEchoItem(item, seed);

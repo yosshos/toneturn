@@ -876,7 +876,7 @@ function emitTimedDetail(item: VocalItem, got: SungFrame[], take: Take, plan: So
   try {
     const m: Record<string, number> = {};
     for (const x of take.grade.metrics) if (m[x.key] === undefined) m[x.key] = x.value;
-    const c = { lesson: `vocal-${item.level}`, verdict: take.grade.score >= (vocalLevelByRef(item.level)?.pass ?? 0.6) ? 'clean' : 'not', acc: take.grade.score, m, key: item.kind === 'time' ? null : tonicPc, ...(take.agc !== undefined ? { agc: take.agc } : {}), loop, why: take.grade.weakest };
+    const c = { lesson: `vocal-${item.level}`, verdict: take.grade.score >= (vocalLevelByRef(item.level)?.pass ?? 0.6) ? 'clean' : 'not', acc: take.grade.score, m, seed: item.seed ?? null, key: item.kind === 'time' ? null : tonicPc, ...(take.agc !== undefined ? { agc: take.agc } : {}), loop, why: take.grade.weakest };
     let rows: TakeDetail[] = [];
     if (item.kind === 'time') {
       const on = voiceOnsetsMarked(got, item.time?.spoken ? { anyAttack: true } : {});

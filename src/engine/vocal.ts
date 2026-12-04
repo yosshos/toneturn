@@ -806,6 +806,8 @@ export interface VocalItem {
   sightGen?: number;
   /** SPEC-VOICE-2 §4.7.4: a harmony item on a line drawn every session (`harmonyLine`). */
   harmonyGen?: HarmonyGen;
+  /** SPEC-VOICE-2 §4.5.6: the seed this session's copy was drawn with (`sessionEarItem`), written into its detail rows. */
+  seed?: number;
   /** Agility (v-agility): a run, turn or melisma at a share of its full tempo (60 / 80 / 100 / 120 %). */
   run?: { pct: number; shape: 'run' | 'penta' | 'blues' | 'turn' | 'melisma' };
   /** Harmony line: a chord per sung note instead of a melody (semitones from the line's base). */

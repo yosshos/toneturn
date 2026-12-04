@@ -1255,7 +1255,7 @@ function VocalSession({
       const m: Record<string, number> = {};
       for (const x of g.metrics) if (m[x.key] === undefined) m[x.key] = x.value;
       const key = targets.length ? targets[0] - (item.steps?.[0] ?? 0) : null;
-      emitDetail(sungDetailOf({ id: multiNote(item) ? `${item.id}#${noteIdx}` : item.id, rule: 'voice', form: 'vocal', passCents: pass, lesson: typeof level === 'number' ? `vocal-${level}` : String(level), verdict: g.score >= 0.6 ? 'clean' : 'not', acc: g.score, tempo: item.bpm ?? null, notes, why: g.weakest, m, key, ...(agc !== undefined ? { agc } : {}) }));
+      emitDetail(sungDetailOf({ id: multiNote(item) ? `${item.id}#${noteIdx}` : item.id, rule: 'voice', form: 'vocal', passCents: pass, lesson: typeof level === 'number' ? `vocal-${level}` : String(level), verdict: g.score >= 0.6 ? 'clean' : 'not', acc: g.score, tempo: item.bpm ?? null, notes, why: g.weakest, m, key, seed: item.seed ?? null, ...(agc !== undefined ? { agc } : {}) }));
     } catch {
       /* never in the way of the take */
     }

@@ -7,6 +7,7 @@ import { noteDbHold, scatDetailRows, songDetailRows, timeDetailRows } from '../s
 import { DEFAULT_RANGE, type VocalItem } from '../src/engine/vocal';
 import { songPlan, voiceSong, type SongGrade } from '../src/engine/voiceSongs';
 import { vocalLevelByRef } from '../src/engine/voiceFamilies';
+import { sessionEarItem } from '../src/engine/voiceEar';
 import type { SungFrame } from '../src/engine/sing';
 
 const common = { verdict: 'clean', acc: 0.8, m: { onset: 12.345, spread: 30 }, key: 7, agc: false, loop: null };
@@ -135,5 +136,23 @@ describe('review round 2: an attack under a click blank has no timing in the row
     expect(notes.map((x) => x[3])).toEqual([10, null, 10, null]);
     expect(notes.map((x) => x[4])).toEqual(['ok', 'ok', 'ok', 'ok']);
     expect(rows[0].d.timed).toBe(2);
+  });
+});
+
+describe('review round 2: the take seed in the rows (§4.5.6)', () => {
+  it('a drawn copy carries its seed, and the seed draws the same copy again; an undrawn item has none', () => {
+    for (const ref of [2412, 2421, 2422, 2423, 1901]) {
+      const it0 = vocalLevelByRef(ref)!.items[0];
+      const a = sessionEarItem(it0, 987654321);
+      expect(a.seed, String(ref)).toBe(987654321);
+      expect(sessionEarItem(it0, a.seed!)).toEqual(a);
+    }
+    const plain = vocalLevelByRef(1101)!.items[0];
+    expect(sessionEarItem(plain, 5).seed).toBeUndefined();
+  });
+  it('the rows write it: a time row and a vocal row', () => {
+    const it2412 = sessionEarItem(vocalLevelByRef(2412)!.items[0], 42);
+    expect(timeDetailRows(it2412, [4, 5], null, { ...common, seed: it2412.seed })[0].d.seed).toBe(42);
+    expect(sungDetailOf({ id: 'x', rule: 'voice', form: 'vocal', verdict: 'clean', acc: 1, notes: [], seed: 7 }).d.seed).toBe(7);
   });
 });
