@@ -1,10 +1,10 @@
 // SPEC-VOICE-2 §4.2 (§7 stage 5): sparse levels get repeats in another key (`withRepeats`), and the beginner pacing on
 // the voice path (V2-PATH-1).
 import { describe, expect, it } from 'vitest';
-import { stepCatalogue, PACE_ABOVE_MEDIAN, PACE_BELOW } from '../src/engine/path';
+import { eligible, stepCatalogue, PACE_ABOVE_MEDIAN, PACE_BELOW } from '../src/engine/path';
 import { SPARSE_LEVELS, SPARSE_LISTED, sparsePassOk, vocalLevelByRef, withRepeats } from '../src/engine/voiceFamilies';
 import { VOICE_TOP_FAMILIES } from '../src/engine/voiceTop';
-import { walkPath } from './helpers/flowWalk';
+import { courseBase, walkPath } from './helpers/flowWalk';
 
 describe('sparse levels (§4.2, AUD F1.4)', () => {
   it('every listed level and every two-item STAGE C level has at least 3 items; the base ids are unchanged and first', () => {
@@ -60,5 +60,29 @@ describe('V2-PATH-1: beginner pacing on the voice path (§4.2, AUD F1.2)', () =>
         const med = d[Math.floor(d.length / 2)];
         expect(ladder.filter((s) => s.kind === 'vocal' && s.difficulty >= med + PACE_ABOVE_MEDIAN).length).toBeLessThanOrEqual(1);
       }
+    });
+
+  // A far-above step: a singer who already passed a family's levels below 1200 (its next level ≈ 1350–1430) beside
+  // beginner families (≈ 900). The walk rebuilds the path after every freeze.
+  const cat = stepCatalogue().filter((s) => eligible(s, courseBase('voice', 'hobby')));
+  for (const [fam, id] of [
+    ['v-scale', 'vocal:106'],
+    ['v-sight', 'vocal:1901'],
+    ['v-ear', 'vocal:1207'],
+    ['v-time', 'vocal:1105'],
+  ] as const)
+    it(`a far-above step waits one unit only, across rebuilds, and its ladder slot is refilled (${fam})`, () => {
+      const done = cat.filter((s) => s.ladder?.family === fam && s.difficulty < 1200).map((s) => s.id);
+      const w = walkPath('voice', 'hobby', 'steady', 8, { done });
+      // it waits: some build projects it into the next unit rather than placing it now ...
+      const k = w.units.findIndex((u) => u.next?.includes(id));
+      expect(k, `${id} projected`).toBeGreaterThanOrEqual(0);
+      expect(w.units[k].ids).not.toContain(id);
+      // ... and after the freeze the rebuilt unit holds it (never held back a second time)
+      expect(w.units[k + 1].ids, `${id} in the unit after the wait`).toContain(id);
+      // every unit built after a freeze holds as many ladder steps as the build before projected for it (a held-back
+      // step's slot goes to another family; it is not left empty)
+      const ladderN = (ids: readonly string[]) => ids.filter((x) => byId.get(x)?.ladder).length;
+      for (let i = 0; i + 1 < w.units.length; i++) if (w.units[i].next) expect(ladderN(w.units[i + 1].ids), `unit ${i + 1}`).toBe(ladderN(w.units[i].next!));
     });
 });
