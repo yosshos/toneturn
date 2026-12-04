@@ -122,30 +122,41 @@ export interface TimeFeel {
   extra: number;
 }
 
-/**
- * Onsets against a grid (both in seconds on one clock): each grid point takes the nearest unused onset inside
- * ±window, in order. `latencyMs` (the microphone's calibrated delay) is removed from every offset.
- */
-export function timeFeel(onsets: number[], grid: number[], o: { latencyMs?: number; window?: number; hidden?: readonly boolean[] } = {}): TimeFeel {
-  const lat = (o.latencyMs ?? 0) / 1000;
-  const win = o.window ?? 0.25;
-  const on = onsets.map((t) => t - lat);
+/** Each grid point's matched onset (index into `on`, or -1): in grid order, the nearest unused onset within `win`. */
+export function gridMatch(on: readonly number[], grid: readonly number[], win: number): number[] {
   const used = new Set<number>();
-  const seen: number[] = [];
-  const offsets = grid.map((g) => {
+  return grid.map((g) => {
     let best = -1;
     for (let k = 0; k < on.length; k++) {
       if (used.has(k) || Math.abs(on[k] - g) > win) continue;
       if (best < 0 || Math.abs(on[k] - g) < Math.abs(on[best] - g)) best = k;
     }
+    if (best >= 0) used.add(best);
+    return best;
+  });
+}
+
+/**
+ * Onsets against a grid (both in seconds on one clock): each grid point takes the nearest unused onset inside
+ * ±window, in order. `latencyMs` (the microphone's calibrated delay) is removed from every offset.
+ * `spanEnd` (s): extras are counted up to it instead of the last grid point + window (the new levels: the take's end).
+ */
+export function timeFeel(onsets: number[], grid: number[], o: { latencyMs?: number; window?: number; hidden?: readonly boolean[]; spanEnd?: number } = {}): TimeFeel {
+  const lat = (o.latencyMs ?? 0) / 1000;
+  const win = o.window ?? 0.25;
+  const on = onsets.map((t) => t - lat);
+  const match = gridMatch(on, grid, win);
+  const used = new Set<number>(match.filter((k) => k >= 0));
+  const seen: number[] = [];
+  const offsets = grid.map((g, i) => {
+    const best = match[i];
     if (best < 0) return null;
-    used.add(best);
     const off = Math.round((on[best] - g) * 1000);
     if (!o.hidden?.[best]) seen.push(off);
     return off;
   });
   const got = offsets.filter((x): x is number => x !== null);
-  const span = grid.length ? [grid[0] - win, grid[grid.length - 1] + win] : [0, 0];
+  const span = grid.length ? [grid[0] - win, o.spanEnd ?? grid[grid.length - 1] + win] : [0, 0];
   const extra = on.filter((t, k) => !used.has(k) && t >= span[0] && t <= span[1]).length;
   return { n: got.length, timed: seen.length, expected: grid.length, offsets, meanMs: Math.round(mean(seen)), sdMs: Math.round(sd(seen)), absMs: Math.round(mean(seen.map(Math.abs))), extra };
 }

@@ -542,7 +542,9 @@ export async function captureTimed(a: {
   /** SPEC-VOICE-2 §4.6 / §4.7.2: a new time level (2401–2455) takes ST's click, blanking and zero. */
   const st = item.kind === 'time' && isVoice2Level(item.level);
   // Review round 3 (S2): with headphones the click never reaches the mic, so nothing is blanked and every attack is timed.
-  const blanked = st && !headphones;
+  // Review round 4 (S6): the spoken items (2412, 2413; any level rise is an attack) blank whatever the switch says: the
+  // switch is sticky and global, and a click leaking from speakers would otherwise be an attack on the beat.
+  const blanked = st && (!headphones || !!item.time?.spoken);
   if (item.kind === 'time' && item.time) {
     const ts = item.time;
     beat = 60 / ts.bpm;

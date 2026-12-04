@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { familyOfRef, NEW_LEVEL_NAMES, STAGE10_RELEASE_AT, VOICE2_BUILT_SINCE, VOICE2_UNBUILT_AT_V2, vocalLevelByRef, voiceOrderV2 } from '../src/engine/voiceFamilies';
 import { readFileSync } from 'node:fs';
 import { gradeTime, timeClicks, timeTakeOnsets } from '../src/engine/voiceGrade';
-import { ONE_BAR_RHYTHMS, sessionEchoItem } from '../src/engine/vocal';
+import { echoBar, ONE_BAR_RHYTHMS, sessionEchoItem } from '../src/engine/vocal';
 import { sessionEarItem } from '../src/engine/voiceEar';
 import { synthDahs, voiceOnsets, voiceOnsetsMarked } from '../src/engine/voiceTime';
 import { voiceAxisOf, voiceTierOf } from '../src/engine/voiceTier';
@@ -411,7 +411,8 @@ describe('review round 3: no on-grid attack never passes; the call is not the an
 describe('review round 3 (S2): the screen blanks the clicks only without headphones, and grades and writes rows the same way', () => {
   it('VoiceTimed: blank = new time level and no headphones; gradeTime and the rows both take it', () => {
     const src = readFileSync(new URL('../src/ui/VoiceTimed.tsx', import.meta.url), 'utf8');
-    expect(src).toContain('const blanked = st && !headphones;');
+    // review round 4 (S6): the spoken items blank whatever the switch says
+    expect(src).toContain('const blanked = st && (!headphones || !!item.time?.spoken);');
     expect(src).toContain('...(blanked ? { blank, blankLatMs:');
     expect(src).not.toContain('...(st ? { blank,');
     expect(src).toContain('gradeTime(item, on.t, on.hidden, { blanked })');
@@ -426,5 +427,113 @@ describe('review round 3 (S2): the screen blanks the clicks only without headpho
     expect(timeTakeOnsets(echo, [0, beat, echo.time!.answerAt! * beat]).t).toEqual([echo.time!.answerAt! * beat]);
     const old = lvl(1101).items[0];
     expect(timeTakeOnsets(old, [-0.04, 0.5], [false, false], true)).toEqual({ t: [-0.04, 0.5], hidden: [false, false] });
+  });
+});
+
+describe('review round 4: the rhythm itself (B2\'), timing per grid point under the blank (S4)', () => {
+  type It = ReturnType<typeof lvl>['items'][number];
+  const notes = (on: number[], end: number): SungFrame[] => {
+    const s = [...on].sort((a, b) => a - b);
+    const out: SungFrame[] = [];
+    for (let k = -400; k <= end * 100; k++) {
+      const t = k / 100;
+      const i = s.findIndex((x, j) => t >= x && t < Math.min(x + 0.9, (s[j + 1] ?? Infinity) - 0.06));
+      out.push(i >= 0 ? { t, hz: 220, confidence: 0.95, rms: 0.12 } : { t, hz: null, confidence: 0, rms: 0.002 });
+    }
+    return out;
+  };
+  const clicksOf = (it: It) => {
+    const ts = it.time!;
+    const lead = ts.meter * (60 / ts.bpm);
+    return timeClicks(it, true).filter((e) => e.perc).map((e) => e.start - lead);
+  };
+  /** `blanked`: the capture blanked -10..+73 ms of every click (no headphones, or a spoken item). */
+  const grade = (it: It, on: number[], blanked: boolean) => {
+    const ts = it.time!;
+    const end = ts.bars * ts.meter * (60 / ts.bpm);
+    const clicks = clicksOf(it);
+    const fr = notes(on, end + 1).map((x) => (blanked && clicks.some((c) => x.t >= c - 0.01 && x.t <= c + 0.073) ? { ...x, hz: null, confidence: 0, blanked: true } : x));
+    const m = voiceOnsetsMarked(fr, ts.spoken ? { anyAttack: true } : {});
+    return gradeTime(it, m.t, m.hidden, { blanked });
+  };
+  const hitsOf = (it: It) => it.time!.hits.map((h) => h * (60 / it.time!.bpm));
+  // every 2412 rhythm (the catalogue's and the session draws), 2413–2415
+  const echo1 = [...lvl(2412).items, ...ONE_BAR_RHYTHMS.map((r) => ({ ...lvl(2412).items[0], time: echoBar(lvl(2412).items[0].time!, r) }))];
+  const ALL = [...lvl(2411).items, ...echo1, ...lvl(2413).items, ...lvl(2414).items, ...lvl(2415).items, ...lvl(2416).items];
+  const pass = (it: It) => lvl(it.level).pass;
+  // the screen's rule: spoken items are always blanked; the others as the headphones switch says
+  const modes = (it: It) => (it.time!.spoken ? [true] : [false, true]);
+
+  it('"dah" on every click of the answer fails every 2412 rhythm but all quarters, 2413, 2414 and 2415', () => {
+    for (const it of ALL) {
+      if (it.level === 2411 || it.level === 2416) continue;
+      const ts = it.time!;
+      const beat = 60 / ts.bpm;
+      const from = ts.call?.length ? ts.answerAt! * beat : 0;
+      const end = ts.bars * ts.meter * beat;
+      const every = clicksOf(it).filter((c) => c >= from - 1e-6 && c < end - 1e-6);
+      const allQuarters = ts.hits.length === every.length && ts.hits.every((h, i) => Math.abs(h * beat - every[i]) < 1e-6);
+      for (const b of modes(it)) {
+        const g = grade(it, every, b);
+        if (allQuarters) expect(g.grade.score, `${it.id} ${ts.hits}`).toBeGreaterThanOrEqual(pass(it));
+        else expect(g.grade.score, `${it.id} ${ts.hits} blanked ${b}`).toBeLessThan(pass(it));
+      }
+    }
+  });
+
+  it('every third note left out fails wherever that is more than one note', () => {
+    for (const it of ALL) {
+      const h = hitsOf(it);
+      const kept = h.filter((_, i) => i % 3 !== 2);
+      if (h.length - kept.length <= 1) continue;
+      for (const b of modes(it)) expect(grade(it, kept, b).grade.score, `${it.id} blanked ${b}`).toBeLessThan(pass(it));
+    }
+  });
+
+  it('a fair take still passes: one note missed (4+ notes), a breath 220 ms before a note, ±30 ms jitter, one stray attack on a non-call item', () => {
+    for (const it of ALL)
+      for (const b of modes(it)) {
+        const h = hitsOf(it);
+        const why = `${it.id} blanked ${b}`;
+        if (h.length >= 4) for (let k = 0; k < h.length; k++) expect(grade(it, h.filter((_, i) => i !== k), b).grade.score, `${why} miss ${k}`).toBeGreaterThanOrEqual(pass(it));
+        for (const x of h.slice(1)) expect(grade(it, [...h, x - 0.22], b).grade.score, `${why} breath`).toBeGreaterThanOrEqual(pass(it));
+        expect(grade(it, h.map((x, i) => x + (i % 2 ? 0.03 : -0.03)), b).grade.score, `${why} jitter`).toBeGreaterThanOrEqual(pass(it));
+        if (!it.time!.call?.length) {
+          const beat = 60 / it.time!.bpm;
+          const end = it.time!.bars * it.time!.meter * beat;
+          // an attack on an unwritten beat (the last free one)
+          const free = Array.from({ length: Math.round(end / beat) }, (_, k) => k * beat).filter((x) => !h.some((y) => Math.abs(x - y) < 1e-6));
+          if (free.length) expect(grade(it, [...h, free[free.length - 1]], b).grade.score, `${why} stray`).toBeGreaterThanOrEqual(pass(it));
+        }
+      }
+  });
+
+  it('without headphones timing is decided per written note: 70 ms late everywhere is never 1.0 where a note is off the clicks; two notes 80 ms early do not fail', () => {
+    for (const it of lvl(2416).items) {
+      const late = grade(it, hitsOf(it).map((x) => x + 0.07), true);
+      expect(late.feel!.timed, it.id).toBe(hitsOf(it).length / 2); // beats 1 and 3, every one
+      expect(late.grade.score, it.id).toBeLessThan(0.95);
+    }
+    for (const n of [2411, 2414])
+      for (const it of lvl(n).items) {
+        // every written note is on a click: graded on the notes, reported as not timed, whatever the attacks did
+        for (const d of [0.07, -0.07, 0]) {
+          const g = grade(it, hitsOf(it).map((x) => x + d), true);
+          expect(g.timingHidden, `${it.id} ${d}`).toBe(true);
+          expect(g.feel!.timed, `${it.id} ${d}`).toBe(0);
+        }
+        const h = hitsOf(it);
+        const two = h.map((x, i) => (i === 1 || i === 2 ? x - 0.08 : x));
+        expect(grade(it, two, true).grade.score, it.id).toBeGreaterThanOrEqual(pass(it));
+      }
+  });
+
+  it('2413 and 2415 time their off-beats under the blank, every one of them', () => {
+    for (const it of [...lvl(2413).items, ...lvl(2415).items]) {
+      const ts = it.time!;
+      const offs = ts.hits.filter((x) => Math.abs(x - Math.round(x)) > 1e-6).length;
+      const g = grade(it, hitsOf(it).map((x) => x + 0.07), true);
+      expect(g.feel!.timed, it.id).toBe(offs);
+    }
   });
 });

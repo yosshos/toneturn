@@ -4,7 +4,7 @@
 import type { SungFrame } from './sing';
 import type { NoteEvent } from './lesson';
 import { bandScore, finish, holdMetrics, inBandScore, M, passCents, reachScore, UNCLEAR, type MetricScore, type TakeGrade, type VocalItem } from './vocal';
-import { swingBand, swingRatioOf, timeFeel, voiceOnsets, type TimeFeel } from './voiceTime';
+import { gridMatch, swingBand, swingRatioOf, timeFeel, voiceOnsets, type TimeFeel } from './voiceTime';
 import { gradeSongTake, pitchChanges, type PhraseScore, type PlanNote, type SongGrade, type SongPlan } from './voiceSongs';
 import { chordAtBeat, parseChart, transposeChart } from './charts';
 import { improvReportBy, type ImprovReport } from './perform';
@@ -52,16 +52,14 @@ export function timeClicks(item: VocalItem, st = isVoice2Level(item.level)): Not
   return out;
 }
 
-/** The click blank's tail (s): the analysis window (2048 samples, 43–46 ms) + 30 ms, as engine/clickBlank.ts. */
-export const BLANK_TAIL_SEC = 0.075;
-
 /**
- * Review round 3 of stages 6/10a/10d, the new time levels only (`isVoice2Level`): the onsets a take is graded on.
+ * Review rounds 3 and 4 of stages 6/10a/10d, the new time levels only (`isVoice2Level`): the onsets a take is graded on.
  * - B2: an attack before the answer (earlier than answerAt beats − the window) on a call item is the call itself or
  *   something said over it, never the answer: dropped.
- * - S2: when the capture blanked the clicks (`blanked`: no headphones), an attack up to BLANK_TAIL_SEC before a click is
- *   hidden too, like one after it (counted, not timed), so early and late notes are treated alike. With headphones the
- *   capture blanks nothing and every attack is timed.
+ * - S4: when the capture blanked the clicks (`blanked`), timing is decided per grid point: a written onset on a click is
+ *   never timed (its attack, early or late, sits in or next to the blank), whatever was seen; one off the clicks always
+ *   is. So without headphones 2411, 2412 and 2414 are graded on their notes, 2416 times beats 1 and 3, 2413 and 2415
+ *   their off-beats.
  * The older items' onsets pass through unchanged.
  */
 export function timeTakeOnsets(item: VocalItem, onsets: readonly number[], hidden?: readonly boolean[], blanked = false): { t: number[]; hidden: boolean[] } {
@@ -69,12 +67,48 @@ export function timeTakeOnsets(item: VocalItem, onsets: readonly number[], hidde
   const ts = item.time;
   if (!ts || !isVoice2Level(item.level)) return { t: all.map((x) => x.t), hidden: all.map((x) => x.h) };
   const beat = 60 / ts.bpm;
-  const from = ts.call?.length ? (ts.answerAt ?? 0) * beat - timeWindow(item) : -Infinity;
-  const lead = ts.meter * beat;
-  const clicks = blanked ? timeClicks(item, true).filter((e) => e.perc).map((e) => e.start - lead) : [];
-  const kept = all.filter((x) => x.t >= from).map((x) => ({ t: x.t, h: x.h || clicks.some((c) => x.t >= c - BLANK_TAIL_SEC && x.t <= c) }));
+  const win = timeWindow(item);
+  const from = ts.call?.length ? (ts.answerAt ?? 0) * beat - win : -Infinity;
+  const kept = all.filter((x) => x.t >= from);
+  if (blanked) {
+    const lead = ts.meter * beat;
+    const clicks = timeClicks(item, true).filter((e) => e.perc).map((e) => e.start - lead);
+    const grid = ts.hits.map((b) => b * beat);
+    gridMatch(kept.map((x) => x.t), grid, win).forEach((k, i) => {
+      if (k >= 0 && clicks.some((c) => Math.abs(c - grid[i]) < 1e-6)) kept[k].h = true;
+    });
+  }
   return { t: kept.map((x) => x.t), hidden: kept.map((x) => x.h) };
 }
+
+/**
+ * Review round 4 (B2'), the new levels: the answer's rhythm, beyond its timing. `n` of `N` written notes matched.
+ * - coverage: more than max(1, ⌊N/5⌋) notes missing halves the score;
+ * - wrong rhythm: an unmatched attack within a third of a subdivision of an unwritten beat (or eighth, when the item has
+ *   eighths) between the first note and the take's end is a note that is not written. More than ⌊N/8⌋ of them halves the
+ *   score on the call items (an echo with an extra note is another rhythm), more than max(1, ⌊N/8⌋) elsewhere (one stray
+ *   attack on a short item is not a fail by itself).
+ */
+function rhythmGates(item: VocalItem, onsets: readonly number[], n: number): { factor: number; wrong: number } {
+  const ts = item.time!;
+  const beat = 60 / ts.bpm;
+  const win = timeWindow(item);
+  const grid = ts.hits.map((b) => b * beat);
+  const N = grid.length;
+  if (!N) return { factor: 1, wrong: 0 };
+  const end = ts.bars * ts.meter * beat;
+  const used = new Set(gridMatch(onsets, grid, win).filter((k) => k >= 0));
+  const sub = ts.hits.some((h) => Math.abs(h - Math.round(h)) > 1e-6) ? beat / 2 : beat;
+  const pos: number[] = [];
+  for (let x = grid[0]; x < end - 1e-6; x += sub) if (!grid.some((g) => Math.abs(g - x) < 1e-6)) pos.push(x);
+  const wrong = onsets.filter((t, k) => !used.has(k) && t >= grid[0] - win && t <= end + win && pos.some((x) => Math.abs(t - x) <= sub / 3)).length;
+  const allowed = ts.call?.length ? Math.floor(N / 8) : Math.max(1, Math.floor(N / 8));
+  let factor = 1;
+  if (n < N - Math.max(1, Math.floor(0.2 * N))) factor *= 0.5;
+  if (wrong > allowed) factor *= 0.5;
+  return { factor, wrong };
+}
+const scaled = (g: TakeGrade, f: number): TakeGrade => (f === 1 ? g : { ...g, score: Math.round(g.score * f * 1000) / 1000 });
 
 /** A time-feel take: onsets (s, from beat 0, delay removed) against the item's grid. */
 /** `hidden` (from `voiceOnsetsMarked`): the onsets whose attack was under a click's blank — counted, never timed.
@@ -130,16 +164,18 @@ export function gradeTime(item: VocalItem, onsetsIn: number[], hiddenIn?: readon
       return { grade: gated(finish(out, {}), out[2].score), feel };
     }
     default: {
-      feel = timeFeel(onsets, grid, { window: win, hidden });
+      // review round 4 (B2' a), the new levels: extras are counted up to the take's end (a trailing attack is one too)
+      feel = timeFeel(onsets, grid, { window: win, hidden, ...(v2 ? { spanEnd: ts.bars * ts.meter * beat + win } : {}) });
+      const gates = v2 ? rhythmGates(item, onsets, feel.n).factor : 1;
       const cover = feel.n / Math.max(1, grid.length);
       const extraPen = Math.max(0, 1 - feel.extra / Math.max(4, grid.length));
       out.push(M('coverage', cover * 100, '%', reachScore(cover, 0.85) * extraPen, 1.5));
       // Review round 2: an attack under a click's blank is counted but not timed. When fewer than two matched attacks
       // were seen, the take's timing is not measured: the grade is the notes only, and nothing claims "on the beat".
-      if (feel.timed < 2 && feel.timed < feel.n) return { grade: gated(finish(out, {}), out[0].score), feel, timingHidden: true };
+      if (feel.timed < 2 && feel.timed < feel.n) return { grade: scaled(gated(finish(out, {}), out[0].score), gates), feel, timingHidden: true };
       // Review round 3 (B2), the new levels: no attack timed at all (none on the grid) = the notes only, never a timing
       // metric from an empty mean (a false "onset 0 ms" that passed off-beat singing).
-      if (v2 && feel.timed === 0) return { grade: gated(finish(out, {}), out[0].score), feel };
+      if (v2 && feel.timed === 0) return { grade: scaled(gated(finish(out, {}), out[0].score), gates), feel };
       if (ts.feel === 'behind') {
         out.push(M('lateness', feel.meanMs, 'ms', feel.n >= 8 ? inBandScore(feel.meanMs, [40, 120], 40) : 0, 3));
         out.push(M('spread', feel.sdMs, 'ms', bandScore(feel.sdMs, [25, 40, 70]), 2));
@@ -152,11 +188,11 @@ export function gradeTime(item: VocalItem, onsetsIn: number[], hiddenIn?: readon
         out.push(M('spread', feel.sdMs, 'ms', bandScore(feel.sdMs, [30, 50, 80]), 1));
       }
       // The rule of the feel must hold for a pass (on top / behind / the entries), not only the notes being there.
-      // Review round 3 (B2), the new levels: the notes must be there too. The timing gate stays, and the score is scaled by
-      // the coverage score (1 from 85% of the notes up), so a take with half the answer sung on time cannot pass on its
-      // timing (a min(coverage, timing) gate alone still passed it at 0.67–0.72).
+      // Review rounds 3 and 4 (B2, B2'; N5), the new levels: the notes must be there too. The timing gate stays, the score
+      // is scaled by the share of the notes reached (1 from 85% up; the extras are counted once, in the coverage metric and
+      // the rhythm gate), and by the rhythm gates.
       const g = gated(finish(out, {}), out[1].score);
-      return { grade: v2 ? { ...g, score: Math.round(g.score * out[0].score * 1000) / 1000 } : g, feel };
+      return { grade: v2 ? scaled(g, reachScore(cover, 0.85) * gates) : g, feel };
     }
   }
 }
