@@ -143,7 +143,9 @@ export function preStageOf(plan: PlanState, flow: FlowState, p: Piece, chunkId: 
   // performance order, so bars 17–20 are bars 1–4 again — a new chunk with no flow of its own, back to the untimed
   // stages. Music already learned is not new material: its untimed stages are the first time's.
   const first = repeatOf(plan, p, c.id);
-  if (first && (first.best > 0 || first.status === 'done' || preStageOf(plan, flow, p, first.id) === null)) return null;
+  // ...only when the first time really is past them: a locked first time (a "start from the end" plan meets the
+  // repeat first) is not learned yet, so the repeat goes through the untimed stages itself (review B1)
+  if (first && (first.best > 0 || first.status === 'done' || (first.status === 'open' && preStageOf(plan, flow, p, first.id) === null))) return null;
   const s = cf(flow, c.id);
   if (s.probe === undefined) return 'probe';
   if (s.hands && bothHands(p, c.from, c.to)) {
@@ -155,10 +157,17 @@ export function preStageOf(plan: PlanState, flow: FlowState, p: Piece, chunkId: 
 }
 
 /** The notes of bars from..to, relative to their start (pitch, onset, hand): equal for a repeat of the same music. */
+const keys = new WeakMap<Piece, Map<string, string>>();
 const musicKey = (p: Piece, from: number, to: number): string => {
+  const m = keys.get(p) ?? new Map<string, string>();
+  keys.set(p, m);
+  const hit = m.get(`${from}-${to}`);
+  if (hit !== undefined) return hit;
   const t0 = p.bars[from]?.start ?? 0;
   const ns = p.notes.filter((n) => n.bar >= from && n.bar <= to).map((n) => `${n.hand}${n.midi}@${Math.round((n.start - t0) * 48)}`);
-  return `${to - from}|${p.bars.slice(from, to + 1).map((b) => b.beats).join(',')}|${ns.sort().join(' ')}`;
+  const k = `${to - from}|${p.bars.slice(from, to + 1).map((b) => b.beats).join(',')}|${ns.sort().join(' ')}`;
+  m.set(`${from}-${to}`, k);
+  return k;
 };
 /**
  * An earlier base chunk with the same music (a repeat played out in performance order, the same bars printed again):

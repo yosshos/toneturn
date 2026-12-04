@@ -494,7 +494,8 @@ export function App() {
     if (!c) return;
     const i = TIERS.indexOf(c.tier);
     setTierToast({ tier: c.tier, next: i < TIERS.length - 1 ? TIERS[i + 1] : null });
-    void store.consumeTierClear();
+    // review S3: the write reaches React state too (the badge pass no longer resyncs progress from storage)
+    void store.consumeTierClear().then(setProgress);
     const id = window.setTimeout(() => setTierToast(null), 3500);
     return () => clearTimeout(id);
   }, [progress.lastTierClear]);
@@ -2173,6 +2174,14 @@ export function App() {
     window.addEventListener(FRIENDS_SINCE_EVENT, on);
     return () => window.removeEventListener(FRIENDS_SINCE_EVENT, on);
   }, []);
+  // review S3: time-driven badge facts (a closed month, the streak record) are checked again when the app comes back
+  // into view — once per opening, never in a loop
+  const [badgeWake, setBadgeWake] = useState(0);
+  useEffect(() => {
+    const on = () => document.visibilityState === 'visible' && setBadgeWake((n) => n + 1);
+    document.addEventListener('visibilitychange', on);
+    return () => document.removeEventListener('visibilitychange', on);
+  }, []);
   useEffect(() => {
     if (!settings || !progressReady) return;
     const run = () => {
@@ -2231,7 +2240,7 @@ export function App() {
       else window.clearTimeout(id);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [progress, settings?.purchases, settings?.pathFacts, settings?.lickBook, settings?.courseStart, user?.id, friendsTick, progressReady]);
+  }, [progress, settings?.purchases, settings?.pathFacts, settings?.lickBook, settings?.courseStart, user?.id, friendsTick, badgeWake, progressReady]);
   // §6.1 / §6.2: the card shows on a non-practice screen only, one per practice session (else one per local day)
   useEffect(() => {
     if (!settings || badgeCard || coachQuiet || settings.cleanView || !badgeEval) return;

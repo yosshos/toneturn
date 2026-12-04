@@ -159,9 +159,21 @@ describe('two systems in view (owner 2026-12-04: the next line, both hands, read
     expect(scoreFitWidth({ ...grand, boxW: 600, availH: 600 })).toBeNull();
     expect(scoreFitWidth({ ...grand, systems: 1, boxW: 820, availH: 200 })).toBeNull();
   });
-  it('a phone (one bar a line, 300 units, 46vh of 844 px): two systems, heads still readable', () => {
-    const w = scoreFitWidth({ widthU: 300, pitchU: 230, sysU: 200, systems: 8, boxW: 366, availH: 388 })!;
-    expect((230 + 200 + 20) * (w / 300) + 8).toBeLessThanOrEqual(388 + 1);
-    expect((10 * w) / 300).toBeGreaterThanOrEqual(7);
+  it('a phone keeps 9 px heads: no shrinking unless both systems then fit (review B2)', () => {
+    const phone = { widthU: 300, pitchU: 230, sysU: 200, systems: 8, minGapPx: 9, whole: true };
+    // 390×844 (box 358 × 388): two systems would need a 7.5 px gap — the score keeps its size
+    expect(scoreFitWidth({ ...phone, boxW: 358, availH: 388 })).toBeNull();
+    // 360×740 and 320×640: the same
+    expect(scoreFitWidth({ ...phone, boxW: 340, availH: 0.46 * 740 })).toBeNull();
+    expect(scoreFitWidth({ ...phone, boxW: 300, availH: 0.46 * 640 })).toBeNull();
+    // a tall phone box where both fit at 9 px or more: narrowed, never below 9 px
+    const w = scoreFitWidth({ ...phone, boxW: 400, availH: 470 })!;
+    expect((10 * w) / 300).toBeGreaterThanOrEqual(9);
+    expect((230 + 200 + 20) * (w / 300) + 8).toBeLessThanOrEqual(470 + 1);
+  });
+  it('wiring: only the piece coach asks for it, never the sung staff', () => {
+    expect(src('src/ui/Pieces.tsx')).toMatch(/\n\s+fitNext\r?\n/);
+    expect(src('src/ui/SungStaff.tsx')).not.toMatch(/fitNext/);
+    expect(src('src/ui/ScoreView.tsx')).toMatch(/!fitNext \|\| sung\) return setFitW\(null\)/);
   });
 });

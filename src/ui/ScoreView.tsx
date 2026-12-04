@@ -72,6 +72,7 @@ export function ScoreView({
   sung,
   hideNotes = false,
   units,
+  fitNext = false,
 }: {
   piece: Piece;
   /** Bars shown (default all). */
@@ -113,6 +114,8 @@ export function ScoreView({
   hideNotes?: boolean;
   /** Drawing units a bar (default 300): fewer = a bigger staff on the same width. */
   units?: number;
+  /** Owner 2026-12-04 (the piece coach): keep the system being played and the whole next one in view (narrower drawing). */
+  fitNext?: boolean;
 }) {
   const layout = useMemo(() => layoutPiece(piece), [piece]);
   const last = Math.min(layout.length - 1, to ?? layout.length - 1);
@@ -152,13 +155,17 @@ export function ScoreView({
   const [fitW, setFitW] = useState<number | null>(null);
   useEffect(() => {
     const box = wrap.current;
-    if (!box || !geo) return;
+    // only where asked (the piece coach), never the sung staff (it sizes its own staff from SPACE_PX)
+    if (!box || !geo || !fitNext || sung) return setFitW(null);
     const s0 = geo.bars.find((g) => g.sys === 0);
     const s1 = geo.bars.find((g) => g.sys === 1);
     const fit = () => {
       const mh = parseFloat(getComputedStyle(box).maxHeight);
       const availH = Number.isFinite(mh) ? mh : window.innerHeight * 0.46;
-      const w = s0 && s1 ? scoreFitWidth({ boxW: box.clientWidth, availH, widthU: geo.width, pitchU: s1.y0 - s0.y0, sysU: s1.y1 - s1.y0, systems: 2 }) : null;
+      // a phone keeps heads of 9 px or more (one bar a system); a wide box may go down to a 7 px staff gap
+      // (and shrinks only when both systems then fit; otherwise it keeps its size and scrolls the finished line away)
+      const phone = box.clientWidth < 600;
+      const w = s0 && s1 ? scoreFitWidth({ boxW: box.clientWidth, availH, widthU: geo.width, pitchU: s1.y0 - s0.y0, sysU: s1.y1 - s1.y0, systems: 2, minGapPx: phone ? 9 : 7, whole: phone }) : null;
       setFitW((x) => (x === w ? x : w));
     };
     fit();
@@ -169,7 +176,7 @@ export function ScoreView({
       ro?.disconnect();
       window.removeEventListener('resize', fit);
     };
-  }, [geo]);
+  }, [geo, fitNext, !!sung]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // cursor position (percent of the drawn width / height)
   const cur = geo && cursorBeat !== null && cursorBeat !== undefined ? cursorPos(geo, bars, cursorBeat) : null;

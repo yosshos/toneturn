@@ -532,7 +532,9 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart }: {
   const [talking, setTalking] = useState(false);
   /** Owner 2026-12-03: while Toni briefs the next passage the score is already there (its range, scrolled to its start). */
   const [preview, setPreview] = useState<{ from: number; to: number } | null>(null);
-  const pending = useRef<{ pl: PlanState; fl: FlowState; auto: boolean } | null>(null);
+  const pending = useRef<{ pl: PlanState; fl: FlowState; auto: boolean; brief?: string | null; ahead?: { from: number; to: number } | null } | null>(null);
+  /** The wait pass's marks as they are now (the pass's end reads them in the same event, before React renders). */
+  const waitMarks = useRef<Map<number, NoteMark>>(new Map());
   const speech = useRef<AbortController | null>(null);
   const timer = useRef<number | null>(null);
   const t0 = useRef(Date.now());
@@ -641,6 +643,13 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart }: {
   const endSession = () => {
     if (timer.current) window.clearTimeout(timer.current);
     timer.current = null;
+    // the next take never starts under the summary (review N1): its plan is kept for leave()
+    const pc = pending.current;
+    if (pc) {
+      setPlan(pc.pl);
+      setFlow(pc.fl);
+    }
+    pending.current = null;
     setRest('ended');
     const ls = debriefLines(sessionDebrief(session.current), lang, (a, b) => barLabel(p, a, b, lang));
     setDebrief(ls);
@@ -674,6 +683,11 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart }: {
   /** Show the next task: a new take, the score back at its start; Toni's brief when the task changed. */
   const apply = (pl: PlanState, fl: FlowState, flowOn: boolean) => {
     pending.current = null;
+    // another passage or kind: the last take's marks go (review N3: a timed take's marks showed in the next wait pass)
+    if (changed(ft, flowTask(pl, fl, p))) {
+      setMarks(undefined);
+      setPlayed(undefined);
+    }
     if (timer.current) window.clearTimeout(timer.current);
     timer.current = null;
     setWaiting(false);
@@ -709,7 +723,8 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart }: {
     }
     // the result stays on the score while Toni says its one line, then the next count-in (hands-free)
     const flowOn = sameKind(ft, nft);
-    pending.current = { pl, fl, auto: flowOn };
+    const ahead = brief && nft.task && (nft.task.from !== task?.from || nft.task.to !== task?.to) ? { from: nft.task.from, to: nft.task.to } : null;
+    pending.current = { pl, fl, auto: flowOn, brief, ahead };
     setWaiting(true);
     // a rest recommendation is a question: nothing plays or moves on until it is answered (Continue / Stop here)
     if (o.rest) {
@@ -718,10 +733,10 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart }: {
       return;
     }
     const started = performance.now();
-    // a new kind of task: its brief in the same breath (one utterance), and it waits for Play (owner rule)
-    const ahead = brief && nft.task && (nft.task.from !== task?.from || nft.task.to !== task?.to) ? { from: nft.task.from, to: nft.task.to } : null;
-    if (ahead && !flowOn) setPreview(ahead);
-    void say([[ln, flowOn ? null : brief].filter(Boolean).join(' ') || null]).then(() => {
+    // the next task's brief in the same breath (one utterance) when it is a new kind (it then waits for Play, owner
+    // rule) or a new passage of the same kind (review S2: the next passage's brief over the next passage, 2026-12-03)
+    if (ahead) setPreview(ahead);
+    void say([[ln, !flowOn || ahead ? brief : null].filter(Boolean).join(' ') || null]).then(() => {
       if (!pending.current || pending.current.pl !== pl) return;
       timer.current = window.setTimeout(() => pending.current && apply(pending.current.pl, pending.current.fl, pending.current.auto), Math.max(0, NEXT_MS - (performance.now() - started)));
     });
@@ -731,7 +746,12 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart }: {
     speech.current?.abort();
     setRest((r) => restStep(r, a));
     if (a === 'stop') return endSession();
-    if (pending.current) apply(pending.current.pl, pending.current.fl, true);
+    // review S1: the saved flow decides — the same kind counts in at once; a new kind gets its brief and waits for Play
+    const pc = pending.current;
+    if (!pc) return;
+    apply(pc.pl, pc.fl, pc.auto);
+    if (pc.ahead) setPreview(pc.ahead);
+    if (pc.brief) void say([pc.brief]);
   };
   const next = () => {
     speech.current?.abort();
@@ -753,10 +773,12 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart }: {
         /* never in the way of the take */
       }
     }
+    // the bars of the pink notes, by index (review N2: a bar without a printed number never matched by name)
     const wrongBars: Record<number, number> = {};
-    for (const x of log?.wrongs ?? []) {
-      const b = p.bars.findIndex((y, i) => i >= task.from && i <= task.to && y.number === x.bar);
-      if (b >= 0) wrongBars[b] = (wrongBars[b] ?? 0) + 1;
+    for (const [i, mk] of waitMarks.current) {
+      if (mk !== 'wrong' && mk !== 'missed') continue;
+      const b = p.notes[i]?.bar;
+      if (b !== undefined) wrongBars[b] = (wrongBars[b] ?? 0) + 1;
     }
     const wrong = miss?.wrongs ?? 0;
     session.current.push({ from: task.from, to: task.to, tempo: 0, clean: ok, wrong, wrongBars });
@@ -972,6 +994,7 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart }: {
               live={untimed ? undefined : live}
               played={toWritten(untimed && wait ? played : running ? playedLive : !untimed && last && lastTask && lastTask.from === task.from && lastTask.to === task.to ? played : undefined)}
               cursorSource={untimed && wait ? waitSource : cursorSource}
+              fitNext
             />
           )}
           {inst.notation.tab && !ft.memory && <PieceTab piece={p} from={task.from} to={task.to} lang={lang} />}
@@ -990,6 +1013,7 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart }: {
               }}
               bpm={slow}
               onMarks={(mk, pl) => {
+                waitMarks.current = mk;
                 setMarks(mk);
                 setPlayed(pl);
               }}

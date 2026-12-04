@@ -28,11 +28,12 @@ export interface TakeWords {
 }
 
 /**
- * The one line after a take. Wrong notes: their count only (the staff shows which). All notes right but not clean:
+ * The one line after a take. Wrong notes: their count (the staff shows which), with the coach's step if any. All notes right but not clean:
  * the one issue line. Otherwise the coach's result line (a step up, a stage passed) — or nothing.
  */
 export function takeFeedback(t: TakeWords, lang: Lang): string | null {
-  if (t.wrong > 0) return countLine(t.wrong, lang, t.same);
+  // the count, and the coach's step with it when there is one ("2 wrong notes. A touch slower: ♩ = 58.") — one line
+  if (t.wrong > 0) return t.result ? `${countLine(t.wrong, lang, false)} ${t.result}` : countLine(t.wrong, lang, t.same);
   if (!t.clean && t.issue) return t.issue;
   return t.result;
 }

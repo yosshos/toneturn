@@ -41,6 +41,20 @@ describe('a repeat is not new material', () => {
     expect(ft.stage).toBe('ladder');
   });
 
+  it('"start from the end": a repeat met before its (locked) first time goes through the untimed stages (review B1)', () => {
+    const plan = initPlan(minuet, { target: 100, backward: true }, '2026-12-04');
+    const first = plan.order[0];
+    expect(repeatOf(plan, minuet, first)?.status).toBe('locked');
+    const flow = initFlow(minuet, plan, 'strict', true);
+    expect(preStageOf(plan, flow, minuet, first)).toBe('probe');
+    expect(flowTask(plan, flow, minuet).stage).toBe('probe');
+    // every repeat opened while its first time is still locked
+    for (const id of plan.order.filter((x) => repeatOf(plan, minuet, x))) {
+      const pl: PlanState = { ...plan, chunks: plan.chunks.map((c) => (c.id === id ? { ...c, status: 'open' } : c.status === 'open' ? { ...c, status: 'locked' } : c)), cursor: id };
+      expect(preStageOf(pl, initFlow(minuet, pl, 'strict', true), minuet, id), id).toBe('probe');
+    }
+  });
+
   it('a new section (not a repeat) still starts with the read-through', () => {
     const fresh = plan0.order.find((id) => id !== plan0.order[0] && !repeatOf(plan0, minuet, id))!;
     const plan: PlanState = { ...plan0, chunks: plan0.chunks.map((c) => (c.id === fresh ? { ...c, status: 'open' } : c)), cursor: fresh };

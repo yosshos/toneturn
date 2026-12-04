@@ -15,10 +15,11 @@ describe('the line after a take', () => {
     expect(countLine(1, 'he')).toBe('צליל שגוי אחד — שוב.');
     expect(countLine(2, 'en', false)).toBe('2 wrong notes.');
   });
-  it('wrong notes win over every other line, and never name the notes', () => {
+  it('wrong notes: the count, never the notes; the coach’s step stays in the same line', () => {
     const l = takeFeedback({ wrong: 2, clean: false, issue: 'Bar 3: you played F♯4, the score has G4.', result: 'A little slower, ♩ = 58.', same: true }, 'en');
-    expect(l).toBe('2 wrong notes — again.');
-    expect(l).not.toMatch(/[A-G][♯♭]?\d/);
+    expect(l).toBe('2 wrong notes. A little slower, ♩ = 58.');
+    expect(l).not.toMatch(/F♯4|G4/);
+    expect(takeFeedback({ wrong: 2, clean: false, issue: 'Bar 3: you played F♯4, the score has G4.', result: null, same: true }, 'en')).toBe('2 wrong notes — again.');
   });
   it('every note right but not clean: the one issue line', () => {
     expect(takeFeedback({ wrong: 0, clean: false, issue: 'Bar 2 rushed.', result: 'Nearly.', same: true }, 'en')).toBe('Bar 2 rushed.');
@@ -68,6 +69,9 @@ describe('wiring', () => {
     expect(p).toMatch(/data-rest-prompt/);
     expect(p).toMatch(/data-session-debrief/);
     expect(p).toMatch(/restHolds\(rest\)/);
+    // review S1 / S2: Continue honours the saved flow and brief; a new passage keeps its brief and preview
+    expect(p).toMatch(/apply\(pc\.pl, pc\.fl, pc\.auto\)/);
+    expect(p).toMatch(/!flowOn \|\| ahead \? brief : null/);
     // owner 2026-12-04: a played-out repeat is named on the task line (never a silent jump back to bar 1)
     expect(p).toMatch(/repeatOf\(plan, p, task\.chunk\)/);
   });
