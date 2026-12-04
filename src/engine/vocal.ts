@@ -802,6 +802,8 @@ export interface VocalItem {
   durs?: number[];
   /** Sight-singing: the generator level (1–5) that writes this item a fresh melody every session. */
   sightGen?: number;
+  /** SPEC-VOICE-2 §4.7.4: a harmony item on a line drawn every session (`harmonyLine`). */
+  harmonyGen?: HarmonyGen;
   /** Agility (v-agility): a run, turn or melisma at a share of its full tempo (60 / 80 / 100 / 120 %). */
   run?: { pct: number; shape: 'run' | 'penta' | 'blues' | 'turn' | 'melisma' };
   /** Harmony line: a chord per sung note instead of a melody (semitones from the line's base). */
@@ -1262,6 +1264,97 @@ export function sessionSightItem(item: VocalItem, seed: number): VocalItem {
   if (item.kind !== 'sight' || !item.sightGen) return item;
   const m = sightMelody((seed ^ hashId(item.id)) >>> 0, item.sightGen);
   return { ...item, steps: m.steps, durs: m.durs };
+}
+
+// ---------------------------------------------------------------- SPEC-VOICE-2 §4.7.4 harmony on a generated line
+
+/**
+ * The harmony generators (`harmonyGen`), a fresh line every session (`sessionHarmonyItem`). The app plays `melody`; the
+ * singer sings `steps` (both semitones from the tonic, scale degrees through `sightSemis`):
+ *  1  hold — the singer holds the tonic while the other voice moves by step (above it, degrees 2–6, starting and ending
+ *     on the tonic triad);
+ *  2  by ear, a diatonic third above a line moving by step (major);
+ *  3  by ear, a third or a sixth below (`below`) a line with steps and skips (major);
+ *  4  by ear, a third above a line with leaps up to a fifth (minor).
+ * The line starts on a note of the tonic triad and ends on the tonic (gen 2–4), like `sightMelody`; both lines keep only
+ * major, minor and perfect melodic intervals (`sightLineOk`), and every vertical is a major or minor third or sixth
+ * (V2-HARM-1). Nothing is written by hand: each line is drawn from these rules with the seed. `pre` = the tonic triad,
+ * played before the count-in (semitones from the first sung note), so the key is heard before singing by ear.
+ */
+export interface HarmonyGen {
+  gen: 1 | 2 | 3 | 4;
+  /** gen 3: the harmony a third (3) or a sixth (6) below the line. */
+  below?: 3 | 6;
+}
+export function harmonyLine(seed: number, g: HarmonyGen): { melody: number[]; steps: number[]; pre: number[] } {
+  const out = (h: { melody: number[]; steps: number[] }) => ({ ...h, pre: [0, minor ? 3 : 4, 7].map((x) => x - h.steps[0]) });
+  let a = seed >>> 0;
+  const rnd = () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+  const pickOf = <T,>(xs: readonly T[]): T => xs[Math.floor(rnd() * xs.length)];
+  const minor = g.gen === 4;
+  const semis = (degs: number[]) => degs.map((x, i) => sightSemis(x, degs[i + 1], degs[i + 2], minor));
+  if (g.gen === 1) {
+    for (let tries = 0; tries < 200; tries++) {
+      let d = pickOf([2, 4]);
+      const degs = [d];
+      // 9 notes (8 steps, so it can end on the triad again): the last lands on the first beat of bar 3
+      while (degs.length < 9) {
+        let dir = rnd() < 0.5 ? -1 : 1;
+        if (d + dir < 1 || d + dir > 5) dir = -dir;
+        degs.push((d += dir));
+      }
+      if (d !== 2 && d !== 4) continue;
+      return out({ melody: semis(degs), steps: [0] });
+    }
+    return out({ melody: semis([2, 3, 4, 3, 2, 1, 2, 3, 4]), steps: [0] });
+  }
+  // 7 notes: an even number of steps could never end on the tonic by step from a triad note
+  const n = 7;
+  const maxLeap = g.gen === 2 ? 1 : g.gen === 3 ? 2 : 4;
+  const off = g.gen === 3 ? -(g.below === 6 ? 5 : 2) : 2;
+  // Inside a sixth (so the sung part fits a small range): above the tonic for a harmony above, up to the octave below it.
+  const [lo, hi] = g.gen === 3 ? [2, 7] : [0, 5];
+  for (let tries = 0; tries < 400; tries++) {
+    let d = pickOf([0, 2, 4, 7].filter((x) => x >= lo && x <= hi));
+    const degs = [d];
+    for (let i = 1; i < n - 1; i++) {
+      const mag = maxLeap === 1 || rnd() < 0.5 ? 1 : 2 + Math.floor(rnd() * (maxLeap - 1));
+      let dir = rnd() < 0.5 ? -1 : 1;
+      if (d + dir * mag < lo || d + dir * mag > hi) dir = -dir;
+      if (d + dir * mag < lo || d + dir * mag > hi) break;
+      degs.push((d += dir * mag));
+    }
+    if (degs.length !== n - 1) continue;
+    // End on the tonic (or its octave), moving into it within the line's own motion (by step on a stepwise line).
+    const ends = [0, 7].filter((e) => e >= lo && e <= hi && e !== d && Math.abs(e - d) <= maxLeap);
+    if (!ends.length) continue;
+    degs.push(pickOf(ends));
+    const melody = semis(degs);
+    const hDegs = degs.map((x) => x + off);
+    const steps = semis(hDegs);
+    if (!sightLineOk(degs, melody, minor) || !sightLineOk(hDegs, steps, false)) continue;
+    if (!steps.every((h, i) => HARMONY_VERTICALS.includes(Math.abs(h - melody[i])))) continue;
+    return out({ melody, steps });
+  }
+  // A plain scale fragment (never reached in practice: the tests draw 500 seeds per generator).
+  const degs = g.gen === 3 ? [5, 6, 5, 4, 5, 6, 7] : [2, 1, 0, 1, 2, 1, 0];
+  const hDegs = degs.map((x) => x + off);
+  return out({ melody: semis(degs), steps: semis(hDegs) });
+}
+/** V2-HARM-1: the only vertical intervals a generated harmony makes (minor / major third, minor / major sixth). */
+export const HARMONY_VERTICALS: readonly number[] = [3, 4, 8, 9];
+
+/** A harmony item with a fresh line for this session: same id, level, tempo and difficulty. */
+export function sessionHarmonyItem(item: VocalItem, seed: number): VocalItem {
+  if (!item.harmonyGen) return item;
+  const h = harmonyLine((seed ^ hashId(item.id)) >>> 0, item.harmonyGen);
+  return { ...item, ...h, seconds: Math.ceil((h.melody.length * 60) / (item.bpm ?? 72)) + 1 };
 }
 
 const SIGHT = (level: number, seed: number, bpm: number, difficulty: number): Omit<VocalItem, 'id' | 'level'> => {
@@ -1756,6 +1849,14 @@ export function gradeTake(item: VocalItem, frames: SungFrame[], range: VoiceRang
       return gradeHold({ ...item, kind: item.more?.straight ? 'straight' : 'hold' }, frames, targets[0], style);
     }
     case 'harmony-line':
+      // SPEC-VOICE-2 §4.7.4 (2421): the tonic held for the whole line — graded as a hold (settle, intonation, steadiness,
+      // held for the line's length)
+      if (item.harmonyGen?.gen === 1) {
+        const g = gradeHold({ ...item, kind: 'hold', seconds: Math.max(2, item.seconds - 1.5) }, frames, targets[0], style);
+        // stopping early is not holding under the line: the score is scaled by the share held
+        const held = g.metrics.find((m) => m.key === 'duration')?.score ?? 0;
+        return g.unclear ? g : { ...g, score: Math.round(g.score * held * 1000) / 1000 };
+      }
       return gradeMelody({ ...item, kind: 'rhythmic' }, frames, targets, grid);
     case 'sight':
       return gradeSight(item, frames, targets, grid);

@@ -1,0 +1,148 @@
+// SPEC-VOICE-2 §4.7.4 (§7 stage 10d): Harmony entry — 2421, 2423, 2424, 2425 (2422 not built: its content is open in
+// the spec). V2-HARM-1: the targets of `harmonyGen` are major or minor thirds or sixths only, on lines drawn by the
+// rules (start on the tonic triad, end on the tonic, only major / minor / perfect melodic intervals). Also their place
+// in v-harmony, the fresh line every session, and the hold grader of 2421.
+import { describe, expect, it } from 'vitest';
+import { DEFAULT_RANGE, gradeTake, HARMONY_VERTICALS, harmonyLine, itemAccompaniment, itemTargets, sessionHarmonyItem, synthHold, synthMelody, type HarmonyGen } from '../src/engine/vocal';
+import { sessionEarItem } from '../src/engine/voiceEar';
+import { familyOfRef, NEW_LEVEL_NAMES, VOICE2_BUILT_SINCE, VOICE2_UNBUILT_AT_V2, vocalLevelByRef, voiceOrderV2 } from '../src/engine/voiceFamilies';
+import { voiceAxisOf, voiceTierOf } from '../src/engine/voiceTier';
+import { VOICE2_TIER_PLAN } from '../src/engine/voice2Placement';
+
+const BUILT = [2421, 2423, 2424, 2425];
+const lvl = (n: number) => vocalLevelByRef(n)!;
+const GENS: HarmonyGen[] = [{ gen: 2 }, { gen: 3, below: 3 }, { gen: 3, below: 6 }, { gen: 4 }];
+const MAJOR = [0, 2, 4, 5, 7, 9, 11];
+// melodic minor stepping up into the tonic (the raised 6th and 7th), natural elsewhere (sightSemis)
+const MINOR = [0, 2, 3, 5, 7, 8, 9, 10, 11];
+const pc = (x: number) => ((x % 12) + 12) % 12;
+
+describe('V2-HARM-1: generated harmony targets are thirds or sixths only', () => {
+  for (const g of GENS)
+    it(`gen ${g.gen}${g.below ? ` below ${g.below}` : ''}: 500 seeds`, () => {
+      const scale = g.gen === 4 ? MINOR : MAJOR;
+      for (let seed = 1; seed <= 500; seed++) {
+        const { melody, steps } = harmonyLine(seed, g);
+        expect(steps.length).toBe(melody.length);
+        expect(melody.length).toBe(7);
+        steps.forEach((h, i) => {
+          const v = Math.abs(h - melody[i]);
+          expect(HARMONY_VERTICALS, `seed ${seed} note ${i}`).toContain(v);
+          // the side the spec asks for: above (gen 2, 4) or below (gen 3), a sixth only when asked for
+          if (g.gen === 3) {
+            expect(h).toBeLessThan(melody[i]);
+            expect(g.below === 6 ? [8, 9] : [3, 4]).toContain(v);
+          } else {
+            expect(h).toBeGreaterThan(melody[i]);
+            expect([3, 4]).toContain(v);
+          }
+        });
+        // diatonic: every note of both lines is in the key
+        for (const x of [...melody, ...steps]) expect(scale, `seed ${seed}`).toContain(pc(x));
+        // starts on a note of the tonic triad, ends on the tonic
+        expect([0, 3, 4, 7]).toContain(pc(melody[0]));
+        expect(pc(melody[melody.length - 1])).toBe(0);
+        // only major / minor / perfect melodic intervals, and the motion the generator asks for
+        const leaps = melody.slice(1).map((m, i) => Math.abs(m - melody[i]));
+        for (const l of leaps) expect(l).toBeGreaterThan(0);
+        if (g.gen === 2) for (const l of leaps) expect(l).toBeLessThanOrEqual(2);
+        if (g.gen === 3) for (const l of leaps) expect(l).toBeLessThanOrEqual(4);
+        for (const l of leaps) expect(l).toBeLessThanOrEqual(7);
+        for (const l of [...leaps, ...steps.slice(1).map((s, i) => Math.abs(s - steps[i]))]) expect([1, 2, 3, 4, 5, 7], `seed ${seed}`).toContain(l);
+        // the sung part fits a small range (a sixth or less)
+        expect(Math.max(...steps) - Math.min(...steps)).toBeLessThanOrEqual(9);
+      }
+    });
+
+  it('gen 3 draws lines with skips; gen 4 lines with leaps past a third (not just steps)', () => {
+    const big = (g: HarmonyGen, over: number) => Array.from({ length: 200 }, (_, k) => harmonyLine(k + 1, g).melody).filter((m) => m.slice(1).some((x, i) => Math.abs(x - m[i]) > over)).length;
+    expect(big({ gen: 3, below: 3 }, 2)).toBeGreaterThan(50);
+    expect(big({ gen: 4 }, 4)).toBeGreaterThan(30);
+  });
+
+  it('gen 1 (2421): the singer holds the tonic; the other voice moves by step above it', () => {
+    for (let seed = 1; seed <= 300; seed++) {
+      const { melody, steps, pre } = harmonyLine(seed, { gen: 1 });
+      expect(steps).toEqual([0]);
+      expect(melody.length).toBe(9);
+      for (let i = 1; i < melody.length; i++) expect([1, 2]).toContain(Math.abs(melody[i] - melody[i - 1]));
+      for (const m of melody) {
+        expect(MAJOR).toContain(pc(m));
+        expect(m).toBeGreaterThan(0);
+        expect(m).toBeLessThanOrEqual(9);
+      }
+      expect([4, 7]).toContain(melody[0]);
+      expect([4, 7]).toContain(melody[melody.length - 1]);
+      expect(pre).toEqual([0, 4, 7]);
+    }
+  });
+
+  it('the tonic triad is played first (pre), from the first sung note; minor in gen 4', () => {
+    const a = harmonyLine(7, { gen: 2 });
+    expect(a.pre).toEqual([0, 4, 7].map((x) => x - a.steps[0]));
+    const m = harmonyLine(7, { gen: 4 });
+    expect(m.pre).toEqual([0, 3, 7].map((x) => x - m.steps[0]));
+  });
+});
+
+describe('§4.7.4 the new Harmony levels', () => {
+  it('built, in v-harmony in the planned order, Harmony axis, the planned tier, 3+ items, named in en + he, released', () => {
+    const fam = familyOfRef(2421)!;
+    expect(fam.id).toBe('v-harmony');
+    expect(fam.refs).toEqual([2421, 201, 202, 2423, 2424, 203, 204, 2425, 1701, 205, 1702, 1703]);
+    expect(voiceOrderV2('v-harmony').filter((r) => fam.refs.includes(r))).toEqual(fam.refs);
+    for (const n of BUILT) {
+      expect(voiceAxisOf(n)).toBe('harmony');
+      expect(voiceTierOf(`vocal:${n}`), String(n)).toBe(VOICE2_TIER_PLAN[`vocal:${n}`]);
+      expect(lvl(n).items.length).toBeGreaterThanOrEqual(3);
+      for (const it of lvl(n).items) {
+        expect(it.kind).toBe('harmony-line');
+        expect(it.harmonyGen).toBeDefined();
+        expect(itemAccompaniment(it, DEFAULT_RANGE)).toHaveLength(it.melody!.length);
+      }
+      expect(NEW_LEVEL_NAMES[n].en.length).toBeGreaterThan(3);
+      expect(NEW_LEVEL_NAMES[n].he.length).toBeGreaterThan(3);
+      expect(VOICE2_UNBUILT_AT_V2.has(n)).toBe(true);
+      expect(VOICE2_BUILT_SINCE[n]).toBe(Math.floor(Date.parse('2026-12-06T12:00:00Z') / 1000).toString(36));
+    }
+    expect(vocalLevelByRef(2422)).toBeUndefined();
+    expect(lvl(2421).items.every((it) => it.harmonyGen!.gen === 1)).toBe(true);
+    expect(lvl(2423).items.every((it) => it.harmonyGen!.gen === 2)).toBe(true);
+    expect(new Set(lvl(2424).items.map((it) => it.harmonyGen!.below))).toEqual(new Set([3, 6]));
+    expect(lvl(2425).items.every((it) => it.harmonyGen!.gen === 4)).toBe(true);
+  });
+
+  it('a fresh line every session (same id, tempo and difficulty), through the session hook', () => {
+    const it = lvl(2423).items[0];
+    const a = sessionEarItem(it, 11);
+    const b = sessionEarItem(it, 12);
+    expect(a.id).toBe(it.id);
+    expect(a.bpm).toBe(it.bpm);
+    expect(a.difficulty).toBe(it.difficulty);
+    const lines = new Set(Array.from({ length: 20 }, (_, k) => JSON.stringify(sessionHarmonyItem(it, k + 1).melody)));
+    expect(lines.size).toBeGreaterThan(5);
+    expect(a.melody!.length).toBe(b.melody!.length);
+  });
+
+  it('graded: the right harmony sung in time passes; the melody sung instead fails', () => {
+    for (const n of [2423, 2424, 2425])
+      for (const it0 of lvl(n).items) {
+        const it = sessionHarmonyItem(it0, 5);
+        const tg = itemTargets(it, DEFAULT_RANGE);
+        const beat = 60 / it.bpm!;
+        expect(gradeTake(it, synthMelody(tg, beat), DEFAULT_RANGE).score, it.id).toBeGreaterThanOrEqual(lvl(n).pass);
+        const mel = itemAccompaniment(it, DEFAULT_RANGE);
+        expect(gradeTake(it, synthMelody(mel, beat), DEFAULT_RANGE).score, it.id).toBeLessThan(lvl(n).pass);
+      }
+  });
+
+  it('2421: the tonic held through the line passes; a note a third off fails', () => {
+    for (const it of lvl(2421).items) {
+      const tg = itemTargets(it, DEFAULT_RANGE);
+      expect(gradeTake(it, synthHold(tg[0], { seconds: it.seconds - 1, jitter: 2 }), DEFAULT_RANGE).score, it.id).toBeGreaterThanOrEqual(lvl(2421).pass);
+      expect(gradeTake(it, synthHold(tg[0] + 4, { seconds: it.seconds - 1, jitter: 2 }), DEFAULT_RANGE).score, it.id).toBeLessThan(lvl(2421).pass);
+      // a short hold (half the line) does not pass
+      expect(gradeTake(it, synthHold(tg[0], { seconds: (it.seconds - 1) / 2, jitter: 2 }), DEFAULT_RANGE).score, it.id).toBeLessThan(lvl(2421).pass);
+    }
+  });
+});

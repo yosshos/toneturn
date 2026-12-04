@@ -3,7 +3,7 @@
 // the result. They are graded by the melody grader (each note's pitch, from the microphone), like the other melodies.
 
 import type { NoteEvent } from './lesson';
-import { sessionSightItem, type VocalItem } from './vocal';
+import { sessionHarmonyItem, sessionSightItem, type VocalItem } from './vocal';
 import { SONGBOOK } from '../content/songbook';
 import { EAR_INSTR } from '../content/voiceCourseText';
 
@@ -113,6 +113,7 @@ export function genAudiation(motifLen: number, r: () => number): { lead: number[
  */
 export function sessionEarItem(item: VocalItem, seed: number): VocalItem {
   if (item.kind === 'sight') return sessionSightItem(item, seed);
+  if (item.harmonyGen) return sessionHarmonyItem(item, seed);
   const e = item.ear;
   if (!e || !item.steps || e.song || e.mode === 'interval') return item;
   const r = mulberry(seed ^ [...item.id].reduce((h, c) => (Math.imul(h, 31) + c.charCodeAt(0)) | 0, 7));

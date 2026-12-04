@@ -269,6 +269,7 @@ function simulatedFrames(item: VocalItem, targets: number[], noteIdx: number): S
     case 'harmony-hold':
       return synthHold(targets[0], { seconds: item.seconds + 0.3, jitter: 2 });
     case 'harmony-line':
+      if (item.harmonyGen?.gen === 1) return synthHold(targets[0], { seconds: item.seconds - 1, jitter: 2 });
       return synthMelody(targets, 60 / (item.bpm ?? 72));
     case 'ornament':
       return synthOrnament(item, targets[0]);
@@ -287,6 +288,15 @@ function simulatedFrames(item: VocalItem, targets: number[], noteIdx: number): S
  * The grid a melodic take is sung on — the reference's own pace — so the take gets a count-in, a click
  * and the notes lighting up in time (null = sung freely: holds, glides, harmony over the app's sound).
  */
+/** SPEC-VOICE-2 §4.7.4: the harmony is found by ear (2423–2425): no notes on the staff while singing. */
+const byEarHarmony = (item: VocalItem): boolean => !!item.harmonyGen && item.harmonyGen.gen >= 2;
+const HARM_GEN_INSTR: Record<'holdTonic' | 'thirdAbove' | 'thirdBelow' | 'sixthBelow', { en: string; he: string }> = {
+  holdTonic: { en: 'After the count-in the other voice moves by step: hold the tonic under it, steady and in tune.', he: 'אחרי הספירה הקול השני זז בצעדים: החזיקו מתחתיו את הטוניקה, יציב ומדויק.' },
+  thirdAbove: { en: 'By ear: after the count-in a line plays. Sing a third above it, in the key, in time.', he: 'לפי שמיעה: אחרי הספירה מתנגן קו. שירו טרצה מעליו, בסולם, בזמן.' },
+  thirdBelow: { en: 'By ear: after the count-in a line plays. Sing a third below it, in the key, in time.', he: 'לפי שמיעה: אחרי הספירה מתנגן קו. שירו טרצה מתחתיו, בסולם, בזמן.' },
+  sixthBelow: { en: 'By ear: after the count-in a line plays. Sing a sixth below it, in the key, in time.', he: 'לפי שמיעה: אחרי הספירה מתנגן קו. שירו סקסטה מתחתיו, בסולם, בזמן.' },
+};
+
 export function pulseOf(item: VocalItem, targets: number[]): Pulse | null {
   if (targets.length < 2 || item.reference === 'during') return null;
   if (!item.ear && (item.kind === 'melody' || item.kind === 'leap' || item.kind === 'rhythmic' || item.kind === 'staccato')) {
@@ -897,7 +907,7 @@ function VocalSession({
   const shownTargets = multiNote(item) ? [targets[noteIdx]] : targets;
   const pulse = useMemo(() => (multiNote(item) ? null : pulseOf(item, targets)), [item, targets]);
   /** The notes are the task (scale by name, by ear): the now-cue shows dots, the reference lights nothing. */
-  const hiddenTask = (item.kind === 'scale' && item.scale?.hear === 'tonic') || !!item.ear;
+  const hiddenTask = (item.kind === 'scale' && item.scale?.hear === 'tonic') || !!item.ear || byEarHarmony(item);
   // SPEC-SUNG-TIME §4.4.4: once, while singing on the click without headphones
   const hpHint = useHeadphoneHint(phase === 'singing' && !!pulse && !SIMULATED);
 
@@ -1368,8 +1378,9 @@ function VocalSession({
   })();
   // Scales asked by name: only the tonic is shown until the take is graded (the notes are the task).
   // Ear items (P3): only the given note — none for audiation — until the take is graded.
-  const hidden = (item.kind === 'scale' && item.scale?.hear === 'tonic' && phase !== 'result') || (!!item.ear && phase !== 'result');
-  const visible = hidden ? (item.ear ? earShown(item, shownTargets) : shownTargets.slice(0, 1)) : shownTargets;
+  // SPEC-VOICE-2 §4.7.4: a harmony by ear — the staff stays empty until the take is graded (ST §4.6.2)
+  const hidden = (item.kind === 'scale' && item.scale?.hear === 'tonic' && phase !== 'result') || ((!!item.ear || byEarHarmony(item)) && phase !== 'result');
+  const visible = hidden ? (item.ear ? earShown(item, shownTargets) : byEarHarmony(item) ? [] : shownTargets.slice(0, 1)) : shownTargets;
   const lang = settings.uiLang === 'en' ? 'en' : 'he';
   const tol = zoneTolerance(item);
   const pass = zonePass(item);
@@ -1510,6 +1521,8 @@ function VocalSession({
             ? t.dynInstr[item.curve ?? 'cresc']
           : MORE_KINDS.includes(item.kind)
             ? fill(MORE_INSTR[item.kind === 'inflect' ? item.more?.shape ?? 'scoop' : item.kind]?.[settings.uiLang === 'en' ? 'en' : 'he'] ?? '', { s: item.seconds })
+          : item.harmonyGen
+            ? HARM_GEN_INSTR[item.harmonyGen.gen === 3 ? (item.harmonyGen.below === 6 ? 'sixthBelow' : 'thirdBelow') : item.harmonyGen.gen === 1 ? 'holdTonic' : 'thirdAbove'][settings.uiLang === 'en' ? 'en' : 'he']
           : item.kind === 'harmony-hold' && item.more?.tone
             ? fill(MORE_INSTR.tone[settings.uiLang === 'en' ? 'en' : 'he'], { tone: TONE_NAMES[item.more.tone]?.[settings.uiLang === 'en' ? 'en' : 'he'] ?? item.more.tone }) + (item.more.straight ? ` ${MORE_INSTR.straightTone[settings.uiLang === 'en' ? 'en' : 'he']}` : '')
           : item.kind === 'harmony-hold' && item.accompany?.length === 1
