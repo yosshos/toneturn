@@ -944,7 +944,7 @@ export function monoNotes(frames: SungFrame[], profile: MonoProfile, expected: r
 
 **תלות: R3 ו־R1 קודמים לסקסופון** (O9, החלטת בעלים 2026-12-04):
 - **R3:** בדיקת החיווט `tests/courseWiring.test.ts` (3c753cec), עם `wiringGaps(courses, fixture)` ו־`WIRING_DUMP=1`.
-- **R1:** רישום קורס וכלי אחד (`InstrumentProfile` + ‏`CourseDef`; ‏‏docs/SPEC-COURSE-REGISTRY.he.md, טיוטה 1 באינדקס, לפני סקירה; ‏docs/RESEARCH-INSTRUMENT-EXPANSION.he.md §R1). **המסמך הזה לא תלוי בפרטי הטיוטה של R1.** הוא קובע רק את הערכים של sax ואת האתרים ש־R3 לא רואה. השמות של R1 קובעים, והקורס **נרשם דרך R1**: אף טבלה לא נערכת ביד. ‏`MonoProfile` הוא `InstrumentProfile.input.mono`.
+- **R1:** רישום קורס וכלי אחד (`InstrumentProfile` + ‏`CourseDef`; ‏‏‏docs/SPEC-COURSE-REGISTRY.he.md, טיוטה בסקירה; ‏docs/RESEARCH-INSTRUMENT-EXPANSION.he.md §R1). **המסמך הזה לא תלוי בפרטי הטיוטה של R1.** הוא קובע רק את הערכים של sax ואת האתרים ש־R3 לא רואה. השמות של R1 קובעים, והקורס **נרשם דרך R1**: אף טבלה לא נערכת ביד. ‏`MonoProfile` הוא `InstrumentProfile.input.mono`.
 
 **(0) השער (S7).** כש־`'sax'` רשום: **`wiringGaps([...COURSE_IDS], saxFixture)` = []**.
 - זו כל רשימת R3. בהרצה על קורס `s-` מדומה היא מוצאת ≈ 90 פערים:
