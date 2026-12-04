@@ -160,7 +160,10 @@ export function voiceGrandfathered(rows: Rows): Set<number> {
 export function voiceKeptOpen(p: Pick<Progress, 'axisRows' | 'vocal'>, legacy?: Starts): ReadonlySet<number> {
   const out = new Set<number>(voicePractised(p));
   for (const r of voiceGrandfathered(p.axisRows)) out.add(r);
-  for (const r of voiceStage10Kept(...voiceBeforeStage10(p, legacy))) out.add(r);
+  const [passed, sung] = voiceBeforeStage10(p, legacy);
+  for (const r of voiceStage10Kept(passed, sung)) out.add(r);
+  // review round 5 N7: the levels passed or placed before the release stay open themselves (not only the next ones)
+  for (const r of passed) out.add(r);
   return out;
 }
 /**

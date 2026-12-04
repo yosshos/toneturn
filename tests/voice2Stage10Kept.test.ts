@@ -170,3 +170,19 @@ describe('a level test after the release never closes what was open before it (B
     expect(Object.keys(rows ?? {}).some((k) => k.startsWith('ax:all:voiceopen'))).toBe(false);
   });
 });
+
+// Review round 5 (N7): a level placed before the release stays open itself, even where no freeze was written.
+describe('a pre-release placed level stays open when a stale device writes a v2 op (N7)', () => {
+  it('v1 v-time 5, then another device (without the v1 rows) writes max 1 after the release: nothing closes, 1104 included', () => {
+    const R = Date.parse(STAGE10_RELEASE_AT);
+    const legacy = { 'v-time': 5 };
+    const v1Rows = startsRows({ 'v-time': { next: 5, mode: 'max', at: at36(new Date(R - 3 * 86400e3).toISOString()) } } as never, instOfFamily, legacy as never) as unknown as P['axisRows'];
+    const stale = { 'ax:voice2:starts:4:1': { kind: 'starts', fams: { 'v-time': { ops: [[1, 0, at36(new Date(R + 86400e3).toISOString())]] } } } } as unknown as P['axisRows'];
+    const f = VOICE_FAMILIES.find((x) => x.id === 'v-time')!;
+    const openAll = (p: P) => f.refs.filter((r) => voiceLevelUnlocked(f, r, voiceDone('v-time', p, legacy as never), voiceKeptOpen(p, legacy as never)));
+    const before = openAll(learner([], [], v1Rows));
+    expect(before).toContain(1104);
+    const after = openAll(learner([], [], mergeAxisRows(v1Rows as never, stale as never) as P['axisRows']));
+    expect(before.filter((r) => !after.includes(r))).toEqual([]);
+  });
+});

@@ -537,3 +537,76 @@ describe('review round 4: the rhythm itself (B2\'), timing per grid point under 
     }
   });
 });
+
+describe('review round 5: a note just before its click is still counted (B3); eighths between written beats are wrong (B4)', () => {
+  type It = ReturnType<typeof lvl>['items'][number];
+  const notes = (on: number[], end: number): SungFrame[] => {
+    const s = [...on].sort((a, b) => a - b);
+    const out: SungFrame[] = [];
+    for (let k = -400; k <= end * 100; k++) {
+      const t = k / 100;
+      const i = s.findIndex((x, j) => t >= x && t < Math.min(x + 0.9, (s[j + 1] ?? Infinity) - 0.06));
+      out.push(i >= 0 ? { t, hz: 220, confidence: 0.95, rms: 0.12 } : { t, hz: null, confidence: 0, rms: 0.002 });
+    }
+    return out;
+  };
+  const clicksOf = (it: It) => {
+    const ts = it.time!;
+    const lead = ts.meter * (60 / ts.bpm);
+    return timeClicks(it, true).filter((e) => e.perc).map((e) => e.start - lead);
+  };
+  const grade = (it: It, on: number[], blanked: boolean) => {
+    const ts = it.time!;
+    const end = ts.bars * ts.meter * (60 / ts.bpm);
+    const clicks = clicksOf(it);
+    const fr = notes(on, end + 1).map((x) => (blanked && clicks.some((c) => x.t >= c - 0.01 && x.t <= c + 0.073) ? { ...x, hz: null, confidence: 0, blanked: true } : x));
+    const m = voiceOnsetsMarked(fr, ts.spoken ? { anyAttack: true } : {});
+    return gradeTime(it, m.t, m.hidden, { blanked });
+  };
+  const hitsOf = (it: It) => it.time!.hits.map((h) => h * (60 / it.time!.bpm));
+  const pass = (it: It) => lvl(it.level).pass;
+
+  it('without headphones every note sung 15, 20 or 25 ms before its click is counted and the take passes (2411-1, 2414-1, 2415-1, 2416-1)', () => {
+    for (const it of [lvl(2411).items[0], lvl(2414).items[0], lvl(2415).items[0], lvl(2416).items[0]])
+      for (const d of [-0.025, -0.02, -0.015]) {
+        const g = grade(it, hitsOf(it).map((x) => x + d), true);
+        expect(g.feel?.n, `${it.id} ${d}`).toBe(hitsOf(it).length);
+        expect(g.grade.score, `${it.id} ${d}`).toBeGreaterThanOrEqual(pass(it));
+      }
+  });
+
+  it('honest takes with ±40 ms jitter pass without headphones on 2411, 2414, 2415 and 2416', () => {
+    let seed = 41;
+    const rnd = () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296);
+    for (const n of [2411, 2414, 2415, 2416])
+      for (const it of lvl(n).items)
+        for (let r = 0; r < 8; r++) {
+          const g = grade(it, hitsOf(it).map((x) => x + (rnd() - 0.5) * 0.08), true);
+          expect(g.grade.score, `${it.id} take ${r}`).toBeGreaterThanOrEqual(pass(it));
+        }
+  });
+
+  it('2416: every eighth fails, and so does a seeded random spray, with or without headphones', () => {
+    let seed = 2416;
+    const rnd = () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296);
+    for (const it of lvl(2416).items) {
+      const beat = 60 / it.time!.bpm;
+      const end = it.time!.bars * it.time!.meter * beat;
+      const eighths = Array.from({ length: Math.round(end / (beat / 2)) }, (_, k) => (k * beat) / 2);
+      for (const b of [false, true]) {
+        expect(grade(it, eighths, b).grade.score, `${it.id} eighths ${b}`).toBeLessThan(pass(it));
+        for (let r = 0; r < 10; r++) {
+          const spray = Array.from({ length: 24 }, () => rnd() * end).sort((x, y) => x - y);
+          expect(grade(it, spray, b).grade.score, `${it.id} spray ${r} ${b}`).toBeLessThan(pass(it));
+        }
+      }
+    }
+  });
+
+  it('the onset model is unchanged without a blank: a note 20 ms before a beat is timed, not hidden', () => {
+    const it = lvl(2411).items[0];
+    const g = grade(it, hitsOf(it).map((x) => x - 0.02), false);
+    expect(g.feel!.timed).toBe(hitsOf(it).length);
+    expect(Math.abs(g.feel!.meanMs + 20)).toBeLessThanOrEqual(10);
+  });
+});
