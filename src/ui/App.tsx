@@ -2181,6 +2181,7 @@ export function App() {
       const now = new Date();
       let newly: EarnedBadge[] = [];
       let ev: BadgeEval | null = null;
+      let wrote = false;
       let first = false;
       const facts: string[] = [];
       void store
@@ -2201,11 +2202,17 @@ export function App() {
           if (ls) writes.push({ key: 'streakBest', v: ls.n, at: maxIso(ls.at, PROGRESS_CUTOFF) });
           const f = withFacts(p.badgeFacts, writes);
           facts.push(...f.changed);
-          return r.log === p.badges && f.facts === p.badgeFacts && !migrated ? p : { ...p, badges: r.log, badgeFacts: f.facts };
+          if (r.log === p.badges && f.facts === p.badgeFacts && !migrated) return p;
+          wrote = true;
+          return { ...p, badges: r.log, badgeFacts: f.facts };
         })
         .then((stored) => {
           if (ev) setBadgeEval(ev);
-          if (stored.badges !== progress.badges || stored.badgeFacts !== progress.badgeFacts) setProgress(stored);
+          // Owner 2026-12-04 ("everything in the piece coach is laggy, as if something weighs on the app"): the store
+          // reads progress fresh from IndexedDB (a new object every time), so this identity test was always true — every
+          // badge pass set the progress, which re-ran this effect on the next idle moment, rebuilding the learning path
+          // (~110 ms) each time: an endless loop of long tasks under every screen. Only a real write updates it now.
+          if (wrote) setProgress(stored);
           if (facts.length) queueFacts(stored.badgeFacts, facts);
           const keys = newly.map((x) => x.key);
           // §2.7 point 4: the first derivation is silent (no card, no line), and its keys are seen
