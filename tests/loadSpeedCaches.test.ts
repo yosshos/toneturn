@@ -36,7 +36,9 @@ describe('levelStars fast path', () => {
     for (const f of [...catalog(), ...guitarCatalog()])
       for (const lv of f.levels) {
         const fams = new Set(lv.specs.map((s) => s.family as string));
-        for (const d of levelDrills(lv, 'fifths-up')) if (!fams.has(d.itemId.slice(0, d.itemId.indexOf(':')))) bad.push(`${lv.id} ${d.itemId}`);
+        // drills perf (passableKinds): every item also starts "family:kind:" of one of the level's specs
+        const kinds = lv.specs.map((s) => `${s.family}:${String(s.kind)}:`);
+        for (const d of levelDrills(lv, 'fifths-up')) if (!fams.has(d.itemId.slice(0, d.itemId.indexOf(':'))) || !kinds.some((k) => d.itemId.startsWith(k))) bad.push(`${lv.id} ${d.itemId}`);
       }
     expect(bad).toEqual([]);
   }, 600000);

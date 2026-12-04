@@ -63,7 +63,7 @@ import { setDetailSink } from '../engine/takeDetail';
 import { takeLastCoachLine } from '../storage/lastCoachLine';
 import { assignOptsFor, assignState, parseTopicRef, submitResult, type AssignItem, type AssignOpts } from '../cloud/teacher';
 import { emptyTally, tallyTake, takeChannel, type ChannelTally } from '../engine/assignChannel';
-import { activeSince, installActivity, lastInputAt, takeBusy } from './activity';
+import { activeSince, holdPracticeScreen, installActivity, lastInputAt, takeBusy } from './activity';
 import { DigestScreen } from './TeacherLoop';
 import { IMPROV_LEVELS } from '../engine/charts';
 // load speed 2: the piece coach (and the classical library's catalogue) load on demand; the due count reads them once
@@ -1835,6 +1835,23 @@ export function App() {
     window.addEventListener('hashchange', go);
     return () => window.removeEventListener('hashchange', go);
   }, [settingsReady]);
+  // Drills perf (cold open, 2026-12-04): once the progress is in, the active instrument course's drills hub is built in
+  // idle time (its played levels, the key matrix's shape), so the first open of Drills finds it ready (drillWarm.ts)
+  useEffect(() => {
+    if (!settings || !progressReady) return;
+    let job: { cancel: () => void } | null = null;
+    let gone = false;
+    void import('./drillWarm').then((m) => {
+      if (!gone) job = m.warmDrills(s, progress.drillItems ?? {}, startsNow());
+    });
+    return () => {
+      gone = true;
+      job?.cancel();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [progressReady, !!settings, s.activeCourse]);
+  // ... and it (any idle work, idleWork.ts) waits while a lesson, game or duel is being played
+  useEffect(() => (route === 'lesson' || route === 'game' || route === 'duelplay' ? holdPracticeScreen() : undefined), [route]);
   // Back into the exercise (0.50.2): a phone that closed the tab in the background reloads the app on #/play — open the
   // session that was cut off (saved after every answer) where it stood, instead of the home screen.
   const resumeRef = useRef({ resumePlacement, continueSession });

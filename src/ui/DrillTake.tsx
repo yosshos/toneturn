@@ -64,7 +64,7 @@ import { useAnyNote } from './anyNote';
 import { BRIEF_ARM_MS, BriefCard, BriefLine, type BriefProp } from './TaskBrief';
 import { theoryForDrill, useTheoryHelp, type TheoryTarget } from './TheoryHelp';
 import { takeCounting, takePlaying } from './takeClock';
-import { holdTake } from './activity';
+import { holdPracticeScreen, holdTake } from './activity';
 import { barColumns, evenBars, fitBars, staffUnitsFor, WIDE_FIT_SS, type FitOut } from '../engine/staffLayout';
 
 /** The live marks of a running take, by note (slice 5): the same mark rule as the review, on the settled notes only. */
@@ -916,6 +916,8 @@ export function DrillTake({ drill, bpm, lang, onDone, onBeat, drumsOk, onDrums, 
   // SPEC-WORKOUT §5: a running take holds the workout's "time is up" until it ends
   const busy = phase !== 'ready';
   useEffect(() => (busy ? holdTake() : undefined), [busy]);
+  // drills perf (review 1, S1): no background work while the take screen is open
+  useEffect(() => holdPracticeScreen(), []);
   const [beat, setBeat] = useState(-1);
   const ac = useRef<AbortController | null>(null);
   // Slice 5: the pocket meter's state (the take so far), and whether its notes can be marked one by one.

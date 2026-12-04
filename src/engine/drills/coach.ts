@@ -6,7 +6,7 @@
 
 import type { Drill, DrillSettings, FamilyId, ItemState, TakeMetrics } from './types';
 import type { FamilyDef, LevelDef } from './generate';
-import { levelKeys, specDrills, targetBpmOf } from './plan';
+import { firstSpecDrill, firstSpecDrillWarm, levelKeys, specDrills, targetBpmOf } from './plan';
 import { newItem } from './ladder';
 import { bandOfBpm, thresholds } from './analyze';
 import { hasQuarters, hasRubato, QUARTERS_BPM, QUARTERS_CLEAN, RUBATO_CLEAN, rubatoStage, type RubatoStage } from './rubato';
@@ -923,9 +923,11 @@ export function summary(fam0: FamilyDef, c: CoachState, last: T2): CoachLine {
 }
 
 /** The coach runs on families whose items have notes to play (not ear call-and-response, writing, singing). */
+/** coachable would only look up (its drill is generated already; drills perf, cold open). */
+export const coachableWarm = (fam: FamilyDef, order: Order): boolean => !fam.levels[0] || firstSpecDrillWarm(fam.levels[0], 0, order);
 export function coachable(fam: FamilyDef, order: Order): boolean {
   const l = fam.levels[0];
   if (!l) return false;
-  const d = specDrills(l, 0, order)[0];
+  const d = firstSpecDrill(l, 0, order);
   return !!d && !d.sung && !d.write && !d.listen && (hasRubato(d) || d.notes.length > 0);
 }

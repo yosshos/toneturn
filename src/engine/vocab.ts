@@ -52,10 +52,30 @@ function itemsOfLick(items: Record<string, ItemState>, id: string): ItemState[] 
   return Object.values(items).filter((s) => s.itemId?.startsWith(`lick:${id}:`) || (!!ids && ids.has(s.itemId ?? '')));
 }
 
+/**
+ * "Some item of the lick has a take" for many licks at once: `itemsOfLick(items, id).some((s) => s.takes > 0)`, with the
+ * played items read once (drills perf 2026-12-04: the pool asked it of every library and line lick, each a scan of
+ * every item — the slowest part of the key matrix on a long history).
+ */
+function playedLicks(items: Record<string, ItemState>): (id: string) => boolean {
+  const played = Object.values(items).filter((s) => s.takes > 0);
+  const ids = new Set(played.map((s) => s.itemId ?? ''));
+  const lickIds = played.map((s) => s.itemId ?? '').filter((x) => x.startsWith('lick:'));
+  return (id) => {
+    const cell = APPROACH_CELLS.find((c) => c.id === id)?.cell;
+    if (cell) return played.some((s) => cellItem(cell, s.itemId));
+    const pre = `lick:${id}:`;
+    if (lickIds.some((x) => x.startsWith(pre))) return true;
+    const line = id.startsWith('ln-') ? lickById(id)?.src : undefined;
+    return !!line && Array.from({ length: 12 }, (_, k) => line.item.replace('{k}', String(k))).some((x) => ids.has(x));
+  };
+}
+
 /** Every lick played at all (any take): library licks and the player's own (owner 2026-11-22: "even a little"). */
 export function lickPool(items: Record<string, ItemState>, book: LickBook | undefined): Lick[] {
   const own = book?.own ?? [];
-  return [...LICKS, ...lineLicks(), ...own].filter((l) => itemsOfLick(items, l.id).some((s) => s.takes > 0) || (book?.mine ?? []).includes(l.id));
+  const isPlayed = playedLicks(items);
+  return [...LICKS, ...lineLicks(), ...own].filter((l) => isPlayed(l.id) || (book?.mine ?? []).includes(l.id));
 }
 
 /**
@@ -63,7 +83,8 @@ export function lickPool(items: Record<string, ItemState>, book: LickBook | unde
  * (any take of k-keylick lick 1, 2 or 3), detected as cells. The technique ladder keeps lickPool (cells are not rungs).
  */
 export function vocabPool(items: Record<string, ItemState>, book: LickBook | undefined): Lick[] {
-  return [...lickPool(items, book), ...APPROACH_CELLS.filter((c) => itemsOfLick(items, c.id).some((s) => s.takes > 0))];
+  const isPlayed = playedLicks(items);
+  return [...lickPool(items, book), ...APPROACH_CELLS.filter((c) => isPlayed(c.id))];
 }
 
 /** Keys in which a lick is closed (the one status rule). */

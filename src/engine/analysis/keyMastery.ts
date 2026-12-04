@@ -168,6 +168,22 @@ export function keyMastery(items: Record<string, ItemState> | ItemState[], now: 
 export const skillKeysOf = (family: FamilyId, items: Record<string, ItemState>, now: number | string = Date.now()): SkillKeys | null =>
   keyMastery(Object.values(items).filter((s) => s.family === family), now)[0] ?? null;
 
+/**
+ * `skillKeysOf` for every family at once (the drills hub's cards): the items split by family in one pass, each family's
+ * list read as `skillKeysOf` reads it. A family with no item is absent (skillKeysOf gives null there).
+ */
+export function skillKeysByFamily(items: Record<string, ItemState>, now: number | string = Date.now()): Map<string, SkillKeys | null> {
+  const by = new Map<string, ItemState[]>();
+  for (const s of Object.values(items)) {
+    const g = by.get(s.family);
+    if (g) g.push(s);
+    else by.set(s.family, [s]);
+  }
+  const out = new Map<string, SkillKeys | null>();
+  for (const [fam, ss] of by) out.set(fam, keyMastery(ss, now)[0] ?? null);
+  return out;
+}
+
 /** Per instrument: the keys across skills, the weakest keys and the skills with weak keys. Instruments without a tried key are left out. */
 export function instrumentKeys(items: Record<string, ItemState> | ItemState[], now: number | string = Date.now()): InstrumentKeys[] {
   const skills = keyMastery(items, now);
