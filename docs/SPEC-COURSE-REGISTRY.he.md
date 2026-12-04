@@ -311,8 +311,7 @@ export interface CourseMode {
   /** The setting this mode is read from (D8); null = the main mode, or no setting. */
   readonly fromSetting: { readonly key: 'bassTuning'; readonly values: readonly string[] } | null;
 }
-export interface CourseDef {
-  readonly name: T2;
+export interface CourseEntry {
   readonly modes: readonly [CourseMode, ...CourseMode[]];   // [0] = main = today
   readonly familyPrefixes: readonly string[];
   readonly testCourse: boolean;                             // TestCourse (testPlacement.ts:23)
@@ -331,13 +330,13 @@ export const INSTRUMENT_DEFS = {
 
 const T = (en: string, he: string): T2 => ({ en, he });
 export const COURSE_DEFS = {
-  ear:    { name: T('Ear', 'שמיעה'), modes: [{ id: 'ear', instrument: null, name: T('Ear', 'שמיעה'), fromSetting: null }], familyPrefixes: [], testCourse: false, topTier: 8 },
-  voice:  { name: T('Voice', 'קול'), modes: [{ id: 'voice', instrument: 'voice', name: T('Voice', 'קול'), fromSetting: null }], familyPrefixes: ['v-'], testCourse: true, topTier: 7 },
-  keys:   { name: T('Piano & keys', 'פסנתר וקלידים'), modes: [{ id: 'piano', instrument: 'piano', name: T('Piano', 'פסנתר'), fromSetting: null }, { id: 'organ', instrument: 'organ', name: T('Organ', 'עוגב'), fromSetting: null }], familyPrefixes: ['k-'], testCourse: true, topTier: 8 },
-  guitar: { name: T('Guitar', 'גיטרה'), modes: [{ id: 'guitar', instrument: 'guitar', name: T('Guitar', 'גיטרה'), fromSetting: null }], familyPrefixes: ['g-'], testCourse: true, topTier: 8 },
-  bass:   { name: T('Bass', 'בס'), modes: [{ id: 'electric', instrument: 'bass', name: T('Electric bass', 'בס חשמלי'), fromSetting: null }, { id: 'upright', instrument: 'upright', name: T('Double bass', 'קונטרבס'), fromSetting: { key: 'bassTuning', values: ['upright'] } }], familyPrefixes: ['b-'], testCourse: true, topTier: 8 },
-  drums:  { name: T('Drums', 'תופים'), modes: [{ id: 'kit', instrument: 'drums', name: T('Drum kit', 'מערכת תופים'), fromSetting: null }], familyPrefixes: ['d-'], testCourse: true, topTier: 8 },
-} as const satisfies { readonly [C in CourseId]: CourseDef };
+  ear:    { modes: [{ id: 'ear', instrument: null, name: T('Ear', 'שמיעה'), fromSetting: null }], familyPrefixes: [], testCourse: false, topTier: 8 },
+  voice:  { modes: [{ id: 'voice', instrument: 'voice', name: T('Voice', 'קול'), fromSetting: null }], familyPrefixes: ['v-'], testCourse: true, topTier: 7 },
+  keys:   { modes: [{ id: 'piano', instrument: 'piano', name: T('Piano', 'פסנתר'), fromSetting: null }, { id: 'organ', instrument: 'organ', name: T('Organ', 'עוגב'), fromSetting: null }], familyPrefixes: ['k-'], testCourse: true, topTier: 8 },
+  guitar: { modes: [{ id: 'guitar', instrument: 'guitar', name: T('Guitar', 'גיטרה'), fromSetting: null }], familyPrefixes: ['g-'], testCourse: true, topTier: 8 },
+  bass:   { modes: [{ id: 'electric', instrument: 'bass', name: T('Electric bass', 'בס חשמלי'), fromSetting: null }, { id: 'upright', instrument: 'upright', name: T('Double bass', 'קונטרבס'), fromSetting: { key: 'bassTuning', values: ['upright'] } }], familyPrefixes: ['b-'], testCourse: true, topTier: 8 },
+  drums:  { modes: [{ id: 'kit', instrument: 'drums', name: T('Drum kit', 'מערכת תופים'), fromSetting: null }], familyPrefixes: ['d-'], testCourse: true, topTier: 8 },
+} as const satisfies { readonly [C in CourseId]: CourseEntry };
 
 // derived unions (D7): `as const satisfies`, not an annotation, so the literal flags survive
 type Defs = typeof INSTRUMENT_DEFS;
@@ -358,29 +357,32 @@ export const typeChecks: [
 ] = [true, true, true, true, true, true];
 
 // @ts-expect-error: a course id without a row does not compile
-export const missingRow: { readonly [C in CourseId | 'sax']: CourseDef } = COURSE_DEFS;
+export const missingRow: { readonly [C in CourseId | 'sax']: CourseEntry } = COURSE_DEFS;
 ```
 
 **הערות:**
 - **`as const satisfies`, לא הצהרת טיפוס.** הצהרה (`const X: {…} = …`) מרחיבה `testCourse` ל־`boolean`, ואז הנגזרות מחזירות את כל הקורסים. הטעות הזו הייתה בטיוטה 1.
 - **`organ` ו־`upright` הם כלים בלי ladder ובלי keyMap**, כי הפריטים שלהם נשמרים כ־`piano` / ‏`bass` (D3), וה־unions של היום לא מכירים אותם. כך הנגזרות שוות בדיוק.
 - **אין שדה תוכן** (פותחנים, טעימות, צירים): נשאר בקבצים שלו, כ־`Record<CourseId, …>` מלא.
+- **שדות התצוגה של היום נשארים ב־courses.ts** (`name`, ‏`short`, ‏`color`, ‏`glyph`, ‏`goal`, ‏`plays`, ‏`beta`, ‏`note`; courses.ts:24–49): ‏`COURSES` נבנה מ־`COURSE_IDS` ומטבלת תצוגה מלאה `Record<CourseId, …>`, באותם ערכים בדיוק. כך הרישום לא מייבא את `Goal` או את סוג ה־glyph (CR-IMPORT-1), וטקסט לא מועתק. **שם הטיפוס `CourseEntry`**, כי `CourseDef` של courses.ts:24 מיובא בכל האפליקציה ונשאר.
+- **שמות המצבים** (`CourseMode.name`) הם מחרוזות חדשות (אין להם מקור היום); נכנסים ל־i18n בשלב 10.
+- **`kind: 'fretted'`** פירושו "מיתרים על צוואר" (כמו `isGuitarDrill` היום), לא "עם שריגים": קונטרבס ו־fretless הם `'fretted'` גם בלי שריגים. השער של 5.2 (`unfrettedBass`) קורא את הכיוון, לא את `kind`.
 
 **השדות שנוספים אחר כך, כל אחד בשלב שקורא אותו (S12):**
 
 | שדה | על | נוסף בשלב | מי קורא |
 |---|---|---|---|
-| `familyIds` (חריגים בלי קידומת: `scales` …, ‏`g-bass`) | `CourseDef` | 3 | `familyOwner` |
+| `familyIds` (חריגים בלי קידומת: `scales` …, ‏`g-bass`) | `CourseEntry` | 3 | `familyOwner` |
 | `can.tuneUp`, ‏`neck`, ‏`heads`, ‏`drillCreator`, ‏`partner` | `InstrumentDef` | 5 | `TuneInst`, ‏`NeckInstrument` (בדיקת הכלה בלבד), ‏`HeadInstrument`, ‏`Inst` ×2, ‏`InstrumentId` של partner |
 | `piece: 'piano' \| 'guitar' \| null` | `InstrumentDef` | 5 | `PieceInstrumentId` |
 | `itemInput: 'keys' \| 'guitar' \| 'sung' \| 'drums' \| null` | `InstrumentDef` | 5 | `ItemInput` |
-| `playbackGames`, ‏`channel`, ‏`drills` | `CourseDef` | 5 | `PlaybackInst`, ‏`RiffInstrument`, ‏`ChannelCourse`, ‏`DrillCourse` |
+| `playbackGames`, ‏`channel`, ‏`drills` | `CourseEntry` | 5 | `PlaybackInst`, ‏`RiffInstrument`, ‏`ChannelCourse`, ‏`DrillCourse` |
 | `speedKey: 'piano' \| 'guitar' \| 'bass' \| null` | `InstrumentDef` | 5 | `tierBounds`, ‏`stages` (הטבלאות נשארות שם) |
 | `touch: 'velocity' \| null` | `InstrumentDef` | 3 | `pianoTouch` |
 | `notMeasured: 'piano' \| 'guitar' \| 'bass' \| 'drums' \| 'sung'` | `InstrumentDef` | 3 | `notMeasuredLine` (`'mono'` נוסף עם SAX) |
-| `areas`, ‏`placementSkills` (ids) | `CourseDef` | 2 | `COURSE_AREAS`, ‏`COURSE_PLACEMENT_SKILLS` |
-| `daSource: 'matrix' \| 'vocal' \| null`, ‏`sung: 'voice' \| 'ear'` | `CourseDef` | 7 | `DA_COURSES`, ‏dailyPlan.ts:365, ‏`sungRule` |
-| `styles: Record<StyleId, 'canMain' \| 'addOnOnly' \| Na>` | `CourseDef` | 7 | `stylesFor`, ‏`normFocus` |
+| `areas`, ‏`placementSkills` (ids) | `CourseEntry` | 2 | `COURSE_AREAS`, ‏`COURSE_PLACEMENT_SKILLS` |
+| `daSource: 'matrix' \| 'vocal' \| null`, ‏`sung: 'voice' \| 'ear'` | `CourseEntry` | 7 | `DA_COURSES`, ‏dailyPlan.ts:365, ‏`sungRule` |
+| `styles: Record<StyleId, 'canMain' \| 'addOnOnly' \| Na>` | `CourseEntry` | 7 | `stylesFor`, ‏`normFocus` |
 | `mono` (`MonoProfile` מ־SAX) | `InstrumentDef` | SAX שלב 2 | `monoNotes` |
 | (לא נוספים ב־R1) `notation`, ‏`playback`, ‏`levelTest`, ‏`axes` / ‏`styles` של מצב | | R5 / R7 / אחרי ש1, ש11 | |
 
@@ -425,11 +427,11 @@ export function familyOwner(fam: string): { course: CourseId; instrument: Instru
 /** Phase 1 (step 3): exactly today's answer of one classifier, wrong answers included (D4, KNOWN_GAPS). */
 export function familyOwner(fam: string, o: { legacy: LegacyView }): CourseId | InstrumentId | boolean | null;
 export function drillInstrument(d: { spec: { family: string; instrument?: string } }): InstrumentId | null; // spec.instrument ?? owner
-export function courseDef(c: CourseId): CourseDef;         // mustCourse inside
+export function courseEntry(c: CourseId): CourseEntry;         // mustCourse inside
 export function instrumentDef(i: InstrumentId): InstrumentDef;
 export function modeOf(c: CourseId, s: { bassTuning?: string }): CourseMode;   // D8: from the setting, else main
 /** D5: the only fallbacks, at the boundary, each named. */
-export const BOUNDARY_DEFAULTS: { phraseWireDefault: 'piano'; activeCourseDefault: 'ear'; … };
+export const BOUNDARY_DEFAULTS: { phraseWireDefault: 'piano'; activeCourseEntryault: 'ear'; … };
 ```
 
 **תצוגות ה־legacy** (שלב 3, ‏B1): כל מסווג של 2.2.1 קורא `familyOwner(f, { legacy })`, וה־legacy מחזיר **בדיוק** את התשובה של היום (‏`registryGolden` חלק 1 עובר על כל משפחות הקטלוגים, משפחות הקצה ו־ids הליקים). ‏`gameKey` מחליף את `PREFIX` ו־`isGameKeyFamily` של gameKeys.ts:25–28. ‏`drillPrefix` ו־`evenCv` מחליפים את ה־regex של courseStart.ts:162 ו־progress.ts:1159.
@@ -463,7 +465,7 @@ export const BOUNDARY_DEFAULTS: { phraseWireDefault: 'piano'; activeCourseDefaul
 | 19–20 | `Inst` (DrillCreator, ‏SoloChorus) | piano, guitar, bass | `StoredWith<'drillCreator'>` | `drillCreator` | לא מיוצאים היום |
 | — | `HubInst` / ‏`Instrument` | piano, guitar, bass, drums | `HubInst` | `storedAs` | נבדק ב־4.1 |
 
-**כל שורה** מקבלת `Equals<נגזר, היום>` ב־`tests/registryTypes.test.ts` (CR-TYPE-2), עם טיפוס "היום" מועתק לבדיקה.
+**כל שורה** מקבלת `Equals<נגזר, היום>` ב־`tests/registryTypes.test.ts` (CR-TYPE-2), עם טיפוס "היום" מועתק לבדיקה; ‏`NeckInstrument` מקבל בדיקת הכלה.
 
 ---
 
@@ -596,7 +598,7 @@ export const BOUNDARY_DEFAULTS: { phraseWireDefault: 'piano'; activeCourseDefaul
 
 ### 7.3 מה R1 עושה, ומה לא
 
-- **עושה (שלב 7):** `STYLE_COURSES` + ‏`MAIN_STYLES` → `CourseDef.styles`, **אותם ערכים**. ‏`stylesFor` ו־`normFocus` זהים (זהב, חלק 5).
+- **עושה (שלב 7):** `STYLE_COURSES` + ‏`MAIN_STYLES` → `CourseEntry.styles`, **אותם ערכים**. ‏`stylesFor` ו־`normFocus` זהים (זהב, חלק 5).
 - **לא עושה:** 7.2.2–7.2.6. כל אחד שינוי התנהגות, אחרי תשובה, בשלב 11, ב־commit משלו.
 
 ### 7.4 התוכן הקלאסי לפי קורס
@@ -634,7 +636,7 @@ export const BOUNDARY_DEFAULTS: { phraseWireDefault: 'piano'; activeCourseDefaul
 | `tests/daGolden.test.ts` | תוכניות יומיות של **keys, ‏guitar ו־bass בלבד** (daGolden.test.ts:52–56) | קיים. voice ו־drums **לא** מכוסים שם: חלק 9 |
 | `tests/courseWiring.test.ts` (R3) | probes, שורות הקצה, ratchets | קיים |
 | `tests/registryGolden.test.ts` + ‏`tests/fixtures/registryGolden.json` | 9 חלקים, מטה | חדש, שלב 0 |
-| בדיקות Ear (‏16 קבצים, למשל `earSingRule`, ‏`pmEar`, ‏`levelTestPlacedEar`) | התנהגות קורס Ear | קיימות; חלק מהשער |
+| בדיקות Ear (למשל `earSingRule`, ‏`pmEar`, ‏`levelTestPlacedEar`, ‏`earTierContent`, ‏`phraseEarWiring`) | התנהגות קורס Ear | קיימות; חלק מהשער |
 | `tests/devicePrefs.test.ts`, ‏`tests/levelTestWrite.test.ts` | מיזוג הגדרות ענן (`portableSettings`, ‏`mergeCloudSettings`) | קיימות |
 | `tests/shareLinks.test.ts`, ‏`tests/teacher1a.test.ts`, ‏`teacherBlock.test.ts`, ‏`teacherProgress.test.ts` | קישורי שיתוף ומורה | קיימות |
 
@@ -685,9 +687,9 @@ export const BOUNDARY_DEFAULTS: { phraseWireDefault: 'piano'; activeCourseDefaul
 | **4** | **ברירות המחדל (2.3)** → רישום, ‏`mustCourse`, או `BOUNDARY_DEFAULTS`. ‏`= 'piano'` בפרמטרים; שרשרות טרנרים שהן סיווג | ~45 קבצים, בקבוצות | M |
 | **5** | **20 ה־unions → כינויים נגזרים** (4.4); השדות של 4.1 שנוספים בשלב 5 | 2.1 | M |
 | **6** | **טבלאות חלקיות → `Record<…, X \| null>`**, וה־casts נעלמים: 19 + 3 + 5 של התגים, ‏`READING_FAMILY`, ‏`EAR_FAMILY`; טבלאות הטווח (6) לטבלה אחת לפי `storedAs`; שמות הכלי (5) לטבלה אחת | 2.5 | M |
-| **7** | **החלטות קורס → `CourseDef`:** ‏`DA_COURSES`, ‏`courseTopTier`, ‏`instrumentOfCourse`, ‏`TestCourse`, ‏dailyPlan.ts:365, ‏`sungRule`, ‏`STYLE_COURSES` → `styles`, ‏`ladderFamiliesFor` | 9 קבצים | S |
+| **7** | **החלטות קורס → `CourseEntry`:** ‏`DA_COURSES`, ‏`courseTopTier`, ‏`instrumentOfCourse`, ‏`TestCourse`, ‏dailyPlan.ts:365, ‏`sungRule`, ‏`STYLE_COURSES` → `styles`, ‏`ladderFamiliesFor` | 9 קבצים | S |
 | **7½** | **החלטות הקורס של App.tsx → `ui/courseView.ts`:** פונקציות טהורות (מה מוצג, איזה מסך, איזו ברירת מחדל) **עם זהב לכל קורס קודם** (חלק 7), ורק אז App.tsx קורא להן. snapshot של render או route איפה שאפשר (Playwright ב־e2e/app) | ui/courseView.ts (חדש), tests/ | M |
-| **8** | **App.tsx** קורא ל־`courseView`; ‏`?? 'ear'` → ‏`BOUNDARY_DEFAULTS.activeCourseDefault`. זרימה שלמה לפי קורס נשארת, מסומנת ל־R6 | App.tsx | L |
+| **8** | **App.tsx** קורא ל־`courseView`; ‏`?? 'ear'` → ‏`BOUNDARY_DEFAULTS.activeCourseEntryault`. זרימה שלמה לפי קורס נשארת, מסומנת ל־R6 | App.tsx | L |
 | **9** | **מצבים כנתונים:** `modeOf`, ‏`unfrettedBass`; ‏organ ו־upright נרשמים (5.4). הזהב זהה | registry | S |
 | **10** | **UI של המצבים (B3)**, אחרי ש12–ש14. **שינוי גלוי ראשון.** צילומי מסך לבעלים ([[artifact-slideshow]]) | CourseSwitcher, ‏Onboarding, ‏SettingsScreen, ‏CourseStart, ‏openers | M |
 | **11** | **הקלאסי (7.2)**, אחרי ש6–ש8: כל שינוי ב־commit משלו | styles.ts, registry, ‏StyleChips | S |
@@ -710,7 +712,7 @@ export const BOUNDARY_DEFAULTS: { phraseWireDefault: 'piano'; activeCourseDefaul
 | **CR-LEGACY-1** | כל תצוגת legacy = התשובה של היום, לכל משפחה ו־id (כולל שורות הקצה) | הזהב, חלק 1 |
 | **CR-GAPS-1** | כל תשובה שגויה היא KNOWN_GAP בשם; כל KNOWN_GAP עדיין שגוי | R3 (קיים מ־`6b3c53ab`) |
 | **CR-TYPE-1** | `CourseId` הנגזר = 6 הקורסים | `Equals<>` |
-| **CR-TYPE-2** | כל שורה של 4.4 שווה לנגזר שלה | `Equals<>`, ‏21 שורות |
+| **CR-TYPE-2** | כל שורה של 4.4 שווה לנגזר שלה | `Equals<>` ל־20 שורות, ובדיקת הכלה אחת (`NeckInstrument`) |
 | **CR-TYPE-3** | קורס בלי שורה לא מתקמפל | `@ts-expect-error` |
 | **CR-IMPORT-1** | `engine/registry/index.ts` בלי imports; ‏`owner.ts` מייבא רק את `./index`; אף קובץ registry לא מייבא מתאם, טבלה או `AxisDef` | סריקת imports |
 | **CR-SERVER-1** | הרשימות האחרונות בשרת = ‏`COURSE_IDS`, ‏`storedAs` + voice, ותקרת voice = ‏`topTier` | סעיף 6.1.1 |
