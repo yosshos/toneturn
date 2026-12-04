@@ -603,6 +603,19 @@ describe('review round 5: a note just before its click is still counted (B3); ei
     }
   });
 
+  it('2412 (review round 6 B5): one breath 150–450 ms before any answer note passes, after a held half note too', () => {
+    const echo1 = [...lvl(2412).items, ...ONE_BAR_RHYTHMS.map((r) => ({ ...lvl(2412).items[0], time: echoBar(lvl(2412).items[0].time!, r) }))];
+    for (const it of echo1) {
+      const ts = it.time!;
+      const beat = 60 / ts.bpm;
+      const h = hitsOf(it).filter((x) => x >= (ts.answerAt ?? 0) * beat - 1e-6);
+      for (const x of h)
+        for (let lead = 0.15; lead <= 0.4501; lead += 0.05)
+          for (const b of [false, true])
+            expect(grade(it, [...hitsOf(it), x - lead], b).grade.score, `${it.id} ${ts.hits} breath ${Math.round(lead * 1000)} ms before ${x.toFixed(2)} ${b}`).toBeGreaterThanOrEqual(pass(it));
+    }
+  });
+
   it('the onset model is unchanged without a blank: a note 20 ms before a beat is timed, not hidden', () => {
     const it = lvl(2411).items[0];
     const g = grade(it, hitsOf(it).map((x) => x - 0.02), false);

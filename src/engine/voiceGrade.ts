@@ -84,8 +84,8 @@ export function timeTakeOnsets(item: VocalItem, onsets: readonly number[], hidde
 /**
  * Review round 4 (B2'), the new levels: the answer's rhythm, beyond its timing. `n` of `N` written notes matched.
  * - coverage: more than max(1, ⌊N/5⌋) notes missing halves the score;
- * - wrong rhythm: an unmatched attack near an unwritten beat (±⅓ beat; ±⅙ when the item has eighths) or an unwritten
- *   half-beat (±⅙ beat) between the first note and the take's end is a note that is not written. More than ⌊N/8⌋ of them halves the
+ * - wrong rhythm: an unmatched attack near an unwritten beat (±⅓ beat; ±⅙ when the item has eighths) or (items without a
+ *   call, or with eighths) an unwritten half-beat (±⅙ beat) between the first note and the take's end is a note that is not written. More than ⌊N/8⌋ of them halves the
  *   score on the call items (an echo with an extra note is another rhythm), more than max(1, ⌊N/8⌋) elsewhere (one stray
  *   attack on a short item is not a fail by itself).
  */
@@ -99,10 +99,13 @@ function rhythmGates(item: VocalItem, onsets: readonly number[], n: number): { f
   const end = ts.bars * ts.meter * beat;
   const used = new Set(gridMatch(onsets, grid, win).filter((k) => k >= 0));
   const eighths = ts.hits.some((h) => Math.abs(h - Math.round(h)) > 1e-6);
-  // Review round 5 (B4): the unwritten half-beats always count (±beat/6), so an item that writes every beat (2416) still
-  // catches eighths sung between them; an unwritten beat of a quarter-note item keeps ±beat/3.
+  // Review round 5 (B4): on items without a call the unwritten half-beats always count (±beat/6), so an item that writes
+  // every beat (2416) still catches eighths sung between them; an unwritten beat of a quarter-note item keeps ±beat/3.
+  // Review round 6 (B5): call items keep the round-5 grid (half-beats only when the item has eighths), so a breath before
+  // the syllable after a held half note on the spoken echo (2412) is not a wrong rhythm.
+  const step = ts.call?.length && !eighths ? beat : beat / 2;
   const pos: { x: number; tol: number }[] = [];
-  for (let x = grid[0]; x < end - 1e-6; x += beat / 2) {
+  for (let x = grid[0]; x < end - 1e-6; x += step) {
     if (grid.some((g) => Math.abs(g - x) < 1e-6)) continue;
     const onBeat = Math.abs(x / beat - Math.round(x / beat)) < 1e-6;
     pos.push({ x, tol: onBeat && !eighths ? beat / 3 : beat / 6 });
