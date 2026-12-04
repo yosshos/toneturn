@@ -1,41 +1,40 @@
-# SPEC-DRUM-CHARTS: קריאת צ׳ארט מקצועית בתופים (v2)
-Doc status: canonical — draft 2, after review round 1; not for build: professional drum-chart reading in the drums course: new family d-chart (d-chart-1…d-chart-12, rated above every prerequisite) on the reading section; compileChart as its own build path (no buildSong groove, hits, forced landings or prog form check); a written-chart renderer (time and rhythmic slashes, figures cued above the staff at 9 px heads, signs once per written bar, budgeted lines and pages); figures, set-ups, fills and route anchors judged as departures from the learner's own groove; style fit and navigation in shadow until checked on the owner's kit; a fresh chart per take; band figure stabs (2026-12-04)
+# SPEC-DRUM-CHARTS: קריאת צ׳ארט מקצועית בתופים (v3)
+Doc status: canonical — draft 3, after review round 2; not for build: professional drum-chart reading in the drums course: new family d-chart (d-chart-1…d-chart-12, rated above every prerequisite, non-swing pro levels before the big-band pair); compileChart as its own build path that never sets the expected-note measures (swing, pocket, swell, arc, landing, modulation, tempo ratio) and replaces them with hit-stream measures; a written-chart renderer with no live road map (RoadMapStrip and DrumRoadMap off in chart mode); figures, set-ups and fills judged against a velocity-floored majority baseline of the learner's own groove (measured groove-only and false-fail rates per style); style fit and navigation in shadow until checked on the owner's kit; a fresh chart per take through DrillSpec.chartTake; band figure stabs (2026-12-04)
 
-טיוטה 2, 2026-12-04, **אחרי סבב סקירה 1** (סעיף 17). נבדק מול `redesign-v2` ב־`9fc5bc2c`. **לא לבנייה** עד סבב סקירה נקי ([[spec-review-until-clean]]). הבקשה של הבעלים מ־2026-12-04: קריאת צ׳ארטים לתופים ברמה מקצועית.
+טיוטה 3, 2026-12-04, **אחרי סבב סקירה 2** (סעיף 17). נבדק מול `redesign-v2` ב־`fe06ff04`. **לא לבנייה** עד סבב סקירה נקי ([[spec-review-until-clean]]). הבקשה של הבעלים מ־2026-12-04: קריאת צ׳ארטים לתופים ברמה מקצועית.
 
 **הערה על שורת הסטטוס:** `tests/specsIndex.test.ts` מתיר רק canonical / partly superseded / superseded / historical. לכן, כמו ב־SPEC-SAX וב־SPEC-COURSE-REGISTRY, הסטטוס הוא canonical והמילה "draft" נמצאת בתיאור. המסמך **לא** מחייב בנייה.
 
 **קלט:**
-- **הקוד:**
-  - `src/ui/DrumViews.tsx`, ‏`src/ui/DrillTake.tsx`
-  - `src/engine/drumNotation.ts`
-  - `src/engine/drills/{drumSong,drumJazz,drumMore,drumTop,drumTheory,drumAnalyze,drumChoke,drumProg,roadmap,timeline,progAnalyze,bandTimeline,events,channel,levelTest,drums,types}.ts`
-  - `src/engine/{levelPlacement,stageCPlacement,path,progressModel,axes,courseSections,band,badgeCatalog,charts}.ts`
+- **הקוד** (ב־`fe06ff04`):
+  - `src/ui/DrumViews.tsx`, ‏`src/ui/DrillTake.tsx`, ‏`src/ui/Drills.tsx`, ‏`src/ui/RoadMap.tsx`
+  - `src/engine/drumNotation.ts`, ‏`src/engine/drumKit.ts`
+  - `src/engine/drills/{drumSong,drumJazz,drumMore,drumTop,drumTheory,drumAnalyze,drumChoke,drumProg,roadmap,timeline,progAnalyze,bandTimeline,events,channel,levelTest,notMeasured,drums,types}.ts`
+  - `src/engine/{levelPlacement,stageCPlacement,path,pathPrereq,progressModel,axes,courseSections,band,badgeCatalog,charts}.ts`, ‏`src/engine/offer/{gate,ownerEdges}.ts`
 - **המסמכים:**
   - SPEC-PROGRESS-MODEL v12.18 (PM), ‏SPEC-DAILY-ALLOCATION v16.6 (DA), ‏SPEC-LEVEL-TEST v2.12 (LT), ‏SPEC-SKILL-MAP v7 (SM), ‏SPEC-BADGES v13.9, ‏SPEC-DIAGNOSTIC-FEEDBACK v12.4 (DF).
-  - SPEC-COURSE-REGISTRY v1 (R1, טיוטה; **נקרא בלבד, לא שונה**).
+  - SPEC-COURSE-REGISTRY (R1, טיוטה; **נקרא בלבד, לא שונה**).
   - SPEC-VOICE-PHONATION, כתקדים למצב shadow.
   - docs/research/DRUMS_NICHE_PLAN.md, ‏docs/research/DRUMS_CURRICULUM.md.
 - **מחקר:** מחקר רשת שנעשה למסמך, ובדיקת המקורות של הסוקר בסבב 1 (סעיף 16).
-- **דירוגי המסלול:** חושבו ב־`stepCatalogue()` (‏`src/engine/path.ts`) בבדיקה זמנית שנמחקה, ב־`9fc5bc2c`.
+- **דירוגי המסלול:** חושבו ב־`stepCatalogue()` (‏`src/engine/path.ts`) בבדיקה זמנית שנמחקה. הסוקר בסבב 2 אישר את הטבלה (2.5) מול הקוד.
+- **סימולציית הראיות (7.8):** `C:\Users\user\AppData\Local\Temp\claude\c436aed9916024df\57bda23e-51bd-4f86-ad22-8f0f9a6e9cb4\scratchpad\dc3\sim3.py`, על מודל הגרוב של הסוקר מסבב 2 (`scratchpad/dc2/sim.py`) ועם הרחבה.
 
 **סימון מקורות:**
 - **[V]**: המקור נקרא ממש, והטענה נמצאת בו. מסומן ככה רק מה שגם הסוקר מצא בקריאה שלו בסבב 1.
-- **[R1]**: הסוקר העצמאי קרא את המקור בסבב 1, והטענה נמצאת בו. התיקונים שלו לטיוטה 1 מסומנים ככה.
+- **[R1]** / **[R2]**: הסוקר העצמאי קרא את המקור או את הקוד בסבב 1 / 2, והטענה נמצאת שם.
 - **[?]**: לא אומת מחדש. מתקציר חיפוש, מרשימת חנות, או ממקור שנקרא בטיוטה 1 ולא נבדק שוב. **לא נכנס לאפליקציה כעובדה ולא מזין קוד.**
-- **[code]**: נקרא בקוד ב־`9fc5bc2c`.
-- **[calc]**: חשבון שלי. **[הצעה]**: הצעה שלי בלי מקור, מסומנת בכוונה.
+- **[code]**: נקרא בקוד ב־`fe06ff04`.
+- **[calc]**: חשבון שלי. **[sim]**: נמדד בסימולציה של 7.8. **[הצעה]**: הצעה שלי בלי מקור, מסומנת בכוונה.
 
 **הוראות הבעלים שחלות כאן:** [[no-claude-composed-music]] (רק גרובים ודמויות שנוצרים מכללים, וזה מאושר לתרגילים), [[us-copyright-law]], [[exercise-fits-one-screen]], [[timing-cue-always]], [[hands-free-practice]], [[diagnostic-feedback]], [[compact-questions-feedback]], [[drums-tested-on-ekit]], [[only-verified-theory]], [[course-change-checklist]], [[curriculum-flow-rule]], [[path-step-symbols]], [[brief-before-task]], [[no-two-layers]], [[sound-and-voice-direction]] (אין פריטים שאפשר לשנן).
 
 **יחס למסמכים אחרים:**
 - המסמך **לא** משנה מזהה קיים של משפחה, רמה או פריט.
-- הוא **לא** משנה את התוכן או את הציון של משפחות התופים הקיימות. מבחני זהב מוכיחים את זה (סעיף 14.1 (יב)).
+- הוא **לא** משנה את התוכן או את הציון של משפחות התופים הקיימות. מבחני זהב מוכיחים את זה (14.1 (יב)).
 - הוא מוסיף משפחה אחת ונתיב בנייה אחד (`compileChart`).
-- הוא מרחיב שלושה מנועים קיימים, וכל הרחבה תקפה **רק** כשקיים `drill.drum.written`:
-  - הכתב,
-  - הניתוח,
-  - הלהקה.
+- הוא מרחיב מנועים קיימים, וכל הרחבה תקפה **רק** כשקיים `drill.drum.written`: הכתב, הניתוח, הלהקה, רצועת מפת הדרך (`RoadMapStrip`), ספירת הזמן ללימוד (`usePrep`) והערוץ (`defaultChannel`).
+- **שני שינויים קטנים מחוץ ל־d-chart**, שניהם במבחן הרמה ושניהם מוסיפים מפתח של משפחה חדשה בלבד (11.2): השורה `d-read-7` מקבלת `'d-chart': 5`, ו־`strandsFor` מקבל סינון של שורות MIDI בתופים.
 
 ---
 
@@ -51,12 +50,12 @@ Doc status: canonical — draft 2, after review round 1; not for build: professi
 **לא במסמך:**
 - **ייבוא צ׳ארטים מבחוץ** (O5).
 - **מיקרופון:** הרמות הן MIDI בלבד (O10).
-- **שינוי של d-song 5, ‏d-jazz 11 או כל רמה קיימת.**
-- **תצוגת הנתיבים (lanes) ומשחק ה־Highway:** נשארים אפשרות ומשחק במשפחות אחרות. ב־d-chart התצוגה היא תמיד תווים.
+- **שינוי של d-song 5, ‏d-jazz 11 או כל רמה קיימת.** הדליפה של מפת הדרך ב־d-song 5 מתועדת כבעיה קיימת (2.2) ומתוקנת בנפרד.
+- **תצוגת הנתיבים (lanes) ומשחק ה־Highway:** נשארים אפשרות ומשחק במשפחות אחרות. ב־d-chart התצוגה היא תמיד תווים (`show: 'staff'`).
 
 ---
 
-## 2. המצב היום (נמדד ב־`9fc5bc2c`)
+## 2. המצב היום (נמדד ב־`fe06ff04`)
 
 ### 2.1 הכתב
 - `DrumScore` מתחיל ב־`DrumViews.tsx:108`. ‏`StaffLine` (‏208–436) מצייר:
@@ -71,36 +70,44 @@ Doc status: canonical — draft 2, after review round 1; not for build: professi
   - ראש תו רגיל (‏rx 5.6) יוצא בערך 8.2 פיקסלים [calc].
 - **אין סלאשים ריתמיים.** החיפוש מצא רק סלאשי טרמולו. אצל הבס `slash` הוא אקורד סלאש [code; R1].
 
-### 2.2 מפת הדרך
-- `DrumRoadMap` רץ בשני מצבים: **live** (בלוקים, רמז קטע הבא) ו־**written** (מחרוזות סימנים ומונה תיבות) [code: DrumViews.tsx:149–198].
-- **ב־d-song 5 החמשה מציירת את הסדר הפרוש.** בגרסאות 0 ו־2 הסדר הוא `[0,1,1,2,1,3,4]`: הבית מופיע פעמיים ברצף ושלוש פעמים בסך הכול [code: drumSong.ts:440; R1].
-- **החמשה מסגירה את המסלול.** לכן d-song 5 מלמד את הסמלים, אבל לא את הקריאה.
+### 2.2 מפת הדרך, ובעיה קיימת ב־d-song 5
+- **שני רכיבים מציירים מפת דרך כשיש `drill.form`:**
+  1. **`RoadMapStrip`** (‏`src/ui/RoadMap.tsx:28–42`), שמורכב ב־`Drills.tsx:2862` בלי שום תנאי של תופים: `{drill.form && <RoadMapStrip …>}`. הוא מצייר את הבלוקים **הפרושים** (`expandForm`) ואת הרמז "הקטע הבא — …" תיבה אחת לפני [code; R2]. ‏`data-roadmap` שלו הוא **מספר** (מספר הבלוקים), בתוך `figure.roadmap`.
+  2. **`DrumRoadMap`** (‏`DrumViews.tsx:131`, ‏149–198), במצב **live** (בלוקים, רמז קטע הבא, `data-roadmap="live"`) או **written** (מחרוזות הסימנים, `data-roadmap="written"`) [code].
+- **ב־d-song 5 החמשה מציירת את הסדר הפרוש.** בגרסאות 0 ו־2 הסדר הוא `[0,1,1,2,1,3,4]` [code: drumSong.ts:440; R1].
+- **בעיה קיימת (לא תוקנה כאן, לדווח לבעלים):** ברמות של d-song עם `roadmap: 'written'` (‏drumSong.ts:422 ו־441) המסלול גלוי על המסך גם בדרך שנייה:
+  - `buildSong` → ‏`applyForm` קובע `form` (‏roadmap.ts:111) → ‏`Drills.tsx:2862` מרכיב את `RoadMapStrip` → ‏RoadMap.tsx:30–40 מציירים את הבלוקים הפרושים ואת "הקטע הבא".
+  - ‏`DrumRoadMap` במצב written מציג רק את מחרוזות הסימנים. **זו לא דליפה.**
+  - לכן d-song 5 מלמד את הסמלים, אבל לא את הקריאה. התיקון (אותו תנאי של 6.6 גם ל־`roadmap: 'written'`) הוא החלטה של הבעלים, מחוץ למסמך הזה.
 
 ### 2.3 בונה השירים (`buildSong`, ‏drumSong.ts:137–247)
 1. **כותב גרוב לכל תיבה** שאינה `end`, ‏`stop` או `hits`.
-2. **בקטע `hits`:**
-   - כותב קראש וקיק, והכנה של שתי מכות סנר.
-   - יתר התיבה **ריקה מזמן** (`continue`).
-3. **בכל פתיחת קטע:**
-   - כופה קראש וקיק.
-   - מוסיף נחיתה ל־`goal.landing`.
+2. **בקטע `hits`:** כותב קראש וקיק, והכנה של שתי מכות סנר. יתר התיבה **ריקה מזמן** (`continue`).
+3. **בכל פתיחת קטע:** כופה קראש וקיק, ומוסיף נחיתה ל־`goal.landing`.
 4. **מגדיר תמיד `goal.prog.form = { lost: 0 }`.**
 5. **דינמיקה:** רק `p | mf | f` (גם `DH.dyn` ו־`ExpNote.dyn`) [code: types.ts:323, ‏drums.ts:44].
 6. **הלהקה בקטע של מכות היא `tacet`** [code: drumSong.ts:397, ‏drumJazz.ts:90]. ב־`band.ts` אין שכבה של מכות אנסמבל.
 
-### 2.4 הניתוח: חמש בעיות אם מוסיפים "תיבות זמן" בלי תווים
-1. **קטע בלי תווים צפויים מקבל `hit = 1`** [code: drumAnalyze.ts:465, הכלל ב־532]. זה מעבר שגוי.
-   - ב־d-jazz 12 קטע ה־"Solo" כבר כזה היום [R1]. התיקון כאן תחום ל־`goal.time` בלבד, ולכן d-jazz לא משתנה.
-2. **כל מכת גרוב נספרת כ־extra** ומופיעה כ־✕ ורוד. **זו בעיית תצוגה בלבד:** ‏`extra` לא מזין כלל ציון [R1].
-3. **נחיתה חסרה מקבלת `amt 9`** [code: drumAnalyze.ts:270–274, ‏514]. אחרי טעות ניווט, כל הנחיתות שאחריה נכשלות. בשיר של d-song אלה 4 עד 8 שורות.
-4. **`withProg` מריץ את `analyzeForm` על כל תרגיל עם `form`** [code: DrillTake.tsx:1107, ‏progAnalyze.ts:186–193].
-   - התוצאה: "Lost N bars", ‏verdict `not`, ‏`cause: true`.
-   - זה שופט ניווט **שני**, עם יישור של ±2 בלבד שלא מסוגל לזה (`sim()` נותן 0 לתיבה ריקה מול נגינה, roadmap.ts:172–197).
-5. **הכללים הגלובליים `hit` ו־`wrong`:**
-   - כשיש מעט תווים צפויים (רק דמויות), **דמות אחת שהוחמצה** מורידה את `hitRate` ל־0.83. זה מתחת ל־0.9 של שלב 1 (`DRUM_TIERS`).
-   - **הבדיקה של "כלי שגוי"** תופסת את מכת ההיי־האט הקרובה ומדווחת "תוף שגוי" [code: drumAnalyze.ts:150–167; R1].
+### 2.4 הניתוח: כל מדד קיים קורא תווים צפויים
+**העיקרון שהסוקר מצא בסבב 2 (B1):** כל מדד של `DrumGoal` מחושב מתווים **צפויים** שהותאמו (`exp`, ‏`matched`, ‏`perNote`). בתיבת זמן של d-chart אין תווים צפויים, ולכן כל מדד כזה מחזיר `null`, והכלל נכשל ב־`amt 9` ("רק תרגול שנמדד נחשב").
 
-### 2.5 דירוגי המסלול האמיתיים (`stepCatalogue()`, ‏`9fc5bc2c`)
+| מדד קיים | קוד | מה קורה באזור זמן |
+|---|---|---|
+| `goal.swing` | drumAnalyze.ts:304–320 קוראים רק תווים עם `exp[i].n.swing`; הכלל 521–523 | `null` → ‏`amt 9`. **כל צ׳ארט סווינג היה נכשל** |
+| `goal.pocket` | 402–408 מתווי pocket; הכלל 551 | `null` → ‏`amt 9` |
+| `goal.swell` | 388–400 דורשים 6 תווים צפויים לפחות; הכלל 545–549 | `null` → ‏`amt 9` |
+| `goal.song.arc` | ‏`medIn` על `matched` (‏472–476); הכלל 541 | `null` → ‏`amt 9` |
+| `goal.landing` | 270–274 דורשים **ExpNote של קראש ושל קיק** בפעמה; הכלל 514 | בלי התווים: ‏`amt 9`. עם התווים: "קראש **וגם** קיק", לא "קראש עם קיק **או** סנר" |
+| `goal.prog.tempoRatio` | `progAnalyze.tempoChecks` 65–90 קוראים `m.perNote` | `err null` → ‏`almost` "לא נמדד" בכל נגינה |
+
+**ועוד, מסבב 1:**
+1. **קטע בלי תווים צפויים מקבל `section.hit = 1`** [code: drumAnalyze.ts:465, הכלל ב־532]. **רקע בלבד:** ב־d-chart אין `goal.song` (5.4), ולכן הנתיב הזה לא מופעל. ב־d-jazz 12 הוא כבר קיים בקטע ה־"Solo" [R1], ולא משתנה כאן.
+2. **כל מכת גרוב נספרת כ־extra** ומופיעה כ־✕ ורוד. **בעיית תצוגה בלבד:** ‏`extra` לא מזין כלל ציון [R1].
+3. **`withProg` מריץ את `analyzeForm` על כל תרגיל עם `form`** [code: DrillTake.tsx:1107, ‏progAnalyze.ts:186–193]: "Lost N bars", ‏verdict `not`.
+4. **`hit` ו־`wrong` רצים בלי תנאי** (‏drumAnalyze.ts:487–488). ‏`nExp = max(1, exp.length)` (‏188), ולכן צ׳ארט בלי תיבות `notes`/`rhythm` (d-chart-1 כולו סלאשים) מקבל `hitRate 0`. ההתאמה החמדנית (130–146) ומעבר הכלי השגוי (150–167) צורכים מכות גרוב מול כל ExpNote שנשאר, וה־`sd`/`mean` לכל גף (191–198) כוללים אותם [R2].
+5. **`drumWindow`** (‏58–64) נגזר מהמרווח הקטן ביותר בין `drill.notes`. בלי תווים צפויים הוא נופל לחלון השלב, 60/45/35 מ״ש. ב־♩120 שש-עשריות רחוקות 125 מ״ש זו מזו, ולכן ±60 מ״ש נוגע במיקומים השכנים [R2].
+
+### 2.5 דירוגי המסלול האמיתיים (`stepCatalogue()`; אושרו מול הקוד בסבב 2)
 
 | משפחה | רמה: דירוג |
 |---|---|
@@ -115,9 +122,7 @@ Doc status: canonical — draft 2, after review round 1; not for build: professi
 
 - **הסולם:** ‏`G(grade) = 700 + 90·grade` [code: levelPlacement.ts:23].
 - **רמז הכיתה לתופים** [code: progressModel.ts:340–352]: ‏L1 ≈ RSL 1, ‏L2 ≈ 2–3, ‏L3 ≈ 4, ‏L4 ≈ 5, ‏L5 ≈ 6, ‏L6 ≈ 7, ‏L7 ≈ 8, ‏L8 = 8+.
-- **ההמרה בטבלאות כאן:**
-  - כיתה לפי `(r − 700) / 90` [calc].
-  - רמה לפי ההיפוך של `gradeHint`. מה שמחליט את הרמה בפועל הוא PM (שלב התוכן), כמו בכל משפחה.
+- **ההמרה בטבלאות כאן:** כיתה לפי `(r − 700) / 90` [calc]; רמה לפי ההיפוך של `gradeHint`. מה שמחליט את הרמה בפועל הוא PM (שלב התוכן), כמו בכל משפחה.
 
 ---
 
@@ -130,47 +135,38 @@ Doc status: canonical — draft 2, after review round 1; not for build: professi
 | Garey Williams, *The Drummer's Guide to Big Band* (Hudson) | תפקיד המתופף → ניתוח הצ׳ארט ופרשנות → סמלי מפת הדרך → ארטיקולציה ואורך התו → "להכין את הלהקה" → עיטור ההכנות → סגנונות → צ׳ארטים | [V] |
 | — אותו ספר, ההגדרות | דמויות **סקציה** (רקע): מעל החמשה, בסנר או בקיק, בעוצמת רקע. דמויות **אנסמבל**: על החמשה. לדמויות אנסמבל המתופף "briefly stop[s] playing time" | [R1] |
 | Mark Wessels, *A Fresh Approach to the Drumset* (Vic Firth) | שיעור 27: הכנה לכניסות אנסמבל. שיעור 28: "לתפוס" דמויות, ארטיקולציות אנסמבל, צ׳ארט להרכב קטן, ‏D.S. al Fine בצ׳ארט. שיעור 29: ואלס ג׳אז, מברשות, בלדה. ‏D.S. al Coda מופיע רק בצ׳ארט הליווי שלו | [R1] |
-| Anthony Stanislavski, *Beginner's Guide to Big Band Drumming* | תפקיד → ארטיקולציות → אורכי תווים → דמויות סקציה → דמויות אנסמבל → סווינג. תרגילים: קצרים → ארוכים → משולבים → עם הפסקות → עם מעברים → צ׳ארטים | [?] (נקרא בטיוטה 1, לא אומת מחדש) |
-| Steve Fidyk, *Inside the Big Band Drum Chart* | כתב → "talk-through" → צורות → פרשנות קצבית → זמן → ארטיקולציה קצר/ארוך/משולב → "Set Up The Band!" → מעברים → מחברי דמויות → צ׳ארטים קצרים → עיבודים | [?] (כנ״ל) |
-| Steve Houghton, *Ultimate Drumset Reading Anthology* | לפי סוג העבודה: ביג־בנד → הרכב קטן → ברודוויי → הופעות → אולפן → ריקוד | [?] (כנ״ל) |
+| Anthony Stanislavski, *Beginner's Guide to Big Band Drumming* | תפקיד → ארטיקולציות → אורכי תווים → דמויות סקציה → דמויות אנסמבל → סווינג. תרגילים: קצרים → ארוכים → משולבים → עם הפסקות → עם מעברים → צ׳ארטים | [?] |
+| Steve Fidyk, *Inside the Big Band Drum Chart* | כתב → "talk-through" → צורות → פרשנות קצבית → זמן → ארטיקולציה → "Set Up The Band!" → מעברים → מחברי דמויות → צ׳ארטים | [?] |
+| Steve Houghton, *Ultimate Drumset Reading Anthology* | לפי סוג העבודה: ביג־בנד → הרכב קטן → ברודוויי → הופעות → אולפן → ריקוד | [?] |
 | Houghton, *Studio & Big Band Drumming*; ‏Riley, *Art of Bop* / *Beyond Bop*; ‏Erskine, *Drumset Essentials 2*; ‏Spagnardi, *The Big Band Drummer*; ‏Reed, *Syncopation* | סדר לא ידוע | [?] |
 
-**הסדר שעליו נבנה הסולם** (כל הסימונים על השלבים מופיעים בטבלה):
+**הסדר שעליו נבנה הסולם:**
 1. זמן בסלאשים ומפת דרך.
 2. ארטיקולציה: קצר מול ארוך [?].
 3. דמויות אנסמבל, עם הכנה ועם הפסקת זמן [R1].
-4. דמויות סקציה (בתוך הזמן) [R1].
-5. מעברים ופסקי סולו.
-6. צ׳ארטים מלאים.
+4. מעברים ופסקי סולו; צ׳ארטים מלאים.
+5. דמויות סקציה (בתוך הזמן) [R1], בביג־בנד.
+
+**Houghton** ממיין לפי סוג עבודה, וביג־בנד הוא רק אחד מהם [?]. זה תומך בכך שקריאה מקצועית (מעברים, ממבט ראשון, שינויי משקל) לא תלויה בסווינג (10.1, ‏O12).
 
 ### 3.2 בחינות מדורגות
 
 **Trinity Rock & Pop Drums** (סילבוס מ־2018, מהדורה מקוונת אפריל 2026):
 - **מבנה:** שלושה שירים (80 נקודות) ו־Session Skills (20). הנבחן בוחר Playback או Improvising [V].
-- **Playback היא בחינת העתקה, לא פרשנות של צ׳ארט** [R1]:
-  - "a series of short drum grooves and fills" שהנבחן חוזר עליהם מיד אחרי ההקלטה.
-  - אין וריאציה ואין אלתור.
-  - 30 שניות לעיין. ההקלטה מתנגנת פעמיים.
-  - **אורכים:** ‏Initial 8 תיבות, ‏G3 8–12, ‏G5 12–16, ‏G6 16–20, ‏G8 20–24 [V].
-  - **לכן Playback לא משמש כאן מודל לזמן העיון** (O6).
+- **Playback היא בחינת העתקה, לא פרשנות של צ׳ארט** [R1]: "a series of short drum grooves and fills" שחוזרים עליהם מיד. 30 שניות לעיין, ההקלטה פעמיים. **אורכים:** ‏Initial 8 תיבות, ‏G3 8–12, ‏G5 12–16, ‏G6 16–20, ‏G8 20–24 [V]. **לכן Playback לא משמש מודל לזמן העיון** (O6).
 - **הדינמיקה בטבלת Playback, לפי מיקום העמודה** [R1]:
 
-| כיתה | מה נוסף |
-|---|---|
-| G1 | p, f |
-| G2 | הדגשות |
-| G3 | mp, mf |
-| G4 | קרשנדו, דימינואנדו |
-| G5 | pp, ff, sfz |
-| G7 | "any common terms and signs" |
+| כיתה | מה נוסף | דירוג `G` [calc] |
+|---|---|---|
+| G1 | p, f | 790 |
+| G2 | הדגשות | 880 |
+| G3 | mp, mf | 970 |
+| G4 | קרשנדו, דימינואנדו | 1060 |
+| G5 | pp, ff, sfz | 1150 |
+| G7 | "any common terms and signs" | 1330 |
 
   ב־Songs, ‏pp ו־ff מופיעים כבר ב־G3 [R1].
-- **צ׳ארטים של השירים** [V]:
-  - G1: הדגשה, "slash notation/cont. sim.".
-  - G2: מעברים ad lib.
-  - G3: מרקטו וסימני פרזה מעל החמשה.
-  - G5: הפסקות סולו סביב מכות אנסמבל.
-  - **בכל השירים חייבים לבצע חזרות, D.C., ‏D.S. ותיבות 1/2.** אלה שירים **מוכנים מראש**, לא קריאה ממבט ראשון.
+- **צ׳ארטים של השירים** [V]: G1 הדגשה ו־"slash notation/cont. sim."; G2 מעברים ad lib; G3 מרקטו וסימני פרזה מעל החמשה; G5 הפסקות סולו סביב מכות אנסמבל. **בכל השירים חייבים לבצע חזרות, D.C., ‏D.S. ותיבות 1/2.** אלה שירים **מוכנים מראש**.
 
 **RSL / Rockschool Drums 2018** [V]:
 
@@ -179,40 +175,35 @@ Doc status: canonical — draft 2, after review round 1; not for build: professi
 | Debut, ‏1 | Sight reading, ‏90 שניות הכנה | 4 תיבות, סנר | חצאים, רבעים, הפסקות רבע | 80 |
 | 2 | Sight reading | 4, סנר | + שמיניות, שש-עשריות, הפסקות שמינית | 70 |
 | 3 | Sight reading | 4, סנר | כמו 2 | 70–80 |
-| 4 | Sight reading | 8, כל המערכת | + רבע ושמינית מנוקדים, 4/4, כולל 2 תיבות פיתוח | 80–90 |
+| 4 | Sight reading | 8, כל המערכת | + רבע ושמינית מנוקדים, כולל 2 תיבות פיתוח | 80–90 |
 | 5 | Sight reading | 8, כל המערכת | כמו 4 | 80–120 |
 | 6–8 | Quick Study Piece | לא נאמר [?] | ‏lead sheet בסגנון שבחרו, עם תיבות לאלתור. **שמיעה אחת עם החלקים הכתובים, 3 דקות עיון, ריצת תרגול אחת, ריצה אחת לבחינה** | — |
 
-- **תיבות 1/2 (G2–G3) ו־D.C./D.S. al Coda/al Fine (G4) הן שאלות ידע** [R1]. הן נמצאות ב־General Musicianship Questions: "זהה/הסבר", על היצירה שהוכנה. **הן לא תוכן של קריאה ממבט ראשון.**
-- **סילבוס 2024:** לפי RSL המבנה נשמר [?].
-- **LCM ו־ABRSM:** לא נבדקו [?].
+- **תיבות 1/2 (G2–G3) ו־D.C./D.S. al Coda/al Fine (G4) הן שאלות ידע** [R1] על היצירה שהוכנה, **לא תוכן של קריאה ממבט ראשון.**
+- **סילבוס 2024:** לפי RSL המבנה נשמר [?]. **LCM ו־ABRSM:** לא נבדקו [?].
 
-**מה הבחינות דורשות, ומה זה אומר כאן:**
+**מה הבחינות דורשות, מול d-chart (טבלה 10.1):**
 
-| רמה | רמז | מה יש בבחינות |
-|---|---|---|
-| 1 | RSL 1 | Trinity G1: סלאשים ו־cont. sim., בשיר מוכן. ‏p/f |
-| 2 | RSL 2–3 | RSL: מזהים תיבות 1/2 (שאלת ידע). ‏Trinity: מעברים ad lib, מרקטו מעל החמשה, ‏mp/mf |
-| 3 | RSL 4 | RSL: מזהים D.C./D.S. (שאלת ידע). קריאה של 8 תיבות לכל המערכת, ‏80–90. ‏Trinity G4: קרשנדו |
-| 4 | RSL 5 | Trinity G5: הפסקות סולו סביב מכות אנסמבל, ‏pp/ff/sfz. ‏RSL: ‏8 תיבות, ‏80–120 |
-| 5–7 | RSL 6–8 | RSL QSP: ‏lead sheet, ‏3 דקות עיון |
-| 8 | 8+ | מעבר לבחינות |
+| רמת d-chart | דירוג | כיתה | בבחינות |
+|---|---|---|---|
+| 1 | 990 | 3.2 | Trinity G1: סלאשים ו־cont. sim., ‏p/f |
+| 2 | 1090 | 4.33 | Trinity G2–G3: מעברים ad lib, ‏mp/mf. ‏RSL: מזהים תיבות 1/2 |
+| 3 | 1110 | 4.56 | **Trinity G4: קרשנדו ודימינואנדו (1060)**. מרקטו מעל החמשה |
+| 4 | 1240 | 6.0 | **Trinity G5: ‏pp/ff/sfz (1150)**, הפסקות סולו סביב מכות. ‏RSL: מזהים D.C./D.S. |
+| 5–10 | 1335–1500 | 7.1–8.9 | RSL QSP: ‏lead sheet, ‏3 דקות עיון |
+| 11–12 | 1700–1720 | 11+ | מעבר לבחינות |
 
 **מסקנה כנה:**
 - **בבחינות, סימני הדרך מופיעים בשירים מוכנים ובשאלות ידע.** הקריאה ממבט ראשון בהן היא קצב בלבד. **אין בחינה שבודקת ניווט בצ׳ארט ממבט ראשון.** את זה בונים לפי ספרי השיטה ולפי מה שעבודה דורשת.
-- **ביג־בנד לא נבחן בכלל.** רמות 8–12 נבנות לפי Williams [V/R1], ‏Wessels [R1], ‏Stanislavski [?] ו־Fidyk [?].
+- **הדינמיקה:** שעון חול ב־d-chart-3 (≈ G4.6) ו־pp/ff/sfz ב־d-chart-4 (‏G6.0). זה חצי כיתה עד כיתה אחרי Trinity, כי הדרישות של d-chart-4 (‏d-form-5 ב־1225) מעלות אותו. **הסיבה מוצהרת:** בקריאה ממבט ראשון זה בא אחרי השירים המוכנים של אותה כיתה, ו־d-read 5–8 (‏1169–1379) כבר מלמדים לקרוא דינמיקה בתווים.
+- **ביג־בנד לא נבחן בכלל.** רמות 11–12 נבנות לפי Williams [V/R1], ‏Wessels [R1], ‏Stanislavski [?] ו־Fidyk [?].
 
 ### 3.3 מוסכמות של כתב
 - **סלאש בלי גבעול** = "נגנו זמן". **סלאש עם גבעול** = הקצב הזה [?: MuseScore].
 - **Williams מונה** [V]: time slashes, חזרות של 1 ו־2 תיבות, אותיות, חזרות, סיומות, ותיבות "Fill"/"Solo" עם מספר.
-- **קצר מול ארוך** [?: לא נמצא בטקסט של Wessels; ‏Stanislavski לא אומת מחדש]:
-  - קצר = צליל קצר (תוף, רימשוט, מצילה חנוקה).
-  - ארוך = קראש.
-  - הכלל נכנס לאפליקציה **רק כמוסכמה שהבעלים מאשר** (O13).
-- **הכנה** [?: Williams, ‏Yamaha 2019, ‏BYU; לא אומת מחדש]:
-  - נגמרת בפעמה שלפני הדמות.
-  - שתי שמיניות לפני דמות על ה"וְ".
-  - בגרסה הזו ההכנה **חופשית**, ולא נבדק התוכן שלה (9.2). לכן הכללים המפורטים לא מזינים קוד.
+- **קצר מול ארוך** [?]: קצר = צליל קצר (תוף, רימשוט, מצילה חנוקה); ארוך = קראש. נכנס לאפליקציה **רק כמוסכמה שהבעלים מאשר** (O13).
+- **תפיסת דמות קצרה בסנר, או בסנר וקיק** [הצעה; ‏O15]. קיק לבד נחשב רק עם הדגשה או עם הפסקת זמן (7.1).
+- **הכנה** [?: Williams, ‏Yamaha 2019, ‏BYU]: נגמרת בפעמה שלפני הדמות. בגרסה הזו **התוכן שלה חופשי**, ונבדק רק שיש בה מכת יד חדשה (9.1).
 - **הפסקה ארוכה, ומיקום D.S. ו־Coda:** מקובל, בלי מקור כאן [?]. הכתב של ההפסקה הארוכה כבר קיים בקוד.
 - **V.S. במקום של הפסקה או זמן:** מקובל בצ׳ארטים אמיתיים [R1 כהמלצה; ‏?].
 
@@ -224,15 +215,16 @@ Doc status: canonical — draft 2, after review round 1; not for build: professi
 |---|---|---|
 | D1 | **משפחה חדשה `d-chart`**, רמות 1–12 | הציון הוא פרשנות, לא תווים מדויקים (O1) |
 | D2 | **מדור `reading`, ציר `reading`.** ‏skill: ‏`rhythm-reading`, ‏sub: ‏`rhythm-reading/drums` | כמו d-read ו־d-notation [code: events.ts:78–80] |
-| D3 | **MIDI בלבד** | קראש מול תוף, וחנק (O10) |
-| D4 | **`compileChart` הוא נתיב בנייה נפרד.** הוא **לא** קורא ל־`buildSong`. הוא משתמש רק בחלקים שמתאימים (5.4) | ‏`buildSong` כותב גרוב, מכות קבועות ונחיתות כפויות (2.3) |
-| D5 | **החמשה מציירת כל תיבה כתובה פעם אחת.** הסדר הפרוש קיים רק בניתוח | זו הקריאה (2.2) |
-| D6 | **כל ראיה לקריאה נמדדת כסטייה מהגרוב של הלומד עצמו** (סעיף 7.1) | גרוב רגיל ממלא כבר מכות בפעמות (סבב 1, B2) |
-| D7 | **התאמת הסגנון והניווט רצים ב־shadow** עד בדיקה על הערכה של הבעלים (O3, ‏O11) | לא מאשימים במה שלא נבדק ([[only-verified-theory]] ברוח) |
+| D3 | **MIDI בלבד** | קראש מול תוף, חנק, ו־velocity לרצפה ולהדגשה (O10) |
+| D4 | **`compileChart` הוא נתיב בנייה נפרד.** הוא **לא** קורא ל־`buildSong`, ו**לעולם לא** קובע מדד שקורא תווים צפויים (5.4) | 2.3, ‏2.4 |
+| D5 | **החמשה מציירת כל תיבה כתובה פעם אחת.** הסדר הפרוש קיים רק בניתוח. **אין רצועת מפת דרך עם בלוקים או רמז "הקטע הבא"** (6.6) | זו הקריאה (2.2) |
+| D6 | **כל ראיה לקריאה נמדדת כסטייה מהגרוב של הלומד עצמו**, מעל רצפת velocity ומול בסיס של רוב (7.1) | גרוב רגיל ממלא מכות בפעמות (סבב 1, B2), ובסיס דק נכשל (סבב 2, B2) |
+| D7 | **התאמת הסגנון והניווט רצים ב־shadow** עד בדיקה על הערכה של הבעלים (O3, ‏O11) | לא מאשימים במה שלא נבדק |
 | D8 | **הלהקה מנגנת את הדמויות.** זה **רמז שמיעתי מכוון** (O4, ‏O11) | כך זה בעבודה |
-| D9 | **צ׳ארט חדש בכל נגינה**, מ־seed של הפריט ומספר הנגינה. המזהה נשאר (O14) | אין מסלול לשנן |
+| D9 | **צ׳ארט חדש בכל נגינה**, דרך `DrillSpec.chartTake`. המזהה נשאר (10.4, ‏O14) | אין מסלול לשנן |
 | D10 | **כל התוכן נוצר מכללים.** אין צ׳ארט מבחוץ בגרסה הזו | [[no-claude-composed-music]], ‏[[us-copyright-law]] |
 | D11 | **אין שינוי** בשום משפחה קיימת. מבחני זהב (14.1 (יב)) | ההוראה |
+| D12 | **כל מדד של d-chart נמדד מזרם המכות הגולמי** של האזור, לא מתווים צפויים (7.3–7.6) | סבב 2, B1 |
 
 ---
 
@@ -258,7 +250,7 @@ export interface WrittenBar {
   /** Written dynamic (shown as written); graded through the three bands of §7.5. */
   dyn?: 'pp' | 'p' | 'mp' | 'mf' | 'f' | 'ff';
   sfz?: number[];                 // beats with sfz (an accent rule, §7.5)
-  hairpin?: 'cresc' | 'dim';
+  hairpin?: { kind: 'cresc' | 'dim'; bars: number };   // spans ≥ 2 bars (§7.5)
   style?: DrumChartStyle;
   tempo?: number;
   meter?: string;
@@ -304,56 +296,77 @@ export interface Route {
   id: 'correct' | 'skipRepeat' | 'extraRepeat' | 'volta1Twice' | 'skipVolta2' | 'dcNotDs' | 'missedJump' | 'earlyCoda' | 'missedCoda' | 'pastFine';
   at?: number;          // the written bar of the sign it goes wrong at
   resync: boolean;      // rejoins the band at the next rehearsal letter
-  play: number[];       // cut at the band's last bar (§8.4)
+  play: number[];       // cut at the band's last bar (§8.2)
 }
 export function routes(c: WrittenChart, from?: { playBar: number }): Route[];
 
 /** A robust anchor (§8.1): only kinds a groove alone cannot produce. */
 export interface Anchor {
   playBar: number; beat: number;
-  kind: 'restIn' | 'restOut' | 'longEns' | 'accEns' | 'fillLand';
+  kind: 'rest' | 'longEns' | 'accEns' | 'fillLand';   // 'rest' = silence + entry, one anchor (S2)
 }
 export function anchorsOf(c: WrittenChart, play: number[]): Anchor[];
 ```
 
-### 5.3 מה נשמר ב־`Drill` (שדות חדשים, כולם רשות)
-- **`drill.drum.written?: WrittenChart`**: מה שהחמשה מציירת.
-  - השם **לא** `chart`: ‏`drill.chart` כבר קיים, ושם הוא רשימת אקורדים לפי תיבה מנוגנת, מ־`applyForm` [R1].
+### 5.3 מה נשמר (שדות חדשים, כולם רשות)
+**ב־`DrillSpec`** (‏types.ts:363–395):
+- **`chartTake?: number`**: מספר הצ׳ארט של הפריט. **לא** חלק מ־`drumItemId` (כמו `tempo`). ‏DrillTake מקדם אותו (10.4).
+
+**ב־`Drill`:**
+- **`drill.drum.written?: WrittenChart`**: מה שהחמשה מציירת. השם **לא** `chart`: ‏`drill.chart` כבר קיים, ושם הוא רשימת אקורדים לפי תיבה מנוגנת, מ־`applyForm` [R1].
 - **`drill.drum.writtenMap?: number[]`**: ‏= `unroll(written)`.
 - **`drill.drum.cursor?: 'bar' | 'letters' | 'none'`**.
-- **`drill.drum.readAhead?: boolean`**: מסכה על התיבה הנוכחית. **מתג לכל נגינה, לא גרסה** (6.4, ‏O2).
-- **`drill.drum.chartSeed?: string`**: ה־seed של הנגינה (D9).
+- **`drill.drum.chartSeed?: string`**: ‏`${itemId}:${chartTake}` (D9).
 - **`ExpNote.anyOf?: DrumVoice[]`**: דמות מקבלת כל כלי מהרשימה. תו בלי השדה מתנהג כמו היום.
-- **`ExpNote.figure?: { len, by, accent }`**: מסמן דמות, כדי שהניתוח ישפוט אותה לפי 7.1–9.1 ולא לפי ההתאמה הרגילה.
 
-### 5.4 ‏`compileChart(spec, chart, seed): Drill`: נתיב בנייה נפרד
+**ב־`TakeMetrics.drum`** (כדי שהסקירה, ההיסטוריה, המורה ולוג הכיול יציירו את הצ׳ארט שנוגן):
+- **`chartSeed`**, ‏**`readAhead?: boolean`** (המתג של 6.4; לא משנה את הקרדיט, O2),
+- **`styleFit`**, ‏**`route`** (shadow), ‏**`chartNotes?: ChartNote[]`** (שורות "לא נמדד", 7.9).
+
+### 5.4 ‏`compileChart(spec, chart, seed, opts): Drill`: נתיב בנייה נפרד
+
+**`opts.passedStyles: DrumChartStyle[]`** הוא קלט מפורש (N7). ברירת המחדל למבחנים ולזהב: `['rock', 'pop', 'funk', 'shuffle', 'swing']`.
 
 **משתמש ב:**
 | חלק | מקור | למה |
 |---|---|---|
-| `FormPlan` לפי האותיות בסדר הפרוש: סגנון הלהקה, ‏`tacet` בהפסקות, אקורדים | `roadmap.ts` `applyForm` | טיימליין, אקורדים ולהקה לכל קטע |
+| `FormPlan` לפי האותיות בסדר הפרוש: סגנון הלהקה, ‏`tacet` בהפסקות, אקורדים. **בלי `groove` ובלי `fillBefore`** בקטעים: ‏`applyForm` הופך אותם ל־`drill.drums`, המתופף של האפליקציה (‏roadmap.ts:106–113) | `roadmap.ts` `applyForm` | טיימליין, אקורדים ולהקה לכל קטע. **בלי מתופף ליווי** |
 | משקלים וטמפו | `timeline.ts` `withBarPlan` | |
-| ספירה וקליק | `clickPlan` (‏DrillTake) | [[timing-cue-always]] |
-| המרת `DH` ל־`ExpNote` | `drums.ts` `finish`, רק לתיבות `notes`, ‏`rhythm` ולדמויות. **נבדק ב־B2 ש־`finish` לא מוסיף כללים או נחיתות** | |
+| ספירה וקליק | `timeline.ts:334` `clickPlan` | [[timing-cue-always]] |
+| המרת `DH` ל־`ExpNote` | `drums.ts` `finish`, **רק לתיבות `notes` ו־`rhythm`**. ‏`finish` מוסיף רק `goal: { evenness, hands, drum }` [R2: drums.ts:116–146] | |
 | קומפינג | `band.ts` | |
 | דמויות בלהקה | `drillBandHits` + `band.figures` (5.6) | |
+| תצוגה | `show: 'staff'` | אחרת `Drills.tsx:300` לוקח את העדפת ה־lanes של הלומד |
 
-**לא משתמש ב־`buildSong`.** לכן ב־d-chart:
-- אין תווי גרוב בתיבות זמן.
-- אין `hits` עם הכנה כתובה.
-- אין קראש וקיק כפויים בכל אות.
-- אין `goal.song`.
+**לא משתמש ב־`buildSong`.** לכן ב־d-chart: אין תווי גרוב בתיבות זמן, אין `hits` עם הכנה כתובה, אין קראש וקיק כפויים בכל אות, אין `goal.song`.
 
-**הכללים הישנים שמושבתים בנגינה של d-chart** (התנאי: `drill.drum.written` קיים):
-| כלל | היום | ב־d-chart |
+**דמויות ונחיתות לא נכנסות ל־`drill.notes`.** הן חיות ב־`goal.figures`, ‏`goal.fillZones`, ‏`goal.rests` (5.5). ב־`drill.notes` נשארים רק תווים מתיבות `notes` ו־`rhythm`.
+
+**מדדים ש־`compileChart` לעולם לא קובע, ומה מחליף כל אחד:**
+| מדד קיים | למה לא | המחליף (D12) |
 |---|---|---|
-| `prog.form` ב־`withProg` (Lost bars, נחיתות קטע, סחף) | רץ על כל `drill.form` | **מדולג.** תנאי חדש ב־progAnalyze.ts:186: `if (drill.form && !drill.drum?.written)` |
-| `goal.song` (קטע, מעברים, סחף) | ב־d-song | **לא מוגדר.** מוחלף ב־`goal.time` |
-| `hit` (שיעור התווים שהותאמו) | כל התווים | **מוחלף:** `figures` (שיעור הדמויות עם ראיה, 7.1) ו־`notes` (תיבות `notes`/`rhythm` בלבד, לפי `DRUM_TIERS.hit`) |
-| `wrong` (כלי שגוי) | כל התווים | **מושבת לדמויות** (`anyOf` וראיה). **פעיל** לתיבות `notes` |
-| `sd:*`, ‏`mean:*` (לכל גף) | התווים שהותאמו | **פעיל רק על תווים מתיבות `notes`/`rhythm`**, כשיש 4 לפחות לגף (כמו היום). תחושת הזמן נמדדת ב־`time` (7.3) |
-| `landing` | כל פתיחת קטע ב־d-song | **רק נחיתות שהצ׳ארט מבקש:** אחרי Fill, אחרי Solo, ויציאה מהפסקה |
+| `goal.swing` | קורא תווים צפויים עם `swing` | `time.swing` (7.3) |
+| `goal.pocket` | קורא תווי pocket | **לא נשפט.** ‏`time.steady` נמדד סביב ממוצע האזור (7.3), והממוצע מדווח |
+| `goal.swell` | ≥ 6 תווים צפויים באזור | `dyn.hairpins` (7.5) |
+| `goal.song.arc` (ו־`goal.song` כולו) | ‏`medIn` על `matched` | `dyn.zones` (7.5) |
+| `goal.landing` | ExpNote של קראש וקיק | `landings` (7.6) |
+| `goal.modulation` | לא רלוונטי לתופים | — |
+| `goal.prog.tempoRatio`, ‏`goal.prog.form` | `perNote`; ‏`analyzeForm` | `time.tempo` (7.3); הדילוג ב־`withProg` (למטה) |
+| `goal.accentGap` | יעד של רמה, לא כיול | פער E3 מ־`KitProfile.vel` (7.1) |
+
+**השמירות (guards) ב־`analyzeDrumTake`, כולן תחת `drill.drum.written`:**
+| מקום בקוד | היום | ב־d-chart |
+|---|---|---|
+| `exp` (‏drumAnalyze.ts:~120) | כל `drill.notes` | רק תווי `notes`/`rhythm` (ממילא, כי דמויות ונחיתות לא ב־`drill.notes`) |
+| `nExp = max(1, exp.length)` (‏188) | | אם `exp` ריק: ‏`hit` ו־`wrong` **לא נבדקים בכלל** (לא 0, לא 1) |
+| `hit` / `wrong` (‏487–488) | תמיד | רק כש־`exp` לא ריק, ורק על התווים האלה |
+| התאמה חמדנית (130–146), כלי שגוי (150–167) | כל המכות מול כל התווים | **רק המכות שבתוך חלונות התיבות של `notes`/`rhythm`**. מכות באזורי זמן לא נצרכות |
+| `sd:*`, ‏`mean:*` לכל גף (191–198) | התווים שהותאמו | אותו דבר, רק על תווי `notes`/`rhythm`, כשיש 4 לפחות לגף |
+| `drumWindow` (‏58–64) | המרווח הקטן בין `drill.notes` | לתיבות `notes`/`rhythm` כמו היום. לראיות: ‏`min(חלון השלב, 0.35 × מרווח הרשת)` (7.1) |
+| `prog.form` ב־`withProg` (‏progAnalyze.ts:186) | על כל `drill.form` | **מדולג:** `if (drill.form && !drill.drum?.written)` [R2: בטוח למשפחות הקיימות] |
+| `tempoChecks` (‏progAnalyze.ts:65–90) | על `m.perNote` | לא מופעל, כי `goal.prog.tempoRatio` לא נקבע |
 | extras | הכול | **לא מוצגים** באזורי `time`, ‏`fill` ו־`solo` |
+| `drumWhy` (‏drumAnalyze.ts:608) ומיפויי DF | | **מקרה לכל כלל חדש:** `figures`, ‏`setups`, ‏`fills`, ‏`rests`, ‏`landing:chart`, ‏`time:voice`, ‏`time:steady`, ‏`time:drift`, ‏`time:drop`, ‏`time:swing`, ‏`time:tempo`, ‏`dyn:zone`, ‏`dyn:hairpin`, ‏`dyn:sfz`, ‏`route` (11) |
 
 **מבחן זהב (14.1 (יב))** מוכיח ש־`buildSong`, ‏`withProg` ו־`analyzeDrumTake` מחזירים בדיוק את אותו פלט לכל משפחה קיימת.
 
@@ -361,24 +374,28 @@ export function anchorsOf(c: WrittenChart, play: number[]): Anchor[];
 
 ```ts
 time?: {
-  zones: { from: number; to: number; style: DrumChartStyle }[];
-  steady: number; drift: number; minHitsPerBar: number;
+  zones: { from: number; to: number; style: DrumChartStyle; grid: 8 | 16 | 12 }[];
+  steady: number; drift: number;
+  swing?: { from: number; to: number; lo: number; hi: number }[];   // zones in swing/shuffle (§7.3)
+  tempo?: { atBar: number; ratio: number }[];                        // written tempo changes (§7.3)
   styleLive: boolean;            // false = style fit in shadow (O3)
 };
-figures?: { share: number };     // ⚙ 0.8 (tier 1), 0.9 (tier 2–3) of figures with evidence (§7.1)
-fillZones?: { from: number; to: number }[];
-setups?: { windows: [number, number][]; share: number };
+figures?: { at: { playBar: number; beat: number; fig: Figure; anyOf: DrumVoice[] }[]; share: number };  // ens only in the share (§7.2)
+setups?: { at: number[]; share: number };          // indices into figures.at (§9.1)
+fillZones?: { from: number; to: number; land: boolean }[];
 rests?: { zones: [number, number][]; maxHits: number };   // tacet bars: ≤ 1 hit a bar
-route?: { routes: Route[]; anchors: Anchor[][]; margin: number; live: boolean };  // live false = shadow (O11)
-dyn?: { zones: { from: number; to: number; band: 'p' | 'mf' | 'f' }[] };
+landings?: { playBar: number }[];                  // after Fill, Solo, rest exit (§7.6)
+route?: { routes: Route[]; anchors: Anchor[][]; margin: number; live: boolean; measured: boolean };  // §8
+dyn?: {
+  zones: { from: number; to: number; band: 'p' | 'mf' | 'f' }[];
+  hairpins: { from: number; to: number; kind: 'cresc' | 'dim' }[];
+  sfz: { playBar: number; beat: number }[];
+};
 ```
 
 ### 5.6 הלהקה
 - **`band.figures?: { beat; len; accent? }[]`** בסדר הנגינה.
-- **`drillBandHits`** (`src/engine/drills/bandTimeline.ts`) מנגן בכל דמות את אקורד הצ׳ארט, בקול הקומפינג:
-  - דמות קצרה: כ־0.25 פעמה.
-  - דמות ארוכה: עד הדמות הבאה או עד סוף הערך.
-  - בדמות **ens** הקומפינג שותק.
+- **`drillBandHits`** (`src/engine/drills/bandTimeline.ts`) מנגן בכל דמות את אקורד הצ׳ארט, בקול הקומפינג: דמות קצרה כ־0.25 פעמה; ארוכה עד הדמות הבאה או עד סוף הערך; בדמות **ens** הקומפינג שותק.
 - **בלי `band.figures`, הפלט זהה לבייט** (זהב).
 
 ---
@@ -386,34 +403,31 @@ dyn?: { zones: { from: number; to: number; band: 'p' | 'mf' | 'f' }[] };
 ## 6. הרנדרר והתאמה למסך טלפון
 
 ### 6.1 מה מצויר (`DrumScore` במצב chart, כש־`drill.drum.written` קיים)
-- **תיבות כתובות, כל אחת פעם אחת:**
-  - `time` = סלאשים בלי גבעול על הקו השלישי, אחד לכל פעמה.
-  - `rhythm` = ראשי סלאש עם גבעולים וקורות (`beamBeats` הקיים).
-- **דמויות מעל החמשה:**
-  - **ראשים בגודל 9 פיקסלים לפחות**, כלומר rx לפחות 6.2 יחידות viewBox בקנה מידה 0.735 [calc]. **לא בגודל cue מוקטן:** קריאות קודמת למוסכמה. מה שמבדיל אותן הוא המקום (מעל הקו העליון) ו־"ens".
-  - **ראשי הסלאש עצמם מוגדלים לאותו גודל במצב chart.**
-- **סימנים:**
-  - ‖: ו־:‖ (עם "3x"), סוגר סיומת, ‏𝄋, ‏𝄌, ‏To Coda, ‏D.S./D.C. al…, ‏Fine, ‏V.S.
-  - אות במסגרת. סגנון וטמפו. "Fill", ‏"Solo 4".
-  - דינמיקה, שעון חול, ‏sfz.
-  - חזרת תיבה והפסקה ארוכה: הציור **הקיים**.
+- **תיבות כתובות, כל אחת פעם אחת:** `time` = סלאשים בלי גבעול על הקו השלישי, אחד לכל פעמה; `rhythm` = ראשי סלאש עם גבעולים וקורות (`beamBeats` הקיים).
+- **דמויות מעל החמשה:** **ראשים בגודל 9 פיקסלים לפחות** (rx ≥ 6.2 יחידות, 12.4 ברוחב, ≈ 9.1 פיקסלים ב־0.735) [calc; R2]. **לא בגודל cue מוקטן.** מה שמבדיל אותן הוא המקום (מעל הקו העליון) ו־"ens". ראשי הסלאש עצמם מוגדלים לאותו גודל.
+- **סימנים:** ‖: ו־:‖ (עם "3x"), סוגר סיומת, ‏𝄋, ‏𝄌, ‏To Coda, ‏D.S./D.C. al…, ‏Fine, ‏V.S.; אות במסגרת; סגנון וטמפו; "Fill", ‏"Solo 4"; דינמיקה, שעון חול, ‏sfz; חזרת תיבה והפסקה ארוכה בציור **הקיים**.
 - **LTR.** עברית רק בכותרת, בתוך `<bdi>`.
 
-### 6.2 תקציב שורה (יחידות viewBox, ‏W = 340)
+### 6.2 תקציב שורה (יחידות viewBox, ‏W = 340, קנה מידה 0.735 ב־320)
 
-| שורה | מה בה | גובה |
+**גובה:**
+| שורה | מה בה | גובה | מתי |
+|---|---|---|---|
+| R1 | טקסט מעל: אות, סגנון/טמפו, סוגר סיומת, 𝄋/𝄌, ‏D.S./To Coda, ‏Fill/Solo | **15** (≈ 11 פיקסלים) | בכל שורה. **שתי תת־שורות (30)** כשיש בתיבה אחת יותר מפריט אחד שלא נכנס ברוחב |
+| R2 | דמויות: ראש (12.4), גבעול למעלה (12), ארטיקולציה (4) | 22 | **בכל שורה עם דמויות או עם תיבת `rhythm`.** הגבעולים של `rhythm` נגמרים ב־`y = min(10, top − 20)` (‏DrumViews.tsx:229), ‏12–18 יחידות מעל הקו העליון [R2] |
+| R3 | חמשה (32) ומרווח (4) | 36 | בכל שורה עם `time`/`rhythm`/`rest`/`fill`/`solo` |
+| R3n | **חמשה של תיבת `notes`:** התיבה של היום, 92 יחידות (גבעולי קיק ורגל עד y 76–84) | 92 | במקום R3, בכל שורה עם תיבת `notes` [R2] |
+| R4 | דינמיקה, שעון חול | 10 | בכל שורה |
+
+**שורות טיפוסיות** [calc]:
+| שורה | יחידות | פיקסלים ב־320 |
 |---|---|---|
-| R1 | אות, סגנון/טמפו, סוגר סיומת, 𝄋/𝄌, ‏D.S./To Coda, ‏Fill/Solo | 12 |
-| R2 | שורת דמויות: ראש (12.4), גבעול למעלה (12), ארטיקולציה (4). רק בשורה שיש בה דמויות | 22 |
-| R3 | חמשה (32) ומרווח (4). הגבעולים של `rhythm` עולים לתוך R2 | 36 |
-| R4 | דינמיקה, שעון חול | 10 |
-| **סך הכול** | שורה עם דמויות / בלי | **80 / 58** |
+| בלי דמויות ובלי `rhythm` | 15 + 36 + 10 = **61** | ≈ 45 |
+| עם דמויות או `rhythm` | 15 + 22 + 36 + 10 = **83** | ≈ 61 |
+| עם R1 כפול | 30 + 22 + 36 + 10 = **98** | ≈ 72 |
+| עם תיבת `notes` | 15 + 22 + 92 + 10 = **139** | ≈ 102 |
 
-**בפיקסלים** [calc, קנה מידה 0.735 ב־320; בערך 0.94 ב־390, בהנחה שהתיבה ≈ 320 פיקסלים שם. **נמדד ב־B5**]:
-- שורה עם דמויות: ≈ 59 פיקסלים ב־320, ≈ 75 ב־390.
-- שורה בלי דמויות: ≈ 43 ב־320.
-
-**יחידות רוחב לתיבה, וקיבולת של 4 יחידות לשורה מתחת ל־400 פיקסלים** (6 מעל):
+**רוחב: יחידות לתיבה, וקיבולת של 4 יחידות לשורה מתחת ל־400 פיקסלים** (6 מעל):
 | תיבה | יחידות |
 |---|---|
 | ‏`time`, ‏`repeat1`, ‏`rest` (הפסקה ארוכה שלמה), ‏`fill`, ‏`solo` | 1 |
@@ -421,164 +435,228 @@ dyn?: { zones: { from: number; to: number; band: 'p' | 'mf' | 'f' }[] };
 | ‏`rhythm` או דמויות בשמיניות | 2 |
 | ‏`repeat2` | 2 |
 | ‏`rhythm` או דמויות בשש-עשריות או בטריולות | 4 (שורה לבד) |
-| ‏`notes` | לפי `barsPerLine` |
+| ‏`notes` | 4 (שורה לבד, כמו היום מתחת ל־400) |
 
-- **החשבון של שמיניות:** 8 עמודות × 16 יחידות (ראש 12.4 ורווח) ≈ 130, מתוך ≈ 288 שמישות. לכן 2 תיבות לשורה [calc].
+- **שמיניות:** 8 עמודות × 16 יחידות ≈ 130, מתוך ≈ 288 שמישות. לכן 2 תיבות לשורה [calc].
+- **טקסט R1** [R2]: ב־10–11 פיקסלים, "D.S. al Coda" או "Swing ♩=180" תופסים 55–70 פיקסלים, ותיבה של יחידה אחת היא ≈ 53 פיקסלים. **לכן `chartGen` שם לכל היותר 2 פריטי R1 לתיבה**, ופריט ארוך (יותר מ־50 פיקסלים ב־11 פיקסלים) מקבל תיבה של 2 יחידות או תת־שורה שנייה.
 - **כל אות פותחת שורה.** היחידות שנשארות בשורה הקודמת **נספרות כמבוזבזות** בתקציב.
 
 ### 6.3 עמוד אחד, ותקציב הצ׳ארט
 
-**במסך הנגינה:**
-- 320×720: ‏6 שורות לעמוד. ‏6 × 59 + רצועה 22 + ריפוד 16 ≈ 392 פיקסלים, מתוך ≈ 440 פנויים בין הכותרת לפקדים [calc, לפי צילום ה־live].
-- 390×844: ‏7 שורות.
+**במסך הנגינה ב־320×720** [R2: הכותרת והשבבים נגמרים ב־y ≈ 100; מד הגפיים, Stop והמרווחים ≈ 120]:
+- פנוי לצ׳ארט: 720 − 100 − 120 = **500 פיקסלים**, מהם ריפוד 10 ורצועת אותיות 22 → **≈ 468 לשורות**.
+- **תקציב העמוד בגובה, ולא במספר שורות:** סכום גובהי השורות (6.2) ≤ 468 פיקסלים ב־320. למשל 6 שורות עם דמויות (366), או 4 עם דמויות ושתיים עם `notes` (448).
+- **ב־390×844:** לפי הרוחב שימדד ב־B5 (ההנחה ≈ 0.94). ‏"7 שורות" הוא הערכה, לא מדידה [R2].
 
-**התקציב של עמוד:** 6 שורות × 4 יחידות = 24, **כולל** היחידות שמתבזבזות על שבירות באותיות. ‏`chartGen` בונה לפי התקציב, ולא לפי מספר תיבות.
+**התקציב ברוחב:** כל שורה ≤ 4 יחידות, כולל השבירות באותיות. ‏`chartGen` בונה לפי שני התקציבים, ולא לפי מספר תיבות.
 
-**האורך הכתוב לכל רמה נגזר מהתקציב:**
+**האורך הכתוב לכל רמה:**
 | רמות | עמודים | תיבות כתובות (טיפוסי) |
 |---|---|---|
 | 1–3 | 1 | 8–12 (רוב התיבות `time`) |
 | 4–7 | 1 | 10–16 |
-| 8–9 | 1 | 12–16 (דמויות בשמיניות = 2 יחידות) |
-| 10–12 | 2 (‏V.S.) | 16–28 |
+| 8–12 | 2 (‏V.S.) | 16–28 |
 
-**מבחן (י) בודק** שכל צ׳ארט שנבנה (12 רמות × 3 גרסאות × 20 seeds) נכנס בעמודים שלו.
+**מבחן (י) בודק** שכל צ׳ארט שנבנה (12 רמות × 3 גרסאות × 20 seeds) נכנס בעמודים שלו, בגובה וברוחב.
 
 ### 6.4 הסמן, שמירת המקום והחלפת עמוד
 
 | רמות | `cursor` | מה רואים |
 |---|---|---|
 | 1–6 | `bar` | התיבה הכתובה הנוכחית מוארת, כולל קפיצות |
-| 7–9 | `letters` | הבזק אחד על התיבה כשמגיעים לאות |
-| 10–12 | `none` | נקודת פעמה ומונה פעמות. המקום על הלומד |
+| 7–8 | `letters` | הבזק אחד על התיבה כשמגיעים לאות |
+| 9–12 | `none` | נקודת פעמה ומונה פעמות. המקום על הלומד |
 
 - **ספירה, קליק ורמז "עכשיו" (נקודת הפעמה) בכל הרמות** ([[timing-cue-always]]).
-- **קריאה קדימה:**
-  - מתג לכל נגינה ("קריאה קדימה"), כבוי כברירת מחדל, מרמה 9.
-  - כשהוא דולק, התיבה הנוכחית מוסתרת.
-  - **זה לא גרסה של הרמה**, ולכן הגרסאות נשארות שוות בקושי (O2).
-  - נגינה עם המתג נרשמת עם דגל.
-- **החלפת עמוד (רמות 10–12)** ([[hands-free-practice]]):
+- **קריאה קדימה:** מתג לכל נגינה, כבוי כברירת מחדל, מרמה 9. כשהוא דולק, התיבה הנוכחית מוסתרת.
+  - **איפה נשמר:** ההעדפה ב־`DrillSettings` של המכשיר (`chartReadAhead`), והערך של כל נגינה ב־`TakeMetrics.drum.readAhead` [הצעה; N9].
+  - **הקרדיט לא משתנה.** זה לא גרסה של הרמה, והגרסאות נשארות שוות בקושי (O2). הדגל משמש את המורה ואת לוג הכיול.
+- **החלפת עמוד (רמות 8–12)** ([[hands-free-practice]]):
   - **קדימה:** בדיוק ב־V.S. הכתוב. המחולל שם את V.S. בסוף תיבת `rest` או `time`.
-  - **אחורה** (אחרי D.S./D.C. לעמוד 1): **על ה־1 של התיבה שאחרי** סימן הקפיצה, לא לפני. ברגע הזה הלומד כבר צריך לדעת לאן.
-  - **לכן ההחלפה לא מודיעה מראש על קפיצה** (O8).
+  - **אחורה** (אחרי D.S./D.C. לעמוד 1): **על ה־1 של התיבה שאחרי** סימן הקפיצה. ברגע הזה הלומד כבר צריך לדעת לאן. **ההחלפה לא מודיעה מראש על קפיצה** (O8).
 
 ### 6.5 מסך הסקירה (אחרי הנגינה)
-- **כרטיס הסקירה תופס בערך 360 פיקסלים ב־320×720** [R1; ‏extras-review-drums-staff-en.png].
-- **לכן במצב chart הצ׳ארט מצטמצם ל־3 שורות:**
-  - שורת השגיאה הראשונה, אחת לפניה ואחת אחריה.
-  - ה־pager הקיים מדפדף בשורות. "1–3 / 6".
+- **מדידה** [R2: ‏extras-review-drums-staff-en.png]: הכותרת נגמרת ב־y ≈ 95; רצועת התיבות ≈ 20; הכרטיס ≈ **385 פיקסלים**.
+- **תיבת הצ׳ארט:** ריפוד 10 + רצועת אותיות 22 + ‏N שורות + pager ≈ 40.
+  - ‏N = 3: ‏95 + 249 + 20 + 385 ≈ 749 > 720. **לא נכנס.**
+  - ‏N = 2 (שורות של 61): ‏95 + 194 + 20 + 385 ≈ 694 ≤ 720.
+- **לכן: 2 שורות צ׳ארט ב־320×720, ו־3 ב־390×844** (המלצה; נבדק ב־14.2). שורה עם `notes` (≈ 102) נספרת כשתיים.
+  - מה מוצג: שורת השגיאה הראשונה ואחת אחריה. ה־pager הקיים מדפדף בשורות. "1–2 / 6".
 - **שורת המשוב הראשונה בראש הכרטיס:** ‏`data-diag="route"` כשהניווט live, אחרת השגיאה הראשונה.
-- **סימון של תיבה כתובה שנוגנה כמה פעמים** (`writtenMap` הוא רבים־לאחד):
-  - כל תו מסומן לפי **הגרוע מבין המעברים**.
-  - מספר המעבר מופיע קטן ליד: "×2".
-  - אפשר לבחור מעבר בהקשה על מספר המעבר.
+- **תיבה כתובה שנוגנה כמה פעמים** (`writtenMap` הוא רבים־לאחד): כל תו מסומן לפי **הגרוע מבין המעברים**; מספר המעבר מופיע קטן ליד ("×2"); הקשה על המספר בוחרת מעבר.
 - **מכות מיותרות:** לא מוצגות באזורי זמן. בתיבות `rest` מוצג ✕ ורוד מעל החמשה, כי שם הן טעות.
-- **Playwright בודק גם את מצב הסקירה** (14.2).
 
-### 6.6 רצועת האותיות
-- **`DrumRoadMap` במצב chart:** שורה אחת, האותיות **בסדר הכתוב**. למשל "A 8 · B 8 · Coda 4".
+### 6.6 רצועת האותיות, ובלי שום מפת דרך אחרת (סבב 2, B3)
+- **`RoadMapStrip` לא מורכב ב־d-chart.** התנאי ב־`Drills.tsx:2862` הופך ל־`{drill.form && !drill.drum?.written && <RoadMapStrip …>}`.
+- **`DrumRoadMap` לא מורכב ב־d-chart.** ב־`DrumScore:131`, במצב chart, **רק** רצועת האותיות שלמטה מוצגת, במקומו (לא לצידו).
+- **רצועת האותיות** (`ChartLetters`, ‏`data-chart-letters`): שורה אחת, האותיות **בסדר הכתוב**. למשל "A 8 · B 8 · Coda 4".
   - האות הנוכחית מוארת רק כש־`cursor` הוא `bar`.
-  - הסימנים עצמם כבר על הצ׳ארט, ולכן מחרוזות `written` לא מוצגות. אין כפילות ([[no-two-layers]]).
-- **ב־320:** עד 8 שבבים בגופן 11 פיקסלים לפחות. אם לא נכנס, רק האותיות.
-- **d-song ו־d-jazz לא משתנים** (זהב DOM, 14.1 (יב)).
+  - אין בלוקים פרושים ואין רמז "הקטע הבא". הסימנים עצמם כבר על הצ׳ארט, ולכן אין כפילות ([[no-two-layers]]).
+  - ב־320: עד 8 שבבים בגופן 11 פיקסלים לפחות. אם לא נכנס, רק האותיות.
+- **d-song ו־d-jazz לא משתנים** (זהב DOM, 14.1 (יב)). הבעיה הקיימת ב־d-song 5 מתוארת ב־2.2.
+- **Playwright** (14.2): במסך הנגינה ובמסך הסקירה, `figure.roadmap` = 0, אין `[data-roadmap="live"]` ואין `[data-roadmap="written"]`.
 
 ---
 
 ## 7. ציון
 
-### 7.1 העיקרון: ראיה היא סטייה מהגרוב של הלומד (D6)
+### 7.1 העיקרון: ראיה היא סטייה מהגרוב של הלומד, מעל רצפה ומול רוב (D6)
 
-**קו הבסיס:**
-- לכל מיקום ברשת (שש-עשרית או טריולה, לפי 7.3) בתיבה, אוספים את **הדפוס של הלומד עצמו** מ־1–2 תיבות הזמן הקודמות באותו אזור. תיבות עם דמות או Fill לא נכנסות.
-- **הדפוס:**
-  - קבוצת הכלים שנוגנו במיקום;
-  - חציון ה־velocity לכל כלי;
-  - האם קול הזמן נוגן שם.
-- **אם אין תיבת זמן קודמת** (דמות בתיבה הראשונה של אזור), הבסיס הוא חתימת הסגנון מ־7.4: המיקומים שהסגנון צפוי למלא.
+**רצפת velocity:** מכה נחשבת (לראיה, לבסיס, להכנה ול־Fill) רק אם ה־velocity שלה ≥ הרצפה של הכלי:
+- `KitProfile.vel[voice].soft` כשקיים (‏drumKit.ts:68);
+- אחרת 50% מחציון הכלי באזור.
+- **תווי רפאים לעולם לא ראיה**, ולא נכנסים לבסיס.
 
-**ראיה במיקום p** (בחלון `drumWindow`) היא אחד מהבאים:
+**קו הבסיס** לכל מיקום ברשת (שש-עשרית או טריולה, לפי הרשת של האזור, 7.3):
+- **תיבות:** עד 2 תיבות זמן **לפני** ועד 2 **אחרי**, באותו אזור. תיבות עם דמות, הכנה, Fill או הפסקה לא נכנסות. הניתוח רץ אחרי הנגינה, ולכן גם התיבות שאחרי זמינות.
+- **רוב:** כלי "שייך לבסיס" במיקום p אם הוא נוגן שם (מעל הרצפה) **בלפחות 2 מ־4** תיבות. אם יש רק 1–2 תיבות, מספיקה אחת.
+- **סדר הנפילה** כשאין תיבת זמן באזור (S6):
+  1. תיבות הזמן הקרובות, לפני או אחרי, באותו אזור;
+  2. תיבות זמן של **אותו סגנון** באזור אחר של אותה נגינה;
+  3. חתימת הסגנון של 7.4, אחרונה.
+- **`chartGen` מבטיח** שלכל תיבה עם דמות יש תיבת זמן במרחק של 2 תיבות לכל היותר באותו אזור (10.3). לכן שלב 3 כמעט לא קורה, ומבחן (ה2) סופר כמה פעמים.
+
+**חלון הראיה:** ‏`min(חלון השלב, 0.35 × מרווח הרשת של האזור)`. ב־♩120 בשש-עשריות: ‏min(60, 44) = 44 מ״ש.
+
+**ראיה לדמות ens קצרה במיקום p:**
 | # | ראיה | |
 |---|---|---|
-| E1 | קראש, כשבבסיס אין קראש ב־p | |
-| E2 | מכה בכלי שאין בבסיס ב־p (סנר ב"וְ" שבבסיס ריק, קיק במקום שאין בו קיק) | |
-| E3 | הדגשה: ‏velocity מעל חציון הבסיס ב־p לפחות בפער ההדגשה מהכיול (`accentGap`) | |
-| E4 | הפסקת זמן: קול הזמן חסר לפחות שמינית אחרי p, במקום שבבסיס הוא מנגן | [R1: Williams] |
+| E1 | קראש מעל הרצפה, כשבבסיס אין קראש ב־p | ראו "רכיבה על קראש" למטה |
+| E2 | **מכת יד** (סנר, רים או קרוס־סטיק, טום) מעל הרצפה, בכלי שאין בבסיס ב־p | |
+| E2u | **קיק ויד יחד** ב־p, כשבבסיס אין שניהם יחד ב־p | |
+| E3 | הדגשה: ‏velocity ≥ חציון הבסיס של הכלי ב־p + פער. **הפער = ½ (loud − soft) של הכלי** מ־`KitProfile.vel` | **בלי `kit.vel`, ‏E3 כבוי** ורק E1, ‏E2, ‏E2u, ‏E4 פעילים [R2] |
+| E4 | הפסקת זמן: קול הזמן חסר ב־p, כשבבסיס הוא מנגן שם | [R1: Williams] |
 
+- **קיק לבד** (בלי יד) נחשב **רק** דרך E3 או E4 (O15). מכת קיק במקום שבבסיס אין קיק **איננה** E2, כי הלומד משנה את הקיק מתיבה לתיבה [R2].
 - **מכה שהבסיס כבר מנגן ב־p, באותו כלי ובאותה עוצמה, איננה ראיה.** סנר הבקביט על 2 לא "תופס" דמות על 2.
-- **דמות שנופלת על מיקום שהבסיס תמיד מנגן בו** תוכל לקבל ראיה רק דרך E1, ‏E3 או E4. ‏`chartGen` מעדיף מיקומים אחרים לדמויות קצרות (10.1).
+- **`chartGen` לא שם דמויות קצרות** על מיקומי הבקביט של הסגנון, ולא על מיקומי הקיק הנפוצים שלו (למשל ה"וְ" של 3 ברוק) (10.3).
+
+**רכיבה על קראש** (פזמון רוק, shout בביג־בנד; S5): כשקול הזמן של האזור הוא הקראש, הראיה לדמות ens **ארוכה** היא אחד מאלה: E3 על הקראש; קראש עם קיק במקום שבבסיס אין קיק; או E4.
 
 ### 7.2 דמויות
 
 | דמות | עוברת אם | נבדק גם |
 |---|---|---|
-| ens ארוכה | E1 (קראש), ולצידו קיק או סנר בחלון | — |
-| ens קצרה | E2, ‏E3 או E4, בכלי מ־`anyOf` הקצר | **קראש בדמות קצרה:** בערכה ששולחת חנק, חנק בזמן = עובר, ופתוח = נכשל עם השורה. **בערכה בלי נתוני חנק:** האורך **לא נמדד** (לא עובר ולא נכשל על האורך), עם `notMeasuredLine` "אורך הדמות לא נמדד בערכה הזו" |
-| ens מודגשת | כמו למעלה, ו־E3 | |
-| section (רקע) | **קול הזמן לא נעצר** (אין E4) ואין קראש (אין E1) | **הקצב של דמות הסקציה עצמה לא נמדד** בגרסה הזו. מוצג כטיפ דרך `notMeasuredLine` |
+| ens ארוכה | E1 (או הכלל של רכיבה על קראש), ולצידו קיק או סנר בחלון | — |
+| ens קצרה | E2, ‏E2u, ‏E3 או E4 | **קראש בדמות קצרה:** בערכה ששולחת חנק, חנק בזמן = עובר, ופתוח = נכשל עם השורה. **בערכה בלי נתוני חנק:** האורך **לא נמדד** (7.9) |
+| ens מודגשת | כמו למעלה, ו־E3 (כש־E3 פעיל) | |
+| section (רקע) | **רק כישלון, ולא במכנה** (S4 של B2): קראש (E1) או הפסקת זמן (E4) על דמות סקציה = שורת כישלון | **הקצב של דמות הסקציה עצמה לא נמדד** (7.9) |
 
-- **הכלל `figures`:** שיעור הדמויות שעברו ≥ `figures.share`.
+- **הכלל `figures`:** שיעור דמויות ה־**ens** שעברו ≥ `figures.share` (⚙ 0.8 בשלב 1, 0.9 בשלבים 2–3). דמויות סקציה **לא** במכנה, ולכן צ׳ארט עם הרבה דמויות סקציה לא מקל.
 - **שורת המשוב** אומרת מה נוגן מול מה נכתב (DF): "תיבה 12, דמות קצרה על ה'וְ' של 2: לא השתנה כלום מהגרוב."
 
-### 7.3 תחושת זמן
+### 7.3 תחושת זמן, מזרם המכות (D12)
 
-| נמדד | איך | כלל |
+**קול הזמן:** הכלי עם הכי הרבה מכות מעל הרצפה באזור, מבין **היי־האט (סגור ופתוח יחד)**, רייד, היי־האט ברגל, **קראש וצ׳יינה** (S5). כלל `time:voice` נכשל רק כשאין באזור **אף מצילה ואף היי־האט**.
+
+| נמדד | איך (רק מכות קול הזמן, בלי חלונות דמות, הכנה ו־Fill) | כלל |
 |---|---|---|
-| **קול הזמן** | הכלי עם הכי הרבה מכות מבין היי־האט, רייד והיי־האט ברגל | `time:voice` |
 | **רשת** | לכל אזור, **החלוקה שמתאימה הכי טוב** מבין שמיניות, שש-עשריות וטריולות (שגיאה ריבועית מינימלית) | — |
-| **יציבות** | ‏SD של קול הזמן מול הרשת, **בלי** החלקים המסווינגים (ה"וְ" בסווינג ובשאפל). אותם שופטים לפי יחס, ב־`goal.swing` הקיים | `time.steady` (⚙ 25/16/11 מ״ש לפי שלב) |
-| **סחף** | ריבועים פחותים לאזור | ≤ 2% |
-| **רצף** | אין תיבה עם פחות מ־3 מכות | `time:drop` |
-| **כיס** | ממוצע קבוע עד ±25 מ״ש מותר | כמו `goal.pocket` |
+| **יציבות** | ‏SD של היסטי המכות מהרשת, **סביב הממוצע של האזור** (כך שכיס קבוע לא נכשל). בלי ה"וְ" באזורי סווינג/שאפל | `time:steady` (⚙ 25/16/11 מ״ש לפי שלב) |
+| **כיס** | ממוצע ההיסטים | **מדווח, לא נשפט.** ‏`goal.pocket` לא נקבע |
+| **סחף** | שיפוע ריבועים פחותים של ההיסטים לאורך האזור | `time:drift` ≤ 2% |
+| **רצף** | אין תיבה עם פחות מ־3 מכות (מכל כלי) | `time:drop` |
+| **סווינג** | לכל פעמה עם מכה על הפעמה ומכה על ה־skip (חלק הטריולה השלישי, בחלון): ‏`r = (t_skip − t_beat) / (t_next − t_skip)`. החציון לאזור | `time:swing`: ‏swing 1.4–2.6, ‏shuffle 1.6–2.6. **מעל ♩220 נבדקת רק נוכחות** (היחס מתיישר) |
+| **שינוי טמפו** | ‏IOI חציוני של קול הזמן (מנורמל לצעד הרשת) בשתי התיבות שלפני השינוי ובשתיים שאחריו. היחס מול היחס הכתוב | `time:tempo`: ±4% |
 
-**לא נשפט, וכתוב ככה ללומד:**
-- טעם.
-- התאמה לשיר מעבר לחתימת הסגנון.
-- תגובה לסולן.
-- סאונד.
-- מקום לפני דמות (טיפ).
+- **שינוי משקל** (d-chart-10) לא נשפט כמדד נפרד: הלהקה נושאת אותו, והנחיתה על ה־1 שאחריו היא נחיתה (7.6).
+
+**לא נשפט, וכתוב ככה ללומד:** טעם; התאמה לשיר מעבר לחתימת הסגנון; תגובה לסולן; סאונד; מקום לפני דמות (טיפ); הכיס (מדווח).
 
 ### 7.4 חתימות הסגנון (shadow, O3)
 **סגנון עובר אם 75% מהתיבות עומדות בכלל** ⚙. ב־shadow הערך נשמר ב־`TakeMetrics.drum.styleFit` ומוצג רק במורה ובלוג הכיול.
 
 | סגנון | כלל |
 |---|---|
-| rock / pop | סנר על 2 ו־4, קיק על 1, קול זמן בשמיניות, ברבעים **או בשש-עשריות** |
+| rock / pop | סנר על 2 ו־4, קיק על 1, קול זמן בשמיניות, ברבעים **או בשש-עשריות**, או קראש |
 | funk | קול זמן בשש-עשריות **או** תווי רפאים, סנר על 2 ו־4 |
 | halftime | סנר על 3 ולא על 2 ו־4 |
-| shuffle | קול זמן על חלקי הטריולה, יחס 1.6–2.6 |
-| swing | רייד על כל פעמה ועל ה־skip, יחס 1.4–2.6 (‏`goal.swing`; בטמפו מהיר היחס מתיישר, ולכן מעל ♩220 נבדקת רק נוכחות), היי־האט ברגל על 2 ו־4 |
+| shuffle | קול זמן על חלקי הטריולה, יחס 1.6–2.6 (‏`time.swing`) |
+| swing | רייד על כל פעמה ועל ה־skip, יחס 1.4–2.6 (‏`time.swing`; מעל ♩220 נוכחות), היי־האט ברגל על 2 ו־4 |
 | swing2 | כמו swing, והרייד ברבעים מותר |
 | ballad | קול זמן ברבעים או בטריולות, עד mf |
 | bossa / samba | דפוס הקיק של הסגנון כמו ב־`src/engine/drills/drumStyles.ts`, ב־75% מהתיבות |
-| onedrop | ‏one drop: אין קיק על 1, קיק וסנר או קרוס־סטיק על 3 |
+| onedrop | אין קיק על 1, קיק וסנר או קרוס־סטיק על 3 |
 
-### 7.5 דינמיקה (כולל pp, ‏mp, ‏ff, ‏sfz ושעון חול)
+### 7.5 דינמיקה, מזרם המכות (D12)
 - **שלוש רצועות מדידה, כמו היום** (`p | mf | f`): ‏pp ו־p → `p`, ‏mp ו־mf → `mf`, ‏f ו־ff → `f`. ה־`dyn` של `DH`/`ExpNote` **לא משתנה**.
-- **השוואה רק בין אזורים מסומנים באותה נגינה:** חציון ה־velocity ביחס 1.15, כמו `arc`.
-  - **צ׳ארט עם סימן דינמיקה אחד:** הדינמיקה **לא נמדדת** (אין עם מה להשוות), עם שורת "לא נמדד".
-- **שעון חול:** ‏`goal.swell` הקיים (R² ועלייה).
-- **sfz:** כלל הדגשה (E3) במיקום.
+- **אזור דינמי** (`dyn.zones`): חציון ה־velocity של **כל המכות** באזור מעל הרצפה, **בלי** חלונות דמות, הכנה ו־Fill. אזור נמדד רק אם יש בו 2 תיבות ו־12 מכות לפחות.
+  - **כלל `dyn:zone`:** בין שני אזורים סמוכים עם רצועה שונה, היחס בין החציונים ≥ 1.15 בכיוון הנכון (הסף של `arc` היום).
+  - **צ׳ארט עם רצועה אחת בלבד:** הדינמיקה **לא נמדדת** (7.9).
+- **שעון חול** (`dyn.hairpins`, לפחות 2 תיבות): חציון ה־velocity **לכל פעמה** בטווח (אותן מכות), ורגרסיה לינארית עליהם. דרושות 6 פעמות עם מכות לפחות.
+  - **כלל `dyn:hairpin`:** ‏R² ושיעור העלייה (או הירידה) מול הספים של `goal.swell` היום (‏drumAnalyze.ts:388–400, הכלל 545–549). רק הנתונים מוחלפים, לא הספים.
+- **sfz** (`dyn.sfz`): כלל E3 במיקום (כש־E3 פעיל; אחרת "לא נמדד").
 
-### 7.6 Fill, ‏Solo והפסקות
+### 7.6 Fill, ‏Solo, הפסקות ונחיתות
 - **Fill:** סטייה מהבסיס. **אחד מהשניים:**
-  - קול הזמן עוצר לפחות פעמה אחת בתיבה;
-  - לפחות 4 מכות בטומים או בסנר, במיקומים או בכלים שאין בבסיס.
-  
-  **ובנוסף:** נחיתה על ה־1 הבא, קראש עם קיק או סנר, ±25 מ״ש (`goal.landing`).
-- **Solo N:** כמו `goal.impro`: לפחות 2 מכות לתיבה, והנחיתה. התוכן לא נשפט.
-- **הפסקה (`rest`):** לכל היותר מכה אחת לתיבה. **היציאה ממנה** היא נחיתה.
+  - קול הזמן עוצר לפחות פעמה אחת בתיבה (4 מיקומי שש-עשרית או 3 של טריולה ברצף);
+  - **לפחות 5 מכות יד** (סנר, טומים, רים) מעל הרצפה, במיקומים או בכלים שאין בבסיס [sim: ב־4 מכות, גרוב פאנק עובר ב־6.8%].
+- **Solo N:** לפחות 2 מכות לתיבה מעל הרצפה. התוכן לא נשפט.
+- **הפסקה (`rest`):** לכל היותר מכה אחת לתיבה.
+- **נחיתה** (`landings`, כלל `landing:chart`): אחרי Fill, אחרי Solo, וביציאה מהפסקה.
+  - **מזרם המכות:** בחלון של ±max(25 מ״ש, חלון הראיה) סביב ה־1: **קראש, ועמו קיק או סנר**. השגיאה = ההיסט של הקראש.
+  - **לא** `goal.landing`, שדורש ExpNote של קראש וקיק (2.4).
 
 ### 7.7 ה־verdict של נגינה ב־d-chart
-- **clean:** כל הכללים הפעילים עומדים:
-  - `figures`, ‏`setups`, ‏`fills`, ‏`rests`, נחיתות;
-  - `time:*`;
-  - `notes` של תיבות כתובות;
-  - דינמיקה כשנמדדת.
+- **clean:** כל הכללים הפעילים עומדים: ‏`figures`, ‏`setups`, ‏`fills`, ‏`rests`, ‏`landing:chart`, ‏`time:*`, ‏`notes` של תיבות כתובות, ו־`dyn:*` כשנמדד.
 - **almost / not:** לפי חוק ה־25% הקיים.
 - **כשהניווט ב־shadow ויש סדרת כישלונות** (בדרך כלל מסלול שגוי):
   - **המשוב מציג שתי שורות לכל היותר:** "מתיבה 17 הדמויות לא תואמות את הצ׳ארט", והשורה של הכלל הראשון שנכשל.
   - **לא נטען שום דבר על המסלול** כל עוד `route.live` כבוי.
+
+### 7.8 הסימולציה: מה נמדד, ומה היעד
+
+**היעדים** (S5 של B2):
+- **גרוב בלבד עובר** `figures`, ‏`setups` או `fills`: **≤ 5% לנגינה**, לכל סגנון.
+- **קורא נכון נכשל** (תפיסה בסנר או בסנר+קיק, הכנה נכונה): **≤ 5% לנגינה**, לכל סגנון.
+- היעד הוא **לנגינה**, כי הוא שמזין את ה־verdict. הערכים **לדמות** מוצגים גם הם, כי הם מזינים את שורות האבחון.
+
+**ההרצה:** `python -I sim3.py rich u j f5`, בתיקייה `C:\Users\user\AppData\Local\Temp\claude\c436aed9916024df\57bda23e-51bd-4f86-ad22-8f0f9a6e9cb4\scratchpad\dc3\`. ‏20,000 ניסויים לתא, ‏seed 11.
+
+**מודל הגרוב** (של הסוקר מסבב 2, ‏`dc2/sim.py`, ועוד הרחבה):
+- **rock:** היי־האט בשמיניות (vel 80), סנר 2 ו־4 (100), קיק 1 ו־3, ווריאציות קיק לכל תיבה (p 0.10–0.35 לחמישה מיקומים).
+- **funk:** היי־האט בשש-עשריות (70), סנר 2 ו־4 (105), ווריאציות קיק (p 0.2–0.5), **תווי רפאים** (p 0.22 לשש-עשרית, vel 30).
+- **swing:** רייד על כל פעמה ועל ה־skip, רגל על 2 ו־4, קומפינג אקראי בסנר ובקיק (p 0.13 לחלק טריולה, vel 45/70/95).
+- **ההרחבה (`rich`):** ברוק, עיטורי סנר על שש-עשריות לא זוגיות (p 0.06, vel 70–95) והשמטות היי־האט (p 0.03). בפאנק, הדגשות סנר (p 0.12, vel 70–100) והשמטות היי־האט (p 0.05).
+- **רצפה 50, ‏soft 50, ‏loud 110, ולכן פער E3 = 30.**
+- **קורא נכון:** דמות קצרה = סנר vel 95 (או סנר וקיק vel 95) ב־p, הזמן ממשיך. הכנה נכונה = סנר vel 85 ב־p−2 ו־p−1 (שש-עשריות) או ב־p−1 (טריולה), **ותפיסת הדמות**.
+- **מיקומי דמויות קצרות:** בלי בקביט (רוק/פאנק: 4, 12; סווינג: פעמות 2 ו־4).
+- **הנגינה:** 6 דמויות עם share 0.8 (צריך 5 מ־6), ‏4 הכנות עם share 0.75 (צריך 3 מ־4).
+
+**התוצאות, בסיס רוב (maj4), עם `rich`** [sim]:
+| סגנון | גרוב לבד: ראיה לדמות | נכון בסנר: נכשל, לדמות | נכון בסנר+קיק: נכשל, לדמות | גרוב לבד: הכנה | הכנה נכונה: נכשלת | גרוב לבד: Fill | **גרוב לבד עובר `figures`, לנגינה** | **גרוב לבד עובר `setups`, לנגינה** | **קורא נכון נכשל `figures` (סנר), לנגינה** [calc] | **הכנות נכונות נכשלות, לנגינה** [calc] |
+|---|---|---|---|---|---|---|---|---|---|---|
+| rock | .028 | .000 | .000 | .002 | .007 | .000 | .0000 | .0000 | .000 | .000 |
+| funk | .156 | .061 | .025 | .050 | .077 | .022 | .0005 | .0005 | **.047** | .032 |
+| swing | .043 | .009 | .000 | .004 | .020 | .000 | .0000 | .0000 | .001 | .002 |
+
+**על מודל הסבב 2 בלי `rich`:** רוק ופאנק 0 בכל העמודות; סווינג .045 / .009 / .000 / .004 / .018 / .000, ולנגינה 0.
+
+**איך לקרוא את הטבלה:**
+- **כל היעדים לנגינה מתקיימים.** הכי קרוב: קורא נכון בפאנק שתופס בסנר לבד נכשל ב־`figures` ב־4.7% מהנגינות. **לדמות** זה 6.1%, מעל 5%, בגלל עיטורי הסנר של הגרוב עצמו. בסנר+קיק זה 2.5% לדמות. לכן התדריך מלמד "סנר, או סנר וקיק" (O15).
+- **"גרוב לבד: ראיה לדמות" בפאנק (15.6%)** משפיע רק על שורות האבחון ("נתפסה"), לא על ה־verdict: לנגינה זה 0.05%.
+- **עמודת "קיק לבד בלי הדגשה נחשב"** בהרצה (16.1% בפאנק) **שווה לרעש של הגרוב** (15.6%): הקיק לא מוסיף כלום, והראיה באה מעיטורי הגרוב באותו מיקום. כלומר הכלל של O15 עובד.
+- **למה רוב ולא איחוד:** בבסיס של איחוד (תיבה אחת מספיקה), קורא נכון בפאנק נכשל ב־35% לדמות ובסווינג ב־15%. הרוב מוריד ל־6.1% ו־0.9%.
+
+**ההכנה מחוברת לדמות (joint), וזה שינוי מכוון:**
+- **הכלל:** הכנה נחשבת רק אם יש בחלון שלה מכת יד חדשה **וגם** לדמות שאחריה יש ראיה (9.1).
+- **המחיר:** לומד שמכין נכון אבל מחמיץ את הדמות נכשל פעמיים (בדמות ובהכנה). המשוב מציג אז רק את שורת הדמות.
+- **למה:** בלי החיבור, גרוב פאנק "מכין" לבד:
+
+| כלל ההכנה (maj4, ‏`rich`) | פאנק: גרוב לבד, להכנה / לנגינה | פאנק: הכנה נכונה נכשלת | סווינג: הכנה נכונה נכשלת |
+|---|---|---|---|
+| מכת יד חדשה אחת בחלון (`rich u f5`) | .326 / **.104** | .017 | .010 |
+| שתי מכות יד חדשות (`rich u s2 f5`) | .044 / .0003 | **.258** | **.956** (הכנה בטריולה היא מכה אחת) |
+| **מכה אחת, ומחוברת לדמות** (`rich u j f5`, הנבחר) | .050 / .0005 | .077 (לנגינה .032) | .020 |
+
+### 7.9 "לא נמדד": שורות מהנגינה (S17)
+- `notMeasuredLine(drill, src)` (‏notMeasured.ts:14) מחזיר שורה **אחת** מהתרגיל בלבד. השורות כאן תלויות בנגינה ובערכה.
+- **לכן `honestLines(drill, m)`** (‏notMeasured.ts:35) מורחב: הוא קורא את `m.drum.chartNotes` ומוסיף **עד 2 שורות** ([[compact-questions-feedback]]), לפי הסדר:
+  1. `choke`: "אורך הדמות לא נמדד בערכה הזו" (אין נתוני חנק);
+  2. `noVel`: "הדגשות לא נמדדו: הערכה לא כוילה לעוצמה" (אין `kit.vel`, ‏E3 כבוי);
+  3. `oneDyn`: "הדינמיקה לא נמדדה: יש רק סימן אחד";
+  4. `section`: "הקצב של דמויות הסקציה לא נמדד";
+  5. `route`: "הניווט לא נמדד ברמה הזו" (רמות 1–3, 8.5).
 
 ---
 
@@ -589,57 +667,59 @@ dyn?: { zones: { from: number; to: number; band: 'p' | 'mf' | 'f' }[] };
 
 | עוגן | מה מאשר אותו |
 |---|---|
-| `restIn` | לכל היותר מכה אחת בתיבת הפסקה |
-| `restOut` | כניסה בתיבה שאחרי |
-| `longEns` | E1, קראש **במיקום שאינו ה־1 של אות.** מתופפים מכים קראש בפתיחת פרזה גם בלי לקרוא |
-| `accEns` | ‏E3 או E4 במיקום **שאינו** מיקום בקביט של הסגנון |
-| `fillLand` | סטייה של Fill (7.6) ונחיתה |
+| `rest` | **זוג אחד:** לכל היותר מכה אחת בכל תיבות ההפסקה, **וגם** כניסה בתיבה שאחריה. כניסה לבד לא נחשבת, כי כל גרוב "נכנס" (S2) |
+| `longEns` | E1 (או הכלל של רכיבה על קראש), **לא על פעמה 1 ולא על ה"וְ" של 4 שלפני אות** |
+| `accEns` | ‏E3 או E4, באותם תנאים, **ולא** על מיקום בקביט של הסגנון |
+| `fillLand` | סטייה של Fill (7.6) ונחיתה (7.6) |
 
-- **קראש באות, ודמויות קצרות בלי הדגשה, לא נחשבים עוגנים.**
+- **למה לא פעמה 1** (S3): מתופפים מכים קראש על 1 בכל אות, אחרי כל Fill, ביציאה מהפסקה ובכל פרזה של 8 תיבות, ושם ההיי־האט נעצר (E4) והקיק מודגש (E3). לכן עוגן על 1 מאושר בידי גרוב. אותו דבר ל"וְ" של 4 לפני אות (pickup).
 - **הבסיס של כל מסלול מחושב לפי התיבות שהמסלול הזה מנגן.**
 
 ### 8.2 קבוצה סגורה, ופענוח לפי הסדר
 - **`routes(chart)`:** המסלול הנכון, וכל מסלול עם טעות אחת שהסימנים מאפשרים. לכל טעות שתי גרסאות, עם `resync` ובלי.
-- **פענוח לפי הסדר:**
-  - אחרי שנמצאה טעות והתאוששות, מריצים שוב את `routes(chart, { playBar })` מהאות של ההתאוששות.
-  - כך מזוהות **שתי טעויות** בנגינה אחת. מבחן (ד).
-- **מסלול בלי התאוששות שעובר את סוף הלהקה:** הנגינה נגמרת בסוף הלהקה, ‏`play` נחתך שם, ורק התיבות שבתוך הנגינה נספרות.
+- **פענוח לפי הסדר:** אחרי שנמצאה טעות והתאוששות, מריצים שוב את `routes(chart, { playBar })` מהאות של ההתאוששות. כך מזוהות **שתי טעויות** בנגינה אחת.
+- **מסלול בלי התאוששות שעובר את סוף הלהקה:** הנגינה נגמרת בסוף הלהקה, ‏`play` נחתך שם.
 
-### 8.3 ההחלטה
-- **ציון למסלול:** +1 לכל עוגן שלו שהתקיים, ‏−1 לכל עוגן שלו שלא התקיים.
-- **הכלל, פעם אחת:** **בוחרים מסלול שגוי רק אם הציון שלו גבוה מהציון של המסלול הנכון ועוד `margin`** (⚙ 2). אחרת המסלול הנכון.
-- **"אבוד":** כל המסלולים מתחת ל־40% מהעוגנים שלהם. השורה תהיה "איבדתם את המקום מתיבה N", כש־N הוא העוגן הראשון שהוחמץ ברצף.
-- **ב־shadow** (`route.live: false`):
-  - הכול מחושב ונשמר ב־`TakeMetrics.drum.route`.
-  - מוצג רק במורה ובלוג הכיול.
-  - אין השפעה על ה־verdict.
-- **live, אחרי O11:**
-  - כלל `route`, עם **שורה אחת** (DF): "ב־D.S. חזרתם להתחלה (תיבה 1) ולא ל־𝄋 (תיבה 9)."
-  - הכללים בין הטעות להתאוששות מושעים.
-  - ה־verdict לפי O11.
-- **הלהקה מנגנת את המסלול הנכון, כולל הדמויות** (D8). זה רמז שמיעתי מכוון. לכן הכלל מודד קריאה **ו**הקשבה, כמו בעבודה.
+### 8.3 ההחלטה: רק בחלון ההתפצלות, ורק על ראיה חיובית (S1)
+- **חלון ההתפצלות** של מסלול שגוי w: מתיבת ההחלטה (`at`) עד ההתאוששות, או עד סוף הקצר מבין שני המסלולים. **שני המסלולים נשפטים על אותו טווח של תיבות נגינה.**
+- **עוגנים "של w בלבד":** עוגנים של w בחלון שאין למסלול הנכון באותו מיקום נגינה. ולהפך, "של הנכון בלבד".
+- **שם מסלול שגוי נאמר רק אם שני התנאים מתקיימים:**
+  1. **לפחות 2** מהעוגנים של w בלבד אושרו;
+  2. ‏`S_w > S_c + margin` (⚙ 2), כש־`S` = אושרו − הוחמצו, **רק על העוגנים "של בלבד" בחלון**.
+- **החמצה לבד לא מאשימה במסלול.** עוגנים נכונים שהוחמצו נותנים שורות של דמויות או "אבוד", לעולם לא טענת מסלול.
+  - הדוגמה של הסוקר: מסלול נכון, וכל 6 הדמויות של האות האחרונה הוחמצו. ל־earlyCoda אין 2 עוגנים "שלו בלבד" שאושרו, ולכן אין טענה.
+- **"אבוד":** כל המסלולים מתחת ל־40% מהעוגנים שלהם בחלון. השורה: "איבדתם את המקום מתיבה N", כש־N הוא העוגן הראשון שהוחמץ ברצף.
+- **ב־shadow** (`route.live: false`): הכול מחושב ונשמר ב־`TakeMetrics.drum.route`, מוצג רק במורה ובלוג הכיול, ובלי השפעה על ה־verdict.
+- **live, אחרי O11:** כלל `route` עם **שורה אחת** (DF): "ב־D.S. חזרתם להתחלה (תיבה 1) ולא ל־𝄋 (תיבה 9)." הכללים בין הטעות להתאוששות מושעים.
+- **הלהקה מנגנת את המסלול הנכון, כולל הדמויות** (D8). זה רמז שמיעתי מכוון.
 
 ### 8.4 חוק המחולל: כל טעות ניתנת לזיהוי **גם עם גרוב**
-**לכל מסלול שגוי:**
-- **(א)** לפחות 2 **עוגנים חזקים** (8.1) שונים מהמסלול הנכון, בתוך 4 תיבות אחרי נקודת ההחלטה;
-- **(ב)** סימולציה של "גרוב בלבד" לא מאשרת אף אחד מהעוגנים האלה. הסימולציה היא:
-  - גרוב טיפוסי של הסגנון, מ־d-rock, ‏d-funk או d-jazz;
-  - קראש בתחילת כל פרזה של 4 תיבות;
-  - Fill רשות אחד לכל 8 תיבות, במיקום אקראי.
+**לכל מסלול שגוי, ברמות שבהן הניווט נמדד (8.5):**
+- **(א)** לפחות 2 **עוגנים חזקים** (8.1) "של w בלבד" או "של הנכון בלבד", בתוך 4 תיבות אחרי נקודת ההחלטה;
+- **(ב)** סימולציה של "גרוב בלבד" (14.1 (ג)) לא מאשרת אף אחד מהם.
 
-**צ׳ארט שלא עומד בחוק נבנה מחדש עם ה־seed הבא.** מבחן (ג).
+**הסימולציה של "גרוב בלבד"** (S3):
+- גרוב של הסגנון עם ווריאציה לכל תיבה, כמו 7.8 (`rich`);
+- **קראש על ה־1 של כל אות במסלול הנכון**, עם השמטת היי־האט והדגשת קיק;
+- **פזמונים עם רכיבה על קראש** (באות שהסגנון שלה rock/pop/funk ושהיא הפזמון);
+- **Fill כל 4–8 תיבות**, שנגמר באות.
 
-**בפועל:** לפני כל סימן, המחולל שם בשתי הדרכים חומר שונה. למשל:
-- סיומת 1 נגמרת בהפסקה וסיומת 2 בדמות ארוכה;
-- או: ל־𝄋 קודמת הפסקה ולהתחלה לא.
+**ניסיונות:** עד **50** seeds. אחר כך המחולל עובר ל**תבנית הגיבוי של הגרסה** (תבנית צורה קבועה לכל רמה וגרסה, שמבחן (ג) מוכיח שהיא עומדת בחוק). כך הסימן של הרמה נשאר, והבנייה תמיד נגמרת (S4).
+
+**בפועל:** לפני כל סימן, המחולל שם בשתי הדרכים חומר שונה. למשל: סיומת 1 נגמרת בהפסקה וסיומת 2 בדמות ארוכה על ה"וְ" של 2; או ל־𝄋 קודמת הפסקה ולהתחלה לא.
+
+### 8.5 באילו רמות הניווט נמדד (S4)
+- **רמות 1–3: לא נמדד.** ברמה 1 אין קפיצות. ברמות 2–3 אין הפסקות, וברמה 2 אין דמויות, ולכן העוגן היחיד הוא `fillLand`, והחוק של 8.4 היה מכריח Fill כל 2 תיבות. ‏`route.measured = false` והשורה `route` של 7.9.
+- **מרמה 4 (הפסקות ודמויות): נמדד ב־shadow.** כל צ׳ארט עומד בחוק של 8.4.
 
 ---
 
 ## 9. הכנות, ומנועים קיימים
 
 ### 9.1 הכנות
-- **לכל דמות ens:** חלון מהפעמה שלפניה (שמיניות), או משני חלקי הטריולה שלפניה (סווינג), ועד הדמות.
-- **בחלון צריכה להיות ראיה E2 או E3** בסנר, בטומים או בקיק. **בקביט במקום הקבוע שלו לא נחשב.**
+- **החלון:** הפעמה שלפני הדמות. בשש-עשריות 4 מיקומים (p−4 עד p−1), בטריולות 2 (p−2, ‏p−1).
+- **הכלל (joint, 7.8):** הכנה נחשבת אם יש בחלון **לפחות מכת יד אחת** (סנר, טום, רים) מעל הרצפה, בכלי שאין בבסיס באותו מיקום, **וגם** לדמות שאחריה יש ראיה (7.1).
+- **קיק לבד בחלון לא נחשב.** בקביט במקום הקבוע שלו לא נחשב (הוא בבסיס).
 - **כלל `setups.share`** ⚙ 0.75.
 - **התוכן חופשי** [?: ההנחיות המפורטות ב־3.3 לא נבדקות].
 - **ברמה 7:** ההכנה כתובה פעם אחת בהדגמה של התדריך. בנגינה עצמה היא לא כתובה.
@@ -648,112 +728,173 @@ dyn?: { zones: { from: number; to: number; band: 'p' | 'mf' | 'f' }[] };
 | צורך | מנוע קיים | שינוי |
 |---|---|---|
 | טיימליין | `timeline.ts` | אין |
-| צורה, להקה לפי קטע | `roadmap.ts` `applyForm` | אין |
+| צורה, להקה לפי קטע | `roadmap.ts` `applyForm` | אין (הקטעים בלי `groove`/`fillBefore`) |
 | תווים כתובים | `drums.ts` `bar`, ‏`finish` | אין |
 | גרוב, מכות, נחיתות של שירים | `buildSong` | **לא בשימוש ב־d-chart. לא משתנה** |
 | חמשה | `DrumScore` | מצב chart, תחת `drill.drum.written` |
-| ניתוח | `analyzeDrumTake` | ‏`anyOf`, ‏`figure`, ‏`goal.time/figures/fillZones/setups/rests/route/dyn`. כולם תחת `drill.drum.written` |
+| מפת דרך | `RoadMapStrip`, ‏`DrumRoadMap` | **לא מורכבים** תחת `drill.drum.written` (6.6) |
+| ניתוח | `analyzeDrumTake` | **שמירות (5.4) ומדדים חדשים מזרם המכות** (7.1–7.6): ‏`anyOf`, ‏`goal.time/figures/setups/fillZones/rests/landings/route/dyn`. כולם תחת `drill.drum.written` |
 | טופס ב־prog | `withProg` | דילוג תחת `drill.drum.written` |
 | להקה | `drillBandHits` | `band.figures` |
-| "לא נמדד" | `notMeasuredLine` | שורות: סגנון, אורך, דינמיקה יחידה, סקציה |
+| "לא נמדד" | `honestLines(drill, m)` | **מורחב** בשורות של 7.9 |
+| זמן לימוד | `usePrep` (DrillTake.tsx:887–900) | מפתח לפי `chartSeed` (10.2) |
+| ערוץ | `defaultChannel` (channel.ts:23–33) | קלט "צ׳ארט חדש" (10.4) |
 
-### 9.3 הקשר ל־d-song 5, ‏d-jazz 11 ו־d-synco
+### 9.3 הקשר ל־d-song 5, ‏d-jazz 10–11 ו־d-synco
 - **d-song 5:** סימנים עם הסדר הפרוש. **דרישה קודמת ל־d-chart-5** (‏D.S.).
-- **d-jazz 10 ו־11:** קומפינג על צורה, והכנות כתובות. **דרישות ל־d-chart-8 ו־9** (בהמלצה של O12).
+- **d-form-5:** חזרות וסיומות. **דרישה קודמת ל־d-chart-4** (S10).
+- **d-jazz 10 ו־11:** קומפינג על צורה, והכנות כתובות. **דרישות ל־d-chart-12 ו־11.**
 - **d-synco:** טכניקה ב־G8+. **לא תנאי.**
 
 ---
 
 ## 10. הרמות, הדירוג והדרישות
 
-**המזהים נבדקו כפנויים ב־`9fc5bc2c`:**
-- `grep -rnE "(^|[^a-z-])d-chart" src tests docs e2e supabase` מחזיר רק את המסמך הזה ואת השורה שלו באינדקס.
-- גם `dchart`, ‏`chart.ts`, ‏`chartGen.ts`, ‏`chartRoute.ts`, ‏`data-chart-lines/cursor/page` ו־`docs/drum-chart-shots` פנויים [R1].
-- **שימו לב:** ‏`data-chart-new/open/template` כבר קיימים ב־`Charts.tsx`.
+**המזהים נבדקו כפנויים ב־`fe06ff04`:**
+- `grep -rnE "(^|[^a-z-])d-chart" src tests e2e supabase` לא מחזיר כלום. ב־docs רק המסמך הזה ושורתו באינדקס.
+- גם `dchart`, ‏`chart.ts`, ‏`chartGen.ts`, ‏`chartRoute.ts`, ‏`data-chart-lines/cursor/page/letters`, ‏`chartTake`, ‏`chartReadAhead` ו־`docs/drum-chart-shots` פנויים [R1; נבדק שוב].
+- **שימו לב:** ‏`data-chart-new/open/template` כבר קיימים ב־`Charts.tsx`, ו־`data-chart-only` ב־`ChartView`.
 
-**מזהה פריט:** ‏`d-chart:<lv>:<name>:<option>` (`drumItemId`). לכל רמה 3 גרסאות. **הצ׳ארט עצמו נבנה בכל נגינה מ־`chartSeed`** (D9, ‏O14).
+**מזהה פריט:** ‏`d-chart:<lv>:<name>:<option>` (`drumItemId`). לכל רמה 3 גרסאות. **הצ׳ארט עצמו נבנה בכל נגינה מ־`chartSeed`** (10.4).
 
-### 10.1 ההמלצה (O12, אפשרות H: "כניסה מוקדמת, ביג־בנד אחרי d-jazz")
-**החלק הקטן (1–7)** נכנס מוקדם, עם דרישות שהדירוג שלהן נמוך ממנו. את הסימנים הוא מלמד בעצמו, בתדריך ([[curriculum-flow-rule]]: אין חור, כי התדריך מלמד).
-**החלק של הביג־בנד (8–12)** בא אחרי d-jazz 10–11.
+### 10.1 ההמלצה (O12, אפשרות H′: "כניסה מוקדמת, קריאה מקצועית בלי סווינג, ביג־בנד בסוף")
+- **1–7** נכנסים מוקדם, עם דרישות שהדירוג שלהן נמוך מהם. את הסימנים הם מלמדים בעצמם, בתדריך.
+- **8–10** (מעברים, ממבט ראשון, מקצועי) **לא תלויים בסווינג.** הם באים אחרי d-chart-7, ‏d-fills-9 ו־d-read-11, ב־1430–1500. מתופף רוק, פופ או פאנק מגיע לקריאה מקצועית בלי כל סולם d-jazz (S18).
+- **11–12** (ביג־בנד: הכנות בטריולות, דמויות סקציה) באים אחרי d-jazz 10–11.
 
-| מזהה | name | תוכן | דרישות (דירוג אמיתי) | max | **דירוג** | כיתה → רמה [calc] |
+| מזהה | name | תוכן | דרישות (דירוג אמיתי) | max | **דירוג** | כיתה [calc] |
 |---|---|---|---|---|---|---|
-| d-chart-1 | slash | סלאשי זמן, "Rock", אותיות A/B | d-read-2 (959), ‏d-form-1 (945), ‏d-fills-1 (882) | 959 | **990** | 3.2 → L2 |
-| d-chart-2 | repeat | ‖: :‖, ‏`%`, חזרת 2 תיבות, "Fill" | d-chart-1 (990), ‏d-notation-5 (1071) | 1071 | **1090** | 4.2 → L3 |
-| d-chart-3 | hits | סלאשים ריתמיים, קצר וארוך | d-chart-2 (1090), ‏d-read-3 (1029), ‏d-fills-3 (1022) | 1090 | **1110** | 4.6 → L3 |
-| d-chart-4 | endings | סיומות 1/2, הפסקות בספירה, ‏p/f | d-chart-3 (1110), ‏d-count-5 (1176) | 1176 | **1195** | 5.5 → L4 |
-| d-chart-5 | dsfine | ‏D.C./D.S. al Fine/al Coda | d-chart-4 (1195), ‏d-song-5 (1316) | 1316 | **1335** | 7.06 → L6 |
-| d-chart-6 | dynamics | ‏pp–ff, קרשנדו, ‏sfz, "Half-time", ‏"Funk" | d-chart-5 (1335), ‏d-song-6 (1386) | 1386 | **1405** | 7.8 → L6 |
-| d-chart-7 | cues | דמויות ens מעל סלאשים (שמיניות), הכנות, "Solo 2" | d-chart-6 (1405), ‏d-fills-7 (1302) | 1405 | **1415** | 7.9 → L6 |
-| d-chart-8 | swingcues | צ׳ארט סווינג, הכנות בטריולות, ‏AABA בסימנים | d-chart-7 (1415), ‏d-jazz-11 (1687) | 1687 | **1700** | 11.1 → L8 |
-| d-chart-9 | section | דמויות סקציה בתוך הזמן מול ens עם הכנה | d-chart-8 (1700), ‏d-jazz-10 (1617) | 1700 | **1720** | L8 |
-| d-chart-10 | breaks | "Solo 4", "Fill 2", ‏ens עם קשת, שני עמודים | d-chart-9 (1720), ‏d-fills-9 (1380), ‏d-trade-1 (1500) | 1720 | **1745** | L8 |
-| d-chart-11 | unseen | צ׳ארט ממבט ראשון, כל הסימנים, בלי סמן | d-chart-10 (1745), ‏d-read-11 (1390) | 1745 | **1770** | L8 |
-| d-chart-12 | pro | שינויי משקל וטמפו, הפסקה של 8+, ‏D.S. al Coda עם סיומות | d-chart-11 (1770), ‏d-count-4 (1106) | 1770 | **1810** | L8 |
+| d-chart-1 | slash | סלאשי זמן, "Rock", אותיות A/B, ‏p/f | d-read-2 (959), ‏d-form-1 (945), ‏d-fills-1 (882) | 959 | **990** | 3.2 |
+| d-chart-2 | repeat | ‖: :‖ (חזרה פשוטה, בתדריך), ‏`%`, חזרת 2 תיבות, "Fill", ‏mp/mf | d-chart-1 (990), ‏d-notation-5 (1071) | 1071 | **1090** | 4.33 |
+| d-chart-3 | hits | סלאשים ריתמיים, דמויות קצר וארוך ברבעים, **קרשנדו ודימינואנדו** | d-chart-2 (1090), ‏d-read-3 (1029), ‏d-fills-3 (1022) | 1090 | **1110** | 4.56 |
+| d-chart-4 | endings | סיומות 1/2, הפסקות בספירה, **pp/ff/sfz** | d-chart-3 (1110), ‏d-count-5 (1176), ‏**d-form-5 (1225)** | 1225 | **1240** | 6.0 |
+| d-chart-5 | dsfine | ‏D.C./D.S. al Fine/al Coda | d-chart-4 (1240), ‏d-song-5 (1316) | 1316 | **1335** | 7.06 |
+| d-chart-6 | styles | שינויי סגנון באותיות ("Half-time", ‏"Funk", ‏"Shuffle"), טמפו כתוב | d-chart-5 (1335), ‏d-song-6 (1386) | 1386 | **1405** | 7.83 |
+| d-chart-7 | cues | דמויות ens מעל סלאשים בשמיניות, הכנות, "Solo 2" | d-chart-6 (1405), ‏d-fills-7 (1302) | 1405 | **1415** | 7.94 |
+| d-chart-8 | breaks | "Solo 4", ‏"Fill 2", ‏ens עם קשת מעבר לקו התיבה, שני עמודים | d-chart-7 (1415), ‏d-fills-9 (1380) | 1415 | **1430** | 8.1 |
+| d-chart-9 | unseen | צ׳ארט ממבט ראשון, כל הסימנים, בלי סמן | d-chart-8 (1430), ‏d-read-11 (1390) | 1430 | **1460** | 8.4 |
+| d-chart-10 | pro | שינויי משקל וטמפו, הפסקה של 8+, ‏D.S. al Coda עם סיומות | d-chart-9 (1460), ‏d-count-4 (1106) | 1460 | **1500** | 8.9 |
+| d-chart-11 | swingcues | צ׳ארט סווינג, הכנות בטריולות, ‏AABA בסימנים | d-chart-10 (1500), ‏d-jazz-11 (1687) | 1687 | **1700** | 11.1 |
+| d-chart-12 | section | דמויות סקציה בתוך הזמן מול ens עם הכנה | d-chart-11 (1700), ‏d-jazz-10 (1617) | 1700 | **1720** | 11.3 |
 
 **הערות:**
-- **כל דירוג גבוה מהדרישה הגבוהה שלו בלפחות 10.** מבחן יחידה בודק את זה (14.1 (יא)).
+- **כל דירוג גבוה מהדרישה הגבוהה שלו בלפחות 10.** מבחן (יא).
 - **כל הדירוגים מתחת ל־`PATH_CAP` = 1900** [code: path.ts:776].
-- **רשומות חדשות ב־`DRUM_PLACEMENT`.** ‏`DRUM_LATER` ו־`DRUM_STAGGER` לא נדרשים: הם רק ברירת מחדל, כשאין דירוג מפורש [R1: path.ts:889–895].
-- **הסדר החדש (hits לפני endings לפני D.S.)** בא מהדרישות. המזהים חדשים, ולכן אפשר לקבוע את התוכן שלהם.
-- **הרווח בין 1415 ל־1700:** החלק של הביג־בנד יושב כולו ב־L8. הסיבה: d-jazz 11 (‏1687), שמלמד הכנות בטריולות. **האלטרנטיבות ב־O12.**
+- **d-form-5 חזר כדרישה של d-chart-4** (S10), ו־d-chart-4 עלה מ־1195 ל־1240. ‏d-chart-2 מלמד רק חזרה פשוטה, בתדריך. סיומות נלמדות פעם אחת, ב־d-form-5, ו־d-chart-4 קורא אותן.
+- **הדינמיקה הוקדמה** (S11): שעון חול ב־3, ‏pp/ff/sfz ב־4. ההצדקה של מה שנשאר מאוחר ב־3.2.
+- **d-trade-1 (1500) כבר לא דרישה של breaks**: ב־H′ היא ב־1430. ‏Solo break נלמד ב־d-fills-9 ("develop the groove, a solo break, back to the groove" [code: levelTest.ts, ‏AUDIT-7 #12]).
+- **רשומות חדשות ב־`DRUM_PLACEMENT`.** ‏`DRUM_LATER` ו־`DRUM_STAGGER` לא נדרשים [R1: path.ts:889–895].
+- **הרווח בין 1500 ל־1700:** ב־קטלוג התופים יש שם צעדים של d-jazz ו־d-trade, ולכן אין חור של יותר מ־150 במסלול [R2 על H; אותו דבר ב־H′].
+- **השפעה על לומדים קיימים** (N6): ‏`GAP_STEPS = 140` (‏path.ts:492) פותח את d-chart 1–4 בבת אחת למי שחזית התופים שלו מעבר ל־≈ 1130–1380. אין לומדים פעילים, ולכן זה בסדר.
 
-### 10.2 זמן עיון (`prep`, ‏O6): לא קשה יותר מהבחינות
-- **רמות 1–4:** ‏90 שניות. כמו RSL לקריאה של 8 תיבות [V].
-- **רמות 5–9:** ‏120 שניות.
-- **רמות 10–12:** ‏180 שניות. כמו ה־QSP של RSL, ‏3 דקות [V].
-- **"להאזין פעם אחת" לפני** (כמו ב־QSP) **אינו** בגרסה הזו: שמיעה עם המתופף הכתוב מגלה את המסלול. ראו O6.
+**איפה הדרישות בקוד** (S9):
+- **בין משפחות:** שורות ב־`LADDER_WAITS` (‏`src/engine/pathPrereq.ts`), שנקרא ב־`path.ts:491` (`LADDER_AFTER`):
+```ts
+'tech:d-chart-1': ['tech:d-read-2', 'tech:d-form-1', 'tech:d-fills-1'],
+'tech:d-chart-2': ['tech:d-notation-5'],
+'tech:d-chart-3': ['tech:d-read-3', 'tech:d-fills-3'],
+'tech:d-chart-4': ['tech:d-count-5', 'tech:d-form-5'],
+'tech:d-chart-5': ['tech:d-song-5'],
+'tech:d-chart-6': ['tech:d-song-6'],
+'tech:d-chart-7': ['tech:d-fills-7'],
+'tech:d-chart-8': ['tech:d-fills-9'],
+'tech:d-chart-9': ['tech:d-read-11'],
+'tech:d-chart-10': ['tech:d-count-4'],
+'tech:d-chart-11': ['tech:d-jazz-11'],
+'tech:d-chart-12': ['tech:d-jazz-10'],
+```
+- **בתוך המשפחה:** השרשרת הרגילה (`chainOf` ב־`src/engine/offer/gate.ts:62` ו־200, ‏`familyOrderMode` = ‏`'default-chain'`), עם `tierOf` של התופים (‏drums.ts:110: שלב 1 עד רמה 3, שלב 2 עד 7, שלב 3 מעל). לכן אין שורה של d-chart-N → d-chart-(N−1).
+- **אין קשת בעלים** (`offer/ownerEdges.ts` לא מכיל קשתות של תופים). אף אחת מהקשתות כאן לא נקבעה בידי הבעלים כקשת מוזיקלית. הן הצעה של המסמך.
+
+### 10.2 זמן עיון (`prep`, ‏O6, ‏S19)
+- **90 שניות** ברמות 1–4 (כמו RSL לקריאה של 8 תיבות [V]); **120** ברמות 5–8; **180** ברמות 9–12 (כמו ה־QSP של RSL [V]).
+- **"עד N שניות":** הספירה לאחור הקיימת (`usePrep`, ‏DrillTake.tsx:887–900). **הקשה, או המכה הראשונה, מתחילה את הספירה** דרך הנתיב הקיים: ‏`useAnyNote` (‏1023) ו־`prep.skip()` (‏994, ‏1026). זה מתאים ל־[[hands-free-practice]].
+- **שינוי אחד ב־`usePrep`:** היום הקבוצה `prepped` מתמפתחת לפי `itemId`, פעם אחת לפריט בכל session. עם צ׳ארט חדש בכל נגינה, רק הנגינה הראשונה הייתה מקבלת זמן לימוד. **במצב chart המפתח הוא `${itemId}:${chartSeed}`.** ‏Again (אותו צ׳ארט) לא מקבל זמן לימוד שוב.
+- **הזמן לא נספר כדקות תרגול:** ‏`activeMs` הוא אורך הנגינות בלבד (types.ts:1215). שעון ה־session (זמן קיר) כן כולל אותו.
+- **DA:** גודל בלוק של d-chart = נגינות × (אורך הנגינה + זמן הלימוד הממוצע). **הערכה:** ב־L9–12, צ׳ארט של 2 עמודים ב־♩120 נמשך ≈ 50 שניות, ועם עד 180 שניות לימוד, ‏10 דקות נותנות 3–4 נגינות [calc; R2]. **[לא נבדק: איפה DA מעריך זמן לנגינה; נבדק ב־B6.]**
+- **"להאזין פעם אחת" לפני** (כמו ב־QSP) **אינו** בגרסה הזו: שמיעה עם הלהקה מגלה את המסלול. ראו O6.
 
 ### 10.3 כללי המחולל (`chartGen.ts`)
-- **seed:** `${itemId}:${takeNo}` (‏D9). אותו פריט, צ׳ארט חדש בכל נגינה, באותו קושי.
-- **תבניות צורה** מתוך הקיים:
-  - פופ verse/chorus (`POP_CHARTS`);
-  - בלוז 12;
-  - ‏AABA (‏drumJazz);
-  - פתיחה, וואמפ, סיום.
-  - האקורדים מהתבניות. הם ללהקה, ולא מוגנים.
-- **סימנים:** עד שתי קפיצות בצ׳ארט עד רמה 10. **החוק של 8.4 חובה.**
+- **קלט מפורש:** הפריט, ‏`chartTake`, ו־`passedStyles` (5.4, ‏N7).
+- **תבניות צורה** מתוך הקיים: פופ verse/chorus (`POP_CHARTS`), בלוז 12, ‏AABA (‏drumJazz), פתיחה, וואמפ, סיום. האקורדים מהתבניות.
+- **סימנים:** עד שתי קפיצות בצ׳ארט עד רמה 9. **החוק של 8.4 חובה** מרמה 4, עם תקרה של 50 ניסיונות ותבנית גיבוי.
 - **דמויות** מבנק התאים הקצביים של d-read ו־d-synco (שלנו):
-  - **חלוקה:** רבעים עד 6, שמיניות מ־7, טריולות מ־8, מעבר לקו התיבה מ־10.
-  - **צפיפות:** לכל היותר 2 דמויות לתיבה, ולכל היותר 3 תיבות דמויות ברצף.
-  - **מיקום:** דמויות **קצרות** לא על מיקום בקביט של הסגנון (7.1). דמויות נוטות לסוף פרזה [הצעה].
-- **תקציב:** יחידות לפי 6.2, ≤ 24 לעמוד.
-- **סגנון:** רק סגנון שהלומד כבר עבר (שער ההצעה, PM §15).
+  - **חלוקה:** רבעים ברמות 3–6, שמיניות מ־7, קשת מעבר לקו התיבה מ־8, טריולות מ־11.
+  - **צפיפות:** לכל היותר 2 דמויות לתיבה ו־3 תיבות דמויות ברצף. **לכל תיבה עם דמות יש תיבת זמן במרחק 2 לכל היותר באותו אזור** (7.1).
+  - **מיקום:** דמויות **קצרות** לא על מיקום בקביט ולא על מיקום הקיק הנפוץ של הסגנון (7.1). עוגנים לא על פעמה 1 ולא על ה"וְ" של 4 לפני אות (8.1).
+- **R1:** לכל היותר 2 פריטי טקסט לתיבה (6.2).
+- **תקציב:** גובה ורוחב לפי 6.2–6.3.
+- **קושי שווה לכל גרסה** (S13): לכל `(רמה, גרסה)` קבועים **התקציב ביחידות, קבוצת הסימנים, מספר הדמויות, מספר ההכנות, החלוקה, ותבנית הצורה**. רק המיקומים, הסגנון מתוך `passedStyles` והאקורדים משתנים. מבחן (ג2) בודק את הפיזור.
 - **אין לחן ואין מוזיקה שהלחנתי** ([[no-claude-composed-music]]).
+
+### 10.4 צ׳ארט חדש בכל נגינה: הצנרת והערוץ (S13)
+- **`DrillSpec.chartTake?: number`** (5.3). ‏`generateDrums(spec)` (‏drums.ts:867) נשאר עם ארגומנט אחד, ו־`case 'd-chart'` קורא `generateChart(spec)` שקורא את `spec.chartTake ?? 0`.
+- **מי מקדם:** ‏DrillTake, בבנייה מחדש של התרגיל:
+
+| פעולה | `chartTake` | ערוץ |
+|---|---|---|
+| נגינה ראשונה של הפריט | 0 | `page-sight` |
+| **Next**, או הנגינה הבאה ב־hands-free | +1 (צ׳ארט חדש) | `page-sight` |
+| **Again** (שוב) | אותו (אותו צ׳ארט, ניסיון חוזר) | `page-known` |
+| **Loop** ("לחזור על הקטע −15%") | אותו צ׳ארט, התיבות שנבחרו | `page-known` |
+| Show me / Listen first ואז נגינה | אותו | `page-known` (‏`looked`, כמו היום) |
+
+- **נשמר עם הנגינה:** ‏`TakeMetrics.drum.chartSeed`, וגם ב־trace. הסקירה, ההיסטוריה, המורה ולוג הכיול מציירים מחדש את הצ׳ארט שנוגן.
+- **הערוץ** (`defaultChannel`, ‏channel.ts:23–33): היום `page-sight` רק כשאין `st.takes`. **קלט חדש `freshChart?: boolean`** (נקבע ב־DrillTake כש־`chartTake` חדש ולא נוגן ולא נצפה): ‏d-chart הוא `page-sight` על כל צ׳ארט חדש, ו־`page-known` אחרת. זמן הלימוד לא הופך אותו ל־known (כמו ב־RSL).
+- **`chartTake` נשמר בפריט** (`ItemState`) כדי שהצ׳ארט הבא אחרי טעינה מחדש יהיה חדש ([[never-lose-progress]]).
 
 ---
 
 ## 11. חיבור לשאר האפליקציה
 
+### 11.1 האתרים
 לפי [[course-change-checklist]] ו־[[everything-connects]]:
 
 | אתר | שינוי |
 |---|---|
-| `src/engine/drills/types.ts` `DrumFamilyId` | `'d-chart'`. ‏`DrumGoal` לפי 5.5. ‏`ExpNote.anyOf/figure`. ‏`drum.written/writtenMap/cursor/readAhead/chartSeed` |
-| `src/engine/drills/drums.ts` | `fam('d-chart', 'Chart reading', 'קריאת צ׳ארט', …)`, ו־`case 'd-chart'` → `generateChart(s, takeNo)` |
+| `src/engine/drills/types.ts` | `DrumFamilyId` `'d-chart'`; ‏`DrillSpec.chartTake`; ‏`DrumGoal` לפי 5.5; ‏`ExpNote.anyOf`; ‏`drum.written/writtenMap/cursor/chartSeed`; ‏`TakeMetrics.drum` לפי 5.3 |
+| `src/engine/drills/drums.ts` | `fam('d-chart', 'Chart reading', 'קריאת צ׳ארט', …)`, ו־`case 'd-chart'` → `generateChart(s)` |
 | `src/engine/levelPlacement.ts` `DRUM_PLACEMENT` | 12 רשומות לפי 10.1 |
-| `src/engine/drills/progAnalyze.ts` | הדילוג מ־5.4 |
-| `src/engine/axes.ts` drums `reading` | להוסיף `'d-chart'` |
-| `src/engine/courseSections.ts` drums `reading` | להוסיף `'d-chart'`. **DA מנתב לפי המדור (`COURSE_SECTIONS`)**, ולכן זה מה שמכניס את d-chart לתוכנית היומית [R1]. אין מקור DA חדש |
+| `src/engine/pathPrereq.ts` `LADDER_WAITS` | 12 השורות של 10.1 |
+| `src/engine/drills/drumAnalyze.ts` | השמירות של 5.4 והמדדים של 7.1–7.6, תחת `drill.drum.written`; ‏`drumWhy` לכל כלל חדש |
+| `src/engine/drills/progAnalyze.ts:186` | הדילוג מ־5.4 |
+| `src/engine/drills/notMeasured.ts` `honestLines` | 7.9 |
+| `src/engine/drills/channel.ts` `defaultChannel`, ‏`READ_FAMILIES` | `freshChart` (10.4); ‏`'d-chart'` |
+| `src/engine/channelPlan.ts` `OWN_PRESENTATION` | `'d-chart'` |
+| `src/ui/Drills.tsx:2862` | `drill.form && !drill.drum?.written` (6.6) |
+| `src/ui/DrumViews.tsx` | מצב chart ב־`DrumScore`; ‏`ChartLetters` במקום `DrumRoadMap` |
+| `src/ui/DrillTake.tsx` | `usePrep` לפי `chartSeed` (10.2); קידום `chartTake` (10.4) |
+| ההגדרות של המכשיר | `chartReadAhead` (6.4) |
+| `src/engine/axes.ts` drums `reading` | `'d-chart'` |
+| `src/engine/courseSections.ts` drums `reading` | `'d-chart'`. **DA מנתב לפי המדור**, ולכן זה מה שמכניס את d-chart לתוכנית היומית [R1]. אין מקור DA חדש |
 | `src/engine/drills/events.ts` | `if (f === 'd-chart') return { skill: 'rhythm-reading', sub: 'rhythm-reading/drums', w: 0.4 }` |
-| `src/engine/drills/channel.ts` `READ_FAMILIES`, ‏`src/engine/channelPlan.ts` `OWN_PRESENTATION` | `'d-chart'` |
 | `src/ui/stepGlyphs.ts` | `'d-chart': 'dchart'` וגליף בשפת Paper |
-| קובץ התדריכים (`src/content/mini/stageC.ts`) | `'tech:d-chart': 'drum-chart-reading'`. **תדריך לכל רמה שמלמדת סימן חדש** (1, ‏2, ‏3, ‏4, ‏5, ‏7, ‏9) |
+| התדריכים | **מפתח לכל רמה** (N4), כמו `'tech:d-chart-5'` ב־`drumsMore.ts:98–102`. תדריך לכל רמה שמלמדת סימן חדש: 1, ‏2, ‏3, ‏4, ‏5, ‏6, ‏7, ‏8, ‏11, ‏12. התדריך של 3 ו־7 מלמד "סנר, או סנר וקיק" לדמויות קצרות (O15) |
 | פותחי קורס ויחידה | יחידה "Reading charts" |
-| `src/engine/drills/levelTest.ts` `D_READING` | **שורה אחת** (O7): `r('d-chart-4', 0, { 'd-chart': 5 })`, אחרי `d-read-7`. הצורה כמו בשורות 591–598 |
-| `src/engine/badgeCatalog.ts` E02 | `supply` של התופים: מ־42 ל־**78** (‏+36 פריטים, 12 רמות × 3 גרסאות), ומבחן שסופר את הפריטים שקוראים מהדף [R1: שורות 666–669]. אין תג חדש |
-| Offer gate (PM §15) | הדרישות מ־10.1. ‏MIDI בלבד |
+| `src/engine/drills/levelTest.ts` | 11.2 |
+| `src/engine/badgeCatalog.ts` E02 | `supply` של התופים: מ־42 ל־**78** (‏+36 פריטים), ומבחן שסופר את הפריטים שקוראים מהדף. **36 מהם MIDI בלבד**, ולכן בערכת מיקרופון אפשר להגיע לכל היותר ל־42. זה לא מזיק כל עוד הדרגות ≤ 25 (N8). אין תג חדש |
 | Highway / lanes | לא מוצעים ל־d-chart |
-| R1 / R3 | ‏`d-` כבר שייך לתופים. ‏`tests/courseWiring.test.ts` (‏a9c90dd0) צריך להמשיך לעבור |
+| R1 / R3 | ‏`d-` כבר שייך לתופים. ‏`tests/courseWiring.test.ts` והתקרות המונוטוניות של R3 (‏`tests/fixtures/courseWiringCeilings.json`, נוספו ב־`6b3c53ab`) צריכים להמשיך לעבור. **d-chart מוסיף רק בדיקות משפחה** (`f === 'd-chart'`, ‏`case 'd-chart'`), **בלי** השוואות של קורס או של כלי (N1) |
+
+### 11.2 מבחן הרמה (O7, ‏S12)
+- **`D_READING` עולה בקושי** (levelTest.ts:1–2), ולכן השורה החדשה נכנסת **בין `d-read-5` (1169) ל־`d-read-7` (1309)**. ‏d-chart-4 הוא 1240:
+```ts
+r('d-read-5', 0, { 'd-read': 6, 'd-notation': 4, 'd-count': 3 }),
+r('d-chart-4', 0, { 'd-read': 6, 'd-notation': 4, 'd-count': 3, 'd-chart': 5 }, undefined, ['d-count-5', 'd-form-5']),
+r('d-read-7', 0, { 'd-read': 8, 'd-notation': 5, 'd-count': 3, 'd-chart': 5 }),
+```
+- **למה המקומות מצטברים:** ‏`strandPlaces` (‏levelTest.ts:774–782) לוקח את המקומות **רק מהשורה הנקייה הגבוהה** (`s.lo`), ומהשורה שאחריה פחות 1. לכן `d-read-7` חייבת לשאת את `'d-chart': 5`. **זה שינוי בשורה קיימת:** נוסף מפתח של משפחה חדשה. המפתחות הקיימים לא משתנים, ולכן המקומות של כל משפחה קיימת זהים.
+- **d-count-5 ו־d-form-5** מוכחים בשדה `own` (‏levelTest.ts:20–22: "levels this step proves exactly when clean"). **לא** דרך מקום: ‏`testStart` מגביל מקום לרמה העליונה של המשפחה (‏788), ו־`testedLevelIds` (‏798–813) מסמן גם כל רמה עד הקושי הגבוה שהוכח. לכן `'d-count': 5` או 6 היה מסמן גם את d-count-3 (‏7/8, ‏1300), ו־`'d-form': 6` את כל d-form. זו טענה גדולה מדי.
+- **ערכת מיקרופון מדלגת על השורה:** היום `strandsFor(…, { mic: byMic && inst === 'piano' })` (Drills.tsx:~3298) מסנן רק בפסנתר. **אתר חדש:** ‏`Rung.midiOnly?: true` על השורה של d-chart-4, ו־`strandsFor` מסנן שורות כאלה גם בתופים כשהקלט אינו MIDI. ‏`finishPlaces` מוריד את `'d-chart'` מהמקומות בקלט מיקרופון (‏d-chart לא מוצע במיקרופון, D3).
+- **זמן הלימוד מול "נגינה אחת לצעד"** ([[level-test-rules]]): השורה משתמשת בגרסה 0 עם `chartTake` קבוע, ‏**90 שניות לימוד** (`prep`, כמו RSL), ואז נגינה אחת. הלימוד אינו ניסיון, ולכן זה עדיין צעד אחד. "שוב" מתחיל מיד, בלי לימוד, כמו היום.
+- **השורה נכשלת כשהלומד לא קורא, לא כשהוא לא מכיר את הסגנון:** הסגנון של השורה הוא rock.
 
 ---
 
 ## 12. תוכן וזכויות
 - **כל צ׳ארט נוצר מכללים, מחדש בכל נגינה** (D9). אין מסלול לשנן.
 - **מספרי השיטה לוקחים סדר הוראה בלבד** (3.1). **מהבחינות:** אורכים, טמפו וסוגי סימנים בלבד.
-- **צ׳ארטים מבחוץ:** רק נחלת הכלל לפי החוק האמריקאי, או מה שהבעלים כתב. **אין כאלה בגרסה הזו** (O5).
-  - יצירה שפורסמה עד 1930 כולל נמצאת בנחלת הכלל בארה״ב מ־1.1.2026 [calc: ‏95 שנה].
+- **צ׳ארטים מבחוץ:** רק נחלת הכלל לפי החוק האמריקאי, או מה שהבעלים כתב. **אין כאלה בגרסה הזו** (O5). יצירה שפורסמה עד 1930 כולל נמצאת בנחלת הכלל בארה״ב מ־1.1.2026 [calc: ‏95 שנה].
 
 ---
 
@@ -761,14 +902,14 @@ dyn?: { zones: { from: number; to: number; band: 'p' | 'mf' | 'f' }[] };
 
 | צעד | מה | נגמר כש־ |
 |---|---|---|
-| B0 | תשובות O1–O14. סבב נקי | — |
+| B0 | תשובות O1–O15. סבב נקי | — |
 | B0.5 | **צילום זהב** ב־commit הבסיס, לפני כל שינוי (14.1 (יב)) | הקבצים נשמרים |
 | B1 | `chart.ts`: ‏`unroll`, ‏`routes`, ‏`anchorsOf` | (א)–(ב) |
-| B2 | `chartGen.ts` + `compileChart` (5.4), תקציב (6.2), החוק של 8.4 | (ג), (י), (יא). זהב עובר |
-| B3 | ניתוח: בסיס וראיה (7.1), דמויות, הכנות, Fill, הפסקות, זמן, דינמיקה, ‏`route` ב־shadow, הדילוג ב־`withProg` | (ד)–(ט). זהב עובר |
+| B2 | `chartGen.ts` + `compileChart` (5.4), תקציב (6.2), החוק של 8.4 עם תקרה ותבנית גיבוי, `chartTake` | (ג), (ג2), (י), (יא). זהב עובר |
+| B3 | ניתוח: שמירות (5.4), רצפה ובסיס רוב (7.1), דמויות, הכנות, Fill, הפסקות, נחיתות, זמן, סווינג, טמפו, דינמיקה, ‏`route` ב־shadow, הדילוג ב־`withProg`, ‏`honestLines` | (ד)–(ט3). זהב עובר |
 | B4 | `band.figures` | (ט2). זהב של `drillBandHits` |
-| B5 | מצב chart ב־`DrumScore`: תקציב, ראשים של 9 פיקסלים, סמן, עמודים, סקירה. **מדידת רוחב התיבה ב־320 וב־390** | (י) + Playwright |
-| B6 | קטלוג וחיבורים (11) | tsc, ‏test:gate, ‏R3, ‏staffFit |
+| B5 | מצב chart ב־`DrumScore`, ‏`ChartLetters`, הסרת `RoadMapStrip`/`DrumRoadMap` במצב chart; תקציב, ראשים של 9 פיקסלים, סמן, עמודים, סקירה. **מדידת רוחב התיבה ב־320 וב־390** | (י) + Playwright |
+| B6 | קטלוג וחיבורים (11): ‏`LADDER_WAITS`, מבחן הרמה, ערוץ, `usePrep`, ‏DA | tsc, ‏test:gate, ‏R3, ‏staffFit |
 | B7 | לוג כיול על הערכה של הבעלים: סגנון (O3) וניווט (O11) | החלטות יציאה מ־shadow |
 | B8 | סקירה עצמאית של הבנייה | — |
 
@@ -778,103 +919,104 @@ dyn?: { zones: { from: number; to: number; band: 'p' | 'mf' | 'f' }[] };
 
 ### 14.1 יחידה (`tests/drumCharts.test.ts`, ‏`tests/drumGolden.test.ts`)
 
-**הנגינות הסינתטיות.** **כל** נגינה סינתטית ממלאת את תיבות הזמן בגרוב טיפוסי:
-- rock: היי־האט בשמיניות **ובשש-עשריות**;
-- funk: עם תווי רפאים;
-- swing: רייד, רגל על 2 ו־4, קומפינג אקראי בסנר ובקיק;
+**הנגינות הסינתטיות.** **כל** נגינה סינתטית ממלאת את תיבות הזמן בגרוב **של מודל 7.8 (`rich`)**: ווריאציית קיק לכל תיבה, תווי רפאים, עיטורי סנר, השמטות היי־האט, קומפינג בסווינג; ועוד קראש על ה־1 של כל אות, ו־Fill כל 4–8 תיבות שנגמר באות. **ההרצה על 36 פריטים × N seeds**, עם רעש של ±20 מ״ש ו־5% מכות חסרות.
 
-ועוד קראש בתחילת פרזה, ו־Fill רשות אחד לכל 8 תיבות. **ההרצה על 36 פריטים × N seeds**, עם רעש של ±20 מ״ש ו־5% מכות חסרות.
+**(א) `unroll`:** ‖: :‖ עם "3x"; סיומות 1/2 ו־1.–3.; ‏D.C. al Fine; ‏D.S. al Coda; ‏D.S. עם סיומות; הפסקה ארוכה; ‏V.S.
 
-**(א) `unroll`:** טבלת מקרים:
-- ‖: :‖ עם "3x";
-- סיומות 1/2 ו־1.–3.;
-- ‏D.C. al Fine, ‏D.S. al Coda;
-- ‏D.S. עם סיומות;
-- הפסקה ארוכה;
-- ‏V.S.
-
-**(ב) `routes`:**
-- כל מסלול שגוי שונה מהנכון.
-- `resync` מצטרף באות.
-- פענוח מחדש מ־`playBar`.
+**(ב) `routes`:** כל מסלול שגוי שונה מהנכון; ‏`resync` מצטרף באות; פענוח מחדש מ־`playBar`.
 
 **(ג) החוק של 8.4:**
-- לכל פריט ו־seed: לפחות 2 עוגנים חזקים שונים.
-- **"גרוב בלבד" לא מאשר אף אחד מהם.**
+- לכל פריט מרמה 4 ו־seed: לפחות 2 עוגנים חזקים שונים בחלון, ו"גרוב בלבד" (8.4) לא מאשר אף אחד.
+- **הבנייה נגמרת** לכל 12 רמות × 3 גרסאות × 200 seeds (תקרה 50, תבנית גיבוי). **תבנית הגיבוי של כל גרסה עומדת בחוק בעצמה.**
+- לא נבנה עוגן על פעמה 1 או על ה"וְ" של 4 לפני אות.
+
+**(ג2) קושי שווה:** לכל `(רמה, גרסה)` על 200 seeds: התקציב, קבוצת הסימנים, מספר הדמויות וההכנות **זהים**. שיעור הדמויות מחוץ לפעמה בטווח ±10% מהחציון.
 
 **(ד) ניווט (shadow), על נגינות עם גרוב:**
-- המסלול הנכון ← אין טעות.
+- המסלול הנכון ← אין טענה.
 - כל מסלול שגוי ← מזוהה בשם ובתיבה, בתוך 4 תיבות.
-- התאוששות ← מזוהה.
-- **שתי טעויות** ← שתיהן מזוהות.
-- "אבוד" ← השורה.
-- **נכונה עם 10% דמויות חסרות ← אין האשמה.**
-- **אפס האשמות שווא** על כל הפריטים וה־seeds.
+- התאוששות ← מזוהה. **שתי טעויות** ← שתיהן מזוהות. "אבוד" ← השורה.
+- **נכונה עם 10% דמויות חסרות ← אין טענה.**
+- **נכונה, וכל הדמויות של האות האחרונה הוחמצו ← אין טענה** (S1). אותו דבר ל־earlyCoda, ‏pastFine ו־missedCoda: בכל אחד מהם, צ׳ארט שבו המסלול השגוי חוסך את האות האחרונה.
+- **`rest` בלי שקט קודם לא נחשב** (S2): מסלול שגוי שה־`restOut` שלו נופל על תיבת זמן של הנכון לא מקבל נקודה.
+- **אפס טענות שווא** על כל הפריטים וה־seeds.
+- **רמות 1–3:** ‏`route.measured = false` והשורה של 7.9.
 
-**(ה) "גרוב בלבד לא עובר":**
-- נגינה שמנגנת רק את הגרוב, בלי דמויות, הכנות ו־Fill:
-  - **נכשלת** ב־`figures`, ‏`setups` ו־`fills`;
+**(ה) "גרוב בלבד לא עובר", סטוכסטי** (B2):
+- לכל סגנון (rock, funk, swing, ועוד shuffle ו־halftime) על N ≥ 2,000 seeds, עם המודל של 7.8:
+  - **גרוב לבד עובר** `figures`, ‏`setups` או `fills`: **≤ 5% מהנגינות**;
+  - **קורא נכון נכשל** ב־`figures` (סנר+קיק) או ב־`setups`: **≤ 5% מהנגינות**;
   - **עוברת** ב־`time:*`.
 - דמות על 2 ברוק עם בקביט רגיל ← **לא** נחשבת.
+- תו רפאים (vel מתחת לרצפה) במיקום של דמות ← **לא** ראיה.
+- קיק לבד בלי הדגשה ובלי הפסקת זמן ← **לא** ראיה. קיק מודגש (E3) ← ראיה.
+- דמויות סקציה **לא** במכנה של `figures`.
+- **(ה2)** כמה דמויות נפלו לבסיס של חתימת הסגנון: ≤ 1%.
+- **בלי `kit.vel`:** ‏E3 כבוי והשורה `noVel`.
 
-**(ו) זמן:**
-- רוק עם שש-עשריות עובר.
-- סווינג ב־♩240 עובר.
-- תיבה ריקה ← `time:drop`.
-- האצה של 4% ← סחף.
-- כיס של +20 מ״ש עובר.
-- בלי היי־האט ובלי רייד ← `time:voice`.
+**(ו) זמן, בלי ExpNote באזורים** (B1):
+- רוק עם שש-עשריות עובר. **סווינג ב־♩120 עם יחס 2.0 עובר, ויחס 1.0 נכשל ב־`time:swing`. סווינג ב־♩240 עובר (נוכחות בלבד).**
+- תיבה ריקה ← `time:drop`. האצה של 4% ← `time:drift`.
+- כיס של +20 מ״ש ← **עובר** ב־`time:steady` (סביב הממוצע), והכיס מדווח.
+- **פזמון עם רכיבה על קראש ← `time:voice` עובר.** בלי אף מצילה ובלי היי־האט ← `time:voice` נכשל.
+- **שינוי מ־4/4 ל־3/4 עם ♩ × 1.5:** נגינה ביחס 1.5 ← `time:tempo` עובר; נגינה בלי שינוי ← נכשל.
+- **אף כלל מ־`goal.swing`, ‏`goal.pocket`, ‏`goal.swell`, ‏`goal.song`, ‏`goal.landing`, ‏`goal.prog` לא מופיע** במטריקות של d-chart.
 
 **(ז) דמויות:**
-- ens ארוכה בלי קראש ← נכשלת.
-- ens קצרה בערכה עם חנק: חנוק ← עוברת, פתוח ← נכשלת.
-- **בערכה בלי חנק:** קראש ← "אורך לא נמדד", בלי כישלון ובלי מעבר על האורך.
-- section ← קול הזמן נעצר ← נכשלת. ממשיך ← עוברת.
+- ens ארוכה בלי קראש ← נכשלת. **ens ארוכה בפזמון עם רכיבה על קראש:** קראש מודגש ← עוברת; קראש רגיל בלי קיק ← נכשלת.
+- ens קצרה בערכה עם חנק: חנוק ← עוברת, פתוח ← נכשלת. **בערכה בלי חנק:** קראש ← השורה `choke`.
+- section: קול הזמן נעצר ← שורת כישלון; ממשיך ← אין שורה; בשני המקרים לא במכנה.
 
-**(ח) הכנות, Fill והפסקות:**
-- בקביט בחלון ← **לא** הכנה.
-- תיבת רוק רגילה ← **לא** Fill.
+**(ח) הכנות, Fill, הפסקות ונחיתות:**
+- בקביט בחלון ← **לא** הכנה. הכנה נכונה ודמות שהוחמצה ← ההכנה לא נחשבת, ושורה אחת (של הדמות).
+- תיבת רוק רגילה ← **לא** Fill. 4 מכות יד חדשות ← לא Fill; 5 ← Fill.
 - 2 מכות בתיבת הפסקה ← נכשל.
+- **Fill שנגמר בקראש וסנר על ה־1, בלי ExpNote ← `landing:chart` עובר.** קראש לבד ← נכשל.
 
-**(ט) דינמיקה ולהקה:**
-- סימן אחד ← "לא נמדד".
-- p מול f ← יחס.
-- sfz ← הדגשה.
-- (ט2) `band.figures`: אקורד בכל דמות, הקומפינג שותק ב־ens. בלי figures ← פלט זהה.
+**(ט) דינמיקה, בלי ExpNote באזורים** (B1):
+- רצועה אחת ← השורה `oneDyn`.
+- p ואחריו f (מעל 2 תיבות ו־12 מכות כל אחד) ← `dyn:zone` עובר ביחס ≥ 1.15; שווה ← נכשל.
+- **קרשנדו של 2 תיבות מעל סלאשים** (velocity עולה לינארית) ← `dyn:hairpin` עובר; שטוח ← נכשל.
+- sfz ← E3.
+- **(ט2)** `band.figures`: אקורד בכל דמות, הקומפינג שותק ב־ens. בלי figures ← פלט זהה.
+- **(ט3)** `honestLines` מחזיר לכל היותר 2 שורות של d-chart, בסדר של 7.9.
 
 **(י) פריסה:**
-- כל אות פותחת שורה.
-- יחידות ≤ קיבולת, כולל הבזבוז בשבירות.
+- כל אות פותחת שורה. יחידות ≤ קיבולת, כולל הבזבוז בשבירות.
+- **(א) R1:** בכל תיבה לכל היותר 2 פריטי טקסט, ופריט ארוך מקבל 2 יחידות או תת־שורה. גובה הטקסט ≥ 11 פיקסלים ב־320.
+- **(ב) R2:** בכל שורה עם תיבת `rhythm` יש R2, והגבעולים לא חוצים את R1.
+- **(ג) `notes`:** שורה עם תיבת `notes` מתוקצבת ב־139 יחידות.
 - **ראש ≥ 9 פיקסלים** ב־320 (קנה מידה 0.735) וב־390 (הערך שנמדד ב־B5).
-- כל צ׳ארט נכנס בעמודים שלו (12 × 3 × 20 seeds).
+- כל צ׳ארט נכנס בעמודים שלו, בגובה (≤ 468 פיקסלים ב־320) וברוחב (12 × 3 × 20 seeds).
 - נכנס ללולאה של `tests/staffFitFamilies.test.ts`.
 
-**(יא) דירוג:** לכל רמה של d-chart, הדירוג ב־`stepCatalogue()` גבוה מהמקסימום של הדרישות שלה.
+**(יא) דירוג:** לכל רמה של d-chart, הדירוג ב־`stepCatalogue()` גבוה ב־10 לפחות מהמקסימום של הדרישות שלה (10.1), ושורות `LADDER_WAITS` תואמות את הטבלה.
 
-**(יב) זהב (B0.5, ‏`tests/__golden__/drums-pre-dchart.json`, נוצר ב־commit הבסיס ונשמר בשם):**
-- **`Drill` ו־`TakeMetrics` אחרי `withProg`**, לכל פריט בכל משפחת תופים, כולל d-prog (שמשתמש ב־`buildSong`), ‏d-song, ‏d-jazz, ‏d-fills, ‏d-rock ו־d-read.
-  - על ארבע נגינות סינתטיות קבועות: מושלמת, ‏±20 מ״ש, תו חסר, כלי שגוי.
-- **`drillBandHits`** לכל תרגיל עם להקה, **כולל בס וגיטרה** (שמייבאים את `bandTimeline`).
-- **DOM של `DrumRoadMap`** (live ו־written) ל־d-song ול־d-jazz, ושל `DrumScore` לפריט אחד מכל משפחה.
+**(יב) זהב (B0.5, ‏`tests/__golden__/drums-pre-dchart.json`, נוצר ב־commit הבסיס):**
+- **הגודל** [R2]: ‏29 משפחות תופים, ‏729 פריטים, ‏5.7 MB של `Drill` בלבד. לכן **לא** JSON מלא:
+  - **SHA-256 לכל פריט** של JSON קנוני (מפתחות ממוינים) של: ה־`Drill`; ‏`TakeMetrics` אחרי `withProg` על ארבע נגינות סינתטיות קבועות (מושלמת, ‏±20 מ״ש, תו חסר, כלי שגוי); ‏`drillBandHits`.
+  - **ועוד דגימות מלאות** של פריט אחד מכל משפחה, כדי להראות diff כשמשהו נשבר.
+- כולל d-prog, ‏d-song, ‏d-jazz, ‏d-fills, ‏d-rock, ‏d-read; ו־`drillBandHits` גם לבס ולגיטרה.
+- **DOM של `DrumRoadMap`** (live ו־written) ל־d-song ול־d-jazz, ושל `DrumScore` לפריט אחד מכל משפחה, ב־`renderToStaticMarkup` תחת `environment: 'node'`. **שם `window.innerWidth < 400` לא מתקיים, ולכן הזהב מכסה רק את ענף הדסקטופ. ענף הטלפון מכוסה רק ב־Playwright** (14.2).
 - **`allDrumFamilies()`:** המזהים זהים לרשימה השמורה.
+- **מבחן הרמה:** המקומות של כל שורה קיימת, בלי המפתח `'d-chart'`, זהים לשמורים.
 
-**(יג)** `specsIndex`, ‏R3 ו־`test:gate`.
+**(יג)** `specsIndex`, ‏R3 (כולל התקרות של `6b3c53ab`) ו־`test:gate`.
 
 ### 14.2 Playwright (`e2e/drumCharts.spec.ts`)
 - **מסכים:** ‏**320×720** ו־**390×844**, אנגלית ועברית, ‏`hasTouch`. הזרעה כמו ב־`e2e/drumsFeedback.spec.ts`.
-- **מסך הנגינה, לכל פריט בכל רמה (36 × 2 × 2), ‏seed קבוע:**
+- **מסך הנגינה, לכל פריט בכל רמה (36 × 2 × 2), ‏`chartTake` קבוע:**
   - `scrollHeight ≤ innerHeight`, ואין גלילה אופקית.
-  - `data-chart-lines` ≤ 6 (320) או ≤ 7 (390).
-  - ראש הדמות ≥ 9 פיקסלים (`getBoundingClientRect`).
+  - סכום גובהי `data-chart-lines` נכנס; ראש הדמות ≥ 9 פיקסלים (`getBoundingClientRect`); טקסט R1 ≥ 11 פיקסלים.
+  - **אין מפת דרך** (B3): `figure.roadmap` = 0, אין `[data-roadmap="live"]`, אין `[data-roadmap="written"]`. יש `[data-chart-letters]`.
 - **מסך הסקירה** (אחרי נגינה מדומה עם MIDI stub), לכל רמה:
-  - מסך אחד, 3 שורות צ׳ארט ו־pager.
-  - סימון "×2" על תיבה שנוגנה פעמיים.
-  - לא יותר מ־2 שורות כישלון.
+  - מסך אחד; **2 שורות צ׳ארט ב־320×720, ‏3 ב־390×844**, ו־pager.
+  - סימון "×2" על תיבה שנוגנה פעמיים. לא יותר מ־2 שורות כישלון.
+  - **אין מפת דרך**, באותם שלושה selectors.
+- **זמן לימוד:** ‏`data-prep` מופיע לפני כל צ׳ארט חדש (Next), ולא לפני Again. הקשה מתחילה את הספירה.
 - **רצועת האותיות:** בתוך הרוחב, גופן ≥ 11 פיקסלים.
-- **סמן:** `bar` ב־1–6, ‏`letters` ב־7–9, ‏`none` ב־10–12. ‏`data-read-ahead` רק כשהמתג דולק.
-- **עמודים (10–12):**
-  - `data-chart-page` עובר ל־2 ב־V.S.
-  - חוזר ל־1 **על ה־1 שאחרי** ה־D.S., **לא לפניו**.
+- **סמן:** `bar` ב־1–6, ‏`letters` ב־7–8, ‏`none` ב־9–12. ‏`data-read-ahead` רק כשהמתג דולק.
+- **עמודים (8–12):** ‏`data-chart-page` עובר ל־2 ב־V.S., וחוזר ל־1 **על ה־1 שאחרי** ה־D.S., **לא לפניו**.
 - **RTL:** ‏`dir="ltr"` על הצ׳ארט, ‏`bdi` על המילים בעברית.
 - **צילומים:** עם `SHOTS=1` נשמרים ל־`docs/drum-chart-shots/`.
 
@@ -885,19 +1027,20 @@ dyn?: { zones: { from: number; to: number; band: 'p' | 'mf' | 'f' }[] };
 | # | שאלה | המלצה |
 |---|---|---|
 | O1 | משפחה חדשה `d-chart`, או המשך d-read מ־12? | **משפחה חדשה** |
-| O2 | הסמן לפי 6.4, ו"קריאה קדימה" כמתג לכל נגינה מרמה 9? | **כן לשניהם** |
+| O2 | הסמן לפי 6.4, ו"קריאה קדימה" כמתג לכל נגינה מרמה 9, בלי השפעה על הקרדיט? | **כן לשניהם** |
 | O3 | התאמת סגנון ב־shadow עד 30 נגינות לסגנון על הערכה שלך? | **כן** |
 | O4 | הדמויות בלהקה בקול הקומפינג, או סקציית נשיפה חדשה? | **קומפינג עכשיו.** הלהקה מנגנת את הדמויות במכוון, כרמז |
 | O5 | צ׳ארטים מבחוץ? | **לא בגרסה הזו.** "הצ׳ארט שלך" אחר כך |
-| O6 | זמן עיון 90/120/180 שניות לפי רמה (10.2), בלי "להאזין לפני"? | **כן** |
-| O7 | שורה אחת במבחן הרמה (‏d-chart-4)? | **כן** |
+| O6 | זמן עיון של **עד** 90/120/180 שניות לפי רמה, לפני כל צ׳ארט חדש, שהקשה או מכה מקצרת; בלי "להאזין לפני"? | **כן.** המחיר: ב־L9–12, ‏3–4 נגינות ל־10 דקות (10.2) |
+| O7 | שורה אחת במבחן הרמה (d-chart-4, בין d-read-5 ל־d-read-7, ‏MIDI בלבד)? | **כן** (11.2) |
 | O8 | החלפת עמוד: קדימה ב־V.S., אחורה על ה־1 שאחרי ה־D.S.? | **כן** |
-| O9 | (בוטלה, נכנסה ל־O12.) d-chart-10 דורש את d-fills-9 ו־d-trade-1, ושניהם מתחת לדירוג שלו | — |
+| O9 | (בוטלה, נכנסה ל־O12.) | — |
 | O10 | MIDI בלבד? | **כן** |
-| O11 | ניווט ב־shadow עד בדיקה על הערכה שלך. אחר כך live: טעות ניווט = **not**, או **almost** אם הייתה התאוששות? | **shadow.** אחרי הבדיקה (30 נגינות עם טעויות מכוונות, 0 האשמות שווא, זיהוי ≥ 90%): ‏`not`, ו־`almost` כשהייתה התאוששות |
-| O12 | **איפה קריאת צ׳ארט נכנסת למסלול?** **H** (10.1): 1–7 ב־990–1415 (‏L2–L6) עם דרישות מוקטנות, וביג־בנד 8–12 ב־1700–1810 (L8) אחרי d-jazz 10–11. **A:** הכול אחרי הדרישות המקוריות (d-chart-1 ≈ 1190, ‏d-chart-8 ≈ 1700). **B:** ביג־בנד לפני d-jazz 10–11, עם d-jazz-5 (1267) כדרישה, ב־≈ 1430–1520 | **H.** קריאה בסיסית מוקדם, כמו בבחינות, והכנות בטריולות רק אחרי d-jazz 11 שמלמד אותן |
+| O11 | ניווט ב־shadow עד בדיקה על הערכה שלך. אחר כך live: טעות ניווט = **not**, או **almost** אם הייתה התאוששות? | **shadow.** תנאי היציאה: **30 נגינות עם טעויות מכוונות** (זיהוי ≥ 90%), **ו־10 נגינות לפחות במסלול הנכון שבהן הדמויות של האות האחרונה הושמטו בכוונה** (0 טענות מסלול), ו־0 טענות שווא בסך הכול. אחר כך `not`, ו־`almost` כשהייתה התאוששות |
+| O12 | **איפה קריאת צ׳ארט נכנסת למסלול?** **H′** (10.1): ‏1–7 ב־990–1415; קריאה מקצועית בלי סווינג (מעברים, ממבט ראשון, מקצועי) ב־8–10, ‏1430–1500, אחרי d-chart-7, ‏d-fills-9 ו־d-read-11; ביג־בנד 11–12 ב־1700–1720 אחרי d-jazz 10–11. **H** (טיוטה 2): ‏1–7 כמו ב־H′ (‏d-chart-4 ב־1240), וביג־בנד 8–9 (‏1700, ‏1720) **לפני** מעברים, ממבט ראשון ומקצועי (10–12: ‏1745, ‏1770, ‏1810, עם d-trade-1 כדרישה של 10). כלומר כל 8–12 אחרי d-jazz 11. **A:** הכול אחרי הדרישות המקוריות (d-chart-1 ≈ 1190). **B:** ביג־בנד לפני d-jazz 10–11, עם d-jazz-5 (1267) כדרישה, ב־≈ 1430–1520 | **H′.** מתופף רוק, פופ או פאנק מגיע לקריאה מקצועית בלי סולם הג׳אז; הכנות בטריולות רק אחרי d-jazz 11 שמלמד אותן |
 | O13 | המוסכמה "קצר = תוף או מצילה חנוקה, ארוך = קראש" לא אומתה מחדש במקור. לאשר אותה כמוסכמה שלנו? | **כן.** אין בה מוזיקה, רק פרשנות מקובלת |
-| O14 | צ׳ארט חדש בכל נגינה (אותו פריט), כדי שלא ישננו מסלול? | **כן.** ההתקדמות נשמרת לפריט |
+| O14 | צ׳ארט חדש בכל נגינה (אותו פריט), כדי שלא ישננו מסלול? Again = אותו צ׳ארט | **כן.** ההתקדמות נשמרת לפריט (10.4) |
+| **O15** | **דמות קצרה שנתפסה בקיק לבד, בלי הדגשה, נחשבת?** | **לא.** סנר, או סנר וקיק, לדמויות קצרות; קיק לבד רק מודגש או עם הפסקת זמן. התדריך אומר את זה [הצעה]. הסיבה נמדדה: קיק לבד לא נבדל מהווריאציה של הגרוב (7.8) |
 
 ---
 
@@ -930,32 +1073,44 @@ dyn?: { zones: { from: number; to: number; band: 'p' | 'mf' | 'f' }[] };
 
 | ממצא | הטיפול |
 |---|---|
-| **B1** דירוגים מתחת לדרישות | 2.5 (הטבלה האמיתית), 10.1 (דירוגים מחדש, אפשרות H), ‏O12, מבחן (יא) |
-| **B2** גרוב לבד עובר | 7.1 (ראיה מול הבסיס של הלומד), 7.2, 7.6, 8.1 (עוגנים חזקים בלבד), 8.4 (החוק עם גרוב), 9.1. ניווט ב־shadow (D7, ‏O11). מבחנים (ג)–(ה) עם גרוב |
-| **B3** ‏`compileChart` מול `buildSong` | 2.3–2.4 (חמש בעיות), 5.4 (נתיב נפרד, מה בשימוש, טבלת הכללים המושבתים), דילוג ב־`withProg`, זהב (יב) |
-| S1 הדינמיקה של Trinity | 3.2 (טבלה), ‏sfz ל־d-chart-6 |
-| S2 ‏Playback הוא העתקה | 3.2, ‏10.2, ‏O6 |
-| S3 ‏RSL: שאלות ידע, טמפו G4 | 3.2 |
-| S4 ‏Wessels | 3.1, ‏3.3 ([?] לקצר/ארוך), ‏O13 |
-| S5 רוחב 250, ראש ≥ 9 | 2.1, ‏6.1, ‏6.2 (תקציב), (י), ‏B5 |
-| S6 אורכים מול תקציב | 6.2–6.3, ‏10.3, עמודים ל־10–12 |
-| S7 מסך סקירה | 6.5, ‏14.2 |
-| S8 ‏skill id ונתיבים | D2, ‏11 |
-| S9 התנגשות שמות | `DrumChartStyle`, ‏`drum.written` |
-| S10 דינמיקה | 7.5 |
-| S11 רשת הזמן | 7.3, ‏7.4, (ו) |
-| S12 זהב | 14.1 (יב), ‏B0.5 |
-| S13 שינון | D9, ‏10.3, ‏O14 |
-| S14 חנק | 7.2, (ז) |
-| S15 שתי טעויות, סוף הלהקה | 8.2, (ד) |
-| S16 רמז הלהקה, verdict | D8, ‏8.3, ‏O11 |
-| S17 סתירות ב־O | ‏O2/6.4 (מתג), ‏O7/11 (שורה אחת), ‏O6 (‏90–180), ‏O8 (V.S. ואחרי D.S.), ‏O9 → O12 |
-| N1 | הכותרת: ‏`9fc5bc2c`, ‏R3 ב־a9c90dd0 |
-| N2 | 2.1 |
-| N3 | 2.2 |
-| N4 | 2.4 (תצוגה, ‏4–8, ‏d-jazz 12, תחום ל־`goal.time`) |
-| N5 | 10.1 הערות |
-| N6 | 11 (‏DA לפי מדור) |
-| N7 | 11 (‏E02 ל־78) |
-| N8 | 7.4 (‏onedrop, נתיב) |
-| N9 | 8.3 (הכלל פעם אחת) |
+| **B1** דירוגים מתחת לדרישות | 2.5, ‏10.1, ‏O12, מבחן (יא) |
+| **B2** גרוב לבד עובר | 7.1, ‏7.2, ‏7.6, ‏8.1, ‏8.4, ‏9.1; ניווט ב־shadow (D7, ‏O11); מבחנים (ג)–(ה) עם גרוב |
+| **B3** ‏`compileChart` מול `buildSong` | 2.3–2.4, ‏5.4, דילוג ב־`withProg`, זהב (יב) |
+| S1–S17, ‏N1–N9 | ראו טבלת סבב 1 בטיוטה 2 (`8a2feac0`) |
+
+### סבב 2 (על `8a2feac0`): לא נקי. 3 חוסמים, 19 תיקונים, 10 הערות קטנות. הכול טופל בטיוטה 3
+
+| ממצא | הטיפול |
+|---|---|
+| **B1** מדדים שקוראים תווים צפויים | 2.4 (הטבלה), ‏D12, ‏5.4 (טבלת "לעולם לא נקבע" עם מחליף לכל מדד), ‏7.3 (סווינג, כיס, טמפו), ‏7.5 (אזורים ושעון חול), ‏7.6 (נחיתה מזרם המכות), ‏9.2, מבחנים (ו), ‏(ח), ‏(ט) בלי ExpNote |
+| **B2** הבסיס נותן תוצאות שגויות | 7.1 (רצפה, בסיס רוב לפני ואחרי, E2 ידיים בלבד, E2u, קיק לבד רק עם E3/E4, פער E3 מ־`kit.vel`, חלון), ‏7.2 (סקציה רק כישלון, מחוץ למכנה), ‏7.6 (Fill ≥ 5), ‏9.1 (הכנה מחוברת לדמות), **7.8 (סימולציה, טבלה ויעדים)**, ‏O15, מבחן (ה) סטוכסטי |
+| **B3** ‏`RoadMapStrip` חושף את המסלול | 2.2 (שני הרכיבים, והבעיה הקיימת ב־d-song 5 עם הנתיב המדויק), ‏6.6 (תנאי ב־Drills.tsx:2862, ‏`ChartLetters` במקום `DrumRoadMap`), ‏14.2 (שלושה selectors, בנגינה ובסקירה) |
+| S1 אי־סימטריה בניקוד המסלול | 8.3 (חלון התפצלות, ראיה חיובית), ‏(ד), ‏O11 |
+| S2 `restOut` | 5.2, ‏8.1 (עוגן `rest` אחד, זוג), ‏(ד) |
+| S3 עוגני פעמה 1, הסימולציה צרה | 8.1, ‏8.4 (סימולציה עשירה), ‏10.3, ‏(ג) |
+| S4 רמות בלי עוגנים, ניסיונות בלי תקרה | 8.4 (50, תבנית גיבוי), ‏8.5, ‏7.9, ‏(ג), ‏(ד) |
+| S5 רכיבה על קראש | 7.1, ‏7.3, ‏(ו), ‏(ז) |
+| S6 נפילה לחתימה | 7.1 (סדר נפילה), ‏10.3, ‏(ה2) |
+| S7 פער E3 וחלון | 7.1 |
+| S8 שמירות ב־`analyzeDrumTake` | 5.4 (טבלת השמירות, `drumWhy`), ‏11.1 |
+| S9 איפה הדרישות | 10.1 (`LADDER_WAITS`, ‏`chainOf`, ‏`tierOf`, אין קשת בעלים), ‏(יא) |
+| S10 d-form-5 | 10.1 (d-chart-4 ב־1240), ‏9.3 |
+| S11 דינמיקה מאוחרת | 3.2 (טבלה עם `G`, הצדקה), ‏10.1 |
+| S12 שורת מבחן הרמה | 11.2 (סדר, מקומות מצטברים, `own`, ‏`midiOnly`, זמן לימוד) |
+| S13 צ׳ארט חדש בכל נגינה | 5.3, ‏10.3 (קושי שווה), ‏10.4 (`chartTake`, ‏Again/Next/Loop, ערוץ), ‏(ג2) |
+| S14 תקציב השורה | 6.2 (R1 = 15, R2 על `rhythm`, ‏`notes` = 139), ‏6.3, ‏(י) |
+| S15 סקירה | 6.5, ‏14.2 |
+| S16 גודל הזהב | 14.1 (יב) (SHA-256, דגימות, ענף הטלפון רק ב־Playwright) |
+| S17 "לא נמדד" | 7.9 (`honestLines`), ‏(ט3) |
+| S18 H′ | 10.1 (H′ הומלצה), ‏O12 (H, ‏H′, ‏A, ‏B) |
+| S19 זמן לימוד | 10.2 (`usePrep` לפי `chartSeed`, ‏`activeMs`, ‏DA) |
+| N1 | כותרת (`fe06ff04`), ‏11.1 (`6b3c53ab`, רק בדיקות משפחה) |
+| N2 | 10.1 (4.33) |
+| N3 | 5.4 (`timeline.ts:334`) |
+| N4 | 11.1 (מפתח לכל רמה) |
+| N5 | 5.4 (בלי `groove`/`fillBefore`, ‏`show: 'staff'`) |
+| N6 | 10.1 הערות |
+| N7 | 5.4, ‏10.3 (`passedStyles`) |
+| N8 | 11.1 (E02) |
+| N9 | 6.4, ‏5.3 |
+| N10 | 2.4 (רקע בלבד) |
