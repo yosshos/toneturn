@@ -9,7 +9,7 @@ import { useCourse } from './courseContext';
 import { ExamPrepSwitch } from './CourseSwitcher';
 import { COURSE_GAMES, COURSE_ROWS, courseGames, courseRows } from './courseRows';
 import { lastPlace, lastPlaceTitle } from './continuePlace';
-import { DRILLS_BLURB } from './drillAreas';
+import { navCtxOf, practicePlaces, practiceTools, type NavId } from './navRegistry';
 import '../practice3.css';
 export { COURSE_GAMES, COURSE_ROWS, courseRows };
 import type { CourseId } from '../engine/courses';
@@ -305,45 +305,6 @@ export const GAMES2: { id: 'drills' | 'highway' | 'flight' | 'melodypuzzle' | 'n
   { id: 'tonnetz', hue: 'var(--hue-pitch)', cat: 'ear', en: ['Tonnetz', 'Walk the triad grid with P, L, R to the target in the fewest moves.'], he: ['טונץ', 'הולכים ברשת המשולשים, צליל אחד זז בכל מהלך, אל היעד בכמה שפחות מהלכים.'] },
 ];
 
-/** Practice tab hub (owner 2026-11-08): songs, technique and singing get their own place above the games, with the tools. */
-export interface PracticeHub {
-  songs: () => void;
-  /** Repertoire (SPEC-REPERTOIRE): the road from simple tunes to standards, per course. */
-  repertoire?: () => void;
-  /** SPEC-JAZZ-FOLD: the jazz standards (the old Jazz course's repertoire) in Ear, while the jazz pack is open. */
-  standards?: () => void;
-  drills: () => void;
-  /** Voice course (0.61): vocal technique and sing-along take the technique / songs rows. */
-  vocal?: () => void;
-  singalong?: () => void;
-  lessons: () => void;
-  tuner: () => void;
-  metronome: () => void;
-  drone: () => void;
-  /** Log practice done away from the app (SPEC-0.48 §P1). */
-  log?: () => void;
-  /** My charts: typed chord charts with backing tracks (SPEC-0.48 §P2). */
-  charts?: () => void;
-  /** Slow down & loop your own audio (SPEC-0.48 §P3). */
-  slowdown?: () => void;
-  groove?: () => void;
-  improv?: () => void;
-  /** The Licks tile (owner 2026-11-22): the lick library, my phrases (Encore, SPEC-PHRASE-STUDIO) and the challenges. */
-  licks?: () => void;
-  /** Chord finder (guitar course, GUITAR_DEEPENING §6.3): strum → name, name → shapes. */
-  chordfinder?: () => void;
-  /** Chord & cadence builder (keys and guitar courses). */
-  chordbuilder?: () => void;
-  transcribe?: () => void;
-  puzzle?: () => void;
-  exams?: () => void;
-  pieces?: () => void;
-  mixer?: () => void;
-  /** SPEC-MY-SONG: practice over your own recording, measured with the course's own machinery. */
-  mysong?: () => void;
-  /** The classical library (keys course): pieces and études by level, a slim entry in the Play group. */
-  classical?: () => void;
-}
 /** Practice-page cards and tools in the Paper language: each hub row → its glyph (a chrome note when a glyph is missing). */
 const HUB_ART: Record<string, string> = {
   repertoire: 'repstep', standards: 'repstep', songs: 'songstrum', drills: 'scales', lessons: 'book', tuner: 'tune', metronome: 'tempo', drone: 'drone',
@@ -356,27 +317,9 @@ const HubIcon = ({ k, size = 22 }: { k: string; size?: number }) =>
   ) : (
     <Icon k="quaver" size={size} />
   );
+/** The games list's head and the tools strip's name (the places' and tools' words live in navRegistry.ts). */
 const HUB_TX = {
-  songs: { en: ['Songs', 'Play and sing real songs'], he: ['שירים', 'לנגן ולשיר שירים אמיתיים'] },
-  drills: { en: ['Drills', 'Your instrument and your voice'], he: ['תרגילים', 'הכלי שלכם והקול שלכם'] },
-  lessons: { en: ['Lessons', 'Short theory lessons by topic'], he: ['שיעורים', 'שיעורי תיאוריה קצרים לפי נושא'] },
   tools: { en: 'Tools', he: 'כלים' },
-  tuner: { en: 'Tuner', he: 'טיונר' },
-  metronome: { en: 'Metronome', he: 'מטרונום' },
-  drone: { en: 'Drone', he: 'צליל רקע' },
-  log: { en: 'Log', he: 'רישום' },
-  charts: { en: 'Charts', he: 'מהלכים' },
-  slowdown: { en: 'Slow down', he: 'האטה' },
-  groove: { en: 'Groove', he: 'גרוב' },
-  improv: { en: 'Improvise', he: 'אלתור' },
-  licks: { en: 'Licks', he: 'ליקים' },
-  transcribe: { en: 'Transcribe', he: 'תמלול' },
-  puzzle: { en: 'Daily progression', he: 'מהלך היום' },
-  exams: { en: 'Programs & exams', he: 'תכניות לימוד ומבחנים' },
-  pieces: { en: 'My pieces', he: 'היצירות שלי' },
-  mixer: { en: 'Mixer', he: 'מיקסר' },
-  chordfinder: { en: 'Chord finder', he: 'מאתר אקורדים' },
-  chordbuilder: { en: 'Chord builder', he: 'בונה אקורדים' },
   games: { en: ['Games', 'By type, topic and difficulty'], he: ['משחקים', 'לפי סוג, נושא וקושי'] },
 };
 
@@ -404,15 +347,6 @@ const BASS_BLURB: Record<string, { en: string; he: string }> = {
   'rush-note': { en: 'Read bass-clef notes as fast as you can.', he: 'קראו תווים במפתח פה הכי מהר שאפשר.' },
   tuneup: { en: 'Tune the four bass strings by ear.', he: 'מכוונים את ארבעת מיתרי הבס בשמיעה.' },
 };
-const BASS_TX: Record<string, { en: [string, string]; he: [string, string] }> = {
-  drills: { en: ['Drills', DRILLS_BLURB.bass.en], he: ['תרגילים', DRILLS_BLURB.bass.he] },
-  songs: { en: ['Songs', 'Real tunes on the bass'], he: ['שירים', 'מנגינות אמיתיות על הבס'] },
-};
-/** The keys course's own words on its rows (PIANO_AUDIT I7: "your instrument" and "play and sing" were generic). */
-const KEYS_TX: Record<string, { en: [string, string]; he: [string, string] }> = {
-  drills: { en: ['Drills', DRILLS_BLURB.keys.en], he: ['תרגילים', DRILLS_BLURB.keys.he] },
-  songs: { en: ['Songs', 'Real tunes on the keys, by their chords'], he: ['שירים', 'מנגינות אמיתיות על הקלידים, לפי האקורדים'] },
-};
 /** The instrument tile's symbol per course. */
 const INSTRUMENT_TILE: Partial<Record<CourseId, GlyphKind>> = { drums: 'drums', bass: 'bass', guitar: 'guitar' };
 /** The weekly puzzle and the live quiz rooms are ear & theory things. */
@@ -423,43 +357,6 @@ const COURSE_TILE_CATS: Partial<Record<CourseId, GameCat[]>> = { ear: ['ear', 'r
 const CAT_GLYPH: Record<GameCat, GlyphKind> = { ear: 'intervals', rhythm: 'rhythm', memory: 'memory', read: 'sight', voice: 'sing', instrument: 'keys', social: 'duel' };
 /** The games list opens on the course's own category. */
 export const COURSE_GAME_CAT: Record<CourseId, GameCat> = { ear: 'ear', voice: 'voice', keys: 'instrument', guitar: 'instrument', bass: 'instrument', drums: 'instrument' };
-const VOICE_TX: Record<string, { en: [string, string]; he: [string, string] }> = {
-  drills: { en: ['Voice drills', DRILLS_BLURB.voice.en], he: ['תרגילי קול', DRILLS_BLURB.voice.he] },
-  licks: { en: ['Licks', 'Sung lines in 12 keys'], he: ['ליקים', 'קווים מושרים ב־12 סולמות'] },
-  improv: { en: ['Improvise', 'Scat over a progression'], he: ['אלתור', 'סקאט על מהלך'] },
-  songs: { en: ['Sing along', 'Real songs in your key, with a guide voice'], he: ['שירה עם שירים', 'שירים אמיתיים בטונליות שלך, עם קול מוביל'] },
-};
-/** The drums course's own words on its rows (DRUMS_AUDIT I10). */
-const DRUMS_TX: Record<string, { en: [string, string]; he: [string, string] }> = {
-  drills: { en: ['Drills', DRILLS_BLURB.drums.en], he: ['תרגילים', DRILLS_BLURB.drums.he] },
-  repertoire: { en: ['Repertoire', 'Grooves and songs'], he: ['רפרטואר', 'גרובים ושירים'] },
-  improv: { en: ['Improvise', 'Fills, solos, trading fours'], he: ['אלתור', 'מעברים, סולו, חילופי ארבע'] },
-  games: { en: ['Games', 'Rhythm games and the kit Highway'], he: ['משחקים', 'משחקי קצב והייווי למערכת'] },
-};
-/** Drills in an instrument course without its own row words (the guitar): the instrument only ("and your voice" is the voice course's). */
-const INSTR_DRILLS_TX: { en: [string, string]; he: [string, string] } = { en: ['Drills', DRILLS_BLURB.guitar.en], he: ['תרגילים', DRILLS_BLURB.guitar.he] };
-const ROW_TX: Record<string, { en: [string, string]; he: [string, string] }> = {
-  repertoire: { en: ['Repertoire', 'Every piece: tunes, standards, my charts, scores and recordings'], he: ['רפרטואר', 'כל היצירות: מנגינות, סטנדרטים, המהלכים, התווים וההקלטות שלי'] },
-  // SPEC-JAZZ-FOLD: the old Jazz course's repertoire, an Ear collection while the jazz pack is open.
-  standards: { en: ['Jazz standards', 'The blues, ii–V–I and the standards'], he: ['סטנדרטים של ג׳אז', 'בלוז, ii–V–I והסטנדרטים'] },
-  songs: { en: ['Songs', 'Play and sing real songs — by the chords you know'], he: ['שירים', 'לנגן ולשיר שירים אמיתיים — לפי האקורדים שאתם מכירים'] },
-  pieces: { en: ['My pieces', 'Bring a score; the coach takes you to tempo'], he: ['היצירות שלי', 'מעלים תווים; המאמן מביא אתכם לטמפו'] },
-  charts: { en: ['Charts & lead sheets', 'Backing tracks, standards, import a lead sheet'], he: ['מהלכים ודפי אקורדים', 'ליווי, סטנדרטים, ייבוא דף אקורדים'] },
-  drills: { en: ['Drills', 'Your instrument and your voice, stage by stage'], he: ['תרגילים', 'הכלי שלכם והקול שלכם, שלב אחר שלב'] },
-  improv: { en: ['Improvise', 'Rules, phrasing, trading fours — over any chart'], he: ['אלתור', 'כללים, פרייזינג, חילופי ארבע — על כל מהלך'] },
-  licks: { en: ['Licks', 'The library, mine, challenges, transcribe — 12 keys'], he: ['ליקים', 'הספרייה, שלי, אתגרים, תמלול — ב־12 סולמות'] },
-  transcribe: { en: ['Transcribe', 'Hear it, play it back, write it, 12 keys'], he: ['תמלול', 'לשמוע, לנגן בחזרה, לכתוב, 12 סולמות'] },
-  games: { en: ['Games', 'Ear, rhythm and memory games'], he: ['משחקים', 'משחקי שמיעה, קצב וזיכרון'] },
-  lessons: { en: ['Lessons', 'Short theory lessons by topic'], he: ['שיעורים', 'שיעורי תיאוריה קצרים לפי נושא'] },
-  exams: { en: ['Programs & exams', 'Bagrut and conservatory entrance, section by section'], he: ['תכניות לימוד ומבחנים', 'בגרות ומבחני כניסה לקונסרבטוריון, חלק אחר חלק'] },
-  puzzle: { en: ['Progression of the day', 'One daily puzzle to solve and share'], he: ['מהלך היום', 'חידה יומית לפתור ולשתף'] },
-};
-
-/** The Ear course's Repertoire is played by ear (SPEC-PRACTICE-IA-3 §8). */
-const EAR_TX: Record<string, { en: [string, string]; he: [string, string] }> = {
-  repertoire: { en: ['Repertoire', 'By ear: tunes, standards, my recordings'], he: ['רפרטואר', 'בשמיעה: מנגינות, סטנדרטים, ההקלטות שלי'] },
-};
-
 /** Each game's note-head symbol and its category colour (0.61, SPEC-REDESIGN: no emoji). */
 export const GAME_GLYPH: Record<string, GlyphKind> = {
   melody: 'echo', rhythm: 'rhythm', truefalse: 'theory', ghost: 'ghost', duel: 'duel', daily: 'calendar', 'rush-chord': 'chords', 'rush-note': 'sight', 'rush-keysig': 'theory', 'rush-interval': 'intervals',
@@ -475,9 +372,13 @@ export const GAME_GLYPH: Record<string, GlyphKind> = {
 };
 const CAT_COLOR: Record<string, string> = { ear: DOMAIN_COLOR.ear, rhythm: DOMAIN_COLOR.rhythm, memory: DOMAIN_COLOR.harmony, read: DOMAIN_COLOR.theory, voice: DOMAIN_COLOR.voice, instrument: DOMAIN_COLOR.play, social: '#EDE6F7' };
 
-export function PlayScreen({ t, progress, onGame, onTrueFalse, onDuel, onOnline, onGhost, onDaily, onPuzzle, onGame2, onBoard, lang = 'en', hub, status }: { onBoard?: () => void; status?: Partial<Record<string, string>>; t: Strings; progress: Progress; onGame: (k: GameKind) => void; onTrueFalse: () => void; onDuel: () => void; onOnline: () => void; onGhost: () => void; onDaily: () => void; onPuzzle: () => void; onGame2?: (id: (typeof GAMES2)[number]['id']) => void; lang?: 'he' | 'en'; hub?: PracticeHub }) {
-  const { active: course, examPrep, setExamPrep, jazzOn, jazzFocus } = useCourse();
-  const rows = courseRows(course, examPrep, jazzFocus ? 'focus' : jazzOn ? 'on' : 'off');
+export function PlayScreen({ t, progress, onGame, onTrueFalse, onDuel, onOnline, onGhost, onDaily, onPuzzle, onGame2, onBoard, lang = 'en', hub, status }: { onBoard?: () => void; status?: Partial<Record<string, string>>; t: Strings; progress: Progress; onGame: (k: GameKind) => void; onTrueFalse: () => void; onDuel: () => void; onOnline: () => void; onGhost: () => void; onDaily: () => void; onPuzzle: () => void; onGame2?: (id: (typeof GAMES2)[number]['id']) => void; lang?: 'he' | 'en'; /** The Practice hub (owner 2026-11-08): opens a place or a tool by its registry id (App's navOpen, the side menu's opener too); without it the page is the games list only. */ hub?: (id: NavId) => void }) {
+  const courseNow = useCourse();
+  const { active: course, examPrep, setExamPrep, jazzOn } = courseNow;
+  // 2026-12-04: the places and tools come from the navigation registry, the side menu's own lists.
+  const navCtx = navCtxOf(courseNow);
+  const places = practicePlaces(navCtx);
+  const hasGames = places.some((p) => p.id === 'gamelist');
   // SPEC-JAZZ-FOLD: the jazz games only while the jazz pack is open in the course.
   const gamesHere = courseGames(course, jazzOn);
   // Status of the weekly puzzle and the daily challenge (moved here from the old Home tools, 0.41).
@@ -535,7 +436,7 @@ export function PlayScreen({ t, progress, onGame, onTrueFalse, onDuel, onOnline,
     { key: 'ghost', hue: 'var(--hue-creative)', title: t.ghostRace, blurb: t.ghostBlurb, onClick: onGhost },
     ...(onGame2 ? GAMES2.map((g) => ({ key: g.id, cat: g.cat, hue: g.hue, title: g[lang][0], blurb: course === 'drums' && DRUMS_BLURB[g.id] ? DRUMS_BLURB[g.id][lang] : course === 'bass' && BASS_BLURB[g.id] ? BASS_BLURB[g.id][lang] : (COURSE_BLURB[course]?.[g.id]?.[lang] ?? g[lang][1]), extra: progress.bests?.[g.id] ? best(progress.bests[g.id]) : <span className="new-chip">{t.newChip}</span>, onClick: () => onGame2(g.id) })) : []),
     // The groove trainer (fading click, pocket, swing) is a drums-course game too (0.65).
-    ...(hub?.groove ? [{ key: 'groove', cat: 'rhythm' as GameCat, hue: 'var(--hue-time)', title: lang === 'he' ? 'מאמן הגרוב' : 'Groove trainer', blurb: lang === 'he' ? 'קליק שנעלם, כיס וסווינג — האם הזמן נשאר שלכם?' : 'A fading click, the pocket, swing — does the time stay yours?', onClick: hub.groove }] : []),
+    ...(hub ? [{ key: 'groove', cat: 'rhythm' as GameCat, hue: 'var(--hue-time)', title: lang === 'he' ? 'מאמן הגרוב' : 'Groove trainer', blurb: lang === 'he' ? 'קליק שנעלם, כיס וסווינג — האם הזמן נשאר שלכם?' : 'A fading click, the pocket, swing — does the time stay yours?', onClick: () => hub('groove') }] : []),
     { key: 'duel', hue: 'var(--hue-voice)', title: t.duel, blurb: t.duelBlurb, onClick: onDuel },
     { key: 'daily', hue: 'var(--hue-reading)', title: t.dailyChallenge, blurb: daily ? `✓ ${t.dailyDone} · ${daily.points.toLocaleString()} ${t.points}` : t.dailyBlurb, onClick: onDaily },
   ].filter((c) => gamesHere.includes(c.key));
@@ -590,47 +491,30 @@ export function PlayScreen({ t, progress, onGame, onTrueFalse, onDuel, onOnline,
             </div>
           )}
           <div className="pt-grid pt-places">
-            {rows
-              .filter((k) => k !== 'games' && hub[k as keyof PracticeHub])
-              .map((k) => {
-                const tx = (course === 'voice' && VOICE_TX[k] ? VOICE_TX[k] : course === 'drums' && DRUMS_TX[k] ? DRUMS_TX[k] : course === 'ear' && EAR_TX[k] ? EAR_TX[k] : course === 'bass' && BASS_TX[k] ? BASS_TX[k] : course === 'keys' && KEYS_TX[k] ? KEYS_TX[k] : k === 'drills' && (course === 'keys' || course === 'guitar' || course === 'bass') ? INSTR_DRILLS_TX : ROW_TX[k])[lang];
-                return (
-                  <button
-                    key={k}
-                    className="pt-tile"
-                    style={{ ['--tile' as string]: TILE_COLOR[k] ?? '#A78BFA' }}
-                    onClick={course === 'voice' && k === 'drills' && hub.vocal ? hub.vocal : (hub[k as keyof PracticeHub] as () => void)}
-                    data-hub={k}
-                  >
-                    <span className="pt-icon">
-                      <HubIcon k={k} size={34} />
-                    </span>
-                    <b>{tx[0]}</b>
-                    <small>{status?.[k] ?? tx[1]}</small>
-                  </button>
-                );
-              })}
-            {/* Owner 2026-12-01: the classical library and the games are cards in the same grid (keys: six cards). */}
-            {hub.classical && (
-              <button className="pt-tile" style={{ ['--tile' as string]: TILE_COLOR.pieces }} onClick={hub.classical} data-hub="classical" data-hub-classical="1">
-                <span className="pt-icon">
-                  <HubIcon k="pieces" size={34} />
-                </span>
-                <b>{course === 'guitar' ? (lang === 'he' ? 'גיטרה קלאסית' : 'Classical guitar') : lang === 'he' ? 'ספרייה קלאסית' : 'Classical library'}</b>
-                <small>{course === 'guitar' ? (lang === 'he' ? 'יצירות לפי קושי · בטא' : 'Pieces by difficulty · Beta') : lang === 'he' ? 'יצירות ואטיודים לפי קושי' : 'Pieces and études by difficulty'}</small>
-              </button>
-            )}
-            {rows.includes('games') && (
-              <button className="pt-tile" style={{ ['--tile' as string]: TILE_COLOR.games }} onClick={() => showGames(true)} data-hub="games">
-                <span className="pt-icon">
-                  <HubIcon k="games" size={34} />
-                </span>
-                <b>{(course === 'drums' ? DRUMS_TX.games : ROW_TX.games)[lang][0]}</b>
-                <small>{(course === 'drums' ? DRUMS_TX.games : ROW_TX.games)[lang][1]}</small>
-              </button>
-            )}
+            {/* The course's places, then the classical library (owner 2026-12-01: keys six cards) and the games, in the
+                registry's order — the side menu's Practice lists the same. */}
+            {places.map((p) => {
+              const k = p.hub!;
+              const art = k === 'classical' ? 'pieces' : k;
+              return (
+                <button
+                  key={k}
+                  className="pt-tile"
+                  style={{ ['--tile' as string]: TILE_COLOR[art] ?? '#A78BFA' }}
+                  onClick={p.id === 'gamelist' ? () => showGames(true) : () => hub(p.id)}
+                  data-hub={k}
+                  {...(k === 'classical' ? { 'data-hub-classical': '1' } : {})}
+                >
+                  <span className="pt-icon">
+                    <HubIcon k={art} size={34} />
+                  </span>
+                  <b>{p.label[lang]}</b>
+                  <small>{status?.[k] ?? p.blurb?.[lang]}</small>
+                </button>
+              );
+            })}
           </div>
-          {rows.includes('games') && (
+          {hasGames && (
             <div className="pt-games" data-hub-group="games">
               {/* A course with several kinds of games (Ear): one small chip per kind, opening the list on it. */}
               {(COURSE_TILE_CATS[course] ?? []).length > 1 && (
@@ -655,10 +539,10 @@ export function PlayScreen({ t, progress, onGame, onTrueFalse, onDuel, onOnline,
           )}
           <section className="pt-tools pt-strip" aria-label={HUB_TX.tools[lang]} data-hub-group="tools">
             <div className="pt-tool-row">
-              {(['tuner', 'chordfinder', 'chordbuilder', 'metronome', 'drone', 'groove', 'slowdown', 'mixer'] as const).filter((k) => hub[k] && !(course === 'drums' && (k === 'tuner' || k === 'drone'))).map((k) => (
-                <button key={k} className="pt-tool" onClick={hub[k]} data-hub={k} aria-label={HUB_TX[k][lang]} title={HUB_TX[k][lang]}>
-                  <HubIcon k={k} size={22} />
-                  <small>{HUB_TX[k][lang]}</small>
+              {practiceTools(navCtx).map((e) => (
+                <button key={e.id} className="pt-tool" onClick={() => hub(e.id)} data-hub={e.id} aria-label={(e.short ?? e.label)[lang]} title={(e.short ?? e.label)[lang]}>
+                  <HubIcon k={e.id} size={22} />
+                  <small>{(e.short ?? e.label)[lang]}</small>
                 </button>
               ))}
             </div>

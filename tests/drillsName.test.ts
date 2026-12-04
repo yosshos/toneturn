@@ -9,6 +9,8 @@ import { AREA_NAME } from '../src/engine/ranks';
 import { SUB_BY_ID } from '../src/engine/taxonomy';
 import { COURSE_SECTIONS } from '../src/engine/courseSections';
 import { DRILLS_BLURB, drillAreaName, drillAreaOf, drillAreaOrder } from '../src/ui/drillAreas';
+import { practicePlaces } from '../src/ui/navRegistry';
+import { buildIndex } from '../src/ui/CommandPalette';
 
 const ROOT = join(__dirname, '..');
 const WORD = /Technique|טכניק/;
@@ -69,8 +71,11 @@ describe('Drills / תרגילים: the container never says Technique', () => {
 
   it('the hub, the Sidebar, the Practice rows and the other container labels say Drills', () => {
     const src = (f: string) => readFileSync(join(ROOT, f), 'utf8');
-    expect(src('src/ui/Sidebar.tsx')).toContain("drills: { id: 'drills', label: { en: 'Drills', he: 'תרגילים' } }");
-    expect(src('src/ui/CommandPalette.tsx')).toContain("{ id: 'drills', en: 'Drills', he: 'תרגילים' }");
+    // 2026-12-04: the side menu, the Practice card and the palette read one registry (navRegistry.ts).
+    for (const course of ['keys', 'guitar', 'bass', 'drums'] as const) expect(practicePlaces({ course }).find((e) => e.id === 'drills')?.label).toEqual({ en: 'Drills', he: 'תרגילים' });
+    expect(practicePlaces({ course: 'voice' }).find((e) => e.id === 'drills')?.label).toEqual({ en: STRINGS.en.vocalTitle, he: STRINGS.he.vocalTitle });
+    expect(buildIndex('en', { course: 'keys' }).find((h) => h.kind === 'nav' && h.id === 'drills')?.title).toBe('Drills');
+    expect(buildIndex('he', { course: 'keys' }).find((h) => h.kind === 'nav' && h.id === 'drills')?.title).toBe('תרגילים');
     expect(src('src/ui/Drills.tsx')).toMatch(/title: 'Drills', today:/);
     expect(src('src/ui/Drills.tsx')).toMatch(/title: 'תרגילים', today:/);
     expect(src('src/engine/drills/todayPlan.ts')).toContain(`{ en: "Today's drills", he: 'התרגילים של היום' }`);

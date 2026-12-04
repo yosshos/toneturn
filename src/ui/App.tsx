@@ -13,6 +13,7 @@ import { COURSE_AREAS, coursePlacementSkills, courseGoal, courseOf, switchCourse
 import { CHALLENGES } from '../engine/improvRules';
 import { InsightsScreen } from './lazyScreens';
 import { Sidebar, type NavId } from './Sidebar';
+import { navRoute, PROGRESS_LINKS, type ProgressLinkId } from './navRegistry';
 import { Onboarding, onboardingIntake } from './Onboarding';
 import { ACTIVE_PARTNER, allowedCourses, courseAllowed, defaultCourse, type DepthLink } from '../partner';
 import { DepthCard, DepthScreen } from '../partner/Depth';
@@ -99,7 +100,7 @@ import { FreezeToast, StreakSheet } from './Streak';
 import { canBuy, canBuyCosmetic, metRestDays } from '../engine/streak';
 import { appearanceOf, resolvedTheme } from './themes';
 import { modesLevelFor, recommendFor } from '../engine/recommend';
-import { useCallback, useEffect, useRef, useState, useMemo } from 'react';
+import { Fragment, useCallback, useEffect, useRef, useState, useMemo, type ReactNode } from 'react';
 import { LESSON_ORDER, runLevelFor, runsWorkshop, type LessonDef, type LessonId, type Question, type SkillId } from '../engine/lesson';
 import type { SessionState } from '../engine/session';
 import type { DomainId } from '../engine/rating';
@@ -4509,9 +4510,52 @@ export function App() {
     location.hash = `/settings/${h.id}`;
     go('settings');
   };
+  /** The Progress page's links, one per registry entry (navRegistry.ts PROGRESS_LINKS: the side menu lists the same). */
+  const progressLink: Record<ProgressLinkId, ReactNode> = {
+    diary: <DiaryEntryCard lang={s.uiLang} onOpen={() => go('diary')} history={progress.history} />,
+    insights: (
+      <button className="set-card in-entry" onClick={() => go('insights')} data-open-insights="1">
+        <span className="in-entry-n" dir="ltr">
+          <Icon k="target" size={22} />
+        </span>
+        <span className="in-entry-text">
+          <b>{s.uiLang === 'he' ? 'תובנות' : 'Insights'}</b>
+          <small>{s.uiLang === 'he' ? 'מפת הידיים, טביעת הגרוב, מפת הבלבולים' : 'Hand map, groove fingerprint, confusion map'}</small>
+        </span>
+        <span aria-hidden="true">
+          <Icon k="fwd" />
+        </span>
+      </button>
+    ),
+    // Phase 3 (SPEC-PRACTICE-IA-3 §2): logging practice away from the app sits beside the diary.
+    log: (
+      <button className="set-card in-entry in-log" onClick={() => setLogOpen(true)} data-open-log="progress">
+        <span className="in-entry-n">
+          <Icon k="clock" size={22} />
+        </span>
+        <span className="in-entry-text">
+          <b>{s.uiLang === 'he' ? 'רישום אימון מחוץ לאפליקציה' : 'Log practice away from the app'}</b>
+          <small>{s.uiLang === 'he' ? 'דקות, מה תרגלתם, הערה' : 'Minutes, what you practised, a note'}</small>
+        </span>
+        <span aria-hidden="true">
+          <Icon k="plus" />
+        </span>
+      </button>
+    ),
+    recordings: <RecordingsEntryCard lang={s.uiLang} />,
+  };
+  /** The one opener every menu uses (navRegistry.ts, owner 2026-12-04): the side menu, the Practice cards and tools, the
+   *  Progress links, the menu sheet and the palette open a screen the same way. */
   const sideNav = (id: NavId) => {
     // Per course (owner 2026-11-13): an instrument course's level test is played, not a multiple-choice ear quiz.
     if (id === 'placement') return findLevel();
+    // Phase 3: one Repertoire for every piece (charts, scores, recordings, Ear's jazz standards inside it).
+    if (id === 'repertoire') return openRep({});
+    // The classical library (keys; the guitar library, Beta): Back returns where it was opened.
+    if (id === 'classical') return openClassical();
+    // Owner 2026-11-22: one Licks tile; GUITAR_DEEPENING §6.3: the chord finder and builder open by their quick lesson
+    // the first time.
+    if (id === 'licks' || id === 'chordfinder' || id === 'chordbuilder') return gate(`game:${id}`, () => go(id));
     if (id === 'gamelist') {
       try {
         sessionStorage.setItem('toneturn.practice', 'games');
@@ -4525,7 +4569,8 @@ export function App() {
     if (id === 'badges') return openProgressTab('badges');
     if (id === 'log') return setLogOpen(true);
     if (id === 'improv') (improvInit.current = null), (improvWorkout.current = false);
-    go(id as Route);
+    // The voice's Drills are the vocal programs (courseRows.ts COURSE_NAV).
+    go(navRoute(id, activeC) as Route);
   };
 
   // AUDIT-5 #5: act on a plateau — step back on the tempo ladder, another key, or open the item (loop the weak bars
@@ -4905,33 +4950,9 @@ export function App() {
           onGame2={(id) => go(id)}
           onBoard={() => go('gameboard')}
           lang={s.uiLang}
-          hub={{
-            songs: () => go('songs'),
-            // Phase 3: one Repertoire for every piece (charts, scores, recordings, Ear's jazz standards inside it).
-            repertoire: () => openRep({}),
-            drills: () => go('drills'),
-            vocal: () => go('vocal'),
-            singalong: () => go('singalong'),
-            lessons: () => go('learned'),
-            tuner: () => go('tuner'),
-            metronome: () => go('metronome'),
-            drone: () => go('drone'),
-            slowdown: () => go('slowdown'),
-            groove: () => go('groove'),
-            // Improvise for every player; on the kit it is fills, solos and trading fours.
-            improv: () => (improvInit.current = null, (improvWorkout.current = false), go('improv')),
-            // Owner 2026-11-22: one Licks tile — the library, my phrases (Encore) and the challenges inside it.
-            licks: () => gate('game:licks', () => go('licks')),
-            // GUITAR_DEEPENING §6.3: the chord finder (guitar course), opened by its quick lesson the first time.
-            ...(s.activeCourse === 'guitar' ? { chordfinder: () => gate('game:chordfinder', () => go('chordfinder')) } : {}),
-            // Chord & cadence builder (guitar roadmap): the keys and guitar courses' Tools.
-            ...(s.activeCourse === 'guitar' || s.activeCourse === 'keys' ? { chordbuilder: () => gate('game:chordbuilder', () => go('chordbuilder')) } : {}),
-            puzzle: () => go('puzzle'),
-            exams: () => go('exams'),
-            mixer: openMixer,
-            // The classical library (keys course; the guitar library, Beta, on the guitar course): a card in the Play group.
-            ...(s.activeCourse === 'keys' || s.activeCourse === 'guitar' ? { classical: openClassical } : {}),
-          }}
+          // 2026-12-04: the places and tools the page shows come from the navigation registry; every card opens through
+          // the side menu's own opener (one way per screen: the quick lessons, the voice's drills, the classical library).
+          hub={sideNav}
           onOnline={() => {
             setOnlineFacts(null);
             setOnlineCode('');
@@ -5014,36 +5035,9 @@ export function App() {
           progress={progress}
           matrix={() => projectionInput(s, drillSettingsOf(s), progress.drillItems ?? {}, startsNow())}
           links={
-            <>
-              {/* 2026-11-29: one list with one icon column (the diary's big "16 s" squeezed its row, the log row had no icon) */}
-              <DiaryEntryCard lang={s.uiLang} onOpen={() => go('diary')} history={progress.history} />
-              <button className="set-card in-entry" onClick={() => go('insights')} data-open-insights="1">
-                <span className="in-entry-n" dir="ltr">
-                  <Icon k="target" size={22} />
-                </span>
-                <span className="in-entry-text">
-                  <b>{s.uiLang === 'he' ? 'תובנות' : 'Insights'}</b>
-                  <small>{s.uiLang === 'he' ? 'מפת הידיים, טביעת הגרוב, מפת הבלבולים' : 'Hand map, groove fingerprint, confusion map'}</small>
-                </span>
-                <span aria-hidden="true">
-                  <Icon k="fwd" />
-                </span>
-              </button>
-              {/* Phase 3 (SPEC-PRACTICE-IA-3 §2): logging practice away from the app sits beside the diary. */}
-              <button className="set-card in-entry in-log" onClick={() => setLogOpen(true)} data-open-log="progress">
-                <span className="in-entry-n">
-                  <Icon k="clock" size={22} />
-                </span>
-                <span className="in-entry-text">
-                  <b>{s.uiLang === 'he' ? 'רישום אימון מחוץ לאפליקציה' : 'Log practice away from the app'}</b>
-                  <small>{s.uiLang === 'he' ? 'דקות, מה תרגלתם, הערה' : 'Minutes, what you practised, a note'}</small>
-                </span>
-                <span aria-hidden="true">
-                  <Icon k="plus" />
-                </span>
-              </button>
-              <RecordingsEntryCard lang={s.uiLang} />
-            </>
+            // 2026-11-29: one list with one icon column (the diary's big "16 s" squeezed its row, the log row had no icon).
+            // 2026-12-04: the rows and their order are the registry's (the side menu's Progress lists the same).
+            <>{PROGRESS_LINKS.map((e) => <Fragment key={e.id}>{progressLink[e.id]}</Fragment>)}</>
           }
           overview={
             <>
@@ -5123,12 +5117,9 @@ export function App() {
           }
           onClose={() => setMenuOpen(false)}
           onSettings={updateSettings}
-          onNavigate={(r) => {
+          onNavigate={(id) => {
             setMenuOpen(false);
-            if (r === 'placement') findLevel();
-            else if (r === 'badges') openProgressTab('badges');
-            else if (r === 'truefalse') gate('game:truefalse', () => go('truefalse'));
-            else go(r);
+            sideNav(id);
           }}
         />
       )}

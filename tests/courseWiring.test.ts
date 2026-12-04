@@ -25,7 +25,8 @@ import { AXES } from '../src/engine/axes';
 import { COURSE_OPENERS, COURSE_UNIT, JAZZ_LEG } from '../src/content/openers';
 import { courseHasProgress, LADDER, PERSONAL_GOALS, PROMISE, REAL_MUSIC, TASTES } from '../src/engine/courseStart';
 import { JAZZ_WORKOUT_GAMES, WORKOUT_GAMES } from '../src/engine/workout2';
-import { COURSE_GAMES, COURSE_ROWS, JAZZ_ROWS } from '../src/ui/courseRows';
+import { COURSE_GAMES, COURSE_NAV, COURSE_ROWS, JAZZ_ROWS } from '../src/ui/courseRows';
+import { COURSE_PLACE_TX } from '../src/ui/navRegistry';
 import { COURSE_SECTIONS } from '../src/engine/courseSections';
 import { COURSE_SUB } from '../src/engine/courseSocial';
 import { feedsGroove } from '../src/engine/analysis/groove';
@@ -336,6 +337,8 @@ const FULL_TABLES: Record<string, Readonly<Record<string, unknown>>> = {
   'engine/workout2.ts WORKOUT_GAMES': WORKOUT_GAMES,
   'ui/courseRows.ts COURSE_GAMES': COURSE_GAMES,
   'ui/courseRows.ts COURSE_ROWS': COURSE_ROWS,
+  'ui/courseRows.ts COURSE_NAV': COURSE_NAV,
+  'ui/navRegistry.ts COURSE_PLACE_TX': COURSE_PLACE_TX,
 };
 
 // ───────────────────────────── Partial / string-keyed course tables: present, or absent on purpose ─────────────────────────────

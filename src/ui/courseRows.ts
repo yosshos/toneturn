@@ -45,6 +45,25 @@ export const COURSE_ROWS: Record<CourseId, string[]> = {
 export const JAZZ_ROWS: Partial<Record<CourseId, string[]>> = {
   voice: ['improv'],
 };
+/** The tools a course offers, in their order (navRegistry.ts: the Practice tools strip, the side menu and the menu sheet
+ *  all read this). The kit has no pitch to tune or drone under. */
+export type ToolId = 'tuner' | 'chordfinder' | 'chordbuilder' | 'metronome' | 'drone' | 'groove' | 'slowdown' | 'mixer';
+/** A course's own navigation (owner 2026-12-04: the side menu always matches the screens' menus): its tools, the places
+ *  it adds after its rows (the classical library: keys, and the guitar library in Beta), and the screen its Drills
+ *  place opens (the voice's drills are the vocal programs). */
+export interface CourseNav {
+  tools: ToolId[];
+  extras: 'classical'[];
+  drills: 'drills' | 'vocal';
+}
+export const COURSE_NAV: Record<CourseId, CourseNav> = {
+  ear: { tools: ['tuner', 'metronome', 'drone', 'groove', 'slowdown', 'mixer'], extras: [], drills: 'drills' },
+  voice: { tools: ['tuner', 'metronome', 'drone', 'groove', 'slowdown', 'mixer'], extras: [], drills: 'vocal' },
+  keys: { tools: ['tuner', 'chordbuilder', 'metronome', 'drone', 'groove', 'slowdown', 'mixer'], extras: ['classical'], drills: 'drills' },
+  guitar: { tools: ['tuner', 'chordfinder', 'chordbuilder', 'metronome', 'drone', 'groove', 'slowdown', 'mixer'], extras: ['classical'], drills: 'drills' },
+  bass: { tools: ['tuner', 'metronome', 'drone', 'groove', 'slowdown', 'mixer'], extras: [], drills: 'drills' },
+  drums: { tools: ['metronome', 'groove', 'slowdown', 'mixer'], extras: [], drills: 'drills' },
+};
 /** The four places a course's Practice page shows as its main cards (the rows without Games). */
 export const PLACE_ROWS = ['drills', 'licks', 'repertoire', 'improv', 'lessons', 'puzzle', 'exams'];
 /** 0.67: the Ear course in exam-prep mode (was the Exams course) puts the mock exams first. */
