@@ -1,5 +1,5 @@
 {
- "note": "SPEC-COURSE-REGISTRY §2.4 / B1: every App.tsx course decision (courseCompare, nullishDefault, courseMembership hits), keyed by its normalized line text; check = tour:<route>[+midi] | click:<action> | verbatim. `at` is informational (line numbers when recorded).",
+ "note": "SPEC-COURSE-REGISTRY §2.4 (draft 5): every App.tsx line holding a quoted course / instrument id or an ['ear'] default, plus every courseCompare / nullishDefault / courseMembership / instCompare / courseListLiteral hit, keyed by its normalized line text. check = tour:<route>[+midi] | click:<action> | verbatim | not-course (with why). Handler props (on*=, load*=), recordCompletion and session-id sites, online / duel and silent fallbacks are verbatim. `hits` = the five ratchets' hits on the line; `at` is informational.",
  "sites": [
   {
    "text": "const inst = c === 'keys' ? 'piano' : c === 'guitar' || c === 'bass' || c === 'drums' ? c : null;",
@@ -27,6 +27,24 @@
    "check": "verbatim",
    "at": [
     1027
+   ]
+  },
+  {
+   "text": "mine: allowedCourses(s.courses?.length ? s.courses : ['ear' as CourseId]),",
+   "n": 1,
+   "hits": 0,
+   "check": "verbatim",
+   "at": [
+    1030
+   ]
+  },
+  {
+   "text": "const mine = settings.courses?.length ? settings.courses : ['ear' as CourseId];",
+   "n": 1,
+   "hits": 0,
+   "check": "verbatim",
+   "at": [
+    1046
    ]
   },
   {
@@ -93,6 +111,15 @@
    ]
   },
   {
+   "text": "const m = migrateStyleFocus(settings, settings.courses?.length ? settings.courses : ['ear']);",
+   "n": 1,
+   "hits": 0,
+   "check": "verbatim",
+   "at": [
+    1200
+   ]
+  },
+  {
    "text": "updateSettings({ styleMinutes: logStyleMinutes(settings.styleMinutes, { d: localDay(new Date()), c: (settings.activeCourse ?? 'ear') as CourseId, s: style, m: minutes, w }) });",
    "n": 1,
    "hits": 1,
@@ -100,6 +127,35 @@
    "at": [
     1216
    ]
+  },
+  {
+   "text": "const courseLevelsJson = useMemo(() => (settings ? JSON.stringify(courseLevels(settings.courses ?? ['ear'], ratingsOf(progress))) : ''), [settings, progress]);",
+   "n": 1,
+   "hits": 0,
+   "check": "verbatim",
+   "at": [
+    1371
+   ]
+  },
+  {
+   "text": "type DrillFrom = 'path' | 'workout' | 'test' | 'chart' | 'assign' | 'taste' | 'repertoire' | 'keys' | 'check' | 'depth' | 'diary' | 'improv' | 'styletaste';",
+   "n": 1,
+   "hits": 0,
+   "check": "not-course",
+   "at": [
+    1442
+   ],
+   "why": "drill origin 'keys' (the key session), not the course"
+  },
+  {
+   "text": "if (!consented && s.mode === 'voice' && !s.voiceConsent) {",
+   "n": 1,
+   "hits": 0,
+   "check": "not-course",
+   "at": [
+    1708
+   ],
+   "why": "answer mode (s.mode: sung or played), not a course"
   },
   {
    "text": "const gameTierPlacement = () => tierPlacement(progress.gameTiers, s.activeCourse ?? 'ear', ratingsOf(progress));",
@@ -138,6 +194,54 @@
    ]
   },
   {
+   "text": "const only = skip.length ? placementSkills({ singing: s.mode === 'voice' || d === 'voice', domain: d, ...scope }).filter((k) => !skip.includes(k)) : undefined;",
+   "n": 1,
+   "hits": 0,
+   "check": "not-course",
+   "at": [
+    1755
+   ],
+   "why": "answer mode (s.mode: sung or played), not a course"
+  },
+  {
+   "text": "startPlacement(seed, placementLesson(seed, { singing: s.mode === 'voice' || d === 'voice', domain: d, ...scope, priorities: (s.intake as Intake | null | undefined)?.priorities, priors: measuredPriors(), ...(only?.length ? { only } : {}), ...(jazzOn ? {} : { noJazz: true }) }));",
+   "n": 1,
+   "hits": 0,
+   "check": "not-course",
+   "at": [
+    1756
+   ],
+   "why": "answer mode (s.mode: sung or played), not a course"
+  },
+  {
+   "text": "const jazzOn = jazzOpenIn(s, 'ear');",
+   "n": 1,
+   "hits": 0,
+   "check": "verbatim",
+   "at": [
+    1761
+   ]
+  },
+  {
+   "text": "const all = coursePlacementSkills('ear', jazzOn) ?? placementSkills({ singing: s.mode === 'voice' });",
+   "n": 1,
+   "hits": 0,
+   "check": "verbatim",
+   "at": [
+    1762
+   ]
+  },
+  {
+   "text": "startPlacement(seed, placementLesson(seed, { singing: s.mode === 'voice', skills: only, only, priors: measuredPriors(), ...(jazzOn ? {} : { noJazz: true }) }));",
+   "n": 1,
+   "hits": 0,
+   "check": "not-course",
+   "at": [
+    1767
+   ],
+   "why": "answer mode (s.mode: sung or played), not a course"
+  },
+  {
    "text": "startPlacement(seed, placementLesson(seed, { singing: s.mode === 'voice', priorities: (s.intake as Intake | null | undefined)?.priorities, only, priors: measuredPriors(), ...(jazzOpenIn(s, (s.activeCourse ?? 'ear') as CourseId) ? {} : { noJazz: true }) }));",
    "n": 1,
    "hits": 1,
@@ -153,6 +257,33 @@
    "check": "verbatim",
    "at": [
     1781
+   ]
+  },
+  {
+   "text": "for (let t = 0; !cell && pianoLv && t <= 9; t++) cell = pick(keyMatrix(catalog(), t, progress.drillItems ?? {}, { instrument: 'piano', groups: [group] }));",
+   "n": 1,
+   "hits": 0,
+   "check": "verbatim",
+   "at": [
+    1916
+   ]
+  },
+  {
+   "text": "const c = keyMatrix(catalog(), t, progress.drillItems ?? {}, { instrument: 'piano', groups: [group] }).find((x) => x.rung === rung && x.root === dr.key && x.group === group);",
+   "n": 1,
+   "hits": 0,
+   "check": "verbatim",
+   "at": [
+    1921
+   ]
+  },
+  {
+   "text": "const levels = courseLevelsOf(settings.courses ?? ['ear'], progress);",
+   "n": 1,
+   "hits": 0,
+   "check": "verbatim",
+   "at": [
+    2091
    ]
   },
   {
@@ -201,6 +332,16 @@
    ]
   },
   {
+   "text": "if (step.kind === 'lesson' && step.lesson) return s.mode === 'voice' && !s.voiceConsent ? setConsentThen(() => () => openLesson(step.lesson!)) : openLesson(step.lesson);",
+   "n": 1,
+   "hits": 0,
+   "check": "not-course",
+   "at": [
+    2387
+   ],
+   "why": "answer mode (s.mode: sung or played), not a course"
+  },
+  {
    "text": "if (parts.questions.length) return openGenerated(checkpointSession(unit, seed), undefined, false, { key: pathStepKey(s.activeCourse ?? 'ear', step.id), title });",
    "n": 1,
    "hits": 1,
@@ -216,6 +357,15 @@
    "check": "verbatim",
    "at": [
     2407
+   ]
+  },
+  {
+   "text": "const q = techQueue(step.ladder.ref, progress.drillItems ?? {}, drillSettingsOf(settings).keyOrder, 5, inst === 'drums' ? null : weekKeyForLevel(dayKeyIfKept(inst), techLevel(step.ladder.ref)?.keys === 'minor'));",
+   "n": 1,
+   "hits": 1,
+   "check": "verbatim",
+   "at": [
+    2410
    ]
   },
   {
@@ -291,6 +441,16 @@
    ]
   },
   {
+   "text": "const area = instrumentAreaOfKind(kindOfRoute(route)) ?? (bk === 'keys' || bk === 'rubato' ? 'tech' : bk === 'improv' ? 'improv' : null);",
+   "n": 1,
+   "hits": 0,
+   "check": "not-course",
+   "at": [
+    2622
+   ],
+   "why": "block / target kind 'keys' (the key session), not the course"
+  },
+  {
    "text": "const tier = cid === 'drums' ? undefined : matrixTierOf(s, drillSettingsOf(s), items, startsNow());",
    "n": 1,
    "hits": 1,
@@ -363,6 +523,16 @@
    ]
   },
   {
+   "text": "return runQueue(a.mode === 'ear' ? melodyByEar(page) : [page]);",
+   "n": 1,
+   "hits": 0,
+   "check": "not-course",
+   "at": [
+    2883
+   ],
+   "why": "placement domain / page mode, not a course"
+  },
+  {
    "text": "if (settings.activeCourse === 'voice') {",
    "n": 1,
    "hits": 1,
@@ -383,11 +553,31 @@
   {
    "text": "const instrumentCourse = !!settings && ['keys', 'guitar', 'bass', 'drums'].includes(settings.activeCourse ?? 'ear');",
    "n": 1,
-   "hits": 2,
+   "hits": 3,
    "check": "verbatim",
    "at": [
     2973
    ]
+  },
+  {
+   "text": "() => (route === 'drills' && (drillFrom.current === 'chart' || drillFrom.current === 'keys' || drillFrom.current === 'diary' || drillFrom.current === 'depth' || drillFrom.current === 'assign' || drillFrom.current === 'taste' || drillFrom.current === 'repertoire' || drillFrom.current === 'improv' || drillFrom.current === 'styletaste' || (drillFrom.current === 'path' && chartQueue.current) || drillFrom.current === 'check' || (drillFrom.current === 'workout' && chartQueue.current)) ? chartQueue.current ?? undefined : route === 'drills' && (drillFrom.current === 'path' || drillFrom.current === 'workout') && settings && progress ? hubTodayDrills({ ...drillSettingsOf(settings), bassTuning: bassTuningOf(settings), drumMic: drumMicOf(settings.drumKit) }, progress.drillItems ?? {}, drillStartOf(progress, settings), settings.customDrills ?? []).map((x) => x.drill) : undefined),",
+   "n": 1,
+   "hits": 0,
+   "check": "not-course",
+   "at": [
+    2997
+   ],
+   "why": "drill origin 'keys' (the key session), not the course"
+  },
+  {
+   "text": "if (from === 'keys') return go('insights');",
+   "n": 1,
+   "hits": 0,
+   "check": "not-course",
+   "at": [
+    3110
+   ],
+   "why": "drill origin 'keys' (the key session), not the course"
   },
   {
    "text": "const activeC: CourseId = settings?.activeCourse ?? 'ear';",
@@ -437,7 +627,7 @@
   {
    "text": "if (!lastR.lessonId.includes('domain') && (s.midiInput || settings.instrument === 'keys' || settings.instrument === 'guitar' || settings.instrument === 'bass' || ((settings.intake as Intake | null | undefined)?.plays ?? []).includes('keys'))) techAfterPlacement.current = true;",
    "n": 1,
-   "hits": 1,
+   "hits": 4,
    "check": "verbatim",
    "at": [
     3341
@@ -498,6 +688,26 @@
    ]
   },
   {
+   "text": "const techMin = wBlocks.filter((b) => b.target.kind === 'keys').reduce((n, b) => n + b.minutes, 0);",
+   "n": 1,
+   "hits": 0,
+   "check": "not-course",
+   "at": [
+    3682
+   ],
+   "why": "block / target kind 'keys' (the key session), not the course"
+  },
+  {
+   "text": "const techLeft = wrun && wrun.day === today ? wrun.blocks.reduce((n, b, i) => n + (b.target.kind === 'keys' ? blockLeftMs(wrun, i) : 0), 0) / 60000 : techMin;",
+   "n": 1,
+   "hits": 0,
+   "check": "not-course",
+   "at": [
+    3683
+   ],
+   "why": "block / target kind 'keys' (the key session), not the course"
+  },
+  {
    "text": "const inst = drillSettingsOf(s).instrument ?? 'piano';",
    "n": 1,
    "hits": 1,
@@ -505,6 +715,16 @@
    "at": [
     3692
    ]
+  },
+  {
+   "text": "if (tg.kind === 'keys') return `today:${inst}`;",
+   "n": 1,
+   "hits": 0,
+   "check": "not-course",
+   "at": [
+    3696
+   ],
+   "why": "block / target kind 'keys' (the key session), not the course"
   },
   {
    "text": "const wkInst = s.activeCourse === 'keys' ? 'piano' : s.activeCourse === 'guitar' || s.activeCourse === 'bass' ? s.activeCourse : null;",
@@ -534,6 +754,15 @@
    ]
   },
   {
+   "text": "const fams = families('drums').map((f) => {",
+   "n": 1,
+   "hits": 0,
+   "check": "verbatim",
+   "at": [
+    3861
+   ]
+  },
+  {
    "text": "if (pk && (!pk.course || pk.course === (s.activeCourse ?? 'ear'))) {",
    "n": 1,
    "hits": 1,
@@ -543,12 +772,60 @@
    ]
   },
   {
+   "text": "const ownScreen = (k: BlockTarget['kind']) => k === 'keys' || k === 'improv' || k === 'game' || k === 'vocal' || k === 'rubato' || k === 'key' || k === 'rung' || k === 'item' || k === 'family';",
+   "n": 1,
+   "hits": 0,
+   "check": "not-course",
+   "at": [
+    3947
+   ],
+   "why": "block / target kind 'keys' (the key session), not the course"
+  },
+  {
+   "text": "if (inst) fam = keySessionLadder(families(inst), tg.root, tg.group, matrixTierOf(s, ds, items, startsNow()), items, { jazz: ds.emphasis === 'jazz', instrument: inst, ...(inst === 'piano' ? { licks: lickPool(items, s.lickBook) } : {}), focus: focusOf(s, inst === 'piano' ? 'keys' : inst) });",
+   "n": 1,
+   "hits": 2,
+   "check": "verbatim",
+   "at": [
+    4090
+   ]
+  },
+  {
+   "text": "if (b.target.kind === 'keys' && techBlockRuns(s.activeCourse, drillSettingsOf(s).instrument) === 'matrix') {",
+   "n": 1,
+   "hits": 0,
+   "check": "not-course",
+   "at": [
+    4214
+   ],
+   "why": "block / target kind 'keys' (the key session), not the course"
+  },
+  {
+   "text": "if ((b.target.kind === 'strengthen' || b.target.kind === 'keys') && instrumentCourse) {",
+   "n": 1,
+   "hits": 0,
+   "check": "not-course",
+   "at": [
+    4239
+   ],
+   "why": "block / target kind 'keys' (the key session), not the course"
+  },
+  {
    "text": "if (s.activeCourse === 'drums' && b.target.kind === 'keys') {",
    "n": 1,
    "hits": 1,
    "check": "verbatim",
    "at": [
     4248
+   ]
+  },
+  {
+   "text": "const picks = drumStyleBlock(families('drums'), items, weightedFocus(s, 'drums', day), matrixTierOf(s, drillSettingsOf(s), items, startsNow()), Math.max(DRUM_GROOVE_MINUTES, Math.round(b.minutes * STYLE_SHARE)), day);",
+   "n": 1,
+   "hits": 0,
+   "check": "verbatim",
+   "at": [
+    4251
    ]
   },
   {
@@ -567,6 +844,15 @@
    "check": "verbatim",
    "at": [
     4335
+   ]
+  },
+  {
+   "text": "const gFocus = settings ? focusOf(settings, 'guitar') : null;",
+   "n": 1,
+   "hits": 0,
+   "check": "verbatim",
+   "at": [
+    4342
    ]
   },
   {
@@ -615,6 +901,26 @@
    ]
   },
   {
+   "text": "const openDrillItem = (itemId: string, from: 'diary' | 'keys') => {",
+   "n": 1,
+   "hits": 0,
+   "check": "not-course",
+   "at": [
+    4510
+   ],
+   "why": "drill origin 'keys' (the key session), not the course"
+  },
+  {
+   "text": "const actOnPlateau = (f: PlateauFinding, from: 'diary' | 'keys') => {",
+   "n": 1,
+   "hits": 0,
+   "check": "not-course",
+   "at": [
+    4516
+   ],
+   "why": "drill origin 'keys' (the key session), not the course"
+  },
+  {
    "text": "const q = fam ? inKeyDrills(fam, progress.drillItems ?? {}, drillSettingsOf(s).keyOrder, k, startsNow()[st.family as FamilyId], drillSettingsOf(s).instrument ?? 'piano') : [];",
    "n": 1,
    "hits": 1,
@@ -627,16 +933,26 @@
    "text": "{s.activeCourse === 'ear' && <EarRoundEntry progress={progress} lang={s.uiLang} onProgress={setProgress} onStart={(area, offer) => (setEarRound({ area, offer }), go('earround'))} />}",
    "n": 1,
    "hits": 1,
-   "check": "tour:home",
+   "check": "verbatim",
    "at": [
     4661
    ]
   },
   {
+   "text": "onStart={() => (s.mode === 'voice' && !s.voiceConsent ? setConsentThen(() => () => startWorkout()) : startWorkout())}",
+   "n": 1,
+   "hits": 0,
+   "check": "not-course",
+   "at": [
+    4670
+   ],
+   "why": "answer mode (s.mode: sung or played), not a course"
+  },
+  {
    "text": "loadSheet={wCourse === 'keys' || wCourse === 'guitar' || wCourse === 'bass' || wCourse === 'drums' ? loadFocusSheet : undefined}",
    "n": 1,
    "hits": 4,
-   "check": "tour:home",
+   "check": "verbatim",
    "at": [
     4686
    ]
@@ -645,7 +961,7 @@
    "text": "onRepertoire={(id) => openRep(id ? { piece: pieceKey({ kind: 'rep', course: (s.activeCourse ?? 'ear') as CourseId, id }), from: 'today' } : {})}",
    "n": 1,
    "hits": 1,
-   "check": "tour:home",
+   "check": "verbatim",
    "at": [
     4702
    ]
@@ -671,7 +987,7 @@
   {
    "text": "levelAreas={instrumentCourse || s.activeCourse === 'voice' ? [] : (s.activeCourse ?? 'ear') === 'ear' ? [...COURSE_AREAS.ear, 'creative'] : COURSE_AREAS[(s.activeCourse ?? 'ear') as CourseId] ?? []}",
    "n": 1,
-   "hits": 3,
+   "hits": 4,
    "check": "tour:home",
    "at": [
     4785
@@ -681,10 +997,20 @@
    "text": "{route === 'path' && <PathView2 t={t} settings={s} progress={progress} view={pathView} onStep={openFromPath} onFullPractice={stepHome} sheetFor={pathSheetFor} onCourseIntro={() => setOpener({ spec: { kind: 'course', course: activeC, report: cStart?.report ?? 'new', replay: true, taste: tasteFor(activeC, cStart?.report, tasteJazz(activeC)).title, jazz: jazzOpenIn(s, activeC) } })} onAboutUnit={(u) => setOpener({ spec: unitOpenerSpec(u, true) })} onPracticeMissing={practiceMissing} onTestOut={openTestOut} onPlacement={() => (instrumentCourse ? openTechTest() : s.activeCourse === 'voice' ? openVoiceTest() : openPlacement())} onTechTest={instrumentCourse && cStart?.legacy && !hasStarts(progress, s) && !Object.keys(progress.drillItems ?? {}).length ? openTechTest : undefined} onSettings={updateSettings} top={",
    "n": 1,
    "hits": 1,
-   "check": "tour:path",
+   "check": "verbatim",
    "at": [
     4797
    ]
+  },
+  {
+   "text": "return s.mode === 'voice' && !s.voiceConsent ? setConsentThen(() => () => openLesson(id)) : openLesson(id);",
+   "n": 1,
+   "hits": 0,
+   "check": "not-course",
+   "at": [
+    4810
+   ],
+   "why": "answer mode (s.mode: sung or played), not a course"
   },
   {
    "text": "const g = repGoal(s.activeCourse ?? 'ear', repResults(progress.lessons, s.activeCourse ?? 'ear'));",
@@ -723,10 +1049,19 @@
    ]
   },
   {
+   "text": "<SettingsScreen t={t} settings={s} ratings={ratingsOf(progress)} courseLevels={courseLevelsOf(s.courses ?? ['ear'], progress)} onChange={updateSettings} onBack={() => go('home')} onPlans={() => go('plans')} onAdmin={plan?.admin ? () => go('admin') : undefined} onIntake={() => go('intake')} onDepth={() => go('depth')} onMixer={openMixer} account={<AccountCard t={t} user={user} sync={sync} />} />",
+   "n": 1,
+   "hits": 0,
+   "check": "verbatim",
+   "at": [
+    4968
+   ]
+  },
+  {
    "text": "{COURSE_SECTIONS[s.activeCourse ?? 'ear'] && <CourseLearnCard lang={s.uiLang} course={s.activeCourse ?? 'ear'} learned={s.learned} onOpen={() => go('learned')} />}",
    "n": 1,
    "hits": 2,
-   "check": "tour:skills",
+   "check": "verbatim",
    "at": [
     5014
    ]
@@ -735,7 +1070,7 @@
    "text": "{challengeInCourse(s.activeCourse ?? 'ear') && <ChallengeCard month={localDay(new Date()).slice(0, 7)} value={challengeValue(progress, localDay(new Date()).slice(0, 7))} lang={s.uiLang} onOpen={() => go('challenges')} />}",
    "n": 1,
    "hits": 1,
-   "check": "tour:skills",
+   "check": "verbatim",
    "at": [
     5015
    ]
@@ -744,7 +1079,7 @@
    "text": "map={<SkillMap t={t} lang={s.uiLang} progress={progress} vocabUse={vocabInUse(progress.drillItems ?? {}, s.lickBook)} styleFocus={focusOf(s, (s.activeCourse ?? 'ear') as CourseId)} bestLeague={s.bestLeague} rotationStats={s.rotationStats} onBack={() => go('home')} onPractice={practiceSkill} onPracticeVocal={practiceVocalAxis} onPlacement={openPlacement} />}",
    "n": 1,
    "hits": 1,
-   "check": "tour:skills",
+   "check": "verbatim",
    "at": [
     5018
    ]
@@ -753,7 +1088,7 @@
    "text": "badges={<BadgeShelf lang={s.uiLang} log={readLog(progress.badges)} ev={badgeEval} course={(s.activeCourse ?? 'ear') as CourseId} courses={(s.courses ?? ['ear']) as CourseId[]} onStart={() => go('home')} />}",
    "n": 1,
    "hits": 1,
-   "check": "tour:skills",
+   "check": "verbatim",
    "at": [
     5019
    ]
@@ -761,17 +1096,27 @@
   {
    "text": "window.setTimeout(() => (['keys', 'guitar', 'bass', 'drums'].includes(c) ? openTechTest() : c === 'voice' ? openVoiceTest() : openPlacement()), 0);",
    "n": 1,
-   "hits": 2,
+   "hits": 3,
    "check": "click:intake-placement",
    "at": [
     5204
    ]
   },
   {
+   "text": "suggested: subPriorities({ ratings: ratingsOf(progress), subs: foldSubs(progress.ratingEvents ?? []), track: s.track ?? null, priorities: (s.intake as Intake | null | undefined)?.priorities ?? null, voice: s.mode === 'voice', now: new Date() })",
+   "n": 1,
+   "hits": 0,
+   "check": "not-course",
+   "at": [
+    5273
+   ],
+   "why": "answer mode (s.mode: sung or played), not a course"
+  },
+  {
    "text": "onLibrary={s.activeCourse === 'keys' || s.activeCourse === 'guitar' ? openClassical : undefined}",
    "n": 1,
    "hits": 2,
-   "check": "tour:pieces",
+   "check": "verbatim",
    "at": [
     5352
    ]
@@ -780,7 +1125,7 @@
    "text": "instrument={s.activeCourse === 'guitar' ? 'guitar' : 'piano'}",
    "n": 1,
    "hits": 1,
-   "check": "tour:classical",
+   "check": "verbatim",
    "at": [
     5368
    ]
@@ -800,7 +1145,7 @@
    "text": "{route === 'insights' && <InsightsScreen coach={<CoachTilt starts={startsNow()} settings={s} lang={s.uiLang} course={(s.activeCourse ?? 'ear') as CourseId} today={localDay(new Date())} weak={weakAreaOf(ratingsOf(progress))} onSettings={updateSettings} />} onPlateau={(f) => actOnPlateau(f, 'keys')} plateauLabel={ledgerLabel} lang={s.uiLang} progress={progress} nearMastery={masteryLine(mview, mctx, unitName, (st) => nodeTitle(st, s, 'en')) || undefined} onBack={() => go('skills')} onTopic={(id, lv) => openTopic(id, lv)} onDrills={() => go('drills')} onDrillKey={(family, key) => {",
    "n": 1,
    "hits": 1,
-   "check": "tour:insights",
+   "check": "verbatim",
    "at": [
     5405
    ]
@@ -815,12 +1160,31 @@
    ]
   },
   {
+   "text": "beginRun({ origin: 'drills', label: 'technique', drillFrom: 'keys', chartQueue: q });",
+   "n": 1,
+   "hits": 0,
+   "check": "not-course",
+   "at": [
+    5409
+   ],
+   "why": "drill origin 'keys' (the key session), not the course"
+  },
+  {
    "text": "}} onPieces={() => go('pieces')} onGroove={() => go('groove')} course={(s.activeCourse ?? 'ear') as CourseId} />}",
    "n": 1,
    "hits": 1,
-   "check": "tour:insights",
+   "check": "verbatim",
    "at": [
     5411
+   ]
+  },
+  {
+   "text": "whereOf={(level) => (['jazz', 'keys', 'guitar', 'bass', 'voice'] as const).map((c) => whereOfStep(`licks:${c}:${level}`)).find(Boolean) ?? null}",
+   "n": 1,
+   "hits": 1,
+   "check": "verbatim",
+   "at": [
+    5492
    ]
   },
   {
@@ -872,7 +1236,7 @@
    "text": ".recordCompletion({ lessonId: t.lessonId, lessonVersion: 1, sessionId: e.id, completedAt: e.at, firstTry: e.correct ? 1 : 0, total: 1, xp: xpOfChannel(t.xp, channel ?? 'page-known', e.correct), missed: [], items: [{ id: e.id, skill: e.skill, difficulty: e.difficulty, correct: e.correct, tag: t.kind, score: e.score, tags: e.tags }], course: (s.activeCourse ?? 'keys') as CourseId })",
    "n": 1,
    "hits": 1,
-   "check": "tour:improv",
+   "check": "verbatim",
    "at": [
     5574
    ]
@@ -881,7 +1245,7 @@
    "text": "void store.recordCompletion({ lessonId: 'chart-comp', lessonVersion: 1, sessionId: `comp-${normCourse(s.activeCourse) ?? 'keys'}-${Date.now()}-${Math.max(0, Math.min(999, Math.round(bpm)))}`, completedAt: new Date().toISOString(), firstTry: rate >= 0.8 ? 1 : 0, total: 1, xp: xpOfChannel(Math.round(rate * 8), channel, rate >= 0.8), missed: [], items: [], course: (s.activeCourse ?? 'keys') as CourseId }).then(setProgress);",
    "n": 1,
    "hits": 2,
-   "check": "tour:charts",
+   "check": "verbatim",
    "at": [
     5632
    ]
@@ -890,7 +1254,7 @@
    "text": "<ChordBuilder lang={s.uiLang} settings={s} course={s.activeCourse === 'guitar' ? 'guitar' : 'keys'} onBack={() => go(toolFrom.current)} onResult={(r) => void store.recordGame2('cadence-builder', r.score, undefined, r.detail, { src: 'tool' }).then(setProgress)} />",
    "n": 1,
    "hits": 1,
-   "check": "tour:chordbuilder",
+   "check": "verbatim",
    "at": [
     5666
    ]
@@ -899,7 +1263,7 @@
    "text": "onPractiseThis={wCourse === 'keys' || wCourse === 'guitar' || wCourse === 'bass' || wCourse === 'drums' ? practiseThis : undefined}",
    "n": 1,
    "hits": 4,
-   "check": "tour:drills",
+   "check": "verbatim",
    "at": [
     5676
    ]
@@ -908,7 +1272,7 @@
    "text": "onEtude={s.activeCourse === 'keys' ? (libId) => {",
    "n": 1,
    "hits": 1,
-   "check": "tour:drills",
+   "check": "verbatim",
    "at": [
     5678
    ]
@@ -934,8 +1298,8 @@
   {
    "text": "onSongbook={['keys', 'guitar', 'bass'].includes(s.activeCourse ?? 'ear') ? () => ((repReturn.current = location.hash), go('songs')) : undefined}",
    "n": 1,
-   "hits": 2,
-   "check": "tour:repertoire",
+   "hits": 3,
+   "check": "verbatim",
    "at": [
     5839
    ]
@@ -944,7 +1308,7 @@
    "text": "onClassical={s.activeCourse === 'keys' || s.activeCourse === 'guitar' ? openClassical : undefined}",
    "n": 1,
    "hits": 2,
-   "check": "tour:repertoire",
+   "check": "verbatim",
    "at": [
     5840
    ]
@@ -962,7 +1326,7 @@
    "text": "<OnlineScreen key={`${onlineKey}-${user?.id ?? ''}`} t={t} settings={s} user={user} initialCode={onlineCode} facts={onlineFacts} onBack={() => go('arcade')} onResult={(r) => void store.recordCompletion(r).then(setProgress)} tier={socialInfo(ratingsOf(progress), s.activeCourse ?? 'ear', progress.gameTiers?.online, s.courses)} />",
    "n": 1,
    "hits": 1,
-   "check": "tour:online",
+   "check": "verbatim",
    "at": [
     6160
    ]
@@ -971,7 +1335,7 @@
    "text": "tier={socialInfo(ratingsOf(progress), s.activeCourse ?? 'ear', progress.gameTiers?.duel, s.courses)}",
    "n": 1,
    "hits": 1,
-   "check": "tour:duel",
+   "check": "verbatim",
    "at": [
     6169
    ]

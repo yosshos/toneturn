@@ -1,16 +1,16 @@
-# SPEC-COURSE-REGISTRY: רישום קורסים וכלים אחד, מצבים בתוך קורס (v4)
-Doc status: canonical — draft 4, after review round 3; not for build: one course and instrument registry (COURSE_DEFS, INSTRUMENT_DEFS, CourseMode; primitives, ids and whole-statement type-only imports) whose union members are the union key storedAs ?? id (SAX alto and tenor read 'sax'), with per-row type rules for mode instruments and kind-fixed item input; one typed legacy view per classifier (eight named KNOWN_GAPS with today's wrong values pinned; the two voice-game bugs and the server's dropped drums level fixed first, in step -1, leaving six); course lists inside regexes, literal course arrays (each with a rule or a pinned per-course decision), literal membership checks and every App.tsx course decision inventoried with a check (tour, click or verbatim); deterministic per-course tour e2e; server lists found by a defined scan (incl. regex alternations) over the last definition in file-name order against declared expectations; ratchets one-way against main's ceilings; classical as a first-class style (owner 2026-12-04); aligned to SPEC-SAX v7 (2026-12-04)
+# SPEC-COURSE-REGISTRY: רישום קורסים וכלים אחד, מצבים בתוך קורס (v5)
+Doc status: canonical — draft 5, after review round 4; not for build: one course and instrument registry (COURSE_DEFS, INSTRUMENT_DEFS, CourseMode; primitives, ids and whole-statement type-only imports) whose union members are the union key storedAs ?? id, with per-row type rules (a variant carries no flags; every stored value names a main row whose id is that value, so SAX's main row is 'sax' and tenor its variant; item input fixed by kind; mode settings bassTuning, and saxType from SAX step 4); one typed legacy view per classifier (eight named KNOWN_GAPS with today's wrong values; the two voice-game bugs and the server's dropped drums level fixed first in step -1, the drums fix as 20270107120000 before SAX's migration); a total inventory of literal course lists (every courseListLiteral hit is a rule, a typed per-course decision or content), course lists inside regexes, membership checks, call-result comparisons and every App.tsx line naming a course or instrument (tour, click, verbatim with a defined mechanism, or not-course); goldens and the course tour proved A/B per step (parent vs step commit in one run); ratchets one-way against main's ceilings off CI and against the first parent in CI, with scope, removal and pattern changes reviewed; server lists by a defined scan over the last function and CHECK definitions in file-name order; classical as a first-class style (owner 2026-12-04); aligned to SPEC-SAX v10 (2026-12-04)
 
-טיוטה 4, 2026-12-04, **אחרי סבב סקירה 3** (2 חוסמים, 10 לתיקון, 8 קטנים; כולם טופלו, ראו סעיף 12), **ומיושרת ל־SPEC-SAX v7** (‏55df8909). נבדק מול `redesign-v2` ב־`bf6bd965` (‏`src/` ו־`supabase/` זהים ל־`29fb2d07`), עם R3 של טיוטה 4 (באותו commit). **לא לבנייה** עד סבב נקי ([[spec-review-until-clean]]).
+טיוטה 5, 2026-12-04, **אחרי סבב סקירה 4** (3 חוסמים, 9 לתיקון, 9 קטנים; כולם טופלו, ראו סעיף 12), **ומיושרת ל־SPEC-SAX v10** (‏e510efd4; השינויים לרישום באו ב־v9, ‏f72e3a3b). נבדק מול `redesign-v2` ב־`7a8cd746`, עם R3 של טיוטה 5 (באותו commit). ‏B1 של סבב 4 (ה־ratchet שובר את CI של main) תוקן כבר ב־7a8cd746, commit נפרד. **לא לבנייה** עד סבב נקי ([[spec-review-until-clean]]).
 
 **הערה על שורת הסטטוס:** `tests/specsIndex.test.ts` מתיר רק canonical / partly superseded / superseded / historical. לכן, כמו ב־SPEC-SAX, הסטטוס הוא canonical והמילה "draft" נמצאת בתיאור. המסמך **לא** מחייב בנייה.
 
 **קלט:**
 - docs/RESEARCH-INSTRUMENT-EXPANSION.he.md (להלן **RIE**), בעיקר §1.1–1.2 ו־§2 (R1, ‏R3).
-- docs/SPEC-SAX.he.md v7, §7 (`MonoProfile`), §9.1 (רשימת הבדיקה של sax) ו־Q17. נקרא בלבד, לא שונה.
+- docs/SPEC-SAX.he.md v10, §7 (`MonoProfile`), §9.1 (רשימת הבדיקה של sax) ו־Q17. נקרא בלבד, לא שונה.
 - docs/SPEC-STYLE-FOCUS.md, ‏`src/engine/styles.ts`, ‏`src/engine/styleFocus.ts`.
 - `tests/courseWiring.test.ts` (R3) ו־`tests/fixtures/courseWiringCeilings.json`: המלאי המדויק, מטריצת המסווגים, והתקרות.
-- כל מספר כאן נמדד בעץ העבודה ב־`bf6bd965` (‏`src/` נקי מול HEAD). הפקודות בנספח ג. רוב המספרים **נבדקים** ב־R3, ולא רק כתובים כאן.
+- כל מספר כאן נמדד בעץ העבודה ב־`7a8cd746` (‏`src/` נקי מול HEAD). הפקודות בנספח ג. רוב המספרים **נבדקים** ב־R3, ולא רק כתובים כאן.
 
 **יחס למסמכים אחרים:**
 - **SPEC-SAX** תלוי במסמך הזה (SAX O9, §9.1). בדיקת R3 שם היא `tests/courseWiring.test.ts`.
@@ -34,7 +34,7 @@ Doc status: canonical — draft 4, after review round 3; not for build: one cour
 
 ---
 
-## 2. המצב היום (נמדד ב־`bf6bd965`)
+## 2. המצב היום (נמדד ב־`7a8cd746`)
 
 ### 2.1 ה־unions המקומיים
 
@@ -181,24 +181,25 @@ Doc status: canonical — draft 4, after review round 3; not for build: one cour
 **מסווגים ש־R3 לא מגיע אליהם בלי `vi.mock`** (הטקסט שלהם נעוץ ב־`STATIC_PINS`; שינוי נכשל ונסקר עם המסמך):
 - **engine/path.ts:887:** ‏`f.instruments.includes('guitar') ? 'guitar' : f.instruments.includes('drums') ? 'drums' : 'bass'` על `guitarCatalog()`. **כל משפחה על כלי אחר הופכת לבס, בשקט.** זה מסווג של `FamilyDef.instruments`, שלא היה במלאי.
 - **keyMastery.ts:83 `skillInstrument`:** ‏`licks:phrase:<inst>` → המקטע הגולמי, ב־cast לא בדוק ל־`KeyInstrument`: ‏`licks:phrase:sax` → `'sax'`, בעוד `phraseInstrument` מחזיר null לאותו ביטוי (S10). שתי תצוגות נפרדות (4.3).
-- **drills/analyze.ts:1231, הקלת האריס:** ‏`drill.spec.family === 'harris' || drill.spec.family === 'k-bebop'`, שם מילולי. **SAX v7 לא נוגע בו** (S1 של סבב 6 של SAX): ‏`s-harris` = ‏`harrisLineDrills`, ומקבל את כלל ה־100% כמו `k-/g-/b-harrisline`; הקלה לכל קווי האריס היא Q24 של SAX. ‏R3 לא רואה את האתר הזה (אין קידומת ואין רשימה): הוא נעוץ כאתר בלתי נראה, ו־SAX-TECH-3 מכסה אותו. **אם Q24 מתקבלת, ההקלה עוברת לשדה תפקיד ברישום** (לא לרשימה מילולית חדשה).
+- **drills/analyze.ts:1231, הקלת האריס:** ‏`drill.spec.family === 'harris' || drill.spec.family === 'k-bebop'`, שם מילולי. **SAX v9 לא נוגע בו** (S1 של סבב 6 של SAX): ‏`s-harris` = ‏`harrisLineDrills`, ומקבל את כלל ה־100% כמו `k-/g-/b-harrisline`; הקלה לכל קווי האריס היא Q24 של SAX. ‏R3 לא רואה את האתר הזה (אין קידומת ואין רשימה), ולכן **הטקסט שלו נעוץ ב־`STATIC_PINS`** (טיוטה 5; בטיוטה 4 זה נכתב ולא נעשה, S9 של סבב 4), ו־SAX-TECH-3 מכסה את ההתנהגות. **אם Q24 מתקבלת, ההקלה עוברת לשדה תפקיד ברישום** (לא לרשימה מילולית חדשה).
 
 **בדיקות חברות מילוליות** (ה־ratchet `courseMembership`, ‏`.includes('<קורס>')` / ‏`.has` / ‏`.indexOf`, מחוץ ל־audio/; S3): **29 ב־13 קבצים**. בהן `plays.includes('guitar' | 'keys' | 'voice')` (courses.ts:177, :239; ‏intake.ts:194; ‏newGamesKit.ts:44–45; ‏Intake.tsx:321–323; ‏Onboarding.tsx:119), ‏`courses.includes('ear')` (courses.ts:311, :368; ‏snapshotInputs.ts:37–38), ‏`(s.courses ?? []).includes('guitar')` (SettingsScreen.tsx:645), ‏`f.instruments.includes(…)` (plan.ts:90, :94; ‏guitar.ts:2864; ‏path.ts:887). **`plays` הוא התשובה של ה־onboarding שבוחרת קורסים** (`coursesFromProfile`, ‏intake): קורס חדש צריך להיכנס גם לשם (2.3).
 
-#### 2.2.3 רשימות קורסים מילוליות (B2 של סבב 6 של SAX)
+#### 2.2.3 רשימות קורסים מילוליות: מלאי מלא (B2 של סבב 6 של SAX, B2 של סבב 4)
 
-**הבעיה:** ‏`CourseId[]`, ‏`readonly CourseId[]`, מערך `as const` ו־`new Set([…])` מקבלים **תת־קבוצה**, ולכן הרחבת `CourseId` לא מכשילה את `tsc`. קורס חדש פשוט לא נכנס לרשימה. אף ratchet של טיוטה 4 לפני התיקון לא ספר הצהרה כזו (`courseCompare` ו־`courseMembership` רואים רק השוואות).
+**הבעיה:** ‏`CourseId[]`, ‏`readonly CourseId[]`, מערך `as const` ו־`new Set([…])` מקבלים **תת־קבוצה**, ולכן הרחבת `CourseId` לא מכשילה את `tsc`. קורס חדש פשוט לא נכנס לרשימה. ה־ratchet לבדו לא עוזר: קורס **שלא נוסף** לא משנה את הספירה.
 
-**ה־ratchet `courseListLiteral`:** כל מערך מילולי עם **שני** מזהי קורס או כלי לפחות (מחוץ ל־audio/): ‏**102 ב־41 קבצים** (‏badgeCatalog.ts ‏27, ‏path.ts ‏16, ‏styles.ts ‏7, ‏insightCards.ts ‏6, ‏App.tsx ‏4, …). שוויון לכל קובץ, כמו שאר ה־ratchets: רשימה חדשה נכשלת עד שהיא נכנסת למלאי.
+**ה־ratchet `courseListLiteral`:** כל מערך מילולי עם **שני** מזהי קורס או כלי לפחות (מחוץ ל־audio/), גם בתוך לולאה (`for (const i of […])`) וגם לפני `.includes(`: ‏**102 ב־41 קבצים** (‏badgeCatalog.ts ‏27, ‏path.ts ‏16, ‏styles.ts ‏7, ‏insightCards.ts ‏6, ‏App.tsx ‏4, …). ‏**`courseKeyedLiteral`** (חדש) סופר אובייקטים מילוליים לפי קורס (`{ keys: […], guitar: […] }`, למשל `tiers` של תגים): ‏65 ב־34.
 
-**המלאי `LITERAL_LISTS` ב־R3** (37 רשימות). לכל אחת **כלל**, והבדיקה קוראת את המערך מהקוד ומשווה:
-- **`all`** (קבוצה שווה ל־`COURSE_IDS`): ‏`ALL` של styles.ts:40 (‏`STYLE_COURSES`: ‏`jazz`, ‏`pop`), ‏`JAZZ_FOCUS_COURSES` (courses.ts:292), ‏`BADGE_COURSES` (badgeCtx.ts:24), ‏`instCourse` (badgeText.ts:125), ‏`FEED_COURSES` (socialRound.ts:78, התאום של `toneturn_activity_payload_ok`), ‏`SESSION_COURSES` (sessionIds.ts:11).
-- **`all+jazz`:** ‏`REP_COURSES` (repertoire.ts:15).
-- **`all-but-ear`** (קורסים שמנגנים או שרים): ‏`PLAYING_COURSES` (path.ts:590, כלל 4 של זרימת התוכנית).
-- **`all-but-drums`** (קורסים מלודיים): ‏`STD_COURSES`, ‏`IMPROV_COURSES` (repLibrary.ts:64, :229).
-- **`pinned`** (החלטה לכל קורס; הערך של היום נעוץ, עם סיבה): ‏`TECH_COURSES`, ‏`INSTRUMENT_COURSES` (badgeCatalog.ts:94), ‏`CHANNEL_COURSES`, ‏`RATED_COURSES`, ‏`DA_COURSES`, ‏`LICK_INSTRUMENTS`, שורת האתגר ב־cloud/challenges.ts:131 (כלי ליק, ברירת מחדל פסנתר), שתי רשימות ה־migration הישנות (badgeMigrate.ts:18, ‏levelTestMigrate.ts:28), ‏`PITCH_MEMORY_COURSES`, חמש שורות `APPLIES` של insightCards.ts, ו־12 רשימות `courses` של תגים (F09–F12, ‏T03, ‏D01, ‏D03, ‏D04, ‏D08, ‏B01, ‏E01, ‏E03).
+**המלאי `LITERAL_LISTS` ב־R3 מלא** (טיוטה 5): **כל** אחת מ־102 ההתאמות שייכת לרשומה אחת בדיוק, ורשומה מוצאת את השורה שלה לפי `anchor` (הטקסט שלפני המערך, יחיד בקובץ; או השורה הראשונה שמכילה אותו אחרי השורה שמכילה `after`) ו־`i` (מספר המערך בשורה). התאמה בלי רשומה נכשלת: "classify it: rule, pinned or content". גודל המלאי = סכום התקרות, בלי מספר קבוע. לכל רשומה סוג:
 
-**מה זה נותן:** ביום שקורס נכנס ל־`COURSES` בלי להיכנס ל־10 רשימות הכלל, **R3 נכשל** (ולא סקירה). רשימה `pinned` היא החלטה: קורס חדש מצהיר כן / לא לכל אחת (CR-LIST-1; ל־sax זו טבלה (1c) ב־9.1 של SAX v7). ‏**R1 הופך כל רשימה לגזירה מהרישום**: רשימות הכלל ל־`COURSE_IDS` (או מסנן עליו), וה־`pinned` לדגל בשורה (`IdsIn<'inChannel'>` וכדומה) בשלב 6. ‏`SESSION_COURSES` **נשאר מערך מילולי בסדר של היום** (נבדק כקבוצה שווה ל־`COURSE_IDS`), כי בדיקת ה־parity משווה את טקסט ה־regex לזה של השרת.
+| סוג | מה נבדק | כמה | דוגמאות |
+|---|---|---|---|
+| **כלל** | המערך שווה (כקבוצה) לכלל שמחושב מ־`COURSE_IDS` או מ־`UNION_ROWS`; נכשל ביום שקורס נוסף בלי הרשימה | 25 | `all`: ‏`ALL` של styles.ts:40, ‏`JAZZ_FOCUS_COURSES`, ‏`BADGE_COURSES`, ‏`instCourse` (badgeText.ts:125), ‏`FEED_COURSES`, ‏`SESSION_COURSES`. ‏`all+jazz`: ‏`REP_COURSES`. ‏`all-but-ear`: ‏`PLAYING_COURSES`. ‏`all-but-drums`: ‏`STD_COURSES`, ‏`IMPROV_COURSES`. ‏**`courses-with:HubInst`** (הקורסים שיש להם קטלוג תרגילים): ‏`instrumentCourse` (App.tsx:2973), **ניתוב אחרי ה־intake (App.tsx:5204, שהיום שולח קורס לא מוכר למיקום של Ear)**, שער בוחר הכלים ב־Drills.tsx:1137, ProgressOverTime.tsx:244. ‏**`union:HubInst`**: שבבי הכלים ב־Drills.tsx:1139, ‏`LEVEL_FAMILY` (testPlacement.ts:29), ‏`levelById` (tasteLessons.ts:62). ‏**`union:LickInstrument`**: ‏`LICK_INSTRUMENTS`, שבבי TeachPhrase.tsx:336 ו־Challenge.tsx:858, מפת ה־lick של F12 (badgeCatalog.ts:340), שורת האתגר (cloud/challenges.ts:131). ‏`union:KeyInstrument`: ‏`instrumentKeys` (keyMastery.ts:175). ‏`union:SubInst`: ‏`scanSpecs`. ‏`courses-with:LickInstrument+jazz`: ‏`whereOf` של רמת ליק (App.tsx:5492) |
+| **החלטה** (`pinned`) | המערך שווה לשורה שלו ב־**`DECIDE`**, טבלה מסוג `Record<CourseId, boolean>` לכל שורה (`satisfies`): **`CourseId` חדש לא מתקמפל** עד שכל שורה אומרת כן או לא. ‏`space` ממפה קורסים למזהי הרשימה (`inst`: ‏keys → piano; ‏`plays`: ‏keys → keys + piano), ו־`extra` שומר מזהים שאינם קורסים | 63 רשומות, 54 שורות `DECIDE` | `INSTRUMENT_COURSES`, ‏`CHANNEL_COURSES`, ‏`RATED_COURSES`, ‏`DA_COURSES`, ‏`TECH_COURSES`, ‏**שש שורות `STYLE_COURSES`** (brazil, afrocuban, soul, neworleans, classical, prog; styles.ts:44–50), ‏**17 רשימות `courses` של תגים, ועוד התאומים שלהן**: שש `perCourse([...])`, מדידת F09 (:327) ו־`best` של D04 (:566) **חולקים את שורת ה־`DECIDE` של התג**, כך ש־`courses` ו־`instances` לא יכולים להיפרד; ‏`forPlays` של 13 משחקים ב־path.ts:1949–1995 ושל שתי שורות טכניקה (path.ts:883, ‏:938), ‏`APPLIES` של insightCards (6), ‏`songbook` (App.tsx:5839), ‏`PITCH_MEMORY_COURSES`, ספירות השותף (partner/counts.ts:45), נתיבי המיתרים (Highway.tsx:263), כלי החבר בקבוצה (SettingsScreen.tsx:390) |
+| **תוכן** | לא החלטת קורס, עם סיבה | 14 | שתי ה־migrations הישנות, מילים מדוברות ב־intake (intakeVoice.ts:94 ×2), תשובות ה־intake (Intake.tsx:429), ‏`forPlays` שכבר כולל `'winds'` (topicsInstrument.ts:133, ‏topicsSongs.ts:108), ‏`PLAYS` של pathBonus, ‏`FxPart`, ‏`AREAS`, ‏presets של Workout, הקטלוג של Open Studio, הגלריה (×2) |
+
+**מה זה נותן:** קורס שנכנס ל־`COURSES` בלי רשימות הכלל **מכשיל את R3**; קורס שנכנס ל־`CourseId` בלי החלטה לכל שורת `DECIDE` **מכשיל את `tsc`**. רשימת ההחלטות של קורס חדש היא בדיוק שורות `DECIDE` (ל־sax: טבלה (1c) ב־9.1 של SAX v9, שמשתמשת באותם שמות). ‏**R1 הופך כל רשימה לגזירה מהרישום**: רשימות הכלל ל־`COURSE_IDS` / ‏`IdsIn<…>` (שלב 4), וכל שורת `DECIDE` לדגל בשורה או לשדה בטבלה שלה (`CourseEntry.styles` לשורות הסגנון בשלב 7, ‏`courses` של התג, ‏`forPlays` של המשחק; שלב 6). ‏`SESSION_COURSES` **נשאר מערך מילולי בסדר של היום** (כלל `all`, נבדק כקבוצה), כי בדיקת ה־parity משווה את טקסט ה־regex לזה של השרת.
 
 ### 2.3 ברירות מחדל לקורס או לכלי
 
@@ -228,22 +229,37 @@ Doc status: canonical — draft 4, after review round 3; not for build: one cour
 
 `ui/App.tsx`: ‏6,244 שורות. במונחי ה־ratchets:
 - **104 השוואות קורס** (`courseCompare`): ‏50 על `activeCourse` (‏41 `s.activeCourse`, מהן 4 `'voice'`; ‏5 `settings.activeCourse`; ‏4 בלי מקבל), ‏18 `course.id`, ‏13 `c`, ‏9 `cid`, ‏9 `wCourse`, ‏2 `activeC`, ‏3 `[…].includes(`.
-- **70** `?? '<קורס או כלי>'` (מהם **56** `?? 'ear'`, ברירת המחדל של `activeCourse`), ו־**1** בדיקת חברות מילולית (`plays?.includes('keys')`).
-- ‏9 השוואות `=== 'ear'` (מהן אחת `a.mode === 'ear'`, לא קורס), ‏6 השוואות כלי, ‏2 `startsWith` קצרים.
-- **השוואות על סוג פריט או מצב** (`s.mode === 'voice'` ‏×10, ‏`'vocal'` כסוג בלוק): **נשארות**. הן לא קורסים.
+- **70** `?? '<קורס או כלי>'` (מהם **56** `?? 'ear'`), **1** בדיקת חברות מילולית, **7** השוואות כלי או תוצאת קריאה (`instCompare`), **4** רשימות מילוליות (2.2.3).
+- **ועוד שורות בלי התאמה שמזכירות קורס או כלי** (S1 של סבב 4): ברירות מחדל `s.courses ?? ['ear']` / ‏`… : ['ear' as CourseId]` (×6, :1030, :1046, :1200, :1371, :2091, :4968; אותו גבול כמו `?? 'ear'`), ארגומנטים קבועים (`jazzOpenIn(s, 'ear')`, ‏`coursePlacementSkills('ear', …)` :1761–1762; ‏`focusOf(settings, 'guitar')` :4342; ‏`families('drums')` :3861, :4251; ‏`instrument: 'piano'` במטריצת המפתחות :1916, :1921), ו־22 שורות **שאינן קורס**: ‏`s.mode === 'voice'` (מצב תשובה), סוג בלוק `'keys'` (סשן המפתחות), מקור תרגיל `'keys'`.
 
-**כל החלטה כזאת רשומה, עם הבדיקה שתוכיח את המעבר שלה** (B1 של סבב 3). ‏`tests/fixtures/appCourseSites.json` מחזיק **108 שורות** (111 מופעים, 175 התאמות = 104 + 70 + 1): כל שורת App.tsx שתופסים `courseCompare`, ‏`nullishDefault` או `courseMembership`. **המפתח הוא הטקסט המנורמל של השורה, לא מספר השורה** (סוכנים אחרים מזיזים שורות כל יום), ועוד מספר המופעים. לכל אחת סוג בדיקה:
+**כל שורה כזאת רשומה, עם הבדיקה שתוכיח את המעבר שלה** (B1 של סבב 3, S1 של סבב 4). ‏`tests/fixtures/appCourseSites.json` מחזיק **146 שורות** (149 מופעים, 186 התאמות = 104 + 70 + 1 + 7 + 4): **כל שורת App.tsx שמחזיקה מזהה קורס או כלי במירכאות, או `['ear']`**, ועוד כל התאמה של חמשת ה־ratchets. **המפתח הוא הטקסט המנורמל של השורה, לא מספר השורה**, ועוד מספר המופעים. לכל אחת סוג:
 
 | סוג | מה הוא אומר | כמה היום |
 |---|---|---|
-| `tour:<route>` | הסיור (`courseTour`, 8.2) מקליט את המסך הזה לכל קורס | 37 שורות (improv ‏6, ‏home ‏5, ‏arcade ‏4, ‏skills ‏4, ‏repertoire ‏4, ‏insights ‏3, ‏drills ‏2, ועוד 9 מסכים בשורה אחת) |
-| `tour:home+midi` | אותו דבר, בהקלטה עם `midiInput: true` (החלפת צליל הקלידים ושאלת הצליל, App.tsx:1111–1118) | 3 |
-| `click:<action>` | הסיור לוחץ ומקליט את המסך שנפתח: `find-level` (‏:3137, ‏:4776, ו־:4442 בכרטיס הבדיקה החוזרת), ‏`intake-placement` (:5204), ‏`my-song` (:2909, ‏:2914) | 6 |
-| `verbatim` | הפונקציה ב־`courseView` מחזיקה **בדיוק** את הביטוי הזה, עם החלפת מקבל בלבד (`s.activeCourse` → `c`); הטקסט הקפוא בקובץ הוא המקור. ניתוב צליל (:4333, ‏:4335, ‏:4353), שערי MIDI (:1082, ‏:1120), קלטי התוכנית היומית (:3451–3459, ‏:3754, ‏:3854–3860), הניתוב של `openTune` (:2863–2878) ורוב `?? 'ear'` | 62 |
+| `tour:<route>` | הסיור (`courseTour`, 8.2) מקליט את המסך הזה לכל קורס, וההחלטה **נראית** בו (מה מוצג, לא מה handler עושה) | 16 שורות (improv ‏5, ‏arcade ‏4, ‏home ‏2, ‏repertoire ‏2, ‏diary, ‏insights, ‏gameboard) |
+| `tour:home+midi` | אותו דבר, בהקלטה עם MIDI מדומה (החלפת צליל הקלידים ושאלת הצליל, App.tsx:1111–1118) | 3 |
+| `click:<action>` | הסיור לוחץ ומקליט את המסך שנפתח: `find-level` (‏:3137, ‏:4776, ‏:4442), ‏`intake-placement` (:5204), ‏`my-song` (:2909, ‏:2914) | 6 |
+| `verbatim` | הביטוי עובר ל־`courseView` בלי שינוי (המנגנון מטה). **כל** prop של handler (`on*=`, ‏`load*=`), כל `recordCompletion` ומזהה סשן, מסכי online / ‏duel (רשת), והנפילות השקטות שרק קורס חדש יראה (:5368 `instrument={… 'guitar' ? 'guitar' : 'piano'}`, ‏:5666 `course={… 'guitar' ? 'guitar' : 'keys'}`), ‏**ו־:5632**, ‏`` sessionId: `comp-${normCourse(s.activeCourse) ?? 'keys'}-…` ``: **מזהה סשן שהשרת קורא, עם ברירת מחדל שקטה של keys** (ל־`BOUNDARY_DEFAULTS` בשלב 8, עם `mustCourse`) | 99 |
+| `not-course` | לא החלטת קורס, עם `why` | 22 |
 
-**R3 בודק** (בדיקה חדשה, CR-APP-1): הקבוצה של היום שווה לקובץ (שורה חדשה, שהשתנתה או שנמחקה נכשלת: "update appCourseSites.json"); לכל שורה סוג חוקי (`UNASSIGNED` נכשל); והסכום 175. ‏`WIRING_APP_SITES_WRITE=1` שומר את הסוג של שורות שלא השתנו, ושורה חדשה מקבלת `UNASSIGNED`.
+**מנגנון `verbatim`** (S5 של סבב 4; מוגדר עכשיו, בשימוש משלב 7½). כל שורת `verbatim` מקבלת בשלב 7½ שני שדות:
+- `view: '<fn>'`: הפונקציה ב־`ui/courseView.ts` שמחזיקה את ההחלטה;
+- `expr: '<תת־ביטוי כפי שנכתב היום>'`: ההחלטה עצמה, בלי ה־JSX או ה־handler סביבה (למשל `s.activeCourse === 'keys' || s.activeCourse === 'guitar'` מתוך `onLibrary={…}`).
 
-**מה R1 עושה ב־App.tsx:** שלב 0 מקליט את הסיור, **לפני כל שינוי**, עם הלחיצות של `click:*` ועם כל מסך של `tour:*`. שלב 7½ מוציא את ההחלטות לפונקציות טהורות ב־`ui/courseView.ts`; כל שורת `verbatim` נבדקת מול הטקסט הקפוא, וכל `tour` / ‏`click` מול ההקלטה. שלב 8 מחליף. מסכים שלמים לפי קורס עוברים ל־R6 (ש16).
+הבדיקה מוציאה את גוף הפונקציה מ־courseView.ts, מחילה **טבלת שינוי שמות קבועה** על `expr`, ודורשת שהתוצאה תופיע בגוף:
+
+| היום ב־App.tsx | ב־courseView |
+|---|---|
+| `s.activeCourse`, ‏`settings.activeCourse`, ‏`activeC`, ‏`wCourse`, ‏`c`, ‏`cid`, ‏`course.id` | `c` |
+| `s.activeCourse ?? 'ear'`, ‏`settings.activeCourse ?? 'ear'` | `c` (הגבול עובר ל־`BOUNDARY_DEFAULTS` לפני הקריאה) |
+| `s`, ‏`settings` (כשההחלטה קוראת שדה אחר) | `s` |
+| `inst`, ‏`instrument` | `inst` |
+
+שינוי אחר נכשל. עד 7½ השדות ריקים, והבדיקה רק מוודאת שהטקסט קיים.
+
+**R3 בודק** (CR-APP-1): הקבוצה של היום שווה לקובץ (שורה חדשה, שהשתנתה או שנמחקה נכשלת); לכל שורה סוג חוקי, ול־`not-course` גם `why`; **אף שורה עם `on*=`, ‏`load*=`, ‏`recordCompletion` או `sessionId` אינה `tour:*`**; והסכום שווה לתקרות App.tsx של חמשת ה־ratchets (לא מספר קבוע). ‏`WIRING_APP_SITES_WRITE=1` שומר סוג ו־`why` של שורות שלא השתנו; שורה חדשה מקבלת `UNASSIGNED`. ‏CR-TOUR-1 מוסיף שכל `tour:<route>` בקובץ אכן הוקלט (רשימת ה־routes נקראת מהקובץ, עם מספר הקלטות לכל route).
+
+**מה R1 עושה ב־App.tsx:** שלב 7½ מוציא את ההחלטות לפונקציות טהורות ב־`ui/courseView.ts`; כל שורת `verbatim` נבדקת במנגנון שלמעלה, וכל `tour` / ‏`click` בסיור, **A/B מול ההורה של אותו שלב** (8.2). שלב 8 מחליף. מסכים שלמים לפי קורס עוברים ל־R6 (ש16).
 
 ### 2.5 טבלאות לפי קורס או לפי כלי
 
@@ -267,24 +283,26 @@ Doc status: canonical — draft 4, after review round 3; not for build: one cour
 
 ### 2.6 מה R3 בודק היום
 
-`tests/courseWiring.test.ts` (טיוטה 4), 16 בדיקות:
+`tests/courseWiring.test.ts` (טיוטה 5), 17 בדיקות:
 - **הכיסוי של ה־probes הוא לפי אתר, לא לפי ענף.** probe קורא לפונקציה עם משפחה אמיתית של כל קורס. ענף שאף קורס לא מגיע אליו לא נבדק ב־probes. לכן יש את **מטריצת המסווגים**: 8 עמודות (סעיף 2.2.1) על **כל** משפחות הקטלוגים ועל 14 מזהי קצה, עם הבעלים מהקטלוג; ‏`LICK_IDS` (7) ו־`PHRASE_IDS` (5). **כל תשובה שגויה נבדקת גם בערך שלה** (`today` בכל רשומת KNOWN_GAP).
 - **55 בדיקות הקידומת:** ‏44 בזמן ריצה, 10 צריכות R1, אחת לא מסווג קורס.
 - **8 החיפושים:** 4 בזמן ריצה, 2 בסריקת קוד, 2 לא לפי קורס.
-- **רשימות קורסים בתוך regex** (2.2.2): חמישה probes חדשים (`parseRepLesson`, ‏`parsePieceKey`, ‏`itemOfAssign`, ‏`parseFocusRef`, ‏`testOf`), כל אחד עם החלטה לכל קורס; הקורס המזויף מקבל מכולם `null` (נבדק). ‏`REGEX_LIST_SITES` (5) מול ה־ratchet, ו־`STATIC_PINS` (‏path.ts:887, ‏`skillInstrument`, ‏`SESSION_COURSES`).
-- **רשימות מילוליות** (2.2.3): ‏37 רשימות ב־`LITERAL_LISTS`, כל אחת מול הכלל שלה (10 לפי `COURSE_IDS`, ‏27 נעוצות).
-- **App.tsx** (2.4): כל שורת החלטה ב־`appCourseSites.json`, עם סוג בדיקה.
+- **רשימות קורסים בתוך regex** (2.2.2): חמישה probes חדשים (`parseRepLesson`, ‏`parsePieceKey`, ‏`itemOfAssign`, ‏`parseFocusRef`, ‏`testOf`), כל אחד עם החלטה לכל קורס; הקורס המזויף מקבל מכולם `null` (נבדק). ‏`REGEX_LIST_SITES` (5) מול ה־ratchet, ו־`STATIC_PINS` (‏path.ts:887, ‏`skillInstrument`, ‏`SESSION_COURSES`, **הקלת האריס**).
+- **רשימות מילוליות** (2.2.3): **כל** 102 ההתאמות של `courseListLiteral` ב־`LITERAL_LISTS` (25 כלל, 63 החלטה ב־`DECIDE`, ‏14 תוכן); התאמה בלי רשומה נכשלת, והגודל = סכום התקרות.
+- **App.tsx** (2.4): כל שורה שמזכירה קורס או כלי ב־`appCourseSites.json` (146), עם סוג בדיקה; הסכום = תקרות App.tsx של חמשת ה־ratchets.
 - 12 טבלאות מלאות, 22 חלקיות או לפי מחרוזת, 5 טבלאות תגים, 18 שורות union (רק 3 בזמן ריצה, סעיף 2.1).
 - **Ratchets סגורים:** 55 הקידומות, 8 החיפושים, 19 הטבלות החלקיות, 3 ה־unions הלא מיוצאים, 5 רשימות ה־regex.
-- **Ratchets חד־כיווניים: 11 דפוסים** (2.7). הקובץ `tests/fixtures/courseWiringCeilings.json` מחזיק את הדפוסים ואת התקרה לכל קובץ. **הספירה של כל קובץ חייבת להיות שווה לתקרה:** בדיקה חדשה נכשלת, ובדיקה שהוסרה נכשלת עד שהתקרה יורדת (`WIRING_CEILINGS_WRITE=1`, באותו commit). אין סכום קבוע בקוד הבדיקה.
+- **Ratchets חד־כיווניים: 12 דפוסים** (2.7), כל אחד עם **היקף** (`all` / ‏`not-audio`) ששמור בקובץ התקרות לצד הדפוס. הקובץ `tests/fixtures/courseWiringCeilings.json` מחזיק את הדפוסים ואת התקרה לכל קובץ. **הספירה של כל קובץ חייבת להיות שווה לתקרה:** בדיקה חדשה נכשלת, ובדיקה שהוסרה נכשלת עד שהתקרה יורדת (`WIRING_CEILINGS_WRITE=1`, באותו commit). אין סכום קבוע בקוד הבדיקה.
 
 **חד־כיווני באמת** (S2 של סבב 3). הבסיס **אינו HEAD** (אחרי commit, ‏HEAD שווה לקובץ, והבדיקה ריקה). **הבסיס הוא קובץ התקרות של `origin/main`**, העותק ש־CI בדק. מולו:
 - תקרה מעל הבסיס צריכה רשומה ב־`RAISES` (נסקרת, עם סיבה). רשומה שהבסיס כבר מתיר נכשלת כ־stale, ולכן `RAISES` לא גדל לעולם.
 - **שינוי דפוס לא פוטר:** ratchet שהדפוס שלו שונה מזה של הבסיס נספר **גם בדפוס של הבסיס** על העץ של היום, והספירות האלה חייבות להישאר בתוך תקרות הבסיס (+ `RAISES`). השינוי עצמו רשום ב־`PATTERN_CHANGES`.
-- ratchet שאין בבסיס רשום ב־`NEW_RATCHETS` (שם חדש אינו פטור).
-- `PATTERN_CHANGES` ו־`NEW_RATCHETS` נעשים stale כש־main מקבל אותם, ונמחקים.
-- **בלי git, מחוץ ל־CI: הבדיקה נכשלת** (fails closed). **ב־CI** (‏main, ‏`fetch-depth: 1`): הבסיס הוא main עצמו, ו־CI בודק שוויון. הבדיקה החד־כיוונית רצה בכל ענף **לפני** המיזוג ל־main. לא הארכתי את ה־clone של CI: ההיסטוריה המלאה היא 1.5 GiB.
-- **אתחול:** ל־main אין עדיין קובץ תקרות (R3 לא מוזג). עד המיזוג, הבסיס הוא **העותק הראשון שנשמר עם `patterns`** (‏82b844e5), נקודה קבועה. היום: ‏`PATTERN_CHANGES` = ‏`shortPrefix`, ‏`regexPrefix`, ‏`courseCompare` (S4), ו־`NEW_RATCHETS` = ‏`courseIdInRegex`, ‏`courseMembership`, ‏`courseListLiteral`.
+- **היקף שצומצם הוא שינוי דפוס** (S4 של סבב 4): ההיקף שמור בקובץ; היקף ששונה מזה של הבסיס דורש `PATTERN_CHANGES`, והספירה בדפוס **ובהיקף** של הבסיס חייבת להישאר בתוך התקרות שלו. ratchet ששונה (דפוס או היקף) סופר צורות חדשות, ולכן התקרות שלו עצמו רשאיות לעלות; השומר הוא הספירה הישנה.
+- ratchet שאין בבסיס רשום ב־`NEW_RATCHETS` (שם חדש אינו פטור). **ratchet שיש בבסיס ונמחק** דורש `REMOVED_RATCHETS` (S4).
+- `PATTERN_CHANGES`, ‏`NEW_RATCHETS` ו־`REMOVED_RATCHETS` נעשים stale כשהבסיס מקבל אותם, ונמחקים.
+- **מחוץ ל־CI:** הבסיס הוא `origin/main`; בלי git או בלי `origin/main` הבדיקה נכשלת (fails closed), ו־stale הוא שגיאה.
+- **ב־CI** (pages.yml על main, **`fetch-depth: 2`**; B1 של סבב 4, תוקן ב־7a8cd746): הבסיס הוא **ההורה הראשון** (`HEAD~1`, לא `HEAD^1`, כי `cmd.exe` בולע את `^`). ‏commit מיזוג נבדק מול main שלפני המיזוג, ולכן העלאה בלי סקירה נכשלת **על main עצמו**. רשומות stale הן **אזהרה בלבד** ב־CI (הן stale על main ברגע שהענף נכנס; ה־commit הבא בענף מוחק אותן). הורה בלי קובץ תקרות (המיזוג שמביא את R3) או בלי הורה: שוויון בלבד, עם אזהרה. הוכח בסימולציה: מאגר קטן עם אותו `src/`, ‏clone ב־`--depth 2` לכל commit מיזוג, עם ובלי `refs/remotes/origin/main`: המיזוג הראשון עובר, המיזוג הבא עובר עם אזהרות stale, ומיזוג עם העלאה של `caseLabel` בלי `RAISES` נכשל. בדיקת יחידה מכסה את ארבעת המצבים, ועוד מחיקה וצמצום היקף.
+- **אתחול:** ל־main אין עדיין קובץ תקרות (R3 לא מוזג). עד המיזוג, הבסיס הוא **העותק הראשון שנשמר עם `patterns`** (‏82b844e5), נקודה קבועה. היום: ‏`PATTERN_CHANGES` = ‏`shortPrefix`, ‏`regexPrefix`, ‏`courseCompare` (+ ‏`course?.id`), ‏`instCompare` (השוואות על תוצאת קריאה), ו־`NEW_RATCHETS` = ‏`courseIdInRegex`, ‏`courseMembership`, ‏`courseListLiteral`, ‏`courseKeyedLiteral`.
 
 ### 2.7 המלאי לפי קובץ, ומה R1 עושה עם כל קבוצה
 
@@ -298,11 +316,12 @@ Doc status: canonical — draft 4, after review round 3; not for build: one cour
 | `Partial<Record<…>>` | `partialRecord` | 53 ב־22 | 19 ברמת המודול → `Record<…, X \| null>` (שלב 6) | ≤ 34 |
 | `as Record` | `asRecord` | 13 ב־4 | כולם מוסרים (שלב 6) | 0 |
 | השוואות קורס (`…course` / ‏`…Course` / ‏`courseId` / ‏`activeC` / ‏`cid` / ‏`c` / ‏`co`, משני הצדדים, ו־`[…].includes(`, **לא** כשהארגומנט הוא כלי) | `courseCompare` | 395 ב־73 (App.tsx ‏104) | ‏App.tsx דרך `courseView` (שלב 7½–8); בקבצי ההחלטות (שלב 7); השאר מוקפאים | App.tsx ≤ 30 (תנאי היציאה של שלב 8); סך הכול ≤ 320 |
-| השוואות כלי | `instCompare` | 341 ב־91 | אלה שהן **סיווג** ("זה כלי שריגים?") → `instrumentDef(i).…` (שלבים 3–4); אלה שהן **תוכן** לפי כלי נשארות | ≤ 300 |
+| השוואות כלי, **וגם השוואות על תוצאת קריאה** (`courseInstrument(s) === 'bass'`, ‏`instOf(c.settings) === 'bass'`, ‏`strongOf(p) === 'ear'`, ‏`courseOf(s).id === 'keys'`, ‏`?.id`; S4 של סבב 4) | `instCompare` | 373 ב־100 (341 בלי תוצאות קריאה) | אלה שהן **סיווג** ("זה כלי שריגים?") → `instrumentDef(i).…` (שלבים 3–4); אלה שהן **תוכן** לפי כלי נשארות | ≤ 300 |
 | תוויות `case` | `caseLabel` | 21 ב־6 | courses.ts, ‏courseStart.ts, ‏dailyAllocation.ts → רישום (שלב 7) | ≤ 5 |
 | רשימת קורסים בתוך regex (2.2.2) | `courseIdInRegex` | 5 ב־5 | ה־alternation נבנית מ־`COURSE_IDS` (+ ‏`LEGACY_JAZZ` איפה שיש `jazz` היום) בשלב 4; ‏`phraseInstrument` לתצוגה (שלב 3) | 0 |
 | חברות מילולית (`.includes('<קורס>')`, ‏`.has`, ‏`.indexOf`) | `courseMembership` | 29 ב־13 | `plays` / ‏intake / ‏`coursesFromProfile` מהרישום (שלב 2); ‏`f.instruments.includes` → `drillInstrument` / ‏`mustInstrument` (שלב 4, כולל path.ts:887) | ≤ 12 |
-| מערך מילולי של קורסים או כלים (2.2.3) | `courseListLiteral` | 102 ב־41 | רשימות הכלל נגזרות מ־`COURSE_IDS` (שלב 4); ה־`pinned` → דגלי שורה (שלב 6); תוכן לפי כלי (path.ts:1949–1995, ‏styles.ts:44–50) נשאר | ≤ 60 |
+| מערך מילולי של קורסים או כלים (2.2.3) | `courseListLiteral` | 102 ב־41 (25 כלל, 63 החלטה, 14 תוכן) | רשימות הכלל נגזרות מ־`COURSE_IDS` / ‏`IdsIn` (שלב 4); כל שורת `DECIDE` → דגל בשורת הרישום או שדה בטבלה שלה (`CourseEntry.styles`, ‏`badge.courses`, ‏`game.forPlays`; שלבים 6–7) | ≤ 20 (התוכן, ועוד לולאות שנשארות) |
+| אובייקט מילולי לפי קורס (`{ keys: …, guitar: … }`: ‏`tiers` של תגים, טבלאות) | `courseKeyedLiteral` | 65 ב־34 | טבלאות שלמות → `Record<CourseId, X \| null>` (שלב 6); ‏`tiers` של תגים → SPEC-BADGES | יורד רק בקבצים שנגעו בהם |
 
 **הקבצים הגדולים** (לפי השוואות; הרשימה המלאה בקובץ התקרות):
 
@@ -322,7 +341,7 @@ Doc status: canonical — draft 4, after review round 3; not for build: one cour
 | engine/badgeCatalog.ts | 8 | 2 | 0 | שלב 6 (5 טבלאות שורה) |
 | engine/styleFocus.ts, ‏dailyAllocation.ts | 6 כל אחד | 0 | 0 | שלב 7 |
 
-**היקף כן** (וזה פחות ממה שהבעלים אישר: ש16): R1 v1 מחליף את **המסווגים** (55 קידומות, 8 תצוגות regex, 5 רשימות regex, 8 חיפושים, 20 unions, 19 + 3 + 5 טבלאות, החלטות הקורס), ואת **החלטות הקורס של App.tsx**. הוא **לא** מבטיח להסיר את 395 השוואות הקורס ו־341 השוואות הכלי: רובן תוכן לפי קורס (משחק, טקסט, מסך), וזה בסדר. הן **מוקפאות**: כל שלב מוריד את התקרות של הקבצים שהוא נגע בהם, באותו commit (S1), ואף קובץ לא עולה. קורס חדש שצריך ענף בקובץ כזה מקבל אותו בסקירה, עם הסבר.
+**היקף כן** (וזה פחות ממה שהבעלים אישר: ש16): R1 v1 מחליף את **המסווגים** (55 קידומות, 8 תצוגות regex, 5 רשימות regex, 8 חיפושים, 20 unions, 19 + 3 + 5 טבלאות, החלטות הקורס), ואת **החלטות הקורס של App.tsx**. הוא **לא** מבטיח להסיר את 395 השוואות הקורס ו־373 השוואות הכלי: רובן תוכן לפי קורס (משחק, טקסט, מסך), וזה בסדר. הן **מוקפאות**: כל שלב מוריד את התקרות של הקבצים שהוא נגע בהם, באותו commit (S1), ואף קובץ לא עולה. קורס חדש שצריך ענף בקובץ כזה מקבל אותו בסקירה, עם הסבר.
 
 ---
 
@@ -359,11 +378,13 @@ Doc status: canonical — draft 4, after review round 3; not for build: one cour
 | D10 | **סגנונות לפי קורס ברישום:** `'canMain' \| 'addOnOnly' \| Na`, אותם ערכים כמו `STYLE_COURSES` + `MAIN_STYLES` | הקלאסי מוגדר לכל קורס במפורש |
 | D11 | **R1 לא מתקן פערים.** פער נשמר בשם (`KNOWN_GAPS`) ומתוקן אחרי R1, כל אחד בצעד משלו, גלוי לבעלים, עם בדיקה משלו | תיקון ותזוזה באותו commit מסתירים זה את זה |
 | D12 | **הרישום מחזיק רק פרימיטיבים ו־ids, ומייבא רק בצורת המשפט המלא `import type { … }`** (לא `import { type X }`: תחת `verbatimModuleSyntax` הצורה הזו משאירה import של תופעות לוואי, כלומר קשת בזמן ריצה). טיפוסים נמחקים בקומפילציה, ולכן אין קשת בזמן ריצה ואין מחזור: ‏`StyleId` (styles.ts), ‏`MonoProfile` (SAX). ‏`KeyInstrument` **לא** מיובא: owner.ts כותב `IdsIn<'inKeyInstrument'>`, כי אחרי שלב 5 keyMastery גוזר אותו מהרישום (לולאת טיפוסים מיותרת). אין פונקציות, מתאמים, טבלאות או קטלוג; ‏`modeFamilies` ב־plan.ts. בדיקת import graph (CR-IMPORT-1) | אין מחזורי imports; הרישום נטען ראשון |
-| D13 | **שער כל שלב:** `npx tsc -b` + **`npx vitest run` מלא** + e2e: ‏`app`, ‏`bass`, ‏`drums`, ‏`coursestart`, ‏`drills`, ‏`examprep`, ‏`keys`, ‏`guitarP2`, ‏`voiceP2`, ‏`courseTour` (ובשלבים 7½–10 גם `onboarding`, ‏`skillmapCourse`, ‏`styleFocus`, ‏`openers`) + עדכון התקרות והמלאי של R3 באותו commit | `test:gate` לבד לא מריץ את `daGolden`, ‏`courseWiring` או את בדיקות הקורסים |
+| D13 | **שער כל שלב:** `npx tsc -b` + **`npx vitest run` מלא** + e2e: ‏`app`, ‏`bass`, ‏`drums`, ‏`coursestart`, ‏`drills`, ‏`examprep`, ‏`keys`, ‏`guitarP2`, ‏`voiceP2`, ‏`courseTour` (ובשלבים 7½–10 גם `onboarding`, ‏`skillmapCourse`, ‏`styleFocus`, ‏`openers`) + עדכון התקרות והמלאי של R3 באותו commit; **הזהב והסיור: A/B מול ההורה של ה־commit** (8.2) | `test:gate` לבד לא מריץ את `daGolden`, ‏`courseWiring` או את בדיקות הקורסים |
 | D14 | **fretless מוצג כמצב תצוגה, לא כמצב שלישי:** `bassModeLabel(bassTuningOf(s))` ב־`courseView` → electric / upright / fretless-track ("בס fretless · כולל מסלול הקונטרבס"). ‏`modeOf` דו־ערכי (סבב 3 S7; ש17 הוחלטה) | החלטת UI ([[ui-judgment]]); ‏`CourseMode` ו־CR-MODE-2 לא משתנים |
 | D15 | **האריח: מילים + סמל; בפותחן תחנה אחת לכל מצב שאינו main** (ש10, ש14 הוחלטו) | החלטות UI ([[ui-judgment]]) |
 | D16 | **הקלאסי בבס נשאר `na`** (הערך של היום) עד ש־SPEC-CLASSICAL מתייג רמות בס מאומתות; ‏`'addOnOnly'` רק עם תוכן (ש7 הוחלטה) | 0 רמות ו־0 יצירות (7.4): תוספת הייתה אפשרות ריקה ([[only-verified-theory]]) |
-| D17 | **שלב −1: שלושה תיקונים לפני שלב 0**, כל אחד commit משלו, גלוי לבעלים: `voiceGameVerified`, ‏`voiceGameTitle`, ו־`drumsLevelDroppedOnServer` (migration ב־dry-run; [[owner-blanket-ok-2026-11-08]]). ההקלטה של שלב 0 שומרת את ההתנהגות המתוקנת (ש9, ש18 הוחלטו) | באגים גלויים לא מחכים ל־refactor בגודל L; ‏D11 אוסר רק תיקון ותזוזה באותו commit |
+| D17 | **שלב −1: שלושה תיקונים לפני שלב 0**, כל אחד commit משלו, גלוי לבעלים: `voiceGameVerified`, ‏`voiceGameTitle`, ו־`drumsLevelDroppedOnServer` (`20270107120000_toneturn_course_levels_drums.sql`, ‏dry-run בטרנזקציה עם `rollback`, 6.1.1; [[owner-blanket-ok-2026-11-08]]). ההקלטה של שלב 0 שומרת את ההתנהגות המתוקנת (ש9, ש18 הוחלטו) | באגים גלויים לא מחכים ל־refactor בגודל L; ‏D11 אוסר רק תיקון ותזוזה באותו commit |
+| D18 | **ids וקידומות לקורסים הבאים** (ש15 הוחלטה; קטן 7 של סבב 4): ‏`trumpet` / ‏`tpt-`, ‏`flute` / ‏`fl-`, ‏`violin` / ‏`vn-`, ‏`clarinet` / ‏`cla-`; ‏`s-` של sax נשאר | החלטה טכנית: ids באנגלית מלאה כמו `guitar` / ‏`drums`; אף קידומת אינה תחילית של קיימת (CR-PREFIX-1), ואף id היום לא מתחיל באחת מהן (`tp-` תפוס ל־drill kinds, events.ts:143; ‏`cl-` לסעיפי בגרות, bagrut.ts:38). נקבעות עכשיו כי ids נשמרים בפריטים |
+| D19 | **עוגב: "כולל עוגב" על האריח כבר ב־R1** (11 רמות `k-organ`), ו־"Hammond" במילים רק כשיש משפחת Hammond (drawbars, ‏Leslie) (ש5 הוחלטה; קטן 7) | החלטת UI ([[ui-judgment]]) לפי הכלל של 5.4 (מצב עם תוכן מוצג) ו־D15 |
 
 ---
 
@@ -391,19 +412,21 @@ interface DefBase {
   readonly storedAs: string | null;
   /** A mode instrument: the main instrument it is a variant of (organ → piano, upright → bass). null = a main instrument. */
   readonly variantOf: InstrumentId | null;
-  /** Membership of today's unions. The union member is the union key, storedAs ?? id (D7): SAX's alto and tenor both read 'sax'. */
+  /** Membership of today's unions. The union member is the union key, storedAs ?? id (D7): SAX's rows sax (alto) and tenor both read 'sax'. */
   readonly inLadderInst: boolean;   // LadderInst ×2, TierInst, SubInst
   readonly inKeyInstrument: boolean;
   readonly inLickInstrument: boolean;
   readonly piece: string | null;    // PieceInstrumentId (SAX step 4: 'sax-alto' / 'sax-tenor')
 }
 export type InstrumentDef = { [K in Kind]: DefBase & { readonly kind: K; readonly itemInput: KindInput[K] } }[Kind];
+/** The setting a mode is read from (D8). SAX step 4 adds 'saxType' (SAX Q17: alto / tenor). */
+type SettingKey = 'bassTuning';
 export interface CourseMode {
   readonly id: string;
   readonly instrument: InstrumentId | null;
   readonly name: T2;
   /** The setting this mode is read from (D8); null = the main mode, or no setting. Data only until step 9. */
-  readonly fromSetting: { readonly key: 'bassTuning'; readonly values: readonly string[] } | null;
+  readonly fromSetting: { readonly key: SettingKey; readonly values: readonly string[] } | null;
 }
 export interface CourseEntry {
   readonly modes: readonly [CourseMode, ...CourseMode[]];   // [0] = main = today; modes[1..] read from step 9 only
@@ -436,7 +459,7 @@ export const COURSE_DEFS = {
 type Defs = typeof INSTRUMENT_DEFS;
 type CDefs = typeof COURSE_DEFS;
 type Flag = 'inLadderInst' | 'inKeyInstrument' | 'inLickInstrument';
-/** The union key of an instrument: storedAs ?? id (voice → 'voice'; SAX alto / tenor → 'sax'). */
+/** The union key of an instrument: storedAs ?? id (voice → 'voice'; SAX sax / tenor → 'sax'). */
 export type UnionKey<I extends InstrumentId> = Defs[I]['storedAs'] extends string ? Defs[I]['storedAs'] : I;
 export type IdsIn<F extends Flag> = { [I in InstrumentId]: Defs[I][F] extends true ? UnionKey<I> : never }[InstrumentId];
 export type CourseWith<F extends 'testCourse'> = { [C in CourseId]: CDefs[C][F] extends true ? C : never }[CourseId];
@@ -451,6 +474,14 @@ type VariantOk<I extends InstrumentId> = Defs[I]['variantOf'] extends Instrument
     : false
   : true;
 type AllVariantsOk = { [I in InstrumentId]: VariantOk<I> }[InstrumentId];
+/** Row rule (round 4 S8): every stored value names its main row. A row stored as S needs a row whose id is S, with
+ *  variantOf null, so a stored value (DrillSpec.instrument 'bass', 'sax') maps back to exactly one instrument. */
+type MainRowOk<I extends InstrumentId> = Defs[I]['storedAs'] extends null
+  ? true
+  : Defs[I]['storedAs'] extends InstrumentId
+    ? (Defs[Defs[I]['storedAs']]['variantOf'] extends null ? true : false)
+    : false;
+type AllMainRowsOk = { [I in InstrumentId]: MainRowOk<I> }[InstrumentId];
 
 type Equals<A, B> = (<X>() => X extends A ? 1 : 2) extends <X>() => X extends B ? 1 : 2 ? true : false;
 export const typeChecks: [
@@ -463,7 +494,8 @@ export const typeChecks: [
   Equals<PieceInstrumentId, 'piano' | 'guitar'>,
   Equals<ItemInput, 'keys' | 'guitar' | 'sung' | 'drums'>,
   Equals<AllVariantsOk, true>,
-] = [true, true, true, true, true, true, true, true, true];
+  Equals<AllMainRowsOk, true>,
+] = [true, true, true, true, true, true, true, true, true, true];
 
 // @ts-expect-error: a course id without a row does not compile
 export const missingRow: { readonly [C in CourseId | 'sax']: CourseEntry } = COURSE_DEFS;
@@ -471,12 +503,14 @@ export const missingRow: { readonly [C in CourseId | 'sax']: CourseEntry } = COU
 
 **הערות:**
 - **`as const satisfies`, לא הצהרת טיפוס.** הצהרה מרחיבה `testCourse` ל־`boolean`, ואז הנגזרות מחזירות את כל הקורסים.
-- **מפתח ה־union הוא `storedAs ?? id`** (`UnionKey`, ‏D7). הדגלים אומרים אם הכלי **נכנס** ל־union של היום; מה שנכנס הוא המפתח. כך האלט והטנור של SAX שניהם `'sax'`, ‏`BOUNDS.sax` מתקמפל, והאחסון מחזיק `'sax'`. קונטרבס משתמש בסולם של הבס דרך `storedAs: 'bass'`.
-- **כלל השורה של מצב (`variantOf`, ‏`VariantOk`):** כלי שהוא מצב של כלי אחר (עוגב → פסנתר, קונטרבס → בס, טנור → אלט) **לא מחזיק דגל `in…` משלו**, ו־`storedAs` שלו **שווה** לזה של הכלי הראשי. בלי הכלל, `upright.inLadderInst: true` היה מתקמפל אחרי המעבר ל־`UnionKey` (`'bass'` כבר ב־union); עכשיו הוא נכשל, כמו שסבב 2 דרש.
-- **`itemInput` נקבע מ־`kind`** (`KindInput`): ‏keyboard → ‏`'keys'`, ‏strings-on-neck → ‏`'guitar'`, ‏kit → ‏`'drums'`, ‏voice → ‏`'sung'`, ‏**wind → ‏`'mic'`** (SAX: אין `ItemInput` אחר שמתאים). ‏`bass.itemInput: 'keys'` לא מתקמפל.
+- **מפתח ה־union הוא `storedAs ?? id`** (`UnionKey`, ‏D7). הדגלים אומרים אם הכלי **נכנס** ל־union של היום; מה שנכנס הוא המפתח. כך שתי השורות של SAX, ‏`'sax'` (אלט) ו־`'tenor'`, שתיהן `'sax'`, ‏`BOUNDS.sax` מתקמפל, והאחסון מחזיק `'sax'`. קונטרבס משתמש בסולם של הבס דרך `storedAs: 'bass'`.
+- **כלל השורה של מצב (`variantOf`, ‏`VariantOk`):** כלי שהוא מצב של כלי אחר (עוגב → פסנתר, קונטרבס → בס, טנור → `'sax'`) **לא מחזיק דגל `in…` משלו**, ו־`storedAs` שלו **שווה** לזה של הכלי הראשי. בלי הכלל, `upright.inLadderInst: true` היה מתקמפל אחרי המעבר ל־`UnionKey` (`'bass'` כבר ב־union); עכשיו הוא נכשל, כמו שסבב 2 דרש.
+- **כלל השורה הראשית (`MainRowOk`, ‏S8 של סבב 4):** לכל `storedAs` שאינו null יש שורה **שה־id שלה שווה לו**, עם `variantOf: null`. כך ערך שמור (`DrillSpec.instrument: 'bass'`, ‏`'sax'`) ממופה חזרה לכלי אחד בדיוק, ו־`drillInstrument` (4.3) לא צריך טבלה נוספת. לכן השורה הראשית של SAX היא **`'sax'`** (אלט), והטנור הוא `{ id: 'tenor', variantOf: 'sax', storedAs: 'sax' }` (SAX v9); שורות `alto` + `tenor` לא מתקמפלות (המוטציה `m5_altoRow`, נספח ג).
+- **`fromSetting.key: SettingKey`:** היום רק `'bassTuning'`. ‏SAX שלב 4 מוסיף `'saxType'` (SAX Q17, ‏`settings.saxType`); מפתח שלא הוצהר לא מתקמפל (`m5_saxTypeKey`).
+- **`itemInput` נקבע מ־`kind`** (`KindInput`): ‏keyboard → ‏`'keys'`, ‏strings-on-neck → ‏`'guitar'`, ‏kit → ‏`'drums'`, ‏voice → ‏`'sung'`, ‏**wind → ‏`'mic'`** (SAX v9 מאמץ; אין `ItemInput` אחר שמתאים). ‏`bass.itemInput: 'keys'` לא מתקמפל.
 - **`kind: 'wind'`** חדש בטיפוס (אין שורה שמשתמשת בו לפני SAX שלב 4). ‏`ItemInput` נגזר מהנתונים, ולכן `'mic'` נכנס ל־union רק כש־sax נרשם.
 - **`piece` ו־`storedAs` הם נתונים** (`string | null` בממשק; ה־union נגזר מהשורות). ‏SAX מוסיף `'sax-alto'` / ‏`'sax-tenor'` (מזהה לכל סוג, כי המתאם שונה).
-- **`kind: 'strings-on-neck'`**: קונטרבס ו־fretless בלי שריגים. השער של 5.2 קורא את הכיוון, לא את `kind`.
+- **`kind: 'strings-on-neck'`**: קונטרבס ו־fretless בלי שריגים. השער של 5.2 קורא את הכיוון, לא את `kind`. **כלי קשת לא נכנסים לכאן** (קטן 4 של סבב 4): כינור (ויולה, צ׳לו אחר כך) מקבל **`kind: 'bowed'`** משלו, שנוסף ל־`KindInput` עם הקורס, עם `itemInput` משלו, כי `isGuitarDrill` (4.3), הצוואר והשריגים קוראים `strings-on-neck`.
 - **המצבים `organ` ו־`upright` הם נתונים בלבד עד שלב 9.** שום קוד לא קורא את `modes[1…]` לפני שלב 9 (CR-MODE-0).
 - **אין שדה תוכן**, ו**שדות התצוגה של היום נשארים ב־courses.ts** (`name`, ‏`short`, ‏`color`, ‏`glyph`, ‏`goal`, ‏`plays`, ‏`beta`, ‏`note`; courses.ts:24–49). ‏`COURSES` נבנה מ־`COURSE_IDS` ומטבלת התצוגה.
 - **שמות המצבים** הם מחרוזות חדשות; נכנסים ל־i18n בשלב 10.
@@ -486,7 +520,7 @@ export const missingRow: { readonly [C in CourseId | 'sax']: CourseEntry } = COU
 | שדה | על | נוסף בשלב | מי קורא |
 |---|---|---|---|
 | `familyIds` (חריגים בלי קידומת: `scales` …, ‏`g-bass`) | `CourseEntry` | 3 | `familyOwner` |
-| `touch: 'velocity' \| null`, ‏`notMeasured: 'piano' \| 'guitar' \| 'bass' \| 'drums' \| 'sung'` | `InstrumentDef` | 3 | `pianoTouch` (touch.ts:109: היום רק guitar ו־bass מוחרגים; ‏sax: ‏`touch: null` → ‏`pianoTouch` = false, SAX v6), ‏`notMeasuredLine` |
+| `touch: 'velocity' \| null`, ‏`notMeasured: 'piano' \| 'guitar' \| 'bass' \| 'drums' \| 'sung'` | `InstrumentDef` | 3 | `pianoTouch` (touch.ts:109: היום רק guitar ו־bass מוחרגים; ‏sax: ‏`touch: null` → ‏`pianoTouch` = false, SAX v9), ‏`notMeasuredLine` |
 | `inTuneInst`, ‏`inNeckInstrument`, ‏`inHeadInstrument`, ‏`inDrillCreatorInst`, ‏`inPartnerInstrument` | `InstrumentDef` | 5 | ה־unions של 4.4 |
 | `playbackGames`, ‏`channel`, ‏`drills` | `CourseEntry` | 5 | `PlaybackInst`, ‏`RiffInstrument`, ‏`ChannelCourse`, ‏`DrillCourse` |
 | `speedKey: 'piano' \| 'guitar' \| 'bass' \| null` | `InstrumentDef` | 5 | `tierBounds`, ‏`stages` (הטבלאות נשארות שם) |
@@ -565,6 +599,8 @@ export const BOUNDARY_DEFAULTS: { phraseWireDefault: 'piano'; activeCourseDefaul
 
 **תצוגות ה־legacy** (שלב 3, ‏B1): כל מסווג של 2.2.1 קורא את ה־overload שלו, ומקבל **בדיוק** את התשובה של היום, בטיפוס של היום (בלי casts). שלוש מהן **לפי פריט**, לא לפי משפחה: ‏`itemCourse` (קריאת המקטע של `lick:` ו־`tx:` עוברת ל־owner.ts, כחלק מהתצוגה הזו), ‏`evenCv` (מדלג על `lick:`), ו־`drillPrefix` (predicate לכל קורס; **`null` ל־ear ול־voice**, שאין להם predicate היום; **רק בשלב 3**, לא בשלב 6). ‏`gameTitle` / ‏`gameVerified` מחזירים את שם המשחק כשה־regex תופס אותו, ו־null אחרת; אחרי שלב −1 ה־regex הוא `[kgbv]`. ‏**`phraseItem` ו־`phraseSkill` הן שתי תצוגות**, כי היום הן עונות אחרת לאותו כלי לא מוכר; ‏`licks:phrase:sax` נכנס לזהב חלק 1.
 
+**`drillInstrument` וערך שמור** (S8 של סבב 4): ‏`spec.instrument` מחזיק `storedAs` (‏`'bass'`, ‏`'sax'`). הפונקציה מחזירה את **השורה הראשית** שה־id שלה שווה לערך (`MainRowOk` מבטיח שיש בדיוק אחת): ‏`'sax'` → ‏`'sax'`, לעולם לא `'tenor'`, ו־`'bass'` → ‏`'bass'`, לעולם לא `'upright'`. הסוג נקרא מההגדרות (`modeOf`, ‏D8): ‏upright מ־`bassTuning`, והטנור מ־`settings.saxType` (SAX שלב 4 מרחיב את `modeOf`).
+
 **הגבול של ה־registry:** owner.ts לא קורא את הקטלוג. **משפחות המצב** (`modeFamilies(mode)`) נמצאות ב־`engine/drills/plan.ts`, ליד `families`, ונגזרות מ־`FamilyDef.upright` (bass.ts:3189) ומ־`k-organ`.
 
 **שני באגי משחקי הקול מתוקנים לפני הכול, בשלב −1** (‏`voiceGameVerified`, ואחריו `voiceGameTitle`; כל אחד commit משלו, גלוי לבעלים; סעיף 9). **אחר כך, כל פער לבד, בשלב 13** (צעד גלוי לבעלים, עם בדיקה משלו ועדכון זהב מאושר; ש9): ‏`gBassAsGuitar` → ‏`voiceAsKeysInSnapshot` → ‏`voiceAsPianoInHub` → ‏`unownedAsKeys` → ‏`transcribeAsPianoEvenness` → ‏`lickItemByIdSegment`. בכל צעד המסווג עובר מ־`legacy` ל־`familyOwner(x)`, וה־KNOWN_GAP נמחק מ־R3 באותו commit.
@@ -574,7 +610,7 @@ export const BOUNDARY_DEFAULTS: { phraseWireDefault: 'piano'; activeCourseDefaul
 - `isGuitarDrill` → `kind === 'strings-on-neck'` (השם נשאר, עם הערה).
 - `pianoTouch` → `touch === 'velocity'` (sax: ‏`touch: null` → false; היום touch.ts:109 מחריג רק guitar ו־bass). ‏`generateRaw` → `switch (kind)` עם `assertNever`.
 - path.ts:887 (`f.instruments.includes(…) ? … : 'bass'`) → `mustInstrument` על `FamilyDef.instruments` (שלב 4), בלי ברירת מחדל.
-- **רשימות ה־regex של 2.2.2** נבנות מ־`COURSE_IDS` (‏+ `LEGACY_JAZZ` איפה שיש `jazz` היום), ו־`SESSION_COURSES` **נשאר מערך מילולי בסדר של היום**, שנבדק כקבוצה שווה ל־`COURSE_IDS` (`LITERAL_LISTS`, 2.2.3); ‏`'sax'` נוסף **בסוף**, כי בדיקת ה־parity משווה את טקסט ה־regex לזה של השרת (SAX v6). רשימות הכלל של 2.2.3 נגזרות מ־`COURSE_IDS`. שלב 4.
+- **רשימות ה־regex של 2.2.2** נבנות מ־`COURSE_IDS` (‏+ `LEGACY_JAZZ` איפה שיש `jazz` היום), ו־`SESSION_COURSES` **נשאר מערך מילולי בסדר של היום**, שנבדק כקבוצה שווה ל־`COURSE_IDS` (`LITERAL_LISTS`, 2.2.3); ‏`'sax'` נוסף **בסוף**, כי בדיקת ה־parity משווה את טקסט ה־regex לזה של השרת (SAX v9). רשימות הכלל של 2.2.3 נגזרות מ־`COURSE_IDS`. שלב 4.
 
 ### 4.4 כל union, ואיך הוא נגזר
 
@@ -658,7 +694,7 @@ export const BOUNDARY_DEFAULTS: { phraseWireDefault: 'piano'; activeCourseDefaul
 
 ### 5.5 סקסופון: אלט וטנור
 
-השאלה "קורס אחד או קורס לכל סוג" נענית **במקום אחד: SAX Q17** (שם ההמלצה: קורס אחד). המודל כאן תומך בה: `sax` עם מצבים `alto` ו־`tenor`, משפחות משותפות (גובה כתוב), והמצב קובע את הכלי (טרנספוזיציה, `MonoProfile`, צליל).
+השאלה "קורס אחד או קורס לכל סוג" נענית **במקום אחד: SAX Q17** (שם ההמלצה: קורס אחד). המודל כאן תומך בה: `sax` עם מצבים `alto` ו־`tenor`, משפחות משותפות (גובה כתוב), והמצב קובע את הכלי (טרנספוזיציה, `MonoProfile`, צליל). שורות הכלי (SAX v9): **`'sax'`** (אלט, השורה הראשית) ו־`'tenor'` (`variantOf: 'sax'`), שתיהן `storedAs: 'sax'`; המצב נקרא מ־`settings.saxType` (`fromSetting: { key: 'saxType', … }`).
 
 ---
 
@@ -684,13 +720,13 @@ export const BOUNDARY_DEFAULTS: { phraseWireDefault: 'piano'; activeCourseDefaul
 
 | file:line | מה | ערכים | הציפייה (CR-SERVER-1) |
 |---|---|---|---|
-| 20261127000000_toneturn_course_levels.sql:25, ‏`toneturn_clean_course_levels` | `e.key in (…)` | ear, voice, keys, guitar, bass, **jazz**, **exam** (**בלי drums**) | **פער שרת** `drumsLevelDroppedOnServer`, מתוקן בשלב −1 (מטה); אחרי התיקון: `COURSE_IDS` + ‏`jazz`, ‏`exam` (קריאה ישנה) |
+| 20261127000000_toneturn_course_levels.sql:25, ‏`toneturn_clean_course_levels` | `e.key in (…)` | ear, voice, keys, guitar, bass, **jazz**, **exam** (**בלי drums**) | **ההגדרה האחרונה אחרי שלב −1** היא ב־`20270107120000_toneturn_course_levels_drums.sql`: ‏`COURSE_IDS` + ‏`jazz`, ‏`exam` (קריאה ישנה). הבאג (`drumsLevelDroppedOnServer`, מטה) מתוקן **לפני** ש־CR-SERVER-1 נוצר |
 | 20261204000000_toneturn_phrase_challenges.sql:55 | `instrument in (…)` | piano, guitar, bass, voice | `IdsIn<'inLickInstrument'>` (אין drums, בכוונה) |
 | …phrase_challenges.sql:57 | `style in (…)` | **סגנונות ליקים** (bebop, ‏barry, ‏classical …), לא `StyleId` | `na`: לא להשוות ל־`MAIN_STYLES` |
 | **…phrase_challenges.sql:368**, ‏`toneturn_phrase_result` | `ceil := case p.instrument when 'guitar' then 14 when 'bass' then 12 when 'voice' then 8 else 16 end` | עותק בשרת של `NPS_CEIL` (encore/phrase.ts:224: piano 16, guitar 14, bass 12, voice 8), **עם ברירת מחדל שקטה של פסנתר** | `NPS_CEIL`, זרוע לכל ערך, **בלי `else`**. כש־:55 מקבל `'sax'`, תוצאות sax היו נשפטות מול 16 של פסנתר |
 | 20261207000000_toneturn_take_notes.sql:18 | `instrument in (…)` | piano, guitar, bass, voice, drums | `storedAs` + voice |
-| **20270102000000_toneturn_teacher_view_0.sql:82–88**, ‏`toneturn_test_of` | regex `'^test-(keys\|guitar\|bass\|drums\|voice\|ear)-(c\|a)-\d{1,16}$'` | 6 הקורסים, **בסדר של `SESSION_COURSES`** | `SESSION_COURSES` (sessionIds.ts:11), **טקסט זהה** (tests/tvResultKind.test.ts:56 בודק שה־SQL מכיל את `TEST_SESSION_RE.source`). ‏`'sax'` נוסף **בסוף**, בשניהם, באותו commit (SAX v6) |
-| …teacher_view_0.sql:76, ‏`toneturn_result_kind` | `else 'ear'` | סוג תוצאה, לא קורס | `na` (SAX v6 מטפל במזהי השורות של sax) |
+| **20270102000000_toneturn_teacher_view_0.sql:82–88**, ‏`toneturn_test_of` | regex `'^test-(keys\|guitar\|bass\|drums\|voice\|ear)-(c\|a)-\d{1,16}$'` | 6 הקורסים, **בסדר של `SESSION_COURSES`** | `SESSION_COURSES` (sessionIds.ts:11), **טקסט זהה** (tests/tvResultKind.test.ts:56 בודק שה־SQL מכיל את `TEST_SESSION_RE.source`). ‏`'sax'` נוסף **בסוף**, בשניהם, באותו commit (SAX v9) |
+| …teacher_view_0.sql:76, ‏`toneturn_result_kind` | `else 'ear'` | סוג תוצאה, לא קורס | `na` (SAX v9 מטפל במזהי השורות של sax) |
 | …teacher_view_0.sql:309 | `course in (…)` | 6 הקורסים | `COURSE_IDS` |
 | **…teacher_view_0.sql:325–334**, ‏`toneturn_course_axes` | `case p_course when '<c>' then array[…] … else array[]::text[]` | זרוע לכל קורס | `AXES[c].map(a => a.id)` לכל זרוע, **בלי `else`**: היום כל קורס חדש מקבל `array[]`, ו־`toneturn_teacher_set_start` (:348) דוחה אותו כ־"bad area" |
 | …teacher_view_0.sql:347 | `p_course not in (…)` | 6 הקורסים | `COURSE_IDS` |
@@ -700,15 +736,20 @@ export const BOUNDARY_DEFAULTS: { phraseWireDefault: 'piano'; activeCourseDefaul
 | …social_v2.sql:308 | `p ->> 'level' ~ '^[1-8]$'` | טווח רמות, לא רשימת קורסים | `na` |
 | …social_v2.sql:309 | `not (course = 'voice' and level > 7)` | | `topTier` של voice |
 
-**CR-SERVER-1** (שלב 0): קורא את **כל** ה־migrations **לפי סדר שמות הקבצים** (הסדר שבו supabase מריץ אותם), לוקח לכל פונקציה ואילוץ את **ההגדרה האחרונה** (כולל `alter table … drop constraint` / ‏`add constraint`), ומשווה כל רשימה **לציפייה המוצהרת שלה** (טבלה בסגנון R3: `{ file, fn, expect: 'COURSE_IDS' | 'COURSE_IDS+lick' | 'SESSION_COURSES' | 'LickInstrument' | 'storedAs+voice' | 'AXES' | 'NPS_CEIL' | 'topTier' | GapName | Na }`).
+**CR-SERVER-1** (שלב 0): קורא את **כל** ה־migrations **לפי סדר שמות הקבצים** (הסדר שבו supabase מריץ אותם), לוקח לכל פונקציה ואילוץ את **ההגדרה האחרונה** (כולל `alter table … drop constraint` / ‏`add constraint`), ומשווה כל רשימה **לציפייה המוצהרת שלה** (טבלה בסגנון R3: `{ file, fn, expect: 'COURSE_IDS' | 'COURSE_IDS+lick' | 'SESSION_COURSES' | 'LickInstrument' | 'storedAs+voice' | 'AXES' | 'NPS_CEIL' | 'topTier' | Na }`).
 
 **איך הסריקה מוצאת רשימה** (S5 של סבב 3; בלי כלל כזה, שתי הרשימות שחסרו בטיוטה 3 לא היו נמצאות לעולם). כל אחד מאלה, כשהוא מכיל **מזהה קורס או כלי** (`ear`, ‏`voice`, ‏`keys`, ‏`piano`, ‏`guitar`, ‏`bass`, ‏`drums`, ‏`jazz`, ‏`exam`, ‏`lick`):
 - `in (…)` / ‏`not in (…)`;
 - זרועות `case <x> when '<id>'` (ובכלל זה `else`);
-- `= '<id>'` / ‏`<> '<id>'` על עמודה או פרמטר של קורס או כלי;
+- `= '<id>'` / ‏`<> '<id>'` **על העמודות והפרמטרים `course`, ‏`p_course`, ‏`instrument`, ‏`p.instrument` ו־`p ->> 'course'`** (רשימה סגורה בבדיקה; עמודה חדשה של קורס או כלי נוספת אליה באותו commit; S6 של סבב 4);
 - **alternation בתוך regex** (`regexp_match`, ‏`~`, ‏`similar to`): ‏`(a|b|…)` עם שני מזהים או יותר.
 
-**עזר אחד לכל בדיקה של תאום SQL:** ‏`lastSqlDefinition(name)` (‏tests/sqlDefs.ts, שלב 0) מחזיר את ה־`create or replace function public.<name>` האחרון לפי סדר השמות. ‏tests/tvResultKind.test.ts:54–56 עובר אליו (היום הוא קורא את teacher_view_0.sql בשם, ונכשל ברגע ש־migration מאוחרת מגדירה מחדש את `toneturn_test_of`; B1 של סבב 6 של SAX). ‏**migration חדשה ממוספרת אחרי 20270107** (היום האחרונה היא `20270107000000_toneturn_take_details.sql`; קבצי 2027 מוחלים, ראו מטה), כדי שלא תידרס בהרצה מחדש.
+**העזרים, ב־`tests/sqlDefs.ts`** (שלב 0; S6 של סבב 4; אותו קובץ ואותם שמות כמו SAX v9):
+- **`lastSqlDefinition(name)`** הוא `latestBody` של SAX (שם אחד, עזר אחד; מי שבונה ראשון מעביר אליו את `latestBody` מ־tests/safetyFloor.test.ts:25–29 ואת המפה `latest` של tests/boardNames.test.ts:8–13, ושניהם קוראים לו). מחזיר את ה־`create or replace function public.<name>` האחרון לפי סדר שמות הקבצים, **רק הצהרה בעמודה 0** (`^create (or replace )?function public\.<name>\s*\(`, דגל `m`): הערת `--` והגדרות מותנות מוזחות (social_v2.sql:59, :77) לא נחשבות. הגוף בין `$$` ל־`$$`; ‏assert: אין גוף שמכיל `create ` בעמודה 0.
+- **`lastCheckDefinition(table, column)`**: ה־CHECK האחרון על העמודה, לפי סדר השמות: ה־CHECK בתוך העמודה ב־`create table`, או `add constraint <table>_<column>_check check (…)` מאוחר יותר (גם הוא מעוגן לתחילת שורה). ‏CR-SERVER-1 קורא דרכו את ארבע שורות ה־CHECK (‏`toneturn_teacher_starts.course`, ‏`toneturn_item_days.course`, ‏`toneturn_shared_phrases.instrument`, ‏`toneturn_take_notes.instrument`), ו־SAX-SERVER-1 דרכו בודק `'sax'`.
+- ‏tests/tvResultKind.test.ts:54–56 עובר ל־`lastSqlDefinition` (היום הוא קורא את teacher_view_0.sql בשם הקובץ, ונכשל ברגע ש־migration מאוחרת מגדירה מחדש את `toneturn_test_of`; B1 של סבב 6 של SAX). **הכותרת "NOT APPLIED — dry-run first" של teacher_view_0** (tvResultKind.test.ts:58) **נשארת כהיסטוריה**: הקובץ לא נערך, והבדיקה שלה נשארת (קטן 2 של סבב 4, כמו SAX v9).
+
+**migration חדשה ממוספרת אחרי 20270107** (היום האחרונה היא `20270107000000_toneturn_take_details.sql`; קבצי 2027 מוחלים, ראו מטה), כדי שלא תידרס בהרצה מחדש.
 
 כל מופע שנמצא חייב שורה בטבלת הציפיות (`na` מותר, עם סיבה). **רשימה חדשה בלי שורה נכשלת.** ‏supabase/functions נסרק באותו כלל (היום אין בו רשימות). קורס חדש נכשל רק ברשימות שהוצהרו כעוקבות אחרי `COURSE_IDS` / ‏`SESSION_COURSES` / ‏`AXES` / ‏`NPS_CEIL`.
 
@@ -716,7 +757,9 @@ export const BOUNDARY_DEFAULTS: { phraseWireDefault: 'piano'; activeCourseDefaul
 - `toneturn_clean_course_levels` לא הוגדרה מחדש באף migration מאוחרת. ‏`toneturn_set_profile` (ההגדרה האחרונה, באותו קובץ, :33–61) קוראת לה, והיא **הכותבת היחידה** של `course_levels`.
 - **נבדק על ה־DB החי** (2026-12-04, קריאה בלבד, ‏`.claude/tools/db-query.py`, ‏`pg_get_functiondef`): הפונקציה קיימת, והרשימה שלה היא `('ear', 'voice', 'keys', 'guitar', 'bass', 'jazz', 'exam')`, בלי drums; העמודה `toneturn_profiles.course_levels` קיימת. **כלומר ה־migration הוחלה**, והכותרת שלה ("NOT APPLIED YET") ישנה. **כך גם teacher_view_0:** ‏`toneturn_test_of` (עם ה־regex של היום), ‏`toneturn_result_kind` ו־`toneturn_clean_course_levels` קיימות חיות, אף שהכותרת שלה אומרת "NOT APPLIED". אין טבלת `supabase_migrations.schema_migrations`: ה־migrations מוחלות ביד, וההוכחה היא ההגדרות החיות.
 - הלקוח שולח רמה לכל קורס, כולל drums (cloud/social.ts:290, ‏`courseLevels()` ב־courseSocial.ts:156). **השרת זורק את רמת התופים** מהפרופיל: חברים ומורים לא רואים אותה.
-- **התיקון בשלב −1** (D17, לא שאלה: [[owner-blanket-ok-2026-11-08]] מכסה עבודת DB, "still dry-run"): migration (ממוספרת אחרי 20270107) שמגדירה מחדש את הפונקציה עם `COURSE_IDS` **ומשאירה `jazz` / ‏`exam`** (נתונים ישנים נשארים קריאים; זו בחירה טכנית), ‏**dry-run קודם**, גלוי לבעלים בדיווח. ‏CR-SERVER-1 עובר מ־`GapName` לציפייה הרגילה באותו commit.
+- **התיקון בשלב −1** (D17, לא שאלה: [[owner-blanket-ok-2026-11-08]] מכסה עבודת DB, "still dry-run"): **`supabase/migrations/20270107120000_toneturn_course_levels_drums.sql`** (S7 של סבב 4): אחרי `20270107000000`, ולפני `20270108000000_toneturn_sax_course.sql` של SAX, ששורה 9 שלו מתחילה מהגוף הזה, כך ש־drums לא נזרק שוב. ‏`create or replace` של הפונקציה עם `COURSE_IDS` **ומשאיר `jazz` / ‏`exam`** (נתונים ישנים נשארים קריאים; זו בחירה טכנית); החתימה, ה־`revoke` וסינון הערכים (`pp`…`ff`) כמו היום.
+- **ה־dry-run**, על ה־DB החי, בטרנזקציה אחת: `begin;` → הגוף של הקובץ → `select public.toneturn_clean_course_levels('{"drums":"mf","jazz":"p","exam":"f","x":"mf","ear":"zz"}'::jsonb);` חייב להחזיר **בדיוק** `{"drums":"mf","jazz":"p","exam":"f"}` (‏`x` אינו קורס, ‏`ear` עם ערך לא חוקי נזרק) → `rollback;`. רק אז מוחלים ביד, ואחרי ההחלה `pg_get_functiondef` מכיל `'drums'`. גלוי לבעלים בדיווח.
+- **CR-SERVER-1** נוצר בשלב 0, אחרי התיקון, ולכן עם הציפייה המתוקנת מההתחלה (קטן 3 של סבב 4).
 
 **R1 עצמו:** אין שינוי שרת. הבדיקה מוודאת שהלקוח והשרת מסכימים.
 
@@ -724,11 +767,13 @@ export const BOUNDARY_DEFAULTS: { phraseWireDefault: 'piano'; activeCourseDefaul
 
 | קורס | id | קידומת | מצבים | טרנספוזיציה | `capture.maxHz` |
 |---|---|---|---|---|---|
-| סקסופון | `sax` | `s-` (SAX §6.4) | alto, tenor | +9 / +14 | **1760 / 1320** (SAX v6, טבלת הקליטה: עד F7 כתוב, כולל אלטיסימו) |
-| חצוצרה | ש15 | ש15 | B♭ | +2 | ≈ 1000 |
-| חליל | ש15 | ש15 | — | 0 | ≈ 2400 |
-| כינור | ש15 | ש15 | (ויולה, צ׳לו אחר כך) | 0 | ≈ 3000 |
-| קלרינט | ש15 | ש15 | B♭ | +2 | ≈ 2000 |
+| סקסופון | `sax` | `s-` (SAX §6.4) | alto, tenor | +9 / +14 | **1760 / 1320** (SAX v9, טבלת הקליטה: עד F7 כתוב, כולל אלטיסימו) |
+| חצוצרה | `trumpet` | `tpt-` (D18) | B♭ | +2 | ≈ 1000 |
+| חליל | `flute` | `fl-` (D18) | — | 0 | ≈ 2400 |
+| כינור | `violin` | `vn-` (D18) | (ויולה, צ׳לו אחר כך) | 0 | ≈ 3000 |
+| קלרינט | `clarinet` | `cla-` (D18) | B♭ | +2 | ≈ 2000 |
+
+**`kind`:** חצוצרה, חליל וקלרינט `'wind'` (‏`itemInput: 'mic'`, כמו sax); כינור **`'bowed'`**, ‏kind חדש שנוסף עם הקורס (4.1).
 
 **כלל טכני (לא שאלה):** `familyOwner` מחפש את הקידומת הארוכה ביותר, ואף קידומת אינה תחילית של אחרת (CR-PREFIX-1). **`v-` תפוס לקול.**
 
@@ -794,20 +839,21 @@ export const BOUNDARY_DEFAULTS: { phraseWireDefault: 'piano'; activeCourseDefaul
 - **בשלבים 7½–10 בנוסף:** `onboarding`, ‏`skillmapCourse`, ‏`styleFocus`, ‏`openers`.
 
 **`e2e/courseTour.spec.ts`** (שלב 0, **נרשם לפני כל שינוי**; B1 של סבב 3):
-- **דטרמיניסטי:** שעון קבוע (`page.clock.install` על תאריך קבוע, למשל 2026-12-07 10:00 בשעון המקומי של הבדיקה), ‏`Math.random` עם seed, ושני **לומדים זרועים** קבועים מ־fixture: **חדש** (אין התקדמות, אחרי onboarding) ו**באמצע קורס** (התקדמות, רצף ומבחן רמה קבועים). בלי זה התוכנית היומית והרצף זזים עם התאריך.
-- **המטריצה:** כל קורס ב־`COURSE_IDS` × ‏{he, en} × שני הלומדים. **בבס גם:** ‏`bassTuning ∈ {bass, upright, bass-fretless}` ו־**המפתח הישן** `{ tuning: 'upright' }` בלי `bassTuning` (שם `bassTuningOf` ו־`unfrettedBass` נפרדים). **הקלטה נוספת עם `midiInput: true`** לכל קורס (שורות `tour:home+midi`).
+- **דטרמיניסטי** (S3 של סבב 4): ‏`page.clock.install` על 2026-12-07 10:00, עם `timezoneId: 'Asia/Jerusalem'` ו־`locale` לפי השפה ב־`test.use` (אותו שעון מקומי בכל מכונה); ‏`Math.random` עם seed (mulberry32) דרך `page.addInitScript`, לפני כל סקריפט של האפליקציה; ושני **לומדים זרועים** מ־`e2e/fixtures/courseTour/<learner>.json`, שנכתבים ל־`localStorage` ב־`addInitScript` (המפתחות שהאפליקציה קוראת: הגדרות, התקדמות, onboarding שהושלם; הרשימה בקובץ עצמו, ובדיקה שאחרי הטעינה אין מפתח התקדמות שלא בא מהקובץ): **חדש** (אין התקדמות, אחרי onboarding) ו**באמצע קורס** (התקדמות, רצף ומבחן רמה קבועים). בלי זה התוכנית היומית והרצף זזים עם התאריך.
+- **בלי רשת:** ‏`page.route('**/*.supabase.co/**', r => r.abort())`; הלומדים מקומיים, ושום קריאה לא יוצאת (מסכי online / duel הם `verbatim`, 2.4). **MIDI מדומה** כמו e2e/midi.spec.ts:11–14: ‏`navigator.requestMIDIAccess` ב־`addInitScript`, עם קלט אחד.
+- **המטריצה והתקציב:** כל קורס ב־`COURSE_IDS` × שני הלומדים × **כל route של `tour:<route>`, ב־en**. ‏**he רק לבית, למסך הפתיחה של הקורס ולרשימת הקורסים בהגדרות** (בשאר המסכים הטקסט לפי קורס הוא תרגום של אותה החלטה). ‏**`midiInput: true` רק בבית** (שורות `tour:home+midi`, החלפת צליל הקלידים ושאלת הצליל). **בבס גם:** ‏`bassTuning ∈ {bass, upright, bass-fretless}` ו־**המפתח הישן** `{ tuning: 'upright' }` בלי `bassTuning` (שם `bassTuningOf` ו־`unfrettedBass` נפרדים). הפרויקט `courseTour` ב־playwright.config רץ ב־shards לפי קורס (`--shard`), כך שכל shard נשאר בזמן של e2e היום.
 - **מה מוקלט:** ה־aria snapshot / טקסט ה־landmarks של **כל route שמופיע ב־`tour:<route>`** ב־`appCourseSites.json` (‏home, ‏path, ‏arcade, ‏skills, ‏improv, ‏repertoire, ‏insights, ‏drills ועוד; הרשימה נקראת מהקובץ, ולא כתובה שוב), ועוד מסך הפתיחה של הקורס ורשימת הקורסים בהגדרות.
 - **לחיצות:** לכל `click:<action>` (‏`find-level` מהבית, מכרטיס הבדיקה החוזרת ומהדרך; ‏`intake-placement`; ‏`my-song`), וגם כפתורי הכלים בלשונית התרגול וכניסת האימפרוביזציה: הסיור לוחץ ו**מקליט את ה־route שנפתח** ואת הכותרת שלו.
 - **מה הסיור לא רואה** (ניתוב צליל, שערי MIDI שאינם על המסך, קלטים של התוכנית היומית): שורות `verbatim` ב־`appCourseSites.json`, שנבדקות מול הטקסט הקפוא (2.4), וזהב חלק 7 של `courseView`.
-- **אחרי 7½ ואחרי 8 הסיור חייב להיות זהה** (CR-TOUR-1).
-- **מתי מותר להקליט מחדש:** כמו `registryGolden`. ‏**רק בשלבים 10, 11 ו־13**, רק למסכים שהשלב משנה בכוונה (שלב 10 משנה את האריח ואת מסך הפתיחה), **לפי מסך**, עם ה־diff של השורות שהשתנו מוצג לבעלים לפני המיזוג. ‏(בשלב −1 ההקלטה עוד לא קיימת.) לעולם לא בשלבים 1–9 ו־12.
+- **A/B לכל שלב** (B3 של סבב 4): ההשוואה **אינה** מול קבצים שנשמרו בשלב 0. בכל שלב אותה ריצה מקליטה את הסיור **פעמיים**: על ההורה של ה־commit של השלב (worktree של `HEAD~1`) ועל ה־commit עצמו, באותה מכונה, באותו דפדפן ובאותו seed, ומשווה. כך שינוי לא קשור (תוכן, תרגום, commit של סוכן אחר) לא נראה כ־diff של R1, ושום שלב לא צריך "הקלטה מחדש". **קובצי שלב 0** (`e2e/__snapshots__/courseTour/`) נשארים בסיס קריא לבני אדם, לא שער. ‏CR-TOUR-1 דורש בנוסף ש**כל** `tour:<route>` ב־`appCourseSites.json` **הוקלט** (route בלי הקלטה נכשל; מספר ההקלטות לכל route מודפס).
+- **מתי מותר diff:** כמו `registryGolden`. ‏**רק בשלבים 10, 11 ו־13**, רק במסכים שהשלב משנה בכוונה (שלב 10 משנה את האריח ואת מסך הפתיחה), **לפי מסך**, עם ה־diff של השורות שהשתנו מוצג לבעלים לפני המיזוג. לעולם לא בשלבים 1–9 ו־12.
 
 | מבחן | מה נשמר | קיים? |
 |---|---|---|
 | `tests/daGolden.test.ts` | תוכניות יומיות של **keys, ‏guitar ו־bass בלבד** (daGolden.test.ts:52–56) | קיים. voice ו־drums: חלק 9 |
 | `tests/courseWiring.test.ts` (R3) | probes, מטריצת המסווגים, ratchets | קיים |
 | `tests/registryGolden.test.ts` + ‏`tests/fixtures/registryGolden/*.json` | 9 חלקים, מטה | חדש, שלב 0 |
-| `e2e/courseTour.spec.ts` | סיור לכל קורס | חדש, שלב 0 |
+| `e2e/courseTour.spec.ts` + ‏`e2e/fixtures/courseTour/` | סיור לכל קורס, A/B לכל שלב | חדש, שלב 0 |
 | בדיקות Ear (למשל `earSingRule`, ‏`pmEar`, ‏`levelTestPlacedEar`, ‏`earTierContent`, ‏`phraseEarWiring`) | התנהגות קורס Ear | קיימות |
 | `tests/devicePrefs.test.ts`, ‏`tests/levelTestWrite.test.ts` | מיזוג הגדרות ענן (`portableSettings`, ‏`mergeCloudSettings`) | קיימות |
 | `tests/shareLinks.test.ts`, ‏`tests/teacher1a.test.ts`, ‏`teacherBlock.test.ts`, ‏`teacherProgress.test.ts` | קישורי שיתוף ומורה | קיימות |
@@ -823,10 +869,9 @@ export const BOUNDARY_DEFAULTS: { phraseWireDefault: 'piano'; activeCourseDefaul
 8. **תגים ואזורים:** לכל קורס, 3 התקדמויות קבועות: התגים שהושגו, ו־`areaOf` / ‏snapshot של האזורים.
 9. **תוכניות יומיות שחסרות ב־daGolden:** voice, ‏drums, ו־bass עם `bassTuning ∈ {bass, upright, bass-fretless}` וגם `{ tuning: 'upright' }` בלי `bassTuning` (המפתח הישן).
 
-**מתי מותר לכתוב את הזהב מחדש:** `REG_GOLDEN_WRITE=<part>` (חלק אחד בכל פעם):
-- **בשלב 0**, לכל החלקים (ההקלטה הראשונה).
-- **בשלבים 10, 11 ו־13 בלבד**, רק לחלקים שהשלב משנה בכוונה, עם **ה־diff של השורות שהשתנו** מוצג לבעלים לפני המיזוג.
-- **לעולם לא** בשלבים 1–9 ו־12. שם זהב אדום = באג.
+**איך הזהב נבדק, ומתי מותר diff** (B3 של סבב 4): **A/B לכל שלב.** ‏`registryGolden` מחשב כל חלק על ההורה של ה־commit (worktree של `HEAD~1`) ועל ה־commit, באותה ריצה, ומשווה. קבצים קפואים משלב 0 היו נשברים מכל שינוי תוכן לא קשור בחודשי הבנייה, ו"כתיבה מחדש" הייתה הופכת לשגרה. קובצי ה־JSON של שלב 0 נשארים **בסיס קריא** (‏`REG_GOLDEN_WRITE=<part>` מעדכן אותם, חלק אחד בכל פעם, כתיעוד בלבד). חלק שאין לו קוד בהורה (חלק 7 בשלב 7½) נבדק דרך הסיור ומנגנון `verbatim` (2.4).
+- **diff מותר בשלבים 10, 11 ו־13 בלבד**, רק בחלקים שהשלב משנה בכוונה, עם **ה־diff של השורות שהשתנו** מוצג לבעלים לפני המיזוג.
+- **לעולם לא** בשלבים 1–9 ו־12. שם diff = באג.
 
 **בדיקות טיפוסים** (`tests/registryTypes.test.ts`): ‏`Equals<>` לכל שורה של 4.4; ‏CR-FLAGS-1 בזמן ריצה.
 
@@ -848,17 +893,18 @@ export const BOUNDARY_DEFAULTS: { phraseWireDefault: 'piano'; activeCourseDefaul
 | מצב נגזר שסותר את הכיוון | שלב 9 | D8: אין שדה מצב; CR-MODE-3 |
 | ביצועים של `familyOwner` | שלב 3 | `Map` מוכן מראש |
 | כמה סוכנים באותם קבצים | App.tsx, ‏Drills.tsx | שלבים קטנים; בלי `sed -i`; ‏rebase לפני commit |
+| A/B מול הורה שהשתנה | rebase של שלב | ההורה הוא `HEAD~1` של ה־commit **אחרי** ה־rebase: מריצים את ה־A/B (זהב וסיור) מחדש אחרי כל rebase, ולא מעבירים תוצאה ישנה; ב־commit מיזוג ההורה הראשון |
 
 ---
 
 ## 9. סדר בנייה
 
-**כל שלב:** השער של D13 ירוק, **ובאותו commit**: התקרות של R3 שוות לספירות (`WIRING_CEILINGS_WRITE=1` מוריד אותן; הבדיקה נכשלת אם ספירה ירדה והתקרה לא), והמלאי של R3 (‏`PREFIX_SITES`, ‏`FALLBACK_SITES`, ‏`REGEX_LIST_SITES`, ‏`STATIC_PINS`, ‏`PARTIAL_TABLES`, ‏`KNOWN_GAPS`, ‏`GAP_SIZES`, ‏`appCourseSites.json`) מעודכן. אין סכום קבוע לעדכן: הסכומים נגזרים מקובץ התקרות. אין שלב שמשנה התנהגות, חוץ מ־−1, 10, 11 ו־13 (באישור, או תיקון באג גלוי לבעלים).
+**כל שלב:** השער של D13 ירוק, **ובאותו commit**: התקרות של R3 שוות לספירות (`WIRING_CEILINGS_WRITE=1` מוריד אותן; הבדיקה נכשלת אם ספירה ירדה והתקרה לא), והמלאי של R3 (‏`PREFIX_SITES`, ‏`FALLBACK_SITES`, ‏`REGEX_LIST_SITES`, ‏`STATIC_PINS`, ‏`PARTIAL_TABLES`, ‏`KNOWN_GAPS`, ‏`GAP_SIZES`, ‏`appCourseSites.json`) מעודכן. אין סכום קבוע לעדכן: הסכומים נגזרים מקובץ התקרות. **הזהב והסיור נבדקים A/B מול ההורה של אותו commit** (8.2), לא מול קבצי שלב 0. אין שלב שמשנה התנהגות, חוץ מ־−1, 10, 11 ו־13 (באישור, או תיקון באג גלוי לבעלים).
 
 | שלב | מה | קבצים | גודל |
 |---|---|---|---|
-| **−1** | **שלושה תיקוני באגים, לפני הכול** (D17), כל אחד commit משלו, גלוי לבעלים: (א) ‏`voiceGameVerified`: ‏`itemIdVerified` ל־`[kgbv]` (משחק קול לא מאומת = לא מאומת); (ב) ‏`voiceGameTitle`: ‏`gameKeyTitle` ל־`[kgbv]` (שם המשחק במקום ה־id הגולמי); (ג) ‏`drumsLevelDroppedOnServer`: ‏migration ל־`toneturn_clean_course_levels` עם `COURSE_IDS` + ‏`jazz` / ‏`exam`, **dry-run קודם**. ב־R3: שני פערי הקול נמחקים מ־`KNOWN_GAPS` / ‏`GAP_SIZES` ו־`EDGE_TODAY` מתעדכן (6 פערים) | gameKeys.ts, ‏verifiedContent.ts, ‏supabase/migrations/, ‏tests/ | S ×3 |
-| **0** | `registryGolden` (9 חלקים, JSON קריא), ‏**`e2e/courseTour.spec.ts`** (לפני כל שינוי; 8.2), ‏CR-SERVER-1 (עם הציפיות והסריקה של 6.1.1), ‏CR-IMPORT-1 (ריק עד שלב 1). בדיקות בלבד | tests/, e2e/ | M |
+| **−1** | **שלושה תיקוני באגים, לפני הכול** (D17), כל אחד commit משלו, גלוי לבעלים: (א) ‏`voiceGameVerified`: ‏`itemIdVerified` ל־`[kgbv]` (משחק קול לא מאומת = לא מאומת); (ב) ‏`voiceGameTitle`: ‏`gameKeyTitle` ל־`[kgbv]` (שם המשחק במקום ה־id הגולמי); (ג) ‏`drumsLevelDroppedOnServer`: ‏`20270107120000_toneturn_course_levels_drums.sql` עם `COURSE_IDS` + ‏`jazz` / ‏`exam`, **dry-run קודם** (6.1.1). ב־R3: שני פערי הקול נמחקים מ־`KNOWN_GAPS` / ‏`GAP_SIZES` ו־`EDGE_TODAY` מתעדכן (6 פערים) | gameKeys.ts, ‏verifiedContent.ts, ‏supabase/migrations/, ‏tests/ | S ×3 |
+| **0** | `registryGolden` (9 חלקים, JSON קריא), ‏**`e2e/courseTour.spec.ts`** (לפני כל שינוי; 8.2), ‏`tests/sqlDefs.ts` (`lastSqlDefinition` = ‏`latestBody`, ‏`lastCheckDefinition`), ‏CR-SERVER-1 (עם הציפיות **המתוקנות** והסריקה של 6.1.1), ‏CR-IMPORT-1 (ריק עד שלב 1). בדיקות בלבד | tests/, e2e/ | M |
 | **1** | `engine/registry/index.ts` עם הנתונים של 4.1–4.2, בלי צרכנים. המצבים organ ו־upright **נתונים בלבד** עד שלב 9 (CR-MODE-0). ‏`registryTypes.test.ts`, ‏CR-FLAGS-1 | חדשים | S |
 | **2** | `CourseId`, ‏`COURSE_IDS`, ‏`COURSES`, ‏`courseOf` מהרישום; ‏courses.ts מייצא הלאה ושומר את שדות התצוגה. ‏`areas`, ‏`placementSkills`, ‏`INSTR` | courses.ts | S |
 | **3** | **הסיווג → `familyOwner` עם תצוגות legacy** (D4, 4.3). בקבוצות: (א) מסווגי משפחה: snapshot, ‏badgeCtx, ‏keyMastery (`instrumentOf`, ‏`phraseInstrument`, ‏`skillInstrument`), ‏offerLevel, ‏courseStart (`DRILL_PREFIX`), ‏progress.ts (`evenCvWrites`), ‏gameKeys (`PREFIX`, ‏`isGameKeyFamily`, ‏**`gameKeyTitle`**), ‏verifiedContent (**`itemIdVerified`**); (ב) מסווגי drill: events, ‏guitarAnalyze, ‏DrillTake, ‏notMeasured, ‏tierBounds, ‏touch; (ג) מחוללים: generate, ‏guitar, ‏guitarMeter, ‏plan; (ד) תופים: drums, ‏fingering/drums, ‏roadmap, ‏channelPlan (`fadeable`, ‏`courseOfInstrument`), ‏bandTimeline, ‏analyze; (ה) השאר: custom, ‏switchLines, ‏pathMastery, ‏groove, ‏badgeCatalog. (ו) ‏ratchet: אפס `startsWith('<g/b/d/k/v/s>-')` ואפס regex של קידומת קורס מחוץ ל־registry, **חוץ מ־`content/openers.ts:1003–1005`** (טבלאות תוכן של regex על ids של רמות) | 31 קבצים | M |
@@ -866,8 +912,8 @@ export const BOUNDARY_DEFAULTS: { phraseWireDefault: 'piano'; activeCourseDefaul
 | **5** | **20 ה־unions → כינויים נגזרים** (4.4), דרך `UnionKey`; הדגלים של שלב 5; שלושת הלא מיוצאים מיוצאים | 2.1 | M |
 | **6** | **טבלאות חלקיות → `Record<…, X \| null>`**, וה־casts נעלמים: 19 + 3 + 5 של התגים, ‏`READING_FAMILY`, ‏`EAR_FAMILY` (**בלי `DRILL_PREFIX`**: הוא תצוגה של שלב 3). **טבלאות הטווח והשמות: לפי טבלה, בלי לשנות ערך** (מטה) | 2.5 | M |
 | **7** | **החלטות קורס → `CourseEntry`:** ‏`DA_COURSES`, ‏`courseTopTier`, ‏`instrumentOfCourse`, ‏`TestCourse`, ‏dailyPlan.ts:365, ‏`sungRule`, ‏`STYLE_COURSES` → `styles`, ‏`ladderFamiliesFor` | 9 קבצים | S |
-| **7½** | **החלטות הקורס של App.tsx → `ui/courseView.ts`:** פונקציות טהורות, עם זהב לכל קורס (חלק 7). ‏**הסיור של שלב 0 זהה** (CR-TOUR-1) | ui/courseView.ts (חדש), tests/ | M |
-| **8** | **App.tsx** קורא ל־`courseView`; ‏`?? 'ear'` → ‏`BOUNDARY_DEFAULTS.activeCourseDefault`. **תנאי יציאה:** תקרת `courseCompare` של App.tsx ≤ 30 (היום 104), **והסיור זהה**. זרימה שלמה לפי קורס נשארת, מסומנת ל־R6 | App.tsx | L |
+| **7½** | **החלטות הקורס של App.tsx → `ui/courseView.ts`:** פונקציות טהורות, עם זהב לכל קורס (חלק 7). ‏**הסיור זהה ב־A/B** (CR-TOUR-1); שורות `verbatim` מקבלות `view` / ‏`expr` (2.4) | ui/courseView.ts (חדש), tests/ | M |
+| **8** | **App.tsx** קורא ל־`courseView`; ‏`?? 'ear'` → ‏`BOUNDARY_DEFAULTS.activeCourseDefault`. **תנאי יציאה:** תקרת `courseCompare` של App.tsx ≤ 30 (היום 104), **והסיור זהה ב־A/B**. זרימה שלמה לפי קורס נשארת, מסומנת ל־R6 | App.tsx | L |
 | **9** | **מצבים:** `modeOf(c, bassTuningOf(s))`, ‏`unfrettedBass`, ‏`modeFamilies` (plan.ts); קוראים ראשונים של `modes[1…]`. הזהב זהה | registry, plan.ts | S |
 | **10** | **UI של המצבים (B3)**, אחרי ש12 ו־ש13 (D14, ‏D15 כבר הוחלטו). **שינוי גלוי ראשון.** צילומי מסך לבעלים ([[artifact-slideshow]]) | CourseSwitcher, ‏Onboarding, ‏SettingsScreen, ‏CourseStart, ‏openers | M |
 | **11** | **הקלאסי (7.2)**, אחרי ש6–ש8: כל שינוי ב־commit משלו | styles.ts, registry, ‏StyleChips | S |
@@ -891,14 +937,14 @@ export const BOUNDARY_DEFAULTS: { phraseWireDefault: 'piano'; activeCourseDefaul
 | מזהה | מה | איך |
 |---|---|---|
 | **CR-GOLD-1** | `daGolden` זהה אחרי כל שלב | הקיים |
-| **CR-GOLD-2** | `registryGolden` זהה (9 חלקים); נכתב מחדש רק לפי 8.2 | חדש, שלב 0 |
-| **CR-TOUR-1** | `e2e/courseTour.spec.ts`: שעון קבוע, שני לומדים זרועים, קורס × שפה × לומד (בבס × ארבעה כיוונים, כולל המפתח הישן), ועוד הקלטת MIDI; כל route של `tour:*` וכל `click:*` (8.2). זהה להקלטה של שלב 0 אחרי 7½ ואחרי 8; הקלטה מחדש רק לפי 8.2 | חדש, שלב 0 |
-| **CR-APP-1** | כל שורת החלטת קורס של App.tsx (‏`courseCompare` + ‏`nullishDefault` + ‏`courseMembership`) ב־`appCourseSites.json`, לפי טקסט, עם סוג בדיקה חוקי; סכום 175; שורות `verbatim` שוות לביטוי ב־`courseView` (מאחרי 7½) | R3 (קיים מטיוטה 4) |
+| **CR-GOLD-2** | `registryGolden` (9 חלקים): **A/B מול ההורה של כל שלב** זהה (8.2); diff רק בשלבים 10, 11, 13; קובצי שלב 0 בסיס קריא | חדש, שלב 0 |
+| **CR-TOUR-1** | `e2e/courseTour.spec.ts`: שעון, `timezoneId` ו־locale קבועים, ‏`Math.random` עם seed, שני לומדים זרועים ב־localStorage, Supabase חסום, MIDI מדומה; כל route של `tour:*` ב־en, ‏he לבית / פתיחה / הגדרות, MIDI בבית; בבס ארבעה כיוונים; כל `click:*` (8.2). **A/B מול ההורה של כל שלב זהה**; כל `tour:<route>` שבקובץ הוקלט | חדש, שלב 0 |
+| **CR-APP-1** | כל שורת App.tsx שמחזיקה מזהה קורס או כלי, ועוד כל התאמה של חמשת ה־ratchets (`courseCompare`, ‏`nullishDefault`, ‏`courseMembership`, ‏`instCompare`, ‏`courseListLiteral`), ב־`appCourseSites.json` לפי טקסט, עם סוג חוקי (`not-course` עם `why`); אף handler, ‏`recordCompletion` או `sessionId` אינו `tour:*`; הסכום = תקרות App.tsx; מ־7½ שורות `verbatim` עוברות את מנגנון `view` / ‏`expr` (2.4) | R3 (קיים; מורחב בטיוטה 5) |
 | **CR-REGEX-1** | חמשת ה־probes של 2.2.2 עונים לכל קורס את ההחלטה שלו; לקורס המזויף `null` (היום), ו־sax אחרי שלב 4; ‏`STATIC_PINS` זהים לטקסט | R3 (קיים מטיוטה 4) |
-| **CR-LIST-1** | כל רשימה ב־`LITERAL_LISTS` שווה לכלל שלה (2.2.3); ה־ratchet `courseListLiteral` שווה לתקרות; קורס חדש מצהיר כן / לא לכל רשימה `pinned` (לקורס המזויף: רשימת ההחלטות היא פלט הבדיקה) | R3 (קיים מטיוטה 4) |
+| **CR-LIST-1** | **כל** התאמה של `courseListLiteral` מסווגת ב־`LITERAL_LISTS` (כלל / החלטה / תוכן); רשימת כלל שווה לכלל; רשימת החלטה שווה לשורת `DECIDE` שלה, ו־`DECIDE` הוא `satisfies Record<string, Record<CourseId, boolean>>`, כך ש־`CourseId` חדש **לא מתקמפל** בלי כן / לא לכל שורה; כל שורת `DECIDE` בשימוש; גודל המלאי = סכום התקרות | R3 + `tsc` (טיוטה 5) |
 | **CR-GATE-1** | כל `vitest` + מבחני ה־e2e של D13 ירוקים אחרי כל שלב | D13 |
 | **CR-WIRE-1** | `courseWiring` ירוק; הקורס המזויף נכשל ומציין מקומות | הקיים |
-| **CR-RATCHET-1** | לכל קובץ: ספירה = תקרה. **מול התקרות של `origin/main`** (לא HEAD): תקרה גבוהה רק עם `RAISES`; דפוס ששונה נספר גם בדפוס של main ונשאר בתוך התקרות; ratchet חדש ב־`NEW_RATCHETS`; רשומות stale נכשלות; בלי git מחוץ ל־CI הבדיקה נכשלת (2.6) | R3 (קיים) |
+| **CR-RATCHET-1** | לכל קובץ: ספירה = תקרה. הבסיס: מחוץ ל־CI `origin/main`, ב־CI **ההורה הראשון** (`HEAD~1`, ‏`fetch-depth: 2`); תקרה גבוהה רק עם `RAISES`; דפוס **או היקף** ששונה נספר גם בדפוס ובהיקף של הבסיס; ratchet חדש ב־`NEW_RATCHETS`, ratchet שנמחק ב־`REMOVED_RATCHETS`; stale נכשל מחוץ ל־CI ומזהיר ב־CI; בלי git מחוץ ל־CI נכשל (2.6) | R3 (קיים) |
 | **CR-LEGACY-1** | כל תצוגת legacy = התשובה של היום, לכל משפחה, מזהה קצה ו־id | הזהב, חלק 1 |
 | **CR-GAPS-1** | **בשמונת המסווגים של 2.2.1** (ו־`itemCourse` על `lick:`): כל תשובה שגויה שייכת לפער אחד בדיוק, **ובערך של היום** (`today`); כל פער עדיין תופס תשובה שגויה; גודל כל פער קבוע | R3 (קיים) |
 | **CR-TYPE-1** | `CourseId` הנגזר = 6 הקורסים | `Equals<>` |
@@ -906,7 +952,7 @@ export const BOUNDARY_DEFAULTS: { phraseWireDefault: 'piano'; activeCourseDefaul
 | **CR-TYPE-3** | קורס בלי שורה לא מתקמפל | `@ts-expect-error` |
 | **CR-FLAGS-1** | לכל דגל `in…` ולכל שדה ערך (`storedAs`, ‏`piece`, ‏`itemInput`, ‏`kind`, ‏`variantOf`): רשימת המזהים והערכים בדיוק (תופס את `drums.piece`, שמתקמפל) | יחידה |
 | **CR-IMPORT-1** | registry/index.ts ו־owner.ts: **רק `import type { … }` בצורת המשפט המלא** (לא `import { type X }`) מחוץ לתיקייה (נמחק בקומפילציה; אין קשת בזמן ריצה, ולכן אין מחזור). owner.ts מייבא בזמן ריצה רק את `./index`. אף קובץ registry לא מייבא קטלוג, מתאם או טבלה | סריקת imports |
-| **CR-SERVER-1** | לפי סדר שמות הקבצים, דרך `lastSqlDefinition`; הסריקה של 6.1.1 (`in (…)`, זרועות `case … when`, ‏`= '<id>'`, ‏**alternations בתוך regex**, ‏`alter table … constraint`) מוצאת כל רשימה; לכל אחת שורה, וההגדרה האחרונה = הציפייה שלה (`COURSE_IDS`, ‏`SESSION_COURSES`, ‏`AXES` בלי `else`, ‏`NPS_CEIL` בלי `else`, ‏`topTier` ×2, ‏`na`) | סריקת migrations ו־supabase/functions |
+| **CR-SERVER-1** | נוצר בשלב 0, אחרי שלב −1, עם הציפיות המתוקנות (בלי `GapName`); לפי סדר שמות הקבצים, דרך `lastSqlDefinition` ו־`lastCheckDefinition` (tests/sqlDefs.ts, הצהרות בעמודה 0 בלבד); הסריקה של 6.1.1 (`in (…)`, זרועות `case … when`, ‏`= '<id>'` על העמודות הנקובות, ‏**alternations בתוך regex**, ‏`alter table … constraint`) מוצאת כל רשימה; לכל אחת שורה, וההגדרה האחרונה = הציפייה שלה (`COURSE_IDS`, ‏`SESSION_COURSES`, ‏`AXES` בלי `else`, ‏`NPS_CEIL` בלי `else`, ‏`topTier` ×2, ‏`na`) | סריקת migrations ו־supabase/functions |
 | **CR-PREFIX-1** | אין קידומת שהיא תחילית של אחרת; לכל משפחה בעלים, חוץ מ־custom / transcribe / licks | כל הקטלוגים |
 | **CR-PREFIX-2** | אפס קידומת קורס מחוץ ל־registry אחרי שלב 3 (חוץ מ־openers.ts:1003–1005) | ratchet |
 | **CR-FALLBACK-1** | אפס `] ?? 'piano' \| 'keys' \| 'ear'` מחוץ ל־`BOUNDARY_DEFAULTS` אחרי שלב 4, **חוץ מ־`themeGlyph` ו־`iconOf`** (לא לפי קורס, 2.3) | ratchet |
@@ -927,7 +973,7 @@ export const BOUNDARY_DEFAULTS: { phraseWireDefault: 'piano'; activeCourseDefaul
 
 ## 11. שאלות פתוחות לבעלים (לכל אחת המלצה ומה היא משנה)
 
-**בטיוטה 4 נשארו רק שאלות מוצר.** החלטות UI וטכניות הוחלטו כאן, והשורות שלהן נשארות במקומן (מספרים לא זזים; מסמכים אחרים מצטטים אותם), עם הפניה להחלטה: ש7 → D16, ש9 → D17, ש10 → D15, ש14 → D15, ש17 → D14, ש18 → D17.
+**מטיוטה 4 נשארו רק שאלות מוצר.** החלטות UI וטכניות הוחלטו כאן, והשורות שלהן נשארות במקומן (מספרים לא זזים; מסמכים אחרים מצטטים אותם), עם הפניה להחלטה: ש7 → D16, ש9 → D17, ש10 → D15, ש14 → D15, ש17 → D14, ש18 → D17, ש5 → D19, ש15 → D18 (טיוטה 5).
 
 **הקצרות ביותר, לשאול קודם:** ש16 (ההיקף של R1), ש6 (ברירת המחדל של הסגנון).
 
@@ -937,8 +983,8 @@ export const BOUNDARY_DEFAULTS: { phraseWireDefault: 'piano'; activeCourseDefaul
 | ש2 | **משפחות הקונטרבס:** היום **גלויות ב־Drills לכל בסיסט**, אבל מסלול הקונטרבס בדרך הקורס ובמבחן הרמה **רק** לכיוון upright או fretless (5.2). להשאיר? | **להשאיר כמו היום** | שינוי = הזהב זז לבסיסטים קיימים |
 | ש3 | (סקסופון: קורס אחד או לפי סוג) | **נענה ב־SAX Q17**, לא כאן | — |
 | ש4 | **יוקללה: משפחות משלו, או משפחות הגיטרה בכיוון GCEA?** | **משפחות משלו** (`g-uke-*`), ועוד משפחות גיטרה שעובדות בכל כיוון | בלי תוכן אין מצב (5.4) |
-| ש5 | **עוגב: "כולל עוגב" על האריח כבר עכשיו** (11 רמות `k-organ`), ו־"Hammond" רק כשיש משפחת Hammond? | **כן** | הכלל של 5.4 אחיד; האריח של קלידים משתנה |
-| ש6 | **ברירת המחדל של הסגנון ללומד חדש.** היום ג׳אז מסומן מראש (2026-11-22). אחרי B5: (א) להשאיר ג׳אז מסומן; (ב) לשאול בלי בחירה מוקדמת; (ג) ג׳אז בקורסים שבהם הוא טבעי, וקלאסי בפסנתר (ובכינור כשיהיה) | **(ב)**, עם ג׳אז וקלאסי ראשונים בשורה | (ב) מוסיף צעד חובה אחד במסך הראשון של כל קורס חדש; (א) לא משנה כלום; (ג) נותן לפסנתר ברירת מחדל קלאסית. **למשתמשים קיימים: כלום** |
+| ש5 | ~~עוגב על האריח~~ **הוחלט (D19):** "כולל עוגב" כבר עכשיו; "Hammond" רק עם משפחת Hammond | — | האריח של קלידים משתנה בשלב 10 |
+| ש6 | **ברירת המחדל של הסגנון ללומד חדש.** היום ג׳אז מסומן מראש (2026-11-22). אחרי B5: (א) להשאיר ג׳אז מסומן; (ב) לשאול בלי בחירה מוקדמת; (ג) ג׳אז בקורסים שבהם הוא טבעי, וקלאסי בפסנתר (ובכינור כשיהיה) | **(ג)** (קטן 8 של סבב 4): קלאסי "באותו משקל" ([[instrument-expansion-decisions]]) בלי צעד חובה. **שימו לב: זה הופך את ההחלטה "ג׳אז כברירת מחדל" של 2026-11-22 (styleFocus.ts:19–20, ‏`DEFAULT_FOCUS`) ללומדי פסנתר חדשים.** בשאר הקורסים ג׳אז נשאר מסומן | (א) לא משנה כלום; (ב) מוסיף צעד חובה אחד במסך הראשון של כל קורס חדש; (ג) נותן לפסנתר ברירת מחדל קלאסית, ו־`DEFAULT_FOCUS` הופך לפי קורס. **למשתמשים קיימים: כלום** |
 | ש7 | ~~הקלאסי בבס~~ **הוחלט (D16):** ‏`na`, הערך של היום, עד ש־SPEC-CLASSICAL מתייג רמות בס מאומתות | — | אין שינוי (7.2.2) |
 | ש8 | **צעדי ליבת הג׳אז ללומד שהסגנון הראשי שלו קלאסי, בקורסי הכלים:** (א) חובה כמו היום; (ב) נספרים ב־30/10 של "גם"; (ג) לא מוצגים | **(ב)** | (א) = לומד קלאסי עושה ii–V–I כחובה; (ב) = ליבת הג׳אז נשארת ב־Ear לכולם, ובכלי היא חלק מ־40% "גם"; (ג) = שובר את "שדרה לכולם" |
 | ש9 | ~~שמונת ה־KNOWN_GAPS~~ **הוחלט (D17):** שני באגי משחקי הקול מתוקנים בשלב −1, לפני שלב 0; ששת האחרים בשלב 13, אחד אחד, בסדר של 4.3 | — | שם משחק במקום id גולמי, ומשחק לא מאומת מסומן כלא מאומת, כבר עכשיו |
@@ -947,8 +993,8 @@ export const BOUNDARY_DEFAULTS: { phraseWireDefault: 'piano'; activeCourseDefaul
 | ש12 | **מצב נבחר שנשמר** (`courseModes`, בחירה מרובה, מסונכרן דרך `portableSettings`), או רק מה שנגזר מהגדרות קיימות? | **רק נגזר, ב־R1** | שדה = עוד מקור אמת לצד `bassTuning`; בחירה מרובה סותרת `bassTuning` חד־ערכי |
 | ש13 | **לחיצה על "קונטרבס" במסך הראשון:** (א) משנה את `bassTuning` מיד; (ב) מציעה ומבקשת אישור; (ג) רק פותחת את הגדרות הכלי | **(ב):** "להחליף את הכיוון לקונטרבס? אפשר לחזור בהגדרות" | (א) משנה את הצוואר, את מסלול הקורס ואת מבחן הרמה בלחיצה אחת |
 | ש14 | ~~תחנה בפותחן~~ **הוחלט (D15):** תחנה אחת לכל מצב שאינו main | — | הפותחן של בס וקלידים מתארך בתחנה |
-| ש15 | **ids וקידומות לקורסים הבאים:** `trumpet` / ‏`tp-`, ‏`flute` / ‏`fl-`, ‏`violin` / ‏`vn-`, ‏`clarinet` / ‏`cl-`, כשהסקסופון `s-` | **כן**; ‏`s-` נשאר | קבוע לתמיד: ids נשמרים בפריטים |
-| ש16 | **ההיקף של R1.** אישרת (2026-12-04) "רישום אחד, שמחליף כ־212 בדיקות קורס ב־App.tsx וכ־25 רשימות מקומיות". **ה־212** הוא מספר האזכורים הגולמיים של מזהה קורס ב־App.tsx במחקר (RIE §1.2; היום 234 מחרוזות `'<קורס>'`); **החלטות** מתוכם, לפי ה־ratchets: 175 (104 השוואות, 70 `??`, חברות אחת). מה שהמסמך מספק: **ה־25 הרשימות** (20 unions, 19 + 3 + 5 טבלאות) ו־**כל הסיווג** (55 + 8 קידומות, 5 רשימות regex, 8 ברירות מחדל) מוחלפים. ב־App.tsx: כל 175 ההחלטות רשומות עם בדיקה (2.4); מ־104 השוואות קורס ל־**≤ 30**, ו־56 `?? 'ear'` לברירת מחדל אחת עם שם; מסכים שלמים לפי קורס נשארים ל־R6. מחוץ ל־App.tsx, ‏395 + 341 השוואות **מוקפאות** (לא עולות), לא מוסרות. (א) R1 כך; (ב) R1 + R6 (פירוק App.tsx למודולי קורס) לפני סקסופון | **(א)**: מספיק כדי שקורס חדש לא יתנהג כפסנתר בשקט; R6 אחר כך, בלי לעכב את הסקסופון | (ב) מוסיף שלב L גדול לפני סקסופון |
+| ש15 | ~~ids וקידומות~~ **הוחלט (D18):** ‏`trumpet` / ‏`tpt-`, ‏`flute` / ‏`fl-`, ‏`violin` / ‏`vn-`, ‏`clarinet` / ‏`cla-`; ‏`s-` נשאר | — | קבוע לתמיד: ids נשמרים בפריטים |
+| ש16 | **ההיקף של R1.** אישרת (2026-12-04) "רישום אחד, שמחליף כ־212 בדיקות קורס ב־App.tsx וכ־25 רשימות מקומיות". **ה־212** הוא מספר האזכורים הגולמיים של מזהה קורס ב־App.tsx במחקר (RIE §1.2; היום 234 מחרוזות `'<קורס>'`); **החלטות** מתוכם, לפי ה־ratchets: 186 התאמות ב־146 שורות (104 השוואות קורס, 70 `??`, חברות אחת, 7 השוואות כלי, 4 רשימות). מה שהמסמך מספק: **ה־25 הרשימות** (20 unions, 19 + 3 + 5 טבלאות) ו־**כל הסיווג** (55 + 8 קידומות, 5 רשימות regex, 8 ברירות מחדל) מוחלפים. ב־App.tsx: כל 146 השורות רשומות עם בדיקה (2.4); מ־104 השוואות קורס ל־**≤ 30**, ו־56 `?? 'ear'` לברירת מחדל אחת עם שם; מסכים שלמים לפי קורס נשארים ל־R6. מחוץ ל־App.tsx, ‏395 + 373 השוואות **מוקפאות** (לא עולות), לא מוסרות. (א) R1 כך; (ב) R1 + R6 (פירוק App.tsx למודולי קורס) לפני סקסופון | **(א)**: מספיק כדי שקורס חדש לא יתנהג כפסנתר בשקט; R6 אחר כך, בלי לעכב את הסקסופון | (ב) מוסיף שלב L גדול לפני סקסופון |
 | ש17 | ~~לומד fretless~~ **הוחלט (D14):** מצב תצוגה ב־`courseView` ("בס fretless · כולל מסלול הקונטרבס"), לא מצב שלישי; ‏`modeOf` דו־ערכי | — | — |
 | ש18 | ~~רמת התופים בשרת~~ **הוחלט (D17), דיווח ולא שאלה:** תיקון בשלב −1 (migration ב־dry-run), ‏`jazz` / ‏`exam` נשארים לקריאה | — | חברים ומורים יראו את רמת התופים; שום נתון קיים לא נמחק |
 
@@ -1025,12 +1071,34 @@ export const BOUNDARY_DEFAULTS: { phraseWireDefault: 'piano'; activeCourseDefaul
 
 **עם SPEC-SAX v7 (55df8909, אחרי סבב 6 שלו) ובדיקת ה־DB של המתאם:** הקלת האריס לא משתנה ב־SAX (Q24 שלו); ‏2.2.3 (‏`courseListLiteral` ‏102 ב־41, ‏`LITERAL_LISTS` 37, ‏CR-LIST-1) סוגר את ~15 הרשימות המילוליות; ‏CR-SERVER-1 קורא לפי סדר שמות, דרך `lastSqlDefinition`, ו־migration חדשה אחרי 20270107; ‏teacher_view_0 מוחלת חיה (6.1.1); ה־migration של sax היא `20270108000000_toneturn_sax_course.sql` (SAX v7).
 
+### סבב 4 (2026-12-04): לא נקי. 3 חוסמים, 9 לתיקון, 9 קטנים
+
+| # | ממצא | התיקון |
+|---|---|---|
+| B1 | ה־ratchet החד־כיווני היה שובר את ה־deploy של main במיזוג הבא (בסיס `origin/main` ב־clone רדוד של CI) | **commit נפרד, 7a8cd746:** ‏`fetch-depth: 2`; ב־CI הבסיס הוא ההורה הראשון (`HEAD~1`), ‏stale רק אזהרה; נבדק בסימולציה על commit מיזוג, עם ובלי `origin/main` (2.6) |
+| B2 | `LITERAL_LISTS` היה מדגם (37), לא מלאי; החלטות `pinned` בלי טיפוס | 2.2.3: **כל** 102 ההתאמות מסווגות (25 כלל, 63 החלטה, 14 תוכן); ‏`DECIDE` (54 שורות) מסוג `Record<CourseId, boolean>` ב־`satisfies`; תאומי `perCourse` חולקים את שורת התג; שורות styles.ts:44–50 הן החלטות; ratchet חדש `courseKeyedLiteral` |
+| B3 | זהב וסיור קפואים משלב 0 נשברים מכל שינוי לא קשור, והקלטה מחדש הופכת לשגרה | **A/B לכל שלב** מול ההורה של ה־commit, באותה ריצה; קובצי שלב 0 בסיס קריא (8.2, 9, D13) |
+| S1 | שורות App.tsx בלי התאמה (`['ear']`, ארגומנטים קבועים, :5492, השוואות כלי) | 2.4: כל שורה עם מזהה במירכאות, ועוד `instCompare` ו־`courseListLiteral`; 146 שורות; ‏`not-course` עם `why` |
+| S2 | handlers, כתיבות ומזהי סשן סווגו `tour` | כולם `verbatim`, כולל :5632 (`?? 'keys'` שקט במזהה סשן); online / duel `verbatim`; R3 אוסר `tour:*` עליהם; CR-TOUR-1 דורש שכל route הוקלט |
+| S3 | הסיור לא מוגדר עד הסוף | 8.2: MIDI כמו midi.spec.ts:11–14, ‏`timezoneId` ו־locale, זריעה ב־localStorage, seed ל־`Math.random`, Supabase חסום, תקציב (en לכל route, he לשלושה מסכים, MIDI בבית) ו־shards |
+| S4 | ratchet שנמחק והיקף שצומצם לא נתפסו; השוואות על תוצאת קריאה לא נספרו | `REMOVED_RATCHETS`; היקף (`all` / ‏`not-audio`) בקובץ התקרות, נבדק כשינוי דפוס; ‏`instCompare` סופר `…) === '<id>'` (373 ב־100) |
+| S5 | מנגנון `verbatim` לא מוגדר | `view` + ‏`expr` מ־7½, טבלת שינוי שמות קבועה (2.4) |
+| S6 | עזרי SQL כפולים; CHECK לא נקרא; עמודות ה־`= '<id>'` לא נקובות | `lastSqlDefinition` = ‏`latestBody` של SAX, ‏`lastCheckDefinition(table, column)`, ב־tests/sqlDefs.ts; עמודה 0 בלבד; חמש עמודות נקובות (6.1.1) |
+| S7 | שם ה־migration של שלב −1 וה־dry-run | `20270107120000_toneturn_course_levels_drums.sql`, לפני 20270108 של SAX; dry-run בטרנזקציה עם קלט קבוע ו־`rollback` (6.1.1) |
+| S8 | `'sax'` שמור לא ממופה חזרה; ‏`fromSetting` נעול ל־`bassTuning` | שורה ראשית `'sax'`, טנור `variantOf: 'sax'`; ‏`MainRowOk`; ‏`SettingKey` (SAX שלב 4 מוסיף `'saxType'`); ‏`drillInstrument` (4.3) |
+| S9 | הקלת האריס לא ננעצה | ב־`STATIC_PINS` (engine/drills/analyze.ts) |
+| קטנים 1–9 | סכומים קבועים; כותרת tvResultKind; ‏CR-SERVER-1 עם `GapName`; כלי קשת; עוגנים; (S2); ש5 / ש15; ש6; הצמדה ל־SAX | הסכומים נגזרים מהתקרות; הכותרת נשארת כהיסטוריה; CR-SERVER-1 נוצר מתוקן; ‏`kind: 'bowed'` (4.1, 6.2); עוגנים על שמות הצהרה; D18, ‏D19; ש6 → (ג), עם ההיפוך מפורש; SAX v9 בכל מקום שאינו היסטוריה |
+
+**עם SPEC-SAX v9 (f72e3a3b, אחרי סבב 8 שלו):** השורה הראשית `'sax'`, טנור `variantOf: 'sax'`, ‏`fromSetting` עם `saxType` (S8); שורה 9 של ה־migration של SAX מתחילה מהגוף של `20270107120000_toneturn_course_levels_drums.sql`, כך ש־drums לא נזרק שוב (S7); ‏`latestBody` (= ‏`lastSqlDefinition`) ו־`lastCheckDefinition` ב־tests/sqlDefs.ts, בעמודה 0 (S6); טבלה (1ג) ב־9.1 שלו משתמשת בשמות של `LITERAL_LISTS` / ‏`DECIDE`, ו־`instrumentCourse` הוא שאילתת רישום (`courses-with:HubInst`), לא שורה מקובעת; ערכי D10 של sax: ‏jazz, ‏pop, ‏classical = `'canMain'`, השאר Na; ‏`kind: 'wind'`, ‏`itemInput: 'mic'`, ‏`touch: null` מאומצים.
+
+**עם SPEC-SAX v10 (e510efd4, אחרי סבב 9 שלו):** אין שינוי בממשק של הרישום. בשלב שלו: ‏`TECH_COURSES` מתפצל לפי פעולה (melody, ‏transcribe, ‏technique, ‏comp), כלומר שורת `DECIDE` אחת הופכת לארבע, באותו commit עם המערכים (2.2.3); ‏`plays: ['sax']` ו־`INSTR` בלי `winds`; ‏`saxType` מסונכרן עם `settings.instrument` (Eb / ‏Bb), כלל של SAX, לא של הרישום. ההצמדה כאן: SAX v10.
+
 ---
 
 ## נספח א: הקבצים שכל שלב נוגע בהם
 
-- **שלב −1:** gameKeys.ts, ‏verifiedContent.ts, ‏migration חדשה ב־`supabase/migrations/` ל־`toneturn_clean_course_levels` (dry-run קודם, ממוספרת אחרי 20270107), ‏`tests/courseWiring.test.ts`.
-- **שלב 0:** ‏tests/sqlDefs.ts (`lastSqlDefinition`), ‏tests/tvResultKind.test.ts, ‏e2e/courseTour.spec.ts.
+- **שלב −1:** gameKeys.ts, ‏verifiedContent.ts, ‏`supabase/migrations/20270107120000_toneturn_course_levels_drums.sql` (dry-run קודם, 6.1.1), ‏`tests/courseWiring.test.ts`.
+- **שלב 0:** ‏tests/sqlDefs.ts (`lastSqlDefinition` = ‏`latestBody`, ‏`lastCheckDefinition`; ‏safetyFloor.test.ts ו־boardNames.test.ts עוברים אליו, אם SAX לא העביר קודם), ‏tests/tvResultKind.test.ts, ‏e2e/courseTour.spec.ts, ‏e2e/fixtures/courseTour/.
 - **שלב 3:** הטבלה של 2.2 (27 קבצים) + ‏progress.ts, ‏gameKeys.ts, ‏verifiedContent.ts, ‏keyMastery.ts, ‏analyze.ts.
 - **שלב 4:** courses.ts, ‏encore/assign.ts, ‏ui/dailyPlan.ts, ‏ui/drillAreas.ts; פרמטרים `= 'piano'`: 16 קבצים; שרשרות טרנרים: 33 קבצים; ‏sungRule.ts.
 - **שלב 5:** 2.1.
@@ -1050,42 +1118,43 @@ export const BOUNDARY_DEFAULTS: { phraseWireDefault: 'piano'; activeCourseDefaul
 - `sungRule` מצטמצם ל־`'ear' | 'voice'` (SAX G7): בשלב 7 כאן, או בשלב 2 של SAX, מה שקודם; לא פעמיים.
 - קורס אחד או לפי סוג: **SAX Q17** (5.5).
 
-**השמות ש־SPEC-SAX v4 השתמש בהם** (מטיוטה 1 של R1). **המסמך הזה לא עורך את SPEC-SAX.** הרשימה נשלחה לכותב SAX. ‏**SAX v5 ב־8744a5a3** ("registry names per SPEC-COURSE-REGISTRY's renames list") עבר לשמות של עמודת R1, כולל `InstrumentDef.playback` / ‏`{ sampleSet }` (ב־1d27d9e8 הם עוד חסרו); ‏**SAX v6 (‏bf6bd965)** שומר אותם:
+**השמות ש־SPEC-SAX v4 השתמש בהם** (מטיוטה 1 של R1). **המסמך הזה לא עורך את SPEC-SAX.** הרשימה נשלחה לכותב SAX. ‏**SAX v5 ב־8744a5a3** ("registry names per SPEC-COURSE-REGISTRY's renames list") עבר לשמות של עמודת R1, כולל `InstrumentDef.playback` / ‏`{ sampleSet }` (ב־1d27d9e8 הם עוד חסרו); ‏**SAX v9 (‏f72e3a3b)** שומר אותם:
 
 | ב־SAX v4 | ב־R1 טיוטה 4 (ו־SAX מ־8744a5a3) | נוסף בשלב |
 |---|---|---|
 | `InstrumentProfile` | `InstrumentDef` (בטבלה `INSTRUMENT_DEFS`) | R1 שלב 1 |
 | `InstrumentProfile.input.mono` | `InstrumentDef.mono` (שדה עליון, `import type { MonoProfile }`) | SAX שלב 4 |
-| `InstrumentProfile.piece` (המתאם) | `InstrumentDef.piece` (מזהה בלבד; המתאם נשאר ב־piece/instrument.ts). ‏sax: ‏**`'sax-alto'` / ‏`'sax-tenor'`** (SAX v6) | R1 שלב 1; ערכי sax ב־SAX שלב 4 |
+| `InstrumentProfile.piece` (המתאם) | `InstrumentDef.piece` (מזהה בלבד; המתאם נשאר ב־piece/instrument.ts). ‏sax: ‏**`'sax-alto'` / ‏`'sax-tenor'`** (SAX v9) | R1 שלב 1; ערכי sax ב־SAX שלב 4 |
 | `InstrumentProfile.playback` (מערך הדגימות, SAX-LEGAL-2) | `InstrumentDef.playback: { sampleSet: string } \| 'piano-fallback'` (מזהה של סט דגימות; המערך נשאר ב־audio/) | **SAX שלב 4** (הקורא הראשון) |
 | `CourseDef` (של הרישום) | `CourseEntry` (בטבלה `COURSE_DEFS`); ‏`CourseDef` של courses.ts:24 הוא טיפוס התצוגה ונשאר | R1 שלב 1 |
 | `CourseDef.daSource` | `CourseEntry.daSource: 'matrix' \| 'vocal' \| null` (+ ‏`'mono'` כש־sax נרשם) | R1 שלב 7; ‏`'mono'` ב־SAX שלב 4 |
 | `familyOwner` / ‏`drillInstrument` | ללא שינוי בשם; ‏`familyOwner(x: { family })` מקבל אובייקט | R1 שלב 3 |
-| "רישום `'sax'` ב־R1 (`CourseDef`, ‏`InstrumentProfile` עם `input.mono`)" | שורה ב־`COURSE_IDS` + ‏`COURSE_DEFS`, ושורות ב־`INSTRUMENT_IDS` + ‏`INSTRUMENT_DEFS` (alto, tenor) | SAX שלב 4 |
+| "רישום `'sax'` ב־R1 (`CourseDef`, ‏`InstrumentProfile` עם `input.mono`)" | שורה ב־`COURSE_IDS` + ‏`COURSE_DEFS`, ושורות ב־`INSTRUMENT_IDS` + ‏`INSTRUMENT_DEFS` (`'sax'`, ‏`'tenor'`) | SAX שלב 4 |
 
-**מה טיוטה 4 מוסיפה, לשלוח ל־SAX** (S6 של סבב 3; ‏SAX v6 לא נותן `kind`, ‏`itemInput` ו־`variantOf`):
+**מה טיוטות 4–5 הוסיפו, ו־SAX אימץ** (S6 של סבב 3 ב־SAX v8; ‏S8 של סבב 4 ב־SAX v9):
 
 | שדה | ערך sax | למה |
 |---|---|---|
 | `kind` | **`'wind'`** (חדש בטיפוס; אף ערך קיים לא מתאים) | `itemInput` נגזר ממנו |
-| `itemInput` | **`'mic'`** (הצעה; ‏SAX v6 לא קובע ערך) | ‏`KindInput['wind']`; נכנס ל־`ItemInput` רק עם השורה |
+| `itemInput` | **`'mic'`** (SAX v8–v9) | ‏`KindInput['wind']`; נכנס ל־`ItemInput` רק עם השורה |
 | `storedAs` | `'sax'`, לשניהם | מפתח ה־union (D7): ‏`TierInst += 'sax'`, ‏`BOUNDS.sax` מתקמפלים |
-| `variantOf` | `alto: null`, ‏**`tenor: 'alto'`** | כלל השורה: לטנור אין דגלים משלו, ו־`storedAs` שלו = של האלט |
-| דגלי `in…` | על **alto** בלבד | ה־union מקבל `'sax'` פעם אחת |
-| `touch` | **`null`** (‏`pianoTouch` = false; SAX v6) | touch.ts:109 היום מחריג רק guitar ו־bass |
-| `capture.maxHz` (במתאם) | אלט 1760, טנור 1320 (SAX v6, טבלת הקליטה) | 6.2 |
+| id ו־`variantOf` | השורה הראשית **`'sax'`** (אלט, `variantOf: null`), ו־**`'tenor'`** (`variantOf: 'sax'`) | ‏`MainRowOk`: ‏`'sax'` שנשמר ממופה חזרה לשורה אחת; כלל השורה: לטנור אין דגלים משלו, ו־`storedAs` שלו = של `'sax'` |
+| `fromSetting` | `{ key: 'saxType', values: ['alto', 'tenor'] }` | SAX שלב 4 מוסיף `'saxType'` ל־`SettingKey` (Q17) |
+| דגלי `in…` | על השורה **`'sax'`** בלבד | ה־union מקבל `'sax'` פעם אחת |
+| `touch` | **`null`** (‏`pianoTouch` = false; SAX v9) | touch.ts:109 היום מחריג רק guitar ו־bass |
+| `capture.maxHz` (במתאם) | אלט 1760, טנור 1320 (SAX v9, טבלת הקליטה) | 6.2 |
 | `SESSION_COURSES` / ‏`toneturn_test_of` | `'sax'` **בסוף**, בשניהם, באותו commit | בדיקת ה־parity משווה טקסט (6.1.1) |
 
 ## נספח ג: איך נמדד
 
-מ־`src/`, על `.ts` ו־`.tsx`, בעץ העבודה ב־`bf6bd965` (‏`src/` ו־`supabase/` זהים ל־`29fb2d07`):
+מ־`src/`, על `.ts` ו־`.tsx`, בעץ העבודה ב־`7a8cd746` (‏`src/` נקי מול HEAD):
 - **unions בשורה:** `grep -rnE "'(piano|keys|guitar|bass|drums|voice)' \| '(piano|keys|guitar|bass|drums|voice|sung)'"`: ‏86 שורות; ‏`-o`: ‏105 מופעים; ‏`-l`: ‏56 קבצים.
-- **11 ה־ratchets המונוטוניים:** הדפוסים ב־`RATCHETS` ב־`tests/courseWiring.test.ts`; הקובץ `tests/fixtures/courseWiringCeilings.json` שומר `{patterns, ceilings}`. הסכומים: ‏shortPrefix 59 ב־29, ‏regexPrefix 8 ב־6, ‏nullishDefault 200 ב־59, ‏partialRecord 53 ב־22, ‏asRecord 13 ב־4, ‏courseCompare 395 ב־73 (App.tsx ‏104), ‏instCompare 341 ב־91, ‏caseLabel 21 ב־6, ‏courseIdInRegex 5 ב־5, ‏courseMembership 29 ב־13, ‏courseListLiteral 102 ב־41. הבדיקה דורשת שוויון לכל קובץ, ולא יודעת סכומים בעצמה. הבסיס החד־כיווני: ‏`origin/main`, ועד שיש בו קובץ תקרות, ‏82b844e5.
-- **App.tsx:** שלושת הדפוסים (`courseCompare`, ‏`nullishDefault`, ‏`courseMembership`) על כל שורה; 108 טקסטים, 111 מופעים, 175 התאמות. הסוג (`tour:<route>` לפי ה־route הפתוח הקרוב ב־JSX, ‏`click` לפי ה־handler, השאר `verbatim`) הוקצה פעם אחת בסקריפט ונבדק ביד.
+- **12 ה־ratchets המונוטוניים:** הדפוסים וההיקפים (`all` / ‏`not-audio`) ב־`RATCHETS` ב־`tests/courseWiring.test.ts`; הקובץ `tests/fixtures/courseWiringCeilings.json` שומר `{patterns, scopes, ceilings}`. הסכומים: ‏shortPrefix 59 ב־29, ‏regexPrefix 8 ב־6, ‏nullishDefault 200 ב־59, ‏partialRecord 53 ב־22, ‏asRecord 13 ב־4, ‏courseCompare 395 ב־73 (App.tsx ‏104), ‏instCompare 373 ב־100, ‏caseLabel 21 ב־6, ‏courseIdInRegex 5 ב־5, ‏courseMembership 29 ב־13, ‏courseListLiteral 102 ב־41, ‏courseKeyedLiteral 65 ב־34. הבדיקה דורשת שוויון לכל קובץ, ולא יודעת סכומים בעצמה. הבסיס החד־כיווני: מחוץ ל־CI ‏`origin/main` (ועד שיש בו קובץ תקרות, ‏82b844e5); ב־CI ההורה הראשון.
+- **App.tsx:** כל שורה שמתאימה ל־`APP_ID_RE` (`'(ear|voice|keys|guitar|bass|drums|piano|upright|organ)'` או `['ear']`), ועוד ההתאמות של חמשת ה־ratchets (`courseCompare`, ‏`nullishDefault`, ‏`courseMembership`, ‏`instCompare`, ‏`courseListLiteral`); 146 טקסטים, 149 מופעים, 186 התאמות. הסוג הוקצה בסקריפט (`tour:<route>` לפי ה־route הפתוח הקרוב ב־JSX, ‏`click` לפי ה־handler; כל שורה עם handler, ‏`recordCompletion`, ‏`sessionId`, online או duel → `verbatim`) ונבדק ביד; ‏`not-course` ביד, עם `why`.
 - **מסווגים חלוקים:** הבדיקה בונה את התשובות של שמונת המסווגים לכל מזהה בקטלוג (`families(piano|guitar|bass|drums)` + ‏`VOICE_FAMILIES`) ולשורות הקצה `EDGE_OWNERS` (14 מזהים, כולל משחקי k/g/b/v); כל תשובה שונה מהבעלים המכוון שייכת לפער אחד בדיוק ב־`KNOWN_GAPS`, **בערך `today` שלו**, ובגודל שב־`GAP_SIZES`.
 - **משחקים:** `gameKeyTitle` ו־`itemIdVerified` מול `isGameKeyFamily` על `rootsear` (מאומת) ו־`call5432` (לא מאומת) בכל קידומת; משחק קול מקבל מזהה גולמי ככותרת, ונחשב מאומת תמיד.
-- **רשימות מילוליות:** ‏`\[\s*(?:'<x>',\s*)*'<id>',\s*(?:'<x>',\s*)*'<id>'(?:,\s*'<x>')*,?\s*\]` (שני מזהים לפחות; ‏`<id>` ∈ ear, ‏voice, ‏keys, ‏guitar, ‏bass, ‏drums, ‏piano) → 102 ב־41; ‏`LITERAL_LISTS` קורא את המערך שאחרי העוגן בשורה.
+- **רשימות מילוליות:** ‏`\[\s*(?:'<x>',\s*)*'<id>',\s*(?:'<x>',\s*)*'<id>'(?:,\s*'<x>')*,?\s*\]` (שני מזהים לפחות; ‏`<id>` ∈ ear, ‏voice, ‏keys, ‏guitar, ‏bass, ‏drums, ‏piano) → 102 ב־41, על הקובץ כולו (מערך על כמה שורות נספר בשורת ההתחלה); רשומה ב־`LITERAL_LISTS` מוצאת את שלה לפי `anchor` (שם ההצהרה, או הטקסט שלפני המערך), ‏`after` ו־`i`.
 - **רשימות בתוך regex:** `\((?:\?:)?(?:[a-z]+\|)*<id>\|(?:[a-z]+\|)*<id>(?:\|[a-z]+)*\)` (שני מזהים לפחות) → 5 אתרים; ‏`join('|')` על רשימת קורסים: ‏sessionIds.ts:12 בלבד.
-- **הסקיצה של 4.1:** `tsc --strict --noUnusedLocals --noUnusedParameters --noEmit --target es2022 --module esnext --moduleResolution bundler` על הקטע לבד → יציאה 0. מוטציות שנכשלות (TS2322): ‏`upright.inLadderInst: true`, ‏`upright.storedAs: 'guitar'`, ‏`bass.itemInput: 'keys'`, ‏`organ.inKeyInstrument: true`, ‏`voice.itemInput: 'keys'`, ‏`ear.testCourse: true`; ‏`'sax'` ב־`COURSE_IDS` בלי שורה. מוטציה שעוברת: ‏`drums.piece: 'piano'` (CR-FLAGS-1). רישום sax (alto, tenor) מתקמפל, עם `'sax'` ב־`IdsIn<'inLadderInst'>`.
+- **הסקיצה של 4.1:** `tsc --strict --noUnusedLocals --noUnusedParameters --noEmit --target es2022 --module esnext --moduleResolution bundler` על הקטע לבד → יציאה 0. מוטציות שנכשלות (TS2322): ‏`upright.inLadderInst: true`, ‏`upright.storedAs: 'guitar'`, ‏`bass.itemInput: 'keys'`, ‏`organ.inKeyInstrument: true`, ‏`voice.itemInput: 'keys'`, ‏`ear.testCourse: true`; ‏`'sax'` ב־`COURSE_IDS` בלי שורה; **`m5_altoRow`** (שורות sax בשם `alto` / ‏`tenor`, בלי שורה ששמה `'sax'`) ו־**`m5_saxTypeKey`** (`fromSetting.key: 'saxType'` לפני ש־`SettingKey` מכיל אותו). מוטציה שעוברת: ‏`drums.piece: 'piano'` (CR-FLAGS-1). רישום sax (`'sax'`, ‏`'tenor'` עם `variantOf: 'sax'`, ‏`SettingKey` עם `'saxType'`) מתקמפל, עם `'sax'` ב־`IdsIn<'inLadderInst'>`.
 - **שרת:** הסריקה של 6.1.1 ביד (`in (`, ‏`case … when '`, ‏`= '`, ‏`regexp_match`) על 60 ה־migrations; ‏`toneturn_clean_course_levels` ו־`toneturn_test_of` גם על ה־DB החי (`pg_get_functiondef`, קריאה בלבד).
 - **סגנונות:** `styleOfLevel` על כל שלב בכל מסלול (keys 9; ‏guitar, ‏bass, ‏drums 0; ‏voice בלי שדה סגנון).
