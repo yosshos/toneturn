@@ -11,7 +11,7 @@ import { reviewMinutes, warmMinutes } from './workout2';
 
 /** The courses the slice plans (a candidate source hosts their segments: the key × exercise matrix on keys, guitar and
  *  bass; the vocal levels on voice, SPEC-VOICE-2 §4.4). Others keep the classic workout. */
-export const DA_COURSES: readonly CourseId[] = ['keys', 'guitar', 'bass'];
+export const DA_COURSES: readonly CourseId[] = ['keys', 'guitar', 'bass', 'voice'];
 export const daSupported = (c: CourseId | string | undefined | null): boolean => !!c && (DA_COURSES as readonly string[]).includes(c);
 
 export type StyleGroup = 'jazz' | 'classical' | 'pop';
@@ -176,11 +176,19 @@ const BASE: Record<string, Record<StyleGroup, Row>> = {
     classical: { technique: 18, groove: 35, lines: 20, improv: 10, byear: 12, reading: 5 },
     pop: { technique: 18, groove: 35, lines: 20, improv: 10, byear: 12, reading: 5 },
   },
+  // SPEC-VOICE-2 §4.4 (amends DA §3.3): the seven voice axes and Repertoire (Sight = reading, Improv = improv)
+  voice: {
+    jazz: { pitch: 24, time: 8, range: 14, expression: 8, harmony: 12, reading: 14, improv: 20 },
+    pop: { pitch: 30, time: 12, range: 18, expression: 8, harmony: 12, reading: 12, improv: 8 },
+    classical: { pitch: 28, time: 6, range: 18, expression: 10, harmony: 12, reading: 20, repertoire: 6 },
+  },
 };
 const ORDER: Record<string, string[]> = {
   keys: ['technique', 'tone', 'time', 'harmony', 'comping', 'improv', 'byear', 'reading', 'repertoire'],
   guitar: ['technique', 'harmony', 'rhythm', 'improv', 'byear', 'reading', 'repertoire'],
   bass: ['technique', 'groove', 'lines', 'improv', 'byear', 'reading'],
+  // the voice axes in axes.ts's order (SPEC-VOICE-2 §4.1)
+  voice: ['pitch', 'time', 'range', 'expression', 'harmony', 'reading', 'improv', 'repertoire'],
 };
 /** The instruments' hosts (unchanged): 'matrix' = cells of the course's candidate source (SPEC-VOICE-2 §4.4). */
 export const defaultHostOf = (id: string): AxisHost => (id === 'improv' ? 'improv' : id === 'repertoire' ? 'repertoire' : id === 'reading' ? 'sight' : id === 'time' || id === 'tone' ? 'family' : 'matrix');
@@ -312,6 +320,12 @@ export interface AllocInput {
   doses: { time: boolean; touch: boolean; reserved: boolean };
   /** The warm-up rotation (DA §4.2 rule 1): the first planned area here gives the warm-up its minutes. */
   warmRotation?: readonly string[];
+  /**
+   * Voice (DA rule 1, Q19; SPEC-VOICE-2 §4.4): every session starts with the vocal warm-up. When the rotation's area
+   * (Range) is planned, `max(2, warmMinutes(T))` minutes are carved from it, leaving ≥ 1 (its floor is max(3, warm + 1),
+   * set by the caller); when it is left out, a fixed 2-minute line in the day's fixed cost.
+   */
+  vocalWarm?: boolean;
 }
 export interface Allocation {
   T: number;
@@ -346,19 +360,30 @@ export function allocate(inp: AllocInput): Allocation {
   const ordered = [...cov].sort((a, b) => Number(owed(b) > 0) - Number(owed(a) > 0) || prio(b) - prio(a) || b.share - a.share || a.id.localeCompare(b.id));
   // the areas that fit today: floors + overhead + the fixed lines ≤ T (the review shrinks first, then the reserved doses)
   let fixedLines = review + reservedDoses;
-  const planned: AllocAxis[] = [];
-  for (const a of ordered) {
-    const n = planned.length + 1;
-    const need = fixedLines + planned.reduce((s, x) => s + x.floor, 0) + a.floor + overheadOf(n);
-    if (need <= T || planned.length === 0) planned.push(a);
+  const fit = (line: number): AllocAxis[] => {
+    const out: AllocAxis[] = [];
+    for (const a of ordered) {
+      const n = out.length + 1;
+      const need = fixedLines + line + out.reduce((s, x) => s + x.floor, 0) + a.floor + overheadOf(n);
+      if (need <= T || out.length === 0) out.push(a);
+    }
+    return out;
+  };
+  let planned = fit(0);
+  // voice: the warm-up's area left out today → the fixed 2-minute vocal line (DA rule 1)
+  const warmFirst = inp.warmRotation?.[0];
+  let line = 0;
+  if (inp.vocalWarm && warmFirst && !planned.some((a) => a.id === warmFirst)) {
+    line = 2;
+    planned = fit(line).filter((a) => a.id !== warmFirst);
   }
   let rv = review;
   let doseRes = reservedDoses;
   const floors = () => planned.reduce((s, x) => s + x.floor, 0) + overheadOf(planned.length);
-  while (floors() + rv + doseRes > T && rv > 0) rv = Math.max(0, rv - 1);
-  while (floors() + rv + doseRes > T && doseRes > 0) doseRes = 0;
+  while (floors() + line + rv + doseRes > T && rv > 0) rv = Math.max(0, rv - 1);
+  while (floors() + line + rv + doseRes > T && doseRes > 0) doseRes = 0;
   fixedLines = rv + doseRes;
-  let F = Math.max(0, T - fixedLines - floors());
+  let F = Math.max(0, T - fixedLines - line - floors());
   // F in DA §3.1's order
   const concept = inp.concept && F >= CONCEPT_MIN ? CONCEPT_MIN : 0;
   F -= concept;
@@ -392,12 +417,12 @@ export function allocate(inp: AllocInput): Allocation {
   let warm: Allocation['warm'] = null;
   const wAxis = (inp.warmRotation ?? []).find((id) => mins.has(id));
   if (wAxis) {
-    const w = Math.min(warmMinutes(T), mins.get(wAxis)! - 2);
+    const w = inp.vocalWarm ? Math.min(Math.max(2, warmMinutes(T)), mins.get(wAxis)! - 1) : Math.min(warmMinutes(T), mins.get(wAxis)! - 2);
     if (w >= 2) {
       warm = { axis: wAxis, minutes: w };
       mins.set(wAxis, mins.get(wAxis)! - w);
     }
-  }
+  } else if (line && warmFirst) warm = { axis: warmFirst, minutes: line };
   const segments = planned.map((a) => ({ axis: a.id, minutes: mins.get(a.id)! })).filter((s) => s.minutes > 0);
   const total = segments.reduce((s, x) => s + x.minutes, 0) + rv + concept + time + touch + (warm?.minutes ?? 0);
   // whole minutes always sum to T: a remainder goes to the largest segment

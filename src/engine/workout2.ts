@@ -20,7 +20,9 @@ export type BlockTarget =
   | { kind: 'topic'; topic: string }
   /** `piece`: the piece key a Repertoire review block opens (game 'rep-review'). */
   | { kind: 'game'; game: string; piece?: string }
-  | { kind: 'vocal' }
+  /** SPEC-VOICE-2 §4.4: a voice block of the daily plan — its area, the vocal levels it plays (refs) and, for the
+   *  vocal warm-up, `warm` (Range items; no refs = the warm-up's own exercises). Bare = the Vocal screen as before. */
+  | { kind: 'vocal'; axis?: string; refs?: number[]; warm?: true }
   /** Off-app practice on the player's own instrument: a timer, the metronome, a note (W12). */
   | { kind: 'practice' }
   /** Reviews + the weakest sub-skills only ("Fix my mistakes", W14). */

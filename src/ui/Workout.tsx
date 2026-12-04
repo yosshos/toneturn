@@ -228,6 +228,9 @@ export function blockLabel(t: Strings, b: BlockTarget, lang: Lang, id?: string):
       return b.axis ? axisName(courseOfLabel, b.axis, lang) : (tx.kinds.rung ?? 'rung');
     case 'path':
       return b.gated ? (lang === 'he' ? 'חדש במסלול' : 'New on the path') : tx.kinds.path;
+    case 'vocal':
+      // SPEC-VOICE-2 §4.4: a daily-plan voice segment is named by its area (the warm-up keeps the kind's name)
+      return b.axis && !b.warm ? axisName(courseOfLabel, b.axis, lang) : (tx.kinds[b.kind] ?? b.kind);
     default:
       return tx.kinds[b.kind] ?? b.kind;
   }
