@@ -20,7 +20,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 1
+          fetch-depth: 2
+          # two commits: the fallback ratchet base of tests/courseWiring.test.ts is the first parent (HEAD~1)
+      - name: Fetch main before the push (the ratchet base)
+        # main is fast-forwarded, so HEAD~1 is only the previous branch commit; the base is the tip before the push
+        if: github.event_name == 'push' && github.event.before != '0000000000000000000000000000000000000000'
+        run: git fetch --no-tags --depth=1 origin "${{ github.event.before }}" || echo "pre-push commit not fetchable; the test checks against the first parent (HEAD~1) and warns"
       - uses: actions/setup-node@v4
         with:
           node-version: 24
@@ -31,6 +36,9 @@ jobs:
           npm_config_onnxruntime_node_install_cuda: skip
       - run: npx tsc -b
       - run: npx vitest run
+        env:
+          # empty or all zeros (workflow_dispatch, a first push) or a commit missing from the clone: the test falls back to the first parent
+          RATCHET_BASE: ${{ github.event.before }}
       - name: Build for /toneturn/
         run: npx vite build
         env:

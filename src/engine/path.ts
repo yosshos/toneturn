@@ -1353,10 +1353,20 @@ export function buildPath(inp: PathInput): PathView {
   };
   /** A concept carrier (rule 5): a teaching lesson, a step something waits for, or a topic's first level on the path. */
   const carrier = (s: PathStep) => !!s.teach || PREREQ_TARGETS.has(s.id) || (s.kind === 'topic' && !prevLevel(s));
+  /** A licks / transcription level: it passes only by measured playing, so the rating window never passes it by. */
+  const measured = (s: PathStep) => s.game === 'licks' || s.game === 'transcribe';
+  /** Comes back when the window has passed it by (a quick check / catch-up) rather than being treated as known. */
+  const keeps = (s: PathStep) => carrier(s) || measured(s);
   /** A practice level the rating window has passed by (more than 150 below the skill): known, it no longer blocks. */
   const passedBy = (pid: string) => {
     const p = byId.get(pid);
-    return !!p && !carrier(p) && p.difficulty < fr(p.skill) - 150;
+    return !!p && !keeps(p) && p.difficulty < fr(p.skill) - 150;
+  };
+  /** The lowest level of a measured chain not built yet (the step itself when every lower level is built). */
+  const chainHead = (s: PathStep, scheduled: Set<string>): PathStep => {
+    let h = s;
+    if (measured(s)) for (let p = measuredPrev(s.id); p; p = measuredPrev(p)) if (onPath.has(p) && !taken.has(p) && !scheduled.has(p) && byId.has(p)) h = byId.get(p)!;
+    return h;
   };
   /** The sub-skills some step of this path trains (a SUB_PREREQ no step can meet never blocks: rule 7 / audit R4). */
   const pathSubs = new Set(all.map((s) => s.sub));
@@ -1374,13 +1384,13 @@ export function buildPath(inp: PathInput): PathView {
     // Licks / transcription: the previous measured level of the course first (Instruments audit R5).
     if (s.game === 'licks' || s.game === 'transcribe') {
       const mp = measuredPrev(s.id);
-      // A passed-by lower level lets this one through only once that level could itself be taken (its own step
-      // prerequisites met): audit 2026-12-03 F1.1, licks:voice:2 came in unit 6 while licks:voice:1 waited for
-      // its prerequisites until unit 50. Every lower level of the chain counts (transcribe:voice:5 → 3 → 1).
+      // A measured level passes only by measured playing, so it is never passed by (`passedBy`): every lower level of
+      // the chain (transcribe:voice:5 → 3 → 1) is built in an earlier unit — below the rating window it comes back as
+      // a catch-up (`behind`), so the chain never stops. Audit 2026-12-03 F1.1 (licks:voice:2 in unit 6, :1 in unit
+      // 50); SPEC-VOICE-2 stage 10d review (rated learners lost licks:keys:2–3 and others, and :2 came before :1).
       for (let p = mp; p; p = measuredPrev(p)) {
         if (!onPath.has(p) || taken.has(p)) continue;
-        const ps = byId.get(p)!;
-        if (!passedBy(p) || stepPrereqs(ps).some((pid) => waitsFor(ps, pid, scheduled))) return false;
+        return false;
       }
     }
     for (const p of SUB_PREREQ[s.sub] ?? []) {
@@ -1631,7 +1641,7 @@ export function buildPath(inp: PathInput): PathView {
         const byNear = (a: PathStep, b: PathStep) => near(a, f) - near(b, f) || a.id.localeCompare(b.id);
         const byDiff = (a: PathStep, b: PathStep) => a.difficulty - b.difficulty || a.id.localeCompare(b.id);
         // Rule 5: a concept carrier the window has passed by comes back as a quick check (one per area per unit).
-        const behind = (s: PathStep) => s.difficulty < f - 150 && carrier(s);
+        const behind = (s: PathStep) => s.difficulty < f - 150 && keeps(s);
         let best = !catchArea.has(area) ? open.filter((s) => s.skill === skill && (pass === 1 || !bridged(s)) && !scheduled.has(s.id) && behind(s) && prereqOk(s, scheduled)).sort(byDiff)[0] : undefined;
         let catchup = !!best;
         if (!best) best = open.filter((s) => ok(s) && inWindow(s)).sort(byNear)[0];
@@ -1685,7 +1695,7 @@ export function buildPath(inp: PathInput): PathView {
     if (picked.length < 3) {
       const byDiff = (a: PathStep, b: PathStep) => Math.abs(a.difficulty - fr(a.skill)) - Math.abs(b.difficulty - fr(b.skill)) || a.difficulty - b.difficulty || a.id.localeCompare(b.id);
       // A practice level the window passed by is known: not material for this unit.
-      const live2 = open.filter((s) => !(s.difficulty < fr(s.skill) - 150 && !carrier(s)));
+      const live2 = open.filter((s) => !(s.difficulty < fr(s.skill) - 150 && !keeps(s)));
       const nearRoad = live2.filter((s) => s.difficulty <= roadCap);
       const pool = (picked.length ? nearRoad.filter((s) => s.difficulty <= capUnit) : nearRoad.length ? nearRoad : live2.length ? live2 : open).sort(byDiff);
       // Up to three steps of different topics, one new concept at most, the easiest first.
@@ -1700,7 +1710,9 @@ export function buildPath(inp: PathInput): PathView {
           }
         // Prerequisites no step can meet: the easiest step goes ahead rather than the path stopping.
         if (!best && !picked.length) best = cands.find((s) => baseOk(s, scheduled)) ?? [...cands].sort((a, b) => a.difficulty - b.difficulty || a.id.localeCompare(b.id))[0];
-        if (!best) break;
+        // Even then a measured chain keeps its order: its lowest level not built yet goes instead.
+        if (best) best = chainHead(best, scheduled);
+        if (!best || scheduled.has(best.id)) break;
         countConcept(best);
         picked.push({ s: best });
         scheduled.add(best.id);
@@ -1787,6 +1799,9 @@ export function buildPath(inp: PathInput): PathView {
     // Simulate success for the projection.
     for (const p of order) {
       taken.add(p.s.id);
+      // SPEC-VOICE-2 §4.2 pacing: a step built in this pass opens its next level after this unit (heldBefore), as it will
+      // once this unit is frozen, so the projection defers exactly what the rebuild will.
+      unitOfStep.set(p.s.id, n);
       F.set(p.s.skill, Math.max(fr(p.s.skill), Math.min(fr(p.s.skill) + 40, p.s.difficulty + 50)));
     }
     const unitId = `u${n}`;
@@ -1809,8 +1824,10 @@ export function buildPath(inp: PathInput): PathView {
     // A unit of four steps or more gets its game round (units keep their size: consolidation fills them).
     if (game && order.length >= 4) steps.push(stateOf(virtualStep(`game:${unitId}:${game}`, unitId, order.map((p) => p.s))!));
     // PIANO_JAZZ P2: a repertoire item / an optional bonus game at the unit's end, where its depth fits the unit.
+    // The hardest regular step still ahead (passed-by steps never come): a repertoire item above it has no later slot.
+    const ceiling = Math.max(-Infinity, ...all.filter((s) => !taken.has(s.id) && !isUnitEndStep(s) && !(s.difficulty < fr(s.skill) - 150 && !keeps(s))).map((s) => s.difficulty));
     if (order.length >= 3)
-      for (const x of unitEndSteps(n, median(order.map((p) => p.s.difficulty)), all.filter((s) => isUnitEndStep(s) && !taken.has(s.id) && endReady(s)))) {
+      for (const x of unitEndSteps(n, median(order.map((p) => p.s.difficulty)), all.filter((s) => isUnitEndStep(s) && !taken.has(s.id) && endReady(s)), ceiling)) {
         taken.add(x.id);
         steps.push(stateOf(x));
       }

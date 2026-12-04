@@ -2010,7 +2010,7 @@ export function App() {
   const practiceVocalAxis = (axis: string) => {
     const sticky = voiceStickyRefs(progress.axisRows);
     const legacy = legacyStarts(settings);
-    const ref = voiceAxisPractiseRef(axis, (f) => voiceDone(f, progress, legacy, sticky), voiceKeptOpen(progress));
+    const ref = voiceAxisPractiseRef(axis, (f) => voiceDone(f, progress, legacy, sticky), voiceKeptOpen(progress, legacy));
     setVocalWarmup(false);
     setVocalLevel(ref);
     if (ref === null) return go('vocal');

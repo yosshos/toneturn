@@ -136,7 +136,9 @@ describe('V2-PATH-1: beginner pacing on the voice path (§4.2, AUD F1.2)', () =>
   ] as const)
     it(`a far-above step waits one unit only, across rebuilds, and its ladder slot is refilled (${fam})`, () => {
       const done = cat.filter((s) => s.ladder?.family === fam && s.difficulty < 1200).map((s) => s.id);
-      const w = walkPath('voice', 'hobby', 'steady', 8, { done });
+      // 30 units: the T0–T2 Time entry (2411–2415) and 2421 now take the first units' new-family slots, so the
+      // family reaches 1901 / 1207 near unit 22 / 26 (unit 4 before stage 10a); the step and the rule are the same
+      const w = walkPath('voice', 'hobby', 'steady', 30, { done });
       // it waits: some build projects it into the next unit rather than placing it now ...
       const k = w.units.findIndex((u) => u.next?.includes(id));
       expect(k, `${id} projected`).toBeGreaterThanOrEqual(0);
