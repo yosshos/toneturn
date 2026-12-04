@@ -3,8 +3,8 @@ import { expect, test, type Page } from '@playwright/test';
 // SPEC-VOICE-2 §7 stages 10a and 10d: every new Time and Harmony level opens in the simulator, a take runs to its
 // result, and the ready and result screens fit one phone (320 × 720 and 390 × 844) without scrolling, in en and he.
 
-const TIME = [2411, 2413, 2414, 2415];
-const HARMONY = [2421, 2423, 2424, 2425];
+const TIME = [2411, 2412, 2413, 2414, 2415, 2416];
+const HARMONY = [2421, 2422, 2423, 2424, 2425];
 
 async function problems(page: Page): Promise<string[]> {
   return page.evaluate(() => {
