@@ -674,18 +674,9 @@ const RATCHETS: Record<string, { re: RegExp; scope?: Scope }> = {
 /** Reviewed raises above the base ceilings (empty: none). */
 const RAISES: { ratchet: string; file: string; to: number; why: string }[] = [];
 /** Reviewed pattern edits against the base (stale once main has the new pattern). */
-const PATTERN_CHANGES: { ratchet: string; why: string }[] = [
-  { ratchet: 'shortPrefix', why: 'draft 4 (review round 3 S4): NON_COURSE_PREFIXES excluded; the base pattern counted on the current tree stays within its ceilings' },
-  { ratchet: 'regexPrefix', why: 'draft 4 (S4): alternations need a one-letter member; NON_COURSE_PREFIXES excluded' },
-  { ratchet: 'courseCompare', why: 'draft 4 (S4): [course].includes(<instrument>) is an instrument check (Lesson.tsx:456), not counted; draft 5: course?.id' },
-  { ratchet: 'instCompare', why: 'draft 5 (review round 4 S4): call-result comparisons and ?.id' },
-];
+const PATTERN_CHANGES: { ratchet: string; why: string }[] = [];
 /** Reviewed new ratchets the base does not have yet (stale once main has them). */
-const NEW_RATCHETS: { ratchet: string; why: string }[] = [
-  { ratchet: 'courseIdInRegex', why: 'draft 4 (review round 3 B2): course lists inside regexes' },
-  { ratchet: 'courseMembership', why: 'draft 4 (S3): literal-argument .includes(<course literal>)' },  { ratchet: 'courseListLiteral', why: 'draft 4 (SAX review round 6 B2): literal course / instrument arrays' },
-  { ratchet: 'courseKeyedLiteral', why: 'draft 5 (SAX review round 8): object literals keyed by courses (per-course tiers)' },
-];
+const NEW_RATCHETS: { ratchet: string; why: string }[] = [];
 /** Reviewed removals of a ratchet main has (stale once main drops it). */
 const REMOVED_RATCHETS: { ratchet: string; why: string }[] = [
 ];
