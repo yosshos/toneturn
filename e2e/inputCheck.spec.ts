@@ -121,9 +121,10 @@ for (const lang of ['en', 'he'] as const) {
     await fits(page);
     await page.waitForTimeout(600);
     await page.screenshot({ path: `${SHOTS}/drill-midi-${lang}.png` });
-    // Hands on the keys: with the wait over, the next key starts the count-in and the strip gives way to the take.
+    // Hands on the keys: with the wait over, the next key starts the count-in and the strip gives way to the take
+    // (the level opens with its brief, so the wait is BRIEF_ARM_MS = 2.5 s, not ANY_NOTE_ARM_MS).
     await page.clock.resume();
-    await page.clock.runFor(1000);
+    await page.clock.runFor(3000);
     await note(page, 60, 100);
     await expect(strip).toHaveCount(0);
   });

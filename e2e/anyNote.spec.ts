@@ -25,12 +25,24 @@ test('any note: a MIDI note counts a waiting take in', async ({ page }) => {
   await page.goto('/?unlock=all#/drills');
   await page.locator('[data-family-levels="scales"], [data-family="scales"]:not([data-family-direct])').click();
   await page.locator('[data-level-start="scales-1"]').click();
-  await expect(page.locator('[data-drill-play]')).toBeVisible();
-  await page.waitForTimeout(900);
-  await page.evaluate(() => {
-    const inp = (window as unknown as { __midiIn: { onmidimessage: (e: { data: Uint8Array; timeStamp: number }) => void } }).__midiIn;
-    inp.onmidimessage({ data: new Uint8Array([0x90, 60, 80]), timeStamp: performance.now() });
-    inp.onmidimessage({ data: new Uint8Array([0x80, 60, 0]), timeStamp: performance.now() });
-  });
-  await expect(page.locator('[data-drill-play]')).toHaveCount(0, { timeout: 5000 });
+  const play = page.locator('[data-drill-play]');
+  await expect(play).toBeVisible();
+  const note = () =>
+    page.evaluate(() => {
+      const inp = (window as unknown as { __midiIn: { onmidimessage: (e: { data: Uint8Array; timeStamp: number }) => void } }).__midiIn;
+      inp.onmidimessage({ data: new Uint8Array([0x90, 60, 80]), timeStamp: performance.now() });
+      inp.onmidimessage({ data: new Uint8Array([0x80, 60, 0]), timeStamp: performance.now() });
+    });
+  // A new level opens with its brief (0.135.4): a note counts in only after the 2.5 s reading moment (BRIEF_ARM_MS),
+  // so an early note is ignored; without a brief the usual 0.7 s arm applies.
+  const briefOpen = (await play.getAttribute('data-brief-ready')) === '1';
+  if (briefOpen) {
+    await page.waitForTimeout(900);
+    await note();
+    await page.waitForTimeout(600);
+    await expect(play).toBeVisible();
+    await page.waitForTimeout(1500); // past BRIEF_ARM_MS since the take began waiting
+  } else await page.waitForTimeout(900);
+  await note();
+  await expect(play).toHaveCount(0, { timeout: 5000 });
 });
