@@ -1726,7 +1726,10 @@ export function App() {
     setLessonId(def.id);
     setLessonKey((k) => k + 1);
     setAutoStart(true);
+    // The route rule before the #/play hashchange: opened outside a click (a #/topic deep link, a step opened after the
+    // mini-lessons chunk loads) the hashchange could run before React rendered, read the old route and land on Today.
     enterPlay();
+    onRouteApp('lesson');
     setRoute('lesson');
   };
   /** Find my level: every skill, or one domain (the voice domain always sings). */
@@ -2070,6 +2073,7 @@ export function App() {
     setLessonKey((k) => k + 1);
     setAutoStart(true);
     enterPlay();
+    onRouteApp('lesson');
     setRoute('lesson');
   };
 
@@ -5148,6 +5152,7 @@ export function App() {
               setGameSetup(v);
               setGameKey((k) => k + 1);
               enterPlay();
+              onRouteApp('game');
               setRoute('game');
             })
           }
@@ -6209,6 +6214,7 @@ export function App() {
             setDuel({ names, kind, rounds, ...(tier ? { tier } : {}) });
             setGameKey((k) => k + 1);
             enterPlay();
+            onRouteApp('duelplay');
             setRoute('duelplay');
           }}
         />

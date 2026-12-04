@@ -126,6 +126,11 @@
 .tr-actions > .enc-keep, .tr-actions > :not(.btn) { flex: none; }
 .tr-actions .btn { min-width: 0; min-height: 44px; padding-inline: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tr-why { justify-self: center; font-size: 0.85rem; min-height: 28px; }
+/* a narrow short phone (320×720): the review's rows a little closer — under a two-line title, a four-voice reading
+   item's review (k-read-11) ran 3 px past the screen */
+@media (max-width: 360px) and (max-height: 760px) {
+  .take-review { gap: 5px; }
+}
 .tr-sheet { max-height: 78dvh; overflow-y: auto; display: grid; gap: 8px; padding: 14px 16px calc(14px + env(safe-area-inset-bottom)); }
 .tr-sheet-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .tr-sheet-head h2 { margin: 0; font-size: 1.15rem; }
@@ -305,7 +310,8 @@ html[data-motion='reduced'] .dn-cue-ring { opacity: 1; }
 /* hands together (one screen): one system — the RH and LH lines of the same bars — slightly shorter, with the chords and
    the pager, inside the score box with no inner scroll */
 /* (the staves are cropped to their music and one bar a system on a phone, so the cap no longer shrinks the heads) */
-.drills-screen[data-drills='run'] .drill-staff.ht .note-staff svg { max-height: 120px; }
+/* 124 px: a two-octave arpeggio's LH staff with its ledger lines is 137 units tall — at 120 px its heads were 8.8 px */
+.drills-screen[data-drills='run'] .drill-staff.ht .note-staff svg { max-height: 124px; }
 /* the system spends the screen's width: the page's second gutter and the card's inner padding go (one 16 px gutter left).
    One staff with grace notes too: its lines are laid out ~280 units wide (a grace is a column) and need the same width
    for heads of 9 px (fingers-9's acciaccatura). */

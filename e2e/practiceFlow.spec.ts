@@ -28,7 +28,13 @@ async function drive(page: Page, lines: number, max = 200) {
     if (await demo.isVisible().catch(() => false)) await demo.click().catch(() => {});
     const ready = page.locator('[data-brief-ready]');
     if (await ready.isVisible().catch(() => false)) {
-      briefs.push(((await page.locator('[data-task-brief] .tb-what').textContent().catch(() => '')) ?? '').trim());
+      // A brief is its task: the "what" line AND the "how" line (hands · motion · octaves · note value). Since
+      // SPEC-DIAGNOSTIC-FEEDBACK B6 a stage's sub-steps (contrary one octave → two octaves in eighths) are separate task
+      // kinds that share the stage's "what" text; the change is named on the "how" line and the glyph. The tempo is
+      // not part of a task kind, so it is left out.
+      const what = ((await page.locator('[data-task-brief] .tb-what').textContent().catch(() => '')) ?? '').trim();
+      const how = ((await page.locator('[data-task-brief] .tb-how bdi').first().textContent().catch(() => '')) ?? '').replace(/♩\s*\d+/g, '♩').trim();
+      briefs.push(`${what} / ${how}`);
       await ready.click().catch(() => {});
     }
     const takes = Number((await page.locator('[data-coach-bar]').getAttribute('data-coach-takes').catch(() => null)) ?? -1);

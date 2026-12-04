@@ -171,7 +171,8 @@ const latinLeft = (page: Page) =>
     const out: string[] = [];
     const root = document.querySelector('main') ?? document.body;
     const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
-    const allow = /\b(MIDI|BPM|USB|[A-G](?:[♭♯#b])?(?:maj|min|m|dim|aug|sus|ø|°|add)?\d*(?:[♭♯#b]\d+)*)\b/g;
+    // chord and note names, and the dynamics marks (pp … ff: notation, not English — "אחיד mf" on a loudness goal)
+    const allow = /\b(MIDI|BPM|USB|pp|mp|mf|ff|[pf]|[A-G](?:[♭♯#b])?(?:maj|min|m|dim|aug|sus|ø|°|add)?\d*(?:[♭♯#b]\d+)*)\b/g;
     for (let n = walk.nextNode(); n; n = walk.nextNode()) {
       const el = n.parentElement;
       if (!el || el.closest('bdi, svg, [aria-hidden="true"], .sim-banner, script, style')) continue;
@@ -668,10 +669,19 @@ for (const lang of ['en', 'he'] as const)
 for (const lang of ['en', 'he'] as const)
   test(`piece coach: the grand staff's heads ≥ 9 px on a phone (${lang})`, async ({ page }) => {
     await seed(page, lang, 'keys');
-    for (const id of ['minuet-g', 'prelude-c']) {
+    // the library lists the complete works (FULL_PIECE_EXCERPT): the Minuet in G and the Prelude in C open as their full
+    // pieces, whose first bars are the old excerpts' bars
+    for (const id of ['minuet-g-anh114', 'wtc1-prelude-c']) {
       await page.goto('about:blank');
       await page.goto(`/?unlock=all&lang=${lang}#/repertoire/score`);
-      await page.locator(`[data-pd-piece="${id}"]`).click();
+      // since a13facd8 (2026-12-01) the page previews 8 library pieces (started, then the essentials by level); the rest
+      // are in the whole library, one tap away
+      await expect(page.locator('[data-pd-library] [data-pd-piece]').first()).toBeVisible();
+      if (await page.locator(`[data-pd-piece="${id}"]`).count()) await page.locator(`[data-pd-piece="${id}"]`).click();
+      else {
+        await page.locator('[data-open-library]').click();
+        await page.locator(`[data-library-item="${id}"]`).click();
+      }
       // the setup page: start practising
       await page.getByRole('button', { name: /start|begin|להתחיל/i }).last().click({ timeout: 5000 }).catch(() => {});
       const svg = page.locator('[data-score] svg').first();

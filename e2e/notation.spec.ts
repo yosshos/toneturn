@@ -183,12 +183,19 @@ test('the piece coach\'s score draws the Minuet\'s grace note and the Prelude\'s
   test.setTimeout(120_000);
   await seed(page, 'en');
   for (const [id, sel] of [
-    ['minuet-g', 'g[id^="vf-grace-"]'],
-    ['prelude-c', 'g[id^="vf-v2-"]'],
+    // the library lists the complete works (FULL_PIECE_EXCERPT); their first bars are the old excerpts' bars
+    ['minuet-g-anh114', 'g[id^="vf-grace-"]'],
+    ['wtc1-prelude-c', 'g[id^="vf-v2-"]'],
   ] as const) {
     await page.goto('about:blank');
     await page.goto('/?unlock=all#/repertoire/score');
-    await page.locator(`[data-pd-piece="${id}"]`).click();
+    // the page previews 8 library pieces (a13facd8); the rest are in the whole library, one tap away
+    await expect(page.locator('[data-pd-library] [data-pd-piece]').first()).toBeVisible();
+    if (await page.locator(`[data-pd-piece="${id}"]`).count()) await page.locator(`[data-pd-piece="${id}"]`).click();
+    else {
+      await page.locator('[data-open-library]').click();
+      await page.locator(`[data-library-item="${id}"]`).click();
+    }
     // the setup sheet: start
     await page.getByRole('button', { name: /start|begin|go/i }).first().click({ timeout: 5000 }).catch(() => {});
     await expect(page.locator('[data-score] svg').first()).toBeVisible();
