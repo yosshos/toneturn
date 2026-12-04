@@ -7,7 +7,7 @@ import { axisSessionWrite } from '../src/engine/axisWrite';
 import { axisReaders, axisStoreRow, mergeAxisRows, type AxisRow } from '../src/storage/axisRows';
 import { voiceExercises, voiceLegacyPasses, voiceWarmAt, voiceWarmPasses, type VoiceTakeLike } from '../src/engine/voicePasses';
 import { voiceAxisOf, voiceTierOf, voiceAxisPractiseRef } from '../src/engine/voiceTier';
-import { VOICE_FAMILIES, vocalLevelByRef } from '../src/engine/voiceFamilies';
+import { VOICE2_BUILT_SINCE, VOICE_FAMILIES, vocalLevelByRef } from '../src/engine/voiceFamilies';
 import { daySnapshot, voiceSnapKey } from '../src/engine/snapshot';
 
 const utcDay = (ts: number) => new Date(ts).toISOString().slice(0, 10);
@@ -18,7 +18,7 @@ const legacyRows = (passed: number[], takes: VoiceTakeLike[] = []): Record<strin
 const area = (rows: Record<string, AxisRow> | undefined, a: string, extra: { vocalPassed?: number[]; vocalTakes?: VoiceTakeLike[] } = {}) => courseAreas('voice', { axis: axisReaders(rows), ...extra }).find((x) => x.area === a)!;
 
 describe('V2-RANK-1: voice levels are live (§4.3)', () => {
-  it('the exercises: built levels only, by voiceAxisOf, keyless, v-top and the planned 2401–2455 left out', () => {
+  it('the exercises: built levels only, by voiceAxisOf, keyless, v-top and the unbuilt planned 2401–2455 left out', () => {
     for (const ax of ['pitch', 'time', 'range', 'expression', 'harmony', 'reading', 'improv']) {
       const ex = voiceExercises(ax);
       expect(ex.length, ax).toBeGreaterThan(0);
@@ -28,7 +28,8 @@ describe('V2-RANK-1: voice levels are live (§4.3)', () => {
         expect(voiceAxisOf(ref)).toBe(ax);
         expect(e.keys).toBe(0);
         expect(e.tier).toBe(voiceTierOf(e.id));
-        expect(ref < 2401 || ref > 2455, e.id).toBe(true);
+        // a planned level (2401–2455) only once built (§7 stage 10: it has its release time)
+        if (ref >= 2401 && ref <= 2455) expect(VOICE2_BUILT_SINCE[ref], e.id).toBeDefined();
       }
     }
     const top = VOICE_FAMILIES.find((f) => f.id === 'v-top');

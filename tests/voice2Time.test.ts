@@ -1,0 +1,138 @@
+// SPEC-VOICE-2 §4.7.2 (§7 stage 10a): Time at T0–T2 — 2411, 2413, 2414, 2415 (2412 and 2416 not built: their content is
+// open in the spec). Their rules, their place in v-time, the ST in-time window max(120 ms, ⅓ beat), and V2-WIN-2: the
+// app's own click blanked inside a held note is neither an onset nor a gap.
+import { describe, expect, it } from 'vitest';
+import { familyOfRef, NEW_LEVEL_NAMES, VOICE2_BUILT_SINCE, VOICE2_UNBUILT_AT_V2, vocalLevelByRef, voiceOrderV2 } from '../src/engine/voiceFamilies';
+import { gradeTime } from '../src/engine/voiceGrade';
+import { synthDahs, voiceOnsets } from '../src/engine/voiceTime';
+import { voiceAxisOf, voiceTierOf } from '../src/engine/voiceTier';
+import { VOICE2_TIER_PLAN } from '../src/engine/voice2Placement';
+import type { SungFrame } from '../src/engine/sing';
+
+const BUILT = [2411, 2413, 2414, 2415];
+const lvl = (n: number) => vocalLevelByRef(n)!;
+const beatsOf = (n: number) => lvl(n).items.map((it) => it.time!);
+
+describe('§4.7.2 the new Time levels', () => {
+  it('built, shown first in v-time in the planned order, Time axis, the planned tier, 3+ items, named in en + he', () => {
+    const fam = familyOfRef(2411)!;
+    expect(fam.id).toBe('v-time');
+    expect(fam.refs.slice(0, 5)).toEqual([...BUILT, 1101]);
+    expect(voiceOrderV2('v-time').filter((r) => fam.refs.includes(r)).slice(0, 4)).toEqual(BUILT);
+    for (const n of BUILT) {
+      expect(voiceAxisOf(n)).toBe('time');
+      expect(voiceTierOf(`vocal:${n}`), String(n)).toBe(VOICE2_TIER_PLAN[`vocal:${n}`]);
+      expect(lvl(n).items.length).toBeGreaterThanOrEqual(3);
+      for (const it of lvl(n).items) expect(it.kind).toBe('time');
+      expect(NEW_LEVEL_NAMES[n].en.length).toBeGreaterThan(3);
+      expect(NEW_LEVEL_NAMES[n].he.length).toBeGreaterThan(3);
+      for (const it of lvl(n).items) expect(it.time!.say!.he.length, it.id).toBeGreaterThan(10);
+      // released with its time (§6.2: an op written before it never places it)
+      expect(VOICE2_UNBUILT_AT_V2.has(n)).toBe(true);
+      expect(VOICE2_BUILT_SINCE[n]).toBe(Math.floor(Date.parse('2026-12-06T12:00:00Z') / 1000).toString(36));
+    }
+    for (const n of [2412, 2416]) expect(vocalLevelByRef(n), String(n)).toBeUndefined();
+  });
+
+  it('2411: one note, whole and half notes on every click, ♩60', () => {
+    for (const ts of beatsOf(2411)) {
+      expect(ts.bpm).toBe(60);
+      expect(ts.clickOn).toBeUndefined();
+      const ends = [...ts.hits.slice(1), ts.bars * ts.meter];
+      ts.hits.forEach((h, i) => {
+        expect(Number.isInteger(h) && h % 2 === 0).toBe(true);
+        expect([2, 4]).toContain(ends[i] - h);
+        expect(Math.floor(h / 4)).toBe(Math.floor((ends[i] - 0.001) / 4)); // never across the bar line
+      });
+    }
+  });
+
+  it('2414: one note on the beats with quarter rests, ♩70–80', () => {
+    for (const ts of beatsOf(2414)) {
+      expect(ts.bpm).toBeGreaterThanOrEqual(70);
+      expect(ts.bpm).toBeLessThanOrEqual(80);
+      for (const h of ts.hits) expect(Number.isInteger(h)).toBe(true);
+      const sung = new Set(ts.hits);
+      // every bar has a beat with nothing on it: a quarter rest
+      for (let b = 0; b < ts.bars; b++) expect([0, 1, 2, 3].some((k) => !sung.has(b * 4 + k)), `bar ${b}`).toBe(true);
+    }
+  });
+
+  const callRules = (ts: NonNullable<ReturnType<typeof beatsOf>[number]>) => {
+    const call = ts.call!;
+    const durs = ts.callDurs!;
+    expect(durs).toHaveLength(call.length);
+    expect(ts.answerAt).toBe(8);
+    expect(ts.hits).toEqual(call.map((x) => x + 8));
+    call.forEach((c, i) => {
+      expect(c + durs[i]).toBeLessThanOrEqual(i + 1 < call.length ? call[i + 1] + 1e-9 : 8);
+      expect([0.5, 1, 1.5, 2]).toContain(durs[i]);
+    });
+    const rests = call.filter((c, i) => c + durs[i] < (call[i + 1] ?? 8) - 1e-9).length;
+    // a tie: a note held across the bar line, or one that starts off the beat and is held over the next beat
+    const ties = call.filter((c, i) => {
+      const e = c + durs[i];
+      return Math.floor(c / 4) !== Math.floor((e - 0.001) / 4) || (c % 1 !== 0 && e > Math.ceil(c) + 1e-9);
+    }).length;
+    return { eighths: durs.filter((d) => d === 0.5).length, rests, ties };
+  };
+
+  it('2413 (GAP V9): spoken, a two-bar call with eighths, answered in bars 3–4', () => {
+    for (const ts of beatsOf(2413)) {
+      expect(ts.spoken).toBe(true);
+      expect(ts.feel).toBe('call');
+      expect(callRules(ts).eighths).toBeGreaterThan(0);
+    }
+  });
+
+  it('2415: a two-bar echo with eighths, rests and a tie', () => {
+    for (const ts of beatsOf(2415)) {
+      const r = callRules(ts);
+      expect(r.eighths, JSON.stringify(ts.call)).toBeGreaterThan(0);
+      expect(r.rests, JSON.stringify(ts.call)).toBeGreaterThan(0);
+      expect(r.ties, JSON.stringify(ts.call)).toBeGreaterThan(0);
+    }
+  });
+
+  it('graded on the ST window: onsets on the hits pass; a third of a beat late is still matched at ♩60 (the old window was 250 ms)', () => {
+    for (const n of BUILT)
+      for (const it of lvl(n).items) {
+        const beat = 60 / it.time!.bpm;
+        const on = it.time!.hits.map((h) => h * beat);
+        expect(gradeTime(it, on).grade.score, it.id).toBeGreaterThanOrEqual(lvl(n).pass);
+      }
+    const it = lvl(2411).items[0];
+    const late = it.time!.hits.map((h) => h + 0.3);
+    expect(gradeTime(it, late).feel!.n).toBe(it.time!.hits.length);
+    const old = { ...it, level: 1101 };
+    expect(gradeTime(old, late).feel!.n).toBe(0);
+  });
+});
+
+describe('V2-WIN-2: a blanked click inside a held note is neither an onset nor a gap', () => {
+  // a whole note held 4 s (♩60, the 2411 case); the click on beats 2, 3, 4 lands inside it
+  const held = (blank: boolean): SungFrame[] => {
+    const f = synthDahs([0.5], 60, { len: 4, end: 5 });
+    return f.map((x) => {
+      const click = [1.5, 2.5, 3.5].some((c) => x.t >= c && x.t < c + 0.04);
+      if (!click) return x;
+      // the click's energy reaches the mic: louder, no pitch (blanked by the capture when it knows the click)
+      return { ...x, hz: null, confidence: 0, rms: 0.6, ...(blank ? { blanked: true } : {}) };
+    });
+  };
+  it('one onset for the whole held note when the click frames are blanked', () => {
+    expect(voiceOnsets(held(true))).toEqual([0.5]);
+  });
+  it('the same frames unblanked would show the click as new starts (why the blank matters)', () => {
+    expect(voiceOnsets(held(false)).length).toBeGreaterThan(1);
+  });
+  it('the held note keeps its coverage: a 2411 take with blanked clicks inside its whole notes passes', () => {
+    const it = lvl(2411).items[0];
+    const beat = 60 / it.time!.bpm;
+    const hits = it.time!.hits.map((h) => h * beat);
+    const f = synthDahs(hits, 60, { len: 3.6, end: hits[hits.length - 1] + 4 }).map((x) => (hits.some((h) => [1, 2, 3].some((k) => x.t >= h + k && x.t < h + k + 0.04)) ? { ...x, hz: null, confidence: 0, rms: 0.6, blanked: true } : x));
+    const on = voiceOnsets(f);
+    expect(on.length).toBe(hits.length);
+    expect(gradeTime(it, on).grade.score).toBeGreaterThanOrEqual(lvl(2411).pass);
+  });
+});

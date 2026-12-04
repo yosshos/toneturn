@@ -542,13 +542,16 @@ export async function captureTimed(a: {
     beat = 60 / ts.bpm;
     lead = ts.meter * beat;
     const note = atRange(range, 0.4);
-    for (let k = 0; k < ts.meter; k++) events.push({ midi: 0, start: k * beat, duration: 0.05, velocity: 0.8, perc: 'wood' });
+    // SPEC-VOICE-2 §4.6 / SPEC-SUNG-TIME §4.2, §15.4: the mic is open for singing, so every click (the count-in too) is the
+    // pitchless 'tick' at full volume; the capture blanks the frames each one reaches (below).
+    for (let k = 0; k < ts.meter; k++) events.push({ midi: 0, start: k * beat, duration: 0.05, velocity: k === 0 ? 1 : 0.8, perc: 'tick' });
     for (let b = 0; b < ts.bars * ts.meter; b++) {
       if (ts.silent && b >= ts.silent[0] && b < ts.silent[1]) continue;
       if (ts.clickOn && !ts.clickOn.includes(b % ts.meter)) continue;
-      events.push({ midi: 0, start: lead + b * beat, duration: 0.05, velocity: b % ts.meter === 0 ? 0.7 : 0.5, perc: b % ts.meter === 0 ? 'accent' : 'click' });
+      events.push({ midi: 0, start: lead + b * beat, duration: 0.05, velocity: b % ts.meter === 0 ? 1 : 0.8, perc: 'tick' });
     }
-    for (const x of ts.call ?? []) events.push({ midi: note, start: lead + x * beat, duration: beat * 0.4, velocity: 0.7 });
+    // The call sounds for its written lengths when it has them (a tie is one long note, a rest is silence).
+    (ts.call ?? []).forEach((x, k) => events.push({ midi: note, start: lead + x * beat, duration: ts.callDurs?.[k] !== undefined ? Math.max(0.1, ts.callDurs[k] * beat * 0.92) : beat * 0.4, velocity: 0.7 }));
     length = lead + ts.bars * ts.meter * beat + 0.6;
   } else if (item.kind === 'song' && plan && span && item.song?.mine) {
     beat = plan.beat;
@@ -753,6 +756,8 @@ export async function captureTimed(a: {
   const gate = !headphones && gatePitches.length ? new BleedGate(gatePitches) : null;
   let calibrated = false;
   let zero = 0;
+  /** SPEC-SUNG-TIME §4.4 / §12.2: when each click is heard (perf ms), for a time item; the capture blanks the frames it reaches. */
+  const blank: number[] = [];
   let got: SungFrame[] = [];
   let capAgc: boolean | undefined;
   if (SIMULATED) {
@@ -774,6 +779,7 @@ export async function captureTimed(a: {
     const ready = new Promise<void>((r) => (started = r));
     const cap = new BrowserPitchCapture().sing({
       signal,
+      ...(item.kind === 'time' ? { blank, blankLatMs: settings.micLatencyMs ?? 70 } : {}),
       maxMs: (length + 1) * 1000,
       silenceMs: 600_000,
       endSilenceMs: 600_000,
@@ -820,7 +826,15 @@ export async function captureTimed(a: {
       });
     } else zero = piano.heardTime((piano.audioNow() ?? 0) + 0.06) + lead * 1000;
     a.onClock(zero, beat);
-    if (events.length) void piano.play(events, length, signal).catch(() => {});
+    if (events.length)
+      void piano
+        .play(events, length, signal, (heard) => {
+          if (item.kind !== 'time') return;
+          // §12.3: beat 1 = the clicks' heard start + the count-in (the mic's delay comes off each frame)
+          zero = heard + lead * 1000;
+          blank.push(...events.filter((e) => e.perc).map((e) => heard + e.start * 1000));
+        })
+        .catch(() => {});
     const r = await cap;
     if (r.kind === 'frames' || r.kind === 'aborted') capAgc = r.agc;
     piano.stopAll();
@@ -833,7 +847,7 @@ export async function captureTimed(a: {
   piano.stopAll();
   let take: Take;
   if (item.kind === 'time') {
-    const res = gradeTime(item, voiceOnsets(got));
+    const res = gradeTime(item, voiceOnsets(got, item.time?.spoken ? { anyAttack: true } : {}));
     take = { grade: res.grade, feel: res.feel, swing: res.swing };
   } else if (item.kind === 'song' && plan && span && item.song?.freeUntil !== undefined && item.song.freeAgain) {
     const res = gradeCollaMulti(item, got, plan, span.from, span.to, collaRejoins ?? []);
@@ -864,7 +878,7 @@ function emitTimedDetail(item: VocalItem, got: SungFrame[], take: Take, plan: So
     for (const x of take.grade.metrics) if (m[x.key] === undefined) m[x.key] = x.value;
     const c = { lesson: `vocal-${item.level}`, verdict: take.grade.score >= (vocalLevelByRef(item.level)?.pass ?? 0.6) ? 'clean' : 'not', acc: take.grade.score, m, key: item.kind === 'time' ? null : tonicPc, ...(take.agc !== undefined ? { agc: take.agc } : {}), loop, why: take.grade.weakest };
     let rows: TakeDetail[] = [];
-    if (item.kind === 'time') rows = timeDetailRows(item, voiceOnsets(got), take.feel ?? null, c);
+    if (item.kind === 'time') rows = timeDetailRows(item, voiceOnsets(got, item.time?.spoken ? { anyAttack: true } : {}), take.feel ?? null, c);
     else if (item.kind === 'song' && plan && span && take.song) rows = songDetailRows(item, take.song, plan, span.from, span.to, c);
     else if (item.kind === 'scat' && item.scat) {
       const ch = scatChart(item, tonicPc);

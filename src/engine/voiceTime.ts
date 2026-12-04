@@ -31,8 +31,13 @@ export function voiceOnsets(frames: SungFrame[], o: { minGap?: number; rise?: nu
   const minGap = o.minGap ?? 0.11;
   const rise = o.rise ?? 8;
   if (frames.length < 3) return [];
-  const ds = frames.map((f) => dbOf(f.rms));
-  const sorted = [...ds].sort((a, b) => a - b);
+  // SPEC-SUNG-TIME §4.4 / SPEC-VOICE-2 §4.6: a frame the app's own click blanked is unknown — neither voice nor a gap.
+  // It carries the level before it, so the click's energy never makes a rise (or a dip) and never sets the floor or peak.
+  const ds: number[] = [];
+  for (let i = 0; i < frames.length; i++) ds.push(frames[i].blanked ? (i ? ds[i - 1] : -100) : dbOf(frames[i].rms));
+  const known = ds.filter((_, i) => !frames[i].blanked);
+  if (known.length < 3) return [];
+  const sorted = [...known].sort((a, b) => a - b);
   const floor = sorted[Math.floor(sorted.length * 0.1)];
   const peak = sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * 0.95))];
   // Above the room, but never above "10 dB under the loud part" (a legato take has almost no quiet frames).
@@ -69,6 +74,7 @@ export function voiceOnsets(frames: SungFrame[], o: { minGap?: number; rise?: nu
       }
     }
     // Voice starting after a stretch without it.
+    if (f.blanked) continue;
     const v = voicedF(f) && ds[i] >= thr - 6;
     if (v && unvoiced * (frames[i].t - frames[i - 1].t) >= 0.06) add(f.t);
     unvoiced = v ? 0 : unvoiced + 1;

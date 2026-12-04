@@ -100,15 +100,16 @@ describe('V2-MIG-1 cases', () => {
 
   it('(b) the first new-build write: one merge makes the v2 entry (seed `set` at the v1 op time, placedlv, then the op)', () => {
     const p = withRows(v1Rows({ 'v-time': 3 }, { 'v-time': op(3, 'max', T1) }));
-    const out = levelTestRows(p, voiceResult({ 'v-time': 4 }), { 'v-time': 3 }, new Date('2026-12-03T10:00:00Z'), '2026-12-03');
+    // Stage 10a built the entry 2411, 2413–2415 (released 2026-12-06): a test after that, at 8 in the shown new order
+    // (2411, 2413, 2414, 2415, 1101, 1102, 1103 done) — not the old place shifted, not the translated 1
+    const out = levelTestRows(p, voiceResult({ 'v-time': 8 }), { 'v-time': 3 }, new Date('2026-12-07T10:00:00Z'), '2026-12-07');
     const e = v2Entry(out.axisRows, 'v-time')!;
     expect(e).toBeDefined();
     expect(e.base).toBeUndefined();
     expect(e.ops).toContainEqual([1, 1, at36(T1)]);
-    expect(e.ops).toContainEqual([shownToV2('v-time', 4), 0, at36('2026-12-03T10:00:00Z')]);
-    // 4 in the shown new order (1101, 1102, 1103 done) — not the old place shifted, not the translated 1
-    expect(out.starts['v-time']).toBe(4);
-    expect(fam('v-time').refs.slice(0, 3)).toEqual([1101, 1102, 1103]);
+    expect(e.ops).toContainEqual([shownToV2('v-time', 8), 0, at36('2026-12-07T10:00:00Z')]);
+    expect(out.starts['v-time']).toBe(8);
+    expect(fam('v-time').refs.slice(0, 7)).toEqual([2411, 2413, 2414, 2415, 1101, 1102, 1103]);
     const placed = daysOf(out.axisRows, 'placedlv');
     expect(placed['vocal:1101']).toBeDefined();
     expect(placed['vocal:1102']).toBeDefined();
@@ -229,11 +230,15 @@ describe('V2-MIG-1 cases', () => {
 });
 
 describe('review fixes: unbuilt levels are never placed by an op written before they were built (§6.2)', () => {
-  it('(b) contents: v-time v1 3 + a test at 4 places exactly 1101, 1102, 1103 (never 2411–2416)', () => {
+  it('(b) contents: v-time v1 3 + a test before the entry release, past 1103, places exactly 1101, 1102, 1103 (never 2411–2416)', () => {
     const p = withRows(v1Rows({ 'v-time': 3 }, { 'v-time': op(3, 'max', T1) }));
-    const out = levelTestRows(p, voiceResult({ 'v-time': 4 }), { 'v-time': 3 }, new Date('2026-12-03T10:00:00Z'), '2026-12-03');
+    // shown 8 = past 2411, 2413, 2414, 2415, 1101, 1102, 1103; the op is written before 2026-12-06, so the entry stays unplaced
+    const out = levelTestRows(p, voiceResult({ 'v-time': 8 }), { 'v-time': 3 }, new Date('2026-12-03T10:00:00Z'), '2026-12-03');
     expect([...voicePlaced('v-time', out.axisRows, { 'v-time': 3 })].sort((a, b) => a - b)).toEqual([1101, 1102, 1103]);
-    expect(out.starts['v-time']).toBe(4);
+    // after the release the same test places the entry too
+    const later = levelTestRows(p, voiceResult({ 'v-time': 8 }), { 'v-time': 3 }, new Date('2026-12-07T10:00:00Z'), '2026-12-07');
+    expect([...voicePlaced('v-time', later.axisRows, { 'v-time': 3 })].sort((a, b) => a - b)).toEqual([1101, 1102, 1103, 2411, 2413, 2414, 2415]);
+    expect(later.starts['v-time']).toBe(8);
   });
 
   it('a start past the family end stops after its last built level; 2410 and the unbuilt entry levels stay unplaced', () => {
@@ -249,6 +254,7 @@ describe('review fixes: unbuilt levels are never placed by an op written before 
 
   it('once a level is built, an op written before its release still never places it; a later op does', () => {
     const since = VOICE2_BUILT_SINCE as Record<number, string>;
+    const kept = since[2411];
     try {
       since[2411] = at36('2027-01-01T00:00:00Z');
       expect(voicePlaceableBy(2411, at36('2026-12-03T10:00:00Z'))).toBe(false);
@@ -261,7 +267,8 @@ describe('review fixes: unbuilt levels are never placed by an op written before 
       expect(voicePlaced('v-time', mergeAxisRows(old, v2op), {}).has(2411)).toBe(true);
       expect(voicePlaced('v-time', mergeAxisRows(old, v2op), {}).has(2412)).toBe(false);
     } finally {
-      delete since[2411];
+      if (kept === undefined) delete since[2411];
+      else since[2411] = kept;
     }
   });
 

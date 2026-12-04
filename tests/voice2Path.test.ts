@@ -130,8 +130,8 @@ describe('V2-PATH-1: beginner pacing on the voice path (§4.2, AUD F1.2)', () =>
   const cat = stepCatalogue().filter((s) => eligible(s, courseBase('voice', 'hobby')));
   for (const [fam, id] of [
     ['v-scale', 'vocal:106'],
-    ['v-sight', 'vocal:1901'],
-    ['v-ear', 'vocal:1207'],
+    ['v-sight', 'vocal:404'], // (1901 before stage 10a; the T0–T2 time entry now fills the first units)
+    ['v-ear', 'vocal:1202'],
     ['v-time', 'vocal:1105'],
   ] as const)
     it(`a far-above step waits one unit only, across rebuilds, and its ladder slot is refilled (${fam})`, () => {

@@ -26,7 +26,9 @@ export function gradeTime(item: VocalItem, onsets: number[]): TimeResult {
   const ts = item.time!;
   const beat = 60 / ts.bpm;
   const grid = ts.hits.map((b) => b * beat);
-  const win = Math.min(0.25, beat * 0.4);
+  // SPEC-VOICE-2 §4.6: the new levels (2401–2455) take ST's in-time window, max(120 ms, ⅓ beat); the older time items
+  // keep theirs (their grades and tests stay as they were).
+  const win = item.level >= 2401 && item.level <= 2455 ? Math.max(0.12, beat / 3) : Math.min(0.25, beat * 0.4);
   if (onsets.length < 2) return { grade: UNCLEAR, feel: null };
   const out: MetricScore[] = [];
   let feel: TimeFeel | null = null;

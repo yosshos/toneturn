@@ -1787,6 +1787,9 @@ export function buildPath(inp: PathInput): PathView {
     // Simulate success for the projection.
     for (const p of order) {
       taken.add(p.s.id);
+      // SPEC-VOICE-2 §4.2 pacing: a step built in this pass opens its next level after this unit (heldBefore), as it will
+      // once this unit is frozen, so the projection defers exactly what the rebuild will.
+      unitOfStep.set(p.s.id, n);
       F.set(p.s.skill, Math.max(fr(p.s.skill), Math.min(fr(p.s.skill) + 40, p.s.difficulty + 50)));
     }
     const unitId = `u${n}`;

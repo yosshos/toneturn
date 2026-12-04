@@ -88,6 +88,49 @@ export const TIME_LEVELS: VocalLevel[] = [
   ...meterLevels(),
 ];
 
+// ---------------------------------------------------------------- SPEC-VOICE-2 §4.7.2 Time at T0–T2 (2411–2416)
+// Before 1101 (T2) in v-time. Each item is a rhythm built only from the values the spec names for its level; the sung
+// pitch is free (one note), only the onsets are graded (VoiceTimed, the ST click, blanking and zero; §4.6).
+// 2412 (one bar of spoken echo: its note values) and 2416 (the click on 2 and 4: what is sung) are not built: the spec
+// leaves their content open.
+
+const ST_SAY = {
+  wholeHalf: { en: 'One note on "dah": whole and half notes, each one started on its click. Start every note again.', he: 'צליל אחד על "דה": שלמים וחצאים, כל אחד מתחיל על הקליק שלו. התחילו כל צליל מחדש.' },
+  rests: { en: 'One note on "dah" on the beats; stay silent on the rests.', he: 'צליל אחד על "דה" על הפעמות; שקט בהפסקות.' },
+  spoken: { en: 'Listen to two bars, then say them back on "dah", spoken, in time.', he: 'הקשיבו לשתי תיבות, ואז אמרו אותן בחזרה על "דה", בדיבור, בזמן.' },
+  echo: { en: 'Listen to two bars, then sing them back on "dah": the rests silent, the tied note held through.', he: 'הקשיבו לשתי תיבות, ואז שירו אותן בחזרה על "דה": שקט בהפסקות, והצליל הקשור מוחזק עד הסוף.' },
+};
+/** One note on the click: onsets `hits` (beats) over `bars` bars of 4/4, every beat clicked. */
+const ONE = (bpm: number, bars: number, hits: number[], say: Bi, difficulty: number): Item => ({ ...TIME(bpm, bars, hits, 'on', difficulty, { say }), at: 0.4 });
+/** Call and response, two bars each: the app plays the call (its written lengths), the singer answers in bars 3–4. */
+const ECHO2 = (bpm: number, call: number[], durs: number[], say: Bi, difficulty: number, spoken = false): Item => ({
+  kind: 'time',
+  seconds: (5 * 4 * 60) / bpm,
+  reference: 'before',
+  at: 0.4,
+  time: { bpm, meter: 4, bars: 4, hits: call.map((x) => x + 8), feel: 'call', call, callDurs: durs, answerAt: 8, say, ...(spoken ? { spoken: true } : {}) },
+  difficulty,
+});
+
+export const TIME_ENTRY_LEVELS: VocalLevel[] = [
+  // 2411 (T0): one note, whole and half notes on the click, ♩60
+  lv(2411, 0.6, [ONE(60, 4, [0, 4, 8, 12], ST_SAY.wholeHalf, 720), ONE(60, 4, [0, 2, 4, 6, 8, 10, 12, 14], ST_SAY.wholeHalf, 730), ONE(60, 4, [0, 4, 6, 8, 12, 14], ST_SAY.wholeHalf, 740), ONE(60, 4, [0, 2, 4, 8, 10, 12], ST_SAY.wholeHalf, 750)]),
+  // 2413 (T1, GAP V9 Stoloff): spoken scat, a two-bar call with eighths, answered
+  lv(2413, 0.6, [
+    ECHO2(80, [0, 1, 1.5, 2, 3, 4, 5, 5.5, 6], [1, 0.5, 0.5, 1, 1, 1, 0.5, 0.5, 2], ST_SAY.spoken, 820, true),
+    ECHO2(84, [0, 0.5, 1, 2, 2.5, 3, 4, 6], [0.5, 0.5, 1, 0.5, 0.5, 1, 2, 2], ST_SAY.spoken, 830, true),
+    ECHO2(88, [0, 1, 2, 2.5, 3, 4, 4.5, 5, 6], [1, 1, 0.5, 0.5, 1, 0.5, 0.5, 1, 2], ST_SAY.spoken, 840, true),
+  ]),
+  // 2414 (T1, RSL G1): one note with quarter rests, ♩70–80
+  lv(2414, 0.6, [ONE(70, 4, rep([0, 1, 2], 4), ST_SAY.rests, 850), ONE(76, 4, rep([0, 2, 3], 4), ST_SAY.rests, 860), ONE(80, 4, [0, 1, 2, 5, 6, 7, 8, 10, 12, 13, 15], ST_SAY.rests, 870)]),
+  // 2415 (T2, RSL G2): a two-bar echo with eighths, rests and a tie
+  lv(2415, 0.6, [
+    ECHO2(80, [0, 1, 1.5, 3, 4.5, 5, 6], [1, 0.5, 1, 1.5, 0.5, 1, 1], ST_SAY.echo, 900),
+    ECHO2(84, [0, 0.5, 1, 2, 3.5, 5, 6, 6.5], [0.5, 0.5, 1, 1, 1.5, 1, 0.5, 0.5], ST_SAY.echo, 910),
+    ECHO2(88, [0, 2, 2.5, 4, 5.5, 6, 7], [1.5, 0.5, 1.5, 1, 0.5, 1, 1], ST_SAY.echo, 920),
+  ]),
+];
+
 
 // ---------------------------------------------------------------- F13 songs with the band (1300)
 
@@ -506,7 +549,7 @@ export const FIRST_LEVELS: VocalLevel[] = [
 ];
 
 /** Every new level of the families. */
-export const NEW_LEVELS: VocalLevel[] = [...AUDIT7_VOICE_LEVELS, ...VOICE_TOP_LEVELS, ...FIRST_LEVELS, ...EAR_P3_LEVELS, ...SONG_ECHO_LEVELS, ...MICRO_LEVELS, ...READ_LEVELS, ...MY_SONG_LEVELS, ...STANDARD_MORE_LEVELS, ...SCAT_P2_LEVELS, ...SIGHT_MORE_LEVELS, ...ARPEGGIO_LEVELS, ...SCAT_MORE_LEVELS, ...BREATH_LEVELS, ...PITCH_LEVELS, ...RANGE_LEVELS, ...DYN_LEVELS, ...VIB_LEVELS, ...TIME_LEVELS, ...EAR_LEVELS, ...SONG_LEVELS, ...STANDARD_LEVELS, ...SCAT_LEVELS, ...RUN_LEVELS, ...AGILITY_LEVELS, ...HARMONY_MORE_LEVELS, ...INFLECT_LEVELS];
+export const NEW_LEVELS: VocalLevel[] = [...TIME_ENTRY_LEVELS, ...AUDIT7_VOICE_LEVELS, ...VOICE_TOP_LEVELS, ...FIRST_LEVELS, ...EAR_P3_LEVELS, ...SONG_ECHO_LEVELS, ...MICRO_LEVELS, ...READ_LEVELS, ...MY_SONG_LEVELS, ...STANDARD_MORE_LEVELS, ...SCAT_P2_LEVELS, ...SIGHT_MORE_LEVELS, ...ARPEGGIO_LEVELS, ...SCAT_MORE_LEVELS, ...BREATH_LEVELS, ...PITCH_LEVELS, ...RANGE_LEVELS, ...DYN_LEVELS, ...VIB_LEVELS, ...TIME_LEVELS, ...EAR_LEVELS, ...SONG_LEVELS, ...STANDARD_LEVELS, ...SCAT_LEVELS, ...RUN_LEVELS, ...AGILITY_LEVELS, ...HARMONY_MORE_LEVELS, ...INFLECT_LEVELS];
 
 // ---------------------------------------------------------------- the families
 
@@ -549,7 +592,8 @@ const ALL_VOICE_FAMILIES: VoiceFamily[] = [
   { id: 'v-range', title: { en: 'Range & registers', he: 'מנעד ורגיסטרים' }, refs: [6, 4, ...RANGE_LEVELS.map((l) => l.level)], stage: 'A' },
   // AUDIT-CONTENT-THEORY §ב.5: the family opened on its hardest level (old ladder 9, 16ths at ♩66–80); it now sits after
   // the swing and on-top / laid-back levels, and the family opens on the click.
-  { id: 'v-time', title: { en: 'Time feel', he: 'תחושת זמן' }, refs: [1101, 1102, 1103, 9, 1104, 1105, 1108, 1106, 1109, 1107, 1110, 1111, 1112, 1113], stage: 'A' },
+  // SPEC-VOICE-2 §4.7.2: the T0–T2 entry (2411–2416, built ones only) opens the family, in PLANNED_ORDER's order.
+  { id: 'v-time', title: { en: 'Time feel', he: 'תחושת זמן' }, refs: [...TIME_ENTRY_LEVELS.map((l) => l.level), 1101, 1102, 1103, 9, 1104, 1105, 1108, 1106, 1109, 1107, 1110, 1111, 1112, 1113], stage: 'A' },
   // P3: F10 L1 echo, L3 intervals and L5 audiation as sung levels, where the plan puts them (L2 = ladder 8).
   // §ב.5: sevenths, the octave and ninths after the tensions (appended: saved placement starts keep their levels).
   { id: 'v-ear', title: { en: "The singer's ear", he: 'האוזן של הזמר' }, refs: [1203, 1204, 1201, 8, 1206, 1205, 1202, 1207], stage: 'A' },
@@ -645,7 +689,13 @@ export const VOICE2_UNBUILT_AT_V2: ReadonlySet<number> = new Set([
  * which start ops may place it. A shown level missing here is never placed by a start op (tests/voice2Starts.test.ts
  * lists them, so the build that adds it adds its time).
  */
-export const VOICE2_BUILT_SINCE: Readonly<Record<number, string>> = {};
+export const VOICE2_BUILT_SINCE: Readonly<Record<number, string>> = {
+  // §7 stage 10a, released 2026-12-06T12:00:00Z (at36 of its Unix seconds)
+  2411: 'tpmhc0',
+  2413: 'tpmhc0',
+  2414: 'tpmhc0',
+  2415: 'tpmhc0',
+};
 const cmpAt36 = (a: string, b: string): number => (a.length !== b.length ? a.length - b.length : a < b ? -1 : a > b ? 1 : 0);
 /** §6.2: whether a start op written at `at` (at36) may place `ref`: the level was built when the op was written. */
 export function voicePlaceableBy(ref: number, at: string): boolean {
@@ -856,6 +906,11 @@ export const NEW_LEVEL_NAMES: Record<number, Bi> = {
   1801: { en: 'Scoops and falls', he: 'החלקות פנימה ונפילות' },
   1802: { en: 'Blue-note bends and ghost notes', he: 'כיפופי בלוז וצלילי רפאים' },
   1101: { en: 'On the click', he: 'על הקליק' },
+  // SPEC-VOICE-2 §4.7.2
+  2411: { en: 'Long notes on the click', he: 'צלילים ארוכים על הקליק' },
+  2413: { en: 'Spoken scat, call and answer', he: 'סקאט מדובר, שאלה ותשובה' },
+  2414: { en: 'Quarter rests', he: 'הפסקות רבע' },
+  2415: { en: 'Two-bar echo: rests and a tie', he: 'הד של שתי תיבות: הפסקות וליגטורה' },
   2101: { en: 'Stand tall, hold with the drone', he: 'עומדים זקוף, מחזיקים עם הצליל' },
   2102: { en: 'Lip trill or straw: hold the note', he: 'רטט שפתיים או קשית: מחזיקים צליל' },
   2103: { en: 'Slide onto the note', he: 'מחליקים אל הצליל' },

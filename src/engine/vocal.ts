@@ -677,6 +677,10 @@ export interface TimeSpec {
   /** Call and response: the app's call (beats) is played first, the singer copies it `answerAt` beats later. */
   call?: number[];
   answerAt?: number;
+  /** SPEC-VOICE-2 §4.7.2: the call's written lengths (beats), so a tie sounds as one long note and a rest as silence. */
+  callDurs?: number[];
+  /** SPEC-VOICE-2 §4.6: spoken on "dah" (no pitch asked); the onset is the level's rise either way. */
+  spoken?: boolean;
   /** What to sing, when the feel's own instruction is not enough (odd-meter scat syllables, 3 against 2). */
   say?: { en: string; he: string };
 }
