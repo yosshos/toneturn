@@ -212,13 +212,14 @@ describe('§4.7.4 the new Harmony levels', () => {
 });
 
 describe('review round 2 blocker: a held line passes without headphones', () => {
-  // The gate hears the app's line through the speaker (leak 0.03). The singer holds the target at 1.5, 2 and 3 times the
+  // The gate hears the app's line through the speaker, the leak fluctuating 0.02–0.04 (its loudest, 0.04, is what the gate
+  // learns; review round 3 N1: the 1.3x floor is exercised too). The singer holds the target at 1.5, 2 and 3 times that
   // leak. 2422 reading B also sounds the held 5th in the other voice: with the held note in the gate's list the correct
   // note was dropped (UNCLEAR) below 2.5 times the leak.
   const range = { low: 48, high: 72 };
   const gated = (it: ReturnType<typeof sessionHarmonyItem>, frames: ReturnType<typeof synthHold>) => {
     const gate = new BleedGate(harmonyGatePitches(it, range));
-    for (let i = 0; i < 40; i++) gate.calibrate({ t: i / 50, hz: 440, confidence: 0.9, rms: 0.03 });
+    for (let i = 0; i < 40; i++) gate.calibrate({ t: i / 50, hz: 440, confidence: 0.9, rms: 0.02 + (0.02 * ((i * 7) % 11)) / 10 });
     gate.finishCalibration();
     return gradeTake(it, frames.map((f) => gate.pass(f)), range);
   };
@@ -229,12 +230,12 @@ describe('review round 2 blocker: a held line passes without headphones', () => 
         const held = itemTargets(it1, range)[0];
         const line = (it1.melody!.length * 60) / it1.bpm!;
         for (const k of [1.5, 2, 3]) {
-          const g = gated(it1, synthHold(held, { seconds: line, jitter: 2, rmsFrom: 0.03 * k }).map((f) => ({ ...f, t: f.t + 0.2 })));
+          const g = gated(it1, synthHold(held, { seconds: line, jitter: 2, rmsFrom: 0.04 * k }).map((f) => ({ ...f, t: f.t + 0.2 })));
           expect(g.unclear, `${k}x`).toBeFalsy();
           expect(g.score, `${k}x`).toBeGreaterThanOrEqual(lvl(ref).pass);
         }
         // silent singer: the microphone hears only the app (its own notes, the held one included, at leak level)
-        const leakOnly = synthHold(held, { seconds: line, jitter: 2, rmsFrom: 0.03 }).map((f) => ({ ...f, t: f.t + 0.2 }));
+        const leakOnly = synthHold(held, { seconds: line, jitter: 2, rmsFrom: 0.03 }).map((f, i) => ({ ...f, t: f.t + 0.2, rms: 0.02 + (0.02 * ((i * 7) % 11)) / 10 }));
         const g0 = gated(it1, leakOnly);
         expect(!!g0.unclear || g0.score < lvl(ref).pass).toBe(true);
       });

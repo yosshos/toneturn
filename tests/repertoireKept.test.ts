@@ -11,7 +11,8 @@ import { ladderFamiliesFor, ladderHiddenFor } from '../src/engine/ladderFacts';
 import { DEFAULT_DRILL_SETTINGS } from '../src/engine/drills/types';
 import { unitEndSteps } from '../src/engine/pathBonus';
 
-// the repertoire items each full walk reached at the base (1ea77237)
+// the repertoire items each full walk reached at the base (1ea77237). Known gap (review round 3 N3), not caused by this
+// branch: ear+jazz@1400 lacks ear:odd-ear at the base too (it is in the 1250 walk), so this test does not demand it.
 const BASE: Record<string, string> = {
   'ear+jazz@1250': 'ear:autumn-ear ear:bird-ear ear:blues-forms ear:coltrane-ear ear:functions-ear ear:odd-ear ear:pop-progressions ear:rhythm-ear ear:sing-tunes ear:subs-ear ear:turnarounds-ear ear:two-five-ear jazz:autumn jazz:bird-blues jazz:blue-bossa jazz:blues-basic jazz:blues-f jazz:coltrane-subs jazz:giant jazz:guide-tones jazz:ladybird jazz:maiden jazz:minor-blues jazz:miss-jones jazz:misty jazz:never-another jazz:progressions jazz:rhythm-full jazz:satin jazz:so-what jazz:solar jazz:song-father jazz:stella jazz:tune-up jazz:two-five-keys jazz:valentine',
   'ear+jazz@1400': 'ear:autumn-ear ear:bird-ear ear:blues-forms ear:coltrane-ear ear:functions-ear ear:pop-progressions ear:rhythm-ear ear:sing-tunes ear:subs-ear ear:turnarounds-ear ear:two-five-ear jazz:autumn jazz:bird-blues jazz:blue-bossa jazz:blues-basic jazz:blues-f jazz:coltrane-subs jazz:giant jazz:guide-tones jazz:ladybird jazz:maiden jazz:minor-blues jazz:miss-jones jazz:misty jazz:never-another jazz:progressions jazz:rhythm-full jazz:satin jazz:so-what jazz:solar jazz:song-father jazz:stella jazz:tune-up jazz:two-five-keys jazz:valentine',

@@ -22,7 +22,7 @@ import type { NoteEvent } from '../engine/lesson';
 import { chartBacking, chordAtBeat, parseChart, transposeChart } from '../engine/charts';
 import { embellishPlan, sheetNotes, songBacking, songPlan, voiceSong, type SongGrade, type SongPlan } from '../engine/voiceSongs';
 import { feelVerdict, swingBand, synthDahs, synthLine, voiceOnsetsMarked, type TimeFeel } from '../engine/voiceTime';
-import { collaParts, collaSections, gradeCollaMulti, gradeCollaSong, synthCollaSections, gradeRubatoSong, gradeScat, gradeSong, gradeTime, isVoice2Level, MOTIF_ANSWER_AT, timeClicks, motifCell, phraseFalls, scatCentre, scatChart, scatTurns, songTol } from '../engine/voiceGrade';
+import { collaParts, collaSections, gradeCollaMulti, gradeCollaSong, synthCollaSections, gradeRubatoSong, gradeScat, gradeSong, gradeTime, isVoice2Level, MOTIF_ANSWER_AT, timeClicks, timeTakeOnsets, motifCell, phraseFalls, scatCentre, scatChart, scatTurns, songTol } from '../engine/voiceGrade';
 import { familyOfRef, NEW_LEVEL_NAMES, sparsePassOk, vocalLevelByRef, voiceItemTags } from '../engine/voiceFamilies';
 import { Follower, paceOf, rejoinAt, restAdvice, stretchSegment, sungLine, synthColla, synthRubato, synthTrade, tradeOpening, tradeReply, type RestTake } from '../engine/voiceP2';
 import type { PNote } from '../engine/improvPhrasing';
@@ -541,6 +541,8 @@ export async function captureTimed(a: {
   let collaRejoins: number[] | null = null;
   /** SPEC-VOICE-2 §4.6 / §4.7.2: a new time level (2401–2455) takes ST's click, blanking and zero. */
   const st = item.kind === 'time' && isVoice2Level(item.level);
+  // Review round 3 (S2): with headphones the click never reaches the mic, so nothing is blanked and every attack is timed.
+  const blanked = st && !headphones;
   if (item.kind === 'time' && item.time) {
     const ts = item.time;
     beat = 60 / ts.bpm;
@@ -776,7 +778,7 @@ export async function captureTimed(a: {
     const ready = new Promise<void>((r) => (started = r));
     const cap = new BrowserPitchCapture().sing({
       signal,
-      ...(st ? { blank, blankLatMs: settings.micLatencyMs ?? 70 } : {}),
+      ...(blanked ? { blank, blankLatMs: settings.micLatencyMs ?? 70 } : {}),
       maxMs: (length + 1) * 1000,
       silenceMs: 600_000,
       endSilenceMs: 600_000,
@@ -847,7 +849,7 @@ export async function captureTimed(a: {
   let take: Take;
   if (item.kind === 'time') {
     const on = voiceOnsetsMarked(got, item.time?.spoken ? { anyAttack: true } : {});
-    const res = gradeTime(item, on.t, on.hidden);
+    const res = gradeTime(item, on.t, on.hidden, { blanked });
     take = { grade: res.grade, feel: res.feel, swing: res.swing, ...(res.timingHidden ? { timingHidden: true } : {}) };
   } else if (item.kind === 'song' && plan && span && item.song?.freeUntil !== undefined && item.song.freeAgain) {
     const res = gradeCollaMulti(item, got, plan, span.from, span.to, collaRejoins ?? []);
@@ -866,13 +868,13 @@ export async function captureTimed(a: {
     take = { grade: res.grade, slots: res.slots, kinds: res.kinds, turns: res.turns };
   }
   if (capAgc !== undefined) take.agc = capAgc;
-  if (!SIMULATED && !take.grade.unclear) emitTimedDetail(item, got, take, plan, span, tonicPc, a.loop);
+  if (!SIMULATED && !take.grade.unclear) emitTimedDetail(item, got, take, plan, span, tonicPc, a.loop, blanked);
   return { frames: got, take };
 }
 
 /** SPEC-VOICE-2 §4.5.6: the take's detail rows for the server (time: one; song: a row per phrase and a summary; scat: a
  *  row per chorus). Fire and forget. */
-function emitTimedDetail(item: VocalItem, got: SungFrame[], take: Take, plan: SongPlan | null, span: { from: number; to: number } | null, tonicPc: number, loop: { phrase: number; scale: number } | null) {
+function emitTimedDetail(item: VocalItem, got: SungFrame[], take: Take, plan: SongPlan | null, span: { from: number; to: number } | null, tonicPc: number, loop: { phrase: number; scale: number } | null, blanked: boolean) {
   try {
     const m: Record<string, number> = {};
     for (const x of take.grade.metrics) if (m[x.key] === undefined) m[x.key] = x.value;
@@ -880,7 +882,8 @@ function emitTimedDetail(item: VocalItem, got: SungFrame[], take: Take, plan: So
     let rows: TakeDetail[] = [];
     if (item.kind === 'time') {
       const on = voiceOnsetsMarked(got, item.time?.spoken ? { anyAttack: true } : {});
-      rows = timeDetailRows(item, on.t, take.feel ?? null, c, on.hidden);
+      const g = timeTakeOnsets(item, on.t, on.hidden, blanked);
+      rows = timeDetailRows(item, g.t, take.feel ?? null, c, g.hidden);
     }
     else if (item.kind === 'song' && plan && span && take.song) rows = songDetailRows(item, take.song, plan, span.from, span.to, c);
     else if (item.kind === 'scat' && item.scat) {

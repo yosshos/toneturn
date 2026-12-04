@@ -2,7 +2,8 @@
 // app's own click blanked inside a held note is neither an onset nor a gap.
 import { describe, expect, it } from 'vitest';
 import { familyOfRef, NEW_LEVEL_NAMES, STAGE10_RELEASE_AT, VOICE2_BUILT_SINCE, VOICE2_UNBUILT_AT_V2, vocalLevelByRef, voiceOrderV2 } from '../src/engine/voiceFamilies';
-import { gradeTime, timeClicks } from '../src/engine/voiceGrade';
+import { readFileSync } from 'node:fs';
+import { gradeTime, timeClicks, timeTakeOnsets } from '../src/engine/voiceGrade';
 import { ONE_BAR_RHYTHMS, sessionEchoItem } from '../src/engine/vocal';
 import { sessionEarItem } from '../src/engine/voiceEar';
 import { synthDahs, voiceOnsets, voiceOnsetsMarked } from '../src/engine/voiceTime';
@@ -317,5 +318,113 @@ describe('review round 2 nit: the 2412 session seed is hashed', () => {
     expect(count.size).toBe(ONE_BAR_RHYTHMS.length);
     for (const n of count.values()) expect(n).toBeGreaterThan(120);
     expect(same).toBeLessThan(320);
+  });
+});
+
+describe('review round 3: no on-grid attack never passes; the call is not the answer; early and late alike under the blank', () => {
+  type It = ReturnType<typeof lvl>['items'][number];
+  /** Separate notes: voiced from each onset to 60 ms before the next (at most 0.9 s), quiet between. */
+  const notes = (on: number[], end: number, rms = 0.12, hz: number | null = 220): SungFrame[] => {
+    const out: SungFrame[] = [];
+    for (let k = 0; k <= end * 100; k++) {
+      const t = k / 100;
+      const i = on.findIndex((s, j) => t >= s && t < Math.min(s + 0.9, (on[j + 1] ?? Infinity) - 0.06));
+      out.push(i >= 0 ? { t, hz, confidence: hz ? 0.95 : 0, rms } : { t, hz: null, confidence: 0, rms: 0.002 });
+    }
+    return out;
+  };
+  const clicksOf = (it: It) => {
+    const ts = it.time!;
+    const lead = ts.meter * (60 / ts.bpm);
+    return timeClicks(it).filter((e) => e.perc).map((e) => e.start - lead);
+  };
+  /** A take of these attack times: `blanked` = no headphones (the capture blanks -10..+73 ms of every click). */
+  const grade = (it: It, on: number[], blanked: boolean, f?: SungFrame[]) => {
+    const ts = it.time!;
+    const beat = 60 / ts.bpm;
+    const end = ts.hits[ts.hits.length - 1] * beat + 2;
+    const clicks = clicksOf(it);
+    const fr = (f ?? notes(on, end)).map((x) => (blanked && clicks.some((c) => x.t >= c - 0.01 && x.t <= c + 0.073) ? { ...x, hz: null, confidence: 0, blanked: true } : x));
+    const m = voiceOnsetsMarked(fr, ts.spoken ? { anyAttack: true } : {});
+    return gradeTime(it, m.t, m.hidden, { blanked });
+  };
+  const hitsOf = (it: It) => it.time!.hits.map((h) => h * (60 / it.time!.bpm));
+  const ITEMS = BUILT.flatMap((n) => lvl(n).items);
+  const pass = (it: It) => lvl(it.level).pass;
+
+  it('every note half a beat off (on the "and"s) fails every 2411–2416 item, with or without headphones', () => {
+    for (const it of ITEMS)
+      for (const blanked of [false, true]) {
+        const half = 30 / it.time!.bpm;
+        const g = grade(it, hitsOf(it).map((h) => h + half), blanked);
+        expect(g.grade.score, `${it.id} blanked ${blanked}`).toBeLessThan(pass(it));
+        // never a false "onset 0 ms": no timing metric from an empty mean
+        if (g.feel && g.feel.timed === 0) expect(g.grade.metrics.map((x) => x.key), it.id).toEqual(['coverage']);
+      }
+  });
+
+  it('a silent singer without headphones, the mic hearing only the call (pitchless, at leak level), fails or is unclear on 2412 and 2413', () => {
+    for (const it of [...lvl(2412).items, ...lvl(2412).items.map((x, k) => sessionEchoItem(x, 7 + k)), ...lvl(2413).items]) {
+      const ts = it.time!;
+      const beat = 60 / ts.bpm;
+      const call = ts.call!.map((b) => b * beat);
+      const f = notes(call, ts.hits[ts.hits.length - 1] * beat + 2, 0.02, null);
+      const g = grade(it, [], true, f);
+      expect(g.grade.unclear || g.grade.score < pass(it), it.id).toBe(true);
+    }
+  });
+
+  it('half the answer or less, sung on time, is not a pass (2413, 2415)', () => {
+    for (const it of [...lvl(2413).items, ...lvl(2415).items]) {
+      const hits = hitsOf(it);
+      const g = grade(it, hits.slice(0, Math.floor(hits.length / 2)), false);
+      expect(g.grade.score, it.id).toBeLessThan(pass(it));
+    }
+  });
+
+  it('with headphones nothing is blanked: notes 60 ms late are timed late on 2411, 2412 and 2414 and score below on time', () => {
+    for (const it of [...lvl(2411).items, ...lvl(2412).items, ...lvl(2414).items]) {
+      const late = grade(it, hitsOf(it).map((h) => h + 0.06), false);
+      expect(late.timingHidden, it.id).toBeFalsy();
+      expect(late.feel!.timed, it.id).toBe(hitsOf(it).length);
+      expect(Math.abs(late.feel!.meanMs - 60), it.id).toBeLessThanOrEqual(10);
+      expect(late.grade.score, it.id).toBeLessThan(grade(it, hitsOf(it), false).grade.score);
+    }
+  });
+
+  it('without headphones two notes 40 ms early are hidden like two 40 ms late: neither is timed', () => {
+    for (const n of [2411, 2414, 2416])
+      for (const it of lvl(n).items) {
+        const hits = hitsOf(it);
+        const clicks = clicksOf(it);
+        // the two notes: the first two hits that fall on a click
+        const two = hits.map((h, i) => ({ h, i })).filter(({ h }) => clicks.some((c) => Math.abs(c - h) < 1e-6)).slice(0, 2).map(({ i }) => i);
+        const shifted = (d: number) => hits.map((h, i) => (two.includes(i) ? h + d : h));
+        const early = grade(it, shifted(-0.04), true);
+        const late = grade(it, shifted(0.04), true);
+        expect(early.feel!.timed, it.id).toBe(late.feel!.timed);
+        expect(early.feel!.meanMs, it.id).toBe(late.feel!.meanMs);
+      }
+  });
+});
+
+describe('review round 3 (S2): the screen blanks the clicks only without headphones, and grades and writes rows the same way', () => {
+  it('VoiceTimed: blank = new time level and no headphones; gradeTime and the rows both take it', () => {
+    const src = readFileSync(new URL('../src/ui/VoiceTimed.tsx', import.meta.url), 'utf8');
+    expect(src).toContain('const blanked = st && !headphones;');
+    expect(src).toContain('...(blanked ? { blank, blankLatMs:');
+    expect(src).not.toContain('...(st ? { blank,');
+    expect(src).toContain('gradeTime(item, on.t, on.hidden, { blanked })');
+    expect(src).toContain('timeTakeOnsets(item, on.t, on.hidden, blanked)');
+  });
+  it('timeTakeOnsets: an early attack before a blanked click is hidden, the call is dropped; older items pass through', () => {
+    const it0 = lvl(2411).items[0];
+    expect(timeTakeOnsets(it0, [-0.04, 4, 7.96], [false, false, false], true).hidden).toEqual([true, true, true]);
+    expect(timeTakeOnsets(it0, [-0.04, 4, 7.96], [false, false, false], false).hidden).toEqual([false, false, false]);
+    const echo = lvl(2413).items[0];
+    const beat = 60 / echo.time!.bpm;
+    expect(timeTakeOnsets(echo, [0, beat, echo.time!.answerAt! * beat]).t).toEqual([echo.time!.answerAt! * beat]);
+    const old = lvl(1101).items[0];
+    expect(timeTakeOnsets(old, [-0.04, 0.5], [false, false], true)).toEqual({ t: [-0.04, 0.5], hidden: [false, false] });
   });
 });

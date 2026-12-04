@@ -50,7 +50,8 @@ export function timeDetailRows(item: VocalItem, onsets: readonly number[], feel:
   const notes: SungNoteDetail[] = onsets.map((t, k) => {
     let best: number | null = null;
     for (const g of grid) if (Math.abs(t - g) <= win && (best === null || Math.abs(t - g) < Math.abs(t - best))) best = g;
-    // an attack under a click's blank: counted, its timing unknown (`on` null)
+    // an attack under a click's blank (or, review round 3, just before a blanked click): counted, its timing unknown.
+    // `v` stays 'ok' (it matched a hit); `on: null` on an 'ok' note means "not timed" (an extra note has no hit at all).
     return { t: null, c: null, o: 0, on: best === null || hidden?.[k] ? null : Math.round((t - best) * 1000), v: best === null ? 'extra' : 'ok' };
   });
   const more: Record<string, unknown> = { hits: grid.length, ...(feel ? { matched: feel.n, timed: feel.timed, mean: feel.meanMs, sd: feel.sdMs } : {}) };
