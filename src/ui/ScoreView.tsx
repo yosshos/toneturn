@@ -13,7 +13,7 @@ import { VF_ORNAMENT } from '../engine/ornaments';
 import { graceGroup, markVoice2, signAfterGrace } from './vfGrace';
 import type { SungFrame } from '../engine/sing';
 import { ARROW_MIN_SEC, BLIND_REF, diatonicPos, LINE_BLIND_COLOR, LINE_COLOR, lineTier, lineWidth, rmsRange, sungLinePoints, timeToQ, type LineTier } from '../engine/sungLine';
-import { cursorPos, type ScoreGeometry } from '../engine/piece/scoreCursor';
+import { cursorPos, scoreFitWidth, type ScoreGeometry } from '../engine/piece/scoreCursor';
 
 export { cursorPos, type ScoreGeometry };
 
@@ -146,6 +146,31 @@ export function ScoreView({
     // busy for each key, the next keys and the cursor waiting behind it. The marks are painted on the drawn notes now.
   }, [piece, from, last, perLine, octaveClef, units]);
 
+  // Owner 2026-12-04: the system being played and the WHOLE next one fit the box (both staves of a grand staff) — the
+  // drawing a little narrower (smaller) where the box is too low for two systems at full width. The follow scroll puts
+  // the system being played at the top, so the next one is always read ahead; the finished line is what scrolls away.
+  const [fitW, setFitW] = useState<number | null>(null);
+  useEffect(() => {
+    const box = wrap.current;
+    if (!box || !geo) return;
+    const s0 = geo.bars.find((g) => g.sys === 0);
+    const s1 = geo.bars.find((g) => g.sys === 1);
+    const fit = () => {
+      const mh = parseFloat(getComputedStyle(box).maxHeight);
+      const availH = Number.isFinite(mh) ? mh : window.innerHeight * 0.46;
+      const w = s0 && s1 ? scoreFitWidth({ boxW: box.clientWidth, availH, widthU: geo.width, pitchU: s1.y0 - s0.y0, sysU: s1.y1 - s1.y0, systems: 2 }) : null;
+      setFitW((x) => (x === w ? x : w));
+    };
+    fit();
+    const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(fit);
+    ro?.observe(box);
+    window.addEventListener('resize', fit);
+    return () => {
+      ro?.disconnect();
+      window.removeEventListener('resize', fit);
+    };
+  }, [geo]);
+
   // cursor position (percent of the drawn width / height)
   const cur = geo && cursorBeat !== null && cursorBeat !== undefined ? cursorPos(geo, bars, cursorBeat) : null;
   // keep the cursor's system in view
@@ -233,7 +258,7 @@ export function ScoreView({
 
   return (
     <div className={`score-view${hideNotes ? ' hide-notes' : ''}${sung ? ' sung' : ''}`} ref={wrap} data-score="1" data-hide-notes={hideNotes ? '1' : undefined}>
-      <div className="score-inner">
+      <div className="score-inner" style={fitW ? { width: fitW, marginInline: 'auto' } : undefined} data-score-fit={fitW ?? undefined}>
         {geo && sung && <SungLayer geo={geo} bars={bars} piece={piece} sung={sung} marks={marks} />}
         <div ref={ref} />
         {geo &&

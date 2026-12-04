@@ -72,3 +72,20 @@ export function barAt(bars: readonly { start: number; beats: number }[], beat: n
   const i = bars.findIndex((b) => b.start + b.beats > beat + 1e-9);
   return i < 0 ? bars.length - 1 : i;
 }
+
+/**
+ * Owner 2026-12-04 (desktop: one system and only the top of the next, so at a line change he could not read both hands
+ * of the next line ahead): the drawing's width (px) at which the system being played AND the whole next one fit the
+ * box's height — the notation a little smaller when needed, never below `minGapPx` between staff lines. null = the full
+ * box width already fits (or there is one system only). Units: `pitchU` = one system's top to the next one's, `sysU` =
+ * a system's own height, `extraU` = room for ledger lines below it, all in drawing units of a `widthU`-wide drawing;
+ * `gapU` = the staff's line gap in drawing units; `topPx` = where the follow scroll puts a system's top.
+ */
+export function scoreFitWidth(o: { boxW: number; availH: number; widthU: number; pitchU: number; sysU: number; extraU?: number; gapU?: number; minGapPx?: number; topPx?: number; systems: number }): number | null {
+  if (o.systems < 2 || !(o.boxW > 0) || !(o.availH > 0)) return null;
+  const need = o.pitchU + o.sysU + (o.extraU ?? 20);
+  const s = (o.availH - (o.topPx ?? 8)) / need;
+  const floor = ((o.minGapPx ?? 7) / (o.gapU ?? 10)) * o.widthU;
+  const w = Math.max(Math.min(o.boxW, floor), s * o.widthU);
+  return w >= o.boxW - 1 ? null : Math.round(w);
+}

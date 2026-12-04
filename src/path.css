@@ -2251,6 +2251,9 @@ button.chip.on {
 
 /* score view (0.49) */
 .score-view { position: relative; max-height: 46vh; overflow-y: auto; border-radius: 12px; background: #fff; color: #111; }
+/* owner 2026-12-04: on a wide screen the score gets the room for the system being played and the whole next one
+   (ScoreView narrows the drawing to fit two systems into this height) */
+@media (min-width: 900px) { .pc-practice .score-view { max-height: max(46vh, min(64vh, calc(100vh - 330px))); } }
 .score-view .score-inner { position: relative; }
 .score-view svg { display: block; }
 .score-bar { all: unset; position: absolute; box-sizing: border-box; border-radius: 6px; cursor: pointer; }

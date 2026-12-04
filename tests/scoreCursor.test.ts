@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { parseMusicXml } from '../src/engine/piece/score';
 import { layoutPiece, type LayoutBar } from '../src/engine/piece/layout';
-import { barAt, CARRY_MS, carriedBeat, cursorPos, type ScoreGeometry } from '../src/engine/piece/scoreCursor';
+import { barAt, CARRY_MS, carriedBeat, cursorPos, scoreFitWidth, type ScoreGeometry } from '../src/engine/piece/scoreCursor';
 import { waitGroups } from '../src/ui/WaitMode';
 
 const src = (f: string) => readFileSync(join(__dirname, '..', f), 'utf8');
@@ -140,5 +140,28 @@ describe('wiring', () => {
     expect(sv).not.toMatch(/sn\.setStyle\(\{ fillStyle: MARK/);
     expect(sv).toMatch(/paint\(n, 'data-mark', marks\)/);
     expect(src('src/path.css')).toMatch(/\[data-mark='ok'\] path/);
+  });
+});
+
+describe('two systems in view (owner 2026-12-04: the next line, both hands, read ahead)', () => {
+  // the piece coach's drawing: 4 bars a line = 900 units wide, a grand staff system 200 high, 230 apart
+  const grand = { widthU: 900, pitchU: 230, sysU: 200, systems: 3 };
+  it('a low desktop box: narrowed until two whole grand-staff systems fit', () => {
+    const w = scoreFitWidth({ ...grand, boxW: 820, availH: 390 })!;
+    expect(w).toBeLessThan(820);
+    expect((230 + 200 + 20) * (w / 900) + 8).toBeLessThanOrEqual(390 + 1);
+  });
+  it('never smaller than a 7 px staff gap', () => {
+    const w = scoreFitWidth({ ...grand, boxW: 820, availH: 200 })!;
+    expect((10 * w) / 900).toBeCloseTo(7, 0);
+  });
+  it('a box tall enough keeps the full width; one system has nothing to fit', () => {
+    expect(scoreFitWidth({ ...grand, boxW: 600, availH: 600 })).toBeNull();
+    expect(scoreFitWidth({ ...grand, systems: 1, boxW: 820, availH: 200 })).toBeNull();
+  });
+  it('a phone (one bar a line, 300 units, 46vh of 844 px): two systems, heads still readable', () => {
+    const w = scoreFitWidth({ widthU: 300, pitchU: 230, sysU: 200, systems: 8, boxW: 366, availH: 388 })!;
+    expect((230 + 200 + 20) * (w / 300) + 8).toBeLessThanOrEqual(388 + 1);
+    expect((10 * w) / 300).toBeGreaterThanOrEqual(7);
   });
 });
