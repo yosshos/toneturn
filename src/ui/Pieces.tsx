@@ -782,7 +782,8 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart }: {
     }
     const wrong = miss?.wrongs ?? 0;
     session.current.push({ from: task.from, to: task.to, tempo: 0, clean: ok, wrong, wrongBars });
-    after(r.plan, r.flow, flowLine(r.events, lang, inst), { take: true, issue, wrong, clean: ok });
+    // a missed untimed pass has no step to name ("not clean yet — again" only repeats the count's "again")
+    after(r.plan, r.flow, ok ? flowLine(r.events, lang, inst) : null, { take: true, issue, wrong, clean: ok });
   };
   // owner 2026-12-03 ("check the wrong-note marks again"): the right note off the beat is early / late, not wrong
   const colour = (m: TakeMetrics, from: number): { wrong: number; wrongBars: Record<number, number> } => {
