@@ -10,7 +10,7 @@
   "caseLabel": "case '(ear|voice|keys|guitar|bass|drums|piano)':",
   "courseIdInRegex": "\\((?:\\?:)?(?:[a-z]+\\|)*(?:ear|keys|guitar|bass|drums|voice|piano)\\|(?:[a-z]+\\|)*(?:ear|keys|guitar|bass|drums|voice|piano)(?:\\|[a-z]+)*\\)",
   "courseMembership": "\\.(?:includes|has|indexOf)\\('(?:ear|voice|keys|guitar|bass|drums|piano)'\\)",
-  "courseListLiteral": "\\[\\s*(?:'[a-z0-9-]+',\\s*)*'(?:ear|voice|keys|guitar|bass|drums|piano)',\\s*(?:'[a-z0-9-]+',\\s*)*'(?:ear|voice|keys|guitar|bass|drums|piano)'(?:,\\s*'[a-z0-9-]+')*,?\\s*\\]",
+  "courseListLiteral": "\\[\\s*(?:'[A-Za-z0-9-]+',\\s*)*'(?:ear|voice|keys|guitar|bass|drums|piano)',\\s*(?:'[A-Za-z0-9-]+',\\s*)*'(?:ear|voice|keys|guitar|bass|drums|piano)'(?:,\\s*'[A-Za-z0-9-]+')*,?\\s*\\]",
   "courseKeyedLiteral": "\\{\\s*(?:ear|voice|keys|guitar|bass|drums|piano): [^{}\\n]*?, (?:ear|voice|keys|guitar|bass|drums|piano): "
  },
  "scopes": {
@@ -26,6 +26,16 @@
   "courseMembership": "not-audio",
   "courseListLiteral": "not-audio",
   "courseKeyedLiteral": "not-audio"
+ },
+ "scopeDefs": {
+  "all": {
+   "files": "\\.tsx?$",
+   "exclude": null
+  },
+  "not-audio": {
+   "files": "\\.tsx?$",
+   "exclude": "^audio/"
+  }
  },
  "ceilings": {
   "shortPrefix": {
@@ -403,7 +413,7 @@
    "ui/levelTestMigrate.ts": 1,
    "ui/paper/Gallery.tsx": 2,
    "ui/ProgressOverTime.tsx": 1,
-   "ui/SettingsScreen.tsx": 1,
+   "ui/SettingsScreen.tsx": 2,
    "ui/TeachPhrase.tsx": 1,
    "ui/TodayCards.tsx": 1,
    "ui/Workout.tsx": 1

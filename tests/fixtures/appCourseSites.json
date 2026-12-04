@@ -1154,7 +1154,7 @@
    "text": "const q = f ? inKeyDrills(f, progress.drillItems ?? {}, drillSettingsOf(s).keyOrder, key, startsNow()[family as FamilyId], drillSettingsOf(s).instrument ?? 'piano') : [];",
    "n": 1,
    "hits": 1,
-   "check": "tour:insights",
+   "check": "verbatim",
    "at": [
     5407
    ]
@@ -1218,7 +1218,7 @@
    "text": "todayLevel={improvLevelToday(IMPROV_LEVELS, s.improvBest, wBlocks, (id) => improvOffered(id, drillSettingsOf(s).instrument ?? 'piano', progress.drillItems ?? {}))}",
    "n": 1,
    "hits": 1,
-   "check": "tour:improv",
+   "check": "verbatim",
    "at": [
     5561
    ]

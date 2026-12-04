@@ -603,7 +603,7 @@ const gapFnId = (e: GapEntry, w: Wrong): boolean => e.fn === w.fn && e.ids.test(
 
 /** A literal array with two or more course / instrument ids (§2.2.3). */
 const L_ID = "'(?:ear|voice|keys|guitar|bass|drums|piano)'";
-const L_ANY = "'[a-z0-9-]+'";
+const L_ANY = "'[A-Za-z0-9-]+'"; // upper case too: the Settings instrument picker mixes ids and keys ('Bb'; review round 5 S2)
 const COURSE_LIST_LITERAL_RE = new RegExp(`\\[\\s*(?:${L_ANY},\\s*)*${L_ID},\\s*(?:${L_ANY},\\s*)*${L_ID}(?:,\\s*${L_ANY})*,?\\s*\\]`, 'g');
 /** A course / instrument id list inside a regex: an alternation with two or more ids (SPEC-COURSE-REGISTRY §2.2.2). */
 const COURSE_IN_REGEX_RE = /\((?:\?:)?(?:[a-z]+\|)*(?:ear|keys|guitar|bass|drums|voice|piano)\|(?:[a-z]+\|)*(?:ear|keys|guitar|bass|drums|voice|piano)(?:\|[a-z]+)*\)/g;
@@ -617,23 +617,31 @@ const COURSE_IN_REGEX_RE = /\((?:\?:)?(?:[a-z]+\|)*(?:ear|keys|guitar|bass|drums
 //     within the base ceilings (+ RAISES): editing a pattern exempts nothing; the change itself is listed in PATTERN_CHANGES;
 //   • a ratchet the base does not have is listed in NEW_RATCHETS (stale once main has it).
 // Off CI the base is origin/main; no git or no origin/main fails closed. In CI (pages.yml on main, fetch-depth 2) the base
-// is the FIRST PARENT's file (HEAD^1): a merge commit is checked against main before the merge, so an unreviewed raise
-// fails on main itself. Stale entries are an error off CI and only a warning in CI (they are stale on main by design the
-// moment their branch lands; the next branch commit removes them). A parent without the file (the commit that brings R3
-// to main) or no parent (depth 1) is equality only, with a warning.
+// is main before the push (RATCHET_BASE = github.event.before; main is fast-forwarded, so the tip carries every pushed
+// commit), else the first parent (HEAD~1). Stale entries are an error off CI and only a warning in CI (they are stale on
+// main by design the moment their branch lands; the first branch commit after the deploy removes them). A base without the
+// file, or none, is equality only, with a warning.
 const CEILINGS_REL = 'tests/fixtures/courseWiringCeilings.json';
 const CEILINGS_FILE = join(__dirname, 'fixtures', 'courseWiringCeilings.json');
-const NOT_AUDIO = (rel: string) => !/^audio\//.test(rel);
+/** The files a ratchet counts in, as data (review round 5 nit 7): stored in the ceilings file, so editing a definition (or
+ *  the file filter) is a scope change, not a silent narrowing. */
+const SRC_FILE_RE = /\.tsx?$/;
+const SCOPE_DEFS = {
+  all: { files: SRC_FILE_RE.source, exclude: null },
+  'not-audio': { files: SRC_FILE_RE.source, exclude: '^audio/' },
+} as const satisfies Record<string, { files: string; exclude: string | null }>;
+const inScope = (d: { exclude: string | null }) => (rel: string) => d.exclude === null || !new RegExp(d.exclude).test(rel);
+const NOT_AUDIO = inScope(SCOPE_DEFS['not-audio']);
 const C_ID = "'(?:ear|voice|keys|guitar|bass|drums)'";
 /** 1–3 letter id prefixes that are not courses (item / lesson / result kinds). A prefix not listed here is counted, so a new
- *  course's prefix (tp-, fl-, vn-, cl-, s-…) still fails. */
+ *  course's prefix (tpt-, fl-, vn-, cla-, s-…; D18) still fails. */
 const NON_COURSE_PREFIXES = ['arp', 'bh', 'bw', 'cc', 'cm', 'cx', 'da', 'dim', 'enc', 'gm', 'gop', 'gs', 'hl', 'hm', 'kl', 'lh', 'ln', 'log', 'my', 'pl', 'rep', 'rh', 'rm', 'sb', 'sf', 'sw', 'tn', 'to', 'tx', 'wk', 'xpc'];
 const NC = `(?!(?:${NON_COURSE_PREFIXES.join('|')})-)`;
 /** A regex id prefix: one letter set, an alternation with a one-letter member, or a 1–3 letter prefix not in the allow-list. */
 const RX_PREFIX = `(?:\\((?:[a-z]+\\|)*[a-z](?:\\|[a-z]+)*\\)|\\[[a-z]+\\]|${NC}[a-z]{1,3})-`;
 /** The file scopes a ratchet can count in. The scope is stored in the ceilings file with the pattern: narrowing it is a
  *  pattern change (review round 4 S4). */
-const SCOPES = { all: (_rel: string) => true, 'not-audio': NOT_AUDIO } as const;
+const SCOPES = { all: inScope(SCOPE_DEFS.all), 'not-audio': NOT_AUDIO } as const;
 type Scope = keyof typeof SCOPES;
 const RATCHETS: Record<string, { re: RegExp; scope?: Scope }> = {
   /** startsWith('<1–3 letters>-'): family prefix checks (non-course kinds excluded by NON_COURSE_PREFIXES). */
@@ -683,7 +691,7 @@ const NEW_RATCHETS: { ratchet: string; why: string }[] = [
 /** Reviewed removals of a ratchet main has (stale once main drops it). */
 const REMOVED_RATCHETS: { ratchet: string; why: string }[] = [
 ];
-interface CeilingsFile { patterns: Record<string, string>; scopes?: Record<string, Scope>; ceilings: Record<string, Record<string, number>> }
+interface CeilingsFile { patterns: Record<string, string>; scopes?: Record<string, Scope>; scopeDefs?: Record<string, { files: string; exclude: string | null }>; ceilings: Record<string, Record<string, number>> }
 const scopeOf = (name: string): Scope => RATCHETS[name]?.scope ?? 'all';
 /** Counts per file, memoized by (pattern, flags, scope): the one-way check re-counts a base pattern without a re-scan. */
 const COUNTS = new Map<string, Record<string, number>>();
@@ -765,7 +773,11 @@ const oneWayProblems = (next: CeilingsFile, base: CeilingsFile | null, count: Co
     const b = base as CeilingsFile;
     const allowed = (f: string, n: number) => n <= (b.ceilings[name]?.[f] ?? 0) || RAISES.some((r) => r.ratchet === name && r.file === f && r.to >= n);
     const baseScope = b.scopes?.[name];
-    const changed = b.patterns[name] !== next.patterns[name] || (baseScope !== undefined && baseScope !== (next.scopes?.[name] ?? 'all'));
+    const nextScope = next.scopes?.[name] ?? 'all';
+    const defOf = (f: CeilingsFile, sc: string) => JSON.stringify(f.scopeDefs?.[sc] ?? null);
+    // a scope whose definition changed counts as a changed scope (both files must carry definitions)
+    const changed = b.patterns[name] !== next.patterns[name] || (baseScope !== undefined && baseScope !== nextScope)
+      || (!!b.scopeDefs && !!next.scopeDefs && defOf(b, baseScope ?? nextScope) !== defOf(next, nextScope));
     // an unchanged ratchet: no file above its base ceiling. A changed one (pattern or scope) counts new forms, so its own
     // ceilings may rise; the guard is the base pattern in the base scope on today's tree.
     if (!changed) for (const [f, n] of Object.entries(next.ceilings[name])) if (!allowed(f, n)) out.push(`${name} ${f}: ${b.ceilings[name]?.[f] ?? 0} → ${n} (needs a RAISES entry)`);
@@ -1038,6 +1050,7 @@ const LITERAL_LISTS: ListSite[] = [
   { file: 'engine/badgeCtx.ts', anchor: 'export const BADGE_COURSES: CourseId[] = ', name: 'BADGE_COURSES', rule: 'all' },
   { file: 'engine/badgeLicks.ts', anchor: 'export const LICK_INSTRUMENTS: LickInstrument[] ', name: 'LICK_INSTRUMENTS', rule: 'union:LickInstrument' },
   { file: 'engine/badgeMigrate.ts', anchor: 'const COURSES = ', name: 'COURSES (badges v1)', content: 'one-time legacy migration: a new course has no v1 data' },
+  { file: 'ui/SettingsScreen.tsx', anchor: "'keys', 'strings', 'C', 'Bb'", name: 'instrument picker (transposition)', content: 'settings.instrument: transposition choices (C, Bb, Eb, F) beside a few instruments; sax maps to Eb / Bb through the saxType sync of SPEC-SAX, so no new option' },
   { file: 'engine/badgeText.ts', anchor: 'if (c && ', name: 'instCourse', rule: 'all' },
   { file: 'engine/channelPlan.ts', anchor: 'export const RATED_COURSES = ', name: 'RATED_COURSES', decide: 'RATED_COURSES', space: 'course', why: 'self-rated channel start (CourseStart, Settings)' },
   { file: 'engine/courses.ts', anchor: 'export const JAZZ_FOCUS_COURSES: CourseId[] = ', name: 'JAZZ_FOCUS_COURSES', rule: 'all' },
@@ -1142,7 +1155,7 @@ const listHits = (): { file: string; line: number; i: number; ids: string[] }[] 
       const line = text.slice(0, m.index).split('\n').length - 1;
       const i = seen.get(line) ?? 0;
       seen.set(line, i + 1);
-      out.push({ file: rel, line, i, ids: [...m[0].matchAll(/'([a-z0-9-]+)'/g)].map((x) => x[1]) });
+      out.push({ file: rel, line, i, ids: [...m[0].matchAll(/'([A-Za-z0-9-]+)'/g)].map((x) => x[1]) });
     }
   }
   return out;
@@ -1179,7 +1192,7 @@ function srcFiles(dir = SRC): string[] {
   if (dir === SRC && SRC_FILES) return SRC_FILES;
   const out = readdirSync(dir).flatMap((n) => {
     const p = join(dir, n);
-    return statSync(p).isDirectory() ? srcFiles(p) : /\.tsx?$/.test(n) ? [p] : [];
+    return statSync(p).isDirectory() ? srcFiles(p) : SRC_FILE_RE.test(n) ? [p] : [];
   });
   if (dir === SRC) SRC_FILES = out;
   return out;
@@ -1316,7 +1329,7 @@ describe('R3 course wiring: every course is handled explicitly everywhere', () =
     expect(file.sites.filter((x) => !APP_CHECK.test(x.check)).map((x) => x.text), 'every site needs a check type').toEqual([]);
     expect(file.sites.filter((x) => x.check === 'not-course' && !x.why).map((x) => x.text), 'a not-course site needs a why').toEqual([]);
     // handler props, completion writes and session ids are invisible to an aria snapshot: never tour:* (S2)
-    expect(file.sites.filter((x) => x.check.startsWith('tour:') && /\bon[A-Z]\w*=|\bload\w*=|recordCompletion|sessionId/.test(x.text)).map((x) => x.text)).toEqual([]);
+    expect(file.sites.filter((x) => x.check.startsWith('tour:') && /\bon[A-Z]\w*=|\bload\w*=|recordCompletion|sessionId|\?\? '(?!ear')[a-z]+'/.test(x.text)).map((x) => x.text)).toEqual([]);
     // the hits equal the ceilings these ratchets give App.tsx (no fixed sum here)
     const ceil = JSON.parse(readFileSync(CEILINGS_FILE, 'utf8')) as CeilingsFile;
     expect(file.sites.reduce((a, x) => a + x.n * x.hits, 0)).toBe(APP_RATCHETS.reduce((a, r) => a + (ceil.ceilings[r]['ui/App.tsx'] ?? 0), 0));
@@ -1377,10 +1390,11 @@ describe('R3 course wiring: every course is handled explicitly everywhere', () =
     const now = ratchetCounts();
     const patterns = Object.fromEntries(Object.entries(RATCHETS).map(([k, r]) => [k, r.re.source]));
     const scopes = Object.fromEntries(Object.keys(RATCHETS).map((k) => [k, scopeOf(k)])) as Record<string, Scope>;
-    if (process.env.WIRING_CEILINGS_WRITE) writeFileSync(CEILINGS_FILE, `${JSON.stringify({ patterns, scopes, ceilings: now } satisfies CeilingsFile, null, 1)}\n`);
+    if (process.env.WIRING_CEILINGS_WRITE) writeFileSync(CEILINGS_FILE, `${JSON.stringify({ patterns, scopes, scopeDefs: SCOPE_DEFS, ceilings: now } satisfies CeilingsFile, null, 1)}\n`);
     const file = JSON.parse(readFileSync(CEILINGS_FILE, 'utf8')) as CeilingsFile;
     expect(file.patterns, 'a ratchet pattern changed: rewrite the ceilings (WIRING_CEILINGS_WRITE=1)').toEqual(patterns);
     expect(file.scopes, 'a ratchet scope changed: rewrite the ceilings (WIRING_CEILINGS_WRITE=1)').toEqual(scopes);
+    expect(file.scopeDefs, 'a scope definition changed: rewrite the ceilings, and list the ratchets in PATTERN_CHANGES').toEqual(SCOPE_DEFS);
     const diff: string[] = [];
     for (const name of Object.keys(RATCHETS)) {
       const files = new Set([...Object.keys(now[name]), ...Object.keys(file.ceilings[name] ?? {})]);
