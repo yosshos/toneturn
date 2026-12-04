@@ -5,7 +5,7 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_RANGE, gradeTake, HARMONY_VERTICALS, harmonyGatePitches, harmonyLine, itemAccompaniment, itemTargets, sessionHarmonyItem, synthHold, synthMelody, type HarmonyGen } from '../src/engine/vocal';
 import { sessionEarItem } from '../src/engine/voiceEar';
-import { familyOfRef, NEW_LEVEL_NAMES, VOICE2_BUILT_SINCE, VOICE2_UNBUILT_AT_V2, vocalLevelByRef, voiceOrderV2 } from '../src/engine/voiceFamilies';
+import { familyOfRef, NEW_LEVEL_NAMES, STAGE10_RELEASE_AT, VOICE2_BUILT_SINCE, VOICE2_UNBUILT_AT_V2, vocalLevelByRef, voiceOrderV2 } from '../src/engine/voiceFamilies';
 import { voiceAxisOf, voiceTierOf } from '../src/engine/voiceTier';
 import { VOICE2_TIER_PLAN } from '../src/engine/voice2Placement';
 import { BleedGate } from '../src/engine/bleed';
@@ -162,7 +162,7 @@ describe('§4.7.4 the new Harmony levels', () => {
       expect(NEW_LEVEL_NAMES[n].en.length).toBeGreaterThan(3);
       expect(NEW_LEVEL_NAMES[n].he.length).toBeGreaterThan(3);
       expect(VOICE2_UNBUILT_AT_V2.has(n)).toBe(true);
-      expect(VOICE2_BUILT_SINCE[n]).toBe(Math.floor(Date.parse('2026-12-06T12:00:00Z') / 1000).toString(36));
+      expect(VOICE2_BUILT_SINCE[n]).toBe(Math.floor(Date.parse(STAGE10_RELEASE_AT) / 1000).toString(36));
     }
     expect(lvl(2421).items.every((it) => it.harmonyGen!.gen === 1)).toBe(true);
     expect(lvl(2423).items.every((it) => it.harmonyGen!.gen === 2)).toBe(true);

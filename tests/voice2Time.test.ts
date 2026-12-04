@@ -1,7 +1,7 @@
 // SPEC-VOICE-2 §4.7.2 (§7 stage 10a): Time at T0–T2 — 2411–2416 (2412 and 2416 as the owner decided them 2026-12-04). Their rules, their place in v-time, the ST in-time window max(120 ms, ⅓ beat), and V2-WIN-2: the
 // app's own click blanked inside a held note is neither an onset nor a gap.
 import { describe, expect, it } from 'vitest';
-import { familyOfRef, NEW_LEVEL_NAMES, VOICE2_BUILT_SINCE, VOICE2_UNBUILT_AT_V2, vocalLevelByRef, voiceOrderV2 } from '../src/engine/voiceFamilies';
+import { familyOfRef, NEW_LEVEL_NAMES, STAGE10_RELEASE_AT, VOICE2_BUILT_SINCE, VOICE2_UNBUILT_AT_V2, vocalLevelByRef, voiceOrderV2 } from '../src/engine/voiceFamilies';
 import { gradeTime, timeClicks } from '../src/engine/voiceGrade';
 import { ONE_BAR_RHYTHMS, sessionEchoItem } from '../src/engine/vocal';
 import { sessionEarItem } from '../src/engine/voiceEar';
@@ -31,7 +31,7 @@ describe('§4.7.2 the new Time levels', () => {
       for (const it of lvl(n).items) expect(it.time!.say!.he.length, it.id).toBeGreaterThan(10);
       // released with its time (§6.2: an op written before it never places it)
       expect(VOICE2_UNBUILT_AT_V2.has(n)).toBe(true);
-      expect(VOICE2_BUILT_SINCE[n]).toBe(Math.floor(Date.parse('2026-12-06T12:00:00Z') / 1000).toString(36));
+      expect(VOICE2_BUILT_SINCE[n]).toBe(Math.floor(Date.parse(STAGE10_RELEASE_AT) / 1000).toString(36));
     }
   });
 

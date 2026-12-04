@@ -731,20 +731,27 @@ export const VOICE2_UNBUILT_AT_V2: ReadonlySet<number> = new Set([
  * which start ops may place it. A shown level missing here is never placed by a start op (tests/voice2Starts.test.ts
  * lists them, so the build that adds it adds its time).
  */
+/**
+ * The ONE release time of SPEC-VOICE-2 stage 10 (2411–2416, 2421–2425): set it to the deploy time at merge. Start ops
+ * written from it may place those levels (VOICE2_BUILT_SINCE), and the evidence from before it keeps the old order open
+ * (voiceStage10Kept, storage/drillStarts.ts voiceBeforeStage10).
+ */
+export const STAGE10_RELEASE_AT = '2026-12-04T10:00:00Z';
+const at36Of = (iso: string): string => Math.floor(Date.parse(iso) / 1000).toString(36).padStart(6, '0');
+const STAGE10_AT36 = at36Of(STAGE10_RELEASE_AT);
 export const VOICE2_BUILT_SINCE: Readonly<Record<number, string>> = {
-  // §7 stage 10a, released 2026-12-06T12:00:00Z (at36 of its Unix seconds)
-  2411: 'tpmhc0',
-  2413: 'tpmhc0',
-  2414: 'tpmhc0',
-  2415: 'tpmhc0',
-  2412: 'tpmhc0',
-  2416: 'tpmhc0',
-  2422: 'tpmhc0',
-  // §7 stage 10d, same release
-  2421: 'tpmhc0',
-  2423: 'tpmhc0',
-  2424: 'tpmhc0',
-  2425: 'tpmhc0',
+  // §7 stage 10a and 10d, released at STAGE10_RELEASE_AT
+  2411: STAGE10_AT36,
+  2413: STAGE10_AT36,
+  2414: STAGE10_AT36,
+  2415: STAGE10_AT36,
+  2412: STAGE10_AT36,
+  2416: STAGE10_AT36,
+  2422: STAGE10_AT36,
+  2421: STAGE10_AT36,
+  2423: STAGE10_AT36,
+  2424: STAGE10_AT36,
+  2425: STAGE10_AT36,
 };
 const cmpAt36 = (a: string, b: string): number => (a.length !== b.length ? a.length - b.length : a < b ? -1 : a > b ? 1 : 0);
 /** §6.2: whether a start op written at `at` (at36) may place `ref`: the level was built when the op was written. */
@@ -820,14 +827,13 @@ export function voiceOldRuleOpen(passed: ReadonlySet<number>): number[] {
 
 /**
  * Review round 2 of stages 6/10a/10d ([[never-lose-progress]]): v-time and v-harmony as they were shown before stage 10
- * put 2411–2416 and 2421–2425 among them, and the time those levels are released (VOICE2_BUILT_SINCE: 2026-12-06T12:00Z).
+ * put 2411–2416 and 2421–2425 among them, and the time those levels are released (STAGE10_RELEASE_AT).
  * Never edit.
  */
 export const ORDER_BEFORE_STAGE10: Readonly<Record<string, readonly number[]>> = {
   'v-time': [1101, 1102, 1103, 9, 1104, 1105, 1108, 1106, 1109, 1107, 1110, 1111, 1112, 1113],
   'v-harmony': [201, 202, 203, 204, 1701, 205, 1702, 1703],
 };
-export const STAGE10_RELEASE_AT = '2026-12-06T12:00:00Z';
 /**
  * The levels a learner keeps open from before stage 10, whatever the new levels in front of them say: a level whose
  * previous one in ORDER_BEFORE_STAGE10 was passed before the release (203 after 202, 1701 after 204), and a family's

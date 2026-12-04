@@ -15,7 +15,7 @@
 import type { Progress, Settings } from './progress';
 import { daysOf, foldStartsEntry, startsOf, unionVoice2StartsRows, type Starts, type StoredOp } from './testRows';
 import type { FamilyId } from '../engine/drills/types';
-import { STAGE10_RELEASE_AT, translateV1, v2ToShown, VOICE_FAMILIES, VOICE_ORDER_V1, voiceOrderV2, voicePlaceableBy, voicePractised, voiceStage10Kept } from '../engine/voiceFamilies';
+import { ORDER_BEFORE_STAGE10, STAGE10_RELEASE_AT, translateV1, v2ToShown, VOICE_FAMILIES, VOICE_ORDER_V1, voiceOrderV2, voicePlaceableBy, voicePractised, voiceStage10Kept } from '../engine/voiceFamilies';
 import { legacyEligible } from '../engine/voicePasses';
 
 type Legacy = Pick<Settings, 'drillStart'> | null | undefined;
@@ -157,24 +157,54 @@ export function voiceGrandfathered(rows: Rows): Set<number> {
 }
 /** §4.3.1: the levels that stay open without a done previous one — practised (this device) ∪ grandfathered (synced) ∪
  *  the levels kept from before stage 10 (voiceStage10Kept). */
-export function voiceKeptOpen(p: Pick<Progress, 'axisRows' | 'vocal'>): ReadonlySet<number> {
+export function voiceKeptOpen(p: Pick<Progress, 'axisRows' | 'vocal'>, legacy?: Starts): ReadonlySet<number> {
   const out = new Set<number>(voicePractised(p));
   for (const r of voiceGrandfathered(p.axisRows)) out.add(r);
-  for (const r of voiceStage10Kept(...voiceBeforeStage10(p))) out.add(r);
+  for (const r of voiceStage10Kept(...voiceBeforeStage10(p, legacy))) out.add(r);
   return out;
 }
 /**
  * The evidence from before stage 10's release: the levels passed before it (`vocal.passed` with a take before it or no
- * take left, as the legacy records judge it; or a sticky pass record dated before it) and the levels sung before it.
+ * take left, as the legacy records judge it; a sticky pass record dated before it; or placed before it:
+ * voicePlacedBeforeStage10, with `legacy` = settings.drillStart) and the levels sung before it.
  */
-export function voiceBeforeStage10(p: Pick<Progress, 'axisRows' | 'vocal'>): [Set<number>, Set<number>] {
+export function voiceBeforeStage10(p: Pick<Progress, 'axisRows' | 'vocal'>, legacy?: Starts): [Set<number>, Set<number>] {
   const release = Date.parse(STAGE10_RELEASE_AT);
   const takes = p.vocal?.takes ?? [];
   const passed = new Set((p.vocal?.passed ?? []).filter((ref) => legacyEligible(ref, takes, release)));
   const r = p.axisRows?.['ax:voice:store'] as { kind: string; passes?: Record<string, { exerciseId: string; at: number }[]> } | undefined;
   if (r?.kind === 'store') for (const ps of Object.values(r.passes ?? {})) for (const x of ps ?? []) if (x.exerciseId.startsWith('vocal:') && x.at < release) passed.add(Number(x.exerciseId.slice(6)));
   const sung = new Set(takes.filter((t) => t.level && Date.parse(t.at) < release).map((t) => t.level));
+  for (const f of Object.keys(ORDER_BEFORE_STAGE10)) for (const ref of voicePlacedBeforeStage10(f, p.axisRows, legacy)) passed.add(ref);
   return [passed, sung];
+}
+
+/**
+ * Review round 3 (B1): the levels a family had placed before stage 10's release count as passed before it (placed opens
+ * the next level the same way): every v1 start (only builds before the release wrote one), the v2 ops written before the
+ * release (folded alone: a later op never moves this set), and the `placedlv` records dated on or before the release day
+ * (days carry no time; the release day counts as before, so nothing placed that day relocks).
+ */
+export function voicePlacedBeforeStage10(family: string, rows: Rows, legacy: Starts | undefined): number[] {
+  const release = Date.parse(STAGE10_RELEASE_AT);
+  const r = readOf(rows, legacy);
+  const out = new Set<number>();
+  const e = r.v2[family];
+  if (e) {
+    const ops = e.ops.filter((o) => parseInt(o[2], 36) * 1000 < release);
+    if (ops.length || e.base !== undefined) for (const x of placedBeforeStart(family, { v2: foldStartsEntry({ base: e.base, ops }), hasV2: true, doneV1: [], ops })) out.add(x);
+  } else {
+    const f = factsOf(family, r);
+    if (f) for (const x of [...placedBeforeStart(family, f), ...f.doneV1]) out.add(x);
+  }
+  const d = new Date(release);
+  const day = d.getUTCFullYear() * 10000 + (d.getUTCMonth() + 1) * 100 + d.getUTCDate();
+  const mine = new Set(voiceOrderV2(family));
+  for (const [k, at] of Object.entries(daysOf(rows, 'placedlv'))) {
+    const ref = Number(k.slice(6));
+    if (k.startsWith('vocal:') && mine.has(ref) && at <= day) out.add(ref);
+  }
+  return [...out];
 }
 
 /**

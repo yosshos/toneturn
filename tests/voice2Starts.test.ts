@@ -100,7 +100,7 @@ describe('V2-MIG-1 cases', () => {
 
   it('(b) the first new-build write: one merge makes the v2 entry (seed `set` at the v1 op time, placedlv, then the op)', () => {
     const p = withRows(v1Rows({ 'v-time': 3 }, { 'v-time': op(3, 'max', T1) }));
-    // Stages 10a and the owner's 2412 / 2416 built the entry 2411–2416 (released 2026-12-06): a test after that, at 10 in
+    // Stages 10a and the owner's 2412 / 2416 built the entry 2411–2416 (released at STAGE10_RELEASE_AT, before 2026-12-07): a test after that, at 10 in
     // the shown new order (2411–2416, 1101, 1102, 1103 done) — not the old place shifted, not the translated 1
     const out = levelTestRows(p, voiceResult({ 'v-time': 10 }), { 'v-time': 3 }, new Date('2026-12-07T10:00:00Z'), '2026-12-07');
     const e = v2Entry(out.axisRows, 'v-time')!;
@@ -232,7 +232,7 @@ describe('V2-MIG-1 cases', () => {
 describe('review fixes: unbuilt levels are never placed by an op written before they were built (§6.2)', () => {
   it('(b) contents: v-time v1 3 + a test before the entry release, past 1103, places exactly 1101, 1102, 1103 (never 2411–2416)', () => {
     const p = withRows(v1Rows({ 'v-time': 3 }, { 'v-time': op(3, 'max', T1) }));
-    // shown 10 = past 2411–2416, 1101, 1102, 1103; the op is written before 2026-12-06, so the entry stays unplaced
+    // shown 10 = past 2411–2416, 1101, 1102, 1103; the op is written before STAGE10_RELEASE_AT, so the entry stays unplaced
     const out = levelTestRows(p, voiceResult({ 'v-time': 10 }), { 'v-time': 3 }, new Date('2026-12-03T10:00:00Z'), '2026-12-03');
     expect([...voicePlaced('v-time', out.axisRows, { 'v-time': 3 })].sort((a, b) => a - b)).toEqual([1101, 1102, 1103]);
     // after the release the same test places the entry too

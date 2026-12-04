@@ -387,7 +387,7 @@ export function vocalSource(c: Ctx): DaSource | null {
   const p = { vocal: v.vocal, axisRows: v.axisRows } as Pick<Progress, 'axisRows' | 'vocal'>;
   const legacy = legacyStarts(c.s);
   const sticky = voiceStickyRefs(p.axisRows);
-  const kept = voiceKeptOpen(p);
+  const kept = voiceKeptOpen(p, legacy);
   const practised = voicePractised(p);
   const passed = new Set<number>([...(v.vocal?.passed ?? []), ...sticky]);
   const now = Date.parse(`${c.day}T12:00:00Z`);

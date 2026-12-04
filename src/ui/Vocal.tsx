@@ -653,7 +653,7 @@ function VoiceFamilies({ t, settings, progress, passed, best, open, onOpen, onLe
   const lang = settings.uiLang === 'en' ? 'en' : 'he';
   // SPEC-VOICE-2 §4.3.1: open by family order on done (passed ∪ sticky passes ∪ placed) and practised levels
   // practised (this device) ∪ grandfathered (the old rule's open levels, synced): §4.3.1 + the review's never-lose rule
-  const practised = useMemo(() => voiceKeptOpen(progress), [progress]);
+  const practised = useMemo(() => voiceKeptOpen(progress, legacyStarts(settings)), [progress, settings]);
   const sticky = useMemo(() => voiceStickyRefs(progress.axisRows), [progress.axisRows]);
   const stages = ['A', 'B', 'C', 'D'] as const;
   const levelBest = (n: number) => {
