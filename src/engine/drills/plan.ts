@@ -4,7 +4,7 @@
 import type { CustomDrill, Drill, DrillSettings, FamilyId, ItemState } from './types';
 import { catalog, generate, keysInOrder, type FamilyDef, type LevelDef } from './generate';
 import { customIncluded, customKeys, customToDrill } from './custom';
-import { drillKeyOf, itemPass, todaysItems, type TodayItem } from './ladder';
+import { drillKeyOf, itemPass, PASS_DAYS, PASS_TAKES, todaysItems, type TodayItem } from './ladder';
 import { micUnmeasurable } from './analyze';
 import { targetBpmOf } from './targetTempo';
 import { FRETLESS_LEVELS } from './bassNiche2';
@@ -127,19 +127,57 @@ const uniq = (ds: Drill[]): Drill[] => {
   return ds.filter((d) => !seen.has(d.itemId) && !!seen.add(d.itemId));
 };
 
+/**
+ * Drills perf (2026-12-04): a level's drill lists, kept per level object and key order. The drills hub asks for every
+ * level of every family on each render (the level pips, the hub's level, the gate's "done"); each call re-keyed every
+ * spec × key through `gen` (a JSON.stringify per drill). A level whose specs `gen` never caches (the written solo
+ * chorus, lick rungs) is never kept here either. The kept entry checks the level's `specs` and `keys` are still the
+ * same arrays; callers get a copy (the list may be filtered or pushed onto).
+ */
+type ListMemo = { specs: LevelDef['specs']; keys: LevelDef['keys']; by: Map<string, Drill[]> };
+const LEVEL_LISTS = new WeakMap<LevelDef, ListMemo>();
+const cachableLevel = (level: LevelDef): boolean => level.specs.every((s) => s.kind !== 'sl-chorus' && s.family !== 'licks');
+function levelList(level: LevelDef, k: string, build: () => Drill[]): Drill[] {
+  if (!cachableLevel(level)) return build();
+  let m = LEVEL_LISTS.get(level);
+  if (!m || m.specs !== level.specs || m.keys !== level.keys) LEVEL_LISTS.set(level, (m = { specs: level.specs, keys: level.keys, by: new Map() }));
+  let ds = m.by.get(k);
+  if (!ds) m.by.set(k, (ds = build()));
+  return ds.slice();
+}
+
+/**
+ * The level's drills, or null when no item of its families was ever played (Load speed 2: then the level is not
+ * generated — every item id of a level starts with its spec's family, tests/loadSpeedCaches.test.ts). A level already
+ * generated skips the families test (it reads every key of the items map; the drills hub asks it of every level), since
+ * a lookup of its items gives the same answer.
+ */
+function levelDrillsIfPlayed(level: LevelDef, items: Record<string, ItemState>, order: DrillSettings['keyOrder']): Drill[] | null {
+  const kept = cachableLevel(level) ? LEVEL_LISTS.get(level) : undefined;
+  if (!kept || kept.specs !== level.specs || kept.keys !== level.keys || !kept.by.has(`L|${String(order)}`)) {
+    const played = itemFamilies(items);
+    if (!level.specs.some((sp) => played.has(sp.family))) return null;
+  }
+  return levelDrills(level, order);
+}
+
 /** Every drill of a level: key by key, each spec (e.g. RH then LH). */
 export function levelDrills(level: LevelDef, order: DrillSettings['keyOrder']): Drill[] {
-  const out: Drill[] = [];
-  for (const key of levelKeys(level, order)) for (const s of level.specs) out.push(gen({ ...s, key }));
-  return uniq(out);
+  return levelList(level, `L|${String(order)}`, () => {
+    const out: Drill[] = [];
+    for (const key of levelKeys(level, order)) for (const s of level.specs) out.push(gen({ ...s, key }));
+    return uniq(out);
+  });
 }
 
 /** One spec of a level through all its keys. */
 export function specDrills(level: LevelDef, specIndex: number, order: DrillSettings['keyOrder']): Drill[] {
-  // a bass standard as a key rung (RESEARCH-TOP-TIERS §1.5): its key is an offset from the lead sheet, so the rung's
-  // row tonic becomes (tonic − std.key) mod 12; the marker never reaches the drill (its item id stays the path's)
-  const { stdKey, ...sp } = level.specs[specIndex] as LevelDef['specs'][number] & { stdKey?: number };
-  return uniq(levelKeys(level, order).map((key) => gen({ ...sp, key: stdKey === undefined ? key : (((key - stdKey) % 12) + 12) % 12 })));
+  return levelList(level, `S${specIndex}|${String(order)}`, () => {
+    // a bass standard as a key rung (RESEARCH-TOP-TIERS §1.5): its key is an offset from the lead sheet, so the rung's
+    // row tonic becomes (tonic − std.key) mod 12; the marker never reaches the drill (its item id stays the path's)
+    const { stdKey, ...sp } = level.specs[specIndex] as LevelDef['specs'][number] & { stdKey?: number };
+    return uniq(levelKeys(level, order).map((key) => gen({ ...sp, key: stdKey === undefined ? key : (((key - stdKey) % 12) + 12) % 12 })));
+  });
 }
 
 // The target tempo of a level's item lives in targetTempo.ts (licks.ts uses it without the catalog's import cycle).
@@ -199,9 +237,8 @@ export function itemFamilies(items: Record<string, ItemState>): Set<string> {
 export function levelStars(level: LevelDef, items: Record<string, ItemState>, order: DrillSettings['keyOrder']): number {
   // Load speed 2: no item of the level's families at all → 0 stars without generating the level (every item id of a
   // level starts with its spec's family — tests/loadSpeedCaches.test.ts sweeps it; the path asks this of every level).
-  if (!level.specs.some((sp) => itemFamilies(items).has(sp.family))) return 0;
-  const ds = levelDrills(level, order);
-  if (!ds.length) return 0;
+  const ds = levelDrillsIfPlayed(level, items, order);
+  if (!ds?.length) return 0;
   const ps = ds.map((d) => itemPass(items[d.itemId], d.startBpm, targetBpmOf(level, d)));
   const n = ps.filter((p) => p.target).length;
   // 0.64 (owner): five stars. 5 = every key at the target tempo, 4 = half, 3 = three keys at target, 2 = a first key
@@ -240,8 +277,41 @@ export function levelKeyProgress(level: LevelDef, items: Record<string, ItemStat
 export const LEVEL_MAX_STARS = 5;
 /** A level counts as done at 3 stars: three keys passed at the target tempo (the path's rule too, owner 0.64). */
 export const LEVEL_DONE_STARS = 3;
-export function levelDone(level: LevelDef, items: Record<string, ItemState>, order: DrillSettings['keyOrder']): boolean {
-  return levelStars(level, items, order) >= LEVEL_DONE_STARS;
+/**
+ * The item kinds ("family:kind", the first two parts of an item id) with an item that could have passed at a target: at
+ * least PASS_TAKES log entries on PASS_DAYS days at any tempo (itemPass reads the same log). Every item of a level starts
+ * "family:kind:" of one of its specs (tests/loadSpeedCaches.test.ts sweeps the catalogues), so a level none of whose
+ * specs is in the set has no item passed at its target: not done, without generating it. For one item snapshot the
+ * caller keeps (the drills hub).
+ */
+export function passableKinds(items: Record<string, ItemState>): Set<string> {
+  const out = new Set<string>();
+  for (const [id, st] of Object.entries(items)) {
+    const a = id.indexOf(':');
+    const b = a < 0 ? -1 : id.indexOf(':', a + 1);
+    const kind = b < 0 ? id : id.slice(0, b);
+    if (out.has(kind) || !st) continue;
+    const all = st.passLog ?? st.history ?? [];
+    if (all.length >= PASS_TAKES && new Set(all.map((x) => x.at.slice(0, 10))).size >= PASS_DAYS) out.add(kind);
+  }
+  return out;
+}
+const specKind = (sp: LevelDef['specs'][number]): string => `${sp.family}:${String((sp as { kind?: unknown }).kind)}`;
+
+export function levelDone(level: LevelDef, items: Record<string, ItemState>, order: DrillSettings['keyOrder'], passable?: ReadonlySet<string>): boolean {
+  // = levelStars(…) >= LEVEL_DONE_STARS (3), counted with an early exit: 3 stars or more ⇔ at least
+  // min(⌈n/2⌉, 3) of the level's n items passed at the target (4 stars at half, 3 at three; tests/drillsHubPerf)
+  // (a kind with a colon of its own can't be told apart by the first two parts: such a level is always read)
+  if (passable && !level.specs.some((sp) => String((sp as { kind?: unknown }).kind).includes(':') || passable.has(specKind(sp)))) return false;
+  const ds = levelDrillsIfPlayed(level, items, order);
+  if (!ds?.length) return false;
+  const need = Math.min(Math.ceil(ds.length / 2), 3);
+  let n = 0;
+  for (const d of ds) {
+    const st = items[d.itemId];
+    if (st && itemPass(st, d.startBpm, targetBpmOf(level, d)).target && ++n >= need) return true;
+  }
+  return false;
 }
 
 /** The level the player works on in a family: the first not-done level, never below the level test's start. */

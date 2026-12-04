@@ -51,7 +51,7 @@ import { MT } from '../i18n/measureText';
 import { NOTE_BAND_NAME, PHRASE_BAND_NAME } from '../engine/phraseOrg';
 import { refreshProfile } from '../storage/profile';
 import { coachRunPlayable, clearCoachRun, clearOpenRun, clearQueueAt, hasCoachRun, loadCoachRun, loadOpenRun, loadQueueAt, queueRunKey, resumedState, saveCoachRun, saveOpenRun, saveQueueAt, type CoachSave } from '../storage/coachRun';
-import { keyList, skillKeysOf, type KeyCell } from '../engine/analysis/keyMastery';
+import { keyList, skillKeysByFamily, skillKeysOf, type KeyCell } from '../engine/analysis/keyMastery';
 import { KeyMap12 } from './KeyMap12';
 import { liveMarksOn, type LiveMarksPref, type LiveTake } from '../engine/drills/liveGrade';
 import { chartCells, noteRoles, rulesKept } from '../engine/drills/chartCells';
@@ -125,7 +125,7 @@ import { applyTake, drillKeyOf, drillMinorOf, familyLevel, newItem, withStageVar
 import { facetGroup } from '../engine/drills/keyFacet';
 import { customKeys, customToDrill } from '../engine/drills/custom';
 import { DrillCreator } from './DrillCreator';
-import { families as familiesOf, levelDone, levelKeys, shownFamilies, specDrills, levelDrills, withBassTuning, itemTargetBpm } from '../engine/drills/plan';
+import { families as familiesOf, levelDone, levelKeys, passableKinds, shownFamilies, specDrills, levelDrills, withBassTuning, itemTargetBpm } from '../engine/drills/plan';
 import { levelLadder } from '../engine/statusLadder';
 import { AssignMark, StatusLadder, TodayMark, type WhereChip } from './ItemHead';
 import { assignedKeys, useMyAssigns } from './itemAssigns';
@@ -561,12 +561,16 @@ export function Drills({ starts, tested = false, lang, settings, onSettings, ite
    * §3.4: today's technique levels for the marks in the topic view (the families and their levels) — the same plan as
    * the workout's technique block (built once per day and minutes; the takes of the day don't move the marks).
    */
+  const hubMatrix = view.k === 'hub' && !!matrixInst(ds.instrument);
   const todayTopicLevels = useMemo(() => {
     if (!today || pView !== 'topic' || (view.k !== 'hub' && view.k !== 'family')) return null;
-    const tt = todayTech({ settings, starts, ds, items, minutes: today.minutes, day: today.day });
+    // Drills perf (2026-12-04): on the hub the marks come with the matrix built a moment after the hub paints (the same
+    // cells todayTech would build: tier, jazz, licks, day and focus as above) — no second matrix on the first render
+    if (hubMatrix && !keyMatrixSum) return null;
+    const tt = todayTech({ settings, starts, ds, items, minutes: today.minutes, day: today.day, ...(hubMatrix && keyMatrixSum ? { cells: keyMatrixSum.cellsList } : {}) });
     return tt ? new Set(tt.plan.map((p) => p.cell.level.id)) : null;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [today?.day, today?.minutes, pView, view.k, ds.instrument]);
+  }, [today?.day, today?.minutes, pView, view.k, ds.instrument, hubMatrix && !!keyMatrixSum]);
   // §5.1: the levels the teacher assigned (the marks)
   const assignedLv = assignedKeys(useMyAssigns());
   /** Today's items (the marks in the key grid and on the key page). */
@@ -1058,7 +1062,30 @@ function Hub({ starts, lang, ds, settings, items, head, channelStrip, onFamily, 
   const bassTuning = bassTuningOf(settings);
   const drums = ds.instrument === 'drums';
   const drumMic = drums && drumMicOf(settings.drumKit);
-  const fams = shownFamilies({ ...ds, bassTuning, drumMic });
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const fams = useMemo(() => shownFamilies({ ...ds, bassTuning, drumMic }), [JSON.stringify(ds), bassTuning, drumMic]);
+  // Drills perf (2026-12-04): the cards' numbers, read once per item snapshot (and family list / starts) — each card used
+  // to scan every item twice for its key strip, once for its tempo level and every level of its family for the pips, on
+  // every render of the screen (the hub re-renders a moment after it opens, when today's plan is ready).
+  const startsKey = JSON.stringify(starts);
+  const cards = useMemo(() => {
+    const inst = ds.instrument ?? 'piano';
+    const byFam = new Map<string, ItemState[]>();
+    for (const s of Object.values(items)) {
+      const g = byFam.get(s.family);
+      if (g) g.push(s);
+      else byFam.set(s.family, [s]);
+    }
+    const keyCells = drums ? null : skillKeysByFamily(items);
+    const passable = passableKinds(items);
+    return new Map(
+      fams.map((f) => {
+        const cur = hubFamilyLevel(f, items, ds.keyOrder, starts[f.id], inst);
+        return [f.id, { lv: familyLevel(byFam.get(f.id) ?? [], f.id), cur, done: f.levels.map((l) => levelDone(l, items, ds.keyOrder, passable)), cells: keyCells?.get(f.id)?.cells, direct: familyDirect(f, ds) }] as const;
+      }),
+    );
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [items, fams, ds.keyOrder, ds.instrument, drums, startsKey]);
   const [topicRaw, setTopicState] = useState<DrillTopic>(() => {
     try {
       return (sessionStorage.getItem('toneturn.drilltopic') as DrillTopic | null) ?? 'all';
@@ -1079,16 +1106,17 @@ function Hub({ starts, lang, ds, settings, items, head, channelStrip, onFamily, 
   const topics: DrillTopic[] = drums ? ['all', ...famTopics] : ['all', ...famTopics, 'songs', 'mine'];
   const topic: DrillTopic = topics.includes(topicRaw) ? topicRaw : 'all';
   const famCard = (f: FamilyDef) => {
-    const lv = familyLevel(items, f.id);
+    const cd = cards.get(f.id)!;
+    const lv = cd.lv;
     // Drums: no keys and no tempo bands — the level worked on of the family's levels, and a pip per level done.
     // Bass / guitar (final bass check): their families have 4–18 levels, not the piano's 7 — same card. Piano too
     // (PIANO_AUDIT I6: its families have 7–17 levels; "level 2.3 / 7" was the tempo band), with its key heat row.
     {
-      const cur = hubFamilyLevel(f, items, ds.keyOrder, starts[f.id], ds.instrument ?? 'piano');
+      const cur = cd.cur;
       // Owner 2026-11-25: when the family's page has nothing but its levels, the card itself starts practice (the brief,
       // then the coach from where the player is; stopped earlier today, it continues there). A small button beside it
       // still opens the levels.
-      const direct = !!onFamilyPractise && familyDirect(f, ds);
+      const direct = !!onFamilyPractise && cd.direct;
       const card = (
         <button key={f.id} className="drill-family" style={drums ? undefined : { ['--hue' as string]: FAM_HUE[f.id] }} onClick={() => (direct ? onFamilyPractise!(f) : onFamily(f))} data-family={f.id} data-family-direct={direct ? '1' : undefined}>
           <b title={f.title[lang]}>
@@ -1099,12 +1127,12 @@ function Hub({ starts, lang, ds, settings, items, head, channelStrip, onFamily, 
             {tx.level} <span className="lvl">{f.levels.indexOf(cur) + 1}</span> / {f.levels.length}
           </small>
           <span className="level-pips" aria-hidden="true">
-            {f.levels.map((l) => (
-              <i key={l.id} className={levelDone(l, items, ds.keyOrder) ? 'on' : l.id === cur.id ? 'now' : ''} />
+            {f.levels.map((l, i) => (
+              <i key={l.id} className={cd.done[i] ? 'on' : l.id === cur.id ? 'now' : ''} />
             ))}
           </span>
-          {!drums && lv > 0 && <KeysCount cells={skillKeysOf(f.id, items)?.cells} lang={lang} />}
-          {!drums && lv > 0 && <HeatRow cells={skillKeysOf(f.id, items)?.cells} />}
+          {!drums && lv > 0 && <KeysCount cells={cd.cells} lang={lang} />}
+          {!drums && lv > 0 && <HeatRow cells={cd.cells} />}
           {direct && (
             <>
               <span className="sr-only">{lang === 'he' ? 'מתחיל תרגול' : 'Starts practice'}</span>
@@ -1314,6 +1342,8 @@ function FamilyView({ lang, ds, f, items, start, onRun, todayLevels, assigned, o
   const famGroups = (['major', 'minor', 'mmhm', 'symmetric'] as FacetGroup[]).filter((g) => f.levels.some((l) => levelGroups.get(l.id)?.has(g)));
   const [grp, setGrp] = useState<FacetGroup | 'all'>('all');
   const levels = grp === 'all' ? f.levels : f.levels.filter((l) => levelGroups.get(l.id)?.has(grp));
+  // drills perf: each level's "done" and status ladder, read once per item snapshot (not on every open / close of a row)
+  const status = useMemo(() => new Map(f.levels.map((l) => [l.id, { done: levelDone(l, items, ds.keyOrder), ladder: levelLadder(l, items, ds.keyOrder) }])), [f, items, ds.keyOrder]);
   return (
     <div className="drill-levels">
       {ds.instrument !== 'drums' && <SkillKeyMap lang={lang} ds={ds} f={f} items={items} start={start} onRun={onRun} />}
@@ -1327,8 +1357,7 @@ function FamilyView({ lang, ds, f, items, start, onRun, todayLevels, assigned, o
         </div>
       )}
       {levels.map((l) => {
-        const done = levelDone(l, items, ds.keyOrder);
-        const ladder = levelLadder(l, items, ds.keyOrder);
+        const { done, ladder } = status.get(l.id)!;
         return (
           <div key={l.id} className="drill-level-block">
             <button className={`drill-level ${done ? 'done' : ''} ${l.id === cur.id ? 'current' : ''}`} onClick={() => setOpen(open === l.id ? '' : l.id)} aria-expanded={open === l.id} data-level={l.id}>

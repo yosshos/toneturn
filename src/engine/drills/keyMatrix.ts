@@ -87,11 +87,12 @@ export function takeSeconds(beats: number, bpm: number, st?: Pick<ItemState, 'ta
   return (1 - w) * model + w * (st.activeMs / 1000 / st.takes);
 }
 
-function minutesOf(ds: CellDrill[], items: Record<string, ItemState>): number {
+function minutesOf(ds: CellDrill[], items: Record<string, ItemState>, sts?: (ItemState | undefined)[]): number {
   let s = 0;
   let firstNew = true;
-  for (const d of ds) {
-    const st = items[d.itemId];
+  for (let i = 0; i < ds.length; i++) {
+    const d = ds[i];
+    const st = sts ? sts[i] : items[d.itemId];
     const target = d.target;
     const played = !!st && st.takes > 0;
     const bpm = Math.max(30, played && st.cleanBpm ? st.cleanBpm : (d.startBpm || 60) * CLIMB_MEAN);
@@ -139,16 +140,31 @@ function matrixShape(fams: FamilyDef[], tier: number, opts: { jazz?: boolean; gr
   return out;
 }
 
+/** A cell's item states, in its drills' order. */
+const statesOf = (ds: CellDrill[], items: Record<string, ItemState>): (ItemState | undefined)[] => ds.map((d) => items[d.itemId]);
+
 /** How much a cell needs work (as rungNeed), from its precomputed items. */
-function needOf(ds: CellDrill[], items: Record<string, ItemState>, day: string): MatrixCell['need'] {
-  const sts = ds.map((d) => items[d.itemId]).filter((x): x is ItemState => !!x && x.takes > 0);
-  if (!sts.length) return { s: 0, share: 0, last: '' };
-  const share = Math.min(...ds.map((d) => (items[d.itemId]?.cleanBpm ?? 0) / Math.max(1, d.target)));
-  const last = sts.map((x) => x.last ?? '').sort()[0] ?? '';
+function needOf(ds: CellDrill[], items: Record<string, ItemState>, day: string, sts: (ItemState | undefined)[] = statesOf(ds, items)): MatrixCell['need'] {
+  // one pass (drills perf 2026-12-04; every cell of the matrix asks it on each build, each item looked up once): the
+  // lowest share of target, the earliest last take of the played items
+  let played = false;
+  let share = Infinity;
+  let last = '';
+  for (let i = 0; i < ds.length; i++) {
+    const d = ds[i];
+    const st = sts[i];
+    share = Math.min(share, (st?.cleanBpm ?? 0) / Math.max(1, d.target));
+    if (st && st.takes > 0) {
+      const l = st.last ?? '';
+      if (!played || l < last) last = l;
+      played = true;
+    }
+  }
+  if (!played) return { s: 0, share: 0, last: '' };
   // closed = every item closed by the one rule (BUILD-PLAN D1: 3 clean takes at ≥ 95 % of target on 2 days)
-  const open = ds.filter((d) => itemStatus(items[d.itemId], d.startBpm, d.target) !== 'closed');
+  const open = sts.filter((st, i) => itemStatus(st, ds[i].startBpm, ds[i].target) !== 'closed');
   // the plateau (BUILD-PLAN §0.2): every open item rests after the coach's limit rule
-  const cool = open.length > 0 && open.every((d) => coolingDown(items[d.itemId], day));
+  const cool = open.length > 0 && open.every((st) => coolingDown(st, day));
   return { s: open.length ? 1 : 2, share, last, ...(cool ? { cool } : {}), ...(open.length ? {} : { due: cellDue(ds, items, last) }) };
 }
 
@@ -182,7 +198,8 @@ export function keyMatrix(fams: FamilyDef[], tier: number, items: Record<string,
     let drills = ds0;
     // round 17: a due review of a cell the learner has closed is served whatever its edges (proven) — the prerequisites
     // keep holding back only cells that aren't closed (new ones and practice still in progress)
-    const need0 = src ? needOf(ds0, items, day) : null;
+    const sts0 = statesOf(ds0, items);
+    const need0 = src ? needOf(ds0, items, day, sts0) : null;
     // C21: a cell closed on its full drills is never removed by the edges — due, it is an E4 (i) review; not due, it
     // stays a listed, non-offered cell (closed cells sort last and fill no minutes), so the summary counts it every day
     const closed = !!need0 && need0.s === 2;
@@ -196,7 +213,8 @@ export function keyMatrix(fams: FamilyDef[], tier: number, items: Record<string,
         drills = ds0.filter((d) => keep.has(d.spec)).map((d) => ({ ...d, spec: lvl.specs.indexOf(c0.level.specs[d.spec]) }));
       }
     }
-    return [{ ...c, need: need0 && drills === ds0 ? need0 : needOf(drills, items, day), minutes: minutesOf(drills, items) }];
+    const sts = drills === ds0 ? sts0 : statesOf(drills, items);
+    return [{ ...c, need: need0 && drills === ds0 ? need0 : needOf(drills, items, day, sts), minutes: minutesOf(drills, items, sts) }];
   });
 }
 
