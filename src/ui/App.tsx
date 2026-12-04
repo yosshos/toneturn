@@ -496,9 +496,13 @@ export function App() {
     setTierToast({ tier: c.tier, next: i < TIERS.length - 1 ? TIERS[i + 1] : null });
     // review S3: the write reaches React state too (the badge pass no longer resyncs progress from storage)
     void store.consumeTierClear().then(setProgress);
+  }, [progress.lastTierClear]);
+  // review 2 B1: the hide timer lives on its own, so the consume write (lastTierClear → undefined) cannot cancel it
+  useEffect(() => {
+    if (!tierToast) return;
     const id = window.setTimeout(() => setTierToast(null), 3500);
     return () => clearTimeout(id);
-  }, [progress.lastTierClear]);
+  }, [tierToast]);
   const [vocalWarmup, setVocalWarmup] = useState(false);
   const [route, setRoute] = useState<Route>(routeFromHash());
   const [lessonKey, setLessonKey] = useState(0);

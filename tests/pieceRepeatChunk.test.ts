@@ -55,6 +55,23 @@ describe('a repeat is not new material', () => {
     }
   });
 
+  it('"start from the end", the mirror: the earlier copy opens after the later copy is learned — the ladder (review 2 S2)', () => {
+    const plan0b = initPlan(minuet, { target: 100, backward: true }, '2026-12-04');
+    const pairs = plan0b.order.map((id) => ({ id, first: repeatOf(plan0b, minuet, id) })).filter((x) => x.first);
+    expect(pairs.length).toBeGreaterThan(0);
+    for (const r of pairs) {
+      const plan: PlanState = { ...plan0b, chunks: plan0b.chunks.map((c) => (c.id === r.id ? { ...c, status: 'done', best: 100 } : c.id === r.first!.id ? { ...c, status: 'open' } : c.status === 'open' ? { ...c, status: 'locked' } : c)), cursor: r.first!.id };
+      expect(preStageOf(plan, initFlow(minuet, plan, 'strict', true), minuet, r.first!.id), `${r.first!.id} after ${r.id}`).toBeNull();
+    }
+    // a later copy still open and itself past its untimed stages counts too
+    const r = pairs[0];
+    const plan: PlanState = { ...plan0b, chunks: plan0b.chunks.map((c) => (c.id === r.id || c.id === r.first!.id ? { ...c, status: 'open', best: 0 } : c)), cursor: r.first!.id };
+    const fl = initFlow(minuet, plan, 'strict', true);
+    expect(preStageOf(plan, fl, minuet, r.first!.id)).toBe('probe'); // both copies new: no endless back-and-forth
+    const past: FlowState = { ...fl, chunks: { [r.id]: { probe: 0.97, hands: false, R: 0, L: 0, rubato: 1 } } };
+    expect(preStageOf(plan, past, minuet, r.first!.id)).toBeNull();
+  });
+
   it('a new section (not a repeat) still starts with the read-through', () => {
     const fresh = plan0.order.find((id) => id !== plan0.order[0] && !repeatOf(plan0, minuet, id))!;
     const plan: PlanState = { ...plan0, chunks: plan0.chunks.map((c) => (c.id === fresh ? { ...c, status: 'open' } : c)), cursor: fresh };

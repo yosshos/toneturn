@@ -25,6 +25,8 @@ export interface TakeWords {
   result: string | null;
   /** The next take is the same passage again (so "again" is true). */
   same: boolean;
+  /** The same kind of take moves to a new passage: "Next: bars 5–8, ♩ = 60." — replaces the result (review 2 S3). */
+  next?: string | null;
 }
 
 /**
@@ -32,6 +34,11 @@ export interface TakeWords {
  * the one issue line. Otherwise the coach's result line (a step up, a stage passed) — or nothing.
  */
 export function takeFeedback(t: TakeWords, lang: Lang): string | null {
+  // a new passage of the same kind: the count (or the one issue) and where it goes next — never the coach's line too
+  if (t.next) {
+    const head = t.wrong > 0 ? countLine(t.wrong, lang, false) : !t.clean && t.issue ? t.issue : null;
+    return head ? `${head} ${t.next}` : t.next;
+  }
   // the count, and the coach's step with it when there is one ("2 wrong notes. A touch slower: ♩ = 58.") — one line
   if (t.wrong > 0) return t.result ? `${countLine(t.wrong, lang, false)} ${t.result}` : countLine(t.wrong, lang, t.same);
   if (!t.clean && t.issue) return t.issue;

@@ -136,16 +136,18 @@ const bothHands = (p: Piece, from: number, to: number) => {
 // ---------------------------------------------------------------- what to play
 
 /** The pre-ladder stage a base chunk still needs (null = its ladder may run). */
-export function preStageOf(plan: PlanState, flow: FlowState, p: Piece, chunkId: string): PreStage | null {
+export function preStageOf(plan: PlanState, flow: FlowState, p: Piece, chunkId: string, seen: ReadonlySet<string> = new Set()): PreStage | null {
   const c = plan.chunks.find((x) => x.id === chunkId);
   if (!c || !isBase(plan, c.id) || c.best > 0 || c.status !== 'open') return null;
   // Owner 2026-12-04 (the Minuet, "at bar 16 it sent me back to bars 1–4, no tempo"): the repeat is played out in
   // performance order, so bars 17–20 are bars 1–4 again — a new chunk with no flow of its own, back to the untimed
   // stages. Music already learned is not new material: its untimed stages are the first time's.
-  const first = repeatOf(plan, p, c.id);
-  // ...only when the first time really is past them: a locked first time (a "start from the end" plan meets the
-  // repeat first) is not learned yet, so the repeat goes through the untimed stages itself (review B1)
-  if (first && (first.best > 0 || first.status === 'done' || (first.status === 'open' && preStageOf(plan, flow, p, first.id) === null))) return null;
+  // ...only when another copy really is past them: a locked copy (a "start from the end" plan meets the repeat first)
+  // is not learned yet, so this one goes through the untimed stages itself (review B1). Either direction (review 2
+  // S2): in a backward plan the later copy is learned first, and the earlier copy then skips its untimed stages too.
+  const next = new Set(seen).add(c.id);
+  const learned = (x: PlanState['chunks'][number]) => x.best > 0 || x.status === 'done' || (x.status === 'open' && !next.has(x.id) && preStageOf(plan, flow, p, x.id, next) === null);
+  if (sameMusic(plan, p, c.id).some(learned)) return null;
   const s = cf(flow, c.id);
   if (s.probe === undefined) return 'probe';
   if (s.hands && bothHands(p, c.from, c.to)) {
@@ -179,6 +181,15 @@ export function repeatOf(plan: PlanState, p: Piece, chunkId: string): PlanState[
   const key = musicKey(p, c.from, c.to);
   if (!key.includes('@')) return null;
   return plan.chunks.filter((x) => x.id !== c.id && isBase(plan, x.id) && x.from < c.from && x.to - x.from === c.to - c.from).sort((a, b) => a.from - b.from).find((x) => musicKey(p, x.from, x.to) === key) ?? null;
+}
+
+/** Every other base chunk with the same music, in either direction (the repeat's copies), first bars first. Pure. */
+export function sameMusic(plan: PlanState, p: Piece, chunkId: string): PlanState['chunks'] {
+  const c = plan.chunks.find((x) => x.id === chunkId);
+  if (!c || !isBase(plan, c.id)) return [];
+  const key = musicKey(p, c.from, c.to);
+  if (!key.includes('@')) return [];
+  return plan.chunks.filter((x) => x.id !== c.id && isBase(plan, x.id) && x.to - x.from === c.to - c.from && musicKey(p, x.from, x.to) === key).sort((a, b) => a.from - b.from);
 }
 
 /** The music layer is on for a chunk / join task (≥ 80 % of the target, written marks in its bars, not yet passed). */

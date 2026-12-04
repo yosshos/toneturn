@@ -261,7 +261,8 @@ export function ScoreView({
     const inner = box.firstElementChild as HTMLElement | null;
     const y = (g.y0 / geo.height) * (inner?.offsetHeight || box.scrollHeight);
     scrollBox(box, Math.max(0, y - 8));
-  }, [focusKey, rangeFrom, geo]); // eslint-disable-line react-hooks/exhaustive-deps
+    // review 2 N2: again once the score narrows to fit (the y above was taken on the full-width height)
+  }, [focusKey, rangeFrom, geo, fitW]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <div className={`score-view${hideNotes ? ' hide-notes' : ''}${sung ? ' sung' : ''}`} ref={wrap} data-score="1" data-hide-notes={hideNotes ? '1' : undefined}>

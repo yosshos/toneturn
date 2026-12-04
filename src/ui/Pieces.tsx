@@ -209,6 +209,18 @@ export function briefOf(ft: FlowTask, p: Piece, lang: 'en' | 'he', inst: PieceIn
   }
   return he ? `${bars} ${at}. כל ניגון נקי — מהר יותר.` : `${cap(bars)} ${at}. Every clean take goes a little faster.`;
 }
+/**
+ * The next passage in a few words (review 2 S3), said after the count when the same kind of take moves on: "Next:
+ * bars 5–8, ♩ = 60." — the bars once, the tempo, nothing else.
+ */
+export function nextLine(ft: FlowTask, p: Piece, lang: 'en' | 'he'): string | null {
+  const t = ft.task;
+  if (!t) return null;
+  const he = lang === 'he';
+  const bars = barLabel(p, t.from, t.to, lang);
+  const pace = ft.pre ? (he ? 'בלי טמפו' : 'no tempo') : `♩ = ${t.tempo}`;
+  return he ? `הבא: ${bars}, ${pace}.` : `Next: ${bars}, ${pace}.`;
+}
 /** A line as Toni says it ("♩ = 60" → "tempo 60", no symbols). */
 const spoken = (s: string, lang: 'en' | 'he') => s.replace(/♩\s*=\s*/g, lang === 'he' ? 'טמפו ' : 'tempo ').replace(/[✓—]/g, (c) => (c === '—' ? ',' : ''));
 
@@ -443,7 +455,7 @@ export const STAGE_NAME: Record<StageId, { en: string; he: string }> = {
 };
 
 /** The flow's words for what just happened (one line; null when the coach's own line says it). */
-export function flowLine(evs: FlowEvent[], lang: 'en' | 'he', inst: PieceInstrument = PIANO): string | null {
+export function flowLine(evs: FlowEvent[], lang: 'en' | 'he', inst: PieceInstrument = PIANO, wrong = 0): string | null {
   const he = lang === 'he';
   const other = inst.id !== 'piano';
   const order: FlowEvent['k'][] = ['memoryEarned', 'memoryWarm', 'memoryRetry', 'memoryRun', 'memoryStart', 'musicFirst', 'musicDone', 'rubatoDone', 'handDone', 'probe', 'musicOn', 'prePass', 'preMiss'];
@@ -469,7 +481,8 @@ export function flowLine(evs: FlowEvent[], lang: 'en' | 'he', inst: PieceInstrum
         return e.hands ? (he ? `קריאה ראשונה: ${Math.round(e.acc * 100)}%. קודם כל יד לחוד.` : `First read-through: ${Math.round(e.acc * 100)}%. Each hand on its own first.`) : he ? `קריאה ראשונה: ${Math.round(e.acc * 100)}%. עכשיו לאט, ידיים יחד, בלי טמפו.` : `First read-through: ${Math.round(e.acc * 100)}%. Now slowly, hands together, no tempo.`;
       case 'musicOn': if (other) return he ? `שלב המוזיקה: ${inst.musicWords.he}.` : `The music stage: ${inst.musicWords.en}.`;
         return he ? 'מכאן גם המוזיקה נמדדת: דינמיקה, ארטיקולציה, פדל.' : 'From here the music counts too: dynamics, articulation, pedal.';
-      case 'prePass': return he ? `נקי (${e.n} מתוך ${e.of}).` : `Clean (${e.n} of ${e.of}).`;
+      // review 2 N1: a pass that counts with a wrong key in it is not called clean ("1 wrong note. Clean" contradicted itself)
+      case 'prePass': return wrong > 0 ? (he ? `עבר (${e.n} מתוך ${e.of}).` : `Passed (${e.n} of ${e.of}).`) : he ? `נקי (${e.n} מתוך ${e.of}).` : `Clean (${e.n} of ${e.of}).`;
       case 'preMiss': return he ? 'עוד לא נקי — שוב, לאט ככל שצריך.' : 'Not clean yet — again, as slowly as you need.';
     }
   }
@@ -706,37 +719,44 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart }: {
   const after = (pl: PlanState, fl: FlowState, ln0: string | null, o: { issue?: string | null; take?: boolean; rest?: boolean; wrong?: number; clean?: boolean } = {}) => {
     // Owner 2026-12-04: after a take ONE short line — the count of wrong notes (the staff marks which), or the one
     // issue, or the coach's result — then straight on; no second phrase after a pause, no review after every take.
-    const nft0 = flowTask(pl, fl, p);
-    const ln = o.take ? takeFeedback({ wrong: o.wrong ?? 0, clean: !!o.clean, issue: o.issue ?? null, result: o.rest ? null : ln0, same: !changed(ft, nft0) }, lang) : ln0;
+    const nft = flowTask(pl, fl, p);
+    const brief = changed(ft, nft) ? briefOf(nft, p, lang, inst) : null;
+    const flowOn = sameKind(ft, nft);
+    const ahead = brief && nft.task && (nft.task.from !== task?.from || nft.task.to !== task?.to) ? { from: nft.task.from, to: nft.task.to } : null;
+    // review 2 S3: the same kind moving to a new passage says only the count and "Next: bars 5–8, ♩ = 60." — the
+    // coach's own line ("Adding the next part: bars 5–8") and the long brief would name the bars two more times
+    const short = flowOn && ahead ? nextLine(nft, p, lang) : null;
+    const next = o.take && !o.rest ? short : null;
+    // ...and a coach line naming the very bars the brief names next is dropped (bars never twice in one breath)
+    const nb = brief && nft.task ? barLabel(p, nft.task.from, nft.task.to, lang) : null;
+    const result = o.rest || next ? null : nb && ln0?.includes(nb) ? null : ln0;
+    const ln = o.take ? takeFeedback({ wrong: o.wrong ?? 0, clean: !!o.clean, issue: o.issue ?? null, result, same: !o.rest && !changed(ft, nft), next }, lang) : ln0;
     setLine(ln);
     setIssue(o.take ? null : (o.issue ?? null));
     save(pl, fl);
     beatAt.current = null;
     waitBeat.current = null;
     tint(null);
-    const nft = flowTask(pl, fl, p);
-    const brief = changed(ft, nft) ? briefOf(nft, p, lang, inst) : null;
     if (!o.take) {
       apply(pl, fl, false);
       void say([[ln, brief].filter(Boolean).join(' ') || null]);
       return;
     }
     // the result stays on the score while Toni says its one line, then the next count-in (hands-free)
-    const flowOn = sameKind(ft, nft);
-    const ahead = brief && nft.task && (nft.task.from !== task?.from || nft.task.to !== task?.to) ? { from: nft.task.from, to: nft.task.to } : null;
-    pending.current = { pl, fl, auto: flowOn, brief, ahead };
+    pending.current = { pl, fl, auto: flowOn, brief: short ?? brief, ahead };
     setWaiting(true);
-    // a rest recommendation is a question: nothing plays or moves on until it is answered (Continue / Stop here)
+    // a rest recommendation is a question: nothing plays or moves on until it is answered (Continue / Stop here);
+    // review 2 N4: the count in the same line ("2 wrong notes. Take a break?")
     if (o.rest) {
       setRest((r) => restStep(r, 'rest'));
-      void say([lang === 'he' ? 'הפסקה קצרה?' : 'Take a break?']);
+      void say([[ln, lang === 'he' ? 'הפסקה קצרה?' : 'Take a break?'].filter(Boolean).join(' ')]);
       return;
     }
     const started = performance.now();
-    // the next task's brief in the same breath (one utterance) when it is a new kind (it then waits for Play, owner
-    // rule) or a new passage of the same kind (review S2: the next passage's brief over the next passage, 2026-12-03)
+    // a new kind: its brief in the same breath (it then waits for Play, owner rule); the same kind on a new passage:
+    // the short "Next:" is already in the line
     if (ahead) setPreview(ahead);
-    void say([[ln, !flowOn || ahead ? brief : null].filter(Boolean).join(' ') || null]).then(() => {
+    void say([[ln, !flowOn ? brief : null].filter(Boolean).join(' ') || null]).then(() => {
       if (!pending.current || pending.current.pl !== pl) return;
       timer.current = window.setTimeout(() => pending.current && apply(pending.current.pl, pending.current.fl, pending.current.auto), Math.max(0, NEXT_MS - (performance.now() - started)));
     });
@@ -749,6 +769,15 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart }: {
     // review S1: the saved flow decides — the same kind counts in at once; a new kind gets its brief and waits for Play
     const pc = pending.current;
     if (!pc) return;
+    // review 2 S1: the same kind on a new passage says its brief first, then counts in (as after() does) — the
+    // count-in never cuts Toni off (DrillTake's auto-start also waits for the hold to lift)
+    if (pc.auto && pc.brief) {
+      if (pc.ahead) setPreview(pc.ahead);
+      void say([pc.brief]).then(() => {
+        if (pending.current === pc) apply(pc.pl, pc.fl, true);
+      });
+      return;
+    }
     apply(pc.pl, pc.fl, pc.auto);
     if (pc.ahead) setPreview(pc.ahead);
     if (pc.brief) void say([pc.brief]);
@@ -774,16 +803,18 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart }: {
       }
     }
     // the bars of the pink notes, by index (review N2: a bar without a printed number never matched by name)
+    // review 2 N3: the count said is the pink notes on the staff, not the wrong key presses (two on one note = one)
     const wrongBars: Record<number, number> = {};
+    let wrong = 0;
     for (const [i, mk] of waitMarks.current) {
       if (mk !== 'wrong' && mk !== 'missed') continue;
+      wrong++;
       const b = p.notes[i]?.bar;
       if (b !== undefined) wrongBars[b] = (wrongBars[b] ?? 0) + 1;
     }
-    const wrong = miss?.wrongs ?? 0;
     session.current.push({ from: task.from, to: task.to, tempo: 0, clean: ok, wrong, wrongBars });
     // a missed untimed pass has no step to name ("not clean yet — again" only repeats the count's "again")
-    after(r.plan, r.flow, ok ? flowLine(r.events, lang, inst) : null, { take: true, issue, wrong, clean: ok });
+    after(r.plan, r.flow, ok ? flowLine(r.events, lang, inst, wrong) : null, { take: true, issue, wrong, clean: ok });
   };
   // owner 2026-12-03 ("check the wrong-note marks again"): the right note off the beat is early / late, not wrong
   const colour = (m: TakeMetrics, from: number): { wrong: number; wrongBars: Record<number, number> } => {
