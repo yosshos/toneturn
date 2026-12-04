@@ -7,7 +7,7 @@
 import type { FamilyDef, LevelDef } from './generate';
 import type { ItemState } from './types';
 import { itemTargetBpm, specDrills } from './plan';
-import { jazzFirst, openKeyRungs, rungIdOf, rungReady, type KeySelector, type KeyMode, type LadderInst, type LadderRung, type PrereqMemo } from './keyIndex';
+import { jazzFirst, openKeyRungs, rungClassSteps, rungIdOf, rungReady, type KeySelector, type KeyMode, type LadderInst, type LadderRung, type PrereqMemo } from './keyIndex';
 import { coolingDown, itemStatus } from './itemStatus';
 import { PASS_SHARE } from './ladder';
 import { fsrsDue, fsrsInit, fsrsReview } from '../fsrs';
@@ -116,28 +116,62 @@ type CellShape = Omit<MatrixCell, 'need' | 'minutes'> & { drills: CellDrill[]; /
 /** The matrix's structure per tier / focus / groups: it does not depend on the player's items, so it is built once. */
 const shapeCache = new Map<string, CellShape[]>();
 
-function matrixShape(fams: FamilyDef[], tier: number, opts: { jazz?: boolean; groups?: MatrixGroup[]; licks?: Lick[]; instrument?: LadderInst; focus?: StyleFocus }): CellShape[] {
+type ShapeOpts = { jazz?: boolean; groups?: MatrixGroup[]; licks?: Lick[]; instrument?: LadderInst; focus?: StyleFocus };
+const shapeKey = (fams: FamilyDef[], tier: number, opts: ShapeOpts): string => {
   const groups = opts.groups ?? (tier >= MINOR_FROM_TIER ? ['major', 'minor'] : ['major']);
   // block G (phase 4): the pool's licks are part of the shape (an own lick's notes too: an edit rebuilds it)
   const licks = (opts.licks ?? []).map((l) => `${l.id}:${l.notes.length}:${l.notes.reduce((a, n) => a + n[0] * 7 + n[1] * 3, 0)}`).join(',');
   const focus = opts.focus ? `${opts.focus.main}+${opts.focus.also.join('+')}` : '';
-  const key = `${opts.instrument ?? 'piano'}|${fams.map((f) => f.id).join(',')}|${tier}|${jazzFirst(opts) ? 1 : 0}|${groups.join(',')}|${licks}|${focus}`;
-  const hit = shapeCache.get(key);
-  if (hit) return hit;
+  return `${opts.instrument ?? 'piano'}|${fams.map((f) => f.id).join(',')}|${tier}|${jazzFirst(opts) ? 1 : 0}|${groups.join(',')}|${licks}|${focus}`;
+};
+/**
+ * The shape's build as small steps (drills perf, cold open): a key's rungs, then one cell (its drills generated) per
+ * step; the last step keeps the shape. Run to the end at once by matrixShape, or between frames (matrixShapeSteps).
+ */
+function* shapeBuild(fams: FamilyDef[], tier: number, opts: ShapeOpts, key: string): Generator<() => void> {
+  const groups = opts.groups ?? (tier >= MINOR_FROM_TIER ? ['major', 'minor'] : ['major']);
   const out: CellShape[] = [];
-  for (const group of groups)
+  for (const group of groups) {
+    // the row's tonality classes first, one option a step (the first openKeyRungs would class them all at once)
+    yield* rungClassSteps(fams, group, opts.instrument ?? 'piano');
     for (let root = 0; root < 12; root++) {
-      const { warm, built } = openKeyRungs(fams, root, group, tier, opts);
+      let rungs: ReturnType<typeof openKeyRungs> | null = null;
+      yield () => void (rungs = openKeyRungs(fams, root, group, tier, opts));
+      const { warm, built } = rungs!;
       const cell = (level: LevelDef, rung: string, block: MatrixCell['block'], i: number, mode?: KeyMode): CellShape => ({ root, group, rung, block, i, level, ...(mode ? { mode } : {}), drills: cellDrills(level) });
-      if (warm) out.push(cell(warm, warm.id.replace(`key-${root}-`, ''), 'W', -1));
+      // each spec's drills generated in a step of its own first (a cell can hold several heavy items)
+      const specSteps = (level: LevelDef) => level.specs.map((_, k) => () => void specDrills(level, k, 'fifths-up'));
+      if (warm) {
+        yield* specSteps(warm);
+        yield () => void out.push(cell(warm, warm.id.replace(`key-${root}-`, ''), 'W', -1));
+      }
       // SPEC-SCALE-SWITCHING §6.1 (P2): block K (the key linked to its neighbours) is served by the key session's rotation
       // only; it joins the matrix (and the daily workout's Technique segment) with SPEC-DAILY-ALLOCATION's key-session phase
-      for (const b of built.filter((x) => !x.warm && x.rung.block !== 'K')) out.push({ ...cell(b.lvl, rungIdOf(b.rung), b.rung.block, b.i, b.rung.mode), src: b.rung,...(b.rung.style ? { style: b.rung.style } : {}), ...(b.rung.tier ? { tier: b.rung.tier } : {}) });
+      for (const b of built.filter((x) => !x.warm && x.rung.block !== 'K')) {
+        yield* specSteps(b.lvl);
+        yield () => void out.push({ ...cell(b.lvl, rungIdOf(b.rung), b.rung.block, b.i, b.rung.mode), src: b.rung,...(b.rung.style ? { style: b.rung.style } : {}), ...(b.rung.tier ? { tier: b.rung.tier } : {}) });
+      }
     }
-  // PM v12.9 §15.8 C12: room for every tier × row × focus a session meets (32), so warm calls never rebuild
-  if (shapeCache.size >= 32) shapeCache.clear();
-  shapeCache.set(key, out);
-  return out;
+  }
+  yield () => {
+    // PM v12.9 §15.8 C12: room for every tier × row × focus a session meets (32), so warm calls never rebuild
+    if (shapeCache.size >= 32) shapeCache.clear();
+    shapeCache.set(key, out);
+  };
+}
+function matrixShape(fams: FamilyDef[], tier: number, opts: ShapeOpts): CellShape[] {
+  const key = shapeKey(fams, tier, opts);
+  const hit = shapeCache.get(key);
+  if (hit) return hit;
+  for (const step of shapeBuild(fams, tier, opts, key)) step();
+  return shapeCache.get(key)!;
+}
+/** Is the matrix's shape for these options built (keyMatrix then only reads the player's items)? */
+export const matrixShapeReady = (fams: FamilyDef[], tier: number, opts: ShapeOpts): boolean => shapeCache.has(shapeKey(fams, tier, opts));
+/** The shape's build as steps to run between frames (ui/idleWork.ts); none when it is built. */
+export function matrixShapeSteps(fams: FamilyDef[], tier: number, opts: ShapeOpts): Iterable<() => void> {
+  const key = shapeKey(fams, tier, opts);
+  return shapeCache.has(key) ? [] : shapeBuild(fams, tier, opts, key);
 }
 
 /** A cell's item states, in its drills' order. */

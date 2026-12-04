@@ -155,10 +155,35 @@ function levelList(level: LevelDef, k: string, build: () => Drill[]): Drill[] {
 function levelDrillsIfPlayed(level: LevelDef, items: Record<string, ItemState>, order: DrillSettings['keyOrder']): Drill[] | null {
   const kept = cachableLevel(level) ? LEVEL_LISTS.get(level) : undefined;
   if (!kept || kept.specs !== level.specs || kept.keys !== level.keys || !kept.by.has(`L|${String(order)}`)) {
-    const played = itemFamilies(items);
-    if (!level.specs.some((sp) => played.has(sp.family))) return null;
+    // drills perf (cold open): not even an item of the level's kinds → nothing of it was played, as above
+    if (!levelPlayed(level, itemKinds(items))) return null;
   }
   return levelDrills(level, order);
+}
+
+/** Is the level's drill list already built (in this key order)? */
+export function levelWarm(level: LevelDef, order: DrillSettings['keyOrder']): boolean {
+  if (!cachableLevel(level)) return true;
+  const kept = LEVEL_LISTS.get(level);
+  return !!kept && kept.specs === level.specs && kept.keys === level.keys && kept.by.has(`L|${String(order)}`);
+}
+
+/**
+ * Idle-time warming (drills perf, cold open): the level's drills as small steps, one generated drill each (the same
+ * specs levelDrills and specDrills generate), the last step building its list. Run between frames (ui/idleWork.ts), they
+ * leave nothing to generate when the hub or the key matrix asks for the level.
+ */
+export function levelWarmSteps(level: LevelDef, order: DrillSettings['keyOrder']): (() => void)[] {
+  if (levelWarm(level, order)) return [];
+  const steps: (() => void)[] = [];
+  for (const key of levelKeys(level, order))
+    for (const s of level.specs) {
+      const { stdKey, ...sp } = s as LevelDef['specs'][number] & { stdKey?: number };
+      steps.push(() => void gen({ ...s, key }));
+      if (stdKey !== undefined) steps.push(() => void gen({ ...sp, key: (((key - stdKey) % 12) + 12) % 12 }));
+    }
+  steps.push(() => void levelDrills(level, order));
+  return steps;
 }
 
 /** Every drill of a level: key by key, each spec (e.g. RH then LH). */
@@ -178,6 +203,31 @@ export function specDrills(level: LevelDef, specIndex: number, order: DrillSetti
     const { stdKey, ...sp } = level.specs[specIndex] as LevelDef['specs'][number] & { stdKey?: number };
     return uniq(levelKeys(level, order).map((key) => gen({ ...sp, key: stdKey === undefined ? key : (((key - stdKey) % 12) + 12) % 12 })));
   });
+}
+
+/**
+ * specDrills(level, specIndex, order)[0] without generating the other keys (drills perf, cold open: the hub asks it of
+ * every family to know whether its card opens straight to practice) — the first key's drill, which uniq keeps first.
+ */
+export function firstSpecDrill(level: LevelDef, specIndex: number, order: DrillSettings['keyOrder']): Drill | undefined {
+  const kept = cachableLevel(level) ? LEVEL_LISTS.get(level) : undefined;
+  const ds = kept && kept.specs === level.specs && kept.keys === level.keys ? kept.by.get(`S${specIndex}|${String(order)}`) : undefined;
+  if (ds) return ds[0];
+  const key = levelKeys(level, order)[0];
+  if (key === undefined) return undefined;
+  const { stdKey, ...sp } = level.specs[specIndex] as LevelDef['specs'][number] & { stdKey?: number };
+  return gen({ ...sp, key: stdKey === undefined ? key : (((key - stdKey) % 12) + 12) % 12 });
+}
+
+/** firstSpecDrill would only look up (nothing to generate). */
+export function firstSpecDrillWarm(level: LevelDef, specIndex: number, order: DrillSettings['keyOrder']): boolean {
+  const kept = cachableLevel(level) ? LEVEL_LISTS.get(level) : undefined;
+  if (kept && kept.specs === level.specs && kept.keys === level.keys && kept.by.has(`S${specIndex}|${String(order)}`)) return true;
+  const key = levelKeys(level, order)[0];
+  if (key === undefined) return true;
+  const { stdKey, ...sp } = level.specs[specIndex] as LevelDef['specs'][number] & { stdKey?: number };
+  const spec = { ...sp, key: stdKey === undefined ? key : (((key - stdKey) % 12) + 12) % 12 };
+  return spec.kind === 'sl-chorus' || spec.family === 'licks' || genCache.has(JSON.stringify(spec));
 }
 
 // The target tempo of a level's item lives in targetTempo.ts (licks.ts uses it without the catalog's import cycle).
@@ -220,14 +270,38 @@ export const itemTargetBpm = (drill: Drill): number => {
 
 /** The families (item-id prefixes) the player has items in, per items map (load speed 2; a map that gained or lost
  *  keys since is read again). */
-const ITEM_FAMILIES = new WeakMap<Record<string, ItemState>, { ids: string[]; fams: Set<string> }>();
-export function itemFamilies(items: Record<string, ItemState>): Set<string> {
+const ITEM_FAMILIES = new WeakMap<Record<string, ItemState>, { ids: string[]; fams: Set<string>; kinds?: Set<string> }>();
+function itemIndex(items: Record<string, ItemState>): { ids: string[]; fams: Set<string>; kinds?: Set<string> } {
   const ids = Object.keys(items);
   const hit = ITEM_FAMILIES.get(items);
-  if (hit && hit.ids.length === ids.length && hit.ids.every((k, i) => k === ids[i])) return hit.fams;
+  if (hit && hit.ids.length === ids.length && hit.ids.every((k, i) => k === ids[i])) return hit;
   const fams = new Set(ids.map((k) => k.slice(0, k.indexOf(':') >>> 0)));
-  ITEM_FAMILIES.set(items, { ids, fams });
-  return fams;
+  const ix = { ids, fams };
+  ITEM_FAMILIES.set(items, ix);
+  return ix;
+}
+export function itemFamilies(items: Record<string, ItemState>): Set<string> {
+  return itemIndex(items).fams;
+}
+/** The first two parts of an item id ("family:kind"; the whole id when it has fewer). */
+export const kindOfId = (id: string): string => {
+  const a = id.indexOf(':');
+  const b = a < 0 ? -1 : id.indexOf(':', a + 1);
+  return b < 0 ? id : id.slice(0, b);
+};
+/** The item kinds ("family:kind") the player has items in, per items map (read again like itemFamilies). */
+export function itemKinds(items: Record<string, ItemState>): Set<string> {
+  const ix = itemIndex(items);
+  return (ix.kinds ??= new Set(ix.ids.map(kindOfId)));
+}
+const specKindOf = (sp: LevelDef['specs'][number]): string => `${sp.family}:${String((sp as { kind?: unknown }).kind)}`;
+/**
+ * Could the player have an item of this level: one of its specs' "family:kind" is among the item kinds (every item of
+ * a level starts "family:kind:" of one of its specs — tests/loadSpeedCaches.test.ts sweeps the catalogues). A kind with a
+ * colon of its own can't be told apart by the first two parts: such a level always counts as played.
+ */
+export function levelPlayed(level: LevelDef, kinds: ReadonlySet<string>): boolean {
+  return level.specs.some((sp) => String((sp as { kind?: unknown }).kind).includes(':') || kinds.has(specKindOf(sp)));
 }
 
 /**
@@ -287,22 +361,19 @@ export const LEVEL_DONE_STARS = 3;
 export function passableKinds(items: Record<string, ItemState>): Set<string> {
   const out = new Set<string>();
   for (const [id, st] of Object.entries(items)) {
-    const a = id.indexOf(':');
-    const b = a < 0 ? -1 : id.indexOf(':', a + 1);
-    const kind = b < 0 ? id : id.slice(0, b);
+    const kind = kindOfId(id);
     if (out.has(kind) || !st) continue;
     const all = st.passLog ?? st.history ?? [];
     if (all.length >= PASS_TAKES && new Set(all.map((x) => x.at.slice(0, 10))).size >= PASS_DAYS) out.add(kind);
   }
   return out;
 }
-const specKind = (sp: LevelDef['specs'][number]): string => `${sp.family}:${String((sp as { kind?: unknown }).kind)}`;
 
 export function levelDone(level: LevelDef, items: Record<string, ItemState>, order: DrillSettings['keyOrder'], passable?: ReadonlySet<string>): boolean {
   // = levelStars(…) >= LEVEL_DONE_STARS (3), counted with an early exit: 3 stars or more ⇔ at least
   // min(⌈n/2⌉, 3) of the level's n items passed at the target (4 stars at half, 3 at three; tests/drillsHubPerf)
   // (a kind with a colon of its own can't be told apart by the first two parts: such a level is always read)
-  if (passable && !level.specs.some((sp) => String((sp as { kind?: unknown }).kind).includes(':') || passable.has(specKind(sp)))) return false;
+  if (passable && !level.specs.some((sp) => String((sp as { kind?: unknown }).kind).includes(':') || passable.has(specKindOf(sp)))) return false;
   const ds = levelDrillsIfPlayed(level, items, order);
   if (!ds?.length) return false;
   const need = Math.min(Math.ceil(ds.length / 2), 3);

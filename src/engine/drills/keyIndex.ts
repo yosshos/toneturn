@@ -556,6 +556,21 @@ export type OpenKeyOpts = {
  */
 const jazzShift = (r: LadderRung, jazz: boolean, plus2: boolean): number => (r.jazz && jazz && r.min <= 5 ? (plus2 ? 2 : 1) : 0);
 
+/**
+ * Drills perf (cold open): the row filter's tonality classes (classifyOption generates each option once, memoised) of
+ * every ladder rung of a row, as small steps — run between frames before the first openKeyRungs, they leave it only
+ * lookups. Classing an option the rung later leaves out only fills the memo.
+ */
+export function rungClassSteps(fams: FamilyDef[], group: 'major' | 'minor', inst: LadderInst = 'piano'): (() => void)[] {
+  const steps: (() => void)[] = [];
+  for (const r of [...ladderRungs(group, inst), ...laterRungs(group, inst)]) {
+    const l = fams.find((f) => f.id === r.fam)?.levels.find((x) => x.id === r.id);
+    if (!l) continue;
+    for (const sp of r.pick ? l.specs.filter(r.pick) : l.specs) steps.push(() => void rowAdmitsSpec(r, sp, group));
+  }
+  return steps;
+}
+
 /** Every rung of a key open at the tier, built for that key: the warm-up scale, then the ladder's rungs (teaching order i). */
 export function openKeyRungs(fams: FamilyDef[], root: number, group: 'major' | 'minor', tier: number, opts: OpenKeyOpts = {}): { warm: LevelDef | null; built: BuiltRung[] } {
   const minor = group === 'minor';

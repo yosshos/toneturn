@@ -6,7 +6,7 @@
 import type { Starts } from '../storage/testRows';
 import type { DrillSettings, ItemState } from '../engine/drills/types';
 import type { Settings } from '../storage/progress';
-import { families, levelDrills } from '../engine/drills/plan';
+import { families, itemKinds, levelDrills, levelPlayed, levelWarmSteps } from '../engine/drills/plan';
 import { keysInOrder } from '../engine/drills/generate';
 import { weekOf, type LadderInst } from '../engine/drills/keyIndex';
 import { playerTier } from '../engine/drills/tiers';
@@ -39,15 +39,26 @@ export const readMatrixView = (): MatrixView => {
 export const saveMatrixView = (v: MatrixView) => lsSet(MV_KEY, v);
 
 /** The core families whose passes set the technique tier (SPEC-COACH-2 §1; the same list as the technique screen). */
-const CORE_FAMILIES = ['scales', 'arpeggios', 'g-scales', 'g-arps', 'b-scale', 'b-chord'];
+export const CORE_FAMILIES = ['scales', 'arpeggios', 'g-scales', 'g-arps', 'b-scale', 'b-chord'];
+/** The core families' levels the player has items of (only their drills can carry a measured tier). */
+const playedCoreLevels = (inst: NonNullable<DrillSettings['instrument']>, items: Record<string, ItemState>) => {
+  const kinds = itemKinds(items);
+  return families(inst).filter((f) => CORE_FAMILIES.includes(f.id)).flatMap((f) => f.levels.filter((l) => levelPlayed(l, kinds)));
+};
+/**
+ * The measured technique tier (SPEC-COACH-2 §1): playerTier over the core families' drills. Drills perf (cold open):
+ * only the levels with an item of their kinds are generated — a drill without an item adds nothing to playerTier.
+ */
+export function coreTier(inst: NonNullable<DrillSettings['instrument']>, order: DrillSettings['keyOrder'], items: Record<string, ItemState>): number {
+  return playerTier(playedCoreLevels(inst, items).flatMap((l) => levelDrills(l, order)), items);
+}
+/** coreTier's generation as steps to run between frames (ui/idleWork.ts). */
+export function coreTierSteps(inst: NonNullable<DrillSettings['instrument']>, order: DrillSettings['keyOrder'], items: Record<string, ItemState>): (() => void)[] {
+  return playedCoreLevels(inst, items).flatMap((l) => levelWarmSteps(l, order));
+}
 /** The matrix tier: the measured tier, else past the basics by the course answers / level test (2), else 0. */
-/** The core families' drills per instrument and key order, generated once (catalogue content; 0.151.1 speed). */
-const CORE_DRILLS = new Map<string, ReturnType<typeof levelDrills>>();
 export function matrixTierOf(settings: Pick<Settings, 'courseStart'>, ds: DrillSettings, items: Record<string, ItemState>, starts: Starts): number {
-  const ck = `${ds.instrument ?? 'piano'}|${String(ds.keyOrder)}`;
-  let drills = CORE_DRILLS.get(ck);
-  if (!drills) CORE_DRILLS.set(ck, (drills = families(ds.instrument ?? 'piano').filter((f) => CORE_FAMILIES.includes(f.id)).flatMap((f) => f.levels.flatMap((l) => levelDrills(l, ds.keyOrder)))));
-  const tier = playerTier(drills, items);
+  const tier = coreTier(ds.instrument ?? 'piano', ds.keyOrder, items);
   if (tier >= 0) return tier;
   return priorTier(settings, ds, starts);
 }

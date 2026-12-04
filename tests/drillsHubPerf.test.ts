@@ -3,13 +3,22 @@
 // pool read in one pass ג€” and the hub's card numbers for a long piano history stay fast.
 import { describe, expect, it } from 'vitest';
 import '../src/engine/topics';
-import { families, itemTargetBpm, LEVEL_DONE_STARS, levelDone, levelDrills, levelStars, passableKinds, specDrills } from '../src/engine/drills/plan';
+import { families, firstSpecDrill, firstSpecDrillWarm, itemKinds, itemTargetBpm, LEVEL_DONE_STARS, levelDone, levelDrills, levelPlayed, levelStars, passableKinds, specDrills } from '../src/engine/drills/plan';
+import { coachable } from '../src/engine/drills/coach';
+import { keyMatrix, matrixShapeReady, matrixShapeSteps } from '../src/engine/drills/keyMatrix';
+import { playerTier } from '../src/engine/drills/tiers';
+import { CORE_FAMILIES, coreTier } from '../src/ui/todayTech';
+import { familyDirect, familyDirectWarm } from '../src/ui/hubCards';
+import { FAMILY_LESSON } from '../src/content/mini/guitar';
+import { VL_LEVEL_LESSON } from '../src/content/mini/voiceLead';
+import { ladderInstOf } from '../src/engine/tuneLadder';
+import type { FamilyDef } from '../src/engine/drills/generate';
 import { familyLevel, newItem } from '../src/engine/drills/ladder';
 import { hubFamilyLevel } from '../src/engine/drills/offerLevel';
 import { skillKeysByFamily, skillKeysOf } from '../src/engine/analysis/keyMastery';
 import { lickPool, vocabPool } from '../src/engine/vocab';
 import { LICKS, lineLicks } from '../src/engine/licks';
-import type { ItemState } from '../src/engine/drills/types';
+import type { DrillSettings, FamilyId, ItemState } from '../src/engine/drills/types';
 
 const DAYS = ['2026-11-18', '2026-11-19', '2026-11-20'];
 
@@ -112,6 +121,56 @@ describe('the lick pool in one pass', () => {
     expect(vocab.slice(0, ids.length)).toEqual(ids);
     expect(vocab).toContain('ap-2');
   });
+});
+
+describe('cold open: the lazy reads give what the full ones give', () => {
+  it('firstSpecDrill = specDrills[0] (asked first, then after), every family of every instrument', () => {
+    const bad: string[] = [];
+    for (const inst of ['piano', 'guitar', 'bass', 'drums'] as const)
+      for (const f of families(inst))
+        for (const l of f.levels.slice(0, 2)) {
+          const first = firstSpecDrill(l, 0, 'fifths-up')?.itemId;
+          const all = specDrills(l, 0, 'fifths-up');
+          if (first !== all[0]?.itemId || firstSpecDrill(l, 0, 'fifths-up')?.itemId !== all[0]?.itemId) bad.push(`${inst} ${l.id}`);
+          if (!firstSpecDrillWarm(l, 0, 'fifths-up')) bad.push(`${inst} ${l.id} not warm`);
+        }
+    expect(bad).toEqual([]);
+  }, 600000);
+  it('familyDirect: the cheap tests first change nothing', () => {
+    const old = (f: FamilyDef, ds: DrillSettings) => !(ds.instrument === 'drums' || !coachable(f, ds.keyOrder)) && !FAMILY_LESSON[f.id] && !Object.keys(VL_LEVEL_LESSON).some((lv) => lv.startsWith(`${f.id}-`)) && !(f.id === 'k-tune' || f.id === 'g-tune' || f.id === 'b-tune' || ladderInstOf(f.id as FamilyId));
+    for (const inst of ['piano', 'guitar', 'bass', 'drums'] as const) {
+      const ds = { instrument: inst, keyOrder: 'fifths-up' } as DrillSettings;
+      for (const f of families(inst)) {
+        expect(familyDirect(f, ds), f.id).toBe(old(f, ds));
+        expect(familyDirectWarm(f, ds), f.id).toBe(true);
+      }
+    }
+  }, 600000);
+  it('a level with an item of its drills is a played level (levelPlayed over the item kinds)', () => {
+    for (const inst of ['piano', 'guitar', 'bass'] as const) {
+      const items = history(inst, 3);
+      const kinds = itemKinds(items);
+      for (const f of families(inst))
+        for (const l of f.levels.slice(0, 5)) if (levelDrills(l, 'fifths-up').some((d) => items[d.itemId])) expect(levelPlayed(l, kinds), l.id).toBe(true);
+    }
+  }, 600000);
+  it('coreTier (played core levels only) = playerTier over every core level', () => {
+    for (const inst of ['piano', 'guitar', 'bass'] as const) {
+      const items = history(inst, 4);
+      const all = families(inst).filter((f) => CORE_FAMILIES.includes(f.id)).flatMap((f) => f.levels.flatMap((l) => levelDrills(l, 'fifths-up')));
+      expect(coreTier(inst, 'fifths-up', items), inst).toBe(playerTier(all, items));
+      expect(coreTier(inst, 'fifths-up', {}), inst).toBe(playerTier(all, {}));
+    }
+  }, 600000);
+  it('the matrix shape built in slices is the one keyMatrix reads', () => {
+    const fams = families('piano');
+    const opts = { instrument: 'piano' as const, jazz: true };
+    for (const s of matrixShapeSteps(fams, 3, opts)) s();
+    expect(matrixShapeReady(fams, 3, opts)).toBe(true);
+    const items = history('piano', 2);
+    const a = keyMatrix(fams, 3, items, opts).map((c) => [c.root, c.group, c.rung, c.level.id, c.minutes]);
+    expect(a.length).toBeGreaterThan(0);
+  }, 600000);
 });
 
 describe('the hub cards on a long piano history', () => {
