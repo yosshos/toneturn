@@ -1298,7 +1298,19 @@ export function harmonyLine(seed: number, g: HarmonyGen): { melody: number[]; st
   };
   const pickOf = <T,>(xs: readonly T[]): T => xs[Math.floor(rnd() * xs.length)];
   const minor = g.gen === 4;
-  const semis = (degs: number[]) => degs.map((x, i) => sightSemis(x, degs[i + 1], degs[i + 2], minor));
+  // Both voices strictly in the key: natural minor in gen 4 (no raised 6th / 7th, so no cross-relation between them).
+  const NAT = minor ? [0, 2, 3, 5, 7, 8, 10] : [0, 2, 4, 5, 7, 9, 11];
+  const semis = (degs: number[]) => degs.map((x) => 12 * Math.floor(x / 7) + NAT[((x % 7) + 7) % 7]);
+  /** No run in one direction outlines a tritone (F–B, B–F) in the sung part. */
+  const noTritoneRun = (xs: number[]) => {
+    for (let i = 0; i < xs.length; i++)
+      for (let j = i + 1; j < xs.length; j++) {
+        const dir = Math.sign(xs[i + 1] - xs[i]);
+        if (xs.slice(i, j + 1).some((x, k, a) => k > 0 && Math.sign(x - a[k - 1]) !== dir)) break;
+        if (Math.abs(xs[j] - xs[i]) === 6) return false;
+      }
+    return true;
+  };
   if (g.gen === 1) {
     for (let tries = 0; tries < 200; tries++) {
       let d = pickOf([2, 4]);
@@ -1331,8 +1343,9 @@ export function harmonyLine(seed: number, g: HarmonyGen): { melody: number[]; st
       degs.push((d += dir * mag));
     }
     if (degs.length !== n - 1) continue;
-    // End on the tonic (or its octave), moving into it within the line's own motion (by step on a stepwise line).
-    const ends = [0, 7].filter((e) => e >= lo && e <= hi && e !== d && Math.abs(e - d) <= maxLeap);
+    // End on the tonic (or its octave), moving into it within the line's own motion (by step on a stepwise line). A
+    // third below ends on a note of the tonic triad too: the line ends on its 3rd or 5th, the harmony on 1 or 3.
+    const ends = (g.gen === 3 && g.below !== 6 ? [2, 4] : [0, 7]).filter((e) => e >= lo && e <= hi && e !== d && Math.abs(e - d) <= maxLeap);
     if (!ends.length) continue;
     degs.push(pickOf(ends));
     const melody = semis(degs);
@@ -1340,6 +1353,7 @@ export function harmonyLine(seed: number, g: HarmonyGen): { melody: number[]; st
     const steps = semis(hDegs);
     if (!sightLineOk(degs, melody, minor) || !sightLineOk(hDegs, steps, false)) continue;
     if (!steps.every((h, i) => HARMONY_VERTICALS.includes(Math.abs(h - melody[i])))) continue;
+    if (!noTritoneRun(steps)) continue;
     return out({ melody, steps });
   }
   // A plain scale fragment (never reached in practice: the tests draw 500 seeds per generator).
@@ -1853,9 +1867,12 @@ export function gradeTake(item: VocalItem, frames: SungFrame[], range: VoiceRang
       // held for the line's length)
       if (item.harmonyGen?.gen === 1) {
         const g = gradeHold({ ...item, kind: 'hold', seconds: Math.max(2, item.seconds - 1.5) }, frames, targets[0], style);
-        // stopping early is not holding under the line: the score is scaled by the share held
+        if (g.unclear) return g;
+        // Stopping early is not holding under the line: the share held scales the score — counted once, so the
+        // duration metric is shown with no weight of its own (review fix 8).
         const held = g.metrics.find((m) => m.key === 'duration')?.score ?? 0;
-        return g.unclear ? g : { ...g, score: Math.round(g.score * held * 1000) / 1000 };
+        const f = finish(g.metrics.map((m) => (m.key === 'duration' ? { ...m, weight: 0 } : m)), { hold: g.hold });
+        return { ...g, ...f, score: Math.round(f.score * held * 1000) / 1000 };
       }
       return gradeMelody({ ...item, kind: 'rhythmic' }, frames, targets, grid);
     case 'sight':

@@ -13,8 +13,8 @@ const BUILT = [2421, 2423, 2424, 2425];
 const lvl = (n: number) => vocalLevelByRef(n)!;
 const GENS: HarmonyGen[] = [{ gen: 2 }, { gen: 3, below: 3 }, { gen: 3, below: 6 }, { gen: 4 }];
 const MAJOR = [0, 2, 4, 5, 7, 9, 11];
-// melodic minor stepping up into the tonic (the raised 6th and 7th), natural elsewhere (sightSemis)
-const MINOR = [0, 2, 3, 5, 7, 8, 9, 10, 11];
+// natural minor only: no raised 6th / 7th in either voice (review fix 7)
+const MINOR = [0, 2, 3, 5, 7, 8, 10];
 const pc = (x: number) => ((x % 12) + 12) % 12;
 
 describe('V2-HARM-1: generated harmony targets are thirds or sixths only', () => {
@@ -39,9 +39,19 @@ describe('V2-HARM-1: generated harmony targets are thirds or sixths only', () =>
         });
         // diatonic: every note of both lines is in the key
         for (const x of [...melody, ...steps]) expect(scale, `seed ${seed}`).toContain(pc(x));
-        // starts on a note of the tonic triad, ends on the tonic
-        expect([0, 3, 4, 7]).toContain(pc(melody[0]));
-        expect(pc(melody[melody.length - 1])).toBe(0);
+        // starts on a note of the tonic triad; ends on the tonic, or (a third below) on its 3rd or 5th so that the sung
+        // part ends on the tonic triad too (review nit: it always ended on la)
+        const triad = g.gen === 4 ? [0, 3, 7] : [0, 4, 7];
+        expect(triad).toContain(pc(melody[0]));
+        expect(g.gen === 3 && g.below === 3 ? [4, 7] : [0]).toContain(pc(melody[melody.length - 1]));
+        expect(triad, `seed ${seed} sung end`).toContain(pc(steps[steps.length - 1]));
+        // no run in one direction outlines a tritone in the sung part (review nit: B–A–G–F)
+        for (let i = 0; i < steps.length; i++)
+          for (let j = i + 2; j < steps.length; j++) {
+            const run = steps.slice(i, j + 1);
+            const mono = run.every((x, k) => k === 0 || Math.sign(x - run[k - 1]) === Math.sign(run[1] - run[0]));
+            if (mono) expect(Math.abs(steps[j] - steps[i]), `seed ${seed}`).not.toBe(6);
+          }
         // only major / minor / perfect melodic intervals, and the motion the generator asks for
         const leaps = melody.slice(1).map((m, i) => Math.abs(m - melody[i]));
         for (const l of leaps) expect(l).toBeGreaterThan(0);
@@ -53,6 +63,16 @@ describe('V2-HARM-1: generated harmony targets are thirds or sixths only', () =>
         expect(Math.max(...steps) - Math.min(...steps)).toBeLessThanOrEqual(9);
       }
     });
+
+  it('gen 4 (review fix 7): over 1000 lines, no raised degree and no cross-relation between the voices', () => {
+    for (let seed = 1; seed <= 1000; seed++) {
+      const { melody, steps } = harmonyLine(seed, { gen: 4 });
+      for (const x of [...melody, ...steps]) expect([9, 11], `seed ${seed}`).not.toContain(pc(x));
+      for (let i = 1; i < melody.length; i++)
+        for (const x of [pc(steps[i - 1]), pc(melody[i - 1])])
+          for (const y of [pc(steps[i]), pc(melody[i])]) expect(Math.abs(x - y) === 1 && [8, 9, 10, 11].includes(x) && [8, 9, 10, 11].includes(y) && Math.min(x, y) % 2 === 0, `seed ${seed}`).toBe(false);
+    }
+  });
 
   it('gen 3 draws lines with skips; gen 4 lines with leaps past a third (not just steps)', () => {
     const big = (g: HarmonyGen, over: number) => Array.from({ length: 200 }, (_, k) => harmonyLine(k + 1, g).melody).filter((m) => m.slice(1).some((x, i) => Math.abs(x - m[i]) > over)).length;
@@ -142,7 +162,13 @@ describe('§4.7.4 the new Harmony levels', () => {
       expect(gradeTake(it, synthHold(tg[0], { seconds: it.seconds - 1, jitter: 2 }), DEFAULT_RANGE).score, it.id).toBeGreaterThanOrEqual(lvl(2421).pass);
       expect(gradeTake(it, synthHold(tg[0] + 4, { seconds: it.seconds - 1, jitter: 2 }), DEFAULT_RANGE).score, it.id).toBeLessThan(lvl(2421).pass);
       // a short hold (half the line) does not pass
-      expect(gradeTake(it, synthHold(tg[0], { seconds: (it.seconds - 1) / 2, jitter: 2 }), DEFAULT_RANGE).score, it.id).toBeLessThan(lvl(2421).pass);
+      const full = gradeTake(it, synthHold(tg[0], { seconds: it.seconds - 1, jitter: 2 }), DEFAULT_RANGE);
+      const half = gradeTake(it, synthHold(tg[0], { seconds: (it.seconds - 1) / 2, jitter: 2 }), DEFAULT_RANGE);
+      expect(half.score, it.id).toBeLessThan(lvl(2421).pass);
+      // review fix 8: the share held counts once — the half hold is the full hold's score times its held share
+      const held = half.metrics.find((m) => m.key === 'duration')!;
+      expect(held.weight).toBe(0);
+      expect(half.score, it.id).toBeCloseTo(full.score * held.score, 1);
     }
   });
 });
