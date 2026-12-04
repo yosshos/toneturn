@@ -107,6 +107,6 @@ const TITLES: Record<KeyGame, { en: string; he: string }> = {
 };
 /** A game key skill's name (the game's title), or undefined for other families. */
 export function gameKeyTitle(f: string): { en: string; he: string } | undefined {
-  const m = /^[kgb]-game-(.+)$/.exec(f);
+  const m = /^[kgbv]-game-(.+)$/.exec(f);
   return m && isKeyGame(m[1]) ? TITLES[m[1]] : undefined;
 }

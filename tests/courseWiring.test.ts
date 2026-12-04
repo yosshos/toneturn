@@ -541,8 +541,8 @@ const EDGE_TODAY: Record<string, Answers> = {
   'k-game-call5432': { courseOfFamily: 'keys', itemCourse: 'keys', instrumentOf: 'piano', instOfFamily: 'piano', game: true, progressIn: ['keys'], evenCv: true, gameTitle: true, gameVerified: false },
   'g-game-rootsear': { courseOfFamily: 'guitar', itemCourse: 'guitar', instrumentOf: 'guitar', instOfFamily: 'guitar', game: true, progressIn: ['guitar'], evenCv: false, gameTitle: true, gameVerified: true },
   'b-game-rootsear': { courseOfFamily: 'bass', itemCourse: 'bass', instrumentOf: 'bass', instOfFamily: 'bass', game: true, progressIn: ['bass'], evenCv: false, gameTitle: true, gameVerified: true },
-  'v-game-rootsear': { courseOfFamily: 'keys', itemCourse: 'voice', instrumentOf: 'voice', instOfFamily: 'piano', game: true, progressIn: [], evenCv: false, gameTitle: false, gameVerified: true },
-  'v-game-call5432': { courseOfFamily: 'keys', itemCourse: 'voice', instrumentOf: 'voice', instOfFamily: 'piano', game: true, progressIn: [], evenCv: false, gameTitle: false, gameVerified: true },
+  'v-game-rootsear': { courseOfFamily: 'keys', itemCourse: 'voice', instrumentOf: 'voice', instOfFamily: 'piano', game: true, progressIn: [], evenCv: false, gameTitle: true, gameVerified: true },
+  'v-game-call5432': { courseOfFamily: 'keys', itemCourse: 'voice', instrumentOf: 'voice', instOfFamily: 'piano', game: true, progressIn: [], evenCv: false, gameTitle: true, gameVerified: false },
   'd-first': { courseOfFamily: 'drums', itemCourse: 'drums', instrumentOf: null, instOfFamily: 'drums', game: false, progressIn: ['drums'], evenCv: false, gameTitle: null, gameVerified: null },
   licks: { courseOfFamily: 'keys', itemCourse: 'keys', instrumentOf: null, instOfFamily: 'piano', game: false, progressIn: ['keys'], evenCv: false, gameTitle: null, gameVerified: null },
   custom: { courseOfFamily: 'keys', itemCourse: 'keys', instrumentOf: null, instOfFamily: 'piano', game: false, progressIn: [], evenCv: false, gameTitle: null, gameVerified: null },
@@ -579,14 +579,12 @@ const KNOWN_GAPS: Record<string, GapEntry[]> = {
   ],
   transcribeAsPianoEvenness: [{ fn: 'evenCv', ids: /^transcribe$/, today: true }],
   // SPEC-COURSE-REGISTRY step −1 fixes these two before step 0 (KNOWN_GAPS then 6)
-  voiceGameTitle: [{ fn: 'gameTitle', ids: /^v-game-/, today: false }],
-  voiceGameVerified: [{ fn: 'gameVerified', ids: /^v-game-/, today: true }],
   lickItemByIdSegment: [{ fn: 'lickItem', ids: /^lick:a(:sax)?$/, today: 'keys' }],
 };
 /** How many wrong answers each gap owns today (asserted: moving an answer between gaps fails). */
 const GAP_SIZES: Record<string, number> = {
   gBassAsGuitar: 4, voiceAsKeysInSnapshot: 30, voiceAsPianoInHub: 30, unownedAsKeys: 11, transcribeAsPianoEvenness: 1,
-  voiceGameTitle: 2, voiceGameVerified: 1, lickItemByIdSegment: 2,
+  lickItemByIdSegment: 2,
 };
 interface Wrong { fn: GapFn; id: string; value: string }
 const wrongAnswers = (): Wrong[] => {
@@ -712,7 +710,7 @@ const countWith = (re: RegExp, scope: Scope = 'all'): Record<string, number> => 
   return out;
 };
 const ratchetCounts = (): Record<string, Record<string, number>> => Object.fromEntries(Object.entries(RATCHETS).map(([name, r]) => [name, countWith(r.re, r.scope)]));
-type Base = { file: CeilingsFile | null; from: string; equalityOnly?: boolean } | { error: string };
+type Base = { file: CeilingsFile | null; from: string; equalityOnly?: boolean; note?: string } | { error: string };
 const gitOut = (args: string): string => execSync(`git ${args}`, { cwd: join(__dirname, '..'), stdio: ['ignore', 'pipe', 'ignore'] }).toString();
 /** The CI base commit: RATCHET_BASE (pages.yml passes github.event.before, the main tip before the push), unless it is
  *  empty or all zeros (workflow_dispatch, a first push): then null, and the first parent is used (review round 5 S1). */
@@ -721,23 +719,36 @@ const ciBaseRef = (v: string | undefined): string | null => (v && /^[0-9a-f]{7,4
  *  (null = no ceilings file yet). */
 const baseCeilings = (ci = !!process.env.CI): Base => {
   const pushBase = ci ? ciBaseRef(process.env.RATCHET_BASE) : null;
+  // review round 6 S2: a pre-push commit missing from the clone (fetch failed or skipped, a force-push's old tip) falls back
+  // to the first parent; only a commit that exists without a ceilings file (the push that brings R3) is equality only
+  let missing = '';
   if (pushBase) {
+    let present = true;
+    // no caret: on Windows execSync goes through cmd.exe, which drops '^' (hence HEAD~1, never HEAD^1)
     try {
-      return { file: JSON.parse(gitOut(`show ${pushBase}:${CEILINGS_REL}`)) as CeilingsFile, from: `${pushBase.slice(0, 8)} (CI: main before the push)` };
+      present = gitOut(`cat-file -t ${pushBase}`).trim() === 'commit';
     } catch {
-      return { file: null, from: `CI: the pre-push commit ${pushBase.slice(0, 8)} is missing or has no ceilings file: equality only`, equalityOnly: true };
+      present = false;
+    }
+    if (!present) missing = ` (RATCHET_BASE ${pushBase.slice(0, 8)} is not in the clone)`;
+    if (present) {
+      try {
+        return { file: JSON.parse(gitOut(`show ${pushBase}:${CEILINGS_REL}`)) as CeilingsFile, from: `${pushBase.slice(0, 8)} (CI: main before the push)` };
+      } catch {
+        return { file: null, from: `CI: the pre-push commit ${pushBase.slice(0, 8)} has no ceilings file (this push brings R3): equality only`, equalityOnly: true };
+      }
     }
   }
   if (ci) {
     try {
       gitOut('rev-parse --verify HEAD~1');
     } catch {
-      return { file: null, from: 'CI: no parent commit (fetch-depth 1?): equality only', equalityOnly: true };
+      return { file: null, from: `CI: no parent commit (fetch-depth 1?)${missing}: equality only`, equalityOnly: true };
     }
     try {
-      return { file: JSON.parse(gitOut(`show HEAD~1:${CEILINGS_REL}`)) as CeilingsFile, from: 'HEAD~1 (CI: the first parent)' };
+      return { file: JSON.parse(gitOut(`show HEAD~1:${CEILINGS_REL}`)) as CeilingsFile, from: `HEAD~1 (CI: the first parent)${missing}`, ...(missing ? { note: `the pre-push commit is missing${missing}: checked against the first parent only` } : {}) };
     } catch {
-      return { file: null, from: 'CI: the first parent has no ceilings file (this commit brings R3): equality only', equalityOnly: true };
+      return { file: null, from: `CI: the first parent has no ceilings file (this commit brings R3)${missing}: equality only`, equalityOnly: true };
     }
   }
   try {
@@ -759,7 +770,16 @@ const baseCeilings = (ci = !!process.env.CI): Base => {
 /** Everything `next` does against `base` that is not reviewed (RAISES, PATTERN_CHANGES, NEW_RATCHETS): `errors`; and the
  *  review entries the base already covers: `stale` (an error off CI, a warning in CI). */
 type Counter = (re: RegExp, scope: Scope) => Record<string, number>;
-const oneWayProblems = (next: CeilingsFile, base: CeilingsFile | null, count: Counter = countWith): { errors: string[]; stale: string[] } => {
+/** Whether a ratchet differs from the base: its pattern, its scope name, or that scope's stored definition (both files must
+ *  carry definitions). One helper for the PATTERN_CHANGES requirement and its stale test (review round 6 S1). */
+const changedOf = (name: string, b: CeilingsFile, next: CeilingsFile): boolean => {
+  const baseScope = b.scopes?.[name];
+  const nextScope = next.scopes?.[name] ?? 'all';
+  const defOf = (f: CeilingsFile, sc: string) => JSON.stringify(f.scopeDefs?.[sc] ?? null);
+  return b.patterns[name] !== next.patterns[name] || (baseScope !== undefined && baseScope !== nextScope)
+    || (!!b.scopeDefs && !!next.scopeDefs && defOf(b, baseScope ?? nextScope) !== defOf(next, nextScope));
+};
+const oneWayProblems = (next: CeilingsFile, base: CeilingsFile | null, count: Counter = countWith, patternChanges: { ratchet: string; why: string }[] = PATTERN_CHANGES): { errors: string[]; stale: string[] } => {
   const out: string[] = [];
   const stale: string[] = [];
   const has = (name: string) => !!base?.patterns?.[name];
@@ -773,16 +793,12 @@ const oneWayProblems = (next: CeilingsFile, base: CeilingsFile | null, count: Co
     const b = base as CeilingsFile;
     const allowed = (f: string, n: number) => n <= (b.ceilings[name]?.[f] ?? 0) || RAISES.some((r) => r.ratchet === name && r.file === f && r.to >= n);
     const baseScope = b.scopes?.[name];
-    const nextScope = next.scopes?.[name] ?? 'all';
-    const defOf = (f: CeilingsFile, sc: string) => JSON.stringify(f.scopeDefs?.[sc] ?? null);
-    // a scope whose definition changed counts as a changed scope (both files must carry definitions)
-    const changed = b.patterns[name] !== next.patterns[name] || (baseScope !== undefined && baseScope !== nextScope)
-      || (!!b.scopeDefs && !!next.scopeDefs && defOf(b, baseScope ?? nextScope) !== defOf(next, nextScope));
+    const changed = changedOf(name, b, next);
     // an unchanged ratchet: no file above its base ceiling. A changed one (pattern or scope) counts new forms, so its own
     // ceilings may rise; the guard is the base pattern in the base scope on today's tree.
     if (!changed) for (const [f, n] of Object.entries(next.ceilings[name])) if (!allowed(f, n)) out.push(`${name} ${f}: ${b.ceilings[name]?.[f] ?? 0} → ${n} (needs a RAISES entry)`);
     if (changed) {
-      if (!PATTERN_CHANGES.some((r) => r.ratchet === name)) out.push(`${name}: the pattern or scope differs from main's: list it in PATTERN_CHANGES`);
+      if (!patternChanges.some((r) => r.ratchet === name)) out.push(`${name}: the pattern or scope differs from main's: list it in PATTERN_CHANGES`);
       // the base pattern in the base scope on today's tree: an edited pattern or a narrowed scope must not hide a raise
       const old = count(new RegExp(b.patterns[name], 'g'), baseScope ?? scopeOf(name));
       for (const [f, n] of Object.entries(old)) if (!allowed(f, n)) out.push(`${name} ${f} (main's pattern): ${b.ceilings[name]?.[f] ?? 0} → ${n} (needs a RAISES entry)`);
@@ -790,7 +806,7 @@ const oneWayProblems = (next: CeilingsFile, base: CeilingsFile | null, count: Co
   }
   for (const r of RAISES) if (has(r.ratchet) && r.to <= ((base as CeilingsFile).ceilings[r.ratchet]?.[r.file] ?? 0)) stale.push(`RAISES ${r.ratchet} ${r.file}: stale (the base already allows ${r.to})`);
   for (const r of REMOVED_RATCHETS) if (!base?.ceilings[r.ratchet]) stale.push(`REMOVED_RATCHETS ${r.ratchet}: stale (the base does not have it)`);
-  for (const r of PATTERN_CHANGES) if (has(r.ratchet) && base?.patterns[r.ratchet] === next.patterns[r.ratchet] && (base?.scopes?.[r.ratchet] ?? scopeOf(r.ratchet)) === (next.scopes?.[r.ratchet] ?? 'all')) stale.push(`PATTERN_CHANGES ${r.ratchet}: stale (the base has this pattern)`);
+  for (const r of patternChanges) if (has(r.ratchet) && r.ratchet in next.ceilings && !changedOf(r.ratchet, base as CeilingsFile, next)) stale.push(`PATTERN_CHANGES ${r.ratchet}: stale (the base has this pattern)`);
   for (const r of NEW_RATCHETS) if (has(r.ratchet)) stale.push(`NEW_RATCHETS ${r.ratchet}: stale (the base has it)`);
   return { errors: out, stale };
 };
@@ -799,7 +815,8 @@ const ratchetVerdict = (next: CeilingsFile, base: Base, ci: boolean, count: Coun
   if ('error' in base) return { fail: [base.error], warn: [] };
   if (base.equalityOnly) return { fail: [], warn: [`one-way check skipped: ${base.from}`] };
   const p = oneWayProblems(next, base.file, count);
-  return ci ? { fail: p.errors, warn: p.stale } : { fail: [...p.errors, ...p.stale], warn: [] };
+  const note = base.note ? [base.note] : [];
+  return ci ? { fail: p.errors, warn: [...note, ...p.stale] } : { fail: [...p.errors, ...p.stale], warn: note };
 };
 
 // ───────────────────────────── App.tsx: every course decision has a check (SPEC-COURSE-REGISTRY §2.4, §8.2) ─────────────────────────────
@@ -1367,7 +1384,7 @@ describe('R3 course wiring: every course is handled explicitly everywhere', () =
     expect(Object.keys(EDGE_TODAY).sort()).toEqual(Object.keys(EDGE_OWNERS).sort());
     for (const [id, r] of Object.entries(LICK_IDS)) expect(itemCourse(id, 'licks'), id).toBe(r.today);
     for (const [id, inst] of Object.entries(PHRASE_IDS)) expect(phraseInstrument(id), id).toBe(inst);
-    // the game families: one regex in isGameKeyFamily (k/g/b/v), but [kgb] in gameKeyTitle and itemIdVerified
+    // the game families: one regex [kgbv] in isGameKeyFamily, gameKeyTitle and itemIdVerified (voice games fixed 0.161)
     expect(Object.entries(EDGE_TODAY).filter(([, r]) => r.game).map(([f]) => f[0])).toEqual(['k', 'k', 'g', 'b', 'v', 'v']);
   });
 
@@ -1457,6 +1474,17 @@ describe('R3 course wiring: every course is handled explicitly everywhere', () =
     expect(wider).toContain('caseLabel: the pattern or scope differs from main\'s: list it in PATTERN_CHANGES');
     // 4. CI with no parent, or a parent without the file: equality only, with a warning
     expect(verdict(cur, { file: null, from: 'p', equalityOnly: true }, true)).toEqual({ fail: [], warn: ['one-way check skipped: p'] });
+    // a missing pre-push commit falls back to the first parent, with a warning that names it (review round 6 S2)
+    expect(verdict(cur, { file: cur, from: 'HEAD~1', note: 'missing x' }, true).warn[0]).toBe('missing x');
+    // 7. a scope-definition-only change (review round 6 S1): with its PATTERN_CHANGES entries it passes, neither stale nor an
+    //    error; without them it fails. The base differs only in the stored definition of 'not-audio'.
+    const defBase: CeilingsFile = { ...cur, scopeDefs: { ...cur.scopeDefs, 'not-audio': { files: '\.tsx?$', exclude: '^audio/|^old/' } } };
+    const inNotAudio = Object.keys(cur.ceilings).filter((k) => (cur.scopes?.[k] ?? 'all') === 'not-audio');
+    expect(inNotAudio.length).toBeGreaterThan(0);
+    const withEntries = oneWayProblems(cur, defBase, stub, inNotAudio.map((ratchet) => ({ ratchet, why: 'test' })));
+    expect(withEntries.errors).toEqual([]);
+    expect(withEntries.stale.filter((m) => m.startsWith('PATTERN_CHANGES'))).toEqual([]);
+    expect(oneWayProblems(cur, defBase, stub, []).errors).toEqual(inNotAudio.map((n) => `${n}: the pattern or scope differs from main's: list it in PATTERN_CHANGES`));
     // 6. the CI base ref: github.event.before, unless empty or all zeros (workflow_dispatch, a first push) → first parent
     expect(ciBaseRef(undefined)).toBeNull();
     expect(ciBaseRef('')).toBeNull();
