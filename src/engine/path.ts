@@ -1824,8 +1824,10 @@ export function buildPath(inp: PathInput): PathView {
     // A unit of four steps or more gets its game round (units keep their size: consolidation fills them).
     if (game && order.length >= 4) steps.push(stateOf(virtualStep(`game:${unitId}:${game}`, unitId, order.map((p) => p.s))!));
     // PIANO_JAZZ P2: a repertoire item / an optional bonus game at the unit's end, where its depth fits the unit.
+    // The hardest regular step still ahead (passed-by steps never come): a repertoire item above it has no later slot.
+    const ceiling = Math.max(-Infinity, ...all.filter((s) => !taken.has(s.id) && !isUnitEndStep(s) && !(s.difficulty < fr(s.skill) - 150 && !keeps(s))).map((s) => s.difficulty));
     if (order.length >= 3)
-      for (const x of unitEndSteps(n, median(order.map((p) => p.s.difficulty)), all.filter((s) => isUnitEndStep(s) && !taken.has(s.id) && endReady(s)))) {
+      for (const x of unitEndSteps(n, median(order.map((p) => p.s.difficulty)), all.filter((s) => isUnitEndStep(s) && !taken.has(s.id) && endReady(s)), ceiling)) {
         taken.add(x.id);
         steps.push(stateOf(x));
       }
