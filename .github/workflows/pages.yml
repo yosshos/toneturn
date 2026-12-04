@@ -20,7 +20,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 1
+          fetch-depth: 2
+          # two commits: tests/courseWiring.test.ts takes the ratchet base from the first parent (HEAD^1)
       - uses: actions/setup-node@v4
         with:
           node-version: 24

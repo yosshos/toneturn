@@ -609,8 +609,11 @@ const COURSE_IN_REGEX_RE = /\((?:\?:)?(?:[a-z]+\|)*(?:ear|keys|guitar|bass|drums
 //   • a ratchet whose pattern differs from the base's is counted with the BASE pattern too, and those counts must stay
 //     within the base ceilings (+ RAISES): editing a pattern exempts nothing; the change itself is listed in PATTERN_CHANGES;
 //   • a ratchet the base does not have is listed in NEW_RATCHETS (stale once main has it).
-// No git outside CI fails closed. In CI (main, shallow clone) the base is HEAD itself: CI checks equality; the one-way
-// check runs on every branch before it is merged.
+// Off CI the base is origin/main; no git or no origin/main fails closed. In CI (pages.yml on main, fetch-depth 2) the base
+// is the FIRST PARENT's file (HEAD^1): a merge commit is checked against main before the merge, so an unreviewed raise
+// fails on main itself. Stale entries are an error off CI and only a warning in CI (they are stale on main by design the
+// moment their branch lands; the next branch commit removes them). A parent without the file (the commit that brings R3
+// to main) or no parent (depth 1) is equality only, with a warning.
 const CEILINGS_REL = 'tests/fixtures/courseWiringCeilings.json';
 const CEILINGS_FILE = join(__dirname, 'fixtures', 'courseWiringCeilings.json');
 const NOT_AUDIO = (rel: string) => !/^audio\//.test(rel);
@@ -672,14 +675,25 @@ const countWith = (re: RegExp, files?: (rel: string) => boolean): Record<string,
   return sorted(by);
 };
 const ratchetCounts = (): Record<string, Record<string, number>> => Object.fromEntries(Object.entries(RATCHETS).map(([name, r]) => [name, countWith(r.re, r.files)]));
-type Base = { file: CeilingsFile | null; from: string } | { error: string };
+type Base = { file: CeilingsFile | null; from: string; equalityOnly?: boolean } | { error: string };
 const gitOut = (args: string): string => execSync(`git ${args}`, { cwd: join(__dirname, '..'), stdio: ['ignore', 'pipe', 'ignore'] }).toString();
-/** The base ceilings: the copy origin/main has (null = main has no ceilings file yet, so every ratchet is new). */
-const baseCeilings = (): Base => {
+/** The base ceilings: in CI the first parent's copy; off CI the copy origin/main has (null = no ceilings file yet). */
+const baseCeilings = (ci = !!process.env.CI): Base => {
+  if (ci) {
+    try {
+      gitOut('rev-parse --verify HEAD~1');
+    } catch {
+      return { file: null, from: 'CI: no parent commit (fetch-depth 1?): equality only', equalityOnly: true };
+    }
+    try {
+      return { file: JSON.parse(gitOut(`show HEAD~1:${CEILINGS_REL}`)) as CeilingsFile, from: 'HEAD~1 (CI: the first parent)' };
+    } catch {
+      return { file: null, from: 'CI: the first parent has no ceilings file (this commit brings R3): equality only', equalityOnly: true };
+    }
+  }
   try {
     gitOut('rev-parse --verify origin/main');
   } catch {
-    if (process.env.CI) return { file: null, from: 'CI without origin/main: equality only' };
     return { error: 'no git or no origin/main: the one-way check cannot run (fails closed outside CI)' };
   }
   try {
@@ -693,9 +707,11 @@ const baseCeilings = (): Base => {
     return { file: null, from: 'no committed ceilings file yet' };
   }
 };
-/** Everything `next` does against `base` that is not reviewed (RAISES, PATTERN_CHANGES, NEW_RATCHETS), plus stale entries. */
-const oneWayProblems = (next: CeilingsFile, base: CeilingsFile | null): string[] => {
+/** Everything `next` does against `base` that is not reviewed (RAISES, PATTERN_CHANGES, NEW_RATCHETS): `errors`; and the
+ *  review entries the base already covers: `stale` (an error off CI, a warning in CI). */
+const oneWayProblems = (next: CeilingsFile, base: CeilingsFile | null): { errors: string[]; stale: string[] } => {
   const out: string[] = [];
+  const stale: string[] = [];
   const has = (name: string) => !!base?.patterns?.[name];
   for (const name of Object.keys(next.ceilings)) {
     if (!has(name)) {
@@ -712,10 +728,17 @@ const oneWayProblems = (next: CeilingsFile, base: CeilingsFile | null): string[]
       for (const [f, n] of Object.entries(old)) if (!allowed(f, n)) out.push(`${name} ${f} (main's pattern): ${b.ceilings[name]?.[f] ?? 0} → ${n} (needs a RAISES entry)`);
     }
   }
-  for (const r of RAISES) if (has(r.ratchet) && r.to <= ((base as CeilingsFile).ceilings[r.ratchet]?.[r.file] ?? 0)) out.push(`RAISES ${r.ratchet} ${r.file}: stale (main already allows ${r.to})`);
-  for (const r of PATTERN_CHANGES) if (has(r.ratchet) && base?.patterns[r.ratchet] === next.patterns[r.ratchet]) out.push(`PATTERN_CHANGES ${r.ratchet}: stale (main has this pattern)`);
-  for (const r of NEW_RATCHETS) if (has(r.ratchet)) out.push(`NEW_RATCHETS ${r.ratchet}: stale (main has it)`);
-  return out;
+  for (const r of RAISES) if (has(r.ratchet) && r.to <= ((base as CeilingsFile).ceilings[r.ratchet]?.[r.file] ?? 0)) stale.push(`RAISES ${r.ratchet} ${r.file}: stale (the base already allows ${r.to})`);
+  for (const r of PATTERN_CHANGES) if (has(r.ratchet) && base?.patterns[r.ratchet] === next.patterns[r.ratchet]) stale.push(`PATTERN_CHANGES ${r.ratchet}: stale (the base has this pattern)`);
+  for (const r of NEW_RATCHETS) if (has(r.ratchet)) stale.push(`NEW_RATCHETS ${r.ratchet}: stale (the base has it)`);
+  return { errors: out, stale };
+};
+/** The verdict the ratchet test enforces: errors always fail; stale entries fail off CI and only warn in CI. */
+const ratchetVerdict = (next: CeilingsFile, base: Base, ci: boolean): { fail: string[]; warn: string[] } => {
+  if ('error' in base) return { fail: [base.error], warn: [] };
+  if (base.equalityOnly) return { fail: [], warn: [`one-way check skipped: ${base.from}`] };
+  const p = oneWayProblems(next, base.file);
+  return ci ? { fail: p.errors, warn: p.stale } : { fail: [...p.errors, ...p.stale], warn: [] };
 };
 
 // ───────────────────────────── App.tsx: every course decision has a check (SPEC-COURSE-REGISTRY §2.4, §8.2) ─────────────────────────────
@@ -1117,8 +1140,41 @@ describe('R3 course wiring: every course is handled explicitly everywhere', () =
       }
     }
     expect(diff).toEqual([]);
-    const base = baseCeilings();
-    if ('error' in base) throw new Error(base.error);
-    expect(oneWayProblems(file, base.file), `against ${base.from}`).toEqual([]);
+    const ci = !!process.env.CI;
+    const base = baseCeilings(ci);
+    const v = ratchetVerdict(file, base, ci);
+    for (const w of v.warn) console.warn(`courseWiring ratchets (${'error' in base ? '' : base.from}): ${w}`);
+    expect(v.fail, `against ${'error' in base ? 'no base' : base.from}`).toEqual([]);
+  }, 180_000);
+
+  it('ratchet base: a branch needs its review entries, a merge passes against its first parent, stale entries warn only in CI', () => {
+    const cur = JSON.parse(readFileSync(CEILINGS_FILE, 'utf8')) as CeilingsFile;
+    const drop = (f: CeilingsFile, names: string[]): CeilingsFile => ({
+      patterns: Object.fromEntries(Object.entries(f.patterns).filter(([k]) => !names.includes(k))),
+      ceilings: Object.fromEntries(Object.entries(f.ceilings).filter(([k]) => !names.includes(k))),
+    });
+    const newNames = NEW_RATCHETS.map((r) => r.ratchet);
+    // main before the merge: lacks the new ratchets, and has the old patterns of the edited ones
+    const oldMain = drop(cur, newNames);
+    for (const r of PATTERN_CHANGES) oldMain.patterns[r.ratchet] = `${cur.patterns[r.ratchet]}(?!x)`;
+    const before: Base = { file: oldMain, from: 'old main' };
+    // 1. the branch before the merge (off CI, base origin/main = old main): the entries are needed and present → passes
+    expect(ratchetVerdict(cur, before, false)).toEqual({ fail: [], warn: [] });
+    // … and a new ratchet without its entry fails
+    const extra: CeilingsFile = { patterns: { ...cur.patterns, zzz: 'x' }, ceilings: { ...cur.ceilings, zzz: { 'a.ts': 1 } } };
+    expect(ratchetVerdict(extra, before, false).fail).toContain('zzz: a new ratchet (not on main): list it in NEW_RATCHETS');
+    // … and a raise against the base fails in CI too
+    const raised: CeilingsFile = { patterns: cur.patterns, ceilings: { ...cur.ceilings, caseLabel: { ...cur.ceilings.caseLabel, 'zz/new.ts': 1 } } };
+    expect(ratchetVerdict(raised, before, true).fail).toContain('caseLabel zz/new.ts: 0 → 1 (needs a RAISES entry)');
+    // 2. the merge commit in CI against its first parent (= old main): passes, no warnings
+    expect(ratchetVerdict(cur, before, true)).toEqual({ fail: [], warn: [] });
+    // 3. the next commit on main (base = HEAD^1 = the merged file): the entries are stale → a warning in CI, an error off CI
+    const after: Base = { file: cur, from: 'merged main' };
+    const ci = ratchetVerdict(cur, after, true);
+    expect(ci.fail).toEqual([]);
+    expect(ci.warn.length).toBe(PATTERN_CHANGES.length + NEW_RATCHETS.length + RAISES.length);
+    expect(ratchetVerdict(cur, after, false).fail.length).toBe(ci.warn.length);
+    // 4. CI with no parent, or a parent without the file: equality only, with a warning
+    expect(ratchetVerdict(cur, { file: null, from: 'p', equalityOnly: true }, true)).toEqual({ fail: [], warn: ['one-way check skipped: p'] });
   });
 });
