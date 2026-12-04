@@ -18,6 +18,12 @@ export interface ChangeEntry {
 /** Newest first. Keep entries short and player-facing. */
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.163.0',
+    date: '2026-12-04',
+    en: ['Drills open instantly: the menu shows at once and fills in its numbers in the background', 'Background preparation pauses while you play, so takes stay on time'],
+    he: ['תפריט התרגילים נפתח מיד: המסך מופיע מיד והמספרים מתמלאים ברקע', 'ההכנה ברקע נעצרת בזמן שאתם מנגנים, כדי שהתזמון יישאר מדויק'],
+  },
+  {
     version: '0.162.0',
     date: '2026-12-04',
     en: ['Faster everywhere: a background loop that slowed every screen is gone', 'Pieces: in the no-tempo stage the cursor follows your keys at once; at tempo it glides smoothly', 'Pieces: the current line and the whole next line stay visible on wide screens', 'Pieces: a written-out repeat no longer sends you back to the start, and starts at the tempo you reached', 'Pieces: one short line after a take, a Continue or Stop choice for breaks, and the full summary at the end'],

@@ -27,6 +27,15 @@ const SRC = join(__dirname, '..', 'src');
 const read = (f: string) => readFileSync(join(SRC, f), 'utf8');
 const walk = (d: string): string[] => readdirSync(d).flatMap((x) => (statSync(join(d, x)).isDirectory() ? walk(join(d, x)) : [join(d, x)]));
 const ALL = walk(SRC).filter((f) => /\.(ts|tsx)$/.test(f));
+/** Each source file read once (the guard below searches every file for 12 names). */
+const TEXT = new Map<string, string>();
+const textOf = (f: string): string => {
+  const hit = TEXT.get(f);
+  if (hit !== undefined) return hit;
+  const t = readFileSync(f, 'utf8');
+  TEXT.set(f, t);
+  return t;
+};
 const rel = (f: string) => f.slice(SRC.length + 1).replace(/\\/g, '/');
 
 const piece = (): Piece => pdToPiece(pdPiece('minuet-g')!);
@@ -55,7 +64,7 @@ describe('one coach: the adapters hold only instrument differences', () => {
       judgeTake: 'engine/piece/judge.ts', timeTolerance: 'engine/piece/judge.ts', flexJudge: 'engine/piece/rubato.ts', pieceTake: 'engine/piece/take.ts',
     };
     for (const [fn, home] of Object.entries(ONE)) {
-      const defs = ALL.filter((f) => new RegExp(`(function|const)\\s+${fn}\\b\\s*[(=<]`).test(readFileSync(f, 'utf8'))).map(rel);
+      const defs = ALL.filter((f) => new RegExp(`(function|const)\\s+${fn}\\b\\s*[(=<]`).test(textOf(f))).map(rel);
       expect(defs, fn).toEqual([home]);
     }
     // a piece "ladder" or "stages" module per instrument would be a fork
