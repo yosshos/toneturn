@@ -9,7 +9,8 @@ import { reviewMinutes, warmMinutes } from './workout2';
 
 // ---------------------------------------------------------------- courses and style groups (DA §3.3)
 
-/** The courses the slice plans (the key × exercise matrix hosts their segments). Others keep the classic workout. */
+/** The courses the slice plans (a candidate source hosts their segments: the key × exercise matrix on keys, guitar and
+ *  bass; the vocal levels on voice, SPEC-VOICE-2 §4.4). Others keep the classic workout. */
 export const DA_COURSES: readonly CourseId[] = ['keys', 'guitar', 'bass'];
 export const daSupported = (c: CourseId | string | undefined | null): boolean => !!c && (DA_COURSES as readonly string[]).includes(c);
 
@@ -181,12 +182,14 @@ const ORDER: Record<string, string[]> = {
   guitar: ['technique', 'harmony', 'rhythm', 'improv', 'byear', 'reading', 'repertoire'],
   bass: ['technique', 'groove', 'lines', 'improv', 'byear', 'reading'],
 };
-const hostOf = (id: string): AxisHost => (id === 'improv' ? 'improv' : id === 'repertoire' ? 'repertoire' : id === 'reading' ? 'sight' : id === 'time' || id === 'tone' ? 'family' : 'matrix');
+/** The instruments' hosts (unchanged): 'matrix' = cells of the course's candidate source (SPEC-VOICE-2 §4.4). */
+export const defaultHostOf = (id: string): AxisHost => (id === 'improv' ? 'improv' : id === 'repertoire' ? 'repertoire' : id === 'reading' ? 'sight' : id === 'time' || id === 'tone' ? 'family' : 'matrix');
 /**
  * The course's areas with their blended shares: 70 % the main style's group + 30 % the mean of the "also" groups that
- * differ from it (DA §3.3). Shares are percentages of the content minutes.
+ * differ from it (DA §3.3). Shares are percentages of the content minutes. `hostOf`: the course source's hosts
+ * (SPEC-VOICE-2 §4.4; `daPlan` passes `source.hostOf`).
  */
-export function axesOf(course: CourseId, main: StyleGroup, also: StyleGroup[] = []): AxisDef[] {
+export function axesOf(course: CourseId, main: StyleGroup, also: StyleGroup[] = [], hostOf: (id: string) => AxisHost = defaultHostOf): AxisDef[] {
   const t = BASE[course];
   if (!t) return [];
   const others = [...new Set(also.filter((g) => g !== main))];
@@ -260,7 +263,8 @@ export function pickCells(cands: readonly CandCell[], axis: string, minutes: num
   const queues = rungs.map((r) =>
     [...byRung.get(r)!].sort(
       (a, b) =>
-        Number(b.root === o.weekRoot && b.group === (o.weekGroup ?? 'major')) - Number(a.root === o.weekRoot && a.group === (o.weekGroup ?? 'major')) ||
+        // SPEC-VOICE-2 §4.4: a cell with no key (root < 0, a vocal level) has no week-key preference
+        Number(b.root >= 0 && b.root === o.weekRoot && b.group === (o.weekGroup ?? 'major')) - Number(a.root >= 0 && a.root === o.weekRoot && a.group === (o.weekGroup ?? 'major')) ||
         Number(a.s === 2) - Number(b.s === 2) ||
         a.share - b.share ||
         a.last.localeCompare(b.last) ||
