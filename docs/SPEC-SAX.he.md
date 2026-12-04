@@ -1,7 +1,7 @@
 # SPEC-SAX: קורס סקסופון, פרופיל כלי מונופוני גנרי ומדידה כנה (v5)
 Doc status: canonical — draft 5, after review round 4; not for build: the sax course (registered through the course registry R1), the generic monophonic profile (MonoProfile) with a shared octave stage (score-informed octave robustness, octavePolicy; voice holds to phrase), sax axes and tiers, the sax daily-plan source, written-pitch space (2026-12-04)
 
-טיוטה 5, 2026-12-04, אחרי סבב סקירה 4 (סעיף 17). נבדק מול `redesign-v2` ב־fe06ff04 (אין שינוי קוד ב־`src/` מאז c61f5dff; ‏R3 ב־6b3c53ab; ‏SPEC-COURSE-REGISTRY טיוטה 2, 29fb2d07). **תלוי ב־R3 ו־R1** (9.1, O9). **לא לבנייה** עד סבב נקי ([[spec-review-until-clean]]). הבעלים אישר את המחקר ב־2026-12-04.
+טיוטה 5, 2026-12-04, אחרי סבב סקירה 4 (סעיף 17). נבדק מול `redesign-v2` ב־fe06ff04 (אין שינוי קוד ב־`src/` מאז c61f5dff; ‏R3 ב־6b3c53ab; ‏‏SPEC-COURSE-REGISTRY טיוטה 2, 29fb2d07, ורשימת השמות שלו מטיוטה 3, נספח ב). **תלוי ב־R3 ו־R1** (9.1, O9). **לא לבנייה** עד סבב נקי ([[spec-review-until-clean]]). הבעלים אישר את המחקר ב־2026-12-04.
 
 **הערה על שורת הסטטוס:** `tests/specsIndex.test.ts` מתיר רק canonical / partly superseded / superseded / historical. לכן, כמו בטיוטה 1 של SPEC-VOICE-2 (fa2f5257), הסטטוס הוא canonical והמילה "draft" נמצאת בתיאור. המסמך **לא** מחייב בנייה.
 
@@ -970,7 +970,7 @@ export function monoNotes(frames: SungFrame[], profile: MonoProfile, expected: r
   - `notation: { written: transpose, fifths, octaveClef: false, tab: false }`; ‏`beta: true` (כמו `GUITAR.beta`, piece/instrument.ts:107).
 - **יצירה עם יותר מקול אחד:** הקול העליון, עם הודעה.
 - **`tests/pieceInstrument.test.ts`** מוודא שלוגיקת המאמן לא משתנה.
-- **מסלול הקליטה:** מסלול הגיטרה פותח קליטת גיטרה עם chroma (piece/instrument.ts:119), ו־`grade()` מקבל את המסגרות שלה. לסקסופון שדה חדש `PieceInstrument.capture: 'poly-chroma' | 'mono'`, ובו `'mono'`: מנוע הביצוע פותח קליטה בסגנון `sing()` עם `profile.capture`, ‏`envTap` ו־`octFields`, ו־`grade()` מקבל `SungFrame[]`. **השדה חי במתאם, מחוץ לרישום** (R1 D12). ברישום: ‏`InstrumentDef.piece` = `'sax'` (האיחוד `'piano' | 'guitar' | null` מתרחב בשלב 8 של SAX).
+- **מסלול הקליטה:** מסלול הגיטרה פותח קליטת גיטרה עם chroma (piece/instrument.ts:119), ו־`grade()` מקבל את המסגרות שלה. לסקסופון שדה חדש `PieceInstrument.capture: 'poly-chroma' | 'mono'`, ובו `'mono'`: מנוע הביצוע פותח קליטה בסגנון `sing()` עם `profile.capture`, ‏`envTap` ו־`octFields`, ו־`grade()` מקבל `SungFrame[]`. **השדה חי במתאם, מחוץ לרישום** (R1 D12). ברישום: ‏`InstrumentDef.piece` = `'sax'`, מזהה בלבד (האיחוד `'piano' | 'guitar' | null` מתרחב בשלב 4 של SAX; המתאם נשאר ב־piece/instrument.ts).
 
 ### 8.4 התקדמות לפי סוג
 
@@ -981,7 +981,7 @@ export function monoNotes(frames: SungFrame[], profile: MonoProfile, expected: r
 
 - **דגימות סקסופון אמיתיות** להדגמה, להד ולתשובות בשמיעה, לאלט ולטנור, בכל טווח הכלי.
 - **מקור:** PD או רישיון חופשי בלבד. לכל קובץ רשומה ב־`public/samples/sax/LICENSES.json`: מקור, רישיון, ייחוס, תאריך הורדה, hash.
-- **בדיקה:** SAX-LEGAL-2. **אין שדה `playback` ב־R1** (הוא נדחה ל־R5). עד אז מערך הדגימות מוחזק במתאם הצליל של הסקסופון (audio). עד שהן קיימות: `'piano-fallback'`, עם תווית.
+- **בדיקה:** SAX-LEGAL-2. ‏**`InstrumentDef.playback: { sampleSet: string } | 'piano-fallback'`** (הרישום, טיוטה 3): מזהה של סט הדגימות, לא המערך. המערך נשאר ב־`audio/`. ‏SAX הוא הקורא הראשון, בשלב 4. עד שהן קיימות: `'piano-fallback'`, עם תווית.
 
 ---
 
@@ -991,7 +991,7 @@ export function monoNotes(frames: SungFrame[], profile: MonoProfile, expected: r
 
 **תלות: R3 ו־R1 קודמים לסקסופון** (O9, החלטת בעלים 2026-12-04):
 - **R3:** בדיקת החיווט `tests/courseWiring.test.ts` (3c753cec), עם `wiringGaps(courses, fixture)` ו־`WIRING_DUMP=1`.
-- **R1:** רישום קורס וכלי אחד (`InstrumentDef` + ‏`CourseEntry`; ‏`CourseDef` נשאר טיפוס התצוגה של courses.ts; ‏‏‏docs/SPEC-COURSE-REGISTRY.he.md, טיוטה בסקירה; ‏docs/RESEARCH-INSTRUMENT-EXPANSION.he.md §R1). **המסמך הזה לא תלוי בפרטי הטיוטה של R1.** הוא קובע רק את הערכים של sax ואת האתרים ש־R3 לא רואה. השמות של R1 קובעים, והקורס **נרשם דרך R1**: אף טבלה לא נערכת ביד. ‏‏`MonoProfile` הוא **`InstrumentDef.mono`**, ונכנס בשלב 2 של SAX (כמו ברישום, שורה 386). ‏`storedAs` של sax = ‏`'sax'` (קורס אחד לכל הסוגים; הסוג ב־`settings.saxType` ובפרטי הביצוע).
+- **R1:** רישום קורס וכלי אחד (`InstrumentDef` + ‏`CourseEntry`; ‏`CourseDef` נשאר טיפוס התצוגה של courses.ts; ‏‏‏docs/SPEC-COURSE-REGISTRY.he.md, טיוטה בסקירה; ‏docs/RESEARCH-INSTRUMENT-EXPANSION.he.md §R1). **המסמך הזה לא תלוי בפרטי הטיוטה של R1.** הוא קובע רק את הערכים של sax ואת האתרים ש־R3 לא רואה. השמות של R1 קובעים, והקורס **נרשם דרך R1**: אף טבלה לא נערכת ביד. ‏‏`MonoProfile` הוא **`InstrumentDef.mono`**, שדה עליון (`import type { MonoProfile }`), ונכנס ב**שלב 4** של SAX (רשימת השמות של הרישום, טיוטה 3). ‏`MonoProfile` עצמו נבנה בשלב 2. **הרישום:** שורה ב־`COURSE_IDS` + ‏`COURSE_DEFS`, ושורות ב־`INSTRUMENT_IDS` + ‏`INSTRUMENT_DEFS` לאלט ולטנור, שתיהן עם `storedAs: 'sax'` (קורס אחד לכל הסוגים; הסוג ב־`settings.saxType` ובפרטי הביצוע).
 
 **(0) השער (S7).** כש־`'sax'` רשום: **`wiringGaps([...COURSE_IDS], saxFixture)` = []**. ‏R3 ב־**6b3c53ab**.
 - זו כל רשימת R3. ב־6b3c53ab, על קורס `s-` מדומה: **90 שורות פער** ב־dump של הסוקר (`oct4/wiring.txt`; הסוקר סופר ≈ 104 כולל רשומות ה־inventory):
@@ -1029,7 +1029,7 @@ export function monoNotes(frames: SungFrame[], profile: MonoProfile, expected: r
 | `COURSE_OPENERS`, ‏`COURSE_UNIT`, ‏`LADDER`, ‏`PROMISE`, ‏`TASTES`, מקורות התגים | תוכן של שלב 11 ([[course-change-checklist]]) |
 | `CHAIN_INSTS`, ‏`keyMatrix`, ‏`LadderInst`, ‏`tuneLadder` | `'sax'` |
 | `WARM_ROTATION` | `['sound']` |
-| `DA_COURSES` | **`CourseEntry.daSource: 'mono'`**. ברישום היום `'matrix' \| 'vocal' \| null`. ‏SAX מוסיף את הערך `'mono'` ואת `saxSource` בשלב 10, והוא הבעלים שלו. ‏`DaSource` גנרי הוא R4, מחוץ לשני המסמכים |
+| `DA_COURSES` | **`CourseEntry.daSource: 'mono'`**. ברישום היום `'matrix' \| 'vocal' \| null`. ‏SAX מוסיף את הערך `'mono'` בשלב 4 (ברישום), ואת `saxSource` שמאחוריו בשלב 10, והוא הבעלים של שניהם. ‏`DaSource` גנרי הוא R4, מחוץ לשני המסמכים |
 | `dayKeyIfKept` / מפתח השבוע | בגובה כתוב (8.0) |
 | `lickPool` | ליקי sax בשלב 9 |
 | **tierBounds** (tierBounds.ts:11, :31, :53–55, :58–62, :66–81) | `BOUNDS.sax` = נקודות האמצע בין ערכי `SAX_BENCH_NPS` הסמוכים (בלי שורה `tierOfNps` נכשל). ‏`ARPEGGIO_FACTOR.sax = 0.75`; ‏`OCTAVE_FACTOR.sax = 1`. **`materialOf`: ‏`s-arp` → ‏`'arpeggio'`** (S8). היום `materialOf` מזהה ארפג׳ים לפי שם משפחה (`arpeggios`, ‏`g-arps`, ‏`b-chord`…), ובלי השורה `s-arp` היה `'scale'` עם מקדם 1. **תפקיד המקדם (מתוקן):** ‏`ARPEGGIO_FACTOR` דרך `materialFactor` הוא מקדם **דרגת התוכן** (tiers.ts:66). דרגת הביצוע משתמשת ב־nps גולמי (analyze.ts:871). המערך לפי דרגה `SAX_ARP_FACTOR` (6.2) קובע את טמפו התוכן. הלוך־חזור: bench[t]·`SAX_ARP_FACTOR`[t] / 0.75 נופל בדרגה t עם נקודות האמצע של `BOUNDS.sax` (הסוקר בדק כל דרגה) |
@@ -1236,9 +1236,9 @@ export function monoNotes(frames: SungFrame[], profile: MonoProfile, expected: r
 | **0** | **R3 ו־R1** (מפרטים ובנייה נפרדים; O9). ‏R1 נותן את הרישום; R3 מאמת את רשימת 9.1 | — | L |
 | **1א** | **שלב האוקטבה המשותף, גנרי, ראשון** (7.2): קודם ההעתק הקפוא של הסגירה הטרנזיטיבית והמסגרת הדיפרנציאלית (7.5 א–ד), אחר כך O-1–O-8, ‏`MonoProfile` מינימלי (`VOICE_PROFILE`: ‏`hold: 'free'`, ‏`line: 'phrase'`; ‏`EAR_PROFILE`: ‏`'free'`). ‏‏‏MONO-OCT-1…9 (כולל 3b), ‏MONO-FROZEN-1. **הכול זהה לסיבית** | 0 (רק בשביל `InstrumentDef.mono`; אפשר במקביל ל־R1) | M |
 | **1ב** | **החזקות בקול → `'phrase'`** (O6, 7.2.1): ‏`VOICE_OCT_PHRASE`, האנלייזר השני, ‏`octRev`, משוב `octave-flip`. השער עם רשימת ה־goldens הסגורה; VOICE-OCT-1…14 | 1א | S |
-| 2 | ריפקטור הפרופיל, בטוח לקול: G1–G23 עם ברירות מחדל זהות; 7.5 ה–ח; ‏`InstrumentDef.mono` (כמו ברישום) | 1ב | M |
+| 2 | ריפקטור הפרופיל, בטוח לקול: G1–G23 עם ברירות מחדל זהות; 7.5 ה–ח; ‏`MonoProfile` | 1ב | M |
 | 3 | בדיקות YIN סינתטיות (MONO-YIN-1), המעטפת המסוננת (MONO-ENV-1, ‏MONO-CAPTURE-3), ותקציב מעבד (G23, ‏SAX-DEV-1, כולל fallback הבריטון ל־hop 33) | 2 | S |
-| 4 | רישום `'sax'` ב־R1 (`CourseEntry`, ‏`InstrumentDef` עם `mono`, ‏`storedAs: 'sax'`), ההחלטות של 9.1 ב־R3, ‏`SAX_BENCH_NPS`, ‏`BOUNDS.sax`. **ה־migration של השרת (11), ‏dry-run קודם; ‏SAX-SERVER-1** | 0, 2 | M |
+| 4 | רישום `'sax'` ב־R1 (`COURSE_IDS` + ‏`COURSE_DEFS` עם `daSource: 'mono'`; ‏`INSTRUMENT_IDS` + ‏`INSTRUMENT_DEFS` לאלט ולטנור, עם `mono`, ‏`piece: 'sax'`, ‏`playback`, ‏`storedAs: 'sax'`), ההחלטות של 9.1 ב־R3, ‏`SAX_BENCH_NPS`, ‏`BOUNDS.sax`. **ה־migration של השרת (11), ‏dry-run קודם; ‏SAX-SERVER-1** | 0, 2 | M |
 | 5 | `monoNotes`, ‏`analyzeTake` עם `mono` (7.3 שלב 8), ‏`saxAnalyze`, ‏Technique ו־Time על המחסנית, ‏`keyMatrix`, 8.0 | 4 | L |
 | 6 | Sound & control (`s-tune`, ‏`s-first`, ‏`s-low`, ‏`s-tone`, ‏`s-over`, ‏`s-dyn`, ‏`s-vib`), ‏`MonoTake`, ‏`loud`, מפת אינטונציה | 2, 4 | M |
 | 7 | תצוגת כתוב/concert, G13, ‏`settings.saxType` | 4 | M |
@@ -1540,7 +1540,7 @@ export function monoNotes(frames: SungFrame[], profile: MonoProfile, expected: r
 - **S3:** מפתח אוקטבה שנשכח: גבול כן, שורה למשתמש ב־5.3, מקרה קורפוס, ‏MONO-OCT-10, ושורה ב־Q4.
 - **S4:** רשימה מ־`tsc --listFilesOnly`; ‏setters ברמת המודול בשני העצים, עם `gradeTier` מוגרל; חיים ומחיקה; סדר מול R1 = (ב).
 - **S5:** ‏`reason?` ו־`opts.playback`; ‏`f0Sure` לא תלוי במדיניות; ‏`lineOffset` לא משנה את `state` ב־`'strict'`; קדימות `'off'`; המכנה; ‏`offset` (לא `o`) בשלב 8. רשימת השינויים לכותב PHONATION: סוף 7.2 א שלב 3.
-- **S6:** השמות של הרישום, טיוטה 2: ‏`InstrumentDef.mono` (שלב 2), ‏`CourseEntry`, ‏`daSource: 'mono'` (בבעלות SAX, שלב 10), ‏`notMeasured: 'mono'`, ‏`PieceInstrument.capture` במתאם (D12), ואין `playback` ב־R1.
+- **S6:** לפי רשימת השמות של הרישום (טיוטה 3, נספח ב): ‏`InstrumentDef.mono`, ‏`piece: 'sax'`, ‏`playback: { sampleSet }` ו־`daSource: 'mono'`, כולם בשלב 4 של SAX; ‏`CourseEntry` / ‏`COURSE_DEFS`; ‏`INSTRUMENT_DEFS` לאלט ולטנור; ‏`notMeasured: 'mono'`; ‏`PieceInstrument.capture` במתאם (D12).
 - **S7:** ‏R3 ב־6b3c53ab; החלטות sax לשורות החדשות; "מוצהרים חסרים ב־v1"; ‏ratchets ההשוואה של R3 במקום ratchet שני.
 - **S8:** ‏Q23 (משחקים ב־v1), עם המלצה (א) וההשלכה על DA.
 - **S9:** Klosé *25 Exercices* בחוץ עד חיפוש חידוש נקי (CCE 1970 ו־1971, שני החצאים), או עד שנמצא מקור 1881, או עד שמתברר שאין הודעת זכויות.
@@ -1550,7 +1550,7 @@ export function monoNotes(frames: SungFrame[], profile: MonoProfile, expected: r
 
 **לכותבים אחרים:**
 - **SPEC-VOICE-PHONATION:** הצורה של `noteOctave` השתנתה בתאימות לאחור (`reason?`, ‏`opts.playback?`, ‏`f0Sure` לא תלוי במדיניות, ו־`lineOffset` ב־`'strict'` משפיע רק על `f0Sure`). הרשימה: 7.2 א שלב 3. ‏PHONATION צריך גם להצמיד את SAX ל־v5.
-- **SPEC-COURSE-REGISTRY:** ‏`capture.maxHz` של sax בטבלה 6.2 שלו (1100 / 1400) שונה מטבלת הקליטה כאן (אלט 1760, טנור 1320). הערכים של SAX 7.4 קובעים. ‏`daSource: 'mono'` ו־`piece: 'sax'` מתווספים בשלבים 10 ו־8 של SAX. השורות 1–8 של 11 הן הקלט ל־CR-SERVER-1.
+- **SPEC-COURSE-REGISTRY:** ‏`capture.maxHz` של sax בטבלה 6.2 שלו (1100 / 1400) שונה מטבלת הקליטה כאן (אלט 1760, טנור 1320). הערכים של SAX 7.4 קובעים. ‏‏`daSource: 'mono'`, ‏`piece: 'sax'` ו־`playback` מתווספים בשלב 4 של SAX, כמו ברשימה שלו. השורות 1–8 של 11 הן הקלט ל־CR-SERVER-1.
 **שורה ל־docs/SPECS-INDEX.md:**
 
 ```
