@@ -330,6 +330,8 @@ export interface SungCtx {
   key?: number | null;
   agc?: boolean;
   loop?: { phrase: number; scale: number } | null;
+  /** SPEC-VOICE-2 §4.5.6: the take's one focus (§4.5.4); set by the cross-take diagnosis (stage 8), absent until then. */
+  focus?: string | null;
   /** The form's own extra fields (a song phrase's scores, a scat chorus's chord-tone counts). */
   more?: Record<string, unknown>;
   passCents?: number;
@@ -356,6 +358,7 @@ export function centsOctave(sung: number, target: number): { c: number; o: numbe
   return { c: Math.round(c), o: Math.round((raw - c) / 1200) };
 }
 
+const VOICE_FORMS: ReadonlySet<SungCtx['form']> = new Set(['vocal', 'time', 'song', 'scat']);
 /** A sung take as a detail row. Pure. */
 export function sungDetailOf(c: SungCtx): TakeDetail {
   // SPEC-VOICE-2 §4.5.6: `db` and `h` are appended after the five old positions (the server reads by position).
@@ -371,6 +374,10 @@ export function sungDetailOf(c: SungCtx): TakeDetail {
     ...(c.key !== undefined && c.key !== null ? { key: c.key } : {}),
     ...(c.agc !== undefined ? { agc: c.agc } : {}),
     ...(c.loop ? { loop: c.loop } : {}),
+    ...(c.focus ? { focus: c.focus } : {}),
+    // SPEC-VOICE-2 §4.5.6 row version: a Voice row from stage 6 on (`on` against the grid, signed `o`, `db` / `h`) is
+    // rv 2, so it is never read as an older Voice-trainer row with the same positions; `v` stays as it is until stage 7
+    ...(VOICE_FORMS.has(c.form) ? { rv: 2 } : {}),
     ...(c.more ?? {}),
     ...(c.notes.length > MAX_SUNG_NOTES ? { of: c.notes.length } : {}),
     ...(c.tuning !== undefined && c.tuning !== null ? { tuning: c.tuning } : {}),

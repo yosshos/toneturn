@@ -11,6 +11,7 @@ import type { VocalItem } from './vocal';
 import type { TimeFeel } from './voiceTime';
 import type { SongGrade, SongPlan } from './voiceSongs';
 import type { ImprovReport } from './perform';
+import { timeWindow } from './voiceGrade';
 
 const dbOf = (rms: number) => 20 * Math.log10(Math.max(1e-5, rms));
 const voiced = (f: SungFrame) => !f.blanked && !!f.hz && f.confidence >= 0.75;
@@ -44,7 +45,8 @@ export function timeDetailRows(item: VocalItem, onsets: readonly number[], feel:
   const ts = item.time;
   const beat = ts ? 60 / ts.bpm : 0.5;
   const grid = (ts?.hits ?? []).map((b) => b * beat);
-  const win = Math.max(0.12, beat / 3);
+  // each item's own grading window (the new levels: ST's; the older items: theirs)
+  const win = timeWindow(item);
   const notes: SungNoteDetail[] = onsets.map((t) => {
     let best: number | null = null;
     for (const g of grid) if (Math.abs(t - g) <= win && (best === null || Math.abs(t - g) < Math.abs(t - best))) best = g;
@@ -77,7 +79,7 @@ export function songDetailRows(item: VocalItem, song: SongGrade, plan: SongPlan,
         tempo: plan.bpm,
         notes,
         m: null,
-        more: { ph: ph.i, pitch: r3(ph.pitch), time: ph.time === null ? null : r3(ph.time), breath: r3(ph.breath), sung: ph.sung, of: ph.notes },
+        more: { ph: ph.i, pitch: r3(ph.pitch), time: ph.time === null ? null : r3(ph.time), breath: r3(ph.breath), sung: ph.sung, written: ph.notes },
       }),
     );
   }
@@ -98,8 +100,8 @@ export function scatDetailRows(item: VocalItem, choruses: readonly ScatChorus[],
     const counts: Record<string, unknown> = ch.slots
       ? { ok: ch.slots.filter((x) => x === 'ok').length, off: ch.slots.filter((x) => x === 'off').length, none: ch.slots.filter((x) => x === null).length }
       : ch.report
-        ? { notes: ch.report.notes, strong: r3(ch.report.strongChordTones), ends: ch.report.endsOnChordTone, approach: r3(ch.report.chromaticApproaches) }
-        : { notes: 0 };
+        ? { noteCount: ch.report.notes, strong: r3(ch.report.strongChordTones), ends: ch.report.endsOnChordTone, approach: r3(ch.report.chromaticApproaches) }
+        : { noteCount: 0 };
     return sungDetailOf({ ...c, id: choruses.length > 1 ? `${item.id}#c${k}` : item.id, rule: 'voice', form: 'scat', tempo: item.scat?.bpm ?? null, notes: [], more: { mode, chorus: k, ...counts, ...(c.more ?? {}) } });
   });
 }

@@ -56,6 +56,11 @@ describe('V2-ROW-1: VoiceTimed rows', () => {
     expect(rows).toHaveLength(plan.phrases.length + 1);
     plan.phrases.forEach((ph, k) => expect(rows[k].id).toBe(`vf1303-1#p${ph.i}`));
     expect(rows[rows.length - 1].id).toBe('vf1303-1');
+    // a phrase's written note count is `written`; `of` keeps its meaning (truncated from N notes) (review fix 4)
+    for (const r of rows.slice(0, -1)) {
+      expect(r.d.written).toBe(plan.phrases.find((p) => r.id.endsWith(`#p${p.i}`))!.notes.length);
+      expect(r.d.of).toBeUndefined();
+    }
     for (const r of rows) {
       expect(r.d.form).toBe('song');
       expect(size(r.d)).toBeLessThan(DETAIL_MAX_CHARS);
@@ -71,8 +76,29 @@ describe('V2-ROW-1: VoiceTimed rows', () => {
     const land = scatDetailRows({ ...item, scat: { ...item.scat!, mode: 'landing', loops: 1 } }, [{ report: { notes: 12, strongChordTones: 0.75, endsOnChordTone: true, rhythmicVariety: 2, rangeSemis: 9, chromaticApproaches: 0.2, score: 0.8, tips: [] } }], common);
     expect(land).toHaveLength(1);
     expect(land[0].id).toBe('vf1502-1');
-    expect(land[0].d).toMatchObject({ notes: 12, strong: 0.75, ends: true });
+    expect(land[0].d).toMatchObject({ noteCount: 12, strong: 0.75, ends: true });
+    // `notes` stays the rows' note array (review fix 3): the chord-tone count has its own field
+    for (const r of [...rows, ...land]) expect(Array.isArray(r.d.notes)).toBe(true);
     for (const r of [...rows, ...land]) expect(size(r.d)).toBeLessThan(DETAIL_MAX_CHARS);
+  });
+});
+
+describe('review fixes 5 and 6: row version and each item its own window', () => {
+  it('Voice rows carry rv 2 (`on` against the grid, signed `o`); Ear rows do not', () => {
+    const item = vocalLevelByRef(1101)!.items[0];
+    expect(timeDetailRows(item, [0, 1], null, common)[0].d.rv).toBe(2);
+    expect(sungDetailOf({ id: 'x', rule: 'voice', form: 'vocal', verdict: 'clean', acc: 1, notes: [] }).d.rv).toBe(2);
+    expect(sungDetailOf({ id: 'x', rule: 'ear', form: 'seq', verdict: 'clean', acc: 1, notes: [] }).d.rv).toBeUndefined();
+    expect(sungDetailOf({ id: 'x', rule: 'voice', form: 'time', verdict: 'clean', acc: 1, notes: [], focus: 'late-entry' }).d.focus).toBe('late-entry');
+  });
+  it('an onset is matched with the window its item is graded with (old items: their own, not the ST one)', () => {
+    const items = [1101, 1102, 1103, 1104, 1105, 1106, 1107, 1108, 1109, 1110, 1111, 1112, 1113].flatMap((r) => vocalLevelByRef(r)!.items);
+    const it0 = items.find((it) => { const b = 60 / it.time!.bpm; return Math.min(0.25, b * 0.4) > Math.max(0.12, b / 3) + 0.02; })!;
+    expect(it0).toBeDefined();
+    const beat = 60 / it0.time!.bpm;
+    const off = Math.min(0.25, beat * 0.4) - 0.01; // inside the item's own window, outside ST's
+    const r = timeDetailRows(it0, [it0.time!.hits[0] * beat + off], null, common)[0];
+    expect((r.d.notes as unknown[][])[0][4]).toBe('ok');
   });
 });
 
