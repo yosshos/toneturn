@@ -1,11 +1,11 @@
 # SPEC-VOICE-PHONATION: תנועות, זמזום, רטט שפתיים ומנעד לפי אופן הפקה (v1)
 Doc status: canonical — draft 1, before independent review; not for build: on-device phonation analysis (vowels, hum, trills), shadow mode, range per vowel and phonation (`voiceRanges`), v-sovt and v-vowel levels 2501–2518 (2026-12-04)
 
-טיוטה 1, 2026-12-04, לפני סבב סקירה עצמאי. נבדק מול `redesign-v2` ב־c61f5dff. **לא לבנייה** עד סבב נקי ([[spec-review-until-clean]]). הבעלים אישר את המטרה ב־2026-12-04.
+טיוטה 1, 2026-12-04, לפני סבב סקירה עצמאי. נבדק מול `redesign-v2` ב־c61f5dff (הקוד), ומול SAX v2 ב־bc0c3d90. **לא לבנייה** עד סבב נקי ([[spec-review-until-clean]]). הבעלים אישר את המטרה ב־2026-12-04.
 
 **הערה על שורת הסטטוס:** `tests/specsIndex.test.ts` מתיר רק canonical / partly superseded / superseded / historical. לכן, כמו ב־SPEC-SAX ובטיוטה 1 של SPEC-VOICE-2, הסטטוס הוא canonical והמילה "draft" נמצאת בתיאור. המסמך **לא** מחייב בנייה.
 
-**קלט:** SPEC-VOICE-2 v9 (להלן V2), SPEC-SUNG-TIME (ST), SPEC-SAX v2 (SAX; טיוטה 2, שעדיין לא נכנסה ל־commit כשהמסמך נכתב), SPEC-SKILL-MAP v7 (SM), SPEC-DAILY-ALLOCATION v16.6 (DA), SPEC-PROGRESS-MODEL v12.18 (PM). הקוד ב־c61f5dff. מחקר רשת שנעשה למסמך הזה (סעיף 15, מקורות [P1]–[P17]).
+**קלט:** SPEC-VOICE-2 v9 (להלן V2), SPEC-SUNG-TIME (ST), SPEC-SAX v2 (SAX, bc0c3d90), SPEC-SKILL-MAP v7 (SM), SPEC-DAILY-ALLOCATION v16.6 (DA), SPEC-PROGRESS-MODEL v12.18 (PM). הקוד ב־c61f5dff. מחקר רשת שנעשה למסמך הזה (סעיף 15, מקורות [P1]–[P17]).
 
 **סימון מקורות** (כמו ב־SAX):
 - **[V]**: הדף נקרא ממש, והטענה נמצאת בו.
@@ -395,8 +395,8 @@ interface VowelCal {
   - `voiceRanges`: לכל `PhonKey`, הרשומה עם ה־`at` המאוחר יותר. `hist` = איחוד לפי `at`, 5 האחרונים.
   - `vowelCal`: כולו לפי `at` (כיול הוא יחידה אחת).
   - **השוואה שדה בשדה,** לא כטקסט JSON ([[owner-answers-2026-11-25]]).
-- **במכשיר בלבד:** `vowelMicOk` ב־`PROFILE_KEYS.mic` (deviceProfiles.ts:12): ה־`at` של הכיול שהבדיקה הקצרה אישרה במיקרופון הזה. נכנס ל־`DEVICE_SETTINGS` כחלק מ־`perDevice`.
-- **התחלה מחדש (`freshStart`):** ‏`voiceRanges` ו־`vowelCal` נשמרים. ‏`vowelMicOk` נשמר (מפתח מכשיר).
+- **במכשיר בלבד:** `vowelMicOk` ב־`PROFILE_KEYS.mic` (deviceProfiles.ts:12): ה־`at` של הכיול שהבדיקה הקצרה אישרה במיקרופון הזה. **`vowelMicOk` הוא מפתח Settings שטוח ב־`DEVICE_SETTINGS`, כמו `micLatencyMs`, ועותק לכל מיקרופון ב־`PROFILE_KEYS.mic`** (‏`perDevice` מחזיק רק את העותקים). כך `withoutDeviceSettings` לא דוחף אותו לענן.
+- **התחלה מחדש (`freshStart`):** ‏`voiceRanges` ו־`vowelCal` נשמרים. ‏`vowelMicOk` נשמר מעצמו, כי `KEEP_SETTINGS` פורש את `DEVICE_SETTINGS`.
 
 ### 9.3 התצוגה
 
@@ -417,7 +417,7 @@ interface VowelCal {
 | `src/game/adapters.ts` `SingOptions`, ‏`src/speech/pitchCapture.ts` | `spectral?` מועבר ל־`micFrame`; בקשת `envTap` לפי SAX G20. ‏`noiseSuppression` בפועל נקרא מ־`getSettings()` (כמו `agc`) |
 | `src/engine/vocal.ts` | `VocalItem.phon?: PhonKey`, ‏`VocalItem.vowels?: VowelKey[]`. ‏`MetricKey`: ‏`vowelMatch`, ‏`vowelSteady`, ‏`vowelPitchHold`, ‏`humHeld`, ‏`trillHeld` (המדדים החדשים במשקל 0 בצל; `vowelPitchHold` מדורג מיד, כי הוא גובה) |
 | `src/storage/progress.ts` | `Settings.voiceRanges`, ‏`Settings.vowelCal`; ‏`KEEP_SETTINGS`; המיזוג לפי רשומה ב־`mergeCloudSettings`. ‏`VocalTake.ph?: { asked: PhonKey; heard?: string; conf?: number; band?: 'A' \| 'B' \| 'C'; shadow?: true }` |
-| `src/storage/deviceProfiles.ts` | `PROFILE_KEYS.mic` += `'vowelMicOk'` |
+| `src/storage/progress.ts`, ‏`src/storage/deviceProfiles.ts` | `Settings.vowelMicOk?: string`; ‏`DEVICE_SETTINGS` += `'vowelMicOk'`; ‏`PROFILE_KEYS.mic` += `'vowelMicOk'` |
 | `src/engine/takeDetail.ts` `SungCtx` | לכל צליל: ‏`ph` = ‏`[heard, conf×100, band]`. בתוך `DETAIL_MAX_CHARS` דרך `capDetail` |
 | עקבת כיול (`trace`) | `{ v: 1, asked, sung?, f0, band, f1, f2, hf, rate, depth, conf, mic: 'same' \| 'checked' \| 'none' }` לכל צליל. בלי קול מוקלט, בלי מזהה מכשיר |
 | `voiceFamilies.ts`, ‏`axes.ts`, ‏`voicePhPlacement.ts`, ‏`verifiedContent.ts` | סעיף 6 |
@@ -452,7 +452,7 @@ interface VowelCal {
 
 | מזהה | בודק |
 |---|---|
-| PH-GOLD-1 | פלטי זהב, לפני השינוי, על כל ה־fixtures ועל `tests/corpus`: ‏`micFrame` (בלי `spectral` ובלי `envTap`), ‏`rangeFromGlide`, ‏`breakOf`, ‏`gradeTake` לכל רמה קיימת, ‏`sungLinePoints`. אחרי השינוי: זהים עד הסיבית. אותו דפוס כמו SAX MONO-VOICE-1 |
+| PH-GOLD-1 | פלטי זהב, לפני השינוי, על כל ה־fixtures ועל `tests/corpus`: ‏`micFrame` (בלי `spectral` ובלי `envTap`), ‏`rangeFromGlide`, ‏`breakOf`, ‏`gradeTake` לכל רמה קיימת, ‏`sungLinePoints`. אחרי השינוי: זהים עד הסיבית. **הזהב נרשם ב־HEAD שבו שלב 0 מתחיל, אחרי שכל שינוי קול של SAX (O6: החזקות ל־`'phrase'`, שער MONO-VOICE-1 הדיפרנציאלי של SAX §7.5) כבר נכנס.** כך השער הזה בודק רק את השינוי של המסמך הזה, ולא סותר שינוי מאושר של SAX. אותו דפוס כמו MONO-VOICE-1 |
 | PH-GOLD-2 | ‏`mergeCloudSettings` בלי `voiceRanges`/`vowelCal` נותן בדיוק את הפלט של היום |
 | PH-MAP-1 | V2-MAP-1…3 עוברות עם המשפחות החדשות, בלי הוספה ל־`KNOWN_LIFTS` ובלי חריג חדש. ‏2501–2518 לא מתנגשים בשום מזהה קיים או שמור (‏2401–2455) |
 
