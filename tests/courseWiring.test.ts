@@ -66,6 +66,11 @@ import { gameKeyTitle, isGameKeyFamily } from '../src/engine/gameKeys';
 import { itemIdVerified } from '../src/engine/verifiedContent';
 import { evenCvWrites } from '../src/storage/progress';
 import { writeFileSync } from 'node:fs';
+import { parseRepLesson } from '../src/engine/repertoire';
+import { parsePieceKey } from '../src/engine/repLibrary';
+import { itemOfAssign } from '../src/engine/itemAssign';
+import { parseFocusRef } from '../src/engine/styleFocus';
+import { testOf, testSessionId } from '../src/engine/sessionIds';
 import { execSync } from 'node:child_process';
 
 // ───────────────────────────── decisions: "does not apply" is explicit ─────────────────────────────
@@ -296,6 +301,24 @@ const PROBES: Probe[] = [
   probe('engine/axes.ts AXES (non-empty)', [],
     { ear: true, voice: true, keys: true, guitar: true, bass: true, drums: true },
     (fx) => (AXES[fx.id as CourseId]?.length ?? 0) > 0),
+
+  // ── course lists inside regexes (silent null for a course not in the alternation; SPEC-COURSE-REGISTRY §2.2.2) ──
+  probe('engine/repertoire.ts parseRepLesson', ['engine/repertoire.ts parseRepLesson'],
+    { ear: 'ear', voice: 'voice', keys: 'keys', guitar: 'guitar', bass: 'bass', drums: 'drums' },
+    (fx) => parseRepLesson(`rep-${fx.id}-x`)?.course ?? null),
+  probe('engine/repLibrary.ts parsePieceKey', ['engine/repLibrary.ts parsePieceKey'],
+    { ear: 'ear', voice: 'voice', keys: 'keys', guitar: 'guitar', bass: 'bass', drums: 'drums' },
+    (fx) => { const r = parsePieceKey(`rep:${fx.id}:x`); return r && r.kind === 'rep' ? r.course : null; }),
+  probe('engine/itemAssign.ts itemOfAssign', ['engine/itemAssign.ts itemOfAssign'],
+    { ear: 'piece', voice: 'piece', keys: 'piece', guitar: 'piece', bass: 'piece', drums: 'piece' },
+    (fx) => itemOfAssign({ kind: 'piece', ref: `rep:${fx.id}:x` })?.k ?? null),
+  probe('engine/styleFocus.ts parseFocusRef', ['engine/styleFocus.ts parseFocusRef'],
+    { ear: 'ear', voice: 'voice', keys: 'keys', guitar: 'guitar', bass: 'bass', drums: 'drums' },
+    (fx) => parseFocusRef(`focus:${fx.id}:jazz`)?.course ?? null),
+  probe('engine/sessionIds.ts testOf (SESSION_COURSES)', ['engine/sessionIds.ts SESSION_COURSES'],
+    // the server twin toneturn_test_of (teacher_view_0.sql:82–88) has the same six ids (tests/tvResultKind.test.ts pins the text)
+    { ear: 'ear', voice: 'voice', keys: 'keys', guitar: 'guitar', bass: 'bass', drums: 'drums' },
+    (fx) => testOf(testSessionId(fx.id as CourseId, false, 1))?.course ?? null),
 ];
 
 // ───────────────────────────── full per-course tables (tsc checks them; the fake course must be named) ─────────────────────────────
@@ -533,97 +556,189 @@ const PHRASE_IDS: Record<string, KeyInstrument | null> = {
   'lick:enc-x:sax:0': null, // no key map for an unknown instrument segment (today; R1 makes it loud)
 };
 type GapFn = Col | 'lickItem';
-/** The wrong answers R1 keeps byte for byte (D11), each fixed afterwards as its own owner-visible step. Ids are predicates. */
-const KNOWN_GAPS: Record<string, { fn: GapFn; ids: RegExp }[]> = {
-  gBassAsGuitar: (['courseOfFamily', 'itemCourse', 'instOfFamily', 'progressIn'] as const).map((fn) => ({ fn, ids: /^g-bass$/ })),
-  voiceAsKeysInSnapshot: [{ fn: 'courseOfFamily', ids: /^v-/ }],
-  voiceAsPianoInHub: [{ fn: 'instOfFamily', ids: /^v-/ }],
-  unownedAsKeys: [
-    ...(['courseOfFamily', 'itemCourse', 'instOfFamily'] as const).map((fn) => ({ fn, ids: /^(licks|custom|transcribe)$/ })),
-    { fn: 'progressIn', ids: /^(licks|transcribe)$/ },
+/** The wrong answers R1 keeps byte for byte (D11), each fixed afterwards as its own owner-visible step. Ids are predicates;
+ *  `today` is the wrong value itself (a gap whose answer changes to another wrong value fails, not only a moved one). */
+interface GapEntry { fn: GapFn; ids: RegExp; today: unknown }
+const KNOWN_GAPS: Record<string, GapEntry[]> = {
+  gBassAsGuitar: [
+    { fn: 'courseOfFamily', ids: /^g-bass$/, today: 'guitar' }, { fn: 'itemCourse', ids: /^g-bass$/, today: 'guitar' },
+    { fn: 'instOfFamily', ids: /^g-bass$/, today: 'guitar' }, { fn: 'progressIn', ids: /^g-bass$/, today: ['guitar'] },
   ],
-  transcribeAsPianoEvenness: [{ fn: 'evenCv', ids: /^transcribe$/ }],
-  voiceGameTitle: [{ fn: 'gameTitle', ids: /^v-game-/ }],
-  voiceGameVerified: [{ fn: 'gameVerified', ids: /^v-game-/ }],
-  lickItemByIdSegment: [{ fn: 'lickItem', ids: /^lick:a(:sax)?$/ }],
+  voiceAsKeysInSnapshot: [{ fn: 'courseOfFamily', ids: /^v-/, today: 'keys' }],
+  voiceAsPianoInHub: [{ fn: 'instOfFamily', ids: /^v-/, today: 'piano' }],
+  unownedAsKeys: [
+    { fn: 'courseOfFamily', ids: /^(licks|custom|transcribe)$/, today: 'keys' }, { fn: 'itemCourse', ids: /^(licks|custom|transcribe)$/, today: 'keys' },
+    { fn: 'instOfFamily', ids: /^(licks|custom|transcribe)$/, today: 'piano' }, { fn: 'progressIn', ids: /^(licks|transcribe)$/, today: ['keys'] },
+  ],
+  transcribeAsPianoEvenness: [{ fn: 'evenCv', ids: /^transcribe$/, today: true }],
+  // SPEC-COURSE-REGISTRY step −1 fixes these two before step 0 (KNOWN_GAPS then 6)
+  voiceGameTitle: [{ fn: 'gameTitle', ids: /^v-game-/, today: false }],
+  voiceGameVerified: [{ fn: 'gameVerified', ids: /^v-game-/, today: true }],
+  lickItemByIdSegment: [{ fn: 'lickItem', ids: /^lick:a(:sax)?$/, today: 'keys' }],
 };
 /** How many wrong answers each gap owns today (asserted: moving an answer between gaps fails). */
 const GAP_SIZES: Record<string, number> = {
   gBassAsGuitar: 4, voiceAsKeysInSnapshot: 30, voiceAsPianoInHub: 30, unownedAsKeys: 11, transcribeAsPianoEvenness: 1,
   voiceGameTitle: 2, voiceGameVerified: 1, lickItemByIdSegment: 2,
 };
-const wrongAnswers = (): string[] => {
-  const out: string[] = [];
+interface Wrong { fn: GapFn; id: string; value: string }
+const wrongAnswers = (): Wrong[] => {
+  const out: Wrong[] = [];
   for (const [f, o] of allOwners()) {
     const t = todayAnswers(f);
-    for (const fn of COLS) if (JSON.stringify(t[fn]) !== JSON.stringify(intended(f, o, fn))) out.push(`${fn} ${f}`);
+    for (const fn of COLS) if (JSON.stringify(t[fn]) !== JSON.stringify(intended(f, o, fn))) out.push({ fn, id: f, value: JSON.stringify(t[fn]) });
   }
-  for (const [id, r] of Object.entries(LICK_IDS)) if (r.today !== r.owner) out.push(`lickItem ${id}`);
-  return out.sort();
+  for (const [id, r] of Object.entries(LICK_IDS)) if (r.today !== r.owner) out.push({ fn: 'lickItem', id, value: JSON.stringify(r.today) });
+  return out.sort((a, b) => `${a.fn} ${a.id}`.localeCompare(`${b.fn} ${b.id}`));
 };
+const gapMatches = (e: GapEntry, w: Wrong): boolean => e.fn === w.fn && e.ids.test(w.id) && JSON.stringify(e.today) === w.value;
+const gapFnId = (e: GapEntry, w: Wrong): boolean => e.fn === w.fn && e.ids.test(w.id);
 
-// ───────────────────────────── one-way ratchets: per-file counts equal their ceilings; ceilings only fall (SPEC-COURSE-REGISTRY §2.7) ─────────────────────────────
+/** A literal array with two or more course / instrument ids (§2.2.3). */
+const L_ID = "'(?:ear|voice|keys|guitar|bass|drums|piano)'";
+const L_ANY = "'[a-z0-9-]+'";
+const COURSE_LIST_LITERAL_RE = new RegExp(`\\[\\s*(?:${L_ANY},\\s*)*${L_ID},\\s*(?:${L_ANY},\\s*)*${L_ID}(?:,\\s*${L_ANY})*,?\\s*\\]`, 'g');
+/** A course / instrument id list inside a regex: an alternation with two or more ids (SPEC-COURSE-REGISTRY §2.2.2). */
+const COURSE_IN_REGEX_RE = /\((?:\?:)?(?:[a-z]+\|)*(?:ear|keys|guitar|bass|drums|voice|piano)\|(?:[a-z]+\|)*(?:ear|keys|guitar|bass|drums|voice|piano)(?:\|[a-z]+)*\)/g;
+
+// ───────────────────────────── one-way ratchets: per-file counts equal their ceilings; ceilings only fall (SPEC-COURSE-REGISTRY §2.6, §2.7) ─────────────────────────────
 // tests/fixtures/courseWiringCeilings.json holds { patterns, ceilings }. Every file's count must EQUAL its ceiling: a new
 // check fails ("use the registry"), a removed one fails until the ceiling is lowered (WIRING_CEILINGS_WRITE=1, same
-// commit). A ceiling above the committed one (git HEAD) fails unless listed in RAISES, or unless that ratchet's pattern
-// itself changed in this commit.
+// commit). One-way: the base is the ceilings file main has (origin/main, the copy CI checked), never HEAD. Against it:
+//   • a ceiling above the base needs a RAISES entry (reviewed, with a reason); an entry the base already covers is stale;
+//   • a ratchet whose pattern differs from the base's is counted with the BASE pattern too, and those counts must stay
+//     within the base ceilings (+ RAISES): editing a pattern exempts nothing; the change itself is listed in PATTERN_CHANGES;
+//   • a ratchet the base does not have is listed in NEW_RATCHETS (stale once main has it).
+// No git outside CI fails closed. In CI (main, shallow clone) the base is HEAD itself: CI checks equality; the one-way
+// check runs on every branch before it is merged.
+const CEILINGS_REL = 'tests/fixtures/courseWiringCeilings.json';
 const CEILINGS_FILE = join(__dirname, 'fixtures', 'courseWiringCeilings.json');
 const NOT_AUDIO = (rel: string) => !/^audio\//.test(rel);
 const C_ID = "'(?:ear|voice|keys|guitar|bass|drums)'";
+/** 1–3 letter id prefixes that are not courses (item / lesson / result kinds). A prefix not listed here is counted, so a new
+ *  course's prefix (tp-, fl-, vn-, cl-, s-…) still fails. */
+const NON_COURSE_PREFIXES = ['arp', 'bh', 'bw', 'cc', 'cm', 'cx', 'da', 'dim', 'enc', 'gm', 'gop', 'gs', 'hl', 'hm', 'kl', 'lh', 'ln', 'log', 'my', 'pl', 'rep', 'rh', 'rm', 'sb', 'sf', 'sw', 'tn', 'to', 'tx', 'wk', 'xpc'];
+const NC = `(?!(?:${NON_COURSE_PREFIXES.join('|')})-)`;
+/** A regex id prefix: one letter set, an alternation with a one-letter member, or a 1–3 letter prefix not in the allow-list. */
+const RX_PREFIX = `(?:\\((?:[a-z]+\\|)*[a-z](?:\\|[a-z]+)*\\)|\\[[a-z]+\\]|${NC}[a-z]{1,3})-`;
 const RATCHETS: Record<string, { re: RegExp; files?: (rel: string) => boolean }> = {
-  /** startsWith('<1–3 letters>-'): every family / kind prefix check, course or not. */
-  shortPrefix: { re: /startsWith\(['"`][a-z]{1,3}-/g },
+  /** startsWith('<1–3 letters>-'): family prefix checks (non-course kinds excluded by NON_COURSE_PREFIXES). */
+  shortPrefix: { re: new RegExp(`startsWith\\(['"\`]${NC}[a-z]{1,3}-`, 'g') },
   /** /^(g|b|d|v)-/.test, /^[kgb]-game-(.+)$/.exec, .match(/^…-/) and the like. */
-  regexPrefix: { re: /\/\^(?:\([a-z|]+\)|\[[a-z]+\]|[a-z]{1,3})-[^/\n]*\/[a-z]*\.(?:test|exec)\(|\.match\(\/\^(?:\([a-z|]+\)|\[[a-z]+\]|[a-z]{1,3})-/g },
+  regexPrefix: { re: new RegExp(`\\/\\^${RX_PREFIX}[^/\\n]*\\/[a-z]*\\.(?:test|exec)\\(|\\.match\\(\\/\\^${RX_PREFIX}`, 'g') },
   /** ?? '<course | instrument>': a silent default to a course or an instrument. */
   nullishDefault: { re: /\?\? '(piano|keys|ear|guitar|bass|drums|voice)'/g },
   /** Partial<Record<course or instrument type, …>>: tsc does not find a missing course. */
   partialRecord: { re: /Partial<Record<(CourseId|Instrument|KeyInstrument|LickInstrument|PlaybackInst|RepCourse|TestCourse|PieceInstrumentId)\b/g },
   /** `as Record<…>` / `as Partial<Record<…>>` casts that hide a missing key. */
   asRecord: { re: /as (Partial<)?Record<(CourseId|Instrument|KeyInstrument|LickInstrument|PlaybackInst|RepCourse|TestCourse)\b/g },
-  /** course comparisons: any `…course` / `…Course` / `courseId` / activeC / cid / c / co (also `.id`), either side, and `[course literals].includes(`. */
-  courseCompare: { re: new RegExp(`\\b(?:\\w*[cC]ourse(?:Id)?|activeC|cid|c|co)(?:\\.id)? (?:===|!==) ${C_ID}|${C_ID} (?:===|!==) [\\w.]+|\\[(?:${C_ID},? ?)+\\]\\.includes\\(`, 'g') },
+  /** course comparisons: any `…course` / `…Course` / `courseId` / activeC / cid / c / co (also `.id`), either side, and
+   *  `[course literals].includes(` (not when the argument is an instrument). */
+  courseCompare: { re: new RegExp(`\\b(?:\\w*[cC]ourse(?:Id)?|activeC|cid|c|co)(?:\\.id)? (?:===|!==) ${C_ID}|${C_ID} (?:===|!==) [\\w.]+|\\[(?:${C_ID},? ?)+\\]\\.includes\\((?![\\w.]*[iI]nstrument)`, 'g') },
   /** instrument === '<id>' comparisons (src/audio/ excluded: sound-bank names). */
   instCompare: { re: /\b(inst|instrument|i|ins)(\.id)? (===|!==) '(piano|keys|guitar|bass|drums|voice|upright|organ)'/g, files: NOT_AUDIO },
   /** case '<course | instrument>': labels. */
   caseLabel: { re: /case '(ear|voice|keys|guitar|bass|drums|piano)':/g, files: NOT_AUDIO },
+  /** a course / instrument id list inside a regex (an alternation with two or more ids): silent null for a new course. */
+  courseIdInRegex: { re: COURSE_IN_REGEX_RE },
+  /** literal-argument membership: plays.includes('guitar'), courses.includes('ear'), f.instruments.includes('drums'). */
+  courseMembership: { re: /\.(?:includes|has|indexOf)\('(?:ear|voice|keys|guitar|bass|drums|piano)'\)/g, files: NOT_AUDIO },
+  /** a literal array of two or more course / instrument ids (CourseId[], as const, new Set([…]), inline […].includes):
+   *  tsc accepts a subset, so a new course silently drops out (SAX review round 6 B2; LITERAL_LISTS names the ones that matter). */
+  courseListLiteral: { re: COURSE_LIST_LITERAL_RE, files: NOT_AUDIO },
 };
-/** Reviewed raises above the committed ceilings (empty: none). */
+/** Reviewed raises above the base ceilings (empty: none). */
 const RAISES: { ratchet: string; file: string; to: number; why: string }[] = [];
+/** Reviewed pattern edits against the base (stale once main has the new pattern). */
+const PATTERN_CHANGES: { ratchet: string; why: string }[] = [
+  { ratchet: 'shortPrefix', why: 'draft 4 (review round 3 S4): NON_COURSE_PREFIXES excluded; the base pattern counted on the current tree stays within its ceilings' },
+  { ratchet: 'regexPrefix', why: 'draft 4 (S4): alternations need a one-letter member; NON_COURSE_PREFIXES excluded' },
+  { ratchet: 'courseCompare', why: 'draft 4 (S4): [course].includes(<instrument>) is an instrument check (Lesson.tsx:456), not counted' },
+];
+/** Reviewed new ratchets the base does not have yet (stale once main has them). */
+const NEW_RATCHETS: { ratchet: string; why: string }[] = [
+  { ratchet: 'courseIdInRegex', why: 'draft 4 (review round 3 B2): course lists inside regexes' },
+  { ratchet: 'courseMembership', why: 'draft 4 (S3): literal-argument .includes(<course literal>)' },  { ratchet: 'courseListLiteral', why: 'draft 4 (SAX review round 6 B2): literal course / instrument arrays' },
+];
 interface CeilingsFile { patterns: Record<string, string>; ceilings: Record<string, Record<string, number>> }
-const ratchetCounts = (): Record<string, Record<string, number>> => {
-  const out: Record<string, Record<string, number>> = {};
-  const texts = srcFiles().map((f) => [relative(SRC, f).replace(/\\/g, '/'), readFileSync(f, 'utf8')] as const);
-  for (const [name, r] of Object.entries(RATCHETS)) {
-    const by: Record<string, number> = {};
-    for (const [rel, t] of texts) {
-      if (r.files && !r.files(rel)) continue;
-      const n = (t.match(r.re) ?? []).length;
-      if (n) by[rel] = n;
-    }
-    out[name] = sorted(by);
+const countWith = (re: RegExp, files?: (rel: string) => boolean): Record<string, number> => {
+  const by: Record<string, number> = {};
+  for (const f of srcFiles()) {
+    const rel = relative(SRC, f).replace(/\\/g, '/');
+    if (files && !files(rel)) continue;
+    const n = (readFileSync(f, 'utf8').match(re) ?? []).length;
+    if (n) by[rel] = n;
   }
-  return out;
+  return sorted(by);
 };
-const committedCeilings = (): CeilingsFile | null => {
+const ratchetCounts = (): Record<string, Record<string, number>> => Object.fromEntries(Object.entries(RATCHETS).map(([name, r]) => [name, countWith(r.re, r.files)]));
+type Base = { file: CeilingsFile | null; from: string } | { error: string };
+const gitOut = (args: string): string => execSync(`git ${args}`, { cwd: join(__dirname, '..'), stdio: ['ignore', 'pipe', 'ignore'] }).toString();
+/** The base ceilings: the copy origin/main has (null = main has no ceilings file yet, so every ratchet is new). */
+const baseCeilings = (): Base => {
   try {
-    return JSON.parse(execSync('git show HEAD:tests/fixtures/courseWiringCeilings.json', { cwd: join(__dirname, '..'), stdio: ['ignore', 'pipe', 'ignore'] }).toString()) as CeilingsFile;
+    gitOut('rev-parse --verify origin/main');
   } catch {
-    return null; // no git, or no committed file yet
+    if (process.env.CI) return { file: null, from: 'CI without origin/main: equality only' };
+    return { error: 'no git or no origin/main: the one-way check cannot run (fails closed outside CI)' };
+  }
+  try {
+    return { file: JSON.parse(gitOut(`show origin/main:${CEILINGS_REL}`)) as CeilingsFile, from: 'origin/main' };
+  } catch {
+    // bootstrap until R3 reaches main: the first committed copy that has patterns (82b844e5), a fixed point
+    for (const sha of gitOut(`log --reverse --format=%H -- ${CEILINGS_REL}`).split(/\s+/).filter(Boolean)) {
+      const f = JSON.parse(gitOut(`show ${sha}:${CEILINGS_REL}`)) as Partial<CeilingsFile>;
+      if (f.patterns && f.ceilings) return { file: f as CeilingsFile, from: `${sha.slice(0, 8)} (bootstrap: main has no ceilings file yet)` };
+    }
+    return { file: null, from: 'no committed ceilings file yet' };
   }
 };
-/** The raises of `next` over `base` (same pattern only), minus the reviewed RAISES. */
-const unreviewedRaises = (next: CeilingsFile, base: CeilingsFile | null): string[] => {
-  if (!base?.patterns) return [];
+/** Everything `next` does against `base` that is not reviewed (RAISES, PATTERN_CHANGES, NEW_RATCHETS), plus stale entries. */
+const oneWayProblems = (next: CeilingsFile, base: CeilingsFile | null): string[] => {
   const out: string[] = [];
-  for (const [name, by] of Object.entries(next.ceilings)) {
-    if (base.patterns[name] !== next.patterns[name]) continue; // the pattern itself changed: reviewed as code
-    for (const [f, n] of Object.entries(by)) {
-      const was = base.ceilings[name]?.[f] ?? 0;
-      if (n > was && !RAISES.some((r) => r.ratchet === name && r.file === f && r.to === n)) out.push(`${name} ${f}: ${was} → ${n}`);
+  const has = (name: string) => !!base?.patterns?.[name];
+  for (const name of Object.keys(next.ceilings)) {
+    if (!has(name)) {
+      if (!NEW_RATCHETS.some((r) => r.ratchet === name)) out.push(`${name}: a new ratchet (not on main): list it in NEW_RATCHETS`);
+      continue;
+    }
+    const b = base as CeilingsFile;
+    const allowed = (f: string, n: number) => n <= (b.ceilings[name]?.[f] ?? 0) || RAISES.some((r) => r.ratchet === name && r.file === f && r.to >= n);
+    for (const [f, n] of Object.entries(next.ceilings[name])) if (!allowed(f, n)) out.push(`${name} ${f}: ${b.ceilings[name]?.[f] ?? 0} → ${n} (needs a RAISES entry)`);
+    if (b.patterns[name] !== next.patterns[name]) {
+      if (!PATTERN_CHANGES.some((r) => r.ratchet === name)) out.push(`${name}: the pattern differs from main's: list it in PATTERN_CHANGES`);
+      // the base pattern on today's tree: an edited pattern must not hide a raise
+      const old = countWith(new RegExp(b.patterns[name], 'g'), RATCHETS[name].files);
+      for (const [f, n] of Object.entries(old)) if (!allowed(f, n)) out.push(`${name} ${f} (main's pattern): ${b.ceilings[name]?.[f] ?? 0} → ${n} (needs a RAISES entry)`);
     }
   }
+  for (const r of RAISES) if (has(r.ratchet) && r.to <= ((base as CeilingsFile).ceilings[r.ratchet]?.[r.file] ?? 0)) out.push(`RAISES ${r.ratchet} ${r.file}: stale (main already allows ${r.to})`);
+  for (const r of PATTERN_CHANGES) if (has(r.ratchet) && base?.patterns[r.ratchet] === next.patterns[r.ratchet]) out.push(`PATTERN_CHANGES ${r.ratchet}: stale (main has this pattern)`);
+  for (const r of NEW_RATCHETS) if (has(r.ratchet)) out.push(`NEW_RATCHETS ${r.ratchet}: stale (main has it)`);
   return out;
+};
+
+// ───────────────────────────── App.tsx: every course decision has a check (SPEC-COURSE-REGISTRY §2.4, §8.2) ─────────────────────────────
+// Steps 7½–8 move App.tsx's course decisions into ui/courseView.ts and BOUNDARY_DEFAULTS. Each decision line is listed in
+// tests/fixtures/appCourseSites.json by its normalized text (not its line number: other work moves lines every day), with
+// the check that proves its move: tour:<route>[+midi] (the courseTour e2e records that screen), click:<action> (the tour
+// clicks it and records the route reached) or verbatim (the courseView function carries this exact expression; the frozen
+// text here is the reference). A new, changed or removed decision line fails until the file is updated
+// (WIRING_APP_SITES_WRITE=1 keeps the checks of unchanged lines; a new line gets UNASSIGNED, which fails until assigned).
+const APP_SITES_FILE = join(__dirname, 'fixtures', 'appCourseSites.json');
+interface AppSite { text: string; n: number; hits: number; check: string; at: number[] }
+const APP_CHECK = /^(tour:[a-z0-9-]+(\+midi)?|click:[a-z-]+|verbatim)$/;
+const appSitesNow = (): AppSite[] => {
+  const res = [RATCHETS.courseCompare.re, RATCHETS.nullishDefault.re, RATCHETS.courseMembership.re];
+  const by = new Map<string, AppSite>();
+  read('ui/App.tsx').split(/\r?\n/).forEach((line, i) => {
+    const hits = res.reduce((a, re) => a + (line.match(re) ?? []).length, 0);
+    if (!hits) return;
+    const text = line.trim().replace(/\s+/g, ' ');
+    const s = by.get(text);
+    if (s) { s.n += 1; s.at.push(i + 1); } else by.set(text, { text, n: 1, hits, check: 'UNASSIGNED', at: [i + 1] });
+  });
+  return [...by.values()];
 };
 
 // ───────────────────────────── the check ─────────────────────────────
@@ -721,6 +836,79 @@ const FALLBACK_SITES: Site[] = [
   { file: 'ui/Path.tsx', fn: 'iconOf', n: 1, status: 'not-course', why: 'keyed by path domain, not by course' },
 ];
 
+/** Course / instrument id lists inside regexes (an alternation with two or more ids; SPEC-COURSE-REGISTRY §2.2.2). A course
+ *  missing from the list gets a silent null. Counted by the courseIdInRegex ratchet too. */
+const REGEX_LIST_SITES: Site[] = [
+  { file: 'engine/analysis/keyMastery.ts', fn: 'phraseInstrument', n: 1, status: 'static', why: 'pinned by PHRASE_IDS (lick:enc-x:sax:0 → null)' },
+  { file: 'engine/itemAssign.ts', fn: 'itemOfAssign', n: 1, status: 'runtime' },
+  { file: 'engine/repertoire.ts', fn: 'parseRepLesson', n: 1, status: 'runtime' },
+  { file: 'engine/repLibrary.ts', fn: 'parsePieceKey', n: 1, status: 'runtime' },
+  { file: 'engine/styleFocus.ts', fn: 'parseFocusRef', n: 1, status: 'runtime' },
+  { file: 'engine/sessionIds.ts', fn: 'SESSION_COURSES', n: 0, status: 'runtime', why: 'a literal list joined into five session-id regexes; server twin toneturn_test_of' },
+];
+/** Classifiers no probe can reach without vi.mock: their text is pinned (a change fails here and is reviewed with the spec). */
+const STATIC_PINS: { file: string; what: string; text: string }[] = [
+  // FamilyDef.instruments classifier: any family on another instrument becomes bass (silent default)
+  { file: 'engine/path.ts', what: 'guitarCatalog step instrument', text: "const inst = f.instruments.includes('guitar') ? 'guitar' : f.instruments.includes('drums') ? 'drums' : 'bass';" },
+  // the raw skill segment, cast unchecked: licks:phrase:sax → 'sax' (phraseInstrument answers null for the same phrase)
+  { file: 'engine/analysis/keyMastery.ts', what: 'skillInstrument', text: "s.skill.startsWith('licks:phrase:') ? (s.skill.split(':')[2] as KeyInstrument) : instrumentOf(s.family)" },
+  { file: 'engine/sessionIds.ts', what: 'SESSION_COURSES', text: "export const SESSION_COURSES = ['keys', 'guitar', 'bass', 'drums', 'voice', 'ear'] as const;" },
+];
+/** The literal course lists that decide what a course gets (§2.2.3; SAX review round 6 B2). `expect` is the rule the list
+ *  follows: 'all' = set-equal to COURSE_IDS, 'all+jazz' adds the legacy jazz id, 'all-but-ear' = the playing courses,
+ *  'all-but-drums' = the melodic courses. These fail the day a course is added to COURSES without them. 'pinned' lists are
+ *  a per-course decision (R1 turns each into a registry flag); a new course must declare yes / no for each (CR-FAKE-1). */
+type ListRule = 'all' | 'all+jazz' | 'all-but-ear' | 'all-but-drums' | 'pinned';
+const LITERAL_LISTS: { file: string; name: string; anchor: string; expect: ListRule; today?: string[]; why?: string }[] = [
+  { file: 'engine/styles.ts', name: 'STYLE_COURSES via ALL', anchor: 'const ALL: CourseId[] = ', expect: 'all' },
+  { file: 'engine/courses.ts', name: 'JAZZ_FOCUS_COURSES', anchor: 'export const JAZZ_FOCUS_COURSES: CourseId[] = ', expect: 'all' },
+  { file: 'engine/path.ts', name: 'PLAYING_COURSES', anchor: 'export const PLAYING_COURSES: CourseId[] = ', expect: 'all-but-ear' },
+  { file: 'engine/badgeCtx.ts', name: 'BADGE_COURSES', anchor: 'export const BADGE_COURSES: CourseId[] = ', expect: 'all' },
+  { file: 'engine/badgeText.ts', name: 'instCourse', anchor: 'if (c && ', expect: 'all' },
+  { file: 'engine/socialRound.ts', name: 'FEED_COURSES', anchor: 'const FEED_COURSES = new Set(', expect: 'all' },
+  { file: 'engine/repertoire.ts', name: 'REP_COURSES', anchor: 'export const REP_COURSES: RepCourse[] = ', expect: 'all+jazz' },
+  { file: 'engine/repLibrary.ts', name: 'STD_COURSES', anchor: 'const STD_COURSES: CourseId[] = ', expect: 'all-but-drums' },
+  { file: 'engine/repLibrary.ts', name: 'IMPROV_COURSES', anchor: 'const IMPROV_COURSES: CourseId[] = ', expect: 'all-but-drums' },
+  { file: 'engine/sessionIds.ts', name: 'SESSION_COURSES', anchor: 'export const SESSION_COURSES = ', expect: 'all' },
+  { file: 'engine/repLibrary.ts', name: 'TECH_COURSES', anchor: 'const TECH_COURSES: CourseId[] = ', expect: 'pinned', today: ['keys', 'guitar', 'bass'], why: 'technique pieces in the library' },
+  { file: 'engine/badgeCatalog.ts', name: 'INSTRUMENT_COURSES', anchor: 'const INSTRUMENT_COURSES: CourseId[] = ', expect: 'pinned', today: ['keys', 'guitar', 'bass', 'drums'], why: 'F02 and the per-channel F badges' },
+  { file: 'engine/snapshot.ts', name: 'CHANNEL_COURSES', anchor: 'export const CHANNEL_COURSES: ChannelCourse[] = ', expect: 'pinned', today: ['keys', 'guitar', 'bass', 'drums'], why: 'channel profile (snapshots, teacher view)' },
+  { file: 'engine/channelPlan.ts', name: 'RATED_COURSES', anchor: 'export const RATED_COURSES = ', expect: 'pinned', today: ['keys', 'guitar', 'bass', 'drums'], why: 'self-rated channel start (CourseStart, Settings)' },
+  { file: 'engine/dailyAllocation.ts', name: 'DA_COURSES', anchor: 'export const DA_COURSES: readonly CourseId[] = ', expect: 'pinned', today: ['keys', 'guitar', 'bass', 'voice'], why: 'daily allocation (daSource)' },
+  { file: 'engine/badgeLicks.ts', name: 'LICK_INSTRUMENTS', anchor: 'export const LICK_INSTRUMENTS: LickInstrument[] = ', expect: 'pinned', today: ['piano', 'guitar', 'bass', 'voice'], why: 'lick badges; IdsIn<inLickInstrument>' },
+  { file: 'cloud/challenges.ts', name: 'challenge row instrument', anchor: 'instrument: (', expect: 'pinned', today: ['piano', 'guitar', 'bass', 'voice'], why: 'LickInstrument read back from the server, piano default' },
+  { file: 'engine/badgeMigrate.ts', name: 'COURSES (badges v1)', anchor: 'const COURSES = ', expect: 'pinned', today: ['ear', 'keys', 'guitar', 'bass', 'drums', 'voice'], why: 'one-time legacy migration: a new course has no v1 data' },
+  { file: 'ui/levelTestMigrate.ts', name: 'COURSES (level test v1)', anchor: 'const COURSES: CourseId[] = ', expect: 'pinned', today: ['keys', 'guitar', 'bass', 'drums', 'voice'], why: 'one-time legacy migration' },
+  { file: 'ui/TodayCards.tsx', name: 'PITCH_MEMORY_COURSES', anchor: 'export const PITCH_MEMORY_COURSES: CourseId[] = ', expect: 'pinned', today: ['ear', 'voice'], why: 'Ear / voice card' },
+  { file: 'engine/analysis/insightCards.ts', name: 'APPLIES.technique', anchor: '  technique: ', expect: 'pinned', today: ['keys', 'guitar', 'bass', 'drums'], why: 'coach card applicability' },
+  { file: 'engine/analysis/insightCards.ts', name: 'APPLIES.keys', anchor: '  keys: ', expect: 'pinned', today: ['keys', 'guitar', 'bass'], why: 'coach card applicability' },
+  { file: 'engine/analysis/insightCards.ts', name: 'APPLIES.key-map', anchor: "  'key-map': ", expect: 'pinned', today: ['keys', 'guitar', 'bass'], why: 'coach card applicability' },
+  { file: 'engine/analysis/insightCards.ts', name: 'APPLIES.groove', anchor: '  groove: ', expect: 'pinned', today: ['ear', 'keys', 'guitar', 'bass', 'drums'], why: 'coach card applicability' },
+  { file: 'engine/analysis/insightCards.ts', name: 'APPLIES.trouble-bars', anchor: "  'trouble-bars': ", expect: 'pinned', today: ['keys', 'guitar', 'bass', 'voice', 'drums'], why: 'coach card applicability' },
+  ...(['F09', 'F10', 'F11', 'F12', 'T03', 'D01', 'D03', 'D04', 'D08', 'B01', 'E01', 'E03'] as const).map((id) => ({
+    file: 'engine/badgeCatalog.ts', name: `badge ${id} courses`, anchor: `id: '${id}'`, expect: 'pinned' as const, why: 'per-badge courses (SPEC-BADGES decides per badge)',
+  })),
+];
+/** The ids of the first literal array after `anchor` (on its line). */
+const literalAfter = (file: string, anchor: string): string[] | null => {
+  const line = read(file).split(/\r?\n/).find((l) => l.includes(anchor));
+  if (!line) return null;
+  const from = line.indexOf('[', line.indexOf(anchor) + anchor.length - 1);
+  const to = line.indexOf(']', from);
+  return from < 0 || to < 0 ? null : [...line.slice(from, to).matchAll(/'([a-z0-9-]+)'/g)].map((m) => m[1]);
+};
+const BADGE_TODAY: Record<string, string[]> = {
+  F09: ['keys', 'guitar', 'bass'], F10: ['keys', 'guitar', 'bass', 'voice'], F11: ['keys', 'guitar', 'bass', 'ear'], F12: ['keys', 'guitar', 'bass', 'voice'],
+  T03: ['keys', 'guitar', 'bass'], D01: ['keys', 'guitar', 'bass'], D03: ['keys', 'guitar', 'bass'], D04: ['keys', 'guitar', 'bass'],
+  D08: ['keys', 'guitar', 'bass', 'voice'], B01: ['keys', 'guitar', 'bass', 'drums', 'ear'], E01: ['keys', 'guitar', 'bass', 'drums', 'ear'], E03: ['keys', 'guitar', 'bass', 'ear'],
+};
+const ruleIds = (r: Exclude<ListRule, 'pinned'>): string[] => {
+  const ids: string[] = [...COURSE_IDS];
+  if (r === 'all+jazz') return [...ids, 'jazz'];
+  if (r === 'all-but-ear') return ids.filter((c) => c !== 'ear');
+  if (r === 'all-but-drums') return ids.filter((c) => c !== 'drums');
+  return ids;
+};
 const PREFIX_RE = /startsWith\('(g|b|d|k|v|s)-'\)/g;
 const FALLBACK_RE = /\]\s*\?\? '(piano|keys|ear)'|\?\? COURSES\[0\]/g;
 function srcFiles(dir = SRC): string[] {
@@ -739,7 +927,7 @@ const countByFile = (re: RegExp): Record<string, number> => {
 };
 const sumByFile = (sites: Site[]): Record<string, number> => {
   const out: Record<string, number> = {};
-  for (const s of sites) out[s.file] = (out[s.file] ?? 0) + s.n;
+  for (const s of sites) if (s.n) out[s.file] = (out[s.file] ?? 0) + s.n;
   return out;
 };
 const sorted = (o: Record<string, number>) => Object.fromEntries(Object.entries(o).sort(([a], [b]) => a.localeCompare(b)));
@@ -790,6 +978,10 @@ describe('R3 course wiring: every course is handled explicitly everywhere', () =
     expect(at('engine/encore/assign.ts decodePhraseRef')?.why).toMatch(/"piano".*silent/);
     expect(at('engine/drills/events.ts drillEvents (isGuitarDrill / isBassTechDrill / isDrumDrill / secondTag)')?.why).toMatch(/piano-tech.*silent/);
     expect(at('engine/drills/touch.ts pianoTouch')?.why).toMatch(/true.*silent/);
+    // the course lists inside regexes answer null for the new course (no error, no fallback: the result is dropped)
+    for (const pl of ['engine/repertoire.ts parseRepLesson', 'engine/repLibrary.ts parsePieceKey', 'engine/itemAssign.ts itemOfAssign', 'engine/styleFocus.ts parseFocusRef', 'engine/sessionIds.ts testOf (SESSION_COURSES)']) {
+      expect(at(pl)?.why, pl).toMatch(/today it returns null/);
+    }
     // an s- family counts as KEYS progress today (DRILL_PREFIX.keys is "not g/b/d/v")
     expect(at('engine/courseStart.ts DRILL_PREFIX (courseHasProgress)')?.why).toMatch(/\["keys"\]/);
   });
@@ -822,6 +1014,41 @@ describe('R3 course wiring: every course is handled explicitly everywhere', () =
     expect(coverage(FALLBACK_SITES).total).toBe(8);
   });
 
+  it('ratchet: the course lists inside regexes are exactly the inventory, and the unreachable classifiers are pinned', () => {
+    expect(sorted(countByFile(COURSE_IN_REGEX_RE))).toEqual(sorted(sumByFile(REGEX_LIST_SITES)));
+    for (const p of STATIC_PINS) expect(read(p.file).includes(p.text), `${p.file} ${p.what} changed: update SPEC-COURSE-REGISTRY §2.2.2`).toBe(true);
+  });
+
+  it('literal course lists (§2.2.3): each follows its declared rule; pinned ones are today\'s per-course decisions', () => {
+    const bad: string[] = [];
+    for (const l of LITERAL_LISTS) {
+      const got = literalAfter(l.file, l.anchor);
+      if (!got) { bad.push(`${l.file} ${l.name}: not found`); continue; }
+      const want = l.expect === 'pinned' ? (l.today ?? BADGE_TODAY[l.name.split(' ')[1]]) : ruleIds(l.expect);
+      const same = l.expect === 'pinned' ? JSON.stringify(got) === JSON.stringify(want) : JSON.stringify([...got].sort()) === JSON.stringify([...want].sort());
+      if (!same) bad.push(`${l.file} ${l.name}: ${JSON.stringify(got)} (rule ${l.expect}: ${JSON.stringify(want)})`);
+    }
+    expect(bad, 'a literal course list changed or misses a course: follow its rule, or update LITERAL_LISTS and SPEC-COURSE-REGISTRY §2.2.3').toEqual([]);
+    expect(LITERAL_LISTS.length).toBe(37);
+    expect(LITERAL_LISTS.filter((l) => l.expect !== 'pinned').length).toBe(10);
+  });
+
+  it('App.tsx: every course decision line is in appCourseSites.json, with a tour / click / verbatim check', () => {
+    const now = appSitesNow();
+    const file = JSON.parse(readFileSync(APP_SITES_FILE, 'utf8')) as { note: string; sites: AppSite[] };
+    if (process.env.WIRING_APP_SITES_WRITE) {
+      const was = new Map(file.sites.map((x) => [x.text, x.check]));
+      file.sites = now.map((x) => ({ ...x, check: was.get(x.text) ?? 'UNASSIGNED' }));
+      writeFileSync(APP_SITES_FILE, `${JSON.stringify(file, null, 1)}
+`);
+    }
+    const key = (x: AppSite) => `${x.text}  ×${x.n}  hits ${x.hits}`;
+    expect(now.map(key).sort(), 'an App.tsx course decision was added, changed or removed: update tests/fixtures/appCourseSites.json').toEqual(file.sites.map(key).sort());
+    expect(file.sites.filter((x) => !APP_CHECK.test(x.check)).map((x) => x.text), 'every site needs a check type').toEqual([]);
+    // the totals the ratchets give App.tsx (courseCompare 104 + nullishDefault 70 + courseMembership 1)
+    expect(file.sites.reduce((a, x) => a + x.n * x.hits, 0)).toBe(175);
+  });
+
   it('ratchet: every module-level Partial<Record<CourseId, …>> table is in the inventory', () => {
     const found: string[] = [];
     for (const f of srcFiles()) {
@@ -842,8 +1069,9 @@ describe('R3 course wiring: every course is handled explicitly everywhere', () =
 
   it('coverage: every runtime site is exercised by a probe, and the numbers are as reported', () => {
     const covered = new Set(PROBES.flatMap((p) => p.covers));
-    for (const s of [...PREFIX_SITES, ...FALLBACK_SITES].filter((x) => x.status === 'runtime')) expect(covered.has(`${s.file} ${s.fn}`), `${s.file} ${s.fn}`).toBe(true);
-    for (const k of covered) expect([...PREFIX_SITES, ...FALLBACK_SITES].some((s) => `${s.file} ${s.fn}` === k), k).toBe(true);
+    const all = [...PREFIX_SITES, ...FALLBACK_SITES, ...REGEX_LIST_SITES];
+    for (const s of all.filter((x) => x.status === 'runtime')) expect(covered.has(`${s.file} ${s.fn}`), `${s.file} ${s.fn}`).toBe(true);
+    for (const k of covered) expect(all.some((s) => `${s.file} ${s.fn}` === k), k).toBe(true);
     expect(coverage(PREFIX_SITES)).toEqual({ total: 55, runtime: 44, static: 0, needsR1: 10, notCourse: 1 });
     expect(coverage(FALLBACK_SITES)).toEqual({ total: 8, runtime: 4, static: 2, needsR1: 0, notCourse: 2 });
   });
@@ -859,24 +1087,23 @@ describe('R3 course wiring: every course is handled explicitly everywhere', () =
 
   it('family classifiers: over every catalogue family and edge id, each wrong answer belongs to exactly one KNOWN_GAP', () => {
     const wrong = wrongAnswers();
-    const owners = (w: string) => Object.entries(KNOWN_GAPS).filter(([, es]) => es.some((e) => w.startsWith(`${e.fn} `) && e.ids.test(w.slice(e.fn.length + 1)))).map(([g]) => g);
-    expect(wrong.filter((w) => owners(w).length !== 1), 'a wrong answer with no gap name (or two)').toEqual([]);
+    const owners = (w: Wrong) => Object.entries(KNOWN_GAPS).filter(([, es]) => es.some((e) => gapFnId(e, w))).map(([g]) => g);
+    const show1 = (w: Wrong) => `${w.fn} ${w.id} = ${w.value}`;
+    expect(wrong.filter((w) => owners(w).length !== 1).map(show1), 'a wrong answer with no gap name (or two)').toEqual([]);
+    // the wrong VALUE is pinned too: a gap whose answer changes to another wrong value fails here
+    expect(wrong.filter((w) => !Object.values(KNOWN_GAPS).some((es) => es.some((e) => gapMatches(e, w)))).map(show1), 'a known gap answers a different wrong value than today').toEqual([]);
     for (const [g, es] of Object.entries(KNOWN_GAPS)) for (const e of es) {
-      expect(wrong.some((w) => w.startsWith(`${e.fn} `) && e.ids.test(w.slice(e.fn.length + 1))), `${g} ${e.fn} ${e.ids}: fixed? remove it`).toBe(true);
+      expect(wrong.some((w) => gapMatches(e, w)), `${g} ${e.fn} ${e.ids}: fixed? remove it`).toBe(true);
     }
     const size: Record<string, number> = {};
     for (const w of wrong) for (const g of owners(w)) size[g] = (size[g] ?? 0) + 1;
     expect(size).toEqual(GAP_SIZES);
   });
 
-  it('one-way ratchets: every file\'s count equals its ceiling, and no ceiling rises above the committed one unreviewed', () => {
+  it('one-way ratchets: every file\'s count equals its ceiling, and nothing rises above main\'s ceilings unreviewed', () => {
     const now = ratchetCounts();
     const patterns = Object.fromEntries(Object.entries(RATCHETS).map(([k, r]) => [k, r.re.source]));
-    if (process.env.WIRING_CEILINGS_WRITE) {
-      const next: CeilingsFile = { patterns, ceilings: now };
-      expect(unreviewedRaises(next, committedCeilings()), 'a ceiling is never raised without a RAISES entry').toEqual([]);
-      writeFileSync(CEILINGS_FILE, `${JSON.stringify(next, null, 1)}\n`);
-    }
+    if (process.env.WIRING_CEILINGS_WRITE) writeFileSync(CEILINGS_FILE, `${JSON.stringify({ patterns, ceilings: now } satisfies CeilingsFile, null, 1)}\n`);
     const file = JSON.parse(readFileSync(CEILINGS_FILE, 'utf8')) as CeilingsFile;
     expect(file.patterns, 'a ratchet pattern changed: rewrite the ceilings (WIRING_CEILINGS_WRITE=1)').toEqual(patterns);
     const diff: string[] = [];
@@ -890,6 +1117,8 @@ describe('R3 course wiring: every course is handled explicitly everywhere', () =
       }
     }
     expect(diff).toEqual([]);
-    expect(unreviewedRaises(file, committedCeilings()), 'a ceiling above the committed one needs a RAISES entry').toEqual([]);
+    const base = baseCeilings();
+    if ('error' in base) throw new Error(base.error);
+    expect(oneWayProblems(file, base.file), `against ${base.from}`).toEqual([]);
   });
 });
