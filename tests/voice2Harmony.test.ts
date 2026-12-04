@@ -1,13 +1,14 @@
-// SPEC-VOICE-2 §4.7.4 (§7 stage 10d): Harmony entry — 2421, 2423, 2424, 2425 (2422 not built: its content is open in
-// the spec). V2-HARM-1: the targets of `harmonyGen` are major or minor thirds or sixths only, on lines drawn by the
+// SPEC-VOICE-2 §4.7.4 (§7 stage 10d): Harmony entry — 2421–2425 (2422's content decided by the owner
+// 2026-12-04). V2-HARM-1: the targets of `harmonyGen` are major or minor thirds or sixths only, on lines drawn by the
 // rules (start on the tonic triad, end on the tonic, only major / minor / perfect melodic intervals). Also their place
 // in v-harmony, the fresh line every session, and the hold grader of 2421.
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_RANGE, gradeTake, HARMONY_VERTICALS, harmonyLine, itemAccompaniment, itemTargets, sessionHarmonyItem, synthHold, synthMelody, type HarmonyGen } from '../src/engine/vocal';
+import { DEFAULT_RANGE, gradeTake, HARMONY_VERTICALS, harmonyGatePitches, harmonyLine, itemAccompaniment, itemTargets, sessionHarmonyItem, synthHold, synthMelody, type HarmonyGen } from '../src/engine/vocal';
 import { sessionEarItem } from '../src/engine/voiceEar';
 import { familyOfRef, NEW_LEVEL_NAMES, VOICE2_BUILT_SINCE, VOICE2_UNBUILT_AT_V2, vocalLevelByRef, voiceOrderV2 } from '../src/engine/voiceFamilies';
 import { voiceAxisOf, voiceTierOf } from '../src/engine/voiceTier';
 import { VOICE2_TIER_PLAN } from '../src/engine/voice2Placement';
+import { BleedGate } from '../src/engine/bleed';
 
 const BUILT = [2421, 2422, 2423, 2424, 2425];
 const lvl = (n: number) => vocalLevelByRef(n)!;
@@ -207,5 +208,41 @@ describe('§4.7.4 the new Harmony levels', () => {
       expect(held.weight).toBe(0);
       expect(half.score, it.id).toBeCloseTo(full.score * held.score, 1);
     }
+  });
+});
+
+describe('review round 2 blocker: a held line passes without headphones', () => {
+  // The gate hears the app's line through the speaker (leak 0.03). The singer holds the target at 1.5, 2 and 3 times the
+  // leak. 2422 reading B also sounds the held 5th in the other voice: with the held note in the gate's list the correct
+  // note was dropped (UNCLEAR) below 2.5 times the leak.
+  const range = { low: 48, high: 72 };
+  const gated = (it: ReturnType<typeof sessionHarmonyItem>, frames: ReturnType<typeof synthHold>) => {
+    const gate = new BleedGate(harmonyGatePitches(it, range));
+    for (let i = 0; i < 40; i++) gate.calibrate({ t: i / 50, hz: 440, confidence: 0.9, rms: 0.03 });
+    gate.finishCalibration();
+    return gradeTake(it, frames.map((f) => gate.pass(f)), range);
+  };
+  for (const ref of [2421, 2422])
+    for (const it0 of lvl(ref).items)
+      it(`${it0.id} ${it0.harmonyGen?.reading ?? ''}: held at 1.5x, 2x and 3x the leak passes; the leak alone does not`, () => {
+        const it1 = sessionHarmonyItem(it0, 777);
+        const held = itemTargets(it1, range)[0];
+        const line = (it1.melody!.length * 60) / it1.bpm!;
+        for (const k of [1.5, 2, 3]) {
+          const g = gated(it1, synthHold(held, { seconds: line, jitter: 2, rmsFrom: 0.03 * k }).map((f) => ({ ...f, t: f.t + 0.2 })));
+          expect(g.unclear, `${k}x`).toBeFalsy();
+          expect(g.score, `${k}x`).toBeGreaterThanOrEqual(lvl(ref).pass);
+        }
+        // silent singer: the microphone hears only the app (its own notes, the held one included, at leak level)
+        const leakOnly = synthHold(held, { seconds: line, jitter: 2, rmsFrom: 0.03 }).map((f) => ({ ...f, t: f.t + 0.2 }));
+        const g0 = gated(it1, leakOnly);
+        expect(!!g0.unclear || g0.score < lvl(ref).pass).toBe(true);
+      });
+  it('only hold levels leave the held note out of the gate', () => {
+    const b = sessionHarmonyItem(lvl(2422).items[1], 777);
+    expect(itemAccompaniment(b, range)).toContain(itemTargets(b, range)[0]);
+    expect(harmonyGatePitches(b, range)).not.toContain(itemTargets(b, range)[0]);
+    const by = sessionHarmonyItem(lvl(2423).items[0], 777);
+    expect(harmonyGatePitches(by, range)).toEqual(itemAccompaniment(by, range));
   });
 });

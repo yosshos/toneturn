@@ -1042,6 +1042,16 @@ export function itemAccompaniment(item: VocalItem, range: VoiceRange): number[] 
   }
   return [];
 }
+/** The pitches the bleed gate treats as the app's own sound in a harmony take. A held line (2421, 2422) leaves the
+ *  held note out: in 2422 reading B the other voice also sounds the 5th, and the singer's correct note would be
+ *  dropped unless it were far louder than the speaker. The gate's floor (no louder than the leak = not a voice) still
+ *  keeps the app's own note at leak level from passing for a silent singer. */
+export function harmonyGatePitches(item: VocalItem, range: VoiceRange): number[] {
+  const acc = itemAccompaniment(item, range);
+  if (!isHoldGen(item.harmonyGen)) return acc;
+  const held = itemTargets(item, range)[0];
+  return acc.filter((m) => m !== held);
+}
 
 /** Barry Harris track (spec T): scales, the diminished chord changes, free choice, resolution, half-step
  *  lines and the harmonised 6th-diminished scale. */

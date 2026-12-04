@@ -63,7 +63,7 @@ import { pc } from '../engine/pitch';
 import { BrowserPitchCapture } from '../speech/pitchCapture';
 import { namingFor, testResult, type LessonResult, type Progress, type Settings, type VocalTake } from '../storage/progress';
 import { piano, SIMULATED, store } from './services';
-import { isHoldGen, passCents, TIMED_KINDS } from '../engine/vocal';
+import { harmonyGatePitches, isHoldGen, passCents, TIMED_KINDS } from '../engine/vocal';
 import { centsOctave, emitDetail, sungDetailOf, type SungNoteDetail } from '../engine/takeDetail';
 import { noteDbHold } from '../engine/voiceDetail';
 import { familyOfRef, isNewLevel, NEW_LEVEL_NAMES, sparsePassOk, VOICE_FAMILIES, vocalLevelByRef, voiceItemTags, voiceLevelUnlocked } from '../engine/voiceFamilies';
@@ -978,7 +978,7 @@ function VocalSession({
 
     if (needGate) {
       const partNotes = item.more?.parts ? partEvents(item, targets, 0, 60 / (item.bpm ?? 72)) : [];
-      const gate = new BleedGate(item.kind === 'harmony-line' || item.kind === 'harmony-hold' ? acc : partNotes.length ? [...new Set(partNotes.map((e) => e.midi))] : [shownTargets[0]]);
+      const gate = new BleedGate(item.kind === 'harmony-line' ? harmonyGatePitches(item, range) : item.kind === 'harmony-hold' ? acc : partNotes.length ? [...new Set(partNotes.map((e) => e.midi))] : [shownTargets[0]]);
       let stage: 'cal' | 'pre' | 'sing' = 'cal';
       let lastT = 0;
       let tStart = 0;
