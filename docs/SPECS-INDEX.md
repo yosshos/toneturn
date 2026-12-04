@@ -4,7 +4,7 @@ Doc status: canonical — the map of every docs/SPEC-*.md and who owns what (202
 
 **How to use.** Check this index before you build anything from a spec. The canonical owners are listed first: for a topic, follow the spec named in "Owner topics" of a canonical row. A **partly superseded** spec may be followed except for the sections its `Doc status:` line names; read those in the new home first. A **superseded** or **historical** spec is reasoning and history only: never build from it. Every spec carries a `Doc status:` line under its title, and `tests/specsIndex.test.ts` checks that line, this table and the pinned versions. When a spec's header version changes, the guard fails until its row here and every row that pins it are re-checked and re-pinned. That failure is the signal to re-read the dependents. "Pins" are the versions of the specs a row's status was judged against.
 
-Counts: 23 canonical, 30 partly superseded, 5 superseded, 5 historical (63 specs).
+Counts: 24 canonical, 30 partly superseded, 5 superseded, 5 historical (64 specs).
 
 ## Who owns what
 
@@ -35,6 +35,7 @@ Counts: 23 canonical, 30 partly superseded, 5 superseded, 5 historical (63 specs
 | `SPEC-CLASS-NOTIFICATIONS.he.md` | canonical | v2 | class notifications (teacher, student, parent) | — | `SPEC-TEACHER-VIEW.md` v32.5 |
 | `SPEC-SUNG-TIME.he.md` | canonical | — | timing in sung exercises (window grading, pitchless click and blanking, srun tempo ladder, sung-line staff) | — | — |
 | `SPEC-VOICE-2.he.md` | canonical | v9 | voice course: 7th axis Expression & control, voice axes and content tiers, voice DA source (`vocalSource`), voice offer learner, level unlock, versioned voice starts (`ax:voice2:starts`), voice coach feedback, new voice content 2401–2455; amends SM §2.5/§3.0/§3.5 and DA §3.3, §4.2 rule 8 | — | `SPEC-SUNG-TIME.he.md`; `SPEC-SKILL-MAP.md` v7; `SPEC-DAILY-ALLOCATION.md` v16.6; `SPEC-PROGRESS-MODEL.md` v12.18; `SPEC-LEVEL-TEST.md` v2.12 |
+| `SPEC-SAX.he.md` | canonical | v1 | sax course, draft 1 (not for build): generic monophonic profile (`MonoProfile`), sax axes and content tiers, the sax speed bench, transposition and written-pitch display, `saxSource` for the daily plan, sax measurement limits | — | `SPEC-VOICE-2.he.md` v9; `SPEC-SUNG-TIME.he.md`; `SPEC-SKILL-MAP.md` v7; `SPEC-DAILY-ALLOCATION.md` v16.6; `SPEC-PROGRESS-MODEL.md` v12.18; `SPEC-LEVEL-TEST.md` v2.12 |
 | `SPEC-FINGERING.md` | canonical | v28 | fingering training | — | `SPEC-PROGRESS-MODEL.md` v12.18 |
 | `SPEC-I18N.md` | canonical | — | screen languages, translation pipeline | — | `SPEC-PROGRESS-MODEL.md` v12.18 |
 | `SPEC-IA-2.md` | canonical | — | navigation, sound menu | — | — |
