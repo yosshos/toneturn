@@ -2,6 +2,7 @@
 // (seconds from the first beat after the count-in / the first sung bar), with the microphone delay removed.
 
 import type { SungFrame } from './sing';
+import type { NoteEvent } from './lesson';
 import { bandScore, finish, holdMetrics, inBandScore, M, passCents, reachScore, UNCLEAR, type MetricScore, type TakeGrade, type VocalItem } from './vocal';
 import { swingBand, swingRatioOf, timeFeel, voiceOnsets, type TimeFeel } from './voiceTime';
 import { gradeSongTake, pitchChanges, type PhraseScore, type PlanNote, type SongGrade, type SongPlan } from './voiceSongs';
@@ -21,6 +22,34 @@ export interface TimeResult {
   swing?: { ratio: number; pairs: number };
 }
 
+/** SPEC-VOICE-2 §4.7: a level built for SPEC-VOICE-2 (2401–2455), which takes ST's timing rules. */
+export const isVoice2Level = (level: number): boolean => level >= 2401 && level <= 2455;
+/** A time item's in-time window (s): ST's max(120 ms, ⅓ beat) on the new levels, the older items' own elsewhere. */
+export function timeWindow(item: VocalItem): number {
+  const beat = 60 / (item.time?.bpm ?? 120);
+  return isVoice2Level(item.level) ? Math.max(0.12, beat / 3) : Math.min(0.25, beat * 0.4);
+}
+
+/**
+ * The clicks of a time item (s from the count-in's first beat). SPEC-VOICE-2 §4.6 / SPEC-SUNG-TIME §4.2, §15.4 on the new
+ * levels (`st`): the mic is open for singing, so every click (the count-in too) is the pitchless 'tick' at full volume,
+ * and the capture blanks the frames each one reaches. The older time items (1101–1113) keep their wood count-in and
+ * accent / click, unblanked (stage 10a review).
+ */
+export function timeClicks(item: VocalItem, st = isVoice2Level(item.level)): NoteEvent[] {
+  const ts = item.time!;
+  const beat = 60 / ts.bpm;
+  const lead = ts.meter * beat;
+  const out: NoteEvent[] = [];
+  for (let k = 0; k < ts.meter; k++) out.push(st ? { midi: 0, start: k * beat, duration: 0.05, velocity: k === 0 ? 1 : 0.8, perc: 'tick' } : { midi: 0, start: k * beat, duration: 0.05, velocity: 0.8, perc: 'wood' });
+  for (let b = 0; b < ts.bars * ts.meter; b++) {
+    if (ts.silent && b >= ts.silent[0] && b < ts.silent[1]) continue;
+    if (ts.clickOn && !ts.clickOn.includes(b % ts.meter)) continue;
+    out.push(st ? { midi: 0, start: lead + b * beat, duration: 0.05, velocity: b % ts.meter === 0 ? 1 : 0.8, perc: 'tick' } : { midi: 0, start: lead + b * beat, duration: 0.05, velocity: b % ts.meter === 0 ? 0.7 : 0.5, perc: b % ts.meter === 0 ? 'accent' : 'click' });
+  }
+  return out;
+}
+
 /** A time-feel take: onsets (s, from beat 0, delay removed) against the item's grid. */
 export function gradeTime(item: VocalItem, onsets: number[]): TimeResult {
   const ts = item.time!;
@@ -28,7 +57,7 @@ export function gradeTime(item: VocalItem, onsets: number[]): TimeResult {
   const grid = ts.hits.map((b) => b * beat);
   // SPEC-VOICE-2 §4.6: the new levels (2401–2455) take ST's in-time window, max(120 ms, ⅓ beat); the older time items
   // keep theirs (their grades and tests stay as they were).
-  const win = item.level >= 2401 && item.level <= 2455 ? Math.max(0.12, beat / 3) : Math.min(0.25, beat * 0.4);
+  const win = timeWindow(item);
   if (onsets.length < 2) return { grade: UNCLEAR, feel: null };
   const out: MetricScore[] = [];
   let feel: TimeFeel | null = null;

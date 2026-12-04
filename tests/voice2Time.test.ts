@@ -3,7 +3,7 @@
 // app's own click blanked inside a held note is neither an onset nor a gap.
 import { describe, expect, it } from 'vitest';
 import { familyOfRef, NEW_LEVEL_NAMES, VOICE2_BUILT_SINCE, VOICE2_UNBUILT_AT_V2, vocalLevelByRef, voiceOrderV2 } from '../src/engine/voiceFamilies';
-import { gradeTime } from '../src/engine/voiceGrade';
+import { gradeTime, timeClicks } from '../src/engine/voiceGrade';
 import { synthDahs, voiceOnsets } from '../src/engine/voiceTime';
 import { voiceAxisOf, voiceTierOf } from '../src/engine/voiceTier';
 import { VOICE2_TIER_PLAN } from '../src/engine/voice2Placement';
@@ -134,5 +134,39 @@ describe('V2-WIN-2: a blanked click inside a held note is neither an onset nor a
     const on = voiceOnsets(f);
     expect(on.length).toBe(hits.length);
     expect(gradeTime(it, on).grade.score).toBeGreaterThanOrEqual(lvl(2411).pass);
+  });
+});
+
+describe('V2-WIN-2 (review): an attack sung exactly on a blanked click is on time', () => {
+  /** The heard clicks on the take's clock (beat 1 = 0), as the capture blanks them: about −10 to +73 ms of each. */
+  const clicksOf = (it: ReturnType<typeof lvl>['items'][number]) => {
+    const ts = it.time!;
+    const lead = ts.meter * (60 / ts.bpm);
+    return timeClicks(it).filter((e) => e.start >= lead - 1e-9).map((e) => e.start - lead);
+  };
+  const blankAt = (clicks: number[]) => (f: SungFrame): SungFrame => (clicks.some((c) => f.t >= c - 0.01 && f.t <= c + 0.073) ? { ...f, hz: null, confidence: 0, blanked: true } : f);
+  for (const n of [2411, 2414])
+    it(`${n}: every onset on a click, the clicks blanked: matched, on time, passing`, () => {
+      for (const it of lvl(n).items) {
+        const ts = it.time!;
+        const beat = 60 / ts.bpm;
+        const hits = ts.hits.map((h) => h * beat);
+        const clicks = clicksOf(it);
+        for (const h of hits) expect(clicks.some((c) => Math.abs(c - h) < 1e-9), `${it.id} ${h}`).toBe(true);
+        const f = synthDahs(hits, 60, { len: Math.min(beat * 0.9, 0.9), end: hits[hits.length - 1] + 2 }).map(blankAt(clicks));
+        const g = gradeTime(it, voiceOnsets(f));
+        expect(g.feel!.n, it.id).toBe(hits.length);
+        expect(Math.abs(g.feel!.meanMs), it.id).toBeLessThanOrEqual(20);
+        expect(g.grade.score, it.id).toBeGreaterThanOrEqual(lvl(n).pass);
+      }
+    });
+  it('the older time items keep their own clicks (wood count-in, accent / click) and are not blanked', () => {
+    for (const ref of [1101, 1102, 1103, 1104, 1105, 1106, 1107, 1108, 1109, 1110, 1111, 1112, 1113])
+      for (const it of lvl(ref).items) {
+        const percs = timeClicks(it).map((e) => e.perc);
+        expect(percs[0], it.id).toBe('wood');
+        for (const p of percs) expect(['wood', 'accent', 'click'], it.id).toContain(p);
+      }
+    for (const n of BUILT) expect(new Set(timeClicks(lvl(n).items[0]).map((e) => e.perc))).toEqual(new Set(['tick']));
   });
 });

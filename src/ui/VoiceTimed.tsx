@@ -22,7 +22,7 @@ import type { NoteEvent } from '../engine/lesson';
 import { chartBacking, chordAtBeat, parseChart, transposeChart } from '../engine/charts';
 import { embellishPlan, sheetNotes, songBacking, songPlan, voiceSong, type SongGrade, type SongPlan } from '../engine/voiceSongs';
 import { feelVerdict, swingBand, synthDahs, synthLine, voiceOnsets, type TimeFeel } from '../engine/voiceTime';
-import { collaParts, collaSections, gradeCollaMulti, gradeCollaSong, synthCollaSections, gradeRubatoSong, gradeScat, gradeSong, gradeTime, MOTIF_ANSWER_AT, motifCell, phraseFalls, scatCentre, scatChart, scatTurns, songTol } from '../engine/voiceGrade';
+import { collaParts, collaSections, gradeCollaMulti, gradeCollaSong, synthCollaSections, gradeRubatoSong, gradeScat, gradeSong, gradeTime, isVoice2Level, MOTIF_ANSWER_AT, timeClicks, motifCell, phraseFalls, scatCentre, scatChart, scatTurns, songTol } from '../engine/voiceGrade';
 import { familyOfRef, NEW_LEVEL_NAMES, sparsePassOk, vocalLevelByRef, voiceItemTags } from '../engine/voiceFamilies';
 import { Follower, paceOf, rejoinAt, restAdvice, stretchSegment, sungLine, synthColla, synthRubato, synthTrade, tradeOpening, tradeReply, type RestTake } from '../engine/voiceP2';
 import type { PNote } from '../engine/improvPhrasing';
@@ -537,19 +537,14 @@ export async function captureTimed(a: {
   let rejoin: number | null = null;
   /** P3 follow-up, a free section in the middle: every downbeat where the band came back in. */
   let collaRejoins: number[] | null = null;
+  /** SPEC-VOICE-2 §4.6 / §4.7.2: a new time level (2401–2455) takes ST's click, blanking and zero. */
+  const st = item.kind === 'time' && isVoice2Level(item.level);
   if (item.kind === 'time' && item.time) {
     const ts = item.time;
     beat = 60 / ts.bpm;
     lead = ts.meter * beat;
     const note = atRange(range, 0.4);
-    // SPEC-VOICE-2 §4.6 / SPEC-SUNG-TIME §4.2, §15.4: the mic is open for singing, so every click (the count-in too) is the
-    // pitchless 'tick' at full volume; the capture blanks the frames each one reaches (below).
-    for (let k = 0; k < ts.meter; k++) events.push({ midi: 0, start: k * beat, duration: 0.05, velocity: k === 0 ? 1 : 0.8, perc: 'tick' });
-    for (let b = 0; b < ts.bars * ts.meter; b++) {
-      if (ts.silent && b >= ts.silent[0] && b < ts.silent[1]) continue;
-      if (ts.clickOn && !ts.clickOn.includes(b % ts.meter)) continue;
-      events.push({ midi: 0, start: lead + b * beat, duration: 0.05, velocity: b % ts.meter === 0 ? 1 : 0.8, perc: 'tick' });
-    }
+    events.push(...timeClicks(item, st));
     // The call sounds for its written lengths when it has them (a tie is one long note, a rest is silence).
     (ts.call ?? []).forEach((x, k) => events.push({ midi: note, start: lead + x * beat, duration: ts.callDurs?.[k] !== undefined ? Math.max(0.1, ts.callDurs[k] * beat * 0.92) : beat * 0.4, velocity: 0.7 }));
     length = lead + ts.bars * ts.meter * beat + 0.6;
@@ -779,7 +774,7 @@ export async function captureTimed(a: {
     const ready = new Promise<void>((r) => (started = r));
     const cap = new BrowserPitchCapture().sing({
       signal,
-      ...(item.kind === 'time' ? { blank, blankLatMs: settings.micLatencyMs ?? 70 } : {}),
+      ...(st ? { blank, blankLatMs: settings.micLatencyMs ?? 70 } : {}),
       maxMs: (length + 1) * 1000,
       silenceMs: 600_000,
       endSilenceMs: 600_000,
@@ -829,9 +824,11 @@ export async function captureTimed(a: {
     if (events.length)
       void piano
         .play(events, length, signal, (heard) => {
-          if (item.kind !== 'time') return;
-          // §12.3: beat 1 = the clicks' heard start + the count-in (the mic's delay comes off each frame)
+          if (!st) return;
+          // §12.3: beat 1 = the clicks' heard start + the count-in (the mic's delay comes off each frame); the beat strip
+          // moves to the same clock the take is graded on
           zero = heard + lead * 1000;
+          a.onClock(zero, beat);
           blank.push(...events.filter((e) => e.perc).map((e) => heard + e.start * 1000));
         })
         .catch(() => {});

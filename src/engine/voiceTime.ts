@@ -45,8 +45,16 @@ export function voiceOnsets(frames: SungFrame[], o: { minGap?: number; rise?: nu
   const out: number[] = [];
   // Only a sung onset counts: two voiced frames within 60 ms after it (a click from the speaker has no pitch).
   const sungAfter = (t: number) => frames.filter((f) => f.t >= t && f.t <= t + 0.06 && voicedF(f)).length >= 2;
-  const add = (t: number) => {
-    if ((!out.length || t - out[out.length - 1] >= minGap) && (o.anyAttack || sungAfter(t))) out.push(t);
+  /**
+   * An attack sung on the click is hidden by the click's blank (about −10 to +73 ms of it) and first shows on the frame
+   * after it: it is dated to the start of that blanked run (the click it was sung with), never ~80 ms late. Whether it
+   * was sung is still judged on the frames after the blank. (Stage 10a review, blocker 2.)
+   */
+  const add = (i: number) => {
+    let k = i;
+    while (k > 0 && frames[k - 1].blanked) k--;
+    const t = frames[k].t;
+    if ((!out.length || t - out[out.length - 1] >= minGap) && (o.anyAttack || sungAfter(frames[i].t))) out.push(t);
   };
   let unvoiced = 99;
   for (let i = 1; i < frames.length; i++) {
@@ -70,13 +78,13 @@ export function voiceOnsets(frames: SungFrame[], o: { minGap?: number; rise?: nu
             at = j;
             break;
           }
-        if (!out.length || frames[at].t - out[out.length - 1] >= minGap) add(frames[at].t);
+        if (!out.length || frames[at].t - out[out.length - 1] >= minGap) add(at);
       }
     }
     // Voice starting after a stretch without it.
     if (f.blanked) continue;
     const v = voicedF(f) && ds[i] >= thr - 6;
-    if (v && unvoiced * (frames[i].t - frames[i - 1].t) >= 0.06) add(f.t);
+    if (v && unvoiced * (frames[i].t - frames[i - 1].t) >= 0.06) add(i);
     unvoiced = v ? 0 : unvoiced + 1;
   }
   return out;
