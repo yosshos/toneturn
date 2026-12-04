@@ -41,18 +41,19 @@ type Common = Omit<SungCtx, 'id' | 'form' | 'notes' | 'rule' | 'verdict' | 'acc'
 
 /** §4.5.6 `time`: every onset (t = null) with `on` (ms, + late) against the nearest grid place within the window
  *  (null = no grid place near it: an extra onset). One row a take. */
-export function timeDetailRows(item: VocalItem, onsets: readonly number[], feel: TimeFeel | null, c: Common): TakeDetail[] {
+export function timeDetailRows(item: VocalItem, onsets: readonly number[], feel: TimeFeel | null, c: Common, hidden?: readonly boolean[]): TakeDetail[] {
   const ts = item.time;
   const beat = ts ? 60 / ts.bpm : 0.5;
   const grid = (ts?.hits ?? []).map((b) => b * beat);
   // each item's own grading window (the new levels: ST's; the older items: theirs)
   const win = timeWindow(item);
-  const notes: SungNoteDetail[] = onsets.map((t) => {
+  const notes: SungNoteDetail[] = onsets.map((t, k) => {
     let best: number | null = null;
     for (const g of grid) if (Math.abs(t - g) <= win && (best === null || Math.abs(t - g) < Math.abs(t - best))) best = g;
-    return { t: null, c: null, o: 0, on: best === null ? null : Math.round((t - best) * 1000), v: best === null ? 'extra' : 'ok' };
+    // an attack under a click's blank: counted, its timing unknown (`on` null)
+    return { t: null, c: null, o: 0, on: best === null || hidden?.[k] ? null : Math.round((t - best) * 1000), v: best === null ? 'extra' : 'ok' };
   });
-  const more: Record<string, unknown> = { hits: grid.length, ...(feel ? { matched: feel.n, mean: feel.meanMs, sd: feel.sdMs } : {}) };
+  const more: Record<string, unknown> = { hits: grid.length, ...(feel ? { matched: feel.n, timed: feel.timed, mean: feel.meanMs, sd: feel.sdMs } : {}) };
   return [sungDetailOf({ ...c, id: item.id, rule: 'voice', form: 'time', tempo: ts?.bpm ?? null, notes, more: { ...more, ...(c.more ?? {}) } })];
 }
 

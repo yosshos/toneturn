@@ -20,6 +20,8 @@ export interface TimeResult {
   grade: TakeGrade;
   feel: TimeFeel | null;
   swing?: { ratio: number; pairs: number };
+  /** Every matched attack was under a click's blank: the take's timing was not measured (only its notes counted). */
+  timingHidden?: boolean;
 }
 
 /** SPEC-VOICE-2 §4.7: a level built for SPEC-VOICE-2 (2401–2455), which takes ST's timing rules. */
@@ -51,7 +53,8 @@ export function timeClicks(item: VocalItem, st = isVoice2Level(item.level)): Not
 }
 
 /** A time-feel take: onsets (s, from beat 0, delay removed) against the item's grid. */
-export function gradeTime(item: VocalItem, onsets: number[]): TimeResult {
+/** `hidden` (from `voiceOnsetsMarked`): the onsets whose attack was under a click's blank — counted, never timed. */
+export function gradeTime(item: VocalItem, onsets: number[], hidden?: readonly boolean[]): TimeResult {
   const ts = item.time!;
   const beat = 60 / ts.bpm;
   const grid = ts.hits.map((b) => b * beat);
@@ -65,7 +68,7 @@ export function gradeTime(item: VocalItem, onsets: number[]): TimeResult {
     case 'swing': {
       const sw = swingRatioOf(onsets, beat, ts.bars * ts.meter);
       const downs = ts.hits.filter((b) => Math.abs(b - Math.round(b)) < 1e-6).map((b) => b * beat);
-      feel = timeFeel(onsets, downs, { window: win });
+      feel = timeFeel(onsets, downs, { window: win, hidden });
       const [lo, hi] = swingBand(ts.bpm);
       out.push(M('swing', sw.ratio, '%', sw.pairs >= 3 ? inBandScore(sw.ratio, [lo, hi], 0.4) : 0, 3));
       out.push(M('coverage', (sw.pairs / Math.max(1, downs.length)) * 100, '%', reachScore(sw.pairs, downs.length * 0.75), 1.5));
@@ -86,7 +89,7 @@ export function gradeTime(item: VocalItem, onsets: number[]): TimeResult {
       return { grade: finish(out, {}), feel: null };
     }
     case 'clock': {
-      feel = timeFeel(onsets, grid, { window: Math.min(0.3, beat * 0.45) });
+      feel = timeFeel(onsets, grid, { window: Math.min(0.3, beat * 0.45), hidden });
       const [a, b] = ts.silent ?? [0, 0];
       const silentIdx = ts.hits.map((h, i) => (h >= a && h < b ? i : -1)).filter((i) => i >= 0);
       const silentHits = silentIdx.filter((i) => feel!.offsets[i] !== null);
@@ -100,10 +103,13 @@ export function gradeTime(item: VocalItem, onsets: number[]): TimeResult {
       return { grade: gated(finish(out, {}), out[2].score), feel };
     }
     default: {
-      feel = timeFeel(onsets, grid, { window: win });
+      feel = timeFeel(onsets, grid, { window: win, hidden });
       const cover = feel.n / Math.max(1, grid.length);
       const extraPen = Math.max(0, 1 - feel.extra / Math.max(4, grid.length));
       out.push(M('coverage', cover * 100, '%', reachScore(cover, 0.85) * extraPen, 1.5));
+      // Review round 2: an attack under a click's blank is counted but not timed. When fewer than two matched attacks
+      // were seen, the take's timing is not measured: the grade is the notes only, and nothing claims "on the beat".
+      if (feel.timed < 2 && feel.timed < feel.n) return { grade: gated(finish(out, {}), out[0].score), feel, timingHidden: true };
       if (ts.feel === 'behind') {
         out.push(M('lateness', feel.meanMs, 'ms', feel.n >= 8 ? inBandScore(feel.meanMs, [40, 120], 40) : 0, 3));
         out.push(M('spread', feel.sdMs, 'ms', bandScore(feel.sdMs, [25, 40, 70]), 2));

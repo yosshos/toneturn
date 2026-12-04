@@ -51,6 +51,7 @@ export const VT = {
     'too-few': { en: 'Too few notes to judge the feel', he: 'מעט מדי צלילים כדי לשפוט את התחושה' },
   } as Record<string, Bi>,
   meanLate: { en: 'Average {ms} ms {dir}, spread ±{sd} ms', he: 'בממוצע {ms} מ״ש {dir}, פיזור ±{sd} מ״ש' },
+  timingHidden: { en: 'Your notes were counted. Their timing sits under the click, so it was not measured', he: 'הצלילים נספרו. התזמון שלהם נופל מתחת לקליק, ולכן לא נמדד' },
   late: { en: 'late', he: 'מאוחר' },
   early: { en: 'early', he: 'מוקדם' },
   swingRatio: { en: 'Swing {r} : 1 (aim {lo}–{hi})', he: 'סווינג {r} : 1 (יעד {lo}–{hi})' },

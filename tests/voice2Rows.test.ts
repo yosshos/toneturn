@@ -124,3 +124,16 @@ describe('§4.5.6 Voice-trainer row fields', () => {
     expect(c).toEqual({ db: null, h: null });
   });
 });
+
+describe('review round 2: an attack under a click blank has no timing in the row', () => {
+  it('a hidden onset is counted (`ok`) with `on` null, and the row says how many were timed', () => {
+    const item = vocalLevelByRef(2416)!.items[0];
+    const beat = 60 / item.time!.bpm;
+    const on = item.time!.hits.slice(0, 4).map((h) => h * beat + 0.01);
+    const rows = timeDetailRows(item, on, { n: 4, timed: 2, expected: 16, offsets: [], meanMs: 10, sdMs: 0, absMs: 10, extra: 0 }, common, [false, true, false, true]);
+    const notes = rows[0].d.notes as unknown[][];
+    expect(notes.map((x) => x[3])).toEqual([10, null, 10, null]);
+    expect(notes.map((x) => x[4])).toEqual(['ok', 'ok', 'ok', 'ok']);
+    expect(rows[0].d.timed).toBe(2);
+  });
+});

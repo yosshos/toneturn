@@ -5,7 +5,7 @@ import { familyOfRef, NEW_LEVEL_NAMES, VOICE2_BUILT_SINCE, VOICE2_UNBUILT_AT_V2,
 import { gradeTime, timeClicks } from '../src/engine/voiceGrade';
 import { ONE_BAR_RHYTHMS, sessionEchoItem } from '../src/engine/vocal';
 import { sessionEarItem } from '../src/engine/voiceEar';
-import { synthDahs, voiceOnsets } from '../src/engine/voiceTime';
+import { synthDahs, voiceOnsets, voiceOnsetsMarked } from '../src/engine/voiceTime';
 import { voiceAxisOf, voiceTierOf } from '../src/engine/voiceTier';
 import { VOICE2_TIER_PLAN } from '../src/engine/voice2Placement';
 import type { SungFrame } from '../src/engine/sing';
@@ -185,7 +185,7 @@ describe('V2-WIN-2: a blanked click inside a held note is neither an onset nor a
   });
 });
 
-describe('V2-WIN-2 (review): an attack sung exactly on a blanked click is on time', () => {
+describe('V2-WIN-2 (review): an attack sung exactly on a blanked click is counted on its click', () => {
   /** The heard clicks on the take's clock (beat 1 = 0), as the capture blanks them: about −10 to +73 ms of each. */
   const clicksOf = (it: ReturnType<typeof lvl>['items'][number]) => {
     const ts = it.time!;
@@ -202,9 +202,12 @@ describe('V2-WIN-2 (review): an attack sung exactly on a blanked click is on tim
         const clicks = clicksOf(it);
         for (const h of hits) expect(clicks.some((c) => Math.abs(c - h) < 1e-9), `${it.id} ${h}`).toBe(true);
         const f = synthDahs(hits, 60, { len: Math.min(beat * 0.9, 0.9), end: hits[hits.length - 1] + 2 }).map(blankAt(clicks));
-        const g = gradeTime(it, voiceOnsets(f));
+        const m = voiceOnsetsMarked(f);
+        const g = gradeTime(it, m.t, m.hidden);
         expect(g.feel!.n, it.id).toBe(hits.length);
-        expect(Math.abs(g.feel!.meanMs), it.id).toBeLessThanOrEqual(20);
+        // dated to their clicks for counting; their timing is under the blank (review round 2)
+        expect(m.t.every((t) => hits.some((h) => Math.abs(t - h) <= 0.02)), it.id).toBe(true);
+        expect(g.timingHidden, it.id).toBe(true);
         expect(g.grade.score, it.id).toBeGreaterThanOrEqual(lvl(n).pass);
       }
     });
@@ -219,8 +222,10 @@ describe('V2-WIN-2 (review): an attack sung exactly on a blanked click is on tim
       const f = synthDahs(hits, 60, { len: beat * 0.85, end: hits[hits.length - 1] + 2 }).map(blankAt(clicks));
       expect(f.some((x) => x.blanked)).toBe(true);
       for (const x of f.filter((y) => y.blanked)) expect(clicks.some((c) => x.t >= c - 0.01 && x.t <= c + 0.073)).toBe(true);
-      const g = gradeTime(it, voiceOnsets(f));
+      const m = voiceOnsetsMarked(f);
+      const g = gradeTime(it, m.t, m.hidden);
       expect(g.feel!.n, it.id).toBe(hits.length);
+      expect(g.feel!.timed, it.id).toBe(hits.length / 2);
       expect(Math.abs(g.feel!.meanMs), it.id).toBeLessThanOrEqual(20);
       expect(g.grade.score, it.id).toBeGreaterThanOrEqual(lvl(2416).pass);
     }
@@ -234,5 +239,65 @@ describe('V2-WIN-2 (review): an attack sung exactly on a blanked click is on tim
         for (const p of percs) expect(['wood', 'accent', 'click'], it.id).toContain(p);
       }
     for (const n of BUILT) expect(new Set(timeClicks(lvl(n).items[0]).map((e) => e.perc))).toEqual(new Set(['tick']));
+  });
+});
+
+describe('review round 2: a blank neither times a hidden attack nor hides a dip between notes', () => {
+  /** Separate notes: voiced from each onset to `gap` s before the next (at most 0.9 s), quiet between. */
+  const notes = (on: number[], gap: number, end: number): SungFrame[] => {
+    const out: SungFrame[] = [];
+    for (let k = 0; k <= end * 100; k++) {
+      const t = k / 100;
+      const i = on.findIndex((s, j) => t >= s && t < Math.min(s + 0.9, (on[j + 1] ?? Infinity) - gap));
+      out.push(i >= 0 ? { t, hz: 220, confidence: 0.95, rms: 0.12 } : { t, hz: null, confidence: 0, rms: 0.002 });
+    }
+    return out;
+  };
+  /** The capture's blank: -10 to +73 ms of every heard click; the frame keeps its level, loses its pitch. */
+  const take = (it: ReturnType<typeof lvl>['items'][number], late: number, gap: number) => {
+    const ts = it.time!;
+    const beat = 60 / ts.bpm;
+    const lead = ts.meter * beat;
+    const clicks = timeClicks(it).filter((e) => e.perc).map((e) => e.start - lead);
+    const hits = ts.hits.map((h) => h * beat);
+    const f = notes(hits.map((h) => h + late), gap, hits[hits.length - 1] + 2).map((x) => (clicks.some((c) => x.t >= c - 0.01 && x.t <= c + 0.073) ? { ...x, hz: null, confidence: 0, blanked: true } : x));
+    const m = voiceOnsetsMarked(f, ts.spoken ? { anyAttack: true } : {});
+    return { g: gradeTime(it, m.t, m.hidden), hits };
+  };
+  const ITEMS = BUILT.flatMap((n) => lvl(n).items);
+
+  it('separated notes keep their count: a 60 or 100 ms gap inside the next click blank is still a gap', () => {
+    for (const it of ITEMS)
+      for (const gap of [0.06, 0.1])
+        for (const late of [0, 0.03, 0.045, 0.06]) {
+          const { g, hits } = take(it, late, gap);
+          expect(g.feel!.n, `${it.id} gap ${gap} late ${late}`).toBe(hits.length);
+        }
+  });
+
+  it('attacks 30, 45 and 60 ms late are never scored on time: their timing is measured late, or reported as not measured', () => {
+    for (const it of ITEMS)
+      for (const late of [0.03, 0.045, 0.06]) {
+        const { g } = take(it, late, 0.06);
+        const why = `${it.id} late ${late}`;
+        if (g.timingHidden) {
+          // nothing claims a time: no timed attack, no onset or spread metric
+          expect(g.feel!.timed, why).toBeLessThan(2);
+          expect(g.grade.metrics.map((x) => x.key), why).toEqual(['coverage']);
+        } else expect(g.feel!.meanMs, why).toBeGreaterThanOrEqual(late * 1000 - 10);
+      }
+    // on time is still on time, and passes
+    for (const it of ITEMS) expect(take(it, 0, 0.06).g.grade.score, it.id).toBeGreaterThanOrEqual(0.95);
+  });
+
+  it('2416: the hidden attacks on 2 and 4 do not skew the timing measured on 1 and 3', () => {
+    for (const it of lvl(2416).items)
+      for (const late of [0.03, 0.045, 0.06]) {
+        const { g, hits } = take(it, late, 0.06);
+        expect(g.feel!.n).toBe(hits.length);
+        expect(g.feel!.timed).toBe(hits.length / 2);
+        expect(Math.abs(g.feel!.meanMs - late * 1000), `${it.id} ${late}`).toBeLessThanOrEqual(8);
+        expect(g.grade.score).toBeLessThan(take(it, 0, 0.06).g.grade.score);
+      }
   });
 });

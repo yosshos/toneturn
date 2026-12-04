@@ -28,15 +28,27 @@ const voicedF = (f: SungFrame) => !!f.hz && f.confidence >= 0.75 && f.hz > 55 &&
  * least `minGap` apart (a fast run of eighths at 200 bpm is 150 ms).
  */
 export function voiceOnsets(frames: SungFrame[], o: { minGap?: number; rise?: number; anyAttack?: boolean } = {}): number[] {
+  return voiceOnsetsMarked(frames, o).t;
+}
+
+/**
+ * `voiceOnsets` with each onset marked `hidden` when its attack was under a click's blank (it first shows right after
+ * the blanked run). Such an onset is dated to the blank's start for counting (the click it was sung with), but its real
+ * time is anywhere inside the blank, so it is kept out of the timing mean and spread (review round 2).
+ */
+export function voiceOnsetsMarked(frames: SungFrame[], o: { minGap?: number; rise?: number; anyAttack?: boolean } = {}): { t: number[]; hidden: boolean[] } {
   const minGap = o.minGap ?? 0.11;
   const rise = o.rise ?? 8;
-  if (frames.length < 3) return [];
-  // SPEC-SUNG-TIME §4.4 / SPEC-VOICE-2 §4.6: a frame the app's own click blanked is unknown — neither voice nor a gap.
-  // It carries the level before it, so the click's energy never makes a rise (or a dip) and never sets the floor or peak.
+  const hidden: boolean[] = [];
+  if (frames.length < 3) return { t: [], hidden };
+  // SPEC-SUNG-TIME §4.4 / SPEC-VOICE-2 §4.6: a frame the app's own click blanked has no pitch, and its level is trusted
+  // downward only: the click can add energy at the microphone, never take it away. So it carries the level before it
+  // unless its own level is lower — a dip between two notes inside the blank stays a dip (review round 2), while the
+  // click's energy never makes a rise and never sets the floor or peak.
   const ds: number[] = [];
-  for (let i = 0; i < frames.length; i++) ds.push(frames[i].blanked ? (i ? ds[i - 1] : -100) : dbOf(frames[i].rms));
+  for (let i = 0; i < frames.length; i++) ds.push(frames[i].blanked ? (i ? Math.min(ds[i - 1], dbOf(frames[i].rms)) : -100) : dbOf(frames[i].rms));
   const known = ds.filter((_, i) => !frames[i].blanked);
-  if (known.length < 3) return [];
+  if (known.length < 3) return { t: [], hidden };
   const sorted = [...known].sort((a, b) => a - b);
   const floor = sorted[Math.floor(sorted.length * 0.1)];
   const peak = sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * 0.95))];
@@ -47,14 +59,18 @@ export function voiceOnsets(frames: SungFrame[], o: { minGap?: number; rise?: nu
   const sungAfter = (t: number) => frames.filter((f) => f.t >= t && f.t <= t + 0.06 && voicedF(f)).length >= 2;
   /**
    * An attack sung on the click is hidden by the click's blank (about −10 to +73 ms of it) and first shows on the frame
-   * after it: it is dated to the start of that blanked run (the click it was sung with), never ~80 ms late. Whether it
-   * was sung is still judged on the frames after the blank. (Stage 10a review, blocker 2.)
+   * after it: it is dated to the start of that blanked run (the click it was sung with), never ~80 ms late, and marked
+   * hidden (its timing unknown). Whether it was sung is still judged on the frames after the blank. (Stage 10a review,
+   * blocker 2; review round 2.)
    */
   const add = (i: number) => {
     let k = i;
     while (k > 0 && frames[k - 1].blanked) k--;
     const t = frames[k].t;
-    if ((!out.length || t - out[out.length - 1] >= minGap) && (o.anyAttack || sungAfter(frames[i].t))) out.push(t);
+    if ((!out.length || t - out[out.length - 1] >= minGap) && (o.anyAttack || sungAfter(frames[i].t))) {
+      out.push(t);
+      hidden.push(k < i);
+    }
   };
   let unvoiced = 99;
   for (let i = 1; i < frames.length; i++) {
@@ -87,12 +103,14 @@ export function voiceOnsets(frames: SungFrame[], o: { minGap?: number; rise?: nu
     if (v && unvoiced * (frames[i].t - frames[i - 1].t) >= 0.06) add(i);
     unvoiced = v ? 0 : unvoiced + 1;
   }
-  return out;
+  return { t: out, hidden };
 }
 
 export interface TimeFeel {
   /** Grid points with a matched onset. */
   n: number;
+  /** Of those, the ones whose onset was seen (not hidden under a click's blank): the mean and spread are theirs. */
+  timed: number;
   expected: number;
   /** Per grid point: signed offset in ms (+ = late), after the delay is removed; null = no onset near it. */
   offsets: (number | null)[];
@@ -108,11 +126,12 @@ export interface TimeFeel {
  * Onsets against a grid (both in seconds on one clock): each grid point takes the nearest unused onset inside
  * ±window, in order. `latencyMs` (the microphone's calibrated delay) is removed from every offset.
  */
-export function timeFeel(onsets: number[], grid: number[], o: { latencyMs?: number; window?: number } = {}): TimeFeel {
+export function timeFeel(onsets: number[], grid: number[], o: { latencyMs?: number; window?: number; hidden?: readonly boolean[] } = {}): TimeFeel {
   const lat = (o.latencyMs ?? 0) / 1000;
   const win = o.window ?? 0.25;
   const on = onsets.map((t) => t - lat);
   const used = new Set<number>();
+  const seen: number[] = [];
   const offsets = grid.map((g) => {
     let best = -1;
     for (let k = 0; k < on.length; k++) {
@@ -121,18 +140,20 @@ export function timeFeel(onsets: number[], grid: number[], o: { latencyMs?: numb
     }
     if (best < 0) return null;
     used.add(best);
-    return Math.round((on[best] - g) * 1000);
+    const off = Math.round((on[best] - g) * 1000);
+    if (!o.hidden?.[best]) seen.push(off);
+    return off;
   });
   const got = offsets.filter((x): x is number => x !== null);
   const span = grid.length ? [grid[0] - win, grid[grid.length - 1] + win] : [0, 0];
   const extra = on.filter((t, k) => !used.has(k) && t >= span[0] && t <= span[1]).length;
-  return { n: got.length, expected: grid.length, offsets, meanMs: Math.round(mean(got)), sdMs: Math.round(sd(got)), absMs: Math.round(mean(got.map(Math.abs))), extra };
+  return { n: got.length, timed: seen.length, expected: grid.length, offsets, meanMs: Math.round(mean(seen)), sdMs: Math.round(sd(seen)), absMs: Math.round(mean(seen.map(Math.abs))), extra };
 }
 
 export type FeelVerdict = 'on' | 'laid-back' | 'rushing' | 'loose' | 'too-few';
 /** On top, laid back or rushing — from the mean of 8 or more notes only (one note is never judged). */
-export function feelVerdict(f: Pick<TimeFeel, 'n' | 'meanMs' | 'sdMs'>): FeelVerdict {
-  if (f.n < 8) return 'too-few';
+export function feelVerdict(f: Pick<TimeFeel, 'n' | 'meanMs' | 'sdMs'> & { timed?: number }): FeelVerdict {
+  if ((f.timed ?? f.n) < 8) return 'too-few';
   if (f.sdMs > 60) return 'loose';
   if (f.meanMs > 30) return 'laid-back';
   if (f.meanMs < -30) return 'rushing';
