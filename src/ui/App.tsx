@@ -494,10 +494,15 @@ export function App() {
     if (!c) return;
     const i = TIERS.indexOf(c.tier);
     setTierToast({ tier: c.tier, next: i < TIERS.length - 1 ? TIERS[i + 1] : null });
-    void store.consumeTierClear();
+    // review S3: the write reaches React state too (the badge pass no longer resyncs progress from storage)
+    void store.consumeTierClear().then(setProgress);
+  }, [progress.lastTierClear]);
+  // review 2 B1: the hide timer lives on its own, so the consume write (lastTierClear → undefined) cannot cancel it
+  useEffect(() => {
+    if (!tierToast) return;
     const id = window.setTimeout(() => setTierToast(null), 3500);
     return () => clearTimeout(id);
-  }, [progress.lastTierClear]);
+  }, [tierToast]);
   const [vocalWarmup, setVocalWarmup] = useState(false);
   const [route, setRoute] = useState<Route>(routeFromHash());
   const [lessonKey, setLessonKey] = useState(0);
@@ -2190,6 +2195,14 @@ export function App() {
     window.addEventListener(FRIENDS_SINCE_EVENT, on);
     return () => window.removeEventListener(FRIENDS_SINCE_EVENT, on);
   }, []);
+  // review S3: time-driven badge facts (a closed month, the streak record) are checked again when the app comes back
+  // into view — once per opening, never in a loop
+  const [badgeWake, setBadgeWake] = useState(0);
+  useEffect(() => {
+    const on = () => document.visibilityState === 'visible' && setBadgeWake((n) => n + 1);
+    document.addEventListener('visibilitychange', on);
+    return () => document.removeEventListener('visibilitychange', on);
+  }, []);
   useEffect(() => {
     if (!settings || !progressReady) return;
     const run = () => {
@@ -2198,6 +2211,7 @@ export function App() {
       const now = new Date();
       let newly: EarnedBadge[] = [];
       let ev: BadgeEval | null = null;
+      let wrote = false;
       let first = false;
       const facts: string[] = [];
       void store
@@ -2218,11 +2232,17 @@ export function App() {
           if (ls) writes.push({ key: 'streakBest', v: ls.n, at: maxIso(ls.at, PROGRESS_CUTOFF) });
           const f = withFacts(p.badgeFacts, writes);
           facts.push(...f.changed);
-          return r.log === p.badges && f.facts === p.badgeFacts && !migrated ? p : { ...p, badges: r.log, badgeFacts: f.facts };
+          if (r.log === p.badges && f.facts === p.badgeFacts && !migrated) return p;
+          wrote = true;
+          return { ...p, badges: r.log, badgeFacts: f.facts };
         })
         .then((stored) => {
           if (ev) setBadgeEval(ev);
-          if (stored.badges !== progress.badges || stored.badgeFacts !== progress.badgeFacts) setProgress(stored);
+          // Owner 2026-12-04 ("everything in the piece coach is laggy, as if something weighs on the app"): the store
+          // reads progress fresh from IndexedDB (a new object every time), so this identity test was always true — every
+          // badge pass set the progress, which re-ran this effect on the next idle moment, rebuilding the learning path
+          // (~110 ms) each time: an endless loop of long tasks under every screen. Only a real write updates it now.
+          if (wrote) setProgress(stored);
           if (facts.length) queueFacts(stored.badgeFacts, facts);
           const keys = newly.map((x) => x.key);
           // §2.7 point 4: the first derivation is silent (no card, no line), and its keys are seen
@@ -2241,7 +2261,7 @@ export function App() {
       else window.clearTimeout(id);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [progress, settings?.purchases, settings?.pathFacts, settings?.lickBook, settings?.courseStart, user?.id, friendsTick, progressReady]);
+  }, [progress, settings?.purchases, settings?.pathFacts, settings?.lickBook, settings?.courseStart, user?.id, friendsTick, badgeWake, progressReady]);
   // §6.1 / §6.2: the card shows on a non-practice screen only, one per practice session (else one per local day)
   useEffect(() => {
     if (!settings || badgeCard || coachQuiet || settings.cleanView || !badgeEval) return;

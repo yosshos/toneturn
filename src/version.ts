@@ -18,6 +18,12 @@ export interface ChangeEntry {
 /** Newest first. Keep entries short and player-facing. */
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.162.0',
+    date: '2026-12-04',
+    en: ['Faster everywhere: a background loop that slowed every screen is gone', 'Pieces: in the no-tempo stage the cursor follows your keys at once; at tempo it glides smoothly', 'Pieces: the current line and the whole next line stay visible on wide screens', 'Pieces: a written-out repeat no longer sends you back to the start, and starts at the tempo you reached', 'Pieces: one short line after a take, a Continue or Stop choice for breaks, and the full summary at the end'],
+    he: ['מהיר יותר בכל מקום: לולאת רקע שהאטה כל מסך הוסרה', 'יצירות: בשלב בלי טמפו הסמן עוקב מיד אחרי הקלידים; בטמפו הוא גולש בצורה חלקה', 'יצירות: השורה הנוכחית וכל השורה הבאה נראות במסכים רחבים', 'יצירות: חזרה כתובה כבר לא מחזירה להתחלה, ומתחילה בטמפו שהגעתם אליו', 'יצירות: שורה קצרה אחת אחרי כל ניסיון, בחירה בין להמשיך לעצור בהפסקה, והסיכום המלא בסוף'],
+  },
+  {
     version: '0.161.0',
     date: '2026-12-04',
     en: ['Voice: new time levels - echo a spoken one-bar rhythm, and sing every beat with the click on 2 and 4 only', 'Voice: a new harmony level in the voice path', 'Voice: everything you already passed or placed stays open', 'Fixes: voice games show their names, the drums level now reaches your friends'],
