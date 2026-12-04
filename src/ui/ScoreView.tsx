@@ -13,6 +13,9 @@ import { VF_ORNAMENT } from '../engine/ornaments';
 import { graceGroup, markVoice2, signAfterGrace } from './vfGrace';
 import type { SungFrame } from '../engine/sing';
 import { ARROW_MIN_SEC, BLIND_REF, diatonicPos, LINE_BLIND_COLOR, LINE_COLOR, lineTier, lineWidth, rmsRange, sungLinePoints, timeToQ, type LineTier } from '../engine/sungLine';
+import { cursorPos, scoreFitWidth, type ScoreGeometry } from '../engine/piece/scoreCursor';
+
+export { cursorPos, type ScoreGeometry };
 
 /** SPEC-SUNG-TIME §4.6: the sung line drawn on a one-staff piece built from the targets (engine/sungLine.sungPiece). */
 export interface SungOverlay {
@@ -50,15 +53,6 @@ const keyPcOf = (fifths: number): PitchClass => {
 // v2 marks (COURSE-FEEDBACK-UI §4.1): deep teal right, tangerine early, purple late, pink wrong / missed.
 const MARK: Record<Exclude<NoteMark, undefined>, string> = { ok: '#0b7a6d', early: '#c25a12', late: '#6d28d9', wrong: '#d6337a', missed: '#d6337a', extra: '#1e1033' };
 
-export interface ScoreGeometry {
-  /** Per bar: x (0..1 of the width) and y top / bottom (px in the rendered SVG coordinate space) of its system. */
-  bars: { x0: number; x1: number; y0: number; y1: number; sys: number; /** Notehead centres by onset (quarter beats in the bar, 0..1 of the width): the cursor glides between them. */ anchors?: { at: number; x: number }[] }[];
-  width: number;
-  height: number;
-  /** Per drawn note (Piece.notes index): its head's x, its staff's top line y and line gap (SVG units), and the clef. */
-  heads?: Map<number, { x: number; top: number; sp: number; bass: boolean }>;
-}
-
 export function ScoreView({
   piece,
   from = 0,
@@ -78,6 +72,7 @@ export function ScoreView({
   sung,
   hideNotes = false,
   units,
+  fitNext = false,
 }: {
   piece: Piece;
   /** Bars shown (default all). */
@@ -119,6 +114,8 @@ export function ScoreView({
   hideNotes?: boolean;
   /** Drawing units a bar (default 300): fewer = a bigger staff on the same width. */
   units?: number;
+  /** Owner 2026-12-04 (the piece coach): keep the system being played and the whole next one in view (narrower drawing). */
+  fitNext?: boolean;
 }) {
   const layout = useMemo(() => layoutPiece(piece), [piece]);
   const last = Math.min(layout.length - 1, to ?? layout.length - 1);
@@ -140,14 +137,46 @@ export function ScoreView({
         const el = ref.current;
         if (cancelled || !el) return;
         el.innerHTML = '';
-        setDrawn({ geo: drawScore(VF, el, piece, bars, perLine, marks, octaveClef, units), piece });
+        setDrawn({ geo: drawScore(VF, el, piece, bars, perLine, octaveClef, units), piece });
       })
       .catch(() => setFailed(true));
     return () => {
       cancelled = true;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [piece, from, last, perLine, markKey, octaveClef, units]);
+    // Owner 2026-12-04 ("in the no-tempo stage the cursor lags behind what I play"): the marks used to be drawn into the
+    // score, so every note played in wait mode (a new 'ok' mark) redrew the whole piece with VexFlow — the main thread
+    // busy for each key, the next keys and the cursor waiting behind it. The marks are painted on the drawn notes now.
+  }, [piece, from, last, perLine, octaveClef, units]);
+
+  // Owner 2026-12-04: the system being played and the WHOLE next one fit the box (both staves of a grand staff) — the
+  // drawing a little narrower (smaller) where the box is too low for two systems at full width. The follow scroll puts
+  // the system being played at the top, so the next one is always read ahead; the finished line is what scrolls away.
+  const [fitW, setFitW] = useState<number | null>(null);
+  useEffect(() => {
+    const box = wrap.current;
+    // only where asked (the piece coach), never the sung staff (it sizes its own staff from SPACE_PX)
+    if (!box || !geo || !fitNext || sung) return setFitW(null);
+    const s0 = geo.bars.find((g) => g.sys === 0);
+    const s1 = geo.bars.find((g) => g.sys === 1);
+    const fit = () => {
+      const mh = parseFloat(getComputedStyle(box).maxHeight);
+      const availH = Number.isFinite(mh) ? mh : window.innerHeight * 0.46;
+      // a phone keeps heads of 9 px or more (one bar a system); a wide box may go down to a 7 px staff gap
+      // (and shrinks only when both systems then fit; otherwise it keeps its size and scrolls the finished line away)
+      const phone = box.clientWidth < 600;
+      const w = s0 && s1 ? scoreFitWidth({ boxW: box.clientWidth, availH, widthU: geo.width, pitchU: s1.y0 - s0.y0, sysU: s1.y1 - s1.y0, systems: 2, minGapPx: phone ? 9 : 7, whole: phone }) : null;
+      setFitW((x) => (x === w ? x : w));
+    };
+    fit();
+    const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(fit);
+    ro?.observe(box);
+    window.addEventListener('resize', fit);
+    return () => {
+      ro?.disconnect();
+      window.removeEventListener('resize', fit);
+    };
+  }, [geo, fitNext, !!sung]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // cursor position (percent of the drawn width / height)
   const cur = geo && cursorBeat !== null && cursorBeat !== undefined ? cursorPos(geo, bars, cursorBeat) : null;
@@ -181,35 +210,46 @@ export function ScoreView({
       const b = src();
       const c = b === null ? fallback.current : cursorPos(geo, bars, b);
       if (!c) {
-        el.style.display = 'none';
+        if (el.style.display !== 'none') el.style.display = 'none';
         return;
       }
       // a glide inside a system; a new system is a jump (no sweep back across the page)
-      el.style.transition = b !== null || c.sys !== Number(el.dataset.sys) ? 'none' : '';
+      const tr = b !== null || c.sys !== Number(el.dataset.sys) ? 'none' : '';
+      if (el.style.transition !== tr) el.style.transition = tr;
       el.dataset.sys = String(c.sys);
-      el.style.display = '';
-      el.style.left = `${c.left}%`;
-      el.style.top = `${c.top}%`;
-      el.style.height = `${c.h}%`;
+      if (el.style.display) el.style.display = '';
+      // written only when it moved (no style work on a frame where the cursor waits — wait mode, a held note)
+      const pos = `${c.left}|${c.top}|${c.h}`;
+      if (el.dataset.pos !== pos) {
+        el.dataset.pos = pos;
+        el.style.left = `${c.left}%`;
+        el.style.top = `${c.top}%`;
+        el.style.height = `${c.h}%`;
+      }
       follow(c);
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
   }, [geo, from, last]); // eslint-disable-line react-hooks/exhaustive-deps
-  // live marks: painted on the drawn notes (data-ni = their Piece.notes indexes) — no redraw
+  // the take's marks and the live marks: painted on the drawn notes (data-ni = their Piece.notes indexes) — no redraw
   const liveKey = live ? [...live.entries()].map(([k, v]) => `${k}${v}`).join(',') : '';
   useEffect(() => {
     const el = ref.current;
     if (!el || !geo) return;
-    el.querySelectorAll<SVGElement>('[data-ni]').forEach((n) => {
+    const paint = (n: SVGElement, attr: string, m: Map<number, NoteMark> | undefined) => {
       const mk = (n.dataset.ni ?? '')
         .split(' ')
-        .map((r) => live?.get(Number(r)))
+        .map((r) => m?.get(Number(r)))
         .find(Boolean);
-      if (mk) n.setAttribute('data-live', mk);
-      else n.removeAttribute('data-live');
+      if (mk) {
+        if (n.getAttribute(attr) !== mk) n.setAttribute(attr, mk);
+      } else if (n.hasAttribute(attr)) n.removeAttribute(attr);
+    };
+    el.querySelectorAll<SVGElement>('[data-ni]').forEach((n) => {
+      paint(n, 'data-mark', marks);
+      paint(n, 'data-live', live);
     });
-  }, [liveKey, geo]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [markKey, liveKey, geo]); // eslint-disable-line react-hooks/exhaustive-deps
   // a new take or a restart: back to the start of the practiced range (owner: on restart the score stayed at the end)
   useEffect(() => {
     const box = wrap.current;
@@ -221,11 +261,12 @@ export function ScoreView({
     const inner = box.firstElementChild as HTMLElement | null;
     const y = (g.y0 / geo.height) * (inner?.offsetHeight || box.scrollHeight);
     scrollBox(box, Math.max(0, y - 8));
-  }, [focusKey, rangeFrom, geo]); // eslint-disable-line react-hooks/exhaustive-deps
+    // review 2 N2: again once the score narrows to fit (the y above was taken on the full-width height)
+  }, [focusKey, rangeFrom, geo, fitW]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <div className={`score-view${hideNotes ? ' hide-notes' : ''}${sung ? ' sung' : ''}`} ref={wrap} data-score="1" data-hide-notes={hideNotes ? '1' : undefined}>
-      <div className="score-inner">
+      <div className="score-inner" style={fitW ? { width: fitW, marginInline: 'auto' } : undefined} data-score-fit={fitW ?? undefined}>
         {geo && sung && <SungLayer geo={geo} bars={bars} piece={piece} sung={sung} marks={marks} />}
         <div ref={ref} />
         {geo &&
@@ -466,37 +507,13 @@ export function ScoreLegend({ lang }: { lang: 'he' | 'en' }) {
   );
 }
 
-/** The cursor's place for a beat (quarter beats from the first bar shown): percent of the drawing's width / height. */
-export function cursorPos(geo: ScoreGeometry, bars: readonly { beats: number }[], beat: number): { left: number; top: number; h: number; sys: number } | null {
-  let b = beat;
-  for (let i = 0; i < bars.length; i++) {
-    if (b < bars[i].beats || i === bars.length - 1) {
-      const g = geo.bars[i];
-      if (!g) return null;
-      // 0.85 (owner: the cursor sat off the notes): notes are not spaced by time, so the cursor runs from notehead to
-      // notehead, each stretch in its note's own time — not at one speed across the bar.
-      const an = [...(g.anchors?.length ? g.anchors : [{ at: 0, x: g.x0 }]), { at: bars[i].beats, x: g.x1 }];
-      let left = g.x0;
-      for (let k = 0; k < an.length - 1; k++) {
-        if (b >= an[k].at - 1e-6 || k === 0) {
-          const span = an[k + 1].at - an[k].at;
-          left = an[k].x + (an[k + 1].x - an[k].x) * (span > 1e-6 ? Math.max(0, Math.min(1, (b - an[k].at) / span)) : 0);
-        }
-      }
-      return { left: left * 100, top: (g.y0 / geo.height) * 100, h: ((g.y1 - g.y0) / geo.height) * 100, sys: g.sys };
-    }
-    b -= bars[i].beats;
-  }
-  return null;
-}
-
 /** Scroll the score's own box (smooth where the browser supports it). */
 function scrollBox(box: HTMLElement, top: number) {
   if (typeof box.scrollTo === 'function') box.scrollTo({ top, behavior: 'smooth' });
   else box.scrollTop = top;
 }
 
-function drawScore(VF: VF, el: HTMLDivElement, piece: Piece, bars: LayoutBar[], perLine: number, marks?: Map<number, NoteMark>, octaveClef = false, units?: number): ScoreGeometry {
+function drawScore(VF: VF, el: HTMLDivElement, piece: Piece, bars: LayoutBar[], perLine: number, octaveClef = false, units?: number): ScoreGeometry {
   const keyPc = keyPcOf(piece.fifths);
   const keySpec = FIFTHS_KEY[Math.max(0, Math.min(14, piece.fifths + 7))];
   const hasL = bars.some((b) => b.hands.L.some((e) => e.midis.length));
@@ -562,8 +579,6 @@ function drawScore(VF: VF, el: HTMLDivElement, piece: Piece, bars: LayoutBar[], 
           if (e.arpeggiate && !rest) sn.addModifier(new VF.Stroke(VF.Stroke.Type.ARPEGGIO_DIRECTIONLESS), 0);
           if (!rest) {
             tagged.push([sn, e.refs, clef === 'bass' && bot ? bot : top, clef === 'bass']);
-            const mk = e.refs.map((r) => marks?.get(r)).find(Boolean);
-            if (mk) sn.setStyle({ fillStyle: MARK[mk], strokeStyle: MARK[mk] });
             // by voice, not stem: a bar of one voice and a bar of two keep voice 1's ties
             const tk = `${hand}${stem === -1 ? 2 : 1}`;
             if (pendingTie[tk] && e.cont) ties.push({ a: pendingTie[tk]!, b: sn });

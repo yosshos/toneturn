@@ -2200,6 +2200,12 @@ button.chip.on {
 /* the result stays on screen while Toni speaks; the next take starts by itself ("Next" skips the wait) */
 .pc-take.wait { pointer-events: none; opacity: 0.7; transition: opacity 0.2s; }
 .pc-next { align-self: center; }
+/* owner 2026-12-04: the rest prompt — a small question that holds the session; the end-of-session debrief */
+.pc-rest-back { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; background: rgba(20, 12, 40, 0.32); }
+.pc-rest { min-width: 240px; max-width: 320px; padding: 16px 18px; border-radius: 14px; background: var(--card, #fff); color: var(--ink, #1e1033); box-shadow: 0 10px 30px rgba(20, 12, 40, 0.25); }
+.pc-rest p { margin: 0 0 12px; font-weight: 600; }
+.pc-rest-go { display: flex; gap: 8px; justify-content: flex-end; }
+.pc-debrief ul { margin: 0 0 12px; padding-inline-start: 18px; display: grid; gap: 4px; }
 
 .ch-play .ch-go { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: stretch; }
 
@@ -2251,6 +2257,9 @@ button.chip.on {
 
 /* score view (0.49) */
 .score-view { position: relative; max-height: 46vh; overflow-y: auto; border-radius: 12px; background: #fff; color: #111; }
+/* owner 2026-12-04: on a wide screen the score gets the room for the system being played and the whole next one
+   (ScoreView narrows the drawing to fit two systems into this height) */
+@media (min-width: 900px) { .pc-practice .score-view { max-height: max(46vh, min(64vh, calc(100vh - 330px))); } }
 .score-view .score-inner { position: relative; }
 .score-view svg { display: block; }
 .score-bar { all: unset; position: absolute; box-sizing: border-box; border-radius: 6px; cursor: pointer; }
@@ -2258,6 +2267,12 @@ button.chip.on {
 .score-bar.now { background: rgba(255, 201, 77, 0.22); outline: 2px solid rgba(255, 166, 0, 0.55); }
 .score-bar:focus-visible { outline: 2px solid #2b6cff; }
 .score-cursor { position: absolute; width: 3px; margin-left: -1px; background: #ff3b6b; border-radius: 2px; pointer-events: none; transition: left 0.12s linear; }
+/* the take's marks (owner 2026-12-04): painted on the drawn notes, no redraw of the score per note played; live marks win */
+.score-view [data-mark='ok'] path { fill: #0b7a6d; stroke: #0b7a6d; }
+.score-view [data-mark='early'] path { fill: #c25a12; stroke: #c25a12; }
+.score-view [data-mark='late'] path { fill: #6d28d9; stroke: #6d28d9; }
+.score-view [data-mark='wrong'] path, .score-view [data-mark='missed'] path { fill: #d6337a; stroke: #d6337a; }
+.score-view [data-mark='extra'] path { fill: #1e1033; stroke: #1e1033; }
 /* live marks while the take runs (owner 2026-12-03): painted on the drawn notes, the same colours as after the take */
 .score-view [data-live='ok'] path { fill: #0b7a6d; stroke: #0b7a6d; }
 .score-view [data-live='early'] path { fill: #c25a12; stroke: #c25a12; }

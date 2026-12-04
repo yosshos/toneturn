@@ -139,6 +139,19 @@ const bothHands = (p: Piece, from: number, to: number) => {
 export function preStageOf(plan: PlanState, flow: FlowState, p: Piece, chunkId: string): PreStage | null {
   const c = plan.chunks.find((x) => x.id === chunkId);
   if (!c || !isBase(plan, c.id) || c.best > 0 || c.status !== 'open') return null;
+  // Owner 2026-12-04 (the Minuet, "at bar 16 it sent me back to bars 1–4, no tempo"): the repeat is played out in
+  // performance order, so bars 17–20 are bars 1–4 again — a new chunk with no flow of its own, back to the untimed
+  // stages. Music already learned is not new material: its untimed stages are the first time's.
+  // ...only when another copy really is past them: a locked copy (a "start from the end" plan meets the repeat first)
+  // is not learned yet, so this one goes through the untimed stages itself (review B1). Either direction (review 2
+  // S2): in a backward plan the later copy is learned first, and the earlier copy then skips its untimed stages too.
+  // sameMusic is the whole class of copies, so each copy's own state is checked once — linear, no recursion (review 3 N2)
+  const learned = (x: PlanState['chunks'][number]) => x.best > 0 || x.status === 'done' || (x.status === 'open' && ownPre(flow, p, x) === null);
+  if (sameMusic(plan, p, c.id).some(learned)) return null;
+  return ownPre(flow, p, c);
+}
+/** A chunk's own untimed stages, from its own flow only (its copies aside). */
+function ownPre(flow: FlowState, p: Piece, c: PlanState['chunks'][number]): PreStage | null {
   const s = cf(flow, c.id);
   if (s.probe === undefined) return 'probe';
   if (s.hands && bothHands(p, c.from, c.to)) {
@@ -147,6 +160,61 @@ export function preStageOf(plan: PlanState, flow: FlowState, p: Piece, chunkId: 
   }
   if ((s.rubato ?? 0) < rubatoNeed(s)) return 'rubato';
   return null;
+}
+
+/** The notes of bars from..to, relative to their start (pitch, onset, hand): equal for a repeat of the same music. */
+const keys = new WeakMap<Piece, Map<string, string>>();
+const musicKey = (p: Piece, from: number, to: number): string => {
+  const m = keys.get(p) ?? new Map<string, string>();
+  keys.set(p, m);
+  const hit = m.get(`${from}-${to}`);
+  if (hit !== undefined) return hit;
+  const t0 = p.bars[from]?.start ?? 0;
+  const ns = p.notes.filter((n) => n.bar >= from && n.bar <= to).map((n) => `${n.hand}${n.midi}@${Math.round((n.start - t0) * 48)}`);
+  const k = `${to - from}|${p.bars.slice(from, to + 1).map((b) => b.beats).join(',')}|${ns.sort().join(' ')}`;
+  m.set(`${from}-${to}`, k);
+  return k;
+};
+/**
+ * An earlier base chunk with the same music (a repeat played out in performance order, the same bars printed again):
+ * the first one, or null. Pure.
+ */
+export function repeatOf(plan: PlanState, p: Piece, chunkId: string): PlanState['chunks'][number] | null {
+  const c = plan.chunks.find((x) => x.id === chunkId);
+  if (!c || !isBase(plan, c.id)) return null;
+  const key = musicKey(p, c.from, c.to);
+  if (!key.includes('@')) return null;
+  return plan.chunks.filter((x) => x.id !== c.id && isBase(plan, x.id) && x.from < c.from && x.to - x.from === c.to - c.from).sort((a, b) => a.from - b.from).find((x) => musicKey(p, x.from, x.to) === key) ?? null;
+}
+
+/** Every other base chunk with the same music, in either direction (the repeat's copies), first bars first. Pure. */
+export function sameMusic(plan: PlanState, p: Piece, chunkId: string): PlanState['chunks'] {
+  const c = plan.chunks.find((x) => x.id === chunkId);
+  if (!c || !isBase(plan, c.id)) return [];
+  const key = musicKey(p, c.from, c.to);
+  if (!key.includes('@')) return [];
+  return plan.chunks.filter((x) => x.id !== c.id && isBase(plan, x.id) && x.to - x.from === c.to - c.from && musicKey(p, x.from, x.to) === key).sort((a, b) => a.from - b.from);
+}
+
+/**
+ * Owner 2026-12-04 (round-1 N5): a repeat that goes to the tempo ladder starts at the tempo its learned copy already
+ * reached (the best clean tempo of any same-music copy, either direction), clamped to the target — not at the normal
+ * unlock tempo. Only an open base chunk with no clean tempo and no timed take of its own is raised (a chunk that has
+ * been slowed down on its own ladder keeps its tempo); a copy with no clean tempo yet changes nothing. Pure; returns
+ * the same plan when nothing changes.
+ */
+export function seedRepeatTempo(plan: PlanState, p: Piece): PlanState {
+  let out: PlanState['chunks'] | null = null;
+  plan.chunks.forEach((c, i) => {
+    if (c.status !== 'open' || c.best > 0 || !isBase(plan, c.id) || plan.log.some((x) => x.chunk === c.id)) return;
+    const reached = Math.max(0, ...sameMusic(plan, p, c.id).map((x) => x.best));
+    if (reached <= 0) return;
+    const t = Math.min(plan.target, reached);
+    if (t <= c.tempo) return;
+    out ??= [...plan.chunks];
+    out[i] = { ...c, tempo: t };
+  });
+  return out ? { ...plan, chunks: out } : plan;
 }
 
 /** The music layer is on for a chunk / join task (≥ 80 % of the target, written marks in its bars, not yet passed). */

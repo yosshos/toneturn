@@ -23,6 +23,8 @@ import { WaitMode } from './WaitMode';
 import { PassageBar } from './PassageBar';
 import { noteNameIn, waitMissLine, type WaitMiss } from '../engine/piece/waitTake';
 import { scoreTake } from '../engine/piece/scoreMarks';
+import { barAt, carriedBeat } from '../engine/piece/scoreCursor';
+import { debriefLines, restHolds, restStep, sessionDebrief, takeFeedback, type RestState, type SessionTake } from '../engine/piece/feedback';
 import type { NoteMark } from '../engine/noteMarks';
 import { DEFAULT_CAL } from './drillSettings';
 import { inputLatency } from '../engine/latency';
@@ -32,7 +34,7 @@ import { pieceTake } from '../engine/piece/take';
 import { PIANO, pieceInstrument, type PieceInstrument, type PieceInstrumentId } from '../engine/piece/instrument';
 import { guitarInputPref } from '../speech/guitarInput';
 import { PieceTab } from './PieceTab';
-import { flowFor, flowTask, initFlow, meet, memoryOpen, recordPre, STAGES, stageOf, startMemory, stopMemory, type FlowEvent, type FlowState, type FlowTask, type StageId } from '../engine/piece/stages';
+import { flowFor, flowTask, initFlow, meet, memoryOpen, recordPre, repeatOf, seedRepeatTempo, STAGES, stageOf, startMemory, stopMemory, type FlowEvent, type FlowState, type FlowTask, type StageId } from '../engine/piece/stages';
 import { excerptOf, fullPieceOf, libraryFor, libraryItem, libraryPieceId, loadLibraryPiece } from '../content/classicalLibrary';
 import { carryExcerpt } from '../engine/piece/excerpt';
 import type { LibraryItem } from '../engine/library/schema';
@@ -207,20 +209,46 @@ export function briefOf(ft: FlowTask, p: Piece, lang: 'en' | 'he', inst: PieceIn
   }
   return he ? `${bars} ${at}. כל ניגון נקי — מהר יותר.` : `${cap(bars)} ${at}. Every clean take goes a little faster.`;
 }
+/**
+ * The next passage in a few words (review 2 S3), said after the count when the same kind of take moves on: "Next:
+ * bars 5–8, ♩ = 60." — the bars once, the tempo, nothing else.
+ */
+export function nextLine(ft: FlowTask, p: Piece, lang: 'en' | 'he'): string | null {
+  const t = ft.task;
+  if (!t) return null;
+  const he = lang === 'he';
+  const bars = barLabel(p, t.from, t.to, lang);
+  const pace = ft.pre ? (he ? 'בלי טמפו' : 'no tempo') : `♩ = ${t.tempo}`;
+  return he ? `הבא: ${bars}, ${pace}.` : `Next: ${bars}, ${pace}.`;
+}
 /** A line as Toni says it ("♩ = 60" → "tempo 60", no symbols). */
 const spoken = (s: string, lang: 'en' | 'he') => s.replace(/♩\s*=\s*/g, lang === 'he' ? 'טמפו ' : 'tempo ').replace(/[✓—]/g, (c) => (c === '—' ? ',' : ''));
 
+const COACH_PICK = ['reviewRun', 'pieceDone', 'fullRun', 'join', 'seam', 'newChunk', 'chunkDone', 'rest', 'stepBack', 'slower', 'ease', 'loopDone', 'rotate', 'stepUp', 'burst'] as const;
+/** The coach's events, most important first (coachLine says the first). */
+const coachPick = (evs: CoachEvent[]): CoachEvent[] => COACH_PICK.map((k) => evs.find((x) => x.k === k)).filter((e): e is CoachEvent => !!e);
+/**
+ * The bars coachLine names (review 3 S2: by event, not by matching text, so the same in every language), or null.
+ * Beside a brief that names overlapping bars the coach line is dropped (bars never twice in one breath).
+ */
+export function coachBars(evs: CoachEvent[], plan: PlanState): { from: number; to: number } | null {
+  const e = coachPick(evs)[0];
+  if (!e) return null;
+  if (e.k === 'stepBack') return { from: e.bar, to: e.bar };
+  if (e.k === 'join' || e.k === 'newChunk' || e.k === 'chunkDone' || e.k === 'rotate') {
+    const c = plan.chunks.find((x) => x.id === e.chunk);
+    return c ? { from: c.from, to: c.to } : null;
+  }
+  return null;
+}
 /** The coach's words for what just happened (one line, the most important event). */
-export function coachLine(evs: CoachEvent[], lang: 'en' | 'he', p: Piece, plan: PlanState): string | null {
+export function coachLine(evs: CoachEvent[], lang: 'en' | 'he', p: Piece, plan: PlanState, wrong = 0): string | null {
   const he = lang === 'he';
   const range = (id: string) => {
     const c = plan.chunks.find((x) => x.id === id);
     return c ? barLabel(p, c.from, c.to, lang) : '';
   };
-  const pick = ['reviewRun', 'pieceDone', 'fullRun', 'join', 'seam', 'newChunk', 'chunkDone', 'rest', 'stepBack', 'slower', 'ease', 'loopDone', 'rotate', 'stepUp', 'burst'] as const;
-  for (const k of pick) {
-    const e = evs.find((x) => x.k === k);
-    if (!e) continue;
+  for (const e of coachPick(evs)) {
     switch (e.k) {
       case 'reviewRun':
         if (!e.clean) return he ? 'הניגון נשבר — מחר עוד ניגון חזרה, והתיבות החלשות קודם.' : 'The run broke down — another review run tomorrow, weak bars first.';
@@ -235,7 +263,9 @@ export function coachLine(evs: CoachEvent[], lang: 'en' | 'he', p: Piece, plan: 
       case 'slower': return he ? `קצת יותר לאט, ♩ = ${e.tempo}, כדי שיישאר נקי.` : `A little slower, ♩ = ${e.tempo}, so it stays clean.`;
       case 'ease': return he ? `כמעט. קצת יותר לאט: ♩ = ${e.tempo}.` : `Nearly. A touch slower: ♩ = ${e.tempo}.`;
       case 'loopDone': return he ? 'מתוקן. חוזרים לקטע המלא.' : 'Fixed. Back to the whole passage.';
-      case 'stepUp': return e.big ? (he ? `נקי ובביטחון — צעד גדול יותר: ♩ = ${e.tempo}.` : `Clean, with room to spare — a bigger step: ♩ = ${e.tempo}.`) : he ? `נקי — עולים ל־♩ = ${e.tempo}.` : `Clean — up to ♩ = ${e.tempo}.`;
+      // review 4 S1: a take that counts with a pink note is "passed", never "clean"
+      case 'stepUp': if (wrong > 0) return he ? `עבר — עולים ל־♩ = ${e.tempo}.` : `Passed — up to ♩ = ${e.tempo}.`;
+        return e.big ? (he ? `נקי ובביטחון — צעד גדול יותר: ♩ = ${e.tempo}.` : `Clean, with room to spare — a bigger step: ♩ = ${e.tempo}.`) : he ? `נקי — עולים ל־♩ = ${e.tempo}.` : `Clean — up to ♩ = ${e.tempo}.`;
       case 'burst': return he ? 'עכשיו פרץ קצר אחד בטמפו המלא — רק התיבה הראשונה.' : 'Now one short burst at full tempo — just the first bar.';
       case 'rest': return he ? 'הדיוק יורד — זה זמן טוב להפסקה קצרה.' : 'Accuracy is slipping — a good moment for a short break.';
       case 'rotate': return he ? `לרענן את האוזן: עכשיו ${range(e.chunk)}, ונחזור לכאן אחר כך.` : `Fresh ears: ${range(e.chunk)} now — we'll come back to this one.`;
@@ -419,8 +449,8 @@ export function PiecesScreen({ settings, onBack, onMinutes, openId, onLibrary, o
   );
 }
 
-/** The result stays on the score this long (at least) before the next take starts by itself (as the key session). */
-const REVIEW_MS = 1800;
+/** The result stays on the score this long (at least) before the next take's count-in starts by itself. */
+const NEXT_MS = 900;
 
 /** A flexible piece's take, in one line (now with the one take path, piece/take.ts). */
 export { flexWhy } from '../engine/piece/take';
@@ -441,7 +471,7 @@ export const STAGE_NAME: Record<StageId, { en: string; he: string }> = {
 };
 
 /** The flow's words for what just happened (one line; null when the coach's own line says it). */
-export function flowLine(evs: FlowEvent[], lang: 'en' | 'he', inst: PieceInstrument = PIANO): string | null {
+export function flowLine(evs: FlowEvent[], lang: 'en' | 'he', inst: PieceInstrument = PIANO, wrong = 0): string | null {
   const he = lang === 'he';
   const other = inst.id !== 'piano';
   const order: FlowEvent['k'][] = ['memoryEarned', 'memoryWarm', 'memoryRetry', 'memoryRun', 'memoryStart', 'musicFirst', 'musicDone', 'rubatoDone', 'handDone', 'probe', 'musicOn', 'prePass', 'preMiss'];
@@ -453,7 +483,7 @@ export function flowLine(evs: FlowEvent[], lang: 'en' | 'he', inst: PieceInstrum
       case 'memoryWarm': return he ? 'נקי מהזיכרון. הסימון דורש התחלה קרה: 8 שעות אחרי התרגול האחרון.' : 'Clean from memory. The mark needs a cold start: 8 hours after your last practice.';
       case 'memoryRetry': return he ? 'היצירה צריכה את התווים עוד קצת. נסו את הזיכרון ביום אחר.' : 'This one needs the score a little longer. Try from memory another day.';
       case 'memoryRun': return e.clean ? null : he ? 'הניגון המלא נשבר.' : 'The full run broke down.';
-      case 'memoryStart': return e.clean ? (he ? `מהזיכרון: נקי (${e.n} מתוך 3).` : `From memory: clean (${e.n} of 3).`) : he ? 'עוד לא מהזיכרון — נקודת ההתחלה הבאה.' : 'Not from memory yet — the next starting point.';
+      case 'memoryStart': return e.clean ? (wrong > 0 ? (he ? `מהזיכרון: עבר (${e.n} מתוך 3).` : `From memory: passed (${e.n} of 3).`) : he ? `מהזיכרון: נקי (${e.n} מתוך 3).` : `From memory: clean (${e.n} of 3).`) : he ? 'עוד לא מהזיכרון — נקודת ההתחלה הבאה.' : 'Not from memory yet — the next starting point.';
       case 'musicFirst': if (other) return null;
         return he ? 'ניגון נקי בטמפו — הוא ייחשב כשגם הדינמיקה והמגע יעברו.' : 'A clean run at tempo — it counts once the dynamics and touch pass too.';
       case 'musicDone': if (other) return he ? 'שלב המוזיקה הושלם.' : 'The music stage is done.';
@@ -467,7 +497,8 @@ export function flowLine(evs: FlowEvent[], lang: 'en' | 'he', inst: PieceInstrum
         return e.hands ? (he ? `קריאה ראשונה: ${Math.round(e.acc * 100)}%. קודם כל יד לחוד.` : `First read-through: ${Math.round(e.acc * 100)}%. Each hand on its own first.`) : he ? `קריאה ראשונה: ${Math.round(e.acc * 100)}%. עכשיו לאט, ידיים יחד, בלי טמפו.` : `First read-through: ${Math.round(e.acc * 100)}%. Now slowly, hands together, no tempo.`;
       case 'musicOn': if (other) return he ? `שלב המוזיקה: ${inst.musicWords.he}.` : `The music stage: ${inst.musicWords.en}.`;
         return he ? 'מכאן גם המוזיקה נמדדת: דינמיקה, ארטיקולציה, פדל.' : 'From here the music counts too: dynamics, articulation, pedal.';
-      case 'prePass': return he ? `נקי (${e.n} מתוך ${e.of}).` : `Clean (${e.n} of ${e.of}).`;
+      // review 2 N1: a pass that counts with a wrong key in it is not called clean ("1 wrong note. Clean" contradicted itself)
+      case 'prePass': return wrong > 0 ? (he ? `עבר (${e.n} מתוך ${e.of}).` : `Passed (${e.n} of ${e.of}).`) : he ? `נקי (${e.n} מתוך ${e.of}).` : `Clean (${e.n} of ${e.of}).`;
       case 'preMiss': return he ? 'עוד לא נקי — שוב, לאט ככל שצריך.' : 'Not clean yet — again, as slowly as you need.';
     }
   }
@@ -513,7 +544,7 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart }: {
   const lib = sp.libId ? libraryItem(sp.libId) : undefined;
   // the instrument adapter (piece/instrument.ts): input + grading, notation, its parts' names — the coach is shared
   const inst = pieceInstrument(sp.instrument ?? lib?.instrument);
-  const [plan, setPlan] = useState<PlanState>(() => startDay(sp.plan, localDay(new Date())));
+  const [plan, setPlan] = useState<PlanState>(() => seedRepeatTempo(startDay(sp.plan, localDay(new Date())), sp.piece));
   const [flow, setFlow] = useState<FlowState>(() => flowFor(p, sp.plan, sp.flow, lib?.timing ?? 'strict'));
   const [line, setLine] = useState<string | null>(null);
   /** What the last take did against the score (one line; null on a clean take). */
@@ -530,7 +561,9 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart }: {
   const [talking, setTalking] = useState(false);
   /** Owner 2026-12-03: while Toni briefs the next passage the score is already there (its range, scrolled to its start). */
   const [preview, setPreview] = useState<{ from: number; to: number } | null>(null);
-  const pending = useRef<{ pl: PlanState; fl: FlowState; auto: boolean } | null>(null);
+  const pending = useRef<{ pl: PlanState; fl: FlowState; auto: boolean; brief?: string | null; ahead?: { from: number; to: number } | null } | null>(null);
+  /** The wait pass's marks as they are now (the pass's end reads them in the same event, before React renders). */
+  const waitMarks = useRef<Map<number, NoteMark>>(new Map());
   const speech = useRef<AbortController | null>(null);
   const timer = useRef<number | null>(null);
   const t0 = useRef(Date.now());
@@ -551,6 +584,7 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart }: {
     setPlayedLive(undefined);
   }, [gen]);
   const beatAt = useRef<{ beat: number; t: number } | null>(null);
+  const tintRef = useRef<(beat: number | null) => void>(() => {});
   const ft = flowTask(plan, flow, p);
   const task = ft.task;
   const hasMidi = midi.devices.length > 0;
@@ -573,12 +607,26 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart }: {
   fromStart.current = task ? (p.bars[task.from]?.start ?? 0) : 0;
   const cursorSource = useMemo(
     () => () => {
-      const b = beatAt.current;
-      if (!b) return null;
-      return b.beat + Math.min(0.15, Math.max(0, (performance.now() - b.t) / (60000 / bpmRef.current))) + fromStart.current;
+      const b = carriedBeat(beatAt.current, performance.now(), bpmRef.current);
+      return b === null ? null : b + fromStart.current;
     },
     [],
   );
+  // Owner 2026-12-04 ("in the no-tempo stage the cursor is not in sync with what I play, it lags behind"): wait mode
+  // moved the cursor through React state (a render of this whole screen, then the score redrawn for the new mark, then
+  // a 120 ms CSS slide). Now the note that completes a chord writes the next onset here, and the score's frame loop
+  // puts the cursor on it at the next frame — no clock, no render in between.
+  const waitBeat = useRef<number | null>(null);
+  const waitSource = useMemo(() => () => waitBeat.current, []);
+  /** The bar the bar tint was last set for: the state changes once a bar, not 20 times a second. */
+  const tintBar = useRef(-1);
+  const tint = (beat: number | null) => {
+    const bar = beat === null ? -1 : barAt(p.bars, beat + fromStart.current);
+    if (bar === tintBar.current && beat !== null) return;
+    tintBar.current = bar;
+    setCursor(beat);
+  };
+  tintRef.current = tint;
   const passageSource = useMemo(
     () => () => {
       const b = cursorSource();
@@ -597,7 +645,7 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart }: {
     const id = setInterval(() => {
       const b = beatAt.current;
       if (!b) return;
-      setCursor(b.beat + Math.min(0.98, Math.max(0, (performance.now() - b.t) / (60000 / bpmRef.current))));
+      tintRef.current(b.beat);
     }, 50);
     return () => clearInterval(id);
   }, [hasTask]);
@@ -616,6 +664,28 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart }: {
   const mastery = useMemo(() => barMastery(plan, p.bars.length), [plan, p.bars.length]);
   const cal = { ...DEFAULT_CAL, ...(settings.drillCal ?? {}), latencyMs: inputLatency(settings, src) };
   const save = (pl: PlanState, fl: FlowState) => onSave({ ...sp, plan: pl, flow: fl });
+  /** Owner 2026-12-04: the takes of this session, for the one debrief at its end (not a review after every take). */
+  const session = useRef<SessionTake[]>([]);
+  /** The rest prompt (a question that holds everything) and the end-of-session debrief. */
+  const [rest, setRest] = useState<RestState>('closed');
+  const [debrief, setDebrief] = useState<string[] | null>(null);
+  const endSession = () => {
+    if (timer.current) window.clearTimeout(timer.current);
+    timer.current = null;
+    // the next take never starts under the summary (review N1): its plan is kept for leave()
+    const pc = pending.current;
+    if (pc) {
+      setPlan(pc.pl);
+      setFlow(pc.fl);
+    }
+    pending.current = null;
+    setRest('ended');
+    const ls = debriefLines(sessionDebrief(session.current), lang, (a, b) => barLabel(p, a, b, lang));
+    setDebrief(ls);
+    void say([ls.slice(0, 2).join(' ')]);
+  };
+  /** Back: the debrief first when this session played anything; Back (or Done) on the debrief leaves. */
+  const back = () => (debrief || !session.current.length ? leave() : endSession());
   const leave = () => {
     const min = Math.round((Date.now() - t0.current) / 60000);
     const day = localDay(new Date());
@@ -642,6 +712,11 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart }: {
   /** Show the next task: a new take, the score back at its start; Toni's brief when the task changed. */
   const apply = (pl: PlanState, fl: FlowState, flowOn: boolean) => {
     pending.current = null;
+    // another passage or kind: the last take's marks go (review N3: a timed take's marks showed in the next wait pass)
+    if (changed(ft, flowTask(pl, fl, p))) {
+      setMarks(undefined);
+      setPlayed(undefined);
+    }
     if (timer.current) window.clearTimeout(timer.current);
     timer.current = null;
     setWaiting(false);
@@ -651,41 +726,82 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart }: {
     setAuto(flowOn);
     setGen((g) => g + 1);
     beatAt.current = null;
-    setCursor(null);
+    waitBeat.current = null;
+    tint(null);
   };
   /** Same kind of task (the take flows on by itself); a new kind gets its brief and waits for Play (owner rule). */
   const sameKind = (a: FlowTask, b: FlowTask) => !!a.task && !!b.task && a.stage === b.stage && a.pre === b.pre && a.memory === b.memory && a.task.kind === b.task.kind;
   const changed = (a: FlowTask, b: FlowTask) => !b.task || !a.task || !sameKind(a, b) || a.task.chunk !== b.task.chunk || a.task.from !== b.task.from || a.task.to !== b.task.to;
-  const after = (pl: PlanState, fl: FlowState, ln: string | null, o: { issue?: string | null; take?: boolean; rest?: boolean } = {}) => {
-    setLine(ln);
-    setIssue(o.issue ?? null);
-    save(pl, fl);
-    beatAt.current = null;
-    setCursor(null);
+  const after = (pl0: PlanState, fl: FlowState, ln0: string | null, o: { issue?: string | null; take?: boolean; rest?: boolean; wrong?: number; clean?: boolean; bars?: { from: number; to: number } | null } = {}) => {
+    // owner 2026-12-04 (round-1 N5): a repeat going to the ladder starts at the tempo its learned copy reached
+    const pl = seedRepeatTempo(pl0, p);
+    // Owner 2026-12-04: after a take ONE short line — the count of wrong notes (the staff marks which), or the one
+    // issue, or the coach's result — then straight on; no second phrase after a pause, no review after every take.
     const nft = flowTask(pl, fl, p);
     const brief = changed(ft, nft) ? briefOf(nft, p, lang, inst) : null;
+    const flowOn = sameKind(ft, nft);
+    const ahead = brief && nft.task && (nft.task.from !== task?.from || nft.task.to !== task?.to) ? { from: nft.task.from, to: nft.task.to } : null;
+    // review 2 S3: the same kind moving to a new passage says only the count and "Next: bars 5–8, ♩ = 60." — the
+    // coach's own line ("Adding the next part: bars 5–8") and the long brief would name the bars two more times
+    // (review 3 S1: not from memory: a memory start keeps its "(2 of 3)" line and its own brief)
+    const short = flowOn && ahead && !nft.memory ? nextLine(nft, p, lang) : null;
+    const next = o.take && !o.rest ? short : null;
+    // ...and a coach line naming bars the brief names next is dropped (bars never twice in one breath; review 3 S2: by
+    // the coach event's bars, not by matching text)
+    const t1 = nft.task;
+    const twice = !!(brief && t1 && o.bars && o.bars.from <= t1.to && o.bars.to >= t1.from);
+    const result = o.rest || next || twice ? null : ln0;
+    const ln = o.take ? takeFeedback({ wrong: o.wrong ?? 0, clean: !!o.clean, issue: o.issue ?? null, result, same: !o.rest && !changed(ft, nft), next }, lang) : ln0;
+    setLine(ln);
+    setIssue(o.take ? null : (o.issue ?? null));
+    save(pl, fl);
+    beatAt.current = null;
+    waitBeat.current = null;
+    tint(null);
     if (!o.take) {
       apply(pl, fl, false);
-      void say([ln, brief]);
+      void say([[ln, brief].filter(Boolean).join(' ') || null]);
       return;
     }
-    // the result stays on the score while Toni says it (and the next task when it changed), then the next take
-    const flowOn = sameKind(ft, nft) && !o.rest;
-    pending.current = { pl, fl, auto: flowOn };
+    // the result stays on the score while Toni says its one line, then the next count-in (hands-free)
+    pending.current = { pl, fl, auto: flowOn, brief: short ?? brief, ahead };
     setWaiting(true);
+    // a rest recommendation is a question: nothing plays or moves on until it is answered (Continue / Stop here);
+    // review 2 N4: the count in the same line ("2 wrong notes. Take a break?")
+    if (o.rest) {
+      setRest((r) => restStep(r, 'rest'));
+      void say([[ln, lang === 'he' ? 'הפסקה קצרה?' : 'Take a break?'].filter(Boolean).join(' ')]);
+      return;
+    }
     const started = performance.now();
-    // the result is said over the passage just played; the next passage's brief over the next passage (owner 2026-12-03)
-    const ahead = brief && nft.task && (nft.task.from !== task?.from || nft.task.to !== task?.to) ? { from: nft.task.from, to: nft.task.to } : null;
-    void say([o.issue ?? null, ln])
-      .then(() => {
-        if (!pending.current || pending.current.pl !== pl || !brief) return;
-        if (ahead) setPreview(ahead);
-        return say([brief]);
-      })
-      .then(() => {
+    // a new kind: its brief in the same breath (it then waits for Play, owner rule); the same kind on a new passage:
+    // the short "Next:" is already in the line
+    if (ahead) setPreview(ahead);
+    void say([[ln, !flowOn || (ahead && !short) ? brief : null].filter(Boolean).join(' ') || null]).then(() => {
       if (!pending.current || pending.current.pl !== pl) return;
-      timer.current = window.setTimeout(() => pending.current && apply(pending.current.pl, pending.current.fl, pending.current.auto), Math.max(0, REVIEW_MS - (performance.now() - started)) + 300);
+      timer.current = window.setTimeout(() => pending.current && apply(pending.current.pl, pending.current.fl, pending.current.auto), Math.max(0, NEXT_MS - (performance.now() - started)));
     });
+  };
+  /** The rest prompt answered: Continue → the next take's count-in at once; Stop here → the session's debrief. */
+  const answerRest = (a: 'continue' | 'stop') => {
+    speech.current?.abort();
+    setRest((r) => restStep(r, a));
+    if (a === 'stop') return endSession();
+    // review S1: the saved flow decides — the same kind counts in at once; a new kind gets its brief and waits for Play
+    const pc = pending.current;
+    if (!pc) return;
+    // review 2 S1: the same kind on a new passage says its brief first, then counts in (as after() does) — the
+    // count-in never cuts Toni off (DrillTake's auto-start also waits for the hold to lift)
+    if (pc.auto && pc.brief) {
+      if (pc.ahead) setPreview(pc.ahead);
+      void say([pc.brief]).then(() => {
+        if (pending.current === pc) apply(pc.pl, pc.fl, true);
+      });
+      return;
+    }
+    apply(pc.pl, pc.fl, pc.auto);
+    if (pc.ahead) setPreview(pc.ahead);
+    if (pc.brief) void say([pc.brief]);
   };
   const next = () => {
     speech.current?.abort();
@@ -707,13 +823,35 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart }: {
         /* never in the way of the take */
       }
     }
-    after(r.plan, r.flow, flowLine(r.events, lang, inst), { take: true, issue });
+    // the bars of the pink notes, by index (review N2: a bar without a printed number never matched by name)
+    // review 2 N3: the count said is the pink notes on the staff, not the wrong key presses (two on one note = one)
+    const wrongBars: Record<number, number> = {};
+    let wrong = 0;
+    for (const [i, mk] of waitMarks.current) {
+      if (mk !== 'wrong' && mk !== 'missed') continue;
+      wrong++;
+      const b = p.notes[i]?.bar;
+      if (b !== undefined) wrongBars[b] = (wrongBars[b] ?? 0) + 1;
+    }
+    session.current.push({ from: task.from, to: task.to, tempo: 0, clean: ok, wrong, wrongBars });
+    // a missed untimed pass has no step to name ("not clean yet — again" only repeats the count's "again")
+    after(r.plan, r.flow, ok ? flowLine(r.events, lang, inst, wrong) : null, { take: true, issue, wrong, clean: ok });
   };
   // owner 2026-12-03 ("check the wrong-note marks again"): the right note off the beat is early / late, not wrong
-  const colour = (m: TakeMetrics, from: number) => {
+  const colour = (m: TakeMetrics, from: number): { wrong: number; wrongBars: Record<number, number> } => {
     const t = scoreTake(p, from, m.perNote, m.extras);
     setMarks(t.marks);
     setPlayed(t.played);
+    // the pink notes on the staff: the count said after the take, and their bars for the session's debrief
+    const wrongBars: Record<number, number> = {};
+    let wrong = 0;
+    for (const [i, mk] of t.marks) {
+      if (mk !== 'wrong' && mk !== 'missed') continue;
+      wrong++;
+      const b = p.notes[i]?.bar;
+      if (b !== undefined) wrongBars[b] = (wrongBars[b] ?? 0) + 1;
+    }
+    return { wrong, wrongBars };
   };
   /** Sounding pitch → where the score writes it (guitar: an octave up). */
   const toWritten = (pl: Map<number, number[]> | undefined) => (pl && inst.notation.written ? new Map([...pl].map(([k, v]) => [k, v.map((x) => x + inst.notation.written)])) : pl);
@@ -734,11 +872,14 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart }: {
     const played = out.played;
     setLast(m);
     setLastTask(task);
-    colour(m, task.from);
+    const w = colour(m, task.from);
+    session.current.push({ from: task.from, to: task.to, tempo: out.kind === 'pre' ? 0 : task.tempo, clean: out.clean, ...w });
+    const said = { take: true, wrong: w.wrong, clean: out.clean };
     if (out.kind === 'pre') {
       noteDetail(m, played, out.res, out.clean, out.whyEn, bpm);
       if (out.clean) clean.current++;
-      return after(out.plan, out.flow, flowLine(out.events as FlowEvent[], lang, inst), { take: true });
+      // review 3 N3: a counted pass with a pink note is not "clean" here either
+      return after(out.plan, out.flow, flowLine(out.events as FlowEvent[], lang, inst, w.wrong), said);
     }
     if (out.kind === 'memory') {
       noteDetail(m, played, out.res, out.clean, out.whyEn, task.tempo);
@@ -746,7 +887,7 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart }: {
       // SPEC-BADGES B7 (R03): the whole piece clean from memory, score hidden, at or above the target tempo
       const byHeart = byHeartRun(ft, task, out.clean, plan.target);
       if (byHeart) onByHeart?.(sp.libId ?? sp.id, byHeart.bars, byHeart.bpm);
-      return after(out.plan, out.flow, flowLine(out.events as FlowEvent[], lang, inst), { take: true, issue: out.why });
+      return after(out.plan, out.flow, flowLine(out.events as FlowEvent[], lang, inst, w.wrong), { ...said, issue: out.why });
     }
     // SPEC-DIAGNOSTIC-FEEDBACK Phase 1a (shadow): the chunk take's diagnosis and a DiagTrace
     shadowDiag({ site: 'piece', drill, m, played, clickBpm: task.tempo, timed: true, channel: defaultChannel(drill, undefined) });
@@ -756,7 +897,8 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart }: {
     const isFlow = (e: CoachEvent | FlowEvent): e is FlowEvent => FLOW_KINDS.has(e.k);
     const flowEvs = out.events.filter(isFlow);
     const coachEvs = out.events.filter((e): e is CoachEvent => !isFlow(e));
-    after(out.plan, out.flow, flowLine(flowEvs, lang, inst) ?? coachLine(coachEvs, lang, p, out.plan), { take: true, issue: out.why, rest: coachEvs.some((e) => e.k === 'rest') });
+    const fl0 = flowLine(flowEvs, lang, inst, w.wrong);
+    after(out.plan, out.flow, fl0 ?? coachLine(coachEvs, lang, p, out.plan, w.wrong), { ...said, issue: out.why, rest: coachEvs.some((e) => e.k === 'rest'), bars: fl0 ? null : coachBars(coachEvs, out.plan) });
   };
   const kindLabel = (t: Task) => (t.kind === 'review' ? tx.review : t.kind === 'trouble' ? tx.trouble : t.kind === 'loop' ? tx.loop : t.kind === 'seam' ? tx.seam : t.kind === 'join' ? tx.join : t.kind === 'warm' ? tx.warm : t.kind === 'burst' ? tx.burst : t.kind === 'spot' ? tx.spot : tx.chunk1);
   const preLabel = ft.pre === 'probe' ? (he ? 'קריאה ראשונה, בלי טמפו' : 'Read it through, no tempo') : ft.pre === 'hands-R' || ft.pre === 'hands-L' ? `${partAlone(inst, ft.pre === 'hands-R' ? 'R' : 'L', lang)}, ${he ? 'בלי טמפו' : 'no tempo'}` : ft.pre === 'rubato' ? `${together(inst, lang)}, ${he ? 'לאט, בלי טמפו' : 'slowly, no tempo'}` : null;
@@ -766,7 +908,7 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart }: {
   const strip = <StageStrip now={ft.stage === 'review' && !task ? 'review' : ft.stage} reached={reached} memory={!!flow.memory.earned} lang={lang} inst={inst} />;
   const head = (
     <header className="screen-head">
-      <button className="icon-btn" onClick={leave} aria-label={tx.back}>
+      <button className="icon-btn" onClick={back} aria-label={tx.back}>
         <Icon k="back" />
       </button>
       <h1 dir="auto">{p.title}</h1>
@@ -829,7 +971,22 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart }: {
           <span key={i} className={task && i >= task.from && i <= task.to ? 'now' : ''} style={{ ['--m' as string]: x }} title={p.bars[i].number} />
         ))}
       </div>
-      {!task || !drill ? (
+      {debrief ? (
+        // owner 2026-12-04: the one detailed debrief, at the end of the session
+        <section className="set-card pc-debrief" data-session-debrief="1">
+          <h2 className="cl-sub">{he ? 'סיכום התרגול' : 'Session summary'}</h2>
+          <ul>
+            {debrief.map((l) => (
+              <li key={l} dir="auto">
+                {l}
+              </li>
+            ))}
+          </ul>
+          <button className="btn primary" onClick={leave} data-debrief-done="1">
+            {he ? 'סיום' : 'Done'}
+          </button>
+        </section>
+      ) : !task || !drill ? (
         <section className="set-card">
           {line && <p className="pc-coach">{line}</p>}
           <p>{tx.done}</p>
@@ -850,7 +1007,9 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart }: {
           <div className="pc-task">
             <b>{memLabel ?? preLabel ?? kindLabel(task)}</b>
             <span dir="ltr">
-              {barLabel(p, task.from, task.to, lang)} · {tx.tempo} {untimed && wait ? task.tempo : bpm}
+              {barLabel(p, task.from, task.to, lang)}
+              {/* owner 2026-12-04: a played-out repeat is named, never a silent jump back to the start */}
+              {repeatOf(plan, p, task.chunk) && <small data-piece-repeat="1"> ({he ? 'חזרה' : 'repeat'})</small>} · {tx.tempo} {untimed && wait ? task.tempo : bpm}
               <small> / {plan.target}</small>
             </span>
           </div>
@@ -889,7 +1048,8 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart }: {
               focusKey={gen}
               live={untimed ? undefined : live}
               played={toWritten(untimed && wait ? played : running ? playedLive : !untimed && last && lastTask && lastTask.from === task.from && lastTask.to === task.to ? played : undefined)}
-              cursorSource={untimed && wait ? undefined : cursorSource}
+              cursorSource={untimed && wait ? waitSource : cursorSource}
+              fitNext
             />
           )}
           {inst.notation.tab && !ft.memory && <PieceTab piece={p} from={task.from} to={task.to} lang={lang} />}
@@ -902,14 +1062,19 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart }: {
               to={task.to}
               {...(hand ? { hand } : {})}
               lang={lang}
-              onCursor={(b) => setCursor(b)}
+              onCursor={(b) => {
+                waitBeat.current = b === null ? null : b + fromStart.current;
+                tint(b);
+              }}
               bpm={slow}
               onMarks={(mk, pl) => {
+                waitMarks.current = mk;
                 setMarks(mk);
                 setPlayed(pl);
               }}
               onDone={(acc, stops, miss, log) => {
-                setCursor(null);
+                waitBeat.current = null;
+                tint(null);
                 onPre(acc, (stops ?? 0) > 0, miss, log);
               }}
             />
@@ -923,7 +1088,7 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart }: {
                 cal={cal}
                 hear={!ft.memory}
                 autoStart={auto}
-                hold={waiting || talking}
+                hold={waiting || talking || restHolds(rest)}
                 onCount={(on) => {
                   if (on) setRunning(true);
                   // Play pressed while Toni speaks (a brief): the take wins, Toni stops
@@ -932,7 +1097,11 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart }: {
                     setTalking(false);
                   }
                 }}
-                onBeat={(b) => (beatAt.current = b >= 0 ? { beat: b, t: performance.now() } : null)}
+                onBeat={(b) => {
+                  // the take's end (−1): the bar tint keeps the last place (no jump back to the bar's start)
+                  if (b < 0 && beatAt.current) setCursor(beatAt.current.beat);
+                  beatAt.current = b >= 0 ? { beat: b, t: performance.now() } : null;
+                }}
                 liveMarks={!ft.memory && !untimed}
                 onLive={(l) => {
                   const t = l && l.perNote.length ? scoreTake(p, task.from, l.perNote, l.extras) : null;
@@ -943,7 +1112,23 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart }: {
               />
             </div>
           )}
-          {waiting && (
+          {rest === 'open' && (
+            // owner 2026-12-04: a rest is a question — nothing plays or moves on until it is answered
+            <div className="pc-rest-back" data-rest-prompt="1">
+              <div className="pc-rest" role="dialog" aria-modal="true" aria-labelledby="pc-rest-q">
+                <p id="pc-rest-q">{he ? 'הפסקה קצרה?' : 'Take a break?'}</p>
+                <div className="pc-rest-go">
+                  <button className="btn ghost small" onClick={() => answerRest('stop')} data-rest-stop="1">
+                    {he ? 'לעצור כאן' : 'Stop here'}
+                  </button>
+                  <button className="btn primary small" onClick={() => answerRest('continue')} data-rest-continue="1" autoFocus>
+                    {he ? 'להמשיך' : 'Continue'}
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+          {waiting && rest === 'closed' && (
             <button className="btn ghost small pc-next" onClick={next} data-piece-next="1">
               {he ? 'הלאה' : 'Next'} <Icon k="fwd" size={14} />
             </button>

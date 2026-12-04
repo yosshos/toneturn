@@ -1021,16 +1021,29 @@ export function DrillTake({ drill, bpm, lang, onDone, onBeat, drumsOk, onDrums, 
   // A note on the keyboard (or any computer key) = Play: the count-in starts (owner 2026-11-21, hands stay on the keys);
   // on an open brief only after a reading moment.
   useAnyNote(phase === 'ready' && !hold && !autoGo && !askDrums && !drumBlocked && !pianoBlocked && !midiMissing && !calNeeded && !drill.untimed && !theory.busy, () => void startRef.current?.(), briefOpen ? BRIEF_ARM_MS : undefined);
+  // once per mount — and not while the host holds (piece coach review 2 S1: Toni is still talking; the count-in
+  // never cuts the brief, it starts when the hold lifts)
+  const autoFired = useRef(false);
   useEffect(() => {
-    if (!autoGo) return;
+    if (!autoGo || hold || autoFired.current) return;
+    autoFired.current = true;
     prep.skip();
-    const id = window.setTimeout(() => void startRef.current?.(), 0);
-    return () => window.clearTimeout(id);
-    // once, on mount
+    let went = false;
+    const id = window.setTimeout(() => {
+      went = true;
+      void startRef.current?.();
+    }, 0);
+    return () => {
+      window.clearTimeout(id);
+      // a hold that came before the tick: try again when it lifts; once started, never again on this mount
+      if (!went) autoFired.current = false;
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [hold]);
   if (drill.untimed) return <UntimedTake drill={drill} lang={lang} cal={cal} onDone={onDone} />;
   const start = async () => {
+    // a Play press while held counts as the auto-start: the lifted hold never starts the take a second time (review 3 N1)
+    autoFired.current = true;
     if (autoTimer.current !== null) window.clearInterval(autoTimer.current);
     autoTimer.current = null;
     setAutoLeft(0);
