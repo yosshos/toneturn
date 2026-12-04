@@ -32,6 +32,9 @@ import { noteSongScore } from './MySong';
 import { pc } from '../engine/pitch';
 import { COLLA_TEXT, METRIC_NAMES, MOTIF_KIND_NAMES, SCAT_INSTR, SONG_INSTR, TIME_INSTR, VT } from '../content/voiceCourseText';
 import { keepVocalTake } from './recKeep';
+import { emitDetail, type TakeDetail } from '../engine/takeDetail';
+import { scatDetailRows, songDetailRows, timeDetailRows, type ScatChorus } from '../engine/voiceDetail';
+import { improvReportBy } from '../engine/perform';
 import type { LessonResult, Progress, Settings, VocalTake } from '../storage/progress';
 import type { Strings } from '../i18n/strings';
 
@@ -849,7 +852,36 @@ export async function captureTimed(a: {
     take = { grade: res.grade, slots: res.slots, kinds: res.kinds, turns: res.turns };
   }
   if (capAgc !== undefined) take.agc = capAgc;
+  if (!SIMULATED && !take.grade.unclear) emitTimedDetail(item, got, take, plan, span, tonicPc, a.loop);
   return { frames: got, take };
+}
+
+/** SPEC-VOICE-2 §4.5.6: the take's detail rows for the server (time: one; song: a row per phrase and a summary; scat: a
+ *  row per chorus). Fire and forget. */
+function emitTimedDetail(item: VocalItem, got: SungFrame[], take: Take, plan: SongPlan | null, span: { from: number; to: number } | null, tonicPc: number, loop: { phrase: number; scale: number } | null) {
+  try {
+    const m: Record<string, number> = {};
+    for (const x of take.grade.metrics) if (m[x.key] === undefined) m[x.key] = x.value;
+    const c = { lesson: `vocal-${item.level}`, verdict: take.grade.score >= (vocalLevelByRef(item.level)?.pass ?? 0.6) ? 'clean' : 'not', acc: take.grade.score, m, key: item.kind === 'time' ? null : tonicPc, ...(take.agc !== undefined ? { agc: take.agc } : {}), loop, why: take.grade.weakest };
+    let rows: TakeDetail[] = [];
+    if (item.kind === 'time') rows = timeDetailRows(item, voiceOnsets(got), take.feel ?? null, c);
+    else if (item.kind === 'song' && plan && span && take.song) rows = songDetailRows(item, take.song, plan, span.from, span.to, c);
+    else if (item.kind === 'scat' && item.scat) {
+      const ch = scatChart(item, tonicPc);
+      const loops = item.scat.loops ?? 1;
+      const per = ch.beats / loops;
+      const beat = 60 / item.scat.bpm;
+      const choruses: ScatChorus[] = Array.from({ length: loops }, (_, k) => {
+        if (take.slots) return { slots: take.slots.slice((k * per) / 2, ((k + 1) * per) / 2) };
+        const fr = got.filter((f) => f.t >= k * per * beat && f.t < (k + 1) * per * beat).map((f) => ({ ...f, t: f.t - k * per * beat }));
+        return { report: improvReportBy(fr, ch.pcsAt, item.scat!.bpm) };
+      });
+      rows = scatDetailRows(item, choruses, c);
+    }
+    for (const r of rows) emitDetail(r);
+  } catch {
+    /* never in the way of the take */
+  }
 }
 /** The bar(s) of a time item: one cell per eighth, the targets marked, the current beat lit. */
 function BeatStrip({ item, beatNow }: { item: VocalItem; beatNow: number }) {

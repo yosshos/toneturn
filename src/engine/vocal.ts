@@ -362,6 +362,8 @@ export interface MelodyNote {
   octave?: boolean;
   /** With a grid (SPEC-SUNG-TIME §13.2): the onset against its written place (ms, + late / − early); null = not heard. */
   onsetMs?: number | null;
+  /** SPEC-VOICE-2 §4.5.6: the sung pitch (fractional MIDI, the segment's or the window's median), for the signed octave. */
+  sung?: number;
 }
 
 /** A Voice-course take's grid on the frames' clock (SPEC-SUNG-TIME §12.3): beat 1 at `zero`, the written onsets. */
@@ -445,7 +447,7 @@ export function melodyMetrics(frames: SungFrame[], targets: number[], beatSec?: 
     j = found + 1;
     matched.push({ i, seg });
     const { settle, overshoot } = settleOvershoot(frames, seg, targets, i);
-    notes.push({ target: targets[i], cents: fold((seg.midi - targets[i]) * 100), settleMs: settle, overshoot, start: seg.start });
+    notes.push({ target: targets[i], cents: fold((seg.midi - targets[i]) * 100), settleMs: settle, overshoot, start: seg.start, sung: seg.midi });
   }
   // Octave-aware: the whole item may sit an octave (or more) away from the written one — a low voice singing a
   // treble line — but every note must keep that octave. A note that jumps an octave against the rest is wrong.
@@ -485,6 +487,7 @@ export function melodyMetrics(frames: SungFrame[], targets: number[], beatSec?: 
         overshoot: so ? so.overshoot : 0,
         start: wn.onset,
         onsetMs: wn.onset === null ? null : Math.round((wn.onset - a) * 1000),
+        ...(wn.midi !== null ? { sung: wn.midi } : {}),
         ...(wn.octave ? { octave: true } : {}),
         measured: !!so,
       };

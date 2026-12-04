@@ -64,7 +64,8 @@ import { BrowserPitchCapture } from '../speech/pitchCapture';
 import { namingFor, testResult, type LessonResult, type Progress, type Settings, type VocalTake } from '../storage/progress';
 import { piano, SIMULATED, store } from './services';
 import { passCents, TIMED_KINDS } from '../engine/vocal';
-import { emitDetail, sungDetailOf, type SungNoteDetail } from '../engine/takeDetail';
+import { centsOctave, emitDetail, sungDetailOf, type SungNoteDetail } from '../engine/takeDetail';
+import { noteDbHold } from '../engine/voiceDetail';
 import { familyOfRef, isNewLevel, NEW_LEVEL_NAMES, sparsePassOk, VOICE_FAMILIES, vocalLevelByRef, voiceItemTags, voiceLevelUnlocked } from '../engine/voiceFamilies';
 import { earInstruction, earReference, earReplayNote, earShown, sessionEarItem } from '../engine/voiceEar';
 import { partEvents, sessionKeyItem } from '../engine/voiceTop';
@@ -1188,7 +1189,7 @@ function VocalSession({
     setTakeGrid(grid);
     const g = got ? (MORE_KINDS.includes(item.kind) ? gradeMore(item, got, range, grid) : gradeTake(item, got, range, style, noteIdx, grid)) : { unclear: true, score: 0, metrics: [], weakest: null };
     setGrade(g);
-    if (!g.unclear && !SIMULATED) noteVocalDetail(g);
+    if (!g.unclear && !SIMULATED) noteVocalDetail(g, got ?? [], grid, agc);
     if (!g.unclear && g.score >= 0.8) strongTakes.current[item.id] = (strongTakes.current[item.id] ?? 0) + 1;
     if (audio) setAudioUrl(URL.createObjectURL(audio));
     // My recordings (SPEC-PHRASE-STUDIO §6.1): every graded take keeps its sung notes, and its audio unless switched off.
@@ -1210,19 +1211,39 @@ function VocalSession({
     }
   };
 
-  /** The take's detail row for the server (engine/takeDetail.ts): per note the target, cents, octave and verdict
-   *  (Voice rule: the course's pass band); a melody's onsets in ms from its first sung note. Fire and forget. */
-  const noteVocalDetail = (g: TakeGrade) => {
+  /** The take's detail row for the server (engine/takeDetail.ts): per note the target, cents, signed octave, the onset
+   *  against the take's grid (SPEC-VOICE-2 §4.5.6; null without a grid), the verdict, its level against the take's
+   *  median and the share of its span held; the take's metrics, key and `agc`. Fire and forget. */
+  const noteVocalDetail = (g: TakeGrade, frames: SungFrame[], grid: MelodyGrid | null, agc: boolean | undefined) => {
     try {
       const pass = passCents(item.difficulty);
       const mel = g.melody?.notes;
-      const t0 = mel?.find((n) => n.start !== null)?.start ?? null;
+      const spans: ([number, number] | null)[] = mel
+        ? mel.map((n, i) => {
+            if (grid) return [grid.onsets[i], grid.onsets[i + 1] ?? grid.end ?? grid.onsets[i] + grid.beat];
+            if (n.start === null) return null;
+            const nx = mel.slice(i + 1).find((x) => x.start !== null)?.start;
+            return [n.start, nx ?? n.start + 0.6];
+          })
+        : [];
+      const lv = noteDbHold(frames, spans);
       const notes: SungNoteDetail[] = mel
-        ? mel.map((n) => ({ t: n.target, c: n.cents === null ? null : Math.round(n.cents), o: n.octave ? 1 : 0, on: n.start !== null && t0 !== null ? Math.round((n.start - t0) * 1000) : null, v: n.cents === null ? 'missed' : n.octave ? 'octave' : Math.abs(n.cents) <= pass ? 'ok' : 'off' }))
+        ? mel.map((n, i) => ({
+            t: n.target,
+            c: n.cents === null ? null : Math.round(n.cents),
+            o: n.sung !== undefined ? centsOctave(n.sung, n.target).o : n.octave ? 1 : 0,
+            on: grid && n.start !== null && grid.onsets[i] !== undefined ? Math.round((n.start - grid.onsets[i]) * 1000) : null,
+            v: n.cents === null ? 'missed' : n.octave ? 'octave' : Math.abs(n.cents) <= pass ? 'ok' : 'off',
+            db: lv[i]?.db ?? null,
+            h: lv[i]?.h ?? null,
+          }))
         : g.hold && targets[noteIdx] !== undefined
           ? [{ t: targets[noteIdx], c: Math.round(g.hold.intonation), o: 0, on: null, v: Math.abs(g.hold.intonation) <= pass ? 'ok' : 'off' }]
           : [];
-      emitDetail(sungDetailOf({ id: multiNote(item) ? `${item.id}#${noteIdx}` : item.id, rule: 'voice', form: 'vocal', passCents: pass, lesson: typeof level === 'number' ? `vocal-${level}` : String(level), verdict: g.score >= 0.6 ? 'clean' : 'not', acc: g.score, tempo: item.bpm ?? null, notes, why: g.weakest }));
+      const m: Record<string, number> = {};
+      for (const x of g.metrics) if (m[x.key] === undefined) m[x.key] = x.value;
+      const key = targets.length ? targets[0] - (item.steps?.[0] ?? 0) : null;
+      emitDetail(sungDetailOf({ id: multiNote(item) ? `${item.id}#${noteIdx}` : item.id, rule: 'voice', form: 'vocal', passCents: pass, lesson: typeof level === 'number' ? `vocal-${level}` : String(level), verdict: g.score >= 0.6 ? 'clean' : 'not', acc: g.score, tempo: item.bpm ?? null, notes, why: g.weakest, m, key, ...(agc !== undefined ? { agc } : {}) }));
     } catch {
       /* never in the way of the take */
     }

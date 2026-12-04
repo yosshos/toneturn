@@ -305,11 +305,15 @@ export function waitDetailOf(c: PieceCtx, w: WaitLog): TakeDetail {
  *  target (−1 below, +1 above, 0 the same), onset against its grid place (ms, + = late; null = no grid / not found),
  *  and the note's verdict. */
 export interface SungNoteDetail {
-  t: number;
+  /** Target MIDI; null = no written pitch (a timed onset, SPEC-VOICE-2 §4.5.6 `time`). */
+  t: number | null;
   c: number | null;
   o: number;
   on: number | null;
   v: string;
+  /** SPEC-VOICE-2 §4.5.6: the note's level against the take's median (dB), and the share of its written length held. */
+  db?: number | null;
+  h?: number | null;
 }
 
 export interface SungCtx {
@@ -317,8 +321,17 @@ export interface SungCtx {
   id: string;
   /** Which rule graded it (engine/sungRule.ts): Ear = the right note; Voice = in tune too. */
   rule: 'ear' | 'voice';
-  /** single note, sequence, run, or a Voice-trainer take. */
-  form: 'note' | 'seq' | 'run' | 'vocal';
+  /** single note, sequence, run, a Voice-trainer take, or (SPEC-VOICE-2 §4.5.6) a timed Voice take: time / song / scat. */
+  form: 'note' | 'seq' | 'run' | 'vocal' | 'time' | 'song' | 'scat';
+  /** SPEC-VOICE-2 §4.5.6, the take: its metrics, the generator seed, the key (tonic MIDI or pitch class), automatic gain
+   *  control, a practice loop. */
+  m?: Record<string, number> | null;
+  seed?: number | null;
+  key?: number | null;
+  agc?: boolean;
+  loop?: { phrase: number; scale: number } | null;
+  /** The form's own extra fields (a song phrase's scores, a scat chorus's chord-tone counts). */
+  more?: Record<string, unknown>;
   passCents?: number;
   lesson?: string | null;
   verdict: string;
@@ -345,12 +358,20 @@ export function centsOctave(sung: number, target: number): { c: number; o: numbe
 
 /** A sung take as a detail row. Pure. */
 export function sungDetailOf(c: SungCtx): TakeDetail {
+  // SPEC-VOICE-2 §4.5.6: `db` and `h` are appended after the five old positions (the server reads by position).
+  const wide = c.notes.some((n) => n.db !== undefined || n.h !== undefined);
   const d: Record<string, unknown> = {
     rule: c.rule,
     form: c.form,
     ...(c.passCents !== undefined ? { pass: c.passCents } : {}),
     ...(c.lesson ? { lesson: c.lesson } : {}),
-    notes: c.notes.slice(0, MAX_SUNG_NOTES).map((n) => [n.t, n.c, n.o, n.on, n.v]),
+    notes: c.notes.slice(0, MAX_SUNG_NOTES).map((n) => (wide ? [n.t, n.c, n.o, n.on, n.v, num(n.db), n.h === undefined || n.h === null ? null : Math.round(n.h * 100) / 100] : [n.t, n.c, n.o, n.on, n.v])),
+    ...(c.m ? { m: Object.fromEntries(Object.entries(c.m).filter(([, v]) => typeof v === 'number' && Number.isFinite(v)).map(([k, v]) => [k, r1(v)])) } : {}),
+    ...(c.seed !== undefined && c.seed !== null ? { seed: c.seed } : {}),
+    ...(c.key !== undefined && c.key !== null ? { key: c.key } : {}),
+    ...(c.agc !== undefined ? { agc: c.agc } : {}),
+    ...(c.loop ? { loop: c.loop } : {}),
+    ...(c.more ?? {}),
     ...(c.notes.length > MAX_SUNG_NOTES ? { of: c.notes.length } : {}),
     ...(c.tuning !== undefined && c.tuning !== null ? { tuning: c.tuning } : {}),
     ...(c.inTime ? { inTime: c.inTime } : {}),

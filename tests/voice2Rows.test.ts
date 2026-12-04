@@ -1,0 +1,100 @@
+// SPEC-VOICE-2 §4.5.6 / §8 V2-ROW-1: the detail rows of the voice course's timed takes (VoiceTimed) — time: one row a
+// take; song: a row per phrase and a summary; scat: a row per chorus — every row under DETAIL_MAX_CHARS, even at the
+// largest sizes. Also the Voice-trainer row: signed octave, `on` against the grid, `db` / `h` after the old positions.
+import { describe, expect, it } from 'vitest';
+import { centsOctave, DETAIL_MAX_CHARS, sungDetailOf } from '../src/engine/takeDetail';
+import { noteDbHold, scatDetailRows, songDetailRows, timeDetailRows } from '../src/engine/voiceDetail';
+import { DEFAULT_RANGE, type VocalItem } from '../src/engine/vocal';
+import { songPlan, voiceSong, type SongGrade } from '../src/engine/voiceSongs';
+import { vocalLevelByRef } from '../src/engine/voiceFamilies';
+import type { SungFrame } from '../src/engine/sing';
+
+const common = { verdict: 'clean', acc: 0.8, m: { onset: 12.345, spread: 30 }, key: 7, agc: false, loop: null };
+const size = (d: unknown) => JSON.stringify(d).length;
+
+describe('V2-ROW-1: VoiceTimed rows', () => {
+  it('time: one row a take, every onset with t = null and `on` against the grid', () => {
+    const item = vocalLevelByRef(1101)!.items[0];
+    const beat = 60 / item.time!.bpm;
+    const onsets = item.time!.hits.map((h, k) => h * beat + (k % 2 ? 0.03 : -0.02));
+    const rows = timeDetailRows(item, [...onsets, 99], null, common);
+    expect(rows).toHaveLength(1);
+    const r = rows[0];
+    expect(r.d.form).toBe('time');
+    const notes = r.d.notes as unknown[][];
+    expect(notes).toHaveLength(Math.min(48, onsets.length + 1));
+    expect(notes[0][0]).toBeNull();
+    expect(notes[0][3]).toBe(-20);
+    expect(notes[1][3]).toBe(30);
+    expect(r.d.m).toEqual({ onset: 12.3, spread: 30 });
+    expect(r.d.agc).toBe(false);
+    expect(size(r.d)).toBeLessThan(DETAIL_MAX_CHARS);
+    // the most onsets a take can have still fits
+    const many = timeDetailRows(item, Array.from({ length: 400 }, (_, k) => k * 0.11), null, common);
+    expect(many).toHaveLength(1);
+    expect(size(many[0].d)).toBeLessThan(DETAIL_MAX_CHARS);
+  });
+
+  it('song: a row per phrase (`<id>#p<i>`) and one summary row, each under the cap', () => {
+    const song = voiceSong('twinkle')!;
+    const plan = songPlan(song, DEFAULT_RANGE);
+    const item = { id: 'vf1303-1', level: 1303, kind: 'song', seconds: 30, reference: 'before', song: { id: 'twinkle', band: true, rhythm: true, need: 0.75 }, difficulty: 1100 } as VocalItem;
+    const from = 0;
+    const to = plan.bars - 1;
+    const sel = plan.notes.filter((n) => n.bar >= from && n.bar <= to);
+    const grade: SongGrade = {
+      phrases: plan.phrases.map((ph) => ({ i: ph.i, pitch: 0.9, time: 0.8, breath: 1, score: 0.85, sung: ph.notes.length, notes: ph.notes.length })),
+      score: 0.85,
+      mean: 0.85,
+      weakest: 0,
+      feel: null,
+      drift: null as unknown as SongGrade['drift'],
+      chorusDb: null,
+      notePitch: sel.map((_, k) => (k % 3 ? 0.9 : null)),
+    };
+    const rows = songDetailRows(item, grade, plan, from, to, common);
+    expect(rows).toHaveLength(plan.phrases.length + 1);
+    plan.phrases.forEach((ph, k) => expect(rows[k].id).toBe(`vf1303-1#p${ph.i}`));
+    expect(rows[rows.length - 1].id).toBe('vf1303-1');
+    for (const r of rows) {
+      expect(r.d.form).toBe('song');
+      expect(size(r.d)).toBeLessThan(DETAIL_MAX_CHARS);
+    }
+  });
+
+  it('scat: a row per chorus with the chord-tone counts of its mode', () => {
+    const item = { id: 'vf1502-1', level: 1502, kind: 'scat', seconds: 30, reference: 'before', scat: { mode: 'guide', chart: 'Dm7 | G7 | Cmaj7 | Cmaj7', style: 'swing', bpm: 96, loops: 2 }, difficulty: 1400 } as VocalItem;
+    const rows = scatDetailRows(item, [{ slots: ['ok', 'off', null, 'ok'] }, { slots: ['ok', 'ok', 'ok', 'ok'] }], common);
+    expect(rows).toHaveLength(2);
+    expect(rows[0].d).toMatchObject({ form: 'scat', mode: 'guide', chorus: 0, ok: 2, off: 1, none: 1 });
+    expect(rows[1].id).toBe('vf1502-1#c1');
+    const land = scatDetailRows({ ...item, scat: { ...item.scat!, mode: 'landing', loops: 1 } }, [{ report: { notes: 12, strongChordTones: 0.75, endsOnChordTone: true, rhythmicVariety: 2, rangeSemis: 9, chromaticApproaches: 0.2, score: 0.8, tips: [] } }], common);
+    expect(land).toHaveLength(1);
+    expect(land[0].id).toBe('vf1502-1');
+    expect(land[0].d).toMatchObject({ notes: 12, strong: 0.75, ends: true });
+    for (const r of [...rows, ...land]) expect(size(r.d)).toBeLessThan(DETAIL_MAX_CHARS);
+  });
+});
+
+describe('§4.5.6 Voice-trainer row fields', () => {
+  it('`o` is signed (an octave below is −1), and `db` / `h` sit after the five old positions', () => {
+    expect(centsOctave(48.1, 60).o).toBe(-1);
+    expect(centsOctave(72, 60).o).toBe(1);
+    const r = sungDetailOf({ id: 'x', rule: 'voice', form: 'vocal', verdict: 'clean', acc: 1, notes: [{ t: 60, c: 5, o: -1, on: 40, v: 'ok', db: -2.04, h: 0.876 }] });
+    expect((r.d.notes as unknown[][])[0]).toEqual([60, 5, -1, 40, 'ok', -2, 0.88]);
+    // rows without them keep the five positions
+    const old = sungDetailOf({ id: 'x', rule: 'voice', form: 'vocal', verdict: 'clean', acc: 1, notes: [{ t: 60, c: 5, o: 0, on: null, v: 'ok' }] });
+    expect((old.d.notes as unknown[][])[0]).toHaveLength(5);
+  });
+
+  it('noteDbHold: the level against the take median and the held share; blanked frames are unknown', () => {
+    const frames: SungFrame[] = [];
+    for (let t = 0; t < 2; t += 0.02) frames.push({ t, hz: t < 1 ? 262 : t < 1.5 ? 294 : null, confidence: t < 1.5 ? 0.95 : 0, rms: t < 1 ? 0.1 : 0.05 });
+    frames[10] = { ...frames[10], hz: null, confidence: 0, blanked: true };
+    const [a, b, c] = noteDbHold(frames, [[0, 1], [1, 2], null]);
+    expect(a.h).toBe(1); // the blanked frame neither voiced nor a gap
+    expect(b.h).toBeCloseTo(0.5, 1);
+    expect(a.db!).toBeGreaterThan(b.db!);
+    expect(c).toEqual({ db: null, h: null });
+  });
+});
