@@ -9,7 +9,7 @@ import { AUDIT7_PLACEMENT } from '../src/engine/audit7Placement';
 import { eligible, guitarGradeBase, guitarPathDifficulty, PATH_CAP, stepCatalogue } from '../src/engine/path';
 import { hasRubato } from '../src/engine/drills/rubato';
 import { VOICE_TOP_DIFF, VOICE_TOP_FAMILIES, VOICE_TOP_LEVELS, keyedBase, partEvents, sessionKeyItem } from '../src/engine/voiceTop';
-import { VOICE_FAMILIES, vocalLevelByRef, NEW_LEVEL_NAMES } from '../src/engine/voiceFamilies';
+import { VOICE_FAMILIES, vocalLevelByRef, NEW_LEVEL_NAMES, SPARSE_LEVELS, withRepeats } from '../src/engine/voiceFamilies';
 import { itemTargets } from '../src/engine/vocal';
 import { voiceSong } from '../src/engine/voiceSongs';
 import { VOICE_TOP_SONGS } from '../src/content/voiceTopSongs';
@@ -31,6 +31,9 @@ const mod12 = (n: number) => ((n % 12) + 12) % 12;
 const GUITAR = guitarCatalog();
 const fam = (id: string) => GUITAR.find((f) => f.id === id)!;
 const keysOf = (k: number[] | 'major' | 'minor') => (Array.isArray(k) ? k : []);
+
+/** A level with its items in id order (the ramp orders a sparse level's repeats among its items). */
+const byId = <T extends { items: { id: string }[] }>(l: T): T => ({ ...l, items: [...l.items].sort((a, b) => a.id.localeCompare(b.id)) });
 
 describe('guitar above grade 8', () => {
   it('the grade formula reaches diploma grades under PATH_CAP (9 ≈ 1680, 10 ≈ 1780, 11 ≈ 1880)', () => {
@@ -253,7 +256,9 @@ describe('the voice top ladder', () => {
     for (const f of VOICE_TOP_FAMILIES) expect(VOICE_FAMILIES.some((x) => x.id === f.id), f.id).toBe(true);
     for (const lv of VOICE_TOP_LEVELS) {
       expect(NEW_LEVEL_NAMES[lv.level], `${lv.level} name`).toBeTruthy();
-      expect(vocalLevelByRef(lv.level)).toBe(lv);
+      // SPEC-VOICE-2 §4.2: a two-item level carries its repeats in another key (withRepeats)
+      if (SPARSE_LEVELS.has(lv.level)) expect(byId(vocalLevelByRef(lv.level)!)).toEqual(byId(withRepeats(lv)));
+      else expect(vocalLevelByRef(lv.level)).toBe(lv);
       for (const it of lv.items) expect(it.difficulty, it.id).toBeGreaterThan(1700);
     }
     const steps = stepCatalogue().filter((s) => s.kind === 'vocal');

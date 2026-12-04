@@ -3456,7 +3456,7 @@ export function App() {
     // classic one; every pick through the one offer gate. Any failure falls back to the classic plan.
     if (daOn(s, course.id) && !tmpl) {
       try {
-        const da = daPlan({ s, starts: startsNow(), ds: dsW, items: progress.drillItems ?? {}, course: course.id, day: today, T: Math.max(5, baseMinutes - (teacherTp ? teacherTp.minutes - teacherTp.extend : 0)), reviewsDue: inp.reviewsDue, view: pathView, midi: !!s.midiInput, input: !!s.midiInput || !s.noMic, currentPiece: course.id === 'keys' ? curPiece : null });
+        const da = daPlan({ s, starts: startsNow(), ds: dsW, items: progress.drillItems ?? {}, course: course.id, day: today, T: Math.max(5, baseMinutes - (teacherTp ? teacherTp.minutes - teacherTp.extend : 0)), reviewsDue: inp.reviewsDue, view: pathView, midi: !!s.midiInput, input: !!s.midiInput || !s.noMic, currentPiece: course.id === 'keys' ? curPiece : null, ...(course.id === 'voice' ? { voice: { vocal: progress.vocal, axisRows: progress.axisRows, mic: !s.noMic } } : {}) });
         if (da) return { blocks: withTeacher(da.blocks, teacherTp), reason: null, da };
       } catch (e) {
         console.warn('daily plan: falling back to the classic workout', e);
@@ -3466,7 +3466,7 @@ export function App() {
     const why = sessionReason(inp);
     return { blocks: suggestWorkout(inp), reason: why ? reasonLine(why, improvMode(course.id, dsW.emphasis, mainStyle)) : null, da: null as DaPlan | null };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pathView, baseMinutes, tmplRaw, s.goal, s.examPrep, s.jazzFocus, s.jazzOpen, s.styleFocus, s.styleTaste, s.aiTilt, s.pathPacks, s.mode, s.noSing, s.noMic, progress.review.length, today, progress.history.length, piecesDueN, curPiece, s.pathMode, teacherTp, s.drills?.emphasis, sessionNeed, s.dailyPlan, s.pace, s.practiceDays, s.midiInput, progress.drillItems]);
+  }, [pathView, baseMinutes, tmplRaw, s.goal, s.examPrep, s.jazzFocus, s.jazzOpen, s.styleFocus, s.styleTaste, s.aiTilt, s.pathPacks, s.mode, s.noSing, s.noMic, progress.review.length, today, progress.history.length, piecesDueN, curPiece, s.pathMode, teacherTp, s.drills?.emphasis, sessionNeed, s.dailyPlan, s.pace, s.practiceDays, s.midiInput, progress.drillItems, progress.vocal, progress.axisRows]);
   // Zoom-out D #5: back after a gap of COMEBACK_GAP_DAYS or more, today's suggestion is one short, easy block — never
   // the full-length plan (src/engine/comeback.ts; the plan builders stay as they are). A saved default is left alone.
   const comeback = useMemo(() => {
@@ -4292,7 +4292,14 @@ export function App() {
       if (b.target.game === 'drills') beginRun({ origin: 'drills', label: 'technique', drillFrom: 'workout', chartQueue: tunesQ });
       go(b.target.game as Route);
     }
-    else go('vocal');
+    else {
+      // SPEC-VOICE-2 §4.4: a daily-plan voice block opens its level (or the vocal warm-up on its own exercises)
+      if (b.target.kind === 'vocal' && (b.target.refs?.length || b.target.warm)) {
+        setVocalWarmup(!!b.target.warm && !b.target.refs?.length);
+        setVocalLevel(b.target.refs?.[0] ?? null);
+      }
+      go('vocal');
+    }
   };
   const startWorkout = () => {
     void piano.unlock();

@@ -1244,6 +1244,11 @@ const median = (xs: number[]) => {
   return s[Math.floor(s.length / 2)];
 };
 
+/** SPEC-VOICE-2 §4.2 (AUD F1.2): beginner pacing on the voice path — below this rating v-breath / v-scale slow down, and a
+ *  vocal step this far above the median of its unit's ladder steps waits a unit. */
+export const PACE_BELOW = 1100;
+export const PACE_ABOVE_MEDIAN = 200;
+
 /** Build the path (§5): past units (facts), the current unit (frozen), and the next two projected units. */
 export function buildPath(inp: PathInput): PathView {
   const byId = new Map(stepCatalogue().map((s) => [s.id, s] as const));
@@ -1467,7 +1472,39 @@ export function buildPath(inp: PathInput): PathView {
    */
   // SPEC-STYLE-FOCUS §4: a styled level's place — 1 the main style, 2 an "also" style, 0 core (jazz included), −1 other.
   const styleRank = (s: PathStep | undefined): number => (inp.styleFocus && s?.ladder ? pathStyleRank(inp.styleFocus, ladderStyleOf(s.ladder.ref)) : 0);
-  const pickLadder = (room: number, scheduled: Set<string>, styleUnit = false): PathStep[] => {
+  /**
+   * SPEC-VOICE-2 §4.2 (AUD F1.2), beginner pacing, voice only: below rating 1100 v-breath and v-scale bring a new level
+   * at most every other unit (their last unit, from the frozen units and the units built here); a `vocal:*` step 200 or
+   * more above the median of the unit's ladder steps waits for the next unit (once: it is never deferred twice), and its
+   * ladder slot goes to the next family. "Once" survives a rebuild: a step that a frozen unit could already have held
+   * back (open then, far above that unit's ladder median, not in it) is never held back again (`heldBefore`).
+   */
+  const PACED_FAMILIES = new Set(['v-breath', 'v-scale']);
+  const pacedUnit = new Map<string, number>();
+  for (const f of frozen) for (const id of f.steps) {
+    const s = byId.get(id);
+    const fam = s?.ladder?.family;
+    if (s && fam && PACED_FAMILIES.has(fam) && s.difficulty < PACE_BELOW) pacedUnit.set(fam, Math.max(pacedUnit.get(fam) ?? 0, f.n));
+  }
+  const deferredOnce = new Set<string>();
+  const unitOfStep = new Map<string, number>();
+  for (const f of frozen) for (const id of f.steps) unitOfStep.set(id, f.n);
+  const ladderMedian = (ids: readonly string[]): number | null => {
+    const d = ids.map((id) => byId.get(id)).filter((s): s is PathStep => !!s?.ladder).map((s) => s.difficulty);
+    return d.length ? median(d) : null;
+  };
+  /** Whether a frozen unit could already have held this step back (the deferral is then spent). */
+  const heldBefore = (s: PathStep): boolean => {
+    const prev = ladderPrev.get(s.id);
+    if (prev && !unitOfStep.has(prev) && !taken.has(prev)) return false; // its previous level is not behind it yet
+    const from = prev ? (unitOfStep.get(prev) ?? 0) : 0; // open after its previous level's unit (0: before any unit)
+    return frozen.some((f) => {
+      if (f.n <= from || f.steps.includes(s.id)) return false;
+      const med = ladderMedian(f.steps);
+      return med !== null && s.difficulty >= med + PACE_ABOVE_MEDIAN;
+    });
+  };
+  const pickLadder = (room: number, scheduled: Set<string>, styleUnit = false, unitNo = 0, skipFams: ReadonlySet<string> = new Set()): PathStep[] => {
     let fams = byDifficulty(openFamilies(), scheduled);
     if (inp.styleFocus) {
       // A style unit leads with the main style's next levels (the "also" styles' only when the main has none ready);
@@ -1485,6 +1522,7 @@ export function buildPath(inp: PathInput): PathView {
     let fresh = 0;
     for (const f of fams) {
       if (out.length >= room) break;
+      if (skipFams.has(f)) continue;
       const next = nextLevel(f, scheduled);
       if (!next) continue;
       // A wait on another family: below EARLY_PREREQ_BELOW that level is passed in an earlier unit, never the same one.
@@ -1493,10 +1531,24 @@ export function buildPath(inp: PathInput): PathView {
       if (unstarted && fresh >= 1) continue;
       // (A family already started keeps going; a new one waits until the first steps are past its level.)
       if (firstPending && unstarted && next.difficulty >= firstCap) continue;
+      // SPEC-VOICE-2 §4.2 beginner pacing: a paced family's new level below 1100 every other unit at most
+      if (next.kind === 'vocal' && PACED_FAMILIES.has(f) && next.difficulty < PACE_BELOW && unitNo - (pacedUnit.get(f) ?? -Infinity) < 2) continue;
       if (unstarted) fresh++;
       out.push(next);
       scheduled.add(next.id);
     }
+    // SPEC-VOICE-2 §4.2 beginner pacing: a vocal step far above the unit's ladder steps waits for the next unit (once);
+    // its slot is refilled from the other families
+    if (!skipFams.size && out.some((s) => s.kind === 'vocal')) {
+      const med = median(out.map((s) => s.difficulty));
+      const wait = out.filter((s) => s.kind === 'vocal' && s.ladder && s.difficulty >= med + PACE_ABOVE_MEDIAN && !deferredOnce.has(s.id) && !heldBefore(s));
+      if (wait.length) {
+        for (const s of wait) deferredOnce.add(s.id);
+        for (const s of out) scheduled.delete(s.id);
+        return pickLadder(room, scheduled, styleUnit, unitNo, new Set(wait.map((s) => s.ladder!.family)));
+      }
+    }
+    for (const s of out) if (s.kind === 'vocal' && s.ladder && PACED_FAMILIES.has(s.ladder.family) && s.difficulty < PACE_BELOW) pacedUnit.set(s.ladder.family, unitNo);
     return out;
   };
 
@@ -1511,7 +1563,7 @@ export function buildPath(inp: PathInput): PathView {
     // SPEC-STYLE-FOCUS §2: a jazz step is sought from the course's jazz start (no lock: only where it starts).
     const near = (s: PathStep, f: number) => Math.abs(s.difficulty - ((inp.jazzStart && isJazzStep(s) ? Math.max(f, inp.jazzStart - 150) : f) + 50)) - (inTheme(s.sub, theme) ? 120 : 0) - (inp.jazzFocus && isJazzStep(s) ? 120 : 0);
     const slots = L - 1 /* checkpoint */ - (inp.reviewDue >= 3 && n === units.length + 1 ? 1 : 0);
-    const ladder = pickLadder(Math.ceil(slots / 2), scheduled, isStyleUnit(n));
+    const ladder = pickLadder(Math.ceil(slots / 2), scheduled, isStyleUnit(n), n);
     const open = all.filter((s) => !taken.has(s.id) && !s.ladder && !isUnitEndStep(s));
     const live = [...new Set(open.map((s) => s.domain))];
     const shares = unitShares(weights, live, slots - ladder.length, n);

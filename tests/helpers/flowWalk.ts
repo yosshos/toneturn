@@ -23,6 +23,8 @@ export interface WalkUnit {
   quick?: Set<string>;
   /** The frontier of a skill when the unit was built. */
   fr: (skill: SkillId) => number;
+  /** The ids of the unit projected right after this one when it was built (before the freeze). */
+  next?: string[];
 }
 export interface Walk {
   units: WalkUnit[];
@@ -41,7 +43,7 @@ export function courseBase(course: CourseId, track: PathInput['track'], plays: s
   return { ...courseInput({ ...baseInput, track, plays, packs: jazz === 'on' ? ['jazz'] : [] }, course, false, jazz === 'focus'), ladderFamilies: ladderFamiliesFor(course, DEFAULT_DRILL_SETTINGS), ladderHidden: ladderHiddenFor(course, undefined, undefined, false, DEFAULT_DRILL_SETTINGS) };
 }
 
-export function walkPath(course: CourseId, track: PathInput['track'], model: Model, maxUnits: number, opts: { plays?: string[]; placeAt?: number; jazz?: JazzMode } = {}): Walk {
+export function walkPath(course: CourseId, track: PathInput['track'], model: Model, maxUnits: number, opts: { plays?: string[]; placeAt?: number; jazz?: JazzMode; /** Steps passed before the walk. */ done?: string[] } = {}): Walk {
   const inp0 = courseBase(course, track, opts.plays, opts.jazz);
   let facts: PathFacts = {};
   let ratings: Ratings = {};
@@ -62,6 +64,7 @@ export function walkPath(course: CourseId, track: PathInput['track'], model: Mod
     const placedBy = earPlacedBy(Object.fromEntries([...skills].map((k) => [k, { low: (opts.placeAt ?? 1300) - 100 }])));
     facts = { tests, placedBy };
   }
+  if (opts.done?.length) facts = { ...facts, steps: { ...(facts.steps ?? {}), ...Object.fromEntries(opts.done.map((id) => [id, { stars: 3, at: at(0) }])) } };
   const units: WalkUnit[] = [];
   let ended = false;
   let last: ReturnType<typeof buildPath> | null = null;
@@ -79,7 +82,8 @@ export function walkPath(course: CourseId, track: PathInput['track'], model: Mod
     for (const uu of v.units) for (const x of uu.steps) if ((x.state === 'tested' || x.state === 'placed') && uu.status !== 'projected') before.add(x.step.id);
     const ids = cur.steps.map((x) => x.step.id);
     const snap = inp;
-    units.push({ ids, before, quick: new Set(cur.steps.filter((x) => x.catchup).map((x) => x.step.id)), fr: (k) => frontierOf(k, snap) });
+    const nextU = v.units.find((x) => x.status === 'projected');
+    units.push({ ids, before, quick: new Set(cur.steps.filter((x) => x.catchup).map((x) => x.step.id)), fr: (k) => frontierOf(k, snap), ...(nextU ? { next: nextU.steps.map((x) => x.step.id) } : {}) });
     const steps = { ...(facts.steps ?? {}) };
     const stamp = at(clock);
     for (const x of cur.steps) {

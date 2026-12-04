@@ -17,8 +17,8 @@ import { sectionRanks } from '../engine/sectionRank';
 import { lickPool } from '../engine/vocab';
 import { focusOf, improvStyleFor } from '../engine/styleFocus';
 import { READING_FAMILY, sightForToday, sightLevelOf, type StoredSight } from '../engine/channelPlan';
-import { canOffer, offerFilter, type OfferCtx, type OfferItem, type OfferLearner } from '../engine/offer/gate';
-import { conceptStepOf } from '../engine/workout2';
+import { canOffer, offerFilter, plainLearner, type OfferCtx, type OfferItem, type OfferLearner } from '../engine/offer/gate';
+import { conceptStepOf, warmMinutes } from '../engine/workout2';
 import type { PathView } from '../engine/path';
 import {
   allocate,
@@ -26,8 +26,11 @@ import {
   belowMinimum,
   daSupported,
   daysLeftOf,
+  defaultHostOf,
   doseQuota,
+  VOICE_DA_ON,
   dosesOwed,
+  gameBlockMinutes,
   lagOf,
   paceOf,
   pickCells,
@@ -37,6 +40,7 @@ import {
   weekCover,
   weekStartOf,
   weeklyCountOf,
+  type AxisHost,
   type CandCell,
   type CoverLog,
   type Pace,
@@ -45,6 +49,14 @@ import {
 import { matrixInst, matrixTierOf, dayKeyIfKept } from './todayTech';
 import { homeAxisOf } from '../engine/daHome';
 import { closedIndexOf } from '../engine/offer/graph';
+import { legacyStarts, voiceDone, voiceKeptOpen, voicePlaced, voiceStickyRefs } from '../storage/drillStarts';
+import type { Progress } from '../storage/progress';
+import { VOICE_FAMILIES, vocalLevelByRef, voiceLevelUnlocked, voicePractised } from '../engine/voiceFamilies';
+import { VOICE_GAME_AXIS, voiceAxisOf, voicePathRating, voiceTierOf } from '../engine/voiceTier';
+import { sourcesFromRows } from '../engine/axisWrite';
+import { courseView } from '../engine/progressView';
+import { REP_REVIEW_DAYS } from '../engine/repLibrary';
+import { axisOf as voiceAxisDef } from '../engine/axes';
 
 const COVER_KEY = 'toneturn.daCover';
 export function loadCover(): CoverLog {
@@ -63,7 +75,7 @@ export function saveCover(c: CoverLog): void {
 }
 
 /** The new daily workout is on unless the learner chose the classic one (and the course is one the slice plans). */
-export const daOn = (s: Pick<Settings, 'dailyPlan'>, course: CourseId | string | undefined): boolean => s.dailyPlan !== 'classic' && daSupported(course);
+export const daOn = (s: Pick<Settings, 'dailyPlan'>, course: CourseId | string | undefined, voiceOn: boolean = VOICE_DA_ON): boolean => s.dailyPlan !== 'classic' && daSupported(course) && (course !== 'voice' || voiceOn);
 
 export interface DaPlan {
   blocks: Block[];
@@ -82,7 +94,7 @@ export interface DaPlan {
 /** §5.2: the context's starts (through drillStartOf; a test context with only settings reads their legacy base). */
 const startsOfCtx = (c: Pick<Ctx, 's' | 'starts'>): Starts => c.starts ?? drillStartOf(null, c.s);
 
-interface Ctx {
+export interface Ctx {
   s: Settings;
   /** SPEC-LEVEL-TEST §5.2: the starts (App's `drillStartOf(progress)`); absent = the settings' legacy base. */
   starts?: Starts;
@@ -101,12 +113,15 @@ interface Ctx {
   /** The learner's current classical-library piece (its stored id, Pieces.currentLibraryPiece): the Repertoire block may
    *  offer it, through the offer gate (selector 'da.piece'). */
   currentPiece?: string | null;
+  /** SPEC-VOICE-2 §4.4: the voice course's inputs (the vocal progress, the synced rows) and whether a microphone is on. */
+  voice?: { vocal?: Progress['vocal']; axisRows?: Progress['axisRows']; mic: boolean };
 }
 
 /** An area's name for the screens (the course section's name). */
 export function axisName(course: CourseId | string | undefined, axis: string, lang: 'en' | 'he'): string {
   if (axis === 'repertoire') return lang === 'he' ? 'רפרטואר' : 'Repertoire';
-  return COURSE_SECTIONS[course as CourseId]?.find((x) => x.id === axis)?.name[lang] ?? axis;
+  // voice has no course sections: its area names come from axes.ts (SPEC-VOICE-2 §4.1)
+  return COURSE_SECTIONS[course as CourseId]?.find((x) => x.id === axis)?.name[lang] ?? (course === 'voice' ? voiceAxisDef('voice', axis)?.name : undefined) ?? axis;
 }
 
 const CHAIN_INSTS: Record<string, LadderInst> = { keys: 'piano', guitar: 'guitar', bass: 'bass' };
@@ -229,16 +244,49 @@ export const cellFam = (cell: MatrixCell): string => (cell.block === 'G' ? 'lick
 const DOSE_FAMILY: Record<'time' | 'touch', string> = { time: 'k-rhythm', touch: 'control' };
 const WARM_ROTATION: Record<string, string[]> = { keys: ['harmony', 'comping'], guitar: ['harmony', 'rhythm'], bass: ['lines', 'groove'] };
 
-/** The new daily workout's blocks for today (null when the course is not one the slice plans). */
-export function daPlan(c: Ctx): DaPlan | null {
+/**
+ * SPEC-VOICE-2 §4.4 (O3): one course's candidate source for the daily plan. `daPlan` is generic over it: it reads the
+ * source's area tiers, candidates, hosts, coverability, warm-up and segment targets, and nothing course-specific.
+ * `matrixSource` is the instruments' code moved here unchanged (V2-DA-1: the golden plans reproduce exactly).
+ */
+export interface DaSource {
+  course: CourseId;
+  /** Today's area tiers (the lag, the doses): matrix `sectionRanks`; voice `voiceRows` → `AreaRow.level`. */
+  areaTiers(): Record<string, number | null>;
+  candidates(): CandCell[];
+  /** The existing `AxisHost` (no new values); 'matrix' = cells from this source's `candidates()`. */
+  hostOf(axis: string): AxisHost;
+  coverable(axis: string, host: AxisHost): boolean;
+  learner(): OfferLearner;
+  /** The warm-up rotation (DA rule 1). */
+  warmAxis: string[];
+  /**
+   * A segment's block. Build note (spec vs code): the spec sketches `segmentTarget(axis, picked)`; the instruments'
+   * improv branch decides by the segment's minutes whether it is an improv block or a cell pick (dailyPlan.ts:345 at
+   * cfe0936b), so the source gets the minutes and the generic picker and returns the picked cell keys (claimed by the
+   * plan). null = nothing homed here is allowed today: the minutes go on to the next lagging area.
+   */
+  segmentTarget(axis: string, minutes: number, pick: (axis: string, minutes: number) => string[]): { target: BlockTarget; picked: string[] } | null;
+  warmTarget(picked: string[]): BlockTarget;
+  /** Any input that measures this course (the plan says so when there is none). */
+  input(): boolean;
+  /** The key of the week for the coverage picks (none where cells have no key). */
+  week: { root: number; group: 'major' | 'minor' } | null;
+  /** The family doses owed today (DA rule 6), given the week's quota. */
+  doses(owed: { time: boolean; touch: boolean }): { time: string[]; touch: string[] };
+  /** A floor that depends on the session length (voice Range, DA rule 1). */
+  floorOf?(axis: string, T: number): number | undefined;
+  /** Voice (DA rule 1): the vocal warm-up starts every session. */
+  vocalWarm?: boolean;
+  /** DA rule 8 (voice): the game a segment of this axis may host today; null = none. */
+  gameFor?(axis: string): string | null;
+}
+
+/** The instruments' source (keys, guitar, bass): the key × exercise matrix, the code of `daPlan` before §4.4. */
+export function matrixSource(c: Ctx, focus: ReturnType<typeof focusOf>): DaSource | null {
   const inst = matrixInst(c.ds.instrument);
   const want = CHAIN_INSTS[c.course];
-  if (!daSupported(c.course) || !inst || inst !== want) return null;
-  const focus = focusOf(c.s, c.course);
-  const group = styleGroupOf(focus.main);
-  const also = (focus.also ?? []).map(styleGroupOf);
-  const pace = paceOf(c.s.pace, c.course, group, { dailyMinutes: c.s.dailyMinutes, practiceDays: c.s.practiceDays });
-  const T = Math.max(5, Math.min(180, Math.round(c.T)));
+  if (!inst || inst !== want) return null;
   const fams = families(inst);
   const tier = matrixTierOf(c.s, c.ds, c.items, startsOfCtx(c));
   const jazz = jazzFirst({ focus });
@@ -265,39 +313,199 @@ export function daPlan(c: Ctx): DaPlan | null {
   });
   const cellsByKey = new Map(cells.map((x) => [cellKey(x), x]));
   const week = dayKeyIfKept(inst, `${c.day}T12:00:00`);
-  const axes = axesOf(c.course, group, also);
-  const lag = lagOf(Object.fromEntries(axes.map((a) => [a.id, areaTier[a.id] ?? null])));
   // the sight dose (DA §7): today's one fresh reading item; the area is coverable only with one
   const sight = sightForToday((c.s as { sightDose?: StoredSight | null }).sightDose, { instrument: inst, items: c.items, order: c.ds.keyOrder, start: startsOfCtx(c)[READING_FAMILY[inst]], key: week ? (week.group === 'minor' ? (week.root + 3) % 12 : week.root) : null, day: c.day });
   const sightOk = !!sight && !sight.done && canOffer(sightItem(sight.drill, sightLevelOf({ instrument: inst, items: c.items, order: c.ds.keyOrder, start: startsOfCtx(c)[READING_FAMILY[inst]] })), learner, ctx('dose.sight')).ok;
-  const coverable = (id: string, host: string): boolean => {
-    if (!c.input) return false;
-    if (host === 'matrix') return cands.some((x) => x.axis === id && x.offered && !x.cool && x.s < 2);
-    if (host === 'sight') return sightOk;
-    if (host === 'improv') return true;
-    if (host === 'repertoire') return true;
-    return false;
+  // a dose is owed only from area level 3 (Touch: with MIDI); its levels are the family's gated levels up to the current one
+  const doseLevels = (kind: 'time' | 'touch'): string[] => doseLevelsOf(fams, DOSE_FAMILY[kind], c.items, c.ds.keyOrder, startsOfCtx(c), learner, c.course, c.day);
+  const improvMode = focus.main === 'classical' ? 'repertoire' : 'improv';
+  return {
+    course: c.course,
+    areaTiers: () => areaTier,
+    candidates: () => cands,
+    hostOf: defaultHostOf,
+    coverable: (id: string, host: string): boolean => {
+      if (!c.input) return false;
+      if (host === 'matrix') return cands.some((x) => x.axis === id && x.offered && !x.cool && x.s < 2);
+      if (host === 'sight') return sightOk;
+      if (host === 'improv') return true;
+      if (host === 'repertoire') return true;
+      return false;
+    },
+    learner: () => learner,
+    warmAxis: WARM_ROTATION[c.course],
+    segmentTarget: (axis, m, pick) => {
+      const host = defaultHostOf(axis);
+      if (host === 'sight') return { target: { kind: 'family', family: READING_FAMILY[inst], sight: true, axis: 'reading' }, picked: [] };
+      if (host === 'repertoire') {
+        // the learner's current library piece, when the gate offers it (its tier and edges are the gate's to judge)
+        const piece = c.currentPiece && canOffer({ kind: 'tune', ref: `piece:${c.currentPiece}` }, learner, ctx('da.piece', 'plan')).ok ? c.currentPiece : null;
+        return { target: { kind: 'improv', mode: 'repertoire', ...(piece ? { piece } : {}) }, picked: [] };
+      }
+      if (host === 'improv' && (m >= 4 || !cands.some((x) => x.axis === 'improv' && x.offered))) return { target: { kind: 'improv', mode: improvMode, ...(improvMode === 'improv' ? { style: improvStyleFor(c.s, c.course, c.day) } : {}) }, picked: [] };
+      const ks = pick(axis, m);
+      const first = ks.length ? cellsByKey.get(ks[0]) : undefined;
+      if (!first) return null;
+      return { target: { kind: 'rung', rung: first.rung, group: first.group, axis, cells: ks }, picked: ks };
+    },
+    warmTarget: (ks) => ({ kind: 'rubato', cells: ks }),
+    input: () => c.input,
+    week: week ? { root: week.root, group: week.group } : null,
+    doses: (owed) => ({
+      time: c.course === 'keys' && (areaTier.time ?? -1) >= 3 && owed.time ? doseLevels('time') : [],
+      touch: c.course === 'keys' && c.midi && (areaTier.tone ?? -1) >= 3 && owed.touch ? doseLevels('touch') : [],
+    }),
   };
+}
+
+/** The new daily workout's blocks for today (null when the course is not one the slice plans). */
+export function daPlan(c: Ctx): DaPlan | null {
+  if (!daSupported(c.course)) return null;
+  const focus = focusOf(c.s, c.course);
+  const src = c.course === 'voice' ? vocalSource(c) : matrixSource(c, focus);
+  if (!src) return null;
+  return planOf(c, src, focus);
+}
+
+/** Voice (DA rule 1): the vocal warm-up's minutes, max(2, warmMinutes(T)); Range's floor is max(3, vocalWarm + 1). */
+export const vocalWarmOf = (T: number): number => Math.max(2, warmMinutes(T));
+/** DA rule 8: a voice take of 45 s × 3 takes + a brief → a 3-minute part; one vocal level is planned at that size. */
+const VOCAL_LEVEL_MINUTES = 3;
+const DAY_MS = 86_400_000;
+const refOfKey = (k: string): number => Number(k.replace(/^vocal:/, ''));
+
+/**
+ * SPEC-VOICE-2 §4.4: the voice course's source. A cell per open level (`voiceLevelUnlocked` on `voiceDone` and the kept-
+ * open levels, §4.3.1), key `vocal:<ref>`, axis `voiceAxisOf(ref)`, root −1; a placed level not passed is `placed`; the
+ * state from `vocal.passed`, the sticky passes and the takes; every level through `canOffer({ kind: 'vocal', ref })`
+ * with the voice learner (§4.4: tier `voiceTierOf`, area `voiceAxisOf`, one ceiling for the course). null without a
+ * microphone (§4.4: nothing measurable; the plan says "not measured without a microphone").
+ */
+export function vocalSource(c: Ctx): DaSource | null {
+  const v = c.voice;
+  if (!v?.mic) return null;
+  const p = { vocal: v.vocal, axisRows: v.axisRows } as Pick<Progress, 'axisRows' | 'vocal'>;
+  const legacy = legacyStarts(c.s);
+  const sticky = voiceStickyRefs(p.axisRows);
+  const kept = voiceKeptOpen(p);
+  const practised = voicePractised(p);
+  const passed = new Set<number>([...(v.vocal?.passed ?? []), ...sticky]);
+  const now = Date.parse(`${c.day}T12:00:00Z`);
+  const src = sourcesFromRows({ rows: p.axisRows, items: c.items, vocalPassed: v.vocal?.passed ?? [], vocalTakes: v.vocal?.takes ?? [], improvGated: false, deviceId: 'this', now: new Date(now) });
+  const view = courseView('voice', src);
+  const rows = view.areas;
+  const areaTier: Record<string, number | null> = {};
+  for (const r of rows) areaTier[r.area] = r.level;
+  // the ceiling (§4.4, the instruments' rule: one value for the course): the measured course level; else a prior tier
+  // from the placed tiers or the self-report, as priorTier (a placed voice family counts as a tested start: T2)
+  const report = (c.s.courseStart as Record<string, { report?: string } | undefined> | undefined)?.voice?.report;
+  const placedAll = VOICE_FAMILIES.map((f) => voicePlaced(f.id, p.axisRows, legacy));
+  const prior = Math.max(report === 'well' ? 4 : report === 'bit' ? 2 : 0, ...rows.map((r) => r.placed ?? 0), placedAll.some((s) => s.size > 0) ? 2 : 0);
+  const ceiling = view.level.level ?? prior;
+  const areas: OfferLearner['areas'] = {};
+  for (const r of rows) areas[r.area] = { level: r.level, placed: r.placed, ceiling };
+  const learner: OfferLearner = {
+    course: 'voice',
+    areas,
+    items: c.items,
+    ticked: new Set(),
+    available: () => true,
+    memo: new Map(),
+    tierOf: (it: OfferItem) => (it.kind === 'vocal' ? voiceTierOf(`vocal:${it.ref}`) : 0),
+    areaOf: (it: OfferItem) => (it.kind === 'vocal' ? (voiceAxisOf(it.ref) ?? '') : ''),
+  };
+  const ctx = (selector: string, mode: OfferCtx['mode'] = 'plan'): OfferCtx => ({ selector, mode, course: 'voice', day: c.day });
+  // the last take of each level (its "last"), and a passed Repertoire song's review date (REP_REVIEW_DAYS after it)
+  const lastTake = new Map<number, string>();
+  for (const t of v.vocal?.takes ?? []) if (t.level && (lastTake.get(t.level) ?? '') < t.at) lastTake.set(t.level, t.at);
+  const cands: CandCell[] = [];
+  VOICE_FAMILIES.forEach((f, fi) => {
+    const done = voiceDone(f.id, p, legacy, sticky);
+    const placed = placedAll[fi];
+    f.refs.forEach((ref, i) => {
+      if (!vocalLevelByRef(ref) || !voiceLevelUnlocked(f, ref, done, kept)) return;
+      const axis = voiceAxisOf(ref) ?? '';
+      const s: 0 | 1 | 2 = passed.has(ref) ? 2 : practised.has(ref) ? 1 : 0;
+      const last = lastTake.get(ref) ?? '';
+      const due = s === 2 && axis === 'repertoire' && last ? new Date(Date.parse(last) + REP_REVIEW_DAYS * DAY_MS).toISOString().slice(0, 10) : undefined;
+      const closedDue = !!due && due <= c.day;
+      const ok = canOffer({ kind: 'vocal', ref }, learner, s > 0 ? { ...ctx('da.coverage', 'retained'), e4: closedDue ? 'due-closed' : 'entered' } : ctx('da.coverage')).ok;
+      cands.push({ ...(placed.has(ref) && s < 2 ? { placed: true } : {}), key: `vocal:${ref}`, axis, fam: f.id, rung: `vocal:${ref}`, root: -1, group: 'major', i, offered: ok && axis !== '', s, share: 0, last, minutes: VOCAL_LEVEL_MINUTES, ...(due ? { due } : {}) });
+    });
+  });
+  const open = (axis: string) => cands.filter((x) => x.axis === axis && x.offered && !x.cool && x.s < 2);
+  const dueSongs = () => cands.filter((x) => x.axis === 'repertoire' && x.offered && x.s === 2 && !!x.due && x.due <= c.day);
+  const hostOf = (axis: string): AxisHost => (axis === 'reading' ? 'sight' : axis === 'improv' ? 'improv' : axis === 'repertoire' ? 'repertoire' : 'matrix');
+  const games = (axis: string) => Object.keys(VOICE_GAME_AXIS).filter((g) => VOICE_GAME_AXIS[g] === axis && canOffer({ kind: 'game', game: g, stage: 1 }, plainLearner('voice'), ctx('workout.game')).ok);
+  const dayNo = Math.floor(now / DAY_MS);
+  return {
+    course: 'voice',
+    areaTiers: () => areaTier,
+    candidates: () => cands,
+    hostOf,
+    // matrix / sight / improv: an open, offered level not passed (Improvisation is open: the app's improvGated is false);
+    // repertoire: a passed song due for review
+    coverable: (axis, host) => (host === 'repertoire' ? dueSongs().length > 0 : open(axis).length > 0),
+    learner: () => learner,
+    warmAxis: ['range'],
+    segmentTarget: (axis, m, pick) => {
+      const host = hostOf(axis);
+      if (host === 'repertoire') {
+        const ks = dueSongs().map((x) => x.key);
+        return ks.length ? { target: { kind: 'vocal', axis, refs: ks.map(refOfKey) }, picked: ks } : null;
+      }
+      if (host === 'sight') {
+        // §4.4: the lowest open level (by its path rating, then the teaching order) not used by another block
+        const ks = pick(axis, Infinity);
+        const rating = (k: string) => voicePathRating(k) ?? Infinity;
+        const low = [...ks].sort((a, b) => rating(a) - rating(b) || ks.indexOf(a) - ks.indexOf(b))[0];
+        return low ? { target: { kind: 'vocal', axis, refs: [refOfKey(low)] }, picked: [low] } : null;
+      }
+      const ks = pick(axis, m);
+      return ks.length ? { target: { kind: 'vocal', axis, refs: ks.map(refOfKey) }, picked: ks } : null;
+    },
+    warmTarget: (ks) => ({ kind: 'vocal', axis: 'range', ...(ks.length ? { refs: ks.map(refOfKey) } : {}), warm: true }),
+    input: () => v.mic,
+    week: null,
+    doses: () => ({ time: [], touch: [] }),
+    floorOf: (axis, T) => (axis === 'range' ? Math.max(3, vocalWarmOf(T) + 1) : undefined),
+    vocalWarm: true,
+    gameFor: (axis) => {
+      const gs = games(axis);
+      return gs.length ? gs[dayNo % gs.length] : null;
+    },
+  };
+}
+
+/** SPEC-VOICE-2 §4.4: the plan over a course's source (the code of `daPlan` before §4.4, reading only the source). */
+function planOf(c: Ctx, src: DaSource, focus: ReturnType<typeof focusOf>): DaPlan | null {
+  const group = styleGroupOf(focus.main);
+  const also = (focus.also ?? []).map(styleGroupOf);
+  const pace = paceOf(c.s.pace, c.course, group, { dailyMinutes: c.s.dailyMinutes, practiceDays: c.s.practiceDays });
+  const T = Math.max(5, Math.min(180, Math.round(c.T)));
+  const cands = src.candidates();
+  const areaTier = src.areaTiers();
+  const week = src.week;
+  const axes = axesOf(c.course, group, also, (id) => src.hostOf(id));
+  const lag = lagOf(Object.fromEntries(axes.map((a) => [a.id, areaTier[a.id] ?? null])));
   const log = c.cover ?? loadCover();
   const wc = weekCover(log, c.course, c.day);
   const count = weeklyCountOf(c.course, group, pace);
   const wk = Math.floor(Date.parse(`${weekStartOf(c.day)}T12:00:00Z`) / (7 * 86400000));
   const quota = doseQuota(c.course, group, pace.sessions, pace.minutes, wk);
   const owed = dosesOwed(log, c.course, c.day, quota);
-  // a dose is owed only from area level 3 (Touch: with MIDI); its levels are the family's gated levels up to the current one
-  const doseLevels = (kind: 'time' | 'touch'): string[] => doseLevelsOf(fams, DOSE_FAMILY[kind], c.items, c.ds.keyOrder, startsOfCtx(c), learner, c.course, c.day);
-  const timeLv = c.course === 'keys' && (areaTier.time ?? -1) >= 3 && owed.time ? doseLevels('time') : [];
-  const touchLv = c.course === 'keys' && c.midi && (areaTier.tone ?? -1) >= 3 && owed.touch ? doseLevels('touch') : [];
+  const { time: timeLv, touch: touchLv } = src.doses(owed);
   const concept = (c.s.pathMode ?? 'guide') === 'guide' ? conceptStepOf(c.view) : null;
   const alloc = allocate({
     T,
-    axes: axes.filter((a) => !a.dose).map((a) => ({ id: a.id, share: a.share, floor: a.floor, coverable: coverable(a.id, a.host), lag: lag[a.id] ?? 0, weekDone: wc.done[a.id] ?? 0, daysSince: wc.since[a.id] ?? 14 })),
+    axes: axes.filter((a) => !a.dose).map((a) => ({ id: a.id, share: a.share, floor: src.floorOf?.(a.id, T) ?? a.floor, coverable: src.coverable(a.id, a.host), lag: lag[a.id] ?? 0, weekDone: wc.done[a.id] ?? 0, daysSince: wc.since[a.id] ?? 14 })),
     weeklyCount: count,
     daysLeft: daysLeftOf(log, c.course, c.day, pace.sessions),
     reviewsDue: c.reviewsDue,
     concept: !!concept,
     doses: { time: timeLv.length > 0, touch: touchLv.length > 0, reserved: quota.cls !== 'daily' },
-    warmRotation: WARM_ROTATION[c.course],
+    warmRotation: src.warmAxis,
+    ...(src.vocalWarm ? { vocalWarm: true } : {}),
   });
   const side = ['improv', 'repertoire'];
   const order = sessionOrder(alloc, { side, lag, share: Object.fromEntries(axes.map((a) => [a.id, a.share])) });
@@ -319,9 +527,9 @@ export function daPlan(c: Ctx): DaPlan | null {
     }
     for (const k of ks) usedFam.add(famOf(k));
   };
-  const improvMode = focus.main === 'classical' ? 'repertoire' : 'improv';
   let carry = 0;
   let warmLine: { axis: string; minutes: number } | null = null;
+  let gameDone = false;
   for (const line of order) {
     if (line.kind === 'warm') {
       warmLine = { axis: line.axis!, minutes: line.minutes };
@@ -336,34 +544,36 @@ export function daPlan(c: Ctx): DaPlan | null {
       if (!ax) continue;
       const m = line.minutes + carry;
       carry = 0;
-      if (ax.host === 'sight') plan.push({ id: 'da-reading', target: { kind: 'family', family: READING_FAMILY[inst], sight: true, axis: 'reading' }, minutes: m, axis: 'reading' });
-      else if (ax.host === 'repertoire') {
-        // the learner's current library piece, when the gate offers it (its tier and edges are the gate's to judge)
-        const piece = c.currentPiece && canOffer({ kind: 'tune', ref: `piece:${c.currentPiece}` }, learner, ctx('da.piece', 'plan')).ok ? c.currentPiece : null;
-        plan.push({ id: 'da-repertoire', target: { kind: 'improv', mode: 'repertoire', ...(piece ? { piece } : {}) }, minutes: m, axis: 'repertoire' });
+      // DA rule 8 (Ear / Voice only; gameBlockMinutes is 0 on instruments): one game block a day hosts part of a
+      // segment of its axis, beside a non-game part that feeds the area by count; the levels are picked for that part
+      const g0 = src.gameFor && !gameDone ? gameBlockMinutes(c.course, T, m) : 0;
+      const game = g0 > 0 ? src.gameFor!(ax.id) : null;
+      const g = game ? g0 : 0;
+      const seg = src.segmentTarget(ax.id, m - g, pick);
+      if (!seg) {
+        carry = m; // nothing homed here is allowed today: the minutes go to the next lagging area
+        continue;
       }
-      else if (ax.host === 'improv' && (m >= 4 || !cands.some((x) => x.axis === 'improv' && x.offered))) plan.push({ id: 'da-improv', target: { kind: 'improv', mode: improvMode, ...(improvMode === 'improv' ? { style: improvStyleFor(c.s, c.course, c.day) } : {}) }, minutes: m, axis: 'improv' });
-      else {
-        const ks = pick(ax.id, m);
-        const first = ks.length ? cellsByKey.get(ks[0]) : undefined;
-        if (first) {
-          claim(ks);
-          plan.push({ id: `da-${ax.id}`, target: { kind: 'rung', rung: first.rung, group: first.group, axis: ax.id, cells: ks }, minutes: m, axis: ax.id });
-        } else carry = m; // nothing homed here is allowed today: the minutes go to the next lagging area
-      }
+      claim(seg.picked);
+      if (game) {
+        gameDone = true;
+        plan.push({ id: `da-${ax.id}`, target: seg.target, minutes: m - g, axis: ax.id });
+        plan.push({ id: 'da-game', target: { kind: 'game', game }, minutes: g });
+      } else plan.push({ id: `da-${ax.id}`, target: seg.target, minutes: m, axis: ax.id });
     }
   }
   // the warm-up: an exercise of the rotation's area that no other block plays (rule 1, 0.151.1); none → its minutes
-  // go back to the segment it was carved from
+  // go back to the segment it was carved from (voice: the warm-up stays, on SOVT exercises, DA rule 1)
   let warmBlock: Planned | null = null;
   if (warmLine) {
-    const ks = WARM_ROTATION[c.course]
+    const ks = src.warmAxis
       .map((axis) => pick(axis, 1).slice(0, 1))
       .find((x) => x.length);
     if (ks?.length) {
       claim(ks);
-      warmBlock = { id: 'da-warm', target: { kind: 'rubato', cells: ks }, minutes: warmLine.minutes };
-    } else carry += warmLine.minutes;
+      warmBlock = { id: 'da-warm', target: src.warmTarget(ks), minutes: warmLine.minutes };
+    } else if (src.vocalWarm) warmBlock = { id: 'da-warm', target: src.warmTarget([]), minutes: warmLine.minutes };
+    else carry += warmLine.minutes;
   }
   // leftover minutes (a last empty area, an unused warm-up): to the most lagging planned segment, else the largest block
   if (carry > 0 && plan.length) {
@@ -386,7 +596,7 @@ export function daPlan(c: Ctx): DaPlan | null {
   }
   if (!blocks.length) return null;
   const segAxes = plan.filter((p) => p.axis).map((p) => p.axis!);
-  return { blocks, pace, group, axes: segAxes, waiting: alloc.waiting, below: belowMinimum(c.course, group, pace), minimum: recommendedMinimum(c.course, group), noInput: !c.input };
+  return { blocks, pace, group, axes: segAxes, waiting: alloc.waiting, below: belowMinimum(c.course, group, pace), minimum: recommendedMinimum(c.course, group), noInput: !src.input() };
 }
 
 /** The sight dose as an offer item: its REAL level (the level sightDrill reads from), so the gate checks that level
@@ -418,6 +628,8 @@ export function practisedAxes(r: { blocks: Block[]; used: Record<string, number>
     else if (t.kind === 'family' && t.axis) out.add(t.axis === 'time' ? 'dose-time' : t.axis === 'tone' ? 'dose-touch' : t.axis);
     else if (t.kind === 'improv') out.add(t.mode === 'repertoire' ? 'repertoire' : 'improv');
     else if (t.kind === 'rubato' && t.cells?.length) out.add('warm');
+    // voice (SPEC-VOICE-2 §4.4): the vocal warm-up never counts toward Range's weekly count (DA rule 1)
+    else if (t.kind === 'vocal' && t.axis) out.add(t.warm ? 'warm' : t.axis);
   }
   return [...out];
 }

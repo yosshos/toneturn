@@ -65,7 +65,7 @@ import { namingFor, testResult, type LessonResult, type Progress, type Settings,
 import { piano, SIMULATED, store } from './services';
 import { passCents, TIMED_KINDS } from '../engine/vocal';
 import { emitDetail, sungDetailOf, type SungNoteDetail } from '../engine/takeDetail';
-import { familyOfRef, isNewLevel, NEW_LEVEL_NAMES, VOICE_FAMILIES, vocalLevelByRef, voiceItemTags, voiceLevelUnlocked } from '../engine/voiceFamilies';
+import { familyOfRef, isNewLevel, NEW_LEVEL_NAMES, sparsePassOk, VOICE_FAMILIES, vocalLevelByRef, voiceItemTags, voiceLevelUnlocked } from '../engine/voiceFamilies';
 import { earInstruction, earReference, earReplayNote, earShown, sessionEarItem } from '../engine/voiceEar';
 import { partEvents, sessionKeyItem } from '../engine/voiceTop';
 import { gradeMore, moreReference, simulateMore, MORE_KINDS } from '../engine/vocalMore';
@@ -838,7 +838,7 @@ function VocalSession({
   const [audioUrl, setAudioUrl] = useState<string | null>(null);
   const [onsetAt, setOnsetAt] = useState<number | null>(null);
   const [clock, setClock] = useState(0);
-  const [summary, setSummary] = useState<{ score: number; passed: boolean } | null>(null);
+  const [summary, setSummary] = useState<{ score: number; passed: boolean; oneMore?: boolean } | null>(null);
   // The now-cue of timed takes: the reference lights its notes, then a count-in and the click carry the take.
   const [pulseClock, setPulseClock] = useState<PulseClock | null>(null);
   const [clickOn, setClickOn] = useState(loadClick);
@@ -1248,7 +1248,10 @@ function VocalSession({
     });
     const mean = perItem.reduce((a, x) => a + x.score, 0) / perItem.length;
     const lvDef = typeof level === 'number' ? levelDef(level) : null;
-    const passed = lvDef ? mean >= lvDef.pass : false;
+    // SPEC-VOICE-2 §4.2: a sparse level (repeats in another key) also needs two different things sung clean (as many as
+    // this session's fitting items offer, up to 2)
+    const meanOk = !!lvDef && mean >= lvDef.pass;
+    const passed = lvDef ? meanOk && sparsePassOk(lvDef.level, perItem.filter((x) => x.score >= lvDef.pass).map((x) => x.it), items, range) : false;
     const rated = perItem.filter((x) => Object.keys(best.current).some((k) => k === x.it.id || k.startsWith(`${x.it.id}#`)));
     const now = new Date().toISOString();
     const r: LessonResult = {
@@ -1283,7 +1286,7 @@ function VocalSession({
     const rangeItem = items.find((it) => it.kind === 'range');
     const rangeMap = rangeItem ? Object.fromEntries(itemTargets(rangeItem, range).map((m, k) => [String(m), rangeScores.current[k] ?? 0])) : undefined;
     if (rated.length) onProgress(await store.recordVocal(r, takes, { passedLevel: passed && typeof level === 'number' ? level : null, rangeMap }));
-    setSummary({ score: mean, passed });
+    setSummary({ score: mean, passed, ...(meanOk && !passed ? { oneMore: true } : {}) });
     setPhase('summary');
     piano.cue(passed || level === 'warmup' ? 'complete' : 'correct');
   };
@@ -1432,7 +1435,7 @@ function VocalSession({
         </header>
         <section className="vocal-summary" aria-live="polite">
           <div className="big-score">{Math.round(summary.score * 100)}%</div>
-          {level !== 'warmup' && <p>{summary.passed ? t.vocalLevelPassed : fill(t.vocalLevelNotYet, { need: Math.round(levelDef(level).pass * 100) })}</p>}
+          {level !== 'warmup' && <p>{summary.passed ? t.vocalLevelPassed : summary.oneMore ? t.vocalLevelOneMore : fill(t.vocalLevelNotYet, { need: Math.round(levelDef(level).pass * 100) })}</p>}
         </section>
         <button className="btn mega" onClick={onExit}>
           {t.vocalDone}

@@ -17,7 +17,7 @@ import { hasRubato } from '../src/engine/drills/rubato';
 import type { DrillSpec } from '../src/engine/drills/types';
 import { AUDIT7_VOICE_FAMILIES, AUDIT7_VOICE_LEVELS, FIRST_MORE_LEVELS, IMPRO_LEVELS, MAJOR_PENTA, POP_LEVELS, JAZZ_START_LEVELS } from '../src/engine/voiceAudit7';
 import { AUDIT7_VOICE_PLACEMENT, AUDIT7_INSTRUMENT_PLACEMENT } from '../src/engine/audit7PlacementB';
-import { NEW_LEVEL_NAMES, VOICE_FAMILIES, vocalLevelByRef, voiceItemTags, probeStarts } from '../src/engine/voiceFamilies';
+import { NEW_LEVEL_NAMES, VOICE_FAMILIES, vocalLevelByRef, voiceItemTags, probeStarts, SPARSE_LEVELS, withRepeats } from '../src/engine/voiceFamilies';
 import { itemTargets, passCents } from '../src/engine/vocal';
 import { gradeScat, gradeTime } from '../src/engine/voiceGrade';
 import { synthLine } from '../src/engine/voiceTime';
@@ -38,6 +38,9 @@ const mod12 = (n: number) => ((n % 12) + 12) % 12;
 const cat = () => stepCatalogue();
 const at = (id: string) => cat().find((s) => s.id === id)!.difficulty;
 const q = (topic: string, level: number, seed: number) => TOPIC_GEN[topic].gen(seed, level, `${topic}-${seed}`) as ChoiceQuestion;
+
+/** A level with its items in id order (the ramp orders a sparse level's repeats among its items). */
+const byId = <T extends { items: { id: string }[] }>(l: T): T => ({ ...l, items: [...l.items].sort((a, b) => a.id.localeCompare(b.id)) });
 
 describe('#1 written theory from ABRSM grade 1', () => {
   it('key signatures and tonic triads sit at grades 1–2; note values and interval numbers open the theory path (750–870)', () => {
@@ -233,7 +236,9 @@ describe('#8 #9 the voice: first steps, jazz entry, improvising in pop, pop and 
     const steps = cat().filter((s) => s.kind === 'vocal');
     for (const l of AUDIT7_VOICE_LEVELS) {
       expect(NEW_LEVEL_NAMES[l.level], `${l.level}`).toBeTruthy();
-      expect(vocalLevelByRef(l.level)).toBe(l);
+      // SPEC-VOICE-2 §4.2: a sparse level carries its repeats in another key (withRepeats); the rest are the level itself
+      if (SPARSE_LEVELS.has(l.level)) expect(byId(vocalLevelByRef(l.level)!)).toEqual(byId(withRepeats(l)));
+      else expect(vocalLevelByRef(l.level)).toBe(l);
       const s = steps.find((x) => x.id === `vocal:${l.level}`)!;
       expect(s.difficulty).toBe(AUDIT7_VOICE_PLACEMENT[`vocal:${l.level}`]);
       expect(s.difficulty).toBeLessThanOrEqual(PATH_CAP);
