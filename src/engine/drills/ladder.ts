@@ -39,6 +39,18 @@ export interface TakeOpts {
   coldOk?: boolean;
 }
 
+/**
+ * The pass log trimmed to its newest `cap` entries (in time order) — §4.2: the trim never drops the newest cold entry; it
+ * stays in its place in time, in place of the oldest kept one. Used by the ladder and the sync merge alike.
+ */
+export function trimPassLog<T extends { at: string; cold?: true }>(log: T[], cap: number): T[] {
+  if (log.length <= cap) return log;
+  const keep = [...log].reverse().find((x) => x.cold);
+  const out = log.slice(log.length - cap);
+  if (!keep || out.includes(keep)) return out;
+  return [keep, ...out.slice(1)];
+}
+
 /** SPEC-SPIRAL-PRACTICE §4.1 (owner 2026-11-27): a qualifying take this long after the item's last one is cold. */
 export const COLD_GAP_MS = 3_600_000;
 /** Cold takes kept per item. */
@@ -241,12 +253,7 @@ export function applyTake(state: ItemState, metrics: TakeMetrics, bpm: number, a
     // SPEC-INPUT-SOURCE R5: a microphone take where MIDI is expected is not comparable — never a counting take.
     if (((atGoal && !opts.slower) || (target && bpm >= PASS_SHARE * target - 1e-9)) && !metrics.nc) {
       s.passLog!.push({ at, bpm: B, ...(cold ? { cold: true as const } : {}) });
-      if (s.passLog!.length > 60) {
-        // §4.2: the trim never drops the newest cold entry
-        const keep = [...s.passLog!].reverse().find((x) => x.cold);
-        s.passLog!.splice(0, s.passLog!.length - 60);
-        if (keep && !s.passLog!.includes(keep)) s.passLog!.unshift(keep);
-      }
+      s.passLog = trimPassLog(s.passLog!, 60);
     }
   }
 

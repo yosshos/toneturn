@@ -15,6 +15,7 @@ import { distinctKeys, VISIT_EXTRA, VISIT_TAKES } from '../src/engine/drills/spi
 import { DEFAULT_DRILL_SETTINGS, type ItemState, type TakeMetrics } from '../src/engine/drills/types';
 import type { FamilyDef, LevelDef } from '../src/engine/drills/generate';
 import { keySessionLadder } from '../src/engine/drills/stages';
+import { mergeItem } from '../src/storage/drillMerge';
 
 const order = 'fifths-up' as const;
 const P = families('piano');
@@ -432,5 +433,76 @@ describe('challenge takes in topic runs', () => {
   it('a teacher\'s exact assignment never gets a challenge', () => {
     const rows = session(fam('scales'), profile('mid'), () => 'clean', 90, { skilled: true, noProbe: true, walk: true, exact: true, resumeAt: 0, minutes: 30 });
     expect(rows.some((r) => r.t.challenge)).toBe(false);
+  });
+});
+
+// Review B1 (2026-12-05): the topic run's first take used to be a warm-up on the very item it measures, so that item
+// was warm all day and never cold — and once measured, never passed. Its first take after the break is the cold check now.
+describe('cold check: a learner practising daily, the same start key, clean every day', () => {
+  const dayOf = (t: number) => new Date(t).toISOString().slice(0, 10);
+  it('topic run: the start key opens with the cold check each day, records a cold take, and the item passes by day 2–3', () => {
+    // one level (nothing to be promoted to): the learner meets the same A♭ item first every day
+    const items = profile('mid');
+    const f = { ...fam('scales'), levels: [fam('scales').levels[2]] } as FamilyDef;
+    const day = (n: number) => T0 + n * 86_400_000;
+    let item = '';
+    let passedOn = -1;
+    const starts: string[] = [];
+    for (let n = 0; n < 4 && passedOn < 0; n++) {
+      const rows = session(f, items, () => 'clean', 48, { ...NOGATE, minutes: 24 }, day(n));
+      const first = rows.find((r) => r.t.kind === 'main' && r.t.stage === null)!;
+      starts.push(`${first.t.level.id}:${first.t.drill.spec.key}`);
+      item ||= first.t.drill.itemId;
+      if (first.t.drill.itemId === item) {
+        expect(first.t.warm, `day ${n}: the start key opened with a warm-up`).toBeFalsy();
+        expect(first.t.coldCheck, `day ${n}: no cold check`).toBe(true);
+        expect(items[item].cold?.some((x) => x.at.slice(0, 10) === dayOf(day(n))), `day ${n}: no cold take recorded`).toBe(true);
+      }
+      const met = rows.find((r) => r.t.drill.itemId === item && r.t.kind === 'main' && r.t.stage === null);
+      if (met) {
+        expect(met.t.coldCheck, `day ${n}: ${item} first met without the cold check`).toBe(true);
+        expect(items[item].cold?.some((x) => x.at.slice(0, 10) === dayOf(day(n))), `day ${n}: no cold take of ${item}`).toBe(true);
+      }
+      const st = items[item];
+      if (st && itemPass(st, st.targetBpm ?? 0, st.targetBpm ?? 0).target) passedOn = n;
+    }
+    expect(passedOn, `never passed; start keys ${starts.join(' ')}`).toBeGreaterThanOrEqual(1);
+    expect(passedOn, `passed only on day ${passedOn}`).toBeLessThanOrEqual(2);
+  }, 120_000);
+
+  it('key session: a known rung opens with the cold check on a new day, and records a cold take', () => {
+    const items = profile('advanced');
+    const day1 = T0 + 86_400_000;
+    session(keyFam(items), items, () => 'clean', 120, KEY, T0);
+    const rows = session(keyFam(items), items, () => 'clean', 40, KEY, day1);
+    const cc = rows.filter((r) => r.t.coldCheck);
+    expect(cc.length, 'no cold check on day 2').toBeGreaterThan(0);
+    for (const r of cc) {
+      expect(r.t.warm).toBeFalsy();
+      expect(items[r.t.drill.itemId].cold?.some((x) => x.at.slice(0, 10) === dayOf(day1)), `${r.t.drill.itemId}: no cold take on day 2`).toBe(true);
+    }
+  }, 120_000);
+});
+
+// Review S1 / nit: the pass log's trim keeps the newest cold entry, in time order, in the ladder and in the sync merge.
+describe('the pass log keeps its newest cold entry', () => {
+  it('a clean cold take, then 60 more: the ladder and the merge both keep the cold mark, in time order, 60 entries', () => {
+    const X = specDrills(fam('scales').levels[2], 0, order).find((d) => d.spec.key === AB)!;
+    const T = itemTargetBpm(X);
+    const m = metrics({ drill: X, bpm: T, stage: null, nps: 0 } as unknown as CoachTake, 'clean');
+    let s = applyTake(newItem(X), m, T, new Date(T0).toISOString(), DEFAULT_DRILL_SETTINGS, { targetBpm: T, coldOk: true }).state;
+    for (let i = 1; i <= 60; i++) s = applyTake(s, m, T, new Date(T0 + i * 60_000).toISOString(), DEFAULT_DRILL_SETTINGS, { targetBpm: T, coldOk: true }).state;
+    const sorted = (l: { at: string }[]) => l.every((x, i) => i === 0 || l[i - 1].at <= x.at);
+    expect(s.passLog!.length).toBe(60);
+    expect(s.passLog!.some((x) => x.cold)).toBe(true);
+    expect(sorted(s.passLog!)).toBe(true);
+    // another device: 60 non-cold takes later the same day
+    let o = { ...s, passLog: [] as NonNullable<ItemState['passLog']> };
+    for (let i = 0; i < 60; i++) o = { ...o, passLog: [...o.passLog!, { at: new Date(T0 + (100 + i) * 60_000).toISOString(), bpm: T }] };
+    for (const merged of [mergeItem(s, o), mergeItem(o, s)]) {
+      expect(merged.passLog!.length).toBe(60);
+      expect(merged.passLog!.some((x) => x.cold), 'the merge dropped the cold mark').toBe(true);
+      expect(sorted(merged.passLog!)).toBe(true);
+    }
   });
 });

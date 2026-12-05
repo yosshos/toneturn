@@ -4,7 +4,7 @@
 // passed it. Merging is idempotent: an item merged with itself, or with a copy it already holds, comes out the same.
 
 import type { ItemState } from '../engine/drills/types';
-import { CLIMB_TIERS, climbQualifyingDate, closedQualifyingDate, earliestDate, itemClosed, overQualifyingDate } from '../engine/drills/ladder';
+import { CLIMB_TIERS, climbQualifyingDate, closedQualifyingDate, earliestDate, itemClosed, overQualifyingDate, trimPassLog } from '../engine/drills/ladder';
 
 /** The ladder's own caps (ladder.ts): the history keeps 200 days, the pass log 60 takes. */
 const HISTORY_CAP = 200;
@@ -87,8 +87,9 @@ export function mergeItem(a: ItemState, b: ItemState, preferA = false): ItemStat
   const stages = [...new Set([...(base.stages ?? []), ...(other.stages ?? [])])];
   if (stages.length) out.stages = stages;
   out.history = unionDays(a.history, b.history);
-  const passLog = unionLog(a.passLog, b.passLog, PASS_CAP);
-  if (passLog) out.passLog = passLog;
+  // §4.2: the trim keeps the newest cold entry, as the ladder's own trim does
+  const passLog = unionLog(a.passLog, b.passLog, Infinity);
+  if (passLog) out.passLog = trimPassLog(passLog, PASS_CAP);
   // A-PM-3 step 1: the level test's tally, max per field, the latest `at`
   if (a.test || b.test) {
     const x = a.test ?? b.test!;

@@ -14,7 +14,7 @@ import type { FamilyDef, LevelDef } from './generate';
 import { bandOfBpm, notesPerBeat, thresholds } from './analyze';
 import { hasRubato } from './rubato';
 import { drillInst } from './tierBounds';
-import { newItem, wholeBpm } from './ladder';
+import { coldTake, newItem, PASS_SHARE, wholeBpm } from './ladder';
 import { itemTargetBpm } from './plan';
 import { bestCleanNps, CLOSING_MIN, comfortKey, comfortNps, FRESH_NPS, kindClean, kindOf, kindOrOwn, kindPlayed, lastCleanNps, MAELZEL, ownCleanNps, markStage, markUp, passedElsewhere, playOf, SHARE, snapDown, snapNear, stageDrill, stagePassed, stepCap, stretchTarget, subDrill, targetNps, upLimit, withStage, type StageInfo } from './stages';
 import { line, PHRASES, tempoText, type CoachLine, type LinePart, type PhraseId, type T2 } from './coachPhrases';
@@ -123,6 +123,9 @@ export interface KsState {
   left?: Record<string, { step: number; spec: number; nps: number; per: number }>;
   /** A warm-up / review: takes left, then the next open stage of the visit (or leave). */
   warmLeft: number;
+  /** SPEC-SPIRAL-PRACTICE §3 (review B1): the known rung's first take is the cold check (the item is cold), in the
+   *  warm-up's place — clean: the warm-up ends and the visit goes on; missed: the warm-up from its own pulse (this one). */
+  coldCheck?: { nps: number; per?: number } | null;
   warmNext: number;
   /** The closing visit has begun; it is a review (at the target, or at the tempo of today's limit). */
   closing: boolean;
@@ -481,6 +484,7 @@ function openVisit(fam: FamilyDef, c: CoachState, v: number, items: Record<strin
   ks.visitBests = {};
   ks.warmLeft = 0;
   ks.warmNext = -1;
+  ks.coldCheck = null;
   ks.probe = false;
   ks.probeRH = false;
   if (!ks.visited.includes(v)) ks.visited.push(v);
@@ -549,9 +553,14 @@ function openVisit(fam: FamilyDef, c: CoachState, v: number, items: Record<strin
     const best = reachedOf(st) ? npsOf(reachedOf(st), notesPerBeat(d)) : 0;
     const g = ks.lastGood[d.itemId];
     c.demo = false;
-    enter(fam, c, at, items, 0, g ? { nps: g.nps, per: g.per === 3 ? 2 : g.per } : best ? { nps: best * 0.9 } : undefined);
+    // §3 the cold check (review B1): the item cold (§4.1) and its best at 0.95 × its target — the first take is the cold
+    // measurement at max(0.9 × best, 0.95 × the item's target), not a warm-up (that would warm the item for the day)
+    const tN = npsOf(itemTargetBpm(d), notesPerBeat(d));
+    const cold = !g && !!st && best >= PASS_SHARE * tN - 1e-9 && coldTake(st, new Date(now).toISOString());
+    enter(fam, c, at, items, 0, g ? { nps: g.nps, per: g.per === 3 ? 2 : g.per } : cold ? { nps: Math.max(best * 0.9, PASS_SHARE * tN) } : best ? { nps: best * 0.9 } : undefined);
     ks.free = false;
     ks.warmLeft = WARM_TAKES;
+    ks.coldCheck = cold ? { nps: best * 0.9 } : null;
     ks.warmNext = open.length ? open[0] : -1;
     ks.review = !!g;
     ks.reviewHere = !!g;
@@ -629,6 +638,7 @@ function resumeVisit(fam: FamilyDef, c: CoachState, v: number, items: Record<str
   ks.visitBests = {};
   ks.warmLeft = 0;
   ks.warmNext = -1;
+  ks.coldCheck = null;
   ks.probe = false;
   ks.probeRH = false;
   ks.visitBudget = budgetOf(fam, c, v, now);
@@ -753,7 +763,7 @@ export function ksTake(fam: FamilyDef, c: CoachState, _items: Record<string, Ite
   const drill = k ? withThin(drill0, k) : drill0;
   // review round 2 S-a: a known rung's warm-up and a review (warmLeft, under the best) are saved as warm takes (takeKindOf):
   // no evidence of the tempo reached, never in the pass log
-  const base = { drill, level, demo: c.demo && c.spec === 0, kind: 'main' as const, spec: c.spec, stageInfo: itemStageInfo(s, level, drill0), ...(ks.probe ? { probe: true } : {}), ...(ks.chal?.pending ? { challenge: true } : {}), ...(k ? { thin: k, held: true } : {}), ...(ks.warmLeft > 0 ? { warm: true } : {}) };
+  const base = { drill, level, demo: c.demo && c.spec === 0, kind: 'main' as const, spec: c.spec, stageInfo: itemStageInfo(s, level, drill0), ...(ks.probe ? { probe: true } : {}), ...(ks.chal?.pending ? { challenge: true } : {}), ...(k ? { thin: k, held: true } : {}), ...(ks.coldCheck ? { coldCheck: true } : ks.warmLeft > 0 ? { warm: true } : {}) };
   if (ks.free && freeOk(drill) && hasRubato(drill)) return { ...base, stage: 'free', bpm: drill.startBpm };
   const nps = npsOf(ks.bpm, ks.per);
   // the item's own ♩ (what the ladder logs): whole, but never rounded out of the pass band (wholeBpm)
@@ -1288,6 +1298,21 @@ export function ksAfter(fam: FamilyDef, c0: CoachState, take: CoachTake, m: Take
     if (c.thin?.hold && c.thin.id === d.itemId && s.kind === 'speed' && ks.warmLeft === 0 && !ks.closing) {
       // owner 2026-11-29: the item holds its target, the click thins
       thinTake(at, here);
+    } else if (ks.coldCheck) {
+      // §3 the cold check: clean — no warm-up needed, the visit goes on from it; missed — counted toward nothing, the
+      // warm-up follows from its own pulse
+      const back = ks.coldCheck;
+      ks.coldCheck = null;
+      if (clean) {
+        ks.best = Math.max(ks.best, at);
+        ks.warmLeft = 0;
+        if (ks.warmNext >= 0) enterAnnounce(ks.warmNext);
+        else leave = 'done';
+      } else {
+        setPulse(fam, c, back.nps, back.per);
+        tempo = true;
+        dir = ['noRush'];
+      }
     } else if (ks.warmLeft > 0) {
       // a known rung's warm-up, a review: two takes, then the next open stage (or on)
       ks.warmLeft--;
@@ -1547,7 +1572,7 @@ export function ksAfter(fam: FamilyDef, c0: CoachState, take: CoachTake, m: Take
     // clean tempo (the comfort tempo of its kind, §3.2), so a new one can start far below the one just played - said once,
     // before its tempo, so the drop reads as intended. (Notes a second: the tempi compare whatever their note values.)
     const slower = !ks.closing && !again && t.stage !== 'free' && !t.probe && !!t.nps && !!take.nps && t.nps < take.nps * SLOWER_SAY;
-    const intro = line(ks.closing ? 'backScale' : again ? 'resume' : NEXT_OF[ns.what], t.probe ? 'check' : null, ks.review ? (ks.reviewHere ? 'reviewHere' : 'review') : ks.warmLeft > 0 ? 'warm' : null, ...ns.say, slower ? 'newSlower' : null, t.stage === 'free' ? 'free' : { bpm: t.play?.bpm ?? t.bpm, per: t.play?.per });
+    const intro = line(ks.closing ? 'backScale' : again ? 'resume' : NEXT_OF[ns.what], t.probe ? 'check' : null, ks.review && !ks.coldCheck ? (ks.reviewHere ? 'reviewHere' : 'review') : ks.warmLeft > 0 && !ks.coldCheck ? 'warm' : null, ...ns.say, slower ? 'newSlower' : null, t.stage === 'free' ? 'free' : { bpm: t.play?.bpm ?? t.bpm, per: t.play?.per });
     return { state: c, line: join(verdictLine, lim, line(...keptDir), fin, intro), end: false, items: marks, ...(ceiling ? { ceiling } : {}) };
   }
   maybeChallenge();

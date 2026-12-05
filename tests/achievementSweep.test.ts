@@ -14,7 +14,7 @@ import { withStageTake } from '../src/engine/drills/rubato';
 import { bandOfBpm, thresholds } from '../src/engine/drills/analyze';
 import { keySessionLadder } from '../src/engine/drills/stages';
 import { achieved, keysInProgress, reachedBpm, startBpm } from '../src/engine/drills/achievement';
-import { warmBpm, WARM_SHARE } from '../src/engine/drills/tempoRule';
+import { WARM_SHARE } from '../src/engine/drills/tempoRule';
 import { DEFAULT_DRILL_SETTINGS, type Drill, type ItemState, type TakeMetrics } from '../src/engine/drills/types';
 import type { FamilyDef } from '../src/engine/drills/generate';
 
@@ -144,16 +144,20 @@ describe('shared achievement memory: the rules', () => {
     const items: Record<string, ItemState> = { [X.itemId]: { ...newItem(X), takes: 6, cleanBpm: 100, goalBpm: 140, last: '2026-12-04T10:00:00Z', history: [{ at: '2026-12-04T10:00:00Z', bpm: 100, cv: 0 }] } };
     expect(startBpm(items, X, itemTargetBpm(X))).toBe(90);
     const takes = runCoach(cellFam(), items, { skilled: true, noProbe: true, walk: true, resumeAt: 0 }, 1, T0);
-    // (the session's first take is its warm-up, under that start)
-    expect(takes[0].warm).toBe(true);
-    expect(takes[0].bpm).toBe(warmBpm(90));
+    // (the item is cold — last played yesterday: the session's first take is its cold check at that start, SPEC-SPIRAL-PRACTICE
+    // §2.5, not a warm-up that would warm the item for the day; under 0.95 × the target it is the normal start)
+    expect(takes[0].coldCheck).toBe(true);
+    expect(takes[0].warm).toBeFalsy();
+    expect(takes[0].bpm).toBe(90);
   });
   it('past the level target, By topic climbs from where the learner is — never capped back down to the target', () => {
     const tgt = itemTargetBpm(X);
     const items: Record<string, ItemState> = { [X.itemId]: { ...newItem(X), takes: 20, cleanBpm: Math.round(tgt * 1.8), last: '2026-12-04T10:00:00Z', history: [{ at: '2026-12-04T10:00:00Z', bpm: Math.round(tgt * 1.8), cv: 0 }] } };
     const t = runCoach(fam('scales'), items, topicBg, 1, T0)[0];
     expect(t.drill.itemId).toBe(X.itemId);
-    expect(t.bpm).toBe(warmBpm(Math.round(tgt * 1.8 * 0.9)));
+    // the cold check (§2.5): max(normal start, 0.95 × the target) — the normal start, a notch under the best
+    expect(t.coldCheck).toBe(true);
+    expect(t.bpm).toBe(Math.max(Math.round(tgt * 1.8 * 0.9), Math.round(0.95 * tgt)));
     expect(t.bpm).toBeGreaterThan(tgt);
   });
   it('the same exercise in this key with another octave count counts (the comfort kind); other keys carry over capped at the target', () => {

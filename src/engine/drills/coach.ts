@@ -6,8 +6,8 @@
 
 import type { Drill, DrillSettings, FamilyId, ItemState, TakeMetrics } from './types';
 import type { FamilyDef, LevelDef } from './generate';
-import { firstSpecDrill, firstSpecDrillWarm, levelKeys, specDrills, targetBpmOf } from './plan';
-import { ladderStep, newItem } from './ladder';
+import { firstSpecDrill, firstSpecDrillWarm, itemTargetBpm, levelKeys, specDrills, targetBpmOf } from './plan';
+import { coldTake, ladderStep, newItem, PASS_SHARE } from './ladder';
 import { bandOfBpm, thresholds } from './analyze';
 import { hasQuarters, hasRubato, QUARTERS_BPM, QUARTERS_CLEAN, RUBATO_CLEAN, rubatoStage, type RubatoStage } from './rubato';
 import { isStaged, stepCap, type StageInfo } from './stages';
@@ -150,6 +150,8 @@ export interface CoachState {
   rotate?: boolean;
   /** A teacher's "exactly this": the keys keep the level's own order (review N1). */
   exact?: boolean;
+  /** SPEC-SPIRAL-PRACTICE §2.5: the items whose cold check was played this session (one each). */
+  coldDone?: string[];
   /** Step (f), SPEC-CLIMB-SYNC §2 on the topic axis: the take number of the last challenge, eligible takes, challenges had,
    *  missed ones per item, the tidy streak, and the pending one (its ♩, and the visit move it defers). */
   chal?: { lastAt: number; eligible: number; had: number; fails: Record<string, number>; tidy: number; pending?: { keyIdx: number; spec: number; at?: number; bpm: number } };
@@ -234,6 +236,8 @@ export interface CoachTake {
   probe?: boolean;
   /** SPEC-CLIMB-SYNC §2: a challenge take ("Let's try something harder"): well above the climb, to find the ceiling. */
   challenge?: boolean;
+  /** SPEC-SPIRAL-PRACTICE §2.5: the cold check — the item's first take after the break, the cold measurement. */
+  coldCheck?: boolean;
   /** The click thinned on this take (owner 2026-11-27); `held`: the tempo stayed from the last take for it. */
   thin?: ThinClick;
   held?: boolean;
@@ -869,8 +873,18 @@ export function coachTake(fam0: FamilyDef, c: CoachState, items: Record<string, 
   const stage = !freeOk(drill) ? null : !c.skilled ? coachStage(level, c.spec, drill, items, order) : skilledFree(drill, items) ? 'free' : null;
   // the session's very first take on a known item (no warm-up take before it) is the warm-up: under the working tempo
   // (tempoRule.ts WARM_SHARE, PI §6.2א); the clean takes climb from there
-  const warm = stage === null && c.takes === 0 && c.at === undefined && !c.probe && reachedBpm(achieved(items, drill)) > 0;
+  const first = stage === null && c.takes === 0 && c.at === undefined && !c.probe && reachedBpm(achieved(items, drill)) > 0;
   const work = stage === 'quarters' ? QUARTERS_BPM : tempoOf(c, level, drill, items);
+  // SPEC-SPIRAL-PRACTICE §2.5 the cold check (review B1): the item's first pulsed take while it is cold (§4.1: no
+  // qualifying take of it in the hour before the session, none since, no warm-up on it today) is the cold measurement,
+  // never a warm-up — a warm-up first would warm the item and no take of it would be cold that day. Full click, at
+  // max(normal start, 0.95 × the item's target) once its best reached 0.95 × the target.
+  if (stage === null && !c.probe && !c.coldDone?.includes(drill.itemId) && coldTake(st(items, drill), new Date(c.startedAt).toISOString())) {
+    const T = itemTargetBpm(drill);
+    const bpm = st(items, drill).cleanBpm >= PASS_SHARE * T ? Math.max(work, Math.round(PASS_SHARE * T)) : work;
+    return { drill, level, stage, bpm, demo: false, kind: 'main', spec: c.spec, coldCheck: true };
+  }
+  const warm = first;
   const bpm = warm ? warmOf(work) : work;
   if (warm) return { drill, level, stage, bpm, demo: c.demo && c.spec === 0, kind: 'main', spec: c.spec, warm: true };
   const lv = stage === null && !c.probe ? thinLv(c, drill) : 0;
@@ -984,6 +998,8 @@ export function coachAfter(fam0: FamilyDef, c0: CoachState, take: CoachTake, m: 
   const fam = coachFamOf(fam0, c0);
   const clean = m.verdict === 'clean';
   const c: CoachState = { ...c0, takes: c0.takes + 1, clean: c0.clean + (clean ? 1 : 0), sinceReview: c0.sinceReview + 1, demo: false };
+  // §2.5: one cold check per item and session
+  if (take.coldCheck) c.coldDone = [...(c0.coldDone ?? []), take.drill.itemId];
   const praise = PRAISE[c.takes % PRAISE.length];
   const timeUp = now - c.startedAt >= (c.minutes ?? SESSION_MIN) * 60_000;
   // The click thins as the time holds (owner 2026-11-27): THIN_EVERY clean takes at a level → the same tempo with a
