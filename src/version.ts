@@ -18,6 +18,12 @@ export interface ChangeEntry {
 /** Newest first. Keep entries short and player-facing. */
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.175.0',
+    date: '2026-12-05',
+    en: ['Drills: By key and list runs now share one planner, so keys and exercises rotate the same way everywhere', 'Every session still opens with a warm-up, on an exercise you already play; the next item is then checked cold, and a cold clean take counts toward passing', 'Topic runs add short challenge takes above your tempo'],
+    he: ['תרגילים: מסלול לפי מפתח ורשימות תרגילים עובדים עכשיו עם מתכנן אחד, כך שהמפתחות והתרגילים מתחלפים באותה דרך בכל מקום', 'כל אימון עדיין נפתח בחימום, על תרגיל שכבר מנגנים; התרגיל הבא נבדק ״קר״, וטייק נקי קר נספר למעבר', 'בריצה לפי נושא נוספים טייקים קצרים של אתגר מעל הטמפו שלך'],
+  },
+  {
     version: '0.174.0',
     date: '2026-12-05',
     en: ['Triplets are written three in the time of two, with the 3 over them', 'Other tuplets (5 in 4, 7 in 4, 5 in 3) and 32nd notes are written exactly', 'Dense hands-together bars keep both staves the same width, so bar lines line up and heads stay readable on a phone'],
