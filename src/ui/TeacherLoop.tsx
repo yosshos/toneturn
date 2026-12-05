@@ -33,6 +33,13 @@ import { BurnUpRow } from './ExtraCharts';
 import { localDay } from '../storage/progress';
 import { drillRef, itemOfAssign, parseDrillRef } from '../engine/itemAssign';
 import { keyName } from '../engine/drills/generate';
+import { dayLabel, tvText } from '../engine/teacherView';
+
+/** TV §3.4: "85 % accurate"; minutes only when > 0; the day + part of day (never a clock time). */
+export function submissionMeta(s: { score: number | null; minutes?: number; createdAt: string; part?: 'morning' | 'afternoon' | 'evening' | 'night' | null }, lang: 'en' | 'he', minWord: string): string {
+  const day = /^\d{4}-\d{2}-\d{2}$/.test(s.createdAt) ? s.createdAt : s.createdAt ? localDay(new Date(s.createdAt)) : '';
+  return [s.score !== null ? tvText('accurate', lang, { n: Math.round(s.score * 100) }) : null, (s.minutes ?? 0) > 0 ? `${s.minutes} ${minWord}` : null, day ? dayLabel(day, lang) + (s.part ? ` · ${tvText(s.part, lang)}` : '') : null].filter(Boolean).join(' · ');
+}
 import { lickById } from '../engine/licks';
 import { parsePieceKey } from '../engine/repLibrary';
 import { repItem } from '../engine/repertoire';
@@ -416,7 +423,7 @@ export function GradingInbox({ detail, lang, t, onChanged }: { detail: ClassDeta
               <b>{s.name}</b>
               <span>{itemTitle(a, lang, t)}</span>
               <small dir="ltr">
-                {s.score !== null ? `${Math.round(s.score * 100)}%` : '—'} · {s.minutes ?? 0} {tx.min} · {new Date(s.createdAt).toLocaleDateString(intlTag(lang))}
+                {submissionMeta(s, lang, tx.min)}
               </small>
             </div>
             <div className="ib-act">
