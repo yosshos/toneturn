@@ -113,10 +113,18 @@ describe('every practised session reaches Progress (never lose progress)', () =>
     });
   }
   it('the session list renders a row for every session, drills named "Drills" in both languages', () => {
-    for (const lang of ['en', 'he'] as const) {
-      const html = renderToStaticMarkup(createElement(HistoryView, { lang, progress: { history, statsDays: {} } as never, t: {} as never }));
-      expect((html.match(/class="ps-hrow"/g) ?? []).length).toBe(rows.filter((r) => r.type === 'session').length);
-      expect(html).toContain(lang === 'en' ? '>Drills<' : '>תרגילים<');
+    // owner Q32 (2026-12-05): the list shows the active course unless "All courses" is on — every session reaches it there
+    const g = globalThis as { localStorage?: unknown };
+    const prev = g.localStorage;
+    g.localStorage = { getItem: (k: string) => (k === 'toneturn.activityScope' ? 'all' : null), setItem: () => {}, removeItem: () => {} };
+    try {
+      for (const lang of ['en', 'he'] as const) {
+        const html = renderToStaticMarkup(createElement(HistoryView, { lang, progress: { history, statsDays: {} } as never, t: {} as never }));
+        expect((html.match(/class="ps-hrow"/g) ?? []).length).toBe(rows.filter((r) => r.type === 'session').length);
+        expect(html).toContain(lang === 'en' ? '>Drills<' : '>תרגילים<');
+      }
+    } finally {
+      g.localStorage = prev;
     }
   });
   it('Activity counts the synced sessions\' minutes (practice on another device is never "not measured yet")', () => {

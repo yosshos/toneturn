@@ -19752,4 +19752,6 @@
 "{axis}: next week's dose",
 "Last week, {axis}: {k} of {n} doses",
 "Last week, {axis}: dose done",
-"Last week, {axis}: both doses done"]
+"Last week, {axis}: both doses done",
+"Nothing in this course yet in this time frame.",
+"Nothing in this course yet this month."]
