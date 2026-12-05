@@ -18,7 +18,7 @@ import { midi } from '../speech/midi';
 import { piano } from './services';
 import { loadSlot, saveSlot, clearSlot } from '../storage/resume';
 import { phrasesOf } from '../engine/encore/connect';
-import { finalHand, handsOf, keyOrder, nextKey, passedKeys, phraseBars, planOf, twoHands } from '../engine/encore/phrase';
+import { handsOf, phraseBars, twoHands } from '../engine/encore/phrase';
 import { ladderStep } from '../engine/drills/ladder';
 import type { RawNote } from '../engine/encore/takeSource';
 import {
@@ -30,20 +30,18 @@ import {
   MAX_TEACHER_BARS,
   phraseEvents,
   phraseFromPlaying,
-  phraseInstOf,
   phraseSeconds,
   refBytes,
-  requiredKeys,
   trimBars,
   type PhraseAssignPlan,
   type Strictness,
 } from '../engine/encore/assign';
-import { courseOfPlayed } from '../engine/courses';
 import { assignAudioUrl, assignItem, phraseRefLimit, PHRASE_ASSIGN_SYNCED, uploadAssignAudio } from '../cloud/teacher';
-import { cachedTeacherPhrases, refreshTeacherPhrases, sentKeysOf, subscribeTeacherPhrases, type CachedPhraseAssign } from './teacherPhraseSync';
+import { refreshTeacherPhrases, sentKeysOf, subscribeTeacherPhrases } from './teacherPhraseSync';
 import { PianoRoll, type RollNote } from './encore/PianoRoll';
 import { Bi, KeyB, Seg, Tempo, kName, type Lang } from './encore/bits';
 import { Icon } from './icons';
+import { dueText, progressOf, useCached } from './TeachPhraseToday';
 import { intlTag } from '../i18n/translate';
 
 const TX = {
@@ -464,28 +462,6 @@ function Stepper({ value, min, max, onChange, label }: { value: number; min: num
 
 // ───────────────────────────── the student ─────────────────────────────
 
-function useCached(): CachedPhraseAssign[] {
-  const [list, setList] = useState(cachedTeacherPhrases);
-  useEffect(() => subscribeTeacherPhrases(() => setList(cachedTeacherPhrases())), []);
-  return list;
-}
-const dueText = (iso: string | null, lang: Lang) => {
-  if (!iso) return '';
-  const d = new Date(`${iso}T12:00:00`);
-  return Number.isNaN(d.getTime()) ? iso : d.toLocaleDateString(intlTag(lang === 'he' ? 'he' : 'en', 'en-GB'), { weekday: 'short', day: 'numeric', month: 'numeric' });
-};
-
-/** Progress of a teacher phrase: required keys, passed among them, the next key. */
-function progressOf(l: Lick | undefined, items: Record<string, ItemState>, sent: number[]) {
-  if (!l) return null;
-  const req = requiredKeys(l);
-  const passed = new Set([...passedKeys(l, items, phraseInstOf(l), finalHand(l)), ...sent]);
-  const done = req.filter((k) => passed.has(k));
-  const order = keyOrder(l, planOf(l), phraseInstOf(l)).filter((k) => req.includes(k));
-  const next = order.find((k) => !passed.has(k)) ?? nextKey(l, items, phraseInstOf(l));
-  return { req, done, next, all: done.length >= req.length };
-}
-
 export function StudentPhraseAssignment({ lang, id, book, items, onBack }: { lang: Lang; id: string; book: LickBook | undefined; items: Record<string, ItemState>; onBack: () => void }) {
   const tx = TX[lang];
   const list = useCached();
@@ -635,45 +611,6 @@ export function StudentPhraseAssignment({ lang, id, book, items, onBack }: { lan
         </button>
       </div>
     </main>
-  );
-}
-
-/** Today: the teacher's phrase first while it is due ("From the teacher: ii–V in F · due Thu"), in its course only. */
-export function TeacherPhraseTodayCard({ lang, book, items, onOpen, course }: { lang: Lang; book: LickBook | undefined; items: Record<string, ItemState>; onOpen: (hash: string) => void; course: string }) {
-  const tx = TX[lang];
-  const list = useCached();
-  const open = list
-    // course separation (owner 2026-12-05): the teacher locks the phrase's instrument, so it is that course's homework
-    .filter((c) => courseOfPlayed(c.a.instrument) === course)
-    .map((c) => ({ c, l: book?.own?.find((x) => x.id === c.phraseId), sent: sentKeysOf(c.id) }))
-    .map((x) => ({ ...x, p: progressOf(x.l, items, x.sent) }))
-    .filter((x) => !x.p?.all)
-    .sort((x, y) => (x.c.dueOn ?? '9999').localeCompare(y.c.dueOn ?? '9999'));
-  const first = open[0];
-  if (!first) return null;
-  const { c, p } = first;
-  return (
-    <button type="button" className="tc-card tc-encore tp-today" onClick={() => onOpen(`/teach/a/${c.id}`)} data-today-teacher={c.id}>
-      <span className="enc-pill ac tp-pill">{tx.fromTeacher}</span>
-      <span className="grow" style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
-        <b>
-          <Bi text={assignTitle(c.a, lang)} />
-        </b>
-        <small className="tc-hint">
-          {p ? (
-            <>
-              <bdi dir="ltr">{p.done.length}</bdi> {tx.of} <bdi dir="ltr">{p.req.length}</bdi>
-            </>
-          ) : null}
-          {c.dueOn ? (
-            <>
-              {' · '}
-              {tx.until} <bdi>{dueText(c.dueOn, lang)}</bdi>
-            </>
-          ) : null}
-        </small>
-      </span>
-    </button>
   );
 }
 

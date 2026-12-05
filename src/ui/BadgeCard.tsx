@@ -7,7 +7,7 @@ import { useEffect, useRef } from 'react';
 import type { EarnedBadge, Lang } from '../engine/badgeTypes';
 import { alsoLine, badgeKicker, badgeName, factParts, factText, instCourse, tierAria } from '../engine/badgeText';
 import { BadgeDisc } from './BadgeDisc';
-import { FactLine } from './BadgeShelf';
+import { FactLine } from './BadgeShelfBits';
 import '../badges.css';
 import { isTypingTarget } from './typingTarget';
 

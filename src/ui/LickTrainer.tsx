@@ -22,7 +22,7 @@ import { inputLatency } from '../engine/latency';
 import { midi } from '../speech/midi';
 import { piano } from './services';
 import { BrowserPitchCapture } from '../speech/pitchCapture';
-import { listenLoop } from './Flight';
+import { listenLoop } from './listenLoop';
 import { DrillTake, MarkLegend, TakeResult } from './DrillTake';
 import { theoryForLick } from './TheoryHelp';
 import { HF_OFF, hfStep, useHandsFree } from './handsFree';

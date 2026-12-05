@@ -8,7 +8,7 @@ import { MT } from '../i18n/measureText';
 import { piano } from './services';
 import { midi } from '../speech/midi';
 import { BrowserPitchCapture } from '../speech/pitchCapture';
-import { listenLoop } from './Flight';
+import { listenLoop } from './listenLoop';
 import { Icon } from './icons';
 import { LONG_DELAY_MS, plausibleLatency, type LatencyRoutes } from '../engine/latencyRoute';
 import { recordSettingsCalibration } from './latencyGate';

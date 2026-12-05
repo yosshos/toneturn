@@ -4,9 +4,8 @@
 // `readLog(progress.badges)` plus the evaluation, one source, so the pips, Recent and Next up never disagree.
 
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { BADGE_BY_ID } from '../engine/badgeCatalog';
 import type { BadgeDef, BadgeEval, EarnedBadge, FactArgs, Lang, NextUp, SourceLink } from '../engine/badgeTypes';
-import { badgeCount, badgeKicker, badgeName, courseName, dateText, FAMILY_HEADER, FAMILY_ORDER, factParts, factText, instCourse, P_ORDER, remainsText, shelfFamily, tierAria, tierRoman, type FactSeg } from '../engine/badgeText';
+import { badgeCount, badgeKicker, badgeName, courseName, dateText, FAMILY_HEADER, FAMILY_ORDER, factParts, factText, instCourse, P_ORDER, remainsText, shelfFamily, tierAria, tierRoman } from '../engine/badgeText';
 import type { CourseId } from '../engine/courses';
 import { badgeSeen, markBadgesSeen } from '../storage/badgeEvidence';
 import { BadgeDisc, FAMILY_HUE, glyphInk } from './BadgeDisc';
@@ -29,64 +28,8 @@ const S = {
   title: { en: 'Badges', he: 'תגים' },
 };
 
-/** The fact line's segments: names in `data-name` spans, numbers in LTR islands. */
-export function FactLine({ parts }: { parts: FactSeg[] }) {
-  return (
-    <>
-      {parts.map((p, i) =>
-        p.t === 'name' ? (
-          <span key={i} data-name="">
-            {p.s}
-          </span>
-        ) : p.t === 'num' ? (
-          <bdi key={i} dir="ltr">
-            {p.s}
-          </bdi>
-        ) : (
-          <span key={i}>{p.s}</span>
-        ),
-      )}
-    </>
-  );
-}
-
-/** Tiers a def has for an instance (1 for a single). */
-export function tiersOf(def: Pick<BadgeDef, 'tiers'>, course: CourseId | null): number {
-  if (!def.tiers) return 1;
-  if (Array.isArray(def.tiers)) return def.tiers.length || 1;
-  return (course && def.tiers[course]?.length) || Math.max(1, ...Object.values(def.tiers).map((t) => t?.length ?? 0));
-}
-
-/** `<def>[:<inst>][#<tier>]` → its parts. A def id may itself hold colons (the K ids `tech:…`): the longest prefix
- *  the catalogue knows is the def. */
-export function parseBadgeKey(key: string, has: (id: string) => boolean = (id) => BADGE_BY_ID.has(id)): { id: string; inst?: string; tier: number } {
-  const [head, t] = key.split('#');
-  const segs = head.split(':');
-  let n = segs.length;
-  while (n > 1 && !has(segs.slice(0, n).join(':'))) n--;
-  const id = segs.slice(0, n).join(':');
-  const inst = n < segs.length ? segs.slice(n).join(':') : undefined;
-  return { id, inst, tier: t ? Number(t) || 1 : 1 };
-}
-
-/** Every logged key as an earned badge: the evaluation's when it has it, else rebuilt from the catalogue (a key earned
- *  before keeps its date and shows its date as the fact). */
-export function shelfEntries(log: Record<string, string>, ev: BadgeEval | null): EarnedBadge[] {
-  const byKey = new Map((ev?.earned ?? []).map((e) => [e.key, e]));
-  const out: EarnedBadge[] = [];
-  for (const [key, at] of Object.entries(log)) {
-    const e = byKey.get(key);
-    if (e) {
-      out.push({ ...e, at });
-      continue;
-    }
-    const k = parseBadgeKey(key);
-    const def = BADGE_BY_ID.get(k.id);
-    if (!def) continue;
-    out.push({ key, def, inst: k.inst, tier: k.tier, of: tiersOf(def, instCourse(def, k.inst)), at, fact: { date: at } });
-  }
-  return out;
-}
+import { FactLine, shelfEntries, tiersOf } from './BadgeShelfBits';
+export { FactLine, parseBadgeKey, shelfEntries, tiersOf } from './BadgeShelfBits';
 
 /** One tile per (def, instance): its highest earned tier; L02 / L03 keep only the highest level per area / course. */
 export interface Tile {

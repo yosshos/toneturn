@@ -1,7 +1,7 @@
 // Today, under the workout (0.63, the design's Main board): the daily goal and the league side by side, then today's
 // two quests. Everything is read from what the player did today; the league card needs an account (else it invites).
 
-import { TeacherPhraseTodayCard } from './TeachPhrase';
+import { TeacherPhraseTodayCard } from './TeachPhraseToday';
 import { useEffect, useMemo, useState } from 'react';
 import { resultMinutesByDay } from '../engine/resultMinutes';
 import { myLeague, type League } from '../cloud/compete';

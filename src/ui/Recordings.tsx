@@ -7,6 +7,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { EmptyState } from './EmptyState';
+import { RIcon, type IconName } from './RecIcon';
 import '../recordings.css';
 import type { CourseId } from '../engine/courses';
 import type { NoteEvent } from '../engine/lesson';
@@ -62,7 +63,7 @@ import { CompareScreen, ProgressChart } from './RecCompare';
 import { progressPoints } from '../engine/recCompare';
 import { refreshReserve, sessionAudioOf } from '../storage/recExtras';
 import { bgPlayer } from '../audio/bgPlayer';
-import { Icon, type IconKey } from './icons';
+import { Icon } from './icons';
 import { intlTag } from '../i18n/translate';
 import { isTypingTarget } from './typingTarget';
 
@@ -83,31 +84,7 @@ export function Bidi({ text }: { text: string }) {
   return <>{parts.map((x, i) => (i % 2 ? <N key={i}>{x}</N> : x))}</>;
 }
 
-/** The library's control symbols, by their old names, drawn in the Paper chrome cut (src/ui/paper/art-chrome*.ts). */
-const RKEY = {
-  search: 'search',
-  star: 'star',
-  folder: 'folder',
-  trash: 'trash',
-  select: 'select',
-  more: 'more',
-  play: 'play',
-  pause: 'pause',
-  loop: 'repeat',
-  back5: 'skipback',
-  fwd5: 'skipfwd',
-  mic: 'mic',
-  keys: 'keys',
-  voice: 'voice',
-  close: 'close',
-  restore: 'restore',
-  export: 'export',
-} as const satisfies Record<string, IconKey>;
-type IconName = keyof typeof RKEY;
-/** `fill` keeps its old meaning for the star: filled = starred, otherwise the star as a paper strip. */
-export const RIcon = ({ k, size = 18, fill = false }: { k: IconName; size?: number; fill?: boolean }) => (
-  <Icon k={k === 'star' && !fill ? 'staroff' : RKEY[k]} size={size} className={`rec-ico rec-ico-${k}`} />
-);
+export { RIcon } from './RecIcon';
 
 const mmss = (s: number) => {
   const t = Math.max(0, Math.round(s));

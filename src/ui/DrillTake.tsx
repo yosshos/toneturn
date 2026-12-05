@@ -25,7 +25,7 @@ import { midi } from '../speech/midi';
 import { InputSourceChip, MidiGuardLine, useInputDecision } from './InputSource';
 import { inputSource, inputState, watchMidiLoss } from '../speech/inputSource';
 import { BrowserPitchCapture } from '../speech/pitchCapture';
-import { listenLoop } from './Flight';
+import { listenLoop } from './listenLoop';
 import { InputCheck, InputWatchdog } from './InputCheck';
 import type { InputCheckMode } from '../engine/inputCheck';
 import { tuningById } from '../engine/fretboard';

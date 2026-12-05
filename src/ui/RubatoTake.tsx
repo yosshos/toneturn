@@ -19,7 +19,7 @@ import { bendTrace, placeMidiGuitar, type BendEvent, type ChannelNote } from '..
 import { tuningById } from '../engine/fretboard';
 import { isBassDrill } from '../engine/drills/guitarAnalyze';
 import { BrowserPitchCapture } from '../speech/pitchCapture';
-import { listenLoop } from './Flight';
+import { listenLoop } from './listenLoop';
 import { piano } from './services';
 import { InputCheck, InputWatchdog } from './InputCheck';
 import { Icon } from './icons';

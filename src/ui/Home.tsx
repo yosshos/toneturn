@@ -1,6 +1,6 @@
 
 import { CourseChip } from './CourseSwitcher';
-import { ConsentBody } from './Recordings';
+import { ConsentBody } from './lazyScreens';
 import { useCourse } from './courseContext';
 import type { DomainId } from '../engine/rating';
 import { StreakChip } from './Streak';

@@ -13,7 +13,7 @@ import type { CourseId } from '../src/engine/courses';
 
 const root = join(__dirname, '..');
 const src = (p: string) => readFileSync(join(root, p), 'utf8');
-const BADGE_FILES = ['src/engine/badgeCatalog.ts', 'src/engine/badgeEngine.ts', 'src/engine/badgeCtx.ts', 'src/engine/badgeTypes.ts', 'src/engine/badgeText.ts', 'src/engine/badgeFacts.ts', 'src/engine/badgeMigrate.ts', 'src/ui/BadgeShelf.tsx', 'src/ui/BadgeDisc.tsx', 'src/ui/BadgeCard.tsx', 'src/ui/BadgeRecords.tsx'];
+const BADGE_FILES = ['src/engine/badgeCatalog.ts', 'src/engine/badgeEngine.ts', 'src/engine/badgeCtx.ts', 'src/engine/badgeTypes.ts', 'src/engine/badgeText.ts', 'src/engine/badgeFacts.ts', 'src/engine/badgeMigrate.ts', 'src/ui/BadgeShelf.tsx', 'src/ui/BadgeShelfBits.tsx', 'src/ui/BadgeDisc.tsx', 'src/ui/BadgeCard.tsx', 'src/ui/BadgeRecords.tsx'];
 const COURSES: CourseId[] = ['ear', 'keys', 'guitar', 'bass', 'drums', 'voice'];
 const texts = () => [...BADGE_DEFS.flatMap((d) => [d.name === 'composed' ? '' : d.name.en, d.name === 'composed' ? '' : d.name.he, d.fact.en, d.fact.he])].filter(Boolean);
 

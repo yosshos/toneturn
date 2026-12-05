@@ -43,7 +43,7 @@ import type { Strings } from '../i18n/strings';
 import { Icon } from './icons';
 import { GradingInbox, itemTitle } from './TeacherLoop';
 import { drillItemName } from './ClassCharts';
-import { ClassBoardCard } from './Community';
+import { ClassBoardCard } from './lazyScreens';
 import { courseOf } from '../engine/courses';
 
 type Lang = 'he' | 'en';

@@ -2,7 +2,7 @@ import { classAgeBlock } from '../engine/safety';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { enablePush, PUSH_OFF_KEY, pushStatus, type PushStatus } from '../cloud/social';
 import { freshOf, loadSeen, markSeen } from '../storage/classSeen';
-import { ClassBoardCard } from './Community';
+import { ClassBoardCard } from './lazyScreens';
 import { classVocal, createClass, deleteClass, joinClass, leaveClass, myClasses, newClassCode, unassign, type ClassKind, type MyClasses, type StudentVocal, type TeachingClass } from '../cloud/classes';
 import { cloudConfigured, signInWithGoogle, type CloudUser } from '../cloud/cloud';
 import { normaliseCode, ROOM_CODE_RE } from '../cloud/rooms';
