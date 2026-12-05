@@ -46,7 +46,7 @@ MUTO = {'Beethoven': 'BeethovenLv', 'Petzold': 'BachJS', 'Anon': 'BachJS', 'Bach
         'Burgmüller': 'BurgmullerJFF', 'Tchaikovsky': 'TchaikovskyPI', 'Clementi': 'ClementiM', 'Kuhlau': 'KuhlauF',
         'Schumann': 'SchumannR', 'Satie': 'SatieE', 'Chopin': 'ChopinFF', 'Schubert': 'SchubertF',
         'Mendelssohn': 'Mendelssohn-BartholdyF', 'Joplin': 'JoplinS', 'Rameau': 'RameauJP', 'Debussy': 'DebussyC',
-        'Grieg': 'GriegE', 'Brahms': 'BrahmsJ', 'Liszt': 'LisztF', 'Czerny': 'CzernyC'}
+        'Grieg': 'GriegE', 'Brahms': 'BrahmsJ', 'Liszt': 'LisztF', 'Czerny': 'CzernyC', 'Scriabin': 'ScriabinA'}
 FTP = 'https://www.mutopiaproject.org/ftp/'
 CAT_URLS = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'urls.txt')).read().split() + \
     open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'ccby-urls.txt')).read().split() + \

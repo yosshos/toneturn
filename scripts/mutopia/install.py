@@ -1,14 +1,18 @@
 """Copy the admitted pieces into the repo: src/content/library/<id>.musicxml + src/content/library/mutopia.ts.
 With --instrument guitar: src/content/library/guitar/<id>.musicxml + src/content/library/guitarMutopia.ts (the piano
-files are not touched), in the guitar catalogue's row order."""
+files are not touched), in the guitar catalogue's row order.
+With --add (piano): the admitted pieces are added to the library that is already installed (its files and records are
+kept as they are, ids never change); the records are merged into mutopia.ts in the same order."""
 import json
 import os
+import re
 import shutil
 import sys
 
 sys.stdout.reconfigure(encoding='utf-8')
 ARGS = [a for a in sys.argv[1:] if not a.startswith('--') and a != 'guitar']
 GUITAR = '--instrument' in sys.argv and sys.argv[sys.argv.index('--instrument') + 1] == 'guitar'
+ADD = '--add' in sys.argv and not GUITAR
 S, W = ARGS[0], ARGS[1]
 v = json.load(open(os.path.join(S, '_verify.json'), encoding='utf-8'))
 ok = sorted(k for k, r in v.items() if not r.get('crash') and r.get('ok') and r['roundTrip']['diff'] == 0 and r['zeroLength'] == 0)
@@ -17,11 +21,12 @@ lib = os.path.join(W, 'src', 'content', 'library')
 dst = os.path.join(lib, 'guitar') if GUITAR else lib
 os.makedirs(dst, exist_ok=True)
 for f in os.listdir(dst):
-    if f.endswith('.musicxml'):
+    if f.endswith('.musicxml') and not ADD:
         os.remove(os.path.join(dst, f))
 tot = 0
 metas = []
 for k in ok:
+    assert not (ADD and os.path.exists(os.path.join(dst, f'{k}.musicxml'))), f'{k} is already installed'
     shutil.copyfile(os.path.join(S, f'{k}.musicxml'), os.path.join(dst, f'{k}.musicxml'))
     tot += os.path.getsize(os.path.join(S, f'{k}.musicxml'))
     metas.append(json.load(open(os.path.join(S, f'{k}.meta.json'), encoding='utf-8')))
@@ -73,7 +78,18 @@ lines = GUITAR_HEAD if GUITAR else [
     '',
     'export const MUTOPIA_META: LibraryMeta[] = [',
 ]
-for m in metas:
-    lines.append('  ' + ts(m) + ',')
+recs = ['  ' + ts(m) + ',' for m in metas]
+if ADD:
+    # the installed records stay as they are; all records are ordered by the same key as a full install
+    recs += [x for x in open(os.path.join(lib, 'mutopia.ts'), encoding='utf-8').read().splitlines() if x.startswith('  { id: ')]
+
+    def key(x):
+        def g(k, pat):
+            return re.search(r'\b' + k + ': ' + pat, x).group(1)
+        return (int(g('level', r'(\d+)')), g('type', r"'(\w+)'") != 'piece', g('essential', '(true|false)') == 'false',
+                g('composerKey', r"'([^']*)'"), g('id', r"'([^']*)'"))
+    recs.sort(key=key)
+    assert len({key(x)[-1] for x in recs}) == len(recs), 'duplicate id'
+lines += recs
 lines.append('];')
 open(os.path.join(lib, 'guitarMutopia.ts' if GUITAR else 'mutopia.ts'), 'w', encoding='utf-8', newline='\n').write('\n'.join(lines) + '\n')
