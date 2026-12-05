@@ -2,21 +2,29 @@
 // T4: the scales change every 2 bars and half-whole opens over V7 → minor; T5: a scale per chord.
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { buildRotationSheet, RBI_TIERS, rbiTier } from '../src/engine/rotationSheet';
+import { buildRotationSheet, RBI_SUBS_T45, RBI_TIERS, rbiTier, rbiTierMapped } from '../src/engine/rotationSheet';
 import { menuFor, rotationBars, type HarmonySpan } from '../src/engine/rotation';
 
 const src = (f: string) => readFileSync(`src/${f}`, 'utf8');
 
 describe('scale rotation tiers 1–5', () => {
-  it('the tier from technique reaches T4 and T5; a chosen tier 4 or 5 is kept', () => {
-    expect([0, 1, 2, 3, 4, 5, 6, 8].map((t) => rbiTier(t))).toEqual([1, 1, 2, 3, 4, 4, 5, 5]);
-    expect(rbiTier(1, 5)).toBe(5);
-    expect(rbiTier(8, 4)).toBe(4);
-    expect(rbiTier(8, 7)).toBe(5); // an unknown stored value falls back to the technique tier
+  it('the mapping reaches T4 and T5; a chosen tier 4 or 5 is kept (kept for when the content exists)', () => {
+    expect([0, 1, 2, 3, 4, 5, 6, 8].map((t) => rbiTierMapped(t))).toEqual([1, 1, 2, 3, 4, 4, 5, 5]);
+    expect(rbiTierMapped(1, 5)).toBe(5);
+    expect(rbiTierMapped(8, 4)).toBe(4);
+    expect(rbiTierMapped(8, 7)).toBe(5); // an unknown stored value falls back to the technique tier
   });
 
-  it('the picker and the props offer all five tiers', () => {
-    expect(RBI_TIERS).toEqual([1, 2, 3, 4, 5]);
+  it('review: T4/T5 stay gated until their substitution content exists — the tier in use caps at T3, no silent jump', () => {
+    expect(RBI_SUBS_T45).toBe(false);
+    expect([0, 1, 2, 3, 4, 5, 6, 8].map((t) => rbiTier(t))).toEqual([1, 1, 2, 3, 3, 3, 3, 3]);
+    expect(rbiTier(1, 5)).toBe(3);
+    expect(rbiTier(8, 4)).toBe(3);
+    expect(rbiTier(5, 1)).toBe(1);
+    expect(RBI_TIERS).toEqual([1, 2, 3]);
+  });
+
+  it('the picker and the props use the tier list (not a hard-coded 1 | 2 | 3)', () => {
     expect(src('ui/ScaleRotation.tsx')).toContain('RBI_TIERS.map((t) =>');
     expect(src('ui/ScaleRotation.tsx')).not.toMatch(/tier: 1 \| 2 \| 3;/);
     expect(src('ui/ImprovStudio.tsx')).not.toMatch(/tier\?: 1 \| 2 \| 3;/);
