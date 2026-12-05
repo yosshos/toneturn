@@ -63,6 +63,8 @@ export function sliceDrill(drill: Drill, fromBar: number, toBar: number): Drill 
     beats: end - start,
     meter: meter || drill.meter,
     ...(drill.chart ? { chart: drill.chart.slice(a, z + 1) } : {}),
+    // the scale lane: a loop that starts inside a segment opens with that segment's chip
+    ...(drill.lane ? { lane: drill.lane.slice(a, z + 1).map((c, i) => c || (i === 0 ? (drill.lane!.slice(0, a + 1).filter(Boolean).pop() ?? '') : '')) } : {}),
     ...(drill.drums ? { drums: { ...drill.drums, fills: drill.drums.fills?.filter((f) => f >= a && f <= z).map(rebar), sections: sectionAt(drill.drums.sections) } } : {}),
     ...(drill.band
       ? {

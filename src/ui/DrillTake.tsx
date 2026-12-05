@@ -579,6 +579,7 @@ export function DrillStaff({ drill, fingering = false, result, beat = -1, upTo, 
   const wideFit = useMemo((): (FitOut & { perQ: number; win: number }) | null => {
     if (!room || phone()) return null;
     const bars = tl ? staffLines(drill, 0).flatMap((l) => l.bars.map((b) => [b.from, b.from + b.len] as [number, number])) : evenBars(meter, Math.ceil(Math.max(0, ...drill.notes.map((n) => (n.beat + n.dur) * qk)) / meter - 1e-6));
+    // a switch drill's scale lane never lifts the 8-bar cut (one phone screen): over 32 beats it is paged instead
     const shownBars = drill.chart || paged || tl ? bars : bars.slice(0, 8);
     if (!shownBars.length) return null;
     const hands = [rh, lh].filter((h) => h.length);
@@ -594,7 +595,7 @@ export function DrillStaff({ drill, fingering = false, result, beat = -1, upTo, 
     const fitWith = (win: number) => {
       const linesFor = (b: number) => Math.min(win, Math.ceil(shownBars.length / b));
       // the score box also holds the pager (more lines than in view) and a song's chord chart
-      const extra = (b: number) => (paged && Math.ceil(shownBars.length / b) > win ? FIT_PAGER_PX : 0) + (drill.chart ? FIT_CHORDS_PX * linesFor(b) : 0);
+      const extra = (b: number) => (paged && Math.ceil(shownBars.length / b) > win ? FIT_PAGER_PX : 0) + (drill.chart || drill.lane ? FIT_CHORDS_PX * linesFor(b) : 0);
       return fitBars({ width: room.w, barCols, spacing: FIT_SPACING, heightSS: (b) => staffSpaceForHeight((room.h - extra(b)) * 0.92, units, linesFor(b)) });
     };
     // A paged score whose two systems would only fit tiny (a wide-range scale, hands together): one system at a time
@@ -634,7 +635,10 @@ export function DrillStaff({ drill, fingering = false, result, beat = -1, upTo, 
   // chords on the item's clock, each drawn over the onset it names on the top staff of its line (chordSpots.ts)
   const barStarts = sl ? sl.flatMap((l) => l.bars.map((b) => ({ from: b.from, len: b.len }))) : null;
   // (a guitar chart that writes only its first bars, upTo: the chart under it names the rest)
-  const chords = drill.chart?.length ? chartChords(drill.chart, (k) => barStarts?.[k]?.from ?? k * meter, (k) => barStarts?.[k]?.len ?? meter).filter((c) => upTo === undefined || c.q < upTo * qk - 1e-6) : null;
+  // the chart row: a song's chords, or a switch drill's scale lane (SPEC-SCALE-SWITCHING §8.3: folded into the chart row)
+  // (the lane keeps the staff's 8-bar cut: only the chips of the bars on screen)
+  const rowChart = drill.chart?.length ? drill.chart : paged || tl ? drill.lane : drill.lane?.slice(0, 8);
+  const chords = rowChart?.length ? chartChords(rowChart, (k) => barStarts?.[k]?.from ?? k * meter, (k) => barStarts?.[k]?.len ?? meter).filter((c) => upTo === undefined || c.q < upTo * qk - 1e-6) : null;
   const topStaff = rh.length ? rh : lh;
   const draw = (ns: typeof rh, clef: 'treble' | 'bass' | 'tenor', windowed: boolean, sysWidth?: (li: number) => number | undefined) => {
     const all = shown(ns);

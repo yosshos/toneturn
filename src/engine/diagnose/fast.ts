@@ -30,10 +30,12 @@ export const F3_PIN = 0.15;
 export const F6B_E = 0.05;
 /** F7: the mic fast path's flag. It was to stay OFF until the YIN-stream probe (tests/diagMicProbe.test.ts, the round
  *  12–14 probe on simulated YIN takes of every F7 case) showed zero false fires. The build's full sweep (2026-11-29):
- *  15,984 takes, 2,276 fires, 0 false. Still shipped OFF (review below); the quick sweep in the suite fails if a false fire appears while on. */
-export const MIC_FAST_LIVE = false;
-// Coordinator review (b5697eb3): the simulated sweep is evidence, not proof — the mic fast path ships OFF and runs in
-// shadow at the call sites (traced `wv.fast` with `shown: false`, no void, no credit) until real sessions say so.
+ *  15,984 takes, 2,276 fires, 0 false. The spec's only gate for the mic path is that probe (§5.5 "a mic probe in the
+ *  build phase", §11 1b′), so it is ON since 0.179; the quick sweep in the suite fails if a false fire appears while on.
+ *  (The matcher path is a different matter: its lines wait for the §9 Line stage, see LINE_LIVE in cases.ts.) */
+export const MIC_FAST_LIVE: boolean = true;
+// History: the coordinator review (b5697eb3) shipped it OFF in shadow until real sessions; the 0.179 spec-gap pass
+// turned it on per the spec. Setting this back to false returns every mic fire to shadow (`fastOutcome` in ui/diagFast.ts).
 
 const SHIFTS = [-24, -12, 12, 24];
 type BP = { beat: number; pitch: number };

@@ -198,7 +198,7 @@ describe('Phrase / Vary / Trade record results (one rated result each)', () => {
     expect(app).toContain('onTier={(t) => updateSettings({ rotationTier: t })}');
     expect(rbiTier(0)).toBe(1);
     expect(rbiTier(2)).toBe(2);
-    expect(rbiTier(5)).toBe(3);
+    expect(rbiTier(5)).toBe(3); // 0.179: T4–T5 gated until their substitution content exists (RBI_SUBS_T45)
     expect(rbiTier(5, 1)).toBe(1);
   });
 });

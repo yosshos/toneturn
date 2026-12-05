@@ -603,6 +603,9 @@ export interface Drill {
   barBase?: number;
   /** SPEC-SCALE-SWITCHING §4.4: the switches and changes of a switch drill, in order (the measures, the cue lane, diagnosis). */
   switches?: DrillSwitch[];
+  /** SPEC-SCALE-SWITCHING §8.2: the scale lane per bar (a chip on the bar a segment starts in, '' after it), drawn in the
+   *  chart row above the staff. Display only: never read as harmony. */
+  lane?: string[];
   /** SPEC-SCALE-SWITCHING §4.4: guitar / bass hand positions (display only). */
   windows?: DrillWindow[];
 }

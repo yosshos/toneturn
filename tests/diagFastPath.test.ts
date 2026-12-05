@@ -114,17 +114,21 @@ describe('diag-fast-path', () => {
   });
 
   it('(e) mic: behind its flag (on after the probe); a clean HT contrary does not qualify; a single-hand octaves-fewer at heard ≥ 60 % does', () => {
-    // the flag ships off: by default nothing on the mic qualifies
-    expect(MIC_FAST_LIVE).toBe(false);
-    expect(run(A6, takeOf(A5), { src: 'mic', heard: 0.9 }).out.stop).toBe('F7-flag');
+    // the flag is on since 0.179 (the probe showed 0 false fires, the spec's only gate); with it off nothing on the mic qualifies
+    expect(MIC_FAST_LIVE).toBe(true);
+    expect(run(A6, takeOf(A5), { src: 'mic', heard: 0.9, micLive: false }).out.stop).toBe('F7-flag');
     expect(run(A6, takeOf(A5), { src: 'mic', heard: 0.9, micLive: true }).out.fire).toBeUndefined();
     const R2 = S({ hands: 'R', octaves: 2 });
     const R1 = S({ hands: 'R', octaves: 1 });
     const ok = run(R2, takeOf(R1), { src: 'mic', heard: 0.8, micLive: true }).out;
     expect(ok.fire?.case).toBe('octaves-fewer');
     expect(run(R2, takeOf(R1), { src: 'mic', heard: 0.5, micLive: true }).out.stop).toBe('F7-heard');
-    // computed with micLive at the call site, the outcome is shadow: traced fast, not shown, no void, no credit, no sounding
-    const sh = fastOutcome(ok, 'x', 'mic')!;
+    // live by default: the mic fire is shown like a MIDI one
+    const live = fastOutcome(ok, 'x', 'mic')!;
+    expect(live.fire?.case).toBe('octaves-fewer');
+    expect(live.r.wv?.shown).not.toBe(false);
+    // with the flag off at the call site, the outcome is shadow: traced fast, not shown, no void, no credit, no sounding
+    const sh = fastOutcome(ok, 'x', 'mic', 0, false)!;
     expect(sh.fire).toBeNull();
     expect(sh.soundTo).toBe(false);
     expect(sh.r.wv?.fast).toBe(true);

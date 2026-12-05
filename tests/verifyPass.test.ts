@@ -250,7 +250,7 @@ describe('15. a step’s own channel opens it', () => {
 });
 
 describe('16. the gold node follows the status ladder', () => {
-  it('passes logged without counted takes (the ladder says new / learning): 4★, not "Mastered"; the sheet names the keys', () => {
+  it('passes logged without counted takes (the ladder says new / learning): 3★ (the PM cap), not closed; the sheet names the keys', () => {
     const order = 'fifths-up' as const;
     const lv = catalog().flatMap((f) => f.levels).find((l) => l.specs.length === 1 && levelKeys(l, order).length >= 12 && levelDrills(l, order).length === levelKeys(l, order).length)!;
     const items: Record<string, ItemState> = {};
@@ -264,7 +264,8 @@ describe('16. the gold node follows the status ladder', () => {
     const view = { units: [{ id: 'u1', n: 1, no: 1, steps: [{ step, state: 'done', stars: 1, mstars: 1 } as UnitStep], difficulty: 900, section: 'developing', areas: ['instrument'], status: 'past' }], history: [], current: null, progress: { done: 0, checked: 0, total: 0 }, sections: {}, freeze: null } as unknown as PathView;
     const ctx: MasteryCtx = { items, order, now: new Date('2026-11-23T12:00:00Z'), facts: {} };
     const t = decorateMastery(view, ctx).units[0].steps[0];
-    expect(t.mstars).toBe(4);
+    expect(t.mstars).toBe(3);
+    expect(t.status).toBe('near');
     expect(t.state).not.toBe('mastered');
     expect(missingFor(t, ctx).kind).toBe('tech');
   });

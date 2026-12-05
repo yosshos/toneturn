@@ -49,7 +49,7 @@ function standardLine(course: CourseId, level: number, lang: Lang): string | nul
 }
 
 /** §6.11 the moment for a set of records (one session's): null when none is a moment (Level 0 only, course only). */
-export function LevelUpMoment({ records, lang, onContinue }: { records: readonly LevelUp[]; lang: Lang; onContinue: () => void }) {
+export function LevelUpMoment({ records, lang, onContinue, alsoBadges = [] }: { records: readonly LevelUp[]; lang: Lang; onContinue: () => void; /** SPEC-BADGES §6.2 row 3 / §6.4: the session's badge names on the same "Also" line, after the extra level-ups (the caller keeps it to 2 names in all). */ alsoBadges?: readonly string[] }) {
   const quiet = useCoachQuiet();
   const rw = levelUpRewards(records);
   if (quiet || !rw.moments.length) return null;
@@ -80,7 +80,7 @@ export function LevelUpMoment({ records, lang, onContinue }: { records: readonly
             <LevelText k="nextLevel" lang={lang} vars={{ n: lead.to + 1 }} />
           </p>
         )}
-        {(sorted.length > 1 || rw.courseLine) && (
+        {(sorted.length > 1 || rw.courseLine || alsoBadges.length > 0) && (
           <p className="lu-also">
             {sorted.slice(1).map((r) => (
               <span key={r.id}>
@@ -88,6 +88,12 @@ export function LevelUpMoment({ records, lang, onContinue }: { records: readonly
                 <AxisName course={r.course} axis={r.area} /> · <LevelText k="level" lang={lang} vars={{ n: r.to }} />
               </span>
             ))}
+            {alsoBadges.length > 0 && (
+              <span data-level-up-badges={alsoBadges.length}>
+                {sorted.length > 1 ? ' · ' : lang === 'he' ? 'וגם: ' : 'Also: '}
+                {alsoBadges.join(' · ')}
+              </span>
+            )}
             {rw.courseLine && (
               <span data-level-up-course={rw.courseLine.to}>
                 <LevelText k="courseNow" lang={lang} vars={{ course: courseOf(rw.courseLine.course).short[lang], n: rw.courseLine.to }} />

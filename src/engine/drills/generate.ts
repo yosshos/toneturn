@@ -5772,6 +5772,25 @@ export function genSwitch(s: DrillSpec): Drill {
     if (s.kind === 'sw-cycle' && ((from.name === 'G♭' && to.name === 'B') || (from.name === 'B' && to.name === 'G♭'))) sw.seam = true;
     d.switches.push(sw);
   }
+  // SPEC-SCALE-SWITCHING §8.2 / §8.3: the scale lane, folded into the chart row — one chip per segment on the bar it
+  // starts in (the bars after it empty), the cycle seam's chip carrying its enharmonic for that bar. Letter names; SW5
+  // (one root) adds the mode. Its own field, not `chart`: the chart is read as harmony (tonality, the offer's sub scan).
+  if (segs.length > 1) {
+    const bars = Math.max(1, Math.ceil(d.beats / 4 - 1e-6));
+    const chart: string[] = Array.from({ length: bars }, () => '');
+    const ENH: Record<string, string> = { B: 'C♭', 'G♭': 'F♯' };
+    for (let sg = 0; sg < segs.length; sg++) {
+      const i0 = line.findIndex((n) => n.seg === sg);
+      if (i0 < 0) continue;
+      const bar = Math.floor(r6(i0 * unit) / 4);
+      if (bar >= bars) continue;
+      const K = playKey(sg);
+      const mode = s.kind === 'sw-par' ? SW_PAR[op][sg % SW_PAR[op].length] : null;
+      const seam = d.switches[sg - 1]?.seam;
+      chart[bar] = `${K.name}${seam && ENH[K.name] ? `(=${ENH[K.name]})` : ''}${mode ? `·${SW_PAR_NAME[mode].en}` : ''}`;
+    }
+    d.lane = chart;
+  }
   if (d.beats > 32) d.paged = true;
   return d;
 }

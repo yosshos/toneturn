@@ -128,7 +128,7 @@
    ]
   },
   {
-   "text": "const courseLevelsJson = useMemo(() => (settings ? JSON.stringify(courseLevels(settings.courses ?? ['ear'], ratingsOf(progress))) : ''), [settings, progress]);",
+   "text": "const courseLevelsJson = useMemo(() => (settings ? JSON.stringify(courseLevelsPayloadOf(settings.courses ?? ['ear'], progress)) : ''), [settings, progress]);",
    "n": 1,
    "hits": 0,
    "check": "verbatim",
