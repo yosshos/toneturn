@@ -16,7 +16,7 @@ import { shadowDiag } from './diagSite';
 import { emitDetail, pieceDetailOf, waitDetailOf, type PieceCtx, type WaitLog } from '../engine/takeDetail';
 import { defaultChannel } from '../engine/drills/channel';
 import { tts } from './services';
-import { indexedKV, memoryKV, type KV } from '../storage/kv';
+import { loadPieces, savePieces, type StoredPiece } from '../storage/pieceStore';
 import { localDay, type Settings } from '../storage/progress';
 import { DrillTake } from './DrillTake';
 import { TouchLines } from './TouchLines';
@@ -27,7 +27,7 @@ import { noteNameIn, waitMissLine, type WaitMiss } from '../engine/piece/waitTak
 import { scoreTake } from '../engine/piece/scoreMarks';
 import { barAt, carriedBeat } from '../engine/piece/scoreCursor';
 import { restHolds, restStep, takeFeedbackParts, type RestState } from '../engine/piece/feedback';
-import { activeMinutes, addTake, creditDay, NUDGE, pieceStreak, pieceSummary, playableOf, practiseBars, slowFirstBars, ltrRuns, pushStat, resumable, sessionStartOf, statOf, streakLine, summaryWords, wantsNudge, weekOf, type DayCredit, type PieceSession, type PieceSummaryData, type SessionStat, type SummaryTake, type SummaryWords } from '../engine/piece/summary';
+import { activeMinutes, addTake, creditDay, NUDGE, pieceStreak, pieceSummary, playableOf, practiseBars, slowFirstBars, ltrRuns, pushStat, resumable, sessionStartOf, statOf, streakLine, summaryWords, wantsNudge, weekOf, type PieceSession, type PieceSummaryData, type SummaryTake, type SummaryWords } from '../engine/piece/summary';
 import { PieceSummary } from './PieceSummary';
 import { BetweenTakes } from '../engine/piece/between';
 import type { NoteMark } from '../engine/noteMarks';
@@ -48,42 +48,7 @@ import '../classical.css';
 import { isTypingTarget } from './typingTarget';
 import { ReportButton } from './ReportProblem';
 
-export interface StoredPiece {
-  id: string;
-  piece: Piece;
-  plan: PlanState;
-  addedAt: string;
-  /** Practice minutes per local day. */
-  minutes: Record<string, number>;
-  /** The staged flow (piece/stages.ts); absent on a piece added before it (built from the plan on open). */
-  flow?: FlowState;
-  /** A classical-library item (content/classicalLibrary.ts): its id. */
-  libId?: string;
-  /** The instrument whose adapter grades and draws it (piece/instrument.ts); absent = piano. */
-  instrument?: PieceInstrumentId;
-  /** SPEC-SESSION-SUMMARY §6: the open session, saved after every take (a reload within 30 minutes carries on). */
-  session?: PieceSession;
-  /** Finished sessions (the last 30), for the learner's own pace on this piece. */
-  sessions?: SessionStat[];
-  /** §9: active ms and clean takes per local day (fixed at take time), for the day streak on this piece. */
-  days?: Record<string, DayCredit>;
-  /** The longest day run written as the P06 badge fact. */
-  bestRun?: number;
-  /** The week (Monday) the coach last said "Tomorrow, even 10 minutes" on this piece. */
-  nudgedOn?: string;
-}
-
-const kv: KV = (() => {
-  try {
-    return typeof indexedDB !== 'undefined' ? indexedKV('toneturn-pieces', 'pieces') : memoryKV();
-  } catch {
-    return memoryKV();
-  }
-})();
-export const loadPieces = async () => (await kv.get<StoredPiece[]>('all')) ?? [];
-/** Learned pieces whose spaced review run is due on `day` (SPEC-PIECE §2.10; the workout adds a piece-review block). */
-export const piecesDue = (ps: StoredPiece[], day: string) => ps.filter((sp) => reviewDue(sp.plan, day));
-const savePieces = (ps: StoredPiece[]) => kv.set('all', ps);
+export { currentLibraryPiece, loadPieces, piecesDue, type StoredPiece } from '../storage/pieceStore';
 
 /** A library piece on this device: the stored one, or a new plan (target = the record's tempo) with its staged flow. */
 export async function openLibraryPiece(item: LibraryItem, lang: 'en' | 'he'): Promise<string> {
@@ -170,13 +135,6 @@ export function ContinueList({ rows, lang, onOpen }: { rows: ContinueRow[]; lang
       </ul>
     </section>
   );
-}
-
-/** The learner's current library piece: the one practised most recently and not yet learned. */
-export function currentLibraryPiece(ps: StoredPiece[]): StoredPiece | null {
-  const open = ps.filter((sp) => sp.libId && !sp.plan.done);
-  const last = (sp: StoredPiece) => sp.plan.log[sp.plan.log.length - 1]?.at ?? sp.addedAt;
-  return open.sort((a, b) => last(b).localeCompare(last(a)))[0] ?? null;
 }
 
 const TX = {

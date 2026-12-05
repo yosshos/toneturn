@@ -1,6 +1,6 @@
 // 0.37 "night arcade" pieces (docs/ui-redesign.md): tab bar, what's-new gift and the Play hub.
 
-import { RIcon } from './Recordings';
+import { RIcon } from './RecIcon';
 import { DOMAIN_COLOR, Glyph, type GlyphKind } from './Glyph';
 import { PAPER } from './paper';
 import { navArt } from './paper/art-core';
@@ -20,7 +20,7 @@ import type { Strings } from '../i18n/strings';
 import { localDay, ratingsOf, type Progress } from '../storage/progress';
 import { weekId } from '../engine/adaptive';
 import { CHANGELOG } from '../version';
-import { Changelog } from './Menu';
+import { Changelog } from './Changelog';
 import type { GameKind } from '../game/memoryGame';
 import { tierCard, tierInfo, tierKey, tierSpec } from '../engine/gameTiers';
 import { TierBadge } from './TierChips';

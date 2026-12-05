@@ -4,7 +4,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { midi as midiIn } from '../speech/midi';
 import { BrowserPitchCapture } from '../speech/pitchCapture';
-import { listenLoop } from './Flight';
+import { listenLoop } from './listenLoop';
 import { positionsOf } from '../engine/fretboard';
 import type { Diagram, PlaceMark, PlaceQuestion, PlaceSurface } from '../engine/lesson';
 import { gradePlace, placeKey } from '../engine/lesson';

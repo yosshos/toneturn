@@ -9,7 +9,7 @@ import { COURSE_SECTIONS } from '../engine/courseSections';
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { readLog } from '../engine/badgeEngine';
 import { badgeName } from '../engine/badgeText';
-import { shelfEntries } from './BadgeShelf';
+import { shelfEntries } from './BadgeShelfBits';
 import {
   activityCalendar,
   DAY_PARTS,

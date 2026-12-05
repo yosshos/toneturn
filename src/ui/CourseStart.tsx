@@ -9,7 +9,7 @@ import type { PathFacts, PathUnit, UnitStep } from '../engine/path';
 import type { Settings } from '../storage/progress';
 import { BrowserPitchCapture } from '../speech/pitchCapture';
 import { midi } from '../speech/midi';
-import { listenLoop } from './Flight';
+import { listenLoop } from './listenLoop';
 import { KitSetup } from './DrumViews';
 import { Glyph } from './Glyph';
 import { Toni } from './Toni';

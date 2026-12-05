@@ -6,7 +6,7 @@ import { holdPracticeScreen } from './activity';
 import { courseInstrumentOf, type Settings } from '../storage/progress';
 import { BrowserPitchCapture } from '../speech/pitchCapture';
 import { MidiPitchCapture } from '../speech/midi';
-import { listenLoop } from './Flight';
+import { listenLoop } from './listenLoop';
 import { inTune, midiToHzA, presetById, TUNER_PRESETS, TunerSmoother, tunerReading } from '../engine/tuner';
 import { piano } from './services';
 import type { AccessError } from '../game/adapters';

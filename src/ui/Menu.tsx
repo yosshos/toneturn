@@ -9,6 +9,7 @@ import type { Settings } from '../storage/progress';
 import { Icon, type IconKey } from './icons';
 import { intlTag } from '../i18n/translate';
 import { useCourse } from './courseContext';
+import { Changelog } from './Changelog';
 import { CHECK_LINKS, navCtxOf, practiceTools, YOU_LINKS, type NavId } from './navRegistry';
 import { openReportSheet, REPORT_TX } from './ReportProblem';
 
@@ -218,23 +219,4 @@ export function MenuSheet({ t, settings, user, onClose, onNavigate, onSettings, 
   );
 }
 
-export function Changelog({ lang, entries = CHANGELOG, bare = false }: { lang: 'he' | 'en'; entries?: typeof CHANGELOG; bare?: boolean }) {
-  return (
-    <ol className={`changelog ${bare ? 'bare' : ''}`}>
-      {entries.map((c) => (
-        <li key={c.version}>
-          {!bare && (
-            <>
-              <b dir="ltr">{c.version}</b> <small>{c.date}</small>
-            </>
-          )}
-          <ul>
-            {c[lang].map((x) => (
-              <li key={x}>{x}</li>
-            ))}
-          </ul>
-        </li>
-      ))}
-    </ol>
-  );
-}
+export { Changelog } from './Changelog';

@@ -12,7 +12,7 @@ import { calibrateVel, classOf, DEFAULT_KIT, kitKind, pedalRange, PRESETS, slowO
 import { buildCal, CAL_HITS, CAL_ORDER, OnsetTracker } from '../engine/drumAcoustic';
 import { midi } from '../speech/midi';
 import { BrowserPitchCapture } from '../speech/pitchCapture';
-import { listenLoop } from './Flight';
+import { listenLoop } from './listenLoop';
 import { DOMAIN_COLOR, Glyph, type GlyphKind } from './Glyph';
 import { LatencyCalibrate, type LatencyValues } from './LatencyCalibrate';
 import { useLineWindow } from './DrillTake';

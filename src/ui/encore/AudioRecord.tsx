@@ -14,7 +14,7 @@ import { bassPitchOpts } from '../../engine/yin';
 import { BrowserPitchCapture } from '../../speech/pitchCapture';
 import { addCaptureTap, type CaptureSegment } from '../../speech/captureTap';
 import { recordingPrefs, saveTake } from '../../storage/recordings';
-import { listenLoop } from '../Flight';
+import { listenLoop } from '../listenLoop';
 import { piano } from '../services';
 import { Conf, KeyB, Tempo, type Lang } from './bits';
 

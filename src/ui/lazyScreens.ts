@@ -87,6 +87,8 @@ const loadBadgeCard = () => import('./BadgeCard');
 export const BadgeCard = lazyInline(loadBadgeCard, 'BadgeCard');
 const loadCommunity = () => import('./Community');
 export const ChallengeSheet = lazyInline(loadCommunity, 'ChallengeSheet');
+// the class board inside the classes screen and the teacher view (their Today card stays light)
+export const ClassBoardCard = lazyInline(loadCommunity, 'ClassBoardCard');
 const loadFriends = () => import('./Friends');
 export const FriendsScreen = lazyNamed(loadFriends, 'FriendsScreen');
 const loadRepertoire = () => import('./Repertoire');
@@ -98,6 +100,8 @@ export const DrumImprovScreen = lazyNamed(loadDrumImprov, 'DrumImprovScreen');
 const loadRecordings = () => import('./Recordings');
 export const ConsentBody = lazyInline(loadRecordings, 'ConsentBody');
 export const RecordingsEntryCard = lazyInline(loadRecordings, 'RecordingsEntryCard');
+// the day's recordings inside the practice diary (the diary's Today card stays light)
+export const DayRecordings = lazyInline(loadRecordings, 'DayRecordings');
 export const RecordingsScreen = lazyNamed(loadRecordings, 'RecordingsScreen');
 const loadIntake = () => import('./Intake');
 export const IntakeScreen = lazyNamed(loadIntake, 'IntakeScreen');
@@ -116,6 +120,8 @@ export const PhrasePublicScreen = lazyNamed(loadChallenge, 'PhrasePublicScreen')
 // The games (Play tab and course rows): one chunk each.
 const loadFlight = () => import('./Flight');
 export const Flight = lazyNamed(loadFlight, 'Flight');
+const loadPitchMemory = () => import('./PitchMemory');
+export const PitchMemory = lazyNamed(loadPitchMemory, 'PitchMemory');
 const loadNameTune = () => import('./NameTune');
 export const NameTune = lazyNamed(loadNameTune, 'NameTune');
 const loadTuneUp = () => import('./TuneUp');

@@ -61,6 +61,7 @@ import { listenCard, tuneSlotLevels } from '../engine/practiceMethod';
 import { noteTakeDetail, resetCalibUpload, syncCalibTraces, syncTakeDetails } from '../cloud/calibUpload';
 import { setDetailSink } from '../engine/takeDetail';
 import { takeLastCoachLine } from '../storage/lastCoachLine';
+import { currentLibraryPiece, loadPieces as loadStoredPieces, piecesDue } from '../storage/pieceStore';
 import { assignOptsFor, assignState, parseTopicRef, submitResult, type AssignItem, type AssignOpts } from '../cloud/teacher';
 import { emptyTally, tallyTake, takeChannel, type ChannelTally } from '../engine/assignChannel';
 import { activeSince, holdPracticeScreen, installActivity, lastInputAt, takeBusy } from './activity';
@@ -230,7 +231,7 @@ import { Highway } from './lazyScreens';
 import { DrumGame } from './lazyScreens';
 import { GrooveOff } from './lazyScreens';
 import { MelodyPuzzle } from './lazyScreens';
-import { PitchMemory } from './PitchMemory';
+import { PitchMemory } from './lazyScreens';
 import { PeakHunter } from './lazyScreens';
 import { Rush } from './lazyScreens';
 import { ReharmSpot } from './lazyScreens';
@@ -3551,8 +3552,9 @@ export function App() {
   useEffect(() => {
     if (route === 'pieces') return;
     let live = true;
-    void import('./Pieces')
-      .then((P) => P.loadPieces().then((ps) => live && (setPiecesDueN(P.piecesDue(ps, today).length), setCurPiece(P.currentLibraryPiece(ps)?.id ?? null))))
+    // the light store (storage/pieceStore.ts), not the Pieces screen chunk: Today never waits for the piece coach
+    void loadStoredPieces()
+      .then((ps) => live && (setPiecesDueN(piecesDue(ps, today).length), setCurPiece(currentLibraryPiece(ps)?.id ?? null)))
       .catch(() => {});
     return () => {
       live = false;
