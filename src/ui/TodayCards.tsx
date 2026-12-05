@@ -2,10 +2,11 @@
 // two quests. Everything is read from what the player did today; the league card needs an account (else it invites).
 
 import { TeacherPhraseTodayCard } from './TeachPhrase';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { resultMinutesByDay } from '../engine/resultMinutes';
 import { myLeague, type League } from '../cloud/compete';
 import type { CourseId } from '../engine/courses';
-import { dailyQuests } from '../engine/quests';
+import { dailyQuests, questInputsFor } from '../engine/quests';
 import { localDay, type Progress, type Settings } from '../storage/progress';
 import { Glyph } from './Glyph';
 import { examCard } from '../engine/examPrep';
@@ -18,6 +19,7 @@ import '../todaypm.css';
 import { dayKey, doneOn, meanAbs, trend } from '../engine/pitchMemory';
 import { EncoreTodayCard, encoreInstOf } from './encore/EncoreToday';
 import { FeaturedPhraseCard } from './encore/FeaturedToday';
+import { courseHasLicks } from './courseRows';
 import '../encore.css';
 import { studioText, sfill } from '../i18n/studioText';
 import { Icon } from './icons';
@@ -130,8 +132,10 @@ export function TodayCards({ settings, progress, signedIn, onLeague, exam, onRep
   const lang = settings.uiLang;
   const he = lang === 'he';
   const day = localDay(new Date());
-  const today = progress.history.filter((h) => localDay(new Date(h.completedAt)) === day);
-  const minutes = (progress.statsDays?.[day]?.ms ?? 0) / 60000;
+  // 2026-12-05: Today reads the same minutes as Progress → Over time — the synced results' durations per day and kind
+  // laid over this device's own clock (the larger of the two, never double counted; engine/resultMinutes)
+  const resMin = useMemo(() => resultMinutesByDay(progress.history ?? [], (iso) => localDay(new Date(iso))), [progress.history]);
+  const minutes = Math.max((progress.statsDays?.[day]?.ms ?? 0) / 60000, Object.values(resMin[day] ?? {}).reduce((a, b) => a + b, 0));
   // Zoom-out D #2c (owner 2026-12-01): ONE daily goal — minutes (the XP goal is gone; XP stays in leagues and stats).
   // Real practice never reads 0: under a minute shows 1.
   const goalMin = dailyMinutesOf(settings);
@@ -146,7 +150,11 @@ export function TodayCards({ settings, progress, signedIn, onLeague, exam, onRep
     return () => clearTimeout(id);
   }, [course, progress.drillItems, progress.vocal]);
   const examPrep = course === 'ear' && !!settings.examPrep;
-  const quests = dailyQuests({ day, course, examPrep, events: progress.ratingEvents ?? [], sessions: today.map((h) => h.lessonId), stepsToday, minutesToday: minutes, tierRuns: progress.tierRuns });
+  // Course separation (owner 2026-12-05): the licks cards only in a course that has Licks (not Ear, not Drums — their
+  // instrument fell back to the piano and showed piano phrases there).
+  const hasLicks = courseHasLicks(course);
+  // Course separation (owner 2026-12-05): the quests count only this course's sessions, answers, game runs and minutes.
+  const quests = dailyQuests({ day, course, examPrep, stepsToday, ...questInputsFor(course, day, progress) });
 
   const [league, setLeague] = useState<League | null>(null);
   useEffect(() => {
@@ -164,12 +172,15 @@ export function TodayCards({ settings, progress, signedIn, onLeague, exam, onRep
       <section className="today-cards st-stats" aria-label={he ? 'היום שלך' : 'Your day'}>
         <div className="tc-card tc-goal st-stat" data-today-goal="minutes">
           <small>{sx.dailyGoal}</small>
+          {/* 2026-12-05: past the goal the tile reads "51 min · goal 30 reached", not "51/30" */}
           <b>
-            <bdi dir="ltr">
-              {minShown}/{goalMin}
-            </bdi>{' '}
-            <span>{sx.min}</span>
+            <bdi dir="ltr">{minShown >= goalMin && goalMin > 0 ? minShown : `${minShown}/${goalMin}`}</bdi> <span>{sx.min}</span>
           </b>
+          {minShown >= goalMin && goalMin > 0 && (
+            <small className="st-xs" data-goal-reached="1">
+              {he ? `היעד (${goalMin}) הושג` : `Goal ${goalMin} reached`}
+            </small>
+          )}
           <span className="st-bar sm" aria-hidden="true">
             <i style={{ width: `${goalMin ? Math.min(100, (100 * minutes) / goalMin) : 0}%` }} />
           </span>
@@ -189,7 +200,7 @@ export function TodayCards({ settings, progress, signedIn, onLeague, exam, onRep
           )}
         </button>
         {/* SPEC-PROGRESS-CHARTS §2: the small weekly ring — this week's minutes against last week's, with ▲/▼ */}
-        <WeeklyRingTile lang={lang} onOpen={onWeek} />
+        <WeeklyRingTile lang={lang} onOpen={onWeek} resultMinutes={resMin} />
         {streak !== undefined && (
           <button type="button" className="tc-card st-stat st-streak" onClick={onStreak} data-today-streak="1">
             <small>{sx.streak}</small>
@@ -202,14 +213,14 @@ export function TodayCards({ settings, progress, signedIn, onLeague, exam, onRep
         {momentum && <MomentumTile m={momentum} lang={lang} onOpen={onWeek} />}
       </section>
       {examPrep && exam && <ExamPrepCard progress={progress} lang={lang} on={exam} />}
-      {onEncore && !examPrep && <TeacherPhraseTodayCard lang={lang} book={settings.lickBook} items={progress.drillItems ?? {}} onOpen={onEncore} />}
-      {onEncore && !examPrep && <EncoreTodayCard lang={lang} book={settings.lickBook} items={progress.drillItems ?? {}} onOpen={onEncore} inst={encoreInstOf(settings)} range={settings.voiceRange ?? null} />}
+      {onEncore && !examPrep && <TeacherPhraseTodayCard lang={lang} book={settings.lickBook} items={progress.drillItems ?? {}} onOpen={onEncore} course={course} />}
+      {onEncore && hasLicks && <EncoreTodayCard lang={lang} book={settings.lickBook} items={progress.drillItems ?? {}} onOpen={onEncore} inst={encoreInstOf(settings)} range={settings.voiceRange ?? null} />}
       {/* §5: the weekly summary, once a week (4 tiles, the largest change, one sentence) */}
-      <WeeklySummaryCard lang={lang} areaName={(a) => areaLabel(a, lang)} levelLine={<WeekLevelLine view={levelView} lang={lang} today={day} />} />
+      <WeeklySummaryCard lang={lang} areaName={(a) => areaLabel(a, lang)} resultMinutes={resMin} levelLine={<WeekLevelLine view={levelView} lang={lang} today={day} />} />
       <section className="st-more" aria-label={sx.moreToday}>
         {onRepertoire && !examPrep && <RepGoalCard progress={progress} course={course} lang={lang} onOpen={onRepertoire} settings={settings} />}
         {onPitchMemory && !examPrep && PITCH_MEMORY_COURSES.includes(course) && <PitchMemoryCard progress={progress} lang={lang} onOpen={onPitchMemory} />}
-        {onEncore && !examPrep && <FeaturedPhraseCard lang={lang} book={settings.lickBook} />}
+        {onEncore && hasLicks && <FeaturedPhraseCard lang={lang} book={settings.lickBook} inst={encoreInstOf(settings)} />}
         <details className="today-quests st-quests">
           <summary>
             <span id="tq-title">{sx.quests}</span>

@@ -6,8 +6,17 @@ import type { Progress } from '../storage/progress';
 import { localDay } from '../storage/progress';
 import { isXpOnly } from '../engine/xpOnly';
 import { dailyPuzzle, scoreGuess, solvedBy, type PChord } from '../engine/progPuzzle';
+import type { CourseId } from '../engine/courses';
+import { COURSE_GAMES, COURSE_ROWS, courseRows } from './courseRows';
 
 type Lang = 'en' | 'he';
+
+/** Which of Today's side-panel entries belong to a course (owner 2026-12-05: a course's screens show only that course):
+ *  the daily challenge where the course has it as a game, the progression puzzle where Practice has the Puzzle, the
+ *  exams where exam prep is a mode (Ear), the improvisation studio where Practice has Improvise. */
+export function asideOf(course: CourseId): { daily: boolean; puzzle: boolean; exams: boolean; improv: boolean } {
+  return { daily: COURSE_GAMES[course].includes('daily'), puzzle: COURSE_ROWS[course].includes('puzzle'), exams: courseRows(course, true).includes('exams'), improv: COURSE_ROWS[course].includes('improv') };
+}
 
 export function LessonAside({ lang, index, total, firstTry, answered, title }: { lang: Lang; index: number; total: number; firstTry: number; answered: number; title: string }) {
   const he = lang === 'he';
@@ -50,8 +59,9 @@ export function LessonAside({ lang, index, total, firstTry, answered, title }: {
   );
 }
 
-export function TodayAside({ lang, progress, streak, puzzleRows, onPuzzle, onDaily, onExams, onImprov }: { lang: Lang; progress: Progress; streak: number; puzzleRows: string[][] | undefined; onPuzzle: () => void; onDaily: () => void; onExams: () => void; onImprov: () => void }) {
+export function TodayAside({ lang, progress, streak, puzzleRows, onPuzzle, onDaily, onExams, onImprov, course }: { lang: Lang; progress: Progress; streak: number; puzzleRows: string[][] | undefined; onPuzzle: () => void; onDaily: () => void; onExams: () => void; onImprov: () => void; /** Course separation (owner 2026-12-05): only this course's places. */ course: CourseId }) {
   const he = lang === 'he';
+  const here = asideOf(course);
   const today = localDay(new Date());
   // this week (Monday first): practiced days. XP-only rows (a sharer's bonus can land on a day without practice) are
   // skipped, as in practiceDays (Appendix A).
@@ -82,14 +92,14 @@ export function TodayAside({ lang, progress, streak, puzzleRows, onPuzzle, onDai
         </ol>
         {streak > 0 && <small>{he ? (streak === 1 ? 'רצף: יום אחד' : `רצף: ${streak} ימים`) : `${streak}-day streak`}</small>}
       </section>
-      <section>
+      {here.daily && <section>
         <h3>{he ? 'האתגר היומי' : 'Daily challenge'}</h3>
         <small>{daily ? (he ? `שוחק היום · ${daily.points} נקודות` : `Played today · ${daily.points} points`) : he ? 'חמש שאלות, אותן לכולם' : 'Five questions, the same for everyone'}</small>
         <button className="btn ghost small" onClick={onDaily} data-aside-daily="1">
           {daily ? (he ? 'לתוצאות' : 'Results') : he ? 'לשחק' : 'Play'}
         </button>
-      </section>
-      <section>
+      </section>}
+      {here.puzzle && <section>
         <h3>
           {he ? 'מהלך היום' : 'Progression of the day'} <small dir="ltr">#{pz.n}</small>
         </h3>
@@ -97,15 +107,21 @@ export function TodayAside({ lang, progress, streak, puzzleRows, onPuzzle, onDai
         <button className="btn ghost small" onClick={onPuzzle} data-aside-puzzle="1">
           {solved ? (he ? 'לשתף' : 'Share') : he ? 'לפתור' : 'Solve'}
         </button>
-      </section>
-      <section className="sp-links">
-        <button className="link" onClick={onExams}>
-          {he ? 'מבחנים: בגרות וקונסרבטוריון' : 'Exams: Bagrut & conservatory'}
-        </button>
-        <button className="link" onClick={onImprov}>
-          {he ? 'סטודיו לאלתור' : 'Improvisation studio'}
-        </button>
-      </section>
+      </section>}
+      {(here.exams || here.improv) && (
+        <section className="sp-links">
+          {here.exams && (
+            <button className="link" onClick={onExams}>
+              {he ? 'מבחנים: בגרות וקונסרבטוריון' : 'Exams: Bagrut & conservatory'}
+            </button>
+          )}
+          {here.improv && (
+            <button className="link" onClick={onImprov}>
+              {he ? 'סטודיו לאלתור' : 'Improvisation studio'}
+            </button>
+          )}
+        </section>
+      )}
     </aside>
   );
 }

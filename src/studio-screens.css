@@ -293,9 +293,9 @@
 :root:root .today-screen .tc-card.st-stat > b {
   font: 700 1.1rem/1.3 var(--font);
   font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  /* 2026-12-05: a value wraps before its unit rather than ending in "…" ("Join", "15/30 min" were cut) */
+  white-space: normal;
+  overflow-wrap: normal;
 }
 :root:root .today-screen .tc-card.st-stat > b span {
   font: 500 0.75rem/1 var(--font);
@@ -429,11 +429,12 @@
   font: 400 0.76rem/1.3 var(--font);
   color: var(--ss-muted);
 }
+/* 2026-12-05: the unit's name wraps on words ("Bright & …" was cut) */
 :root:root .path2 .unit-banner b {
   font: 700 1rem/1.25 var(--font);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  white-space: normal;
+  overflow-wrap: normal;
+  hyphens: manual;
 }
 :root:root .path2 .unit-banner .unit-letter {
   width: 38px;
@@ -591,15 +592,31 @@
   margin: 0;
   gap: 5px;
 }
+/* 2026-12-05 (owner: "Finger inde-pendence", "independen…"): a node title wraps on whole words only — never a hyphen
+   inside a word, never an ellipsis; up to three short lines */
 :root:root .path2 .road .sys .node .node-text b {
   font: 600 0.8rem/1.25 var(--font);
   color: var(--ink);
   text-align: center;
   max-width: 108px;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
+  display: block;
+  overflow: visible;
+  overflow-wrap: normal;
+  word-break: normal;
+  hyphens: manual;
+  -webkit-hyphens: manual;
+}
+/* the current step's label and Start sit above the next system's art (the checkpoint's double bar reached up over
+   "Start"); the systems got a little more room too */
+:root:root .path2 .road .sys {
+  height: 212px;
+}
+:root:root .path2 .road .sys .node.current {
+  z-index: 3;
+}
+:root:root .path2 .road .sys .node .node-go {
+  position: relative;
+  z-index: 3;
 }
 :root:root .path2 .road .sys .node.locked .node-text b {
   color: var(--ss-muted);
@@ -648,7 +665,7 @@
 :root:root .path2 .road .sys .node[data-slot='1'] { --x: 50%; }
 :root:root .path2 .road .sys .node[data-slot='2'] { --x: 83%; }
 :root:root .path2 .road .sys .node .node-text b {
-  max-width: 96px;
+  max-width: 100px;
 }
 @media (max-width: 360px) {
   :root:root .path2 .road .sys .node .node-text b {
@@ -1293,10 +1310,102 @@
 }
 :root:root .wk-hero.st-plan.wk-plan2 .wk-plan-next {
   margin-top: -6px;
-  font: 700 1rem/1.3 var(--font);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  font: 700 1.05rem/1.3 var(--font);
+  overflow-wrap: normal;
+  hyphens: manual;
+}
+/* 2026-12-05 (owner: "too many chips, cut text"): one row of three small controls — the length (− / +), the focus and
+   the pace — that wraps on whole controls; the focus list and the pace sheet open under it; nothing is ever cut */
+:root:root .wk-plan2 .wk-ctl-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+:root:root .wk-plan2 .wk-ctl-row .wk-len-step {
+  gap: 2px;
+  flex: none;
+  min-height: 34px;
+  padding: 0 2px;
+  border: 1px solid var(--ss-line);
+  border-radius: 99px;
+  background: var(--ss-surface);
+}
+:root:root .wk-plan2 .wk-ctl-row .wk-len-step .icon-btn {
+  width: 30px;
+  height: 30px;
+  min-width: 30px;
+  border: 0;
+  border-radius: 99px;
+  background: transparent;
+}
+:root:root .wk-plan2 .wk-ctl-row .wk-len-step b {
+  min-width: 4.2em;
+  font-size: 0.9rem;
+}
+:root:root .wk-plan2 .wk-ctl-pill {
+  gap: 6px;
+  max-width: 100%;
+}
+:root:root .wk-plan2 .wk-ctl-pill span,
+:root:root .wk-plan2 .wk-focus .wk-pill {
+  white-space: normal;
+  text-align: start;
+  line-height: 1.2;
+}
+:root:root .wk-plan2 .wk-ctl-pill.on {
+  background: var(--ss-surface);
+  color: var(--ink);
+  border-color: var(--ink-c);
+}
+:root:root .wk-plan2 .wk-focus .wk-pill {
+  padding: 6px 10px;
+}
+:root:root .wk-plan2 .wk-split-cap {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  font: 500 0.85rem/1.35 var(--font);
+  color: var(--ink);
+  text-align: start;
+  cursor: pointer;
+}
+:root:root .wk-plan2 .wk-split-cap[aria-expanded='true'] .icon,
+:root:root .wk-plan2 .wk-split-cap[aria-expanded='true'] svg {
+  transform: rotate(180deg);
+}
+:root:root .wk-plan2 .wk-split-sep {
+  display: inline-block;
+  width: 1px;
+  height: 1em;
+  background: var(--ss-line);
+  align-self: center;
+}
+:root:root .wk-plan2 .wk-ctx-line {
+  margin: -4px 0 0;
+  font: 500 0.8rem/1.3 var(--font);
+  color: var(--ss-muted);
+}
+:root:root .wk-plan2 .wk-ctx-btn {
+  width: 34px;
+  height: 34px;
+  min-width: 34px;
+  border-radius: 10px;
+  border: 1px solid var(--ss-line);
+  background: var(--ss-surface);
+  box-shadow: none;
+}
+:root:root .wk-plan2 .wk-ctx-btn.on {
+  border-color: var(--ink-c);
+}
+:root:root .wk-plan2 .wk-da {
+  margin: 0;
 }
 :root:root .wk-plan2 .wk-len,
 :root:root .wk-plan2 .wk-focus {
@@ -1482,8 +1591,7 @@ html:root:root[data-motion='reduced'] .wk-plan2 .wk-split-seg {
   min-width: 0;
 }
 :root:root .wk-plan2 .wk-pill-sheet span {
-  overflow: hidden;
-  text-overflow: ellipsis;
+  overflow-wrap: normal;
 }
 /* §12: "Practise this · N min" on the key page, the exercise page and an item — a small text action */
 .practise-this-row {

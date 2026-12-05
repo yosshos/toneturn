@@ -15,9 +15,14 @@ export interface LastPlace {
   /** What it was, in the player's language when it was saved. */
   title: string;
   at: string;
+  /** Course separation (owner 2026-12-05): the course the place was visited in; an unstamped (older) place is shown in
+   *  no course. */
+  course?: string;
 }
 
-const KEY = 'toneturn.lastPlace.v1';
+/** One last place per course (owner 2026-12-05: courses fully separate). The course-less v1 key is no longer read. */
+const KEY = 'toneturn.lastPlace.v2';
+const keyOf = (course: string) => `${KEY}.${course}`;
 const MAX_AGE_MS = 14 * 86400000;
 
 /** The place a route belongs to (null = not a place's screen). */
@@ -30,9 +35,9 @@ export function placeOfRoute(route: string): PlaceId | null {
   return null;
 }
 
-export function rememberPlace(p: Omit<LastPlace, 'at'>, now = new Date()): void {
+export function rememberPlace(p: Omit<LastPlace, 'at' | 'course'> & { course: string }, now = new Date()): void {
   try {
-    localStorage.setItem(KEY, JSON.stringify({ ...p, at: now.toISOString() }));
+    localStorage.setItem(keyOf(p.course), JSON.stringify({ ...p, at: now.toISOString() }));
   } catch {
     /* private mode */
   }
@@ -74,11 +79,13 @@ export function lastPlaceTitle(last: LastPlace, lang: 'en' | 'he', myCharts?: My
   return t;
 }
 
-export function lastPlace(now = Date.now()): LastPlace | null {
+/** The last place visited in this course (null when the last place was in another course, or saved before courses
+ *  were stamped). */
+export function lastPlace(course: string, now = Date.now()): LastPlace | null {
   try {
-    const v = JSON.parse(localStorage.getItem(KEY) ?? 'null') as LastPlace | null;
+    const v = JSON.parse(localStorage.getItem(keyOf(course)) ?? 'null') as LastPlace | null;
     if (!v || !v.hash || !v.place || now - new Date(v.at).getTime() > MAX_AGE_MS) return null;
-    return v;
+    return v.course === course ? v : null;
   } catch {
     return null;
   }

@@ -110,6 +110,8 @@
 .wk-summary-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .wk-summary-head h3 { margin: 0; font-size: 0.95rem; }
 .wk-line { margin: 0; font-size: 0.85rem; color: var(--ink); }
+/* 2026-12-05: the chart's caption (minutes a day, every kind) — the series the Minutes tile counts */
+.wk-summary-cap { display: block; font-size: 0.8rem; color: var(--ss-muted, var(--muted)); margin-bottom: 2px; }
 .it-tempo .pt-chart svg { max-height: 130px; }
 .digest-charts { display: grid; gap: 10px; }
 .it-ceiling { stroke: var(--ink-soft); stroke-width: 1.5; stroke-dasharray: 1 3; }

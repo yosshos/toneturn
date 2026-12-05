@@ -41,6 +41,8 @@ export const COURSE_ROWS: Record<CourseId, string[]> = {
   bass: ['drills', 'licks', 'repertoire', 'improv', 'games'],
   drums: ['drills', 'repertoire', 'games', 'improv'],
 };
+/** A course with a Licks place (keys, guitar, bass, voice): only there do Today's licks cards show. */
+export const courseHasLicks = (course: CourseId): boolean => COURSE_ROWS[course].includes('licks');
 /** The places the jazz pack adds (the voice's scat improvising); the other jazz content sits inside the places. */
 export const JAZZ_ROWS: Partial<Record<CourseId, string[]>> = {
   voice: ['improv'],

@@ -211,7 +211,7 @@ test.describe('more lessons', () => {
     await expect(page.locator('.wk-title')).not.toContainText('two homes');
     await page.locator('.tab[data-tab="path"]').click();
     // The finished lesson counts on the path wherever it was played (spec AF): one step done.
-    await expect(page.locator('.path-head .count-chip')).toHaveText(/^1\//);
+    await expect(page.locator('.path-head .count-chip')).toHaveText(/^1 of \d+ steps$/);
   });
 
   test('Major or minor (simulator, hands-free)', async ({ page }) => {

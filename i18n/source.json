@@ -19719,4 +19719,17 @@
 "{0} came a beat early{1}",
 "{0} came early{1}",
 "{0}: {1} an octave too high{2}",
-"{0}: {1} an octave too low{2}"]
+"{0}: {1} an octave too low{2}",
+"One key",
+"{0} parts",
+"first:",
+"Shorter",
+"Longer",
+"{0}: skipped on 3 of the last 5 days.",
+"Fewer of its steps in each path unit?",
+"Fewer steps",
+"Keep as is",
+"Goal {0} reached",
+"Minutes a day · 14 days",
+"{0} · practice",
+"Show all ({0})"]

@@ -232,7 +232,9 @@ describe('the small charts in the places (§2, §5)', () => {
     const card = renderToStaticMarkup(createElement(WeeklySummaryCard, { lang: 'he', areaName: name, today, snapshots: rich, force: true }));
     expect(card).toContain('data-weekly-summary="minutes:technique"');
     // PM §6.3 / owner P5: the tempo-index tile is gone
-    expect((card.match(/data-tile=/g) ?? []).length).toBe(3);
+    expect((card.match(/data-tile=/g) ?? []).length).toBeLessThanOrEqual(3);
+    // no discouraging zeros (2026-12-05): no tile reads 0
+    expect(card).not.toMatch(/data-tile="[a-z]+"><span>[^<]*<\/span><b dir="ltr">0<\/b>/);
     expect(card).toContain('wk-line');
   });
 });

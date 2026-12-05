@@ -50,7 +50,8 @@
 /* Sticky unit header: the next banner pushes the previous one up as you scroll (§10.1). */
 .path2 .unit-banner.sticky {
   position: sticky;
-  top: 6px;
+  /* 2026-12-05: below the sticky Path header (its height, set by Path.tsx), never under it */
+  top: calc(var(--path-head-h, 0px) + 6px);
   z-index: 3;
   box-shadow: 0 6px 18px rgb(0 0 0 / 0.35);
 }

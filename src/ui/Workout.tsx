@@ -103,7 +103,13 @@ const W = {
     editLink: 'Edit',
     // §12: the course's other shares, and the sheets for a key, an exercise or a family
     modeName: { improv: 'Improvise', repertoire: 'Repertoire', grooves: 'Grooves', licks: 'Licks' } as Record<FocusMode, string>,
-    pick: { key: 'Key…', exercise: 'Exercise…', family: 'Family…' },
+    // 2026-12-05: "Key…" read as cut text (owner) — whole words
+    pick: { key: 'One key', exercise: 'One exercise', family: 'One family' },
+    parts: '{n} parts',
+    where: 'Where you are today',
+    first: 'first:',
+    shorter: 'Shorter',
+    longer: 'Longer',
     sheet: { key: 'Practise one key', exercise: 'One exercise through the keys', family: 'One family' },
     close: 'Close',
     group: { major: 'major', minor: 'minor' },
@@ -183,7 +189,12 @@ const W = {
     startN: 'להתחיל · {m} דק׳',
     editLink: 'עריכה',
     modeName: { improv: 'אימפרוביזציה', repertoire: 'רפרטואר', grooves: 'גרובים', licks: 'ליקים' } as Record<FocusMode, string>,
-    pick: { key: 'סולם…', exercise: 'תרגיל…', family: 'משפחה…' },
+    pick: { key: 'סולם אחד', exercise: 'תרגיל אחד', family: 'משפחה אחת' },
+    parts: '{n} חלקים',
+    where: 'איפה אתם היום',
+    first: 'קודם:',
+    shorter: 'קצר יותר',
+    longer: 'ארוך יותר',
     sheet: { key: 'אימון בסולם אחד', exercise: 'תרגיל אחד בכל הסולמות', family: 'משפחה אחת' },
     close: 'סגירה',
     group: { major: 'מז׳ור', minor: 'מינור' },
@@ -344,11 +355,12 @@ export function WorkoutCard({ t, lang, blocks, run, nextLine, edited, onStart, o
     </>
   );
   // Before Start (§2): length, focus, the split and Start. Running or done: the card as it was.
-  if (!active && !run?.finished && onLength && onFocus) return <PlanCard {...{ t, lang, blocks, nextLine, edited, onStart, onEdit, onReset, leadsTo, subs, extra, onLength, onFocus, reason, loadSheet, focusLabel, da }} focus={focus ?? 'plan'} focusAreas={focusAreas ?? []} focusModes={focusModes ?? []} />;
+  // 2026-12-05 (owner: "too many chips"): the plan card folds today's conditions behind one small icon in its header
+  const stale = <TemplateStaleAsk templateAt={templateAt} today={today} onTemplate={onTemplate} lang={lang} />;
+  if (!active && !run?.finished && onLength && onFocus) return <PlanCard {...{ t, lang, blocks, nextLine, edited, onStart, onEdit, onReset, leadsTo, subs, onLength, onFocus, reason, loadSheet, focusLabel, da, ctx, onCtx }} extra={stale} focus={focus ?? 'plan'} focusAreas={focusAreas ?? []} focusModes={focusModes ?? []} />;
   return <StudioWorkoutCard {...{ t, lang, blocks, run, nextLine, edited, onStart, onEdit, onReset, leadsTo, subs, active: !!active, leftMin, at, extra }} />;
 }
 
-const LENGTHS = [10, 20, 30, 45, 60, 90];
 
 /**
  * SPEC-PRACTICE-SESSION §2: the card before Start — one row of length chips (… opens a 5–180 stepper), the focus
@@ -386,21 +398,20 @@ const DA_TX = {
   he: { pace: 'קצב', daily: 'יומי', x3: '3 בשבוע', x1: 'שבועי', custom: 'מותאם אישית', title: 'הקצב שלכם', sub: 'כל כמה זמן כל מיומנות עולה. הדקות נגזרות מזה.', rowDaily: 'כל מיומנות, כל יום · כ־{T} דק׳ ביום', row3: 'כל מיומנות 3 פעמים בשבוע · כ־{T} דק׳, {d} ימים בשבוע', row1: 'כל מיומנות פעם בשבוע · כ־{T} דק׳, {d} ימים בשבוע · כל מיומנות מתקדמת לאט יותר', min: 'לתוצאות הטובות ביותר ב־{course}: לפחות 5 אימונים בשבוע, {m} דקות כל אחד.', all: 'היום מכסה את כל {n} המיומנויות', some: 'היום: {n} מיומנויות · בקצב של {k} השבוע', noInput: 'חברו את הכלי או אפשרו מיקרופון כדי למדוד את האימון של היום', classic: 'האימון היומי הקלאסי' },
 };
 const timesWord = (k: number, lang: Lang) => (lang === 'he' ? (k === 1 ? 'פעם אחת' : k === 2 ? 'פעמיים' : `${k} פעמים`) : k === 1 ? 'once' : k === 2 ? 'twice' : `${k} times`);
-function DaPanel({ da, lang }: { da: DaCardInfo; lang: Lang }) {
+/** DA §10's one status line ("Today covers all 7 skills"); under the plan's bar since 2026-12-05. */
+const daStatus = (da: DaCardInfo, lang: Lang): string => {
   const tx = DA_TX[lang];
-  const [open, setOpen] = useState(false);
-  const name = (l: PaceLabel) => (l === 'daily' ? tx.daily : l === '3x' ? tx.x3 : l === '1x' ? tx.x1 : tx.custom);
   const n = da.axes.length;
-  const status = da.noInput ? tx.noInput : da.waiting.length === 0 ? fill(tx.all, { n }) : fill(tx.some, { n, k: timesWord(Math.min(7, da.weekly), lang) });
+  return da.noInput ? tx.noInput : da.waiting.length === 0 ? fill(tx.all, { n }) : fill(tx.some, { n, k: timesWord(Math.min(7, da.weekly), lang) });
+};
+/** The pace pill (in the plan card's control row) and, open, its sheet. */
+function DaPanel({ da, lang, open, setOpen }: { da: DaCardInfo; lang: Lang; open: boolean; setOpen: (v: boolean) => void }) {
+  const tx = DA_TX[lang];
+  const name = (l: PaceLabel) => (l === 'daily' ? tx.daily : l === '3x' ? tx.x3 : l === '1x' ? tx.x1 : tx.custom);
   const minLine = fill(tx.min, { course: da.courseName, m: da.minimum.minutes });
+  if (!open && !da.below) return null;
   return (
     <div className="wk-da" data-da="1">
-      <button type="button" className="wk-pill wk-da-pace" aria-expanded={open} onClick={() => setOpen((x) => !x)} data-da-pace={da.pace.label}>
-        {tx.pace}: {name(da.pace.label)} <Icon k="next" size={12} className="flip-rtl" />
-      </button>
-      <p className="wk-da-status" dir="auto" data-da-status="1">
-        {status}
-      </p>
       {da.below && !open && (
         <p className="wk-da-min field-hint" dir="auto" data-da-min="1">
           {minLine}
@@ -434,12 +445,24 @@ function DaPanel({ da, lang }: { da: DaCardInfo; lang: Lang }) {
   );
 }
 
-function PlanCard({ t, lang, blocks, nextLine, edited, onStart, onEdit, onReset, leadsTo, subs, extra, focus, focusAreas, onFocus, onLength, reason, focusModes, loadSheet, focusLabel, da }: { da?: DaCardInfo | null; t: Strings; lang: Lang; blocks: Block[]; nextLine: string | null; edited: boolean; onStart: () => void; onEdit: () => void; onReset: () => void; leadsTo?: string | null; subs?: Partial<Record<string, string>>; extra?: React.ReactNode; focus: string; focusAreas: DomainId[]; onFocus: (f: string) => void; onLength: (m: number) => void; reason?: { en: string; he: string } | null; focusModes: FocusMode[]; loadSheet?: (which: SheetWhich) => SheetData | null; focusLabel?: string | null }) {
+/** The length control's steps (one − / + control replaced the row of 7 chips, 2026-12-05). */
+const LENGTH_STEPS = [5, 10, 15, 20, 30, 45, 60, 90, 120, 150, 180];
+export const nextLength = (T: number, dir: 1 | -1): number => {
+  const n = dir > 0 ? LENGTH_STEPS.find((x) => x > T) : [...LENGTH_STEPS].reverse().find((x) => x < T);
+  return Math.max(LIMITS.minTotal, Math.min(LIMITS.maxTotal, n ?? T));
+};
+/** Blocks that are not one of the skills (the path's new steps, review, the teacher, the warm-up): the legend names
+ *  them after the skills, so "all 7 skills" beside 9 colours reads right. */
+const NOT_A_SKILL = new Set(['path', 'warmup', 'mistakes', 'teacher', 'rubato']);
+
+function PlanCard({ t, lang, blocks, nextLine, edited, onStart, onEdit, onReset, leadsTo, subs, extra, focus, focusAreas, onFocus, onLength, reason, focusModes, loadSheet, focusLabel, da, ctx, onCtx }: { ctx?: WorkoutCtx; onCtx?: (c: WorkoutCtx) => void; da?: DaCardInfo | null; t: Strings; lang: Lang; blocks: Block[]; nextLine: string | null; edited: boolean; onStart: () => void; onEdit: () => void; onReset: () => void; leadsTo?: string | null; subs?: Partial<Record<string, string>>; extra?: React.ReactNode; focus: string; focusAreas: DomainId[]; onFocus: (f: string) => void; onLength: (m: number) => void; reason?: { en: string; he: string } | null; focusModes: FocusMode[]; loadSheet?: (which: SheetWhich) => SheetData | null; focusLabel?: string | null }) {
   const tx = W[lang];
   const T = total(blocks);
-  const custom = !LENGTHS.includes(T);
-  const [stepper, setStepper] = useState(false);
   const [sel, setSel] = useState<string | null>(null);
+  const [focusOpen, setFocusOpen] = useState(false);
+  const [paceOpen, setPaceOpen] = useState(false);
+  const [legend, setLegend] = useState(false);
+  const [ctxOpen, setCtxOpen] = useState(false);
   const [sheet, setSheet] = useState<{ which: SheetWhich; data: SheetData } | null>(null);
   const curSheet = sheetOfFocus(focus);
   // the sheets this course has: a key and an exercise on the piano, the guitar and the bass; a family on the drums
@@ -451,48 +474,83 @@ function PlanCard({ t, lang, blocks, nextLine, edited, onStart, onEdit, onReset,
   const pick = (f: string) => {
     setSheet(null);
     setSel(null);
+    setFocusOpen(false);
     onFocus(f);
   };
   const selB = blocks.find((b) => b.id === sel) ?? null;
   const selSub = selB ? subOf(tx, selB.target, leadsTo, subs) : undefined;
   const T1 = T || 1;
+  const hasFocus = focusAreas.length + focusModes.length + sheets.length > 0;
+  // the current focus by name (the one pill that opens the list)
+  const fm = parseFocus(focus);
+  const focusName = focus === 'plan' ? tx.myPlan : curSheet ? (focusLabel ?? tx.pick[curSheet]) : fm?.kind === 'mode' ? tx.modeName[fm.mode] : focusAreas.includes(focus as DomainId) ? domainTopic(focus as DomainId, lang) : tx.myPlan;
+  const paceName = da ? (da.pace.label === 'daily' ? DA_TX[lang].daily : da.pace.label === '3x' ? DA_TX[lang].x3 : da.pace.label === '1x' ? DA_TX[lang].x1 : DA_TX[lang].custom) : '';
+  // the skills first, then what is not a skill (review, the path's new steps …) — so the caption's count matches
+  const skillBs = blocks.filter((b) => !NOT_A_SKILL.has(b.target.kind));
+  const otherBs = blocks.filter((b) => NOT_A_SKILL.has(b.target.kind));
+  const plus = otherBs.length ? ` + ${otherBs.map((b) => blockLabel(t, b.target, lang, b.id)).join(lang === 'he' ? ' ו' : ', ')}` : '';
+  const caption = (da ? daStatus(da, lang) : fill(tx.parts, { n: skillBs.length })) + (da?.noInput ? '' : plus);
+  const ctxOn = !!ctx && (ctx.nomic || ctx.quiet || ctx.noinst);
+  const ctxNames = ctx ? (['nomic', 'quiet', 'noinst'] as const).filter((k) => ctx[k]).map((k) => tx.ctx[k]) : [];
+  const legendItem = (b: Block) => (
+    <button key={b.id} type="button" className={`wk-split-item ${sel === b.id ? 'on' : ''}`} style={{ ['--hue' as string]: hueOf(b.target) }} onClick={() => setSel(sel === b.id ? null : b.id)} aria-pressed={sel === b.id}>
+      <i aria-hidden="true" />
+      {blockLabel(t, b.target, lang, b.id)} <bdi dir="ltr">{b.minutes}</bdi>
+    </button>
+  );
   return (
     <section className="wk-card wk-hero st-plan wk-plan2" aria-label={tx.practiceToday} data-plan-card="1">
       <div className="st-plan-h">
         <span className="st-eyebrow">{tx.practiceToday}</span>
-      </div>
-      {/* what Start opens (one decision with the start itself: 0.68.1) */}
-      {nextLine && (
-        <h2 className="wk-title wk-plan-next">
-          <Iso text={nextLine} />
-        </h2>
-      )}
-      {da && <DaPanel da={da} lang={lang} />}
-      <div className="wk-len" role="radiogroup" aria-label={tx.length} data-wk-len={T}>
-        {LENGTHS.map((n) => (
-          <button key={n} type="button" role="radio" aria-checked={T === n} className={`wk-pill ${T === n ? 'on' : ''}`} onClick={() => (setStepper(false), onLength(n))} data-len={n} dir="ltr">
-            {n}
+        {ctx && onCtx && (
+          <button type="button" className={`icon-btn wk-ctx-btn ${ctxOn ? 'on' : ''}`} aria-expanded={ctxOpen} aria-label={tx.where} title={tx.where} onClick={() => setCtxOpen((x) => !x)} data-wk-ctx-open="1">
+            <Icon k="settings" size={16} />
           </button>
-        ))}
-        <button type="button" role="radio" aria-checked={custom} aria-expanded={stepper} aria-label={tx.otherLen} className={`wk-pill ${custom ? 'on' : ''}`} onClick={() => setStepper((x) => !x)} data-len="more" dir="ltr">
-          {custom ? T : '…'}
-        </button>
-        <span className="wk-len-unit">{tx.min}</span>
+        )}
       </div>
-      {stepper && (
-        <div className="wk-len-step" data-len-stepper="1" dir="ltr">
-          <button type="button" className="icon-btn" onClick={() => onLength(T - 5)} disabled={T <= LIMITS.minTotal} aria-label="−5">
-            <Icon k="minus" size={16} />
+      {/* 2026-12-05 (owner: the heading read only "Review"): one clear line — the length, then what Start opens first */}
+      <h2 className="wk-title wk-plan-next" data-plan-head="1">
+        <bdi dir="ltr">{T}</bdi> {tx.min}
+        {nextLine && (
+          <>
+            {' · '}
+            {tx.first}{' '}
+            <span data-plan-next="1">
+              <Iso text={nextLine} />
+            </span>
+          </>
+        )}
+      </h2>
+      {ctx && onCtx && (ctxOpen ? <WorkoutCtxChips ctx={ctx} onCtx={onCtx} lang={lang} /> : ctxOn && <p className="wk-ctx-line" dir="auto" data-wk-ctx-line="1">{ctxNames.join(' · ')}</p>)}
+      {/* one row of controls: the length (− / +), the focus and the pace — each one small pill, nothing cut */}
+      <div className="wk-ctl-row">
+        <div className="wk-len wk-len-step" role="group" aria-label={tx.length} data-wk-len={T} dir="ltr">
+          <button type="button" className="icon-btn" onClick={() => onLength(nextLength(T, -1))} disabled={T <= LIMITS.minTotal} aria-label={tx.shorter} data-len-step="-1">
+            <Icon k="minus" size={14} />
           </button>
           <b dir="auto">
             {T} {tx.min}
           </b>
-          <button type="button" className="icon-btn" onClick={() => onLength(T + 5)} disabled={T >= LIMITS.maxTotal} aria-label="+5">
-            <Icon k="plus" size={16} />
+          <button type="button" className="icon-btn" onClick={() => onLength(nextLength(T, 1))} disabled={T >= LIMITS.maxTotal} aria-label={tx.longer} data-len-step="1">
+            <Icon k="plus" size={14} />
           </button>
         </div>
-      )}
-      {focusAreas.length + focusModes.length + sheets.length > 0 && (
+        {hasFocus && (
+          <button type="button" className={`wk-pill wk-ctl-pill ${focus !== 'plan' ? 'on' : ''}`} aria-expanded={focusOpen} onClick={() => (setFocusOpen((x) => !x), setPaceOpen(false))} data-focus-open={focus}>
+            <span dir="auto">{focusName}</span> <Icon k="down" size={12} />
+          </button>
+        )}
+        {da && (
+          <button type="button" className="wk-pill wk-ctl-pill wk-da-pace" aria-expanded={paceOpen} onClick={() => (setPaceOpen((x) => !x), setFocusOpen(false))} data-da-pace={da.pace.label}>
+            <span dir="auto">
+              {DA_TX[lang].pace}: {paceName}
+            </span>{' '}
+            <Icon k="down" size={12} />
+          </button>
+        )}
+      </div>
+      {da && <DaPanel da={da} lang={lang} open={paceOpen} setOpen={setPaceOpen} />}
+      {hasFocus && focusOpen && (
         <div className="wk-focus" role="radiogroup" aria-label={tx.focus} data-wk-focus={focus}>
           {(['plan', ...focusAreas] as ('plan' | DomainId)[]).map((f) => (
             <button key={f} type="button" role="radio" aria-checked={focus === f} className={`wk-pill ${focus === f ? 'on' : ''}`} onClick={() => pick(f)} data-focus={f}>
@@ -521,14 +579,17 @@ function PlanCard({ t, lang, blocks, nextLine, edited, onStart, onEdit, onReset,
             <button key={b.id} type="button" className={`wk-split-seg ${sel === b.id ? 'on' : ''}`} style={{ flexGrow: b.minutes / T1, ['--hue' as string]: hueOf(b.target) }} onClick={() => setSel(sel === b.id ? null : b.id)} aria-pressed={sel === b.id} aria-label={`${blockLabel(t, b.target, lang, b.id)} · ${b.minutes} ${tx.min}`} data-seg={b.target.kind} data-min={b.minutes} />
           ))}
         </div>
-        <p className="wk-split-legend" dir="auto">
-          {blocks.map((b) => (
-            <button key={b.id} type="button" className={`wk-split-item ${sel === b.id ? 'on' : ''}`} style={{ ['--hue' as string]: hueOf(b.target) }} onClick={() => setSel(sel === b.id ? null : b.id)} aria-pressed={sel === b.id}>
-              <i aria-hidden="true" />
-              {blockLabel(t, b.target, lang, b.id)} <bdi dir="ltr">{b.minutes}</bdi>
-            </button>
-          ))}
-        </p>
+        {/* the legend folds under one caption ("Today covers all 7 skills + Review, New on the path"); a tap opens it */}
+        <button type="button" className="wk-split-cap" aria-expanded={legend} onClick={() => setLegend((x) => !x)} data-da-status={da ? '1' : undefined} data-split-cap="1">
+          <span dir="auto">{caption}</span> <Icon k="down" size={12} />
+        </button>
+        {legend && (
+          <p className="wk-split-legend" dir="auto" data-split-legend="1">
+            {skillBs.map(legendItem)}
+            {otherBs.length > 0 && <span className="wk-split-sep" aria-hidden="true" />}
+            {otherBs.map(legendItem)}
+          </p>
+        )}
         {selB && (
           <p className="wk-split-why" dir="auto" data-why-of={selB.id}>
             <WhyChip target={selB.target} lang={lang} />

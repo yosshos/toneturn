@@ -1831,7 +1831,9 @@ svg, img, canvas, video { max-width: 100%; }
 main svg:not(.league-badge) { height: auto; }
 /* owner 2026-11-27 (UI sweep): 'anywhere' let a box shrink below one word and split it letter by letter in tight
    chips and tabs; break-word breaks only a word too long for a whole line */
-p, h1, h2, h3, li, button, small, b, label { overflow-wrap: break-word; hyphens: auto; }
+/* 2026-12-05 (owner: "Finger inde-pendence" on the path): no automatic hyphen inside a word anywhere — text wraps on
+   words; only a single word longer than its whole line still breaks (overflow-wrap) */
+p, h1, h2, h3, li, button, small, b, label { overflow-wrap: break-word; hyphens: manual; }
 .answers > *, .seg > *, .perf-controls > *, .modes-levels > *, .theme-grid > *, .learned-grid > * { min-width: 0; }
 
 /* Fluency (0.36): section score, pace goal, time you can see. */

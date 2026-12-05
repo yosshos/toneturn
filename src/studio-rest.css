@@ -758,6 +758,20 @@
     display: none;
   }
 }
+/* 2026-12-05 (owner: "Pia…" on a 360 px phone): on a narrow phone the course chip drops its chevron and the language
+   button its globe, so the course's short name ("Piano", "Guitar") fits whole */
+@media (max-width: 400px) {
+  :root:root .v2-topbar .course-chip .cc-chev,
+  :root:root .v2-topbar .lang-btn > :not(.lang-to) {
+    display: none;
+  }
+}
+/* …and on the narrowest phones (320 px) the chip keeps only its glyph (the name is in its label), never "Pia…" */
+@media (max-width: 340px) {
+  :root:root .v2-topbar .course-chip .cc-name {
+    display: none;
+  }
+}
 /* Today: the voice / buttons switch carries a small label; "or start from lesson 1" reads as a link */
 :root:root .cs-answer {
   display: flex;

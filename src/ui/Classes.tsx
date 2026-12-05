@@ -580,19 +580,19 @@ export function dueShort(due: string | null, lang: 'he' | 'en', today = localDay
   return he ? `עד ${day}.${m}` : `due ${m}/${day}`;
 }
 
-/** Done assignments stay on the Home card with a check for this long after the take that closed them. */
-const DONE_SHOWN_MS = 7 * 86_400_000;
-
-/** An assignment done lately (passed, its newest take within DONE_SHOWN_MS): it stays on the card, checked. */
-export function doneLately(a: AssignItem, now = Date.now()): boolean {
-  if (assignState(a) !== 'passed') return false;
-  const last = a.submissions.reduce((m, s) => (s.createdAt > m ? s.createdAt : m), '');
-  return !!last && now - Date.parse(last) < DONE_SHOWN_MS;
+/**
+ * A done assignment (passed): it stays on the Home card, checked, under "Done (n)". 2026-12-05 (owner: "it shows one
+ * exercise although I did more"): the list kept only takes from the last 7 days, so the homework passed on 27-28 Nov
+ * dropped out and "Done (1)" showed F major alone. Every passed assignment the class still holds is listed now (the
+ * teacher's archive takes old ones away); the list stays folded, so it never takes Home's room.
+ */
+export function doneLately(a: AssignItem, _now = Date.now()): boolean {
+  return assignState(a) === 'passed';
 }
 
 /**
  * The Home card's two lists (fix list 2026-12-02 item 6): the open homework (anything not passed: new, sent below its
- * bar, sent again) in the teacher's order, and the done ones of the last week, newest first, behind a closed "Done (n)"
+ * bar, sent again) in the teacher's order, and every done one, newest first, behind a closed "Done (n)"
  * line — as Google Classroom's To do / Done and Khan Academy's Active / Past keep finished work out of the way while it
  * stays one tap from view. Done work never takes the card's room from what is left.
  */
@@ -604,6 +604,8 @@ export function homeworkLists(items: AssignItem[], now = Date.now()): { open: As
     done: items.filter((a) => doneLately(a, now)).sort((x, y) => lastTake(y).localeCompare(lastTake(x))),
   };
 }
+/** Done rows the folded list shows before "Show all (n)". */
+export const DONE_ROWS = 10;
 /** Open rows the card shows before "n more on the class page". */
 export const HOMEWORK_ROWS = 4;
 
@@ -612,6 +614,8 @@ export const HOMEWORK_ROWS = 4;
  *  just vanished") sit closed under "Done (n)" (fix list 2026-12-02 item 6: they took half of Home). */
 export function AssignedCard({ t, items, lang, onOpen, fresh, next }: { t: Strings; items: AssignItem[]; lang: 'he' | 'en'; onOpen: (a: AssignItem) => void; /** New since the last look (SPEC-CLASS-NOTIFICATIONS §4.5). */ fresh?: Set<string>; /** Just back from one (owner 2026-11-27): the first open one is marked "Next". */ next?: boolean }) {
   const { open, done } = homeworkLists(items);
+  // the newest DONE_ROWS done ones, then "Show all (n)" — a long-term student's list never grows without end
+  const [allDone, setAllDone] = useState(false);
   if (!open.length && !done.length) return null;
   const shown = open.slice(0, HOMEWORK_ROWS);
   const he = lang === 'he';
@@ -640,7 +644,12 @@ export function AssignedCard({ t, items, lang, onOpen, fresh, next }: { t: Strin
       {done.length > 0 && (
         <details className="ac-done" data-assigned-done={done.length}>
           <summary>{he ? `בוצעו (${done.length})` : `Done (${done.length})`}</summary>
-          <ul className="assign-list">{done.slice(0, 6).map((a) => row(a, true, false))}</ul>
+          <ul className="assign-list">{(allDone ? done : done.slice(0, DONE_ROWS)).map((a) => row(a, true, false))}</ul>
+          {done.length > DONE_ROWS && !allDone && (
+            <button type="button" className="link ac-show-all" onClick={() => setAllDone(true)} data-assigned-show-all={done.length}>
+              {he ? `להציג הכול (${done.length})` : `Show all (${done.length})`}
+            </button>
+          )}
         </details>
       )}
     </section>

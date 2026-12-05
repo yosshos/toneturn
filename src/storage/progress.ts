@@ -176,7 +176,7 @@ export interface Progress {
   /** The last tier a run cleared (the one-line message on the next screen). */
   lastTierClear?: { game: string; tier: DynName; at: string };
   /** Recent tiered runs (quests read today's; badges read the cleared state). */
-  tierRuns?: { game: string; tier: DynName; pass: boolean; cleared?: boolean; at: string }[];
+  tierRuns?: { game: string; tier: DynName; pass: boolean; cleared?: boolean; at: string; /** The course the run was played in (Today's quests count a course's own runs). */ course?: import('../engine/courses').CourseId }[];
   /** SPEC-PRACTICE-SESSION §8: the last 500 daily practice sessions (finished or ended early), oldest first. */
   sessions?: import('../engine/practiceSession').SessionRecord[];
   /** Sessions finished, total time and the records (longest session, best week, best month) from the start. */
@@ -1106,7 +1106,7 @@ export function applyGameRun(
   const xp = Math.min(gameXp(run.game, run.tier, run.score, run.detail), gameXpLeft(today));
   const days = { ...(p.gameXpDays ?? {}), [day]: today + xp };
   for (const k of Object.keys(days).sort().slice(0, -60)) delete days[k];
-  const tierRuns = [...(p.tierRuns ?? []), { game: key, tier: run.tier, pass, ...(newlyCleared ? { cleared: true } : {}), at }].slice(-60);
+  const tierRuns = [...(p.tierRuns ?? []), { game: key, tier: run.tier, pass, ...(newlyCleared ? { cleared: true } : {}), at, ...(run.course ? { course: run.course } : {}) }].slice(-60);
   let next: Progress = { ...p, gameTiers: { ...(p.gameTiers ?? {}), [key]: state }, gameXpDays: days, tierRuns, ...(newlyCleared ? { lastTierClear: { game: key, tier: newlyCleared, at } } : {}) };
   if (xp > 0) {
     const d = (run.detail && typeof run.detail === 'object' ? run.detail : {}) as Record<string, unknown>;

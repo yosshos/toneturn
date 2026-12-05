@@ -5,7 +5,7 @@
 import { useEffect, useState } from 'react';
 import { CHALLENGES_ON, gallery, type Gallery, type SharedPhrase } from '../../cloud/challenges';
 import { shareCodeOf } from '../../engine/encore/community';
-import type { LickBook } from '../../engine/licks';
+import type { LickBook, LickInstrument } from '../../engine/licks';
 import { EX } from '../../i18n/encoreText';
 import { Icon } from '../icons';
 import { Bi, EncoreGlyph, Tempo, type Lang } from './bits';
@@ -27,9 +27,10 @@ const writeHidden = (ids: string[]) => {
   }
 };
 
-/** The phrase to show (pure): a friend's first, else the week's; never mine, one I took, or one I hid. */
-export function pickTodayPhrase(g: Pick<Gallery, 'featured' | 'friends'>, taken: ReadonlySet<string>, hidden: ReadonlySet<string>): { p: SharedPhrase; why: 'friend' | 'week' } | null {
-  const ok = (p: SharedPhrase | null): p is SharedPhrase => !!p && !p.mine && p.status === 'live' && !taken.has(p.code) && !hidden.has(p.id);
+/** The phrase to show (pure): a friend's first, else the week's; never mine, one I took, or one I hid — and, given the
+ *  course's instrument, only a phrase for it (owner 2026-12-05: a course's Today shows only that course). */
+export function pickTodayPhrase(g: Pick<Gallery, 'featured' | 'friends'>, taken: ReadonlySet<string>, hidden: ReadonlySet<string>, inst?: LickInstrument): { p: SharedPhrase; why: 'friend' | 'week' } | null {
+  const ok = (p: SharedPhrase | null): p is SharedPhrase => !!p && !p.mine && p.status === 'live' && !taken.has(p.code) && !hidden.has(p.id) && (!inst || p.instrument === inst);
   const f = g.friends.find(ok);
   if (f) return { p: f, why: 'friend' };
   return ok(g.featured) ? { p: g.featured, why: 'week' } : null;
@@ -39,7 +40,7 @@ export function pickTodayPhrase(g: Pick<Gallery, 'featured' | 'friends'>, taken:
 let cache: { at: number; g: Gallery } | null = null;
 const CACHE_MS = 5 * 60_000;
 
-export function FeaturedPhraseCard({ lang, book }: { lang: Lang; book: LickBook | undefined }) {
+export function FeaturedPhraseCard({ lang, book, inst }: { lang: Lang; book: LickBook | undefined; /** The course's instrument: only its phrases. */ inst: LickInstrument }) {
   const [g, setG] = useState<Gallery | null>(() => (cache && Date.now() - cache.at < CACHE_MS ? cache.g : null));
   const [hidden, setHidden] = useState<string[]>(readHidden);
   useEffect(() => {
@@ -59,7 +60,7 @@ export function FeaturedPhraseCard({ lang, book }: { lang: Lang; book: LickBook 
   }, [g]);
   if (!CHALLENGES_ON() || !g) return null;
   const taken = new Set((book?.own ?? []).map(shareCodeOf).filter((c): c is string => !!c));
-  const pick = pickTodayPhrase(g, taken, new Set(hidden));
+  const pick = pickTodayPhrase(g, taken, new Set(hidden), inst);
   if (!pick) return null;
   const { p, why } = pick;
   const hide = () => {
