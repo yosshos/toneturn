@@ -2679,6 +2679,9 @@ button.chip.on {
 .lk-review, .enc-review { display: contents; }
 /* the key order of a topic session (owner 2026-11-21) */
 .coach-intro .coach-order { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+/* owner 2026-12-05: Start right under the brief; the session's options (order, check, lens) quietly below it */
+.coach-intro .coach-intro-more { display: grid; gap: 10px; justify-items: center; margin-top: 6px; }
+.coach-intro .coach-intro-more .muted { margin: 0; }
 .coach-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 8px 12px; margin: 0 0 8px; border-radius: 12px; background: color-mix(in srgb, var(--ink) 6%, transparent); min-height: 48px; }
 .coach-bar.ok { background: color-mix(in srgb, var(--mint) 18%, transparent); }
 .coach-bar.miss { background: color-mix(in srgb, var(--tangerine) 16%, transparent); }

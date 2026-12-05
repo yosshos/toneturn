@@ -14,7 +14,7 @@ import { hasRubato } from './rubato';
 import { drillInst } from './tierBounds';
 import { newItem, wholeBpm } from './ladder';
 import { itemTargetBpm } from './plan';
-import { bestCleanNps, CLOSING_MIN, comfortKey, comfortNps, FRESH_NPS, kindClean, kindOf, kindPlayed, lastCleanNps, MAELZEL, markStage, markUp, passedElsewhere, playOf, SHARE, snapDown, snapNear, stageDrill, stagePassed, stepCap, stretchTarget, subDrill, targetNps, upLimit, withStage, type StageInfo } from './stages';
+import { bestCleanNps, CLOSING_MIN, comfortKey, comfortNps, FRESH_NPS, kindClean, kindOf, kindOrOwn, kindPlayed, lastCleanNps, MAELZEL, ownCleanNps, markStage, markUp, passedElsewhere, playOf, SHARE, snapDown, snapNear, stageDrill, stagePassed, stepCap, stretchTarget, subDrill, targetNps, upLimit, withStage, type StageInfo } from './stages';
 import { line, PHRASES, tempoText, type CoachLine, type LinePart, type PhraseId, type T2 } from './coachPhrases';
 import type { CoachBackground, CoachNext, CoachState, CoachTake, FreeOk, ThinClick } from './coach';
 import { easyTake, thinLadder, thinnable, thinSay, withThin } from './coach';
@@ -355,13 +355,13 @@ function comfortOf(c: CoachState, l: LevelDef, items: Record<string, ItemState>)
     if (s.code === 'run') {
       const st = items[d.itemId];
       const own = ((st?.goalBpm ?? d.startBpm) * npb) / 60;
-      const last = lastCleanNps(items, key, npb);
+      const last = kindOrOwn(lastCleanNps(items, key, npb), ownCleanNps(st, npb));
       const cap = Math.min(targetNps(l, d), ks.sessionBest > 0 ? Math.max(ks.sessionBest, own) : Infinity);
       setComfort(c, s.rung, key, Math.round(Math.min(cap, last > 0 ? last * 0.9 : own) * 100) / 100);
     } else {
       let fresh = ks.scaleComfort > 0 ? ks.scaleComfort * (npb <= 1.01 ? 0.75 : 1) : FRESH_NPS;
       fresh = Math.min(fresh, ks.rungMin[s.rung] ?? Infinity);
-      setComfort(c, s.rung, key, comfortNps(items, key, npb, s.tier, targetNps(l, d), fresh, drillInst(d)));
+      setComfort(c, s.rung, key, comfortNps(items, key, npb, s.tier, targetNps(l, d), fresh, drillInst(d), ownCleanNps(items[d.itemId], npb)));
     }
   }
   return ks.comfort[key];

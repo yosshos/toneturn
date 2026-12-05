@@ -5,7 +5,7 @@
 // The key-neutral families (rhythm, independence, mechanics) sit under the cards as General technique.
 
 import type { StyleFocus } from '../engine/styleFocus';
-import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import type { Drill, DrillSettings, ItemState } from '../engine/drills/types';
 import type { FacetGroup, FacetRole } from '../engine/drills/keyFacet';
 import { families as familiesOf, itemTargetBpm } from '../engine/drills/plan';
@@ -317,8 +317,13 @@ export function KeyPage({ resumable, prior, onRung, gained = 0, today, matrix, i
   // SPEC-KEY-SESSION §1c / §2: the ceilings for now in this key (where the coach's limit rule stopped a rung's climb)
   const ceilings = li && (g === 'major' || g === 'minor') ? keyCeilings(familiesOf(li), root, g, tier >= 0 ? tier : advanced ? 2 : 0, items, { jazz: ds.emphasis === 'jazz', instrument: li, ...(styleFocus ? { focus: styleFocus } : {}) }) : [];
   const mk = matrix?.byKey.find((k) => k.root === root && k.group === g);
+  // Owner 2026-12-05: a key just picked → its page's main button has the focus (Enter / Space starts it; it is at the top)
+  const pageRef = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    pageRef.current?.querySelector<HTMLButtonElement>('[data-rung-run], [data-key-session]')?.focus({ preventScroll: true });
+  }, [root, rung?.id]);
   return (
-    <div className="key-page" data-key-page={root} data-key-group-shown={g}>
+    <div className="key-page" data-key-page={root} data-key-group-shown={g} ref={pageRef}>
       {rung && <RungCard rung={rung} idx={idx} root={root} items={items} lang={lang} ds={ds} today={today} onRun={run} onPractise={onPractise} practiseMin={practiseMin} />}
       <GroupTabs groups={groups} group={g} onGroup={onGroup} lang={lang} />
       <KnowTheKey root={root} group={g} lang={lang} onOpenKey={onOpenKey} />

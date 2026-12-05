@@ -1059,8 +1059,10 @@ export function DrillTake({ drill, bpm, lang, onDone, onBeat, drumsOk, onDrums, 
       // a hold that came before the tick: try again when it lifts; once started, never again on this mount
       if (!went) autoFired.current = false;
     };
+    // owner 2026-12-05: also when a block lifts (the one-time timing check saved or skipped, a keyboard reconnected) —
+    // a flowing take then counts in by itself instead of waiting for one more Play press
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [hold]);
+  }, [hold, autoGo]);
   if (drill.untimed) return <UntimedTake drill={drill} lang={lang} cal={cal} onDone={onDone} />;
   const start = async () => {
     // a Play press while held counts as the auto-start: the lifted hold never starts the take a second time (review 3 N1)
