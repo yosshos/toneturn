@@ -675,9 +675,7 @@ const RATCHETS: Record<string, { re: RegExp; scope?: Scope }> = {
   courseKeyedLiteral: { re: /\{\s*(?:ear|voice|keys|guitar|bass|drums|piano): [^{}\n]*?, (?:ear|voice|keys|guitar|bass|drums|piano): /g, scope: 'not-audio' },
 };
 /** Reviewed raises above the base ceilings (empty: none). */
-const RAISES: { ratchet: string; file: string; to: number; why: string }[] = [
-  { ratchet: 'courseListLiteral', file: 'engine/badgeCatalog.ts', to: 28, why: 'badge P06 Steady Piece (owner-approved 2026-12-05): the piece coach courses, keys and guitar; pinned by DECIDE' },
-];
+const RAISES: { ratchet: string; file: string; to: number; why: string }[] = [];
 /** Reviewed pattern edits against the base (stale once main has the new pattern). */
 const PATTERN_CHANGES: { ratchet: string; why: string }[] = [];
 /** Reviewed new ratchets the base does not have yet (stale once main has them). */
