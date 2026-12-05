@@ -4,7 +4,7 @@
 // passed it. Merging is idempotent: an item merged with itself, or with a copy it already holds, comes out the same.
 
 import type { ItemState } from '../engine/drills/types';
-import { CLIMB_TIERS, climbQualifyingDate, closedQualifyingDate, earliestDate, itemClosed, overQualifyingDate } from '../engine/drills/ladder';
+import { CLIMB_TIERS, climbQualifyingDate, closedQualifyingDate, earliestDate, itemClosed, overQualifyingDate, trimPassLog } from '../engine/drills/ladder';
 
 /** The ladder's own caps (ladder.ts): the history keeps 200 days, the pass log 60 takes. */
 const HISTORY_CAP = 200;
@@ -87,8 +87,9 @@ export function mergeItem(a: ItemState, b: ItemState, preferA = false): ItemStat
   const stages = [...new Set([...(base.stages ?? []), ...(other.stages ?? [])])];
   if (stages.length) out.stages = stages;
   out.history = unionDays(a.history, b.history);
-  const passLog = unionLog(a.passLog, b.passLog, PASS_CAP);
-  if (passLog) out.passLog = passLog;
+  // §4.2: the trim keeps the newest cold entry, as the ladder's own trim does
+  const passLog = unionLog(a.passLog, b.passLog, Infinity);
+  if (passLog) out.passLog = trimPassLog(passLog, PASS_CAP);
   // A-PM-3 step 1: the level test's tally, max per field, the latest `at`
   if (a.test || b.test) {
     const x = a.test ?? b.test!;
@@ -105,6 +106,17 @@ export function mergeItem(a: ItemState, b: ItemState, preferA = false): ItemStat
   if (looked) out.lookedAt = looked;
   const sideLog = unionLog(a.sideLog, b.sideLog, PASS_CAP);
   if (sideLog) out.sideLog = sideLog;
+  // SPEC-SPIRAL-PRACTICE §4.1 cold takes: the union of the measurements, the later marks, the earlier set-once ones
+  const cold = unionLog(a.cold, b.cold, PASS_CAP);
+  if (cold) out.cold = cold;
+  for (const k of ['lastQual', 'coldAt', 'warmAt'] as const) {
+    const v = later(a[k], b[k]);
+    if (v) out[k] = v;
+  }
+  for (const k of ['coldSince', 'firstTargetDay'] as const) {
+    const v = earliestDate(a[k], b[k]);
+    if (v) out[k] = v;
+  }
   // a ceiling the merged clean tempo already reached goes first (2 % for the item tempo's rounding), then the lower of the rest
   const live = (c: ItemState['ceil']) => {
     if (!c) return undefined;

@@ -4,7 +4,9 @@
 // notes per second, by a step graded on how well the take went (smaller when fast or near the best), on the metronome
 // marks, never more than 10 % a take, alternating eighths and triplet eighths, to the target or the player's limit. A
 // step back that fails again is the limit for today. Evidence skips what is known (the probe, stages passed before in this
-// key). Each visit has a budget; spare time goes to open stages, and the session closes on the scale. Its lines are fixed
+// key). The visits run on the spiral planner's key axis (spiral.ts, owner 2026-12-05: one engine, two axes) — coordination
+// stages keep their minute budget, speed visits rotate in 3 takes, a return re-enters a notch under where it left — and
+// the session closes on the scale. Its lines are fixed
 // phrases (coachPhrases.ts), spoken one by one. Pure: coach.ts hands a staged ladder (stages.ts) to these functions.
 
 import type { Drill, DrillSettings, ItemState, TakeMetrics } from './types';
@@ -12,7 +14,7 @@ import type { FamilyDef, LevelDef } from './generate';
 import { bandOfBpm, notesPerBeat, thresholds } from './analyze';
 import { hasRubato } from './rubato';
 import { drillInst } from './tierBounds';
-import { newItem, wholeBpm } from './ladder';
+import { coldTake, newItem, PASS_SHARE, wholeBpm } from './ladder';
 import { itemTargetBpm } from './plan';
 import { bestCleanNps, CLOSING_MIN, comfortKey, comfortNps, FRESH_NPS, kindClean, kindOf, kindOrOwn, kindPlayed, lastCleanNps, MAELZEL, ownCleanNps, markStage, markUp, passedElsewhere, playOf, SHARE, snapDown, snapNear, stageDrill, stagePassed, stepCap, stretchTarget, subDrill, targetNps, upLimit, withStage, type StageInfo } from './stages';
 import { line, PHRASES, tempoText, type CoachLine, type LinePart, type PhraseId, type T2 } from './coachPhrases';
@@ -21,6 +23,7 @@ import { easyTake, thinLadder, thinnable, thinSay, withThin } from './coach';
 import { achieved, knownStages, reachedBpm, RETURN_SHARE } from './achievement';
 import { reachedOf } from './reached';
 import { missShare } from './tempoRule';
+import { returnBpm, setSizeOf, spiralAcquire, spiralDone, spiralLeave, spiralStart, spiralTake, type SlotOk, type Spiral, type SpiralMove } from './spiral';
 
 /** The pulse (notes per second) after a miss at `nps`: the one tempo rule's measured drop (tempoRule.ts). */
 const missDrop = (nps: number): number => nps * (1 - missShare(nps));
@@ -108,13 +111,21 @@ export interface KsState {
   visitTakes: number;
   visitPassed: T2[];
   visitBests: Record<string, Pulse & { target: number; hands: string; targetPer: number }>;
-  /** Visits opened this session, how often each was reopened to finish its open stages (B1), and the ones finished today
-   *  (a rung without stages at its target or its limit: not reopened, #8). */
+  /** Visits opened this session, and the ones finished today (a rung at its limit, a coordination stage given up: out of
+   *  the rotation, #8). */
   visited: number[];
   finished: number[];
-  revisits: Record<string, number>;
+  /** Owner 2026-12-05 (one engine, two axes): the key axis of the spiral (spiral.ts) — the slots are this key's visits
+   *  (scale, harmonised rung, rotating block …). Coordination stages are the blocked first exposure (their minute budget
+   *  as before, SPEC-SPIRAL-PRACTICE §3); from the speed stage on, visits of 3 takes rotate over the set. */
+  spiral?: Spiral;
+  /** Where each visit left off (its stage, item and pulse): a return re-enters a notch under it, without a warm-up. */
+  left?: Record<string, { step: number; spec: number; nps: number; per: number }>;
   /** A warm-up / review: takes left, then the next open stage of the visit (or leave). */
   warmLeft: number;
+  /** SPEC-SPIRAL-PRACTICE §3 (review B1): the known rung's first take is the cold check (the item is cold), in the
+   *  warm-up's place — clean: the warm-up ends and the visit goes on; missed: the warm-up from its own pulse (this one). */
+  coldCheck?: { nps: number; per?: number } | null;
   warmNext: number;
   /** The closing visit has begun; it is a review (at the target, or at the tempo of today's limit). */
   closing: boolean;
@@ -473,12 +484,12 @@ function openVisit(fam: FamilyDef, c: CoachState, v: number, items: Record<strin
   ks.visitBests = {};
   ks.warmLeft = 0;
   ks.warmNext = -1;
+  ks.coldCheck = null;
   ks.probe = false;
   ks.probeRH = false;
   if (!ks.visited.includes(v)) ks.visited.push(v);
   const s0 = inf(fam.levels[idx[0]]);
-  const remaining = minutesOf(c) * 60_000 - (now - c.startedAt);
-  ks.visitBudget = s0.closing ? remaining : Math.min(s0.share * minutesOf(c) * 60_000, Math.max(0, remaining - closingMs(c)));
+  ks.visitBudget = budgetOf(fam, c, v, now);
   if (s0.closing) {
     // #4: the scale's first open stage; A-6 below its target resumes where it stopped; passed → 3–4 octaves; else (or at
     // today's limit) two takes of review (U1, #7, #8)
@@ -542,9 +553,16 @@ function openVisit(fam: FamilyDef, c: CoachState, v: number, items: Record<strin
     const best = reachedOf(st) ? npsOf(reachedOf(st), notesPerBeat(d)) : 0;
     const g = ks.lastGood[d.itemId];
     c.demo = false;
-    enter(fam, c, at, items, 0, g ? { nps: g.nps, per: g.per === 3 ? 2 : g.per } : best ? { nps: best * 0.9 } : undefined);
+    // §3 the cold check (review B1): the item cold (§4.1) and its best at 0.95 × its target — the first take is the cold
+    // measurement at max(0.9 × best, 0.95 × the item's target), not a warm-up (that would warm the item for the day)
+    const tN = npsOf(itemTargetBpm(d), notesPerBeat(d));
+    // (owner 2026-12-05: the session's first rung keeps its warm-up — never straight at a high tempo; the cold checks are
+    // on the known rungs after it)
+    const cold = c.takes > 0 && !g && !!st && best >= PASS_SHARE * tN - 1e-9 && coldTake(st, new Date(now).toISOString());
+    enter(fam, c, at, items, 0, g ? { nps: g.nps, per: g.per === 3 ? 2 : g.per } : cold ? { nps: Math.max(best * 0.9, PASS_SHARE * tN) } : best ? { nps: best * 0.9 } : undefined);
     ks.free = false;
     ks.warmLeft = WARM_TAKES;
+    ks.coldCheck = cold ? { nps: best * 0.9 } : null;
     ks.warmNext = open.length ? open[0] : -1;
     ks.review = !!g;
     ks.reviewHere = !!g;
@@ -569,32 +587,74 @@ function openVisit(fam: FamilyDef, c: CoachState, v: number, items: Record<strin
 }
 
 /**
- * The next visit (§5, B1, S10): the planned ones in order (the scale, the harmonised rung — not before the scale passed A-3
- * — the rotating block); then, while time remains before the closing, the open stages of rungs already visited, then the
- * next rungs in the ladder (the next harmonised rung, then more rungs without stages), then any visited rung again; the
- * closing when nothing else fits; -1 = nothing left at all (the session ends early).
+ * The key axis's slots that may be played now (§5, S10): not the closing, not a harmonised rung before the scale passed
+ * A-3, not a rung finished today, and a staged rung only while it has an open stage.
  */
-function nextVisit(fam: FamilyDef, c: CoachState, items: Record<string, ItemState>, cur: number, now: number): number {
+function slotOk(fam: FamilyDef, c: CoachState, items: Record<string, ItemState>): SlotOk {
   const ks = c.ks!;
   const closingV = closingVisitOf(fam);
-  const left = minutesOf(c) * 60_000 - (now - c.startedAt) - closingMs(c);
-  if (left < 90_000) return closingV;
   const gated = harmGated(fam, c, items);
-  const all = [...Array(visits(fam)).keys()].filter((v) => v !== closingV && !(gated && isHarm(fam, v)));
-  const staged = (v: number) => inf(fam.levels[visitSteps(fam, v)[0]]).code !== 'run';
-  const openIn = (v: number) => visitSteps(fam, v).some((i) => playable(fam, c, fam.levels[i], items));
-  const unvisited = all.filter((v) => !ks.visited.includes(v));
-  // the scale's open stages are the closing's (it returns there) — never reopened before it
-  const reopen = (max: number) => ks.visited.filter((v) => v !== 0 && v !== cur && v !== closingV && all.includes(v) && !ks.finished.includes(v) && (ks.revisits[v] ?? 0) < max && (staged(v) ? openIn(v) : true));
-  const PLANNED = 2;
-  let v: number | undefined;
-  if (cur < PLANNED) v = unvisited.find((x) => x > cur);
-  if (v === undefined) v = reopen(1).find((x) => staged(x));
-  if (v === undefined) v = unvisited[0];
-  if (v === undefined) v = reopen(3)[0];
-  if (v === undefined) return closingV;
-  if (ks.visited.includes(v)) ks.revisits[v] = (ks.revisits[v] ?? 0) + 1;
-  return v;
+  return (id) => {
+    const v = Number(id);
+    if (v === closingV || ks.finished.includes(v) || (gated && isHarm(fam, v))) return false;
+    const idx = visitSteps(fam, v);
+    if (!idx.length) return false;
+    return inf(fam.levels[idx[0]]).code === 'run' || idx.some((i) => playable(fam, c, fam.levels[i], items));
+  };
+}
+
+/** The key axis over the ladder's visits in their planned order (scale, harmonised rung, rotating block, then the rest);
+ *  a rung played on an earlier day is acquired from the start; the set by the session's minutes (beginners 2). */
+function keySpiral(fam: FamilyDef, c: CoachState, items: Record<string, ItemState>): Spiral {
+  const closingV = closingVisitOf(fam);
+  const ids = [...Array(visits(fam)).keys()].filter((v) => v !== closingV && visitSteps(fam, v).length).map(String);
+  const known = (id: string) => {
+    const idx = visitSteps(fam, Number(id));
+    return rungKinds(fam, inf(fam.levels[idx[0]]).rung).some((k) => kindPlayed(items, k));
+  };
+  return spiralStart('key', ids, known, setSizeOf(minutesOf(c), !c.skilled));
+}
+
+/** The visit's minute budget (coordination stages only: SPEC-SPIRAL-PRACTICE §3; speed visits end by the spiral's takes). */
+function budgetOf(fam: FamilyDef, c: CoachState, v: number, now: number): number {
+  const s0 = inf(fam.levels[visitSteps(fam, v)[0]]);
+  const remaining = minutesOf(c) * 60_000 - (now - c.startedAt);
+  return s0.closing ? remaining : Math.min(s0.share * minutesOf(c) * 60_000, Math.max(0, remaining - closingMs(c)));
+}
+
+/**
+ * A return to a visit this session (SPEC-SPIRAL-PRACTICE §2.5 / §3 re-entry): the stage and item it left on (else its first
+ * open stage), a notch under where it left (`atNps`, the spiral's return) — it replaces the warm-up, the tempo is never
+ * eased twice. A coordination stage re-enters at its comfort tempo. (No miss grace: the one tempo rule, owner 2026-12-05,
+ * drops after every miss.)
+ */
+function resumeVisit(fam: FamilyDef, c: CoachState, v: number, items: Record<string, ItemState>, now: number, atNps?: number): void {
+  const ks = c.ks!;
+  const L = ks.left?.[String(v)];
+  const idx = visitSteps(fam, v);
+  const step = L && idx.includes(L.step) && playable(fam, c, fam.levels[L.step], items) ? L.step : idx.find((i) => playable(fam, c, fam.levels[i], items));
+  if (step === undefined || !L) return openVisit(fam, c, v, items, now);
+  ks.visitAt = now;
+  ks.visitTakes = 0;
+  ks.visitPassed = [];
+  ks.visitBests = {};
+  ks.warmLeft = 0;
+  ks.warmNext = -1;
+  ks.coldCheck = null;
+  ks.probe = false;
+  ks.probeRH = false;
+  ks.visitBudget = budgetOf(fam, c, v, now);
+  c.demo = false;
+  const spec = step === L.step ? L.spec : 0;
+  if (inf(fam.levels[step]).kind === 'coord' || step !== L.step) {
+    enter(fam, c, step, items, spec);
+    ks.free = false;
+    return;
+  }
+  const notch = returnBpm(L.nps * 60, 1) / 60;
+  const nps = Math.min(L.nps, atNps && atNps > 0 ? atNps : notch);
+  enter(fam, c, step, items, spec, { nps, per: L.per === 3 ? 2 : L.per, known: true });
+  ks.free = false;
 }
 
 /** The coach's start over a staged ladder: the scale's visit (§5), the session's minutes (the caller's, else 30). */
@@ -676,7 +736,7 @@ export function ksStart(fam: FamilyDef, items: Record<string, ItemState>, now: n
       visitBests: {},
       visited: [],
       finished: [],
-      revisits: {},
+      left: {},
       warmLeft: 0,
       warmNext: -1,
       closing: false,
@@ -688,6 +748,7 @@ export function ksStart(fam: FamilyDef, items: Record<string, ItemState>, now: n
       bestAt: bestsAt(fam, items),
     },
   };
+  c.ks!.spiral = keySpiral(fam, c, items);
   openVisit(fam, c, 0, items, now);
   return c;
 }
@@ -704,7 +765,7 @@ export function ksTake(fam: FamilyDef, c: CoachState, _items: Record<string, Ite
   const drill = k ? withThin(drill0, k) : drill0;
   // review round 2 S-a: a known rung's warm-up and a review (warmLeft, under the best) are saved as warm takes (takeKindOf):
   // no evidence of the tempo reached, never in the pass log
-  const base = { drill, level, demo: c.demo && c.spec === 0, kind: 'main' as const, spec: c.spec, stageInfo: itemStageInfo(s, level, drill0), ...(ks.probe ? { probe: true } : {}), ...(ks.chal?.pending ? { challenge: true } : {}), ...(k ? { thin: k, held: true } : {}), ...(ks.warmLeft > 0 ? { warm: true } : {}) };
+  const base = { drill, level, demo: c.demo && c.spec === 0, kind: 'main' as const, spec: c.spec, stageInfo: itemStageInfo(s, level, drill0), ...(ks.probe ? { probe: true } : {}), ...(ks.chal?.pending ? { challenge: true } : {}), ...(k ? { thin: k, held: true } : {}), ...(ks.coldCheck ? { coldCheck: true } : ks.warmLeft > 0 ? { warm: true } : {}) };
   if (ks.free && freeOk(drill) && hasRubato(drill)) return { ...base, stage: 'free', bpm: drill.startBpm };
   const nps = npsOf(ks.bpm, ks.per);
   // the item's own ♩ (what the ladder logs): whole, but never rounded out of the pass band (wholeBpm)
@@ -874,10 +935,9 @@ function visitLine(fam: FamilyDef, c: CoachState, done: boolean, now: number): C
   if (done || s.closing || ks.limited.includes(baseId(l))) return out;
   // S2: no "Next time" for a stage this session comes back to (the closing returns to the scale; spare time reopens rungs)
   if (s.rung === 'scale' && closingVisitOf(fam) >= 0) return out;
-  // nextVisit reopens a staged rung with open stages once, and planned visits may finish early: any spare time can bring it
-  // back, so "Next time" only when none is left
+  // the spiral brings an open rung back while time remains: "Next time" only when none is left
   const left = minutesOf(c) * 60_000 - (now - c.startedAt) - closingMs(c);
-  if (s.code === 'run' || ((ks.revisits[s.visit] ?? 0) < 1 && left > 90_000)) return out;
+  if (s.code === 'run' || left > 90_000) return out;
   const pick = line('pickUp');
   const said: PhraseId[] = s.kind === 'speed' ? ['theSpeed'] : s.say;
   return join(out, { en: `${pick.en} ${s.long.en}.`, he: `${pick.he} ${s.long.he}.`, say: [...(pick.say ?? []), ...said.map((p) => PHRASES[p].en)], sayHe: [...(pick.sayHe ?? []), ...said.map((p) => PHRASES[p].he)] });
@@ -888,7 +948,7 @@ export function ksAfter(fam: FamilyDef, c0: CoachState, take: CoachTake, m: Take
   const verdict = m.verdict === 'clean' ? 'clean' : m.verdict === 'almost' ? 'almost' : 'miss';
   const clean = verdict === 'clean';
   const ks0 = c0.ks!;
-  const ks: KsState = { ...ks0, comfort: { ...ks0.comfort }, rungMin: { ...ks0.rungMin }, lastBy: { ...ks0.lastBy }, bestBy: { ...ks0.bestBy }, lastGood: { ...ks0.lastGood }, itemPulse: { ...ks0.itemPulse }, itemDone: [...ks0.itemDone], eighths: [...ks0.eighths], tripSaid: [...ks0.tripSaid], limitSaid: [...ks0.limitSaid], cleanRungs: [...ks0.cleanRungs], passed: [...ks0.passed], limited: [...ks0.limited], visitPassed: [...ks0.visitPassed], visitBests: { ...ks0.visitBests }, visited: [...ks0.visited], finished: [...ks0.finished], revisits: { ...ks0.revisits }, sep: [...ks0.sep], ...(ks0.dayStart ? { dayStart: { ...ks0.dayStart } } : {}), ...(ks0.chal ? { chal: { ...ks0.chal, fails: { ...ks0.chal.fails }, tidy: { ...ks0.chal.tidy }, ceil: { ...ks0.chal.ceil } } } : {}) };
+  const ks: KsState = { ...ks0, comfort: { ...ks0.comfort }, rungMin: { ...ks0.rungMin }, lastBy: { ...ks0.lastBy }, bestBy: { ...ks0.bestBy }, lastGood: { ...ks0.lastGood }, itemPulse: { ...ks0.itemPulse }, itemDone: [...ks0.itemDone], eighths: [...ks0.eighths], tripSaid: [...ks0.tripSaid], limitSaid: [...ks0.limitSaid], cleanRungs: [...ks0.cleanRungs], passed: [...ks0.passed], limited: [...ks0.limited], visitPassed: [...ks0.visitPassed], visitBests: { ...ks0.visitBests }, visited: [...ks0.visited], finished: [...ks0.finished], left: { ...(ks0.left ?? {}) }, sep: [...ks0.sep], ...(ks0.dayStart ? { dayStart: { ...ks0.dayStart } } : {}), ...(ks0.chal ? { chal: { ...ks0.chal, fails: { ...ks0.chal.fails }, tidy: { ...ks0.chal.tidy }, ceil: { ...ks0.chal.ceil } } } : {}) };
   const c: CoachState = { ...c0, ks, takes: c0.takes + 1, clean: c0.clean + (clean ? 1 : 0), demo: false };
   const items: Record<string, ItemState> = { ...items0 };
   const marks: ItemState[] = [];
@@ -910,7 +970,7 @@ export function ksAfter(fam: FamilyDef, c0: CoachState, take: CoachTake, m: Take
   const head: PhraseId = clean ? PRAISE[c.takes % PRAISE.length] : verdict === 'almost' ? 'almost' : 'notYet';
   let dir: LinePart[] = [];
   let tempo = false;
-  let leave: 'done' | 'budget' | null = null;
+  let leave: 'done' | 'budget' | 'visit' | null = null;
   let headX: PhraseId | null = null;
   let limitLine: CoachLine | null = null;
   let extra: PhraseId | null = null;
@@ -1241,6 +1301,21 @@ export function ksAfter(fam: FamilyDef, c0: CoachState, take: CoachTake, m: Take
     if (c.thin?.hold && c.thin.id === d.itemId && s.kind === 'speed' && ks.warmLeft === 0 && !ks.closing) {
       // owner 2026-11-29: the item holds its target, the click thins
       thinTake(at, here);
+    } else if (ks.coldCheck) {
+      // §3 the cold check: clean — no warm-up needed, the visit goes on from it; missed — counted toward nothing, the
+      // warm-up follows from its own pulse
+      const back = ks.coldCheck;
+      ks.coldCheck = null;
+      if (clean) {
+        ks.best = Math.max(ks.best, at);
+        ks.warmLeft = 0;
+        if (ks.warmNext >= 0) enterAnnounce(ks.warmNext);
+        else leave = 'done';
+      } else {
+        setPulse(fam, c, back.nps, back.per);
+        tempo = true;
+        dir = ['noRush'];
+      }
     } else if (ks.warmLeft > 0) {
       // a known rung's warm-up, a review: two takes, then the next open stage (or on)
       ks.warmLeft--;
@@ -1421,16 +1496,55 @@ export function ksAfter(fam: FamilyDef, c0: CoachState, take: CoachTake, m: Take
   const total = minutesOf(c) * 60_000;
   const closingV = closingVisitOf(fam);
   const stopped = lv(fam, c);
-  // §5: the visit's budget ran out — it stops at this stage and resumes there; a new stage that can't get two takes in the
-  // time left isn't opened (S2). S10: the scale's budget stretches to half the session while A-3 is open.
-  if (!leave && !ks.closing && now - ks.visitAt >= ks.visitBudget) {
+  // §5 / SPEC-SPIRAL-PRACTICE §3: coordination stages (the probe, free time, hands apart) are the rung's blocked first
+  // exposure and keep their minute budget — it stops at this stage and resumes there; a new coordination stage that can't
+  // get two takes in the time left isn't opened (S2). S10: the scale's budget stretches to half the session while A-3 is
+  // open. From the speed stage on, the spiral's 3-take visits end the visit (below).
+  const blocked = inf(stopped).kind === 'coord' || ks.free || ks.probe || ks.sep.length > 0;
+  if (!leave && !ks.closing && blocked && now - ks.visitAt >= ks.visitBudget) {
     const a3 = scaleLevel(fam, 'A-3');
     const half = c.startedAt + total / 2;
     if (inf(stopped).rung === 'scale' && a3 && !passedNow(c, a3, items) && !ks.limited.includes(baseId(a3)) && now < half - 60_000) ks.visitBudget = half - ks.visitAt;
     else leave = 'budget';
   }
-  if (!leave && !ks.closing && newStage && now + 2 * takeMs(fam, c) > ks.visitAt + ks.visitBudget) leave = 'budget';
+  if (!leave && !ks.closing && newStage && blocked && now + 2 * takeMs(fam, c) > ks.visitAt + ks.visitBudget) leave = 'budget';
   if ((leave === 'done' || ks.limited.includes(baseId(level))) && s.code === 'run' && !ks.finished.includes(s.visit)) ks.finished.push(s.visit);
+  // Owner 2026-12-05 (one engine, two axes): the key axis of the spiral — every working take at a pulse past the
+  // coordination stages counts in the visit (warm-ups, probes, free time and hands apart never do); 3 takes (up to 5 to
+  // end on a clean one; a missed challenge is no miss) and the visit moves to the next rung of the set; a rung finished
+  // or out for today leaves the set and the next one joins.
+  let mv: SpiralMove | null = null;
+  if (!ks.closing && !s.closing) {
+    const ok = slotOk(fam, c, items);
+    const id = String(s.visit);
+    let sp = ks.spiral ?? keySpiral(fam, c, items);
+    if (sp.cur !== id) sp = { ...sp, cur: id, visitTakes: 0, visitClean: 0 };
+    // (a challenge is never counted against the visit; an item holding its target while the click thins finishes its
+    // ladder first — those takes are the raise, not the climb)
+    if (take.stage === null && !take.probe && !sepTake && !take.warm && s.kind !== 'coord' && !take.challenge && !take.held && !c.thin?.hold) {
+      sp = spiralAcquire(sp, id);
+      // where the visit leaves off: the take (a clean one's next tempo is not reached yet), after a miss the drop; a stage
+      // passed in the take leaves at the next stage's entry
+      const same = c.step === c0.step && c.spec === c0.spec;
+      const leftNps = same ? Math.min(take.nps ?? ks.nps, ks.nps) : ks.nps;
+      ks.left = { ...(ks.left ?? {}), [id]: { step: c.step, spec: c.spec, nps: leftNps, per: ks.per } };
+      const r = spiralTake(sp, clean, true, leftNps * 60, 1, c.spec, ok);
+      sp = r.s;
+      if (r.move) mv = r;
+    }
+    if (leave === 'done' || (!ok(id) && !c.thin?.hold)) {
+      // (a visit the take already ended keeps its move: the rung leaves the set behind it)
+      const d = spiralDone(sp, id, ok);
+      sp = d.s;
+      if (d.move) mv = d;
+    } else if (leave === 'budget' && !mv) {
+      const d = spiralLeave(sp, ok);
+      sp = d.s;
+      mv = d.move ? d : null;
+    }
+    ks.spiral = sp;
+    if (!leave && mv) leave = 'visit';
+  }
   const closingDue = closingV >= 0 && !ks.closing && total - elapsed <= closingMs(c);
   const timeUp = elapsed >= total;
   // FIXES-FROM-PRACTICE 13: a take in another octave names it right after the verdict (shown; said in English)
@@ -1446,18 +1560,22 @@ export function ksAfter(fam: FamilyDef, c0: CoachState, take: CoachTake, m: Take
   }
   if (leave || closingDue) {
     const fin = visitLine(fam, c, leave === 'done', now);
-    const cur = inf(stopped).visit;
-    const nv = closingDue ? closingV : nextVisit(fam, c, items, cur, now);
+    // the next visit is the spiral's; nothing else open: the same rung goes on (a coordination budget used up) or the
+    // closing; under 90 s before the closing: the closing
+    const spare = total - elapsed - closingMs(c);
+    const nv = closingDue || spare < 90_000 ? closingV : mv?.move ? Number(mv.move) : leave !== 'done' && slotOk(fam, c, items)(String(s.visit)) ? s.visit : closingV;
     if (nv < 0) return { state: c, line: ksSummary(fam, c, join(verdictLine, lim, line(...keptDir), fin)), end: true, items: marks, ...(ceiling ? { ceiling } : {}) };
     const again = ks.visited.includes(nv);
-    openVisit(fam, c, nv, items, now);
+    // a return re-enters a notch under where it left (no warm-up again); a first visit opens as before
+    if (again && nv !== closingV) resumeVisit(fam, c, nv, items, now, mv?.at !== undefined ? mv.at / 60 : undefined);
+    else openVisit(fam, c, nv, items, now);
     const ns = inf(lv(fam, c));
     const t = ksTake(fam, c, items, order, freeOk);
     // Owner 2026-12-05 (the scale at ♩150 eighths, then thirds at ♩54 quarters): each exercise starts from its own last
     // clean tempo (the comfort tempo of its kind, §3.2), so a new one can start far below the one just played - said once,
     // before its tempo, so the drop reads as intended. (Notes a second: the tempi compare whatever their note values.)
     const slower = !ks.closing && !again && t.stage !== 'free' && !t.probe && !!t.nps && !!take.nps && t.nps < take.nps * SLOWER_SAY;
-    const intro = line(ks.closing ? 'backScale' : again ? 'resume' : NEXT_OF[ns.what], t.probe ? 'check' : null, ks.review ? (ks.reviewHere ? 'reviewHere' : 'review') : ks.warmLeft > 0 ? 'warm' : null, ...ns.say, slower ? 'newSlower' : null, t.stage === 'free' ? 'free' : { bpm: t.play?.bpm ?? t.bpm, per: t.play?.per });
+    const intro = line(ks.closing ? 'backScale' : again ? 'resume' : NEXT_OF[ns.what], t.probe ? 'check' : null, ks.review && !ks.coldCheck ? (ks.reviewHere ? 'reviewHere' : 'review') : ks.warmLeft > 0 && !ks.coldCheck ? 'warm' : null, ...ns.say, slower ? 'newSlower' : null, t.stage === 'free' ? 'free' : { bpm: t.play?.bpm ?? t.bpm, per: t.play?.per });
     return { state: c, line: join(verdictLine, lim, line(...keptDir), fin, intro), end: false, items: marks, ...(ceiling ? { ceiling } : {}) };
   }
   maybeChallenge();

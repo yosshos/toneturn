@@ -226,7 +226,11 @@ describe('the tempo reached (reached.ts)', () => {
     session('key', items, 0, () => 'clean', 40);
     const rows = session('key', items, 1, () => 'clean', 30);
     const warm = rows.filter((r) => r.t.warm);
-    expect(warm.length, 'no warm-up in the key session').toBeGreaterThan(0);
+    // a cold item's first take is the cold check in the warm-up's place (SPEC-SPIRAL-PRACTICE §3, review B1): a qualifying
+    // take, saved as one; the warm-ups that remain (a review, a missed cold check) are warm takes
+    const cold = rows.filter((r) => r.t.coldCheck);
+    expect(warm.length + cold.length, 'no warm-up or cold check in the key session').toBeGreaterThan(0);
+    for (const r of cold) expect(takeKindOf(r.t).kind).toBeUndefined();
     for (const r of warm) {
       expect(takeKindOf(r.t).kind).toBe('warm');
       expect(r.after, `${r.t.drill.itemId} at ♩${r.t.bpm}`).toBe(r.before);

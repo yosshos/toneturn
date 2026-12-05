@@ -144,17 +144,29 @@ describe('shared achievement memory: the rules', () => {
     const items: Record<string, ItemState> = { [X.itemId]: { ...newItem(X), takes: 6, cleanBpm: 100, goalBpm: 140, last: '2026-12-04T10:00:00Z', history: [{ at: '2026-12-04T10:00:00Z', bpm: 100, cv: 0 }] } };
     expect(startBpm(items, X, itemTargetBpm(X))).toBe(90);
     const takes = runCoach(cellFam(), items, { skilled: true, noProbe: true, walk: true, resumeAt: 0 }, 1, T0);
-    // (the session's first take is its warm-up, under that start)
+    // (the session's first take is its warm-up, under that start — a run of one item in one key warms up on it, owner
+    // 2026-12-05; that day's cold check waits)
     expect(takes[0].warm).toBe(true);
     expect(takes[0].bpm).toBe(warmBpm(90));
   });
   it('past the level target, By topic climbs from where the learner is — never capped back down to the target', () => {
     const tgt = itemTargetBpm(X);
     const items: Record<string, ItemState> = { [X.itemId]: { ...newItem(X), takes: 20, cleanBpm: Math.round(tgt * 1.8), last: '2026-12-04T10:00:00Z', history: [{ at: '2026-12-04T10:00:00Z', bpm: Math.round(tgt * 1.8), cv: 0 }] } };
+    // no other key played before: the warm-up is on this item (owner 2026-12-05), a share of the start a notch under the best
     const t = runCoach(fam('scales'), items, topicBg, 1, T0)[0];
     expect(t.drill.itemId).toBe(X.itemId);
+    expect(t.warm).toBe(true);
     expect(t.bpm).toBe(warmBpm(Math.round(tgt * 1.8 * 0.9)));
     expect(t.bpm).toBeGreaterThan(tgt);
+    // another key played before: the warm-up is there; this key's first take is its cold check at max(start, 0.95 × target)
+    const C = specDrills(scales3, 0, order).find((d) => d.spec.key === 0)!;
+    // (a fresh copy: the run above warmed X up today, and a warmed-up item is not cold)
+    const both = { [X.itemId]: { ...newItem(X), takes: 20, cleanBpm: Math.round(tgt * 1.8), last: '2026-12-04T10:00:00Z', history: [{ at: '2026-12-04T10:00:00Z', bpm: Math.round(tgt * 1.8), cv: 0 }] }, [C.itemId]: { ...newItem(C), takes: 4, cleanBpm: 60, last: '2026-12-03T10:00:00Z', history: [{ at: '2026-12-03T10:00:00Z', bpm: 60, cv: 0 }] } };
+    const two = runCoach(fam('scales'), both, topicBg, 2, T0);
+    expect(two[0].kind).toBe('warmup');
+    expect(two[1].drill.itemId).toBe(X.itemId);
+    expect(two[1].coldCheck).toBe(true);
+    expect(two[1].bpm).toBe(Math.max(Math.round(tgt * 1.8 * 0.9), Math.round(0.95 * tgt)));
   });
   it('the same exercise in this key with another octave count counts (the comfort kind); other keys carry over capped at the target', () => {
     const o1 = specDrills(fam('scales').levels.find((l) => l.specs.some((s) => (s as { hands?: string }).hands === 'RL' && (s as { octaves?: number }).octaves === 1))!, 0, order).find((d) => d.spec.key === AB && d.spec.hands === 'RL')!;
