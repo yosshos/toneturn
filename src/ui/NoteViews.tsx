@@ -212,7 +212,7 @@ function ChordRow({ xs, chords }: { xs: number[]; chords: StaffChord[] }) {
   const ref = useRef<HTMLDivElement>(null);
   // placed again only when the heads or the symbols change, or the staff is resized — not on every frame the running take
   // redraws (chords is a new array each render, so its content is the key)
-  const placeKey = `${xs.join(',')}|${chords.map((c) => `${c.item}:${c.sym}`).join(',')}`;
+  const placeKey = `${xs.join(',')}|${chords.map((c) => `${c.q}:${c.item}:${c.sym}`).join(',')}`;
   useLayoutEffect(() => {
     const row = ref.current;
     if (!row) return;
@@ -244,7 +244,13 @@ function ChordRow({ xs, chords }: { xs: number[]; chords: StaffChord[] }) {
     const wrap = row.parentElement;
     const ro = wrap && typeof ResizeObserver !== 'undefined' ? new ResizeObserver(() => place()) : null;
     if (ro && wrap) ro.observe(wrap);
-    return () => ro?.disconnect();
+    // the chord font may arrive after the first placing (the symbols' widths, so their fitting, change): once more then
+    let live = true;
+    void document.fonts?.ready.then(() => live && place());
+    return () => {
+      live = false;
+      ro?.disconnect();
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- placeKey is xs and chords' content
   }, [placeKey]);
   if (!xs.length) return null;

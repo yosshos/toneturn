@@ -31,10 +31,12 @@ type SyncLog = { bpm: number; ctxT0: number; grand: boolean; latency: { output: 
  */
 export async function playDrill(d: Drill, bpm: number, signal: AbortSignal, onBeat?: (b: number) => void, onSounding?: (s: Sounding) => void): Promise<void> {
   await piano.unlock();
+  // this preview's own hold on the grand's layers (released by this call alone, even when another preview has started)
+  const release = piano.previewHold();
   // (Stop works during the wait for the grand: previewReady gives up on the abort)
   const grand = demoOnGrand(d) && (await piano.previewReady(4000, signal));
   if (signal.aborted) {
-    piano.previewDone();
+    release();
     throw new DOMException('aborted', 'AbortError');
   }
   const tl = demoTimeline(d, bpm);
@@ -73,7 +75,7 @@ export async function playDrill(d: Drill, bpm: number, signal: AbortSignal, onBe
     cancelAnimationFrame(raf);
     onBeat?.(-1);
     if (demoSounding.get()?.itemId === d.itemId) demoSounding.set(null);
-    piano.previewDone();
+    release();
     onSounding?.(null);
     if (log) ((window as unknown as { __demoSync?: SyncLog[] }).__demoSync ??= []).push(log);
   }

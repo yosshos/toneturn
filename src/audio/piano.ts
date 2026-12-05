@@ -323,7 +323,7 @@ export class PianoEngine implements AudioEngine, RhythmAudio {
     if (id === 'perc' || id.startsWith('kit:') || id === 'bass') return true;
     if (this.soundSets().has(id) || this.droneBank?.id === id) return true;
     // a piano drill's preview plays on the grand whatever the chosen sound (previewReady)
-    if (this.previewGrand && /^grand-v\d\d$/.test(id)) return true;
+    if (this.previewHolds.size > 0 && /^grand-v\d\d$/.test(id)) return true;
     if (id === 'drums-jazz' && (this.bandWanted || this.drumsLive || this.kit === 'jazz')) return true;
     if (id === 'bass-pizz' && (this.bandWanted || this.courseVoice === 'bass')) return true;
     return false;
@@ -626,11 +626,22 @@ export class PianoEngine implements AudioEngine, RhythmAudio {
     return i >= 0 && this.playGrand(this.extras.get(L[i].id)!, midi, start, dur, v, Math.pow(10, (targetDb(L, v) - L[i].db) / 20) * GRAND_TRIM);
   }
 
-  /** A piano drill's preview is on the grand (owner 2026-12-05: "the preview sound is weird"): its layers stay while it plays (previewDone unpins them). */
-  private previewGrand = false;
-  /** The preview has ended: the grand's layers go back under the memory budget (unless the chosen sound keeps them). */
-  previewDone(): void {
-    this.previewGrand = false;
+  /**
+   * A piano drill's preview is on the grand (owner 2026-12-05: "the preview sound is weird"): its layers stay while any
+   * preview holds them. One hold per preview (previewHold), released by that preview alone — a new Listen or coach demo
+   * started before the last one's cleanup keeps its layers (one shared flag let the old cleanup unpin the new preview's).
+   */
+  private previewHolds = new Set<number>();
+  private previewSeq = 0;
+  /** A preview starts: the grand's layers are pinned until the returned release (idempotent) is called. */
+  previewHold(): () => void {
+    const id = ++this.previewSeq;
+    this.previewHolds.add(id);
+    return () => void this.previewHolds.delete(id);
+  }
+  /** Whether a preview holds the grand's layers now. */
+  get previewHeld(): boolean {
+    return this.previewHolds.size > 0;
   }
   /** The grand's layer list from the manifest (once). */
   private async grandIndex(): Promise<Record<string, SetInfo>> {
@@ -649,12 +660,11 @@ export class PianoEngine implements AudioEngine, RhythmAudio {
   /**
    * Before a piano drill's preview (owner 2026-12-05: "the preview sound is weird and low quality"): the recorded grand,
    * never the synthesised stand-in that plays while samples load, nor another chosen sound. Loads the tier's two everyday
-   * layers when they are not in yet (pinned until previewDone) and waits — at most `ms`, and no longer than `signal` stays
+   * layers when they are not in yet (pinned while a preview holds them: previewHold) and waits — at most `ms`, and no longer than `signal` stays
    * unaborted (Stop during the wait) — until one can play. True when the grand will sound.
    */
   async previewReady(ms = 4000, signal?: AbortSignal): Promise<boolean> {
     if (this.grandPlayable || (this.bank?.id === 'grand' && this.bank.buffers.size > 0)) return true;
-    this.previewGrand = true;
     const load = (async () => {
       try {
         const sets = await this.grandIndex();

@@ -74,7 +74,7 @@ describe('playDrill: the events it schedules and the frames it draws read the au
       piano: {
         unlock: async () => {},
         previewReady: async () => true,
-        previewDone: () => {},
+        previewHold: () => () => {},
         latencies: { output: 0.048, base: 0.01 },
         heardNow: () => heard,
         play: (ev: unknown[], _len: number, _sig: AbortSignal, onStart: (p: number, t0: number) => void) => {
@@ -117,7 +117,9 @@ describe('playDrill: the events it schedules and the frames it draws read the au
   it('review fixes: Stop works during the grand wait, the grand is unpinned after, the clock never runs ahead of frozen audio, real takes keep the read-ahead scroll', () => {
     const hear = readFileSync('src/ui/HearDrill.tsx', 'utf8');
     expect(hear).toContain('piano.previewReady(4000, signal)');
-    expect(hear.match(/piano\.previewDone\(\)/g)?.length).toBe(2);
+    expect(hear).toContain('const release = piano.previewHold();');
+    expect(hear.match(/release\(\);/g)?.length).toBe(2);
+    expect(hear).not.toContain('previewDone');
     const eng = readFileSync('src/audio/piano.ts', 'utf8');
     expect(eng).toMatch(/signal\?\.addEventListener\('abort', onAbort/);
     expect(eng).toMatch(/ctx\.state === 'running' && ts && /);
@@ -125,6 +127,23 @@ describe('playDrill: the events it schedules and the frames it draws read the au
     const take = readFileSync('src/ui/DrillTake.tsx', 'utf8');
     expect(take).toMatch(/const previewing = demoSounding\.get\(\)\?\.itemId === drill\.itemId;/);
     expect(take).toMatch(/const s0 = previewing \? .* : 0\.6;/);
+  });
+  it('two overlapping previews: the first cleanup never unpins the second preview grand layers', async () => {
+    vi.resetModules();
+    vi.doUnmock('../src/ui/services');
+    const { PianoEngine } = await import('../src/audio/piano');
+    const e = new PianoEngine() as unknown as { previewHold: () => () => void; previewHeld: boolean; pinned: (id: string) => boolean };
+    expect(e.pinned('grand-v08')).toBe(false);
+    const first = e.previewHold(); // Listen
+    const second = e.previewHold(); // Listen again (or the coach's demo) before the first one's finally ran
+    first(); // the first preview's finally
+    expect(e.previewHeld).toBe(true);
+    expect(e.pinned('grand-v08')).toBe(true); // the second preview keeps its layers: no synth fallback
+    first(); // (a release is idempotent: a second call never takes another preview's hold)
+    expect(e.pinned('grand-v08')).toBe(true);
+    second();
+    expect(e.previewHeld).toBe(false);
+    expect(e.pinned('grand-v08')).toBe(false); // after the last preview, back under the memory budget
   });
   it('previewReady gives up at once when the preview is stopped', async () => {
     vi.resetModules();
