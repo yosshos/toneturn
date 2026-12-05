@@ -18,6 +18,12 @@ export interface ChangeEntry {
 /** Newest first. Keep entries short and player-facing. */
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.176.0',
+    date: '2026-12-05',
+    en: ['Each course now shows only its own items: the continue card, Continue where I stopped, daily quests, homework, the workout teacher block, licks and the desktop side panel', 'Today: no cut chip text, fewer chips, homework Done list shows the newest 10 with Show all, no zero tiles after practice, the minutes chart reads all your practice', 'Path: no broken words, the Start button stays visible, the header no longer covers the unit card, the count reads 2 of 768 steps'],
+    he: ['כל קורס מציג עכשיו רק את התכנים שלו: כרטיס ההמשך, ״המשך מאיפה שעצרתי״, משימות היום, שיעורי הבית, בלוק המורה באימון, הליקים והפאנל הצדדי במחשב', 'מסך היום: בלי טקסט חתוך בצ׳יפים, פחות צ׳יפים, רשימת שיעורי הבית שהושלמו מציגה את 10 האחרונים עם ״הצג הכול״, בלי אריחי 0 אחרי תרגול, גרף הדקות קורא את כל התרגול', 'מסך המסלול: בלי מילים שבורות, כפתור ההתחלה נשאר גלוי, הכותרת כבר לא מסתירה את כרטיס היחידה, המונה מציג 2 מתוך 768 צעדים'],
+  },
+  {
     version: '0.175.0',
     date: '2026-12-05',
     en: ['Drills: By key and list runs now share one planner, so keys and exercises rotate the same way everywhere', 'Every session still opens with a warm-up, on an exercise you already play; the next item is then checked cold, and a cold clean take counts toward passing', 'Topic runs add short challenge takes above your tempo'],

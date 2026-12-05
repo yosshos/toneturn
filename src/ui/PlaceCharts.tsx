@@ -44,7 +44,7 @@ export function dailyMinutes(all: Record<string, Snapshot>, today: string, n = 1
   for (let i = n - 1; i >= 0; i--) {
     const d = new Date(new Date(today + 'T00:00:00Z').getTime() - i * 86400000).toISOString().slice(0, 10);
     const s = all[d];
-    out.push({ day: d, v: s ? Math.round(Object.values(s.minutes).reduce((a, b) => a + b, 0)) : 0 });
+    out.push({ day: d, v: s ? Math.round(Object.values(s.minutes ?? {}).reduce((a, b) => a + b, 0)) : 0 });
   }
   return out;
 }
