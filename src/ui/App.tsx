@@ -202,7 +202,7 @@ import { keysInOrder } from '../engine/drills/generate';
 import { itemStatus, type ItemStatus } from '../engine/drills/itemStatus';
 import type { SheetData, SheetWhich } from './Workout';
 import { dayKeyIfKept, ensureDayKey, improvRootOf, keptPlan, matrixInst, matrixTierOf, projectionInput, techBlockRuns, todayTech } from './todayTech';
-import { axisName, blockAxis, daOn, daPlan, loadCover, saveCover, practisedAxes, type DaPlan } from './dailyPlan';
+import { axisName, blockAxis, daOn, daPlan, loadCover, saveCover, practisedAxes, vocalBlockRef, type DaPlan } from './dailyPlan';
 import { READING_FAMILY, sightForToday } from '../engine/channelPlan';
 import { axesOf, noteCover, presetPace, streakTargetOf, weeklyCountOf } from '../engine/dailyAllocation';
 import { weekStripOf } from '../engine/weekStrip';
@@ -4460,7 +4460,8 @@ export function App() {
       // SPEC-VOICE-2 §4.4: a daily-plan voice block opens its level (or the vocal warm-up on its own exercises)
       if (b.target.kind === 'vocal' && (b.target.refs?.length || b.target.warm)) {
         setVocalWarmup(!!b.target.warm && !b.target.refs?.length);
-        setVocalLevel(b.target.refs?.[0] ?? null);
+        // each opening brings the block's next level (vocalBlockRef), not always its first
+        setVocalLevel(vocalBlockRef(b.target.refs, progress.vocal, localDay(new Date())));
       }
       go('vocal');
     }
