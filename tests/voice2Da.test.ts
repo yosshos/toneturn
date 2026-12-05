@@ -15,7 +15,7 @@
 //   DA-COV-5: the consequence line (`belowMinimum`) ⇔ `projectWeek` < 3, and the plan carries it.
 import { describe, expect, it } from 'vitest';
 import '../src/engine/topics';
-import { daOn, daPlan, practisedAxes, vocalSource } from '../src/ui/dailyPlan';
+import { daOn, daPlan, practisedAxes, vocalBlockRef, vocalSource } from '../src/ui/dailyPlan';
 import { VOICE_DA_ON, axesOf, belowMinimum, noteCover, presetPace, projectWeek, weekStartOf, type CoverLog, type StyleGroup } from '../src/engine/dailyAllocation';
 import { VOICE_FAMILIES } from '../src/engine/voiceFamilies';
 import { VOICE_GAME_AXIS, voiceAxisOf } from '../src/engine/voiceTier';
@@ -248,6 +248,61 @@ describe('the release gate: the voice daily plan stays off until the owner decid
     // turned on, voice follows the same rule as the instruments (the plan itself is tested above, without the gate)
     expect(daOn({}, 'voice', true)).toBe(true);
     expect(daOn({ dailyPlan: 'classic' }, 'voice', true)).toBe(false);
+  });
+});
+
+describe('the presets that would hold (harness rerun 2026-12-05, for the owner decision on DA §5.1)', () => {
+  it('candidate presets: daily pop 25 / classical 30, 3x 20 x 5 every style, pop 1x 12 x 3 meet DA-COV-1…3 for every profile', () => {
+    const cells: [StyleGroup, number, number, number][] = [
+      ['pop', 7, 25, 7],
+      ['classical', 7, 30, 7],
+      ['jazz', 5, 20, 3],
+      ['pop', 5, 20, 3],
+      ['classical', 5, 20, 3],
+      ['pop', 3, 12, 1],
+    ];
+    for (const [st, n, T, need] of cells) for (const p of PROFILES) expect(minWeekly(sim(st, p, n, T, 'custom'), need), `${st} ${n}x${T} ${p.id}`).toBeGreaterThanOrEqual(need);
+  });
+});
+
+describe('the block opener: a voice block brings its next level each time (was refs[0] only)', () => {
+  const day = '2026-12-05';
+  const take = (level: number, at: string) => ({ level, at, item: `x${level}`, score: 1 }) as unknown as NonNullable<Progress['vocal']>['takes'][number];
+  const noon = (d: string) => new Date(`${d}T12:00:00`).toISOString();
+  it('first opening: the first level; after its takes today, the next; then it rotates by fewest takes today', () => {
+    const refs = [101, 102, 103];
+    expect(vocalBlockRef(refs, { takes: [], passed: [] }, day)).toBe(101);
+    expect(vocalBlockRef(refs, { takes: [take(101, noon(day))], passed: [] }, day)).toBe(102);
+    expect(vocalBlockRef(refs, { takes: [take(101, noon(day)), take(102, noon(day))], passed: [] }, day)).toBe(103);
+    expect(vocalBlockRef(refs, { takes: [take(101, noon(day)), take(102, noon(day)), take(103, noon(day))], passed: [] }, day)).toBe(101);
+    // yesterday's takes do not count
+    expect(vocalBlockRef(refs, { takes: [take(101, noon('2026-12-04'))], passed: [] }, day)).toBe(101);
+  });
+  it('a level passed (in the block or before) is skipped; all passed: rotate over all; none: null', () => {
+    expect(vocalBlockRef([101, 102], { takes: [], passed: [101] }, day)).toBe(102);
+    expect(vocalBlockRef([101, 102], { takes: [take(101, noon(day))], passed: [101, 102] }, day)).toBe(102);
+    expect(vocalBlockRef([], { takes: [], passed: [] }, day)).toBe(null);
+    expect(vocalBlockRef(undefined, undefined, day)).toBe(null);
+    expect(vocalBlockRef([7], undefined, day)).toBe(7);
+  });
+  it('every multi-level block of the harness plans reaches all its levels in as many openings', () => {
+    const o = sim('jazz', PROFILES[1], 7, 45, 'custom', 1);
+    let multi = 0;
+    for (const { plan } of o.sessions)
+      for (const b of plan.blocks) {
+        if (b.target.kind !== 'vocal' || (b.target.refs?.length ?? 0) < 2) continue;
+        multi++;
+        const refs = b.target.refs!;
+        const takes: NonNullable<Progress['vocal']>['takes'] = [];
+        const opened = new Set<number>();
+        for (let i = 0; i < refs.length; i++) {
+          const r = vocalBlockRef(refs, { takes, passed: [] }, day)!;
+          opened.add(r);
+          takes.push(take(r, noon(day)));
+        }
+        expect([...opened].sort()).toEqual([...refs].sort());
+      }
+    expect(multi).toBeGreaterThan(0);
   });
 });
 

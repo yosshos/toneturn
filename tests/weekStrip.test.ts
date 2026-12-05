@@ -1,6 +1,10 @@
 // DA §9.7 / §10 / §10.1 / DA-ZERO-1 / DA-STREAK-1: the week strip's state table, the dose line's every row, and no 0.
 import { describe, expect, it } from 'vitest';
-import { doseQuota, type CoverLog } from '../src/engine/dailyAllocation';
+import '../src/engine/topics';
+import { VOICE_DA_ON, doseQuota, type CoverLog } from '../src/engine/dailyAllocation';
+import { blockAxis, daOn, daPlan } from '../src/ui/dailyPlan';
+import type { PathView } from '../src/engine/path';
+import type { Settings } from '../src/storage/progress';
 import { lastWeekDose, skillAreaOf, stripTarget, weekStripOf, type DoseLine, type StripInput } from '../src/engine/weekStrip';
 import { weekRangeOf } from '../src/engine/datedLog';
 import { axisAria, axisRowText, doseText, stripHead } from '../src/ui/weekStripText';
@@ -144,6 +148,49 @@ describe('§10 strip and §10.1 sheet rows', () => {
           const texts = [stripHead(s, lang), ...s.axes.flatMap((a) => [axisRowText(a, lang), axisAria(a, 'X', lang)]), ...s.doses.map((d) => doseText(d, lang, 'current', 'Time') ?? '')];
           for (const x of texts) expect(x, x).not.toMatch(ZERO);
         }
+  });
+});
+
+describe('voice (SPEC-VOICE-2 §4.4): the strip on the voice plan — areas only, no Time / Touch dose line', () => {
+  const emptyView = { units: [], history: [], current: null, progress: { done: 0, checked: 0, total: 0 }, sections: {}, freeze: null } as unknown as PathView;
+  const voicePlan = (T: number) => {
+    const s = { courseStart: { voice: { report: 'bit' } }, drillStart: {}, styleFocus: { voice: { main: 'jazz', also: [] } }, pace: { voice: { label: 'custom', sessions: 7, minutes: T } }, dailyMinutes: T, practiceDays: 7 } as unknown as Settings;
+    const c = { s, ds: { instrument: 'piano', keyOrder: 'fifths-up' } as never, items: {}, course: 'voice', day: '2026-12-03', T, reviewsDue: 0, view: emptyView, midi: true, input: true, cover: {}, voice: { vocal: { best: {}, passed: [], takes: [] }, axisRows: {}, mic: true } } as Parameters<typeof daPlan>[0];
+    return daPlan(c)!;
+  };
+  it('the voice dose quota is empty and nothing is owed: no dose line, whatever the pace (Time is an area of its own)', () => {
+    for (const [n, T] of [[7, 25], [5, 15], [3, 12]] as const) {
+      const q = doseQuota('voice', 'jazz', n, T);
+      expect([q.time, q.touch], `${n}x${T}`).toEqual([0, 0]);
+    }
+    for (const T of [15, 25, 45]) {
+      const plan = voicePlan(T);
+      expect(plan.dose.on).toEqual({ time: false, touch: false });
+      const minutes: Record<string, number> = {};
+      for (const b of plan.blocks) {
+        const a = blockAxis(b);
+        if (a) minutes[a] = (minutes[a] ?? 0) + b.minutes;
+      }
+      const s = weekStripOf({ log: { voice: { '2026-12-01': ['pitch', 'warm'] } }, course: 'voice', today: '2026-12-03', week: WEEK, sessions: 7, axes: [...plan.axes, ...plan.waiting, 'warm'], weekly: 7, plan: minutes, dose: plan.dose });
+      expect(s.doses, `T ${T}`).toEqual([]);
+      // the warm-up is a mark, never an area row; voice Time, when planned, is an area row (not a dose)
+      expect(s.axes.some((a) => a.id === 'warm')).toBe(false);
+      for (const a of s.axes) expect(['pitch', 'time', 'range', 'expression', 'harmony', 'reading', 'improv', 'repertoire']).toContain(a.id);
+      expect(s.k).toBe(1);
+      for (const lang of ['en', 'he'] as const) for (const x of [stripHead(s, lang), ...s.axes.map((a) => axisRowText(a, lang))]) expect(x, x).not.toMatch(ZERO);
+    }
+  });
+  it('another course\'s week never shows on voice (its own cover row only)', () => {
+    const s = weekStripOf({ log: { keys: { '2026-12-01': ['technique'], '2026-12-02': ['harmony'] } }, course: 'voice', today: '2026-12-03', week: WEEK, sessions: 5, axes: ['pitch', 'range'], weekly: 3, plan: { pitch: 4 }, dose: null });
+    expect(s.k).toBe(0);
+    expect(s.axes.map((a) => a.k)).toEqual([0, 0]);
+  });
+  it('the strip shows only where the plan runs: voice follows the release gate (VOICE_DA_ON)', () => {
+    expect(daOn({}, 'voice')).toBe(VOICE_DA_ON);
+    expect(daOn({}, 'voice', true)).toBe(true);
+  });
+  it('skill-map rows of the voice areas are the voice axes themselves', () => {
+    for (const a of ['pitch', 'time', 'range', 'expression', 'harmony', 'reading', 'improv']) expect(skillAreaOf('voice', a)).toBe(a);
   });
 });
 

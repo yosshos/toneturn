@@ -385,6 +385,30 @@ const DAY_MS = 86_400_000;
 const refOfKey = (k: string): number => Number(k.replace(/^vocal:/, ''));
 
 /**
+ * SPEC-VOICE-2 §4.4: the level a daily-plan voice block opens. A block holds every picked level of its axis (no level is
+ * in two blocks of a day), so each opening of the block brings the next one: among the levels not passed (all of them
+ * when every one is passed), the one with the fewest takes today, ties in the block's order. The first opening is the
+ * first level; coming back to the block after a level's takes opens the next level, and a block whose levels all have
+ * takes keeps rotating. Was: always `refs[0]`, so the block's other levels were never reached from the plan.
+ */
+export function vocalBlockRef(refs: readonly number[] | undefined, vocal: Pick<NonNullable<Progress['vocal']>, 'takes' | 'passed'> | undefined, day: string): number | null {
+  if (!refs?.length) return null;
+  const passed = new Set(vocal?.passed ?? []);
+  const open = refs.filter((r) => !passed.has(r));
+  const pool = open.length ? open : refs;
+  const today = new Map<number, number>();
+  for (const t of vocal?.takes ?? []) {
+    const d = new Date(t.at);
+    if (Number.isNaN(d.getTime())) continue;
+    const ld = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    if (ld === day) today.set(t.level, (today.get(t.level) ?? 0) + 1);
+  }
+  let best = pool[0];
+  for (const r of pool) if ((today.get(r) ?? 0) < (today.get(best) ?? 0)) best = r;
+  return best;
+}
+
+/**
  * SPEC-VOICE-2 §4.4: the voice course's source. A cell per open level (`voiceLevelUnlocked` on `voiceDone` and the kept-
  * open levels, §4.3.1), key `vocal:<ref>`, axis `voiceAxisOf(ref)`, root −1; a placed level not passed is `placed`; the
  * state from `vocal.passed`, the sticky passes and the takes; every level through `canOffer({ kind: 'vocal', ref })`
