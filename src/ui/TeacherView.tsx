@@ -357,7 +357,7 @@ function StudentPage({ row, detail, lang, t, today, mode, weekStart, onBack, onA
   );
 }
 
-function WeekZoom({ data, row, detail, w, lang, t, onAssign }: { data: TeacherStudent; row: TvRow; detail?: ClassDetail; w: TvWindow; lang: Lang; t: Strings; onAssign: () => void }) {
+export function WeekZoom({ data, row, detail, w, lang, t, onAssign }: { data: TeacherStudent; row: TvRow; detail?: ClassDetail; w: TvWindow; lang: Lang; t: Strings; onAssign: () => void }) {
   const inW = data.days.filter((d) => d.day >= w.from && d.day <= w.to);
   const mine: AssignItem[] = (detail?.assignments ?? []).filter((a) => !a.archivedAt && (!a.studentId || a.studentId === row.userId));
   const states = mine.map((a) => ({ a, s: assignState(a, a.submissions.filter((s) => s.userId === row.userId)) }));
@@ -393,7 +393,7 @@ function WeekZoom({ data, row, detail, w, lang, t, onAssign }: { data: TeacherSt
   );
 }
 
-function CalendarZoom({ data, row, today, weekStart, lang }: { data: TeacherStudent; row: TvRow; today: string; weekStart: number; lang: Lang }) {
+export function CalendarZoom({ data, row, today, weekStart, lang }: { data: TeacherStudent; row: TvRow; today: string; weekStart: number; lang: Lang }) {
   const [open, setOpen] = useState<string | null>(null);
   const floor = data.enrolment.floorDay;
   const lessonDow = data.enrolment.lessonDow;
