@@ -18,6 +18,12 @@ export interface ChangeEntry {
 /** Newest first. Keep entries short and player-facing. */
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.169.0',
+    date: '2026-12-05',
+    en: ['Drills by topic stays on the topic you chose: if a key needs its scale first, you play it as a short lead-in, then the arpeggio in that key', 'Toni says why: arpeggios build on the scale'],
+    he: ['תרגילים לפי נושא נשארים בנושא שבחרת: אם טונליות צריכה קודם את הסולם, מנגנים אותו כפתיחה קצרה ואז את הארפג׳יו באותה טונליות', 'טוני מסביר למה: ארפג׳יו נבנה על הסולם'],
+  },
+  {
     version: '0.168.0',
     date: '2026-12-05',
     en: ['Drills: pick a key and start from one short brief, with Start at the top (Enter works)', 'Toni always gives the brief before the count-in', 'The first take starts from your own tempo in that key, never faster after a miss', 'Drills opens with fewer pauses'],
