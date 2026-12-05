@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { catalog, generate } from '../src/engine/drills/generate';
 import { hasTimeline, staffLines } from '../src/engine/drills/timeline';
-import { subDrill } from '../src/engine/drills/stages';
+import { subDrill, type StageInfo } from '../src/engine/drills/stages';
+import { canTrip } from '../src/engine/drills/keyCoach';
 import { notesPerBeat } from '../src/engine/drills/analyze';
 import { hasQuarters } from '../src/engine/drills/rubato';
-import { hasTripletOnsets } from '../src/engine/drills/crossRhythm';
 import { inferVoices, lineItems, type StaffItem } from '../src/engine/staffItems';
 import type { Drill, ExpNote } from '../src/engine/drills/types';
 
@@ -76,12 +76,15 @@ function misplaced(d: Drill, beatsOnly: boolean): string | null {
   return null;
 }
 
+/** A speed stage at the top tier (the widest canTrip: the named cross-rhythm variant included). */
+const SPEED = { kind: 'speed', sub: true, tier: 8 } as StageInfo;
+
 /** The note values the key session can play this item at (keyCoach playOf / canTrip): its own, quarters / 8ths / 16ths
- *  below it, and triplets for an even two-a-beat line. A dotted figure is left out of the triplet stage (see below). */
+ *  below it, and triplets for an even two-a-beat line (never a dotted figure, see below). */
 function sessionVariants(d: Drill): Drill[] {
   const own = notesPerBeat(d);
   const pers = [
-    ...(Math.abs(own - 2) < 0.01 && !d.spec.swing && !hasTripletOnsets(d) && !/dotted/.test(d.itemId) ? [3] : []),
+    ...(canTrip(d, SPEED) ? [3] : []),
     ...(hasQuarters(d) ? [4, 2, 1].filter((p) => p < own - 0.01 && Math.abs(own / p - Math.round(own / p)) < 0.01) : []),
   ];
   return pers.map((p) => subDrill(d, p));
@@ -136,12 +139,20 @@ describe('every subdivision is written exactly: both hands meet at each beat and
         }
     expect(n).toBeGreaterThan(1000);
     expect(bad).toEqual([]);
-  });
+  }, 240_000); // the whole catalog, both layouts: ~20 s alone, slower beside other files
 
-  it('the dotted figure in the triplet stage (½ + ⅙, what the key session plays today) still adds up beat by beat', () => {
-    // Reported, not fixed here: canTrip lets an uneven two-a-beat figure into the triplet stage, and subDrill stretches
-    // it by ⅔ — a dotted 8th + 16th becomes ½ + ⅙, three pairs to two beats, across the beat. The written score is exact.
-    for (const d of levelDrills('scales-11').filter((x) => /dotted/.test(x.itemId))) expect(misplaced(subDrill(d, 3), true), d.itemId).toBeNull();
+  it('a dotted or reverse-dotted figure never goes into the triplet stage (coordinator 2026-12-05); even 8ths still do', () => {
+    // Stretched by ⅔ a dotted 8th + 16th became ½ + ⅙ — three pairs to two beats, across the beat. canTrip now needs even
+    // 8ths; these items keep their own rhythm (their speed stage climbs in their own note value, playOf).
+    const ds = levelDrills('scales-11');
+    const dotted = ds.filter((x) => /dotted/.test(x.itemId));
+    expect(dotted.length).toBeGreaterThanOrEqual(2);
+    for (const d of dotted) {
+      expect(canTrip(d, SPEED), d.itemId).toBe(false);
+      expect(sessionVariants(d).some((v) => v.notes.some((n) => onGrid(n.beat, 1 / 3) && !onGrid(n.beat, 0.25))), d.itemId).toBe(false);
+    }
+    const even = generate({ family: 'scales', kind: 'scale', hands: 'R', octaves: 2, key: 0, tempo: 80 } as Drill['spec']);
+    expect(canTrip(even, SPEED)).toBe(true);
   });
 
   it('a lone swung pair (⅔ + ⅓) stays two 8ths, as swing is written; beside a triplet beat it joins the triplets', () => {
