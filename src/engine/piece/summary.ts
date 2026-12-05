@@ -321,6 +321,11 @@ export const practiseBars = (w: readonly WeakSpot[]): number[] => w.filter((x) =
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const pct = (v: number) => `${Math.round(v * 100)}%`;
 type Bars = (from: number, to: number) => string;
+/**
+ * Hebrew: every tempo ("♩ = 77", "♩ 70+") and number range ("9–12") as a left-to-right isolate, so a right-to-left
+ * sentence never reorders it ("77 = ♩", "12–9"); the summary card renders each isolate as <bdi dir="ltr">.
+ */
+export const ltrRuns = (s: string): string => s.replace(/\u2066[^\u2069]*\u2069|♩\s*=?\s*\d+\+?|\d+\s*[–-]\s*\d+/g, (m) => (m.startsWith('\u2066') ? m : `\u2066${m}\u2069`));
 
 export type LineKey = 'done' | 'tempo' | 'newBars' | 'playable' | 'accuracy' | 'cleanPre' | 'pace' | 'did';
 export interface SummaryLine {
@@ -350,7 +355,7 @@ export function summaryWords(s: PieceSummaryData, lang: Lang, bars: Bars, o: { s
     add('tempo', he ? `${b}: \u2066♩ ${s.tempo.a}\u2069 ← \u2066♩ ${s.tempo.b}\u2069${since}` : `${b}: ♩ ${s.tempo.a} → ♩ ${s.tempo.b}${since}`);
   }
   if (s.newBars.length) add('newBars', he ? (s.newBars.length === 1 ? 'תיבה חדשה אחת' : `${s.newBars.length} תיבות חדשות`) : s.newBars.length === 1 ? '1 new bar' : `${s.newBars.length} new bars`);
-  if (s.playable.after > 0 && s.playable.after > s.playable.before + 1e-9 && !s.done) add('playable', he ? `${pct(s.playable.after)} מהיצירה, ב־\u2066♩ ${s.playable.minTempo}\u2069 ומעלה` : `${pct(s.playable.after)} of the piece, at ♩ ${s.playable.minTempo} or faster`);
+  if (s.playable.after > 0 && s.playable.after > s.playable.before + 1e-9 && !s.done) add('playable', he ? `${pct(s.playable.after)} מהיצירה נקי, בקצב \u2066♩ = ${s.playable.minTempo}\u2069 ומעלה` : `${pct(s.playable.after)} of the piece clean, at ♩ = ${s.playable.minTempo} or faster`);
   if (!s.tempo && !s.newBars.length && s.cleanPre.length) {
     const ps = s.cleanPre.slice(0, 3).map((p) => bars(p.from, p.to)).join(', ');
     add('cleanPre', he ? `נקי, לאט: ${ps}` : `Clean, slowly: ${ps}`);
@@ -363,19 +368,20 @@ export function summaryWords(s: PieceSummaryData, lang: Lang, bars: Bars, o: { s
   // nothing moved yet (one take, the first read-through): what was actually played — never a zero
   if (!lines.length) {
     const b = bars(s.did.from, s.did.to);
-    const text = s.did.probe && s.did.passages === 1 ? (he ? `קריאה ראשונה של ${b}` : `A first read-through of ${b}`) : s.did.passages === 1 ? (he ? (s.takes === 1 ? `ניגון אחד על ${b}` : `${s.takes} ניגונים על ${b}`) : s.takes === 1 ? `One take on ${b}` : `${s.takes} takes on ${b}`) : he ? `${s.takes} ניגונים על ${s.did.passages} קטעים` : `${s.takes} takes on ${s.did.passages} passages`;
+    const text = s.did.probe && s.did.passages === 1 ? (he ? `קריאה ראשונה של ${b}` : `A first read-through of ${b}`) : s.did.passages === 1 ? (he ? (s.takes === 1 ? `טייק אחד על ${b}` : `${s.takes} טייקים על ${b}`) : s.takes === 1 ? `One take on ${b}` : `${s.takes} takes on ${b}`) : he ? `${s.takes} טייקים על ${s.did.passages} קטעים` : `${s.takes} takes on ${s.did.passages} passages`;
     lines.push({ k: 'did', text });
   }
   const small = smallLine(s, lang);
   const head = lines.slice(0, 4);
   const title = o.stale ? (he ? 'התרגול הקודם' : 'Your last session') : s.done ? (he ? 'היצירה נלמדה.' : 'Piece learned.') : progress.length >= 2 ? (he ? 'התקדמות יפה היום.' : 'A real step forward today.') : he ? 'סיכום התרגול' : 'Session summary';
-  return { title, lines: head, small, streak: o.streak ?? null, weak: s.weak.map((w) => weakLine(w, lang, bars)) };
+  const iso = (t: string) => (he ? ltrRuns(t) : t);
+  return { title, lines: head.map((l) => ({ ...l, text: iso(l.text) })), small, streak: o.streak ? iso(o.streak) : null, weak: s.weak.map((w) => iso(weakLine(w, lang, bars))) };
 }
 
 /** "18 min · 11 takes · 7 clean" — "closest: 93%" instead of "0 clean" (MIDI), nothing on the microphone. */
 export function smallLine(s: PieceSummaryData, lang: Lang): string {
   const he = lang === 'he';
-  const parts = [he ? `${s.minutes} דק׳` : `${s.minutes} min`, he ? (s.takes === 1 ? 'ניגון אחד' : `${s.takes} ניגונים`) : s.takes === 1 ? '1 take' : `${s.takes} takes`];
+  const parts = [he ? `${s.minutes} דק׳` : `${s.minutes} min`, he ? (s.takes === 1 ? 'טייק אחד' : `${s.takes} טייקים`) : s.takes === 1 ? '1 take' : `${s.takes} takes`];
   if (s.clean > 0) parts.push(he ? (s.clean === 1 ? 'נקי אחד' : `${s.clean} נקיים`) : `${s.clean} clean`);
   else if (s.closest !== null) parts.push(he ? `הכי קרוב: ${pct(s.closest)}` : `closest: ${pct(s.closest)}`);
   return parts.join(' · ');
@@ -386,7 +392,7 @@ export function weakLine(w: WeakSpot, lang: Lang, bars: Bars): string {
   const he = lang === 'he';
   const b = cap(bars(w.from, w.to));
   if (w.kind === 'time') return w.timing === 'hands' ? (he ? `${b}: הידיים עוד לא בדיוק יחד` : `${b}: hands not quite together yet`) : he ? `${b}: הזמן עוד לא יציב` : `${b}: the beat is not steady yet`;
-  if (w.kind === 'takes') return he ? `${b} דרשו הכי הרבה ניגונים` : `${b} took the most takes`;
+  if (w.kind === 'takes') return he ? `${b} דרשו הכי הרבה טייקים` : `${b} took the most takes`;
   const parts: string[] = [];
   if (w.wrong) parts.push(he ? (w.wrong === 1 ? 'צליל שגוי אחד' : `${w.wrong} צלילים שגויים`) : w.wrong === 1 ? '1 wrong note' : `${w.wrong} wrong notes`);
   if (w.stops) parts.push(he ? (w.stops === 1 ? 'עצירה אחת' : `${w.stops} עצירות`) : w.stops === 1 ? 'one stop' : `${w.stops} stops`);

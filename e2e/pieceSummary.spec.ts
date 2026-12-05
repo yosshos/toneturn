@@ -143,6 +143,36 @@ const fits = async (page: Page) => {
   expect(sh, 'the summary fits one phone screen').toBeLessThanOrEqual(ih + 1);
 };
 
+/**
+ * Every tempo and bar range reads left to right on screen, in either language: inside each <bdi dir="ltr"> of the
+ * summary, the first character sits left of the last (so "♩ = 77" never shows as "77 = ♩", nor "9–12" as "12–9").
+ */
+const ltrOnScreen = async (page: Page) => {
+  const bad = await page.evaluate(() => {
+    const out: string[] = [];
+    for (const b of document.querySelectorAll('[data-session-debrief] bdi')) {
+      const t = b.firstChild;
+      if (!t || t.nodeType !== 3 || (t.textContent ?? '').trim().length < 2) continue;
+      const n = t.textContent!.length;
+      const at = (i: number) => { const r = document.createRange(); r.setStart(t, i); r.setEnd(t, i + 1); return r.getBoundingClientRect().left; };
+      if (!(at(0) < at(n - 1))) out.push(t.textContent!);
+    }
+    return out;
+  });
+  expect(bad, 'tempos and bar ranges read left to right').toEqual([]);
+};
+const words = async (page: Page, lang: 'he' | 'en', hard: boolean) => {
+  const card = page.locator('[data-session-debrief]');
+  // the share tile says what its tempo means, and always has a second line ("was 13%", "new today", "same as at the start")
+  await expect(card.locator('[data-sum-tile="playable"] span')).toContainText(lang === 'he' ? /מהיצירה נקי, בקצב ♩ = \d+ ומעלה/ : /of the piece clean, at ♩ = \d+ or faster/);
+  await expect(card.locator('[data-sum-tile="playable"] small')).toHaveText(hard ? (lang === 'he' ? 'כמו בתחילת התרגול' : 'same as at the start') : /\S/);
+  if (lang === 'he') {
+    await expect(card).not.toContainText('ניגון');
+    await expect(card.locator('[data-sum-next] bdi').filter({ hasText: /^♩ = \d+$/ })).toHaveCount(1);
+  }
+  await ltrOnScreen(page);
+};
+
 const shot = async (page: Page, name: string) => {
   if (!SHOTS) return;
   await page.screenshot({ path: `${SHOTS}/${name}-phone.png` });
@@ -165,6 +195,7 @@ test('the session summary: progress words, one phone screen, he + en, good and h
     await expect(card.locator('[data-sum-line="streak"]')).toHaveText(lang === 'he' ? /^יום 5 ברציפות על / : /^Day 5 in a row on /);
     await expect(card.locator('[data-sum-spark="acc"]')).toBeVisible();
     await expect(card).not.toContainText(/(^|\D)0 (clean|נקיים)|!/);
+    await words(page, lang, false);
     await fits(page);
     await shot(page, `good-${lang}`);
 
@@ -175,6 +206,7 @@ test('the session summary: progress words, one phone screen, he + en, good and h
     await expect(card.locator('[data-sum-weak]')).toBeVisible();
     await expect(card.locator('[data-sum-line="streak"]')).toHaveText(lang === 'he' ? /יום 1 של רצף חדש$/ : /day 1 of a new run$/);
     await expect(card.locator('[data-sum-practise]')).toBeVisible();
+    await words(page, lang, true);
     await fits(page);
     await shot(page, `hard-${lang}`);
   }

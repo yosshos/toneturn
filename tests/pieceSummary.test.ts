@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import type { Chunk, PlanState } from '../src/engine/piece/coach';
 import { activeInc, activeMinutes, accuracyRise, closest, sparkOf } from '../src/engine/sessionSummary';
-import { addTake, pieceSummary, practiseBars, sessionStartOf, smallLine, summaryWords, weakLine, type SessionStat, type SummaryTake } from '../src/engine/piece/summary';
+import { addTake, ltrRuns, pieceSummary, practiseBars, sessionStartOf, smallLine, summaryWords, weakLine, type SessionStat, type SummaryTake } from '../src/engine/piece/summary';
 
 const ch = (id: string, from: number, to: number, best: number, o: Partial<Chunk> = {}): Chunk => ({ id, kind: 'chunk', from, to, tempo: best || 40, status: 'open', recent: [], fails: 0, downs: 0, best, ...o });
 const plan = (chunks: Chunk[], o: Partial<PlanState> = {}): PlanState => ({ target: 100, backward: false, chunks, order: chunks.map((c) => c.id), cursor: chunks[0].id, upsInRow: 0, repsOnCursor: 0, totalUps: 0, loop: null, burst: null, warm: [], day: '2026-12-05', fullRuns: [], done: false, log: [], ...o });
@@ -70,14 +70,18 @@ describe('the piece summary', () => {
   it('the words: up to four lines, the title when two moved, never a zero (en + he)', () => {
     const w = summaryWords(s, 'en', bars, { streak: 'Day 5 in a row on Minuet in G' });
     expect(w.title).toBe('A real step forward today.');
-    expect(w.lines.map((l) => l.text)).toEqual(['Bars 1–4: ♩ 56 → ♩ 66 (you started at ♩ 40)', '4 new bars', '67% of the piece, at ♩ 50 or faster', 'Accuracy 82% → 97% on the passages you repeated']);
+    expect(w.lines.map((l) => l.text)).toEqual(['Bars 1–4: ♩ 56 → ♩ 66 (you started at ♩ 40)', '4 new bars', '67% of the piece clean, at ♩ = 50 or faster', 'Accuracy 82% → 97% on the passages you repeated']);
     // the day streak has its own line (never squeezed out by the four progress lines)
     expect(w.streak).toBe('Day 5 in a row on Minuet in G');
     expect(w.small).toBe('18 min · 4 takes · 2 clean');
     const h = summaryWords(s, 'he', barsHe);
     expect(h.title).toBe('התקדמות יפה היום.');
     expect(h.lines[1].text).toBe('4 תיבות חדשות');
-    expect(h.small).toBe('18 דק׳ · 4 ניגונים · 2 נקיים');
+    expect(h.small).toBe('18 דק׳ · 4 טייקים · 2 נקיים');
+    // Hebrew: tempos and bar ranges are left-to-right isolates (never "66 ♩" or "4–1" in a right-to-left line)
+    expect(h.lines[0].text).toBe('תיבות \u20661–4\u2069: \u2066♩ 56\u2069 ← \u2066♩ 66\u2069 (התחלת ב־\u2066♩ 40\u2069)');
+    expect(ltrRuns('בפעם הבאה: תיבות 9–12, ♩ = 77.')).toBe('בפעם הבאה: תיבות \u20669–12\u2069, \u2066♩ = 77\u2069.');
+    expect(ltrRuns(ltrRuns('♩ = 77'))).toBe('\u2066♩ = 77\u2069');
     for (const l of [...w.lines, ...h.lines]) expect(l.text).not.toMatch(/!|(^|\D)0 (clean|נקיים)/);
   });
   it('one take, a first read-through: what was played, no arrows, no zero', () => {
@@ -86,7 +90,7 @@ describe('the piece summary', () => {
     expect(w.title).toBe('Session summary');
     expect(w.lines).toEqual([{ k: 'did', text: 'A first read-through of bars 1–4' }]);
     expect(w.small).toBe('1 min · 1 take · closest: 70%');
-    expect(summaryWords(one, 'he', barsHe).lines[0].text).toBe('קריאה ראשונה של תיבות 1–4');
+    expect(summaryWords(one, 'he', barsHe).lines[0].text).toBe('קריאה ראשונה של תיבות ⁦1–4⁩');
   });
   it('untimed stages: clean slow passes are the progress (best stays 0, no tempo, no new bars)', () => {
     const pre = pieceSummary({ bars: 12, start: s0, end: start, takes: [take({ kind: 'pre', tempo: 0, acc: 0.8 }), take({ kind: 'pre', tempo: 0, acc: 1, clean: true })], activeMs: 3 * 60_000 });

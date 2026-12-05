@@ -4,20 +4,23 @@
 // numbers come from engine/piece/summary.ts. One screen on a phone, calm (no count-up, no confetti, no emoji).
 
 import type { ReactNode } from 'react';
-import type { PieceSummaryData, SummaryWords } from '../engine/piece/summary';
+import { ltrRuns, type PieceSummaryData, type SummaryWords } from '../engine/piece/summary';
 
 type Lang = 'en' | 'he';
 
 const T = {
-  ofPiece: { en: 'of the piece', he: 'מהיצירה' },
+  ofPiece: { en: 'of the piece clean, at', he: 'מהיצירה נקי, בקצב' },
+  orFaster: { en: 'or faster', he: 'ומעלה' },
+  newToday: { en: 'new today', he: 'חדש היום' },
+  same: { en: 'same as at the start', he: 'כמו בתחילת התרגול' },
   was: { en: 'was', he: 'היה' },
   started: { en: 'started at', he: 'התחלת ב־' },
   accRep: { en: 'accuracy, repeated passages', he: 'דיוק בקטעים שחזרת עליהם' },
   before: { en: 'Before', he: 'לפני' },
   now: { en: 'Now', he: 'עכשיו' },
   barsMap: { en: 'Bars at a clean tempo, before and after this session', he: 'תיבות בטמפו נקי, לפני התרגול ואחריו' },
-  accTitle: { en: 'Accuracy, take by take', he: 'דיוק, ניגון אחר ניגון' },
-  tempoTitle: { en: 'Tempo, take by take', he: 'טמפו, ניגון אחר ניגון' },
+  accTitle: { en: 'Accuracy, take by take', he: 'דיוק, טייק אחר טייק' },
+  tempoTitle: { en: 'Tempo, take by take', he: 'טמפו, טייק אחר טייק' },
   clean: { en: 'clean', he: 'נקי' },
   work: { en: 'To work on next', he: 'לעבוד עליהן בפעם הבאה' },
   practise: { en: 'Practise these bars', he: 'לתרגל את התיבות האלה' },
@@ -39,6 +42,12 @@ function Tile({ big, label, sub, k }: { big: string; label: ReactNode; sub?: Rea
 }
 /** A tempo or a share inside a sentence of either direction ("♩ 70+" never turns into "+70 ♩" in Hebrew). */
 const Num = ({ children }: { children: string }) => <bdi dir="ltr">{children}</bdi>;
+/** A line from the engine: each \u2066…\u2069 run (Hebrew tempos and bar ranges, summary.ts ltrRuns) becomes <bdi dir="ltr">. */
+function Iso({ text }: { text: string }) {
+  // English too: there the isolate only keeps a tempo or a range on one line
+  const parts = ltrRuns(text).split(/\u2066([^\u2069]*)\u2069/);
+  return <>{parts.map((x, i) => (i % 2 ? <Num key={i}>{x}</Num> : x))}</>;
+}
 
 /** Two thin rows of the bars, before and now (the heat map's colour: share of the target tempo); new bars underlined. */
 function BarsBeforeAfter({ before, after, labels, lang }: { before: number[]; after: number[]; labels: string[]; lang: Lang }) {
@@ -121,7 +130,7 @@ export interface PieceSummaryProps {
 
 export function PieceSummary({ lang, data: s, words, next, nudge, barLabels, bars, onPractise, onDone, stale }: PieceSummaryProps) {
   const tempoTile = s.tempo ? (
-      <Tile k="tempo" big={`♩ ${s.tempo.b}`} label={bars(s.tempo.from, s.tempo.to)} sub={
+      <Tile k="tempo" big={`♩ ${s.tempo.b}`} label={<Iso text={ltrRuns(bars(s.tempo.from, s.tempo.to))} />} sub={
           <>
             {T.was[lang]} <Num>{`♩ ${s.tempo.a}`}</Num>
             {s.tempo.first ? (
@@ -144,10 +153,10 @@ export function PieceSummary({ lang, data: s, words, next, nudge, barLabels, bar
         big={pct(s.playable.after)}
         label={
           <>
-            {T.ofPiece[lang]} · <Num>{`♩ ${s.playable.minTempo}+`}</Num>
+            {T.ofPiece[lang]} <Num>{`♩ = ${s.playable.minTempo}`}</Num> {T.orFaster[lang]}
           </>
         }
-        sub={s.playable.after > s.playable.before + 1e-9 ? <>{T.was[lang]} <Num>{pct(s.playable.before)}</Num></> : null}
+        sub={s.playable.after <= s.playable.before + 1e-9 ? T.same[lang] : s.playable.before > 0 ? <>{T.was[lang]} <Num>{pct(s.playable.before)}</Num></> : T.newToday[lang]}
       />
     ) : null;
   // the tiles say tempo / share / accuracy: their lines are not repeated below
@@ -170,12 +179,12 @@ export function PieceSummary({ lang, data: s, words, next, nudge, barLabels, bar
         <ul className="pc-sum-lines">
           {lines.map((l) => (
             <li key={l.k} dir="auto" data-sum-line={l.k}>
-              {l.text}
+              <Iso text={l.text} />
             </li>
           ))}
           {words.streak && (
             <li className="pc-sum-streak" dir="auto" data-sum-line="streak">
-              {words.streak}
+              <Iso text={words.streak} />
             </li>
           )}
         </ul>
@@ -190,7 +199,7 @@ export function PieceSummary({ lang, data: s, words, next, nudge, barLabels, bar
           <ul>
             {words.weak.map((w) => (
               <li key={w} dir="auto">
-                {w}
+                <Iso text={w} />
               </li>
             ))}
           </ul>
@@ -198,7 +207,7 @@ export function PieceSummary({ lang, data: s, words, next, nudge, barLabels, bar
       )}
       {(next || nudge) && (
         <p className="pc-sum-next" dir="auto" data-sum-next="1">
-          {[next, nudge].filter(Boolean).join(' ')}
+          <Iso text={[next, nudge].filter(Boolean).join(' ')} />
         </p>
       )}
       <div className="pc-sum-go">

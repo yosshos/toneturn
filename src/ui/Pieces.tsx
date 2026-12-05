@@ -27,7 +27,7 @@ import { noteNameIn, waitMissLine, type WaitMiss } from '../engine/piece/waitTak
 import { scoreTake } from '../engine/piece/scoreMarks';
 import { barAt, carriedBeat } from '../engine/piece/scoreCursor';
 import { restHolds, restStep, takeFeedbackParts, type RestState } from '../engine/piece/feedback';
-import { activeMinutes, addTake, creditDay, NUDGE, pieceStreak, pieceSummary, playableOf, practiseBars, pushStat, resumable, sessionStartOf, statOf, streakLine, summaryWords, wantsNudge, weekOf, type DayCredit, type PieceSession, type PieceSummaryData, type SessionStat, type SummaryTake, type SummaryWords } from '../engine/piece/summary';
+import { activeMinutes, addTake, creditDay, NUDGE, pieceStreak, pieceSummary, playableOf, practiseBars, ltrRuns, pushStat, resumable, sessionStartOf, statOf, streakLine, summaryWords, wantsNudge, weekOf, type DayCredit, type PieceSession, type PieceSummaryData, type SessionStat, type SummaryTake, type SummaryWords } from '../engine/piece/summary';
 import { PieceSummary } from './PieceSummary';
 import { BetweenTakes } from '../engine/piece/between';
 import type { NoteMark } from '../engine/noteMarks';
@@ -264,8 +264,9 @@ export function nextTimeLine(pl: PlanState, fl: FlowState, p: Piece, lang: 'en' 
   const tempo = he ? `\u2066♩ = ${t.tempo}\u2069` : `♩ = ${t.tempo}`;
   const where = `${barLabel(p, t.from, t.to, lang)}, ${main.pre ? (he ? 'בלי טמפו' : 'no tempo') : tempo}`;
   if (main.memory) return he ? 'בפעם הבאה: מהזיכרון.' : 'Next time: from memory.';
-  if (t.kind === 'review') return he ? `בפעם הבאה: ניגון חזרה של כל היצירה, ${tempo}.` : `Next time: a review run of the whole piece, ♩ = ${t.tempo}.`;
-  return warm ? (he ? `בפעם הבאה: חימום, ואז ${where}.` : `Next time: a warm-up, then ${where}.`) : he ? `בפעם הבאה: ${where}.` : `Next time: ${where}.`;
+  const line = t.kind === 'review' ? (he ? `בפעם הבאה: ניגון חזרה של כל היצירה, ${tempo}.` : `Next time: a review run of the whole piece, ♩ = ${t.tempo}.`) : warm ? (he ? `בפעם הבאה: חימום, ואז ${where}.` : `Next time: a warm-up, then ${where}.`) : he ? `בפעם הבאה: ${where}.` : `Next time: ${where}.`;
+  // Hebrew: bar ranges and the tempo as left-to-right runs (the summary card renders them as <bdi dir="ltr">)
+  return he ? ltrRuns(line) : line;
 }
 /** A line as Toni says it ("♩ = 60" → "tempo 60", no symbols). */
 const spoken = (s: string, lang: 'en' | 'he') => s.replace(/\s*[→←]\s*/g, lang === 'he' ? ' עד ' : ' to ').replace(/♩\s*=?\s*/g, lang === 'he' ? 'טמפו ' : 'tempo ').replace(/[✓—]/g, (c) => (c === '—' ? ',' : ''));
