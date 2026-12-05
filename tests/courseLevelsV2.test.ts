@@ -48,7 +48,7 @@ describe('course_levels v2 on the profile upload', () => {
   });
 
   it('the server migration exists, is not applied by the app, and accepts the v2 shape', () => {
-    const sql = readFileSync('supabase/migrations/20270109000000_toneturn_course_levels_v2.sql', 'utf8');
+    const sql = readFileSync('supabase/migrations/20270109010000_toneturn_course_levels_v2.sql', 'utf8');
     expect(sql).toContain('NOT APPLIED');
     expect(sql).toMatch(/pg_column_size\(course_levels\) <= 16384/);
     expect(sql).toContain("'ear', 'voice', 'keys', 'guitar', 'bass', 'drums'");
