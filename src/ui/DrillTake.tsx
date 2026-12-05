@@ -9,7 +9,7 @@ import type { Drill, PlayedNote, TakeMetrics, DrillCalibration } from '../engine
 import { analyzeTake, improvNotes, micUnmeasurable, tempoBand, thresholds } from '../engine/drills/analyze';
 import type { ExpNote, NoteResult, TouchMark } from '../engine/drills/types';
 import { sungMidi, sungTolOf } from '../engine/drills/sungPitch';
-import { glidePos, NoteStaff, TabLine, type NoteMark } from './NoteViews';
+import { glidePos, NoteStaff, TabLine, type HeadMark, type NoteMark } from './NoteViews';
 import { extraIndex, markOf, worstMark } from '../engine/noteMarks';
 import { analyzeGuitarTake, captureOptsFor, detectOnsets, onsetOptsFor, untimedPitch, type GFrame } from '../engine/drills/guitarAnalyze';
 import { isGuitarDrill } from '../engine/drills/events';
@@ -475,6 +475,23 @@ export function DrillStaff({ drill, fingering = false, result, beat = -1, upTo, 
     const ms = group.map((x) => markOf(byKey.get(noteKey(x)), timingMs));
     return worstMark(ms);
   };
+  /** Owner 2026-12-05: a chord's marks per head (the wrong / missing note itself), in the drawn heads' order. */
+  const headMarks = (items: { n: ExpNote | null; extra?: number[] }[], ns: ExpNote[]): (HeadMark[] | undefined)[] | undefined => {
+    if (!result || !items.some((x) => x.n && x.extra?.length)) return undefined;
+    return items.map((x) => {
+      if (!x.n || !x.extra?.length) return undefined;
+      const group = groupOf(x.n, ns);
+      const drawn = [x.n.pitch + shift, ...x.extra].sort((a, b) => a - b);
+      const out: HeadMark[] = [];
+      for (const p of drawn) {
+        const g = group.find((y) => y.pitch + shift === p);
+        if (!g) return undefined;
+        const r = byKey.get(noteKey(g));
+        out.push({ mark: markOf(r, timingMs), ghost: r?.played && r.played.pitch !== g.pitch ? r.played.pitch + shift : null, dev: r?.dev ?? null });
+      }
+      return out;
+    });
+  };
   const lv = result ? null : liveIndex(live);
   /** Live: a chord shows once all its notes are settled, with its worst note's mark. */
   const liveFor = (n: ExpNote, ns: ExpNote[]): { mk: NoteMark; dev: number | null } => {
@@ -669,6 +686,7 @@ export function DrillStaff({ drill, fingering = false, result, beat = -1, upTo, 
           durs={items.map((x) => x.dur)}
           labels={labels ? items.map((x) => (x.n ? labels[idx(x.n)] : '')) : undefined}
           marks={marks ? items.map((x) => (x.n ? marks[idx(x.n)] : undefined)) : undefined}
+          heads={result ? headMarks(items, ns) : undefined}
           touch={touchAt.size ? items.map((x) => (x.n ? groupOf(x.n, ns).map((g) => touchAt.get(noteIndex.get(noteKey(g)) ?? -1)).find(Boolean) : undefined)) : undefined}
           devs={devs ? items.map((x) => (x.n ? devs[idx(x.n)] : null)) : undefined}
           ghosts={ghosts ? items.map((x) => (x.n ? ghosts[idx(x.n)] : null)) : undefined}

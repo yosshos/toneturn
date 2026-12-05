@@ -529,6 +529,8 @@ const TIMING_WHY = /^(Timing unsteady|One note far off the beat|RH uneven|LH une
 export function missLine(m: TakeMetrics): T2 {
   // FIXES-FROM-PRACTICE 13: the right notes in another octave — say that, not "notes missed" (callers add the full stop)
   if (m.octave) return { he: m.octave.line.he.replace(/\.$/, ''), en: m.octave.line.en.replace(/\.$/, '') };
+  // Owner 2026-12-05: the first fault named where and what (takeSpots.ts), never only a count
+  if (m.mistake) return { he: m.mistake.he.replace(/\.$/, ''), en: m.mistake.en.replace(/\.$/, '') };
   const n = (m.wrong ?? 0) + (m.missing ?? 0);
   if (n === 1) return { he: 'פספסת תו אחד', en: 'One note missed' };
   if (n > 1 && n <= 3) return { he: `פספסת ${n} תווים`, en: `${n} notes missed` };
