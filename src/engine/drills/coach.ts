@@ -364,6 +364,8 @@ export function coachStart(fam0: FamilyDef, items: Record<string, ItemState>, or
     c.rotate = true;
     armSpiral(fam, c, items, order);
   }
+  // a list run (a timed assignment with its forms, a workout block's cells): the key axis — the exercises rotate
+  if (bg.spiral && bg.walk && !bg.exact) armKeySpiral(fam, c, items, order);
   // the lead-in replaces the warm-up (it is one, in the key the level starts in)
   if (gated) {
     c.side = null;
@@ -394,12 +396,74 @@ function armSpiral(fam: FamilyDef, c: CoachState, items: Record<string, ItemStat
 }
 
 /**
+ * The key axis on a list run (owner 2026-12-05, one engine, two axes; SPEC-SPIRAL-PRACTICE D4 / §2.6): the run's steps are
+ * the slots — the assigned exercise and its forms, a block's cells — from the step it resumes at, in the list's order; an
+ * exercise played on an earlier day is acquired from the start. A list of one exercise walks as before.
+ */
+function armKeySpiral(fam: FamilyDef, c: CoachState, items: Record<string, ItemState>, order: Order): void {
+  const ids = c.steps.map((_, i) => i).filter((i) => i >= c.step).map(String);
+  if (ids.length < 2) return;
+  const known = (id: string) => {
+    const l = levelOf(fam, c.steps[Number(id)]);
+    return reachedBpm(achieved(items, drillOf(l, 0, levelKeys(l, order)[0], order))) > 0;
+  };
+  c.spiral = spiralStart('key', ids, known, setSizeOf(c.minutes ?? SESSION_MIN, !c.skilled));
+}
+
+/** After a main take on the key axis of a list run: the visit's record; a step passed leaves the set (its next one comes
+ *  in); the visit's end moves to the next exercise, a return a notch under where it left off. */
+function keyAxisNext(fam: FamilyDef, c0: CoachState, c: CoachState, take: CoachTake, m: TakeMetrics, items: Record<string, ItemState>, order: Order): void {
+  if (!c.spiral || take.kind !== 'main' || take.warm || c0.probe) return;
+  const was = String(c0.step);
+  let s = c.spiral;
+  if (s.cur !== was) s = { ...s, cur: was, visitTakes: 0, visitClean: 0 };
+  const stay = c.step === c0.step && c.at !== undefined ? c.at : Infinity;
+  const leftAt = Math.min(stay, take.bpm, m.verdict === 'clean' || m.verdict === 'almost' ? Infinity : afterMiss(take.bpm, notesPerBeat(take.drill)));
+  let mv: SpiralMove = spiralTake(s, m.verdict === 'clean', take.stage === null, leftAt, notesPerBeat(take.drill), take.spec);
+  s = mv.s;
+  // the coach promoted (the step's key clean at its tempo): the step passed and leaves the rotation
+  const passed = c.promoted > c0.promoted;
+  if (passed) {
+    const d = spiralDone(s, was);
+    s = d.s;
+    mv = d.move ? d : { s, move: null };
+  }
+  c.spiral = s;
+  const own = String(c.step);
+  if (mv.move === null || (c.step !== c0.step && s.set.includes(own) && !s.slots.find((y) => y.id === own)?.done)) {
+    // the coach moved on by its own rule (the next step it announced, a spot parked after 3 misses): the spiral follows it;
+    // nothing left in the set: the coach's own step stands. An exercise played before this session resumes a notch under
+    // where it left off.
+    if (c.step === c0.step) return;
+    c.spiral = { ...s, cur: own, visitTakes: 0, visitClean: 0, slots: s.slots.map((y) => (y.id === own ? { ...y, visits: y.visits + 1 } : y)) };
+    const y = s.slots.find((z) => z.id === own);
+    if (y?.at !== undefined) {
+      c.at = returnBpm(y.at, y.npb ?? 1);
+      c.spec = Math.min(levelOf(fam, c.steps[c.step]).specs.length - 1, Math.max(0, y.spec ?? 0));
+      c.demo = false;
+    }
+    return;
+  }
+  const to = Number(mv.move);
+  const x = s.slots.find((y) => y.id === String(to));
+  const fresh = !x || x.visits <= 1;
+  toStep(fam, c, to, items, order);
+  c.spec = Math.min(levelOf(fam, c.steps[to]).specs.length - 1, Math.max(0, mv.spec ?? 0));
+  c.at = mv.at;
+  c.peak = 0;
+  c.stall = 0;
+  c.over = false;
+  c.demo = fresh;
+}
+
+/**
  * After a main take on the topic axis: the visit's record, and the next key when the visit ends (or a key passed and left
  * the set); a return resumes a notch under where that key left off. A new level opens a new spiral over its keys.
  */
 function spiralNext(fam0: FamilyDef, c0: CoachState, c: CoachState, take: CoachTake, m: TakeMetrics, items: Record<string, ItemState>, order: Order): void {
   if (c.ks || !(c.rotate || c.spiral)) return;
   const fam = coachFamOf(fam0, c);
+  if (c.spiral?.axis === 'key') return keyAxisNext(fam, c0, c, take, m, items, order);
   if (c.step !== c0.step || c.family !== c0.family) {
     armSpiral(fam, c, items, order);
     return;

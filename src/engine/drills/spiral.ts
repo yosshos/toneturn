@@ -72,6 +72,10 @@ export function returnBpm(at: number, npb: number): number {
   return Math.max(30, Math.round(at * (1 - expectedStep(nps))));
 }
 
+/** Which slots may be played now (the key axis: a harmonised rung waits for the scale's A-3; a rung finished today is out). */
+export type SlotOk = (id: string) => boolean;
+const always: SlotOk = () => true;
+
 export interface SpiralMove {
   s: Spiral;
   /** The slot to play next when the visit ended (another slot), else null (stay). */
@@ -82,17 +86,17 @@ export interface SpiralMove {
 }
 
 /** Fill the set up to its size with slots waiting (not done, not in the set), in order. */
-function refill(s: Spiral): void {
-  s.set = s.set.filter((id) => !slotOf(s, id)?.done);
+function refill(s: Spiral, ok: SlotOk = always): void {
+  s.set = s.set.filter((id) => !slotOf(s, id)?.done && (id === s.cur || ok(id)));
   for (const x of s.slots) {
     if (s.set.length >= s.size) break;
-    if (!x.done && !s.set.includes(x.id)) s.set.push(x.id);
+    if (!x.done && !s.set.includes(x.id) && ok(x.id)) s.set.push(x.id);
   }
 }
 
 /** The next slot of the set after `id` (wrapping), never `id` itself while another is open. */
-function nextOf(s: Spiral, id: string): string | null {
-  const open = s.set.filter((x) => !slotOf(s, x)?.done);
+function nextOf(s: Spiral, id: string, ok: SlotOk = always): string | null {
+  const open = s.set.filter((x) => !slotOf(s, x)?.done && (x === id || ok(x)));
   if (!open.length) return null;
   const i = open.indexOf(id);
   for (let k = 1; k <= open.length; k++) {
@@ -115,8 +119,9 @@ function moveTo(s: Spiral, id: string): SpiralMove {
  * After a take on the current slot: the slot's record, and whether the visit ends (the next slot and where it resumes).
  * `timed`: a pulsed take (free time and quarters never count toward acquiring, SPIRAL D1).
  */
-export function spiralTake(s0: Spiral, clean: boolean, timed: boolean, at: number, npb: number, spec: number): SpiralMove {
-  const s: Spiral = { ...s0, slots: s0.slots.map((x) => ({ ...x })), set: [...s0.set] };
+export function spiralTake(s0: Spiral, clean: boolean, timed: boolean, at: number, npb: number, spec: number, ok: SlotOk = always): SpiralMove {
+  const s = copy(s0);
+  refill(s, ok);
   const x = slotOf(s, s.cur);
   if (!x) return { s, move: null };
   x.takes++;
@@ -135,21 +140,48 @@ export function spiralTake(s0: Spiral, clean: boolean, timed: boolean, at: numbe
     if (x.clean < ACQUIRE_CLEAN) return { s, move: null };
     x.acq = true;
   } else if (s.visitTakes < VISIT_TAKES || (!clean && s.visitTakes < VISIT_TAKES + VISIT_EXTRA)) return { s, move: null };
-  const nx = nextOf(s, s.cur);
+  const nx = nextOf(s, s.cur, ok);
+  return nx ? moveTo(s, nx) : { s, move: null };
+}
+
+const copy = (s0: Spiral): Spiral => ({ ...s0, slots: s0.slots.map((x) => ({ ...x })), set: [...s0.set] });
+
+/**
+ * The key axis (SPEC-SPIRAL-PRACTICE §3): a rung's coordination stages are its blocked first exposure; reaching its speed
+ * stage acquires it, and the visit's takes count from there (3 at speed, as on the topic axis).
+ */
+export function spiralAcquire(s0: Spiral, id: string): Spiral {
+  const x0 = slotOf(s0, id);
+  if (!x0 || x0.acq) return s0;
+  const s = copy(s0);
+  slotOf(s, id)!.acq = true;
+  if (s.cur === id) {
+    s.visitTakes = 0;
+    s.visitClean = 0;
+  }
+  return s;
+}
+
+/** The visit ends by the coach's own rule (a coordination stage's minute budget): the next open slot of the set, or null. */
+export function spiralLeave(s0: Spiral, ok: SlotOk = always): SpiralMove {
+  const s = copy(s0);
+  refill(s, ok);
+  const nx = nextOf(s, s.cur, ok);
   return nx ? moveTo(s, nx) : { s, move: null };
 }
 
 /** A slot passed (the coach's rule): it leaves the rotation, the next waiting slot joins; the next slot to play. */
-export function spiralDone(s0: Spiral, id: string): SpiralMove {
-  const s: Spiral = { ...s0, slots: s0.slots.map((x) => ({ ...x })), set: [...s0.set] };
+export function spiralDone(s0: Spiral, id: string, ok: SlotOk = always): SpiralMove {
+  const s = copy(s0);
   const x = slotOf(s, id);
   if (x) x.done = true;
   const before = s.set.filter((v) => v !== id);
   const at = s0.set.indexOf(id);
-  refill(s);
+  refill(s, ok);
   if (s.cur !== id) return { s, move: null };
   // the slot after it in the old order, else the first open one
-  const nx = before.find((v, i) => i >= at && !slotOf(s, v)?.done) ?? s.set.find((v) => !slotOf(s, v)?.done);
+  const open = (v: string) => !slotOf(s, v)?.done && ok(v);
+  const nx = before.find((v, i) => i >= at && open(v)) ?? s.set.find(open);
   return nx ? moveTo(s, nx) : { s, move: null };
 }
 

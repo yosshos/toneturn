@@ -14,6 +14,7 @@ import { bandOfBpm, notesPerBeat, thresholds } from '../src/engine/drills/analyz
 import { distinctKeys, VISIT_EXTRA, VISIT_TAKES } from '../src/engine/drills/spiral';
 import { DEFAULT_DRILL_SETTINGS, type ItemState, type TakeMetrics } from '../src/engine/drills/types';
 import type { FamilyDef, LevelDef } from '../src/engine/drills/generate';
+import { keySessionLadder } from '../src/engine/drills/stages';
 
 const order = 'fifths-up' as const;
 const P = families('piano');
@@ -177,6 +178,91 @@ describe('the spiral, topic axis (By topic hub)', () => {
 
   it('a teacher\'s exact assignment and today\'s walk keep their order (no spiral)', () => {
     expect(coachStart(fam('scales'), {}, order, T0, { ...HUB, exact: true }).spiral).toBeUndefined();
-    expect(coachStart(fam('scales'), {}, order, T0, { ...HUB, walk: true, resumeAt: 0 }).spiral).toBeUndefined();
+    expect(coachStart(fam('scales'), {}, order, T0, { skilled: true, noProbe: true, walk: true, resumeAt: 0 }).spiral).toBeUndefined();
   });
+});
+
+// Owner 2026-12-05 (one engine, two axes), step (c): By key and list runs run on the same planner (spiral.ts) as By topic.
+/** A list run: a timed assignment's exercise and its forms in A♭ (one key, the exercises rotate). */
+const listFam = (): FamilyDef => ({ ...fam('scales'), levels: fam('scales').levels.slice(2, 5).map((l, i) => ({ ...l, keys: [AB], specs: l.specs.slice(0, 1), level: i + 1 })) }) as FamilyDef;
+const LIST: CoachBackground = { skilled: true, noProbe: true, walk: true, resumeAt: 0, spiral: true, minutes: 16 };
+const KEY: CoachBackground = { skilled: true, noProbe: true, minutes: 60 };
+const keyFam = (items: Record<string, ItemState>, tier = 4): FamilyDef => keySessionLadder(P, AB, 'major', tier, items, { instrument: 'piano', now: T0 }) as FamilyDef;
+type Entry = 'key' | 'topic' | 'list';
+const enter = (e: Entry, items: Record<string, ItemState>): [FamilyDef, CoachBackground] => (e === 'key' ? [keyFam(items), KEY] : e === 'topic' ? [fam('scales'), HUB] : [listFam(), LIST]);
+/** The rung / exercise a take belongs to (the slot of the key axis, the key of the topic axis). */
+const slotOf = (e: Entry, r: Row): string => (e === 'key' ? String(r.t.stageInfo?.visit) : e === 'list' ? r.t.level.id : `${r.t.level.id}:${r.t.drill.spec.key}`);
+
+describe('the spiral, one planner on both axes: entering from By key, By topic and a list run', () => {
+  for (const e of ['key', 'topic', 'list'] as Entry[])
+    for (const p of PROFILES)
+      it(`${e}, ${p} learner: the one planner runs it, the slots rotate in short visits, a return is a notch slower`, () => {
+        const items = profile(p);
+        const [f, bg] = enter(e, items);
+        const c0 = coachStart(f, items, order, T0, bg);
+        // one planner: the spiral (the key axis inside the key session, the axis named by the entry elsewhere)
+        const sp = c0.ks?.spiral ?? c0.spiral;
+        expect(sp, `${e}: no spiral`).toBeTruthy();
+        expect(sp!.axis).toBe(e === 'topic' ? 'topic' : 'key');
+        const rows = session(f, items, () => 'clean', e === 'key' ? 140 : 60, bg);
+        if (process.env.SP_TRACE === `${e}-${p}`) console.log(rows.map((r) => `${slotOf(e, r)} ${r.t.stageInfo?.code ?? ''} ${r.t.drill.itemId} ${r.t.kind}${r.t.warm ? ' warm' : ''}${r.t.challenge ? ' chal' : ''} ${r.t.stage ?? r.nps.toFixed(2)}`).join('\n'));
+        const work = rows.filter((r) => r.t.kind === 'main' && r.t.stage === null && !r.t.probe && !r.t.warm && !r.t.challenge && !r.t.held && r.t.stageInfo?.kind !== 'coord' && !r.t.stageInfo?.closing);
+        const slots = new Set(work.map((r) => slotOf(e, r)));
+        expect(slots.size, `${e} ${p}: slots ${[...slots].join(' ')}`).toBeGreaterThan(1);
+        // short visits once acquired (a speed visit in the key session: 3 + up to 2 takes)
+        let run = 0;
+        let at = '';
+        for (const r of work) {
+          const k = slotOf(e, r);
+          run = k === at ? run + 1 : 1;
+          at = k;
+          const s = r.c.ks?.spiral ?? r.c.spiral;
+          const acq = s?.slots.find((x) => x.id === (e === 'key' ? k : e === 'list' ? String(r.c.step) : String(r.t.drill.spec.key)))?.acq;
+          // (with nothing else open in the set, the slot goes on)
+          const others = s?.set.filter((id) => !s.slots.find((x) => x.id === id)?.done).length ?? 0;
+          if (acq && run > 1 && others > 1) expect(run, `${e} ${p}: ${k} ${run} takes in one visit`).toBeLessThanOrEqual(VISIT_TAKES + VISIT_EXTRA + (e === 'key' ? 1 : 0));
+        }
+        // a return to an item starts under where it left off
+        const last = new Map<string, number>();
+        let prev = '';
+        let returns = 0;
+        for (const r of work) {
+          const k = slotOf(e, r);
+          const id = r.t.drill.itemId;
+          const nps = r.nps;
+          if (k !== prev && last.has(id)) {
+            returns++;
+            expect(nps, `${e} ${p}: back to ${id} at ${nps.toFixed(2)} nps after ${last.get(id)!.toFixed(2)}`).toBeLessThan(last.get(id)! + 1e-6);
+          }
+          last.set(id, nps);
+          prev = k;
+        }
+        // nothing came back only when every slot left behind had passed (it leaves the rotation)
+        const end = rows[rows.length - 1].c;
+        const fin = end.ks?.spiral ?? end.spiral!;
+        if (!returns) for (const x of fin.slots) if (x.visits > 0 && x.id !== fin.cur) expect(x.done, `${e} ${p}: slot ${x.id} left unfinished and never came back`).toBe(true);
+      }, 60_000);
+
+  it('the start reflects the module before it: By key → By topic → a list run → By key, the A♭ scale never starts from scratch', () => {
+    const items = profile('advanced');
+    const reach = new Map<string, number>();
+    let carried = 0;
+    (['key', 'topic', 'list', 'key'] as Entry[]).forEach((e, day) => {
+      const [f, bg] = enter(e, items);
+      const rows = session(f, items, () => 'clean', 40, bg);
+      const seen = new Set<string>();
+      for (const r of rows) {
+        const id = r.t.drill.itemId;
+        if (r.t.stage !== null || r.t.kind !== 'main' || r.t.probe || seen.has(id)) continue;
+        seen.add(id);
+        const was = reach.get(id) ?? 0;
+        if (!was || r.t.stageInfo?.kind === 'coord') continue;
+        carried++;
+        // a notch under the tempo reached (RETURN_SHARE), and under that for a warm-up (WARM_SHARE): never the item's start
+        expect(r.nps, `${e} (day ${day + 1}): first take of ${id} at ${r.nps.toFixed(2)} nps after ${was.toFixed(2)} reached`).toBeGreaterThanOrEqual(was * 0.7);
+      }
+      for (const r of rows) if (r.v === 'clean' && r.t.kind === 'main' && !r.t.warm && r.t.stage === null && !r.t.challenge) reach.set(r.t.drill.itemId, Math.max(reach.get(r.t.drill.itemId) ?? 0, r.nps));
+    });
+    expect(carried, 'no item was met again in another module').toBeGreaterThan(0);
+  }, 120_000);
 });
