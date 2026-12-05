@@ -1,0 +1,650 @@
+{
+ "course|ear": {
+  "def": {
+   "id": "ear",
+   "name": {
+    "he": "שמיעה ותיאוריה",
+    "en": "Ear & theory"
+   },
+   "short": {
+    "he": "שמיעה",
+    "en": "Ear"
+   },
+   "color": "#3AB8FF",
+   "glyph": "ear",
+   "goal": "general",
+   "plays": []
+  },
+  "areas": [
+   "pitch",
+   "time",
+   "memory",
+   "reading"
+  ],
+  "placement": [
+   "degrees",
+   "intervals",
+   "pitch",
+   "absolute",
+   "chords",
+   "cadences",
+   "modes",
+   "rhythm-dictation",
+   "rhythm-reading",
+   "tempo",
+   "meter",
+   "sequences",
+   "rhythm",
+   "form",
+   "notes",
+   "theory",
+   "sight",
+   "dictation",
+   "transpose",
+   "expression"
+  ],
+  "da": false
+ },
+ "styles|ear": {
+  "all": [
+   "jazz",
+   "brazil",
+   "afrocuban",
+   "soul",
+   "neworleans",
+   "classical",
+   "pop"
+  ],
+  "main": [
+   "jazz",
+   "brazil",
+   "afrocuban",
+   "soul",
+   "neworleans",
+   "classical",
+   "pop"
+  ]
+ },
+ "normFocus|ear|jazz": {
+  "main": "jazz",
+  "also": []
+ },
+ "normFocus|ear|brazil": {
+  "main": "brazil",
+  "also": []
+ },
+ "normFocus|ear|afrocuban": {
+  "main": "afrocuban",
+  "also": []
+ },
+ "normFocus|ear|soul": {
+  "main": "soul",
+  "also": []
+ },
+ "normFocus|ear|neworleans": {
+  "main": "neworleans",
+  "also": []
+ },
+ "normFocus|ear|classical": {
+  "main": "classical",
+  "also": []
+ },
+ "normFocus|ear|pop": {
+  "main": "pop",
+  "also": []
+ },
+ "normFocus|ear|prog": {
+  "main": "jazz",
+  "also": []
+ },
+ "normFocus|ear|fingerstyle": {
+  "main": "jazz",
+  "also": []
+ },
+ "normFocus|ear|flamenco": {
+  "main": "jazz",
+  "also": []
+ },
+ "normFocus|ear|metal": {
+  "main": "jazz",
+  "also": []
+ },
+ "normFocus|ear|country": {
+  "main": "jazz",
+  "also": []
+ },
+ "normFocus|ear|reggae": {
+  "main": "jazz",
+  "also": []
+ },
+ "normFocus|ear|null": {
+  "main": "jazz",
+  "also": []
+ },
+ "course|voice": {
+  "def": {
+   "id": "voice",
+   "name": {
+    "he": "שירה",
+    "en": "Singing"
+   },
+   "short": {
+    "he": "שירה",
+    "en": "Voice"
+   },
+   "color": "#12C9B4",
+   "glyph": "sing",
+   "goal": "sing",
+   "plays": [
+    "voice"
+   ]
+  },
+  "areas": [
+   "voice"
+  ],
+  "placement": null,
+  "da": true
+ },
+ "styles|voice": {
+  "all": [
+   "jazz",
+   "brazil",
+   "soul",
+   "classical",
+   "pop"
+  ],
+  "main": [
+   "jazz",
+   "brazil",
+   "soul",
+   "classical",
+   "pop"
+  ]
+ },
+ "normFocus|voice|jazz": {
+  "main": "jazz",
+  "also": []
+ },
+ "normFocus|voice|brazil": {
+  "main": "brazil",
+  "also": []
+ },
+ "normFocus|voice|afrocuban": {
+  "main": "jazz",
+  "also": []
+ },
+ "normFocus|voice|soul": {
+  "main": "soul",
+  "also": []
+ },
+ "normFocus|voice|neworleans": {
+  "main": "jazz",
+  "also": []
+ },
+ "normFocus|voice|classical": {
+  "main": "classical",
+  "also": []
+ },
+ "normFocus|voice|pop": {
+  "main": "pop",
+  "also": []
+ },
+ "normFocus|voice|prog": {
+  "main": "jazz",
+  "also": []
+ },
+ "normFocus|voice|fingerstyle": {
+  "main": "jazz",
+  "also": []
+ },
+ "normFocus|voice|flamenco": {
+  "main": "jazz",
+  "also": []
+ },
+ "normFocus|voice|metal": {
+  "main": "jazz",
+  "also": []
+ },
+ "normFocus|voice|country": {
+  "main": "jazz",
+  "also": []
+ },
+ "normFocus|voice|reggae": {
+  "main": "jazz",
+  "also": []
+ },
+ "normFocus|voice|null": {
+  "main": "jazz",
+  "also": []
+ },
+ "course|keys": {
+  "def": {
+   "id": "keys",
+   "name": {
+    "he": "פסנתר וקלידים",
+    "en": "Piano & keys"
+   },
+   "short": {
+    "he": "פסנתר",
+    "en": "Piano"
+   },
+   "color": "#FFD43B",
+   "glyph": "keys",
+   "goal": "general",
+   "plays": [
+    "keys"
+   ]
+  },
+  "areas": [
+   "instrument"
+  ],
+  "placement": null,
+  "da": true
+ },
+ "styles|keys": {
+  "all": [
+   "jazz",
+   "brazil",
+   "afrocuban",
+   "soul",
+   "neworleans",
+   "classical",
+   "pop"
+  ],
+  "main": [
+   "jazz",
+   "brazil",
+   "afrocuban",
+   "soul",
+   "neworleans",
+   "classical",
+   "pop"
+  ]
+ },
+ "normFocus|keys|jazz": {
+  "main": "jazz",
+  "also": []
+ },
+ "normFocus|keys|brazil": {
+  "main": "brazil",
+  "also": []
+ },
+ "normFocus|keys|afrocuban": {
+  "main": "afrocuban",
+  "also": []
+ },
+ "normFocus|keys|soul": {
+  "main": "soul",
+  "also": []
+ },
+ "normFocus|keys|neworleans": {
+  "main": "neworleans",
+  "also": []
+ },
+ "normFocus|keys|classical": {
+  "main": "classical",
+  "also": []
+ },
+ "normFocus|keys|pop": {
+  "main": "pop",
+  "also": []
+ },
+ "normFocus|keys|prog": {
+  "main": "jazz",
+  "also": []
+ },
+ "normFocus|keys|fingerstyle": {
+  "main": "jazz",
+  "also": []
+ },
+ "normFocus|keys|flamenco": {
+  "main": "jazz",
+  "also": []
+ },
+ "normFocus|keys|metal": {
+  "main": "jazz",
+  "also": []
+ },
+ "normFocus|keys|country": {
+  "main": "jazz",
+  "also": []
+ },
+ "normFocus|keys|reggae": {
+  "main": "jazz",
+  "also": []
+ },
+ "normFocus|keys|null": {
+  "main": "jazz",
+  "also": []
+ },
+ "course|guitar": {
+  "def": {
+   "id": "guitar",
+   "name": {
+    "he": "גיטרה",
+    "en": "Guitar"
+   },
+   "short": {
+    "he": "גיטרה",
+    "en": "Guitar"
+   },
+   "color": "#FFD43B",
+   "glyph": "guitar",
+   "goal": "guitar",
+   "plays": [
+    "guitar"
+   ]
+  },
+  "areas": [
+   "instrument"
+  ],
+  "placement": null,
+  "da": true
+ },
+ "styles|guitar": {
+  "all": [
+   "jazz",
+   "brazil",
+   "afrocuban",
+   "soul",
+   "classical",
+   "pop",
+   "prog",
+   "fingerstyle",
+   "flamenco",
+   "metal",
+   "country",
+   "reggae"
+  ],
+  "main": [
+   "jazz",
+   "brazil",
+   "afrocuban",
+   "soul",
+   "classical",
+   "pop",
+   "prog"
+  ]
+ },
+ "normFocus|guitar|jazz": {
+  "main": "jazz",
+  "also": []
+ },
+ "normFocus|guitar|brazil": {
+  "main": "brazil",
+  "also": []
+ },
+ "normFocus|guitar|afrocuban": {
+  "main": "afrocuban",
+  "also": []
+ },
+ "normFocus|guitar|soul": {
+  "main": "soul",
+  "also": []
+ },
+ "normFocus|guitar|neworleans": {
+  "main": "jazz",
+  "also": []
+ },
+ "normFocus|guitar|classical": {
+  "main": "classical",
+  "also": []
+ },
+ "normFocus|guitar|pop": {
+  "main": "pop",
+  "also": []
+ },
+ "normFocus|guitar|prog": {
+  "main": "prog",
+  "also": []
+ },
+ "normFocus|guitar|fingerstyle": {
+  "main": "jazz",
+  "also": []
+ },
+ "normFocus|guitar|flamenco": {
+  "main": "jazz",
+  "also": []
+ },
+ "normFocus|guitar|metal": {
+  "main": "jazz",
+  "also": []
+ },
+ "normFocus|guitar|country": {
+  "main": "jazz",
+  "also": []
+ },
+ "normFocus|guitar|reggae": {
+  "main": "jazz",
+  "also": []
+ },
+ "normFocus|guitar|null": {
+  "main": "jazz",
+  "also": []
+ },
+ "course|bass": {
+  "def": {
+   "id": "bass",
+   "name": {
+    "he": "בס",
+    "en": "Bass"
+   },
+   "short": {
+    "he": "בס",
+    "en": "Bass"
+   },
+   "color": "#FF5FA2",
+   "glyph": "bass",
+   "goal": "guitar",
+   "plays": [
+    "bass"
+   ]
+  },
+  "areas": [
+   "instrument"
+  ],
+  "placement": null,
+  "da": true
+ },
+ "styles|bass": {
+  "all": [
+   "jazz",
+   "brazil",
+   "afrocuban",
+   "soul",
+   "neworleans",
+   "pop",
+   "prog"
+  ],
+  "main": [
+   "jazz",
+   "brazil",
+   "afrocuban",
+   "soul",
+   "neworleans",
+   "pop",
+   "prog"
+  ]
+ },
+ "normFocus|bass|jazz": {
+  "main": "jazz",
+  "also": []
+ },
+ "normFocus|bass|brazil": {
+  "main": "brazil",
+  "also": []
+ },
+ "normFocus|bass|afrocuban": {
+  "main": "afrocuban",
+  "also": []
+ },
+ "normFocus|bass|soul": {
+  "main": "soul",
+  "also": []
+ },
+ "normFocus|bass|neworleans": {
+  "main": "neworleans",
+  "also": []
+ },
+ "normFocus|bass|classical": {
+  "main": "jazz",
+  "also": []
+ },
+ "normFocus|bass|pop": {
+  "main": "pop",
+  "also": []
+ },
+ "normFocus|bass|prog": {
+  "main": "prog",
+  "also": []
+ },
+ "normFocus|bass|fingerstyle": {
+  "main": "jazz",
+  "also": []
+ },
+ "normFocus|bass|flamenco": {
+  "main": "jazz",
+  "also": []
+ },
+ "normFocus|bass|metal": {
+  "main": "jazz",
+  "also": []
+ },
+ "normFocus|bass|country": {
+  "main": "jazz",
+  "also": []
+ },
+ "normFocus|bass|reggae": {
+  "main": "jazz",
+  "also": []
+ },
+ "normFocus|bass|null": {
+  "main": "jazz",
+  "also": []
+ },
+ "course|drums": {
+  "def": {
+   "id": "drums",
+   "name": {
+    "he": "תופים",
+    "en": "Drums"
+   },
+   "short": {
+    "he": "תופים",
+    "en": "Drums"
+   },
+   "color": "#4CD07D",
+   "glyph": "drums",
+   "goal": "general",
+   "plays": [
+    "drums"
+   ],
+   "note": {
+    "en": "Best with an e-kit by MIDI",
+    "he": "הכי טוב עם תופים אלקטרוניים ב-MIDI"
+   }
+  },
+  "areas": [
+   "instrument",
+   "time"
+  ],
+  "placement": null,
+  "da": false
+ },
+ "styles|drums": {
+  "all": [
+   "jazz",
+   "brazil",
+   "afrocuban",
+   "soul",
+   "neworleans",
+   "pop",
+   "prog"
+  ],
+  "main": [
+   "jazz",
+   "brazil",
+   "afrocuban",
+   "soul",
+   "neworleans",
+   "pop",
+   "prog"
+  ]
+ },
+ "normFocus|drums|jazz": {
+  "main": "jazz",
+  "also": []
+ },
+ "normFocus|drums|brazil": {
+  "main": "brazil",
+  "also": []
+ },
+ "normFocus|drums|afrocuban": {
+  "main": "afrocuban",
+  "also": []
+ },
+ "normFocus|drums|soul": {
+  "main": "soul",
+  "also": []
+ },
+ "normFocus|drums|neworleans": {
+  "main": "neworleans",
+  "also": []
+ },
+ "normFocus|drums|classical": {
+  "main": "jazz",
+  "also": []
+ },
+ "normFocus|drums|pop": {
+  "main": "pop",
+  "also": []
+ },
+ "normFocus|drums|prog": {
+  "main": "prog",
+  "also": []
+ },
+ "normFocus|drums|fingerstyle": {
+  "main": "jazz",
+  "also": []
+ },
+ "normFocus|drums|flamenco": {
+  "main": "jazz",
+  "also": []
+ },
+ "normFocus|drums|metal": {
+  "main": "jazz",
+  "also": []
+ },
+ "normFocus|drums|country": {
+  "main": "jazz",
+  "also": []
+ },
+ "normFocus|drums|reggae": {
+  "main": "jazz",
+  "also": []
+ },
+ "normFocus|drums|null": {
+  "main": "jazz",
+  "also": []
+ },
+ "courseOf|ear": "ear",
+ "courseOf|voice": "voice",
+ "courseOf|keys": "keys",
+ "courseOf|guitar": "guitar",
+ "courseOf|bass": "bass",
+ "courseOf|drums": "drums",
+ "courseOf|jazz": "ear",
+ "courseOf|exam": "ear",
+ "courseOf|piano": "ear",
+ "courseOf|sax": "ear",
+ "courseOf|": "ear",
+ "courseOf|x": "ear",
+ "COURSE_IDS": [
+  "ear",
+  "voice",
+  "keys",
+  "guitar",
+  "bass",
+  "drums"
+ ]
+}

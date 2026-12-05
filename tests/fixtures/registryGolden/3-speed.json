@@ -1,0 +1,161 @@
+{
+ "nps|piano|-1": {
+  "bench": 1.8,
+  "speed": 2.2
+ },
+ "nps|piano|0": {
+  "bench": 1.8,
+  "speed": 2.2
+ },
+ "nps|piano|1": {
+  "bench": 2,
+  "speed": 2.67
+ },
+ "nps|piano|2": {
+  "bench": 2.5,
+  "speed": 3.47
+ },
+ "nps|piano|3": {
+  "bench": 3.3,
+  "speed": 4.2
+ },
+ "nps|piano|4": {
+  "bench": 4,
+  "speed": 5.07
+ },
+ "nps|piano|5": {
+  "bench": 4.8,
+  "speed": 5.33
+ },
+ "nps|piano|6": {
+  "bench": 5.3,
+  "speed": 5.87
+ },
+ "nps|piano|7": {
+  "bench": 5.9,
+  "speed": 6.5
+ },
+ "nps|piano|8": {
+  "bench": 7,
+  "speed": 7.5
+ },
+ "nps|piano|9": {
+  "bench": 7,
+  "speed": 7.5
+ },
+ "nps|guitar|-1": {
+  "bench": 1.3,
+  "speed": 1.6
+ },
+ "nps|guitar|0": {
+  "bench": 1.3,
+  "speed": 1.6
+ },
+ "nps|guitar|1": {
+  "bench": 1.6,
+  "speed": 2
+ },
+ "nps|guitar|2": {
+  "bench": 2,
+  "speed": 2.67
+ },
+ "nps|guitar|3": {
+  "bench": 2.67,
+  "speed": 3.2
+ },
+ "nps|guitar|4": {
+  "bench": 3.2,
+  "speed": 3.73
+ },
+ "nps|guitar|5": {
+  "bench": 3.73,
+  "speed": 4.2
+ },
+ "nps|guitar|6": {
+  "bench": 4.2,
+  "speed": 4.8
+ },
+ "nps|guitar|7": {
+  "bench": 4.8,
+  "speed": 5.8
+ },
+ "nps|guitar|8": {
+  "bench": 5.8,
+  "speed": 6.4
+ },
+ "nps|guitar|9": {
+  "bench": 5.8,
+  "speed": 6.4
+ },
+ "nps|bass|-1": {
+  "bench": 1.17,
+  "speed": 1.33
+ },
+ "nps|bass|0": {
+  "bench": 1.17,
+  "speed": 1.33
+ },
+ "nps|bass|1": {
+  "bench": 1.17,
+  "speed": 1.5
+ },
+ "nps|bass|2": {
+  "bench": 1.4,
+  "speed": 2.67
+ },
+ "nps|bass|3": {
+  "bench": 2.67,
+  "speed": 3.33
+ },
+ "nps|bass|4": {
+  "bench": 2.67,
+  "speed": 3.33
+ },
+ "nps|bass|5": {
+  "bench": 3.33,
+  "speed": 4
+ },
+ "nps|bass|6": {
+  "bench": 3.33,
+  "speed": 4
+ },
+ "nps|bass|7": {
+  "bench": 3.33,
+  "speed": 4
+ },
+ "nps|bass|8": {
+  "bench": 4,
+  "speed": 4.4
+ },
+ "nps|bass|9": {
+  "bench": 4,
+  "speed": 4.4
+ },
+ "tierBounds|piano": [
+  1.9,
+  2.1,
+  2.8,
+  3.6,
+  4.4,
+  5,
+  5.6,
+  6.5
+ ],
+ "tierBounds|guitar": [
+  1.45,
+  1.8,
+  2.35,
+  2.93,
+  3.47,
+  3.97,
+  4.5,
+  5.3
+ ],
+ "topTier|ear": 8,
+ "topTier|voice": 7,
+ "topTier|keys": 8,
+ "topTier|guitar": 8,
+ "topTier|bass": 8,
+ "topTier|drums": 8,
+ "topTier|sax": 8
+}

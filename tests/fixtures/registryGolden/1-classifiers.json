@@ -1,0 +1,4739 @@
+{
+ "families": {
+  "accomp": {
+   "courseOfFamily": "keys",
+   "itemCourse": "keys",
+   "instrumentOf": "piano",
+   "instOfFamily": "piano",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": true,
+    "guitar": false,
+    "bass": false,
+    "drums": false
+   },
+   "evenCvWrites": 1,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "advanced": {
+   "courseOfFamily": "keys",
+   "itemCourse": "keys",
+   "instrumentOf": "piano",
+   "instOfFamily": "piano",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": true,
+    "guitar": false,
+    "bass": false,
+    "drums": false
+   },
+   "evenCvWrites": 1,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "arpeggios": {
+   "courseOfFamily": "keys",
+   "itemCourse": "keys",
+   "instrumentOf": "piano",
+   "instOfFamily": "piano",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": true,
+    "guitar": false,
+    "bass": false,
+    "drums": false
+   },
+   "evenCvWrites": 1,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "b-barry": {
+   "courseOfFamily": "bass",
+   "itemCourse": "bass",
+   "instrumentOf": "bass",
+   "instOfFamily": "bass",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": false,
+    "guitar": false,
+    "bass": true,
+    "drums": false
+   },
+   "evenCvWrites": 0,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "b-bebop": {
+   "courseOfFamily": "bass",
+   "itemCourse": "bass",
+   "instrumentOf": "bass",
+   "instOfFamily": "bass",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": false,
+    "guitar": false,
+    "bass": true,
+    "drums": false
+   },
+   "evenCvWrites": 0,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "b-cadlib": {
+   "courseOfFamily": "bass",
+   "itemCourse": "bass",
+   "instrumentOf": "bass",
+   "instOfFamily": "bass",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": false,
+    "guitar": false,
+    "bass": true,
+    "drums": false
+   },
+   "evenCvWrites": 0,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "b-chord": {
+   "courseOfFamily": "bass",
+   "itemCourse": "bass",
+   "instrumentOf": "bass",
+   "instOfFamily": "bass",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": false,
+    "guitar": false,
+    "bass": true,
+    "drums": false
+   },
+   "evenCvWrites": 0,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "b-counter": {
+   "courseOfFamily": "bass",
+   "itemCourse": "bass",
+   "instrumentOf": "bass",
+   "instOfFamily": "bass",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": false,
+    "guitar": false,
+    "bass": true,
+    "drums": false
+   },
+   "evenCvWrites": 0,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "b-ctx": {
+   "courseOfFamily": "bass",
+   "itemCourse": "bass",
+   "instrumentOf": "bass",
+   "instOfFamily": "bass",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": false,
+    "guitar": false,
+    "bass": true,
+    "drums": false
+   },
+   "evenCvWrites": 0,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "b-ear": {
+   "courseOfFamily": "bass",
+   "itemCourse": "bass",
+   "instrumentOf": "bass",
+   "instOfFamily": "bass",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": false,
+    "guitar": false,
+    "bass": true,
+    "drums": false
+   },
+   "evenCvWrites": 0,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "b-ext": {
+   "courseOfFamily": "bass",
+   "itemCourse": "bass",
+   "instrumentOf": "bass",
+   "instOfFamily": "bass",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": false,
+    "guitar": false,
+    "bass": true,
+    "drums": false
+   },
+   "evenCvWrites": 0,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "b-feel": {
+   "courseOfFamily": "bass",
+   "itemCourse": "bass",
+   "instrumentOf": "bass",
+   "instOfFamily": "bass",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": false,
+    "guitar": false,
+    "bass": true,
+    "drums": false
+   },
+   "evenCvWrites": 0,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "b-first": {
+   "courseOfFamily": "bass",
+   "itemCourse": "bass",
+   "instrumentOf": "bass",
+   "instOfFamily": "bass",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": false,
+    "guitar": false,
+    "bass": true,
+    "drums": false
+   },
+   "evenCvWrites": 0,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "b-fret": {
+   "courseOfFamily": "bass",
+   "itemCourse": "bass",
+   "instrumentOf": "bass",
+   "instOfFamily": "bass",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": false,
+    "guitar": false,
+    "bass": true,
+    "drums": false
+   },
+   "evenCvWrites": 0,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "b-game-rootsear": {
+   "courseOfFamily": "bass",
+   "itemCourse": "bass",
+   "instrumentOf": "bass",
+   "instOfFamily": "bass",
+   "isGameKeyFamily": true,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": false,
+    "guitar": false,
+    "bass": true,
+    "drums": false
+   },
+   "evenCvWrites": 0,
+   "gameKeyTitle": "Roots by Ear",
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "b-ghost": {
+   "courseOfFamily": "bass",
+   "itemCourse": "bass",
+   "instrumentOf": "bass",
+   "instOfFamily": "bass",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": false,
+    "guitar": false,
+    "bass": true,
+    "drums": false
+   },
+   "evenCvWrites": 0,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "b-gig": {
+   "courseOfFamily": "bass",
+   "itemCourse": "bass",
+   "instrumentOf": "bass",
+   "instOfFamily": "bass",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": false,
+    "guitar": false,
+    "bass": true,
+    "drums": false
+   },
+   "evenCvWrites": 0,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "b-harrisline": {
+   "courseOfFamily": "bass",
+   "itemCourse": "bass",
+   "instrumentOf": "bass",
+   "instOfFamily": "bass",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": false,
+    "guitar": false,
+    "bass": true,
+    "drums": false
+   },
+   "evenCvWrites": 0,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "b-hlfast": {
+   "courseOfFamily": "bass",
+   "itemCourse": "bass",
+   "instrumentOf": "bass",
+   "instOfFamily": "bass",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": false,
+    "guitar": false,
+    "bass": true,
+    "drums": false
+   },
+   "evenCvWrites": 0,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "b-impro": {
+   "courseOfFamily": "bass",
+   "itemCourse": "bass",
+   "instrumentOf": "bass",
+   "instOfFamily": "bass",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": false,
+    "guitar": false,
+    "bass": true,
+    "drums": false
+   },
+   "evenCvWrites": 0,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "b-jform": {
+   "courseOfFamily": "bass",
+   "itemCourse": "bass",
+   "instrumentOf": "bass",
+   "instOfFamily": "bass",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": false,
+    "guitar": false,
+    "bass": true,
+    "drums": false
+   },
+   "evenCvWrites": 0,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "b-keys": {
+   "courseOfFamily": "bass",
+   "itemCourse": "bass",
+   "instrumentOf": "bass",
+   "instOfFamily": "bass",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": false,
+    "guitar": false,
+    "bass": true,
+    "drums": false
+   },
+   "evenCvWrites": 0,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "b-latin": {
+   "courseOfFamily": "bass",
+   "itemCourse": "bass",
+   "instrumentOf": "bass",
+   "instOfFamily": "bass",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": false,
+    "guitar": false,
+    "bass": true,
+    "drums": false
+   },
+   "evenCvWrites": 0,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "b-legato": {
+   "courseOfFamily": "bass",
+   "itemCourse": "bass",
+   "instrumentOf": "bass",
+   "instOfFamily": "bass",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": false,
+    "guitar": false,
+    "bass": true,
+    "drums": false
+   },
+   "evenCvWrites": 0,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "b-length": {
+   "courseOfFamily": "bass",
+   "itemCourse": "bass",
+   "instrumentOf": "bass",
+   "instOfFamily": "bass",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": false,
+    "guitar": false,
+    "bass": true,
+    "drums": false
+   },
+   "evenCvWrites": 0,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "b-nola": {
+   "courseOfFamily": "bass",
+   "itemCourse": "bass",
+   "instrumentOf": "bass",
+   "instOfFamily": "bass",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": false,
+    "guitar": false,
+    "bass": true,
+    "drums": false
+   },
+   "evenCvWrites": 0,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "b-odd": {
+   "courseOfFamily": "bass",
+   "itemCourse": "bass",
+   "instrumentOf": "bass",
+   "instOfFamily": "bass",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": false,
+    "guitar": false,
+    "bass": true,
+    "drums": false
+   },
+   "evenCvWrites": 0,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "b-phrase": {
+   "courseOfFamily": "bass",
+   "itemCourse": "bass",
+   "instrumentOf": "bass",
+   "instOfFamily": "bass",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": false,
+    "guitar": false,
+    "bass": true,
+    "drums": false
+   },
+   "evenCvWrites": 0,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "b-pick": {
+   "courseOfFamily": "bass",
+   "itemCourse": "bass",
+   "instrumentOf": "bass",
+   "instOfFamily": "bass",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": false,
+    "guitar": false,
+    "bass": true,
+    "drums": false
+   },
+   "evenCvWrites": 0,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "b-pluck": {
+   "courseOfFamily": "bass",
+   "itemCourse": "bass",
+   "instrumentOf": "bass",
+   "instOfFamily": "bass",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": false,
+    "guitar": false,
+    "bass": true,
+    "drums": false
+   },
+   "evenCvWrites": 0,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "b-pocket": {
+   "courseOfFamily": "bass",
+   "itemCourse": "bass",
+   "instrumentOf": "bass",
+   "instOfFamily": "bass",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": false,
+    "guitar": false,
+    "bass": true,
+    "drums": false
+   },
+   "evenCvWrites": 0,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "b-poly": {
+   "courseOfFamily": "bass",
+   "itemCourse": "bass",
+   "instrumentOf": "bass",
+   "instOfFamily": "bass",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": false,
+    "guitar": false,
+    "bass": true,
+    "drums": false
+   },
+   "evenCvWrites": 0,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "b-posread": {
+   "courseOfFamily": "bass",
+   "itemCourse": "bass",
+   "instrumentOf": "bass",
+   "instOfFamily": "bass",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": false,
+    "guitar": false,
+    "bass": true,
+    "drums": false
+   },
+   "evenCvWrites": 0,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "b-prog": {
+   "courseOfFamily": "bass",
+   "itemCourse": "bass",
+   "instrumentOf": "bass",
+   "instOfFamily": "bass",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": false,
+    "guitar": false,
+    "bass": true,
+    "drums": false
+   },
+   "evenCvWrites": 0,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "b-read": {
+   "courseOfFamily": "bass",
+   "itemCourse": "bass",
+   "instrumentOf": "bass",
+   "instOfFamily": "bass",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": false,
+    "guitar": false,
+    "bass": true,
+    "drums": false
+   },
+   "evenCvWrites": 0,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "b-riff": {
+   "courseOfFamily": "bass",
+   "itemCourse": "bass",
+   "instrumentOf": "bass",
+   "instOfFamily": "bass",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": false,
+    "guitar": false,
+    "bass": true,
+    "drums": false
+   },
+   "evenCvWrites": 0,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "b-scale": {
+   "courseOfFamily": "bass",
+   "itemCourse": "bass",
+   "instrumentOf": "bass",
+   "instOfFamily": "bass",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": false,
+    "guitar": false,
+    "bass": true,
+    "drums": false
+   },
+   "evenCvWrites": 0,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "b-slap": {
+   "courseOfFamily": "bass",
+   "itemCourse": "bass",
+   "instrumentOf": "bass",
+   "instOfFamily": "bass",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": false,
+    "guitar": false,
+    "bass": true,
+    "drums": false
+   },
+   "evenCvWrites": 0,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "b-solo": {
+   "courseOfFamily": "bass",
+   "itemCourse": "bass",
+   "instrumentOf": "bass",
+   "instOfFamily": "bass",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": false,
+    "guitar": false,
+    "bass": true,
+    "drums": false
+   },
+   "evenCvWrites": 0,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "b-soul": {
+   "courseOfFamily": "bass",
+   "itemCourse": "bass",
+   "instrumentOf": "bass",
+   "instOfFamily": "bass",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": false,
+    "guitar": false,
+    "bass": true,
+    "drums": false
+   },
+   "evenCvWrites": 0,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "b-std": {
+   "courseOfFamily": "bass",
+   "itemCourse": "bass",
+   "instrumentOf": "bass",
+   "instOfFamily": "bass",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": false,
+    "guitar": false,
+    "bass": true,
+    "drums": false
+   },
+   "evenCvWrites": 0,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "b-styles": {
+   "courseOfFamily": "bass",
+   "itemCourse": "bass",
+   "instrumentOf": "bass",
+   "instOfFamily": "bass",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": false,
+    "guitar": false,
+    "bass": true,
+    "drums": false
+   },
+   "evenCvWrites": 0,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "b-swing": {
+   "courseOfFamily": "bass",
+   "itemCourse": "bass",
+   "instrumentOf": "bass",
+   "instOfFamily": "bass",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": false,
+    "guitar": false,
+    "bass": true,
+    "drums": false
+   },
+   "evenCvWrites": 0,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "b-time": {
+   "courseOfFamily": "bass",
+   "itemCourse": "bass",
+   "instrumentOf": "bass",
+   "instOfFamily": "bass",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": false,
+    "guitar": false,
+    "bass": true,
+    "drums": false
+   },
+   "evenCvWrites": 0,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "b-tpair": {
+   "courseOfFamily": "bass",
+   "itemCourse": "bass",
+   "instrumentOf": "bass",
+   "instOfFamily": "bass",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": false,
+    "guitar": false,
+    "bass": true,
+    "drums": false
+   },
+   "evenCvWrites": 0,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "b-tune": {
+   "courseOfFamily": "bass",
+   "itemCourse": "bass",
+   "instrumentOf": "bass",
+   "instOfFamily": "bass",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": false,
+    "guitar": false,
+    "bass": true,
+    "drums": false
+   },
+   "evenCvWrites": 0,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "b-up-arco": {
+   "courseOfFamily": "bass",
+   "itemCourse": "bass",
+   "instrumentOf": "bass",
+   "instOfFamily": "bass",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": false,
+    "guitar": false,
+    "bass": true,
+    "drums": false
+   },
+   "evenCvWrites": 0,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "b-up-pizz": {
+   "courseOfFamily": "bass",
+   "itemCourse": "bass",
+   "instrumentOf": "bass",
+   "instOfFamily": "bass",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": false,
+    "guitar": false,
+    "bass": true,
+    "drums": false
+   },
+   "evenCvWrites": 0,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "b-up-pos": {
+   "courseOfFamily": "bass",
+   "itemCourse": "bass",
+   "instrumentOf": "bass",
+   "instOfFamily": "bass",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": false,
+    "guitar": false,
+    "bass": true,
+    "drums": false
+   },
+   "evenCvWrites": 0,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "b-up-read": {
+   "courseOfFamily": "bass",
+   "itemCourse": "bass",
+   "instrumentOf": "bass",
+   "instOfFamily": "bass",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": false,
+    "guitar": false,
+    "bass": true,
+    "drums": false
+   },
+   "evenCvWrites": 0,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "b-up-scales": {
+   "courseOfFamily": "bass",
+   "itemCourse": "bass",
+   "instrumentOf": "bass",
+   "instOfFamily": "bass",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": false,
+    "guitar": false,
+    "bass": true,
+    "drums": false
+   },
+   "evenCvWrites": 0,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "b-up-walk": {
+   "courseOfFamily": "bass",
+   "itemCourse": "bass",
+   "instrumentOf": "bass",
+   "instOfFamily": "bass",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": false,
+    "guitar": false,
+    "bass": true,
+    "drums": false
+   },
+   "evenCvWrites": 0,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "b-walk": {
+   "courseOfFamily": "bass",
+   "itemCourse": "bass",
+   "instrumentOf": "bass",
+   "instOfFamily": "bass",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": false,
+    "guitar": false,
+    "bass": true,
+    "drums": false
+   },
+   "evenCvWrites": 0,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "cadences": {
+   "courseOfFamily": "keys",
+   "itemCourse": "keys",
+   "instrumentOf": "piano",
+   "instOfFamily": "piano",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": true,
+    "guitar": false,
+    "bass": false,
+    "drums": false
+   },
+   "evenCvWrites": 1,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "control": {
+   "courseOfFamily": "keys",
+   "itemCourse": "keys",
+   "instrumentOf": "piano",
+   "instOfFamily": "piano",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": true,
+    "guitar": false,
+    "bass": false,
+    "drums": false
+   },
+   "evenCvWrites": 1,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "custom": {
+   "courseOfFamily": "keys",
+   "itemCourse": "keys",
+   "instrumentOf": null,
+   "instOfFamily": "piano",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": false,
+    "guitar": false,
+    "bass": false,
+    "drums": false
+   },
+   "evenCvWrites": 0,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "d-brush": {
+   "courseOfFamily": "drums",
+   "itemCourse": "drums",
+   "instrumentOf": null,
+   "instOfFamily": "drums",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": false,
+    "guitar": false,
+    "bass": false,
+    "drums": true
+   },
+   "evenCvWrites": 0,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "d-chapin": {
+   "courseOfFamily": "drums",
+   "itemCourse": "drums",
+   "instrumentOf": null,
+   "instOfFamily": "drums",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": false,
+    "guitar": false,
+    "bass": false,
+    "drums": true
+   },
+   "evenCvWrites": 0,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "d-count": {
+   "courseOfFamily": "drums",
+   "itemCourse": "drums",
+   "instrumentOf": null,
+   "instOfFamily": "drums",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": false,
+    "guitar": false,
+    "bass": false,
+    "drums": true
+   },
+   "evenCvWrites": 0,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "d-diddles": {
+   "courseOfFamily": "drums",
+   "itemCourse": "drums",
+   "instrumentOf": null,
+   "instOfFamily": "drums",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": false,
+    "guitar": false,
+    "bass": false,
+    "drums": true
+   },
+   "evenCvWrites": 0,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "d-ear": {
+   "courseOfFamily": "drums",
+   "itemCourse": "drums",
+   "instrumentOf": null,
+   "instOfFamily": "drums",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": false,
+    "guitar": false,
+    "bass": false,
+    "drums": true
+   },
+   "evenCvWrites": 0,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "d-feet": {
+   "courseOfFamily": "drums",
+   "itemCourse": "drums",
+   "instrumentOf": null,
+   "instOfFamily": "drums",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": false,
+    "guitar": false,
+    "bass": false,
+    "drums": true
+   },
+   "evenCvWrites": 0,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "d-fills": {
+   "courseOfFamily": "drums",
+   "itemCourse": "drums",
+   "instrumentOf": null,
+   "instOfFamily": "drums",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": false,
+    "guitar": false,
+    "bass": false,
+    "drums": true
+   },
+   "evenCvWrites": 0,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "d-first": {
+   "courseOfFamily": "drums",
+   "itemCourse": "drums",
+   "instrumentOf": null,
+   "instOfFamily": "drums",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": false,
+    "guitar": false,
+    "bass": false,
+    "drums": true
+   },
+   "evenCvWrites": 0,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "d-form": {
+   "courseOfFamily": "drums",
+   "itemCourse": "drums",
+   "instrumentOf": null,
+   "instOfFamily": "drums",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": false,
+    "guitar": false,
+    "bass": false,
+    "drums": true
+   },
+   "evenCvWrites": 0,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "d-funk": {
+   "courseOfFamily": "drums",
+   "itemCourse": "drums",
+   "instrumentOf": null,
+   "instOfFamily": "drums",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": false,
+    "guitar": false,
+    "bass": false,
+    "drums": true
+   },
+   "evenCvWrites": 0,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "d-indep": {
+   "courseOfFamily": "drums",
+   "itemCourse": "drums",
+   "instrumentOf": null,
+   "instOfFamily": "drums",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": false,
+    "guitar": false,
+    "bass": false,
+    "drums": true
+   },
+   "evenCvWrites": 0,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "d-jazz": {
+   "courseOfFamily": "drums",
+   "itemCourse": "drums",
+   "instrumentOf": null,
+   "instOfFamily": "drums",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": false,
+    "guitar": false,
+    "bass": false,
+    "drums": true
+   },
+   "evenCvWrites": 0,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "d-latin": {
+   "courseOfFamily": "drums",
+   "itemCourse": "drums",
+   "instrumentOf": null,
+   "instOfFamily": "drums",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": false,
+    "guitar": false,
+    "bass": false,
+    "drums": true
+   },
+   "evenCvWrites": 0,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "d-linear": {
+   "courseOfFamily": "drums",
+   "itemCourse": "drums",
+   "instrumentOf": null,
+   "instOfFamily": "drums",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": false,
+    "guitar": false,
+    "bass": false,
+    "drums": true
+   },
+   "evenCvWrites": 0,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "d-mideast": {
+   "courseOfFamily": "drums",
+   "itemCourse": "drums",
+   "instrumentOf": null,
+   "instOfFamily": "drums",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": false,
+    "guitar": false,
+    "bass": false,
+    "drums": true
+   },
+   "evenCvWrites": 0,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "d-notation": {
+   "courseOfFamily": "drums",
+   "itemCourse": "drums",
+   "instrumentOf": null,
+   "instOfFamily": "drums",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": false,
+    "guitar": false,
+    "bass": false,
+    "drums": true
+   },
+   "evenCvWrites": 0,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "d-oddtempo": {
+   "courseOfFamily": "drums",
+   "itemCourse": "drums",
+   "instrumentOf": null,
+   "instOfFamily": "drums",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": false,
+    "guitar": false,
+    "bass": false,
+    "drums": true
+   },
+   "evenCvWrites": 0,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "d-pas": {
+   "courseOfFamily": "drums",
+   "itemCourse": "drums",
+   "instrumentOf": null,
+   "instOfFamily": "drums",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": false,
+    "guitar": false,
+    "bass": false,
+    "drums": true
+   },
+   "evenCvWrites": 0,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "d-prog": {
+   "courseOfFamily": "drums",
+   "itemCourse": "drums",
+   "instrumentOf": null,
+   "instOfFamily": "drums",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": false,
+    "guitar": false,
+    "bass": false,
+    "drums": true
+   },
+   "evenCvWrites": 0,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "d-read": {
+   "courseOfFamily": "drums",
+   "itemCourse": "drums",
+   "instrumentOf": null,
+   "instOfFamily": "drums",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": false,
+    "guitar": false,
+    "bass": false,
+    "drums": true
+   },
+   "evenCvWrites": 0,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "d-rock": {
+   "courseOfFamily": "drums",
+   "itemCourse": "drums",
+   "instrumentOf": null,
+   "instOfFamily": "drums",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": false,
+    "guitar": false,
+    "bass": false,
+    "drums": true
+   },
+   "evenCvWrites": 0,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "d-rolls": {
+   "courseOfFamily": "drums",
+   "itemCourse": "drums",
+   "instrumentOf": null,
+   "instOfFamily": "drums",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": false,
+    "guitar": false,
+    "bass": false,
+    "drums": true
+   },
+   "evenCvWrites": 0,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "d-shuffle": {
+   "courseOfFamily": "drums",
+   "itemCourse": "drums",
+   "instrumentOf": null,
+   "instOfFamily": "drums",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": false,
+    "guitar": false,
+    "bass": false,
+    "drums": true
+   },
+   "evenCvWrites": 0,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "d-song": {
+   "courseOfFamily": "drums",
+   "itemCourse": "drums",
+   "instrumentOf": null,
+   "instOfFamily": "drums",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": false,
+    "guitar": false,
+    "bass": false,
+    "drums": true
+   },
+   "evenCvWrites": 0,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "d-stick": {
+   "courseOfFamily": "drums",
+   "itemCourse": "drums",
+   "instrumentOf": null,
+   "instOfFamily": "drums",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": false,
+    "guitar": false,
+    "bass": false,
+    "drums": true
+   },
+   "evenCvWrites": 0,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "d-strokes": {
+   "courseOfFamily": "drums",
+   "itemCourse": "drums",
+   "instrumentOf": null,
+   "instOfFamily": "drums",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": false,
+    "guitar": false,
+    "bass": false,
+    "drums": true
+   },
+   "evenCvWrites": 0,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "d-synco": {
+   "courseOfFamily": "drums",
+   "itemCourse": "drums",
+   "instrumentOf": null,
+   "instOfFamily": "drums",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": false,
+    "guitar": false,
+    "bass": false,
+    "drums": true
+   },
+   "evenCvWrites": 0,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "d-time": {
+   "courseOfFamily": "drums",
+   "itemCourse": "drums",
+   "instrumentOf": null,
+   "instOfFamily": "drums",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": false,
+    "guitar": false,
+    "bass": false,
+    "drums": true
+   },
+   "evenCvWrites": 0,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "d-trade": {
+   "courseOfFamily": "drums",
+   "itemCourse": "drums",
+   "instrumentOf": null,
+   "instOfFamily": "drums",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": false,
+    "guitar": false,
+    "bass": false,
+    "drums": true
+   },
+   "evenCvWrites": 0,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "fingers": {
+   "courseOfFamily": "keys",
+   "itemCourse": "keys",
+   "instrumentOf": "piano",
+   "instOfFamily": "piano",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": true,
+    "guitar": false,
+    "bass": false,
+    "drums": false
+   },
+   "evenCvWrites": 1,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "g-arps": {
+   "courseOfFamily": "guitar",
+   "itemCourse": "guitar",
+   "instrumentOf": "guitar",
+   "instOfFamily": "guitar",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": false,
+    "guitar": true,
+    "bass": false,
+    "drums": false
+   },
+   "evenCvWrites": 0,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "g-bass": {
+   "courseOfFamily": "guitar",
+   "itemCourse": "guitar",
+   "instrumentOf": "bass",
+   "instOfFamily": "guitar",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": false,
+    "guitar": true,
+    "bass": false,
+    "drums": false
+   },
+   "evenCvWrites": 0,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "g-bebop": {
+   "courseOfFamily": "guitar",
+   "itemCourse": "guitar",
+   "instrumentOf": "guitar",
+   "instOfFamily": "guitar",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": false,
+    "guitar": true,
+    "bass": false,
+    "drums": false
+   },
+   "evenCvWrites": 0,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "g-brazil": {
+   "courseOfFamily": "guitar",
+   "itemCourse": "guitar",
+   "instrumentOf": "guitar",
+   "instOfFamily": "guitar",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": false,
+    "guitar": true,
+    "bass": false,
+    "drums": false
+   },
+   "evenCvWrites": 0,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "g-cadlib": {
+   "courseOfFamily": "guitar",
+   "itemCourse": "guitar",
+   "instrumentOf": "guitar",
+   "instOfFamily": "guitar",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": false,
+    "guitar": true,
+    "bass": false,
+    "drums": false
+   },
+   "evenCvWrites": 0,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "g-chords": {
+   "courseOfFamily": "guitar",
+   "itemCourse": "guitar",
+   "instrumentOf": "guitar",
+   "instOfFamily": "guitar",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": false,
+    "guitar": true,
+    "bass": false,
+    "drums": false
+   },
+   "evenCvWrites": 0,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "g-cmarr": {
+   "courseOfFamily": "guitar",
+   "itemCourse": "guitar",
+   "instrumentOf": "guitar",
+   "instOfFamily": "guitar",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": false,
+    "guitar": true,
+    "bass": false,
+    "drums": false
+   },
+   "evenCvWrites": 0,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "g-cmel": {
+   "courseOfFamily": "guitar",
+   "itemCourse": "guitar",
+   "instrumentOf": "guitar",
+   "instOfFamily": "guitar",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": false,
+    "guitar": true,
+    "bass": false,
+    "drums": false
+   },
+   "evenCvWrites": 0,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "g-color": {
+   "courseOfFamily": "guitar",
+   "itemCourse": "guitar",
+   "instrumentOf": "guitar",
+   "instOfFamily": "guitar",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": false,
+    "guitar": true,
+    "bass": false,
+    "drums": false
+   },
+   "evenCvWrites": 0,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "g-ctone": {
+   "courseOfFamily": "guitar",
+   "itemCourse": "guitar",
+   "instrumentOf": "guitar",
+   "instOfFamily": "guitar",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": false,
+    "guitar": true,
+    "bass": false,
+    "drums": false
+   },
+   "evenCvWrites": 0,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "g-ctx": {
+   "courseOfFamily": "guitar",
+   "itemCourse": "guitar",
+   "instrumentOf": "guitar",
+   "instOfFamily": "guitar",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": false,
+    "guitar": true,
+    "bass": false,
+    "drums": false
+   },
+   "evenCvWrites": 0,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "g-ear": {
+   "courseOfFamily": "guitar",
+   "itemCourse": "guitar",
+   "instrumentOf": "guitar",
+   "instOfFamily": "guitar",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": false,
+    "guitar": true,
+    "bass": false,
+    "drums": false
+   },
+   "evenCvWrites": 0,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "g-fingerstyle": {
+   "courseOfFamily": "guitar",
+   "itemCourse": "guitar",
+   "instrumentOf": "guitar",
+   "instOfFamily": "guitar",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": false,
+    "guitar": true,
+    "bass": false,
+    "drums": false
+   },
+   "evenCvWrites": 0,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "g-first": {
+   "courseOfFamily": "guitar",
+   "itemCourse": "guitar",
+   "instrumentOf": "guitar",
+   "instOfFamily": "guitar",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": false,
+    "guitar": true,
+    "bass": false,
+    "drums": false
+   },
+   "evenCvWrites": 0,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "g-flamenco": {
+   "courseOfFamily": "guitar",
+   "itemCourse": "guitar",
+   "instrumentOf": "guitar",
+   "instOfFamily": "guitar",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": false,
+    "guitar": true,
+    "bass": false,
+    "drums": false
+   },
+   "evenCvWrites": 0,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "g-fretting": {
+   "courseOfFamily": "guitar",
+   "itemCourse": "guitar",
+   "instrumentOf": "guitar",
+   "instOfFamily": "guitar",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": false,
+    "guitar": true,
+    "bass": false,
+    "drums": false
+   },
+   "evenCvWrites": 0,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "g-fusion": {
+   "courseOfFamily": "guitar",
+   "itemCourse": "guitar",
+   "instrumentOf": "guitar",
+   "instOfFamily": "guitar",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": false,
+    "guitar": true,
+    "bass": false,
+    "drums": false
+   },
+   "evenCvWrites": 0,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "g-game-rootsear": {
+   "courseOfFamily": "guitar",
+   "itemCourse": "guitar",
+   "instrumentOf": "guitar",
+   "instOfFamily": "guitar",
+   "isGameKeyFamily": true,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": false,
+    "guitar": true,
+    "bass": false,
+    "drums": false
+   },
+   "evenCvWrites": 0,
+   "gameKeyTitle": "Roots by Ear",
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "g-gig": {
+   "courseOfFamily": "guitar",
+   "itemCourse": "guitar",
+   "instrumentOf": "guitar",
+   "instOfFamily": "guitar",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": false,
+    "guitar": true,
+    "bass": false,
+    "drums": false
+   },
+   "evenCvWrites": 0,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "g-guajeo": {
+   "courseOfFamily": "guitar",
+   "itemCourse": "guitar",
+   "instrumentOf": "guitar",
+   "instOfFamily": "guitar",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": false,
+    "guitar": true,
+    "bass": false,
+    "drums": false
+   },
+   "evenCvWrites": 0,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "g-harm": {
+   "courseOfFamily": "guitar",
+   "itemCourse": "guitar",
+   "instrumentOf": "guitar",
+   "instOfFamily": "guitar",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": false,
+    "guitar": true,
+    "bass": false,
+    "drums": false
+   },
+   "evenCvWrites": 0,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "g-harris": {
+   "courseOfFamily": "guitar",
+   "itemCourse": "guitar",
+   "instrumentOf": "guitar",
+   "instOfFamily": "guitar",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": false,
+    "guitar": true,
+    "bass": false,
+    "drums": false
+   },
+   "evenCvWrites": 0,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "g-harrisline": {
+   "courseOfFamily": "guitar",
+   "itemCourse": "guitar",
+   "instrumentOf": "guitar",
+   "instOfFamily": "guitar",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": false,
+    "guitar": true,
+    "bass": false,
+    "drums": false
+   },
+   "evenCvWrites": 0,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "g-hlfast": {
+   "courseOfFamily": "guitar",
+   "itemCourse": "guitar",
+   "instrumentOf": "guitar",
+   "instOfFamily": "guitar",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": false,
+    "guitar": true,
+    "bass": false,
+    "drums": false
+   },
+   "evenCvWrites": 0,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "g-impro": {
+   "courseOfFamily": "guitar",
+   "itemCourse": "guitar",
+   "instrumentOf": "guitar",
+   "instOfFamily": "guitar",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": false,
+    "guitar": true,
+    "bass": false,
+    "drums": false
+   },
+   "evenCvWrites": 0,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "g-jazz": {
+   "courseOfFamily": "guitar",
+   "itemCourse": "guitar",
+   "instrumentOf": "guitar",
+   "instOfFamily": "guitar",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": false,
+    "guitar": true,
+    "bass": false,
+    "drums": false
+   },
+   "evenCvWrites": 0,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "g-jblues": {
+   "courseOfFamily": "guitar",
+   "itemCourse": "guitar",
+   "instrumentOf": "guitar",
+   "instOfFamily": "guitar",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": false,
+    "guitar": true,
+    "bass": false,
+    "drums": false
+   },
+   "evenCvWrites": 0,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "g-keys": {
+   "courseOfFamily": "guitar",
+   "itemCourse": "guitar",
+   "instrumentOf": "guitar",
+   "instOfFamily": "guitar",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": false,
+    "guitar": true,
+    "bass": false,
+    "drums": false
+   },
+   "evenCvWrites": 0,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "g-lead": {
+   "courseOfFamily": "guitar",
+   "itemCourse": "guitar",
+   "instrumentOf": "guitar",
+   "instOfFamily": "guitar",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": false,
+    "guitar": true,
+    "bass": false,
+    "drums": false
+   },
+   "evenCvWrites": 0,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "g-legato": {
+   "courseOfFamily": "guitar",
+   "itemCourse": "guitar",
+   "instrumentOf": "guitar",
+   "instOfFamily": "guitar",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": false,
+    "guitar": true,
+    "bass": false,
+    "drums": false
+   },
+   "evenCvWrites": 0,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "g-meter": {
+   "courseOfFamily": "guitar",
+   "itemCourse": "guitar",
+   "instrumentOf": "guitar",
+   "instOfFamily": "guitar",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": false,
+    "guitar": true,
+    "bass": false,
+    "drums": false
+   },
+   "evenCvWrites": 0,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "g-phrase": {
+   "courseOfFamily": "guitar",
+   "itemCourse": "guitar",
+   "instrumentOf": "guitar",
+   "instOfFamily": "guitar",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": false,
+    "guitar": true,
+    "bass": false,
+    "drums": false
+   },
+   "evenCvWrites": 0,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "g-picking": {
+   "courseOfFamily": "guitar",
+   "itemCourse": "guitar",
+   "instrumentOf": "guitar",
+   "instOfFamily": "guitar",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": false,
+    "guitar": true,
+    "bass": false,
+    "drums": false
+   },
+   "evenCvWrites": 0,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "g-prog": {
+   "courseOfFamily": "guitar",
+   "itemCourse": "guitar",
+   "instrumentOf": "guitar",
+   "instOfFamily": "guitar",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": false,
+    "guitar": true,
+    "bass": false,
+    "drums": false
+   },
+   "evenCvWrites": 0,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "g-reading": {
+   "courseOfFamily": "guitar",
+   "itemCourse": "guitar",
+   "instrumentOf": "guitar",
+   "instOfFamily": "guitar",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": false,
+    "guitar": true,
+    "bass": false,
+    "drums": false
+   },
+   "evenCvWrites": 0,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "g-rhythm": {
+   "courseOfFamily": "guitar",
+   "itemCourse": "guitar",
+   "instrumentOf": "guitar",
+   "instOfFamily": "guitar",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": false,
+    "guitar": true,
+    "bass": false,
+    "drums": false
+   },
+   "evenCvWrites": 0,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "g-riff": {
+   "courseOfFamily": "guitar",
+   "itemCourse": "guitar",
+   "instrumentOf": "guitar",
+   "instOfFamily": "guitar",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": false,
+    "guitar": true,
+    "bass": false,
+    "drums": false
+   },
+   "evenCvWrites": 0,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "g-scales": {
+   "courseOfFamily": "guitar",
+   "itemCourse": "guitar",
+   "instrumentOf": "guitar",
+   "instOfFamily": "guitar",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": false,
+    "guitar": true,
+    "bass": false,
+    "drums": false
+   },
+   "evenCvWrites": 0,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "g-solo": {
+   "courseOfFamily": "guitar",
+   "itemCourse": "guitar",
+   "instrumentOf": "guitar",
+   "instOfFamily": "guitar",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": false,
+    "guitar": true,
+    "bass": false,
+    "drums": false
+   },
+   "evenCvWrites": 0,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "g-solojazz": {
+   "courseOfFamily": "guitar",
+   "itemCourse": "guitar",
+   "instrumentOf": "guitar",
+   "instOfFamily": "guitar",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": false,
+    "guitar": true,
+    "bass": false,
+    "drums": false
+   },
+   "evenCvWrites": 0,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "g-soul": {
+   "courseOfFamily": "guitar",
+   "itemCourse": "guitar",
+   "instrumentOf": "guitar",
+   "instOfFamily": "guitar",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": false,
+    "guitar": true,
+    "bass": false,
+    "drums": false
+   },
+   "evenCvWrites": 0,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "g-speed": {
+   "courseOfFamily": "guitar",
+   "itemCourse": "guitar",
+   "instrumentOf": "guitar",
+   "instOfFamily": "guitar",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": false,
+    "guitar": true,
+    "bass": false,
+    "drums": false
+   },
+   "evenCvWrites": 0,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "g-theory": {
+   "courseOfFamily": "guitar",
+   "itemCourse": "guitar",
+   "instrumentOf": "guitar",
+   "instOfFamily": "guitar",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": false,
+    "guitar": true,
+    "bass": false,
+    "drums": false
+   },
+   "evenCvWrites": 0,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "g-tpair": {
+   "courseOfFamily": "guitar",
+   "itemCourse": "guitar",
+   "instrumentOf": "guitar",
+   "instOfFamily": "guitar",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": false,
+    "guitar": true,
+    "bass": false,
+    "drums": false
+   },
+   "evenCvWrites": 0,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "g-tune": {
+   "courseOfFamily": "guitar",
+   "itemCourse": "guitar",
+   "instrumentOf": "guitar",
+   "instOfFamily": "guitar",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": false,
+    "guitar": true,
+    "bass": false,
+    "drums": false
+   },
+   "evenCvWrites": 0,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "g-vl": {
+   "courseOfFamily": "guitar",
+   "itemCourse": "guitar",
+   "instrumentOf": "guitar",
+   "instOfFamily": "guitar",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": false,
+    "guitar": true,
+    "bass": false,
+    "drums": false
+   },
+   "evenCvWrites": 0,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "harris": {
+   "courseOfFamily": "keys",
+   "itemCourse": "keys",
+   "instrumentOf": "piano",
+   "instOfFamily": "piano",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": true,
+    "guitar": false,
+    "bass": false,
+    "drums": false
+   },
+   "evenCvWrites": 1,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "jazz": {
+   "courseOfFamily": "keys",
+   "itemCourse": "keys",
+   "instrumentOf": "piano",
+   "instOfFamily": "piano",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": true,
+    "guitar": false,
+    "bass": false,
+    "drums": false
+   },
+   "evenCvWrites": 1,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "k-bebop": {
+   "courseOfFamily": "keys",
+   "itemCourse": "keys",
+   "instrumentOf": "piano",
+   "instOfFamily": "piano",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": true,
+    "guitar": false,
+    "bass": false,
+    "drums": false
+   },
+   "evenCvWrites": 1,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "k-brazil": {
+   "courseOfFamily": "keys",
+   "itemCourse": "keys",
+   "instrumentOf": "piano",
+   "instOfFamily": "piano",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": true,
+    "guitar": false,
+    "bass": false,
+    "drums": false
+   },
+   "evenCvWrites": 1,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "k-cadlib": {
+   "courseOfFamily": "keys",
+   "itemCourse": "keys",
+   "instrumentOf": "piano",
+   "instOfFamily": "piano",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": true,
+    "guitar": false,
+    "bass": false,
+    "drums": false
+   },
+   "evenCvWrites": 1,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "k-classic": {
+   "courseOfFamily": "keys",
+   "itemCourse": "keys",
+   "instrumentOf": "piano",
+   "instOfFamily": "piano",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": true,
+    "guitar": false,
+    "bass": false,
+    "drums": false
+   },
+   "evenCvWrites": 1,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "k-comp": {
+   "courseOfFamily": "keys",
+   "itemCourse": "keys",
+   "instrumentOf": "piano",
+   "instOfFamily": "piano",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": true,
+    "guitar": false,
+    "bass": false,
+    "drums": false
+   },
+   "evenCvWrites": 1,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "k-ctone": {
+   "courseOfFamily": "keys",
+   "itemCourse": "keys",
+   "instrumentOf": "piano",
+   "instOfFamily": "piano",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": true,
+    "guitar": false,
+    "bass": false,
+    "drums": false
+   },
+   "evenCvWrites": 1,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "k-ctx": {
+   "courseOfFamily": "keys",
+   "itemCourse": "keys",
+   "instrumentOf": "piano",
+   "instOfFamily": "piano",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": true,
+    "guitar": false,
+    "bass": false,
+    "drums": false
+   },
+   "evenCvWrites": 1,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "k-dimcol": {
+   "courseOfFamily": "keys",
+   "itemCourse": "keys",
+   "instrumentOf": "piano",
+   "instOfFamily": "piano",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": true,
+    "guitar": false,
+    "bass": false,
+    "drums": false
+   },
+   "evenCvWrites": 1,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "k-ear": {
+   "courseOfFamily": "keys",
+   "itemCourse": "keys",
+   "instrumentOf": "piano",
+   "instOfFamily": "piano",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": true,
+    "guitar": false,
+    "bass": false,
+    "drums": false
+   },
+   "evenCvWrites": 1,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "k-first": {
+   "courseOfFamily": "keys",
+   "itemCourse": "keys",
+   "instrumentOf": "piano",
+   "instOfFamily": "piano",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": true,
+    "guitar": false,
+    "bass": false,
+    "drums": false
+   },
+   "evenCvWrites": 1,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "k-game-call5432": {
+   "courseOfFamily": "keys",
+   "itemCourse": "keys",
+   "instrumentOf": "piano",
+   "instOfFamily": "piano",
+   "isGameKeyFamily": true,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": true,
+    "guitar": false,
+    "bass": false,
+    "drums": false
+   },
+   "evenCvWrites": 1,
+   "gameKeyTitle": "5-4-3-2 Call",
+   "itemIdVerified": false,
+   "itemIdVerifiedPlain": false
+  },
+  "k-game-rootsear": {
+   "courseOfFamily": "keys",
+   "itemCourse": "keys",
+   "instrumentOf": "piano",
+   "instOfFamily": "piano",
+   "isGameKeyFamily": true,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": true,
+    "guitar": false,
+    "bass": false,
+    "drums": false
+   },
+   "evenCvWrites": 1,
+   "gameKeyTitle": "Roots by Ear",
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "k-gig": {
+   "courseOfFamily": "keys",
+   "itemCourse": "keys",
+   "instrumentOf": "piano",
+   "instOfFamily": "piano",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": true,
+    "guitar": false,
+    "bass": false,
+    "drums": false
+   },
+   "evenCvWrites": 1,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "k-gospel": {
+   "courseOfFamily": "keys",
+   "itemCourse": "keys",
+   "instrumentOf": "piano",
+   "instOfFamily": "piano",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": true,
+    "guitar": false,
+    "bass": false,
+    "drums": false
+   },
+   "evenCvWrites": 1,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "k-harm": {
+   "courseOfFamily": "keys",
+   "itemCourse": "keys",
+   "instrumentOf": "piano",
+   "instOfFamily": "piano",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": true,
+    "guitar": false,
+    "bass": false,
+    "drums": false
+   },
+   "evenCvWrites": 1,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "k-harrisline": {
+   "courseOfFamily": "keys",
+   "itemCourse": "keys",
+   "instrumentOf": "piano",
+   "instOfFamily": "piano",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": true,
+    "guitar": false,
+    "bass": false,
+    "drums": false
+   },
+   "evenCvWrites": 1,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "k-hlfast": {
+   "courseOfFamily": "keys",
+   "itemCourse": "keys",
+   "instrumentOf": "piano",
+   "instOfFamily": "piano",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": true,
+    "guitar": false,
+    "bass": false,
+    "drums": false
+   },
+   "evenCvWrites": 1,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "k-impro": {
+   "courseOfFamily": "keys",
+   "itemCourse": "keys",
+   "instrumentOf": "piano",
+   "instOfFamily": "piano",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": true,
+    "guitar": false,
+    "bass": false,
+    "drums": false
+   },
+   "evenCvWrites": 1,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "k-indep": {
+   "courseOfFamily": "keys",
+   "itemCourse": "keys",
+   "instrumentOf": "piano",
+   "instOfFamily": "piano",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": true,
+    "guitar": false,
+    "bass": false,
+    "drums": false
+   },
+   "evenCvWrites": 1,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "k-keylick": {
+   "courseOfFamily": "keys",
+   "itemCourse": "keys",
+   "instrumentOf": "piano",
+   "instOfFamily": "piano",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": true,
+    "guitar": false,
+    "bass": false,
+    "drums": false
+   },
+   "evenCvWrites": 1,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "k-keys": {
+   "courseOfFamily": "keys",
+   "itemCourse": "keys",
+   "instrumentOf": "piano",
+   "instOfFamily": "piano",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": true,
+    "guitar": false,
+    "bass": false,
+    "drums": false
+   },
+   "evenCvWrites": 1,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "k-keyx": {
+   "courseOfFamily": "keys",
+   "itemCourse": "keys",
+   "instrumentOf": "piano",
+   "instOfFamily": "piano",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": true,
+    "guitar": false,
+    "bass": false,
+    "drums": false
+   },
+   "evenCvWrites": 1,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "k-lh": {
+   "courseOfFamily": "keys",
+   "itemCourse": "keys",
+   "instrumentOf": "piano",
+   "instOfFamily": "piano",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": true,
+    "guitar": false,
+    "bass": false,
+    "drums": false
+   },
+   "evenCvWrites": 1,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "k-mediant": {
+   "courseOfFamily": "keys",
+   "itemCourse": "keys",
+   "instrumentOf": "piano",
+   "instOfFamily": "piano",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": true,
+    "guitar": false,
+    "bass": false,
+    "drums": false
+   },
+   "evenCvWrites": 1,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "k-mmhm": {
+   "courseOfFamily": "keys",
+   "itemCourse": "keys",
+   "instrumentOf": "piano",
+   "instOfFamily": "piano",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": true,
+    "guitar": false,
+    "bass": false,
+    "drums": false
+   },
+   "evenCvWrites": 1,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "k-modes": {
+   "courseOfFamily": "keys",
+   "itemCourse": "keys",
+   "instrumentOf": "piano",
+   "instOfFamily": "piano",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": true,
+    "guitar": false,
+    "bass": false,
+    "drums": false
+   },
+   "evenCvWrites": 1,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "k-montuno": {
+   "courseOfFamily": "keys",
+   "itemCourse": "keys",
+   "instrumentOf": "piano",
+   "instOfFamily": "piano",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": true,
+    "guitar": false,
+    "bass": false,
+    "drums": false
+   },
+   "evenCvWrites": 1,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "k-nola": {
+   "courseOfFamily": "keys",
+   "itemCourse": "keys",
+   "instrumentOf": "piano",
+   "instOfFamily": "piano",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": true,
+    "guitar": false,
+    "bass": false,
+    "drums": false
+   },
+   "evenCvWrites": 1,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "k-odd": {
+   "courseOfFamily": "keys",
+   "itemCourse": "keys",
+   "instrumentOf": "piano",
+   "instOfFamily": "piano",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": true,
+    "guitar": false,
+    "bass": false,
+    "drums": false
+   },
+   "evenCvWrites": 1,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "k-organ": {
+   "courseOfFamily": "keys",
+   "itemCourse": "keys",
+   "instrumentOf": "piano",
+   "instOfFamily": "piano",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": true,
+    "guitar": false,
+    "bass": false,
+    "drums": false
+   },
+   "evenCvWrites": 1,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "k-pedal": {
+   "courseOfFamily": "keys",
+   "itemCourse": "keys",
+   "instrumentOf": "piano",
+   "instOfFamily": "piano",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": true,
+    "guitar": false,
+    "bass": false,
+    "drums": false
+   },
+   "evenCvWrites": 1,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "k-phrase": {
+   "courseOfFamily": "keys",
+   "itemCourse": "keys",
+   "instrumentOf": "piano",
+   "instOfFamily": "piano",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": true,
+    "guitar": false,
+    "bass": false,
+    "drums": false
+   },
+   "evenCvWrites": 1,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "k-pop": {
+   "courseOfFamily": "keys",
+   "itemCourse": "keys",
+   "instrumentOf": "piano",
+   "instOfFamily": "piano",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": true,
+    "guitar": false,
+    "bass": false,
+    "drums": false
+   },
+   "evenCvWrites": 1,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "k-read": {
+   "courseOfFamily": "keys",
+   "itemCourse": "keys",
+   "instrumentOf": "piano",
+   "instOfFamily": "piano",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": true,
+    "guitar": false,
+    "bass": false,
+    "drums": false
+   },
+   "evenCvWrites": 1,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "k-reharm": {
+   "courseOfFamily": "keys",
+   "itemCourse": "keys",
+   "instrumentOf": "piano",
+   "instOfFamily": "piano",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": true,
+    "guitar": false,
+    "bass": false,
+    "drums": false
+   },
+   "evenCvWrites": 1,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "k-rhythm": {
+   "courseOfFamily": "keys",
+   "itemCourse": "keys",
+   "instrumentOf": "piano",
+   "instOfFamily": "piano",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": true,
+    "guitar": false,
+    "bass": false,
+    "drums": false
+   },
+   "evenCvWrites": 1,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "k-sharm": {
+   "courseOfFamily": "keys",
+   "itemCourse": "keys",
+   "instrumentOf": "piano",
+   "instOfFamily": "piano",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": true,
+    "guitar": false,
+    "bass": false,
+    "drums": false
+   },
+   "evenCvWrites": 1,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "k-sixdim": {
+   "courseOfFamily": "keys",
+   "itemCourse": "keys",
+   "instrumentOf": "piano",
+   "instOfFamily": "piano",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": true,
+    "guitar": false,
+    "bass": false,
+    "drums": false
+   },
+   "evenCvWrites": 1,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "k-solo": {
+   "courseOfFamily": "keys",
+   "itemCourse": "keys",
+   "instrumentOf": "piano",
+   "instOfFamily": "piano",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": true,
+    "guitar": false,
+    "bass": false,
+    "drums": false
+   },
+   "evenCvWrites": 1,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "k-souljazz": {
+   "courseOfFamily": "keys",
+   "itemCourse": "keys",
+   "instrumentOf": "piano",
+   "instOfFamily": "piano",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": true,
+    "guitar": false,
+    "bass": false,
+    "drums": false
+   },
+   "evenCvWrites": 1,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "k-switch": {
+   "courseOfFamily": "keys",
+   "itemCourse": "keys",
+   "instrumentOf": "piano",
+   "instOfFamily": "piano",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": true,
+    "guitar": false,
+    "bass": false,
+    "drums": false
+   },
+   "evenCvWrites": 1,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "k-tex": {
+   "courseOfFamily": "keys",
+   "itemCourse": "keys",
+   "instrumentOf": "piano",
+   "instOfFamily": "piano",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": true,
+    "guitar": false,
+    "bass": false,
+    "drums": false
+   },
+   "evenCvWrites": 1,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "k-theory": {
+   "courseOfFamily": "keys",
+   "itemCourse": "keys",
+   "instrumentOf": "piano",
+   "instOfFamily": "piano",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": true,
+    "guitar": false,
+    "bass": false,
+    "drums": false
+   },
+   "evenCvWrites": 1,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "k-tpair": {
+   "courseOfFamily": "keys",
+   "itemCourse": "keys",
+   "instrumentOf": "piano",
+   "instOfFamily": "piano",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": true,
+    "guitar": false,
+    "bass": false,
+    "drums": false
+   },
+   "evenCvWrites": 1,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "k-tune": {
+   "courseOfFamily": "keys",
+   "itemCourse": "keys",
+   "instrumentOf": "piano",
+   "instOfFamily": "piano",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": true,
+    "guitar": false,
+    "bass": false,
+    "drums": false
+   },
+   "evenCvWrites": 1,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "k-vl": {
+   "courseOfFamily": "keys",
+   "itemCourse": "keys",
+   "instrumentOf": "piano",
+   "instOfFamily": "piano",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": true,
+    "guitar": false,
+    "bass": false,
+    "drums": false
+   },
+   "evenCvWrites": 1,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "k-vocab": {
+   "courseOfFamily": "keys",
+   "itemCourse": "keys",
+   "instrumentOf": "piano",
+   "instOfFamily": "piano",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": true,
+    "guitar": false,
+    "bass": false,
+    "drums": false
+   },
+   "evenCvWrites": 1,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "licks": {
+   "courseOfFamily": "keys",
+   "itemCourse": "keys",
+   "instrumentOf": null,
+   "instOfFamily": "piano",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": true,
+    "guitar": false,
+    "bass": false,
+    "drums": false
+   },
+   "evenCvWrites": 0,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "s-long": {
+   "courseOfFamily": "keys",
+   "itemCourse": "keys",
+   "instrumentOf": "piano",
+   "instOfFamily": "piano",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": true,
+    "guitar": false,
+    "bass": false,
+    "drums": false
+   },
+   "evenCvWrites": 1,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "sax-x": {
+   "courseOfFamily": "keys",
+   "itemCourse": "keys",
+   "instrumentOf": "piano",
+   "instOfFamily": "piano",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": true,
+    "guitar": false,
+    "bass": false,
+    "drums": false
+   },
+   "evenCvWrites": 1,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "scales": {
+   "courseOfFamily": "keys",
+   "itemCourse": "keys",
+   "instrumentOf": "piano",
+   "instOfFamily": "piano",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": true,
+    "guitar": false,
+    "bass": false,
+    "drums": false
+   },
+   "evenCvWrites": 1,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "transcribe": {
+   "courseOfFamily": "keys",
+   "itemCourse": "keys",
+   "instrumentOf": null,
+   "instOfFamily": "piano",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": true,
+    "guitar": false,
+    "bass": false,
+    "drums": false
+   },
+   "evenCvWrites": 1,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "v-agility": {
+   "courseOfFamily": "keys",
+   "itemCourse": "voice",
+   "instrumentOf": "voice",
+   "instOfFamily": "piano",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": false,
+    "guitar": false,
+    "bass": false,
+    "drums": false
+   },
+   "evenCvWrites": 0,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "v-arp2": {
+   "courseOfFamily": "keys",
+   "itemCourse": "voice",
+   "instrumentOf": "voice",
+   "instOfFamily": "piano",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": false,
+    "guitar": false,
+    "bass": false,
+    "drums": false
+   },
+   "evenCvWrites": 0,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "v-barry": {
+   "courseOfFamily": "keys",
+   "itemCourse": "voice",
+   "instrumentOf": "voice",
+   "instOfFamily": "piano",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": false,
+    "guitar": false,
+    "bass": false,
+    "drums": false
+   },
+   "evenCvWrites": 0,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "v-breath": {
+   "courseOfFamily": "keys",
+   "itemCourse": "voice",
+   "instrumentOf": "voice",
+   "instOfFamily": "piano",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": false,
+    "guitar": false,
+    "bass": false,
+    "drums": false
+   },
+   "evenCvWrites": 0,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "v-dyn": {
+   "courseOfFamily": "keys",
+   "itemCourse": "voice",
+   "instrumentOf": "voice",
+   "instOfFamily": "piano",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": false,
+    "guitar": false,
+    "bass": false,
+    "drums": false
+   },
+   "evenCvWrites": 0,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "v-ear": {
+   "courseOfFamily": "keys",
+   "itemCourse": "voice",
+   "instrumentOf": "voice",
+   "instOfFamily": "piano",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": false,
+    "guitar": false,
+    "bass": false,
+    "drums": false
+   },
+   "evenCvWrites": 0,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "v-first": {
+   "courseOfFamily": "keys",
+   "itemCourse": "voice",
+   "instrumentOf": "voice",
+   "instOfFamily": "piano",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": false,
+    "guitar": false,
+    "bass": false,
+    "drums": false
+   },
+   "evenCvWrites": 0,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "v-game-call5432": {
+   "courseOfFamily": "keys",
+   "itemCourse": "voice",
+   "instrumentOf": "voice",
+   "instOfFamily": "piano",
+   "isGameKeyFamily": true,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": false,
+    "guitar": false,
+    "bass": false,
+    "drums": false
+   },
+   "evenCvWrites": 0,
+   "gameKeyTitle": "5-4-3-2 Call",
+   "itemIdVerified": false,
+   "itemIdVerifiedPlain": false
+  },
+  "v-game-rootsear": {
+   "courseOfFamily": "keys",
+   "itemCourse": "voice",
+   "instrumentOf": "voice",
+   "instOfFamily": "piano",
+   "isGameKeyFamily": true,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": false,
+    "guitar": false,
+    "bass": false,
+    "drums": false
+   },
+   "evenCvWrites": 0,
+   "gameKeyTitle": "Roots by Ear",
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "v-harmony": {
+   "courseOfFamily": "keys",
+   "itemCourse": "voice",
+   "instrumentOf": "voice",
+   "instOfFamily": "piano",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": false,
+    "guitar": false,
+    "bass": false,
+    "drums": false
+   },
+   "evenCvWrites": 0,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "v-impro": {
+   "courseOfFamily": "keys",
+   "itemCourse": "voice",
+   "instrumentOf": "voice",
+   "instOfFamily": "piano",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": false,
+    "guitar": false,
+    "bass": false,
+    "drums": false
+   },
+   "evenCvWrites": 0,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "v-inflect": {
+   "courseOfFamily": "keys",
+   "itemCourse": "voice",
+   "instrumentOf": "voice",
+   "instOfFamily": "piano",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": false,
+    "guitar": false,
+    "bass": false,
+    "drums": false
+   },
+   "evenCvWrites": 0,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "v-jazz1": {
+   "courseOfFamily": "keys",
+   "itemCourse": "voice",
+   "instrumentOf": "voice",
+   "instOfFamily": "piano",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": false,
+    "guitar": false,
+    "bass": false,
+    "drums": false
+   },
+   "evenCvWrites": 0,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "v-leaps": {
+   "courseOfFamily": "keys",
+   "itemCourse": "voice",
+   "instrumentOf": "voice",
+   "instOfFamily": "piano",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": false,
+    "guitar": false,
+    "bass": false,
+    "drums": false
+   },
+   "evenCvWrites": 0,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "v-part": {
+   "courseOfFamily": "keys",
+   "itemCourse": "voice",
+   "instrumentOf": "voice",
+   "instOfFamily": "piano",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": false,
+    "guitar": false,
+    "bass": false,
+    "drums": false
+   },
+   "evenCvWrites": 0,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "v-pitch": {
+   "courseOfFamily": "keys",
+   "itemCourse": "voice",
+   "instrumentOf": "voice",
+   "instOfFamily": "piano",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": false,
+    "guitar": false,
+    "bass": false,
+    "drums": false
+   },
+   "evenCvWrites": 0,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "v-pop": {
+   "courseOfFamily": "keys",
+   "itemCourse": "voice",
+   "instrumentOf": "voice",
+   "instOfFamily": "piano",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": false,
+    "guitar": false,
+    "bass": false,
+    "drums": false
+   },
+   "evenCvWrites": 0,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "v-quick": {
+   "courseOfFamily": "keys",
+   "itemCourse": "voice",
+   "instrumentOf": "voice",
+   "instOfFamily": "piano",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": false,
+    "guitar": false,
+    "bass": false,
+    "drums": false
+   },
+   "evenCvWrites": 0,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "v-range": {
+   "courseOfFamily": "keys",
+   "itemCourse": "voice",
+   "instrumentOf": "voice",
+   "instOfFamily": "piano",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": false,
+    "guitar": false,
+    "bass": false,
+    "drums": false
+   },
+   "evenCvWrites": 0,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "v-runs": {
+   "courseOfFamily": "keys",
+   "itemCourse": "voice",
+   "instrumentOf": "voice",
+   "instOfFamily": "piano",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": false,
+    "guitar": false,
+    "bass": false,
+    "drums": false
+   },
+   "evenCvWrites": 0,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "v-scale": {
+   "courseOfFamily": "keys",
+   "itemCourse": "voice",
+   "instrumentOf": "voice",
+   "instOfFamily": "piano",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": false,
+    "guitar": false,
+    "bass": false,
+    "drums": false
+   },
+   "evenCvWrites": 0,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "v-scat": {
+   "courseOfFamily": "keys",
+   "itemCourse": "voice",
+   "instrumentOf": "voice",
+   "instOfFamily": "piano",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": false,
+    "guitar": false,
+    "bass": false,
+    "drums": false
+   },
+   "evenCvWrites": 0,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "v-scat2": {
+   "courseOfFamily": "keys",
+   "itemCourse": "voice",
+   "instrumentOf": "voice",
+   "instOfFamily": "piano",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": false,
+    "guitar": false,
+    "bass": false,
+    "drums": false
+   },
+   "evenCvWrites": 0,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "v-sight": {
+   "courseOfFamily": "keys",
+   "itemCourse": "voice",
+   "instrumentOf": "voice",
+   "instOfFamily": "piano",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": false,
+    "guitar": false,
+    "bass": false,
+    "drums": false
+   },
+   "evenCvWrites": 0,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "v-songs": {
+   "courseOfFamily": "keys",
+   "itemCourse": "voice",
+   "instrumentOf": "voice",
+   "instOfFamily": "piano",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": false,
+    "guitar": false,
+    "bass": false,
+    "drums": false
+   },
+   "evenCvWrites": 0,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "v-standards": {
+   "courseOfFamily": "keys",
+   "itemCourse": "voice",
+   "instrumentOf": "voice",
+   "instOfFamily": "piano",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": false,
+    "guitar": false,
+    "bass": false,
+    "drums": false
+   },
+   "evenCvWrites": 0,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "v-style": {
+   "courseOfFamily": "keys",
+   "itemCourse": "voice",
+   "instrumentOf": "voice",
+   "instOfFamily": "piano",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": false,
+    "guitar": false,
+    "bass": false,
+    "drums": false
+   },
+   "evenCvWrites": 0,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "v-time": {
+   "courseOfFamily": "keys",
+   "itemCourse": "voice",
+   "instrumentOf": "voice",
+   "instOfFamily": "piano",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": false,
+    "guitar": false,
+    "bass": false,
+    "drums": false
+   },
+   "evenCvWrites": 0,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "v-top": {
+   "courseOfFamily": "keys",
+   "itemCourse": "voice",
+   "instrumentOf": "voice",
+   "instOfFamily": "piano",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": false,
+    "guitar": false,
+    "bass": false,
+    "drums": false
+   },
+   "evenCvWrites": 0,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "v-vib": {
+   "courseOfFamily": "keys",
+   "itemCourse": "voice",
+   "instrumentOf": "voice",
+   "instOfFamily": "piano",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": false,
+    "guitar": false,
+    "bass": false,
+    "drums": false
+   },
+   "evenCvWrites": 0,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
+  "voicings": {
+   "courseOfFamily": "keys",
+   "itemCourse": "keys",
+   "instrumentOf": "piano",
+   "instOfFamily": "piano",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": true,
+    "guitar": false,
+    "bass": false,
+    "drums": false
+   },
+   "evenCvWrites": 1,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  }
+ },
+ "games": {
+  "k-game-bhtime": {
+   "title": "Barry Harris in Time",
+   "verified": true,
+   "isGame": true
+  },
+  "g-game-bhtime": {
+   "title": "Barry Harris in Time",
+   "verified": true,
+   "isGame": true
+  },
+  "b-game-bhtime": {
+   "title": "Barry Harris in Time",
+   "verified": true,
+   "isGame": true
+  },
+  "v-game-bhtime": {
+   "title": "Barry Harris in Time",
+   "verified": true,
+   "isGame": true
+  },
+  "k-game-voicingsprint": {
+   "title": "Voicing Sprint",
+   "verified": true,
+   "isGame": true
+  },
+  "g-game-voicingsprint": {
+   "title": "Voicing Sprint",
+   "verified": true,
+   "isGame": true
+  },
+  "b-game-voicingsprint": {
+   "title": "Voicing Sprint",
+   "verified": true,
+   "isGame": true
+  },
+  "v-game-voicingsprint": {
+   "title": "Voicing Sprint",
+   "verified": true,
+   "isGame": true
+  },
+  "k-game-walkchanges": {
+   "title": "Walk the Changes",
+   "verified": true,
+   "isGame": true
+  },
+  "g-game-walkchanges": {
+   "title": "Walk the Changes",
+   "verified": true,
+   "isGame": true
+  },
+  "b-game-walkchanges": {
+   "title": "Walk the Changes",
+   "verified": true,
+   "isGame": true
+  },
+  "v-game-walkchanges": {
+   "title": "Walk the Changes",
+   "verified": true,
+   "isGame": true
+  },
+  "k-game-changerace": {
+   "title": "Chord Change Race",
+   "verified": true,
+   "isGame": true
+  },
+  "g-game-changerace": {
+   "title": "Chord Change Race",
+   "verified": true,
+   "isGame": true
+  },
+  "b-game-changerace": {
+   "title": "Chord Change Race",
+   "verified": true,
+   "isGame": true
+  },
+  "v-game-changerace": {
+   "title": "Chord Change Race",
+   "verified": true,
+   "isGame": true
+  },
+  "k-game-rootsear": {
+   "title": "Roots by Ear",
+   "verified": true,
+   "isGame": true
+  },
+  "g-game-rootsear": {
+   "title": "Roots by Ear",
+   "verified": true,
+   "isGame": true
+  },
+  "b-game-rootsear": {
+   "title": "Roots by Ear",
+   "verified": true,
+   "isGame": true
+  },
+  "v-game-rootsear": {
+   "title": "Roots by Ear",
+   "verified": true,
+   "isGame": true
+  },
+  "k-game-playback": {
+   "title": "Play It Back",
+   "verified": true,
+   "isGame": true
+  },
+  "g-game-playback": {
+   "title": "Play It Back",
+   "verified": true,
+   "isGame": true
+  },
+  "b-game-playback": {
+   "title": "Play It Back",
+   "verified": true,
+   "isGame": true
+  },
+  "v-game-playback": {
+   "title": "Play It Back",
+   "verified": true,
+   "isGame": true
+  },
+  "k-game-whichbrother": {
+   "title": "Which Brother?",
+   "verified": true,
+   "isGame": true
+  },
+  "g-game-whichbrother": {
+   "title": "Which Brother?",
+   "verified": true,
+   "isGame": true
+  },
+  "b-game-whichbrother": {
+   "title": "Which Brother?",
+   "verified": true,
+   "isGame": true
+  },
+  "v-game-whichbrother": {
+   "title": "Which Brother?",
+   "verified": true,
+   "isGame": true
+  },
+  "k-game-compcaller": {
+   "title": "Comp Caller",
+   "verified": true,
+   "isGame": true
+  },
+  "g-game-compcaller": {
+   "title": "Comp Caller",
+   "verified": true,
+   "isGame": true
+  },
+  "b-game-compcaller": {
+   "title": "Comp Caller",
+   "verified": true,
+   "isGame": true
+  },
+  "v-game-compcaller": {
+   "title": "Comp Caller",
+   "verified": true,
+   "isGame": true
+  },
+  "k-game-elevator": {
+   "title": "Elevator",
+   "verified": true,
+   "isGame": true
+  },
+  "g-game-elevator": {
+   "title": "Elevator",
+   "verified": true,
+   "isGame": true
+  },
+  "b-game-elevator": {
+   "title": "Elevator",
+   "verified": true,
+   "isGame": true
+  },
+  "v-game-elevator": {
+   "title": "Elevator",
+   "verified": true,
+   "isGame": true
+  },
+  "k-game-guidetone": {
+   "title": "Guide-Tone Runner",
+   "verified": true,
+   "isGame": true
+  },
+  "g-game-guidetone": {
+   "title": "Guide-Tone Runner",
+   "verified": true,
+   "isGame": true
+  },
+  "b-game-guidetone": {
+   "title": "Guide-Tone Runner",
+   "verified": true,
+   "isGame": true
+  },
+  "v-game-guidetone": {
+   "title": "Guide-Tone Runner",
+   "verified": true,
+   "isGame": true
+  },
+  "k-game-call5432": {
+   "title": "5-4-3-2 Call",
+   "verified": false,
+   "isGame": true
+  },
+  "g-game-call5432": {
+   "title": "5-4-3-2 Call",
+   "verified": false,
+   "isGame": true
+  },
+  "b-game-call5432": {
+   "title": "5-4-3-2 Call",
+   "verified": false,
+   "isGame": true
+  },
+  "v-game-call5432": {
+   "title": "5-4-3-2 Call",
+   "verified": false,
+   "isGame": true
+  },
+  "k-game-enclosure": {
+   "title": "Enclosure Target",
+   "verified": true,
+   "isGame": true
+  },
+  "g-game-enclosure": {
+   "title": "Enclosure Target",
+   "verified": true,
+   "isGame": true
+  },
+  "b-game-enclosure": {
+   "title": "Enclosure Target",
+   "verified": true,
+   "isGame": true
+  },
+  "v-game-enclosure": {
+   "title": "Enclosure Target",
+   "verified": true,
+   "isGame": true
+  },
+  "k-game-staffrunner": {
+   "title": "Staff Runner",
+   "verified": true,
+   "isGame": true
+  },
+  "g-game-staffrunner": {
+   "title": "Staff Runner",
+   "verified": true,
+   "isGame": true
+  },
+  "b-game-staffrunner": {
+   "title": "Staff Runner",
+   "verified": true,
+   "isGame": true
+  },
+  "v-game-staffrunner": {
+   "title": "Staff Runner",
+   "verified": true,
+   "isGame": true
+  },
+  "k-game-rootcatch": {
+   "title": "Root Catcher",
+   "verified": true,
+   "isGame": true
+  },
+  "g-game-rootcatch": {
+   "title": "Root Catcher",
+   "verified": true,
+   "isGame": true
+  },
+  "b-game-rootcatch": {
+   "title": "Root Catcher",
+   "verified": true,
+   "isGame": true
+  },
+  "v-game-rootcatch": {
+   "title": "Root Catcher",
+   "verified": true,
+   "isGame": true
+  },
+  "k-game-strumchange": {
+   "title": "Strum Changes",
+   "verified": true,
+   "isGame": true
+  },
+  "g-game-strumchange": {
+   "title": "Strum Changes",
+   "verified": true,
+   "isGame": true
+  },
+  "b-game-strumchange": {
+   "title": "Strum Changes",
+   "verified": true,
+   "isGame": true
+  },
+  "v-game-strumchange": {
+   "title": "Strum Changes",
+   "verified": true,
+   "isGame": true
+  },
+  "k-game-thirdjump": {
+   "title": "Third Jump",
+   "verified": true,
+   "isGame": true
+  },
+  "g-game-thirdjump": {
+   "title": "Third Jump",
+   "verified": true,
+   "isGame": true
+  },
+  "b-game-thirdjump": {
+   "title": "Third Jump",
+   "verified": true,
+   "isGame": true
+  },
+  "v-game-thirdjump": {
+   "title": "Third Jump",
+   "verified": true,
+   "isGame": true
+  },
+  "k-game-whichpair": {
+   "title": "Which Pair?",
+   "verified": true,
+   "isGame": true
+  },
+  "g-game-whichpair": {
+   "title": "Which Pair?",
+   "verified": true,
+   "isGame": true
+  },
+  "b-game-whichpair": {
+   "title": "Which Pair?",
+   "verified": true,
+   "isGame": true
+  },
+  "v-game-whichpair": {
+   "title": "Which Pair?",
+   "verified": true,
+   "isGame": true
+  }
+ },
+ "lick": {
+  "lick:a:piano": "keys",
+  "lick:a:guitar": "guitar",
+  "lick:a:bass": "bass",
+  "lick:a:voice": "voice",
+  "lick:a": "keys",
+  "lick:a:sax": "keys",
+  "tx:a": null
+ },
+ "phrase": {
+  "lick:enc-x:piano:0": "piano",
+  "lick:enc-x:guitar:0": "guitar",
+  "lick:enc-x:bass:0": "bass",
+  "lick:enc-x:voice:0": "voice",
+  "lick:enc-x:sax:0": null
+ },
+ "probes": {
+  "ear": {
+   "parseRepLesson": "ear",
+   "parsePieceKey": "ear",
+   "itemOfAssign": "piece",
+   "parseFocusRef": "ear",
+   "testOf": "ear"
+  },
+  "voice": {
+   "parseRepLesson": "voice",
+   "parsePieceKey": "voice",
+   "itemOfAssign": "piece",
+   "parseFocusRef": "voice",
+   "testOf": "voice"
+  },
+  "keys": {
+   "parseRepLesson": "keys",
+   "parsePieceKey": "keys",
+   "itemOfAssign": "piece",
+   "parseFocusRef": "keys",
+   "testOf": "keys"
+  },
+  "guitar": {
+   "parseRepLesson": "guitar",
+   "parsePieceKey": "guitar",
+   "itemOfAssign": "piece",
+   "parseFocusRef": "guitar",
+   "testOf": "guitar"
+  },
+  "bass": {
+   "parseRepLesson": "bass",
+   "parsePieceKey": "bass",
+   "itemOfAssign": "piece",
+   "parseFocusRef": "bass",
+   "testOf": "bass"
+  },
+  "drums": {
+   "parseRepLesson": "drums",
+   "parsePieceKey": "drums",
+   "itemOfAssign": "piece",
+   "parseFocusRef": "drums",
+   "testOf": "drums"
+  },
+  "jazz": {
+   "parseRepLesson": "jazz",
+   "parsePieceKey": "jazz",
+   "itemOfAssign": "piece",
+   "parseFocusRef": null,
+   "testOf": null
+  },
+  "exam": {
+   "parseRepLesson": null,
+   "parsePieceKey": null,
+   "itemOfAssign": null,
+   "parseFocusRef": null,
+   "testOf": null
+  },
+  "sax": {
+   "parseRepLesson": null,
+   "parsePieceKey": null,
+   "itemOfAssign": null,
+   "parseFocusRef": null,
+   "testOf": null
+  }
+ },
+ "courseOfInstrument": {
+  "piano": "keys",
+  "guitar": "guitar",
+  "bass": "bass",
+  "drums": "drums",
+  "voice": "keys",
+  "sax": "keys",
+  "x": "keys"
+ },
+ "firstTags": {
+  "k-first": "instrument/piano-tech@0.8 + timing/subdivide@0.2",
+  "scales": "instrument/piano-tech@0.8 + timing/subdivide@0.2",
+  "arpeggios": "instrument/piano-tech@0.8 + timing/subdivide@0.2",
+  "cadences": "instrument/piano-tech@0.7 + cadences/cadence@0.3",
+  "fingers": "instrument/piano-tech@0.8 + timing/subdivide@0.2",
+  "control": "instrument/piano-tech@0.8 + timing/subdivide@0.2",
+  "advanced": "instrument/piano-tech@0.8 + timing/subdivide@0.2",
+  "harris": "instrument/piano-tech@0.8 + chords/barry@0.2",
+  "k-sixdim": "instrument/piano-tech@0.7 + chords/barry@0.3",
+  "voicings": "instrument/piano-tech@0.7 + chords/voicing@0.3",
+  "k-reharm": "instrument/piano-tech@0.7 + chords/extension@0.3",
+  "k-theory": "instrument/piano-tech@0.7 + improv/vocab@0.3",
+  "jazz": "instrument/piano-tech@1",
+  "k-bebop": "instrument/piano-tech@0.7 + improv/play@0.3",
+  "accomp": "instrument/piano-tech@0.8 + timing/subdivide@0.2",
+  "k-ear": "instrument/piano-tech@0.5 + sequences/melody@0.5",
+  "k-rhythm": "instrument/piano-tech@0.7 + timing/subdivide@0.3",
+  "k-vl": "instrument/piano-tech@0.7 + theory/voice-leading@0.3",
+  "k-keys": "instrument/piano-tech@0.7 + cadences/progression@0.3",
+  "k-vocab": "instrument/piano-tech@0.6 + timing/backbeat@0.4",
+  "k-indep": "instrument/piano-tech@0.8 + timing/subdivide@0.2",
+  "k-sharm": "instrument/piano-tech@0.8 + timing/subdivide@0.2",
+  "k-phrase": "instrument/piano-tech@0.5 + dictation/transcribe@0.5",
+  "k-harm": "instrument/piano-tech@0.7 + theory/voice-leading@0.3",
+  "k-tune": "instrument/piano-tech@0.7 + cadences/progression@0.3",
+  "k-solo": "instrument/piano-tech@0.6 + improv/play@0.4",
+  "k-ctx": "instrument/piano-tech@0.7 + chords/barry@0.3",
+  "k-harrisline": "instrument/piano-tech@0.8 + chords/barry@0.2",
+  "k-hlfast": "instrument/piano-tech@0.8 + chords/barry@0.2",
+  "k-ctone": "instrument/piano-tech@0.7 + cadences/reharm@0.3",
+  "k-mediant": "instrument/piano-tech@0.7 + cadences/reharm@0.3",
+  "k-organ": "instrument/piano-tech@0.7 + chords/voicing@0.3",
+  "k-tpair": "instrument/piano-tech@0.7 + improv/vocab@0.3",
+  "k-dimcol": "instrument/piano-tech@0.7 + chords/barry@0.3",
+  "k-keylick": "instrument/piano-tech@0.8 + chords/extension@0.2",
+  "k-keyx": "instrument/piano-tech@0.8 + timing/subdivide@0.2",
+  "k-lh": "instrument/piano-tech@0.7 + chords/voicing@0.3",
+  "k-tex": "instrument/piano-tech@0.7 + chords/voicing@0.3",
+  "k-comp": "instrument/piano-tech@0.7 + timing/backbeat@0.3",
+  "k-impro": "instrument/piano-tech@0.6 + improv/play@0.4",
+  "k-read": "instrument/piano-tech@0.6 + sight/read@0.4",
+  "k-pop": "instrument/piano-tech@0.7 + cadences/progression@0.3",
+  "k-brazil": "instrument/piano-tech@0.8 + timing/subdivide@0.25",
+  "k-montuno": "instrument/piano-tech@0.8 + timing/subdivide@0.25",
+  "k-gospel": "instrument/piano-tech@0.7 + cadences/progression@0.3",
+  "k-souljazz": "instrument/piano-tech@0.8 + timing/subdivide@0.25",
+  "k-nola": "instrument/piano-tech@0.8 + timing/subdivide@0.25",
+  "k-odd": "instrument/piano-tech@0.7 + meter/odd@0.3",
+  "k-pedal": "instrument/piano-tech@0.8 + timing/subdivide@0.2",
+  "k-classic": "instrument/piano-tech@0.8 + sight/read@0.2",
+  "k-gig": "instrument/piano-tech@0.7 + cadences/progression@0.3",
+  "k-modes": "instrument/piano-tech@0.8 + timing/subdivide@0.2",
+  "k-mmhm": "instrument/piano-tech@0.8 + timing/subdivide@0.2",
+  "k-switch": "instrument/piano-tech@0.8 + timing/subdivide@0.2",
+  "k-cadlib": "instrument/piano-tech@0.7 + cadences/progression@0.3",
+  "g-first": "instrument/guitar-tech@1",
+  "g-riff": "instrument/guitar-tech@0.8 + timing/subdivide@0.2",
+  "g-fretting": "instrument/guitar-tech@0.8 + timing/subdivide@0.2",
+  "g-picking": "instrument/guitar-tech@0.8 + timing/subdivide@0.2",
+  "g-legato": "instrument/guitar-tech@0.8 + timing/subdivide@0.2",
+  "g-scales": "instrument/guitar-tech@0.8 + timing/subdivide@0.2",
+  "g-arps": "instrument/guitar-tech@0.8 + timing/subdivide@0.2",
+  "g-chords": "instrument/guitar-tech@1",
+  "g-rhythm": "instrument/guitar-tech@0.8 + timing/subdivide@0.2",
+  "g-lead": "instrument/guitar-tech@1",
+  "g-fingerstyle": "instrument/guitar-tech@0.8 + timing/subdivide@0.2",
+  "g-flamenco": "instrument/guitar-tech@0.8 + timing/subdivide@0.2",
+  "g-jazz": "instrument/guitar-tech@0.7 + chords/voicing@0.3",
+  "g-jblues": "instrument/guitar-tech@1",
+  "g-theory": "instrument/guitar-tech@0.7 + chords/voicing@0.3",
+  "g-harris": "instrument/guitar-tech@0.7 + chords/barry@0.3",
+  "g-harm": "instrument/guitar-tech@0.8 + timing/subdivide@0.2",
+  "g-harrisline": "instrument/guitar-tech@0.8 + chords/barry@0.2",
+  "g-ctone": "instrument/guitar-tech@0.7 + cadences/reharm@0.3",
+  "g-color": "instrument/guitar-tech@0.7 + cadences/reharm@0.3",
+  "g-tpair": "instrument/guitar-tech@0.7 + chords/voicing@0.3",
+  "g-reading": "instrument/guitar-tech@1",
+  "g-ear": "instrument/guitar-tech@0.5 + degrees/find-tonic@0.5",
+  "g-impro": "instrument/guitar-tech@1",
+  "g-prog": "instrument/guitar-tech@0.7 + meter/odd@0.3",
+  "g-meter": "instrument/guitar-tech@0.7 + timing/subdivide@0.3",
+  "g-vl": "instrument/guitar-tech@0.7 + theory/voice-leading@0.3",
+  "g-keys": "instrument/guitar-tech@0.7 + cadences/progression@0.3",
+  "g-cadlib": "instrument/guitar-tech@0.7 + cadences/progression@0.3",
+  "g-bebop": "instrument/guitar-tech@0.6 + timing/backbeat@0.4",
+  "g-phrase": "instrument/guitar-tech@0.5 + dictation/transcribe@0.5",
+  "g-cmel": "instrument/guitar-tech@0.7 + theory/voice-leading@0.3",
+  "g-tune": "instrument/guitar-tech@0.7 + cadences/progression@0.3",
+  "g-ctx": "instrument/guitar-tech@0.7 + chords/barry@0.3",
+  "g-solo": "instrument/guitar-tech@0.6 + improv/play@0.4",
+  "g-gig": "instrument/guitar-tech@0.7 + cadences/progression@0.3",
+  "g-brazil": "instrument/guitar-tech@0.8 + timing/subdivide@0.25",
+  "g-guajeo": "instrument/guitar-tech@0.8 + timing/subdivide@0.25",
+  "g-soul": "instrument/guitar-tech@0.8 + timing/subdivide@0.25",
+  "g-speed": "instrument/guitar-tech@0.8 + timing/subdivide@0.2",
+  "g-fusion": "instrument/guitar-tech@1",
+  "g-cmarr": "instrument/guitar-tech@1",
+  "g-solojazz": "instrument/guitar-tech@1",
+  "g-hlfast": "instrument/guitar-tech@0.8 + timing/subdivide@0.2",
+  "g-bass": "instrument/bass-tech@0.8 + timing/subdivide@0.2",
+  "b-first": "instrument/bass-tech@0.8 + timing/subdivide@0.2",
+  "b-pluck": "instrument/bass-tech@0.8 + timing/subdivide@0.2",
+  "b-time": "instrument/bass-tech@0.6 + timing/subdivide@0.4",
+  "b-fret": "instrument/bass-tech@0.8 + timing/subdivide@0.2",
+  "b-chord": "instrument/bass-tech@0.7 + theory/harmony@0.3",
+  "b-ear": "instrument/bass-tech@1",
+  "b-scale": "instrument/bass-tech@0.8 + timing/subdivide@0.2",
+  "b-length": "instrument/bass-tech@1",
+  "b-pocket": "instrument/bass-tech@0.6 + timing/steady@0.4",
+  "b-read": "instrument/bass-tech@1",
+  "b-posread": "instrument/bass-tech@1",
+  "b-styles": "instrument/bass-tech@0.8 + timing/subdivide@0.2",
+  "b-ghost": "instrument/bass-tech@0.8 + timing/subdivide@0.2",
+  "b-walk": "instrument/bass-tech@0.7 + cadences/progression@0.3",
+  "b-impro": "instrument/bass-tech@0.7 + improv/play@0.3",
+  "b-swing": "instrument/bass-tech@0.6 + timing/steady@0.4",
+  "b-barry": "instrument/bass-tech@0.7 + chords/barry@0.3",
+  "b-jform": "instrument/bass-tech@0.7 + cadences/progression@0.3",
+  "b-latin": "instrument/bass-tech@0.7 + timing/steady@0.3",
+  "b-std": "instrument/bass-tech@0.7 + cadences/progression@0.3",
+  "b-keys": "instrument/bass-tech@0.7 + cadences/progression@0.3",
+  "b-cadlib": "instrument/bass-tech@0.7 + cadences/progression@0.3",
+  "b-bebop": "instrument/bass-tech@0.7 + improv/vocab@0.3",
+  "b-phrase": "instrument/bass-tech@0.5 + dictation/transcribe@0.5",
+  "b-tune": "instrument/bass-tech@0.7 + cadences/progression@0.3",
+  "b-ctx": "instrument/bass-tech@0.7 + improv/vocab@0.3",
+  "b-solo": "instrument/bass-tech@0.6 + improv/play@0.4",
+  "b-gig": "instrument/bass-tech@0.7 + chords/voicing@0.3",
+  "b-harrisline": "instrument/bass-tech@0.8 + chords/barry@0.2",
+  "b-hlfast": "instrument/bass-tech@0.8 + chords/barry@0.2",
+  "b-counter": "instrument/bass-tech@0.7 + cadences/reharm@0.3",
+  "b-tpair": "instrument/bass-tech@0.7 + improv/vocab@0.3",
+  "b-soul": "instrument/bass-tech@0.8 + timing/subdivide@0.25",
+  "b-nola": "instrument/bass-tech@0.8 + timing/subdivide@0.25",
+  "b-legato": "instrument/bass-tech@1",
+  "b-ext": "instrument/bass-tech@0.7 + pitch/fine@0.3",
+  "b-pick": "instrument/bass-tech@0.8 + timing/subdivide@0.2",
+  "b-odd": "instrument/bass-tech@0.6 + meter/odd@0.4",
+  "b-prog": "instrument/bass-tech@0.7 + timing/steady@0.3",
+  "b-poly": "instrument/bass-tech@0.6 + meter/odd@0.4",
+  "b-slap": "instrument/bass-tech@0.8 + timing/subdivide@0.2",
+  "b-riff": "instrument/bass-tech@0.8 + timing/subdivide@0.2",
+  "b-feel": "instrument/bass-tech@0.7 + cadences/progression@0.3",
+  "b-up-pos": "instrument/bass-tech@1",
+  "b-up-arco": "instrument/bass-tech@0.8 + timing/subdivide@0.2",
+  "b-up-scales": "instrument/bass-tech@0.8 + timing/subdivide@0.2",
+  "b-up-pizz": "instrument/bass-tech@0.8 + timing/subdivide@0.2",
+  "b-up-walk": "instrument/bass-tech@0.8 + timing/subdivide@0.2",
+  "b-up-read": "instrument/bass-tech@1",
+  "d-first": "instrument/drum-tech@0.7 + timing/subdivide@0.3",
+  "d-strokes": "instrument/drum-tech@0.7 + timing/subdivide@0.3",
+  "d-rolls": "instrument/drum-tech@0.7 + timing/subdivide@0.3",
+  "d-diddles": "instrument/drum-tech@0.7 + timing/subdivide@0.3",
+  "d-time": "instrument/drum-tech@0.6 + timing/subdivide@0.4",
+  "d-rock": "instrument/drum-tech@0.7 + timing/steady@0.3",
+  "d-fills": "instrument/drum-tech@0.7 + timing/steady@0.3",
+  "d-read": "instrument/drum-tech@0.6 + rhythm-reading/read@0.4",
+  "d-funk": "instrument/drum-tech@0.7 + timing/steady@0.3",
+  "d-shuffle": "instrument/drum-tech@0.7 + timing/steady@0.3",
+  "d-indep": "instrument/drum-tech@0.7 + timing/steady@0.3",
+  "d-mideast": "instrument/drum-tech@0.7 + timing/steady@0.3",
+  "d-feet": "instrument/drum-tech@0.7 + timing/steady@0.3",
+  "d-ear": "instrument/drum-tech@0.5 + rhythm-dictation/dictate@0.5",
+  "d-jazz": "instrument/drum-tech@0.7 + timing/steady@0.3",
+  "d-latin": "instrument/drum-tech@0.7 + timing/steady@0.3",
+  "d-song": "instrument/drum-tech@0.7 + timing/steady@0.3",
+  "d-prog": "instrument/drum-tech@0.7 + meter/odd@0.3",
+  "d-count": "instrument/drum-tech@0.6 + meter/compound@0.4",
+  "d-notation": "instrument/drum-tech@0.6 + rhythm-reading/drums@0.4",
+  "d-form": "instrument/drum-tech@0.7 + form/song@0.3",
+  "d-pas": "instrument/drum-tech@0.7 + timing/subdivide@0.3",
+  "d-stick": "instrument/drum-tech@0.7 + timing/subdivide@0.3",
+  "d-synco": "instrument/drum-tech@0.7 + timing/subdivide@0.3",
+  "d-chapin": "instrument/drum-tech@0.7 + timing/subdivide@0.3",
+  "d-linear": "instrument/drum-tech@0.7 + timing/subdivide@0.3",
+  "d-brush": "instrument/drum-tech@0.7 + timing/subdivide@0.3",
+  "d-oddtempo": "instrument/drum-tech@0.7 + timing/subdivide@0.3",
+  "d-trade": "instrument/drum-tech@0.7 + timing/subdivide@0.3"
+ }
+}

@@ -1,0 +1,368 @@
+{
+ "courseRows|ear|false|off": [
+  "lessons",
+  "repertoire",
+  "puzzle",
+  "games"
+ ],
+ "courseRows|ear|false|on": [
+  "lessons",
+  "repertoire",
+  "puzzle",
+  "games"
+ ],
+ "courseRows|ear|false|focus": [
+  "lessons",
+  "repertoire",
+  "puzzle",
+  "games"
+ ],
+ "courseRows|ear|true|off": [
+  "exams",
+  "lessons",
+  "repertoire",
+  "puzzle",
+  "games"
+ ],
+ "courseRows|ear|true|on": [
+  "exams",
+  "lessons",
+  "repertoire",
+  "puzzle",
+  "games"
+ ],
+ "courseRows|ear|true|focus": [
+  "exams",
+  "lessons",
+  "repertoire",
+  "puzzle",
+  "games"
+ ],
+ "COURSE_GAMES|ear": [
+  "melody",
+  "rhythm",
+  "truefalse",
+  "ghost",
+  "duel",
+  "daily",
+  "rush-interval",
+  "rush-chord",
+  "rush-progression",
+  "highway",
+  "melodypuzzle",
+  "nametune",
+  "rush-note",
+  "rush-keysig",
+  "peakhunter",
+  "rush-voicing",
+  "reharm",
+  "rush-scale",
+  "transcribe",
+  "rush-standard",
+  "polylock",
+  "bordercontrol",
+  "crossword",
+  "holdnote",
+  "thirdjump",
+  "darkside",
+  "whichpair",
+  "tonnetz",
+  "euclid",
+  "mirror"
+ ],
+ "COURSE_GAME_CAT|ear": "ear",
+ "courseRows|voice|false|off": [
+  "drills",
+  "licks",
+  "repertoire",
+  "games"
+ ],
+ "courseRows|voice|false|on": [
+  "drills",
+  "licks",
+  "repertoire",
+  "improv",
+  "games"
+ ],
+ "courseRows|voice|false|focus": [
+  "drills",
+  "licks",
+  "repertoire",
+  "improv",
+  "games"
+ ],
+ "courseRows|voice|true|off": [
+  "drills",
+  "licks",
+  "repertoire",
+  "games"
+ ],
+ "courseRows|voice|true|on": [
+  "drills",
+  "licks",
+  "repertoire",
+  "improv",
+  "games"
+ ],
+ "courseRows|voice|true|focus": [
+  "drills",
+  "licks",
+  "repertoire",
+  "improv",
+  "games"
+ ],
+ "COURSE_GAMES|voice": [
+  "flight",
+  "melody",
+  "nametune",
+  "rush-interval",
+  "rush-scale",
+  "singinterval",
+  "harmonyhold",
+  "runcatcher",
+  "singback"
+ ],
+ "COURSE_GAME_CAT|voice": "voice",
+ "courseRows|keys|false|off": [
+  "drills",
+  "licks",
+  "repertoire",
+  "improv",
+  "games"
+ ],
+ "courseRows|keys|false|on": [
+  "drills",
+  "licks",
+  "repertoire",
+  "improv",
+  "games"
+ ],
+ "courseRows|keys|false|focus": [
+  "drills",
+  "licks",
+  "repertoire",
+  "improv",
+  "games"
+ ],
+ "courseRows|keys|true|off": [
+  "drills",
+  "licks",
+  "repertoire",
+  "improv",
+  "games"
+ ],
+ "courseRows|keys|true|on": [
+  "drills",
+  "licks",
+  "repertoire",
+  "improv",
+  "games"
+ ],
+ "courseRows|keys|true|focus": [
+  "drills",
+  "licks",
+  "repertoire",
+  "improv",
+  "games"
+ ],
+ "COURSE_GAMES|keys": [
+  "rush-note",
+  "rush-chord",
+  "rush-keysig",
+  "highway",
+  "melodypuzzle",
+  "rhythm",
+  "bhtime",
+  "rush-voicing",
+  "transcribe",
+  "riffecho",
+  "polylock",
+  "playback",
+  "voicingsprint",
+  "whichbrother",
+  "compcaller",
+  "elevator",
+  "guidetone",
+  "enclosure",
+  "holdnote",
+  "staffrunner",
+  "thirdjump",
+  "whichpair"
+ ],
+ "COURSE_GAME_CAT|keys": "instrument",
+ "courseRows|guitar|false|off": [
+  "drills",
+  "licks",
+  "repertoire",
+  "improv",
+  "games"
+ ],
+ "courseRows|guitar|false|on": [
+  "drills",
+  "licks",
+  "repertoire",
+  "improv",
+  "games"
+ ],
+ "courseRows|guitar|false|focus": [
+  "drills",
+  "licks",
+  "repertoire",
+  "improv",
+  "games"
+ ],
+ "courseRows|guitar|true|off": [
+  "drills",
+  "licks",
+  "repertoire",
+  "improv",
+  "games"
+ ],
+ "courseRows|guitar|true|on": [
+  "drills",
+  "licks",
+  "repertoire",
+  "improv",
+  "games"
+ ],
+ "courseRows|guitar|true|focus": [
+  "drills",
+  "licks",
+  "repertoire",
+  "improv",
+  "games"
+ ],
+ "COURSE_GAMES|guitar": [
+  "rush-fretboard",
+  "tuneup",
+  "rush-chord",
+  "highway",
+  "rush-note",
+  "rhythm",
+  "rush-voicing",
+  "riffecho",
+  "changerace",
+  "playback",
+  "rootsear",
+  "compcaller",
+  "elevator",
+  "guidetone",
+  "enclosure",
+  "strumchange"
+ ],
+ "COURSE_GAME_CAT|guitar": "instrument",
+ "courseRows|bass|false|off": [
+  "drills",
+  "licks",
+  "repertoire",
+  "improv",
+  "games"
+ ],
+ "courseRows|bass|false|on": [
+  "drills",
+  "licks",
+  "repertoire",
+  "improv",
+  "games"
+ ],
+ "courseRows|bass|false|focus": [
+  "drills",
+  "licks",
+  "repertoire",
+  "improv",
+  "games"
+ ],
+ "courseRows|bass|true|off": [
+  "drills",
+  "licks",
+  "repertoire",
+  "improv",
+  "games"
+ ],
+ "courseRows|bass|true|on": [
+  "drills",
+  "licks",
+  "repertoire",
+  "improv",
+  "games"
+ ],
+ "courseRows|bass|true|focus": [
+  "drills",
+  "licks",
+  "repertoire",
+  "improv",
+  "games"
+ ],
+ "COURSE_GAMES|bass": [
+  "rush-fretboard",
+  "tuneup",
+  "highway",
+  "rush-note",
+  "rhythm",
+  "riffecho",
+  "walkchanges",
+  "rootsear",
+  "playback",
+  "guidetone",
+  "enclosure",
+  "rootcatch"
+ ],
+ "COURSE_GAME_CAT|bass": "instrument",
+ "courseRows|drums|false|off": [
+  "drills",
+  "repertoire",
+  "games",
+  "improv"
+ ],
+ "courseRows|drums|false|on": [
+  "drills",
+  "repertoire",
+  "games",
+  "improv"
+ ],
+ "courseRows|drums|false|focus": [
+  "drills",
+  "repertoire",
+  "games",
+  "improv"
+ ],
+ "courseRows|drums|true|off": [
+  "drills",
+  "repertoire",
+  "games",
+  "improv"
+ ],
+ "courseRows|drums|true|on": [
+  "drills",
+  "repertoire",
+  "games",
+  "improv"
+ ],
+ "courseRows|drums|true|focus": [
+  "drills",
+  "repertoire",
+  "games",
+  "improv"
+ ],
+ "COURSE_GAMES|drums": [
+  "highway",
+  "land",
+  "groove-echo",
+  "polylock",
+  "time-lock",
+  "ghost-control",
+  "rudiment-rush",
+  "groove-off",
+  "kitread",
+  "namegroove",
+  "rebound"
+ ],
+ "COURSE_GAME_CAT|drums": "instrument",
+ "drillCourseOf|piano": "keys",
+ "drillCourseOf|guitar": "guitar",
+ "drillCourseOf|bass": "bass",
+ "drillCourseOf|drums": "drums",
+ "drillCourseOf|-": "keys",
+ "drillCourseOf|voice": "keys",
+ "drillCourseOf|sax": "keys"
+}

@@ -1,0 +1,2949 @@
+{
+ "voice|T10|mic=false": null,
+ "voice|T10|mic=true": {
+  "blocks": [
+   {
+    "id": "da-warm",
+    "target": {
+     "kind": "vocal",
+     "axis": "range",
+     "warm": true
+    },
+    "minutes": 2
+   },
+   {
+    "id": "da-pitch",
+    "target": {
+     "kind": "vocal",
+     "axis": "pitch",
+     "refs": [
+      2101
+     ]
+    },
+    "minutes": 5
+   },
+   {
+    "id": "da-expression",
+    "target": {
+     "kind": "vocal",
+     "axis": "expression",
+     "refs": [
+      1
+     ]
+    },
+    "minutes": 3
+   }
+  ],
+  "pace": {
+   "label": "daily",
+   "sessions": 7,
+   "minutes": 25
+  },
+  "group": "jazz",
+  "axes": [
+   "pitch",
+   "expression"
+  ],
+  "waiting": [
+   "time"
+  ],
+  "below": false,
+  "minimum": {
+   "sessions": 5,
+   "minutes": 15
+  },
+  "noInput": false,
+  "dose": {
+   "quota": {
+    "cls": "daily",
+    "time": 0,
+    "touch": 0
+   },
+   "on": {
+    "time": false,
+    "touch": false
+   }
+  },
+  "weekStart": 1
+ },
+ "voice|T30|mic=false": null,
+ "voice|T30|mic=true": {
+  "blocks": [
+   {
+    "id": "da-warm",
+    "target": {
+     "kind": "vocal",
+     "axis": "range",
+     "warm": true
+    },
+    "minutes": 2
+   },
+   {
+    "id": "da-concept",
+    "target": {
+     "kind": "path",
+     "gated": true
+    },
+    "minutes": 2
+   },
+   {
+    "id": "da-pitch",
+    "target": {
+     "kind": "vocal",
+     "axis": "pitch",
+     "refs": [
+      2101
+     ]
+    },
+    "minutes": 3
+   },
+   {
+    "id": "da-game",
+    "target": {
+     "kind": "game",
+     "game": "rush-interval"
+    },
+    "minutes": 12
+   },
+   {
+    "id": "da-expression",
+    "target": {
+     "kind": "vocal",
+     "axis": "expression",
+     "refs": [
+      1
+     ]
+    },
+    "minutes": 6
+   },
+   {
+    "id": "da-time",
+    "target": {
+     "kind": "vocal",
+     "axis": "time",
+     "refs": [
+      2411
+     ]
+    },
+    "minutes": 5
+   }
+  ],
+  "pace": {
+   "label": "daily",
+   "sessions": 7,
+   "minutes": 25
+  },
+  "group": "jazz",
+  "axes": [
+   "pitch",
+   "expression",
+   "time"
+  ],
+  "waiting": [],
+  "below": false,
+  "minimum": {
+   "sessions": 5,
+   "minutes": 15
+  },
+  "noInput": false,
+  "dose": {
+   "quota": {
+    "cls": "daily",
+    "time": 0,
+    "touch": 0
+   },
+   "on": {
+    "time": false,
+    "touch": false
+   }
+  },
+  "weekStart": 1
+ },
+ "voice|T60|mic=false": null,
+ "voice|T60|mic=true": {
+  "blocks": [
+   {
+    "id": "da-warm",
+    "target": {
+     "kind": "vocal",
+     "axis": "range",
+     "warm": true
+    },
+    "minutes": 2
+   },
+   {
+    "id": "da-concept",
+    "target": {
+     "kind": "path",
+     "gated": true
+    },
+    "minutes": 2
+   },
+   {
+    "id": "da-pitch",
+    "target": {
+     "kind": "vocal",
+     "axis": "pitch",
+     "refs": [
+      2101
+     ]
+    },
+    "minutes": 3
+   },
+   {
+    "id": "da-game",
+    "target": {
+     "kind": "game",
+     "game": "rush-interval"
+    },
+    "minutes": 31
+   },
+   {
+    "id": "da-expression",
+    "target": {
+     "kind": "vocal",
+     "axis": "expression",
+     "refs": [
+      1
+     ]
+    },
+    "minutes": 11
+   },
+   {
+    "id": "da-time",
+    "target": {
+     "kind": "vocal",
+     "axis": "time",
+     "refs": [
+      2411
+     ]
+    },
+    "minutes": 11
+   }
+  ],
+  "pace": {
+   "label": "daily",
+   "sessions": 7,
+   "minutes": 25
+  },
+  "group": "jazz",
+  "axes": [
+   "pitch",
+   "expression",
+   "time"
+  ],
+  "waiting": [],
+  "below": false,
+  "minimum": {
+   "sessions": 5,
+   "minutes": 15
+  },
+  "noInput": false,
+  "dose": {
+   "quota": {
+    "cls": "daily",
+    "time": 0,
+    "touch": 0
+   },
+   "on": {
+    "time": false,
+    "touch": false
+   }
+  },
+  "weekStart": 1
+ },
+ "drums|T10|mic=false": null,
+ "drums|T10|mic=true": null,
+ "drums|T30|mic=false": null,
+ "drums|T30|mic=true": null,
+ "drums|T60|mic=false": null,
+ "drums|T60|mic=true": null,
+ "bass|bass|T10|mic=false": {
+  "blocks": [
+   {
+    "id": "da-lines",
+    "target": {
+     "kind": "rung",
+     "rung": "b-chord-2",
+     "group": "major",
+     "axis": "lines",
+     "cells": [
+      "major:0:b-chord-2",
+      "major:0:b-chord-3"
+     ]
+    },
+    "minutes": 4
+   },
+   {
+    "id": "da-groove",
+    "target": {
+     "kind": "rung",
+     "rung": "b-swing-2",
+     "group": "major",
+     "axis": "groove",
+     "cells": [
+      "major:0:b-swing-2"
+     ]
+    },
+    "minutes": 3
+   },
+   {
+    "id": "da-improv",
+    "target": {
+     "kind": "improv",
+     "mode": "improv",
+     "style": "jazz"
+    },
+    "minutes": 3
+   }
+  ],
+  "pace": {
+   "label": "daily",
+   "sessions": 7,
+   "minutes": 25
+  },
+  "group": "jazz",
+  "axes": [
+   "lines",
+   "groove",
+   "improv"
+  ],
+  "waiting": [
+   "technique",
+   "byear",
+   "reading"
+  ],
+  "below": false,
+  "minimum": {
+   "sessions": 5,
+   "minutes": 15
+  },
+  "noInput": false,
+  "dose": {
+   "quota": {
+    "cls": "daily",
+    "time": 0,
+    "touch": 0
+   },
+   "on": {
+    "time": false,
+    "touch": false
+   }
+  },
+  "weekStart": 1
+ },
+ "bass|bass|T10|mic=true": {
+  "blocks": [
+   {
+    "id": "da-lines",
+    "target": {
+     "kind": "rung",
+     "rung": "b-chord-2",
+     "group": "major",
+     "axis": "lines",
+     "cells": [
+      "major:0:b-chord-2",
+      "major:0:b-chord-3"
+     ]
+    },
+    "minutes": 4
+   },
+   {
+    "id": "da-groove",
+    "target": {
+     "kind": "rung",
+     "rung": "b-swing-2",
+     "group": "major",
+     "axis": "groove",
+     "cells": [
+      "major:0:b-swing-2"
+     ]
+    },
+    "minutes": 3
+   },
+   {
+    "id": "da-improv",
+    "target": {
+     "kind": "improv",
+     "mode": "improv",
+     "style": "jazz"
+    },
+    "minutes": 3
+   }
+  ],
+  "pace": {
+   "label": "daily",
+   "sessions": 7,
+   "minutes": 25
+  },
+  "group": "jazz",
+  "axes": [
+   "lines",
+   "groove",
+   "improv"
+  ],
+  "waiting": [
+   "technique",
+   "byear",
+   "reading"
+  ],
+  "below": false,
+  "minimum": {
+   "sessions": 5,
+   "minutes": 15
+  },
+  "noInput": false,
+  "dose": {
+   "quota": {
+    "cls": "daily",
+    "time": 0,
+    "touch": 0
+   },
+   "on": {
+    "time": false,
+    "touch": false
+   }
+  },
+  "weekStart": 1
+ },
+ "bass|bass|T30|mic=false": {
+  "blocks": [
+   {
+    "id": "da-warm",
+    "target": {
+     "kind": "rubato",
+     "cells": [
+      "major:0:b-walk-1"
+     ]
+    },
+    "minutes": 3
+   },
+   {
+    "id": "da-concept",
+    "target": {
+     "kind": "path",
+     "gated": true
+    },
+    "minutes": 2
+   },
+   {
+    "id": "da-lines",
+    "target": {
+     "kind": "rung",
+     "rung": "b-chord-2",
+     "group": "major",
+     "axis": "lines",
+     "cells": [
+      "major:0:b-chord-2",
+      "major:0:b-chord-3"
+     ]
+    },
+    "minutes": 6
+   },
+   {
+    "id": "da-groove",
+    "target": {
+     "kind": "rung",
+     "rung": "b-swing-2",
+     "group": "major",
+     "axis": "groove",
+     "cells": [
+      "major:0:b-swing-2"
+     ]
+    },
+    "minutes": 5
+   },
+   {
+    "id": "da-technique",
+    "target": {
+     "kind": "rung",
+     "rung": "b-scale-2",
+     "group": "major",
+     "axis": "technique",
+     "cells": [
+      "major:0:b-scale-2",
+      "major:0:b-fret-1"
+     ]
+    },
+    "minutes": 4
+   },
+   {
+    "id": "da-byear",
+    "target": {
+     "kind": "rung",
+     "rung": "b-phrase-1",
+     "group": "major",
+     "axis": "byear",
+     "cells": [
+      "major:0:b-phrase-1"
+     ]
+    },
+    "minutes": 3
+   },
+   {
+    "id": "da-reading",
+    "target": {
+     "kind": "family",
+     "family": "b-read",
+     "sight": true,
+     "axis": "reading"
+    },
+    "minutes": 3
+   },
+   {
+    "id": "da-improv",
+    "target": {
+     "kind": "improv",
+     "mode": "improv",
+     "style": "jazz"
+    },
+    "minutes": 4
+   }
+  ],
+  "pace": {
+   "label": "daily",
+   "sessions": 7,
+   "minutes": 25
+  },
+  "group": "jazz",
+  "axes": [
+   "lines",
+   "groove",
+   "technique",
+   "byear",
+   "reading",
+   "improv"
+  ],
+  "waiting": [],
+  "below": false,
+  "minimum": {
+   "sessions": 5,
+   "minutes": 15
+  },
+  "noInput": false,
+  "dose": {
+   "quota": {
+    "cls": "daily",
+    "time": 0,
+    "touch": 0
+   },
+   "on": {
+    "time": false,
+    "touch": false
+   }
+  },
+  "weekStart": 1
+ },
+ "bass|bass|T30|mic=true": {
+  "blocks": [
+   {
+    "id": "da-warm",
+    "target": {
+     "kind": "rubato",
+     "cells": [
+      "major:0:b-walk-1"
+     ]
+    },
+    "minutes": 3
+   },
+   {
+    "id": "da-concept",
+    "target": {
+     "kind": "path",
+     "gated": true
+    },
+    "minutes": 2
+   },
+   {
+    "id": "da-lines",
+    "target": {
+     "kind": "rung",
+     "rung": "b-chord-2",
+     "group": "major",
+     "axis": "lines",
+     "cells": [
+      "major:0:b-chord-2",
+      "major:0:b-chord-3"
+     ]
+    },
+    "minutes": 6
+   },
+   {
+    "id": "da-groove",
+    "target": {
+     "kind": "rung",
+     "rung": "b-swing-2",
+     "group": "major",
+     "axis": "groove",
+     "cells": [
+      "major:0:b-swing-2"
+     ]
+    },
+    "minutes": 5
+   },
+   {
+    "id": "da-technique",
+    "target": {
+     "kind": "rung",
+     "rung": "b-scale-2",
+     "group": "major",
+     "axis": "technique",
+     "cells": [
+      "major:0:b-scale-2",
+      "major:0:b-fret-1"
+     ]
+    },
+    "minutes": 4
+   },
+   {
+    "id": "da-byear",
+    "target": {
+     "kind": "rung",
+     "rung": "b-phrase-1",
+     "group": "major",
+     "axis": "byear",
+     "cells": [
+      "major:0:b-phrase-1"
+     ]
+    },
+    "minutes": 3
+   },
+   {
+    "id": "da-reading",
+    "target": {
+     "kind": "family",
+     "family": "b-read",
+     "sight": true,
+     "axis": "reading"
+    },
+    "minutes": 3
+   },
+   {
+    "id": "da-improv",
+    "target": {
+     "kind": "improv",
+     "mode": "improv",
+     "style": "jazz"
+    },
+    "minutes": 4
+   }
+  ],
+  "pace": {
+   "label": "daily",
+   "sessions": 7,
+   "minutes": 25
+  },
+  "group": "jazz",
+  "axes": [
+   "lines",
+   "groove",
+   "technique",
+   "byear",
+   "reading",
+   "improv"
+  ],
+  "waiting": [],
+  "below": false,
+  "minimum": {
+   "sessions": 5,
+   "minutes": 15
+  },
+  "noInput": false,
+  "dose": {
+   "quota": {
+    "cls": "daily",
+    "time": 0,
+    "touch": 0
+   },
+   "on": {
+    "time": false,
+    "touch": false
+   }
+  },
+  "weekStart": 1
+ },
+ "bass|bass|T60|mic=false": {
+  "blocks": [
+   {
+    "id": "da-warm",
+    "target": {
+     "kind": "rubato",
+     "cells": [
+      "major:0:b-walk-1"
+     ]
+    },
+    "minutes": 6
+   },
+   {
+    "id": "da-concept",
+    "target": {
+     "kind": "path",
+     "gated": true
+    },
+    "minutes": 2
+   },
+   {
+    "id": "da-lines",
+    "target": {
+     "kind": "rung",
+     "rung": "b-chord-2",
+     "group": "major",
+     "axis": "lines",
+     "cells": [
+      "major:0:b-chord-2",
+      "major:0:b-chord-3",
+      "major:0:b-chord-4",
+      "major:0:b-chord-1"
+     ]
+    },
+    "minutes": 14
+   },
+   {
+    "id": "da-groove",
+    "target": {
+     "kind": "rung",
+     "rung": "b-swing-2",
+     "group": "major",
+     "axis": "groove",
+     "cells": [
+      "major:0:b-swing-2",
+      "major:1:b-swing-2",
+      "major:2:b-swing-2"
+     ]
+    },
+    "minutes": 11
+   },
+   {
+    "id": "da-technique",
+    "target": {
+     "kind": "rung",
+     "rung": "b-scale-2",
+     "group": "major",
+     "axis": "technique",
+     "cells": [
+      "major:0:b-scale-2",
+      "major:0:b-fret-1",
+      "major:0:b-fret-2"
+     ]
+    },
+    "minutes": 8
+   },
+   {
+    "id": "da-byear",
+    "target": {
+     "kind": "rung",
+     "rung": "b-phrase-1",
+     "group": "major",
+     "axis": "byear",
+     "cells": [
+      "major:0:b-phrase-1",
+      "major:1:b-phrase-1"
+     ]
+    },
+    "minutes": 6
+   },
+   {
+    "id": "da-reading",
+    "target": {
+     "kind": "family",
+     "family": "b-read",
+     "sight": true,
+     "axis": "reading"
+    },
+    "minutes": 5
+   },
+   {
+    "id": "da-improv",
+    "target": {
+     "kind": "improv",
+     "mode": "improv",
+     "style": "jazz"
+    },
+    "minutes": 8
+   }
+  ],
+  "pace": {
+   "label": "daily",
+   "sessions": 7,
+   "minutes": 25
+  },
+  "group": "jazz",
+  "axes": [
+   "lines",
+   "groove",
+   "technique",
+   "byear",
+   "reading",
+   "improv"
+  ],
+  "waiting": [],
+  "below": false,
+  "minimum": {
+   "sessions": 5,
+   "minutes": 15
+  },
+  "noInput": false,
+  "dose": {
+   "quota": {
+    "cls": "daily",
+    "time": 0,
+    "touch": 0
+   },
+   "on": {
+    "time": false,
+    "touch": false
+   }
+  },
+  "weekStart": 1
+ },
+ "bass|bass|T60|mic=true": {
+  "blocks": [
+   {
+    "id": "da-warm",
+    "target": {
+     "kind": "rubato",
+     "cells": [
+      "major:0:b-walk-1"
+     ]
+    },
+    "minutes": 6
+   },
+   {
+    "id": "da-concept",
+    "target": {
+     "kind": "path",
+     "gated": true
+    },
+    "minutes": 2
+   },
+   {
+    "id": "da-lines",
+    "target": {
+     "kind": "rung",
+     "rung": "b-chord-2",
+     "group": "major",
+     "axis": "lines",
+     "cells": [
+      "major:0:b-chord-2",
+      "major:0:b-chord-3",
+      "major:0:b-chord-4",
+      "major:0:b-chord-1"
+     ]
+    },
+    "minutes": 14
+   },
+   {
+    "id": "da-groove",
+    "target": {
+     "kind": "rung",
+     "rung": "b-swing-2",
+     "group": "major",
+     "axis": "groove",
+     "cells": [
+      "major:0:b-swing-2",
+      "major:1:b-swing-2",
+      "major:2:b-swing-2"
+     ]
+    },
+    "minutes": 11
+   },
+   {
+    "id": "da-technique",
+    "target": {
+     "kind": "rung",
+     "rung": "b-scale-2",
+     "group": "major",
+     "axis": "technique",
+     "cells": [
+      "major:0:b-scale-2",
+      "major:0:b-fret-1",
+      "major:0:b-fret-2"
+     ]
+    },
+    "minutes": 8
+   },
+   {
+    "id": "da-byear",
+    "target": {
+     "kind": "rung",
+     "rung": "b-phrase-1",
+     "group": "major",
+     "axis": "byear",
+     "cells": [
+      "major:0:b-phrase-1",
+      "major:1:b-phrase-1"
+     ]
+    },
+    "minutes": 6
+   },
+   {
+    "id": "da-reading",
+    "target": {
+     "kind": "family",
+     "family": "b-read",
+     "sight": true,
+     "axis": "reading"
+    },
+    "minutes": 5
+   },
+   {
+    "id": "da-improv",
+    "target": {
+     "kind": "improv",
+     "mode": "improv",
+     "style": "jazz"
+    },
+    "minutes": 8
+   }
+  ],
+  "pace": {
+   "label": "daily",
+   "sessions": 7,
+   "minutes": 25
+  },
+  "group": "jazz",
+  "axes": [
+   "lines",
+   "groove",
+   "technique",
+   "byear",
+   "reading",
+   "improv"
+  ],
+  "waiting": [],
+  "below": false,
+  "minimum": {
+   "sessions": 5,
+   "minutes": 15
+  },
+  "noInput": false,
+  "dose": {
+   "quota": {
+    "cls": "daily",
+    "time": 0,
+    "touch": 0
+   },
+   "on": {
+    "time": false,
+    "touch": false
+   }
+  },
+  "weekStart": 1
+ },
+ "bass|upright|T10|mic=false": {
+  "blocks": [
+   {
+    "id": "da-lines",
+    "target": {
+     "kind": "rung",
+     "rung": "b-chord-2",
+     "group": "major",
+     "axis": "lines",
+     "cells": [
+      "major:0:b-chord-2",
+      "major:0:b-chord-3"
+     ]
+    },
+    "minutes": 4
+   },
+   {
+    "id": "da-groove",
+    "target": {
+     "kind": "rung",
+     "rung": "b-swing-2",
+     "group": "major",
+     "axis": "groove",
+     "cells": [
+      "major:0:b-swing-2"
+     ]
+    },
+    "minutes": 3
+   },
+   {
+    "id": "da-improv",
+    "target": {
+     "kind": "improv",
+     "mode": "improv",
+     "style": "jazz"
+    },
+    "minutes": 3
+   }
+  ],
+  "pace": {
+   "label": "daily",
+   "sessions": 7,
+   "minutes": 25
+  },
+  "group": "jazz",
+  "axes": [
+   "lines",
+   "groove",
+   "improv"
+  ],
+  "waiting": [
+   "technique",
+   "byear",
+   "reading"
+  ],
+  "below": false,
+  "minimum": {
+   "sessions": 5,
+   "minutes": 15
+  },
+  "noInput": false,
+  "dose": {
+   "quota": {
+    "cls": "daily",
+    "time": 0,
+    "touch": 0
+   },
+   "on": {
+    "time": false,
+    "touch": false
+   }
+  },
+  "weekStart": 1
+ },
+ "bass|upright|T10|mic=true": {
+  "blocks": [
+   {
+    "id": "da-lines",
+    "target": {
+     "kind": "rung",
+     "rung": "b-chord-2",
+     "group": "major",
+     "axis": "lines",
+     "cells": [
+      "major:0:b-chord-2",
+      "major:0:b-chord-3"
+     ]
+    },
+    "minutes": 4
+   },
+   {
+    "id": "da-groove",
+    "target": {
+     "kind": "rung",
+     "rung": "b-swing-2",
+     "group": "major",
+     "axis": "groove",
+     "cells": [
+      "major:0:b-swing-2"
+     ]
+    },
+    "minutes": 3
+   },
+   {
+    "id": "da-improv",
+    "target": {
+     "kind": "improv",
+     "mode": "improv",
+     "style": "jazz"
+    },
+    "minutes": 3
+   }
+  ],
+  "pace": {
+   "label": "daily",
+   "sessions": 7,
+   "minutes": 25
+  },
+  "group": "jazz",
+  "axes": [
+   "lines",
+   "groove",
+   "improv"
+  ],
+  "waiting": [
+   "technique",
+   "byear",
+   "reading"
+  ],
+  "below": false,
+  "minimum": {
+   "sessions": 5,
+   "minutes": 15
+  },
+  "noInput": false,
+  "dose": {
+   "quota": {
+    "cls": "daily",
+    "time": 0,
+    "touch": 0
+   },
+   "on": {
+    "time": false,
+    "touch": false
+   }
+  },
+  "weekStart": 1
+ },
+ "bass|upright|T30|mic=false": {
+  "blocks": [
+   {
+    "id": "da-warm",
+    "target": {
+     "kind": "rubato",
+     "cells": [
+      "major:0:b-walk-1"
+     ]
+    },
+    "minutes": 3
+   },
+   {
+    "id": "da-concept",
+    "target": {
+     "kind": "path",
+     "gated": true
+    },
+    "minutes": 2
+   },
+   {
+    "id": "da-lines",
+    "target": {
+     "kind": "rung",
+     "rung": "b-chord-2",
+     "group": "major",
+     "axis": "lines",
+     "cells": [
+      "major:0:b-chord-2",
+      "major:0:b-chord-3"
+     ]
+    },
+    "minutes": 6
+   },
+   {
+    "id": "da-groove",
+    "target": {
+     "kind": "rung",
+     "rung": "b-swing-2",
+     "group": "major",
+     "axis": "groove",
+     "cells": [
+      "major:0:b-swing-2"
+     ]
+    },
+    "minutes": 5
+   },
+   {
+    "id": "da-technique",
+    "target": {
+     "kind": "rung",
+     "rung": "b-scale-2",
+     "group": "major",
+     "axis": "technique",
+     "cells": [
+      "major:0:b-scale-2",
+      "major:0:b-fret-1"
+     ]
+    },
+    "minutes": 4
+   },
+   {
+    "id": "da-byear",
+    "target": {
+     "kind": "rung",
+     "rung": "b-phrase-1",
+     "group": "major",
+     "axis": "byear",
+     "cells": [
+      "major:0:b-phrase-1"
+     ]
+    },
+    "minutes": 3
+   },
+   {
+    "id": "da-reading",
+    "target": {
+     "kind": "family",
+     "family": "b-read",
+     "sight": true,
+     "axis": "reading"
+    },
+    "minutes": 3
+   },
+   {
+    "id": "da-improv",
+    "target": {
+     "kind": "improv",
+     "mode": "improv",
+     "style": "jazz"
+    },
+    "minutes": 4
+   }
+  ],
+  "pace": {
+   "label": "daily",
+   "sessions": 7,
+   "minutes": 25
+  },
+  "group": "jazz",
+  "axes": [
+   "lines",
+   "groove",
+   "technique",
+   "byear",
+   "reading",
+   "improv"
+  ],
+  "waiting": [],
+  "below": false,
+  "minimum": {
+   "sessions": 5,
+   "minutes": 15
+  },
+  "noInput": false,
+  "dose": {
+   "quota": {
+    "cls": "daily",
+    "time": 0,
+    "touch": 0
+   },
+   "on": {
+    "time": false,
+    "touch": false
+   }
+  },
+  "weekStart": 1
+ },
+ "bass|upright|T30|mic=true": {
+  "blocks": [
+   {
+    "id": "da-warm",
+    "target": {
+     "kind": "rubato",
+     "cells": [
+      "major:0:b-walk-1"
+     ]
+    },
+    "minutes": 3
+   },
+   {
+    "id": "da-concept",
+    "target": {
+     "kind": "path",
+     "gated": true
+    },
+    "minutes": 2
+   },
+   {
+    "id": "da-lines",
+    "target": {
+     "kind": "rung",
+     "rung": "b-chord-2",
+     "group": "major",
+     "axis": "lines",
+     "cells": [
+      "major:0:b-chord-2",
+      "major:0:b-chord-3"
+     ]
+    },
+    "minutes": 6
+   },
+   {
+    "id": "da-groove",
+    "target": {
+     "kind": "rung",
+     "rung": "b-swing-2",
+     "group": "major",
+     "axis": "groove",
+     "cells": [
+      "major:0:b-swing-2"
+     ]
+    },
+    "minutes": 5
+   },
+   {
+    "id": "da-technique",
+    "target": {
+     "kind": "rung",
+     "rung": "b-scale-2",
+     "group": "major",
+     "axis": "technique",
+     "cells": [
+      "major:0:b-scale-2",
+      "major:0:b-fret-1"
+     ]
+    },
+    "minutes": 4
+   },
+   {
+    "id": "da-byear",
+    "target": {
+     "kind": "rung",
+     "rung": "b-phrase-1",
+     "group": "major",
+     "axis": "byear",
+     "cells": [
+      "major:0:b-phrase-1"
+     ]
+    },
+    "minutes": 3
+   },
+   {
+    "id": "da-reading",
+    "target": {
+     "kind": "family",
+     "family": "b-read",
+     "sight": true,
+     "axis": "reading"
+    },
+    "minutes": 3
+   },
+   {
+    "id": "da-improv",
+    "target": {
+     "kind": "improv",
+     "mode": "improv",
+     "style": "jazz"
+    },
+    "minutes": 4
+   }
+  ],
+  "pace": {
+   "label": "daily",
+   "sessions": 7,
+   "minutes": 25
+  },
+  "group": "jazz",
+  "axes": [
+   "lines",
+   "groove",
+   "technique",
+   "byear",
+   "reading",
+   "improv"
+  ],
+  "waiting": [],
+  "below": false,
+  "minimum": {
+   "sessions": 5,
+   "minutes": 15
+  },
+  "noInput": false,
+  "dose": {
+   "quota": {
+    "cls": "daily",
+    "time": 0,
+    "touch": 0
+   },
+   "on": {
+    "time": false,
+    "touch": false
+   }
+  },
+  "weekStart": 1
+ },
+ "bass|upright|T60|mic=false": {
+  "blocks": [
+   {
+    "id": "da-warm",
+    "target": {
+     "kind": "rubato",
+     "cells": [
+      "major:0:b-walk-1"
+     ]
+    },
+    "minutes": 6
+   },
+   {
+    "id": "da-concept",
+    "target": {
+     "kind": "path",
+     "gated": true
+    },
+    "minutes": 2
+   },
+   {
+    "id": "da-lines",
+    "target": {
+     "kind": "rung",
+     "rung": "b-chord-2",
+     "group": "major",
+     "axis": "lines",
+     "cells": [
+      "major:0:b-chord-2",
+      "major:0:b-chord-3",
+      "major:0:b-chord-4",
+      "major:0:b-chord-1"
+     ]
+    },
+    "minutes": 14
+   },
+   {
+    "id": "da-groove",
+    "target": {
+     "kind": "rung",
+     "rung": "b-swing-2",
+     "group": "major",
+     "axis": "groove",
+     "cells": [
+      "major:0:b-swing-2",
+      "major:1:b-swing-2",
+      "major:2:b-swing-2"
+     ]
+    },
+    "minutes": 11
+   },
+   {
+    "id": "da-technique",
+    "target": {
+     "kind": "rung",
+     "rung": "b-scale-2",
+     "group": "major",
+     "axis": "technique",
+     "cells": [
+      "major:0:b-scale-2",
+      "major:0:b-fret-1",
+      "major:0:b-fret-2"
+     ]
+    },
+    "minutes": 8
+   },
+   {
+    "id": "da-byear",
+    "target": {
+     "kind": "rung",
+     "rung": "b-phrase-1",
+     "group": "major",
+     "axis": "byear",
+     "cells": [
+      "major:0:b-phrase-1",
+      "major:1:b-phrase-1"
+     ]
+    },
+    "minutes": 6
+   },
+   {
+    "id": "da-reading",
+    "target": {
+     "kind": "family",
+     "family": "b-read",
+     "sight": true,
+     "axis": "reading"
+    },
+    "minutes": 5
+   },
+   {
+    "id": "da-improv",
+    "target": {
+     "kind": "improv",
+     "mode": "improv",
+     "style": "jazz"
+    },
+    "minutes": 8
+   }
+  ],
+  "pace": {
+   "label": "daily",
+   "sessions": 7,
+   "minutes": 25
+  },
+  "group": "jazz",
+  "axes": [
+   "lines",
+   "groove",
+   "technique",
+   "byear",
+   "reading",
+   "improv"
+  ],
+  "waiting": [],
+  "below": false,
+  "minimum": {
+   "sessions": 5,
+   "minutes": 15
+  },
+  "noInput": false,
+  "dose": {
+   "quota": {
+    "cls": "daily",
+    "time": 0,
+    "touch": 0
+   },
+   "on": {
+    "time": false,
+    "touch": false
+   }
+  },
+  "weekStart": 1
+ },
+ "bass|upright|T60|mic=true": {
+  "blocks": [
+   {
+    "id": "da-warm",
+    "target": {
+     "kind": "rubato",
+     "cells": [
+      "major:0:b-walk-1"
+     ]
+    },
+    "minutes": 6
+   },
+   {
+    "id": "da-concept",
+    "target": {
+     "kind": "path",
+     "gated": true
+    },
+    "minutes": 2
+   },
+   {
+    "id": "da-lines",
+    "target": {
+     "kind": "rung",
+     "rung": "b-chord-2",
+     "group": "major",
+     "axis": "lines",
+     "cells": [
+      "major:0:b-chord-2",
+      "major:0:b-chord-3",
+      "major:0:b-chord-4",
+      "major:0:b-chord-1"
+     ]
+    },
+    "minutes": 14
+   },
+   {
+    "id": "da-groove",
+    "target": {
+     "kind": "rung",
+     "rung": "b-swing-2",
+     "group": "major",
+     "axis": "groove",
+     "cells": [
+      "major:0:b-swing-2",
+      "major:1:b-swing-2",
+      "major:2:b-swing-2"
+     ]
+    },
+    "minutes": 11
+   },
+   {
+    "id": "da-technique",
+    "target": {
+     "kind": "rung",
+     "rung": "b-scale-2",
+     "group": "major",
+     "axis": "technique",
+     "cells": [
+      "major:0:b-scale-2",
+      "major:0:b-fret-1",
+      "major:0:b-fret-2"
+     ]
+    },
+    "minutes": 8
+   },
+   {
+    "id": "da-byear",
+    "target": {
+     "kind": "rung",
+     "rung": "b-phrase-1",
+     "group": "major",
+     "axis": "byear",
+     "cells": [
+      "major:0:b-phrase-1",
+      "major:1:b-phrase-1"
+     ]
+    },
+    "minutes": 6
+   },
+   {
+    "id": "da-reading",
+    "target": {
+     "kind": "family",
+     "family": "b-read",
+     "sight": true,
+     "axis": "reading"
+    },
+    "minutes": 5
+   },
+   {
+    "id": "da-improv",
+    "target": {
+     "kind": "improv",
+     "mode": "improv",
+     "style": "jazz"
+    },
+    "minutes": 8
+   }
+  ],
+  "pace": {
+   "label": "daily",
+   "sessions": 7,
+   "minutes": 25
+  },
+  "group": "jazz",
+  "axes": [
+   "lines",
+   "groove",
+   "technique",
+   "byear",
+   "reading",
+   "improv"
+  ],
+  "waiting": [],
+  "below": false,
+  "minimum": {
+   "sessions": 5,
+   "minutes": 15
+  },
+  "noInput": false,
+  "dose": {
+   "quota": {
+    "cls": "daily",
+    "time": 0,
+    "touch": 0
+   },
+   "on": {
+    "time": false,
+    "touch": false
+   }
+  },
+  "weekStart": 1
+ },
+ "bass|bass-fretless|T10|mic=false": {
+  "blocks": [
+   {
+    "id": "da-lines",
+    "target": {
+     "kind": "rung",
+     "rung": "b-chord-2",
+     "group": "major",
+     "axis": "lines",
+     "cells": [
+      "major:0:b-chord-2",
+      "major:0:b-chord-3"
+     ]
+    },
+    "minutes": 4
+   },
+   {
+    "id": "da-groove",
+    "target": {
+     "kind": "rung",
+     "rung": "b-swing-2",
+     "group": "major",
+     "axis": "groove",
+     "cells": [
+      "major:0:b-swing-2"
+     ]
+    },
+    "minutes": 3
+   },
+   {
+    "id": "da-improv",
+    "target": {
+     "kind": "improv",
+     "mode": "improv",
+     "style": "jazz"
+    },
+    "minutes": 3
+   }
+  ],
+  "pace": {
+   "label": "daily",
+   "sessions": 7,
+   "minutes": 25
+  },
+  "group": "jazz",
+  "axes": [
+   "lines",
+   "groove",
+   "improv"
+  ],
+  "waiting": [
+   "technique",
+   "byear",
+   "reading"
+  ],
+  "below": false,
+  "minimum": {
+   "sessions": 5,
+   "minutes": 15
+  },
+  "noInput": false,
+  "dose": {
+   "quota": {
+    "cls": "daily",
+    "time": 0,
+    "touch": 0
+   },
+   "on": {
+    "time": false,
+    "touch": false
+   }
+  },
+  "weekStart": 1
+ },
+ "bass|bass-fretless|T10|mic=true": {
+  "blocks": [
+   {
+    "id": "da-lines",
+    "target": {
+     "kind": "rung",
+     "rung": "b-chord-2",
+     "group": "major",
+     "axis": "lines",
+     "cells": [
+      "major:0:b-chord-2",
+      "major:0:b-chord-3"
+     ]
+    },
+    "minutes": 4
+   },
+   {
+    "id": "da-groove",
+    "target": {
+     "kind": "rung",
+     "rung": "b-swing-2",
+     "group": "major",
+     "axis": "groove",
+     "cells": [
+      "major:0:b-swing-2"
+     ]
+    },
+    "minutes": 3
+   },
+   {
+    "id": "da-improv",
+    "target": {
+     "kind": "improv",
+     "mode": "improv",
+     "style": "jazz"
+    },
+    "minutes": 3
+   }
+  ],
+  "pace": {
+   "label": "daily",
+   "sessions": 7,
+   "minutes": 25
+  },
+  "group": "jazz",
+  "axes": [
+   "lines",
+   "groove",
+   "improv"
+  ],
+  "waiting": [
+   "technique",
+   "byear",
+   "reading"
+  ],
+  "below": false,
+  "minimum": {
+   "sessions": 5,
+   "minutes": 15
+  },
+  "noInput": false,
+  "dose": {
+   "quota": {
+    "cls": "daily",
+    "time": 0,
+    "touch": 0
+   },
+   "on": {
+    "time": false,
+    "touch": false
+   }
+  },
+  "weekStart": 1
+ },
+ "bass|bass-fretless|T30|mic=false": {
+  "blocks": [
+   {
+    "id": "da-warm",
+    "target": {
+     "kind": "rubato",
+     "cells": [
+      "major:0:b-walk-1"
+     ]
+    },
+    "minutes": 3
+   },
+   {
+    "id": "da-concept",
+    "target": {
+     "kind": "path",
+     "gated": true
+    },
+    "minutes": 2
+   },
+   {
+    "id": "da-lines",
+    "target": {
+     "kind": "rung",
+     "rung": "b-chord-2",
+     "group": "major",
+     "axis": "lines",
+     "cells": [
+      "major:0:b-chord-2",
+      "major:0:b-chord-3"
+     ]
+    },
+    "minutes": 6
+   },
+   {
+    "id": "da-groove",
+    "target": {
+     "kind": "rung",
+     "rung": "b-swing-2",
+     "group": "major",
+     "axis": "groove",
+     "cells": [
+      "major:0:b-swing-2"
+     ]
+    },
+    "minutes": 5
+   },
+   {
+    "id": "da-technique",
+    "target": {
+     "kind": "rung",
+     "rung": "b-scale-2",
+     "group": "major",
+     "axis": "technique",
+     "cells": [
+      "major:0:b-scale-2",
+      "major:0:b-fret-1"
+     ]
+    },
+    "minutes": 4
+   },
+   {
+    "id": "da-byear",
+    "target": {
+     "kind": "rung",
+     "rung": "b-phrase-1",
+     "group": "major",
+     "axis": "byear",
+     "cells": [
+      "major:0:b-phrase-1"
+     ]
+    },
+    "minutes": 3
+   },
+   {
+    "id": "da-reading",
+    "target": {
+     "kind": "family",
+     "family": "b-read",
+     "sight": true,
+     "axis": "reading"
+    },
+    "minutes": 3
+   },
+   {
+    "id": "da-improv",
+    "target": {
+     "kind": "improv",
+     "mode": "improv",
+     "style": "jazz"
+    },
+    "minutes": 4
+   }
+  ],
+  "pace": {
+   "label": "daily",
+   "sessions": 7,
+   "minutes": 25
+  },
+  "group": "jazz",
+  "axes": [
+   "lines",
+   "groove",
+   "technique",
+   "byear",
+   "reading",
+   "improv"
+  ],
+  "waiting": [],
+  "below": false,
+  "minimum": {
+   "sessions": 5,
+   "minutes": 15
+  },
+  "noInput": false,
+  "dose": {
+   "quota": {
+    "cls": "daily",
+    "time": 0,
+    "touch": 0
+   },
+   "on": {
+    "time": false,
+    "touch": false
+   }
+  },
+  "weekStart": 1
+ },
+ "bass|bass-fretless|T30|mic=true": {
+  "blocks": [
+   {
+    "id": "da-warm",
+    "target": {
+     "kind": "rubato",
+     "cells": [
+      "major:0:b-walk-1"
+     ]
+    },
+    "minutes": 3
+   },
+   {
+    "id": "da-concept",
+    "target": {
+     "kind": "path",
+     "gated": true
+    },
+    "minutes": 2
+   },
+   {
+    "id": "da-lines",
+    "target": {
+     "kind": "rung",
+     "rung": "b-chord-2",
+     "group": "major",
+     "axis": "lines",
+     "cells": [
+      "major:0:b-chord-2",
+      "major:0:b-chord-3"
+     ]
+    },
+    "minutes": 6
+   },
+   {
+    "id": "da-groove",
+    "target": {
+     "kind": "rung",
+     "rung": "b-swing-2",
+     "group": "major",
+     "axis": "groove",
+     "cells": [
+      "major:0:b-swing-2"
+     ]
+    },
+    "minutes": 5
+   },
+   {
+    "id": "da-technique",
+    "target": {
+     "kind": "rung",
+     "rung": "b-scale-2",
+     "group": "major",
+     "axis": "technique",
+     "cells": [
+      "major:0:b-scale-2",
+      "major:0:b-fret-1"
+     ]
+    },
+    "minutes": 4
+   },
+   {
+    "id": "da-byear",
+    "target": {
+     "kind": "rung",
+     "rung": "b-phrase-1",
+     "group": "major",
+     "axis": "byear",
+     "cells": [
+      "major:0:b-phrase-1"
+     ]
+    },
+    "minutes": 3
+   },
+   {
+    "id": "da-reading",
+    "target": {
+     "kind": "family",
+     "family": "b-read",
+     "sight": true,
+     "axis": "reading"
+    },
+    "minutes": 3
+   },
+   {
+    "id": "da-improv",
+    "target": {
+     "kind": "improv",
+     "mode": "improv",
+     "style": "jazz"
+    },
+    "minutes": 4
+   }
+  ],
+  "pace": {
+   "label": "daily",
+   "sessions": 7,
+   "minutes": 25
+  },
+  "group": "jazz",
+  "axes": [
+   "lines",
+   "groove",
+   "technique",
+   "byear",
+   "reading",
+   "improv"
+  ],
+  "waiting": [],
+  "below": false,
+  "minimum": {
+   "sessions": 5,
+   "minutes": 15
+  },
+  "noInput": false,
+  "dose": {
+   "quota": {
+    "cls": "daily",
+    "time": 0,
+    "touch": 0
+   },
+   "on": {
+    "time": false,
+    "touch": false
+   }
+  },
+  "weekStart": 1
+ },
+ "bass|bass-fretless|T60|mic=false": {
+  "blocks": [
+   {
+    "id": "da-warm",
+    "target": {
+     "kind": "rubato",
+     "cells": [
+      "major:0:b-walk-1"
+     ]
+    },
+    "minutes": 6
+   },
+   {
+    "id": "da-concept",
+    "target": {
+     "kind": "path",
+     "gated": true
+    },
+    "minutes": 2
+   },
+   {
+    "id": "da-lines",
+    "target": {
+     "kind": "rung",
+     "rung": "b-chord-2",
+     "group": "major",
+     "axis": "lines",
+     "cells": [
+      "major:0:b-chord-2",
+      "major:0:b-chord-3",
+      "major:0:b-chord-4",
+      "major:0:b-chord-1"
+     ]
+    },
+    "minutes": 14
+   },
+   {
+    "id": "da-groove",
+    "target": {
+     "kind": "rung",
+     "rung": "b-swing-2",
+     "group": "major",
+     "axis": "groove",
+     "cells": [
+      "major:0:b-swing-2",
+      "major:1:b-swing-2",
+      "major:2:b-swing-2"
+     ]
+    },
+    "minutes": 11
+   },
+   {
+    "id": "da-technique",
+    "target": {
+     "kind": "rung",
+     "rung": "b-scale-2",
+     "group": "major",
+     "axis": "technique",
+     "cells": [
+      "major:0:b-scale-2",
+      "major:0:b-fret-1",
+      "major:0:b-fret-2"
+     ]
+    },
+    "minutes": 8
+   },
+   {
+    "id": "da-byear",
+    "target": {
+     "kind": "rung",
+     "rung": "b-phrase-1",
+     "group": "major",
+     "axis": "byear",
+     "cells": [
+      "major:0:b-phrase-1",
+      "major:1:b-phrase-1"
+     ]
+    },
+    "minutes": 6
+   },
+   {
+    "id": "da-reading",
+    "target": {
+     "kind": "family",
+     "family": "b-read",
+     "sight": true,
+     "axis": "reading"
+    },
+    "minutes": 5
+   },
+   {
+    "id": "da-improv",
+    "target": {
+     "kind": "improv",
+     "mode": "improv",
+     "style": "jazz"
+    },
+    "minutes": 8
+   }
+  ],
+  "pace": {
+   "label": "daily",
+   "sessions": 7,
+   "minutes": 25
+  },
+  "group": "jazz",
+  "axes": [
+   "lines",
+   "groove",
+   "technique",
+   "byear",
+   "reading",
+   "improv"
+  ],
+  "waiting": [],
+  "below": false,
+  "minimum": {
+   "sessions": 5,
+   "minutes": 15
+  },
+  "noInput": false,
+  "dose": {
+   "quota": {
+    "cls": "daily",
+    "time": 0,
+    "touch": 0
+   },
+   "on": {
+    "time": false,
+    "touch": false
+   }
+  },
+  "weekStart": 1
+ },
+ "bass|bass-fretless|T60|mic=true": {
+  "blocks": [
+   {
+    "id": "da-warm",
+    "target": {
+     "kind": "rubato",
+     "cells": [
+      "major:0:b-walk-1"
+     ]
+    },
+    "minutes": 6
+   },
+   {
+    "id": "da-concept",
+    "target": {
+     "kind": "path",
+     "gated": true
+    },
+    "minutes": 2
+   },
+   {
+    "id": "da-lines",
+    "target": {
+     "kind": "rung",
+     "rung": "b-chord-2",
+     "group": "major",
+     "axis": "lines",
+     "cells": [
+      "major:0:b-chord-2",
+      "major:0:b-chord-3",
+      "major:0:b-chord-4",
+      "major:0:b-chord-1"
+     ]
+    },
+    "minutes": 14
+   },
+   {
+    "id": "da-groove",
+    "target": {
+     "kind": "rung",
+     "rung": "b-swing-2",
+     "group": "major",
+     "axis": "groove",
+     "cells": [
+      "major:0:b-swing-2",
+      "major:1:b-swing-2",
+      "major:2:b-swing-2"
+     ]
+    },
+    "minutes": 11
+   },
+   {
+    "id": "da-technique",
+    "target": {
+     "kind": "rung",
+     "rung": "b-scale-2",
+     "group": "major",
+     "axis": "technique",
+     "cells": [
+      "major:0:b-scale-2",
+      "major:0:b-fret-1",
+      "major:0:b-fret-2"
+     ]
+    },
+    "minutes": 8
+   },
+   {
+    "id": "da-byear",
+    "target": {
+     "kind": "rung",
+     "rung": "b-phrase-1",
+     "group": "major",
+     "axis": "byear",
+     "cells": [
+      "major:0:b-phrase-1",
+      "major:1:b-phrase-1"
+     ]
+    },
+    "minutes": 6
+   },
+   {
+    "id": "da-reading",
+    "target": {
+     "kind": "family",
+     "family": "b-read",
+     "sight": true,
+     "axis": "reading"
+    },
+    "minutes": 5
+   },
+   {
+    "id": "da-improv",
+    "target": {
+     "kind": "improv",
+     "mode": "improv",
+     "style": "jazz"
+    },
+    "minutes": 8
+   }
+  ],
+  "pace": {
+   "label": "daily",
+   "sessions": 7,
+   "minutes": 25
+  },
+  "group": "jazz",
+  "axes": [
+   "lines",
+   "groove",
+   "technique",
+   "byear",
+   "reading",
+   "improv"
+  ],
+  "waiting": [],
+  "below": false,
+  "minimum": {
+   "sessions": 5,
+   "minutes": 15
+  },
+  "noInput": false,
+  "dose": {
+   "quota": {
+    "cls": "daily",
+    "time": 0,
+    "touch": 0
+   },
+   "on": {
+    "time": false,
+    "touch": false
+   }
+  },
+  "weekStart": 1
+ },
+ "bass|legacy-tuning-upright|T10|mic=false": {
+  "blocks": [
+   {
+    "id": "da-lines",
+    "target": {
+     "kind": "rung",
+     "rung": "b-chord-2",
+     "group": "major",
+     "axis": "lines",
+     "cells": [
+      "major:0:b-chord-2",
+      "major:0:b-chord-3"
+     ]
+    },
+    "minutes": 4
+   },
+   {
+    "id": "da-groove",
+    "target": {
+     "kind": "rung",
+     "rung": "b-swing-2",
+     "group": "major",
+     "axis": "groove",
+     "cells": [
+      "major:0:b-swing-2"
+     ]
+    },
+    "minutes": 3
+   },
+   {
+    "id": "da-improv",
+    "target": {
+     "kind": "improv",
+     "mode": "improv",
+     "style": "jazz"
+    },
+    "minutes": 3
+   }
+  ],
+  "pace": {
+   "label": "daily",
+   "sessions": 7,
+   "minutes": 25
+  },
+  "group": "jazz",
+  "axes": [
+   "lines",
+   "groove",
+   "improv"
+  ],
+  "waiting": [
+   "technique",
+   "byear",
+   "reading"
+  ],
+  "below": false,
+  "minimum": {
+   "sessions": 5,
+   "minutes": 15
+  },
+  "noInput": false,
+  "dose": {
+   "quota": {
+    "cls": "daily",
+    "time": 0,
+    "touch": 0
+   },
+   "on": {
+    "time": false,
+    "touch": false
+   }
+  },
+  "weekStart": 1
+ },
+ "bass|legacy-tuning-upright|T10|mic=true": {
+  "blocks": [
+   {
+    "id": "da-lines",
+    "target": {
+     "kind": "rung",
+     "rung": "b-chord-2",
+     "group": "major",
+     "axis": "lines",
+     "cells": [
+      "major:0:b-chord-2",
+      "major:0:b-chord-3"
+     ]
+    },
+    "minutes": 4
+   },
+   {
+    "id": "da-groove",
+    "target": {
+     "kind": "rung",
+     "rung": "b-swing-2",
+     "group": "major",
+     "axis": "groove",
+     "cells": [
+      "major:0:b-swing-2"
+     ]
+    },
+    "minutes": 3
+   },
+   {
+    "id": "da-improv",
+    "target": {
+     "kind": "improv",
+     "mode": "improv",
+     "style": "jazz"
+    },
+    "minutes": 3
+   }
+  ],
+  "pace": {
+   "label": "daily",
+   "sessions": 7,
+   "minutes": 25
+  },
+  "group": "jazz",
+  "axes": [
+   "lines",
+   "groove",
+   "improv"
+  ],
+  "waiting": [
+   "technique",
+   "byear",
+   "reading"
+  ],
+  "below": false,
+  "minimum": {
+   "sessions": 5,
+   "minutes": 15
+  },
+  "noInput": false,
+  "dose": {
+   "quota": {
+    "cls": "daily",
+    "time": 0,
+    "touch": 0
+   },
+   "on": {
+    "time": false,
+    "touch": false
+   }
+  },
+  "weekStart": 1
+ },
+ "bass|legacy-tuning-upright|T30|mic=false": {
+  "blocks": [
+   {
+    "id": "da-warm",
+    "target": {
+     "kind": "rubato",
+     "cells": [
+      "major:0:b-walk-1"
+     ]
+    },
+    "minutes": 3
+   },
+   {
+    "id": "da-concept",
+    "target": {
+     "kind": "path",
+     "gated": true
+    },
+    "minutes": 2
+   },
+   {
+    "id": "da-lines",
+    "target": {
+     "kind": "rung",
+     "rung": "b-chord-2",
+     "group": "major",
+     "axis": "lines",
+     "cells": [
+      "major:0:b-chord-2",
+      "major:0:b-chord-3"
+     ]
+    },
+    "minutes": 6
+   },
+   {
+    "id": "da-groove",
+    "target": {
+     "kind": "rung",
+     "rung": "b-swing-2",
+     "group": "major",
+     "axis": "groove",
+     "cells": [
+      "major:0:b-swing-2"
+     ]
+    },
+    "minutes": 5
+   },
+   {
+    "id": "da-technique",
+    "target": {
+     "kind": "rung",
+     "rung": "b-scale-2",
+     "group": "major",
+     "axis": "technique",
+     "cells": [
+      "major:0:b-scale-2",
+      "major:0:b-fret-1"
+     ]
+    },
+    "minutes": 4
+   },
+   {
+    "id": "da-byear",
+    "target": {
+     "kind": "rung",
+     "rung": "b-phrase-1",
+     "group": "major",
+     "axis": "byear",
+     "cells": [
+      "major:0:b-phrase-1"
+     ]
+    },
+    "minutes": 3
+   },
+   {
+    "id": "da-reading",
+    "target": {
+     "kind": "family",
+     "family": "b-read",
+     "sight": true,
+     "axis": "reading"
+    },
+    "minutes": 3
+   },
+   {
+    "id": "da-improv",
+    "target": {
+     "kind": "improv",
+     "mode": "improv",
+     "style": "jazz"
+    },
+    "minutes": 4
+   }
+  ],
+  "pace": {
+   "label": "daily",
+   "sessions": 7,
+   "minutes": 25
+  },
+  "group": "jazz",
+  "axes": [
+   "lines",
+   "groove",
+   "technique",
+   "byear",
+   "reading",
+   "improv"
+  ],
+  "waiting": [],
+  "below": false,
+  "minimum": {
+   "sessions": 5,
+   "minutes": 15
+  },
+  "noInput": false,
+  "dose": {
+   "quota": {
+    "cls": "daily",
+    "time": 0,
+    "touch": 0
+   },
+   "on": {
+    "time": false,
+    "touch": false
+   }
+  },
+  "weekStart": 1
+ },
+ "bass|legacy-tuning-upright|T30|mic=true": {
+  "blocks": [
+   {
+    "id": "da-warm",
+    "target": {
+     "kind": "rubato",
+     "cells": [
+      "major:0:b-walk-1"
+     ]
+    },
+    "minutes": 3
+   },
+   {
+    "id": "da-concept",
+    "target": {
+     "kind": "path",
+     "gated": true
+    },
+    "minutes": 2
+   },
+   {
+    "id": "da-lines",
+    "target": {
+     "kind": "rung",
+     "rung": "b-chord-2",
+     "group": "major",
+     "axis": "lines",
+     "cells": [
+      "major:0:b-chord-2",
+      "major:0:b-chord-3"
+     ]
+    },
+    "minutes": 6
+   },
+   {
+    "id": "da-groove",
+    "target": {
+     "kind": "rung",
+     "rung": "b-swing-2",
+     "group": "major",
+     "axis": "groove",
+     "cells": [
+      "major:0:b-swing-2"
+     ]
+    },
+    "minutes": 5
+   },
+   {
+    "id": "da-technique",
+    "target": {
+     "kind": "rung",
+     "rung": "b-scale-2",
+     "group": "major",
+     "axis": "technique",
+     "cells": [
+      "major:0:b-scale-2",
+      "major:0:b-fret-1"
+     ]
+    },
+    "minutes": 4
+   },
+   {
+    "id": "da-byear",
+    "target": {
+     "kind": "rung",
+     "rung": "b-phrase-1",
+     "group": "major",
+     "axis": "byear",
+     "cells": [
+      "major:0:b-phrase-1"
+     ]
+    },
+    "minutes": 3
+   },
+   {
+    "id": "da-reading",
+    "target": {
+     "kind": "family",
+     "family": "b-read",
+     "sight": true,
+     "axis": "reading"
+    },
+    "minutes": 3
+   },
+   {
+    "id": "da-improv",
+    "target": {
+     "kind": "improv",
+     "mode": "improv",
+     "style": "jazz"
+    },
+    "minutes": 4
+   }
+  ],
+  "pace": {
+   "label": "daily",
+   "sessions": 7,
+   "minutes": 25
+  },
+  "group": "jazz",
+  "axes": [
+   "lines",
+   "groove",
+   "technique",
+   "byear",
+   "reading",
+   "improv"
+  ],
+  "waiting": [],
+  "below": false,
+  "minimum": {
+   "sessions": 5,
+   "minutes": 15
+  },
+  "noInput": false,
+  "dose": {
+   "quota": {
+    "cls": "daily",
+    "time": 0,
+    "touch": 0
+   },
+   "on": {
+    "time": false,
+    "touch": false
+   }
+  },
+  "weekStart": 1
+ },
+ "bass|legacy-tuning-upright|T60|mic=false": {
+  "blocks": [
+   {
+    "id": "da-warm",
+    "target": {
+     "kind": "rubato",
+     "cells": [
+      "major:0:b-walk-1"
+     ]
+    },
+    "minutes": 6
+   },
+   {
+    "id": "da-concept",
+    "target": {
+     "kind": "path",
+     "gated": true
+    },
+    "minutes": 2
+   },
+   {
+    "id": "da-lines",
+    "target": {
+     "kind": "rung",
+     "rung": "b-chord-2",
+     "group": "major",
+     "axis": "lines",
+     "cells": [
+      "major:0:b-chord-2",
+      "major:0:b-chord-3",
+      "major:0:b-chord-4",
+      "major:0:b-chord-1"
+     ]
+    },
+    "minutes": 14
+   },
+   {
+    "id": "da-groove",
+    "target": {
+     "kind": "rung",
+     "rung": "b-swing-2",
+     "group": "major",
+     "axis": "groove",
+     "cells": [
+      "major:0:b-swing-2",
+      "major:1:b-swing-2",
+      "major:2:b-swing-2"
+     ]
+    },
+    "minutes": 11
+   },
+   {
+    "id": "da-technique",
+    "target": {
+     "kind": "rung",
+     "rung": "b-scale-2",
+     "group": "major",
+     "axis": "technique",
+     "cells": [
+      "major:0:b-scale-2",
+      "major:0:b-fret-1",
+      "major:0:b-fret-2"
+     ]
+    },
+    "minutes": 8
+   },
+   {
+    "id": "da-byear",
+    "target": {
+     "kind": "rung",
+     "rung": "b-phrase-1",
+     "group": "major",
+     "axis": "byear",
+     "cells": [
+      "major:0:b-phrase-1",
+      "major:1:b-phrase-1"
+     ]
+    },
+    "minutes": 6
+   },
+   {
+    "id": "da-reading",
+    "target": {
+     "kind": "family",
+     "family": "b-read",
+     "sight": true,
+     "axis": "reading"
+    },
+    "minutes": 5
+   },
+   {
+    "id": "da-improv",
+    "target": {
+     "kind": "improv",
+     "mode": "improv",
+     "style": "jazz"
+    },
+    "minutes": 8
+   }
+  ],
+  "pace": {
+   "label": "daily",
+   "sessions": 7,
+   "minutes": 25
+  },
+  "group": "jazz",
+  "axes": [
+   "lines",
+   "groove",
+   "technique",
+   "byear",
+   "reading",
+   "improv"
+  ],
+  "waiting": [],
+  "below": false,
+  "minimum": {
+   "sessions": 5,
+   "minutes": 15
+  },
+  "noInput": false,
+  "dose": {
+   "quota": {
+    "cls": "daily",
+    "time": 0,
+    "touch": 0
+   },
+   "on": {
+    "time": false,
+    "touch": false
+   }
+  },
+  "weekStart": 1
+ },
+ "bass|legacy-tuning-upright|T60|mic=true": {
+  "blocks": [
+   {
+    "id": "da-warm",
+    "target": {
+     "kind": "rubato",
+     "cells": [
+      "major:0:b-walk-1"
+     ]
+    },
+    "minutes": 6
+   },
+   {
+    "id": "da-concept",
+    "target": {
+     "kind": "path",
+     "gated": true
+    },
+    "minutes": 2
+   },
+   {
+    "id": "da-lines",
+    "target": {
+     "kind": "rung",
+     "rung": "b-chord-2",
+     "group": "major",
+     "axis": "lines",
+     "cells": [
+      "major:0:b-chord-2",
+      "major:0:b-chord-3",
+      "major:0:b-chord-4",
+      "major:0:b-chord-1"
+     ]
+    },
+    "minutes": 14
+   },
+   {
+    "id": "da-groove",
+    "target": {
+     "kind": "rung",
+     "rung": "b-swing-2",
+     "group": "major",
+     "axis": "groove",
+     "cells": [
+      "major:0:b-swing-2",
+      "major:1:b-swing-2",
+      "major:2:b-swing-2"
+     ]
+    },
+    "minutes": 11
+   },
+   {
+    "id": "da-technique",
+    "target": {
+     "kind": "rung",
+     "rung": "b-scale-2",
+     "group": "major",
+     "axis": "technique",
+     "cells": [
+      "major:0:b-scale-2",
+      "major:0:b-fret-1",
+      "major:0:b-fret-2"
+     ]
+    },
+    "minutes": 8
+   },
+   {
+    "id": "da-byear",
+    "target": {
+     "kind": "rung",
+     "rung": "b-phrase-1",
+     "group": "major",
+     "axis": "byear",
+     "cells": [
+      "major:0:b-phrase-1",
+      "major:1:b-phrase-1"
+     ]
+    },
+    "minutes": 6
+   },
+   {
+    "id": "da-reading",
+    "target": {
+     "kind": "family",
+     "family": "b-read",
+     "sight": true,
+     "axis": "reading"
+    },
+    "minutes": 5
+   },
+   {
+    "id": "da-improv",
+    "target": {
+     "kind": "improv",
+     "mode": "improv",
+     "style": "jazz"
+    },
+    "minutes": 8
+   }
+  ],
+  "pace": {
+   "label": "daily",
+   "sessions": 7,
+   "minutes": 25
+  },
+  "group": "jazz",
+  "axes": [
+   "lines",
+   "groove",
+   "technique",
+   "byear",
+   "reading",
+   "improv"
+  ],
+  "waiting": [],
+  "below": false,
+  "minimum": {
+   "sessions": 5,
+   "minutes": 15
+  },
+  "noInput": false,
+  "dose": {
+   "quota": {
+    "cls": "daily",
+    "time": 0,
+    "touch": 0
+   },
+   "on": {
+    "time": false,
+    "touch": false
+   }
+  },
+  "weekStart": 1
+ }
+}
