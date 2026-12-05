@@ -52,13 +52,17 @@ export function scaleShort(m: ModeId, lang: 'en' | 'he'): string {
   return MODE_NAMES[m][lang].replace(/\s*\(.*\)\s*/, '');
 }
 
-// ---------------------------------------------------------------- the tier (T1–3 in the first version, BUILD-PLAN §3)
+// ---------------------------------------------------------------- the tier (T1–5, SPEC-RBI-ROTATION §2, §3)
 
-/** The rotation tier: the player's choice, else from the technique tier (≤1 → T1, 2 → T2, 3+ → T3). */
-export function rbiTier(techTier: number | undefined, chosen?: number | null): 1 | 2 | 3 {
-  if (chosen === 1 || chosen === 2 || chosen === 3) return chosen;
+/** The rotation tiers. T4: scales every 2 bars and half-whole over V7 → minor (§1 item 2); T5: a scale per chord. */
+export type RbiTier = 1 | 2 | 3 | 4 | 5;
+export const RBI_TIERS: readonly RbiTier[] = [1, 2, 3, 4, 5];
+/** The rotation tier: the player's choice, else from the technique tier (≤1 → T1, 2 → T2, 3 → T3, 4–5 → T4, 6+ → T5).
+ *  0.179: the first version stopped at T3 although the engine's rotation windows and menus run to T5. */
+export function rbiTier(techTier: number | undefined, chosen?: number | null): RbiTier {
+  if (chosen === 1 || chosen === 2 || chosen === 3 || chosen === 4 || chosen === 5) return chosen;
   const t = techTier ?? 1;
-  return t <= 1 ? 1 : t === 2 ? 2 : 3;
+  return t <= 1 ? 1 : t === 2 ? 2 : t === 3 ? 3 : t <= 5 ? 4 : 5;
 }
 
 // ---------------------------------------------------------------- spelling

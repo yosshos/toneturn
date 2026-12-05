@@ -5,7 +5,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { chartBacking, IMPROV_LEVELS, parseChart, transposeChart, type ChartStyle } from '../engine/charts';
 import { STANDARD_CHANGES } from '../engine/standards';
-import { buildRotationSheet, cellAt, cellNotes, FAM_NAME, FAM_TAG, gradeRotation, improvTake, nextCell, nextChange, rotationMeter, scaleShort, type ImprovTake, type RotationGrade, type RotationSheet, type SheetCell } from '../engine/rotationSheet';
+import { buildRotationSheet, cellAt, cellNotes, FAM_NAME, FAM_TAG, gradeRotation, improvTake, nextCell, nextChange, RBI_TIERS, rotationMeter, scaleShort, type ImprovTake, type RbiTier, type RotationGrade, type RotationSheet, type SheetCell } from '../engine/rotationSheet';
 import type { ModeStats, PlayedNote } from '../engine/rotation';
 import type { NoteEvent } from '../engine/lesson';
 import { bassTuningOf, courseInstrumentOf, type Settings } from '../storage/progress';
@@ -218,7 +218,7 @@ export function rotationCharts(lang: Lang, dayKey: number, piece?: MyChart | nul
   return out;
 }
 
-export function ScaleRotation({ settings, lang, tier, dayKey, piece, onTier, onTake, top }: { settings: Settings; lang: Lang; tier: 1 | 2 | 3; /** The key of the day (the key session's key of the week). */ dayKey: number; piece?: MyChart | null; onTier?: (t: 1 | 2 | 3) => void; /** Every take; `played` = the take's notes (beats from the chart's first beat) and its chart, for the lick detection at the take boundary (SPEC-LICKS-IN-IMPROV §3). */ onTake?: (t: ImprovTake & { inSet?: number }, played?: { notes: PlayedNote[]; chart: string; bars: number; bpm: number; /** Played with the lead sheet hidden (the "from memory" channel). */ memory?: boolean }) => void; /** Above the sheet (the workout's "today's lick" card). */ top?: React.ReactNode }) {
+export function ScaleRotation({ settings, lang, tier, dayKey, piece, onTier, onTake, top }: { settings: Settings; lang: Lang; tier: RbiTier; /** The key of the day (the key session's key of the week). */ dayKey: number; piece?: MyChart | null; onTier?: (t: RbiTier) => void; /** Every take; `played` = the take's notes (beats from the chart's first beat) and its chart, for the lick detection at the take boundary (SPEC-LICKS-IN-IMPROV §3). */ onTake?: (t: ImprovTake & { inSet?: number }, played?: { notes: PlayedNote[]; chart: string; bars: number; bpm: number; /** Played with the lead sheet hidden (the "from memory" channel). */ memory?: boolean }) => void; /** Above the sheet (the workout's "today's lick" card). */ top?: React.ReactNode }) {
   const tx = TX[lang];
   const charts = useMemo(() => rotationCharts(lang, dayKey, piece), [lang, dayKey, piece]);
   const [src, setSrc] = useState(charts[0]?.c.id ?? 'lv:4');
@@ -378,7 +378,7 @@ export function ScaleRotation({ settings, lang, tier, dayKey, piece, onTier, onT
           <span className="rs-tier-label" aria-hidden="true">
             {tx.tier}
           </span>
-          {([1, 2, 3] as const).map((t) => (
+          {RBI_TIERS.map((t) => (
             <button key={t} type="button" role="radio" aria-checked={tier === t} className={tier === t ? 'on' : ''} onClick={() => onTier?.(t)} disabled={running} aria-label={`${tx.tier} ${t}`} data-rs-tier-pick={t}>
               <bdi dir="ltr">{t}</bdi>
             </button>
