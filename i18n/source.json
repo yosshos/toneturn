@@ -19590,4 +19590,12 @@
 "{date} · {n} takes",
 "Preparing the file…",
 "Capture paused: not enough space on this device.",
-"Recording data"]
+"Recording data",
+"Arpeggios build on the scale.",
+"This builds on the scale.",
+"First the {0} scale, then its arpeggio.",
+"First the {0} scale, then the exercise.",
+"The scale is clean. Now its arpeggio.",
+"The scale is clean. Now the exercise.",
+"{0}. Now its arpeggio.",
+"{0}. Now the exercise."]

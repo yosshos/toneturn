@@ -13,10 +13,10 @@ import { hasQuarters, hasRubato, QUARTERS_BPM, QUARTERS_CLEAN, RUBATO_CLEAN, rub
 import { isStaged, stepCap, type StageInfo } from './stages';
 import { ksAfter, ksStart, ksSummary, ksTake, ksTimeUp, stepQuality, type KsState } from './keyCoach';
 import { notesPerBeat } from './analyze';
-import { tempoText, type CoachLine } from './coachPhrases';
+import { PHRASES, tempoText, type CoachLine } from './coachPhrases';
 import { itemStatus } from './itemStatus';
-import { classH, gateLevel, hubLearner, rowGroups, type ClassHPick, type HubInst } from './offerLevel';
-import { hasEdgesInto } from '../offer/graph';
+import { classH, gateLevel, hubLearner, levelHome, rowGroups, specRowOf, specVerdict, type ClassHPick, type HubInst } from './offerLevel';
+import { edgeMet, edgesInto, hasEdgesInto, isRows13, type PrereqEdge } from '../offer/graph';
 import type { OfferCtx } from '../offer/gate';
 
 type T2 = { en: string; he: string };
@@ -127,6 +127,18 @@ export interface CoachState {
   /** The current step is the source of an unmet rows 1–3 edge on the redirect chain: not done until that edge is met,
    *  whatever `solid` says; its keys at target on an earlier day come first (one more day closes them). */
   src?: boolean;
+  /**
+   * Owner 2026-12-05 (Arpeggios played the A♭ scale and C major, never an arpeggio): an owner-named musical edge (Q-OG-3
+   * the scale before its arpeggio, Q-OG-4 …) whose source is in another family no longer swaps the run to that family.
+   * The run stays in the chosen family; in a key where the edge is not met, that key's source (the scale, with the hands
+   * the level needs) is played first as a short lead-in — LEAD_CLEAN clean takes at a comfortable tempo — then the
+   * level itself in the same key. `level` is the source level narrowed to the lead-in's specs (JSON, saved with the run).
+   */
+  lead?: { family: string; level: LevelDef; key: number; spec: number; clean: number; misses: number; at?: number; first: boolean; arp: boolean };
+  /** Lead-ins finished clean this session (`<source level>:<key>`): this session's evidence for the edge in that key. */
+  leadOk?: string[];
+  /** Lead-ins given up on this session (3 misses): not asked again in that key today. */
+  leadTried?: string[];
 }
 
 /** The ladder a state runs on: its own (`via`) when it left the screen's family or narrowed a level, else the screen's. */
@@ -182,7 +194,9 @@ export interface CoachTake {
   bpm: number;
   /** Play it to the player first (a new step). */
   demo: boolean;
-  kind: 'warmup' | 'review' | 'main';
+  kind: 'warmup' | 'review' | 'main' | 'lead';
+  /** A lead-in's first take: the coach line that explains it ("Arpeggios build on the scale. First …"). */
+  leadLine?: T2;
   /** The item's index among its level's specs (RH / LH …). */
   spec: number;
   /** SPEC-KEY-SESSION-2 §3: how the take is played — its note value per beat (1 quarters, 2 eighths, 3 triplets …) and
@@ -292,7 +306,11 @@ export function coachStart(fam0: FamilyDef, items: Record<string, ItemState>, or
   // PM §15.2 class H (C23): today's start, except a level blocked by an unmet rows 1–3 edge gives way to the source level
   // the edge names (recursing; another family starts a run there); a level with some allowed specs is narrowed
   const gated = !!bg.gate && !bg.walk;
-  const pick = gated ? coachPick(fam0, items, order, bg.gate!, from, 'coach.start') : null;
+  const pick0 = gated ? coachPick(fam0, items, order, bg.gate!, from, 'coach.start') : null;
+  // owner 2026-12-05: an owner-named edge into another family (the scale before the arpeggio) keeps the run in the
+  // family chosen — today's level, its source played as a lead-in in each key that needs it (armLead below)
+  const blocked = pick0?.chain && pick0.fam.id !== fam0.id ? fam0.levels.find((l) => l.id === pick0.chain![0]) : undefined;
+  const pick = blocked && leadSrcOf(fam0, blocked, items, bg.gate!, 'coach.start') ? { fam: fam0, level: blocked } : pick0;
   const moved = pick ? ladderOf(fam0, pick) : null;
   const fam = moved?.fam ?? fam0;
   const steps = fam.levels.map((l) => l.id);
@@ -318,7 +336,14 @@ export function coachStart(fam0: FamilyDef, items: Record<string, ItemState>, or
   // The probe only on a family never played, without a level test start, and not skipped.
   const fresh = !Object.values(items).some((x) => x.family === fam.id && x.takes > 0);
   const probe = fresh && bg.from === undefined && !bg.noProbe ? { takes: 0 } : null;
-  return { family: fam.id, steps, step, keys, keyIdx: 0, spec: 0, passed, passedNow: 0, misses: 0, slower: 0, weak: [], side: probe ? null : side, demo: true, takes: 0, clean: 0, promoted: 0, sinceReview: 0, startedAt: now, skilled, up: 0, run: 0, almost: 0, easy: 0, carry: 0, probe, ...(bg.minutes && bg.minutes > 0 ? { minutes: bg.minutes } : {}), ...(bg.exact ? {} : { thin: { lv: 0, run: 0, ...(bg.jazz ? { jazz: true } : {}) } }), ...(gated ? { gate: { inst: bg.gate!, from } } : {}), ...(moved?.via ? { via: moved.via } : {}), ...(moved && fam.id !== fam0.id ? { origin: { family: fam0.id } } : {}), ...(src ? { src: true } : {}) };
+  const c: CoachState = { family: fam.id, steps, step, keys, keyIdx: 0, spec: 0, passed, passedNow: 0, misses: 0, slower: 0, weak: [], side: probe ? null : side, demo: true, takes: 0, clean: 0, promoted: 0, sinceReview: 0, startedAt: now, skilled, up: 0, run: 0, almost: 0, easy: 0, carry: 0, probe, ...(bg.minutes && bg.minutes > 0 ? { minutes: bg.minutes } : {}), ...(bg.exact ? {} : { thin: { lv: 0, run: 0, ...(bg.jazz ? { jazz: true } : {}) } }), ...(gated ? { gate: { inst: bg.gate!, from } } : {}), ...(moved?.via ? { via: moved.via } : {}), ...(moved && fam.id !== fam0.id ? { origin: { family: fam0.id } } : {}), ...(src ? { src: true } : {}) };
+  // the lead-in replaces the warm-up (it is one, in the key the level starts in)
+  if (gated) {
+    c.side = null;
+    armLead(fam0, c, items, order);
+    if (!c.lead) c.side = probe ? null : side;
+  }
+  return c;
 }
 
 const courseOfInst = (inst: HubInst): OfferCtx['course'] => (inst === 'piano' ? 'keys' : inst);
@@ -380,6 +405,129 @@ function srcKeysOf(level: LevelDef, items: Record<string, ItemState>, order: Ord
   return { keys: [...open.filter(earlier), ...open.filter((k) => !earlier(k)), ...passed], passed };
 }
 
+/** Clean takes a lead-in asks for (SPIRAL D1 "acquired": 2 clean pulsed takes), shared over its specs (RH, LH). */
+export const LEAD_CLEAN = 2;
+/** A lead-in's tempo: this share of the source item's best clean tempo (comfortable, never its fastest). */
+const LEAD_EASE = 0.85;
+
+/** What a lead-in plays: the edge, its key offset, and the source level narrowed to the specs the target needs. */
+interface LeadSrc {
+  edge: PrereqEdge;
+  off: number;
+  family: string;
+  level: LevelDef;
+}
+
+type HandsOf = { hands?: string };
+/** The source specs with the hands the target level needs, one per hand in the target's order (RH, LH / HT), at most 2. */
+function leadSpecs(src: LevelDef, target: LevelDef): LevelDef['specs'] {
+  const need: string[] = [];
+  for (const sp of target.specs) {
+    const h = (sp as HandsOf).hands ?? 'R';
+    if (!need.includes(h)) need.push(h);
+  }
+  const out: LevelDef['specs'] = [];
+  for (const h of need) {
+    const sp = src.specs.find((x) => ((x as HandsOf).hands ?? 'R') === h);
+    if (sp && out.length < 2) out.push(sp);
+  }
+  return out;
+}
+
+/**
+ * The lead-in source of a level (owner 2026-12-05): the level is blocked (no spec allowed) only by owner-named musical
+ * edges, and the first one's source lives in another family. Its source level is the first of the edge's sources with
+ * the hands the target needs (arpeggios-1, each hand → scales-1 RH and LH; arpeggios-3, hands together → scales-3).
+ * null = no lead-in (not blocked, or blocked by a flow edge: the class H redirect stays for those).
+ */
+function leadSrcOf(fam: FamilyDef, level: LevelDef, items: Record<string, ItemState>, inst: HubInst, selector: 'coach.start' | 'coach.next', k = 0): LeadSrc | null {
+  if (!hasEdgesInto(`tech:${level.id}`)) return null;
+  const { fams, learner } = hubLearner(inst, items);
+  const ctx = ctxOfCoach(inst, selector);
+  if (gateLevel(fam.id, level, learner, ctx)) return null;
+  // every spec held only by owner-named edges (a two-row level, arpeggios-3 / -6: the major scale edge on its major
+  // specs, the minor scale edge on its minor ones — review N1)
+  const unmet = level.specs.map((_, j) => specVerdict(fam.id, level, j, learner, ctx).unmet.filter(isRows13));
+  if (unmet.some((rows) => !rows.length || rows.some((x) => x.source !== 'owner'))) return null;
+  const sk = Math.max(0, Math.min(level.specs.length - 1, k));
+  // a spec on both rows (arpeggios-3's triads) is judged on the major row first: its own kind picks the edge here — a
+  // minor triad leads in with the minor scale, a major one with the major scale
+  const sp0 = level.specs[sk] as LevelDef['specs'][number] & { minor?: boolean; kind?: string };
+  const unmetOwner = (x: PrereqEdge) => isRows13(x) && x.source === 'owner' && !edgeMet(x, learner);
+  const e = edgesInto(`tech:${level.id}`, { group: sp0.minor ? 'minor' : 'major', kind: String(sp0.kind ?? '') }).find(unmetOwner) ?? unmet[sk][0];
+  // the hands of the specs of the same kind (the minor specs' lead-in has the minor specs' hands)
+  const row = specRowOf(fam.id, sp0);
+  const target = { ...level, specs: level.specs.filter((sp) => specRowOf(fam.id, sp) === row && !!(sp as { minor?: boolean }).minor === !!sp0.minor) };
+  let first: LeadSrc | null = null;
+  for (const f of e.from) {
+    const h = levelHome(fams, f.node);
+    if (!h || h.fam.id === fam.id) continue;
+    const specs = leadSpecs(h.level, target);
+    if (specs.length) return { edge: e, off: f.off ?? 0, family: h.fam.id, level: { ...h.level, specs } };
+    first ??= { edge: e, off: f.off ?? 0, family: h.fam.id, level: { ...h.level, specs: h.level.specs.slice(0, 1) } };
+  }
+  return first;
+}
+
+/**
+ * Does the run's current level need a lead-in in its current key? Not when the edge is met in the key by its formal rule
+ * (closed here or in 2 other keys), nor by this session's lead-in, nor by the key session's work on the same source items
+ * (its coordination stages A-1 / A-2 … are those very items, passed on one clean take: SPEC-KEY-SESSION-2 D2) — evidence
+ * for this decision only; the level-closing rule is unchanged.
+ */
+function leadFor(fam: FamilyDef, c: CoachState, items: Record<string, ItemState>, order: Order): CoachState['lead'] | null {
+  if (!c.gate || c.ks || coachFamOf(fam, c).id !== fam.id) return null;
+  const level = levelOf(fam, c.steps[c.step]);
+  const key = c.keys[c.keyIdx];
+  if (key === undefined) return null;
+  const L = leadSrcOf(fam, level, items, c.gate.inst, 'coach.next', c.spec);
+  if (!L) return null;
+  const at = (((key + L.off) % 12) + 12) % 12;
+  if (!levelKeys(L.level, order).includes(at)) return null;
+  const tag = `${L.level.id}:${at}`;
+  if (c.leadOk?.includes(tag) || c.leadTried?.includes(tag)) return null;
+  if (edgeMet(L.edge, hubLearner(c.gate.inst, items).learner, key)) return null;
+  if (L.level.specs.every((_, k) => (items[drillOf(L.level, k, at, order).itemId]?.stages?.length ?? 0) > 0)) return null;
+  return { family: L.family, level: L.level, key: at, spec: 0, clean: 0, misses: 0, first: true, arp: fam.id === 'arpeggios' };
+}
+
+/** Arm a lead-in for the take the run is about to ask for (no other side take, none running). */
+function armLead(fam: FamilyDef, c: CoachState, items: Record<string, ItemState>, order: Order): void {
+  if (c.lead || c.side) return;
+  const l = leadFor(fam, c, items, order);
+  if (l) c.lead = l;
+}
+
+/** After the lead-in: on to the level itself in the same key. */
+const leadDone = (arp: boolean): T2 => (arp ? { en: 'The scale is clean. Now its arpeggio.', he: 'הסולם נקי. עכשיו הארפג׳ שלו.' } : { en: 'The scale is clean. Now the exercise.', he: 'הסולם נקי. עכשיו התרגיל.' });
+
+/**
+ * Owner 2026-12-05 (the re-check kept the run on the scale all day): a run on the source of an owner-named edge in
+ * another family (a run saved before the lead-ins) goes back to the family it started in as soon as the source is clean
+ * in a key in this session — the cross-session "closed" rule never holds a run inside a session. null = not such a run
+ * (or the origin's level is free now: gatedNext's own return handles that).
+ */
+function backToOrigin(screen: FamilyDef, c: CoachState, items: Record<string, ItemState>, order: Order): { step: number; tag: string; off: number } | null {
+  if (!c.gate || !c.src || !c.origin || c.origin.family !== screen.id || c.family === screen.id) return null;
+  const p = coachPick(screen, items, order, c.gate.inst, c.gate.from, 'coach.next');
+  const head = p?.chain?.[0];
+  const blocked = head ? screen.levels.find((l) => l.id === head) : undefined;
+  if (!blocked) return null;
+  const L = leadSrcOf(screen, blocked, items, c.gate.inst, 'coach.next');
+  if (!L || L.family !== c.family) return null;
+  return { step: screen.levels.indexOf(blocked), tag: `${L.level.id}:${c.keys[c.keyIdx]}`, off: L.off };
+}
+
+/** The line that opens a lead-in: why the scale comes first, in this key. */
+function leadLineOf(lead: NonNullable<CoachState['lead']>, d: Drill): T2 {
+  // review N2: the scale's name only ("A♭ major", "C blues"), whatever the title's shape ("C blues scale, 1 oct" too)
+  const en0 = d.title.en.split(/ · |, /)[0].replace(/\s+scale\b.*$/i, '').trim();
+  const he0 = d.title.he.split(/ · |, /)[0].replace(/^סולם\s+/, '').replace(/\s+סולם\b.*$/, '').trim();
+  const head = lead.arp ? PHRASES.leadArp : PHRASES.leadOn;
+  const then = lead.arp ? { en: `First the ${en0} scale, then its arpeggio.`, he: `קודם סולם ${he0}, ואז הארפג׳ שלו.` } : { en: `First the ${en0} scale, then the exercise.`, he: `קודם סולם ${he0}, ואז התרגיל.` };
+  return { en: `${head.en} ${then.en}`, he: `${head.he} ${then.he}` };
+}
+
 /**
  * coach.next through class H (C23): on an edge source, the class H rule again from the run's start family (a still
  * blocked original level redirects to the next link of the chain; met → the original family's level); otherwise the
@@ -397,7 +545,8 @@ function gatedNext(screen: FamilyDef, fam: FamilyDef, c: CoachState, items: Reco
   const base = fam.id === screen.id ? screen : (hubLearner(g.inst, items).fams.find((f) => f.id === fam.id) ?? fam);
   for (let j = c.step + 1; j < base.levels.length; j++) {
     const lv = base.levels[j];
-    const nl = gateLevel(base.id, lv, hubLearner(g.inst, items).learner, ctxOfCoach(g.inst, 'coach.next'));
+    // owner 2026-12-05: a level held only by an owner-named edge into another family is served whole, with lead-ins
+    const nl = gateLevel(base.id, lv, hubLearner(g.inst, items).learner, ctxOfCoach(g.inst, 'coach.next')) ?? (base.id === screen.id && leadSrcOf(base, lv, items, g.inst, 'coach.next') ? lv : null);
     if (!nl) continue;
     const f2 = nl === lv ? base : { ...base, levels: base.levels.map((l, k) => (k === j ? nl : l)) };
     return { fam: f2, step: j, ...(f2 !== screen ? { via: f2 } : {}), src: false, ...(c.origin ? { origin: c.origin.family } : {}) };
@@ -462,6 +611,16 @@ export type FreeOk = (d: Drill) => boolean;
 export function coachTake(fam0: FamilyDef, c: CoachState, items: Record<string, ItemState>, order: Order, freeOk: FreeOk = () => true): CoachTake {
   if (c.ks) return ksTake(fam0, c, items, order, freeOk);
   const fam = coachFamOf(fam0, c);
+  if (c.lead) {
+    // owner 2026-12-05: the scale before its arpeggio, in this key — pulsed, at a comfortable tempo (under the best clean
+    // tempo, never above the target); a miss only ever lowers it (lead.at)
+    const L = c.lead;
+    const drill = drillOf(L.level, L.spec, L.key, order);
+    const s0 = st(items, drill);
+    const comfy = s0.cleanBpm > 0 ? Math.max(drill.startBpm, Math.round(s0.cleanBpm * LEAD_EASE)) : drill.startBpm;
+    const bpm = Math.max(30, Math.round(L.at ?? Math.min(targetBpmOf(L.level, drill), comfy)));
+    return { drill, level: L.level, stage: null, bpm, demo: false, kind: 'lead', spec: L.spec, ...(L.first ? { leadLine: leadLineOf(L, drill) } : {}) };
+  }
   if (c.side) {
     const level = levelOf(fam, c.steps[c.side.step]);
     const drill = drillOf(level, c.side.spec, c.side.key, order);
@@ -609,7 +768,7 @@ export function coachAfter(fam0: FamilyDef, c0: CoachState, take: CoachTake, m: 
   const next = (line0: T2): CoachNext => {
     const line = thinBack ? { he: `${line0.he} ${thinBack.he}`, en: `${line0.en} ${thinBack.en}` } : line0;
     // A weak spot comes back every few takes (never over a new step's first take).
-    if (!timeUp && !c.side && !c.demo && c.weak.length && c.sinceReview >= REVIEW_EVERY) {
+    if (!timeUp && !c.side && !c.lead && !c.demo && c.weak.length && c.sinceReview >= REVIEW_EVERY) {
       const w = c.weak[0];
       c.side = { kind: 'review', step: w.step, key: w.key, spec: 0 };
       c.sinceReview = 0;
@@ -621,9 +780,48 @@ export function coachAfter(fam0: FamilyDef, c0: CoachState, take: CoachTake, m: 
     // fix list 2026-12-02 item 7: the session's last line is the take's verdict and the summary — never a step forward
     // it will not take ("Faster.", "New step", "Same tempo, now …" announced, then another exercise)
     if (timeUp) return { state: c, line: summary(fam0, c, clean ? praise : m.verdict === 'almost' ? { he: 'כמעט.', en: 'Almost.' } : { he: `${missLine(m).he}.`, en: `${missLine(m).en}.` }), end: true };
+    // a new key or level that needs its scale first: the lead-in (owner 2026-12-05)
+    armLead(fam0, c, items, order);
     const t = coachTake(fam0, c, items, order, freeOk);
     return { state: c, line: { he: `${line.he} ${announce(t, 'he', take)}`, en: `${line.en} ${announce(t, 'en', take)}` }, end: false };
   };
+
+  // A lead-in take (owner 2026-12-05): LEAD_CLEAN clean takes over its specs, then the level itself in the same key; the
+  // tempo holds after a clean take and drops after a miss (never up); after MISSES_TO_PARK misses it gives way all the same
+  if (c.lead && take.kind === 'lead') {
+    const L = { ...c.lead, first: false };
+    const tag = `${L.level.id}:${L.key}`;
+    const per = L.level.specs.length >= LEAD_CLEAN ? 1 : LEAD_CLEAN;
+    if (clean) {
+      L.clean++;
+      L.misses = 0;
+      L.at = Math.min(L.at ?? take.bpm, take.bpm);
+      if (L.clean < per) {
+        c.lead = L;
+        return next(praise);
+      }
+      if (L.spec + 1 < L.level.specs.length) {
+        // review S1: the next hand starts from its own comfortable tempo, not the one this hand settled at
+        c.lead = { ...L, spec: L.spec + 1, clean: 0, at: undefined };
+        return next(praise);
+      }
+      c.lead = undefined;
+      c.leadOk = [...(c.leadOk ?? []), tag];
+      c.demo = true;
+      return next(leadDone(L.arp));
+    }
+    L.misses++;
+    const ml = m.verdict === 'almost' ? { he: 'כמעט', en: 'Almost' } : missLine(m);
+    if (L.misses >= MISSES_TO_PARK) {
+      c.lead = undefined;
+      c.leadTried = [...(c.leadTried ?? []), tag];
+      c.demo = true;
+      return next(L.arp ? { he: `${ml.he}. עכשיו הארפג׳ שלו.`, en: `${ml.en}. Now its arpeggio.` } : { he: `${ml.he}. עכשיו התרגיל.`, en: `${ml.en}. Now the exercise.` });
+    }
+    L.at = m.verdict === 'almost' ? Math.min(L.at ?? take.bpm, take.bpm) : Math.max(30, Math.round(take.bpm * SLOWER));
+    c.lead = L;
+    return next(m.verdict === 'almost' ? { he: `כמעט. ${missLine(m).he} — שוב.`, en: `Almost. ${missLine(m).en} — again.` } : { he: `${ml.he}. לאט יותר.`, en: `${ml.en}. Slower.` });
+  }
 
   // A warm-up: whatever happened, on to the session's step.
   if (c.side?.kind === 'warmup') {
@@ -805,6 +1003,22 @@ export function coachAfter(fam0: FamilyDef, c0: CoachState, take: CoachTake, m: 
     if (!c.passed.includes(key)) c.passed = [...c.passed, key];
     c.passedNow++;
     c.spec = 0;
+    // owner 2026-12-05: a run on another family's scale (saved before the lead-ins) goes back as soon as that key is clean
+    const back = backToOrigin(fam0, c, items, order);
+    if (back) {
+      const aKey = (((key - back.off) % 12) + 12) % 12;
+      c.leadOk = [...(c.leadOk ?? []), back.tag];
+      c.weak = [];
+      c.family = fam0.id;
+      c.steps = fam0.levels.map((l) => l.id);
+      c.via = undefined;
+      c.src = undefined;
+      c.origin = undefined;
+      c.keys = [aKey];
+      toStep(fam0, c, back.step, items, order);
+      c.demo = true;
+      return next(leadDone(fam0.id === 'arpeggios'));
+    }
     if (c.passed.length >= Math.min(KEYS_TO_PROMOTE, c.keys.length) && c.passedNow >= 1) {
       if (c.gate) {
         // class H (§15.4 coach.next, C23): the next level the gate allows; on an edge source, the rule again from the
@@ -893,6 +1107,8 @@ export function announce(t: CoachTake, lang: 'he' | 'en', prev?: CoachTake): str
   // a key-session stage: its one-line brief and the pulse as played (SPEC-KEY-SESSION-2 §6, no level titles)
   // (the tempo isolated left-to-right so "♩90" never flips in a Hebrew line)
   if (t.stageInfo) return `${t.probe ? (lang === 'he' ? 'קודם בדיקה קצרה. ' : 'A quick check first. ') : ''}${t.stageInfo.brief[lang]} ${t.stage === 'free' ? (lang === 'he' ? 'בקצב חופשי.' : 'In free time.') : tempoText(t.play?.bpm ?? t.bpm, t.play?.per, lang)}`;
+  // a lead-in's first take says why the scale comes first (owner 2026-12-05)
+  if (t.leadLine) return `${t.leadLine[lang]} ${announce({ ...t, leadLine: undefined }, lang)}`;
   const title = t.drill.title[lang];
   const how =
     t.stage === 'free'

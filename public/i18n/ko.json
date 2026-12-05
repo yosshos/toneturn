@@ -19610,4 +19610,12 @@
 "𝄋 … To Coda ⊕ … D.S. al Coda → ⊕":"𝄋 … To Coda ⊕ … D.S. al Coda → ⊕",
 "𝄞 Staff":"𝄞 오선보",
 "𝅗𝅥 = hold for 2":"𝅗𝅥 = 2박 유지",
-"𝅗𝅥. = 3 beats · 1 (2 3)":"𝅗𝅥. = 3박 · 1 (2 3)"}
+"𝅗𝅥. = 3 beats · 1 (2 3)":"𝅗𝅥. = 3박 · 1 (2 3)",
+"Arpeggios build on the scale.":"아르페지오는 스케일 위에 세워져요.",
+"This builds on the scale.":"이건 스케일 위에 세워져요.",
+"First the {0} scale, then its arpeggio.":"먼저 {0} 스케일, 그다음 그 아르페지오.",
+"First the {0} scale, then the exercise.":"먼저 {0} 스케일, 그다음 연습.",
+"The scale is clean. Now its arpeggio.":"스케일이 깔끔해요. 이제 그 아르페지오.",
+"The scale is clean. Now the exercise.":"스케일이 깔끔해요. 이제 연습.",
+"{0}. Now its arpeggio.":"{0}. 이제 그 아르페지오.",
+"{0}. Now the exercise.":"{0}. 이제 연습."}
