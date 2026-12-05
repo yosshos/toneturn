@@ -10,7 +10,7 @@ export const WS_TX = {
   en: {
     label: 'This week',
     head: 'This week: {k} of {t}',
-    start: 'Your week starts today',
+    start: 'This week: first session today',
     rowCount: 'This week: {k} of {t}',
     rowToday: 'This week: today',
     rowNext: 'This week: next on {weekday}',
@@ -35,7 +35,7 @@ export const WS_TX = {
   he: {
     label: 'השבוע',
     head: 'השבוע: {k} מתוך {t}',
-    start: 'השבוע שלכם מתחיל היום',
+    start: 'השבוע: האימון הראשון היום',
     rowCount: 'השבוע: {k} מתוך {t}',
     rowToday: 'השבוע: היום',
     rowNext: 'השבוע: הבא ב{weekday}',
@@ -64,7 +64,7 @@ const fillIn = (s: string, v: Record<string, string | number>) => s.replace(/\{(
 /** A weekday's long name (DA §10.1: Intl; he gives "יום שני", so "הבא ב{weekday}" reads "הבא ביום שני"). */
 export const weekdayName = (day: string, lang: Lang, style: 'long' | 'narrow' = 'long'): string => new Intl.DateTimeFormat(lang === 'he' ? 'he-IL' : 'en-US', { weekday: style, timeZone: 'UTC' }).format(new Date(`${day}T12:00:00Z`));
 
-/** The strip's one line: "This week: 2 of 5", or before the first session "Your week starts today". */
+/** The strip's one line: "This week: 2 of 5", or before the first session "This week: first session today". */
 export function stripHead(s: Pick<WeekStrip, 'k' | 't'>, lang: Lang): string {
   const tx = WS_TX[lang];
   return s.k > 0 ? fillIn(tx.head, { k: s.k, t: s.t }) : tx.start;

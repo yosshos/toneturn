@@ -87,11 +87,11 @@ describe('dose states from the course week (§3.1 quota)', () => {
 });
 
 describe('§10 strip and §10.1 sheet rows', () => {
-  it('k = 0: "Your week starts today", never 0', () => {
+  it('k = 0: "This week: first session today", never 0', () => {
     const s = weekStripOf(base());
     expect(s.k).toBe(0);
-    expect(stripHead(s, 'en')).toBe('Your week starts today');
-    expect(stripHead(s, 'he')).toBe('השבוע שלכם מתחיל היום');
+    expect(stripHead(s, 'en')).toBe('This week: first session today');
+    expect(stripHead(s, 'he')).toBe('השבוע: האימון הראשון היום');
   });
   it('sessions this week against the pace, today included once practised', () => {
     const s = weekStripOf(base({ log: cover({ '2026-11-30': ['technique'], '2026-12-02': ['harmony'], '2026-12-03': ['technique'], '2026-11-28': ['comping'] }) }));
