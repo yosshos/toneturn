@@ -18,6 +18,7 @@ import { bestCleanNps, CLOSING_MIN, comfortKey, comfortNps, FRESH_NPS, kindClean
 import { line, PHRASES, tempoText, type CoachLine, type LinePart, type PhraseId, type T2 } from './coachPhrases';
 import type { CoachBackground, CoachNext, CoachState, CoachTake, FreeOk, ThinClick } from './coach';
 import { easyTake, thinLadder, thinnable, thinSay, withThin } from './coach';
+import { achieved, knownStages, reachedBpm, RETURN_SHARE } from './achievement';
 import { CROSS_RHYTHM_BRIEF, CROSS_RHYTHM_FROM_TIER, hasTripletOnsets, isCrossRhythm } from './crossRhythm';
 
 type Order = DrillSettings['keyOrder'];
@@ -361,7 +362,9 @@ function comfortOf(c: CoachState, l: LevelDef, items: Record<string, ItemState>)
     } else {
       let fresh = ks.scaleComfort > 0 ? ks.scaleComfort * (npb <= 1.01 ? 0.75 : 1) : FRESH_NPS;
       fresh = Math.min(fresh, ks.rungMin[s.rung] ?? Infinity);
-      setComfort(c, s.rung, key, comfortNps(items, key, npb, s.tier, targetNps(l, d), fresh, drillInst(d), ownCleanNps(items[d.itemId], npb)));
+      // the shared memory: the item's own last clean speed, else the same exercise in this key (another module's takes)
+      const ownN = ownCleanNps(items[d.itemId], npb) || (reachedBpm(achieved(items, d)) * npb) / 60;
+      setComfort(c, s.rung, key, comfortNps(items, key, npb, s.tier, targetNps(l, d), fresh, drillInst(d), ownN));
     }
   }
   return ks.comfort[key];
@@ -412,9 +415,15 @@ function enter(fam: FamilyDef, c: CoachState, step: number, items: Record<string
     }
   }
   const cf = comfortOf(c, l, items);
-  const comfort = Math.max(cf, (s.code !== 'run' && ks.flow?.[flowKey(fam, s, d)]) || 0);
+  // owner 2026-12-05 (one shared achievement memory): the item's own tempo reached, in any module, opens it a notch under
+  // there (achievement.ts RETURN_SHARE) — the session's comfort for the kind (set by a slower form: contrary motion) never
+  // holds it below; never above the stage's target
+  const ownR = (achieved(items, d).ownLast * Math.max(0.25, notesPerBeat(d))) / 60;
+  const ownStart = ownR > 0 ? Math.min(s.kind === 'speed' ? ks.target : targetNps(l, d), Math.round(ownR * RETURN_SHARE * 100) / 100) : 0;
+  const comfort = Math.max(cf, (s.code !== 'run' && ks.flow?.[flowKey(fam, s, d)]) || 0, ownStart);
   // a review at a tempo already played (the target reached) is not a jump: no 10 % cap
-  setPulse(fam, c, at?.nps ?? comfort, at?.per, !!at?.known);
+  // (a tempo the item itself already reached is not a jump either: no 10 % cap from the slower form played before it)
+  setPulse(fam, c, at?.nps ?? comfort, at?.per, !!at?.known || (!at && ownStart > 0 && comfort <= ownStart + 1e-9));
   if (s.what === 'scale' && !at) ks.scaleComfort = ks.nps;
   if (fromPulse && fromPulse.nps > ks.nps) setPulse(fam, c, fromPulse.nps, fromPulse.per);
   ks.free = !ks.probe && hasRubato(d) && !ks.cleanRungs.includes(s.rung) && !rungKinds(fam, s.rung).some((k) => kindClean(items, k));
@@ -650,7 +659,8 @@ export function ksStart(fam: FamilyDef, items: Record<string, ItemState>, now: n
       itemDone: [],
       cleanRungs: [],
       passed: [],
-      known: fam.levels.filter((l) => !l.stage?.closing && stagePassed(l, items)).map((l) => l.id),
+      // owner 2026-12-05 (one shared achievement memory): a stage played in another module the way it asks counts
+      known: knownStages(fam.levels, items),
       limited: [],
       visitAt: now,
       visitBudget: 0,

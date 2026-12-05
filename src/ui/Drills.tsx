@@ -196,6 +196,7 @@ import { FadedScore } from './FadedScore';
 import { ChannelStrip, type RunChan } from './ChannelStrip';
 import { keyMatrix, matrixShapeSteps, matrixSummary, projectionDays, type MatrixCell, type MatrixView } from '../engine/drills/keyMatrix';
 import { planFamily, rungMinutes, weekKeyFromMatrix, whyCounts, type PlanCell } from '../engine/drills/todayPlan';
+import { startBpm } from '../engine/drills/achievement';
 import { coreTier, coreTierJob, dayKeyIfKept, provisionalTier, improvRootOf, keptWeekKey, matrixInst, priorTier, noteMatrixSeen, readMatrixView, saveMatrixView, setPlanAt, todayTech, type TodayTech } from './todayTech';
 import { coolingDown, itemStatus, withCeiling, type ItemStatus } from '../engine/drills/itemStatus';
 import { dayNo, keySessionLadder, subDrill } from '../engine/drills/stages';
@@ -2013,7 +2014,9 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
   useEffect(() => void (coach && drill && onTitle?.(drill.title[lang])), [coach, drill, lang]); // eslint-disable-line react-hooks/exhaustive-deps
   const stateOf = (d: Drill) => local.current[d.itemId] ?? items[d.itemId] ?? newItem(d);
   // A checkpoint's technique part plays every item at its level's target tempo (SPEC-PATH-ROLE §4).
-  const bpmOf = (d: Drill) => (atTarget ? itemTargetBpm(d) : stateOf(d).goalBpm);
+  // Owner 2026-12-05 (one shared achievement memory): a list run opens an item a notch under the tempo reached on it in
+  // ANY module (achievement.ts startBpm) — never the ladder's own goal, which another module's takes leave behind
+  const bpmOf = (d: Drill) => (atTarget ? itemTargetBpm(d) : startBpm({ ...items, ...local.current }, d, itemTargetBpm(d)));
   const [bpm, setBpm] = useState(() => devBpm() ?? (coach && cTake ? cTake.bpm : drill ? bpmOf(drill) : 60));
   const [res, setRes] = useState<{ m: TakeMetrics; lad: LadderResult; voided?: boolean; played?: PlayedNote[] } | null>(null);
   const session = useRef(Date.now().toString(36));

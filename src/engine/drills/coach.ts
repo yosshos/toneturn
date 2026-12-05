@@ -18,7 +18,7 @@ import { itemStatus } from './itemStatus';
 import { classH, gateLevel, hubLearner, levelHome, rowGroups, specVerdict, type ClassHPick, type HubInst } from './offerLevel';
 import { edgeMet, hasEdgesInto, isRows13, type PrereqEdge } from '../offer/graph';
 import type { OfferCtx } from '../offer/gate';
-
+import { achieved, climbCap, keysInProgress, reachedBpm, startBpm } from './achievement';
 type T2 = { en: string; he: string };
 type Order = DrillSettings['keyOrder'];
 
@@ -175,8 +175,6 @@ export const thinSay = (k: ThinClick): T2 => THIN_SAY[k];
 const OVER_MAX = 1.6;
 /** After the limit with nowhere else to go: back to this share of it, and up again (a wave, never the same take). */
 const WAVE_BACK = 0.94;
-/** A key whose pattern is clean in another key starts at this share of that tempo (owner 2026-11-27: not from ♩60 again). */
-const CARRY_KEYS = 0.85;
 
 /** Takes in the placement probe. */
 export const PROBE_TAKES = 4;
@@ -261,11 +259,14 @@ function solid(level: LevelDef, items: Record<string, ItemState>, order: Order):
   return ks.filter((k) => keyClean(level, k, items, order)).length >= Math.min(KEYS_TO_PROMOTE, ks.length);
 }
 
-/** The step's keys: unplayed-or-unclean first in the player's order (the familiar first keys lead). */
+/**
+ * The step's keys, where the learner left off (the shared memory, achievement.ts: keys in progress first, then the key
+ * practised last, then the player's order, closed keys last); `passed` = keys clean at tempo (the step's promotion).
+ */
 function keysOf(level: LevelDef, items: Record<string, ItemState>, order: Order): { keys: number[]; passed: number[] } {
   const all = levelKeys(level, order);
   const passed = all.filter((k) => keyClean(level, k, items, order));
-  return { keys: [...all.filter((k) => !passed.includes(k)), ...passed], passed };
+  return { keys: keysInProgress(level, items, order), passed };
 }
 
 /** Where the player stands before the session: the course self-report and the level test (SPEC-COACH-2 §3). */
@@ -617,8 +618,8 @@ export function coachTake(fam0: FamilyDef, c: CoachState, items: Record<string, 
     const stage = c.side.kind === 'warmup' || !freeOk(drill) ? null : coachStage(level, c.side.spec, drill, items, order);
     // owner 2026-12-05: a warm-up is played under the tempo already reached (its best clean × 0.94), never at the goal
     // above it — the session's first click is never its fastest
-    const s0 = st(items, drill);
-    const warmBpm = c.side.kind === 'warmup' && s0.cleanBpm > 0 ? Math.min(s0.goalBpm, Math.max(drill.startBpm, Math.round(s0.cleanBpm * 0.94))) : s0.goalBpm;
+    // the shared memory (achievement.ts): a notch under the tempo reached here, by whichever module reached it
+    const warmBpm = startBpm(items, drill, targetBpmOf(level, drill));
     return { drill, level, stage, bpm: stage === 'quarters' ? QUARTERS_BPM : warmBpm, demo: false, kind: c.side.kind, spec: c.side.spec };
   }
   const level = levelOf(fam, c.steps[c.step]);
@@ -626,7 +627,7 @@ export function coachTake(fam0: FamilyDef, c: CoachState, items: Record<string, 
   // Past the basics: straight to the item's tempo (SPEC-COACH-2 §3.3) — but an item never played clean gets one free
   // take first (owner: every new technique item starts rubato, then the tempo ladder; as keyCoach's never-clean rung)
   const stage = !freeOk(drill) ? null : !c.skilled ? coachStage(level, c.spec, drill, items, order) : skilledFree(drill, items) ? 'free' : null;
-  const bpm = stage === 'quarters' ? QUARTERS_BPM : tempoOf(c, level, drill, st(items, drill), patternBest(drill, items));
+  const bpm = stage === 'quarters' ? QUARTERS_BPM : tempoOf(c, level, drill, items);
   const lv = stage === null && !c.probe ? thinLv(c, drill) : 0;
   const k = thinLadder(c.thin)[lv];
   if (lv > 0) return { drill: withThin(drill, k), level, stage, bpm, demo: false, kind: 'main', spec: c.spec, thin: k, ...(c.thin?.hold ? { held: true } : {}) };
@@ -638,21 +639,25 @@ export function coachTake(fam0: FamilyDef, c: CoachState, items: Record<string, 
  * near the share of the target the last passed item reached — climbed by this visit's steps, eased by "slower", never
  * past the target.
  */
-function tempoOf(c: CoachState, level: LevelDef, drill: Drill, s: ItemState, otherKeys = 0): number {
+function tempoOf(c: CoachState, level: LevelDef, drill: Drill, items: Record<string, ItemState>): number {
   const target = targetBpmOf(level, drill);
-  const cap = c.over ? Math.round(target * OVER_MAX) : target;
+  // owner 2026-12-05 (By key → By topic went back to the start): a learner already past the level target here climbs from
+  // where they are (climbCap: 10 % above the best reached in this key), never capped back down to the target
+  const reach = climbCap(items, drill, target);
+  const cap = c.over ? Math.max(reach, Math.round(target * OVER_MAX)) : reach;
   // the last take set it: a clean one climbed, a slower one eased (owner 2026-11-27: never the same tempo twice)
   if (c.at) return Math.max(30, Math.min(cap, Math.round(c.at)));
-  // the share of the target reached earlier in the run carries only into an item with its own clean history: a new
-  // (never played or never clean) item starts from its own start tempo
-  const carry = c.skilled && s.cleanBpm > 0 ? Math.round(target * c.carry * 0.94) : 0;
-  const base0 = Math.min(target, Math.max(s.goalBpm, Math.round(s.cleanBpm * 0.94), carry, Math.round(otherKeys * CARRY_KEYS)));
-  // Owner 2026-12-05 ("the click started right away at a very high tempo"): the session's very first take (no warm-up
-  // before it) is a warm-up of a known item — just under its best clean tempo, never at the goal above it; every clean
-  // take climbs from there (climbFrom). A carry earned earlier in the run means the hands are already warm.
-  // Review 28a65dab S2: the cap holds until the run's first clean take — a missed or 'almost' first take eases from
-  // the capped tempo (SLOWER), never back up to the goal
-  const base = c.clean === 0 && !c.carry && s.cleanBpm > 0 ? Math.min(base0, Math.max(drill.startBpm, Math.round(s.cleanBpm * 0.94))) : base0;
+  // The one start rule (achievement.ts startBpm): a notch under the tempo reached in this key by ANY module (the key
+  // session, a list run, today's plan, the level test …), else the same exercise in another key (capped at the target),
+  // else the item's own start — never the ladder's goal above what was reached (the audit: a list run's goal had become
+  // the coach's start). Owner 2026-12-05 ("the click started right away at a very high tempo"): so the run's first take
+  // is never its fastest, and a missed first take eases from there (SLOWER), never back up to a goal.
+  // The share of the target reached earlier in the run carries only into an item with its own clean history (the hands
+  // are warm), never above the level target.
+  const here = reachedBpm(achieved(items, drill));
+  const start = startBpm(items, drill, target);
+  const carry = c.skilled && c.carry && here > 0 ? Math.min(target, Math.round(target * c.carry * 0.94)) : 0;
+  const base = Math.min(cap, Math.max(start, carry));
   return Math.max(30, Math.min(cap, Math.round(base * TEMPO_STEP ** c.up * SLOWER ** c.slower)));
 }
 
