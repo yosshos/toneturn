@@ -998,7 +998,7 @@ export function App() {
   const loc = localeInfo(s.locale ?? s.uiLang);
   // Report a problem: where the player is goes with a report
   useEffect(() => {
-    setReportContext({ route, course: s.activeCourse ?? 'ear', lang: s.uiLang });
+    setReportContext({ route, course: courseOf(s.activeCourse).id, lang: s.uiLang });
   }, [route, s.activeCourse, s.uiLang]);
   // the class bell (SPEC-CLASS-NOTIFICATIONS §4.5): read again on the home screen and after the class page
   const [bellOpen, setBellOpen] = useState(false);

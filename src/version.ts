@@ -18,6 +18,12 @@ export interface ChangeEntry {
 /** Newest first. Keep entries short and player-facing. */
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.179.0',
+    date: '2026-12-06',
+    en: ['Report a problem: a small flag in the menu and in exercises sends your note with scrubbed technical details; it waits offline and sends later', 'Path: steps use the new statuses, and every step or unit you already closed stays closed', 'Badges now show at the end of a session; comeback mode starts after 7 days away; friends see your new levels'],
+    he: ['דיווח על בעיה: דגל קטן בתפריט ובתרגילים שולח את ההערה שלך עם פרטים טכניים מנוקים; בלי חיבור הדיווח מחכה ונשלח אחר כך', 'מסלול: הצעדים עוברים לסטטוסים החדשים, וכל צעד או יחידה שכבר סגרת נשארים סגורים', 'תגים מופיעים עכשיו בסוף האימון; מצב חזרה מתחיל אחרי 7 ימים בלי תרגול; חברים רואים את הרמות החדשות שלך'],
+  },
+  {
     version: '0.178.0',
     date: '2026-12-05',
     en: ['Progress, Activity: totals, calendar, sessions and the month in review now show the course you are in, with an All courses switch; the streak, daily goal and league stay shared', 'Scores show 8va, 8vb and 15ma lines the way they are printed', 'Two more Czerny Op. 599 etudes in the library: Nos. 89 and 91'],

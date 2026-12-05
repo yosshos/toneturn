@@ -2110,7 +2110,7 @@ export function masteryStars(
 }
 
 /** 0.179 (PM §5.1 on the Path): a topic step closed by a run before this date keeps its closed state under the old rule. */
-export const PM_PATH_CUTOFF = '2026-12-08'; // set to the 0.179 release day
+export const PM_PATH_CUTOFF = '2026-12-06'; // the 0.179 release day
 
 /** A unit's checkpoint that is still open although the unit's other steps are done (SPEC-PATH-ROLE §3, §4). */
 export function pendingChecks(view: PathView): { unit: PathUnit; step: UnitStep }[] {
