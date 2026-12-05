@@ -23,16 +23,17 @@ C = {  # composer key -> (en, he, born, died, period)
     'Brahms': ('Johannes Brahms', 'יוהנס ברהמס', 1833, 1897, 'romantic'),
     'Liszt': ('Franz Liszt', 'פרנץ ליסט', 1811, 1886, 'romantic'),
     'Czerny': ('Carl Czerny', 'קרל צ׳רני', 1791, 1857, 'romantic'),
+    'Scriabin': ('Alexander Scriabin', 'אלכסנדר סקריאבין', 1872, 1915, 'romantic'),
 }
 
 ITEMS = []
 
 
 def item(folder, id, ck, en, he, cat, level, pub, tags, essential=True, type='piece', family=None, timing=None,
-         score=0, ly=None, ccby=False, levelBasis='catalogue'):
+         score=0, ly=None, ccby=False, levelBasis='catalogue', match=None):
     ITEMS.append(dict(folder=folder, id=id, ck=ck, en=en, he=he, cat=cat, level=level, pub=pub, tags=tags,
                       essential=essential, type=type, family=family, timing=timing, score=score, ly=ly, ccby=ccby,
-                      levelBasis=levelBasis))
+                      levelBasis=levelBasis, match=match))
 
 
 # ---- Level 0
@@ -150,6 +151,26 @@ for fd, id, en, he, cat, tags, fam in [
         ('ChopinFF/O25/PS-chopin-25-02', 'chopin-25-02', 'Étude in F minor', 'אטיוד בפה מינור', 'Op. 25 No. 2', ['velocity', 'independence'], 'fingers')]:
     item(fd, id, 'Chopin', en, he, cat, 8, 1833 if '10' in cat.split()[1] else 1837, tags, essential=False, type='etude',
          family=fam, timing='flexible', levelBasis='catalogue 8+')
+# ---- Étude audit 2026-12-05: what Mutopia still holds of the étude canon (Public Domain headers only).
+# Inventions 1, 6, 9 and 12 are CC BY-SA 3.0 on Mutopia (out). Placement is a hint: the library's first inventions
+# (4, 8, 13) sit at 5 and No. 14 at 6; No. 10 is usually taught among the first ones, the others after them.
+for no, bwv, en, he, lv, tags in [
+        (2, 773, 'C minor', 'בדו מינור', 6, ['counterpoint', 'independence']),
+        (3, 774, 'D', 'ברה מז׳ור', 6, ['counterpoint', 'velocity']),
+        (5, 776, 'E♭', 'במי במול מז׳ור', 6, ['counterpoint', 'ornaments']),
+        (7, 778, 'E minor', 'במי מינור', 6, ['counterpoint', 'legato']),
+        (10, 781, 'G', 'בסול מז׳ור', 5, ['counterpoint', 'broken-chords']),
+        (11, 782, 'G minor', 'בסול מינור', 6, ['counterpoint', 'independence']),
+        (15, 786, 'B minor', 'בסי מינור', 6, ['counterpoint', 'independence'])]:
+    item(f'BachJS/BWV{bwv}/bach-invention-{no:02d}', f'bach-invention-{no:02d}', 'Bach', f'Invention No. {no} in {en}',
+         f'אינוונציה מס׳ {no} {he}', f'BWV {bwv}', lv, 1801, tags, essential=no in (2, 10), levelBasis='common teaching order (hint)')
+# the easiest Chopin étude and an early Scriabin étude: the étude rung below Chopin Op. 10 / 25 (8+)
+item('ChopinFF/B130/TroisNouvellesEtudes_Chopin_n1', 'chopin-b130-1', 'Chopin', 'Nouvelle Étude No. 1 in F minor',
+     'אטיוד חדש מס׳ 1 בפה מינור', 'B. 130 No. 1', 7, 1840, ['independence', 'legato', 'voicing'], essential=False,
+     type='etude', family='k-indep', timing='flexible', match=r'nouvelles etudes, no\. 1', levelBasis='below Op. 10 / 25 (hint)')
+item('ScriabinA/O2/scriabin_etude_2_1', 'scriabin-2-1', 'Scriabin', 'Étude in C♯ minor', 'אטיוד בדו דיאז מינור',
+     'Op. 2 No. 1', 7, 1893, ['double-notes', 'voicing', 'pedal'], essential=False, type='etude', family='advanced',
+     timing='flexible', levelBasis='below Op. 10 / 25 (hint)')
 # ---- CC BY 3.0 items (owner OK 2026-12-01; placement from common syllabi, a hint)
 item('SchumannR/O15/SchumannOp15No02', 'schumann-15-02', 'Schumann', 'A Curious Story', 'סיפור מוזר', 'Op. 15 No. 2', 5, 1839, ['staccato', 'voicing'], essential=False, ccby=True, levelBasis='common syllabus placement')
 item('SchumannR/O15/SchumannOp15No03', 'schumann-15-03', 'Schumann', 'Blind Man\'s Buff', 'תופסת', 'Op. 15 No. 3', 6, 1839, ['velocity', 'staccato'], essential=False, ccby=True, levelBasis='common syllabus placement')

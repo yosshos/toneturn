@@ -32,7 +32,8 @@ describe('GUARD: every library item has a valid rights record', () => {
       expect(p.notes.length, m.id).toBeGreaterThan(0);
       expect(errorsOf(checkPiece(p, m.level, m.instrument)), m.id).toEqual([]);
     }
-  });
+    // ~17–21 s alone for the whole library; a loaded machine running several files at once went past 30 s
+  }, 90_000);
 });
 
 describe('the rights rule', () => {
@@ -105,10 +106,12 @@ describe('the library browser (pure)', () => {
     expect(browseLibrary(LIBRARY, { composer: 'Bach' }, 'en').every((x) => x.composerKey === 'Bach')).toBe(true);
     expect(browseLibrary(LIBRARY, { type: 'etude' }, 'en').every((x) => x.type === 'etude')).toBe(true);
     expect(browseLibrary(LIBRARY, { technique: 'counterpoint' }, 'en').every((x) => x.technique.includes('counterpoint'))).toBe(true);
-    // the four complete Mutopia inventions, each work once (the engraved excerpts of 8 and 13 are listed as the full pieces)
-    expect(browseLibrary(LIBRARY, { q: 'invention' }, 'en').map((x) => x.id).sort()).toEqual(['bach-invention-04', 'bach-invention-08', 'bach-invention-13', 'bach-invention-14']);
+    // the eleven complete Mutopia inventions (1, 6, 9, 12 are CC BY-SA there), each work once (the engraved excerpts of
+    // 8 and 13 are listed as the full pieces)
+    const inventions = [2, 3, 4, 5, 7, 8, 10, 11, 13, 14, 15].map((n) => `bach-invention-${String(n).padStart(2, '0')}`);
+    expect(browseLibrary(LIBRARY, { q: 'invention' }, 'en').map((x) => x.id).sort()).toEqual(inventions);
     expect(browseLibrary(LIBRARY, { q: 'BWV 846' }, 'en').map((x) => x.id)).toEqual(['wtc1-prelude-c']);
-    expect(browseLibrary(LIBRARY, { q: 'אינוונציה' }, 'he').length).toBe(4);
+    expect(browseLibrary(LIBRARY, { q: 'אינוונציה' }, 'he').length).toBe(inventions.length);
     // within a level, the essential pieces come first
     const l1 = browseLibrary(LIBRARY, { level: 1 }, 'en');
     expect(l1[0].essential).toBe(true);
