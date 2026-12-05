@@ -30,6 +30,10 @@ export interface TakeOpts {
   vary?: boolean;
   /** A-PM-3 step 1: a level-test take. SPEC-BADGES B12: it never writes the set-once item dates. */
   test?: true;
+  /** A warm-up take (under the working tempo) or a lead-in (the scale before its arpeggio, at an easy tempo): no evidence
+   *  of the tempo reached — it counts as a take (time, channel) but never moves the clean tempo, the goal or the pass log;
+   *  history keeps it marked, only on a day with no working take (review B2, spiral 2026-12-05). */
+  kind?: 'warm' | 'lead';
 }
 
 /**
@@ -53,7 +57,7 @@ export const PASS_SHARE = 0.95;
  */
 export function itemPass(st: ItemState | undefined, startBpm: number, targetBpm: number): { start: boolean; target: boolean; takes: number; days: number } {
   if (!st) return { start: false, target: false, takes: 0, days: 0 };
-  const all = st.passLog ?? (st.history ?? []).map((h) => ({ at: h.at, bpm: h.bpm }));
+  const all = st.passLog ?? (st.history ?? []).filter((h) => !h.kind).map((h) => ({ at: h.at, bpm: h.bpm }));
   const atT = all.filter((x) => x.bpm >= PASS_SHARE * targetBpm - 1e-9);
   const days = new Set(atT.map((x) => x.at.slice(0, 10))).size;
   const target = atT.length >= PASS_TAKES && days >= PASS_DAYS;
@@ -132,7 +136,7 @@ export function applyTake(state: ItemState, metrics: TakeMetrics, bpm: number, a
     ewma: { ...state.ewma },
     history: state.history.slice(),
     // Older items (no log yet): their clean-tempo history becomes the log, one take per day.
-    passLog: state.passLog ? state.passLog.slice() : state.history.map((h) => ({ at: h.at, bpm: h.bpm })),
+    passLog: state.passLog ? state.passLog.slice() : state.history.filter((h) => !h.kind).map((h) => ({ at: h.at, bpm: h.bpm })),
   };
   if (opts.targetBpm && opts.targetBpm > 0) s.targetBpm = Math.round(opts.targetBpm);
   const target = s.targetBpm;
@@ -167,6 +171,17 @@ export function applyTake(state: ItemState, metrics: TakeMetrics, bpm: number, a
     if (cur && (prevAt || (cur.clean >= 1 && !opts.test))) s.channels = { ...s.channels, [ch]: { ...cur, at: prevAt ?? at } };
   }
   if (opts.activeMs && opts.activeMs > 0) s.activeMs = (s.activeMs ?? 0) + Math.round(opts.activeMs);
+  if (opts.kind) {
+    // a warm-up or lead-in: no evidence (review B2) — the day's trend point only when the day has nothing else
+    if (metrics.verdict === 'clean') {
+      const day = at.slice(0, 10);
+      const lastH = s.history[s.history.length - 1];
+      if (!lastH || lastH.at.slice(0, 10) !== day) s.history.push({ at, bpm: wholeBpm(bpm, target), cv: cv ?? 0, kind: opts.kind });
+      else if (lastH.kind && wholeBpm(bpm, target) > lastH.bpm) s.history[s.history.length - 1] = { at, bpm: wholeBpm(bpm, target), cv: cv ?? 0, kind: opts.kind };
+      if (s.history.length > 200) s.history.splice(0, s.history.length - 200);
+    }
+    return { state: s, next: { bpm: s.goalBpm, action: 'again' }, message: { en: '', he: '' } };
+  }
   const B = wholeBpm(bpm, target);
   const goal0 = s.goalBpm;
   const clean = metrics.verdict === 'clean';
@@ -177,7 +192,8 @@ export function applyTake(state: ItemState, metrics: TakeMetrics, bpm: number, a
     const day = at.slice(0, 10);
     const lastH = s.history[s.history.length - 1];
     if (lastH && lastH.at.slice(0, 10) === day) {
-      if (B >= lastH.bpm) s.history[s.history.length - 1] = { at, bpm: B, cv: cv ?? 0 };
+      // a working take replaces the day's warm-up / lead-in point whatever its tempo (review B2)
+      if (B >= lastH.bpm || lastH.kind) s.history[s.history.length - 1] = { at, bpm: B, cv: cv ?? 0 };
     } else s.history.push({ at, bpm: B, cv: cv ?? 0 });
     if (s.history.length > 200) s.history.splice(0, s.history.length - 200);
     // A4: only takes at the goal (never after "Slower"), or in the level's pass band (≥ PASS_SHARE × the target, whatever
@@ -266,7 +282,7 @@ export const itemClosed = (st: ItemState): boolean => !!st.targetBpm && itemPass
 /** The qualifying date of `closed`: the pass-log entry at which PASS_TAKES and PASS_DAYS first both hold. */
 export function closedQualifyingDate(st: ItemState): string | undefined {
   if (!st.targetBpm) return undefined;
-  const all = st.passLog ?? (st.history ?? []).map((h) => ({ at: h.at, bpm: h.bpm }));
+  const all = st.passLog ?? (st.history ?? []).filter((h) => !h.kind).map((h) => ({ at: h.at, bpm: h.bpm }));
   const days = new Set<string>();
   let n = 0;
   for (const x of [...all].sort((a, b) => (a.at < b.at ? -1 : a.at > b.at ? 1 : 0))) {

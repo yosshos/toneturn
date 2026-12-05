@@ -70,7 +70,7 @@ import { areaOfLevel, lowerRows, measuredFamilies, strandStartStep, testPlacemen
 import type { PlacedRec } from '../engine/placedRec';
 import type { Progress } from '../storage/progress';
 import { gateDrills, hubFamilyLevel, inKeyDrills } from '../engine/drills/offerLevel';
-import { SESSION_MIN, announce, coachable, coachAfter, coachFamOf, easyTake, missLine, coachStage, coachStart, coachTake, rubatoDoneByCoach, summary as coachSummary, type CoachBackground, type CoachState, type CoachTake } from '../engine/drills/coach';
+import { SESSION_MIN, announce, coachable, coachAfter, coachFamOf, easyTake, missLine, coachStage, coachStart, coachTake, rubatoDoneByCoach, summary as coachSummary, takeKindOf, type CoachBackground, type CoachState, type CoachTake } from '../engine/drills/coach';
 /** SPEC-COACH-2 §3: the course self-report ("some" / "a lot") or a level-test start past level 1 → past the basics. */
 /**
  * SPEC-COACH-2 §7 (AI decisions 2026-11-14: Haiku cards): after a coach session, one or two sentences from the
@@ -196,6 +196,8 @@ import { FadedScore } from './FadedScore';
 import { ChannelStrip, type RunChan } from './ChannelStrip';
 import { keyMatrix, matrixShapeSteps, matrixSummary, projectionDays, type MatrixCell, type MatrixView } from '../engine/drills/keyMatrix';
 import { planFamily, rungMinutes, weekKeyFromMatrix, whyCounts, type PlanCell } from '../engine/drills/todayPlan';
+import { startBpm } from '../engine/drills/achievement';
+import { afterMiss } from '../engine/drills/tempoRule';
 import { coreTier, coreTierJob, dayKeyIfKept, provisionalTier, improvRootOf, keptWeekKey, matrixInst, priorTier, noteMatrixSeen, readMatrixView, saveMatrixView, setPlanAt, todayTech, type TodayTech } from './todayTech';
 import { coolingDown, itemStatus, withCeiling, type ItemStatus } from '../engine/drills/itemStatus';
 import { dayNo, keySessionLadder, subDrill } from '../engine/drills/stages';
@@ -715,7 +717,7 @@ export function Drills({ starts, tested = false, lang, settings, onSettings, ite
           key={view.coach ? `coach:${view.coach.id}:${view.rk ?? ''}:${view.today ? 'today' : ''}` : 'run'}
           freshCoach={view.reopened && view.rk ? () => rebuildCoach(view.rk!) : undefined}
           coach={view.coach}
-          coachBg={view.coach ? { ...coachBackground(settings, ds, view.coach.id, techTier, starts, tested), ...(view.ladder ? { noProbe: true, skilled: techTier >= 2 || keysAdvanced, minutes: dailyMinutesOf(settings) } : {}), ...(view.today ? { walk: true, resumeAt: view.today.at, minutes: view.today.minutes } : {}), ...(view.block ? { minutes: view.block.minutes, ...(view.block.walk ? { walk: true, resumeAt: 0 } : {}), ...(view.block.exact ? { exact: true } : {}) } : {}), ...(focusOf(settings, courseOfInstrument(ds.instrument)).main === 'jazz' ? { jazz: true } : {}), ...(!view.ladder && !view.today && !view.block && ds.instrument !== 'drums' ? { gate: ds.instrument ?? 'piano' } : {}) } : undefined}
+          coachBg={view.coach ? { ...coachBackground(settings, ds, view.coach.id, techTier, starts, tested), ...(view.ladder ? { noProbe: true, skilled: techTier >= 2 || keysAdvanced, minutes: dailyMinutesOf(settings) } : {}), ...(view.today ? { walk: true, resumeAt: view.today.at, minutes: view.today.minutes } : {}), ...(view.block ? { minutes: view.block.minutes, ...(view.block.walk ? { walk: true, resumeAt: 0 } : {}), ...(view.block.exact ? { exact: true } : {}) } : {}), ...(focusOf(settings, courseOfInstrument(ds.instrument)).main === 'jazz' ? { jazz: true } : {}), ...(!view.ladder && !view.today && !view.block && ds.instrument !== 'drums' ? { gate: ds.instrument ?? 'piano' } : {}), ...(!view.ladder && !view.today && !view.block && view.rk?.startsWith('fam:') ? { spiral: true } : {}) } : undefined}
           onCoachStep={view.today && today ? (step) => setPlanAt(today.day, step) : undefined}
           resumeKey={view.coach ? view.rk : undefined}
           queueKey={!view.coach && runQueue.length > 1 ? (queueKeyIn && view.queue === queue ? queueKeyIn : queueRunKey(inst, runQueue.map((d) => d.itemId))) : undefined}
@@ -2013,7 +2015,9 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
   useEffect(() => void (coach && drill && onTitle?.(drill.title[lang])), [coach, drill, lang]); // eslint-disable-line react-hooks/exhaustive-deps
   const stateOf = (d: Drill) => local.current[d.itemId] ?? items[d.itemId] ?? newItem(d);
   // A checkpoint's technique part plays every item at its level's target tempo (SPEC-PATH-ROLE §4).
-  const bpmOf = (d: Drill) => (atTarget ? itemTargetBpm(d) : stateOf(d).goalBpm);
+  // Owner 2026-12-05 (one shared achievement memory): a list run opens an item a notch under the tempo reached on it in
+  // ANY module (achievement.ts startBpm) — never the ladder's own goal, which another module's takes leave behind
+  const bpmOf = (d: Drill) => (atTarget ? itemTargetBpm(d) : startBpm({ ...items, ...local.current }, d, itemTargetBpm(d)));
   const [bpm, setBpm] = useState(() => devBpm() ?? (coach && cTake ? cTake.bpm : drill ? bpmOf(drill) : 60));
   const [res, setRes] = useState<{ m: TakeMetrics; lad: LadderResult; voided?: boolean; played?: PlayedNote[] } | null>(null);
   const session = useRef(Date.now().toString(36));
@@ -2298,7 +2302,7 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
       return;
     }
     // BASS_AUDIT A4: a take counts toward the level only at the item's goal / the level's target tempo, never a "Slower" one.
-    const lad = applyTake(st0, m, bpm, new Date().toISOString(), ds, { targetBpm: itemTargetBpm(drill), slower: bpm < (st0.goalBpm ?? 0) * 0.99, channel: channelOf(drill, st0), activeMs: drillTakeMs(drill, bpm), vary: hasDrawTable(drill.spec) });
+    const lad = applyTake(st0, m, bpm, new Date().toISOString(), ds, { targetBpm: itemTargetBpm(drill), slower: bpm < (st0.goalBpm ?? 0) * 0.99, channel: channelOf(drill, st0), activeMs: drillTakeMs(drill, bpm), vary: hasDrawTable(drill.spec), ...takeKindOf(coach ? cTake : null) });
     notePresented(drill, m.verdict === 'clean');
     // Studio look: a ladder step cleared above the previous best tempo is the moment (one tap continues).
     const nb = newBestOf(st0.cleanBpm, lad.state.cleanBpm, m.verdict === 'clean');
@@ -2331,11 +2335,13 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
       const n = ++hfMiss.current;
       // §6.1: the diagnosis line in place of the miss line (graded as any failed take)
       const ml = dLine ? { he: dLine.he.replace(/[.]$/, ''), en: dLine.en.replace(/[.]$/, '') } : missLine(m);
-      if (n === 1) return hfSchedule({ he: `${ml.he} — שוב.`, en: `${ml.en} — again.` }, false, () => (setRes(null), setAgain(true), setTake((t) => t + 1)), !!dLine);
-      if (n === 2) return hfSchedule({ he: `${ml.he}. לאט יותר.`, en: `${ml.en}. Slower.` }, false, () => (setRes(null), setAgain(true), setBpm((b) => Math.max(30, Math.round(b * 0.9))), setTake((t) => t + 1)), !!dLine);
+      // one tempo rule (tempoRule.ts): every miss drops by the measured amount, never up after a miss; "almost" holds
+      const almost = m.verdict === 'almost';
+      if (n <= 2) return hfSchedule(almost ? { he: `כמעט. ${ml.he} — שוב.`, en: `Almost. ${ml.en} — again.` } : n === 1 ? { he: `${ml.he}. קצת לאט יותר.`, en: `${ml.en}. A little slower.` } : { he: `${ml.he}. לאט יותר.`, en: `${ml.en}. Slower.` }, false, () => (setRes(null), setAgain(true), setBpm((b) => (almost ? b : afterMiss(b, npbOf(drill)))), setTake((t) => t + 1)), !!dLine);
       return hfSchedule({ he: `נחזור לזה אחר כך.${nextTx}`, en: `We'll come back to this.${nextTx}` }, false, () => go(i + 1, true));
     }
-    setBpm(lad.next.bpm);
+    // (the same rule by hand: a clean take never lowers the tempo, a miss drops by the measured amount, "almost" holds)
+    setBpm((b) => (m.verdict === 'clean' ? Math.max(b, lad.next.bpm) : m.verdict === 'almost' ? b : afterMiss(b, npbOf(drill))));
   };
   const std = standardOfSpec(drill.spec);
   // Chords heard by a microphone can't be followed note by note: those items keep the timed take.

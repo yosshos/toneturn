@@ -97,6 +97,8 @@ describe('Today run (skilled, the matrix ladder): a new item starts rubato, then
     const target = itemTargetBpm(d);
     items[d.itemId] = { ...newItem(d), takes: 3, cleanBpm: Math.round(target * 0.8), rubato: { free: 2, quarters: 2 }, last: '2026-11-29' };
     c.carry = 1;
+    // a run already under way (the carry was earned by takes before): past the session's warm-up take (tempoRule.ts)
+    c.takes = 1;
     const t = coachTake(fam, c, items, order);
     expect(t.stage).toBeNull();
     expect(t.bpm).toBe(Math.min(target, Math.round(target * 0.94)));

@@ -18,6 +18,12 @@ import { bestCleanNps, CLOSING_MIN, comfortKey, comfortNps, FRESH_NPS, kindClean
 import { line, PHRASES, tempoText, type CoachLine, type LinePart, type PhraseId, type T2 } from './coachPhrases';
 import type { CoachBackground, CoachNext, CoachState, CoachTake, FreeOk, ThinClick } from './coach';
 import { easyTake, thinLadder, thinnable, thinSay, withThin } from './coach';
+import { achieved, knownStages, reachedBpm, RETURN_SHARE } from './achievement';
+import { reachedOf } from './reached';
+import { missShare } from './tempoRule';
+
+/** The pulse (notes per second) after a miss at `nps`: the one tempo rule's measured drop (tempoRule.ts). */
+const missDrop = (nps: number): number => nps * (1 - missShare(nps));
 import { CROSS_RHYTHM_BRIEF, CROSS_RHYTHM_FROM_TIER, hasTripletOnsets, isCrossRhythm } from './crossRhythm';
 
 type Order = DrillSettings['keyOrder'];
@@ -361,7 +367,9 @@ function comfortOf(c: CoachState, l: LevelDef, items: Record<string, ItemState>)
     } else {
       let fresh = ks.scaleComfort > 0 ? ks.scaleComfort * (npb <= 1.01 ? 0.75 : 1) : FRESH_NPS;
       fresh = Math.min(fresh, ks.rungMin[s.rung] ?? Infinity);
-      setComfort(c, s.rung, key, comfortNps(items, key, npb, s.tier, targetNps(l, d), fresh, drillInst(d), ownCleanNps(items[d.itemId], npb)));
+      // the shared memory: the item's own last clean speed, else the same exercise in this key (another module's takes)
+      const ownN = ownCleanNps(items[d.itemId], npb) || (reachedBpm(achieved(items, d)) * npb) / 60;
+      setComfort(c, s.rung, key, comfortNps(items, key, npb, s.tier, targetNps(l, d), fresh, drillInst(d), ownN));
     }
   }
   return ks.comfort[key];
@@ -394,7 +402,7 @@ function enter(fam: FamilyDef, c: CoachState, step: number, items: Record<string
   const d = stageDrill(l, spec);
   ks.target = s.kind === 'speed' ? stretchTarget(l, d, items) : 0;
   const st = items[d.itemId];
-  ks.prior = st?.cleanBpm ? npsOf(st.cleanBpm, notesPerBeat(d)) : 0;
+  ks.prior = reachedOf(st) ? npsOf(reachedOf(st), notesPerBeat(d)) : 0;
   if (spec === 0) {
     ks.best = 0;
     ks.meet = 0;
@@ -407,14 +415,22 @@ function enter(fam: FamilyDef, c: CoachState, step: number, items: Record<string
     if (src) {
       const sd = stageDrill(src, 0);
       const st0 = items[sd.itemId];
-      const g = ks.lastGood[sd.itemId] ?? (st0?.cleanBpm ? { nps: npsOf(st0.cleanBpm, notesPerBeat(sd)), per: playOf(sd, npsOf(st0.cleanBpm, notesPerBeat(sd)), s.sub, ks.eighths.includes(comfortKey(sd))).per, bpm: 0 } : null);
+      const r0 = reachedOf(st0);
+      const g = ks.lastGood[sd.itemId] ?? (r0 ? { nps: npsOf(r0, notesPerBeat(sd)), per: playOf(sd, npsOf(r0, notesPerBeat(sd)), s.sub, ks.eighths.includes(comfortKey(sd))).per, bpm: 0 } : null);
       if (g) fromPulse = { nps: g.nps * s.from.k, per: g.per === 3 ? 2 : g.per };
     }
   }
   const cf = comfortOf(c, l, items);
-  const comfort = Math.max(cf, (s.code !== 'run' && ks.flow?.[flowKey(fam, s, d)]) || 0);
+  // owner 2026-12-05 (one shared achievement memory): the item's own tempo reached, in any module, opens it a notch under
+  // there (achievement.ts RETURN_SHARE) — the session's comfort for the kind (set by a slower form: contrary motion) never
+  // holds it below. Review B1: not capped at the stage's target either — a learner past it starts a notch under where
+  // they are (capped, the start fell to the target every session and the take there was saved as the new tempo)
+  const ownR = (achieved(items, d).ownLast * Math.max(0.25, notesPerBeat(d))) / 60;
+  const ownStart = ownR > 0 ? Math.round(ownR * RETURN_SHARE * 100) / 100 : 0;
+  const comfort = Math.max(cf, (s.code !== 'run' && ks.flow?.[flowKey(fam, s, d)]) || 0, ownStart);
   // a review at a tempo already played (the target reached) is not a jump: no 10 % cap
-  setPulse(fam, c, at?.nps ?? comfort, at?.per, !!at?.known);
+  // (a tempo the item itself already reached is not a jump either: no 10 % cap from the slower form played before it)
+  setPulse(fam, c, at?.nps ?? comfort, at?.per, !!at?.known || (!at && ownStart > 0 && comfort <= ownStart + 1e-9));
   if (s.what === 'scale' && !at) ks.scaleComfort = ks.nps;
   if (fromPulse && fromPulse.nps > ks.nps) setPulse(fam, c, fromPulse.nps, fromPulse.per);
   ks.free = !ks.probe && hasRubato(d) && !ks.cleanRungs.includes(s.rung) && !rungKinds(fam, s.rung).some((k) => kindClean(items, k));
@@ -507,7 +523,7 @@ function openVisit(fam: FamilyDef, c: CoachState, v: number, items: Record<strin
     // AUDIT-KEY-SESSION-FLOW #2: a review is at a tempo already played on this item (today's last clean take, else its
     // best clean one), never above the stretched target - "a short review at the target" had been 10 % above the best
     const st6 = items[d6.itemId];
-    const played6 = g?.nps ?? (st6?.cleanBpm ? npsOf(st6.cleanBpm, notesPerBeat(d6)) : 0);
+    const played6 = g?.nps ?? (reachedOf(st6) ? npsOf(reachedOf(st6), notesPerBeat(d6)) : 0);
     const revNps = Math.min(stretchTarget(fam.levels[a6], d6, items), played6 || targetNps(fam.levels[a6], d6));
     review(a6, { nps: revNps, ...(g && g.nps === revNps ? { per: g.per === 3 ? 2 : g.per } : {}), known: true }, false);
     // held under the target by the 10 % rule (a slower take just before): then it is a review at this tempo
@@ -523,7 +539,7 @@ function openVisit(fam: FamilyDef, c: CoachState, v: number, items: Record<strin
     const at = sp ?? idx[idx.length - 1];
     const d = stageDrill(fam.levels[at], 0);
     const st = items[d.itemId];
-    const best = st?.cleanBpm ? npsOf(st.cleanBpm, notesPerBeat(d)) : 0;
+    const best = reachedOf(st) ? npsOf(reachedOf(st), notesPerBeat(d)) : 0;
     const g = ks.lastGood[d.itemId];
     c.demo = false;
     enter(fam, c, at, items, 0, g ? { nps: g.nps, per: g.per === 3 ? 2 : g.per } : best ? { nps: best * 0.9 } : undefined);
@@ -650,7 +666,8 @@ export function ksStart(fam: FamilyDef, items: Record<string, ItemState>, now: n
       itemDone: [],
       cleanRungs: [],
       passed: [],
-      known: fam.levels.filter((l) => !l.stage?.closing && stagePassed(l, items)).map((l) => l.id),
+      // owner 2026-12-05 (one shared achievement memory): a stage played in another module the way it asks counts
+      known: knownStages(fam.levels, items),
       limited: [],
       visitAt: now,
       visitBudget: 0,
@@ -685,7 +702,9 @@ export function ksTake(fam: FamilyDef, c: CoachState, _items: Record<string, Ite
   const tl = thinAt(c, drill0);
   const k = tl > 0 ? thinLadder(c.thin)[tl] : null;
   const drill = k ? withThin(drill0, k) : drill0;
-  const base = { drill, level, demo: c.demo && c.spec === 0, kind: 'main' as const, spec: c.spec, stageInfo: itemStageInfo(s, level, drill0), ...(ks.probe ? { probe: true } : {}), ...(ks.chal?.pending ? { challenge: true } : {}), ...(k ? { thin: k, held: true } : {}) };
+  // review round 2 S-a: a known rung's warm-up and a review (warmLeft, under the best) are saved as warm takes (takeKindOf):
+  // no evidence of the tempo reached, never in the pass log
+  const base = { drill, level, demo: c.demo && c.spec === 0, kind: 'main' as const, spec: c.spec, stageInfo: itemStageInfo(s, level, drill0), ...(ks.probe ? { probe: true } : {}), ...(ks.chal?.pending ? { challenge: true } : {}), ...(k ? { thin: k, held: true } : {}), ...(ks.warmLeft > 0 ? { warm: true } : {}) };
   if (ks.free && freeOk(drill) && hasRubato(drill)) return { ...base, stage: 'free', bpm: drill.startBpm };
   const nps = npsOf(ks.bpm, ks.per);
   // the item's own ♩ (what the ladder logs): whole, but never rounded out of the pass band (wholeBpm)
@@ -1029,6 +1048,17 @@ export function ksAfter(fam: FamilyDef, c0: CoachState, take: CoachTake, m: Take
     else leave = 'budget';
   };
   /** A step back (10 % or one mark); at the lowest tempo there is none (#5): the floor's help instead. */
+  /** A measured drop after a miss (tempoRule.ts): slower, without the step back that makes the next miss the limit. */
+  const dropTo = (to: number, per: number): boolean => {
+    const was = ks.bpm;
+    setPulse(fam, c, to, per);
+    if (ks.bpm < was) {
+      dir = ['slower'];
+      tempo = true;
+      return true;
+    }
+    return false;
+  };
   const stepBack = (to: number, per: number): boolean => {
     const was = ks.bpm;
     setPulse(fam, c, to, per);
@@ -1241,11 +1271,12 @@ export function ksAfter(fam: FamilyDef, c0: CoachState, take: CoachTake, m: Take
       } else {
         ks.bad++;
         ks.almost = 0;
+        // one tempo rule (tempoRule.ts): every miss drops by the measured amount; the second one is the step back
         if (ks.bad >= 2) {
           ks.bad = 0;
-          if (stepBack(Math.max(0.5, ks.nps * 0.9), ks.per)) setComfort(c, s.rung, comfortKey(d), ks.nps, true);
+          if (stepBack(Math.max(0.5, missDrop(ks.nps)), ks.per)) setComfort(c, s.rung, comfortKey(d), ks.nps, true);
           else if (!floorMiss()) dir = ['noRush'];
-        } else if (!(ks.bpm <= MIN_BPM && floorMiss())) dir = ['again'];
+        } else if (!(ks.bpm <= MIN_BPM && floorMiss()) && !dropTo(Math.max(0.5, missDrop(ks.nps)), ks.per)) dir = ['again'];
       }
     } else {
       // §3.7–§3.8: the speed stage climbs to its target by the graded step (U3); "almost" holds; two misses at a new step go
@@ -1329,10 +1360,12 @@ export function ksAfter(fam: FamilyDef, c0: CoachState, take: CoachTake, m: Take
           ks.back = false;
           ks.good = null;
           ks.bad = 0;
-          if (stepBack(g.nps * 0.9, g.per === 3 ? 2 : g.per)) ks.start = Math.min(ks.start || ks.nps, ks.nps);
+          if (stepBack(missDrop(g.nps), g.per === 3 ? 2 : g.per)) ks.start = Math.min(ks.start || ks.nps, ks.nps);
           else if (!floorMiss()) dir = ['noRush'];
         } else if (g && at > g.nps + 1e-6) {
-          if (ks.bad >= 2) {
+          // one tempo rule (tempoRule.ts): a miss drops by the measured amount; a drop that reaches the last clean pulse
+          // goes back to it (a clean take there is the limit), at once — not after a second miss at the same tempo
+          if (ks.bad >= 2 || missDrop(at) <= g.nps + 1e-6) {
             ks.back = true;
             ks.bad = 0;
             ks.per = g.per === 3 ? 2 : g.per;
@@ -1341,12 +1374,12 @@ export function ksAfter(fam: FamilyDef, c0: CoachState, take: CoachTake, m: Take
             ks.stepTakes = 0;
             dir = ['backTempo'];
             tempo = true;
-          } else dir = ['again'];
+          } else if (!dropTo(missDrop(at), per === 3 ? 2 : per)) dir = ['again'];
         } else if (ks.bad >= 2) {
           ks.bad = 0;
-          if (stepBack(at * 0.9, per === 3 ? 2 : per)) ks.start = ks.nps;
+          if (stepBack(missDrop(at), per === 3 ? 2 : per)) ks.start = ks.nps;
           else if (!floorMiss()) dir = ['noRush'];
-        } else if (!(ks.bpm <= MIN_BPM && floorMiss())) dir = ['again'];
+        } else if (!(ks.bpm <= MIN_BPM && floorMiss()) && !dropTo(missDrop(at), per === 3 ? 2 : per)) dir = ['again'];
       }
     }
     }

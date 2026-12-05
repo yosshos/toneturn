@@ -24,14 +24,16 @@ function unionLog<T extends LogRow>(a: T[] | undefined, b: T[] | undefined, cap:
   const out = [...seen.values()].sort(byMoment);
   return out.length > cap ? out.slice(out.length - cap) : out;
 }
-/** The tempo history: one entry per day (the ladder replaces a day's entry when the tempo rises) — the higher tempo of a
- *  day, a tie to the later moment. */
-function unionDays<T extends LogRow>(a: T[] | undefined, b: T[] | undefined): T[] {
+/** The tempo history: one entry per day (the ladder replaces a day's entry when the tempo rises) — a working point over a
+ *  marked warm-up / lead-in one whatever the tempo (spiral review round 2 N-c, as the ladder does on one device), then
+ *  the higher tempo of a day, a tie to the later moment. */
+function unionDays<T extends LogRow & { kind?: string }>(a: T[] | undefined, b: T[] | undefined): T[] {
   const days = new Map<string, T>();
   for (const x of [...(a ?? []), ...(b ?? [])]) {
     const k = String(x.at).slice(0, 10);
     const cur = days.get(k);
-    if (!cur || x.bpm > cur.bpm || (x.bpm === cur.bpm && x.at > cur.at)) days.set(k, x);
+    const better = !cur || (!!cur.kind && !x.kind) || (!cur.kind === !x.kind && (x.bpm > cur.bpm || (x.bpm === cur.bpm && x.at > cur.at)));
+    if (better) days.set(k, x);
   }
   const out = [...days.values()].sort(byMoment);
   return out.length > HISTORY_CAP ? out.slice(out.length - HISTORY_CAP) : out;

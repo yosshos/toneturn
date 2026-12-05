@@ -1202,8 +1202,9 @@ export interface ItemState {
   ewma: { cv: number; sd: number; vsd: number; hands: number; acc: number; /** MEASUREMENT-AUDIT G8: control score 0..1 (touch goals only). */ ctl?: number };
   takes: number;
   last: string;
-  /** Tempo history (date, clean bpm) for the trends. */
-  history: { at: string; bpm: number; cv: number }[];
+  /** Tempo history (date, clean bpm) for the trends. `kind`: a warm-up or lead-in point (a day with no working take) —
+   *  no evidence of the tempo reached (achievement.ts reads only unmarked points). */
+  history: { at: string; bpm: number; cv: number; kind?: 'warm' | 'lead' }[];
   // ---- 0.64 level pass (BASS_AUDIT A4); absent on older items ----
   /** The level's target tempo for this item (♩); the ladder's goal stops here ("level tempo reached"). */
   targetBpm?: number;

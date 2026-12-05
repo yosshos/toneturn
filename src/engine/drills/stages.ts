@@ -19,6 +19,8 @@ import type { FacetGroup } from './keyFacet';
 import type { PhraseId, T2 } from './coachPhrases';
 import { drillInst, type TierInst } from './tierBounds';
 import { stretchSwitches } from './switchMeasure';
+import { stageKnown } from './achievement';
+import { cleanAt, reachedOf } from './reached';
 
 export type StageKind = 'coord' | 'speed';
 export type RungWhat = 'scale' | 'thirds' | 'triads' | 'sevenths' | 'other';
@@ -136,21 +138,21 @@ export const kindClean = (items: Record<string, ItemState>, kind: string): boole
  * (its history), at the item's own notes per beat (`pb4` in the id = 16ths), else `npb`. 0 = never clean.
  */
 export function lastCleanNps(items: Record<string, ItemState>, key: string, npb: number): number {
-  const xs = ofComfort(items, key).filter((x) => x.cleanBpm > 0).sort((a, b) => (b.last ?? '').localeCompare(a.last ?? ''));
+  // the item played clean last (review N3), read at its reached tempo (reached.ts, review B1: never pulled down by easier
+  // takes; warm-ups and lead-ins are no evidence)
+  const xs = ofComfort(items, key).filter((x) => x.cleanBpm > 0).sort((a, b) => cleanAt(b).localeCompare(cleanAt(a)));
   const x = xs[0];
   if (!x) return 0;
   const pb = /:pb(\d)/.exec(x.itemId);
   const per = pb ? Number(pb[1]) : npb;
-  const bpm = x.history?.length ? x.history[x.history.length - 1].bpm : x.cleanBpm;
-  return (bpm * per) / 60;
+  return (reachedOf(x) * per) / 60;
 }
 
-/** The item's own last clean speed (notes per second; 0 = never clean), read as lastCleanNps reads an item. */
+/** The item's own reached speed (notes per second; 0 = never clean), read as lastCleanNps reads an item. */
 export function ownCleanNps(st: ItemState | undefined, npb: number): number {
   if (!st || !(st.cleanBpm > 0)) return 0;
   const pb = /:pb(\d)/.exec(st.itemId);
-  const bpm = st.history?.length ? st.history[st.history.length - 1].bpm : st.cleanBpm;
-  return (bpm * (pb ? Number(pb[1]) : npb)) / 60;
+  return (reachedOf(st) * (pb ? Number(pb[1]) : npb)) / 60;
 }
 /**
  * Owner 2026-12-05 ("the click started right away at a very high tempo", A♭ major): the comfort kind's last clean speed
@@ -158,7 +160,9 @@ export function ownCleanNps(st: ItemState | undefined, npb: number): number {
  * that key's own tempo. An item with its own clean history starts from the lower of the two (× 0.9 as before); the
  * session's clean takes climb from there.
  */
-export const kindOrOwn = (kind: number, own: number): number => (own > 0 && kind > 0 ? Math.min(kind, own) : kind || own);
+// Owner 2026-12-05 (one shared achievement memory, achievement.ts): the item's own last clean speed, from any module, is
+// where it left off — a slower take of another key or another motion of the kind played since never pulls it down.
+export const kindOrOwn = (kind: number, own: number): number => (own > 0 ? own : kind);
 /**
  * §3.2: the comfort tempo — the last clean speed on its comfort kind × 0.9, never above the item's target; fresh: `fresh`
  * (1.0 nps, or the scale's comfort this session for a harmonised rung), never above the tier benchmark. Owner 2026-11-26:
@@ -534,7 +538,7 @@ export function keySessionLadder(fams: FamilyDef[], root: number, group: FacetGr
   const spine = p.chosenR.filter((x) => x.rung.block === 'S' && !x.rung.mode);
   const harmOf = (lvl: LevelDef) => (inst === 'piano' ? pianoHarm(lvl, t) : frettedHarm(inst, lvl, fams, t));
   const staged = spine.map((x) => ({ x, r: harmOf(x.lvl) })).filter((y): y is { x: (typeof spine)[number]; r: Rung } => !!y.r);
-  const open = staged.find(({ r }) => r.stages.some((d) => !stagePassed(levelOf(root, r, d, 0, t, 0), items)));
+  const open = staged.find(({ r }) => r.stages.some((d) => !stageKnown(levelOf(root, r, d, 0, t, 0), items)));
   const next = open ?? staged[0];
   if (next) {
     push(next.r, SHARE.harm);

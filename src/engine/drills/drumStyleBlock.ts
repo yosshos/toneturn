@@ -12,6 +12,7 @@ import type { FamilyDef, LevelDef } from './generate';
 import type { Drill, ItemState } from './types';
 import { levelDrills, itemTargetBpm } from './plan';
 import { itemStatus } from './itemStatus';
+import { reachedOf } from './reached';
 import { styleOfLevel, type StyleId } from '../styles';
 import { allocateSlots, drawStyle, seedOf, styleTier, tierShares, type StyleTier, type WeightedFocus } from '../styleFocus';
 import { styleRungTier } from './keyIndex';
@@ -37,7 +38,8 @@ export const DRUM_TEMPO_STEP = 4;
 export function grooveTempo(st: ItemState | undefined, start: number, target: number): number {
   if (!st || !st.takes) return start;
   if (itemStatus(st, start, target) === 'closed') return target;
-  return Math.min(target, Math.max(start, Math.round((st.cleanBpm ?? 0) + DRUM_TEMPO_STEP)));
+  // the reached tempo (reached.ts: warm-ups no evidence, the best decays with time away)
+  return Math.min(target, Math.max(start, Math.round(reachedOf(st) + DRUM_TEMPO_STEP)));
 }
 
 /** The styled drum levels open at the tier, each with its groove to play and its need (share of target; closed last). */
