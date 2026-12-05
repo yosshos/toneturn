@@ -19,6 +19,7 @@ export { previewText };
 import { openerLines as openerText } from '../../content/openers';
 import { ALL_TASTES } from '../../engine/courseStart';
 import { coachPhraseList } from '../../engine/drills/coachPhrases';
+import { countLine, NOT_CLEAN, PASSED } from '../../engine/piece/feedback';
 
 export type LineSource = 'mini' | 'mini-name' | 'intro' | 'go' | 'prompt' | 'feedback' | 'memory' | 'preview' | 'opener' | 'coach' | 'other';
 export interface VoiceLine {
@@ -66,6 +67,19 @@ export function openerLines(): VoiceLine[] {
 /** SPEC-KEY-SESSION-2 §6: the key session coach's fixed phrases and its tempi as words (coachPhrases.ts), spoken one by one. */
 export function coachLines(): VoiceLine[] {
   return coachPhraseList().map((text) => ({ text, src: 'coach' as const }));
+}
+
+/**
+ * Owner 2026-12-05: the piece coach's short line after every take, as Toni says it (Pieces.tsx `spoken`: "—" → ","),
+ * so the next render covers it and it plays from a file on every device (on-device Kokoro only runs where it is fast;
+ * elsewhere an unrecorded line is read, silently — one cause of "sometimes Toni speaks after a take, sometimes not").
+ * In the inventory (scripts/voice/inventory.ts) as group 'piece'; not yet rendered, so not in the must-be-recorded set.
+ */
+export function pieceTakeLines(): VoiceLine[] {
+  const say = (s: string) => s.replace(/—/g, ',');
+  const out = [say(PASSED.en), say(NOT_CLEAN.en), 'Take a break?'];
+  for (let n = 1; n <= 40; n++) out.push(say(countLine(n, 'en', true)), say(countLine(n, 'en', false)));
+  return out.map((text) => ({ text, src: 'coach' as const }));
 }
 
 export function previewLines(): VoiceLine[] {

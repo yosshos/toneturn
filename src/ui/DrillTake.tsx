@@ -971,6 +971,22 @@ export function DrillTake({ drill, bpm, lang, onDone, onBeat, drumsOk, onDrums, 
   const checkMode: InputCheckMode | null = drumBlocked || pianoBlocked ? null : drum ? (drumMidi ? 'drum-midi' : 'drum-mic') : useMidi ? 'midi' : 'mic';
   const [arm, setArm] = useState<{ start: number; due: number | null } | null>(null);
   useEffect(() => () => ac.current?.abort(), []);
+  // the count-in's clicks (2 bars on a slow piece take; a bar and the beats before a pickup) for the meter's countdown
+  const countInClicks = useMemo(() => {
+    try {
+      return clickPlan(drill, Math.max(30, bpm)).countIn;
+    } catch {
+      return drill.meter || 4;
+    }
+  }, [drill, bpm]);
+  // a take unmounted while it was getting ready (the host's Pause / Back during the audio unlock) never runs
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
   // HARMONY-REHARM §6: an item with its own sound (k-organ: the tonewheel organ) plays on it, then the player's sound comes back.
   useEffect(() => {
     if (!drill.sound) return;
@@ -1097,6 +1113,7 @@ export function DrillTake({ drill, bpm, lang, onDone, onBeat, drumsOk, onDrums, 
       return onDone(f.m, f.played);
     }
     await piano.unlock();
+    if (!mounted.current) return;
     const abort = new AbortController();
     ac.current = abort;
     const beatS = 60 / bpm;
@@ -1104,7 +1121,7 @@ export function DrillTake({ drill, bpm, lang, onDone, onBeat, drumsOk, onDrums, 
     // off-beat woodblock; with the drums playing, the click stops after the count-in (the drummer keeps time).
     const plan = clickPlan(drill, bpm, { drums });
     const tl = { clicks: plan.clicks, wood: plan.wood, responseAt: plan.responseAt, responseEnd: plan.responseEnd };
-    const backing = backingEvents(drill, beatS, drums, hasTimeline(drill) ? plan.at : undefined);
+    const backing = backingEvents(drill, beatS, drums, hasTimeline(drill) || (drill.countInBars ?? 1) > 1 ? plan.at : undefined);
     // B11: onsets inside the band's bars are not the answer (a speaker's sound on the mic).
     // Beat -> ms of the take (the timeline's map on prog drills; the old constant grid otherwise).
     const bms = (b: number) => (hasTimeline(drill) ? timeMapOf(drill, bpm).msAt(b) : b * beatS * 1000);
@@ -1508,6 +1525,7 @@ export function DrillTake({ drill, bpm, lang, onDone, onBeat, drumsOk, onDrums, 
         phase={phase}
         beat={beat}
         meter={drill.meter || 4}
+        countIn={countInClicks}
         lang={lang}
         rows={markable ? rowKeys : []}
         idle={

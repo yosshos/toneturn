@@ -49,6 +49,10 @@ export interface PieceBar {
   sig: [number, number];
   /** A rehearsal mark / section start (double bar, repeat start, new key / time) — preferred chunk boundary. */
   boundary?: boolean;
+  /** Index of the bar in written order (MusicXML; repeats unrolled): equal for every played copy of one written bar. */
+  w?: number;
+  /** The repeat signs written on this bar (drawn on its first played copy; piece/repeats.ts). */
+  rep?: { start?: true; end?: true; ending?: number[] };
 }
 
 export interface Piece {
@@ -381,7 +385,7 @@ function expand(raw: RawBar[], title: string, composer?: string): Piece {
   const voiceOf = (h: PieceHand, v?: string): 1 | 2 | undefined => (voiceIds[h].length < 2 || v === undefined ? undefined : v === voiceIds[h][0] ? 1 : 2);
   order.forEach((ri, k) => {
     const rb = raw[ri];
-    bars.push({ number: rb.number, start: t, beats: rb.beats, sig: rb.sig, ...(rb.boundary || (k > 0 && order[k - 1] !== ri - 1) ? { boundary: true } : {}) });
+    bars.push({ number: rb.number, start: t, beats: rb.beats, sig: rb.sig, ...(rb.boundary || (k > 0 && order[k - 1] !== ri - 1) ? { boundary: true } : {}), w: ri, ...(rb.repeatStart || rb.repeatEnd || rb.ending ? { rep: { ...(rb.repeatStart ? { start: true as const } : {}), ...(rb.repeatEnd ? { end: true as const } : {}), ...(rb.ending ? { ending: [...rb.ending] } : {}) } } : {}) });
     for (const n of [...rb.notes].sort((a, b) => a.at - b.at)) {
       const hand: PieceHand = n.staff >= 2 ? 'L' : 'R';
       const key = `${n.midi}:${hand}`;

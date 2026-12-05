@@ -5,7 +5,7 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { setCatalog, translate } from '../../src/i18n/translate';
 import type { LocaleCode } from '../../src/i18n/locales';
-import { distinct, harvestLessons, memoryLines, miniLines, openerLines, previewLines, type VoiceLine } from '../../src/speech/voice/lines';
+import { distinct, harvestLessons, memoryLines, miniLines, openerLines, pieceTakeLines, previewLines, type VoiceLine } from '../../src/speech/voice/lines';
 import { speakable } from '../../src/speech/speakable';
 import { LOCALE_VOICES, voiceKey } from '../../src/speech/voice/manifest';
 import type { SpeechLang } from '../../src/speech/speakable';
@@ -16,6 +16,7 @@ const groups: [string, VoiceLine[]][] = [
   ['preview', previewLines()],
   ['opener', openerLines()],
   ['memory', memoryLines()],
+  ['piece', pieceTakeLines()],
   ['lessons', harvestLessons(SEEDS)],
 ];
 const half = distinct(harvestLessons(Math.floor(SEEDS / 2))).length;
