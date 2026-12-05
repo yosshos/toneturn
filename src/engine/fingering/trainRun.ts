@@ -130,7 +130,8 @@ export const TRAIN_TAKES = BUDGET.cap.takes;
 export const TRAIN_START_MARKS = 4;
 const FLOOR_BPM = 40;
 
-/** The first timed ♩: slow, 4 marks below the stop on the Maelzel grid (floor ♩40), always below the stop. */
+/** The first timed ♩: slow, 4 marks below the stop on the Maelzel grid (floor ♩40), always below the stop, so at or
+ *  below the item's own tempo. Owner rule (rubato first, slow) overrides §5.4, which starts G at 1.10 × T_C. */
 export function trainStartBpm(stopBpm: number): number {
   let s = stopBpm;
   for (let k = 0; k < TRAIN_START_MARKS; k++) s = markBelow(s) ?? s;
@@ -183,4 +184,28 @@ export function trainNext(s0: TrainState, verdict: 'clean' | 'almost' | 'not'): 
   while (d !== undefined && isPlayedBpm(d, s.played)) d = markBelow(d);
   if (d === undefined || d < FLOOR_BPM) return end('stuck');
   return { state: { ...s, bpm: d }, next: { kind: 'timed', bpm: d } };
+}
+
+// ───────────────────────────── live or shadow (§16.2) ─────────────────────────────
+
+/** The spec keeps break flags in shadow until the precision check with the owner passes (§16.2): while false, the stop,
+ *  its line and the train run are never shown; what WOULD have stopped is only logged. A dev override can turn it on. */
+export const FINGER_TRAIN_LIVE = false;
+
+/** A stop that would have fired, logged in shadow mode (on the device and on the take's trace). */
+export interface StopShadow {
+  at: string;
+  item: string;
+  cell: string;
+  hand: 'R' | 'L';
+  group: string;
+  sitePc: number | null;
+  stopBpm: number;
+}
+
+/** Live only with the constant (or the dev override) AND "Suggest fingering work" on; otherwise a shadow row only. */
+export function stopDecision(stop: FingerStop | null, o: { live: boolean; dev?: boolean; offer: boolean; at: string }): { live: FingerStop | null; shadow: StopShadow | null } {
+  if (!stop) return { live: null, shadow: null };
+  if ((o.live || !!o.dev) && o.offer) return { live: stop, shadow: null };
+  return { live: null, shadow: { at: o.at, item: stop.itemId, cell: stop.cell, hand: stop.hand, group: stop.group, sitePc: stop.sitePc, stopBpm: stop.stopBpm } };
 }

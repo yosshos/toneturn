@@ -11,7 +11,7 @@ import { inFingerScope } from '../src/engine/fingering/cell';
 import type { EvidenceStore, EvRow } from '../src/engine/fingering/evidence';
 import { npsOf } from '../src/engine/fingering/marks';
 import { crossings, handLine } from '../src/engine/fingering/structures';
-import { breakStop, clampToStop, heldByStop, resumeBpm, startTrain, takeBreak, trainDrill, trainNext, trainStartBpm, TRAIN_TAKES, type FingerStop, type TrainState } from '../src/engine/fingering/trainRun';
+import { breakStop, clampToStop, FINGER_TRAIN_LIVE, heldByStop, resumeBpm, startTrain, stopDecision, takeBreak, trainDrill, trainNext, trainStartBpm, TRAIN_TAKES, type FingerStop, type TrainState } from '../src/engine/fingering/trainRun';
 import { ALL_FIXED, stopLine, stopLineManual, trainEnd, trainHow } from '../src/engine/fingering/copy';
 
 const PER = 2;
@@ -186,7 +186,9 @@ describe('sweep: no other activity kind is stopped or slowed', () => {
   it('the host: the stop only in list runs (never a coach, a checkpoint, or with the setting off); the run never writes an item', () => {
     const s = readFileSync('src/ui/Drills.tsx', 'utf8');
     const call = s.split('\n').find((l) => l.includes('breakStop({'))!;
-    expect(call).toMatch(/!coach && !atTarget && fgOffer/);
+    expect(call).toMatch(/!coach && !atTarget/);
+    expect(s).toMatch(/stopDecision\(.*\{ live: FINGER_TRAIN_LIVE, dev: fgTrainDev\(\), offer: fgOffer/);
+    expect(s).toMatch(/const fgStop = fgDec\.live;/);
     expect(s.match(/breakStop\(\{/g)!.length).toBe(1);
     const body = s.slice(s.indexOf('const trainDone = '), s.indexOf('const trainDone = ') + 1800);
     const end = body.indexOf('\n  };');
@@ -194,5 +196,26 @@ describe('sweep: no other activity kind is stopped or slowed', () => {
     for (const banned of ['applyTake', 'onTake(', 'recordTakeAnalysis', 'recordDrill', 'local.current[', 'count.current', 'onItem', 'recordFingerEvidence', 'setBpm']) expect(fn.includes(banned)).toBe(false);
     // the clamp and the hold read the played item only
     for (const l of s.split('\n').filter((x) => /clampToStop\(|heldByStop\(/.test(x) && !x.includes('import'))) expect(l).toMatch(/(clampToStop|heldByStop)\(drill\.itemId/);
+  });
+});
+
+describe('live or shadow (§16.2): FINGER_TRAIN_LIVE', () => {
+  const fired = breakStop({ trace: trace(108), store: storeWith(brkRow(104, ago(2))), per: PER, takeBpm: 108 });
+  it('ships off: the precision check with the owner has not passed', () => expect(FINGER_TRAIN_LIVE).toBe(false));
+  it('flag off: no stop, no line, no run; a shadow row of what would have stopped', () => {
+    const d = stopDecision(fired, { live: false, offer: true, at: AT });
+    expect(d.live).toBeNull();
+    expect(d.shadow).toEqual({ at: AT, item: ID, cell, hand: 'L', group: 'Lud', sitePc: 6, stopBpm: 104 });
+  });
+  it('flag on (or the dev override) with the setting on: the live stop, as before', () => {
+    expect(stopDecision(fired, { live: true, offer: true, at: AT })).toEqual({ live: fired, shadow: null });
+    expect(stopDecision(fired, { live: false, dev: true, offer: true, at: AT })).toEqual({ live: fired, shadow: null });
+  });
+  it('the setting off never goes live; no break, nothing at all', () => {
+    expect(stopDecision(fired, { live: true, offer: false, at: AT }).live).toBeNull();
+    expect(stopDecision(null, { live: true, offer: true, at: AT })).toEqual({ live: null, shadow: null });
+  });
+  it('the run starts at or below the item tempo (owner: rubato first, slow)', () => {
+    for (const sb of [60, 88, 104, 144]) expect(trainStartBpm(sb)).toBeLessThan(sb);
   });
 });

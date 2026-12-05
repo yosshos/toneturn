@@ -33,13 +33,13 @@ import { shownResult, spotLine, spotsApply, takeSpots, type TakeSpots } from '..
 import { diagHead, fastOutcome, fastPolicy, heSays, markShown, shownLine, siblingSpecOf, takeSinks, voidLad, voidWrites, type DiagOp } from './diagFast';
 import { DiagLine, showMe } from './DiagLine';
 import { cellKeyOfId } from '../engine/fingering/cell';
-import { loadShadow, loadZones, saveShadow } from '../storage/fgZones';
+import { fgTrainDev, loadShadow, loadZones, logStopShadow, saveShadow } from '../storage/fgZones';
 import { addTrace, evidenceEligible } from '../engine/fingering/evidence';
 import { shadowStep } from '../engine/fingering/shadowRun';
 import { addLabel } from '../engine/fingering/shadow';
 import { answerZones, rangeFor, zoneOf, type Rep, type Zones } from '../engine/fingering/reportInput';
 import { keyLabel, LINE, slipNoted, stopHeld, stopLine, stopLineManual, TRAIN, trainAgain, trainClean, trainEnd, trainFaster, trainHow, trainSlower, type T2 as FgT2 } from '../engine/fingering/copy';
-import { breakStop, clampToStop, heldByStop, resumeBpm, startTrain, trainDrill, trainNext, type FingerStop, type TrainState } from '../engine/fingering/trainRun';
+import { breakStop, clampToStop, FINGER_TRAIN_LIVE, heldByStop, resumeBpm, startTrain, stopDecision, trainDrill, trainNext, type FingerStop, type TrainState } from '../engine/fingering/trainRun';
 import { ReportLine, SlipWatch } from './FingerReport';
 import { notesPerBeat as npbOf } from '../engine/drills/analyze';
 import { drumTrace } from '../engine/fingering/drums';
@@ -1744,6 +1744,7 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
   // train run (the broken spot alone, fingering shown: free time, then up the tempo ladder to the stop), and the manual
   // offer (a run with the hands-free flow off)
   const fgStops = useRef<Record<string, FingerStop>>({});
+  const fgShadowed = useRef(new Set<string>());
   const [fgTrain, setFgTrain] = useState<{ st: TrainState; d: Drill; m: TakeMetrics | null } | null>(null);
   const [fgOfferStop, setFgOfferStop] = useState<FingerStop | null>(null);
   // SPEC-FINGERING F2 / F3 shadow mode (§16.2): on a calibration account only (the server's flag), a neutral label
@@ -2250,7 +2251,15 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
     let dgKept = false;
     // SPEC-FINGERING (0.182): a break at a crossing that makes T2 fire stops the ladder here (list runs; never in a coach,
     // a checkpoint, with the setting off, or twice for one item in a run). Read before this take joins the store.
-    const fgStop = trace && !coach && !atTarget && fgOffer && !fgStops.current[drill.itemId] && inFingerScope(drill) && poolable(trace) ? breakStop({ trace, store: evidenceNow(), per: npbOf(drill), takeBpm: bpm }) : null;
+    // Shadow until the owner's precision check (§16.2): FINGER_TRAIN_LIVE off → only a log of what would have stopped.
+    const fgSeen = !!trace && (!!fgStops.current[drill.itemId] || fgShadowed.current.has(drill.itemId));
+    const fgDec = stopDecision(trace && !coach && !atTarget && !fgSeen && inFingerScope(drill) && poolable(trace) ? breakStop({ trace, store: evidenceNow(), per: npbOf(drill), takeBpm: bpm }) : null, { live: FINGER_TRAIN_LIVE, dev: fgTrainDev(), offer: fgOffer, at: new Date().toISOString() });
+    if (fgDec.shadow && trace) {
+      fgShadowed.current.add(drill.itemId);
+      logStopShadow(fgDec.shadow);
+      trace.fgStopShadow = { hand: fgDec.shadow.hand, group: fgDec.shadow.group, sitePc: fgDec.shadow.sitePc, stopBpm: fgDec.shadow.stopBpm };
+    }
+    const fgStop = fgDec.live;
     const fgTd = fgStop ? trainDrill(drill, fgStop, isOwn(own, drill.itemId) ? own?.[drill.itemId] : null) : null;
     if (fgStop) fgStops.current[drill.itemId] = fgStop;
     // SPEC-FINGERING F9: a MIDI drum sticking take gets its own v4 trace (the drum per-note log; never pooled)
