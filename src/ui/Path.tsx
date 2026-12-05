@@ -503,7 +503,9 @@ export function PathView2({
     const ms = x.mstars ?? 0;
     // SPEC-PATH-ROLE §8: three node states — open (to do), opened (a thin ring filling with the stars), mastered (a full
     // gold ring); a mastered step gone stale is silver with "refresh". Checkpoints and reviews keep their bar signs.
-    const look = !opened ? '' : x.fade ? 'faded' : ms >= 5 ? 'mastered' : 'opened';
+    // PM §5.1 (0.179): the gold look is the status "closed" (pathStepStatus); the ring fills on the 0–3 star scale
+    const look = !opened ? '' : x.fade ? 'faded' : x.status === 'closed' ? 'mastered' : 'opened';
+    const fill = x.status === 'closed' ? 100 : Math.round((Math.min(3, ms) / 3) * 90);
     const click = () => {
       // An open step goes straight to its brief page (owner, 2026-11-07). An opened step shows what is missing (§8).
       if (isCur || st === 'quick' || st === 'open' || st === 'refresh' || st === 'placed') onStep(x, unit, 'step');
@@ -512,7 +514,7 @@ export function PathView2({
     };
     const ring = opened && x.step.kind !== 'check' && x.step.kind !== 'review';
     return (
-      <li key={x.step.id} ref={isCur ? curRef : undefined} className={`node ${st === 'mastered' ? 'done mastered' : st} ${look} kind-${x.step.kind} ${x.probe ? 'probe' : ''}`} data-step={x.step.id} data-slot={slot} data-node-state={opened ? look : st === 'locked' ? 'locked' : st === 'placed' ? 'placed' : 'open'} data-mstars={opened ? ms : undefined} style={{ ['--hue' as string]: hue }}>
+      <li key={x.step.id} ref={isCur ? curRef : undefined} className={`node ${st === 'mastered' ? 'done mastered' : st} ${look} kind-${x.step.kind} ${x.probe ? 'probe' : ''}`} data-step={x.step.id} data-slot={slot} data-node-state={opened ? look : st === 'locked' ? 'locked' : st === 'placed' ? 'placed' : 'open'} data-mstars={opened ? ms : undefined} data-path-status={opened ? x.status : undefined} style={{ ['--hue' as string]: hue }}>
         <button className="node-btn" disabled={st === 'locked'} onClick={click} aria-label={`${label}${opened ? ` ✓ ${x.ladder ? ladderWord(x.ladder, lang) : ''}` : ''}${st === 'placed' && x.why ? ` · ${x.why[lang === 'he' ? 'he' : 'en']}` : ''}${x.fade ? ` · ${tx.refresh}` : ''}`} title={st === 'placed' && x.why ? x.why[lang === 'he' ? 'he' : 'en'] : undefined}>
           {/* 0.63 (design board PhonePath): a note head on the staff — the unit test is a final double barline with a fermata,
               review is a repeat sign; the current one lemon with a ring. */}
@@ -525,7 +527,7 @@ export function PathView2({
               <PaperSvg art={PATH_REPEAT_ART} cut="badge" viewBox={PATH_REPEAT_VIEWBOX} width={40} height={90} />
             </span>
           ) : (
-            <span className={`node-disc ${ring ? 'has-ring' : ''}`} aria-hidden="true" style={ring ? { ['--p' as string]: Math.max(4, Math.min(100, ms * 20)) } : undefined}>
+            <span className={`node-disc ${ring ? 'has-ring' : ''}`} aria-hidden="true" style={ring ? { ['--p' as string]: Math.max(4, Math.min(100, fill)) } : undefined}>
               {st === 'locked' ? (
                 <span className="lock">
                   <Icon k="lock" />

@@ -18,6 +18,7 @@ import { techLevel } from './ladderFacts';
 import { recency, KEY_LABEL } from './analysis/keyMastery';
 import { levelKeyRows, levelLadder, stepLadder } from './statusLadder';
 import { MASTER_STARS, pendingChecks, type PathFacts, type PathStep, type PathUnit, type PathView, type UnitStep } from './path';
+import { PATH_STARS_MAX, pathStepStatus, sealState, type PathStatus, type StepKind as LadderKind } from './pathLadder';
 import type { DomainId } from './rating';
 
 type Order = DrillSettings['keyOrder'];
@@ -51,7 +52,8 @@ function techLive(step: PathStep, ctx: MasteryCtx): { stars: number; fresh: numb
   // BUILD-PLAN D1/D4: the gold node ("Mastered", 5★) is the status ladder's "all keys" — every key closed (3 clean takes
   // at ≥ 95 % of the target on 2 days); never gold beside a ladder still saying learning / almost / closed in one key
   const allClosed = levelLadder(lv, ctx.items, ctx.order).lit.includes('keys12');
-  const stars = allClosed ? 5 : Math.min(raw, 4);
+  // PM §5.1–5.2 (0.179): stars cap at 3; closed (the internal 5) only with every key closed (keys12)
+  const stars = allClosed ? MASTER_STARS : Math.min(raw, PATH_STARS_MAX);
   const lasts = levelDrills(lv, ctx.order)
     .map((d) => ctx.items[d.itemId]?.last ?? '')
     .filter(Boolean)
@@ -81,14 +83,38 @@ export function decorateMastery(view: PathView, ctx: MasteryCtx): PathView {
       const d = ctx.facts.steps?.[x.step.id];
       if (d?.at) fresh = recency(d.at, nowOf(ctx.now));
     }
-    const fade = ms >= MASTER_STARS && fresh < FADE_BELOW;
-    const state = x.state === 'tested' ? 'tested' : ms >= MASTER_STARS ? 'mastered' : 'done';
-    return { ...x, mstars: ms, fade, state, ladder: ladderOfStep(x.step, true, ms, ctx) };
+    const status = stepStatusOf(x, ms);
+    // PM §5.2: the silver "refresh" is a closed step gone stale; it keeps its ✓ and its seal
+    const fade = status === 'closed' && fresh < FADE_BELOW;
+    const state = x.state === 'tested' ? 'tested' : status === 'closed' ? 'mastered' : 'done';
+    return { ...x, mstars: ms, fade, state, status, ladder: ladderOfStep(x.step, true, ms, ctx) };
   };
   const units = view.units.map((u) => ({ ...u, steps: u.steps.map(deco) }));
   const history = view.history.map((u) => ({ ...u, steps: u.steps.map(deco) }));
   const cur = view.current ? units.flatMap((u) => u.steps).find((x) => x.step.id === view.current!.step.id) ?? view.current : null;
   return { ...view, units, history, current: cur };
+}
+
+/** The Path step kind on the PM ladder (pathLadder.StepKind). */
+const ladderKind = (x: UnitStep): LadderKind => {
+  const k = x.step.kind;
+  if (x.step.bonus) return 'bonus';
+  return k === 'tech' ? 'technique' : k === 'check' ? 'checkpoint' : k === 'game' ? 'game' : k === 'vocal' ? 'vocal' : k === 'topic' ? 'topic' : 'concept';
+};
+
+/** PM §5.1: an opened step's status through pathStepStatus (3★ + secured = closed; the internal 5 marks secured). */
+export function stepStatusOf(x: UnitStep, ms = x.mstars ?? 0): PathStatus {
+  const opened = doneState(x);
+  return pathStepStatus({
+    kind: ladderKind(x),
+    opened,
+    stars: ms >= MASTER_STARS ? PATH_STARS_MAX : Math.min(PATH_STARS_MAX, ms),
+    secured: ms >= MASTER_STARS,
+    tier: null,
+    areaLevel: null,
+    played: opened,
+    checkpointPassed: x.step.kind === 'check' && opened,
+  }).status;
 }
 
 /**
@@ -116,14 +142,17 @@ export interface UnitMastery {
   sealed: boolean;
 }
 
-/** A unit's mastery (the header's "mastered 5/9" and the seal). */
+/** A unit's progress to its seal (the header's "closed 5 of 9" and the seal): PM §5.3, the one seal rule (sealState) —
+ *  bonus steps never required, an introduced game step done, a stale closed step keeps its seal. */
 export function unitMastery(u: PathUnit, facts: PathFacts): UnitMastery {
   const xs = u.steps.filter(countsForMastery);
-  const mastered = xs.filter((x) => (x.mstars ?? 0) >= MASTER_STARS && !x.fade).length;
+  const seal = xs.map((x) => ({ id: x.step.id, kind: ladderKind(x), status: x.status ?? stepStatusOf(x) }));
+  const st = sealState(seal, true);
+  const mastered = xs.length - st.remaining.length;
   const faded = xs.filter((x) => x.fade).length;
   const chk = u.steps.find((x) => x.step.kind === 'check');
   const checkPassed = !chk || (facts.steps?.[chk.step.id]?.stars ?? 0) > 0 || doneState(chk);
-  return { unitId: u.id, mastered, total: xs.length, faded, checkPassed, sealed: xs.length > 0 && mastered === xs.length && checkPassed };
+  return { unitId: u.id, mastered, total: xs.length, faded, checkPassed, sealed: xs.length > 0 && st.sealed && checkPassed };
 }
 
 /** What a step is missing to be mastered, in concrete terms (the sheet). */
@@ -135,7 +164,7 @@ export interface Missing {
   keysDone?: number[];
   bpm?: number;
   /** Ear / theory: the next concrete need. */
-  need?: 'again' | 'spaced' | 'accuracy' | 'speed';
+  need?: 'again' | 'spaced' | 'accuracy';
   text: Bi;
 }
 
@@ -159,18 +188,20 @@ export function missingFor(x: UnitStep, ctx: MasteryCtx): Missing {
         const on = open.map((k) => KEY_LABEL[k]).join(', ');
         return { kind: 'tech', keys: open, keysDone: keysDone.filter((k) => !open.includes(k)), bpm: kp.targetBpm, text: { en: `Missing: ${on} closed — clean at ♩${kp.targetBpm} on another day`, he: `חסר: ${on} סגורים — נקי ב־♩${kp.targetBpm} ביום אחר` } };
       }
-      if (!keys.length) return { kind: 'mastered', keys, keysDone, bpm: kp.targetBpm, text: { en: 'Mastered: every key closed at the target tempo.', he: 'נשלט: כל הסולמות סגורים בטמפו היעד.' } };
+      if (!keys.length) return { kind: 'mastered', keys, keysDone, bpm: kp.targetBpm, text: { en: 'Closed: every key closed at the target tempo.', he: 'סגור: כל הסולמות סגורים בטמפו היעד.' } };
       return { kind: 'tech', keys, keysDone, bpm: kp.targetBpm, text: { en: `Missing: ${names} at ♩${kp.targetBpm}`, he: `חסר: ${names} ב־♩${kp.targetBpm}` } };
     }
   }
   if (x.fade) return { kind: 'refresh', text: { en: 'Refresh: one clean run brings it back.', he: 'רענון: ריצה נקייה אחת מחזירה אותו.' } };
-  if (ms >= MASTER_STARS) return { kind: 'mastered', text: { en: 'Mastered.', he: 'נשלט.' } };
+  if (x.step.kind === 'game') return { kind: 'mastered', text: { en: 'Introduced.', he: 'הוצג.' } };
+  if (ms >= MASTER_STARS) return { kind: 'mastered', text: { en: 'Closed.', he: 'סגור.' } };
   const d = ctx.facts.steps?.[x.step.id];
   if (ms < 3) return { kind: 'ear', need: 'accuracy', text: { en: 'Missing: a run with every answer right.', he: 'חסר: ריצה שכל התשובות בה נכונות.' } };
   if ((d?.times ?? 1) < 2) return { kind: 'ear', need: 'again', text: { en: 'Missing: one more clean run, another day.', he: 'חסר: עוד ריצה נקייה, ביום אחר.' } };
   const spaced = !!d?.firstAt && new Date(d.at).getTime() - new Date(d.firstAt).getTime() >= 3 * 86400000;
   if (!spaced) return { kind: 'ear', need: 'spaced', text: { en: 'Missing: a clean run 3 days after the first.', he: 'חסר: ריצה נקייה 3 ימים אחרי הראשונה.' } };
-  return { kind: 'ear', need: 'speed', text: { en: 'Missing: the same accuracy, a little faster.', he: 'חסר: אותו דיוק, קצת יותר מהר.' } };
+  // PM §5.1 m9: the closing need is steady accuracy on the topic (≥ 5 answers, EWMA ≥ 0.85); no speed term
+  return { kind: 'ear', need: 'accuracy', text: { en: 'Missing: 5 or more answers on this topic, nearly all right.', he: 'חסר: 5 תשובות לפחות בנושא הזה, כמעט כולן נכונות.' } };
 }
 
 /** Units close to mastery (current and past, not sealed): at most `left` steps (or the checkpoint) to go, fewest first. */
@@ -189,8 +220,8 @@ export function leadsTo(view: PathView, facts: PathFacts, unitName: (u: PathUnit
   if (!r) return null;
   const name = unitName(r.unit);
   const steps = r.m.total - r.m.mastered;
-  if (steps === 0) return { en: `Pass the checkpoint and unit ${name} is mastered`, he: `לעבור את נקודת הביקורת, ויחידה ${name} נשלטת` };
-  return steps === 1 ? { en: `1 more step and unit ${name} is mastered`, he: `עוד צעד אחד, ויחידה ${name} נשלטת` } : { en: `${steps} more steps and unit ${name} is mastered`, he: `עוד ${steps} צעדים, ויחידה ${name} נשלטת` };
+  if (steps === 0) return { en: `Pass the checkpoint and unit ${name} is sealed`, he: `לעבור את נקודת הביקורת, ויחידה ${name} נחתמת` };
+  return steps === 1 ? { en: `One more step and unit ${name} is sealed`, he: `עוד צעד אחד, ויחידה ${name} נחתמת` } : { en: `${steps} more steps and unit ${name} is sealed`, he: `עוד ${steps} צעדים, ויחידה ${name} נחתמת` };
 }
 
 /** The weekly AI digest's line (profileDigest): units close to mastery and what each is missing (measured data only). */
@@ -199,7 +230,7 @@ export function masteryLine(view: PathView, ctx: MasteryCtx, unitName: (u: PathU
     .slice(0, 2)
     .map((r) => {
       const miss = r.unit.steps
-        .filter((x) => countsForMastery(x) && ((x.mstars ?? 0) < MASTER_STARS || x.fade))
+        .filter((x) => countsForMastery(x) && (x.status ?? stepStatusOf(x)) !== 'closed' && !(x.step.kind === 'game' && doneState(x)))
         .slice(0, 3)
         .map((x) => `${titleOf(x.step)} (${missingFor(x, ctx).text.en.replace(/^Missing: /, '')})`);
       // PM §6.28: no "n/m mastered" count on stars — what is left to close the unit

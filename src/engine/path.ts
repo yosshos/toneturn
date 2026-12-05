@@ -5,6 +5,7 @@
 // steps; ✓ ("you already know this") is derived from evidence with every safeguard of §6 / §13; nothing derived is
 // stored — only facts (done steps, test-out events, frozen units).
 
+import { PATH_STARS_MAX, topicSecured } from './pathLadder';
 import { gameVerified, topicVerified } from './verifiedContent';
 import { K_HARM_DIFF } from './drills/harmLadder';
 import { K_INDEP_DIFF } from './drills/indepDrills';
@@ -104,8 +105,10 @@ export interface UnitStep {
   mstars?: number;
   /** SPEC-PATH-TODAY-PRACTICE §4.2: the one status ladder beside the ✓ (pathMastery.decorateMastery, opened steps). */
   ladder?: import('./statusLadder').Ladder;
-  /** A mastered step whose practice has gone stale (keyMastery recency): silver, "refresh" (never loses its ✓). */
+  /** A closed step whose practice has gone stale (keyMastery recency): silver, "refresh" (never loses its ✓ or its seal). */
   fade?: boolean;
+  /** SPEC-PROGRESS-MODEL §5.1: the step's status (pathLadder.pathStepStatus), set on opened steps by decorateMastery. */
+  status?: import('./pathLadder').PathStatus;
   /** Why a step is ✓ (P19), or why it's a quick check. */
   why?: { en: string; he: string };
   /** The first step of a skill never measured: a short probe (P6). */
@@ -2067,16 +2070,17 @@ export function checkpointParts(unit: PathUnit): { questions: PathStep[]; tech: 
 export const MASTER_STARS = 5;
 
 /**
- * A done step on the one star scale 0–5. Technique (and other ladder) levels keep their measured stars (keys at the
- * target tempo; the live keys are read in pathMastery). Vocal levels: 3 when passed, 5 once the next level of the same
- * family is passed too (or it is the family's last). Ear / theory / game steps: the session's 1–3, 4 = a second clean
- * run (3★), 5 = spaced over ≥ 3 days, the sub-skill accurate (EWMA ≥ 0.85 once measured) and at speed.
+ * A done step's stars, SPEC-PROGRESS-MODEL §5.1 (0.179): the Path scale is 0–3, and MASTER_STARS (5) is only the
+ * internal mark of 3★ + `secured`, i.e. the status "closed" (pathLadder.pathStepStatus) — never shown as stars, and no
+ * literal 4 any more. Technique (and other ladder) levels keep their measured stars capped at 3 (the live keys decide
+ * closed in pathMastery: every key closed). Vocal: secured once the next stage of the family is reached. Topic steps:
+ * secured by the m9 rule (topicSecured: ≥ 2 sessions ≥ 3 days apart and ≥ 5 answers at EWMA ≥ 0.85, no speed term).
  */
 export function masteryStars(
   s: PathStep,
   d: { stars: number; at: string; times?: number; firstAt?: string } | undefined,
   ev: { n: number; ewma: number } | undefined,
-  speed: number | undefined,
+  _speed: number | undefined,
   steps: PathFacts['steps'] = {},
   tests: PathFacts['tests'] = {},
 ): number {
@@ -2089,13 +2093,12 @@ export function masteryStars(
     if (next === undefined) return MASTER_STARS;
     return (steps?.[`vocal:${next}`]?.stars ?? 0) > 0 || !!tests?.[`vocal:${next}`] ? MASTER_STARS : 3;
   }
-  if (s.ladder) return Math.min(MASTER_STARS, d.stars);
-  const base = Math.min(3, d.stars);
-  if (base < 3 || (d.times ?? 1) < 2) return base;
-  const spaced = !!d.firstAt && new Date(d.at).getTime() - new Date(d.firstAt).getTime() >= 3 * DAY;
-  const accurate = !ev || ev.n < 5 || ev.ewma >= 0.85;
-  const fast = speed === undefined || speed <= 1;
-  return spaced && accurate && fast ? MASTER_STARS : 4;
+  if (s.ladder) return d.stars >= MASTER_STARS ? MASTER_STARS : Math.min(PATH_STARS_MAX, d.stars);
+  const base = Math.min(PATH_STARS_MAX, d.stars);
+  // a game step is never secured and never closed by play (M1): "introduced" (pathStepStatus)
+  if (base < PATH_STARS_MAX || s.kind === 'game' || (d.times ?? 1) < 2) return base;
+  const days = d.firstAt ? [d.firstAt.slice(0, 10), d.at.slice(0, 10)] : [d.at.slice(0, 10)];
+  return topicSecured({ sessionDays: days, answers: ev?.n ?? 0, ewmaAcc: ev?.ewma ?? 0 }) ? MASTER_STARS : PATH_STARS_MAX;
 }
 
 /** A unit's checkpoint that is still open although the unit's other steps are done (SPEC-PATH-ROLE §3, §4). */

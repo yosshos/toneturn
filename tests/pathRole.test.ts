@@ -171,14 +171,21 @@ describe('one star scale (§8)', () => {
     expect(levelStars(lv, itemsFor(lv, at(6, 'target')), order)).toBe(4);
     expect(levelStars(lv, itemsFor(lv, at(12, 'target')), order)).toBe(5);
   });
-  it('ear / theory: 1–3 from the run, 4 = a second clean run, 5 = spaced, accurate and at speed', () => {
+  it('ear / theory (PM §5.1, 0.179): 0–3 stars; closed (the internal 5) = 3★ + secured by the m9 rule; no 4, no speed term', () => {
     const s = { id: 'topic:x:1', kind: 'topic', skill: 'intervals', sub: 'intervals/melodic', domain: 'pitch', difficulty: 900, choices: 4, title: { en: '', he: '' } } as PathStep;
     expect(masteryStars(s, { stars: 2, at: iso(0) }, undefined, undefined)).toBe(2);
     expect(masteryStars(s, { stars: 3, at: iso(0), times: 1 }, undefined, undefined)).toBe(3);
-    expect(masteryStars(s, { stars: 3, at: iso(0), times: 2, firstAt: iso(1) }, undefined, undefined)).toBe(4);
+    // a second clean run is near (3), never a literal 4
+    expect(masteryStars(s, { stars: 3, at: iso(0), times: 2, firstAt: iso(1) }, { n: 20, ewma: 0.9 }, undefined)).toBe(3);
     expect(masteryStars(s, { stars: 3, at: iso(0), times: 2, firstAt: iso(5) }, { n: 20, ewma: 0.9 }, 0.9)).toBe(5);
-    expect(masteryStars(s, { stars: 3, at: iso(0), times: 2, firstAt: iso(5) }, { n: 20, ewma: 0.7 }, 0.9)).toBe(4);
-    expect(masteryStars(s, { stars: 3, at: iso(0), times: 2, firstAt: iso(5) }, { n: 20, ewma: 0.9 }, 1.4)).toBe(4);
+    expect(masteryStars(s, { stars: 3, at: iso(0), times: 2, firstAt: iso(5) }, { n: 20, ewma: 0.7 }, 0.9)).toBe(3);
+    // no speed term
+    expect(masteryStars(s, { stars: 3, at: iso(0), times: 2, firstAt: iso(5) }, { n: 20, ewma: 0.9 }, 1.4)).toBe(5);
+    // the vacuous branch is gone: no measured answers, or fewer than 5, never secures
+    expect(masteryStars(s, { stars: 3, at: iso(0), times: 2, firstAt: iso(5) }, undefined, undefined)).toBe(3);
+    expect(masteryStars(s, { stars: 3, at: iso(0), times: 2, firstAt: iso(5) }, { n: 4, ewma: 1 }, undefined)).toBe(3);
+    // a game step is never secured by play (M1)
+    expect(masteryStars({ ...s, kind: 'game' } as PathStep, { stars: 3, at: iso(0), times: 2, firstAt: iso(5) }, { n: 20, ewma: 0.9 }, undefined)).toBe(3);
   });
 });
 
@@ -190,7 +197,7 @@ describe('unit mastery, the seal and the silver refresh (§8)', () => {
   const unit = (facts: PathFacts): PathView => {
     const steps: UnitStep[] = [
       { step: techStep, state: 'done', stars: 1, mstars: 1 },
-      { step: earStep, state: facts.steps?.[earStep.id] ? 'done' : 'open', stars: 3, mstars: masteryStars(earStep, facts.steps?.[earStep.id], undefined, undefined) },
+      { step: earStep, state: facts.steps?.[earStep.id] ? 'done' : 'open', stars: 3, mstars: masteryStars(earStep, facts.steps?.[earStep.id], { n: 20, ewma: 0.9 }, undefined) },
       { step: checkStep, state: (facts.steps?.[checkStep.id]?.stars ?? 0) > 0 ? 'done' : 'open' },
     ];
     return { units: [{ id: 'u1', n: 1, no: 1, steps, difficulty: 900, section: 'developing', areas: ['pitch', 'instrument'], status: 'past' }], history: [], current: null, progress: { done: 0, checked: 0, total: 0 }, sections: { beginner: { known: 0, total: 0 }, developing: { known: 0, total: 0 }, solid: { known: 0, total: 0 }, advanced: { known: 0, total: 0 } }, freeze: null };
@@ -212,7 +219,9 @@ describe('unit mastery, the seal and the silver refresh (§8)', () => {
     expect(unitMastery(v.units[0], facts)).toMatchObject({ mastered: 1, total: 2, sealed: false });
     // One step and the checkpoint to go: the strengthen block names what it leads to; the AI digest lists it.
     expect(nearMastery(v, facts)).toHaveLength(1);
-    expect(leadsTo(v, facts, (u) => String(u.no))?.en).toBe('1 more step and unit 1 is mastered');
+    expect(leadsTo(v, facts, (u) => String(u.no))?.en).toBe('One more step and unit 1 is sealed');
+    expect(v.units[0].steps[0].status).toBe('learning');
+    expect(v.units[0].steps[1].status).toBe('closed');
     const line = masteryLine(v, ctx, (u) => String(u.no), (s) => s.title.en);
     // PM §6.28: no star "n/m mastered" count reaches the AI; the digest key is closeToSealed
     expect(line).toContain('unit 1: close to sealed, checkpoint not passed');
@@ -231,7 +240,7 @@ describe('unit mastery, the seal and the silver refresh (§8)', () => {
     expect(unitMastery(decorateMastery(unit(noCheck), { ...ctx, facts: noCheck }).units[0], noCheck).sealed).toBe(false);
   });
 
-  it('mastery decays with keyMastery recency: a stale mastered step turns silver (refresh) and leaves the unit count — never its ✓', () => {
+  it('a closed step gone stale turns silver (refresh) but keeps its ✓ and its seal (PM §5.2)', () => {
     const facts: PathFacts = { steps: { ...earDone, [checkStep.id]: { stars: 2, at: iso(1) } } };
     const stale: MasteryCtx = { items: itemsFor(lv, K.map((key) => ({ key, at: 'target' })), iso(90)), order, now, facts };
     const v = decorateMastery(unit(facts), stale);
@@ -240,7 +249,7 @@ describe('unit mastery, the seal and the silver refresh (§8)', () => {
     expect(t.state).not.toBe('open');
     expect(t.mstars).toBe(5);
     expect(missingFor(t, stale).kind).toBe('refresh');
-    expect(unitMastery(v.units[0], facts)).toMatchObject({ mastered: 1, faded: 1, sealed: false });
+    expect(unitMastery(v.units[0], facts)).toMatchObject({ mastered: 2, faded: 1, sealed: true });
     // A recently played ear step stays fresh; one untouched for 3 months fades too.
     expect(FADE_BELOW).toBeGreaterThan(0.6);
     const oldEar: PathFacts = { steps: { [earStep.id]: { stars: 3, at: iso(100), times: 2, firstAt: iso(110) } } };
