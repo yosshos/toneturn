@@ -6,15 +6,18 @@ EDITIONS = {
     'czerny599': dict(
         imslp=856415, work='https://imslp.org/wiki/Erster_Lehrmeister,_Op.599_(Czerny,_Carl)',
         editor='Yufan', year=2023, engraver='Dorico 5', licence='CC0 1.0', licence_imslp='Creative Commons Zero 1.0',
-        pub=1839, pubBasis='first publication c. 1839 (Diabelli, Vienna; from memory: check against a first edition)'),
+        # pub: c. 1839 (Diabelli) from memory, not checked against a first edition; the rights rest on the death year
+        pub=1839, pubBasis='composer died 1857: public domain; CC0 edition'),
     'czerny849': dict(
         imslp=612302, work='https://imslp.org/wiki/30_%C3%89tudes_de_m%C3%A9canisme,_Op.849_(Czerny,_Carl)',
         editor='Neru Hayashi', year=2020, engraver='MuseScore 3.5', licence='Public Domain', licence_imslp='Public Domain (dedicated)',
-        pub=1856, pubBasis='first publication c. 1856 (from memory: check against a first edition)'),
+        # pub: c. 1856 from memory, not checked against a first edition; the rights rest on the death year
+        pub=1856, pubBasis='composer died 1857: public domain; public-domain-dedicated edition'),
     'burgmuller100': dict(
         imslp=935040, work='https://imslp.org/wiki/25_%C3%89tudes_faciles_et_progressives,_Op.100_(Burgm%C3%BCller,_Friedrich)',
         editor='Ruiming Zhang', year=2024, engraver='Dorico 5.1', licence='CC BY 4.0', licence_imslp='Creative Commons Attribution 4.0',
-        pub=1851, pubBasis='first publication 1851 (catalogue, from memory: check against the edition); the IMSLP edition was "edited from the first published edition"'),
+        # pub: 1851 from memory (the IMSLP edition says "edited from the first published edition"); not checked
+        pub=1851, pubBasis='composer died 1874: public domain; CC BY 4.0 edition'),
 }
 
 ROWS = []

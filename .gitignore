@@ -52,3 +52,4 @@ public/voice/*/*.tmp
 scripts/voice/.lines.*.json
 scripts/.measure-fingering-g3.mjs
 scripts/.measure-fingering-g3.log
+__pycache__/
