@@ -16,6 +16,7 @@ import { startTier, tierAllowed, type DynName, type TierInfo } from '../engine/g
 import { accentsOf, BAND_PUSH_MS, GROOVE_FF_PARTS, grooveTierPlan, grooveTierScore, hiddenSwing, POCKET_BARS, POCKET_BPM, pocketPartScore, SWING_BPM, swingPartScore, matchTapsAt, tempoChangePlan, tempoChangeScore, type GrooveFfPart } from '../engine/grooveTier';
 import { Icon } from './icons';
 import { G2Head } from './Flight';
+import { isTypingTarget } from './typingTarget';
 
 type Mode = 'fade' | 'pocket' | 'swing' | 'level';
 const TX = {
@@ -58,6 +59,7 @@ export function GrooveTrainerScreen({ settings, onBack, tier: tierInfo, onResult
   };
   useEffect(() => {
     const k = (e: KeyboardEvent) => {
+      if (isTypingTarget(e)) return;
       if (e.code === 'Space') {
         e.preventDefault();
         tap();

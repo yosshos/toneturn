@@ -9,6 +9,8 @@ import { clampBpm, DEFAULT_METRO, defaultAccents, DRUM_KITS, KIT_NAME, GROOVES, 
 import type { Settings } from '../storage/progress';
 import { piano } from './services';
 import { Icon } from './icons';
+import { isTypingTarget } from './typingTarget';
+import { ReportButton } from './ReportProblem';
 
 type Lang = 'en' | 'he';
 
@@ -198,6 +200,7 @@ export function Metronome({ lang, settings, onChange, onBack }: { lang: Lang; se
   // Space toggles; arrows change the tempo.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if (isTypingTarget(e)) return;
       if ((e.target as HTMLElement)?.tagName === 'INPUT') return;
       if (e.code === 'Space') {
         e.preventDefault();
@@ -242,6 +245,7 @@ export function Metronome({ lang, settings, onChange, onBack }: { lang: Lang; se
           <Icon k="back" />
         </button>
         <h1>{TX.title[lang]}</h1>
+        <ReportButton />
       </header>
 
       <div className="mt-stage">

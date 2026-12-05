@@ -5,6 +5,7 @@
 import '../setupsheet.css';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Icon } from './icons';
+import { isTypingTarget } from './typingTarget';
 
 type Lang = 'en' | 'he';
 
@@ -36,7 +37,7 @@ export function SetupSheet({
   const tx = TX[lang];
   useEffect(() => {
     if (!open) return;
-    const k = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false);
+    const k = (e: KeyboardEvent) => !isTypingTarget(e) && e.key === 'Escape' && setOpen(false);
     addEventListener('keydown', k);
     return () => removeEventListener('keydown', k);
   }, [open]);

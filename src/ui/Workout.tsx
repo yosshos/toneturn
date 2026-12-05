@@ -25,6 +25,7 @@ import { slotLabelOf, type ListenCard } from '../engine/practiceMethod';
 import { studioText, sfill } from '../i18n/studioText';
 import { axisName } from './dailyPlan';
 import type { Pace, PaceLabel } from '../engine/dailyAllocation';
+import { isTypingTarget } from './typingTarget';
 
 type Lang = 'he' | 'en';
 const W = {
@@ -634,7 +635,7 @@ function FocusSheetPanel({ lang, which, data, focus, onPick, onClose }: { t: Str
   const [group, setGroup] = useState<'major' | 'minor'>(() => (cur?.kind === 'key' && groups.includes(cur.group) ? cur.group : groups[0] ?? 'major'));
   useEffect(() => {
     closeRef.current?.focus();
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    const onKey = (e: KeyboardEvent) => !isTypingTarget(e) && e.key === 'Escape' && onClose();
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps

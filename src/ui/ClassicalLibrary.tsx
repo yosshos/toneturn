@@ -11,6 +11,7 @@ import { TECHNIQUE_NAME, type LibraryItem, type Period } from '../engine/library
 import { ContinueList, continuePieces, libraryProgress, loadPieces, openLibraryPiece, stageName, type StoredPiece } from './Pieces';
 import { Icon } from './icons';
 import '../classical.css';
+import { ReportButton } from './ReportProblem';
 
 type Lang = 'en' | 'he';
 const PERIOD: Record<Period, { en: string; he: string }> = {
@@ -74,6 +75,7 @@ export function ClassicalLibraryScreen({ lang, onBack, onOpen, initial, instrume
         </button>
         <h1>{guitar ? (he ? 'ספרייה קלאסית לגיטרה' : 'Classical guitar library') : he ? 'ספרייה קלאסית' : 'Classical library'}</h1>
         {inst.beta && <small className="cl-beta" data-library-beta="1">Beta</small>}
+        <ReportButton />
       </header>
       {/* FIXES 2026-12-02 item 14: the pieces under way first, each with its progress */}
       <ContinueList rows={continuePieces(stored, lang)} lang={lang} onOpen={onOpen} />

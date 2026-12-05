@@ -11,6 +11,7 @@ import { useAssignFor, useTeaching } from './itemAssigns';
 import type { WayIn } from './practiceRoutes';
 import { Icon } from './icons';
 import { BidiText } from './BidiText';
+import { ReportButton } from './ReportProblem';
 
 type Lang = 'he' | 'en';
 
@@ -48,6 +49,7 @@ export function ImprovLevelPage({ lang, level, best, wayIn = 'practice', why = n
         <h1>
           <BidiText text={level.title[lang]} />
         </h1>
+        <ReportButton />
       </header>
       <ItemHead
         lang={lang}

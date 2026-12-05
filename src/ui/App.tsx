@@ -312,6 +312,8 @@ import { overallRating } from '../engine/rating';
 import { APP_VERSION, unseenChanges } from '../version';
 import { params, piano, SIMULATED, store, tts } from './services';
 import { midi } from '../speech/midi';
+import { installBugReportFlush, setReportContext, setReportProbe } from '../cloud/bugReport';
+import { ReportHost, ReportTab } from './ReportProblem';
 import { RepertoireScreen } from './lazyScreens';
 import { engineArg, engineHash, isEngineRoute, legacyPracticeHash, practiceRouteOf, repHash, type RepView, type WayIn } from './practiceRoutes';
 import { stepChannelOf, type StepChannel } from '../engine/stepChannel';
@@ -372,6 +374,8 @@ type Route = 'intake' | 'home' | 'path' | 'arcade' | 'lesson' | 'settings' | 'di
 /** Invite links: #/online/CODE */
 const onlineCodeFromHash = () => (/^#\/?online\/(\w+)/.exec(location.hash)?.[1] ?? '');
 const PLAY_HASH = 'play';
+/** Screens without the report edge tab: the first questionnaire, settings (the menu has the row) and lessons (own flag). */
+const NO_REPORT_TAB = new Set<string>(['intake', 'welcome', 'coursestart', 'settings', 'admin', 'lesson', 'plans']);
 /** The app (re)opened inside an exercise — the phone reloaded a tab it had closed in the background. */
 const BOOT_IN_PLAY = typeof location !== 'undefined' && location.hash.replace(/^#\/?/, '') === PLAY_HASH;
 const LESSON_TITLE_FALLBACK = { en: { wrong: 'Wrong notes' }, he: { wrong: 'תווים שגויים' } };
@@ -819,6 +823,13 @@ export function App() {
     return onAuthChange(set);
   }, []);
 
+  // Report a problem (closed beta): how to read MIDI and sound for the technical details; queued reports go out when
+  // the device is back online or the player signs in.
+  useEffect(() => {
+    setReportProbe(() => ({ midi: midi.enabled ? midi.devices.length > 0 : null, audio: piano.audioState() }));
+    installBugReportFlush((cb) => onAuthChange((u) => u && cb()));
+  }, []);
+
   // SPEC-CLIMB-SYNC §3.2: drill items — a sync (pull, merge, push) 15 s after the last change and when the page hides;
   // when it comes back after 5 minutes away too. A sync never blocks play; a failed push stays dirty for the next one.
   useEffect(() => {
@@ -985,6 +996,10 @@ export function App() {
   const startsNow = (p: Progress = progress) => drillStartOf(p, s);
   const t = STRINGS[s.uiLang];
   const loc = localeInfo(s.locale ?? s.uiLang);
+  // Report a problem: where the player is goes with a report
+  useEffect(() => {
+    setReportContext({ route, course: s.activeCourse ?? 'ear', lang: s.uiLang });
+  }, [route, s.activeCourse, s.uiLang]);
   // the class bell (SPEC-CLASS-NOTIFICATIONS §4.5): read again on the home screen and after the class page
   const [bellOpen, setBellOpen] = useState(false);
   const inbox = useClassInbox(user, s.uiLang, t, route === 'home' || route === 'classes' ? route : 'other');
@@ -1146,7 +1161,7 @@ export function App() {
       if (!piano.audioRunning) void piano.unlock().catch(() => {});
     };
     addEventListener('pointerdown', wake, true);
-    addEventListener('keydown', wake, true);
+    addEventListener('keydown', wake, true); // typing-ok: not a shortcut (activity / wake)
     document.addEventListener('visibilitychange', wake);
     return () => {
       offN();
@@ -4591,6 +4606,8 @@ export function App() {
         : { open: canNext ? () => openLesson(nextId) : null };
 
   const isTab = (TAB_ROUTES as string[]).includes(route);
+  // exercise screens without their own flag get a small edge tab
+  const reportTab = !isTab && !mini && !NO_REPORT_TAB.has(route);
   // The side menu (SPEC-DESKTOP): shown from 700 px wide by CSS; not during the first questionnaire or the studio.
   const withSide = route !== 'intake' && route !== 'welcome' && route !== 'coursestart' && !mini;
   const onPalette = (h: PaletteHit) => {
@@ -6337,6 +6354,8 @@ export function App() {
       )}
       </ScreenBoundary>
       {isTab && !mini && <TabBar t={t} route={route as TabId} onGo={(r) => go(r)} />}
+      {reportTab && <ReportTab lang={s.uiLang} />}
+      <ReportHost lang={s.uiLang} />
     </div>
     {runNote && (
       <p className="tier-toast" role="status" data-run-note="1" dir="auto">

@@ -45,6 +45,8 @@ import { carryExcerpt } from '../engine/piece/excerpt';
 import type { LibraryItem } from '../engine/library/schema';
 import { HearButton } from './HearDrill';
 import '../classical.css';
+import { isTypingTarget } from './typingTarget';
+import { ReportButton } from './ReportProblem';
 
 export interface StoredPiece {
   id: string;
@@ -379,6 +381,7 @@ export function PiecesScreen({ settings, onBack, onMinutes, openId, onLibrary, o
             <Icon k="back" />
           </button>
           <h1>{tx.setup}</h1>
+          <ReportButton />
         </header>
         <section className="set-card">
           <h2 dir="auto">{setup.piece.title}</h2>
@@ -426,6 +429,7 @@ export function PiecesScreen({ settings, onBack, onMinutes, openId, onLibrary, o
           <Icon k="back" />
         </button>
         <h1>{tx.title}</h1>
+        <ReportButton />
       </header>
       <ContinueList rows={continuePieces((pieces ?? []).filter((sp) => (sp.instrument ?? 'piano') === instId), lang)} lang={lang} onOpen={setOpen} />
       <label className="btn pc-add">
@@ -1029,7 +1033,7 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
     e.stopPropagation();
   };
   useEffect(() => {
-    const k = (e: KeyboardEvent) => keyRef.current(e);
+    const k = (e: KeyboardEvent) => !isTypingTarget(e) && keyRef.current(e);
     window.addEventListener('keydown', k, true);
     return () => window.removeEventListener('keydown', k, true);
   }, []);
@@ -1135,6 +1139,7 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
       </button>
       <h1 dir="auto">{p.title}</h1>
       {inst.beta && <small className="cl-beta" data-piece-beta="1">Beta</small>}
+      <ReportButton />
     </header>
   );
 

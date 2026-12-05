@@ -9,6 +9,7 @@ import { alsoLine, badgeKicker, badgeName, factParts, factText, instCourse, tier
 import { BadgeDisc } from './BadgeDisc';
 import { FactLine } from './BadgeShelf';
 import '../badges.css';
+import { isTypingTarget } from './typingTarget';
 
 export function BadgeCard({ badge, also = [], lang, onDone }: { badge: EarnedBadge; also?: EarnedBadge[]; lang: Lang; onDone: () => void }) {
   const btn = useRef<HTMLButtonElement>(null);
@@ -16,6 +17,7 @@ export function BadgeCard({ badge, also = [], lang, onDone }: { badge: EarnedBad
     const prev = document.activeElement as HTMLElement | null;
     btn.current?.focus();
     const key = (e: KeyboardEvent) => {
+      if (isTypingTarget(e)) return;
       if (e.key === 'Escape') onDone();
     };
     window.addEventListener('keydown', key);

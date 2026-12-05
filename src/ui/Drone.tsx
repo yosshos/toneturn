@@ -8,6 +8,7 @@ import type { Strings } from '../i18n/strings';
 import { namingFor, type Settings } from '../storage/progress';
 import { piano, SIMULATED } from './services';
 import { Icon } from './icons';
+import { ReportButton } from './ReportProblem';
 
 const KEYS = ['C', 'D', 'Eb', 'F', 'G', 'A', 'Bb'];
 
@@ -108,6 +109,7 @@ export function DroneScreen({ t, settings, onBack }: { t: Strings; settings: Set
           <Icon k="back" />
         </button>
         <h1>{t.dronePractice}</h1>
+        <ReportButton />
       </header>
       <p className="field-hint">{t.droneHint}</p>
       <section className="set-card">

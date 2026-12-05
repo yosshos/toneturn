@@ -8,6 +8,7 @@ import { genTopic, rng } from '../engine/topicKit';
 import { TOPIC_GEN } from '../engine/topics';
 import type { LessonDef, Question } from '../engine/lesson';
 import { Icon } from './icons';
+import { ReportButton } from './ReportProblem';
 
 type Lang = 'en' | 'he';
 const TX = {
@@ -80,6 +81,7 @@ export function ExamsScreen({ lang, onBack, onPractise, onMock }: { lang: Lang; 
           <Icon k="back" />
         </button>
         <h1>{tx.title}</h1>
+        <ReportButton />
       </header>
       <p className="field-hint">{tx.hint}</p>
       {group('bagrut', tx.bagrut)}

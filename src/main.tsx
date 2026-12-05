@@ -51,6 +51,7 @@ import { initPwa } from './pwa';
 import { installPartner } from './partner';
 import { installIconTaps } from './ui/paper/motion';
 import { installErrorLog } from './cloud/errlog';
+import { installConsoleCapture } from './cloud/bugReport';
 import { RootBoundary } from './ui/ErrorBoundary';
 import { loadMini } from './content/miniStore';
 // Last: the studio screens and the studio game frame.
@@ -68,6 +69,9 @@ initPwa(import.meta.env.PROD);
 
 // Error reports (scrubbed, rate-limited) to the toneturn-errlog edge function: production builds with a server only.
 installErrorLog();
+
+// Report a problem: the last 20 console errors and warnings, scrubbed as they are recorded (attached only if the player ticks it).
+installConsoleCapture();
 
 // A partner build (VITE_PARTNER) paints its tokens before the first render; the normal app: no-op.
 installPartner();

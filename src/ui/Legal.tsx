@@ -7,6 +7,7 @@ import { LEGAL_DRAFT } from '../engine/safety';
 import { LEGAL_LABELS, LEGAL_TEXT, type LegalDoc } from '../i18n/legalText';
 import { Icon } from './icons';
 import '../safety.css';
+import { isTypingTarget } from './typingTarget';
 
 type Lang = 'en' | 'he';
 const EVENT = 'tt-legal';
@@ -71,7 +72,7 @@ export function LegalLayer() {
   };
   useEffect(() => {
     if (!open) return;
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && close();
+    const onKey = (e: KeyboardEvent) => !isTypingTarget(e) && e.key === 'Escape' && close();
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   });

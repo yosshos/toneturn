@@ -34,6 +34,8 @@ import { AssignMark, ItemHead, StatusLadder, TodayMark } from './ItemHead';
 import { assignedKeys, itemKey, useAssignFor, useMyAssigns, useTeaching } from './itemAssigns';
 import { pieceLadder } from '../engine/statusLadder';
 import type { ItemRef } from '../engine/itemAssign';
+import { isTypingTarget } from './typingTarget';
+import { ReportButton } from './ReportProblem';
 
 type Lang = 'he' | 'en';
 type Bi = { en: string; he: string };
@@ -214,6 +216,7 @@ export function RepertoireScreen(p: RepertoireProps) {
         <button className="icon-btn rep-add-btn" onClick={() => setAdding(true)} aria-label={he ? 'להוסיף יצירה' : 'Add a piece'} title={he ? 'להוסיף יצירה' : 'Add a piece'} data-rep-add="1">
           <Icon k="plus" />
         </button>
+        <ReportButton />
       </header>
       <label className="rep-search">
         <Icon k="search" size={16} />
@@ -446,6 +449,7 @@ function PiecePage(props: RepertoireProps & { entry: LibEntry; status: ItemStatu
           </button>
         )}
         <h1 dir="auto">{entry.title[lang]}</h1>
+        <ReportButton />
       </header>
       <ItemHead
         lang={lang}
@@ -585,7 +589,7 @@ function AddPieceSheet({ lang, onClose, onAdd, onSheets, onTemplate }: { lang: L
   const [lead, setLead] = useState(false);
   const [typed, setTyped] = useState(false);
   useEffect(() => {
-    const k = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    const k = (e: KeyboardEvent) => !isTypingTarget(e) && e.key === 'Escape' && onClose();
     addEventListener('keydown', k);
     return () => removeEventListener('keydown', k);
   }, [onClose]);
@@ -645,6 +649,7 @@ function ListsPage({ lang, entries, memo, onBack, onOpen }: { lang: Lang; entrie
           <Icon k="back" />
         </button>
         <h1>{he ? 'שלוש הרשימות' : 'Three lists'}</h1>
+        <ReportButton />
       </header>
       {TUNE_LISTS.map((l) => {
         const ids = tunesIn(memo, l.id).filter((id) => byId(id));
@@ -684,6 +689,7 @@ function MemoPage({ lang, id, title, memo, setMemo, onBack, onTopic }: { lang: L
           <Icon k="back" />
         </button>
         <h1 dir="auto">{title}</h1>
+        <ReportButton />
       </header>
       <div className="chips" role="radiogroup" aria-label={he ? 'רשימה' : 'List'}>
         {TUNE_LISTS.map((l) => (

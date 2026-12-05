@@ -24,6 +24,7 @@ import { NoVoiceBanner } from './VoiceCheck';
 import { prefersCalm } from './Flight';
 import { SungStaff } from './SungStaff';
 import type { NoteMark } from '../engine/noteMarks';
+import { ReportButton } from './ReportProblem';
 
 const VIEW_KEY = 'toneturn.singalongView.v1';
 const loadView = (): 'roll' | 'staff' => {
@@ -132,6 +133,7 @@ export function SingAlongScreen({ t, settings, onBack }: { t: Strings; settings:
             <Icon k="back" />
           </button>
           <h1>{t.singAlongTitle}</h1>
+          <ReportButton />
         </header>
         <p className="field-hint">{t.singAlongHint}</p>
         <ul className="song-list">
@@ -169,6 +171,7 @@ export function SingAlongScreen({ t, settings, onBack }: { t: Strings; settings:
           <Icon k="back" />
         </button>
         <h1>{song.title[lang]}</h1>
+        <ReportButton />
       </header>
       <p className="field-hint" dir="ltr">
         {noteLabel(tl.tonic, settings, keyPc)} · ♩ = {BPM}

@@ -8,6 +8,7 @@ import type { DrillSettings, ItemState } from '../engine/drills/types';
 import type { LevelDef } from '../engine/drills/generate';
 import { PlaceSpark } from './PlaceSpark';
 import { Icon } from './icons';
+import { ReportButton } from './ReportProblem';
 
 export const DRUM_IMPROV_FAMILIES = ['d-trade', 'd-fills'] as const;
 
@@ -31,6 +32,7 @@ export function DrumImprovScreen({ lang, items, order, onBack, onLevel }: { lang
         </button>
         <h1>{he ? 'אלתור על המערכת' : 'Improvise on the kit'}</h1>
         <PlaceSpark place="improv" course="drums" lang={lang} />
+        <ReportButton />
       </header>
       <p className="field-hint">{he ? 'מעברים, סולו וחילופי ארבע — נמדדים על המערכת שלכם.' : 'Fills, solos and trading fours — measured on your kit.'}</p>
       {fams.map((f) => (

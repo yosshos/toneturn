@@ -78,6 +78,9 @@ import { useHeadphoneHint } from './headphoneHint';
 import { loadRunRungs, saveRunRungs } from './runRungStore';
 import { nextRungs, rungOutcomes } from '../engine/runRung';
 import { loadVF } from './vexflowLoad';
+import { ReportButton } from './ReportProblem';
+import { setReportContext } from '../cloud/bugReport';
+import { isTypingTarget } from './typingTarget';
 
 /** §11.5: the answer tilt per area of the active course (the ledger's last 7 days; never blocks a lesson). */
 function lessonAreaTilt(course: CourseId | undefined, ratings: Ratings | undefined): Partial<Record<string, number>> {
@@ -290,6 +293,14 @@ export function LessonScreen({ t, lessonId, settings, autoStart, onMode, onExit,
     ctrl.updateSettings({ inputLang: settings.inputLang, inputNaming: inputNamingFor(settings.naming, settings.inputLang), outputLang: settings.outputLang, naming: namingFor(settings.naming, settings.outputLang) });
   }, [ctrl, settings.inputLang, settings.outputLang, settings.naming]);
 
+  // Report a problem: the lesson and the question on screen go with a report opened from here
+  const reportItem = (v.question as { id?: string } | undefined)?.id ?? null;
+  const reportLesson = v.session.lesson.id;
+  useEffect(() => {
+    setReportContext({ exercise: reportLesson, item: reportItem });
+  }, [reportLesson, reportItem]);
+  useEffect(() => () => setReportContext({ exercise: null, item: null }), []);
+
   // SPEC-EAR-SUNG-CHORD §3.2.2: a lesson (or its brief) with a sung line on a grid starts loading VexFlow at once
   useEffect(() => {
     if (ctrl.getView().session.lesson.questions.some((x) => (x.kind === 'sing-seq' || x.kind === 'sing-run') && seqPulse(x) !== null)) void loadVF().catch(() => {});
@@ -321,6 +332,7 @@ export function LessonScreen({ t, lessonId, settings, autoStart, onMode, onExit,
   // Space / Enter tap the beat while a rhythm is being performed.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if (isTypingTarget(e)) return;
       if (e.repeat || (e.code !== 'Space' && e.code !== 'Enter')) return;
       if (ctrl.getView().question.kind !== 'rhythm-read' || ctrl.getView().stage !== 'question') return;
       e.preventDefault();
@@ -338,6 +350,7 @@ export function LessonScreen({ t, lessonId, settings, autoStart, onMode, onExit,
   // Never while typing in a field, and Space / Enter stay the beat in rhythm reading (above).
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if (isTypingTarget(e)) return;
       if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
       const tgt = e.target as HTMLElement | null;
       if (tgt && (tgt.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(tgt.tagName))) return;
@@ -559,6 +572,7 @@ export function LessonScreen({ t, lessonId, settings, autoStart, onMode, onExit,
         <TalkToggle lang={lang} />
         {onSettings && settings.midiInput && settings.activeCourse !== 'drums' && <KeysSoundButton on={settings.midiSound !== false} toggle={() => onSettings({ midiSound: settings.midiSound === false, midiSoundAsked: true })} lang={lang} />}
         <ModeSwitch mode={v.mode} onChange={(m) => ctrl.setMode(m)} t={t} />
+        <ReportButton lang={lang === 'he' ? 'he' : 'en'} />
       </header>
       {lesson.id === 'placement' && <TopicStrip v={v} t={t} />}
 

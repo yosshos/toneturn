@@ -10,6 +10,7 @@ import { Icon, type IconKey } from './icons';
 import { intlTag } from '../i18n/translate';
 import { useCourse } from './courseContext';
 import { CHECK_LINKS, navCtxOf, practiceTools, YOU_LINKS, type NavId } from './navRegistry';
+import { openReportSheet, REPORT_TX } from './ReportProblem';
 
 interface Props {
   t: Strings;
@@ -109,6 +110,23 @@ export function MenuSheet({ t, settings, user, onClose, onNavigate, onSettings, 
             </nav>
           </section>
         ))}
+
+        {/* Report a problem (closed beta): the sheet opens over the screen the menu was opened from */}
+        <nav className="menu-links menu-report">
+          <button
+            className="menu-link"
+            onClick={() => {
+              onClose();
+              openReportSheet('menu');
+            }}
+            data-menu="report"
+          >
+            <span className="ml-icon" aria-hidden="true">
+              <Icon k="flag" size={20} />
+            </span>
+            <span className="ml-text">{REPORT_TX[lang === 'he' ? 'he' : 'en'].title}</span>
+          </button>
+        </nav>
 
         {/* ---- Notifications ---- */}
         <section className="menu-card">

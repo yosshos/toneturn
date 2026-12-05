@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import { midi } from '../speech/midi';
 import { CHIP, LINE } from '../engine/fingering/copy';
 import { DECAY_MAX_MS, DECAY_QUIET_MS, onEvent, openWindow, promptKind, slipMarkAt, SLIP_MARK_MS, tick, zoneOf, type Rep, type RepEvent, type RepWindow, type Zones } from '../engine/fingering/reportInput';
+import { isTypingTarget } from './typingTarget';
 
 /** Feed MIDI notes, the sustain pedal and computer keys as report events; `onHeld` reports the held-key count. */
 function useReportEvents(on: boolean, cb: (e: RepEvent) => void, onKeyState?: (held: number, t: number) => void): void {
@@ -30,6 +31,7 @@ function useReportEvents(on: boolean, cb: (e: RepEvent) => void, onKeyState?: (h
       }
     });
     const key = (e: KeyboardEvent) => {
+      if (isTypingTarget(e)) return;
       if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
       if (![' ', 'PageDown', 'PageUp', 'ArrowRight', 'ArrowLeft', 'ArrowDown'].includes(e.key)) return;
       const el = e.target as HTMLElement | null;

@@ -8,6 +8,7 @@ import { chartBacking, parseChart } from '../engine/charts';
 import type { Settings } from '../storage/progress';
 import { piano } from './services';
 import { Icon } from './icons';
+import { ReportButton } from './ReportProblem';
 
 const TX = {
   en: { title: 'Mixer', hint: 'Each sound has its own channel: volume, EQ and effects. Changes are heard at once.', test: 'Test the mix', stop: 'Stop', reset: 'Reset to default', mute: 'Mute', solo: 'Solo', vol: 'Volume', pan: 'Pan', low: 'Low', mid: 'Mid', high: 'High', comp: 'Compressor', chorus: 'Chorus', reverb: 'Reverb', delay: 'Delay', room: 'Room', hall: 'Hall', eq: 'EQ', fx: 'Effects', delayTime: 'Delay time', feedback: 'Repeats', back: 'Back', more: 'EQ & effects' },
@@ -62,6 +63,7 @@ export function MixerScreen({ settings, onChange, onBack }: { settings: Settings
           <Icon k="back" />
         </button>
         <h1>{tx.title}</h1>
+        <ReportButton />
       </header>
       <p className="field-hint">{tx.hint}</p>
       <div className="mx-top">

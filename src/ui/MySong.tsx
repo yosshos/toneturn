@@ -30,6 +30,7 @@ import '../licks.css';
 import { lickDrill, lickFromPhrase } from '../engine/licks';
 import { clearMySession, cleanName, deviceSongStore, loadMySession, MAX_FILE_BYTES, MAX_SECONDS, memorySongStore, newSongId, roomFor, saveMySession, songName, storageEstimate, type MySession, type SongMeta, type SongStore, type StoredSong } from '../storage/mySongs';
 import { Icon } from './icons';
+import { ReportButton } from './ReportProblem';
 
 type Lang = 'he' | 'en';
 type T2 = { en: string; he: string };
@@ -320,6 +321,7 @@ function Head({ title, onBack, lang }: { title: string; onBack: () => void; lang
         <Icon k="back" />
       </button>
       <h1 dir="auto">{title}</h1>
+      <ReportButton />
     </header>
   );
 }

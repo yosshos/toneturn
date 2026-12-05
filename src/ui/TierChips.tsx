@@ -9,6 +9,7 @@ import { GAMES_TX } from '../i18n/gamesText';
 import { IsoMix } from './Iso';
 import { lockReason, tierAllowed, tierDef, tierIndex, TIERS, type DynName, type TierInfo } from '../engine/gameTiers';
 import { TierStage, tierStageText } from './TierStage';
+import { isTypingTarget } from './typingTarget';
 
 type Lang = 'he' | 'en';
 const TX = {
@@ -32,7 +33,7 @@ export function TierChips(p: TierProps) {
   const def = tierDef(p.game ?? info.game, value);
   useEffect(() => {
     if (!open) return;
-    const k = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false);
+    const k = (e: KeyboardEvent) => !isTypingTarget(e) && e.key === 'Escape' && setOpen(false);
     addEventListener('keydown', k);
     return () => removeEventListener('keydown', k);
   }, [open]);

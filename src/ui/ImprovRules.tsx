@@ -9,6 +9,7 @@ import { readLeadSheet, type LeadSheet } from '../engine/leadsheet';
 import { Icon } from './icons';
 import { STANDARD_CHANGES } from '../engine/standards';
 import { IMPROV_LEVELS } from '../engine/charts';
+import { isTypingTarget } from './typingTarget';
 
 type Lang = 'en' | 'he';
 const T = {
@@ -85,7 +86,7 @@ export function RulesPanel({ lang, rules, onRules, disabled, best }: { lang: Lan
 export function ChallengeLibrary({ lang, current, onPick, onClose, best }: { lang: Lang; current?: string; onPick: (c: Challenge) => void; onClose: () => void; best?: Record<string, number> }) {
   const t = T[lang];
   useEffect(() => {
-    const k = (e: KeyboardEvent) => e.key === 'Escape' && (e.stopPropagation(), onClose());
+    const k = (e: KeyboardEvent) => !isTypingTarget(e) && e.key === 'Escape' && (e.stopPropagation(), onClose());
     addEventListener('keydown', k, true);
     return () => removeEventListener('keydown', k, true);
   }, [onClose]);

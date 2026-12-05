@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { CHORUS_FORMS, assembleChorus, barsOf, cellName, cellShort, cellsFor, chorusChecks, defaultPlan, planOf, savePlan, type CellId } from '../engine/soloChorus';
 import { chartOf } from '../engine/bebopVocab';
 import { Icon } from './icons';
+import { isTypingTarget } from './typingTarget';
 
 type Lang = 'en' | 'he';
 type Inst = 'piano' | 'guitar' | 'bass';
@@ -24,7 +25,7 @@ export function SoloChorusEditor({ lang, inst, form, keyPc, onClose }: { lang: L
   const ck = useMemo(() => chorusChecks(bars, notes), [bars, notes]);
   const okN = (xs: { ok: boolean }[]) => `${xs.filter((x) => x.ok).length}/${xs.length}`;
   useEffect(() => {
-    const k = (e: KeyboardEvent) => e.key === 'Escape' && (e.stopPropagation(), onClose(false));
+    const k = (e: KeyboardEvent) => !isTypingTarget(e) && e.key === 'Escape' && (e.stopPropagation(), onClose(false));
     addEventListener('keydown', k, true);
     return () => removeEventListener('keydown', k, true);
   }, [onClose]);

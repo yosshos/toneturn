@@ -24,6 +24,8 @@ import { Changelog } from './Menu';
 import type { GameKind } from '../game/memoryGame';
 import { tierCard, tierInfo, tierKey, tierSpec } from '../engine/gameTiers';
 import { TierBadge } from './TierChips';
+import { isTypingTarget } from './typingTarget';
+import { ReportButton } from './ReportProblem';
 
 const fill = (s: string, v: Record<string, string | number>) => Object.entries(v).reduce((a, [k, x]) => a.replaceAll(`{${k}}`, String(x)), s);
 
@@ -125,7 +127,7 @@ export function WhatsNewButton({ t, lang, unseen, onSeen }: { t: Strings; lang: 
     const off = (e: PointerEvent) => {
       if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
     };
-    const esc = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false);
+    const esc = (e: KeyboardEvent) => !isTypingTarget(e) && e.key === 'Escape' && setOpen(false);
     document.addEventListener('pointerdown', off);
     document.addEventListener('keydown', esc);
     return () => {
@@ -456,6 +458,7 @@ export function PlayScreen({ t, progress, onGame, onTrueFalse, onDuel, onOnline,
               <Glyph kind="board" color="#EDE6F7" size={30} />
             </button>
           )}
+          <ReportButton />
         </header>
       ) : (
         <>

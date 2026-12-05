@@ -25,6 +25,7 @@ import { Icon } from './icons';
 import { G2Head } from './Flight';
 import { GameCeleArt } from './GameCele';
 import { FeedbackMark } from './FeedbackMark';
+import { isTypingTarget } from './typingTarget';
 
 export interface GameSetupValue {
   kind: GameKind;
@@ -379,6 +380,7 @@ export function GameScreen({
   // Keyboard: Space / Enter tap the beat; 1–4 tap pads.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if (isTypingTarget(e)) return;
       if (e.repeat) return;
       if (v.kind === 'rhythm' && (e.code === 'Space' || e.code === 'Enter')) {
         e.preventDefault();
@@ -717,6 +719,7 @@ function Calibrate({ t, latency, onDone }: { t: Strings; latency: number; onDone
   useEffect(() => {
     if (state !== 'run') return;
     const onKey = (e: KeyboardEvent) => {
+      if (isTypingTarget(e)) return;
       if (e.code === 'Space' || e.code === 'Enter') {
         e.preventDefault();
         tap(e.timeStamp);

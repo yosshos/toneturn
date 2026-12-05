@@ -20,6 +20,7 @@ import { TypedText } from './TypedText';
 import { piano, tts } from './services';
 import { automated, readingMs } from '../speech/talk';
 import { Cancelled } from '../game/adapters';
+import { isTypingTarget } from './typingTarget';
 
 type Lang = 'he' | 'en';
 
@@ -1035,6 +1036,7 @@ export function Opener({ spec, lang, onDone }: { spec: OpenerSpec; lang: Lang; o
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if (isTypingTarget(e)) return;
       if (e.key === 'Escape') finish('skip');
       else if (e.key === ' ' && !(e.target as HTMLElement)?.closest?.('button')) {
         e.preventDefault();

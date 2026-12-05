@@ -15,6 +15,7 @@ import { placedRecsOf, testFacts, type LevelTestResult } from './levelTestWrite'
 import { lowerRows, measuredFamilies, strandStartStep, testPlacement, type KnownFacts, type Run } from '../engine/testPlacement';
 import type { Progress } from '../storage/progress';
 import { startsOfV2 } from '../storage/drillStarts';
+import { ReportButton } from './ReportProblem';
 
 type Lang = 'he' | 'en';
 const TX = {
@@ -221,6 +222,7 @@ export function VoiceLevelTest({
             <Icon k="back" />
           </button>
           <h1>{tx.title}</h1>
+          <ReportButton />
         </header>
         <p className="vocal-instr">{tx.intro}</p>
         <ol className="lt-sections">
@@ -267,6 +269,7 @@ export function VoiceLevelTest({
       <main className="panel-screen vocal vtimed">
         <header className="screen-head">
           <h1>{tx.title}</h1>
+          <ReportButton />
         </header>
         <LevelTestSummary
           lang={lang}
