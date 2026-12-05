@@ -18,6 +18,12 @@ export interface ChangeEntry {
 /** Newest first. Keep entries short and player-facing. */
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.180.0',
+    date: '2026-12-06',
+    en: ['Eleven more Czerny Op. 599 etudes in the classical library on the piece coach: Nos. 29, 31, 37, 38, 39, 50, 53, 59, 84, 94 and 96'],
+    he: ['עוד אחד־עשר אטיודים של צ׳רני אופוס 599 בספרייה הקלאסית במאמן היצירות: מספרים 29, 31, 37, 38, 39, 50, 53, 59, 84, 94 ו־96'],
+  },
+  {
     version: '0.179.0',
     date: '2026-12-06',
     en: ['Report a problem: a small flag in the menu and in exercises sends your note with scrubbed technical details; it waits offline and sends later', 'Path: steps use the new statuses, and every step or unit you already closed stays closed', 'Badges now show at the end of a session; comeback mode starts after 7 days away; friends see your new levels'],
