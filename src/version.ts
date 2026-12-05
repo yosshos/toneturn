@@ -18,6 +18,12 @@ export interface ChangeEntry {
 /** Newest first. Keep entries short and player-facing. */
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.181.0',
+    date: '2026-12-06',
+    en: ['Translations: about 860 new interface texts translated in Spanish, Portuguese, French, Italian, German, Japanese, Korean and Chinese'],
+    he: ['תרגום: כ־860 טקסטים חדשים בממשק תורגמו לספרדית, פורטוגזית, צרפתית, איטלקית, גרמנית, יפנית, קוריאנית וסינית'],
+  },
+  {
     version: '0.180.0',
     date: '2026-12-06',
     en: ['Eleven more Czerny Op. 599 etudes in the classical library on the piece coach: Nos. 29, 31, 37, 38, 39, 50, 53, 59, 84, 94 and 96'],
