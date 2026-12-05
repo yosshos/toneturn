@@ -675,7 +675,9 @@ const RATCHETS: Record<string, { re: RegExp; scope?: Scope }> = {
   courseKeyedLiteral: { re: /\{\s*(?:ear|voice|keys|guitar|bass|drums|piano): [^{}\n]*?, (?:ear|voice|keys|guitar|bass|drums|piano): /g, scope: 'not-audio' },
 };
 /** Reviewed raises above the base ceilings (empty: none). */
-const RAISES: { ratchet: string; file: string; to: number; why: string }[] = [];
+const RAISES: { ratchet: string; file: string; to: number; why: string }[] = [
+  { ratchet: 'courseListLiteral', file: 'engine/registry/index.ts', to: 2, why: 'SPEC-COURSE-REGISTRY step 1: the registry holds COURSE_IDS and INSTRUMENT_IDS, the lists every other one derives from' },
+];
 /** Reviewed pattern edits against the base (stale once main has the new pattern). */
 const PATTERN_CHANGES: { ratchet: string; why: string }[] = [];
 /** Reviewed new ratchets the base does not have yet (stale once main has them). */
@@ -1067,6 +1069,8 @@ const LITERAL_LISTS: ListSite[] = [
   { file: 'engine/badgeText.ts', anchor: 'if (c && ', name: 'instCourse', rule: 'all' },
   { file: 'engine/channelPlan.ts', anchor: 'export const RATED_COURSES = ', name: 'RATED_COURSES', decide: 'RATED_COURSES', space: 'course', why: 'self-rated channel start (CourseStart, Settings)' },
   { file: 'engine/courses.ts', anchor: 'export const JAZZ_FOCUS_COURSES: CourseId[] = ', name: 'JAZZ_FOCUS_COURSES', rule: 'all' },
+  { file: 'engine/registry/index.ts', anchor: 'export const COURSE_IDS = ', name: 'COURSE_IDS (the registry)', rule: 'all' },
+  { file: 'engine/registry/index.ts', anchor: 'export const INSTRUMENT_IDS = ', name: 'INSTRUMENT_IDS (the registry)', content: 'the registry\'s own instrument rows: the source every instrument union derives from (SPEC-COURSE-REGISTRY §4.1)' },
   { file: 'engine/dailyAllocation.ts', anchor: 'export const DA_COURSES: readonly CourseId[] = ', name: 'DA_COURSES', decide: 'DA_COURSES', space: 'course', why: 'daily allocation (daSource)' },
   { file: 'engine/intakeVoice.ts', anchor: 'en: { none: [\'nothing\', \'none\', \'no\'], keys: ', i: 0, name: 'spoken intake words (keys)', content: 'words a learner says for an intake answer, not ids' },
   { file: 'engine/intakeVoice.ts', anchor: 'en: { none: [\'nothing\', \'none\', \'no\'], keys: [\'p', i: 1, name: 'spoken intake words (guitar)', content: 'words a learner says for an intake answer, not ids' },

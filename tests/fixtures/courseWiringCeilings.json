@@ -390,6 +390,7 @@
    "engine/offer/subScan.ts": 1,
    "engine/path.ts": 16,
    "engine/pathBonus.ts": 1,
+   "engine/registry/index.ts": 2,
    "engine/repertoire.ts": 1,
    "engine/repLibrary.ts": 3,
    "engine/sessionIds.ts": 1,
