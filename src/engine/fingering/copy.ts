@@ -128,5 +128,53 @@ export function settingsRow(o: { key: T2; hands: Hand[]; bpm?: number; fromRepor
   return { en: parts.map((p) => p.en).join(' · '), he: parts.map((p) => p.he).join(' · ') };
 }
 
+// ───────────────────────────── the in-run stop and the train run (0.182) ─────────────────────────────
+// Only what MIDI measured is named: the timing caught at a crossing note, never "wrong finger".
+
+/** A pitch class as a note name ("F♯" / "פה♯"). */
+export const pcLabel = (pc: number): T2 => {
+  const k = ((pc % 12) + 12) % 12;
+  return { en: KEY_EN[k], he: KEY_HE[k] };
+};
+/** The run's fixed words. */
+export const TRAIN = {
+  /** The take's brief line 1 (what to do). */
+  what: { en: 'Just the hand-position change, in short bursts. Fingering shown.', he: 'רק מעבר מנח היד, בפרצים קצרים. האצבוע מסומן.' },
+  free: { en: 'Free time first: the notes only.', he: 'קודם בלי קצב: רק הצלילים.' },
+  /** The manual run's button. */
+  button: { en: 'Train the change', he: 'לאמן את המעבר' },
+  /** The bar's title during the run. */
+  title: { en: 'Fingering run', he: 'ריצת אצבוע' },
+  back: { en: 'Back to the scale', he: 'חזרה לסולם' },
+} satisfies Record<string, T2>;
+const placeOf = (pc: number | null, down: boolean, hand: Hand): T2 => {
+  const way = down ? { en: 'Way down', he: 'בירידה' } : { en: 'Way up', he: 'בעלייה' };
+  const h = handOf(hand);
+  return pc === null ? { en: `${way.en}, ${h.en}`, he: `${way.he}, ${h.he}` } : { en: `${way.en} at ${pcLabel(pc).en}, ${h.en}`, he: `${way.he} ב-${pcLabel(pc).he}, ${h.he}` };
+};
+/** The stop line (one line; the run follows): "Way down at F♯, left hand: it caught at ♩100. Tempo held; now the change alone, slowly." */
+export const stopLine = (pc: number | null, down: boolean, hand: Hand, bpm: number): T2 => {
+  const p = placeOf(pc, down, hand);
+  return { en: `${p.en}: it caught at ${q(bpm)}. Tempo held; now the change alone, slowly.`, he: `${p.he}: זה נתקע ב-${q(bpm)}. הטמפו נעצר; עכשיו רק המעבר, לאט.` };
+};
+/** The stop line in a run that offers the train run by a button (no hands-free flow). */
+export const stopLineManual = (pc: number | null, down: boolean, hand: Hand, bpm: number): T2 => {
+  const p = placeOf(pc, down, hand);
+  return { en: `${p.en}: it caught at ${q(bpm)}. Tempo held at ${q(bpm)}.`, he: `${p.he}: זה נתקע ב-${q(bpm)}. הטמפו נעצר ב-${q(bpm)}.` };
+};
+/** The take's brief line 2: "Left hand · free time" / "Left hand · ♩72". */
+export const trainHow = (hand: Hand, bpm: number | null): T2 => ({ en: `${handCap(hand).en} · ${bpm === null ? 'free time' : q(bpm)}`, he: `${handCap(hand).he} · ${bpm === null ? 'בלי קצב' : q(bpm)}` });
+export const trainClean = (bpm: number): T2 => ({ en: `Clean. Now in time: ${q(bpm)}.`, he: `נקי. עכשיו בזמן: ${q(bpm)}.` });
+export const trainFaster = (bpm: number): T2 => ({ en: `Clean. Faster: ${q(bpm)}.`, he: `נקי. מהר יותר: ${q(bpm)}.` });
+/** A miss: "X — again." / "X. Slower: ♩N." (the first fault, then the count-in). */
+export const trainAgain = (fault: T2): T2 => ({ en: `${fault.en} — again.`, he: `${fault.he} — שוב.` });
+export const trainSlower = (fault: T2, bpm: number): T2 => ({ en: `${fault.en}. Slower: ${q(bpm)}.`, he: `${fault.he}. לאט יותר: ${q(bpm)}.` });
+export const trainEnd = (why: 'top' | 'budget' | 'stuck', stopBpm: number, back: number): T2 =>
+  why === 'top'
+    ? { en: `The change holds at ${q(stopBpm)}. Back to the scale at ${q(back)}.`, he: `המעבר מחזיק ב-${q(stopBpm)}. חזרה לסולם ב-${q(back)}.` }
+    : { en: `Enough for now. Back to the scale at ${q(back)}.`, he: `מספיק לעכשיו. חזרה לסולם ב-${q(back)}.` };
+/** The item at its stop: held, on to the next item (never the same tempo again). */
+export const stopHeld = (bpm: number, next: T2 | null): T2 => ({ en: `Clean. ${holdLine(bpm).en}${next ? ` ${next.en}` : ''}`, he: `נקי. ${holdLine(bpm).he}${next ? ` ${next.he}` : ''}` });
+
 /** Every fixed line (G14 checks them all). */
-export const ALL_FIXED: T2[] = [CHIP, ...Object.values(BRIEF), ...Object.values(LINE), ...Object.values(SETTINGS)];
+export const ALL_FIXED: T2[] = [CHIP, ...Object.values(BRIEF), ...Object.values(LINE), ...Object.values(SETTINGS), ...Object.values(TRAIN)];
