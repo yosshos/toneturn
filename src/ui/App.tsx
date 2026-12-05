@@ -4510,11 +4510,12 @@ export function App() {
     location.hash = `/settings/${h.id}`;
     go('settings');
   };
-  /** The Progress page's links, one per registry entry (navRegistry.ts PROGRESS_LINKS: the side menu lists the same). */
+  /** The Progress page's links, one per registry entry (navRegistry.ts PROGRESS_LINKS: the side menu lists the same),
+   *  opened by the side menu's own opener (the recordings card is a plain link to the same route). */
   const progressLink: Record<ProgressLinkId, ReactNode> = {
-    diary: <DiaryEntryCard lang={s.uiLang} onOpen={() => go('diary')} history={progress.history} />,
+    diary: <DiaryEntryCard lang={s.uiLang} onOpen={() => sideNav('diary')} history={progress.history} />,
     insights: (
-      <button className="set-card in-entry" onClick={() => go('insights')} data-open-insights="1">
+      <button className="set-card in-entry" onClick={() => sideNav('insights')} data-open-insights="1">
         <span className="in-entry-n" dir="ltr">
           <Icon k="target" size={22} />
         </span>
@@ -4529,7 +4530,7 @@ export function App() {
     ),
     // Phase 3 (SPEC-PRACTICE-IA-3 §2): logging practice away from the app sits beside the diary.
     log: (
-      <button className="set-card in-entry in-log" onClick={() => setLogOpen(true)} data-open-log="progress">
+      <button className="set-card in-entry in-log" onClick={() => sideNav('log')} data-open-log="progress">
         <span className="in-entry-n">
           <Icon k="clock" size={22} />
         </span>
