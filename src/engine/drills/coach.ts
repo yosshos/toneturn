@@ -19,6 +19,7 @@ import { classH, gateLevel, hubLearner, levelHome, rowGroups, specRowOf, specVer
 import { edgeMet, edgesInto, hasEdgesInto, isRows13, type PrereqEdge } from '../offer/graph';
 import type { OfferCtx } from '../offer/gate';
 import { achieved, climbCap, keysInProgress, reachedBpm, startBpm } from './achievement';
+import { afterMiss, warmBpm as warmOf } from './tempoRule';
 type T2 = { en: string; he: string };
 type Order = DrillSettings['keyOrder'];
 
@@ -210,6 +211,8 @@ export interface CoachTake {
   /** The click thinned on this take (owner 2026-11-27); `held`: the tempo stayed from the last take for it. */
   thin?: ThinClick;
   held?: boolean;
+  /** The session's first take on a known item, played under the working tempo (tempoRule.ts warm-up). */
+  warm?: boolean;
   /** SPEC-DIAGNOSTIC-FEEDBACK §5.3: the retake right after a void — traced as a normal take (never a probe / retention / review). */
   afterVoid?: boolean;
 }
@@ -629,7 +632,9 @@ export function coachTake(fam0: FamilyDef, c: CoachState, items: Record<string, 
     // owner 2026-12-05: a warm-up is played under the tempo already reached (its best clean × 0.94), never at the goal
     // above it — the session's first click is never its fastest
     // the shared memory (achievement.ts): a notch under the tempo reached here, by whichever module reached it
-    const warmBpm = startBpm(items, drill, targetBpmOf(level, drill));
+    // (tempoRule.ts: a warm-up is played under the working tempo, WARM_SHARE of it)
+    const start = startBpm(items, drill, targetBpmOf(level, drill));
+    const warmBpm = c.side.kind === 'warmup' ? warmOf(start) : start;
     return { drill, level, stage, bpm: stage === 'quarters' ? QUARTERS_BPM : warmBpm, demo: false, kind: c.side.kind, spec: c.side.spec };
   }
   const level = levelOf(fam, c.steps[c.step]);
@@ -637,7 +642,12 @@ export function coachTake(fam0: FamilyDef, c: CoachState, items: Record<string, 
   // Past the basics: straight to the item's tempo (SPEC-COACH-2 §3.3) — but an item never played clean gets one free
   // take first (owner: every new technique item starts rubato, then the tempo ladder; as keyCoach's never-clean rung)
   const stage = !freeOk(drill) ? null : !c.skilled ? coachStage(level, c.spec, drill, items, order) : skilledFree(drill, items) ? 'free' : null;
-  const bpm = stage === 'quarters' ? QUARTERS_BPM : tempoOf(c, level, drill, items);
+  // the session's very first take on a known item (no warm-up take before it) is the warm-up: under the working tempo
+  // (tempoRule.ts WARM_SHARE, PI §6.2א); the clean takes climb from there
+  const warm = stage === null && c.takes === 0 && c.at === undefined && !c.probe && reachedBpm(achieved(items, drill)) > 0;
+  const work = stage === 'quarters' ? QUARTERS_BPM : tempoOf(c, level, drill, items);
+  const bpm = warm ? warmOf(work) : work;
+  if (warm) return { drill, level, stage, bpm, demo: false, kind: 'main', spec: c.spec, warm: true };
   const lv = stage === null && !c.probe ? thinLv(c, drill) : 0;
   const k = thinLadder(c.thin)[lv];
   if (lv > 0) return { drill: withThin(drill, k), level, stage, bpm, demo: false, kind: 'main', spec: c.spec, thin: k, ...(c.thin?.hold ? { held: true } : {}) };
@@ -823,7 +833,7 @@ export function coachAfter(fam0: FamilyDef, c0: CoachState, take: CoachTake, m: 
       c.demo = true;
       return next(L.arp ? { he: `${ml.he}. עכשיו הארפג׳ שלו.`, en: `${ml.en}. Now its arpeggio.` } : { he: `${ml.he}. עכשיו התרגיל.`, en: `${ml.en}. Now the exercise.` });
     }
-    L.at = m.verdict === 'almost' ? Math.min(L.at ?? take.bpm, take.bpm) : Math.max(30, Math.round(take.bpm * SLOWER));
+    L.at = m.verdict === 'almost' ? Math.min(L.at ?? take.bpm, take.bpm) : afterMiss(take.bpm, notesPerBeat(take.drill));
     c.lead = L;
     return next(m.verdict === 'almost' ? { he: `כמעט. ${missLine(m).he} — שוב.`, en: `Almost. ${missLine(m).en} — again.` } : { he: `${ml.he}. לאט יותר.`, en: `${ml.en}. Slower.` });
   }
@@ -909,7 +919,10 @@ export function coachAfter(fam0: FamilyDef, c0: CoachState, take: CoachTake, m: 
       const withCeil = (n: CoachNext): CoachNext => ({ ...n, ceiling });
       // one item, one key, nothing after it (a teacher's timed key assignment): back a little and build up again
       if (c.step + 1 >= c.steps.length && c.keys.length === 1 && c.spec + 1 >= level.specs.length) {
-        c.at = Math.max(30, Math.round(best * WAVE_BACK));
+        // one tempo rule: never up after a miss or an "almost" (the wave's floor is never above the take just missed),
+        // and a clean take already at or under the wave's floor climbs from there (never the same take twice)
+        const back = Math.max(30, Math.round(best * WAVE_BACK));
+        c.at = !clean ? Math.min(back, m.verdict === 'almost' ? take.bpm : afterMiss(take.bpm, notesPerBeat(take.drill))) : take.bpm <= back + 0.5 ? climbFrom(take.bpm, m, take.drill, Math.max(back + 2, Math.round(targetBpmOf(level, take.drill) * OVER_MAX), climbCap(items, take.drill, targetBpmOf(level, take.drill)))) : back;
         c.limit = Math.max(c.limit ?? 0, best);
         // owner 2026-11-27: a drop with no word why felt arbitrary — say what set the limit, and come back to it soon
         // owner 2026-11-27: not "your limit today" — the best so far, and the climb goes on past it
@@ -955,8 +968,10 @@ export function coachAfter(fam0: FamilyDef, c0: CoachState, take: CoachTake, m: 
       c.run = 0;
       const was = c.over;
       // after a limit, the next wave goes to just above it (a few ♩ at a time there), not past it in one jump
-      const top = c.over ? (c.limit ? Math.max(c.limit + 2, Math.round(c.limit * 1.03), take.bpm + 2) : Math.round(target * OVER_MAX)) : target;
-      c.at = climbFrom(take.bpm, m, take.drill, Math.min(top, Math.round(target * OVER_MAX)));
+      // (challenge-rises-without-rank: past the target the ceiling is the stretch over the best, not a fixed 1.6 × target)
+      const roof = Math.max(Math.round(target * OVER_MAX), climbCap(items, take.drill, target));
+      const top = c.over ? (c.limit ? Math.max(c.limit + 2, Math.round(c.limit * 1.03), take.bpm + 2) : roof) : target;
+      c.at = climbFrom(take.bpm, m, take.drill, Math.min(top, roof));
       if (c.limit && take.bpm > c.limit) c.limit = take.bpm;
       const nb = coachTake(fam0, c, items, order, freeOk).bpm;
       // at the top of the arithmetic with nowhere to go: back a little and up again (never the same take)
@@ -1070,13 +1085,15 @@ export function coachAfter(fam0: FamilyDef, c0: CoachState, take: CoachTake, m: 
   c.misses++;
   c.run = 0;
   const ml = missLine(m);
-  if (c.misses === 1) return next({ he: `${ml.he} — שוב.`, en: `${ml.en} — again.` });
-  if (c.misses === 2 && take.stage === null) {
-    if (c.up > 0) c.up = Math.max(0, c.up - 2);
-    else c.slower++;
-    if (c.at) c.at = Math.max(30, Math.round(take.bpm * SLOWER));
-    return next({ he: `${ml.he}. לאט יותר.`, en: `${ml.en}. Slower.` });
+  // One tempo rule (tempoRule.ts, PI §6.1 weighted staircase, owner 2026-12-05): every timed miss drops by the measured
+  // amount (4 × the expected step at that speed, at most 15 %) — never the same tempo again, never up after a miss
+  if (take.stage === null && c.misses < MISSES_TO_PARK) {
+    c.at = afterMiss(take.bpm, notesPerBeat(take.drill));
+    c.up = 0;
+    c.slower = 0;
+    return next(c.misses === 1 ? { he: `${ml.he}. קצת לאט יותר.`, en: `${ml.en}. A little slower.` } : { he: `${ml.he}. לאט יותר.`, en: `${ml.en}. Slower.` });
   }
+  if (c.misses === 1) return next({ he: `${ml.he} — שוב.`, en: `${ml.en} — again.` });
   if (c.misses < MISSES_TO_PARK) return next({ he: `${ml.he}. שוב, בלי למהר.`, en: `${ml.en}. Again, no rush.` });
   // Parked: a weak spot to revisit; on to the next key.
   const key = c.keys[c.keyIdx];
@@ -1087,8 +1104,9 @@ export function coachAfter(fam0: FamilyDef, c0: CoachState, take: CoachTake, m: 
   if (nk === c.keyIdx && c.step + 1 >= c.steps.length) {
     c.misses = 0;
     c.almost = 0;
-    c.slower++;
-    if (c.at) c.at = Math.max(30, Math.round(take.bpm * SLOWER));
+    c.slower = 0;
+    c.up = 0;
+    if (take.stage === null) c.at = afterMiss(take.bpm, notesPerBeat(take.drill));
     return next({ he: `${ml.he}. לאט יותר, מההתחלה.`, en: `${ml.en}. Slower, from the start.` });
   }
   if (!c.weak.some((w) => w.step === c.step && w.key === key)) c.weak = [...c.weak, { step: c.step, key }];

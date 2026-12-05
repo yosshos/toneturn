@@ -19,6 +19,10 @@ import { line, PHRASES, tempoText, type CoachLine, type LinePart, type PhraseId,
 import type { CoachBackground, CoachNext, CoachState, CoachTake, FreeOk, ThinClick } from './coach';
 import { easyTake, thinLadder, thinnable, thinSay, withThin } from './coach';
 import { achieved, knownStages, reachedBpm, RETURN_SHARE } from './achievement';
+import { missShare } from './tempoRule';
+
+/** The pulse (notes per second) after a miss at `nps`: the one tempo rule's measured drop (tempoRule.ts). */
+const missDrop = (nps: number): number => nps * (1 - missShare(nps));
 import { CROSS_RHYTHM_BRIEF, CROSS_RHYTHM_FROM_TIER, hasTripletOnsets, isCrossRhythm } from './crossRhythm';
 
 type Order = DrillSettings['keyOrder'];
@@ -1039,6 +1043,17 @@ export function ksAfter(fam: FamilyDef, c0: CoachState, take: CoachTake, m: Take
     else leave = 'budget';
   };
   /** A step back (10 % or one mark); at the lowest tempo there is none (#5): the floor's help instead. */
+  /** A measured drop after a miss (tempoRule.ts): slower, without the step back that makes the next miss the limit. */
+  const dropTo = (to: number, per: number): boolean => {
+    const was = ks.bpm;
+    setPulse(fam, c, to, per);
+    if (ks.bpm < was) {
+      dir = ['slower'];
+      tempo = true;
+      return true;
+    }
+    return false;
+  };
   const stepBack = (to: number, per: number): boolean => {
     const was = ks.bpm;
     setPulse(fam, c, to, per);
@@ -1251,11 +1266,12 @@ export function ksAfter(fam: FamilyDef, c0: CoachState, take: CoachTake, m: Take
       } else {
         ks.bad++;
         ks.almost = 0;
+        // one tempo rule (tempoRule.ts): every miss drops by the measured amount; the second one is the step back
         if (ks.bad >= 2) {
           ks.bad = 0;
-          if (stepBack(Math.max(0.5, ks.nps * 0.9), ks.per)) setComfort(c, s.rung, comfortKey(d), ks.nps, true);
+          if (stepBack(Math.max(0.5, missDrop(ks.nps)), ks.per)) setComfort(c, s.rung, comfortKey(d), ks.nps, true);
           else if (!floorMiss()) dir = ['noRush'];
-        } else if (!(ks.bpm <= MIN_BPM && floorMiss())) dir = ['again'];
+        } else if (!(ks.bpm <= MIN_BPM && floorMiss()) && !dropTo(Math.max(0.5, missDrop(ks.nps)), ks.per)) dir = ['again'];
       }
     } else {
       // §3.7–§3.8: the speed stage climbs to its target by the graded step (U3); "almost" holds; two misses at a new step go
@@ -1339,10 +1355,12 @@ export function ksAfter(fam: FamilyDef, c0: CoachState, take: CoachTake, m: Take
           ks.back = false;
           ks.good = null;
           ks.bad = 0;
-          if (stepBack(g.nps * 0.9, g.per === 3 ? 2 : g.per)) ks.start = Math.min(ks.start || ks.nps, ks.nps);
+          if (stepBack(missDrop(g.nps), g.per === 3 ? 2 : g.per)) ks.start = Math.min(ks.start || ks.nps, ks.nps);
           else if (!floorMiss()) dir = ['noRush'];
         } else if (g && at > g.nps + 1e-6) {
-          if (ks.bad >= 2) {
+          // one tempo rule (tempoRule.ts): a miss drops by the measured amount; a drop that reaches the last clean pulse
+          // goes back to it (a clean take there is the limit), at once — not after a second miss at the same tempo
+          if (ks.bad >= 2 || missDrop(at) <= g.nps + 1e-6) {
             ks.back = true;
             ks.bad = 0;
             ks.per = g.per === 3 ? 2 : g.per;
@@ -1351,12 +1369,12 @@ export function ksAfter(fam: FamilyDef, c0: CoachState, take: CoachTake, m: Take
             ks.stepTakes = 0;
             dir = ['backTempo'];
             tempo = true;
-          } else dir = ['again'];
+          } else if (!dropTo(missDrop(at), per === 3 ? 2 : per)) dir = ['again'];
         } else if (ks.bad >= 2) {
           ks.bad = 0;
-          if (stepBack(at * 0.9, per === 3 ? 2 : per)) ks.start = ks.nps;
+          if (stepBack(missDrop(at), per === 3 ? 2 : per)) ks.start = ks.nps;
           else if (!floorMiss()) dir = ['noRush'];
-        } else if (!(ks.bpm <= MIN_BPM && floorMiss())) dir = ['again'];
+        } else if (!(ks.bpm <= MIN_BPM && floorMiss()) && !dropTo(missDrop(at), per === 3 ? 2 : per)) dir = ['again'];
       }
     }
     }

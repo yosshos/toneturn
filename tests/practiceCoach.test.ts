@@ -61,17 +61,20 @@ describe('practice coach (scales)', () => {
     expect(KEYS_TO_PROMOTE).toBe(2);
   });
 
-  it('a miss: again, then slower, then parked as a weak spot and on to the next key; the spot comes back', () => {
+  // owner 2026-12-05 (one tempo rule, tempoRule.ts): every timed miss drops by the measured amount — never the same tempo
+  it('a miss: a little slower, then slower, then parked as a weak spot and on to the next key; the spot comes back', () => {
     // Skip the rubato: a player past it (items played at tempo before).
     let c = coachStart(fam, {}, order, 0, { noProbe: true });
     let items: Record<string, ItemState> = {};
     const t0 = coachTake(fam, c, items, order);
     items[t0.drill.itemId] = { ...newItem(t0.drill), rubato: { free: 2, quarters: 1 } };
     const r1 = play(c, items, false);
-    expect(r1.nx.line.en).toMatch(/again/);
+    expect(r1.nx.line.en).toMatch(/A little slower/);
+    const b1 = coachTake(fam, r1.nx.state, r1.items, order).bpm;
+    expect(b1).toBeLessThan(t0.bpm);
     const r2 = play(r1.nx.state, r1.items, false);
     expect(r2.nx.line.en).toMatch(/Slower/);
-    expect(coachTake(fam, r2.nx.state, r2.items, order).bpm).toBeLessThan(t0.bpm);
+    expect(coachTake(fam, r2.nx.state, r2.items, order).bpm).toBeLessThan(b1);
     const r3 = play(r2.nx.state, r2.items, false);
     expect(MISSES_TO_PARK).toBe(3);
     c = r3.nx.state;

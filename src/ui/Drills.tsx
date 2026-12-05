@@ -197,6 +197,7 @@ import { ChannelStrip, type RunChan } from './ChannelStrip';
 import { keyMatrix, matrixShapeSteps, matrixSummary, projectionDays, type MatrixCell, type MatrixView } from '../engine/drills/keyMatrix';
 import { planFamily, rungMinutes, weekKeyFromMatrix, whyCounts, type PlanCell } from '../engine/drills/todayPlan';
 import { startBpm } from '../engine/drills/achievement';
+import { afterMiss } from '../engine/drills/tempoRule';
 import { coreTier, coreTierJob, dayKeyIfKept, provisionalTier, improvRootOf, keptWeekKey, matrixInst, priorTier, noteMatrixSeen, readMatrixView, saveMatrixView, setPlanAt, todayTech, type TodayTech } from './todayTech';
 import { coolingDown, itemStatus, withCeiling, type ItemStatus } from '../engine/drills/itemStatus';
 import { dayNo, keySessionLadder, subDrill } from '../engine/drills/stages';
@@ -2334,11 +2335,13 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
       const n = ++hfMiss.current;
       // §6.1: the diagnosis line in place of the miss line (graded as any failed take)
       const ml = dLine ? { he: dLine.he.replace(/[.]$/, ''), en: dLine.en.replace(/[.]$/, '') } : missLine(m);
-      if (n === 1) return hfSchedule({ he: `${ml.he} — שוב.`, en: `${ml.en} — again.` }, false, () => (setRes(null), setAgain(true), setTake((t) => t + 1)), !!dLine);
-      if (n === 2) return hfSchedule({ he: `${ml.he}. לאט יותר.`, en: `${ml.en}. Slower.` }, false, () => (setRes(null), setAgain(true), setBpm((b) => Math.max(30, Math.round(b * 0.9))), setTake((t) => t + 1)), !!dLine);
+      // one tempo rule (tempoRule.ts): every miss drops by the measured amount, never up after a miss; "almost" holds
+      const almost = m.verdict === 'almost';
+      if (n <= 2) return hfSchedule(almost ? { he: `כמעט. ${ml.he} — שוב.`, en: `Almost. ${ml.en} — again.` } : n === 1 ? { he: `${ml.he}. קצת לאט יותר.`, en: `${ml.en}. A little slower.` } : { he: `${ml.he}. לאט יותר.`, en: `${ml.en}. Slower.` }, false, () => (setRes(null), setAgain(true), setBpm((b) => (almost ? b : afterMiss(b, npbOf(drill)))), setTake((t) => t + 1)), !!dLine);
       return hfSchedule({ he: `נחזור לזה אחר כך.${nextTx}`, en: `We'll come back to this.${nextTx}` }, false, () => go(i + 1, true));
     }
-    setBpm(lad.next.bpm);
+    // (the same rule by hand: a clean take never lowers the tempo, a miss drops by the measured amount, "almost" holds)
+    setBpm((b) => (m.verdict === 'clean' ? Math.max(b, lad.next.bpm) : m.verdict === 'almost' ? b : afterMiss(b, npbOf(drill))));
   };
   const std = standardOfSpec(drill.spec);
   // Chords heard by a microphone can't be followed note by note: those items keep the timed take.
