@@ -19610,4 +19610,12 @@
 "𝄋 … To Coda ⊕ … D.S. al Coda → ⊕":"𝄋 … To Coda ⊕ … D.S. al Coda → ⊕",
 "𝄞 Staff":"𝄞 Portée",
 "𝅗𝅥 = hold for 2":"𝅗𝅥 = tenir 2 temps",
-"𝅗𝅥. = 3 beats · 1 (2 3)":"𝅗𝅥. = 3 temps · 1 (2 3)"}
+"𝅗𝅥. = 3 beats · 1 (2 3)":"𝅗𝅥. = 3 temps · 1 (2 3)",
+"Arpeggios build on the scale.":"Les arpèges s’appuient sur la gamme.",
+"This builds on the scale.":"Ceci s’appuie sur la gamme.",
+"First the {0} scale, then its arpeggio.":"D’abord la gamme de {0}, puis son arpège.",
+"First the {0} scale, then the exercise.":"D’abord la gamme de {0}, puis l’exercice.",
+"The scale is clean. Now its arpeggio.":"La gamme est propre. Maintenant son arpège.",
+"The scale is clean. Now the exercise.":"La gamme est propre. Maintenant l’exercice.",
+"{0}. Now its arpeggio.":"{0}. Maintenant son arpège.",
+"{0}. Now the exercise.":"{0}. Maintenant l’exercice."}

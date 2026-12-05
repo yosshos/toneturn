@@ -19610,4 +19610,12 @@
 "𝄋 … To Coda ⊕ … D.S. al Coda → ⊕":"𝄋 … To Coda ⊕ … D.S. al Coda → ⊕",
 "𝄞 Staff":"𝄞 五線譜",
 "𝅗𝅥 = hold for 2":"𝅗𝅥 = 2拍保つ",
-"𝅗𝅥. = 3 beats · 1 (2 3)":"𝅗𝅥. = 3拍 · 1 (2 3)"}
+"𝅗𝅥. = 3 beats · 1 (2 3)":"𝅗𝅥. = 3拍 · 1 (2 3)",
+"Arpeggios build on the scale.":"アルペジオはスケールの上に成り立ちます。",
+"This builds on the scale.":"これはスケールの上に成り立ちます。",
+"First the {0} scale, then its arpeggio.":"まず {0} のスケール、それからそのアルペジオ。",
+"First the {0} scale, then the exercise.":"まず {0} のスケール、それから練習。",
+"The scale is clean. Now its arpeggio.":"スケールはきれいです。次はそのアルペジオ。",
+"The scale is clean. Now the exercise.":"スケールはきれいです。次は練習。",
+"{0}. Now its arpeggio.":"{0}。次はそのアルペジオ。",
+"{0}. Now the exercise.":"{0}。次は練習。"}

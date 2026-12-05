@@ -19610,4 +19610,12 @@
 "𝄋 … To Coda ⊕ … D.S. al Coda → ⊕":"𝄋 … To Coda ⊕ … D.S. al Coda → ⊕",
 "𝄞 Staff":"𝄞 Notensystem",
 "𝅗𝅥 = hold for 2":"𝅗𝅥 = 2 Schläge halten",
-"𝅗𝅥. = 3 beats · 1 (2 3)":"𝅗𝅥. = 3 Schläge · 1 (2 3)"}
+"𝅗𝅥. = 3 beats · 1 (2 3)":"𝅗𝅥. = 3 Schläge · 1 (2 3)",
+"Arpeggios build on the scale.":"Arpeggien bauen auf der Tonleiter auf.",
+"This builds on the scale.":"Das baut auf der Tonleiter auf.",
+"First the {0} scale, then its arpeggio.":"Zuerst die Tonleiter {0}, dann ihr Arpeggio.",
+"First the {0} scale, then the exercise.":"Zuerst die Tonleiter {0}, dann die Übung.",
+"The scale is clean. Now its arpeggio.":"Die Tonleiter sitzt. Jetzt ihr Arpeggio.",
+"The scale is clean. Now the exercise.":"Die Tonleiter sitzt. Jetzt die Übung.",
+"{0}. Now its arpeggio.":"{0}. Jetzt ihr Arpeggio.",
+"{0}. Now the exercise.":"{0}. Jetzt die Übung."}
