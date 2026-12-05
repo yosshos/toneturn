@@ -3,6 +3,7 @@
 // the computer keyboard does the same. Armed after a moment, so the last note of a take never skips a page.
 import { useEffect, useRef } from 'react';
 import { midi } from '../speech/midi';
+import { isTypingTarget } from './typingTarget';
 
 /** Keys that never count (focus moves, modifiers, closing). */
 const IGNORED = new Set(['Tab', 'Escape', 'Shift', 'Control', 'Alt', 'Meta', 'CapsLock', 'AltGraph', 'ContextMenu', 'F5', 'F12']);
@@ -28,6 +29,7 @@ export function useAnyNote(on: boolean, fire: () => void, armMs = ANY_NOTE_ARM_M
     };
     const offMidi = midi.onNote((m, isOn) => void (isOn && !skipRef.current?.(m) && go()));
     const key = (e: KeyboardEvent) => {
+      if (isTypingTarget(e)) return;
       if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || IGNORED.has(e.key)) return;
       const el = e.target as HTMLElement | null;
       if (el?.closest?.('input, textarea, select, [contenteditable="true"]')) return;

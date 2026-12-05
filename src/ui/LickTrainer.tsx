@@ -69,6 +69,7 @@ const ITEM_MAIN: Record<WayIn, { en: string; he: string }> = {
 import { lickImprovChart, lickInRepertoire, TODAYS_LICK_RULES } from '../engine/lickImprov';
 import { STANDARD_CHANGES } from '../engine/standards';
 import type { MyChart, VocabCtx } from './Charts';
+import { ReportButton } from './ReportProblem';
 
 type Lang = 'he' | 'en';
 export type TakeFn = (state: ItemState, evs: RatingEvent[], xp: number, m?: { verdict: string; hands: string; cv: number | null }) => void;
@@ -526,6 +527,7 @@ export function LickTrainerScreen({ lang, settings, items, onSettings, onTake, o
         <Icon k="back" />
       </button>
       <h1>{title}</h1>
+      <ReportButton />
     </header>
   );
   const runFor = (l: Lick) => {

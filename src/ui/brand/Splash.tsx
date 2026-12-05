@@ -12,6 +12,7 @@ import { wordmark } from '../../partner';
 import { MARK, PALETTES, barLine } from './mark';
 import { decideSplash, readSplashEnv, readSplashPrefs, splashLang, writeSplashDay } from './splashDecision';
 import '../../splash.css';
+import { isTypingTarget } from '../typingTarget';
 
 /** When the full animation starts to fade, and the reduced-motion hold (ms). */
 export const SPLASH_FULL_MS = 2100;
@@ -126,7 +127,8 @@ export function BrandSplash() {
     later(() => setLeaving(true), hold);
     later(() => setPlan(null), hold + FADE_MS);
     let skipped = false;
-    const skip = () => {
+    const skip = (e?: Event) => {
+      if (isTypingTarget(e)) return;
       if (skipped) return;
       skipped = true;
       clear();

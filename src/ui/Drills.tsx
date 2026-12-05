@@ -217,6 +217,7 @@ import { demoHeardRecently, recalledBriefs, rememberDemo, sectionMode, taskBrief
 import { useBriefGate, type BriefProp } from './TaskBrief';
 import { DRILLS_BLURB, drillAreaName, drillAreaOf, drillAreaOrder, drillCourseOf, type DrillInst } from './drillAreas';
 import { countLabel } from '../engine/levelLabel';
+import { ReportButton } from './ReportProblem';
 /** Key-neutral families (rhythm, independence, mechanics): General technique under the key cards. */
 const GENERAL_FAMILY = (id: string): boolean => FAMILY_FACETS[id]?.scope === 'neutral';
 
@@ -685,6 +686,7 @@ export function Drills({ starts, tested = false, lang, settings, onSettings, ite
       ) : typeof title === 'string' ? <BidiText text={title} /> : title}</h1>
       {spark}
       {settings.midiInput && settings.activeCourse !== 'drums' && <KeysSoundButton on={settings.midiSound !== false} toggle={() => onSettings({ midiSound: settings.midiSound === false, midiSoundAsked: true })} lang={lang === 'he' ? 'he' : 'en'} />}
+      <ReportButton />
     </header>
   );
   const setDs = (p: Partial<DrillSettings>) => onSettings({ drills: { ...ds, ...p } });

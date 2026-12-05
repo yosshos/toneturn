@@ -80,6 +80,7 @@ import { nextRungs, rungOutcomes } from '../engine/runRung';
 import { loadVF } from './vexflowLoad';
 import { ReportButton } from './ReportProblem';
 import { setReportContext } from '../cloud/bugReport';
+import { isTypingTarget } from './typingTarget';
 
 /** §11.5: the answer tilt per area of the active course (the ledger's last 7 days; never blocks a lesson). */
 function lessonAreaTilt(course: CourseId | undefined, ratings: Ratings | undefined): Partial<Record<string, number>> {
@@ -331,6 +332,7 @@ export function LessonScreen({ t, lessonId, settings, autoStart, onMode, onExit,
   // Space / Enter tap the beat while a rhythm is being performed.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if (isTypingTarget(e)) return;
       if (e.repeat || (e.code !== 'Space' && e.code !== 'Enter')) return;
       if (ctrl.getView().question.kind !== 'rhythm-read' || ctrl.getView().stage !== 'question') return;
       e.preventDefault();
@@ -348,6 +350,7 @@ export function LessonScreen({ t, lessonId, settings, autoStart, onMode, onExit,
   // Never while typing in a field, and Space / Enter stay the beat in rhythm reading (above).
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if (isTypingTarget(e)) return;
       if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
       const tgt = e.target as HTMLElement | null;
       if (tgt && (tgt.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(tgt.tagName))) return;

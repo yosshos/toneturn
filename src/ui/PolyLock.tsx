@@ -14,6 +14,7 @@ import { G2Head, prefersCalm } from './Flight';
 import { TierChips } from './TierChips';
 import { InputCheck } from './InputCheck';
 import { piano } from './services';
+import { isTypingTarget } from './typingTarget';
 
 type Lang = 'he' | 'en';
 const TX = {
@@ -97,6 +98,7 @@ export function PolyLock({ lang, settings, saved, onSave, onExit, onResult, best
   useEffect(() => {
     if (phase !== 'play' && phase !== 'ready') return;
     const onKey = (e: KeyboardEvent) => {
+      if (isTypingTarget(e)) return;
       if (e.repeat) return;
       if (e.code === 'KeyF') tap('L', e.timeStamp, 'keys');
       else if (e.code === 'KeyJ') tap('R', e.timeStamp, 'keys');

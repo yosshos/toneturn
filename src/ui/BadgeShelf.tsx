@@ -13,6 +13,7 @@ import { BadgeDisc, FAMILY_HUE, glyphInk } from './BadgeDisc';
 import { RecordsStrip } from './BadgeRecords';
 import { shareCanvas } from './Stats';
 import '../badges.css';
+import { isTypingTarget } from './typingTarget';
 
 const S = {
   recent: { en: 'Recent', he: 'לאחרונה' },
@@ -259,7 +260,7 @@ function BadgeSheet({ tile, next, lang, onClose, onOpenSource }: { tile: Tile; n
   const e = tile.top;
   const nx = next.find((n) => n.def.id === e.def.id && (n.inst ?? '') === (e.inst ?? ''));
   useEffect(() => {
-    const k = (ev: KeyboardEvent) => ev.key === 'Escape' && onClose();
+    const k = (ev: KeyboardEvent) => !isTypingTarget(ev) && ev.key === 'Escape' && onClose();
     window.addEventListener('keydown', k);
     return () => window.removeEventListener('keydown', k);
   }, [onClose]);

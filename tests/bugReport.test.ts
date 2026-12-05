@@ -2,7 +2,7 @@
 // once online and keeps its caps; the payload has the table's shape (toneturn_bug_reports, 20270109000000).
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { BUG_AREAS, BUG_LIMITS, BugQueue, buildPayload, collectDetails, ConsoleRing, installConsoleCapture, scrubDeep, scrubText, type BugPayload, type KV, type SendResult } from '../src/cloud/bugReport';
+import { argText, BUG_AREAS, BUG_LIMITS, BugQueue, buildPayload, collectDetails, ConsoleRing, installConsoleCapture, scrubDeep, scrubText, sendResultOf, type BugPayload, type KV, type SendResult } from '../src/cloud/bugReport';
 import { APP_VERSION } from '../src/version';
 
 const JWT = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c';
@@ -52,6 +52,20 @@ describe('scrubber: no keys, tokens or emails leave the device', () => {
     expect(seen).toHaveLength(2);
     expect(ring.list().map((x) => x.level)).toEqual(['error', 'warn']);
     expect(ring.list()[0].msg).not.toContain('hunter22');
+  });
+});
+
+describe('console arguments: bounded work', () => {
+  it('names React elements, DOM nodes and big objects instead of stringifying them', () => {
+    expect(argText({ $$typeof: Symbol.for('react.element'), type: 'div', props: { children: 'x' } })).toBe('[React element]');
+    expect(argText({ nodeType: 1, nodeName: 'BUTTON' })).toBe('[button]');
+    const big = Object.fromEntries(Array.from({ length: 5000 }, (_, i) => [`k${i}`, 'v'.repeat(10)]));
+    expect(argText(big)).toBe('[object, large]');
+    expect(argText(Array.from({ length: 5000 }, (_, i) => i))).toBe('[array, large]');
+    expect(argText({ a: 1, b: 'two' })).toBe('{"a":1,"b":"two"}');
+    const cyc: Record<string, unknown> = {};
+    cyc.self = cyc;
+    expect(argText(cyc)).toBe('[object Object]');
   });
 });
 
@@ -125,6 +139,22 @@ describe('offline queue', () => {
     for (let i = 0; i < BUG_LIMITS.queueMax - BUG_LIMITS.perDay; i++) q.enqueue(payload(`day two ${i} text`), next + i);
     expect(q.pending()).toHaveLength(BUG_LIMITS.queueMax);
     expect(q.enqueue(payload('the queue is full'), next + 86_400_000)).toBe('full');
+  });
+  it('42xxx (no table / grant) and P0001 (server cap) park a report: the ones behind it still go', async () => {
+    expect(sendResultOf('42P01')).toBe('park');
+    expect(sendResultOf('42501')).toBe('park');
+    expect(sendResultOf('P0001')).toBe('park');
+    expect(sendResultOf('23514')).toBe('drop');
+    expect(sendResultOf('')).toBe('retry');
+    expect(sendResultOf(undefined)).toBe('retry');
+    const q = new BugQueue(memKV());
+    q.enqueue(payload('parked one here'), DAY);
+    q.enqueue(payload('goes through ok'), DAY);
+    const sent: string[] = [];
+    expect(await q.flush(async (p) => (p.text.startsWith('parked') ? 'park' : (sent.push(p.text), 'ok')), true)).toBe(1);
+    expect(sent).toEqual(['goes through ok']);
+    expect(q.pending()).toEqual([]);
+    expect(q.parked().map((x) => x.payload.text)).toEqual(['parked one here']);
   });
   it('a broken stored queue reads as empty', () => {
     const kv = memKV();

@@ -10,6 +10,7 @@ import { GLOSSARY } from '../content/glossary';
 import { COURSE_IDS } from '../engine/courses';
 import { useCourse } from './courseContext';
 import { allNavEntries, navCtxOf, type NavCtx, type NavEntry, type NavId } from './navRegistry';
+import { isTypingTarget } from './typingTarget';
 
 type Lang = 'en' | 'he';
 export type PaletteHit =
@@ -87,6 +88,7 @@ export function CommandPalette({ lang, onPick }: { lang: Lang; onPick: (h: Palet
   const hits = useMemo(() => searchIndex(index, q), [index, q]);
   useEffect(() => {
     const on = (e: KeyboardEvent) => {
+      if (isTypingTarget(e)) return;
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
         setOpen((o) => !o);

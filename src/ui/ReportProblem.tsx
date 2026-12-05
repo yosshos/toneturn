@@ -5,8 +5,11 @@
 
 import '../report.css';
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
-import { BUG_AREAS, BUG_LIMITS, buildPayload, bugQueue, collectDetails, submitBugReport, textOk, type BugArea } from '../cloud/bugReport';
+import { BUG_AREAS, BUG_LIMITS, buildPayload, bugQueue, collectDetails, reportContext, submitBugReport, textOk, type BugArea } from '../cloud/bugReport';
+import { lastInputAt, takeBusy } from './activity';
+import { piano } from './services';
 import { Icon } from './icons';
+import { isTypingTarget } from './typingTarget';
 
 type Lang = 'en' | 'he';
 
@@ -79,11 +82,66 @@ export function ReportHost({ lang }: { lang: Lang }) {
   return s.open ? <ReportSheet lang={lang} from={s.from} onClose={closeReportSheet} /> : null;
 }
 
-/** The small flag button an exercise screen puts in its top bar. */
-export function ReportButton({ lang, className }: { lang: Lang; className?: string }) {
+const ctxLang = (): Lang => (reportContext().lang === 'he' ? 'he' : 'en');
+const openFrom = (e: React.MouseEvent<HTMLButtonElement>) => {
+  e.currentTarget.blur(); // Space / Enter afterwards must not press it again
+  openReportSheet('exercise');
+};
+
+/** The small flag button an exercise screen puts in its top bar (screen-head, lesson top bar). */
+export function ReportButton({ lang, className }: { lang?: Lang; className?: string }) {
+  const l = lang ?? ctxLang();
   return (
-    <button type="button" className={`icon-btn report-btn${className ? ` ${className}` : ''}`} onClick={() => openReportSheet('exercise')} aria-label={REPORT_TX[lang].open} title={REPORT_TX[lang].open} data-report-open="exercise">
+    <button type="button" className={`icon-btn report-btn${className ? ` ${className}` : ''}`} onClick={openFrom} aria-label={REPORT_TX[l].open} title={REPORT_TX[l].open} data-report-open="exercise">
       <Icon k="flag" />
+    </button>
+  );
+}
+
+/** Idle: no take running, nothing sounding, no input for 4 s. */
+export function reportIdle(now = Date.now()): boolean {
+  const last = lastInputAt();
+  return !takeBusy() && !piano.sounding && (last === null || now - last >= 4000);
+}
+
+const rectsMeet = (a: DOMRect, b: DOMRect) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+const PLAY_AREA = 'button, a[href], input, select, textarea, [role="button"], [role="slider"], .keyboard, .piano, .kb, svg[data-keyboard], canvas';
+
+/**
+ * Screens without a top bar of their own get a small tab in the top inline-end corner, shown only while idle, only
+ * when the screen has no flag already, and never over a control or the keyboard (checked against the live layout).
+ */
+export function ReportTab({ lang }: { lang: Lang }) {
+  const [show, setShow] = useState(false);
+  const ref = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    const check = () => {
+      if (state.open || !reportIdle() || document.querySelector('[data-report-open="exercise"]')) return setShow(false);
+      const el = ref.current;
+      if (!el) return;
+      const r = el.getBoundingClientRect();
+      const hit = [...document.querySelectorAll(PLAY_AREA)].some((x) => x !== el && !el.contains(x) && !x.closest('.report-tab') && x.getClientRects().length > 0 && rectsMeet(r, x.getBoundingClientRect()));
+      setShow(!hit);
+    };
+    check();
+    const id = window.setInterval(check, 1000);
+    return () => window.clearInterval(id);
+  }, []);
+  return (
+    <button
+      ref={ref}
+      type="button"
+      className={`report-tab${show ? ' on' : ''}`}
+      aria-hidden={!show}
+      tabIndex={show ? 0 : -1}
+      onClick={(e) => {
+        e.currentTarget.blur();
+        openReportSheet('exercise');
+      }}
+      aria-label={REPORT_TX[lang].open}
+      data-report-open="tab"
+    >
+      <Icon k="flag" size={14} />
     </button>
   );
 }
@@ -105,7 +163,8 @@ export function ReportSheet({ lang, from, onClose }: { lang: Lang; from: From; o
   const preview = buildPayload({ text: text.trim().length >= BUG_LIMITS.minText ? text : '.....', area, includeDetails: include }, details);
 
   useEffect(() => {
-    const k = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    // focus outside the box (nothing typed): Escape still closes
+    const k = (e: KeyboardEvent) => !isTypingTarget(e) && e.key === 'Escape' && onClose();
     addEventListener('keydown', k);
     box.current?.focus({ preventScroll: true });
     return () => removeEventListener('keydown', k);
@@ -125,7 +184,20 @@ export function ReportSheet({ lang, from, onClose }: { lang: Lang; from: From; o
 
   return (
     <div className="sheet-backdrop" onClick={onClose}>
-      <div className="sheet report-sheet" role="dialog" aria-modal="true" aria-label={tx.title} onClick={(e) => e.stopPropagation()} data-report-sheet={from}>
+      <div
+        className="sheet report-sheet"
+        role="dialog"
+        aria-modal="true"
+        aria-label={tx.title}
+        onClick={(e) => e.stopPropagation()}
+        // keys typed here never reach the screen's shortcuts (Space starts the click, F/J tap…)
+        onKeyDown={(e) => {
+          e.stopPropagation();
+          if (e.key === 'Escape') onClose();
+        }}
+        onKeyUp={(e) => e.stopPropagation()}
+        data-report-sheet={from}
+      >
         <div className="menu-head report-head">
           <h2>{tx.title}</h2>
           <button type="button" className="icon-btn" onClick={onClose} aria-label={tx.close}>

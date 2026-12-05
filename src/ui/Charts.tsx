@@ -74,6 +74,7 @@ export interface MyChart {
 
 /** The pitch class of a chart's first chord root (null when it has none). */
 import { firstRootPc } from './chartRoot';
+import { ReportButton } from './ReportProblem';
 export { firstRootPc };
 
 const RX = {
@@ -141,6 +142,7 @@ export function ChartsScreen({ settings, onChange, onBack, onImprov, onDrill, on
             <Icon k="faders" size={20} />
           </button>
         )}
+        <ReportButton />
       </header>
       <section className="set-card">
         <div className="ch-head">
@@ -592,6 +594,7 @@ function ChartPlayer({ lang, chart, saved, onSave, onDelete, onBack, onImprov, o
           <Icon k="back" />
         </button>
         <input className="ch-title" value={title} onChange={(e) => setTitle(e.target.value.slice(0, 40))} aria-label={tx.name} />
+        <ReportButton />
       </header>
       {stdRef && (
         <ListenOriginal

@@ -23,6 +23,7 @@ import { piano } from './services';
 import { TierChips } from './TierChips';
 import { startTier, tierDef, type DynName, type TierInfo } from '../engine/gameTiers';
 import { Icon } from './icons';
+import { isTypingTarget } from './typingTarget';
 
 type Lang = 'he' | 'en';
 type Text = { en: string; he: string };
@@ -296,6 +297,7 @@ export function MelodyPuzzle({
   useEffect(() => {
     if (stage !== 'play' || !st || !puzzle) return;
     const onKey = (e: KeyboardEvent) => {
+      if (isTypingTarget(e)) return;
       const tag = (e.target as HTMLElement | null)?.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA') return;
       if (/^Digit[1-9]$/.test(e.code)) {

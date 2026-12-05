@@ -110,3 +110,40 @@ test('report a problem: from the menu and from an exercise', async ({ page }) =>
   if (url) expect(row!.details).toMatchObject({ route: 'lesson' });
   if (url) expect(String(row!.details.exercise ?? '')).not.toBe('');
 });
+
+// The flag (top bar) or the idle edge tab never sits on a control or the keyboard: a game, the metronome, a drill.
+test.describe('the report entry does not cover the play area at 320x720', () => {
+  test.use({ viewport: { width: 320, height: 720 } });
+  for (const [name, hash] of [
+    ['a game', '#/truefalse'],
+    ['the metronome', '#/metronome'],
+    ['a drill', '#/drills'],
+  ] as const) {
+    test(name, async ({ page }) => {
+      await page.goto('/');
+      await page.goto(`/${hash}`);
+      await page.waitForTimeout(5500); // idle long enough for the edge tab, if this screen has no top bar
+      const res = await page.evaluate(() => {
+        const vis = (el: Element) => {
+          const r = el.getBoundingClientRect();
+          const cs = getComputedStyle(el);
+          return r.width > 0 && r.height > 0 && cs.visibility !== 'hidden' && cs.opacity !== '0' && cs.display !== 'none';
+        };
+        const entries = [...document.querySelectorAll('[data-report-open]')].filter(vis);
+        const others = [...document.querySelectorAll('button, a[href], input, select, [role="button"], [role="slider"], .keyboard, .piano, canvas')].filter(
+          (el) => vis(el) && !el.closest('[data-report-open]') && !entries.some((e) => el.contains(e)),
+        );
+        const meet = (a: DOMRect, b: DOMRect) => a.left < b.right - 0.5 && b.left < a.right - 0.5 && a.top < b.bottom - 0.5 && b.top < a.bottom - 0.5;
+        const hits: string[] = [];
+        for (const e of entries) {
+          const r = e.getBoundingClientRect();
+          if (r.right > innerWidth + 0.5 || r.left < -0.5 || r.top < -0.5) hits.push(`${e.getAttribute('data-report-open')} off screen`);
+          for (const o of others) if (meet(r, o.getBoundingClientRect())) hits.push(`${e.getAttribute('data-report-open')} over ${o.tagName.toLowerCase()}.${(o as HTMLElement).className}`.slice(0, 120));
+        }
+        return { n: entries.length, hits, kinds: entries.map((e) => e.getAttribute('data-report-open')), h: location.hash };
+      });
+      expect(res.n).toBeGreaterThan(0);
+      expect(res.hits).toEqual([]);
+    });
+  }
+});

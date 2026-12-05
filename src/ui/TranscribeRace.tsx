@@ -33,6 +33,7 @@ import { NoteStaff } from './NoteViews';
 import { TierChips } from './TierChips';
 import { piano } from './services';
 import { TierStage } from './TierStage';
+import { isTypingTarget } from './typingTarget';
 
 const TX = {
   en: {
@@ -228,6 +229,7 @@ export function TranscribeRace({ lang, settings, saved, onSave, onExit, onResult
   useEffect(() => {
     if (phase !== 'write' && phase !== 'reveal') return;
     const onKey = (e: KeyboardEvent) => {
+      if (isTypingTarget(e)) return;
       if (e.repeat) return;
       if (phase === 'write' && e.code === 'Space') {
         e.preventDefault();

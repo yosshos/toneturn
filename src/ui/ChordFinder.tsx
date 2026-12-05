@@ -14,6 +14,7 @@ import { ChordBox } from './Instrument';
 import { piano } from './services';
 import { useStrums } from './strumListen';
 import { Icon } from './icons';
+import { ReportButton } from './ReportProblem';
 
 type Lang = 'he' | 'en';
 const TX = {
@@ -90,6 +91,7 @@ export function ChordFinder({ lang, settings, onBack }: { lang: Lang; settings: 
           <Icon k="back" />
         </button>
         <h1>{tx('title')}</h1>
+        <ReportButton />
       </header>
       <div className="seg cf-tabs" role="tablist">
         {(['listen', 'shapes'] as const).map((k) => (

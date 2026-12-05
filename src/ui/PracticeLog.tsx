@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { LOG_KINDS, LOG_MINUTES, LOG_NAME, isLog, logKind, logMinutes, logXpOn, type LogKind } from '../engine/practiceLog';
 import { localDay, type Progress } from '../storage/progress';
 import { Icon } from './icons';
+import { isTypingTarget } from './typingTarget';
 
 const TX = {
   en: { title: 'Log practice', what: 'What did you practice?', long: 'How long?', note: 'A note (optional): what you worked on, what is next', min: 'min', save: 'Save', week: 'This week, away from the app', none: 'Nothing logged this week yet.', close: 'Close', xpCap: 'Logged practice keeps your streak on up to 2 days a week, in a week with practice in the app. It earns no XP and does not fill your minutes goal.', when: 'When?', today: 'Today', yesterday: 'Yesterday', other: 'Other' },
@@ -20,7 +21,7 @@ export function PracticeLogSheet({ lang, progress, onSave, onClose }: { lang: 'e
   // owner 2026-12-01: a log may be dated today or yesterday, never earlier
   const [yesterday, setYesterday] = useState(false);
   useEffect(() => {
-    const k = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    const k = (e: KeyboardEvent) => !isTypingTarget(e) && e.key === 'Escape' && onClose();
     addEventListener('keydown', k);
     return () => removeEventListener('keydown', k);
   }, [onClose]);

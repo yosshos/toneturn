@@ -20,6 +20,8 @@ import { piano, SIMULATED } from './services';
 import { bookTake } from '../engine/vocab';
 import type { VocabCtx } from './Charts';
 import { LicksFound, type FoundUses } from './LicksFound';
+import { isTypingTarget } from './typingTarget';
+import { ReportButton } from './ReportProblem';
 
 type Tab = 'backing' | 'improv' | 'clock' | 'midi' | 'guitar';
 const KEYS = ['C', 'D♭', 'D', 'E♭', 'E', 'F', 'G♭', 'G', 'A♭', 'A', 'B♭', 'B'];
@@ -98,6 +100,7 @@ export function PerformScreen({ t, settings, onBack, onProgress, vocab }: { t: S
           <Icon k="back" />
         </button>
         <h1>{t.perfTitle}</h1>
+        <ReportButton />
       </header>
       <div className="seg perf-tabs" role="tablist">
         {(['backing', 'improv', 'clock', 'midi', 'guitar'] as Tab[]).map((x) => (
@@ -600,6 +603,7 @@ function InnerClock({ t, ctl, onProgress: _onProgress }: { t: Strings; ctl: Reac
   };
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if (isTypingTarget(e)) return;
       if (e.code === 'Space' && phase === 'running') {
         e.preventDefault();
         tap();

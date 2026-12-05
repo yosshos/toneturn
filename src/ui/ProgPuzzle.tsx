@@ -6,6 +6,7 @@ import type { Settings } from '../storage/progress';
 import { localDay } from '../storage/progress';
 import { piano } from './services';
 import { Icon } from './icons';
+import { ReportButton } from './ReportProblem';
 
 const DEG: Record<PChord, [number, 'maj' | 'min']> = { I: [0, 'maj'], ii: [2, 'min'], iii: [4, 'min'], IV: [5, 'maj'], V: [7, 'maj'], vi: [9, 'min'], bVII: [10, 'maj'] };
 const label = (c: PChord) => c.replace('b', '♭');
@@ -69,6 +70,7 @@ ${inviteTail(lang)}`, appHome());
         <h1>
           {tx.title} <small dir="ltr">#{pz.n}</small>
         </h1>
+        <ReportButton />
       </header>
       <p className="field-hint">{tx.how}</p>
       <button className="btn primary" onClick={() => void play(pz.chords)} data-pp-listen="1">

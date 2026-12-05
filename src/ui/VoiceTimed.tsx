@@ -37,6 +37,7 @@ import { scatDetailRows, songDetailRows, timeDetailRows, type ScatChorus } from 
 import { improvReportBy } from '../engine/perform';
 import type { LessonResult, Progress, Settings, VocalTake } from '../storage/progress';
 import type { Strings } from '../i18n/strings';
+import { ReportButton } from './ReportProblem';
 
 type Lang = 'he' | 'en';
 const fill = (s: string, v: Record<string, string | number>) => Object.entries(v).reduce((a, [k, x]) => a.replaceAll(`{${k}}`, String(x)), s);
@@ -232,6 +233,7 @@ export function TimedSession({ t, settings, range, level, items, onExit, onProgr
       <main className="panel-screen vocal vtimed">
         <header className="screen-head">
           <h1>{title}</h1>
+          <ReportButton />
         </header>
         <section className="vocal-summary" aria-live="polite">
           <div className="big-score">{Math.round(summary.score * 100)}%</div>
@@ -253,6 +255,7 @@ export function TimedSession({ t, settings, range, level, items, onExit, onProgr
             <Icon k="back" />
           </button>
           <h1>{L(VT.calTitle)}</h1>
+          <ReportButton />
         </header>
         <p className="field-hint">{L(VT.calWhy)}</p>
         <LatencyCalibrate lang={lang} values={{ micLatencyMs: settings.micLatencyMs }} sources={['mic']} initial="mic" onSave={(p) => (onSettings(p), setCalDone(true))} />
@@ -271,6 +274,7 @@ export function TimedSession({ t, settings, range, level, items, onExit, onProgr
             <Icon k="back" />
           </button>
           <h1>{title}</h1>
+          <ReportButton />
         </header>
         <MySongPick lang={lang} range={range} onReady={(plan, buffer, id) => setMine({ plan, buffer, id })} />
       </main>
@@ -310,6 +314,7 @@ export function TimedSession({ t, settings, range, level, items, onExit, onProgr
           <Icon k="back" />
         </button>
         <h1>{test ? test.title : title}</h1>
+        <ReportButton />
       </header>
       {test?.head}
       <p className="field-hint">

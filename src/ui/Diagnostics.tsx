@@ -21,6 +21,7 @@ import { APP_VERSION } from '../version';
 import { captureStats, onCaptureState, type CaptureStats } from '../speech/practiceCapture';
 import { LOCALES } from '../i18n/locales';
 import { recognizerTag } from '../engine/speechLocale';
+import { ReportButton } from './ReportProblem';
 
 /** Every language spoken answers can be recognised in (engine/speechLocale.ts). */
 const REC_TAGS = LOCALES.map((l) => recognizerTag(l.code));
@@ -203,6 +204,7 @@ export function Diagnostics({ t, settings, onBack }: { t: Strings; settings: Set
           <Icon k="back" />
         </button>
         <h1>{t.diagnostics}</h1>
+        <ReportButton />
       </header>
 
       <section className="diag-card">

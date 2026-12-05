@@ -64,6 +64,7 @@ import { refreshReserve, sessionAudioOf } from '../storage/recExtras';
 import { bgPlayer } from '../audio/bgPlayer';
 import { Icon, type IconKey } from './icons';
 import { intlTag } from '../i18n/translate';
+import { isTypingTarget } from './typingTarget';
 
 type Lang = 'en' | 'he';
 const RX2Compare = { en: 'Compare', he: 'להשוות' };
@@ -1041,6 +1042,7 @@ function PlayerBody({ take, lang, onBack, onOpen }: { take: RecTake; lang: Lang;
   // Keyboard (desktop): Space plays, L loops, A / B set points, [ ] speed.
   useEffect(() => {
     const on = (e: KeyboardEvent) => {
+      if (isTypingTarget(e)) return;
       if ((e.target as HTMLElement)?.closest('input, textarea')) return;
       if (e.key === ' ') (e.preventDefault(), toggle());
       else if (e.key === 'l' || e.key === 'L') setLoopOn((x) => !x);

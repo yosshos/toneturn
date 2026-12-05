@@ -3,6 +3,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { Icon } from './icons';
+import { ReportButton } from './ReportProblem';
 
 const TX = {
   en: { title: 'Slow down', pick: 'Open an audio file', hint: 'Your own recordings only. The file stays on this device.', speed: 'Speed', setA: 'Set A', setB: 'Set B', clear: 'Clear loop', back: 'Back', play: 'Play', pause: 'Pause', other: 'Another file', loop: 'Loop' },
@@ -126,6 +127,7 @@ export function SlowDownScreen({ lang, onBack }: { lang: 'en' | 'he'; onBack: ()
           <Icon k="back" />
         </button>
         <h1>{tx.title}</h1>
+        <ReportButton />
       </header>
       <label className={`btn ${url ? 'ghost small' : ''} sd-pick`}>
         {url ? tx.other : tx.pick}

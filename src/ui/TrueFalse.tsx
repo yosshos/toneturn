@@ -24,6 +24,7 @@ import { Icon } from './icons';
 import { G2Head } from './Flight';
 import { useStudioFrame } from './GameCover';
 import { GameCeleArt } from './GameCele';
+import { isTypingTarget } from './typingTarget';
 
 type Mode = 'solo' | 'duel' | 'online';
 const PICK_KEY = 'toneturn.tfTopics';
@@ -326,6 +327,7 @@ function SoloRun({ t, settings, topics, level, tier, perMs, best, bestKey, resum
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if (isTypingTarget(e)) return;
       if (e.key === 'ArrowLeft' || e.key.toLowerCase() === 't') answer(true);
       if (e.key === 'ArrowRight' || e.key.toLowerCase() === 'f' || e.key.toLowerCase() === 'b') answer(false);
     };

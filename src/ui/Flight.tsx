@@ -38,6 +38,7 @@ import type { Settings } from '../storage/progress';
 import { piano, SIMULATED } from './services';
 import { Icon } from './icons';
 import { CoverHero, docLang, HudSegs, useGameFrame } from './GameCover';
+import { isTypingTarget } from './typingTarget';
 
 export type Game2 = 'flight' | 'pitch-memory' | 'name-tune' | 'tune-up';
 export interface Game2Result {
@@ -603,6 +604,7 @@ export function Flight({ lang, settings, saved, onSave, onExit, onResult, best, 
   useEffect(() => {
     if (phase !== 'play' || !touch) return;
     const onKey = (e: KeyboardEvent) => {
+      if (isTypingTarget(e)) return;
       const g = game.current;
       if (!g) return;
       const dir = e.code === 'ArrowUp' || e.code === 'KeyW' ? 1 : e.code === 'ArrowDown' || e.code === 'KeyS' ? -1 : 0;

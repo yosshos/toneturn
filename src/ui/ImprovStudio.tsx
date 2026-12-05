@@ -46,6 +46,7 @@ import { HarrisWay } from './HarrisWay';
 import { harrisTierOf, type HarrisTier } from '../engine/harrisTrack';
 import { buildRotationSheet, gradeRotation, improvTake, type ImprovTake, type RotationGrade } from '../engine/rotationSheet';
 import type { ModeStats } from '../engine/rotation';
+import { ReportButton } from './ReportProblem';
 
 type Lang = 'en' | 'he';
 type Mode = 'scales' | 'rules' | 'phrasing' | 'vary' | 'trade' | 'useit';
@@ -488,6 +489,7 @@ export function ImprovStudioScreen({ settings, onBack, onOpenChart, onLickUsed, 
         </button>
         <h1>{tx.title}</h1>
         {title}
+        <ReportButton />
       </header>
       {/* COURSE-FEEDBACK-UI §4.7: the modes as one segmented control with short labels (fits 288 px); the full name is
           the button's accessible name. */}

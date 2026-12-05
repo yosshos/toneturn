@@ -11,6 +11,7 @@ import { inTune, midiToHzA, presetById, TUNER_PRESETS, TunerSmoother, tunerReadi
 import { piano } from './services';
 import type { AccessError } from '../game/adapters';
 import { Icon } from './icons';
+import { ReportButton } from './ReportProblem';
 
 type Lang = 'he' | 'en';
 const TX = {
@@ -77,6 +78,7 @@ export function Tuner({ lang, settings, onChange, onBack }: { lang: Lang; settin
           <Icon k="back" />
         </button>
         <h1>{tx.title}</h1>
+        <ReportButton />
       </header>
       <label className="tuner-preset">
         <span>{tx.preset}</span>

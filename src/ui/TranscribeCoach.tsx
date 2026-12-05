@@ -18,6 +18,7 @@ import { comparePhrase, DEGREE_NAMES, gradeDegrees, heardOfPlayed, phraseBeats, 
 import { calOf, LickRun, lickInstrumentOf, Stars, type TakeFn } from './LickTrainer';
 import { Icon } from './icons';
 import { LicksHead } from './LicksHead';
+import { ReportButton } from './ReportProblem';
 
 type Lang = 'he' | 'en';
 const TX = {
@@ -74,6 +75,7 @@ export function TranscribeCoachScreen({ lang, settings, items, onSettings, onTak
         <Icon k="back" />
       </button>
       <h1>{title}</h1>
+      <ReportButton />
     </header>
   );
   if (piece?.phrases.length && level === null)

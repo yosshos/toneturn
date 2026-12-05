@@ -123,27 +123,33 @@
 .report-btn {
   opacity: 0.7;
 }
-/* exercise screens without their own flag: a small tab on the inline-end edge */
+/* screens without a top bar of their own: a small tab in the top inline-end corner, only while idle (ReportTab) */
 .report-tab {
   position: fixed;
-  inset-inline-end: 0;
-  top: 42%;
+  top: calc(env(safe-area-inset-top, 0px) + 6px);
+  inset-inline-end: calc(env(safe-area-inset-right, 0px) + 6px);
   z-index: 40;
-  width: 26px;
-  height: 38px;
+  width: 30px;
+  height: 30px;
   display: grid;
   place-items: center;
   padding: 0;
   border: 1px solid var(--line, rgba(127, 127, 127, 0.4));
-  border-inline-end: 0;
-  border-start-start-radius: 10px;
-  border-end-start-radius: 10px;
+  border-radius: 10px;
   background: var(--card);
   color: var(--ink);
-  opacity: 0.55;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 0.2s;
   cursor: pointer;
 }
-.report-tab:hover,
-.report-tab:focus-visible {
+.report-tab.on {
+  opacity: 0.6;
+  visibility: visible;
+  pointer-events: auto;
+}
+.report-tab.on:hover,
+.report-tab.on:focus-visible {
   opacity: 1;
 }

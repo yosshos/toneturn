@@ -72,14 +72,29 @@ export class ConsoleRing {
   }
 }
 
-function argText(a: unknown): string {
-  if (typeof a === 'string') return a;
-  if (a instanceof Error) return `${a.name}: ${a.message}`;
-  if (a == null || typeof a !== 'object') return String(a);
+/** The most characters an object is turned into; bigger ones are named, not stringified (no work in a hot log path). */
+export const ARG_BUDGET = 2000;
+class TooBig extends Error {}
+
+export function argText(a: unknown): string {
+  if (typeof a === 'string') return a.length > ARG_BUDGET ? a.slice(0, ARG_BUDGET) : a;
+  if (a instanceof Error) return `${a.name}: ${a.message}`.slice(0, ARG_BUDGET);
+  if (a == null || (typeof a !== 'object' && typeof a !== 'function')) return String(a);
+  if (typeof a === 'function') return '[function]';
+  const o = a as { $$typeof?: unknown; nodeType?: unknown; nodeName?: unknown };
+  if (o.$$typeof !== undefined) return '[React element]';
+  if (typeof o.nodeType === 'number') return `[${String(o.nodeName ?? 'node').toLowerCase()}]`;
+  let budget = ARG_BUDGET;
   try {
-    return JSON.stringify(a)?.slice(0, 400) ?? '';
-  } catch {
-    return Object.prototype.toString.call(a);
+    const out = JSON.stringify(a, (k, v) => {
+      budget -= k.length + (typeof v === 'string' ? v.length : 8);
+      if (budget < 0) throw new TooBig();
+      if (v && typeof v === 'object' && (v as { $$typeof?: unknown }).$$typeof !== undefined) return '[React element]';
+      return v;
+    });
+    return (out ?? '').slice(0, 400);
+  } catch (e) {
+    return e instanceof TooBig ? `[${Array.isArray(a) ? 'array' : 'object'}, large]` : Object.prototype.toString.call(a);
   }
 }
 
@@ -102,8 +117,15 @@ export function installConsoleCapture(c: Pick<Console, 'error' | 'warn'> = conso
     };
   }
   if (c === console && typeof window !== 'undefined') {
-    window.addEventListener('error', (e) => ring.push('error', [e.error ?? e.message]));
-    window.addEventListener('unhandledrejection', (e) => ring.push('error', ['unhandled rejection:', (e as PromiseRejectionEvent).reason]));
+    const safe = (f: () => void) => {
+      try {
+        f();
+      } catch {
+        /* the capture never throws inside an error handler */
+      }
+    };
+    window.addEventListener('error', (e) => safe(() => ring.push('error', [e.error ?? e.message])));
+    window.addEventListener('unhandledrejection', (e) => safe(() => ring.push('error', ['unhandled rejection:', (e as PromiseRejectionEvent).reason])));
   }
 }
 
@@ -243,11 +265,16 @@ export interface QueuedReport {
   payload: BugPayload;
 }
 
-/** 'ok' sent, 'retry' keep it for later (offline, signed out, server busy), 'drop' the server refused it for good. */
-export type SendResult = 'ok' | 'retry' | 'drop';
+/**
+ * 'ok' sent; 'retry' keep it for later (offline, signed out, network); 'drop' the server refused the row for good
+ * (check / data errors); 'park' the server cannot take it now (table missing or no grant: 42xxx; the daily cap: P0001) —
+ * moved aside to a parked list so it never blocks the reports behind it.
+ */
+export type SendResult = 'ok' | 'retry' | 'drop' | 'park';
 
 const QUEUE_KEY = 'tt.bugreports.queue';
 const DAY_KEY = 'tt.bugreports.day';
+const PARK_KEY = 'tt.bugreports.parked';
 
 /** Reports waiting to be sent, kept in storage across reloads; a daily cap on what the player may send. */
 export class BugQueue {
@@ -268,6 +295,16 @@ export class BugQueue {
   private save(list: QueuedReport[]) {
     this.mem = list;
     this.kv.set(QUEUE_KEY, JSON.stringify(list));
+  }
+
+  /** Reports the server could not take (kept on the device, out of the queue's way). */
+  parked(): QueuedReport[] {
+    try {
+      const v = JSON.parse(this.kv.get(PARK_KEY) ?? '[]') as QueuedReport[];
+      return Array.isArray(v) ? v : [];
+    } catch {
+      return [];
+    }
   }
 
   /** Reports sent (queued) today on this device. */
@@ -311,6 +348,7 @@ export class BugQueue {
             r = 'retry';
           }
           if (r === 'retry') break;
+          if (r === 'park') this.kv.set(PARK_KEY, JSON.stringify([...this.parked(), q].slice(-BUG_LIMITS.queueMax)));
           this.save(this.pending().filter((x) => x.id !== q.id));
           if (r === 'ok') sent++;
         }
@@ -336,8 +374,18 @@ export async function sendBugReport(p: BugPayload): Promise<SendResult> {
   if (!data.session) return 'retry';
   const { error } = await sb.from('toneturn_bug_reports').insert({ text: p.text, area: p.area, details: p.details, app_version: p.app_version });
   if (!error) return 'ok';
-  // a row the table refuses for good (check / data errors): drop it; the daily cap (P0001), auth and network: retry later
-  return /^(22|23)/.test(error.code ?? '') ? 'drop' : 'retry';
+  return sendResultOf(error.code);
+}
+
+/**
+ * A server error → what the queue does: check / data errors (22xxx, 23xxx) drop the row; no table / no grant (42xxx)
+ * and the server's daily cap (P0001) park it, so the rest still go; anything else (auth, network) retries later.
+ */
+export function sendResultOf(code: string | null | undefined): SendResult {
+  const c = code ?? '';
+  if (/^(22|23)/.test(c)) return 'drop';
+  if (/^42/.test(c) || c === 'P0001') return 'park';
+  return 'retry';
 }
 
 const isOnline = () => typeof navigator === 'undefined' || navigator.onLine !== false;

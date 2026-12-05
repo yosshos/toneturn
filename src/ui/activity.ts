@@ -33,7 +33,7 @@ export function installActivity(): void {
   wireMicActivity();
   const on = () => log.note(Date.now());
   window.addEventListener('pointerdown', on, { passive: true, capture: true });
-  window.addEventListener('keydown', on, { capture: true });
+  window.addEventListener('keydown', on, { capture: true }); // typing-ok: not a shortcut (activity / wake)
   window.addEventListener('wheel', on, { passive: true, capture: true });
   try {
     midi.onNote((_n, down) => {

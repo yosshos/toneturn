@@ -11,6 +11,7 @@
 import { useEffect, type RefObject } from 'react';
 import type { Anim, Art, Cut } from './kit';
 import { autoNod } from './Paper';
+import { isTypingTarget } from '../typingTarget';
 
 /** The vocabulary with each motion's length (ms, before the 80 ms stagger steps). Mirrors src/paper-motion.css. */
 export const MOTION_MS: Record<Anim | 'lift', number> = {
@@ -123,7 +124,7 @@ export function installIconTaps(doc: Document = document) {
     playIcon(host, 'tap');
   };
   doc.addEventListener('pointerdown', (e) => (e.button ? undefined : fire(e.target)), { capture: true, passive: true });
-  doc.addEventListener('keydown', (e) => (e.key === 'Enter' || e.key === ' ' ? fire(e.target) : undefined), { capture: true, passive: true });
+  doc.addEventListener('keydown', (e) => (!isTypingTarget(e) && (e.key === 'Enter' || e.key === ' ') ? fire(e.target) : undefined), { capture: true, passive: true });
 }
 
 /** The only two ambient motions, and where they live (tests/iconMotion.test.ts holds the list). */

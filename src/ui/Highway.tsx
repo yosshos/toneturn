@@ -48,6 +48,7 @@ import { Icon } from './icons';
 import { G2Head } from './Flight';
 import { useStudioFrame } from './GameCover';
 import { GameCeleArt } from './GameCele';
+import { isTypingTarget } from './typingTarget';
 
 /** A tier sets the level of each song chip (its levels in turn), the tempo and the pitch lanes (GAMES_TIERS_PLAN). */
 function withTier(o: HighwayOptions, t: DynName | undefined): HighwayOptions {
@@ -510,6 +511,7 @@ export function Highway({
   useEffect(() => {
     if (stage !== 'play' || opts.mode !== 'tap') return;
     const onKey = (e: KeyboardEvent) => {
+      if (isTypingTarget(e)) return;
       if (e.repeat) return;
       if (e.code === 'Space' || e.code === 'Enter') {
         e.preventDefault();

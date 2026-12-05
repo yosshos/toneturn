@@ -313,7 +313,7 @@ import { APP_VERSION, unseenChanges } from '../version';
 import { params, piano, SIMULATED, store, tts } from './services';
 import { midi } from '../speech/midi';
 import { installBugReportFlush, setReportContext, setReportProbe } from '../cloud/bugReport';
-import { openReportSheet, ReportHost } from './ReportProblem';
+import { ReportHost, ReportTab } from './ReportProblem';
 import { RepertoireScreen } from './lazyScreens';
 import { engineArg, engineHash, isEngineRoute, legacyPracticeHash, practiceRouteOf, repHash, type RepView, type WayIn } from './practiceRoutes';
 import { stepChannelOf, type StepChannel } from '../engine/stepChannel';
@@ -1161,7 +1161,7 @@ export function App() {
       if (!piano.audioRunning) void piano.unlock().catch(() => {});
     };
     addEventListener('pointerdown', wake, true);
-    addEventListener('keydown', wake, true);
+    addEventListener('keydown', wake, true); // typing-ok: not a shortcut (activity / wake)
     document.addEventListener('visibilitychange', wake);
     return () => {
       offN();
@@ -6354,11 +6354,7 @@ export function App() {
       )}
       </ScreenBoundary>
       {isTab && !mini && <TabBar t={t} route={route as TabId} onGo={(r) => go(r)} />}
-      {reportTab && (
-        <button type="button" className="report-tab" onClick={() => openReportSheet('exercise')} aria-label={s.uiLang === 'he' ? 'דיווח על בעיה' : 'Report a problem'} data-report-open="tab">
-          <Icon k="flag" size={14} />
-        </button>
-      )}
+      {reportTab && <ReportTab lang={s.uiLang} />}
       <ReportHost lang={s.uiLang} />
     </div>
     {runNote && (

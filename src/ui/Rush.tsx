@@ -44,6 +44,7 @@ import { startTier, tierAllowed, tierDef, type DynName, type TierInfo } from '..
 import { judgeStrum } from '../engine/chordFinder';
 import { useStrums } from './strumListen';
 import { Icon } from './icons';
+import { isTypingTarget } from './typingTarget';
 
 type Lang = 'he' | 'en';
 type Bi = { en: string; he: string };
@@ -339,6 +340,7 @@ export function Rush({ lang, settings, mode, saved, onSave, onExit, onResult, be
   useEffect(() => {
     if (stage !== 'play') return;
     const onKey = (e: KeyboardEvent) => {
+      if (isTypingTarget(e)) return;
       if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
       const tag = (e.target as HTMLElement | null)?.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA') return;

@@ -17,6 +17,7 @@ import { ChordBox, KeysPad, Neck } from './Instrument';
 import { piano } from './services';
 import { useStrums } from './strumListen';
 import { Icon } from './icons';
+import { ReportButton } from './ReportProblem';
 
 type Lang = 'he' | 'en';
 const STD = TUNINGS[0];
@@ -63,6 +64,7 @@ export function ChordBuilder({ lang, settings, course, onBack, onResult }: { lan
           <Icon k="back" />
         </button>
         <h1>{tx('title')}</h1>
+        <ReportButton />
       </header>
       <div className="seg cf-tabs" role="tablist">
         {(['chord', 'cadence'] as const).map((k) => (
