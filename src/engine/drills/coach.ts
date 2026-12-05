@@ -15,8 +15,8 @@ import { ksAfter, ksStart, ksSummary, ksTake, ksTimeUp, stepQuality, type KsStat
 import { notesPerBeat } from './analyze';
 import { PHRASES, tempoText, type CoachLine } from './coachPhrases';
 import { itemStatus } from './itemStatus';
-import { classH, gateLevel, hubLearner, levelHome, rowGroups, specVerdict, type ClassHPick, type HubInst } from './offerLevel';
-import { edgeMet, hasEdgesInto, isRows13, type PrereqEdge } from '../offer/graph';
+import { classH, gateLevel, hubLearner, levelHome, rowGroups, specRowOf, specVerdict, type ClassHPick, type HubInst } from './offerLevel';
+import { edgeMet, edgesInto, hasEdgesInto, isRows13, type PrereqEdge } from '../offer/graph';
 import type { OfferCtx } from '../offer/gate';
 import { achieved, climbCap, keysInProgress, reachedBpm, startBpm } from './achievement';
 type T2 = { en: string; he: string };
@@ -441,20 +441,29 @@ function leadSpecs(src: LevelDef, target: LevelDef): LevelDef['specs'] {
  * the hands the target needs (arpeggios-1, each hand → scales-1 RH and LH; arpeggios-3, hands together → scales-3).
  * null = no lead-in (not blocked, or blocked by a flow edge: the class H redirect stays for those).
  */
-function leadSrcOf(fam: FamilyDef, level: LevelDef, items: Record<string, ItemState>, inst: HubInst, selector: 'coach.start' | 'coach.next'): LeadSrc | null {
+function leadSrcOf(fam: FamilyDef, level: LevelDef, items: Record<string, ItemState>, inst: HubInst, selector: 'coach.start' | 'coach.next', k = 0): LeadSrc | null {
   if (!hasEdgesInto(`tech:${level.id}`)) return null;
   const { fams, learner } = hubLearner(inst, items);
   const ctx = ctxOfCoach(inst, selector);
   if (gateLevel(fam.id, level, learner, ctx)) return null;
-  const v = specVerdict(fam.id, level, 0, learner, ctx);
-  const rows = v.unmet.filter(isRows13);
-  const e = rows[0];
-  if (!e || e.source !== 'owner' || rows.some((x) => x.source !== 'owner')) return null;
+  // every spec held only by owner-named edges (a two-row level, arpeggios-3 / -6: the major scale edge on its major
+  // specs, the minor scale edge on its minor ones — review N1)
+  const unmet = level.specs.map((_, j) => specVerdict(fam.id, level, j, learner, ctx).unmet.filter(isRows13));
+  if (unmet.some((rows) => !rows.length || rows.some((x) => x.source !== 'owner'))) return null;
+  const sk = Math.max(0, Math.min(level.specs.length - 1, k));
+  // a spec on both rows (arpeggios-3's triads) is judged on the major row first: its own kind picks the edge here — a
+  // minor triad leads in with the minor scale, a major one with the major scale
+  const sp0 = level.specs[sk] as LevelDef['specs'][number] & { minor?: boolean; kind?: string };
+  const unmetOwner = (x: PrereqEdge) => isRows13(x) && x.source === 'owner' && !edgeMet(x, learner);
+  const e = edgesInto(`tech:${level.id}`, { group: sp0.minor ? 'minor' : 'major', kind: String(sp0.kind ?? '') }).find(unmetOwner) ?? unmet[sk][0];
+  // the hands of the specs of the same kind (the minor specs' lead-in has the minor specs' hands)
+  const row = specRowOf(fam.id, sp0);
+  const target = { ...level, specs: level.specs.filter((sp) => specRowOf(fam.id, sp) === row && !!(sp as { minor?: boolean }).minor === !!sp0.minor) };
   let first: LeadSrc | null = null;
   for (const f of e.from) {
     const h = levelHome(fams, f.node);
     if (!h || h.fam.id === fam.id) continue;
-    const specs = leadSpecs(h.level, level);
+    const specs = leadSpecs(h.level, target);
     if (specs.length) return { edge: e, off: f.off ?? 0, family: h.fam.id, level: { ...h.level, specs } };
     first ??= { edge: e, off: f.off ?? 0, family: h.fam.id, level: { ...h.level, specs: h.level.specs.slice(0, 1) } };
   }
@@ -472,7 +481,7 @@ function leadFor(fam: FamilyDef, c: CoachState, items: Record<string, ItemState>
   const level = levelOf(fam, c.steps[c.step]);
   const key = c.keys[c.keyIdx];
   if (key === undefined) return null;
-  const L = leadSrcOf(fam, level, items, c.gate.inst, 'coach.next');
+  const L = leadSrcOf(fam, level, items, c.gate.inst, 'coach.next', c.spec);
   if (!L) return null;
   const at = (((key + L.off) % 12) + 12) % 12;
   if (!levelKeys(L.level, order).includes(at)) return null;
@@ -512,8 +521,9 @@ function backToOrigin(screen: FamilyDef, c: CoachState, items: Record<string, It
 
 /** The line that opens a lead-in: why the scale comes first, in this key. */
 function leadLineOf(lead: NonNullable<CoachState['lead']>, d: Drill): T2 {
-  const en0 = d.title.en.split(' · ')[0];
-  const he0 = d.title.he.split(' · ')[0];
+  // review N2: the scale's name only ("A♭ major", "C blues"), whatever the title's shape ("C blues scale, 1 oct" too)
+  const en0 = d.title.en.split(/ · |, /)[0].replace(/\s+scale\b.*$/i, '').trim();
+  const he0 = d.title.he.split(/ · |, /)[0].replace(/^סולם\s+/, '').replace(/\s+סולם\b.*$/, '').trim();
   const head = lead.arp ? PHRASES.leadArp : PHRASES.leadOn;
   const then = lead.arp ? { en: `First the ${en0} scale, then its arpeggio.`, he: `קודם סולם ${he0}, ואז הארפג׳ שלו.` } : { en: `First the ${en0} scale, then the exercise.`, he: `קודם סולם ${he0}, ואז התרגיל.` };
   return { en: `${head.en} ${then.en}`, he: `${head.he} ${then.he}` };
@@ -796,7 +806,8 @@ export function coachAfter(fam0: FamilyDef, c0: CoachState, take: CoachTake, m: 
         return next(praise);
       }
       if (L.spec + 1 < L.level.specs.length) {
-        c.lead = { ...L, spec: L.spec + 1, clean: 0 };
+        // review S1: the next hand starts from its own comfortable tempo, not the one this hand settled at
+        c.lead = { ...L, spec: L.spec + 1, clean: 0, at: undefined };
         return next(praise);
       }
       c.lead = undefined;
