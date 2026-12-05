@@ -421,9 +421,10 @@ function enter(fam: FamilyDef, c: CoachState, step: number, items: Record<string
   const cf = comfortOf(c, l, items);
   // owner 2026-12-05 (one shared achievement memory): the item's own tempo reached, in any module, opens it a notch under
   // there (achievement.ts RETURN_SHARE) — the session's comfort for the kind (set by a slower form: contrary motion) never
-  // holds it below; never above the stage's target
+  // holds it below. Review B1: not capped at the stage's target either — a learner past it starts a notch under where
+  // they are (capped, the start fell to the target every session and the take there was saved as the new tempo)
   const ownR = (achieved(items, d).ownLast * Math.max(0.25, notesPerBeat(d))) / 60;
-  const ownStart = ownR > 0 ? Math.min(s.kind === 'speed' ? ks.target : targetNps(l, d), Math.round(ownR * RETURN_SHARE * 100) / 100) : 0;
+  const ownStart = ownR > 0 ? Math.round(ownR * RETURN_SHARE * 100) / 100 : 0;
   const comfort = Math.max(cf, (s.code !== 'run' && ks.flow?.[flowKey(fam, s, d)]) || 0, ownStart);
   // a review at a tempo already played (the target reached) is not a jump: no 10 % cap
   // (a tempo the item itself already reached is not a jump either: no 10 % cap from the slower form played before it)

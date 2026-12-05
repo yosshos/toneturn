@@ -20,6 +20,7 @@ import type { PhraseId, T2 } from './coachPhrases';
 import { drillInst, type TierInst } from './tierBounds';
 import { stretchSwitches } from './switchMeasure';
 import { stageKnown } from './achievement';
+import { cleanAt, reachedOf } from './reached';
 
 export type StageKind = 'coord' | 'speed';
 export type RungWhat = 'scale' | 'thirds' | 'triads' | 'sevenths' | 'other';
@@ -137,21 +138,21 @@ export const kindClean = (items: Record<string, ItemState>, kind: string): boole
  * (its history), at the item's own notes per beat (`pb4` in the id = 16ths), else `npb`. 0 = never clean.
  */
 export function lastCleanNps(items: Record<string, ItemState>, key: string, npb: number): number {
-  const xs = ofComfort(items, key).filter((x) => x.cleanBpm > 0).sort((a, b) => (b.last ?? '').localeCompare(a.last ?? ''));
+  // the item played clean last (review N3), read at its reached tempo (reached.ts, review B1: never pulled down by easier
+  // takes; warm-ups and lead-ins are no evidence)
+  const xs = ofComfort(items, key).filter((x) => x.cleanBpm > 0).sort((a, b) => cleanAt(b).localeCompare(cleanAt(a)));
   const x = xs[0];
   if (!x) return 0;
   const pb = /:pb(\d)/.exec(x.itemId);
   const per = pb ? Number(pb[1]) : npb;
-  const bpm = x.history?.length ? x.history[x.history.length - 1].bpm : x.cleanBpm;
-  return (bpm * per) / 60;
+  return (reachedOf(x) * per) / 60;
 }
 
-/** The item's own last clean speed (notes per second; 0 = never clean), read as lastCleanNps reads an item. */
+/** The item's own reached speed (notes per second; 0 = never clean), read as lastCleanNps reads an item. */
 export function ownCleanNps(st: ItemState | undefined, npb: number): number {
   if (!st || !(st.cleanBpm > 0)) return 0;
   const pb = /:pb(\d)/.exec(st.itemId);
-  const bpm = st.history?.length ? st.history[st.history.length - 1].bpm : st.cleanBpm;
-  return (bpm * (pb ? Number(pb[1]) : npb)) / 60;
+  return (reachedOf(st) * (pb ? Number(pb[1]) : npb)) / 60;
 }
 /**
  * Owner 2026-12-05 ("the click started right away at a very high tempo", A♭ major): the comfort kind's last clean speed

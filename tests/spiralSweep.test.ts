@@ -7,7 +7,7 @@
 import { describe, expect, it } from 'vitest';
 import '../src/engine/topics';
 import { families, itemTargetBpm, levelKeys, specDrills } from '../src/engine/drills/plan';
-import { coachAfter, coachStart, coachTake, type CoachBackground, type CoachState, type CoachTake } from '../src/engine/drills/coach';
+import { coachAfter, coachStart, coachTake, takeKindOf, type CoachBackground, type CoachState, type CoachTake } from '../src/engine/drills/coach';
 import { applyTake, newItem } from '../src/engine/drills/ladder';
 import { withStageTake } from '../src/engine/drills/rubato';
 import { bandOfBpm, notesPerBeat, thresholds } from '../src/engine/drills/analyze';
@@ -61,7 +61,7 @@ function session(f: FamilyDef, items: Record<string, ItemState>, player: (i: num
     const m = metrics(t, v);
     const d = t.drill;
     const s0 = items[d.itemId] ?? newItem(d);
-    items[d.itemId] = t.stage === 'free' || t.stage === 'quarters' ? withStageTake(s0, t.stage, m) : applyTake(s0, m, t.bpm, new Date(now).toISOString(), DEFAULT_DRILL_SETTINGS, { targetBpm: itemTargetBpm(d) }).state;
+    items[d.itemId] = t.stage === 'free' || t.stage === 'quarters' ? withStageTake(s0, t.stage, m) : applyTake(s0, m, t.bpm, new Date(now).toISOString(), DEFAULT_DRILL_SETTINGS, { targetBpm: itemTargetBpm(d), ...takeKindOf(t) }).state;
     rows.push({ t, v, c, nps: t.stage === 'free' ? 0 : (t.nps ?? (t.bpm * notesPerBeat(d)) / 60) });
     now += 45_000;
     const nx = coachAfter(f, c, t, m, items, order, now);

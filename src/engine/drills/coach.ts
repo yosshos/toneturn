@@ -144,7 +144,17 @@ export interface CoachState {
   /** Owner 2026-12-05 (one engine, two axes): the topic axis of the spiral — keys rotated in visits (spiral.ts). Absent =
    *  the linear walk (today's plan, a teacher's "exactly this", key sessions, runs saved before). */
   spiral?: Spiral;
+  /** The run rotates (a By topic hub run): every level it reaches with 2+ distinct keys opens a spiral (review S4: a
+   *  single-key level on the way never switches the rotation off for the levels after it). */
+  rotate?: boolean;
+  /** A teacher's "exactly this": the keys keep the level's own order (review N1). */
+  exact?: boolean;
 }
+
+/** How a coach take is saved (review B2): a warm-up (the side warm-up or the session's warm take) or a lead-in is no
+ *  evidence of the tempo reached (ladder.ts TakeOpts.kind); every other take is a working take. */
+export const takeKindOf = (t: Pick<CoachTake, 'kind' | 'warm'> | null | undefined): { kind?: 'warm' | 'lead' } =>
+  !t ? {} : t.warm || t.kind === 'warmup' ? { kind: 'warm' } : t.kind === 'lead' ? { kind: 'lead' } : {};
 
 /** The ladder a state runs on: its own (`via`) when it left the screen's family or narrowed a level, else the screen's. */
 export const coachFamOf = (fam: FamilyDef, c: Pick<CoachState, 'family' | 'via'>): FamilyDef => (c.via && c.via.id === c.family ? c.via : fam);
@@ -270,10 +280,10 @@ function solid(level: LevelDef, items: Record<string, ItemState>, order: Order):
  * The step's keys, where the learner left off (the shared memory, achievement.ts: keys in progress first, then the key
  * practised last, then the player's order, closed keys last); `passed` = keys clean at tempo (the step's promotion).
  */
-function keysOf(level: LevelDef, items: Record<string, ItemState>, order: Order): { keys: number[]; passed: number[] } {
+function keysOf(level: LevelDef, items: Record<string, ItemState>, order: Order, exact = false): { keys: number[]; passed: number[] } {
   const all = levelKeys(level, order);
   const passed = all.filter((k) => keyClean(level, k, items, order));
-  return { keys: keysInProgress(level, items, order), passed };
+  return { keys: exact ? all : keysInProgress(level, items, order), passed };
 }
 
 /** Where the player stands before the session: the course self-report and the level test (SPEC-COACH-2 §3). */
@@ -328,7 +338,7 @@ export function coachStart(fam0: FamilyDef, items: Record<string, ItemState>, or
   if (step < 0) step = fam.levels.findIndex((l) => !solid(l, items, order));
   if (step < 0) step = steps.length - 1;
   const src = !!pick?.chain;
-  const { keys, passed } = src ? srcKeysOf(fam.levels[step], items, order, now) : keysOf(fam.levels[step], items, order);
+  const { keys, passed } = src ? srcKeysOf(fam.levels[step], items, order, now) : keysOf(fam.levels[step], items, order, !!bg.exact);
   // Warm up on the step below, in the first key it is clean in (a teacher's opening scale). Class H: the warm-up is an
   // offer too — the nearest allowed clean level below, or none
   let side: CoachState['side'] = null;
@@ -346,10 +356,13 @@ export function coachStart(fam0: FamilyDef, items: Record<string, ItemState>, or
   // The probe only on a family never played, without a level test start, and not skipped.
   const fresh = !Object.values(items).some((x) => x.family === fam.id && x.takes > 0);
   const probe = fresh && bg.from === undefined && !bg.noProbe ? { takes: 0 } : null;
-  const c: CoachState = { family: fam.id, steps, step, keys, keyIdx: 0, spec: 0, passed, passedNow: 0, misses: 0, slower: 0, weak: [], side: probe ? null : side, demo: true, takes: 0, clean: 0, promoted: 0, sinceReview: 0, startedAt: now, skilled, up: 0, run: 0, almost: 0, easy: 0, carry: 0, probe, ...(bg.minutes && bg.minutes > 0 ? { minutes: bg.minutes } : {}), ...(bg.exact ? {} : { thin: { lv: 0, run: 0, ...(bg.jazz ? { jazz: true } : {}) } }), ...(gated ? { gate: { inst: bg.gate!, from } } : {}), ...(moved?.via ? { via: moved.via } : {}), ...(moved && fam.id !== fam0.id ? { origin: { family: fam0.id } } : {}), ...(src ? { src: true } : {}) };
+  const c: CoachState = { family: fam.id, steps, step, keys, keyIdx: 0, spec: 0, passed, passedNow: 0, misses: 0, slower: 0, weak: [], side: probe ? null : side, demo: true, takes: 0, clean: 0, promoted: 0, sinceReview: 0, startedAt: now, skilled, up: 0, run: 0, almost: 0, easy: 0, carry: 0, probe, ...(bg.minutes && bg.minutes > 0 ? { minutes: bg.minutes } : {}), ...(bg.exact ? {} : { thin: { lv: 0, run: 0, ...(bg.jazz ? { jazz: true } : {}) } }), ...(gated ? { gate: { inst: bg.gate!, from } } : {}), ...(moved?.via ? { via: moved.via } : {}), ...(moved && fam.id !== fam0.id ? { origin: { family: fam0.id } } : {}), ...(src ? { src: true } : {}), ...(bg.exact ? { exact: true } : {}) };
   // owner 2026-12-05 (one engine, two axes): By topic rotates the keys in visits (spiral.ts) — a teacher's "exactly this"
   // and today's walk keep their order
-  if (bg.spiral && !bg.walk && !bg.exact && !src) armSpiral(fam, c, items, order);
+  if (bg.spiral && !bg.walk && !bg.exact && !src) {
+    c.rotate = true;
+    armSpiral(fam, c, items, order);
+  }
   // the lead-in replaces the warm-up (it is one, in the key the level starts in)
   if (gated) {
     c.side = null;
@@ -384,17 +397,21 @@ function armSpiral(fam: FamilyDef, c: CoachState, items: Record<string, ItemStat
  * the set); a return resumes a notch under where that key left off. A new level opens a new spiral over its keys.
  */
 function spiralNext(fam0: FamilyDef, c0: CoachState, c: CoachState, take: CoachTake, m: TakeMetrics, items: Record<string, ItemState>, order: Order): void {
-  if (!c.spiral || c.ks) return;
+  if (c.ks || !(c.rotate || c.spiral)) return;
   const fam = coachFamOf(fam0, c);
   if (c.step !== c0.step || c.family !== c0.family) {
     armSpiral(fam, c, items, order);
     return;
   }
-  if (take.kind !== 'main' || c0.probe) return;
+  // the warm take is no evidence of where the key stands (review S1): it never counts in a visit nor sets its tempo
+  if (!c.spiral || take.kind !== 'main' || take.warm || c0.probe) return;
   const was = c0.keys[c0.keyIdx];
   let s = c.spiral;
   if (s.cur !== String(was)) s = { ...s, cur: String(was) };
-  let mv: SpiralMove = spiralTake(s, m.verdict === 'clean', take.stage === null, take.bpm, notesPerBeat(take.drill), take.spec);
+  // where the key left off (review S2): after a miss the coach's next tempo (already the drop), never the missed tempo;
+  // after a clean take the take itself (the climb's next tempo is not reached yet) — the lower of the two
+  const leftAt = c.keys[c.keyIdx] === was && c.at !== undefined ? Math.min(c.at, take.bpm) : take.bpm;
+  let mv: SpiralMove = spiralTake(s, m.verdict === 'clean', take.stage === null, leftAt, notesPerBeat(take.drill), take.spec);
   s = mv.s;
   for (const k of c.passed.filter((x) => !c0.passed.includes(x))) {
     const d = spiralDone(s, String(k));
@@ -638,7 +655,7 @@ function toStep(fam: FamilyDef, c: CoachState, step: number, items: Record<strin
   c.step = step;
   c.at = undefined;
   const nl = levelOf(fam, c.steps[c.step]);
-  const kp = c.src ? srcKeysOf(nl, items, order, Date.now()) : keysOf(nl, items, order);
+  const kp = c.src ? srcKeysOf(nl, items, order, Date.now()) : keysOf(nl, items, order, !!c.exact);
   const first = c.keys[0];
   c.keys = [first, ...kp.keys.filter((k) => k !== first)].filter((k) => levelKeys(nl, order).includes(k));
   if (!c.keys.length) c.keys = kp.keys;
@@ -722,7 +739,7 @@ export function coachTake(fam0: FamilyDef, c: CoachState, items: Record<string, 
   const warm = stage === null && c.takes === 0 && c.at === undefined && !c.probe && reachedBpm(achieved(items, drill)) > 0;
   const work = stage === 'quarters' ? QUARTERS_BPM : tempoOf(c, level, drill, items);
   const bpm = warm ? warmOf(work) : work;
-  if (warm) return { drill, level, stage, bpm, demo: false, kind: 'main', spec: c.spec, warm: true };
+  if (warm) return { drill, level, stage, bpm, demo: c.demo && c.spec === 0, kind: 'main', spec: c.spec, warm: true };
   const lv = stage === null && !c.probe ? thinLv(c, drill) : 0;
   const k = thinLadder(c.thin)[lv];
   if (lv > 0) return { drill: withThin(drill, k), level, stage, bpm, demo: false, kind: 'main', spec: c.spec, thin: k, ...(c.thin?.hold ? { held: true } : {}) };
@@ -839,7 +856,7 @@ export function coachAfter(fam0: FamilyDef, c0: CoachState, take: CoachTake, m: 
   let thinBack: T2 | null = null;
   if (c.thin) c.thin = { ...c.thin, hold: false };
   const plain = { ...take.drill, click: undefined, gap: undefined };
-  if (c.thin && take.kind === 'main' && take.stage === null && !c0.probe && thinnable(plain)) {
+  if (c.thin && take.kind === 'main' && take.stage === null && !take.warm && !c0.probe && thinnable(plain)) {
     const lad = thinLadder(c.thin);
     const lv = thinLv(c0, plain);
     const run = (c0.thin?.id === take.drill.itemId && c0.thin.lv === lv ? c0.thin.run : 0) + (clean ? 1 : 0);
@@ -857,6 +874,9 @@ export function coachAfter(fam0: FamilyDef, c0: CoachState, take: CoachTake, m: 
   };
   const next = (line0: T2): CoachNext => {
     const line = thinBack ? { he: `${line0.he} ${thinBack.he}`, en: `${line0.en} ${thinBack.en}` } : line0;
+    // the topic axis of the spiral: every take is fed to it, passed keys leave the set, and a visit's end moves to the next
+    // key a notch under where it left (owner 2026-12-05; review S3: before a weak-spot review can take the turn)
+    if (!timeUp) spiralNext(fam0, c0, c, take, m, items, order);
     // A weak spot comes back every few takes (never over a new step's first take).
     if (!timeUp && !c.side && !c.lead && !c.demo && c.weak.length && c.sinceReview >= REVIEW_EVERY) {
       const w = c.weak[0];
@@ -870,8 +890,6 @@ export function coachAfter(fam0: FamilyDef, c0: CoachState, take: CoachTake, m: 
     // fix list 2026-12-02 item 7: the session's last line is the take's verdict and the summary — never a step forward
     // it will not take ("Faster.", "New step", "Same tempo, now …" announced, then another exercise)
     if (timeUp) return { state: c, line: summary(fam0, c, clean ? praise : m.verdict === 'almost' ? { he: 'כמעט.', en: 'Almost.' } : { he: `${missLine(m).he}.`, en: `${missLine(m).en}.` }), end: true };
-    // the topic axis of the spiral: the visit ends → the next key, a notch under where it left (owner 2026-12-05)
-    spiralNext(fam0, c0, c, take, m, items, order);
     // a new key or level that needs its scale first: the lead-in (owner 2026-12-05)
     armLead(fam0, c, items, order);
     const t = coachTake(fam0, c, items, order, freeOk);
@@ -939,6 +957,13 @@ export function coachAfter(fam0: FamilyDef, c0: CoachState, take: CoachTake, m: 
     c.side = null;
     c.weak = [...c.weak.filter((w) => !(w.step === spot.step && w.key === spot.key)), spot];
     return next({ he: `${missLine(m).he}. נחזור אליו שוב.`, en: `${missLine(m).en}. We'll come back to it.` });
+  }
+
+  // The warm take (review S1): whatever happened, the next take is at the working tempo — a miss here never drops it, and
+  // the warm take sets no peak, no plateau count, no pass, no spiral tempo (it is no evidence)
+  if (take.warm && take.kind === 'main') {
+    c.at = undefined;
+    return next(clean ? { he: 'חימום נקי. עכשיו בטמפו.', en: 'Warm-up clean. Now at tempo.' } : { he: 'זה היה החימום. עכשיו בטמפו.', en: 'That was the warm-up. Now at tempo.' });
   }
 
   // The placement probe: jump levels by the take, then climb as usual (SPEC-COACH-2 §3.2).

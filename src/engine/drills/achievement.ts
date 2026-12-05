@@ -23,6 +23,7 @@ import { notesPerBeat } from './analyze';
 import { levelKeys, specDrills, targetBpmOf } from './plan';
 import { itemStatus } from './itemStatus';
 import { comfortKey, comfortOfId, stageDrill, stagePassed, targetNps } from './stages';
+import { cleanAt, reachedOf } from './reached';
 
 type Order = DrillSettings['keyOrder'];
 
@@ -43,18 +44,18 @@ const perOfId = (id: string, npb: number): number => {
   const pb = /:pb(\d)(:|$)/.exec(id);
   return pb ? Number(pb[1]) : npb;
 };
-/** The item's newest clean tempo (♩ in its own note value): the newest day's best clean, else its best; a level-test tally
- *  counts when the ladder has nothing (a test take writes only `test`). 0 = never clean. */
-export const lastCleanBpm = (s: ItemState | undefined): number => {
-  if (!s) return 0;
-  if (s.cleanBpm > 0) return s.history?.length ? s.history[s.history.length - 1].bpm : s.cleanBpm;
-  return s.test?.bestBpm ?? 0;
-};
+/** The tempo reached on the item (♩ in its own note value; reached.ts, review B1): never pulled down by easier takes —
+ *  the best ever (slowly decaying with time) or the last clean working take, whichever is higher; the level test's tally
+ *  counts. Warm-up and lead-in takes are no evidence. 0 = never clean. */
+export const lastCleanBpm = (s: ItemState | undefined): number => reachedOf(s);
 /** The item's best clean tempo (practice or the level test). 0 = never clean. */
 export const bestCleanBpm = (s: ItemState | undefined): number => (s ? Math.max(s.cleanBpm || 0, s.test?.bestBpm ?? 0) : 0);
 /** Played at all (practice, a stage, the level test). */
 export const touched = (s: ItemState | undefined): boolean => !!s && (s.takes > 0 || !!s.stages?.length || (s.test?.n ?? 0) > 0);
 const lastAt = (s: ItemState): string => (s.last || s.test?.at || '');
+/** Technique items only steer where a run starts (review N4): ear, phrase, reading, piece and lick items have keys too. */
+const NON_TECH = /ear|phrase|read|classic|lick/;
+const isTechId = (id: string): boolean => !NON_TECH.test(id.split(':')[0] ?? '');
 
 /** What the learner has achieved on a drill (its exercise in its key), every tempo in the drill's own ♩. */
 export interface Achieved {
@@ -93,10 +94,11 @@ export function achieved(items: Record<string, ItemState>, d: Drill): Achieved {
       if (touched(s)) a.played = true;
       for (const c of s.stages ?? []) if (!a.stages.includes(c)) a.stages.push(c);
       a.keyBest = Math.max(a.keyBest, best);
-      if (last > 0 && lastAt(s) >= keyAt) (a.keyLast = last), (keyAt = lastAt(s));
+      // review N3: the item played CLEAN last (a later miss on another octave does not make it the newest evidence)
+      if (last > 0 && cleanAt(s) >= keyAt) (a.keyLast = last), (keyAt = cleanAt(s));
     } else {
       a.otherBest = Math.max(a.otherBest, best);
-      if (last > 0 && lastAt(s) >= otherAt) (a.otherLast = last), (otherAt = lastAt(s));
+      if (last > 0 && cleanAt(s) >= otherAt) (a.otherLast = last), (otherAt = cleanAt(s));
     }
   }
   a.keyLast = Math.round(a.keyLast);
@@ -134,7 +136,7 @@ export function currentKey(items: Record<string, ItemState>): number | undefined
   let at = '';
   let key: number | undefined;
   for (const [id, s] of Object.entries(items)) {
-    if (!touched(s)) continue;
+    if (!touched(s) || !isTechId(id)) continue;
     const t = lastAt(s);
     const k = keyOfId(id);
     if (k >= 0 && t > at) (at = t), (key = k);
@@ -155,7 +157,7 @@ export function keysInProgress(level: LevelDef, items: Record<string, ItemState>
   let cur: number | undefined;
   let curAt = '';
   for (const [id, x] of Object.entries(items)) {
-    if (!touched(x)) continue;
+    if (!touched(x) || !isTechId(id)) continue;
     const k = keyOfId(id);
     const t = lastAt(x);
     if (k >= 0 && t > curAt) (curAt = t), (cur = k);

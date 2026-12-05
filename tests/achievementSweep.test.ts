@@ -8,7 +8,7 @@
 import { describe, expect, it } from 'vitest';
 import '../src/engine/topics';
 import { families, itemTargetBpm, specDrills } from '../src/engine/drills/plan';
-import { coachAfter, coachStart, coachTake, type CoachBackground, type CoachState, type CoachTake } from '../src/engine/drills/coach';
+import { coachAfter, coachStart, coachTake, takeKindOf, type CoachBackground, type CoachState, type CoachTake } from '../src/engine/drills/coach';
 import { applyTake, newItem } from '../src/engine/drills/ladder';
 import { withStageTake } from '../src/engine/drills/rubato';
 import { bandOfBpm, thresholds } from '../src/engine/drills/analyze';
@@ -37,7 +37,7 @@ function metrics(t: CoachTake | { bpm: number; drill: Drill; stage?: unknown; np
 function save(items: Record<string, ItemState>, t: CoachTake, m: TakeMetrics, now: number): void {
   const d = t.drill;
   const s0 = items[d.itemId] ?? newItem(d);
-  items[d.itemId] = t.stage === 'free' || t.stage === 'quarters' ? withStageTake(s0, t.stage, m) : applyTake(s0, m, t.bpm, new Date(now).toISOString(), DEFAULT_DRILL_SETTINGS, { targetBpm: itemTargetBpm(d) }).state;
+  items[d.itemId] = t.stage === 'free' || t.stage === 'quarters' ? withStageTake(s0, t.stage, m) : applyTake(s0, m, t.bpm, new Date(now).toISOString(), DEFAULT_DRILL_SETTINGS, { targetBpm: itemTargetBpm(d), ...takeKindOf(t) }).state;
 }
 
 /** Run a coach (any family, any background) for n takes with an always-clean player; returns the takes. */

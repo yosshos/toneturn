@@ -136,7 +136,8 @@ describe('og-hub-source-family: the coach (coach.start, coach.next)', () => {
       const lv = coachFamOf(gj, c0).levels[c0.step];
       const c = { ...c0, side: null, probe: null, passed: [c0.keys[1]], passedNow: 0, keyIdx: 0, spec: lv.specs.length - 1 };
       const t0 = coachTake(gj, c, items, order);
-      const t = { ...t0, stage: null, bpm: targetBpmOf(t0.level, t0.drill) };
+      // a working take (the session's warm take passes nothing: spiral review S1)
+      const t = { ...t0, stage: null, warm: undefined, bpm: targetBpmOf(t0.level, t0.drill) };
       return coachAfter(gj, c, t, take('clean', itemTargetBpm(t.drill)), items, order, c.startedAt + 1000).state;
     };
     const c0 = coachStart(gj, {}, order, Date.now(), { gate: 'guitar', noProbe: true });
