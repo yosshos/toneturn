@@ -18,6 +18,12 @@ export interface ChangeEntry {
 /** Newest first. Keep entries short and player-facing. */
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.166.0',
+    date: '2026-12-05',
+    en: ['Drills opens quickly again: it no longer builds thousands of exercises you have not played'],
+    he: ['מסך התרגילים נפתח שוב מהר: הוא כבר לא בונה אלפי תרגילים שלא ניגנת'],
+  },
+  {
     version: '0.165.0',
     date: '2026-12-05',
     en: ['Seven more Bach Two-Part Inventions in the classical library (Nos. 2, 3, 5, 7, 10, 11, 15)', 'New level 7 etude: Scriabin Etude in C sharp minor, Op. 2 No. 1'],
