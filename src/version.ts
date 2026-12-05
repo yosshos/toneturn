@@ -18,6 +18,12 @@ export interface ChangeEntry {
 /** Newest first. Keep entries short and player-facing. */
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.164.0',
+    date: '2026-12-05',
+    en: ['Desktop side menu now matches every in-screen menu: classical pieces, Check yourself and the right tools per course', 'Every menu opens a screen the same way, including first-time intro lessons', 'Search finds the same places under their old names too'],
+    he: ['התפריט הצדדי במחשב תואם עכשיו לכל התפריטים במסכים: יצירות קלאסיות, בדוק את עצמך והכלים הנכונים לכל קורס', 'כל תפריט פותח מסך באותה צורה, כולל שיעורי הפתיחה הקצרים', 'החיפוש מוצא את אותם מקומות גם בשמות הישנים'],
+  },
+  {
     version: '0.163.0',
     date: '2026-12-04',
     en: ['Drills open instantly: the menu shows at once and fills in its numbers in the background', 'Background preparation pauses while you play, so takes stay on time'],
