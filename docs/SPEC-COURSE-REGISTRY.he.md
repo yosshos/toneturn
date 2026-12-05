@@ -1,7 +1,9 @@
-# SPEC-COURSE-REGISTRY: רישום קורסים וכלים אחד, מצבים בתוך קורס (v6)
-Doc status: canonical — draft 6, after review round 5; not for build: one course and instrument registry (COURSE_DEFS, INSTRUMENT_DEFS, CourseMode; primitives, ids and whole-statement type-only imports) whose union members are the union key storedAs ?? id, with per-row type rules (a variant carries no flags; every stored value names a main row whose id is that value, so SAX's main row is 'sax' and tenor its variant; item input fixed by kind; mode settings bassTuning, and saxType from SAX step 4); one typed legacy view per classifier (eight named KNOWN_GAPS with today's wrong values; the two voice-game bugs and the server's dropped drums level fixed first in step -1, the drums fix as 20270107120000 before SAX's migration); a total inventory of literal course lists (every courseListLiteral hit is a rule, a typed per-course decision or content), course lists inside regexes, membership checks, call-result comparisons and every App.tsx line naming a course or instrument (tour, click, verbatim with a defined mechanism, or not-course); goldens and the course tour proved A/B per step (parent vs step commit in one run); ratchets one-way against main's ceilings off CI and against the first parent in CI, with scope, removal and pattern changes reviewed; server lists by a defined scan over the last function and CHECK definitions in file-name order; classical as a first-class style (owner 2026-12-04); sax modes read saxType through per-key setting readers; aligned to SPEC-SAX v12.1 (2026-12-04)
+# SPEC-COURSE-REGISTRY: רישום קורסים וכלים אחד, מצבים בתוך קורס (v7)
+Doc status: canonical — draft 7, after review round 5 and the owner decisions of 2026-12-05; not for build: one course and instrument registry (COURSE_DEFS, INSTRUMENT_DEFS, CourseMode; primitives, ids and whole-statement type-only imports) whose union members are the union key storedAs ?? id, with per-row type rules (a variant carries no flags; every stored value names a main row whose id is that value, so SAX's main row is 'sax' and tenor its variant; item input fixed by kind; mode settings bassTuning, and saxType from SAX step 4); one typed legacy view per classifier (eight named KNOWN_GAPS with today's wrong values; the two voice-game bugs and the server's dropped drums level fixed first in step -1, the drums fix as 20270107120000 before SAX's migration); a total inventory of literal course lists (every courseListLiteral hit is a rule, a typed per-course decision or content), course lists inside regexes, membership checks, call-result comparisons and every App.tsx line naming a course or instrument (tour, click, verbatim with a defined mechanism, or not-course); goldens and the course tour proved A/B per step (parent vs step commit in one run); ratchets one-way against main's ceilings off CI and against the first parent in CI, with scope, removal and pattern changes reviewed; server lists by a defined scan over the last function and CHECK definitions in file-name order; classical as a first-class style (owner 2026-12-04); sax modes read saxType through per-key setting readers; aligned to SPEC-SAX v12.1; owner decisions 2026-12-05 folded in: a level and a level test per mode for electric bass and upright (one exercise source tagged by mode, the skill map shows both levels with the active one highlighted, XP/streak/league stay per course; ukulele follows the same pattern, organ and sax alto/tenor keep one level), tapping upright switches the instrument at once with no confirm, upright families visible to every bassist, R1 now and the App.tsx split (R6) later, jazz stays the pre-selected style, jazz core for classical-main learners counts inside the 40% also (2026-12-06)
 
 טיוטה 6, 2026-12-04, **אחרי סבב סקירה 5** (חוסם 1, 5 לתיקון, 9 קטנים; כולם טופלו, ראו סעיף 12), **ומיושרת ל־SPEC-SAX v12.1** (‏98eb23e9). נבדק מול `redesign-v2` ב־`ccac2af2`, עם R3 של טיוטה 6 (באותו commit). ‏B1 ו־S1 של סבב 5 (מהירות R3 ובסיס ה־CI) תוקנו כבר ב־ccac2af2, commit נפרד. **לא לבנייה** עד סבב נקי ([[spec-review-until-clean]]).
+
+**טיוטה 7, 2026-12-06: החלטות הבעלים מ־2026-12-05** (לא סבב סקירה). הבעלים ענה על ש1, ש2, ש4, ש6, ש8, ש11, ש12, ש13 ו־ש16 (3.1, ‏B7–B12; סעיף 11). השינוי הגדול: **רמה ומבחן רמה לכל מצב בבס ובקונטרבס** (B7), במקום ההמלצה "רמה אחת לקורס" של ש1 ו־ש11, שבוטלה. התכנון בסעיף 5.6, והבנייה בשלב 14 (אחרי R1, שינוי התנהגות מוצהר). שאר הטיוטה כמו טיוטה 6. **לא לבנייה** עד סבב נקי, שכולל את 5.6.
 
 **הערה על שורת הסטטוס:** `tests/specsIndex.test.ts` מתיר רק canonical / partly superseded / superseded / historical. לכן, כמו ב־SPEC-SAX, הסטטוס הוא canonical והמילה "draft" נמצאת בתיאור. המסמך **לא** מחייב בנייה.
 
@@ -15,7 +17,7 @@ Doc status: canonical — draft 6, after review round 5; not for build: one cour
 **יחס למסמכים אחרים:**
 - **SPEC-SAX** תלוי במסמך הזה (SAX O9, §9.1). בדיקת R3 שם היא `tests/courseWiring.test.ts`.
 - **SPEC-STYLE-FOCUS** לא משתנה בבנייה של R1. סעיף 7 מציע שינויים לקלאסי, ואלה נכנסים רק אחרי אישור, כשינוי נפרד.
-- **PM, ‏DA, ‏SM, ‏LT** לא משתנים. R1 הוא refactor: אותה התנהגות.
+- **PM, ‏DA, ‏SM, ‏LT** לא משתנים. R1 הוא refactor: אותה התנהגות. **שלב 14** (הרמה לכל מצב, B7) הוא שינוי התנהגות מוצהר, ומתקן אותם אחרי סבב (5.6.8).
 - **הוראות הבעלים שחלות כאן:** [[no-two-layers]], [[no-active-users]] (ids לא משתנים בכל זאת), [[everything-connects]], [[minimal-app-buttons]], [[mature-clean-ui]], [[exercise-fits-one-screen]], [[style-focus]] (אין נעילות), [[course-change-checklist]], [[device-settings]].
 
 ---
@@ -303,7 +305,7 @@ Doc status: canonical — draft 6, after review round 5; not for build: one cour
 - ratchet שאין בבסיס רשום ב־`NEW_RATCHETS` (שם חדש אינו פטור). **ratchet שיש בבסיס ונמחק** דורש `REMOVED_RATCHETS` (S4).
 - `PATTERN_CHANGES`, ‏`NEW_RATCHETS` ו־`REMOVED_RATCHETS` נעשים stale כשהבסיס מקבל אותם, ונמחקים.
 - **מחוץ ל־CI:** הבסיס הוא `origin/main`; בלי git או בלי `origin/main` הבדיקה נכשלת (fails closed), ו־stale הוא שגיאה.
-- **ב־CI** (pages.yml על main; S1 של סבב 5): **main מתקדם ב־fast-forward, לא במיזוג** (`git reflog main`: ‏"Reset to redesign-v2"), ולכן `HEAD~1` הוא רק ה־commit הקודם של הענף, והעלאה ב־commit באמצע ה־push לא נראתה. **הבסיס הוא ה־tip של main לפני ה־push:** ‏pages.yml מעביר `RATCHET_BASE: ${{ github.event.before }}` ל־`npx vitest run`, ומביא את ה־commit הזה (`git fetch --depth=1 origin <sha>`). ה־tip של ה־push מכיל את כל ה־commits שלו, ולכן העלאה בכל אחד מהם נכשלת, ב־fast-forward וגם במיזוג. **נפילה חזרה:** `RATCHET_BASE` ריק או אפסים (`workflow_dispatch`, ‏push ראשון) → ההורה הראשון (`HEAD~1`, ‏`fetch-depth: 2`; לא `HEAD^1`, כי `cmd.exe` בולע את `^`); commit בסיס שלא הובא או בלי קובץ תקרות → שוויון בלבד, עם אזהרה. רשומות stale הן **אזהרה בלבד** ב־CI. **פער ידוע:** ‏`cancel-in-progress: true`: ‏push שבוטל נבדק רק כחלק מה־push הבא, שהבסיס שלו הוא ה־tip של המבוטל, ולכן העלאה ב־push המבוטל לא נראית ב־CI (הבדיקה מחוץ ל־CI מול `origin/main` עדיין תופסת אותה). בדיקת יחידה מכסה: ענף, push, הבא אחריו, ratchet שנמחק, היקף שצומצם, ו־`ciBaseRef` (ריק, אפסים, sha); עם מונה מוזרק, כך שהיא רצה בשניות.
+- **ב־CI** (pages.yml על main; S1 של סבב 5): **main מתקדם ב־fast-forward, לא במיזוג** (`git reflog main`: ‏"Reset to redesign-v2"), ולכן `HEAD~1` הוא רק ה־commit הקודם של הענף, והעלאה ב־commit באמצע ה־push לא נראתה. **הבסיס הוא ה־tip של main לפני ה־push:** ‏pages.yml מעביר `RATCHET_BASE: ${{ github.event.before }}` ל־`npx vitest run`, ומביא את ה־commit הזה (`git fetch --depth=1 origin <sha>`). ה־tip של ה־push מכיל את כל ה־commits שלו, ולכן העלאה בכל אחד מהם נכשלת, ב־fast-forward וגם במיזוג. **נפילה חזרה:** `RATCHET_BASE` ריק או אפסים (`workflow_dispatch`, ‏push ראשון) → ההורה הראשון (`HEAD~1`, ‏`fetch-depth: 2`; לא `HEAD^1`, כי `cmd.exe` בולע את `^`); commit בסיס **שאינו ב־clone** (ה־fetch נכשל או דולג, ה־tip הישן של force-push; ‏`git cat-file -t <sha>` אינו `commit`; בלי `^`, ש־`cmd.exe` בולע) → גם הוא נופל ל־`HEAD~1`, ואזהרה מציינת את הבסיס החסר (S2 של סבב 6); רק commit **שקיים** בלי קובץ תקרות (ה־push שמביא את R3) → שוויון בלבד, עם אזהרה. רשומות stale הן **אזהרה בלבד** ב־CI. **פער ידוע:** ‏`cancel-in-progress: true`: ‏push שבוטל נבדק רק כחלק מה־push הבא, שהבסיס שלו הוא ה־tip של המבוטל, ולכן העלאה ב־push המבוטל לא נראית ב־CI (הבדיקה מחוץ ל־CI מול `origin/main` עדיין תופסת אותה). בדיקת יחידה מכסה: ענף, push, הבא אחריו, ratchet שנמחק, היקף שצומצם, שינוי בהגדרת היקף בלבד (עם רשומת `PATTERN_CHANGES` עובר ואינו stale, בלעדיה נכשל; פונקציה אחת `changedOf` לדרישה ול־stale, S1 של סבב 6), ו־`ciBaseRef` (ריק, אפסים, sha); עם מונה מוזרק, כך שהיא רצה בשניות.
 - **אחרי כל deploy, הריצות המקומיות אדומות עד הניקוי** (S1 של סבב 5): ברגע ש־`origin/main` מקבל את `NEW_RATCHETS` / ‏`PATTERN_CHANGES` / ‏`RAISES` / ‏`REMOVED_RATCHETS`, הרשומות האלה stale מולו, ו־`courseWiring` נכשל מחוץ ל־CI בכל סוכן ובכל worktree. **הניקוי הוא חלק מרשימת ה־deploy:** ה־commit הראשון ב־redesign-v2 אחרי ה־push מוחק את הרשומות שהודפסו כ־stale.
 - **מהירות** (B1 של סבב 5): כל קובץ ב־`src/` נקרא פעם אחת בריצה (`textOf`), והספירה נשמרת לפי (דפוס, דגלים, היקף), כך שספירת הדפוס של הבסיס לא סורקת שוב. הבדיקה החד־כיוונית: כ־3–5 שניות (הייתה 38); בדיקת היחידה של הבסיס: פחות משנייה (הייתה 41).
 - **אתחול:** ל־main אין עדיין קובץ תקרות (R3 לא מוזג). עד המיזוג, הבסיס הוא **העותק הראשון שנשמר עם `patterns`** (‏82b844e5), נקודה קבועה. היום: ‏`PATTERN_CHANGES` = ‏`shortPrefix`, ‏`regexPrefix`, ‏`courseCompare` (+ ‏`course?.id`), ‏`instCompare` (השוואות על תוצאת קריאה), ו־`NEW_RATCHETS` = ‏`courseIdInRegex`, ‏`courseMembership`, ‏`courseListLiteral`, ‏`courseKeyedLiteral`.
@@ -361,10 +363,16 @@ Doc status: canonical — draft 6, after review round 5; not for build: one cour
 | B4 | קורסים מונופוניים חדשים: סקסופון ראשון, אחריו חצוצרה, חליל, כינור, קלרינט | 2026-12-04 |
 | B5 | **הקלאסי באותו משקל כמו ג׳אז:** "one-stop shop" לקונסרבטוריונים ולמורים. **"לפסנתר כבר יש מסלול קלאסי"**; לכינור יהיה מסלול קלאסי | 2026-12-04 |
 | B6 | אפס שינוי התנהגות למשתמשים קיימים; ids לא משתנים | 2026-12-04 |
+| B7 | **רמה לכל מצב בבס ובקונטרבס** (ש1, ש11): מי שלומד את שניהם נמדד בנפרד בכל אחד; פיצול הקורס מותר; התרגילים ממקור אחד, מתויגים לפי מצב (bass / upright). **מחליף** את ההמלצה "רמה אחת לקורס" (5.6) | 2026-12-05 |
+| B8 | **לחיצה על "קונטרבס" במסך הראשון של קורס הבס מחליפה את הכלי מיד**, נשמרת בהגדרות הכלי, אפשר לחזור, **בלי שאלת אישור**; במפת הכישורים שתי הרמות זו ליד זו, והפעילה מודגשת (ש12, ש13; 5.6.6) | 2026-12-05 |
+| B9 | **משפחות הקונטרבס גלויות לכל בסיסט** (כמו היום); **ליוקללה משפחות משלו** `g-uke-*` (ש2, ש4) | 2026-12-05 |
+| B10 | **R1 עכשיו; פירוק App.tsx (R6) אחר כך** (ש16 (א)) | 2026-12-05 |
+| B11 | **ג׳אז מסומן מראש כסגנון ברירת המחדל**, וקלאסי בלחיצה אחת (ש6 (א)) | 2026-12-05 |
+| B12 | **ליבת הג׳אז ללומד שהסגנון הראשי שלו קלאסי נספרת בתוך 40% ה"גם"**; הליבה נשארת ב־Ear לכולם, ובקורס הכלי היא תוספת (ש8 (ב)) | 2026-12-05 |
 | (קודם) | "ג׳אז כברירת מחדל, האפליקציה ג׳אז קודם" (styleFocus.ts:19–20, ‏`DEFAULT_FOCUS`) | 2026-11-22 |
 | (קודם) | "ליבת הג׳אז היא השדרה לכולם" ([[style-focus]]) | 2026-11-22 |
 
-**B5 מול שתי ההחלטות הקודמות:** B5 חדשה יותר. היא לא מבטלת אותן במפורש, ולכן סעיף 7 שואל שאלות מדויקות (ש6, ש8) במקום להניח.
+**B5 מול שתי ההחלטות הקודמות:** B5 חדשה יותר. היא לא מבטלת אותן במפורש, ולכן סעיף 7 שאל שאלות מדויקות (ש6, ש8) במקום להניח. **נענו ב־2026-12-05:** ג׳אז נשאר ברירת המחדל (B11), וליבת הג׳אז ללומד קלאסי נספרת ב"גם" (B12). שתי ההחלטות של 2026-11-22 עומדות, ו־B5 מתקיים כי הקלאסי בלחיצה אחת.
 
 ### 3.2 החלטות טכניות של המסמך (כל אחת פתוחה לסוקר)
 
@@ -389,6 +397,10 @@ Doc status: canonical — draft 6, after review round 5; not for build: one cour
 | D17 | **שלב −1: שלושה תיקונים לפני שלב 0**, כל אחד commit משלו, גלוי לבעלים: `voiceGameVerified`, ‏`voiceGameTitle`, ו־`drumsLevelDroppedOnServer` (`20270107120000_toneturn_course_levels_drums.sql`, ‏dry-run בטרנזקציה עם `rollback`, 6.1.1; [[owner-blanket-ok-2026-11-08]]). ההקלטה של שלב 0 שומרת את ההתנהגות המתוקנת (ש9, ש18 הוחלטו) | באגים גלויים לא מחכים ל־refactor בגודל L; ‏D11 אוסר רק תיקון ותזוזה באותו commit |
 | D18 | **ids וקידומות לקורסים הבאים** (ש15 הוחלטה; קטן 7 של סבב 4): ‏`trumpet` / ‏`tpt-`, ‏`flute` / ‏`fl-`, ‏`violin` / ‏`vn-`, ‏`clarinet` / ‏`cla-`; ‏`s-` של sax נשאר | החלטה טכנית: ids באנגלית מלאה כמו `guitar` / ‏`drums`; אף קידומת אינה תחילית של קיימת (CR-PREFIX-1), ואף id היום לא מתחיל באחת מהן (`tp-` תפוס ל־drill kinds, events.ts:143; ‏`cl-` לסעיפי בגרות, bagrut.ts:38). נקבעות עכשיו כי ids נשמרים בפריטים |
 | D19 | **עוגב: "כולל עוגב" על האריח כבר ב־R1** (11 רמות `k-organ`), ו־"Hammond" במילים רק כשיש משפחת Hammond (drawbars, ‏Leslie) (ש5 הוחלטה; קטן 7) | החלטת UI ([[ui-judgment]]) לפי הכלל של 5.4 (מצב עם תוכן מוצג) ו־D15 |
+| D20 | **קורס בס אחד עם שתי רמות, לא שני קורסים** (5.6). פיצול מותר (B7), אבל ב־ש13 הבעלים בחר החלפה בתוך הקורס ולא שני אריחים | אריח, פותחן, שורת ליגה ותוכן אחד; הרישום כבר מחזיק מצבים; פיצול אפשרי אחר כך בלי לשנות נתונים |
+| D21 | **מצב שנמדד מקבל `CourseMode.level: 'own'`**; ‏`'course'` = נספר ברמת הקורס; ‏`'none'` = תצוגה בלבד (עוגב); ברירת המחדל `'course'` (5.6.1) | שדה אחד ברישום, לא רשימה מקומית |
+| D22 | **המדידה של ה־main נשארת במקום של היום; מצב אחר ב־`byMode`** (5.6.3) | לומד בס חשמלי: אפס שינוי, זהב זהה |
+| D23 | **הגדרה אחת חדשה, `bassTuningLast`**, כדי ש"בס חשמלי" יחזיר את הכיוון הקודם; `bassTuning` נשאר מקור האמת למצב (D8) | בלי שדה מצב נוסף (ש12) |
 
 ---
 
@@ -541,7 +553,9 @@ export const missingRow: { readonly [C in CourseId | 'sax']: CourseEntry } = COU
 | `styles: { readonly [S in StyleId]: 'canMain' \| 'addOnOnly' \| Na }` (`import type { StyleId }`) | `CourseEntry` | 7 | `stylesFor`, ‏`normFocus` |
 | `mono: MonoProfile` (`import type { MonoProfile }`, מ־SAX) | `InstrumentDef` | SAX שלב 4 | `monoNotes` |
 | `playback: { sampleSet: string } \| 'piano-fallback'` | `InstrumentDef` | SAX שלב 4 (הקורא הראשון: ניתוב הצליל של sax, SAX-LEGAL-2) | `audio/` |
-| (לא נוספים ב־R1) `notation`, ‏`levelTest`, ‏`axes` / ‏`styles` של מצב | | R5 / R7 / אחרי ש1, ש11 | |
+| `level: 'own' \| 'course' \| 'none'`, ‏`levelKey: string \| null` (5.6.1, ‏5.6.7) | `CourseMode` | 14 | `courseLevel` לכל מצב, `course_levels`, מבחן הרמה, מפת הכישורים |
+| `modes?: readonly string[]` (5.6.2) | `FamilyDef` (בקטלוג, לא ברישום) | 14 | `modeFamilies`, קבוצת הרמה של כל מצב |
+| (לא נוספים ב־R1) `notation`, ‏`levelTest`, ‏`axes` / ‏`styles` של מצב | | R5 / R7 (הרמה לכל מצב: 5.6, שלב 14) | |
 
 ### 4.2 הרישום ההתחלתי: כל שדה, הערך של היום והמקור
 
@@ -658,7 +672,7 @@ export const BOUNDARY_DEFAULTS: { phraseWireDefault: 'piano'; activeCourseDefaul
 
 ### 5.1 מה זה מצב
 
-- **מצב = כלי אחר בתוך אותו קורס.** אותו מסלול, אותה רמת קורס, אותה ליגה, אותו רצף ([[everything-connects]]).
+- **מצב = כלי אחר בתוך אותו קורס.** אותו קורס, אותה ליגה, אותו רצף ([[everything-connects]]). **הרמה:** בבס **לכל מצב רמה ומבחן רמה משלו** (B7, 5.6); העוגב תצוגה בלבד, ואלט וטנור בסקסופון רמה אחת (5.6.1). ~~אותו מסלול, אותה רמת קורס~~ (טיוטות 1–6; בוטל ב־B7).
 - **מה לא משתנה:** ids של פריטים ומשפחות; ההתקדמות שנצברה. פריט קונטרבס היה ונשאר `b-up-…`.
 - **אין נעילה** ([[style-focus]]).
 
@@ -684,7 +698,7 @@ export const BOUNDARY_DEFAULTS: { phraseWireDefault: 'piano'; activeCourseDefaul
 | צליל הבס | audio/piano.ts:583–591 | דגימות pizz של קונטרבס לכל בס | ללא שינוי |
 | **המצב על האריח ובמסך הראשון** | — | — | `modeOf('bass', s)` (דרך `bassTuningOf`): ‏upright רק כשהכיוון `'upright'`; **התווית:** `bassModeLabel` (fretless → ‏`'fretless-track'`, D14) |
 
-**מצבי קלידים:** לעוגב אין הגדרה. ב־R1 הוא **תצוגה בלבד** (שורת "כולל" על האריח ותחנה בפותחן); אין לו מצב "נבחר". אם רוצים מצב נבחר שנשמר: ש12.
+**מצבי קלידים:** לעוגב אין הגדרה. ב־R1 הוא **תצוגה בלבד** (שורת "כולל" על האריח ותחנה בפותחן); אין לו מצב "נבחר". **ש12 הוחלט (B8):** מצב נשמר רק דרך הגדרות הכלי (בבס: `bassTuning`), בלי שדה `courseModes`; לעוגב אין מצב נבחר.
 
 ### 5.3 ה־UI: לראות מיד שהקורס כולל מצבים (B3)
 
@@ -694,7 +708,7 @@ export const BOUNDARY_DEFAULTS: { phraseWireDefault: 'piano'; activeCourseDefaul
 - `aria-label` כולל את המצבים.
 
 **במסך הראשון של הקורס** (`CourseStartHero` ב־`ui/CourseStart.tsx`, ופותחן הקורס `COURSE_OPENERS`):
-- שורה אחת **"בקורס הזה"** עם שני כפתורים קטנים: "בס חשמלי" · "קונטרבס". הנבחר מסומן לפי `modeOf`. **מה קורה בלחיצה:** ש13.
+- שורה אחת **"בקורס הזה"** עם שני כפתורים קטנים: "בס חשמלי" · "קונטרבס". הנבחר מסומן לפי `modeOf`. **מה קורה בלחיצה (B8, ש13 (א)):** הכלי מתחלף מיד, בלי שאלת אישור, ואפשר לחזור (5.6.6).
 - **בקלידים** (העוגב תצוגה בלבד, 5.2): **אין כפתורי בחירה.** שורה אחת "בקורס הזה: גם ליווי באורגן", שפותחת את משפחת `k-organ` ב־Drills.
 - בפותחן: **תחנה אחת** ב־`road.stations` לכל מצב שאינו main (D15).
 - כפתורים קטנים ונקיים ([[minimal-app-buttons]], [[mature-clean-ui]]); מסך אחד בטלפון ([[exercise-fits-one-screen]]).
@@ -706,11 +720,78 @@ export const BOUNDARY_DEFAULTS: { phraseWireDefault: 'piano'; activeCourseDefaul
 מצב נרשם כשיש לו **משפחה אחת לפחות משלו, עם רמות מאומתות** ([[only-verified-theory]]). זה הכלל, בלי חריגים:
 - **upright:** שש משפחות. נרשם.
 - **organ:** `k-organ`, ‏11 רמות. **נרשם** (טיוטה 1 אמרה שהוא עומד בכלל ובכל זאת השאירה אותו בחוץ; זה תוקן). "Hammond" במילים רק כשיש משפחת Hammond (drawbars, ‏Leslie): ש5.
-- **ukulele:** אין תוכן. לא נרשם.
+- **ukulele:** אין תוכן. לא נרשם. **כשיירשם:** משפחות משלו `g-uke-*` (B9, ש4), ועוד משפחות גיטרה שעובדות בכל כיוון, ורמה משלו כמו הקונטרבס (5.6.1).
 
 ### 5.5 סקסופון: אלט וטנור
 
 השאלה "קורס אחד או קורס לכל סוג" נענית **במקום אחד: SAX Q17** (שם ההמלצה: קורס אחד). המודל כאן תומך בה: `sax` עם מצבים `alto` ו־`tenor`, משפחות משותפות (גובה כתוב), והמצב קובע את הכלי (טרנספוזיציה, `MonoProfile`, צליל). שורות הכלי (SAX v9): **`'sax'`** (אלט, השורה הראשית) ו־`'tenor'` (`variantOf: 'sax'`), שתיהן `storedAs: 'sax'`; המצבים `alto` (‏`fromSetting: null`, ה־main) ו־`tenor` (‏`{ key: 'saxType', values: ['tenor'] }`), נקראים דרך `SETTING_READERS.saxType` (SAX v12).
+
+### 5.6 רמה לכל מצב: בס וקונטרבס (B7, ‏B8; החלטת הבעלים 2026-12-05)
+
+**ההחלטה:** מי שלומד גם בס חשמלי וגם קונטרבס **נמדד בנפרד בכל אחד**. פיצול הקורס מותר. התרגילים באים **ממקור אחד**, ומתויגים לפי מצב (bass / upright). זה **מחליף** את ההמלצה של ש1 ("רמה אחת לקורס") ואת ההמלצה של ש11 ("upright: ה־strand של היום"). **הבחירה כאן (D20): קורס אחד עם שתי רמות.** ב־ש13 הבעלים בחר החלפה בתוך הקורס, ולא שני אריחים; הרמות נפרדות, ולכן פיצול נשאר אפשרי בלי לשנות נתונים.
+
+#### 5.6.1 אילו מצבים מקבלים רמה משלהם
+שדה חדש ב־`CourseMode` (שלב 14): **`level: 'own' | 'course' | 'none'`** (D21).
+
+| קורס · מצב | `level` | למה |
+|---|---|---|
+| bass · electric | `own` | B7 |
+| bass · upright | `own` | B7: כלי אחר בטכניקה (כיוון, 24 שריגים, ‏arco, אינטונציה בלי שריגים) |
+| keys · piano | `course` | אין מצב שני שנמדד |
+| keys · organ | `none` | תצוגה בלבד (5.2): ‏`k-organ` היא משפחה בתוך קלידים, על אותה מקלדת, ונספרת ברמת הקלידים. אם יבוא מצב Hammond נבחר (ש5, ‏D19), שואלים שוב |
+| guitar · ukulele (כשיירשם, 5.4) | `own` | **אותו דפוס כמו הקונטרבס:** כלי אחר עם משפחות משלו `g-uke-*` (B9) |
+| sax · alto / tenor (SAX שלב 4) | `course` | **רמה אחת**, לפי SAX Q17 (קורס אחד, גובה כתוב, אותן אצבעות). **SAX לא משתנה** |
+
+- **הכלל:** מצב מקבל `own` כשהוא **כלי אחר בטכניקה** (לא רק בצליל או בטרנספוזיציה) ויש לו לפחות משפחה מאומתת אחת משלו (5.4). ‏`own` במצב שאינו main מחייב `fromSetting` (מצב שנמדד נקרא מהגדרה), וקורס עם מצב `own` אחד מסמן `own` גם את ה־main; ‏`VariantOk` בודק ב־`tsc`.
+- **ברירת המחדל** `course`. היום רק בס משתנה; יוקללה כשיירשם.
+
+#### 5.6.2 מקור אחד, תיוג לפי מצב
+- **שדה חדש ב־`FamilyDef`** (בקטלוג; הרישום לא קורא את הקטלוג, 4.3): **`modes?: readonly string[]`**. חסר = משותפת לכל מצבי הקורס.
+- **בס:** שש המשפחות `b-up-*` (היום `upright: true`, ‏bass.ts:3189) ← `modes: ['upright']`. משפחות **של בס חשמלי בלבד** (למשל slap, פיק) ← `modes: ['electric']`. **הרשימה הזו עוד לא נבדקה:** ביקורת תוכן בשלב 14, שורה לכל משפחה עם סיבה; עד אז כל משפחה שאינה `b-up-*` משותפת.
+- **ids לא משתנים** (B6): פריט משותף הוא אותו id בשני המצבים. ההבדל הוא רק **איפה נשמרת המדידה** (5.6.3).
+- **נראות (B9, ש2):** `b-up-*` גלויות ב־Drills לכל בסיסט, כמו היום. מה שנספר לרמה נקבע לפי המצב שבו ניגנו, לא לפי הנראות.
+- **fretless** (D14): במצב electric, ושער מסלול הקונטרבס (`unfrettedBass`, 5.2) נשאר. ביצועים שלו במסלול הקונטרבס נספרים **לרמת electric**, כמו היום. **קבוצת הרמה של electric** = משותפות + `electric` + (`b-up-*` רק כש־`unfrettedBass`); **של upright** = משותפות + `upright`.
+
+#### 5.6.3 המדידה: כל ביצוע שייך למצב שבו נוגן (D22)
+- **ביצוע נושא את המצב:** `RecTake.mode` (חדש, רשות) = `modeOf('bass', settings)` ברגע הנגינה. חסר = ה־main (כך כל ביצוע ישן).
+- **הרשומה:** המדידה של ה־main נשארת **במקום של היום** (`drillItems[id]`), ולכן ללומד בס חשמלי לא זז כלום. מדידה במצב אחר על פריט משותף נשמרת ב־**`drillItems[id].byMode.upright`** (אותה צורה). פריט של מצב אחד (`b-up-*`) נשמר במקום הרגיל.
+- **ביצוע במצב שהמשפחה לא שייכת לקבוצת הרמה שלו** (בסיסט משורג שמנגן `b-up-*` ב־Drills): נרשם ב־`byMode.electric`, נותן XP ודקות, **ולא נספר לאף רמה**. אם היום ביצוע כזה נספר לרמת הבס, זה שינוי: **לבדוק בשלב 14 מול הזהב ולהצהיר**.
+- **ביצועים ישנים:** אין משתמשים פעילים ([[no-active-users]]), ולכן **אין הגירה**. מה שנצבר נשאר ב־main, ו־`b-up-*` הולכות לקונטרבס. מוצהר ברשימת השינויים של שלב 14.
+
+#### 5.6.4 הרמה, מבחן הרמה והמסלול
+- **הרמה:** `courseLevel` (progressModel.ts:182) רץ **לכל מצב עם `own`**, על התחומים שנגזרים מקבוצת הרמה של המצב ומהרשומות שלו. הסולם Level 0–8 וההגדרה "רמה = הפריטים הקשים שנוצחו" לא משתנים ([[promotion-not-full-bars]]).
+- **מקום שמראה מספר אחד לקורס** (האריח, כרטיס הקורס, הפותחן): **רמת המצב הפעיל**, עם שם המצב ("קונטרבס · Level 2").
+- **מבחן רמה לכל מצב:** המבחן רץ **במצב הפעיל**. ‏`strandsFor(…, { upright })` (levelTest.ts:692) כבר מקבל את הדגל: במצב upright הרצועות המשותפות ומסלול הקונטרבס; במצב electric כמו היום (מסלול הקונטרבס רק ל־fretless). התוצאה נכתבת **רק** לרשומות של אותו מצב; מבחן במצב אחד לא מזיז את רמת השני. ‏[[level-test-rules]] לא משתנים.
+- **מזהה הסשן של מבחן במצב שאינו main** מקבל מקטע מצב (`bass.upright`). הדקדוק שייך ל־SPEC-TEACHER-VIEW §4.2, וה־regex של `toneturn_test_of` משתנה באותו migration (5.6.7).
+- **המסלול:** סולם הרמות של **המצב הפעיל**: צעדים משותפים וצעדי המצב, מסומנים לפי הרשומות של המצב. החלפת מצב מחליפה את מה שמסומן, ולא מוחקת כלום ([[never-lose-progress]]). התוכנית היומית והאימון בונים מהמצב הפעיל.
+- **מפת הכישורים:** אותם צירים בשני המצבים, מחושבים בנפרד.
+
+#### 5.6.5 מה נשאר לפי קורס
+- **XP, דקות, רצף וליגה: לפי קורס.** ה־XP של שני המצבים נכנס ל־XP השבועי של `bass` (`weeklyCourseXp`, ‏courseSocial.ts:85); ליגה אחת עם פירוט לפי קורס ([[leagues-per-course]]); הרצף משותף לכל האפליקציה, כמו היום.
+- **עליית רמה:** אירוע לכל מצב (`levelUpsFor` עם `mode`), עם שם המצב בכרטיס ובפרס. **תגים שקשורים לרמה:** לכל מצב בנפרד; הנוסח ב־SPEC-BADGES (5.6.8).
+- **סגנונות** (`styles`, ‏`styleFocus`): לפי קורס, משותפים לשני המצבים.
+
+#### 5.6.6 ה־UI (B8)
+- **במסך הראשון של הקורס:** שני הכפתורים של 5.3 ("בס חשמלי" · "קונטרבס"). **לחיצה מחליפה את הכלי מיד**, בלי חלון אישור: "קונטרבס" כותב `bassTuning: 'upright'`; "בס חשמלי" מחזיר את `bassTuningLast`. אין מה לאבד, כי הרמות נפרדות. אחרי ההחלפה שורה קטנה אחת: "עברת לקונטרבס. הרמה בבס החשמלי נשמרת".
+- **`bassTuningLast`** (D23): הגדרה מסונכרנת חדשה, הכיוון האחרון שאינו `'upright'` (ברירת מחדל `'bass'`), נכתבת בכל שינוי כיוון, גם בהגדרות הכלי. ‏`bassTuning` נשאר מקור האמת למצב (D8).
+- **בהגדרות הכלי:** בחירת `upright` שם = אותה החלפה בדיוק.
+- **במפת הכישורים:** **שתי הרמות זו ליד זו, הפעילה מודגשת** (מסגרת וצבע מלא; השנייה בטון חלש, בניגודיות קריאה, [[readable-contrast]]). לחיצה על השנייה מראה את הצירים שלה **לצפייה בלבד**; החלפת הכלי רק במסך הראשון ובהגדרות. מצב שלא נוגן: "עוד לא נמדד", לא 0 ([[no-discouraging-zeros]]).
+- **על האריח:** "בס · כולל קונטרבס" (D15), עם רמת המצב הפעיל.
+- כפתורים קטנים ונקיים, מסך אחד בטלפון ([[minimal-app-buttons]], [[exercise-fits-one-screen]]).
+
+#### 5.6.7 מה הרישום שומר, ומה נשמר מחוצה לו
+- **ברישום:** `CourseMode.level` ו־**`CourseMode.levelKey`** (מפתח האחסון: `null` ל־main, `'bass.upright'` לקונטרבס). ‏`modeLevelKeys(c)` נגזר מהם. המחרוזת `'bass.upright'` לא מופיעה מחוץ לרישום (ratchet חדש ב־R3).
+- **מחוץ לרישום:** ‏`FamilyDef.modes` בקטלוג; ‏`RecTake.mode` ו־`byMode` ב־progress; ‏`bassTuningLast` בהגדרות.
+- **השרת:** ‏`toneturn_profiles.course_levels` מקבל מפתח **`bass.upright`** לצד `bass` (= electric, אותה משמעות כמו היום). ‏`toneturn_clean_course_levels` ו־`toneturn_test_of` מתעדכנים ב־migration חדש, אחרי של SAX, עם dry-run בטרנזקציה ו־`rollback` כמו 6.1.1; ‏CR-SERVER-1 מקבל את הציפייה. חברים ומורים רואים את שתי הרמות כשיש שתיים.
+
+#### 5.6.8 תיקונים למסמכים אחרים (אחרי סבב נקי על הסעיף הזה)
+- **SPEC-PROGRESS-MODEL:** רמת קורס = רמת המצב הפעיל בקורס עם מצבי `own`; ‏`levelUpsFor` עם מצב.
+- **SPEC-SKILL-MAP:** שתי רמות זו ליד זו. **SPEC-LEVEL-TEST:** מבחן לכל מצב. **SPEC-DAILY-ALLOCATION:** בונה מהמצב הפעיל.
+- **SPEC-TEACHER-VIEW §4.2:** מקטע מצב במזהה הסשן; ‏`toneturn_test_of`.
+- **SPEC-SOCIAL, ‏SPEC-BADGES:** המפתח `bass.upright` בפרופיל; נוסח תגי הרמה.
+- **SPEC-SAX:** לא משתנה (אלט וטנור: `course`).
+
+**פתוח (טכני, לא לבעלים):** רשימת משפחות הבס החשמלי בלבד (5.6.2); האם ביצוע `b-up-*` במצב משורג נספר היום לרמה (5.6.3); הנוסח של תגי הרמה.
 
 ---
 
@@ -809,15 +890,15 @@ export const BOUNDARY_DEFAULTS: { phraseWireDefault: 'piano'; activeCourseDefaul
 
 1. **כל קורס מגדיר את הקלאסי במפורש:** `'canMain'`, ‏`'addOnOnly'`, או `na('…')` (R1, בלי שינוי ערכים).
 2. **בס:** **`na`, הערך של היום** (D16, ש7 הוחלטה), עד ש־SPEC-CLASSICAL מתייג רמות בס מאומתות. **תופים:** `na` עד שיש תוכן מאומת.
-3. **בבחירת הסגנון:** ג׳אז וקלאסי באותה שורה ובאותו גודל (כבר היום כך; רק הסדר: ש6).
-4. **ברירת המחדל ללומד חדש:** ש6.
-5. **ליבת הג׳אז ללומד שהסגנון הראשי שלו קלאסי:** ש8.
+3. **בבחירת הסגנון:** ג׳אז וקלאסי באותה שורה ובאותו גודל (כבר היום כך). הסדר לא משתנה (ש6 הוחלט, B11).
+4. **ברירת המחדל ללומד חדש (B11, ש6 (א)):** **ג׳אז מסומן מראש, קלאסי בלחיצה אחת.** ‏`DEFAULT_FOCUS` לא משתנה.
+5. **ליבת הג׳אז ללומד שהסגנון הראשי שלו קלאסי (B12, ש8 (ב)):** ב־Ear הליבה נשארת לכולם, כמו היום. בקורסי הכלים, ללומד שהסגנון הראשי שלו classical, צעדי ליבת הג׳אז **נספרים בתוך 40% ה"גם"** (30/10), תוספת ולא חובה. שינוי התנהגות, שלב 11.
 6. **קורסים חדשים:** הקלאסי `'canMain'` לכל כלי מונופוני **כשיש לו רמות מתויגות classical מאומתות**; עד אז `na` (לא אפשרות ריקה, D16).
 
 ### 7.3 מה R1 עושה, ומה לא
 
 - **עושה (שלב 7):** `STYLE_COURSES` + ‏`MAIN_STYLES` → `CourseEntry.styles`, **אותם ערכים**. ‏`stylesFor` ו־`normFocus` זהים (זהב, חלק 5).
-- **לא עושה:** 7.2.3–7.2.6. כל אחד שינוי התנהגות, אחרי תשובה, בשלב 11, ב־commit משלו. (7.2.2 הוא הערך של היום, ולכן אין בו שינוי.)
+- **לא עושה:** 7.2.3–7.2.6. כל אחד שינוי התנהגות, אחרי תשובה, בשלב 11, ב־commit משלו. **אחרי התשובות של 2026-12-05:** 7.2.3 ו־7.2.4 בלי שינוי (B11); 7.2.5 בשלב 11 (B12); 7.2.6 כמו שכתוב. (7.2.2 הוא הערך של היום, ולכן אין בו שינוי.)
 
 ### 7.4 התוכן הקלאסי לפי קורס
 
@@ -927,7 +1008,7 @@ export const BOUNDARY_DEFAULTS: { phraseWireDefault: 'piano'; activeCourseDefaul
 
 ## 9. סדר בנייה
 
-**כל שלב:** השער של D13 ירוק, **ובאותו commit**: התקרות של R3 שוות לספירות (`WIRING_CEILINGS_WRITE=1` מוריד אותן; הבדיקה נכשלת אם ספירה ירדה והתקרה לא), והמלאי של R3 (‏`PREFIX_SITES`, ‏`FALLBACK_SITES`, ‏`REGEX_LIST_SITES`, ‏`STATIC_PINS`, ‏`PARTIAL_TABLES`, ‏`KNOWN_GAPS`, ‏`GAP_SIZES`, ‏`appCourseSites.json`) מעודכן. אין סכום קבוע לעדכן: הסכומים נגזרים מקובץ התקרות. **הזהב והסיור נבדקים A/B מול ההורה של אותו commit** (8.2), לא מול קבצי שלב 0. אין שלב שמשנה התנהגות, חוץ מ־−1, 10, 11 ו־13 (באישור, או תיקון באג גלוי לבעלים).
+**כל שלב:** השער של D13 ירוק, **ובאותו commit**: התקרות של R3 שוות לספירות (`WIRING_CEILINGS_WRITE=1` מוריד אותן; הבדיקה נכשלת אם ספירה ירדה והתקרה לא), והמלאי של R3 (‏`PREFIX_SITES`, ‏`FALLBACK_SITES`, ‏`REGEX_LIST_SITES`, ‏`STATIC_PINS`, ‏`PARTIAL_TABLES`, ‏`KNOWN_GAPS`, ‏`GAP_SIZES`, ‏`appCourseSites.json`) מעודכן. אין סכום קבוע לעדכן: הסכומים נגזרים מקובץ התקרות. **הזהב והסיור נבדקים A/B מול ההורה של אותו commit** (8.2), לא מול קבצי שלב 0. אין שלב שמשנה התנהגות, חוץ מ־−1, 10, 11, 13 ו־14 (באישור, או תיקון באג גלוי לבעלים).
 
 | שלב | מה | קבצים | גודל |
 |---|---|---|---|
@@ -943,10 +1024,11 @@ export const BOUNDARY_DEFAULTS: { phraseWireDefault: 'piano'; activeCourseDefaul
 | **7½** | **החלטות הקורס של App.tsx → `ui/courseView.ts`:** פונקציות טהורות, עם זהב לכל קורס (חלק 7). ‏**הסיור זהה ב־A/B** (CR-TOUR-1); שורות `verbatim` מקבלות `view` / ‏`expr` (2.4) | ui/courseView.ts (חדש), tests/ | M |
 | **8** | **App.tsx** קורא ל־`courseView`; ‏`?? 'ear'` → ‏`BOUNDARY_DEFAULTS.activeCourseDefault`. **תנאי יציאה:** תקרת `courseCompare` של App.tsx ≤ 30 (היום 104), **והסיור זהה ב־A/B**. זרימה שלמה לפי קורס נשארת, מסומנת ל־R6 | App.tsx | L |
 | **9** | **מצבים:** `modeOf(c, s)` עם `SETTING_READERS`, ‏`unfrettedBass`, ‏`modeFamilies` (plan.ts); קוראים ראשונים של `modes[1…]`. הזהב זהה | registry, plan.ts | S |
-| **10** | **UI של המצבים (B3)**, אחרי ש12 ו־ש13 (D14, ‏D15 כבר הוחלטו). **שינוי גלוי ראשון.** צילומי מסך לבעלים ([[artifact-slideshow]]) | CourseSwitcher, ‏Onboarding, ‏SettingsScreen, ‏CourseStart, ‏openers | M |
-| **11** | **הקלאסי (7.2)**, אחרי ש6–ש8: כל שינוי ב־commit משלו | styles.ts, registry, ‏StyleChips | S |
+| **10** | **UI של המצבים (B3)**: ש12 ו־ש13 הוחלטו (B8), וגם D14, ‏D15. ההחלפה המיידית יכולה לצאת כאן; עד שלב 14 יש רמה אחת, וגם אז ההחלפה לא מוחקת כלום. שתי הרמות במפת הכישורים: שלב 14. **שינוי גלוי ראשון.** צילומי מסך לבעלים ([[artifact-slideshow]]) | CourseSwitcher, ‏Onboarding, ‏SettingsScreen, ‏CourseStart, ‏openers | M |
+| **11** | **הקלאסי (7.2)**: ש6 ו־ש8 הוחלטו (B11, ‏B12), ולכן בפועל רק 7.2.5, ב־commit משלו | styles.ts, registry, ‏StyleChips | S |
 | **12** | **R3 מתקצר:** ה־10 שצריכות R1 נבדקות או נעלמות; אפס unions מקומיים, אפס `Partial<Record<CourseId` ברמת המודול, אפס `as Record` | tests/ | S |
 | **13** | **תיקון ששת ה־KNOWN_GAPS, אחד אחד** (הסדר ב־4.3), כל אחד גלוי לבעלים, עם בדיקה וזהב מאושר | לפי הפער | S ×6 |
+| **14** | **רמה לכל מצב (5.6, ‏B7):** ‏`CourseMode.level` / ‏`levelKey`, ‏`FamilyDef.modes` (עם ביקורת משפחות הבס החשמלי), ‏`RecTake.mode` ו־`byMode`, ‏`courseLevel` ומבחן הרמה לכל מצב, מפת הכישורים, ‏`bassTuningLast`, ‏migration של `course_levels` ו־`toneturn_test_of` (dry-run). **שינוי התנהגות**, אחרי סבב נקי על 5.6 ותיקוני 5.6.8; זהב מעודכן באישור, עם רשימה | registry, ‏bass.ts, ‏progress, ‏progressModel, ‏levelTest, ‏SkillMap, ‏CourseStart, ‏SettingsScreen, ‏supabase/migrations/ | L |
 
 **שלב 6: טבלאות הטווח והשמות, לפי טבלה** (S9 של סבב 2). לשש טבלאות הטווח יש **חמש קבוצות ערכים שונות**, ולכן "טבלה אחת" הייתה משנה ערכים:
 
@@ -993,6 +1075,11 @@ export const BOUNDARY_DEFAULTS: { phraseWireDefault: 'piano'; activeCourseDefaul
 | **CR-MODE-3** | **לומד קונטרבס קיים**, בשתי הצורות (`bassTuning: 'upright'`, ו־`{ tuning: 'upright' }` בלי `bassTuning`, דרך `SETTING_READERS.bassTuning` = ‏`bassTuningOf`): רואה Upright מסומן, ומסלול הזהב שלו לא זז. **לומד fretless:** ‏`modeOf` = electric, ‏`bassModeLabel` = ‏`'fretless-track'` (D14), ומסלול הקונטרבס **עדיין** מוצג לו | יחידה + הזהב, חלק 9 + הסיור |
 | **CR-MODE-4** | `modeFamilies('upright')` = המשפחות עם `FamilyDef.upright` = קבוצת `b-up-` | יחידה |
 | **CR-UI-1** | האריח מראה "כולל קונטרבס" / "כולל עוגב", ב־320 וב־390 פיקסלים, בלי גלילה | Playwright + צילומים |
+| **CR-LEVEL-1** | `level: 'own'` במצב שאינו main בלי `fromSetting` לא מתקמפל, וגם קורס שבו רק אחד המצבים `own`; מצב בלי `level` = `course`; ‏`levelKey` ייחודי, ו־`'bass.upright'` רק ברישום (ratchet) | `tsc` + יחידה |
+| **CR-LEVEL-2** | ביצוע במצב upright על פריט משותף נכתב ל־`byMode.upright` ולא משנה את רמת electric, וההפך; לומד בס חשמלי בלבד: הזהב זהה לבייט | יחידה + זהב |
+| **CR-LEVEL-3** | מבחן רמה במצב upright כותב רק לרשומות upright; ‏`strandsFor` כמו היום לכל כיוון; fretless במצב electric: מסלול הקונטרבס מוצג ונספר לרמת electric | יחידה + ‏levelTestPaths |
+| **CR-LEVEL-4** | "קונטרבס" במסך הראשון: ‏`bassTuning` = ‏`'upright'` בלי חלון; "בס חשמלי" מחזיר את `bassTuningLast`; מפת הכישורים: שתי רמות, הפעילה מודגשת, ב־320 וב־390 בלי גלילה | Playwright + צילומים |
+| **CR-LEVEL-5** | `toneturn_clean_course_levels` שומר `bass.upright`, ו־`toneturn_test_of` מזהה את המקטע (dry-run בטרנזקציה עם `rollback`); ‏CR-SERVER-1 עם הציפייה | dry-run + יחידה |
 | **CR-UI-2** | המסך הראשון של הבס מראה את שורת "בקורס הזה" עם המצב הנבחר; של הקלידים את שורת העוגב (5.3) | Playwright |
 | **CR-UI-3** | התווית הארוכה ביותר נכנסת בשורה אחת ב־320 פיקסלים בכל locale של `OFFERED` (i18n/locales.ts:41), בעברית ובאנגלית | Playwright |
 | **CR-STYLE-1** | כל קורס מגדיר `styles.classical` | `tsc` + יחידה |
@@ -1003,26 +1090,26 @@ export const BOUNDARY_DEFAULTS: { phraseWireDefault: 'piano'; activeCourseDefaul
 
 **מטיוטה 4 נשארו רק שאלות מוצר.** החלטות UI וטכניות הוחלטו כאן, והשורות שלהן נשארות במקומן (מספרים לא זזים; מסמכים אחרים מצטטים אותם), עם הפניה להחלטה: ש7 → D16, ש9 → D17, ש10 → D15, ש14 → D15, ש17 → D14, ש18 → D17, ש5 → D19, ש15 → D18 (טיוטה 5).
 
-**הקצרות ביותר, לשאול קודם:** ש16 (ההיקף של R1), ש6 (ברירת המחדל של הסגנון).
+**2026-12-05:** הבעלים ענה על ש1, ש2, ש4, ש6, ש8, ש11, ש12, ש13 ו־ש16 (B7–B12). **אין עוד שאלת מוצר פתוחה ברשימה.** השורות נשארות במקומן, וההמלצות שבוטלו מסומנות כ־superseded. מה שנשאר פתוח הוא טכני (סוף 5.6.8).
 
 | # | שאלה | המלצה | מה זה משנה |
 |---|---|---|---|
-| ש1 | **רמה אחת לקורס, או רמה לכל מצב?** | **רמה אחת לקורס** | רמה למצב = מבחן רמה ופס רמה שניים בבס |
-| ש2 | **משפחות הקונטרבס:** היום **גלויות ב־Drills לכל בסיסט**, אבל מסלול הקונטרבס בדרך הקורס ובמבחן הרמה **רק** לכיוון upright או fretless (5.2). להשאיר? | **להשאיר כמו היום** | שינוי = הזהב זז לבסיסטים קיימים |
+| ש1 | ~~רמה אחת לקורס, או רמה לכל מצב?~~ **הוחלט (B7, 2026-12-05): רמה ומבחן רמה לכל מצב** בבס ובקונטרבס, תרגילים ממקור אחד מתויגים לפי מצב | ~~רמה אחת לקורס~~ (superseded) | 5.6, שלב 14 |
+| ש2 | ~~משפחות הקונטרבס גלויות לכל בסיסט?~~ **הוחלט (B9): כמו היום**, גלויות לכל בסיסט; מה שנספר לרמה לפי המצב (5.6.2) | — | אין שינוי בנראות |
 | ש3 | (סקסופון: קורס אחד או לפי סוג) | **נענה ב־SAX Q17**, לא כאן | — |
-| ש4 | **יוקללה: משפחות משלו, או משפחות הגיטרה בכיוון GCEA?** | **משפחות משלו** (`g-uke-*`), ועוד משפחות גיטרה שעובדות בכל כיוון | בלי תוכן אין מצב (5.4) |
+| ש4 | ~~יוקללה: משפחות משלו?~~ **הוחלט (B9): משפחות משלו** (`g-uke-*`), ועוד משפחות גיטרה שעובדות בכל כיוון; רמה משלו כשיירשם (5.6.1) | — | בלי תוכן אין מצב (5.4) |
 | ש5 | ~~עוגב על האריח~~ **הוחלט (D19):** "כולל עוגב" כבר עכשיו; "Hammond" רק עם משפחת Hammond | — | האריח של קלידים משתנה בשלב 10 |
-| ש6 | **ברירת המחדל של הסגנון ללומד חדש.** היום ג׳אז מסומן מראש (2026-11-22). אחרי B5: (א) להשאיר ג׳אז מסומן; (ב) לשאול בלי בחירה מוקדמת; (ג) ג׳אז בקורסים שבהם הוא טבעי, וקלאסי בפסנתר (ובכינור כשיהיה) | **שאלה פתוחה, בלי המלצה** (סבב 5): שתי האפשרויות סבירות באותה מידה. **(א)** שומרת על ההחלטה "ג׳אז כברירת מחדל" של 2026-11-22 (styleFocus.ts:19–20, ‏`DEFAULT_FOCUS`) ועל המיצוב הג׳אזי של האפליקציה, ו־B5 מתקיים כי קלאסי זמין בלחיצה. **(ג)** נותנת לקלאסי "אותו משקל" ([[instrument-expansion-decisions]]) בלי צעד חובה, **אבל הופכת את ברירת המחדל לפסנתר** והולכת נגד המיצוב הג׳אזי. **(ב)** ניטרלית, במחיר צעד חובה | (א) לא משנה כלום; (ב) מוסיף צעד חובה אחד במסך הראשון של כל קורס חדש; (ג) ‏`DEFAULT_FOCUS` הופך לפי קורס, ולפסנתר קלאסי. **למשתמשים קיימים: כלום** |
+| ש6 | ~~ברירת המחדל של הסגנון ללומד חדש~~ **הוחלט (B11): (א)**, ג׳אז מסומן מראש, קלאסי בלחיצה אחת. (ב) ו־(ג) נדחו | — | אין שינוי (7.2.4) |
 | ש7 | ~~הקלאסי בבס~~ **הוחלט (D16):** ‏`na`, הערך של היום, עד ש־SPEC-CLASSICAL מתייג רמות בס מאומתות | — | אין שינוי (7.2.2) |
-| ש8 | **צעדי ליבת הג׳אז ללומד שהסגנון הראשי שלו קלאסי, בקורסי הכלים:** (א) חובה כמו היום; (ב) נספרים ב־30/10 של "גם"; (ג) לא מוצגים | **(ב)** | (א) = לומד קלאסי עושה ii–V–I כחובה; (ב) = ליבת הג׳אז נשארת ב־Ear לכולם, ובכלי היא חלק מ־40% "גם"; (ג) = שובר את "שדרה לכולם" |
+| ש8 | ~~צעדי ליבת הג׳אז ללומד קלאסי~~ **הוחלט (B12): (ב)**, נספרים בתוך 40% ה"גם"; ב־Ear לכולם; בכלי תוספת | — | שלב 11 (7.2.5) |
 | ש9 | ~~שמונת ה־KNOWN_GAPS~~ **הוחלט (D17):** שני באגי משחקי הקול מתוקנים בשלב −1, לפני שלב 0; ששת האחרים בשלב 13, אחד אחד, בסדר של 4.3 | — | שם משחק במקום id גולמי, ומשחק לא מאומת מסומן כלא מאומת, כבר עכשיו |
 | ש10 | ~~הנוסח על האריח~~ **הוחלט (D15):** מילים + סמל | — | — |
-| ש11 | **מצב עם מבחן רמה וצירים משלו**, או רק תצוגה? | **upright: ה־strand של היום** (5.2); עוגב תצוגה בלבד | ציר משלו = שינוי במפת הכישורים |
-| ש12 | **מצב נבחר שנשמר** (`courseModes`, בחירה מרובה, מסונכרן דרך `portableSettings`), או רק מה שנגזר מהגדרות קיימות? | **רק נגזר, ב־R1** | שדה = עוד מקור אמת לצד `bassTuning`; בחירה מרובה סותרת `bassTuning` חד־ערכי |
-| ש13 | **לחיצה על "קונטרבס" במסך הראשון:** (א) משנה את `bassTuning` מיד; (ב) מציעה ומבקשת אישור; (ג) רק פותחת את הגדרות הכלי | **(ב):** "להחליף את הכיוון לקונטרבס? אפשר לחזור בהגדרות" | (א) משנה את הצוואר, את מסלול הקורס ואת מבחן הרמה בלחיצה אחת |
+| ש11 | ~~מצב עם מבחן רמה וצירים משלו, או רק תצוגה?~~ **הוחלט (B7):** בס וקונטרבס עם רמה ומבחן רמה משלהם (אותם צירים, מחושבים בנפרד); עוגב תצוגה בלבד; יוקללה כמו הקונטרבס | ~~upright: ה־strand של היום~~ (superseded) | 5.6.1, ‏5.6.4 |
+| ש12 | ~~מצב נבחר שנשמר?~~ **הוחלט (B8):** הבחירה נשמרת בהגדרות הכלי (`bassTuning`), בלי `courseModes`; נוסף רק `bassTuningLast` (D23) | — | 5.6.6 |
+| ש13 | ~~לחיצה על "קונטרבס" במסך הראשון~~ **הוחלט (B8): (א)**, מחליפה מיד, נשמרת, הפיכה, **בלי שאלת אישור**; שתי הרמות במפת הכישורים | ~~(ב) עם אישור~~ (superseded) | 5.6.6 |
 | ש14 | ~~תחנה בפותחן~~ **הוחלט (D15):** תחנה אחת לכל מצב שאינו main | — | הפותחן של בס וקלידים מתארך בתחנה |
 | ש15 | ~~ids וקידומות~~ **הוחלט (D18):** ‏`trumpet` / ‏`tpt-`, ‏`flute` / ‏`fl-`, ‏`violin` / ‏`vn-`, ‏`clarinet` / ‏`cla-`; ‏`s-` נשאר | — | קבוע לתמיד: ids נשמרים בפריטים |
-| ש16 | **ההיקף של R1.** אישרת (2026-12-04) "רישום אחד, שמחליף כ־212 בדיקות קורס ב־App.tsx וכ־25 רשימות מקומיות". **ה־212** הוא מספר האזכורים הגולמיים של מזהה קורס ב־App.tsx במחקר (RIE §1.2; היום 234 מחרוזות `'<קורס>'`); **החלטות** מתוכם, לפי ה־ratchets: 186 התאמות ב־146 שורות (104 השוואות קורס, 70 `??`, חברות אחת, 7 השוואות כלי, 4 רשימות). מה שהמסמך מספק: **ה־25 הרשימות** (20 unions, 19 + 3 + 5 טבלאות) ו־**כל הסיווג** (55 + 8 קידומות, 5 רשימות regex, 8 ברירות מחדל) מוחלפים. ב־App.tsx: כל 146 השורות רשומות עם בדיקה (2.4); מ־104 השוואות קורס ל־**≤ 30**, ו־56 `?? 'ear'` לברירת מחדל אחת עם שם; מסכים שלמים לפי קורס נשארים ל־R6. מחוץ ל־App.tsx, ‏395 + 373 השוואות **מוקפאות** (לא עולות), לא מוסרות. (א) R1 כך; (ב) R1 + R6 (פירוק App.tsx למודולי קורס) לפני סקסופון | **(א)**: מספיק כדי שקורס חדש לא יתנהג כפסנתר בשקט; R6 אחר כך, בלי לעכב את הסקסופון | (ב) מוסיף שלב L גדול לפני סקסופון |
+| ש16 | **הוחלט (B10, 2026-12-05): (א)**, R1 עכשיו ו־R6 אחר כך (הבעלים העיר שהשאלה נוסחה גרוע). **ההיקף של R1.** אישרת (2026-12-04) "רישום אחד, שמחליף כ־212 בדיקות קורס ב־App.tsx וכ־25 רשימות מקומיות". **ה־212** הוא מספר האזכורים הגולמיים של מזהה קורס ב־App.tsx במחקר (RIE §1.2; היום 234 מחרוזות `'<קורס>'`); **החלטות** מתוכם, לפי ה־ratchets: 186 התאמות ב־146 שורות (104 השוואות קורס, 70 `??`, חברות אחת, 7 השוואות כלי, 4 רשימות). מה שהמסמך מספק: **ה־25 הרשימות** (20 unions, 19 + 3 + 5 טבלאות) ו־**כל הסיווג** (55 + 8 קידומות, 5 רשימות regex, 8 ברירות מחדל) מוחלפים. ב־App.tsx: כל 146 השורות רשומות עם בדיקה (2.4); מ־104 השוואות קורס ל־**≤ 30**, ו־56 `?? 'ear'` לברירת מחדל אחת עם שם; מסכים שלמים לפי קורס נשארים ל־R6. מחוץ ל־App.tsx, ‏395 + 373 השוואות **מוקפאות** (לא עולות), לא מוסרות. (א) R1 כך; (ב) R1 + R6 (פירוק App.tsx למודולי קורס) לפני סקסופון | **(א)**: מספיק כדי שקורס חדש לא יתנהג כפסנתר בשקט; R6 אחר כך, בלי לעכב את הסקסופון | (ב) מוסיף שלב L גדול לפני סקסופון |
 | ש17 | ~~לומד fretless~~ **הוחלט (D14):** מצב תצוגה ב־`courseView` ("בס fretless · כולל מסלול הקונטרבס"), לא מצב שלישי; ‏`modeOf` דו־ערכי | — | — |
 | ש18 | ~~רמת התופים בשרת~~ **הוחלט (D17), דיווח ולא שאלה:** תיקון בשלב −1 (migration ב־dry-run), ‏`jazz` / ‏`exam` נשארים לקריאה | — | חברים ומורים יראו את רמת התופים; שום נתון קיים לא נמחק |
 
@@ -1134,6 +1221,11 @@ export const BOUNDARY_DEFAULTS: { phraseWireDefault: 'piano'; activeCourseDefaul
 | קטנים 1–9 | מבוא 4.1 ישן; הצמדה ל־SAX v12; ‏`tp-` / ‏`cl-`; ‏`?? 'piano'` בשורת tour; שורה ראשית שנייה; ‏`courseKeyedLiteral` שורה אחת; היקף לפי שם; ניסוח `lastCheckDefinition`; דוגמאות ה־routes | מבוא מתוקן; ‏SAX v12.1 (`fromSetting` במצבים, ‏`SETTING_READERS`); ‏`tpt-` / ‏`cla-`; שתי השורות `verbatim` ו־R3 אוסר נפילה שקטה ב־tour; ‏`MainIdOk`; המגבלה כתובה; ‏`scopeDefs` בקובץ התקרות; ‏`create table` הראשון והמשך שורה; הרשימה של היום |
 
 **עם SPEC-SAX v12.1 (98eb23e9):** צורת `fromSetting` אחת, במצבים של הקורס (alto ‏`null`, ‏tenor ‏`{ key: 'saxType', values: ['tenor'] }`), ‏`SettingKey` = ‏`'bassTuning' | 'saxType'`, ו־`modeOf(c, settings)` עם קורא לכל מפתח (4.3). ‏`ladderStyleOf` ו־`styleHiddenUncached` (אתרים לפי כלי, SAX v11) הם עבודה של SAX שלב 4 על הקטלוג, לא שדה ברישום.
+
+### טיוטה 7 (2026-12-06): החלטות הבעלים, בלי סבב סקירה
+- **B7–B12** (3.1) מ־2026-12-05; ש1, ש2, ש4, ש6, ש8, ש11, ש12, ש13, ש16 סגורות (11).
+- **חדש:** 5.6 (רמה לכל מצב), ‏D20–D23, שלב 14, ‏CR-LEVEL-1…5. ‏7.2 ו־7.3 לפי B11, ‏B12.
+- **הסבב הבא** צריך לבדוק במיוחד את 5.6.3 (`byMode`, ביצוע במצב שהמשפחה לא שייכת לו) ואת 5.6.7 (השרת).
 
 ---
 
