@@ -7,7 +7,7 @@ import type { Settings } from '../storage/progress';
 import { bassTuningOf } from '../storage/progress';
 import type { Starts } from '../storage/testRows';
 import type { ItemState } from '../engine/drills/types';
-import { families, itemKinds, levelPlayed, levelWarmSteps, shownFamilies } from '../engine/drills/plan';
+import { families, levelMaybeDone, levelWarmSteps, passableKinds, shownFamilies } from '../engine/drills/plan';
 import { matrixShapeSteps } from '../engine/drills/keyMatrix';
 import { lickPool } from '../engine/vocab';
 import { lineLicksSteps } from '../engine/licks';
@@ -32,12 +32,13 @@ export function* drillWarmSteps(settings: Settings, items: Record<string, ItemSt
   // the piano's "microphone only" it reads every piano level)
   let fams: ReturnType<typeof shownFamilies> = [];
   yield () => void (fams = shownFamilies({ ...ds, bassTuning: bassTuningOf(settings), drumMic: !matrixInst(ds.instrument) && drumMicOf(settings.drumKit) }));
-  const kinds = itemKinds(items);
+  // the levels the cards read (hubCards.ts: those an item could have passed)
+  const passable = passableKinds(items);
   for (const area of drillAreaOrder(ds.instrument))
     for (const f of fams.filter((x) => drillAreaOf(ds.instrument, x.id) === area)) {
       // the card's "starts practice" test (its first drill), then its played levels
       if (!familyDirectWarm(f, ds)) yield () => void familyDirect(f, ds);
-      for (const l of f.levels.filter((x) => levelPlayed(x, kinds))) yield* levelWarmSteps(l, ds.keyOrder);
+      for (const l of f.levels.filter((x) => levelMaybeDone(x, passable))) yield* levelWarmSteps(l, ds.keyOrder);
     }
   // the key matrix's shape at the player's tier, with the hub's options
   const mi = matrixInst(ds.instrument);
