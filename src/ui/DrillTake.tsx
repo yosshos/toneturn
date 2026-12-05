@@ -460,7 +460,7 @@ export function DrillStaff({ drill, fingering = false, result, beat = -1, upTo, 
   };
   /** The notes a drawn head stands for: an ornament's realisation, a chord's notes, or itself. */
   // (two voices: notes of one voice starting together with one length are drawn as one head group — staffItems.ts)
-  const groupOf = (n: ExpNote, ns: ExpNote[]): ExpNote[] => ornGroup.get(n) ?? (n.chordId !== undefined ? ns.filter((x) => x.chordId === n.chordId) : n.staffVoice ? ns.filter((x) => x === n || (x.chordId === undefined && x.hand === n.hand && (x.staffVoice ?? 1) === (n.staffVoice ?? 1) && Math.abs(x.beat - n.beat) < 1e-6 && Math.abs(x.dur - n.dur) < 1e-6)) : [n]);
+  const groupOf = (n: ExpNote, ns: ExpNote[]): ExpNote[] => ornGroup.get(n) ?? (n.chordId !== undefined ? ns.filter((x) => x.chordId === n.chordId) : n.staffVoice ? ns.filter((x) => x === n || (x.chordId === undefined && x.hand === n.hand && (x.staffVoice ?? 1) === (n.staffVoice ?? 1) && Math.abs(x.beat - n.beat) < 1e-6 && Math.abs(x.dur - n.dur) < 1e-6)) : ns.some((x) => x.staffVoice === 2) ? [n] : ns.filter((x) => x === n || (x.chordId === undefined && x.hand === n.hand && Math.abs(x.beat - n.beat) < 1e-6)));
   // FIXES-FROM-PRACTICE 12: held notes over / under a moving line of the same hand are drawn as two voices (staffItems)
   const voiced = inferVoices(drill.notes);
   const noteIndex = new Map(drill.notes.map((n, i) => [noteKey(n), i] as [string, number]));
@@ -680,6 +680,7 @@ export function DrillStaff({ drill, fingering = false, result, beat = -1, upTo, 
           clef={clef}
           durs={items.map((x) => x.dur)}
           tups={items.some((x) => x.tup !== undefined) ? items.map((x) => x.tup) : undefined}
+          ratios={items.some((x) => x.ratio) ? items.map((x) => x.ratio) : undefined}
           labels={labels ? items.map((x) => (x.n ? labels[idx(x.n)] : '')) : undefined}
           marks={marks ? items.map((x) => (x.n ? marks[idx(x.n)] : undefined)) : undefined}
           touch={touchAt.size ? items.map((x) => (x.n ? groupOf(x.n, ns).map((g) => touchAt.get(noteIndex.get(noteKey(g)) ?? -1)).find(Boolean) : undefined)) : undefined}

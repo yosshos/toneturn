@@ -1,50 +1,90 @@
 import { describe, expect, it } from 'vitest';
 import { catalog, generate } from '../src/engine/drills/generate';
-import { hasTimeline } from '../src/engine/drills/timeline';
+import { hasTimeline, staffLines } from '../src/engine/drills/timeline';
 import { subDrill } from '../src/engine/drills/stages';
-import { lineItems, type StaffItem } from '../src/engine/staffItems';
+import { notesPerBeat } from '../src/engine/drills/analyze';
+import { hasQuarters } from '../src/engine/drills/rubato';
+import { hasTripletOnsets } from '../src/engine/drills/crossRhythm';
+import { inferVoices, lineItems, type StaffItem } from '../src/engine/staffItems';
 import type { Drill, ExpNote } from '../src/engine/drills/types';
 
 // Owner 2026-12-05: advanced-2's right hand (3:2) was drawn as plain 8ths — three 8ths a beat, so a bar line came mid-
-// system in one hand only. Triplets are now written 3 in the time of 2 (staffItems `tup`, NoteStaff's "3"), so every
-// written value adds up to where the next note really starts and both hands meet at each bar line. Notation only: `at`
-// (the cursor, the grading) is the note's own beat, as before.
+// system in one hand only; a scan found the same in 2775 places (triplets, 32nds, 5:4 / 7:4, a chord with a graced note
+// beside it). Every subdivision is now written exactly (staffItems: triplets 3 in the time of 2, other tuplets n:m, 32nds
+// as 32nds), so the written values add up to where each beat really starts and both hands meet at each bar line.
+// Notation only: `at` (the cursor, the grading) is the note's own beat, as before.
 
 const firstOfChord = (ns: ExpNote[]) => ns.filter((n, i) => n.chordId === undefined || ns.findIndex((m) => m.chordId === n.chordId) === i);
 const onGrid = (x: number, step: number) => Math.abs(x / step - Math.round(x / step)) < 1e-3;
-/** Triplet content: an onset or a length on the ⅙ grid but off the 16th grid. */
-const hasTriplets = (d: Drill) => d.notes.some((n) => (!onGrid(n.beat, 0.25) && onGrid(n.beat, 1 / 6)) || (!onGrid(n.dur, 0.25) && onGrid(n.dur, 1 / 6)));
 
-/** Each hand's one-bar lines, as DrillStaff lays them out (single voice). */
-function lines(d: Drill): { hand: string; li: number; items: StaffItem[] }[] {
+/** A hand's notes as DrillStaff draws them: held notes over a moving line as two voices, an ornament as its one written head. */
+function staffNotes(d: Drill, hand: 'R' | 'L'): ExpNote[] {
+  const v0 = inferVoices(d.notes).filter((n) => n.hand === hand);
+  const hidden = new Set<ExpNote>();
+  const add: ExpNote[] = [];
+  for (const o of (d.ornaments ?? []).filter((x) => x.hand === hand)) {
+    const g = v0.filter((n) => n.beat >= o.beat - 1e-6 && n.beat < o.beat + o.dur - 1e-6);
+    if (!g.length) continue;
+    g.forEach((n) => hidden.add(n));
+    add.push({ pitch: o.pitch, beat: o.beat, dur: o.dur, hand: o.hand } as ExpNote);
+  }
+  return [...v0.filter((n) => !hidden.has(n)), ...add].sort((a, b) => a.beat - b.beat || a.pitch - b.pitch);
+}
+
+/** Each hand's lines as DrillStaff splits them (one bar a line, or two; a timeline drill by its own lines). */
+function lines(d: Drill, oneBar: boolean): { hand: string; from: number; items: StaffItem[] }[] {
   const qk = d.pulse === 8 ? 0.5 : 1;
   const meter = (d.meter || 4) * qk;
-  const out: { hand: string; li: number; items: StaffItem[] }[] = [];
+  const per = meter * (meter >= 6 || oneBar ? 1 : 2);
+  const sl = hasTimeline(d) ? staffLines(d, 8) : null;
+  const lineAt = (q: number) => (sl ? Math.max(0, sl.findIndex((l) => q < l.to - 1e-6)) : Math.floor(q / per + 1e-6));
+  const out: { hand: string; from: number; items: StaffItem[] }[] = [];
   for (const hand of ['R', 'L'] as const) {
-    const ns = d.notes.filter((n) => n.hand === hand);
+    const ns = staffNotes(d, hand);
     if (!ns.length) continue;
     const all = firstOfChord(ns);
     const by = new Map<number, ExpNote[]>();
-    for (const n of all) {
-      const li = Math.floor((n.beat * qk) / meter + 1e-6);
-      by.set(li, [...(by.get(li) ?? []), n]);
+    for (const n of all) by.set(lineAt(n.beat * qk), [...(by.get(lineAt(n.beat * qk)) ?? []), n]);
+    for (const [li, xs] of by) {
+      const from = sl ? sl[li].from : li * per;
+      const to = sl ? sl[li].to : from + per;
+      const barEnd = (q: number) => {
+        if (!sl) return Math.ceil(q / meter - 1e-6) * meter;
+        const b = sl[li].bars.find((x) => q < x.from + x.len - 1e-6) ?? sl[li].bars[sl[li].bars.length - 1];
+        return b.from + b.len;
+      };
+      out.push({ hand, from, items: lineItems({ xs, all, ns, lineStart: from, lineEnd: to, barEnd, qk, shift: 0 }).items });
     }
-    for (const [li, xs] of by) out.push({ hand, li, items: lineItems({ xs, all, ns, lineStart: li * meter, lineEnd: li * meter + meter, barEnd: (q) => Math.ceil(q / meter - 1e-6) * meter, qk, shift: 0 }).items });
   }
   return out;
 }
 
-/** Where the written values put each item (from the line's start) vs where it really starts; `beats` only: on-beat items. */
-function misplaced(d: Drill, beatsOnly = false): string | null {
-  const meter = (d.meter || 4) * (d.pulse === 8 ? 0.5 : 1);
-  for (const { hand, li, items } of lines(d)) {
-    let cum = li * meter;
-    for (const x of items) {
-      if ((!beatsOnly || onGrid(x.at, 1)) && Math.abs(cum - x.at) > 1e-3) return `${d.itemId} ${hand} bar ${li + 1}: the item at ${x.at.toFixed(3)} is written at ${cum.toFixed(3)}`;
-      cum += x.dur;
+/** Where the written values put each item (per voice, from the line's start) vs where it really starts. `beatsOnly`: the
+ *  items on a beat (a lone swung pair, ⅔ + ⅓, is written as two 8ths inside its beat, as swing is). */
+function misplaced(d: Drill, beatsOnly: boolean): string | null {
+  const qk = d.pulse === 8 ? 0.5 : 1;
+  for (const oneBar of [true, false])
+    for (const { hand, from, items } of lines(d, oneBar)) {
+      const cum: Record<number, number> = {};
+      for (const x of items) {
+        const v = x.v ?? 1;
+        const at = cum[v] ?? from;
+        if ((!beatsOnly || onGrid(x.at, qk)) && Math.abs(at - x.at) > 1e-3) return `${d.itemId} ${hand}${oneBar ? '' : ' (two bars a line)'}: the item at ${x.at.toFixed(3)} is written at ${at.toFixed(3)}`;
+        cum[v] = at + x.dur;
+      }
     }
-  }
   return null;
+}
+
+/** The note values the key session can play this item at (keyCoach playOf / canTrip): its own, quarters / 8ths / 16ths
+ *  below it, and triplets for an even two-a-beat line. A dotted figure is left out of the triplet stage (see below). */
+function sessionVariants(d: Drill): Drill[] {
+  const own = notesPerBeat(d);
+  const pers = [
+    ...(Math.abs(own - 2) < 0.01 && !d.spec.swing && !hasTripletOnsets(d) && !/dotted/.test(d.itemId) ? [3] : []),
+    ...(hasQuarters(d) ? [4, 2, 1].filter((p) => p < own - 0.01 && Math.abs(own / p - Math.round(own / p)) < 0.01) : []),
+  ];
+  return pers.map((p) => subDrill(d, p));
 }
 
 const levelDrills = (id: string): Drill[] => {
@@ -52,45 +92,32 @@ const levelDrills = (id: string): Drill[] => {
   return l.specs.map((tpl) => generate({ ...tpl, key: 0, tempo: 80 }));
 };
 
-describe('triplets are written 3 in the time of 2 (owner 2026-12-05)', () => {
-  it('advanced-2 (3:2, 4:3) and the swapped / moving-figure polyrhythms: every value adds up, both hands meet at each bar line', () => {
+describe('every subdivision is written exactly: both hands meet at each beat and bar line (owner 2026-12-05)', () => {
+  it('advanced-2 (3:2, 4:3) and the swapped / moving-figure polyrhythms: every value adds up, the triplets marked', () => {
     for (const id of ['advanced-2', 'advanced-6', 'advanced-7', 'advanced-11']) {
       const ds = levelDrills(id);
       expect(ds.length).toBeGreaterThan(0);
       for (const d of ds) {
-        expect(misplaced(d), id).toBeNull();
-        const trip = lines(d).flatMap((l) => l.items).filter((x) => x.n && !onGrid(x.n.dur, 0.25));
+        expect(misplaced(d, false), id).toBeNull();
+        const trip = lines(d, true).flatMap((l) => l.items).filter((x) => x.n && !onGrid(x.n.dur, 0.25));
         expect(trip.length, `${id} has triplet notes`).toBeGreaterThan(0);
         expect(trip.every((x) => x.tup !== undefined)).toBe(true);
       }
     }
   });
 
-  it('a 16th triplet on the beat (the Harris triplet device), then 8ths', () => {
-    const ds = levelDrills('k-harrisline-25').filter((d) => d.notes.some((n) => Math.abs(n.dur - 1 / 6) < 1e-3));
-    expect(ds.length).toBeGreaterThan(0);
-    for (const d of ds) expect(misplaced(d)).toBeNull();
+  it('32nds (the trill at 8 a beat), sextuplets (6 a beat), the 16th triplet on the beat, 5:4 / 5:3 / 7:4', () => {
+    for (const id of ['fingers-11', 'k-harrisline-25', 'k-rhythm-6'])
+      for (const d of levelDrills(id)) expect(misplaced(d, false), id).toBeNull();
+    const trill32 = levelDrills('fingers-11').find((d) => d.notes.some((n) => Math.abs(n.dur - 0.125) < 1e-6))!;
+    expect(lines(trill32, true).flatMap((l) => l.items).some((x) => x.n && Math.abs(x.dur - 0.125) < 1e-6)).toBe(true);
+    const cross = levelDrills('k-rhythm-6').flatMap((d) => lines(d, true).flatMap((l) => l.items)).filter((x) => x.ratio);
+    expect(new Set(cross.map((x) => x.ratio!.join(':')))).toEqual(new Set(['5:4', '5:3', '7:4']));
   });
 
-  it('the key session in triplets (scales, arpeggios ×3): the run, its last beat and the held top note line up', () => {
-    for (const f of catalog().filter((x) => x.id === 'scales' || x.id === 'arpeggios'))
-      for (const l of f.levels)
-        for (const tpl of l.specs) {
-          let d: Drill;
-          try {
-            d = subDrill(generate({ ...tpl, key: 0, tempo: 80 }), 3);
-          } catch {
-            continue;
-          }
-          // (a dotted figure ×3 — ½ + ⅙ across the beat — is no triplet: left as it was)
-          if (/dotted/.test(d.itemId)) continue;
-          if (!d.notes.length || hasTimeline(d) || !d.notes.every((n) => onGrid(n.beat, 1 / 6) || onGrid(n.beat, 0.25))) continue;
-          expect(misplaced(d, true), l.id).toBeNull();
-        }
-  });
-
-  it('every level item with triplets, in every course: each bar line where the beats say', () => {
+  it('every level item in every course, as written and at every note value the key session plays it: on the beats', () => {
     const bad: string[] = [];
+    let n = 0;
     for (const f of catalog())
       for (const l of f.levels)
         for (const tpl of l.specs) {
@@ -100,11 +127,21 @@ describe('triplets are written 3 in the time of 2 (owner 2026-12-05)', () => {
           } catch {
             continue;
           }
-          if (!d.notes?.length || hasTimeline(d) || !hasTriplets(d) || d.notes.some((n) => n.graces?.length || n.staffVoice === 2)) continue;
-          const m = misplaced(d, true);
-          if (m) bad.push(`${l.id}: ${m}`);
+          if (!d.notes?.length) continue;
+          for (const v of [d, ...sessionVariants(d)]) {
+            n++;
+            const m = misplaced(v, true);
+            if (m) bad.push(`${l.id}: ${m}`);
+          }
         }
+    expect(n).toBeGreaterThan(1000);
     expect(bad).toEqual([]);
+  });
+
+  it('the dotted figure in the triplet stage (½ + ⅙, what the key session plays today) still adds up beat by beat', () => {
+    // Reported, not fixed here: canTrip lets an uneven two-a-beat figure into the triplet stage, and subDrill stretches
+    // it by ⅔ — a dotted 8th + 16th becomes ½ + ⅙, three pairs to two beats, across the beat. The written score is exact.
+    for (const d of levelDrills('scales-11').filter((x) => /dotted/.test(x.itemId))) expect(misplaced(subDrill(d, 3), true), d.itemId).toBeNull();
   });
 
   it('a lone swung pair (⅔ + ⅓) stays two 8ths, as swing is written; beside a triplet beat it joins the triplets', () => {
@@ -117,5 +154,15 @@ describe('triplets are written 3 in the time of 2 (owner 2026-12-05)', () => {
     expect(beside.slice(0, 5).every((x) => x.tup !== undefined)).toBe(true);
     // the cursor's places are the notes' own beats
     expect(beside.map((x) => +x.at.toFixed(3))).toEqual([0, 0.333, 0.667, 1, 1.667, 2]);
+  });
+
+  it('a chord with a graced note of its own at the same time is one head group (the graced note leads), not a stray 16th', () => {
+    const xs = [{ pitch: 62, beat: 0, dur: 4, hand: 'R', chordId: 1 }, { pitch: 64, beat: 0, dur: 4, hand: 'R', graces: [{ pitch: 63, slash: true }] }, { pitch: 70, beat: 0, dur: 4, hand: 'R', chordId: 1 }] as ExpNote[];
+    const all = firstOfChord(xs);
+    const items = lineItems({ xs: all, all, ns: xs, lineStart: 0, lineEnd: 4, barEnd: () => 4, qk: 1, shift: 0 }).items;
+    expect(items.length).toBe(1);
+    expect(items[0].n?.pitch).toBe(64);
+    expect(items[0].dur).toBe(4);
+    expect([...(items[0].extra ?? [])].sort()).toEqual([62, 70]);
   });
 });
