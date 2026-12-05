@@ -1,0 +1,149 @@
+/* Report a problem (2026-12-05): a small clean sheet, no neon. Header, box, chips and Send fit 320x720 at once. */
+.report-sheet {
+  display: grid;
+  gap: 10px;
+  max-height: 92vh;
+  max-height: 92dvh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.report-head h2 {
+  font-size: 1.1rem;
+  margin: 0;
+}
+.report-text {
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 92px;
+  max-height: 30vh;
+  resize: vertical;
+  padding: 10px 12px;
+  border: 1.5px solid var(--line, rgba(127, 127, 127, 0.4));
+  border-radius: 12px;
+  background: var(--card);
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.95rem;
+  line-height: 1.35;
+}
+.report-text:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 1px;
+}
+.report-label {
+  width: 100%;
+  font-size: 0.8rem;
+  opacity: 0.8;
+}
+.report-areas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.report-chip {
+  min-height: 32px;
+  padding: 4px 12px;
+  border: 1.5px solid var(--line, rgba(127, 127, 127, 0.4));
+  border-radius: 999px;
+  background: var(--card);
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+.report-chip.on {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--card);
+}
+.report-include {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.9rem;
+}
+.report-include input {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+}
+.report-show {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  justify-self: start;
+  padding: 2px 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.85rem;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.report-payload pre {
+  margin: 0;
+  max-height: 24vh;
+  overflow: auto;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--ink) 7%, var(--card));
+  color: var(--ink);
+  font-size: 0.7rem;
+  line-height: 1.3;
+  white-space: pre-wrap;
+  word-break: break-word;
+  text-align: left;
+}
+.report-hint {
+  margin: 0;
+  font-size: 0.78rem;
+  opacity: 0.8;
+}
+.report-foot {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  justify-content: flex-end;
+  padding-top: 6px;
+  background: inherit;
+}
+.report-send {
+  min-width: 8em;
+}
+.report-done {
+  margin: 4px 0;
+  font-size: 1rem;
+}
+.report-close {
+  justify-self: end;
+}
+/* the exercise top bar's flag stays quiet */
+.report-btn {
+  opacity: 0.7;
+}
+/* exercise screens without their own flag: a small tab on the inline-end edge */
+.report-tab {
+  position: fixed;
+  inset-inline-end: 0;
+  top: 42%;
+  z-index: 40;
+  width: 26px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 1px solid var(--line, rgba(127, 127, 127, 0.4));
+  border-inline-end: 0;
+  border-start-start-radius: 10px;
+  border-end-start-radius: 10px;
+  background: var(--card);
+  color: var(--ink);
+  opacity: 0.55;
+  cursor: pointer;
+}
+.report-tab:hover,
+.report-tab:focus-visible {
+  opacity: 1;
+}

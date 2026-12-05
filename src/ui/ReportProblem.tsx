@@ -1,0 +1,198 @@
+// "Report a problem" sheet (closed beta, 2026-12-05). Opens over any screen without leaving it: from the menu and from
+// a small flag button on the exercise screens. One text box, an optional "what were you doing" chip, and "include
+// technical details" (on by default) with the exact payload one tap away. The report waits offline and is sent when
+// the device is online and signed in (src/cloud/bugReport.ts). After sending: one line, no celebration.
+
+import '../report.css';
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { BUG_AREAS, BUG_LIMITS, buildPayload, bugQueue, collectDetails, submitBugReport, textOk, type BugArea } from '../cloud/bugReport';
+import { Icon } from './icons';
+
+type Lang = 'en' | 'he';
+
+export const REPORT_TX = {
+  en: {
+    title: 'Report a problem',
+    placeholder: 'What went wrong?',
+    min: 'At least 5 characters',
+    doing: 'What were you doing?',
+    areas: { exercise: 'Exercise', today: 'Today', path: 'Path', sound: 'Sound', midi: 'MIDI', other: 'Other' } as Record<BugArea, string>,
+    include: 'Include technical details',
+    show: 'What will be sent',
+    onlyText: 'Only your text and the app version.',
+    never: 'Never sent: audio, keystrokes, passwords, emails.',
+    send: 'Send',
+    sending: 'Sending…',
+    sent: 'Thanks — sent',
+    queuedOffline: 'Saved — it will be sent when you are online',
+    queuedSignIn: 'Saved — it will be sent after you sign in',
+    limit: '10 reports today — please try again tomorrow',
+    full: 'Too many reports are waiting to be sent',
+    close: 'Close',
+    open: 'Report a problem',
+  },
+  he: {
+    title: 'דיווח על בעיה',
+    placeholder: 'מה השתבש?',
+    min: 'לפחות 5 תווים',
+    doing: 'מה עשית?',
+    areas: { exercise: 'תרגיל', today: 'היום', path: 'מסלול', sound: 'צליל', midi: 'MIDI', other: 'אחר' } as Record<BugArea, string>,
+    include: 'לצרף פרטים טכניים',
+    show: 'מה יישלח',
+    onlyText: 'רק הטקסט שלך וגרסת האפליקציה.',
+    never: 'אף פעם לא נשלח: הקלטות, הקשות, סיסמאות, מיילים.',
+    send: 'שליחה',
+    sending: 'שולח…',
+    sent: 'תודה — נשלח',
+    queuedOffline: 'נשמר — יישלח כשיהיה חיבור',
+    queuedSignIn: 'נשמר — יישלח אחרי התחברות',
+    limit: '10 דיווחים היום — אפשר לנסות שוב מחר',
+    full: 'יותר מדי דיווחים ממתינים לשליחה',
+    close: 'סגירה',
+    open: 'דיווח על בעיה',
+  },
+};
+
+// ---------------------------------------------------------------- open / close from anywhere
+
+type From = 'menu' | 'exercise';
+let state: { open: boolean; from: From } = { open: false, from: 'menu' };
+const subs = new Set<() => void>();
+const emit = () => subs.forEach((f) => f());
+export function openReportSheet(from: From = 'menu') {
+  state = { open: true, from };
+  emit();
+}
+export function closeReportSheet() {
+  state = { ...state, open: false };
+  emit();
+}
+const subscribe = (f: () => void) => {
+  subs.add(f);
+  return () => void subs.delete(f);
+};
+const get = () => state;
+
+/** Mounted once by App: draws the sheet when something opened it. */
+export function ReportHost({ lang }: { lang: Lang }) {
+  const s = useSyncExternalStore(subscribe, get, get);
+  return s.open ? <ReportSheet lang={lang} from={s.from} onClose={closeReportSheet} /> : null;
+}
+
+/** The small flag button an exercise screen puts in its top bar. */
+export function ReportButton({ lang, className }: { lang: Lang; className?: string }) {
+  return (
+    <button type="button" className={`icon-btn report-btn${className ? ` ${className}` : ''}`} onClick={() => openReportSheet('exercise')} aria-label={REPORT_TX[lang].open} title={REPORT_TX[lang].open} data-report-open="exercise">
+      <Icon k="flag" />
+    </button>
+  );
+}
+
+// ---------------------------------------------------------------- the sheet
+
+type Status = null | 'sending' | 'sent' | 'queued' | 'limit' | 'full';
+
+export function ReportSheet({ lang, from, onClose }: { lang: Lang; from: From; onClose: () => void }) {
+  const tx = REPORT_TX[lang];
+  const [text, setText] = useState('');
+  const [area, setArea] = useState<BugArea | null>(from === 'exercise' ? 'exercise' : null);
+  const [include, setInclude] = useState(true);
+  const [showPayload, setShowPayload] = useState(false);
+  const [status, setStatus] = useState<Status>(() => (bugQueue.canSubmit() ? null : 'limit'));
+  const box = useRef<HTMLTextAreaElement>(null);
+  // the details are read once, when the sheet opens (what was on screen then), so the preview is what is sent
+  const details = useMemo(() => collectDetails(), []);
+  const preview = buildPayload({ text: text.trim().length >= BUG_LIMITS.minText ? text : '.....', area, includeDetails: include }, details);
+
+  useEffect(() => {
+    const k = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    addEventListener('keydown', k);
+    box.current?.focus({ preventScroll: true });
+    return () => removeEventListener('keydown', k);
+  }, [onClose]);
+
+  const send = async () => {
+    const p = buildPayload({ text, area, includeDetails: include }, details);
+    if (!p) return;
+    setStatus('sending');
+    const r = await submitBugReport(p);
+    setStatus(r === 'short' ? null : r);
+  };
+
+  const done = status === 'sent' || status === 'queued' || status === 'limit' || status === 'full';
+  const doneLine =
+    status === 'sent' ? tx.sent : status === 'queued' ? (typeof navigator !== 'undefined' && navigator.onLine === false ? tx.queuedOffline : tx.queuedSignIn) : status === 'limit' ? tx.limit : status === 'full' ? tx.full : '';
+
+  return (
+    <div className="sheet-backdrop" onClick={onClose}>
+      <div className="sheet report-sheet" role="dialog" aria-modal="true" aria-label={tx.title} onClick={(e) => e.stopPropagation()} data-report-sheet={from}>
+        <div className="menu-head report-head">
+          <h2>{tx.title}</h2>
+          <button type="button" className="icon-btn" onClick={onClose} aria-label={tx.close}>
+            <Icon k="close" />
+          </button>
+        </div>
+
+        {done ? (
+          <>
+            <p className="report-done" role="status" data-report-status={status}>
+              {doneLine}
+            </p>
+            <button type="button" className="btn report-close" onClick={onClose}>
+              {tx.close}
+            </button>
+          </>
+        ) : (
+          <>
+            <textarea
+              ref={box}
+              className="report-text"
+              rows={4}
+              maxLength={BUG_LIMITS.maxText}
+              placeholder={tx.placeholder}
+              aria-label={tx.placeholder}
+              value={text}
+              onChange={(e) => setText(e.target.value)}
+              data-report-text
+            />
+            {text.length > 0 && !textOk(text) && <p className="report-hint">{tx.min}</p>}
+
+            <div className="report-areas" role="group" aria-label={tx.doing}>
+              <span className="report-label">{tx.doing}</span>
+              {BUG_AREAS.map((a) => (
+                <button key={a} type="button" className={`report-chip${area === a ? ' on' : ''}`} aria-pressed={area === a} onClick={() => setArea(area === a ? null : a)} data-report-area={a}>
+                  {tx.areas[a]}
+                </button>
+              ))}
+            </div>
+
+            <label className="report-include">
+              <input type="checkbox" checked={include} onChange={(e) => setInclude(e.target.checked)} data-report-include />
+              <span>{tx.include}</span>
+            </label>
+
+            <button type="button" className="report-show" aria-expanded={showPayload} onClick={() => setShowPayload((x) => !x)} data-report-show>
+              <Icon k={showPayload ? 'up' : 'down'} size={14} />
+              <span>{tx.show}</span>
+            </button>
+            {showPayload && (
+              <div className="report-payload">
+                {!include && <p className="report-hint">{tx.onlyText}</p>}
+                <pre dir="ltr" data-report-payload>
+                  {JSON.stringify(preview ? { area: preview.area, app_version: preview.app_version, details: preview.details } : {}, null, 1)}
+                </pre>
+                <p className="report-hint">{tx.never}</p>
+              </div>
+            )}
+
+            <div className="report-foot">
+              <button type="button" className="btn primary report-send" disabled={!textOk(text) || status === 'sending'} onClick={() => void send()} data-report-send>
+                {status === 'sending' ? tx.sending : tx.send}
+              </button>
+            </div>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}

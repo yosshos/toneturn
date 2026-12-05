@@ -1426,6 +1426,11 @@ export class PianoEngine implements AudioEngine, RhythmAudio {
     return st;
   }
 
+  /** The AudioContext's state for a problem report: running / suspended / closed, or none before the first sound. */
+  audioState(): string {
+    return this.ctx ? (this.ctx as AudioContext).state : 'none';
+  }
+
   /** The sound could not start (SoundBlocked shows a one-tap fix). */
   blocked = false;
   private blockedL = new Set<(b: boolean) => void>();

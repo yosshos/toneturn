@@ -95,6 +95,7 @@ export const USER_TABLES: { table: string; cols: string[]; noExport?: boolean; r
   { table: 'toneturn_push_subscriptions', cols: ['user_id'], redact: ['endpoint', 'p256dh', 'auth', 'keys'] },
   { table: 'toneturn_ai_usage', cols: ['user_id'] },
   { table: 'toneturn_support_requests', cols: ['user_id'] },
+  { table: 'toneturn_bug_reports', cols: ['user_id'] },   // Report a problem (20270109000000)
   { table: 'toneturn_entitlements', cols: ['user_id'] },   // granted_by (an admin who gave others a plan): set null by its FK
   { table: 'toneturn_admins', cols: ['user_id'] },
   // the profile last

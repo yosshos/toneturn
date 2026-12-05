@@ -78,6 +78,8 @@ import { useHeadphoneHint } from './headphoneHint';
 import { loadRunRungs, saveRunRungs } from './runRungStore';
 import { nextRungs, rungOutcomes } from '../engine/runRung';
 import { loadVF } from './vexflowLoad';
+import { ReportButton } from './ReportProblem';
+import { setReportContext } from '../cloud/bugReport';
 
 /** §11.5: the answer tilt per area of the active course (the ledger's last 7 days; never blocks a lesson). */
 function lessonAreaTilt(course: CourseId | undefined, ratings: Ratings | undefined): Partial<Record<string, number>> {
@@ -289,6 +291,14 @@ export function LessonScreen({ t, lessonId, settings, autoStart, onMode, onExit,
   useEffect(() => {
     ctrl.updateSettings({ inputLang: settings.inputLang, inputNaming: inputNamingFor(settings.naming, settings.inputLang), outputLang: settings.outputLang, naming: namingFor(settings.naming, settings.outputLang) });
   }, [ctrl, settings.inputLang, settings.outputLang, settings.naming]);
+
+  // Report a problem: the lesson and the question on screen go with a report opened from here
+  const reportItem = (v.question as { id?: string } | undefined)?.id ?? null;
+  const reportLesson = v.session.lesson.id;
+  useEffect(() => {
+    setReportContext({ exercise: reportLesson, item: reportItem });
+  }, [reportLesson, reportItem]);
+  useEffect(() => () => setReportContext({ exercise: null, item: null }), []);
 
   // SPEC-EAR-SUNG-CHORD §3.2.2: a lesson (or its brief) with a sung line on a grid starts loading VexFlow at once
   useEffect(() => {
@@ -559,6 +569,7 @@ export function LessonScreen({ t, lessonId, settings, autoStart, onMode, onExit,
         <TalkToggle lang={lang} />
         {onSettings && settings.midiInput && settings.activeCourse !== 'drums' && <KeysSoundButton on={settings.midiSound !== false} toggle={() => onSettings({ midiSound: settings.midiSound === false, midiSoundAsked: true })} lang={lang} />}
         <ModeSwitch mode={v.mode} onChange={(m) => ctrl.setMode(m)} t={t} />
+        <ReportButton lang={lang === 'he' ? 'he' : 'en'} />
       </header>
       {lesson.id === 'placement' && <TopicStrip v={v} t={t} />}
 
