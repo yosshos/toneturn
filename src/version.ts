@@ -18,6 +18,12 @@ export interface ChangeEntry {
 /** Newest first. Keep entries short and player-facing. */
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.177.0',
+    date: '2026-12-05',
+    en: ['Today: a week strip under the daily plan on piano, guitar and bass shows This week: k of your sessions, with one cell per area', 'Tap it for this week by area: what is in the plan for today, what is next, and a link to that area on the Skill Map', 'The Time and Touch dose line says how many of the doses this week are done, never a zero'],
+    he: ['מסך היום: פס שבוע מתחת לתוכנית היומית בפסנתר, בגיטרה ובבס מציג ״השבוע: k מתוך״ האימונים שלך, עם תא לכל תחום', 'לחיצה פותחת את השבוע לפי תחום: מה בתוכנית של היום, מה הבא, וקישור לתחום במפת הכישורים', 'שורת המינון של זמן ומגע מראה כמה מהמנות של השבוע הושלמו, אף פעם לא 0'],
+  },
+  {
     version: '0.176.0',
     date: '2026-12-05',
     en: ['Each course now shows only its own items: the continue card, Continue where I stopped, daily quests, homework, the workout teacher block, licks and the desktop side panel', 'Today: no cut chip text, fewer chips, homework Done list shows the newest 10 with Show all, no zero tiles after practice, the minutes chart reads all your practice', 'Path: no broken words, the Start button stays visible, the header no longer covers the unit card, the count reads 2 of 768 steps'],
