@@ -1,0 +1,455 @@
+// The one content-tier table (docs/SPEC-SKILL-MAP.md v7 §4.1 `contentTierOf`; docs/research/CONTENT-TIER-AUDIT.md): the
+// skill-scale level 0–8 (voice 0–7) at which every exercise of every course belongs. Pure; ids are never changed.
+//
+// Lookup order for an instrument level (SM §4.1, one function, no runtime guesswork):
+//   1. TIER_OVERRIDE — spec-set values: SM §4.1 content anchors, SM §4.2, SM Appendix B's notes, the drums placements
+//      (RESEARCH-TOP-TIERS §6.3 via SM §4.2) and docs/SPEC-SCALE-SWITCHING.md's rung tables; per option where the spec
+//      keys by spec index (`voicings-17`, the `k-sharm-12` Harris options).
+//   2. The key-ladder rung home tier (topLadder.ts `topRungs`): the lowest `min` of the rungs that name the level (the
+//      option's own rungs when an option is asked; an option no rung picks takes the level's lowest rung, the Appendix B
+//      rule for uncovered options).
+//   3. APPENDIX_B — SM Appendix B as written (r = path-rating proposal in T, G = guitar grade → T, R = rung tier).
+//   4. Derived — nothing in a spec: the level's path rating as a T tier (`tierOfRating`, RESEARCH-TOP-TIERS §1.2), else
+//      its item's tempo tier (`itemTier`), with the reason.
+// Voice: voiceTier.ts (`VOICE_TIER` verified basis = spec, else its interim rating rule = derived). Ear: `EAR_TIER`
+// (PM §3.4) = spec; an Ear topic level it does not place yet = derived from its path difficulty.
+// A spec range is kept in `range`; `tier` is the pick the spec states, else the derived value clamped into the range.
+//
+// API: `contentTierOf(id, option?)` (a level id, `vocal:<ref>`, an Ear `topic:level`, or a family / topic id → the
+// family's lowest level, its range over the levels), `contentTier(id, option?)` (the number), `levelContentTiers(fams)` /
+// `voiceContentTiers()` / `earContentTiers()` (every exercise with its entry), `legacyLevelTier(id)` (the pre-table interim
+// rule, for the derived entries and the audit). No caller reads the table yet: the level test, area levels, the path and
+// the daily plan switch in a later release (docs/research/CONTENT-TIER-AUDIT.md §6).
+
+import { inCourse } from './courses';
+import { DEFAULT_DRILL_SETTINGS } from './drills/types';
+import type { FamilyDef, LevelDef } from './drills/generate';
+import { families, familyById, specDrills } from './drills/plan';
+import { guitarCatalog } from './drills/guitar';
+import { itemTier, tierOfRating } from './drills/tiers';
+import { LATER_MINS, topRungs, type TopRung } from './drills/topLadder';
+import { techDifficulty } from './ladderFacts';
+import { stepCatalogue } from './path';
+import { VOICE_FAMILIES } from './voiceFamilies';
+import { voiceBasisTier, voiceTierOf, VOICE_TIER } from './voiceTier';
+import { EAR_TIER } from '../content/earTier';
+
+export type TierSource = 'spec:override' | 'spec:rung' | 'spec:table' | 'spec:voice' | 'spec:ear' | 'derived';
+export interface ContentTier {
+  tier: number;
+  /** The spec's range, when it gives one (`tier` is inside it). */
+  range?: readonly [number, number];
+  source: TierSource;
+  /** Where the value comes from (spec section, table cell or code). */
+  ref: string;
+  /** Why, for overrides and derived entries. */
+  reason?: string;
+}
+
+// ------------------------------------------------------------------------------------------------ 1. overrides
+
+type Ov = { t: number; range?: [number, number]; ref: string; reason: string };
+const ov = (t: number, ref: string, reason: string, range?: [number, number]): Ov => ({ t, ref, reason, ...(range ? { range } : {}) });
+const many = (ids: string[], o: Ov): [string, Ov][] => ids.map((id) => [id, o]);
+const nums = (fam: string, a: number, b: number): string[] => Array.from({ length: b - a + 1 }, (_, i) => `${fam}-${a + i}`);
+
+/** Spec-set tiers; a key `level:option` wins over `level`. */
+export const TIER_OVERRIDE: Readonly<Record<string, Ov>> = Object.fromEntries<Ov>([
+  // SM §4.1 content anchors (each from an audited ladder placement)
+  ...many(['k-cadlib-1', 'k-cadlib-2'], ov(3, 'SM §4.1 anchor', 'shells / guide tones over cadences (piano)')),
+  ['k-cadlib-6', ov(4, 'SM §4.1 anchor', 'rootless voicings over ii–V–I')],
+  ...many(['g-jblues-2', 'g-jblues-3'], ov(2, 'SM §4.1 anchor', 'blues shells and guide tones (guitar)')),
+  ...many(['k-sharm-13', 'k-sharm-43'], ov(4, 'SM §4.1 anchor', 'block 7ths, triad inversions')),
+  ...many(['k-sharm-15', 'k-sharm-47'], ov(5, 'SM §4.1 anchor', 'drop 2, 9ths on every degree')),
+  ...many(['k-sharm-12:9', 'k-sharm-12:10', 'k-sharm-12:11', 'k-sharm-12:12'], ov(6, 'SM §4.1 anchor', 'the 6th-diminished harmonisation (the Harris options of k-sharm-12)')),
+  ['g-jblues-4', ov(2, 'SM §4.1 anchor', 'Charleston, four to the bar')],
+  ['g-jazz-1', ov(3, 'SM §4.1 anchor', 'the comping-rhythm set')],
+  ['k-harrisline-8', ov(5, 'SM §4.1 anchor', 'upbeats on 2+ and 4+')],
+  ['k-cadlib-27', ov(2, 'SM §4.1 anchor', 'plain ii–V–I, blues')],
+  ['g-cadlib-11', ov(2, 'SM §4.1 anchor', 'plain ii–V–I, blues')],
+  ['b-walk-10', ov(6, 'SM §4.1 anchor', 'rhythm changes')],
+  ['k-harrisline-30', ov(8, 'SM §4.1 anchor', 'Coltrane changes')],
+  ['k-sharm-30', ov(8, 'SM §4.1 anchor', 'comping a turnaround / jazz blues with the substitutions')],
+  ['k-bebop-7', ov(7, 'SM §4.1 anchor', 'shell comping under a line')],
+  // SM §4.2
+  ['k-comp-1', ov(3, 'SM §4.2', 'anchor: rhythm set + shells')],
+  ['k-comp-2', ov(3, 'SM §4.2', 'anchor: rhythm set')],
+  ['k-comp-6', ov(4, 'SM §4.2', 'anchors: rhythm set; rootless (T4)')],
+  ['k-comp-7', ov(5, 'SM §4.2', 'owner (Q1): free comping by rule')],
+  ['voicings-11', ov(3, 'SM §4.2', 'anchor: rhythm set')],
+  ['voicings-14', ov(4, 'SM §4.2', 'anchors: rootless T4, rhythm set T3')],
+  ['voicings-17', ov(7, 'SM §4.2', 'two tier groups: shell options T7, rootless / Giant Steps options T8', [7, 8])],
+  ...many(['voicings-17:1', 'voicings-17:4'], ov(7, 'SM §4.2', 'anchor: task "shell comping under a line"')),
+  ...many(['voicings-17:0', 'voicings-17:2', 'voicings-17:3', 'voicings-17:5'], ov(8, 'SM §4.2', 'anchors: rootless comping while soloing; Coltrane changes')),
+  ['k-reharm-5', ov(6, 'SM §4.2', 'audit (no anchor)')],
+  ['voicings-13', ov(4, 'SM §4.2 / Appendix B note', 'anchor: rootless (T4), not its r8 proposal')],
+  ...many(['k-odd-1', 'k-odd-2'], ov(4, 'SM §4.2', 'audit')),
+  ['k-odd-3', ov(5, 'SM §4.2', 'audit')],
+  ...many(['k-odd-4', 'k-odd-5'], ov(6, 'SM §4.2', 'audit')),
+  ['k-odd-6', ov(7, 'SM §4.2', 'audit')],
+  ['k-odd-7', ov(8, 'SM §4.2', 'audit')],
+  ['accomp-5', ov(3, 'SM §4.2', 'audit')],
+  ['accomp-6', ov(4, 'SM §4.2', 'audit')],
+  // SM §4.2 drums (RESEARCH-TOP-TIERS §6.3)
+  ...many(['d-pas-6', 'd-pas-7', 'd-pas-10', 'd-pas-11', 'd-stick-1', 'd-stick-2', ...nums('d-chapin', 1, 3), 'd-synco-1', 'd-synco-2', 'd-linear-1', 'd-oddtempo-1'], ov(7, 'SM §4.2 drums', 'syllabus: RSL / RESEARCH-TOP-TIERS §6.3')),
+  ...many([...nums('d-stick', 3, 5), ...nums('d-chapin', 4, 6), 'd-stick-6', ...nums('d-synco', 3, 6), ...nums('d-linear', 2, 5), ...nums('d-oddtempo', 2, 5)], ov(8, 'SM §4.2 drums', 'syllabus: RSL / RESEARCH-TOP-TIERS §6.3')),
+  // SPEC-SCALE-SWITCHING §2.1 (piano rungs; the guitar / bass / changes rows wait for their levels)
+  ['k-switch-1', ov(2, 'SCALE-SWITCHING §2.1 SW0', 'owner:SW-T')],
+  ...many(['k-switch-2', 'k-switch-3'], ov(3, 'SCALE-SWITCHING §2.1 SW1–SW2', 'owner:SW-T')),
+  ...many(['k-switch-4', 'k-switch-5'], ov(4, 'SCALE-SWITCHING §2.1 SW3–SW4', 'owner:SW-T')),
+  ['k-switch-6', ov(5, 'SCALE-SWITCHING §2.1 SW5', 'owner:SW-T')],
+  ['k-switch-7', ov(6, 'SCALE-SWITCHING §2.1 SW6', 'nps rungs T6–T8: the home tier is T6', [6, 8])],
+  ...many(['harris-27', 'harris-28', 'harris-29'], ov(8, 'SCALE-SWITCHING §2.1 HS1–HS3 (V2)', 'beside harris-16/-17/-18, -21…-24 at T8')),
+]);
+
+/**
+ * Levels where two spec sources give different tiers, each with how the specs themselves resolve it (the coverage test
+ * fails on any disagreement not listed here; docs/research/CONTENT-TIER-AUDIT.md explains them for the owner).
+ */
+export const JUSTIFIED_CONFLICTS: Readonly<Record<string, string>> = {
+  'voicings-13': 'Appendix B lists r8 (a path-rating proposal); SM §4.2 and Appendix B’s own Harmony note set T4 by the rootless anchor. §4.2 wins (§4.1: overrides first).',
+  'voicings-14': 'Appendix B lists r8 (a proposal); SM §4.2 sets T4 (rootless T4 + rhythm set T3). §4.2 wins.',
+  'd-chapin-2': 'Appendix B lists r8 (a proposal) but notes "RESEARCH-TOP-TIERS §6.3: 2–3 → T7"; SM §4.2 sets T7. §4.2 wins.',
+  'd-chapin-3': 'as d-chapin-2: §4.2 T7 over the r8 proposal.',
+};
+
+// ------------------------------------------------------------------------------------------------ 3. Appendix B
+
+/** SM Appendix B as written (tests/contentTier.test.ts re-reads the spec and compares): `n[-m]:<r|G|R|''>k[-hi]`;
+ *  `*` = every level of the family. Families not listed are rung families, Repertoire or covered by the overrides. */
+export const APPENDIX_B: Readonly<Record<string, string>> = {
+  scales: '1-2:r0 3:r1 5-7:r2 9:r5 12:r7 15-16:r2 20:r3 23:r8 25:r8 27:r8 30:r8 34:r8',
+  arpeggios: '1:r0 2:r1 4-5:r2 7:r2 9:r2 13:r8 14:r5',
+  'k-sharm': '1-2:r2',
+  'b-scale': '11:r8',
+  'k-first': '1-7:r0 8-10:r1 11:r2',
+  fingers: '1-2:r0 3:r1 4-6:r2 7:r3 8:R4 9:r5 10:R6 11:r6 12:r7 13:R7 14:r8 15:R2 16:R4 17:R5 18:R6',
+  advanced: '2:r4 5:r6 7:r8',
+  'k-indep': '2:r3 5:r5',
+  'k-modes': '*:r8 3:R5',
+  'k-mmhm': '1-26:r8',
+  'k-keyx': '1:3 2:4 3-4:3 5:2 6-7:3 8:7',
+  control: '1:r0 2:r1 3-5:r2 6:r3 7:r4 8:R3 9:r6 10:r2 11:r0 12:r2 13-14:r3 15:r4 16:r5',
+  'k-pedal': '1:r2 2:r4 3:r5',
+  'k-rhythm': '1:r2 2:r4 3:r2 4:r3 5:r4 6:r5 7:r6',
+  cadences: '1:R0 2:R2 3:R0 4:r2 5:r6 6:r2 7:R2',
+  voicings: '1-3:r2 4:r3 5-6:r4 7:r5 8-9:r6 10:r7 12-16:r8',
+  'k-vl': '1-3:r2 4:r3 5:r4 6:r5 7-8:r6',
+  'k-theory': '1:r6 2:r7 3-7:r8',
+  'k-keys': '1-4:r6 5-7:r7 8-12:r8',
+  'k-harm': '1-2:r6 3-4:r7 5-8:r8 9:r7 10-12:r8 13:r5',
+  'k-sixdim': '1-2:r6 3-4:r7 5-13:r8',
+  harris: '2:r2 3-5:r3 7:r4 8:r5 9-10:r5-6 11:r5 12:r6 13:r5-6 14:r6 25:r2',
+  'k-reharm': '1:r3 2:r4 3:r5 4:R8 6:r7 7:r8 8:R8 9-10:r8 11:r3 12:r6 13-14:r7 15-22:r8 23:r6 24:r7',
+  'k-ctone': '1:r2 2:r4 3:r6 4:r7 5-7:r8',
+  'k-mediant': '1-2:r5 3:r6 4:r7 5-8:r8',
+  'k-cadlib': '4-5:r6 7-8:r7 9-16:r8 19:r8 25:r8',
+  'k-dimcol': '1:R5 2:r6 3-4:r7 5-7:r8',
+  'k-brazil': '1-4:r2 5-7:r3 8-9:r4 10-11:r5 12-13:r6 14:r7',
+  'k-montuno': '1-2:r2 3-4:r3 5-6:r4 7:r5 8-9:r6 10-12:r7 13:r3 14:r4 15:r5 16:r6 17:r7 18:r8 19:r2 20:r4',
+  'k-gospel': '1-4:r2 5-6:r3 7-8:r4 9-10:r5 11-12:r6 13-14:r7',
+  'k-souljazz': '1:r2 2:r3 3-4:r4 5:r5 6-7:r6',
+  'k-organ': '1:r5 2:r6 3:r7 4-11:r8',
+  accomp: '1:r1 2-4:r2 5:r3 6-7:r4 8:r5 9-10:r6 11:r7 12-18:r8',
+  'k-lh': '1:r0 2-3:r1 4-6:r2 7-8:r3 9:r4 10:r6 17:r8',
+  'k-tex': '1:r2 2:r3 3-4:r4 5:r5 6:r6 7-9:r7 10-20:r8',
+  'k-nola': '1-3:r2 4-5:r3 6-7:r4 8:r5 9:r6',
+  jazz: '1-2:r2 3:r3 4:r4 5:r5 6-7:r6 8:r7 9-10:r8',
+  'k-bebop': '8:r8 10:r8',
+  'k-vocab': '1-2:r2 3:r3 4:r4 5:r5 6-7:r6 8:r7 9-10:r8',
+  'k-ctx': '1-2:r6 3-4:r7 5-13:r8',
+  'k-solo': '1:r4 2-3:r5 4:r6 5-6:r7 7-13:r8',
+  'k-impro': '1:r0 2:r1 3-5:r2 6-7:r3',
+  'k-tpair': '6-10:r8 12-13:r8 15-16:r8',
+  'k-ear': '1-2:r0 3:r1 4-6:r2 7:r3 8:r4 9:r5 10-11:r6 12:r7 13-16:r8',
+  'k-phrase': '1:r4 2:r5 3:r6 4:r7 5-8:r8',
+  'k-read': '1-2:r1 3-4:r2 5-6:r3 7:r4 8:r5 9-10:r6 11:r7 12-15:r8',
+  'g-first': '1-6:G0 7-8:G1',
+  'g-picking': '5:G6 6:G7 7:G5 8-9:G8',
+  'g-legato': '6:G7 8:G8',
+  'g-lead': '1-2:G2 3:G3 4:G4 5:G3 6:G4 7-8:G5 9:G6 10:G7 11:G5',
+  'g-fingerstyle': '1:G1 2-3:G2 4:G3 5:G4 6:G7',
+  'g-flamenco': '1:G2 2:G3 3-4:G5 5:G6',
+  'g-speed': '*:R8',
+  'g-meter': '1:G1 2-3:G2 4:G3 5:G4 6:G5',
+  'g-riff': '1:G1 2-3:G2 4:G3 5:G4',
+  'g-prog': '1:G4 2:G5 3-4:G6 5:G7 6:G5 7:G7 8:G8',
+  'g-chords': '1:G0 2:G1 3-5:G2 6:G3 7:G4',
+  'g-jazz': '1:R3 2:G4 3-4:G5 5:R5 6:G6 7:G7 8:G5 9:G6 10-11:G7 12:G8 13:G6',
+  'g-theory': '1-2:G7 3:G8 4:G7 5-6:G8 7:G6',
+  'g-ctone': '1-2:G5 3:G6 4-5:G7 6:G8',
+  'g-color': '1-2:G4 3:G5 4-7:G6 8-11:G7 12:G8 13:G4 14-16:G5',
+  'g-keys': '1:G5 2-7:G6 8-12:G7',
+  'g-rhythm': '1:G0 2:G1 3-4:G2 5-7:G4 8:G3 9:G5 10-11:G4',
+  'g-jblues': '1:G1 2-4:R2',
+  'g-brazil': '1-4:G2 5-6:G3 7-9:G4 10-11:G5',
+  'g-guajeo': '1-2:G2 3-4:G3 5-6:G4 7-9:G5',
+  'g-soul': '1:G3 2-4:G4 5-6:G5',
+  'g-cmel': '1-2:G6 3-4:G7 5-9:G8',
+  'g-cmarr': '1-5:G8',
+  'g-solojazz': '1-3:R8 4:G8',
+  'g-impro': '1-2:G2 3:G4 4:G5 5:G6 6:G7 7:G8',
+  'g-bebop': '1:G2 2-3:G4 4-5:G5 6:R5 7-8:G6 9-12:G7',
+  'g-ctx': '1-2:G5 3-7:G6 8:G8 9-11:G7',
+  'g-solo': '1-2:G5 3-5:G6 6-7:G7 8-10:G8',
+  'g-fusion': '*:R8',
+  'g-ear': '1:G1 2:G2 3:G3 4:G2 5-6:G3 7:G6 8:G5 9:G4 10-13:G8',
+  'g-phrase': '1-2:G5 3-4:G6 5-6:G7 7-8:G8',
+  'g-reading': '1:G1 2-3:G2 4:G3 5-6:G4 7:G5 8:G6',
+  'b-first': '1-5:r0 6-8:r1',
+  'b-pluck': '1-2:r0 3:r1 8:r4 9:r5 12:r7',
+  'b-length': '1:r0 2:r1 3-5:r2 6:r3 7:r4',
+  'b-legato': '1:R0 2:R1 3:r3 4:r4 5:r5 6-7:r6',
+  'b-ext': '1-2:r6 3:r7 4-9:r8',
+  'b-pick': '1-3:r2 4:r3 5:r4 6:r5 7-8:r6 9:r7 10:r8',
+  'b-slap': '1:r3 2:r4 3:r5 4-5:r6 6:r7 7-8:r8',
+  'g-bass': '1-2:r0 3:r1 4-6:r2',
+  'b-up-pos': '1-2:r0 3:r1 4-6:r2',
+  'b-up-arco': '1-2:r0 3:r1 4-6:r2 7:r3 8:r4 9:r5',
+  'b-up-pizz': '1-2:r0 3:r1 4:r2',
+  'b-up-scales': '1-2:r0 3:r1 4-6:r2 7:r3 8:r4 9:r5 10:r6',
+  'b-time': '1-2:r0 3:r1 4-6:r2 7:r3 8:r4 9:r5 10-11:r6 12:r7 13:r8',
+  'b-pocket': '1-2:r0 3:r1 4-6:r2 7:r3 8:r4',
+  'b-ghost': '1-3:r2 4:r3 5:r4 6:r5',
+  'b-feel': '1-2:r5 3-4:r7 5:r8',
+  'b-swing': '1-2:r6 3:r7 4-7:r8',
+  'b-styles': '1:r1 2-4:r2 5:r3 6-7:r4 8:r5 9:r6 10:r4 11:r7 12-14:r8 15:r2 16:r5 17:r7',
+  'b-latin': '1:r7 2-9:r8',
+  'b-soul': '1:r3 2:r4 3:r5 4-5:r6 6:r7',
+  'b-nola': '1-2:r2 3:r3 4:r4 5:r5',
+  'b-riff': '1:r1 2-3:r2 4:r3 5:r4',
+  'b-odd': '1:r6 2:r7 3-8:r8',
+  'b-prog': '1-8:r8',
+  'b-poly': '1-7:r8',
+  'b-walk': '9:r5 11:r6 12-13:r7 14-15:r8 17-18:r8',
+  'b-keys': '1-4:r6 5-7:r7 8-12:r8',
+  'b-counter': '1-2:r3 3:r4 4:r5 5:r6 6-7:r7 8-10:r8',
+  'b-jform': '1-7:r8',
+  'b-std': '1-2:R7 3:R4 4:r8 5:R8',
+  'b-up-walk': '1-2:r0 3:r1 4-6:r2 7:r3 8:r4 9:r5',
+  'b-impro': '1-2:r2 3-4:r3 5:r4 6-7:r5 8-9:r6 10:r7 11-18:r8',
+  'b-bebop': '1:r3 2:r4 3:r5 4-5:r6 6:r7 7:r8',
+  'b-ctx': '1-2:r6 3:r7 4-7:r8',
+  'b-solo': '1:r5 2-3:r6 4:r7 5-8:r8',
+  'b-ear': '1:r0 2-3:r1 4-6:r2 7-8:r3 9-10:r4 11-12:r5 13-14:r6 15-16:r7 17-23:r8 24:r7',
+  'b-phrase': '1:r4 2:r5 3:r6 4:r7 5-8:r8',
+  'b-read': '1:r1 2-4:r2 5:r3 6:r4 7:r5 8-9:r6 10:r7 11-13:r8',
+  'b-posread': '1-2:r2 3:r3 4:r4 5:r5 6:r6',
+  'b-up-read': '1-2:r0 3:r1 4-6:r2',
+  'd-first': '1-5:r0 6:r1 8:r2',
+  'd-strokes': '1:r0 2:r1 3-4:r2 5-6:r3 7:r4 8:r5',
+  'd-rolls': '1:r1 2-3:r2 4:r3 5-6:r4 7:r5 8:r6 9-10:r7',
+  'd-diddles': '1:r1 2-3:r2 4:r4 5:r2 6:r3 7:r4 8:r6 9:r5 10:r3',
+  'd-pas': '2-3:r3 4:r5',
+  'd-brush': '1:r7 2-4:r8',
+  'd-indep': '1:r1 2-3:r2 4-5:r3 6:r4 7:r5 8:r6',
+  'd-feet': '1-3:r2 4:r3 5:r4 6-7:r6 8:r7',
+  'd-chapin': '1:r7 2-6:r8',
+  'd-time': '1-2:r0 3:r1 4-6:r2 7:r3 8:r4 9:r5',
+  'd-rock': '1-2:r0 3:r1 4-6:r2 7:r3 8:r4 9:r5',
+  'd-funk': '1-2:r2 3-4:r3 5:r4 6:r5 7-8:r6 9:r7',
+  'd-shuffle': '1-2:r2 3-4:r3 5:r4 6:r5 7:r6 8:r7',
+  'd-jazz': '1-2:r2 3:r3 4:r4 5:r5 6-7:r6 8:r7 9-12:r8',
+  'd-latin': '1:r2 2-3:r3 4:r4 5:r5 6:r6 7:r7',
+  'd-mideast': '1-2:r2 3:r3 4-5:r4 6:r5 7:r6 8:r7 9:r8',
+  'd-prog': '1:r6 2-4:r7 5-11:r8',
+  'd-count': '1-2:r2 3:r5 4:r3 5:r4',
+  'd-fills': '1-3:r2 4:r3 5-6:r4 7:r5 8-9:r6',
+  'd-form': '1-2:r2 3:r3 4-5:r4',
+  'd-song': '1:r2 2:r3 3:r4 4-5:r5 6:r6 7:r7 8:r8',
+  'd-ear': '1-2:r1 3-4:r2 5-6:r3 7:r4 8:r5',
+  'd-read': '1-3:r2 4:r3 5-6:r4 7:r5 8:r6 9:r7 10:r8 11:r6',
+  'd-notation': '1-2:r1 3-4:r2 5:r3',
+};
+
+export interface TableCell {
+  kind: 'r' | 'G' | 'R' | '';
+  v: number;
+  hi?: number;
+}
+/** RESEARCH-TOP-TIERS §1.2: guitar grade → T (G0 T0, G1 T1, G2–3 T2, G4 T3 … G8 T7, ≥ G9 T8). */
+export const tierOfGrade = (g: number): number => (g <= 0 ? 0 : g === 1 ? 1 : g <= 3 ? 2 : Math.min(8, g - 1));
+const cellTier = (c: TableCell): number => (c.kind === 'G' ? tierOfGrade(c.v) : c.v);
+
+let TABLE: Map<string, Map<number | '*', TableCell>> | null = null;
+/** APPENDIX_B parsed: family → level number (or '*') → cell. */
+export function appendixB(): Map<string, Map<number | '*', TableCell>> {
+  if (TABLE) return TABLE;
+  TABLE = new Map();
+  for (const [fam, s] of Object.entries(APPENDIX_B)) {
+    const m = new Map<number | '*', TableCell>();
+    for (const tok of s.split(' ')) {
+      const [ns, v] = tok.split(':');
+      const mm = /^([rRG]?)(\d)(?:-(\d))?$/.exec(v)!;
+      const c: TableCell = { kind: mm[1] as TableCell['kind'], v: Number(mm[2]), ...(mm[3] !== undefined ? { hi: Number(mm[3]) } : {}) };
+      if (ns === '*') m.set('*', c);
+      else {
+        const [a, b] = ns.split('-').map(Number);
+        for (let n = a; n <= (b ?? a); n++) m.set(n, c);
+      }
+    }
+    TABLE.set(fam, m);
+  }
+  return TABLE;
+}
+
+// ------------------------------------------------------------------------------------------------ catalogue access
+
+let LEVELS: Map<string, { fam: FamilyDef; lv: LevelDef }> | null = null;
+/** Every drill level of every instrument (the piano catalogue and the guitar / bass / drums one). */
+function levelIndex(): Map<string, { fam: FamilyDef; lv: LevelDef }> {
+  if (LEVELS) return LEVELS;
+  LEVELS = new Map();
+  for (const f of [...families(), ...(guitarCatalog() as FamilyDef[])]) for (const l of f.levels) if (!LEVELS.has(l.id)) LEVELS.set(l.id, { fam: f, lv: l });
+  return LEVELS;
+}
+let RUNGS: Map<string, TopRung[]> | null = null;
+/** Every key-ladder rung of every instrument with a key ladder (the instruments `LATER_MINS` is keyed by). */
+function rungIndex(): Map<string, TopRung[]> {
+  if (RUNGS) return RUNGS;
+  RUNGS = new Map();
+  for (const inst of Object.keys(LATER_MINS) as (keyof typeof LATER_MINS)[]) for (const r of topRungs(inst)) RUNGS.set(r.id, [...(RUNGS.get(r.id) ?? []), r]);
+  return RUNGS;
+}
+
+/** Step 2: the key-ladder rung home tier of a level (an option: its own rungs, else the level's lowest rung). */
+export function rungHomeTier(levelId: string, option?: number): { tier: number; uncovered?: true } | null {
+  const rs = (rungIndex().get(levelId) ?? []).filter((r) => !r.view);
+  if (!rs.length) return null;
+  const own = rs.filter((r) => !r.mode);
+  const pool = own.length ? own : rs;
+  const lowest = Math.min(...pool.map((r) => r.min));
+  if (option === undefined) return { tier: lowest };
+  const sp = levelIndex().get(levelId)?.lv.specs[option];
+  if (!sp) return { tier: lowest };
+  const ts: number[] = [];
+  for (const r of rs) {
+    if (r.pickAt) {
+      for (let t = r.min; t <= 8; t++) if (r.pickAt(sp, t)) {
+        ts.push(t);
+        break;
+      }
+    } else if (!r.pick || r.pick(sp)) ts.push(r.min);
+  }
+  return ts.length ? { tier: Math.min(...ts) } : { tier: lowest, uncovered: true };
+}
+
+const LEGACY = new Map<string, number | null>();
+/**
+ * The pre-table interim rule (the same as testPlacement.ts `levelTierOf`, which the level test still uses): the level's
+ * path rating as a T tier, else its item's tempo tier. The derived entries and the audit's old-vs-new comparison read it.
+ */
+export function legacyLevelTier(levelId: string): number | null {
+  if (LEGACY.has(levelId)) return LEGACY.get(levelId)!;
+  let t: number | null = null;
+  try {
+    const r = techDifficulty(levelId);
+    if (r !== undefined) t = tierOfRating(r);
+    else {
+      const e = levelIndex().get(levelId);
+      const d = e ? specDrills(e.lv, 0, DEFAULT_DRILL_SETTINGS.keyOrder)[0] : undefined;
+      if (d) t = itemTier(d);
+    }
+  } catch {
+    t = null;
+  }
+  LEGACY.set(levelId, t);
+  return t;
+}
+
+const clamp = (t: number, r?: readonly [number, number]): number => (r ? Math.max(r[0], Math.min(r[1], t)) : t);
+
+function derived(levelId: string): ContentTier | null {
+  const r = techDifficulty(levelId);
+  if (r !== undefined) return { tier: tierOfRating(r), source: 'derived', ref: 'path rating', reason: `no spec row; path rating ${Math.round(r)} → T${tierOfRating(r)}` };
+  const t = legacyLevelTier(levelId);
+  return t === null ? null : { tier: t, source: 'derived', ref: 'item tempo tier', reason: 'no spec row and no path rating; the item tempo tier' };
+}
+
+function instrumentTier(levelId: string, option?: number): ContentTier | null {
+  const e = levelIndex().get(levelId);
+  if (!e) return null;
+  const o = (option !== undefined ? TIER_OVERRIDE[`${levelId}:${option}`] : undefined) ?? TIER_OVERRIDE[levelId];
+  if (o) return { tier: o.t, ...(o.range ? { range: o.range } : {}), source: 'spec:override', ref: o.ref, reason: o.reason };
+  const rung = rungHomeTier(levelId, option);
+  if (rung) return { tier: rung.tier, source: 'spec:rung', ref: 'topLadder.ts rung home tier', ...(rung.uncovered ? { reason: 'an option no rung picks: the level’s lowest rung (Appendix B rule)' } : {}) };
+  const n = Number(/-(\d+)$/.exec(levelId)?.[1]);
+  const fam = e.fam.id as string;
+  const cell = appendixB().get(fam)?.get(n) ?? appendixB().get(fam)?.get('*');
+  if (cell) {
+    const ref = `SM Appendix B ${fam} ${n}:${cell.kind}${cell.v}${cell.hi !== undefined ? `–${cell.hi}` : ''}`;
+    if (cell.hi !== undefined) {
+      const range: [number, number] = [cellTier(cell), cell.hi];
+      const d = derived(levelId);
+      return { tier: clamp(d?.tier ?? range[0], range), range, source: 'spec:table', ref, reason: 'the spec gives a range and no pick: the path rating clamped into it' };
+    }
+    return { tier: cellTier(cell), source: 'spec:table', ref, ...(cell.kind === 'R' || cell.kind === '' ? { reason: 'Appendix B names a rung tier the code has no rung for' } : {}) };
+  }
+  return derived(levelId);
+}
+
+let EAR_RATING: Map<string, number> | null = null;
+function earTier(key: string): ContentTier | null {
+  const e = EAR_TIER[key];
+  if (e) return { tier: e.t, source: 'spec:ear', ref: 'EAR_TIER (PM §3.4)', reason: e.basis };
+  if (!EAR_RATING) EAR_RATING = new Map(stepCatalogue().filter((s) => s.kind === 'topic').map((s) => [`${s.topic}:${s.level}`, s.difficulty] as const));
+  const r = EAR_RATING.get(key);
+  return r === undefined ? null : { tier: tierOfRating(r), source: 'derived', ref: 'path difficulty', reason: `not placed in EAR_TIER yet (Ear-MAP-1 audit); path difficulty ${Math.round(r)} → T${tierOfRating(r)}` };
+}
+
+function voiceTier(key: string): ContentTier {
+  const b = voiceBasisTier(key);
+  if (b !== null) return { tier: b, source: 'spec:voice', ref: 'voiceTier.ts VOICE_TIER (SPEC-VOICE-2 §4.2)', reason: VOICE_TIER[key]?.basis };
+  return { tier: voiceTierOf(key), source: 'derived', ref: 'voiceTier.ts interim rule', reason: 'no verified syllabus basis yet (SPEC-VOICE-2 §4.2): path rating, cap T7' };
+}
+
+const familyAggregate = (xs: (ContentTier | null)[], what: string): ContentTier | null => {
+  const ok = xs.filter((x): x is ContentTier => !!x);
+  if (!ok.length) return null;
+  const lo = ok.reduce((a, b) => (b.tier < a.tier ? b : a));
+  const hi = Math.max(...ok.map((x) => x.tier));
+  return { tier: lo.tier, range: [lo.tier, hi], source: ok.every((x) => x.source !== 'derived') ? lo.source : 'derived', ref: `${what}: its lowest level`, reason: `${ok.filter((x) => x.source === 'derived').length} of ${ok.length} levels derived` };
+};
+
+/**
+ * The content tier of an exercise: a drill level id (with an optional spec index), `vocal:<ref>`, an Ear `topic:level`
+ * (or `topic:<topic>:<level>`), or a family / Ear topic / voice family id (its lowest level; `range` over its levels).
+ * Undefined for an unknown id.
+ */
+export function contentTierOf(id: string, option?: number): ContentTier | undefined {
+  if (id.startsWith('vocal:')) return voiceTier(id);
+  if (id.startsWith('topic:')) id = id.slice(6);
+  if (id.includes(':')) return earTier(id) ?? undefined;
+  if (levelIndex().has(id)) return instrumentTier(id, option) ?? undefined;
+  const fam = familyById(id as FamilyDef['id']);
+  if (fam) return familyAggregate(fam.levels.map((l) => instrumentTier(l.id)), id) ?? undefined;
+  const vf = VOICE_FAMILIES.find((f) => f.id === id);
+  if (vf) return familyAggregate(vf.refs.map((r) => voiceTier(`vocal:${r}`)), id) ?? undefined;
+  const ear = earKeys().filter((k) => k.slice(0, k.lastIndexOf(':')) === id);
+  if (ear.length) return familyAggregate(ear.map(earTier), id) ?? undefined;
+  return undefined;
+}
+/** The tier only (null for an unknown id). */
+export const contentTier = (id: string, option?: number): number | null => contentTierOf(id, option)?.tier ?? null;
+
+let EAR_KEYS: string[] | null = null;
+/** The Ear course's exercises: every EAR_TIER topic level and every Ear-course topic step of the catalogue. */
+function earKeys(): string[] {
+  if (EAR_KEYS) return EAR_KEYS;
+  const ks = new Set(Object.keys(EAR_TIER));
+  for (const s of stepCatalogue()) if (s.kind === 'topic' && s.topic && s.level && inCourse(s, 'ear')) ks.add(`${s.topic}:${s.level}`);
+  EAR_KEYS = [...ks].sort();
+  return EAR_KEYS;
+}
+
+export interface CourseExercise {
+  id: string;
+  family: string;
+  entry: ContentTier | null;
+}
+/** Every level of the families given (an instrument course: `families(instrument)`), with its entry. */
+export const levelContentTiers = (fams: readonly FamilyDef[]): CourseExercise[] => fams.flatMap((f) => f.levels.map((l) => ({ id: l.id, family: f.id as string, entry: instrumentTier(l.id) })));
+/** Every vocal level (`vocal:<ref>`) of the voice programmes, with its entry. */
+export const voiceContentTiers = (): CourseExercise[] => VOICE_FAMILIES.flatMap((f) => f.refs.map((r) => ({ id: `vocal:${r}`, family: f.id as string, entry: voiceTier(`vocal:${r}`) })));
+/** Every Ear exercise (`topic:level`), with its entry. */
+export const earContentTiers = (): CourseExercise[] => earKeys().map((k) => ({ id: k, family: k.slice(0, k.lastIndexOf(':')), entry: earTier(k) }));
