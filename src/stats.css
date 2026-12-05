@@ -748,3 +748,16 @@
 .skillmap .sm-fams li { display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 12px; min-width: 0; }
 .skillmap .sm-fams small { color: var(--ink-soft); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .skillmap [data-section] > .link { display: inline-block; margin: 0 14px 12px; padding: 6px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--card-2); font: 700 0.85rem/1.2 var(--font); color: var(--ink); text-decoration: none; }
+/* Progress -> Activity's course scope (owner Q32, 2026-12-05): a small quiet switch, not a button. The course's name,
+   then a mini track and "All courses"; one line at 320 px. */
+.ps-scope { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: -4px 2px 10px; min-width: 0; }
+.ps-scope > small { color: var(--ink); font-weight: 700; font-size: 0.85rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ps-scope > small.off { color: var(--ink-soft); font-weight: 500; }
+.ps-scope-sw { display: inline-flex; align-items: center; gap: 8px; min-height: 32px; padding: 0 2px; border: 0; background: none; color: var(--ink-soft); font: 600 0.82rem/1.2 var(--font); cursor: pointer; flex: none; }
+.ps-scope-track { position: relative; width: 30px; height: 18px; border-radius: 99px; background: var(--card-2, var(--card)); border: 1px solid var(--line); flex: none; }
+.ps-scope-track i { position: absolute; inset-block-start: 2px; inset-inline-start: 2px; width: 12px; height: 12px; border-radius: 50%; background: var(--ink-soft); transition: inset-inline-start 0.15s ease; }
+.ps-scope-sw[aria-checked='true'] { color: var(--ink); }
+.ps-scope-sw[aria-checked='true'] .ps-scope-track { background: color-mix(in srgb, var(--mint) 30%, transparent); border-color: var(--mint); }
+.ps-scope-sw[aria-checked='true'] .ps-scope-track i { inset-inline-start: 14px; background: var(--mint); }
+.ps-month .ps-scope { margin: 0 0 8px; }
+.ps-empty-course { margin: 0; }

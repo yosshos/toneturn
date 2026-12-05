@@ -72,6 +72,15 @@ export function courseOfResult(r: ResultLike): CourseId {
   return c[0] ?? rc ?? 'ear';
 }
 
+/** As courseOfResult, but null where neither the content nor the stored course tells (no 'ear' fallback): Progress →
+ *  Activity's per-course view counts such a row only under "All courses" (owner Q32, 2026-12-05). */
+export function courseOfResultOrNull(r: ResultLike): CourseId | null {
+  const c = candidates(r);
+  const rc = normCourse(r.course);
+  if (rc && (!c.length || c.includes(rc))) return rc;
+  return c[0] ?? rc ?? null;
+}
+
 /** XP per course between two instants (the league week), biggest first, courses with 0 left out. */
 export function weeklyCourseXp(history: ResultLike[], from: Date, to: Date): { course: CourseId; xp: number }[] {
   const a = from.getTime();

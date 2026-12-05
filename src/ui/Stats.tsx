@@ -6,7 +6,7 @@
 import { useCourse } from './courseContext';
 import type { CourseId } from '../engine/courses';
 import { COURSE_SECTIONS } from '../engine/courseSections';
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { readLog } from '../engine/badgeEngine';
 import { badgeName } from '../engine/badgeText';
 import { shelfEntries } from './BadgeShelf';
@@ -58,6 +58,7 @@ export function monthLevelUps(records: readonly LevelUp[], month: string): Level
 import { maxByDay, resultMinutesByDay, resultMsByDay } from '../engine/resultMinutes';
 import { isXpOnly } from '../engine/xpOnly';
 import { resultKind } from '../engine/resultKind';
+import { courseStatsDays, emptyKind, ledgerMsOfCourse, readScope, rowsOfScope, sessionsOfScope, writeScope, type ActivityRow, type ActivityScope } from '../engine/activityByCourse';
 
 /** AUDIT-5 #1: the stats days with the practice clock's measured time (lessons, technique, games, songs …). 2026-12-05:
  *  per day the larger of this device's clock and the synced results' durations (as Overview's week), so practice on
@@ -132,12 +133,66 @@ export const SX = {
   newAwards: { en: 'Badges this month', he: 'תגים החודש' },
   close: { en: 'Close', he: 'סגירה' },
   share: { en: 'Share', he: 'שיתוף' },
+  // owner Q32 (2026-12-05): Activity shows the active course; a small switch shows every course
+  scopeAll: { en: 'All courses', he: 'כל הקורסים' },
+  emptyCourse: { en: 'Nothing in this course yet in this time frame.', he: 'עדיין אין כלום בקורס הזה בטווח הזה.' },
+  emptyCourseMonth: { en: 'Nothing in this course yet this month.', he: 'עדיין אין כלום בקורס הזה החודש.' },
 };
 
 // ======================================================================= shared helpers
 
 const today = () => localDay(new Date());
 const P = (p: Progress) => p;
+
+// ======================================================================= course scope (owner Q32, 2026-12-05)
+
+const scopeListeners = new Set<() => void>();
+/** The Activity / month-in-review scope: the active course (default) or every course; kept per device. */
+export function useActivityScope(): [ActivityScope, (s: ActivityScope) => void] {
+  const s = useSyncExternalStore(
+    (cb) => {
+      scopeListeners.add(cb);
+      return () => void scopeListeners.delete(cb);
+    },
+    readScope,
+    readScope,
+  );
+  const set = (x: ActivityScope) => {
+    writeScope(x);
+    scopeListeners.forEach((f) => f());
+  };
+  return [s, set];
+}
+
+/** The days, rows and practice sessions the scope shows (the shared daily goal, streak and league never read this). */
+function useScopedActivity(progress: Progress) {
+  const { active: course } = useCourse();
+  const [scope] = useActivityScope();
+  const ledger = useLedger();
+  const history = useMemo(() => progress.history ?? [], [progress.history]);
+  const all = usePracticeDays(progress.statsDays, history);
+  const courseDays = useMemo(() => courseStatsDays(history as ActivityRow[], ledger, course, dayOfIso), [history, ledger, course]);
+  const rows = useMemo(() => rowsOfScope(history, course, scope), [history, course, scope]);
+  return { scope, course, ledger, all, courseDays, rows, days: scope === 'all' ? all : courseDays, sessions: sessionsOfScope(progress.sessions, course, scope) };
+}
+
+/** A small switch (minimal app chrome, not a big button): the course's name, then "All courses" on / off. */
+export function ScopeSwitch({ lang }: { lang: Lang }) {
+  const { active } = useCourse();
+  const [scope, setScope] = useActivityScope();
+  const on = scope === 'all';
+  return (
+    <div className="ps-scope" data-scope={scope}>
+      <small className={on ? 'off' : ''}>{courseOf(active).short[lang]}</small>
+      <button type="button" role="switch" aria-checked={on} className="ps-scope-sw" onClick={() => setScope(on ? 'course' : 'all')}>
+        <span className="ps-scope-track" aria-hidden="true">
+          <i />
+        </span>
+        <span>{SX.scopeAll[lang]}</span>
+      </button>
+    </div>
+  );
+}
 function weekdayName(w: number, lang: Lang) {
   // 2026-11-01 is a Sunday.
   return new Date(2026, 10, 1 + w).toLocaleDateString(intlTag(lang), { weekday: 'long' });
@@ -339,16 +394,18 @@ function Fold({ title, open, children }: { title: string; open?: boolean; childr
  *  practice (minutes), tricky answers, and the session history — each section folded. */
 export function ActivityView(props: ProgressTabsProps) {
   const { lang, progress } = props;
-  const ps = P(progress);
   const [frame] = useStatsFrame();
   const day = today();
-  const timed = usePracticeDays(ps.statsDays, progress.history ?? []);
-  const tot = useMemo(() => frameTotals(timed, frame, day), [timed, frame, day]);
+  const sc = useScopedActivity(progress);
+  const tot = useMemo(() => frameTotals(sc.days, frame, day), [sc.days, frame, day]);
+  // never "0 min" after real practice: an empty course (others not) reads as one friendly line
+  const empty = sc.scope === 'course' ? emptyKind(sc.courseDays, sc.all, frameRange(frame, day)) : null;
   return (
     <div className="ps-view">
       <FrameChips lang={lang} />
-      <section className="set-card">
-        <TotalsTiles tot={tot} lang={lang} />
+      <ScopeSwitch lang={lang} />
+      <section className="set-card" data-activity-empty={empty ?? undefined}>
+        {empty === 'course' ? <p className="field-hint ps-empty-course">{SX.emptyCourse[lang]}</p> : <TotalsTiles tot={tot} lang={lang} />}
       </section>
       <ActivityCalendar progress={progress} lang={lang} />
       <InsightsView {...props} folded />
@@ -362,10 +419,11 @@ export function ActivityView(props: ProgressTabsProps) {
 // ---------------------------------------------------------------- activity calendar (S19)
 
 export function ActivityCalendar({ progress, lang }: { progress: Progress; lang: Lang }) {
-  const ps = P(progress);
   const day = today();
-  const timedDays = usePracticeDays(ps.statsDays, progress.history ?? []);
-  const weeks = useMemo(() => activityCalendar(timedDays, day, 53, practiceDays(progress)), [timedDays, day, progress]);
+  const sc = useScopedActivity(progress);
+  const timedDays = sc.days;
+  // the streak's own practice days (off-app logs …) shade the shared calendar only (Q32: the course's own days)
+  const weeks = useMemo(() => activityCalendar(timedDays, day, 53, sc.scope === 'all' ? practiceDays(progress) : []), [timedDays, day, progress, sc.scope]);
   const cell = 11;
   const gap = 2;
   const w = weeks.length * (cell + gap);
@@ -391,7 +449,7 @@ export function ActivityCalendar({ progress, lang }: { progress: Progress; lang:
       <h2>{SX.calendar[lang]}</h2>
       {active > 0 && <p className="field-hint">{active === 1 ? SX.calSummary1[lang] : fill(SX.calSummary[lang], { n: active })}</p>}
       <div className="ps-cal-scroll" dir="ltr" ref={scrollRef}>
-        <svg viewBox={`0 0 ${w} ${h}`} width={w} height={h} role="img" aria-label={fill(SX.calSummary[lang], { n: active })}>
+        <svg viewBox={`0 0 ${w} ${h}`} width={w} height={h} role="img" aria-label={active > 0 ? (active === 1 ? SX.calSummary1[lang] : fill(SX.calSummary[lang], { n: active })) : SX.calendar[lang]}>
           {weeks.map((col, x) =>
             col.map((c, y) =>
               c.future ? null : (
@@ -406,20 +464,23 @@ export function ActivityCalendar({ progress, lang }: { progress: Progress; lang:
       <p className="ps-cal-legend" aria-hidden="true">
         {SX.less[lang]} {[0, 1, 2, 3, 4].map((l) => <span key={l} className={`ps-cal-sw cal-${l}`} />)} {SX.more[lang]}
       </p>
-      <details className="trend-table">
-        <summary>{(lang === 'he' ? 'הצגה כטבלה' : 'Show as a table')}</summary>
-        <table>
-          <tbody>
-            {[...months.entries()].reverse().map(([m, v]) => (
-              <tr key={m}>
-                <td dir="ltr">{m}</td>
-                <td>{fill(SX.daysN[lang], { n: v.days })}</td>
-                <td dir="ltr">{v.items}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </details>
+      {/* no discouraging zeros: only months with practice get a row (a course with none: no table) */}
+      {[...months.values()].some((v) => v.days > 0) && (
+        <details className="trend-table">
+          <summary>{(lang === 'he' ? 'הצגה כטבלה' : 'Show as a table')}</summary>
+          <table>
+            <tbody>
+              {[...months.entries()].filter(([, v]) => v.days > 0).reverse().map(([m, v]) => (
+                <tr key={m}>
+                  <td dir="ltr">{m}</td>
+                  <td>{fill(SX.daysN[lang], { n: v.days })}</td>
+                  <td dir="ltr">{v.items}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </details>
+      )}
     </section>
   );
 }
@@ -455,14 +516,15 @@ const topOf = <K extends string>(bs: MinBucket<K>[]): K | null => {
 export function InsightsView({ lang, progress, folded }: ProgressTabsProps & { folded?: boolean }) {
   const [frame] = useStatsFrame();
   const day = today();
-  const ledger = useLedger();
+  const sc = useScopedActivity(progress);
+  const ledger = sc.ledger;
   const r = frameRange(frame, day);
   const inRange = (d: string) => (r.start === null || d >= r.start) && d <= r.end;
-  // Appendix A: XP-only rows (bonuses) are never a session here.
-  const kept = progress.history.filter((h) => !isXpOnly(h.lessonId) && inRange(localDay(new Date(h.completedAt))));
+  // Appendix A: XP-only rows (bonuses) are never a session here. Q32: the scope's rows only.
+  const kept = sc.rows.filter((h) => !isXpOnly(h.lessonId) && inRange(localDay(new Date(h.completedAt))));
   // minutes by weekday from the practice clock (every kind of practice), by time of day from the timed sessions
   const wd: MinBucket<string>[] = Array.from({ length: 7 }, (_, w) => ({ key: String(w), min: 0 }));
-  for (const [d, ms] of Object.entries(msByDay(ledger))) if (inRange(d)) wd[new Date(`${d}T12:00:00`).getDay()].min += ms / 60000;
+  for (const [d, ms] of Object.entries(sc.scope === 'all' ? msByDay(ledger) : ledgerMsOfCourse(ledger, sc.course))) if (inRange(d)) wd[new Date(`${d}T12:00:00`).getDay()].min += ms / 60000;
   const tod: MinBucket<DayPart>[] = DAY_PARTS.map((key) => ({ key, min: 0 }));
   for (const h of kept) {
     const ms = (h as LessonResult & { durationMs?: number }).durationMs ?? 0;
@@ -528,7 +590,11 @@ export function HistoryView({ lang, progress, onOpenSession, folded }: ProgressT
   const ps = P(progress);
   const [frame] = useStatsFrame();
   const [kind, setKind] = useState<SessionKind | 'all'>('all');
-  const rows = useMemo(() => historyRows<LessonResult>(progress.history, ps.statsDays, frame, today(), { kind }), [progress.history, ps.statsDays, frame, kind]);
+  const sc = useScopedActivity(progress);
+  // Q32: the scope's rows; day rows before the oldest kept session come from the shared days only under All courses
+  const days = sc.scope === 'all' ? ps.statsDays : sc.courseDays;
+  const rows = useMemo(() => historyRows<LessonResult>(sc.rows, days, frame, today(), { kind }), [sc.rows, days, frame, kind]);
+  const emptyCourse = !rows.length && sc.scope === 'course' && historyRows<LessonResult>(progress.history, ps.statsDays, frame, today(), { kind }).length > 0;
   return (
     <div className="ps-view">
       {!folded && <FrameChips lang={lang} />}
@@ -545,7 +611,7 @@ export function HistoryView({ lang, progress, onOpenSession, folded }: ProgressT
           </select>
         </label>
       </div>
-      {!rows.length && <p className="field-hint">{SX.empty[lang]}</p>}
+      {!rows.length && <p className="field-hint">{emptyCourse ? SX.emptyCourse[lang] : SX.empty[lang]}</p>}
       <ul className="ps-history">
         {rows.map((r) =>
           r.type === 'session' ? (
@@ -728,8 +794,10 @@ function MonthMelody({ days, month, lang }: { days: Record<string, { items: numb
 }
 
 export function MonthReviewSheet({ t, lang, progress, month, onClose }: { t: Strings; lang: Lang; progress: Progress; month: string; onClose: () => void }) {
-  const ps = P(progress);
-  const m = monthReview(ps.statsDays, month, progress.sessions);
+  const sc = useScopedActivity(progress);
+  // Q32: the active course's month (or every course's, by the switch); "due" stays on the shared days
+  const m = monthReview(sc.days, month, sc.sessions);
+  const emptyCourse = !m && sc.scope === 'course' && emptyKind(sc.courseDays, sc.all, { start: `${month}-01`, end: `${month}-31` }) === 'course';
   // SPEC-BADGES §3.3: "Badges this month" from the badge log (catalogue keys only).
   const monthBadges = useMemo(() => shelfEntries(Object.fromEntries(Object.entries(readLog(progress.badges)).filter(([, at]) => localDay(new Date(at)).slice(0, 7) === month)), null), [progress.badges, month]);
   // PM §6.21: the month celebrates levels moved up (every LevelUp of the month: per area the highest; at most one course
@@ -752,11 +820,12 @@ export function MonthReviewSheet({ t, lang, progress, month, onClose }: { t: Str
         <h2 id="ps-month-title">
           {SX.month[lang]} · {monthLabel(month, lang)}
         </h2>
+        <ScopeSwitch lang={lang} />
         {!m ? (
-          <p className="field-hint">{SX.noData[lang]}</p>
+          <p className="field-hint" data-month-empty={emptyCourse ? 'course' : 'none'}>{emptyCourse ? SX.emptyCourseMonth[lang] : SX.noData[lang]}</p>
         ) : (
           <>
-            <MonthMelody days={ps.statsDays as Record<string, { items: number; sessions: number }> | undefined} month={month} lang={lang} />
+            <MonthMelody days={sc.days as Record<string, { items: number; sessions: number }> | undefined} month={month} lang={lang} />
             <div className="ps-tiles">
               <Tile label={SX.days[lang]} value={<N>{m.days}</N>} />
               <Tile label={SX.items[lang]} value={<N>{m.items}</N>} />
