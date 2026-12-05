@@ -73,7 +73,7 @@ async function cutOrBroken(page: Page, sel: string): Promise<string[]> {
 }
 
 const TODAY_SEL = ['[data-plan-card] h2', '[data-plan-card] .wk-pill', '[data-plan-card] .wk-split-cap', '[data-plan-card] .wk-split-item', '[data-plan-card] .wk-ctx .chip', '[data-plan-card] .wk-len-step b', '.wk-waiting p', '.wk-waiting button', '.st-stats .st-stat small', '.st-stats .st-stat b', '.v2-topbar .cc-name'].join(', ');
-const PATH_SEL = ['.road .node-text b', '.road .node-tag', '.road .node-go', '.road .unit-banner b'].join(', ');
+const PATH_SEL = ['.road .node-text b', '.road .node-tag', '.road .node-go', '.road .unit-banner b', '.path-head .count-chip'].join(', ');
 
 for (const lang of ['en', 'he'] as const)
   for (const w of WIDTHS)
@@ -109,6 +109,16 @@ for (const lang of ['en', 'he'] as const)
         });
         expect(top, 'Start pill on top').toBe(true);
       }
+      // the sticky header never covers a unit card (its letter badge was half hidden), and its count says what it counts
+      const overlap = await page.evaluate(() => {
+        const head = document.querySelector('.path-head')!.getBoundingClientRect();
+        return Array.from(document.querySelectorAll('.road .unit-banner .unit-letter'))
+          .map((el) => el.getBoundingClientRect())
+          .filter((r) => r.bottom > 0 && r.top < innerHeight && r.top < head.bottom - 1 && r.bottom > head.top).length;
+      });
+      expect(overlap, 'unit badge under the header').toBe(0);
+      await expect(page.locator('.path-head .count-chip')).toHaveText(lang === 'he' ? /^\d+ מתוך \d+ צעדים$/ : /^\d+ of \d+ steps$/);
+      await expect(page.locator('.road .unit-banner small').first()).not.toContainText(/around|בסביבות/);
 
       await page.goto('/?unlock#/');
       const card = page.locator('[data-plan-card]');

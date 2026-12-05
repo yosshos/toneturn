@@ -604,6 +604,8 @@ export function homeworkLists(items: AssignItem[], now = Date.now()): { open: As
     done: items.filter((a) => doneLately(a, now)).sort((x, y) => lastTake(y).localeCompare(lastTake(x))),
   };
 }
+/** Done rows the folded list shows before "Show all (n)". */
+export const DONE_ROWS = 10;
 /** Open rows the card shows before "n more on the class page". */
 export const HOMEWORK_ROWS = 4;
 
@@ -612,6 +614,8 @@ export const HOMEWORK_ROWS = 4;
  *  just vanished") sit closed under "Done (n)" (fix list 2026-12-02 item 6: they took half of Home). */
 export function AssignedCard({ t, items, lang, onOpen, fresh, next }: { t: Strings; items: AssignItem[]; lang: 'he' | 'en'; onOpen: (a: AssignItem) => void; /** New since the last look (SPEC-CLASS-NOTIFICATIONS §4.5). */ fresh?: Set<string>; /** Just back from one (owner 2026-11-27): the first open one is marked "Next". */ next?: boolean }) {
   const { open, done } = homeworkLists(items);
+  // the newest DONE_ROWS done ones, then "Show all (n)" — a long-term student's list never grows without end
+  const [allDone, setAllDone] = useState(false);
   if (!open.length && !done.length) return null;
   const shown = open.slice(0, HOMEWORK_ROWS);
   const he = lang === 'he';
@@ -640,7 +644,12 @@ export function AssignedCard({ t, items, lang, onOpen, fresh, next }: { t: Strin
       {done.length > 0 && (
         <details className="ac-done" data-assigned-done={done.length}>
           <summary>{he ? `בוצעו (${done.length})` : `Done (${done.length})`}</summary>
-          <ul className="assign-list">{done.map((a) => row(a, true, false))}</ul>
+          <ul className="assign-list">{(allDone ? done : done.slice(0, DONE_ROWS)).map((a) => row(a, true, false))}</ul>
+          {done.length > DONE_ROWS && !allDone && (
+            <button type="button" className="link ac-show-all" onClick={() => setAllDone(true)} data-assigned-show-all={done.length}>
+              {he ? `להציג הכול (${done.length})` : `Show all (${done.length})`}
+            </button>
+          )}
         </details>
       )}
     </section>

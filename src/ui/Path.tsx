@@ -48,7 +48,7 @@ const TX = {
   en: {
     title: 'Your path',
     unit: 'Unit {n}',
-    around: 'around {d}',
+    stepsOf: '{n} of {t} steps',
     check: 'Checkpoint',
     review: 'Review',
     start: 'Start',
@@ -89,7 +89,7 @@ const TX = {
   he: {
     title: 'המסלול שלך',
     unit: 'יחידה {n}',
-    around: 'בסביבות {d}',
+    stepsOf: '{n} מתוך {t} צעדים',
     check: 'נקודת ביקורת',
     review: 'חזרה',
     start: 'להתחיל',
@@ -415,6 +415,19 @@ export function PathView2({
       }
     }
   }, [view, sheetFor]);
+  // 2026-12-05: the sticky unit banner stops under the sticky header (it slid under it, its letter half hidden)
+  const mainRef = useRef<HTMLElement | null>(null);
+  const headRef = useRef<HTMLElement | null>(null);
+  useEffect(() => {
+    const h = headRef.current, m = mainRef.current;
+    if (!h || !m) return;
+    const set = () => m.style.setProperty('--path-head-h', `${Math.round(h.getBoundingClientRect().height)}px`);
+    set();
+    if (typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(set);
+    ro.observe(h);
+    return () => ro.disconnect();
+  }, []);
   const [away, setAway] = useState<0 | 1 | -1>(0);
   const curRef = useRef<HTMLLIElement | null>(null);
   const roadRef = useRef<HTMLOListElement>(null);
@@ -649,12 +662,13 @@ export function PathView2({
   };
 
   return (
-    <main className="path-screen path2">
-      <header className="path-head">
+    <main className="path-screen path2" ref={mainRef}>
+      <header className="path-head" ref={headRef}>
         <div className="ph-row">
           <h1>{tx.title}</h1>
-          <span className="count-chip" dir="ltr">
-            {view.progress.done + view.progress.checked}/{view.progress.total}
+          {/* 2026-12-05: the bare "2/768" said nothing to a learner — it names what it counts */}
+          <span className="count-chip" dir="auto" data-path-count={view.progress.done + view.progress.checked}>
+            {fill(tx.stepsOf, { n: view.progress.done + view.progress.checked, t: view.progress.total })}
           </span>
         </div>
         {/* 0.145.12 (UI review): the course film and the exam-prep switch share one tidy row under the title. */}
@@ -760,17 +774,13 @@ export function PathView2({
                 <span className="unit-copy">
                   <small dir="auto">
                     {fill(tx.unit, { n: u.no ?? u.n })}
-                    {um.total > 0 && u.status !== 'projected' ? (
+                    {/* 2026-12-05: the unit's internal difficulty ("around 800") is not shown to a learner */}
+                    {um.total > 0 && u.status !== 'projected' && (
                       <>
                         {' · '}
                         <span data-unit-mastered={um.mastered} data-unit-mtotal={um.total}>
                           {fill(tx.sealedOf, { m: um.mastered, n: um.total })}
                         </span>
-                      </>
-                    ) : (
-                      <>
-                        {' · '}
-                        <span dir="ltr">{fill(tx.around, { d: u.difficulty })}</span>
                       </>
                     )}
                   </small>

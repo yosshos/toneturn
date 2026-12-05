@@ -147,6 +147,8 @@ export function WeeklyRingTile({ lang, today = localDay(), snapshots, onOpen, re
   const all = useSnaps(snapshots, resultMinutes);
   if (!all || !Object.keys(all).length) return null;
   const m = weekTiles(all, today).find((t) => t.id === 'minutes')!;
+  // no discouraging zeros: a week without practice yet shows no "0" tile
+  if (m.now <= 0) return null;
   const label = lang === 'he' ? 'דקות השבוע' : 'Minutes this week';
   return (
     <button type="button" className="tc-card st-stat st-week" onClick={onOpen} data-today-week="1">
@@ -214,7 +216,8 @@ export function WeeklySummaryCard({ lang, areaName, today = localDay(), snapshot
       {levelLine}
       <div className="pgt-tiles">
         {/* PM §6.3 / owner P5: the tempo index (it falls when items close) leaves; a delta shows only when it is a gain */}
-        {s.tiles.filter((t) => t.id !== 'tempo').map((t) => {
+        {/* 2026-12-05 (no discouraging zeros): a tile at 0 after a week of practice ("Closed 0") is left out */}
+        {s.tiles.filter((t) => t.id !== 'tempo' && t.now > 0).map((t) => {
           const d = t.now - t.prev;
           return (
             <div key={t.id} className="pgt-tile" data-tile={t.id}>

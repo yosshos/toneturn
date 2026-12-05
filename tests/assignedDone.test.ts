@@ -36,10 +36,17 @@ describe('the Home homework card keeps what was done', () => {
     expect(html.indexOf('data-assigned="a1"')).toBeGreaterThan(fold);
     expect(html.indexOf('data-assigned="a3"')).toBeGreaterThan(html.indexOf('data-assigned="a1"'));
   });
-  it('sweep: every passed assignment appears in the Done list, whatever its count or age', () => {
-    const many = Array.from({ length: 11 }, (_, i) => item(`d${i}`, { score: 0.95, ago: (i + 1) * 2 * day }, 40 * day));
+  it('sweep: every passed assignment is counted and listed — the newest 10, the rest behind "Show all (n)"', () => {
+    const many = Array.from({ length: 13 }, (_, i) => item(`d${i}`, { score: 0.95, ago: (i + 1) * 2 * day }, 40 * day));
     const html = renderToStaticMarkup(h(AssignedCard, { t: STRINGS.en, items: [...many, open], lang: 'en', onOpen: () => {} }));
-    expect(html).toContain('<summary>Done (11)</summary>');
-    for (const a of many) expect(html).toContain(`data-assigned="${a.id}" data-assigned-state="done"`);
+    expect(html).toContain('<summary>Done (13)</summary>');
+    for (const a of many.slice(0, 10)) expect(html).toContain(`data-assigned="${a.id}" data-assigned-state="done"`);
+    for (const a of many.slice(10)) expect(html).not.toContain(`data-assigned="${a.id}"`);
+    expect(html).toContain('data-assigned-show-all="13"');
+    expect(html).toContain('Show all (13)');
+    // ten or fewer: all listed, no toggle
+    const few = renderToStaticMarkup(h(AssignedCard, { t: STRINGS.he, items: many.slice(0, 10), lang: 'he', onOpen: () => {} }));
+    for (const a of many.slice(0, 10)) expect(few).toContain(`data-assigned="${a.id}"`);
+    expect(few).not.toContain('data-assigned-show-all');
   });
 });
