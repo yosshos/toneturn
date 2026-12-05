@@ -18,6 +18,12 @@ export interface ChangeEntry {
 /** Newest first. Keep entries short and player-facing. */
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.184.0',
+    date: '2026-12-06',
+    en: ['Voice daily plan: finishing a block now opens its next level (still switched off until preset lengths are set)', 'Week strip and course isolation tests now cover the voice course', 'Course registry spec draft 8: per-mode level storage rules settled'],
+    he: ['התוכנית היומית של הקול: סיום בלוק פותח את הרמה הבאה (עדיין כבויה עד שייקבעו אורכי ההגדרות)', 'בדיקות פס השבוע והפרדת הקורסים מכסות גם את קורס הקול', 'אפיון רישום הקורסים, טיוטה 8: כללי השמירה של רמה לכל מצב נסגרו'],
+  },
+  {
     version: '0.183.0',
     date: '2026-12-06',
     en: ['Teacher view: a class overview ordered by who needs attention, and a page per student with the week, two assignments, what moved and a 12-week calendar', 'Privacy: a teacher reads only students who share, only from the day they joined, and nothing after they leave'],
