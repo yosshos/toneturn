@@ -1,5 +1,5 @@
 {
- "_about": "Czerny Op. 599 OMR études NOT admitted by scripts/omr/check.py (run 2026-12-05, release 0.178, octave-shift lines read from the edition): per étude the number of failed checks and the first three. Regenerated with each check run.",
+ "_about": "Czerny Op. 599 OMR études NOT admitted by scripts/omr/check.py (run 2026-12-06, after scripts/omr/repair.py; octave-shift lines read from the edition): per étude the number of failed checks and the first three. Regenerated with each check run.",
  "czerny-599-02": {
   "failed": 2,
   "first": [
@@ -15,15 +15,15 @@
   ]
  },
  "czerny-599-12": {
-  "failed": 6,
+  "failed": 3,
   "first": [
    "bar 7: lasts 9/2 quarters, the time signature asks 4",
-   "bar 10: lasts 17/4 quarters, the time signature asks 4",
-   "bar 7 voice 5: ends at 9/2, the bar lasts 4"
+   "bar 7 voice 5: ends at 9/2, the bar lasts 4",
+   "bar 7: notes struck together at 1/2 stand 2.1 spaces apart on the page (a rhythm error)"
   ]
  },
  "czerny-599-14": {
-  "failed": 49,
+  "failed": 39,
   "first": [
    "bar 1: lasts 5 quarters, the time signature asks 4",
    "bar 2: lasts 8 quarters, the time signature asks 4",
@@ -62,28 +62,12 @@
    "bar 3: lasts 5 quarters, the time signature asks 4"
   ]
  },
- "czerny-599-29": {
-  "failed": 9,
-  "first": [
-   "bar 8 voice 5: ends at 5/2, the bar lasts 3",
-   "bar 16 voice 5: ends at 2, the bar lasts 3",
-   "bar 24 voice 5: ends at 5/2, the bar lasts 3"
-  ]
- },
  "czerny-599-30": {
-  "failed": 55,
+  "failed": 49,
   "first": [
    "bar 1: lasts 11/2 quarters, the time signature asks 3",
    "bar 2: lasts 11/2 quarters, the time signature asks 3",
    "bar 3: lasts 6 quarters, the time signature asks 3"
-  ]
- },
- "czerny-599-31": {
-  "failed": 4,
-  "first": [
-   "bar 8: lasts 4 quarters, the time signature asks 3",
-   "bar 16: lasts 4 quarters, the time signature asks 3",
-   "bar 8 voice 5: ends at 4, the bar lasts 3"
   ]
  },
  "czerny-599-34": {
@@ -100,36 +84,12 @@
    "bar 12 staff 1: a tie into midi 79 from no note"
   ]
  },
- "czerny-599-37": {
-  "failed": 3,
-  "first": [
-   "bar 16 voice 5: ends at 5/2, the bar lasts 3",
-   "bar 16 staff 2: midi 64 dotted in the edition, undotted in the OMR result",
-   "bar 16 staff 2: midi 60 dotted in the edition, undotted in the OMR result"
-  ]
- },
- "czerny-599-38": {
-  "failed": 5,
-  "first": [
-   "bar 4: lasts 5/2 quarters, the time signature asks 3",
-   "bar 4 voice 1: ends at 5/2, the bar lasts 3",
-   "bar 4 voice 5: ends at 5/2, the bar lasts 3"
-  ]
- },
- "czerny-599-39": {
-  "failed": 3,
-  "first": [
-   "bar 9 staff 1: tie in the OMR result, not printed (midi 79)",
-   "bar 11 staff 1: tie in the OMR result, not printed (midi 85)",
-   "bar 13 staff 1: tie in the OMR result, not printed (midi 84)"
-  ]
- },
  "czerny-599-41": {
-  "failed": 14,
+  "failed": 11,
   "first": [
    "bar 10: lasts 2 quarters, the time signature asks 3/2",
    "bar 13: lasts 5/4 quarters, the time signature asks 3/2",
-   "bar 9 voice 1: ends at 9/8, the bar lasts 3/2"
+   "bar 10 voice 5: ends at 2, the bar lasts 3/2"
   ]
  },
  "czerny-599-42": {
@@ -141,11 +101,11 @@
   ]
  },
  "czerny-599-44": {
-  "failed": 59,
+  "failed": 54,
   "first": [
    "bar 2: lasts 7/2 quarters, the time signature asks 4",
-   "bar 3: lasts 2 quarters, the time signature asks 4",
-   "bar 5: lasts 7/2 quarters, the time signature asks 4"
+   "bar 5: lasts 7/2 quarters, the time signature asks 4",
+   "bar 6: lasts 7/2 quarters, the time signature asks 4"
   ]
  },
  "czerny-599-45": {
@@ -157,11 +117,11 @@
   ]
  },
  "czerny-599-46": {
-  "failed": 7,
+  "failed": 4,
   "first": [
    "bar 17: lasts 0 quarters, the time signature asks 3/2",
-   "bar 33: lasts 1 quarters, the time signature asks 3/2",
-   "bar 16 voice 5: ends at 1, the bar lasts 3/2"
+   "bar 16 voice 5: ends at 1, the bar lasts 3/2",
+   "system 3 staff 2: clefs ['G', 'F'] in the OMR result, ['G'] printed"
   ]
  },
  "czerny-599-47": {
@@ -172,19 +132,11 @@
   ]
  },
  "czerny-599-49": {
-  "failed": 51,
+  "failed": 42,
   "first": [
    "bar 2: lasts 7/2 quarters, the time signature asks 4",
    "bar 3: lasts 7/2 quarters, the time signature asks 4",
    "bar 4: lasts 7/2 quarters, the time signature asks 4"
-  ]
- },
- "czerny-599-50": {
-  "failed": 3,
-  "first": [
-   "bar 1 voice 1: ends at 2, the bar lasts 3",
-   "bar 1 staff 1: midi 81 dotted in the edition, undotted in the OMR result",
-   "bar 1 staff 1: midi 78 dotted in the edition, undotted in the OMR result"
   ]
  },
  "czerny-599-51": {
@@ -196,25 +148,18 @@
   ]
  },
  "czerny-599-52": {
-  "failed": 3,
+  "failed": 2,
   "first": [
-   "bar 16 voice 5: ends at 3/2, the bar lasts 2",
    "system 3: edition reading: staff 1: 1 accidentals not next to a head (key change or a missed head)",
    "bar 14 staff 1: edition has [(64, 'black', False), (64, 'black', False)] not in the OMR result; OMR has [(65, 'black', False), (65, 'black', False)] not printed"
   ]
  },
- "czerny-599-53": {
-  "failed": 1,
-  "first": [
-   "bar 4 voice 1: ends at 3/2, the bar lasts 2"
-  ]
- },
  "czerny-599-54": {
-  "failed": 8,
+  "failed": 6,
   "first": [
-   "bar 5 voice 1: ends at 5/2, the bar lasts 3",
    "bar 2 staff 2: edition has [] not in the OMR result; OMR has [(58, 'black', False)] not printed",
-   "bar 3 staff 2: edition has [] not in the OMR result; OMR has [(57, 'black', False)] not printed"
+   "bar 3 staff 2: edition has [] not in the OMR result; OMR has [(57, 'black', False)] not printed",
+   "bar 4 staff 2: edition has [] not in the OMR result; OMR has [(58, 'black', False)] not printed"
   ]
  },
  "czerny-599-55": {
@@ -232,7 +177,7 @@
   ]
  },
  "czerny-599-57": {
-  "failed": 27,
+  "failed": 23,
   "first": [
    "bar 2: lasts 5/2 quarters, the time signature asks 3",
    "bar 3: lasts 5/2 quarters, the time signature asks 3",
@@ -246,14 +191,6 @@
    "bar 4 staff 2: a tie into midi 64 from no note"
   ]
  },
- "czerny-599-59": {
-  "failed": 3,
-  "first": [
-   "bar 2 voice 1: ends at 3/2, the bar lasts 2",
-   "bar 6 voice 1: ends at 3/2, the bar lasts 2",
-   "bar 8 voice 5: ends at 3/2, the bar lasts 2"
-  ]
- },
  "czerny-599-61": {
   "failed": 23,
   "first": [
@@ -263,7 +200,7 @@
   ]
  },
  "czerny-599-62": {
-  "failed": 56,
+  "failed": 52,
   "first": [
    "bar 3: lasts 7/4 quarters, the time signature asks 3/2",
    "bar 5: lasts 7/4 quarters, the time signature asks 3/2",
@@ -279,7 +216,7 @@
   ]
  },
  "czerny-599-64": {
-  "failed": 7,
+  "failed": 6,
   "first": [
    "bar 17: lasts 0 quarters, the time signature asks 2",
    "bar 4 voice 1: ends at 1/2, the bar lasts 2",
@@ -295,7 +232,7 @@
   ]
  },
  "czerny-599-66": {
-  "failed": 20,
+  "failed": 19,
   "first": [
    "bar 1 voice 5: ends at 2, the bar lasts 3",
    "bar 2 voice 1: ends at 5/2, the bar lasts 3",
@@ -311,7 +248,7 @@
   ]
  },
  "czerny-599-68": {
-  "failed": 10,
+  "failed": 9,
   "first": [
    "bar 16: lasts 1 quarters, the time signature asks 3/2",
    "bar 32: lasts 9/8 quarters, the time signature asks 3/2",
@@ -343,7 +280,7 @@
   ]
  },
  "czerny-599-72": {
-  "failed": 29,
+  "failed": 27,
   "first": [
    "bar 4: lasts 4 quarters, the time signature asks 3",
    "bar 9: lasts 5/2 quarters, the time signature asks 3",
@@ -351,7 +288,7 @@
   ]
  },
  "czerny-599-73": {
-  "failed": 53,
+  "failed": 48,
   "first": [
    "bar 2: lasts 7/2 quarters, the time signature asks 3",
    "bar 3: lasts 13/4 quarters, the time signature asks 3",
@@ -375,7 +312,7 @@
   ]
  },
  "czerny-599-76": {
-  "failed": 16,
+  "failed": 14,
   "first": [
    "bar 8 voice 6: ends at 3, the bar lasts 4",
    "bar 16 voice 6: ends at 3, the bar lasts 4",
@@ -391,7 +328,7 @@
   ]
  },
  "czerny-599-78": {
-  "failed": 26,
+  "failed": 14,
   "first": [
    "bar 7: lasts 3 quarters, the time signature asks 4",
    "bar 14: lasts 5 quarters, the time signature asks 4",
@@ -434,14 +371,6 @@
    "bar 1 voice 1: ends at 1/2, the bar lasts 3"
   ]
  },
- "czerny-599-84": {
-  "failed": 4,
-  "first": [
-   "bar 8: lasts 5 quarters, the time signature asks 4",
-   "bar 16: lasts 5 quarters, the time signature asks 4",
-   "bar 8 voice 1: ends at 5, the bar lasts 4"
-  ]
- },
  "czerny-599-85": {
   "failed": 44,
   "first": [
@@ -451,11 +380,11 @@
   ]
  },
  "czerny-599-86": {
-  "failed": 12,
+  "failed": 10,
   "first": [
    "bar 8 voice 5: ends at 11/3, the bar lasts 4",
-   "bar 16 voice 1: ends at 11/3, the bar lasts 4",
-   "system 1 staff 1: clefs ['G', 'F'] in the OMR result, ['G'] printed"
+   "system 1 staff 1: clefs ['G', 'F'] in the OMR result, ['G'] printed",
+   "bar 2 staff 1: edition has [(81, 'black', True), (79, 'black', True), (79, 'black', True), (78, 'black', True)] not in the OMR result; OMR has [] not printed"
   ]
  },
  "czerny-599-87": {
@@ -475,27 +404,19 @@
   ]
  },
  "czerny-599-92": {
-  "failed": 8,
+  "failed": 6,
   "first": [
-   "bar 1 voice 1: ends at 5/2, the bar lasts 3",
-   "bar 2 voice 1: ends at 5/2, the bar lasts 3",
-   "bar 8 voice 5: ends at 5/2, the bar lasts 3"
+   "bar 8 voice 5: ends at 5/2, the bar lasts 3",
+   "system 2 staff 2: clefs ['G', 'F'] in the OMR result, ['G'] printed",
+   "bar 5 staff 2: edition has [(79, 'black', False), (79, 'black', False), (81, 'black', False), (77, 'black', False)] not in the OMR result; OMR has [(60, 'black', False), (59, 'black', False), (59, 'black', False), (57, 'black', False)] not printed"
   ]
  },
  "czerny-599-93": {
-  "failed": 22,
+  "failed": 21,
   "first": [
    "bar 4: lasts 3/2 quarters, the time signature asks 2",
    "bar 6: lasts 7/4 quarters, the time signature asks 2",
    "bar 10: lasts 9/2 quarters, the time signature asks 2"
-  ]
- },
- "czerny-599-94": {
-  "failed": 3,
-  "first": [
-   "bar 16: lasts 3/2 quarters, the time signature asks 2",
-   "bar 16 voice 1: ends at 3/2, the bar lasts 2",
-   "bar 16 voice 5: ends at 3/2, the bar lasts 2"
   ]
  },
  "czerny-599-95": {
@@ -504,14 +425,6 @@
    "bar 2: lasts 5/2 quarters, the time signature asks 3",
    "bar 3: lasts 5/2 quarters, the time signature asks 3",
    "bar 4: lasts 5/2 quarters, the time signature asks 3"
-  ]
- },
- "czerny-599-96": {
-  "failed": 4,
-  "first": [
-   "bar 9 voice 1: ends at 17/8, the bar lasts 3",
-   "bar 10 voice 1: ends at 5/2, the bar lasts 3",
-   "bar 11 voice 1: ends at 5/2, the bar lasts 3"
   ]
  },
  "czerny-599-97": {
