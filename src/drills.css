@@ -628,6 +628,11 @@ button.km-cell:focus-visible { outline: 2px solid var(--ink); outline-offset: 1p
   .drills-screen[data-drills='run'] .drums-gate .field-hint,
   .drills-screen[data-drills='run'] .kit-warn,
   .drills-screen[data-drills='run'] > .field-hint { font-size: 0.8rem; line-height: 1.3; margin-block: 2px; }
+  /* a narrow short phone (320×720): "This one needs a MIDI keyboard…" was four lines (93 px) and pushed a hands-together
+     item (control-7) 12 px past the screen */
+  @media (max-width: 360px) {
+    .drills-screen[data-drills='run'] .kit-warn { font-size: 0.72rem; line-height: 1.25; padding: 6px 10px; }
+  }
   .drills-screen[data-drills='run'] .drums-gate .drill-actions { gap: 6px; }
   .drills-screen[data-drills='run'] .drums-gate .btn { min-height: 40px; padding-block: 6px; }
 }
@@ -790,6 +795,9 @@ button.km-cell:focus-visible { outline: 2px solid var(--ink); outline-offset: 1p
 .variant-glyph { flex: none; vertical-align: middle; margin-inline-end: 6px; }
 .task-brief .tb-how { display: flex; flex-wrap: wrap; align-items: center; column-gap: 12px; min-height: 24px; }
 .task-brief .tb-how > .th-about { flex: 1 1 150px; min-width: 0; margin-block-start: 0; }
+/* with the glyph, the how-text wraps beside it (it took a line of its own under a lone glyph: four rows, a hands-together
+   arpeggio's open brief ran 9 px past a 320×720 phone); the "About" link then goes under both */
+.task-brief .tb-how:has(> .variant-glyph) > bdi { flex: 1 1 120px; min-width: 0; }
 .task-brief-line .variant-glyph { margin-inline-end: 4px; vertical-align: -3px; }
 .variant-glyph .vg-strip, .variant-glyph .vg-hump, .variant-glyph .vg-beam { stroke: color-mix(in srgb, var(--ink) 38%, transparent); }
 .variant-glyph .vg-note { fill: color-mix(in srgb, var(--ink) 38%, transparent); }

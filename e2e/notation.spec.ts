@@ -72,6 +72,18 @@ const headPx = (page: Page, sel: string) =>
         .map((svg) => (svg.getBoundingClientRect().width / Number(svg.getAttribute('viewBox')!.split(' ')[2])) * 10),
     sel,
   );
+/** A hands-together system of two staves on a screen at most 360 px wide, its width (not the height cap) limiting the heads. */
+const htDense = (page: Page) =>
+  page.evaluate(() => {
+    const svgs = [...document.querySelectorAll('.drill-staff .ht-system .note-staff svg')];
+    if (innerWidth > 360 || svgs.length !== 2) return false;
+    return svgs.every((svg) => {
+      const vb = svg.getAttribute('viewBox')!.split(' ').map(Number);
+      const r = svg.getBoundingClientRect();
+      const byWidth = (r.width / vb[2]) * 10;
+      return byWidth < 8.95 && (r.height / vb[3]) * 10 >= byWidth - 0.01;
+    });
+  });
 /** The largest head the run screen's CSS lets a staff draw (its max-height over the SVG's height, in staff spaces). */
 const headCap = (page: Page) =>
   page.evaluate(() => {
@@ -163,7 +175,10 @@ for (const lang of ['en', 'he'] as const) {
         // (hands together at 720 px: two staves share the height)
         const mine = await headPx(page, 'g[id^="vf-v2-"]');
         const cap = await headCap(page);
-        expect(Math.min(...mine), `${level} heads ${JSON.stringify(mine)}, CSS cap ${cap}`).toBeGreaterThanOrEqual(Math.min(9, cap) - 0.05);
+        // owner 2026-12-05, the one exception (feedbackUi's expectHeads): a hands-together system at ≤ 360 px whose single
+        // bar is too dense for 9 px (the Prelude in C's bar at 320) draws its heads at 7.5 px; the bar is never split
+        const dense = await htDense(page);
+        expect(Math.min(...mine), `${level} heads ${JSON.stringify(mine)}, CSS cap ${cap}`).toBeGreaterThanOrEqual(dense ? 7.45 : Math.min(9, cap) - 0.05);
         heads.push(`${level}: ${mine.map((x) => x.toFixed(1)).join('/')} px (cap ${cap.toFixed(1)})`);
       }
       // every later page fits too
@@ -183,12 +198,19 @@ test('the piece coach\'s score draws the Minuet\'s grace note and the Prelude\'s
   test.setTimeout(120_000);
   await seed(page, 'en');
   for (const [id, sel] of [
-    ['minuet-g', 'g[id^="vf-grace-"]'],
-    ['prelude-c', 'g[id^="vf-v2-"]'],
+    // the library lists the complete works (FULL_PIECE_EXCERPT); their first bars are the old excerpts' bars
+    ['minuet-g-anh114', 'g[id^="vf-grace-"]'],
+    ['wtc1-prelude-c', 'g[id^="vf-v2-"]'],
   ] as const) {
     await page.goto('about:blank');
     await page.goto('/?unlock=all#/repertoire/score');
-    await page.locator(`[data-pd-piece="${id}"]`).click();
+    // the page previews 8 library pieces (a13facd8); the rest are in the whole library, one tap away
+    await expect(page.locator('[data-pd-library] [data-pd-piece]').first()).toBeVisible();
+    if (await page.locator(`[data-pd-piece="${id}"]`).count()) await page.locator(`[data-pd-piece="${id}"]`).click();
+    else {
+      await page.locator('[data-open-library]').click();
+      await page.locator(`[data-library-item="${id}"]`).click();
+    }
     // the setup sheet: start
     await page.getByRole('button', { name: /start|begin|go/i }).first().click({ timeout: 5000 }).catch(() => {});
     await expect(page.locator('[data-score] svg').first()).toBeVisible();

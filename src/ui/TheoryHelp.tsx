@@ -72,6 +72,9 @@ export function theoryForLevel(levelId: string, family: string): TheoryTarget | 
 export function theoryForDrill(drill: Drill): TheoryTarget | null {
   try {
     const lv = levelOfDrill(drill);
+    // A mixed level (AUDIT-SCALES scales-16: major and harmonic minor, one octave hands together) carries the minor
+    // concept; its major items (the key session's one-octave contrary step) get the family's own lesson instead.
+    if (lv && DRILL_CONCEPT[lv.id] === 'minor-scales' && !drill.spec.minor) return theoryForLesson(lessonForUnit(`tech:${drill.spec.family}`)?.id);
     if (lv) return theoryForLevel(lv.id, drill.spec.family);
     // a coach stage item (stages.ts: its spec carries the stage's own keys) or an item no template matches: the family
     return theoryForLesson(lessonForUnit(`tech:${drill.spec.family}`)?.id);

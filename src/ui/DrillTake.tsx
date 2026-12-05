@@ -464,7 +464,7 @@ export function DrillStaff({ drill, fingering = false, result, beat = -1, upTo, 
   };
   /** The notes a drawn head stands for: an ornament's realisation, a chord's notes, or itself. */
   // (two voices: notes of one voice starting together with one length are drawn as one head group — staffItems.ts)
-  const groupOf = (n: ExpNote, ns: ExpNote[]): ExpNote[] => ornGroup.get(n) ?? (n.chordId !== undefined ? ns.filter((x) => x.chordId === n.chordId) : n.staffVoice ? ns.filter((x) => x === n || (x.chordId === undefined && x.hand === n.hand && (x.staffVoice ?? 1) === (n.staffVoice ?? 1) && Math.abs(x.beat - n.beat) < 1e-6 && Math.abs(x.dur - n.dur) < 1e-6)) : [n]);
+  const groupOf = (n: ExpNote, ns: ExpNote[]): ExpNote[] => ornGroup.get(n) ?? (n.chordId !== undefined ? ns.filter((x) => x.chordId === n.chordId) : n.staffVoice ? ns.filter((x) => x === n || (x.chordId === undefined && x.hand === n.hand && (x.staffVoice ?? 1) === (n.staffVoice ?? 1) && Math.abs(x.beat - n.beat) < 1e-6 && Math.abs(x.dur - n.dur) < 1e-6)) : ns.some((x) => x.staffVoice === 2) ? [n] : ns.filter((x) => x === n || (x.chordId === undefined && x.hand === n.hand && Math.abs(x.beat - n.beat) < 1e-6)));
   // FIXES-FROM-PRACTICE 12: held notes over / under a moving line of the same hand are drawn as two voices (staffItems)
   const voiced = inferVoices(drill.notes);
   const noteIndex = new Map(drill.notes.map((n, i) => [noteKey(n), i] as [string, number]));
@@ -555,6 +555,19 @@ export function DrillStaff({ drill, fingering = false, result, beat = -1, upTo, 
   // Hands together on a phone: one bar a system always (two staves share the height; heads ≥ 9 px).
   const boxRef = useRef<HTMLDivElement>(null);
   const htPhone = ht && phone();
+  // Hands together on a phone: the two staves of a system share one width and line up bar for bar. Each staff reports
+  // the width it was drawn at (a dense bar widens itself: NoteStaff); both are then drawn at the wider of the two (the
+  // 3:2 polyrhythm's right hand came out 340 units wide over a 300-unit left hand, its bar lines off). Per item.
+  // (keyed by the item, its key / transposition (the notes drawn) and the screen width: a replay in another key or a
+  // rotation never keeps a stale width)
+  const htKey = `${drill.itemId}|${drill.spec?.key ?? ''}|${drill.notes.length}|${drill.notes[0]?.pitch ?? ''}|${typeof window !== 'undefined' ? window.innerWidth : 0}`;
+  const [htW, setHtW] = useState<{ item: string; w: Record<number, number> }>({ item: htKey, w: {} });
+  const htWidth = (li: number): number | undefined => (htW.item === htKey ? htW.w[li] : undefined);
+  const onHtWidth = (li: number) => (w: number) =>
+    setHtW((p) => {
+      const cur = p.item === htKey ? p.w : {};
+      return (cur[li] ?? 0) >= w ? (p.item === htKey ? p : { item: htKey, w: cur }) : { item: htKey, w: { ...cur, [li]: w } };
+    });
   const bq = (n: ExpNote) => n.beat * qk;
   const dq = (n: ExpNote) => n.dur * qk;
   // Owner 2026-12-01 (a wide screen: "the staff is centred with very large empty space on both sides"): from 700 px the
@@ -687,8 +700,10 @@ export function DrillStaff({ drill, fingering = false, result, beat = -1, upTo, 
           now={now}
           ahead={ahead}
           spacing={htPhone ? htSpacing(items) : sp}
-          minWidth={(lineItems.set(`${clef}${li}`, items.length), sysWidth?.(li) ?? evenW)}
+          minWidth={(lineItems.set(`${clef}${li}`, items.length), sysWidth?.(li) ?? evenW ?? (htPhone ? htWidth(li) : undefined))}
+          onWidth={htPhone ? onHtWidth(li) : undefined}
           fit={htPhone || graced || !!wideFit}
+          tightLabels={htPhone}
           boxW={wideFit ? Math.min(room ? room.w - 20 : Infinity, (Math.max(220, sysWidth?.(li) ?? evenW ?? 90 + cols(xs) * sp) * wideFit.ss) / 10) : undefined}
           key={`${clef}${li}`}
           notes={items.map((x) => (x.n ? x.n.pitch + shift : (x.p ?? 71)))}
@@ -707,6 +722,8 @@ export function DrillStaff({ drill, fingering = false, result, beat = -1, upTo, 
           keyPc={k}
           clef={clef}
           durs={items.map((x) => x.dur)}
+          tups={items.some((x) => x.tup !== undefined) ? items.map((x) => x.tup) : undefined}
+          ratios={items.some((x) => x.ratio) ? items.map((x) => x.ratio) : undefined}
           labels={labels ? items.map((x) => (x.n ? labels[idx(x.n)] : '')) : undefined}
           marks={marks ? items.map((x) => (x.n ? marks[idx(x.n)] : undefined)) : undefined}
           heads={result ? headMarks(items, ns) : undefined}

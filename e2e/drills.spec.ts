@@ -48,9 +48,12 @@ test.describe('technique drills', () => {
     await expect(page.locator('[data-family="g-flamenco"]')).toBeVisible();
   });
 
-  test('the Awards tab shows the earned badges', async ({ page }) => {
+  // SPEC-BADGES B3/B4 (9c1df554): the old "Awards" tab is now "Badges" (Stats.tsx OLD_TAB maps awards → badges); its
+  // panel holds the badge shelf (empty or with earned badges).
+  test('the Badges tab shows the badge shelf', async ({ page }) => {
     await page.goto('/?sim=1#/skills');
-    await page.locator('#ps-tab-awards').click();
-    await expect(page.locator('#ps-panel-awards')).toBeVisible();
+    await page.locator('#ps-tab-badges').click();
+    await expect(page.locator('#ps-panel-badges')).toBeVisible();
+    await expect(page.locator('#ps-panel-badges [data-badge-shelf]')).toBeVisible();
   });
 });

@@ -71,6 +71,10 @@ export const hasTripletOnsets = (d: Pick<Drill, 'notes'>): boolean => d.notes.so
   return Math.abs(n.beat * 2 - Math.round(n.beat * 2)) > 0.02 && (f < 0.02 || f > 0.98);
 });
 
+/** An uneven two-a-beat figure (dotted 8th + 16th, or reversed): an onset off the 8th grid. Stretched into triplets it
+ *  would become ½ + ⅙, pairs running across the beat, so it stays out of the triplet stage (coordinator 2026-12-05). */
+export const hasUnevenOnsets = (d: Pick<Drill, 'notes'>): boolean => d.notes.some((n) => !n.grace && Math.abs(n.beat * 2 - Math.round(n.beat * 2)) > 0.02);
+
 /** Played at `per` notes a beat, does this drill become a cross-rhythm (its figure, or an accent-every-4 lens, against the beat)? */
 export function isCrossRhythm(d: Pick<Drill, 'spec' | 'notes'>, per: number): boolean {
   if ((d.spec as { dynamics?: string }).dynamics === 'accent4' && crossesBeat(4, per)) return true;

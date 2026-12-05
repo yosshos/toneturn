@@ -24,7 +24,7 @@ import { missShare } from './tempoRule';
 
 /** The pulse (notes per second) after a miss at `nps`: the one tempo rule's measured drop (tempoRule.ts). */
 const missDrop = (nps: number): number => nps * (1 - missShare(nps));
-import { CROSS_RHYTHM_BRIEF, CROSS_RHYTHM_FROM_TIER, hasTripletOnsets, isCrossRhythm } from './crossRhythm';
+import { CROSS_RHYTHM_BRIEF, CROSS_RHYTHM_FROM_TIER, hasTripletOnsets, hasUnevenOnsets, isCrossRhythm } from './crossRhythm';
 
 type Order = DrillSettings['keyOrder'];
 
@@ -713,8 +713,9 @@ export function ksTake(fam: FamilyDef, c: CoachState, _items: Record<string, Ite
 
 /** The speed stage alternates eighths and triplet eighths (owner 2026-11-25): items in eighths, once played in eighths. */
 /** AUDIT-KEY-SESSION-FLOW #4: never a grouping conflict (pairs / 4-note groups in triplets, a mixed line with its own
- *  triplets) below CROSS_RHYTHM_FROM_TIER; from there it is the named cross-rhythm variant (crossTrip). */
-export const canTrip = (d: Drill, s: StageInfo): boolean => s.kind === 'speed' && s.sub && Math.abs(notesPerBeat(d) - 2) < 0.01 && !d.spec.swing && !hasTripletOnsets(d) && (!isCrossRhythm(d, 3) || s.tier >= CROSS_RHYTHM_FROM_TIER);
+ *  triplets) below CROSS_RHYTHM_FROM_TIER; from there it is the named cross-rhythm variant (crossTrip). Even 8ths only:
+ *  a dotted or reverse-dotted figure keeps its own rhythm stages (hasUnevenOnsets). */
+export const canTrip = (d: Drill, s: StageInfo): boolean => s.kind === 'speed' && s.sub && Math.abs(notesPerBeat(d) - 2) < 0.01 && !d.spec.swing && !hasTripletOnsets(d) && !hasUnevenOnsets(d) &&(!isCrossRhythm(d, 3) || s.tier >= CROSS_RHYTHM_FROM_TIER);
 /** The triplet take of this item is the named cross-rhythm variant (it gets its own brief line). */
 export const crossTrip = (d: Drill, s: StageInfo): boolean => canTrip(d, s) && isCrossRhythm(d, 3);
 

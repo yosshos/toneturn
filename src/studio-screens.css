@@ -979,9 +979,14 @@
   -webkit-line-clamp: 2;
   overflow: hidden;
 }
+/* the details line (motion · octaves · hands) stays on one line: a longer Hebrew one ("תנועה מקבילה · 2 אוק׳ · ידיים
+   יחד") wrapped to two at 320 px and pushed arpeggios-3's run 11 px past one screen; the full name is the h1's title */
 :root:root .drills-screen[data-drills='run'] .screen-head h1 .st-sub {
   font: 400 0.82rem/1.3 var(--font);
   color: var(--ss-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 :root:root .drill-run .tempo-ladder {
   display: flex;
