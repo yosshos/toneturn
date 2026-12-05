@@ -18,6 +18,12 @@ export interface ChangeEntry {
 /** Newest first. Keep entries short and player-facing. */
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.178.0',
+    date: '2026-12-05',
+    en: ['Progress, Activity: totals, calendar, sessions and the month in review now show the course you are in, with an All courses switch; the streak, daily goal and league stay shared', 'Scores show 8va, 8vb and 15ma lines the way they are printed', 'Two more Czerny Op. 599 etudes in the library: Nos. 89 and 91'],
+    he: ['התקדמות, פעילות: הסיכומים, לוח השנה, רשימת האימונים וסיכום החודש מציגים עכשיו את הקורס שבו אתה נמצא, עם מתג ״כל הקורסים״; הרצף, יעד הדקות והליגה נשארים משותפים', 'התווים מציגים קווי 8va, 8vb ו־15ma כמו בדף המודפס', 'שני אטיודים נוספים של צ׳רני אופוס 599 בספרייה: מספרים 89 ו־91'],
+  },
+  {
     version: '0.177.0',
     date: '2026-12-05',
     en: ['Today: a week strip under the daily plan on piano, guitar and bass shows This week: k of your sessions, with one cell per area', 'Tap it for this week by area: what is in the plan for today, what is next, and a link to that area on the Skill Map', 'The Time and Touch dose line says how many of the doses this week are done, never a zero'],
