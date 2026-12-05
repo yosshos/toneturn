@@ -9,7 +9,8 @@ import type { Drill, PlayedNote, TakeMetrics, DrillCalibration } from '../engine
 import { analyzeTake, improvNotes, micUnmeasurable, tempoBand, thresholds } from '../engine/drills/analyze';
 import type { ExpNote, NoteResult, TouchMark } from '../engine/drills/types';
 import { sungMidi, sungTolOf } from '../engine/drills/sungPitch';
-import { glidePos, NoteStaff, TabLine, type NoteMark } from './NoteViews';
+import { glidePos, NoteStaff, TabLine, type NoteMark, type StaffChord } from './NoteViews';
+import { chartChords, lineChordSpots } from '../engine/chordSpots';
 import { extraIndex, markOf, worstMark } from '../engine/noteMarks';
 import { analyzeGuitarTake, captureOptsFor, detectOnsets, onsetOptsFor, untimedPitch, type GFrame } from '../engine/drills/guitarAnalyze';
 import { isGuitarDrill } from '../engine/drills/events';
@@ -377,7 +378,8 @@ const FIT_SPACING = 40;
 const FIT_CARD_PX = 14;
 const FIT_SYSTEM_PX = 22;
 const FIT_PAGER_PX = 44;
-const FIT_CHART_PX = 72;
+/** A line's chord symbols over its staff (StaffChord): the room they take above each line. */
+const FIT_CHORDS_PX = 24;
 /** The largest staff space at which `lines` lines (systems) of staves `units` tall each (cropped, SVG units) fit `h` px. */
 export const staffSpaceForHeight = (h: number, units: number[], lines: number): number => {
   const per = units.reduce((a, u) => a + u, 0);
@@ -555,7 +557,7 @@ export function DrillStaff({ drill, fingering = false, result, beat = -1, upTo, 
     const fitWith = (win: number) => {
       const linesFor = (b: number) => Math.min(win, Math.ceil(shownBars.length / b));
       // the score box also holds the pager (more lines than in view) and a song's chord chart
-      const extra = (b: number) => (paged && Math.ceil(shownBars.length / b) > win ? FIT_PAGER_PX : 0) + (drill.chart ? FIT_CHART_PX : 0);
+      const extra = (b: number) => (paged && Math.ceil(shownBars.length / b) > win ? FIT_PAGER_PX : 0) + (drill.chart ? FIT_CHORDS_PX * linesFor(b) : 0);
       return fitBars({ width: room.w, barCols, spacing: FIT_SPACING, heightSS: (b) => staffSpaceForHeight((room.h - extra(b)) * 0.92, units, linesFor(b)) });
     };
     // A paged score whose two systems would only fit tiny (a wide-range scale, hands together): one system at a time
@@ -591,6 +593,12 @@ export function DrillStaff({ drill, fingering = false, result, beat = -1, upTo, 
   const win = useLineWindow(nLines, beat >= 0 ? (sl ? lineAtQ(beat * qk) * per : beat * qk) : -1, per, firstBad ? lineOf(firstBad) : 0, winN);
   /** Items per line of each staff (hands together: both lines of a system are drawn as wide as the fuller one). */
   const lineItems = new Map<string, number>();
+  // Owner 2026-12-05 (ii–V–I with triads: the chart row's four equal cells stood apart from the narrower staff): the
+  // chords on the item's clock, each drawn over the onset it names on the top staff of its line (chordSpots.ts)
+  const barStarts = sl ? sl.flatMap((l) => l.bars.map((b) => ({ from: b.from, len: b.len }))) : null;
+  // (a guitar chart that writes only its first bars, upTo: the chart under it names the rest)
+  const chords = drill.chart?.length ? chartChords(drill.chart, (k) => barStarts?.[k]?.from ?? k * meter, (k) => barStarts?.[k]?.len ?? meter).filter((c) => upTo === undefined || c.q < upTo * qk - 1e-6) : null;
+  const topStaff = rh.length ? rh : lh;
   const draw = (ns: typeof rh, clef: 'treble' | 'bass' | 'tenor', windowed: boolean, sysWidth?: (li: number) => number | undefined) => {
     const all = shown(ns);
     const lines: (typeof all)[] = [];
@@ -631,6 +639,13 @@ export function DrillStaff({ drill, fingering = false, result, beat = -1, upTo, 
       const idx = (n: ExpNote) => xs.indexOf(n);
       // The now-cue: the item (note or rest) the running take is on, in this line.
       const cur = beat >= 0 && !result ? beat * qk : -1;
+      const lineChords: StaffChord[] | undefined =
+        chords && ns === topStaff
+          ? lineChordSpots(chords, items.map((x) => x.at), lineStart, lineEnd, items.map((x) => !!x.n)).map((c, k, a) => {
+              const dots = !result && (k === 0 || a[k - 1].bar !== c.bar) ? roles?.[c.bar] : undefined;
+              return { item: c.item, sym: c.sym, bar: c.bar, q: c.q, now: cur >= c.q - 1e-6 && cur < c.end - 1e-6, ...(dots?.length ? { dots } : {}) };
+            })
+          : undefined;
       const now = cur >= lineStart - 0.03 && cur < lineEnd - 0.03 ? glidePos(items.map((x) => x.at), lineEnd, cur, 0) : -1;
       // Look-ahead: while playing, every line but the one being played is drawn faded.
       const ahead = beat >= 0 && !result && now < 0;
@@ -643,6 +658,7 @@ export function DrillStaff({ drill, fingering = false, result, beat = -1, upTo, 
         .filter((f): f is number => f !== null);
       return (
         <NoteStaff
+          chords={lineChords}
           extras={exIdx?.length ? exIdx : undefined}
           now={now}
           ahead={ahead}
@@ -706,16 +722,8 @@ export function DrillStaff({ drill, fingering = false, result, beat = -1, upTo, 
     box.scrollTop = Math.max(0, Math.min(y, box.scrollHeight - box.clientHeight));
   });
   return (
-    <div ref={boxRef} className={`drill-staff ${ht ? 'ht' : ''} ${!ht && phone() && drill.notes.some((n) => n.graces?.length) ? 'graced' : ''} ${playing ? 'following' : ''} ${wideFit ? 'fitted' : ''}`} data-bars-per-line={wideFit ? (sl ? sl.map((l) => l.bars.length).join(',') : wideFit.bars) : undefined} data-staff-ss={wideFit ? wideFit.ss.toFixed(1) : undefined} data-staff-room={room ? `${room.w}x${room.h}` : undefined} style={wideFit && room ? { maxHeight: `${Math.max(140, room.h + 20)}px` } : undefined} data-now-beat={playing ? beat.toFixed(3) : undefined} data-last-onset={drill.notes.length ? Math.max(...drill.notes.map((n) => n.beat)) : 0} data-clef={rhClef} data-hands-together={ht ? 1 : undefined}>
-      {/* Slice 8: the chords over the staff in the shared chart (compact: four bars a row, the bar being played lit). */}
-      {drill.chart && !paged && <ChordChart cells={drill.chart.map((c, i) => ({ chord: c, ...(!result && roles?.[i]?.length ? { dots: roles[i] } : {}) }))} meter={drill.meter || 4} beat={result ? -1 : beat} size="compact" maxRows={2} lang={lang} attrs={{ 'data-song-chart': drill.chart.length }} />}
-      {drill.chart &&
-        paged &&
-        (() => {
-          const a = sl ? sl.slice(0, win.from).reduce((x, l) => x + l.bars.length, 0) : (win.from * per) / meter;
-          const z = sl ? sl.slice(0, win.from + winN).reduce((x, l) => x + l.bars.length, 0) : ((win.from + winN) * per) / meter;
-          return <ChordChart cells={drill.chart.slice(a, z).map((c, i) => ({ chord: c, ...(!result && roles?.[a + i]?.length ? { dots: roles[a + i] } : {}) }))} first={a} meter={drill.meter || 4} beat={result || beat < 0 ? -1 : beat - a * (drill.meter || 4)} size="compact" maxRows={2} lang={lang} attrs={{ 'data-song-chart': drill.chart.length }} />;
-        })()}
+    <div ref={boxRef} className={`drill-staff ${ht ? 'ht' : ''} ${!ht && phone() && drill.notes.some((n) => n.graces?.length) ? 'graced' : ''} ${playing ? 'following' : ''} ${wideFit ? 'fitted' : ''}`} data-bars-per-line={wideFit ? (sl ? sl.map((l) => l.bars.length).join(',') : wideFit.bars) : undefined} data-staff-ss={wideFit ? wideFit.ss.toFixed(1) : undefined} data-staff-room={room ? `${room.w}x${room.h}` : undefined} style={wideFit && room ? { maxHeight: `${Math.max(140, room.h + 20)}px` } : undefined} data-now-beat={playing ? beat.toFixed(3) : undefined} data-last-onset={drill.notes.length ? Math.max(...drill.notes.map((n) => n.beat)) : 0} data-clef={rhClef} data-hands-together={ht ? 1 : undefined} data-song-chart={drill.chart?.length || undefined}>
+      {/* The chords over the staff: each line's symbols are drawn by its top staff, over the onsets they name (lineChords). */}
       {ht
         ? (() => {
             // Hands together: each system is the RH line over the LH line of the same bars (2026-11-20: with two systems

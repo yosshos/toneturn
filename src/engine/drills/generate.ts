@@ -974,7 +974,10 @@ function genChart(s: DrillSpec): Drill {
     });
     return { cards: ['inside', 'target-ct', 'active'], spans, model };
   })() : undefined;
-  const drill = chordDrill(sp, evs, d.title, d.startBpm, improv ? { improv } : {}, 'C', d.meter);
+  // Owner 2026-12-05 (ii–V–I with triads in A♭: the low B♭m triad's flats crowded the stem): a chart drill is written in
+  // its tonic's key signature (as the guitar's cadence charts are), not in C with every flat as an accidental. Display
+  // only — the chord sets graded are pitch classes.
+  const drill = chordDrill(sp, evs, d.title, d.startBpm, improv ? { improv } : {}, SIG[mod(d.tonic.minor ? d.tonic.key + 3 : d.tonic.key, 12)], d.meter);
   return { ...drill, tonic: d.tonic, chart: d.text.split(' | '), ...(d.freeAbove !== undefined ? { freeAbove: d.freeAbove } : {}) };
 }
 

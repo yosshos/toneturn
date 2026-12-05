@@ -13,7 +13,7 @@ import { prettyChord } from '../engine/drills/chartCells';
 type Lang = 'he' | 'en';
 
 /** A chord symbol as a lead sheet sets it: the root large, the quality smaller beside it (Cmaj7 fits a 60 px cell). */
-function Symbol({ c }: { c: string }) {
+export function ChordSymbol({ c }: { c: string }) {
   const p = prettyChord(c);
   const m = /^([A-G][♭♯]?)(.*)$/.exec(p);
   if (!m || !m[2]) return <>{p}</>;
@@ -94,7 +94,7 @@ export function ChordChart({ cells, meter, beat = -1, first = 0, maxRows = 4, si
                     {c.chord
                       ? chords.map((x, k) => (
                           <span key={k} className="cc-one">
-                            <Symbol c={x} />
+                            <ChordSymbol c={x} />
                           </span>
                         ))
                       : '%'}
