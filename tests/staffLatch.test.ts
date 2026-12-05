@@ -84,6 +84,18 @@ describe('staffLatch', () => {
     await expect(l.wait('q9', dead.signal, m.sleep)).rejects.toBeInstanceOf(Cancelled);
   });
 
+  it("a new question's wait clears a stale id: the old question's id no longer latches", async () => {
+    const l = createStaffLatch();
+    const m = manualSleep();
+    l.signal('q1');
+    const p = l.wait('q2', new AbortController().signal, m.sleep);
+    m.advance(1500);
+    await expect(p).resolves.toBe('timeout');
+    const m2 = manualSleep();
+    void l.wait('q1', new AbortController().signal, m2.sleep);
+    expect(m2.sleeps).toEqual([1500]);
+  });
+
   it('two waits on one id both resolve on its signal', async () => {
     const l = createStaffLatch();
     const m = manualSleep();

@@ -66,12 +66,17 @@ function run(lesson: LessonDef, opts: { waitForStaff?: boolean; host?: (v: Lesso
     return q.kind === 'sing' ? q.targetMidi : 60;
   };
   const played = new Set<number>();
+  /** v.staffWait as each question's stimulus starts (it is reset to null when the next question begins). */
+  const waits = new Map<number, LessonView['staffWait']>();
   c.subscribe(() => {
     const v = c.getView();
-    if (v.stage === 'question' && v.phase === 'playback') played.add(v.index);
+    if (v.stage === 'question' && v.phase === 'playback' && !played.has(v.index)) {
+      played.add(v.index);
+      waits.set(v.index, v.staffWait ?? null);
+    }
     opts.host?.(v, c);
   });
-  return { c, mc, audio, played };
+  return { c, mc, audio, played, waits };
 }
 
 /** A sung-degree lesson (sing-seq on the paired grid: seqPulse !== null), its intro dropped. */
@@ -91,11 +96,11 @@ const ownSignal = () => {
 
 describe('staffReady: the controller waits for the sung staff', () => {
   it("(1) the signal comes before the wait: no wait, staffWait 'latched'", async () => {
-    const { c, mc, played } = run(seqLesson(), { waitForStaff: true, host: ownSignal() });
+    const { c, mc, played, waits } = run(seqLesson(), { waitForStaff: true, host: ownSignal() });
     await c.start();
     await until(() => played.has(0));
     expect(mc.sleeps).not.toContain(1500);
-    expect(c.getView().staffWait).toBe('latched');
+    expect(waits.get(0)).toBe('latched');
     c.dispose();
   });
 
@@ -111,13 +116,13 @@ describe('staffReady: the controller waits for the sung staff', () => {
     await t.c.start();
     await until(() => t.played.has(0));
     expect(t.mc.sleeps).not.toContain(1500);
-    expect(t.c.getView().staffWait ?? null).toBeNull();
+    expect(t.waits.get(0)).toBeNull();
     t.c.dispose();
   });
 
   it("(5) only the previous question's signal: waits, no stimulus before advance(1500), then 'timeout'", async () => {
     let first: string | null = null;
-    const { c, mc, played, audio } = run(seqLesson(), {
+    const { c, mc, played, audio, waits } = run(seqLesson(), {
       waitForStaff: true,
       host: (v, ctl) => {
         // the staff of question 1 signals; question 2's never does (its screen sends nothing)
@@ -132,7 +137,7 @@ describe('staffReady: the controller waits for the sung staff', () => {
     expect(audio.log.length).toBe(plays);
     mc.advance(1500);
     await until(() => played.has(1));
-    expect(c.getView().staffWait).toBe('timeout');
+    expect(waits.get(1)).toBe('timeout');
     c.dispose();
   });
 
@@ -140,23 +145,23 @@ describe('staffReady: the controller waits for the sung staff', () => {
     const l = seqLesson();
     const q0 = l.questions[0] as SingSeqQuestion;
     const twins: LessonDef = { ...l, questions: [q0, { ...q0, id: `${q0.id}-twin` }] };
-    const { c, mc, played } = run(twins, { waitForStaff: true, host: ownSignal() });
+    const { c, mc, played, waits } = run(twins, { waitForStaff: true, host: ownSignal() });
     await c.start();
     await until(() => played.has(1));
     expect(mc.sleeps).not.toContain(1500);
-    expect(c.getView().staffWait).toBe('latched');
+    expect(waits.get(1)).toBe('latched');
     c.dispose();
   });
 
   it("(8) the signal arrives during the wait: the stimulus plays with no advance, 'signal'", async () => {
-    const { c, mc, played } = run(seqLesson(), { waitForStaff: true });
+    const { c, mc, played, waits } = run(seqLesson(), { waitForStaff: true });
     await c.start();
     await until(() => mc.pending.size === 1);
     expect(played.has(0)).toBe(false);
     c.staffReady(c.getView().question.id);
     await until(() => played.has(0));
     expect(mc.sleeps).toContain(1500);
-    expect(c.getView().staffWait).toBe('signal');
+    expect(waits.get(0)).toBe('signal');
     c.dispose();
   });
 
@@ -177,11 +182,12 @@ describe('staffReady: the controller waits for the sung staff', () => {
   });
 
   it('without waitForStaff (unit tests, the simulator): no wait at all', async () => {
-    const { c, mc, played } = run(seqLesson());
+    const { c, mc, played, waits } = run(seqLesson());
     await c.start();
     await until(() => played.has(1));
     expect(mc.sleeps).not.toContain(1500);
-    expect(c.getView().staffWait ?? null).toBeNull();
+    expect(waits.get(0)).toBeNull();
+    expect(waits.get(1)).toBeNull();
     c.dispose();
   });
 });

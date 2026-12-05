@@ -109,6 +109,9 @@ export function wiringErrors(x: Src): string[] {
     if (il < 0 || il < iw) errs.push("Vocal: the staff wait comes after setPhase('listening') (the take is live: the drawing would wait for the next take)");
     if (!/if \(vocalStaff\) \{\s*try \{\s*await staffLatch\.current\.wait\(/.test(take)) errs.push('Vocal: the wait is not limited to items with a staff');
   }
+  // a take waiting for the staff must not outlive its item: moving on aborts it
+  const nextBody = body(x.vocal, 'const next = () => {').replace(/^\s*\/\/[^\n]*\n/gm, '');
+  if (!/^\{\s*ctl\.current\?\.abort\(\);/.test(nextBody)) errs.push('Vocal: next() does not abort the running take first');
 
   // controller: the wait sits before the stimulus, only for a drawn staff, only with waitForStaff, on its clock
   const rq = body(x.ctrl, 'private async runQuestion(');
@@ -158,6 +161,7 @@ describe('sung staff wiring guard', () => {
         return { ...m, vocal: m.vocal.replace('    await piano.unlock();\n', "    await piano.unlock();\n    const ref = referenceEvents(item, shownTargets);\n    setPhase('listening');\n") };
       })(),
     ],
+    ['Vocal: next() does not abort the take', mutate('vocal', '    ctl.current?.abort();\n    if (multiNote(item) && noteIdx < noteCount - 1) {', '    if (multiNote(item) && noteIdx < noteCount - 1) {')],
     ['Vocal: no wait in take()', mutate('vocal', 'await staffLatch.current.wait(item.id, c.signal, abortableSleep);', 'void 0;')],
     [
       'controller: the wait after the stimulus',

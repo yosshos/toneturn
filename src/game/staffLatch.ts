@@ -29,6 +29,7 @@ export function createStaffLatch(): StaffLatch {
     },
     wait(id, abort, sleep, ms = STAFF_WAIT_MS) {
       if (last === id) return Promise.resolve('latched');
+      last = null; // another question's signal is stale from here on
       if (abort.aborted) return Promise.reject(new Cancelled());
       // the sleep is stopped when the signal wins, and when the host aborts
       const inner = new AbortController();

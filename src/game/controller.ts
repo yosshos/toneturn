@@ -747,7 +747,7 @@ export class LessonController {
     const q = currentQuestion(this.s);
     const l = this.cfg.outputLang;
     if (!opts.skipPrompt) {
-      this.setSession(newTurn(this.s, 'prompting'), { feedback: null, needsListenTap: false, singLive: null });
+      this.setSession(newTurn(this.s, 'prompting'), { feedback: null, needsListenTap: false, singLive: null, staffWait: null });
       // Buttons mode reads the question on screen; the spoken round prompt is for hands-free Voice mode (0.50.2).
       if (!opts.replayOnly && !this.quiet) await this.say(roundPrompt(q, l, this.cfg.naming, this.s.index + 1), signal);
       // SPEC-EAR-SUNG-CHORD §3.2.4: the staff is on screen before the first sound (≤ 1.5 s; then the stand-in stays)

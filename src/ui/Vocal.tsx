@@ -1343,6 +1343,8 @@ function VocalSession({
   };
 
   const next = () => {
+    // a take still waiting for the staff (or running) belongs to this item: it must never play on the next screen
+    ctl.current?.abort();
     if (multiNote(item) && noteIdx < noteCount - 1) {
       setNoteIdx(noteIdx + 1);
       setPhase('ready');

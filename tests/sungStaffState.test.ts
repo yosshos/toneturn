@@ -22,7 +22,16 @@ describe('sungStaffView', () => {
   });
 
   it('(10) failed after VexFlow loaded (drawing threw): the stand-in, and the ready signal', () => {
-    for (const prev of PREVS) for (const live of [false, true]) for (const vexflowReady of [false, true]) expect(sungStaffView(prev, { vf: 'failed', live, vexflowReady })).toEqual({ show: 'standin', emitReady: true, pendingDrawn: false });
+    for (const prev of PREVS) for (const live of [false, true]) for (const vexflowReady of [false, true]) {
+      if (live && prev === 'score') continue;
+      expect(sungStaffView(prev, { vf: 'failed', live, vexflowReady })).toEqual({ show: 'standin', emitReady: true, pendingDrawn: false });
+    }
+  });
+
+  it('a redraw failing under the drawn score during a take (resize, rotate): the score stays, the stand-in after the take', () => {
+    const mid = sungStaffView('score', { vf: 'failed', live: true, vexflowReady: true });
+    expect(mid).toEqual({ show: 'score', emitReady: true, pendingDrawn: false });
+    expect(sungStaffView(mid.show, { vf: 'failed', live: false, vexflowReady: true }).show).toBe('standin');
   });
 
   it('(11) loading with VexFlow loaded on a mount: the empty reserved box (no stand-in flash)', () => {
@@ -39,7 +48,9 @@ describe('sungStaffView', () => {
       ['loading', false, '*', PREVS, 'standin', false],
       ['loading', true, '*', ['standin'], 'standin', false],
       ['loading', true, '*', [null, 'empty'], 'empty', false],
-      ['failed', '*', '*', PREVS, 'standin', true],
+      ['failed', '*', false, PREVS, 'standin', true],
+      ['failed', '*', true, [null, 'empty', 'standin'], 'standin', true],
+      ['failed', '*', true, ['score'], 'score', true],
       ['drawn', '*', false, PREVS, 'score', true],
       ['drawn', '*', true, ['score'], 'score', true],
       ['drawn', '*', true, [null, 'empty'], 'score', true],
