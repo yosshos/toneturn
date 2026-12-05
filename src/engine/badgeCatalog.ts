@@ -503,7 +503,7 @@ const SPECS: Spec[] = [
       return {
         t: 'ord',
         v: Math.max(...runs.map((r) => r.v)),
-        cross: (thr) => minDated(runs.filter((r) => r.v >= thr).map((r) => ({ at: new Date(Date.parse(r.at) - (r.v - thr) * 86400000).toISOString(), ev: `fact:${r.k}@${r.at}`, fact: { piece: r.piece } }))),
+        cross: (thr) => minDated(runs.filter((r) => r.v >= thr).map((r) => ({ at: new Date(Date.parse(r.at) - (r.v - thr) * 86400000).toISOString(), ev: `fact:${r.k}@${r.at}`, fact: { pieceId: r.piece } }))),
       };
     } }),
 

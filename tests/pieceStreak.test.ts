@@ -93,7 +93,8 @@ describe('P06 Steady Piece', () => {
     expect(e7.map((e) => e.key)).toEqual(['P06#1', 'P06#2']);
     expect(e7[0].at.slice(0, 10)).toBe('2026-12-04');
     expect(e7[1].at.slice(0, 10)).toBe('2026-12-08');
-    expect(e7[0].fact).toMatchObject({ piece: 'lib-minuet-g', n: 3 });
+    // the fact names the piece by id; the badge text shows its title (review N5, piecePractiseBars.test.ts)
+    expect(e7[0].fact).toMatchObject({ pieceId: 'lib-minuet-g', n: 3 });
     expect(keys(facts(14)).length).toBe(3);
   });
   it('the store writes it locally first and queues the put; under 3 days nothing is written', async () => {

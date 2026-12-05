@@ -315,6 +315,13 @@ export function weakSpots(takes: readonly SummaryTake[], end: PlanState): WeakSp
 
 /** The bars "Practise these" queues (coach troubleQueue): the bar spots, at most two. */
 export const practiseBars = (w: readonly WeakSpot[]): number[] => w.filter((x) => x.kind === 'bar').slice(0, 2).map((x) => x.from);
+/** Of those, the bars that go untimed first (review S3): a stop there, or no clean untimed pass over it this session. */
+export const slowFirstBars = (w: readonly WeakSpot[], takes: readonly SummaryTake[]): number[] =>
+  w
+    .filter((x) => x.kind === 'bar')
+    .slice(0, 2)
+    .filter((x) => x.stops > 0 || !takes.some((t) => t.kind === 'pre' && t.clean && t.from <= x.from && x.from <= t.to))
+    .map((x) => x.from);
 
 // ---------------------------------------------------------------- words
 
