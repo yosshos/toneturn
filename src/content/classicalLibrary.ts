@@ -13,6 +13,7 @@ import { parseMusicXml } from '../engine/piece/score';
 import { pdPiece, pdToPiece, PD_PIECES } from './classicalPD';
 import { MUTOPIA_META } from './library/mutopia';
 import { GUITAR_META } from './guitarLibrary';
+import { IMSLP_OMR_META } from './library/imslpOmr';
 import { pieceInstrument } from '../engine/piece/instrument';
 
 const pd = (id: string) => {
@@ -55,6 +56,8 @@ export const LIBRARY_META: LibraryMeta[] = [
   seed('prelude-c-minor', { type: 'piece', composerKey: 'Bach', level: 8, published: 1866, publishedBasis: 'Breitkopf & Härtel (1866)', technique: ['velocity', 'broken-chords', 'independence'], essential: false, qa: 'checked', timing: 'strict', period: 'baroque' }),
   // the Mutopia pieces: complete scores, converted from LilyPond + MIDI and cross-checked (content/library/mutopia.ts)
   ...MUTOPIA_META,
+  // études read by optical music recognition from typeset IMSLP editions, cross-checked (content/library/imslpOmr.ts)
+  ...IMSLP_OMR_META,
   // the guitar library (Beta): the Mutopia rows of docs/GUITAR-CATALOGUE-2026-12-02.md (owner OK 2026-12-03)
   ...GUITAR_META,
 ];
