@@ -148,7 +148,7 @@ import { OnlineScreen } from './lazyScreens'; import { PENDING_ONLINE_KEY } from
 import type { FactLevel, FactTopic } from '../engine/theoryFacts';
 import { DroneScreen } from './lazyScreens';
 import { AssignedCard, ClassesScreen } from './Classes';
-import { assignsOfCourse } from '../engine/assignCourse';
+import { assignsOfCourse, teacherWorkOfCourse } from '../engine/assignCourse';
 import { myClasses, openAssignments, withAssignOpts } from '../cloud/classes';
 import { CHANNEL_WORD } from '../engine/assignChannel';
 import { ContinueStrip, WaitingAsk } from './TodayExtras';
@@ -3495,8 +3495,9 @@ export function App() {
   const assignedOpen = useMemo(() => {
     const day = localDay(new Date());
     const done = assignMine.filter((a) => assignState(a) === 'passed' || workedToday(a.submissions, day, a.kind === 'drill' ? parseDrillRef(a.ref).minutes : null, (iso) => localDay(new Date(iso))));
-    return openTeacherWork(assigned, new Set(done.map((a) => a.id)));
-  }, [assigned, assignMine]);
+    // course separation (owner 2026-12-05): only the active course's homework, as on the homework card
+    return openTeacherWork(teacherWorkOfCourse(assigned, assignMine, courseOf(s.activeCourse).id), new Set(done.map((a) => a.id)));
+  }, [assigned, assignMine, s.activeCourse]);
   const teacherTp = useMemo(() => teacherToday(teacherItems(assignedOpen), localDay(now0), baseMinutes), [assignedOpen, baseMinutes]); // eslint-disable-line react-hooks/exhaustive-deps
   const tmplRaw = s.workoutTemplates?.[String(now0.getDay())] ?? s.workoutTemplates?.all ?? null;
   // W6: a default saved before its date was kept starts its 30 days now

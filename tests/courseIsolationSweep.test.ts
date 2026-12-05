@@ -14,7 +14,7 @@ import { pickTodayPhrase } from '../src/ui/encore/FeaturedToday';
 import { encoreInstOf } from '../src/ui/encore/EncoreToday';
 import type { SharedPhrase } from '../src/cloud/challenges';
 import type { SessionState } from '../src/engine/session';
-import { assignsOfCourse, courseOfAssign } from '../src/engine/assignCourse';
+import { assignsOfCourse, courseOfAssign, teacherWorkOfCourse } from '../src/engine/assignCourse';
 import { encodePhraseRef, type PhraseAssignment } from '../src/engine/encore/assign';
 
 const mem = new Map<string, string>();
@@ -204,6 +204,12 @@ describe("course separation — Today's homework card (class assignments, Done (
       expect(assignsOfCourse(all, course).map((x) => x.id).sort()).toEqual(OWN[course].map((x) => x.id).sort());
       expect(assignsOfCourse(others(course).flatMap((c) => OWN[c]), course)).toEqual([]);
       for (const x of OWN[course]) expect(courseOfAssign(x)).toBe(course);
+    });
+    it(`${course}: the workout's teacher block serves only its own homework`, () => {
+      // the class list's open rows carry only id + lessonId; the student's own rows give the kind and ref
+      const open = all.map((x) => ({ id: x.id, lessonId: x.lessonId || 'drill', dueOn: null }));
+      expect(teacherWorkOfCourse(open, all, course).map((x) => x.id).sort()).toEqual(OWN[course].map((x) => x.id).sort());
+      expect(teacherWorkOfCourse(open.filter((x) => !x.id.startsWith(`${course}-`)), all, course)).toEqual([]);
     });
   }
 });

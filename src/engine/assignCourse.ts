@@ -39,3 +39,11 @@ export function courseOfAssign(a: AssignLike): CourseId {
 
 /** The assignments of one course (Today's homework card, its "Done (n)" included). */
 export const assignsOfCourse = <A extends AssignLike>(items: readonly A[], course: CourseId): A[] => items.filter((a) => courseOfAssign(a) === course);
+
+/** The daily workout's teacher block, per course too (same rule as the homework card): the class list's open work keeps
+ *  only the active course's. A row is read through the student's own assignment of the same id (it carries the kind and
+ *  ref); without one, as a lesson of its lesson id. */
+export function teacherWorkOfCourse<A extends { id: string; lessonId: string }>(open: readonly A[], mine: readonly (AssignLike & { id: string })[], course: CourseId): A[] {
+  const byId = new Map(mine.map((m) => [m.id, m]));
+  return open.filter((a) => courseOfAssign(byId.get(a.id) ?? { kind: 'lesson', lessonId: a.lessonId, ref: null }) === course);
+}
