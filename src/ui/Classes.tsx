@@ -14,11 +14,12 @@ import type { Settings } from '../storage/progress';
 import { archiveAssignment, assignState, classDetail, myAssignments, setStudent, teacherMockOn, updateAssignment, wasUpdated, type AssignItem, type ClassDetail, type EnrolledStudent, type Strictness } from '../cloud/teacher';
 import { localDay } from '../storage/progress';
 import { ClassCharts, ClassMedianSetting } from './ClassCharts'; // phase 6: the teacher charts (only while the summaries sync)
-import { AssignForm, ClassHeatmap, GradingInbox, itemTitle, MyAssignmentsList, ParentLinkCard } from './TeacherLoop';
+import { AssignForm, GradingInbox, itemTitle, MyAssignmentsList, ParentLinkCard } from './TeacherLoop';
+import { TeacherView } from './TeacherView';
+import { DEFAULT_WEEK_START } from '../engine/datedLog';
 import { Icon } from './icons';
 import { WeekPlans, type PlansUpdate } from './WeekPlans';
 import type { WeekPlan } from '../engine/weekPlan';
-import { intlTag } from '../i18n/translate';
 
 /** Classes are 13+ only at launch (owner 2026-12-01); the server refuses too (20261230000001). */
 export const CLASS_AGE_TEXT = {
@@ -99,29 +100,8 @@ export function ClassesScreen({ t, settings, onSettings, user, onBack, onOpenIte
     }
   };
   const title = (id: string) => assignmentTitle(id, lang, t);
-
-  return (
-    <main className={embedded ? "classes embedded" : "panel-screen classes"}>
-      {!embedded && (
-        <header className="screen-head">
-          <button className="icon-btn" onClick={onBack} aria-label={t.back}>
-            <Icon k="back" />
-          </button>
-          <h1>{t.classes}</h1>
-        </header>
-      )}
-      <p className="field-hint">{t.classesHint}</p>
-      {!cloudConfigured && !mock ? (
-        <p className="set-card">{t.onlineUnavailable}</p>
-      ) : !signedIn ? (
-        <section className="set-card">
-          <p>{t.signInForClasses}</p>
-          <button className="btn google" onClick={() => void signInWithGoogle()}>
-            {t.signInGoogle}
-          </button>
-        </section>
-      ) : (
-        <>
+  const rest = (
+    <>
           <MyClassesStrip data={data} lang={lang} />
           {classAgeBlock(settings.birthYear) === 'under-13' ? (
             <section className="set-card" data-class-age="1">
@@ -219,7 +199,39 @@ export function ClassesScreen({ t, settings, onSettings, user, onBack, onOpenIte
           </section>
           </>
           )}
-          {data?.teaching.map((c) => <TeacherCard key={c.id} t={t} c={c} lang={lang} busy={busy} act={act} title={title} onError={setErr} plans={settings.teacherPlans} onPlans={onPlans} />)}
+    </>
+  );
+
+  return (
+    <main className={embedded ? "classes embedded" : "panel-screen classes"}>
+      {!embedded && (
+        <header className="screen-head">
+          <button className="icon-btn" onClick={onBack} aria-label={t.back}>
+            <Icon k="back" />
+          </button>
+          <h1>{t.classes}</h1>
+        </header>
+      )}
+      <p className="field-hint">{t.classesHint}</p>
+      {!cloudConfigured && !mock ? (
+        <p className="set-card">{t.onlineUnavailable}</p>
+      ) : !signedIn ? (
+        <section className="set-card">
+          <p>{t.signInForClasses}</p>
+          <button className="btn google" onClick={() => void signInWithGoogle()}>
+            {t.signInGoogle}
+          </button>
+        </section>
+      ) : (
+        <>
+          {/* SPEC-TEACHER-VIEW phase 1: a teacher lands on the overview; joining, own assignments and creating stay below it */}
+          {data && data.teaching.length > 0 ? (
+            <TeacherView t={t} lang={lang} classes={data.teaching} weekStart={settings.weekStart ?? DEFAULT_WEEK_START} reload={() => void load()} settingsFor={(c) => <TeacherCard key={c.id} t={t} c={c} lang={lang} busy={busy} act={act} title={title} onError={setErr} plans={settings.teacherPlans} onPlans={onPlans} />}>
+              {rest}
+            </TeacherView>
+          ) : (
+            rest
+          )}
         </>
       )}
       {err && (
@@ -268,35 +280,7 @@ function TeacherCard({ t, c, lang, busy, act, onError, plans, onPlans }: { /** S
       {c.kind !== 'studio' && <ClassMedianSetting classId={c.id} lang={lang} />}
       {c.kind !== 'studio' && <ClassBoardCard lang={lang} classId={c.id} teacher onBingo={startBingo} />}
       {detail?.students && detail.students.length > 0 && <StudentsPanel students={detail.students} assignments={detail.assignments} lang={lang} onChanged={loadDetail} onError={onError} />}
-      <h3>{lang === 'he' ? 'נתוני התלמידים' : 'Student data'}</h3>
-      {c.students.length === 0 ? (
-        <p className="field-hint">{t.shareClassCode}</p>
-      ) : (
-        <div className="roster-wrap">
-          <table className="roster">
-            <thead>
-              <tr>
-                <th>{t.nickname}</th>
-                <th>{t.lessonsDoneShort}</th>
-                <th>XP 7d</th>
-                <th>{lang === 'he' ? 'רצף' : 'Streak'}</th>
-                <th>{t.lastActive}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {c.students.map((s) => (
-                <tr key={s.userId}>
-                  <td>{s.name}</td>
-                  <td>{s.lessonsDone}</td>
-                  <td>{s.weekXp}</td>
-                  <td>{s.streak}</td>
-                  <td dir="ltr">{s.lastActive ? new Date(s.lastActive).toLocaleDateString(intlTag(lang)) : '–'}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
+      {/* TV phase 0: the Student data table is gone (Ear rating, lessons count, exact times); the overview rows replace it */}
       {vocal && vocal.some((s) => s.takes > 0) && (
         <>
           <h3>{t.vocalTitle}</h3>
@@ -339,7 +323,6 @@ function TeacherCard({ t, c, lang, busy, act, onError, plans, onPlans }: { /** S
       {onPlans && <WeekPlans classId={c.id} assignments={detail?.assignments ?? null} plans={plans ?? []} onPlans={onPlans} lang={lang} t={t} onSent={loadDetail} />}
       <AssignForm classId={c.id} lang={lang} t={t} busy={busy} onAssigned={loadDetail} onError={onError} students={detail?.students?.filter((x) => x.status !== 'left').map((x) => ({ userId: x.userId, name: x.name }))} />
       {detail && <GradingInbox detail={detail} lang={lang} t={t} onChanged={loadDetail} />}
-      {detail && <ClassHeatmap c={c} minutes={detail.minutes} lang={lang} t={t} />}
       {c.students.length > 0 && <ClassCharts classId={c.id} students={c.students.map((s) => ({ id: s.userId, name: s.name }))} lang={lang} assignments={detail?.assignments} titleOf={(a) => itemTitle(a, lang, t)} />}
       <button
         className="btn ghost small danger"

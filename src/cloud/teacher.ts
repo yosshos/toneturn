@@ -4,6 +4,7 @@ import { supabase } from './cloud';
 import { isPhraseRef, LEGACY_REF_MAX, PHRASE_REF_MAX, refBytes } from '../engine/encore/assign';
 import { parseFocusRef } from '../engine/styleFocus';
 import type { AssignChannel } from '../engine/assignChannel';
+import { teacherStudentFromRaw, type TeacherStudent } from '../engine/teacherView';
 
 export type AssignKind = 'lesson' | 'topic' | 'drill' | 'chart' | 'piece' | 'phrase' | 'focus';
 
@@ -33,7 +34,10 @@ export interface Submission {
   id: string;
   userId?: string;
   name?: string;
+  /** Since TV phase 0 the student-local day ('YYYY-MM-DD'); older servers sent a timestamp. */
   createdAt: string;
+  /** TV Q2: part of day, never a clock time. */
+  part?: 'morning' | 'afternoon' | 'evening' | 'night' | null;
   score: number | null;
   minutes?: number;
   metrics?: Record<string, unknown>;
@@ -74,7 +78,7 @@ export interface EnrolledStudent {
 }
 export interface ClassDetail {
   assignments: AssignItem[];
-  /** Minutes sent with submissions in the last 7 days, per student id. */
+  /** Minutes sent with submissions in the last 7 days, per student id (older servers only; TV phase 0 drops it, D6). */
   minutes: Record<string, number>;
   students?: EnrolledStudent[];
 }
@@ -89,12 +93,12 @@ export interface Digest {
   comments: { at: string; comment: string; mark: Mark | null }[];
 }
 
-type RawSub = { id: string; user_id?: string; name?: string; created_at: string; score: number | null; minutes?: number; metrics?: Record<string, unknown>; comment: string | null; mark: Mark | null };
+type RawSub = { id: string; user_id?: string; name?: string; created_at: string; part?: Submission['part']; score: number | null; minutes?: number; metrics?: Record<string, unknown>; comment: string | null; mark: Mark | null };
 type RawItem = { id: string; kind: AssignKind; lesson_id: string; ref: string | null; due_on: string | null; strictness: Strictness; target_bpm: number | null; note: string | null; created_at: string; class?: string; class_id?: string; updated_at?: string | null; archived_at?: string | null; student_id?: string | null; personal?: boolean; submissions: RawSub[] };
 type RawStudent = { user_id: string; name: string; lesson_dow: number | null; status: EnrolledStudent['status'] | null; private_note: string | null; young?: boolean | null };
 const studentFromRaw = (s: RawStudent): EnrolledStudent => ({ userId: s.user_id, name: s.name, lessonDow: s.lesson_dow ?? null, status: s.status ?? 'active', privateNote: s.private_note ?? null, young: !!s.young });
 
-const sub = (s: RawSub): Submission => ({ id: s.id, userId: s.user_id, name: s.name, createdAt: s.created_at, score: s.score, minutes: s.minutes, metrics: s.metrics, comment: s.comment, mark: s.mark });
+const sub = (s: RawSub): Submission => ({ id: s.id, userId: s.user_id, name: s.name, createdAt: s.created_at, part: s.part ?? null, score: s.score, minutes: s.minutes, metrics: s.metrics, comment: s.comment, mark: s.mark });
 export const itemFromRaw = (a: RawItem): AssignItem => ({
   id: a.id,
   // a phrase sent as a 'piece' (before the phrase migration) reads back as a phrase
@@ -175,6 +179,10 @@ export const commentOn = (submissionId: string, comment: string, mark: Mark | nu
 export async function classDetail(classId: string): Promise<ClassDetail> {
   const r = await rpc<{ assignments: RawItem[]; minutes: Record<string, number>; students?: RawStudent[] }>('toneturn_class_detail', { p_class: classId });
   return { assignments: (r.assignments ?? []).map(itemFromRaw), minutes: r.minutes ?? {}, students: (r.students ?? []).map(studentFromRaw) };
+}
+/** SPEC-TEACHER-VIEW §4.3 phase 1: one student's page (gated by can_read, floored on every set). */
+export async function teacherStudent(studentId: string, from: string | null = null): Promise<TeacherStudent> {
+  return teacherStudentFromRaw(await rpc<Record<string, unknown>>('toneturn_teacher_student', { p_student: studentId, p_from: from }));
 }
 export async function myAssignments(): Promise<AssignItem[]> {
   return ((await rpc<RawItem[]>('toneturn_my_assignments')) ?? []).map(itemFromRaw);

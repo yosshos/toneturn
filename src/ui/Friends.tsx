@@ -89,6 +89,8 @@ export function FriendsScreen({ t, user: realUser, sync, onBack, settings, onBes
   type Tab = 'friends' | 'activity' | 'league' | 'duels' | 'class';
   const priv = effectivePrivacy(settings.privacy, settings.birthYear);
   const [tab, setTab] = useState<Tab>(() => {
+    // SPEC-TEACHER-VIEW §3: a teacher-view address (#/friends/class/…) restores on the Class tab after a reload
+    if (/^#\/?friends\/class(\/|$)/.test(location.hash)) return 'class';
     try {
       return (sessionStorage.getItem('toneturn.friendsTab') as Tab | null) ?? 'friends';
     } catch {
