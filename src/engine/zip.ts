@@ -14,11 +14,16 @@ function table(): Uint32Array {
   return (TABLE = t);
 }
 export function crc32(b: Uint8Array): number {
-  const t = table();
-  let c = 0xffffffff;
-  for (let i = 0; i < b.length; i++) c = t[(c ^ b[i]) & 255] ^ (c >>> 8);
-  return (c ^ 0xffffffff) >>> 0;
+  return crc32Final(crc32Update(CRC_START, b));
 }
+/** Incremental CRC (a file written part by part): start from CRC_START, update per part, finish once. */
+export const CRC_START = 0xffffffff;
+export function crc32Update(c: number, b: Uint8Array): number {
+  const t = table();
+  for (let i = 0; i < b.length; i++) c = t[(c ^ b[i]) & 255] ^ (c >>> 8);
+  return c >>> 0;
+}
+export const crc32Final = (c: number) => (c ^ 0xffffffff) >>> 0;
 
 /** DOS date and time of a JS date. */
 function dos(d: Date): { time: number; date: number } {
@@ -107,4 +112,94 @@ export function zipBytes(entries: readonly ZipEntry[]): Uint8Array {
   let o = 0;
   for (const p of ps) (out.set(p, o), (o += p.length));
   return out;
+}
+
+/**
+ * A streaming store-only writer (SPEC-PRACTICE-CAPTURE §4/§8: a 2 GB export is never held in memory). Each file is
+ * written part by part with a data descriptor (flag bit 3: CRC and sizes follow the data), and every part becomes a
+ * Blob at once, so the browser may page it out. Sizes stay under 4 GB (no ZIP64; the capture cap is 2 GB).
+ */
+export class ZipStream {
+  private blobs: Blob[] = [];
+  private central: Uint8Array[] = [];
+  private offset = 0;
+  private count = 0;
+  private cur: { name: Uint8Array; crc: number; size: number; time: number; date: number; at: number } | null = null;
+  private enc = new TextEncoder();
+  begin(name: string, date = new Date()) {
+    if (this.cur) this.end();
+    const n = this.enc.encode(name);
+    const { time, date: d } = dos(date);
+    const lh = new Uint8Array(30 + n.length);
+    const v = new DataView(lh.buffer);
+    v.setUint32(0, 0x04034b50, true);
+    v.setUint16(4, 20, true);
+    v.setUint16(6, 0x0808, true); // UTF-8 names + data descriptor
+    v.setUint16(8, 0, true);
+    v.setUint16(10, time, true);
+    v.setUint16(12, d, true);
+    v.setUint16(26, n.length, true);
+    lh.set(n, 30);
+    this.blobs.push(new Blob([lh as BlobPart]));
+    this.cur = { name: n, crc: CRC_START, size: 0, time, date: d, at: this.offset };
+    this.offset += lh.length;
+  }
+  write(b: Uint8Array) {
+    const c = this.cur;
+    if (!c) throw new Error('zip: begin() first');
+    c.crc = crc32Update(c.crc, b);
+    c.size += b.length;
+    this.offset += b.length;
+    this.blobs.push(new Blob([b as BlobPart]));
+  }
+  end() {
+    const c = this.cur;
+    if (!c) return;
+    this.cur = null;
+    const crc = crc32Final(c.crc);
+    const dd = new Uint8Array(16);
+    const v = new DataView(dd.buffer);
+    v.setUint32(0, 0x08074b50, true);
+    v.setUint32(4, crc, true);
+    v.setUint32(8, c.size, true);
+    v.setUint32(12, c.size, true);
+    this.blobs.push(new Blob([dd as BlobPart]));
+    this.offset += 16;
+    const ch = new Uint8Array(46 + c.name.length);
+    const w = new DataView(ch.buffer);
+    w.setUint32(0, 0x02014b50, true);
+    w.setUint16(4, 20, true);
+    w.setUint16(6, 20, true);
+    w.setUint16(8, 0x0808, true);
+    w.setUint16(10, 0, true);
+    w.setUint16(12, c.time, true);
+    w.setUint16(14, c.date, true);
+    w.setUint32(16, crc, true);
+    w.setUint32(20, c.size, true);
+    w.setUint32(24, c.size, true);
+    w.setUint16(28, c.name.length, true);
+    w.setUint32(42, c.at, true);
+    ch.set(c.name, 46);
+    this.central.push(ch);
+    this.count++;
+  }
+  /** One whole file at once. */
+  file(name: string, bytes: Uint8Array, date?: Date) {
+    this.begin(name, date);
+    this.write(bytes);
+    this.end();
+  }
+  /** The archive (call once, after the last file). */
+  finish(type = 'application/zip'): Blob {
+    this.end();
+    const cdSize = this.central.reduce((a, c) => a + c.length, 0);
+    const endRec = new Uint8Array(22);
+    const x = new DataView(endRec.buffer);
+    x.setUint32(0, 0x06054b50, true);
+    x.setUint16(8, this.count, true);
+    x.setUint16(10, this.count, true);
+    x.setUint32(12, cdSize, true);
+    x.setUint32(16, this.offset, true);
+    return new Blob([...this.blobs, ...this.central.map((c) => c as BlobPart), endRec as BlobPart], { type });
+  }
 }

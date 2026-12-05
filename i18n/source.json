@@ -19577,4 +19577,17 @@
 "The score is hidden. Play from memory.",
 "Extras and ways of answering",
 "Every topic stays on your path. Turn on extra packs, and say if you can’t sing or have no mic.",
-"Give it less room in each unit, or keep it?"]
+"Give it less room in each unit, or keep it?",
+"Data recordings",
+"Record the microphone while I play MIDI",
+"To improve microphone listening. Only during a keyboard take; kept on this device only, never sent anywhere.",
+"{h} h · {mb} MB · {n} takes (up to {cap} GB, oldest removed first)",
+"Delete all data recordings",
+"Delete {n} takes ({mb} MB)? This can't be undone.",
+"Export as a zip file",
+"Only some sessions",
+"Export the chosen sessions",
+"{date} · {n} takes",
+"Preparing the file…",
+"Capture paused: not enough space on this device.",
+"Recording data"]

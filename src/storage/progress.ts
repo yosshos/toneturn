@@ -452,6 +452,8 @@ export interface Settings {
   a4?: number;
   /** The player confirmed headphones for low-frequency / stereo sound exercises (spec AE R2). */
   headphones?: boolean;
+  /** SPEC-PRACTICE-CAPTURE: record the microphone beside MIDI takes, on this device only (DEVICE_SETTINGS; default off). */
+  practiceCapture?: boolean;
   /** Tuner preset last used. */
   tunerPreset?: string;
   // ---- the learning path (spec AF): choices and facts; synced with the settings (P9) ----
@@ -646,7 +648,7 @@ export const DEVICE_SETTINGS: readonly (keyof Settings)[] = [
   'voiceConsent', 'keepAwake', 'voices', 'haptics', 'textScale', 'volume',
   'tapLatencyMs', 'midiLatencyMs', 'midiBiasMs', 'micLatencyMs', 'latencyRoutes', 'drillCal', 'audioLatency', 'soundQuality', 'pianoDetail',
   'midiInput', 'midiPref', 'midiDevice', 'midiOctave', 'midiPedalInvert', 'midiGuitarChannels', 'midiBendRange', 'midiSound', 'midiSoundAsked', 'midiVolume', 'midiCurve',
-  'audioOutput', 'computerKeys', 'micDeviceId', 'headphones', 'drumKit', 'perDevice', 'fingeringVoice',
+  'audioOutput', 'computerKeys', 'micDeviceId', 'headphones', 'drumKit', 'perDevice', 'fingeringVoice', 'practiceCapture',
 ];
 
 /** The cloud copy over this device's settings: the person's keys from the cloud, every device key stays as it is here. */

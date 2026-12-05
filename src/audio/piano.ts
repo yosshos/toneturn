@@ -1135,6 +1135,7 @@ export class PianoEngine implements AudioEngine, RhythmAudio {
       if (v) this.live.set(m, v);
       this.liveHeld.add(m);
       this.noteOn(m, true);
+      if (this.outLog) this.liveOnHeard.set(m, this.heardAt(start));
       // polyphony: let go of the oldest notes that are no longer held
       if (this.live.size > PianoEngine.LIVE_MAX) {
         for (const k of [...this.live.keys()]) {
@@ -1145,7 +1146,35 @@ export class PianoEngine implements AudioEngine, RhythmAudio {
     } else {
       this.liveHeld.delete(m);
       if (!this.liveSustain && !this.liveSostenuto.has(m)) this.liveRelease(m);
+      const from = this.outLog ? this.liveOnHeard.get(m) : undefined;
+      if (from !== undefined) {
+        this.liveOnHeard.delete(m);
+        this.outLog?.('live', from, this.heardAt(ctx.currentTime) + 400);
+      }
     }
+  }
+  /**
+   * SPEC-PRACTICE-CAPTURE §3: the app's own sounds as heard (performance.now() ms) — clicks, the band, the live keys —
+   * so a microphone recording can blank them later. null = off (the default; nothing is computed).
+   */
+  private outLog: ((kind: 'click' | 'band' | 'live', from: number, to: number) => void) | null = null;
+  private liveOnHeard = new Map<number, number>();
+  setOutputLog(fn: ((kind: 'click' | 'band' | 'live', from: number, to: number) => void) | null) {
+    this.outLog = fn;
+    this.liveOnHeard.clear();
+  }
+  private outAn: AnalyserNode | null = null;
+  /** An analyser on the master output (the capture's app-output envelope), made on first ask; null before unlock. */
+  outputAnalyser(): AnalyserNode | null {
+    const ctx = this.ctx;
+    if (!ctx || !this.master) return null;
+    if (this.outAn && this.outAn.context !== ctx) this.outAn = null;
+    if (!this.outAn) {
+      this.outAn = ctx.createAnalyser();
+      this.outAn.fftSize = 1024;
+      this.master.connect(this.outAn);
+    }
+    return this.outAn;
   }
   /** Pedals and channel messages from the keyboard. */
   liveControl(cc: number, value: number) {
@@ -1586,6 +1615,10 @@ export class PianoEngine implements AudioEngine, RhythmAudio {
     let fxI = 0;
     const t0 = ctx.currentTime + 0.06;
     onStart?.(this.heardAt(t0));
+    if (this.outLog && events.length) {
+      const h = this.heardAt(t0);
+      this.outLog('band', h, h + length * 1000);
+    }
     const local = new Set<ReturnType<typeof setTimeout>>();
     const later = (ms: number, fn: () => void) => {
       const t = setTimeout(() => {
@@ -2102,6 +2135,10 @@ export class PianoEngine implements AudioEngine, RhythmAudio {
 
   /** Percussion: metronome click (accented on 1), woodblock, drum kit, the option bell. */
   private perc(kind: PercKind, at: number, velocity = 0.8): void {
+    if (this.outLog) {
+      const h = this.heardAt(at);
+      this.outLog(kind === 'click' || kind === 'accent' || kind === 'wood' || kind === 'tick' ? 'click' : 'band', h, h + 150);
+    }
     // the recorded jazz kit (0.55): every drum sound in backing tracks, grooves and rhythm items
     const piece = PERC_PIECE[kind];
     if (piece && this.bandDrums === 'jazz' && this.kitHit(piece, at, kind === 'snare-soft' ? velocity * 0.55 : velocity)) return;

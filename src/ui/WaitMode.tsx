@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { notesIn, type Piece } from '../engine/piece/score';
 import type { NoteMark } from '../engine/noteMarks';
 import { midi } from '../speech/midi';
+import { armCapture, beginCaptureTake, type CaptureHandle } from '../speech/practiceCapture';
 import { Icon } from './icons';
 import { stopAllowedMs, WAIT_STOP_MS, type WaitMiss } from '../engine/piece/waitTake';
 import type { WaitLog } from '../engine/takeDetail';
@@ -159,11 +160,23 @@ export function WaitMode({ piece, from, to, hand, lang, bpm = 50, onCursor, onMa
     onCursor(groups[0]?.at ?? null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [judge]);
+  // SPEC-PRACTICE-CAPTURE §1: the data capture's stream opens ahead (only with its switch on); a pass is one take, from
+  // its first key (judge.t0; the ring holds the second before) to 'done'
+  useEffect(() => (hasMidi ? armCapture() : undefined), [hasMidi]);
   useEffect(() => {
+    let cap: CaptureHandle | null = null;
+    let gone = false;
     const off = midi.onNote((m, on) => {
       const now = performance.now();
       const fresh = judge.t0 === null;
       const e = judge.note(m, on, now);
+      // off the MIDI path: the take is set up after this key's listeners (its own event comes from the capture's ring)
+      if (fresh && judge.t0 !== null && !cap) {
+        const t0 = judge.t0;
+        queueMicrotask(() => {
+          if (!cap && !gone) cap = beginCaptureTake({ screen: 'wait', kind: 'piece', zeroPerf: t0, latencyMs: 0 });
+        });
+      }
       // the pass's first key: the last pass's marks go
       if (fresh && judge.t0 !== null && e !== 'wrong') onMarks(new Map(judge.marks), new Map(judge.playedAt));
       if (e === 'wrong') {
@@ -173,12 +186,19 @@ export function WaitMode({ piece, from, to, hand, lang, bpm = 50, onCursor, onMa
         onMarks(new Map(judge.marks), new Map(judge.playedAt));
         setI(judge.i);
         if (e === 'done') {
+          cap?.outcome({ acc: judge.acc, stops: judge.stops });
+          cap?.end('done');
+          cap = null;
           onCursor(null);
           onDone(judge.acc, judge.stops, judge.miss, { acc: judge.acc, notes: groups.length, durMs: now - (judge.t0 ?? now), ...judge.log });
         } else onCursor(groups[judge.i].at);
       }
     });
-    return off;
+    return () => {
+      gone = true;
+      off();
+      cap?.end('aborted');
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [judge]);
   const he = lang === 'he';
