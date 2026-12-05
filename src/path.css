@@ -2208,7 +2208,7 @@ button.chip.on {
 /* SPEC-SESSION-SUMMARY §5: the end-of-session card — two honest numbers, before → now, one thin line, one action */
 .pc-sum { display: flex; flex-direction: column; gap: 10px; }
 /* a tempo or a bar range never breaks across lines ("♩ =" on one line, "77" on the next) */
-.pc-sum bdi { white-space: nowrap; }
+.pc-sum bdi, .pc-sum-nw { white-space: nowrap; }
 .pc-sum-title { margin: 0; font-size: 1.15rem; font-weight: 600; }
 .pc-sum-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 8px; }
 .pc-sum-tile { display: grid; gap: 1px; padding: 8px 10px; border-radius: 12px; background: color-mix(in srgb, var(--accent, var(--mint)) 9%, transparent); min-width: 0; }

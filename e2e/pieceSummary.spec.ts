@@ -147,30 +147,39 @@ const fits = async (page: Page) => {
  * Every tempo and bar range reads left to right on screen, in either language: inside each <bdi dir="ltr"> of the
  * summary, the first character sits left of the last (so "♩ = 77" never shows as "77 = ♩", nor "9–12" as "12–9").
  */
-const ltrOnScreen = async (page: Page) => {
-  const bad = await page.evaluate(() => {
+const ltrOnScreen = async (page: Page, sel = '[data-session-debrief]') => {
+  const { bad, seen } = await page.evaluate((sel) => {
     const out: string[] = [];
-    for (const b of document.querySelectorAll('[data-session-debrief] bdi')) {
+    let seen = 0;
+    for (const b of document.querySelectorAll(`${sel} bdi`)) {
       const t = b.firstChild;
       if (!t || t.nodeType !== 3 || (t.textContent ?? '').trim().length < 2) continue;
       const n = t.textContent!.length;
+      seen++;
       const at = (i: number) => { const r = document.createRange(); r.setStart(t, i); r.setEnd(t, i + 1); return r.getBoundingClientRect().left; };
       if (!(at(0) < at(n - 1))) out.push(t.textContent!);
     }
-    return out;
-  });
-  expect(bad, 'tempos and bar ranges read left to right').toEqual([]);
+    return { bad: out, seen };
+  }, sel);
+  expect(bad, `tempos and bar ranges read left to right (${sel})`).toEqual([]);
+  return seen;
 };
 const words = async (page: Page, lang: 'he' | 'en', hard: boolean) => {
   const card = page.locator('[data-session-debrief]');
   // the share tile says what its tempo means, and always has a second line ("was 13%", "new today", "same as at the start")
-  await expect(card.locator('[data-sum-tile="playable"] span')).toContainText(lang === 'he' ? /מהיצירה נקי, בקצב ♩ = \d+ ומעלה/ : /of the piece clean, at ♩ = \d+ or faster/);
+  await expect(card.locator('[data-sum-tile="playable"] > span')).toContainText(lang === 'he' ? /מהיצירה נקי, בקצב ♩ = \d+ ומעלה/ : /of the piece clean, at ♩ = \d+ or faster/);
   await expect(card.locator('[data-sum-tile="playable"] small')).toHaveText(hard ? (lang === 'he' ? 'כמו בתחילת התרגול' : 'same as at the start') : /\S/);
   if (lang === 'he') {
     await expect(card).not.toContainText('ניגון');
     await expect(card.locator('[data-sum-next] bdi').filter({ hasText: /^♩ = \d+$/ })).toHaveCount(1);
   }
   await ltrOnScreen(page);
+  // the share tile's tempo on its own: isolated, left to right on screen, and on one line with the word before it
+  expect(await ltrOnScreen(page, '[data-sum-tile="playable"]')).toBeGreaterThanOrEqual(1);
+  const nw = card.locator('[data-sum-tile="playable"] .pc-sum-nw');
+  await expect(nw).toHaveText(lang === 'he' ? /^בקצב ♩ = \d+$/ : /^at ♩ = \d+$/);
+  // one line: the bidi runs give several boxes, all on the same line
+  expect(await nw.evaluate((e) => new Set([...e.getClientRects()].map((r) => Math.round(r.top / 4))).size), 'one line').toBe(1);
 };
 
 const shot = async (page: Page, name: string) => {

@@ -9,7 +9,8 @@ import { ltrRuns, type PieceSummaryData, type SummaryWords } from '../engine/pie
 type Lang = 'en' | 'he';
 
 const T = {
-  ofPiece: { en: 'of the piece clean, at', he: 'מהיצירה נקי, בקצב' },
+  ofPiece: { en: 'of the piece clean,', he: 'מהיצירה נקי,' },
+  at: { en: 'at', he: 'בקצב' },
   orFaster: { en: 'or faster', he: 'ומעלה' },
   newToday: { en: 'new today', he: 'חדש היום' },
   same: { en: 'same as at the start', he: 'כמו בתחילת התרגול' },
@@ -153,7 +154,12 @@ export function PieceSummary({ lang, data: s, words, next, nudge, barLabels, bar
         big={pct(s.playable.after)}
         label={
           <>
-            {T.ofPiece[lang]} <Num>{`♩ = ${s.playable.minTempo}`}</Num> {T.orFaster[lang]}
+            {/* "at ♩ = 70" stays on one line: the tempo never opens a line on its own, where Hebrew would read its 70 first */}
+            {T.ofPiece[lang]}{' '}
+            <span className="pc-sum-nw">
+              {T.at[lang]} <Num>{`♩ = ${s.playable.minTempo}`}</Num>
+            </span>{' '}
+            {T.orFaster[lang]}
           </>
         }
         sub={s.playable.after <= s.playable.before + 1e-9 ? T.same[lang] : s.playable.before > 0 ? <>{T.was[lang]} <Num>{pct(s.playable.before)}</Num></> : T.newToday[lang]}
