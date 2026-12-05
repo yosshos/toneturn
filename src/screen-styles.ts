@@ -60,3 +60,5 @@ import './opener.css';
 import './progress-levels.css';
 // the skeleton a lazy screen shows while its chunk loads (ScreenBoundary)
 import './skeleton.css';
+// Report a problem (the sheet and its edge tab; ReportProblem.tsx)
+import './report.css';

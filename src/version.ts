@@ -18,6 +18,12 @@ export interface ChangeEntry {
 /** Newest first. Keep entries short and player-facing. */
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.185.0',
+    date: '2026-12-06',
+    en: ['Faster start: lessons load after the first screen, and screens are warmed only once the phone is idle (repeat visits about 4.4 s instead of 7.8 s on a mid-range phone)', 'Report a problem: its stylesheet loads up front, so opening it never shifts other styles'],
+    he: ['עלייה מהירה יותר: השיעורים נטענים אחרי המסך הראשון, והמסכים מוכנים מראש רק כשהטלפון פנוי (בכניסה חוזרת כ־4.4 שניות במקום 7.8 בטלפון בינוני)', 'דיווח על בעיה: העיצוב שלו נטען מראש, כך שפתיחתו לא מזיזה עיצובים אחרים'],
+  },
+  {
     version: '0.184.0',
     date: '2026-12-06',
     en: ['Voice daily plan: finishing a block now opens its next level (still switched off until preset lengths are set)', 'Week strip and course isolation tests now cover the voice course', 'Course registry spec draft 8: per-mode level storage rules settled'],

@@ -54,8 +54,56 @@ export function lazyInline<
   return Inline as unknown as M[K];
 }
 
-/** Fetch (and parse) chunks once the page is idle, one at a time so the first screen keeps the main thread. */
-export function prefetchOnIdle(loaders: readonly Loader<unknown>[], startDelayMs = 4000): void {
+/** Startup 2026-12-06 (measured: the main chunk runs ~5 s at 4x throttle, so a timer started at boot fired before the
+ *  first screen): run `cb` once the first screen (a <main> inside #root) is in the DOM; at most `capMs` later anyway. */
+export function afterFirstScreen(cb: () => void, capMs = 15000): void {
+  if (typeof window === 'undefined' || typeof document === 'undefined') return;
+  const root = document.getElementById('root');
+  const has = () => !!root?.querySelector('main');
+  if (!root || has()) {
+    cb();
+    return;
+  }
+  let done = false;
+  const fire = () => {
+    if (done) return;
+    done = true;
+    mo.disconnect();
+    cb();
+  };
+  const mo = new MutationObserver(() => {
+    if (has()) fire();
+  });
+  mo.observe(root, { childList: true, subtree: true });
+  window.setTimeout(fire, capMs);
+}
+
+/** Run `cb` once no long task (>50 ms) has been seen for `quietMs` (at most `capMs`); without the long-task API, after `quietMs`. */
+export function whenQuiet(cb: () => void, quietMs = 1000, capMs = 10000): void {
+  if (typeof window === 'undefined') return;
+  let last = performance.now();
+  let po: PerformanceObserver | null = null;
+  try {
+    po = new PerformanceObserver((l) => {
+      for (const e of l.getEntries()) last = Math.max(last, e.startTime + e.duration);
+    });
+    po.observe({ type: 'longtask', buffered: false });
+  } catch {
+    po = null;
+  }
+  const t0 = performance.now();
+  const check = () => {
+    const now = performance.now();
+    if (now - last >= quietMs || now - t0 >= capMs) {
+      po?.disconnect();
+      cb();
+    } else window.setTimeout(check, 250);
+  };
+  window.setTimeout(check, quietMs);
+}
+
+/** Fetch (and parse) chunks once the first screen is up and the main thread is quiet, one at a time, each on idle. */
+export function prefetchOnIdle(loaders: readonly Loader<unknown>[], startDelayMs = 1500): void {
   if (typeof window === 'undefined') return;
   const conn = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
   if (conn?.saveData) return;
@@ -67,7 +115,7 @@ export function prefetchOnIdle(loaders: readonly Loader<unknown>[], startDelayMs
     if (!load) return;
     load()
       .catch(() => {})
-      .finally(() => idle(next));
+      .finally(() => whenQuiet(() => idle(next), 300, 3000));
   };
-  window.setTimeout(() => idle(next), startDelayMs);
+  afterFirstScreen(() => window.setTimeout(() => whenQuiet(() => idle(next)), startDelayMs));
 }

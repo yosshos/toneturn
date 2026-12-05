@@ -54,6 +54,7 @@ import { installErrorLog } from './cloud/errlog';
 import { installConsoleCapture } from './cloud/bugReport';
 import { RootBoundary } from './ui/ErrorBoundary';
 import { loadMini } from './content/miniStore';
+import { afterFirstScreen } from './ui/lazyNamed';
 // Last: the studio screens and the studio game frame.
 import './studio-screens.css';
 import './studio-games.css';
@@ -61,8 +62,10 @@ import './studio-elements.css';
 // The remaining screens and the sweep of the base sheets; last, so its by-hand rules win.
 import './studio-rest.css';
 
-// Load speed 2: the mini-lessons chunk starts now, alongside the first render (Today shows no lesson; src/content/miniStore.ts).
-void loadMini().catch(() => undefined);
+// Load speed 2: the mini-lessons chunk (Today shows no lesson; src/content/miniStore.ts). Startup 2026-12-06: it starts
+// once the first screen is in the DOM, so its 2.4 MB no longer competes with the first render; a lesson opened
+// earlier still waits for it (lazyNamed, App.gate).
+afterFirstScreen(() => void loadMini().catch(() => undefined));
 
 // Service worker (app shell, updates, push) only in production builds.
 initPwa(import.meta.env.PROD);
