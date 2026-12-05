@@ -145,13 +145,27 @@ export function lastCleanNps(items: Record<string, ItemState>, key: string, npb:
   return (bpm * per) / 60;
 }
 
+/** The item's own last clean speed (notes per second; 0 = never clean), read as lastCleanNps reads an item. */
+export function ownCleanNps(st: ItemState | undefined, npb: number): number {
+  if (!st || !(st.cleanBpm > 0)) return 0;
+  const pb = /:pb(\d)/.exec(st.itemId);
+  const bpm = st.history?.length ? st.history[st.history.length - 1].bpm : st.cleanBpm;
+  return (bpm * (pb ? Number(pb[1]) : npb)) / 60;
+}
+/**
+ * Owner 2026-12-05 ("the click started right away at a very high tempo", A♭ major): the comfort kind's last clean speed
+ * is the most recent item of the kind in ANY key — a fluent key played last set the first take of a weaker key above
+ * that key's own tempo. An item with its own clean history starts from the lower of the two (× 0.9 as before); the
+ * session's clean takes climb from there.
+ */
+export const kindOrOwn = (kind: number, own: number): number => (own > 0 && kind > 0 ? Math.min(kind, own) : kind || own);
 /**
  * §3.2: the comfort tempo — the last clean speed on its comfort kind × 0.9, never above the item's target; fresh: `fresh`
  * (1.0 nps, or the scale's comfort this session for a harmonised rung), never above the tier benchmark. Owner 2026-11-26:
  * a player's own clean tempo is never held under the tier benchmark (it kept every session at ♪54 for three days).
  */
-export function comfortNps(items: Record<string, ItemState>, key: string, npb: number, tier: number, target = Infinity, fresh = FRESH_NPS, inst: TierInst = 'piano'): number {
-  const last = lastCleanNps(items, key, npb);
+export function comfortNps(items: Record<string, ItemState>, key: string, npb: number, tier: number, target = Infinity, fresh = FRESH_NPS, inst: TierInst = 'piano', /** The item's own last clean speed (ownCleanNps), 0 = none. */ own = 0): number {
+  const last = kindOrOwn(lastCleanNps(items, key, npb), own);
   return r2(last > 0 ? Math.min(target, Math.max(0.6, last * COMFORT)) : Math.min(fresh, benchNps(tier, inst), target));
 }
 

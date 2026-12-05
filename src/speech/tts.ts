@@ -90,6 +90,15 @@ export class BrowserPromptPlayer implements PromptPlayer {
     return this.localeRec() !== null && wantsKokoro(lang, talkOn() || this.force, automated());
   }
 
+  /**
+   * Is a voice wanted for this language (talking mode, a language with a voice), loaded yet or not? `speak` waits a
+   * moment for a voice still loading and reads the line when none comes — so a brief that must be heard before a
+   * count-in asks this, not `speaking` (which is false until the voice's list has loaded: the brief was skipped).
+   */
+  wantsVoice(lang: 'he' | 'en'): boolean {
+    return this.wanted(lang);
+  }
+
   /** Would English lines be spoken now (some voice is available)? */
   speaking(lang: 'he' | 'en'): boolean {
     const lr = this.localeRec();

@@ -472,6 +472,17 @@ export function Drills({ starts, tested = false, lang, settings, onSettings, ite
                 ? { k: 'family', f: openFamily }
                 : (reopenRun() ?? { k: 'hub' }),
   );
+  // Owner 2026-12-05 ("after choosing the scale I had to scroll UP to find Start"): a new screen of Drills opens at its
+  // top — a key picked low in the key grid opened its key page scrolled half-way, its Practise button out of sight. Back
+  // to the hub lands where the hub was left.
+  const viewScroll = useRef<{ k: View['k']; hubY: number }>({ k: view.k, hubY: 0 });
+  useLayoutEffect(() => {
+    const was = viewScroll.current;
+    if (was.k === 'hub' && view.k !== 'hub') was.hubY = window.scrollY;
+    const y = view.k === 'hub' && was.k !== 'hub' ? was.hubY : view.k === 'hub' ? null : 0;
+    was.k = view.k;
+    if (y !== null) window.scrollTo(0, y);
+  }, [view]);
   // TV §4.2.2: playing a custom drill (DrillCreator's Try, the hub's custom list) is a session start of its own label
   const customRun = view.k === 'run' && view.queue.length > 0 && view.queue.every((d) => d.spec.family === 'custom');
   const customCb = useRef(onCustomRun);
@@ -1634,6 +1645,8 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const svAtTake = useMemo(() => (coach && coachRef.current && cTake ? stageView(coach, coachRef.current, { ...items, ...local.current }, cTake) : null), [cTake]);
   const [cStarted, setCStarted] = useState(false);
+  /** The session's brief is being said after Start: the first take's count-in holds until it ends. */
+  const [cBriefing, setCBriefing] = useState(false);
   // The key order picked on the intro: the session is laid out again (before it starts only).
   // SPEC-COACH-2 §3.2: the placement probe on a first session — the intro can skip it.
   const [noProbe, setNoProbe] = useState(false);
@@ -2618,31 +2631,9 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
               {leftMin !== null ? (he ? ` · נשארו כ־${leftMin} דק׳` : ` · about ${leftMin} min left`) : ''}
             </p>
           )}
-          <p className="muted">{he ? 'הידיים נשארות על הכלי: אחרי כל נגינה ממשיכים לבד, עם הערה קצרה. אפשר לעצור בכל רגע ולהמשיך היום מאותה נקודה.' : 'Hands stay on the instrument: after each take the session moves on by itself, with a short note. Stop any time and carry on from the same spot later today.'}</p>
-          {onKeyOrder && !cs.ks && !saved0 && (
-            <div className="chips coach-order" role="radiogroup" aria-label={he ? 'סדר הסולמות' : 'Key order'}>
-              {(['fifths-up', 'fifths-down', 'chromatic-up', 'chromatic-down', 'fingering'] as KeyOrder[]).map((o) => (
-                <button key={o} type="button" role="radio" aria-checked={ds.keyOrder === o} className={`chip ${ds.keyOrder === o ? 'on' : ''}`} onClick={() => onKeyOrder(o)} data-coach-order={o}>
-                  {tx.orders[o]}
-                </button>
-              ))}
-            </div>
-          )}
-          {!saved0 && (coachRef.current?.probe || noProbe) && (
-            <label className="check coach-probe" data-coach-probe={noProbe ? 'off' : 'on'}>
-              <input type="checkbox" checked={!noProbe} onChange={(e) => setNoProbe(!e.target.checked)} />
-              <span>{he ? 'בדיקת רמה קצרה בהתחלה (כ־4 נגינות)' : 'A short level check first (about 4 takes)'}</span>
-            </label>
-          )}
-          <div className="chips coach-order" role="radiogroup" aria-label={he ? 'עדשת דינמיקה' : 'Dynamics lens'}>
-            {LENSES.map((l) => (
-              <button key={l} type="button" role="radio" aria-checked={cLens === l} className={`chip ${cLens === l ? 'on' : ''}`} onClick={() => setCLens(l)} data-coach-lens={l} title={LENS_NAME[l][lang]}>
-                {LENS_SHORT[l][lang]}
-              </button>
-            ))}
-          </div>
           <button
             className="btn mega primary"
+            autoFocus
             onClick={() => {
               void piano.unlock();
               tts.unlock();
@@ -2651,8 +2642,10 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
               setCStarted(true);
               // the intro named the first take: it counts as its brief
               const kind0 = taskKindOf(cTake.drill, { level: cTake.level.id, ...(cTake.stageInfo ? { stage: { code: cTake.stageInfo.code, what: cTake.stageInfo.brief } } : {}), ...(presOf(cTake.drill)?.byEar ? { mode: 'ear' as const } : {}) });
-              // FIXES-FROM-PRACTICE 18: briefed minutes ago (a run opened again for the same exercise): not read out again
-              const briefedAlready = recalledBriefs().seen.has(kind0);
+              // FIXES-FROM-PRACTICE 18: briefed minutes ago (a run the daily session opened again for the same exercise):
+              // not read out again. A run the player opened (a key, a family, a level) is a session start: its brief is
+              // always said (owner 2026-12-05, "brief before task": Toni gave no instructions and the click started)
+              const briefedAlready = !!autoEnd && recalledBriefs().seen.has(kind0);
               gate.seen(kind0);
               // FIXES-FROM-PRACTICE 18: a demo heard minutes ago (the same exercise, a run opened again) is not replayed
               const demo = ((cTake.demo && !demoHeardRecently(cTake.drill.itemId)) || !!pres?.byEar) && hearable(cTake.drill);
@@ -2664,14 +2657,22 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
               // fix list 2026-12-02 item 9 (owner: "an exercise often starts with no speech"): the session's brief is
               // spoken on Start, as every later change of task is in the coach's line; the first take (its demo or its
               // count-in) waits for it. Reading mode: it starts at once.
+              // Owner 2026-12-05: the brief was skipped whenever the voice had not finished loading at the press
+              // (`speaking` is false until then) — the click started at once. A wanted voice is waited for (speak()
+              // waits a moment for a loading voice, and reads the line when none comes); the count-in holds meanwhile.
               cSpeech.current?.abort();
-              if (!tts.speaking(lang) || briefedAlready) return go1();
+              if (!tts.wantsVoice(lang) || briefedAlready) return go1();
               const sp = new AbortController();
               cSpeech.current = sp;
+              setCBriefing(true);
               void startBrief(announce(cTake, lang))
                 .reduce<Promise<void>>((p, x) => p.then(() => (sp.signal.aborted ? undefined : tts.speak(x, lang, sp.signal))), Promise.resolve())
                 .catch(() => {})
-                .then(() => void (sp.signal.aborted || go1()));
+                .then(() => {
+                  if (sp.signal.aborted) return;
+                  setCBriefing(false);
+                  go1();
+                });
             }}
             data-coach-start="1"
           >
@@ -2698,6 +2699,32 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
               {he ? 'להתחיל מחדש' : 'Start over'}
             </button>
           )}
+          {/* Owner 2026-12-05: Start sits right under the brief (focused: Enter / Space / a note starts); the options below */}
+          <div className="coach-intro-more">
+            <p className="muted">{he ? 'הידיים נשארות על הכלי: אחרי כל נגינה ממשיכים לבד, עם הערה קצרה. אפשר לעצור בכל רגע ולהמשיך היום מאותה נקודה.' : 'Hands stay on the instrument: after each take the session moves on by itself, with a short note. Stop any time and carry on from the same spot later today.'}</p>
+            {onKeyOrder && !cs.ks && !saved0 && (
+              <div className="chips coach-order" role="radiogroup" aria-label={he ? 'סדר הסולמות' : 'Key order'}>
+                {(['fifths-up', 'fifths-down', 'chromatic-up', 'chromatic-down', 'fingering'] as KeyOrder[]).map((o) => (
+                  <button key={o} type="button" role="radio" aria-checked={ds.keyOrder === o} className={`chip ${ds.keyOrder === o ? 'on' : ''}`} onClick={() => onKeyOrder(o)} data-coach-order={o}>
+                    {tx.orders[o]}
+                  </button>
+                ))}
+              </div>
+            )}
+            {!saved0 && (coachRef.current?.probe || noProbe) && (
+              <label className="check coach-probe" data-coach-probe={noProbe ? 'off' : 'on'}>
+                <input type="checkbox" checked={!noProbe} onChange={(e) => setNoProbe(!e.target.checked)} />
+                <span>{he ? 'בדיקת רמה קצרה בהתחלה (כ־4 נגינות)' : 'A short level check first (about 4 takes)'}</span>
+              </label>
+            )}
+            <div className="chips coach-order" role="radiogroup" aria-label={he ? 'עדשת דינמיקה' : 'Dynamics lens'}>
+              {LENSES.map((l) => (
+                <button key={l} type="button" role="radio" aria-checked={cLens === l} className={`chip ${cLens === l ? 'on' : ''}`} onClick={() => setCLens(l)} data-coach-lens={l} title={LENS_NAME[l][lang]}>
+                  {LENS_SHORT[l][lang]}
+                </button>
+              ))}
+            </div>
+          </div>
         </section>
       );
     }
@@ -2768,8 +2795,8 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
         {faded(<DrillScore drill={shownDrill(takeDrill, own)} ds={ds} beat={beat} lang={lang} bpm={playBpm} live={live} cue={counting} />, { autoListen: false })}
         {fingerKeysOn && <FingerKeys drill={shownDrill(takeDrill, own)} beat={beat} lang={lang} />}
         {stage === 'free' && <RubatoTake key={`${drill.itemId}:free:${take}`} autoStart={again} brief={briefFor()} drill={drill} lang={lang} cal={cal} onDone={(m, p) => (setBeat(-1), stageDone(m, 'free', p))} onBeat={setBeat} />}
-        {stage === 'quarters' && <DrillTake key={`${drill.itemId}:q:${take}`} autoStart={again} brief={briefFor()} briefAutoMs={COACH_BRIEF_MS} drill={takeDrill} bpm={QUARTERS_BPM} lang={lang} cal={cal} onDone={(m, p) => (setBeat(-1), stageDone(m, 'quarters', p))} onBeat={setBeat} drumsOk={headphones} onDrums={onHeadphones} kit={kit} liveMarks={liveOn} onLive={setLive} onCount={setCounting} hear={!noHear} />}
-        {!stage && <DrillTake key={`${drill.itemId}:${take}`} autoStart={again} brief={briefFor()} briefAutoMs={COACH_BRIEF_MS} drill={takeDrill} bpm={playBpm} lang={lang} cal={cal} onDone={(m, p, f) => (setBeat(-1), done(ksPlay ? { ...m, bpm } : m, p, f))} onBeat={setBeat} drumsOk={headphones} onDrums={onHeadphones} kit={kit} liveMarks={liveOn} onLive={setLive} onCount={setCounting} hear={!noHear} />}
+        {stage === 'quarters' && <DrillTake key={`${drill.itemId}:q:${take}`} autoStart={again} brief={briefFor()} briefAutoMs={COACH_BRIEF_MS} hold={cBriefing} drill={takeDrill} bpm={QUARTERS_BPM} lang={lang} cal={cal} onDone={(m, p) => (setBeat(-1), stageDone(m, 'quarters', p))} onBeat={setBeat} drumsOk={headphones} onDrums={onHeadphones} kit={kit} liveMarks={liveOn} onLive={setLive} onCount={setCounting} hear={!noHear} />}
+        {!stage && <DrillTake key={`${drill.itemId}:${take}`} autoStart={again} brief={briefFor()} briefAutoMs={COACH_BRIEF_MS} hold={cBriefing} drill={takeDrill} bpm={playBpm} lang={lang} cal={cal} onDone={(m, p, f) => (setBeat(-1), done(ksPlay ? { ...m, bpm } : m, p, f))} onBeat={setBeat} drumsOk={headphones} onDrums={onHeadphones} kit={kit} liveMarks={liveOn} onLive={setLive} onCount={setCounting} hear={!noHear} />}
       </div>
     );
   }

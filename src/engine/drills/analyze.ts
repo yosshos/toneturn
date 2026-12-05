@@ -46,6 +46,17 @@ const r1 = (x: number): number => Math.round(x * 10) / 10;
 
 /** Median written inter-onset interval (beats) of the busiest hand. */
 export function notesPerBeat(drill: Drill): number {
+  // Drills freeze, part 2 (2026-12-05): read for every drill of a level each time its target tempo is asked (a level's
+  // stars ask it three times per item) — 0.8 s of the start-up task on an owner-sized history. Kept per notes array (a
+  // drill's notes are built once and never edited after; the length guards an array still being filled).
+  const kept = NPB_KEPT.get(drill.notes);
+  if (kept && kept.n === drill.notes.length) return kept.v;
+  const v = notesPerBeatOf(drill);
+  NPB_KEPT.set(drill.notes, { n: drill.notes.length, v });
+  return v;
+}
+const NPB_KEPT = new WeakMap<readonly Drill['notes'][number][], { n: number; v: number }>();
+function notesPerBeatOf(drill: Drill): number {
   const by: Record<Hand, number[]> = { R: [], L: [] };
   for (const n of drill.notes) by[n.hand].push(n.beat);
   const hand = by.R.length >= by.L.length ? by.R : by.L;

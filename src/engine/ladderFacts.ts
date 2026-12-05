@@ -112,7 +112,24 @@ export function ladderHiddenFor(course: CourseId, bassTuning?: string, drumMic?:
  * done), 4 = half, 5 = all.
  */
 export function techStars(level: LevelDef, items: Record<string, ItemState>, order: DrillSettings['keyOrder']): number {
-  return levelStars(level, items, order);
+  return keptStars(items, level, String(order), () => levelStars(level, items, order));
+}
+
+/**
+ * Drills freeze, part 2 (2026-12-05): the path input is built more than once per render pass (the path view, the mastery
+ * context, the workout) and again on every App render that rebuilds it — each time every played technique level's stars
+ * were read afresh (≈ 2 s of one task at start-up on an owner-sized history). A level's stars depend only on the items
+ * map (replaced, never edited, on a take), the level, the key order and the step's channel: kept per items map and level.
+ */
+const STARS_KEPT = new WeakMap<Record<string, ItemState>, WeakMap<LevelDef, Map<string, number>>>();
+function keptStars(items: Record<string, ItemState>, level: LevelDef, key: string, read: () => number): number {
+  let byLevel = STARS_KEPT.get(items);
+  if (!byLevel) STARS_KEPT.set(items, (byLevel = new WeakMap()));
+  let m = byLevel.get(level);
+  if (!m) byLevel.set(level, (m = new Map()));
+  let v = m.get(key);
+  if (v === undefined) m.set(key, (v = read()));
+  return v;
 }
 
 /**
@@ -171,7 +188,8 @@ export function withLadderFacts(
       // SPEC-PATH-TODAY-PRACTICE §4.4: a step that requires a channel opens only on clean takes in that channel
       // the step's own PathStep.channel first (path.ts), then the table
       const req = stepChannelOf(opts.steps?.find((x) => x.id === id) ?? ladderStepById(id) ?? { id }, opts.channels ?? STEP_CHANNEL);
-      const st = techStars(lv, req ? inChannel(opts.items, req) : opts.items, opts.order);
+      // a channel step reads a filtered copy of the items (a new map each time): its stars are kept on the full map
+      const st = req ? keptStars(opts.items, lv, `${req}|${String(opts.order)}`, () => levelStars(lv, inChannel(opts.items, req), opts.order)) : techStars(lv, opts.items, opts.order);
       if (st >= TECH_DONE_STARS) set(id, st);
     }
   }

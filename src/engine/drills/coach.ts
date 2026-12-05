@@ -466,7 +466,11 @@ export function coachTake(fam0: FamilyDef, c: CoachState, items: Record<string, 
     const level = levelOf(fam, c.steps[c.side.step]);
     const drill = drillOf(level, c.side.spec, c.side.key, order);
     const stage = c.side.kind === 'warmup' || !freeOk(drill) ? null : coachStage(level, c.side.spec, drill, items, order);
-    return { drill, level, stage, bpm: stage === 'quarters' ? QUARTERS_BPM : st(items, drill).goalBpm, demo: false, kind: c.side.kind, spec: c.side.spec };
+    // owner 2026-12-05: a warm-up is played under the tempo already reached (its best clean × 0.94), never at the goal
+    // above it — the session's first click is never its fastest
+    const s0 = st(items, drill);
+    const warmBpm = c.side.kind === 'warmup' && s0.cleanBpm > 0 ? Math.min(s0.goalBpm, Math.max(drill.startBpm, Math.round(s0.cleanBpm * 0.94))) : s0.goalBpm;
+    return { drill, level, stage, bpm: stage === 'quarters' ? QUARTERS_BPM : warmBpm, demo: false, kind: c.side.kind, spec: c.side.spec };
   }
   const level = levelOf(fam, c.steps[c.step]);
   const drill = drillOf(level, c.spec, c.keys[c.keyIdx], order);
@@ -493,7 +497,11 @@ function tempoOf(c: CoachState, level: LevelDef, drill: Drill, s: ItemState, oth
   // the share of the target reached earlier in the run carries only into an item with its own clean history: a new
   // (never played or never clean) item starts from its own start tempo
   const carry = c.skilled && s.cleanBpm > 0 ? Math.round(target * c.carry * 0.94) : 0;
-  const base = Math.min(target, Math.max(s.goalBpm, Math.round(s.cleanBpm * 0.94), carry, Math.round(otherKeys * CARRY_KEYS)));
+  const base0 = Math.min(target, Math.max(s.goalBpm, Math.round(s.cleanBpm * 0.94), carry, Math.round(otherKeys * CARRY_KEYS)));
+  // Owner 2026-12-05 ("the click started right away at a very high tempo"): the session's very first take (no warm-up
+  // before it) is a warm-up of a known item — just under its best clean tempo, never at the goal above it; every clean
+  // take climbs from there (climbFrom). A carry earned earlier in the run means the hands are already warm.
+  const base = c.takes === 0 && !c.carry && s.cleanBpm > 0 ? Math.min(base0, Math.max(drill.startBpm, Math.round(s.cleanBpm * 0.94))) : base0;
   return Math.max(30, Math.min(cap, Math.round(base * TEMPO_STEP ** c.up * SLOWER ** c.slower)));
 }
 
