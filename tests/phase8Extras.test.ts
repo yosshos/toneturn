@@ -79,11 +79,14 @@ describe('measured time and the projection (D5: the Progress page only)', () => 
     expect(p.all.cells).toBe(kt.reduce((n, k) => n + k.cells, 0));
     expect(p.all.days).toBe(daysAt(p.all.left, p.pace));
   }, 60000);
-  it('the projection is on the Progress page, not on the key screen (D5)', () => {
-    expect(src('ui/PracticeKeys.tsx')).not.toMatch(/min a day: \$\{/);
-    expect(src('ui/ProgressOverTime.tsx')).toContain('<ProjectionCard p={proj} lang={lang} />');
-    expect(src('ui/Stats.tsx')).toContain("matrix={courseId === 'keys' || courseId === 'guitar' || courseId === 'bass' ? props.matrix : undefined}");
-    expect(src('ui/App.tsx')).toContain('matrix={() => projectionInput(s, drillSettingsOf(s), progress.drillItems ?? {}, startsNow())}');
+  it('the projection left Progress (SPEC-PROGRESS-MODEL §6.3, owner P6, supersedes D5)', () => {
+    // "0/23" closed on every key after days of practice (owner 2026-12-05): the estimate is not a Progress number
+    expect(src('ui/ProgressOverTime.tsx')).not.toContain('<ProjectionCard');
+    expect(src('ui/Stats.tsx')).not.toContain('props.matrix');
+    expect(src('ui/App.tsx')).not.toContain('matrix={() => projectionInput(');
+    // its home: the technique key page, with no zero per key (measured time or the estimate)
+    expect(src('ui/PracticeKeys.tsx')).toContain('<KeysProjection cells={matrix.cellsList}');
+    expect(src('ui/ExtraCharts.tsx')).not.toContain('`0/${r.cells}`');
   });
 });
 

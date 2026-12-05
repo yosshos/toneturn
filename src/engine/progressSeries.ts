@@ -97,10 +97,25 @@ export function minutesByWeek(snaps: Snapshot[], keep = 6): { week: string; by: 
 }
 
 /** The keys filling up: key → share closed, per week (the week's last snapshot with key data). */
-export function keysByWeek(snaps: Snapshot[]): { week: string; keys: Record<number, number> }[] {
+export function keysByWeek(snaps: Snapshot[]): { week: string; keys: Record<number, number>; status?: Snapshot['keyStatus'] }[] {
   const last = new Map<string, Snapshot>();
   for (const s of snaps) if (Object.keys(s.keys).length) last.set(weekOf(s.day), s);
-  return [...last.entries()].map(([week, s]) => ({ week, keys: s.keys }));
+  return [...last.entries()].map(([week, s]) => ({ week, keys: s.keys, ...(s.keyStatus ? { status: s.keyStatus } : {}) }));
+}
+
+/** A key's cell in the keys strip (2026-12-05, owner: no discouraging zeros): the shade counts a near item half (a key
+ *  practised to the target once is not "nothing"), and the label names the statuses ("3 near · 1 closed"), never "0 %".
+ *  `v` null = not played that week. Old snapshots without `status`: the closed share (no parts: the caller shows the
+ *  percentage), and a played key with none closed reads "learning" (n 0: the word alone). */
+export function keyCell(w: { keys: Record<number, number>; status?: Snapshot['keyStatus'] }, k: number): { v: number | null; parts: { step: 'learning' | 'almost' | 'closed'; n: number }[] } {
+  const share = w.keys[k];
+  if (share === undefined) return { v: null, parts: [] };
+  const st = w.status?.[k];
+  // an old snapshot: the closed share (the caller shows it as a percentage when above 0), else the played key is learning
+  if (!st || st.n <= 0) return { v: share, parts: share > 0 ? [] : [{ step: 'learning', n: 0 }] };
+  const learning = Math.max(0, st.n - st.near - st.closed);
+  const parts = ([['closed', st.closed], ['almost', st.near], ['learning', learning]] as const).filter(([, n]) => n > 0).map(([step, n]) => ({ step, n }));
+  return { v: Math.min(1, (st.closed + st.near / 2) / st.n), parts };
 }
 
 /**

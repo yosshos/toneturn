@@ -26,6 +26,10 @@ export interface Snapshot {
   channelsBy?: Partial<Record<ChannelCourse, { ear: number | null; reading: number | null }>>;
   /** Per key (0–11): items closed ÷ items played. */
   keys: Record<number, number>;
+  /** Per key (0–11), 2026-12-05: the played items by status (n = played, near = clean once at the target, closed), so the
+   *  keys strip names what was done ("3 near · 1 closed") instead of a flat 0 % before the first item closes (owner: no
+   *  discouraging zeros). Absent on snapshots from before. */
+  keyStatus?: Record<number, { n: number; near: number; closed: number }>;
   /** Licks: played / closed; §1 also learned (closed in a key) / in practice / in my language, and Encore phrases. */
   vocab: { played: number; closed: number; learned?: number; practice?: number; language?: number; encore?: number };
   /** A practice day (any minutes). */
@@ -227,7 +231,7 @@ export function daySnapshot(day: string, items: Record<string, ItemState>, minut
   const status: Snapshot['status'] = {};
   const ladder: NonNullable<Snapshot['ladder']> = {};
   const shares: Record<string, number[]> = {};
-  const keyN: Record<number, { n: number; c: number }> = {};
+  const keyN: Record<number, { n: number; c: number; a: number }> = {};
   // the keys each pattern (an item id without its key) is closed in — "all 12 keys" (D4)
   const closedSt = (st: ItemState) => !!st.takes && (st.targetBpm ?? 0) > 0 && itemStatus(st, 0, st.targetBpm!) === 'closed';
   const patKeys = new Map<string, Set<number>>();
@@ -252,9 +256,10 @@ export function daySnapshot(day: string, items: Record<string, ItemState>, minut
     if (target > 0 && s !== 'closed') (shares[a] ??= []).push(Math.min(1.5, (st.cleanBpm ?? 0) / target));
     if (typeof st.key === 'number' && a !== 'lick') {
       const k = ((st.key % 12) + 12) % 12;
-      keyN[k] ??= { n: 0, c: 0 };
+      keyN[k] ??= { n: 0, c: 0, a: 0 };
       keyN[k].n++;
       if (s === 'closed') keyN[k].c++;
+      else if (s === 'almost') keyN[k].a++;
     }
     if (a === 'lick') {
       lp++;
@@ -295,6 +300,7 @@ export function daySnapshot(day: string, items: Record<string, ItemState>, minut
     channels: channelProfile(items),
     ...(Object.keys(chBy).length ? { channelsBy: chBy } : {}),
     keys: Object.fromEntries(Object.entries(keyN).map(([k, v]) => [k, Math.round((v.c / v.n) * 1000) / 1000])),
+    ...(Object.keys(keyN).length ? { keyStatus: Object.fromEntries(Object.entries(keyN).map(([k, v]) => [k, { n: v.n, near: v.a, closed: v.c }])) } : {}),
     vocab: { played: lp, closed: lc, learned: lickClosed.size, practice: [...lickPlayed].filter((x) => !lickClosed.has(x)).length, language: [...lickPlayed].filter((x) => lang.has(x)).length, ...(ownN !== undefined ? { encore: ownN } : {}) },
     practised: total > 0,
     ...stuckField(items),

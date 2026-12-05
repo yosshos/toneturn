@@ -62,9 +62,10 @@
 .bu-name i { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
 .pj-lines p { margin: 0 0 4px; font-size: 0.9rem; color: var(--ink); }
 .pj-bars { display: grid; gap: 4px; }
-.pj-row { display: grid; grid-template-columns: 34px 1fr 40px; align-items: center; gap: 6px; min-height: 18px; }
+.pj-row { display: grid; grid-template-columns: 34px 1fr minmax(40px, auto); align-items: center; gap: 6px; min-height: 18px; }
 .pj-key { font-size: 0.75rem; color: var(--ink-soft); }
-.pj-n { font-size: 0.72rem; color: var(--ink-dim); text-align: end; }
+.pj-n { font-size: 0.72rem; color: var(--ink-dim); text-align: end; white-space: nowrap; }
+.pj-n[data-pj-left] { font-style: italic; }
 .pj-track { display: flex; gap: 2px; height: 10px; }
 .pj-track i { display: block; height: 100%; border-radius: 3px; min-width: 2px; }
 .pt-share { display: flex; justify-content: flex-start; }

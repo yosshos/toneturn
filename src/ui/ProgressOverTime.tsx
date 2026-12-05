@@ -6,7 +6,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Snapshot } from '../engine/snapshot';
 import { areaColor } from '../engine/areaColors';
-import { movedUpTile, areasOf, channelSeries, defaultFrame, framesFor, improvSeries, inFrame, insights, keysByWeek, LADDER_STEPS, ladderByWeek, languageSeries, minutesByWeek, minutesSplit, modeFunctionGrid, PLANNED_SPLIT, tempoSeries, tenureDays, weekMix, weekTiles, type Frame, type LadderStep, type Point } from '../engine/progressSeries';
+import { keyCell, movedUpTile, areasOf, channelSeries, defaultFrame, framesFor, improvSeries, inFrame, insights, keysByWeek, LADDER_STEPS, ladderByWeek, languageSeries, minutesByWeek, minutesSplit, modeFunctionGrid, PLANNED_SPLIT, tempoSeries, tenureDays, weekMix, weekTiles, type Frame, type LadderStep, type Point } from '../engine/progressSeries';
 import { UPPER_STEPS, UPPER_WORD, type UpperStep } from '../engine/snapshot';
 import { HeatGrid, MultiLine, ShareBars } from './OverTimeCharts';
 import { STATUS_WORD, type ItemStatus } from '../engine/drills/itemStatus';
@@ -14,10 +14,8 @@ import { loadSnapshots } from '../storage/snapshots';
 import { localDay } from '../storage/progress';
 import { SinceLesson } from './SinceLesson';
 import { useClassMedian } from './useClassMedian';
-import { projection } from '../engine/projection';
 import type { MatrixCell } from '../engine/drills/keyMatrix';
 import type { ItemState } from '../engine/drills/types';
-import { ProjectionCard } from './ExtraCharts';
 import { ProgressShareButton } from './ShareCards';
 import '../progress-time.css';
 import { intlTag } from '../i18n/translate';
@@ -249,7 +247,7 @@ export const ownArea = (course: string | undefined) => (a: string): boolean => {
 const FN_NAME: Record<string, string> = { I: 'I', IV: 'IV', ii: 'ii', iii: 'iii', vi: 'vi', i: 'i', 'iiø': 'iiø', 'V-maj': 'V', 'V-min': 'V (min)', 'V-free': 'V7', dim: '°7', sus: 'sus' };
 const modeName = (m: string) => m.replace(/-/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
 
-export function ProgressOverTime({ lang, areaName, today = localDay(new Date()), snapshots, course, median, matrix, readOnly = false, resultMinutes }: { /** Minutes per day and kind from the synced results (engine/resultMinutes): practice measured on another device. */ resultMinutes?: Record<string, Record<string, number>>; lang: Lang; areaName: (area: string) => string; today?: string; snapshots?: Record<string, Snapshot>; /** An instrument course shows only its own areas (and the lick book); the Ear course its own areas. */ course?: string; /** SPEC-PROGRESS-CHARTS §8.1: the class median (the teacher turned it on, the summaries sync) — grey lines on the tempo and minutes charts. */ median?: { day: string; tempo: number; minutes: number }[] | null; /** Phase 8 (D5): the key × exercise matrix, built only when this tab is open — measured time and the projection. */ matrix?: () => ProjectionInput | null; /** §4.1: the teacher reads a student's charts (no share card, no "since the last lesson" here: the page has its own). */ readOnly?: boolean }) {
+export function ProgressOverTime({ lang, areaName, today = localDay(new Date()), snapshots, course, median, readOnly = false, resultMinutes }: { /** Minutes per day and kind from the synced results (engine/resultMinutes): practice measured on another device. */ resultMinutes?: Record<string, Record<string, number>>; lang: Lang; areaName: (area: string) => string; today?: string; snapshots?: Record<string, Snapshot>; /** An instrument course shows only its own areas (and the lick book); the Ear course its own areas. */ course?: string; /** SPEC-PROGRESS-CHARTS §8.1: the class median (the teacher turned it on, the summaries sync) — grey lines on the tempo and minutes charts. */ median?: { day: string; tempo: number; minutes: number }[] | null; /** §4.1: the teacher reads a student's charts (no share card, no "since the last lesson" here: the page has its own). */ readOnly?: boolean }) {
   const he = lang === 'he';
   const dark = useDark();
   const mode = dark ? 'dark' : 'light';
@@ -273,13 +271,8 @@ export function ProgressOverTime({ lang, areaName, today = localDay(new Date()),
   const fr = frame && frames.includes(frame) ? frame : defaultFrame(tenure);
   const snaps = useMemo(() => (all ? inFrame(all, fr, today) : []), [all, fr, today]);
   const [picked, setPicked] = useState<string[] | null>(null);
-  // measured time and the projection (D5): the matrix is built once, when the tab opens
-  const proj = useMemo(() => {
-    if (!all || !matrix) return null;
-    const m = matrix();
-    return m && m.cells.length ? projection(m.cells, m.items, all, today, m.weekRoot) : null;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [all, today]);
+  // PM §6.3 (owner P6): the completion projection left Progress ("0/23 closed" on every key read as nothing done);
+  // it belongs on the technique key page only, labelled an estimate
   if (!all) return null;
   if (!snaps.length)
     return (
@@ -336,7 +329,14 @@ export function ProgressOverTime({ lang, areaName, today = localDay(new Date()),
   const lastSnap = snaps[snaps.length - 1];
   const firstSnap = snaps[0];
   const weeksN = ladder.length;
-  const keysAny = keys.some((w) => Object.values(w.keys).some((v) => (v ?? 0) > 0));
+  const keysAny = keys.some((w) => Object.keys(w.keys).some((k) => (keyCell(w, Number(k)).v ?? 0) > 0));
+  // 2026-12-05 (owner: "0 % in every key" after days of practice): a key's label names its statuses, never "0 %"
+  const keyLabel = (w: (typeof keys)[number], k: number): string => {
+    const c = keyCell(w, k);
+    if (c.v === null) return '–';
+    if (!c.parts.length) return pct(c.v);
+    return c.parts.map((p) => (p.n > 0 ? `${p.n} ${ladderWord(p.step, lang)}` : ladderWord(p.step, lang))).join(' · ');
+  };
   const lastMix = mix?.actual ? `${tx(CH.page, lang)} ${pct(mix.actual.page)} · ${tx(CH.ear, lang)} ${pct(mix.actual.ear)} · ${tx(CH.memory, lang)} ${pct(mix.actual.memory)}` : '–';
   return (
     <div className="pt-wrap" data-progress-time={fr} data-course={course ?? 'all'}>
@@ -444,14 +444,14 @@ export function ProgressOverTime({ lang, areaName, today = localDay(new Date()),
       )}
 
       {keys.length > 0 && keysAny && (
-        <Card lang={lang} title={he ? 'הסולמות מתמלאים' : 'The keys filling up'} table={KEY_NAMES.map((n, k) => [n, pct(keys.at(-1)!.keys[k] ?? 0)])}>
+        <Card lang={lang} title={he ? 'הסולמות מתמלאים' : 'The keys filling up'} table={KEY_NAMES.map((n, k) => [n, keyLabel(keys.at(-1)!, k)])}>
           <div className="pt-heat" dir="ltr" role="img" aria-label={he ? 'סולמות לפי שבוע' : 'Keys by week'}>
             {KEY_NAMES.map((n, k) => (
               <div key={n} className="pt-heat-row">
                 <span>{n}</span>
                 {keys.map((w) => {
-                  const v = w.keys[k];
-                  return <i key={w.week} title={`${n} · ${fmtDay(w.week, lang)} · ${v === undefined ? '–' : pct(v)}`} style={{ background: v === undefined ? 'var(--line)' : `color-mix(in oklab, ${areaColor('technique', mode)} ${Math.round(15 + v * 85)}%, var(--card))` }} />;
+                  const v = keyCell(w, k).v;
+                  return <i key={w.week} data-key-cell={`${k}:${v === null ? '' : Math.round(v * 100)}`} title={`${n} · ${fmtDay(w.week, lang)} · ${keyLabel(w, k)}`} style={{ background: v === null ? 'var(--line)' : `color-mix(in oklab, ${areaColor('technique', mode)} ${Math.round(15 + v * 85)}%, var(--card))` }} />;
                 })}
               </div>
             ))}
@@ -510,8 +510,6 @@ export function ProgressOverTime({ lang, areaName, today = localDay(new Date()),
           )}
         </Card>
       )}
-
-      {proj && <ProjectionCard p={proj} lang={lang} />}
 
       {!readOnly && <SinceLesson snaps={all} lang={lang} today={today} areaName={areaName} />}
       {!readOnly && (

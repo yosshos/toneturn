@@ -83,6 +83,7 @@ export function SkillMap({
   const lag = (a: AreaRow) => (courseLv ?? 0) - (a.level ?? -1);
   const next = played.length > 1 ? played.reduce((a, b) => (lag(b) > lag(a) ? b : a)) : played.length === 1 ? (areas.find((a) => a.status === 'not-started') ?? null) : null;
   const fingers = Object.values(items).some((x) => x.takes > 0 && x.targetBpm) ? inFingersShare(items) : null;
+  const playedFams = useMemo(() => new Set(Object.values(items).filter((x) => x && x.takes > 0).map((x) => String(x.family))), [items]);
   const pick = (id: string) => {
     setOpen(id);
     requestAnimationFrame(() => document.querySelector(`[data-section="${id}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }));
@@ -175,12 +176,19 @@ export function SkillMap({
                   const f = familyById(id as FamilyId);
                   if (!f) return null;
                   const done = f.levels.filter((l) => techStars(l, items, DEFAULT_DRILL_SETTINGS.keyOrder) >= TECH_DONE_STARS).length;
+                  // 2026-12-05 (owner: no discouraging zeros; SM §4.5 never "0 of N"): a family practised with no stage
+                  // closed yet names the stages in progress; an unplayed one reads "not started yet"
+                  const begun = done || !playedFams.has(id) ? 0 : f.levels.filter((l) => levelDrills(l, DEFAULT_DRILL_SETTINGS.keyOrder).some((d) => (items[d.itemId]?.takes ?? 0) > 0)).length;
                   return (
-                    <li key={id}>
+                    <li key={id} data-fam-row={id} data-fam-done={done} data-fam-begun={begun}>
                       <span data-label-kind="topic">{f.title[lang]}</span>
-                      <small dir="ltr">
-                        {done} / {f.levels.length}
-                      </small>
+                      {done ? (
+                        <small dir="ltr">
+                          {done} / {f.levels.length}
+                        </small>
+                      ) : (
+                        <small>{begun ? <LevelText k="stagesInProgress" lang={lang} vars={{ a: begun, b: f.levels.length }} /> : <LevelText k="stagesNotStarted" lang={lang} vars={{ n: f.levels.length }} />}</small>
+                      )}
                     </li>
                   );
                 })}

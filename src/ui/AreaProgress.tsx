@@ -97,6 +97,14 @@ export function AreaLevelRow({ r, lang }: { r: AreaRow; lang: Lang }) {
                 </span>
               )}
             </span>
+          ) : r.bar && r.bar.have > 0 ? (
+            // §6.2 (2026-12-05): a started area with exercises passed toward its first level says how many — a bar alone
+            // beside "Started" read as nothing counted
+            <span className="ar-next">
+              <span className="ar-cnt">
+                <LevelText k="exOf" lang={lang} vars={{ n: r.bar.have, m: r.bar.need }} />
+              </span>
+            </span>
           ) : null}
         </summary>
         <div className="ar-more">
