@@ -6,7 +6,7 @@
 
 import type { FamilyDef, LevelDef } from './generate';
 import type { ItemState } from './types';
-import { itemTargetBpm, specDrills } from './plan';
+import { itemTargetBpm, specDrills, specWarmSteps } from './plan';
 import { jazzFirst, openKeyRungs, rungClassSteps, rungIdOf, rungReady, type KeySelector, type KeyMode, type LadderInst, type LadderRung, type PrereqMemo } from './keyIndex';
 import { coolingDown, itemStatus } from './itemStatus';
 import { PASS_SHARE } from './ladder';
@@ -146,7 +146,7 @@ function* shapeBuild(fams: FamilyDef[], tier: number, opts: ShapeOpts, key: stri
       // each spec's part of the cell (its drills generated, their target tempos) in a step of its own first (a cell can
       // hold several heavy items); the cell's step then joins the parts in spec order — cellDrills(level)
       let parts: CellDrill[][] = [];
-      const specSteps = (level: LevelDef) => [() => void (parts = []), ...level.specs.map((_, k) => () => void (parts[k] = cellSpecDrills(level, k)))];
+      const specSteps = (level: LevelDef) => [() => void (parts = []), ...level.specs.flatMap((_, k) => [...specWarmSteps(level, k, 'fifths-up'), () => void (parts[k] = cellSpecDrills(level, k))])];
       const cell = (level: LevelDef, rung: string, block: MatrixCell['block'], i: number, mode?: KeyMode): CellShape => ({ root, group, rung, block, i, level, ...(mode ? { mode } : {}), drills: parts.flat() });
       if (warm) {
         yield* specSteps(warm);

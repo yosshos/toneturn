@@ -189,6 +189,23 @@ export function levelWarmSteps(level: LevelDef, order: DrillSettings['keyOrder']
   return steps;
 }
 
+/**
+ * specDrills' idle-time warming (drills freeze 2026-12-05: the key matrix's shape read a whole spec through its 12 keys in
+ * one step — up to 700 ms on the owner's machine): one generated drill a step, then its target tempo a step, the last
+ * step building the list. Nothing when the list is kept.
+ */
+export function specWarmSteps(level: LevelDef, specIndex: number, order: DrillSettings['keyOrder']): (() => void)[] {
+  const kept = cachableLevel(level) ? LEVEL_LISTS.get(level) : undefined;
+  if (kept && kept.specs === level.specs && kept.keys === level.keys && kept.by.has(`S${specIndex}|${String(order)}`)) return [];
+  const { stdKey, ...sp } = level.specs[specIndex] as LevelDef['specs'][number] & { stdKey?: number };
+  const keys = levelKeys(level, order).map((key) => (stdKey === undefined ? key : (((key - stdKey) % 12) + 12) % 12));
+  return [
+    ...keys.map((key) => () => void gen({ ...sp, key })),
+    ...keys.map((key) => () => void itemTargetBpm(gen({ ...sp, key }))),
+    () => void specDrills(level, specIndex, order),
+  ];
+}
+
 /** Every drill of a level: key by key, each spec (e.g. RH then LH). */
 export function levelDrills(level: LevelDef, order: DrillSettings['keyOrder']): Drill[] {
   return levelList(level, `L|${String(order)}`, () => {
@@ -239,6 +256,13 @@ export function firstSpecDrillWarm(level: LevelDef, specIndex: number, order: Dr
 // The target tempo of a level's item lives in targetTempo.ts (licks.ts uses it without the catalog's import cycle).
 export { DEFAULT_TARGET_FACTOR, targetBpmOf } from './targetTempo';
 
+const TEMPLATE_ENTRIES = new WeakMap<LevelDef['specs'], [string, string | undefined][][]>();
+/** Each spec template's entries (tempo, target and key left out), values stringified. */
+function templateEntries(specs: LevelDef['specs']): [string, string | undefined][][] {
+  let es = TEMPLATE_ENTRIES.get(specs);
+  if (!es) TEMPLATE_ENTRIES.set(specs, (es = specs.map((t) => Object.entries(t).filter(([k]) => k !== 'tempo' && k !== 'target' && k !== 'key').map(([k, v]): [string, string | undefined] => [k, JSON.stringify(v)]))));
+  return es;
+}
 /** The level a drill belongs to: the level of its family with a spec template the drill was made from. */
 export function levelOfDrill(drill: Drill): LevelDef | undefined {
   const fam = familyById(drill.spec.family);
@@ -251,11 +275,17 @@ export function levelOfDrill(drill: Drill): LevelDef | undefined {
   // match only their own keys.
   let best: LevelDef | undefined;
   let bestN = -1;
+  // drills freeze (2026-12-05): the templates' values are stringified once per level (kept per specs array), the drill's
+  // once per key — the key matrix asks this of every drill it builds
+  const mine = new Map<string, string | undefined>();
+  const val = (k: string): string | undefined => {
+    if (!mine.has(k)) mine.set(k, JSON.stringify(sp[k]));
+    return mine.get(k);
+  };
   for (const lv of fam.levels) {
     if (Array.isArray(lv.keys) && !lv.keys.includes(drill.spec.key)) continue;
-    for (const t of lv.specs) {
-      const es = Object.entries(t).filter(([k]) => k !== 'tempo' && k !== 'target' && k !== 'key');
-      if (!es.every(([k, v]) => JSON.stringify(sp[k]) === JSON.stringify(v))) continue;
+    for (const es of templateEntries(lv.specs)) {
+      if (!es.every(([k, v]) => val(k) === v)) continue;
       if (es.length > bestN) {
         best = lv;
         bestN = es.length;
@@ -276,8 +306,9 @@ export const itemTargetBpm = (drill: Drill): number => {
 
 /** The families (item-id prefixes) the player has items in, per items map (load speed 2; a map that gained or lost
  *  keys since is read again). */
-const ITEM_FAMILIES = new WeakMap<Record<string, ItemState>, { ids: string[]; fams: Set<string>; kinds?: Set<string> }>();
-function itemIndex(items: Record<string, ItemState>): { ids: string[]; fams: Set<string>; kinds?: Set<string> } {
+type ItemIndex = { ids: string[]; fams: Set<string>; kinds?: Set<string>; pass?: { states: (ItemState | undefined)[]; logs: number[]; kinds: Set<string> } };
+const ITEM_FAMILIES = new WeakMap<Record<string, ItemState>, ItemIndex>();
+function itemIndex(items: Record<string, ItemState>): ItemIndex {
   const ids = Object.keys(items);
   const hit = ITEM_FAMILIES.get(items);
   if (hit && hit.ids.length === ids.length && hit.ids.every((k, i) => k === ids[i])) return hit;
@@ -295,20 +326,44 @@ export const kindOfId = (id: string): string => {
   const b = a < 0 ? -1 : id.indexOf(':', a + 1);
   return b < 0 ? id : id.slice(0, b);
 };
-/** The item kinds ("family:kind") the player has items in, per items map (read again like itemFamilies). */
+/**
+ * Every prefix of an item id that ends right before one of its colons, from the second part on ("family:kind",
+ * "family:kind:x", …). Drills freeze (2026-12-05): a spec kind with a colon of its own ("chart~cad:sus-9~…", the cadence
+ * library, the voicings) is then matched exactly — before, such a level always counted as played, so the drills hub and
+ * the warm-up generated every level of those families (thousands of drills) for every pianist with the jazz focus.
+ */
+function addKindPrefixes(out: Set<string>, id: string): void {
+  let i = id.indexOf(':');
+  if (i < 0) return void out.add(id);
+  for (i = id.indexOf(':', i + 1); i >= 0; i = id.indexOf(':', i + 1)) out.add(id.slice(0, i));
+  out.add(id);
+}
+/** The item kinds ("family:kind", and the longer colon prefixes a kind with a colon of its own needs) the player has
+ *  items in, per items map (read again like itemFamilies). */
 export function itemKinds(items: Record<string, ItemState>): Set<string> {
   const ix = itemIndex(items);
-  return (ix.kinds ??= new Set(ix.ids.map(kindOfId)));
+  if (!ix.kinds) {
+    const s = new Set<string>();
+    for (const id of ix.ids) addKindPrefixes(s, id);
+    ix.kinds = s;
+  }
+  return ix.kinds;
 }
 const specKindOf = (sp: LevelDef['specs'][number]): string => `${sp.family}:${String((sp as { kind?: unknown }).kind)}`;
 /**
  * Could the player have an item of this level: one of its specs' "family:kind" is among the item kinds (every item of
- * a level starts "family:kind:" of one of its specs — tests/loadSpeedCaches.test.ts sweeps the catalogues). A kind with a
- * colon of its own can't be told apart by the first two parts: such a level always counts as played.
+ * a level starts "family:kind:" of one of its specs — tests/loadSpeedCaches.test.ts sweeps the catalogues; a kind with a
+ * colon of its own is matched by the longer prefixes itemKinds / passableKinds hold).
  */
 export function levelPlayed(level: LevelDef, kinds: ReadonlySet<string>): boolean {
-  return level.specs.some((sp) => String((sp as { kind?: unknown }).kind).includes(':') || kinds.has(specKindOf(sp)));
+  return level.specs.some((sp) => kinds.has(specKindOf(sp)));
 }
+/**
+ * Drills freeze (2026-12-05): could the level be done — one of its specs' kinds has an item that could have passed
+ * (passableKinds). A level that can't is not done without generating it; only such levels need their drills read for
+ * the hub's pips and level (hubCards.ts, drillWarm.ts).
+ */
+export const levelMaybeDone = (level: LevelDef, passable: ReadonlySet<string>): boolean => levelPlayed(level, passable);
 
 /**
  * Stars of a level from measured takes (A4): 1 = min(3, items) items clean at the start tempo, 2 = half the items
@@ -357,8 +412,13 @@ export function levelKeyProgress(level: LevelDef, items: Record<string, ItemStat
 export const LEVEL_MAX_STARS = 5;
 /** A level counts as done at 3 stars: three keys passed at the target tempo (the path's rule too, owner 0.64). */
 export const LEVEL_DONE_STARS = 3;
+const passLogOf = (st: ItemState | undefined) => (st ? (st.passLog ?? st.history ?? []) : []);
+const couldPass = (st: ItemState | undefined): boolean => {
+  const all = passLogOf(st);
+  return all.length >= PASS_TAKES && new Set(all.map((x) => x.at.slice(0, 10))).size >= PASS_DAYS;
+};
 /**
- * The item kinds ("family:kind", the first two parts of an item id) with an item that could have passed at a target: at
+ * The item kinds ("family:kind" and its longer colon prefixes, as itemKinds) with an item that could have passed at a target: at
  * least PASS_TAKES log entries on PASS_DAYS days at any tempo (itemPass reads the same log). Every item of a level starts
  * "family:kind:" of one of its specs (tests/loadSpeedCaches.test.ts sweeps the catalogues), so a level none of whose
  * specs is in the set has no item passed at its target: not done, without generating it. For one item snapshot the
@@ -366,20 +426,27 @@ export const LEVEL_DONE_STARS = 3;
  */
 export function passableKinds(items: Record<string, ItemState>): Set<string> {
   const out = new Set<string>();
-  for (const [id, st] of Object.entries(items)) {
-    const kind = kindOfId(id);
-    if (out.has(kind) || !st) continue;
-    const all = st.passLog ?? st.history ?? [];
-    if (all.length >= PASS_TAKES && new Set(all.map((x) => x.at.slice(0, 10))).size >= PASS_DAYS) out.add(kind);
-  }
+  for (const [id, st] of Object.entries(items)) if (couldPass(st)) addKindPrefixes(out, id);
   return out;
 }
+/**
+ * passableKinds, kept per items map (drills freeze 2026-12-05: levelDone reads it when its caller passes none — the hub's
+ * level, today's level, the sight dose — so a level no item could have passed is never generated). Read again when the
+ * map's keys, an item state or the length of its log changed (item states are replaced on a take, never edited).
+ */
+function passableOf(items: Record<string, ItemState>): Set<string> {
+  const ix = itemIndex(items);
+  const p = ix.pass;
+  if (p && p.states.length === ix.ids.length && ix.ids.every((id, i) => items[id] === p.states[i] && passLogOf(items[id]).length === p.logs[i])) return p.kinds;
+  const states = ix.ids.map((id) => items[id]);
+  ix.pass = { states, logs: states.map((st) => passLogOf(st).length), kinds: passableKinds(items) };
+  return ix.pass.kinds;
+}
 
-export function levelDone(level: LevelDef, items: Record<string, ItemState>, order: DrillSettings['keyOrder'], passable?: ReadonlySet<string>): boolean {
+export function levelDone(level: LevelDef, items: Record<string, ItemState>, order: DrillSettings['keyOrder'], passable: ReadonlySet<string> = passableOf(items)): boolean {
   // = levelStars(…) >= LEVEL_DONE_STARS (3), counted with an early exit: 3 stars or more ⇔ at least
   // min(⌈n/2⌉, 3) of the level's n items passed at the target (4 stars at half, 3 at three; tests/drillsHubPerf)
-  // (a kind with a colon of its own can't be told apart by the first two parts: such a level is always read)
-  if (passable && !level.specs.some((sp) => String((sp as { kind?: unknown }).kind).includes(':') || passable.has(specKindOf(sp)))) return false;
+  if (!levelMaybeDone(level, passable)) return false;
   const ds = levelDrillsIfPlayed(level, items, order);
   if (!ds?.length) return false;
   const need = Math.min(Math.ceil(ds.length / 2), 3);
@@ -394,7 +461,8 @@ export function levelDone(level: LevelDef, items: Record<string, ItemState>, ord
 /** The level the player works on in a family: the first not-done level, never below the level test's start. */
 export function currentLevel(fam: FamilyDef, items: Record<string, ItemState>, order: DrillSettings['keyOrder'], start?: number): LevelDef {
   const from = Math.max(1, start ?? 1);
-  const lv = fam.levels.find((l) => l.level >= from && !levelDone(l, items, order));
+  const passable = passableOf(items);
+  const lv = fam.levels.find((l) => l.level >= from && !levelDone(l, items, order, passable));
   return lv ?? fam.levels[fam.levels.length - 1];
 }
 

@@ -8,9 +8,9 @@ import { useEffect, useMemo, useState } from 'react';
 import type { DrillSettings, ItemState } from '../engine/drills/types';
 import type { FamilyDef, LevelDef } from '../engine/drills/generate';
 import type { Starts } from '../storage/testRows';
-import { currentLevel, itemKinds, levelDone, levelPlayed, levelWarm, levelWarmSteps, passableKinds } from '../engine/drills/plan';
+import { currentLevel, levelDone, levelMaybeDone, levelWarm, levelWarmSteps, passableKinds } from '../engine/drills/plan';
 import { familyLevel } from '../engine/drills/ladder';
-import { hubFamilyLevel, type HubInst } from '../engine/drills/offerLevel';
+import { hubFamilyLevel, specRowOf, type HubInst } from '../engine/drills/offerLevel';
 import { matrixInst } from './todayTech';
 import { skillKeysByFamily, type KeyCell } from '../engine/analysis/keyMastery';
 import { coachable, coachableWarm } from '../engine/drills/coach';
@@ -56,14 +56,14 @@ interface Ctx {
   inst: NonNullable<DrillSettings['instrument']>;
   starts: Starts;
   passable: Set<string>;
-  kinds: Set<string>;
   ds: DrillSettings;
   withDirect: boolean;
 }
 
-/** The levels of a family that reading its card may generate: those with an item of their kinds. */
-const playedLevels = (f: FamilyDef, c: Ctx): LevelDef[] => f.levels.filter((l) => levelPlayed(l, c.kinds));
-const familyWarm = (f: FamilyDef, c: Ctx): boolean => (!c.withDirect || familyDirectWarm(f, c.ds)) && playedLevels(f, c).every((l) => levelWarm(l, c.order));
+/** The levels of a family that reading its card may generate: those an item of their kinds could have passed (drills
+ *  freeze 2026-12-05: any other level is not done without generating it — levelDone's own early exit). */
+const readLevels = (f: FamilyDef, c: Ctx): LevelDef[] => f.levels.filter((l) => levelMaybeDone(l, c.passable));
+const familyWarm = (f: FamilyDef, c: Ctx): boolean => (!c.withDirect || familyDirectWarm(f, c.ds)) && readLevels(f, c).every((l) => levelWarm(l, c.order));
 type LevelPart = Pick<HubCard, 'cur' | 'done' | 'direct'>;
 /**
  * A card's level part (`cur`: its hub level when already read). Review 1 (S3): a card that cannot be read (a level that
@@ -90,6 +90,9 @@ function levelPart(f: FamilyDef, c: Ctx, cur?: LevelDef | null): LevelPart {
 }
 /** The render reads warm cards for at most this long (a very long history: the rest come in the slices just after). */
 const RENDER_BUDGET_MS = 40;
+/** The cards' slices (one step is at most one generated drill or one card's numbers) and the re-render spacing. */
+const SLICE_MS = 12;
+const BUMP_MS = 150;
 
 /**
  * The cards of `shown` (the families on screen, in screen order) for `fams` (the instrument's families). Returns a map
@@ -110,7 +113,7 @@ export function useHubCards(fams: FamilyDef[], shown: FamilyDef[], items: Record
       else byFam.set(s.family, [s]);
     }
     const keyCells = drums ? null : skillKeysByFamily(items);
-    const ctx: Ctx = { items, order, inst, starts, passable: passableKinds(items), kinds: itemKinds(items), ds, withDirect };
+    const ctx: Ctx = { items, order, inst, starts, passable: passableKinds(items), ds, withDirect };
     const cards = new Map<string, HubCard>(fams.map((f) => [f.id, { lv: familyLevel(byFam.get(f.id) ?? [], f.id), cells: keyCells?.get(f.id)?.cells }]));
     return { ctx, cards, done: new Map<string, LevelPart>() };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -133,18 +136,35 @@ export function useHubCards(fams: FamilyDef[], shown: FamilyDef[], items: Record
       for (const f of pending) {
         if (base.done.has(f.id)) continue;
         if (base.ctx.withDirect) yield () => void familyDirect(f, base.ctx.ds);
-        for (const l of playedLevels(f, base.ctx)) yield* levelWarmSteps(l, base.ctx.order);
+        for (const l of readLevels(f, base.ctx)) yield* levelWarmSteps(l, base.ctx.order);
+        // the offer gate's tonality classes of the level it will look at, one spec a step (drills freeze 2026-12-05: the
+        // cadence library's level classed 19 options in one step)
+        let first: LevelDef | null = null;
+        yield () => void (first = currentLevel(f, base.ctx.items, base.ctx.order, base.ctx.starts[f.id]));
+        for (const sp of (first as LevelDef | null)?.specs ?? []) yield () => void specRowOf(f.id, sp);
         // the hub's level (the offer gate may read other families' levels) apart from the pips
         let cur: LevelDef | null = null;
         yield () => void (cur = hubFamilyLevel(f, base.ctx.items, base.ctx.order, base.ctx.starts[f.id], base.ctx.inst));
         yield () => {
           if (!base.done.has(f.id)) base.done.set(f.id, levelPart(f, base.ctx, cur));
-          setTick((t) => t + 1);
+          bump();
         };
       }
     }
-    const job = runSliced(steps(), undefined, { urgent: true, sliceMs: 16 });
-    return () => job.cancel();
+    // drills freeze (2026-12-05): one re-render per BUMP_MS while the cards come in, not one per card — each re-render
+    // of the hub is a full render of the drills screen (51 cards on the owner's piano course: 51 long tasks)
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    const flush = () => {
+      if (timer !== null) clearTimeout(timer);
+      timer = null;
+      setTick((t) => t + 1);
+    };
+    const bump = () => void (timer ??= setTimeout(flush, BUMP_MS));
+    const job = runSliced(steps(), flush, { urgent: true, sliceMs: SLICE_MS });
+    return () => {
+      job.cancel();
+      if (timer !== null) clearTimeout(timer);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [base, pendingIds, shownIds]);
   return useMemo(() => {
