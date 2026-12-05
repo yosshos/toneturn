@@ -18,6 +18,12 @@ export interface ChangeEntry {
 /** Newest first. Keep entries short and player-facing. */
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.165.0',
+    date: '2026-12-05',
+    en: ['Seven more Bach Two-Part Inventions in the classical library (Nos. 2, 3, 5, 7, 10, 11, 15)', 'New level 7 etude: Scriabin Etude in C sharp minor, Op. 2 No. 1'],
+    he: ['שבע אינוונציות דו-קוליות נוספות של באך בספריה הקלאסית (2, 3, 5, 7, 10, 11, 15)', 'אטיוד חדש ברמה 7: סקריאבין, אטיוד בדו דיאז מינור, אופוס 2 מס׳ 1'],
+  },
+  {
     version: '0.164.0',
     date: '2026-12-05',
     en: ['Desktop side menu now matches every in-screen menu: classical pieces, Check yourself and the right tools per course', 'Every menu opens a screen the same way, including first-time intro lessons', 'Search finds the same places under their old names too'],
