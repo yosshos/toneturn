@@ -60,6 +60,7 @@ import {
 } from '../engine/session';
 import { Cancelled, throwIfAborted, type AccessError, type Adapters } from './adapters';
 import { narration, type Lang } from './narration';
+import { createStaffLatch, type StaffWait } from './staffLatch';
 import { recognizerTag, type InputNaming } from '../engine/speechLocale';
 import type { LocaleCode } from '../i18n/locales';
 import {
@@ -153,6 +154,8 @@ export interface LessonView {
   awaitNext?: boolean;
   /** Whether Compare has something to play for the current answer. */
   canCompare?: boolean;
+  /** SPEC-EAR-SUNG-CHORD §3.2.4: how the last wait for the sung staff ended (null = no wait yet this question). */
+  staffWait?: StaffWait | null;
   simulated: boolean;
 }
 
@@ -185,6 +188,11 @@ export interface ControllerSettings {
   rhythmByVoice?: boolean;
   /** The course the lesson runs in: decides how a sung note is graded (engine/sungRule.ts; absent = Ear). */
   course?: CourseId;
+  /**
+   * SPEC-EAR-SUNG-CHORD §3.2.4: a sung line drawn on a staff (`seqPulse(q) !== null`) waits for staffReady(q.id),
+   * ≤ 1.5 s on the clock, before its stimulus. Only the app's lesson screen sets it (default false: no wait at all).
+   */
+  waitForStaff?: boolean;
 }
 
 export interface ControllerHooks {
@@ -225,6 +233,8 @@ export class LessonController {
   /** Releases of the tap pad (ms from beat 1), for hold-to-sustain. */
   private readUps: number[] = [];
   private readOpen = false;
+  /** SPEC-EAR-SUNG-CHORD §3.2.4: the staff's "drawn" signal, kept for a wait that starts after it. */
+  private staffLatch = createStaffLatch();
   private now = () => this.ad.clock.now?.() ?? (typeof performance !== 'undefined' ? performance.now() : Date.now());
 
   constructor(
@@ -327,6 +337,11 @@ export class LessonController {
 
   dispose() {
     this.cancelAll();
+  }
+
+  /** SPEC-EAR-SUNG-CHORD §3.2.4: the question's sung staff is drawn (or failed to draw): its stimulus may play. */
+  staffReady(qid: string) {
+    this.staffLatch.signal(qid);
   }
 
   // ---------- public actions (call from user gestures) ----------
@@ -735,6 +750,11 @@ export class LessonController {
       this.setSession(newTurn(this.s, 'prompting'), { feedback: null, needsListenTap: false, singLive: null });
       // Buttons mode reads the question on screen; the spoken round prompt is for hands-free Voice mode (0.50.2).
       if (!opts.replayOnly && !this.quiet) await this.say(roundPrompt(q, l, this.cfg.naming, this.s.index + 1), signal);
+      // SPEC-EAR-SUNG-CHORD §3.2.4: the staff is on screen before the first sound (≤ 1.5 s; then the stand-in stays)
+      if (this.cfg.waitForStaff && (q.kind === 'sing-seq' || q.kind === 'sing-run') && seqPulse(q) !== null) {
+        const how = await this.staffLatch.wait(q.id, signal, (ms, s) => this.ad.clock.sleep(ms, s));
+        this.patch({ staffWait: how });
+      }
       this.setSession(newTurn(this.s, 'playback'), { caption: null });
       await this.playStim(q.stimulus, signal);
     }

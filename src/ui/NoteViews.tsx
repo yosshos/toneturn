@@ -54,9 +54,8 @@ export function GuitarView({ notes, chord, leftHanded }: { notes: number[]; chor
   return <GuitarTab notes={notes} chord={chord} />;
 }
 
-type VF = typeof import('vexflow/bravura');
-let vfPromise: Promise<VF> | null = null;
-const loadVF = () => (vfPromise ??= import('vexflow/bravura'));
+// SPEC-EAR-SUNG-CHORD §3.2.1: the shared load (a failed load is retried by the next staff)
+import { loadVF, type VF } from './vexflowLoad';
 
 const keySpec = (k: PitchClass | null) => (k ? `${k.letter}${k.acc === -1 ? 'b' : k.acc === 1 ? '#' : ''}` : 'C');
 const vfKey = (m: number, k: PitchClass | null, sharps?: readonly number[]) => {
