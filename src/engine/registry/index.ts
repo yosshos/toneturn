@@ -4,6 +4,9 @@
 // runtime edge, no import cycle; CR-IMPORT-1). Today's local unions are derived from these rows (step 5); the rows hold
 // today's values exactly (zero behaviour change, B6). The modes organ and upright are DATA ONLY until step 9: no code
 // reads modes[1…] before then (CR-MODE-0).
+import type { DomainId } from '../rating';
+import type { SkillId } from '../lesson';
+
 type T2 = { readonly en: string; readonly he: string };
 export type Na = { readonly na: string };
 
@@ -42,6 +45,10 @@ export interface CourseEntry {
   readonly familyPrefixes: readonly string[];
   readonly testCourse: boolean; // TestCourse (testPlacement.ts)
   readonly topTier: number; // courseTopTier (tiers.ts): voice 7, every other 8 (ear too)
+  /** The areas the course's workout may draw area blocks from (COURSE_AREAS, step 2). */
+  readonly areas: readonly DomainId[];
+  /** The skills the course's own Find my level measures; null = a sectioned test (COURSE_PLACEMENT_SKILLS, step 2). */
+  readonly placementSkills: readonly SkillId[] | null;
 }
 
 export const INSTRUMENT_DEFS = {
@@ -56,8 +63,10 @@ export const INSTRUMENT_DEFS = {
 
 const T = (en: string, he: string): T2 => ({ en, he });
 export const COURSE_DEFS = {
-  ear: { modes: [{ id: 'ear', instrument: null, name: T('Ear', 'שמיעה'), fromSetting: null }], familyPrefixes: [], testCourse: false, topTier: 8 },
-  voice: { modes: [{ id: 'voice', instrument: 'voice', name: T('Voice', 'קול'), fromSetting: null }], familyPrefixes: ['v-'], testCourse: true, topTier: 7 },
+  ear: { modes: [{ id: 'ear', instrument: null, name: T('Ear', 'שמיעה'), fromSetting: null }], familyPrefixes: [], testCourse: false, topTier: 8, areas: ['pitch', 'time', 'memory', 'reading'],
+    placementSkills: ['degrees', 'intervals', 'pitch', 'absolute', 'chords', 'cadences', 'modes', 'rhythm-dictation', 'rhythm-reading', 'tempo', 'meter', 'sequences', 'rhythm', 'form', 'notes', 'theory', 'sight', 'dictation', 'transpose', 'expression'],
+  },
+  voice: { modes: [{ id: 'voice', instrument: 'voice', name: T('Voice', 'קול'), fromSetting: null }], familyPrefixes: ['v-'], testCourse: true, topTier: 7, areas: ['voice'], placementSkills: null },
   keys: {
     modes: [
       { id: 'piano', instrument: 'piano', name: T('Piano', 'פסנתר'), fromSetting: null },
@@ -66,8 +75,10 @@ export const COURSE_DEFS = {
     familyPrefixes: ['k-'],
     testCourse: true,
     topTier: 8,
+    areas: ['instrument'],
+    placementSkills: null,
   },
-  guitar: { modes: [{ id: 'guitar', instrument: 'guitar', name: T('Guitar', 'גיטרה'), fromSetting: null }], familyPrefixes: ['g-'], testCourse: true, topTier: 8 },
+  guitar: { modes: [{ id: 'guitar', instrument: 'guitar', name: T('Guitar', 'גיטרה'), fromSetting: null }], familyPrefixes: ['g-'], testCourse: true, topTier: 8, areas: ['instrument'], placementSkills: null },
   bass: {
     modes: [
       { id: 'electric', instrument: 'bass', name: T('Electric bass', 'בס חשמלי'), fromSetting: null },
@@ -76,8 +87,10 @@ export const COURSE_DEFS = {
     familyPrefixes: ['b-'],
     testCourse: true,
     topTier: 8,
+    areas: ['instrument'],
+    placementSkills: null,
   },
-  drums: { modes: [{ id: 'kit', instrument: 'drums', name: T('Drum kit', 'מערכת תופים'), fromSetting: null }], familyPrefixes: ['d-'], testCourse: true, topTier: 8 },
+  drums: { modes: [{ id: 'kit', instrument: 'drums', name: T('Drum kit', 'מערכת תופים'), fromSetting: null }], familyPrefixes: ['d-'], testCourse: true, topTier: 8, areas: ['instrument', 'time'], placementSkills: null },
 } as const satisfies { readonly [C in CourseId]: CourseEntry };
 
 // derived unions (D7): `as const satisfies`, not an annotation, so the literal flags survive

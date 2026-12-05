@@ -17,7 +17,7 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
-import { COURSE_AREAS, COURSE_IDS, COURSE_PLACEMENT_SKILLS, courseOf, normCourse, THEORY_SHARED_LESSONS, type CourseId } from '../src/engine/courses';
+import { COURSE_AREAS, COURSE_IDS, COURSE_PLACEMENT_SKILLS, courseOf, INSTR, normCourse, THEORY_SHARED_LESSONS, type CourseId } from '../src/engine/courses';
 import { instrumentOfCourse, type TestCourse } from '../src/engine/testPlacement';
 import { DA_COURSES } from '../src/engine/dailyAllocation';
 import { courseTopTier } from '../src/engine/drills/tiers';
@@ -419,7 +419,7 @@ const PARTIAL_TABLES: PartialTable[] = [
   { file: 'ui/recKeep.ts', name: 'INST_OF_COURSE', keys: staticKeys('ui/recKeep.ts', 'INST_OF_COURSE'), decl: { ear: na('nothing recorded on an instrument'), voice: ALL, keys: ALL, guitar: ALL, bass: ALL, drums: ALL } },
   { file: 'ui/StyleTaster.tsx', name: 'INST', keys: staticKeys('ui/StyleTaster.tsx', 'INST'), decl: { ear: na('no instrument taster'), voice: na('sung taster'), keys: ALL, guitar: ALL, bass: ALL, drums: ALL } },
   // string-keyed course tables (tsc cannot see them at all)
-  { file: 'engine/courses.ts', name: 'INSTR', keys: staticKeys('engine/courses.ts', 'INSTR'), decl: { ear: na('not an instrument'), voice: na('voice steps are sung, not forPlays'), keys: ALL, guitar: ALL, bass: ALL, drums: ALL } },
+  { file: 'engine/courses.ts', name: 'INSTR', keys: runtimeKeys(INSTR), decl: { ear: na('not an instrument'), voice: na('voice steps are sung, not forPlays'), keys: ALL, guitar: ALL, bass: ALL, drums: ALL } },
   { file: 'ui/dailyPlan.ts', name: 'CHAIN_INSTS', keys: staticKeys('ui/dailyPlan.ts', 'CHAIN_INSTS'), decl: { ear: na('not in DA_COURSES'), voice: na('vocalSource, no ladder chain'), keys: ALL, guitar: ALL, bass: ALL, drums: na('not in DA_COURSES') } },
   { file: 'ui/dailyPlan.ts', name: 'WARM_ROTATION', keys: staticKeys('ui/dailyPlan.ts', 'WARM_ROTATION'), decl: { ear: na('not in DA_COURSES'), voice: na('vocalSource warms up itself'), keys: ALL, guitar: ALL, bass: ALL, drums: na('not in DA_COURSES') } },
 ];

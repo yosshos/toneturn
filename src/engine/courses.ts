@@ -5,8 +5,10 @@
 import type { Goal, PathInput, PathStep, PathFacts, Pack } from './path';
 import type { DomainId } from './rating';
 import type { SkillId } from './lesson';
+import { COURSE_DEFS, COURSE_IDS as REGISTRY_COURSE_IDS, INSTRUMENT_DEFS, type CourseId } from './registry';
 
-export type CourseId = 'ear' | 'voice' | 'keys' | 'guitar' | 'bass' | 'drums';
+/** SPEC-COURSE-REGISTRY step 2: the course ids and their order come from the registry (src/engine/registry). */
+export type { CourseId };
 
 /** 0.67 (owner 2026-11-10): "Exams" is no longer a course but the Ear course's exam-prep mode (Settings.examPrep).
  *  Old data may still say 'exam' (courses, activeCourse, pathFactsBy, results, friends' course_levels): read it as 'ear'. */
@@ -38,26 +40,28 @@ export interface CourseDef {
   note?: { he: string; en: string };
 }
 
-export const COURSES: CourseDef[] = [
-  { id: 'ear', name: { he: 'שמיעה ותיאוריה', en: 'Ear & theory' }, short: { he: 'שמיעה', en: 'Ear' }, color: '#3AB8FF', glyph: 'ear', goal: 'general', plays: [] },
-  { id: 'voice', name: { he: 'שירה', en: 'Singing' }, short: { he: 'שירה', en: 'Voice' }, color: '#12C9B4', glyph: 'sing', goal: 'sing', plays: ['voice'] },
-  { id: 'keys', name: { he: 'פסנתר וקלידים', en: 'Piano & keys' }, short: { he: 'פסנתר', en: 'Piano' }, color: '#FFD43B', glyph: 'keys', goal: 'general', plays: ['keys'] },
-  { id: 'guitar', name: { he: 'גיטרה', en: 'Guitar' }, short: { he: 'גיטרה', en: 'Guitar' }, color: '#FFD43B', glyph: 'guitar', goal: 'guitar', plays: ['guitar'] },
-  { id: 'bass', name: { he: 'בס', en: 'Bass' }, short: { he: 'בס', en: 'Bass' }, color: '#FF5FA2', glyph: 'bass', goal: 'guitar', plays: ['bass'] },
+/** The display fields of each course (SPEC-COURSE-REGISTRY §4.1: they stay here; ids and order come from the registry). */
+const COURSE_DISPLAY: { [C in CourseId]: Omit<CourseDef, 'id'> } = {
+  ear: { name: { he: 'שמיעה ותיאוריה', en: 'Ear & theory' }, short: { he: 'שמיעה', en: 'Ear' }, color: '#3AB8FF', glyph: 'ear', goal: 'general', plays: [] },
+  voice: { name: { he: 'שירה', en: 'Singing' }, short: { he: 'שירה', en: 'Voice' }, color: '#12C9B4', glyph: 'sing', goal: 'sing', plays: ['voice'] },
+  keys: { name: { he: 'פסנתר וקלידים', en: 'Piano & keys' }, short: { he: 'פסנתר', en: 'Piano' }, color: '#FFD43B', glyph: 'keys', goal: 'general', plays: ['keys'] },
+  guitar: { name: { he: 'גיטרה', en: 'Guitar' }, short: { he: 'גיטרה', en: 'Guitar' }, color: '#FFD43B', glyph: 'guitar', goal: 'guitar', plays: ['guitar'] },
+  bass: { name: { he: 'בס', en: 'Bass' }, short: { he: 'בס', en: 'Bass' }, color: '#FF5FA2', glyph: 'bass', goal: 'guitar', plays: ['bass'] },
   // 0.65 (DRUMS_CURRICULUM): measured on a MIDI e-kit, or a practice pad by microphone (single-surface items only).
-  { id: 'drums', name: { he: 'תופים', en: 'Drums' }, short: { he: 'תופים', en: 'Drums' }, color: '#4CD07D', glyph: 'drums', goal: 'general', plays: ['drums'], note: { en: 'Best with an e-kit by MIDI', he: 'הכי טוב עם תופים אלקטרוניים ב-MIDI' } },
-];
-export const COURSE_IDS = COURSES.map((c) => c.id);
+  drums: { name: { he: 'תופים', en: 'Drums' }, short: { he: 'תופים', en: 'Drums' }, color: '#4CD07D', glyph: 'drums', goal: 'general', plays: ['drums'], note: { en: 'Best with an e-kit by MIDI', he: 'הכי טוב עם תופים אלקטרוניים ב-MIDI' } },
+};
+export const COURSES: CourseDef[] = REGISTRY_COURSE_IDS.map((id) => ({ id, ...COURSE_DISPLAY[id] }));
+export const COURSE_IDS: CourseId[] = [...REGISTRY_COURSE_IDS];
 export const courseOf = (id: string | null | undefined): CourseDef => COURSES.find((c) => c.id === normCourse(id)) ?? COURSES[0];
 
 /** The areas a course's workout may draw "area" blocks from (the path itself is already the course's). */
 export const COURSE_AREAS: Record<CourseId, DomainId[]> = {
-  ear: ['pitch', 'time', 'memory', 'reading'],
-  voice: ['voice'],
-  keys: ['instrument'],
-  guitar: ['instrument'],
-  bass: ['instrument'],
-  drums: ['instrument', 'time'],
+  ear: [...COURSE_DEFS.ear.areas],
+  voice: [...COURSE_DEFS.voice.areas],
+  keys: [...COURSE_DEFS.keys.areas],
+  guitar: [...COURSE_DEFS.guitar.areas],
+  bass: [...COURSE_DEFS.bass.areas],
+  drums: [...COURSE_DEFS.drums.areas],
 };
 
 /**
@@ -68,12 +72,12 @@ export const COURSE_AREAS: Record<CourseId, DomainId[]> = {
  * by ear) and its ladders keep their jazz rungs (coursePlacementSkills, placement.ts noJazz).
  */
 export const COURSE_PLACEMENT_SKILLS: Record<CourseId, SkillId[] | null> = {
-  ear: ['degrees', 'intervals', 'pitch', 'absolute', 'chords', 'cadences', 'modes', 'rhythm-dictation', 'rhythm-reading', 'tempo', 'meter', 'sequences', 'rhythm', 'form', 'notes', 'theory', 'sight', 'dictation', 'transpose', 'expression'],
-  voice: null,
-  keys: null,
-  guitar: null,
-  bass: null,
-  drums: null,
+  ear: [...COURSE_DEFS.ear.placementSkills],
+  voice: COURSE_DEFS.voice.placementSkills,
+  keys: COURSE_DEFS.keys.placementSkills,
+  guitar: COURSE_DEFS.guitar.placementSkills,
+  bass: COURSE_DEFS.bass.placementSkills,
+  drums: COURSE_DEFS.drums.placementSkills,
 };
 
 /** The skills a course's Find my level measures, with the jazz pack open or closed (SPEC-JAZZ-FOLD §2). */
@@ -82,7 +86,18 @@ export function coursePlacementSkills(c: CourseId, jazz: boolean): SkillId[] | n
   return base && c === 'ear' && jazz ? [...base, 'improv'] : base;
 }
 
-const INSTR: Record<string, CourseId> = { keys: 'keys', piano: 'keys', guitar: 'guitar', bass: 'bass', drums: 'drums' };
+/** Instrument answer (plays) → its course: a course whose main instrument is stored (a Drill hub) answers to its own id and
+ *  to its stored instrument (keys: 'keys' and 'piano'). From the registry (SPEC-COURSE-REGISTRY step 2); voice and ear have
+ *  no stored instrument, so they are not here (as today). */
+export const INSTR: Record<string, CourseId> = {};
+for (const c of COURSE_IDS) {
+  const main = COURSE_DEFS[c].modes[0].instrument;
+  const stored = main ? INSTRUMENT_DEFS[main].storedAs : null;
+  if (stored) {
+    INSTR[c] = c;
+    INSTR[stored] = c;
+  }
+}
 
 /** The keyboard map 1–3 (key-notes): offered to every player and in the Ear course too (AUDIT-CONTENT-THEORY §ב.1). */
 export const isKeysForAll = (s: Partial<Pick<PathStep, 'topic' | 'level'>>): boolean => s.topic === 'key-notes' && (s.level ?? 9) <= 3;
