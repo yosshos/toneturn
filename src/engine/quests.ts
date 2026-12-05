@@ -1,9 +1,11 @@
 // Today's quests (0.63, the design's "משימות היום"): two small goals a day, chosen by day and course from what the
 // player really did today (answers, path steps, sessions). Pure; nothing stored — progress is read from the day.
 
-import type { CourseId } from './courses';
+import { courseOfResult, type ResultLike } from './courseSocial';
+import { courseOfPlayed, type CourseId } from './courses';
 import type { RatingEvent } from './rating';
 import { parseRepLesson, repItem } from './repertoire';
+import { compOf, improvOf, techOf, testOf } from './sessionIds';
 
 export interface Quest {
   id: string;
@@ -94,6 +96,48 @@ const BY_COURSE: Record<CourseId, string[]> = {
 
 /** The Ear course in exam-prep mode: the exam-topic quest every day, the other one rotates. */
 const EXAM_PREP = ['steps2', 'run10', 'min10'];
+
+// ------------------------------------------------------------------ course separation (owner 2026-12-05)
+
+/**
+ * The course a rated event belongs to: the course of today's result it came from (a lesson's events are `<session>:<q>`,
+ * a lick's `g:lick:<session>:<i>`, a transcription's `g:tx:<session>:<i>`), else a course-carrying session id (`tech-`,
+ * `improv:`, `comp-`, `test-`), else the instrument or the voice its tags name; null = unknown (counted for no course).
+ */
+export function eventCourse(e: RatingEvent, bySession: ReadonlyMap<string, CourseId>): CourseId | null {
+  const id = e.id.replace(/^g:(?:lick|tx):/, '');
+  for (let i = id.lastIndexOf(':'); i > 0; i = id.lastIndexOf(':', i - 1)) {
+    const sid = id.slice(0, i);
+    const c = bySession.get(sid) ?? techOf(sid)?.course ?? improvOf(sid)?.course ?? compOf(sid)?.course ?? testOf(sid)?.course;
+    if (c) return c;
+  }
+  for (const t of e.tags ?? []) {
+    const c = courseOfPlayed(/^instrument\/([a-z]+)-/.exec(t.sub ?? '')?.[1]);
+    if (c) return c;
+  }
+  return e.skill === 'singing' || e.tags?.some((t) => t.skill === 'singing') ? courseOfPlayed('voice') : null;
+}
+
+/** What Today's quests read, kept to one course (owner 2026-12-05: a course's screens show only that course). */
+export interface QuestSource {
+  history: (ResultLike & { sessionId?: string })[];
+  ratingEvents?: RatingEvent[];
+  tierRuns?: (NonNullable<QuestDay['tierRuns']>[number] & { course?: string })[];
+  /** Measured row time per day and course (Progress.resultDays). */
+  resultDays?: Record<string, { c?: { [course: string]: number | undefined } }>;
+}
+export function questInputsFor(course: CourseId, day: string, src: QuestSource): Pick<QuestDay, 'events' | 'sessions' | 'tierRuns' | 'minutesToday'> {
+  const today = src.history.filter((h) => sameDay(h.completedAt, day));
+  const bySession = new Map<string, CourseId>();
+  for (const h of today) if (h.sessionId) bySession.set(h.sessionId, courseOfResult(h));
+  return {
+    sessions: today.filter((h) => courseOfResult(h) === course).map((h) => h.lessonId),
+    events: (src.ratingEvents ?? []).filter((e) => sameDay(e.at, day) && eventCourse(e, bySession) === course),
+    // a run saved before runs carried their course belongs to no course
+    tierRuns: (src.tierRuns ?? []).filter((r) => r.course === course),
+    minutesToday: (src.resultDays?.[day]?.c?.[course] ?? 0) / 60000,
+  };
+}
 
 /** Today's two quests for the course. */
 export function dailyQuests(d: QuestDay): Quest[] {

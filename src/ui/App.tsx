@@ -81,7 +81,7 @@ import { personalOrder, type Intake } from '../engine/intake';
 import { catchUp, hasCatchUp } from '../engine/catchup';
 import { CatchUpCard, ResumePlacementCard, ResumeSessionCard } from './CatchUp';
 import { intakeDraftProgress } from './intakeDraft';
-import { clearSlot, latestAnything, latestSession, clearPlacement, clearSession, loadPlacement, loadSession, PLACEMENT_KEY, placementProgressOf, saveSession, sessionProgressOf, type SavedSession } from '../storage/resume';
+import { clearSlot, latestAnything, latestSession, setResumeCourse, clearPlacement, clearSession, loadPlacement, loadSession, PLACEMENT_KEY, placementProgressOf, saveSession, sessionProgressOf, type SavedSession } from '../storage/resume';
 import { MiniGateContext, MiniLessonPlayer, RefresherContext } from './MiniLesson';
 import { CourseLearnCard, lessonSeenPatch, TheoryHelpContext, TheorySheet, theoryForTerm, type TheoryHelpApi, type TheoryTarget } from './TheoryHelp';
 import { LearnedScreen, learnedCount } from './Learned';
@@ -1012,6 +1012,8 @@ export function App() {
   const [testScreen, setTestScreen] = useState(false);
   const testClock = testScreen || (route === 'lesson' && lessonId === 'placement');
   useEffect(() => setPracticeContext(route, settings?.activeCourse, testClock ? 'test' : null), [route, settings?.activeCourse, testClock]);
+  // Course separation (owner 2026-12-05): every saved session and screen is stamped with the course it was used in.
+  useEffect(() => setResumeCourse(settings ? courseOf(settings.activeCourse).id : null), [settings?.activeCourse, !!settings]); // eslint-disable-line react-hooks/exhaustive-deps
   // My recordings (SPEC-PHRASE-STUDIO §6): takes know their screen, course and session; the settings' two switches; the
   // old vocal takes are copied in on first use; the retention policy runs once a little after start.
   const recFrom = useRef<Route>('home');
@@ -1689,12 +1691,12 @@ export function App() {
     if (!place || !settings) return;
     const save = () => {
       if (placeOfRoute(routeFromHash()) !== place) return;
-      rememberPlace({ place, hash: location.hash || `#/${route}`, title: placeTitle(route, location.hash, settings.uiLang, settings.myCharts) });
+      rememberPlace({ place, hash: location.hash || `#/${route}`, title: placeTitle(route, location.hash, settings.uiLang, settings.myCharts), course: courseOf(settings.activeCourse).id });
     };
     save();
     window.addEventListener('hashchange', save);
     return () => window.removeEventListener('hashchange', save);
-  }, [route, !!settings]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [route, !!settings, settings?.activeCourse]); // eslint-disable-line react-hooks/exhaustive-deps
   // Licks › Transcribe opens with its quick lesson the first time (game:transcribe), as its tile did.
   useEffect(() => {
     if (route === 'transcribe-coach' && !measuredStep.current) gate('game:transcribe', () => undefined);
@@ -1828,13 +1830,8 @@ export function App() {
   /** The home card's "continue": path lessons through their own opener (mini-lesson gate, unlocks). */
   const continueSession = (v: SavedSession) => {
     if (v.key.startsWith('path:')) return openLesson(v.key.slice(5) as LessonId);
-    // SPEC-LEVEL-TEST §6.2: a unit-scoped step's save names its course; it never opens inside another course
-    const pk = parsePathStepKey(v.key);
-    if (pk?.course && pk.course !== (s.activeCourse ?? 'ear') && settings) {
-      const c = pk.course as CourseId;
-      const inst = c === 'keys' ? 'piano' : c === 'guitar' || c === 'bass' || c === 'drums' ? c : null;
-      updateSettings({ ...switchCourse(settings, c), ...(inst ? { drills: { ...drillSettingsOf(settings), instrument: inst } } : {}) });
-    }
+    // Course separation (owner 2026-12-05): only the active course's saves reach here (latestAnything / latestSession
+    // filter by course), so a save never switches the course.
     openGenerated(v.lesson, undefined, false, { key: v.key, title: v.title, resume: v });
   };
   /** A saved screen: vocal levels open straight at their level; the rest show their own "continue" button. */
@@ -1905,7 +1902,7 @@ export function App() {
   resumeRef.current = { resumePlacement, continueSession };
   useEffect(() => {
     if (!settingsReady || !BOOT_IN_PLAY) return;
-    const v = latestSession();
+    const v = latestSession([], courseOf(settings?.activeCourse).id);
     if (!v || Date.now() - new Date(v.savedAt).getTime() > 6 * 3600 * 1000) return;
     if (v.key === PLACEMENT_KEY && v.seed !== undefined) resumeRef.current.resumePlacement(v);
     else resumeRef.current.continueSession(v);
@@ -4487,7 +4484,7 @@ export function App() {
   // 0.83) came back from Home in the keys course.
   const savedPlacement = route === 'home' ? placementOfCourse(loadPlacement(), courseAreas, courseSkills) : null;
   void dropTick;
-  const lastThing = route === 'home' && !automatedRun ? latestAnything([PLACEMENT_KEY]) : null;
+  const lastThing = route === 'home' && !automatedRun ? latestAnything([PLACEMENT_KEY], activeC) : null;
   // A questionnaire left half-way shows as partly filled, to continue any time (also before any lesson).
   const intakeDraft = route === 'home' ? intakeDraftProgress() : null;
   const catchUpKey = `${pending.key}${intakeDraft ? '|draft' : ''}`;
@@ -4786,7 +4783,7 @@ export function App() {
           workout={
             <>
             {/* SPEC-PATH-TODAY-PRACTICE §3.4: "continue where I stopped" at the top of Today too (the same point as Practice) */}
-            <ContinueStrip lang={s.uiLang} />
+            <ContinueStrip lang={s.uiLang} course={activeC} />
             {waitArea && (
               <WaitingAsk
                 lang={s.uiLang}
@@ -4857,7 +4854,7 @@ export function App() {
           onStreak={() => setStreakOpen(true)}
           onMenu={() => setMenuOpen(true)}
           assigned={user && assignMine.length ? <AssignedCard t={t} items={assignMine} lang={s.uiLang} fresh={assignFresh} onOpen={(a) => (setNextMark(false), openAssignItem(a))} next={nextMark} /> : null}
-          aside={<TodayAside lang={s.uiLang} progress={progress} streak={gems.streak.count} puzzleRows={s.progPuzzle?.[localDay(new Date())]?.rows} onPuzzle={() => go('puzzle')} onDaily={() => go('daily')} onExams={() => go('exams')} onImprov={() => ((improvInit.current = null), (improvWorkout.current = false), go('improv'))} />}
+          aside={<TodayAside course={activeC} lang={s.uiLang} progress={progress} streak={gems.streak.count} puzzleRows={s.progPuzzle?.[localDay(new Date())]?.rows} onPuzzle={() => go('puzzle')} onDaily={() => go('daily')} onExams={() => go('exams')} onImprov={() => ((improvInit.current = null), (improvWorkout.current = false), go('improv'))} />}
           startLessonLink={activeC === 'ear' && cStage === 'welcome'}
           startHero={cStage !== 'done' ? <CourseStartHero course={activeC} lang={s.uiLang} stage={cStage} cs={cStart} jazz={tasteJazz(activeC)} beyond={tasteIsBeyond()} onStart={continueCourseStart} onFindLevel={findLevel} onIntro={openersOn && courseOpenerSeen(s.openers, activeC) ? () => setOpener({ spec: { kind: 'course', course: activeC, report: cStart?.report ?? 'new', replay: true, taste: tasteFor(activeC, cStart?.report, tasteJazz(activeC)).title, jazz: jazzOpenIn(s, activeC) } }) : undefined} /> : undefined}
           news={

@@ -175,6 +175,10 @@ export const JAZZ_GAMES: string[] = ['rush-voicing', 'reharm', 'rush-standard', 
  */
 export const PIANO_ONLY_JAZZ_TOPICS: string[] = ['lh-tex-ear', 'solo-tex-ear'];
 export const playsKeys = (plays: string[]): boolean => plays.includes('keys') || plays.includes('piano');
+/** The course that plays this instrument (a lick, a phrase assignment, a rated take's instrument tag; the piano is the
+ *  keys course), else null — course separation (owner 2026-12-05) reads it from the registry's `plays`. */
+export const courseOfPlayed = (inst: string | null | undefined): CourseId | null =>
+  inst ? (COURSES.find((c) => (playsKeys([inst]) ? playsKeys(c.plays) : c.plays.includes(inst)))?.id ?? null) : null;
 
 /**
  * Does this path step belong to the course? Courses are (almost) disjoint, so progress never shows twice.

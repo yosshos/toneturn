@@ -27,7 +27,39 @@ export interface SavedSession {
   /** TV §4.2.0: the session's id (a path step's `step-<mode>-…`, Find my level's `test-ear-c-…`), kept so a resumed
    *  session keeps its id and mode (LT §6.2). */
   sessionId?: string;
+  /** Course separation (owner 2026-12-05): the course the session was played in; Today's "continue" card and the boot
+   *  resume only offer a save of the active course. */
+  course?: string;
 }
+
+// ------------------------------------------------------------------ course separation (owner 2026-12-05)
+
+/** The course in play, set by App whenever the active course changes; saves are stamped with it. */
+let courseInPlay: string | null = null;
+export function setResumeCourse(course: string | null | undefined): void {
+  courseInPlay = course ?? null;
+}
+/** The course a save key names (`taste:<c>`, `real:<c>`, `pathstep:<c>/…`, `workout:<day>:<c>`), else null. */
+export function courseOfResumeKey(key: string): string | null {
+  const m = /^(?:taste|real):([a-z]+)$/.exec(key) ?? /^pathstep:([a-z]+)\//.exec(key) ?? /^workout:\d{4}-\d{2}-\d{2}:([a-z]+)$/.exec(key);
+  return m ? m[1] : null;
+}
+/** The course of a saved entry: its stamp, else what its key names, else (an old workout slot) its run's course; null
+ *  = unknown — such an entry is shown in no course rather than in a wrong one. */
+export function courseOfEntry(e: { key: string; course?: string; data?: unknown }): string | null {
+  if (e.course) return e.course;
+  const k = courseOfResumeKey(e.key);
+  if (k) return k;
+  if (e.key.startsWith('workout:') && e.data && typeof e.data === 'object') {
+    const c = (e.data as { course?: unknown }).course;
+    if (typeof c === 'string') return c;
+  }
+  return null;
+}
+/** The stamp for a new save: what the key names wins, then the caller's course, then the course in play. */
+const stampOf = (key: string, course?: string | null): string | null => courseOfResumeKey(key) ?? course ?? courseInPlay;
+/** A course filter: no course given = every entry (the stores' own unit tests); else only that course's entries. */
+const ofCourse = (course: string | undefined) => (e: { key: string; course?: string; data?: unknown }) => course === undefined || courseOfEntry(e) === course;
 // ------------------------------------------------------------------ path-step save keys (SPEC-LEVEL-TEST §6.2)
 
 const MODE_RE = /:(step|probe|quick|pquick)$/;
@@ -83,10 +115,11 @@ function writeAll(list: SavedSession[]) {
   }
 }
 
-export function saveSession(key: string, title: string, s: SessionState, seed?: number, sessionId?: string): void {
+export function saveSession(key: string, title: string, s: SessionState, seed?: number, sessionId?: string, course?: string | null): void {
   // Nothing answered yet: nothing worth keeping.
   if (!s.records.some((r) => r.outcome !== 'pending' || r.attempts.length)) return;
-  const v: SavedSession = { key, title, ...(seed !== undefined ? { seed } : {}), lesson: s.lesson, records: s.records, index: s.index, xp: s.xp, savedAt: new Date().toISOString(), ...(sessionId ? { sessionId } : {}) };
+  const c = stampOf(key, course);
+  const v: SavedSession = { key, title, ...(seed !== undefined ? { seed } : {}), lesson: s.lesson, records: s.records, index: s.index, xp: s.xp, savedAt: new Date().toISOString(), ...(sessionId ? { sessionId } : {}), ...(c ? { course: c } : {}) };
   writeAll([v, ...readAll().filter((x) => x.key !== key)]);
 }
 export function loadSession(key: string, now = Date.now()): SavedSession | null {
@@ -95,9 +128,9 @@ export function loadSession(key: string, now = Date.now()): SavedSession | null 
 export function clearSession(key: string): void {
   writeAll(readAll().filter((x) => x.key !== key));
 }
-/** The most recent unfinished session other than these keys (for the home card). */
-export function latestSession(except: string[] = []): SavedSession | null {
-  return readAll().find((x) => !except.includes(x.key)) ?? null;
+/** The most recent unfinished session other than these keys (for the home card), of this course when one is given. */
+export function latestSession(except: string[] = [], course?: string): SavedSession | null {
+  return readAll().find((x) => !except.includes(x.key) && ofCourse(course)(x)) ?? null;
 }
 
 // ---- Find my level (its own card) ----
@@ -154,6 +187,8 @@ export interface Slot<T = unknown> {
   total: number;
   data: T;
   savedAt: string;
+  /** Course separation: the course the screen was used in (see SavedSession.course). */
+  course?: string;
 }
 function readSlots(now = Date.now()): Slot[] {
   try {
@@ -175,7 +210,8 @@ function writeSlots(list: Slot[]) {
   }
 }
 export function saveSlot<T>(key: string, v: Omit<Slot<T>, 'key' | 'savedAt'>): void {
-  writeSlots([{ ...v, key, savedAt: new Date().toISOString() } as Slot, ...readSlots().filter((x) => x.key !== key)]);
+  const c = stampOf(key, v.course);
+  writeSlots([{ ...v, key, savedAt: new Date().toISOString(), ...(c ? { course: c } : {}) } as Slot, ...readSlots().filter((x) => x.key !== key)]);
 }
 export function loadSlot<T>(key: string, now = Date.now()): Slot<T> | null {
   return (readSlots(now).find((x) => x.key === key) as Slot<T> | undefined) ?? null;
@@ -183,10 +219,11 @@ export function loadSlot<T>(key: string, now = Date.now()): Slot<T> | null {
 export function clearSlot(key: string): void {
   writeSlots(readSlots().filter((x) => x.key !== key));
 }
-/** The latest unfinished thing anywhere (lesson sessions and screens), for the home card. */
-export function latestAnything(except: string[] = []): { kind: 'session'; v: SavedSession } | { kind: 'slot'; v: Slot } | null {
-  const a = latestSession(except);
-  const b = readSlots().find((x) => !except.includes(x.key) && !x.key.startsWith('mini:')) ?? null;
+/** The latest unfinished thing (lesson sessions and screens) for the home card — of this course only when one is given
+ *  (owner 2026-12-05: a voice taste never offers itself on Piano's Today). */
+export function latestAnything(except: string[] = [], course?: string): { kind: 'session'; v: SavedSession } | { kind: 'slot'; v: Slot } | null {
+  const a = latestSession(except, course);
+  const b = readSlots().find((x) => !except.includes(x.key) && !x.key.startsWith('mini:') && ofCourse(course)(x)) ?? null;
   if (!a && !b) return null;
   if (a && (!b || a.savedAt >= b.savedAt)) return { kind: 'session', v: a };
   return { kind: 'slot', v: b! };

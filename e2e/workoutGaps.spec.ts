@@ -94,7 +94,7 @@ test('Today: continue where I stopped, and the run between blocks (summary, coun
     course: 'keys',
     blocks,
     local: {
-      'toneturn.lastPlace.v1': JSON.stringify({ place: 'improv', hash: '#/improv', title: 'Improvise', at: new Date().toISOString() }),
+      'toneturn.lastPlace.v2.keys': JSON.stringify({ place: 'improv', hash: '#/improv', title: 'Improvise', at: new Date().toISOString(), course: 'keys' }),
       'toneturn.slots.v1': JSON.stringify([{ key: `workout:${today}`, title: "Today's workout", route: 'home', done: 1, total: 2, data: run, savedAt: new Date().toISOString() }]),
     },
   });

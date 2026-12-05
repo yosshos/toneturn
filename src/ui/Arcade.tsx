@@ -418,8 +418,8 @@ export function PlayScreen({ t, progress, onGame, onTrueFalse, onDuel, onOnline,
       /* ignore */
     }
   };
-  // "Continue where I stopped" (continuePlace.ts): read when the page opens.
-  const [last] = useState(() => (hub ? lastPlace() : null));
+  // "Continue where I stopped" (continuePlace.ts): read when the page opens — this course's last place only.
+  const last = useMemo(() => (hub ? lastPlace(course) : null), [hub ? 1 : 0, course]); // eslint-disable-line react-hooks/exhaustive-deps
   const CAT_OF: Record<string, GameCat> = { melody: 'memory', rhythm: 'rhythm', truefalse: 'read', ghost: 'social', duel: 'social', daily: 'social' };
   // "Your level · next" on every game card (GAMES_TIERS_PLAN §2.2); social sets use the course level instead.
   const { mine } = useCourse();

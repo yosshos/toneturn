@@ -38,6 +38,7 @@ import {
   type PhraseAssignPlan,
   type Strictness,
 } from '../engine/encore/assign';
+import { courseOfPlayed } from '../engine/courses';
 import { assignAudioUrl, assignItem, phraseRefLimit, PHRASE_ASSIGN_SYNCED, uploadAssignAudio } from '../cloud/teacher';
 import { cachedTeacherPhrases, refreshTeacherPhrases, sentKeysOf, subscribeTeacherPhrases, type CachedPhraseAssign } from './teacherPhraseSync';
 import { PianoRoll, type RollNote } from './encore/PianoRoll';
@@ -637,11 +638,13 @@ export function StudentPhraseAssignment({ lang, id, book, items, onBack }: { lan
   );
 }
 
-/** Today: the teacher's phrase first while it is due ("From the teacher: ii–V in F · due Thu"). */
-export function TeacherPhraseTodayCard({ lang, book, items, onOpen }: { lang: Lang; book: LickBook | undefined; items: Record<string, ItemState>; onOpen: (hash: string) => void }) {
+/** Today: the teacher's phrase first while it is due ("From the teacher: ii–V in F · due Thu"), in its course only. */
+export function TeacherPhraseTodayCard({ lang, book, items, onOpen, course }: { lang: Lang; book: LickBook | undefined; items: Record<string, ItemState>; onOpen: (hash: string) => void; course: string }) {
   const tx = TX[lang];
   const list = useCached();
   const open = list
+    // course separation (owner 2026-12-05): the teacher locks the phrase's instrument, so it is that course's homework
+    .filter((c) => courseOfPlayed(c.a.instrument) === course)
     .map((c) => ({ c, l: book?.own?.find((x) => x.id === c.phraseId), sent: sentKeysOf(c.id) }))
     .map((x) => ({ ...x, p: progressOf(x.l, items, x.sent) }))
     .filter((x) => !x.p?.all)

@@ -1,16 +1,17 @@
 // Two small cards at the top of Today: "continue where I stopped" (SPEC-PATH-TODAY-PRACTICE §3.4 — the same point as
 // Practice's, continuePlace.ts) and the workout's one-time question about an area that keeps waiting (SPEC-WORKOUT §9.4).
 
-import { useState } from 'react';
+import { useMemo } from 'react';
 import { lastPlace, lastPlaceTitle } from './continuePlace';
 import type { DomainId } from '../engine/rating';
 import '../todayplan.css';
 
 type Lang = 'he' | 'en';
 
-/** The last place visited in Practice (a piece, a licks section, Improvise, technique), opened again in one tap. */
-export function ContinueStrip({ lang }: { lang: Lang }) {
-  const [last] = useState(() => lastPlace());
+/** The last place visited in Practice (a piece, a licks section, Improvise, technique) in this course, opened again in
+ *  one tap. */
+export function ContinueStrip({ lang, course }: { lang: Lang; course: string }) {
+  const last = useMemo(() => lastPlace(course), [course]);
   if (!last) return null;
   return (
     <div className="pt-continue today-continue" data-continue-place={last.place} data-today-continue="1">
