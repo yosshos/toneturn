@@ -16,6 +16,7 @@ import { keyLearner } from './keyIndex';
 import { classifyOption, rowOfClass } from './tonality';
 import { assertOffered, canOffer, stamping, type OfferCtx, type OfferItem, type OfferLearner, type OfferVerdict } from '../offer/gate';
 import { edgesInto, hasEdgesInto, isRows13, type PrereqEdge } from '../offer/graph';
+import { familyOwner } from '../registry/owner';
 
 type Order = DrillSettings['keyOrder'];
 type Spec = LevelDef['specs'][number];
@@ -252,7 +253,7 @@ export function tasteBeyond(picks: readonly { level: string }[], inst: HubInst, 
 }
 
 /** The instrument of a family id (the catalogue prefixes). */
-export const instOfFamily = (fam: string): HubInst => (fam.startsWith('g-') ? 'guitar' : fam.startsWith('b-') ? 'bass' : fam.startsWith('d-') ? 'drums' : 'piano');
+export const instOfFamily = (fam: string): HubInst => familyOwner({ family: fam }, { legacy: 'instOfFamily' }); // SPEC-COURSE-REGISTRY step 3 (gaps voiceAsPianoInHub / gBassAsGuitar / unownedAsKeys)
 
 /**
  * The drills a selector may offer (PM §15.2, class H / D): each catalogue drill judged as its own spec, on its own row, in

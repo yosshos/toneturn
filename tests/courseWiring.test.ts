@@ -46,6 +46,8 @@ import { drillInst, type TierInst } from '../src/engine/drills/tierBounds';
 import { pianoTouch } from '../src/engine/drills/touch';
 import { isMixedSticking } from '../src/engine/fingering/drums';
 import { courseOfFamily, type ChannelCourse } from '../src/engine/snapshot';
+import { familyOwner } from '../src/engine/registry/owner';
+import { KNOWN_GAPS as REGISTRY_KNOWN_GAPS } from '../src/engine/registry';
 import { isBassDrill as uiIsBassDrill } from '../src/ui/DrillTake';
 import { decodePhraseRef, encodePhraseRef, submissionKey, type PhraseAssignment } from '../src/engine/encore/assign';
 import { drillCourseOf, type DrillInst } from '../src/ui/drillAreas';
@@ -407,7 +409,7 @@ const PARTIAL_TABLES: PartialTable[] = [
   { file: 'engine/courseSections.ts', name: 'COURSE_SECTIONS', keys: runtimeKeys(COURSE_SECTIONS), decl: { ear: na('Ear areas are its skills, not sections'), voice: na('voice areas come from axes.ts (SPEC-VOICE-2 §4.1)'), keys: ALL, guitar: ALL, bass: ALL, drums: ALL } },
   { file: 'engine/courseSocial.ts', name: 'COURSE_SUB', keys: runtimeKeys(COURSE_SUB), decl: { ear: na('no technique sub-skill'), voice: na('voice ranks by vocal tier'), keys: ALL, guitar: ALL, bass: ALL, drums: ALL } },
   { file: 'engine/courseSocial.ts', name: 'COURSE_SETS', keys: staticKeys('engine/courseSocial.ts', 'COURSE_SETS'), decl: { ear: ALL, voice: ALL, keys: na('an instrument course keeps every set'), guitar: na('an instrument course keeps every set'), bass: na('an instrument course keeps every set'), drums: ALL } },
-  { file: 'engine/courseStart.ts', name: 'DRILL_PREFIX', keys: staticKeys('engine/courseStart.ts', 'DRILL_PREFIX'), decl: { ear: na('no families'), voice: na('vocalPassed instead'), keys: ALL, guitar: ALL, bass: ALL, drums: ALL } },
+  { file: 'engine/registry/owner.ts', name: 'drillPrefix', keys: () => COURSE_IDS.filter((c) => familyOwner({ family: 'x' }, { legacy: 'drillPrefix', course: c }) !== null), decl: { ear: na('no families'), voice: na('vocalPassed instead'), keys: ALL, guitar: ALL, bass: ALL, drums: ALL } },
   { file: 'engine/courseStart.ts', name: 'JAZZ_WELL', keys: staticKeys('engine/courseStart.ts', 'JAZZ_WELL'), decl: { ear: na('Ear jazz tastes are JAZZ_TASTES'), voice: ALL, keys: ALL, guitar: ALL, bass: ALL, drums: na('no jazz taste for drums yet') } },
   { file: 'engine/daHome.ts', name: 'FAMILY_HOME', keys: staticKeys('engine/daHome.ts', 'FAMILY_HOME'), decl: { ear: na('not in DA_COURSES'), voice: na('vocalSource homes its own items'), keys: ALL, guitar: ALL, bass: ALL, drums: na('not in DA_COURSES') } },
   { file: 'engine/pathBonus.ts', name: 'PLAYS', keys: staticKeys('engine/pathBonus.ts', 'PLAYS'), decl: { ear: na('plays nothing'), voice: na('sung steps, not forPlays'), keys: ALL, guitar: ALL, bass: ALL, drums: ALL } },
@@ -892,13 +894,13 @@ type Status = 'runtime' | 'needs-R1' | 'static' | 'not-course';
 interface Site { file: string; fn: string; n: number; status: Status; why?: string }
 const PREFIX_SITES: Site[] = [
   { file: 'engine/analysis/groove.ts', fn: 'feedsGroove', n: 1, status: 'runtime' },
-  { file: 'engine/analysis/keyMastery.ts', fn: 'NO_KEYS', n: 1, status: 'runtime', why: 'through instrumentOf' },
-  { file: 'engine/analysis/keyMastery.ts', fn: 'instrumentOf', n: 3, status: 'runtime' },
+  { file: 'engine/analysis/keyMastery.ts', fn: 'NO_KEYS', n: 0, status: 'runtime', why: 'through instrumentOf; R1 step 3: a legacy view in engine/registry/owner.ts' },
+  { file: 'engine/analysis/keyMastery.ts', fn: 'instrumentOf', n: 0, status: 'runtime', why: 'R1 step 3: a legacy view in engine/registry/owner.ts (familyOwner)' },
   { file: 'engine/badgeCatalog.ts', fn: 'examLevels', n: 1, status: 'needs-R1', why: 'module-private, builds the bass exam badges once' },
-  { file: 'engine/badgeCtx.ts', fn: 'itemCourse', n: 4, status: 'runtime' },
-  { file: 'engine/badgeCtx.ts', fn: 'parseItem', n: 1, status: 'runtime' },
+  { file: 'engine/badgeCtx.ts', fn: 'itemCourse', n: 0, status: 'runtime', why: 'R1 step 3: a legacy view in engine/registry/owner.ts (familyOwner)' },
+  { file: 'engine/badgeCtx.ts', fn: 'parseItem', n: 0, status: 'runtime', why: 'R1 step 3: isKitFamily (engine/registry/owner.ts)' },
   { file: 'engine/channelPlan.ts', fn: 'fadeable', n: 1, status: 'runtime' },
-  { file: 'engine/courseStart.ts', fn: 'DRILL_PREFIX', n: 3, status: 'runtime', why: 'through courseHasProgress' },
+  { file: 'engine/courseStart.ts', fn: 'DRILL_PREFIX', n: 0, status: 'runtime', why: 'through courseHasProgress; R1 step 3: a legacy view in engine/registry/owner.ts' },
   { file: 'engine/drills/bandTimeline.ts', fn: 'unisonLine', n: 1, status: 'runtime' },
   { file: 'engine/drills/custom.ts', fn: 'customFromDrill', n: 3, status: 'runtime' },
   { file: 'engine/drills/drums.ts', fn: 'isDrumFamily', n: 1, status: 'runtime' },
@@ -914,7 +916,7 @@ const PREFIX_SITES: Site[] = [
   { file: 'engine/drills/guitarAnalyze.ts', fn: 'isBassDrill', n: 1, status: 'runtime' },
   { file: 'engine/drills/guitarMeter.ts', fn: 'generateGuitarMeter', n: 1, status: 'needs-R1', why: 'inside one family generator' },
   { file: 'engine/drills/notMeasured.ts', fn: 'isBass', n: 1, status: 'runtime', why: 'through notMeasuredLine' },
-  { file: 'engine/drills/offerLevel.ts', fn: 'instOfFamily', n: 3, status: 'runtime' },
+  { file: 'engine/drills/offerLevel.ts', fn: 'instOfFamily', n: 0, status: 'runtime', why: 'R1 step 3: a legacy view in engine/registry/owner.ts (familyOwner)' },
   { file: 'engine/drills/plan.ts', fn: 'withBassTuning', n: 1, status: 'runtime' },
   { file: 'engine/drills/roadmap.ts', fn: 'keyOf', n: 1, status: 'needs-R1', why: 'module-private' },
   { file: 'engine/drills/standardRef.ts', fn: 'resolve', n: 1, status: 'not-course', why: 'content branch (bass standards by kind), not a course classifier' },
@@ -923,8 +925,8 @@ const PREFIX_SITES: Site[] = [
   { file: 'engine/drills/touch.ts', fn: 'pianoTouch', n: 2, status: 'runtime' },
   { file: 'engine/fingering/drums.ts', fn: 'isMixedSticking', n: 1, status: 'runtime' },
   { file: 'engine/pathMastery.ts', fn: 'strengthenGate', n: 2, status: 'needs-R1', why: 'module-private, falls back to piano' },
-  { file: 'engine/snapshot.ts', fn: 'courseOfFamily', n: 3, status: 'runtime' },
-  { file: 'engine/verifiedContent.ts', fn: 'itemIdVerified', n: 1, status: 'needs-R1', why: 'drum level-id format; answer depends on the verified list' },
+  { file: 'engine/snapshot.ts', fn: 'courseOfFamily', n: 0, status: 'runtime', why: 'R1 step 3: a legacy view in engine/registry/owner.ts (familyOwner)' },
+  { file: 'engine/verifiedContent.ts', fn: 'itemIdVerified', n: 0, status: 'needs-R1', why: 'drum level-id format; answer depends on the verified list; R1 step 3: isKitFamily (engine/registry/owner.ts)' },
   { file: 'ui/DrillTake.tsx', fn: 'isBassDrill', n: 1, status: 'runtime' },
 ];
 const FALLBACK_SITES: Site[] = [
@@ -941,7 +943,7 @@ const FALLBACK_SITES: Site[] = [
 /** Course / instrument id lists inside regexes (an alternation with two or more ids; SPEC-COURSE-REGISTRY §2.2.2). A course
  *  missing from the list gets a silent null. Counted by the courseIdInRegex ratchet too. */
 const REGEX_LIST_SITES: Site[] = [
-  { file: 'engine/analysis/keyMastery.ts', fn: 'phraseInstrument', n: 1, status: 'static', why: 'pinned by PHRASE_IDS (lick:enc-x:sax:0 → null)' },
+  { file: 'engine/analysis/keyMastery.ts', fn: 'phraseInstrument', n: 0, status: 'static', why: 'pinned by PHRASE_IDS (lick:enc-x:sax:0 → null); R1 step 3: the alternation is built from the registry (owner.ts phraseItem)' },
   { file: 'engine/itemAssign.ts', fn: 'itemOfAssign', n: 1, status: 'runtime' },
   { file: 'engine/repertoire.ts', fn: 'parseRepLesson', n: 1, status: 'runtime' },
   { file: 'engine/repLibrary.ts', fn: 'parsePieceKey', n: 1, status: 'runtime' },
@@ -953,7 +955,8 @@ const STATIC_PINS: { file: string; what: string; text: string }[] = [
   // FamilyDef.instruments classifier: any family on another instrument becomes bass (silent default)
   { file: 'engine/path.ts', what: 'guitarCatalog step instrument', text: "const inst = f.instruments.includes('guitar') ? 'guitar' : f.instruments.includes('drums') ? 'drums' : 'bass';" },
   // the raw skill segment, cast unchecked: licks:phrase:sax → 'sax' (phraseInstrument answers null for the same phrase)
-  { file: 'engine/analysis/keyMastery.ts', what: 'skillInstrument', text: "s.skill.startsWith('licks:phrase:') ? (s.skill.split(':')[2] as KeyInstrument) : instrumentOf(s.family)" },
+  { file: 'engine/analysis/keyMastery.ts', what: 'skillInstrument', text: "return phrase !== null ? (phrase as KeyInstrument) : instrumentOf(s.family);" },
+  { file: 'engine/registry/owner.ts', what: 'phraseSkill (skillInstrument)', text: "(skill.startsWith('licks:phrase:') ? skill.split(':')[2] : null)" },
   { file: 'engine/sessionIds.ts', what: 'SESSION_COURSES', text: "export const SESSION_COURSES = ['keys', 'guitar', 'bass', 'drums', 'voice', 'ear'] as const;" },
   // Harris lenience by literal family (SAX v9 leaves it; SAX Q24): no prefix and no list, so no ratchet sees it
   { file: 'engine/drills/analyze.ts', what: 'Harris lenience', text: "const harris = (drill.spec.family === 'harris' || drill.spec.family === 'k-bebop')" },
@@ -1303,7 +1306,7 @@ describe('R3 course wiring: every course is handled explicitly everywhere', () =
 
   it('ratchet: the 55 family-prefix checks in src/ are exactly the inventory', () => {
     expect(sorted(countByFile(PREFIX_RE))).toEqual(sorted(sumByFile(PREFIX_SITES)));
-    expect(coverage(PREFIX_SITES).total).toBe(55);
+    expect(coverage(PREFIX_SITES).total).toBe(36); // 55 before R1 step 3 moved 19 into engine/registry/owner.ts
   });
 
   it('ratchet: the 8 table lookups with a piano / keys / Ear fallback are exactly the inventory', () => {
@@ -1358,7 +1361,7 @@ describe('R3 course wiring: every course is handled explicitly everywhere', () =
       const rel = relative(SRC, f).replace(/\\/g, '/');
       for (const m of textOf(f).matchAll(/^(?:export )?const ([A-Za-z_]+): (?:Readonly<)?Partial<Record<CourseId/gm)) found.push(`${rel} ${m[1]}`);
     }
-    const listed = PARTIAL_TABLES.filter((t) => !['INSTR', 'CHAIN_INSTS', 'WARM_ROTATION'].includes(t.name)).map((t) => `${t.file} ${t.name}`);
+    const listed = PARTIAL_TABLES.filter((t) => !['INSTR', 'CHAIN_INSTS', 'WARM_ROTATION', 'drillPrefix'].includes(t.name)).map((t) => `${t.file} ${t.name}`);
     expect(found.sort()).toEqual(listed.sort());
     expect(badgeSupplyKeys().length).toBe(BADGE_SUPPLY_ABSENT.length);
   });
@@ -1375,7 +1378,7 @@ describe('R3 course wiring: every course is handled explicitly everywhere', () =
     const all = [...PREFIX_SITES, ...FALLBACK_SITES, ...REGEX_LIST_SITES];
     for (const s of all.filter((x) => x.status === 'runtime')) expect(covered.has(`${s.file} ${s.fn}`), `${s.file} ${s.fn}`).toBe(true);
     for (const k of covered) expect(all.some((s) => `${s.file} ${s.fn}` === k), k).toBe(true);
-    expect(coverage(PREFIX_SITES)).toEqual({ total: 55, runtime: 44, static: 0, needsR1: 10, notCourse: 1 });
+    expect(coverage(PREFIX_SITES)).toEqual({ total: 36, runtime: 26, static: 0, needsR1: 9, notCourse: 1 }); // before R1 step 3: 55, 44, 0, 10, 1
     expect(coverage(FALLBACK_SITES)).toEqual({ total: 8, runtime: 4, static: 2, needsR1: 0, notCourse: 2 });
   });
 
@@ -1401,6 +1404,8 @@ describe('R3 course wiring: every course is handled explicitly everywhere', () =
     const size: Record<string, number> = {};
     for (const w of wrong) for (const g of owners(w)) size[g] = (size[g] ?? 0) + 1;
     expect(size).toEqual(GAP_SIZES);
+    // the registry names the same gaps (SPEC-COURSE-REGISTRY §8.3: kept in the registry after step 3)
+    expect([...REGISTRY_KNOWN_GAPS].sort()).toEqual(Object.keys(KNOWN_GAPS).sort());
   });
 
   it('one-way ratchets: every file\'s count equals its ceiling, and nothing rises above main\'s ceilings unreviewed', () => {

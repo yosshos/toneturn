@@ -43,6 +43,9 @@ export interface CourseMode {
 export interface CourseEntry {
   readonly modes: readonly [CourseMode, ...CourseMode[]]; // [0] = main = today; modes[1..] read from step 9 only
   readonly familyPrefixes: readonly string[];
+  /** Family ids owned without (or against) a prefix (step 3, D4): the piano families with no prefix, and 'g-bass' (a bass
+   *  family whose id keeps the old g- prefix so stored progress stays valid). familyOwner reads these before the prefixes. */
+  readonly familyIds: readonly string[];
   readonly testCourse: boolean; // TestCourse (testPlacement.ts)
   readonly topTier: number; // courseTopTier (tiers.ts): voice 7, every other 8 (ear too)
   /** The areas the course's workout may draw area blocks from (COURSE_AREAS, step 2). */
@@ -63,35 +66,46 @@ export const INSTRUMENT_DEFS = {
 
 const T = (en: string, he: string): T2 => ({ en, he });
 export const COURSE_DEFS = {
-  ear: { modes: [{ id: 'ear', instrument: null, name: T('Ear', 'שמיעה'), fromSetting: null }], familyPrefixes: [], testCourse: false, topTier: 8, areas: ['pitch', 'time', 'memory', 'reading'],
+  ear: { modes: [{ id: 'ear', instrument: null, name: T('Ear', 'שמיעה'), fromSetting: null }], familyPrefixes: [], familyIds: [], testCourse: false, topTier: 8, areas: ['pitch', 'time', 'memory', 'reading'],
     placementSkills: ['degrees', 'intervals', 'pitch', 'absolute', 'chords', 'cadences', 'modes', 'rhythm-dictation', 'rhythm-reading', 'tempo', 'meter', 'sequences', 'rhythm', 'form', 'notes', 'theory', 'sight', 'dictation', 'transpose', 'expression'],
   },
-  voice: { modes: [{ id: 'voice', instrument: 'voice', name: T('Voice', 'קול'), fromSetting: null }], familyPrefixes: ['v-'], testCourse: true, topTier: 7, areas: ['voice'], placementSkills: null },
+  voice: { modes: [{ id: 'voice', instrument: 'voice', name: T('Voice', 'קול'), fromSetting: null }], familyPrefixes: ['v-'], familyIds: [], testCourse: true, topTier: 7, areas: ['voice'], placementSkills: null },
   keys: {
     modes: [
       { id: 'piano', instrument: 'piano', name: T('Piano', 'פסנתר'), fromSetting: null },
       { id: 'organ', instrument: 'organ', name: T('Organ', 'עוגב'), fromSetting: null },
     ],
     familyPrefixes: ['k-'],
+    familyIds: ['scales', 'arpeggios', 'cadences', 'fingers', 'control', 'advanced', 'harris', 'voicings', 'jazz', 'accomp'],
     testCourse: true,
     topTier: 8,
     areas: ['instrument'],
     placementSkills: null,
   },
-  guitar: { modes: [{ id: 'guitar', instrument: 'guitar', name: T('Guitar', 'גיטרה'), fromSetting: null }], familyPrefixes: ['g-'], testCourse: true, topTier: 8, areas: ['instrument'], placementSkills: null },
+  guitar: { modes: [{ id: 'guitar', instrument: 'guitar', name: T('Guitar', 'גיטרה'), fromSetting: null }], familyPrefixes: ['g-'], familyIds: [], testCourse: true, topTier: 8, areas: ['instrument'], placementSkills: null },
   bass: {
     modes: [
       { id: 'electric', instrument: 'bass', name: T('Electric bass', 'בס חשמלי'), fromSetting: null },
       { id: 'upright', instrument: 'upright', name: T('Double bass', 'קונטרבס'), fromSetting: { key: 'bassTuning', values: ['upright'] } },
     ],
     familyPrefixes: ['b-'],
+    familyIds: ['g-bass'],
     testCourse: true,
     topTier: 8,
     areas: ['instrument'],
     placementSkills: null,
   },
-  drums: { modes: [{ id: 'kit', instrument: 'drums', name: T('Drum kit', 'מערכת תופים'), fromSetting: null }], familyPrefixes: ['d-'], testCourse: true, topTier: 8, areas: ['instrument', 'time'], placementSkills: null },
+  drums: { modes: [{ id: 'kit', instrument: 'drums', name: T('Drum kit', 'מערכת תופים'), fromSetting: null }], familyPrefixes: ['d-'], familyIds: [], testCourse: true, topTier: 8, areas: ['instrument', 'time'], placementSkills: null },
 } as const satisfies { readonly [C in CourseId]: CourseEntry };
+
+/** Families with no owner course or instrument (D4): the player's own drills, transcriptions and the lick book. */
+export const UNOWNED_FAMILIES = ['custom', 'transcribe', 'licks'] as const;
+
+/** SPEC-COURSE-REGISTRY §2.2.1 / §8.3 (D11): the six wrong answers R1 keeps byte for byte, each by name. Every legacy view
+ *  in owner.ts that answers one of them names it at the branch; R3 (courseWiring KNOWN_GAPS) pins the same six names and
+ *  their values. Each is fixed alone in step 13, owner-visible. */
+export const KNOWN_GAPS = ['gBassAsGuitar', 'voiceAsKeysInSnapshot', 'voiceAsPianoInHub', 'unownedAsKeys', 'transcribeAsPianoEvenness', 'lickItemByIdSegment'] as const;
+export type KnownGap = (typeof KNOWN_GAPS)[number];
 
 // derived unions (D7): `as const satisfies`, not an annotation, so the literal flags survive
 type Defs = typeof INSTRUMENT_DEFS;

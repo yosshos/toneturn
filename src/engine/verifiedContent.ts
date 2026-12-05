@@ -20,6 +20,8 @@
 //
 // Pure: no imports from the engine (every catalogue imports this module).
 
+import { familyOwner, isKitFamily } from './registry/owner';
+
 export interface Claim {
   /** Stable id, named in docs/THEORY-QUESTIONS.md. */
   id: string;
@@ -288,10 +290,10 @@ export function itemIdVerified(itemId: string): boolean {
   const bl = BASS_KIND_LEVEL[`${fam}:${p[1] ?? ''}`];
   if (bl && !isVerified(`level:${bl}`)) return false;
   // a game's key takes ("k-game-call5432:game:…")
-  const g = /^[kgbv]-game-(.+)$/.exec(fam);
-  if (g) return isVerified(`game:${g[1]}`);
+  const g = familyOwner({ family: fam }, { legacy: 'gameVerified' }); // the registry's legacy view (SPEC-COURSE-REGISTRY step 3)
+  if (g !== null) return isVerified(`game:${g}`);
   // drum kinds are "<level>:<name>": the level decides
-  if (fam.startsWith('d-') && /^\d+$/.test(p[1] ?? '')) return isVerified(`level:${fam}-${p[1]}`);
+  if (isKitFamily(fam) && /^\d+$/.test(p[1] ?? '')) return isVerified(`level:${fam}-${p[1]}`);
   const op = itemId.match(/:op(\d+)(?::|$)/);
   return itemVerified(p[1] ?? '', op ? Number(op[1]) : undefined);
 }

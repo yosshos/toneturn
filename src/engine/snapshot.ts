@@ -9,6 +9,7 @@ import { channelProfile } from './drills/channel';
 import { PASS_DAYS, PASS_SHARE, PASS_TAKES } from './drills/ladder';
 import { courseFamilies, sectionOfFamily } from './courseSections';
 import type { CourseId } from './courses';
+import { familyOwner } from './registry/owner';
 import { parseBucket } from './practiceTime';
 
 export interface Snapshot {
@@ -178,12 +179,10 @@ export function stuckItems(items: Record<string, ItemState>): StuckItem[] {
     .map(({ last: _l, ...x }) => x);
 }
 
-/** The course a drill family belongs to (by its prefix). */
+/** The course a drill family belongs to (by its prefix): the registry's legacy view (SPEC-COURSE-REGISTRY step 3; today's
+ *  answers kept, gaps voiceAsKeysInSnapshot / gBassAsGuitar / unownedAsKeys). */
 export function courseOfFamily(f: string): CourseId {
-  if (f.startsWith('g-')) return 'guitar';
-  if (f.startsWith('b-')) return 'bass';
-  if (f.startsWith('d-')) return 'drums';
-  return 'keys';
+  return familyOwner({ family: f }, { legacy: 'courseOfFamily' });
 }
 
 /** The area an item counts in: the course section of its family, or "lick" for the lick book. */
