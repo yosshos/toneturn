@@ -6,7 +6,8 @@ import { COURSE_IDS, courseOfPlayed, type CourseId } from '../src/engine/courses
 import { dailyQuests, eventCourse, questInputsFor, type QuestSource } from '../src/engine/quests';
 import { drillEvents } from '../src/engine/drills/events';
 import { families, levelDrills } from '../src/engine/drills/plan';
-import type { Instrument, TakeMetrics } from '../src/engine/drills/types';
+import type { DrillSettings, TakeMetrics } from '../src/engine/drills/types';
+type Instrument = NonNullable<DrillSettings['instrument']>;
 import { lickEvents, type Lick } from '../src/engine/licks';
 import type { LickInstrument } from '../src/engine/licks';
 import type { RatingEvent } from '../src/engine/rating';
