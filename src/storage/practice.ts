@@ -67,6 +67,28 @@ let tail: { kind: PracticeKind; course: CourseId | ''; ms: number; timer: Return
  */
 let run: { ms: number; last: number } = { ms: 0, last: 0 };
 export const RUN_STALE_MS = 20 * 60_000;
+/** The run's measured time on the device (2026-12-05, never lose progress): a run whose app was closed before its row
+ *  was written is recovered at the next start (storage/openRun.ts), and its row takes this time as its duration. */
+const RUN_KEY = 'toneturn.practice.run';
+let runLoaded = false;
+function loadRun() {
+  if (runLoaded) return;
+  runLoaded = true;
+  try {
+    const r = JSON.parse(ls()?.getItem(RUN_KEY) ?? 'null') as { ms?: unknown; last?: unknown } | null;
+    if (r && typeof r.ms === 'number' && typeof r.last === 'number' && r.ms > 0 && run.ms === 0) run = { ms: r.ms, last: r.last };
+  } catch {
+    /* ignore */
+  }
+}
+function saveRunMs() {
+  try {
+    if (run.ms > 0) ls()?.setItem(RUN_KEY, JSON.stringify(run));
+    else ls()?.removeItem(RUN_KEY);
+  } catch {
+    /* ignore */
+  }
+}
 const listeners = new Set<() => void>();
 const dayListeners = new Set<(day: string) => void>();
 let notifiedDay = '';
@@ -248,14 +270,25 @@ export function bookDrillTake(state: ItemState, prev: ItemState | undefined, ver
   // a level-test take's lap is never a technique run's (A-PM-3 step 6): it stays out of the next row's duration
   if (kind === 'test') return;
   const now = Date.now();
+  loadRun();
   run = { ms: (now - run.last > RUN_STALE_MS ? 0 : run.ms) + ms, last: now };
+  saveRunMs();
 }
 
 /** The measured time of the technique run so far (its takes' laps), and a fresh start. */
 function takeRun(): number {
+  loadRun();
   const ms = Date.now() - run.last > RUN_STALE_MS ? 0 : run.ms;
   run = { ms: 0, last: 0 };
+  saveRunMs();
   return ms;
+}
+
+/** A run recovered after the app closed (storage/openRun.ts): the time its takes measured, kept on the device, when its
+ *  last lap is the run's own (within RUN_STALE_MS of its last take); never stale, since it was measured before closing. */
+export function recoveredRunMs(lastTakeAt: number): number {
+  loadRun();
+  return run.ms > 0 && Math.abs(run.last - lastTakeAt) <= RUN_STALE_MS ? run.ms : 0;
 }
 
 type ResultLike = { sessionId: string; lessonId: string; firstTry: number; total: number; durationMs?: number; note?: string; course?: CourseId; items?: { skill: string }[]; xpCounted?: boolean };
@@ -337,6 +370,8 @@ export function _resetPractice(l?: PracticeLedger) {
   tail = null;
   notifiedDay = '';
   run = { ms: 0, last: 0 };
+  runLoaded = false;
+  saveRunMs();
 }
 /** Tests: add measured time to the clock as if the player had been active. */
 export function _addPending(ms: number, kind: PracticeKind = 'technique') {

@@ -351,7 +351,8 @@ import { drumStyleBlock, DRUM_GROOVE_MINUTES } from '../engine/drills/drumStyleB
 import { STYLE_SHARE, weekKeyForLevel } from '../engine/drills/todayPlan';
 import { families } from '../engine/drills/plan';
 import { snapshotExtra } from './snapshotInputs';
-import { addJournalNote, loadLedger, installPracticeClock, onMeasuredDay, recordPlateauTry, setPracticeContext, subscribePractice } from '../storage/practice';
+import { addJournalNote, loadLedger, installPracticeClock, onMeasuredDay, recordPlateauTry, recoveredRunMs, setPracticeContext, subscribePractice } from '../storage/practice';
+import { clearOpenRun, noteOpenRun, orphanRow, remainingTally, takeOrphanRun } from '../storage/openRun';
 import { otherKey, stepBack, type PlateauFinding } from '../engine/plateau';
 import { Icon } from './icons';
 import { registerLangSetter } from './langSwitch';
@@ -468,6 +469,17 @@ export function App() {
   // write (high-waters, course level, level-up log) seeds at load and runs at each session end (SessionEnd, the Ear round)
   registerFromProgress(progress);
   useAxisSessionWriter(settings?.activeCourse, progressReady, false, setProgress);
+  // 2026-12-05 (never lose progress): a technique run the app closed in the middle of writes its row now, dated at its
+  // last take, with the time its takes measured — so Progress, the streak and the teacher see the session
+  useEffect(() => {
+    if (!progressReady) return;
+    const o = takeOrphanRun();
+    if (!o) return;
+    void store
+      .recordCompletion(orphanRow(o, recoveredRunMs(o.lastAt)))
+      .then(setProgress)
+      .catch(() => {});
+  }, [progressReady]);
   // §3.3 the Ear promotion round on screen (route 'earround')
   const [earRound, setEarRound] = useState<{ area: EarArea; offer: RoundOffer } | null>(null);
   // SPEC-LEVEL-TEST §12 / SPEC-PLACEMENT §9.6: the level-test migration, once per device (idempotent rows)
@@ -1531,8 +1543,9 @@ export function App() {
   /** The row a run's tally writes (the repertoire branch iff `drillFrom === 'repertoire'` and `rep`; else its label). */
   const writeRunRow = (run: AppRun, takes = 0, clean = 0): Promise<Progress> | null => {
     const row = runRow(run, takes, clean);
-    if (!row) return null;
+    if (!row) return (clearOpenRun(String(run.startedAt)), null);
     if (row.kind === 'rep') {
+      clearOpenRun(String(run.startedAt));
       const rp = row.rep as { course: RepCourse; id: string; at?: number };
       noteRepStyle(rp);
       return drillWrites.current.then(() => store.recordCompletion(repResult(rp.course, rp.id, row.clean / row.takes, row.xp, new Date(), true)));
@@ -1558,6 +1571,8 @@ export function App() {
   /** `detachRun()`: an own exit takes the run and its step without writing; the later go() finds nothing to end. */
   const detach = (): { run: AppRun | null; step: PStep | null } => {
     const d = detachRun(runRef.current as unknown as ActiveRun | null, pendingRef.current);
+    // the caller writes the row (or there is none): the run is no longer open on this device
+    if (runRef.current) clearOpenRun(String(runRef.current.startedAt));
     runRef.current = null;
     pendingRef.current = d.pending as PendingT;
     return { run: d.run as unknown as AppRun | null, step: d.step };
@@ -2774,16 +2789,23 @@ export function App() {
     if (!runRef.current) onRouteApp(routeRef.current ?? route);
     const run = runRef.current;
     if (!run) return;
-    runRef.current = { ...run, tally: { takes: run.tally.takes + 1, clean: run.tally.clean + (verdict === 'clean' ? 1 : 0), xp: run.tally.xp + xp } };
+    const next = { ...run, tally: { takes: run.tally.takes + 1, clean: run.tally.clean + (verdict === 'clean' ? 1 : 0), xp: run.tally.xp + xp } };
+    runRef.current = next;
+    // never lose progress (storage/openRun.ts): the tally survives a closed app; the next start writes its row
+    noteOpenRun({ id: String(next.startedAt), label: next.label, course: settings?.activeCourse ?? null, ...next.tally, lastAt: Date.now() });
   };
   /** Every technique session — path, workout, free practice, songs, the playing test — is one result: the streak, the
    * teacher's view and the server's weekly XP see it (its XP was already counted take by take on this device). */
   // TV §4.2.1: the run's tally (detached or ended by the caller); null synchronously at 0 takes, else the row after the
   // last take's write (so its XP is in openTakeXp before the row subtracts it).
-  const techResult = (lessonId: string, takes: number | undefined, clean: number | undefined, run: Pick<AppRun, 'tally'> | null): Promise<Progress> | null => {
-    const t0 = Math.max(takes ?? 0, run?.tally.takes ?? 0);
-    const c0 = Math.max(clean ?? 0, run?.tally.clean ?? 0);
-    const xp = run?.tally.xp ?? 0;
+  const techResult = (lessonId: string, takes: number | undefined, clean: number | undefined, run: (Pick<AppRun, 'tally'> & { startedAt?: number }) | null): Promise<Progress> | null => {
+    const id = run?.startedAt !== undefined ? String(run.startedAt) : null;
+    clearOpenRun(id);
+    // a recovery at another tab's start already wrote part of this run: only the rest
+    const left = remainingTally(id, { takes: Math.max(takes ?? 0, run?.tally.takes ?? 0), clean: Math.max(clean ?? 0, run?.tally.clean ?? 0), xp: run?.tally.xp ?? 0 });
+    const t0 = left.takes;
+    const c0 = left.clean;
+    const xp = left.xp;
     if (!t0) return null;
     const course = settings?.activeCourse;
     const at = new Date().toISOString();
@@ -5058,7 +5080,6 @@ export function App() {
           t={t}
           lang={s.uiLang}
           progress={progress}
-          matrix={() => projectionInput(s, drillSettingsOf(s), progress.drillItems ?? {}, startsNow())}
           links={
             // 2026-11-29: one list with one icon column (the diary's big "16 s" squeezed its row, the log row had no icon).
             // 2026-12-04: the rows and their order are the registry's (the side menu's Progress lists the same).

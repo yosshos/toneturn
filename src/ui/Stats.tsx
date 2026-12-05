@@ -55,13 +55,16 @@ export function monthLevelUps(records: readonly LevelUp[], month: string): Level
   }
   return [...best.values()].filter((r) => r.area !== '*' || r.to >= 1).sort((a, b) => (a.area === '*' ? 1 : 0) - (b.area === '*' ? 1 : 0) || b.to - a.to);
 }
-import { resultMinutesByDay } from '../engine/resultMinutes';
+import { maxByDay, resultMinutesByDay, resultMsByDay } from '../engine/resultMinutes';
 import { isXpOnly } from '../engine/xpOnly';
+import { resultKind } from '../engine/resultKind';
 
-/** AUDIT-5 #1: the stats days with the practice clock's measured time (lessons, technique, games, songs …). */
-function usePracticeDays(days: StatsDays | undefined): StatsDays | undefined {
+/** AUDIT-5 #1: the stats days with the practice clock's measured time (lessons, technique, games, songs …). 2026-12-05:
+ *  per day the larger of this device's clock and the synced results' durations (as Overview's week), so practice on
+ *  another device is never "not measured yet" here. */
+function usePracticeDays(days: StatsDays | undefined, history: readonly LessonResult[]): StatsDays | undefined {
   const l = useLedger();
-  return useMemo(() => withLedgerMs(days, msByDay(l), () => ({ items: 0, correct: 0, ms: 0, xp: 0, sessions: 0, byArea: {} })), [days, l]);
+  return useMemo(() => withLedgerMs(days, maxByDay(msByDay(l), resultMsByDay(history, dayOfIso)), () => ({ items: 0, correct: 0, ms: 0, xp: 0, sessions: 0, byArea: {} })), [days, l, history]);
 }
 
 type L = { en: string; he: string };
@@ -170,8 +173,6 @@ export interface ProgressTabsProps {
   onOpenSession?: (sessionId: string) => void;
   /** Start on a tab (e.g. from a "what's new" link). */
   initial?: ProgressTab | string;
-  /** Phase 8 (D5): the key × exercise matrix for measured time and the projection ("Over time" only). */
-  matrix?: () => import('./ProgressOverTime').ProjectionInput | null;
 }
 
 /** The over-time charts' names (PM §8.6, G2-i): a course section or an Ear area reads as its v7 area's English name
@@ -220,7 +221,7 @@ export function ProgressTabs(props: ProgressTabsProps) {
       </div>
       <div role="tabpanel" id={`ps-panel-${tab}`} aria-labelledby={`ps-tab-${tab}`} className="ps-panel">
         {tab === 'overview' && <OverviewView {...props} />}
-        {tab === 'time' && <ProgressOverTime lang={lang} areaName={(a) => areaLabel(a, lang)} course={courseId} matrix={courseId === 'keys' || courseId === 'guitar' || courseId === 'bass' ? props.matrix : undefined} resultMinutes={resMin} />}
+        {tab === 'time' && <ProgressOverTime lang={lang} areaName={(a) => areaLabel(a, lang)} course={courseId} resultMinutes={resMin} />}
         {tab === 'skills' && (props.map ?? props.children)}
         {tab === 'activity' && <ActivityView {...props} />}
         {tab === 'badges' && props.badges}
@@ -341,7 +342,7 @@ export function ActivityView(props: ProgressTabsProps) {
   const ps = P(progress);
   const [frame] = useStatsFrame();
   const day = today();
-  const timed = usePracticeDays(ps.statsDays);
+  const timed = usePracticeDays(ps.statsDays, progress.history ?? []);
   const tot = useMemo(() => frameTotals(timed, frame, day), [timed, frame, day]);
   return (
     <div className="ps-view">
@@ -363,7 +364,7 @@ export function ActivityView(props: ProgressTabsProps) {
 export function ActivityCalendar({ progress, lang }: { progress: Progress; lang: Lang }) {
   const ps = P(progress);
   const day = today();
-  const timedDays = usePracticeDays(ps.statsDays);
+  const timedDays = usePracticeDays(ps.statsDays, progress.history ?? []);
   const weeks = useMemo(() => activityCalendar(timedDays, day, 53, practiceDays(progress)), [timedDays, day, progress]);
   const cell = 11;
   const gap = 2;
@@ -515,6 +516,14 @@ export function InsightsView({ lang, progress, folded }: ProgressTabsProps & { f
 
 // ======================================================================= History (S17; PM §6.19: filter by kind, no area)
 
+/** PM §6.19 (2026-12-05): a row is named by its kind (the TV kind table, engine/resultKind.ts) — a drills session reads
+ *  "Drills", the piece coach "Pieces and tunes", Improvise "Improvising"; never every row "Lessons". */
+export function rowKindLabel(s: { sessionId: string; lessonId: string }, k: SessionKind, lang: Lang): string {
+  const rk = resultKind(s.sessionId, s.lessonId);
+  const name = rk === 'technique' && !s.lessonId.startsWith('vocal') ? KIND_NAME.technique : rk === 'repertoire' ? KIND_NAME.repertoire : rk === 'improv' ? KIND_NAME.improv : null;
+  return name ? kindLabel(name.en, name.he, lang) : SX.kinds[k][lang];
+}
+
 export function HistoryView({ lang, progress, onOpenSession, folded }: ProgressTabsProps & { folded?: boolean }) {
   const ps = P(progress);
   const [frame] = useStatsFrame();
@@ -544,7 +553,7 @@ export function HistoryView({ lang, progress, onOpenSession, folded }: ProgressT
               <button className="ps-hrow" onClick={() => onOpenSession?.(r.s.sessionId)} disabled={!onOpenSession}>
                 <span className="ps-dot" aria-hidden="true" />
                 <span className="ps-h-main">
-                  <b>{SX.kinds[r.kind][lang]}</b>
+                  <b data-row-kind={resultKind(r.s.sessionId, r.s.lessonId)}>{rowKindLabel(r.s, r.kind, lang)}</b>
                   <small className="field-hint">{fmtDay(r.day, lang)}</small>
                 </span>
                 <span className="ps-h-facts">
