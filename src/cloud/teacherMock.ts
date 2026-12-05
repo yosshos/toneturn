@@ -2,6 +2,8 @@
 // where this device is both the teacher and a student. The e2e suite and local checks of the phrase assignment flow
 // use it; production never loads this module (teacher.ts imports it only when teacherMockOn()).
 
+import { addDaysISO, groupSessions, type Part } from '../engine/teacherView';
+
 type Row = Record<string, unknown>;
 interface Db {
   assignments: Row[];
@@ -28,6 +30,59 @@ const load = (): Db => {
 const save = (d: Db) => localStorage.setItem(KEY, JSON.stringify(d));
 const id = () => `m${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
 export const MOCK_CLASS = 'demo-class';
+
+// TV phase 1: a few weeks of practice per mock student (deterministic), the overview row and the student page.
+const today = () => new Date().toISOString().slice(0, 10);
+const practisedOn = (i: number, k: number) => (i === 3 ? k >= 6 && k % 3 === 0 : (k * (i + 2)) % 5 !== 0);
+const mockDays = (i: number) =>
+  Array.from({ length: 28 }, (_, k) => ({ d: addDaysISO(today(), -k), k }))
+    .filter(({ k }) => practisedOn(i, k))
+    .map(({ d, k }) => ({ d, p: 1 as const, m: 10 + ((k * 7 + i * 3) % 25) }));
+function mockRow(user_id: string, name: string, i: number, enr?: Row): Row {
+  const days = mockDays(i);
+  return {
+    user_id, name, readable: true, status: enr?.status ?? 'active', lesson_dow: enr?.lesson_dow ?? [2, 4, null, 0][i] ?? null,
+    joined_at: addDaysISO(today(), -40), floor_day: addDaysISO(today(), -40), practice_28: days,
+    days_14: days.filter((x) => x.d > addDaysISO(today(), -14)).length,
+    minutes_7: days.filter((x) => x.d > addDaysISO(today(), -7)).reduce((s, x) => s + x.m, 0), self_minutes_7: i === 1 ? 20 : 0,
+    last_practice_day: days[0]?.d ?? null, last_practice_part: days[0] ? 'evening' : null,
+    waiting: i === 2 ? 1 : 0, due_soon: 0, synced_24h: true, stuck_item: i === 1 ? 'scales-maj:rh:2' : null, closed_7: i === 0 ? 2 : 0, closed_28: i === 0 ? 3 : 1,
+    week_xp: [240, 0, 80, 0][i], streak: [12, 0, 3, 0][i], league: [3, null, 1, null][i],
+    course_levels: { keys: { l: [2, 1, 0, 3][i], u: addDaysISO(today(), -2), a: { technique: { l: 2, i: 0.4 }, harmony: { l: 1, i: 0.7 } } }, ear: { a: { melody: { l: 0, i: 0.3 } } } },
+  };
+}
+function mockStudent(id: string, enr?: Row): Row {
+  const i = Math.max(0, MOCK_STUDENTS.findIndex(([u]) => u === id));
+  const row = mockRow(id, MOCK_STUDENTS[i]?.[1] ?? 'Student', i, enr);
+  const rows = Array.from({ length: 84 }, (_, k) => k).filter((k) => practisedOn(i, k % 28)).flatMap((k) => {
+    const base = Date.parse(addDaysISO(today(), -k) + 'T17:00:00Z');
+    return [
+      { completedAt: base, durationMs: 600_000, kind: 'technique', lessonId: 'technique', clean: 6 },
+      { completedAt: base + 30 * 60_000, durationMs: 300_000, kind: 'technique', lessonId: 'technique', clean: 3 },
+      ...(k % 4 === 0 ? [{ completedAt: base + 3 * 3600_000, durationMs: 480_000, kind: 'ear', lessonId: 'intervals', clean: 8 }] : []),
+    ];
+  });
+  const part = (ms: number): Part => { const h = new Date(ms).getUTCHours(); return h >= 5 && h < 12 ? 'morning' : h < 17 && h >= 12 ? 'afternoon' : h >= 17 && h < 22 ? 'evening' : 'night'; };
+  const sessions = groupSessions(rows, (ms) => new Date(ms).toISOString().slice(0, 10), part);
+  const byDay = new Map<string, Row>();
+  for (const s of sessions) {
+    const cur = (byDay.get(s.day) ?? { day: s.day, practised: true, minutes: 0, self_minutes: 0, unknown_rows: 0, kinds: {} }) as { minutes: number; kinds: Record<string, number> } & Row;
+    cur.minutes += s.minutes;
+    cur.kinds[s.kind] = (cur.kinds[s.kind] ?? 0) + s.minutes;
+    byDay.set(s.day, cur);
+  }
+  return {
+    enrolment: { name: row.name, lesson_dow: row.lesson_dow, status: row.status, joined_at: row.joined_at, share_history: false, floor_day: row.floor_day },
+    profile: { week_xp: row.week_xp, total_xp: 1200, streak: row.streak, league: row.league },
+    levels: row.course_levels,
+    days: [...byDay.values()].sort((a, b) => String(a.day).localeCompare(String(b.day))),
+    sessions,
+    tests: i === 0 ? [{ day: addDaysISO(today(), -9), course: 'keys', complete: true }] : [],
+    snapshots: [],
+    submissions: [],
+    starts: [],
+  };
+}
 
 export async function mockTeacherRpc(fn: string, a: Record<string, unknown>): Promise<unknown> {
   const d = load();
@@ -104,11 +159,17 @@ export async function mockTeacherRpc(fn: string, a: Record<string, unknown>): Pr
             kind: 'group',
             code_expires_at: null,
             assignments: [],
-            students: MOCK_STUDENTS.map(([user_id, name]) => ({ user_id, name, lessons_done: 3, week_xp: 120, streak: 2, last_active: new Date().toISOString(), skills: {} })),
+            week_tz: 'UTC',
+            week_start: 0,
+            students: MOCK_STUDENTS.map(([user_id, name], i) => mockRow(user_id, name, i, d.students?.[user_id])),
           },
         ],
         member_of: [{ id: MOCK_CLASS, name: 'Demo', kind: 'group', teacher: 'Teacher', assignments: [] }],
       };
+    case 'toneturn_teacher_student':
+      return mockStudent(String(a.p_student), d.students?.[String(a.p_student)]);
+    case 'toneturn_class_set_week':
+      return null;
     case 'toneturn_my_assignments':
       return d.assignments.filter((x) => !x.archived_at && (!x.student_id || x.student_id === 'me')).map((x) => ({ ...x, personal: !!x.student_id, submissions: d.submissions.filter((s) => s.assignment_id === x.id).reverse() }));
     default:

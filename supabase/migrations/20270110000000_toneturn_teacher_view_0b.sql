@@ -22,8 +22,8 @@
 --   5. `toneturn_my_classes` (V1, P4, N9): named exceptions null; the friend floor (week XP in the student's own week,
 --      total XP, the reported streak, game bests, country, avatar, photo by privacy); the league from this UTC week's
 --      `toneturn_leagues` row only; `course_levels` as a ≤ 512-byte projection (l, u, top two areas {l, i}), whatever
---      shareStats says (owner R1); `done` floored; the floored practice fields `days_14`, `practice_days_14`,
---      `minutes_7`, `self_minutes_7`, `last_practice_day`, `last_practice_part`; and the row inputs the overview needs:
+--      shareStats says (owner R1); `done` floored; the floored practice fields `days_14`, `practice_28` (per
+--      day {d, p: practised, m: measured min} over 28 days, for the overview's window and strip), `minutes_7`, `self_minutes_7`, `last_practice_day`, `last_practice_part`; and the row inputs the overview needs:
 --      `status`, `lesson_dow`, `joined_at`, `floor_day`, `waiting`, `due_soon`, `synced_24h`, `stuck_item`,
 --      `closed_7`, `closed_28`. All only for can_read students (others: id and name only);
 --   6. `toneturn_class_vocal` floored (can_read, rows from the floor, the per-teacher name);
@@ -262,14 +262,18 @@ begin
   end if;
   select * into p from public.toneturn_profiles x where x.id = p_student;
   select * into e from public.toneturn_teacher_students x where x.teacher = p_teacher and x.student = p_student;
+  -- one row per day (measured_minutes repeats the day fields on each kind row)
   select
-    count(distinct m.day) filter (where m.practised and m.day >= today - 13) as d14,
-    coalesce(jsonb_agg(distinct to_char(m.day, 'YYYY-MM-DD')) filter (where m.practised and m.day >= today - 13), '[]'::jsonb) as days14,
-    coalesce(sum(m.minutes) filter (where m.day >= today - 6), 0) as m7,
-    max(m.day) filter (where m.practised) as lastd
+    count(*) filter (where t.pr and t.day >= today - 13) as d14,
+    coalesce(jsonb_agg(jsonb_strip_nulls(jsonb_build_object('d', to_char(t.day, 'YYYY-MM-DD'), 'p', case when t.pr then 1 end,
+                                                            'm', case when t.m > 0 then round(t.m) end)) order by t.day)
+             filter (where t.day >= today - 27 and (t.pr or t.m > 0)), '[]'::jsonb) as days28,
+    coalesce(sum(t.m) filter (where t.day >= today - 6), 0) as m7,
+    coalesce(sum(t.sm) filter (where t.day >= today - 6), 0) as sm7,
+    max(t.day) filter (where t.pr) as lastd
   into mm
-  from public.toneturn_measured_minutes(p_student, greatest(fl, today - 120), today, tz) m;
-  -- self minutes are per day (repeated on each kind row): one value per day
+  from (select m.day, bool_or(m.practised) as pr, coalesce(sum(m.minutes), 0) as m, max(m.self_minutes) as sm
+        from public.toneturn_measured_minutes(p_student, greatest(fl, today - 120), today, tz) m group by m.day) t;
   last_day := mm.lastd;
   if last_day is not null then
     select public.toneturn_part_of_day(x.completed_at, tz) into last_part from public.toneturn_lesson_results x
@@ -303,10 +307,9 @@ begin
     'floor_day', to_char(fl, 'YYYY-MM-DD'),
     -- practice, floored (§4.2 practice days, measured minutes; times only as part of day)
     'days_14', coalesce(mm.d14, 0),
-    'practice_days_14', mm.days14,
+    'practice_28', mm.days28,
     'minutes_7', round(coalesce(mm.m7, 0)),
-    'self_minutes_7', round(coalesce((select sum(t.s) from (select distinct m.day, m.self_minutes as s
-                         from public.toneturn_measured_minutes(p_student, greatest(fl, today - 6), today, tz) m) t), 0)),
+    'self_minutes_7', round(coalesce(mm.sm7, 0)),
     'last_practice_day', to_char(last_day, 'YYYY-MM-DD'),
     'last_practice_part', last_part,
     -- the overview's order and status inputs

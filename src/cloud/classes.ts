@@ -2,6 +2,7 @@
 
 import { supabase } from './cloud';
 import { teacherBackend, teacherMockOn, type AssignChannel, type AssignOpts } from './teacher';
+import { tvRowFromRaw, type TvRow } from '../engine/teacherView';
 
 export interface Assignment {
   id: string;
@@ -43,6 +44,11 @@ export interface TeachingClass {
   codeExpiresAt: string | null;
   assignments: (Assignment & { done: number })[];
   students: StudentRow[];
+  /** SPEC-TEACHER-VIEW §3.1: the overview rows (floored practice, status and order inputs, the profile line). */
+  rows: TvRow[];
+  /** R6: the class week the teacher's client wrote (UTC / Monday until set). */
+  weekTz: string;
+  weekStart: number;
 }
 export interface MemberClass {
   id: string;
@@ -90,7 +96,7 @@ export function withAssignOpts<A extends Assignment>(as: A[], opts: Record<strin
 }
 
 export function classesFromRaw(r: {
-  teaching: { id: string; code: string; name: string; kind?: ClassKind; code_expires_at?: string | null; assignments: (RawA & { done: number })[]; students: { user_id: string; name: string; lessons_done: number; week_xp: number; streak: number; last_active: string | null; skills: Record<string, { n: number; correct: number }>; rating?: number | null; rating_provisional?: boolean | null }[] }[];
+  teaching: { id: string; code: string; name: string; kind?: ClassKind; code_expires_at?: string | null; week_tz?: string | null; week_start?: number | null; assignments: (RawA & { done: number })[]; students: ({ user_id: string; name: string; lessons_done: number | null; week_xp: number | null; streak: number | null; last_active: string | null; skills: Record<string, { n: number; correct: number }> | null; rating?: number | null; rating_provisional?: boolean | null } & Record<string, unknown>)[] }[];
   member_of: { id: string; name: string; kind?: ClassKind; teacher: string; assignments: (RawA & { done: boolean })[] }[];
 }): MyClasses {
   return {
@@ -101,7 +107,10 @@ export function classesFromRaw(r: {
       kind: c.kind ?? 'group',
       codeExpiresAt: c.code_expires_at ?? null,
       assignments: c.assignments.map((a) => ({ ...asA(a), done: Number(a.done) })),
-      students: c.students.map((s) => ({ userId: s.user_id, name: s.name, lessonsDone: Number(s.lessons_done), weekXp: Number(s.week_xp), streak: Number(s.streak ?? 0), lastActive: s.last_active, skills: s.skills ?? {}, rating: s.rating ?? null, ratingProvisional: !!s.rating_provisional })),
+      students: c.students.map((s) => ({ userId: s.user_id, name: s.name, lessonsDone: Number(s.lessons_done ?? 0), weekXp: Number(s.week_xp ?? 0), streak: Number(s.streak ?? 0), lastActive: s.last_active, skills: s.skills ?? {}, rating: s.rating ?? null, ratingProvisional: !!s.rating_provisional })),
+      rows: c.students.map((s) => tvRowFromRaw(s)),
+      weekTz: c.week_tz || 'UTC',
+      weekStart: c.week_start ?? 1,
     })),
     memberOf: r.member_of.map((c) => ({ id: c.id, name: c.name, kind: c.kind ?? 'group', teacher: c.teacher, assignments: c.assignments.map((a) => ({ ...asA(a), done: !!a.done })) })),
   };
@@ -137,6 +146,8 @@ export const joinClass = (code: string, p: { name?: string | null; birthYear?: n
   rpc<string>('toneturn_class_join', { p_code: code, p_name: p.name ?? null, p_birth_year: p.birthYear ?? null });
 /** A new join code; expires: true = 14 days, false = never, undefined = by kind (a group 14 days, a studio never). */
 export const newClassCode = (id: string, expires?: boolean) => rpc<string>('toneturn_class_new_code', { p_class: id, p_expires: expires ?? null });
+/** R6: the teacher's client writes its zone and week start into the class (validated by the server). */
+export const setClassWeek = (id: string, tz: string, weekStart: number) => rpc<void>('toneturn_class_set_week', { p_class: id, p_tz: tz, p_week_start: weekStart });
 export const leaveClass = (id: string) => rpc<void>('toneturn_class_leave', { p_class: id });
 export const deleteClass = (id: string) => rpc<void>('toneturn_class_delete', { p_class: id });
 export const assignLesson = (classId: string, lessonId: string, dueOn: string | null) => rpc<string>('toneturn_class_assign', { p_class: classId, p_lesson: lessonId, p_due: dueOn });

@@ -89,7 +89,9 @@ begin
   select x into n from jsonb_array_elements(c -> 'students') x where x ->> 'user_id' = '00000000-0000-4000-8000-0000000007b4';
   assert s is not null, 'tv-myclasses: S is listed';
   assert (s ->> 'days_14')::int = 1, 'tv-myclasses-floor: the pre-join practice day counts (days_14 = ' || (s ->> 'days_14') || ')';
-  assert jsonb_array_length(s -> 'practice_days_14') = 1, 'tv-myclasses-floor: practice_days_14 holds a pre-join day';
+  assert (select count(*) from jsonb_array_elements(s -> 'practice_28') x where x ? 'p') = 1, 'tv-myclasses-floor: practice_28 holds a pre-join day';
+  assert not exists (select 1 from jsonb_array_elements(s -> 'practice_28') x where (x ->> 'd')::date < (now() at time zone 'UTC')::date - 3), 'tv-myclasses-floor: a pre-join day in practice_28';
+  assert not exists (select 1 from jsonb_array_elements(s -> 'practice_28') x where x -> 'm' = '0'::jsonb), 'tv-no-zero-leak: a 0-minute day in practice_28';
   assert (s ->> 'minutes_7')::numeric = 10, 'tv-measured-minutes: S minutes_7 is ' || (s ->> 'minutes_7') || ', want 10 (3 s row unknown, snapshot 4 < rows 10)';
   assert s ->> 'floor_day' = to_char((now() at time zone 'UTC')::date - 3, 'YYYY-MM-DD'), 'tv-myclasses: floor_day';
   assert s -> 'rating' = 'null'::jsonb and s -> 'lessons_done' = 'null'::jsonb and s -> 'last_active' = 'null'::jsonb and s -> 'skills' = 'null'::jsonb,
@@ -103,7 +105,7 @@ begin
     'tv-no-zero-leak: an unreadable member leaks keys: ' || q::text;
   -- the member with no practice: null last day, 0-day count only as a count, no practised days
   assert n -> 'last_practice_day' = 'null'::jsonb, 'tv-no-zero-leak: N last_practice_day must be null';
-  assert jsonb_array_length(n -> 'practice_days_14') = 0, 'tv-no-zero-leak: N has practice days';
+  assert jsonb_array_length(n -> 'practice_28') = 0, 'tv-no-zero-leak: N has practice days';
   assert n -> 'last_practice_part' = 'null'::jsonb, 'tv-no-zero-leak: N part of day must be null';
   assert not exists (select 1 from jsonb_array_elements(c -> 'students') x where x ->> 'user_id' = '00000000-0000-4000-8000-0000000007c1'),
     'tv-myclasses: a stranger is listed';
