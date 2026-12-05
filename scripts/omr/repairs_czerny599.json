@@ -1,0 +1,3535 @@
+{
+ "_about": "Note-value repairs made by scripts/omr/repair.py before scripts/omr/check.py (run 2026-12-06, the 0.178 OMR set): per étude every change (bar, before -> after, repair class) and the bars left alone with the reason. admitted = the étude then passed every check of check.py and the round trip of scripts/mutopia/verify.ts. Regenerated with each repair run.",
+ "czerny-599-11": {
+  "admitted": false,
+  "repairs": [],
+  "notRepaired": [
+   {
+    "bar": 7,
+    "why": "voice 1: no unique fit (printed values give 8, the bar asks 4)"
+   }
+  ]
+ },
+ "czerny-599-12": {
+  "admitted": false,
+  "repairs": [
+   {
+    "bar": 10,
+    "staff": 1,
+    "voice": "1",
+    "at": "3/2",
+    "pitches": [
+     76
+    ],
+    "before": "eighth.",
+    "after": "eighth",
+    "classes": [
+     "dot-"
+    ]
+   }
+  ],
+  "notRepaired": [
+   {
+    "bar": 7,
+    "why": "voice 5: no unique fit (printed values give 9/2, the bar asks 4)"
+   }
+  ]
+ },
+ "czerny-599-14": {
+  "admitted": false,
+  "repairs": [
+   {
+    "bar": 4,
+    "staff": 2,
+    "voice": "5",
+    "at": "0",
+    "pitches": [
+     60
+    ],
+    "before": "quarter",
+    "after": "eighth",
+    "classes": [
+     "value"
+    ]
+   },
+   {
+    "bar": 4,
+    "staff": 2,
+    "voice": "5",
+    "at": "1",
+    "pitches": [
+     67
+    ],
+    "before": "quarter",
+    "after": "eighth",
+    "classes": [
+     "value"
+    ]
+   },
+   {
+    "bar": 4,
+    "staff": 2,
+    "voice": "5",
+    "at": "2",
+    "pitches": [
+     64
+    ],
+    "before": "quarter",
+    "after": "eighth",
+    "classes": [
+     "value"
+    ]
+   },
+   {
+    "bar": 4,
+    "staff": 2,
+    "voice": "5",
+    "at": "3",
+    "pitches": [
+     67
+    ],
+    "before": "quarter",
+    "after": "eighth",
+    "classes": [
+     "value"
+    ]
+   },
+   {
+    "bar": 4,
+    "staff": 2,
+    "voice": "5",
+    "at": "4",
+    "pitches": [
+     60
+    ],
+    "before": "quarter",
+    "after": "eighth",
+    "classes": [
+     "value"
+    ]
+   },
+   {
+    "bar": 4,
+    "staff": 2,
+    "voice": "5",
+    "at": "5",
+    "pitches": [
+     67
+    ],
+    "before": "quarter",
+    "after": "eighth",
+    "classes": [
+     "value"
+    ]
+   },
+   {
+    "bar": 4,
+    "staff": 2,
+    "voice": "5",
+    "at": "6",
+    "pitches": [
+     64
+    ],
+    "before": "quarter",
+    "after": "eighth",
+    "classes": [
+     "value"
+    ]
+   },
+   {
+    "bar": 4,
+    "staff": 2,
+    "voice": "5",
+    "at": "7",
+    "pitches": [
+     67
+    ],
+    "before": "quarter",
+    "after": "eighth",
+    "classes": [
+     "value"
+    ]
+   },
+   {
+    "bar": 8,
+    "staff": 2,
+    "voice": "5",
+    "at": "0",
+    "pitches": [
+     60
+    ],
+    "before": "quarter",
+    "after": "eighth",
+    "classes": [
+     "dot-",
+     "value"
+    ]
+   },
+   {
+    "bar": 8,
+    "staff": 2,
+    "voice": "5",
+    "at": "1",
+    "pitches": [
+     67
+    ],
+    "before": "quarter",
+    "after": "eighth",
+    "classes": [
+     "dot-",
+     "value"
+    ]
+   },
+   {
+    "bar": 8,
+    "staff": 2,
+    "voice": "5",
+    "at": "2",
+    "pitches": [
+     64
+    ],
+    "before": "quarter",
+    "after": "eighth",
+    "classes": [
+     "dot-",
+     "value"
+    ]
+   },
+   {
+    "bar": 8,
+    "staff": 2,
+    "voice": "5",
+    "at": "3",
+    "pitches": [
+     67
+    ],
+    "before": "quarter",
+    "after": "eighth",
+    "classes": [
+     "dot-",
+     "value"
+    ]
+   },
+   {
+    "bar": 8,
+    "staff": 2,
+    "voice": "5",
+    "at": "4",
+    "pitches": [
+     60
+    ],
+    "before": "quarter",
+    "after": "eighth",
+    "classes": [
+     "dot-",
+     "value"
+    ]
+   },
+   {
+    "bar": 8,
+    "staff": 2,
+    "voice": "5",
+    "at": "5",
+    "pitches": [
+     67
+    ],
+    "before": "quarter",
+    "after": "eighth",
+    "classes": [
+     "dot-",
+     "value"
+    ]
+   },
+   {
+    "bar": 8,
+    "staff": 2,
+    "voice": "5",
+    "at": "6",
+    "pitches": [
+     64
+    ],
+    "before": "quarter",
+    "after": "eighth",
+    "classes": [
+     "dot-",
+     "value"
+    ]
+   },
+   {
+    "bar": 8,
+    "staff": 2,
+    "voice": "5",
+    "at": "7",
+    "pitches": [
+     67
+    ],
+    "before": "quarter.",
+    "after": "eighth",
+    "classes": [
+     "dot-",
+     "value"
+    ]
+   },
+   {
+    "bar": 12,
+    "staff": 2,
+    "voice": "5",
+    "at": "0",
+    "pitches": [
+     60
+    ],
+    "before": "quarter",
+    "after": "eighth",
+    "classes": [
+     "value"
+    ]
+   },
+   {
+    "bar": 12,
+    "staff": 2,
+    "voice": "5",
+    "at": "1",
+    "pitches": [
+     67
+    ],
+    "before": "quarter",
+    "after": "eighth",
+    "classes": [
+     "value"
+    ]
+   },
+   {
+    "bar": 12,
+    "staff": 2,
+    "voice": "5",
+    "at": "2",
+    "pitches": [
+     64
+    ],
+    "before": "quarter",
+    "after": "eighth",
+    "classes": [
+     "value"
+    ]
+   },
+   {
+    "bar": 12,
+    "staff": 2,
+    "voice": "5",
+    "at": "3",
+    "pitches": [
+     67
+    ],
+    "before": "quarter",
+    "after": "eighth",
+    "classes": [
+     "value"
+    ]
+   },
+   {
+    "bar": 12,
+    "staff": 2,
+    "voice": "5",
+    "at": "4",
+    "pitches": [
+     60
+    ],
+    "before": "quarter",
+    "after": "eighth",
+    "classes": [
+     "value"
+    ]
+   },
+   {
+    "bar": 12,
+    "staff": 2,
+    "voice": "5",
+    "at": "5",
+    "pitches": [
+     67
+    ],
+    "before": "quarter",
+    "after": "eighth",
+    "classes": [
+     "value"
+    ]
+   },
+   {
+    "bar": 12,
+    "staff": 2,
+    "voice": "5",
+    "at": "6",
+    "pitches": [
+     64
+    ],
+    "before": "quarter",
+    "after": "eighth",
+    "classes": [
+     "value"
+    ]
+   },
+   {
+    "bar": 12,
+    "staff": 2,
+    "voice": "5",
+    "at": "7",
+    "pitches": [
+     67
+    ],
+    "before": "quarter",
+    "after": "eighth",
+    "classes": [
+     "value"
+    ]
+   },
+   {
+    "bar": 16,
+    "staff": 2,
+    "voice": "5",
+    "at": "0",
+    "pitches": [
+     60
+    ],
+    "before": "quarter",
+    "after": "eighth",
+    "classes": [
+     "dot-",
+     "value"
+    ]
+   },
+   {
+    "bar": 16,
+    "staff": 2,
+    "voice": "5",
+    "at": "1",
+    "pitches": [
+     67
+    ],
+    "before": "quarter",
+    "after": "eighth",
+    "classes": [
+     "dot-",
+     "value"
+    ]
+   },
+   {
+    "bar": 16,
+    "staff": 2,
+    "voice": "5",
+    "at": "2",
+    "pitches": [
+     64
+    ],
+    "before": "quarter",
+    "after": "eighth",
+    "classes": [
+     "dot-",
+     "value"
+    ]
+   },
+   {
+    "bar": 16,
+    "staff": 2,
+    "voice": "5",
+    "at": "3",
+    "pitches": [
+     67
+    ],
+    "before": "quarter",
+    "after": "eighth",
+    "classes": [
+     "dot-",
+     "value"
+    ]
+   },
+   {
+    "bar": 16,
+    "staff": 2,
+    "voice": "5",
+    "at": "4",
+    "pitches": [
+     60
+    ],
+    "before": "quarter",
+    "after": "eighth",
+    "classes": [
+     "dot-",
+     "value"
+    ]
+   },
+   {
+    "bar": 16,
+    "staff": 2,
+    "voice": "5",
+    "at": "5",
+    "pitches": [
+     67
+    ],
+    "before": "quarter",
+    "after": "eighth",
+    "classes": [
+     "dot-",
+     "value"
+    ]
+   },
+   {
+    "bar": 16,
+    "staff": 2,
+    "voice": "5",
+    "at": "6",
+    "pitches": [
+     64
+    ],
+    "before": "quarter",
+    "after": "eighth",
+    "classes": [
+     "dot-",
+     "value"
+    ]
+   },
+   {
+    "bar": 16,
+    "staff": 2,
+    "voice": "5",
+    "at": "7",
+    "pitches": [
+     67
+    ],
+    "before": "quarter.",
+    "after": "eighth",
+    "classes": [
+     "dot-",
+     "value"
+    ]
+   }
+  ],
+  "notRepaired": [
+   {
+    "bar": 1,
+    "why": "voice 5: no unique fit (printed values give 5/2, the bar asks 4)"
+   },
+   {
+    "bar": 2,
+    "why": "voice 1: no unique fit (printed values give 2, the bar asks 4)"
+   },
+   {
+    "bar": 3,
+    "why": "voice 5: no unique fit (printed values give 5/2, the bar asks 4)"
+   },
+   {
+    "bar": 5,
+    "why": "voice 5: no unique fit (printed values give 5/2, the bar asks 4)"
+   },
+   {
+    "bar": 6,
+    "why": "voice 1: no unique fit (printed values give 2, the bar asks 4)"
+   },
+   {
+    "bar": 7,
+    "why": "voice 5: no unique fit (printed values give 5/2, the bar asks 4)"
+   },
+   {
+    "bar": 9,
+    "why": "voice 5: no unique fit (printed values give 5/2, the bar asks 4)"
+   },
+   {
+    "bar": 10,
+    "why": "voice 1: no unique fit (printed values give 2, the bar asks 4)"
+   },
+   {
+    "bar": 11,
+    "why": "voice 5: no unique fit (printed values give 5/2, the bar asks 4)"
+   },
+   {
+    "bar": 13,
+    "why": "voice 5: no unique fit (printed values give 5/2, the bar asks 4)"
+   },
+   {
+    "bar": 14,
+    "why": "voice 5: no unique fit (printed values give 5/2, the bar asks 4)"
+   },
+   {
+    "bar": 15,
+    "why": "voice 5: no unique fit (printed values give 5/2, the bar asks 4)"
+   }
+  ]
+ },
+ "czerny-599-20": {
+  "admitted": false,
+  "repairs": [],
+  "notRepaired": [
+   {
+    "bar": 0,
+    "why": "not one part"
+   }
+  ]
+ },
+ "czerny-599-23": {
+  "admitted": false,
+  "repairs": [],
+  "notRepaired": [
+   {
+    "bar": 6,
+    "why": "voice 5: no unique fit (printed values give 3/2, the bar asks 3)"
+   }
+  ]
+ },
+ "czerny-599-24": {
+  "admitted": false,
+  "repairs": [],
+  "notRepaired": [
+   {
+    "bar": 3,
+    "why": "staff 1: the notes do not match the printed heads"
+   },
+   {
+    "bar": 12,
+    "why": "staff 1: the notes do not match the printed heads"
+   },
+   {
+    "bar": 13,
+    "why": "staff 1: the notes do not match the printed heads"
+   },
+   {
+    "bar": 15,
+    "why": "staff 1: the notes do not match the printed heads"
+   }
+  ]
+ },
+ "czerny-599-28": {
+  "admitted": false,
+  "repairs": [],
+  "notRepaired": [
+   {
+    "bar": 1,
+    "why": "voice 6: no unique fit (printed values give 3, the bar asks 4)"
+   },
+   {
+    "bar": 2,
+    "why": "voice 6: no unique fit (printed values give 3, the bar asks 4)"
+   },
+   {
+    "bar": 3,
+    "why": "voice 5: no unique fit (printed values give 5/2, the bar asks 4)"
+   },
+   {
+    "bar": 4,
+    "why": "voice 1: no unique fit (printed values give 2, the bar asks 4)"
+   },
+   {
+    "bar": 5,
+    "why": "voice 6: no unique fit (printed values give 3, the bar asks 4)"
+   },
+   {
+    "bar": 6,
+    "why": "voice 6: no unique fit (printed values give 3, the bar asks 4)"
+   },
+   {
+    "bar": 7,
+    "why": "voice 5: no unique fit (printed values give 5/2, the bar asks 4)"
+   },
+   {
+    "bar": 8,
+    "why": "voice 1: no unique fit (printed values give 2, the bar asks 4)"
+   },
+   {
+    "bar": 9,
+    "why": "voice 6: no unique fit (printed values give 3, the bar asks 4)"
+   },
+   {
+    "bar": 10,
+    "why": "voice 1: no unique fit (printed values give 2, the bar asks 4)"
+   },
+   {
+    "bar": 11,
+    "why": "voice 6: no unique fit (printed values give 3, the bar asks 4)"
+   },
+   {
+    "bar": 12,
+    "why": "voice 1: no unique fit (printed values give 2, the bar asks 4)"
+   },
+   {
+    "bar": 13,
+    "why": "voice 6: no unique fit (printed values give 3, the bar asks 4)"
+   },
+   {
+    "bar": 14,
+    "why": "voice 6: no unique fit (printed values give 3, the bar asks 4)"
+   },
+   {
+    "bar": 15,
+    "why": "voice 5: no unique fit (printed values give 5/2, the bar asks 4)"
+   },
+   {
+    "bar": 16,
+    "why": "voice 5: no unique fit (printed values give 3/2, the bar asks 4)"
+   }
+  ]
+ },
+ "czerny-599-29": {
+  "admitted": true,
+  "repairs": [
+   {
+    "bar": 8,
+    "staff": 2,
+    "voice": "5",
+    "at": "3/2",
+    "pitches": [
+     60,
+     64
+    ],
+    "before": "quarter",
+    "after": "quarter.",
+    "classes": [
+     "dot+"
+    ]
+   },
+   {
+    "bar": 16,
+    "staff": 2,
+    "voice": "5",
+    "at": "0",
+    "pitches": [
+     67,
+     71
+    ],
+    "before": "half",
+    "after": "half.",
+    "classes": [
+     "dot+"
+    ]
+   },
+   {
+    "bar": 24,
+    "staff": 2,
+    "voice": "5",
+    "at": "3/2",
+    "pitches": [
+     60,
+     64
+    ],
+    "before": "quarter",
+    "after": "quarter.",
+    "classes": [
+     "dot+"
+    ]
+   }
+  ],
+  "notRepaired": []
+ },
+ "czerny-599-30": {
+  "admitted": false,
+  "repairs": [
+   {
+    "bar": 10,
+    "staff": 1,
+    "voice": "1",
+    "at": "0",
+    "pitches": [
+     81,
+     84
+    ],
+    "before": "half",
+    "after": "half.",
+    "classes": [
+     "dot+"
+    ]
+   },
+   {
+    "bar": 14,
+    "staff": 1,
+    "voice": "1",
+    "at": "0",
+    "pitches": [
+     81,
+     84
+    ],
+    "before": "half",
+    "after": "half.",
+    "classes": [
+     "dot+"
+    ]
+   }
+  ],
+  "notRepaired": [
+   {
+    "bar": 1,
+    "why": "staff 2: the notes do not match the printed heads"
+   },
+   {
+    "bar": 2,
+    "why": "staff 2: the notes do not match the printed heads"
+   },
+   {
+    "bar": 3,
+    "why": "staff 2: the notes do not match the printed heads"
+   },
+   {
+    "bar": 4,
+    "why": "staff 2: the notes do not match the printed heads"
+   },
+   {
+    "bar": 5,
+    "why": "staff 2: the notes do not match the printed heads"
+   },
+   {
+    "bar": 7,
+    "why": "staff 2: the notes do not match the printed heads"
+   },
+   {
+    "bar": 21,
+    "why": "staff 2: the notes do not match the printed heads"
+   },
+   {
+    "bar": 22,
+    "why": "staff 2: the notes do not match the printed heads"
+   },
+   {
+    "bar": 23,
+    "why": "staff 2: the notes do not match the printed heads"
+   }
+  ]
+ },
+ "czerny-599-31": {
+  "admitted": true,
+  "repairs": [
+   {
+    "bar": 8,
+    "staff": 2,
+    "voice": "5",
+    "at": "0",
+    "pitches": [
+     60
+    ],
+    "before": "eighth",
+    "after": "eighth (triplet)",
+    "classes": [
+     "triplet-beam"
+    ]
+   },
+   {
+    "bar": 8,
+    "staff": 2,
+    "voice": "5",
+    "at": "1/2",
+    "pitches": [
+     64
+    ],
+    "before": "eighth",
+    "after": "eighth (triplet)",
+    "classes": [
+     "triplet-beam"
+    ]
+   },
+   {
+    "bar": 8,
+    "staff": 2,
+    "voice": "5",
+    "at": "1",
+    "pitches": [
+     67
+    ],
+    "before": "eighth",
+    "after": "eighth (triplet)",
+    "classes": [
+     "triplet-beam"
+    ]
+   },
+   {
+    "bar": 8,
+    "staff": 2,
+    "voice": "5",
+    "at": "3/2",
+    "pitches": [
+     60
+    ],
+    "before": "eighth",
+    "after": "eighth (triplet)",
+    "classes": [
+     "triplet-beam"
+    ]
+   },
+   {
+    "bar": 8,
+    "staff": 2,
+    "voice": "5",
+    "at": "2",
+    "pitches": [
+     64
+    ],
+    "before": "eighth",
+    "after": "eighth (triplet)",
+    "classes": [
+     "triplet-beam"
+    ]
+   },
+   {
+    "bar": 8,
+    "staff": 2,
+    "voice": "5",
+    "at": "5/2",
+    "pitches": [
+     67
+    ],
+    "before": "eighth",
+    "after": "eighth (triplet)",
+    "classes": [
+     "triplet-beam"
+    ]
+   },
+   {
+    "bar": 16,
+    "staff": 2,
+    "voice": "5",
+    "at": "0",
+    "pitches": [
+     60
+    ],
+    "before": "eighth",
+    "after": "eighth (triplet)",
+    "classes": [
+     "triplet-beam"
+    ]
+   },
+   {
+    "bar": 16,
+    "staff": 2,
+    "voice": "5",
+    "at": "1/2",
+    "pitches": [
+     64
+    ],
+    "before": "eighth",
+    "after": "eighth (triplet)",
+    "classes": [
+     "triplet-beam"
+    ]
+   },
+   {
+    "bar": 16,
+    "staff": 2,
+    "voice": "5",
+    "at": "1",
+    "pitches": [
+     67
+    ],
+    "before": "eighth",
+    "after": "eighth (triplet)",
+    "classes": [
+     "triplet-beam"
+    ]
+   },
+   {
+    "bar": 16,
+    "staff": 2,
+    "voice": "5",
+    "at": "3/2",
+    "pitches": [
+     60
+    ],
+    "before": "eighth",
+    "after": "eighth (triplet)",
+    "classes": [
+     "triplet-beam"
+    ]
+   },
+   {
+    "bar": 16,
+    "staff": 2,
+    "voice": "5",
+    "at": "2",
+    "pitches": [
+     64
+    ],
+    "before": "eighth",
+    "after": "eighth (triplet)",
+    "classes": [
+     "triplet-beam"
+    ]
+   },
+   {
+    "bar": 16,
+    "staff": 2,
+    "voice": "5",
+    "at": "5/2",
+    "pitches": [
+     67
+    ],
+    "before": "eighth",
+    "after": "eighth (triplet)",
+    "classes": [
+     "triplet-beam"
+    ]
+   }
+  ],
+  "notRepaired": []
+ },
+ "czerny-599-37": {
+  "admitted": true,
+  "repairs": [
+   {
+    "bar": 16,
+    "staff": 2,
+    "voice": "5",
+    "at": "3/2",
+    "pitches": [
+     60,
+     64
+    ],
+    "before": "quarter",
+    "after": "quarter.",
+    "classes": [
+     "dot+"
+    ]
+   }
+  ],
+  "notRepaired": []
+ },
+ "czerny-599-38": {
+  "admitted": true,
+  "repairs": [
+   {
+    "bar": 4,
+    "staff": 1,
+    "voice": "1",
+    "at": "0",
+    "pitches": [
+     88,
+     91
+    ],
+    "before": "quarter",
+    "after": "quarter.",
+    "classes": [
+     "dot+"
+    ]
+   },
+   {
+    "bar": 4,
+    "staff": 2,
+    "voice": "5",
+    "at": "0",
+    "pitches": [
+     60
+    ],
+    "before": "eighth (triplet)",
+    "after": "eighth",
+    "classes": [
+     "untriplet"
+    ]
+   },
+   {
+    "bar": 4,
+    "staff": 2,
+    "voice": "5",
+    "at": "1/3",
+    "pitches": [
+     64,
+     67
+    ],
+    "before": "eighth (triplet)",
+    "after": "eighth",
+    "classes": [
+     "untriplet"
+    ]
+   },
+   {
+    "bar": 4,
+    "staff": 2,
+    "voice": "5",
+    "at": "2/3",
+    "pitches": [
+     64,
+     67
+    ],
+    "before": "eighth (triplet)",
+    "after": "eighth",
+    "classes": [
+     "untriplet"
+    ]
+   }
+  ],
+  "notRepaired": []
+ },
+ "czerny-599-39": {
+  "admitted": true,
+  "repairs": [
+   {
+    "bar": 9,
+    "staff": 1,
+    "voice": "1",
+    "at": "0",
+    "pitches": [
+     79
+    ],
+    "before": "tied to the next note",
+    "after": "not tied (the next note is staccato / accented; no tie printed)",
+    "classes": [
+     "untie"
+    ]
+   },
+   {
+    "bar": 11,
+    "staff": 1,
+    "voice": "1",
+    "at": "0",
+    "pitches": [
+     85
+    ],
+    "before": "tied to the next note",
+    "after": "not tied (the next note is staccato / accented; no tie printed)",
+    "classes": [
+     "untie"
+    ]
+   },
+   {
+    "bar": 13,
+    "staff": 1,
+    "voice": "1",
+    "at": "0",
+    "pitches": [
+     84
+    ],
+    "before": "tied to the next note",
+    "after": "not tied (the next note is staccato / accented; no tie printed)",
+    "classes": [
+     "untie"
+    ]
+   }
+  ],
+  "notRepaired": []
+ },
+ "czerny-599-41": {
+  "admitted": false,
+  "repairs": [
+   {
+    "bar": 9,
+    "staff": 1,
+    "voice": "1",
+    "at": "1",
+    "pitches": [
+     81
+    ],
+    "before": "32nd",
+    "after": "eighth",
+    "classes": [
+     "value"
+    ]
+   },
+   {
+    "bar": 17,
+    "staff": 1,
+    "voice": "1",
+    "at": "1",
+    "pitches": [
+     69,
+     74,
+     78
+    ],
+    "before": "32nd",
+    "after": "eighth",
+    "classes": [
+     "value"
+    ]
+   },
+   {
+    "bar": 21,
+    "staff": 1,
+    "voice": "1",
+    "at": "1",
+    "pitches": [
+     74,
+     81,
+     84
+    ],
+    "before": "32nd",
+    "after": "eighth",
+    "classes": [
+     "value"
+    ]
+   }
+  ],
+  "notRepaired": [
+   {
+    "bar": 10,
+    "why": "staff 2: the notes do not match the printed heads"
+   },
+   {
+    "bar": 13,
+    "why": "staff 2: the notes do not match the printed heads"
+   },
+   {
+    "bar": 14,
+    "why": "staff 2: the notes do not match the printed heads"
+   }
+  ]
+ },
+ "czerny-599-42": {
+  "admitted": false,
+  "repairs": [],
+  "notRepaired": [
+   {
+    "bar": 5,
+    "why": "voice 1: no unique fit (printed values give 4, the bar asks 3)"
+   },
+   {
+    "bar": 6,
+    "why": "voice 1: no unique fit (printed values give 4, the bar asks 3)"
+   }
+  ]
+ },
+ "czerny-599-43": {
+  "admitted": true,
+  "repairs": [],
+  "notRepaired": [
+   {
+    "bar": 1,
+    "why": "voice 1: no unique fit (printed values give 1, the bar asks 4)"
+   },
+   {
+    "bar": 9,
+    "why": "voice 1: no unique fit (printed values give 3, the bar asks 4)"
+   },
+   {
+    "bar": 10,
+    "why": "voice 1: no unique fit (printed values give 1, the bar asks 4)"
+   },
+   {
+    "bar": 18,
+    "why": "voice 1: no unique fit (printed values give 3, the bar asks 4)"
+   }
+  ]
+ },
+ "czerny-599-44": {
+  "admitted": false,
+  "repairs": [
+   {
+    "bar": 1,
+    "staff": 1,
+    "voice": "1",
+    "at": "1/2",
+    "pitches": [
+     79
+    ],
+    "before": "tied to the next note",
+    "after": "not tied (the next note is staccato / accented; no tie printed)",
+    "classes": [
+     "untie"
+    ]
+   },
+   {
+    "bar": 3,
+    "staff": 1,
+    "voice": "1",
+    "at": "0",
+    "pitches": [
+     79
+    ],
+    "before": "tied to the next note",
+    "after": "not tied (the next note is staccato / accented; no tie printed)",
+    "classes": [
+     "untie"
+    ]
+   },
+   {
+    "bar": 3,
+    "staff": 1,
+    "voice": "1",
+    "at": "1/2",
+    "pitches": [
+     "rest"
+    ],
+    "before": "-",
+    "after": "eighth",
+    "classes": [
+     "rest+"
+    ]
+   },
+   {
+    "bar": 3,
+    "staff": 1,
+    "voice": "1",
+    "at": "3/2",
+    "pitches": [
+     "rest"
+    ],
+    "before": "-",
+    "after": "eighth",
+    "classes": [
+     "rest+"
+    ]
+   },
+   {
+    "bar": 3,
+    "staff": 1,
+    "voice": "1",
+    "at": "5/2",
+    "pitches": [
+     "rest"
+    ],
+    "before": "-",
+    "after": "eighth",
+    "classes": [
+     "rest+"
+    ]
+   },
+   {
+    "bar": 3,
+    "staff": 1,
+    "voice": "1",
+    "at": "7/2",
+    "pitches": [
+     "rest"
+    ],
+    "before": "-",
+    "after": "eighth",
+    "classes": [
+     "rest+"
+    ]
+   },
+   {
+    "bar": 3,
+    "staff": 2,
+    "voice": "5",
+    "at": "1/2",
+    "pitches": [
+     "rest"
+    ],
+    "before": "-",
+    "after": "eighth",
+    "classes": [
+     "rest+"
+    ]
+   },
+   {
+    "bar": 3,
+    "staff": 2,
+    "voice": "5",
+    "at": "3/2",
+    "pitches": [
+     "rest"
+    ],
+    "before": "-",
+    "after": "eighth",
+    "classes": [
+     "rest+"
+    ]
+   },
+   {
+    "bar": 3,
+    "staff": 2,
+    "voice": "5",
+    "at": "5/2",
+    "pitches": [
+     "rest"
+    ],
+    "before": "-",
+    "after": "eighth",
+    "classes": [
+     "rest+"
+    ]
+   },
+   {
+    "bar": 3,
+    "staff": 2,
+    "voice": "5",
+    "at": "7/2",
+    "pitches": [
+     "rest"
+    ],
+    "before": "-",
+    "after": "eighth",
+    "classes": [
+     "rest+"
+    ]
+   }
+  ],
+  "notRepaired": [
+   {
+    "bar": 1,
+    "why": "staff 1: 0 rests in the OMR result, 4 printed, more than one voice"
+   },
+   {
+    "bar": 2,
+    "why": "staff 2: 2 rests in the OMR result, 4 printed"
+   },
+   {
+    "bar": 4,
+    "why": "staff 2: 1 rests in the OMR result, 4 printed"
+   },
+   {
+    "bar": 5,
+    "why": "staff 2: 2 rests in the OMR result, 4 printed"
+   },
+   {
+    "bar": 6,
+    "why": "staff 1: 1 rests in the OMR result, 2 printed"
+   },
+   {
+    "bar": 7,
+    "why": "staff 2: the notes do not match the printed heads"
+   },
+   {
+    "bar": 8,
+    "why": "staff 2: 3 rests in the OMR result, 4 printed"
+   },
+   {
+    "bar": 9,
+    "why": "staff 2: 1 rests in the OMR result, 4 printed"
+   },
+   {
+    "bar": 10,
+    "why": "staff 2: 2 rests in the OMR result, 4 printed"
+   },
+   {
+    "bar": 11,
+    "why": "staff 1: 3 rests in the OMR result, 4 printed"
+   },
+   {
+    "bar": 12,
+    "why": "staff 2: 3 rests in the OMR result, 4 printed"
+   },
+   {
+    "bar": 13,
+    "why": "staff 1: 1 rests in the OMR result, 2 printed"
+   },
+   {
+    "bar": 15,
+    "why": "staff 2: 2 rests in the OMR result, 4 printed"
+   },
+   {
+    "bar": 16,
+    "why": "staff 1: 2 rests in the OMR result, 3 printed"
+   }
+  ]
+ },
+ "czerny-599-45": {
+  "admitted": false,
+  "repairs": [],
+  "notRepaired": [
+   {
+    "bar": 1,
+    "why": "staff 1: 0 rests in the OMR result, 1 printed, more than one voice"
+   },
+   {
+    "bar": 3,
+    "why": "staff 1: 0 rests in the OMR result, 1 printed, more than one voice"
+   },
+   {
+    "bar": 5,
+    "why": "staff 1: 0 rests in the OMR result, 1 printed, more than one voice"
+   },
+   {
+    "bar": 6,
+    "why": "staff 1: 0 rests in the OMR result, 1 printed, more than one voice"
+   },
+   {
+    "bar": 11,
+    "why": "staff 1: 0 rests in the OMR result, 1 printed, more than one voice"
+   },
+   {
+    "bar": 13,
+    "why": "bar count of the system differs from the print"
+   },
+   {
+    "bar": 14,
+    "why": "bar count of the system differs from the print"
+   },
+   {
+    "bar": 15,
+    "why": "bar count of the system differs from the print"
+   },
+   {
+    "bar": 30,
+    "why": "staff 2: 0 rests in the OMR result, 2 printed, more than one voice"
+   },
+   {
+    "bar": 32,
+    "why": "staff 2: 1 rests in the OMR result, 2 printed"
+   }
+  ]
+ },
+ "czerny-599-46": {
+  "admitted": false,
+  "repairs": [
+   {
+    "bar": 33,
+    "staff": 1,
+    "voice": "1",
+    "at": "1",
+    "pitches": [
+     "rest"
+    ],
+    "before": "-",
+    "after": "eighth",
+    "classes": [
+     "rest+"
+    ]
+   },
+   {
+    "bar": 33,
+    "staff": 2,
+    "voice": "5",
+    "at": "1",
+    "pitches": [
+     "rest"
+    ],
+    "before": "-",
+    "after": "eighth",
+    "classes": [
+     "rest+"
+    ]
+   }
+  ],
+  "notRepaired": [
+   {
+    "bar": 16,
+    "why": "bar count of the system differs from the print"
+   }
+  ]
+ },
+ "czerny-599-49": {
+  "admitted": false,
+  "repairs": [
+   {
+    "bar": 3,
+    "staff": 1,
+    "voice": "1",
+    "at": "1/2",
+    "pitches": [
+     84
+    ],
+    "before": "tied to the next note",
+    "after": "not tied (the next note is staccato / accented; no tie printed)",
+    "classes": [
+     "untie"
+    ]
+   },
+   {
+    "bar": 3,
+    "staff": 2,
+    "voice": "5",
+    "at": "0",
+    "pitches": [
+     53
+    ],
+    "before": "tied to the next note",
+    "after": "not tied (the next note is staccato / accented; no tie printed)",
+    "classes": [
+     "untie"
+    ]
+   },
+   {
+    "bar": 12,
+    "staff": 2,
+    "voice": "5",
+    "at": "0",
+    "pitches": [
+     53
+    ],
+    "before": "tied to the next note",
+    "after": "not tied (the next note is staccato / accented; no tie printed)",
+    "classes": [
+     "untie"
+    ]
+   },
+   {
+    "bar": 12,
+    "staff": 2,
+    "voice": "5",
+    "at": "1/2",
+    "pitches": [
+     53
+    ],
+    "before": "tied to the next note",
+    "after": "not tied (the next note is staccato / accented; no tie printed)",
+    "classes": [
+     "untie"
+    ]
+   },
+   {
+    "bar": 12,
+    "staff": 2,
+    "voice": "5",
+    "at": "1",
+    "pitches": [
+     53
+    ],
+    "before": "tied to the next note",
+    "after": "not tied (the next note is staccato / accented; no tie printed)",
+    "classes": [
+     "untie"
+    ]
+   },
+   {
+    "bar": 13,
+    "staff": 2,
+    "voice": "6",
+    "at": "1",
+    "pitches": [
+     58
+    ],
+    "before": "tied to the next note",
+    "after": "not tied (the next note is staccato / accented; no tie printed)",
+    "classes": [
+     "untie"
+    ]
+   },
+   {
+    "bar": 14,
+    "staff": 2,
+    "voice": "6",
+    "at": "2",
+    "pitches": [
+     57
+    ],
+    "before": "tied to the next note",
+    "after": "not tied (the next note is staccato / accented; no tie printed)",
+    "classes": [
+     "untie"
+    ]
+   },
+   {
+    "bar": 12,
+    "staff": 2,
+    "voice": "5",
+    "at": "1/2",
+    "pitches": [
+     "rest"
+    ],
+    "before": "-",
+    "after": "eighth",
+    "classes": [
+     "rest+"
+    ]
+   },
+   {
+    "bar": 12,
+    "staff": 2,
+    "voice": "5",
+    "at": "3/2",
+    "pitches": [
+     "rest"
+    ],
+    "before": "-",
+    "after": "eighth",
+    "classes": [
+     "rest+"
+    ]
+   },
+   {
+    "bar": 12,
+    "staff": 2,
+    "voice": "5",
+    "at": "5/2",
+    "pitches": [
+     "rest"
+    ],
+    "before": "-",
+    "after": "eighth",
+    "classes": [
+     "rest+"
+    ]
+   },
+   {
+    "bar": 12,
+    "staff": 2,
+    "voice": "5",
+    "at": "7/2",
+    "pitches": [
+     "rest"
+    ],
+    "before": "-",
+    "after": "eighth",
+    "classes": [
+     "rest+"
+    ]
+   }
+  ],
+  "notRepaired": [
+   {
+    "bar": 1,
+    "why": "staff 2: 3 rests in the OMR result, 4 printed"
+   },
+   {
+    "bar": 2,
+    "why": "staff 2: 3 rests in the OMR result, 4 printed"
+   },
+   {
+    "bar": 3,
+    "why": "staff 1: 0 rests in the OMR result, 3 printed, more than one voice"
+   },
+   {
+    "bar": 4,
+    "why": "staff 1: 3 rests in the OMR result, 4 printed"
+   },
+   {
+    "bar": 5,
+    "why": "staff 2: 3 rests in the OMR result, 4 printed"
+   },
+   {
+    "bar": 8,
+    "why": "bar count of the system differs from the print"
+   },
+   {
+    "bar": 10,
+    "why": "bar count of the system differs from the print"
+   },
+   {
+    "bar": 11,
+    "why": "staff 2: 1 rests in the OMR result, 4 printed"
+   },
+   {
+    "bar": 13,
+    "why": "staff 2: 1 rests in the OMR result, 4 printed"
+   },
+   {
+    "bar": 14,
+    "why": "staff 2: 1 rests in the OMR result, 4 printed"
+   },
+   {
+    "bar": 17,
+    "why": "staff 1: 1 rests in the OMR result, 4 printed"
+   }
+  ]
+ },
+ "czerny-599-50": {
+  "admitted": true,
+  "repairs": [
+   {
+    "bar": 1,
+    "staff": 1,
+    "voice": "1",
+    "at": "0",
+    "pitches": [
+     78,
+     81
+    ],
+    "before": "half",
+    "after": "half.",
+    "classes": [
+     "dot+"
+    ]
+   }
+  ],
+  "notRepaired": []
+ },
+ "czerny-599-51": {
+  "admitted": false,
+  "repairs": [],
+  "notRepaired": [
+   {
+    "bar": 4,
+    "why": "voice 5: no unique fit (printed values give 3, the bar asks 4)"
+   },
+   {
+    "bar": 5,
+    "why": "staff 2: 1 rests in the OMR result, 2 printed"
+   },
+   {
+    "bar": 6,
+    "why": "staff 2: 1 rests in the OMR result, 2 printed"
+   },
+   {
+    "bar": 8,
+    "why": "staff 2: 2 rests in the OMR result, 3 printed"
+   },
+   {
+    "bar": 12,
+    "why": "staff 1: 2 rests in the OMR result, 3 printed"
+   },
+   {
+    "bar": 13,
+    "why": "voice 5: no unique fit (printed values give 3, the bar asks 4)"
+   },
+   {
+    "bar": 14,
+    "why": "voice 1: no unique fit (printed values give 33/8, the bar asks 4)"
+   },
+   {
+    "bar": 15,
+    "why": "staff 1: 1 rests in the OMR result, 2 printed"
+   },
+   {
+    "bar": 16,
+    "why": "staff 1: 2 rests in the OMR result, 3 printed"
+   }
+  ]
+ },
+ "czerny-599-52": {
+  "admitted": false,
+  "repairs": [
+   {
+    "bar": 16,
+    "staff": 2,
+    "voice": "5",
+    "at": "3/2",
+    "pitches": [
+     "rest"
+    ],
+    "before": "-",
+    "after": "eighth",
+    "classes": [
+     "rest+"
+    ]
+   }
+  ],
+  "notRepaired": []
+ },
+ "czerny-599-53": {
+  "admitted": true,
+  "repairs": [
+   {
+    "bar": 4,
+    "staff": 1,
+    "voice": "1",
+    "at": "3/2",
+    "pitches": [
+     "rest"
+    ],
+    "before": "-",
+    "after": "eighth",
+    "classes": [
+     "rest+"
+    ]
+   }
+  ],
+  "notRepaired": []
+ },
+ "czerny-599-54": {
+  "admitted": false,
+  "repairs": [
+   {
+    "bar": 5,
+    "staff": 1,
+    "voice": "1",
+    "at": "2",
+    "pitches": [
+     "rest"
+    ],
+    "before": "-",
+    "after": "eighth",
+    "classes": [
+     "rest+"
+    ]
+   }
+  ],
+  "notRepaired": [
+   {
+    "bar": 1,
+    "why": "voice 1: no unique fit (printed values give 1/2, the bar asks 3)"
+   },
+   {
+    "bar": 9,
+    "why": "voice 1: no unique fit (printed values give 5/2, the bar asks 3)"
+   },
+   {
+    "bar": 10,
+    "why": "voice 1: no unique fit (printed values give 1/2, the bar asks 3)"
+   },
+   {
+    "bar": 18,
+    "why": "voice 1: no unique fit (printed values give 5/2, the bar asks 3)"
+   }
+  ]
+ },
+ "czerny-599-55": {
+  "admitted": false,
+  "repairs": [],
+  "notRepaired": [
+   {
+    "bar": 1,
+    "why": "voice 1: no unique fit (printed values give 1/2, the bar asks 2)"
+   },
+   {
+    "bar": 9,
+    "why": "voice 1: no unique fit (printed values give 3/2, the bar asks 2)"
+   },
+   {
+    "bar": 10,
+    "why": "voice 1: no unique fit (printed values give 1/2, the bar asks 2)"
+   },
+   {
+    "bar": 26,
+    "why": "voice 1: no unique fit (printed values give 3/2, the bar asks 2)"
+   }
+  ]
+ },
+ "czerny-599-57": {
+  "admitted": false,
+  "repairs": [
+   {
+    "bar": 8,
+    "staff": 2,
+    "voice": "5",
+    "at": "2",
+    "pitches": [
+     "rest"
+    ],
+    "before": "-",
+    "after": "eighth",
+    "classes": [
+     "rest+"
+    ]
+   },
+   {
+    "bar": 8,
+    "staff": 2,
+    "voice": "5",
+    "at": "5/2",
+    "pitches": [
+     "rest"
+    ],
+    "before": "-",
+    "after": "eighth",
+    "classes": [
+     "rest+"
+    ]
+   },
+   {
+    "bar": 10,
+    "staff": 2,
+    "voice": "5",
+    "at": "2",
+    "pitches": [
+     "rest"
+    ],
+    "before": "-",
+    "after": "eighth",
+    "classes": [
+     "rest+"
+    ]
+   },
+   {
+    "bar": 10,
+    "staff": 2,
+    "voice": "5",
+    "at": "5/2",
+    "pitches": [
+     "rest"
+    ],
+    "before": "-",
+    "after": "eighth",
+    "classes": [
+     "rest+"
+    ]
+   },
+   {
+    "bar": 13,
+    "staff": 1,
+    "voice": "1",
+    "at": "2",
+    "pitches": [
+     "rest"
+    ],
+    "before": "-",
+    "after": "eighth",
+    "classes": [
+     "rest+"
+    ]
+   },
+   {
+    "bar": 13,
+    "staff": 1,
+    "voice": "1",
+    "at": "5/2",
+    "pitches": [
+     "rest"
+    ],
+    "before": "-",
+    "after": "eighth",
+    "classes": [
+     "rest+"
+    ]
+   },
+   {
+    "bar": 14,
+    "staff": 1,
+    "voice": "1",
+    "at": "2",
+    "pitches": [
+     "rest"
+    ],
+    "before": "-",
+    "after": "eighth",
+    "classes": [
+     "rest+"
+    ]
+   },
+   {
+    "bar": 14,
+    "staff": 1,
+    "voice": "1",
+    "at": "5/2",
+    "pitches": [
+     "rest"
+    ],
+    "before": "-",
+    "after": "eighth",
+    "classes": [
+     "rest+"
+    ]
+   }
+  ],
+  "notRepaired": [
+   {
+    "bar": 2,
+    "why": "staff 2: 2 rests in the OMR result, 3 printed"
+   },
+   {
+    "bar": 3,
+    "why": "voice 1: no unique fit (printed values give 3/2, the bar asks 3)"
+   },
+   {
+    "bar": 6,
+    "why": "staff 1: 1 rests in the OMR result, 2 printed"
+   },
+   {
+    "bar": 9,
+    "why": "staff 1: 1 rests in the OMR result, 3 printed"
+   },
+   {
+    "bar": 11,
+    "why": "staff 1: 1 rests in the OMR result, 2 printed"
+   },
+   {
+    "bar": 12,
+    "why": "staff 1: 2 rests in the OMR result, 3 printed"
+   },
+   {
+    "bar": 15,
+    "why": "staff 2: 3 rests in the OMR result, 4 printed"
+   }
+  ]
+ },
+ "czerny-599-59": {
+  "admitted": true,
+  "repairs": [
+   {
+    "bar": 2,
+    "staff": 1,
+    "voice": "1",
+    "at": "3/2",
+    "pitches": [
+     "rest"
+    ],
+    "before": "-",
+    "after": "eighth",
+    "classes": [
+     "rest+"
+    ]
+   },
+   {
+    "bar": 6,
+    "staff": 1,
+    "voice": "1",
+    "at": "3/2",
+    "pitches": [
+     "rest"
+    ],
+    "before": "-",
+    "after": "eighth",
+    "classes": [
+     "rest+"
+    ]
+   },
+   {
+    "bar": 8,
+    "staff": 2,
+    "voice": "5",
+    "at": "3/2",
+    "pitches": [
+     "rest"
+    ],
+    "before": "-",
+    "after": "eighth",
+    "classes": [
+     "rest+"
+    ]
+   }
+  ],
+  "notRepaired": []
+ },
+ "czerny-599-61": {
+  "admitted": false,
+  "repairs": [],
+  "notRepaired": [
+   {
+    "bar": 4,
+    "why": "staff 1: 1 rests in the OMR result, 2 printed"
+   },
+   {
+    "bar": 5,
+    "why": "staff 1: 1 rests in the OMR result, 2 printed"
+   },
+   {
+    "bar": 8,
+    "why": "staff 1: 2 rests in the OMR result, 4 printed"
+   },
+   {
+    "bar": 12,
+    "why": "staff 2: 3 rests in the OMR result, 4 printed"
+   },
+   {
+    "bar": 14,
+    "why": "staff 2: 2 rests in the OMR result, 3 printed"
+   },
+   {
+    "bar": 16,
+    "why": "staff 1: 2 rests in the OMR result, 4 printed"
+   }
+  ]
+ },
+ "czerny-599-62": {
+  "admitted": false,
+  "repairs": [
+   {
+    "bar": 20,
+    "staff": 2,
+    "voice": "5",
+    "at": "1",
+    "pitches": [
+     "rest"
+    ],
+    "before": "-",
+    "after": "eighth",
+    "classes": [
+     "rest+"
+    ]
+   },
+   {
+    "bar": 32,
+    "staff": 1,
+    "voice": "1",
+    "at": "1/2",
+    "pitches": [
+     "rest"
+    ],
+    "before": "-",
+    "after": "eighth",
+    "classes": [
+     "rest+"
+    ]
+   },
+   {
+    "bar": 32,
+    "staff": 1,
+    "voice": "1",
+    "at": "1",
+    "pitches": [
+     "rest"
+    ],
+    "before": "-",
+    "after": "eighth",
+    "classes": [
+     "rest+"
+    ]
+   },
+   {
+    "bar": 32,
+    "staff": 2,
+    "voice": "5",
+    "at": "0",
+    "pitches": [
+     55
+    ],
+    "before": "16th",
+    "after": "16th (triplet)",
+    "classes": [
+     "triplet-beam"
+    ]
+   },
+   {
+    "bar": 32,
+    "staff": 2,
+    "voice": "5",
+    "at": "1/4",
+    "pitches": [
+     59
+    ],
+    "before": "16th",
+    "after": "16th (triplet)",
+    "classes": [
+     "triplet-beam"
+    ]
+   },
+   {
+    "bar": 32,
+    "staff": 2,
+    "voice": "5",
+    "at": "1/2",
+    "pitches": [
+     62
+    ],
+    "before": "16th",
+    "after": "16th (triplet)",
+    "classes": [
+     "triplet-beam"
+    ]
+   }
+  ],
+  "notRepaired": [
+   {
+    "bar": 3,
+    "why": "staff 2: implied triplets in one voice, the same figure plain in another"
+   },
+   {
+    "bar": 5,
+    "why": "staff 2: implied triplets in one voice, the same figure plain in another"
+   },
+   {
+    "bar": 6,
+    "why": "staff 2: implied triplets in one voice, the same figure plain in another"
+   },
+   {
+    "bar": 7,
+    "why": "staff 2: implied triplets in one voice, the same figure plain in another"
+   },
+   {
+    "bar": 9,
+    "why": "staff 2: implied triplets in one voice, the same figure plain in another"
+   },
+   {
+    "bar": 11,
+    "why": "staff 2: implied triplets in one voice, the same figure plain in another"
+   },
+   {
+    "bar": 13,
+    "why": "staff 2: implied triplets in one voice, the same figure plain in another"
+   },
+   {
+    "bar": 14,
+    "why": "voice 2: no unique fit (printed values give 1, the bar asks 3/2)"
+   },
+   {
+    "bar": 15,
+    "why": "staff 2: implied triplets in one voice, the same figure plain in another"
+   },
+   {
+    "bar": 17,
+    "why": "staff 1: implied triplets in one voice, the same figure plain in another"
+   },
+   {
+    "bar": 19,
+    "why": "staff 1: implied triplets in one voice, the same figure plain in another"
+   },
+   {
+    "bar": 21,
+    "why": "staff 1: implied triplets in one voice, the same figure plain in another"
+   },
+   {
+    "bar": 23,
+    "why": "staff 1: implied triplets in one voice, the same figure plain in another"
+   },
+   {
+    "bar": 25,
+    "why": "staff 2: implied triplets in one voice, the same figure plain in another"
+   },
+   {
+    "bar": 29,
+    "why": "staff 2: implied triplets in one voice, the same figure plain in another"
+   },
+   {
+    "bar": 30,
+    "why": "staff 2: implied triplets in one voice, the same figure plain in another"
+   },
+   {
+    "bar": 31,
+    "why": "staff 2: implied triplets in one voice, the same figure plain in another"
+   }
+  ]
+ },
+ "czerny-599-63": {
+  "admitted": false,
+  "repairs": [],
+  "notRepaired": [
+   {
+    "bar": 5,
+    "why": "staff 1: the notes do not match the printed heads"
+   },
+   {
+    "bar": 6,
+    "why": "staff 1: the notes do not match the printed heads"
+   },
+   {
+    "bar": 7,
+    "why": "staff 1: the notes do not match the printed heads"
+   }
+  ]
+ },
+ "czerny-599-64": {
+  "admitted": false,
+  "repairs": [
+   {
+    "bar": 33,
+    "staff": 1,
+    "voice": "1",
+    "at": "3/2",
+    "pitches": [
+     "rest"
+    ],
+    "before": "-",
+    "after": "eighth",
+    "classes": [
+     "rest+"
+    ]
+   }
+  ],
+  "notRepaired": [
+   {
+    "bar": 4,
+    "why": "staff 1: 1 rests in the OMR result, 2 printed"
+   },
+   {
+    "bar": 8,
+    "why": "staff 1: 1 rests in the OMR result, 2 printed"
+   },
+   {
+    "bar": 23,
+    "why": "staff 1: 0 rests in the OMR result, 1 printed, more than one voice"
+   }
+  ]
+ },
+ "czerny-599-65": {
+  "admitted": false,
+  "repairs": [],
+  "notRepaired": [
+   {
+    "bar": 1,
+    "why": "staff 2: the notes do not match the printed heads"
+   },
+   {
+    "bar": 2,
+    "why": "staff 2: the notes do not match the printed heads"
+   },
+   {
+    "bar": 5,
+    "why": "staff 2: the notes do not match the printed heads"
+   },
+   {
+    "bar": 6,
+    "why": "staff 2: the notes do not match the printed heads"
+   },
+   {
+    "bar": 11,
+    "why": "staff 2: the notes do not match the printed heads"
+   },
+   {
+    "bar": 13,
+    "why": "staff 2: the notes do not match the printed heads"
+   },
+   {
+    "bar": 14,
+    "why": "staff 2: the notes do not match the printed heads"
+   },
+   {
+    "bar": 16,
+    "why": "staff 1: 1 rests in the OMR result, 2 printed"
+   }
+  ]
+ },
+ "czerny-599-66": {
+  "admitted": false,
+  "repairs": [
+   {
+    "bar": 8,
+    "staff": 1,
+    "voice": "1",
+    "at": "5/2",
+    "pitches": [
+     "rest"
+    ],
+    "before": "-",
+    "after": "eighth",
+    "classes": [
+     "rest+"
+    ]
+   }
+  ],
+  "notRepaired": [
+   {
+    "bar": 1,
+    "why": "staff 2: the notes do not match the printed heads"
+   },
+   {
+    "bar": 2,
+    "why": "staff 2: the notes do not match the printed heads"
+   },
+   {
+    "bar": 4,
+    "why": "staff 2: the notes do not match the printed heads"
+   },
+   {
+    "bar": 6,
+    "why": "staff 2: the notes do not match the printed heads"
+   },
+   {
+    "bar": 10,
+    "why": "staff 2: the notes do not match the printed heads"
+   }
+  ]
+ },
+ "czerny-599-67": {
+  "admitted": false,
+  "repairs": [],
+  "notRepaired": [
+   {
+    "bar": 5,
+    "why": "voice 1: no unique fit (printed values give 3/2, the bar asks 3)"
+   },
+   {
+    "bar": 6,
+    "why": "staff 2: 1 rests in the OMR result, 2 printed"
+   },
+   {
+    "bar": 7,
+    "why": "staff 2: 1 rests in the OMR result, 2 printed"
+   },
+   {
+    "bar": 14,
+    "why": "staff 2: 1 rests in the OMR result, 2 printed"
+   },
+   {
+    "bar": 15,
+    "why": "staff 2: 1 rests in the OMR result, 2 printed"
+   }
+  ]
+ },
+ "czerny-599-68": {
+  "admitted": false,
+  "repairs": [
+   {
+    "bar": 28,
+    "staff": 1,
+    "voice": "1",
+    "at": "1",
+    "pitches": [
+     77
+    ],
+    "before": "32nd",
+    "after": "eighth",
+    "classes": [
+     "value"
+    ]
+   }
+  ],
+  "notRepaired": [
+   {
+    "bar": 16,
+    "why": "staff 1: 1 rests in the OMR result, 2 printed"
+   },
+   {
+    "bar": 32,
+    "why": "staff 1: 1 rests in the OMR result, 2 printed"
+   }
+  ]
+ },
+ "czerny-599-69": {
+  "admitted": false,
+  "repairs": [],
+  "notRepaired": [
+   {
+    "bar": 0,
+    "why": "system count differs from the print"
+   }
+  ]
+ },
+ "czerny-599-70": {
+  "admitted": false,
+  "repairs": [],
+  "notRepaired": [
+   {
+    "bar": 2,
+    "why": "voice 5: a value not read from the print"
+   },
+   {
+    "bar": 3,
+    "why": "staff 2: 0 rests in the OMR result, 4 printed, more than one voice"
+   },
+   {
+    "bar": 4,
+    "why": "staff 1: 1 rests in the OMR result, 2 printed"
+   },
+   {
+    "bar": 6,
+    "why": "staff 1: the notes do not match the printed heads"
+   },
+   {
+    "bar": 7,
+    "why": "staff 2: 3 rests in the OMR result, 4 printed"
+   },
+   {
+    "bar": 8,
+    "why": "voice 1: no unique fit (printed values give 3/2, the bar asks 4)"
+   },
+   {
+    "bar": 15,
+    "why": "voice 1: no unique fit (printed values give 3, the bar asks 4)"
+   },
+   {
+    "bar": 16,
+    "why": "voice 1: no unique fit (printed values give 5/2, the bar asks 4)"
+   }
+  ]
+ },
+ "czerny-599-71": {
+  "admitted": false,
+  "repairs": [],
+  "notRepaired": [
+   {
+    "bar": 4,
+    "why": "staff 2: the notes do not match the printed heads"
+   },
+   {
+    "bar": 8,
+    "why": "staff 1: the notes do not match the printed heads"
+   },
+   {
+    "bar": 16,
+    "why": "staff 2: the notes do not match the printed heads"
+   }
+  ]
+ },
+ "czerny-599-72": {
+  "admitted": false,
+  "repairs": [
+   {
+    "bar": 15,
+    "staff": 1,
+    "voice": "1",
+    "at": "2",
+    "pitches": [
+     "rest"
+    ],
+    "before": "-",
+    "after": "eighth",
+    "classes": [
+     "rest+"
+    ]
+   }
+  ],
+  "notRepaired": [
+   {
+    "bar": 1,
+    "why": "staff 2: 0 rests in the OMR result, 1 printed, more than one voice"
+   },
+   {
+    "bar": 4,
+    "why": "staff 2: the notes do not match the printed heads"
+   },
+   {
+    "bar": 5,
+    "why": "staff 1: 0 rests in the OMR result, 2 printed, more than one voice"
+   },
+   {
+    "bar": 9,
+    "why": "bar count of the system differs from the print"
+   },
+   {
+    "bar": 11,
+    "why": "bar count of the system differs from the print"
+   },
+   {
+    "bar": 13,
+    "why": "bar count of the system differs from the print"
+   },
+   {
+    "bar": 16,
+    "why": "staff 2: the notes do not match the printed heads"
+   },
+   {
+    "bar": 19,
+    "why": "staff 2: the notes do not match the printed heads"
+   }
+  ]
+ },
+ "czerny-599-73": {
+  "admitted": false,
+  "repairs": [
+   {
+    "bar": 14,
+    "staff": 1,
+    "voice": "1",
+    "at": "0",
+    "pitches": [
+     74,
+     78
+    ],
+    "before": "quarter",
+    "after": "quarter.",
+    "classes": [
+     "dot+"
+    ]
+   },
+   {
+    "bar": 14,
+    "staff": 2,
+    "voice": "5",
+    "at": "0",
+    "pitches": [
+     45
+    ],
+    "before": "eighth (triplet)",
+    "after": "eighth",
+    "classes": [
+     "untriplet"
+    ]
+   },
+   {
+    "bar": 14,
+    "staff": 2,
+    "voice": "5",
+    "at": "1/3",
+    "pitches": [
+     57
+    ],
+    "before": "eighth (triplet)",
+    "after": "eighth",
+    "classes": [
+     "untriplet"
+    ]
+   },
+   {
+    "bar": 14,
+    "staff": 2,
+    "voice": "5",
+    "at": "2/3",
+    "pitches": [
+     57
+    ],
+    "before": "eighth (triplet)",
+    "after": "eighth",
+    "classes": [
+     "untriplet"
+    ]
+   }
+  ],
+  "notRepaired": [
+   {
+    "bar": 1,
+    "why": "voice 1: no unique fit (printed values give 1/2, the bar asks 3)"
+   },
+   {
+    "bar": 2,
+    "why": "staff 1: the notes do not match the printed heads"
+   },
+   {
+    "bar": 3,
+    "why": "staff 2: the notes do not match the printed heads"
+   },
+   {
+    "bar": 8,
+    "why": "staff 1: the notes do not match the printed heads"
+   },
+   {
+    "bar": 9,
+    "why": "staff 2: the notes do not match the printed heads"
+   },
+   {
+    "bar": 10,
+    "why": "voice 1: no unique fit (printed values give 1/2, the bar asks 3)"
+   },
+   {
+    "bar": 11,
+    "why": "staff 1: the notes do not match the printed heads"
+   },
+   {
+    "bar": 13,
+    "why": "staff 1: the notes do not match the printed heads"
+   },
+   {
+    "bar": 17,
+    "why": "staff 1: the notes do not match the printed heads"
+   },
+   {
+    "bar": 18,
+    "why": "voice 1: no unique fit (printed values give 5/2, the bar asks 3)"
+   }
+  ]
+ },
+ "czerny-599-74": {
+  "admitted": false,
+  "repairs": [],
+  "notRepaired": [
+   {
+    "bar": 8,
+    "why": "voice 5: no unique fit (printed values give 3, the bar asks 4)"
+   },
+   {
+    "bar": 16,
+    "why": "voice 6: no unique fit (printed values give 3, the bar asks 4)"
+   }
+  ]
+ },
+ "czerny-599-75": {
+  "admitted": false,
+  "repairs": [],
+  "notRepaired": [
+   {
+    "bar": 0,
+    "why": "system count differs from the print"
+   }
+  ]
+ },
+ "czerny-599-76": {
+  "admitted": false,
+  "repairs": [
+   {
+    "bar": 9,
+    "staff": 1,
+    "voice": "1",
+    "at": "2",
+    "pitches": [
+     86
+    ],
+    "before": "tied to the next note",
+    "after": "not tied (the next note is staccato / accented; no tie printed)",
+    "classes": [
+     "untie"
+    ]
+   },
+   {
+    "bar": 11,
+    "staff": 1,
+    "voice": "1",
+    "at": "2",
+    "pitches": [
+     74
+    ],
+    "before": "tied to the next note",
+    "after": "not tied (the next note is staccato / accented; no tie printed)",
+    "classes": [
+     "untie"
+    ]
+   }
+  ],
+  "notRepaired": [
+   {
+    "bar": 8,
+    "why": "staff 2: the notes do not match the printed heads"
+   },
+   {
+    "bar": 16,
+    "why": "staff 2: the notes do not match the printed heads"
+   }
+  ]
+ },
+ "czerny-599-77": {
+  "admitted": false,
+  "repairs": [],
+  "notRepaired": [
+   {
+    "bar": 7,
+    "why": "staff 2: the notes do not match the printed heads"
+   },
+   {
+    "bar": 8,
+    "why": "voice 6: a value not read from the print"
+   },
+   {
+    "bar": 11,
+    "why": "staff 1: the notes do not match the printed heads"
+   },
+   {
+    "bar": 14,
+    "why": "staff 1: the notes do not match the printed heads"
+   },
+   {
+    "bar": 15,
+    "why": "staff 2: the notes do not match the printed heads"
+   }
+  ]
+ },
+ "czerny-599-78": {
+  "admitted": false,
+  "repairs": [
+   {
+    "bar": 5,
+    "staff": 1,
+    "voice": "2",
+    "at": "2",
+    "pitches": [
+     72
+    ],
+    "before": "tied to the next note",
+    "after": "not tied (the next note is staccato / accented; no tie printed)",
+    "classes": [
+     "untie"
+    ]
+   },
+   {
+    "bar": 5,
+    "staff": 2,
+    "voice": "5",
+    "at": "2",
+    "pitches": [
+     65
+    ],
+    "before": "tied to the next note",
+    "after": "not tied (the next note is staccato / accented; no tie printed)",
+    "classes": [
+     "untie"
+    ]
+   },
+   {
+    "bar": 6,
+    "staff": 1,
+    "voice": "2",
+    "at": "2",
+    "pitches": [
+     69
+    ],
+    "before": "tied to the next note",
+    "after": "not tied (the next note is staccato / accented; no tie printed)",
+    "classes": [
+     "untie"
+    ]
+   },
+   {
+    "bar": 6,
+    "staff": 2,
+    "voice": "5",
+    "at": "2",
+    "pitches": [
+     62
+    ],
+    "before": "tied to the next note",
+    "after": "not tied (the next note is staccato / accented; no tie printed)",
+    "classes": [
+     "untie"
+    ]
+   },
+   {
+    "bar": 9,
+    "staff": 1,
+    "voice": "1",
+    "at": "2",
+    "pitches": [
+     72
+    ],
+    "before": "tied to the next note",
+    "after": "not tied (the next note is staccato / accented; no tie printed)",
+    "classes": [
+     "untie"
+    ]
+   },
+   {
+    "bar": 10,
+    "staff": 1,
+    "voice": "1",
+    "at": "2",
+    "pitches": [
+     72
+    ],
+    "before": "tied to the next note",
+    "after": "not tied (the next note is staccato / accented; no tie printed)",
+    "classes": [
+     "untie"
+    ]
+   },
+   {
+    "bar": 11,
+    "staff": 1,
+    "voice": "1",
+    "at": "2",
+    "pitches": [
+     72
+    ],
+    "before": "tied to the next note",
+    "after": "not tied (the next note is staccato / accented; no tie printed)",
+    "classes": [
+     "untie"
+    ]
+   },
+   {
+    "bar": 10,
+    "staff": 2,
+    "voice": "5",
+    "at": "0",
+    "pitches": [
+     57,
+     60
+    ],
+    "before": "half",
+    "after": "half.",
+    "classes": [
+     "dot+"
+    ]
+   },
+   {
+    "bar": 13,
+    "staff": 2,
+    "voice": "5",
+    "at": "2",
+    "pitches": [
+     60
+    ],
+    "before": "tied to the next note",
+    "after": "not tied (the next note is staccato / accented; no tie printed)",
+    "classes": [
+     "untie"
+    ]
+   }
+  ],
+  "notRepaired": [
+   {
+    "bar": 7,
+    "why": "staff 2: the notes do not match the printed heads"
+   },
+   {
+    "bar": 12,
+    "why": "voice 1: no unique fit (printed values give 1, the bar asks 4)"
+   },
+   {
+    "bar": 14,
+    "why": "staff 1: the notes do not match the printed heads"
+   }
+  ]
+ },
+ "czerny-599-79": {
+  "admitted": false,
+  "repairs": [],
+  "notRepaired": [
+   {
+    "bar": 8,
+    "why": "staff 2: the notes do not match the printed heads"
+   },
+   {
+    "bar": 16,
+    "why": "voice 5: no unique fit (printed values give 1/2, the bar asks 3/2)"
+   }
+  ]
+ },
+ "czerny-599-83": {
+  "admitted": false,
+  "repairs": [],
+  "notRepaired": [
+   {
+    "bar": 1,
+    "why": "staff 1: the notes do not match the printed heads"
+   },
+   {
+    "bar": 2,
+    "why": "staff 1: the notes do not match the printed heads"
+   },
+   {
+    "bar": 3,
+    "why": "staff 1: the notes do not match the printed heads"
+   },
+   {
+    "bar": 4,
+    "why": "staff 1: the notes do not match the printed heads"
+   },
+   {
+    "bar": 5,
+    "why": "staff 1: the notes do not match the printed heads"
+   },
+   {
+    "bar": 6,
+    "why": "staff 1: the notes do not match the printed heads"
+   },
+   {
+    "bar": 8,
+    "why": "staff 1: 1 rests in the OMR result, 2 printed"
+   },
+   {
+    "bar": 9,
+    "why": "staff 2: the notes do not match the printed heads"
+   }
+  ]
+ },
+ "czerny-599-84": {
+  "admitted": true,
+  "repairs": [
+   {
+    "bar": 8,
+    "staff": 1,
+    "voice": "1",
+    "at": "0",
+    "pitches": [
+     84
+    ],
+    "before": "eighth",
+    "after": "eighth (triplet)",
+    "classes": [
+     "triplet-beam"
+    ]
+   },
+   {
+    "bar": 8,
+    "staff": 1,
+    "voice": "1",
+    "at": "1/2",
+    "pitches": [
+     79
+    ],
+    "before": "eighth",
+    "after": "eighth (triplet)",
+    "classes": [
+     "triplet-beam"
+    ]
+   },
+   {
+    "bar": 8,
+    "staff": 1,
+    "voice": "1",
+    "at": "1",
+    "pitches": [
+     76
+    ],
+    "before": "eighth",
+    "after": "eighth (triplet)",
+    "classes": [
+     "triplet-beam"
+    ]
+   },
+   {
+    "bar": 8,
+    "staff": 1,
+    "voice": "1",
+    "at": "3/2",
+    "pitches": [
+     72
+    ],
+    "before": "eighth",
+    "after": "eighth (triplet)",
+    "classes": [
+     "triplet-beam"
+    ]
+   },
+   {
+    "bar": 8,
+    "staff": 1,
+    "voice": "1",
+    "at": "2",
+    "pitches": [
+     67
+    ],
+    "before": "eighth",
+    "after": "eighth (triplet)",
+    "classes": [
+     "triplet-beam"
+    ]
+   },
+   {
+    "bar": 8,
+    "staff": 1,
+    "voice": "1",
+    "at": "5/2",
+    "pitches": [
+     64
+    ],
+    "before": "eighth",
+    "after": "eighth (triplet)",
+    "classes": [
+     "triplet-beam"
+    ]
+   },
+   {
+    "bar": 16,
+    "staff": 1,
+    "voice": "1",
+    "at": "0",
+    "pitches": [
+     72
+    ],
+    "before": "eighth",
+    "after": "eighth (triplet)",
+    "classes": [
+     "triplet-beam"
+    ]
+   },
+   {
+    "bar": 16,
+    "staff": 1,
+    "voice": "1",
+    "at": "1/2",
+    "pitches": [
+     79
+    ],
+    "before": "eighth",
+    "after": "eighth (triplet)",
+    "classes": [
+     "triplet-beam"
+    ]
+   },
+   {
+    "bar": 16,
+    "staff": 1,
+    "voice": "1",
+    "at": "1",
+    "pitches": [
+     76
+    ],
+    "before": "eighth",
+    "after": "eighth (triplet)",
+    "classes": [
+     "triplet-beam"
+    ]
+   },
+   {
+    "bar": 16,
+    "staff": 1,
+    "voice": "1",
+    "at": "3/2",
+    "pitches": [
+     72
+    ],
+    "before": "eighth",
+    "after": "eighth (triplet)",
+    "classes": [
+     "triplet-beam"
+    ]
+   },
+   {
+    "bar": 16,
+    "staff": 1,
+    "voice": "1",
+    "at": "2",
+    "pitches": [
+     67
+    ],
+    "before": "eighth",
+    "after": "eighth (triplet)",
+    "classes": [
+     "triplet-beam"
+    ]
+   },
+   {
+    "bar": 16,
+    "staff": 1,
+    "voice": "1",
+    "at": "5/2",
+    "pitches": [
+     64
+    ],
+    "before": "eighth",
+    "after": "eighth (triplet)",
+    "classes": [
+     "triplet-beam"
+    ]
+   }
+  ],
+  "notRepaired": []
+ },
+ "czerny-599-85": {
+  "admitted": false,
+  "repairs": [],
+  "notRepaired": [
+   {
+    "bar": 1,
+    "why": "staff 2: 3 rests in the OMR result, 4 printed"
+   },
+   {
+    "bar": 2,
+    "why": "staff 1: 3 rests in the OMR result, 4 printed"
+   },
+   {
+    "bar": 3,
+    "why": "staff 2: 3 rests in the OMR result, 4 printed"
+   },
+   {
+    "bar": 5,
+    "why": "staff 1: 2 rests in the OMR result, 4 printed"
+   },
+   {
+    "bar": 9,
+    "why": "staff 2: 3 rests in the OMR result, 4 printed"
+   },
+   {
+    "bar": 10,
+    "why": "staff 1: 2 rests in the OMR result, 4 printed"
+   },
+   {
+    "bar": 11,
+    "why": "staff 1: 3 rests in the OMR result, 4 printed"
+   },
+   {
+    "bar": 12,
+    "why": "staff 1: 3 rests in the OMR result, 4 printed"
+   },
+   {
+    "bar": 13,
+    "why": "staff 2: 2 rests in the OMR result, 4 printed"
+   },
+   {
+    "bar": 14,
+    "why": "staff 2: 2 rests in the OMR result, 4 printed"
+   },
+   {
+    "bar": 15,
+    "why": "staff 1: the notes do not match the printed heads"
+   },
+   {
+    "bar": 16,
+    "why": "staff 1: 1 rests in the OMR result, 2 printed"
+   }
+  ]
+ },
+ "czerny-599-86": {
+  "admitted": false,
+  "repairs": [
+   {
+    "bar": 16,
+    "staff": 2,
+    "voice": "5",
+    "at": "1",
+    "pitches": [
+     36
+    ],
+    "before": "tied to the next note",
+    "after": "not tied (the next note is staccato / accented; no tie printed)",
+    "classes": [
+     "untie"
+    ]
+   },
+   {
+    "bar": 16,
+    "staff": 1,
+    "voice": "1",
+    "at": "2",
+    "pitches": [
+     72
+    ],
+    "before": "quarter (triplet)",
+    "after": "quarter",
+    "classes": [
+     "untriplet"
+    ]
+   }
+  ],
+  "notRepaired": [
+   {
+    "bar": 8,
+    "why": "staff 1: the notes do not match the printed heads"
+   }
+  ]
+ },
+ "czerny-599-87": {
+  "admitted": false,
+  "repairs": [],
+  "notRepaired": [
+   {
+    "bar": 8,
+    "why": "staff 1: 1 rests in the OMR result, 2 printed"
+   },
+   {
+    "bar": 16,
+    "why": "staff 2: 1 rests in the OMR result, 2 printed"
+   }
+  ]
+ },
+ "czerny-599-88": {
+  "admitted": false,
+  "repairs": [],
+  "notRepaired": [
+   {
+    "bar": 8,
+    "why": "bar count of the system differs from the print"
+   },
+   {
+    "bar": 17,
+    "why": "staff 1: 1 rests in the OMR result, 2 printed"
+   }
+  ]
+ },
+ "czerny-599-92": {
+  "admitted": false,
+  "repairs": [
+   {
+    "bar": 1,
+    "staff": 1,
+    "voice": "1",
+    "at": "5/2",
+    "pitches": [
+     "rest"
+    ],
+    "before": "-",
+    "after": "eighth",
+    "classes": [
+     "rest+"
+    ]
+   },
+   {
+    "bar": 2,
+    "staff": 1,
+    "voice": "1",
+    "at": "5/2",
+    "pitches": [
+     "rest"
+    ],
+    "before": "-",
+    "after": "eighth",
+    "classes": [
+     "rest+"
+    ]
+   }
+  ],
+  "notRepaired": [
+   {
+    "bar": 8,
+    "why": "staff 2: the notes do not match the printed heads"
+   }
+  ]
+ },
+ "czerny-599-93": {
+  "admitted": false,
+  "repairs": [
+   {
+    "bar": 8,
+    "staff": 1,
+    "voice": "1",
+    "at": "3/2",
+    "pitches": [
+     "rest"
+    ],
+    "before": "-",
+    "after": "eighth",
+    "classes": [
+     "rest+"
+    ]
+   }
+  ],
+  "notRepaired": [
+   {
+    "bar": 2,
+    "why": "staff 2: 0 rests in the OMR result, 2 printed, more than one voice"
+   },
+   {
+    "bar": 4,
+    "why": "staff 1: the notes do not match the printed heads"
+   },
+   {
+    "bar": 5,
+    "why": "staff 2: 1 rests in the OMR result, 2 printed"
+   },
+   {
+    "bar": 6,
+    "why": "staff 2: 1 rests in the OMR result, 2 printed"
+   },
+   {
+    "bar": 10,
+    "why": "staff 1: the notes do not match the printed heads"
+   },
+   {
+    "bar": 11,
+    "why": "staff 2: 1 rests in the OMR result, 2 printed"
+   },
+   {
+    "bar": 12,
+    "why": "staff 2: 1 rests in the OMR result, 2 printed"
+   },
+   {
+    "bar": 13,
+    "why": "staff 2: 1 rests in the OMR result, 2 printed"
+   },
+   {
+    "bar": 15,
+    "why": "staff 2: 1 rests in the OMR result, 2 printed"
+   },
+   {
+    "bar": 16,
+    "why": "staff 2: 1 rests in the OMR result, 2 printed"
+   }
+  ]
+ },
+ "czerny-599-94": {
+  "admitted": true,
+  "repairs": [
+   {
+    "bar": 16,
+    "staff": 1,
+    "voice": "1",
+    "at": "3/2",
+    "pitches": [
+     "rest"
+    ],
+    "before": "-",
+    "after": "eighth",
+    "classes": [
+     "rest+"
+    ]
+   },
+   {
+    "bar": 16,
+    "staff": 2,
+    "voice": "5",
+    "at": "3/2",
+    "pitches": [
+     "rest"
+    ],
+    "before": "-",
+    "after": "eighth",
+    "classes": [
+     "rest+"
+    ]
+   }
+  ],
+  "notRepaired": []
+ },
+ "czerny-599-95": {
+  "admitted": false,
+  "repairs": [],
+  "notRepaired": [
+   {
+    "bar": 1,
+    "why": "staff 1: the notes do not match the printed heads"
+   },
+   {
+    "bar": 2,
+    "why": "staff 1: the notes do not match the printed heads"
+   },
+   {
+    "bar": 3,
+    "why": "staff 1: the notes do not match the printed heads"
+   },
+   {
+    "bar": 4,
+    "why": "staff 1: the notes do not match the printed heads"
+   },
+   {
+    "bar": 5,
+    "why": "staff 1: the notes do not match the printed heads"
+   },
+   {
+    "bar": 7,
+    "why": "staff 1: the notes do not match the printed heads"
+   },
+   {
+    "bar": 8,
+    "why": "staff 1: 2 rests in the OMR result, 3 printed"
+   }
+  ]
+ },
+ "czerny-599-96": {
+  "admitted": true,
+  "repairs": [
+   {
+    "bar": 9,
+    "staff": 1,
+    "voice": "1",
+    "at": "2",
+    "pitches": [
+     74
+    ],
+    "before": "32nd",
+    "after": "eighth",
+    "classes": [
+     "rest+",
+     "value"
+    ]
+   },
+   {
+    "bar": 9,
+    "staff": 1,
+    "voice": "1",
+    "at": "5/2",
+    "pitches": [
+     "rest"
+    ],
+    "before": "-",
+    "after": "eighth",
+    "classes": [
+     "rest+",
+     "value"
+    ]
+   },
+   {
+    "bar": 10,
+    "staff": 1,
+    "voice": "1",
+    "at": "5/2",
+    "pitches": [
+     "rest"
+    ],
+    "before": "-",
+    "after": "eighth",
+    "classes": [
+     "rest+"
+    ]
+   },
+   {
+    "bar": 11,
+    "staff": 1,
+    "voice": "1",
+    "at": "5/2",
+    "pitches": [
+     "rest"
+    ],
+    "before": "-",
+    "after": "eighth",
+    "classes": [
+     "rest+"
+    ]
+   },
+   {
+    "bar": 12,
+    "staff": 1,
+    "voice": "1",
+    "at": "5/2",
+    "pitches": [
+     "rest"
+    ],
+    "before": "-",
+    "after": "eighth",
+    "classes": [
+     "rest+"
+    ]
+   }
+  ],
+  "notRepaired": []
+ },
+ "czerny-599-97": {
+  "admitted": false,
+  "repairs": [],
+  "notRepaired": [
+   {
+    "bar": 15,
+    "why": "staff 2: 0 rests in the OMR result, 1 printed, more than one voice"
+   }
+  ]
+ },
+ "czerny-599-99": {
+  "admitted": false,
+  "repairs": [],
+  "notRepaired": [
+   {
+    "bar": 2,
+    "why": "voice 5: no unique fit (printed values give 3/2, the bar asks 2)"
+   },
+   {
+    "bar": 4,
+    "why": "staff 2: 0 rests in the OMR result, 1 printed, more than one voice"
+   },
+   {
+    "bar": 8,
+    "why": "voice 1: no unique fit (printed values give 5/2, the bar asks 2)"
+   }
+  ]
+ },
+ "czerny-599-100": {
+  "admitted": false,
+  "repairs": [],
+  "notRepaired": [
+   {
+    "bar": 1,
+    "why": "staff 2: the notes do not match the printed heads"
+   },
+   {
+    "bar": 3,
+    "why": "staff 2: the notes do not match the printed heads"
+   },
+   {
+    "bar": 7,
+    "why": "staff 2: the notes do not match the printed heads"
+   },
+   {
+    "bar": 8,
+    "why": "staff 2: the notes do not match the printed heads"
+   },
+   {
+    "bar": 16,
+    "why": "staff 1: the notes do not match the printed heads"
+   }
+  ]
+ }
+}
