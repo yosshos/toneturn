@@ -18,6 +18,12 @@ export interface ChangeEntry {
 /** Newest first. Keep entries short and player-facing. */
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.173.0',
+    date: '2026-12-05',
+    en: ['Progress shows your recent practice: a session cut off by closing the app is saved on the day you practised', 'No more 0% per key: the keys chart counts near the target as half and labels each key by status', 'The estimate of time to close the keys moved to the By key page, without zeros', 'Session history names each row by kind: Drills, Pieces and tunes, Improvising'],
+    he: ['מסך ההתקדמות מציג את האימונים האחרונים שלך: אימון שנקטע בסגירת האפליקציה נשמר ביום שבו תרגלת', 'בלי 0% לכל סולם: גרף הסולמות סופר קרוב ליעד כחצי ומציג את הסטטוס של כל סולם', 'הערכת הזמן עד סגירת הסולמות עברה לעמוד לפי סולם, בלי אפסים', 'היסטוריית האימונים מציינת את סוג כל שורה: תרגילים, יצירות ושירים, אלתור'],
+  },
+  {
     version: '0.172.0',
     date: '2026-12-05',
     en: ['Mistakes are marked on the notes themselves, with a short line that says what happened (a missing note, a wrong note, late or early)', 'The demo moves in time with the sound, and its boxes match each note length', 'The preview before a take plays on the grand piano', 'Chord symbols sit above the right notes', 'No more blue bar after every note', '28 new Czerny etudes (Op. 599) in the piece library, levels 0 to 2'],
