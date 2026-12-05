@@ -85,7 +85,7 @@ const mains = (rows: Row[]) => rows.filter((r) => r.t.kind === 'main' && !r.t.pr
 describe('the spiral, topic axis (By topic hub)', () => {
   for (const p of PROFILES)
     describe(`${p} learner`, () => {
-      it('the keys rotate: after the first key is acquired, play moves on to other keys', () => {
+      it('the keys rotate: after the first key is acquired, play moves on to other keys', () => {
         const rows = mains(session(fam('scales'), profile(p), () => 'clean'));
         const keys = new Set(rows.map((r) => `${r.t.level.id}:${r.t.drill.spec.key}`));
         expect(keys.size, `${p}: keys played ${[...keys].join(' ')}`).toBeGreaterThan(1);
@@ -439,11 +439,19 @@ describe('challenge takes in topic runs', () => {
 
 // Review B1 (2026-12-05): the topic run's first take used to be a warm-up on the very item it measures, so that item
 // was warm all day and never cold — and once measured, never passed. Its first take after the break is the cold check now.
+/** The C items of the third scale level played clean on an earlier day (a warm-up is never a first meeting). */
+function withC(items: Record<string, ItemState>): Record<string, ItemState> {
+  for (const d of specDrills(fam('scales').levels[2], 0, order).filter((x) => x.spec.key === 0)) {
+    const bpm = Math.round(itemTargetBpm(d) * 0.7);
+    items[d.itemId] = { ...newItem(d), takes: 6, cleanBpm: bpm, last: '2026-12-03T10:00:00Z', history: [{ at: '2026-12-03T10:00:00Z', bpm, cv: 0 }] };
+  }
+  return items;
+}
 describe('cold check: a learner practising daily, the same start key, clean every day', () => {
   const dayOf = (t: number) => new Date(t).toISOString().slice(0, 10);
   it('topic run: the start key opens with the cold check each day, records a cold take, and the item passes by day 2–3', () => {
-    // one level (nothing to be promoted to): the learner meets the same A♭ item first every day
-    const items = profile('mid');
+    // one level (nothing to be promoted to): the learner meets the same A♭ item first every day; C played before (the warm-up)
+    const items = withC(profile('mid'));
     const f = { ...fam('scales'), levels: [fam('scales').levels[2]] } as FamilyDef;
     const day = (n: number) => T0 + n * 86_400_000;
     let item = '';
@@ -538,13 +546,31 @@ describe('the warm-up first, the cold check after it', () => {
   }, 180_000);
 
   it('By topic: the warm-up is on another key; the start key\'s first take at tempo is its cold check', () => {
-    const items = profile('mid');
+    const items = withC(profile('mid'));
     const f = { ...fam('scales'), levels: [fam('scales').levels[2]] } as FamilyDef;
     const rows = session(f, items, () => 'clean', 20, { ...NOGATE, minutes: 24 });
     expect(rows[0].t.kind).toBe('warmup');
     const main = rows.find((r) => r.t.kind === 'main' && r.t.stage === null)!;
     expect(rows[0].t.drill.itemId).not.toBe(main.t.drill.itemId);
     expect(main.t.coldCheck).toBe(true);
+  });
+
+  it('nothing played elsewhere (other keys, or a list run\'s other exercises never played): the warm take is on the main item', () => {
+    // By topic: only A♭ was ever played — no other key is a warm-up
+    const f = { ...fam('scales'), levels: [fam('scales').levels[2]] } as FamilyDef;
+    const t = session(f, profile('mid'), () => 'clean', 1, { ...NOGATE, minutes: 24 })[0].t;
+    expect(t.kind).toBe('main');
+    expect(t.warm).toBe(true);
+    // a list run whose other exercises were never played
+    const L = listFam();
+    const mine = specDrills(L.levels[0], 0, order).find((d) => d.spec.key === AB)!;
+    const r = session(L, { [mine.itemId]: profile('mid')[mine.itemId] }, () => 'clean', 1, LIST)[0].t;
+    expect(r.drill.itemId).toBe(mine.itemId);
+    expect(r.warm).toBe(true);
+    // its next exercise played before: that is the warm-up
+    const r2 = session(L, profile('mid'), () => 'clean', 1, LIST)[0].t;
+    expect(r2.kind).toBe('warmup');
+    expect(r2.drill.itemId).not.toBe(mine.itemId);
   });
 
   it('one item in one key: the warm-up wins, that day has no cold check for it, and the pass just waits', () => {

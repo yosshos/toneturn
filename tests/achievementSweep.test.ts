@@ -152,16 +152,21 @@ describe('shared achievement memory: the rules', () => {
   it('past the level target, By topic climbs from where the learner is — never capped back down to the target', () => {
     const tgt = itemTargetBpm(X);
     const items: Record<string, ItemState> = { [X.itemId]: { ...newItem(X), takes: 20, cleanBpm: Math.round(tgt * 1.8), last: '2026-12-04T10:00:00Z', history: [{ at: '2026-12-04T10:00:00Z', bpm: Math.round(tgt * 1.8), cv: 0 }] } };
-    // the warm-up first, on another key (owner 2026-12-05 + the cold check); then the start key's cold check (§2.5) at
-    // max(normal start, 0.95 × the target) — the normal start, a notch under the best
-    const two = runCoach(fam('scales'), items, topicBg, 2, T0);
-    expect(two[0].kind).toBe('warmup');
-    expect(two[0].drill.itemId).not.toBe(X.itemId);
-    const t = two[1];
+    // no other key played before: the warm-up is on this item (owner 2026-12-05), a share of the start a notch under the best
+    const t = runCoach(fam('scales'), items, topicBg, 1, T0)[0];
     expect(t.drill.itemId).toBe(X.itemId);
-    expect(t.coldCheck).toBe(true);
-    expect(t.bpm).toBe(Math.max(Math.round(tgt * 1.8 * 0.9), Math.round(0.95 * tgt)));
+    expect(t.warm).toBe(true);
+    expect(t.bpm).toBe(warmBpm(Math.round(tgt * 1.8 * 0.9)));
     expect(t.bpm).toBeGreaterThan(tgt);
+    // another key played before: the warm-up is there; this key's first take is its cold check at max(start, 0.95 × target)
+    const C = specDrills(scales3, 0, order).find((d) => d.spec.key === 0)!;
+    // (a fresh copy: the run above warmed X up today, and a warmed-up item is not cold)
+    const both = { [X.itemId]: { ...newItem(X), takes: 20, cleanBpm: Math.round(tgt * 1.8), last: '2026-12-04T10:00:00Z', history: [{ at: '2026-12-04T10:00:00Z', bpm: Math.round(tgt * 1.8), cv: 0 }] }, [C.itemId]: { ...newItem(C), takes: 4, cleanBpm: 60, last: '2026-12-03T10:00:00Z', history: [{ at: '2026-12-03T10:00:00Z', bpm: 60, cv: 0 }] } };
+    const two = runCoach(fam('scales'), both, topicBg, 2, T0);
+    expect(two[0].kind).toBe('warmup');
+    expect(two[1].drill.itemId).toBe(X.itemId);
+    expect(two[1].coldCheck).toBe(true);
+    expect(two[1].bpm).toBe(Math.max(Math.round(tgt * 1.8 * 0.9), Math.round(0.95 * tgt)));
   });
   it('the same exercise in this key with another octave count counts (the comfort kind); other keys carry over capped at the target', () => {
     const o1 = specDrills(fam('scales').levels.find((l) => l.specs.some((s) => (s as { hands?: string }).hands === 'RL' && (s as { octaves?: number }).octaves === 1))!, 0, order).find((d) => d.spec.key === AB && d.spec.hands === 'RL')!;

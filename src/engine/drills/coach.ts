@@ -393,8 +393,9 @@ export function coachStart(fam0: FamilyDef, items: Record<string, ItemState>, or
 
 /**
  * Owner 2026-12-05 (a session never starts straight at a high tempo) with SPEC-SPIRAL-PRACTICE §2.5 (the cold check): the
- * session still opens with a warm-up, but on another item when there is one — the same exercise in a key outside the
- * spiral's set (else the next key in the run's order); on a list run (one key) the run's next exercise — so the warm-up
+ * session still opens with a warm-up, but on another item when there is one the learner played clean before (and may
+ * play) — the same exercise in a key outside the spiral's set, else in the set; on a list run (one key) another of the
+ * run's exercises in this key — so the warm-up
  * warms only its own item and every main item's first take at tempo that day is its cold check. A run of one item in one
  * key keeps the warm take on that item (the warm-up wins; that day's cold check waits). A side warm-up or lead-in already
  * there, a placement probe, an item never played, or a teacher's "exactly this" (byte-for-byte as before): nothing here.
@@ -406,13 +407,25 @@ function armWarmElsewhere(fam0: FamilyDef, c: CoachState, items: Record<string, 
   const main = drillOf(level, c.spec, c.keys[c.keyIdx], order);
   if (reachedBpm(achieved(items, main)) <= 0) return;
   const here = c.keys[c.keyIdx];
-  const others = c.keys.filter((k) => k !== here);
+  // (round-2 review) only an item the learner has played clean before, and may play: never a first meeting as a warm-up
+  const played = (d: Drill) => (items[d.itemId]?.cleanBpm ?? 0) > 0;
+  const others = c.keys.filter((k) => k !== here && played(drillOf(level, c.spec, k, order)));
   const key = others.find((k) => !c.spiral?.set.includes(String(k))) ?? others[0];
   if (key !== undefined) {
     c.side = { kind: 'warmup', step: c.step, key, spec: c.spec };
     return;
   }
-  if (c.step + 1 < c.steps.length) c.side = { kind: 'warmup', step: c.step + 1, key: here, spec: 0 };
+  // a list run (one key): another of its exercises in this key — the next ones first, then the earlier ones
+  const order2 = [...c.steps.keys()].filter((j) => j !== c.step).sort((a, b) => ((a < c.step ? 1 : 0) - (b < c.step ? 1 : 0)) || a - b);
+  for (const j of order2) {
+    const nl = levelOf(fam, c.steps[j]);
+    if (!levelKeys(nl, order).includes(here)) continue;
+    if (c.gate && !coachAllows(fam, nl, items, c.gate.inst, 'coach.start')) continue;
+    if (!played(drillOf(nl, 0, here, order))) continue;
+    c.side = { kind: 'warmup', step: j, key: here, spec: 0 };
+    return;
+  }
+  // nothing else to warm up on: the warm take on the main item (coachTake), that day's cold check waits
 }
 
 /**
