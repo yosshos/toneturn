@@ -13,7 +13,10 @@ import { PracticeCalendar } from './OverTimeCharts';
 import { SmallLine } from './ProgressOverTime';
 import type { Momentum } from '../engine/momentum';
 import { BOOST_AT, momentumLine } from '../engine/momentum';
-import type { LevelUp } from '../engine/progressModel';
+import { levelUpRewards, type LevelUp } from '../engine/progressModel';
+import { badgeName, shelfLine } from '../engine/badgeText';
+import { levelUpAlsoBadges, shelfRest, type SessionBadges } from '../engine/badgeMoment';
+import { BadgeCard } from './BadgeCard';
 import { useCourse } from './courseContext';
 import { progressStores } from './courseProgress';
 import { writeAxisSession } from './axisWriters';
@@ -184,9 +187,11 @@ export interface SessionEndProps {
   /** PM §6.9 / §6.11: this session's level-up records (the `ax:<course>:log:level` log); absent = read from the
    *  registered log (ui/courseProgress.ts) since the session began. */
   levelUps?: readonly LevelUp[];
+  /** SPEC-BADGES §6.1–6.2: this session's badge moment, shown here at the session end (App picks it, one per session). */
+  badges?: SessionBadges | null;
 }
 
-export function SessionEnd({ lang, reward: r, momentum, feedback, onShare, onDone, onTotals, onRaiseGoal, levelUps }: SessionEndProps) {
+export function SessionEnd({ lang, reward: r, momentum, feedback, onShare, onDone, onTotals, onRaiseGoal, levelUps, badges }: SessionEndProps) {
   const shown = useCountUp(r.minutes);
   const course = useCourse().active;
   // PM §6.24: the one big moment is a level-up first; the session began about `minutes` ago (plus a margin for saves)
@@ -205,6 +210,18 @@ export function SessionEnd({ lang, reward: r, momentum, feedback, onShare, onDon
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const ups = useSessionLevelUps(levelUps ?? written ?? progressStores().levelUps?.levelUps(course) ?? [], since);
   const top = ups.lines.filter((x) => x.area !== '*' && x.to >= 1).sort((a, b) => b.to - a.to)[0] ?? null;
+  // SPEC-BADGES §6.2 / §6.4: one moment. A level-up leads and the badges join its "Also" line; else the badge card; the
+  // rest is the "+N badges on the shelf" line. Once a level-up led on this screen, no badge card follows it.
+  const moments = levelUpRewards(ups.moment).moments.length;
+  const [led, setLed] = useState(false);
+  useEffect(() => {
+    if (moments > 0) setLed(true);
+  }, [moments]);
+  const [cardDone, setCardDone] = useState(false);
+  const luBadges = badges && (moments > 0 || led) ? levelUpAlsoBadges(badges, Math.max(0, moments - 1)) : [];
+  const cardNow = !!badges && moments === 0 && !led && !cardDone;
+  const shownBadges = !badges ? 0 : moments > 0 || led ? luBadges.length + [badges.badge, ...badges.also].filter((x) => x.def.family === 'L').length : 1 + badges.also.length;
+  const restBadges = badges ? shelfRest(badges, shownBadges) : 0;
   const [raised, setRaised] = useState(false);
   const ring = r.ring;
   const head = headlineLine(r.parts)[lang];
@@ -235,6 +252,11 @@ export function SessionEnd({ lang, reward: r, momentum, feedback, onShare, onDon
           r.big && <BigMilestone m={r.big} lang={lang} />
         )}
         <LevelUpLines records={ups.lines} lang={lang} />
+        {restBadges > 0 && (
+          <p className="se-badge-line" data-badge-shelf-line={restBadges}>
+            {shelfLine(restBadges, lang)}
+          </p>
+        )}
         {r.small.length > 0 && (
           <ul className="se-chips">
             {r.small.map((m) => (
@@ -306,7 +328,8 @@ export function SessionEnd({ lang, reward: r, momentum, feedback, onShare, onDon
         {feedback && <div className="se-feedback">{feedback}</div>}
       </div>
 
-      <LevelUpMoment records={ups.moment} lang={lang} onContinue={ups.dismiss} />
+      <LevelUpMoment records={ups.moment} lang={lang} onContinue={ups.dismiss} alsoBadges={luBadges.map((b) => badgeName(b, lang))} />
+      {cardNow && badges && <BadgeCard badge={badges.badge} also={badges.also} lang={lang} onDone={() => setCardDone(true)} />}
       <footer className="se-actions">
         <button type="button" className="btn ghost" onClick={onShare}>
           <Icon k="share" size={16} /> {S.share[lang]}

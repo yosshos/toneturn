@@ -181,6 +181,7 @@ import { noteBadgeMerge, takeBadgeOrigin } from '../storage/badgeOrigin';
 import { installFactsSender, syncBadgeFacts } from '../cloud/badgeFacts';
 import { friendsSinceOf, FRIENDS_SINCE_EVENT } from '../storage/friendsSince';
 import { cardPick, setPieceTitles } from '../engine/badgeText';
+import { badgeHostAt, type SessionBadges } from '../engine/badgeMoment';
 import { pieceTitle, rememberPieceTitle } from '../storage/pieceTitles';
 import { clearFactsQueue, queueFacts } from '../storage/factsOutbox';
 import { useCoachQuiet } from './coachQuiet';
@@ -2239,6 +2240,12 @@ export function App() {
   const coachQuiet = useCoachQuiet();
   const [badgeEval, setBadgeEval] = useState<BadgeEval | null>(null);
   const [badgeCard, setBadgeCard] = useState<{ badge: EarnedBadge; also: EarnedBadge[] } | null>(null);
+  // §6.1: the session end screen hosts the session's badge moment (shared with the level-up card there)
+  const [sessionBadges, setSessionBadges] = useState<SessionBadges | null>(null);
+  // §6.1 "after a lesson's result": the lesson whose result screen is up (LessonScreen onDone)
+  const [lessonResultKey, setLessonResultKey] = useState<unknown>(null);
+  // the workout run's end screen is up (mirrored from `wrun`, declared further down)
+  const [runEnded, setRunEnded] = useState(false);
   const [friendsTick, setFriendsTick] = useState(0);
   useEffect(() => {
     const on = () => setFriendsTick((n) => n + 1);
@@ -2312,10 +2319,14 @@ export function App() {
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [progress, settings?.purchases, settings?.pathFacts, settings?.lickBook, settings?.courseStart, user?.id, friendsTick, badgeWake, progressReady]);
-  // §6.1 / §6.2: the card shows on a non-practice screen only, one per practice session (else one per local day)
+  // §6.1 / §6.2: the card shows at the moment it is earned — the session end screen, a lesson's result, or a
+  // non-practice screen after a save — never mid-run; one per practice session (else one per local day)
+  const sessionEnded = route === 'workoutrun' && runEnded;
+  const lessonResult = route === 'lesson' && lessonResultKey !== null && lessonResultKey === lessonKey;
   useEffect(() => {
     if (!settings || badgeCard || coachQuiet || settings.cleanView || !badgeEval) return;
-    if (!['home', 'path', 'skills', 'friends', 'arcade', 'insights'].includes(route)) return;
+    const host = badgeHostAt(route, { sessionEnd: sessionEnded, lessonResult });
+    if (!host) return;
     const cands = badgeCards();
     if (!cands.length) return;
     const budget = `${progress.sessionEnd?.id ?? localDay(new Date())}`;
@@ -2325,7 +2336,8 @@ export function App() {
       /* private mode */
     }
     const ev = badgeEval;
-    const pick = cardPick(cands.map((k) => ev.earned.find((x) => x.key === k)).filter((x): x is EarnedBadge => !!x));
+    const earned = cands.map((k) => ev.earned.find((x) => x.key === k)).filter((x): x is EarnedBadge => !!x);
+    const pick = cardPick(earned);
     setBadgeCards([]);
     if (!pick) return;
     try {
@@ -2333,11 +2345,12 @@ export function App() {
     } catch {
       /* ignore */
     }
-    setBadgeCard(pick);
+    if (host === 'session') setSessionBadges({ ...pick, more: Math.max(0, earned.filter((x) => x.def.family !== 'G').length - 1 - pick.also.length) });
+    else setBadgeCard(pick);
     // §6.5: only P tiers III–IV and K summits are posted (feedWorthyBadge)
     feedPost({ badges: [pick.badge, ...pick.also].map((x) => ({ def: x.def, inst: x.inst, tier: x.of > 1 ? x.tier : null })) });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [route, badgeEval, coachQuiet]);
+  }, [route, badgeEval, coachQuiet, sessionEnded, lessonResult]);
   // SPEC-PRACTICE-SESSION §11.4: the weekly goal (+100) and four full weeks (+200) also when reached outside a session
   useEffect(() => {
     if (route !== 'home' || !settings) return;
@@ -3584,6 +3597,11 @@ export function App() {
   const wFocus: SessionFocus = todayFocusFor(s.workoutToday, today, wCourse);
   const todayBlocks = todayEdits ? withTeacher(todayEdits, teacherTp) : suggestedWorkout;
   const [wrun, setWrun] = useState<WorkoutRun | null>(() => loadRun(today));
+  useEffect(() => {
+    setRunEnded(!!wrun?.finished);
+    // a new run starts clean: the last session's badges never show on the next end screen
+    if (!wrun?.finished) setSessionBadges(null);
+  }, [wrun?.finished]);
   // switching course (or the day turning) brings that course's own run back
   const runKey = `${today}|${wCourse}`;
   const [wrunKey, setWrunKey] = useState(runKey);
@@ -5096,7 +5114,10 @@ export function App() {
             // Five answers in, today is a practice day (the streak), even if the session is left unfinished.
             if (st.records.filter((r) => r.attempts.length).length === 5) void store.markPracticeDay().then(setProgress);
           }}
-          onDone={slot ? () => clearSession(slot.key) : undefined}
+          onDone={() => {
+            setLessonResultKey(lessonKey);
+            if (slot) clearSession(slot.key);
+          }}
           nextLabel={recapNext.label}
           secondary={recapNext.secondary}
           stepOpen={stepOpenNow ?? undefined}
@@ -5412,7 +5433,7 @@ export function App() {
           run={wrun}
           subs={workoutSubs}
           endCard={styleCardEl()}
-          end={wrun.finished ? sessionEndOf(wrun) : undefined}
+          end={wrun.finished ? { ...sessionEndOf(wrun), badges: s.cleanView ? null : sessionBadges } : undefined}
           resumable={blockResumable(wrun)}
           onPlusFive={() => {
             // §4: one more block of the most needed area, 5 minutes, run at once
@@ -5798,7 +5819,7 @@ export function App() {
         <ChordBuilder lang={s.uiLang} settings={s} course={s.activeCourse === 'guitar' ? 'guitar' : 'keys'} onBack={() => go(toolFrom.current)} onResult={(r) => void store.recordGame2('cadence-builder', r.score, undefined, r.detail, { src: 'tool' }).then(setProgress)} />
       )}
       {route === 'metronome' && <Metronome lang={s.uiLang} settings={s} onChange={updateSettings} onBack={() => go(toolFrom.current)} />}
-      {badgeCard && !coachQuiet && route !== 'lesson' && <BadgeCard badge={badgeCard.badge} also={badgeCard.also} lang={s.uiLang} onDone={() => setBadgeCard(null)} />}
+      {badgeCard && !coachQuiet && (route !== 'lesson' || lessonResult) && <BadgeCard badge={badgeCard.badge} also={badgeCard.also} lang={s.uiLang} onDone={() => setBadgeCard(null)} />}
       {route === 'drills' && (
         <Drills
           starts={startsNow()}
