@@ -8,6 +8,12 @@ const DYNS: Dyn[] = ['pp', 'p', 'mp', 'mf', 'f', 'ff'];
 const dynMarkOf = (d?: string): Dyn | undefined => (d === 'fff' ? 'ff' : d === 'ppp' ? 'pp' : DYNS.includes(d as Dyn) ? (d as Dyn) : undefined);
 import { beatsIn, notesIn, type Piece } from './score';
 import type { RepResult } from './coach';
+import { repeatLabel } from './repeats';
+
+/** Owner 2026-12-05: below this tempo (quarter bpm) a take counts in two bars, else one. */
+export const SLOW_COUNT_BPM = 60;
+/** The take's count-in: 2 bars when slow (a slow bar is a long wait to find the pulse in), else 1. */
+export const withCountIn = <D extends Drill>(d: D, bpm: number): D => (bpm < SLOW_COUNT_BPM ? { ...d, countInBars: 2 } : d);
 
 const FIFTHS_KEY = ['Cb', 'Gb', 'Db', 'Ab', 'Eb', 'Bb', 'F', 'C', 'G', 'D', 'A', 'E', 'B', 'F#', 'C#'];
 
@@ -57,6 +63,10 @@ export function chunkDrill(p: Piece, pieceId: string, from: number, to: number, 
 }
 
 export const barLabel = (p: Piece, from: number, to: number, lang: 'en' | 'he' = 'en') => {
+  // owner 2026-12-05: a passage across a repeat is named in playing order ("bars 13–16, then back to 1–5"), a later
+  // pass says so ("bars 1–4, 2nd time") — "play to bar 5" is never ambiguous
+  const rep = repeatLabel(p, from, to, lang);
+  if (rep) return rep;
   const a = p.bars[from]?.number ?? String(from + 1);
   const b = p.bars[to]?.number ?? String(to + 1);
   return from === to ? `${lang === 'he' ? 'תיבה' : 'bar'} ${a}` : `${lang === 'he' ? 'תיבות' : 'bars'} ${a}–${b}`;

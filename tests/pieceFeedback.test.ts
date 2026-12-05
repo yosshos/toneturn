@@ -27,14 +27,14 @@ describe('the line after a take', () => {
   it('every note right but not clean: the one issue line', () => {
     expect(takeFeedback({ wrong: 0, clean: false, issue: 'Bar 2 rushed.', result: 'Nearly.', same: true }, 'en')).toBe('Bar 2 rushed.');
   });
-  it('clean: the coach’s result, or nothing', () => {
+  it('clean: the coach’s result, or "Passed." (owner 2026-12-05: never silent after a take)', () => {
     expect(takeFeedback({ wrong: 0, clean: true, issue: null, result: 'Clean — up to ♩ = 66.', same: true }, 'en')).toBe('Clean — up to ♩ = 66.');
-    expect(takeFeedback({ wrong: 0, clean: true, issue: null, result: null, same: true }, 'en')).toBeNull();
+    expect(takeFeedback({ wrong: 0, clean: true, issue: null, result: null, same: true }, 'en')).toBe('Passed.');
   });
   it('a new passage of the same kind: the count and "Next:", the bars named once (review 2 S3)', () => {
     const next = 'Next: bars 5–8, ♩ = 60.';
     expect(takeFeedback({ wrong: 2, clean: false, issue: null, result: 'Adding the next part: bars 5–8.', same: false, next }, 'en')).toBe('2 wrong notes. Next: bars 5–8, ♩ = 60.');
-    expect(takeFeedback({ wrong: 0, clean: true, issue: null, result: 'Clean — up to ♩ = 66.', same: false, next }, 'en')).toBe(next);
+    expect(takeFeedback({ wrong: 0, clean: true, issue: null, result: 'Clean — up to ♩ = 66.', same: false, next }, 'en')).toBe(`Passed. ${next}`);
     expect(takeFeedback({ wrong: 1, clean: false, issue: null, result: null, same: false, next: 'הבא: תיבות 5–8, ♩ = 60.' }, 'he')).toBe('צליל שגוי אחד. הבא: תיבות 5–8, ♩ = 60.');
     const l = takeFeedback({ wrong: 3, clean: false, issue: null, result: 'Now put it together: bars 1–8 in one go.', same: false, next: 'Next: bars 1–8, ♩ = 60.' }, 'en')!;
     expect(l.match(/bars 1–8/g)).toHaveLength(1);
@@ -110,24 +110,23 @@ describe('which bars the coach line names (review 3 S2)', () => {
 describe('wiring', () => {
   it('the coach speaks one line a take, the rest is a modal, the debrief is at the end', () => {
     const p = src('src/ui/Pieces.tsx');
-    expect(p).toMatch(/takeFeedback\(/);
+    expect(p).toMatch(/takeFeedbackParts\(/);
     expect(p).toMatch(/data-rest-prompt/);
     expect(p).toMatch(/data-session-debrief/);
     expect(p).toMatch(/restHolds\(rest\)/);
-    // review S1 / S2: Continue honours the saved flow and brief; a new passage keeps its brief and preview
-    expect(p).toMatch(/apply\(pc\.pl, pc\.fl, pc\.auto\)/);
+    // owner 2026-12-05: Continue says the saved brief, then the next take starts by itself (pieceBetween.test.ts)
+    expect(p).toMatch(/continueRest\(pc\.brief \? \[pc\.brief\] : undefined\)/);
     // review 2 S3: the same kind on a new passage says the short "Next:" inside the line, never the long brief too
     expect(p).toMatch(/nextLine\(nft, p, lang\)/);
-    // review 2 S1: Continue on the same kind says the brief, then counts in; DrillTake's auto-start waits for the hold
-    expect(p).toMatch(/if \(pc\.auto && pc\.brief\)/);
+    // review 2 S1: DrillTake's auto-start waits for the hold
     expect(src('src/ui/DrillTake.tsx')).toMatch(/if \(!autoGo \|\| hold \|\| autoFired\.current\) return;/);
     // review 2 N4 / N1 / N3: the rest prompt says the count; a pass with a wrong key is not "clean"; the count = pink notes
-    expect(p).toMatch(/'Take a break\?'\]\.filter\(Boolean\)/);
+    expect(p).toMatch(/\[\.\.\.parts, lang === 'he' \? '[^']+' : 'Take a break\?'\], \{ rest: true \}/);
     expect(p).toMatch(/Passed \(\$\{e\.n\} of/);
     expect(p).not.toMatch(/const wrong = miss\?\.wrongs/);
     // review 3 S1: memory starts keep their "(2 of 3)" line and their brief (no short "Next:")
     expect(p).toMatch(/flowOn && ahead && !nft\.memory \? nextLine\(nft, p, lang\)/);
-    expect(p).toMatch(/!flowOn \|\| \(ahead && !short\) \? brief : null/);
+    expect(p).toMatch(/!flowOn \|\| \(ahead && !short\) \? \[brief\] : \[\]/);
     // review 3 S2: bars-twice by the coach event's bars, not by text
     expect(p).not.toMatch(/ln0\?\.includes\(/);
     expect(p).toMatch(/bars: fl0 \? null : coachBars\(coachEvs, out\.plan\)/);

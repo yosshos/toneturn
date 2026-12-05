@@ -1,0 +1,95 @@
+// Owner 2026-12-05 (the Minuet in G, "play to bar 21": a repeat in the middle, nothing told him to go back). The piece is
+// played out in performance order; the labels name the jump, the score cues it, and the grader expects the repeat.
+import { describe, expect, it } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { parseMusicXml, type Piece } from '../src/engine/piece/score';
+import { hasJump, jumpsIn, passOf, repeatJumps, repeatLabel, repeatStyleFor, segmentsOf } from '../src/engine/piece/repeats';
+import { barLabel, chunkDrill, withCountIn } from '../src/engine/piece/toDrill';
+import { clickPlan } from '../src/engine/drills/timeline';
+
+const minuet = parseMusicXml(readFileSync('src/content/library/minuet-g-anh114.musicxml', 'utf8'));
+/** A stored piece from before 0.165: no written index, no signs (only the printed numbers). */
+const old: Piece = { ...minuet, bars: minuet.bars.map(({ w: _w, rep: _r, ...b }) => b) };
+
+describe('repeats in the played-out Minuet', () => {
+  it('64 bars in playing order: two jumps back (after bar 16, after bar 32)', () => {
+    expect(minuet.bars).toHaveLength(64);
+    for (const p of [minuet, old]) {
+      const js = repeatJumps(p);
+      expect(js.map((j) => [j.at, j.back, j.toNumber])).toEqual([
+        [15, true, '1'],
+        [47, true, '17'],
+      ]);
+      expect(passOf(p, 0)).toBe(1);
+      expect(passOf(p, 16)).toBe(2);
+      expect(passOf(p, 32)).toBe(1);
+      expect(passOf(p, 48)).toBe(2);
+    }
+  });
+  it('the signs written on the bars are kept (start of each half, end of each half)', () => {
+    expect(minuet.bars[0].rep?.start).toBe(true);
+    expect(minuet.bars[15].rep?.end).toBe(true);
+    expect(minuet.bars[32].rep?.start).toBe(true);
+  });
+  it('a passage across the repeat is named in playing order; a later pass says so — never "bars 13–5"', () => {
+    for (const p of [minuet, old]) {
+      expect(barLabel(p, 12, 20, 'en')).toBe('bars 13–16, then back to 1–5');
+      expect(barLabel(p, 12, 20, 'he')).toBe('תיבות 13–16, ואז חזרה ל־1–5');
+      expect(barLabel(p, 16, 19, 'en')).toBe('bars 1–4, 2nd time');
+      expect(barLabel(p, 16, 16, 'en')).toBe('bar 1, 2nd time');
+      expect(barLabel(p, 0, 3, 'en')).toBe('bars 1–4');
+      expect(barLabel(p, 0, 63, 'en')).toBe('bars 1–16, then back to 1–32, then back to 17–32');
+      expect(hasJump(p, 12, 15)).toBe(false); // the jump after the passage's last bar is not inside it
+      expect(jumpsIn(p, 12, 16)).toHaveLength(1);
+      expect(segmentsOf(p, 12, 20)).toEqual([
+        { from: 12, to: 15, back: false },
+        { from: 16, to: 20, back: true },
+      ]);
+    }
+    expect(repeatLabel(minuet, 0, 3, 'en')).toBeNull();
+  });
+  it('the grader expects the repeat: a take of bars 13–16 → 1–5 has bar 1’s music after bar 16, not bar 17’s', () => {
+    const d = chunkDrill(minuet, 'lib:minuet-g-anh114', 12, 20, 80);
+    const b16end = minuet.bars[16].start - minuet.bars[12].start;
+    const after = d.notes.filter((n) => n.beat >= b16end - 1e-6 && n.beat < b16end + minuet.bars[16].beats - 1e-6).map((n) => n.pitch).sort();
+    const bar1 = minuet.notes.filter((n) => n.bar === 0).map((n) => n.midi).sort();
+    const bar17 = minuet.notes.filter((n) => n.bar === 32).map((n) => n.midi).sort();
+    expect(after).toEqual(bar1);
+    expect(after).not.toEqual(bar17);
+  });
+  it('policy: words (no signs) at levels 0–2, the written signs from level 3 (and for uploaded scores)', () => {
+    expect(repeatStyleFor(0)).toBe('words');
+    expect(repeatStyleFor(2)).toBe('words');
+    expect(repeatStyleFor(3)).toBe('signs');
+    expect(repeatStyleFor(undefined)).toBe('signs');
+  });
+  it('a piece with no repeats has no jumps and plain labels', () => {
+    const plain: Piece = { ...minuet, bars: minuet.bars.slice(0, 16), notes: minuet.notes.filter((n) => n.bar < 16) };
+    expect(repeatJumps(plain)).toHaveLength(0);
+    expect(barLabel(plain, 0, 15, 'en')).toBe('bars 1–16');
+  });
+});
+
+describe('the count-in: one bar, two below ♩ = 60', () => {
+  const d = chunkDrill(minuet, 'lib:minuet-g-anh114', 0, 3, 80);
+  it('one bar at ♩ = 60 and above, two below', () => {
+    expect(withCountIn(d, 60).countInBars).toBeUndefined();
+    expect(withCountIn(d, 59).countInBars).toBe(2);
+    expect(clickPlan(withCountIn(d, 80), 80).countIn).toBe(3);
+    const slow = clickPlan(withCountIn(d, 50), 50);
+    expect(slow.countIn).toBe(6);
+    // the take starts after both bars; every count-in click is heard, a bar's first click accented
+    expect(slow.responseAt).toBeCloseTo((6 * 60) / 50, 6);
+    expect(slow.clicks.slice(0, 6).map((c) => [c.accent, c.silent])).toEqual([
+      [true, false],
+      [false, false],
+      [false, false],
+      [true, false],
+      [false, false],
+      [false, false],
+    ]);
+    // the clicks after the count-in are the same as a one-bar take's
+    const one = clickPlan(d, 50);
+    expect(slow.clicks.slice(6).map((c) => c.silent)).toEqual(one.clicks.slice(3).map((c) => c.silent));
+  });
+});

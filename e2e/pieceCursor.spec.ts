@@ -295,3 +295,45 @@ test('slowly, no tempo (wait mode): the cursor follows the keys at once, onto th
   expect(r.marks).toBeGreaterThanOrEqual(r.n);
   if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/wait-cursor.png` });
 });
+
+// Owner 2026-12-05: the next take starts by itself after Toni's one line (no key to press), so Pause must stop it in
+// every phase: during the result (Toni's line / the gap) nothing counts in while paused; Resume counts in again; Esc
+// drops a count-in; End session shows the summary. The score shows the printed bar numbers (the repeat markers use them).
+test('hands-free: Pause holds the next count-in, Resume (Space) counts in, Esc pauses, End session shows the summary', async ({ page }) => {
+  test.setTimeout(150_000);
+  await setUp(page);
+  await expect(page.locator('[data-score-num]').first()).toBeAttached();
+  await page.locator('[data-drill-play]').click();
+  // a take with notes in it (a take with none is not counted): a G on every beat until the result shows
+  await page.evaluate(async () => {
+    const w = window as unknown as { __midiIn: MidiIn };
+    const send = (b: number[]) => w.__midiIn.onmidimessage?.({ data: new Uint8Array(b), timeStamp: performance.now() });
+    const t0 = performance.now();
+    while (!document.querySelector('[data-piece-next]') && performance.now() - t0 < 40_000) {
+      send([0x90, 67, 80]);
+      await new Promise((res) => setTimeout(res, 300));
+      send([0x80, 67, 0]);
+      await new Promise((res) => setTimeout(res, 300));
+    }
+  });
+  await expect(page.locator('[data-piece-next]')).toBeVisible({ timeout: 5000 });
+  // the one line after the take is on screen (never empty)
+  await expect(page.locator('.pc-coach')).not.toHaveText('');
+  await page.locator('[data-piece-pause]').click();
+  await expect(page.locator('[data-piece-paused]')).toBeVisible();
+  await expect(page.locator('[data-drill-play]')).toHaveCount(0);
+  await page.waitForTimeout(3000);
+  await expect(page.locator('[data-pocket="count"]')).toHaveCount(0);
+  // Resume with Space: the take mounts and counts in by itself (the resume button has focus: Space clicks it once)
+  await page.keyboard.press(' ');
+  await expect(page.locator('[data-piece-paused]')).toHaveCount(0);
+  await expect(page.locator('[data-pocket="count"]')).toBeVisible({ timeout: 8000 });
+  // Esc mid count-in: the take is dropped, nothing restarts on its own
+  await page.keyboard.press('Escape');
+  await expect(page.locator('[data-piece-paused]')).toBeVisible();
+  await page.waitForTimeout(2500);
+  await expect(page.locator('[data-pocket="count"]')).toHaveCount(0);
+  // End session: the session summary, never the main menu
+  await page.locator('[data-piece-end]').click();
+  await expect(page.locator('[data-session-debrief]')).toBeVisible();
+});

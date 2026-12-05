@@ -136,7 +136,7 @@ describe('wiring', () => {
     expect(p).toMatch(/waitBeat\.current = b === null \? null : b \+ fromStart\.current/);
     const sv = src('src/ui/ScoreView.tsx');
     // the drawing does not depend on the marks (a redraw per note played was the lag)
-    expect(sv).toMatch(/\}, \[piece, from, last, perLine, octaveClef, units\]\);/);
+    expect(sv).toMatch(/\}, \[piece, from, last, perLine, octaveClef, units, repeats\]\);/);
     expect(sv).not.toMatch(/sn\.setStyle\(\{ fillStyle: MARK/);
     expect(sv).toMatch(/paint\(n, 'data-mark', marks\)/);
     expect(src('src/path.css')).toMatch(/\[data-mark='ok'\] path/);

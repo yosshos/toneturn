@@ -14,6 +14,7 @@ import { graceGroup, markVoice2, signAfterGrace } from './vfGrace';
 import type { SungFrame } from '../engine/sing';
 import { ARROW_MIN_SEC, BLIND_REF, diatonicPos, LINE_BLIND_COLOR, LINE_COLOR, lineTier, lineWidth, rmsRange, sungLinePoints, timeToQ, type LineTier } from '../engine/sungLine';
 import { cursorPos, scoreFitWidth, type ScoreGeometry } from '../engine/piece/scoreCursor';
+import { jumpAfter, passOf, repeatJumps, type RepeatStyle } from '../engine/piece/repeats';
 
 export { cursorPos, type ScoreGeometry };
 
@@ -73,6 +74,8 @@ export function ScoreView({
   hideNotes = false,
   units,
   fitNext = false,
+  repeats,
+  lang = 'en',
 }: {
   piece: Piece;
   /** Bars shown (default all). */
@@ -116,6 +119,10 @@ export function ScoreView({
   units?: number;
   /** Owner 2026-12-04 (the piece coach): keep the system being played and the whole next one in view (narrower drawing). */
   fitNext?: boolean;
+  /** Owner 2026-12-05: repeats in the played-out score: bar numbers, the jump marker a bar early, the pass label;
+   *  'signs' also draws the written repeat barlines and volta numbers (levels 3+). Absent = none (other screens). */
+  repeats?: RepeatStyle;
+  lang?: 'en' | 'he';
 }) {
   const layout = useMemo(() => layoutPiece(piece), [piece]);
   const last = Math.min(layout.length - 1, to ?? layout.length - 1);
@@ -137,7 +144,7 @@ export function ScoreView({
         const el = ref.current;
         if (cancelled || !el) return;
         el.innerHTML = '';
-        setDrawn({ geo: drawScore(VF, el, piece, bars, perLine, octaveClef, units), piece });
+        setDrawn({ geo: drawScore(VF, el, piece, bars, perLine, octaveClef, units, repeats === 'signs' ? from : null), piece });
       })
       .catch(() => setFailed(true));
     return () => {
@@ -147,7 +154,7 @@ export function ScoreView({
     // Owner 2026-12-04 ("in the no-tempo stage the cursor lags behind what I play"): the marks used to be drawn into the
     // score, so every note played in wait mode (a new 'ok' mark) redrew the whole piece with VexFlow — the main thread
     // busy for each key, the next keys and the cursor waiting behind it. The marks are painted on the drawn notes now.
-  }, [piece, from, last, perLine, octaveClef, units]);
+  }, [piece, from, last, perLine, octaveClef, units, repeats]);
 
   // Owner 2026-12-04: the system being played and the WHOLE next one fit the box (both staves of a grand staff) — the
   // drawing a little narrower (smaller) where the box is too low for two systems at full width. The follow scroll puts
@@ -287,6 +294,7 @@ export function ScoreView({
               />
             );
           })}
+        {geo && repeats && <RepeatMarks geo={geo} piece={piece} from={from} count={bars.length} perLine={perLine} activeBar={activeBar ?? null} style={repeats} lang={lang} />}
         {geo && <PlayedHeads geo={geo} played={played} marks={live ?? marks} piece={piece} />}
         {geo && sung?.onNote && <SungHits geo={geo} bars={bars} sung={sung} />}
         {cursorSource ? (
@@ -298,6 +306,49 @@ export function ScoreView({
       {failed && <p className="staff-fallback">{piece.title}</p>}
     </div>
   );
+}
+
+/**
+ * Owner 2026-12-05 (the Minuet: a repeat in the middle, nothing said go back): over the played-out score, the printed
+ * bar number at each system start and after each jump; on the bar before a jump a marker ("↩ back to bar 1"), lit and
+ * pulsing from a bar before it while the cursor is there; on the first bar of a later pass its label ("2nd time").
+ */
+function RepeatMarks({ geo, piece, from, count, perLine, activeBar, style, lang }: { geo: ScoreGeometry; piece: Piece; from: number; count: number; perLine: number; activeBar: number | null; style: RepeatStyle; lang: 'en' | 'he' }) {
+  const he = lang === 'he';
+  const jumps = repeatJumps(piece);
+  const out: ReactElement[] = [];
+  const at = (i: number) => geo.bars[i - from];
+  for (let i = from; i < from + count; i++) {
+    const g = at(i);
+    if (!g) continue;
+    const top = `${(g.y0 / geo.height) * 100}%`;
+    const afterJump = jumps.some((j) => j.at === i - 1);
+    if ((i - from) % perLine === 0 || afterJump)
+      out.push(
+        <span key={`n${i}`} className="score-num" style={{ left: `${g.x0 * 100}%`, top }} data-score-num={piece.bars[i].number}>
+          {piece.bars[i].number}
+        </span>,
+      );
+    const n = passOf(piece, i);
+    if (afterJump && n > 1)
+      out.push(
+        <span key={`p${i}`} className="score-pass" style={{ left: `calc(${g.x0 * 100}% + 18px)`, top }} data-score-pass={n}>
+          {he ? (n === 2 ? 'פעם שנייה' : `פעם ${n}`) : n === 2 ? '2nd time' : `${n}th time`}
+        </span>,
+      );
+  }
+  for (const j of jumps) {
+    const g = at(j.at);
+    if (!g) continue;
+    const soon = activeBar !== null && (activeBar === j.at || activeBar === j.at - 1);
+    const text = style === 'words' ? (j.back ? (he ? `↩ חזרה לתיבה ${j.toNumber}` : `↩ back to bar ${j.toNumber}`) : he ? `הלאה לתיבה ${j.toNumber}` : `→ on to bar ${j.toNumber}`) : `${j.back ? '↩' : '→'} ${j.toNumber}`;
+    out.push(
+      <span key={`j${j.at}`} className={`score-rep${soon ? ' soon' : ''}`} style={{ left: `${g.x1 * 100}%`, top: `${(g.y0 / geo.height) * 100}%` }} data-score-repeat={j.back ? 'back' : 'on'} data-soon={soon ? '1' : undefined}>
+        {text}
+      </span>,
+    );
+  }
+  return <>{out}</>;
 }
 
 const STEP: Record<string, number> = { C: 0, D: 1, E: 2, F: 3, G: 4, A: 5, B: 6 };
@@ -513,7 +564,7 @@ function scrollBox(box: HTMLElement, top: number) {
   else box.scrollTop = top;
 }
 
-function drawScore(VF: VF, el: HTMLDivElement, piece: Piece, bars: LayoutBar[], perLine: number, octaveClef = false, units?: number): ScoreGeometry {
+function drawScore(VF: VF, el: HTMLDivElement, piece: Piece, bars: LayoutBar[], perLine: number, octaveClef = false, units?: number, signsFrom: number | null = null): ScoreGeometry {
   const keyPc = keyPcOf(piece.fifths);
   const keySpec = FIFTHS_KEY[Math.max(0, Math.min(14, piece.fifths + 7))];
   const hasL = bars.some((b) => b.hands.L.some((e) => e.midis.length));
@@ -551,6 +602,27 @@ function drawScore(VF: VF, el: HTMLDivElement, piece: Piece, bars: LayoutBar[], 
         if (!prev || prev.sig.join() !== b.sig.join() || li === 0) {
           top.addTimeSignature(`${b.sig[0]}/${b.sig[1]}`);
           bot?.addTimeSignature(`${b.sig[0]}/${b.sig[1]}`);
+        }
+      }
+      // owner 2026-12-05 (levels 3+): the written repeat signs on the played-out score: the start and end signs on the
+      // first time through, the volta numbers on every ending bar
+      if (signsFrom !== null) {
+        const pi = signsFrom + li * perLine + k;
+        const pb = piece.bars[pi];
+        const first = passOf(piece, pi) === 1;
+        for (const st of [top, bot]) {
+          if (!st) continue;
+          if (pb?.rep?.start && first) st.setBegBarType(VF.Barline.type.REPEAT_BEGIN);
+          if (first && jumpAfter(piece, pi)?.back) st.setEndBarType(VF.Barline.type.REPEAT_END);
+        }
+        const end = pb?.rep?.ending;
+        if (end) {
+          // the bracket runs over neighbouring bars of the same ending (consecutive in written order too)
+          const same = (q: number) => piece.bars[q]?.rep?.ending?.join() === end.join() && Math.abs((piece.bars[q]?.w ?? -99) - (pb.w ?? -999)) === Math.abs(q - pi);
+          const a = !same(pi - 1);
+          const z = !same(pi + 1);
+          const T = VF.Volta.type;
+          top.setVoltaType(a && z ? T.BEGIN_END : a ? T.BEGIN : z ? T.END : T.MID, a ? `${end.join(', ')}.` : '', -6);
         }
       }
       top.setContext(ctx).draw();

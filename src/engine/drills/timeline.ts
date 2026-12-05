@@ -331,19 +331,25 @@ export function legacyClickHeard(drill: Pick<Drill, 'meter' | 'click' | 'gap' | 
  * tempo map; the drill's click mode ('one', '24', 'gap', 'fade', 'and') is read per bar. With the band playing
  * (`drums`), the click stops after the count-in, as before.
  */
-export function clickPlan(drill: Pick<Drill, 'meter' | 'click' | 'gap' | 'groups' | 'pulse' | 'meters' | 'tempoMap' | 'beats' | 'spec'>, bpm: number, opts: { drums?: boolean } = {}): ClickPlan {
+export function clickPlan(drill: Pick<Drill, 'meter' | 'click' | 'gap' | 'groups' | 'pulse' | 'meters' | 'tempoMap' | 'beats' | 'spec' | 'countInBars'>, bpm: number, opts: { drums?: boolean } = {}): ClickPlan {
   const drums = !!opts.drums;
+  // extra count-in bars before the usual one (owner 2026-12-05: the piece coach counts 2 bars below ♩ = 60)
+  const extraBars = Math.max(0, (drill.countInBars ?? 1) - 1);
   if (!hasTimeline(drill)) {
     const beatS = 60 / bpm;
-    const clicks = Array.from({ length: drill.meter + Math.ceil(drill.beats) + 1 }, (_, i) => ({ t: i * beatS, accent: i % drill.meter === 0, silent: !legacyClickHeard(drill, i) || (drums && i >= drill.meter) }));
-    const wood = drill.click === 'and' && !drums ? Array.from({ length: Math.ceil(drill.beats) }, (_, k) => (drill.meter + k + 0.5) * beatS) : [];
-    return { clicks, wood, countIn: drill.meter, responseAt: drill.meter * beatS, responseEnd: (drill.meter + drill.beats + 1) * beatS, at: (b) => (drill.meter + b) * beatS };
+    const m = drill.meter;
+    const ci = m * (1 + extraBars);
+    // the extra bars click as the count-in bar does; from the usual count-in bar on, the old rule's own index
+    const heard = (i: number) => (i < ci - m ? legacyClickHeard(drill, i % m) : legacyClickHeard(drill, i - (ci - m)));
+    const clicks = Array.from({ length: ci + Math.ceil(drill.beats) + 1 }, (_, i) => ({ t: i * beatS, accent: i % m === 0, silent: !heard(i) || (drums && i >= ci) }));
+    const wood = drill.click === 'and' && !drums ? Array.from({ length: Math.ceil(drill.beats) }, (_, k) => (ci + k + 0.5) * beatS) : [];
+    return { clicks, wood, countIn: ci, responseAt: ci * beatS, responseEnd: (ci + drill.beats + 1) * beatS, at: (b) => (ci + b) * beatS };
   }
   const tm = timeMapOf(drill, bpm);
   // A pickup bar: count a full bar of the next meter, then the beats before the pickup.
   const pk = tm.bars[0].meter.pickup && tm.bars[1] ? tm.bars[0] : null;
   const first = pk ? tm.bars[1] : tm.bars[0];
-  const countIn = pk ? Math.round(2 * first.beats - pk.beats) : Math.round(first.beats);
+  const countIn = (pk ? Math.round(2 * first.beats - pk.beats) : Math.round(first.beats)) + extraBars * Math.round(first.beats);
   const lead = (countIn * 60) / tm.bars[0].bpm;
   const at = (b: number) => lead + tm.msAt(b) / 1000;
   const clicks: Click[] = [];

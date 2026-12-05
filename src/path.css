@@ -2206,6 +2206,11 @@ button.chip.on {
 .pc-rest p { margin: 0 0 12px; font-weight: 600; }
 .pc-rest-go { display: flex; gap: 8px; justify-content: flex-end; }
 .pc-debrief ul { margin: 0 0 12px; padding-inline-start: 18px; display: grid; gap: 4px; }
+/* owner 2026-12-05: every take starts by itself — a big, clear Pause inside the exercise (app chrome stays small) */
+.pc-pausebar { display: flex; gap: 8px; }
+.pc-pausebar .btn { flex: 1; min-height: 48px; font-size: 1.05em; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+.pc-pausebar .pc-pause { background: var(--card, #fff); color: var(--ink, #1e1033); border: 2px solid var(--ink, #1e1033); }
+.pc-paused { margin: 0; text-align: center; }
 
 .ch-play .ch-go { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: stretch; }
 
@@ -2266,6 +2271,13 @@ button.chip.on {
 .score-bar.range { background: rgba(92, 242, 181, 0.12); }
 .score-bar.now { background: rgba(255, 201, 77, 0.22); outline: 2px solid rgba(255, 166, 0, 0.55); }
 .score-bar:focus-visible { outline: 2px solid #2b6cff; }
+/* owner 2026-12-05: repeats — bar numbers, the jump marker on the bar before a jump (lit a bar early), the pass label */
+.score-num { position: absolute; transform: translateY(-2px); font-size: 11px; line-height: 1; color: #555; pointer-events: none; }
+.score-rep { position: absolute; transform: translate(-100%, -2px); padding: 2px 6px; border-radius: 6px; font-size: 12px; font-weight: 700; line-height: 1.2; white-space: nowrap; color: #5b1a8f; background: #f1e8fb; border: 1.5px solid #5b1a8f; pointer-events: none; }
+.score-rep.soon { color: #fff; background: #5b1a8f; animation: score-rep-pulse 0.9s ease-in-out infinite alternate; }
+.score-pass { position: absolute; transform: translateY(-2px); padding: 1px 5px; border-radius: 6px; font-size: 11px; font-weight: 700; color: #5b1a8f; background: #f1e8fb; pointer-events: none; }
+@keyframes score-rep-pulse { from { box-shadow: 0 0 0 0 rgba(91, 26, 143, 0.5); } to { box-shadow: 0 0 0 5px rgba(91, 26, 143, 0); } }
+@media (prefers-reduced-motion: reduce) { .score-rep.soon { animation: none; } }
 .score-cursor { position: absolute; width: 3px; margin-left: -1px; background: #ff3b6b; border-radius: 2px; pointer-events: none; transition: left 0.12s linear; }
 /* the take's marks (owner 2026-12-04): painted on the drawn notes, no redraw of the score per note played; live marks win */
 .score-view [data-mark='ok'] path { fill: #0b7a6d; stroke: #0b7a6d; }
