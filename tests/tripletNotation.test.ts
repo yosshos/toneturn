@@ -167,6 +167,27 @@ describe('every subdivision is written exactly: both hands meet at each beat and
     expect(beside.map((x) => +x.at.toFixed(3))).toEqual([0, 0.333, 0.667, 1, 1.667, 2]);
   });
 
+  it('rests and ties beside a triplet beat and a swung beat fill the bar exactly (review 2026-12-05)', () => {
+    const n = (beat: number, dur: number): ExpNote => ({ pitch: 60, beat, dur, hand: 'R' }) as ExpNote;
+    const trip = [n(0, 1 / 3), n(1 / 3, 1 / 3)];
+    const cases: ExpNote[][] = [
+      [...trip, n(2 / 3, 1 / 3), n(2, 2 / 3), n(8 / 3, 1 / 3)], // a triplet beat, a rest, a swung pair, a rest to the bar line
+      [n(0, 2 / 3), n(2 / 3, 1 / 3), n(2, 1 / 3)], // a swung pair then a rest (it came out 3½ beats)
+      [...trip, n(2 / 3, 2), n(3, 1)], // a triplet's last note tied over a beat into a later triplet beat
+      [...trip, n(2 / 3, 1 / 3), n(1, 2 / 3), n(3, 1)], // a triplet beat, a ⅔ note and its ⅓ rest, a plain rest
+    ];
+    for (const xs of cases) {
+      const items = lineItems({ xs, all: xs, ns: xs, lineStart: 0, lineEnd: 4, barEnd: (q) => Math.ceil(q / 4 - 1e-6) * 4, qk: 1, shift: 0 }).items;
+      const label = xs.map((x) => `${+x.beat.toFixed(3)}/${+x.dur.toFixed(3)}`).join(' ');
+      expect(items.reduce((s, x) => s + x.dur, 0), label).toBeCloseTo(4, 6);
+      let at = 0;
+      for (const x of items) {
+        if (onGrid(x.at, 1)) expect(at, `${label}: the item at ${x.at}`).toBeCloseTo(x.at, 6);
+        at += x.dur;
+      }
+    }
+  });
+
   it('a chord with a graced note of its own at the same time is one head group (the graced note leads), not a stray 16th', () => {
     const xs = [{ pitch: 62, beat: 0, dur: 4, hand: 'R', chordId: 1 }, { pitch: 64, beat: 0, dur: 4, hand: 'R', graces: [{ pitch: 63, slash: true }] }, { pitch: 70, beat: 0, dur: 4, hand: 'R', chordId: 1 }] as ExpNote[];
     const all = firstOfChord(xs);

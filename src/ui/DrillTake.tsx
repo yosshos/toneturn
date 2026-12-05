@@ -532,12 +532,15 @@ export function DrillStaff({ drill, fingering = false, result, beat = -1, upTo, 
   // Hands together on a phone: the two staves of a system share one width and line up bar for bar. Each staff reports
   // the width it was drawn at (a dense bar widens itself: NoteStaff); both are then drawn at the wider of the two (the
   // 3:2 polyrhythm's right hand came out 340 units wide over a 300-unit left hand, its bar lines off). Per item.
-  const [htW, setHtW] = useState<{ item: string; w: Record<number, number> }>({ item: drill.itemId, w: {} });
-  const htWidth = (li: number): number | undefined => (htW.item === drill.itemId ? htW.w[li] : undefined);
+  // (keyed by the item, its key / transposition (the notes drawn) and the screen width: a replay in another key or a
+  // rotation never keeps a stale width)
+  const htKey = `${drill.itemId}|${drill.spec?.key ?? ''}|${drill.notes.length}|${drill.notes[0]?.pitch ?? ''}|${typeof window !== 'undefined' ? window.innerWidth : 0}`;
+  const [htW, setHtW] = useState<{ item: string; w: Record<number, number> }>({ item: htKey, w: {} });
+  const htWidth = (li: number): number | undefined => (htW.item === htKey ? htW.w[li] : undefined);
   const onHtWidth = (li: number) => (w: number) =>
     setHtW((p) => {
-      const cur = p.item === drill.itemId ? p.w : {};
-      return (cur[li] ?? 0) >= w ? (p.item === drill.itemId ? p : { item: drill.itemId, w: cur }) : { item: drill.itemId, w: { ...cur, [li]: w } };
+      const cur = p.item === htKey ? p.w : {};
+      return (cur[li] ?? 0) >= w ? (p.item === htKey ? p : { item: htKey, w: cur }) : { item: htKey, w: { ...cur, [li]: w } };
     });
   const bq = (n: ExpNote) => n.beat * qk;
   const dq = (n: ExpNote) => n.dur * qk;

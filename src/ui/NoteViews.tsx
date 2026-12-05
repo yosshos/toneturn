@@ -340,7 +340,8 @@ export function NoteStaff({ spells, touch, notes, chord, keyPc, labels, clef = '
         const groups = new Map<string, number[]>();
         tups.forEach((g, i) => g !== undefined && sn[i] && groups.set(`${vOf(i)}:${g}`, [...(groups.get(`${vOf(i)}:${g}`) ?? []), i]));
         for (const idxs of groups.values()) {
-          if (idxs.length < 2) continue;
+          // (a lone triplet item — a held note's ⅓ tail, a ⅔ rest — is a tuplet of its own: drawn as a plain 8th, its
+          // length read wrong and the voice's ticks came out long)
           // equal parts: their count over the span ("6" over a beat of sextuplet 16ths), else "3"; always 3 in the time of 2
           const ds = idxs.map((i) => durs?.[i] ?? 1);
           const n = ds.every((d) => Math.abs(d - ds[0]) < 1e-6) ? Math.round(ds.reduce((x, y) => x + y, 0) / ds[0]) : 3;

@@ -81,7 +81,8 @@ export function lineItems(o: LineItemsIn): LineItemsOut {
     for (let guard = 0; to - a > 0.06 && guard < 64; guard++) {
       const b0 = Math.floor(a + 1e-3);
       const be = Math.min(to, b0 + 1, barEndOf(a));
-      const trip = tripBeats.has(b0);
+      // (a plain beat's part off the 32nd grid — a ⅓ / ⅙ remainder — is written in triplet values too: split16 dropped it)
+      const trip = tripBeats.has(b0) || !in16(be - a);
       for (const w of trip ? splitTrip(be - a) : split16(be - a)) {
         out.push({ at: a, dur: w, ...(trip ? { tup: b0 } : {}) });
         a += w;
@@ -91,7 +92,8 @@ export function lineItems(o: LineItemsIn): LineItemsOut {
     return out;
   };
   const pushRest = (gap: number, from: number) => {
-    if (inTrip(from) || inTrip(from + gap - 0.01) || [...tripBeats].some((b) => b > from - 1e-3 && b < from + gap - 1e-3)) {
+    const on12 = Math.abs(gap * 12 - Math.round(gap * 12)) < 1e-3;
+    if (inTrip(from) || inTrip(from + gap - 0.01) || [...tripBeats].some((b) => b > from - 1e-3 && b < from + gap - 1e-3) || (!in16(gap) && on12)) {
       for (const pc of pieces(from, from + gap)) items.push({ n: null, dur: pc.dur, at: pc.at, ...(pc.tup !== undefined ? { tup: pc.tup } : {}) });
       return;
     }
@@ -447,7 +449,11 @@ export function lineItems(o: LineItemsIn): LineItemsOut {
       }
       const d = std(Math.min(Math.max(0.5, dq(n)), Math.max(0.5, nextAt - bq(n))));
       items.push({ n, dur: d, at: bq(n), extra: extraOf(n), ...(orn ? { orn } : {}) });
-      if (nextAt - (bq(n) + d) > 0.49) pushRest(nextAt - (bq(n) + d), bq(n) + d);
+      // a swung pair's second note (at ⅔, written as the beat's second 8th): it ends where its written 8th ends, so a rest
+      // after it starts there (it started ⅙ early and lost the bar's last ⅙: 3½ beats written in a 4/4 bar)
+      const B0 = Math.floor(bq(n) + 1e-3);
+      const wEnd = Math.abs(bq(n) - B0 - 2 / 3) < 1e-3 && Math.abs(d - 0.5) < 1e-6 ? B0 + 1 : bq(n) + d;
+      if (nextAt - wEnd > 0.49) pushRest(nextAt - wEnd, wEnd);
     });
     if (tin0 >= 0) tins.add(tin0);
     if (two) {
