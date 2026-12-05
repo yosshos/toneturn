@@ -699,7 +699,9 @@ export const canTrip = (d: Drill, s: StageInfo): boolean => s.kind === 'speed' &
 /** The triplet take of this item is the named cross-rhythm variant (it gets its own brief line). */
 export const crossTrip = (d: Drill, s: StageInfo): boolean => canTrip(d, s) && isCrossRhythm(d, 3);
 
-const NEXT_OF: Record<StageInfo['what'], PhraseId> = { scale: 'nextScale', thirds: 'nextThirds', triads: 'nextTriads', sevenths: 'nextSevenths', other: 'nextOther' };
+/** A new exercise whose first take is under this share of the last take's notes a second says so ('newSlower'). */
+export const SLOWER_SAY = 0.8;
+const NEXT_OF: Record<StageInfo['what'], PhraseId> ={ scale: 'nextScale', thirds: 'nextThirds', triads: 'nextTriads', sevenths: 'nextSevenths', other: 'nextOther' };
 /** A rung's short name in the session's last line ("Next time: broken thirds, the speed."). */
 const SHORT: Record<StageInfo['what'], T2 | null> = {
   scale: null,
@@ -1417,7 +1419,11 @@ export function ksAfter(fam: FamilyDef, c0: CoachState, take: CoachTake, m: Take
     openVisit(fam, c, nv, items, now);
     const ns = inf(lv(fam, c));
     const t = ksTake(fam, c, items, order, freeOk);
-    const intro = line(ks.closing ? 'backScale' : again ? 'resume' : NEXT_OF[ns.what], t.probe ? 'check' : null, ks.review ? (ks.reviewHere ? 'reviewHere' : 'review') : ks.warmLeft > 0 ? 'warm' : null, ...ns.say, t.stage === 'free' ? 'free' : { bpm: t.play?.bpm ?? t.bpm, per: t.play?.per });
+    // Owner 2026-12-05 (the scale at ♩150 eighths, then thirds at ♩54 quarters): each exercise starts from its own last
+    // clean tempo (the comfort tempo of its kind, §3.2), so a new one can start far below the one just played - said once,
+    // before its tempo, so the drop reads as intended. (Notes a second: the tempi compare whatever their note values.)
+    const slower = !ks.closing && !again && t.stage !== 'free' && !t.probe && !!t.nps && !!take.nps && t.nps < take.nps * SLOWER_SAY;
+    const intro = line(ks.closing ? 'backScale' : again ? 'resume' : NEXT_OF[ns.what], t.probe ? 'check' : null, ks.review ? (ks.reviewHere ? 'reviewHere' : 'review') : ks.warmLeft > 0 ? 'warm' : null, ...ns.say, slower ? 'newSlower' : null, t.stage === 'free' ? 'free' : { bpm: t.play?.bpm ?? t.bpm, per: t.play?.per });
     return { state: c, line: join(verdictLine, lim, line(...keptDir), fin, intro), end: false, items: marks, ...(ceiling ? { ceiling } : {}) };
   }
   maybeChallenge();

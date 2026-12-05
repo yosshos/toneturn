@@ -3,43 +3,73 @@
 // practice coach plays a new step once by itself before asking for it.
 import { useEffect, useRef, useState } from 'react';
 import type { Drill } from '../engine/drills/types';
-import type { NoteEvent } from '../engine/lesson';
 import { isDrumDrill } from '../engine/drills/events';
 import { piano } from './services';
-import { expTimeMs } from '../engine/drills/analyze';
-import { cursorBeatAt, frameLead } from '../engine/playhead';
 import { Icon } from './icons';
+import { demoEvents, demoFrame, demoOnGrand, demoTimeline, soundingKey, type DemoNote } from '../engine/demoTimeline';
+import { demoSounding } from './demoStore';
+import { frameLead } from '../engine/playhead';
 
 /** Items with written pitches to hear (not drums, singing, untimed note finding, or empty). */
 export const hearable = (d: Drill): boolean => d.notes.length > 0 && !isDrumDrill(d) && !d.sung && !d.untimed && !d.listen;
 
+/** The notes sounding in a preview (null when none is playing): a key lit for exactly its note's duration. */
+export type Sounding = readonly DemoNote[] | null;
+
+/** DEV (scratchpad demo-sync): each preview's audio schedule and the frames drawn against it, with the context latencies. */
+type SyncLog = { bpm: number; ctxT0: number; grand: boolean; latency: { output: number | null; base: number | null }; notes: { midi: number; start: number; duration: number }[]; frames: { perf: number; heard: number; pos: number; beat: number; sounding: string }[] };
+
 /**
- * Play the item at `bpm`; `onBeat` gets the running written beat (fractional) and −1 at the end. Rejects when aborted.
- * Owner 2026-11-22: the notes sound where a take expects them (expTimeMs: swung 8ths at 2/3 of the beat, the tempo map)
- * and the cursor reads the same clock from the moment the first note is heard (the audio engine says when), stopping
- * on the last note — it no longer guessed the start (60 ms ahead, output latency ignored) or ran on to the line's end.
+ * Play the item at `bpm`; `onBeat` gets the running written beat (fractional) and -1 at the end; `onSounding` the notes
+ * sounding (null at the end). Rejects when aborted.
+ * Owner 2026-11-22: the notes sound where a take expects them (expTimeMs: swung 8ths at 2/3 of the beat, the tempo map).
+ * Owner 2026-12-05 ("the demo's squares are not in step with the sound; the sound is weird"): the audio and every visual
+ * read one timeline (demoTimeline), and each frame reads the audio clock itself - the context time being heard now
+ * (PianoEngine.heardNow: the output timestamp, else currentTime less the output latency) minus the preview's time 0 -
+ * never a timer or one estimate taken at the start. A piano item plays on the recorded grand: the preview waits (a few
+ * seconds at most) for its first layer rather than play the synthesised stand-in.
  */
-export async function playDrill(d: Drill, bpm: number, signal: AbortSignal, onBeat?: (b: number) => void): Promise<void> {
+export async function playDrill(d: Drill, bpm: number, signal: AbortSignal, onBeat?: (b: number) => void, onSounding?: (s: Sounding) => void): Promise<void> {
   await piano.unlock();
-  const b = Math.max(30, bpm);
-  const at = (beat: number) => expTimeMs(d, beat, b) / 1000;
-  const ev: NoteEvent[] = d.notes.map((n) => ({ midi: n.pitch, start: at(n.beat), duration: Math.max(0.08, (at(n.beat + n.dur) - at(n.beat)) * 0.95), velocity: n.accent ? 0.78 : 0.6 }));
-  const length = Math.max(at(d.beats), ...d.notes.map((n) => at(n.beat + n.dur))) + 0.25;
-  let t0 = 0;
+  const grand = demoOnGrand(d) && (await piano.previewReady());
+  if (signal.aborted) throw new DOMException('aborted', 'AbortError');
+  const tl = demoTimeline(d, bpm);
+  let t0: number | null = null;
   let raf = 0;
+  let lastKey = '';
+  const log: SyncLog | null = import.meta.env.DEV && typeof window !== 'undefined' ? { bpm: tl.bpm, ctxT0: 0, grand, latency: piano.latencies, notes: tl.notes.map((n) => ({ midi: n.midi, start: n.start, duration: n.duration })), frames: [] } : null;
+  // what a frame computes is on screen one frame later (React commits after it): the frame shows the audio heard then
   const lead = frameLead();
   const tick = () => {
-    const now = performance.now();
-    const ahead = lead(now);
-    if (t0) onBeat?.(Math.max(0, cursorBeatAt(d, b, now + ahead - t0)));
+    const perf = performance.now();
+    const ahead = lead(perf);
+    const heard = piano.heardNow(perf + ahead);
+    if (t0 !== null && heard !== null) {
+      const f = demoFrame(d, tl, heard - t0);
+      if (f.pos >= 0) onBeat?.(f.beat);
+      const k = soundingKey(f.sounding);
+      if (k !== lastKey) {
+        lastKey = k;
+        // the keyboard strip reads the store itself (its own small commit, the next frame)
+        demoSounding.set({ itemId: d.itemId, notes: f.sounding });
+        onSounding?.(f.sounding);
+      }
+      log?.frames.push({ perf, heard, pos: f.pos, beat: f.beat, sounding: k });
+    }
     raf = requestAnimationFrame(tick);
   };
-  if (onBeat) raf = requestAnimationFrame(tick);
+  raf = requestAnimationFrame(tick);
   try {
-    await piano.play(ev, length, signal, (heard) => (t0 = heard));
+    await piano.play(demoEvents(tl, grand), tl.length, signal, (_heard, ctxT0) => {
+      t0 = ctxT0;
+      if (log) log.ctxT0 = ctxT0;
+    });
   } finally {
     cancelAnimationFrame(raf);
     onBeat?.(-1);
+    if (demoSounding.get()?.itemId === d.itemId) demoSounding.set(null);
+    onSounding?.(null);
+    if (log) ((window as unknown as { __demoSync?: SyncLog[] }).__demoSync ??= []).push(log);
   }
 }
 
@@ -54,7 +84,9 @@ export function HearButton({ drill, bpm, lang, onBeat }: { drill: Drill; bpm: nu
     const a = new AbortController();
     ac.current = a;
     setOn(true);
-    void playDrill(drill, bpm, a.signal, onBeat)
+    // DEV only (scratchpad demo-sync checks at ♩50 / ♩160): a tempo set on the window
+    const devBpm = import.meta.env.DEV ? (window as unknown as { __demoBpm?: number }).__demoBpm : undefined;
+    void playDrill(drill, devBpm || bpm, a.signal, onBeat)
       .catch(() => {})
       .finally(() => {
         if (ac.current === a) ac.current = null;

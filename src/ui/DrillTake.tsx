@@ -699,8 +699,12 @@ export function DrillStaff({ drill, fingering = false, result, beat = -1, upTo, 
     const next = lineEl(L + 1);
     const b0 = box.getBoundingClientRect().top - box.scrollTop;
     const top = (el: HTMLElement) => el.getBoundingClientRect().top - b0 - 6;
-    // ease over the last 40% of the line (smoothstep), so the eye has the next line in place before it is due
-    const u = Math.min(1, Math.max(0, (f - 0.6) / 0.4));
+    // ease over the last 40% of the line (smoothstep), so the eye has the next line in place before it is due — but never
+    // before the line's last note has sounded (owner 2026-12-05, the preview: the system being played slid half out of the
+    // box while its last notes were still due): the glide runs from the later of the two to the line's end
+    const lastQ = drill.notes.reduce((m, n) => (bq(n) >= from - 1e-6 && bq(n) < to - 1e-6 ? Math.max(m, bq(n)) : m), from);
+    const s0 = Math.max(0.6, Math.min(0.97, to > from ? (lastQ - from) / (to - from) + 1e-3 : 0.6));
+    const u = Math.min(1, Math.max(0, (f - s0) / (1 - s0)));
     const s = u * u * (3 - 2 * u);
     const y = next ? top(cur) + s * (top(next) - top(cur)) : top(cur);
     box.scrollTop = Math.max(0, Math.min(y, box.scrollHeight - box.clientHeight));

@@ -1884,8 +1884,10 @@ export interface NoteEvent {
   /** Processed sound (spec AE): played by audio/fx.ts instead of a note; `midi` is ignored. */
   fx?: FxSpec;
   /** Played on another recorded instrument instead of the piano ('bass': the upright bass of backing tracks; the piano plays it until the samples load).
-   *  'piano' = always the piano, even where the course's own voice would take low notes (the bass course's band comping). */
-  inst?: 'bass' | 'hum' | 'piano';
+   *  'piano' = always the piano, even where the course's own voice would take low notes (the bass course's band comping).
+   *  'grand' = the recorded concert grand whatever sound is chosen (a piano drill's preview, owner 2026-12-05); the chosen
+   *  sound plays it while no grand layer has loaded. */
+  inst?: 'bass' | 'hum' | 'piano' | 'grand';
 }
 
 /** 'tick' (SPEC-SUNG-TIME §4.2): a pitchless band-passed noise click, for the clicks under a sung take. */

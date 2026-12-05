@@ -2785,6 +2785,7 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
           {bar}
           {strip}
           {faded(<DrillScore drill={takeDrill} ds={ds} beat={beat} lang={lang} bpm={playBpm} />, { autoListen: false })}
+          {fingerKeysOn && <FingerKeys drill={shownDrill(takeDrill, own)} beat={beat} lang={lang} preview />}
           <CoachDemo drill={takeDrill} bpm={ksPlay ? ksPlay.bpm : stage === 'quarters' ? QUARTERS_BPM : cTake.bpm} lang={lang} onBeat={setBeat} onDone={() => (rememberDemo(drill.itemId), setBeat(-1), setCDemo(false), setAgain(true), setTake((k) => k + 1))} />
         </div>
       );
@@ -3100,8 +3101,8 @@ function CoachDemo({ drill, bpm, lang, onBeat, onDone }: { drill: Drill; bpm: nu
     const end = () => void (!done && ((done = true), window.clearTimeout(guard), fin.current()));
     // Skip ends the demo at once, whatever the sound is doing (0.110.2: it waited on a sound that never started).
     skip.current = () => (a.abort(), end());
-    // And a demo that runs far past its length (no sound) ends by itself.
-    const guard = window.setTimeout(end, (Math.max(drill.beats, 1) * 60) / Math.max(30, bpm) * 1000 + 4000);
+    // And a demo that runs far past its length (no sound) ends by itself (the preview may first wait up to 4 s for the grand).
+    const guard = window.setTimeout(end, (Math.max(drill.beats, 1) * 60) / Math.max(30, bpm) * 1000 + 9000);
     void playDrill(drill, bpm, a.signal, onBeat)
       .catch(() => {})
       .then(() => window.setTimeout(end, a.signal.aborted ? 0 : 500));

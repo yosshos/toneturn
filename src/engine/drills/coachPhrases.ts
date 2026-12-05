@@ -67,6 +67,9 @@ export const PHRASES = {
   nextTriads: { en: 'Next: triads.', he: 'הבא: משולשים.' },
   nextSevenths: { en: 'Next: seventh chords.', he: 'הבא: ספטאקורדים.' },
   nextOther: { en: 'Next exercise.', he: 'התרגיל הבא.' },
+  // owner 2026-12-05 (the scale at ♩150 eighths, then thirds at ♩54 quarters): a new exercise starts from its own last
+  // clean tempo, not the one just played — said, so the drop is not a surprise
+  newSlower: { en: 'A new exercise, so it starts from its own tempo, slower, and climbs from there.', he: 'תרגיל חדש, אז מתחילים מהקצב שלו, לאט יותר, ומטפסים משם.' },
   backScale: { en: 'Back to the scale.', he: 'חוזרים לסולם.' },
   pickUp: { en: 'Next time:', he: 'בפעם הבאה:' },
   listen: { en: 'Listen first.', he: 'קודם מקשיבים.' },

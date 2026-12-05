@@ -383,12 +383,19 @@
   max-width: 560px;
   flex: none;
 }
+/* owner 2026-12-05: the next key is a soft tint with its finger — no bar along the key's edge (it read as a held-note bar) */
 :root:root[data-theme] .finger-keys .wk.next {
-  background: #e6dcff;
-  box-shadow: inset 0 -5px 0 #b794ff;
+  background: #efe9ff;
 }
 :root:root[data-theme] .finger-keys .bk.next {
-  background: #5b2fc4;
+  background: #4a3a78;
+}
+/* a preview playing: the keys that sound, lit for exactly as long as they sound (on the audio clock) — calm, no motion */
+:root:root[data-theme] .finger-keys .wk.sounding {
+  background: #d9ccff;
+}
+:root:root[data-theme] .finger-keys .bk.sounding {
+  background: #6d4fd1;
 }
 :root:root .finger-keys .key-finger {
   position: absolute;

@@ -322,6 +322,8 @@ export class PianoEngine implements AudioEngine, RhythmAudio {
   private pinned(id: string): boolean {
     if (id === 'perc' || id.startsWith('kit:') || id === 'bass') return true;
     if (this.soundSets().has(id) || this.droneBank?.id === id) return true;
+    // a piano drill's preview plays on the grand whatever the chosen sound (previewReady)
+    if (this.previewGrand && /^grand-v\d\d$/.test(id)) return true;
     if (id === 'drums-jazz' && (this.bandWanted || this.drumsLive || this.kit === 'jazz')) return true;
     if (id === 'bass-pizz' && (this.bandWanted || this.courseVoice === 'bass')) return true;
     return false;
@@ -451,13 +453,8 @@ export class PianoEngine implements AudioEngine, RhythmAudio {
   /** Load the tier's grand layers in the background, the everyday ones first, then its release and pedal sounds. */
   private async prefetchGrand() {
     try {
-      const sets = await this.sets();
-      this.grandInfo = sets;
-      this.grandLayers ??= Object.keys(sets)
-        .filter((k) => /^grand-v\d\d$/.test(k))
-        .sort()
-        .map((id) => ({ id, lovel: sets[id].lovel ?? 1, db: sets[id].db ?? 0 }));
-      if (!this.grandLayers.length) return;
+      const sets = await this.grandIndex();
+      if (!this.grandLayers?.length) return;
       const gen = ++this.prefetchGen;
       const tier = this.tier;
       const order = grandLoadOrder(this.grandLayers.length, tier).map((i) => this.grandLayers![i].id);
@@ -605,22 +602,72 @@ export class PianoEngine implements AudioEngine, RhythmAudio {
       const dbs = lay.sets.map((l) => this.info[l]?.db ?? -20);
       if (i >= 0) return this.playBuf(this.extras.get(lay.sets[i])!, midi, start, dur, layerGain(velocity, dbs, i) * lay.trim);
     }
-    if (bank.id === 'grand' && this.grandLayers?.length) {
-      // 16 velocity layers: the layer gives the timbre, the level follows a smooth line through the layers' measured
-      // loudness. A layer still loading is stood in for by its nearest loaded neighbour (and asked for now).
-      const L = this.grandLayers;
-      const v = vel127(velocity);
-      const want = layerFor(L, v);
-      // this tier's layers only (all 16 on Studio): the nearest kept one is asked for, the nearest loaded one plays
-      const keep = this.allowedIdx(L.length);
-      const ask = keep.has(want) ? want : nearestLoaded(L.length, want, (k) => keep.has(k));
-      if (ask >= 0 && !this.extras.has(L[ask].id)) this.loadExtra(L[ask].id);
-      const i = nearestLoaded(L.length, want, (k) => keep.has(k) && this.extras.has(L[k].id));
-      if (i >= 0) return this.playGrand(this.extras.get(L[i].id)!, midi, start, dur, v, Math.pow(10, (targetDb(L, v) - L[i].db) / 20) * GRAND_TRIM);
-    }
+    if (bank.id === 'grand' && this.grandNote(midi, velocity, start, dur)) return true;
     // Soft notes (expression exercises) really get soft; everything at 0.45 and up sounds as before.
     const peak = velocity >= 0.45 ? 0.55 + 0.45 * velocity : 0.08 + (0.7525 - 0.08) * (velocity / 0.45);
     return this.playBuf(bank, midi, start, dur, peak);
+  }
+
+  /**
+   * One note on the 16-layer grand's loaded layers. The layer gives the timbre, the level follows a smooth line through the
+   * layers' measured loudness; a layer still loading is stood in for by its nearest loaded neighbour (and asked for now).
+   * False when no layer has loaded yet.
+   */
+  private grandNote(midi: number, velocity: number, start: number, dur: number): boolean {
+    const L = this.grandLayers;
+    if (!L?.length) return false;
+    const v = vel127(velocity);
+    const want = layerFor(L, v);
+    // this tier's layers only (all 16 on Studio): the nearest kept one is asked for, the nearest loaded one plays
+    const keep = this.allowedIdx(L.length);
+    const ask = keep.has(want) ? want : nearestLoaded(L.length, want, (k) => keep.has(k));
+    if (ask >= 0 && !this.extras.has(L[ask].id)) this.loadExtra(L[ask].id);
+    const i = nearestLoaded(L.length, want, (k) => keep.has(k) && this.extras.has(L[k].id));
+    return i >= 0 && this.playGrand(this.extras.get(L[i].id)!, midi, start, dur, v, Math.pow(10, (targetDb(L, v) - L[i].db) / 20) * GRAND_TRIM);
+  }
+
+  /** A piano drill's preview is on the grand (owner 2026-12-05: "the preview sound is weird"): its layers stay once asked for. */
+  private previewGrand = false;
+  /** The grand's layer list from the manifest (once). */
+  private async grandIndex(): Promise<Record<string, SetInfo>> {
+    const sets = await this.sets();
+    this.grandInfo = sets;
+    this.grandLayers ??= Object.keys(sets)
+      .filter((k) => /^grand-v\d\d$/.test(k))
+      .sort()
+      .map((id) => ({ id, lovel: sets[id].lovel ?? 1, db: sets[id].db ?? 0 }));
+    return sets;
+  }
+  /** The grand can sound a note now: one of its velocity layers has loaded. */
+  get grandPlayable(): boolean {
+    return !!this.grandLayers?.some((l) => this.extras.has(l.id));
+  }
+  /**
+   * Before a piano drill's preview (owner 2026-12-05: "the preview sound is weird and low quality"): the recorded grand,
+   * never the synthesised stand-in that plays while samples load, nor another chosen sound. Loads the tier's two everyday
+   * layers when they are not in yet (kept from then on) and waits — at most `ms` — until one can play. True when the grand
+   * will sound.
+   */
+  async previewReady(ms = 4000): Promise<boolean> {
+    if (this.grandPlayable || (this.bank?.id === 'grand' && this.bank.buffers.size > 0)) return true;
+    this.previewGrand = true;
+    const load = (async () => {
+      try {
+        const sets = await this.grandIndex();
+        const L = this.grandLayers ?? [];
+        const first = grandLoadOrder(L.length, this.tier).slice(0, 2).map((i) => L[i].id);
+        for (const id of first) {
+          if (this.grandPlayable) break;
+          if (sets[id]) await this.loadNow(id);
+        }
+        // the second everyday layer behind the first (soft and loud notes of the preview get their own timbre)
+        for (const id of first) if (sets[id]) this.loadExtra(id);
+      } catch {
+        /* offline: the chosen sound plays */
+      }
+    })();
+    await Promise.race([load, new Promise((r) => setTimeout(r, ms))]);
+    return this.grandPlayable || (this.bank?.id === 'grand' && this.bank.buffers.size > 0);
   }
 
   /** One sampled note from `bank` (nearest sample, re-pitched). False when no sample is within `maxShift` semitones. */
@@ -1521,8 +1568,9 @@ export class PianoEngine implements AudioEngine, RhythmAudio {
     };
   }
 
-  /** `onStart`: the performance.now() moment the events' time 0 is heard (a cursor running with the sound). */
-  play(events: NoteEvent[], length: number, signal: AbortSignal, onStart?: (heardPerf: number) => void): Promise<void> {
+  /** `onStart`: the performance.now() moment the events' time 0 is heard (a cursor running with the sound), and the audio
+   *  context time it is scheduled at (heardNow() reads the same clock). */
+  play(events: NoteEvent[], length: number, signal: AbortSignal, onStart?: (heardPerf: number, ctxT0: number) => void): Promise<void> {
     const ctx = this.ctx;
     if (!ctx) return Promise.reject(new Error('Audio not unlocked'));
     if (signal.aborted) return Promise.reject(new Cancelled());
@@ -1581,11 +1629,11 @@ export class PianoEngine implements AudioEngine, RhythmAudio {
     src.start(Math.max(at, ctx.currentTime));
   }
 
-  private playNow(events: NoteEvent[], length: number, signal: AbortSignal, fxBufs: AudioBuffer[], onStart?: (heardPerf: number) => void): Promise<void> {
+  private playNow(events: NoteEvent[], length: number, signal: AbortSignal, fxBufs: AudioBuffer[], onStart?: (heardPerf: number, ctxT0: number) => void): Promise<void> {
     const ctx = this.ctx!;
     let fxI = 0;
     const t0 = ctx.currentTime + 0.06;
-    onStart?.(this.heardAt(t0));
+    onStart?.(this.heardAt(t0), t0);
     const local = new Set<ReturnType<typeof setTimeout>>();
     const later = (ms: number, fn: () => void) => {
       const t = setTimeout(() => {
@@ -1609,7 +1657,7 @@ export class PianoEngine implements AudioEngine, RhythmAudio {
         this.hum(e.midi, e.velocity, t0 + e.start, e.duration);
         continue;
       }
-      if (!this.sample(e.midi, e.velocity, t0 + e.start, e.duration, voiceOf(e, this.courseVoice))) this.voice(e.midi, e.velocity, t0 + e.start, e.duration);
+      if (!(e.inst === 'grand' && this.grandNote(e.midi, e.velocity, t0 + e.start, e.duration)) && !this.sample(e.midi, e.velocity, t0 + e.start, e.duration, voiceOf(e, this.courseVoice))) this.voice(e.midi, e.velocity, t0 + e.start, e.duration);
       const lead = (t0 - ctx.currentTime) * 1000;
       later(lead + e.start * 1000, () => this.noteOn(e.midi));
       later(lead + (e.start + e.duration) * 1000, () => this.noteOff(e.midi));
@@ -2183,6 +2231,25 @@ export class PianoEngine implements AudioEngine, RhythmAudio {
     o.connect(hp).connect(g);
     o.start(at);
     o.stop(at + 0.12);
+  }
+
+  /**
+   * The audio context time of the sound reaching the ears now (owner 2026-12-05, the preview's blocks out of step): the
+   * output timestamp (the sample the device is playing, and when) carried on to this moment; without one, currentTime less
+   * the output and base latency. Null before the audio is unlocked. A visual following this never drifts from the sound.
+   */
+  heardNow(perfNow: number = performance.now()): number | null {
+    const ctx = this.ctx;
+    if (!ctx) return null;
+    const ts = ctx.getOutputTimestamp?.();
+    if (ts && ts.contextTime !== undefined && ts.performanceTime !== undefined && ts.performanceTime > 0 && ts.contextTime > 0) return ts.contextTime + (perfNow - ts.performanceTime) / 1000;
+    const lat = (ctx.baseLatency ?? 0) + ((ctx as AudioContext & { outputLatency?: number }).outputLatency ?? 0);
+    return ctx.currentTime - lat;
+  }
+  /** The output and base latency (s) the context reports (the demo-sync log). */
+  get latencies(): { output: number | null; base: number | null } {
+    const ctx = this.ctx as (AudioContext & { outputLatency?: number }) | null;
+    return { output: ctx?.outputLatency ?? null, base: ctx?.baseLatency ?? null };
   }
 
   /** performance.now() time at which audio scheduled for context time `t` is heard. */
