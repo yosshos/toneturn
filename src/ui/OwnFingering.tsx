@@ -8,6 +8,7 @@ import { cycleFinger, hasFingering, isOwn, nextFingers, resetOwn, setOwn, type O
 import { rt } from '../i18n/restText';
 import { Icon } from './icons';
 import { midiName } from './Instrument';
+import { useDemoSounding } from './demoStore';
 
 type Lang = 'he' | 'en';
 
@@ -84,7 +85,11 @@ const isBlack = (m: number) => [1, 3, 6, 8, 10].includes(((m % 12) + 12) % 12);
  * A slim keyboard under the score while a fingered piano item is played (studio look): the next key(s) marked, with
  * the finger as a small number. The range covers the item's notes (whole white keys at both ends).
  */
-export function FingerKeys({ drill, beat, lang }: { drill: Drill; beat: number; lang: Lang }) {
+export function FingerKeys({ drill, beat, lang, preview: inPreview = false }: { drill: Drill; beat: number; lang: Lang; /** The coach's demo: the strip shows what sounds from its first note on. */ preview?: boolean }) {
+  // A preview playing (Listen, the coach's demo): the keys sounding now — each lit for exactly its note's duration, on the
+  // audio clock (demoTimeline via the demo store) — instead of the next key to play.
+  const live = useDemoSounding(drill.itemId);
+  const sounding = live ?? (inPreview ? [] : null);
   const ps = drill.notes.map((n) => n.pitch);
   let lo = Math.min(...ps);
   let hi = Math.max(...ps);
@@ -95,28 +100,33 @@ export function FingerKeys({ drill, beat, lang }: { drill: Drill; beat: number; 
     hi += isBlack(hi + 1) ? 2 : 1;
     if (hi - lo < 17) lo -= isBlack(lo - 1) ? 2 : 1;
   }
-  const next = nextFingers(drill, beat);
-  const fing = new Map(next.map((x) => [x.pitch, x.finger] as const));
+  // Owner 2026-12-05 ("a blue bar after every note"): while playing, the strip marks the NEXT key (the hint moves on as
+  // each note's beat passes) as a soft tint with its finger — no bar along the key's edge, which read as a held-note bar.
+  // During a preview it lights the keys that sound, for as long as they sound.
+  const preview = !!sounding;
+  const lit = preview ? sounding.map((x) => ({ pitch: x.midi, finger: x.finger })) : nextFingers(drill, beat);
+  const fing = new Map(lit.map((x) => [x.pitch, x.finger] as const));
   const whites: number[] = [];
   for (let m = lo; m <= hi; m++) if (!isBlack(m)) whites.push(m);
   const W = 100 / whites.length;
-  const label = next.map((x) => `${midiName(x.pitch)} ${rt('nextFinger', lang, { n: x.finger })}`).join(', ');
+  const label = preview ? lit.map((x) => midiName(x.pitch)).join(', ') : lit.map((x) => `${midiName(x.pitch)} ${rt('nextFinger', lang, { n: x.finger ?? 0 })}`).join(', ');
+  const on = preview ? 'sounding' : 'next';
   const fn = (m: number) =>
-    fing.has(m) ? (
+    fing.get(m) ? (
       <span className="key-finger" aria-hidden="true">
         {fing.get(m)}
       </span>
     ) : null;
   return (
-    <div className="keyboard finger-keys" dir="ltr" role="img" aria-label={label} data-next-fingers={next.map((x) => `${x.pitch}:${x.finger}`).join(' ')}>
+    <div className={`keyboard finger-keys${preview ? ' previewing' : ''}`} dir="ltr" role="img" aria-label={label} data-next-fingers={preview ? undefined : lit.map((x) => `${x.pitch}:${x.finger}`).join(' ')} data-sounding={preview ? lit.map((x) => x.pitch).join(' ') : undefined}>
       {whites.map((m, i) => (
-        <div key={m} className={`wk ${fing.has(m) ? 'next' : ''}`} style={{ left: `${i * W}%`, width: `${W}%` }}>
+        <div key={m} className={`wk ${fing.has(m) ? on : ''}`} style={{ left: `${i * W}%`, width: `${W}%` }} data-key={m}>
           {fn(m)}
         </div>
       ))}
       {whites.map((m, i) =>
         m + 1 <= hi && isBlack(m + 1) ? (
-          <div key={m + 1} className={`bk ${fing.has(m + 1) ? 'next' : ''}`} style={{ left: `${(i + 1) * W - W * 0.32}%`, width: `${W * 0.64}%` }}>
+          <div key={m + 1} className={`bk ${fing.has(m + 1) ? on : ''}`} style={{ left: `${(i + 1) * W - W * 0.32}%`, width: `${W * 0.64}%` }} data-key={m + 1}>
             {fn(m + 1)}
           </div>
         ) : null,

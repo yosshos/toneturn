@@ -1,7 +1,7 @@
 // Technique drills: one take → metrics + verdict (spec AI §6, research §5.2). Pure.
 // Thresholds are the research's starting numbers (⚙, not yet calibrated with the owner's playing).
 
-import { absorbGraces } from './grace';
+import { absorbGraces, type GraceAbsorb } from './grace';
 import type { Drill, DrillCalibration, DynamicsGoal, ExpNote, Hand, NoteResult, PlayedNote, TakeMetrics, Verdict } from './types';
 import { vlDistance } from './generate';
 import { drillInst, tierOfNps, tierTiming } from './tierBounds';
@@ -557,6 +557,17 @@ export function alongOff<T extends { pitch: number; on: number }>(drill: Drill, 
 /** Guitar / bass drills (explicit instrument, or a g-/b- family): keyboard-only messages don't apply. */
 const isFretted = (d: Drill): boolean => d.spec.instrument === 'guitar' || d.spec.instrument === 'bass' || /^[gb]-/.test(String(d.spec.family));
 
+/**
+ * The played notes the note-by-note grade reads (analyzeTake), and so the only ones a display of the take may mark:
+ * improv mode's free right hand (at or above drill.freeAbove) and the other hand's notes (alongOff) leave the take, and
+ * the played grace notes are taken out (absorbGraces: main notes re-timed where the grace sat nearer the beat).
+ */
+export function gradedInput(drill: Drill, bpm: number, played0: readonly PlayedNote[]): GraceAbsorb {
+  // Improv mode: the right hand above the split plays freely and is checked elsewhere (against the chord-scales).
+  const played1 = alongOff(drill, bpm, drill.freeAbove !== undefined ? played0.filter((p) => p.pitch < drill.freeAbove!) : [...played0]);
+  return absorbGraces(drill, 60000 / bpm, played1, (b) => expTimeMs(drill, b, bpm));
+}
+
 export function analyzeTake(drill: Drill, bpm: number, played0: PlayedNote[], cal?: DrillCalibration, opts: { thresholds?: { cv: number; sd: number }; mic?: boolean; voice?: boolean; /** Untimed take: notes only (voice leading: each voicing when ready). */ rubato?: boolean; /** MEASUREMENT-AUDIT G6: the take's CC64 events (any MIDI take); pedal drills are graded on them. */ pedal?: PedalEvent[]; /** G13: the take's CC67 (soft pedal) events. */ softPedal?: PedalEvent[]; /** The piano by microphone: the take's energy (micTouch.ts). */ frames?: EnvFrame[] } = {}): TakeMetrics {
   // Voice leading (k-vl / g-vl): the voicing chosen at each chord, graded by type + smallest motion (voiceLeadAnalyze.ts).
   // By microphone the piano can't tell which voicing was played: the take is not measured (below, like loudness goals).
@@ -568,15 +579,14 @@ export function analyzeTake(drill: Drill, bpm: number, played0: PlayedNote[], ca
   // Free comping by rule (Siskind, soloPiano.ts): the player's own rhythm, graded by density / variety / repeats /
   // anticipations — the written notes are only a model.
   if (drill.goal.freeComp) return analyzeFreeCompTake(drill, bpm, played0);
-  // Improv mode: the right hand above the split plays freely and is checked elsewhere (against the chord-scales).
-  const played1 = alongOff(drill, bpm, drill.freeAbove !== undefined ? played0.filter((p) => p.pitch < drill.freeAbove!) : played0);
   const exp = drill.notes;
   const goal = drill.goal;
   const tolK = Math.max(1, goal.timingTolerance ?? 1);
   const beatMs = 60000 / bpm;
-  // Grace notes (grace.ts): the played graces leave the list (never wrong or extra); a main note is re-timed to its grace
-  // when that sat nearer the beat (an appoggiatura's main note comes late by design).
-  const ga = absorbGraces(drill, beatMs, played1, (b) => expTimeMs(drill, b, bpm));
+  // Improv mode's free right hand and the other hand's notes leave the take; grace notes (grace.ts): the played graces
+  // leave the list (never wrong or extra); a main note is re-timed to its grace when that sat nearer the beat (an
+  // appoggiatura's main note comes late by design). gradedInput — the same list takeSpots reads for display.
+  const ga = gradedInput(drill, bpm, played0);
   const played = ga.played;
   const { match, ok, wrong, extra } = align(drill, bpm, played);
   // Played-only notes (not in the score): where and what, for the small ✕ above the staff (COURSE-FEEDBACK-UI §4.1).
