@@ -90,6 +90,23 @@ describe('alignLag: the take\'s audio against its MIDI', () => {
       expect(a.peakRatio).toBeGreaterThanOrEqual(1.5);
     });
   }
+  it('a lag past the window (Bluetooth) is not aligned at the edge; the prior plus output latency finds it', () => {
+    const lag = 230;
+    const x = synth(sr, 5, onsMs.map((t) => (t + lag) / 1000), 7);
+    const env = new FluxEnvelope();
+    env.push(x);
+    const perf0 = 10_000;
+    const read = fluxReader(env.values, (i) => perf0 + (i / sr) * 1000);
+    const ons = onsMs.map((t) => ({ perf: perf0 + t, vel: 80 }));
+    // the best score on the window's last step is not a peak: never aligned, however strong
+    const ramp = alignLag((p) => Math.exp((p - perf0) / 20), ons, 0, -40, 60);
+    expect(ramp.lagMs).toBe(60);
+    expect(ramp.peakRatio).toBeGreaterThanOrEqual(1.5);
+    expect(ramp.aligned).toBe(false);
+    const wide = alignLag(read, ons, 30 + 200);
+    expect(Math.abs(wide.lagMs - lag)).toBeLessThanOrEqual(2);
+    expect(wide.aligned).toBe(true);
+  });
   it('fewer than 8 note-ons: never aligned', () => {
     const few = onsMs.slice(0, 6);
     const x = synth(sr, 3, few.map((t) => (t + 40) / 1000));
@@ -168,7 +185,7 @@ function takeOf(id: string, sessionId: string, frames: number, chunks: number, a
   };
 }
 async function seed(st: CaptureStore, sid: string, startedAt: string, takeIds: string[]) {
-  const s: CaptureSession = { id: sid, startedAt, lastAt: Date.parse(startedAt), device: { micId: 'm', micLabel: 'Mic', midiDevice: 'Keys', sampleRate: 1000 }, takes: takeIds, bytes: 0 };
+  const s: CaptureSession = { id: sid, startedAt, lastAt: Date.parse(startedAt), device: { micId: 'm', micLabel: 'Mic', midiDevice: 'Keys', sampleRate: 1000 }, takes: takeIds, bytes: takeIds.length * 3000 };
   await st.putSession(s);
   for (const t of takeIds) {
     await st.putTake(takeOf(t, sid, 1500, 2, startedAt));
@@ -263,7 +280,25 @@ describe('off means off', () => {
     await vi.waitFor(() => expect(gum).toHaveBeenCalledTimes(1), { timeout: 5000 });
     await new Promise((r) => setTimeout(r, 50));
     expect(pc.captureState()).toBe('off');
+    // a failed open is not retried on every take for this page load
+    const rel3 = pc.armCapture();
+    expect(pc.canCapture()).toBe(false);
+    expect(pc.beginCaptureTake({ screen: 'drill', kind: 'drill', itemId: 'scales-1' })).toBeNull();
+    await new Promise((r) => setTimeout(r, 20));
+    expect(gum).toHaveBeenCalledTimes(1);
+    rel3();
     rel2();
+    pc.setPracticeCaptureOn(false);
+    // a screen armed while the switch was off is reached when the switch goes on (the permission tap clears the block)
+    const stop = vi.fn();
+    gum.mockImplementation(async () => ({ getTracks: () => [{ stop }] }) as unknown as never);
+    const rel4 = pc.armCapture();
+    pc.setPracticeCaptureOn(true);
+    expect(await pc.requestCapturePermission()).toBe(true);
+    expect(stop).toHaveBeenCalled();
+    // the permission probe, then the armed screen's own open
+    await vi.waitFor(() => expect(gum).toHaveBeenCalledTimes(3), { timeout: 5000 });
+    rel4();
     pc.setPracticeCaptureOn(false);
   });
 });

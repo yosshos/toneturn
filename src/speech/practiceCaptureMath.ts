@@ -176,7 +176,7 @@ export function alignLag(fluxAtPerf: (perf: number) => number, ons: readonly { p
   const med = sorted[Math.floor(sorted.length / 2)];
   const peakRatio = med > 0 ? scores[bi] / med : scores[bi] > 0 ? 99 : 0;
   const lagMs = Math.round((Math.round(priorMs + lo) + bi + frac) * 10) / 10;
-  return { lagMs, peakRatio: Math.round(peakRatio * 100) / 100, nOn, aligned: nOn >= ALIGN_MIN_ON && peakRatio >= ALIGN_MIN_RATIO };
+  return { lagMs, peakRatio: Math.round(peakRatio * 100) / 100, nOn, aligned: nOn >= ALIGN_MIN_ON && peakRatio >= ALIGN_MIN_RATIO && bi > 0 && bi < scores.length - 1 };
 }
 
 /** A reader of a flux envelope at a performance time (linear between values; 0 outside the audio). */

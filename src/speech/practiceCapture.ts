@@ -15,7 +15,7 @@
 import tapUrl from './pcmTap.worklet.js?url&no-inline';
 import { midi } from './midi';
 import { openCapture, stopStream } from './mic';
-import { alignLag, ALIGN_PRIOR_MS, CAPTURE_MIN_FREE, FluxEnvelope, fluxReader, mapFrames, sessionOf, toInt16, type Anchor } from './practiceCaptureMath';
+import { alignLag, ALIGN_PRIOR_MS, CAPTURE_CAP, CAPTURE_MIN_FREE, FluxEnvelope, fluxReader, mapFrames, sessionOf, toInt16, type Anchor } from './practiceCaptureMath';
 import { indexedCaptureStore, makeRoom, sessionAlignOf, type BlankKind, type CaptureEnded, type CaptureMidiEvent, type CaptureScore, type CaptureSession, type CaptureStore, type CaptureTake } from '../storage/capture';
 
 export const PRE_MS = 1000;
@@ -32,6 +32,12 @@ const MAX_GAP_FILL_S = 10;
 const ALIGN_MAX_S = 120;
 /** Main-thread time per audio block (moving average) above which the capture stops for this page load. */
 const BUDGET_BLOCK_MS = 2;
+/** A take with no MIDI for this long ends (wait mode / free time have no end of their own). */
+export const NO_MIDI_END_MS = 45_000;
+/** The longest take. */
+export const MAX_TAKE_MS = 30 * 60_000;
+/** The cap is checked again every this many chunks (5 min at 5 s a chunk). */
+const CAP_CHECK_CHUNKS = 60;
 
 // ───────────────────────────── the app around it (set by App) ─────────────────────────────
 
@@ -65,7 +71,12 @@ type Paused = null | 'space' | 'budget';
 let on = false;
 let paused: Paused = null;
 let lastError: string | null = null;
-let arms = 0;
+/** Screens that may take a MIDI take now (armed whether the switch is on or not, so switching on reaches them). */
+const armed = new Set<symbol>();
+/** The microphone failed to open: no retry on every take for this page load (cleared by requestCapturePermission). */
+let openBlocked = false;
+/** Bumped by delete all: a save, chunk or alignment from before it never writes into the new, empty database. */
+let dataGen = 0;
 let closeTimer: ReturnType<typeof setTimeout> | null = null;
 
 interface RingBlock {
@@ -149,31 +160,50 @@ export function setPracticeCaptureOn(v: boolean) {
   if (!v) {
     for (const r of [...runs]) r.discard();
     close();
-  }
+  } else if (armed.size && canCapture()) void ensureOpen();
   notify();
+}
+
+/**
+ * The switch was just turned on by the player (a tap): ask for the microphone now, so the permission prompt never
+ * lands in the middle of a take; a success clears an earlier failed open.
+ */
+export async function requestCapturePermission(): Promise<boolean> {
+  const r = await openCapture({ echoCancellation: false, noiseSuppression: false, autoGainControl: false }, { side: true }).catch(() => null);
+  if (!r || !r.ok) {
+    openBlocked = true;
+    lastError = r && !r.ok ? r.error.code : 'open failed';
+    notify();
+    return false;
+  }
+  stopStream(r.stream);
+  openBlocked = false;
+  lastError = null;
+  if (on && armed.size) void ensureOpen();
+  notify();
+  return true;
 }
 export const practiceCaptureOn = () => on;
 
 /** Whether this device can capture (the switch on, not paused, an AudioWorklet and getUserMedia). */
 export function canCapture(): boolean {
-  return on && paused === null && typeof AudioWorkletNode !== 'undefined' && typeof navigator !== 'undefined' && !!navigator.mediaDevices?.getUserMedia;
+  return on && paused === null && !openBlocked && typeof AudioWorkletNode !== 'undefined' && typeof navigator !== 'undefined' && !!navigator.mediaDevices?.getUserMedia;
 }
 
 // ───────────────────────────── the stream ─────────────────────────────
 
 /** A capable screen mounted (a MIDI take may come): open the stream ahead of the take. Returns the release. */
 export function armCapture(): () => void {
-  if (!on) return () => {};
-  arms++;
-  if (closeTimer) clearTimeout(closeTimer);
-  closeTimer = null;
-  if (canCapture()) void ensureOpen();
-  let done = false;
+  const token = Symbol('arm');
+  armed.add(token);
+  if (on) {
+    if (closeTimer) clearTimeout(closeTimer);
+    closeTimer = null;
+    if (canCapture()) void ensureOpen();
+  }
   return () => {
-    if (done) return;
-    done = true;
-    arms = Math.max(0, arms - 1);
-    if (!arms) scheduleClose(UNMOUNT_GRACE_MS);
+    if (!armed.delete(token)) return;
+    if (!armed.size && live) scheduleClose(UNMOUNT_GRACE_MS);
   };
 }
 
@@ -194,6 +224,8 @@ function ensureOpen(): Promise<void> {
     const r = await openCapture({ echoCancellation: false, noiseSuppression: false, autoGainControl: false }, { side: true }).catch((e: unknown) => ({ ok: false as const, error: { code: e instanceof Error ? e.message : 'open failed' } }));
     if (!r.ok) {
       lastError = r.error.code;
+      if (on && g === gen) openBlocked = true;
+      notify();
       return;
     }
     if (!on || g !== gen) return stopStream(r.stream);
@@ -228,11 +260,14 @@ function ensureOpen(): Promise<void> {
       live = l;
       lastError = null;
       void loadLastSession();
-      if (!arms && !runs.size) scheduleClose(UNMOUNT_GRACE_MS);
+      if (!armed.size && !runs.size) scheduleClose(UNMOUNT_GRACE_MS);
       else if (!runs.size) scheduleClose(IDLE_CLOSE_MS);
       notify();
     } catch (e) {
-      lastError = lastError ?? (e instanceof Error ? e.message : 'open failed');
+      if (on && g === gen) {
+        lastError = lastError ?? (e instanceof Error ? e.message : 'open failed');
+        openBlocked = true;
+      }
       stopStream(r.stream);
       void ctx?.close().catch(() => {});
     }
@@ -245,11 +280,11 @@ function ensureOpen(): Promise<void> {
 /** Close the stream; running takes end now (`ended`), the takes in their last second are saved as they are. */
 function close(ended: CaptureEnded = 'aborted') {
   gen++;
-  if (closeTimer) clearTimeout(closeTimer);
-  closeTimer = null;
-  for (const r of [...runs]) r.finish(ended);
   const l = live;
   live = null;
+  for (const r of [...runs]) r.finish(ended);
+  if (closeTimer) clearTimeout(closeTimer);
+  closeTimer = null;
   if (l) {
     l.offRaw();
     l.offPage();
@@ -273,9 +308,11 @@ function pageHidden() {
 
 function onMidi(l: Live, data: Uint8Array | number[], at: number) {
   const now = performance.now();
+  const st = data[0] ?? 0;
+  // system real-time (clock, active sensing…) is not a key: kept out of the delay measure and the record
+  if (st >= 0xf8) return;
   if (midiDelays.length >= 200) midiDelays.shift();
   midiDelays.push(now - at);
-  const st = data[0] ?? 0;
   const cmd = st & 0xf0;
   // note on / off, CC 64 / 66 / 67 / 4, pitch bend
   if (!(cmd === 0x90 || cmd === 0x80 || cmd === 0xe0 || (cmd === 0xb0 && (data[1] === 64 || data[1] === 66 || data[1] === 67 || data[1] === 4)))) return;
@@ -410,13 +447,39 @@ class Run {
   private discarded = false;
   private closed = false;
   private ready: Promise<void>;
+  private gen = dataGen;
+  private lastMidi = performance.now();
+  /** The stream's facts, read when the take meets its stream (a close later must not lose them). */
+  private dev: { micId: string; micLabel: string; baseLatency: number; outputLatency: number; trackLatency?: number } | null = null;
   constructor(public score: CaptureScore) {
     const l = live;
     if (l) this.attach(l);
     this.ready = this.prepare();
   }
+  private meet(l: Live) {
+    if (this.dev) return;
+    let trackLatency: number | undefined;
+    try {
+      const lat = (l.track?.getSettings?.() as { latency?: number } | undefined)?.latency;
+      if (typeof lat === 'number') trackLatency = lat;
+    } catch {
+      /* not reported */
+    }
+    this.dev = {
+      micId: l.track?.getSettings?.().deviceId || 'default',
+      micLabel: l.track?.label ?? '',
+      baseLatency: l.ctx.baseLatency ?? 0,
+      outputLatency: (l.ctx as AudioContext & { outputLatency?: number }).outputLatency ?? 0,
+      ...(trackLatency !== undefined ? { trackLatency } : {}),
+    };
+  }
+  /** Writes belong to the database they started in (delete all bumps the generation). */
+  private get stale() {
+    return this.gen !== dataGen;
+  }
   /** The ring's last second and MIDI. */
   private attach(l: Live) {
+    this.meet(l);
     const since = this.startedPerf - PRE_MS;
     for (const e of l.midiRing) if (e.perf >= since) this.events.push(e);
     const blockMs = (4096 / l.sr) * 1000;
@@ -455,6 +518,7 @@ class Run {
     this.score.outcome = o;
   }
   midi(e: CaptureMidiEvent) {
+    this.lastMidi = performance.now();
     if (this.events.length < 200_000) this.events.push(e);
   }
   blank(kind: BlankKind, from: number, to: number) {
@@ -468,7 +532,10 @@ class Run {
   }
   block(frame: number, pcm: Int16Array, at: number, anchor: Anchor | undefined) {
     if (this.closed) return;
+    if (live) this.meet(live);
     if (!this.sr) this.sr = live?.sr ?? 48000;
+    // wait mode and free time have no end of their own: a long silence on the keys, or the longest take, ends it
+    if (!this.endCalled && (at - this.lastMidi > NO_MIDI_END_MS || at - this.startedPerf > MAX_TAKE_MS)) return this.finish('aborted');
     if (anchor && this.anchors[this.anchors.length - 1] !== anchor) this.anchors.push(anchor);
     if (this.frame0 === null) {
       this.frame0 = frame;
@@ -511,12 +578,21 @@ class Run {
     this.fill = 0;
     const id = this.id;
     this.writes = this.writes.then(async () => {
-      if (this.failed || this.discarded) return;
+      if (this.failed || this.discarded || this.stale) return;
       const r = await captureStore().putPcm(id, seq, data as ArrayBuffer);
       if (!r.ok) {
         this.failed = true;
         if (r.reason === 'quota') paused = 'space';
         this.finish('aborted');
+        return;
+      }
+      // a long take: the cap again, from the sessions' byte counts (old sessions go; the open one alone over it ends)
+      if (seq % CAP_CHECK_CHUNKS === CAP_CHECK_CHUNKS - 1 && !this.closed && !this.stale) {
+        const sid = this.session?.id ?? null;
+        await makeRoom(captureStore(), sid, this.sr, CAPTURE_CAP - this.frames * 2).catch(() => []);
+        const ss = await captureStore().sessions().catch(() => [] as CaptureSession[]);
+        const used = ss.reduce((a, x) => a + (x.bytes || 0), 0) + this.frames * 2;
+        if (used > CAPTURE_CAP && !this.closed) this.finish('aborted');
       }
     });
   }
@@ -548,7 +624,7 @@ class Run {
     runs.delete(this);
     if (!runs.size) {
       setLogs(false);
-      if (live) scheduleClose(arms ? IDLE_CLOSE_MS : UNMOUNT_GRACE_MS);
+      if (live) scheduleClose(armed.size ? IDLE_CLOSE_MS : UNMOUNT_GRACE_MS);
     }
     notify();
     void this.save();
@@ -557,27 +633,21 @@ class Run {
     await this.ready.catch(() => {});
     await this.writes.catch(() => {});
     const st = captureStore();
+    if (this.stale) return;
     if (this.discarded || !this.frames || this.frame0 === null) {
       await st.deleteTake(this.id).catch(() => {});
       return;
     }
     const sr = this.sr;
     const map = mapFrames(this.anchors, sr);
-    const l = live;
+    const sd = this.dev ?? { micId: 'default', micLabel: '', baseLatency: 0, outputLatency: 0 };
     // the session was decided at the start; if that never finished (the stream opened late), one is made now
     let session = this.session ?? lastSession;
     if (!session) {
-      session = { id: `s${uid()}`, startedAt: this.startedAt, lastAt: Date.now(), device: { micId: l?.track?.getSettings?.().deviceId || 'default', micLabel: l?.track?.label ?? '', midiDevice: midi.opts.only ?? midi.devices[0] ?? '', sampleRate: sr }, takes: [], bytes: 0 };
+      session = { id: `s${uid()}`, startedAt: this.startedAt, lastAt: Date.now(), device: { micId: sd.micId, micLabel: sd.micLabel, midiDevice: midi.opts.only ?? midi.devices[0] ?? '', sampleRate: sr }, takes: [], bytes: 0 };
       lastSession = session;
     }
     const dev = env.device?.() ?? { headphones: false, audioOutput: null, midiSound: true };
-    let trackLatency: number | undefined;
-    try {
-      const lat = (l?.track?.getSettings?.() as { latency?: number } | undefined)?.latency;
-      if (typeof lat === 'number') trackLatency = lat;
-    } catch {
-      /* not reported */
-    }
     const take: CaptureTake = {
       id: this.id,
       sessionId: session.id,
@@ -590,23 +660,25 @@ class Run {
         frame0: this.frame0,
         frame0Perf: Math.round(map.perfOf(this.frame0) * 1000) / 1000,
         anchors: this.anchors,
-        baseLatency: l?.ctx.baseLatency ?? 0,
-        outputLatency: (l?.ctx as (AudioContext & { outputLatency?: number }) | undefined)?.outputLatency ?? 0,
-        ...(trackLatency !== undefined ? { trackLatency } : {}),
+        baseLatency: sd.baseLatency,
+        outputLatency: sd.outputLatency,
+        ...(sd.trackLatency !== undefined ? { trackLatency: sd.trackLatency } : {}),
         gaps: this.gaps,
       },
       midi: { device: session.device.midiDevice, octave: midi.opts.octave, pedalInvert: midi.opts.pedalInvert, events: this.events },
       score: this.score,
-      device: { micId: session.device.micId, micLabel: session.device.micLabel, sampleRate: sr, headphones: dev.headphones, audioOutput: dev.audioOutput, midiSound: dev.midiSound, ua: typeof navigator !== 'undefined' ? navigator.userAgent : '' },
+      device: { micId: sd.micId, micLabel: sd.micLabel, sampleRate: sr, headphones: dev.headphones, audioOutput: dev.audioOutput, midiSound: dev.midiSound, ua: typeof navigator !== 'undefined' ? navigator.userAgent : '' },
       blanks: this.blanks,
       ...(this.rmsV.length ? { appOutRms: Uint8Array.from(this.rmsV), appOutRmsStart: this.rmsStart } : {}),
       ended: this.ended,
     };
+    if (this.stale) return;
     const r = await st.putTake(take);
     if (!r.ok) {
       if (r.reason === 'quota') paused = 'space';
       return;
     }
+    if (this.stale) return;
     session.takes = [...session.takes.filter((t) => t !== take.id), take.id];
     session.bytes += take.audio.frames * 2;
     session.lastAt = Date.now();
@@ -631,6 +703,7 @@ function whenIdle(fn: () => void) {
 
 /** The take's lag (audio − MIDI), worked through in idle slices; then the session's. Exposed for tests. */
 export async function alignTake(id: string, st: CaptureStore = captureStore()): Promise<CaptureTake['align'] | null> {
+  const g = dataGen;
   const t = await st.take(id);
   if (!t) return null;
   const sr = t.audio.sr;
@@ -649,14 +722,23 @@ export async function alignTake(id: string, st: CaptureStore = captureStore()): 
   const map = mapFrames(t.audio.anchors, sr);
   const read = fluxReader(env0.values, (i) => map.perfOf(t.audio.frame0 + i));
   const ons = t.midi.events.filter((e) => (e.raw[0] & 0xf0) === 0x90 && e.raw[2] > 0).map((e) => ({ perf: e.perf, vel: e.raw[2] }));
-  const prior = env.priorMs?.() ?? ALIGN_PRIOR_MS;
+  // the anchors come from the OUTPUT timestamp, so the input reads late by the capture context's output latency (and
+  // the input's own): the search window is centred on the prior plus that (a Bluetooth output is 150–250 ms)
+  const prior = (env.priorMs?.() ?? ALIGN_PRIOR_MS) + (t.audio.outputLatency || 0) * 1000;
   const a = alignLag(read, ons, prior);
   const align = { lagMs: a.lagMs, peakRatio: a.peakRatio, nOn: a.nOn, aligned: a.aligned };
+  if (g !== dataGen) return null;
   await st.putTake({ ...t, align });
   const ss = await st.sessions();
   const s = ss.find((x) => x.id === t.sessionId);
-  if (s) {
-    const takes = (await st.takes()).filter((x) => x.sessionId === s.id);
+  if (s && g === dataGen) {
+    // only this session's takes (never the whole store)
+    const takes: CaptureTake[] = [];
+    for (const tid of s.takes) {
+      const x = tid === id ? { ...t, align } : await st.take(tid);
+      if (x) takes.push(x);
+    }
+    if (g !== dataGen) return null;
     await st.putSession({ ...s, align: sessionAlignOf(takes) });
     if (lastSession?.id === s.id) lastSession.align = sessionAlignOf(takes);
   }
@@ -667,6 +749,7 @@ export async function alignTake(id: string, st: CaptureStore = captureStore()): 
 
 /** Delete everything (Settings): a running capture stops first, then the database goes. */
 export async function deleteAllCapture(): Promise<void> {
+  dataGen++;
   for (const r of [...runs]) r.discard();
   close();
   lastSession = null;

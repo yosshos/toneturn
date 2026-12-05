@@ -5,7 +5,7 @@
 
 import { useEffect, useState } from 'react';
 import type { Settings } from '../storage/progress';
-import { captureStore, captureState, capturePaused, clearSpacePause, deleteAllCapture, onCaptureState, type CaptureState } from '../speech/practiceCapture';
+import { captureStore, captureState, capturePaused, clearSpacePause, deleteAllCapture, onCaptureState, requestCapturePermission, type CaptureState } from '../speech/practiceCapture';
 import { buildExport, captureUsage, type CaptureSession, type CaptureUsage } from '../storage/capture';
 import { CAPTURE_CAP } from '../speech/practiceCaptureMath';
 import { APP_VERSION } from '../version';
@@ -91,7 +91,11 @@ export function PracticeCaptureSettings({ lang, s, onChange }: { lang: Lang; s: 
     <section className="set-card capture-settings" data-capture-settings="1">
       <h2>{CX.title[lang]}</h2>
       <label className="toggle-row">
-        <input type="checkbox" checked={!!s.practiceCapture} onChange={(e) => onChange({ practiceCapture: e.target.checked || undefined })} data-capture-toggle="1" />
+        <input type="checkbox" checked={!!s.practiceCapture} onChange={(e) => {
+            onChange({ practiceCapture: e.target.checked || undefined });
+            // ask for the microphone now (a tap), never in the middle of a take
+            if (e.target.checked) void requestCapturePermission();
+          }} data-capture-toggle="1" />
         <span>
           {CX.toggle[lang]}
           <small className="field-hint">{CX.hint[lang]}</small>

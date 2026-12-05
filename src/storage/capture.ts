@@ -272,11 +272,10 @@ export async function captureUsage(store: CaptureStore): Promise<CaptureUsage> {
 
 /** Before a take: delete whole sessions, oldest first, until half an hour fits under the cap (never the open one). */
 export async function makeRoom(store: CaptureStore, openId: string | null, sr: number, cap = CAPTURE_CAP): Promise<string[]> {
-  const [ss, ts] = await Promise.all([store.sessions(), store.takes()]);
-  const bytesOf = new Map<string, number>();
-  for (const t of ts) bytesOf.set(t.sessionId, (bytesOf.get(t.sessionId) ?? 0) + t.audio.frames * 2);
+  // the sessions' own byte counts: never the whole takes store (this runs during a count-in)
+  const ss = await store.sessions();
   const plan = capPlan(
-    ss.map((s) => ({ id: s.id, startedAt: s.startedAt, bytes: bytesOf.get(s.id) ?? 0 })),
+    ss.map((s) => ({ id: s.id, startedAt: s.startedAt, bytes: s.bytes || 0 })),
     openId,
     cap,
     roomBytes(sr),
