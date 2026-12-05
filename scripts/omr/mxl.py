@@ -89,6 +89,7 @@ def read_part(part):
         last_start = F(0)
         maxpos = F(0)
         snap = None
+        head_el = None
         for el in m:
             tag = el.tag
             if snap is None and tag in ('note', 'backup', 'forward'):
@@ -125,8 +126,10 @@ def read_part(part):
                 pos += dur
                 maxpos = max(maxpos, pos)
             elif tag == 'direction':
+                off = F(int(el.findtext('offset') or 0), divisions)
                 for os_ in el.iter('octave-shift'):
-                    bar['octave_shift'].append((os_.get('type'), _int(os_.get('size'), 8), pos))
+                    bar['octave_shift'].append(dict(type=os_.get('type'), size=_int(os_.get('size'), 8), at=max(F(0), pos + off),
+                                                    staff=_int(el.findtext('staff'), 1), number=os_.get('number') or '1', el=el))
             elif tag == 'barline':
                 r = el.find('repeat')
                 if r is not None and r.get('direction') == 'forward':
@@ -146,6 +149,8 @@ def read_part(part):
                 cue = el.find('cue') is not None
                 dur = F(int(el.findtext('duration') or 0), divisions)
                 start = last_start if chord else pos
+                if not chord:
+                    head_el = el  # the chord's first note (where a direction before the chord goes)
                 if not chord and not grace:
                     last_start = pos
                     pos += dur
@@ -160,7 +165,7 @@ def read_part(part):
                          tm=(_int(el.findtext('time-modification/actual-notes')), _int(el.findtext('time-modification/normal-notes'))),
                          staccato=el.find('notations/articulations/staccato') is not None,
                          accent=el.find('notations/articulations/accent') is not None,
-                         measure_rest=rest and el.find('rest').get('measure') == 'yes')
+                         measure_rest=rest and el.find('rest').get('measure') == 'yes', el=el, head_el=head_el)
                 if p is not None:
                     step = p.findtext('step')
                     octv = int(p.findtext('octave'))
@@ -179,6 +184,53 @@ def _float(x):
         return float(x)
     except (TypeError, ValueError):
         return None
+
+
+def shift_semis(type_, size):
+    """As score.ts octaveShiftSemis: drawn → sounding semitones ("down" = drawn lower than it sounds: 8va +12)."""
+    octs = max(1, round((size - 1) / 7))
+    return -12 * octs if type_ == 'up' else 12 * octs
+
+
+def shift_spans(bars, unclosed='end'):
+    """Octave-shift spans per staff and number: dict(staff, semis, frm=(bar, at), to=(bar, at) or None). A start without
+    a stop runs to the part's end (unclosed='end', the app's rule) or is dropped (unclosed='none', as Audiveris writes
+    it: also a start that is started again before any stop)."""
+    spans, open_ = [], {}
+    for bi, b in enumerate(bars):
+        for o in b['octave_shift']:  # stream order, as the app reads them
+            key = (o['staff'], o['number'])
+            here = (bi, o['at'])
+            if o['type'] in ('up', 'down'):
+                if key in open_:  # started again before its stop: ends here (the app's rule), never stopped (Audiveris)
+                    prev = open_.pop(key)
+                    prev['to'], prev['restarted'] = here, True
+                s = dict(staff=o['staff'], semis=shift_semis(o['type'], o['size']), frm=here, to=None)
+                spans.append(s)
+                open_[key] = s
+            elif o['type'] == 'stop' and key in open_:
+                open_.pop(key)['to'] = here
+    if unclosed == 'none':
+        spans = [s for s in spans if s['to'] is not None and not s.get('restarted')]
+    return spans
+
+
+def note_shifts(bars, spans):
+    """As score.ts applyShifts: each note's shift (0 = none) from its staff's spans; start included, stop excluded;
+    nested spans: the latest started counts. Sets n['ott'] on every note and returns the count of shifted notes."""
+    k = 0
+    for bi, b in enumerate(bars):
+        for n in b['notes']:
+            here = (bi, n['at'])
+            best = None
+            for s in spans:
+                if s['staff'] != n['staff'] or here < s['frm'] or (s['to'] is not None and not here < s['to']):
+                    continue
+                if best is None or best['frm'] < s['frm']:
+                    best = s
+            n['ott'] = best['semis'] if best else 0
+            k += 1 if n['ott'] else 0
+    return k
 
 
 def performance_order(bars):

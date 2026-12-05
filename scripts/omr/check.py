@@ -10,7 +10,12 @@ There is no reference MIDI for an OMR result, so the checks are (all must pass, 
   4. second     the edition's own vector glyphs, read independently (pdfvec.py): per bar and staff the same notes
      reading   (pitch, head kind whole / half / black, grace), the same number of bars per system, onsets in the same
                 order as the heads stand on the page (notes struck together line up across the staves), the same ties
-  plus: no ottava lines (the app does not read octave-shift marks) and one part with two staves.
+  5. octave    (0.178) octave-shift lines are read from the edition (pdfvec.ottava_spans: the mark, its dashed line,
+     lines     the end hook, "(8)" continuations across systems); the OMR result's own shift marks are undone first
+                (Audiveris shifts the notes between a start and its stop, and none after a start it never stops), so
+                rule 4 compares written pitches; then the notes under an edition line get their sounding pitch and the
+                output gets one start / stop pair per line, re-read with the app's rule (mxl.note_shifts = score.ts)
+  plus: one part with two staves.
 The picture check (5) is done by eye on the sheets render.py makes.
 
 usage: python -I scripts/omr/check.py <set> <edition.pdf> <cropDir> <omrDir> <outDir>
@@ -48,7 +53,7 @@ def page_data(pno):
         p = doc[pno - 1]
         _, vl = pdfvec.lines(p)
         _page_cache[pno] = dict(page=p, gl=pdfvec.glyphs(p, GIDMAP), vl=vl, staves=pdfvec.staves(p),
-                                systems=pdfvec.systems(p), curves=pdfvec.curves(p))
+                                systems=pdfvec.systems(p), curves=pdfvec.curves(p), ol=pdfvec.dashed_lines(p))
     return _page_cache[pno]
 
 
@@ -155,14 +160,32 @@ def compare(eid, bars, errs, stats):
         return
     bounds = starts + [len(bars)]
     pdf_heads = matched = 0
+    going_on = {1: False, 2: False}  # an octave line running on into the next system, per staff
+    chain = {0: 0, 1: None, 2: None}  # [0] = lines so far; per staff the line a continuation belongs to
     for si, (pno, sidx) in enumerate(systems):
         pd = page_data(pno)
         sysd = pd['systems'][sidx]
-        r = pdfvec.read_system(pd['page'], sysd, pd['gl'], pd['vl'], pd['staves'])
+        r = pdfvec.read_system(pd['page'], sysd, pd['gl'], pd['vl'], pd['staves'], olines=pd['ol'])
         sp = r['space']
         ombars = bars[bounds[si]:bounds[si + 1]]
-        if r['ottava']:
-            errs.append(f'system {si + 1}: an ottava line (the app does not read octave shifts)')
+        # rule 5: a line runs on only into a "(8)" continuation on the next system, and every "(8)" continues one
+        ott = r['ottavas']
+        for k in (1, 2):
+            cont = any(o['cont_in'] for o in ott if o['staff'] == k)
+            if going_on[k] != cont:
+                errs.append(f'system {si + 1} staff {k}: ' + ('an octave line runs on from the system before without a continuation mark'
+                                                             if going_on[k] else 'an octave continuation mark with no line before it'))
+            going_on[k] = any(o['cont_out'] for o in ott if o['staff'] == k)
+        # one line = one chain of pieces (a "(8)" piece carries on the line of the system before)
+        for o in sorted(ott, key=lambda o: o['x0']):
+            if not o['cont_in']:
+                chain[0] += 1
+                chain[o['staff']] = chain[0]
+            o['chain'] = chain[o['staff']]
+
+        def shift_at(k, x, ott=ott, sp=sp):
+            hit = [o for o in ott if o['staff'] == k and o['x0'] - 0.8 * sp <= x <= o['x1'] + 0.5 * sp]
+            return (hit[0]['semis'], hit[0]['chain']) if hit else (0, None)
         for w in r['warnings']:
             errs.append(f'system {si + 1}: edition reading: {w}')
         # signatures at the system start
@@ -224,6 +247,7 @@ def compare(eid, bars, errs, stats):
                     for h, n in zip(hs, ns):
                         n['_x'] = h[3]
                         n['_y'] = h[4]
+                        n['shift'], n['line'] = shift_at(k, h[3])
                         if len(h) > 5 and not n['grace'] and (h[5] > 0) != (n.get('dots', 0) > 0):
                             dots_bad.append(f'{where} staff {k}: midi {n["midi"]} {"dotted" if h[5] else "undotted"} in the edition, '
                                             f'{"dotted" if n.get("dots") else "undotted"} in the OMR result')
@@ -270,8 +294,42 @@ def compare(eid, bars, errs, stats):
                         errs.append(f'bar {b1 + 1} staff {k}: tie {"printed, missing in the OMR result" if vec else "in the OMR result, not printed"} (midi {m})')
         # an OMR tie must join neighbours on the same staff (across a system break: checked by eye)
         stats['ties'] = stats.get('ties', 0) + sum(1 for b in ombars for n in b['notes'] if n.get('tie_start'))
+    if any(going_on.values()):
+        errs.append('an octave line runs on past the last system')
     stats['pdfHeads'] = pdf_heads
     stats['matchedHeads'] = matched
+
+
+def undo_omr_shifts(bars, stats):
+    """Rule 5, first half: the OMR result's notes back to their written pitch. Audiveris writes the sounding pitch for
+    the notes between an octave-shift start and its stop, and leaves the notes after a start without a stop as written
+    (Op. 599 Nos. 89 / 91). A wrong guess here shows up as an octave error in rule 4, never as a pass."""
+    stats['omrOctaveMarks'] = sum(len(b['octave_shift']) for b in bars)
+    stats['omrShifted'] = mxl.note_shifts(bars, mxl.shift_spans(bars, unclosed='none'))
+    for b in bars:
+        for n in b['notes']:
+            n['aud'] = n.pop('ott')
+            if 'midi' in n and n['aud']:
+                n['midi'] -= n['aud']
+
+
+def apply_edition_shifts(bars, errs, stats):
+    """Rule 5, second half: the notes under an edition line (rule 4 paired every note with its printed head) sound
+    `shift` semitones from where they are written; a grace note must stand on its main note's side of a line."""
+    k = 0
+    for b in bars:
+        for n in b['notes']:
+            n.setdefault('shift', 0)
+            if 'midi' in n and n['shift']:
+                n['midi'] += n['shift']
+                k += 0 if n['grace'] else 1
+        for g in b['notes']:
+            if not g['grace'] or 'midi' not in g:
+                continue
+            main = [n for n in b['notes'] if not n['grace'] and 'midi' in n and n['staff'] == g['staff'] and n['at'] == g['at']]
+            if main and main[0]['shift'] != g['shift']:
+                errs.append(f'bar {b["index"] + 1} staff {g["staff"]}: a grace note and its main note on two sides of an octave line')
+    stats['octaveShifted'] = k
 
 
 def check_range(bars, errs, stats):
@@ -311,20 +369,77 @@ def expected_notes(bars):
                 if not n['tie_start']:
                     open_.pop(key)
                 continue
-            pn = dict(start=t + n['at'], midi=n['midi'], dur=n['dur'], staff=1 if hand == 'R' else 2)
+            pn = dict(start=t + n['at'], midi=n['midi'], dur=n['dur'], staff=1 if hand == 'R' else 2, ott=n.get('ott', 0))
             out.append(pn)
             if n['tie_start']:
                 open_[key] = pn
             else:
                 open_.pop(key, None)
         t += beats
-    return sorted([[str(x['start']), x['midi'], str(x['dur']), x['staff']] for x in out], key=lambda r: (F(r[0]), r[1]))
+    rows = sorted([[str(x['start']), x['midi'], str(x['dur']), x['staff']] for x in out], key=lambda r: (F(r[0]), r[1]))
+    ott = sorted([[str(x['start']), x['midi'], x['ott']] for x in out if x['ott']], key=lambda r: (F(r[0]), r[1]))
+    return rows, ott
 
 
-def clean_xml(data, row, short):
+def octave_marks(root, bars):
+    """Rule 5 in the output: the OMR result's own octave-shift marks out, each note's octave rewritten to its sounding
+    pitch (written + edition shift), and one start / stop pair per run of shifted notes on a staff: the start before
+    the run's first chord, the stop right after its last chord (the app's rule: start included, stop excluded)."""
+    parent = {c: p for p in root.iter() for c in p}
+    for b in bars:
+        for o in b['octave_shift']:
+            d = o['el']
+            if d not in parent:
+                continue
+            dts = d.findall('direction-type')
+            if all(dt.find('octave-shift') is not None for dt in dts):
+                parent.pop(d).remove(d)
+            else:
+                for dt in dts:
+                    if dt.find('octave-shift') is not None:
+                        d.remove(dt)
+    for b in bars:
+        for n in b['notes']:
+            delta = n.get('shift', 0) - n.get('aud', 0)
+            if 'midi' in n and delta:
+                o = n['el'].find('pitch/octave')
+                o.text = str(int(o.text) + delta // 12)
+    for staff in (1, 2):
+        seq = sorted((((bi, n['at']), n) for bi, b in enumerate(bars) for n in b['notes']
+                      if n['staff'] == staff and 'midi' in n and not n['grace']), key=lambda t: t[0])
+        # a run = the notes of one edition line in time order (two lines back to back stay two marks)
+        runs, cur = [], None
+        for _, n in seq:
+            s = n.get('shift', 0)
+            if cur is not None and cur[0] == s and cur[2] == n.get('line'):
+                cur[1].append(n)
+            elif s:
+                cur = [s, [n], n.get('line')]
+                runs.append(cur)
+            else:
+                cur = None
+        for semis, ns, _ in runs:
+            def mark(type_, semis=semis, staff=staff):
+                d = ET.Element('direction', placement='above' if semis > 0 else 'below')
+                dt = ET.SubElement(d, 'direction-type')
+                ET.SubElement(dt, 'octave-shift', type=type_, number='1', size='8' if abs(semis) == 12 else '15')
+                ET.SubElement(d, 'staff').text = str(staff)
+                return d
+            first, last = ns[0], ns[-1]
+            m = parent[first['head_el']]
+            m.insert(list(m).index(first['head_el']), mark('down' if semis > 0 else 'up'))
+            m2 = parent[last['head_el']]
+            kids = list(m2)
+            end = kids.index(last['head_el'])
+            # the chord's other notes follow its first note without a break
+            while end + 1 < len(kids) and kids[end + 1].tag == 'note' and kids[end + 1].find('chord') is not None:
+                end += 1
+            m2.insert(end + 1, mark('stop'))
+
+
+def clean_xml(root, row, short):
     """The OMR MusicXML, made fit for the library: no local paths, the work's title and composer, short bars marked
     implicit, fingerings and words removed (not cross-checked)."""
-    root = ET.fromstring(data)
     for tag in ('identification', 'credit', 'work', 'movement-number', 'movement-title'):
         for el in root.findall(tag):
             root.remove(el)
@@ -442,8 +557,7 @@ for row in ROWS:
     staves_n = root.find('part/measure/attributes/staves')
     if staves_n is None or staves_n.text != '2':
         errs.append('not a two-staff part')
-    if any(b['octave_shift'] for b in bars):
-        errs.append('octave-shift marks')
+    undo_omr_shifts(bars, stats)
     stats['bars'] = len(bars)
     stats['divisionsRepaired'] = fixed_div
     stats['notes'] = sum(1 for b in bars for n in b['notes'] if 'midi' in n and not n['grace'])
@@ -456,6 +570,7 @@ for row in ROWS:
         compare(eid, bars, errs, stats)
     except Exception as e:  # a reader limitation is a reject, never a pass
         errs.append(f'cross-check crashed: {type(e).__name__}: {e}')
+    apply_edition_shifts(bars, errs, stats)
     check_range(bars, errs, stats)
     res['stats'] = stats
     res['keys'] = sorted({b['state']['key'] for b in bars})
@@ -489,15 +604,34 @@ for row in ROWS:
         'period': ck[4], 'style': 'classical', 'family': fam,
         'notes': {'kind': 'score', 'file': f'{eid}.musicxml'},
     }
-    xml = clean_xml(data, row, short)
+    octave_marks(root, bars)
+    xml = clean_xml(root, row, short)
     # the expected notes come from the cleaned file (re-read), so the round trip tests the parser on what ships
     _, parts2 = mxl.parse(xml.encode('utf-8'))
     bars2 = parts2[0]
     for i in short:
         bars2[i]['implicit_out'] = True
-    exp = expected_notes(bars2)
+    # rule 5: the shipped marks, read with the app's rule, put every note exactly where the edition's lines do
+    mxl.note_shifts(bars2, mxl.shift_spans(bars2))
+    bad = []
+    for b1, b2 in zip(bars, bars2):
+        p1 = [n for n in b1['notes'] if 'midi' in n and not n['grace']]
+        p2 = [n for n in b2['notes'] if 'midi' in n and not n['grace']]
+        if [(n['midi'], n['shift']) for n in p1] != [(n['midi'], n['ott']) for n in p2]:
+            bad.append(f'bar {b1["index"] + 1}: the written octave marks do not reproduce the edition\'s lines')
+    if len(bars) != len(bars2) or bad:
+        res['reject'] = bad[:3] or ['the cleaned file lost bars']
+        report.append(res)
+        print('REJECT', eid, res['reject'][0])
+        continue
+    exp, exp_ott = expected_notes(bars2)
     open(os.path.join(OUT, f'{eid}.musicxml'), 'w', encoding='utf-8', newline='\n').write(xml)
     json.dump(exp, open(os.path.join(OUT, f'{eid}.expected.json'), 'w'))
+    ott_path = os.path.join(OUT, f'{eid}.ott.json')
+    if exp_ott:
+        json.dump(exp_ott, open(ott_path, 'w'))
+    elif os.path.exists(ott_path):
+        os.remove(ott_path)
     json.dump(meta, open(os.path.join(OUT, f'{eid}.meta.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
     res['ok'] = True
     res['tags'] = tags

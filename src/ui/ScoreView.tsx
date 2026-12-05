@@ -507,15 +507,17 @@ function PlayedHeads({ geo, played, marks, piece }: { geo: ScoreGeometry; played
     const h = geo.heads?.get(i);
     const n = piece.notes[i];
     if (!h || !n) continue;
-    const { y } = place(h, n.midi);
+    const { y } = place(h, n.midi - (n.ott ?? 0));
     out.push(<ellipse key={`r${i}`} cx={h.x} cy={y} rx={h.sp * 0.74} ry={h.sp * 0.54} transform={`rotate(-20 ${h.x} ${y})`} fill="#fff" stroke="#d6337a" strokeWidth={1.5} data-missed-head={i} />);
   }
   // the keys played instead / beside: filled, beside the written note
   for (const [i, ms] of played ?? []) {
     const h = geo.heads?.get(i);
     if (!h) continue;
+    // under an octave-shift line the played key is drawn on the same written scale as the note
+    const ott = piece.notes[i]?.ott ?? 0;
     ms.forEach((m, j) => {
-      const { sp, step, topStep, y } = place(h, m);
+      const { sp, step, topStep, y } = place(h, m - ott);
       const x = h.x + h.sp * (2 + j * 2.4);
       const rx = h.sp * 0.66;
       const ledgers: number[] = [];
@@ -572,6 +574,30 @@ export function ScoreLegend({ lang }: { lang: 'he' | 'en' }) {
   );
 }
 
+/** One octave-shift line over (8va, 15ma) or under (8vb, 15mb) its notes, clear of their heads; the end hook only where
+ *  the line really stops (not where a system cuts it). */
+function drawOttava(VF: VF, ctx: ReturnType<InstanceType<VF['Renderer']>['getContext']>, ott: number, notes: InstanceType<VF['StaveNote']>[], hook: boolean): void {
+  if (!notes.length) return;
+  try {
+    const top = ott > 0;
+    const tb = new VF.TextBracket({ start: notes[0], stop: notes[notes.length - 1], text: Math.abs(ott) >= 24 ? '15' : '8', superscript: top ? (Math.abs(ott) >= 24 ? 'ma' : 'va') : Math.abs(ott) >= 24 ? 'mb' : 'vb', position: top ? VF.TextBracket.Position.TOP : VF.TextBracket.Position.BOTTOM });
+    const st = notes[0].checkStave();
+    const sp = st.getSpacingBetweenLines();
+    // the notes' extent (heads, stems, ledger lines) decides how far from the staff the line sits
+    const ys = notes.flatMap((n) => {
+      const bb = n.getBoundingBox();
+      return [bb.getY(), bb.getY() + bb.getH()];
+    });
+    const ref = top ? st.getYForTopText(1) : st.getYForBottomText(1);
+    const need = top ? (ref - (Math.min(...ys) - sp)) / sp : (Math.max(...ys) + sp - ref) / sp;
+    tb.setLine(1 + Math.max(0, Math.ceil(need)));
+    tb.render_options.show_bracket = hook;
+    tb.setContext(ctx).draw();
+  } catch {
+    /* a bracket that cannot be placed is skipped: the notes are still drawn where they are written */
+  }
+}
+
 /** Scroll the score's own box (smooth where the browser supports it). */
 function scrollBox(box: HTMLElement, top: number) {
   if (typeof box.scrollTo === 'function') box.scrollTo({ top, behavior: 'smooth' });
@@ -586,7 +612,9 @@ function drawScore(VF: VF, el: HTMLDivElement, piece: Piece, bars: LayoutBar[], 
   const W = units ? Math.max(1, perLine) * units : Math.min(900, Math.max(1, perLine) * 300);
   const sysH = hasL ? 230 : 130;
   const lines = Math.ceil(bars.length / perLine);
-  const H = lines * sysH + 20;
+  // room above the first system for an 8va / 15ma line over its notes (it would be cut off at the drawing's top)
+  const ottTop = bars.some((b) => [...b.hands.R, ...(b.hands2?.R ?? [])].some((e) => (e.ott ?? 0) > 0)) ? 34 : 0;
+  const H = lines * sysH + 20 + ottTop;
   const renderer = new VF.Renderer(el, VF.Renderer.Backends.SVG);
   renderer.resize(W, H);
   const ctx = renderer.getContext();
@@ -598,9 +626,19 @@ function drawScore(VF: VF, el: HTMLDivElement, piece: Piece, bars: LayoutBar[], 
   const ties: { a: InstanceType<VF['StaveNote']>; b: InstanceType<VF['StaveNote']> | null }[] = [];
   const tagged: [InstanceType<VF['StaveNote']>, readonly number[], InstanceType<VF['Stave']>, boolean][] = [];
   let pendingTie: Record<string, InstanceType<VF['StaveNote']> | null> = {};
+  // 0.178: octave-shift lines — per staff, a run of drawn notes under one mark (rests inside keep it open); drawn as
+  // VexFlow's 8va / 8vb / 15ma / 15mb bracket once the system's notes are placed, and cut at the system's end
+  type OttRun = { ott: number; notes: InstanceType<VF['StaveNote']>[]; cut?: boolean };
+  const ottOpen: Partial<Record<'R' | 'L', OttRun>> = {};
+  const ottDone: OttRun[] = [];
+  const ottEnd = (h: 'R' | 'L', cut = false) => {
+    const r = ottOpen[h];
+    if (r) ottDone.push(cut ? { ...r, cut } : r);
+    delete ottOpen[h];
+  };
   for (let li = 0; li < lines; li++) {
     const row = bars.slice(li * perLine, li * perLine + perLine);
-    const y = 10 + li * sysH;
+    const y = 10 + ottTop + li * sysH;
     const firstExtra = 70; // clef + key + time on the first bar of a system
     const avail = W - 20 - firstExtra;
     const totalBeats = row.reduce((a, b) => a + b.beats, 0);
@@ -654,13 +692,15 @@ function drawScore(VF: VF, el: HTMLDivElement, piece: Piece, bars: LayoutBar[], 
         const notes = evs.map((e) => {
           const vd = VF_DUR[e.dur] ?? { d: 'q', dots: 0 };
           const rest = !e.midis.length;
-          const sn = new VF.StaveNote({ keys: rest ? [restKey] : e.midis.map(vfKey), duration: `${vd.d}${rest ? 'r' : ''}`, clef, ...(stem ? { stem_direction: stem } : {}) });
+          // under an octave-shift line the head is drawn where it is written (ott semitones from the sound)
+          const ek = (m: number) => vfKey(m - (e.ott ?? 0));
+          const sn = new VF.StaveNote({ keys: rest ? [restKey] : e.midis.map(ek), duration: `${vd.d}${rest ? 'r' : ''}`, clef, ...(stem ? { stem_direction: stem } : {}) });
           if (vd.dots) VF.Dot.buildAndAttach([sn], { all: true });
           // an ornament sign (the notes it stands for are the take's notes)
           if (e.orn && !rest) sn.addModifier(new VF.Ornament(VF_ORNAMENT[e.orn]), 0);
           if (stem === -1) markVoice2(sn);
           // grace notes, small, before the head (never graded notes of their own)
-          if (e.graces?.length && !rest) sn.addModifier(graceGroup(VF, e.graces, vfKey, clef, keySpec, stem === -1), 0);
+          if (e.graces?.length && !rest) sn.addModifier(graceGroup(VF, e.graces, ek, clef, keySpec, stem === -1), 0);
           // the arpeggio sign: a wavy vertical line before the chord (rolled, as written; no direction arrow)
           if (e.arpeggiate && !rest) sn.addModifier(new VF.Stroke(VF.Stroke.Type.ARPEGGIO_DIRECTIONLESS), 0);
           if (!rest) {
@@ -669,6 +709,13 @@ function drawScore(VF: VF, el: HTMLDivElement, piece: Piece, bars: LayoutBar[], 
             const tk = `${hand}${stem === -1 ? 2 : 1}`;
             if (pendingTie[tk] && e.cont) ties.push({ a: pendingTie[tk]!, b: sn });
             pendingTie[tk] = e.tie ? sn : null;
+            // the octave-shift run of this staff: voice 1 opens and closes it, voice 2 only extends an open one
+            const run = ottOpen[hand];
+            if (run && run.ott === (e.ott ?? 0)) run.notes.push(sn);
+            else if (stem !== -1) {
+              ottEnd(hand);
+              if (e.ott) ottOpen[hand] = { ott: e.ott, notes: [sn] };
+            }
           }
           return sn;
         });
@@ -687,7 +734,7 @@ function drawScore(VF: VF, el: HTMLDivElement, piece: Piece, bars: LayoutBar[], 
       VF.Accidental.applyAccidentals(tv.map((x) => x.v), keySpec);
       if (bvs.length) VF.Accidental.applyAccidentals(bvs.map((x) => x.v), keySpec);
       // a main head after a grace of its letter with another alteration shows its own sign (A♮ after a grace A♭)
-      for (const x of [...tv, ...bvs]) x.evs.forEach((e, j) => e.graces?.length && e.midis.length && signAfterGrace(VF, x.notes[j], e.graces, vfKey));
+      for (const x of [...tv, ...bvs]) x.evs.forEach((e, j) => e.graces?.length && e.midis.length && signAfterGrace(VF, x.notes[j], e.graces, (m: number) => vfKey(m - (e.ott ?? 0))));
       voices.push(...tv.map((x) => x.v), ...bvs.map((x) => x.v));
       // Beams before formatting and drawing (0.99): a beamed note then draws no flag of its own (the old order drew
       // 16ths with a flag AND a beam), rests kept in the list so groups stay on the beat, each voice of two keeps its stems.
@@ -713,6 +760,10 @@ function drawScore(VF: VF, el: HTMLDivElement, piece: Piece, bars: LayoutBar[], 
       geo.bars.push({ x0: noteX0 / W, x1: (x + w) / W, y0: y, y1: y + (bot ? 200 : 100), sys: li, anchors });
       x += w;
     });
+    // the system ends: its octave-shift lines are cut here (a line going on starts again on the next system)
+    ottEnd('R', true);
+    ottEnd('L', true);
+    for (const r of ottDone.splice(0)) drawOttava(VF, ctx, r.ott, r.notes, !r.cut);
   }
   for (const tie of ties) {
     try {

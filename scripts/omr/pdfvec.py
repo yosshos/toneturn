@@ -213,9 +213,90 @@ def key_alter(fifths, step):
     return 0
 
 
-def read_system(page, system, gl=None, vlines=None, all_staves=None):
+def dashed_lines(page):
+    """The pieces of an octave-shift line: dashed horizontal segments (y, x0, x1) and short solid vertical ones
+    (x, y0, y1) — the end hooks."""
+    hs, vs = [], []
+    for g in page.get_drawings():
+        dashed = bool(re.search(r'\[\s*[0-9.]', g.get('dashes') or ''))
+        for it in g['items']:
+            if it[0] != 'l':
+                continue
+            a, b = it[1], it[2]
+            if dashed and abs(a.y - b.y) < 0.25 and abs(a.x - b.x) > 2:
+                hs.append((a.y, min(a.x, b.x), max(a.x, b.x)))
+            elif not dashed and abs(a.x - b.x) < 0.25 and 2 < abs(a.y - b.y) < 12:
+                vs.append((a.x, min(a.y, b.y), max(a.y, b.y)))
+    return hs, vs
+
+
+OTT_15 = {0xE514, 0xE515, 0xE516, 0xE51D}
+OTT_ALTA = {0xE511, 0xE515}
+OTT_BASSA = {0xE512, 0xE513, 0xE516, 0xE51C, 0xE51D}
+
+
+def ottava_spans(system, band, olines, sp, x_end, warn):
+    """The system's octave-shift lines as the engraver drew them: the mark (8va, 15ma, 8vb … or a "(8)" continuation at
+    the system start), its dashed line and the end hook. → [dict(staff 1|2, semis drawn→sounding, x0, x1, cont_in,
+    cont_out)]: the notes of that staff whose heads stand from x0 to x1 sound `semis` away from where they are drawn.
+    A mark this reader cannot place (no line, no hook before the system's end, 22ma, an unclear staff) is a warning."""
+    hs, vs = olines
+    marks = sorted((g for g in band if g[0] in OTTAVA), key=lambda g: g[1])
+    groups = []
+    for g in marks:
+        if groups and g[1] - groups[-1][-1][1] < 2.5 * sp and abs(g[2] - groups[-1][-1][2]) < 0.5 * sp:
+            groups[-1].append(g)
+        else:
+            groups.append([g])
+    out = []
+    top, bot = system[0]['top'], system[-1]['bottom']
+    for grp in groups:
+        codes = {g[0] for g in grp}
+        gx, gy = grp[0][1], grp[0][2]
+        if codes & {0xE517, 0xE518, 0xE519}:
+            warn.append(f'a 22ma / 22mb line at x {gx:.0f} (not read)')
+            continue
+        semis = 24 if codes & OTT_15 else 12
+        if gy < top:
+            staff, sign = 1, (-1 if codes & OTT_BASSA else 1)
+        elif gy > bot:
+            staff, sign = 2, (1 if codes & OTT_ALTA else -1)
+        elif codes & OTT_ALTA:
+            staff, sign = 2, 1
+        elif codes & OTT_BASSA:
+            staff, sign = 1, -1
+        else:
+            warn.append(f'an octave mark between the staves at x {gx:.0f}: which staff is unclear')
+            continue
+        if (sign > 0 and gy > bot) or (sign < 0 and gy < top):
+            warn.append(f'an octave mark at x {gx:.0f} on the unusual side of its staff')
+            continue
+        last = grp[-1][1]
+        cands = sorted(l for l in hs if last < l[1] < last + 5 * sp and abs(l[0] - gy) < 3 * sp)
+        if not cands:
+            warn.append(f'an octave mark at x {gx:.0f} without its dashed line')
+            continue
+        y, _, xe = min(cands, key=lambda l: l[1])
+        # the line may be drawn in pieces at the same height
+        grown = True
+        while grown:
+            grown = False
+            for l in hs:
+                if abs(l[0] - y) < 0.3 and xe < l[2] and l[1] <= xe + 1.5 * sp:
+                    xe, grown = l[2], True
+        hook = any(abs(v[0] - xe) < 0.8 and (abs(v[1] - y) < 0.8 or abs(v[2] - y) < 0.8) for v in vs)
+        cont_out = xe >= x_end - 1.5
+        if not hook and not cont_out:
+            warn.append(f'an octave line at x {gx:.0f}..{xe:.0f} ends without a hook before the system end')
+            continue
+        out.append(dict(staff=staff, semis=sign * semis, x0=gx, x1=xe, cont_in=0xE51A in codes, cont_out=cont_out and not hook))
+    return out
+
+
+def read_system(page, system, gl=None, vlines=None, all_staves=None, olines=None):
     """One system → dict(bars=[{staff: [(midi, kind, grace, x)]}], key=[fifths at start per staff], time=(n, d) or None,
-    clefs, ottava, warnings). Bars are delimited by barlines (vertical lines spanning a staff top to bottom)."""
+    clefs, ottava, ottavas, warnings). Bars are delimited by barlines (vertical lines spanning a staff top to bottom).
+    midi is the written pitch (an octave-shift line does not change it: see ottavas)."""
     gl = glyphs(page) if gl is None else gl
     if vlines is None:
         _, vlines = lines(page)
@@ -267,9 +348,12 @@ def read_system(page, system, gl=None, vlines=None, all_staves=None):
         return -1
 
     normal = max((g[3] for g in band if g[0] in HEAD), default=0)
-    out = dict(bars=[], key=[], time=None, clefs=[], ottava=False, warnings=warn, barlines=barlines, x0=x0, x1=x1, space=sp)
+    out = dict(bars=[], key=[], time=None, clefs=[], ottava=False, ottavas=[], warnings=warn, barlines=barlines, x0=x0, x1=x1, space=sp)
     if any(g[0] in OTTAVA for g in band):
         out['ottava'] = True
+        # only the marks nearer to this system's staves than to any other staff on the page
+        mine = [g for g in band if g[0] in OTTAVA and staff_of(g[2]) != -1]
+        out['ottavas'] = ottava_spans(system, mine, dashed_lines(page) if olines is None else olines, sp, x1, warn)
     per_staff = []
     for k, s in enumerate(system):
         mine = [g for g in band if staff_of(g[2]) == k]
