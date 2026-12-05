@@ -3,7 +3,7 @@
 // the text under it), a table named en / E / EN, or the non-Hebrew side of a choice whose other side is Hebrew
 // (`lang === 'he' ? 'שלום' : 'Hello'`). A template literal becomes a pattern: `${n} bars` → "{0} bars".
 // Usage: node scripts/i18n-extract.mjs   (then: node scripts/i18n-status.mjs to see what each locale still lacks)
-import { readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { parseAst } from 'rolldown/parseAst';
 
@@ -104,6 +104,12 @@ for (const f of files) {
       visit(a ? n.consequent : n.alternate, () => undefined);
     }
   });
+}
+
+// texts the walk above cannot see (bilingual helper calls such as b('Drill level', 'שלב בתרגילים')): listed by hand
+if (existsSync(join(ROOT, 'i18n/extra-source.json'))) {
+  fileRel = 'i18n/extra-source.json';
+  for (const s of JSON.parse(readFileSync(join(ROOT, 'i18n/extra-source.json'), 'utf8'))) add(s);
 }
 
 // the app's frame first (the shared string tables), then the screens, then the course content, file by file in the
