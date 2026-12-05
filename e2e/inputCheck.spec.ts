@@ -73,12 +73,23 @@ const SHOTS = 'docs/input-check-shots';
 
 for (const lang of ['en', 'he'] as const) {
   test(`mic drill: the strip shows above Play, hears the (simulated) signal, fits 320×720 (${lang})`, async ({ page }) => {
+    // The simulated phrase holds its A4 for about a second, then the room is quiet and the note name goes; a slow run
+    // can check after that. Every note name the mic strip ever shows is recorded from the first paint, and A4 must be one.
+    await page.addInitScript(() => {
+      const seen: string[] = ((window as unknown as { __icNotes: string[] }).__icNotes = []);
+      new MutationObserver(() => {
+        for (const el of document.querySelectorAll('[data-input-check="mic"] .ic-note')) {
+          const t = el.textContent?.trim();
+          if (t && !seen.includes(t)) seen.push(t);
+        }
+      }).observe(document, { subtree: true, childList: true, characterData: true });
+    });
     await seed(page, lang);
     await openScales(page, lang);
     const strip = page.locator('[data-input-check="mic"]');
     await expect(strip).toBeVisible();
     await expect(strip).toHaveAttribute('data-ic-state', 'got');
-    await expect(strip.locator('.ic-note')).toHaveText('A4');
+    await expect.poll(() => page.evaluate(() => (window as unknown as { __icNotes: string[] }).__icNotes), { timeout: 15_000 }).toContain('A4');
     await expect(strip.locator('[data-ic-link="input"]')).toHaveAttribute('href', '#/settings/input');
     await expect(strip.locator('[data-ic-link="midi"]')).toHaveAttribute('href', '#/settings/midi');
     // above the Play button
