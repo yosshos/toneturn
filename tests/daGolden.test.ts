@@ -138,7 +138,13 @@ function cases(): Case[] {
 }
 const ADV_TS = [10, 15, 20, 30, 60, 120];
 
-const canon = (v: unknown): string => JSON.stringify(v ?? null);
+// The week strip's metadata (DA §9.7 `dose`, §11.2 `weekStart`, 0.177) is not part of the recorded plan: the blocks,
+// axes and lines must still reproduce exactly, so canon drops only those two keys.
+const canon = (v: unknown): string => {
+  if (!v || typeof v !== 'object') return JSON.stringify(v ?? null);
+  const { dose: _dose, weekStart: _ws, ...plan } = v as Record<string, unknown>;
+  return JSON.stringify(plan);
+};
 const hash = (s: string) => createHash('sha256').update(s).digest('hex').slice(0, 16);
 
 interface Golden {

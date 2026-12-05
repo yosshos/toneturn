@@ -510,6 +510,8 @@ export function weekStartOf(day: string, weekStart = 1): string {
   const back = (dow - weekStart + 7) % 7;
   return new Date((n - back) * 86400000).toISOString().slice(0, 10);
 }
+/** A week's index (the 1× class alternates Time and Touch by it). */
+export const weekIndexOf = (day: string, weekStart = 1): number => Math.floor(Date.parse(`${weekStartOf(day, weekStart)}T12:00:00Z`) / (7 * 86400000));
 /** This week's count per area before today, and the days since each area was last practised. */
 export function weekCover(log: CoverLog, course: CourseId, today: string, weekStart = 1): { done: Record<string, number>; since: Record<string, number> } {
   const c = log[course] ?? {};

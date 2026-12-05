@@ -38,14 +38,16 @@ import {
   sessionOrder,
   styleGroupOf,
   weekCover,
-  weekStartOf,
+  weekIndexOf,
   weeklyCountOf,
   type AxisHost,
   type CandCell,
   type CoverLog,
+  type DoseQuota,
   type Pace,
   type StyleGroup,
 } from '../engine/dailyAllocation';
+import { weekStartOn } from '../engine/datedLog';
 import { matrixInst, matrixTierOf, dayKeyIfKept } from './todayTech';
 import { homeAxisOf } from '../engine/daHome';
 import { closedIndexOf } from '../engine/offer/graph';
@@ -89,6 +91,10 @@ export interface DaPlan {
   minimum: { sessions: number; minutes: number };
   /** Nothing to measure without input (no MIDI, no microphone): the status says so. */
   noInput: boolean;
+  /** DA §9.7: the week's dose quota and which doses are owed at all (area level ≥ 3; Touch with MIDI) — the dose line. */
+  dose: { quota: DoseQuota; on: { time: boolean; touch: boolean } };
+  /** The week start the plan counted its week with (DA §11.2: one week start everywhere). */
+  weekStart: number;
 }
 
 /** §5.2: the context's starts (through drillStartOf; a test context with only settings reads their legacy base). */
@@ -274,6 +280,8 @@ export interface DaSource {
   week: { root: number; group: 'major' | 'minor' } | null;
   /** The family doses owed today (DA rule 6), given the week's quota. */
   doses(owed: { time: boolean; touch: boolean }): { time: string[]; touch: string[] };
+  /** Which doses this course owes at all this week (DA §3.4: area level ≥ 3; Touch with MIDI); absent = none. */
+  doseOn?(): { time: boolean; touch: boolean };
   /** A floor that depends on the session length (voice Range, DA rule 1). */
   floorOf?(axis: string, T: number): number | undefined;
   /** Voice (DA rule 1): the vocal warm-up starts every session. */
@@ -319,6 +327,7 @@ export function matrixSource(c: Ctx, focus: ReturnType<typeof focusOf>): DaSourc
   // a dose is owed only from area level 3 (Touch: with MIDI); its levels are the family's gated levels up to the current one
   const doseLevels = (kind: 'time' | 'touch'): string[] => doseLevelsOf(fams, DOSE_FAMILY[kind], c.items, c.ds.keyOrder, startsOfCtx(c), learner, c.course, c.day);
   const improvMode = focus.main === 'classical' ? 'repertoire' : 'improv';
+  const doseOn = { time: c.course === 'keys' && (areaTier.time ?? -1) >= 3, touch: c.course === 'keys' && c.midi && (areaTier.tone ?? -1) >= 3 };
   return {
     course: c.course,
     areaTiers: () => areaTier,
@@ -352,9 +361,10 @@ export function matrixSource(c: Ctx, focus: ReturnType<typeof focusOf>): DaSourc
     input: () => c.input,
     week: week ? { root: week.root, group: week.group } : null,
     doses: (owed) => ({
-      time: c.course === 'keys' && (areaTier.time ?? -1) >= 3 && owed.time ? doseLevels('time') : [],
-      touch: c.course === 'keys' && c.midi && (areaTier.tone ?? -1) >= 3 && owed.touch ? doseLevels('touch') : [],
+      time: doseOn.time && owed.time ? doseLevels('time') : [],
+      touch: doseOn.touch && owed.touch ? doseLevels('touch') : [],
     }),
+    doseOn: () => doseOn,
   };
 }
 
@@ -489,18 +499,19 @@ function planOf(c: Ctx, src: DaSource, focus: ReturnType<typeof focusOf>): DaPla
   const axes = axesOf(c.course, group, also, (id) => src.hostOf(id));
   const lag = lagOf(Object.fromEntries(axes.map((a) => [a.id, areaTier[a.id] ?? null])));
   const log = c.cover ?? loadCover();
-  const wc = weekCover(log, c.course, c.day);
+  // DA §11.2 (v12): one week start everywhere — the streak's dated week start (absent: Monday, as before)
+  const ws = weekStartOn(c.s.weekStartLog, c.day, c.s.weekStart);
+  const wc = weekCover(log, c.course, c.day, ws);
   const count = weeklyCountOf(c.course, group, pace);
-  const wk = Math.floor(Date.parse(`${weekStartOf(c.day)}T12:00:00Z`) / (7 * 86400000));
-  const quota = doseQuota(c.course, group, pace.sessions, pace.minutes, wk);
-  const owed = dosesOwed(log, c.course, c.day, quota);
+  const quota = doseQuota(c.course, group, pace.sessions, pace.minutes, weekIndexOf(c.day, ws));
+  const owed = dosesOwed(log, c.course, c.day, quota, ws);
   const { time: timeLv, touch: touchLv } = src.doses(owed);
   const concept = (c.s.pathMode ?? 'guide') === 'guide' ? conceptStepOf(c.view) : null;
   const alloc = allocate({
     T,
     axes: axes.filter((a) => !a.dose).map((a) => ({ id: a.id, share: a.share, floor: src.floorOf?.(a.id, T) ?? a.floor, coverable: src.coverable(a.id, a.host), lag: lag[a.id] ?? 0, weekDone: wc.done[a.id] ?? 0, daysSince: wc.since[a.id] ?? 14 })),
     weeklyCount: count,
-    daysLeft: daysLeftOf(log, c.course, c.day, pace.sessions),
+    daysLeft: daysLeftOf(log, c.course, c.day, pace.sessions, ws),
     reviewsDue: c.reviewsDue,
     concept: !!concept,
     doses: { time: timeLv.length > 0, touch: touchLv.length > 0, reserved: quota.cls !== 'daily' },
@@ -596,7 +607,7 @@ function planOf(c: Ctx, src: DaSource, focus: ReturnType<typeof focusOf>): DaPla
   }
   if (!blocks.length) return null;
   const segAxes = plan.filter((p) => p.axis).map((p) => p.axis!);
-  return { blocks, pace, group, axes: segAxes, waiting: alloc.waiting, below: belowMinimum(c.course, group, pace), minimum: recommendedMinimum(c.course, group), noInput: !src.input() };
+  return { blocks, pace, group, axes: segAxes, waiting: alloc.waiting, below: belowMinimum(c.course, group, pace), minimum: recommendedMinimum(c.course, group), noInput: !src.input(), dose: { quota, on: src.doseOn?.() ?? { time: false, touch: false } }, weekStart: ws };
 }
 
 /** The sight dose as an offer item: its REAL level (the level sightDrill reads from), so the gate checks that level
@@ -623,13 +634,19 @@ export function practisedAxes(r: { blocks: Block[]; used: Record<string, number>
   const out = new Set<string>();
   for (const b of r.blocks) {
     if ((r.used[b.id] ?? 0) < 60000) continue;
-    const t = b.target;
-    if (t.kind === 'rung' && t.axis) out.add(t.axis);
-    else if (t.kind === 'family' && t.axis) out.add(t.axis === 'time' ? 'dose-time' : t.axis === 'tone' ? 'dose-touch' : t.axis);
-    else if (t.kind === 'improv') out.add(t.mode === 'repertoire' ? 'repertoire' : 'improv');
-    else if (t.kind === 'rubato' && t.cells?.length) out.add('warm');
-    // voice (SPEC-VOICE-2 §4.4): the vocal warm-up never counts toward Range's weekly count (DA rule 1)
-    else if (t.kind === 'vocal' && t.axis) out.add(t.warm ? 'warm' : t.axis);
+    const a = blockAxis(b);
+    if (a) out.add(a);
   }
   return [...out];
+}
+/** The week's record mark a block of the new workout feeds (an area, 'dose-time' / 'dose-touch', 'warm'), or null. */
+export function blockAxis(b: Block): string | null {
+  const t = b.target;
+  if (t.kind === 'rung' && t.axis) return t.axis;
+  if (t.kind === 'family' && t.axis) return t.axis === 'time' ? 'dose-time' : t.axis === 'tone' ? 'dose-touch' : t.axis;
+  if (t.kind === 'improv') return t.mode === 'repertoire' ? 'repertoire' : 'improv';
+  if (t.kind === 'rubato' && t.cells?.length) return 'warm';
+  // voice (SPEC-VOICE-2 §4.4): the vocal warm-up never counts toward Range's weekly count (DA rule 1)
+  if (t.kind === 'vocal' && t.axis) return t.warm ? 'warm' : t.axis;
+  return null;
 }

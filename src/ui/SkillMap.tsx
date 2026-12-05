@@ -12,7 +12,7 @@ import { STYLE_TEXT, styleOfLevel, type StyleId } from '../engine/styles';
 import { catalog, type LevelDef } from '../engine/drills/generate';
 import { guitarCatalog } from '../engine/drills/guitar';
 import { useCourse } from './courseContext';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { VOICE_FAMILIES } from '../engine/voiceFamilies';
 import { voiceStickyRefs } from '../storage/drillStarts';
 import type { SkillId } from '../engine/lesson';
@@ -88,6 +88,18 @@ export function SkillMap({
     setOpen(id);
     requestAnimationFrame(() => document.querySelector(`[data-section="${id}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }));
   };
+  // DA §10: Today's week strip → its plan sheet → this area's row (opened and scrolled to, once)
+  useEffect(() => {
+    let id: string | null = null;
+    try {
+      id = sessionStorage.getItem('toneturn.skillArea');
+      sessionStorage.removeItem('toneturn.skillArea');
+    } catch {
+      /* private mode */
+    }
+    if (id && areas.some((a) => a.area === id)) pick(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const anyLevel = areas.some((a) => a.level !== null);
   return (
     <main className="panel-screen skillmap" data-skillmap-course={course}>

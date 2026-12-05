@@ -21,6 +21,9 @@ import type { SharedPhrase } from '../src/cloud/challenges';
 import type { SessionState } from '../src/engine/session';
 import { assignsOfCourse, courseOfAssign, teacherWorkOfCourse } from '../src/engine/assignCourse';
 import { encodePhraseRef, type PhraseAssignment } from '../src/engine/encore/assign';
+import { weekStripOf } from '../src/engine/weekStrip';
+import { weekRangeOf } from '../src/engine/datedLog';
+import type { CoverLog } from '../src/engine/dailyAllocation';
 
 const mem = new Map<string, string>();
 (globalThis as { localStorage?: unknown }).localStorage = {
@@ -249,6 +252,33 @@ describe("course separation — Today's homework card (class assignments, Done (
       const open = all.map((x) => ({ id: x.id, lessonId: x.lessonId || 'drill', dueOn: null }));
       expect(teacherWorkOfCourse(open, all, course).map((x) => x.id).sort()).toEqual(OWN[course].map((x) => x.id).sort());
       expect(teacherWorkOfCourse(open.filter((x) => !x.id.startsWith(`${course}-`)), all, course)).toEqual([]);
+    });
+  }
+});
+
+describe("course separation — Today's week strip (DA §10: sessions, areas and doses this week)", () => {
+  const week = weekRangeOf(DAY, undefined, 1);
+  /** Every course practised every day of the week so far, with both doses and every area mark. */
+  const busy = (c: CourseId): Record<string, string[]> => {
+    const out: Record<string, string[]> = {};
+    for (let d = week.start; d <= DAY; d = new Date(Date.parse(`${d}T12:00:00Z`) + 86400000).toISOString().slice(0, 10)) out[d] = [`${c}-area`, 'technique', 'dose-time', 'dose-touch'];
+    return out;
+  };
+  for (const course of COURSE_IDS) {
+    it(`${course}: counts only its own week`, () => {
+      const log: CoverLog = Object.fromEntries(others(course).map((c) => [c, busy(c)]));
+      const strip = (l: CoverLog) => weekStripOf({ log: l, course, today: DAY, week, sessions: 5, axes: ['technique', `${course}-area`], weekly: 3, plan: {}, dose: { quota: { cls: 'daily', time: 2, touch: 2 }, on: { time: true, touch: true } } });
+      const foreign = strip(log);
+      expect(foreign.k).toBe(0);
+      expect(foreign.days.some((d) => d.done)).toBe(false);
+      expect(foreign.axes.every((a) => a.k === 0)).toBe(true);
+      expect(foreign.doses.map((d) => d.state)).toEqual(['next', 'next']);
+      // its own entry, beside the others': only its own days count
+      const own = strip({ ...log, [course]: { [DAY]: [`${course}-area`, 'dose-time'] } });
+      expect(own.k).toBe(1);
+      expect(own.axes.find((a) => a.id === `${course}-area`)!.k).toBe(1);
+      expect(own.axes.find((a) => a.id === 'technique')!.k).toBe(0);
+      expect(own.doses[0]).toMatchObject({ kind: 'time', k: 1 });
     });
   }
 });

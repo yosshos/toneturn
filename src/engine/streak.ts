@@ -108,6 +108,8 @@ function needOf(w: WeekRange, targetOn: (day: string) => number): number {
   for (let i = 0; i < w.len; i++) n = Math.min(n, targetOn(addDays(w.start, i)));
   return w.stub ? stubSessions(n, w.len) : n;
 }
+/** The week's need as the streak judges it (exported for DA's week strip: one rule for the change week). */
+export const weekNeedOf = (w: WeekRange, targetOn: (day: string) => number): number => needOf(w, targetOn);
 
 /** Practice days in a Monday week, and whether a missed day in it is a rest day (the target met, or still in reach). */
 export function weekCovers(days: Set<string>, day: string, today: string, target: number): boolean {
