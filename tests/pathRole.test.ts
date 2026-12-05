@@ -181,9 +181,10 @@ describe('one star scale (§8)', () => {
     expect(masteryStars(s, { stars: 3, at: iso(0), times: 2, firstAt: iso(5) }, { n: 20, ewma: 0.7 }, 0.9)).toBe(3);
     // no speed term
     expect(masteryStars(s, { stars: 3, at: iso(0), times: 2, firstAt: iso(5) }, { n: 20, ewma: 0.9 }, 1.4)).toBe(5);
-    // the vacuous branch is gone: no measured answers, or fewer than 5, never secures
-    expect(masteryStars(s, { stars: 3, at: iso(0), times: 2, firstAt: iso(5) }, undefined, undefined)).toBe(3);
-    expect(masteryStars(s, { stars: 3, at: iso(0), times: 2, firstAt: iso(5) }, { n: 4, ewma: 1 }, undefined)).toBe(3);
+    // the vacuous branch is gone for runs after the cutoff: no measured answers, or fewer than 5, never secures
+    const post = (d: number) => new Date(Date.parse('2026-12-20T12:00:00Z') - d * 86400000).toISOString();
+    expect(masteryStars(s, { stars: 3, at: post(0), times: 2, firstAt: post(5) }, undefined, undefined)).toBe(3);
+    expect(masteryStars(s, { stars: 3, at: post(0), times: 2, firstAt: post(5) }, { n: 4, ewma: 1 }, undefined)).toBe(3);
     // a game step is never secured by play (M1)
     expect(masteryStars({ ...s, kind: 'game' } as PathStep, { stars: 3, at: iso(0), times: 2, firstAt: iso(5) }, { n: 20, ewma: 0.9 }, undefined)).toBe(3);
   });

@@ -68,7 +68,7 @@ function techLive(step: PathStep, ctx: MasteryCtx): { stars: number; fresh: numb
  * keys live; a ✓ is never removed (state stays done / tested), only the stars and the mastered look follow the keys.
  */
 export function decorateMastery(view: PathView, ctx: MasteryCtx): PathView {
-  const deco = (x: UnitStep): UnitStep => {
+  const deco = (x: UnitStep, sealedUnit: boolean): UnitStep => {
     if (!doneState(x)) return x;
     let ms = x.mstars ?? 0;
     let fresh = 1;
@@ -83,14 +83,17 @@ export function decorateMastery(view: PathView, ctx: MasteryCtx): PathView {
       const d = ctx.facts.steps?.[x.step.id];
       if (d?.at) fresh = recency(d.at, nowOf(ctx.now));
     }
+    // Owner rule (never take away earned progress): every step of a unit already sealed stays closed
+    if (sealedUnit && x.step.kind !== 'game') ms = MASTER_STARS;
     const status = stepStatusOf(x, ms);
     // PM §5.2: the silver "refresh" is a closed step gone stale; it keeps its ✓ and its seal
     const fade = status === 'closed' && fresh < FADE_BELOW;
     const state = x.state === 'tested' ? 'tested' : status === 'closed' ? 'mastered' : 'done';
     return { ...x, mstars: ms, fade, state, status, ladder: ladderOfStep(x.step, true, ms, ctx) };
   };
-  const units = view.units.map((u) => ({ ...u, steps: u.steps.map(deco) }));
-  const history = view.history.map((u) => ({ ...u, steps: u.steps.map(deco) }));
+  const sealed = (u: PathUnit) => !!ctx.facts.sealed?.[u.id];
+  const units = view.units.map((u) => ({ ...u, steps: u.steps.map((x) => deco(x, sealed(u))) }));
+  const history = view.history.map((u) => ({ ...u, steps: u.steps.map((x) => deco(x, sealed(u))) }));
   const cur = view.current ? units.flatMap((u) => u.steps).find((x) => x.step.id === view.current!.step.id) ?? view.current : null;
   return { ...view, units, history, current: cur };
 }
@@ -148,6 +151,8 @@ export function unitMastery(u: PathUnit, facts: PathFacts): UnitMastery {
   const xs = u.steps.filter(countsForMastery);
   const seal = xs.map((x) => ({ id: x.step.id, kind: ladderKind(x), status: x.status ?? stepStatusOf(x) }));
   const st = sealState(seal, true);
+  // a unit sealed before stays sealed (owner rule: never take away earned progress)
+  if (facts.sealed?.[u.id]) return { unitId: u.id, mastered: xs.length, total: xs.length, faded: xs.filter((x) => x.fade).length, checkPassed: true, sealed: true };
   const mastered = xs.length - st.remaining.length;
   const faded = xs.filter((x) => x.fade).length;
   const chk = u.steps.find((x) => x.step.kind === 'check');

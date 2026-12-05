@@ -53,6 +53,35 @@ describe('Path step statuses (PM §5.1)', () => {
     expect(missingFor(v.units[0].steps[1], ctx).text.en).toBe('Introduced.');
   });
 
+  it('old save (owner rule: never take away earned progress): closed/gold steps and sealed units stay closed; 4★ shows as 3★', () => {
+    const old = (d: number) => new Date(Date.parse('2026-11-20T12:00:00Z') - d * 86_400_000).toISOString();
+    const post = (d: number) => new Date(Date.parse('2026-12-20T12:00:00Z') - d * 86_400_000).toISOString();
+    const topic = stepOf('topic', 1);
+    // closed under the pre-0.179 rule with no / short accuracy record: stays closed
+    expect(masteryStars(topic, { stars: 5, at: old(0), times: 2, firstAt: old(4) }, undefined, undefined)).toBe(MASTER_STARS);
+    expect(masteryStars(topic, { stars: 4, at: old(0), times: 2, firstAt: old(4) }, { n: 3, ewma: 1 }, undefined)).toBe(MASTER_STARS);
+    // an old 4★ that was not closed shows as the top of the new scale (3★), not a loss
+    expect(masteryStars(topic, { stars: 4, at: old(0), times: 1 }, undefined, undefined)).toBe(3);
+    // a gold ladder step (d.stars >= 5) stays closed; 4★ shows as 3★
+    const tech = stepOf('tech', 2, { ladder: { family: 'scales', level: 1, ref: 'scales-1' } } as Partial<PathStep>);
+    expect(masteryStars(tech, { stars: 5, at: old(0) }, undefined, undefined)).toBe(MASTER_STARS);
+    expect(masteryStars(tech, { stars: 4, at: old(0) }, undefined, undefined)).toBe(3);
+    // new rules apply only to steps not yet closed: the same record after the cutoff is not closed
+    expect(masteryStars(topic, { stars: 5, at: post(0), times: 2, firstAt: post(4) }, undefined, undefined)).toBe(3);
+    // a unit sealed before stays sealed, and its steps show closed, even when the new rule would not close them
+    const check = stepOf('check', 4);
+    const facts: PathFacts = { steps: { [topic.id]: { stars: 3, at: post(0), times: 1 }, [check.id]: { stars: 2, at: old(0) } }, sealed: { u1: old(0) } };
+    const steps: UnitStep[] = [
+      { step: topic, state: 'done', mstars: masteryStars(topic, facts.steps![topic.id], undefined, undefined) },
+      { step: check, state: 'done' },
+    ];
+    expect(steps[0].mstars).toBe(3);
+    const view = { units: [{ id: 'u1', n: 1, no: 1, steps, difficulty: 900, section: 'developing', areas: ['pitch'], status: 'past' }], history: [], current: null, progress: { done: 0, checked: 0, total: 0 }, sections: {}, freeze: null } as unknown as PathView;
+    const v = decorateMastery(view, { items: {}, order: 'fifths-up', now: post(0), facts });
+    expect(v.units[0].steps[0].status).toBe('closed');
+    expect(unitMastery(v.units[0], facts)).toMatchObject({ sealed: true });
+  });
+
   it('no "Mastered" / "נשלט" copy and no speed need left on the Path', () => {
     for (const f of ['src/engine/pathMastery.ts', 'src/ui/Path.tsx']) {
       const src = readFileSync(f, 'utf8').split('\n').filter((l) => !/^\s*(\/\/|\*|\/\*)/.test(l)).join('\n');

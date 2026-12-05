@@ -2098,8 +2098,19 @@ export function masteryStars(
   // a game step is never secured and never closed by play (M1): "introduced" (pathStepStatus)
   if (base < PATH_STARS_MAX || s.kind === 'game' || (d.times ?? 1) < 2) return base;
   const days = d.firstAt ? [d.firstAt.slice(0, 10), d.at.slice(0, 10)] : [d.at.slice(0, 10)];
-  return topicSecured({ sessionDays: days, answers: ev?.n ?? 0, ewmaAcc: ev?.ewma ?? 0 }) ? MASTER_STARS : PATH_STARS_MAX;
+  if (topicSecured({ sessionDays: days, answers: ev?.n ?? 0, ewmaAcc: ev?.ewma ?? 0 })) return MASTER_STARS;
+  // Owner rule (never take away earned progress): a step closed under the pre-0.179 rule by a run before the cutoff
+  // stays closed — spaced over 3 days, accurate once measured (or no / short record), at speed. New rules apply only to
+  // steps not yet closed.
+  const spaced = !!d.firstAt && new Date(d.at).getTime() - new Date(d.firstAt).getTime() >= 3 * DAY;
+  const oldAccurate = !ev || ev.n < 5 || ev.ewma >= 0.85;
+  const oldFast = _speed === undefined || _speed <= 1;
+  if (d.at < PM_PATH_CUTOFF && spaced && oldAccurate && oldFast) return MASTER_STARS;
+  return PATH_STARS_MAX;
 }
+
+/** 0.179 (PM §5.1 on the Path): a topic step closed by a run before this date keeps its closed state under the old rule. */
+export const PM_PATH_CUTOFF = '2026-12-08'; // set to the 0.179 release day
 
 /** A unit's checkpoint that is still open although the unit's other steps are done (SPEC-PATH-ROLE §3, §4). */
 export function pendingChecks(view: PathView): { unit: PathUnit; step: UnitStep }[] {
