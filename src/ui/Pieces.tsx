@@ -2,6 +2,7 @@
 // practice — chunk by chunk, tempo step by tempo step, joining as it goes. Pieces live on this device (IndexedDB).
 
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { setCaptureContext } from '../speech/practiceCapture';
 import { recordTakeAnalysis } from '../storage/analysis';
 import { refreshProfile } from '../storage/profile';
 import { unzipMxl } from '../engine/leadsheet';
@@ -602,6 +603,12 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart }: {
   const bpmRef = useRef(bpm);
   bpmRef.current = bpm;
   const hasTask = !!task;
+  // SPEC-PRACTICE-CAPTURE §1: the piece, stage and hand ride on every data-capture take of this screen (wait mode and
+  // the timed DrillTake); nothing happens here unless the capture's switch is on
+  useEffect(() => {
+    setCaptureContext(task ? { pieceId: sp.id, ...(sp.libId ? { libId: sp.libId } : {}), stage: ft.stage, ...(ft.pre ? { pre: ft.pre } : {}), ...(hand ? { hand } : {}), from: task.from, to: task.to, bpm } : null);
+    return () => setCaptureContext(null);
+  }, [sp.id, sp.libId, ft.stage, ft.pre, hand, task?.from, task?.to, bpm]); // eslint-disable-line react-hooks/exhaustive-deps
   // the score reads the take's beat every frame (a glide, not 20 steps a second); the state above only moves the bar tint
   const fromStart = useRef(0);
   fromStart.current = task ? (p.bars[task.from]?.start ?? 0) : 0;

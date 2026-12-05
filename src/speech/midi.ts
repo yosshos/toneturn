@@ -136,8 +136,32 @@ export class MidiInput {
     return has;
   }
 
+  /**
+   * SPEC-PRACTICE-CAPTURE §2: raw taps see every message's bytes and timestamp AFTER every listener ran (the live sound
+   * and the screens first), so a tap never delays a note. One empty-set check when nothing taps.
+   */
+  private rawTaps = new Set<(data: Uint8Array | number[], at: number) => void>();
+  onRaw(cb: (data: Uint8Array | number[], at: number) => void) {
+    this.rawTaps.add(cb);
+    return () => {
+      this.rawTaps.delete(cb);
+    };
+  }
+
   /** Raw MIDI bytes → note on/off (exposed for tests). */
   message(data: Uint8Array | number[], at: number) {
+    this.dispatch(data, at);
+    if (this.rawTaps.size)
+      for (const t of this.rawTaps) {
+        try {
+          t(data, at);
+        } catch {
+          /* a tap never breaks the input */
+        }
+      }
+  }
+
+  private dispatch(data: Uint8Array | number[], at: number) {
     if (this.opts.drums) return this.drumMessage(data, at);
     const [status, raw, vel0] = [data[0] ?? 0, data[1] ?? 0, data[2] ?? 0];
     const isCC = (status & 0xf0) === 0xb0;

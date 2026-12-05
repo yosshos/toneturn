@@ -118,7 +118,10 @@ import { useLocale } from '../i18n/boot';
 import { bassTuningOf, dueReviews, gemsOf, streakDays, retirePerformEvents, testResult, lessonMastered, localDay, momentumOf, namingFor, ratingsOf, weeklyBonuses, withWeekGains, type Progress, type Settings, DEFAULT_SETTINGS, DEFAULT_SOUND, emptyProgress, mergeCloudSettings, withoutDeviceSettings } from '../storage/progress';
 import { activeMidiDevice, midiExpectedOf, migrateMidiExpectation, reconcileDevices, settingsDiff } from '../storage/deviceProfiles';
 import { enableMidiIfGranted, midiPrefOf, setInputPrefs } from '../speech/inputSource';
-import { setLatencyEnv } from './latencyGate';
+import { liveRouteMs, setLatencyEnv } from './latencyGate';
+import { setCaptureEnv, setPracticeCaptureOn } from '../speech/practiceCapture';
+import { setSpeechLog } from '../speech/tts';
+import { CaptureIndicator } from './PracticeCaptureSettings';
 import { freshStartIfNeeded, PROGRESS_CUTOFF, PROGRESS_EPOCH, remoteSettingsForEpoch } from '../storage/freshStart';
 import { cloudConfigured, currentUser, signInWithGoogle, onAuthChange, pullSettings, pushSettings, syncProgress, uploadResults, type CloudUser } from '../cloud/cloud';
 import { onResultSaved, setResultAccount } from '../storage/resultsDirty';
@@ -1075,6 +1078,23 @@ export function App() {
     midi.setOptions({ only: s.midiDevice ?? null, octave: s.midiOctave ?? 0, pedalInvert: !!s.midiPedalInvert, guitarChannels: s.midiGuitarChannels ?? 'auto', bendRange: s.midiBendRange ?? 2, drums: s.activeCourse === 'drums', ...(s.drumKit ? { kit: s.drumKit } : {}) });
     document.documentElement.style.fontSize = s.textScale && s.textScale !== 1 ? `${Math.round(s.textScale * 100)}%` : '';
   }, [s.mixer, s.textScale, s.volume, s.cues, s.ttsRate, s.haptics, s.micDeviceId, s.midiDevice, s.midiOctave, s.midiPedalInvert, s.midiGuitarChannels, s.midiBendRange, s.activeCourse, s.drumKit]);
+  // SPEC-PRACTICE-CAPTURE: the microphone beside MIDI takes — off by default; off = no microphone, no listener at all.
+  const capDev = useRef({ headphones: false, audioOutput: null as string | null, midiSound: true });
+  capDev.current = { headphones: !!s.headphones, audioOutput: s.audioOutput ?? null, midiSound: s.midiSound !== false };
+  useEffect(() => {
+    setCaptureEnv({
+      outputLog: (fn) => piano.setOutputLog(fn),
+      speechLog: setSpeechLog,
+      outAnalyser: () => piano.outputAnalyser(),
+      device: () => capDev.current,
+      priorMs: () => {
+        const mic = liveRouteMs('mic');
+        const mid = liveRouteMs('midi', midi.opts.only ?? midi.devices[0] ?? null);
+        return mic !== null && mid !== null ? mic - mid : null;
+      },
+    });
+  }, []);
+  useEffect(() => setPracticeCaptureOn(!!s.practiceCapture), [s.practiceCapture]);
   // MIDI keys sounded through the app (0.50), everywhere — on by default (most MIDI keyboards have no speakers).
   useEffect(() => {
     piano.setLiveOptions({ volume: s.midiVolume ?? 1, curve: s.midiCurve ?? 'normal' });
@@ -5053,6 +5073,7 @@ export function App() {
         />
       )}
       <SoundBlocked lang={s.uiLang} />
+      <CaptureIndicator lang={s.uiLang} />
       {askKeysSound && <KeysSoundAsk device={askKeysSound} lang={s.uiLang} onAnswer={(appSound) => updateSettings({ midiSound: appSound, midiSoundAsked: true })} />}
       {freshNotice && (
         <div className="sheet-backdrop" onClick={() => setFreshNotice(false)}>

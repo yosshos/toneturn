@@ -33,9 +33,10 @@ export const registerCheckCapture = (release: (() => void) | null) => {
 
 export async function openCapture(
   constraints: MediaTrackConstraints = { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
-  o: { check?: boolean } = {},
+  /** `side` (SPEC-PRACTICE-CAPTURE): a capture beside the take's own input — it leaves the input check's capture open. */
+  o: { check?: boolean; side?: boolean } = {},
 ): Promise<{ ok: true; stream: MediaStream } | { ok: false; error: AccessError }> {
-  if (!o.check && checkRelease) {
+  if (!o.check && !o.side && checkRelease) {
     const release = checkRelease;
     checkRelease = null;
     release();

@@ -57,7 +57,8 @@ import { ChordChart } from './ChordChart';
 import { chartCells, type ChartCell, type NoteRole } from '../engine/drills/chartCells';
 import { ornamentLegend, VF_ORNAMENT, type OrnKind } from '../engine/ornaments';
 import { spellIn } from '../engine/aids';
-import { markTakeZero, useKeptTakes } from './recKeep';
+import { markTakeZero, recKindNow, useKeptTakes } from './recKeep';
+import { armCapture, beginCaptureTake, type CaptureHandle } from '../speech/practiceCapture';
 import { Icon } from './icons';
 import { HearButton } from './HearDrill';
 import { useAnyNote } from './anyNote';
@@ -964,6 +965,8 @@ export function DrillTake({ drill, bpm, lang, onDone, onBeat, drumsOk, onDrums, 
   useEffect(() => {
     if (useMidi) setLostMidi(false);
   }, [useMidi]);
+  // SPEC-PRACTICE-CAPTURE §1: a MIDI take may come — the data capture's stream opens now (only with its switch on)
+  useEffect(() => (useMidi ? armCapture() : undefined), [useMidi]);
   const midiMissing = input.blocked || (lostMidi && !useMidi && !inputState().sessionMic);
   // PIANO_AUDIT A2: a piano drill whose goal is loudness, release or the pedal needs MIDI (the mic would pass it on notes alone).
   const pianoBlocked = !drum && !isGuitarDrill(drill) && !useMidi && micUnmeasurable(drill).length > 0;
@@ -1111,7 +1114,10 @@ export function DrillTake({ drill, bpm, lang, onDone, onBeat, drumsOk, onDrums, 
     // Every result passes the prog measures (unchanged for drills without a timeline, unison, form or goal.prog).
     // Progressions by ear: the harmony report (root / colour / bass per chord) joins every result; guitar passes its chroma.
     let harmonyFrames: ChromaFrame[] = [];
+    // SPEC-PRACTICE-CAPTURE: the microphone beside this MIDI take (null when its switch is off)
+    let cap: CaptureHandle | null = null;
     const done = (m: TakeMetrics, played: PlayedNote[]) => {
+      cap?.outcome({ acc: m.accuracy, verdict: m.verdict });
       // Owner 2026-11-28: a take in which no input arrived at all is a technical failure, never a wrong take — it is not
       // graded, stored or counted; the player is told and plays again.
       if (silentTake(drill, played)) return setSilent(true);
@@ -1343,6 +1349,7 @@ export function DrillTake({ drill, bpm, lang, onDone, onBeat, drumsOk, onDrums, 
         }, 250)
       : 0;
     setPhase('count');
+    cap = useMidi ? beginCaptureTake({ screen: 'drill', kind: recKindNow(), itemId: drill.itemId, bpm, key: drill.keySig, latencyMs: cal.latencyMs }) : null;
     const armStart = performance.now();
     const firstBeat = drill.notes.length ? Math.min(...drill.notes.map((n) => n.beat)) : 0;
     setArm({ start: armStart, due: null });
@@ -1395,6 +1402,7 @@ export function DrillTake({ drill, bpm, lang, onDone, onBeat, drumsOk, onDrums, 
           // the notes played just before (early on beat 1) — see onNoteH
           for (const e of preRoll.splice(0)) onNoteH(...e);
           markTakeZero(perf);
+          cap?.zero(perf);
           setArm({ start: armStart, due: perf + bms(firstBeat) });
         },
       );
@@ -1419,6 +1427,7 @@ export function DrillTake({ drill, bpm, lang, onDone, onBeat, drumsOk, onDrums, 
       offCc4?.();
       micStop?.abort();
       if (drumMidi) midi.setOptions(prevMode);
+      cap?.end(lost ? 'lost-midi' : abort.signal.aborted ? 'aborted' : 'done');
     }
     if (abort.signal.aborted || lost) {
       setPhase('ready');

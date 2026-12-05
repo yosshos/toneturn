@@ -120,6 +120,9 @@ function takeSegment(): { seg: CaptureSegment; t0?: number } | null {
   return seg ? { seg, ...(zero !== null ? { t0: Math.max(0, (zero - seg.startPerf) / 1000) } : {}) } : null;
 }
 
+/** The kind a DrillTake take on screen now is kept as (also the practice capture's kind, SPEC-PRACTICE-CAPTURE §1). */
+export const recKindNow = (): RecKind => (screenKind ?? kindHint) ?? KIND_OF_ROUTE[routeNow] ?? 'drill';
+
 /** Keep a drill take (any DrillTake). Fire and forget. */
 export function keepDrillTake(drill: Drill, m: TakeMetrics, played: PlayedNote[], bpm: number): void {
   ownSaves++;
@@ -129,7 +132,7 @@ export function keepDrillTake(drill: Drill, m: TakeMetrics, played: PlayedNote[]
     const instrument: RecTake['instrument'] = drum ? 'drums' : drill.sung ? 'voice' : (drill.spec.instrument ?? (isGuitarDrill(drill) ? 'guitar' : instrumentNow()));
     const beatMs = 60000 / Math.max(20, bpm);
     const last = played.reduce((a, n) => Math.max(a, n.off ?? n.on + 300), 0);
-    const kind: RecKind = (screenKind ?? kindHint) ?? KIND_OF_ROUTE[routeNow] ?? 'drill';
+    const kind: RecKind = recKindNow();
     const input: NewTake = {
       durationMs: Math.round(Math.max(last, (drill.beats ?? 0) * beatMs)),
       course: courseNow,

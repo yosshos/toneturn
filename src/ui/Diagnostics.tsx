@@ -18,6 +18,7 @@ import { Icon } from './icons';
 import { GT } from '../i18n/guitarText';
 import { calibEnabled, calibJson, clearCalib, readCalib, setCalibEnabled } from '../engine/drills/guitarCalib';
 import { APP_VERSION } from '../version';
+import { captureStats, onCaptureState, type CaptureStats } from '../speech/practiceCapture';
 import { LOCALES } from '../i18n/locales';
 import { recognizerTag } from '../engine/speechLocale';
 
@@ -321,6 +322,7 @@ export function Diagnostics({ t, settings, onBack }: { t: Strings; settings: Set
       </section>
 
       <GuitarCalibCard lang={lang} />
+      <CaptureDiagCard lang={lang} />
     </main>
   );
 }
@@ -372,6 +374,35 @@ function GuitarCalibCard({ lang }: { lang: 'he' | 'en' }) {
           {GT.calibClear[lang]}
         </button>
       </div>
+    </section>
+  );
+}
+
+/**
+ * SPEC-PRACTICE-CAPTURE §6: the data capture's line — its state, the MIDI delay at the last listener (p95, the budget
+ * is +0.2 ms against the switch off), main-thread time per audio block, the last take's gaps and alignment.
+ */
+function CaptureDiagCard({ lang }: { lang: 'he' | 'en' }) {
+  const [st, setSt] = useState<CaptureStats>(captureStats);
+  useEffect(() => {
+    const off = onCaptureState(() => setSt(captureStats()));
+    const t = window.setInterval(() => setSt(captureStats()), 1000);
+    return () => {
+      off();
+      window.clearInterval(t);
+    };
+  }, []);
+  const l = st.last;
+  return (
+    <section className="diag-card" data-capture-diag={st.state}>
+      <h2>7 · {lang === 'he' ? 'הקלטות נתונים' : 'Data recordings'}</h2>
+      <p className="field-hint" dir="ltr" data-capture-diag-line="1">
+        capture {st.on ? 'on' : 'off'} · {st.state}
+        {st.paused ? ` · paused (${st.paused})` : ''}
+        {st.sr ? ` · ${st.sr} Hz` : ''} · MIDI p95 {st.midiP95 === null ? '—' : `${st.midiP95} ms`} · block {st.blockMs} ms
+        {l ? ` · last take ${(l.durationMs / 1000).toFixed(1)} s, ${l.gaps} gaps, ${l.ended}${l.lagMs !== undefined ? `, lag ${l.lagMs} ms${l.aligned ? ' ✓' : ''}` : ''}` : ''}
+        {st.error ? ` · ${st.error}` : ''}
+      </p>
     </section>
   );
 }

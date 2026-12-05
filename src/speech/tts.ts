@@ -60,6 +60,12 @@ function readPause(text: string, signal: AbortSignal): Promise<void> {
   });
 }
 
+/** SPEC-PRACTICE-CAPTURE §3: a listener told when a spoken line starts and ends (null = off, the default). */
+let speechLog: ((from: number, to: number) => void) | null = null;
+export function setSpeechLog(fn: ((from: number, to: number) => void) | null) {
+  speechLog = fn;
+}
+
 export class BrowserPromptPlayer implements PromptPlayer {
   /** Narration speed (Settings: slow / normal / fast). */
   rate = 1.0;
@@ -167,6 +173,18 @@ export class BrowserPromptPlayer implements PromptPlayer {
   }
 
   async speak(raw: string, lang: 'he' | 'en', signal: AbortSignal, variant?: string): Promise<void> {
+    // SPEC-PRACTICE-CAPTURE §3: Toni's line as a blanking window (start and end, performance.now() ms)
+    const log = speechLog;
+    if (!log) return this.speakLine(raw, lang, signal, variant);
+    const from = performance.now();
+    try {
+      return await this.speakLine(raw, lang, signal, variant);
+    } finally {
+      if (this.wanted(lang)) log(from, performance.now());
+    }
+  }
+
+  private async speakLine(raw: string, lang: 'he' | 'en', signal: AbortSignal, variant?: string): Promise<void> {
     if (signal.aborted) throw new Cancelled();
     if (!raw.trim()) return;
     if (this.recordings?.loaded !== false) this.decisions.set(shown(raw), this.speaksLine(raw, lang, variant));

@@ -4,7 +4,8 @@
 
 import { silentTake, withSource } from './DrillTake';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useKeptTakes } from './recKeep';
+import { recKindNow, useKeptTakes } from './recKeep';
+import { armCapture, beginCaptureTake } from '../speech/practiceCapture';
 import { analyzeFree, freeProgress } from '../engine/drills/rubato';
 import { captureOptsFor, detectOnsets, onsetOptsFor, type GFrame } from '../engine/drills/guitarAnalyze';
 import { isGuitarDrill } from '../engine/drills/events';
@@ -52,6 +53,8 @@ export function RubatoTake({ drill, lang, cal, onDone, onBeat, autoStart = false
   useEffect(() => {
     if (byMidi) setLostMidi(false);
   }, [byMidi]);
+  // SPEC-PRACTICE-CAPTURE §1: the data capture's stream opens ahead of a MIDI take (only with its switch on)
+  useEffect(() => (byMidi ? armCapture() : undefined), [byMidi]);
   const midiMissing = input.blocked || (lostMidi && !byMidi && !inputState().sessionMic);
   const checkMode = byMidi ? 'midi' : 'mic';
   const stop = useRef<(() => void) | null>(null);
@@ -64,6 +67,8 @@ export function RubatoTake({ drill, lang, cal, onDone, onBeat, autoStart = false
     onBeat?.(0);
     const zero = performance.now();
     setArmAt(zero);
+    // SPEC-PRACTICE-CAPTURE: the microphone beside this free-time MIDI take (null when its switch is off); no tempo
+    const cap = byMidi ? beginCaptureTake({ screen: 'rubato', kind: recKindNow(), itemId: drill.itemId, zeroPerf: zero, latencyMs: cal.latencyMs }) : null;
     const notes: PlayedNote[] = [];
     const open = new Map<number, PlayedNote>();
     const frames: GFrame[] = [];
@@ -85,14 +90,20 @@ export function RubatoTake({ drill, lang, cal, onDone, onBeat, autoStart = false
       window.clearInterval(tick);
       setOn(false);
       onBeat?.(-1);
+      cap?.end('done');
       const played = current();
       if (silentTake(drill, played)) return setSilent(true);
       setSilent(false);
       // (voice leading and own-chord items keep their own graders: any good voicing counts)
-      if (!guitar || drill.goal.vl || drill.goal.ct) return onDone(withSource(analyzeFree(drill, played), input.src, input.notComparable), played);
+      if (!guitar || drill.goal.vl || drill.goal.ct) {
+        const fm = withSource(analyzeFree(drill, played), input.src, input.notComparable);
+        cap?.outcome({ acc: fm.accuracy, verdict: fm.verdict });
+        return onDone(fm, played);
+      }
       // B5: a guitar take in free time keeps the guitar checks (strums, unclear onsets, bends) — guitarFree.ts.
       const gm = analyzeGuitarFree(drill, played, byMidi ? [] : frames, byMidi && bends.length ? { pitchTrace: bendTrace(chNotes, bends) } : {});
       logGuitarTake(drill, 0, gm, { input: byMidi ? 'midi' : 'mic', free: true });
+      cap?.outcome({ acc: gm.accuracy, verdict: gm.verdict });
       onDone(withSource(gm, input.src, false), played);
     };
     stop.current = () => {
@@ -106,6 +117,7 @@ export function RubatoTake({ drill, lang, cal, onDone, onBeat, autoStart = false
     const offLost = byMidi && input.device
       ? watchMidiLoss(midi, input.device, () => {
           if (finished) return;
+          cap?.end('lost-midi');
           stop.current?.();
           setOn(false);
           onBeat?.(-1);
@@ -190,6 +202,7 @@ export function RubatoTake({ drill, lang, cal, onDone, onBeat, autoStart = false
       offLost?.();
       offBend?.();
       window.clearInterval(tick);
+      cap?.end('aborted');
     };
     doneRef.current = finish;
   };

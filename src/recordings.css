@@ -686,3 +686,60 @@ a.rec-entry {
   --cs: var(--ca);
   --ce: var(--cae);
 }
+
+/* SPEC-PRACTICE-CAPTURE §4/§5: the data-recordings card and the small "Recording data" pill (a red dot while a take
+   records, hollow while the stream waits between takes). Minimal app chrome: no big button. */
+.capture-settings .toggle-row span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.capture-settings .capture-actions,
+.capture-settings .capture-pick .row,
+.capture-settings .capture-confirm .row {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.capture-settings .capture-warn {
+  color: var(--bad);
+}
+.capture-settings .capture-confirm {
+  border-top: 1px solid var(--line);
+  padding-top: 8px;
+}
+.capture-settings .capture-confirm p {
+  margin: 0 0 8px;
+}
+.capture-pill {
+  position: fixed;
+  inset-inline-end: calc(env(safe-area-inset-right, 0px) + 10px);
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 74px);
+  z-index: 85;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 9px 3px 7px;
+  border-radius: 999px;
+  background: var(--card);
+  border: 1px solid var(--line-strong);
+  box-shadow: var(--shadow-s);
+  color: var(--ink-dim);
+  font-size: 0.72rem;
+  line-height: 1.4;
+  pointer-events: none;
+}
+.capture-pill .capture-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  border: 2px solid var(--bad);
+  box-sizing: border-box;
+}
+.capture-pill.recording .capture-dot {
+  background: var(--bad);
+}
+@media (min-width: 1024px) {
+  .capture-pill {
+    bottom: calc(env(safe-area-inset-bottom, 0px) + 14px);
+  }
+}
