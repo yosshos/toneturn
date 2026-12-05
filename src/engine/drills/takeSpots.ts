@@ -259,7 +259,7 @@ function rootOf(sym: string): number | null {
   return pcOf(ROOTS[m[1]] + (m[2] === '♭' || m[2] === 'b' ? -1 : m[2] === '♯' || m[2] === '#' ? 1 : 0));
 }
 const DEGREE: Record<number, { en: string; he: string }> = {
-  0: { en: 'the root', he: 'היסוד' },
+  0: { en: 'the root', he: 'השורש' },
   1: { en: 'the ♭9', he: 'ה־♭9' },
   2: { en: 'the 9th', he: 'הנונה' },
   3: { en: 'the 3rd', he: 'הטרצה' },

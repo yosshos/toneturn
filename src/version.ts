@@ -18,6 +18,12 @@ export interface ChangeEntry {
 /** Newest first. Keep entries short and player-facing. */
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.172.0',
+    date: '2026-12-05',
+    en: ['Mistakes are marked on the notes themselves, with a short line that says what happened (a missing note, a wrong note, late or early)', 'The demo moves in time with the sound, and its boxes match each note length', 'The preview before a take plays on the grand piano', 'Chord symbols sit above the right notes', 'No more blue bar after every note', '28 new Czerny etudes (Op. 599) in the piece library, levels 0 to 2'],
+    he: ['הטעויות מסומנות על התווים עצמם, עם שורה קצרה שאומרת מה קרה (תו חסר, תו שגוי, מוקדם או מאוחר)', 'ההדגמה זזה בסנכרון עם הצליל, והריבועים תואמים לאורך כל תו', 'ההשמעה לפני טייק מתנגנת על פסנתר כנף', 'סמלי האקורדים יושבים מעל התווים הנכונים', 'בלי פס כחול אחרי כל תו', '28 אטיודים חדשים של צ׳רני (אופ. 599) בספריית היצירות, רמות 0 עד 2'],
+  },
+  {
     version: '0.171.0',
     date: '2026-12-05',
     en: ['Drills remember what you reached: By key, By topic, the daily plan and every other module share one tempo memory, so switching never restarts you from the beginning', 'By topic stays on its topic and moves through the keys in short visits, returning to a key a notch slower', 'Every session starts with a short warm-up below your tempo; warm-up takes never count against you', 'After a long break you start a little under your best, not at the very top'],

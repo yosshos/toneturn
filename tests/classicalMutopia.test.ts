@@ -2,6 +2,7 @@ import { readdirSync, readFileSync } from 'fs';
 import { describe, expect, it } from 'vitest';
 import { LIBRARY, libraryItem, loadLibraryPiece } from '../src/content/classicalLibrary';
 import { MUTOPIA_META } from '../src/content/library/mutopia';
+import { IMSLP_OMR_META } from '../src/content/library/imslpOmr';
 import { importLibraryScore } from '../src/engine/library/importScore';
 import { licenceOf, rightsCheck } from '../src/engine/library/schema';
 import { errorsOf } from '../src/engine/library/validate';
@@ -29,7 +30,8 @@ describe('GUARD: every Mutopia piece has a full rights record', () => {
   });
   it('the score files and the records match one to one', () => {
     const files = readdirSync(DIR).filter((f) => f.endsWith('.musicxml')).sort();
-    expect(MUTOPIA_META.map(scoreFile).sort()).toEqual(files);
+    // the IMSLP OMR etudes share the folder; they have their own guard (classicalLibrary)
+    expect([...MUTOPIA_META, ...IMSLP_OMR_META].map((m) => (m.notes.kind === 'score' ? m.notes.file : '')).sort()).toEqual(files);
   });
 });
 
