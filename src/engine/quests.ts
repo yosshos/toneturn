@@ -1,8 +1,8 @@
 // Today's quests (0.63, the design's "משימות היום"): two small goals a day, chosen by day and course from what the
 // player really did today (answers, path steps, sessions). Pure; nothing stored — progress is read from the day.
 
-import { courseOfResult, type ResultLike } from './courseSocial';
-import { courseOfPlayed, type CourseId } from './courses';
+import { COURSE_SUB, courseOfResult, type ResultLike } from './courseSocial';
+import { COURSE_IDS, courseOfPlayed, type CourseId } from './courses';
 import type { RatingEvent } from './rating';
 import { parseRepLesson, repItem } from './repertoire';
 import { compOf, improvOf, techOf, testOf } from './sessionIds';
@@ -104,15 +104,18 @@ const EXAM_PREP = ['steps2', 'run10', 'min10'];
  * a lick's `g:lick:<session>:<i>`, a transcription's `g:tx:<session>:<i>`), else a course-carrying session id (`tech-`,
  * `improv:`, `comp-`, `test-`), else the instrument or the voice its tags name; null = unknown (counted for no course).
  */
+const SUB_COURSES = COURSE_IDS.filter((c) => COURSE_SUB[c]);
 export function eventCourse(e: RatingEvent, bySession: ReadonlyMap<string, CourseId>): CourseId | null {
-  const id = e.id.replace(/^g:(?:lick|tx):/, '');
+  // any take's `g:<kind>:` prefix (g:drill:, g:lick:, g:tx:, g:phrase:, g:mysong: …) comes off before the session
+  const id = e.id.replace(/^g:[a-z-]+:/, '');
   for (let i = id.lastIndexOf(':'); i > 0; i = id.lastIndexOf(':', i - 1)) {
     const sid = id.slice(0, i);
     const c = bySession.get(sid) ?? techOf(sid)?.course ?? improvOf(sid)?.course ?? compOf(sid)?.course ?? testOf(sid)?.course;
     if (c) return c;
   }
   for (const t of e.tags ?? []) {
-    const c = courseOfPlayed(/^instrument\/([a-z]+)-/.exec(t.sub ?? '')?.[1]);
+    // the registry's per-course technique sub (instrument/drum-tech is the drums course's), else the instrument it names
+    const c = SUB_COURSES.find((x) => COURSE_SUB[x] === t.sub) ?? courseOfPlayed(/^instrument\/([a-z]+)-/.exec(t.sub ?? '')?.[1]);
     if (c) return c;
   }
   return e.skill === 'singing' || e.tags?.some((t) => t.skill === 'singing') ? courseOfPlayed('voice') : null;

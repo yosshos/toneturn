@@ -3,7 +3,11 @@
 // the selectors Today and the Practice hub use must return nothing foreign, and the course's own entry when present.
 import { beforeEach, describe, expect, it } from 'vitest';
 import { COURSE_IDS, courseOfPlayed, type CourseId } from '../src/engine/courses';
-import { questInputsFor, type QuestSource } from '../src/engine/quests';
+import { dailyQuests, eventCourse, questInputsFor, type QuestSource } from '../src/engine/quests';
+import { drillEvents } from '../src/engine/drills/events';
+import { families, levelDrills } from '../src/engine/drills/plan';
+import type { Instrument, TakeMetrics } from '../src/engine/drills/types';
+import { lickEvents, type Lick } from '../src/engine/licks';
 import type { LickInstrument } from '../src/engine/licks';
 import type { RatingEvent } from '../src/engine/rating';
 import { courseOfEntry, latestAnything, latestSession, saveSession, saveSlot, setResumeCourse } from '../src/storage/resume';
@@ -79,6 +83,10 @@ describe('course separation — saved sessions and screens (Today "continue" car
       mem.set(SLOTS, JSON.stringify([slot('game:euclid'), slot('vocal:3'), slot(`workout:${DAY}`)]));
       expect(latestAnything([], course)).toBeNull();
       expect(latestSession([], course)).toBeNull();
+      // an old Find my level save holding its skills: the course whose own test measures them (Ear)
+      mem.set(RESUME, JSON.stringify([{ ...session('placement'), lesson: { id: 'p', questions: [{ id: 'q1' }], placementSkills: ['intervals', 'rhythm'] } }]));
+      mem.set(SLOTS, '[]');
+      expect(latestSession([], course)?.key ?? null).toBe(course === 'ear' ? 'placement' : null);
       // each own kind is found among foreign newer ones
       for (const own of sessionsOf(course, 60_000)) {
         mem.set(RESUME, JSON.stringify([...others(course).flatMap((c) => sessionsOf(c)), own]));
@@ -129,17 +137,31 @@ describe('course separation — "continue where I stopped" (Today strip, Practic
 });
 
 describe("course separation — Today's quests count only the course's own activity", () => {
-  const INST: Partial<Record<CourseId, string>> = { keys: 'piano', guitar: 'guitar', bass: 'bass', drums: 'drums' };
-  const src = (cs: CourseId[]): QuestSource => ({
-    history: cs.map((c) => ({ lessonId: 'topic', sessionId: `s-${c}`, completedAt: iso(), xp: 10, course: c })),
-    ratingEvents: cs.flatMap((c): RatingEvent[] => [
-      { id: `s-${c}:q1`, skill: 'rhythm', difficulty: 900, correct: true, at: iso() },
-      { id: `s-${c}:p:intervals:3`, skill: 'intervals', difficulty: 900, correct: true, at: iso() },
-      ...(INST[c] ? [{ id: `tech-${c}-${now.getTime()}:item`, skill: 'instrument' as const, difficulty: 900, correct: true, at: iso() }] : []),
-      ...(c !== 'ear' && c !== 'drums' ? [{ id: `g:lick:lk-${c}:0`, skill: 'improv' as const, difficulty: 900, correct: true, tags: [{ skill: 'improv' as const, sub: 'improv/vocab', w: 0.6 }, c === 'voice' ? { skill: 'singing' as const, sub: 'singing/sequence', w: 0.4 } : { skill: 'instrument' as const, sub: `instrument/${INST[c]}-tech`, w: 0.4 }], at: iso() }] : []),
-    ]),
-    tierRuns: cs.map((c) => ({ game: 'rush-chord', tier: 'mp', pass: true, cleared: true, at: iso(), course: c })),
-    resultDays: { [DAY]: { c: Object.fromEntries(cs.map((c) => [c, 600_000])) } },
+  // REAL events, from the producers themselves: a technique take (drills/events.ts drillEvents, tags such as
+  // instrument/drum-tech) per instrument course, a lick take (licks.ts lickEvents) per lick course, a lesson's answers
+  // (`<session>:<question>`) through today's result
+  const INST: Partial<Record<CourseId, Instrument>> = { keys: 'piano', guitar: 'guitar', bass: 'bass', drums: 'drums' };
+  const LICK: Partial<Record<CourseId, LickInstrument>> = { keys: 'piano', guitar: 'guitar', bass: 'bass', voice: 'voice' };
+  const lick = { id: 'lk', v: 3, ctx: 'free', level: 3, name: { en: 'l', he: 'l' }, chords: [[2, 'm7', 4]], notes: [[0, 0, 1], [2, 1, 1], [4, 2, 1]], meter: 4, swing: 0.5, homeKey: 0 } as unknown as Lick;
+  const take = { verdict: 'clean', accuracy: 1, nps: 4, cvR: 0.02, cvL: null } as unknown as TakeMetrics;
+  const realEvents = (c: CourseId, at: string): RatingEvent[] => [
+    { id: `s-${c}:q1`, skill: 'rhythm', difficulty: 900, correct: true, at },
+    { id: `s-${c}:p:intervals:3`, skill: 'intervals', difficulty: 900, correct: true, at },
+    ...(INST[c] ? drillEvents(levelDrills(families(INST[c]).find((f) => f.levels.length)!.levels[0], 'fifths-up')[0], take, at, `drill-${c}-${now.getTime()}`, 0) : []),
+    ...(LICK[c] ? lickEvents(lick, LICK[c]!, take, 100, at, `lk-${c}`, 0) : []),
+  ];
+  const src = (cs: CourseId[], day = DAY, at = iso()): QuestSource => ({
+    history: cs.map((c) => ({ lessonId: c === 'voice' ? 'vocal-3' : 'topic', sessionId: `s-${c}`, completedAt: at, xp: 10, course: c })),
+    ratingEvents: cs.flatMap((c) => realEvents(c, at)),
+    tierRuns: cs.map((c) => ({ game: 'rush-chord', tier: 'mp', pass: true, cleared: true, at, course: c })),
+    resultDays: { [day]: { c: Object.fromEntries(cs.map((c) => [c, 600_000])) } },
+  });
+  it('the real technique and lick tags are the ones the attribution reads', () => {
+    for (const c of Object.keys(INST) as CourseId[]) {
+      const e = realEvents(c, iso()).find((x) => x.id.startsWith('g:drill:'))!;
+      expect(eventCourse(e, new Map()), `${c}: ${e.tags?.map((t) => t.sub).join(',')}`).toBe(c);
+    }
+    for (const c of Object.keys(LICK) as CourseId[]) expect(eventCourse(realEvents(c, iso()).find((x) => x.id.startsWith('g:lick:'))!, new Map())).toBe(c);
   });
   for (const course of COURSE_IDS) {
     it(`${course}: nothing foreign; its own counted`, () => {
@@ -152,12 +174,28 @@ describe("course separation — Today's quests count only the course's own activ
       expect(q.events).toEqual([]);
       expect(q.tierRuns).toEqual([]);
       expect(q.minutesToday).toBe(0);
-      const all = src(COURSE_IDS as unknown as CourseId[]);
-      const mine = questInputsFor(course, DAY, all);
-      expect(mine.sessions).toEqual(['topic']);
-      expect(mine.events.length).toBe(src([course]).ratingEvents!.length);
+      const mine = questInputsFor(course, DAY, src(COURSE_IDS as unknown as CourseId[]));
+      expect(mine.sessions.length).toBe(1);
+      expect(mine.events.length).toBe(realEvents(course, iso()).length);
       expect(mine.tierRuns!.map((r) => (r as { course?: string }).course)).toEqual([course]);
       expect(mine.minutesToday).toBe(10);
+    });
+    it(`${course}: a real activity of the course moves its event quest`, () => {
+      // the quest that reads this course's own takes: drums' rhythm, the lick courses' clean licks, ear's run, voice's songs
+      const target = course === 'drums' ? 'rhythm' : course === 'voice' ? 'sing3' : course === 'ear' ? 'run10' : 'lick3';
+      let found = false;
+      for (let i = 0; i < 60 && !found; i++) {
+        const d = new Date(2026, 10, 1 + i, 12);
+        const day = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+        const q = dailyQuests({ day, course, stepsToday: 0, ...questInputsFor(course, day, src(COURSE_IDS as unknown as CourseId[], day, d.toISOString())) }).find((x) => x.id === target);
+        if (!q) continue;
+        found = true;
+        expect(q.now, `${course} ${target}`).toBeGreaterThan(0);
+        // and the other courses' activity alone never moves it
+        const alone = dailyQuests({ day, course, stepsToday: 0, ...questInputsFor(course, day, src(others(course), day, d.toISOString())) }).find((x) => x.id === target)!;
+        expect(alone.now).toBe(0);
+      }
+      expect(found, `${target} offered on some day`).toBe(true);
     });
   }
 });

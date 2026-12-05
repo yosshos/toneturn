@@ -4,6 +4,7 @@
 import type { LessonDef } from '../engine/lesson';
 import type { SessionState } from '../engine/session';
 import { isUnitScoped, tickKey } from './testRows';
+import { COURSE_IDS, coursePlacementSkills } from '../engine/courses';
 
 const KEY = 'toneturn.resume.v2';
 const OLD_PLACEMENT_KEY = 'toneturn.placement.resume.v1';
@@ -46,10 +47,19 @@ export function courseOfResumeKey(key: string): string | null {
 }
 /** The course of a saved entry: its stamp, else what its key names, else (an old workout slot) its run's course; null
  *  = unknown — such an entry is shown in no course rather than in a wrong one. */
-export function courseOfEntry(e: { key: string; course?: string; data?: unknown }): string | null {
+export function courseOfEntry(e: { key: string; course?: string; data?: unknown; lesson?: Pick<LessonDef, 'placementSkills'> }): string | null {
   if (e.course) return e.course;
   const k = courseOfResumeKey(e.key);
   if (k) return k;
+  // an old Find my level save: the course whose own level test measures every skill it holds
+  const ps = e.key === PLACEMENT_KEY ? e.lesson?.placementSkills : undefined;
+  if (ps?.length) {
+    const c = COURSE_IDS.find((x) => {
+      const own = coursePlacementSkills(x, true);
+      return !!own && ps.every((sk) => own.includes(sk));
+    });
+    if (c) return c;
+  }
   if (e.key.startsWith('workout:') && e.data && typeof e.data === 'object') {
     const c = (e.data as { course?: unknown }).course;
     if (typeof c === 'string') return c;
@@ -59,7 +69,7 @@ export function courseOfEntry(e: { key: string; course?: string; data?: unknown 
 /** The stamp for a new save: what the key names wins, then the caller's course, then the course in play. */
 const stampOf = (key: string, course?: string | null): string | null => courseOfResumeKey(key) ?? course ?? courseInPlay;
 /** A course filter: no course given = every entry (the stores' own unit tests); else only that course's entries. */
-const ofCourse = (course: string | undefined) => (e: { key: string; course?: string; data?: unknown }) => course === undefined || courseOfEntry(e) === course;
+const ofCourse = (course: string | undefined) => (e: Parameters<typeof courseOfEntry>[0]) => course === undefined || courseOfEntry(e) === course;
 // ------------------------------------------------------------------ path-step save keys (SPEC-LEVEL-TEST §6.2)
 
 const MODE_RE = /:(step|probe|quick|pquick)$/;
