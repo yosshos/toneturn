@@ -7,11 +7,11 @@
 import type { Drill, DrillSettings, FamilyId, ItemState, TakeMetrics } from './types';
 import type { FamilyDef, LevelDef } from './generate';
 import { firstSpecDrill, firstSpecDrillWarm, levelKeys, specDrills, targetBpmOf } from './plan';
-import { newItem } from './ladder';
+import { ladderStep, newItem } from './ladder';
 import { bandOfBpm, thresholds } from './analyze';
 import { hasQuarters, hasRubato, QUARTERS_BPM, QUARTERS_CLEAN, RUBATO_CLEAN, rubatoStage, type RubatoStage } from './rubato';
 import { isStaged, stepCap, type StageInfo } from './stages';
-import { ksAfter, ksStart, ksSummary, ksTake, ksTimeUp, stepQuality, type KsState } from './keyCoach';
+import { CHAL_FAILS, CHAL_GAP, CHAL_P, CHAL_SURE, chalDraw, chalTarget, ksAfter, ksStart, ksSummary, ksTake, ksTimeUp, stepQuality, type KsState } from './keyCoach';
 import { notesPerBeat } from './analyze';
 import { PHRASES, tempoText, type CoachLine } from './coachPhrases';
 import { itemStatus } from './itemStatus';
@@ -150,6 +150,9 @@ export interface CoachState {
   rotate?: boolean;
   /** A teacher's "exactly this": the keys keep the level's own order (review N1). */
   exact?: boolean;
+  /** Step (f), SPEC-CLIMB-SYNC §2 on the topic axis: the take number of the last challenge, eligible takes, challenges had,
+   *  missed ones per item, the tidy streak, and the pending one (its ♩, and the visit move it defers). */
+  chal?: { lastAt: number; eligible: number; had: number; fails: Record<string, number>; tidy: number; pending?: { keyIdx: number; spec: number; at?: number; bpm: number } };
 }
 
 /** How a coach take is saved (review B2): a warm-up (the side warm-up or the session's warm take) or a lead-in is no
@@ -464,6 +467,33 @@ function keyAxisNext(fam: FamilyDef, c0: CoachState, c: CoachState, take: CoachT
   c.demo = fresh;
 }
 
+/** The item's ceiling (a missed challenge, SPEC-CLIMB-SYNC §2.4) in notes per second while it is fresh (30 days); 0 = none. */
+const CEIL_DAYS_MS = 30 * 86_400_000;
+const ceilNps = (st: ItemState | undefined, now: number): number => (st?.ceil && now - Date.parse(st.ceil.at) <= CEIL_DAYS_MS ? st.ceil.nps : 0);
+
+/**
+ * Step (f), owner 2026-12-05 (both axes share the challenge take; SPEC-CLIMB-SYNC §2.1–§2.3): at the end of a clean visit
+ * on the topic axis — the visit's last take clean, at least 2 tidy clean takes in a row (quality ≥ 0.6), 6 takes since
+ * the last challenge, fewer than 2 missed challenges on this item this session, never in a teacher's "exactly this" — one take in
+ * three (a fixed draw from the session's start; the 4th eligible one for sure when none came yet) is a challenge: the
+ * tempo reached × the spec's jump (keyCoach chalTarget: 1.6 × the largest step + 4 %, or halfway to a known ceiling), at
+ * least two ladder steps up, no cap. Its ♩, or 0 = none.
+ */
+function challengeDue(c: CoachState, take: CoachTake, m: TakeMetrics, items: Record<string, ItemState>): number {
+  const ch = c.chal;
+  if (!ch || c.exact || m.verdict !== 'clean' || take.stage !== null || take.held || ch.tidy < 2 || c.takes - ch.lastAt < CHAL_GAP || (ch.fails[take.drill.itemId] ?? 0) >= CHAL_FAILS) return 0;
+  ch.eligible++;
+  if (!(chalDraw(c.startedAt, c.takes) < CHAL_P || (ch.had === 0 && ch.eligible >= CHAL_SURE))) return 0;
+  const d = take.drill;
+  const npb = Math.max(0.25, notesPerBeat(d));
+  const base = Math.max(take.bpm, reachedBpm(achieved(items, d)));
+  const nps = (base * npb) / 60;
+  const bpm = Math.max(Math.round((chalTarget(nps, ceilNps(items[d.itemId], c.startedAt)) * 60) / npb), base + 2 * ladderStep(base));
+  ch.had++;
+  ch.lastAt = c.takes;
+  return bpm;
+}
+
 /**
  * After a main take on the topic axis: the visit's record, and the next key when the visit ends (or a key passed and left
  * the set); a return resumes a notch under where that key left off. A new level opens a new spiral over its keys.
@@ -476,8 +506,9 @@ function spiralNext(fam0: FamilyDef, c0: CoachState, c: CoachState, take: CoachT
     armSpiral(fam, c, items, order);
     return;
   }
-  // the warm take is no evidence of where the key stands (review S1): it never counts in a visit nor sets its tempo
-  if (!c.spiral || take.kind !== 'main' || take.warm || c0.probe) return;
+  // the warm take is no evidence of where the key stands (review S1): it never counts in a visit nor sets its tempo;
+  // a challenge take is never counted in a visit either (its move was decided before it)
+  if (!c.spiral || take.kind !== 'main' || take.warm || take.challenge || c0.probe) return;
   const was = c0.keys[c0.keyIdx];
   let s = c.spiral;
   if (s.cur !== String(was)) s = { ...s, cur: String(was) };
@@ -488,6 +519,9 @@ function spiralNext(fam0: FamilyDef, c0: CoachState, c: CoachState, take: CoachT
   const leftAt = Math.min(stay, take.bpm, m.verdict === 'clean' || m.verdict === 'almost' ? Infinity : afterMiss(take.bpm, notesPerBeat(take.drill)));
   let mv: SpiralMove = spiralTake(s, m.verdict === 'clean', take.stage === null, leftAt, notesPerBeat(take.drill), take.spec);
   s = mv.s;
+  // the tidy streak a challenge needs (SPEC-CLIMB-SYNC §2.1: 2 clean takes in a row of quality ≥ 0.6)
+  const ch0 = c.chal ?? { lastAt: -CHAL_GAP, eligible: 0, had: 0, fails: {}, tidy: 0 };
+  c.chal = { ...ch0, tidy: m.verdict === 'clean' && take.stage === null && stepQuality(m, take.drill) >= 0.6 ? ch0.tidy + 1 : 0 };
   for (const k of c.passed.filter((x) => !c0.passed.includes(x))) {
     const d = spiralDone(s, String(k));
     s = d.s;
@@ -514,8 +548,19 @@ function spiralNext(fam0: FamilyDef, c0: CoachState, c: CoachState, take: CoachT
   const j = c.keys.indexOf(to);
   if (j < 0 || (to === was && !coachMoved)) return;
   const level = levelOf(fam, c.steps[c.step]);
+  const spec = Math.min(level.specs.length - 1, Math.max(0, mv.spec ?? 0));
+  // step (f): a clean visit may end on one challenge take above the tempo reached; the move waits until after it
+  const bpm = challengeDue(c, take, m, items);
+  if (bpm) {
+    c.chal = { ...c.chal!, pending: { keyIdx: j, spec, ...(mv.at !== undefined ? { at: mv.at } : {}), bpm } };
+    c.keyIdx = c0.keyIdx;
+    c.spec = take.spec;
+    c.at = undefined;
+    if (c.thin) c.thin = { ...c.thin, hold: false };
+    return;
+  }
   c.keyIdx = j;
-  c.spec = Math.min(level.specs.length - 1, Math.max(0, mv.spec ?? 0));
+  c.spec = spec;
   c.at = mv.at;
   c.up = 0;
   c.run = 0;
@@ -817,6 +862,8 @@ export function coachTake(fam0: FamilyDef, c: CoachState, items: Record<string, 
   }
   const level = levelOf(fam, c.steps[c.step]);
   const drill = drillOf(level, c.spec, c.keys[c.keyIdx], order);
+  // step (f): the challenge take at the end of a clean visit — its own tempo, the full click, no cap
+  if (c.chal?.pending) return { drill, level, stage: null, bpm: c.chal.pending.bpm, demo: false, kind: 'main', spec: c.spec, challenge: true };
   // Past the basics: straight to the item's tempo (SPEC-COACH-2 §3.3) — but an item never played clean gets one free
   // take first (owner: every new technique item starts rubato, then the tempo ladder; as keyCoach's never-clean rung)
   const stage = !freeOk(drill) ? null : !c.skilled ? coachStage(level, c.spec, drill, items, order) : skilledFree(drill, items) ? 'free' : null;
@@ -944,7 +991,7 @@ export function coachAfter(fam0: FamilyDef, c0: CoachState, take: CoachTake, m: 
   let thinBack: T2 | null = null;
   if (c.thin) c.thin = { ...c.thin, hold: false };
   const plain = { ...take.drill, click: undefined, gap: undefined };
-  if (c.thin && take.kind === 'main' && take.stage === null && !take.warm && !c0.probe && thinnable(plain)) {
+  if (c.thin && take.kind === 'main' && take.stage === null && !take.warm && !take.challenge && !c0.probe && thinnable(plain)) {
     const lad = thinLadder(c.thin);
     const lv = thinLv(c0, plain);
     const run = (c0.thin?.id === take.drill.itemId && c0.thin.lv === lv ? c0.thin.run : 0) + (clean ? 1 : 0);
@@ -1045,6 +1092,37 @@ export function coachAfter(fam0: FamilyDef, c0: CoachState, take: CoachTake, m: 
     c.side = null;
     c.weak = [...c.weak.filter((w) => !(w.step === spot.step && w.key === spot.key)), spot];
     return next({ he: `${missLine(m).he}. נחזור אליו שוב.`, en: `${missLine(m).en}. We'll come back to it.` });
+  }
+
+  // Step (f), the challenge take (SPEC-CLIMB-SYNC §2.4): clean — "That's your level now." (the take raised the tempo
+  // reached); missed — nothing counted against the learner: no miss, no "almost", no drop, no stall, the click kept; the
+  // ceiling noted on the item. Either way the visit's deferred move follows.
+  if (take.challenge && c0.chal?.pending) {
+    const P = c0.chal.pending;
+    const id = take.drill.itemId;
+    c.chal = { ...c0.chal, pending: undefined, ...(clean ? {} : { fails: { ...c0.chal.fails, [id]: (c0.chal.fails[id] ?? 0) + 1 } }) };
+    let saved: ItemState[] | undefined;
+    if (!clean) {
+      const it = items[id] ?? newItem(take.drill);
+      const npb = Math.max(0.25, notesPerBeat(take.drill));
+      const nps = Math.round(((take.bpm * npb) / 60) * 100) / 100;
+      const known = ceilNps(it, now);
+      // a ceiling under the item's own best is no ceiling; a lower missed challenge replaces a higher one
+      if ((it.cleanBpm * npb) / 60 < 0.98 * nps && (!known || nps < known)) saved = [{ ...it, ceil: { nps, at: new Date(now).toISOString(), npb } }];
+    }
+    c.keyIdx = Math.min(c.keys.length - 1, Math.max(0, P.keyIdx));
+    c.spec = P.spec;
+    c.at = P.at;
+    c.up = 0;
+    c.run = 0;
+    c.almost = 0;
+    c.slower = 0;
+    c.peak = 0;
+    c.stall = 0;
+    c.over = false;
+    c.misses = 0;
+    const n = next(clean ? { he: `${praise.he} ${PHRASES.newLevel.he}`, en: `${praise.en} ${PHRASES.newLevel.en}` } : { he: `${missLine(m).he}.`, en: `${missLine(m).en}.` });
+    return saved ? { ...n, items: saved } : n;
   }
 
   // The warm take (review S1): whatever happened, the next take is at the working tempo — a miss here never drops it, and
@@ -1322,6 +1400,8 @@ export function announce(t: CoachTake, lang: 'he' | 'en', prev?: CoachTake): str
   if (t.stageInfo) return `${t.probe ? (lang === 'he' ? 'קודם בדיקה קצרה. ' : 'A quick check first. ') : ''}${t.stageInfo.brief[lang]} ${t.stage === 'free' ? (lang === 'he' ? 'בקצב חופשי.' : 'In free time.') : tempoText(t.play?.bpm ?? t.bpm, t.play?.per, lang)}`;
   // a lead-in's first take says why the scale comes first (owner 2026-12-05)
   if (t.leadLine) return `${t.leadLine[lang]} ${announce({ ...t, leadLine: undefined }, lang)}`;
+  // step (f): a challenge is announced as one ("Let's try something harder.", SPEC-CLIMB-SYNC §2.5)
+  if (t.challenge) return `${PHRASES.challenge[lang]} ${announce({ ...t, challenge: undefined }, lang, prev)}`;
   const title = t.drill.title[lang];
   const how =
     t.stage === 'free'

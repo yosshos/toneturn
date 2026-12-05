@@ -83,7 +83,7 @@ const mains = (rows: Row[]) => rows.filter((r) => r.t.kind === 'main' && !r.t.pr
 describe('the spiral, topic axis (By topic hub)', () => {
   for (const p of PROFILES)
     describe(`${p} learner`, () => {
-      it('the keys rotate: after the first key is acquired, play moves on to other keys', () => {
+      it('the keys rotate: after the first key is acquired, play moves on to other keys', () => {
         const rows = mains(session(fam('scales'), profile(p), () => 'clean'));
         const keys = new Set(rows.map((r) => `${r.t.level.id}:${r.t.drill.spec.key}`));
         expect(keys.size, `${p}: keys played ${[...keys].join(' ')}`).toBeGreaterThan(1);
@@ -115,7 +115,8 @@ describe('the spiral, topic axis (By topic hub)', () => {
       });
 
       it('a return to a key starts a notch under where it left off', () => {
-        const rows = mains(session(fam('scales'), profile(p), () => 'clean'));
+        // (a longer session: the challenge takes of step (f) use some of the 16 minutes)
+        const rows = mains(session(fam('scales'), profile(p), () => 'clean', 48, { ...HUB, minutes: 24 }));
         const last = new Map<string, number>();
         let prev = '';
         let returns = 0;
@@ -190,7 +191,7 @@ const LIST: CoachBackground = { skilled: true, noProbe: true, walk: true, resume
 const KEY: CoachBackground = { skilled: true, noProbe: true, minutes: 60 };
 const keyFam = (items: Record<string, ItemState>, tier = 4): FamilyDef => keySessionLadder(P, AB, 'major', tier, items, { instrument: 'piano', now: T0 }) as FamilyDef;
 type Entry = 'key' | 'topic' | 'list';
-const enter = (e: Entry, items: Record<string, ItemState>): [FamilyDef, CoachBackground] => (e === 'key' ? [keyFam(items), KEY] : e === 'topic' ? [fam('scales'), HUB] : [listFam(), LIST]);
+const enter = (e: Entry, items: Record<string, ItemState>): [FamilyDef, CoachBackground] => (e === 'key' ? [keyFam(items), KEY] : e === 'topic' ? [fam('scales'), { ...HUB, minutes: 24 }] : [listFam(), LIST]);
 /** The rung / exercise a take belongs to (the slot of the key axis, the key of the topic axis). */
 const slotOf = (e: Entry, r: Row): string => (e === 'key' ? String(r.t.stageInfo?.visit) : e === 'list' ? r.t.level.id : `${r.t.level.id}:${r.t.drill.spec.key}`);
 
@@ -342,3 +343,94 @@ describe('cold takes and the pass rule', () => {
     }, 60_000);
 });
 
+// Step (f), owner 2026-12-05 (both axes share the challenge take; SPEC-CLIMB-SYNC §2): a clean visit in a topic run may
+// end on one take above the tempo reached; a miss there is never counted against the learner.
+describe('challenge takes in topic runs', () => {
+  const play = (chal: V) => (_: number, t: CoachTake): V => (t.challenge ? chal : 'clean');
+  // (topic runs only: a list run and the key session are the key axis; the key session has its own, keyCoach chalDraw)
+  const runs: [string, () => FamilyDef, CoachBackground][] = [
+    ['topic', () => fam('scales'), { ...HUB, minutes: 30 }],
+    ['topic, no gate', () => fam('scales'), { ...NOGATE, minutes: 30 }],
+  ];
+  for (const [name, F, bg] of runs)
+    it(`${name} run: challenges come, above the tempo reached; a missed one changes nothing that follows`, () => {
+      let had = 0;
+      for (const p of PROFILES) {
+        const items0 = profile(p);
+        const hit = session(F(), structuredClone(items0), play('clean'), 90, bg);
+        const miss = session(F(), structuredClone(items0), play('not'), 90, bg);
+        const ch = miss.filter((r) => r.t.challenge);
+        had += ch.length;
+        for (let i = 0; i < miss.length; i++) {
+          const r = miss[i];
+          if (!r.t.challenge) continue;
+          const id = r.t.drill.itemId;
+          // above the take before it on the same item
+          const before = miss.slice(0, i).filter((x) => x.t.drill.itemId === id && x.t.stage === null && !x.t.challenge);
+          expect(before.length, `${name}/${p}: a challenge on ${id} with no clean take before it`).toBeGreaterThan(0);
+          expect(r.t.bpm, `${name}/${p}: challenge on ${id} not above the take before`).toBeGreaterThan(before[before.length - 1].t.bpm);
+          expect(r.c.chal?.pending, `${name}/${p}: challenge without a pending move`).toBeTruthy();
+          // not counted: no miss, no "almost", no stall added; the miss is recorded as a challenge miss
+          const nx = miss[i + 1];
+          if (!nx) continue;
+          expect(nx.c.misses, `${name}/${p}: a missed challenge counted as a miss`).toBe(0);
+          expect(nx.c.almost).toBe(0);
+          expect(nx.c.stall).toBe(0);
+          expect(nx.c.chal?.fails[id], `${name}/${p}: the missed challenge was not recorded`).toBeGreaterThan(0);
+          // the deferred move is the one the clean visit chose: the next take is the same whether it was hit or missed
+          // (a clean one may start a fresh key higher: it raised the tempo reached, which every key shares)
+          // (the first challenge only: up to it both runs are the same take for take)
+          if (r === ch[0] && hit[i]?.t.challenge && hit[i + 1]) {
+            expect(nx.t.drill.itemId, `${name}/${p}: a missed challenge changed where the run went`).toBe(hit[i + 1].t.drill.itemId);
+            const P = r.c.chal!.pending!;
+            if (P.at !== undefined) expect(nx.t.bpm, `${name}/${p}: a missed challenge lowered the return tempo`).toBe(hit[i + 1].t.bpm);
+            else expect(nx.t.bpm, `${name}/${p}: a missed challenge lowered the next start`).toBeGreaterThanOrEqual(miss[i - 1].t.drill.itemId === nx.t.drill.itemId ? miss[i - 1].t.bpm : 0);
+          }
+        }
+        // never more than 2 missed challenges on one item; never two challenges in a row
+        const per = new Map<string, number>();
+        for (const r of ch) per.set(r.t.drill.itemId, (per.get(r.t.drill.itemId) ?? 0) + 1);
+        for (const [id, n] of per) expect(n, `${name}/${p}: ${n} missed challenges on ${id}`).toBeLessThanOrEqual(2);
+        for (let i = 1; i < miss.length; i++) expect(!!(miss[i].t.challenge && miss[i - 1].t.challenge)).toBe(false);
+      }
+      expect(had, `${name}: no challenge in any profile`).toBeGreaterThan(0);
+    }, 120_000);
+
+  it('a clean challenge raises the tempo reached; a missed one never lowers it and notes the ceiling', () => {
+    for (const v of ['clean', 'not'] as const) {
+      const items = profile('mid');
+      const f = fam('scales');
+      let c = coachStart(f, items, order, T0, { ...HUB, minutes: 30 });
+      let now = T0;
+      let seen = 0;
+      for (let i = 0; i < 90 && seen < 3; i++) {
+        const t = coachTake(f, c, items, order);
+        const verdict: V = t.stage === 'free' ? 'clean' : t.challenge ? v : 'clean';
+        const m = metrics(t, verdict);
+        const d = t.drill;
+        const s0 = items[d.itemId] ?? newItem(d);
+        items[d.itemId] = t.stage === 'free' || t.stage === 'quarters' ? withStageTake(s0, t.stage, m) : applyTake(s0, m, t.bpm, new Date(now).toISOString(), DEFAULT_DRILL_SETTINGS, { targetBpm: itemTargetBpm(d), ...takeKindOf(t) }).state;
+        now += 45_000;
+        const nx = coachAfter(f, c, t, m, items, order, now);
+        if (t.challenge) {
+          seen++;
+          if (v === 'clean') expect(items[d.itemId].cleanBpm).toBeGreaterThanOrEqual(Math.max(s0.cleanBpm, t.bpm));
+          else {
+            expect(items[d.itemId].cleanBpm).toBe(s0.cleanBpm);
+            const saved = nx.items?.find((x) => x.itemId === d.itemId);
+            if (saved?.ceil) expect(saved.ceil.nps).toBeCloseTo((t.bpm * Math.max(0.25, notesPerBeat(d))) / 60, 1);
+          }
+        }
+        for (const x of nx.items ?? []) items[x.itemId] = { ...(items[x.itemId] ?? x), stages: x.stages, ...(x.ceil ? { ceil: x.ceil } : {}) };
+        c = nx.state;
+        if (nx.end) break;
+      }
+      expect(seen, `${v}: no challenge came`).toBeGreaterThan(0);
+    }
+  }, 60_000);
+
+  it('a teacher\'s exact assignment never gets a challenge', () => {
+    const rows = session(fam('scales'), profile('mid'), () => 'clean', 90, { skilled: true, noProbe: true, walk: true, exact: true, resumeAt: 0, minutes: 30 });
+    expect(rows.some((r) => r.t.challenge)).toBe(false);
+  });
+});
