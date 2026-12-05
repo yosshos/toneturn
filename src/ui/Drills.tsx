@@ -2430,6 +2430,13 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
   if (briefPrev.current.id !== drill.itemId) briefPrev.current = { id: drill.itemId, prev: playedSpec.current };
   if (diagPrev.current.id !== drill.itemId) diagPrev.current = { id: drill.itemId, prev: playedFull.current };
   const briefFor = (): BriefProp => gate.prop(taskBriefOf(drill, { prev: briefPrev.current.prev, ...(coach && cTake ? { level: cTake.level.id } : {}), ...(coach && cTake?.stageInfo ? { stage: { code: cTake.stageInfo.code, what: cTake.stageInfo.brief } } : {}), ...(ksPlay ? { per: ksPlay.per } : {}), bpm: playBpm, free: stage === 'free', ...(pres?.byEar && !shownIds.has(drill.itemId) ? { mode: 'ear' as const } : {}) }));
+  /** Review 28a65dab B1/S3: while Toni says the session's brief, its text stays on screen (also when the line is read,
+   *  not heard), and Ready/Play stops the speech cleanly — the take started by hand is the only count-in. */
+  const coachBriefFor = (): BriefProp => {
+    const b = briefFor();
+    if (!cBriefing) return b;
+    return { ...b, open: true, noAuto: true, onReady: () => (cSpeech.current?.abort(), b.onReady?.()) };
+  };
   /** Phase 6: the score as the item's presentation allows (full / rhythm / name / nothing; by ear until a clean take). */
   const fadedOn = !!pres && !shownNow && (pres.fade !== 'full' || pres.byEar);
   // no Listen before a sight take (reading is measured) or while the notation is hidden (Show notes is the help)
@@ -2634,6 +2641,11 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
           <button
             className="btn mega primary"
             autoFocus
+            // review 28a65dab nit: an Enter held on the previous screen ("Practise A♭") repeats into this focused
+            // button — only a fresh press starts
+            onKeyDown={(e) => {
+              if (e.repeat && (e.key === 'Enter' || e.key === ' ')) e.preventDefault();
+            }}
             onClick={() => {
               void piano.unlock();
               tts.unlock();
@@ -2664,13 +2676,17 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
               if (!tts.wantsVoice(lang) || briefedAlready) return go1();
               const sp = new AbortController();
               cSpeech.current = sp;
+              // review 28a65dab B1: the hold ends on every path — an abort (Play/Ready during the brief, a later line,
+              // End, unmount) clears it at once, so no later take of the run stays held
+              sp.signal.addEventListener('abort', () => setCBriefing(false), { once: true });
               setCBriefing(true);
               void startBrief(announce(cTake, lang))
                 .reduce<Promise<void>>((p, x) => p.then(() => (sp.signal.aborted ? undefined : tts.speak(x, lang, sp.signal))), Promise.resolve())
                 .catch(() => {})
                 .then(() => {
-                  if (sp.signal.aborted) return;
                   setCBriefing(false);
+                  // aborted = the take was started by hand (Play/Ready) or the run moved on: no second count-in
+                  if (sp.signal.aborted) return;
                   go1();
                 });
             }}
@@ -2796,8 +2812,8 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
         {faded(<DrillScore drill={shownDrill(takeDrill, own)} ds={ds} beat={beat} lang={lang} bpm={playBpm} live={live} cue={counting} />, { autoListen: false })}
         {fingerKeysOn && <FingerKeys drill={shownDrill(takeDrill, own)} beat={beat} lang={lang} />}
         {stage === 'free' && <RubatoTake key={`${drill.itemId}:free:${take}`} autoStart={again} brief={briefFor()} drill={drill} lang={lang} cal={cal} onDone={(m, p) => (setBeat(-1), stageDone(m, 'free', p))} onBeat={setBeat} />}
-        {stage === 'quarters' && <DrillTake key={`${drill.itemId}:q:${take}`} autoStart={again} brief={briefFor()} briefAutoMs={COACH_BRIEF_MS} hold={cBriefing} drill={takeDrill} bpm={QUARTERS_BPM} lang={lang} cal={cal} onDone={(m, p) => (setBeat(-1), stageDone(m, 'quarters', p))} onBeat={setBeat} drumsOk={headphones} onDrums={onHeadphones} kit={kit} liveMarks={liveOn} onLive={setLive} onCount={setCounting} hear={!noHear} />}
-        {!stage && <DrillTake key={`${drill.itemId}:${take}`} autoStart={again} brief={briefFor()} briefAutoMs={COACH_BRIEF_MS} hold={cBriefing} drill={takeDrill} bpm={playBpm} lang={lang} cal={cal} onDone={(m, p, f) => (setBeat(-1), done(ksPlay ? { ...m, bpm } : m, p, f))} onBeat={setBeat} drumsOk={headphones} onDrums={onHeadphones} kit={kit} liveMarks={liveOn} onLive={setLive} onCount={setCounting} hear={!noHear} />}
+        {stage === 'quarters' && <DrillTake key={`${drill.itemId}:q:${take}`} autoStart={again} brief={coachBriefFor()} briefAutoMs={COACH_BRIEF_MS} hold={cBriefing} drill={takeDrill} bpm={QUARTERS_BPM} lang={lang} cal={cal} onDone={(m, p) => (setBeat(-1), stageDone(m, 'quarters', p))} onBeat={setBeat} drumsOk={headphones} onDrums={onHeadphones} kit={kit} liveMarks={liveOn} onLive={setLive} onCount={setCounting} hear={!noHear} />}
+        {!stage && <DrillTake key={`${drill.itemId}:${take}`} autoStart={again} brief={coachBriefFor()} briefAutoMs={COACH_BRIEF_MS} hold={cBriefing} drill={takeDrill} bpm={playBpm} lang={lang} cal={cal} onDone={(m, p, f) => (setBeat(-1), done(ksPlay ? { ...m, bpm } : m, p, f))} onBeat={setBeat} drumsOk={headphones} onDrums={onHeadphones} kit={kit} liveMarks={liveOn} onLive={setLive} onCount={setCounting} hear={!noHear} />}
       </div>
     );
   }

@@ -501,7 +501,9 @@ function tempoOf(c: CoachState, level: LevelDef, drill: Drill, s: ItemState, oth
   // Owner 2026-12-05 ("the click started right away at a very high tempo"): the session's very first take (no warm-up
   // before it) is a warm-up of a known item — just under its best clean tempo, never at the goal above it; every clean
   // take climbs from there (climbFrom). A carry earned earlier in the run means the hands are already warm.
-  const base = c.takes === 0 && !c.carry && s.cleanBpm > 0 ? Math.min(base0, Math.max(drill.startBpm, Math.round(s.cleanBpm * 0.94))) : base0;
+  // Review 28a65dab S2: the cap holds until the run's first clean take — a missed or 'almost' first take eases from
+  // the capped tempo (SLOWER), never back up to the goal
+  const base = c.clean === 0 && !c.carry && s.cleanBpm > 0 ? Math.min(base0, Math.max(drill.startBpm, Math.round(s.cleanBpm * 0.94))) : base0;
   return Math.max(30, Math.min(cap, Math.round(base * TEMPO_STEP ** c.up * SLOWER ** c.slower)));
 }
 
