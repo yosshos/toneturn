@@ -18,6 +18,12 @@ export interface ChangeEntry {
 /** Newest first. Keep entries short and player-facing. */
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.168.0',
+    date: '2026-12-05',
+    en: ['Drills: pick a key and start from one short brief, with Start at the top (Enter works)', 'Toni always gives the brief before the count-in', 'The first take starts from your own tempo in that key, never faster after a miss', 'Drills opens with fewer pauses'],
+    he: ['תרגילים: בוחרים טונליות ומתחילים מהוראה קצרה אחת, עם כפתור התחלה למעלה (גם Enter)', 'טוני תמיד נותן הוראה לפני הספירה', 'הטייק הראשון מתחיל מהטמפו שלך בטונליות הזאת, ואף פעם לא מהר יותר אחרי טעות', 'מסך התרגילים נפתח עם פחות עצירות'],
+  },
+  {
     version: '0.167.0',
     date: '2026-12-05',
     en: ['Piece coach: hands-free practice. After Tonis line the next take counts in by itself (1 bar, 2 when slow)', 'Piece coach: a big Pause button at the top (or Space / Esc), and End session goes to the summary', 'Piece coach: Toni now gives one line after every take', 'Piece coach: repeats are shown: bar numbers, a jump marker one bar early, and labels like bars 13-16, then back to 1-5', 'Ear: the staff shows from the first sung take', 'Settings: optional practice recording for testing (off by default, stays on this device, can be deleted)'],
