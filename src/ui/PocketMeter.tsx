@@ -16,6 +16,22 @@ const ROW_LABEL: Record<Lang, Record<PocketRow['key'], string>> = {
 
 const side = (mean: number, win: number): 'ok' | 'early' | 'late' => (Math.abs(mean) <= win ? 'ok' : mean < 0 ? 'early' : 'late');
 
+/**
+ * The count-in at click `i` (−1 = not counting): the cells lit in its bar and the number shown (beats left in that bar,
+ * ending on 1). Full bars first; a count-in that is not whole bars (before a pickup) ends with the short bar.
+ */
+export function countInCell(i: number, meter: number, countIn: number): { counted: number; left: number } {
+  if (i < 0) return { counted: 0, left: 1 };
+  const m = Math.max(1, meter);
+  const full = Math.floor(countIn / m) * m;
+  if (i < full || full === countIn) {
+    const k = i % m;
+    return { counted: k + 1, left: Math.max(1, m - k) };
+  }
+  const j = i - full;
+  return { counted: j + 1, left: Math.max(1, countIn - full - j) };
+}
+
 export function PocketMeter({ live, phase, beat, meter, countIn = meter, lang, idle, rows: rowKeys = [] }: { /** Count-in clicks (default one bar; 2 bars on a slow piece take). */ countIn?: number; live: LiveTake | null; phase: 'ready' | 'count' | 'play'; /** Click index of the take (count-in first; −1 idle). */ beat: number; meter: number; lang: Lang; /** Shown before the take (the tempo). */ idle: React.ReactNode; /** The rows the take will have (drawn empty before the first notes). */ rows?: PocketRow['key'][] }) {
   const win = live?.win ?? 40;
   const range = Math.max(60, win * 2.2);
@@ -31,10 +47,9 @@ export function PocketMeter({ live, phase, beat, meter, countIn = meter, lang, i
   const lines = rows.length ? rows : [{ key: 'R' as const, mean: live?.mean ?? null }];
   const cells = Math.max(1, Math.min(7, meter));
   const inPlay = phase === 'play' ? (((beat - meter * Math.ceil(countIn / meter)) % meter) + meter) % meter : -1;
-  // a count-in of several bars counts each bar down on its own (3 2 1, 3 2 1); a pickup's short last bar too
-  const inCount = phase === 'count' ? Math.max(0, beat) % meter : 0;
-  const counted = phase === 'count' ? inCount + 1 : 0;
-  const left = Math.max(1, meter - inCount);
+  // a count-in of several bars counts each bar down on its own (3 2 1, 3 2 1); before a pickup the short last bar
+  // counts down to 1 too (3/4 with a one-beat pickup: 3 2 1 2 1 — the pickup is the bar's last beat)
+  const { counted, left } = countInCell(phase === 'count' ? Math.max(0, beat) : -1, meter, countIn);
   const he = lang === 'he';
   const hands = phase === 'play' && rows.some((r) => r.key === 'L') && live?.hands && live.hands.abs > HANDS_CHIP_MS ? live.hands : null;
   return (

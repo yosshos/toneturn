@@ -14,7 +14,7 @@ import { graceGroup, markVoice2, signAfterGrace } from './vfGrace';
 import type { SungFrame } from '../engine/sing';
 import { ARROW_MIN_SEC, BLIND_REF, diatonicPos, LINE_BLIND_COLOR, LINE_COLOR, lineTier, lineWidth, rmsRange, sungLinePoints, timeToQ, type LineTier } from '../engine/sungLine';
 import { cursorPos, scoreFitWidth, type ScoreGeometry } from '../engine/piece/scoreCursor';
-import { jumpAfter, passOf, repeatJumps, type RepeatStyle } from '../engine/piece/repeats';
+import { jumpAfter, ordEn, passOf, repeatJumps, type RepeatStyle } from '../engine/piece/repeats';
 
 export { cursorPos, type ScoreGeometry };
 
@@ -333,7 +333,7 @@ function RepeatMarks({ geo, piece, from, count, perLine, activeBar, style, lang 
     if (afterJump && n > 1)
       out.push(
         <span key={`p${i}`} className="score-pass" style={{ left: `calc(${g.x0 * 100}% + 18px)`, top }} data-score-pass={n}>
-          {he ? (n === 2 ? 'פעם שנייה' : `פעם ${n}`) : n === 2 ? '2nd time' : `${n}th time`}
+          {he ? (n === 2 ? 'פעם שנייה' : `פעם ${n}`) : `${ordEn(n)} time`}
         </span>,
       );
   }

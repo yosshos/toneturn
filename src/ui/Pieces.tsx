@@ -858,7 +858,8 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart }: {
     const el = e.target as HTMLElement | null;
     if (el?.closest?.('input, textarea, select, [contenteditable="true"]')) return;
     if (e.key === ' ' && el?.closest?.('button, a, [role="button"]')) return;
-    const busy = running || waiting || talking;
+    // the untimed wait pass is always live (it waits for the next note): it pauses too
+    const busy = running || waiting || talking || (untimed && wait);
     if (e.key === 'Escape' && !paused && busy) pause();
     else if (e.key === ' ' && paused) resume();
     else if (e.key === ' ' && busy && !paused) pause();
@@ -1228,7 +1229,8 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart }: {
               {he ? 'הלאה' : 'Next'} <Icon k="fwd" size={14} />
             </button>
           )}
-          {ft.memory ? (
+          {/* paused: only Resume / End session (nothing else starts under the Paused screen) */}
+          {paused ? null : ft.memory ? (
             <button className="link" onClick={() => after(plan, stopMemory(flow), null)} data-memory-stop="1">
               {he ? 'לחזור לתווים' : 'Back to the score'}
             </button>

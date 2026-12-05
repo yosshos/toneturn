@@ -196,8 +196,14 @@ describe('wiring (Pieces.tsx)', () => {
     expect(p).toMatch(/sessionSummaryLines\(session\.current/);
     expect(p).toMatch(/const back = \(\) => \(debrief \|\| !session\.current\.length \? leave\(\) : endSession\(\)\)/);
   });
+  it('review r1: Space / Esc pause the wait pass too; nothing non-take shows under the Paused screen', () => {
+    expect(p).toMatch(/const busy = running \|\| waiting \|\| talking \|\| \(untimed && wait\);/);
+    expect(p).toMatch(/\{paused \? null : ft\.memory \? \(/);
+  });
   it('DrillTake still auto-starts at most once per mount and never under a hold', () => {
     const d = readFileSync('src/ui/DrillTake.tsx', 'utf8');
+    // review r1: a take unmounted during the audio unlock never runs (no onDone)
+    expect(d).toMatch(/await piano\.unlock\(\);\s*if \(!mounted\.current\) return;/);
     expect(d).toMatch(/if \(!autoGo \|\| hold \|\| autoFired\.current\) return;/);
     expect(d).toMatch(/autoFired\.current = true;\s*if \(autoTimer/);
   });

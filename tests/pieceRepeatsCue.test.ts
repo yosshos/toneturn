@@ -6,6 +6,8 @@ import { parseMusicXml, type Piece } from '../src/engine/piece/score';
 import { hasJump, jumpsIn, passOf, repeatJumps, repeatLabel, repeatStyleFor, segmentsOf } from '../src/engine/piece/repeats';
 import { barLabel, chunkDrill, withCountIn } from '../src/engine/piece/toDrill';
 import { clickPlan } from '../src/engine/drills/timeline';
+import { countInCell } from '../src/ui/PocketMeter';
+import { ordEn } from '../src/engine/piece/repeats';
 
 const minuet = parseMusicXml(readFileSync('src/content/library/minuet-g-anh114.musicxml', 'utf8'));
 /** A stored piece from before 0.165: no written index, no signs (only the printed numbers). */
@@ -67,6 +69,19 @@ describe('repeats in the played-out Minuet', () => {
     const plain: Piece = { ...minuet, bars: minuet.bars.slice(0, 16), notes: minuet.notes.filter((n) => n.bar < 16) };
     expect(repeatJumps(plain)).toHaveLength(0);
     expect(barLabel(plain, 0, 15, 'en')).toBe('bars 1–16');
+  });
+});
+
+describe('the count-in countdown (PocketMeter)', () => {
+  const lefts = (meter: number, ci: number) => Array.from({ length: ci }, (_, i) => countInCell(i, meter, ci).left);
+  it('one bar, two bars, and before a pickup the short last bar ends on 1', () => {
+    expect([1, 2, 3, 4, 11].map(ordEn)).toEqual(['1st', '2nd', '3rd', '4th', '11th']);
+    expect(lefts(4, 4)).toEqual([4, 3, 2, 1]);
+    expect(lefts(3, 6)).toEqual([3, 2, 1, 3, 2, 1]);
+    expect(lefts(3, 5)).toEqual([3, 2, 1, 2, 1]);
+    expect(lefts(4, 7)).toEqual([4, 3, 2, 1, 3, 2, 1]);
+    expect(countInCell(4, 3, 5).counted).toBe(2);
+    expect(countInCell(-1, 3, 3)).toEqual({ counted: 0, left: 1 });
   });
 });
 

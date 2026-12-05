@@ -79,7 +79,8 @@ export type RepeatStyle = 'words' | 'signs';
 export const repeatStyleFor = (level: number | undefined): RepeatStyle => (level !== undefined && level <= 2 ? 'words' : 'signs');
 
 const ORD_EN = ['', '1st', '2nd', '3rd'];
-const ordEn = (n: number) => ORD_EN[n] ?? `${n}th`;
+/** 1st, 2nd, 3rd, 4th … */
+export const ordEn = (n: number) => ORD_EN[n] ?? `${n}th`;
 /**
  * A passage named in playing order (barLabel's repeat-aware form): "bars 13–16, then back to 1–5"; a passage inside a
  * later pass: "bars 1–4, 2nd time"; null when the passage has no jump and is a first pass (the plain label holds).
