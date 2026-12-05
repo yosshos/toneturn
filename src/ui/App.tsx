@@ -352,7 +352,7 @@ import { STYLE_SHARE, weekKeyForLevel } from '../engine/drills/todayPlan';
 import { families } from '../engine/drills/plan';
 import { snapshotExtra } from './snapshotInputs';
 import { addJournalNote, loadLedger, installPracticeClock, onMeasuredDay, recordPlateauTry, recoveredRunMs, setPracticeContext, subscribePractice } from '../storage/practice';
-import { clearOpenRun, noteOpenRun, orphanRow, remainingTally, takeOrphanRun } from '../storage/openRun';
+import { clearOpenRun, findOrphanRun, noteOpenRun, orphanRow, remainingTally, settleOrphanRun } from '../storage/openRun';
 import { otherKey, stepBack, type PlateauFinding } from '../engine/plateau';
 import { Icon } from './icons';
 import { registerLangSetter } from './langSwitch';
@@ -470,14 +470,19 @@ export function App() {
   registerFromProgress(progress);
   useAxisSessionWriter(settings?.activeCourse, progressReady, false, setProgress);
   // 2026-12-05 (never lose progress): a technique run the app closed in the middle of writes its row now, dated at its
-  // last take, with the time its takes measured — so Progress, the streak and the teacher see the session
+  // last take, with the time its takes measured — so Progress, the streak and the teacher see the session. Its streak and
+  // snapshot day is the last take's (`now` = lastAt; bumpStreak never moves back, so today is not marked practised). The
+  // run leaves the store only after the write resolved; a failed write retries at the next start (deterministic id).
   useEffect(() => {
     if (!progressReady) return;
-    const o = takeOrphanRun();
+    const o = findOrphanRun();
     if (!o) return;
     void store
-      .recordCompletion(orphanRow(o, recoveredRunMs(o.lastAt)))
-      .then(setProgress)
+      .recordCompletion(orphanRow(o.run, recoveredRunMs(o.run.lastAt), o.tally), new Date(o.run.lastAt))
+      .then((p) => {
+        settleOrphanRun(o.run);
+        setProgress(p);
+      })
       .catch(() => {});
   }, [progressReady]);
   // §3.3 the Ear promotion round on screen (route 'earround')
@@ -1545,10 +1550,11 @@ export function App() {
     const row = runRow(run, takes, clean);
     if (!row) return (clearOpenRun(String(run.startedAt)), null);
     if (row.kind === 'rep') {
-      clearOpenRun(String(run.startedAt));
+      const upTo = Date.now();
       const rp = row.rep as { course: RepCourse; id: string; at?: number };
       noteRepStyle(rp);
-      return drillWrites.current.then(() => store.recordCompletion(repResult(rp.course, rp.id, row.clean / row.takes, row.xp, new Date(), true)));
+      // the open run leaves the device's store only once its row is written (a failed write is recovered at next start)
+      return drillWrites.current.then(() => store.recordCompletion(repResult(rp.course, rp.id, row.clean / row.takes, row.xp, new Date(), true))).then((p) => (clearOpenRun(String(run.startedAt), upTo), p));
     }
     return techResult(row.label, row.takes, row.clean, run);
   };
@@ -1571,8 +1577,7 @@ export function App() {
   /** `detachRun()`: an own exit takes the run and its step without writing; the later go() finds nothing to end. */
   const detach = (): { run: AppRun | null; step: PStep | null } => {
     const d = detachRun(runRef.current as unknown as ActiveRun | null, pendingRef.current);
-    // the caller writes the row (or there is none): the run is no longer open on this device
-    if (runRef.current) clearOpenRun(String(runRef.current.startedAt));
+    // every caller writes the run's row (writeRunRow / techResult), which clears the open run once the write resolved
     runRef.current = null;
     pendingRef.current = d.pending as PendingT;
     return { run: d.run as unknown as AppRun | null, step: d.step };
@@ -2800,17 +2805,18 @@ export function App() {
   // last take's write (so its XP is in openTakeXp before the row subtracts it).
   const techResult = (lessonId: string, takes: number | undefined, clean: number | undefined, run: (Pick<AppRun, 'tally'> & { startedAt?: number }) | null): Promise<Progress> | null => {
     const id = run?.startedAt !== undefined ? String(run.startedAt) : null;
-    clearOpenRun(id);
+    const upTo = Date.now();
     // a recovery at another tab's start already wrote part of this run: only the rest
     const left = remainingTally(id, { takes: Math.max(takes ?? 0, run?.tally.takes ?? 0), clean: Math.max(clean ?? 0, run?.tally.clean ?? 0), xp: run?.tally.xp ?? 0 });
     const t0 = left.takes;
     const c0 = left.clean;
     const xp = left.xp;
-    if (!t0) return null;
+    if (!t0) return (clearOpenRun(id, upTo), null);
     const course = settings?.activeCourse;
     const at = new Date().toISOString();
     const sessionId = techSessionId(course);
-    return drillWrites.current.then(() => store.recordCompletion({ lessonId, lessonVersion: 1, sessionId, completedAt: at, firstTry: c0, total: t0, xp, xpCounted: true, missed: [], items: [], ...(course ? { course } : {}) }));
+    // the open run leaves the device's store only once its row is written (a failed write is recovered at next start)
+    return drillWrites.current.then(() => store.recordCompletion({ lessonId, lessonVersion: 1, sessionId, completedAt: at, firstTry: c0, total: t0, xp, xpCounted: true, missed: [], items: [], ...(course ? { course } : {}) })).then((p) => (clearOpenRun(id, upTo), p));
   };
   /** SPEC-STYLE-FOCUS §3 / §9: the one style card (teacher's suggestion, the > 20 % trigger, the 6-month look or the
    *  taster) — on Today and, §9.1, at the end of a session (the workout's finished screen). */

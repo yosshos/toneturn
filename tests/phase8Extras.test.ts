@@ -84,6 +84,9 @@ describe('measured time and the projection (D5: the Progress page only)', () => 
     expect(src('ui/ProgressOverTime.tsx')).not.toContain('<ProjectionCard');
     expect(src('ui/Stats.tsx')).not.toContain('props.matrix');
     expect(src('ui/App.tsx')).not.toContain('matrix={() => projectionInput(');
+    // its home: the technique key page, with no zero per key (measured time or the estimate)
+    expect(src('ui/PracticeKeys.tsx')).toContain('<KeysProjection cells={matrix.cellsList}');
+    expect(src('ui/ExtraCharts.tsx')).not.toContain('`0/${r.cells}`');
   });
 });
 

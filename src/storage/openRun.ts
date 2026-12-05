@@ -4,10 +4,12 @@
 // end). The run lived in memory, so closing the app, a reload or an update in the middle of a drills session lost the
 // row: the owner's By key / By topic sessions of 2026-12-03 and 2026-12-05 synced their takes and no row.
 //
-// Now the run's tally is kept here after every take, cleared when the app writes its row, and a run still open at the
-// next start is written then (dated at its last take). Several tabs: a run is consumed only when its last take is older
-// than ORPHAN_MS, and the tally a recovery wrote is remembered by run id, so a still-live tab later writes only the takes
-// after it. Pure helpers over a Storage (localStorage in the app).
+// Now the run's tally is kept here after every take, cleared once the app's row write resolved, and a run still open at
+// the next start is written then: dated at its last take (its streak and snapshot day too), so a run across midnight
+// books on its last take's day. The recovered row's session id is deterministic (tech-<course>-<lastAt>), so a retry
+// after a failed write never doubles it. Several tabs: a run is recovered only when its last take is older than
+// ORPHAN_MS, and the tally a recovery wrote is remembered by run id, so a still-live tab (or a second recovery) later
+// writes only the takes after it. Pure helpers over a Storage (localStorage in the app).
 
 import { normCourse } from '../engine/courses';
 import { techSessionId } from '../engine/sessionIds';
@@ -15,7 +17,7 @@ import type { LessonResult } from './progress';
 
 export interface OpenRun {
   v: 1;
-  /** The run's id (its start time and a random tag). */
+  /** The run's id (its start time). */
   id: string;
   /** The row's lesson id (the run's label, e.g. `technique`, `technique-assign`, `licks`). */
   label: string;
@@ -52,6 +54,8 @@ const read = <T,>(s: Store | null, k: string): T | null => {
     return null;
   }
 };
+const doneOf = (s: Store | null): Record<string, Tally> => read<Record<string, Tally>>(s, DONE_KEY) ?? {};
+const minus = (t: Tally, d: Tally | undefined): Tally => (d ? { takes: Math.max(0, t.takes - d.takes), clean: Math.max(0, t.clean - d.clean), xp: Math.max(0, t.xp - d.xp) } : t);
 
 /** After every counted take: the run's tally so far. */
 export function noteOpenRun(r: Omit<OpenRun, 'v'>, s: Store | null = ls()): void {
@@ -62,56 +66,64 @@ export function noteOpenRun(r: Omit<OpenRun, 'v'>, s: Store | null = ls()): void
   }
 }
 
-/** The app writes the run's row (or the run ended with nothing to write): forget it. */
-export function clearOpenRun(id?: string | null, s: Store | null = ls()): void {
+/** The app wrote the run's row (call it after the write resolved), or the run ended with nothing to write: forget it.
+ *  Only this run (`id`), and only the tally noted up to `upTo` (a relabelled run keeps its id and goes on noting takes
+ *  while its old row is written). Without an id nothing is removed: never another tab's run. */
+export function clearOpenRun(id: string | null | undefined, upTo: number = Infinity, s: Store | null = ls()): void {
+  if (!id) return;
   const cur = read<OpenRun>(s, OPEN_RUN_KEY);
-  if (!cur || !id || cur.id === id) {
-    try {
-      s?.removeItem(OPEN_RUN_KEY);
-    } catch {
-      /* ignore */
-    }
-  }
-}
-
-/** At start: the run a closed app left open (its last take older than ORPHAN_MS), consumed; null when none. */
-export function takeOrphanRun(now: number = Date.now(), s: Store | null = ls()): OpenRun | null {
-  const r = read<OpenRun>(s, OPEN_RUN_KEY);
-  if (!r || r.v !== 1 || typeof r.id !== 'string' || !(r.takes > 0) || !Number.isFinite(r.lastAt)) return null;
-  if (now - r.lastAt < ORPHAN_MS) return null;
+  if (!cur || cur.id !== id || cur.lastAt > upTo) return;
   try {
     s?.removeItem(OPEN_RUN_KEY);
-    const done = read<Record<string, Tally>>(s, DONE_KEY) ?? {};
-    done[r.id] = { takes: r.takes, clean: r.clean, xp: r.xp };
-    // keep the last few recovered runs only
-    const keep = Object.fromEntries(Object.entries(done).slice(-8));
-    s?.setItem(DONE_KEY, JSON.stringify(keep));
   } catch {
     /* ignore */
   }
-  return r;
+}
+
+/** At start: the run a closed app left open (its last take older than ORPHAN_MS) and the part no earlier recovery wrote
+ *  (`tally`); null when none or nothing is left. Not consumed here: the caller writes the row, then `settleOrphanRun`. */
+export function findOrphanRun(now: number = Date.now(), s: Store | null = ls()): { run: OpenRun; tally: Tally } | null {
+  const r = read<OpenRun>(s, OPEN_RUN_KEY);
+  if (!r || r.v !== 1 || typeof r.id !== 'string' || !(r.takes > 0) || !Number.isFinite(r.lastAt)) return null;
+  if (now - r.lastAt < ORPHAN_MS) return null;
+  const tally = minus({ takes: r.takes, clean: r.clean, xp: r.xp }, doneOf(s)[r.id]);
+  if (!tally.takes) {
+    clearOpenRun(r.id, r.lastAt, s);
+    return null;
+  }
+  return { run: r, tally };
+}
+
+/** The recovered row was written: the run leaves the store, and its whole tally so far is remembered by id (a tab still
+ *  playing it later writes only the takes after it; a second recovery of it only the rest). */
+export function settleOrphanRun(r: OpenRun, s: Store | null = ls()): void {
+  try {
+    const done = doneOf(s);
+    done[r.id] = { takes: r.takes, clean: r.clean, xp: r.xp };
+    s?.setItem(DONE_KEY, JSON.stringify(Object.fromEntries(Object.entries(done).slice(-8))));
+  } catch {
+    /* ignore */
+  }
+  clearOpenRun(r.id, r.lastAt, s);
 }
 
 /** A live run writing its row: the part a recovery (another tab's start) has not written already. */
 export function remainingTally(id: string | null | undefined, t: Tally, s: Store | null = ls()): Tally {
-  if (!id) return t;
-  const done = read<Record<string, Tally>>(s, DONE_KEY)?.[id];
-  if (!done) return t;
-  return { takes: Math.max(0, t.takes - done.takes), clean: Math.max(0, t.clean - done.clean), xp: Math.max(0, t.xp - done.xp) };
+  return id ? minus(t, doneOf(s)[id]) : t;
 }
 
 /** The row a recovered run writes (TV §4.2.1's technique row): dated at its last take, its takes' measured time as the
  *  duration, its XP already counted take by take (`xpCounted`: the row takes it out of `openTakeXp`, never twice). */
-export function orphanRow(o: OpenRun, durationMs: number): LessonResult {
+export function orphanRow(o: OpenRun, durationMs: number, tally: Tally = o): LessonResult {
   const course = normCourse(o.course);
   return {
     lessonId: o.label || 'technique',
     lessonVersion: 1,
     sessionId: techSessionId(course, o.lastAt),
     completedAt: new Date(o.lastAt).toISOString(),
-    firstTry: o.clean,
-    total: o.takes,
-    xp: o.xp,
+    firstTry: tally.clean,
+    total: tally.takes,
+    xp: tally.xp,
     xpCounted: true,
     missed: [],
     items: [],

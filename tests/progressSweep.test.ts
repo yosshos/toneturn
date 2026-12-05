@@ -17,8 +17,8 @@ import { maxByDay, resultArea, resultMsByDay } from '../src/engine/resultMinutes
 import { resultKind } from '../src/engine/resultKind';
 import { techSessionId, stepSessionId } from '../src/engine/sessionIds';
 import { ActivityView, HistoryView, rowKindLabel } from '../src/ui/Stats';
-import { clearOpenRun, noteOpenRun, orphanRow, remainingTally, takeOrphanRun, ORPHAN_MS } from '../src/storage/openRun';
-import type { LessonResult } from '../src/storage/progress';
+import { clearOpenRun, findOrphanRun, noteOpenRun, orphanRow, remainingTally, settleOrphanRun, ORPHAN_MS } from '../src/storage/openRun';
+import { bumpStreak, type LessonResult } from '../src/storage/progress';
 import { axesOf } from '../src/engine/axes';
 import { familyById, itemTargetBpm, levelDrills, levelKeys } from '../src/engine/drills/plan';
 import { DEFAULT_DRILL_SETTINGS, type FamilyId, type ItemState } from '../src/engine/drills/types';
@@ -31,6 +31,7 @@ import { courseView } from '../src/engine/progressView';
 import { AreaProgressCard } from '../src/ui/AreaProgress';
 import { SkillMap } from '../src/ui/SkillMap';
 import { CourseContext } from '../src/ui/courseContext';
+import { ProjectionCard } from '../src/ui/ExtraCharts';
 
 // now (the screens read the real today): every session below is within the last two days
 const NOW = new Date();
@@ -61,11 +62,14 @@ function orphanKind(): Kind {
   const s = memStore();
   const lastAt = NOW.getTime() - 5 * 3600_000;
   noteOpenRun({ id: '1796460000000', label: 'technique', course: 'keys', takes: 14, clean: 9, xp: 120, lastAt }, s);
-  expect(takeOrphanRun(lastAt + ORPHAN_MS - 1, s)).toBeNull(); // another tab may still be playing it
-  const o = takeOrphanRun(lastAt + ORPHAN_MS + 1, s);
+  expect(findOrphanRun(lastAt + ORPHAN_MS - 1, s)).toBeNull(); // another tab may still be playing it
+  const o = findOrphanRun(lastAt + ORPHAN_MS + 1, s);
   expect(o).not.toBeNull();
-  expect(takeOrphanRun(lastAt + ORPHAN_MS + 2, s)).toBeNull(); // consumed once
-  return { kind: 'drills run closed mid-session (recovered)', row: orphanRow(o!, 17 * 60000), measured: true, label: 'Drills' };
+  // not consumed until the write resolved: a failed write is found again (same deterministic session id)
+  expect(orphanRow(findOrphanRun(lastAt + ORPHAN_MS + 2, s)!.run, 0).sessionId).toBe(orphanRow(o!.run, 0).sessionId);
+  settleOrphanRun(o!.run, s);
+  expect(findOrphanRun(lastAt + ORPHAN_MS + 3, s)).toBeNull(); // written once
+  return { kind: 'drills run closed mid-session (recovered)', row: orphanRow(o!.run, 17 * 60000, o!.tally), measured: true, label: 'Drills' };
 }
 
 const KINDS: Kind[] = [
@@ -120,13 +124,31 @@ describe('every practised session reaches Progress (never lose progress)', () =>
   it('a recovered run is written once: a still-live tab later writes only the takes after the recovery', () => {
     const s = memStore();
     noteOpenRun({ id: 'r1', label: 'technique', course: 'keys', takes: 5, clean: 3, xp: 40, lastAt: 0 }, s);
-    expect(takeOrphanRun(ORPHAN_MS + 1, s)?.takes).toBe(5);
+    const o = findOrphanRun(ORPHAN_MS + 1, s)!;
+    expect(o.tally.takes).toBe(5);
+    settleOrphanRun(o.run, s);
     expect(remainingTally('r1', { takes: 8, clean: 5, xp: 70 }, s)).toEqual({ takes: 3, clean: 2, xp: 30 });
     expect(remainingTally('other', { takes: 8, clean: 5, xp: 70 }, s)).toEqual({ takes: 8, clean: 5, xp: 70 });
-    // a run whose row the app wrote leaves nothing to recover
+    // the live tab went on and was closed too: a second recovery writes only the rest, and nothing when nothing is left
+    noteOpenRun({ id: 'r1', label: 'technique', course: 'keys', takes: 8, clean: 5, xp: 70, lastAt: 10 }, s);
+    expect(findOrphanRun(ORPHAN_MS + 20, s)!.tally).toEqual({ takes: 3, clean: 2, xp: 30 });
+    noteOpenRun({ id: 'r1', label: 'technique', course: 'keys', takes: 5, clean: 3, xp: 40, lastAt: 10 }, s);
+    expect(findOrphanRun(ORPHAN_MS + 20, s)).toBeNull();
+    // a run whose row the app wrote leaves nothing to recover; no id never removes another tab's run
     noteOpenRun({ id: 'r2', label: 'technique', course: 'keys', takes: 2, clean: 1, xp: 10, lastAt: 0 }, s);
-    clearOpenRun('r2', s);
-    expect(takeOrphanRun(ORPHAN_MS + 1, s)).toBeNull();
+    clearOpenRun(null, Infinity, s);
+    expect(findOrphanRun(ORPHAN_MS + 1, s)).not.toBeNull();
+    clearOpenRun('r2', Infinity, s);
+    expect(findOrphanRun(ORPHAN_MS + 1, s)).toBeNull();
+    // a relabelled run noting new takes while its old row is written keeps them
+    noteOpenRun({ id: 'r3', label: 'licks', course: 'keys', takes: 1, clean: 1, xp: 5, lastAt: 500 }, s);
+    clearOpenRun('r3', 400, s);
+    expect(findOrphanRun(ORPHAN_MS + 600, s)).not.toBeNull();
+  });
+  it('a recovered run marks its own day, never today: bumpStreak with a past date never inflates the streak', () => {
+    const today = { count: 4, lastDay: '2026-12-05' };
+    expect(bumpStreak(today, new Date('2026-12-03T09:02:00'))).toEqual(today);
+    expect(bumpStreak({ count: 2, lastDay: '2026-12-02' }, new Date('2026-12-03T09:02:00'))).toEqual({ count: 3, lastDay: '2026-12-03' });
   });
 });
 
@@ -150,6 +172,19 @@ const AREAS = axesOf('keys')
   .filter((a) => !a.repertoire && a.families.length)
   .map((a) => ({ area: a.id, family: a.families.find((f) => cleanItemOf(f)) ?? null }))
   .filter((x): x is { area: string; family: string } => !!x.family);
+
+describe('the projection on the key page shows no zero per key', () => {
+  it('a key with nothing closed or measured shows the estimate, never "0/23"', () => {
+    const k = (root: number, measured: number, closed: number) => ({ root, group: 'major', cells: 23, closed, measured, left: 120 }) as never;
+    const p = { pace: null, keys: [k(0, 0, 0), k(2, 30, 0), k(8, 40, 1)], all: { cells: 69, closed: 1, left: 360, measured: 70, days: null }, week: null };
+    for (const lang of ['en', 'he'] as const) {
+      const html = renderToStaticMarkup(createElement(ProjectionCard, { p, lang, gained: 0 }));
+      expect(html).not.toMatch(/>0\/\d+</);
+      expect(html).toContain(lang === 'en' ? 'left 2 h' : 'נשאר 2 שע׳');
+      expect(html).toContain('1/23');
+    }
+  });
+});
 
 describe('a clean item at its target tempo never shows 0 on Progress (no discouraging zeros)', () => {
   it('the sweep covers every measured piano area', () => {

@@ -5,7 +5,12 @@
 // The §0 rules: one y-axis; colour follows the entity (areaColors.ts); names beside the marks, a legend for two series;
 // touch / hover tooltips; the time axis reads left → right (an LTR island); thin lines, no glow, no gradients.
 
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { projection } from '../engine/projection';
+import type { MatrixCell } from '../engine/drills/keyMatrix';
+import type { ItemState } from '../engine/drills/types';
+import type { Snapshot } from '../engine/snapshot';
+import { loadSnapshots } from '../storage/snapshots';
 import { areaColor, NEUTRAL } from '../engine/areaColors';
 import type { Burnup, Alert } from '../engine/burnup';
 import type { Projection } from '../engine/projection';
@@ -131,7 +136,26 @@ export function AlertCards({ alerts, lang, who, itemName = (id) => id }: { alert
   );
 }
 
-/** Measured time and the projection (D5: the Progress page only). */
+/** SPEC-PROGRESS-MODEL §6.3 (owner P6, 2026-12-05): the projection lives on the technique key page only, labelled an
+ *  estimate — measured minutes per key and the time left, never "0/23". Reads the device's snapshots (the pace). */
+export function KeysProjection({ cells, items, weekRoot, lang }: { cells: MatrixCell[]; items: Record<string, ItemState>; weekRoot: number | null; lang: Lang }) {
+  const [snaps, setSnaps] = useState<Record<string, Snapshot> | null>(null);
+  useEffect(() => {
+    let live = true;
+    void loadSnapshots().then((s) => live && setSnaps(s));
+    return () => {
+      live = false;
+    };
+  }, []);
+  const p = useMemo(() => (snaps && cells.length ? projection(cells, items, snaps, localDay(new Date()), weekRoot) : null), [snaps, cells, items, weekRoot]);
+  return p ? (
+    <div data-keys-projection="1">
+      <ProjectionCard p={p} lang={lang} />
+    </div>
+  ) : null;
+}
+
+/** Measured time and the projection (the technique key page: KeysProjection). */
 export function ProjectionCard({ p, lang, gained: gainedProp }: { p: Projection; lang: Lang; /** §5: "+N new exercises opened" (default: what the technique screen kept for the last instrument seen). */ gained?: number }) {
   const he = lang === 'he';
   const gained = gainedProp ?? matrixGained(localDay(new Date()));
@@ -159,7 +183,7 @@ export function ProjectionCard({ p, lang, gained: gainedProp }: { p: Projection;
       lang={lang}
       title={he ? 'כמה זמן עד שהסולמות נסגרים' : 'How long until the keys are closed'}
       sub={paceLine}
-      table={rows.map((r) => [keyLabel(r), he ? `נמדד ${hrs(r.measured)} · נשאר ${hrs(r.left)} · ${r.closed}/${r.cells}` : `measured ${hrs(r.measured)} · left ${hrs(r.left)} · ${r.closed}/${r.cells}`])}
+      table={rows.map((r) => [keyLabel(r), [r.measured > 0 ? (he ? `נמדד ${hrs(r.measured)}` : `measured ${hrs(r.measured)}`) : '', he ? `נשאר ${hrs(r.left)}` : `left ${hrs(r.left)}`, r.closed > 0 ? `${r.closed}/${r.cells}` : ''].filter(Boolean).join(' · ')])}
     >
       <div className="pj-lines" data-projection={p.all.days ?? 'none'}>
         <p>
@@ -209,16 +233,17 @@ export function ProjectionCard({ p, lang, gained: gainedProp }: { p: Projection;
               {r.measured > 0 && <i style={{ width: `${(r.measured / max) * 100}%`, background: doneC }} />}
               {r.left > 0 && <i style={{ width: `${(r.left / max) * 100}%`, background: leftC }} />}
             </span>
-            <span className="pj-n">{r.closed ? `${r.closed}/${r.cells}` : r.measured > 0 ? hrs(r.measured) : `0/${r.cells}`}</span>
+            {/* owner 2026-12-05: never "0/23" — the closed count once there is one, else the measured time, else the estimate */}
+            <span className="pj-n">{r.closed ? `${r.closed}/${r.cells}` : r.measured > 0 ? hrs(r.measured) : he ? `נשאר ${hrs(r.left)}` : `left ${hrs(r.left)}`}</span>
           </div>
         ))}
       </div>
       {hover !== null && rows[hover] && (
         <div className="pt-hovertable" role="status">
           <b dir="ltr">{keyLabel(rows[hover])}</b>
-          <span>{he ? `נמדד ${hrs(rows[hover].measured)}` : `measured ${hrs(rows[hover].measured)}`}</span>
+          {rows[hover].measured > 0 && <span>{he ? `נמדד ${hrs(rows[hover].measured)}` : `measured ${hrs(rows[hover].measured)}`}</span>}
           <span>{he ? `נשאר ${hrs(rows[hover].left)}` : `left ${hrs(rows[hover].left)}`}</span>
-          <span>{he ? `סגורים ${rows[hover].closed}/${rows[hover].cells}` : `closed ${rows[hover].closed}/${rows[hover].cells}`}</span>
+          {rows[hover].closed > 0 && <span>{he ? `סגורים ${rows[hover].closed}/${rows[hover].cells}` : `closed ${rows[hover].closed}/${rows[hover].cells}`}</span>}
         </div>
       )}
     </Card>

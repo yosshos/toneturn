@@ -30,6 +30,7 @@ import { useAssignFor, useTeaching } from './itemAssigns';
 import type { WayIn } from './practiceRoutes';
 import type { FocusTarget } from '../engine/workout2';
 import { StageName } from './StageName';
+import { KeysProjection } from './ExtraCharts';
 
 type Lang = 'he' | 'en';
 export type PracticeView = 'topic' | 'key';
@@ -257,6 +258,8 @@ export function KeyGrid({ matrix, today, onToday, idx, items, lang, ds, group, o
         })}
       </div>
       <p className="field-hint">{he ? 'הנקודות בכל כרטיס: סולמות, ארפג׳יו, קדנצות, תבניות, שליטה ודינמיקה.' : 'The dots on each card: scales, arpeggios, cadences, patterns, control and dynamics.'}</p>
+      {/* PM §6.3 (owner P6): the completion estimate lives here, not on Progress */}
+      {matrix?.cellsList?.length ? <KeysProjection cells={matrix.cellsList} items={items} weekRoot={weekRoot} lang={lang} /> : null}
       {general && (
         <section className="drill-topic" data-key-general="1">
           <h2>{he ? 'תרגילים נוספים' : 'Other drills'}</h2>
