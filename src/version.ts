@@ -18,6 +18,12 @@ export interface ChangeEntry {
 /** Newest first. Keep entries short and player-facing. */
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.183.0',
+    date: '2026-12-06',
+    en: ['Teacher view: a class overview ordered by who needs attention, and a page per student with the week, two assignments, what moved and a 12-week calendar', 'Privacy: a teacher reads only students who share, only from the day they joined, and nothing after they leave'],
+    he: ['תצוגת מורה: סקירת כיתה לפי מי שצריך תשומת לב, ועמוד לכל תלמיד עם השבוע, שתי משימות, מה התקדם ולוח של 12 שבועות', 'פרטיות: מורה רואה רק תלמידים שמשתפים, רק מהיום שהצטרפו, ושום דבר אחרי שעזבו'],
+  },
+  {
     version: '0.182.0',
     date: '2026-12-06',
     en: ['Piano drills: the fingering check now notes where a thumb crossing catches at speed; for now it only records in the background, ahead of a precision check', 'One content level for every exercise in every course, the base for the skill map, the daily plan and the rotation (no change yet in what you see)'],

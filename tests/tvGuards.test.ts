@@ -92,7 +92,7 @@ describe('one update function (round 8 R3)', () => {
       expect(/(streakWeeklyLog|dailyMinutesLog|weekStartLog)\s*:/.test(read(f)), f).toBe(false);
     }
     // a read passed on (dailyPlan's pace fallback) and the pricing plan's own free-tier field are not settings writers
-    const ALLOWED = ['src/ui/dailyPlan.ts:{ dailyMinutes: c.s.dailyMinutes', 'src/ui/Plans.tsx:...p.free, dailyMinutes'];
+    const ALLOWED = ['src/ui/dailyPlan.ts:{ dailyMinutes: c.s.dailyMinutes', 'src/ui/Plans.tsx:...p.free, dailyMinutes', 'src/ui/dailyPlan.ts:  weekStart: number;', 'src/ui/dailyPlan.ts:weekStart: ws };', 'src/ui/TeacherView.tsx:export function TeacherView({', 'src/ui/TeacherView.tsx:function StudentPage({', 'src/ui/TeacherView.tsx:export function CalendarZoom({' /* props typed weekStart: number; the plan's own week start (a type field and the returned plan), read only, not a dated-value writer */];
     for (const f of SRC.filter((x) => x.startsWith('src/ui/') || x.startsWith('src/storage/'))) {
       for (const line of read(f).split(/\r?\n/)) {
         if (!/\b(dailyMinutes|streakWeekly|weekStart)\s*:/.test(line) || /^\s*(\/\/|\*|\/\*\*)/.test(line) || line.includes('setDated(')) continue;
