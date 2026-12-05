@@ -148,6 +148,7 @@ import { OnlineScreen } from './lazyScreens'; import { PENDING_ONLINE_KEY } from
 import type { FactLevel, FactTopic } from '../engine/theoryFacts';
 import { DroneScreen } from './lazyScreens';
 import { AssignedCard, ClassesScreen } from './Classes';
+import { assignsOfCourse } from '../engine/assignCourse';
 import { myClasses, openAssignments, withAssignOpts } from '../cloud/classes';
 import { CHANNEL_WORD } from '../engine/assignChannel';
 import { ContinueStrip, WaitingAsk } from './TodayExtras';
@@ -606,6 +607,8 @@ export function App() {
   const [assignFresh, setAssignFresh] = useState<Set<string>>(new Set());
   /** The student's assignments (every kind) for the Home card. */
   const [assignMine, setAssignMine] = useState<AssignItem[]>([]);
+  // Course separation (owner 2026-12-05): Today's homework card (and its "Done (n)") lists only the active course's
+  const assignHere = useMemo(() => assignsOfCourse(assignMine, courseOf(settings?.activeCourse).id), [assignMine, settings?.activeCourse]);
   /** Just back from a homework item: Home scrolls to the homework card and marks the next open one. */
   const afterAssign = useRef(false);
   const [nextMark, setNextMark] = useState(false);
@@ -4853,7 +4856,7 @@ export function App() {
           streak={gems.streak}
           onStreak={() => setStreakOpen(true)}
           onMenu={() => setMenuOpen(true)}
-          assigned={user && assignMine.length ? <AssignedCard t={t} items={assignMine} lang={s.uiLang} fresh={assignFresh} onOpen={(a) => (setNextMark(false), openAssignItem(a))} next={nextMark} /> : null}
+          assigned={user && assignHere.length ? <AssignedCard t={t} items={assignHere} lang={s.uiLang} fresh={assignFresh} onOpen={(a) => (setNextMark(false), openAssignItem(a))} next={nextMark} /> : null}
           aside={<TodayAside course={activeC} lang={s.uiLang} progress={progress} streak={gems.streak.count} puzzleRows={s.progPuzzle?.[localDay(new Date())]?.rows} onPuzzle={() => go('puzzle')} onDaily={() => go('daily')} onExams={() => go('exams')} onImprov={() => ((improvInit.current = null), (improvWorkout.current = false), go('improv'))} />}
           startLessonLink={activeC === 'ear' && cStage === 'welcome'}
           startHero={cStage !== 'done' ? <CourseStartHero course={activeC} lang={s.uiLang} stage={cStage} cs={cStart} jazz={tasteJazz(activeC)} beyond={tasteIsBeyond()} onStart={continueCourseStart} onFindLevel={findLevel} onIntro={openersOn && courseOpenerSeen(s.openers, activeC) ? () => setOpener({ spec: { kind: 'course', course: activeC, report: cStart?.report ?? 'new', replay: true, taste: tasteFor(activeC, cStart?.report, tasteJazz(activeC)).title, jazz: jazzOpenIn(s, activeC) } }) : undefined} /> : undefined}

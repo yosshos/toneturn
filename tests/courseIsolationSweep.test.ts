@@ -14,6 +14,8 @@ import { pickTodayPhrase } from '../src/ui/encore/FeaturedToday';
 import { encoreInstOf } from '../src/ui/encore/EncoreToday';
 import type { SharedPhrase } from '../src/cloud/challenges';
 import type { SessionState } from '../src/engine/session';
+import { assignsOfCourse, courseOfAssign } from '../src/engine/assignCourse';
+import { encodePhraseRef, type PhraseAssignment } from '../src/engine/encore/assign';
 
 const mem = new Map<string, string>();
 (globalThis as { localStorage?: unknown }).localStorage = {
@@ -179,6 +181,29 @@ describe('course separation — Today cards tied to an instrument or a place', (
       const a = asideOf(course);
       if (course !== 'ear') expect([a.daily, a.puzzle, a.exams]).toEqual([false, false, false]);
       if (course === 'ear') expect(a.improv).toBe(false);
+    });
+  }
+});
+
+describe("course separation — Today's homework card (class assignments, Done (n) included)", () => {
+  const phraseRef = (instrument: LickInstrument) =>
+    encodePhraseRef({ v: 1, name: 'p', homeKey: 0, minor: false, meter: 4, swing: 0.5, chords: [], rh: [[0, 0, 1]], lh: [], instrument, plan: { goalBpm: 120, keys: 'all', order: 'easiest', hands: 'R', band: false } } as PhraseAssignment);
+  const a = (id: string, kind: string, ref: string | null, lessonId = '') => ({ id, kind, ref, lessonId });
+  /** One or more assignments of every kind per course. */
+  const OWN: Record<CourseId, ReturnType<typeof a>[]> = {
+    ear: [a('ear-lesson', 'lesson', null, 'intervals-1'), a('ear-free', 'piece', 'Autumn Leaves by ear'), a('ear-rep', 'piece', 'rep:ear:x'), a('ear-focus', 'focus', 'focus:ear:jazz')],
+    voice: [a('voice-phrase', 'phrase', phraseRef('voice')), a('voice-rep', 'piece', 'rep:voice:x'), a('voice-focus', 'focus', 'focus:voice:jazz')],
+    keys: [a('keys-drill', 'drill', 'drill:scales-4@2/10'), a('keys-phrase', 'phrase', phraseRef('piano')), a('keys-rep', 'piece', 'rep:keys:x'), a('keys-lick', 'piece', 'lick:abc'), a('keys-chart', 'chart', 'chart~x')],
+    guitar: [a('guitar-drill', 'drill', 'drill:g-fretting-1'), a('guitar-phrase', 'phrase', phraseRef('guitar')), a('guitar-rep', 'piece', 'rep:guitar:x'), a('guitar-focus', 'focus', 'focus:guitar:jazz')],
+    bass: [a('bass-drill', 'drill', 'drill:b-scale-2'), a('bass-phrase', 'phrase', phraseRef('bass')), a('bass-rep', 'piece', 'rep:bass:x')],
+    drums: [a('drums-drill', 'drill', 'drill:d-rock-1'), a('drums-rep', 'piece', 'rep:drums:x'), a('drums-focus', 'focus', 'focus:drums:jazz')],
+  };
+  const all = COURSE_IDS.flatMap((c) => OWN[c]);
+  for (const course of COURSE_IDS) {
+    it(`${course}: only its own assignments (so its Done count is its own)`, () => {
+      expect(assignsOfCourse(all, course).map((x) => x.id).sort()).toEqual(OWN[course].map((x) => x.id).sort());
+      expect(assignsOfCourse(others(course).flatMap((c) => OWN[c]), course)).toEqual([]);
+      for (const x of OWN[course]) expect(courseOfAssign(x)).toBe(course);
     });
   }
 });
