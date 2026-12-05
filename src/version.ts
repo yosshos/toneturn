@@ -18,6 +18,12 @@ export interface ChangeEntry {
 /** Newest first. Keep entries short and player-facing. */
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.167.0',
+    date: '2026-12-05',
+    en: ['Piece coach: hands-free practice. After Tonis line the next take counts in by itself (1 bar, 2 when slow)', 'Piece coach: a big Pause button at the top (or Space / Esc), and End session goes to the summary', 'Piece coach: Toni now gives one line after every take', 'Piece coach: repeats are shown: bar numbers, a jump marker one bar early, and labels like bars 13-16, then back to 1-5', 'Ear: the staff shows from the first sung take', 'Settings: optional practice recording for testing (off by default, stays on this device, can be deleted)'],
+    he: ['מאמן יצירות: תרגול בלי ידיים. אחרי המשפט של טוני הטייק הבא סופר לבד (תיבה, או שתיים בקצב איטי)', 'מאמן יצירות: כפתור השהיה גדול למעלה (או רווח / Esc), וסיום סשן מוביל לסיכום', 'מאמן יצירות: טוני אומר משפט אחד אחרי כל טייק', 'מאמן יצירות: חזרות מוצגות: מספרי תיבות, סימן קפיצה תיבה מראש, וכותרות כמו תיבות 13-16, ואז שוב 1-5', 'שמיעה: החמשה מוצגת כבר מהשירה הראשונה', 'הגדרות: הקלטת תרגול אופציונלית לבדיקות (כבויה כברירת מחדל, נשארת במכשיר, ניתנת למחיקה)'],
+  },
+  {
     version: '0.166.0',
     date: '2026-12-05',
     en: ['Drills opens quickly again: it no longer builds thousands of exercises you have not played'],
