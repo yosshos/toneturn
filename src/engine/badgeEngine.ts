@@ -39,7 +39,7 @@ const keyOf = (d: Def, inst: string | undefined, tier: number, single: boolean):
 
 /** Card priority families for "Next up" ties (§2.5 / §6.2). */
 const FAMILY_RANK: Record<string, number> = { F: 0, L: 1, D: 2, T: 2, C: 3, R: 3, E: 3, B: 3, V: 3, K: 3, P: 4, S: 5, G: 6 };
-const P_RANK: Record<string, number> = { P02: 0, P03: 1, P01: 2, P04: 3, P05: 4 };
+const P_RANK: Record<string, number> = { P02: 0, P03: 1, P01: 2, P04: 3, P05: 4, P06: 5 };
 
 export function evaluate(c: BadgeCtx, activeCourse?: string): BadgeEval {
   const earned: EarnedBadge[] = [];

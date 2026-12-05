@@ -4,7 +4,7 @@ Doc status: canonical — the map of every docs/SPEC-*.md and who owns what (202
 
 **How to use.** Check this index before you build anything from a spec. The canonical owners are listed first: for a topic, follow the spec named in "Owner topics" of a canonical row. A **partly superseded** spec may be followed except for the sections its `Doc status:` line names; read those in the new home first. A **superseded** or **historical** spec is reasoning and history only: never build from it. Every spec carries a `Doc status:` line under its title, and `tests/specsIndex.test.ts` checks that line, this table and the pinned versions. When a spec's header version changes, the guard fails until its row here and every row that pins it are re-checked and re-pinned. That failure is the signal to re-read the dependents. "Pins" are the versions of the specs a row's status was judged against.
 
-Counts: 29 canonical, 30 partly superseded, 5 superseded, 5 historical (69 specs).
+Counts: 30 canonical, 30 partly superseded, 5 superseded, 5 historical (70 specs).
 
 ## Who owns what
 
@@ -47,6 +47,7 @@ Counts: 29 canonical, 30 partly superseded, 5 superseded, 5 historical (69 specs
 | `SPEC-JAZZ-NEIGHBOURS.md` | canonical | — | jazz-neighbour style content | — | — |
 | `SPEC-LICKS-IN-IMPROV.md` | canonical | — | licks used in improvisation | — | `SPEC-PROGRESS-MODEL.md` v12.18 |
 | `SPEC-PIECE.md` | canonical | — | piece coach | — | — |
+| `SPEC-SESSION-SUMMARY.he.md` | canonical | v1 | the end-of-session summary for take-based practice (piece coach first, then drills and the key session): progress words (tempo on one passage, new bars, share of the piece and its tempo, accuracy first → last), before → now bar map and per-take line, weak bars with a practise action, the next session from the coach, the learner's own pace, the per-piece day streak (5 active minutes or one clean take a local day) and badge P06 Steady Piece; the open session kept in the stored piece | — | `SPEC-BADGES.md` v13.9 |
 | `SPEC-PRACTICE-IA-3.md` | canonical | — | Practice page structure | — | `SPEC-PROGRESS-MODEL.md` v12.18 |
 | `SPEC-PRACTICE-KEYS.md` | canonical | — | practice by topic and by key taxonomy | — | `SPEC-PROGRESS-MODEL.md` v12.18 |
 | `SPEC-RBI-ROTATION.md` | canonical | — | rule-based improv scale rotation | — | — |

@@ -1392,6 +1392,14 @@ export class ProgressStore {
     return this.updateBadged({ device: installId(), writes: [{ key, v: Math.round(bars), at }, { key: bkey, v: Math.round(bpm), at }] }, (p) => p);
   }
 
+  /** SPEC-SESSION-SUMMARY §9.3 (P06 Steady Piece): a piece's day run that beat its record writes `piecerun:<pieceId>`
+   *  (v = days, rule `max`) with its `fact:` evidence, and queues the put. Runs under 3 days are not written (no tier). */
+  async recordPieceRun(pieceId: string, days: number, at = new Date().toISOString()): Promise<Progress> {
+    const key = `piecerun:${pieceId}`;
+    if (!pieceId || key.length > 64 || !(days >= 3)) return this.loadProgress();
+    return this.updateBadged({ device: installId(), writes: [{ key, v: Math.round(days), at }] }, (p) => p);
+  }
+
   /** SPEC-BADGES §2.3: the server's rows folded into the cache (never a replace; the same prune as the server). */
   async mergePulledFacts(server: BadgeFacts, now = new Date()): Promise<Progress> {
     return this.updateProgress((p) => {

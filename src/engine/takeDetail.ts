@@ -273,7 +273,10 @@ export interface WaitLog {
   notes: number;
   durMs: number;
   wrongs: { bar: string; played: number; want: number; ms: number }[];
-  waits: { bar: string; ms: number; allowed: number; stop: boolean }[];
+  /** `bi`: the bar's index in the piece (a printed label repeats across repeats; the session summary counts by index). */
+  waits: { bar: string; ms: number; allowed: number; stop: boolean; bi?: number }[];
+  /** Every stop's bar (piece index), short ones too — on this device only (the session summary), never sent. */
+  stopBars?: number[];
 }
 
 /** A wait-mode pass as a detail row. Pure. */

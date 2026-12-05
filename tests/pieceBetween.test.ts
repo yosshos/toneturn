@@ -193,8 +193,8 @@ describe('wiring (Pieces.tsx)', () => {
     // every next take starts by itself (a new kind too): apply(..., true)
     expect(p).toMatch(/if \(pc\) return apply\(pc\.pl, pc\.fl, true\)/);
     // End session and Back go to the summary through one boundary
-    expect(p).toMatch(/sessionSummaryLines\(session\.current/);
-    expect(p).toMatch(/const back = \(\) => \(debrief \|\| !session\.current\.length \? leave\(\) : endSession\(\)\)/);
+    expect(p).toMatch(/const sum = summarise\(cur\.pl, cur\.fl, s\);/);
+    expect(p).toMatch(/const back = \(\) => \(summary \|\| !hasTakes\(\) \? leave\(\) : endSession\(\)\)/);
   });
   it('review r1: Space / Esc pause the wait pass too; nothing non-take shows under the Paused screen', () => {
     expect(p).toMatch(/const busy = running \|\| waiting \|\| talking \|\| \(untimed && wait\);/);

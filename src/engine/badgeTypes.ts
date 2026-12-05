@@ -8,7 +8,7 @@ export type Lang = 'he' | 'en';
 
 /** Fact template fill-ins: dynamic names (`item`, `level`, `tune`, `piece`, `lick`, `phrase`, `unit`, `topic`) render
  *  inside `<span data-name>`, numbers inside `<bdi dir="ltr">` (§1.1 "Fact templates"). */
-export type FactArgs = Partial<Record<'item' | 'key' | 'bpm' | 'from' | 'n' | 'k' | 'course' | 'area' | 'date' | 'month' | 'level' | 'lick' | 'tune' | 'piece' | 'unit' | 'topic' | 'friend' | 'phrase' | 'courses', string | number>>;
+export type FactArgs = Partial<Record<'item' | 'key' | 'bpm' | 'from' | 'n' | 'k' | 'course' | 'area' | 'date' | 'month' | 'level' | 'lick' | 'tune' | 'piece' | 'pieceId' | 'unit' | 'topic' | 'friend' | 'phrase' | 'courses', string | number>>;
 
 /** "Next up" wording: `n` more of `unit` (§2.5). */
 export type RemainsUnit = 'keys' | 'exercises' | 'weeks' | 'days' | 'hours' | 'fullDays' | 'months' | 'licks' | 'concepts' | 'units' | 'topics' | 'standards' | 'fresh' | 'sight' | 'puzzles' | 'friends' | 'assignments' | 'pieces' | 'phrases' | 'games' | 'courses' | 'bpm' | 'levels' | 'steps';

@@ -74,6 +74,11 @@ export interface FlowState {
   marked: string[];
   chunks: Record<string, ChunkFlow>;
   memory: { earned?: string; session?: MemorySession };
+  /**
+   * SPEC-SESSION-SUMMARY §2.4 ("Practise these bars", review S3): a chosen bar → clean untimed passes it still needs
+   * before its ladder (the same rubato-then-tempo order as a chunk or a spot). Absent / 0: straight to the ladder.
+   */
+  slow?: Record<string, number>;
 }
 
 export type FlowEvent =
@@ -233,6 +238,8 @@ export function flowTask(plan: PlanState, flow: FlowState, p: Piece): FlowTask {
   if (ms) return memoryTask(plan, flow, p);
   const t = nextTask(plan);
   if (!t) return { stage: plan.done ? 'review' : 'runs', task: null };
+  // a bar chosen from the summary that stopped (or was never clean slowly): untimed first, then its ladder (review S3)
+  if (t.kind === 'trouble' && (flow.slow?.[t.to] ?? 0) > 0) return { stage: 'rubato', task: t, pre: 'rubato' };
   if (t.kind === 'review' || (plan.done && t.kind === 'trouble')) return { stage: 'review', task: t };
   if (t.kind === 'chunk' || t.kind === 'spot') {
     const pre = preStageOf(plan, flow, p, t.chunk);
@@ -251,10 +258,21 @@ export function flowTask(plan: PlanState, flow: FlowState, p: Piece): FlowTask {
 export const meet = (f: FlowState): FlowState => ({ ...f, met: true });
 
 /** One untimed pass (stages 1–3): accuracy and whether the player stopped. */
-export function recordPre(plan: PlanState, flow: FlowState, chunkId: string, pre: PreStage, r: { acc: number; stopped?: boolean }): { plan: PlanState; flow: FlowState; events: FlowEvent[] } {
+export function recordPre(plan: PlanState, flow: FlowState, chunkId: string, pre: PreStage, r: { acc: number; stopped?: boolean }, o: { bar?: number } = {}): { plan: PlanState; flow: FlowState; events: FlowEvent[] } {
   const s = { ...cf(flow, chunkId) };
   const ev: FlowEvent[] = [];
   const clean = r.acc >= CLEAN_ACC && !r.stopped;
+  // a chosen bar's untimed passes (flow.slow): counted on the bar, the chunk's own stages untouched
+  const left = o.bar !== undefined ? flow.slow?.[o.bar] ?? 0 : 0;
+  if (o.bar !== undefined && left > 0) {
+    if (!clean) return { plan, flow, events: [{ k: 'preMiss', chunk: chunkId, stage: 'rubato' }] };
+    const slow = { ...flow.slow };
+    if (left > 1) slow[o.bar] = left - 1;
+    else delete slow[o.bar];
+    const of = RUBATO_PASSES;
+    ev.push(left > 1 ? { k: 'prePass', chunk: chunkId, stage: 'rubato', n: of - left + 1, of } : { k: 'rubatoDone', chunk: chunkId });
+    return { plan, flow: { ...flow, slow }, events: ev };
+  }
   let pl = plan;
   if (pre === 'probe') {
     s.probe = Math.round(r.acc * 1000) / 1000;
@@ -336,6 +354,15 @@ export function startMemory(p: Piece, plan: PlanState, flow: FlowState, now: Dat
     [cues[i], cues[j]] = [cues[j], cues[i]];
   }
   return { ...flow, memory: { ...flow.memory, session: { startedAt: now.toISOString(), cold: hoursSince(plan, now) >= MEMORY_COLD_H, cues, at: 0, starts: [], fails: 0, full: false } } };
+}
+/**
+ * "Practise these bars" (review S3, N1): the chosen bars come first — no warm-up, no memory session in between — and
+ * each bar in `slowFirst` gets its untimed passes before its ladder. Pure.
+ */
+export function practiseFirst(plan: PlanState, flow: FlowState, bars: number[], slowFirst: number[]): { plan: PlanState; flow: FlowState } {
+  const slow: Record<string, number> = {};
+  for (const b of slowFirst) if (bars.includes(b)) slow[b] = RUBATO_PASSES;
+  return { plan: { ...plan, warm: [], troubleQueue: bars }, flow: { ...stopMemory(flow), slow } };
 }
 export const stopMemory = (flow: FlowState): FlowState => ({ ...flow, memory: { ...(flow.memory.earned ? { earned: flow.memory.earned } : {}) } });
 

@@ -3,7 +3,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { countLine, debriefLines, restHolds, restStep, sessionDebrief, takeFeedback, type SessionTake } from '../src/engine/piece/feedback';
+import { countLine, restHolds, restStep, takeFeedback } from '../src/engine/piece/feedback';
 import { parseMusicXml } from '../src/engine/piece/score';
 import { initPlan } from '../src/engine/piece/coach';
 import { coachBars, coachLine, flowLine } from '../src/ui/Pieces';
@@ -63,19 +63,7 @@ describe('the rest prompt', () => {
   });
 });
 
-describe('the end-of-session debrief', () => {
-  const t = (from: number, to: number, tempo: number, clean: boolean, wrongBars: Record<number, number> = {}): SessionTake => ({ from, to, tempo, clean, wrong: Object.values(wrongBars).reduce((a, b) => a + b, 0), wrongBars });
-  const takes = [t(0, 3, 50, false, { 1: 2 }), t(0, 3, 50, false, { 1: 1, 2: 1 }), t(0, 3, 54, true), t(4, 7, 54, false, { 6: 3 }), t(4, 7, 54, false, { 6: 1 })];
-  it('counts, the tempo, what turned clean and the worst bars', () => {
-    const d = sessionDebrief(takes);
-    expect(d).toMatchObject({ takes: 5, clean: 1, tempo: { from: 50, to: 54 }, improved: [{ from: 0, to: 3 }], focus: [6, 1, 2] });
-  });
-  it('reads as short lines', () => {
-    const bars = (a: number, b: number) => (a === b ? `bar ${a + 1}` : `bars ${a + 1}–${b + 1}`);
-    expect(debriefLines(sessionDebrief(takes), 'en', bars)).toEqual(['5 takes, 1 clean.', 'Tempo: 50 → 54.', 'Clean today: bars 1–4.', 'Work on next time: bar 7, bar 2, bar 3.']);
-    expect(debriefLines(sessionDebrief([t(0, 3, 50, true)]), 'en', bars)).toEqual(['1 takes, 1 clean.', 'No wrong notes today.']);
-  });
-});
+// the end-of-session summary replaced the old debrief: tests/pieceSummary.test.ts
 
 describe('which bars the coach line names (review 3 S2)', () => {
   const minuet = parseMusicXml(src('src/content/library/minuet-g-anh114.musicxml'));
@@ -112,7 +100,8 @@ describe('wiring', () => {
     const p = src('src/ui/Pieces.tsx');
     expect(p).toMatch(/takeFeedbackParts\(/);
     expect(p).toMatch(/data-rest-prompt/);
-    expect(p).toMatch(/data-session-debrief/);
+    expect(p).toMatch(/<PieceSummary/);
+    expect(src('src/ui/PieceSummary.tsx')).toMatch(/data-session-debrief/);
     expect(p).toMatch(/restHolds\(rest\)/);
     // owner 2026-12-05: Continue says the saved brief, then the next take starts by itself (pieceBetween.test.ts)
     expect(p).toMatch(/continueRest\(pc\.brief \? \[pc\.brief\] : undefined\)/);

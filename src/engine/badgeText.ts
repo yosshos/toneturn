@@ -33,7 +33,7 @@ export const FAMILY_HEADER: Record<BadgeFamily, { en: string; he: string }> = {
 export const shelfFamily = (f: BadgeFamily): BadgeFamily => (f === 'K' ? 'D' : f);
 
 /** §5.3 the order inside P (O4: steady weeks and hours lead). */
-export const P_ORDER = ['P02', 'P03', 'P01', 'P04', 'P05'];
+export const P_ORDER = ['P02', 'P03', 'P01', 'P04', 'P05', 'P06'];
 
 const ROMAN = ['I', 'II', 'III', 'IV'];
 export const tierRoman = (k: number): string => ROMAN[Math.max(0, Math.min(3, k - 1))] ?? String(k);
@@ -128,6 +128,11 @@ export function instCourse(def: Pick<BadgeDef, 'courses'>, inst?: string): Cours
 }
 
 export type FactSeg = { t: 'text' | 'name' | 'num'; s: string };
+/** The app's piece-title lookup (storage/pieceTitles): a fact that names a piece by id (`pieceId`, P06) shows its title. */
+let pieceTitleOf: (id: string, lang: Lang) => string | undefined = () => undefined;
+export const setPieceTitles = (f: (id: string, lang: Lang) => string | undefined): void => {
+  pieceTitleOf = f;
+};
 const NAME_KEYS = new Set(['item', 'level', 'tune', 'piece', 'lick', 'phrase', 'unit', 'topic', 'friend']);
 const NUM_KEYS = new Set(['bpm', 'from', 'n', 'k']);
 
@@ -138,6 +143,11 @@ export function factParts(def: Pick<BadgeDef, 'fact'>, fact: FactArgs | undefine
   if (typeof args.date === 'string') args.date = dateText(args.date, lang, now);
   if (typeof args.month === 'string') args.month = monthText(args.month, lang);
   if (typeof args.course === 'string') args.course = courseName(args.course, lang);
+  // a piece named by id shows its title — or no name at all, never the id (review N5)
+  if (args.pieceId !== undefined) {
+    if (args.piece === undefined) args.piece = pieceTitleOf(String(args.pieceId), lang);
+    delete args.pieceId;
+  }
   // split by the " · " separator so a missing value drops its whole piece
   const pieces = tpl.split(' · ').filter((piece) => {
     const keys = [...piece.matchAll(/\{(\w+)\}/g)].map((m) => m[1]);

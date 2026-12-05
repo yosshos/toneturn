@@ -441,7 +441,7 @@ const SPECS: Spec[] = [
     supply: () => 6,
     measure: (c) => units(BADGE_COURSES.map((co) => minDated(c.levelUps.filter((u) => u.course === co && u.area === '*' && u.to >= 1).map((u) => ({ at: u.at, fact: { course: co } }))))) }),
 
-  // ---------------------------------------------------------------- P · Persistence (5; effort)
+  // ---------------------------------------------------------------- P · Persistence (6; effort)
   S({ id: 'P01', slug: 'streak', family: 'P', courses: ALL, hidden: false, tiers: [7, 30, 100, 365], type: 'count', effort: true, feed: 'tiers3+', source: 'time', unit: 'days', name: { en: 'Streak', he: 'רצף' }, fact: { en: '{n} days · {date}', he: '{n} ימים · {date}' },
     supply: () => 'unbounded',
     measure: (c) => ({
@@ -492,6 +492,20 @@ const SPECS: Spec[] = [
   S({ id: 'P05', slug: 'monthly-challenges', family: 'P', courses: ALL, hidden: false, tiers: [1, 4, 8, 12], type: 'count', effort: true, feed: 'tiers3+', source: 'challenges', unit: 'months', name: { en: 'Monthly Challenges', he: 'אתגרי החודש' }, fact: { en: '{n} months · {month}', he: '{n} חודשים · {month}' },
     supply: () => 'unbounded',
     measure: (c) => units(challengeMonths(c).filter((m) => m.tier >= 1).map((m) => ({ at: maxIso(`${m.month}-01T00:00:00.000Z`, c.cutoff), ev: `month:${m.month}`, fact: { month: m.month } }))) }),
+  // SPEC-SESSION-SUMMARY §9.3 (owner 2026-12-05): the longest run of days on one piece (5 active minutes or a clean take
+  // a local day). The coach writes `piecerun:<piece>` (rule max) when a run beats the piece's record; a run of v days
+  // ending at `at` reached a tier of t days exactly v − t days earlier. Never posted (the feed takes P01–P05 only).
+  S({ id: 'P06', slug: 'steady-piece', family: 'P', courses: ['keys', 'guitar'], hidden: false, tiers: [3, 7, 14], type: 'ordinal', effort: true, feed: 'never', source: 'repertoire', unit: 'days', name: { en: 'Steady Piece', he: 'יצירה יציבה' }, fact: { en: '{piece} · {n} days · {date}', he: '{piece} · {n} ימים · {date}' },
+    supply: () => 'unbounded',
+    measure: (c) => {
+      const runs = Object.entries(c.facts).filter(([k, f]) => k.startsWith('piecerun:') && f.v > 0).map(([k, f]) => ({ k, piece: k.slice(9), v: f.v, at: f.at }));
+      if (!runs.length) return null;
+      return {
+        t: 'ord',
+        v: Math.max(...runs.map((r) => r.v)),
+        cross: (thr) => minDated(runs.filter((r) => r.v >= thr).map((r) => ({ at: new Date(Date.parse(r.at) - (r.v - thr) * 86400000).toISOString(), ev: `fact:${r.k}@${r.at}`, fact: { pieceId: r.piece } }))),
+      };
+    } }),
 
   // ---------------------------------------------------------------- T · Tempo (5)
   S({ id: 'T01', slug: 'at-target-tempo', family: 'T', courses: INSTRUMENT_COURSES, hidden: false, tiers: { keys: [25, 100, 250, 500], guitar: [25, 100, 250, 500], bass: [25, 100, 250, 500], drums: [25, 100, 250] }, type: 'count', feed: 'never', source: 'item', unit: 'exercises', name: { en: 'At Target Tempo', he: 'בטמפו היעד' }, fact: { en: '{n} exercises · {date}', he: '{n} תרגילים · {date}' },

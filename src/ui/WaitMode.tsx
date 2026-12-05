@@ -81,7 +81,7 @@ export class WaitJudge {
   readonly marks = new Map<number, NoteMark>();
   readonly playedAt = new Map<number, number[]>();
   readonly miss: WaitMiss = { wrongs: 0 };
-  readonly log: Pick<WaitLog, 'wrongs' | 'waits'> = { wrongs: [], waits: [] };
+  readonly log: Pick<WaitLog, 'wrongs' | 'waits' | 'stopBars'> = { wrongs: [], waits: [], stopBars: [] };
   t0: number | null = null;
   private lastAt: number | null = null;
   private down = new Set<number>();
@@ -94,6 +94,13 @@ export class WaitJudge {
   ) {
     this.groups = waitGroups(piece, from, to, hand);
     this.side = otherHandSide(piece, from, to, hand, this.groups);
+  }
+  /** The piece index of the bar at a passage beat. */
+  private barIdx(at: number): number {
+    const p = this.piece;
+    const t = (p.bars[this.from]?.start ?? 0) + at;
+    const i = p.bars.findIndex((x) => t >= x.start - 1e-6 && t < x.start + x.beats - 1e-6);
+    return i >= 0 ? i : this.from;
   }
   private barOf(at: number): string {
     const p = this.piece;
@@ -136,9 +143,10 @@ export class WaitJudge {
     if (!g.midis.every((x) => this.down.has(x))) return 'held';
     const prev = this.groups[this.i - 1];
     const allowed = prev ? stopAllowedMs(g.at - prev.at, this.bpm) : 0;
-    if (this.lastAt !== null && prev && now - this.lastAt > WAIT_STOP_MS) this.log.waits.push({ bar: this.barOf(prev.at), ms: now - this.lastAt, allowed, stop: now - this.lastAt > allowed });
+    if (this.lastAt !== null && prev && now - this.lastAt > WAIT_STOP_MS) this.log.waits.push({ bar: this.barOf(prev.at), ms: now - this.lastAt, allowed, stop: now - this.lastAt > allowed, bi: this.barIdx(prev.at) });
     if (this.lastAt !== null && prev && now - this.lastAt > allowed) {
       this.stops++;
+      this.log.stopBars!.push(this.barIdx(prev.at));
       if (!this.miss.stop) this.miss.stop = { bar: this.barOf(prev.at), ms: now - this.lastAt };
     }
     this.lastAt = now;

@@ -25,11 +25,11 @@ const keys = (p: Progress, s: Settings = S) => evaluateBadges(p, s, NO_SOCIAL, N
 const earned = (p: Progress, key: string, s: Settings = S) => evaluateBadges(p, s, NO_SOCIAL, NOW).earned.find((e) => e.key === key);
 
 describe('catalogue', () => {
-  it('holds 70 definitions (G02 off the shelf) and 11 K instances', () => {
-    expect(DEF_COUNT).toBe(70);
+  it('holds 71 definitions (the 70 + P06 Steady Piece, owner 2026-12-05; G02 off the shelf) and 11 K instances', () => {
+    expect(DEF_COUNT).toBe(71);
     expect(K_DEFS.length).toBe(11);
     const fam = (f: string) => BADGE_DEFS_70.filter((d) => d.family === f).length;
-    expect([fam('F'), fam('L'), fam('P'), fam('T'), fam('D'), fam('C'), fam('B'), fam('R'), fam('E'), fam('V'), fam('G') + 1, fam('S')]).toEqual([21, 6, 5, 5, 8, 3, 1, 4, 6, 4, 2, 5]);
+    expect([fam('F'), fam('L'), fam('P'), fam('T'), fam('D'), fam('C'), fam('B'), fam('R'), fam('E'), fam('V'), fam('G') + 1, fam('S')]).toEqual([21, 6, 6, 5, 8, 3, 1, 4, 6, 4, 2, 5]);
   });
   it('every F and L01 is hidden; P and S02 are effort', () => {
     for (const d of BADGE_DEFS_70) {
