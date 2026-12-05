@@ -74,6 +74,7 @@ describe('playDrill: the events it schedules and the frames it draws read the au
       piano: {
         unlock: async () => {},
         previewReady: async () => true,
+        previewDone: () => {},
         latencies: { output: 0.048, base: 0.01 },
         heardNow: () => heard,
         play: (ev: unknown[], _len: number, _sig: AbortSignal, onStart: (p: number, t0: number) => void) => {
@@ -112,5 +113,31 @@ describe('playDrill: the events it schedules and the frames it draws read the au
     // (the one frame of display lead is added to the audio clock's moment, not to a start-time estimate)
     expect(src).toContain('piano.heardNow(perf + ahead)');
     expect(src).not.toMatch(/setTimeout|cursorBeatAt\(d, b, now|\(heard\) => \(t0 = heard\)/);
+  });
+  it('review fixes: Stop works during the grand wait, the grand is unpinned after, the clock never runs ahead of frozen audio, real takes keep the read-ahead scroll', () => {
+    const hear = readFileSync('src/ui/HearDrill.tsx', 'utf8');
+    expect(hear).toContain('piano.previewReady(4000, signal)');
+    expect(hear.match(/piano\.previewDone\(\)/g)?.length).toBe(2);
+    const eng = readFileSync('src/audio/piano.ts', 'utf8');
+    expect(eng).toMatch(/signal\?\.addEventListener\('abort', onAbort/);
+    expect(eng).toMatch(/ctx\.state === 'running' && ts && /);
+    expect(eng).toMatch(/return Math\.min\(ctx\.currentTime, ts\.contextTime \+/);
+    const take = readFileSync('src/ui/DrillTake.tsx', 'utf8');
+    expect(take).toMatch(/const previewing = demoSounding\.get\(\)\?\.itemId === drill\.itemId;/);
+    expect(take).toMatch(/const s0 = previewing \? .* : 0\.6;/);
+  });
+  it('previewReady gives up at once when the preview is stopped', async () => {
+    vi.resetModules();
+    vi.doUnmock('../src/ui/services');
+    const { PianoEngine } = (await import('../src/audio/piano')) as unknown as { PianoEngine?: new () => { previewReady: (ms: number, s?: AbortSignal) => Promise<boolean> } };
+    if (!PianoEngine) return; // (engine not exported as a class: the source check above covers it)
+    const e = new PianoEngine() as unknown as { previewReady: (ms: number, s?: AbortSignal) => Promise<boolean>; sets: () => Promise<never> };
+    e.sets = () => new Promise<never>(() => {}); // the manifest never arrives
+    const ac = new AbortController();
+    const t = Date.now();
+    const p = e.previewReady(4000, ac.signal);
+    ac.abort();
+    expect(await p).toBe(false);
+    expect(Date.now() - t).toBeLessThan(1000);
   });
 });

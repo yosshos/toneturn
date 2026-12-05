@@ -210,32 +210,43 @@ export interface StaffChord {
  */
 function ChordRow({ xs, chords }: { xs: number[]; chords: StaffChord[] }) {
   const ref = useRef<HTMLDivElement>(null);
+  // placed again only when the heads or the symbols change, or the staff is resized — not on every frame the running take
+  // redraws (chords is a new array each render, so its content is the key)
+  const placeKey = `${xs.join(',')}|${chords.map((c) => `${c.item}:${c.sym}`).join(',')}`;
   useLayoutEffect(() => {
     const row = ref.current;
     if (!row) return;
-    const els = [...row.querySelectorAll<HTMLElement>('[data-staff-chord]')];
-    els.forEach((el, k) => {
-      const x = shareAtItem(xs, chords[k]?.item ?? -1);
-      el.querySelector<HTMLElement>('.cc-chord')?.style.removeProperty('font-size');
-      if (x === null) el.style.visibility = 'hidden';
-      else {
-        el.style.visibility = '';
-        placeOnSvg(el, x, row.parentElement);
-      }
-    });
-    // Two changes close together (B♭m E♭ in one bar of a tight line): the symbol stays over its onset and is set smaller
-    // to end before the next one (never moved off its beat), down to 70 %.
-    els.forEach((el, k) => {
-      const nx = els[k + 1];
-      const t = el.querySelector<HTMLElement>('.cc-chord');
-      if (!nx || !t) return;
-      const gap = parseFloat(nx.style.left) - parseFloat(el.style.left) - 4;
-      const w = el.getBoundingClientRect().width;
-      if (!(w > 0) || w <= gap) return;
-      const fs = parseFloat(getComputedStyle(t).fontSize) || 16;
-      t.style.fontSize = `${Math.max(fs * 0.7, (fs * gap) / w).toFixed(1)}px`;
-    });
-  });
+    const place = () => {
+      const els = [...row.querySelectorAll<HTMLElement>('[data-staff-chord]')];
+      els.forEach((el, k) => {
+        const x = shareAtItem(xs, chords[k]?.item ?? -1);
+        el.querySelector<HTMLElement>('.cc-chord')?.style.removeProperty('font-size');
+        if (x === null) el.style.visibility = 'hidden';
+        else {
+          el.style.visibility = '';
+          placeOnSvg(el, x, row.parentElement);
+        }
+      });
+      // Two changes close together (B♭m E♭ in one bar of a tight line): the symbol stays over its onset and is set
+      // smaller to end before the next one (never moved off its beat), down to 70 %.
+      els.forEach((el, k) => {
+        const nx = els[k + 1];
+        const t = el.querySelector<HTMLElement>('.cc-chord');
+        if (!nx || !t) return;
+        const gap = parseFloat(nx.style.left) - parseFloat(el.style.left) - 4;
+        const w = el.getBoundingClientRect().width;
+        if (!(w > 0) || w <= gap) return;
+        const fs = parseFloat(getComputedStyle(t).fontSize) || 16;
+        t.style.fontSize = `${Math.max(fs * 0.7, (fs * gap) / w).toFixed(1)}px`;
+      });
+    };
+    place();
+    const wrap = row.parentElement;
+    const ro = wrap && typeof ResizeObserver !== 'undefined' ? new ResizeObserver(() => place()) : null;
+    if (ro && wrap) ro.observe(wrap);
+    return () => ro?.disconnect();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- placeKey is xs and chords' content
+  }, [placeKey]);
   if (!xs.length) return null;
   return (
     <div ref={ref} className="staff-chords" dir="ltr" aria-hidden="true">

@@ -19,6 +19,7 @@ import { guitarInputPref, setGuitarInputPref } from '../speech/guitarInput';
 import { logGuitarTake } from '../engine/drills/guitarCalib';
 import { pedalDown, type PedalEvent } from '../engine/drills/pedal';
 import { piano } from './services';
+import { demoSounding } from './demoStore';
 import { callSound, REPLAY_SLOW } from '../engine/drills/phraseDrills';
 import { midi } from '../speech/midi';
 import { InputSourceChip, MidiGuardLine, useInputDecision } from './InputSource';
@@ -469,6 +470,8 @@ export function DrillStaff({ drill, fingering = false, result, beat = -1, upTo, 
   const rh = withOrns(voiced.filter((n) => n.hand === 'R' && (upTo === undefined || n.beat < upTo - 1e-6)));
   const byKey = new Map<string, NoteResult>();
   for (const r of result?.perNote ?? []) byKey.set(noteKey(r.exp), r);
+  // (by the written note itself too: a unison's two notes share a key)
+  const byExp = new Map((result?.perNote ?? []).map((r) => [r.exp, r] as const));
   const timingMs = result ? thresholds(tempoBand(result.nps)).sd * 2 : 0;
   /** A chord shows its worst note's mark. */
   const markFor = (n: ExpNote, ns: ExpNote[]): NoteMark => {
@@ -485,10 +488,13 @@ export function DrillStaff({ drill, fingering = false, result, beat = -1, upTo, 
       const group = groupOf(x.n, ns);
       const drawn = [x.n.pitch + shift, ...x.extra].sort((a, b) => a - b);
       const out: HeadMark[] = [];
+      // a unison (two written notes of one pitch) has two heads: each takes its own written note and its own mark
+      const used = new Set<ExpNote>();
       for (const p of drawn) {
-        const g = group.find((y) => y.pitch + shift === p);
+        const g = group.find((y) => y.pitch + shift === p && !used.has(y));
         if (!g) return undefined;
-        const r = byKey.get(noteKey(g));
+        used.add(g);
+        const r = byExp.get(g) ?? byKey.get(noteKey(g));
         out.push({ mark: markOf(r, timingMs), ghost: r?.played && r.played.pitch !== g.pitch ? r.played.pitch + shift : null, dev: r?.dev ?? null });
       }
       return out;
@@ -733,11 +739,13 @@ export function DrillStaff({ drill, fingering = false, result, beat = -1, upTo, 
     const next = lineEl(L + 1);
     const b0 = box.getBoundingClientRect().top - box.scrollTop;
     const top = (el: HTMLElement) => el.getBoundingClientRect().top - b0 - 6;
-    // ease over the last 40% of the line (smoothstep), so the eye has the next line in place before it is due — but never
-    // before the line's last note has sounded (owner 2026-12-05, the preview: the system being played slid half out of the
-    // box while its last notes were still due): the glide runs from the later of the two to the line's end
-    const lastQ = drill.notes.reduce((m, n) => (bq(n) >= from - 1e-6 && bq(n) < to - 1e-6 ? Math.max(m, bq(n)) : m), from);
-    const s0 = Math.max(0.6, Math.min(0.97, to > from ? (lastQ - from) / (to - from) + 1e-3 : 0.6));
+    // ease over the last 40% of the line (smoothstep), so the eye has the next line in place before it is due (a take
+    // reads ahead). A preview (Listen, the coach's demo) is watched, not read ahead: owner 2026-12-05, the system being
+    // played slid half out of the box while its last notes still sounded — there the glide waits for the line's last note.
+    // (read, not subscribed: the staff already redraws every frame while the beat moves)
+    const previewing = demoSounding.get()?.itemId === drill.itemId;
+    const lastQ = previewing ? drill.notes.reduce((m, n) => (bq(n) >= from - 1e-6 && bq(n) < to - 1e-6 ? Math.max(m, bq(n)) : m), from) : from;
+    const s0 = previewing ? Math.max(0.6, Math.min(0.97, to > from ? (lastQ - from) / (to - from) + 1e-3 : 0.6)) : 0.6;
     const u = Math.min(1, Math.max(0, (f - s0) / (1 - s0)));
     const s = u * u * (3 - 2 * u);
     const y = next ? top(cur) + s * (top(next) - top(cur)) : top(cur);

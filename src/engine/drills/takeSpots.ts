@@ -13,7 +13,7 @@
 
 import { spellIn } from '../aids';
 import type { PitchClass } from '../pitch';
-import { beatAtMs, expTimeMs, tempoBand, thresholds } from './analyze';
+import { beatAtMs, expTimeMs, gradedInput, isImprovised, tempoBand, thresholds } from './analyze';
 import type { Drill, ExpNote, Hand, NoteResult, PlayedNote, TakeMetrics } from './types';
 
 export type SpotKind = 'wrong' | 'missing' | 'extra' | 'early' | 'late' | 'hand';
@@ -63,13 +63,22 @@ interface Col {
 }
 
 /**
- * Read the take again for display. `bpm` = the click tempo of `drill` (the graded drill: the key session's takeDrill);
- * `played` = the notes the grade read (latency already taken off).
+ * Whether a take of this drill may be read for marks at all: never an improvised item (a free right hand, play-along
+ * improv, a phrase answer: a right note of the player's own is not a fault) nor one with its own grader (voice leading,
+ * held-note chords, free comping, phrases by ear), whose notes are not compared with the written ones.
  */
-export function takeSpots(drill: Drill, m: Pick<TakeMetrics, 'nps' | 'perNote' | 'extras'>, played: readonly PlayedNote[], bpm: number): TakeSpots {
+export const spotsApply = (drill: Drill): boolean => !isImprovised(drill) && !drill.goal.vl && !drill.goal.ct && !drill.goal.freeComp && !drill.phrase;
+
+/**
+ * Read the take again for display. `bpm` = the click tempo of `drill` (the graded drill: the key session's takeDrill);
+ * `played0` = the take's notes (latency already taken off); the ones the grade drops are dropped here too (gradedInput).
+ */
+export function takeSpots(drill: Drill, m: Pick<TakeMetrics, 'nps' | 'perNote' | 'extras'>, played0: readonly PlayedNote[], bpm: number): TakeSpots {
   const exp = drill.notes;
   const out: TakeSpots = { spots: [], perNote: [], extras: [] };
-  if (!exp.length || bpm <= 0) return out;
+  if (!spotsApply(drill) || !exp.length || bpm <= 0) return out;
+  // exactly the notes the grade read: no free right hand, no other hand's notes, no grace notes
+  const played = gradedInput(drill, bpm, played0).played;
   // a single line (no chords): the grade's own note alignment is right — its marks, read as spots
   if (!exp.some((n) => n.chordId !== undefined) || !played.length) return gradeSpots(drill, m);
   // the onset columns
@@ -229,8 +238,18 @@ export function chordAt(drill: Pick<Drill, 'chart' | 'meter'>, beat: number): st
   const syms = cell.split(/\s+/).filter(Boolean);
   if (!syms.length) return null;
   const k = Math.min(syms.length - 1, Math.floor(((beat % meter) / meter) * syms.length + EPS));
-  const s = syms[k];
-  return s === '%' || s === '-' ? null : s.replace(/b/g, '♭').replace(/#/g, '♯').replace(/^([A-G])♭/, '$1♭');
+  let s = syms[k];
+  if (s === '-') return null;
+  // a slash ("Cm7 / F7 /") or a lone % (the bar repeated) = the chord before it, in this bar or the bars before
+  if (s === '/' || s === '%') {
+    const bar = Math.floor(beat / meter + EPS);
+    const before = [...syms.slice(0, k)];
+    for (let b = bar - 1; b >= 0; b--) before.unshift(...(drill.chart?.[b] ?? '').split(/\s+/).filter(Boolean));
+    const prev = before.reverse().find((x) => x !== '/' && x !== '%');
+    if (!prev || prev === '-') return null;
+    s = prev;
+  }
+  return s.replace(/b/g, '♭').replace(/#/g, '♯').replace(/^([A-G])♭/, '$1♭');
 }
 const ROOTS: Record<string, number> = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
 /** The chord symbol's root pitch class (Bbm7 → 10), or null. */
@@ -266,23 +285,23 @@ export function spotLine(drill: Drill, spots: readonly Spot[], bpm: number): { e
   const name = (m: number) => noteName(drill, m);
   const sym = chordAt(drill, s.beat);
   const beatIn = Math.round(((s.beat % meter) + 1) * 100) / 100;
-  // where: the bar and its chord (a chart), else the bar and the beat when it is not the bar's first
-  const whereEn = sym ? `Bar ${s.bar}, ${sym}` : beatIn > 1 ? `Bar ${s.bar}, beat ${beatIn}` : `Bar ${s.bar}`;
-  const whereHe = sym ? `תיבה ${s.bar}, ${sym}` : beatIn > 1 ? `תיבה ${s.bar}, פעמה ${beatIn}` : `תיבה ${s.bar}`;
+  // where: the bar and its chord (a chart), else the bar and the beat when it is not the bar's first. Each fragment is
+  // an en/he pair of its own, so the catalogs carry it ("Bar {0}, {1}") for the screen-side translation of the line.
+  const where = sym ? { en: `Bar ${s.bar}, ${sym}`, he: `תיבה ${s.bar}, ${sym}` } : beatIn > 1 ? { en: `Bar ${s.bar}, beat ${beatIn}`, he: `תיבה ${s.bar}, פעמה ${beatIn}` } : { en: `Bar ${s.bar}`, he: `תיבה ${s.bar}` };
   // a hand left out: its own missing notes are that one fault
   const more = spots.slice(1).filter((x) => !(s.kind === 'hand' && x.kind === 'missing' && x.exp?.hand === s.hand)).length;
   const tail = more > 0 ? { en: ` (+${more} more)`, he: ` (ועוד ${more})` } : { en: '', he: '' };
   const chordy = drill.notes.some((n) => n.chordId !== undefined);
-  if (s.kind === 'hand') {
-    const l = s.hand === 'L';
-    return { en: `${l ? 'Left' : 'Right'} hand missing${tail.en}`, he: `${l ? 'יד שמאל' : 'יד ימין'} חסרה${tail.he}` };
-  }
+  if (s.kind === 'hand') return s.hand === 'L' ? { en: `Left hand missing${tail.en}`, he: `יד שמאל חסרה${tail.he}` } : { en: `Right hand missing${tail.en}`, he: `יד ימין חסרה${tail.he}` };
   if (s.kind === 'wrong' && s.exp && s.played !== undefined) {
     const a = name(s.exp.pitch);
     const b = name(s.played);
     // the same name an octave off: say the octave
-    if (a === b) return { en: `${whereEn}: ${a} an octave ${s.played > s.exp.pitch ? 'too high' : 'too low'}${tail.en}`, he: `${whereHe}: ${a} אוקטבה ${s.played > s.exp.pitch ? 'גבוה מדי' : 'נמוך מדי'}${tail.he}` };
-    return { en: `${whereEn}: you played ${b} instead of ${a}${tail.en}`, he: `${whereHe}: ניגנת ${b} במקום ${a}${tail.he}` };
+    if (a === b)
+      return s.played > s.exp.pitch
+        ? { en: `${where.en}: ${a} an octave too high${tail.en}`, he: `${where.he}: ${a} אוקטבה גבוה מדי${tail.he}` }
+        : { en: `${where.en}: ${a} an octave too low${tail.en}`, he: `${where.he}: ${a} אוקטבה נמוך מדי${tail.he}` };
+    return { en: `${where.en}: you played ${b} instead of ${a}${tail.en}`, he: `${where.he}: ניגנת ${b} במקום ${a}${tail.he}` };
   }
   if (s.kind === 'missing' && s.exp) {
     const a = name(s.exp.pitch);
@@ -291,21 +310,18 @@ export function spotLine(drill: Drill, spots: readonly Spot[], bpm: number): { e
       const dg = DEGREE[pcOf(s.exp.pitch - r)];
       return { en: `Bar ${s.bar}: ${dg.en} (${a}) is missing${tail.en}`, he: `תיבה ${s.bar}: חסר ${dg.he} (${a})${tail.he}` };
     }
-    return { en: `${whereEn}: ${a} is missing${tail.en}`, he: `${whereHe}: חסר ${a}${tail.he}` };
+    return { en: `${where.en}: ${a} is missing${tail.en}`, he: `${where.he}: חסר ${a}${tail.he}` };
   }
   if (s.kind === 'extra' && s.played !== undefined) {
     const b = name(s.played);
-    return { en: `${whereEn}: an extra ${b}${tail.en}`, he: `${whereHe}: ${b} מיותר${tail.he}` };
+    return { en: `${where.en}: an extra ${b}${tail.en}`, he: `${where.he}: ${b} מיותר${tail.he}` };
   }
   if ((s.kind === 'late' || s.kind === 'early') && s.dev !== undefined) {
     const beatMs = 60000 / Math.max(1, bpm);
     const big = Math.abs(s.dev) >= beatMs * 0.75;
-    const late = s.kind === 'late';
-    const whoEn = chordy ? `Chord ${s.col}` : `${whereEn}`;
-    const whoHe = chordy ? `אקורד ${s.col}` : `${whereHe}`;
-    const en = `${whoEn} came ${big ? 'a beat ' : ''}${late ? 'late' : 'early'}${tail.en}`;
-    const he = `${whoHe}: ${big ? 'פעמה שלמה ' : ''}${late ? 'מאוחר מדי' : 'מוקדם מדי'}${tail.he}`;
-    return { en, he };
+    const who = chordy ? { en: `Chord ${s.col}`, he: `אקורד ${s.col}` } : where;
+    if (s.kind === 'late') return big ? { en: `${who.en} came a beat late${tail.en}`, he: `${who.he}: פעמה שלמה מאוחר מדי${tail.he}` } : { en: `${who.en} came late${tail.en}`, he: `${who.he}: מאוחר מדי${tail.he}` };
+    return big ? { en: `${who.en} came a beat early${tail.en}`, he: `${who.he}: פעמה שלמה מוקדם מדי${tail.he}` } : { en: `${who.en} came early${tail.en}`, he: `${who.he}: מוקדם מדי${tail.he}` };
   }
   return null;
 }

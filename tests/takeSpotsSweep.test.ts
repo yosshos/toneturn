@@ -10,7 +10,7 @@ import { catalog, generate } from '../src/engine/drills/generate';
 import { analyzeTake, expTimeMs, tempoBand, thresholds } from '../src/engine/drills/analyze';
 import { missLine } from '../src/engine/drills/coach';
 import { markOf } from '../src/engine/noteMarks';
-import { shownResult, spotLine, takeSpots } from '../src/engine/drills/takeSpots';
+import { chordAt, shownResult, spotLine, spotsApply, takeSpots } from '../src/engine/drills/takeSpots';
 import type { Drill, PlayedNote } from '../src/engine/drills/types';
 
 const fams = catalog();
@@ -174,5 +174,47 @@ describe('wiring: the result view and the coach line read the spots', () => {
   it('a chord is marked per head (the wrong note itself, not the chord\'s lowest head)', () => {
     expect(src('src/ui/DrillTake.tsx')).toMatch(/heads=\{result \? headMarks\(items, ns\) : undefined\}/);
     expect(src('src/ui/NoteViews.tsx')).toMatch(/hs\.forEach\(\(h, k\) => h\.mark && spots\.push\(\{ mark: h\.mark, x: cx, y: ys\[k\]/);
+  });
+});
+
+describe('review fixes: only what the grade reads is marked', () => {
+  const src = (f: string) => readFileSync(join(__dirname, '..', f), 'utf8');
+  const triads = () => generate({ ...specOf((k) => k === 'chart~set:iivi-triads~root~whole~comp'), key: 8 } as never);
+  const clean = (d: Drill, bpm: number): PlayedNote[] => d.notes.map((n) => ({ pitch: n.pitch, on: expTimeMs(d, n.beat, bpm), off: null, vel: 70 }));
+  it('a free right hand (freeAbove) is never marked: an improvised item is not read for marks', () => {
+    const d = triads();
+    const bpm = 80;
+    // a melody improvised above the split, between the chords
+    const free = [84, 86, 87, 89].map((pitch, k) => ({ pitch, on: expTimeMs(d, k + 0.5, bpm), off: null, vel: 70 }));
+    const played = [...clean(d, bpm), ...free].sort((a, b) => a.on - b.on);
+    const dFree = { ...d, freeAbove: 80 } as Drill;
+    const m = analyzeTake(dFree, bpm, played);
+    const ts = takeSpots(dFree, m, played, bpm);
+    expect(ts.spots).toEqual([]);
+    expect(shownResult(m, ts)).toBe(m);
+  });
+  it('the read drops exactly the notes the grade drops (gradedInput: free hand, other hand, graces)', () => {
+    expect(src('src/engine/drills/takeSpots.ts')).toMatch(/const played = gradedInput\(drill, bpm, played0\)\.played;/);
+    expect(src('src/engine/drills/analyze.ts')).toMatch(/const ga = gradedInput\(drill, bpm, played0\);/);
+  });
+  it('items with their own grader, or improvised, are never read (spotsApply), and Drills asks first', () => {
+    const d = triads();
+    expect(spotsApply(d)).toBe(true);
+    for (const g of [{ vl: true }, { ct: true }, { freeComp: true }, { improv: true }, { free: true }, { playRest: true }])
+      expect(spotsApply({ ...d, goal: { ...d.goal, ...g } } as unknown as Drill), JSON.stringify(g)).toBe(false);
+    expect(spotsApply({ ...d, phrase: {} } as unknown as Drill)).toBe(false);
+    expect(src('src/ui/Drills.tsx')).toMatch(/!spotsApply\(takeDrill\) \? null : takeSpots\(/);
+  });
+  it('a slash or a lone % names the chord before it', () => {
+    const d = { meter: 4, chart: ['Bbm7 / Eb7 /', '%', 'Abmaj7 -'] };
+    expect(chordAt(d, 0)).toBe('B♭m7');
+    expect(chordAt(d, 1)).toBe('B♭m7');
+    expect(chordAt(d, 3)).toBe('E♭7');
+    expect(chordAt(d, 4)).toBe('E♭7');
+    expect(chordAt(d, 8)).toBe('A♭maj7');
+    expect(chordAt(d, 10)).toBe(null);
+  });
+  it('unison heads each take their own written note', () => {
+    expect(src('src/ui/DrillTake.tsx')).toMatch(/group\.find\(\(y\) => y\.pitch \+ shift === p && !used\.has\(y\)\)/);
   });
 });

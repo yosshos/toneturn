@@ -29,7 +29,7 @@ import { lineShown } from '../engine/diagnose/cases';
 import { heardShare } from '../engine/diagnose';
 import { soundMark } from '../engine/diagnose/void';
 import type { Line as DiagLineT } from '../engine/diagnose/lines';
-import { shownResult, spotLine, takeSpots, type TakeSpots } from '../engine/drills/takeSpots';
+import { shownResult, spotLine, spotsApply, takeSpots, type TakeSpots } from '../engine/drills/takeSpots';
 import { diagHead, fastOutcome, fastPolicy, heSays, markShown, shownLine, siblingSpecOf, takeSinks, voidLad, voidWrites, type DiagOp } from './diagFast';
 import { DiagLine, showMe } from './DiagLine';
 import { cellKeyOfId } from '../engine/fingering/cell';
@@ -2174,7 +2174,7 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
     setTake((t) => t + 1);
   };
   /** Owner 2026-12-05: a missed take read again for display (takeSpots) — null for a clean one. */
-  const readSpots = (m: TakeMetrics, played: readonly PlayedNote[], clickBpm: number): TakeSpots | null => (m.verdict === 'clean' || isDrumDrill(takeDrill) || takeDrill.sung ? null : takeSpots(takeDrill, m, played, clickBpm));
+  const readSpots = (m: TakeMetrics, played: readonly PlayedNote[], clickBpm: number): TakeSpots | null => (m.verdict === 'clean' || isDrumDrill(takeDrill) || takeDrill.sung || !spotsApply(takeDrill) ? null : takeSpots(takeDrill, m, played, clickBpm));
   /** The take with its first fault named (display only: missLine and the coach's line read it). */
   const withMistake = (m: TakeMetrics, sp: TakeSpots | null, clickBpm: number): TakeMetrics => {
     const l = sp ? spotLine(takeDrill, sp.spots, clickBpm) : null;
@@ -2364,7 +2364,8 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
     // §5.3: a void takes the coachAfter void branch (the state held); a graded + line take shows the line for "Not yet"
     const nx0 = coachAfter(coach, coachRef.current, { ...cTake, stage }, m, after, ds.keyOrder, Date.now(), freeOk, dl?.voidLine ? { line: { en: dl.voidLine.en, he: dl.voidLine.he, ...(dl.voidLine.say ? { say: dl.voidLine.say } : {}), quietHe: true } } : undefined);
     // owner 2026-12-05: a key session's "Not yet." names the first fault (the family coach says it in its miss line)
-    const ksMiss = !!coachRef.current.ks && m.verdict !== 'clean' && m.mistake ? { en: `${m.mistake.en}.`, he: `${m.mistake.he}.`, say: [`${m.mistake.en}.`] } : null;
+    // (an octave-off take has its own line: m.octave)
+    const ksMiss = !!coachRef.current.ks && m.verdict !== 'clean' && m.mistake && !m.octave ?{ en: `${m.mistake.en}.`, he: `${m.mistake.he}.`, say: [`${m.mistake.en}.`] } : null;
     const nx = dl?.gradedLine && !dl.voidLine ? { ...nx0, line: diagHead(nx0.line, dl.gradedLine) } : ksMiss && !dl?.voidLine ? { ...nx0, line: diagHead(nx0.line, ksMiss) } : nx0;
     coachRef.current = nx.state;
     onCoachStep?.(nx.state.step);
@@ -2858,7 +2859,7 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
       <div className="drill-run" data-drill={drill.itemId} data-rubato-result={stageRes.stage} onClickCapture={hfTakeOver}>
         {hfBar}
         {diagEl}
-        <DrillScore drill={stageRes.stage === 'quarters' ? quartersDrill(drill) : drill} ds={ds} result={stageRes.m} beat={-1} lang={lang} />
+        <DrillScore drill={stageRes.stage === 'quarters' ? quartersDrill(drill) : drill} ds={ds} result={stageRes.shown ?? stageRes.m} beat={-1} lang={lang} />
         {bandEl}
         <TakeReview drill={drill} cal={cal}
           m={stageRes.m}

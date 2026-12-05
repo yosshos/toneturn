@@ -626,8 +626,12 @@ export class PianoEngine implements AudioEngine, RhythmAudio {
     return i >= 0 && this.playGrand(this.extras.get(L[i].id)!, midi, start, dur, v, Math.pow(10, (targetDb(L, v) - L[i].db) / 20) * GRAND_TRIM);
   }
 
-  /** A piano drill's preview is on the grand (owner 2026-12-05: "the preview sound is weird"): its layers stay once asked for. */
+  /** A piano drill's preview is on the grand (owner 2026-12-05: "the preview sound is weird"): its layers stay while it plays (previewDone unpins them). */
   private previewGrand = false;
+  /** The preview has ended: the grand's layers go back under the memory budget (unless the chosen sound keeps them). */
+  previewDone(): void {
+    this.previewGrand = false;
+  }
   /** The grand's layer list from the manifest (once). */
   private async grandIndex(): Promise<Record<string, SetInfo>> {
     const sets = await this.sets();
@@ -645,10 +649,10 @@ export class PianoEngine implements AudioEngine, RhythmAudio {
   /**
    * Before a piano drill's preview (owner 2026-12-05: "the preview sound is weird and low quality"): the recorded grand,
    * never the synthesised stand-in that plays while samples load, nor another chosen sound. Loads the tier's two everyday
-   * layers when they are not in yet (kept from then on) and waits — at most `ms` — until one can play. True when the grand
-   * will sound.
+   * layers when they are not in yet (pinned until previewDone) and waits — at most `ms`, and no longer than `signal` stays
+   * unaborted (Stop during the wait) — until one can play. True when the grand will sound.
    */
-  async previewReady(ms = 4000): Promise<boolean> {
+  async previewReady(ms = 4000, signal?: AbortSignal): Promise<boolean> {
     if (this.grandPlayable || (this.bank?.id === 'grand' && this.bank.buffers.size > 0)) return true;
     this.previewGrand = true;
     const load = (async () => {
@@ -666,7 +670,19 @@ export class PianoEngine implements AudioEngine, RhythmAudio {
         /* offline: the chosen sound plays */
       }
     })();
-    await Promise.race([load, new Promise((r) => setTimeout(r, ms))]);
+    let onAbort = () => {};
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    await Promise.race([
+      load,
+      new Promise<void>((r) => (timer = setTimeout(r, ms))),
+      new Promise<void>((r) => {
+        if (signal?.aborted) return r();
+        onAbort = () => r();
+        signal?.addEventListener('abort', onAbort, { once: true });
+      }),
+    ]);
+    clearTimeout(timer);
+    signal?.removeEventListener('abort', onAbort);
     return this.grandPlayable || (this.bank?.id === 'grand' && this.bank.buffers.size > 0);
   }
 
@@ -2242,9 +2258,11 @@ export class PianoEngine implements AudioEngine, RhythmAudio {
     const ctx = this.ctx;
     if (!ctx) return null;
     const ts = ctx.getOutputTimestamp?.();
-    if (ts && ts.contextTime !== undefined && ts.performanceTime !== undefined && ts.performanceTime > 0 && ts.contextTime > 0) return ts.contextTime + (perfNow - ts.performanceTime) / 1000;
+    // a suspended / interrupted context freezes its clock while the output timestamp's carry-on would run ahead: there,
+    // the fallback; and never past currentTime (keys never run ahead of audio that is not moving)
+    if (ctx.state === 'running' && ts && ts.contextTime !== undefined && ts.performanceTime !== undefined && ts.performanceTime > 0 && ts.contextTime > 0) return Math.min(ctx.currentTime, ts.contextTime + (perfNow - ts.performanceTime) / 1000);
     const lat = (ctx.baseLatency ?? 0) + ((ctx as AudioContext & { outputLatency?: number }).outputLatency ?? 0);
-    return ctx.currentTime - lat;
+    return ctx.currentTime - Math.max(0, lat);
   }
   /** The output and base latency (s) the context reports (the demo-sync log). */
   get latencies(): { output: number | null; base: number | null } {

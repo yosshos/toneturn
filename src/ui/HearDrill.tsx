@@ -31,12 +31,17 @@ type SyncLog = { bpm: number; ctxT0: number; grand: boolean; latency: { output: 
  */
 export async function playDrill(d: Drill, bpm: number, signal: AbortSignal, onBeat?: (b: number) => void, onSounding?: (s: Sounding) => void): Promise<void> {
   await piano.unlock();
-  const grand = demoOnGrand(d) && (await piano.previewReady());
-  if (signal.aborted) throw new DOMException('aborted', 'AbortError');
+  // (Stop works during the wait for the grand: previewReady gives up on the abort)
+  const grand = demoOnGrand(d) && (await piano.previewReady(4000, signal));
+  if (signal.aborted) {
+    piano.previewDone();
+    throw new DOMException('aborted', 'AbortError');
+  }
   const tl = demoTimeline(d, bpm);
   let t0: number | null = null;
   let raf = 0;
-  let lastKey = '';
+  // null: the first frame publishes the preview (even before its first note), so the score knows a preview runs
+  let lastKey: string | null = null;
   const log: SyncLog | null = import.meta.env.DEV && typeof window !== 'undefined' ? { bpm: tl.bpm, ctxT0: 0, grand, latency: piano.latencies, notes: tl.notes.map((n) => ({ midi: n.midi, start: n.start, duration: n.duration })), frames: [] } : null;
   // what a frame computes is on screen one frame later (React commits after it): the frame shows the audio heard then
   const lead = frameLead();
@@ -68,6 +73,7 @@ export async function playDrill(d: Drill, bpm: number, signal: AbortSignal, onBe
     cancelAnimationFrame(raf);
     onBeat?.(-1);
     if (demoSounding.get()?.itemId === d.itemId) demoSounding.set(null);
+    piano.previewDone();
     onSounding?.(null);
     if (log) ((window as unknown as { __demoSync?: SyncLog[] }).__demoSync ??= []).push(log);
   }
