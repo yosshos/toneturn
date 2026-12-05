@@ -13,8 +13,12 @@ describe('the comeback plan', () => {
     expect(lastPracticeBefore([], '2026-12-01')).toBeNull();
   });
   it(`a gap of ${COMEBACK_GAP_DAYS}+ days makes a comeback at ${COMEBACK_MINUTES} minutes; a shorter gap or a new player does not`, () => {
-    expect(comebackOf('2026-11-27', '2026-12-01', 30)).toEqual({ away: 4, minutes: COMEBACK_MINUTES });
+    expect(COMEBACK_GAP_DAYS).toBe(7); // DA §10 lapsed row: ≥ 7 days
+    expect(comebackOf('2026-11-24', '2026-12-01', 30)).toEqual({ away: 7, minutes: COMEBACK_MINUTES });
     expect(comebackOf('2026-11-28', '2026-12-01', 30)).toBeNull();
+    // an ordinary 4- to 6-day gap (a 1x / 3x weekly pace) keeps the full plan
+    expect(comebackOf('2026-11-27', '2026-12-01', 30)).toBeNull();
+    expect(comebackOf('2026-11-25', '2026-12-01', 30)).toBeNull();
     expect(comebackOf(null, '2026-12-01', 30)).toBeNull();
     // never longer than the player's own length
     expect(comebackOf('2026-11-01', '2026-12-01', 5)?.minutes).toBe(5);

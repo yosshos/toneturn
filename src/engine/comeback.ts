@@ -5,8 +5,9 @@
 // reason line welcomes the player back without counting the days missed. Pure; the daily plan itself is untouched.
 import type { Block, BlockTarget } from './workout2';
 
-/** Days without practice (the last practice day to today) that make a comeback. */
-export const COMEBACK_GAP_DAYS = 4;
+/** Days without practice (the last practice day to today) that make a comeback: 7, the "lapsed" row of
+ *  SPEC-DAILY-ALLOCATION §10 (was 4 until 0.179, which cut a 1x or 3x pace's ordinary 4-day gap to one block). */
+export const COMEBACK_GAP_DAYS = 7;
 /** The re-entry length: one short block. */
 export const COMEBACK_MINUTES = 10;
 
