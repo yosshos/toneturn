@@ -202,9 +202,11 @@ import { keysInOrder } from '../engine/drills/generate';
 import { itemStatus, type ItemStatus } from '../engine/drills/itemStatus';
 import type { SheetData, SheetWhich } from './Workout';
 import { dayKeyIfKept, ensureDayKey, improvRootOf, keptPlan, matrixInst, matrixTierOf, projectionInput, techBlockRuns, todayTech } from './todayTech';
-import { axisName, daOn, daPlan, loadCover, saveCover, practisedAxes, type DaPlan } from './dailyPlan';
+import { axisName, blockAxis, daOn, daPlan, loadCover, saveCover, practisedAxes, type DaPlan } from './dailyPlan';
 import { READING_FAMILY, sightForToday } from '../engine/channelPlan';
-import { noteCover, presetPace, streakTargetOf } from '../engine/dailyAllocation';
+import { axesOf, noteCover, presetPace, streakTargetOf, weeklyCountOf } from '../engine/dailyAllocation';
+import { weekStripOf } from '../engine/weekStrip';
+import { WeekStrip } from './WeekStrip';
 import { logAreaDay, readAreaLog, readDayCtx, saveDayCtx, waitAsked, setWaitAsked, noteStepInWorkout, type DayCtx } from './workoutLog';
 import { CoachTilt } from './CoachTilt';
 import { activeTilt } from '../engine/aiTilt';
@@ -2408,6 +2410,15 @@ export function App() {
     go('skills');
   };
   const openSkillMap = () => openProgressTab('skills');
+  /** DA §10: the week strip's plan sheet → that area's row on the Skill Map (opened and scrolled to). */
+  const openSkillArea = (area: string | null) => {
+    try {
+      if (area) sessionStorage.setItem('toneturn.skillArea', area);
+    } catch {
+      /* private mode: the map opens at its top */
+    }
+    openProgressTab('skills');
+  };
   /** The path step opened last (the recap's "Next step" skips it even before its stars are saved). */
   const lastStepId = useRef<string | null>(null);
   /** A step opened from the path screen (or its recap's "Next step") — not from the workout. */
@@ -3899,6 +3910,32 @@ export function App() {
       },
     };
   })();
+  /** DA §10 / §9.7: the week strip — this course's week only (its own cover row), the change week at its lowest target. */
+  const weekStrip = (() => {
+    const da = suggestion.da;
+    if (!da || !daOn(s, wCourse)) return null;
+    try {
+      const si = streakInputsOf(s);
+      const week = si.weekOf(today);
+      const log = loadCover();
+      const own = log[wCourse] ?? {};
+      const shown = wrun && wrun.day === today && !wrun.finished ? wrun.blocks : todayBlocks;
+      const plan: Record<string, number> = {};
+      for (const b of shown) {
+        const a = blockAxis(b);
+        if (a) plan[a] = (plan[a] ?? 0) + b.minutes;
+      }
+      const practised = Object.entries(own).filter(([d]) => d >= week.start && d <= today).flatMap(([, ax]) => ax);
+      const order = axesOf(wCourse as CourseId, da.group).map((a) => a.id);
+      const rank = (id: string) => (order.includes(id) ? order.indexOf(id) : order.length);
+      const axes = [...new Set([...da.axes, ...da.waiting, ...practised])].sort((a, b) => rank(a) - rank(b));
+      const changedOn = (s.streakWeeklyLog ?? []).map((e) => e.from).filter((d) => d <= today).sort().pop() ?? null;
+      return weekStripOf({ log, course: wCourse, today, week, sessions: da.pace.sessions, targetOn: si.targetOn, changedOn, axes, weekly: weeklyCountOf(wCourse as CourseId, da.group, da.pace), plan, dose: da.dose });
+    } catch (e) {
+      console.warn('week strip: skipped', e);
+      return null;
+    }
+  })();
   const dropIdleRun = () => {
     const r = wrunRef.current;
     if (!r || r.day !== today || r.finished || r.at > 0 || Object.keys(r.used).length) return;
@@ -4827,6 +4864,7 @@ export function App() {
               da={daInfo}
               focusLabel={focusLabelOf(wFocus)}
             />
+            {weekStrip && <WeekStrip strip={weekStrip} course={wCourse as CourseId} lang={s.uiLang} onOpenArea={openSkillArea} />}
             {/* SPEC-WEEK-PLAN-TILT §2: this week's coach suggestion, while unanswered (it changes the plan above) */}
             {/* only while the plan above can still change: the plan view, not edited for today, no saved default (it is used as it is), technique in the workout, no run started today */}
             {wFocus === 'plan' && !todayEdits && !tmplRaw && s.drills?.inWorkout !== false && !(wrun && wrun.day === today) && <CoachTilt today_ starts={startsNow()} settings={s} lang={s.uiLang} course={wCourse as CourseId} today={today} weak={weakAreaOf(ratingsOf(progress))} onSettings={updateSettings} />}

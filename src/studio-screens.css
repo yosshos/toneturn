@@ -2177,3 +2177,25 @@ html[data-motion='reduced'] .stage-strip .ss-fill { transition: none; }
 .wk-da-row { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-height: 44px; padding: 8px 10px; border-radius: 10px; border: 1px solid rgba(127,127,127,0.25); background: transparent; color: inherit; text-align: start; cursor: pointer; }
 .wk-da-row.on { border-color: var(--accent, #7c5cff); box-shadow: inset 0 0 0 1px var(--accent, #7c5cff); }
 .wk-da-row small { opacity: 0.85; }
+
+/* DA §10 / §9.7: the week strip under Today's plan (one tap target), its plan sheet and the dose line */
+:root:root .wk-week { display: flex; flex-direction: column; gap: 4px; margin: 8px 0 4px; min-width: 0; }
+:root:root .wk-week-bar { display: flex; align-items: center; gap: 10px; min-height: 44px; width: 100%; padding: 6px 12px; border-radius: 12px; border: 1px solid var(--ss-line); background: var(--ss-surface); color: inherit; text-align: start; cursor: pointer; font: inherit; box-shadow: none; }
+:root:root .wk-week-head { flex: 0 1 auto; font-size: 0.9rem; font-weight: 600; white-space: normal; overflow-wrap: anywhere; }
+:root:root .wk-week-cells { flex: 1 1 auto; display: flex; flex-wrap: wrap; gap: 3px; justify-content: flex-end; min-width: 0; }
+:root:root .wk-week-cells i, :root:root .wk-week-row > i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; border: 1.5px solid var(--ss-muted); box-sizing: border-box; flex: none; }
+:root:root .wk-week i.part { background: linear-gradient(to top, var(--ink-c, currentColor) 50%, transparent 50%); border-color: var(--ink-c, currentColor); }
+:root:root .wk-week i.full { background: var(--ink-c, currentColor); border-color: var(--ink-c, currentColor); }
+:root:root .wk-week i.today { border-color: var(--ink-c, currentColor); border-style: dashed; }
+:root:root .wk-week-dose { margin: 0 4px; font-size: 0.82rem; color: var(--ss-muted); line-height: 1.35; overflow-wrap: anywhere; }
+:root:root .wk-week-sheet { display: flex; flex-direction: column; gap: 6px; padding: 8px 10px 10px; border-radius: 12px; border: 1px solid var(--ss-line); background: var(--ss-surface); }
+:root:root .wk-week-sheet-h { display: flex; align-items: center; gap: 8px; min-height: 36px; }
+:root:root .wk-week-days { flex: 1 1 auto; display: flex; gap: 4px; justify-content: flex-start; margin: 0; padding: 0; list-style: none; min-width: 0; }
+:root:root .wk-week-days li { width: 24px; height: 24px; display: grid; place-items: center; border-radius: 50%; font-size: 0.7rem; border: 1px solid var(--ss-line); color: var(--ss-muted); flex: none; }
+:root:root .wk-week-days li.done { background: var(--ink-c, currentColor); border-color: var(--ink-c, currentColor); color: var(--ss-surface, #fff); }
+:root:root .wk-week-days li.today { box-shadow: 0 0 0 1.5px var(--ink-c, currentColor); }
+:root:root .wk-week-sheet-h .icon-btn { flex: none; width: 32px; height: 32px; min-width: 32px; }
+:root:root .wk-week-rows { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; }
+:root:root .wk-week-row { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 4px 2px; border: 0; border-top: 1px solid var(--ss-line); background: transparent; color: inherit; text-align: start; cursor: pointer; font: inherit; }
+:root:root .wk-week-row-t { flex: 1 1 auto; display: flex; flex-direction: column; min-width: 0; font-size: 0.9rem; }
+:root:root .wk-week-row-t small { color: var(--ss-muted); font-size: 0.8rem; overflow-wrap: anywhere; }
