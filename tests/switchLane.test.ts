@@ -62,7 +62,22 @@ describe('the scale lane on every switch drill', () => {
 
   it('the staff draws the lane in its chart row (one phone screen: the chart row height is reserved)', () => {
     const take = readFileSync('src/ui/DrillTake.tsx', 'utf8');
-    expect(take).toContain('const rowChart = drill.chart?.length ? drill.chart : drill.lane;');
+    expect(take).toContain('const rowChart = drill.chart?.length ? drill.chart : paged || tl ? drill.lane : drill.lane?.slice(0, 8);');
     expect(take).toContain('drill.chart || drill.lane ? FIT_CHORDS_PX');
+  });
+
+  it('the lane keeps the 8-bar cut (review fix): it never widens the shown bars or notes; over 8 bars the drill is paged', () => {
+    const take = readFileSync('src/ui/DrillTake.tsx', 'utf8');
+    expect(take).toContain('const shownBars = drill.chart || paged || tl ? bars : bars.slice(0, 8);');
+    expect(take).toContain('firstOfChord(ns).filter((n) => drill.chart || paged || bq(n) < meter * 8)');
+    expect(take).not.toMatch(/shownBars = [^;]*drill\.lane|filter\(\(n\) => [^;]*drill\.lane/);
+    // sweep: every switch drill longer than 8 bars is paged, so the cut never hides its notes (layout: e2e/switchLaneFit.spec.ts, 320x720)
+    for (const k of KINDS)
+      for (const option of k.ops)
+        for (let key = 0; key < 12; key++)
+          for (const hands of ['R', 'L', 'RL'] as DrillSpec['hands'][]) {
+            const d = genSwitch({ family: FAM, kind: k.kind, key, option, hands, ...(k.perBeat ? { perBeat: k.perBeat } : {}) });
+            if (d.beats > 32) expect(d.paged, `${k.kind} ${option} ${key} ${hands}`).toBe(true);
+          }
   });
 });
