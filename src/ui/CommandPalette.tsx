@@ -7,7 +7,9 @@ import { TOPIC_GEN } from '../engine/topics';
 import { SONGBOOK } from '../content/songbook';
 import { MINI_LESSONS } from '../content/miniStore';
 import { GLOSSARY } from '../content/glossary';
-import type { NavId } from './Sidebar';
+import { COURSE_IDS } from '../engine/courses';
+import { useCourse } from './courseContext';
+import { allNavEntries, navCtxOf, type NavCtx, type NavEntry, type NavId } from './navRegistry';
 
 type Lang = 'en' | 'he';
 export type PaletteHit =
@@ -19,35 +21,20 @@ export type PaletteHit =
   | { kind: 'lesson'; id: string; title: string; sub: string }
   | { kind: 'term'; id: string; title: string; sub: string };
 
-const NAV: { id: NavId; en: string; he: string }[] = [
-  // Phase 3: Today · Practice · Path; the four places; charts, scores and recordings are in Repertoire.
-  { id: 'home', en: 'Today', he: 'היום' },
-  { id: 'arcade', en: 'Practice', he: 'תרגול' },
-  { id: 'path', en: 'Path', he: 'מסלול' },
-  { id: 'drills', en: 'Drills', he: 'תרגילים' },
-  { id: 'licks', en: 'Licks · transcribe', he: 'ליקים · תמלול' },
-  { id: 'repertoire', en: 'Repertoire · charts, lead sheets, my pieces, my song', he: 'רפרטואר · מהלכים, דפי אקורדים, היצירות שלי, השיר שלי' },
-  { id: 'improv', en: 'Improvise', he: 'אלתור' },
-  { id: 'gamelist', en: 'Games', he: 'משחקים' },
-  { id: 'songs', en: 'Songbook', he: 'שירון' },
-  { id: 'learned', en: 'Lessons', he: 'שיעורים' },
-  { id: 'puzzle', en: 'Progression of the day', he: 'מהלך היום' },
-  { id: 'exams', en: 'Exams: Bagrut & conservatory', he: 'מבחנים: בגרות וקונסרבטוריון' },
-  { id: 'skills', en: 'Progress', he: 'התקדמות' },
-  { id: 'insights', en: 'Insights', he: 'תובנות' },
-  { id: 'badges', en: 'Badges', he: 'תגים' },
-  { id: 'friends', en: 'Community', he: 'קהילה' },
-  { id: 'tuner', en: 'Tuner', he: 'טיונר' },
-  { id: 'metronome', en: 'Metronome', he: 'מטרונום' },
-  { id: 'drone', en: 'Drone', he: 'צליל רקע' },
-  { id: 'groove', en: 'Groove trainer', he: 'מאמן גרוב' },
-  { id: 'slowdown', en: 'Slow down', he: 'האטה' },
-  { id: 'mixer', en: 'Mixer', he: 'מיקסר' },
-  { id: 'log', en: 'Practice log', he: 'רישום אימון' },
-  { id: 'placement', en: 'Find my level', he: 'בדיקת רמה' },
-  { id: 'diagnostics', en: 'Mic & sound check', he: 'בדיקת מיקרופון וצליל' },
-  { id: 'settings', en: 'Settings', he: 'הגדרות' },
-];
+/** The screens (2026-12-04): the navigation registry's entries for the course — what its menus show, plus the
+ *  songbook. Without a course (tests), every course's entries. */
+function navEntries(ctx?: NavCtx): NavEntry[] {
+  if (ctx) return allNavEntries(ctx);
+  const out = new Map<NavId, NavEntry>();
+  // one entry per screen; it is found by every course's name for it (the voice's "Voice drills", the others' "Drills")
+  const every = COURSE_IDS.flatMap((course) => [false, true].flatMap((examPrep) => (['off', 'on'] as const).map((jazz): NavCtx => ({ course, examPrep, jazz }))));
+  for (const c of every)
+    for (const e of allNavEntries(c)) {
+      const had = out.get(e.id);
+      out.set(e.id, had ? { ...had, aliases: [...(had.aliases ?? []), e.label.en, e.label.he] } : e);
+    }
+  return [...out.values()];
+}
 const SETTINGS: { id: string; en: string; he: string }[] = [
   { id: 'account', en: 'Account & profile', he: 'חשבון ופרופיל' },
   { id: 'privacy', en: 'Privacy & friends', he: 'פרטיות וחברים' },
@@ -62,10 +49,10 @@ const SETTINGS: { id: string; en: string; he: string }[] = [
 
 const norm = (s: string) => s.toLowerCase().normalize('NFKD').replace(/[֑-ׇ]/g, '').replace(/[^\p{L}\p{N} ]/gu, ' ');
 
-export function buildIndex(lang: Lang): (PaletteHit & { hay: string })[] {
+export function buildIndex(lang: Lang, ctx?: NavCtx): (PaletteHit & { hay: string })[] {
   const other: Lang = lang === 'he' ? 'en' : 'he';
   const out: (PaletteHit & { hay: string })[] = [];
-  for (const n of NAV) out.push({ kind: 'nav', id: n.id, title: n[lang], sub: lang === 'he' ? 'מסך' : 'Screen', hay: norm(`${n.en} ${n.he}`) });
+  for (const n of navEntries(ctx)) out.push({ kind: 'nav', id: n.id, title: (n.search ?? n.label)[lang], sub: lang === 'he' ? 'מסך' : 'Screen', hay: norm(`${n.label.en} ${n.label.he} ${n.search?.en ?? ''} ${n.search?.he ?? ''} ${(n.aliases ?? []).join(' ')}`) });
   for (const st of SETTINGS) out.push({ kind: 'settings', id: st.id, title: st[lang], sub: lang === 'he' ? 'הגדרות' : 'Settings', hay: norm(`${st.en} ${st.he} settings הגדרות`) });
   for (const [id, T] of Object.entries(TOPIC_GEN)) {
     if (!topicVerified(id)) continue;
@@ -94,7 +81,9 @@ export function CommandPalette({ lang, onPick }: { lang: Lang; onPick: (h: Palet
   const [q, setQ] = useState('');
   const [i, setI] = useState(0);
   const input = useRef<HTMLInputElement>(null);
-  const index = useMemo(() => buildIndex(lang), [lang]);
+  const course = useCourse();
+  const navCtx = navCtxOf(course);
+  const index = useMemo(() => buildIndex(lang, navCtx), [lang, navCtx.course, navCtx.examPrep, navCtx.jazz]); // eslint-disable-line react-hooks/exhaustive-deps
   const hits = useMemo(() => searchIndex(index, q), [index, q]);
   useEffect(() => {
     const on = (e: KeyboardEvent) => {

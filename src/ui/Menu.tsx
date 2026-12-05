@@ -8,13 +8,16 @@ import type { Strings } from '../i18n/strings';
 import type { Settings } from '../storage/progress';
 import { Icon, type IconKey } from './icons';
 import { intlTag } from '../i18n/translate';
+import { useCourse } from './courseContext';
+import { CHECK_LINKS, navCtxOf, practiceTools, YOU_LINKS, type NavId } from './navRegistry';
 
 interface Props {
   t: Strings;
   settings: Settings;
   user: CloudUser | null;
   onClose: () => void;
-  onNavigate: (r: 'tuner' | 'metronome' | 'drone' | 'friends' | 'settings' | 'diagnostics' | 'games' | 'classes' | 'placement' | 'truefalse' | 'badges' | 'exams' | 'improv' | 'charts' | 'groove' | 'slowdown') => void;
+  /** Opens a registry entry (navRegistry.ts) the way the side menu does. */
+  onNavigate: (id: NavId) => void;
   onSettings: (p: Partial<Settings>) => void;
   /** 0.61: what's new and the month review moved here from the top bar. */
   extra?: React.ReactNode;
@@ -23,30 +26,31 @@ interface Props {
 }
 
 /** The menu rows' symbols (Paper chrome cut, 2026-11-16). */
-const MENU_ICON: Record<string, IconKey> = {
-  level: 'compass',
+const MENU_ICON: Partial<Record<NavId, IconKey>> = {
+  placement: 'compass',
   friends: 'people',
-  class: 'cap',
-  medal: 'medal',
-  gear: 'settings',
+  badges: 'medal',
+  settings: 'settings',
   tuner: 'gauge',
+  chordfinder: 'chordgrid',
+  chordbuilder: 'chordgrid',
   metronome: 'metronome',
   drone: 'levels',
-  note: 'quaver',
-  chart: 'chordgrid',
   groove: 'wave',
   slowdown: 'clock',
-  mic: 'mic',
+  mixer: 'speaker',
+  diagnostics: 'mic',
 };
-const MenuIcon = ({ k }: { k: string }) => <Icon k={MENU_ICON[k] ?? 'quaver'} size={20} />;
+const MenuIcon = ({ k }: { k: NavId }) => <Icon k={MENU_ICON[k] ?? 'quaver'} size={20} />;
 
 export function MenuSheet({ t, settings, user, onClose, onNavigate, onSettings, extra, account }: Props) {
-  const p = useSyncExternalStore(pwa.subscribe, pwa.get);
+  const p = useSyncExternalStore(pwa.subscribe, pwa.get, pwa.get);
   const [checked, setChecked] = useState<null | boolean>(null);
   const [push, setPush] = useState<PushStatus | null>(null);
   const [busy, setBusy] = useState(false);
   const [showLog, setShowLog] = useState(false);
   const lang = settings.uiLang;
+  const navCtx = navCtxOf(useCourse());
 
   useEffect(() => {
     void pushStatus().then(setPush);
@@ -78,35 +82,25 @@ export function MenuSheet({ t, settings, user, onClose, onNavigate, onSettings, 
 
         {account && <div className="menu-account">{account}</div>}
 
-        {/* Grouped by what you do (owner 2026-11-08: the old list mixed the level test, settings and tools) */}
+        {/* Grouped by what you do (owner 2026-11-08: the old list mixed the level test, settings and tools). 2026-12-04:
+            the rows are the registry's (navRegistry.ts) — the course's tools as the Practice strip and the side menu show
+            them, check yourself, and you. */}
         {(
           [
-            [lang === 'he' ? 'כלים' : 'Tools', [
-              ['tuner', 'tuner', lang === 'he' ? 'טיונר' : 'Tuner'],
-              ['metronome', 'metronome', lang === 'he' ? 'מטרונום' : 'Metronome'],
-              ['drone', 'drone', lang === 'he' ? 'צליל רקע' : 'Drone'],
-              ['groove', 'groove', lang === 'he' ? 'מאמן גרוב' : 'Groove trainer'],
-              ['slowdown', 'slowdown', lang === 'he' ? 'האטה ולופ' : 'Slow down & loop'],
-            ]],
-            [lang === 'he' ? 'בדיקה' : 'Check yourself', [
-              ['placement', 'level', t.findLevel],
-              ['diagnostics', 'mic', t.diagnostics],
-            ]],
-            [lang === 'he' ? 'אני' : 'You', [
-              ['badges', 'star', lang === 'he' ? 'תגים' : 'Badges'],
-              ['settings', 'gear', t.settings],
-            ]],
+            [lang === 'he' ? 'כלים' : 'Tools', practiceTools(navCtx)],
+            [lang === 'he' ? 'בדיקה' : 'Check yourself', CHECK_LINKS],
+            [lang === 'he' ? 'אני' : 'You', YOU_LINKS],
           ] as const
         ).map(([title, rows]) => (
           <section key={title} className="menu-group">
             <h3 className="menu-group-h">{title}</h3>
             <nav className="menu-links">
-              {rows.map(([to, icon, label]) => (
-                <button key={to} className="menu-link" onClick={() => onNavigate(to)} data-menu={to}>
+              {rows.map((e) => (
+                <button key={e.id} className="menu-link" onClick={() => onNavigate(e.id)} data-menu={e.id}>
                   <span className="ml-icon" aria-hidden="true">
-                    <MenuIcon k={icon} />
+                    <MenuIcon k={e.id} />
                   </span>
-                  <span className="ml-text">{label}</span>
+                  <span className="ml-text">{e.label[lang]}</span>
                   <span className="ml-chev" aria-hidden="true">
                     <Icon k="fwd" />
                   </span>
