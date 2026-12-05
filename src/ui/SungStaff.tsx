@@ -2,11 +2,14 @@
 // sung pitch line (engine/sungLine.ts), the marks after the take, and one small in-tune line under it. Ear and memory
 // items show an empty staff while singing; the notes and marks come after the take.
 
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactElement } from 'react';
 import type { NoteMark } from '../engine/noteMarks';
 import type { SungFrame } from '../engine/sing';
-import { lineTier, lowVoice, sungLinePoints, sungPiece, timeToQ } from '../engine/sungLine';
+import { BLIND_REF, diatonicPos, lineTier, lowVoice, sungLinePoints, sungPiece, timeToQ } from '../engine/sungLine';
+import { layoutPiece, type LayoutBar } from '../engine/piece/layout';
 import { ScoreView, type SungOverlay } from './ScoreView';
+import { sungStaffView, type StaffShow, type StaffVf } from './sungStaffView';
+import { vexflowReady } from './vexflowLoad';
 
 export interface SungStaffProps {
   /** Sounding pitches. */
@@ -34,12 +37,19 @@ export interface SungStaffProps {
   selected?: number | null;
   /** The take played back: s from beat 1 (the cursor follows it); null = not playing. */
   playTime?: (() => number | null) | null;
+  /**
+   * SPEC-EAR-SUNG-CHORD §3.2.3: a take is running (the host's own phases). A VexFlow drawing that lands while it is
+   * true does not replace the stand-in until it is false again (between takes).
+   */
+  live?: boolean;
+  /** §3.2.4: once a mount, when the VexFlow drawing is on screen or has failed (never for the stand-in). */
+  onReady?: () => void;
 }
 
 /** Target size of a staff space (px): a phone, a wider screen. */
 const SPACE_PX = (w: number) => (w < 500 ? 13 : 15);
 
-export function SungStaff({ targets, pulse, run, frames, zero, clockZero, pass, marks, hideNotes, range, meter, lang, onNote, selected, playTime }: SungStaffProps) {
+export function SungStaff({ targets, pulse, run, frames, zero, clockZero, pass, marks, hideNotes, range, meter, lang, onNote, selected, playTime, live = false, onReady }: SungStaffProps) {
   const box = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(() => (typeof window === 'undefined' ? 360 : Math.min(window.innerWidth, 720) - 32));
   useLayoutEffect(() => {
@@ -60,6 +70,25 @@ export function SungStaff({ targets, pulse, run, frames, zero, clockZero, pass, 
   const total = (width * 10) / SPACE_PX(width);
   const perLine = bars >= 2 && total / 2 >= need(dense) ? 2 : 1;
   const units = Math.round(Math.max(total / perLine, need(dense)));
+  // SPEC-EAR-SUNG-CHORD §3.2.3: the stand-in until VexFlow draws (or when it cannot), never swapped mid-take
+  const [vf, setVf] = useState<StaffVf>('loading');
+  const prevShow = useRef<StaffShow | null>(null);
+  const { show, emitReady } = sungStaffView(prevShow.current, { vf, live, vexflowReady: vexflowReady() });
+  useLayoutEffect(() => {
+    prevShow.current = show;
+  });
+  const readySent = useRef(false);
+  useEffect(() => {
+    if (emitReady && !readySent.current) {
+      readySent.current = true;
+      onReady?.();
+    }
+  }, [emitReady, onReady]);
+  const layout = useMemo(() => layoutPiece(sp.piece), [sp.piece]);
+  const lines = Math.ceil(layout.length / perLine);
+  // the drawing's own box (ScoreView.drawScore: one staff, 130 a system + 20): kept before anything is drawn
+  const boxW = perLine * units;
+  const boxH = lines * 130 + 20;
   const overlay: SungOverlay = useMemo(
     () => ({ frames, zero, targets, onsets: pulse.onsets, starts: sp.starts, end, shift, pass, onNote, selected, blind: !!hideNotes }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -81,9 +110,68 @@ export function SungStaff({ targets, pulse, run, frames, zero, clockZero, pass, 
     [pulse, sp, end],
   );
   return (
-    <div className="sung-staff" ref={box} data-sung-staff="1" data-low-voice={low ? '1' : undefined}>
-      <ScoreView piece={sp.piece} cursorBeat={null} cursorSource={cursorSource} marks={marks} octaveClef={low} barsPerLine={perLine} units={units} sung={overlay} hideNotes={!!hideNotes} focusKey={clockZero ?? 0} />
+    <div className="sung-staff" ref={box} data-sung-staff="1" data-low-voice={low ? '1' : undefined} data-vf={vf} data-staff-view={show}>
+      <div className="sung-stage" style={{ aspectRatio: `${boxW} / ${boxH}` }}>
+        {/* under the stand-in the score is drawn but hidden, so its geometry is ready the moment it shows */}
+        <div className="sung-score" style={show === 'score' ? undefined : { visibility: 'hidden' }}>
+          <ScoreView piece={sp.piece} cursorBeat={null} cursorSource={cursorSource} marks={marks} octaveClef={low} barsPerLine={perLine} units={units} sung={overlay} hideNotes={!!hideNotes} focusKey={clockZero ?? 0} onStatus={setVf} />
+        </div>
+        {show === 'standin' && <StandinStaff bars={layout} perLine={perLine} units={units} hideNotes={!!hideNotes} />}
+      </div>
       {meter && !hideNotes && <SungMeter frames={frames} zero={zero} targets={targets} onsets={pulse.onsets} pass={pass} lang={lang} />}
+    </div>
+  );
+}
+
+/**
+ * SPEC-EAR-SUNG-CHORD §3.2.3: the stand-in staff, in the drawing's own box (ScoreView.drawScore's systems, bar widths
+ * and staff lines): 5 lines, the bar lines, and where each note goes. Ear items (hidden notes) get no note head at all,
+ * only an empty place mark at a fixed height (b/4, like BLIND_REF): a head at its real height would give the answer.
+ * No live line and no cursor here (they need VexFlow's geometry); capture and grading do not depend on it.
+ */
+export function StandinStaff({ bars, perLine, units, hideNotes }: { bars: readonly LayoutBar[]; perLine: number; units: number; hideNotes: boolean }) {
+  const W = Math.max(1, perLine) * units;
+  const lines = Math.ceil(bars.length / perLine);
+  const H = lines * 130 + 20;
+  const firstExtra = 70;
+  const out: ReactElement[] = [];
+  for (let li = 0; li < lines; li++) {
+    const row = bars.slice(li * perLine, li * perLine + perLine);
+    const top = 10 + li * 130 + 40; // VexFlow: the top line 4 spaces under the stave's y
+    const mid = top + 20;
+    const avail = W - 20 - firstExtra;
+    const totalBeats = row.reduce((a, b) => a + b.beats, 0) || 1;
+    let x = 10;
+    const x0 = x;
+    row.forEach((b, k) => {
+      const w = (avail * b.beats) / totalBeats + (k === 0 ? firstExtra : 0);
+      const from = x + (k === 0 ? firstExtra : 0) + 12;
+      const to = x + w - 12;
+      for (const e of b.hands.R) {
+        if (!e.midis.length || e.cont) continue;
+        const cx = from + ((to - from) * e.at) / Math.max(b.beats, 1e-9) + 6;
+        if (hideNotes) {
+          out.push(<line key={`s${li}-${k}-${e.at}`} className="standin-slot" x1={cx - 6} x2={cx + 6} y1={mid} y2={mid} />);
+          continue;
+        }
+        for (const m of e.midis) {
+          const cy = mid - (diatonicPos(m) - diatonicPos(BLIND_REF)) * 5;
+          for (let ly = top - 10; ly >= cy - 0.1; ly -= 10) out.push(<line key={`l${li}-${k}-${e.at}-${m}-${ly}`} className="standin-ledger" x1={cx - 10} x2={cx + 10} y1={ly} y2={ly} />);
+          for (let ly = top + 50; ly <= cy + 0.1; ly += 10) out.push(<line key={`l${li}-${k}-${e.at}-${m}-${ly}`} className="standin-ledger" x1={cx - 10} x2={cx + 10} y1={ly} y2={ly} />);
+          out.push(<ellipse key={`h${li}-${k}-${e.at}-${m}`} className="standin-head" cx={cx} cy={cy} rx={6} ry={4.5} />);
+        }
+      }
+      x += w;
+      out.push(<line key={`b${li}-${k}`} className="standin-bar" x1={x} x2={x} y1={top} y2={top + 40} />);
+    });
+    out.push(<line key={`b${li}-start`} className="standin-bar" x1={x0} x2={x0} y1={top} y2={top + 40} />);
+    for (let s = 0; s < 5; s++) out.push(<line key={`st${li}-${s}`} className="standin-line" x1={x0} x2={x} y1={top + s * 10} y2={top + s * 10} />);
+  }
+  return (
+    <div className="sung-standin" data-staff-standin="1" aria-hidden="true">
+      <svg viewBox={`0 0 ${W} ${H}`} width="100%" preserveAspectRatio="xMinYMin meet">
+        {out}
+      </svg>
     </div>
   );
 }

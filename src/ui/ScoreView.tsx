@@ -42,9 +42,8 @@ export interface SungOverlay {
   blind?: boolean;
 }
 
-type VF = typeof import('vexflow/bravura');
-let vfPromise: Promise<VF> | null = null;
-const loadVF = () => (vfPromise ??= import('vexflow/bravura'));
+// SPEC-EAR-SUNG-CHORD §3.2.1: the shared load (a failed load is retried by the next question's staff)
+import { loadVF, type VF } from './vexflowLoad';
 
 const FIFTHS_KEY = ['Cb', 'Gb', 'Db', 'Ab', 'Eb', 'Bb', 'F', 'C', 'G', 'D', 'A', 'E', 'B', 'F#', 'C#'];
 const keyPcOf = (fifths: number): PitchClass => {
@@ -76,6 +75,7 @@ export function ScoreView({
   fitNext = false,
   repeats,
   lang = 'en',
+  onStatus,
 }: {
   piece: Piece;
   /** Bars shown (default all). */
@@ -123,6 +123,11 @@ export function ScoreView({
    *  'signs' also draws the written repeat barlines and volta numbers (levels 3+). Absent = none (other screens). */
   repeats?: RepeatStyle;
   lang?: 'en' | 'he';
+  /**
+   * SPEC-EAR-SUNG-CHORD §3.2.3: told once the drawing is on screen ('drawn') or cannot be ('failed': VexFlow did not
+   * load, or drawing threw). Never from an unmounted view (`cancelled`).
+   */
+  onStatus?: (s: 'drawn' | 'failed') => void;
 }) {
   const layout = useMemo(() => layoutPiece(piece), [piece]);
   const last = Math.min(layout.length - 1, to ?? layout.length - 1);
@@ -144,9 +149,18 @@ export function ScoreView({
         const el = ref.current;
         if (cancelled || !el) return;
         el.innerHTML = '';
-        setDrawn({ geo: drawScore(VF, el, piece, bars, perLine, octaveClef, units, repeats === 'signs' ? from : null), piece });
+        const geo = drawScore(VF, el, piece, bars, perLine, octaveClef, units, repeats === 'signs' ? from : null);
+        // a later run that draws clears the text fallback of an earlier failed one
+        setFailed(false);
+        setDrawn({ geo, piece });
+        onStatus?.('drawn');
       })
-      .catch(() => setFailed(true));
+      .catch(() => {
+        if (!cancelled) {
+          setFailed(true);
+          onStatus?.('failed');
+        }
+      });
     return () => {
       cancelled = true;
     };

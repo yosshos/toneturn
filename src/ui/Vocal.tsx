@@ -89,6 +89,8 @@ import { prefersCalm } from './Flight';
 import { paceFrames, SIM_RT } from './simRt';
 import { useHeadphoneHint } from './headphoneHint';
 import { MT } from '../i18n/measureText';
+import { abortableSleep, createStaffLatch } from '../game/staffLatch';
+import { loadVF } from './vexflowLoad';
 
 const fill = (s: string, v: Record<string, string | number>) => Object.entries(v).reduce((a, [k, x]) => a.replaceAll(`{${k}}`, String(x)), s);
 
@@ -865,6 +867,12 @@ function VocalSession({
   });
   const best = useRef<Record<string, { score: number; take: VocalTake }>>(saved?.best ?? {});
   const feed = useMemo(() => new SingFeed(), []);
+  // SPEC-EAR-SUNG-CHORD §3.2.4: the sung staff's "drawn" signal; a take waits for it (≤ 1.5 s) before the reference
+  const staffLatch = useRef(createStaffLatch());
+  useEffect(() => {
+    if (items.some((it) => it.kind === 'melody' || it.kind === 'sight')) void loadVF().catch(() => {});
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   // SPEC-SUNG-TIME §4.6: the staff reads the take's frames straight from the feed (beat 1 = 0 on a timed take)
   const feedFrames = useMemo(() => () => feed.frames, [feed]);
   const feedZero = useMemo(() => () => 0, []);
@@ -942,6 +950,15 @@ function VocalSession({
     feed.reset();
     feed.latency = pulse && !SIMULATED ? (settings.micLatencyMs ?? 0) / 1000 : 0;
     await piano.unlock();
+    // SPEC-EAR-SUNG-CHORD §3.2.4 (review 14 S1): the staff is drawn before the reference — and the wait comes BEFORE
+    // the take goes live (setPhase('listening')), so a drawing that lands during it shows for this take
+    if (vocalStaff) {
+      try {
+        await staffLatch.current.wait(item.id, c.signal, abortableSleep);
+      } catch {
+        return; // the take was cancelled while waiting
+      }
+    }
     const ref = referenceEvents(item, shownTargets);
     setPhase('listening');
     const acc = itemAccompaniment(item, range);
@@ -1326,6 +1343,8 @@ function VocalSession({
   };
 
   const next = () => {
+    // a take still waiting for the staff (or running) belongs to this item: it must never play on the next screen
+    ctl.current?.abort();
     if (multiNote(item) && noteIdx < noteCount - 1) {
       setNoteIdx(noteIdx + 1);
       setPhase('ready');
@@ -1397,6 +1416,9 @@ function VocalSession({
   const staffItem = !!pulse && (item.kind === 'melody' || item.kind === 'sight');
   const vocalStaff = staffItem && pulse ? (
     <SungStaff
+      key={item.id}
+      live={phase === 'calibrating' || phase === 'listening' || phase === 'singing'}
+      onReady={() => staffLatch.current.signal(item.id)}
       targets={shownTargets}
       pulse={pulse}
       frames={feedFrames}

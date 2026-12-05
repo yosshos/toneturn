@@ -207,6 +207,8 @@ export function SingAlongScreen({ t, settings, onBack }: { t: Strings; settings:
             range={settings.voiceRange}
             meter={phase === 'singing'}
             lang={lang === 'en' ? 'en' : 'he'}
+            // SPEC-EAR-SUNG-CHORD §3.2.3: a drawing that lands mid-take waits for the take's end (stand-in, no wait here)
+            live={phase === 'count' || phase === 'singing'}
           />
           <NoVoiceBanner feed={feed} live={phase === 'singing'} from={tl.notes[0]?.start ?? 0} lang={lang === 'en' ? 'en' : 'he'} />
         </div>

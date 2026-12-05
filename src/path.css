@@ -2298,6 +2298,13 @@ button.chip.on {
 .score-view.hide-notes .vf-stavenote, .score-view.hide-notes .vf-beam, .score-view.hide-notes .vf-stavetie, .score-view.hide-notes .vf-stem { visibility: hidden; }
 .sung-staff { display: flex; flex-direction: column; gap: 6px; width: 100%; }
 .sung-staff .score-view { max-height: max(180px, min(44vh, calc(100vh - 530px))); }
+/* SPEC-EAR-SUNG-CHORD §3.2.3: the drawing's box is kept before VexFlow draws; the stand-in staff covers it until then (or when it fails) */
+.sung-staff .sung-stage { position: relative; width: 100%; max-height: max(180px, min(44vh, calc(100vh - 530px))); }
+.sung-staff .sung-standin { position: absolute; inset: 0; z-index: 1; overflow: hidden; border-radius: 12px; background: #fff; color: #111; pointer-events: none; }
+.sung-staff .sung-standin svg { display: block; width: 100%; height: auto; }
+.sung-standin .standin-line, .sung-standin .standin-bar, .sung-standin .standin-ledger { stroke: #111; stroke-width: 1; }
+.sung-standin .standin-slot { stroke: #8a86a0; stroke-width: 2; stroke-linecap: round; }
+.sung-standin .standin-head { fill: #111; }
 .sung-staff .sung-row { display: flex; align-items: center; gap: 10px; justify-content: center; font-size: 0.82rem; color: var(--muted, #6b6785); }
 .sung-meter { display: flex; align-items: center; gap: 8px; flex: 1; max-width: 260px; }
 .sung-meter .sm-track { position: relative; flex: 1; height: 6px; border-radius: 3px; background: linear-gradient(90deg, #d6337a 0 15%, #a8650f 15% 32%, #0b7a6d 32% 68%, #a8650f 68% 85%, #d6337a 85%); opacity: 0.85; }

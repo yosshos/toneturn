@@ -4,10 +4,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { barBeats, CELLS, meterOf, type CellId, type Rhythm } from '../engine/rhythm';
 import { glidePos, headX, nowX, Playhead } from './NoteViews';
-
-type VF = typeof import('vexflow/bravura');
-let vfPromise: Promise<VF> | null = null;
-const loadVF = () => (vfPromise ??= import('vexflow/bravura'));
+import { loadVF, type VF } from './vexflowLoad';
 
 /** VexFlow durations for each cell (notes on the middle line; rests as such). */
 const CELL_NOTES: Record<CellId, { d: string; dot?: boolean; rest?: boolean }[]> = {

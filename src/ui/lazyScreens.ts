@@ -6,6 +6,7 @@
 // The service worker precaches every built chunk (vite.config.ts), so the installed app opens all of these offline.
 // Their stylesheets are imported up front in src/screen-styles.ts, in the old cascade order (tests/lazyScreens.test.ts).
 import { lazyInline, lazyNamed, prefetchOnIdle } from './lazyNamed';
+import { loadVF } from './vexflowLoad';
 
 const loadGrooveEchoModes = () => import('./GrooveEchoModes');
 export const GrooveEchoModes = lazyNamed(loadGrooveEchoModes, 'GrooveEchoModes');
@@ -216,4 +217,6 @@ export const LIKELY_NEXT = [loadDrills, loadLesson, loadSettingsScreen, loadTool
 /** Called by main.tsx right after the first render: warms the likely-next screens on idle. */
 export function prefetchLikelyScreens(): void {
   prefetchOnIdle(LIKELY_NEXT);
+  // SPEC-EAR-SUNG-CHORD §3.2.2: VexFlow too, so the first sung staff is drawn on the first take
+  prefetchOnIdle([loadVF]);
 }

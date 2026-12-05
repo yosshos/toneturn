@@ -77,6 +77,7 @@ import { writeEarTrials } from './axisWriters';
 import { useHeadphoneHint } from './headphoneHint';
 import { loadRunRungs, saveRunRungs } from './runRungStore';
 import { nextRungs, rungOutcomes } from '../engine/runRung';
+import { loadVF } from './vexflowLoad';
 
 /** §11.5: the answer tilt per area of the active course (the ledger's last 7 days; never blocks a lesson). */
 function lessonAreaTilt(course: CourseId | undefined, ratings: Ratings | undefined): Partial<Record<string, number>> {
@@ -212,6 +213,8 @@ export function LessonScreen({ t, lessonId, settings, autoStart, onMode, onExit,
         rhythmByVoice: settings.rhythmByVoice ?? true,
         // How a sung note is graded (engine/sungRule.ts): Ear = the right note, Voice = in tune too.
         course: settings.activeCourse,
+        // SPEC-EAR-SUNG-CHORD §3.2.4: a sung line on a grid waits (≤ 1.5 s) for its staff before the stimulus
+        waitForStaff: true,
       },
       settings.mode,
       {
@@ -286,6 +289,11 @@ export function LessonScreen({ t, lessonId, settings, autoStart, onMode, onExit,
   useEffect(() => {
     ctrl.updateSettings({ inputLang: settings.inputLang, inputNaming: inputNamingFor(settings.naming, settings.inputLang), outputLang: settings.outputLang, naming: namingFor(settings.naming, settings.outputLang) });
   }, [ctrl, settings.inputLang, settings.outputLang, settings.naming]);
+
+  // SPEC-EAR-SUNG-CHORD §3.2.2: a lesson (or its brief) with a sung line on a grid starts loading VexFlow at once
+  useEffect(() => {
+    if (ctrl.getView().session.lesson.questions.some((x) => (x.kind === 'sing-seq' || x.kind === 'sing-run') && seqPulse(x) !== null)) void loadVF().catch(() => {});
+  }, [ctrl]);
 
   useEffect(() => {
     if (autoStart && !(brief && !resume && !briefSeen)) void ctrl.start();
@@ -539,7 +547,7 @@ export function LessonScreen({ t, lessonId, settings, autoStart, onMode, onExit,
   );
 
   return (
-    <main className={`lesson stage-${v.stage} phase-${v.phase} kind-${q.kind} ${isStaircase ? 'with-meter' : ''} ${v.awaitNext ? 'await-next' : ''}`}>
+    <main className={`lesson stage-${v.stage} phase-${v.phase} kind-${q.kind} ${isStaircase ? 'with-meter' : ''} ${v.awaitNext ? 'await-next' : ''}`} data-staff-wait={v.staffWait ?? undefined}>
       <InARow records={v.session.records} lang={lang} />
       {aiSheet}
       {isStaircase && <PlacementMeter s={v.session} t={t} />}
@@ -630,14 +638,14 @@ export function LessonScreen({ t, lessonId, settings, autoStart, onMode, onExit,
               // sight-singing (a written line): the degrees would give the answer away — shown only with the result
               <>
                 {/* SPEC-SUNG-TIME §4.6: the staff with the sung line; ear / memory lines stay hidden until the take is graded */}
-                <LessonSungStaff q={q} v={v} settings={settings} hide={!q.show && !(v.feedback && ['correct', 'correct-retry', 'reveal'].includes(v.feedback.kind))} />
+                <LessonSungStaff key={q.id} q={q} v={v} settings={settings} hide={!q.show && !(v.feedback && ['correct', 'correct-retry', 'reveal'].includes(v.feedback.kind))} onReady={() => ctrl?.staffReady(q.id)} />
                 {v.singPulse && <PulseNotes clock={v.singPulse} count={q.midis.length} labels={null} beatOnly={!!seqPulse(q)} />}
                 {hpHint && <p className="hint hp-hint">{t.headphoneHint}</p>}
                 {q.show && !v.feedback ? null : <SeqTargets degrees={q.degrees} notes={v.feedback?.seqNotes} />}
               </>
             ) : q.kind === 'sing-run' ? (
               <>
-                <LessonSungStaff q={q} v={v} settings={settings} hide={false} />
+                <LessonSungStaff key={q.id} q={q} v={v} settings={settings} hide={false} onReady={() => ctrl?.staffReady(q.id)} />
                 {v.singPulse && <PulseNotes clock={v.singPulse} count={q.midis.length} labels={null} beatOnly />}
                 {hpHint && <p className="hint hp-hint">{t.headphoneHint}</p>}
                 {/* the staff carries the contour and the sung line (§4.6); the run's summary stays */}
@@ -1521,7 +1529,7 @@ const NO_FRAMES: readonly SungFrame[] = [];
  * SPEC-SUNG-TIME §4.6: a lesson's timed sung line on the staff (sing-seq on a grid, sing-run). The take's frames grow
  * in place in the controller's view; the marks come with the graded take.
  */
-function LessonSungStaff({ q, v, settings, hide }: { q: SingSeqQuestion | SingRunQuestion; v: LessonView; settings: Settings; hide: boolean }) {
+function LessonSungStaff({ q, v, settings, hide, onReady }: { q: SingSeqQuestion | SingRunQuestion; v: LessonView; settings: Settings; hide: boolean; onReady: () => void }) {
   const pulse = useMemo(() => seqPulse(q), [q]);
   const line = v.singLine && v.singLine.qid === q.id ? v.singLine : null;
   const frames = useMemo(() => (line ? () => line.frames : () => NO_FRAMES), [line]);
@@ -1542,6 +1550,10 @@ function LessonSungStaff({ q, v, settings, hide }: { q: SingSeqQuestion | SingRu
       range={settings.voiceRange}
       meter={!!v.singPulse}
       lang={settings.uiLang}
+      // SPEC-EAR-SUNG-CHORD §3.2.3–3.2.4: a take runs from the mic opening (count-in included) to its end; the drawn
+      // staff tells the controller, which waits for it (≤ 1.5 s) before the stimulus
+      live={v.mic !== 'off'}
+      onReady={onReady}
     />
   );
 }
