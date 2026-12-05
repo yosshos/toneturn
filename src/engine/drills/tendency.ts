@@ -180,6 +180,8 @@ export interface TakeTrace {
   fg?: TraceFg;
   /** v4: a shadow flag that fired on this take (§16.2; calibration accounts). */
   fgShadow?: TraceShadow;
+  /** SPEC-FINGERING 0.182: a train-run stop that would have fired (shadow mode; nothing was shown). */
+  fgStopShadow?: { hand: 'R' | 'L'; group: string; sitePc: number | null; stopBpm: number };
   /** v5 (SPEC-DIAGNOSTIC-FEEDBACK §8): the diagnosis that passed its gates (Phase 1a: shadow), or the near miss. */
   wv?: import('../diagnose').Wv;
   wvN?: import('../diagnose').WvN;

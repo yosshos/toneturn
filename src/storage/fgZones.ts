@@ -3,6 +3,7 @@
 
 import type { DevRange, FgZones } from '../engine/fingering/reportInput';
 import type { ShadowState } from '../engine/fingering/shadow';
+import type { StopShadow } from '../engine/fingering/trainRun';
 
 const ZKEY = 'tt.fgZones';
 const SKEY = 'tt.fgShadow';
@@ -32,3 +33,16 @@ export function saveRange(input: string, r: DevRange): FgZones {
 
 export const loadShadow = (): ShadowState => read<ShadowState>(SKEY, { units: [] });
 export const saveShadow = (s: ShadowState): void => write(SKEY, s);
+
+/** SPEC-FINGERING 0.182: the train-run stops that would have fired while it is in shadow (device only, newest 200). */
+const TKEY = 'tt.fgStopShadow';
+export const loadStopShadow = (): StopShadow[] => read<StopShadow[]>(TKEY, []);
+export const logStopShadow = (r: StopShadow): void => write(TKEY, [...loadStopShadow(), r].slice(-200));
+/** The dev override: `?fgtrain` in the URL, or localStorage `tt.fgTrainDev` = '1' (tries the live stop on screen). */
+export function fgTrainDev(): boolean {
+  try {
+    return new URLSearchParams(location.search).has('fgtrain') || localStorage.getItem('tt.fgTrainDev') === '1';
+  } catch {
+    return false;
+  }
+}

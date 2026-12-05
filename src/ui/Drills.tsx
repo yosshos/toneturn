@@ -33,12 +33,13 @@ import { shownResult, spotLine, spotsApply, takeSpots, type TakeSpots } from '..
 import { diagHead, fastOutcome, fastPolicy, heSays, markShown, shownLine, siblingSpecOf, takeSinks, voidLad, voidWrites, type DiagOp } from './diagFast';
 import { DiagLine, showMe } from './DiagLine';
 import { cellKeyOfId } from '../engine/fingering/cell';
-import { loadShadow, loadZones, saveShadow } from '../storage/fgZones';
+import { fgTrainDev, loadShadow, loadZones, logStopShadow, saveShadow } from '../storage/fgZones';
 import { addTrace, evidenceEligible } from '../engine/fingering/evidence';
 import { shadowStep } from '../engine/fingering/shadowRun';
 import { addLabel } from '../engine/fingering/shadow';
 import { answerZones, rangeFor, zoneOf, type Rep, type Zones } from '../engine/fingering/reportInput';
-import { keyLabel, LINE, slipNoted, type T2 as FgT2 } from '../engine/fingering/copy';
+import { keyLabel, LINE, slipNoted, stopHeld, stopLine, stopLineManual, TRAIN, trainAgain, trainClean, trainEnd, trainFaster, trainHow, trainSlower, type T2 as FgT2 } from '../engine/fingering/copy';
+import { breakStop, clampToStop, FINGER_TRAIN_LIVE, heldByStop, resumeBpm, startTrain, stopDecision, trainDrill, trainNext, type FingerStop, type TrainState } from '../engine/fingering/trainRun';
 import { ReportLine, SlipWatch } from './FingerReport';
 import { notesPerBeat as npbOf } from '../engine/drills/analyze';
 import { drumTrace } from '../engine/fingering/drums';
@@ -743,6 +744,7 @@ export function Drills({ starts, tested = false, lang, settings, onSettings, ite
           start={view.i}
           items={items}
           atTarget={atTarget}
+          fgOffer={settings.fingeringOffer !== false}
           onTake={onTake}
           onEnd={(takes, clean) => (onQueueDone && (queue?.length || (startToday && view.today) || view.block) ? onQueueDone(takes, clean) : setView(view.from))}
           own={settings.ownFingering}
@@ -1612,7 +1614,7 @@ function CoachClock({ startedAt, minutes, takes, clean, lang }: { startedAt: num
   );
 }
 
-function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphones, onHeadphones, kit, onIndex, atTarget, onCalRefine, own, onOwn, coach: coachIn, coachBg, onKeyOrder, onTitle, onCoachStep, onItem, onDiag, chan, resumeKey, queueKey, autoEnd, freshCoach, teacherNote }: { /** SPEC-DIAGNOSTIC-FEEDBACK §5.3 / §5.5: the store's diagnosis writes. */ onDiag?: (op: DiagOp) => void; /** A teacher's assignment note (owner 2026-11-27: the homework's instructions were nowhere in the session). */ teacherNote?: string; /** Owner 2026-11-25 (storage/coachRun.ts): the run's place kept for the day — the coach's state after every take, a list's item; opening it again the same day continues it. */ resumeKey?: string; queueKey?: string; /** The run's ladder built afresh (a run reopened after a reload holds the saved one): Start over, or a save that can no longer be played. */ freshCoach?: () => FamilyDef | null; /** Inside the daily session: the coach's natural end goes back to the session by itself (no tap; the between-blocks card follows). */ autoEnd?: boolean; /** BUILD-PLAN phase 6: presentation by mastery (channelPlan.ts) — the strong channel, this week's mix, the day. */ chan?: RunChan; /** The coach moved to a step (today's plan keeps it: resume at the cell). */ onCoachStep?: (step: number) => void; /** An item changed without a take (the plateau's ceiling). */ onItem?: (st: ItemState) => void; /** The order of keys in a topic session (owner 2026-11-21: chromatic, or the circle of fifths up / down). */ onKeyOrder?: (o: KeyOrder) => void; /** SPEC-COACH-2 §3: where the player stands (self-report, level test) — the coach's start. */ coachBg?: CoachBackground; /** The practice coach (coach.ts): one family as a continuous, climbing, hands-free session; `queue` is unused. */ coach?: FamilyDef; /** The coach reports the item being played (the screen's title). */ onTitle?: (t: string) => void; /** "I use a different fingering": the player's own numbers per item, and the change. */ own?: OwnFingerings; onOwn?: (o: OwnFingerings) => void; /** B7: the velocity range widened from a real MIDI take. */ onCalRefine?: (c: DrillCalibration) => void; atTarget?: boolean; onIndex?: (i: number) => void; lang: Lang; ds: DrillSettings; cal: DrillCalibration; queue: Drill[]; start: number; items: Record<string, ItemState>; onTake: DrillsProps['onTake']; onEnd: (takes: number, clean: number) => void; headphones?: boolean; onHeadphones?: (h: boolean) => void; kit?: Settings['drumKit'] }) {
+function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphones, onHeadphones, kit, onIndex, atTarget, fgOffer = true, onCalRefine, own, onOwn, coach: coachIn, coachBg, onKeyOrder, onTitle, onCoachStep, onItem, onDiag, chan, resumeKey, queueKey, autoEnd, freshCoach, teacherNote }: { /** SPEC-FINGERING (0.182): Settings → Fingering coach → Suggest fingering work (the in-run stop and train run). */ fgOffer?: boolean; /** SPEC-DIAGNOSTIC-FEEDBACK §5.3 / §5.5: the store's diagnosis writes. */ onDiag?: (op: DiagOp) => void; /** A teacher's assignment note (owner 2026-11-27: the homework's instructions were nowhere in the session). */ teacherNote?: string; /** Owner 2026-11-25 (storage/coachRun.ts): the run's place kept for the day — the coach's state after every take, a list's item; opening it again the same day continues it. */ resumeKey?: string; queueKey?: string; /** The run's ladder built afresh (a run reopened after a reload holds the saved one): Start over, or a save that can no longer be played. */ freshCoach?: () => FamilyDef | null; /** Inside the daily session: the coach's natural end goes back to the session by itself (no tap; the between-blocks card follows). */ autoEnd?: boolean; /** BUILD-PLAN phase 6: presentation by mastery (channelPlan.ts) — the strong channel, this week's mix, the day. */ chan?: RunChan; /** The coach moved to a step (today's plan keeps it: resume at the cell). */ onCoachStep?: (step: number) => void; /** An item changed without a take (the plateau's ceiling). */ onItem?: (st: ItemState) => void; /** The order of keys in a topic session (owner 2026-11-21: chromatic, or the circle of fifths up / down). */ onKeyOrder?: (o: KeyOrder) => void; /** SPEC-COACH-2 §3: where the player stands (self-report, level test) — the coach's start. */ coachBg?: CoachBackground; /** The practice coach (coach.ts): one family as a continuous, climbing, hands-free session; `queue` is unused. */ coach?: FamilyDef; /** The coach reports the item being played (the screen's title). */ onTitle?: (t: string) => void; /** "I use a different fingering": the player's own numbers per item, and the change. */ own?: OwnFingerings; onOwn?: (o: OwnFingerings) => void; /** B7: the velocity range widened from a real MIDI take. */ onCalRefine?: (c: DrillCalibration) => void; atTarget?: boolean; onIndex?: (i: number) => void; lang: Lang; ds: DrillSettings; cal: DrillCalibration; queue: Drill[]; start: number; items: Record<string, ItemState>; onTake: DrillsProps['onTake']; onEnd: (takes: number, clean: number) => void; headphones?: boolean; onHeadphones?: (h: boolean) => void; kit?: Settings['drumKit'] }) {
   const [beat, setBeat] = useState(-1);
   const tx = T[lang];
   // Owner 2026-11-25: stopped mid-way, the run continues the same day where it stopped — the coach's saved state over the
@@ -1738,6 +1740,13 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
   const hfTimer = useRef<number | null>(null);
   const hfSpeech = useRef<AbortController | null>(null);
   const hfAction = useRef<(() => void) | null>(null);
+  // SPEC-FINGERING (0.182): where a fingering broke this run (item → stop; the ladder never rises above it), the open
+  // train run (the broken spot alone, fingering shown: free time, then up the tempo ladder to the stop), and the manual
+  // offer (a run with the hands-free flow off)
+  const fgStops = useRef<Record<string, FingerStop>>({});
+  const fgShadowed = useRef(new Set<string>());
+  const [fgTrain, setFgTrain] = useState<{ st: TrainState; d: Drill; m: TakeMetrics | null } | null>(null);
+  const [fgOfferStop, setFgOfferStop] = useState<FingerStop | null>(null);
   // SPEC-FINGERING F2 / F3 shadow mode (§16.2): on a calibration account only (the server's flag), a neutral label
   // question at the top straight take when its tempo is in a shadow unit's band, and the any-time slip mark. The take's
   // trace is recorded once the window closes (with the answer). Every other account: nothing changes.
@@ -2189,6 +2198,8 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
     const l = sp ? spotLine(takeDrill, sp.spots, clickBpm) : null;
     return l ? { ...m, mistake: l } : m;
   };
+  /** The goal a take is "slower" against: under a fingering stop, never above one mark below the stop (§9.2.3). */
+  const fgGoal = (id: string, goal: number) => (fgStops.current[id] ? Math.min(goal, resumeBpm(fgStops.current[id].stopBpm)) : goal);
   const done = (m: TakeMetrics, _played: PlayedNote[], frames?: TakeFrames, diagPlayed?: PlayedNote[]) => {
     lastPlayed.current = _played;
     playedSpec.current = drill.spec;
@@ -2227,7 +2238,7 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
     afterVoid.current = null;
     const kind: TakeKind = wasVoid ? 'normal' : coach && cTake
       ? cTake.challenge ? 'challenge' : cTake.probe ? 'probe' : (ksNow?.warmLeft ?? 0) > 0 ? (ksNow?.review ? 'review' : 'retention') : cTake.kind === 'warmup' ? 'retention' : cTake.kind === 'review' ? 'review' : 'normal'
-      : bpm < (stateOf(drill).goalBpm ?? 0) * 0.99 ? 'slow' : 'normal';
+      : bpm < fgGoal(drill.itemId, stateOf(drill).goalBpm ?? 0) * 0.99 ? 'slow' : 'normal';
     // drums and voice never (their notes are not a pitched line); the input as it really was
     // SPEC-FINGERING F1b (trace v4): the cell, the fingering signature and the cell's cold take (today's rule plus the
     // interim sounding mark); recorded only — nothing in practice reads them yet
@@ -2238,6 +2249,19 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
     // §8: the trace v5 carries the diagnosis (a gate pass `wv`, a near miss `wvN`)
     const trace = trace0 ? withDiagTrace(trace0, dg) : null;
     let dgKept = false;
+    // SPEC-FINGERING (0.182): a break at a crossing that makes T2 fire stops the ladder here (list runs; never in a coach,
+    // a checkpoint, with the setting off, or twice for one item in a run). Read before this take joins the store.
+    // Shadow until the owner's precision check (§16.2): FINGER_TRAIN_LIVE off → only a log of what would have stopped.
+    const fgSeen = !!trace && (!!fgStops.current[drill.itemId] || fgShadowed.current.has(drill.itemId));
+    const fgDec = stopDecision(trace && !coach && !atTarget && !fgSeen && inFingerScope(drill) && poolable(trace) ? breakStop({ trace, store: evidenceNow(), per: npbOf(drill), takeBpm: bpm }) : null, { live: FINGER_TRAIN_LIVE, dev: fgTrainDev(), offer: fgOffer, at: new Date().toISOString() });
+    if (fgDec.shadow && trace) {
+      fgShadowed.current.add(drill.itemId);
+      logStopShadow(fgDec.shadow);
+      trace.fgStopShadow = { hand: fgDec.shadow.hand, group: fgDec.shadow.group, sitePc: fgDec.shadow.sitePc, stopBpm: fgDec.shadow.stopBpm };
+    }
+    const fgStop = fgDec.live;
+    const fgTd = fgStop ? trainDrill(drill, fgStop, isOwn(own, drill.itemId) ? own?.[drill.itemId] : null) : null;
+    if (fgStop) fgStops.current[drill.itemId] = fgStop;
     // SPEC-FINGERING F9: a MIDI drum sticking take gets its own v4 trace (the drum per-note log; never pooled)
     if (isDrumDrill(drill)) {
       const dt = drumTrace(drill, m, { at: new Date().toISOString(), src: m.src ?? inputSource(drill).src, kind, bpm });
@@ -2321,7 +2345,8 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
     // BASS_AUDIT A4: a take counts toward the level only at the item's goal / the level's target tempo, never a "Slower" one.
     // SPEC-SPIRAL-PRACTICE §4.1: a qualifying take is measured cold (the coach's working takes; a list run's pulsed take
     // with the full click, never after "Slower"; licks keep today's rule)
-    const slowerTake = bpm < (st0.goalBpm ?? 0) * 0.99;
+    // SPEC-FINGERING §9.2.3 (0.182): under the run's fingering stop, "slower" is read against min(goal, the stop's T_S)
+    const slowerTake = bpm < fgGoal(drill.itemId, st0.goalBpm ?? 0) * 0.99;
     const coldOk = coach ? coldOkOf(cTake, !!coachRef.current?.probe) : (!drill.click || drill.click === 'all') && !slowerTake && drill.spec.family !== 'licks';
     const lad = applyTake(st0, m, bpm, new Date().toISOString(), ds, { targetBpm: itemTargetBpm(drill), slower: slowerTake, channel: channelOf(drill, st0), activeMs: drillTakeMs(drill, bpm), vary: hasDrawTable(drill.spec), ...takeKindOf(coach ? cTake : null), ...(coldOk ? { coldOk: true } : {}) });
     notePresented(drill, m.verdict === 'clean');
@@ -2343,11 +2368,25 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
     // the diagnosis rides on the result; its line shows when it is a fast-path one or its case is at the Line stage
     setRes({ m: withDiag(m, dg), lad, played: diagPlayed ?? _played, ...(spots ? { shown: shownResult(withDiag(mLine, dg), spots) } : {}) });
     if (coach) return coachNext(mLine, drillXp(m), dLine ? { gradedLine: dLine } : undefined);
+    if (fgStop && !hfOn) setFgOfferStop(fgTd ? fgStop : null);
     if (hfOn) {
       const nextD = queue[i + 1];
       const nextTx = nextD ? (lang === 'he' ? ` עכשיו: ${nextD.title.he}.` : ` Now: ${nextD.title.en}.`) : lang === 'he' ? ' זה הכול לרשימה.' : ' That is the list.';
+      // SPEC-FINGERING (0.182): it caught at a crossing — one line, then the train run counts in by itself (no click)
+      if (fgStop && fgTd) {
+        hfMiss.current = 0;
+        return hfSchedule(stopLine(fgStop.sitePc, fgStop.down, fgStop.hand, fgStop.stopBpm), m.verdict === 'clean', () => openTrain(fgStop, fgTd));
+      }
       if (m.verdict === 'clean') {
         hfMiss.current = 0;
+        // the run's fingering stop: held there, on to the next item (never the same tempo again)
+        if (lad.next.action === 'raise' && heldByStop(drill.itemId, lad.next.bpm, fgStops.current)) {
+          const sb = fgStops.current[drill.itemId].stopBpm;
+          // below the stop: up to the stop itself; at the stop: held, on to the next item
+          if (bpm < sb) return hfSchedule(trainFaster(sb), true, () => (setRes(null), setBpm(sb), setAgain(true), setTake((t) => t + 1)));
+          const nt = nextD ? { he: `עכשיו: ${nextD.title.he}.`, en: `Now: ${nextD.title.en}.` } : { he: 'זה הכול לרשימה.', en: 'That is the list.' };
+          return hfSchedule(stopHeld(sb, nt), true, () => go(i + 1, true));
+        }
         // practice flows by default (owner 2026-11-25: no "continuous" switch): the ladder's raise climbs at once
         if (lad.next.action === 'raise')
           return hfSchedule({ he: `נקי. מהר יותר: ♩${lad.next.bpm}.`, en: `Clean. Faster: ♩${lad.next.bpm}.` }, true, () => (setRes(null), setBpm(lad.next.bpm), setAgain(true), setTake((t) => t + 1)));
@@ -2362,7 +2401,39 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
       return hfSchedule({ he: `נחזור לזה אחר כך.${nextTx}`, en: `We'll come back to this.${nextTx}` }, false, () => go(i + 1, true));
     }
     // (the same rule by hand: a clean take never lowers the tempo, a miss drops by the measured amount, "almost" holds)
-    setBpm((b) => (m.verdict === 'clean' ? Math.max(b, lad.next.bpm) : m.verdict === 'almost' ? b : afterMiss(b, npbOf(drill))));
+    setBpm((b) => (m.verdict === 'clean' ? clampToStop(drill.itemId, Math.max(b, lad.next.bpm), fgStops.current) : m.verdict === 'almost' ? b : afterMiss(b, npbOf(drill))));
+  };
+  /** SPEC-FINGERING (0.182): the train run opens on the broken spot (its first take in free time). */
+  const openTrain = (stop: FingerStop, d: Drill) => {
+    setFgOfferStop(null);
+    setRes(null);
+    setFgTrain({ st: startTrain(stop), d, m: null });
+    setAgain(true);
+    setTake((t) => t + 1);
+  };
+  /** Leave the run: the item again, one mark below the stop (it never rises above the stop this run). */
+  const closeTrain = (stop: FingerStop) => {
+    setFgTrain(null);
+    setRes(null);
+    setBpm(resumeBpm(stop.stopBpm));
+    setAgain(true);
+    setTake((t) => t + 1);
+  };
+  /** A train-run take: the run's own ladder only — never applyTake, onTake, the take analysis or any item record
+   *  (§9.8); one short line, then the next take counts in by itself. */
+  const trainDone = (m: TakeMetrics) => {
+    if (!fgTrain) return;
+    const { st } = fgTrain;
+    const r = trainNext(st, m.verdict);
+    setFgTrain({ ...fgTrain, st: r.state, m });
+    const fault = missLine(m);
+    if (!r.next) {
+      const stop = st.stop;
+      return hfSchedule(trainEnd(r.state.end ?? 'top', stop.stopBpm, resumeBpm(stop.stopBpm)), m.verdict === 'clean', () => closeTrain(stop));
+    }
+    const nx = r.next;
+    const line = nx.kind === 'free' ? trainAgain(fault) : m.verdict === 'clean' ? (st.step === 'free' ? trainClean(nx.bpm) : trainFaster(nx.bpm)) : nx.bpm === st.bpm ? trainAgain(fault) : trainSlower(fault, nx.bpm);
+    hfSchedule(line, m.verdict === 'clean', () => (setFgTrain((x) => (x ? { ...x, m: null } : x)), setAgain(true), setTake((t) => t + 1)));
   };
   const std = standardOfSpec(drill.spec);
   // Chords heard by a microphone can't be followed note by note: those items keep the timed take.
@@ -2889,6 +2960,29 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
     );
   }
   const exitLoop = () => (setLoop(null), setLoopRes(null), setRes(null), setAgain(false), setTake((t) => t + 1));
+  // SPEC-FINGERING (0.182): the train run — the broken spot alone, the fingering shown, free time then the tempo ladder
+  if (fgTrain) {
+    const { st, d: td, m: tm } = fgTrain;
+    const free = st.step === 'free';
+    const tBrief: BriefProp = { brief: { kind: `fg-train:${td.itemId}`, mode: 'play', what: TRAIN.what, how: trainHow(st.stop.hand, free ? null : st.bpm), hideMaterial: false }, open: st.takes === 0 };
+    return (
+      <div className="drill-run" data-drill={drill.itemId} data-fg-train={st.step} data-fg-train-bpm={free ? 0 : st.bpm} onClickCapture={hfTakeOver}>
+        {hfBar}
+        <p className="loop-bar" data-fg-train-bar="1">
+          <b>{TRAIN.title[lang]}</b>
+          <span>
+            <bdi dir="ltr">{free ? TRAIN.free[lang] : `♩ ${st.bpm}`}</bdi> · <bdi dir="ltr">{`♩ ${st.stop.stopBpm}`}</bdi>
+          </span>
+          <button className="link" onClick={() => (hfStop(), closeTrain(st.stop))} data-fg-train-exit="1">
+            {TRAIN.back[lang]}
+          </button>
+        </p>
+        <DrillScore drill={td} ds={{ ...ds, showFingering: true }} result={hf ? tm : null} beat={hf ? -1 : beat} lang={lang} bpm={free ? undefined : st.bpm} live={hf ? null : live} cue={!hf && counting} />
+        {!hf && free && <RubatoTake key={`${td.itemId}:fgfree:${take}`} autoStart={again} brief={tBrief} drill={td} lang={lang} cal={cal} onDone={(m) => (setBeat(-1), trainDone(m))} onBeat={setBeat} hear={false} help={null} />}
+        {!hf && st.step === 'timed' && <DrillTake key={`${td.itemId}:fg:${st.bpm}:${take}`} autoStart={again} brief={tBrief} briefAutoMs={COACH_BRIEF_MS} drill={td} bpm={st.bpm} lang={lang} cal={cal} onDone={(m) => (setBeat(-1), trainDone(m))} onBeat={setBeat} drumsOk={headphones} onDrums={onHeadphones} kit={kit} liveMarks={ds.liveMarks !== 'never'} onLive={setLive} onCount={setCounting} hear={false} help={null} />}
+      </div>
+    );
+  }
   if (loop) {
     const ld = sliceDrill(drill, loop.from, loop.to);
     const lb = loopBpm(bpm);
@@ -2952,6 +3046,22 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
     <div className="drill-run" data-drill={drill.itemId} onClickCapture={hfTakeOver}>
       {res && hfBar}
       {res && fgEl}
+      {res && !hf && fgOfferStop?.itemId === drill.itemId && (
+        <p className="fg-note" data-fg-stop="1">
+          <span>{stopLineManual(fgOfferStop.sitePc, fgOfferStop.down, fgOfferStop.hand, fgOfferStop.stopBpm)[lang]}</span>{' '}
+          <button
+            type="button"
+            className="btn ghost small"
+            onClick={() => {
+              const td = trainDrill(drill, fgOfferStop, isOwn(own, drill.itemId) ? own?.[drill.itemId] : null);
+              if (td) openTrain(fgOfferStop, td);
+            }}
+            data-fg-train-open="1"
+          >
+            {TRAIN.button[lang]}
+          </button>
+        </p>
+      )}
       {res && diagEl}
       <div className="drill-goal tempo-ladder" data-tempo-step={stage ?? 'tempo'}>
         <span className="tl-count">
