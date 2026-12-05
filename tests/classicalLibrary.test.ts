@@ -127,8 +127,8 @@ describe('the library browser (pure)', () => {
       if (xs.length) expect(nearestLevel(LIBRARY, { level: lv }, 'en')).toBeNull();
       else expect(browseLibrary(LIBRARY, { level: nearestLevel(LIBRARY, { level: lv }, 'en')! }, 'en').length).toBeGreaterThan(0);
     }
-    // the piano library has no level 0 (the guitar library has): its level-0 filter falls back to level 1
-    expect(nearestLevel(libraryFor('piano'), { level: 0 }, 'en')).toBe(1);
+    // the piano library has level 0 since the Czerny Op. 599 OMR études: its level-0 filter needs no fallback
+    expect(nearestLevel(libraryFor('piano'), { level: 0 }, 'en')).toBeNull();
     expect(nearestLevel(LIBRARY, {}, 'en')).toBeNull();
     // nothing anywhere with these filters: no fallback level
     expect(nearestLevel(LIBRARY, { level: 3, q: 'zzzz-no-such-piece' }, 'en')).toBeNull();
