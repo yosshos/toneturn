@@ -1,0 +1,180 @@
+// The spiral (owner 2026-12-05, "one engine, two axes"; SPEC-SPIRAL-PRACTICE D1 / §1 / §2.3 / §2.5): ONE visit planner,
+// parameterised by its axis.
+//  - By key: the key stays fixed and the slots are exercises (scale → thirds → arpeggio …).
+//  - By topic: the exercise kind stays fixed and the slots are keys — symmetric material (whole-tone 2, diminished 3,
+//    augmented 4 distinct transpositions; chromatic 1) rotates only among its distinct transpositions.
+// The visit logic is the same on both axes: a slot not yet acquired is blocked until ACQUIRE_CLEAN clean takes; then the
+// rotation runs over a set of 3–4 slots in visits of VISIT_TAKES takes (extended by up to VISIT_EXTRA to end on a clean
+// take); a return to a slot starts a notch under where it left (returnBpm). Slots the learner already has from earlier
+// days (the shared memory, achievement.ts) are acquired from the start. A slot finished (passed) leaves the set and the next
+// one waiting comes in. Pure: the planner keeps the state (saved with the run), the coach plays the takes.
+
+import { expectedStep } from './tempoRule';
+
+export type Axis = 'key' | 'topic';
+
+/** Clean takes that acquire a new slot (SPIRAL D1: blocked practice until 2 clean pulsed takes). */
+export const ACQUIRE_CLEAN = 2;
+/** Takes in a visit once acquired (SPIRAL §1: mini-blocks of about 3). */
+export const VISIT_TAKES = 3;
+/** A visit may run this many takes longer to end on a clean take. */
+export const VISIT_EXTRA = 2;
+/** The rotation's set: 3–4 slots (fewer for a short session or a beginner). */
+export const SET_MAX = 4;
+export const SET_MIN = 2;
+
+export interface SpiralSlot {
+  /** The slot: a key ('8') on the topic axis, an exercise (a level id) on the key axis. */
+  id: string;
+  /** Clean takes this session; takes this session; visits opened. */
+  clean: number;
+  takes: number;
+  visits: number;
+  /** Acquired (2 clean this session, or known from an earlier day). */
+  acq: boolean;
+  /** Where it left off: the tempo of its last take (♩ in its item's own note value) and that item's notes per beat. */
+  at?: number;
+  npb?: number;
+  /** Which item of the slot it left on (RH / LH …): a return picks up there. */
+  spec?: number;
+  /** Passed in this session (it leaves the rotation). */
+  done?: boolean;
+}
+
+export interface Spiral {
+  axis: Axis;
+  slots: SpiralSlot[];
+  /** The rotation's current set (slot ids), at most `size`. */
+  set: string[];
+  size: number;
+  /** The slot being played, and this visit's takes and clean takes. */
+  cur: string;
+  visitTakes: number;
+  visitClean: number;
+}
+
+/** The set's size from the session's minutes (SPIRAL §2.3: min(4, max(2, ⌊min / 4⌋))); beginners at most 2. */
+export const setSizeOf = (minutes: number, beginner = false): number => Math.min(beginner ? SET_MIN : SET_MAX, Math.max(SET_MIN, Math.floor(minutes / 4)));
+
+/** Open a spiral over slots in the order given (the planner's: in progress first). `known`: acquired on an earlier day. */
+export function spiralStart(axis: Axis, ids: string[], known: (id: string) => boolean, size = SET_MAX): Spiral {
+  const slots = ids.map((id) => ({ id, clean: 0, takes: 0, visits: 0, acq: known(id) }));
+  const set = ids.slice(0, Math.max(1, size));
+  if (slots[0]) slots[0].visits = 1;
+  return { axis, slots, set, size: Math.max(1, size), cur: ids[0] ?? '', visitTakes: 0, visitClean: 0 };
+}
+
+const slotOf = (s: Spiral, id: string): SpiralSlot | undefined => s.slots.find((x) => x.id === id);
+
+/** A return's tempo: a notch under where the slot left off (one expected step at that speed, tempoRule.ts). */
+export function returnBpm(at: number, npb: number): number {
+  const nps = (at * Math.max(0.25, npb)) / 60;
+  return Math.max(30, Math.round(at * (1 - expectedStep(nps))));
+}
+
+export interface SpiralMove {
+  s: Spiral;
+  /** The slot to play next when the visit ended (another slot), else null (stay). */
+  move: string | null;
+  /** The tempo a return starts at (a notch under where that slot left), when it was played before. */
+  at?: number;
+  spec?: number;
+}
+
+/** Fill the set up to its size with slots waiting (not done, not in the set), in order. */
+function refill(s: Spiral): void {
+  s.set = s.set.filter((id) => !slotOf(s, id)?.done);
+  for (const x of s.slots) {
+    if (s.set.length >= s.size) break;
+    if (!x.done && !s.set.includes(x.id)) s.set.push(x.id);
+  }
+}
+
+/** The next slot of the set after `id` (wrapping), never `id` itself while another is open. */
+function nextOf(s: Spiral, id: string): string | null {
+  const open = s.set.filter((x) => !slotOf(s, x)?.done);
+  if (!open.length) return null;
+  const i = open.indexOf(id);
+  for (let k = 1; k <= open.length; k++) {
+    const c = open[(Math.max(i, -1) + k) % open.length];
+    if (c !== id) return c;
+  }
+  return null;
+}
+
+function moveTo(s: Spiral, id: string): SpiralMove {
+  const x = slotOf(s, id)!;
+  x.visits++;
+  s.cur = id;
+  s.visitTakes = 0;
+  s.visitClean = 0;
+  return { s, move: id, ...(x.at !== undefined ? { at: returnBpm(x.at, x.npb ?? 1) } : {}), ...(x.spec !== undefined ? { spec: x.spec } : {}) };
+}
+
+/**
+ * After a take on the current slot: the slot's record, and whether the visit ends (the next slot and where it resumes).
+ * `timed`: a pulsed take (free time and quarters never count toward acquiring, SPIRAL D1).
+ */
+export function spiralTake(s0: Spiral, clean: boolean, timed: boolean, at: number, npb: number, spec: number): SpiralMove {
+  const s: Spiral = { ...s0, slots: s0.slots.map((x) => ({ ...x })), set: [...s0.set] };
+  const x = slotOf(s, s.cur);
+  if (!x) return { s, move: null };
+  x.takes++;
+  s.visitTakes++;
+  if (timed) {
+    x.at = at;
+    x.npb = npb;
+    x.spec = spec;
+  }
+  if (clean && timed) {
+    x.clean++;
+    s.visitClean++;
+  }
+  if (!x.acq) {
+    // blocked until acquired; then the visit ends (the rotation starts)
+    if (x.clean < ACQUIRE_CLEAN) return { s, move: null };
+    x.acq = true;
+  } else if (s.visitTakes < VISIT_TAKES || (!clean && s.visitTakes < VISIT_TAKES + VISIT_EXTRA)) return { s, move: null };
+  const nx = nextOf(s, s.cur);
+  return nx ? moveTo(s, nx) : { s, move: null };
+}
+
+/** A slot passed (the coach's rule): it leaves the rotation, the next waiting slot joins; the next slot to play. */
+export function spiralDone(s0: Spiral, id: string): SpiralMove {
+  const s: Spiral = { ...s0, slots: s0.slots.map((x) => ({ ...x })), set: [...s0.set] };
+  const x = slotOf(s, id);
+  if (x) x.done = true;
+  const before = s.set.filter((v) => v !== id);
+  const at = s0.set.indexOf(id);
+  refill(s);
+  if (s.cur !== id) return { s, move: null };
+  // the slot after it in the old order, else the first open one
+  const nx = before.find((v, i) => i >= at && !slotOf(s, v)?.done) ?? s.set.find((v) => !slotOf(s, v)?.done);
+  return nx ? moveTo(s, nx) : { s, move: null };
+}
+
+/**
+ * Keys with distinct material (owner 2026-12-05: whole-tone has 2 transpositions, diminished 3, augmented 4, chromatic 1):
+ * when every key plays an exact transposition of the first key's pitch-class set and that set repeats every d semitones
+ * (d dividing 12), only the first key of each class mod d stays (the order given is kept). Material that is not an exact
+ * transposition from key to key (a line whose register choices change its notes) keeps every key. `pcsOf(k)`: the pitch
+ * classes key k's exercise plays.
+ */
+export function distinctKeys(keys: number[], pcsOf: (k: number) => number[]): number[] {
+  if (keys.length < 2) return keys;
+  const pc = (p: number) => ((p % 12) + 12) % 12;
+  const setOf = (ps: number[]) => [...new Set(ps.map(pc))].sort((a, b) => a - b).join(',');
+  const k0 = keys[0];
+  const p0 = pcsOf(k0);
+  const at = (t: number) => setOf(p0.map((p) => p + t));
+  if (!keys.every((k) => setOf(pcsOf(k)) === at(k - k0))) return keys;
+  const d = [1, 2, 3, 4, 6].find((t) => at(t) === at(0)) ?? 12;
+  if (d === 12) return keys;
+  const seen = new Set<number>();
+  return keys.filter((k) => {
+    const cls = pc(k - k0) % d;
+    if (seen.has(cls)) return false;
+    seen.add(cls);
+    return true;
+  });
+}
