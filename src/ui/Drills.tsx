@@ -2253,7 +2253,11 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
     // a checkpoint, with the setting off, or twice for one item in a run). Read before this take joins the store.
     // Shadow until the owner's precision check (§16.2): FINGER_TRAIN_LIVE off → only a log of what would have stopped.
     const fgSeen = !!trace && (!!fgStops.current[drill.itemId] || fgShadowed.current.has(drill.itemId));
-    const fgDec = stopDecision(trace && !coach && !atTarget && !fgSeen && inFingerScope(drill) && poolable(trace) ? breakStop({ trace, store: evidenceNow(), per: npbOf(drill), takeBpm: bpm }) : null, { live: FINGER_TRAIN_LIVE, dev: fgTrainDev(), offer: fgOffer, at: new Date().toISOString() });
+    // a fault in the fingering check never breaks a take: it falls back to no stop
+    let fgDec: ReturnType<typeof stopDecision> = { live: null, shadow: null };
+    try {
+      fgDec = stopDecision(trace && !coach && !atTarget && !fgSeen && inFingerScope(drill) && poolable(trace) ? breakStop({ trace, store: evidenceNow(), per: npbOf(drill), takeBpm: bpm }) : null, { live: FINGER_TRAIN_LIVE, dev: fgTrainDev(), offer: fgOffer, at: new Date().toISOString() });
+    } catch { /* keep the no-stop default */ }
     if (fgDec.shadow && trace) {
       fgShadowed.current.add(drill.itemId);
       logStopShadow(fgDec.shadow);

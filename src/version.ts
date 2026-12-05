@@ -18,6 +18,12 @@ export interface ChangeEntry {
 /** Newest first. Keep entries short and player-facing. */
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.182.0',
+    date: '2026-12-06',
+    en: ['Piano drills: the fingering check now notes where a thumb crossing catches at speed; for now it only records in the background, ahead of a precision check', 'One content level for every exercise in every course, the base for the skill map, the daily plan and the rotation (no change yet in what you see)'],
+    he: ['תרגילי פסנתר: בדיקת האצבוע רושמת עכשיו איפה העברת אגודל נתקעת בטמפו מהיר; בינתיים רק ברקע, לפני בדיקת דיוק', 'רמת תוכן אחת לכל תרגיל בכל קורס, הבסיס למפת הכישורים, לתוכנית היומית ולרוטציה (בלי שינוי במה שרואים בינתיים)'],
+  },
+  {
     version: '0.181.0',
     date: '2026-12-06',
     en: ['Translations: about 860 new interface texts translated in Spanish, Portuguese, French, Italian, German, Japanese, Korean and Chinese'],
