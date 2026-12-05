@@ -6,6 +6,7 @@
 
 import { useMemo } from 'react';
 import { courseView, type CourseViewModel, type ProgressSources } from '../engine/progressView';
+import { courseLevelsPayload, type AreaRec } from '../engine/progressModel';
 import type { AxisStore, EarRoundStore, EarTrialStore, LevelUpLog } from '../engine/progressSources';
 import type { CourseId } from '../engine/courses';
 import type { Progress } from '../storage/progress';
@@ -49,4 +50,18 @@ export function courseLevelsOf(courses: CourseId[], progress: Pick<Progress, 'dr
     out[c] = v.interim ? null : v.level.level;
   }
   return out;
+}
+
+/** PM §2.10 `course_levels` v2, the payload friends, Compare and the teacher read: `{ [course]: { l?, u?, a: { [axis]:
+ *  AreaRec } } }`. A course with no level source yet (Ear §3.6 interim) is omitted, never sent as a level. Replaces the
+ *  old pp–ff names (courseSocial.courseLevels), which the v2 readers show as no level. */
+export function courseLevelsPayloadOf(courses: CourseId[], progress: Pick<Progress, 'drillItems' | 'vocal'>): Record<string, { l?: number; u?: string; a: Record<string, AreaRec> }> {
+  const rows = [];
+  for (const c of courses) {
+    const v = courseView(c, sourcesOf(progress));
+    if (v.interim) continue;
+    const rise = v.levelUps.filter((u) => u.area === '*').reduce<string | null>((m, u) => (!m || u.at > m ? u.at : m), null);
+    rows.push({ course: c, level: v.level.level, lastUp: rise, areas: v.areas });
+  }
+  return courseLevelsPayload(rows);
 }

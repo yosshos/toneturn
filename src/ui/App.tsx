@@ -5,7 +5,6 @@ import { SoundBlocked } from './SoundBlocked';
 import { TodayCards } from './TodayCards';
 import { GrooveEchoModes } from './lazyScreens';
 import { qualityOf } from '../audio/quality';
-import { courseLevels } from '../engine/courseSocial';
 import { techLevel, techQueue, workoutCreditsStep } from '../engine/ladderFacts';
 import { CourseContext } from './courseContext';
 import { CourseSheet } from './CourseSwitcher';
@@ -107,7 +106,7 @@ import type { DomainId } from '../engine/rating';
 import { adaptPlacement, placementLesson, puzzleBand, reviewLesson, weekId, weeklyPuzzle } from '../engine/adaptive';
 import { loadRunRungs } from './runRungStore';
 import { SkillMap } from './SkillMap';
-import { courseLevelsOf } from './courseProgress';
+import { courseLevelsOf, courseLevelsPayloadOf } from './courseProgress';
 import { NickPrompt } from './Profile';
 import { shortName } from '../engine/pathNames';
 import { PathExtras } from './lazyScreens';
@@ -288,7 +287,7 @@ import { THEMES, checkpointParts, checkpointSession, quickCheckLesson, quickChec
 import { FriendsScreen } from './lazyScreens';
 import { useWakeLock } from './useWakeLock';
 import { clearPendingFriend, friendFromHash, pendingFriend, savePendingFriend, setFriendFlash } from '../engine/shareLinks';
-import { addFriend, enablePush, refreshPush, reportGameBest, reportRating, reportStreakCover, reportStreakDays, setProfile, uploadAvatar } from '../cloud/social';
+import { addFriend, enablePush, refreshPush, reportGameBest, reportRating, reportStreakCover, reportStreakDays, setProfile, uploadAvatar, type CourseLevelRec } from '../cloud/social';
 import { freshOf, loadSeen } from '../storage/classSeen';
 import { BellButton, BellSheet, useClassInbox } from './ClassBell';
 import { answerRetest, courseHasProgress, firstWeekDay, levelOfReport, levelTested, markSetup, markTasteDone, markTasteOpened, markWinSeen, migrateCourseStart, offerDue, pickProbes, reportCourse, sessionsSince, setPersonalGoal, setupNeeded, snoozeOffer, stageOf, goalById, tasteFor, type CourseStartMap, type ProgressFacts, type SelfReport } from '../engine/courseStart';
@@ -1420,14 +1419,15 @@ export function App() {
   // SPEC-SOCIAL §2.1 (S0): the server's birth year and share level at sign-in (safety floor, 2026-12-01)
   useServerAge(user?.id, settings, updateSettings);
   const [profileErr, setProfileErr] = useState<string | null>(null);
-  // My level per course (pp … ff) goes with the profile, so friends can compare per course (owner 2026-11-09).
-  const courseLevelsJson = useMemo(() => (settings ? JSON.stringify(courseLevels(settings.courses ?? ['ear'], ratingsOf(progress))) : ''), [settings, progress]);
+  // My level per course goes with the profile, so friends and teachers compare per course (owner 2026-11-09): PM
+  // `course_levels` v2 `{l, u, a}` (SPEC-PROGRESS-MODEL §2.10), no longer the Elo pp–ff names.
+  const courseLevelsJson = useMemo(() => (settings ? JSON.stringify(courseLevelsPayloadOf(settings.courses ?? ['ear'], progress)) : ''), [settings, progress]);
   const sentProfile = useRef('');
   const sentPhoto = useRef<string | null | undefined>(undefined);
   useEffect(() => {
     if (!user || !settings) return;
     const st = settings;
-    const levels = courseLevelsJson ? (JSON.parse(courseLevelsJson) as Record<string, string>) : undefined;
+    const levels = courseLevelsJson ? (JSON.parse(courseLevelsJson) as Record<string, CourseLevelRec>) : undefined;
     const key = JSON.stringify([st.nickname, st.country, st.avatarIcon, st.avatarColor, !!st.avatarPhoto, st.privacy, st.birthYear, courseLevelsJson]);
     const photoChanged = sentPhoto.current !== (st.avatarPhoto ?? null);
     if (key === sentProfile.current && !photoChanged) return;

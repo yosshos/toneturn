@@ -269,8 +269,8 @@ export interface ProfilePatch {
   photo?: boolean | null;
   privacy?: unknown;
   birthYear?: number | null;
-  /** My level per course (pp … ff); undefined = not sent. */
-  courseLevels?: Record<string, string>;
+  /** My `course_levels` v2 (PM §2.10: `{ [course]: { l?, u?, a } }`); undefined = not sent. */
+  courseLevels?: Record<string, CourseLevelRec>;
 }
 
 /** Save my profile on the server. Throws 'nickname: taken' / 'nickname: once per 30 days' for the nickname. */
