@@ -1304,8 +1304,11 @@ function Hub({ starts, lang, ds, settings, items, head, channelStrip, onFamily, 
 }
 
 /** Owner 2026-11-21: on a topic card, in how many of the 12 keys the skill is played well (fine or strong). */
-function KeysCount({ cells, lang }: { cells?: KeyCell[] | null; lang: Lang }) {
+export function KeysCount({ cells, lang }: { cells?: KeyCell[] | null; lang: Lang }) {
   const n = (cells ?? []).filter((c) => c.status === 'ok' || c.status === 'strong').length;
+  // Owner 2026-11-29 (no discouraging zeros): before the first key is played well, say where it stands, never "0 / 12".
+  const begun = (cells ?? []).filter((c) => c.takes > 0).length;
+  if (n === 0) return <small data-keys-count={0}>{lang === 'he' ? (begun ? `סולמות: התחלתם ב-${begun}` : 'סולמות: עוד לא התחלתם') : begun ? `Keys: begun in ${begun}` : 'Keys: not started yet'}</small>;
   return <small data-keys-count={n}>{lang === 'he' ? `סולמות: ${n} / 12` : `Keys: ${n} / 12`}</small>;
 }
 

@@ -234,7 +234,7 @@ export function ProjectionCard({ p, lang, gained: gainedProp }: { p: Projection;
               {r.left > 0 && <i style={{ width: `${(r.left / max) * 100}%`, background: leftC }} />}
             </span>
             {/* owner 2026-12-05: never "0/23" — the closed count once there is one, else the measured time, else the estimate */}
-            <span className="pj-n">{r.closed ? `${r.closed}/${r.cells}` : r.measured > 0 ? hrs(r.measured) : he ? `נשאר ${hrs(r.left)}` : `left ${hrs(r.left)}`}</span>
+            <span className="pj-n" data-pj-left={r.closed || r.measured > 0 ? undefined : '1'}>{r.closed ? `${r.closed}/${r.cells}` : r.measured > 0 ? hrs(r.measured) : `~${hrs(r.left)}`}</span>
           </div>
         ))}
       </div>

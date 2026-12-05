@@ -7423,6 +7423,8 @@
 "Starts practice",
 "{0}: levels",
 "Keys: {0} / 12",
+"Keys: not started yet",
+"Keys: begun in {0}",
 "Weak:",
 "No weak key right now",
 "{0}: keys",

@@ -10,6 +10,7 @@
 //      "0 / N"), and no row reads "0 of N".
 
 import { describe, expect, it } from 'vitest';
+import { readFileSync } from 'node:fs';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { historyRows, sessionKind } from '../src/engine/stats';
@@ -32,6 +33,7 @@ import { AreaProgressCard } from '../src/ui/AreaProgress';
 import { SkillMap } from '../src/ui/SkillMap';
 import { CourseContext } from '../src/ui/courseContext';
 import { ProjectionCard } from '../src/ui/ExtraCharts';
+import { KeysCount } from '../src/ui/Drills';
 
 // now (the screens read the real today): every session below is within the last two days
 const NOW = new Date();
@@ -180,9 +182,35 @@ describe('the projection on the key page shows no zero per key', () => {
     for (const lang of ['en', 'he'] as const) {
       const html = renderToStaticMarkup(createElement(ProjectionCard, { p, lang, gained: 0 }));
       expect(html).not.toMatch(/>0\/\d+</);
-      expect(html).toContain(lang === 'en' ? 'left 2 h' : 'נשאר 2 שע׳');
+      expect(html).toContain(lang === 'en' ? '~2 h' : '~2 שע׳');
       expect(html).toContain('1/23');
     }
+  });
+});
+
+describe('the per-key estimate label stays on one line', () => {
+  it('nowrap, in a column that grows with its label (fits at 320 px)', () => {
+    const css = readFileSync(new URL('../src/progress-time.css', import.meta.url), 'utf8');
+    expect(css).toMatch(/\.pj-n \{[^}]*white-space: nowrap/);
+    expect(css).toMatch(/\.pj-row \{[^}]*minmax\(40px, auto\)/);
+  });
+});
+
+describe('the Drills topic cards show no zero keys', () => {
+  it('Hand independence and every family card: before the first key is played well, never "0 / 12"', () => {
+    const cell = (key: number, status: 'untried' | 'weak' | 'ok' | 'strong', takes: number) => ({ key, mastery: status === 'untried' ? 0 : 0.4, status, takes }) as never;
+    const none = Array.from({ length: 12 }, (_, k) => cell(k, 'untried', 0));
+    const begun = none.map((c, k) => (k < 3 ? cell(k, 'weak', 2) : c));
+    for (const lang of ['en', 'he'] as const) {
+      for (const cells of [null, none, begun]) {
+        const html = renderToStaticMarkup(createElement(KeysCount, { cells, lang }));
+        expect(html).not.toMatch(/\b0 \/ 12/);
+      }
+    }
+    expect(renderToStaticMarkup(createElement(KeysCount, { cells: none, lang: 'en' }))).toContain('Keys: not started yet');
+    expect(renderToStaticMarkup(createElement(KeysCount, { cells: begun, lang: 'en' }))).toContain('Keys: begun in 3');
+    const one = begun.map((c, k) => (k === 0 ? cell(0, 'ok', 5) : c));
+    expect(renderToStaticMarkup(createElement(KeysCount, { cells: one, lang: 'en' }))).toContain('Keys: 1 / 12');
   });
 });
 
