@@ -18,6 +18,12 @@ export interface ChangeEntry {
 /** Newest first. Keep entries short and player-facing. */
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.171.0',
+    date: '2026-12-05',
+    en: ['Drills remember what you reached: By key, By topic, the daily plan and every other module share one tempo memory, so switching never restarts you from the beginning', 'By topic stays on its topic and moves through the keys in short visits, returning to a key a notch slower', 'Every session starts with a short warm-up below your tempo; warm-up takes never count against you', 'After a long break you start a little under your best, not at the very top'],
+    he: ['התרגילים זוכרים לאן הגעת: לפי סולם, לפי נושא, התוכנית היומית וכל שאר המודולים חולקים זיכרון טמפו אחד, כך שמעבר ביניהם לא מחזיר אותך להתחלה', 'לפי נושא נשאר בנושא שבחרת ועובר בין הסולמות בביקורים קצרים, וחוזר לסולם במהירות מעט נמוכה יותר', 'כל אימון מתחיל בחימום קצר מתחת לטמפו שלך, וטייקים של חימום לא נספרים לחובתך', 'אחרי הפסקה ארוכה מתחילים מעט מתחת לשיא, לא בשיא עצמו'],
+  },
+  {
     version: '0.170.0',
     date: '2026-12-05',
     en: ['Piece coach: a new end-of-session summary in plain words: how much of the piece you can play, tempo gained, accuracy rise, new bars, and the bars to work on next', 'Days in a row on a piece, shown in the summary and on the piece card', 'New badge: Steady Piece (3, 7 and 14 days on one piece)', 'A session you left without the summary is kept and shown the next time you open the piece'],
