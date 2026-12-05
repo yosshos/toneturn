@@ -29,6 +29,7 @@ import { lineShown } from '../engine/diagnose/cases';
 import { heardShare } from '../engine/diagnose';
 import { soundMark } from '../engine/diagnose/void';
 import type { Line as DiagLineT } from '../engine/diagnose/lines';
+import { shownResult, spotLine, takeSpots, type TakeSpots } from '../engine/drills/takeSpots';
 import { diagHead, fastOutcome, fastPolicy, heSays, markShown, shownLine, siblingSpecOf, takeSinks, voidLad, voidWrites, type DiagOp } from './diagFast';
 import { DiagLine, showMe } from './DiagLine';
 import { cellKeyOfId } from '../engine/fingering/cell';
@@ -2015,7 +2016,7 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
   // A checkpoint's technique part plays every item at its level's target tempo (SPEC-PATH-ROLE §4).
   const bpmOf = (d: Drill) => (atTarget ? itemTargetBpm(d) : stateOf(d).goalBpm);
   const [bpm, setBpm] = useState(() => devBpm() ?? (coach && cTake ? cTake.bpm : drill ? bpmOf(drill) : 60));
-  const [res, setRes] = useState<{ m: TakeMetrics; lad: LadderResult; voided?: boolean; played?: PlayedNote[] } | null>(null);
+  const [res, setRes] = useState<{ m: TakeMetrics; lad: LadderResult; voided?: boolean; played?: PlayedNote[]; /** Owner 2026-12-05: the result view's marks (takeSpots: where and what; the grade is `m`). */ shown?: TakeMetrics } | null>(null);
   const session = useRef(Date.now().toString(36));
   const count = useRef({ takes: saved0?.takes ?? 0, clean: saved0?.clean ?? 0, voids: 0 });
   // Phase 6 (SPEC-EAR-AND-READING §8a): presentation by mastery — fixed per take (the item's stage, the week's mix);
@@ -2051,7 +2052,7 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
   // A free-time / quarter take is measured but never moves the ladder or the level. `oneFree`: a single free take
   // asked for after a badly missed timed take.
   const [oneFree, setOneFree] = useState(false);
-  const [stageRes, setStageRes] = useState<{ m: TakeMetrics; stage: RubatoStage } | null>(null);
+  const [stageRes, setStageRes] = useState<{ m: TakeMetrics; stage: RubatoStage; shown?: TakeMetrics } | null>(null);
   /** §11.3: the last take's stretch band — one small line under the verdict (never hidden; comfort says how to stretch). */
   const [bandTip, setBandTip] = useState<TakeBand | null>(null);
   // SPEC-FINGERING §8.2 / §3.4 (calibration accounts only): the report line under the verdict, or the slip watch, or the
@@ -2172,6 +2173,13 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
     setAgain(auto);
     setTake((t) => t + 1);
   };
+  /** Owner 2026-12-05: a missed take read again for display (takeSpots) — null for a clean one. */
+  const readSpots = (m: TakeMetrics, played: readonly PlayedNote[], clickBpm: number): TakeSpots | null => (m.verdict === 'clean' || isDrumDrill(takeDrill) || takeDrill.sung ? null : takeSpots(takeDrill, m, played, clickBpm));
+  /** The take with its first fault named (display only: missLine and the coach's line read it). */
+  const withMistake = (m: TakeMetrics, sp: TakeSpots | null, clickBpm: number): TakeMetrics => {
+    const l = sp ? spotLine(takeDrill, sp.spots, clickBpm) : null;
+    return l ? { ...m, mistake: l } : m;
+  };
   const done = (m: TakeMetrics, _played: PlayedNote[], frames?: TakeFrames, diagPlayed?: PlayedNote[]) => {
     lastPlayed.current = _played;
     playedSpec.current = drill.spec;
@@ -2187,6 +2195,10 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
     const voided = fire?.cls === 'void';
     const sk = takeSinks(voided ? 'void' : fire ? 'fast-graded' : 'normal');
     const dLine = shownLine(dg);
+    // Owner 2026-12-05 (said several times: "it says I'm wrong but never where or what"): the take read again for
+    // display — the faults marked on the staff and the first one named in the line. The grade (`m`) is untouched.
+    const spots = readSpots(m, diagPlayed ?? _played, clickBpm);
+    const mLine = withMistake(m, spots, clickBpm);
     // §5.5: `playedFull` stays the presented item (the next diagnosis's previous item); `playedSpec` (the brief's contrast)
     // is what was actually played
     if (fire) playedSpec.current = siblingSpecOf(fire.sibSpec);
@@ -2316,8 +2328,8 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
     lastTake.current = { id: drill.itemId, m };
     setSel(null);
     // the diagnosis rides on the result; its line shows when it is a fast-path one or its case is at the Line stage
-    setRes({ m: withDiag(m, dg), lad, played: diagPlayed ?? _played });
-    if (coach) return coachNext(m, drillXp(m), dLine ? { gradedLine: dLine } : undefined);
+    setRes({ m: withDiag(m, dg), lad, played: diagPlayed ?? _played, ...(spots ? { shown: shownResult(withDiag(mLine, dg), spots) } : {}) });
+    if (coach) return coachNext(mLine, drillXp(m), dLine ? { gradedLine: dLine } : undefined);
     if (hfOn) {
       const nextD = queue[i + 1];
       const nextTx = nextD ? (lang === 'he' ? ` עכשיו: ${nextD.title.he}.` : ` Now: ${nextD.title.en}.`) : lang === 'he' ? ' זה הכול לרשימה.' : ' That is the list.';
@@ -2330,7 +2342,7 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
       }
       const n = ++hfMiss.current;
       // §6.1: the diagnosis line in place of the miss line (graded as any failed take)
-      const ml = dLine ? { he: dLine.he.replace(/[.]$/, ''), en: dLine.en.replace(/[.]$/, '') } : missLine(m);
+      const ml = dLine ? { he: dLine.he.replace(/[.]$/, ''), en: dLine.en.replace(/[.]$/, '') } : missLine(mLine);
       if (n === 1) return hfSchedule({ he: `${ml.he} — שוב.`, en: `${ml.en} — again.` }, false, () => (setRes(null), setAgain(true), setTake((t) => t + 1)), !!dLine);
       if (n === 2) return hfSchedule({ he: `${ml.he}. לאט יותר.`, en: `${ml.en}. Slower.` }, false, () => (setRes(null), setAgain(true), setBpm((b) => Math.max(30, Math.round(b * 0.9))), setTake((t) => t + 1)), !!dLine);
       return hfSchedule({ he: `נחזור לזה אחר כך.${nextTx}`, en: `We'll come back to this.${nextTx}` }, false, () => go(i + 1, true));
@@ -2351,7 +2363,9 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
     const after = { ...items, ...local.current };
     // §5.3: a void takes the coachAfter void branch (the state held); a graded + line take shows the line for "Not yet"
     const nx0 = coachAfter(coach, coachRef.current, { ...cTake, stage }, m, after, ds.keyOrder, Date.now(), freeOk, dl?.voidLine ? { line: { en: dl.voidLine.en, he: dl.voidLine.he, ...(dl.voidLine.say ? { say: dl.voidLine.say } : {}), quietHe: true } } : undefined);
-    const nx = dl?.gradedLine && !dl.voidLine ? { ...nx0, line: diagHead(nx0.line, dl.gradedLine) } : nx0;
+    // owner 2026-12-05: a key session's "Not yet." names the first fault (the family coach says it in its miss line)
+    const ksMiss = !!coachRef.current.ks && m.verdict !== 'clean' && m.mistake ? { en: `${m.mistake.en}.`, he: `${m.mistake.he}.`, say: [`${m.mistake.en}.`] } : null;
+    const nx = dl?.gradedLine && !dl.voidLine ? { ...nx0, line: diagHead(nx0.line, dl.gradedLine) } : ksMiss && !dl?.voidLine ? { ...nx0, line: diagHead(nx0.line, ksMiss) } : nx0;
     coachRef.current = nx.state;
     onCoachStep?.(nx.state.step);
     // The limit rule fired (BUILD-PLAN §0.2): "a ceiling for now" on the item — the matrix rests it for a few days.
@@ -2500,8 +2514,11 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
     if (st === 'quarters') void recordTakeAnalysis(takeDrill, m, QUARTERS_BPM, own).catch(() => {});
     setBandTip(onTake(next, [], Math.max(1, Math.floor(drillXp(m) / 2)), takeInfo(drill, { ...m, bpm: st === 'quarters' ? QUARTERS_BPM : 0 }, { stage: st === 'free' ? 'rubato' : 'slow', status: itemStatus(before.takes ? before : undefined, drill.startBpm, itemTargetBpm(drill)), tier: itemTier(drill) })) || null);
     setOneFree(false);
-    setStageRes({ m: withDiag(m, sdg), stage: st });
-    if (coach) coachNext(m, Math.max(1, Math.floor(drillXp(m) / 2)));
+    // owner 2026-12-05: a timed (quarters) stage take is marked and named like any take
+    const sSpots = st === 'quarters' ? readSpots(m, p, QUARTERS_BPM) : null;
+    const smLine = withMistake(m, sSpots, QUARTERS_BPM);
+    setStageRes({ m: withDiag(m, sdg), stage: st, ...(sSpots ? { shown: shownResult(withDiag(smLine, sdg), sSpots) } : {}) });
+    if (coach) coachNext(smLine, Math.max(1, Math.floor(drillXp(m) / 2)));
     else if (hfOn) {
       const redo = () => (setStageRes(null), setAgain(true), setTake((t) => t + 1));
       if (m.verdict === 'clean') {
@@ -2511,7 +2528,7 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
         return hfSchedule(line, true, redo);
       }
       const n = ++hfMiss.current;
-      const ml = missLine(m);
+      const ml = missLine(smLine);
       if (n < 3) return hfSchedule({ he: `${ml.he}. שוב, בלי למהר.`, en: `${ml.en}. Again, no rush.` }, false, redo);
       return hfSchedule({ he: 'נחזור לזה אחר כך.', en: "We'll come back to this." }, false, () => go(i + 1, true));
     }
@@ -2745,6 +2762,8 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
       );
     }
     const shownRes = res?.m ?? stageRes?.m ?? null;
+    // owner 2026-12-05: the staff marks where (takeSpots), kept until the next count-in clears the result
+    const markRes = res ? (res.shown ?? res.m) : stageRes ? (stageRes.shown ?? stageRes.m) : null;
     const bar = (
       <div className={`coach-bar ${cLine ? (cLine.clean ? 'ok' : cLine.clean === null ? 'void' : 'miss') : ''}`} data-coach-bar="1" data-coach-at={atTx} data-coach-takes={count.current.takes}>
         <p className="coach-line" aria-live="polite" data-coach-line={cLine ? '1' : '0'} {...(cLine && resLine ? { 'data-diag-line': 'bar' } : {})}>
@@ -2791,7 +2810,7 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
         <div className="drill-run coach-run" data-drill={drill.itemId} data-coach="result">
           {bar}
           {strip}
-          {faded(<DrillScore drill={stageRes?.stage === 'quarters' ? quartersDrill(drill) : ksPlay ? takeDrill : drill} ds={ds} result={res?.voided ? null : shownRes} beat={showing ? beat : -1} lang={lang} />, { result: true, clean: shownRes.verdict === 'clean' })}
+          {faded(<DrillScore drill={stageRes?.stage === 'quarters' ? quartersDrill(drill) : ksPlay ? takeDrill : drill} ds={ds} result={res?.voided ? null : markRes} beat={showing ? beat : -1} lang={lang} />, { result: true, clean: shownRes.verdict === 'clean' })}
           {bestPop}
         </div>
       );
@@ -2978,7 +2997,7 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
           )}
         </p>
       )}
-      {faded(<DrillScore drill={shownDrill(takeDrill, own)} ds={ds} result={res?.voided ? null : res?.m} beat={res && !showing ? -1 : beat} lang={lang} bpm={bpm} live={res ? null : live} loop={res ? loopSel : null} cue={!res && counting} prior={res && ghost ? prior : null} heard={res ? null : heard} />, { result: !!res, clean: res?.m.verdict === 'clean' })}
+      {faded(<DrillScore drill={shownDrill(takeDrill, own)} ds={ds} result={res?.voided ? null : (res?.shown ?? res?.m)} beat={res && !showing ? -1 : beat} lang={lang} bpm={bpm} live={res ? null : live} loop={res ? loopSel : null} cue={!res && counting} prior={res && ghost ? prior : null} heard={res ? null : heard} />, { result: !!res, clean: res?.m.verdict === 'clean' })}
       {/* Studio look: the next key and its finger (small — the fingering is a recommendation), while a fingered piano item is played. */}
       {!res && !writing && fingerKeysOn && <FingerKeys drill={shownDrill(takeDrill, own)} beat={beat} lang={lang} />}
       {drill.spec.kind === 'sl-chorus' && !res && (
@@ -3016,7 +3035,7 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
           <TakeReview drill={drill} cal={cal}
             diagLine={diagLineEl}
             voided={!!res.voided}
-            m={res.m}
+            m={res.shown?.mistake ? { ...res.m, mistake: res.shown.mistake } : res.m}
             lang={lang}
             next={res.lad.message[lang]}
             onLoop={!res.voided && loopSel && bm.length > 1 && !stage ? () => (setLoop({ from: loopSel[0], to: loopSel[1], passes: 0 }), setLoopRes(null), setAgain(true), setTake((t) => t + 1)) : undefined}

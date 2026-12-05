@@ -1089,6 +1089,8 @@ export interface TakeMetrics {
   /** FIXES-FROM-PRACTICE 13: the right notes in another octave (one hand, a stretch, or the whole take when it is not a
    *  keyboard shift) — the line names it (diagnose/octave.ts). MIDI takes only. */
   octave?: { shift: number; scope: 'all' | 'hand' | 'run'; hand: 'R' | 'L' | null; bar: number; line: { en: string; he: string } };
+  /** Display only (takeSpots.ts, owner 2026-12-05): the take's first fault named — "Bar 2, E♭: you played G♭ instead of G". Set by the screen after grading; never read by the grade. */
+  mistake?: { en: string; he: string };
   /** Pedalling drills (MIDI CC64): changes done right / total; per change (MEASUREMENT-AUDIT B5) for the marks. */
   pedal?: { ok: number; total: number; pass: boolean; perChange?: { beat: number; ok: boolean; why?: string }[] };
   /** MEASUREMENT-AUDIT: the touch report (dynamics shape, fingers, lengths, drift, swing, chords, pedal). */

@@ -19578,4 +19578,14 @@
 "Extras and ways of answering",
 "Every topic stays on your path. Turn on extra packs, and say if you can’t sing or have no mic.",
 "Give it less room in each unit, or keep it?",
-"A new exercise, so it starts from its own tempo, slower, and climbs from there."]
+"A new exercise, so it starts from its own tempo, slower, and climbs from there.",
+"the 4th",
+"the ♭9",
+"(+{0} more)",
+"{0} hand missing{1}",
+"{0}: {1} an octave {2}{3}",
+"{0}: {1} is missing{2}",
+"{0}: an extra {1}{2}",
+"{0} came {1}{2}{3}",
+"{0}: you played {1} instead of {2}{3}",
+"Bar {0}: {1} ({2}) is missing{3}"]

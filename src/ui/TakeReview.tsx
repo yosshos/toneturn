@@ -186,6 +186,12 @@ export function TakeReview({
           </>
         )}
       </p>
+      {/* Owner 2026-12-05: the first fault named, where and what (takeSpots; the staff marks it) */}
+      {m.mistake && !voided && m.verdict !== 'clean' && (
+        <p className="tr-why-line drill-why" dir="auto" data-mistake-line="1">
+          <bdi>{m.mistake[lang]}</bdi>
+        </p>
+      )}
       {m.why[lang] && !voided && (
         <p className="tr-why-line drill-why" dir="auto">
           {isoTempo(m.why[lang])}
