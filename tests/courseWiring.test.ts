@@ -675,7 +675,9 @@ const RATCHETS: Record<string, { re: RegExp; scope?: Scope }> = {
   courseKeyedLiteral: { re: /\{\s*(?:ear|voice|keys|guitar|bass|drums|piano): [^{}\n]*?, (?:ear|voice|keys|guitar|bass|drums|piano): /g, scope: 'not-audio' },
 };
 /** Reviewed raises above the base ceilings (empty: none). */
-const RAISES: { ratchet: string; file: string; to: number; why: string }[] = [];
+const RAISES: { ratchet: string; file: string; to: number; why: string }[] = [
+  { ratchet: 'courseListLiteral', file: 'engine/badgeCatalog.ts', to: 28, why: 'badge P06 Steady Piece (owner-approved 2026-12-05): the piece coach courses, keys and guitar; pinned by DECIDE' },
+];
 /** Reviewed pattern edits against the base (stale once main has the new pattern). */
 const PATTERN_CHANGES: { ratchet: string; why: string }[] = [];
 /** Reviewed new ratchets the base does not have yet (stale once main has them). */
@@ -977,6 +979,7 @@ const DECIDE = {
   'INSTRUMENT_COURSES': { ear: false, voice: false, keys: true, guitar: true, bass: true, drums: true },
   'badge F09': { ear: false, voice: false, keys: true, guitar: true, bass: true, drums: false },
   'badge F10': { ear: false, voice: true, keys: true, guitar: true, bass: true, drums: false },
+  'badge P06': { ear: false, voice: false, keys: true, guitar: true, bass: false, drums: false },
   'badge F11': { ear: true, voice: false, keys: true, guitar: true, bass: true, drums: false },
   'badge F12': { ear: false, voice: true, keys: true, guitar: true, bass: true, drums: false },
   'badge F16': { ear: false, voice: false, keys: false, guitar: true, bass: true, drums: false },
@@ -1035,6 +1038,7 @@ const LITERAL_LISTS: ListSite[] = [
   { file: 'engine/badgeCatalog.ts', anchor: 'S({ id: \'F09\', slug: \'all-twelve-keys\', family: ', name: 'badge F09 courses', decide: 'badge F09', space: 'course', why: 'SPEC-BADGES decides per badge' },
   { file: 'engine/badgeCatalog.ts', anchor: 'measure: (c) => single(minDated((', name: 'badge F09 measure', decide: 'badge F09', space: 'course', why: 'twin of F09 courses' },
   { file: 'engine/badgeCatalog.ts', anchor: 'S({ id: \'F10\', slug: \'first-chorus\', family: \'F\'', name: 'badge F10 courses', decide: 'badge F10', space: 'course', why: 'SPEC-BADGES decides per badge' },
+  { file: 'engine/badgeCatalog.ts', anchor: 'S({ id: \'P06\', slug: \'steady-piece\', family: ', name: 'badge P06 courses', decide: 'badge P06', space: 'course', why: 'SPEC-SESSION-SUMMARY §9.3: the piece coach runs in keys and guitar only' },
   { file: 'engine/badgeCatalog.ts', anchor: 'S({ id: \'F11\', slug: \'first-transcription\', fami', name: 'badge F11 courses', decide: 'badge F11', space: 'course', why: 'SPEC-BADGES decides per badge' },
   { file: 'engine/badgeCatalog.ts', anchor: 'S({ id: \'F12\', slug: \'first-lick\', family: \'F\', ', name: 'badge F12 courses', decide: 'badge F12', space: 'course', why: 'SPEC-BADGES decides per badge' },
   { file: 'engine/badgeCatalog.ts', anchor: 'for (const l of LICKS) for (const inst of ', name: 'lick-id map (F12)', rule: 'union:LickInstrument' },
@@ -1434,6 +1438,8 @@ describe('R3 course wiring: every course is handled explicitly everywhere', () =
     // main before the merge: lacks the new ratchets, and has the old patterns of the edited ones
     const oldMain = drop(cur, newNames);
     for (const r of PATTERN_CHANGES) oldMain.patterns[r.ratchet] = `${cur.patterns[r.ratchet]}(?!x)`;
+    // main before the merge also lacks the reviewed raises (each sat one below its new ceiling there)
+    for (const r of RAISES) oldMain.ceilings[r.ratchet] = { ...oldMain.ceilings[r.ratchet], [r.file]: r.to - 1 };
     const before: Base = { file: oldMain, from: 'old main' };
     // a stub counter (review round 5 B1): main's pattern on today's tree counts what the current pattern counts
     const stub: Counter = (re) => {

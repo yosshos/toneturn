@@ -379,7 +379,7 @@
    "cloud/challenges.ts": 1,
    "engine/analysis/insightCards.ts": 6,
    "engine/analysis/keyMastery.ts": 1,
-   "engine/badgeCatalog.ts": 27,
+   "engine/badgeCatalog.ts": 28,
    "engine/badgeCtx.ts": 1,
    "engine/badgeLicks.ts": 1,
    "engine/badgeMigrate.ts": 1,

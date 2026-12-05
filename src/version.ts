@@ -18,6 +18,12 @@ export interface ChangeEntry {
 /** Newest first. Keep entries short and player-facing. */
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.170.0',
+    date: '2026-12-05',
+    en: ['Piece coach: a new end-of-session summary in plain words: how much of the piece you can play, tempo gained, accuracy rise, new bars, and the bars to work on next', 'Days in a row on a piece, shown in the summary and on the piece card', 'New badge: Steady Piece (3, 7 and 14 days on one piece)', 'A session you left without the summary is kept and shown the next time you open the piece'],
+    he: ['מאמן יצירות: סיכום חדש בסוף הסשן במילים פשוטות: כמה מהיצירה אתה מנגן, כמה עלה הטמפו והדיוק, תיבות חדשות, ואילו תיבות לעבוד עליהן', 'ימים ברצף על יצירה, בסיכום ועל כרטיס היצירה', 'תג חדש: יצירה יציבה (3, 7 ו-14 ימים על אותה יצירה)', 'סשן שיצאת ממנו בלי סיכום נשמר ומוצג בפעם הבאה שתפתח את היצירה'],
+  },
+  {
     version: '0.169.0',
     date: '2026-12-05',
     en: ['Drills by topic stays on the topic you chose: if a key needs its scale first, you play it as a short lead-in, then the arpeggio in that key', 'Toni says why: arpeggios build on the scale'],
