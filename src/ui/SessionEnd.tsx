@@ -189,9 +189,12 @@ export interface SessionEndProps {
   levelUps?: readonly LevelUp[];
   /** SPEC-BADGES §6.1–6.2: this session's badge moment, shown here at the session end (App picks it, one per session). */
   badges?: SessionBadges | null;
+  /** SPEC-BADGES §6: the badge moment was shown (card dismissed, or the level-up carrying it closed) — the host clears
+   *  it so a remount of this screen never shows the card twice. */
+  onBadgesShown?: () => void;
 }
 
-export function SessionEnd({ lang, reward: r, momentum, feedback, onShare, onDone, onTotals, onRaiseGoal, levelUps, badges }: SessionEndProps) {
+export function SessionEnd({ lang, reward: r, momentum, feedback, onShare, onDone, onTotals, onRaiseGoal, levelUps, badges: badgesIn, onBadgesShown }: SessionEndProps) {
   const shown = useCountUp(r.minutes);
   const course = useCourse().active;
   // PM §6.24: the one big moment is a level-up first; the session began about `minutes` ago (plus a margin for saves)
@@ -218,6 +221,15 @@ export function SessionEnd({ lang, reward: r, momentum, feedback, onShare, onDon
     if (moments > 0) setLed(true);
   }, [moments]);
   const [cardDone, setCardDone] = useState(false);
+  // this screen keeps the moment it got after the host clears it (shown once); a remount gets none
+  const [badges, setBadges] = useState<SessionBadges | null>(badgesIn ?? null);
+  useEffect(() => {
+    if (badgesIn) setBadges(badgesIn);
+  }, [badgesIn]);
+  const badgesOver = !!badges && (cardDone || (led && moments === 0));
+  useEffect(() => {
+    if (badgesOver) onBadgesShown?.();
+  }, [badgesOver]); // eslint-disable-line react-hooks/exhaustive-deps
   const luBadges = badges && (moments > 0 || led) ? levelUpAlsoBadges(badges, Math.max(0, moments - 1)) : [];
   const cardNow = !!badges && moments === 0 && !led && !cardDone;
   const shownBadges = !badges ? 0 : moments > 0 || led ? luBadges.length + [badges.badge, ...badges.also].filter((x) => x.def.family === 'L').length : 1 + badges.also.length;

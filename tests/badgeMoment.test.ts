@@ -34,6 +34,28 @@ describe('where the badge moment shows', () => {
     expect(se).toContain('<BadgeCard badge={badges.badge}');
     expect(se).toContain('alsoBadges={luBadges.map');
   });
+
+  it('remount: once shown, the host clears the moment, so a new SessionEnd mount gets no card (review fix)', () => {
+    const se = readFileSync('src/ui/SessionEnd.tsx', 'utf8');
+    // the host clears its state when the screen reports the moment shown
+    expect(app).toContain('onBadgesShown: () => setSessionBadges(null)');
+    // the screen reports it when the card is dismissed or the level-up carrying the badges closes
+    expect(se).toContain('const badgesOver = !!badges && (cardDone || (led && moments === 0));');
+    expect(se).toContain('if (badgesOver) onBadgesShown?.();');
+    // the screen keeps its own copy (shelf line stays on this mount); a remount starts from the host's (cleared) prop
+    expect(se).toContain('useState<SessionBadges | null>(badgesIn ?? null)');
+    // host model: mount 1 shows the card, dismiss clears the host, mount 2 shows nothing
+    let host: SessionBadges | null = { badge: { def: { id: 'F04', family: 'F' } } as unknown as EarnedBadge, also: [], more: 0 };
+    const mount = () => {
+      let local = host;
+      let cardDone = false;
+      return { card: () => !!local && !cardDone, dismiss: () => { cardDone = true; host = null; } };
+    };
+    const m1 = mount();
+    expect(m1.card()).toBe(true);
+    m1.dismiss();
+    expect(mount().card()).toBe(false);
+  });
 });
 
 describe('one moment: the level-up leads, the badges join its Also line', () => {

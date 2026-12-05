@@ -5433,7 +5433,7 @@ export function App() {
           run={wrun}
           subs={workoutSubs}
           endCard={styleCardEl()}
-          end={wrun.finished ? { ...sessionEndOf(wrun), badges: s.cleanView ? null : sessionBadges } : undefined}
+          end={wrun.finished ? { ...sessionEndOf(wrun), badges: s.cleanView ? null : sessionBadges, onBadgesShown: () => setSessionBadges(null) } : undefined}
           resumable={blockResumable(wrun)}
           onPlusFive={() => {
             // §4: one more block of the most needed area, 5 minutes, run at once
