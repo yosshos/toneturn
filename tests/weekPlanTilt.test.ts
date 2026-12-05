@@ -251,7 +251,7 @@ describe('§1 the teacher weekly plan', () => {
 describe('§2 the coach suggestion on Today', () => {
   it('the Today card sits under the workout card, tilt only, gone once answered', () => {
     const app = readFileSync(new URL('../src/ui/App.tsx', import.meta.url), 'utf8');
-    expect(app).toMatch(/focusLabel=\{focusLabelOf\(wFocus\)\}\s*\/>(\s*\{\/\*[^*]*\*\/\})+\s*\{wFocus === 'plan' && !todayEdits && !tmplRaw && s\.drills\?\.inWorkout !== false && !\(wrun && wrun\.day === today\) && <CoachTilt today_/);
+    expect(app).toMatch(/focusLabel=\{focusLabelOf\(wFocus\)\}\s*\/>(\s*\{weekStrip && <WeekStrip [^\n]*\/>\})?(\s*\{\/\*[^*]*\*\/\})+\s*\{wFocus === 'plan' && !todayEdits && !tmplRaw && s\.drills\?\.inWorkout !== false && !\(wrun && wrun\.day === today\) && <CoachTilt today_/);
     const ui = readFileSync(new URL('../src/ui/CoachTilt.tsx', import.meta.url), 'utf8');
     expect(ui).toContain('if (today_ && (answered || !tilt)) return null;');
     expect(ui).toContain('{nudge && !today_ && (');

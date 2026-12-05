@@ -95,7 +95,7 @@ test('report a problem: from the menu and from an exercise', async ({ page }) =>
 
   // from the menu
   await page.getByRole('button', { name: 'Menu' }).first().click();
-  await page.locator('[data-menu="report"]').click();
+  await page.locator('[data-action="report"]').click();
   await expect(page.locator('.menu-sheet')).toHaveCount(0);
   await fillAndSend(page, posts, !!url, 'The menu report fixture text');
 

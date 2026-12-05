@@ -8,6 +8,7 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { NavIcon } from './Arcade';
 import { Logo } from './brand/Logo';
 import { Icon } from './icons';
+import { openReportSheet, REPORT_TX } from './ReportProblem';
 import { isHere, navCtxOf, navTree, sectionOf, type NavId, type NavSection, type SectionKey } from './navRegistry';
 
 // 2026-12-04 (owner): every item comes from the navigation registry (navRegistry.ts), the same lists the screens' own
@@ -148,6 +149,15 @@ export function Sidebar({ route, lang, onNav, badges, me, extra }: { route: stri
         {zone('check')}
         <div className="sn-hr" />
         {zone('settings')}
+        {/* Report a problem (closed beta): an action, not a screen, so it is not a registry entry; the phone menu sheet has the same row */}
+        <div className="sn-sec">
+          <div className="sn-row">
+            <button className="sn-item" onClick={() => openReportSheet('menu')} title={REPORT_TX[lang === 'he' ? 'he' : 'en'].title} data-action="report">
+              <Icon k="flag" size={20} />
+              <span className="sn-label">{REPORT_TX[lang === 'he' ? 'he' : 'en'].title}</span>
+            </button>
+          </div>
+        </div>
       </div>
       {extra && <div className="sn-extra">{extra}</div>}
       <div className="sn-foot">

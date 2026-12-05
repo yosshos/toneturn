@@ -116,8 +116,11 @@ const sideChildren = (m: (typeof MODES)[number], route: string, lang: 'en' | 'he
   find(sidebar(m, route, lang), (e) => hasClass(e, 'sn-sub'))
     .flatMap((sub) => find(sub, isButton))
     .map((e) => keyOf(e, 'data-nav'));
-const sideHeads = (m: (typeof MODES)[number]) => find(sidebar(m, 'home'), (e) => isButton(e) && hasClass(e, 'sn-item')).map((e) => keyOf(e, 'data-nav'));
-const sideHeadNames = (m: (typeof MODES)[number], lang: 'en' | 'he') => find(sidebar(m, 'home', lang), (e) => isButton(e) && hasClass(e, 'sn-item')).map((e) => [keyOf(e, 'data-nav'), textOf(e).trim()] as const);
+/** An action row (data-action: Report a problem) opens a sheet, not a screen: outside the registry, checked on its own below. */
+const isAction = (e: { attrs: Record<string, string> }) => 'data-action' in e.attrs;
+const sideHeads = (m: (typeof MODES)[number]) => find(sidebar(m, 'home'), (e) => isButton(e) && hasClass(e, 'sn-item') && !isAction(e)).map((e) => keyOf(e, 'data-nav'));
+const sideHeadNames = (m: (typeof MODES)[number], lang: 'en' | 'he') => find(sidebar(m, 'home', lang), (e) => isButton(e) && hasClass(e, 'sn-item') && !isAction(e)).map((e) => [keyOf(e, 'data-nav'), textOf(e).trim()] as const);
+const sideActions = (m: (typeof MODES)[number]) => find(sidebar(m, 'home'), isAction).map((e) => e.attrs['data-action']);
 /** The Practice page's place cards and tools strip (data-hub keys; a place's key is its Practice row). */
 const ROW_TO_ID: Record<string, string> = { lessons: 'learned', games: 'gamelist' };
 /** Two learners: a fresh one, and one who has practised (a card shown only after practice must be in the side menu too). */
@@ -168,7 +171,7 @@ const sheetRows = (m: (typeof MODES)[number], lang: 'en' | 'he' = 'en') => once(
   const { html, hosts } = treeOf(m, MenuSheet as (p: ReturnType<typeof sheetProps>) => ReactNode, sheetProps(rec, lang));
   const dom = parseDom(html);
   const rows = new Set([...find(dom, (e) => 'data-menu' in e.attrs || hasClass(e, 'menu-link')), ...find(dom, (e) => hasClass(e, 'menu-links')).flatMap((nav) => find(nav, isButton))]);
-  return { rows: descendants(dom).filter((e) => rows.has(e)), hosts };
+  return { rows: descendants(dom).filter((e) => rows.has(e) && !isAction(e)), actions: find(dom, isAction).map((e) => e.attrs['data-action']), hosts };
 });
 const sheet = (m: (typeof MODES)[number], lang: 'en' | 'he' = 'en') => sheetRows(m, lang).rows.map((e) => keyOf(e, 'data-menu'));
 /** Each menu-sheet row's name as the sheet writes it. */
@@ -209,7 +212,7 @@ describe('side menu ⇄ in-screen menus (navRegistry.ts)', { timeout: 120_000 },
           expect(opened(h), `${name(m)} ${who}: the "${key}" card`).toEqual(id === 'gamelist' ? [] : [id]);
         }
       }
-      const rows = sheetRows(m).hosts.filter((h) => 'data-menu' in h.props || h.cls.includes('menu-link'));
+      const rows = sheetRows(m).hosts.filter((h) => ('data-menu' in h.props || h.cls.includes('menu-link')) && !('data-action' in h.props));
       expect(rows.map((h) => String(h.props['data-menu'])), name(m)).toEqual(sheet(m));
       for (const h of rows) expect(opened(h), `${name(m)}: menu row ${String(h.props['data-menu'])}`).toEqual([h.props['data-menu']]);
       for (const route of ['arcade', 'tuner', 'diagnostics', 'insights']) {
@@ -256,6 +259,8 @@ describe('side menu ⇄ in-screen menus (navRegistry.ts)', { timeout: 120_000 },
         expect(sh, `${name(m)} ${lang}`).toEqual(sheet(m, 'en'));
         expect(sideChildren(m, 'diagnostics', lang), name(m)).toEqual(CHECK_LINKS.map((e) => e.id));
         for (const e of YOU_LINKS) expect(reach.has(e.id), e.id).toBe(true);
+        // action rows (Report a problem): the sheet and the side menu hold the same ones
+        expect(sheetRows(m, lang).actions, `${name(m)} ${lang} actions`).toEqual(sideActions(m));
       }
   });
   it('Progress: the side menu lists the Progress page links, in their order; App renders them from the registry', () => {
@@ -350,7 +355,8 @@ describe('side menu ⇄ in-screen menus (navRegistry.ts)', { timeout: 120_000 },
     expect(count(src('Arcade.tsx'), /\bpt-tile\b(?!-)/g), 'pt-tile in Arcade.tsx').toBe(1);
     expect(count(src('Arcade.tsx'), /\bpt-tool\b(?!-)/g), 'pt-tool in Arcade.tsx').toBe(1);
     expect(count(src('Menu.tsx'), /data-menu=/g), 'data-menu= in Menu.tsx').toBe(1);
-    expect(count(src('Menu.tsx'), /\bmenu-link\b(?!-)/g), 'menu-link in Menu.tsx').toBe(1);
+    // plus one per action row (data-action: Report a problem), which opens a sheet and is checked against the side menu above
+    expect(count(src('Menu.tsx'), /\bmenu-link\b(?!-)/g), 'menu-link in Menu.tsx').toBe(1 + count(src('Menu.tsx'), /data-action=/g));
     // the old literal lists (Sidebar TOOLS / PLACE_NAV, PlayScreen's tools array, the menu sheet's rows, the palette NAV)
     expect(src('Sidebar.tsx')).not.toMatch(/PLACE_NAV|TOOLS_GUITAR|TOOLS_KEYS|children: \[/);
     expect(src('Arcade.tsx')).not.toMatch(/\['tuner', 'chordfinder'/);

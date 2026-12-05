@@ -119,7 +119,7 @@ export function MenuSheet({ t, settings, user, onClose, onNavigate, onSettings, 
               onClose();
               openReportSheet('menu');
             }}
-            data-menu="report"
+            data-action="report"
           >
             <span className="ml-icon" aria-hidden="true">
               <Icon k="flag" size={20} />
