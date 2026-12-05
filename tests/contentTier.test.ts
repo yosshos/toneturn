@@ -1,14 +1,12 @@
 // The canonical content-tier table (src/engine/contentTier.ts; SPEC-SKILL-MAP §4.1, SM-MAP-3): every exercise of every
 // course has a tier; the spec tables (SM Appendix B, §4.2, §4.1 anchors, SPEC-SCALE-SWITCHING §2) match the module; every
-// disagreement between two spec sources is listed and justified; the level test orders its starts by the table and keeps
-// its results on the pre-table tiers.
+// disagreement between two spec sources is listed and justified. No caller reads the table yet (zero behaviour change).
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { COURSE_IDS } from '../src/engine/courses';
 import { families } from '../src/engine/drills/plan';
-import { strandsFor } from '../src/engine/drills/levelTest';
 import { appendixB, contentTier, contentTierOf, earContentTiers, JUSTIFIED_CONFLICTS, legacyLevelTier, levelContentTiers, rungHomeTier, TIER_OVERRIDE, tierOfGrade, voiceContentTiers } from '../src/engine/contentTier';
-import { instrumentOfCourse, levelTierOf, startRungTier } from '../src/engine/testPlacement';
+import { instrumentOfCourse } from '../src/engine/testPlacement';
 import type { CourseId } from '../src/engine/courses';
 
 /** Every exercise of a course (the test maps courses; the module stays course-agnostic, courseWiring ratchets). */
@@ -114,16 +112,10 @@ describe('disagreements between spec sources', () => {
   });
 });
 
-describe('the level test (the only replacement)', () => {
-  it('starts order steps by the table; results keep the pre-table tiers', () => {
-    let differs = 0;
-    for (const x of strandsFor('piano', 'both')) {
-      x.rungs.forEach((r, i) => {
-        expect(startRungTier(x, i)).toBe(contentTier(r.level, r.spec) ?? legacyLevelTier(r.level));
-        expect(levelTierOf(r.level, r.spec ?? 0)).toBe(legacyLevelTier(r.level));
-        if (startRungTier(x, i) !== levelTierOf(r.level)) differs++;
-      });
-    }
-    expect(differs).toBeGreaterThan(0);
+describe('the spec parser fails with the section named', () => {
+  it('a missing heading names the doc section', () => {
+    expect(() => parseAppendixB('# nothing here', ALL_FAMS)).toThrow(/SPEC-SKILL-MAP\.md Appendix B/);
+    expect(() => parseSection42('# nothing here')).toThrow(/§4\.2/);
+    expect(() => parseSwitching('# nothing here')).toThrow(/SPEC-SCALE-SWITCHING\.md §2/);
   });
 });

@@ -17,8 +17,9 @@
 //
 // API: `contentTierOf(id, option?)` (a level id, `vocal:<ref>`, an Ear `topic:level`, or a family / topic id → the
 // family's lowest level, its range over the levels), `contentTier(id, option?)` (the number), `levelContentTiers(fams)` /
-// `voiceContentTiers()` / `earContentTiers()` (every exercise with its entry), `legacyLevelTier(id)` (the pre-table interim rule, frozen for the level
-// test's one-time migration seed so a seed already written on one device is reproduced on the next).
+// `voiceContentTiers()` / `earContentTiers()` (every exercise with its entry), `legacyLevelTier(id)` (the pre-table interim
+// rule, for the derived entries and the audit). No caller reads the table yet: the level test, area levels, the path and
+// the daily plan switch in a later release (docs/research/CONTENT-TIER-AUDIT.md §6).
 
 import { inCourse } from './courses';
 import { DEFAULT_DRILL_SETTINGS } from './drills/types';
@@ -335,8 +336,8 @@ export function rungHomeTier(levelId: string, option?: number): { tier: number; 
 
 const LEGACY = new Map<string, number | null>();
 /**
- * The pre-table interim rule (testPlacement.ts `levelTierOf` until 0.180): the level's path rating as a T tier, else its
- * item's tempo tier. Kept only where a value already written must be reproduced (the level test's migration seed).
+ * The pre-table interim rule (the same as testPlacement.ts `levelTierOf`, which the level test still uses): the level's
+ * path rating as a T tier, else its item's tempo tier. The derived entries and the audit's old-vs-new comparison read it.
  */
 export function legacyLevelTier(levelId: string): number | null {
   if (LEGACY.has(levelId)) return LEGACY.get(levelId)!;

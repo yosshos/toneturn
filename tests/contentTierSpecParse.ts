@@ -16,13 +16,21 @@ export interface SpecCell {
 /** family → level number (or '*' for the whole family) → cell. */
 export type AppendixB = Map<string, Map<number | '*', SpecCell>>;
 
-const section = (md: string, from: RegExp, to: RegExp): string => {
+/** A spec section by its heading; a missing heading fails with the doc and section named (the spec was renamed or
+ *  restructured: update the parser here and the table in src/engine/contentTier.ts together). */
+const section = (md: string, from: RegExp, to: RegExp, where: string): string => {
   const a = md.search(from);
-  if (a < 0) throw new Error(`section ${from} not found`);
+  if (a < 0) throw new Error(`contentTier spec parse: ${where} — heading ${from} not found. Was the section renamed or moved? Update tests/contentTierSpecParse.ts and src/engine/contentTier.ts together.`);
   const rest = md.slice(a);
   const b = rest.slice(1).search(to);
-  return b < 0 ? rest : rest.slice(0, b + 1);
+  if (b < 0) throw new Error(`contentTier spec parse: ${where} — the end marker ${to} after it was not found, so the section's extent is unknown.`);
+  return rest.slice(0, b + 1);
 };
+/** Fails with the section named when a parsed table comes back empty (its rows changed shape). */
+export function nonEmpty<T extends { size: number }>(m: T, where: string): T {
+  if (m.size === 0) throw new Error(`contentTier spec parse: ${where} — no table rows parsed. Did the table's columns or row format change?`);
+  return m;
+}
 
 const expandNums = (s: string): number[] =>
   s.split(',').flatMap((p) => {
@@ -31,7 +39,7 @@ const expandNums = (s: string): number[] =>
   });
 
 export function parseAppendixB(md: string, families: readonly string[]): AppendixB {
-  const body = section(md, /^## Appendix B\./m, /^## Appendix C\./m);
+  const body = section(md, /^## Appendix B\./m, /^## Appendix C\./m, 'docs/SPEC-SKILL-MAP.md Appendix B (content-tier proposals)');
   const out: AppendixB = new Map();
   const famRe = [...families].sort((a, b) => b.length - a.length).map((f) => f.replace(/[-]/g, '\\-')).join('|');
   const put = (fams: string[], n: number | '*', c: SpecCell) => {
@@ -71,12 +79,12 @@ export function parseAppendixB(md: string, families: readonly string[]): Appendi
       for (const n of expandNums(m[2])) put(cur, n === 0 ? '*' : n, c);
     }
   }
-  return out;
+  return nonEmpty(out, 'docs/SPEC-SKILL-MAP.md Appendix B (content-tier proposals)');
 }
 
 /** §4.2 rows of the form `| <level>[, -n] <title> | r Tk | Tj | basis |` and the k-odd / accomp / drums lists. */
 export function parseSection42(md: string): Map<string, number> {
-  const body = section(md, /^### 4\.2 /m, /^### 4\.3 /m);
+  const body = section(md, /^### 4\.2 /m, /^### 4\.3 /m, 'docs/SPEC-SKILL-MAP.md §4.2 (values set by this spec)');
   const out = new Map<string, number>();
   for (const line of body.split(/\r?\n/)) {
     const cells = line.split('|').map((c) => c.trim());
@@ -118,12 +126,12 @@ export function parseSection42(md: string): Map<string, number> {
       }
     }
   }
-  return out;
+  return nonEmpty(out, 'docs/SPEC-SKILL-MAP.md §4.2 (values set by this spec)');
 }
 
 /** §4.1's content anchors: the Source cell's level ids at the anchor's tier. */
 export function parseAnchors(md: string): Map<string, number> {
-  const body = section(md, /^\*\*Content anchors\*\*/m, /^\*\*Comping tier rule/m);
+  const body = section(md, /^\*\*Content anchors\*\*/m, /^\*\*Comping tier rule/m, 'docs/SPEC-SKILL-MAP.md §4.1 content anchors table');
   const out = new Map<string, number>();
   for (const line of body.split(/\r?\n/)) {
     const cells = line.split('|').map((c) => c.trim());
@@ -135,7 +143,7 @@ export function parseAnchors(md: string): Map<string, number> {
       if (fam) out.set(`${fam}-${mm[2]}`, t);
     }
   }
-  return out;
+  return nonEmpty(out, 'docs/SPEC-SKILL-MAP.md §4.1 content anchors table');
 }
 
 /** SPEC-SCALE-SWITCHING §2 rung tables: `| <rung> | \`<level>\` / … | … | Tk | …` (or `Tk–Tm`, `Tk, Tm`). */
@@ -154,5 +162,5 @@ export function parseSwitching(md: string): Map<string, { lo: number; hi: number
       }
     }
   }
-  return out;
+  return nonEmpty(out, 'docs/SPEC-SCALE-SWITCHING.md §2 rung tables');
 }

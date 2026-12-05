@@ -4,16 +4,14 @@
 // measured record only from ≥ 2 measured section steps; a prior is always replaced), the re-test offer (2+ tiers away,
 // at most once per 30 days) and the migration's seed. Pure.
 //
-// Content tiers: where a section starts orders its steps by the canonical `contentTier` (contentTier.ts, SM §4.1);
-// what a result proves stays on `levelTierOf` = the pre-table rule (path rating as a T tier) until the placement records
-// are re-based, so a re-test never places lower for the same playing. A vocal level's tier is voiceTier.ts's (cap T7) in
-// both. `areaFirstTier` and the non-empty tiers are computed from the catalogue, never listed.
+// Content tiers: `levelTierOf(level, spec)` is the interim `contentTierOf` (SM §4.1 until SM 2a lands): the level's
+// path rating as a T tier (tierOfRating); a vocal level's tier is its rating's T tier (voice cap T7). `areaFirstTier` and the non-empty tiers are computed from the catalogue, never listed.
 
 import { axesOf, axisOfFamily } from './axes';
 import type { CourseId } from './courses';
-import type { DrillSettings, FamilyId } from './drills/types';
-import { families, familyById } from './drills/plan';
-import { contentTier, legacyLevelTier } from './contentTier';
+import { DEFAULT_DRILL_SETTINGS, type DrillSettings, type FamilyId } from './drills/types';
+import { families, familyById, specDrills } from './drills/plan';
+import { itemTier, tierOfRating } from './drills/tiers';
 import { defaultStart, MIC_BLIND_FAMILIES, testedLevelIds, type Strand, type StrandState, type Verdict } from './drills/levelTest';
 import { techDifficulty } from './ladderFacts';
 import type { VoiceStrand } from './voiceLevelTest';
@@ -32,25 +30,30 @@ for (const inst of ['piano', 'guitar', 'bass', 'drums'] as Instrument[]) for (co
 /** The family a level belongs to (its raw family; `drillStart` keys stay raw families). */
 export const familyOfLevel = (levelId: string): FamilyId | undefined => LEVEL_FAMILY.get(levelId);
 
+const TIER = new Map<string, number | null>();
 /**
- * The tier a level PROVES in a result (placement, re-test, migration seed): the pre-table interim rule
- * (contentTier.ts `legacyLevelTier`: path rating as a T tier, else the item tempo tier). Kept on purpose until the
- * placement records are re-based on the canonical table: a re-test may lower a measured record (§4.4), so switching the
- * result tiers now would place a learner lower for the same playing (owner: never take away progress). One value per
- * level (every spec index).
+ * Interim `contentTierOf(level, spec)` (SM §4.1 until SM 2a's audit): the level's path rating as a T tier
+ * (RESEARCH-TOP-TIERS §1.2, `tierOfRating`), so chords, voicings and reading (untimed items) carry their real grade; a
+ * level with no path rating falls back to its item's tempo tier (`itemTier`). One value per level (every spec index).
  */
-export function levelTierOf(levelId: string, _spec = 0): number | null {
-  return legacyLevelTier(levelId);
-}
-
-/**
- * The tier a section step is ORDERED by when the test picks where a section starts (§3.2): the canonical content tier
- * (contentTier.ts, SM §4.1). Only the starting step depends on it; nothing it reads or writes is a record.
- */
-export function startRungTier(x: Strand | VoiceStrand, i: number): number | null {
-  if (isVoiceStrand(x)) return vocalTierOf(x.rungs[i].level);
-  const r = x.rungs[i];
-  return contentTier(r.level, r.spec) ?? legacyLevelTier(r.level);
+export function levelTierOf(levelId: string, spec = 0): number | null {
+  const k = levelId;
+  if (TIER.has(k)) return TIER.get(k)!;
+  let t: number | null = null;
+  try {
+    const r = techDifficulty(levelId);
+    if (r !== undefined) t = tierOfRating(r);
+    else {
+      const f = familyOfLevel(levelId);
+      const lv = f ? familyById(f)?.levels.find((l) => l.id === levelId) : undefined;
+      const d = lv ? specDrills(lv, lv.specs[spec] ? spec : 0, DEFAULT_DRILL_SETTINGS.keyOrder)[0] : undefined;
+      if (d) t = itemTier(d);
+    }
+  } catch {
+    t = null;
+  }
+  TIER.set(k, t);
+  return t;
 }
 
 /** SPEC-VOICE-2 §4.2: a vocal level's content tier (cap T7), never null (voiceTier.ts: verified basis, else the interim
@@ -178,7 +181,7 @@ export function sectionStart(tiers: readonly number[], known: number | null): nu
 }
 /** The step a section starts at, from the facts read once at Start. */
 export const strandStartStep = (course: CourseId, x: Strand | VoiceStrand, facts: KnownFacts | null): number =>
-  facts ? sectionStart(x.rungs.map((_, i) => startRungTier(x, i) ?? 0), knownTierOf(course, x, facts)) : defaultStart(x.rungs.length);
+  facts ? sectionStart(x.rungs.map((_, i) => rungTier(x, i) ?? 0), knownTierOf(course, x, facts)) : defaultStart(x.rungs.length);
 
 // ------------------------------------------------------------------------------------------------ §4: the result
 

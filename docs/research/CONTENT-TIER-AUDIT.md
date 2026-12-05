@@ -79,15 +79,17 @@ Other notable moves:
 
 ## 6. What changed for learners
 
-**Only one thing: the level test's starting step.** The test now picks where each section starts using the new table.
-That is only where a section begins: one step below what the app knows about you.
+**Nothing, yet.** This release only adds the table, its test and this page. The level test, area levels, path ticks,
+the daily plan and the measurement harness all still use the old tiers.
 
-**Nothing earned is touched:**
-- What a test result *proves* still uses the old tiers. This covers the placement it writes, re-tests and the one-time
-  migration. Otherwise a re-test could place someone lower for the same playing.
-- Area levels, path ticks, the daily plan and the measurement harness don't read the table yet.
+A first try switched the level test's starting step alone. The review showed this mixes two scales: the test compares
+what it knows about you (old tiers) with the steps (new tiers). Piano learners on levels that moved down would start
+*above* what they know. Guitar learners would start *at* their level instead of one step below. So it was taken out.
 
-Switching those over is the next task. It needs a rule so that a lower tier never lowers a level someone already has.
+**Before the level test can switch:**
+1. **Your guitar answer** (question 36 on the board): Appendix B's guitar grades, or the path ratings (§5).
+2. **"What the app knows about you" moved to the new scale**, together with a never-lower rule for re-tests. Then the
+   same playing can never place anyone lower than before.
 
 ## 7. Spec notes (minor)
 
