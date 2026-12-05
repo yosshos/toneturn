@@ -139,6 +139,31 @@ describe('coach lead-in: the owner case (Arpeggios from the hub with partial A�
     expect(takes[back].drill.spec.key, 'back in the key just played').toBe(AB);
     expect(takes.slice(0, back).every((t) => t.drill.spec.key === AB), 'not on to C major first').toBe(true);
   });
+  it('review S1: the LH lead-in starts from its own tempo, not the RH one', () => {
+    const f = fam('arpeggios');
+    const items: Record<string, ItemState> = {};
+    const [r] = specDrills(lvl('scales-1'), 0, order).filter((d) => d.spec.key === 0);
+    items[r.itemId] = { ...newItem(r), takes: 5, cleanBpm: 100, last: '2026-12-03' };
+    const c0 = coachStart(f, items, order, Date.now(), { gate: 'piano', noProbe: true });
+    expect(c0.keys[0]).toBe(0);
+    const { takes } = play(f, c0, items, 2);
+    expect(takes.map((t) => t.drill.spec.hands)).toEqual(['R', 'L']);
+    expect(takes[0].bpm).toBe(Math.min(85, itemTargetBpm(takes[0].drill)));
+    expect(takes[1].bpm, 'never clean: its own start tempo').toBe(takes[1].drill.startBpm);
+  });
+  it('review N1: a two-row level (arpeggios-3) gives its minor specs a minor-scale lead-in', () => {
+    const f = fam('arpeggios');
+    const c0 = coachStart(f, {}, order, Date.now(), { gate: 'piano', noProbe: true, skilled: true });
+    expect(c0.steps[c0.step]).toBe('arpeggios-3');
+    const { takes } = play(f, c0, {}, 14);
+    const leads = takes.filter((t) => t.kind === 'lead');
+    expect(leads.some((t) => !t.drill.spec.minor), 'a major-scale lead-in').toBe(true);
+    const mi = takes.findIndex((t) => t.kind === 'lead' && !!t.drill.spec.minor);
+    expect(mi, 'a minor-scale lead-in').toBeGreaterThan(0);
+    const next = takes.slice(mi + 1).find((t) => t.kind !== 'lead')!;
+    expect(next.drill.spec.minor, 'before the minor arpeggio').toBeTruthy();
+    expect(next.drill.spec.key).toBe(takes[mi].drill.spec.key);
+  });
   it('the lead-in phrase is in the voice inventory', () => {
     expect(coachPhraseList()).toContain(PHRASES.leadArp.en);
     expect(coachPhraseList()).toContain(PHRASES.leadOn.en);
@@ -161,7 +186,13 @@ describe('coach lead-in: every topic card of the piano hub stays in its family',
         for (let i = 0; i < 6; i++) {
           const t = coachTake(f, c, items, order);
           if (t.kind === 'lead') {
-            if (t.leadLine) announced = true;
+            if (t.leadLine) {
+              announced = true;
+              // review N2: the scale named once ("First the C blues scale, …", never "… scale scale")
+              const then = t.leadLine.en.split('. ').slice(1).join('. ');
+              if ((then.match(/\bscale\b/g) ?? []).length !== 1) bad.push(`${f.id} (${name}): "${t.leadLine.en}"`);
+              if ((t.leadLine.he.match(/סולם/g) ?? []).length !== 2) bad.push(`${f.id} (${name}): "${t.leadLine.he}"`);
+            }
             if (!announced) bad.push(`${f.id} (${name}) take ${i}: a lead-in never announced`);
           } else {
             announced = false;
