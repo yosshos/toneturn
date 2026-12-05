@@ -16,6 +16,7 @@ import { DEFAULT_DRILL_SETTINGS, type ItemState, type TakeMetrics } from '../src
 import type { FamilyDef, LevelDef } from '../src/engine/drills/generate';
 import { keySessionLadder } from '../src/engine/drills/stages';
 import { mergeItem } from '../src/storage/drillMerge';
+import { achieved, reachedBpm } from '../src/engine/drills/achievement';
 
 const order = 'fifths-up' as const;
 const P = families('piano');
@@ -470,17 +471,25 @@ describe('cold check: a learner practising daily, the same start key, clean ever
     expect(passedOn, `passed only on day ${passedOn}`).toBeLessThanOrEqual(2);
   }, 120_000);
 
-  it('key session: a known rung opens with the cold check on a new day, and records a cold take', () => {
+  it('key session: the first rung warms up; the first take of the day of every other item is cold and recorded', () => {
     const items = profile('advanced');
     const day1 = T0 + 86_400_000;
     session(keyFam(items), items, () => 'clean', 120, KEY, T0);
-    const rows = session(keyFam(items), items, () => 'clean', 40, KEY, day1);
-    const cc = rows.filter((r) => r.t.coldCheck);
-    expect(cc.length, 'no cold check on day 2').toBeGreaterThan(0);
-    for (const r of cc) {
-      expect(r.t.warm).toBeFalsy();
-      expect(items[r.t.drill.itemId].cold?.some((x) => x.at.slice(0, 10) === dayOf(day1)), `${r.t.drill.itemId}: no cold take on day 2`).toBe(true);
+    const rows = session(keyFam(items), items, () => 'clean', 120, KEY, day1);
+    expect(rows[0].t.warm || rows[0].t.stage !== null, 'the session opened at tempo').toBe(true);
+    const seen = new Set<string>();
+    let checked = 0;
+    for (const r of rows) {
+      const id = r.t.drill.itemId;
+      if (seen.has(id) || !coldOkOf(r.t)) {
+        if (r.t.warm || r.t.kind === 'lead') seen.add(id);
+        continue;
+      }
+      seen.add(id);
+      checked++;
+      expect(items[id].cold?.some((x) => x.at.slice(0, 10) === dayOf(day1)), `${id} (${r.t.stageInfo?.code}): its first take of day 2 is not recorded cold`).toBe(true);
     }
+    expect(checked, 'no item measured cold on day 2').toBeGreaterThan(1);
   }, 120_000);
 });
 
@@ -504,5 +513,49 @@ describe('the pass log keeps its newest cold entry', () => {
       expect(merged.passLog!.some((x) => x.cold), 'the merge dropped the cold mark').toBe(true);
       expect(sorted(merged.passLog!)).toBe(true);
     }
+  });
+});
+
+// Owner 2026-12-05 (a session never starts straight at a high tempo) with the cold check: the warm-up stays first, on
+// another item when there is one; the main items' first takes at tempo are their cold checks.
+describe('the warm-up first, the cold check after it', () => {
+  it('every session opens under the tempo reached (By key, By topic, a list run; three learners; two days)', () => {
+    for (const e of ['key', 'topic', 'list'] as Entry[])
+      for (const p of PROFILES) {
+        const items = profile(p);
+        for (const n of [0, 1]) {
+          const [f, bg] = enter(e, items);
+          const before = structuredClone(items);
+          const rows = session(f, items, () => 'clean', e === 'key' ? 40 : 30, bg, T0 + n * 86_400_000);
+          const t = rows.find((r) => r.t.stage === null)?.t;
+          if (!t) continue;
+          const reached = reachedBpm(achieved(before, t.drill));
+          // (a never-played item's first take is at its own start: no warm-up there, nothing reached to stay under)
+          if (reached > 0) expect(t.coldCheck, `${e}/${p} day ${n}: the session opened with a cold check`).toBeFalsy();
+          if (reached > 0) expect(t.bpm, `${e}/${p} day ${n}: opened at ♩${t.bpm}, reached ♩${reached}`).toBeLessThan(reached);
+        }
+      }
+  }, 180_000);
+
+  it('By topic: the warm-up is on another key; the start key\'s first take at tempo is its cold check', () => {
+    const items = profile('mid');
+    const f = { ...fam('scales'), levels: [fam('scales').levels[2]] } as FamilyDef;
+    const rows = session(f, items, () => 'clean', 20, { ...NOGATE, minutes: 24 });
+    expect(rows[0].t.kind).toBe('warmup');
+    const main = rows.find((r) => r.t.kind === 'main' && r.t.stage === null)!;
+    expect(rows[0].t.drill.itemId).not.toBe(main.t.drill.itemId);
+    expect(main.t.coldCheck).toBe(true);
+  });
+
+  it('one item in one key: the warm-up wins, that day has no cold check for it, and the pass just waits', () => {
+    const one = { ...fam('scales'), levels: [{ ...fam('scales').levels[2], keys: [AB], specs: fam('scales').levels[2].specs.slice(0, 1) }] } as FamilyDef;
+    const items = profile('mid');
+    const rows = session(one, items, () => 'clean', 12, { skilled: true, noProbe: true, minutes: 16 });
+    const id = rows[0].t.drill.itemId;
+    expect(rows[0].t.warm, 'the run of one item opens with its warm take').toBe(true);
+    expect(rows.some((r) => r.t.coldCheck), 'a cold check after the warm-up on the same item').toBe(false);
+    expect(items[id].cold ?? [], 'a cold take recorded on a warmed-up day').toHaveLength(0);
+    const T = itemTargetBpm(rows[0].t.drill);
+    expect(itemPass(items[id], T, T).target, 'passed in one warmed-up day').toBe(false);
   });
 });

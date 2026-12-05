@@ -556,7 +556,9 @@ function openVisit(fam: FamilyDef, c: CoachState, v: number, items: Record<strin
     // §3 the cold check (review B1): the item cold (§4.1) and its best at 0.95 × its target — the first take is the cold
     // measurement at max(0.9 × best, 0.95 × the item's target), not a warm-up (that would warm the item for the day)
     const tN = npsOf(itemTargetBpm(d), notesPerBeat(d));
-    const cold = !g && !!st && best >= PASS_SHARE * tN - 1e-9 && coldTake(st, new Date(now).toISOString());
+    // (owner 2026-12-05: the session's first rung keeps its warm-up — never straight at a high tempo; the cold checks are
+    // on the known rungs after it)
+    const cold = c.takes > 0 && !g && !!st && best >= PASS_SHARE * tN - 1e-9 && coldTake(st, new Date(now).toISOString());
     enter(fam, c, at, items, 0, g ? { nps: g.nps, per: g.per === 3 ? 2 : g.per } : cold ? { nps: Math.max(best * 0.9, PASS_SHARE * tN) } : best ? { nps: best * 0.9 } : undefined);
     ks.free = false;
     ks.warmLeft = WARM_TAKES;

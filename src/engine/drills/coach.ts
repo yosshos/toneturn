@@ -387,7 +387,32 @@ export function coachStart(fam0: FamilyDef, items: Record<string, ItemState>, or
     armLead(fam0, c, items, order);
     if (!c.lead) c.side = probe ? null : side;
   }
+  armWarmElsewhere(fam, c, items, order);
   return c;
+}
+
+/**
+ * Owner 2026-12-05 (a session never starts straight at a high tempo) with SPEC-SPIRAL-PRACTICE §2.5 (the cold check): the
+ * session still opens with a warm-up, but on another item when there is one — the same exercise in a key outside the
+ * spiral's set (else the next key in the run's order); on a list run (one key) the run's next exercise — so the warm-up
+ * warms only its own item and every main item's first take at tempo that day is its cold check. A run of one item in one
+ * key keeps the warm take on that item (the warm-up wins; that day's cold check waits). A side warm-up or lead-in already
+ * there, a placement probe, an item never played, or a teacher's "exactly this" (byte-for-byte as before): nothing here.
+ */
+function armWarmElsewhere(fam0: FamilyDef, c: CoachState, items: Record<string, ItemState>, order: Order): void {
+  if (c.side || c.lead || c.probe || c.exact) return;
+  const fam = coachFamOf(fam0, c);
+  const level = levelOf(fam, c.steps[c.step]);
+  const main = drillOf(level, c.spec, c.keys[c.keyIdx], order);
+  if (reachedBpm(achieved(items, main)) <= 0) return;
+  const here = c.keys[c.keyIdx];
+  const others = c.keys.filter((k) => k !== here);
+  const key = others.find((k) => !c.spiral?.set.includes(String(k))) ?? others[0];
+  if (key !== undefined) {
+    c.side = { kind: 'warmup', step: c.step, key, spec: c.spec };
+    return;
+  }
+  if (c.step + 1 < c.steps.length) c.side = { kind: 'warmup', step: c.step + 1, key: here, spec: 0 };
 }
 
 /**
@@ -877,9 +902,11 @@ export function coachTake(fam0: FamilyDef, c: CoachState, items: Record<string, 
   const work = stage === 'quarters' ? QUARTERS_BPM : tempoOf(c, level, drill, items);
   // SPEC-SPIRAL-PRACTICE §2.5 the cold check (review B1): the item's first pulsed take while it is cold (§4.1: no
   // qualifying take of it in the hour before the session, none since, no warm-up on it today) is the cold measurement,
-  // never a warm-up — a warm-up first would warm the item and no take of it would be cold that day. Full click, at
+  // not a warm-up on the same item — that would warm the item and no take of it would be cold that day. Full click, at
   // max(normal start, 0.95 × the item's target) once its best reached 0.95 × the target.
-  if (stage === null && !c.probe && !c.coldDone?.includes(drill.itemId) && coldTake(st(items, drill), new Date(c.startedAt).toISOString())) {
+  // (the session's very first take stays its warm-up — owner 2026-12-05: never straight at a high tempo; armWarmElsewhere
+  // puts it on another item whenever there is one)
+  if (!first && stage === null && !c.probe && !c.coldDone?.includes(drill.itemId) && coldTake(st(items, drill), new Date(c.startedAt).toISOString())) {
     const T = itemTargetBpm(drill);
     const bpm = st(items, drill).cleanBpm >= PASS_SHARE * T ? Math.max(work, Math.round(PASS_SHARE * T)) : work;
     return { drill, level, stage, bpm, demo: false, kind: 'main', spec: c.spec, coldCheck: true };
