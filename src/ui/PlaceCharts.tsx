@@ -6,7 +6,8 @@
 //   4 tiles, the chart where the change was largest, one sentence).
 // The §0 rules: one axis, a 2px line, names and numbers (never colour alone), hover / touch, LTR islands.
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { withResultMinutes } from '../engine/resultMinutes';
 import type { ItemState } from '../engine/drills/types';
 import type { Snapshot } from '../engine/snapshot';
 import { weekTiles, weeklySummary, type Point } from '../engine/progressSeries';
@@ -21,9 +22,11 @@ import { intlTag } from '../i18n/translate';
 type Lang = 'he' | 'en';
 const fmtDay = (d: string, lang: Lang) => new Date(d + 'T00:00:00Z').toLocaleDateString(intlTag(lang === 'he' ? 'he' : 'en', 'en-GB'), { day: 'numeric', month: 'short', timeZone: 'UTC' });
 
-/** The snapshots on this device (given in tests). */
-function useSnaps(given?: Record<string, Snapshot>): Record<string, Snapshot> | null {
-  const [all, setAll] = useState<Record<string, Snapshot> | null>(given ?? null);
+/** The snapshots on this device (given in tests). 2026-12-05: with the synced results' minutes laid over (the same
+ *  source as Progress → Over time, engine/resultMinutes) — Today's week ring and summary read what the device measured
+ *  alone, so practice on another device (or before this device's snapshots) showed as a flat 0. */
+function useSnaps(given?: Record<string, Snapshot>, resultMinutes?: Record<string, Record<string, number>>): Record<string, Snapshot> | null {
+  const [stored, setAll] = useState<Record<string, Snapshot> | null>(given ?? null);
   useEffect(() => {
     if (given) return setAll(given);
     let alive = true;
@@ -32,7 +35,18 @@ function useSnaps(given?: Record<string, Snapshot>): Record<string, Snapshot> | 
       alive = false;
     };
   }, [given]);
-  return all;
+  return useMemo(() => (stored && resultMinutes ? withResultMinutes(stored, resultMinutes) : stored), [stored, resultMinutes]);
+}
+
+/** Minutes a day (every kind), each of the last `n` calendar days — a day without a snapshot is a real 0. */
+export function dailyMinutes(all: Record<string, Snapshot>, today: string, n = 14): Point[] {
+  const out: Point[] = [];
+  for (let i = n - 1; i >= 0; i--) {
+    const d = new Date(new Date(today + 'T00:00:00Z').getTime() - i * 86400000).toISOString().slice(0, 10);
+    const s = all[d];
+    out.push({ day: d, v: s ? Math.round(Object.values(s.minutes).reduce((a, b) => a + b, 0)) : 0 });
+  }
+  return out;
 }
 
 /** An item's best clean tempo per day, oldest first. */
@@ -129,8 +143,8 @@ export function KeyClosedLine({ root, lang, name, snapshots }: { root: number; l
 const localDay = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
 /** Today's small weekly ring: this week's minutes against last week's, with ▲/▼ (§2 "Today"). */
-export function WeeklyRingTile({ lang, today = localDay(), snapshots, onOpen }: { lang: Lang; today?: string; snapshots?: Record<string, Snapshot>; onOpen?: () => void }) {
-  const all = useSnaps(snapshots);
+export function WeeklyRingTile({ lang, today = localDay(), snapshots, onOpen, resultMinutes }: { lang: Lang; today?: string; snapshots?: Record<string, Snapshot>; onOpen?: () => void; /** The synced results' minutes per day and kind (as Progress reads them). */ resultMinutes?: Record<string, Record<string, number>> }) {
+  const all = useSnaps(snapshots, resultMinutes);
   if (!all || !Object.keys(all).length) return null;
   const m = weekTiles(all, today).find((t) => t.id === 'minutes')!;
   const label = lang === 'he' ? 'דקות השבוע' : 'Minutes this week';
@@ -161,8 +175,8 @@ const seenWeek = (): string | null => {
  * The weekly summary in Today (§5), once a week until closed: the 4 tiles with ▲/▼, one chart where the change was
  * largest, and one sentence. Shown from the second week of snapshots (a week to compare against).
  */
-export function WeeklySummaryCard({ lang, areaName, today = localDay(), snapshots, force = false, levelLine }: { lang: Lang; areaName: (a: string) => string; today?: string; snapshots?: Record<string, Snapshot>; /** Tests: show regardless of the week already seen. */ force?: boolean; /** PM §6.22: the week in levels (a level-up, else the nearest promotion) — first on the card. */ levelLine?: React.ReactNode }) {
-  const all = useSnaps(snapshots);
+export function WeeklySummaryCard({ lang, areaName, today = localDay(), snapshots, force = false, levelLine, resultMinutes }: { lang: Lang; areaName: (a: string) => string; today?: string; snapshots?: Record<string, Snapshot>; /** Tests: show regardless of the week already seen. */ force?: boolean; /** PM §6.22: the week in levels (a level-up, else the nearest promotion) — first on the card. */ levelLine?: React.ReactNode; /** The synced results' minutes per day and kind (as Progress reads them). */ resultMinutes?: Record<string, Record<string, number>> }) {
+  const all = useSnaps(snapshots, resultMinutes);
   const dark = useDark();
   const week = mondayOf(today);
   const [hidden, setHidden] = useState(() => !force && seenWeek() === week);
@@ -184,7 +198,11 @@ export function WeeklySummaryCard({ lang, areaName, today = localDay(), snapshot
     }
   };
   const c = s.change;
-  const color = c ? areaColor(c.area, dark ? 'dark' : 'light') : '';
+  // 2026-12-05 (owner: "the chart shows very partial data"): the chart is the week's minutes a day, every kind, over the
+  // last 14 calendar days, under a caption — the one series the Minutes tile counts. (It drew one kind's minutes, on
+  // snapshot days only, with no name: a peak of 34 beside 209 minutes this week.) The sentence still names the gain.
+  const daily = dailyMinutes(all, today);
+  const color = areaColor('technique', dark ? 'dark' : 'light');
   return (
     <section className="tc-card wk-summary" aria-label={he ? 'סיכום השבוע' : 'The week in summary'} data-weekly-summary={c ? `${c.kind}:${c.area}` : 'none'}>
       <div className="wk-summary-head">
@@ -207,7 +225,12 @@ export function WeeklySummaryCard({ lang, areaName, today = localDay(), snapshot
           );
         })}
       </div>
-      {c && c.pts.length > 1 && <SmallLine pts={c.pts} color={color} name={areaName(c.area)} lang={lang} fmt={c.kind === 'tempo' ? (v) => `${Math.round(v * 100)}%` : undefined} lo={0} />}
+      {daily.some((p) => p.v > 0) && (
+        <div className="wk-summary-chart" data-weekly-chart="minutes">
+          <small className="wk-summary-cap">{he ? 'דקות ביום · 14 ימים' : 'Minutes a day · 14 days'}</small>
+          <SmallLine pts={daily} color={color} name={he ? 'דקות ביום' : 'Minutes a day'} lang={lang} lo={0} />
+        </div>
+      )}
       <p className="wk-line">{s.sentence}</p>
     </section>
   );

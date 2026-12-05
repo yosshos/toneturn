@@ -66,8 +66,10 @@ test.describe('workout Continue always opens something', () => {
       }, key);
       await page.goto('/?unlock#/home');
       const card = page.locator('.wk-hero');
-      await expect(card.locator('.wk-title')).not.toBeEmpty();
-      const shown = (await card.locator('.wk-title').innerText()).trim();
+      // 2026-12-05: the plan card's heading reads "10 min · first: <what Start opens>"; the name sits in [data-plan-next]
+      const head = card.locator('.wk-title [data-plan-next], .wk-title:not(:has([data-plan-next]))').first();
+      await expect(head).not.toBeEmpty();
+      const shown = (await head.innerText()).trim();
       if (title) expect(shown).toBe(title);
       else expect(shown).not.toBe('Review');
       await card.locator('.wk-start').click();

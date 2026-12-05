@@ -307,7 +307,10 @@ export function nodeTitle(step: PathStep, s: Settings, lang: Lang): string {
   }
   const T = step.topic ? TOPIC_GEN[step.topic] : null;
   if (!T || !step.topic) return step.id;
-  return `${shortName(step.topic, T.title, lang)} ${step.level ?? 1}`;
+  // 2026-12-05 (owner saw "Both clefs 1" twice): a consolidation step (the same level again with fresh items,
+  // path.practiceStep) says so on the road
+  const name = `${shortName(step.topic, T.title, lang)} ${step.level ?? 1}`;
+  return step.practiceOf ? `${name} · ${lang === 'he' ? 'תרגול' : 'practice'}` : name;
 }
 
 const ICON: Record<string, 'ear' | 'steps' | 'chord' | 'cadence' | 'mic' | 'map' | 'review' | 'puzzle' | 'drum'> = { pitch: 'ear', time: 'drum', memory: 'steps', voice: 'mic', reading: 'map', creative: 'puzzle', instrument: 'chord' };
@@ -480,7 +483,8 @@ export function PathView2({
   const node = (x: UnitStep, unit: PathUnit, slot: number) => {
     const st = x.state;
     const hue = DOMAIN_HUE[x.step.domain];
-    const label = nodeTitle(x.step, settings, lang);
+    // the level number stays with its word on the road ("Finger / independence 1", never a lone "1" line)
+    const label = nodeTitle(x.step, settings, lang).replace(/ (\d+)$/, ' $1');
     const isCur = st === 'current';
     const opened = st === 'done' || st === 'mastered' || st === 'tested';
     const ms = x.mstars ?? 0;
@@ -518,7 +522,9 @@ export function PathView2({
               ) : (
                 <StepIcon step={x.step} />
               )}
-              {opened && look !== 'mastered' && (
+              {/* 2026-12-05: one status per node — a step with its status ladder ("Learning", "Closed") shows that word,
+                  not a ✓ beside it as well (a ✓ next to "Learning" read as a contradiction) */}
+              {opened && look !== 'mastered' && (x.fade || !(ring && x.ladder)) && (
                 <span className={x.fade ? 'refresh-medal' : 'check-medal'}>
                   {x.fade ? (
                     <Icon k="repeat" />

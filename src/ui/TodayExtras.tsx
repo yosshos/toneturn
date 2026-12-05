@@ -32,16 +32,17 @@ export function ContinueStrip({ lang }: { lang: Lang }) {
 export function WaitingAsk({ lang, area, areaName, onLessRoom, onKeep }: { lang: Lang; area: DomainId; areaName: string; onLessRoom: () => void; onKeep: () => void }) {
   const he = lang === 'he';
   return (
-    <section className="card wk-waiting" data-waiting-area={area} aria-label={he ? `${areaName} מחכה` : `${areaName} keeps waiting`}>
+    <section className="card wk-waiting" data-waiting-area={area} aria-label={areaName}>
+      {/* 2026-12-05 (owner: "keeps waiting … less room?" was unclear): what happened, then what the answer changes */}
       <p dir="auto">
-        <b>{he ? `${areaName} מחכה.` : `${areaName} keeps waiting.`}</b> {he ? 'לתת פחות מקום בכל יחידה, או להשאיר?' : 'Give it less room in each unit, or keep it?'}
+        <b>{he ? `${areaName}: בלי אימון ב־3 מתוך 5 הימים האחרונים.` : `${areaName}: skipped on 3 of the last 5 days.`}</b> {he ? 'פחות צעדים מהתחום הזה בכל יחידה במסלול?' : 'Fewer of its steps in each path unit?'}
       </p>
       <div className="row wk-waiting-actions">
         <button className="btn small ghost" onClick={onLessRoom} data-wait="less">
-          {he ? 'פחות מקום' : 'Less room'}
+          {he ? 'פחות צעדים' : 'Fewer steps'}
         </button>
         <button className="btn small ghost" onClick={onKeep} data-wait="keep">
-          {he ? 'להשאיר' : 'Keep'}
+          {he ? 'להשאיר כך' : 'Keep as is'}
         </button>
       </div>
     </section>
