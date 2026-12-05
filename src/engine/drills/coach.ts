@@ -157,6 +157,14 @@ export interface CoachState {
 export const takeKindOf = (t: Pick<CoachTake, 'kind' | 'warm'> | null | undefined): { kind?: 'warm' | 'lead' } =>
   !t ? {} : t.warm || t.kind === 'warmup' ? { kind: 'warm' } : t.kind === 'lead' ? { kind: 'lead' } : {};
 
+/**
+ * SPEC-SPIRAL-PRACTICE §4.1: does a coach take qualify for the cold measurement (ladder.ts TakeOpts.coldOk)? Pulsed and
+ * with the full click; never a warm-up, lead-in, challenge, probe (the rung's check or the family's placement probe) or
+ * coordination-stage take. Its coldness itself (the 1-hour gap, no warm-up that day) is the ladder's to decide.
+ */
+export const coldOkOf = (t: Pick<CoachTake, 'kind' | 'stage' | 'warm' | 'challenge' | 'probe' | 'thin' | 'stageInfo'> | null | undefined, placing = false): boolean =>
+  !!t && (t.kind === 'main' || t.kind === 'review') && t.stage === null && !t.warm && !t.challenge && !t.probe && !placing && (!t.thin || t.thin === 'all') && t.stageInfo?.kind !== 'coord';
+
 /** The ladder a state runs on: its own (`via`) when it left the screen's family or narrowed a level, else the screen's. */
 export const coachFamOf = (fam: FamilyDef, c: Pick<CoachState, 'family' | 'via'>): FamilyDef => (c.via && c.via.id === c.family ? c.via : fam);
 

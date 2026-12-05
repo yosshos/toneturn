@@ -34,6 +34,26 @@ export interface TakeOpts {
    *  of the tempo reached — it counts as a take (time, channel) but never moves the clean tempo, the goal or the pass log;
    *  history keeps it marked, only on a day with no working take (review B2, spiral 2026-12-05). */
   kind?: 'warm' | 'lead';
+  /** SPEC-SPIRAL-PRACTICE §4.1: the take qualifies for the cold measurement — pulsed, full click, not a challenge, probe,
+   *  coordination-stage or "Slower" take, a technique drill (the coach and list runs pass it). */
+  coldOk?: boolean;
+}
+
+/** SPEC-SPIRAL-PRACTICE §4.1 (owner 2026-11-27): a qualifying take this long after the item's last one is cold. */
+export const COLD_GAP_MS = 3_600_000;
+/** Cold takes kept per item. */
+const COLD_CAP = 60;
+
+/**
+ * Is this qualifying take cold (§4.1)? The first qualifying take of the item, or one ≥ 1 h after the last qualifying take —
+ * and (owner 2026-12-05) no warm-up on the item that day since then: a warmed-up take is not a cold one. Coldness uses the
+ * 1-hour gap, not the day boundary (§4.1 "Days").
+ */
+export function coldTake(st: ItemState, at: string): boolean {
+  if (st.lastQual && Date.parse(at) - Date.parse(st.lastQual) < COLD_GAP_MS) return false;
+  const w = st.warmAt;
+  if (w && w.slice(0, 10) === at.slice(0, 10) && (!st.lastQual || w > st.lastQual)) return false;
+  return true;
 }
 
 /**
@@ -57,10 +77,17 @@ export const PASS_SHARE = 0.95;
  */
 export function itemPass(st: ItemState | undefined, startBpm: number, targetBpm: number): { start: boolean; target: boolean; takes: number; days: number } {
   if (!st) return { start: false, target: false, takes: 0, days: 0 };
-  const all = st.passLog ?? (st.history ?? []).filter((h) => !h.kind).map((h) => ({ at: h.at, bpm: h.bpm }));
+  const all: { at: string; bpm: number; cold?: true }[] = st.passLog ?? (st.history ?? []).filter((h) => !h.kind).map((h) => ({ at: h.at, bpm: h.bpm }));
   const atT = all.filter((x) => x.bpm >= PASS_SHARE * targetBpm - 1e-9);
   const days = new Set(atT.map((x) => x.at.slice(0, 10))).size;
-  const target = atT.length >= PASS_TAKES && days >= PASS_DAYS;
+  let target = atT.length >= PASS_TAKES && days >= PASS_DAYS;
+  // SPEC-SPIRAL-PRACTICE §4.2 (D6): a technique item measured cold (coldSince: its takes since 0.174 carry the cold mark)
+  // also needs one of those clean takes cold and on a later day than the target was first reached — one session can't
+  // pass an item by itself. Entries before coldSince are cold-eligible (the legacy rule); items never measured keep it.
+  if (target && st.coldSince) {
+    const first = [st.firstTargetDay, ...atT.map((x) => x.at.slice(0, 10))].filter((x): x is string => !!x).sort()[0];
+    target = atT.some((x) => (x.cold || x.at < st.coldSince!) && x.at.slice(0, 10) > first);
+  }
   const start = target || all.some((x) => x.bpm >= PASS_SHARE * startBpm - 1e-9);
   return { start, target, takes: atT.length, days };
 }
@@ -172,6 +199,8 @@ export function applyTake(state: ItemState, metrics: TakeMetrics, bpm: number, a
   }
   if (opts.activeMs && opts.activeMs > 0) s.activeMs = (s.activeMs ?? 0) + Math.round(opts.activeMs);
   if (opts.kind) {
+    // the item is warm now: no take of it is cold the rest of the day (owner 2026-12-05)
+    s.warmAt = at;
     // a warm-up or lead-in: no evidence (review B2) — the day's trend point only when the day has nothing else
     if (metrics.verdict === 'clean') {
       const day = at.slice(0, 10);
@@ -186,6 +215,17 @@ export function applyTake(state: ItemState, metrics: TakeMetrics, bpm: number, a
   const goal0 = s.goalBpm;
   const clean = metrics.verdict === 'clean';
   const atGoal = bpm >= goal0 - 0.5;
+  // SPEC-SPIRAL-PRACTICE §4.1: a qualifying take records the cold measurement (whatever its verdict) and moves lastQual
+  const cold = !!opts.coldOk && coldTake(s, at);
+  if (opts.coldOk) {
+    if (cold) {
+      s.cold = [...(s.cold ?? []), { at, bpm: B, clean, gap: s.lastQual ? Date.parse(at) - Date.parse(s.lastQual) : null }].slice(-COLD_CAP);
+      s.coldAt = at;
+    }
+    s.lastQual = at;
+    if (!s.coldSince) s.coldSince = at;
+    if (clean && target && bpm >= PASS_SHARE * target - 1e-9 && !s.firstTargetDay) s.firstTargetDay = at.slice(0, 10);
+  }
 
   if (clean) {
     s.cleanBpm = Math.max(s.cleanBpm, B);
@@ -200,8 +240,13 @@ export function applyTake(state: ItemState, metrics: TakeMetrics, bpm: number, a
     // the stored goal and "Slower" say: SPEC-HOLISTIC-2 §1.6 V1 counts every clean take there), count.
     // SPEC-INPUT-SOURCE R5: a microphone take where MIDI is expected is not comparable — never a counting take.
     if (((atGoal && !opts.slower) || (target && bpm >= PASS_SHARE * target - 1e-9)) && !metrics.nc) {
-      s.passLog!.push({ at, bpm: B });
-      if (s.passLog!.length > 60) s.passLog!.splice(0, s.passLog!.length - 60);
+      s.passLog!.push({ at, bpm: B, ...(cold ? { cold: true as const } : {}) });
+      if (s.passLog!.length > 60) {
+        // §4.2: the trim never drops the newest cold entry
+        const keep = [...s.passLog!].reverse().find((x) => x.cold);
+        s.passLog!.splice(0, s.passLog!.length - 60);
+        if (keep && !s.passLog!.includes(keep)) s.passLog!.unshift(keep);
+      }
     }
   }
 

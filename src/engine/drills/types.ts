@@ -1211,7 +1211,20 @@ export interface ItemState {
   /** The level's target tempo for this item (♩); the ladder's goal stops here ("level tempo reached"). */
   targetBpm?: number;
   /** Clean takes that count toward the level (at or above the goal, never after "Slower"): time and tempo, newest last. */
-  passLog?: { at: string; bpm: number }[];
+  passLog?: { at: string; bpm: number; /** SPEC-SPIRAL-PRACTICE §4.1: the take was cold (and clean). */ cold?: true }[];
+  // ---- SPEC-SPIRAL-PRACTICE §4 cold takes (absent on items never played since 0.174) ----
+  /** The last qualifying take (pulsed, full click, not a challenge, probe, coordination-stage, warm-up or "Slower" take). */
+  lastQual?: string;
+  /** The last cold take: the first qualifying take ≥ 1 h after the one before, with no warm-up on the item that day. */
+  coldAt?: string;
+  /** The cold takes, newest last (at most 60): tempo, clean, and the ms since the previous qualifying take. */
+  cold?: { at: string; bpm: number; clean: boolean; gap: number | null }[];
+  /** The first qualifying take recorded under the cold rule: pass-log entries before it are cold-eligible (legacy). */
+  coldSince?: string;
+  /** The day (YYYY-MM-DD, as itemPass counts days) of the first clean take at ≥ 95 % of the target. */
+  firstTargetDay?: string;
+  /** The last warm-up take on the item (a warm-up that day makes no take of it cold). */
+  warmAt?: string;
   /** 0.88 rubato first (rubato.ts): clean free-time and quarter-note takes; absent on items played before. */
   rubato?: { free: number; quarters: number; skipped?: boolean };
   // ---- BUILD-PLAN-2026-11 phase 1: the take's channel and active time (absent on older items) ----

@@ -7,8 +7,8 @@
 import { describe, expect, it } from 'vitest';
 import '../src/engine/topics';
 import { families, itemTargetBpm, levelKeys, specDrills } from '../src/engine/drills/plan';
-import { coachAfter, coachStart, coachTake, takeKindOf, type CoachBackground, type CoachState, type CoachTake } from '../src/engine/drills/coach';
-import { applyTake, newItem } from '../src/engine/drills/ladder';
+import { coachAfter, coachStart, coachTake, coldOkOf, takeKindOf, type CoachBackground, type CoachState, type CoachTake } from '../src/engine/drills/coach';
+import { applyTake, COLD_GAP_MS, itemPass, newItem } from '../src/engine/drills/ladder';
 import { withStageTake } from '../src/engine/drills/rubato';
 import { bandOfBpm, notesPerBeat, thresholds } from '../src/engine/drills/analyze';
 import { distinctKeys, VISIT_EXTRA, VISIT_TAKES } from '../src/engine/drills/spiral';
@@ -52,8 +52,8 @@ interface Row {
   c: CoachState;
 }
 const HUB: CoachBackground = { skilled: true, noProbe: true, gate: 'piano', spiral: true, minutes: 16 };
-function session(f: FamilyDef, items: Record<string, ItemState>, player: (i: number, t: CoachTake) => V, n = 48, bg: CoachBackground = HUB): Row[] {
-  let now = T0;
+function session(f: FamilyDef, items: Record<string, ItemState>, player: (i: number, t: CoachTake) => V, n = 48, bg: CoachBackground = HUB, t0 = T0): Row[] {
+  let now = t0;
   let c = coachStart(f, items, order, now, bg);
   const rows: Row[] = [];
   for (let i = 0; i < n; i++) {
@@ -62,7 +62,8 @@ function session(f: FamilyDef, items: Record<string, ItemState>, player: (i: num
     const m = metrics(t, v);
     const d = t.drill;
     const s0 = items[d.itemId] ?? newItem(d);
-    items[d.itemId] = t.stage === 'free' || t.stage === 'quarters' ? withStageTake(s0, t.stage, m) : applyTake(s0, m, t.bpm, new Date(now).toISOString(), DEFAULT_DRILL_SETTINGS, { targetBpm: itemTargetBpm(d), ...takeKindOf(t) }).state;
+    // as the screen saves it (Drills.tsx): the take's kind, and whether it qualifies for the cold measurement
+    items[d.itemId] = t.stage === 'free' || t.stage === 'quarters' ? withStageTake(s0, t.stage, m) : applyTake(s0, m, t.bpm, new Date(now).toISOString(), DEFAULT_DRILL_SETTINGS, { targetBpm: itemTargetBpm(d), ...takeKindOf(t), ...(coldOkOf(t, !!c.probe) ? { coldOk: true } : {}) }).state;
     rows.push({ t, v, c, nps: t.stage === 'free' ? 0 : (t.nps ?? (t.bpm * notesPerBeat(d)) / 60) });
     now += 45_000;
     const nx = coachAfter(f, c, t, m, items, order, now);
@@ -266,3 +267,78 @@ describe('the spiral, one planner on both axes: entering from By key, By topic a
     expect(carried, 'no item was met again in another module').toBeGreaterThan(0);
   }, 120_000);
 });
+
+// Step (e), SPEC-SPIRAL-PRACTICE §4: cold takes — the first qualifying take of an item ≥ 1 h after the last one, with no
+// warm-up on it that day — are recorded, and a technique item needs a clean cold take on a later day than it first reached
+// its target to pass (one session can't pass it).
+describe('cold takes and the pass rule', () => {
+  const X = specDrills(fam('scales').levels[2], 0, order).find((d) => d.spec.key === AB)!;
+  const T = itemTargetBpm(X);
+  const ok = (v: V = 'clean') => metrics({ drill: X, bpm: T, stage: null, nps: 0 } as unknown as CoachTake, v);
+  const at = (day: number, min = 0) => new Date(T0 + day * 86_400_000 + min * 60_000).toISOString();
+  const take = (s: ItemState, when: string, o: { warm?: boolean; v?: V } = {}) => applyTake(s, ok(o.v), T, when, DEFAULT_DRILL_SETTINGS, { targetBpm: T, ...(o.warm ? { kind: 'warm' as const } : { coldOk: true }) }).state;
+
+  it('the first qualifying take is cold; another within the hour is not; a warm-up that day makes none cold', () => {
+    let s = take(newItem(X), at(0));
+    expect(s.cold?.length).toBe(1);
+    s = take(s, at(0, 30));
+    expect(s.cold?.length, 'within the hour').toBe(1);
+    s = take(s, at(0, 30 + COLD_GAP_MS / 60_000));
+    expect(s.cold?.length, 'an hour after the last qualifying take').toBe(2);
+    s = take(s, at(1), { warm: true });
+    s = take(s, at(1, 5));
+    expect(s.cold?.length, 'after the day\'s warm-up').toBe(2);
+    s = take(s, at(2));
+    expect(s.cold?.length, 'the next day, cold').toBe(3);
+    expect(s.cold![2]).toMatchObject({ clean: true, bpm: T });
+    expect(s.cold![2].gap).toBeGreaterThan(COLD_GAP_MS);
+  });
+
+  it('one session never passes an item; a clean cold take on a later day does; a warmed-up one does not', () => {
+    let s = newItem(X);
+    for (let k = 0; k < 4; k++) s = take(s, at(0, k));
+    expect(itemPass(s, X.startBpm, T).target, 'one session').toBe(false);
+    // day 2 after a warm-up: 3 takes at the target on 2 days, but none of the day-2 ones cold
+    let w = take(s, at(1), { warm: true });
+    w = take(w, at(1, 2));
+    expect(itemPass(w, X.startBpm, T).target, 'day 2 warmed up').toBe(false);
+    // day 2 cold: passed
+    s = take(s, at(1));
+    expect(itemPass(s, X.startBpm, T).target, 'day 2 cold').toBe(true);
+    // a missed cold take is recorded, and counts toward nothing
+    const m = take(newItem(X), at(0), { v: 'not' });
+    expect(m.cold).toEqual([expect.objectContaining({ clean: false })]);
+    expect(m.passLog?.length ?? 0).toBe(0);
+  });
+
+  it('items never measured cold keep the legacy rule (3 clean on 2 days); their old entries stay cold-eligible', () => {
+    const legacy = { ...newItem(X), passLog: [{ at: at(-3), bpm: T }, { at: at(-3, 1), bpm: T }, { at: at(-2), bpm: T }] };
+    expect(itemPass(legacy, X.startBpm, T).target).toBe(true);
+    // one new qualifying take (cold tracking starts) never unpasses it
+    expect(itemPass(take(legacy, at(0), { v: 'not' }), X.startBpm, T).target).toBe(true);
+  });
+
+  for (const e of ['key', 'topic', 'list'] as Entry[])
+    it(`${e}: over two days the coach's takes are measured cold — the first working take of an item each day, never a warm-up, challenge, probe or coordination take`, () => {
+      const items = profile('mid');
+      const rows: Row[] = [];
+      for (const day of [0, 1]) {
+        const [f, bg] = enter(e, items);
+        rows.push(...session(f, items, missy, e === 'key' ? 60 : 40, bg, T0 + day * 86_400_000));
+      }
+      let cold = 0;
+      for (const [id, s] of Object.entries(items)) {
+        for (const x of s.cold ?? []) {
+          cold++;
+          const r = rows.find((y) => y.t.drill.itemId === id && Math.abs(y.t.bpm - x.bpm) <= 1 && coldOkOf(y.t, !!y.c.probe));
+          expect(r, `${e}: ${id} cold at ♩${x.bpm} matches no qualifying take`).toBeTruthy();
+        }
+        // never two cold takes of one item within the hour
+        const ts = (s.cold ?? []).map((x) => Date.parse(x.at));
+        for (let k = 1; k < ts.length; k++) expect(ts[k] - ts[k - 1]).toBeGreaterThanOrEqual(COLD_GAP_MS);
+      }
+      expect(cold, `${e}: no cold take recorded`).toBeGreaterThan(0);
+      for (const r of rows) if (r.t.warm || r.t.challenge || r.t.probe || r.t.stageInfo?.kind === 'coord' || r.t.kind === 'lead') expect(coldOkOf(r.t, !!r.c.probe)).toBe(false);
+    }, 60_000);
+});
+
