@@ -17,6 +17,7 @@ import { reachedOf, decayOf, DECAY_FLOOR } from '../src/engine/drills/reached';
 import { afterMiss } from '../src/engine/drills/tempoRule';
 import { DEFAULT_DRILL_SETTINGS, type Drill, type ItemState, type TakeMetrics } from '../src/engine/drills/types';
 import type { FamilyDef } from '../src/engine/drills/generate';
+import { mergeItem } from '../src/storage/drillMerge';
 
 const order = 'fifths-up' as const;
 const P = families('piano');
@@ -142,10 +143,105 @@ describe('the tempo reached (reached.ts)', () => {
     expect(reachedOf(s)).toBe(130);
   });
 
-  it('the best ever decays only slowly with time, never under the floor', () => {
-    expect(decayOf('2026-12-01T00:00:00Z', '2026-12-10T00:00:00Z')).toBe(1);
-    expect(decayOf('2026-11-01T00:00:00Z', '2026-12-05T00:00:00Z')).toBeGreaterThan(0.95);
-    expect(decayOf('2025-01-01T00:00:00Z', '2026-12-05T00:00:00Z')).toBe(DECAY_FLOOR);
+  it('the best ever decays only slowly with idle time, never under the floor', () => {
+    expect(decayOf(9)).toBe(1);
+    expect(decayOf(34)).toBeGreaterThan(0.95);
+    expect(decayOf(700)).toBe(DECAY_FLOOR);
+  });
+
+  // round 2 S-b: the decay runs from the last WORKING take to now, on the best term only
+  const at = (d: number) => new Date(T0 + d * DAY).toISOString();
+  const item = (hist: [number, number][], extra: Partial<ItemState> = {}): ItemState => ({ ...newItem(X), takes: hist.length, cleanBpm: Math.max(...hist.map((h) => h[1])), last: at(hist[hist.length - 1][0]), history: hist.map(([d, bpm]) => ({ at: at(d), bpm, cv: 0 })), ...extra });
+
+  it('a comeback after 2 months starts about 0.9 × the best less the decay, never at the full best', () => {
+    // best ♩120 on day 0, the last working take ♩100 on day 3, back on day 63
+    const s = item([[0, 120], [3, 100]]);
+    const now = T0 + 63 * DAY;
+    const r = reachedOf(s, now);
+    expect(r).toBe(Math.round(120 * decayOf(60)));
+    expect(r).toBeLessThan(120);
+    const items = { [X.itemId]: s };
+    const start = startBpm(items, X, itemTargetBpm(X), now);
+    expect(start).toBe(Math.round(0.9 * Math.round(120 * decayOf(60))));
+    expect(start).toBeLessThan(Math.round(0.9 * 120));
+    // the day after the last take: the full best
+    expect(reachedOf(s, T0 + 4 * DAY)).toBe(120);
+  });
+
+  it('a warm take never changes the reached tempo, even long after (it moves `last`, not the idle clock)', () => {
+    const s0 = item([[0, 120], [3, 100]]);
+    const now = T0 + 63 * DAY;
+    const before = reachedOf(s0, now);
+    for (const v of ['clean', 'not'] as V[])
+      for (const bpm of [80, 150]) {
+        const s1 = applyTake(s0, metrics({ drill: X, bpm, stage: null }, v), bpm, new Date(now - 60_000).toISOString(), DEFAULT_DRILL_SETTINGS, { targetBpm: itemTargetBpm(X), kind: 'warm' }).state;
+        expect(s1.last > s0.last).toBe(true);
+        expect(reachedOf(s1, now), `warm ${v} at ♩${bpm}`).toBe(before);
+      }
+  });
+
+  it('a daily learner with no new best never decays', () => {
+    // best ♩120 on day 0, then 90 days of working takes under it
+    const hist: [number, number][] = [[0, 120]];
+    for (let d = 1; d <= 90; d++) hist.push([d, 100 + (d % 5)]);
+    const s = item(hist);
+    expect(reachedOf(s, T0 + 90 * DAY + 3_600_000)).toBe(120);
+  });
+
+  it('a key parked after 3 misses comes back at or under the tempo after the miss', () => {
+    // one level, keys rotating; one key (the 2nd played) misses three times in a row once acquired: parked
+    const one: FamilyDef = { ...fam('scales'), levels: [{ ...scales3, level: 1 }] } as FamilyDef;
+    const target = itemTargetBpm(X);
+    let victim: string | null = null;
+    const player = (_i: number, t: CoachTake, c: CoachState): V => {
+      const sp = c.spiral;
+      if (!sp || t.kind !== 'main' || t.stage !== null || t.warm) return 'clean';
+      const x = sp.slots.find((y) => y.id === sp.cur);
+      if (!x?.acq) return 'clean';
+      if (victim === null && sp.set.indexOf(sp.cur) === 1) victim = sp.cur;
+      if (sp.cur === victim && x.visits <= 2) return 'not';
+      return t.bpm >= target - 0.5 ? 'almost' : 'clean';
+    };
+    const rows = session('topic', {}, 0, player, 70, { f: one, bg: { skilled: true, noProbe: true, spiral: true, minutes: 60 } }).filter((r) => r.t.kind === 'main' && r.t.stage === null && !r.t.warm);
+    const left = new Map<string, { bpm: number; v: V; npb: number }>();
+    let prev = '';
+    let returns = 0;
+    for (const r of rows) {
+      const id = r.t.drill.itemId;
+      const k = String(r.t.drill.spec.key);
+      const l = left.get(id);
+      if (k !== prev && l && l.v === 'not') {
+        returns++;
+        expect(r.t.bpm, `back to ${id} at ♩${r.t.bpm} after a miss at ♩${l.bpm}`).toBeLessThanOrEqual(afterMiss(l.bpm, l.npb));
+      }
+      left.set(id, { bpm: r.t.bpm, v: r.v, npb: notesPerBeat(r.t.drill) });
+      prev = k;
+    }
+    expect(returns, 'the parked key never came back').toBeGreaterThan(0);
+  });
+
+  it('the key session saves its warm-ups and reviews as warm takes (no evidence)', () => {
+    // a rung played to its speed stage yesterday is known today: the session opens with its warm-up
+    const items = pastTarget();
+    session('key', items, 0, () => 'clean', 40);
+    const rows = session('key', items, 1, () => 'clean', 30);
+    const warm = rows.filter((r) => r.t.warm);
+    expect(warm.length, 'no warm-up in the key session').toBeGreaterThan(0);
+    for (const r of warm) {
+      expect(takeKindOf(r.t).kind).toBe('warm');
+      expect(r.after, `${r.t.drill.itemId} at ♩${r.t.bpm}`).toBe(r.before);
+    }
+  });
+
+  it('two devices: a working point beats a marked one on the same day', () => {
+    const w = { ...item([[0, 120]]), history: [{ at: at(5), bpm: 130, cv: 0, kind: 'warm' as const }] };
+    const k = { ...item([[0, 120]]), history: [{ at: at(5) .replace('08:00', '07:00'), bpm: 100, cv: 0 }] };
+    for (const [a, b] of [[w, k], [k, w]]) {
+      const m = mergeItem(a, b);
+      expect(m.history).toHaveLength(1);
+      expect(m.history[0]).toMatchObject({ bpm: 100 });
+      expect(m.history[0].kind).toBeUndefined();
+    }
   });
 
   it('a visit that ends on a miss: the return is at or under the tempo after the miss', () => {

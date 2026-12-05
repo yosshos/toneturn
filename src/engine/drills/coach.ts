@@ -19,8 +19,9 @@ import { classH, gateLevel, hubLearner, levelHome, rowGroups, specRowOf, specVer
 import { edgeMet, edgesInto, hasEdgesInto, isRows13, type PrereqEdge } from '../offer/graph';
 import type { OfferCtx } from '../offer/gate';
 import { achieved, climbCap, keysInProgress, reachedBpm, startBpm } from './achievement';
+import { reachedOf } from './reached';
 import { afterMiss, warmBpm as warmOf } from './tempoRule';
-import { distinctKeys, setSizeOf, spiralDone, spiralStart, spiralTake, type Spiral, type SpiralMove } from './spiral';
+import { distinctKeys, returnBpm, setSizeOf, spiralDone, spiralStart, spiralTake, type Spiral, type SpiralMove } from './spiral';
 type T2 = { en: string; he: string };
 type Order = DrillSettings['keyOrder'];
 
@@ -410,7 +411,9 @@ function spiralNext(fam0: FamilyDef, c0: CoachState, c: CoachState, take: CoachT
   if (s.cur !== String(was)) s = { ...s, cur: String(was) };
   // where the key left off (review S2): after a miss the coach's next tempo (already the drop), never the missed tempo;
   // after a clean take the take itself (the climb's next tempo is not reached yet) — the lower of the two
-  const leftAt = c.keys[c.keyIdx] === was && c.at !== undefined ? Math.min(c.at, take.bpm) : take.bpm;
+  // (round 2 N-b: a key the coach parked after its third miss left at the drop after that miss too)
+  const stay = c.keys[c.keyIdx] === was && c.at !== undefined ? c.at : Infinity;
+  const leftAt = Math.min(stay, take.bpm, m.verdict === 'clean' || m.verdict === 'almost' ? Infinity : afterMiss(take.bpm, notesPerBeat(take.drill)));
   let mv: SpiralMove = spiralTake(s, m.verdict === 'clean', take.stage === null, leftAt, notesPerBeat(take.drill), take.spec);
   s = mv.s;
   for (const k of c.passed.filter((x) => !c0.passed.includes(x))) {
@@ -422,7 +425,17 @@ function spiralNext(fam0: FamilyDef, c0: CoachState, c: CoachState, take: CoachT
   const coachMoved = c.keys[c.keyIdx] !== was;
   if (!mv.move) {
     // the coach moved on by its own rule (a spot parked after 3 misses): the spiral follows it
-    if (coachMoved) c.spiral = { ...s, cur: String(c.keys[c.keyIdx]), visitTakes: 0, visitClean: 0 };
+    if (coachMoved) {
+      const id = String(c.keys[c.keyIdx]);
+      c.spiral = { ...s, cur: id, visitTakes: 0, visitClean: 0, slots: s.slots.map((x) => (x.id === id ? { ...x, visits: x.visits + 1 } : x)) };
+      // a key played before this session's visit resumes a notch under where it left (round 2 N-b: never the memory's
+      // start above the drop after a miss)
+      const x = s.slots.find((y) => y.id === id);
+      if (x?.at !== undefined && c.step === c0.step) {
+        c.at = returnBpm(x.at, x.npb ?? 1);
+        c.spec = Math.min(levelOf(fam, c.steps[c.step]).specs.length - 1, Math.max(0, x.spec ?? 0));
+      }
+    }
     return;
   }
   const to = Number(mv.move);
@@ -713,7 +726,8 @@ export function coachTake(fam0: FamilyDef, c: CoachState, items: Record<string, 
     const L = c.lead;
     const drill = drillOf(L.level, L.spec, L.key, order);
     const s0 = st(items, drill);
-    const comfy = s0.cleanBpm > 0 ? Math.max(drill.startBpm, Math.round(s0.cleanBpm * LEAD_EASE)) : drill.startBpm;
+    const r0 = reachedOf(s0);
+    const comfy = r0 > 0 ? Math.max(drill.startBpm, Math.round(r0 * LEAD_EASE)) : drill.startBpm;
     const bpm = Math.max(30, Math.round(L.at ?? Math.min(targetBpmOf(L.level, drill), comfy)));
     return { drill, level: L.level, stage: null, bpm, demo: false, kind: 'lead', spec: L.spec, ...(L.first ? { leadLine: leadLineOf(L, drill) } : {}) };
   }

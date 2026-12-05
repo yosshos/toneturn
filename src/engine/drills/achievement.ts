@@ -24,6 +24,7 @@ import { levelKeys, specDrills, targetBpmOf } from './plan';
 import { itemStatus } from './itemStatus';
 import { comfortKey, comfortOfId, stageDrill, stagePassed, targetNps } from './stages';
 import { cleanAt, reachedOf } from './reached';
+import { COURSE_SECTIONS } from '../courseSections';
 
 type Order = DrillSettings['keyOrder'];
 
@@ -47,15 +48,26 @@ const perOfId = (id: string, npb: number): number => {
 /** The tempo reached on the item (♩ in its own note value; reached.ts, review B1): never pulled down by easier takes —
  *  the best ever (slowly decaying with time) or the last clean working take, whichever is higher; the level test's tally
  *  counts. Warm-up and lead-in takes are no evidence. 0 = never clean. */
-export const lastCleanBpm = (s: ItemState | undefined): number => reachedOf(s);
+export const lastCleanBpm = (s: ItemState | undefined, now?: number): number => reachedOf(s, now);
 /** The item's best clean tempo (practice or the level test). 0 = never clean. */
 export const bestCleanBpm = (s: ItemState | undefined): number => (s ? Math.max(s.cleanBpm || 0, s.test?.bestBpm ?? 0) : 0);
 /** Played at all (practice, a stage, the level test). */
 export const touched = (s: ItemState | undefined): boolean => !!s && (s.takes > 0 || !!s.stages?.length || (s.test?.n ?? 0) > 0);
 const lastAt = (s: ItemState): string => (s.last || s.test?.at || '');
-/** Technique items only steer where a run starts (review N4): ear, phrase, reading, piece and lick items have keys too. */
-const NON_TECH = /ear|phrase|read|classic|lick/;
-const isTechId = (id: string): boolean => !NON_TECH.test(id.split(':')[0] ?? '');
+/**
+ * Only items drilled through the keys steer where a run starts (review N4, round 2 N-a): every family of a course's
+ * sections (courseSections.ts, the catalog's one area table) — key licks and phrases by ear are 12-key work too — but not
+ * Reading (sight-reading pages) nor the graded classical pieces (a piece's key is the piece's, not the learner's), and
+ * not the shared lick book (no course's family).
+ */
+let techFams: Set<string> | null = null;
+function isTechId(id: string): boolean {
+  if (!techFams) {
+    techFams = new Set();
+    for (const secs of Object.values(COURSE_SECTIONS)) for (const s of secs ?? []) if (s.id !== 'reading') for (const f of s.families) if (f !== 'k-classic') techFams.add(f);
+  }
+  return techFams.has(id.split(':')[0] ?? '');
+}
 
 /** What the learner has achieved on a drill (its exercise in its key), every tempo in the drill's own ♩. */
 export interface Achieved {
@@ -74,21 +86,21 @@ export interface Achieved {
   played: boolean;
 }
 
-/** Read the shared memory for a drill. */
-export function achieved(items: Record<string, ItemState>, d: Drill): Achieved {
+/** Read the shared memory for a drill (`now`: for the idle decay of the best, reached.ts). */
+export function achieved(items: Record<string, ItemState>, d: Drill, now?: number): Achieved {
   const npb = Math.max(0.25, notesPerBeat(d));
   const kind = comfortKey(d);
   const key = mod12(d.spec.key);
   const own = items[d.itemId];
   const toOwn = (id: string, bpm: number) => (bpm * perOfId(id, npb)) / npb;
-  const a: Achieved = { ownLast: lastCleanBpm(own), ownBest: bestCleanBpm(own), keyLast: 0, keyBest: 0, otherLast: 0, otherBest: 0, stages: [...(own?.stages ?? [])], played: touched(own) };
+  const a: Achieved = { ownLast: lastCleanBpm(own, now), ownBest: bestCleanBpm(own), keyLast: 0, keyBest: 0, otherLast: 0, otherBest: 0, stages: [...(own?.stages ?? [])], played: touched(own) };
   let keyAt = '';
   let otherAt = '';
   // (the record's key is the item id: a record without its own itemId field still counts)
   for (const [id, s] of Object.entries(items)) {
     if (!s || s === own || id === d.itemId || comfortOfId(id) !== kind) continue;
     const same = keyOfId(id) === key;
-    const last = toOwn(id, lastCleanBpm(s));
+    const last = toOwn(id, lastCleanBpm(s, now));
     const best = toOwn(id, bestCleanBpm(s));
     if (same) {
       if (touched(s)) a.played = true;
@@ -116,8 +128,8 @@ export const reachedBpm = (a: Achieved): number => a.ownLast || a.keyLast;
  * here (RETURN_SHARE), else under the same exercise in another key (CARRY_KEYS, never above the level target there), else
  * the item's own ladder goal (a fresh item: its start, or lower after misses). Never the goal above what was reached.
  */
-export function startBpm(items: Record<string, ItemState>, d: Drill, target = Infinity): number {
-  const a = achieved(items, d);
+export function startBpm(items: Record<string, ItemState>, d: Drill, target = Infinity, now?: number): number {
+  const a = achieved(items, d, now);
   const here = reachedBpm(a);
   if (here > 0) return Math.max(30, Math.round(here * RETURN_SHARE));
   if (a.otherLast > 0) return Math.max(30, Math.round(Math.min(target, a.otherLast * CARRY_KEYS)));

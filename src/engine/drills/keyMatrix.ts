@@ -10,6 +10,7 @@ import { itemTargetBpm, specDrills, specWarmSteps } from './plan';
 import { jazzFirst, openKeyRungs, rungClassSteps, rungIdOf, rungReady, type KeySelector, type KeyMode, type LadderInst, type LadderRung, type PrereqMemo } from './keyIndex';
 import { coolingDown, itemStatus } from './itemStatus';
 import { PASS_SHARE } from './ladder';
+import { reachedOf } from './reached';
 import { fsrsDue, fsrsInit, fsrsReview } from '../fsrs';
 import type { Lick } from '../licks';
 import type { StyleId } from '../styles';
@@ -97,7 +98,8 @@ function minutesOf(ds: CellDrill[], items: Record<string, ItemState>, sts?: (Ite
     const st = sts ? sts[i] : items[d.itemId];
     const target = d.target;
     const played = !!st && st.takes > 0;
-    const bpm = Math.max(30, played && st.cleanBpm ? st.cleanBpm : (d.startBpm || 60) * CLIMB_MEAN);
+    // the tempo the cell will be played at: the reached tempo (reached.ts), never a stale best
+    const bpm = Math.max(30, played && reachedOf(st) ? reachedOf(st) : (d.startBpm || 60) * CLIMB_MEAN);
     const takeS = takeSeconds(d.beats, bpm, played ? st : undefined) + GAP_S;
     let takes: number;
     if (!played) {

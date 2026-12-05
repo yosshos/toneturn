@@ -19,6 +19,7 @@ import { line, PHRASES, tempoText, type CoachLine, type LinePart, type PhraseId,
 import type { CoachBackground, CoachNext, CoachState, CoachTake, FreeOk, ThinClick } from './coach';
 import { easyTake, thinLadder, thinnable, thinSay, withThin } from './coach';
 import { achieved, knownStages, reachedBpm, RETURN_SHARE } from './achievement';
+import { reachedOf } from './reached';
 import { missShare } from './tempoRule';
 
 /** The pulse (notes per second) after a miss at `nps`: the one tempo rule's measured drop (tempoRule.ts). */
@@ -401,7 +402,7 @@ function enter(fam: FamilyDef, c: CoachState, step: number, items: Record<string
   const d = stageDrill(l, spec);
   ks.target = s.kind === 'speed' ? stretchTarget(l, d, items) : 0;
   const st = items[d.itemId];
-  ks.prior = st?.cleanBpm ? npsOf(st.cleanBpm, notesPerBeat(d)) : 0;
+  ks.prior = reachedOf(st) ? npsOf(reachedOf(st), notesPerBeat(d)) : 0;
   if (spec === 0) {
     ks.best = 0;
     ks.meet = 0;
@@ -414,7 +415,8 @@ function enter(fam: FamilyDef, c: CoachState, step: number, items: Record<string
     if (src) {
       const sd = stageDrill(src, 0);
       const st0 = items[sd.itemId];
-      const g = ks.lastGood[sd.itemId] ?? (st0?.cleanBpm ? { nps: npsOf(st0.cleanBpm, notesPerBeat(sd)), per: playOf(sd, npsOf(st0.cleanBpm, notesPerBeat(sd)), s.sub, ks.eighths.includes(comfortKey(sd))).per, bpm: 0 } : null);
+      const r0 = reachedOf(st0);
+      const g = ks.lastGood[sd.itemId] ?? (r0 ? { nps: npsOf(r0, notesPerBeat(sd)), per: playOf(sd, npsOf(r0, notesPerBeat(sd)), s.sub, ks.eighths.includes(comfortKey(sd))).per, bpm: 0 } : null);
       if (g) fromPulse = { nps: g.nps * s.from.k, per: g.per === 3 ? 2 : g.per };
     }
   }
@@ -521,7 +523,7 @@ function openVisit(fam: FamilyDef, c: CoachState, v: number, items: Record<strin
     // AUDIT-KEY-SESSION-FLOW #2: a review is at a tempo already played on this item (today's last clean take, else its
     // best clean one), never above the stretched target - "a short review at the target" had been 10 % above the best
     const st6 = items[d6.itemId];
-    const played6 = g?.nps ?? (st6?.cleanBpm ? npsOf(st6.cleanBpm, notesPerBeat(d6)) : 0);
+    const played6 = g?.nps ?? (reachedOf(st6) ? npsOf(reachedOf(st6), notesPerBeat(d6)) : 0);
     const revNps = Math.min(stretchTarget(fam.levels[a6], d6, items), played6 || targetNps(fam.levels[a6], d6));
     review(a6, { nps: revNps, ...(g && g.nps === revNps ? { per: g.per === 3 ? 2 : g.per } : {}), known: true }, false);
     // held under the target by the 10 % rule (a slower take just before): then it is a review at this tempo
@@ -537,7 +539,7 @@ function openVisit(fam: FamilyDef, c: CoachState, v: number, items: Record<strin
     const at = sp ?? idx[idx.length - 1];
     const d = stageDrill(fam.levels[at], 0);
     const st = items[d.itemId];
-    const best = st?.cleanBpm ? npsOf(st.cleanBpm, notesPerBeat(d)) : 0;
+    const best = reachedOf(st) ? npsOf(reachedOf(st), notesPerBeat(d)) : 0;
     const g = ks.lastGood[d.itemId];
     c.demo = false;
     enter(fam, c, at, items, 0, g ? { nps: g.nps, per: g.per === 3 ? 2 : g.per } : best ? { nps: best * 0.9 } : undefined);
@@ -700,7 +702,9 @@ export function ksTake(fam: FamilyDef, c: CoachState, _items: Record<string, Ite
   const tl = thinAt(c, drill0);
   const k = tl > 0 ? thinLadder(c.thin)[tl] : null;
   const drill = k ? withThin(drill0, k) : drill0;
-  const base = { drill, level, demo: c.demo && c.spec === 0, kind: 'main' as const, spec: c.spec, stageInfo: itemStageInfo(s, level, drill0), ...(ks.probe ? { probe: true } : {}), ...(ks.chal?.pending ? { challenge: true } : {}), ...(k ? { thin: k, held: true } : {}) };
+  // review round 2 S-a: a known rung's warm-up and a review (warmLeft, under the best) are saved as warm takes (takeKindOf):
+  // no evidence of the tempo reached, never in the pass log
+  const base = { drill, level, demo: c.demo && c.spec === 0, kind: 'main' as const, spec: c.spec, stageInfo: itemStageInfo(s, level, drill0), ...(ks.probe ? { probe: true } : {}), ...(ks.chal?.pending ? { challenge: true } : {}), ...(k ? { thin: k, held: true } : {}), ...(ks.warmLeft > 0 ? { warm: true } : {}) };
   if (ks.free && freeOk(drill) && hasRubato(drill)) return { ...base, stage: 'free', bpm: drill.startBpm };
   const nps = npsOf(ks.bpm, ks.per);
   // the item's own ♩ (what the ladder logs): whole, but never rounded out of the pass band (wholeBpm)
