@@ -529,6 +529,16 @@ export function DrillStaff({ drill, fingering = false, result, beat = -1, upTo, 
   // Hands together on a phone: one bar a system always (two staves share the height; heads ≥ 9 px).
   const boxRef = useRef<HTMLDivElement>(null);
   const htPhone = ht && phone();
+  // Hands together on a phone: the two staves of a system share one width and line up bar for bar. Each staff reports
+  // the width it was drawn at (a dense bar widens itself: NoteStaff); both are then drawn at the wider of the two (the
+  // 3:2 polyrhythm's right hand came out 340 units wide over a 300-unit left hand, its bar lines off). Per item.
+  const [htW, setHtW] = useState<{ item: string; w: Record<number, number> }>({ item: drill.itemId, w: {} });
+  const htWidth = (li: number): number | undefined => (htW.item === drill.itemId ? htW.w[li] : undefined);
+  const onHtWidth = (li: number) => (w: number) =>
+    setHtW((p) => {
+      const cur = p.item === drill.itemId ? p.w : {};
+      return (cur[li] ?? 0) >= w ? (p.item === drill.itemId ? p : { item: drill.itemId, w: cur }) : { item: drill.itemId, w: { ...cur, [li]: w } };
+    });
   const bq = (n: ExpNote) => n.beat * qk;
   const dq = (n: ExpNote) => n.dur * qk;
   // Owner 2026-12-01 (a wide screen: "the staff is centred with very large empty space on both sides"): from 700 px the
@@ -647,8 +657,10 @@ export function DrillStaff({ drill, fingering = false, result, beat = -1, upTo, 
           now={now}
           ahead={ahead}
           spacing={htPhone ? htSpacing(items) : sp}
-          minWidth={(lineItems.set(`${clef}${li}`, items.length), sysWidth?.(li) ?? evenW)}
+          minWidth={(lineItems.set(`${clef}${li}`, items.length), sysWidth?.(li) ?? evenW ?? (htPhone ? htWidth(li) : undefined))}
+          onWidth={htPhone ? onHtWidth(li) : undefined}
           fit={htPhone || graced || !!wideFit}
+          tightLabels={htPhone}
           boxW={wideFit ? Math.min(room ? room.w - 20 : Infinity, (Math.max(220, sysWidth?.(li) ?? evenW ?? 90 + cols(xs) * sp) * wideFit.ss) / 10) : undefined}
           key={`${clef}${li}`}
           notes={items.map((x) => (x.n ? x.n.pitch + shift : (x.p ?? 71)))}

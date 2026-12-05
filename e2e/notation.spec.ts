@@ -72,6 +72,18 @@ const headPx = (page: Page, sel: string) =>
         .map((svg) => (svg.getBoundingClientRect().width / Number(svg.getAttribute('viewBox')!.split(' ')[2])) * 10),
     sel,
   );
+/** A hands-together system of two staves on a screen at most 360 px wide, its width (not the height cap) limiting the heads. */
+const htDense = (page: Page) =>
+  page.evaluate(() => {
+    const svgs = [...document.querySelectorAll('.drill-staff .ht-system .note-staff svg')];
+    if (innerWidth > 360 || svgs.length !== 2) return false;
+    return svgs.every((svg) => {
+      const vb = svg.getAttribute('viewBox')!.split(' ').map(Number);
+      const r = svg.getBoundingClientRect();
+      const byWidth = (r.width / vb[2]) * 10;
+      return byWidth < 8.95 && (r.height / vb[3]) * 10 >= byWidth - 0.01;
+    });
+  });
 /** The largest head the run screen's CSS lets a staff draw (its max-height over the SVG's height, in staff spaces). */
 const headCap = (page: Page) =>
   page.evaluate(() => {
@@ -163,7 +175,10 @@ for (const lang of ['en', 'he'] as const) {
         // (hands together at 720 px: two staves share the height)
         const mine = await headPx(page, 'g[id^="vf-v2-"]');
         const cap = await headCap(page);
-        expect(Math.min(...mine), `${level} heads ${JSON.stringify(mine)}, CSS cap ${cap}`).toBeGreaterThanOrEqual(Math.min(9, cap) - 0.05);
+        // owner 2026-12-05, the one exception (feedbackUi's expectHeads): a hands-together system at ≤ 360 px whose single
+        // bar is too dense for 9 px (the Prelude in C's bar at 320) draws its heads at 7.5 px; the bar is never split
+        const dense = await htDense(page);
+        expect(Math.min(...mine), `${level} heads ${JSON.stringify(mine)}, CSS cap ${cap}`).toBeGreaterThanOrEqual(dense ? 7.45 : Math.min(9, cap) - 0.05);
         heads.push(`${level}: ${mine.map((x) => x.toFixed(1)).join('/')} px (cap ${cap.toFixed(1)})`);
       }
       // every later page fits too

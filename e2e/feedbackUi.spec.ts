@@ -579,15 +579,34 @@ const HT_LEVELS: [string, string][] = [
   ['k-ctone', 'k-ctone-4'], ['k-mediant', 'k-mediant-6'], ['k-organ', 'k-organ-1'], ['k-tex', 'k-tex-1'], ['k-read', 'k-read-4'],
   ['k-classic', 'k-classic-2'], ['k-classic', 'k-classic-6'], ['k-read', 'k-read-11'],
 ];
-/** The drawn head size (px) of each staff on screen: one staff space (10 units) at the SVG's real scale (it meets its box). */
-const staffHeads = (page: Page) =>
+/**
+ * The drawn head size (px) of each staff on screen: one staff space (10 units) at the SVG's real scale (it meets its box).
+ * Each staff's head size and the floor it must reach (owner 2026-12-05): 9 px, with ONE exception — a hands-together
+ * system on a phone at most 360 px wide whose single bar is too dense for 9 px (the bar's width, not the height cap,
+ * limits the heads) may draw them at 7.5 px; its two staves then share one width (they line up bar for bar). The bar
+ * is never split across two lines. `widths` = the staff widths (viewBox units) of the staff's hands-together system.
+ */
+const staffCheck = (page: Page) =>
   page.evaluate(() =>
     [...document.querySelectorAll('.drill-staff .note-staff svg')].map((svg) => {
       const vb = svg.getAttribute('viewBox')!.split(' ').map(Number);
       const r = svg.getBoundingClientRect();
-      return Math.min(r.width / vb[2], r.height / vb[3]) * 10;
+      const byWidth = (r.width / vb[2]) * 10;
+      const head = Math.min(byWidth, (r.height / vb[3]) * 10);
+      const sys = svg.closest('.ht-system');
+      const widths = sys ? [...sys.querySelectorAll('.note-staff svg')].map((x) => Number(x.getAttribute('viewBox')!.split(' ')[2])) : [];
+      const dense = !!sys && innerWidth <= 360 && widths.length === 2 && byWidth < 8.95 && head >= byWidth - 0.01;
+      return { head, floor: dense ? 7.45 : 8.95, widths };
     }),
   );
+/** Every staff at its floor, and the staves of a hands-together system drawn at one width. */
+const expectHeads = async (page: Page, what: string) => {
+  const st = await staffCheck(page);
+  for (const s of st) {
+    expect(s.head, `${what}: heads ${st.map((x) => x.head.toFixed(1)).join('/')} px`).toBeGreaterThanOrEqual(s.floor);
+    if (s.widths.length > 1) expect(Math.max(...s.widths) - Math.min(...s.widths), `${what}: the system's staves line up (${s.widths.join('/')})`).toBeLessThanOrEqual(1);
+  }
+};
 const HT_GROUPS = Array.from({ length: Math.ceil(HT_LEVELS.length / 5) }, (_, g) => HT_LEVELS.slice(g * 5, g * 5 + 5));
 for (const lang of ['en', 'he'] as const)
   HT_GROUPS.forEach((group, gi) =>
@@ -636,8 +655,7 @@ for (const lang of ['en', 'he'] as const)
         expect(g.lowest, `${level}: a staff card is covered by the meter`).toBeLessThanOrEqual(g.pocketTop + 1);
         expect(g.tall, `${level}: taller than the screen`).toBeLessThanOrEqual(2);
         if (g.ht) {
-          const heads = await staffHeads(page);
-          expect(Math.min(...heads), `${level}: heads ${heads.map((x) => x.toFixed(1)).join('/')} px`).toBeGreaterThanOrEqual(8.95);
+          await expectHeads(page, level);
         }
         if (level === 'scales-3') await shot(page, `s5-hands-together-${lang}`);
         if (level === 'k-classic-6') await shot(page, `ht-prelude-${lang}`);
@@ -654,9 +672,9 @@ for (const lang of ['en', 'he'] as const)
       await seed(page, lang, 'keys');
       await openLevel(page, lang, family, level);
       await page.waitForTimeout(600);
-      for (const h of await staffHeads(page)) expect(h, 'before').toBeGreaterThanOrEqual(8.95);
+      await expectHeads(page, 'before');
       await fakeTakeRun(page, 'mixed');
-      for (const h of await staffHeads(page)) expect(h, 'review').toBeGreaterThanOrEqual(8.95);
+      await expectHeads(page, 'review');
       const o = await overflow(page);
       expect(o.tall, 'review taller than the screen').toBeLessThanOrEqual(2);
       const next = await page.locator('.take-review [data-next]').boundingBox();

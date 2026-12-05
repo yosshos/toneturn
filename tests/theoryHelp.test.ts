@@ -92,6 +92,20 @@ describe('theory help: from the drill', () => {
     expect(theoryForLick('minor-251')?.key).toBe('minor-ii-v');
     expect(theoryForLick('free')?.lesson?.id).toBe('lick-trainer');
   });
+  it('a mixed major / harmonic-minor level: its major items never link to minor scales, its minor items do', () => {
+    const lv = techLevel('scales-16')!;
+    expect(DRILL_CONCEPT['scales-16']).toBe('minor-scales');
+    const ds = lv.specs.flatMap((_, i) => specDrills(lv, i, 'fifths-up'));
+    const major = ds.filter((d) => !d.spec.minor);
+    const minor = ds.filter((d) => d.spec.minor);
+    expect(major.length).toBeGreaterThan(0);
+    expect(minor.length).toBeGreaterThan(0);
+    // the key session's one-octave contrary step (C major) is one of the major items
+    expect(major.some((d) => d.spec.motion === 'contrary' && d.spec.octaves === 1)).toBe(true);
+    for (const d of major) expect(theoryForDrill(d)?.key, d.itemId).not.toBe('minor-scales');
+    for (const d of major) expect(theoryForDrill(d), d.itemId).not.toBeNull();
+    for (const d of minor) expect(theoryForDrill(d)?.key, d.itemId).toBe('minor-scales');
+  });
   it('a Path step finds its lesson (technique by level, topic by topic)', () => {
     expect(theoryForPathStep({ kind: 'tech', ladder: { family: 'voicings', ref: 'voicings-10' } })?.lesson?.id).toBe('tritone-sub');
     expect(theoryForPathStep({ kind: 'topic', topic: 'comping', level: 1 })?.lesson?.id).toBe('comping');
