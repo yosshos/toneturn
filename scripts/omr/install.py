@@ -13,7 +13,8 @@ import sys
 sys.stdout.reconfigure(encoding='utf-8')
 S, W = sys.argv[1], sys.argv[2]
 v = json.load(open(os.path.join(S, '_verify.json'), encoding='utf-8'))
-ok = sorted(k for k, r in v.items() if not r.get('crash') and r.get('ok') and r['roundTrip']['diff'] == 0 and r['zeroLength'] == 0)
+ok = sorted(k for k, r in v.items() if not r.get('crash') and r.get('ok') and r['roundTrip']['diff'] == 0 and r['zeroLength'] == 0
+            and not r.get('ott', {}).get('diff') and not r.get('parseWarnings'))
 lib = os.path.join(W, 'src', 'content', 'library')
 installed = set(re.findall(r"\{ id: '([^']+)'", open(os.path.join(lib, 'mutopia.ts'), encoding='utf-8').read()))
 # a re-install replaces the previous one: its files go first (only the files the previous imslpOmr.ts listed)

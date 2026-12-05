@@ -36,6 +36,12 @@ export interface PieceNote {
   uc?: boolean;
   /** Written fingering (1–5; MusicXML <fingering>): a printed hint, never graded (fingering cannot be measured on MIDI). */
   finger?: number;
+  /**
+   * Under an octave-shift line (MusicXML <octave-shift>; 0.178): the semitones from the drawn note to the sounding one
+   * (8va +12, 8vb −12, 15ma +24, 15mb −24). `midi` is always the sounding pitch (MusicXML writes sounding pitch and
+   * the mark only moves the drawing); the score draws the head at `midi − ott` under the mark.
+   */
+  ott?: number;
 }
 
 export interface PieceBar {
@@ -76,6 +82,8 @@ export interface Piece {
   /** The score had one staff: its hands are a split by pitch around middle C, not the score's own (a guitar piece
    *  takes its parts from the voices instead; piece/instrument.ts guitarParts). */
   oneStaff?: true;
+  /** What the reader had to guess (an octave-shift line that is never stopped …); the notes are still read. */
+  warnings?: string[];
 }
 
 const STEP: Record<string, number> = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
@@ -104,6 +112,7 @@ interface RawNote {
   sub?: 'sf' | 'fp';
   uc?: boolean;
   finger?: number;
+  ott?: number;
 }
 interface RawBar {
   number: string;
@@ -132,14 +141,54 @@ export function parseMusicXml(src: string): Piece {
   const composer = kids(find(score, 'identification'), 'creator').find((c) => c.attrs.type === 'composer')?.text.trim();
   const parts = kids(score, 'part');
   // Multi-part scores: the first two parts become right / left hand (a piano is usually one part with two staves).
-  const rawParts = parts.slice(0, 2).map((p) => readPart(p));
+  const warnings: string[] = [];
+  const rawParts = parts.slice(0, 2).map((p) => readPart(p, warnings));
   const base = rawParts[0];
   if (!base?.length) throw new Error('The score has no measures');
   if (rawParts[1]) base.forEach((b, i) => rawParts[1][i] && b.notes.push(...rawParts[1][i].notes.map((n) => ({ ...n, staff: 2 }))));
-  return expand(base, title, composer);
+  const piece = expand(base, title, composer);
+  return warnings.length ? { ...piece, warnings } : piece;
 }
 
-function readPart(part: XNode): RawBar[] {
+/** An octave-shift line of one staff, from its start to its stop (null = never stopped: to the part's end). */
+interface ShiftSpan {
+  staff: number;
+  semis: number;
+  from: { bar: number; at: number };
+  to: { bar: number; at: number } | null;
+}
+
+/**
+ * MusicXML <octave-shift> → the semitones from drawn to sounding pitch: type "down" (the notes are drawn lower than
+ * they sound: 8va, 15ma) is positive, "up" (8vb, 15mb) negative; size 8 = one octave, 15 = two, 22 = three.
+ */
+export function octaveShiftSemis(type: string | undefined, size: string | undefined): number {
+  const octs = Math.max(1, Math.round(((Number(size) || 8) - 1) / 7));
+  return type === 'up' ? -12 * octs : 12 * octs;
+}
+
+/**
+ * Each note's shift (0.178): a span covers the notes of its staff from its start to its stop (the stop's own place
+ * excluded: a stop is written after the last note under the line), across bars. Spans of other numbers may nest: the
+ * innermost (latest started) one counts.
+ */
+function applyShifts(bars: RawBar[], spans: ShiftSpan[]): void {
+  if (!spans.length) return;
+  const before = (a: { bar: number; at: number }, b: { bar: number; at: number }) => a.bar < b.bar || (a.bar === b.bar && a.at < b.at - 1e-9);
+  bars.forEach((b, bi) => {
+    for (const n of b.notes) {
+      const here = { bar: bi, at: n.at };
+      let best: ShiftSpan | null = null;
+      for (const s of spans) {
+        if (s.staff !== n.staff || before(here, s.from) || (s.to && !before(here, s.to))) continue;
+        if (!best || before(best.from, s.from)) best = s;
+      }
+      if (best && best.semis) n.ott = best.semis;
+    }
+  });
+}
+
+function readPart(part: XNode, warnings: string[] = []): RawBar[] {
   const out: RawBar[] = [];
   let divisions = 1;
   let sig: [number, number] = [4, 4];
@@ -157,6 +206,9 @@ function readPart(part: XNode): RawBar[] {
   let subAt: { staff: number; at: number; kind: 'sf' | 'fp' } | null = null;
   // G13: una corda … tre corde (written as words)
   let uc = false;
+  // 0.178: octave-shift lines, per staff and number
+  const spans: ShiftSpan[] = [];
+  const openShift = new Map<string, ShiftSpan>();
   for (const m of kids(part, 'measure')) {
     subAt = null;
     let pos = 0;
@@ -212,6 +264,30 @@ function readPart(part: XNode): RawBar[] {
         if (ped && (ped.attrs.type === 'start' || ped.attrs.type === 'stop' || ped.attrs.type === 'change')) {
           const off = Number(txt(el, 'offset') ?? 0) / divisions || 0;
           (bar.pedal ??= []).push({ at: Math.max(0, pos + off), type: ped.attrs.type });
+        }
+        // octave-shift lines (8va / 8vb / 15ma / 15mb): start … stop matched by staff and number
+        for (const os of kids(el, 'direction-type').flatMap((dt) => kids(dt, 'octave-shift'))) {
+          const staff = Number(txt(el, 'staff')) || 1;
+          const key = `${staff}:${os.attrs.number ?? '1'}`;
+          const off = Number(txt(el, 'offset') ?? 0) / divisions || 0;
+          const here = { bar: out.length, at: Math.max(0, pos + off) };
+          const t = os.attrs.type;
+          if (t === 'up' || t === 'down') {
+            const prev = openShift.get(key);
+            if (prev) {
+              prev.to = here;
+              warnings.push(`octave shift (staff ${staff}) from bar ${prev.from.bar + 1} restarted in bar ${out.length + 1} before its stop`);
+            }
+            const s: ShiftSpan = { staff, semis: octaveShiftSemis(t, os.attrs.size), from: here, to: null };
+            spans.push(s);
+            openShift.set(key, s);
+          } else if (t === 'stop') {
+            const s = openShift.get(key);
+            if (s) {
+              s.to = here;
+              openShift.delete(key);
+            } else warnings.push(`octave-shift stop (staff ${staff}) in bar ${out.length + 1} without a start`);
+          }
         }
       } else if (el.name === 'sound' && el.attrs.tempo) bar.tempo = Number(el.attrs.tempo);
       else if (el.name === 'barline') {
@@ -304,6 +380,9 @@ function readPart(part: XNode): RawBar[] {
     if (prev?.endsSection) bar.boundary = true;
     out.push(bar);
   }
+  for (const s of openShift.values())
+    warnings.push(`octave shift (staff ${s.staff}) from bar ${s.from.bar + 1} is never stopped: it runs to the end of the part`);
+  applyShifts(out, spans);
   fillEndings(out);
   return out;
 }
@@ -396,7 +475,7 @@ function expand(raw: RawBar[], title: string, composer?: string): Piece {
         continue;
       }
       const vv = voiceOf(hand, n.voice);
-      const pn: PieceNote = { midi: n.midi, start: t + n.at, dur: n.dur, bar: k, hand, ...(n.finger ? { finger: n.finger } : {}), ...(n.sub ? { sub: n.sub } : {}), ...(n.uc ? { uc: true } : {}), ...(n.hair ? { hair: n.hair } : {}), ...(n.slur !== undefined ? { slur: n.slur } : {}), ...(n.staccato ? { staccato: true } : {}), ...(n.accent ? { accent: true } : {}), ...(n.arpeggiate ? { arpeggiate: true } : {}), ...(n.dyn ? { dyn: n.dyn } : {}), ...(n.graces ? { graces: n.graces } : {}), ...(vv ? { voice: vv } : {}) };
+      const pn: PieceNote = { midi: n.midi, start: t + n.at, dur: n.dur, bar: k, hand, ...(n.finger ? { finger: n.finger } : {}), ...(n.ott ? { ott: n.ott } : {}), ...(n.sub ? { sub: n.sub } : {}), ...(n.uc ? { uc: true } : {}), ...(n.hair ? { hair: n.hair } : {}), ...(n.slur !== undefined ? { slur: n.slur } : {}), ...(n.staccato ? { staccato: true } : {}), ...(n.accent ? { accent: true } : {}), ...(n.arpeggiate ? { arpeggiate: true } : {}), ...(n.dyn ? { dyn: n.dyn } : {}), ...(n.graces ? { graces: n.graces } : {}), ...(vv ? { voice: vv } : {}) };
       notes.push(pn);
       if (n.tieStart) open.set(key, pn);
       else open.delete(key);

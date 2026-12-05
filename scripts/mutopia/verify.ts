@@ -1,6 +1,6 @@
 // Round trip: every generated MusicXML file through the app's own parser and the library import pipeline.
 // usage: npx rolldown scripts/mutopia/verify.ts --platform node --format esm -o <scratch>/verify.mjs && node <scratch>/verify.mjs <outDir>
-import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parseMusicXml } from '../../src/engine/piece/score';
 import { importLibraryScore } from '../../src/engine/library/importScore';
@@ -38,6 +38,12 @@ for (const f of readdirSync(dir).filter((x) => x.endsWith('.musicxml'))) {
     }
     res.roundTrip = { got: got.length, want: want.length, diff, first };
     res.zeroLength = p.notes.filter((x) => !(x.dur > 0)).length;
+    // 0.178: octave-shift lines (scripts/omr/check.py rule 5): the app's drawn-octave reading equals the edition's lines
+    const ottFile = join(dir, `${id}.ott.json`);
+    const wantOtt = existsSync(ottFile) ? (JSON.parse(readFileSync(ottFile, 'utf8')) as [string, number, number][]).map((e) => `${r6(frac(e[0]))}:${e[1]}:${e[2]}`).sort() : [];
+    const gotOtt = p.notes.filter((x) => x.ott).map((x) => `${r6(x.start)}:${x.midi}:${x.ott}`).sort();
+    res.ott = { got: gotOtt.length, want: wantOtt.length, diff: gotOtt.join() === wantOtt.join() ? 0 : 1 };
+    res.parseWarnings = p.warnings ?? [];
     const r = importLibraryScore({ xml }, meta, 2026);
     res.ok = r.ok;
     res.error = r.error;
@@ -59,7 +65,7 @@ for (const f of readdirSync(dir).filter((x) => x.endsWith('.musicxml'))) {
 writeFileSync(join(dir, '_verify.json'), JSON.stringify(out, null, 1));
 let pass = 0;
 for (const [id, r] of Object.entries(out) as [string, any][]) {
-  const good = !r.crash && r.ok && r.roundTrip?.diff === 0 && r.zeroLength === 0;
+  const good = !r.crash && r.ok && r.roundTrip?.diff === 0 && r.zeroLength === 0 && !r.ott?.diff && !r.parseWarnings?.length;
   if (good) pass++;
   else console.log('FAIL', id, JSON.stringify({ crash: r.crash, rt: r.roundTrip, errors: r.errors?.slice(0, 4), rights: r.rights, meta: r.meta }).slice(0, 600));
 }

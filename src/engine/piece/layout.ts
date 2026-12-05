@@ -25,6 +25,8 @@ export interface LayoutEv {
   graces?: Grace[];
   /** Under an arpeggio sign (MusicXML <arpeggiate>): a chord of two notes or more drawn with the wavy roll line. */
   arpeggiate?: boolean;
+  /** Under an octave-shift line (PieceNote.ott): drawn `ott` semitones below the sounding `midis`, with the mark. */
+  ott?: number;
 }
 export interface LayoutBar {
   index: number;
@@ -107,7 +109,7 @@ function voiceEvs(b: Piece['bars'][number], vn: { n: PieceNote; refs: number[]; 
   // notes sounding in this bar: starting here, or held over from earlier bars
   const idx = vn.filter(({ n }) => n.start < b.start + b.beats - 1e-6 && n.start + n.dur > b.start + 1e-6);
   // onset groups (chords) by quantised start inside the bar; held-over notes start at 0 as a continuation
-  const groups = new Map<number, { midis: number[]; refs: number[]; end: number; cont: boolean; orn?: OrnKind; graces?: Grace[]; arp?: boolean }>();
+  const groups = new Map<number, { midis: number[]; refs: number[]; end: number; cont: boolean; orn?: OrnKind; graces?: Grace[]; arp?: boolean; ott?: number }>();
   for (const { n, refs, orn } of idx) {
     const held = n.start < b.start - 1e-6;
     const at = held ? 0 : Math.max(0, Math.min(b.beats - Q, q(n.start - b.start)));
@@ -118,6 +120,8 @@ function voiceEvs(b: Piece['bars'][number], vn: { n: PieceNote; refs: number[]; 
     if (orn && !held) g.orn = orn;
     if (n.graces?.length && !held) g.graces = [...(g.graces ?? []), ...n.graces];
     if (n.arpeggiate && !held) g.arp = true;
+    // one chord, one drawing: a note under the line (a new attack before a held one) decides
+    if (n.ott && (g.ott === undefined || !held)) g.ott = n.ott;
     g.end = Math.max(g.end, end);
     g.cont = g.cont && held;
     groups.set(at, g);
@@ -141,7 +145,7 @@ function voiceEvs(b: Piece['bars'][number], vn: { n: PieceNote; refs: number[]; 
     const parts = splitDur(at, end - at);
     let p0 = at;
     parts.forEach((v, j) => {
-      evs.push({ at: p0, dur: v, midis: g.midis.slice().sort((x, y) => x - y), refs: j === 0 ? g.refs : [], tie: j < parts.length - 1 || crossesBar, ...(j > 0 || g.cont ? { cont: true } : {}), ...(j === 0 && g.orn ? { orn: g.orn } : {}), ...(j === 0 && g.graces ? { graces: g.graces } : {}), ...(j === 0 && g.arp && !g.cont && g.midis.length > 1 ? { arpeggiate: true } : {}) });
+      evs.push({ at: p0, dur: v, midis: g.midis.slice().sort((x, y) => x - y), refs: j === 0 ? g.refs : [], tie: j < parts.length - 1 || crossesBar, ...(j > 0 || g.cont ? { cont: true } : {}), ...(j === 0 && g.orn ? { orn: g.orn } : {}), ...(j === 0 && g.graces ? { graces: g.graces } : {}), ...(j === 0 && g.arp && !g.cont && g.midis.length > 1 ? { arpeggiate: true } : {}), ...(g.ott ? { ott: g.ott } : {}) });
       p0 += v;
     });
     pos = end;
