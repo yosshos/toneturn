@@ -17,6 +17,8 @@ export interface ContinueRow {
   stage: StageId | null;
   /** The last practice (ISO). */
   at: string;
+  /** Days in a row on the piece while the run is alive (SPEC-SESSION-SUMMARY §9.2; set by the screen). */
+  run?: number;
 }
 
 export interface ContinueSource {

@@ -29,6 +29,7 @@ const EXACT: Record<string, FactRule> = {
 const PREFIX: [string, FactRule][] = [
   ['tier:S02#', 'first'],
   ['piecebpm:', 'max'],
+  ['piecerun:', 'max'],
   ['chalwon:', 'max'],
   ['chorus:', 'first'],
   ['vocal:', 'first'],

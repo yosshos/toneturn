@@ -5403,6 +5403,8 @@ export function App() {
           onLibrary={s.activeCourse === 'keys' || s.activeCourse === 'guitar' ? openClassical : undefined}
           // SPEC-BADGES B7: the From-memory whole-piece run writes the `piece:` facts (R03)
           onByHeart={(id, bars, bpm) => void store.recordPieceMemory(id, bars, bpm).then(setProgress)}
+          // SPEC-SESSION-SUMMARY §9.3: a day run on one piece that beat its record writes the `piecerun:` fact (P06)
+          onPieceRun={(id, days, at) => void store.recordPieceRun(id, days, at).then(setProgress)}
           // Phase 3 fix: Back returns to where it was opened from (the piece page, Mine, the songbook).
           onBack={() => backToRep(() => (workoutPending.current ? go('workoutrun') : openRep({ tab: 'mine', mine: 'scores' })))}
           onMinutes={(min, cleanReps) => {

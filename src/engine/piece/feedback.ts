@@ -1,4 +1,4 @@
-// The piece coach's words after a take, the rest prompt and the end-of-session debrief. Pure.
+// The piece coach's words after a take and the rest prompt. Pure.
 //
 // Owner 2026-12-04: "the feedback after a take is too long — the staff already marks the wrong notes". After a take:
 // ONE short line (the count of wrong notes, never the notes themselves), then straight on to the next count-in; no
@@ -67,62 +67,4 @@ export function restStep(s: RestState, a: RestAction): RestState {
 /** Nothing plays or moves on while the prompt is open or the session has ended. */
 export const restHolds = (s: RestState) => s !== 'closed';
 
-/** One take as the session debrief keeps it. */
-export interface SessionTake {
-  from: number;
-  to: number;
-  /** The take's tempo (quarter bpm); untimed passes count with their slow tempo. */
-  tempo: number;
-  clean: boolean;
-  wrong: number;
-  /** Piece bar index → wrong / missed notes in it. */
-  wrongBars: Record<number, number>;
-}
-
-export interface Debrief {
-  takes: number;
-  clean: number;
-  /** Tempo of the first and the last timed take (null without timed takes). */
-  tempo: { from: number; to: number } | null;
-  /** Passages that turned clean this session (were not clean on their first take). */
-  improved: { from: number; to: number }[];
-  /** Up to three bars with the most wrong notes (piece bar indexes), worst first. */
-  focus: number[];
-}
-
-export function sessionDebrief(takes: readonly SessionTake[]): Debrief {
-  const timed = takes.filter((t) => t.tempo > 0);
-  const byPassage = new Map<string, SessionTake[]>();
-  for (const t of takes) byPassage.set(`${t.from}-${t.to}`, [...(byPassage.get(`${t.from}-${t.to}`) ?? []), t]);
-  const improved = [...byPassage.values()].filter((ts) => !ts[0].clean && ts.some((t) => t.clean)).map((ts) => ({ from: ts[0].from, to: ts[0].to }));
-  const bad = new Map<number, number>();
-  for (const t of takes) for (const [b, n] of Object.entries(t.wrongBars)) bad.set(Number(b), (bad.get(Number(b)) ?? 0) + n);
-  const focus = [...bad.entries()].filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1] || a[0] - b[0]).slice(0, 3).map(([b]) => b);
-  return {
-    takes: takes.length,
-    clean: takes.filter((t) => t.clean).length,
-    tempo: timed.length ? { from: timed[0].tempo, to: timed[timed.length - 1].tempo } : null,
-    improved,
-    focus,
-  };
-}
-
-/** The debrief as lines (the end card, and Toni's summary = the first two). `bars` names a piece bar range. */
-export function debriefLines(d: Debrief, lang: Lang, bars: (from: number, to: number) => string): string[] {
-  const he = lang === 'he';
-  const out: string[] = [];
-  out.push(he ? `${d.takes} ניגונים, ${d.clean} נקיים.` : `${d.takes} takes, ${d.clean} clean.`);
-  if (d.tempo && d.tempo.to !== d.tempo.from) out.push(he ? `הטמפו: ${d.tempo.from} ← ${d.tempo.to}.` : `Tempo: ${d.tempo.from} → ${d.tempo.to}.`);
-  if (d.improved.length) out.push(he ? `נעשה נקי היום: ${d.improved.map((x) => bars(x.from, x.to)).join(', ')}.` : `Clean today: ${d.improved.map((x) => bars(x.from, x.to)).join(', ')}.`);
-  if (d.focus.length) out.push(he ? `לעבוד עליהן בפעם הבאה: ${d.focus.map((b) => bars(b, b)).join(', ')}.` : `Work on next time: ${d.focus.map((b) => bars(b, b)).join(', ')}.`);
-  else if (d.takes) out.push(he ? 'בלי צלילים שגויים היום.' : 'No wrong notes today.');
-  return out;
-}
-
-/**
- * The end-of-session summary (End session, Back after a take, Stop here on the rest question). One boundary: the richer
- * summary being designed (a separate spec) replaces this function and the screen that shows its lines.
- */
-export function sessionSummaryLines(takes: readonly SessionTake[], lang: Lang, bars: (from: number, to: number) => string): string[] {
-  return debriefLines(sessionDebrief(takes), lang, bars);
-}
+// The end-of-session summary lives in engine/piece/summary.ts (docs/SPEC-SESSION-SUMMARY.he.md).

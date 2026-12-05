@@ -2205,7 +2205,36 @@ button.chip.on {
 .pc-rest { min-width: 240px; max-width: 320px; padding: 16px 18px; border-radius: 14px; background: var(--card, #fff); color: var(--ink, #1e1033); box-shadow: 0 10px 30px rgba(20, 12, 40, 0.25); }
 .pc-rest p { margin: 0 0 12px; font-weight: 600; }
 .pc-rest-go { display: flex; gap: 8px; justify-content: flex-end; }
-.pc-debrief ul { margin: 0 0 12px; padding-inline-start: 18px; display: grid; gap: 4px; }
+/* SPEC-SESSION-SUMMARY §5: the end-of-session card — two honest numbers, before → now, one thin line, one action */
+.pc-sum { display: flex; flex-direction: column; gap: 10px; }
+.pc-sum-title { margin: 0; font-size: 1.15rem; font-weight: 600; }
+.pc-sum-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 8px; }
+.pc-sum-tile { display: grid; gap: 1px; padding: 8px 10px; border-radius: 12px; background: color-mix(in srgb, var(--accent, var(--mint)) 9%, transparent); min-width: 0; }
+.pc-sum-tile b { font-size: 1.6rem; line-height: 1.1; font-weight: 700; font-variant-numeric: tabular-nums; justify-self: start; }
+.pc-sum-tile span { font-size: 0.85rem; }
+.pc-sum-tile small { color: var(--ink-dim); font-size: 0.78rem; }
+.pc-sum-bars { display: grid; gap: 4px; }
+.pc-sum-row { display: grid; grid-template-columns: 3.6em 1fr; align-items: center; gap: 6px; }
+.pc-sum-row small { color: var(--ink-dim); font-size: 0.75rem; }
+.pc-heat.pc-sum-heat { height: 10px; }
+.pc-heat.pc-sum-heat span.up { box-shadow: inset 0 -2px 0 var(--ink); }
+.pc-sum-lines { margin: 0; padding: 0; list-style: none; display: grid; gap: 3px; }
+.pc-sum-lines li { line-height: 1.35; }
+.pc-sum-line { margin: 0; display: grid; gap: 2px; }
+.pc-sum-line figcaption { font-size: 0.75rem; color: var(--ink-dim); }
+.pc-sum-line svg { width: 100%; height: auto; max-height: 64px; overflow: visible; }
+.pc-sum-path { stroke: var(--accent, var(--mint)); stroke-width: 1.5; stroke-linejoin: round; }
+.pc-sum-dot { fill: var(--card, #fff); stroke: var(--accent, var(--mint)); stroke-width: 1.3; }
+.pc-sum-dot.on { fill: var(--accent, var(--mint)); }
+.pc-sum-clean line { stroke: var(--ink-dim); stroke-width: 1; stroke-dasharray: 3 3; }
+.pc-sum-clean text, .pc-sum-tick { fill: var(--ink-dim); font-size: 9px; }
+.pc-sum-small { margin: 0; color: var(--ink-dim); font-size: 0.85rem; }
+.pc-sum-weak h3 { margin: 0 0 2px; font-size: 0.85rem; font-weight: 600; }
+.pc-sum-weak ul { margin: 0; padding-inline-start: 18px; display: grid; gap: 2px; font-size: 0.92rem; }
+.pc-sum-next { margin: 0; padding: 8px 10px; border-radius: 10px; border-inline-start: 3px solid var(--accent, var(--mint)); background: color-mix(in srgb, var(--ink) 4%, transparent); font-size: 0.92rem; }
+.pc-sum-go { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
+.pc-sum-go .btn.primary { min-width: 120px; }
+.pc-run { color: var(--ink-dim); white-space: nowrap; }
 /* owner 2026-12-05: every take starts by itself — a big, clear Pause inside the exercise (app chrome stays small) */
 .pc-pausebar { display: flex; gap: 8px; }
 .pc-pausebar .btn { flex: 1; min-height: 48px; font-size: 1.05em; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; gap: 8px; }

@@ -26,7 +26,9 @@ import { PassageBar } from './PassageBar';
 import { noteNameIn, waitMissLine, type WaitMiss } from '../engine/piece/waitTake';
 import { scoreTake } from '../engine/piece/scoreMarks';
 import { barAt, carriedBeat } from '../engine/piece/scoreCursor';
-import { restHolds, restStep, sessionSummaryLines, takeFeedbackParts, type RestState, type SessionTake } from '../engine/piece/feedback';
+import { restHolds, restStep, takeFeedbackParts, type RestState } from '../engine/piece/feedback';
+import { activeMinutes, addTake, creditDay, NUDGE, pieceStreak, pieceSummary, playableOf, practiseBars, pushStat, resumable, sessionStartOf, statOf, streakLine, summaryWords, wantsNudge, weekOf, type DayCredit, type PieceSession, type PieceSummaryData, type SessionStat, type SummaryTake, type SummaryWords } from '../engine/piece/summary';
+import { PieceSummary } from './PieceSummary';
 import { BetweenTakes } from '../engine/piece/between';
 import type { NoteMark } from '../engine/noteMarks';
 import { DEFAULT_CAL } from './drillSettings';
@@ -57,6 +59,16 @@ export interface StoredPiece {
   libId?: string;
   /** The instrument whose adapter grades and draws it (piece/instrument.ts); absent = piano. */
   instrument?: PieceInstrumentId;
+  /** SPEC-SESSION-SUMMARY §6: the open session, saved after every take (a reload within 30 minutes carries on). */
+  session?: PieceSession;
+  /** Finished sessions (the last 30), for the learner's own pace on this piece. */
+  sessions?: SessionStat[];
+  /** §9: active ms and clean takes per local day (fixed at take time), for the day streak on this piece. */
+  days?: Record<string, DayCredit>;
+  /** The longest day run written as the P06 badge fact. */
+  bestRun?: number;
+  /** The week (Monday) the coach last said "Tomorrow, even 10 minutes" on this piece. */
+  nudgedOn?: string;
 }
 
 const kv: KV = (() => {
@@ -109,7 +121,14 @@ export function libraryPreview(items: LibraryItem[], prog: Map<string, unknown>,
   return [...started, ...ess].slice(0, Math.max(max, started.length));
 }
 /** The started pieces for "Continue" (engine/piece/continue.ts), titled in the UI language. */
-export const continuePieces = (ps: StoredPiece[], lang: 'en' | 'he'): ContinueRow[] => continueRows(ps, (sp) => (sp.libId ? libraryItem(sp.libId)?.title[lang] : undefined) ?? sp.piece.title);
+export const continuePieces = (ps: StoredPiece[], lang: 'en' | 'he', today = localDay(new Date())): ContinueRow[] => {
+  const by = new Map(ps.map((sp) => [sp.id, sp]));
+  // SPEC-SESSION-SUMMARY §9.2: a quiet "5 days in a row" while the run on the piece is alive (today or yesterday)
+  return continueRows(ps, (sp) => (sp.libId ? libraryItem(sp.libId)?.title[lang] : undefined) ?? sp.piece.title).map((r) => {
+    const st = pieceStreak(by.get(r.id)?.days, today);
+    return st.alive && st.run >= 2 ? { ...r, run: st.run } : r;
+  });
+};
 /** "Continue": the started pieces at the top of the library and My pieces, each with its progress bar. */
 export function ContinueList({ rows, lang, onOpen }: { rows: ContinueRow[]; lang: 'en' | 'he'; onOpen: (id: string) => void }) {
   if (!rows.length) return null;
@@ -132,6 +151,12 @@ export function ContinueList({ rows, lang, onOpen }: { rows: ContinueRow[]; lang
                     {r.bars}/{r.of}
                   </bdi>{' '}
                   {he ? 'תיבות' : 'bars'}
+                  {r.run ? (
+                    <span className="pc-run" data-piece-run={r.run}>
+                      {' · '}
+                      {he ? `${r.run} ימים ברצף` : `${r.run} days in a row`}
+                    </span>
+                  ) : null}
                 </small>
               </span>
               <span className="cl-stage" dir="ltr">
@@ -224,8 +249,26 @@ export function nextLine(ft: FlowTask, p: Piece, lang: 'en' | 'he'): string | nu
   const pace = ft.pre ? (he ? 'בלי טמפו' : 'no tempo') : `♩ = ${t.tempo}`;
   return he ? `הבא: ${bars}, ${pace}.` : `Next: ${bars}, ${pace}.`;
 }
+/**
+ * SPEC-SESSION-SUMMARY §2.5: the next session in one line, from the task the coach will serve tomorrow (so it can never
+ * contradict what happens): "Next time: a warm-up, then bars 9–12, ♩ = 58."
+ */
+export function nextTimeLine(pl: PlanState, fl: FlowState, p: Piece, lang: 'en' | 'he'): string | null {
+  const he = lang === 'he';
+  const ft = flowTask(pl, fl, p);
+  if (!ft.task) return null;
+  const warm = ft.task.kind === 'warm';
+  const main = warm ? flowTask({ ...pl, warm: [] }, fl, p) : ft;
+  const t = main.task ?? ft.task;
+  // Hebrew: the tempo is an isolated left-to-right run ("♩ = 58" never splits across the line's direction)
+  const tempo = he ? `\u2066♩ = ${t.tempo}\u2069` : `♩ = ${t.tempo}`;
+  const where = `${barLabel(p, t.from, t.to, lang)}, ${main.pre ? (he ? 'בלי טמפו' : 'no tempo') : tempo}`;
+  if (main.memory) return he ? 'בפעם הבאה: מהזיכרון.' : 'Next time: from memory.';
+  if (t.kind === 'review') return he ? `בפעם הבאה: ניגון חזרה של כל היצירה, ${tempo}.` : `Next time: a review run of the whole piece, ♩ = ${t.tempo}.`;
+  return warm ? (he ? `בפעם הבאה: חימום, ואז ${where}.` : `Next time: a warm-up, then ${where}.`) : he ? `בפעם הבאה: ${where}.` : `Next time: ${where}.`;
+}
 /** A line as Toni says it ("♩ = 60" → "tempo 60", no symbols). */
-const spoken = (s: string, lang: 'en' | 'he') => s.replace(/♩\s*=\s*/g, lang === 'he' ? 'טמפו ' : 'tempo ').replace(/[✓—]/g, (c) => (c === '—' ? ',' : ''));
+const spoken = (s: string, lang: 'en' | 'he') => s.replace(/\s*[→←]\s*/g, lang === 'he' ? ' עד ' : ' to ').replace(/♩\s*=?\s*/g, lang === 'he' ? 'טמפו ' : 'tempo ').replace(/[✓—]/g, (c) => (c === '—' ? ',' : ''));
 
 const COACH_PICK = ['reviewRun', 'pieceDone', 'fullRun', 'join', 'seam', 'newChunk', 'chunkDone', 'rest', 'stepBack', 'slower', 'ease', 'loopDone', 'rotate', 'stepUp', 'burst'] as const;
 /** The coach's events, most important first (coachLine says the first). */
@@ -277,7 +320,7 @@ export function coachLine(evs: CoachEvent[], lang: 'en' | 'he', p: Piece, plan: 
   return null;
 }
 
-export function PiecesScreen({ settings, onBack, onMinutes, openId, onLibrary, onByHeart }: { settings: Settings; onBack: () => void; /** SPEC-BADGES B7: a clean whole-piece run from memory at the target tempo (the `piece:` badge facts). */ onByHeart?: (pieceId: string, bars: number, bpm: number) => void; /** The classical library screen. */ onLibrary?: () => void; onMinutes: (minutes: number, cleanReps: number) => void; /** Opened on one piece (Repertoire's piece page): its practice opens at once and Back returns there. */ openId?: string | null }) {
+export function PiecesScreen({ settings, onBack, onMinutes, openId, onLibrary, onByHeart, onPieceRun }: { settings: Settings; onBack: () => void; /** SPEC-SESSION-SUMMARY §9.3 (P06): a piece's day run that beat its record (3 days or more). */ onPieceRun?: (pieceId: string, days: number, at: string) => void; /** SPEC-BADGES B7: a clean whole-piece run from memory at the target tempo (the `piece:` badge facts). */ onByHeart?: (pieceId: string, bars: number, bpm: number) => void; /** The classical library screen. */ onLibrary?: () => void; onMinutes: (minutes: number, cleanReps: number) => void; /** Opened on one piece (Repertoire's piece page): its practice opens at once and Back returns there. */ openId?: string | null }) {
   const lang = settings.uiLang;
   const tx = TX[lang];
   // the course's instrument: new pieces get its adapter; its library is listed (piece/instrument.ts)
@@ -325,7 +368,7 @@ export function PiecesScreen({ settings, onBack, onMinutes, openId, onLibrary, o
     setOpen(id);
   };
   const cur = pieces?.find((p) => p.id === open);
-  if (cur) return <PiecePractice settings={settings} sp={cur} onSave={update} onBack={() => (openId && open === openId ? onBack() : setOpen(null))} onMinutes={onMinutes} onByHeart={onByHeart} />;
+  if (cur) return <PiecePractice settings={settings} sp={cur} onSave={update} onBack={() => (openId && open === openId ? onBack() : setOpen(null))} onMinutes={onMinutes} onByHeart={onByHeart} onPieceRun={onPieceRun} />;
 
   if (setup)
     return (
@@ -539,7 +582,7 @@ function StageStrip({ now, reached, memory, lang, inst }: { now: StageId; reache
   );
 }
 
-function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart }: { settings: Settings; sp: StoredPiece; onSave: (sp: StoredPiece) => void; onBack: () => void; onMinutes: (minutes: number, cleanReps: number) => void; onByHeart?: (pieceId: string, bars: number, bpm: number) => void }) {
+function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onPieceRun }: { settings: Settings; sp: StoredPiece; onSave: (sp: StoredPiece) => void; onBack: () => void; onMinutes: (minutes: number, cleanReps: number) => void; onByHeart?: (pieceId: string, bars: number, bpm: number) => void; onPieceRun?: (pieceId: string, days: number, at: string) => void }) {
   const lang = settings.uiLang;
   const he = lang === 'he';
   const tx = TX[lang];
@@ -569,8 +612,18 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart }: {
   const waitMarks = useRef<Map<number, NoteMark>>(new Map());
   const speech = useRef<AbortController | null>(null);
   const timer = useRef<number | null>(null);
-  const t0 = useRef(Date.now());
-  const clean = useRef(0);
+  // SPEC-SESSION-SUMMARY §6: the session (and the piece's days, pace history, run record) live in the stored piece and
+  // are saved with every take. A session whose last take is under 30 minutes old carries on; an older one is summed up
+  // once on opening ("Your last session"), its minutes booked then.
+  const [stale] = useState<PieceSession | null>(() => (sp.session?.takes.length && !resumable(sp.session, new Date()) ? sp.session : null));
+  const extra = useRef<Pick<StoredPiece, 'session' | 'sessions' | 'days' | 'bestRun' | 'nudgedOn'>>({ session: sp.session && !stale ? sp.session : undefined, sessions: sp.sessions, days: sp.days, bestRun: sp.bestRun, nudgedOn: sp.nudgedOn });
+  /** The coach's state when this screen opened: a new session's "before". */
+  const opened = useRef(plan);
+  /** Paused time since the last take (left out of the active minutes). */
+  const pausedMs = useRef(0);
+  const pausedAt = useRef<number | null>(null);
+  /** The last session is summed up (and its minutes booked) once, whatever re-runs the opening effect. */
+  const staleShown = useRef(false);
   // score cursor: beat steps from the take, glided between beats at the take's tempo
   const [cursor, setCursor] = useState<number | null>(null);
   const [marks, setMarks] = useState<Map<number, NoteMark> | undefined>(undefined);
@@ -659,8 +712,12 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart }: {
     return () => clearInterval(id);
   }, [hasTask]);
   useEffect(() => {
-    // Toni opens with the brief of the task waiting (the meet page has none)
-    if (ft.stage !== 'meet') void say([briefOf(ft, p, lang, inst)]);
+    // Toni opens with the brief of the task waiting (the meet page has none); a last session shown first speaks instead
+    if (stale && !staleShown.current) {
+      staleShown.current = true;
+      showStale(stale);
+    }
+    else if (ft.stage !== 'meet') void say([briefOf(ft, p, lang, inst)]);
     return () => {
       between.current?.stop();
       speech.current?.abort();
@@ -674,12 +731,11 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart }: {
   const view = useMemo(() => inst.view(p), [p]); // eslint-disable-line react-hooks/exhaustive-deps
   const mastery = useMemo(() => barMastery(plan, p.bars.length), [plan, p.bars.length]);
   const cal = { ...DEFAULT_CAL, ...(settings.drillCal ?? {}), latencyMs: inputLatency(settings, src) };
-  const save = (pl: PlanState, fl: FlowState) => onSave({ ...sp, plan: pl, flow: fl });
-  /** Owner 2026-12-04: the takes of this session, for the one debrief at its end (not a review after every take). */
-  const session = useRef<SessionTake[]>([]);
-  /** The rest prompt (a question that holds everything) and the end-of-session debrief. */
+  /** Every save carries the session, the days and the run record (never lost on a reload). */
+  const save = (pl: PlanState, fl: FlowState) => onSave({ ...sp, plan: pl, flow: fl, ...extra.current });
+  /** The rest prompt (a question that holds everything) and the end-of-session summary. */
   const [rest, setRest] = useState<RestState>('closed');
-  const [debrief, setDebrief] = useState<string[] | null>(null);
+  const [summary, setSummary] = useState<{ data: PieceSummaryData; words: SummaryWords; next: string | null; nudge: string | null; stale?: boolean } | null>(null);
   /** Owner 2026-12-05: Pause — nothing plays, speaks or starts until Resume (or End session). */
   const [paused, setPaused] = useState(false);
   /** Between two takes (engine/piece/between.ts): the one line, said once, then the next take by itself. */
@@ -692,7 +748,62 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart }: {
       go: () => goRef.current(),
       gapMs: NEXT_MS,
     });
-  /** The end-of-session summary (one boundary: the richer summary being designed replaces sessionSummaryLines). */
+  const bars = (a: number, b: number) => barLabel(p, a, b, lang);
+  const title = lib?.title[lang] ?? p.title;
+  /**
+   * One take into the session (SPEC-SESSION-SUMMARY §6, §9): its active time, its local day (fixed now), the day run
+   * and — when the run beats the piece's record (3 days or more) — the P06 badge fact. Saved with the take (after()).
+   */
+  const record = (t: Omit<SummaryTake, 'at' | 'src'>, src0: 'midi' | 'mic') => {
+    const now = new Date();
+    const take: SummaryTake = { ...t, at: now.toISOString(), src: src0 };
+    const x = extra.current;
+    const { session, inc } = addTake(x.session, take, () => sessionStartOf(opened.current, p.bars.length), pausedMs.current);
+    pausedMs.current = 0;
+    const today = localDay(now);
+    const days = creditDay(x.days, today, inc, take.clean);
+    const st = pieceStreak(days, today);
+    let bestRun = x.bestRun;
+    if (st.counted && st.run > (bestRun ?? 0)) {
+      bestRun = st.run;
+      if (st.run >= 3) onPieceRun?.(sp.libId ?? sp.id, st.run, take.at);
+    }
+    extra.current = { ...x, session, days, bestRun };
+  };
+  /** How long a timed take lasted: the passage's beats at its tempo. */
+  const takeMs = (from: number, to: number, tempo: number) => (p.bars.slice(from, to + 1).reduce((a, b) => a + b.beats, 0) * 60000) / Math.max(20, tempo);
+  /** The summary of a session against the coach's state at its end; `isStale`: the last session, summed up on opening. */
+  const summarise = (pl: PlanState, fl: FlowState, s: PieceSession, isStale = false) => {
+    const data = pieceSummary({ bars: p.bars.length, start: s.start, end: pl, takes: s.takes, activeMs: s.activeMs, history: extra.current.sessions });
+    const today = localDay(new Date());
+    const st = pieceStreak(extra.current.days, today);
+    const words = summaryWords(data, lang, bars, { streak: isStale ? null : streakLine(st, title, lang), stale: isStale });
+    let next: string | null = null;
+    let nudge: string | null = null;
+    if (!isStale) {
+      if (pl.done) {
+        const m = maintOf(pl);
+        next = m ? (he ? `החזרה הבאה: ${m.due}` : `Next review: ${m.due}`) : null;
+      } else next = nextTimeLine(seedRepeatTempo(startDay(pl, localDay(new Date(Date.now() + 86400000))), p), fl, p, lang);
+      // §9.4: while a run is being built, at most once a week per piece
+      if (wantsNudge(st, pl.done, extra.current.nudgedOn, today)) {
+        nudge = NUDGE[lang];
+        extra.current = { ...extra.current, nudgedOn: weekOf(today) };
+      }
+    }
+    return { data, words, next, nudge, ...(isStale ? { stale: true } : {}) };
+  };
+  /** The last session (over 30 minutes old) on opening: shown once, its minutes booked once, then practice goes on. */
+  const showStale = (s: PieceSession) => {
+    const sum = summarise(sp.plan, sp.flow ?? flow, s, true);
+    const day = localDay(new Date(s.takes[s.takes.length - 1].at));
+    extra.current = { ...extra.current, session: undefined, sessions: pushStat(extra.current.sessions, statOf(sum.data, day)) };
+    onSave({ ...sp, plan, flow, ...extra.current, minutes: { ...sp.minutes, [day]: (sp.minutes[day] ?? 0) + sum.data.minutes } });
+    if (sum.data.minutes >= 1) onMinutes(sum.data.minutes, sum.data.clean);
+    setSummary(sum);
+    void say([sum.words.title, sum.words.lines[0]?.text ?? null]);
+  };
+  /** The end-of-session summary (End session, Back after a take, Stop here, the piece learned). */
   const endSession = () => {
     between.current?.stop();
     setPaused(false);
@@ -706,22 +817,54 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart }: {
     }
     pending.current = null;
     setRest('ended');
-    const ls = sessionSummaryLines(session.current, lang, (a, b) => barLabel(p, a, b, lang));
-    setDebrief(ls);
-    void say([ls.slice(0, 2).join(' ')]);
+    const s = extra.current.session;
+    if (!s?.takes.length) return leave();
+    const cur = pc ?? { pl: plan, fl: flow };
+    const sum = summarise(cur.pl, cur.fl, s);
+    if (sum.nudge) save(cur.pl, cur.fl);
+    setSummary(sum);
+    void say([sum.words.title, sum.words.lines[0]?.text ?? null]);
   };
+  const hasTakes = () => !!extra.current.session?.takes.length;
   /** Back: the summary first when this session played anything (progress is never dropped); Back (or Done) on it leaves. */
-  const back = () => (debrief || !session.current.length ? leave() : endSession());
+  const back = () => (summary || !hasTakes() ? leave() : endSession());
+  /** Leave: the session's active minutes are booked once (the same number the summary showed) and it is closed. */
   const leave = () => {
     between.current?.stop();
-    const min = Math.round((Date.now() - t0.current) / 60000);
     const day = localDay(new Date());
     const cur = pending.current ?? { pl: plan, fl: flow };
     speech.current?.abort();
-    onSave({ ...sp, plan: cur.pl, flow: cur.fl, minutes: { ...sp.minutes, [day]: (sp.minutes[day] ?? 0) + min } });
-    if (min >= 1) onMinutes(min, clean.current);
+    const s = extra.current.session;
+    const min = s ? activeMinutes(s.activeMs, s.takes.length) : 0;
+    const cleanN = s ? s.takes.filter((t) => t.clean).length : 0;
+    if (s?.takes.length) {
+      const data = pieceSummary({ bars: p.bars.length, start: s.start, end: cur.pl, takes: s.takes, activeMs: s.activeMs });
+      extra.current = { ...extra.current, sessions: pushStat(extra.current.sessions, statOf(data, day)) };
+    }
+    extra.current = { ...extra.current, session: undefined };
+    onSave({ ...sp, plan: cur.pl, flow: cur.fl, ...extra.current, minutes: { ...sp.minutes, [day]: (sp.minutes[day] ?? 0) + min } });
+    if (min >= 1) onMinutes(min, cleanN);
     onBack();
   };
+  /** "Practise these bars": the weak bars go to the coach's trouble queue and practice carries on at once (§2.4, Q5). */
+  const practise = () => {
+    if (!summary) return;
+    const pl: PlanState = { ...plan, troubleQueue: practiseBars(summary.data.weak) };
+    setSummary(null);
+    setRest('closed');
+    save(pl, flow);
+    apply(pl, flow, true);
+    void say([briefOf(flowTask(pl, flow, p), p, lang, inst)]);
+  };
+  /** Done on the last session shown at opening: practice goes on (the session is already booked). */
+  const carryOn = () => {
+    setSummary(null);
+    if (ft.stage !== 'meet') void say([briefOf(ft, p, lang, inst)]);
+  };
+  // the piece learned (or nothing left to play) after a take this session: the summary, with "Piece learned" on top
+  useEffect(() => {
+    if (!task && ft.stage !== 'meet' && !summary && hasTakes() && !pending.current) endSession();
+  }, [task]); // eslint-disable-line react-hooks/exhaustive-deps
   /** Toni says these lines one after another (the talk switch decides whether they are heard); `signal` stops them too. */
   const say = (lines: (string | null)[], signal?: AbortSignal): Promise<void> => {
     speech.current?.abort();
@@ -845,7 +988,8 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart }: {
   /** Pause (owner 2026-12-05): at once, in every phase — the count-in, a take (it is dropped, not graded), Toni's line,
    *  the gap before the next take. Resume starts the take again with its count-in (the wait stage waits for a note). */
   const pause = () => {
-    if (paused || debrief || rest !== 'closed') return;
+    if (paused || summary || rest !== 'closed') return;
+    pausedAt.current = Date.now();
     between.current?.pause();
     speech.current?.abort();
     setTalking(false);
@@ -854,6 +998,9 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart }: {
   };
   const resume = () => {
     if (!paused) return;
+    // paused time is never practice time (the summary's active minutes)
+    if (pausedAt.current !== null) pausedMs.current += Date.now() - pausedAt.current;
+    pausedAt.current = null;
     setPaused(false);
     between.current?.resume();
   };
@@ -861,7 +1008,7 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart }: {
   // its own Space (no double toggle)
   const keyRef = useRef<(e: KeyboardEvent) => void>(() => {});
   keyRef.current = (e: KeyboardEvent) => {
-    if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || debrief || rest !== 'closed' || !task) return;
+    if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || summary || rest !== 'closed' || !task) return;
     const el = e.target as HTMLElement | null;
     if (el?.closest?.('input, textarea, select, [contenteditable="true"]')) return;
     if (e.key === ' ' && el?.closest?.('button, a, [role="button"]')) return;
@@ -884,7 +1031,6 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart }: {
     if (!task || !ft.pre) return;
     const r = recordPre(plan, flow, task.chunk, ft.pre, { acc, stopped });
     const ok = acc >= CLEAN_ACC && !stopped;
-    if (ok) clean.current++;
     // owner 2026-12-03: a miss names what happened (the wrong note vs the written one, or where the stop was)
     const issue = ok || !miss ? null : waitMissLine(miss, lang, noteNameIn(p.fifths, p.sharps));
     // ...and the pass reaches the server (wait mode sent nothing: "what happened in bars 9–12?" had no answer)
@@ -905,7 +1051,7 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart }: {
       const b = p.notes[i]?.bar;
       if (b !== undefined) wrongBars[b] = (wrongBars[b] ?? 0) + 1;
     }
-    session.current.push({ from: task.from, to: task.to, tempo: 0, clean: ok, wrong, wrongBars });
+    record({ durMs: log?.durMs ?? takeMs(task.from, task.to, slow), kind: 'pre', chunk: task.chunk, from: task.from, to: task.to, tempo: 0, clean: ok, acc, wrongBars, ...(log?.stopBars?.length ? { stopBars: log.stopBars } : {}) }, 'midi');
     // a missed untimed pass has no step to name ("not clean yet — again" only repeats the count's "again")
     after(r.plan, r.flow, ok ? flowLine(r.events, lang, inst, wrong) : null, { take: true, issue, wrong, clean: ok });
   };
@@ -914,7 +1060,7 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart }: {
     const t = scoreTake(p, from, m.perNote, m.extras);
     setMarks(t.marks);
     setPlayed(t.played);
-    // the pink notes on the staff: the count said after the take, and their bars for the session's debrief
+    // the pink notes on the staff: the count said after the take, and their bars for the session's summary
     const wrongBars: Record<number, number> = {};
     let wrong = 0;
     for (const [i, mk] of t.marks) {
@@ -945,17 +1091,15 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart }: {
     setLast(m);
     setLastTask(task);
     const w = colour(m, task.from);
-    session.current.push({ from: task.from, to: task.to, tempo: out.kind === 'pre' ? 0 : task.tempo, clean: out.clean, ...w });
+    record({ durMs: takeMs(task.from, task.to, bpm), kind: out.kind, chunk: task.chunk, from: task.from, to: task.to, tempo: out.kind === 'pre' ? 0 : task.tempo, clean: out.clean, acc: out.res.acc, wrongBars: w.wrongBars, issue: out.issue ?? null }, out.src);
     const said = { take: true, wrong: w.wrong, clean: out.clean };
     if (out.kind === 'pre') {
       noteDetail(m, played, out.res, out.clean, out.whyEn, bpm);
-      if (out.clean) clean.current++;
       // review 3 N3: a counted pass with a pink note is not "clean" here either
       return after(out.plan, out.flow, flowLine(out.events as FlowEvent[], lang, inst, w.wrong), said);
     }
     if (out.kind === 'memory') {
       noteDetail(m, played, out.res, out.clean, out.whyEn, task.tempo);
-      if (out.clean) clean.current++;
       // SPEC-BADGES B7 (R03): the whole piece clean from memory, score hidden, at or above the target tempo
       const byHeart = byHeartRun(ft, task, out.clean, plan.target);
       if (byHeart) onByHeart?.(sp.libId ?? sp.id, byHeart.bars, byHeart.bpm);
@@ -965,7 +1109,6 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart }: {
     shadowDiag({ site: 'piece', drill, m, played, clickBpm: task.tempo, timed: true, channel: defaultChannel(drill, undefined) });
     void recordTakeAnalysis(drill, m, task.tempo).then(() => refreshProfile()).catch(() => {});
     noteDetail(m, played, out.res, out.clean, out.whyEn, task.tempo);
-    if (out.plan.log.length > plan.log.length && out.plan.log[out.plan.log.length - 1]?.clean) clean.current++;
     const isFlow = (e: CoachEvent | FlowEvent): e is FlowEvent => FLOW_KINDS.has(e.k);
     const flowEvs = out.events.filter(isFlow);
     const coachEvs = out.events.filter((e): e is CoachEvent => !isFlow(e));
@@ -1038,26 +1181,28 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart }: {
     <main className="panel-screen pieces pc-practice" data-piece-practice={sp.id} data-flow-stage={ft.stage}>
       {head}
       {strip}
-      <div className="pc-heat" dir="ltr" aria-label={`${Math.round(planProgress(plan, p.bars.length) * 100)}% ${tx.progress}`}>
-        {mastery.map((x, i) => (
-          <span key={i} className={task && i >= task.from && i <= task.to ? 'now' : ''} style={{ ['--m' as string]: x }} title={p.bars[i].number} />
-        ))}
-      </div>
-      {debrief ? (
-        // owner 2026-12-04: the one detailed debrief, at the end of the session
-        <section className="set-card pc-debrief" data-session-debrief="1">
-          <h2 className="cl-sub">{he ? 'סיכום התרגול' : 'Session summary'}</h2>
-          <ul>
-            {debrief.map((l) => (
-              <li key={l} dir="auto">
-                {l}
-              </li>
-            ))}
-          </ul>
-          <button className="btn primary" onClick={leave} data-debrief-done="1">
-            {he ? 'סיום' : 'Done'}
-          </button>
-        </section>
+      {/* the summary draws its own before → now map; one share of the piece everywhere (playable bars, §5) */}
+      {!summary && (
+        <div className="pc-heat" dir="ltr" aria-label={`${Math.round(playableOf(mastery) * 100)}% ${tx.progress}`}>
+          {mastery.map((x, i) => (
+            <span key={i} className={task && i >= task.from && i <= task.to ? 'now' : ''} style={{ ['--m' as string]: x }} title={p.bars[i].number} />
+          ))}
+        </div>
+      )}
+      {summary ? (
+        // SPEC-SESSION-SUMMARY: the one summary, at the end of the session (or the last session, once, on opening)
+        <PieceSummary
+          lang={lang}
+          data={summary.data}
+          words={summary.words}
+          next={summary.next}
+          nudge={summary.nudge}
+          barLabels={p.bars.map((b, i) => b.number ?? String(i + 1))}
+          bars={bars}
+          stale={summary.stale}
+          onPractise={!summary.stale && !plan.done && practiseBars(summary.data.weak).length ? practise : undefined}
+          onDone={summary.stale ? carryOn : leave}
+        />
       ) : !task || !drill ? (
         <section className="set-card">
           {line && <p className="pc-coach">{line}</p>}

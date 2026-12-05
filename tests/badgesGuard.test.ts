@@ -102,7 +102,7 @@ describe('B7 hidden, B8 no XP', () => {
 });
 
 describe('B11 every tier reachable', () => {
-  const UNBOUNDED = new Set(['P01', 'P02', 'P03', 'P04', 'P05', 'S01', 'S03', 'S04', 'S05', 'E06', 'D04', 'R03', 'E01:ear', 'B01:ear', 'E02:keys']);
+  const UNBOUNDED = new Set(['P01', 'P02', 'P03', 'P04', 'P05', 'P06', 'S01', 'S03', 'S04', 'S05', 'E06', 'D04', 'R03', 'E01:ear', 'B01:ear', 'E02:keys']);
   it('every tiered def declares type and supply; count tiers ≤ 0.6 × supply; ordinals within the maximum', () => {
     for (const d of BADGE_DEFS_70) {
       if (d.tiers === null) continue;

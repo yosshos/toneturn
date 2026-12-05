@@ -33,7 +33,7 @@ export const FAMILY_HEADER: Record<BadgeFamily, { en: string; he: string }> = {
 export const shelfFamily = (f: BadgeFamily): BadgeFamily => (f === 'K' ? 'D' : f);
 
 /** §5.3 the order inside P (O4: steady weeks and hours lead). */
-export const P_ORDER = ['P02', 'P03', 'P01', 'P04', 'P05'];
+export const P_ORDER = ['P02', 'P03', 'P01', 'P04', 'P05', 'P06'];
 
 const ROMAN = ['I', 'II', 'III', 'IV'];
 export const tierRoman = (k: number): string => ROMAN[Math.max(0, Math.min(3, k - 1))] ?? String(k);

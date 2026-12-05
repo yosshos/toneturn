@@ -69,6 +69,8 @@ export interface PieceTakeOut {
   whyEn: string | null;
   /** The input the take listened to. */
   src: TakeSrc;
+  /** What kept a timed take from clean (judge.ts; the end-of-session summary's time spots), or null. */
+  issue?: 'stopped' | 'notes' | 'hands' | 'steady' | 'far' | null;
 }
 
 /** One take: graded by the instrument, judged and recorded by the one coach. */
@@ -88,6 +90,7 @@ export function pieceTake(x: PieceTakeIn): PieceTakeOut {
   // notes first, then time against a fair, tempo-relative tolerance; the music layer never blocks a ladder take (judge.ts)
   const j = judgeTake(p, task.from, m, task.tempo, plan.target, { mic: src === 'mic' });
   let res: RepResult = j;
+  let issue: PieceTakeOut['issue'] = j.issue;
   let why = takeLine(p, task.from, m, j, lang, inst.parts);
   let whyEn = lang === 'en' ? why : takeLine(p, task.from, m, j, 'en', inst.parts);
   // a flexible piece: accuracy and timing on the player's own smooth tempo, not the click's grid (rubato.ts)
@@ -108,11 +111,12 @@ export function pieceTake(x: PieceTakeIn): PieceTakeOut {
     res = { acc: fx.acc, timingOk: fx.ok, stopped: false, errorBar, margin: ok ? Math.min(Math.max(0, (fx.acc - CLEAN_ACC) / (1 - CLEAN_ACC)), fx.jitter <= fx.jitterMax / 2 ? 1 : 0.5) : 0 };
     why = ok ? null : flexWhy(fx, errorBar, p, lang);
     whyEn = ok ? null : lang === 'en' ? why : flexWhy(fx, errorBar, p, 'en');
+    issue = ok ? null : fx.acc < CLEAN_ACC ? 'notes' : 'steady';
   }
   const ok = res.acc >= CLEAN_ACC && res.timingOk && !res.stopped;
   if (ft.memory) {
     const r = recordMemory(flow, ft.memory, ok, x.day);
-    return { ...base, kind: 'memory', plan, flow: r.flow, events: r.events, res, clean: ok, why, whyEn };
+    return { ...base, kind: 'memory', plan, flow: r.flow, events: r.events, res, clean: ok, why, whyEn, issue };
   }
   // the music layer is graded where the instrument's input can measure it (MIDI keyboard); elsewhere it never blocks
   const lines = m.touch?.lines ?? [];
@@ -120,5 +124,5 @@ export function pieceTake(x: PieceTakeIn): PieceTakeOut {
   const touch = inst.musicGraded(src) ? { ok: lines.every((l) => l.ok), ...(worst ? { worst } : {}) } : { ok: true };
   const r = recordFlowRep(plan, flow, task, res, x.now, touch);
   const logged = r.plan.log.length > plan.log.length ? !!r.plan.log[r.plan.log.length - 1]?.clean : ok;
-  return { ...base, kind: 'rep', plan: r.plan, flow: r.flow, events: r.events, res, clean: logged, why, whyEn };
+  return { ...base, kind: 'rep', plan: r.plan, flow: r.flow, events: r.events, res, clean: logged, why, whyEn, issue };
 }
