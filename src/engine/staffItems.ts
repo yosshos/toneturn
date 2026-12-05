@@ -7,7 +7,7 @@ import type { Drill, ExpNote } from './drills/types';
 import { splitDur } from './piece/layout';
 
 /** One drawn item. `at`: where it really starts (quarter notes); the now-cue follows `at`, never a sum of written values. */
-export type StaffItem = { n: ExpNote | null; dur: number; at: number; /** A tied continuation's pitch (n null, not a rest). */ p?: number; extra?: number[]; tie?: boolean; orn?: string; /** Two voices: which one (2 = stems down). */ v?: 1 | 2 };
+export type StaffItem = { n: ExpNote | null; dur: number; at: number; /** A tied continuation's pitch (n null, not a rest). */ p?: number; extra?: number[]; tie?: boolean; orn?: string; /** Two voices: which one (2 = stems down). */ v?: 1 | 2; /** A triplet: the start (quarters) of its group — `dur` is the real length (⅓, ⅔, ⅙), written 3:2 under a "3". */ tup?: number };
 
 export interface LineItemsIn {
   /** The line's notes (first of each chord), in order. */
@@ -107,6 +107,80 @@ export function lineItems(o: LineItemsIn): LineItemsOut {
   const tins = new Set<number>();
   const build = (vxs: ExpNote[], vall: ExpNote[], v: 1 | 2) => {
     const k0 = items.length;
+    // Triplets (owner 2026-12-05: the 3:2 polyrhythm's right hand was written as plain 8ths, a bar line mid-system). A
+    // span on the triplet grid is written exactly — 3 in the time of 2, a "3" (or "6") over it — so both hands' bar lines
+    // meet: a beat on the ⅓ / ⅙ grid, two beats of a quarter-note triplet (⅔ values, no onset on the middle beat), half a
+    // beat of a 16th triplet (⅙ values). A beat may open with a triplet rest or with the tied-on end of the last beat's
+    // triplet note. A beat with fewer than three parts (⅔ + ⅓, a swung "and") is a triplet only beside a triplet beat (a
+    // triplet run's first or last beat); alone it stays 8ths, as swing is written. A last note held past its span is tied
+    // on in plain values. Notation only: `at` (the cursor, the grading) is untouched.
+    const trip = new Map<ExpNote, { d: number; g: number; end: number }>();
+    /** A triplet beat opening with a rest (keyed by its first note) or with a tied-on part (keyed by the held note). */
+    const restLead = new Map<ExpNote, { at: number; d: number }>();
+    const tieLead = new Map<ExpNote, { at: number; d: number }>();
+    const TRIP: Record<number, number[]> = { 0.5: [1 / 6, 1 / 3], 1: [1 / 6, 1 / 3, 2 / 3], 2: [1 / 3, 2 / 3, 4 / 3] };
+    const on = (x: number, step: number) => Math.abs(x / step - Math.round(x / step)) < 1e-3;
+    type Grp = { B: number; sp: number; ds: number[]; lead: number; kind: 'none' | 'rest' | 'tie' };
+    /** The triplet span starting with vxs[i] (at B, or later in the beat after a rest / a held note), or null. */
+    const groupAt = (i: number, sp: number, minParts: number): Grp | null => {
+      const t0 = bq(vxs[i]);
+      const B = sp === 0.5 ? t0 : Math.floor(t0 + 1e-3);
+      if (!on(B, sp === 0.5 ? 0.5 : 1) || B + sp > Math.min(lineEnd, barEndOf(B)) + 1e-3) return null;
+      const prev = vxs[i - 1];
+      let kind: Grp['kind'] = 'none';
+      const lead = t0 - B;
+      if (lead > 1e-3) {
+        if (sp !== 1) return null;
+        const pt = prev && trip.get(prev);
+        if (prev && bq(prev) + dq(prev) > B + 1e-3) {
+          // held over the beat: only the last note of a triplet group, held up to this onset
+          if (!pt || Math.abs(pt.end - B) > 1e-3 || bq(prev) + dq(prev) < t0 - 1e-3) return null;
+          kind = 'tie';
+        } else {
+          if (prev && bq(prev) > B - 1e-3) return null;
+          kind = 'rest';
+        }
+      }
+      const ds: number[] = [];
+      let k = i;
+      while (k < vxs.length && bq(vxs[k]) < B + sp - 1e-3) {
+        ds.push(Math.min(k + 1 < vxs.length ? bq(vxs[k + 1]) : Infinity, B + sp) - bq(vxs[k]));
+        k++;
+      }
+      const parts = lead > 1e-3 ? [lead, ...ds] : ds;
+      if (parts.length < minParts || Math.abs(parts.reduce((x, y) => x + y, 0) - sp) > 1e-3) return null;
+      if (!parts.every((g) => TRIP[sp].some((v) => Math.abs(g - v) < 1e-3)) || parts.every(in16)) return null;
+      if (sp === 2 && vxs.slice(i, k).some((n) => Math.abs(bq(n) - (B + 1)) < 1e-3)) return null;
+      return { B, sp, ds, lead, kind };
+    };
+    const take = (i: number, g: Grp) => {
+      g.ds.forEach((d, m) => trip.set(vxs[i + m], { d, g: g.B, end: g.B + g.sp }));
+      if (g.kind === 'rest') restLead.set(vxs[i], { at: g.B, d: g.lead });
+      if (g.kind === 'tie') tieLead.set(vxs[i - 1], { at: g.B, d: g.lead });
+    };
+    for (let i = 0; i < vxs.length; ) {
+      const g = [1, 2, 0.5].map((sp) => groupAt(i, sp, 3)).find(Boolean);
+      if (!g) {
+        i++;
+        continue;
+      }
+      take(i, g);
+      i += g.ds.length;
+    }
+    // beats of fewer parts beside a triplet beat (a run's first or last beat), outward until none is added
+    const tripBeat = (b: number) => [...trip.values()].some((x) => Math.abs(x.g - b) < 1e-3 && Math.abs(x.end - x.g - 1) < 1e-3);
+    for (let added = true; added; ) {
+      added = false;
+      for (let i = 0; i < vxs.length; i++) {
+        if (trip.has(vxs[i])) continue;
+        const g = groupAt(i, 1, 1);
+        if (!g || (!tripBeat(g.B - 1) && !tripBeat(g.B + 1)) || g.ds.some((_, m) => trip.has(vxs[i + m]))) continue;
+        take(i, g);
+        added = true;
+      }
+    }
+    /** Where the item before note i must stop: the start of a triplet beat that opens with a rest. */
+    const stopAt = (n: ExpNote | undefined) => (n && restLead.get(n)?.at) ?? (n ? bq(n) : undefined);
     tin0 = -1;
     // a note held over from the line before (a tie over the line's start): its rest of the length, tied in
     const held = vall.filter((n) => in16(dq(n)) && bq(n) < lineStart - 1e-6 && bq(n) + dq(n) > lineStart + 0.24 && !vall.some((m) => bq(m) > bq(n) + 1e-6 && bq(m) < lineStart + 1e-6));
@@ -128,10 +202,39 @@ export function lineItems(o: LineItemsIn): LineItemsOut {
       if (last && bq(carry) + dq(carry) <= lineEnd + 1e-6) last.tie = false;
       from0 = a;
     }
-    if (vxs[0] && bq(vxs[0]) - from0 > 0.24) pushRest(bq(vxs[0]) - from0, from0);
+    if (vxs[0] && stopAt(vxs[0])! - from0 > 0.24) pushRest(stopAt(vxs[0])! - from0, from0);
     vxs.forEach((n, i) => {
-      const nextAt = vxs[i + 1] ? bq(vxs[i + 1]) : Math.min(lineEnd, barEnd(bq(n) + dq(n) - 1e-6));
+      const nextAt = vxs[i + 1] ? stopAt(vxs[i + 1])! : Math.min(lineEnd, barEnd(bq(n) + dq(n) - 1e-6));
       const orn = ornCode?.get(n);
+      const tr = trip.get(n);
+      if (tr) {
+        const rl = restLead.get(n);
+        if (rl) items.push({ n: null, dur: rl.d, at: rl.at, tup: rl.at });
+        items.push({ n, dur: tr.d, at: bq(n), extra: extraOf(n), tup: tr.g, ...(orn ? { orn } : {}) });
+        const ld = tieLead.get(n);
+        if (ld) {
+          items[items.length - 1].tie = true;
+          items.push({ n: null, p: n.pitch + shift, extra: extraOf(n), dur: ld.d, at: ld.at, tup: ld.at });
+          return;
+        }
+        // the group's last note held past the span: the rest of its length tied on (plain values, split at bar lines)
+        const end = Math.min(bq(n) + dq(n), nextAt, lineEnd);
+        let a = tr.end;
+        if (Math.abs(bq(n) + tr.d - tr.end) < 1e-3 && end - a > 0.24) {
+          items[items.length - 1].tie = true;
+          while (end - a > 0.24) {
+            const be = Math.min(end, barEndOf(a));
+            for (const w of splitIn(a, be - a)) {
+              items.push({ n: null, p: n.pitch + shift, extra: extraOf(n), dur: w, at: a, tie: true });
+              a += w;
+            }
+            a = be;
+          }
+          if (bq(n) + dq(n) <= lineEnd + 1e-6 || end < lineEnd - 1e-6) items[items.length - 1].tie = false;
+        }
+        if (Math.abs(bq(n) + tr.d - tr.end) < 1e-3 && nextAt - Math.max(a, tr.end) > 0.24) pushRest(nextAt - Math.max(a, tr.end), Math.max(a, tr.end));
+        return;
+      }
       if (in16(dq(n)) && in16(bq(n))) {
         // exact: the written length up to the next note, split at each bar line into tied values
         const end = Math.min(bq(n) + dq(n), nextAt, lineEnd);

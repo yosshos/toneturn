@@ -679,6 +679,7 @@ export function DrillStaff({ drill, fingering = false, result, beat = -1, upTo, 
           keyPc={k}
           clef={clef}
           durs={items.map((x) => x.dur)}
+          tups={items.some((x) => x.tup !== undefined) ? items.map((x) => x.tup) : undefined}
           labels={labels ? items.map((x) => (x.n ? labels[idx(x.n)] : '')) : undefined}
           marks={marks ? items.map((x) => (x.n ? marks[idx(x.n)] : undefined)) : undefined}
           touch={touchAt.size ? items.map((x) => (x.n ? groupOf(x.n, ns).map((g) => touchAt.get(noteIndex.get(noteKey(g)) ?? -1)).find(Boolean) : undefined)) : undefined}
