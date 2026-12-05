@@ -17,6 +17,7 @@ import type { LevelUp } from './progressModel';
 import type { EarTrial } from './earLevel';
 import type { PathFacts } from './path';
 import type { CourseId } from './courses';
+import { familyOwner, isKitFamily } from './registry/owner';
 import type { LickBook } from './licks';
 import { firstWinCourses } from './courseStart';
 import { badgeRowCourse } from './badgeRows';
@@ -69,22 +70,14 @@ export interface BadgeCtx {
 
 /** The course an item belongs to (by family prefix; licks by instrument; `tx:` is global → null). */
 export function itemCourse(id: string, family: string): CourseId | null {
-  if (id.startsWith('tx:')) return null;
-  if (id.startsWith('lick:')) {
-    const inst = id.split(':')[2];
-    return inst === 'guitar' ? 'guitar' : inst === 'bass' ? 'bass' : inst === 'voice' ? 'voice' : 'keys';
-  }
-  if (family.startsWith('g-')) return 'guitar';
-  if (family.startsWith('b-')) return 'bass';
-  if (family.startsWith('d-')) return 'drums';
-  if (family.startsWith('v-')) return 'voice';
-  return 'keys';
+  // the registry's legacy view (SPEC-COURSE-REGISTRY step 3; gaps gBassAsGuitar / unownedAsKeys / lickItemByIdSegment)
+  return familyOwner({ family, itemId: id }, { legacy: 'itemCourse' });
 }
 
 /** §1.2: drum ids keep `kind` as two segments (`d-rock:1:rock:0` → `1:rock`). */
 export function parseItem(st: ItemState): ItemView {
   const parts = st.itemId.split(':');
-  const kind = st.family.startsWith('d-') ? `${parts[1]}:${parts[2]}` : (parts[1] ?? '');
+  const kind = isKitFamily(st.family) ? `${parts[1]}:${parts[2]}` : (parts[1] ?? '');
   return { id: st.itemId, family: st.family, kind, key: st.key, hands: st.hands, course: itemCourse(st.itemId, st.family), st };
 }
 

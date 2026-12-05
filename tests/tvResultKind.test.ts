@@ -7,6 +7,7 @@ import { rowXpCap, splitXpCarry, XP_CARRY_LIVE, xpCarryRows } from '../src/engin
 import { rowCounts } from '../src/cloud/cloud';
 import { readFileSync } from 'node:fs';
 import { TEST_SESSION_RE } from '../src/engine/sessionIds';
+import { lastSqlDefinition } from './sqlDefs';
 
 describe('tv-kind-parity-sql (client half)', () => {
   it('no enumerated id lands in `other` (the SQL fallback is `ear`)', () => {
@@ -53,7 +54,8 @@ describe('the SQL twins (phase-0 migration, not applied): the same lists as the 
   it('the reward set, the test set, the test-id regex and the table version match', () => {
     expect(sql).toContain(`when p_lesson in (${[...XP_ONLY_IDS].map((x) => `'${x}'`).join(', ')}) then 'reward'`);
     expect(sql).toContain("when p_lesson in ('technique-test', 'placement') then 'test'");
-    expect(sql).toContain(`'${TEST_SESSION_RE.source}'`);
+    // SPEC-COURSE-REGISTRY §6.1.1: the LAST definition of toneturn_test_of (a later migration may redefine it)
+    expect(lastSqlDefinition('toneturn_test_of')!.body).toContain(`'${TEST_SESSION_RE.source}'`);
     expect(sql).toContain(`version ${RESULT_KIND_VERSION}`);
     expect(sql).toContain('NOT APPLIED — dry-run first');
     // the server streak's results branch is the client's row rule (owner 2026-12-01: every row but reward)

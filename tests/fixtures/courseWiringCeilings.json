@@ -40,11 +40,8 @@
  "ceilings": {
   "shortPrefix": {
    "engine/analysis/groove.ts": 1,
-   "engine/analysis/keyMastery.ts": 4,
    "engine/badgeCatalog.ts": 1,
-   "engine/badgeCtx.ts": 5,
    "engine/channelPlan.ts": 1,
-   "engine/courseStart.ts": 3,
    "engine/drills/bandTimeline.ts": 1,
    "engine/drills/custom.ts": 3,
    "engine/drills/drums.ts": 2,
@@ -55,7 +52,6 @@
    "engine/drills/guitarMeter.ts": 1,
    "engine/drills/keyIndex.ts": 1,
    "engine/drills/notMeasured.ts": 1,
-   "engine/drills/offerLevel.ts": 3,
    "engine/drills/plan.ts": 1,
    "engine/drills/roadmap.ts": 1,
    "engine/drills/standardRef.ts": 1,
@@ -64,18 +60,12 @@
    "engine/drills/touch.ts": 2,
    "engine/fingering/drums.ts": 1,
    "engine/pathMastery.ts": 2,
-   "engine/snapshot.ts": 3,
-   "engine/verifiedContent.ts": 1,
    "engine/vocab.ts": 2,
    "ui/DrillTake.tsx": 1
   },
   "regexPrefix": {
-   "engine/courseStart.ts": 1,
    "engine/drills/analyze.ts": 1,
-   "engine/drills/keyIndex.ts": 2,
-   "engine/gameKeys.ts": 2,
-   "engine/verifiedContent.ts": 1,
-   "storage/progress.ts": 1
+   "engine/drills/keyIndex.ts": 2
   },
   "nullishDefault": {
    "cloud/challenges.ts": 1,
@@ -147,7 +137,7 @@
    "engine/courses.ts": 5,
    "engine/courseSections.ts": 1,
    "engine/courseSocial.ts": 4,
-   "engine/courseStart.ts": 5,
+   "engine/courseStart.ts": 4,
    "engine/daHome.ts": 1,
    "engine/jazzFold.ts": 1,
    "engine/pathBonus.ts": 1,
@@ -244,7 +234,6 @@
   },
   "instCompare": {
    "engine/badgeCatalog.ts": 2,
-   "engine/badgeCtx.ts": 3,
    "engine/channelPlan.ts": 5,
    "engine/diagnose/notes.ts": 1,
    "engine/drills/analyze.ts": 3,
@@ -353,7 +342,6 @@
    "engine/workout2.ts": 3
   },
   "courseIdInRegex": {
-   "engine/analysis/keyMastery.ts": 1,
    "engine/itemAssign.ts": 1,
    "engine/repertoire.ts": 1,
    "engine/repLibrary.ts": 1,
@@ -390,6 +378,7 @@
    "engine/offer/subScan.ts": 1,
    "engine/path.ts": 16,
    "engine/pathBonus.ts": 1,
+   "engine/registry/index.ts": 2,
    "engine/repertoire.ts": 1,
    "engine/repLibrary.ts": 3,
    "engine/sessionIds.ts": 1,
@@ -420,7 +409,6 @@
   "courseKeyedLiteral": {
    "engine/badgeCatalog.ts": 18,
    "engine/channelPlan.ts": 2,
-   "engine/courses.ts": 1,
    "engine/courseSocial.ts": 1,
    "engine/drills/harrisLineDrills.ts": 4,
    "engine/drills/phraseDrills.ts": 1,
@@ -432,7 +420,6 @@
    "engine/encore/difficulty.ts": 1,
    "engine/encore/musicxml.ts": 1,
    "engine/encore/phrase.ts": 2,
-   "engine/gameKeys.ts": 1,
    "engine/instGames.ts": 1,
    "engine/newGamesKit.ts": 1,
    "engine/pathBonus.ts": 1,

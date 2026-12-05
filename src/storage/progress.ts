@@ -9,6 +9,7 @@ import { activeLocale } from '../i18n/translate';
 import { LOCALES, localeInfo, type LocaleCode } from '../i18n/locales';
 import { addGameKeyTakes, isKeyGame, keyTakesOf } from '../engine/gameKeys';
 import { coursesFromProfile, migrateExamCourse, migrateJazzCourse } from '../engine/courses';
+import { familyOwner } from '../engine/registry/owner';
 import { placementResults } from '../engine/placement';
 import { isLog, logMinutes } from '../engine/practiceLog';
 import type { MetricKey, VibratoStyle, VoiceRange } from '../engine/vocal';
@@ -1158,7 +1159,8 @@ export const EVEN_TARGET_SHARE = 0.95;
  */
 export function evenCvWrites(st: import('../engine/drills/types').ItemState, m: { verdict: string; hands: string; cv: number | null; bpm?: number } | undefined): { key: string; v: number; at: string }[] {
   if (!m || m.verdict !== 'clean' || m.hands !== 'RL' || m.cv === null || !Number.isFinite(m.cv) || !st.targetBpm) return [];
-  if (/^(g|b|d|v)-/.test(String(st.family)) || String(st.family) === 'custom' || st.itemId.startsWith('lick:')) return [];
+  // the registry's legacy view (SPEC-COURSE-REGISTRY step 3): a piano family, not custom, not a lick (gap transcribeAsPianoEvenness)
+  if (!familyOwner({ family: String(st.family), itemId: st.itemId }, { legacy: 'evenCv' })) return [];
   const log = st.passLog ?? [];
   const bpm = m.bpm ?? (log.length && log[log.length - 1].at === st.last ? log[log.length - 1].bpm : 0);
   if (!(bpm >= EVEN_TARGET_SHARE * st.targetBpm - 1e-9)) return [];

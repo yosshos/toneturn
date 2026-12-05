@@ -1,0 +1,64 @@
+{
+ "decodePhraseRef|p": "piano",
+ "submissionKey|p": {
+  "key": 0,
+  "bpm": 100,
+  "inst": "piano"
+ },
+ "decodePhraseRef|g": "guitar",
+ "submissionKey|g": {
+  "key": 0,
+  "bpm": 100,
+  "inst": "guitar"
+ },
+ "decodePhraseRef|b": "bass",
+ "submissionKey|b": {
+  "key": 0,
+  "bpm": 100,
+  "inst": "bass"
+ },
+ "decodePhraseRef|v": "voice",
+ "submissionKey|v": {
+  "key": 0,
+  "bpm": 100,
+  "inst": "voice"
+ },
+ "decodePhraseRef|x": "piano",
+ "submissionKey|x": {
+  "key": 0,
+  "bpm": 100,
+  "inst": "piano"
+ },
+ "decodePhraseRef|d": "piano",
+ "submissionKey|d": {
+  "key": 0,
+  "bpm": 100,
+  "inst": "piano"
+ },
+ "decodePhraseRef|s": "piano",
+ "submissionKey|s": {
+  "key": 0,
+  "bpm": 100,
+  "inst": "piano"
+ },
+ "submissionKey|none": {
+  "key": 0,
+  "bpm": 100,
+  "inst": "piano"
+ },
+ "normCourse|ear": "ear",
+ "normCourse|voice": "voice",
+ "normCourse|keys": "keys",
+ "normCourse|guitar": "guitar",
+ "normCourse|bass": "bass",
+ "normCourse|drums": "drums",
+ "normCourse|jazz": "ear",
+ "normCourse|exam": "ear",
+ "normCourse|piano": null,
+ "normCourse|sax": null,
+ "normCourse|-": null,
+ "normCourse|Ear": null,
+ "normCourse|x": null,
+ "normCourse|null": null,
+ "normCourse|undefined": null
+}

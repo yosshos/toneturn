@@ -6,6 +6,7 @@
 
 import type { FamilyId, ItemState } from './drills/types';
 import type { KeyInstrument } from './analysis/keyMastery';
+import { familyOwner, keyFamilyPrefix } from './registry/owner';
 
 /** The games that feed key mastery. */
 export const KEY_GAMES = ['bhtime', 'voicingsprint', 'walkchanges', 'changerace', 'rootsear', 'playback', 'whichbrother', 'compcaller', 'elevator', 'guidetone', 'call5432', 'enclosure', 'staffrunner', 'rootcatch', 'strumchange', 'thirdjump', 'whichpair'] as const;
@@ -22,10 +23,10 @@ export interface GameKeyTake {
 /** A take at or above this accuracy is clean (the take games' pass line). */
 export const GAME_KEY_CLEAN = 70;
 
-const PREFIX: Record<KeyInstrument, string> = { piano: 'k', guitar: 'g', bass: 'b', voice: 'v' };
-/** The skill (family id) of a game on an instrument, e.g. `g-game-rootsear`. */
-export const gameKeyFamily = (game: string, inst: KeyInstrument): FamilyId => `${PREFIX[inst]}-game-${game}` as FamilyId;
-export const isGameKeyFamily = (f: string): boolean => /^[kgbv]-game-/.test(f);
+/** The skill (family id) of a game on an instrument, e.g. `g-game-rootsear`: the instrument's course prefix, from the
+ *  registry (SPEC-COURSE-REGISTRY step 3; k- piano, g- guitar, b- bass, v- voice). */
+export const gameKeyFamily = (game: string, inst: KeyInstrument): FamilyId => `${keyFamilyPrefix(inst)}-game-${game}` as FamilyId;
+export const isGameKeyFamily = (f: string): boolean => familyOwner({ family: f }, { legacy: 'gameKey' });
 const pc = (k: number) => ((Math.round(k) % 12) + 12) % 12;
 
 /** The item state after one take (a fresh state when none). Untimed games count a clean take as the target tempo. */
@@ -107,6 +108,6 @@ const TITLES: Record<KeyGame, { en: string; he: string }> = {
 };
 /** A game key skill's name (the game's title), or undefined for other families. */
 export function gameKeyTitle(f: string): { en: string; he: string } | undefined {
-  const m = /^[kgbv]-game-(.+)$/.exec(f);
-  return m && isKeyGame(m[1]) ? TITLES[m[1]] : undefined;
+  const g = familyOwner({ family: f }, { legacy: 'gameTitle' });
+  return g !== null && isKeyGame(g) ? TITLES[g] : undefined;
 }

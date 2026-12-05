@@ -7,6 +7,7 @@
 // Pure: the per-course state, the stage machine, the migration for existing players, the timing rules, and the
 // content tables (taste lessons, ladders, personal goals). The runnable taste sessions are built in tasteLessons.ts.
 import { normCourse, type CourseId } from './courses';
+import { familyOwner } from './registry/owner';
 import { isXpOnly } from './xpOnly';
 import { TEST_LESSON_IDS } from './resultKind';
 import type { PathFacts, PathUnit, UnitStep } from './path';
@@ -156,14 +157,12 @@ export interface ProgressFacts {
 }
 
 const factsOf = (c: CourseId, p: ProgressFacts): PathFacts | undefined => ((p.activeCourse ?? 'ear') === c ? p.pathFacts : p.pathFactsBy?.[c]);
-const DRILL_PREFIX: Partial<Record<CourseId, (fam: string) => boolean>> = {
-  // v- = the voice course's families: a finished voice level test must not mark the keys course as tested
-  // (REVIEW-TEACHER-VIEW round 16, R2). No keys family starts with v-.
-  keys: (f) => !/^(g|b|d|v)-/.test(f) && f !== 'custom',
-  guitar: (f) => f.startsWith('g-'),
-  bass: (f) => f.startsWith('b-'),
-  drums: (f) => f.startsWith('d-'),
-};
+/** The families that count as a course's technique progress: the registry's legacy view (SPEC-COURSE-REGISTRY step 3).
+ *  Each instrument course its own prefix; keys every family no other course prefixes, but custom (so a finished voice
+ *  level test, v-, never marks the keys course as tested: REVIEW-TEACHER-VIEW round 16, R2); ear and voice none (voice
+ *  counts vocal levels). Gaps: gBassAsGuitar ('g-bass' counts for guitar), unownedAsKeys (licks, transcribe → keys). */
+const drillPrefix = (c: CourseId): ((fam: string) => boolean) | undefined =>
+  familyOwner({ family: '' }, { legacy: 'drillPrefix', course: c }) === null ? undefined : (f) => familyOwner({ family: f }, { legacy: 'drillPrefix', course: c }) === true;
 
 /** Did the player already make progress in this course (any measured step, session or technique item)? */
 export function courseHasProgress(c: CourseId, p: ProgressFacts): boolean {
@@ -172,7 +171,7 @@ export function courseHasProgress(c: CourseId, p: ProgressFacts): boolean {
   if (p.history.some((h) => normCourse(h.course) === c)) return true;
   // Results from before courses (0.61) carry no course: they were the one mixed path = the ear course.
   if (c === 'ear' && (p.history.some((h) => !h.course) || (p.lessonsDone ?? 0) > 0)) return true;
-  const fam = DRILL_PREFIX[c];
+  const fam = drillPrefix(c);
   if (fam && p.drillFamilies?.some(fam)) return true;
   if (c === 'voice' && (p.vocalPassed ?? 0) > 0) return true;
   return false;
@@ -214,7 +213,7 @@ export function sessionsSince(history: HistoryLite[], c: CourseId, since: string
 export function levelTested(c: CourseId, testsDone: Partial<Record<CourseId, true>> | undefined, drillStartFamilies: string[] = []): boolean {
   // TV §4.2 step 5: `testsDone` is rebuilt by applyResult from parsed test ids and legacy rows; never the history
   if (testsDone?.[c]) return true;
-  const fam = DRILL_PREFIX[c];
+  const fam = drillPrefix(c);
   return !!fam && drillStartFamilies.some(fam);
 }
 

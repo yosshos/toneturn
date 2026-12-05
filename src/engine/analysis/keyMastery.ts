@@ -6,6 +6,7 @@
 
 import { itemIdVerified } from '../verifiedContent';
 import type { FamilyId, ItemState } from '../drills/types';
+import { familyOwner, phraseItem, phraseSkill } from '../registry/owner';
 
 export type KeyStatus = 'untried' | 'weak' | 'ok' | 'strong';
 export type KeyInstrument = 'piano' | 'guitar' | 'bass' | 'voice';
@@ -64,23 +65,20 @@ export const KEY_LABEL = ['C', 'D♭', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭
 /** The keys in circle-of-fifths order, the map's order. */
 export const FIFTHS = [0, 7, 2, 9, 4, 11, 6, 1, 8, 3, 10, 5];
 
-/** Families without keys, or whose instrument can't be told from the id. */
-const NO_KEYS = (f: string) => f.startsWith('d-') || f === 'custom' || f === 'transcribe' || f === 'licks';
-
-/** The instrument a family belongs to (by its id), or null for families without keys. */
+/** The instrument a family belongs to (by its id), or null for families without keys (drums, custom, transcribe, licks).
+ *  The registry's legacy view (SPEC-COURSE-REGISTRY step 3): the voice's key cells (a sung key game `v-game-…`) are voice;
+ *  'g-bass' is bass; an unknown prefix is piano, as before. */
 export function instrumentOf(family: FamilyId): KeyInstrument | null {
-  if (NO_KEYS(family)) return null;
-  // the voice's key cells (a sung key game: `v-game-…`; sung Encore phrases go by their item id, phraseInstrument)
-  if (family.startsWith('v-')) return 'voice';
-  if (family.startsWith('b-') || family === 'g-bass') return 'bass';
-  if (family.startsWith('g-')) return 'guitar';
-  return 'piano';
+  return familyOwner({ family }, { legacy: 'instrumentOf' });
 }
 
 /** Encore phrases (SPEC-PHRASE-STUDIO §9): `lick:enc-…:<inst>:<key>[:hand]` items have keys — their instrument. */
-export const phraseInstrument = (itemId: string): KeyInstrument | null => (/^lick:enc-[^:]+:(piano|guitar|bass|voice):/.exec(itemId)?.[1] as KeyInstrument | undefined) ?? null;
-/** The instrument of a skill row (a family, or the player's own phrases on an instrument). */
-const skillInstrument = (s: Pick<SkillKeys, 'skill' | 'family'>): KeyInstrument | null => (s.skill.startsWith('licks:phrase:') ? (s.skill.split(':')[2] as KeyInstrument) : instrumentOf(s.family));
+export const phraseInstrument = (itemId: string): KeyInstrument | null => phraseItem(itemId);
+/** The instrument of a skill row (a family, or the player's own phrases on an instrument: the raw segment, unchecked). */
+const skillInstrument = (s: Pick<SkillKeys, 'skill' | 'family'>): KeyInstrument | null => {
+  const phrase = phraseSkill(s.skill);
+  return phrase !== null ? (phrase as KeyInstrument) : instrumentOf(s.family);
+};
 
 /** The drill kind from an item id (family:kind:key:hands…). */
 export const kindOf = (itemId: string): string => itemId.split(':')[1] ?? '';
