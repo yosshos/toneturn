@@ -18,6 +18,12 @@ export interface ChangeEntry {
 /** Newest first. Keep entries short and player-facing. */
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.174.0',
+    date: '2026-12-05',
+    en: ['Triplets are written three in the time of two, with the 3 over them', 'Other tuplets (5 in 4, 7 in 4, 5 in 3) and 32nd notes are written exactly', 'Dense hands-together bars keep both staves the same width, so bar lines line up and heads stay readable on a phone'],
+    he: ['טריולות נכתבות שלוש בזמן של שתיים, עם הספרה 3 מעליהן', 'טופלטים אחרים (5 בזמן 4, 7 בזמן 4, 5 בזמן 3) ושלושים-ושתיים נכתבים במדויק', 'בתיבות צפופות בשתי ידיים שני החמשות באותו רוחב, כך שקווי התיבה מתיישרים וראשי התווים קריאים בטלפון'],
+  },
+  {
     version: '0.173.0',
     date: '2026-12-05',
     en: ['Progress shows your recent practice: a session cut off by closing the app is saved on the day you practised', 'No more 0% per key: the keys chart counts near the target as half and labels each key by status', 'The estimate of time to close the keys moved to the By key page, without zeros', 'Session history names each row by kind: Drills, Pieces and tunes, Improvising'],
