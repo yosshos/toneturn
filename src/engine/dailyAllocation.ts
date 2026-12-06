@@ -14,14 +14,11 @@ import { reviewMinutes, warmMinutes } from './workout2';
 export const DA_COURSES: readonly CourseId[] = ['keys', 'guitar', 'bass', 'voice'];
 export const daSupported = (c: CourseId | string | undefined | null): boolean => !!c && (DA_COURSES as readonly string[]).includes(c);
 /**
- * SPEC-VOICE-2 §4.4 release gate: the voice daily plan is built and tested (`daPlan` plans voice; V2-DA-2) but stays off
- * in the app until the owner decides the voice presets (DA §5.1): with the 7 voice areas the jazz / pop 3x, pop daily and
- * pop 1x presets miss their weekly counts (tests/voice2Da.test.ts COV_SHORT). Off: voice keeps the classic workout.
- * Harness rerun 2026-12-05 (0.177): still 14 cells short; the presets that hold every profile in this harness are daily
- * pop 25 / classical 30, 3x 20 x 5 (all styles), pop 1x 12 x 3 (voice2Da.test.ts, "candidate presets").
- * Fixed: a voice block opened only `refs[0]`; it now opens its next level each time (dailyPlan.ts vocalBlockRef).
+ * SPEC-VOICE-2 §4.4 release gate: ON since the owner decided the voice presets (2026-12-06, DA §5.1): daily jazz / pop 25,
+ * classical 30; 3× 5 × 20; 1× 3 × 15. With them every voice area holds its weekly count in the harness
+ * (tests/voice2Da.test.ts DA-COV-1…3, no release blockers left). Off would keep voice on the classic workout.
  */
-export const VOICE_DA_ON = false;
+export const VOICE_DA_ON = true;
 
 export type StyleGroup = 'jazz' | 'classical' | 'pop';
 const JAZZ = ['jazz', 'neworleans', 'soul', 'brazil', 'afrocuban'];
@@ -51,7 +48,9 @@ export function presetsOf(course: CourseId, group: StyleGroup): PresetRow {
     case 'guitar':
       return group === 'pop' ? { daily: 25, x3: [5, 20], x1: [3, 12] } : { daily: 30, x3: [5, 20], x1: [3, 15] };
     case 'voice':
-      return group === 'pop' ? { daily: 20, x3: [5, 15], x1: [3, 10] } : { daily: 25, x3: [5, 15], x1: [3, 12] };
+      // owner 2026-12-06: lengthened (≤ +5 min) so all 7 voice areas hold their weekly count (tests/voice2Da.test.ts
+      // DA-COV-1…3); on the 5-minute grid paceOf stores (a 12 would read back as 10, below the 1× count)
+      return { daily: group === 'classical' ? 30 : 25, x3: [5, 20], x1: [3, 15] };
     case 'ear':
       return { daily: 25, x3: [5, 15], x1: [3, 15] };
     default:
