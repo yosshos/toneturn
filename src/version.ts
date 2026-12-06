@@ -18,6 +18,12 @@ export interface ChangeEntry {
 /** Newest first. Keep entries short and player-facing. */
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.188.0',
+    date: '2026-12-06',
+    en: ['One day everywhere: passing a level on two days, the cold check, practice history and weeks all follow your local calendar day (before, some counted by UTC, so takes after midnight could land on the wrong day)'],
+    he: ['יום אחד בכל מקום: מעבר רמה ביומיים, בדיקת הקור, היסטוריית התרגול והשבועות הולכים לפי היום המקומי שלך (קודם חלק נספרו לפי UTC, וביצוע אחרי חצות יכול היה להיספר ליום הלא נכון)'],
+  },
+  {
     version: '0.187.0',
     date: '2026-12-06',
     en: ['Course registry, second stage: every check of which course an exercise belongs to now reads one table (nothing changes on screen)', 'Automatic tests are green again'],
