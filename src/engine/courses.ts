@@ -309,7 +309,7 @@ export interface CourseState {
 }
 
 /** The courses that can be in jazz focus (every course: Ear and each instrument / voice course). */
-export const JAZZ_FOCUS_COURSES: CourseId[] = ['ear', 'keys', 'guitar', 'bass', 'drums', 'voice'];
+export const JAZZ_FOCUS_COURSES: CourseId[] = [...REGISTRY_COURSE_IDS];
 
 /**
  * SPEC-JAZZ-FOLD §5: a player who had the old 'jazz' course keeps the Ear course (added if missing) and their

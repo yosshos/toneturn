@@ -4,14 +4,15 @@ import type { DrillCalibration, DrillSettings } from '../engine/drills/types';
 import { DEFAULT_DRILL_SETTINGS } from '../engine/drills/types';
 import { guitarAddOnsOf } from '../engine/drills/guitarMeta';
 import type { Settings } from '../storage/progress';
+import { BOUNDARY_DEFAULTS, courseStored, neckStored } from '../engine/registry/owner';
 
 export const DEFAULT_CAL: DrillCalibration = { latencyMs: 0, velMin: 20, velMax: 120 };
 
 /** Drill settings with the instrument defaulting to the player's (guitar / bass players get guitar drills). */
 export function drillSettingsOf(s: Pick<Settings, 'drills' | 'instrument'> & { activeCourse?: Settings['activeCourse']; courses?: Settings['courses']; leftHanded?: boolean }): DrillSettings {
-  const inst = s.instrument === 'guitar' ? 'guitar' : s.instrument === 'bass' ? 'bass' : 'piano';
+  const inst = neckStored(s.instrument) ?? BOUNDARY_DEFAULTS.instrumentDefault;
   // 0.64: an instrument course decides the technique instrument (keys → piano, guitar, bass), however the course was reached.
-  const byCourse: DrillSettings['instrument'] | null = s.activeCourse === 'keys' ? 'piano' : s.activeCourse === 'guitar' ? 'guitar' : s.activeCourse === 'bass' ? 'bass' : s.activeCourse === 'drums' ? 'drums' : null;
+  const byCourse: DrillSettings['instrument'] | null = courseStored(s.activeCourse);
   // owner 2026-11-25: the old "continuous practice" switch a device may still carry is dropped (practice always flows)
   const { continuous: _c, continuousAccuracy: _ca, ...stored } = (s.drills ?? {}) as Partial<DrillSettings>;
   void _c;

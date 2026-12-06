@@ -14,13 +14,13 @@ import type { DrumFamilyDef } from './drums';
 import { kitLevels } from '../drumAcoustic';
 import { lickSpecDrill } from './lickRungs';
 import { focusRank, keyMastery, type SkillKeys } from '../analysis/keyMastery';
-import { familyPrefixIs } from '../registry/owner';
+import { BOUNDARY_DEFAULTS, familyPrefixIs } from '../registry/owner';
 
 type Instrument = NonNullable<DrillSettings['instrument']>;
 const CAT = catalog();
 const GCAT = guitarCatalog();
 /** The catalogue of an instrument (default piano). */
-export const families = (instrument: Instrument = 'piano'): FamilyDef[] => (instrument === 'piano' ? CAT : GCAT.filter((f) => f.instruments.includes(instrument)));
+export const families = (instrument: Instrument = BOUNDARY_DEFAULTS.instrumentDefault): FamilyDef[] => (instrument === 'piano' ? CAT : GCAT.filter((f) => f.instruments.includes(instrument)));
 export const familyById = (id: FamilyId): FamilyDef | undefined => CAT.find((f) => f.id === id) ?? GCAT.find((f) => f.id === id);
 
 /** What the hub filters by: the piano emphasis, or the guitar instrument + style (genre); bass: the bass tuning. */

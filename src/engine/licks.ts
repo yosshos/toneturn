@@ -15,6 +15,7 @@ import { qualityOfIntervals } from './lickDetect';
 import { tuningById } from './fretboard';
 import type { RatingEvent } from './rating';
 import { fromLeitner, fsrsInit, fsrsReview, nextInterval, type FsrsCard } from './fsrs';
+import { BOUNDARY_DEFAULTS } from './registry/owner';
 
 export type LickInstrument = 'piano' | 'guitar' | 'bass' | 'voice';
 export type LickContext = 'major-251' | 'minor-251' | 'dominant' | 'altered' | 'blues' | 'barry' | 'enclosure' | 'guide' | 'lines' | 'style';
@@ -436,7 +437,7 @@ export function windowOf(inst: LickInstrument, range?: { low: number; high: numb
 }
 
 /** The lick's pitches in a key, placed in the instrument's register (the octave whose middle sits nearest the window's). */
-export function lickPitches(l: Lick, key: number, inst: LickInstrument = 'piano', range?: { low: number; high: number } | null): number[] {
+export function lickPitches(l: Lick, key: number, inst: LickInstrument = BOUNDARY_DEFAULTS.instrumentDefault, range?: { low: number; high: number } | null): number[] {
   const [lo, hi] = windowOf(inst, range);
   const semis = l.notes.map((n) => n[0]);
   const mn = Math.min(...semis);
@@ -536,7 +537,7 @@ export const lickTarget = (l: Lick) => lickTempos(l)[3];
 export const lickItemId = (l: Lick, inst: LickInstrument, key: number) => (l.src && inst === 'piano' ? l.src.item.replace('{k}', String(mod(key))) : `lick:${l.id}:${inst}:${mod(key)}`);
 
 /** The lick as a drill in a key on an instrument: the take, the ladder, the ✓/✗ marks and the chart all come from the drills engine. */
-export function lickDrill(l: Lick, key: number, inst: LickInstrument = 'piano', o: { range?: { low: number; high: number } | null; tuning?: string; band?: boolean } = {}): Drill {
+export function lickDrill(l: Lick, key: number, inst: LickInstrument = BOUNDARY_DEFAULTS.instrumentDefault, o: { range?: { low: number; high: number } | null; tuning?: string; band?: boolean } = {}): Drill {
   const k = mod(key);
   // a line of a technique family: on the piano, the family's own drill (one progress with its level)
   if (l.src && inst === 'piano') {

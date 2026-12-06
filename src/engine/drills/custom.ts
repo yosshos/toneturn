@@ -16,6 +16,7 @@ import { SCALE_INTERVALS, keyName, keysInOrder, mod, rhBase, scaleTypeOf } from 
 import { noteAt, tuningById, type Tuning } from '../fretboard';
 import type { NoteEvent } from '../lesson';
 import { specOnNeck, specStoredAs } from '../registry/owner';
+import { BOUNDARY_DEFAULTS } from '../registry/owner';
 
 type PatNote = CustomDrill['pattern'][number];
 export type NoteMarks = NonNullable<NonNullable<CustomDrill['marks']>[number]>;
@@ -197,7 +198,7 @@ export function customKeys(c: Pick<CustomDrill, 'keys' | 'minor'>, order: KeyOrd
   return all.filter((k) => set.has(k));
 }
 /** Whether the drill goes into Today / the daily workout / the path (default yes) for this instrument. */
-export function customIncluded(c: CustomDrill, where: 'today' | 'workout' | 'path', instrument: 'piano' | 'guitar' | 'bass' = 'piano'): boolean {
+export function customIncluded(c: CustomDrill, where: 'today' | 'workout' | 'path', instrument: 'piano' | 'guitar' | 'bass' = BOUNDARY_DEFAULTS.instrumentDefault): boolean {
   if ((c.instrument ?? 'piano') !== instrument) return false;
   return where === 'today' ? c.inToday !== false : where === 'workout' ? c.inWorkout !== false : c.inPath !== false;
 }
@@ -974,7 +975,7 @@ export const PRESETS: Preset[] = [
   { id: 'legato-trill', title: t2('Legato trill (hammer / pull)', 'טריל לגאטו (האמר / פול)'), text: '1/16 2h 1p 2h 1p 2h 1p 2h', drill: { sequenceSteps: 6, handsMode: 'R', startBpm: 60, goalBpm: 120 } },
 ];
 /** A preset as a custom drill for an instrument. */
-export function presetDrill(p: Preset, id: string, createdAt: string, instrument: 'piano' | 'guitar' | 'bass' = 'piano', lang: 'en' | 'he' = 'en'): CustomDrill {
+export function presetDrill(p: Preset, id: string, createdAt: string, instrument: 'piano' | 'guitar' | 'bass' = BOUNDARY_DEFAULTS.instrumentDefault, lang: 'en' | 'he' = 'en'): CustomDrill {
   const { notes } = parseRow(p.text, 'R');
   const s = splitRich(notes);
   const c: CustomDrill = {

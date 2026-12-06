@@ -38,6 +38,7 @@ import { parseChart } from '../charts';
 import { modelLine } from './soloDrills';
 import { generateGuitarEar } from './guitarEar';
 import { generateBassEar } from './bassEar';
+import { BOUNDARY_DEFAULTS } from '../registry/owner';
 
 type T2 = { en: string; he: string };
 const t = (en: string, he: string): T2 => ({ en, he });
@@ -389,7 +390,7 @@ const BASIE_END: D[] = [[2, 'm7', 4], [7, '7', 4], [0, '6', 4], [0, '6', 4]];
 /** Minor tag ending: iiø–V7♭9 three times, then i. */
 const MINOR_TAG: D[] = [...twice([[2, 'hd7', 2], [7, '7b9', 2]]), [2, 'hd7', 2], [7, '7b9', 2], [0, 'm6', 4]];
 
-export function tunePlan(tune: number, key: number, inst: 'piano' | 'guitar' = 'piano'): TunePlan {
+export function tunePlan(tune: number, key: number, inst: 'piano' | 'guitar' = BOUNDARY_DEFAULTS.instrumentDefault): TunePlan {
   const head = headOf(tune);
   const hi = headIn(head, key, inst);
   const minor = !!hi.tonic.minor;

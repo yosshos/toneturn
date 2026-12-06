@@ -7,6 +7,7 @@ import type { RatingEvent } from '../rating';
 import { bookAfterTake, dueLicks, type Lick, type LickBook, type LickInstrument } from '../licks';
 import { capXp, completionBonus, dailyCap, keyBonus, novelty, phraseDifficulty, takeXp, type Stage } from './difficulty';
 import { finalHand, isPhrase, keyPassed, keysNeeded, nextKey, passedKeys, phraseItemId, phraseRank, planOf, type Hand } from './phrase';
+import { BOUNDARY_DEFAULTS } from '../registry/owner';
 
 const mod = (n: number) => ((n % 12) + 12) % 12;
 const dayOf = (iso: string) => {
@@ -106,7 +107,7 @@ export function phraseTake(o: {
  * (transposing) for a key other than home, improvisation vocabulary when the phrase has chords; voice: singing. Own
  * material counts half: the tags' weights sum to 0.5 (rating.ts scales the update by Σw).
  */
-export function phraseEvent(l: Lick, key: number, difficulty: number, m: Pick<TakeMetrics, 'verdict' | 'accuracy'>, at: string, sessionId: string, index: number, inst: LickInstrument = 'piano'): RatingEvent {
+export function phraseEvent(l: Lick, key: number, difficulty: number, m: Pick<TakeMetrics, 'verdict' | 'accuracy'>, at: string, sessionId: string, index: number, inst: LickInstrument = BOUNDARY_DEFAULTS.instrumentDefault): RatingEvent {
   const home = mod(key) === (l.homeKey ?? 0);
   const tech: NonNullable<RatingEvent['tags']>[number] = inst === 'voice' ? { skill: 'singing', sub: 'singing/line', w: 0.25 } : { skill: 'instrument', sub: `instrument/${inst}-tech`, w: 0.25 };
   const tags: NonNullable<RatingEvent['tags']> = [tech, { skill: 'timing', sub: 'timing/speed', w: 0.1 }];
@@ -129,7 +130,7 @@ export interface DuePhrase {
   minutes: number;
 }
 /** Phrases for Today / the workout: reviews due first, then the most recent phrase with a key in progress (`inToday` / `inWorkout`). */
-export function duePhrases(book: LickBook | undefined, items: Record<string, ItemState>, where: 'today' | 'workout', now: string = new Date().toISOString(), inst: LickInstrument = 'piano', n = 3): DuePhrase[] {
+export function duePhrases(book: LickBook | undefined, items: Record<string, ItemState>, where: 'today' | 'workout', now: string = new Date().toISOString(), inst: LickInstrument = BOUNDARY_DEFAULTS.instrumentDefault, n = 3): DuePhrase[] {
   const all = phrasesOf(book).filter((l) => (where === 'today' ? planOf(l).inToday !== false : planOf(l).inWorkout !== false));
   const due = new Set(dueLicks(book?.review, now));
   const out: DuePhrase[] = [];

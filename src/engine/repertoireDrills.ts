@@ -15,6 +15,7 @@ import { STD_LADDER } from './drills/bassNiche2';
 import { decodeGuitarStd, guitarStdOption, guitarStdTempo } from './drills/guitarJazz';
 import { techQueue } from './ladderFacts';
 import { SONGBOOK } from '../content/songbook';
+import { BOUNDARY_DEFAULTS, courseStored, neckStored } from './registry/owner';
 
 /** Does this way run on the Drills screen? */
 export const isDrillWay = (w: RepWay): boolean => w.k === 'song' || w.k === 'chartDrill' || w.k === 'bassStd' || w.k === 'level' || w.k === 'guitarStd';
@@ -38,7 +39,7 @@ export function repDrills(w: RepWay, course: RepCourse, items: Record<string, It
     case 'song': {
       const sg = SONGBOOK.find((x) => x.id === w.song);
       if (!sg) return [];
-      const inst = course === 'guitar' ? 'guitar' : course === 'bass' ? 'bass' : 'piano';
+      const inst = neckStored(courseStored(course)) ?? BOUNDARY_DEFAULTS.instrumentDefault;
       const part = inst === 'bass' ? 'melody' : inst === 'guitar' && w.part === 'both' ? 'chords' : w.part;
       return [songDrill(sg, part, inst)];
     }

@@ -9,6 +9,7 @@ import { listenNotes, type Heard } from './instCapture';
 import { midiName } from './Instrument';
 import { piano } from './services';
 import { TakeShell, type TakeCtx, type TakeGameCfg, type TakeOutcome, type TakePhase } from './TakeShell';
+import { BOUNDARY_DEFAULTS, neckCourse } from '../engine/registry/owner';
 
 type Lang = 'he' | 'en';
 const PC = ['C', 'C♯', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B'];
@@ -121,7 +122,7 @@ function HearBoard({ item, phase, outcome, cell, lang }: { item: HearItem; save:
 }
 
 /** Play It Back on the course's instrument (owner 2026-11-14): keys, guitar or bass. */
-const playbackInstOf = (course: string | undefined): PlaybackInst => (course === 'guitar' ? 'guitar' : course === 'bass' ? 'bass' : 'keys');
+const playbackInstOf = (course: string | undefined): PlaybackInst => neckCourse(course) ?? BOUNDARY_DEFAULTS.soundCourseDefault;
 const PB_ON: Record<PlaybackInst, { en: string; he: string }> = {
   keys: { en: 'on your keyboard (MIDI) or piano (microphone)', he: 'על הקלידים (MIDI) או על הפסנתר (מיקרופון)' },
   guitar: { en: 'on your guitar (microphone or MIDI)', he: 'על הגיטרה (מיקרופון או MIDI)' },

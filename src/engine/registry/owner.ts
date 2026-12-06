@@ -222,6 +222,11 @@ export const BOUNDARY_DEFAULTS = {
   chainInstDefault: 'piano',
   /** A Drill instrument with no course (drillAreas.ts drillCourseOf). */
   drillCourseDefault: 'keys',
+  /** An instrument nobody gave (step 4, §2.3): the piano-first parameter defaults (`inst = …` of the Encore, ladder, tier and
+   *  lick functions) and a stored settings.instrument that is no lick / neck instrument. Today's value, named. */
+  instrumentDefault: 'piano',
+  /** A course with no sound of its own in the play-back and riff games (ear, voice, drums): the keys sound. */
+  soundCourseDefault: 'keys',
 } as const;
 
 /** D5: in development and tests an unregistered id throws; in production it is logged and passed through (today's value). */
@@ -258,4 +263,42 @@ export function idsIn<F extends 'inLadderInst' | 'inKeyInstrument' | 'inLickInst
 /** The Drill hubs (HubInst), in registry order: the main instruments stored under their own id (piano, guitar, bass, drums). */
 export const HUB_INSTRUMENTS: readonly HubInst[] = INSTRUMENT_IDS.filter((i) => INSTRUMENT_DEFS[i].variantOf === null && INSTRUMENT_DEFS[i].storedAs === i) as HubInst[];
 export const courseEntry = (c: CourseId): CourseEntry => COURSE_DEFS[mustCourse(c)];
+
+// ── step 4 (c): the ternary chains that classify (§2.3), each today's answer, from the registry ──
+type LickInst = IdsIn<'inLickInstrument'>;
+type NeckCourse = { [C in CourseId]: (typeof COURSE_DEFS)[C]['modes'][0]['instrument'] extends infer I ? (I extends InstrumentId ? ((typeof INSTRUMENT_DEFS)[I]['kind'] extends 'strings-on-neck' ? C : never) : never) : never }[CourseId];
+const isCourse = (c: unknown): c is CourseId => typeof c === 'string' && Object.prototype.hasOwnProperty.call(COURSE_DEFS, c);
+const LICK_KEYS: readonly string[] = idsIn('inLickInstrument');
+/** The stored instrument of a course's main mode (keys → piano, guitar, bass, drums), or null (ear, voice, jazz, unknown). */
+export const courseStored = (c: string | null | undefined): HubInst | null => (isCourse(c) ? mainStored(c) : null);
+/** The lick instrument of a course's main mode (keys → piano, guitar, bass, voice), or null (ear, drums, jazz, unknown). */
+export function courseLick(c: string | null | undefined): LickInst | null {
+  if (!isCourse(c)) return null;
+  const i = mainInstrument(c);
+  return i && INSTRUMENT_DEFS[i].inLickInstrument ? (unionKey(i) as LickInst) : null;
+}
+/** A stored value that is a lick instrument (piano, guitar, bass, voice), or null. */
+export const lickStored = (v: string | null | undefined): LickInst | null => (v != null && LICK_KEYS.includes(v) ? (v as LickInst) : null);
+/** A stored value naming a main strings-on-neck instrument (guitar, bass), or null. */
+export function neckStored(v: string | null | undefined): NeckStored | null {
+  const i = storedRow(v ?? undefined);
+  return i && INSTRUMENT_DEFS[i].kind === 'strings-on-neck' && INSTRUMENT_DEFS[i].storedAs === i ? (i as NeckStored) : null;
+}
+/** A course whose main instrument is strings on a neck (guitar, bass), or null. */
+export const neckCourse = (c: string | null | undefined): NeckCourse | null => (isCourse(c) && neckStored(courseStored(c)) ? (c as NeckCourse) : null);
+/** The item input a Drill hub listens to (piano → keys, guitar / bass → guitar, drums → drums); any other value reads the
+ *  default instrument's (keys). */
+export const hubItemInput = (v: string | null | undefined): (typeof INSTRUMENT_DEFS)[HubInst]['itemInput'] => {
+  const hub = HUB_INSTRUMENTS.find((h) => h === v);
+  return INSTRUMENT_DEFS[hub ?? BOUNDARY_DEFAULTS.instrumentDefault].itemInput;
+};
+/** Rule list `all-but-ear` (§2.2.3): the courses whose main mode plays an instrument, registry order (path.ts
+ *  PLAYING_COURSES; read with includes only). */
+export const PLAYING_COURSES: CourseId[] = COURSE_IDS.filter((c) => mainInstrument(c) !== null);
+/** Rule list `all-but-drums` (§2.2.3): the courses whose main instrument is not a kit (ear included), registry order
+ *  (repLibrary.ts STD_COURSES, IMPROV_COURSES; read with includes only). */
+export const NON_KIT_COURSES: CourseId[] = COURSE_IDS.filter((c) => {
+  const i = mainInstrument(c);
+  return i === null || INSTRUMENT_DEFS[i].kind !== 'kit';
+});
 

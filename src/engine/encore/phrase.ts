@@ -14,6 +14,7 @@ import type { BeatNote } from './detect';
 import { tuningById } from '../fretboard';
 import { instrumentCtx, neckPlace, neckStats, singerRange, voiceOctave, type NeckResult, type Range } from './placement';
 import { suggestFingers } from './fingering';
+import { BOUNDARY_DEFAULTS } from '../registry/owner';
 
 type T2 = { en: string; he: string };
 const mod = (n: number, m = 12) => ((n % m) + m) % m;
@@ -271,7 +272,7 @@ export const shiftTo = (home: number, key: number): number => {
  * hands keep their distance) the octave that keeps the right hand around C4–C6 and the left around C2–C4 on the piano,
  * or inside the instrument's window. The home key stays where it was played unless that is out of range.
  */
-export function phrasePitches(l: Lick, key: number, inst: LickInstrument = 'piano', range?: { low: number; high: number } | null): { rh: number[]; lh: number[] } {
+export function phrasePitches(l: Lick, key: number, inst: LickInstrument = BOUNDARY_DEFAULTS.instrumentDefault, range?: { low: number; high: number } | null): { rh: number[]; lh: number[] } {
   const home = l.homeKey ?? 0;
   const t = tonic4(home) + shiftTo(home, key);
   const rh0 = l.notes.map((n) => t + n[0]);
@@ -449,14 +450,14 @@ export function pianoKeyCost(pitches: number[]): number {
   }
   return Math.round((0.55 * share + 0.3 * Math.min(1, edges / Math.max(2, pitches.length * 0.35)) + 0.15 * Math.min(1, zig / Math.max(2, pitches.length * 0.25))) * 1000) / 1000;
 }
-export function keyCost(l: Lick, key: number, inst: LickInstrument = 'piano'): number {
+export function keyCost(l: Lick, key: number, inst: LickInstrument = BOUNDARY_DEFAULTS.instrumentDefault): number {
   const p = phrasePitches(l, key, inst);
   if (inst !== 'piano') return instKeyCost(l, key, inst, p.rh);
   return (pianoKeyCost(p.rh) * l.notes.length + pianoKeyCost(p.lh) * (l.lh?.length ?? 0)) / Math.max(1, l.notes.length + (l.lh?.length ?? 0));
 }
 
 /** The plan's keys in practice order. Easiest first starts with the key it was played in. */
-export function keyOrder(l: Lick, plan: PhrasePlan = planOf(l), inst: LickInstrument = 'piano', weak: number[] = []): number[] {
+export function keyOrder(l: Lick, plan: PhrasePlan = planOf(l), inst: LickInstrument = BOUNDARY_DEFAULTS.instrumentDefault, weak: number[] = []): number[] {
   const home = l.homeKey ?? 0;
   const chosen = plan.keys === 'all' ? Array.from({ length: 12 }, (_, i) => i) : plan.keys.map((k) => mod(k));
   const set = new Set(chosen);
@@ -493,18 +494,18 @@ export function mapRows(l: Lick): MapRow[] {
 
 const bestOf = (st: ItemState | undefined) => (st ? Math.max(st.cleanBpm ?? 0, ...(st.passLog ?? []).map((x) => x.bpm)) : 0);
 /** The item of a key (and hand). */
-export const itemOf = (l: Lick, items: Record<string, ItemState>, key: number, inst: LickInstrument = 'piano', hand: Hand = finalHand(l)) => items[phraseItemId(l, inst, key, hand)];
+export const itemOf = (l: Lick, items: Record<string, ItemState>, key: number, inst: LickInstrument = BOUNDARY_DEFAULTS.instrumentDefault, hand: Hand = finalHand(l)) => items[phraseItemId(l, inst, key, hand)];
 /** A key passed at the target by the level rule (3 clean takes on 2 days at ≥ 95 %). */
-export function keyPassed(l: Lick, items: Record<string, ItemState>, key: number, inst: LickInstrument = 'piano', hand: Hand = finalHand(l)): boolean {
+export function keyPassed(l: Lick, items: Record<string, ItemState>, key: number, inst: LickInstrument = BOUNDARY_DEFAULTS.instrumentDefault, hand: Hand = finalHand(l)): boolean {
   const p = planOf(l);
   return itemPass(itemOf(l, items, key, inst, hand), p.startBpm, p.goalBpm).target;
 }
-export function passedKeys(l: Lick, items: Record<string, ItemState>, inst: LickInstrument = 'piano', hand: Hand = finalHand(l)): number[] {
+export function passedKeys(l: Lick, items: Record<string, ItemState>, inst: LickInstrument = BOUNDARY_DEFAULTS.instrumentDefault, hand: Hand = finalHand(l)): number[] {
   return Array.from({ length: 12 }, (_, k) => k).filter((k) => keyPassed(l, items, k, inst, hand));
 }
 
 /** One column per key (plan order), one cell per row. The current cell: the first not clean in the key being learned. */
-export function phraseMap(l: Lick, items: Record<string, ItemState>, inst: LickInstrument = 'piano', hand: Hand = finalHand(l)): { keys: number[]; rows: MapRow[]; cells: CellState[][]; current: { key: number; row: number } | null } {
+export function phraseMap(l: Lick, items: Record<string, ItemState>, inst: LickInstrument = BOUNDARY_DEFAULTS.instrumentDefault, hand: Hand = finalHand(l)): { keys: number[]; rows: MapRow[]; cells: CellState[][]; current: { key: number; row: number } | null } {
   const keys = keyOrder(l, planOf(l), inst);
   const rows = mapRows(l);
   const cells = keys.map((k) => {
@@ -535,7 +536,7 @@ export function phraseMap(l: Lick, items: Record<string, ItemState>, inst: LickI
  * Carry-over (§7.2): the first key climbs the whole ladder from the plan's start; each later key starts at 80 % of the
  * best clean tempo of any key (never under the plan's start, never over the target).
  */
-export function keyStartBpm(l: Lick, items: Record<string, ItemState>, key: number, inst: LickInstrument = 'piano', hand: Hand = finalHand(l)): number {
+export function keyStartBpm(l: Lick, items: Record<string, ItemState>, key: number, inst: LickInstrument = BOUNDARY_DEFAULTS.instrumentDefault, hand: Hand = finalHand(l)): number {
   const p = planOf(l);
   const home = keyOrder(l, p, inst)[0];
   if (mod(key) === home) return p.startBpm;
@@ -548,7 +549,7 @@ export function keyStartBpm(l: Lick, items: Record<string, ItemState>, key: numb
  * The stage of a key: the first key — free time twice, then quarters (when the phrase has them), then tempo; a later
  * key — one free take; a clean one skips the quarters (§7.2).
  */
-export function keyStage(l: Lick, items: Record<string, ItemState>, key: number, inst: LickInstrument = 'piano', hand: Hand = finalHand(l), hasQuarters = true): 'free' | 'quarters' | null {
+export function keyStage(l: Lick, items: Record<string, ItemState>, key: number, inst: LickInstrument = BOUNDARY_DEFAULTS.instrumentDefault, hand: Hand = finalHand(l), hasQuarters = true): 'free' | 'quarters' | null {
   const st = itemOf(l, items, key, inst, hand);
   const r = st?.rubato;
   if (r?.skipped) return null;
@@ -563,7 +564,7 @@ export function keyStage(l: Lick, items: Record<string, ItemState>, key: number,
 }
 
 /** The key to practice next: the first key in order not passed at the target (a started one first). */
-export function nextKey(l: Lick, items: Record<string, ItemState>, inst: LickInstrument = 'piano', hand: Hand = finalHand(l)): number {
+export function nextKey(l: Lick, items: Record<string, ItemState>, inst: LickInstrument = BOUNDARY_DEFAULTS.instrumentDefault, hand: Hand = finalHand(l)): number {
   const keys = keyOrder(l, planOf(l), inst);
   const open = keys.filter((k) => !keyPassed(l, items, k, inst, hand));
   return open.find((k) => (itemOf(l, items, k, inst, hand)?.takes ?? 0) > 0) ?? open[0] ?? keys[0];
@@ -589,7 +590,7 @@ const RANK_KEYS = [0, 0, 1, 3, 6, 12];
  * 3 mp 3 keys · 4 mf 6 keys · 5 f "yours" all 12 keys (a chosen subset never reaches f) · 6 ff yours + used twice over
  * the band + a review passed ≥ 7 days later.
  */
-export function phraseRank(l: Lick, items: Record<string, ItemState>, book?: LickBook, inst: LickInstrument = 'piano'): number {
+export function phraseRank(l: Lick, items: Record<string, ItemState>, book?: LickBook, inst: LickInstrument = BOUNDARY_DEFAULTS.instrumentDefault): number {
   const hand = finalHand(l);
   const home = keyOrder(l, planOf(l), inst)[0] ?? l.homeKey ?? 0;
   const passed = passedKeys(l, items, inst, hand);
@@ -611,7 +612,7 @@ export function phraseRank(l: Lick, items: Record<string, ItemState>, book?: Lic
 }
 
 /** The bar to the next promotion only (0 … < 1); null at the top. Never "full" below the top (owner rule). */
-export function promotion(l: Lick, items: Record<string, ItemState>, book?: LickBook, inst: LickInstrument = 'piano'): { rank: number; to: number | null; value: number; need: number } {
+export function promotion(l: Lick, items: Record<string, ItemState>, book?: LickBook, inst: LickInstrument = BOUNDARY_DEFAULTS.instrumentDefault): { rank: number; to: number | null; value: number; need: number } {
   const rank = phraseRank(l, items, book, inst);
   if (rank >= 6) return { rank, to: null, value: 0, need: 0 };
   const n = passedKeys(l, items, inst).length;
@@ -624,7 +625,7 @@ export function promotion(l: Lick, items: Record<string, ItemState>, book?: Lick
 }
 
 /** Days practiced (any key / hand), for the ticks under the map. */
-export function daysPractised(l: Lick, items: Record<string, ItemState>, inst: LickInstrument = 'piano'): number {
+export function daysPractised(l: Lick, items: Record<string, ItemState>, inst: LickInstrument = BOUNDARY_DEFAULTS.instrumentDefault): number {
   const days = new Set<string>();
   for (const [id, st] of Object.entries(items)) {
     if (!id.startsWith(`lick:${l.id}:${inst}:`)) continue;
@@ -635,7 +636,7 @@ export function daysPractised(l: Lick, items: Record<string, ItemState>, inst: L
   return days.size;
 }
 /** Best clean tempo at the target hand across keys. */
-export const bestTempo = (l: Lick, items: Record<string, ItemState>, inst: LickInstrument = 'piano') => Math.max(0, ...Array.from({ length: 12 }, (_, k) => bestOf(itemOf(l, items, k, inst))));
+export const bestTempo = (l: Lick, items: Record<string, ItemState>, inst: LickInstrument = BOUNDARY_DEFAULTS.instrumentDefault) => Math.max(0, ...Array.from({ length: 12 }, (_, k) => bestOf(itemOf(l, items, k, inst))));
 
 /** The automatic name (§5.7): the context and the source date ("ii–V in F · from the improv of 14.11"). */
 export function autoName(ctx: LickContext | 'free', key: number, minor: boolean, from: 'improv' | 'record' | 'chart' | 'drill' | 'lick' | 'pattern', at: Date = new Date()): T2 {
@@ -712,7 +713,7 @@ export function keysInRange(l: Lick, range?: Range | null): number[] {
   return Array.from({ length: 12 }, (_, k) => k).filter((k) => voiceOctave(l.notes.map((n) => t + shiftTo(home, k) + n[0]), r).fits);
 }
 /** Keys at the target that make a phrase "yours": 12; for the voice every key in the singer's range (at least 1). */
-export const keysNeeded = (l: Lick, inst: LickInstrument = 'piano'): number => (inst === 'voice' ? Math.max(1, keysInRange(l).length) : 12);
+export const keysNeeded = (l: Lick, inst: LickInstrument = BOUNDARY_DEFAULTS.instrumentDefault): number => (inst === 'voice' ? Math.max(1, keysInRange(l).length) : 12);
 
 /**
  * The easiest-first order's awkwardness off the piano (§7.3): guitar / bass — the placed line's shifts, string skips,

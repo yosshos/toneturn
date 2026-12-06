@@ -50,6 +50,7 @@ import { Icon } from '../icons';
 import { EmptyState } from '../EmptyState';
 import { LicksHead } from '../LicksHead';
 import { intlTag } from '../../i18n/translate';
+import { BOUNDARY_DEFAULTS } from '../../engine/registry/owner';
 
 export interface EncoreProps {
   lang: Lang;
@@ -66,7 +67,7 @@ export interface EncoreProps {
 
 const mod = (n: number) => ((n % 12) + 12) % 12;
 /** The open course's instrument (keys → piano; guitar, bass, voice; Jazz → the player's own): set on every render. */
-let INST: LickInstrument = 'piano';
+let INST: LickInstrument = BOUNDARY_DEFAULTS.instrumentDefault;
 const INST_NAME: Record<LickInstrument, { en: string; he: string }> = { piano: { en: 'Piano', he: 'פסנתר' }, guitar: { en: 'Guitar', he: 'גיטרה' }, bass: { en: 'Bass', he: 'בס' }, voice: { en: 'Voice', he: 'קול' } };
 const nav = (path: string) => {
   location.hash = `/encore${path ? `/${path}` : ''}`;

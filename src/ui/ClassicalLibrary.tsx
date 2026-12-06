@@ -12,6 +12,7 @@ import { ContinueList, continuePieces, libraryProgress, loadPieces, openLibraryP
 import { Icon } from './icons';
 import '../classical.css';
 import { ReportButton } from './ReportProblem';
+import { BOUNDARY_DEFAULTS } from '../engine/registry/owner';
 
 type Lang = 'en' | 'he';
 const PERIOD: Record<Period, { en: string; he: string }> = {
@@ -23,7 +24,7 @@ const PERIOD: Record<Period, { en: string; he: string }> = {
   modern: { en: 'Early modern', he: 'מודרני מוקדם' },
 };
 
-export function ClassicalLibraryScreen({ lang, onBack, onOpen, initial, instrument = 'piano' }: { lang: Lang; onBack: () => void; /** A library piece is ready on this device: open it in the piece coach. */ onOpen: (storedId: string) => void; initial?: LibFilter; /** The piano library, or the guitar library (Beta; the same coach, piece/instrument.ts). */ instrument?: PieceInstrumentId }) {
+export function ClassicalLibraryScreen({ lang, onBack, onOpen, initial, instrument = BOUNDARY_DEFAULTS.instrumentDefault }: { lang: Lang; onBack: () => void; /** A library piece is ready on this device: open it in the piece coach. */ onOpen: (storedId: string) => void; initial?: LibFilter; /** The piano library, or the guitar library (Beta; the same coach, piece/instrument.ts). */ instrument?: PieceInstrumentId }) {
   const he = lang === 'he';
   const inst = pieceInstrument(instrument);
   const guitar = instrument === 'guitar';

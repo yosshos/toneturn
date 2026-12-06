@@ -11,6 +11,7 @@ import { quantise, splitHands, type QuantMode } from './quantise';
 import { autoName, defaultPlan, isPhrase, makePhrase, phraseRank, PHRASE_PREFIX, tonic4, withPickup, type PhraseDraft } from './phrase';
 import { phrasesOf } from './connect';
 import { parseChart } from '../charts';
+import { BOUNDARY_DEFAULTS } from '../registry/owner';
 
 const mod = (n: number) => ((n % 12) + 12) % 12;
 
@@ -36,7 +37,7 @@ export function asPhrase(l: Lick): Lick {
 }
 
 /** Phrases and patterns in one list; sort: due first (rank < f with progress), then newest. */
-export function library(book: LickBook | undefined, custom: CustomDrill[] | undefined, items: Record<string, ItemState>, inst: LickInstrument = 'piano'): LibraryItem[] {
+export function library(book: LickBook | undefined, custom: CustomDrill[] | undefined, items: Record<string, ItemState>, inst: LickInstrument = BOUNDARY_DEFAULTS.instrumentDefault): LibraryItem[] {
   const ph = [...phrasesOf(book), ...(book?.own ?? []).filter((l) => !isPhrase(l)).map(asPhrase)];
   const out: LibraryItem[] = ph.map((l) => ({ kind: 'phrase', id: l.id, name: l.name, rank: phraseRank(l, items, book, inst), lick: l, createdAt: l.createdAt ?? '' }));
   const order = book?.patterns ?? [];
@@ -80,7 +81,7 @@ export function patternToPhrase(c: CustomDrill, id: string, now = new Date().toI
 }
 
 /** "Add to my phrases" from a built-in lick (§4.6): exact notes, no clean-up; its own chords and context. */
-export function lickToPhrase(l: Lick, id: string, inst: LickInstrument = 'piano', now = new Date().toISOString()): Lick {
+export function lickToPhrase(l: Lick, id: string, inst: LickInstrument = BOUNDARY_DEFAULTS.instrumentDefault, now = new Date().toISOString()): Lick {
   const ps = lickPitches(l, 0, inst);
   const rh: BeatNote[] = l.notes.map((n, i) => ({ midi: ps[i], beat: n[1], dur: n[2] }));
   return makePhrase({

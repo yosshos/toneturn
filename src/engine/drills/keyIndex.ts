@@ -22,6 +22,7 @@ import { BASS_STD } from './bass';
 import { crossesBeat, figureCell, hasTripletOnsets } from './crossRhythm';
 import { STD_LADDER } from './bassNiche2';
 import { linkReady } from './switchFamily';
+import { BOUNDARY_DEFAULTS } from '../registry/owner';
 
 type Order = DrillSettings['keyOrder'];
 
@@ -432,7 +433,7 @@ export const tpairOver = (ids: string[]) => (sp: LevelDef['specs'][number]): boo
  * The items are the catalogue's own (k-sharm / g-harm / b-chord options, the scales families, k-keylick 16–20), so a
  * take counts once for the cell, the level, the path and the level test.
  */
-export function laterRungs(group: 'major' | 'minor', inst: LadderInst = 'piano'): LadderRung[] {
+export function laterRungs(group: 'major' | 'minor', inst: LadderInst = BOUNDARY_DEFAULTS.instrumentDefault): LadderRung[] {
   const views = topRungs(inst).filter((r) => r.mode && onRow(r, group)).map(asRung);
   if (inst !== 'piano') return views;
   // the piano's approach licks into the later rows (block C: the owner's licks, not an area ladder)
@@ -451,7 +452,7 @@ export function laterRungs(group: 'major' | 'minor', inst: LadderInst = 'piano')
 }
 
 /** The candidate rungs of a key, in teaching order (minor: the harmonic-minor rows), per instrument. */
-export function ladderRungs(group: 'major' | 'minor', inst: LadderInst = 'piano'): LadderRung[] {
+export function ladderRungs(group: 'major' | 'minor', inst: LadderInst = BOUNDARY_DEFAULTS.instrumentDefault): LadderRung[] {
   return [...ladderRungsOf(group, inst), ...earRungs(group === 'minor', inst)];
 }
 
@@ -564,7 +565,7 @@ const jazzShift = (r: LadderRung, jazz: boolean, plus2: boolean): number => (r.j
  * every ladder rung of a row, as small steps — run between frames before the first openKeyRungs, they leave it only
  * lookups. Classing an option the rung later leaves out only fills the memo.
  */
-export function rungClassSteps(fams: FamilyDef[], group: 'major' | 'minor', inst: LadderInst = 'piano'): (() => void)[] {
+export function rungClassSteps(fams: FamilyDef[], group: 'major' | 'minor', inst: LadderInst = BOUNDARY_DEFAULTS.instrumentDefault): (() => void)[] {
   const steps: (() => void)[] = [];
   for (const r of [...ladderRungs(group, inst), ...laterRungs(group, inst)]) {
     const l = fams.find((f) => f.id === r.fam)?.levels.find((x) => x.id === r.id);
