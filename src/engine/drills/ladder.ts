@@ -8,7 +8,7 @@ export { tempoBand, npsOf, bandOfBpm } from './analyze';
 import { tallyChannel, type Channel } from './channel';
 import { hasDrawTable } from './switchLines';
 import { localDayOf } from '../localDay';
-import { missGrade, tempoStep, type MissGrade } from './tempoRule';
+import { missGrade, stepCtx, tempoStep, type MissGrade } from './tempoRule';
 
 export type LadderAction = 'again' | 'raise' | 'lower';
 export interface LadderResult {
@@ -158,9 +158,11 @@ const npbOf = (m: TakeMetrics, bpm: number): number => (m.nps > 0 && bpm > 0 ? (
  * SPEC-CLIMB-SYNC §9.2b: the ladder's climb after its 3 clean takes — tempoStep's up half (stepCap × the take's quality,
  * halved near the target) on the ladder's grid (whole ♩, at least ladderStep).
  */
-export function ladderUp(base: number, m: TakeMetrics, bpm: number, target?: number): number {
+export function ladderUp(base: number, m: TakeMetrics, bpm: number, target?: number, item?: ItemState, at?: string): number {
   const npb = npbOf(m, bpm);
-  const st = tempoStep({ ...m, verdict: 'clean' }, { nps: (base * npb) / 60, ...(target ? { target: (target * npb) / 60 } : {}) });
+  // the climb's context through the one helper (tempoRule stepCtx): the item's best, ceiling, reliable tempo, the target
+  const ctx = stepCtx(item, { npb, now: at ? Date.parse(at) : Date.now(), targetBpm: target });
+  const st = tempoStep({ ...m, verdict: 'clean' }, { nps: (base * npb) / 60, ...ctx });
   return Math.max(base + ladderStep(base), Math.round((st.nps * 60) / npb));
 }
 
@@ -286,7 +288,7 @@ export function applyTake(state: ItemState, metrics: TakeMetrics, bpm: number, a
           he: `הגעתם לטמפו של השלב: ♩ ${goal0}`,
         };
       } else if (s.streak >= CLEAN_IN_A_ROW) {
-        s.goalBpm = capped(ladderUp(Math.max(goal0, B), metrics, bpm, target || undefined));
+        s.goalBpm = capped(ladderUp(Math.max(goal0, B), metrics, bpm, target || undefined, state, at));
         s.streak = 0;
         action = 'raise';
         message = {

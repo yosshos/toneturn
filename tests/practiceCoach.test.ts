@@ -148,7 +148,8 @@ describe('practice coach 2, stage 1 (owner 2026-11-21: "I was bored")', () => {
     expect(first.stage).toBeNull();
     const target = targetBpmOf(first.level, first.drill);
     const tempos: number[] = [];
-    for (let k = 0; k < 12; k++) {
+    // (§9.2b stepCtx, 2026-12-06: halved near the best / target and × 0.6 after +25 % today — more takes than the old 12)
+    for (let k = 0; k < 24; k++) {
       const r = go(c, items, 'clean');
       if (r.t.drill.itemId !== first.drill.itemId) break;
       tempos.push(r.t.bpm);

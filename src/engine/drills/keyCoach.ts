@@ -22,7 +22,7 @@ import type { CoachBackground, CoachNext, CoachState, CoachTake, FreeOk, ThinCli
 import { easyTake, thinLadder, thinnable, thinSay, withThin } from './coach';
 import { achieved, knownStages, reachedBpm, RETURN_SHARE } from './achievement';
 import { reachedOf } from './reached';
-import { missBars, missGrade, missGradeLine, missShare, nextMissRun, noTempoPenalty, takeQuality, tempoStep, upNps, type MissGrade, type UpCtx } from './tempoRule';
+import { missBars, missGrade, missGradeLine, missShare, nextMissRun, noTempoPenalty, stepCtx, takeQuality, tempoStep, upNps, type MissGrade, type UpCtx } from './tempoRule';
 import { barOfBeat } from './slice';
 import { setSizeOf, spiralAcquire, spiralDone, spiralLeave, spiralStart, spiralTake, type SlotOk, type Spiral, type SpiralMove } from './spiral';
 
@@ -1025,6 +1025,12 @@ export function ksAfter(fam: FamilyDef, c0: CoachState, take: CoachTake, m: Take
   const ks0 = c0.ks!;
   const ks: KsState = { ...ks0, comfort: { ...ks0.comfort }, rungMin: { ...ks0.rungMin }, lastBy: { ...ks0.lastBy }, bestBy: { ...ks0.bestBy }, lastGood: { ...ks0.lastGood }, itemPulse: { ...ks0.itemPulse }, itemDone: [...ks0.itemDone], eighths: [...ks0.eighths], tripSaid: [...ks0.tripSaid], limitSaid: [...ks0.limitSaid], cleanRungs: [...ks0.cleanRungs], passed: [...ks0.passed], limited: [...ks0.limited], visitPassed: [...ks0.visitPassed], visitBests: { ...ks0.visitBests }, visited: [...ks0.visited], finished: [...ks0.finished], left: { ...(ks0.left ?? {}) }, sep: [...ks0.sep], ...(ks0.dayStart ? { dayStart: { ...ks0.dayStart } } : {}), ...(ks0.chal ? { chal: { ...ks0.chal, fails: { ...ks0.chal.fails }, tidy: { ...ks0.chal.tidy }, ceil: { ...ks0.chal.ceil } } } : {}) };
   const c: CoachState = { ...c0, ks, takes: c0.takes + 1, clean: c0.clean + (clean ? 1 : 0), demo: false, ...(gTimed ? { miss: nextMissRun(c0.miss, gid, m.verdict, mg, gBars) } : {}) };
+  // §9.2b: the slowest counted miss on the item this session (stepCtx: no catch-up toward a tempo missed today)
+  if (mg && mg.counts && mg.grade !== 'hold') c.missLow = { ...(c0.missLow ?? {}), [gid]: Math.min(c0.missLow?.[gid] ?? Infinity, take.nps ?? m.nps) };
+  /** §9.2b: the climb's context — the one helper (tempoRule stepCtx): the item's best / ceiling / reliable with the
+   *  session's sharper rung best, challenge ceiling, today's start and target. */
+  const ctxOf = (o: { best?: number; start?: number; target?: number }, d: Drill): UpCtx =>
+    stepCtx(items[gid] ?? gIt, { npb: gNpb, now, bestNps: o.best, ceilNps: c.ks!.chal?.ceil[comfortKey(d)] || undefined, startNps: o.start, targetNps: o.target, missedNps: c.missLow?.[gid] });
   const items: Record<string, ItemState> = { ...items0 };
   const marks: ItemState[] = [];
   const saveMark = (st: ItemState) => {
@@ -1348,7 +1354,7 @@ export function ksAfter(fam: FamilyDef, c0: CoachState, take: CoachTake, m: Take
     chal.pending = null;
     chal.tidy[s.rung] = clean && q >= 0.6 ? (chal.tidy[s.rung] ?? 0) + 1 : 0;
     /** SPEC-CLIMB-SYNC §1: the graded next pulse after a clean take at `at`. */
-    const upFrom = (x: number, p: number) => gradedUp(x, p, q, { best: ks.bestAt?.[ckey], ceil: ceilOf(c, d, items, now), start: ks.dayStart![s.rung], reliable: gRel });
+    const upFrom = (x: number, p: number) => gradedUp(x, p, q, ctxOf({ best: ks.bestAt?.[ckey], start: ks.dayStart![s.rung] }, d));
     // §2.4 (review 1): any clean take at or above a ceiling clears it (the session's and the item's)
     if (clean) {
       if ((chal.ceil[ckey] ?? Infinity) <= at + 1e-6) delete chal.ceil[ckey];
@@ -1487,11 +1493,11 @@ export function ksAfter(fam: FamilyDef, c0: CoachState, take: CoachTake, m: Take
         } else {
           // owner 2026-11-27 (SPEC-CLIMB-SYNC §1): one graded step for every stage - how clean, from what speed, near the
           // best / a ceiling / the target, after today's climb
-          const guess = upNps(at, q, { reliable: gRel });
+          const guess = upNps(at, q, ctxOf({}, d));
           // U7, B2: triplets only after an eighths take and at ♩40 or more
           let nextPer = canTrip(d, s) && (per === 2 || per === 3) ? (per === 2 ? 3 : 2) : playOf(d, guess, s.sub, ks.eighths.includes(comfortKey(d))).per;
           if (nextPer === 3 && (guess * 60) / 3 < MIN_BPM - 0.5) nextPer = 2;
-          const nps = gradedUp(at, nextPer, q, { best: Math.max(ks.prior, ks.bestAt?.[ckey] ?? 0) || undefined, ceil: ceilOf(c, d, items, now), start: ks.dayStart?.[s.rung], target: ks.target, reliable: gRel });
+          const nps = gradedUp(at, nextPer, q, ctxOf({ best: Math.max(ks.prior, ks.bestAt?.[ckey] ?? 0) || undefined, start: ks.dayStart?.[s.rung], target: ks.target }, d));
           const from = c.spec;
           if (rotating) {
             // #6: this item's own tempo rises one step; the next item plays at its own

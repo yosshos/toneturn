@@ -12,8 +12,9 @@
 // the ladder's goal (ladder.ts ladderUp and its lower), the piece coach, "Slower" and the bar loop (slowerBpm); callers
 // keep only their grid and clamps (tests/tempoRuleSweep.test.ts lists the games still out of scope). Pure.
 
-import type { Drill, TakeMetrics } from './types';
+import type { Drill, ItemState, TakeMetrics } from './types';
 import { bandOfBpm, tempoBand, thresholds } from './analyze';
+import { reachedOf } from './reached';
 
 /**
  * The largest tempo step at this speed (owner 2026-11-27: "clean at 60 - up 20 %; clean at 100 - not straight 20 %"):
@@ -315,11 +316,55 @@ export interface UpCtx {
 }
 /** Within this share of the best, a ceiling or the target the step is halved (near the edge). */
 export const NEAR_EDGE = 0.1;
+/** …by this factor (each edge it is near: the best, a ceiling, the target). */
+export const NEAR_DAMP = 0.5;
 /** Today's climb past this share of the day's start: the step × TODAY_DAMP. */
 export const TODAY_CLIMB = 1.25;
 export const TODAY_DAMP = 0.6;
 /** Catch-up: at or under this share of the reliable tempo the cap doubles, up to the reliable tempo. */
 export const CATCH_UP = 0.85;
+
+/** An item's own ceiling estimate counts this long (SPEC-CLIMB-SYNC §2.4; the coach's and the key session's 30 days). */
+export const CEIL_FRESH_MS = 30 * 86_400_000;
+
+/** What a caller knows of the item and the session for stepCtx; ♩ values in the item's own note value. */
+export interface StepCtxIn {
+  /** ♩ × npb / 60 = nps (the drill's notes per beat). */
+  npb: number;
+  now: number;
+  /** The level's target ♩ (none above it: the climb past the target has no target edge). */
+  targetBpm?: number;
+  /** Where today started on this item (♩), for the +25 % today factor. */
+  startBpm?: number;
+  /** Session-side knowledge in nps that is sharper than the item record (the key session's rung best, a challenge
+   *  ceiling): the larger best and the lower ceiling win. */
+  bestNps?: number;
+  ceilNps?: number;
+  startNps?: number;
+  targetNps?: number;
+  /** The slowest counted miss on the item this session (nps): the catch-up never aims at a tempo missed today — once the
+   *  learner missed at or under the reliable tempo today, it isn't reliable today (no catch-up). */
+  missedNps?: number;
+}
+
+/**
+ * §9.2b, the ONE way a caller builds the climb's context (owner 2026-12-06: every caller the same context): the item's
+ * best clean (cleanBpm), its fresh ceiling estimate (`ceil`, ≤ 30 days), the target, where today started and the
+ * reliable tempo (reached.ts) — all in nps. A piece passes a chunk as `{ cleanBpm }` only.
+ */
+export function stepCtx(item: Partial<Pick<ItemState, 'cleanBpm' | 'ceil' | 'history' | 'test' | 'last'>> | undefined, o: StepCtxIn): UpCtx {
+  const k = Math.max(0.25, o.npb) / 60;
+  const pos = (x?: number) => (x !== undefined && Number.isFinite(x) && x > 0 ? x : undefined);
+  const own = pos(item?.cleanBpm ? item.cleanBpm * k : undefined);
+  const best = own && o.bestNps ? Math.max(own, o.bestNps) : own ?? pos(o.bestNps);
+  const ic = item?.ceil && o.now - Date.parse(item.ceil.at) <= CEIL_FRESH_MS ? pos(item.ceil.nps) : undefined;
+  const ceil = ic && pos(o.ceilNps) ? Math.min(ic, o.ceilNps!) : ic ?? pos(o.ceilNps);
+  const target = pos(o.targetNps) ?? pos(o.targetBpm ? o.targetBpm * k : undefined);
+  const start = pos(o.startNps) ?? pos(o.startBpm ? o.startBpm * k : undefined);
+  const rel = item && 'history' in item ? pos(reachedOf(item as ItemState, o.now) * k) : undefined;
+  const reliable = rel && pos(o.missedNps) && o.missedNps! <= rel + 1e-9 ? undefined : rel;
+  return { ...(best ? { best } : {}), ...(ceil ? { ceil } : {}), ...(target ? { target } : {}), ...(start ? { start } : {}), ...(reliable ? { reliable } : {}) };
+}
 
 /**
  * §9.2b: the next speed (nps, off any grid) after a clean take at `at` of quality `q`: stepCap(at) × q, halved near the
@@ -331,9 +376,9 @@ export function upNps(at: number, q: number, o: UpCtx = {}): number {
   let p = p0;
   const raw = at * (1 + p0);
   const near = (ref?: number) => !!ref && ref > 0 && Math.abs(raw - ref) / ref <= NEAR_EDGE + 1e-9;
-  if (near(o.best)) p *= 0.5;
-  if (near(o.ceil)) p *= 0.5;
-  if (near(o.target)) p *= 0.5;
+  if (near(o.best)) p *= NEAR_DAMP;
+  if (near(o.ceil)) p *= NEAR_DAMP;
+  if (near(o.target)) p *= NEAR_DAMP;
   if (o.start && at >= o.start * TODAY_CLIMB) p *= TODAY_DAMP;
   if (o.reliable && at <= CATCH_UP * o.reliable + 1e-9) p = Math.max(p, Math.min(2 * p0, o.reliable / at - 1));
   const want = at * (1 + p);

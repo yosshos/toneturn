@@ -13,7 +13,7 @@ import { bandOfBpm, notesPerBeat, thresholds } from '../src/engine/drills/analyz
 import { keySessionLadder } from '../src/engine/drills/stages';
 import fs from 'node:fs';
 import path from 'node:path';
-import { afterMiss, freeSlips, missBpm, missGrade, missShare, MISS_MAX, nextMissRun, slowerBpm, stepCap, takeQuality, upNps, warmBpm, WARM_SHARE, type MissGradeName, type MissRun } from '../src/engine/drills/tempoRule';
+import { afterMiss, freeSlips, missBpm, missGrade, missShare, MISS_MAX, nextMissRun, slowerBpm, stepCap, stepCtx, takeQuality, upNps, warmBpm, WARM_SHARE, type MissGradeName, type MissRun } from '../src/engine/drills/tempoRule';
 import { stepUpBpm, type PlanState } from '../src/engine/piece/coach';
 import { missDrop } from '../src/engine/drills/keyCoach';
 import { loopBpm } from '../src/engine/drills/slice';
@@ -376,6 +376,8 @@ describe('the staircase sim (§9.2a check before build)', () => {
   });
 });
 
+
+
 function walk(dir: string): string[] {
   return fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(path.join(dir, e.name)) : [path.join(dir, e.name)]));
 }
@@ -409,6 +411,8 @@ describe('one tempo step for every coach (§9.2b)', () => {
       /\bWAVE_BACK\b/,
       /(?:Math\.round|\br)\(\s*[\w.?]*(?:bpm|Bpm|tempo|best)[\w.]*\s*\*\s*(?:0\.[89]\d*|1\.0\d*)\s*\)/,
       /setBpm\(\(\w+\)\s*=>[^;]*\*\s*0\.\d/,
+      // the climb's context assembled by hand (owner 2026-12-06: every caller builds it with tempoRule stepCtx)
+      /(?:gradedUp|climbFrom|upNps|tempoStep)\([^;]*\{\s*(?:best|ceil|reliable|start):/,
     ];
     // a few lines that match the patterns but are not a step after a take
     const ALLOWED: [RegExp, RegExp, string][] = [
@@ -433,6 +437,26 @@ describe('one tempo step for every coach (§9.2b)', () => {
       });
     }
     expect(bad, bad.join('\n')).toEqual([]);
+  });
+
+  it('stepCtx: the one context for every caller — best (the larger), ceiling (the lower, fresh only), target, today, reliable; no catch-up toward a tempo missed today', () => {
+    const now = Date.parse('2026-12-06T12:00:00Z');
+    const it0 = { ...newItem(X), cleanBpm: 90, ceil: { nps: 4, at: '2026-12-01T00:00:00Z' }, history: [{ at: '2026-12-05T10:00:00Z', bpm: 90, cv: 0 }] } as ItemState;
+    const o = stepCtx(it0, { npb: 2, now, targetBpm: 120, startBpm: 60 });
+    expect(o.best).toBeCloseTo(3, 6);
+    expect(o.ceil).toBe(4);
+    expect(o.target).toBeCloseTo(4, 6);
+    expect(o.start).toBeCloseTo(2, 6);
+    expect(o.reliable).toBeGreaterThan(0);
+    // the session's sharper knowledge: the larger best, the lower ceiling
+    expect(stepCtx(it0, { npb: 2, now, bestNps: 3.5, ceilNps: 3.8 })).toMatchObject({ best: 3.5, ceil: 3.8 });
+    // a stale ceiling (over 30 days) does not count
+    expect(stepCtx({ ...it0, ceil: { nps: 4, at: '2026-10-01T00:00:00Z' } }, { npb: 2, now }).ceil).toBeUndefined();
+    // missed today at or under the reliable tempo: it isn't reliable today (no catch-up)
+    expect(stepCtx(it0, { npb: 2, now, missedNps: o.reliable! - 0.1 }).reliable).toBeUndefined();
+    expect(stepCtx(it0, { npb: 2, now, missedNps: o.reliable! + 0.5 }).reliable).toBe(o.reliable);
+    // a piece chunk: its best only
+    expect(stepCtx({ cleanBpm: 60 }, { npb: 2, now: 0, targetBpm: 100 })).toEqual({ best: 2, target: 100 / 30 });
   });
 
   it('every "Slower" and miss drop is the one rule: hands-free redo, loop, ladder lower, wave back', () => {

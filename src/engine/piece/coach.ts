@@ -10,7 +10,7 @@
 // Duke, Simmons & Cash 2009 (the best pianists fixed errors at once and moved on once a passage was right).
 
 import type { Piece } from './score';
-import { afterMiss, CATCH_UP, missBpm, tempoStep } from '../drills/tempoRule';
+import { afterMiss, CATCH_UP, missBpm, stepCtx, tempoStep } from '../drills/tempoRule';
 
 export interface CoachOpts {
   /** Target tempo (quarter bpm). */
@@ -161,8 +161,10 @@ const bpmAt = (s: PlanState, nps: number) => (nps * 60) / (s.npb ?? NPB_DEFAULT)
  * quality, here its margin above the clean bar; halved near the target, never past it); the grid here is whole ♩, at
  * least 1 ♩ up. (Was the 5 / 3 / 2 % closeness-to-target curve × the margin.)
  */
-export function stepUpBpm(s: PlanState, tempo: number, margin: number): number {
-  const st = tempoStep({ verdict: 'clean', accuracy: 1, wrong: 0, missing: 0 }, { nps: npsAt(s, tempo), margin, target: npsAt(s, s.target) });
+export function stepUpBpm(s: PlanState, tempo: number, margin: number, best = 0): number {
+  // the climb's context through the one helper (tempoRule stepCtx): the passage's best clean tempo and the target
+  const ctx = stepCtx({ cleanBpm: best }, { npb: s.npb ?? NPB_DEFAULT, now: 0, targetBpm: s.target });
+  const st = tempoStep({ verdict: 'clean', accuracy: 1, wrong: 0, missing: 0 }, { nps: npsAt(s, tempo), margin, ...ctx });
   return Math.min(s.target, Math.max(tempo + 1, r(bpmAt(s, st.nps))));
 }
 /** A take's margin when the caller gave none: the notes' room above the clean bar (timing assumed in tolerance). */
@@ -443,7 +445,7 @@ export function recordRep(st: PlanState, task: Task, res: RepResult, now: Date, 
     } else {
       const m = marginOf(res);
       const from = c.tempo;
-      c.tempo = stepUpBpm(s, c.tempo, m);
+      c.tempo = stepUpBpm(s, c.tempo, m, c.best);
       s.upsInRow++;
       s.totalUps++;
       ev.push({ k: 'stepUp', chunk: c.id, tempo: c.tempo, ...(m >= 0.85 && c.tempo - from >= 3 ? { big: true } : {}) });

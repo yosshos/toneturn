@@ -20,7 +20,7 @@ import { edgeMet, edgesInto, hasEdgesInto, isRows13, type PrereqEdge } from '../
 import type { OfferCtx } from '../offer/gate';
 import { achieved, climbCap, keysInProgress, reachedBpm, startBpm } from './achievement';
 import { reachedOf } from './reached';
-import { afterMiss, expectedStep, missBars, missBpm, missGrade, missGradeLine, nextMissRun, noTempoPenalty, takeQuality, tempoStep, warmBpm as warmOf, type MissGrade, type MissGradeName, type MissRun, type UpCtx } from './tempoRule';
+import { afterMiss, CATCH_UP, expectedStep, missBars, missBpm, missGrade, missGradeLine, nextMissRun, noTempoPenalty, takeQuality, stepCtx, tempoStep, warmBpm as warmOf, type MissGrade, type MissGradeName, type MissRun, type UpCtx } from './tempoRule';
 import { barOfBeat } from './slice';
 import { distinctKeys, returnBpm, setSizeOf, spiralDone, spiralStart, spiralTake, type Spiral, type SpiralMove } from './spiral';
 import { localDayOf } from '../localDay';
@@ -36,13 +36,6 @@ export const REVIEW_EVERY = 5;
 /** The session's default length (minutes); the coach wraps up after the take that crosses it. A run from today's
  *  workout passes its block's minutes instead (CoachBackground.minutes, BUILD-PLAN phase 2). */
 export const SESSION_MIN = 12;
-/** "Slower" steps: −10 % each, never below ♩30. */
-const SLOWER = 0.9;
-/**
- * SPEC-COACH-2 stage 1 (owner 2026-11-21, "I was bored"): the tempo climbs inside the session. One step ≈ +6 %; a take
- * that was clean with room to spare ("easy") climbs two. Two clean takes in a row climb one.
- */
-export const TEMPO_STEP = 1.06;
 /** Easy takes in a session before the coach treats the player as past the basics (no rubato, pass at the target). */
 export const EASY_TO_SKILLED = 2;
 /** "Almost" takes at one tempo before the coach eases off a step (never a miss, never parked). */
@@ -162,6 +155,11 @@ export interface CoachState {
   miss?: MissRun;
   /** §9.2a: today's last clean speed (nps) per item this session — a "two" never drops under it, a "reset" goes back to it. */
   lastClean?: Record<string, number>;
+  /** §9.2b: where this session started on each item (nps, its first timed take) — the +25 % today factor (stepCtx). */
+  dayStart?: Record<string, number>;
+  /** §9.2b: the slowest counted miss per item this session (nps) — stepCtx drops the catch-up once one is at or under
+   *  the reliable tempo (both coaches keep it). */
+  missLow?: Record<string, number>;
 }
 
 /** How a coach take is saved (review B2): a warm-up (the side warm-up or the session's warm take) or a lead-in is no
@@ -682,8 +680,9 @@ function srcKeysOf(level: LevelDef, items: Record<string, ItemState>, order: Ord
 
 /** Clean takes a lead-in asks for (SPIRAL D1 "acquired": 2 clean pulsed takes), shared over its specs (RH, LH). */
 export const LEAD_CLEAN = 2;
-/** A lead-in's tempo: this share of the source item's best clean tempo (comfortable, never its fastest). */
-const LEAD_EASE = 0.85;
+/** A lead-in's tempo: the catch-up share of the source item's reached tempo (tempoRule CATCH_UP, §9.2b) — comfortable,
+ *  never its fastest, and the climb from there catches up. */
+const LEAD_EASE = CATCH_UP;
 
 /** What a lead-in plays: the edge, its key offset, and the source level narrowed to the specs the target needs. */
 interface LeadSrc {
@@ -962,9 +961,13 @@ function tempoOf(c: CoachState, level: LevelDef, drill: Drill, items: Record<str
   // are warm), never above the level target.
   const here = reachedBpm(achieved(items, drill));
   const start = startBpm(items, drill, target);
-  const carry = c.skilled && c.carry && here > 0 ? Math.min(target, Math.round(target * c.carry * 0.94)) : 0;
-  const base = Math.min(cap, Math.max(start, carry));
-  return Math.max(30, Math.min(cap, Math.round(base * TEMPO_STEP ** c.up * SLOWER ** c.slower)));
+  // (a notch under the share carried: the one rule's single drop, §9.2b)
+  const npb = notesPerBeat(drill);
+  const carry = c.skilled && c.carry && here > 0 ? Math.min(target, afterMiss(Math.round(target * c.carry), npb)) : 0;
+  let b = Math.min(cap, Math.max(start, carry));
+  // each "a little slower" (after a few "almost"s) is the one rule's single drop (§9.2b, tempoRule missBpm "one")
+  for (let k = 0; k < c.slower; k++) b = missBpm(b, npb, { grade: 'one' });
+  return Math.max(30, Math.min(cap, Math.round(b)));
 }
 
 /**
@@ -1074,8 +1077,12 @@ export function coachAfter(fam0: FamilyDef, c0: CoachState, take: CoachTake, m: 
   if (timed && clean && !take.warm) c.lastClean = { ...(c0.lastClean ?? {}), [gid]: tNps };
   const graded = (n: CoachNext): CoachNext => (mg && mg.grade !== 'hold' ? { ...n, grade: mg.grade, ...(mg.showMe ? { showMe: true as const } : {}) } : mg ? { ...n, grade: mg.grade, ...(mg.rest ? { rest: true as const } : {}), ...(mg.spot !== undefined ? { spot: mg.spot } : {}) } : n);
   /** The coach's start tempo for this item (a "reset" with no clean take today goes back to it). */
-  /** §9.2b: the climb's context — the item's reliable tempo (catch-up). */
-  const upCtx: UpCtx = { reliable: itNow ? (reachedOf(itNow, now) * npbT) / 60 || undefined : undefined };
+  if (timed && !take.warm && !c0.dayStart?.[gid]) c.dayStart = { ...(c0.dayStart ?? {}), [gid]: tNps };
+  if (mg && mg.counts && mg.grade !== 'hold') c.missLow = { ...(c0.missLow ?? {}), [gid]: Math.min(c0.missLow?.[gid] ?? Infinity, tNps) };
+  const missedNps = (c.missLow ?? c0.missLow)?.[gid];
+  /** §9.2b: the climb's context, the one helper every caller uses (tempoRule stepCtx): best, ceiling, today's start,
+   *  reliable; the target added where the climb is still under it. */
+  const upCtx: UpCtx = stepCtx(itNow, { npb: npbT, now, startNps: (c.dayStart ?? c0.dayStart)?.[gid], missedNps });
   const startOf = (): number => coachTake(fam0, { ...c, at: undefined, side: null, lead: undefined }, items, order, freeOk).bpm;
   const praise = PRAISE[c.takes % PRAISE.length];
   const timeUp = now - c.startedAt >= (c.minutes ?? SESSION_MIN) * 60_000;
@@ -1333,7 +1340,7 @@ export function coachAfter(fam0: FamilyDef, c0: CoachState, take: CoachTake, m: 
       const roof = Math.max(Math.round(target * OVER_MAX), climbCap(items, take.drill, target));
       // (just above the limit: one expected step over it, tempoRule expectedStep — §9.2b, no share of its own)
       const top = c.over ? (c.limit ? Math.max(c.limit + 2, Math.round(c.limit * (1 + expectedStep((c.limit * npbT) / 60))), take.bpm + 2) : roof) : target;
-      c.at = climbFrom(take.bpm, m, take.drill, Math.min(top, roof), c.over ? upCtx : { ...upCtx, target: (target * npbT) / 60 });
+      c.at = climbFrom(take.bpm, m, take.drill, Math.min(top, roof), c.over ? upCtx : stepCtx(itNow, { npb: npbT, now, targetBpm: target, startNps: (c.dayStart ?? c0.dayStart)?.[gid], missedNps }));
       if (c.limit && take.bpm > c.limit) c.limit = take.bpm;
       const nb = coachTake(fam0, c, items, order, freeOk).bpm;
       // at the top of the arithmetic with nowhere to go: back a little and up again (never the same take)
