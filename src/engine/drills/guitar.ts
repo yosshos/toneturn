@@ -2853,7 +2853,7 @@ export function buildGuitarCatalog(): GuitarFamilyDef[] {
     // upright track (which stays last).
     ...((): GuitarFamilyDef[] => {
       const b = bassFamilies();
-      const up = b.findIndex((f) => f.id.startsWith('b-up-'));
+      const up = b.findIndex((f) => f.upright); // the upright track (bass.ts marks its b-up- families)
       const at = up < 0 ? b.length : up;
       return [...b.slice(0, at), bassRiffFamily(), bassFeelFamily(), ...b.slice(at)];
     })(),

@@ -40,7 +40,8 @@ export const APPROACH_CELLS: Lick[] = [
   cellLick(3, 'Approach lick 3 (the long enclosure)', 'ליק גישה 3 (הכיתור הארוך)', [[-1, 0, 0.5], [2, 0.5, 0.5], [1, 1, 0.5], [-1, 1.5, 0.5], [0, 2, 0.5]]),
 ];
 /** The k-keylick items of a cell (lick 2 = both enclosures). */
-const cellItem = (n: 1 | 2 | 3, itemId: string | undefined): boolean => !!itemId && (n === 2 ? itemId.startsWith('k-keylick:kl-2') : itemId.startsWith(`k-keylick:kl-${n}-`));
+const KEYLICK = 'k-keylick'; // item-id content: the family of the cell licks
+const cellItem = (n: 1 | 2 | 3, itemId: string | undefined): boolean => !!itemId && (n === 2 ? itemId.startsWith(`${KEYLICK}:kl-2`) : itemId.startsWith(`${KEYLICK}:kl-${n}-`));
 
 /** The lick items of one lick: "lick:<id>:<key>…" (licks.ts lickDrill item ids start so); a line of a technique family
  *  also owns its family items on the piano (its item id with any key: one progress, phase 4). */

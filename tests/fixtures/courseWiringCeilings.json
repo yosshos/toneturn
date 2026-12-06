@@ -38,14 +38,8 @@
   }
  },
  "ceilings": {
-  "shortPrefix": {
-   "engine/drills/guitar.ts": 1,
-   "engine/drills/keyIndex.ts": 1,
-   "engine/vocab.ts": 2
-  },
-  "regexPrefix": {
-   "engine/drills/keyIndex.ts": 2
-  },
+  "shortPrefix": {},
+  "regexPrefix": {},
   "nullishDefault": {
    "cloud/challenges.ts": 1,
    "cloud/gifts.ts": 1,

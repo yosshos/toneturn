@@ -1307,6 +1307,13 @@ describe('R3 course wiring: every course is handled explicitly everywhere', () =
     expect(coverage(PREFIX_SITES).total).toBe(0); // 55 before R1 step 3; (a) moved 19 into engine/registry/owner.ts, (b) 12, (c) 8, (d) 6, (e) 10
   });
 
+  it('CR-PREFIX-2 (R1 step 3 f): no course-prefix check outside engine/registry (only content/openers.ts level-id tables)', () => {
+    const outside = (o: Record<string, number>) => Object.keys(o).filter((f) => !f.startsWith('engine/registry/') && f !== 'content/openers.ts');
+    expect(outside(countByFile(PREFIX_RE)), "startsWith('<g/b/d/k/v/s>-')").toEqual([]);
+    expect(outside(countWith(RATCHETS.shortPrefix.re)), 'shortPrefix').toEqual([]);
+    expect(outside(countWith(RATCHETS.regexPrefix.re)), 'regexPrefix').toEqual([]);
+  });
+
   it('ratchet: the 8 table lookups with a piano / keys / Ear fallback are exactly the inventory', () => {
     expect(sorted(countByFile(FALLBACK_RE))).toEqual(sorted(sumByFile(FALLBACK_SITES)));
     expect(coverage(FALLBACK_SITES).total).toBe(8);
