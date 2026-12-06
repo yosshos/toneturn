@@ -69,6 +69,7 @@ import { theoryForDrill, useTheoryHelp, type TheoryTarget } from './TheoryHelp';
 import { takeCounting, takePlaying } from './takeClock';
 import { holdPracticeScreen, holdTake } from './activity';
 import { barColumns, evenBars, fitBars, staffUnitsFor, WIDE_FIT_SS, type FitOut } from '../engine/staffLayout';
+import { specStoredAs } from '../engine/registry/owner';
 
 /** The live marks of a running take, by note (slice 5): the same mark rule as the review, on the settled notes only. */
 function liveIndex(live: LiveTake | null | undefined): Map<string, NoteResult> | null {
@@ -148,7 +149,7 @@ export function graceSpacing(cols: number): number {
 }
 
 /** A bass drill (bass course, the old g-bass family, or a bass custom drill). */
-export const isBassDrill = (d: Drill): boolean => d.spec.instrument === 'bass' || d.spec.family === 'g-bass' || d.spec.family.startsWith('b-');
+export const isBassDrill = (d: Drill): boolean => specStoredAs(d.spec, 'bass');
 /** Drill beats → quarter notes (eighth-note meters count eighths). */
 const qOf = (d: Drill): number => (d.pulse === 8 ? 0.5 : 1);
 

@@ -5,10 +5,11 @@
 
 import type { Drill, TakeMetrics } from './types';
 import { isDrumDrill, isGuitarDrill } from './events';
+import { specStoredAs } from '../registry/owner';
 
 type Bi = { en: string; he: string };
 
-const isBass = (d: Drill): boolean => d.spec.instrument === 'bass' || d.spec.family === 'g-bass' || d.spec.family.startsWith('b-');
+const isBass = (d: Drill): boolean => specStoredAs(d.spec, 'bass');
 
 /** The one "not measured" line for a take of this drill on this input. */
 export function notMeasuredLine(drill: Drill, src: 'midi' | 'mic' | undefined): Bi {

@@ -4,6 +4,7 @@
 //   guitar ABRSM Guitar 2019 speed table (quavers), T8 = grade 8 × 1.2 [E] (§2.2)
 //   bass   RSL Bass 2018: flat 100 bpm 8ths from G6 to G8, so the bands are the RSL tempo steps only (§2.3)
 import type { Drill } from './types';
+import { specStoredAs } from '../registry/owner';
 
 export type TierInst = 'piano' | 'guitar' | 'bass';
 
@@ -57,8 +58,8 @@ export const OCTAVE_FACTOR: Record<TierInst, number> = { piano: 0.63, guitar: 1,
 /** The instrument a drill is tiered on: its spec's instrument, else the family prefix (b- bass, g- guitar), else piano. */
 export function drillInst(d: Pick<Drill, 'spec'>): TierInst {
   const s = d.spec as { family: string; instrument?: string };
-  if (s.instrument === 'bass' || s.family.startsWith('b-') || s.family === 'g-bass') return 'bass';
-  if (s.instrument === 'guitar' || s.family.startsWith('g-')) return 'guitar';
+  if (specStoredAs(s, 'bass')) return 'bass'; // b- families, 'g-bass', instrument 'bass'
+  if (specStoredAs(s, 'guitar')) return 'guitar'; // the other g- families ('g-bass' answered above), instrument 'guitar'
   return 'piano';
 }
 

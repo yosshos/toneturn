@@ -15,6 +15,7 @@ import type { Tuning } from '../fretboard';
 import { finish, mod, NAMES, t, type Ev, type GN, type GuitarFamilyDef, type GuitarLevelDef, type T2 } from './guitar';
 import { generateGuitarProg } from './guitarProg';
 import { withBarPlan } from './timeline';
+import { familyPrefixIs } from '../registry/owner';
 
 /** The root's fret on the lowest string (0–11). */
 const pos = (tu: Tuning, key: number): number => mod(key - tu.open[tu.open.length - 1], 12);
@@ -36,7 +37,7 @@ export function generateGuitarMeter(s: DrillSpec, tu: Tuning): Drill {
   const f = pos(tu, key);
   // The bass course's b-time 11–12 share these kinds: the root alone on the lowest string instead of a power chord.
   const lo = tu.open.length;
-  const bass = s.family.startsWith('b-');
+  const bass = familyPrefixIs(s.family, 'bass');
   const chord = (fret: number, acc = false): GN[] => (bass ? [{ s: lo, f: fret, ...(acc ? { acc: true } : {}) }] : power(fret, acc));
   switch (s.kind) {
     case 'gm-sub': {

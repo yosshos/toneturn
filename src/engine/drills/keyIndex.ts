@@ -510,10 +510,13 @@ const ONE_KEY_TITLE: Record<string, { en: string; he: string }> = {
   'advanced-9': { en: 'Scales in octaves, double 3rds in the left hand', he: 'סולם באוקטבות, טרצות כפולות ביד שמאל' },
   'scales-13': { en: 'Contrary motion, a 3rd / 6th / 10th apart', he: 'תנועה נגדית, בהפרש טרצה / סקסטה / דצימה' },
 };
+/** Level-id content (not a course classifier): the levels of the k-sharm family, and its Harris-scale rows. */
+const SHARM_FAMILY = 'k-sharm';
+const H_SHARM_ROWS = new Set(['k-sharm-12', 'k-sharm-14', 'k-sharm-16', 'k-sharm-18']);
 const oneKeyTitle = (l: LevelDef): { en: string; he: string } => {
   const o = ONE_KEY_TITLE[l.id];
   if (o) return o;
-  if (!l.id.startsWith('k-sharm-')) return l.title;
+  if (!l.id.startsWith(`${SHARM_FAMILY}-`)) return l.title;
   const cut = (t: string) => t.replace(/[:;] *(מז׳ור והמודוסים|מינור וסולמות האריס|major and the modes|minor and the Harris scales|מינור|minor)(?![A-Za-z]).*$/u, '').replace(/[:;] *(מינור הרמוני|harmonic).*$/u, '');
   return { en: cut(l.title.en), he: cut(l.title.he) };
 };
@@ -647,7 +650,7 @@ const H_SCALE_OF: Record<number, Prereq> = {
 export function harrisPrereqOf(inst: LadderInst, r: Pick<LadderRung, 'fam' | 'id' | 'tag'>, sp: LevelDef['specs'][number]): Prereq | null {
   const o = (sp as { option?: number }).option ?? 0;
   const kind = String((sp as { kind: string }).kind);
-  if (inst === 'piano' && ((r.tag === 'harris' && /^k-sharm-(12|14|16|18)$/.test(r.id)) || r.id === 'k-sharm-35')) return H_SCALE_OF[o] ?? null;
+  if (inst === 'piano' && ((r.tag === 'harris' && H_SHARM_ROWS.has(r.id)) || r.id === 'k-sharm-35')) return H_SCALE_OF[o] ?? null;
   if (inst === 'guitar' && (r.id === 'g-harris-2' || r.id === 'g-harris-7' || (r.id === 'g-harm-9' && kind === 'hl-d24'))) return { fam: 'g-harris', id: 'g-harris-1' };
   return null;
 }
@@ -722,9 +725,11 @@ export function cadPrereqOf(inst: LadderInst, r: Pick<LadderRung, 'fam' | 'id'>,
     if (r.id === 'g-cadlib-13') return [{ fam: 'g-jazz', id: 'g-jazz-1', pick: k(/^shells$/) }, { fam: 'g-cadlib', id: 'g-cadlib-1', pick: k(minor ? /^cad~m-ii-v-i~/ : /^cad~ii-v-i~/) }];
     if (r.id === 'g-jazz-1') return [grips];
     if (r.fam === 'g-cadlib') {
-      const lv = /^g-cadlib-(\d+)$/.exec(r.id);
+      // the level number of a g-cadlib level id (g-cadlib-<n>), else null
+      const tail = r.id.startsWith(`${r.fam}-`) ? r.id.slice(r.fam.length + 1) : '';
+      const lv = /^\d+$/.test(tail) ? Number(tail) : null;
       // the shell levels (g-cadlib 1–3) wait for the grips; the drop 2 / drop 3 / rootless levels for the inversions
-      return lv && Number(lv[1]) <= 3 ? [grips] : [{ fam: 'g-cadlib', id: 'g-cadlib-13', pick: k(all) }];
+      return lv !== null && lv <= 3 ? [grips] : [{ fam: 'g-cadlib', id: 'g-cadlib-13', pick: k(all) }];
     }
     return null;
   }

@@ -19,6 +19,7 @@ import { drumFirstFamily, generateDrumFirst } from './drumFirst'; // AUDIT-6 Sta
 import { drumTopFamilies, generateDrumTop } from './drumTop';
 import { genGrooveDev } from './drumGroove'; // AUDIT-7 #12: develop a groove, a solo break, back to the groove
 import { gateFamilies } from '../verifiedContent';
+import { isKitFamily } from '../registry/owner';
 
 const t = (en: string, he: string): T2 => ({ en, he });
 const r6 = (x: number): number => Math.round(x * 1e6) / 1e6;
@@ -861,7 +862,7 @@ function genFeet(s: DrillSpec): Drill {
 
 // ───────────────────────────── dispatch + catalogue ─────────────────────────────
 
-export const isDrumFamily = (f: string): boolean => f.startsWith('d-');
+export const isDrumFamily = (f: string): boolean => isKitFamily(f);
 
 /** Build a drum drill (any 'd-' family). */
 export function generateDrums(spec: DrillSpec): Drill {
@@ -1277,6 +1278,6 @@ export function placeDrums(r: Partial<Record<DrumSlot, DrumProbeResult>>, famili
   cap('d-jazz' as FamilyId, v('shuffle') === 'clean' && v('feet') === 'clean' ? 2 : 1);
   // Independence one level on from a clean basic groove.
   cap('d-indep', v('groove') === 'clean' ? 2 : 1);
-  for (const f of families) if (out[f.id] === undefined && String(f.id).startsWith('d-')) cap(f.id, 1);
+  for (const f of families) if (out[f.id] === undefined && isKitFamily(String(f.id))) cap(f.id, 1);
   return out;
 }

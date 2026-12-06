@@ -46,7 +46,7 @@ import { drillInst, type TierInst } from '../src/engine/drills/tierBounds';
 import { pianoTouch } from '../src/engine/drills/touch';
 import { isMixedSticking } from '../src/engine/fingering/drums';
 import { courseOfFamily, type ChannelCourse } from '../src/engine/snapshot';
-import { familyOwner } from '../src/engine/registry/owner';
+import { familyOwner, mustCourse } from '../src/engine/registry/owner';
 import { KNOWN_GAPS as REGISTRY_KNOWN_GAPS } from '../src/engine/registry';
 import { isBassDrill as uiIsBassDrill } from '../src/ui/DrillTake';
 import { decodePhraseRef, encodePhraseRef, submissionKey, type PhraseAssignment } from '../src/engine/encore/assign';
@@ -677,9 +677,7 @@ const RATCHETS: Record<string, { re: RegExp; scope?: Scope }> = {
   courseKeyedLiteral: { re: /\{\s*(?:ear|voice|keys|guitar|bass|drums|piano): [^{}\n]*?, (?:ear|voice|keys|guitar|bass|drums|piano): /g, scope: 'not-audio' },
 };
 /** Reviewed raises above the base ceilings (empty: none). */
-const RAISES: { ratchet: string; file: string; to: number; why: string }[] = [
-  { ratchet: 'courseListLiteral', file: 'engine/registry/index.ts', to: 2, why: 'SPEC-COURSE-REGISTRY step 1: the registry holds COURSE_IDS and INSTRUMENT_IDS, the lists every other one derives from' },
-];
+const RAISES: { ratchet: string; file: string; to: number; why: string }[] = [];
 /** Reviewed pattern edits against the base (stale once main has the new pattern). */
 const PATTERN_CHANGES: { ratchet: string; why: string }[] = [];
 /** Reviewed new ratchets the base does not have yet (stale once main has them). */
@@ -893,50 +891,50 @@ export function wiringGaps(courses: readonly string[], fixture: (c: string) => F
 type Status = 'runtime' | 'needs-R1' | 'static' | 'not-course';
 interface Site { file: string; fn: string; n: number; status: Status; why?: string }
 const PREFIX_SITES: Site[] = [
-  { file: 'engine/analysis/groove.ts', fn: 'feedsGroove', n: 1, status: 'runtime' },
+  { file: 'engine/analysis/groove.ts', fn: 'feedsGroove', n: 0, status: 'runtime', why: 'R1 step 3(e): engine/registry/owner.ts (familyPrefixIs / familyOnNeck / familyPrefixStored / specOnNeck / specStoredAs)' },
   { file: 'engine/analysis/keyMastery.ts', fn: 'NO_KEYS', n: 0, status: 'runtime', why: 'through instrumentOf; R1 step 3: a legacy view in engine/registry/owner.ts' },
   { file: 'engine/analysis/keyMastery.ts', fn: 'instrumentOf', n: 0, status: 'runtime', why: 'R1 step 3: a legacy view in engine/registry/owner.ts (familyOwner)' },
-  { file: 'engine/badgeCatalog.ts', fn: 'examLevels', n: 1, status: 'needs-R1', why: 'module-private, builds the bass exam badges once' },
+  { file: 'engine/badgeCatalog.ts', fn: 'examLevels', n: 0, status: 'needs-R1', why: 'module-private, builds the bass exam badges once; R1 step 3(e): engine/registry/owner.ts (familyPrefixIs / familyOnNeck / familyPrefixStored / specOnNeck / specStoredAs)' },
   { file: 'engine/badgeCtx.ts', fn: 'itemCourse', n: 0, status: 'runtime', why: 'R1 step 3: a legacy view in engine/registry/owner.ts (familyOwner)' },
   { file: 'engine/badgeCtx.ts', fn: 'parseItem', n: 0, status: 'runtime', why: 'R1 step 3: isKitFamily (engine/registry/owner.ts)' },
-  { file: 'engine/channelPlan.ts', fn: 'fadeable', n: 1, status: 'runtime' },
+  { file: 'engine/channelPlan.ts', fn: 'fadeable', n: 0, status: 'runtime', why: 'R1 step 3(d): engine/registry/owner.ts (isKitFamily / specStoredAs)' },
   { file: 'engine/courseStart.ts', fn: 'DRILL_PREFIX', n: 0, status: 'runtime', why: 'through courseHasProgress; R1 step 3: a legacy view in engine/registry/owner.ts' },
-  { file: 'engine/drills/bandTimeline.ts', fn: 'unisonLine', n: 1, status: 'runtime' },
-  { file: 'engine/drills/custom.ts', fn: 'customFromDrill', n: 3, status: 'runtime' },
-  { file: 'engine/drills/drums.ts', fn: 'isDrumFamily', n: 1, status: 'runtime' },
-  { file: 'engine/drills/drums.ts', fn: 'placeDrums', n: 1, status: 'runtime' },
-  { file: 'engine/drills/events.ts', fn: 'isGuitarDrill', n: 2, status: 'runtime' },
-  { file: 'engine/drills/events.ts', fn: 'isBassTechDrill', n: 1, status: 'runtime' },
-  { file: 'engine/drills/events.ts', fn: 'isDrumDrill', n: 1, status: 'runtime' },
-  { file: 'engine/drills/events.ts', fn: 'secondTag', n: 1, status: 'runtime', why: 'through drillEvents (the d- catch-all)' },
-  { file: 'engine/drills/generate.ts', fn: 'generateRaw', n: 3, status: 'runtime', why: 'through generate' },
-  { file: 'engine/drills/guitar.ts', fn: 'isBassFamily', n: 1, status: 'needs-R1', why: 'module-private helper of the guitar generator' },
-  { file: 'engine/drills/guitar.ts', fn: 'guitarItemId', n: 1, status: 'needs-R1', why: 'item-id format detail (tuning segment); no course answer to declare' },
-  { file: 'engine/drills/guitar.ts', fn: 'generateGuitar', n: 1, status: 'runtime', why: 'through generate (bass dispatch)' },
-  { file: 'engine/drills/guitarAnalyze.ts', fn: 'isBassDrill', n: 1, status: 'runtime' },
-  { file: 'engine/drills/guitarMeter.ts', fn: 'generateGuitarMeter', n: 1, status: 'needs-R1', why: 'inside one family generator' },
-  { file: 'engine/drills/notMeasured.ts', fn: 'isBass', n: 1, status: 'runtime', why: 'through notMeasuredLine' },
+  { file: 'engine/drills/bandTimeline.ts', fn: 'unisonLine', n: 0, status: 'runtime', why: 'R1 step 3(d): engine/registry/owner.ts (isKitFamily / specStoredAs)' },
+  { file: 'engine/drills/custom.ts', fn: 'customFromDrill', n: 0, status: 'runtime', why: 'R1 step 3(e): engine/registry/owner.ts (familyPrefixIs / familyOnNeck / familyPrefixStored / specOnNeck / specStoredAs)' },
+  { file: 'engine/drills/drums.ts', fn: 'isDrumFamily', n: 0, status: 'runtime', why: 'R1 step 3(d): engine/registry/owner.ts (isKitFamily / specStoredAs)' },
+  { file: 'engine/drills/drums.ts', fn: 'placeDrums', n: 0, status: 'runtime', why: 'R1 step 3(d): engine/registry/owner.ts (isKitFamily / specStoredAs)' },
+  { file: 'engine/drills/events.ts', fn: 'isGuitarDrill', n: 0, status: 'runtime', why: 'R1 step 3(b): engine/registry/owner.ts (specOnNeck / specStoredAs / isKitFamily)' },
+  { file: 'engine/drills/events.ts', fn: 'isBassTechDrill', n: 0, status: 'runtime', why: 'R1 step 3(b): engine/registry/owner.ts (specOnNeck / specStoredAs / isKitFamily)' },
+  { file: 'engine/drills/events.ts', fn: 'isDrumDrill', n: 0, status: 'runtime', why: 'R1 step 3(b): engine/registry/owner.ts (specOnNeck / specStoredAs / isKitFamily)' },
+  { file: 'engine/drills/events.ts', fn: 'secondTag', n: 0, status: 'runtime', why: 'through drillEvents (the d- catch-all); R1 step 3(b): engine/registry/owner.ts (specOnNeck / specStoredAs / isKitFamily)' },
+  { file: 'engine/drills/generate.ts', fn: 'generateRaw', n: 0, status: 'runtime', why: 'through generate; R1 step 3(c): engine/registry/owner.ts (isKitFamily / familyOnNeck / familyPrefixIs / familyStoredAs)' },
+  { file: 'engine/drills/guitar.ts', fn: 'isBassFamily', n: 0, status: 'needs-R1', why: 'module-private helper of the guitar generator; R1 step 3(c): engine/registry/owner.ts (isKitFamily / familyOnNeck / familyPrefixIs / familyStoredAs)' },
+  { file: 'engine/drills/guitar.ts', fn: 'guitarItemId', n: 0, status: 'needs-R1', why: 'item-id format detail (tuning segment); no course answer to declare; R1 step 3(c): engine/registry/owner.ts (isKitFamily / familyOnNeck / familyPrefixIs / familyStoredAs)' },
+  { file: 'engine/drills/guitar.ts', fn: 'generateGuitar', n: 0, status: 'runtime', why: 'through generate (bass dispatch); R1 step 3(c): engine/registry/owner.ts (isKitFamily / familyOnNeck / familyPrefixIs / familyStoredAs)' },
+  { file: 'engine/drills/guitarAnalyze.ts', fn: 'isBassDrill', n: 0, status: 'runtime', why: 'R1 step 3(b): engine/registry/owner.ts (specOnNeck / specStoredAs / isKitFamily)' },
+  { file: 'engine/drills/guitarMeter.ts', fn: 'generateGuitarMeter', n: 0, status: 'needs-R1', why: 'inside one family generator; R1 step 3(c): engine/registry/owner.ts (isKitFamily / familyOnNeck / familyPrefixIs / familyStoredAs)' },
+  { file: 'engine/drills/notMeasured.ts', fn: 'isBass', n: 0, status: 'runtime', why: 'through notMeasuredLine; R1 step 3(b): engine/registry/owner.ts (specOnNeck / specStoredAs / isKitFamily)' },
   { file: 'engine/drills/offerLevel.ts', fn: 'instOfFamily', n: 0, status: 'runtime', why: 'R1 step 3: a legacy view in engine/registry/owner.ts (familyOwner)' },
-  { file: 'engine/drills/plan.ts', fn: 'withBassTuning', n: 1, status: 'runtime' },
-  { file: 'engine/drills/roadmap.ts', fn: 'keyOf', n: 1, status: 'needs-R1', why: 'module-private' },
-  { file: 'engine/drills/standardRef.ts', fn: 'resolve', n: 1, status: 'not-course', why: 'content branch (bass standards by kind), not a course classifier' },
-  { file: 'engine/drills/switchLines.ts', fn: 'instOf', n: 2, status: 'needs-R1', why: 'module-private, falls back to piano' },
-  { file: 'engine/drills/tierBounds.ts', fn: 'drillInst', n: 2, status: 'runtime' },
-  { file: 'engine/drills/touch.ts', fn: 'pianoTouch', n: 2, status: 'runtime' },
-  { file: 'engine/fingering/drums.ts', fn: 'isMixedSticking', n: 1, status: 'runtime' },
-  { file: 'engine/pathMastery.ts', fn: 'strengthenGate', n: 2, status: 'needs-R1', why: 'module-private, falls back to piano' },
+  { file: 'engine/drills/plan.ts', fn: 'withBassTuning', n: 0, status: 'runtime', why: 'R1 step 3(c): engine/registry/owner.ts (isKitFamily / familyOnNeck / familyPrefixIs / familyStoredAs)' },
+  { file: 'engine/drills/roadmap.ts', fn: 'keyOf', n: 0, status: 'needs-R1', why: 'module-private; R1 step 3(d): engine/registry/owner.ts (isKitFamily / specStoredAs)' },
+  { file: 'engine/drills/standardRef.ts', fn: 'resolve', n: 0, status: 'not-course', why: 'content branch (bass standards by kind), not a course classifier; R1 step 3(e): engine/registry/owner.ts (familyPrefixIs / familyOnNeck / familyPrefixStored / specOnNeck / specStoredAs)' },
+  { file: 'engine/drills/switchLines.ts', fn: 'instOf', n: 0, status: 'needs-R1', why: 'module-private, falls back to piano; R1 step 3(e): engine/registry/owner.ts (familyPrefixIs / familyOnNeck / familyPrefixStored / specOnNeck / specStoredAs)' },
+  { file: 'engine/drills/tierBounds.ts', fn: 'drillInst', n: 0, status: 'runtime', why: 'R1 step 3(b): engine/registry/owner.ts (specOnNeck / specStoredAs / isKitFamily)' },
+  { file: 'engine/drills/touch.ts', fn: 'pianoTouch', n: 0, status: 'runtime', why: 'R1 step 3(b): engine/registry/owner.ts (specOnNeck / specStoredAs / isKitFamily)' },
+  { file: 'engine/fingering/drums.ts', fn: 'isMixedSticking', n: 0, status: 'runtime', why: 'R1 step 3(d): engine/registry/owner.ts (isKitFamily / specStoredAs)' },
+  { file: 'engine/pathMastery.ts', fn: 'strengthenGate', n: 0, status: 'needs-R1', why: 'module-private, falls back to piano; R1 step 3(e): engine/registry/owner.ts (familyPrefixIs / familyOnNeck / familyPrefixStored / specOnNeck / specStoredAs)' },
   { file: 'engine/snapshot.ts', fn: 'courseOfFamily', n: 0, status: 'runtime', why: 'R1 step 3: a legacy view in engine/registry/owner.ts (familyOwner)' },
   { file: 'engine/verifiedContent.ts', fn: 'itemIdVerified', n: 0, status: 'needs-R1', why: 'drum level-id format; answer depends on the verified list; R1 step 3: isKitFamily (engine/registry/owner.ts)' },
-  { file: 'ui/DrillTake.tsx', fn: 'isBassDrill', n: 1, status: 'runtime' },
+  { file: 'ui/DrillTake.tsx', fn: 'isBassDrill', n: 0, status: 'runtime', why: 'R1 step 3(b): engine/registry/owner.ts (specOnNeck / specStoredAs / isKitFamily)' },
 ];
 const FALLBACK_SITES: Site[] = [
   { file: 'content/openers.ts', fn: 'themeGlyph', n: 1, status: 'not-course', why: 'keyed by Ear unit theme, not by course' },
-  { file: 'engine/courses.ts', fn: 'courseOf', n: 1, status: 'runtime', why: '?? COURSES[0] = Ear' },
-  { file: 'engine/encore/assign.ts', fn: 'decodePhraseRef', n: 1, status: 'runtime' },
-  { file: 'engine/encore/assign.ts', fn: 'submissionKey', n: 1, status: 'runtime' },
-  { file: 'ui/dailyPlan.ts', fn: 'daLearner', n: 1, status: 'static', why: 'CHAIN_INSTS keys checked by source scan' },
-  { file: 'ui/dailyPlan.ts', fn: 'cellAxis', n: 1, status: 'static', why: 'CHAIN_INSTS keys checked by source scan' },
-  { file: 'ui/drillAreas.ts', fn: 'drillCourseOf', n: 1, status: 'runtime' },
+  { file: 'engine/courses.ts', fn: 'courseOf', n: 0, status: 'runtime', why: '?? COURSES[0] = Ear; R1 step 4: a named BOUNDARY_DEFAULTS entry (engine/registry/owner.ts), same value' },
+  { file: 'engine/encore/assign.ts', fn: 'decodePhraseRef', n: 0, status: 'runtime', why: 'R1 step 4: a named BOUNDARY_DEFAULTS entry (engine/registry/owner.ts), same value' },
+  { file: 'engine/encore/assign.ts', fn: 'submissionKey', n: 0, status: 'runtime', why: 'R1 step 4: a named BOUNDARY_DEFAULTS entry (engine/registry/owner.ts), same value' },
+  { file: 'ui/dailyPlan.ts', fn: 'daLearner', n: 0, status: 'static', why: 'CHAIN_INSTS keys checked by source scan; R1 step 4: a named BOUNDARY_DEFAULTS entry (engine/registry/owner.ts), same value' },
+  { file: 'ui/dailyPlan.ts', fn: 'cellAxis', n: 0, status: 'static', why: 'CHAIN_INSTS keys checked by source scan; R1 step 4: a named BOUNDARY_DEFAULTS entry (engine/registry/owner.ts), same value' },
+  { file: 'ui/drillAreas.ts', fn: 'drillCourseOf', n: 0, status: 'runtime', why: 'R1 step 4: a named BOUNDARY_DEFAULTS entry (engine/registry/owner.ts), same value' },
   { file: 'ui/Path.tsx', fn: 'iconOf', n: 1, status: 'not-course', why: 'keyed by path domain, not by course' },
 ];
 
@@ -944,16 +942,17 @@ const FALLBACK_SITES: Site[] = [
  *  missing from the list gets a silent null. Counted by the courseIdInRegex ratchet too. */
 const REGEX_LIST_SITES: Site[] = [
   { file: 'engine/analysis/keyMastery.ts', fn: 'phraseInstrument', n: 0, status: 'static', why: 'pinned by PHRASE_IDS (lick:enc-x:sax:0 → null); R1 step 3: the alternation is built from the registry (owner.ts phraseItem)' },
-  { file: 'engine/itemAssign.ts', fn: 'itemOfAssign', n: 1, status: 'runtime' },
-  { file: 'engine/repertoire.ts', fn: 'parseRepLesson', n: 1, status: 'runtime' },
-  { file: 'engine/repLibrary.ts', fn: 'parsePieceKey', n: 1, status: 'runtime' },
-  { file: 'engine/styleFocus.ts', fn: 'parseFocusRef', n: 1, status: 'runtime' },
+  { file: 'engine/itemAssign.ts', fn: 'itemOfAssign', n: 0, status: 'runtime', why: 'R1 step 4: built from COURSE_IDS (+ LEGACY_JAZZ) by owner.ts courseIdAlternation' },
+  { file: 'engine/repertoire.ts', fn: 'parseRepLesson', n: 0, status: 'runtime', why: 'R1 step 4: built from COURSE_IDS (+ LEGACY_JAZZ) by owner.ts courseIdAlternation' },
+  { file: 'engine/repLibrary.ts', fn: 'parsePieceKey', n: 0, status: 'runtime', why: 'R1 step 4: built from COURSE_IDS (+ LEGACY_JAZZ) by owner.ts courseIdAlternation' },
+  { file: 'engine/styleFocus.ts', fn: 'parseFocusRef', n: 0, status: 'runtime', why: 'R1 step 4: built from COURSE_IDS (+ LEGACY_JAZZ) by owner.ts courseIdAlternation' },
   { file: 'engine/sessionIds.ts', fn: 'SESSION_COURSES', n: 0, status: 'runtime', why: 'a literal list joined into five session-id regexes; server twin toneturn_test_of' },
 ];
 /** Classifiers no probe can reach without vi.mock: their text is pinned (a change fails here and is reviewed with the spec). */
 const STATIC_PINS: { file: string; what: string; text: string }[] = [
-  // FamilyDef.instruments classifier: any family on another instrument becomes bass (silent default)
-  { file: 'engine/path.ts', what: 'guitarCatalog step instrument', text: "const inst = f.instruments.includes('guitar') ? 'guitar' : f.instruments.includes('drums') ? 'drums' : 'bass';" },
+  // FamilyDef.instruments classifier: R1 step 4 reads the family's one stored instrument, no default (was: any family on
+  // another instrument became bass, silently)
+  { file: 'engine/path.ts', what: 'guitarCatalog step instrument', text: 'const inst = familyInstrumentOf(f.instruments);' },
   // the raw skill segment, cast unchecked: licks:phrase:sax → 'sax' (phraseInstrument answers null for the same phrase)
   { file: 'engine/analysis/keyMastery.ts', what: 'skillInstrument', text: "return phrase !== null ? (phrase as KeyInstrument) : instrumentOf(s.family);" },
   { file: 'engine/registry/owner.ts', what: 'phraseSkill (skillInstrument)', text: "(skill.startsWith('licks:phrase:') ? skill.split(':')[2] : null)" },
@@ -1036,7 +1035,6 @@ const DECIDE = {
   'PITCH_MEMORY_COURSES': { ear: true, voice: true, keys: false, guitar: false, bass: false, drums: false },
 } satisfies Record<string, Record<CourseId, boolean>>;
 const LITERAL_LISTS: ListSite[] = [
-  { file: 'cloud/challenges.ts', anchor: 'instrument: (', name: 'challenge row instrument', rule: 'union:LickInstrument' },
   { file: 'engine/badgeCatalog.ts', anchor: 'const INSTRUMENT_COURSES: CourseId[] = ', name: 'INSTRUMENT_COURSES', decide: 'INSTRUMENT_COURSES', space: 'course', why: 'F02 and the per-channel F badges' },
   { file: 'engine/badgeCatalog.ts', anchor: 'S({ id: \'F09\', slug: \'all-twelve-keys\', family: ', name: 'badge F09 courses', decide: 'badge F09', space: 'course', why: 'SPEC-BADGES decides per badge' },
   { file: 'engine/badgeCatalog.ts', anchor: 'measure: (c) => single(minDated((', name: 'badge F09 measure', decide: 'badge F09', space: 'course', why: 'twin of F09 courses' },
@@ -1044,7 +1042,6 @@ const LITERAL_LISTS: ListSite[] = [
   { file: 'engine/badgeCatalog.ts', anchor: 'S({ id: \'P06\', slug: \'steady-piece\', family: ', name: 'badge P06 courses', decide: 'badge P06', space: 'course', why: 'SPEC-SESSION-SUMMARY §9.3: the piece coach runs in keys and guitar only' },
   { file: 'engine/badgeCatalog.ts', anchor: 'S({ id: \'F11\', slug: \'first-transcription\', fami', name: 'badge F11 courses', decide: 'badge F11', space: 'course', why: 'SPEC-BADGES decides per badge' },
   { file: 'engine/badgeCatalog.ts', anchor: 'S({ id: \'F12\', slug: \'first-lick\', family: \'F\', ', name: 'badge F12 courses', decide: 'badge F12', space: 'course', why: 'SPEC-BADGES decides per badge' },
-  { file: 'engine/badgeCatalog.ts', anchor: 'for (const l of LICKS) for (const inst of ', name: 'lick-id map (F12)', rule: 'union:LickInstrument' },
   { file: 'engine/badgeCatalog.ts', anchor: 'S({ id: \'F16\', slug: \'walking-line\', family: \'F\'', name: 'badge F16 courses', decide: 'badge F16', space: 'course', why: 'SPEC-BADGES decides per badge' },
   { file: 'engine/badgeCatalog.ts', anchor: 'S({ id: \'F19\', slug: \'first-dictation\', family: ', name: 'badge F19 courses', decide: 'badge F19', space: 'course', why: 'SPEC-BADGES decides per badge' },
   { file: 'engine/badgeCatalog.ts', anchor: 'S({ id: \'T03\', slug: \'beyond-the-target\', family', name: 'badge T03 courses', decide: 'badge T03', space: 'course', why: 'SPEC-BADGES decides per badge' },
@@ -1066,10 +1063,8 @@ const LITERAL_LISTS: ListSite[] = [
   { file: 'engine/badgeCatalog.ts', anchor: 'S({ id: \'E04\', slug: \'pitch-memory\', family: \'E\'', name: 'badge E04 courses', decide: 'badge E04', space: 'course', why: 'SPEC-BADGES decides per badge' },
   { file: 'engine/badgeCatalog.ts', anchor: 'S({ id: \'E05\', slug: \'fine-pitch\', family: \'E\', ', name: 'badge E05 courses', decide: 'badge E05', space: 'course', why: 'SPEC-BADGES decides per badge' },
   { file: 'engine/badgeCtx.ts', anchor: 'export const BADGE_COURSES: CourseId[] = ', name: 'BADGE_COURSES', rule: 'all' },
-  { file: 'engine/badgeLicks.ts', anchor: 'export const LICK_INSTRUMENTS: LickInstrument[] ', name: 'LICK_INSTRUMENTS', rule: 'union:LickInstrument' },
   { file: 'engine/badgeMigrate.ts', anchor: 'const COURSES = ', name: 'COURSES (badges v1)', content: 'one-time legacy migration: a new course has no v1 data' },
   { file: 'ui/SettingsScreen.tsx', anchor: "'keys', 'strings', 'C', 'Bb'", name: 'instrument picker (transposition)', content: 'settings.instrument: transposition choices (C, Bb, Eb, F) beside a few instruments; sax maps to Eb / Bb through the saxType sync of SPEC-SAX, so no new option' },
-  { file: 'engine/badgeText.ts', anchor: 'if (c && ', name: 'instCourse', rule: 'all' },
   { file: 'engine/channelPlan.ts', anchor: 'export const RATED_COURSES = ', name: 'RATED_COURSES', decide: 'RATED_COURSES', space: 'course', why: 'self-rated channel start (CourseStart, Settings)' },
   { file: 'engine/courses.ts', anchor: 'export const JAZZ_FOCUS_COURSES: CourseId[] = ', name: 'JAZZ_FOCUS_COURSES', rule: 'all' },
   { file: 'engine/registry/index.ts', anchor: 'export const COURSE_IDS = ', name: 'COURSE_IDS (the registry)', rule: 'all' },
@@ -1100,16 +1095,12 @@ const LITERAL_LISTS: ListSite[] = [
   { file: 'engine/repLibrary.ts', anchor: 'const TECH_COURSES: CourseId[] = ', name: 'TECH_COURSES', decide: 'TECH_COURSES', space: 'course', why: 'technique pieces in the library' },
   { file: 'engine/sessionIds.ts', anchor: 'export const SESSION_COURSES = ', name: 'SESSION_COURSES', rule: 'all' },
   { file: 'engine/snapshot.ts', anchor: 'export const CHANNEL_COURSES: ChannelCourse[] = ', name: 'CHANNEL_COURSES', decide: 'CHANNEL_COURSES', space: 'course', why: 'channel profile (snapshots, teacher view)' },
-  { file: 'engine/socialRound.ts', anchor: 'const FEED_COURSES = new Set(', name: 'FEED_COURSES', rule: 'all' },
-  { file: 'engine/styles.ts', anchor: 'const ALL: CourseId[] = ', name: 'STYLE_COURSES ALL', rule: 'all' },
   { file: 'engine/styles.ts', anchor: 'brazil: ', after: 'jazz: ALL,', name: 'STYLE_COURSES.brazil', decide: 'style brazil', space: 'course', why: 'the courses a style is offered in (CourseEntry.styles at step 7)' },
   { file: 'engine/styles.ts', anchor: 'afrocuban: ', after: 'jazz: ALL,', name: 'STYLE_COURSES.afrocuban', decide: 'style afrocuban', space: 'course', why: 'the courses a style is offered in (CourseEntry.styles at step 7)' },
   { file: 'engine/styles.ts', anchor: 'soul: ', after: 'jazz: ALL,', name: 'STYLE_COURSES.soul', decide: 'style soul', space: 'course', why: 'the courses a style is offered in (CourseEntry.styles at step 7)' },
   { file: 'engine/styles.ts', anchor: 'neworleans: ', after: 'jazz: ALL,', name: 'STYLE_COURSES.neworleans', decide: 'style neworleans', space: 'course', why: 'the courses a style is offered in (CourseEntry.styles at step 7)' },
   { file: 'engine/styles.ts', anchor: 'classical: ', after: 'jazz: ALL,', name: 'STYLE_COURSES.classical', decide: 'style classical', space: 'course', why: 'the courses a style is offered in (CourseEntry.styles at step 7)' },
   { file: 'engine/styles.ts', anchor: 'prog: ', after: 'pop: ALL,', name: 'STYLE_COURSES.prog', decide: 'style prog', space: 'course', why: 'the courses a style is offered in (CourseEntry.styles at step 7)' },
-  { file: 'engine/tasteLessons.ts', anchor: 'for (const inst of ', name: 'levelById catalogues', rule: 'union:HubInst' },
-  { file: 'engine/testPlacement.ts', anchor: 'for (const inst of ', name: 'LEVEL_FAMILY catalogues', rule: 'union:HubInst' },
   { file: 'engine/topicsInstrument.ts', anchor: 'forPlays: ', after: 'title: { en: \'Play it back\', he: \'לנגן בחזרה\' },', name: 'topic forPlays (all instruments)', content: 'intake answers incl. \'strings\' and \'winds\': already open to every instrument' },
   { file: 'engine/topicsSongs.ts', anchor: 'forPlays: ', after: 'title: { en: \'Play the song\', he: \'לנגן את השיר\'', name: 'topic forPlays (all instruments)', content: 'intake answers incl. \'strings\' and \'winds\': already open to every instrument' },
   { file: 'engine/topicsSongs.ts', anchor: 'forPlays: ', after: '// Guitar strums (StrumChoice); bass plays the r', name: 'songs topic forPlays', decide: 'songs chords topic', space: 'plays', why: 'chord-playing song topic' },
@@ -1120,8 +1111,6 @@ const LITERAL_LISTS: ListSite[] = [
   { file: 'engine/analysis/insightCards.ts', anchor: 'groove: ', name: 'APPLIES.groove', decide: 'insight groove', space: 'course', why: 'coach card applicability' },
   { file: 'engine/analysis/insightCards.ts', anchor: 'confusions: ', name: 'APPLIES.confusions', decide: 'insight confusions', space: 'course', why: 'coach card applicability' },
   { file: 'engine/analysis/insightCards.ts', anchor: '\'trouble-bars\': ', name: 'APPLIES.trouble-bars', decide: 'insight trouble-bars', space: 'course', why: 'coach card applicability' },
-  { file: 'engine/analysis/keyMastery.ts', anchor: 'for (const inst of ', name: 'instrumentKeys', rule: 'union:KeyInstrument' },
-  { file: 'engine/offer/subScan.ts', anchor: 'export function scanSpecs(insts: readonly SubIns', name: 'scanSpecs default', rule: 'union:SubInst' },
   { file: 'partner/counts.ts', anchor: 'for (const id of ', name: 'partner counts', decide: 'partner counts', space: 'inst', why: 'Open Studio counts per instrument (PartnerInstrument has voice; the loop does not)' },
   { file: 'partner/openstudio.ts', anchor: 'courses: ', name: 'Open Studio courses', content: 'the partner\'s own course catalogue, not ours' },
   { file: 'ui/App.tsx', anchor: 'const instrumentCourse = !!settings && ', name: 'instrumentCourse', rule: 'courses-with:HubInst' },
@@ -1306,12 +1295,25 @@ describe('R3 course wiring: every course is handled explicitly everywhere', () =
 
   it('ratchet: the 55 family-prefix checks in src/ are exactly the inventory', () => {
     expect(sorted(countByFile(PREFIX_RE))).toEqual(sorted(sumByFile(PREFIX_SITES)));
-    expect(coverage(PREFIX_SITES).total).toBe(36); // 55 before R1 step 3 moved 19 into engine/registry/owner.ts
+    expect(coverage(PREFIX_SITES).total).toBe(0); // 55 before R1 step 3; (a) moved 19 into engine/registry/owner.ts, (b) 12, (c) 8, (d) 6, (e) 10
+  });
+
+  it('CR-PREFIX-2 (R1 step 3 f): no course-prefix check outside engine/registry (only content/openers.ts level-id tables)', () => {
+    const outside = (o: Record<string, number>) => Object.keys(o).filter((f) => !f.startsWith('engine/registry/') && f !== 'content/openers.ts');
+    expect(outside(countByFile(PREFIX_RE)), "startsWith('<g/b/d/k/v/s>-')").toEqual([]);
+    expect(outside(countWith(RATCHETS.shortPrefix.re)), 'shortPrefix').toEqual([]);
+    expect(outside(countWith(RATCHETS.regexPrefix.re)), 'regexPrefix').toEqual([]);
   });
 
   it('ratchet: the 8 table lookups with a piano / keys / Ear fallback are exactly the inventory', () => {
     expect(sorted(countByFile(FALLBACK_RE))).toEqual(sorted(sumByFile(FALLBACK_SITES)));
-    expect(coverage(FALLBACK_SITES).total).toBe(8);
+    expect(coverage(FALLBACK_SITES).total).toBe(2); // 8 before R1 step 4 named six as BOUNDARY_DEFAULTS
+    // CR-FALLBACK-1: what is left is not keyed by course (themeGlyph by Ear theme, iconOf by path domain)
+    expect(Object.keys(countByFile(FALLBACK_RE)).sort()).toEqual(['content/openers.ts', 'ui/Path.tsx']);
+    // CR-ASSERT-1 (D5): an unregistered course throws in tests; normCourse at the boundary answers null
+    expect(() => mustCourse('sax' as CourseId)).toThrow(/unknown course sax/);
+    expect(normCourse('sax')).toBeNull();
+    expect(mustCourse('bass')).toBe('bass');
   });
 
   it('ratchet: the course lists inside regexes are exactly the inventory, and the unreachable classifiers are pinned', () => {
@@ -1378,8 +1380,8 @@ describe('R3 course wiring: every course is handled explicitly everywhere', () =
     const all = [...PREFIX_SITES, ...FALLBACK_SITES, ...REGEX_LIST_SITES];
     for (const s of all.filter((x) => x.status === 'runtime')) expect(covered.has(`${s.file} ${s.fn}`), `${s.file} ${s.fn}`).toBe(true);
     for (const k of covered) expect(all.some((s) => `${s.file} ${s.fn}` === k), k).toBe(true);
-    expect(coverage(PREFIX_SITES)).toEqual({ total: 36, runtime: 26, static: 0, needsR1: 9, notCourse: 1 }); // before R1 step 3: 55, 44, 0, 10, 1
-    expect(coverage(FALLBACK_SITES)).toEqual({ total: 8, runtime: 4, static: 2, needsR1: 0, notCourse: 2 });
+    expect(coverage(PREFIX_SITES)).toEqual({ total: 0, runtime: 0, static: 0, needsR1: 0, notCourse: 0 }); // before R1 step 3: 55, 44, 0, 10, 1; after 3(a): 36, 26, 0, 9, 1; 3(b): 24, 14, 0, 9, 1; 3(c): 16, 9, 0, 6, 1; 3(d): 10, 4, 0, 5, 1
+    expect(coverage(FALLBACK_SITES)).toEqual({ total: 2, runtime: 0, static: 0, needsR1: 0, notCourse: 2 }); // before R1 step 4: 8, 4, 2, 0, 2
   });
 
   it('family classifiers: the edge rows answer exactly what they answer today (wrong answers included)', () => {

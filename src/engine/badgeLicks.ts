@@ -5,8 +5,9 @@
 import type { ItemState } from './drills/types';
 import { PASS_SHARE } from './drills/ladder';
 import { LICK_KEYS, LICKS, lickItemId, lickTempos, type Lick, type LickInstrument } from './licks';
+import { idsIn } from './registry/owner';
 
-export const LICK_INSTRUMENTS: LickInstrument[] = ['piano', 'guitar', 'bass', 'voice'];
+export const LICK_INSTRUMENTS: LickInstrument[] = idsIn('inLickInstrument');
 const DAY_MS = 86400000;
 /** The closed rule's spacing: two sessions at least this many days apart. */
 export const LICK_SPACING_DAYS = 3;

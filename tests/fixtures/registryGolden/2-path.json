@@ -623,6 +623,370 @@
    "u3[projected]: topic:drum-values:3=locked topic:drum-values:3~u3p3=locked topic:drum-read:1=locked topic:drum-read:1~u3p1=locked topic:drum-read:1~u3p2=locked topic:drum-style:1~u3p4=locked rep:drums:rock-beat=locked check:u3=locked"
   ]
  },
+ "path|mid|ear|exam=false|jazz=false": {
+  "current": null,
+  "progress": {
+   "done": 3,
+   "checked": 0,
+   "total": 491
+  },
+  "units": [
+   "u1[current]: lesson:bflat-two-homes=current topic:rhythm-memory:1=open lesson:major-minor=open topic:find-tonic:1=open game:u1:nametune=open check:u1=open",
+   "u2[projected]: topic:intervals-all:1=locked topic:rhythm-memory:2=locked topic:find-tonic:2=locked topic:rhythm-memory:2~u2p3=locked topic:find-tonic:2~u2p4=locked topic:vl-ear:1=locked topic:vl-ear:1~u2p1=locked topic:vl-ear:1~u2p2=locked game:u2:melodypuzzle=locked bonus:ear:transcribe=locked check:u2=locked",
+   "u3[projected]: topic:chord-read:1=locked topic:rhythm-echo:1=locked lesson:notes-degrees=locked topic:rhythm-memory:3=locked topic:intervals-all:3=locked topic:rhythm-echo:1~u3p1=locked topic:find-tonic:3=locked topic:rhythm-echo:1~u3p2=locked topic:vl-ear:2=locked game:u3:nametune=locked rep:ear:sing-tunes=locked check:u3=locked"
+  ]
+ },
+ "path|mid|ear|exam=false|jazz=true": {
+  "current": null,
+  "progress": {
+   "done": 3,
+   "checked": 0,
+   "total": 789
+  },
+  "units": [
+   "u1[current]: lesson:bflat-two-homes=current lesson:basics-beat=open lesson:chord-intro=open topic:basics-beat:1=open topic:find-tonic:2=open topic:basics-beat:1~u1p1=open topic:find-tonic:2~u1p3=open topic:basics-beat:1~u1p2=open topic:solo-tex-ear:2=open game:u1:nametune=open check:u1=open",
+   "u2[projected]: topic:intervals-all:1=locked topic:basics-beat:2=locked topic:rhythm-memory:1=locked topic:vl-ear:1=locked topic:basics-beat:2~u2p3=locked topic:vl-ear:1~u2p1=locked topic:vl-ear:1~u2p2=locked topic:find-tonic:3=locked topic:find-tonic:3~u2p4=locked game:u2:melodypuzzle=locked bonus:ear:transcribe=locked check:u2=locked",
+   "u3[projected]: topic:lh-tex-ear:1=locked topic:basics-beat:3=locked lesson:notes-degrees=locked topic:rhythm-memory:2=locked lesson:scales-mm=locked topic:basics-beat:3~u3p1=locked topic:intervals-all:3=locked topic:intervals-all:3~u3p2=locked topic:vl-ear:2=locked game:u3:nametune=locked rep:ear:sing-tunes=locked check:u3=locked"
+  ]
+ },
+ "path|mid|ear|exam=true|jazz=false": {
+  "current": null,
+  "progress": {
+   "done": 2,
+   "checked": 0,
+   "total": 491
+  },
+  "units": [
+   "u1[current]: topic:note-reading:2=current lesson:bflat-two-homes=open lesson:songs=open topic:note-reading:2~u1p3=open lesson:chord-intro=open topic:melody-change:1=open topic:melody-change:1~u1p1=open topic:melody-change:1~u1p2=open game:u1:rush-note=open check:u1=open",
+   "u2[projected]: topic:note-reading:3=locked topic:intervals-all:1=locked topic:melody-change:2=locked topic:note-reading:3~u2p3=locked topic:find-tonic:1=locked topic:melody-change:2~u2p4=locked topic:voice-count:1=locked topic:voice-count:1~u2p1=locked topic:voice-count:1~u2p2=locked game:u2:rush-note=locked check:u2=locked",
+   "u3[projected]: topic:figure-out:1=locked topic:intervals-down:1=locked topic:basics-contour:1=locked topic:figure-out:1~u3p1=locked topic:find-tonic:2=locked topic:voice-count:2=locked topic:figure-out:1~u3p2=locked topic:intervals-all:3=locked lesson:notes-degrees=locked game:u3:rush-note=locked rep:ear:sing-tunes=locked check:u3=locked"
+  ]
+ },
+ "path|mid|ear|exam=true|jazz=true": {
+  "current": null,
+  "progress": {
+   "done": 2,
+   "checked": 0,
+   "total": 789
+  },
+  "units": [
+   "u1[current]: topic:note-reading:2=current lesson:bflat-two-homes=open lesson:jazz-welcome=open topic:note-reading:2~u1p3=open lesson:chord-intro=open topic:comping:1=open lesson:intervals=open topic:comping:1~u1p1=open topic:comping:1~u1p2=open game:u1:rush-note=open check:u1=open",
+   "u2[projected]: topic:note-reading:3=locked topic:intervals-all:1=locked lesson:songs=locked topic:rhythm-echo:1=locked topic:find-tonic:1=locked topic:melody-change:1=locked topic:comping:2=locked topic:melody-change:1~u2p1=locked topic:melody-change:1~u2p2=locked game:u2:rush-note=locked check:u2=locked",
+   "u3[projected]: topic:figure-out:1=locked topic:lh-tex-ear:1=locked topic:melody-change:2=locked topic:rhythm-echo:3=locked topic:figure-out:1~u3p1=locked topic:find-tonic:2=locked topic:figure-out:1~u3p2=locked topic:intervals-all:3=locked lesson:notes-degrees=locked game:u3:rush-note=locked rep:ear:sing-tunes=locked check:u3=locked"
+  ]
+ },
+ "path|mid|voice|exam=false|jazz=false": {
+  "current": null,
+  "progress": {
+   "done": 3,
+   "checked": 0,
+   "total": 202
+  },
+  "units": [
+   "u1[current]: vocal:2102=current vocal:2412=open",
+   "u2[projected]: vocal:2104=locked lesson:chord-intro=locked vocal:1=locked vocal:2413=locked game:u2:flight=locked",
+   "u3[projected]: vocal:2103=locked vocal:101=locked vocal:2414=locked topic:sing-intervals:1=locked game:u3:singback=locked rep:voice:low-road-blues=locked"
+  ]
+ },
+ "path|mid|voice|exam=false|jazz=true": {
+  "current": null,
+  "progress": {
+   "done": 3,
+   "checked": 0,
+   "total": 243
+  },
+  "units": [
+   "u1[current]: vocal:2102=current vocal:2412=open",
+   "u2[projected]: vocal:2104=locked lesson:chord-intro=locked vocal:1=locked vocal:2413=locked game:u2:flight=locked",
+   "u3[projected]: vocal:2103=locked vocal:101=locked vocal:2414=locked topic:sing-intervals:1=locked game:u3:singback=locked rep:voice:low-road-blues=locked"
+  ]
+ },
+ "path|mid|voice|exam=true|jazz=false": {
+  "current": null,
+  "progress": {
+   "done": 3,
+   "checked": 0,
+   "total": 202
+  },
+  "units": [
+   "u1[current]: vocal:2102=current vocal:2412=open",
+   "u2[projected]: vocal:2104=locked lesson:chord-intro=locked vocal:1=locked vocal:2413=locked game:u2:flight=locked",
+   "u3[projected]: vocal:2103=locked vocal:101=locked vocal:2414=locked topic:sing-intervals:1=locked game:u3:singback=locked rep:voice:low-road-blues=locked"
+  ]
+ },
+ "path|mid|voice|exam=true|jazz=true": {
+  "current": null,
+  "progress": {
+   "done": 3,
+   "checked": 0,
+   "total": 243
+  },
+  "units": [
+   "u1[current]: vocal:2102=current vocal:2412=open",
+   "u2[projected]: vocal:2104=locked lesson:chord-intro=locked vocal:1=locked vocal:2413=locked game:u2:flight=locked",
+   "u3[projected]: vocal:2103=locked vocal:101=locked vocal:2414=locked topic:sing-intervals:1=locked game:u3:singback=locked rep:voice:low-road-blues=locked"
+  ]
+ },
+ "path|mid|keys|exam=false|jazz=false": {
+  "current": null,
+  "progress": {
+   "done": 3,
+   "checked": 0,
+   "total": 464
+  },
+  "units": [
+   "u1[current]: tech:k-first-2=current tech:fingers-2=open topic:play-back:1=open topic:play-back:1~u1p1=open game:u1:staffrunner=open check:u1=open",
+   "u2[projected]: tech:k-ear-1=locked tech:k-first-3=locked tech:fingers-3=locked topic:key-scales:1=locked topic:key-read:2=locked game:u2:staffrunner=locked check:u2=locked",
+   "u3[projected]: lesson:chord-intro=locked tech:scales-1=locked lesson:degrees-135=locked tech:k-first-4=locked tech:k-ear-2=locked topic:key-notes:1=locked tech:fingers-4=locked topic:key-read:3=locked rep:keys:low-road-blues=locked check:u3=locked"
+  ]
+ },
+ "path|mid|keys|exam=false|jazz=true": {
+  "current": null,
+  "progress": {
+   "done": 3,
+   "checked": 0,
+   "total": 860
+  },
+  "units": [
+   "u1[current]: tech:k-first-2=current tech:fingers-2=open topic:play-back:1=open topic:play-back:1~u1p1=open game:u1:staffrunner=open check:u1=open",
+   "u2[projected]: tech:k-ear-1=locked tech:k-first-3=locked tech:fingers-3=locked topic:key-scales:1=locked topic:key-read:2=locked game:u2:staffrunner=locked check:u2=locked",
+   "u3[projected]: lesson:chord-intro=locked tech:scales-1=locked lesson:degrees-135=locked tech:k-first-4=locked tech:k-ear-2=locked topic:key-notes:1=locked tech:fingers-4=locked topic:key-read:3=locked rep:keys:low-road-blues=locked check:u3=locked"
+  ]
+ },
+ "path|mid|keys|exam=true|jazz=false": {
+  "current": null,
+  "progress": {
+   "done": 3,
+   "checked": 0,
+   "total": 464
+  },
+  "units": [
+   "u1[current]: tech:k-first-2=current tech:fingers-2=open topic:play-back:1=open topic:play-back:1~u1p1=open game:u1:staffrunner=open check:u1=open",
+   "u2[projected]: tech:k-ear-1=locked tech:k-first-3=locked tech:fingers-3=locked topic:key-scales:1=locked topic:key-read:2=locked game:u2:staffrunner=locked check:u2=locked",
+   "u3[projected]: lesson:chord-intro=locked tech:scales-1=locked lesson:degrees-135=locked tech:k-first-4=locked tech:k-ear-2=locked topic:key-notes:1=locked tech:fingers-4=locked topic:key-read:3=locked rep:keys:low-road-blues=locked check:u3=locked"
+  ]
+ },
+ "path|mid|keys|exam=true|jazz=true": {
+  "current": null,
+  "progress": {
+   "done": 3,
+   "checked": 0,
+   "total": 860
+  },
+  "units": [
+   "u1[current]: tech:k-first-2=current tech:fingers-2=open topic:play-back:1=open topic:play-back:1~u1p1=open game:u1:staffrunner=open check:u1=open",
+   "u2[projected]: tech:k-ear-1=locked tech:k-first-3=locked tech:fingers-3=locked topic:key-scales:1=locked topic:key-read:2=locked game:u2:staffrunner=locked check:u2=locked",
+   "u3[projected]: lesson:chord-intro=locked tech:scales-1=locked lesson:degrees-135=locked tech:k-first-4=locked tech:k-ear-2=locked topic:key-notes:1=locked tech:fingers-4=locked topic:key-read:3=locked rep:keys:low-road-blues=locked check:u3=locked"
+  ]
+ },
+ "path|mid|guitar|exam=false|jazz=false": {
+  "current": null,
+  "progress": {
+   "done": 3,
+   "checked": 0,
+   "total": 266
+  },
+  "units": [
+   "u1[current]: tech:g-first-2=current tech:g-chords-2=open topic:play-back:1=open topic:play-back:1~u1p1=open game:u1:strumchange=open check:u1=open",
+   "u2[projected]: tech:g-rhythm-1=locked tech:g-first-3=locked tech:g-chords-3=locked topic:fret-intervals:1=locked topic:fret-notes:2=locked game:u2:changerace=locked check:u2=locked",
+   "u3[projected]: tech:g-first-4=locked lesson:chord-intro=locked tech:g-riff-1=locked tech:g-rhythm-2=locked tech:g-chords-4=locked topic:play-back:2=locked topic:song-play:1=locked topic:fret-intervals:2=locked game:u3:strumchange=locked rep:guitar:low-road-blues=locked check:u3=locked"
+  ]
+ },
+ "path|mid|guitar|exam=false|jazz=true": {
+  "current": null,
+  "progress": {
+   "done": 3,
+   "checked": 0,
+   "total": 464
+  },
+  "units": [
+   "u1[current]: tech:g-first-2=current tech:g-chords-2=open topic:play-back:1=open topic:play-back:1~u1p1=open game:u1:strumchange=open check:u1=open",
+   "u2[projected]: tech:g-rhythm-1=locked tech:g-first-3=locked tech:g-chords-3=locked topic:fret-intervals:1=locked topic:fret-notes:2=locked game:u2:changerace=locked check:u2=locked",
+   "u3[projected]: tech:g-first-4=locked lesson:chord-intro=locked tech:g-riff-1=locked tech:g-rhythm-2=locked tech:g-chords-4=locked topic:play-back:2=locked topic:song-play:1=locked topic:fret-intervals:2=locked game:u3:strumchange=locked rep:guitar:low-road-blues=locked check:u3=locked"
+  ]
+ },
+ "path|mid|guitar|exam=true|jazz=false": {
+  "current": null,
+  "progress": {
+   "done": 3,
+   "checked": 0,
+   "total": 266
+  },
+  "units": [
+   "u1[current]: tech:g-first-2=current tech:g-chords-2=open topic:play-back:1=open topic:play-back:1~u1p1=open game:u1:strumchange=open check:u1=open",
+   "u2[projected]: tech:g-rhythm-1=locked tech:g-first-3=locked tech:g-chords-3=locked topic:fret-intervals:1=locked topic:fret-notes:2=locked game:u2:changerace=locked check:u2=locked",
+   "u3[projected]: tech:g-first-4=locked lesson:chord-intro=locked tech:g-riff-1=locked tech:g-rhythm-2=locked tech:g-chords-4=locked topic:play-back:2=locked topic:song-play:1=locked topic:fret-intervals:2=locked game:u3:strumchange=locked rep:guitar:low-road-blues=locked check:u3=locked"
+  ]
+ },
+ "path|mid|guitar|exam=true|jazz=true": {
+  "current": null,
+  "progress": {
+   "done": 3,
+   "checked": 0,
+   "total": 464
+  },
+  "units": [
+   "u1[current]: tech:g-first-2=current tech:g-chords-2=open topic:play-back:1=open topic:play-back:1~u1p1=open game:u1:strumchange=open check:u1=open",
+   "u2[projected]: tech:g-rhythm-1=locked tech:g-first-3=locked tech:g-chords-3=locked topic:fret-intervals:1=locked topic:fret-notes:2=locked game:u2:changerace=locked check:u2=locked",
+   "u3[projected]: tech:g-first-4=locked lesson:chord-intro=locked tech:g-riff-1=locked tech:g-rhythm-2=locked tech:g-chords-4=locked topic:play-back:2=locked topic:song-play:1=locked topic:fret-intervals:2=locked game:u3:strumchange=locked rep:guitar:low-road-blues=locked check:u3=locked"
+  ]
+ },
+ "path|mid|bass|exam=false|jazz=false": {
+  "current": null,
+  "progress": {
+   "done": 3,
+   "checked": 0,
+   "total": 304
+  },
+  "units": [
+   "u1[current]: tech:b-first-2=current tech:b-time-2=open topic:play-back:1=open topic:play-back:1~u1p1=open game:u1:rootcatch=open check:u1=open",
+   "u2[projected]: tech:b-first-3=locked tech:b-pluck-1=locked tech:b-time-3=locked topic:bass-intervals:1=locked topic:bass-notes:2=locked game:u2:rootcatch=locked check:u2=locked",
+   "u3[projected]: tech:b-first-4=locked tech:b-chord-1=locked tech:b-pluck-2=locked tech:b-time-4=locked transcribe:bass:2=locked topic:play-back:2=locked game:u3:rootcatch=locked rep:bass:low-road-blues=locked check:u3=locked"
+  ]
+ },
+ "path|mid|bass|exam=false|jazz=true": {
+  "current": null,
+  "progress": {
+   "done": 3,
+   "checked": 0,
+   "total": 470
+  },
+  "units": [
+   "u1[current]: tech:b-first-2=current tech:b-time-2=open topic:play-back:1=open topic:play-back:1~u1p1=open game:u1:rootcatch=open check:u1=open",
+   "u2[projected]: tech:b-first-3=locked tech:b-pluck-1=locked tech:b-time-3=locked topic:bass-intervals:1=locked topic:bass-notes:2=locked game:u2:rootcatch=locked check:u2=locked",
+   "u3[projected]: tech:b-first-4=locked tech:b-chord-1=locked tech:b-pluck-2=locked tech:b-time-4=locked transcribe:bass:2=locked topic:play-back:2=locked game:u3:rootcatch=locked rep:bass:low-road-blues=locked check:u3=locked"
+  ]
+ },
+ "path|mid|bass|exam=true|jazz=false": {
+  "current": null,
+  "progress": {
+   "done": 3,
+   "checked": 0,
+   "total": 304
+  },
+  "units": [
+   "u1[current]: tech:b-first-2=current tech:b-time-2=open topic:play-back:1=open topic:play-back:1~u1p1=open game:u1:rootcatch=open check:u1=open",
+   "u2[projected]: tech:b-first-3=locked tech:b-pluck-1=locked tech:b-time-3=locked topic:bass-intervals:1=locked topic:bass-notes:2=locked game:u2:rootcatch=locked check:u2=locked",
+   "u3[projected]: tech:b-first-4=locked tech:b-chord-1=locked tech:b-pluck-2=locked tech:b-time-4=locked transcribe:bass:2=locked topic:play-back:2=locked game:u3:rootcatch=locked rep:bass:low-road-blues=locked check:u3=locked"
+  ]
+ },
+ "path|mid|bass|exam=true|jazz=true": {
+  "current": null,
+  "progress": {
+   "done": 3,
+   "checked": 0,
+   "total": 470
+  },
+  "units": [
+   "u1[current]: tech:b-first-2=current tech:b-time-2=open topic:play-back:1=open topic:play-back:1~u1p1=open game:u1:rootcatch=open check:u1=open",
+   "u2[projected]: tech:b-first-3=locked tech:b-pluck-1=locked tech:b-time-3=locked topic:bass-intervals:1=locked topic:bass-notes:2=locked game:u2:rootcatch=locked check:u2=locked",
+   "u3[projected]: tech:b-first-4=locked tech:b-chord-1=locked tech:b-pluck-2=locked tech:b-time-4=locked transcribe:bass:2=locked topic:play-back:2=locked game:u3:rootcatch=locked rep:bass:low-road-blues=locked check:u3=locked"
+  ]
+ },
+ "path|mid-upright|bass|exam=false|jazz=false": {
+  "current": null,
+  "progress": {
+   "done": 3,
+   "checked": 0,
+   "total": 348
+  },
+  "units": [
+   "u1[current]: tech:b-first-2=current tech:b-up-pos-2=open topic:play-back:1=open topic:play-back:1~u1p1=open game:u1:rootcatch=open check:u1=open",
+   "u2[projected]: tech:b-up-arco-1=locked tech:b-first-3=locked tech:b-up-pos-3=locked topic:bass-intervals:1=locked topic:bass-notes:2=locked game:u2:rootcatch=locked check:u2=locked",
+   "u3[projected]: tech:b-up-scales-1=locked tech:b-first-4=locked tech:b-up-arco-2=locked tech:b-up-pos-4=locked transcribe:bass:2=locked topic:play-back:2=locked game:u3:rootcatch=locked rep:bass:low-road-blues=locked check:u3=locked"
+  ]
+ },
+ "path|mid-upright|bass|exam=false|jazz=true": {
+  "current": null,
+  "progress": {
+   "done": 3,
+   "checked": 0,
+   "total": 514
+  },
+  "units": [
+   "u1[current]: tech:b-first-2=current tech:b-up-pos-2=open topic:play-back:1=open topic:play-back:1~u1p1=open game:u1:rootcatch=open check:u1=open",
+   "u2[projected]: tech:b-up-arco-1=locked tech:b-first-3=locked tech:b-up-pos-3=locked topic:bass-intervals:1=locked topic:bass-notes:2=locked game:u2:rootcatch=locked check:u2=locked",
+   "u3[projected]: tech:b-up-scales-1=locked tech:b-first-4=locked tech:b-up-arco-2=locked tech:b-up-pos-4=locked transcribe:bass:2=locked topic:play-back:2=locked game:u3:rootcatch=locked rep:bass:low-road-blues=locked check:u3=locked"
+  ]
+ },
+ "path|mid-upright|bass|exam=true|jazz=false": {
+  "current": null,
+  "progress": {
+   "done": 3,
+   "checked": 0,
+   "total": 348
+  },
+  "units": [
+   "u1[current]: tech:b-first-2=current tech:b-up-pos-2=open topic:play-back:1=open topic:play-back:1~u1p1=open game:u1:rootcatch=open check:u1=open",
+   "u2[projected]: tech:b-up-arco-1=locked tech:b-first-3=locked tech:b-up-pos-3=locked topic:bass-intervals:1=locked topic:bass-notes:2=locked game:u2:rootcatch=locked check:u2=locked",
+   "u3[projected]: tech:b-up-scales-1=locked tech:b-first-4=locked tech:b-up-arco-2=locked tech:b-up-pos-4=locked transcribe:bass:2=locked topic:play-back:2=locked game:u3:rootcatch=locked rep:bass:low-road-blues=locked check:u3=locked"
+  ]
+ },
+ "path|mid-upright|bass|exam=true|jazz=true": {
+  "current": null,
+  "progress": {
+   "done": 3,
+   "checked": 0,
+   "total": 514
+  },
+  "units": [
+   "u1[current]: tech:b-first-2=current tech:b-up-pos-2=open topic:play-back:1=open topic:play-back:1~u1p1=open game:u1:rootcatch=open check:u1=open",
+   "u2[projected]: tech:b-up-arco-1=locked tech:b-first-3=locked tech:b-up-pos-3=locked topic:bass-intervals:1=locked topic:bass-notes:2=locked game:u2:rootcatch=locked check:u2=locked",
+   "u3[projected]: tech:b-up-scales-1=locked tech:b-first-4=locked tech:b-up-arco-2=locked tech:b-up-pos-4=locked transcribe:bass:2=locked topic:play-back:2=locked game:u3:rootcatch=locked rep:bass:low-road-blues=locked check:u3=locked"
+  ]
+ },
+ "path|mid|drums|exam=false|jazz=false": {
+  "current": null,
+  "progress": {
+   "done": 2,
+   "checked": 0,
+   "total": 228
+  },
+  "units": [
+   "u1[current]: topic:drum-values:2=current tech:d-first-2=open topic:drum-values:2~u1p1=open tech:d-time-1=open check:u1=open",
+   "u2[projected]: topic:drum-values:3=locked tech:d-first-3=locked tech:d-time-2=locked tech:d-strokes-1=locked check:u2=locked",
+   "u3[projected]: tech:d-first-4=locked tech:d-notation-1=locked tech:d-time-3=locked tech:d-strokes-2=locked game:u3:rebound=locked rep:drums:rock-beat=locked check:u3=locked"
+  ]
+ },
+ "path|mid|drums|exam=false|jazz=true": {
+  "current": null,
+  "progress": {
+   "done": 2,
+   "checked": 0,
+   "total": 255
+  },
+  "units": [
+   "u1[current]: topic:drum-values:2=current tech:d-first-2=open topic:drum-values:2~u1p1=open tech:d-time-1=open check:u1=open",
+   "u2[projected]: topic:drum-values:3=locked tech:d-first-3=locked tech:d-time-2=locked tech:d-strokes-1=locked check:u2=locked",
+   "u3[projected]: tech:d-first-4=locked tech:d-notation-1=locked tech:d-time-3=locked tech:d-strokes-2=locked game:u3:rebound=locked rep:drums:rock-beat=locked check:u3=locked"
+  ]
+ },
+ "path|mid|drums|exam=true|jazz=false": {
+  "current": null,
+  "progress": {
+   "done": 2,
+   "checked": 0,
+   "total": 228
+  },
+  "units": [
+   "u1[current]: topic:drum-values:2=current tech:d-first-2=open topic:drum-values:2~u1p1=open tech:d-time-1=open check:u1=open",
+   "u2[projected]: topic:drum-values:3=locked tech:d-first-3=locked tech:d-time-2=locked tech:d-strokes-1=locked check:u2=locked",
+   "u3[projected]: tech:d-first-4=locked tech:d-notation-1=locked tech:d-time-3=locked tech:d-strokes-2=locked game:u3:rebound=locked rep:drums:rock-beat=locked check:u3=locked"
+  ]
+ },
+ "path|mid|drums|exam=true|jazz=true": {
+  "current": null,
+  "progress": {
+   "done": 2,
+   "checked": 0,
+   "total": 255
+  },
+  "units": [
+   "u1[current]: topic:drum-values:2=current tech:d-first-2=open topic:drum-values:2~u1p1=open tech:d-time-1=open check:u1=open",
+   "u2[projected]: topic:drum-values:3=locked tech:d-first-3=locked tech:d-time-2=locked tech:d-strokes-1=locked check:u2=locked",
+   "u3[projected]: tech:d-first-4=locked tech:d-notation-1=locked tech:d-time-3=locked tech:d-strokes-2=locked game:u3:rebound=locked rep:drums:rock-beat=locked check:u3=locked"
+  ]
+ },
  "profile|-|-": {
   "courses": [
    "ear"

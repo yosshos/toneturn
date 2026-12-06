@@ -24,6 +24,7 @@ import { VOICE_FAMILIES } from './voiceFamilies';
 import { TX_LEVELS } from './transcribe';
 import { COURSE_GAMES } from '../ui/courseRows';
 import { GAME_STAGE_TIERS, gameTierKey } from './badgeFacts';
+import { familyPrefixIs, idsIn } from './registry/owner';
 
 // ------------------------------------------------------------------ measures
 
@@ -337,7 +338,7 @@ const SPECS: Spec[] = [
   S({ id: 'F12', slug: 'first-lick', family: 'F', courses: ['keys', 'guitar', 'bass', 'voice'], hidden: true, tiers: null, feed: 'never', source: 'licks', name: { en: 'First Lick', he: 'ליק ראשון' }, fact: { en: '{lick} · {key} · {date}', he: '{lick} · {key} · {date}' },
     measure: (c) => {
       const ids = new Map<string, Lick>();
-      for (const l of LICKS) for (const inst of ['piano', 'guitar', 'bass', 'voice'] as LickInstrument[]) for (let k = 0; k < 12; k++) ids.set(lickItemId(l, inst, k), l);
+      for (const l of LICKS) for (const inst of idsIn('inLickInstrument')) for (let k = 0; k < 12; k++) ids.set(lickItemId(l, inst, k), l);
       return single(minDated(c.items.filter((i) => ids.has(i.id) && isClean(i.st)).map((i) => {
         const u = firstCleanUnit(i);
         return u ? { ...u, fact: { lick: ids.get(i.id)!.name.en, key: i.key } } : null;
@@ -776,7 +777,7 @@ const SPECS: Spec[] = [
 const BOARD: Record<string, { en: string; he: string }> = { rsl: { en: 'RSL', he: 'RSL' }, trinity: { en: 'Trinity', he: 'טריניטי' }, abrsm: { en: 'ABRSM', he: 'ABRSM' }, bagrut: { en: 'Bagrut', he: 'בגרות' }, berklee: { en: 'Berklee', he: 'ברקלי' } };
 const examLevels = (): Map<string, { fam: string; level: number }[]> => {
   const tagged = new Map<string, { fam: string; level: number }[]>();
-  for (const f of guitarCatalog().filter((x) => x.id.startsWith('b-')))
+  for (const f of guitarCatalog().filter((x) => familyPrefixIs(x.id, 'bass')))
     for (const l of f.levels as { level: number; exam?: { board: string }[] }[]) for (const e of l.exam ?? []) tagged.set(e.board.toLowerCase(), [...(tagged.get(e.board.toLowerCase()) ?? []), { fam: f.id, level: l.level }]);
   return tagged;
 };

@@ -7,6 +7,7 @@ import type { CourseId } from '../engine/courses';
 import { COURSE_SECTIONS, sectionOfFamily } from '../engine/courseSections';
 import { homeAxisOf } from '../engine/daHome';
 import { sectionAxisName } from './labels';
+import { BOUNDARY_DEFAULTS } from '../engine/registry/owner';
 
 type L = { en: string; he: string };
 export type DrillInst = 'piano' | 'guitar' | 'bass' | 'drums';
@@ -22,7 +23,7 @@ export const DRILLS_BLURB: Record<DrillCourse | 'voice', L> = {
 };
 
 const COURSE_OF: Record<DrillInst, DrillCourse> = { piano: 'keys', guitar: 'guitar', bass: 'bass', drums: 'drums' };
-export const drillCourseOf = (inst: DrillInst | undefined): DrillCourse => COURSE_OF[inst ?? 'piano'] ?? 'keys';
+export const drillCourseOf = (inst: DrillInst | undefined): DrillCourse => COURSE_OF[inst ?? 'piano'] ?? BOUNDARY_DEFAULTS.drillCourseDefault;
 
 /** SPEC-SKILL-MAP §3: tunes, gigs, pop songs, classical pieces and the key licks are Repertoire, beside rank. */
 const REPERTOIRE = new Set(['k-tune', 'k-gig', 'k-pop', 'k-classic', 'k-keylick', 'g-tune', 'g-gig', 'b-tune', 'b-gig']);

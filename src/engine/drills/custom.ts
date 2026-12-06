@@ -15,6 +15,7 @@ import type { CustomDrill, Drill, DrillGoal, DrillSpec, ExpNote, Hand, KeyOrder,
 import { SCALE_INTERVALS, keyName, keysInOrder, mod, rhBase, scaleTypeOf } from './generate';
 import { noteAt, tuningById, type Tuning } from '../fretboard';
 import type { NoteEvent } from '../lesson';
+import { specOnNeck, specStoredAs } from '../registry/owner';
 
 type PatNote = CustomDrill['pattern'][number];
 export type NoteMarks = NonNullable<NonNullable<CustomDrill['marks']>[number]>;
@@ -860,7 +861,7 @@ export function patternFromPlayed(notes: { pitch: number; on: number; off?: numb
 export function customFromDrill(d: Drill, id: string, createdAt: string, name?: string): CustomDrill | null {
   if (!d.notes.length) return null;
   const k = mod(d.spec.key, 12);
-  const guitar = d.spec.family.startsWith('g-') || d.spec.family.startsWith('b-') || d.spec.instrument === 'guitar' || d.spec.instrument === 'bass';
+  const guitar = specOnNeck(d.spec);
   const tries: ScaleType[] = [scaleTypeOf(d.spec), 'major', 'chromatic'];
   for (const scale of tries) {
     const ints = SCALE_INTERVALS[scale];
@@ -896,7 +897,7 @@ export function customFromDrill(d: Drill, id: string, createdAt: string, name?: 
     let lh: RichNote[] | null = [];
     let instrument: CustomDrill['instrument'];
     if (guitar) {
-      instrument = d.spec.instrument === 'bass' || d.spec.family === 'g-bass' || d.spec.family.startsWith('b-') ? 'bass' : 'guitar';
+      instrument = specStoredAs(d.spec, 'bass') ? 'bass' : 'guitar';
       const low = Math.min(...d.notes.map((n) => n.pitch));
       const tonic = low - mod(low - k, 12);
       rh = rowOf('R', tonic);

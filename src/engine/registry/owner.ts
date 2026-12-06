@@ -3,7 +3,7 @@
 // KNOWN_GAP (index.ts), marked at its branch, and fixed alone in step 13. Imports at runtime only ./index (CR-IMPORT-1);
 // never a catalogue, an adapter or a table. A prefix check here is `startsWith(<registry prefix>)`, so the R3 ratchets see
 // no course prefix outside the registry.
-import { COURSE_DEFS, COURSE_IDS, INSTRUMENT_DEFS, INSTRUMENT_IDS, UNOWNED_FAMILIES, type CourseId, type HubInst, type IdsIn, type InstrumentDef, type InstrumentId, type KnownGap } from './index';
+import { COURSE_DEFS, COURSE_IDS, INSTRUMENT_DEFS, INSTRUMENT_IDS, UNOWNED_FAMILIES, type CourseEntry, type CourseId, type HubInst, type IdsIn, type InstrumentDef, type InstrumentId, type KnownGap } from './index';
 
 type KeyInst = IdsIn<'inKeyInstrument'>; // not keyMastery's KeyInstrument (that one derives from here)
 type Fam = { family: string };
@@ -143,6 +143,59 @@ export function familyOwner(x: Fam | Item, o?: { legacy: string; course?: Course
   throw new Error(`familyOwner: unknown legacy view ${o.legacy}`);
 }
 
+// ── step 3 (b)–(e): the drill and family predicates, each the exact answer of the prefix check it replaces ──
+type SpecLike = { family: string; instrument?: string };
+/** The main row a stored value names (MainRowOk: at most one), or null: undefined, or a value with no row ('sax' before
+ *  SAX). Never a variant ('bass' → bass, never upright). */
+function storedRow(v: string | undefined): InstrumentId | null {
+  if (!v || !(INSTRUMENT_IDS as readonly string[]).includes(v)) return null;
+  const i = v as InstrumentId;
+  return INSTRUMENT_DEFS[i].variantOf === null ? i : null;
+}
+/** The course a family's prefix names (the prefix alone: 'g-bass' → guitar), or null (no course prefix). */
+export const familyPrefixCourse = (f: string): CourseId | null => prefixCourse(String(f));
+/** The family's true owner course (familyIds before prefixes: 'g-bass' → bass; the unprefixed piano families → keys), or
+ *  null (custom, transcribe, licks, an unknown prefix). */
+export const familyCourse = (f: string): CourseId | null => ownerCourse(String(f));
+/** The stored instrument the family's true owner plays ('g-bass' → bass), or null (ear / voice owners, no owner). */
+export const familyStored = (f: string): HubInst | null => {
+  const c = familyCourse(f);
+  return c ? mainStored(c) : null;
+};
+/** The stored instrument the family's PREFIX course plays ('g-bass' → guitar), or null. */
+export const familyPrefixStored = (f: string): HubInst | null => {
+  const c = familyPrefixCourse(f);
+  return c ? mainStored(c) : null;
+};
+/** The family carries the course's prefix (`f.startsWith('<prefix>')` for each of the course's prefixes; 'g-bass' is a
+ *  guitar prefix). */
+export const familyPrefixIs = (f: string, c: CourseId): boolean => familyPrefixCourse(f) === c;
+/** The family's true owner plays this stored instrument ('g-bass' → bass). */
+export const familyStoredAs = (f: string, stored: HubInst): boolean => familyStored(f) === stored;
+/** channelPlan.ts courseOfInstrument (legacy view): the course whose main instrument is stored as v (piano → keys, guitar,
+ *  bass, drums); anything else (voice, undefined, a value with no row such as 'sax') → the legacy catch-all, keys. */
+export function storedCourse(v: string | undefined): CourseId {
+  for (const c of COURSE_IDS) if (v !== undefined && mainStored(c) === v) return c;
+  return LEGACY_CATCH_ALL;
+}
+const kindOfStored = (v: string | null | undefined): InstrumentDef['kind'] | null => {
+  const i = storedRow(v ?? undefined);
+  return i ? INSTRUMENT_DEFS[i].kind : null;
+};
+/** A spec on a stored instrument: its spec.instrument is that value, or its family's true owner plays it ('g-bass' →
+ *  bass). The legacy-exact form of isBassDrill ×2, isBass, isBassTechDrill (`b-` / 'g-bass' / instrument 'bass'),
+ *  isDrumDrill (`d-` / instrument 'drums'), drillInst. Not `spec.instrument ?? owner` (§4.3 drillInstrument): a spec whose
+ *  instrument and family disagree answers true for both today, and step 3 changes no answer. */
+export const specStoredAs = (s: SpecLike, stored: HubInst): boolean => s.instrument === stored || familyStored(s.family) === stored;
+/** A spec on strings on a neck (isGuitarDrill: "on a neck", true for bass too): its stored instrument, or its family's
+ *  prefix course, is a strings-on-neck instrument (`g-` / `b-` / instrument guitar or bass). */
+export const specOnNeck = (s: SpecLike): boolean => kindOfStored(s.instrument) === 'strings-on-neck' || kindOfStored(familyPrefixStored(s.family)) === 'strings-on-neck';
+/** A family whose prefix course plays strings on a neck (`g-` / `b-`, 'g-bass' included). */
+export const familyOnNeck = (f: string): boolean => kindOfStored(familyPrefixStored(f)) === 'strings-on-neck';
+type NeckStored = { [I in InstrumentId]: (typeof INSTRUMENT_DEFS)[I]['kind'] extends 'strings-on-neck' ? NonNullable<(typeof INSTRUMENT_DEFS)[I]['storedAs']> : never }[InstrumentId];
+/** The stored strings-on-neck instrument of the family's PREFIX course (`g-` guitar, 'g-bass' too; `b-` bass), or null. */
+export const familyNeckStored = (f: string): NeckStored | null => (familyOnNeck(f) ? (familyPrefixStored(f) as NeckStored) : null);
+
 /** A family of a drum kit (its true owner's instrument is a kit: today the d- families). */
 export function isKitFamily(f: string): boolean {
   const o = familyOwner({ family: f });
@@ -154,3 +207,55 @@ export const phraseItem = (itemId: string): KeyInst | null => (PHRASE_RE.exec(it
 /** keyMastery.ts skillInstrument (its phrase half): the raw, unchecked segment of `licks:phrase:<inst>` (licks:phrase:sax
  *  → 'sax', where phraseItem answers null: two views, because today they disagree, S10); null = not a phrase skill. */
 export const phraseSkill = (skill: string): string | null => (skill.startsWith('licks:phrase:') ? skill.split(':')[2] : null);
+
+// ── step 4: the named boundary defaults (D5), and the asserts inside the wiring ──
+/** D5: the only fallbacks, each named, each today's value. Data from outside (old storage, a teacher's link, server
+ *  metrics) passes through one of these before the wiring. chainInstDefault and drillCourseDefault are not boundaries
+ *  in the strict sense (an ear / voice course has no chain instrument; an unknown Drill instrument has no course): they
+ *  are named here so the value does not move, until step 6 / 7 give those tables a row per course. */
+export const BOUNDARY_DEFAULTS = {
+  /** A missing or unknown course id (stored settings, a link): the Ear course (courses.ts courseOf). */
+  activeCourseDefault: 'ear',
+  /** An Encore wire character with no instrument (a teacher's link, server metrics; assign.ts:156, :383). Not a gap. */
+  phraseWireDefault: 'piano',
+  /** A daily-plan course with no chain instrument (ear, voice; dailyPlan.ts daLearner, cellAxis). */
+  chainInstDefault: 'piano',
+  /** A Drill instrument with no course (drillAreas.ts drillCourseOf). */
+  drillCourseDefault: 'keys',
+} as const;
+
+/** D5: in development and tests an unregistered id throws; in production it is logged and passed through (today's value). */
+function assertOr<T>(ok: boolean, what: string, v: T): T {
+  if (ok) return v;
+  const msg = `registry: ${what}`;
+  if (!(import.meta as { env?: { PROD?: boolean } }).env?.PROD) throw new Error(msg);
+  console.error(msg);
+  return v;
+}
+/** A course id the registry knows (CR-ASSERT-1: mustCourse('sax' as CourseId) throws; normCourse('sax') is null). */
+export const mustCourse = (c: CourseId): CourseId => assertOr(Object.prototype.hasOwnProperty.call(COURSE_DEFS, c), `unknown course ${String(c)}`, c);
+/** An instrument id the registry knows. */
+export const mustInstrument = (i: InstrumentId): InstrumentId => assertOr((INSTRUMENT_IDS as readonly string[]).includes(i), `unknown instrument ${String(i)}`, i);
+/** A course's registry row (mustCourse inside). */
+/** A regex alternation of every course id (registry order) plus the legacy ids given (§2.2.2, step 4): a registered
+ *  course is in every list built from it, where a literal list answered null for a course it did not name. */
+export const courseIdAlternation = (...legacy: string[]): string => [...COURSE_IDS, ...legacy].join('|');
+/** The one stored main instrument a family is built for (FamilyDef.instruments; path.ts, step 4): no default. A list with
+ *  none, or more than one, registered stored instrument throws in dev and tests (D5). Every catalogue family today lists
+ *  exactly one (guitar 44, bass 50, drums 29), so the answer is today's. */
+export function familyInstrumentOf(instruments: readonly string[]): HubInst {
+  const own = instruments.filter((v) => {
+    const i = storedRow(v);
+    return i !== null && INSTRUMENT_DEFS[i].storedAs === i;
+  });
+  return assertOr(own.length === 1, `family instruments [${instruments.join(', ')}]: not exactly one stored instrument`, (own[0] ?? instruments[0]) as HubInst);
+}
+/** The union keys of the instruments with a flag, in registry order (step 4: the rule lists of §2.2.3 derive from here;
+ *  LICK_INSTRUMENTS = idsIn('inLickInstrument') = piano, guitar, bass, voice). */
+export function idsIn<F extends 'inLadderInst' | 'inKeyInstrument' | 'inLickInstrument'>(flag: F): IdsIn<F>[] {
+  return INSTRUMENT_IDS.filter((i) => INSTRUMENT_DEFS[i][flag]).map(unionKey) as IdsIn<F>[];
+}
+/** The Drill hubs (HubInst), in registry order: the main instruments stored under their own id (piano, guitar, bass, drums). */
+export const HUB_INSTRUMENTS: readonly HubInst[] = INSTRUMENT_IDS.filter((i) => INSTRUMENT_DEFS[i].variantOf === null && INSTRUMENT_DEFS[i].storedAs === i) as HubInst[];
+export const courseEntry = (c: CourseId): CourseEntry => COURSE_DEFS[mustCourse(c)];
+

@@ -6,6 +6,9 @@
 
 import type { CourseId } from './courses';
 import { GUITAR_ADDON_STYLES, MAIN_STYLES, STYLE_COURSES, isStyleId, stylesFor, type StyleId } from './styles';
+import { courseIdAlternation } from './registry/owner';
+/** focus:<course>:<styles>: every course (§2.2.2). */
+const FOCUS_REF_RE = new RegExp(`^focus:(${courseIdAlternation()}):([a-z+]+)$`);
 
 export interface StyleFocus {
   main: StyleId;
@@ -518,7 +521,7 @@ export const heavyAsked = (t: StyleTaste | undefined, style: StyleId, today: str
 export const FOCUS_REF_PREFIX = 'focus:';
 export const focusRef = (course: CourseId, f: StyleFocus): string => `${FOCUS_REF_PREFIX}${course}:${picksOf(f).join('+')}`;
 export function parseFocusRef(ref: string | null | undefined): { course: CourseId; focus: StyleFocus } | null {
-  const m = /^focus:(ear|voice|keys|guitar|bass|drums):([a-z+]+)$/.exec(ref ?? '');
+  const m = FOCUS_REF_RE.exec(ref ?? '');
   if (!m) return null;
   const course = m[1] as CourseId;
   const picks = m[2].split('+').filter(isStyleId);

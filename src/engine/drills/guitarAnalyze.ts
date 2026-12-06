@@ -21,6 +21,7 @@ import { tuningById } from '../fretboard';
 import { drillDrumHits } from './bandTimeline';
 import { bassPitchOpts } from '../yin';
 import { GT } from '../../i18n/guitarText';
+import { specStoredAs } from '../registry/owner';
 
 /** One analysis frame from the microphone (times in ms relative to beat 0, latency removed). */
 export interface GFrame {
@@ -58,7 +59,7 @@ const sd = (xs: number[]): number => {
 // ───────────────────────────── onsets from frames ─────────────────────────────
 
 /** A bass drill (the bass course, the old g-bass starter, or any drill for the bass): bass capture + bass rules. */
-export const isBassDrill = (drill: Drill): boolean => drill.spec.family.startsWith('b-') || drill.spec.family === 'g-bass' || drill.spec.instrument === 'bass';
+export const isBassDrill = (drill: Drill): boolean => specStoredAs(drill.spec, 'bass');
 
 /**
  * Microphone settings for a drill (BASS_AUDIT A1): bass → minHz 28 (22 when the tuning has a low B), a 4096-sample

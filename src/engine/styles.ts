@@ -11,6 +11,7 @@
 // Read a level's style only through styleOfLevel().
 
 import type { CourseId } from './courses';
+import { COURSE_IDS as REGISTRY_COURSE_IDS } from './registry';
 
 /** The styles (§1). The first eight can be a main style; the guitar add-ons only an "also" style on the guitar. */
 export type StyleId =
@@ -37,7 +38,7 @@ export const GUITAR_ADDON_STYLES: StyleId[] = ['fingerstyle', 'flamenco', 'metal
 export const STYLE_IDS: StyleId[] = [...MAIN_STYLES, ...GUITAR_ADDON_STYLES];
 export const isStyleId = (x: unknown): x is StyleId => typeof x === 'string' && (STYLE_IDS as string[]).includes(x);
 
-const ALL: CourseId[] = ['ear', 'voice', 'keys', 'guitar', 'bass', 'drums'];
+const ALL: CourseId[] = [...REGISTRY_COURSE_IDS];
 /** The courses each style is offered in (§1). Ear hears every main style (the recognition game). */
 export const STYLE_COURSES: Record<StyleId, CourseId[]> = {
   jazz: ALL,

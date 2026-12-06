@@ -19,6 +19,7 @@ import type { PedalEvent } from './pedal';
 import { MT } from '../../i18n/measureText';
 import { measureSwitches, switchFactors, switchWhy } from './switchMeasure';
 import { octaveOff } from '../diagnose/octave';
+import { specOnNeck } from '../registry/owner';
 
 const mod12 = (n: number): number => ((n % 12) + 12) % 12;
 /** Borrowing feedback: the voices of a 4-note chord, top to bottom. */
@@ -555,7 +556,7 @@ export function alongOff<T extends { pitch: number; on: number }>(drill: Drill, 
 }
 
 /** Guitar / bass drills (explicit instrument, or a g-/b- family): keyboard-only messages don't apply. */
-const isFretted = (d: Drill): boolean => d.spec.instrument === 'guitar' || d.spec.instrument === 'bass' || /^[gb]-/.test(String(d.spec.family));
+const isFretted = (d: Drill): boolean => specOnNeck(d.spec); // instrument guitar / bass, or a g- / b- family
 
 /**
  * The played notes the note-by-note grade reads (analyzeTake), and so the only ones a display of the take may mark:

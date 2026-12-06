@@ -40,6 +40,7 @@ import { FLOW_GAME_PREREQ, FLOW_PREREQ, LADDER_WAITS, REP_PREREQ } from './pathP
 import { REPERTOIRE, repRefs } from './repertoire';
 import { styleOfLevel, type StyleId } from './styles';
 import { isStyleUnit, pathStyleRank, type StyleFocus } from './styleFocus';
+import { familyInstrumentOf } from './registry/owner';
 
 // ---------------------------------------------------------------- types
 
@@ -887,7 +888,7 @@ function ladderSteps(): PathStep[] {
     );
   for (const f of guitarCatalog()) {
     // Drums (0.65): the drum families are path steps of the drums course (forPlays 'drums' → inCourse).
-    const inst = f.instruments.includes('guitar') ? 'guitar' : f.instruments.includes('drums') ? 'drums' : 'bass';
+    const inst = familyInstrumentOf(f.instruments);
     // Drums v2 families (DRUMS_AUDIT N1) come after the basics: their level 1 sits with the rock grooves' L3–L4.
     const from = DRUM_LATER[f.id] ?? 0;
     // GUITAR_DEEPENING §5 (owner 2026-11-11): guitar levels sit by their RSL-equivalent grade, families interleaved

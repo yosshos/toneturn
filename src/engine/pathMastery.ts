@@ -20,6 +20,7 @@ import { levelKeyRows, levelLadder, stepLadder } from './statusLadder';
 import { MASTER_STARS, pendingChecks, type PathFacts, type PathStep, type PathUnit, type PathView, type UnitStep } from './path';
 import { PATH_STARS_MAX, pathStepStatus, sealState, type PathStatus, type StepKind as LadderKind } from './pathLadder';
 import type { DomainId } from './rating';
+import { familyNeckStored } from './registry/owner';
 
 type Order = DrillSettings['keyOrder'];
 type Bi = { en: string; he: string };
@@ -280,7 +281,8 @@ const dayOf = (t: MasteryCtx['now']): string => {
 function strengthenGate(lv: LevelDef, ds: Drill[], ctx: MasteryCtx, memo: PrereqMemo): Drill[] {
   const fam = ds[0]?.spec.family as string | undefined;
   if (!fam || !hasEdgesInto(`tech:${lv.id}`)) return ds;
-  const inst = fam.startsWith('g-') ? 'guitar' : fam.startsWith('b-') ? 'bass' : 'piano';
+  const neck = familyNeckStored(fam); // g- guitar ('g-bass' too), b- bass
+  const inst = neck === null ? 'piano' : neck;
   const fams = families(inst);
   const day = dayOf(ctx.now);
   const rung = { fam, id: lv.id, min: 0, block: 'E' } as LadderRung;

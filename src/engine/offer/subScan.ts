@@ -13,6 +13,7 @@ import { LICKS } from '../licks';
 import type { Drill, DrillSpec } from '../drills/types';
 import { EXPRESSIONS, PART_D_KINDS, partDEvents, sfEvents } from '../drills/harmLadder';
 import { chordsOfChart, chordsOfLick, chordsOfNotes, chordsOfText, overBassFindings, subFindings, type SubRule, type SubVerdict } from './subMaterial';
+import { idsIn } from '../registry/owner';
 
 export type SubInst = 'piano' | 'guitar' | 'bass';
 export interface SubSpecHit {
@@ -113,7 +114,7 @@ export const BY_HAND: readonly { inst: SubInst; level: string; kind: string; opt
 ];
 
 /** Every drill spec of the three catalogues whose content holds substitution material. */
-export function scanSpecs(insts: readonly SubInst[] = ['piano', 'guitar', 'bass']): SubSpecHit[] {
+export function scanSpecs(insts: readonly SubInst[] = idsIn('inLadderInst')): SubSpecHit[] {
   const out: SubSpecHit[] = [];
   for (const inst of insts)
     for (const f of families(inst))

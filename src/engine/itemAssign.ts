@@ -4,6 +4,10 @@
 // "lick:<id>", as phrases and focus suggestions did; a piece as a 'piece' row with its piece key). Pure.
 
 import { chartKind, parseChartKind, RHYTHMS, VOICINGS } from './drills/chartDrills';
+import { LEGACY_JAZZ } from './courses';
+import { courseIdAlternation } from './registry/owner';
+/** A piece reference a teacher can assign: a repertoire piece of any course (and the legacy jazz course), or a library kind. */
+const PIECE_REF_RE = new RegExp(`^(rep:(${courseIdAlternation(LEGACY_JAZZ)})|std|chart|tpl|score|rec):.`);
 
 /** The four item pages (§2): a technique level (its rung in a key), a lick, a piece, an improvisation level. */
 export type ItemRef = { k: 'level'; id: string } | { k: 'lick'; id: string } | { k: 'piece'; key: string } | { k: 'improv'; n: number };
@@ -65,7 +69,7 @@ export function itemOfAssign(a: { kind: string; ref: string | null }): ItemRef |
   const ref = a.ref ?? '';
   if (a.kind === 'drill' && ref) return { k: 'level', id: parseDrillRef(ref).id };
   if (a.kind === 'piece' && /^lick:./.test(ref)) return { k: 'lick', id: ref.slice(5) };
-  if (a.kind === 'piece' && /^(rep:(ear|jazz|voice|keys|guitar|bass|drums)|std|chart|tpl|score|rec):./.test(ref)) return { k: 'piece', key: ref };
+  if (a.kind === 'piece' && PIECE_REF_RE.test(ref)) return { k: 'piece', key: ref };
   if (a.kind === 'chart') {
     const c = parseChartKind(ref);
     const m = c && c.mode === 'improv' ? /^lv:(\d+)$/.exec(c.ref) : null;

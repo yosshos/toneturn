@@ -1,0 +1,672 @@
+{
+ "badges|ear|empty": {
+  "earned": [],
+  "next": []
+ },
+ "badges|ear|started": {
+  "earned": [
+   "L01:ear:pitch@2026-12-01T10:00:00.000Z",
+   "L02:ear:pitch:1@2026-12-01T10:00:00.000Z",
+   "L02:ear:pitch:2@2026-12-01T10:00:00.000Z",
+   "L03:ear:1@2026-12-01T10:00:00.000Z"
+  ],
+  "next": [
+   "P01#1"
+  ]
+ },
+ "areas|ear|started": {},
+ "snapshot|ear|started": {
+  "day": "2026-12-01",
+  "status": {},
+  "tempo": {},
+  "minutes": {},
+  "channels": {
+   "ear": null,
+   "reading": null
+  },
+  "keys": {},
+  "vocab": {
+   "played": 0,
+   "closed": 0,
+   "learned": 0,
+   "practice": 0,
+   "language": 0
+  },
+  "practised": false
+ },
+ "badges|ear|wide": {
+  "earned": [
+   "L01:bass:technique@2026-12-01T10:00:00.000Z",
+   "L01:drums:technique@2026-12-01T10:00:00.000Z",
+   "L01:ear:pitch@2026-12-01T10:00:00.000Z",
+   "L01:guitar:technique@2026-12-01T10:00:00.000Z",
+   "L01:keys:technique@2026-12-01T10:00:00.000Z",
+   "L01:voice:technique@2026-12-01T10:00:00.000Z",
+   "L02:bass:technique:1@2026-12-01T10:00:00.000Z",
+   "L02:bass:technique:2@2026-12-01T10:00:00.000Z",
+   "L02:drums:technique:1@2026-12-01T10:00:00.000Z",
+   "L02:drums:technique:2@2026-12-01T10:00:00.000Z",
+   "L02:ear:pitch:1@2026-12-01T10:00:00.000Z",
+   "L02:ear:pitch:2@2026-12-01T10:00:00.000Z",
+   "L02:guitar:technique:1@2026-12-01T10:00:00.000Z",
+   "L02:guitar:technique:2@2026-12-01T10:00:00.000Z",
+   "L02:keys:technique:1@2026-12-01T10:00:00.000Z",
+   "L02:keys:technique:2@2026-12-01T10:00:00.000Z",
+   "L02:voice:technique:1@2026-12-01T10:00:00.000Z",
+   "L02:voice:technique:2@2026-12-01T10:00:00.000Z",
+   "L03:bass:1@2026-12-01T10:00:00.000Z",
+   "L03:drums:1@2026-12-01T10:00:00.000Z",
+   "L03:ear:1@2026-12-01T10:00:00.000Z",
+   "L03:guitar:1@2026-12-01T10:00:00.000Z",
+   "L03:keys:1@2026-12-01T10:00:00.000Z",
+   "L03:voice:1@2026-12-01T10:00:00.000Z",
+   "L06#1@2026-12-01T10:00:00.000Z",
+   "L06#2@2026-12-01T10:00:00.000Z"
+  ],
+  "next": [
+   "P01#1"
+  ]
+ },
+ "areas|ear|wide": {
+  "v-songs:x:0": "keys:other",
+  "v-breath:x:0": "keys:other",
+  "v-pitch:x:0": "keys:other",
+  "k-first:five:0:R:pb1": "keys:technique",
+  "k-first:five:0:RL:pb1": "keys:technique",
+  "scales:scale:0:R:o1": "keys:technique",
+  "scales:scale:0:R:o2": "keys:technique",
+  "arpeggios:arp-triad:0:R:o1": "keys:technique",
+  "arpeggios:arp-triad:0:R:op1": "keys:technique",
+  "g-first:gf-tune:0:R": "guitar:technique",
+  "g-first:gf-hold:0:R:op0": "guitar:technique",
+  "g-riff:riff-1:4:R:op0": "guitar:rhythm",
+  "g-riff:riff-2:4:R:op0": "guitar:rhythm",
+  "g-fretting:spider:9:R:op0": "guitar:technique",
+  "g-fretting:spider:9:R:op1": "guitar:technique",
+  "g-bass:spider:9:R:op0": "guitar:other",
+  "g-bass:major:7:R": "guitar:other",
+  "b-first:bf-hold:0:R": "bass:technique",
+  "b-first:bf-tune:0:R": "bass:technique",
+  "b-pluck:open:4:R": "bass:technique",
+  "b-pluck:open:4:R:op1": "bass:technique",
+  "d-first:1:grip:0:RL:op0": "drums:technique",
+  "d-first:2:rebound:0:RL:op0": "drums:technique",
+  "d-strokes:1:quarters:0:RL:op0": "drums:technique",
+  "d-strokes:2:eighths:0:RL:op0": "drums:technique",
+  "d-rolls:1:singles8:0:RL:op0": "drums:technique",
+  "d-rolls:2:singles16:0:RL:op0": "drums:technique",
+  "g-bass:x:0": "guitar:other",
+  "b-up-arco:x:0": "bass:technique",
+  "lick:a:piano:0": "lick",
+  "transcribe:x:0": "keys:other",
+  "custom:x:0": "keys:other",
+  "v-game-rootsear:x:0": "keys:other",
+  "k-game-rootsear:x:0": "keys:other",
+  "d-first:x:0": "drums:technique"
+ },
+ "snapshot|ear|wide": {
+  "day": "2026-12-01",
+  "status": {
+   "keys:other": {
+    "almost": 7
+   },
+   "keys:technique": {
+    "almost": 6
+   },
+   "guitar:technique": {
+    "almost": 4
+   },
+   "guitar:rhythm": {
+    "almost": 2
+   },
+   "guitar:other": {
+    "almost": 3
+   },
+   "bass:technique": {
+    "almost": 5
+   },
+   "drums:technique": {
+    "almost": 7
+   },
+   "lick": {
+    "almost": 1
+   }
+  },
+  "tempo": {
+   "keys:other": 1,
+   "keys:technique": 1,
+   "guitar:technique": 1,
+   "guitar:rhythm": 1,
+   "guitar:other": 1,
+   "bass:technique": 1,
+   "drums:technique": 1,
+   "lick": 1
+  },
+  "minutes": {},
+  "channels": {
+   "ear": null,
+   "reading": null
+  },
+  "keys": {
+   "0": 0,
+   "4": 0,
+   "7": 0,
+   "9": 0
+  },
+  "keyStatus": {
+   "0": {
+    "n": 26,
+    "near": 26,
+    "closed": 0
+   },
+   "4": {
+    "n": 4,
+    "near": 4,
+    "closed": 0
+   },
+   "7": {
+    "n": 1,
+    "near": 1,
+    "closed": 0
+   },
+   "9": {
+    "n": 3,
+    "near": 3,
+    "closed": 0
+   }
+  },
+  "vocab": {
+   "played": 1,
+   "closed": 0,
+   "learned": 0,
+   "practice": 1,
+   "language": 0
+  },
+  "practised": false
+ },
+ "badges|voice|empty": {
+  "earned": [],
+  "next": []
+ },
+ "badges|voice|started": {
+  "earned": [
+   "L01:voice:technique@2026-12-01T10:00:00.000Z",
+   "L02:voice:technique:1@2026-12-01T10:00:00.000Z",
+   "L02:voice:technique:2@2026-12-01T10:00:00.000Z",
+   "L03:voice:1@2026-12-01T10:00:00.000Z"
+  ],
+  "next": [
+   "P01#1"
+  ]
+ },
+ "areas|voice|started": {
+  "v-songs:x:0": "keys:other",
+  "v-breath:x:0": "keys:other",
+  "v-pitch:x:0": "keys:other"
+ },
+ "snapshot|voice|started": {
+  "day": "2026-12-01",
+  "status": {
+   "keys:other": {
+    "almost": 3
+   }
+  },
+  "tempo": {
+   "keys:other": 1
+  },
+  "minutes": {},
+  "channels": {
+   "ear": null,
+   "reading": null
+  },
+  "keys": {
+   "0": 0
+  },
+  "keyStatus": {
+   "0": {
+    "n": 3,
+    "near": 3,
+    "closed": 0
+   }
+  },
+  "vocab": {
+   "played": 0,
+   "closed": 0,
+   "learned": 0,
+   "practice": 0,
+   "language": 0
+  },
+  "practised": false
+ },
+ "badges|voice|wide": {
+  "earned": [
+   "L01:bass:technique@2026-12-01T10:00:00.000Z",
+   "L01:drums:technique@2026-12-01T10:00:00.000Z",
+   "L01:ear:pitch@2026-12-01T10:00:00.000Z",
+   "L01:guitar:technique@2026-12-01T10:00:00.000Z",
+   "L01:keys:technique@2026-12-01T10:00:00.000Z",
+   "L01:voice:technique@2026-12-01T10:00:00.000Z",
+   "L02:bass:technique:1@2026-12-01T10:00:00.000Z",
+   "L02:bass:technique:2@2026-12-01T10:00:00.000Z",
+   "L02:drums:technique:1@2026-12-01T10:00:00.000Z",
+   "L02:drums:technique:2@2026-12-01T10:00:00.000Z",
+   "L02:ear:pitch:1@2026-12-01T10:00:00.000Z",
+   "L02:ear:pitch:2@2026-12-01T10:00:00.000Z",
+   "L02:guitar:technique:1@2026-12-01T10:00:00.000Z",
+   "L02:guitar:technique:2@2026-12-01T10:00:00.000Z",
+   "L02:keys:technique:1@2026-12-01T10:00:00.000Z",
+   "L02:keys:technique:2@2026-12-01T10:00:00.000Z",
+   "L02:voice:technique:1@2026-12-01T10:00:00.000Z",
+   "L02:voice:technique:2@2026-12-01T10:00:00.000Z",
+   "L03:bass:1@2026-12-01T10:00:00.000Z",
+   "L03:drums:1@2026-12-01T10:00:00.000Z",
+   "L03:ear:1@2026-12-01T10:00:00.000Z",
+   "L03:guitar:1@2026-12-01T10:00:00.000Z",
+   "L03:keys:1@2026-12-01T10:00:00.000Z",
+   "L03:voice:1@2026-12-01T10:00:00.000Z",
+   "L06#1@2026-12-01T10:00:00.000Z",
+   "L06#2@2026-12-01T10:00:00.000Z"
+  ],
+  "next": [
+   "P01#1"
+  ]
+ },
+ "badges|keys|empty": {
+  "earned": [],
+  "next": []
+ },
+ "badges|keys|started": {
+  "earned": [
+   "L01:keys:technique@2026-12-01T10:00:00.000Z",
+   "L02:keys:technique:1@2026-12-01T10:00:00.000Z",
+   "L02:keys:technique:2@2026-12-01T10:00:00.000Z",
+   "L03:keys:1@2026-12-01T10:00:00.000Z"
+  ],
+  "next": [
+   "P01#1"
+  ]
+ },
+ "areas|keys|started": {
+  "k-first:five:0:R:pb1": "keys:technique",
+  "k-first:five:0:RL:pb1": "keys:technique",
+  "scales:scale:0:R:o1": "keys:technique",
+  "scales:scale:0:R:o2": "keys:technique",
+  "arpeggios:arp-triad:0:R:o1": "keys:technique",
+  "arpeggios:arp-triad:0:R:op1": "keys:technique"
+ },
+ "snapshot|keys|started": {
+  "day": "2026-12-01",
+  "status": {
+   "keys:technique": {
+    "almost": 6
+   }
+  },
+  "tempo": {
+   "keys:technique": 1
+  },
+  "minutes": {},
+  "channels": {
+   "ear": null,
+   "reading": null
+  },
+  "keys": {
+   "0": 0
+  },
+  "keyStatus": {
+   "0": {
+    "n": 6,
+    "near": 6,
+    "closed": 0
+   }
+  },
+  "vocab": {
+   "played": 0,
+   "closed": 0,
+   "learned": 0,
+   "practice": 0,
+   "language": 0
+  },
+  "practised": false
+ },
+ "badges|keys|wide": {
+  "earned": [
+   "L01:bass:technique@2026-12-01T10:00:00.000Z",
+   "L01:drums:technique@2026-12-01T10:00:00.000Z",
+   "L01:ear:pitch@2026-12-01T10:00:00.000Z",
+   "L01:guitar:technique@2026-12-01T10:00:00.000Z",
+   "L01:keys:technique@2026-12-01T10:00:00.000Z",
+   "L01:voice:technique@2026-12-01T10:00:00.000Z",
+   "L02:bass:technique:1@2026-12-01T10:00:00.000Z",
+   "L02:bass:technique:2@2026-12-01T10:00:00.000Z",
+   "L02:drums:technique:1@2026-12-01T10:00:00.000Z",
+   "L02:drums:technique:2@2026-12-01T10:00:00.000Z",
+   "L02:ear:pitch:1@2026-12-01T10:00:00.000Z",
+   "L02:ear:pitch:2@2026-12-01T10:00:00.000Z",
+   "L02:guitar:technique:1@2026-12-01T10:00:00.000Z",
+   "L02:guitar:technique:2@2026-12-01T10:00:00.000Z",
+   "L02:keys:technique:1@2026-12-01T10:00:00.000Z",
+   "L02:keys:technique:2@2026-12-01T10:00:00.000Z",
+   "L02:voice:technique:1@2026-12-01T10:00:00.000Z",
+   "L02:voice:technique:2@2026-12-01T10:00:00.000Z",
+   "L03:bass:1@2026-12-01T10:00:00.000Z",
+   "L03:drums:1@2026-12-01T10:00:00.000Z",
+   "L03:ear:1@2026-12-01T10:00:00.000Z",
+   "L03:guitar:1@2026-12-01T10:00:00.000Z",
+   "L03:keys:1@2026-12-01T10:00:00.000Z",
+   "L03:voice:1@2026-12-01T10:00:00.000Z",
+   "L06#1@2026-12-01T10:00:00.000Z",
+   "L06#2@2026-12-01T10:00:00.000Z"
+  ],
+  "next": [
+   "P01#1"
+  ]
+ },
+ "badges|guitar|empty": {
+  "earned": [],
+  "next": []
+ },
+ "badges|guitar|started": {
+  "earned": [
+   "L01:guitar:technique@2026-12-01T10:00:00.000Z",
+   "L02:guitar:technique:1@2026-12-01T10:00:00.000Z",
+   "L02:guitar:technique:2@2026-12-01T10:00:00.000Z",
+   "L03:guitar:1@2026-12-01T10:00:00.000Z"
+  ],
+  "next": [
+   "P01#1"
+  ]
+ },
+ "areas|guitar|started": {
+  "g-first:gf-tune:0:R": "guitar:technique",
+  "g-first:gf-hold:0:R:op0": "guitar:technique",
+  "g-riff:riff-1:4:R:op0": "guitar:rhythm",
+  "g-riff:riff-2:4:R:op0": "guitar:rhythm",
+  "g-fretting:spider:9:R:op0": "guitar:technique",
+  "g-fretting:spider:9:R:op1": "guitar:technique"
+ },
+ "snapshot|guitar|started": {
+  "day": "2026-12-01",
+  "status": {
+   "guitar:technique": {
+    "almost": 4
+   },
+   "guitar:rhythm": {
+    "almost": 2
+   }
+  },
+  "tempo": {
+   "guitar:technique": 1,
+   "guitar:rhythm": 1
+  },
+  "minutes": {},
+  "channels": {
+   "ear": null,
+   "reading": null
+  },
+  "keys": {
+   "0": 0,
+   "4": 0,
+   "9": 0
+  },
+  "keyStatus": {
+   "0": {
+    "n": 2,
+    "near": 2,
+    "closed": 0
+   },
+   "4": {
+    "n": 2,
+    "near": 2,
+    "closed": 0
+   },
+   "9": {
+    "n": 2,
+    "near": 2,
+    "closed": 0
+   }
+  },
+  "vocab": {
+   "played": 0,
+   "closed": 0,
+   "learned": 0,
+   "practice": 0,
+   "language": 0
+  },
+  "practised": false
+ },
+ "badges|guitar|wide": {
+  "earned": [
+   "L01:bass:technique@2026-12-01T10:00:00.000Z",
+   "L01:drums:technique@2026-12-01T10:00:00.000Z",
+   "L01:ear:pitch@2026-12-01T10:00:00.000Z",
+   "L01:guitar:technique@2026-12-01T10:00:00.000Z",
+   "L01:keys:technique@2026-12-01T10:00:00.000Z",
+   "L01:voice:technique@2026-12-01T10:00:00.000Z",
+   "L02:bass:technique:1@2026-12-01T10:00:00.000Z",
+   "L02:bass:technique:2@2026-12-01T10:00:00.000Z",
+   "L02:drums:technique:1@2026-12-01T10:00:00.000Z",
+   "L02:drums:technique:2@2026-12-01T10:00:00.000Z",
+   "L02:ear:pitch:1@2026-12-01T10:00:00.000Z",
+   "L02:ear:pitch:2@2026-12-01T10:00:00.000Z",
+   "L02:guitar:technique:1@2026-12-01T10:00:00.000Z",
+   "L02:guitar:technique:2@2026-12-01T10:00:00.000Z",
+   "L02:keys:technique:1@2026-12-01T10:00:00.000Z",
+   "L02:keys:technique:2@2026-12-01T10:00:00.000Z",
+   "L02:voice:technique:1@2026-12-01T10:00:00.000Z",
+   "L02:voice:technique:2@2026-12-01T10:00:00.000Z",
+   "L03:bass:1@2026-12-01T10:00:00.000Z",
+   "L03:drums:1@2026-12-01T10:00:00.000Z",
+   "L03:ear:1@2026-12-01T10:00:00.000Z",
+   "L03:guitar:1@2026-12-01T10:00:00.000Z",
+   "L03:keys:1@2026-12-01T10:00:00.000Z",
+   "L03:voice:1@2026-12-01T10:00:00.000Z",
+   "L06#1@2026-12-01T10:00:00.000Z",
+   "L06#2@2026-12-01T10:00:00.000Z"
+  ],
+  "next": [
+   "P01#1"
+  ]
+ },
+ "badges|bass|empty": {
+  "earned": [],
+  "next": []
+ },
+ "badges|bass|started": {
+  "earned": [
+   "L01:bass:technique@2026-12-01T10:00:00.000Z",
+   "L02:bass:technique:1@2026-12-01T10:00:00.000Z",
+   "L02:bass:technique:2@2026-12-01T10:00:00.000Z",
+   "L03:bass:1@2026-12-01T10:00:00.000Z"
+  ],
+  "next": [
+   "P01#1"
+  ]
+ },
+ "areas|bass|started": {
+  "g-bass:spider:9:R:op0": "guitar:other",
+  "g-bass:major:7:R": "guitar:other",
+  "b-first:bf-hold:0:R": "bass:technique",
+  "b-first:bf-tune:0:R": "bass:technique",
+  "b-pluck:open:4:R": "bass:technique",
+  "b-pluck:open:4:R:op1": "bass:technique"
+ },
+ "snapshot|bass|started": {
+  "day": "2026-12-01",
+  "status": {
+   "guitar:other": {
+    "almost": 2
+   },
+   "bass:technique": {
+    "almost": 4
+   }
+  },
+  "tempo": {
+   "guitar:other": 1,
+   "bass:technique": 1
+  },
+  "minutes": {},
+  "channels": {
+   "ear": null,
+   "reading": null
+  },
+  "keys": {
+   "0": 0,
+   "4": 0,
+   "7": 0,
+   "9": 0
+  },
+  "keyStatus": {
+   "0": {
+    "n": 2,
+    "near": 2,
+    "closed": 0
+   },
+   "4": {
+    "n": 2,
+    "near": 2,
+    "closed": 0
+   },
+   "7": {
+    "n": 1,
+    "near": 1,
+    "closed": 0
+   },
+   "9": {
+    "n": 1,
+    "near": 1,
+    "closed": 0
+   }
+  },
+  "vocab": {
+   "played": 0,
+   "closed": 0,
+   "learned": 0,
+   "practice": 0,
+   "language": 0
+  },
+  "practised": false
+ },
+ "badges|bass|wide": {
+  "earned": [
+   "L01:bass:technique@2026-12-01T10:00:00.000Z",
+   "L01:drums:technique@2026-12-01T10:00:00.000Z",
+   "L01:ear:pitch@2026-12-01T10:00:00.000Z",
+   "L01:guitar:technique@2026-12-01T10:00:00.000Z",
+   "L01:keys:technique@2026-12-01T10:00:00.000Z",
+   "L01:voice:technique@2026-12-01T10:00:00.000Z",
+   "L02:bass:technique:1@2026-12-01T10:00:00.000Z",
+   "L02:bass:technique:2@2026-12-01T10:00:00.000Z",
+   "L02:drums:technique:1@2026-12-01T10:00:00.000Z",
+   "L02:drums:technique:2@2026-12-01T10:00:00.000Z",
+   "L02:ear:pitch:1@2026-12-01T10:00:00.000Z",
+   "L02:ear:pitch:2@2026-12-01T10:00:00.000Z",
+   "L02:guitar:technique:1@2026-12-01T10:00:00.000Z",
+   "L02:guitar:technique:2@2026-12-01T10:00:00.000Z",
+   "L02:keys:technique:1@2026-12-01T10:00:00.000Z",
+   "L02:keys:technique:2@2026-12-01T10:00:00.000Z",
+   "L02:voice:technique:1@2026-12-01T10:00:00.000Z",
+   "L02:voice:technique:2@2026-12-01T10:00:00.000Z",
+   "L03:bass:1@2026-12-01T10:00:00.000Z",
+   "L03:drums:1@2026-12-01T10:00:00.000Z",
+   "L03:ear:1@2026-12-01T10:00:00.000Z",
+   "L03:guitar:1@2026-12-01T10:00:00.000Z",
+   "L03:keys:1@2026-12-01T10:00:00.000Z",
+   "L03:voice:1@2026-12-01T10:00:00.000Z",
+   "L06#1@2026-12-01T10:00:00.000Z",
+   "L06#2@2026-12-01T10:00:00.000Z"
+  ],
+  "next": [
+   "P01#1"
+  ]
+ },
+ "badges|drums|empty": {
+  "earned": [],
+  "next": []
+ },
+ "badges|drums|started": {
+  "earned": [
+   "L01:drums:technique@2026-12-01T10:00:00.000Z",
+   "L02:drums:technique:1@2026-12-01T10:00:00.000Z",
+   "L02:drums:technique:2@2026-12-01T10:00:00.000Z",
+   "L03:drums:1@2026-12-01T10:00:00.000Z"
+  ],
+  "next": [
+   "P01#1"
+  ]
+ },
+ "areas|drums|started": {
+  "d-first:1:grip:0:RL:op0": "drums:technique",
+  "d-first:2:rebound:0:RL:op0": "drums:technique",
+  "d-strokes:1:quarters:0:RL:op0": "drums:technique",
+  "d-strokes:2:eighths:0:RL:op0": "drums:technique",
+  "d-rolls:1:singles8:0:RL:op0": "drums:technique",
+  "d-rolls:2:singles16:0:RL:op0": "drums:technique"
+ },
+ "snapshot|drums|started": {
+  "day": "2026-12-01",
+  "status": {
+   "drums:technique": {
+    "almost": 6
+   }
+  },
+  "tempo": {
+   "drums:technique": 1
+  },
+  "minutes": {},
+  "channels": {
+   "ear": null,
+   "reading": null
+  },
+  "keys": {
+   "0": 0
+  },
+  "keyStatus": {
+   "0": {
+    "n": 6,
+    "near": 6,
+    "closed": 0
+   }
+  },
+  "vocab": {
+   "played": 0,
+   "closed": 0,
+   "learned": 0,
+   "practice": 0,
+   "language": 0
+  },
+  "practised": false
+ },
+ "badges|drums|wide": {
+  "earned": [
+   "L01:bass:technique@2026-12-01T10:00:00.000Z",
+   "L01:drums:technique@2026-12-01T10:00:00.000Z",
+   "L01:ear:pitch@2026-12-01T10:00:00.000Z",
+   "L01:guitar:technique@2026-12-01T10:00:00.000Z",
+   "L01:keys:technique@2026-12-01T10:00:00.000Z",
+   "L01:voice:technique@2026-12-01T10:00:00.000Z",
+   "L02:bass:technique:1@2026-12-01T10:00:00.000Z",
+   "L02:bass:technique:2@2026-12-01T10:00:00.000Z",
+   "L02:drums:technique:1@2026-12-01T10:00:00.000Z",
+   "L02:drums:technique:2@2026-12-01T10:00:00.000Z",
+   "L02:ear:pitch:1@2026-12-01T10:00:00.000Z",
+   "L02:ear:pitch:2@2026-12-01T10:00:00.000Z",
+   "L02:guitar:technique:1@2026-12-01T10:00:00.000Z",
+   "L02:guitar:technique:2@2026-12-01T10:00:00.000Z",
+   "L02:keys:technique:1@2026-12-01T10:00:00.000Z",
+   "L02:keys:technique:2@2026-12-01T10:00:00.000Z",
+   "L02:voice:technique:1@2026-12-01T10:00:00.000Z",
+   "L02:voice:technique:2@2026-12-01T10:00:00.000Z",
+   "L03:bass:1@2026-12-01T10:00:00.000Z",
+   "L03:drums:1@2026-12-01T10:00:00.000Z",
+   "L03:ear:1@2026-12-01T10:00:00.000Z",
+   "L03:guitar:1@2026-12-01T10:00:00.000Z",
+   "L03:keys:1@2026-12-01T10:00:00.000Z",
+   "L03:voice:1@2026-12-01T10:00:00.000Z",
+   "L06#1@2026-12-01T10:00:00.000Z",
+   "L06#2@2026-12-01T10:00:00.000Z"
+  ],
+  "next": [
+   "P01#1"
+  ]
+ }
+}

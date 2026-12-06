@@ -15,6 +15,7 @@ import { generate, type LevelDef } from './drills/generate';
 import { weekOf } from './drills/keyIndex';
 import { currentLevel, familyById, levelKeys } from './drills/plan';
 import { FADES, nextChannel, presentation, START_MIX, strongOf, targetMix, weeklyMix, type Fade, type Mix, type Strong } from './presentation';import { levelOffered } from './drills/offerLevel';
+import { specStoredAs, storedCourse } from './registry/owner';
 
 
 type Instrument = NonNullable<DrillSettings['instrument']>;
@@ -28,7 +29,7 @@ export interface ChannelSelf {
 }
 /** The instrument courses that ask the two ratings. */
 export const RATED_COURSES = ['keys', 'guitar', 'bass', 'drums'] as const;
-export const courseOfInstrument = (inst: Instrument | undefined): (typeof RATED_COURSES)[number] => (inst === 'guitar' || inst === 'bass' || inst === 'drums' ? inst : 'keys');
+export const courseOfInstrument = (inst: Instrument | undefined): (typeof RATED_COURSES)[number] => storedCourse(inst) as (typeof RATED_COURSES)[number]; // every stored-instrument course is rated; anything else → keys
 
 /**
  * The player's channel profile with the course's self-ratings as the prior. `families`: the course's own families
@@ -51,7 +52,7 @@ export function fadeable(d: Drill): boolean {
   const fam = String(d.spec.family);
   if (OWN_PRESENTATION.has(fam)) return false;
   if (d.show || d.sung || d.write || d.drumWrite || d.untimed || d.listen || d.phrase || d.goal.improv || d.goal.free || d.chart?.length || d.form) return false;
-  if (fam.startsWith('d-') || d.spec.instrument === 'drums') return false;
+  if (specStoredAs(d.spec, 'drums')) return false;
   return d.notes.length > 0;
 }
 

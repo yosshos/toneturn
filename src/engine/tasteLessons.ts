@@ -13,6 +13,7 @@ import { families, levelDrills } from './drills/plan';
 import { generate } from './drills/generate';
 import type { LevelDef } from './drills/generate';
 import type { TasteDef, TasteDrillPick } from './courseStart';
+import { HUB_INSTRUMENTS } from './registry/owner';
 
 const KEYS = ['C', 'D', 'E', 'F', 'G', 'A'];
 
@@ -59,7 +60,7 @@ function echoPhrase(id: string, key: string, degrees: number[]): SingSeqQuestion
 const pcIndex = (k: string) => ({ C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 })[k[0] as 'C'] ?? 0;
 
 const levelById = (id: string): LevelDef | undefined => {
-  for (const inst of ['piano', 'guitar', 'bass', 'drums'] as const) for (const f of families(inst)) for (const l of f.levels) if (l.id === id) return l;
+  for (const inst of HUB_INSTRUMENTS) for (const f of families(inst)) for (const l of f.levels) if (l.id === id) return l;
   return undefined;
 };
 

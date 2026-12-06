@@ -10,6 +10,7 @@ import type { Drill, DrumVoice, ExpNote, NoteResult, TakeMetrics } from '../dril
 import type { NoteLog, TakeKind, TakeTrace } from '../drills/tendency';
 import { VOICE_NOTE } from '../drumKit';
 import { cellKeyOfId } from './cell';
+import { specStoredAs } from '../registry/owner';
 
 /** The orchestration map (§12.2): V_R chosen by the player (default floor tom; high tom when the kit map has none),
  *  V_L = snare; a swap for left-handed setups. */
@@ -28,7 +29,7 @@ export const orchAllowed = (s: { fingeringOrch?: boolean; fingeringOffer?: boole
 /** A sticking rudiment with mixed stickings (§12.2: paradiddles, doubles, six-stroke rolls; not flams or drags in v1):
  *  every note is a hand stroke, both hands play, and some hand plays twice in a row. */
 export function isMixedSticking(d: Drill): boolean {
-  if (d.spec.instrument !== 'drums' && !d.spec.family.startsWith('d-')) return false;
+  if (!specStoredAs(d.spec, 'drums')) return false;
   const hs = [...d.notes].sort((a, b) => a.beat - b.beat).filter((n) => !n.chordId);
   if (hs.length < 4 || hs.some((n) => n.hand !== 'R' && n.hand !== 'L')) return false;
   if (!hs.some((n) => n.hand === 'R') || !hs.some((n) => n.hand === 'L')) return false;
