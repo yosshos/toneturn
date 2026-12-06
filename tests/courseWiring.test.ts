@@ -46,7 +46,7 @@ import { drillInst, type TierInst } from '../src/engine/drills/tierBounds';
 import { pianoTouch } from '../src/engine/drills/touch';
 import { isMixedSticking } from '../src/engine/fingering/drums';
 import { courseOfFamily, type ChannelCourse } from '../src/engine/snapshot';
-import { familyOwner } from '../src/engine/registry/owner';
+import { familyOwner, mustCourse } from '../src/engine/registry/owner';
 import { KNOWN_GAPS as REGISTRY_KNOWN_GAPS } from '../src/engine/registry';
 import { isBassDrill as uiIsBassDrill } from '../src/ui/DrillTake';
 import { decodePhraseRef, encodePhraseRef, submissionKey, type PhraseAssignment } from '../src/engine/encore/assign';
@@ -929,12 +929,12 @@ const PREFIX_SITES: Site[] = [
 ];
 const FALLBACK_SITES: Site[] = [
   { file: 'content/openers.ts', fn: 'themeGlyph', n: 1, status: 'not-course', why: 'keyed by Ear unit theme, not by course' },
-  { file: 'engine/courses.ts', fn: 'courseOf', n: 1, status: 'runtime', why: '?? COURSES[0] = Ear' },
-  { file: 'engine/encore/assign.ts', fn: 'decodePhraseRef', n: 1, status: 'runtime' },
-  { file: 'engine/encore/assign.ts', fn: 'submissionKey', n: 1, status: 'runtime' },
-  { file: 'ui/dailyPlan.ts', fn: 'daLearner', n: 1, status: 'static', why: 'CHAIN_INSTS keys checked by source scan' },
-  { file: 'ui/dailyPlan.ts', fn: 'cellAxis', n: 1, status: 'static', why: 'CHAIN_INSTS keys checked by source scan' },
-  { file: 'ui/drillAreas.ts', fn: 'drillCourseOf', n: 1, status: 'runtime' },
+  { file: 'engine/courses.ts', fn: 'courseOf', n: 0, status: 'runtime', why: '?? COURSES[0] = Ear; R1 step 4: a named BOUNDARY_DEFAULTS entry (engine/registry/owner.ts), same value' },
+  { file: 'engine/encore/assign.ts', fn: 'decodePhraseRef', n: 0, status: 'runtime', why: 'R1 step 4: a named BOUNDARY_DEFAULTS entry (engine/registry/owner.ts), same value' },
+  { file: 'engine/encore/assign.ts', fn: 'submissionKey', n: 0, status: 'runtime', why: 'R1 step 4: a named BOUNDARY_DEFAULTS entry (engine/registry/owner.ts), same value' },
+  { file: 'ui/dailyPlan.ts', fn: 'daLearner', n: 0, status: 'static', why: 'CHAIN_INSTS keys checked by source scan; R1 step 4: a named BOUNDARY_DEFAULTS entry (engine/registry/owner.ts), same value' },
+  { file: 'ui/dailyPlan.ts', fn: 'cellAxis', n: 0, status: 'static', why: 'CHAIN_INSTS keys checked by source scan; R1 step 4: a named BOUNDARY_DEFAULTS entry (engine/registry/owner.ts), same value' },
+  { file: 'ui/drillAreas.ts', fn: 'drillCourseOf', n: 0, status: 'runtime', why: 'R1 step 4: a named BOUNDARY_DEFAULTS entry (engine/registry/owner.ts), same value' },
   { file: 'ui/Path.tsx', fn: 'iconOf', n: 1, status: 'not-course', why: 'keyed by path domain, not by course' },
 ];
 
@@ -942,10 +942,10 @@ const FALLBACK_SITES: Site[] = [
  *  missing from the list gets a silent null. Counted by the courseIdInRegex ratchet too. */
 const REGEX_LIST_SITES: Site[] = [
   { file: 'engine/analysis/keyMastery.ts', fn: 'phraseInstrument', n: 0, status: 'static', why: 'pinned by PHRASE_IDS (lick:enc-x:sax:0 → null); R1 step 3: the alternation is built from the registry (owner.ts phraseItem)' },
-  { file: 'engine/itemAssign.ts', fn: 'itemOfAssign', n: 1, status: 'runtime' },
-  { file: 'engine/repertoire.ts', fn: 'parseRepLesson', n: 1, status: 'runtime' },
-  { file: 'engine/repLibrary.ts', fn: 'parsePieceKey', n: 1, status: 'runtime' },
-  { file: 'engine/styleFocus.ts', fn: 'parseFocusRef', n: 1, status: 'runtime' },
+  { file: 'engine/itemAssign.ts', fn: 'itemOfAssign', n: 0, status: 'runtime', why: 'R1 step 4: built from COURSE_IDS (+ LEGACY_JAZZ) by owner.ts courseIdAlternation' },
+  { file: 'engine/repertoire.ts', fn: 'parseRepLesson', n: 0, status: 'runtime', why: 'R1 step 4: built from COURSE_IDS (+ LEGACY_JAZZ) by owner.ts courseIdAlternation' },
+  { file: 'engine/repLibrary.ts', fn: 'parsePieceKey', n: 0, status: 'runtime', why: 'R1 step 4: built from COURSE_IDS (+ LEGACY_JAZZ) by owner.ts courseIdAlternation' },
+  { file: 'engine/styleFocus.ts', fn: 'parseFocusRef', n: 0, status: 'runtime', why: 'R1 step 4: built from COURSE_IDS (+ LEGACY_JAZZ) by owner.ts courseIdAlternation' },
   { file: 'engine/sessionIds.ts', fn: 'SESSION_COURSES', n: 0, status: 'runtime', why: 'a literal list joined into five session-id regexes; server twin toneturn_test_of' },
 ];
 /** Classifiers no probe can reach without vi.mock: their text is pinned (a change fails here and is reviewed with the spec). */
@@ -1316,7 +1316,13 @@ describe('R3 course wiring: every course is handled explicitly everywhere', () =
 
   it('ratchet: the 8 table lookups with a piano / keys / Ear fallback are exactly the inventory', () => {
     expect(sorted(countByFile(FALLBACK_RE))).toEqual(sorted(sumByFile(FALLBACK_SITES)));
-    expect(coverage(FALLBACK_SITES).total).toBe(8);
+    expect(coverage(FALLBACK_SITES).total).toBe(2); // 8 before R1 step 4 named six as BOUNDARY_DEFAULTS
+    // CR-FALLBACK-1: what is left is not keyed by course (themeGlyph by Ear theme, iconOf by path domain)
+    expect(Object.keys(countByFile(FALLBACK_RE)).sort()).toEqual(['content/openers.ts', 'ui/Path.tsx']);
+    // CR-ASSERT-1 (D5): an unregistered course throws in tests; normCourse at the boundary answers null
+    expect(() => mustCourse('sax' as CourseId)).toThrow(/unknown course sax/);
+    expect(normCourse('sax')).toBeNull();
+    expect(mustCourse('bass')).toBe('bass');
   });
 
   it('ratchet: the course lists inside regexes are exactly the inventory, and the unreachable classifiers are pinned', () => {
@@ -1384,7 +1390,7 @@ describe('R3 course wiring: every course is handled explicitly everywhere', () =
     for (const s of all.filter((x) => x.status === 'runtime')) expect(covered.has(`${s.file} ${s.fn}`), `${s.file} ${s.fn}`).toBe(true);
     for (const k of covered) expect(all.some((s) => `${s.file} ${s.fn}` === k), k).toBe(true);
     expect(coverage(PREFIX_SITES)).toEqual({ total: 0, runtime: 0, static: 0, needsR1: 0, notCourse: 0 }); // before R1 step 3: 55, 44, 0, 10, 1; after 3(a): 36, 26, 0, 9, 1; 3(b): 24, 14, 0, 9, 1; 3(c): 16, 9, 0, 6, 1; 3(d): 10, 4, 0, 5, 1
-    expect(coverage(FALLBACK_SITES)).toEqual({ total: 8, runtime: 4, static: 2, needsR1: 0, notCourse: 2 });
+    expect(coverage(FALLBACK_SITES)).toEqual({ total: 2, runtime: 0, static: 0, needsR1: 0, notCourse: 2 }); // before R1 step 4: 8, 4, 2, 0, 2
   });
 
   it('family classifiers: the edge rows answer exactly what they answer today (wrong answers included)', () => {

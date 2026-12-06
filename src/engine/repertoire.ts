@@ -18,6 +18,10 @@ import { STANDARD_CHANGES } from './standards';
 import { voiceSong } from './voiceSongs';
 import type { ChartVoicing, CompRhythm } from './drills/chartDrills';
 import type { GuitarStdRhythm, GuitarStdVoicing } from './drills/guitarJazz';
+import { LEGACY_JAZZ } from './courses';
+import { courseIdAlternation } from './registry/owner';
+/** rep-<course>-<piece>: every course, and the legacy jazz course (§2.2.2). */
+const REP_LESSON_RE = new RegExp(`^rep-(${courseIdAlternation(LEGACY_JAZZ)})-(.+)$`);
 
 type Bi = { en: string; he: string };
 
@@ -339,7 +343,7 @@ export const REP_LEARNED = 0.8;
 
 /** The course and item of a result id, when it is one. */
 export function parseRepLesson(lessonId: string): { course: RepCourse; id: string } | null {
-  const m = /^rep-(ear|jazz|voice|keys|guitar|bass|drums)-(.+)$/.exec(lessonId);
+  const m = REP_LESSON_RE.exec(lessonId);
   return m ? { course: m[1] as RepCourse, id: m[2] } : null;
 }
 

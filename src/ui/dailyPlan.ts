@@ -59,6 +59,7 @@ import { sourcesFromRows } from '../engine/axisWrite';
 import { courseView } from '../engine/progressView';
 import { REP_REVIEW_DAYS } from '../engine/repLibrary';
 import { axisOf as voiceAxisDef } from '../engine/axes';
+import { BOUNDARY_DEFAULTS } from '../engine/registry/owner';
 
 const COVER_KEY = 'toneturn.daCover';
 export function loadCover(): CoverLog {
@@ -139,7 +140,7 @@ const CHAIN_INSTS: Record<string, LadderInst> = { keys: 'piano', guitar: 'guitar
  * source item's own evidence (its closed state in this key or 2 other keys).
  */
 export function daLearner(c: Pick<Ctx, 's' | 'ds' | 'items' | 'course' | 'starts'>, opts: { jazz: boolean; tier: number; fams: FamilyDef[]; /** The levels the selector's catalogue holds (the matrix shape): the chain skips levels not in it (§15.3.1 "available"). */ inShape?: ReadonlySet<string> }): { learner: OfferLearner; areaTier: Record<string, number | null> } {
-  const inst = CHAIN_INSTS[c.course] ?? 'piano';
+  const inst = CHAIN_INSTS[c.course] ?? BOUNDARY_DEFAULTS.chainInstDefault;
   const secs = COURSE_SECTIONS[c.course] ?? [];
   const ranks = sectionRanks(c.course, secs, c.items, 'en');
   const areaTier: Record<string, number | null> = {};
@@ -238,7 +239,7 @@ export function cellItem(cell: MatrixCell, inst: LadderInst, licks: { id: string
 
 /** The area a matrix cell is homed in (daHome.ts: SM §3 family axis, LEVEL_HOME, the 3rds refinement); null = not planned. */
 export function cellAxis(course: CourseId, cell: MatrixCell): string | null {
-  const it = cellItem(cell, CHAIN_INSTS[course] ?? 'piano', []);
+  const it = cellItem(cell, CHAIN_INSTS[course] ?? BOUNDARY_DEFAULTS.chainInstDefault, []);
   if (it.kind === 'lick') return 'improv';
   if (it.kind !== 'rung') return null;
   const sp = cell.level.specs[0] as { kind?: string; ear?: string } | undefined;

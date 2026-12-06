@@ -6,6 +6,7 @@ import type { Goal, PathInput, PathStep, PathFacts, Pack } from './path';
 import type { DomainId } from './rating';
 import type { SkillId } from './lesson';
 import { COURSE_DEFS, COURSE_IDS as REGISTRY_COURSE_IDS, INSTRUMENT_DEFS, type CourseId } from './registry';
+import { BOUNDARY_DEFAULTS } from './registry/owner';
 
 /** SPEC-COURSE-REGISTRY step 2: the course ids and their order come from the registry (src/engine/registry). */
 export type { CourseId };
@@ -52,7 +53,7 @@ const COURSE_DISPLAY: { [C in CourseId]: Omit<CourseDef, 'id'> } = {
 };
 export const COURSES: CourseDef[] = REGISTRY_COURSE_IDS.map((id) => ({ id, ...COURSE_DISPLAY[id] }));
 export const COURSE_IDS: CourseId[] = [...REGISTRY_COURSE_IDS];
-export const courseOf = (id: string | null | undefined): CourseDef => COURSES.find((c) => c.id === normCourse(id)) ?? COURSES[0];
+export const courseOf = (id: string | null | undefined): CourseDef => COURSES.find((c) => c.id === (normCourse(id) ?? BOUNDARY_DEFAULTS.activeCourseDefault))!;
 
 /** The areas a course's workout may draw "area" blocks from (the path itself is already the course's). */
 export const COURSE_AREAS: Record<CourseId, DomainId[]> = {

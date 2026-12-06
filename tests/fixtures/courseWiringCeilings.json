@@ -59,7 +59,7 @@
    "engine/drills/plan.ts": 6,
    "engine/drills/stages.ts": 1,
    "engine/drills/taskBrief.ts": 4,
-   "engine/encore/assign.ts": 5,
+   "engine/encore/assign.ts": 3,
    "engine/encore/community.ts": 2,
    "engine/encore/connect.ts": 1,
    "engine/encore/gifts.ts": 1,
@@ -73,8 +73,7 @@
    "ui/BassWrite.tsx": 1,
    "ui/ClassicalLibrary.tsx": 1,
    "ui/Compete.tsx": 1,
-   "ui/dailyPlan.ts": 2,
-   "ui/drillAreas.ts": 2,
+   "ui/drillAreas.ts": 1,
    "ui/DrillCreator.tsx": 3,
    "ui/Drills.tsx": 24,
    "ui/encore/Challenge.tsx": 4,
@@ -309,12 +308,7 @@
    "engine/offer/gate.ts": 1,
    "engine/workout2.ts": 3
   },
-  "courseIdInRegex": {
-   "engine/itemAssign.ts": 1,
-   "engine/repertoire.ts": 1,
-   "engine/repLibrary.ts": 1,
-   "engine/styleFocus.ts": 1
-  },
+  "courseIdInRegex": {},
   "courseMembership": {
    "engine/courses.ts": 5,
    "engine/drills/guitar.ts": 1,

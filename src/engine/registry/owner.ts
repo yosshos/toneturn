@@ -3,7 +3,7 @@
 // KNOWN_GAP (index.ts), marked at its branch, and fixed alone in step 13. Imports at runtime only ./index (CR-IMPORT-1);
 // never a catalogue, an adapter or a table. A prefix check here is `startsWith(<registry prefix>)`, so the R3 ratchets see
 // no course prefix outside the registry.
-import { COURSE_DEFS, COURSE_IDS, INSTRUMENT_DEFS, INSTRUMENT_IDS, UNOWNED_FAMILIES, type CourseId, type HubInst, type IdsIn, type InstrumentDef, type InstrumentId, type KnownGap } from './index';
+import { COURSE_DEFS, COURSE_IDS, INSTRUMENT_DEFS, INSTRUMENT_IDS, UNOWNED_FAMILIES, type CourseEntry, type CourseId, type HubInst, type IdsIn, type InstrumentDef, type InstrumentId, type KnownGap } from './index';
 
 type KeyInst = IdsIn<'inKeyInstrument'>; // not keyMastery's KeyInstrument (that one derives from here)
 type Fam = { family: string };
@@ -207,3 +207,38 @@ export const phraseItem = (itemId: string): KeyInst | null => (PHRASE_RE.exec(it
 /** keyMastery.ts skillInstrument (its phrase half): the raw, unchecked segment of `licks:phrase:<inst>` (licks:phrase:sax
  *  → 'sax', where phraseItem answers null: two views, because today they disagree, S10); null = not a phrase skill. */
 export const phraseSkill = (skill: string): string | null => (skill.startsWith('licks:phrase:') ? skill.split(':')[2] : null);
+
+// ── step 4: the named boundary defaults (D5), and the asserts inside the wiring ──
+/** D5: the only fallbacks, each named, each today's value. Data from outside (old storage, a teacher's link, server
+ *  metrics) passes through one of these before the wiring. chainInstDefault and drillCourseDefault are not boundaries
+ *  in the strict sense (an ear / voice course has no chain instrument; an unknown Drill instrument has no course): they
+ *  are named here so the value does not move, until step 6 / 7 give those tables a row per course. */
+export const BOUNDARY_DEFAULTS = {
+  /** A missing or unknown course id (stored settings, a link): the Ear course (courses.ts courseOf). */
+  activeCourseDefault: 'ear',
+  /** An Encore wire character with no instrument (a teacher's link, server metrics; assign.ts:156, :383). Not a gap. */
+  phraseWireDefault: 'piano',
+  /** A daily-plan course with no chain instrument (ear, voice; dailyPlan.ts daLearner, cellAxis). */
+  chainInstDefault: 'piano',
+  /** A Drill instrument with no course (drillAreas.ts drillCourseOf). */
+  drillCourseDefault: 'keys',
+} as const;
+
+/** D5: in development and tests an unregistered id throws; in production it is logged and passed through (today's value). */
+function assertOr<T>(ok: boolean, what: string, v: T): T {
+  if (ok) return v;
+  const msg = `registry: ${what}`;
+  if (!(import.meta as { env?: { PROD?: boolean } }).env?.PROD) throw new Error(msg);
+  console.error(msg);
+  return v;
+}
+/** A course id the registry knows (CR-ASSERT-1: mustCourse('sax' as CourseId) throws; normCourse('sax') is null). */
+export const mustCourse = (c: CourseId): CourseId => assertOr(Object.prototype.hasOwnProperty.call(COURSE_DEFS, c), `unknown course ${String(c)}`, c);
+/** An instrument id the registry knows. */
+export const mustInstrument = (i: InstrumentId): InstrumentId => assertOr((INSTRUMENT_IDS as readonly string[]).includes(i), `unknown instrument ${String(i)}`, i);
+/** A course's registry row (mustCourse inside). */
+/** A regex alternation of every course id (registry order) plus the legacy ids given (§2.2.2, step 4): a registered
+ *  course is in every list built from it, where a literal list answered null for a course it did not name. */
+export const courseIdAlternation = (...legacy: string[]): string => [...COURSE_IDS, ...legacy].join('|');
+export const courseEntry = (c: CourseId): CourseEntry => COURSE_DEFS[mustCourse(c)];
+

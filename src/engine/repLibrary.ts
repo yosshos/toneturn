@@ -13,6 +13,10 @@ import { ladderStyleOf, type PathView } from './path';
 import type { StyleId } from './styles';
 import { REAL_TUNES, realTuneById, type RealTune } from '../content/realMusic';
 import { guitarStrummable, tuneChart } from './realTunes';
+import { LEGACY_JAZZ } from './courses';
+import { courseIdAlternation } from './registry/owner';
+/** rep:<course>:<piece>: every course, and the legacy jazz course (§2.2.2). */
+const PIECE_KEY_RE = new RegExp(`^rep:(${courseIdAlternation(LEGACY_JAZZ)}):(.+)$`);
 
 type Bi = { en: string; he: string };
 
@@ -30,7 +34,7 @@ export interface PieceRef {
 export const pieceKey = (r: PieceRef): string => (r.kind === 'rep' ? `rep:${r.course}:${r.id}` : `${r.kind}:${r.id}`);
 export function parsePieceKey(k: string | null | undefined): PieceRef | null {
   if (!k) return null;
-  const m = /^rep:(ear|jazz|voice|keys|guitar|bass|drums):(.+)$/.exec(k);
+  const m = PIECE_KEY_RE.exec(k);
   if (m) return { kind: 'rep', course: m[1] as RepCourse, id: m[2] };
   const n = /^(std|chart|tpl|score|rec|tune):(.+)$/.exec(k);
   return n ? { kind: n[1] as PieceKind, id: n[2] } : null;

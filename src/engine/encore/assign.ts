@@ -16,6 +16,7 @@ import { catchTake } from './detect';
 import { chordsFor, draftFrom, type TrimState } from './library';
 import { autoName, defaultPlan, finalHand, itemOf, keyPassed, makePhrase, phraseBars, phraseBeats, PHRASE_PREFIX, planOf, type Hand } from './phrase';
 import type { RawNote, EncoreTake } from './takeSource';
+import { BOUNDARY_DEFAULTS } from '../registry/owner';
 
 type T2 = { en: string; he: string };
 const mod = (n: number) => ((n % 12) + 12) % 12;
@@ -153,7 +154,7 @@ export function decodePhraseRef(ref: string | null | undefined): PhraseAssignmen
       chords: ((o.c as LickChord[]) ?? []).filter((c) => Array.isArray(c) && c.length === 3).map(([r, q, b]) => [mod(Number(r)), String(q), Number(b)] as LickChord),
       rh,
       lh,
-      instrument: CH_INST[String(o.i)] ?? 'piano',
+      instrument: CH_INST[String(o.i)] ?? BOUNDARY_DEFAULTS.phraseWireDefault,
       plan: {
         goalBpm: Math.max(20, Math.min(400, Number(p[0]) || 100)),
         ...(Number(p[1]) ? { startBpm: Number(p[1]) } : {}),
@@ -380,7 +381,7 @@ export function autoMark(score: number | null, strictness: Strictness): Mark {
 /** A submission's key and tempo from its metrics (phrase submissions only). */
 export function submissionKey(metrics: Record<string, unknown> | undefined): { key: number; bpm: number; inst: LickInstrument } | null {
   if (!metrics || metrics.kind !== 'phrase' || typeof metrics.key !== 'number') return null;
-  return { key: mod(metrics.key), bpm: Number(metrics.bpm) || 0, inst: CH_INST[String(metrics.inst ?? 'p')[0]] ?? 'piano' };
+  return { key: mod(metrics.key), bpm: Number(metrics.bpm) || 0, inst: CH_INST[String(metrics.inst ?? 'p')[0]] ?? BOUNDARY_DEFAULTS.phraseWireDefault };
 }
 
 /** The teacher's per-student strip: best score per key among the student's submissions. */
