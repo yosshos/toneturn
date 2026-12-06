@@ -143,6 +143,45 @@ export function familyOwner(x: Fam | Item, o?: { legacy: string; course?: Course
   throw new Error(`familyOwner: unknown legacy view ${o.legacy}`);
 }
 
+// ── step 3 (b)–(e): the drill and family predicates, each the exact answer of the prefix check it replaces ──
+type SpecLike = { family: string; instrument?: string };
+/** The main row a stored value names (MainRowOk: at most one), or null: undefined, or a value with no row ('sax' before
+ *  SAX). Never a variant ('bass' → bass, never upright). */
+function storedRow(v: string | undefined): InstrumentId | null {
+  if (!v || !(INSTRUMENT_IDS as readonly string[]).includes(v)) return null;
+  const i = v as InstrumentId;
+  return INSTRUMENT_DEFS[i].variantOf === null ? i : null;
+}
+/** The course a family's prefix names (the prefix alone: 'g-bass' → guitar), or null (no course prefix). */
+export const familyPrefixCourse = (f: string): CourseId | null => prefixCourse(String(f));
+/** The family's true owner course (familyIds before prefixes: 'g-bass' → bass; the unprefixed piano families → keys), or
+ *  null (custom, transcribe, licks, an unknown prefix). */
+export const familyCourse = (f: string): CourseId | null => ownerCourse(String(f));
+/** The stored instrument the family's true owner plays ('g-bass' → bass), or null (ear / voice owners, no owner). */
+export const familyStored = (f: string): HubInst | null => {
+  const c = familyCourse(f);
+  return c ? mainStored(c) : null;
+};
+/** The stored instrument the family's PREFIX course plays ('g-bass' → guitar), or null. */
+export const familyPrefixStored = (f: string): HubInst | null => {
+  const c = familyPrefixCourse(f);
+  return c ? mainStored(c) : null;
+};
+const kindOfStored = (v: string | null | undefined): InstrumentDef['kind'] | null => {
+  const i = storedRow(v ?? undefined);
+  return i ? INSTRUMENT_DEFS[i].kind : null;
+};
+/** A spec on a stored instrument: its spec.instrument is that value, or its family's true owner plays it ('g-bass' →
+ *  bass). The legacy-exact form of isBassDrill ×2, isBass, isBassTechDrill (`b-` / 'g-bass' / instrument 'bass'),
+ *  isDrumDrill (`d-` / instrument 'drums'), drillInst. Not `spec.instrument ?? owner` (§4.3 drillInstrument): a spec whose
+ *  instrument and family disagree answers true for both today, and step 3 changes no answer. */
+export const specStoredAs = (s: SpecLike, stored: HubInst): boolean => s.instrument === stored || familyStored(s.family) === stored;
+/** A spec on strings on a neck (isGuitarDrill: "on a neck", true for bass too): its stored instrument, or its family's
+ *  prefix course, is a strings-on-neck instrument (`g-` / `b-` / instrument guitar or bass). */
+export const specOnNeck = (s: SpecLike): boolean => kindOfStored(s.instrument) === 'strings-on-neck' || kindOfStored(familyPrefixStored(s.family)) === 'strings-on-neck';
+/** A family whose prefix course plays strings on a neck (`g-` / `b-`, 'g-bass' included). */
+export const familyOnNeck = (f: string): boolean => kindOfStored(familyPrefixStored(f)) === 'strings-on-neck';
+
 /** A family of a drum kit (its true owner's instrument is a kit: today the d- families). */
 export function isKitFamily(f: string): boolean {
   const o = familyOwner({ family: f });

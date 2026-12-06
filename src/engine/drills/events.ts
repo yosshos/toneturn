@@ -4,9 +4,10 @@
 import type { RatingEvent } from '../rating';
 import type { Drill, TakeMetrics } from './types';
 import { tempoBand } from './analyze';
+import { isKitFamily, specOnNeck, specStoredAs } from '../registry/owner';
 
 /** Guitar / bass drills ('g-' families) rate the guitar technique sub-skill. */
-export const isGuitarDrill = (drill: Drill): boolean => drill.spec.family.startsWith('g-') || drill.spec.family.startsWith('b-') || drill.spec.instrument === 'guitar' || drill.spec.instrument === 'bass';
+export const isGuitarDrill = (drill: Drill): boolean => specOnNeck(drill.spec); // "on a neck": true for bass too
 
 /** Difficulty of a take: the tempo band (T1–T7) on the rating scale 600–1600, + a little for hands together. */
 export function drillDifficulty(drill: Drill, m: TakeMetrics): number {
@@ -25,10 +26,10 @@ export function drillScore(drill: Drill, m: TakeMetrics): number {
 }
 
 /** Bass drills (the bass course, the old g-bass starter, any drill for the bass) rate the bass technique sub-skill. */
-export const isBassTechDrill = (drill: Drill): boolean => drill.spec.family.startsWith('b-') || drill.spec.family === 'g-bass' || drill.spec.instrument === 'bass';
+export const isBassTechDrill = (drill: Drill): boolean => specStoredAs(drill.spec, 'bass');
 
 /** Drum drills (the drums course, 'd-' families) rate the drum technique sub-skill. */
-export const isDrumDrill = (drill: Drill): boolean => drill.spec.family.startsWith('d-') || drill.spec.instrument === 'drums';
+export const isDrumDrill = (drill: Drill): boolean => specStoredAs(drill.spec, 'drums');
 
 type Tags = NonNullable<RatingEvent['tags']>;
 /**
@@ -78,7 +79,7 @@ function secondTag(drill: Drill): Tags[number] | null {
   if (f === 'd-notation') return { skill: 'rhythm-reading', sub: drill.notes.some((n) => n.voice && n.voice !== 'snare') ? 'rhythm-reading/drums' : 'rhythm-reading/read', w: 0.4 };
   if (f === 'd-rock' || f === 'd-fills' || f === 'd-funk' || f === 'd-shuffle' || f === 'd-indep' || f === 'd-mideast' || f === 'd-feet' || f === 'd-jazz' || f === 'd-latin') return { skill: 'timing', sub: 'timing/steady', w: 0.3 };
   if (f === 'd-read') return { skill: 'rhythm-reading', sub: drill.notes.some((n) => n.voice && n.voice !== 'snare') ? 'rhythm-reading/drums' : 'rhythm-reading/read', w: 0.4 };
-  if (f.startsWith('d-')) return { skill: 'timing', sub: 'timing/subdivide', w: 0.3 };
+  if (isKitFamily(f)) return { skill: 'timing', sub: 'timing/subdivide', w: 0.3 };
   if (f === 'b-time') return { skill: 'timing', sub: drill.click === '24' || drill.click === 'and' ? 'timing/backbeat' : drill.click === 'one' || drill.click === 'fade' ? 'timing/gap' : 'timing/subdivide', w: 0.4 };
   if (f === 'b-pocket') return { skill: 'timing', sub: 'timing/steady', w: 0.4 };
   if (f === 'b-walk') return { skill: 'cadences', sub: 'cadences/progression', w: 0.3 };

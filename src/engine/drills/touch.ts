@@ -20,6 +20,7 @@ import type { Drill, DrillCalibration, Dyn, ExpNote, Hand, NoteResult, PlayedNot
 import { MT, barsLabel, handTag, ratioText, type L } from '../../i18n/measureText';
 import { analyzePedal, transitions, type PedalEvent } from './pedal';
 import { analyzeMicTouch, type EnvFrame } from './micTouch';
+import { specOnNeck } from '../registry/owner';
 
 export interface TouchFactor {
   sev: number;
@@ -106,7 +107,7 @@ export function levelOfVel(v: number, cal?: DrillCalibration): Dyn {
 const RANK: Record<Dyn, number> = { pp: 0, p: 1, mp: 2, mf: 3, f: 4, ff: 5 };
 
 /** Piano touch (velocity, release) is measured only on a piano by MIDI; guitar / bass velocities come from the mic. */
-export const pianoTouch = (drill: Drill, mic?: boolean): boolean => !mic && drill.spec.instrument !== 'guitar' && drill.spec.instrument !== 'bass' && !drill.spec.family.startsWith('g-') && !drill.spec.family.startsWith('b-') && !drill.sung;
+export const pianoTouch = (drill: Drill, mic?: boolean): boolean => !mic && !specOnNeck(drill.spec) && !drill.sung;
 
 // ───────────────────────────── onsets ─────────────────────────────
 
