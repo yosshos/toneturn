@@ -7,10 +7,11 @@ import { chartOf } from '../engine/bebopVocab';
 import { Icon } from './icons';
 import { isTypingTarget } from './typingTarget';
 import type { IdsIn } from '../engine/registry';
+import { RANGES } from '../engine/instrumentRanges';
 
 type Lang = 'en' | 'he';
 export type Inst = IdsIn<'inDrillCreatorInst'>;
-const REG: Record<Inst, [number, number]> = { piano: [60, 84], guitar: [52, 79], bass: [36, 60] };
+const REG: Record<Inst, readonly [number, number]> = RANGES.solo;
 const TX = {
   en: { title: 'Your chorus', bar: 'Bar', close: 'Close', save: 'Save', reset: 'Suggested', downbeats: 'Chord tone on beat 1', approaches: 'Changes reached by a step', saved: 'Saved' },
   he: { title: 'הכורוס שלכם', bar: 'תיבה', close: 'סגירה', save: 'שמירה', reset: 'מוצע', downbeats: 'צליל אקורד בפעמה 1', approaches: 'החלפות שמגיעים אליהן בצעד', saved: 'נשמר' },

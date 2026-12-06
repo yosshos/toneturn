@@ -8,6 +8,7 @@ import { itemIdVerified } from '../verifiedContent';
 import type { FamilyId, ItemState } from '../drills/types';
 import { familyOwner, idsIn, phraseItem, phraseSkill } from '../registry/owner';
 import type { IdsIn } from '../registry';
+import { INSTRUMENT_NAME, lowerNames } from '../instrumentRanges';
 
 export type KeyStatus = 'untried' | 'weak' | 'ok' | 'strong';
 export type KeyInstrument = IdsIn<'inKeyInstrument'>;
@@ -206,7 +207,8 @@ export function instrumentKeys(items: Record<string, ItemState> | ItemState[], n
   return out;
 }
 
-const INST: Record<KeyInstrument, Bi> = { piano: { en: 'piano', he: 'פסנתר' }, guitar: { en: 'guitar', he: 'גיטרה' }, bass: { en: 'bass', he: 'בס' }, voice: { en: 'voice', he: 'קול' } };
+/** The instrument names in lower case ("on the piano"): INSTRUMENT_NAME, lowered here (SPEC-COURSE-REGISTRY step 6). */
+const INST: Record<KeyInstrument, Bi> = lowerNames(INSTRUMENT_NAME);
 export const instrumentName = (i: KeyInstrument): Bi => INST[i];
 export const keyList = (keys: number[]): string => keys.map((k) => KEY_LABEL[k]).join(', ');
 

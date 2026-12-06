@@ -19,6 +19,7 @@ import { finish as gFinish, place } from './guitar';
 import { drillOf, alt, type BN } from './bass';
 import { PHRASE_KINDS, PHRASE_LEVEL_NAME, PHRASE_OPTIONS, PHRASE_SWING, callBars, earPhrase, levelOfKind, phraseChart, phraseComp, phraseKeyLabel, swingBeat, type EarPhrase } from '../phraseEar';
 import { mod12 } from '../bebopVocab';
+import { RANGES } from '../instrumentRanges';
 
 type T2 = { en: string; he: string };
 type Listen = NonNullable<Drill['listen']>;
@@ -29,7 +30,7 @@ const r6 = (x: number): number => Math.round(x * 1e6) / 1e6;
 export const PHRASE_KEYS = [0, 5, 10, 3, 8, 1, 6, 11, 4, 9, 2, 7];
 
 /** Registers (MIDI) the phrases are written in (each 32 semitones or more, so the widest line fits): the right hand, the neck to fret 16, the bass to fret 16. */
-export const PHRASE_REG = { piano: [55, 88], guitar: [47, 80], bass: [28, 60] } as const;
+export const PHRASE_REG = RANGES.phrase;
 type Inst = keyof typeof PHRASE_REG;
 /** The phrase families. */
 export const PHRASE_FAMILIES = ['k-phrase', 'g-phrase', 'b-phrase'];

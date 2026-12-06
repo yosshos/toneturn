@@ -44,6 +44,7 @@ import { lickById } from '../engine/licks';
 import { parsePieceKey } from '../engine/repLibrary';
 import { repItem } from '../engine/repertoire';
 import { intlTag } from '../i18n/translate';
+import { INSTRUMENT_NAME } from '../engine/instrumentRanges';
 
 type Lang = 'en' | 'he';
 const TX = {
@@ -480,7 +481,7 @@ export function GradingInbox({ detail, lang, t, onChanged }: { detail: ClassDeta
 
 /** Phrase assignments in the teacher's inbox: one row per (assignment, student) with the 12-key strip, the automatic
  * mark from the best score per key and the strictness, and the teacher's override (a mark on the latest submission). */
-const PHRASE_INST = { piano: { en: 'Piano', he: 'פסנתר' }, guitar: { en: 'Guitar', he: 'גיטרה' }, bass: { en: 'Bass', he: 'בס' }, voice: { en: 'Voice', he: 'קול' } } as const;
+const PHRASE_INST = INSTRUMENT_NAME;
 
 export function autoRows(d: ClassDetail) {
   const out: { a: AssignItem; user: string; name: string; req: number[]; strip: Map<number, { score: number; bpm: number }>; done: number; bestBpm: number; minutes: number; passed: boolean; mark: Mark; shown: Mark; overridden: boolean; last: AssignItem['submissions'][number] }[] = [];

@@ -73,10 +73,11 @@ import { GiftIcon, GiftsView } from './Gifts';
 import { Icon } from '../icons';
 import { studioShareCardSvg, svgToPng } from '../studio/shareCard';
 import { LicksHead } from '../LicksHead';
+import { INSTRUMENT_NAME } from '../../engine/instrumentRanges';
 
 const L = (lang: Lang, en: string, he: string) => (lang === 'he' ? he : en);
 const mod = (n: number) => ((n % 12) + 12) % 12;
-const INST: Record<LickInstrument, { en: string; he: string }> = { piano: { en: 'Piano', he: 'פסנתר' }, guitar: { en: 'Guitar', he: 'גיטרה' }, bass: { en: 'Bass', he: 'בס' }, voice: { en: 'Voice', he: 'קול' } };
+const INST: Record<LickInstrument, { en: string; he: string }> = INSTRUMENT_NAME;
 const go = (path: string) => {
   location.hash = `/challenges${path ? `/${path}` : ''}`;
 };

@@ -22,6 +22,7 @@ import { drillOf, alt, type BN } from './bass';
 import {
   LEAD_ITEMS, TIME_GAP, TIME_ITEMS, DIGIT_NAMES, cell3b9, compShells, digitalLine, formLine, leadItemLine, leadItemName, makeItMinor, mod12, swingOnRamp, timeLine, tripletLine, type VLine,
 } from '../bebopVocab';
+import { RANGES } from '../instrumentRanges';
 
 type T2 = { en: string; he: string };
 const t = (en: string, he: string): T2 => ({ en, he });
@@ -39,7 +40,7 @@ export const isVocabKind = (k: string): boolean => VOCAB_KINDS.includes(k);
  * Registers (MIDI): the right hand, the guitar neck (frets 0–15), the bass (frets 0–17). Each spans 32 semitones or
  * more, so a written line up to an octave and a 9th wide always fits by octaves.
  */
-const REG = { piano: [53, 86], guitar: [45, 79], bass: [28, 60] } as const;
+const REG = RANGES.vocab;
 type Inst = keyof typeof REG;
 
 const keyLabel = (key: number, minor?: boolean): string => (minor ? `${MINOR_NAMES[mod12(key)]}m` : NAMES[mod12(key)]);

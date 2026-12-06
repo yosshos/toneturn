@@ -11,6 +11,7 @@ import { chordSymbol } from './chordFinder';
 import { rng } from './topicKit';
 import { earPhrase, phraseComp } from './phraseEar';
 import type { CourseWith } from './registry';
+import { courseRangeKey, RANGES } from './instrumentRanges';
 
 const pc12 = (n: number): number => ((Math.round(n) % 12) + 12) % 12;
 const pick = <T,>(rnd: () => number, xs: readonly T[]): T => xs[Math.floor(rnd() * xs.length)];
@@ -96,7 +97,7 @@ const PB_KEYS = [0, 5, 10, 3, 8, 1, 6, 11, 4, 9, 2, 7];
 /** The phrase kinds (phraseEar.ts) of levels 7–9 and their variants. */
 const PB_TOP: Record<number, { kind: string; ops: number }> = { 7: { kind: 'ph-encl', ops: 5 }, 8: { kind: 'ph-bebop', ops: 3 }, 9: { kind: 'ph-alt', ops: 3 } };
 /** Registers of levels 7–9 per instrument (the phrase-by-ear ladder's). */
-const PB_REG: Record<PlaybackInst, [number, number]> = { keys: [55, 88], guitar: [47, 80], bass: [28, 60] };
+const PB_REG = (c: PlaybackInst): readonly [number, number] => RANGES.phrase[courseRangeKey(c)];
 
 /**
  * Play It Back phrase of a level on an instrument: 1 one note … 6 a jazz line with approach notes and rhythm; past ff,
@@ -110,7 +111,7 @@ export function playbackItem(seed: number, level: number, inst: PlaybackInst = '
     const top = PB_TOP[lv];
     const key = pick(rnd, PB_KEYS);
     const op = Math.floor(rnd() * top.ops);
-    const [lo, hi] = PB_REG[inst];
+    const [lo, hi] = PB_REG(inst);
     const p = earPhrase(top.kind, key, op, lo, hi, `playback:${lv}:${seed}`);
     const backing = phraseComp(p, Infinity, inst === 'bass' ? 48 : 36).map((c) => ({ at: c.beat, len: c.dur, midi: inst === 'bass' ? c.shell : [c.root, ...c.shell] }));
     const notes = p.notes.map((n) => ({ midi: n.p, at: n.beat, len: n.dur }));
