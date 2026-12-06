@@ -4,7 +4,7 @@ Doc status: canonical — the map of every docs/SPEC-*.md and who owns what (202
 
 **How to use.** Check this index before you build anything from a spec. The canonical owners are listed first: for a topic, follow the spec named in "Owner topics" of a canonical row. A **partly superseded** spec may be followed except for the sections its `Doc status:` line names; read those in the new home first. A **superseded** or **historical** spec is reasoning and history only: never build from it. Every spec carries a `Doc status:` line under its title, and `tests/specsIndex.test.ts` checks that line, this table and the pinned versions. When a spec's header version changes, the guard fails until its row here and every row that pins it are re-checked and re-pinned. That failure is the signal to re-read the dependents. "Pins" are the versions of the specs a row's status was judged against.
 
-Counts: 30 canonical, 30 partly superseded, 5 superseded, 5 historical (70 specs).
+Counts: 33 canonical, 30 partly superseded, 5 superseded, 5 historical (73 specs).
 
 ## Who owns what
 
@@ -50,6 +50,7 @@ Counts: 30 canonical, 30 partly superseded, 5 superseded, 5 historical (70 specs
 | `SPEC-LICKS-IN-IMPROV.md` | canonical | — | licks used in improvisation | — | `SPEC-PROGRESS-MODEL.md` v12.18 |
 | `SPEC-PIECE.md` | canonical | — | piece coach | — | — |
 | `SPEC-SESSION-SUMMARY.he.md` | canonical | v1 | the end-of-session summary for take-based practice (piece coach first, then drills and the key session): progress words (tempo on one passage, new bars, share of the piece and its tempo, accuracy first → last), before → now bar map and per-take line, weak bars with a practise action, the next session from the coach, the learner's own pace, the per-piece day streak (5 active minutes or one clean take a local day) and badge P06 Steady Piece; the open session kept in the stored piece | — | `SPEC-BADGES.md` v13.9 |
+| `SPEC-PRACTICE-DIARY-2.he.md` | canonical | v1 | the Practice diary's deeper self-practice view, draft 1 (not for build before the owner answers): tap-a-day detail panel (day timeline, share bar by category, per-exercise rows with keys, tempo range, accuracy, clean share and time, pieces with their share of the day), range summary under the daily columns (average session, split by practice category, tempo-raise rate per category), the closed practice-category table, on-device recording additions (ItemDay lo/hi/as/an/w, ledger day timeline `tl`, piece SessionStat tempo), teacher-view parity P1–P15 by reusing TV's pure functions, the shared `confirmedTempo` helper (proposed for TV §3.3 too), the shared chart-axis rule | — | `SPEC-TEACHER-VIEW.md` v32.5; `SPEC-SESSION-SUMMARY.he.md` v1 |
 | `SPEC-PRACTICE-IA-3.md` | canonical | — | Practice page structure | — | `SPEC-PROGRESS-MODEL.md` v12.18 |
 | `SPEC-PRACTICE-KEYS.md` | canonical | — | practice by topic and by key taxonomy | — | `SPEC-PROGRESS-MODEL.md` v12.18 |
 | `SPEC-RBI-ROTATION.md` | canonical | — | rule-based improv scale rotation | — | — |
