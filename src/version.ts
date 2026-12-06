@@ -18,6 +18,12 @@ export interface ChangeEntry {
 /** Newest first. Keep entries short and player-facing. */
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.189.0',
+    date: '2026-12-06',
+    en: ['Course registry, third stage: one default instrument, one table of instrument names and ranges, and every course table must answer for every course (nothing changes on screen)'],
+    he: ['רישום הקורסים, שלב שלישי: כלי ברירת מחדל אחד, טבלה אחת של שמות וטווחי כלים, וכל טבלת קורסים חייבת לענות לכל קורס (בלי שינוי במסך)'],
+  },
+  {
     version: '0.188.0',
     date: '2026-12-06',
     en: ['One day everywhere: passing a level on two days, the cold check, practice history and weeks all follow your local calendar day (before, some counted by UTC, so takes after midnight could land on the wrong day)'],
