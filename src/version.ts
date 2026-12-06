@@ -18,6 +18,12 @@ export interface ChangeEntry {
 /** Newest first. Keep entries short and player-facing. */
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.190.0',
+    date: '2026-12-06',
+    en: ['Key session: a short brief on every change of hands or shape, and the demo plays exactly what it says; the count-in starts by itself after the brief', 'No more lag bar after every note; the beat squares are redrawn in the Paper look and hidden while a demo plays', 'The whole hands-together system fits one phone screen; the cursor stops on the last note and pages on two-octave takes', 'A wrong note is drawn in red at its own pitch with the written note hollow, and named in the key (F sharp in C major, never G flat)', 'One short feedback line, no raw codes like (+34 more); running ahead of the click is named and does not drop the tempo', 'Green notes are never judged Not yet; Toni says one English line and finishes before the count-in', 'Piece coach: a take with a wrong note is not counted clean, that bar is listed, and the summary shows XP and streak', 'Tempo: the start uses both hands, an octave-shifted correct take or one or two slips hold the tempo, a real miss drops one metronome mark'],
+    he: ['תרגול לפי סולם: הסבר קצר בכל החלפת ידיים או צורה, וההדגמה מנגנת בדיוק את מה שכתוב; הספירה נכנסת לבד אחרי ההסבר', 'אין יותר פס אחרי כל תו; ריבועי הפעמות עוצבו מחדש בשפת הנייר ומוסתרים בזמן הדגמה', 'כל המערכת של שתי הידיים נכנסת במסך טלפון אחד; הסמן נעצר על התו האחרון ומדפדף בשתי אוקטבות', 'תו שגוי מצויר באדום בגובה שלו והתו הכתוב חלול, ושמו לפי הסולם (פה דיאז בדו מז׳ור, לא סול במול)', 'שורת משוב אחת קצרה, בלי קודים כמו (+34 more); ריצה לפני הקליק נקראת בשמה ולא מורידה טמפו', 'תווים ירוקים לא נשפטים כעוד לא; טוני אומר משפט אחד באנגלית ומסיים לפני הספירה', 'מאמן היצירות: טייק עם תו שגוי לא נספר נקי, התיבה מופיעה ברשימה, והסיכום מראה XP ורצף', 'טמפו: ההתחלה לפי שתי הידיים, נגינה נכונה באוקטבה אחרת או טעות אחת-שתיים לא מורידות טמפו, וטעות אמיתית מורידה סימון מטרונום אחד'],
+  },
+  {
     version: '0.189.0',
     date: '2026-12-06',
     en: ['Course registry, third stage: one default instrument, one table of instrument names and ranges, and every course table must answer for every course (nothing changes on screen)'],
