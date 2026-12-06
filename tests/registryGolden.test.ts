@@ -12,15 +12,19 @@
 //   1 classifiers: every catalogue family + the R3 edge ids + lick / phrase ids, through every classifier of §2.2 / §2.2.1;
 //     the key games × 4 prefixes; the regex-list probes of §2.2.2 per course (+ a fake 'sax'); courseOfInstrument;
 //     drillEvents(...)[0].tags of the first item of each family's first level.
-//   2 path: buildPath(courseInput(...)) per course × examPrep × jazzFocus (fresh learner, and one that plays everything);
+//   2 path: buildPath(courseInput(...)) per course × examPrep × jazzFocus × the spec's 3 fixed learners (fresh; one that plays
+//     everything; one mid-course: ratings, the course's ladder families, the first unit's steps done; bass also upright);
 //     coursesFromProfile per goal × plays.
 //   3 speed: benchNps / speedNps per tier × instrument, tierBounds, courseTopTier.
 //   4 level test: instrumentOfCourse, strandsFor (upright on / off), familiesOfStrand.
 //   5 tables: the per-course tables of courses.ts, DA_COURSES; stylesFor and normFocus per style × course.
 //   6 boundaries: decodePhraseRef / submissionKey per wire character, normCourse per stored string.
 //   7 pure UI: courseRows, COURSE_GAMES, COURSE_GAME_CAT, drillCourseOf.
+//   8 badges and areas: per course, 3 fixed progresses (empty, started in the course, wide across every course and the
+//     edge families): the badges earned (key@date) and next up, areaOf of every item, and the day snapshot.
 //   9 daily plans missing from daGolden: voice, drums, and bass per bassTuning (+ the legacy `tuning: 'upright'` key).
-// Part 8 (badges and areas per course) is not recorded yet (deferred; see the R1 build report).
+// Parts 2 (the mid learner) and 8 were added after step 3(a) and recorded on the tree BEFORE any registry change
+// (4e3d1dae, in a temporary worktree), never from changed code.
 import { describe, expect, it } from 'vitest';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -57,8 +61,15 @@ import { STYLE_IDS, stylesFor } from '../src/engine/styles';
 import { COURSE_GAMES, courseRows } from '../src/ui/courseRows';
 import { COURSE_GAME_CAT } from '../src/ui/Arcade';
 import { daPlan } from '../src/ui/dailyPlan';
-import type { Drill, TakeMetrics } from '../src/engine/drills/types';
+import type { Drill, ItemState, TakeMetrics } from '../src/engine/drills/types';
 import type { PathView } from '../src/engine/path';
+import { ladderFamiliesFor } from '../src/engine/ladderFacts';
+import { itemIdOf as specItemId } from '../src/engine/drills/generate';
+import { evaluateBadges } from '../src/engine/badgeEngine';
+import { NO_SOCIAL } from '../src/engine/badgeTypes';
+import { areaOf, daySnapshot } from '../src/engine/snapshot';
+import { DEFAULT_SETTINGS, emptyProgress, type LessonResult, type Progress } from '../src/storage/progress';
+import { levelLogRowId } from '../src/storage/axisRows';
 
 const DIR = new URL('./fixtures/registryGolden/', import.meta.url);
 type Rows = Record<string, unknown>;
@@ -143,6 +154,22 @@ const pathSummary = (v: PathView) => ({
   progress: v.progress,
   units: v.units.map((u) => `${u.id}[${(u as { status?: string }).status}]: ${u.steps.map((s) => `${s.step.id}=${s.state}`).join(' ')}`),
 });
+const MID_AT = '2026-11-05T10:00:00Z';
+const rating = (r: number, n: number) => ({ r, n, correct: Math.round(n * 0.7), recent: [] });
+function midInput(c: CourseId, ep: boolean, jf: boolean, tuning?: string): PathInput {
+  const ladderFamilies = ladderFamiliesFor(c, {} as never, tuning);
+  const b0: PathInput = {
+    ...base,
+    plays: ['keys', 'guitar', 'bass', 'drums', 'voice'],
+    minutes: 20,
+    ratings: { intervals: rating(1250, 40), chords: rating(1150, 30), degrees: rating(1300, 50), rhythm: rating(1200, 25), pitch: rating(1350, 60) } as never,
+    ladderFamilies,
+  };
+  const first = buildPath(courseInput(b0, c, ep, jf));
+  const done = (first.units[0]?.steps ?? []).slice(0, 3).map((s) => s.step.id);
+  const steps = Object.fromEntries(done.map((id, i) => [id, { stars: 3 - (i % 2), at: MID_AT, times: 2 }]));
+  return courseInput({ ...b0, facts: { steps } }, c, ep, jf);
+}
 function part2(): Rows {
   const out: Rows = {};
   const learners: [string, PathInput][] = [
@@ -153,6 +180,12 @@ function part2(): Rows {
     for (const c of COURSE_IDS)
       for (const ep of [false, true])
         for (const jf of [false, true]) out[`path|${lid}|${c}|exam=${ep}|jazz=${jf}`] = safe(() => pathSummary(buildPath(courseInput(b, c, ep, jf))));
+  // the third learner (§8.2): mid-course, with ratings, the course's ladder families and the first unit's steps done
+  for (const c of COURSE_IDS)
+    for (const tuning of c === 'bass' ? [undefined, 'upright'] : [undefined])
+      for (const ep of [false, true])
+        for (const jf of [false, true])
+          out[`path|mid${tuning ? `-${tuning}` : ''}|${c}|exam=${ep}|jazz=${jf}`] = safe(() => pathSummary(buildPath(midInput(c, ep, jf, tuning))));
   const GOALS: (Goal | undefined)[] = [undefined, 'general', 'sing', 'jazz', 'read', 'guitar', 'producer', 'exam', 'maqam'];
   const PLAYS = [[], ['keys'], ['piano'], ['guitar'], ['bass'], ['drums'], ['voice'], ['keys', 'guitar', 'bass', 'drums', 'voice'], ['sax'], ['winds']];
   for (const g of GOALS) for (const p of PLAYS) out[`profile|${g ?? '-'}|${p.join('+') || '-'}`] = coursesFromProfile(g, p);
@@ -252,7 +285,74 @@ function part9(): Rows {
   return out;
 }
 
-const PARTS: Record<string, () => Rows> = { '1-classifiers': part1, '2-path': part2, '3-speed': part3, '4-levelTest': part4, '5-tables': part5, '6-boundaries': part6, '7-ui': part7, '9-dailyPlans': part9 };
+// ───────────────────────────── part 8: badges and areas ─────────────────────────────
+const NOW8 = new Date('2026-12-04T12:00:00Z');
+const AT8 = ['2026-11-20T10:00:00.000Z', '2026-11-25T10:00:00.000Z', '2026-12-01T10:00:00.000Z'];
+const COURSE_INST: Partial<Record<CourseId, 'piano' | 'guitar' | 'bass' | 'drums'>> = { keys: 'piano', guitar: 'guitar', bass: 'bass', drums: 'drums' };
+function stateOf(itemId: string, family: string, key: number, i: number): ItemState {
+  const at = AT8[i % AT8.length];
+  return {
+    itemId, family: family as ItemState['family'], key, hands: 'RL', cleanBpm: 100, goalBpm: 100, targetBpm: 100, streak: 3, fails: 0,
+    ewma: { cv: 0.04, sd: 0.01, vsd: 0, hands: 0.02, acc: 0.98 }, takes: 6, last: at,
+    history: [{ at, bpm: 100, cv: 0.04 }], passLog: [{ at, bpm: 100 }, { at, bpm: 100 }, { at, bpm: 102 }],
+  };
+}
+/** Items of a course: the first item of the first two levels of its first three families (instrument courses), the
+ *  first three vocal programmes (voice); none for Ear (its progress is lesson results). */
+function courseItems(c: CourseId): ItemState[] {
+  const out: ItemState[] = [];
+  const inst = COURSE_INST[c];
+  if (inst)
+    for (const f of families(inst).slice(0, 3))
+      for (const l of f.levels.slice(0, 2)) {
+        const d = levelDrills(l, 'fifths-up')[0];
+        if (d) out.push(stateOf(specItemId(d.spec), f.id, d.spec.key ?? 0, out.length));
+      }
+  if (c === 'voice') for (const f of VOICE_FAMILIES.slice(0, 3)) out.push(stateOf(`${f.id}:x:0`, f.id, 0, out.length));
+  return out;
+}
+const EDGE_ITEMS = (): ItemState[] => ['g-bass', 'b-up-arco', 'licks', 'transcribe', 'custom', 'v-game-rootsear', 'k-game-rootsear', 'd-first'].map((f, i) => stateOf(itemIdOf(f), f, 0, i));
+function lessons(n: number, course: CourseId): LessonResult[] {
+  return Array.from({ length: n }, (_, i) => ({
+    lessonId: `topic:intervals:${1 + (i % 3)}`, lessonVersion: 1, sessionId: `s-${course}-${i}`, completedAt: AT8[i % AT8.length],
+    firstTry: 8, total: 10, xp: 20, missed: [], course,
+    items: [{ id: `q${i}`, skill: 'intervals', difficulty: 1000 + i * 20, correct: i % 3 !== 0, tag: 'x' }],
+  })) as LessonResult[];
+}
+function progressOf(kind: 'empty' | 'started' | 'wide', c: CourseId): Progress {
+  const p = emptyProgress();
+  if (kind === 'empty') return p;
+  const items = kind === 'started' ? courseItems(c) : [...COURSE_IDS.flatMap(courseItems), ...EDGE_ITEMS()];
+  const history = kind === 'started' ? (c === 'ear' ? lessons(6, c) : []) : COURSE_IDS.flatMap((x) => lessons(2, x));
+  // measured level-ups (the L badges, per course): Level 2 in the course's main area and the course level 1
+  const ups = (x: CourseId) => [
+    { id: `${x}:${x === 'ear' ? 'pitch' : 'technique'}:2`, course: x, area: x === 'ear' ? 'pitch' : 'technique', from: -1, to: 2, at: AT8[2], day: '2026-12-01' },
+    { id: `${x}:*:1`, course: x, area: '*', from: 0, to: 1, at: AT8[2], day: '2026-12-01' },
+  ];
+  const axisRows = Object.fromEntries((kind === 'started' ? [c] : COURSE_IDS).map((x) => [levelLogRowId(x), { kind: 'levels', ups: ups(x) }]));
+  return { ...p, drillItems: Object.fromEntries(items.map((st) => [st.itemId, st])), history, axisRows, stats: { days: ['2026-11-20', '2026-11-25', '2026-12-01'], goodSessions: 3, xpByDay: { '2026-12-01': 60 } } } as Progress;
+}
+function part8(): Rows {
+  const out: Rows = {};
+  for (const c of COURSE_IDS)
+    for (const kind of ['empty', 'started', 'wide'] as const) {
+      const p = progressOf(kind, c);
+      const s = { ...DEFAULT_SETTINGS, activeCourse: c, courses: [...COURSE_IDS] } as Settings;
+      const ev = safe(() => evaluateBadges(p, s, NO_SOCIAL, NOW8));
+      out[`badges|${c}|${kind}`] = typeof ev === 'string' ? ev : {
+        earned: ev.earned.map((e) => `${e.key}@${e.at}`).sort(),
+        next: ev.next.map((n) => `${n.def.id}${n.inst ? `:${n.inst}` : ''}#${n.tier}`),
+      };
+      if (kind !== 'empty' && (c === 'ear' || kind === 'started')) {
+        const items = p.drillItems ?? {};
+        out[`areas|${c}|${kind}`] = Object.fromEntries(Object.values(items).map((st) => [st.itemId, areaOf(st)]));
+        out[`snapshot|${c}|${kind}`] = safe(() => daySnapshot('2026-12-01', items));
+      }
+    }
+  return out;
+}
+
+const PARTS: Record<string, () => Rows> = { '1-classifiers': part1, '2-path': part2, '3-speed': part3, '4-levelTest': part4, '5-tables': part5, '6-boundaries': part6, '7-ui': part7, '8-badges': part8, '9-dailyPlans': part9 };
 const norm = (x: unknown) => JSON.parse(JSON.stringify(x));
 
 describe('registryGolden (SPEC-COURSE-REGISTRY §8.2, CR-GOLD-2)', () => {
