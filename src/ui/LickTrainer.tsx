@@ -25,7 +25,7 @@ import { BrowserPitchCapture } from '../speech/pitchCapture';
 import { listenLoop } from './listenLoop';
 import { DrillTake, MarkLegend, TakeResult } from './DrillTake';
 import { theoryForLick } from './TheoryHelp';
-import { HF_OFF, hfStep, useHandsFree } from './handsFree';
+import { HF_OFF, hfFresh, hfStep, useHandsFree } from './handsFree';
 import { slowerBpm } from '../engine/drills/tempoRule';
 import { notesPerBeat as npbOf } from '../engine/drills/analyze';
 import { loadQueueAt, queueRunKey, saveQueueAt, clearQueueAt } from '../storage/coachRun';
@@ -177,7 +177,7 @@ export function LickRun({ lang, settings, l, inst, queue, items, onTake, onEnd, 
   const hidden = byEar && !earNow.taken && !earNow.revealed;
   const go = (j: number, auto = false) => {
     hfx.stop();
-    hfx.miss.current = 0;
+    hfx.miss.current = hfFresh();
     setRes(null);
     if (j >= queue.length) {
       if (qKey) clearQueueAt(qKey);
@@ -211,9 +211,9 @@ export function LickRun({ lang, settings, l, inst, queue, items, onTake, onEnd, 
     if (hfOn) {
       // the last (or only) lick of the list stays until it reaches its target tempo, climbing; then the run ends
       const nx = queue[i + 1];
-      const p = hfStep(m, { raise: lad.next.action === 'raise' ? lad.next.bpm : null, miss: hfx.miss, next: nx ? { en: l(nx).name.en, he: l(nx).name.he } : null, stay: !nx && !lad.targetReached, bpm });
+      const p = hfStep(m, { raise: lad.next.action === 'raise' ? lad.next.bpm : null, mem: hfx.miss, itemId: drill.itemId, next: nx ? { en: l(nx).name.en, he: l(nx).name.he } : null, stay: !nx && !lad.targetReached, bpm, start: drill.startBpm });
       // a slower redo at the graded drop (§9.2a, hfStep `bpm`)
-      const redo = (slower = false) => (setRes(null), setAgain(true), slower && p.bpm !== undefined && setBpm(Math.max(40, p.bpm)), setTake((t) => t + 1));
+      const redo = (slower = false) => (setRes(null), setAgain(true), slower && p.bpm !== undefined && setBpm(p.bpm), setTake((t) => t + 1));
       hfx.schedule(p.line, p.clean, () => (p.step === 'next' ? go(i + 1, true) : redo(p.step === 'slower')));
     }
   };
@@ -233,7 +233,7 @@ export function LickRun({ lang, settings, l, inst, queue, items, onTake, onEnd, 
           {!review && !hfx.hf && <p className="drill-ladder">{res.lad.message[lang]}</p>}
           {/* SPEC-DIAGNOSTIC-FEEDBACK §6.1: the line only (no brief gate, no Show me here) */}
           {res.m.diag && lineShown(res.m.diag) && <DiagLine line={res.m.diag.line} lang={lang} />}
-          <TakeResult m={res.m} lang={lang} onAgain={() => (setRes(null), setAgain(true), setTake((t) => t + 1))} onSlower={() => (setRes(null), setAgain(true), setBpm((b) => slowerBpm(b, npbOf(drill), 40)), setTake((t) => t + 1))} onNext={() => go(i + 1)} extra={!review && !noShare && sub === 'vocab' && res.m.verdict === 'clean' ? <LickShareButton compact lang={lang} info={{ title: lick.name[lang], key: kName(drill.spec.key, isMinorLick(lick)), bpm: Math.round(res.m.bpm || res.bpm), drill, by: settings.nickname, level: lick.level }} /> : undefined} />
+          <TakeResult m={res.m} lang={lang} onAgain={() => (setRes(null), setAgain(true), setTake((t) => t + 1))} onSlower={() => (setRes(null), setAgain(true), setBpm((b) => slowerBpm(b, npbOf(drill), drill.startBpm)), setTake((t) => t + 1))} onNext={() => go(i + 1)} extra={!review && !noShare && sub === 'vocab' && res.m.verdict === 'clean' ? <LickShareButton compact lang={lang} info={{ title: lick.name[lang], key: kName(drill.spec.key, isMinorLick(lick)), bpm: Math.round(res.m.bpm || res.bpm), drill, by: settings.nickname, level: lick.level }} /> : undefined} />
           {/* Owner 2026-11-22: a clean take at a tempo offers a small share (the lick, the key, ♩N) in the actions row. */}
           {debrief?.(res.m)}
         </div>

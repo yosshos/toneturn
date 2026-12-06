@@ -23,8 +23,8 @@ export function barOfBeat(drill: Drill, beat: number): number {
 const inRange = (b: number, a: number, z: number) => b >= a - 1e-6 && b < z - 1e-6;
 
 /** The loop take's tempo: two of the one rule's drops under the take's (§9.2b, tempoRule missBpm "two" — about 10 % at
- *  a slow tempo, less when fast), never under ♩30. `npb`: the drill's notes per beat. */
-export const loopBpm = (bpm: number, npb = 2): number => slowerBpm(bpm, npb);
+ *  a slow tempo, less when fast), never under the drill's start tempo (tempoRule floorBpm). `npb`: the drill's notes per beat. */
+export const loopBpm = (bpm: number, npb: number, start: number | undefined): number => slowerBpm(bpm, npb, start);
 /** Clean loop passes before "Whole item" (COURSE-FEEDBACK-UI §4.1). */
 export const LOOP_PASSES = 2;
 

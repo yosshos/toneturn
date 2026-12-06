@@ -59,8 +59,10 @@ describe('sliceDrill', () => {
     expect(Math.min(...s.notes.map((n) => n.beat))).toBeGreaterThanOrEqual(0);
   });
   it('the loop tempo is 10 % slower, two clean passes', () => {
-    expect(loopBpm(80)).toBe(72);
-    expect(loopBpm(31)).toBe(30);
+    expect(loopBpm(80, 2, undefined)).toBe(72);
+    expect(loopBpm(31, 2, undefined)).toBe(30);
+    // review 2026-12-06 #7: never under the drill's start tempo (the floor lives in tempoRule)
+    expect(loopBpm(80, 2, 76)).toBe(76);
     expect(LOOP_PASSES).toBe(2);
   });
 });

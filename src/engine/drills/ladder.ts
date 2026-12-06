@@ -8,7 +8,8 @@ export { tempoBand, npsOf, bandOfBpm } from './analyze';
 import { tallyChannel, type Channel } from './channel';
 import { hasDrawTable } from './switchLines';
 import { localDayOf } from '../localDay';
-import { missGrade, stepCtx, tempoStep, type MissGrade } from './tempoRule';
+import { CATCH_UP, dropNps, missGrade, stepCtx, tempoStep, type MissGrade } from './tempoRule';
+import { reachedOf } from './reached';
 
 export type LadderAction = 'again' | 'raise' | 'lower';
 export interface LadderResult {
@@ -276,6 +277,24 @@ export function applyTake(state: ItemState, metrics: TakeMetrics, bpm: number, a
   let action: LadderAction = 'again';
   let message: { en: string; he: string };
   let grade: MissGrade;
+  // §9.2a: the misses in a row count only on one day at one tempo (tempoRule nextMissRun's run): a new day or another
+  // tempo starts the count over; an "almost" clears it (below)
+  const today0 = localDayOf(at);
+  if (s.fails > 0 && (!s.failsAt || s.failsAt.day !== today0 || Math.abs(s.failsAt.bpm - bpm) >= 0.5)) s.fails = 0;
+  // the take graded once, at the speed it was played; today's clean tempo (the day's point in the history) floors a "two"
+  // and is where a "reset" goes, else the item's start (the catch-up share of its reached tempo)
+  const npbT = npbOf(metrics, bpm);
+  const playedNps = (bpm * npbT) / 60;
+  const lastH0 = s.history[s.history.length - 1];
+  const todayClean = lastH0 && !lastH0.kind && localDayOf(lastH0.at) === today0 ? lastH0.bpm : 0;
+  const reached0 = reachedOf(state, Date.parse(at) || Date.now());
+  const gradeOf = (): MissGrade =>
+    missGrade(metrics, {
+      nps: playedNps,
+      run: s.fails > 0 ? { id: s.itemId, run: s.fails, rights: [], bars: null, cleans: 0, nps: playedNps, same: s.fails } : null,
+      ...(todayClean > 0 ? { lastClean: (todayClean * npbT) / 60 } : {}),
+      ...(reached0 > 0 ? { start: (reached0 * CATCH_UP * npbT) / 60 } : {}),
+    });
   if (clean) {
     s.fails = 0;
     if (atGoal) {
@@ -308,19 +327,14 @@ export function applyTake(state: ItemState, metrics: TakeMetrics, bpm: number, a
     // owner 2026-12-06 (SPEC-CLIMB-SYNC §9.2a, tempoRule missGrade): the size of the miss sets the count toward lowering
     // the goal — a "hold" (right notes in the wrong octave, slips within the free ones, a run-away from the click with every
     // note right) never counts; "one" counts one miss, "two" two; a "reset" goes back to today's clean tempo at once
-  } else if (metrics.verdict === 'not' && (grade = missGrade(metrics, { run: s.fails > 0 ? { id: s.itemId, run: s.fails, rights: [], bars: null, cleans: 0 } : null })).grade !== 'hold') {
+  } else if (metrics.verdict === 'not' && (grade = gradeOf()).grade !== 'hold') {
     s.streak = 0;
     s.fails += grade.grade === 'one' ? 1 : FAILS_TO_LOWER;
-    // today's clean tempo (the day's point in the history): a "two" never lowers under it, a "reset" goes back to it
-    const lastH = s.history[s.history.length - 1];
-    const today = lastH && !lastH.kind && localDayOf(lastH.at) === localDayOf(at) ? lastH.bpm : 0;
+    s.failsAt = { day: today0, bpm };
     if (s.fails >= FAILS_TO_LOWER) {
-      // §9.2b: the drop is tempoStep's down half from the goal (one / two steps by the grade, a reset back to today's clean
-      // tempo, a "two" floored there); the ladder keeps only its whole-♩ grid and its floor
-      const npb = npbOf(metrics, bpm);
-      const prev = s.fails - (grade.grade === 'one' ? 1 : FAILS_TO_LOWER);
-      const st = tempoStep(metrics, { nps: (goal0 * npb) / 60, run: prev > 0 ? { id: s.itemId, run: prev, rights: [], bars: null, cleans: 0 } : null, ...(today > 0 ? { lastClean: (today * npb) / 60 } : {}) });
-      s.goalBpm = Math.max(MIN_BPM, Math.min(goal0 - 1, Math.round((st.nps * 60) / npb)));
+      // §9.2b: the grade (of the take as played) applied to the goal — one / two of the one rule's drops, a reset back to
+      // today's clean tempo (else the start), a "two" floored there (tempoRule dropNps); the ladder keeps its whole-♩ grid
+      s.goalBpm = Math.max(MIN_BPM, Math.min(goal0 - 1, Math.round((dropNps((goal0 * npbT) / 60, grade) * 60) / npbT)));
       s.fails = 0;
       action = 'lower';
       message =
@@ -342,6 +356,8 @@ export function applyTake(state: ItemState, metrics: TakeMetrics, bpm: number, a
     };
   } else {
     s.streak = 0;
+    // an "almost" clears the misses in a row (tempoRule nextMissRun)
+    s.fails = 0;
     message = {
       en: `Almost — again at ♩ ${goal0}`,
       he: `כמעט — שוב ב-♩ ${goal0}`,

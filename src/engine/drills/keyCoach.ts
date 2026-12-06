@@ -149,6 +149,9 @@ export interface KsState {
   flow?: Record<string, number>;
   /** SPEC-CLIMB-SYNC §1: the first pulsed take of each rung today (nps): the climb slows once 25 % above it. */
   dayStart?: Record<string, number>;
+  /** §9.2a: the first timed take of each item today (nps) — a "reset" with no clean take today goes back to it (per item,
+   *  so a rotating session never sends one item to another's start). */
+  dayStartBy?: Record<string, number>;
   /** SPEC-CLIMB-SYNC §1 (review 1): the best clean nps per comfort kind in any key as the session began (the "near best"
    *  factor: the take just played must not count as the best it is measured against). */
   bestAt?: Record<string, number>;
@@ -1016,6 +1019,7 @@ export function ksAfter(fam: FamilyDef, c0: CoachState, take: CoachTake, m: Take
         run: c0.miss?.id === gid ? c0.miss : null,
         bars: gBars,
         warm: c0.ks!.warmLeft > 0 || !!c0.ks!.coldCheck || !!take.warm,
+        start: c0.ks!.dayStartBy?.[gid],
       })
     : null;
   const noPen = m.verdict !== 'clean' && m.verdict !== 'almost' && (mg ? mg.grade === 'hold' : noTempoPenalty(m));
@@ -1024,7 +1028,8 @@ export function ksAfter(fam: FamilyDef, c0: CoachState, take: CoachTake, m: Take
   const clean = verdict === 'clean';
   const ks0 = c0.ks!;
   const ks: KsState = { ...ks0, comfort: { ...ks0.comfort }, rungMin: { ...ks0.rungMin }, lastBy: { ...ks0.lastBy }, bestBy: { ...ks0.bestBy }, lastGood: { ...ks0.lastGood }, itemPulse: { ...ks0.itemPulse }, itemDone: [...ks0.itemDone], eighths: [...ks0.eighths], tripSaid: [...ks0.tripSaid], limitSaid: [...ks0.limitSaid], cleanRungs: [...ks0.cleanRungs], passed: [...ks0.passed], limited: [...ks0.limited], visitPassed: [...ks0.visitPassed], visitBests: { ...ks0.visitBests }, visited: [...ks0.visited], finished: [...ks0.finished], left: { ...(ks0.left ?? {}) }, sep: [...ks0.sep], ...(ks0.dayStart ? { dayStart: { ...ks0.dayStart } } : {}), ...(ks0.chal ? { chal: { ...ks0.chal, fails: { ...ks0.chal.fails }, tidy: { ...ks0.chal.tidy }, ceil: { ...ks0.chal.ceil } } } : {}) };
-  const c: CoachState = { ...c0, ks, takes: c0.takes + 1, clean: c0.clean + (clean ? 1 : 0), demo: false, ...(gTimed ? { miss: nextMissRun(c0.miss, gid, m.verdict, mg, gBars) } : {}) };
+  const c: CoachState = { ...c0, ks, takes: c0.takes + 1, clean: c0.clean + (clean ? 1 : 0), demo: false, ...(gTimed ? { miss: nextMissRun(c0.miss, gid, m.verdict, mg, gBars, take.nps ?? m.nps) } : {}) };
+  if (gTimed && !take.warm && ks.dayStartBy?.[gid] === undefined && (take.nps ?? m.nps) > 0) ks.dayStartBy = { ...(ks.dayStartBy ?? {}), [gid]: take.nps ?? m.nps };
   // §9.2b: the slowest counted miss on the item this session (stepCtx: no catch-up toward a tempo missed today)
   if (mg && mg.counts && mg.grade !== 'hold') c.missLow = { ...(c0.missLow ?? {}), [gid]: Math.min(c0.missLow?.[gid] ?? Infinity, take.nps ?? m.nps) };
   /** §9.2b: the climb's context — the one helper (tempoRule stepCtx): the item's best / ceiling / reliable with the
@@ -1220,15 +1225,16 @@ export function ksAfter(fam: FamilyDef, c0: CoachState, take: CoachTake, m: Take
    * the rung), no gradual descent — at (or under) it the tempo holds (the screen offers Show me). Any drop above the best
    * clean tempo stops at today's last clean pulse.
    */
+  // the key session's own second-miss step back (ks.bad ≥ 2) is its repeat rule: §9.2a's repeat escalation is not stacked on
+  // it (the take's own grade, `base`, sizes the drop); a reset goes to mg.to (today's last clean, else the item's start)
+  const gGrade = mg ? (mg.why === 'repeat' ? mg.base : mg.grade) : undefined;
   const gradeDrop = (x: number, p: number): number => {
     const one = missDrop(x, p);
     const fl = mg?.floor !== undefined ? Math.min(x, mg.floor) : 0;
-    if (!mg || mg.grade === 'one' || mg.grade === 'hold') return Math.max(one, fl);
+    if (!mg || gGrade === 'one' || gGrade === 'hold') return Math.max(one, fl);
     const two = Math.max(missDrop(one, p), fl);
-    if (mg.grade === 'two') return two;
-    const st = ks.dayStart?.[s.rung];
-    const to = mg.to ?? (st !== undefined && st < x - 1e-6 ? st : undefined);
-    return to !== undefined ? Math.min(x, to) : two;
+    if (gGrade === 'two') return two;
+    return mg.to !== undefined ? Math.min(x, mg.to) : two;
   };
   /** At the lowest tempo (#5): after FLOOR_MISSES misses, both hands play hands separately once (then together again), other
    *  items one take in free time; failing after that, the coach lets it be for today. */

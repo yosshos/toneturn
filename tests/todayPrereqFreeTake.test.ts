@@ -13,6 +13,8 @@ import { openKeyRungs } from '../src/engine/drills/keyIndex';
 import { planFamily, todayTechPlan, weekKeyFromMatrix } from '../src/engine/drills/todayPlan';
 import type { LevelDef } from '../src/engine/drills/generate';
 import type { ItemState } from '../src/engine/drills/types';
+import { afterMiss } from '../src/engine/drills/tempoRule';
+import { notesPerBeat } from '../src/engine/drills/analyze';
 
 const fams = families('piano');
 const order = 'fifths-up' as const;
@@ -101,7 +103,9 @@ describe('Today run (skilled, the matrix ladder): a new item starts rubato, then
     c.takes = 1;
     const t = coachTake(fam, c, items, order);
     expect(t.stage).toBeNull();
-    expect(t.bpm).toBe(Math.min(target, Math.round(target * 0.94)));
+    // SPEC-CLIMB-SYNC §9.2b (2026-12-06): "a notch under" the carried share is the one rule's single drop (tempoRule
+    // afterMiss: 5 % at a slow tempo, less when faster), no longer a fixed × 0.94
+    expect(t.bpm).toBe(Math.min(target, afterMiss(target, notesPerBeat(d))));
   });
   it('the tritone-sub rung itself (k-cadlib-3, once open): a never-clean item in skilled mode gets a free-time first take', () => {
     const l = rungLevel(0, 'k-cadlib-3');

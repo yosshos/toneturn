@@ -13,11 +13,11 @@ import { bandOfBpm, notesPerBeat, thresholds } from '../src/engine/drills/analyz
 import { keySessionLadder } from '../src/engine/drills/stages';
 import fs from 'node:fs';
 import path from 'node:path';
-import { afterMiss, freeSlips, missBpm, missGrade, missShare, MISS_MAX, nextMissRun, slowerBpm, stepCap, stepCtx, takeQuality, upNps, warmBpm, WARM_SHARE, type MissGradeName, type MissRun } from '../src/engine/drills/tempoRule';
+import { afterMiss, dropNps, floorBpm, freeSlips, HOLDS_BACK, MIN_BPM, missBpm, missGrade, missShare, MISS_MAX, nextMissRun, retryStep, slowerBpm, stepCap, stepCtx, takeQuality, upNps, warmBpm, WARM_SHARE, type MissGradeName, type MissRun } from '../src/engine/drills/tempoRule';
 import { stepUpBpm, type PlanState } from '../src/engine/piece/coach';
 import { missDrop } from '../src/engine/drills/keyCoach';
 import { loopBpm } from '../src/engine/drills/slice';
-import { hfStep } from '../src/ui/handsFree';
+import { hfFresh, hfStep } from '../src/ui/handsFree';
 import { DEFAULT_DRILL_SETTINGS, type Drill, type ItemState, type TakeMetrics } from '../src/engine/drills/types';
 import type { FamilyDef } from '../src/engine/drills/generate';
 
@@ -216,8 +216,8 @@ describe('missGrade: the grade follows the size of the miss (§9.2a)', () => {
     const reset = missGrade(take17(2), { n: 17, nps: 5, lastClean: 4 });
     expect(reset.to).toBe(4);
     expect(missBpm(150, 2, reset)).toBe(120);
-    // no clean take today: back to the coach's start tempo (when under the take), else two drops
-    expect(missBpm(150, 2, missGrade(take17(2), { n: 17, nps: 5 }), 100)).toBe(100);
+    // no clean take today: back to the coach's start tempo (missGrade ctx.start, when under the take), else two drops
+    expect(missBpm(150, 2, missGrade(take17(2), { n: 17, nps: 5, start: 100 / 30 }))).toBe(100);
     expect(missBpm(150, 2, missGrade(take17(2), { n: 17, nps: 5 }))).toBe(afterMiss(afterMiss(150, 2), 2));
     // a reset at today's last clean tempo holds it and offers the floor help (hands separately / no click)
     const atLast = missGrade(take17(2), { n: 17, nps: 4, lastClean: 4 });
@@ -495,24 +495,129 @@ describe('one tempo step for every coach (§9.2b)', () => {
   });
 
   it('every "Slower" and miss drop is the one rule: hands-free redo, loop, ladder lower, wave back', () => {
-    // two of the one rule's drops (tempoRule missBpm "two"): about 10 % slow, less when fast, never below ♩30
-    expect(slowerBpm(60, 2)).toBe(missBpm(60, 2, { grade: 'two' }));
-    expect(slowerBpm(60, 2)).toBeLessThan(60);
-    expect(slowerBpm(60, 2)).toBeGreaterThanOrEqual(Math.round(60 * 0.9) - 1);
-    expect(slowerBpm(160, 4) / 160).toBeGreaterThan(slowerBpm(60, 2) / 60);
-    expect(slowerBpm(31, 2)).toBe(30);
-    expect(loopBpm(100, 2)).toBe(slowerBpm(100, 2));
-    // hands-free: a hold plays again at the same tempo and never counts; a counted miss goes slower by its grade
-    const miss = { current: 0 };
+    // two of the one rule's drops (tempoRule missBpm "two"): about 10 % slow, less when fast, never below the start / ♩30
+    expect(slowerBpm(60, 2, undefined)).toBe(missBpm(60, 2, { grade: 'two' }));
+    expect(slowerBpm(60, 2, undefined)).toBeLessThan(60);
+    expect(slowerBpm(60, 2, undefined)).toBeGreaterThanOrEqual(Math.round(60 * 0.9) - 1);
+    expect(slowerBpm(160, 4, undefined) / 160).toBeGreaterThan(slowerBpm(60, 2, undefined) / 60);
+    expect(slowerBpm(31, 2, undefined)).toBe(30);
+    expect(loopBpm(100, 2, undefined)).toBe(slowerBpm(100, 2, undefined));
+    // hands-free: a counted miss goes slower by its grade; a second one at the new tempo is a first miss there (#2)
+    const mem = { current: hfFresh() };
     const base = { verdict: 'not', bpm: 100, nps: 100 / 30, accuracy: 0.8, wrong: 4, missing: 0, worst: 1, perNote: Array(16).fill(null) } as unknown as TakeMetrics;
-    const held = hfStep({ ...base, wrong: 1, accuracy: 0.95 } as TakeMetrics, { raise: null, miss, bpm: 100 });
-    expect([held.step, held.bpm, miss.current]).toEqual(['again', undefined, 0]);
-    const one = hfStep(base, { raise: null, miss, bpm: 100 });
-    expect([one.step, one.bpm, miss.current]).toEqual(['slower', missBpm(100, 2, { grade: 'one' }), 1]);
-    // the second counted miss in a row: one grade harsher
-    const two = hfStep(base, { raise: null, miss, bpm: 100 });
-    expect([two.step, two.bpm]).toEqual(['slower', missBpm(100, 2, { grade: 'two' })]);
-    expect(hfStep(base, { raise: null, miss, bpm: 100 }).step).toBe('next');
+    const one = hfStep(base, { raise: null, mem, itemId: 'x', bpm: 100 });
+    expect([one.step, one.bpm]).toEqual(['slower', missBpm(100, 2, { grade: 'one' })]);
+    const b1 = one.bpm!;
+    const two = hfStep({ ...base, bpm: b1, nps: b1 / 30 } as TakeMetrics, { raise: null, mem, itemId: 'x', bpm: b1 });
+    expect([two.step, two.bpm]).toEqual(['slower', missBpm(b1, 2, { grade: 'one' })]);
+    expect(hfStep(base, { raise: null, mem, itemId: 'x', bpm: two.bpm }).step).toBe('next');
+  });
+
+  // ── the review of 2026-12-06 (merge 76a27406): one regression test per finding ──
+  describe('review 2026-12-06', () => {
+    const miss = (bpm: number, extra: Partial<TakeMetrics> = {}) => ({ verdict: 'not', bpm, nps: bpm / 30, accuracy: 0.8, wrong: 4, missing: 0, worst: 1, perNote: Array(16).fill(null), ...extra }) as unknown as TakeMetrics;
+    const almost = (bpm: number) => ({ ...miss(bpm), verdict: 'almost', accuracy: 1, wrong: 0 }) as unknown as TakeMetrics;
+
+    it('#1 holds count toward moving on; the third hold at one tempo steps back one mark; Drills, Licks and Encore share the rule', () => {
+      // moving on: three not-clean takes in a row, holds included (an endless "almost" loop is impossible)
+      const mem = { current: hfFresh() };
+      expect(hfStep(almost(100), { raise: null, mem, itemId: 'x', bpm: 100 }).step).toBe('again');
+      expect(hfStep(almost(100), { raise: null, mem, itemId: 'x', bpm: 100 }).step).toBe('again');
+      expect(hfStep(almost(100), { raise: null, mem, itemId: 'x', bpm: 100 }).step).toBe('next');
+      // staying on the item (the last lick, Encore's goal): never the same take indefinitely — the third hold steps back
+      const st = { current: hfFresh() };
+      for (let k = 0; k < 2; k++) expect(hfStep(almost(100), { raise: null, mem: st, itemId: 'x', bpm: 100, stay: true }).step).toBe('again');
+      const back = hfStep(almost(100), { raise: null, mem: st, itemId: 'x', bpm: 100, stay: true });
+      expect([back.step, back.bpm]).toEqual(['slower', missBpm(100, 2, { grade: 'one' })]);
+      expect(HOLDS_BACK).toBe(3);
+      // the pure rule itself
+      let r = retryStep(null, 'x', 80, 'almost', null, { npb: 2, stay: true });
+      r = retryStep(r.run, 'x', 80, 'almost', null, { npb: 2, stay: true });
+      expect(retryStep(r.run, 'x', 80, 'almost', null, { npb: 2, stay: true }).step).toBe('back');
+      // one rule for all: Drills' hands-free list run and handsFree's hfStep both run tempoRule retryStep
+      const src = (f: string) => fs.readFileSync(path.resolve(__dirname, '../src/ui', f), 'utf8');
+      expect(src('Drills.tsx')).toMatch(/retryStep\(hfRun\.current/);
+      expect(src('handsFree.tsx')).toMatch(/retryStep\(mem\.retry/);
+    });
+
+    it('#2 the repeat escalation is the second miss in a row at one step — a tempo change starts over; no double stack in the key session', () => {
+      const g1 = missGrade(take17(13), { n: 17, nps: 3 });
+      expect(g1.grade).toBe('one');
+      const run = nextMissRun(null, 'x', 'not', g1, null, 3);
+      expect([run.nps, run.same]).toEqual([3, 1]);
+      expect(missGrade(take17(13), { n: 17, nps: 3, run }).why).toBe('repeat');
+      const lower = missGrade(take17(13), { n: 17, nps: 2.85, run });
+      expect([lower.grade, lower.why]).toEqual(['one', 'size']);
+      // the run itself still counts (fatigue, the same bar twice) across the tempo change
+      expect(nextMissRun(run, 'x', 'not', lower, null, 2.85)).toMatchObject({ run: 2, same: 1, nps: 2.85 });
+      // keyCoach sizes its own second-miss step back by the take's own grade, never the repeat on top of it
+      expect(fs.readFileSync(path.resolve(__dirname, '../src/engine/drills/keyCoach.ts'), 'utf8')).toMatch(/mg\.why === 'repeat' \? mg\.base : mg\.grade/);
+    });
+
+    it('#3 the ladder counts misses in a row only on one day, at one tempo, with no "almost" between', () => {
+      const d = X;
+      const st0 = { ...newItem(d), goalBpm: 100 };
+      const at = (day: number, k: number) => `2026-12-0${day}T10:0${k}:00Z`;
+      // a miss today, another tomorrow: the count started over (no lowering)
+      let r = applyTake(st0, miss(100), 100, at(1, 0));
+      expect(r.state.fails).toBe(1);
+      r = applyTake(r.state, miss(100), 100, at(2, 0));
+      expect([r.next.action, r.state.fails]).toEqual(['again', 1]);
+      // an "almost" between two misses clears it
+      r = applyTake(r.state, almost(100), 100, at(2, 1));
+      expect(r.state.fails).toBe(0);
+      r = applyTake(r.state, miss(100), 100, at(2, 2));
+      expect([r.next.action, r.state.fails]).toEqual(['again', 1]);
+      // another tempo: a first miss there
+      r = applyTake(r.state, miss(96), 96, at(2, 3));
+      expect([r.next.action, r.state.fails]).toEqual(['again', 1]);
+      // the same day and tempo: the second miss lowers
+      r = applyTake(r.state, miss(96), 96, at(2, 4));
+      expect(r.next.action).toBe('lower');
+    });
+
+    it('#4 the ladder grades a take once, at the speed it was played, and applies that grade to the goal', () => {
+      const d = X;
+      // 2 of 16 wrong: past the one free slip at 2 notes a second (♩60), within the two free at 6 (♩180) — a "one" as played
+      const slow = (bpm: number) => miss(bpm, { wrong: 2, accuracy: 14 / 16 });
+      expect(missGrade(slow(60), { nps: 2 }).grade).toBe('one');
+      expect(missGrade(slow(60), { nps: 6 }).grade).toBe('hold');
+      let r = applyTake({ ...newItem(d), goalBpm: 180 }, slow(60), 60, '2026-12-03T10:00:00Z');
+      r = applyTake(r.state, slow(60), 60, '2026-12-03T10:01:00Z');
+      expect(r.next.action).toBe('lower');
+      // the second miss in a row at one step: "two" as played, applied to the goal ♩180
+      expect(r.next.bpm).toBe(Math.min(179, Math.round((dropNps(6, { grade: 'two' }) * 60) / 2)));
+    });
+
+    it('#5 the key session resets to the item\'s own start, not the rung\'s', () => {
+      const src = fs.readFileSync(path.resolve(__dirname, '../src/engine/drills/keyCoach.ts'), 'utf8');
+      const gd = src.slice(src.indexOf('const gradeDrop = '), src.indexOf('const floorMiss = '));
+      expect(gd).not.toMatch(/dayStart\?\.\[s\.rung\]/);
+      expect(src).toMatch(/start: c0\.ks!\.dayStartBy\?\.\[gid\]/);
+    });
+
+    it('#6 analyze\'s slip no longer overrides the free slips: the §9.2a formula is the rule', () => {
+      // 3 of 16 wrong at 2 notes a second: past the one free slip — a "one", whatever analyze called it
+      expect(missGrade(miss(60, { wrong: 3, accuracy: 13 / 16, slip: true } as Partial<TakeMetrics>), { nps: 2 }).grade).toBe('one');
+      expect(missGrade(miss(60, { wrong: 1, accuracy: 15 / 16, slip: true } as Partial<TakeMetrics>), { nps: 2 }).grade).toBe('hold');
+    });
+
+    it('#7 a reset falls back to the start tempo (missGrade ctx), and the floors live in tempoRule', () => {
+      const g = missGrade(take17(2), { n: 17, nps: 3, start: 2 });
+      expect([g.grade, g.to]).toEqual(['reset', 2]);
+      expect(missBpm(90, 2, g)).toBe(60);
+      // a start above the take is no reset target (two drops instead)
+      expect(missGrade(take17(2), { n: 17, nps: 3, start: 4 }).to).toBeUndefined();
+      // hands-free and "Slower" floor at the drill's start, never above the take
+      expect(slowerBpm(46, 2, 45)).toBe(45);
+      expect(slowerBpm(40, 2, 45)).toBe(40);
+      expect(floorBpm(80, undefined)).toBe(MIN_BPM);
+      const mem = { current: hfFresh() };
+      expect(hfStep(miss(46), { raise: null, mem, itemId: 'y', bpm: 46, start: 45 }).bpm).toBe(45);
+      // no caller floors a drop at ♩30 / ♩40 itself
+      for (const f of ['encore/EncoreRun.tsx', 'LickTrainer.tsx', 'handsFree.tsx'])
+        expect(fs.readFileSync(path.resolve(__dirname, '../src/ui', f), 'utf8'), f).not.toMatch(/Math\.max\((30|40), (to|p\.bpm|Math\.round\(b)/);
+    });
   });
 
   it('the quality: the worst factor leads (× 0.6) with the mean (× 0.4); unmeasured factors do not count; a fault caps it', () => {

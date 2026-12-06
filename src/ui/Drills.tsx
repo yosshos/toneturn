@@ -200,7 +200,7 @@ import { ChannelStrip, type RunChan } from './ChannelStrip';
 import { keyMatrix, matrixShapeSteps, matrixSummary, projectionDays, type MatrixCell, type MatrixView } from '../engine/drills/keyMatrix';
 import { planFamily, rungMinutes, weekKeyFromMatrix, whyCounts, type PlanCell } from '../engine/drills/todayPlan';
 import { startBpm } from '../engine/drills/achievement';
-import { missBars, missBpm, missGrade, missGradeLine, nextMissRun, slowerBpm, type MissGrade, type MissRun } from '../engine/drills/tempoRule';
+import { floorBpm, missBars, missBpm, missGrade, missGradeLine, nextMissRun, retryStep, slowerBpm, type MissGrade, type MissRun, type RetryRun } from '../engine/drills/tempoRule';
 import { coreTier, coreTierJob, dayKeyIfKept, provisionalTier, improvRootOf, keptWeekKey, matrixInst, priorTier, noteMatrixSeen, readMatrixView, saveMatrixView, setPlanAt, todayTech, type TodayTech } from './todayTech';
 import { coolingDown, itemStatus, withCeiling, type ItemStatus } from '../engine/drills/itemStatus';
 import { dayNo, keySessionLadder, subDrill } from '../engine/drills/stages';
@@ -1745,6 +1745,10 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
   // SPEC-CLIMB-SYNC §9.2a: a list run's miss memory (misses in a row, the bars) and today's last clean speed per item
   const runMiss = useRef<MissRun | null>(null);
   const runClean = useRef<Record<string, number>>({});
+  /** §9.2a: the run's first timed tempo per item (nps) — a "reset" with no clean take today goes back to it. */
+  const runStart = useRef<Record<string, number>>({});
+  /** The one retry rule's memory for the hands-free list run (tempoRule retryStep, as in Licks and Encore). */
+  const hfRun = useRef<RetryRun | null>(null);
   // §9.2a: the take (its `take` number) after which a reset OFFERS Show me — the next take (take + 1) skips it
   const [runShowAt, setRunShowAt] = useState(-1);
   const [hf, setHf] = useState<{ line: { en: string; he: string }; clean: boolean | null } | null>(null);
@@ -2185,6 +2189,7 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
   const go = (j: number, auto = false) => {
     hfStop();
     hfMiss.current = 0;
+    hfRun.current = null;
     // a void's retake marks belong to its item: another item starts clean
     afterVoid.current = null;
     gate.clearReopen();
@@ -2389,17 +2394,18 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
     // SPEC-CLIMB-SYNC §9.2a (tempoRule missGrade): a list run sizes the drop by the miss as the coaches do
     const rNpb = Math.max(0.25, npbOf(drill));
     const rNps = (bpm * rNpb) / 60;
+    if (runStart.current[drill.itemId] === undefined) runStart.current = { ...runStart.current, [drill.itemId]: rNps };
     const rBars = m.verdict === 'not' && m.perNote?.length ? missBars(m, (b) => barOfBeat(drill, b)) : null;
     const rg: MissGrade | null = m.verdict === 'not'
-      ? missGrade(m, { nps: rNps, best: st0.cleanBpm ? (st0.cleanBpm * rNpb) / 60 : undefined, lastClean: runClean.current[drill.itemId], reliable: (reachedOf(st0) * rNpb) / 60 || undefined, run: runMiss.current?.id === drill.itemId ? runMiss.current : null, bars: rBars })
+      ? missGrade(m, { nps: rNps, best: st0.cleanBpm ? (st0.cleanBpm * rNpb) / 60 : undefined, lastClean: runClean.current[drill.itemId], reliable: (reachedOf(st0) * rNpb) / 60 || undefined, run: runMiss.current?.id === drill.itemId ? runMiss.current : null, bars: rBars, start: runStart.current[drill.itemId] })
       : null;
-    runMiss.current = nextMissRun(runMiss.current, drill.itemId, m.verdict, rg, rBars);
+    runMiss.current = nextMissRun(runMiss.current, drill.itemId, m.verdict, rg, rBars, rNps);
     if (m.verdict === 'clean') runClean.current = { ...runClean.current, [drill.itemId]: rNps };
     // the same bar twice: the spot fix on it — the error map's loop picks that bar (Loop the spot), the tempo holds
     if (rg?.spot !== undefined) setSel([rg.spot, rg.spot]);
     if (rg?.showMe) setRunShowAt(take);
     const rHold = m.verdict === 'almost' || (m.verdict === 'not' && (!rg || rg.grade === 'hold'));
-    const rNext = (b: number) => (rHold || !rg ? b : missBpm(b, rNpb, rg));
+    const rNext = (b: number) => (rHold || !rg ? b : Math.max(floorBpm(b, drill.startBpm), missBpm(b, rNpb, rg)));
     if (fgStop && !hfOn) setFgOfferStop(fgTd ? fgStop : null);
     if (hfOn) {
       const nextD = queue[i + 1];
@@ -2411,6 +2417,7 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
       }
       if (m.verdict === 'clean') {
         hfMiss.current = 0;
+        hfRun.current = null;
         // the run's fingering stop: held there, on to the next item (never the same tempo again)
         if (lad.next.action === 'raise' && heldByStop(drill.itemId, lad.next.bpm, fgStops.current)) {
           const sb = fgStops.current[drill.itemId].stopBpm;
@@ -2424,7 +2431,11 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
           return hfSchedule({ he: `נקי. מהר יותר: ♩${lad.next.bpm}.`, en: `Clean. Faster: ♩${lad.next.bpm}.` }, true, () => (setRes(null), setBpm(lad.next.bpm), setAgain(true), setTake((t) => t + 1)));
         return hfSchedule({ he: `נקי.${nextTx}`, en: `Clean.${nextTx}` }, true, () => go(i + 1, true));
       }
-      const n = ++hfMiss.current;
+      // the one retry rule (tempoRule retryStep, as in Licks and Encore): a counted miss drops by its grade, a hold plays
+      // again and the third hold at one tempo steps back one mark, the third not-clean take in a row moves on; a spot fix
+      // or a break is its own hold (never a move-on)
+      const rr = rg?.spot !== undefined || rg?.rest ? null : retryStep(hfRun.current, drill.itemId, bpm, m.verdict, rg, { npb: rNpb, start: drill.startBpm });
+      if (rr) hfRun.current = rr.run;
       // §6.1: the diagnosis line in place of the miss line (graded as any failed take)
       const ml = dLine ? { he: dLine.he.replace(/[.]$/, ''), en: dLine.en.replace(/[.]$/, '') } : missLine(mLine);
       // one tempo rule (tempoRule.ts): the drop follows the size of the miss (§9.2a), never up after a miss; "almost" holds
@@ -2435,7 +2446,7 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
       const gl = rg ? missGradeLine(rg) : null;
       // a break suggested: the run pauses before the next count-in (Resume continues)
       if (rg?.rest) setHfPaused(true);
-      if (n <= 2 || rg?.spot !== undefined || rg?.rest) return hfSchedule(almost ? { he: `כמעט. ${ml.he} — שוב.`, en: `Almost. ${ml.en} — again.` } : gl ? { he: `${ml.he}. ${gl.he}.`, en: `${ml.en}. ${gl.en}.` } : hold ? { he: `${ml.he} — שוב.`, en: `${ml.en} — again.` } : n === 1 && rg?.grade !== 'two' ? { he: `${ml.he}. קצת לאט יותר.`, en: `${ml.en}. A little slower.` } : { he: `${ml.he}. לאט יותר.`, en: `${ml.en}. Slower.` }, false, () => (setRes(null), setAgain(true), setBpm(rNext), setTake((t) => t + 1)), !!dLine);
+      if (!rr || rr.step !== 'next') return hfSchedule(rr?.step === 'back' ? { he: `${ml.he}. קצת לאט יותר.`, en: `${ml.en}. A little slower.` } : almost ? { he: `כמעט. ${ml.he} — שוב.`, en: `Almost. ${ml.en} — again.` } : gl ? { he: `${ml.he}. ${gl.he}.`, en: `${ml.en}. ${gl.en}.` } : hold ? { he: `${ml.he} — שוב.`, en: `${ml.en} — again.` } : rg?.grade === 'one' ? { he: `${ml.he}. קצת לאט יותר.`, en: `${ml.en}. A little slower.` } : { he: `${ml.he}. לאט יותר.`, en: `${ml.en}. Slower.` }, false, () => (setRes(null), setAgain(true), setBpm(rr ? rr.bpm : bpm), setTake((t) => t + 1)), !!dLine);
       return hfSchedule({ he: `נחזור לזה אחר כך.${nextTx}`, en: `We'll come back to this.${nextTx}` }, false, () => go(i + 1, true));
     }
     // (the same rule by hand: a clean take never lowers the tempo, a miss drops by the measured amount, "almost" holds)
@@ -3037,7 +3048,7 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
   }
   if (loop) {
     const ld = sliceDrill(drill, loop.from, loop.to);
-    const lb = loopBpm(bpm, npbOf(drill));
+    const lb = loopBpm(bpm, npbOf(drill), drill.startBpm);
     const label = loop.from === loop.to ? `${loop.from + 1}` : `${loop.from + 1}–${loop.to + 1}`;
     const whole = he ? 'כל התרגיל' : 'Whole item';
     const passed = loop.passes >= LOOP_PASSES;
@@ -3219,7 +3230,7 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
             onLoop={!res.voided && loopSel && bm.length > 1 && !stage ? () => (setLoop({ from: loopSel[0], to: loopSel[1], passes: 0 }), setLoopRes(null), setAgain(true), setTake((t) => t + 1)) : undefined}
             loopLabel={loopSel ? (loopSel[0] === loopSel[1] ? `${loopSel[0] + 1}` : `${loopSel[0] + 1}–${loopSel[1] + 1}`) : undefined}
             onAgain={() => (setRes(null), setAgain(true), setTake((t) => t + 1))}
-            onSlower={() => (setRes(null), setAgain(true), setBpm((b) => slowerBpm(b, npbOf(drill))), setTake((t) => t + 1))}
+            onSlower={() => (setRes(null), setAgain(true), setBpm((b) => slowerBpm(b, npbOf(drill), drill.startBpm)), setTake((t) => t + 1))}
             onNext={() => go(i + 1)}
             lastTake={prior && !res.voided ? { on: ghost, onToggle: () => setGhost((g) => !g) } : undefined}
             share={atTargetTempo(res, drill) ? <LickShareButton compact lang={lang} info={{ what: 'exercise', title: drill.title[lang].split(' · ')[0], key: keyName(drill.spec.key, false).replace('b', '♭').replace('#', '♯'), bpm: Math.round(res.m.bpm || bpm), drill }} /> : undefined}
