@@ -7,7 +7,7 @@ import { isDrumDrill } from '../engine/drills/events';
 import { piano } from './services';
 import { Icon } from './icons';
 import { demoEvents, demoFrame, demoOnGrand, demoTimeline, soundingKey, type DemoNote } from '../engine/demoTimeline';
-import { demoSounding } from './demoStore';
+import { demoProgress, demoSounding } from './demoStore';
 import { frameLead } from '../engine/playhead';
 
 /** Items with written pitches to hear (not drums, singing, untimed note finding, or empty). */
@@ -54,6 +54,8 @@ export async function playDrill(d: Drill, bpm: number, signal: AbortSignal, onBe
     if (t0 !== null && heard !== null) {
       const f = demoFrame(d, tl, heard - t0);
       if (f.pos >= 0) onBeat?.(f.beat);
+      // the progress line (SPEC-PLAYBACK-VISUAL §2.4): the same timeline's share, ending with the sound
+      demoProgress.set({ itemId: d.itemId, share: Math.max(0, Math.min(1, f.pos / tl.length)) });
       const k = soundingKey(f.sounding);
       if (k !== lastKey) {
         lastKey = k;
@@ -75,6 +77,7 @@ export async function playDrill(d: Drill, bpm: number, signal: AbortSignal, onBe
     cancelAnimationFrame(raf);
     onBeat?.(-1);
     if (demoSounding.get()?.itemId === d.itemId) demoSounding.set(null);
+    if (demoProgress.get()?.itemId === d.itemId) demoProgress.set(null);
     release();
     onSounding?.(null);
     if (log) ((window as unknown as { __demoSync?: SyncLog[] }).__demoSync ??= []).push(log);

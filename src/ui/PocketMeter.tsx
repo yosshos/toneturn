@@ -1,14 +1,15 @@
-// The live timing meter, "pocket" (COURSE-FEEDBACK-UI §4.1, slice 5): a strip under the score that replaces "Go!" and
-// the beat dot. The tolerance window is an ink-outlined box in the centre; a note-head needle sits at the running mean
-// offset of the last 6 notes (teal inside the window, tangerine when early, purple when late); ◂ and ▸ at the ends, no
-// words. One thin row per hand (keys, hands together) or per limb (drums), each with its own needle. The bar's beats
-// are small cells at the end (count-in: they fill lemon one by one; then the current beat is lemon), and a quiet count
-// of notes in a row inside the window. The strip is LTR like the music and aria-hidden (the count-in is spoken once).
+// The live timing meter, "pocket" (COURSE-FEEDBACK-UI §4.1, slice 5), redrawn 2026-12-06 in the Paper language
+// (SPEC-PLAYBACK-VISUAL §6; the owner read the old ink-outlined strip — ◂ ▭ ▸ and four empty boxes — as a placeholder):
+// - the beat: one tonal sheet a beat of the bar, the beat now filled deep violet; during the count-in the sheets fill one
+//   by one and the number counts down beside them — readable at a glance;
+// - the pocket, only while playing: one soft sheet a hand (or limb), the window a deeper band in its middle, the running
+//   mean of the last notes a filled dot (teal inside, tangerine early, violet late), "early" / "late" quiet at the ends;
+//   no outlines, no arrows. Before the take the strip is the beat sheets and the tempo.
+// LTR like the music, aria-hidden (the count-in is spoken once).
 
 import { HANDS_CHIP_MS, type LiveTake, type PocketRow } from '../engine/drills/liveGrade';
 
 type Lang = 'he' | 'en';
-const W = 200;
 const ROW_LABEL: Record<Lang, Record<PocketRow['key'], string>> = {
   en: { R: 'R', L: 'L', RH: 'R', LH: 'L', RF: 'K', LF: 'H' },
   he: { R: 'י', L: 'ש', RH: 'י', LH: 'ש', RF: 'ק', LF: 'ה' },
@@ -36,15 +37,9 @@ export function PocketMeter({ live, phase, beat, meter, countIn = meter, lang, i
   const win = live?.win ?? 40;
   const range = Math.max(60, win * 2.2);
   const rows: PocketRow[] = live?.rows.length ? live.rows : rowKeys.map((key) => ({ key, mean: null }));
-  const lab = rows.length ? 14 : 0;
-  const x0 = 10 + lab;
-  const x1 = W - 10;
-  const mid = (x0 + x1) / 2;
-  const half = (x1 - x0) / 2;
-  const xOf = (d: number) => mid + Math.max(-1, Math.min(1, d / range)) * half;
-  const rowH = rows.length > 2 ? 8 : rows.length ? 10 : 22;
-  const H = rows.length ? rows.length * (rowH + 2) + 2 : 26;
   const lines = rows.length ? rows : [{ key: 'R' as const, mean: live?.mean ?? null }];
+  /** A share (0–1) of the track for an offset in ms. */
+  const at = (d: number) => 0.5 + Math.max(-1, Math.min(1, d / range)) / 2;
   const cells = Math.max(1, Math.min(7, meter));
   const inPlay = phase === 'play' ? (((beat - meter * Math.ceil(countIn / meter)) % meter) + meter) % meter : -1;
   // a count-in of several bars counts each bar down on its own (3 2 1, 3 2 1); before a pickup the short last bar
@@ -58,28 +53,32 @@ export function PocketMeter({ live, phase, beat, meter, countIn = meter, lang, i
       <span className="sr-summary" aria-live="polite">
         {phase === 'count' ? (he ? `ספירה ${left}` : `Count-in ${left}`) : ''}
       </span>
-      <svg className="pm-track" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" aria-hidden="true" style={{ height: H }}>
-        <path d={`M1 ${H / 2}L7 ${H / 2 - 4}V${H / 2 + 4}Z`} className="pm-end" transform={lab ? `translate(${lab} 0)` : undefined} />
-        <path d={`M${W - 1} ${H / 2}L${W - 7} ${H / 2 - 4}V${H / 2 + 4}Z`} className="pm-end" />
-        {lines.map((r, k) => {
-          const y = rows.length ? 2 + k * (rowH + 2) : 2;
-          const h = rows.length ? rowH : H - 4;
-          return (
-            <g key={r.key} data-row={rows.length ? r.key : undefined}>
-              {rows.length > 0 && (
-                <text x={6} y={y + h / 2 + 3.2} textAnchor="middle" className="pm-lab">
-                  {ROW_LABEL[lang][r.key]}
-                </text>
-              )}
-              <line x1={x0} x2={x1} y1={y + h / 2} y2={y + h / 2} className="pm-axis" />
-              <rect x={xOf(-win)} y={y} width={xOf(win) - xOf(-win)} height={h} rx={3} className="pm-win" />
-              {r.mean !== null && <ellipse cx={xOf(r.mean)} cy={y + h / 2} rx={rows.length > 2 ? 5 : 6.5} ry={rows.length > 2 ? 3.4 : 4.6} transform={`rotate(-20 ${xOf(r.mean)} ${y + h / 2})`} className={`pm-needle ${side(r.mean, win)}`} />}
-            </g>
-          );
-        })}
-      </svg>
-      {/* Hands together (§4.1): the RH − LH gap as a small ⇆ chip between the R and L rows, only outside 30 ms; the
-          leading hand's letter beside it. */}
+      {/* Keyed by the click: a new child each beat (the e2e kit tests listen for it). */}
+      <span className="pm-beats" key={beat} aria-hidden="true" data-beat-now={phase === 'play' ? inPlay + 1 : phase === 'count' ? counted : undefined}>
+        {Array.from({ length: cells }, (_, k) => (
+          <i key={k} className={k < counted ? 'on' : k === inPlay ? 'on now' : ''} />
+        ))}
+      </span>
+      {phase === 'play' ? (
+        <span className="pm-track" aria-hidden="true">
+          {lines.map((r) => (
+            <span key={r.key} className="pm-row" data-row={rows.length ? r.key : undefined}>
+              {rows.length > 1 && <b className="pm-lab">{ROW_LABEL[lang][r.key]}</b>}
+              <span className="pm-sheet">
+                <span className="pm-win" style={{ left: `${(at(-win) * 100).toFixed(1)}%`, width: `${((at(win) - at(-win)) * 100).toFixed(1)}%` }} />
+                {r.mean !== null && <i className={`pm-needle ${side(r.mean, win)}`} style={{ left: `${(at(r.mean) * 100).toFixed(1)}%` }} />}
+              </span>
+            </span>
+          ))}
+          <span className="pm-ends">
+            <small>{he ? 'מוקדם' : 'early'}</small>
+            <small>{he ? 'מאוחר' : 'late'}</small>
+          </span>
+        </span>
+      ) : (
+        <span className="pm-track pm-rest" aria-hidden="true" />
+      )}
+      {/* Hands together (§4.1): the RH − LH gap as a small ⇆ chip, only outside 30 ms; the leading hand's letter beside it. */}
       {hands && (
         <span className="pm-hands" data-hands={Math.round(hands.abs)} data-hands-lead={hands.mean > 0 ? 'L' : 'R'}>
           <span aria-hidden="true">⇆</span>
@@ -87,12 +86,6 @@ export function PocketMeter({ live, phase, beat, meter, countIn = meter, lang, i
           <small>{ROW_LABEL[lang][hands.mean > 0 ? 'L' : 'R']}</small>
         </span>
       )}
-      {/* Keyed by the click: a new child each beat (the e2e kit tests listen for it). */}
-      <span className="pm-beats" key={beat} aria-hidden="true">
-        {Array.from({ length: cells }, (_, k) => (
-          <i key={k} className={k < counted || k === inPlay ? 'on' : ''} />
-        ))}
-      </span>
       <span className="pm-lead" dir="auto">
         {phase === 'count' ? <b className="pm-count">{left}</b> : phase === 'play' ? (live && live.streak >= 2 ? <span className="pm-streak"><bdi dir="ltr">{live.streak}</bdi> {he ? 'ברצף' : 'in a row'}</span> : null) : idle}
       </span>

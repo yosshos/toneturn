@@ -11,7 +11,7 @@ import type { ExpNote, NoteResult, TouchMark } from '../engine/drills/types';
 import { sungMidi, sungTolOf } from '../engine/drills/sungPitch';
 import { glidePos, NoteStaff, TabLine, type HeadMark, type NoteMark, type StaffChord } from './NoteViews';
 import { chartChords, lineChordSpots } from '../engine/chordSpots';
-import { extraIndex, markOf, worstMark } from '../engine/noteMarks';
+import { extraIndex, markOf, steadyResults, worstMark } from '../engine/noteMarks';
 import { analyzeGuitarTake, captureOptsFor, detectOnsets, onsetOptsFor, untimedPitch, type GFrame } from '../engine/drills/guitarAnalyze';
 import { isGuitarDrill } from '../engine/drills/events';
 import { bendTrace, placeMidiGuitar, type BendEvent, type ChannelNote } from '../engine/midiGuitar';
@@ -19,7 +19,7 @@ import { guitarInputPref, setGuitarInputPref } from '../speech/guitarInput';
 import { logGuitarTake } from '../engine/drills/guitarCalib';
 import { pedalDown, type PedalEvent } from '../engine/drills/pedal';
 import { piano } from './services';
-import { demoSounding } from './demoStore';
+import { demoSounding, useDemoProgress, useDemoSounding } from './demoStore';
 import { callSound, REPLAY_SLOW } from '../engine/drills/phraseDrills';
 import { midi } from '../speech/midi';
 import { InputSourceChip, MidiGuardLine, useInputDecision } from './InputSource';
@@ -204,12 +204,17 @@ export function strummedChords(ns: ExpNote[]): { beat: number; sig: string; box:
 /** Guitar / bass drill as tab (spec AJ): string / fret, technique marks above, fingers or strokes below, result colours. */
 export function DrillTab({ drill, fingering = false, picking = false, result, beat = -1, upTo, live, cue = false, prior, lang = 'en', leftHanded }: { /** For the finger row's label and the chord boxes' captions. */ lang?: 'he' | 'en'; leftHanded?: boolean; /** Slice 5: the running take's settled notes (live marks). */ live?: LiveTake | null; /** The count-in is running: the first digit pulses. */ cue?: boolean; /** The last take of this item (its ticks, faded, under the review's). */ prior?: TakeMetrics | null; drill: Drill; fingering?: boolean; picking?: boolean; result?: TakeMetrics | null; /** Beat of the running take (−1 idle): the window follows it. */ beat?: number; /** Only the notes before this beat (the written bars of a free-choice drill). */ upTo?: number }) {
   const ns = upTo === undefined ? drill.notes : drill.notes.filter((n) => n.beat < upTo - 1e-6);
-  const byKey = new Map<string, NoteResult>();
-  for (const r of result?.perNote ?? []) byKey.set(noteKey(r.exp), r);
   const timingMs = result ? thresholds(tempoBand(result.nps)).sd * 2 : 0;
+  // (a take steadily behind / ahead of the click: each digit against that offset — steadyResults, display only)
+  const perNote = result ? steadyResults(result.perNote, timingMs) : [];
+  const byKey = new Map<string, NoteResult>();
+  for (const r of perNote) byKey.set(noteKey(r.exp), r);
   const lv = result ? null : liveIndex(live);
   const pf = result ? priorFor(prior) : null;
-  const cols: { pos: { str: number; fret: number | 'x' }[]; dur: number; at: number; top?: string; bottom?: string; mark?: NoteMark; dev?: number | null; lmark?: NoteMark; ldev?: number | null; pmark?: NoteMark; pdev?: number | null }[] = [];
+  // SPEC-PLAYBACK-VISUAL §4: a preview playing — the digits sounding now, lit in one tone (the audio clock)
+  const soundingNow = useDemoSounding(drill.itemId);
+  const soundKeys = soundingNow?.length ? new Set(soundingNow.map((n) => `${n.midi}@${n.beat.toFixed(4)}`)) : null;
+  const cols: { lit?: boolean; pos: { str: number; fret: number | 'x' }[]; dur: number; at: number; top?: string; bottom?: string; mark?: NoteMark; dev?: number | null; lmark?: NoteMark; ldev?: number | null; pmark?: NoteMark; pdev?: number | null }[] = [];
   const seen = new Set<number>();
   const k = qOf(drill);
   for (const n of ns) {
@@ -232,7 +237,7 @@ export function DrillTab({ drill, fingering = false, picking = false, result, be
     const lmark = lv && lms.every((x) => x !== null) ? worstMark(lms as NoteMark[]) : undefined;
     const ldev = lmark === 'early' || lmark === 'late' ? (lv!.get(noteKey(group[lms.indexOf(lmark)]))?.dev ?? null) : null;
     const pr = pf ? pf.at(group) : null;
-    cols.push({ pos, dur: Math.max(0.25, n.dur * k), at: n.beat, top: tech, bottom, mark, dev, lmark, ldev, pmark: pr?.mk, pdev: pr?.dev ?? null });
+    cols.push({ lit: !!soundKeys && group.some((x) => soundKeys.has(`${x.pitch}@${x.beat.toFixed(4)}`)), pos, dur: Math.max(0.25, n.dur * k), at: n.beat, top: tech, bottom, mark, dev, lmark, ldev, pmark: pr?.mk, pdev: pr?.dev ?? null });
   }
   // The count-in cue: the column of the first note.
   const firstCol = cols.length ? cols.reduce((a, c) => (c.at < a.at ? c : a)) : null;
@@ -260,6 +265,7 @@ export function DrillTab({ drill, fingering = false, picking = false, result, be
   const fingerLabel = !picking && fingering && cols.some((c) => c.bottom) ? GT.fingerRow[lang] : undefined;
   return (
     <div className="drill-staff drill-tab" data-tab-lines={lines.length} {...(sl ? { 'data-tab-bars': sl.map((l) => l.bars.map((b) => b.cur).join(' ')).join(' | ') } : {})}>
+      <PlayProgress itemId={drill.itemId} />
       {ci >= 0 && <ChordPair now={chordGroups[ci].box} next={nextCi >= 0 ? chordGroups[nextCi].box : null} nowName={chordGroups[ci].name} nextName={nextCi >= 0 ? chordGroups[nextCi].name : undefined} lang={lang} leftHanded={leftHanded} />}
       {lines.slice(from, from + (ci >= 0 ? 1 : 2)).map((l, i) =>
         l.length ? (
@@ -267,7 +273,8 @@ export function DrillTab({ drill, fingering = false, picking = false, result, be
             bottomLabel={fingerLabel}
             key={from + i}
             now={beat >= 0 && !result && lineOf(beat) === from + i ? glidePos(l.map((c) => c.at), sl?.[from + i] ? sl[from + i].to / k : (from + i + 1) * perLine, beat, 0) : -1}
-            cols={l.map(({ mark: _m, at: _a, lmark: _lm, ldev: _ld, pmark: _pm, pdev: _pd, ...c }) => ({ ...c, ...(kicks.has(Math.round(_a * 1e3)) ? { kick: true } : {}) }))}
+            lit={soundKeys ? l.map((c) => (c.lit ? 'one' : undefined)) : undefined}
+            cols={l.map(({ mark: _m, at: _a, lmark: _lm, ldev: _ld, pmark: _pm, pdev: _pd, lit: _l, ...c }) => ({ ...c, ...(kicks.has(Math.round(_a * 1e3)) ? { kick: true } : {}) }))}
             live={lv ? { marks: l.map((c) => c.lmark), devs: l.map((c) => c.ldev ?? null) } : undefined}
             prior={pf ? { marks: l.map((c) => c.pmark), devs: l.map((c) => c.pdev ?? null) } : undefined}
             cue={cue && !result && firstCol && l.includes(firstCol) ? l.indexOf(firstCol) : undefined}
@@ -394,8 +401,11 @@ export const staffSpaceForHeight = (h: number, units: number[], lines: number): 
  * for the score (the viewport less everything else on the page, measured once per item and viewport so the score's
  * own height never feeds back). Null on a phone.
  */
-function useStaffRoom(ref: React.RefObject<HTMLDivElement | null>, item: string): { w: number; h: number } | null {
+function useStaffRoom(ref: React.RefObject<HTMLDivElement | null>, item: string): { w: number; h: number; tight: boolean } | null {
   const [room, setRoom] = useState<{ w: number; h: number } | null>(null);
+  // the score at its smallest readable size and the page still runs past the screen (a notice under the score on an
+  // 800 px desktop): the secondary rows go, as on a phone (usePhoneFit) — kept for the item, so it never flickers
+  const [tightItem, setTightItem] = useState<string | null>(null);
   useLayoutEffect(() => {
     const box = ref.current;
     if (!box || typeof window === 'undefined' || window.innerWidth < 700) {
@@ -422,18 +432,158 @@ function useStaffRoom(ref: React.RefObject<HTMLDivElement | null>, item: string)
       const w = Math.floor(box.clientWidth - 24);
       const h = Math.floor(window.innerHeight - rest);
       setRoom((r) => (r && Math.abs(r.w - w) < 2 && Math.abs(r.h - h) < 2 ? r : w > 0 ? { w, h } : null));
+      const se = document.scrollingElement;
+      if (se && se.scrollHeight - window.innerHeight > 1 && box.closest('.drill-run')) setTightItem(item);
     };
     measure();
     const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(measure) : null;
     ro?.observe(box);
     if (main) ro?.observe(main);
+    // what sits above and below the score in the run (the coach's card growing a line, a notice under the score) moves
+    // or shrinks the room without resizing the box or the screen's main (a desktop ran 6 px past the screen)
+    const run = box.closest('.drill-run');
+    for (const c of [...(run?.children ?? []), ...(run?.parentElement?.children ?? [])]) ro?.observe(c);
     window.addEventListener('resize', measure);
     return () => {
       ro?.disconnect();
       window.removeEventListener('resize', measure);
     };
   }, [ref, item]);
-  return room;
+  const tight = tightItem === item;
+  return useMemo(() => (room ? { ...room, tight } : null), [room, tight]);
+}
+
+/** A hands-together system's staff height on a phone (px of each SVG): the most, the least before the secondary rows
+ *  go, the least at all. */
+const HT_SVG_MAX = 124;
+const HT_SVG_COMFY = 84;
+const HT_SVG_MIN = 52;
+/**
+ * Owner 2026-12-06 (one screen, never clip, never scroll): on a phone the hands-together system fits the room the
+ * screen has under it — the keys strip and the take's panel (brief card, notices, Play) measured below it. Each staff's
+ * SVG gets a height (`--ht-svg`) so one whole system (and its pager) fits the box; when even the comfortable height does
+ * not fit, the box is marked tight (`data-fit-tight`: the brief's second line and the MIDI row go) and the staves shrink
+ * on to a floor. Measured again whenever the box, the run or the screen changes size.
+ */
+function usePhoneFit(ref: React.RefObject<HTMLDivElement | null>, on: boolean, key: string): { svg: number; h: number; tight: boolean } | null {
+  const [fit, setFit] = useState<{ svg: number; h: number } | null>(null);
+  const tight = useRef<string | null>(null);
+  const [tightKey, setTightKey] = useState<string | null>(null);
+  const kick = useRef<() => void>(() => {});
+  useLayoutEffect(() => {
+    const box = ref.current;
+    const run = box?.closest('.drill-run') as HTMLElement | null;
+    if (!on || !box) {
+      setFit(null);
+      return;
+    }
+    const main = box.closest('main');
+    let svgMax = HT_SVG_MAX;
+    // the room at the last shrink: the staves grow back only when the room itself grew since (no shrink-grow loop)
+    let shrankAt = Infinity;
+    let slack = 0;
+    let raf = 0;
+    const measure = () => {
+      raf = 0;
+      const b = box.getBoundingClientRect();
+      let below = 0;
+      for (let el: Element | null = box; el && el !== main && el.parentElement; el = el.parentElement) {
+        const gap = parseFloat(getComputedStyle(el.parentElement).rowGap) || 0;
+        for (let sib = el.nextElementSibling; sib; sib = sib.nextElementSibling) {
+          const sh = sib.getBoundingClientRect().height;
+          if (sh > 0) below += sh + gap;
+        }
+        if (el.parentElement === main) break;
+      }
+      const padMain = main ? parseFloat(getComputedStyle(main).paddingBottom) || 0 : 0;
+      // the rows' margins are not in `below`: when the screen's column squeezes the box under the height it was given
+      // (its content still taller), the squeezed height is the true room (320×640: 23 px short, the bass cut)
+      const squeezed = fitH > 0 && b.height < fitH - 1 && box.scrollHeight > box.clientHeight + 1 ? Math.floor(b.height) : Infinity;
+      const raw = Math.floor(window.innerHeight - b.top - below - padMain - 4);
+      // the squeeze is remembered (those margins stay): without it the next measure, unsqueezed, saw the bigger room again
+      // and the staves grew and shrank every frame (320×640, the brief's Pause never held still)
+      if (squeezed < raw - 1) slack = Math.max(slack, raw - squeezed);
+      const avail = Math.min(squeezed, raw - slack);
+      const cs = getComputedStyle(box);
+      const systems = [...box.querySelectorAll<HTMLElement>(':scope > .ht-system')];
+      // a system grows inside the capped box (the fingering and marks come back after the take): watch each one
+      for (const e of systems) ro?.observe(e);
+      // a system's height with what its staves draw outside their SVG box (the fingering under the bass staff comes back
+      // after a take and hangs below the cropped SVG: 320×640, under the keys strip)
+      const extent = (e: HTMLElement) => {
+        const r = e.getBoundingClientRect();
+        let top = r.top;
+        let bottom = r.bottom;
+        // (text only: the fingering and labels; the heads and the pulsing cue stay inside the SVG box)
+        for (const s of e.querySelectorAll('svg text')) {
+          const q = s.getBoundingClientRect();
+          if (q.height <= 0 && q.width <= 0) continue;
+          top = Math.min(top, q.top);
+          bottom = Math.max(bottom, q.bottom);
+        }
+        return bottom - top;
+      };
+      const sys = Math.max(0, ...systems.map(extent));
+      const pager = box.querySelector<HTMLElement>(':scope > .tab-pager');
+      const need = sys + (pager ? pager.getBoundingClientRect().height + (parseFloat(cs.rowGap) || 0) : 0) + (parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.paddingBottom) || 0);
+      const svgs = [...box.querySelectorAll<SVGSVGElement>(':scope > .ht-system .note-staff svg')].map((e) => e.getBoundingClientRect().height).filter((h) => h > 0);
+      if (!svgs.length || !(sys > 0)) return;
+      const cur = Math.min(...svgs);
+      let next = svgMax;
+      if (need > avail + 1) {
+        next = Math.floor(cur - (need - avail) / 2 - 1);
+        shrankAt = avail;
+      } else if (need < avail - 12 && avail > shrankAt + 8 && svgMax < HT_SVG_MAX && cur >= svgMax - 2) next = Math.floor(cur + (avail - need) / 2 - 1);
+      const floor = tight.current === key ? HT_SVG_MIN : HT_SVG_COMFY;
+      if (next < HT_SVG_COMFY && tight.current !== key && need > avail + 1) {
+        // the secondary rows go first; then measure again (the room below grew)
+        tight.current = key;
+        setTightKey(key);
+        raf = requestAnimationFrame(() => requestAnimationFrame(measure));
+        return;
+      }
+      next = Math.max(floor, Math.min(HT_SVG_MAX, next));
+      const h = Math.max(120, avail);
+      if (Math.abs(next - svgMax) >= 2 || fitH !== h) {
+        svgMax = next;
+        fitH = h;
+        setFit({ svg: next, h });
+      }
+    };
+    let fitH = -1;
+    const later = () => {
+      if (!raf) raf = requestAnimationFrame(measure);
+    };
+    kick.current = later;
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(later) : null;
+    ro?.observe(box);
+    // the run's rows and the screen's rows around it (the coach's card above grows a line: the box moves, not resizes)
+    for (const c of [...(run?.children ?? []), ...(run?.parentElement?.children ?? [])]) ro?.observe(c);
+    measure();
+    window.addEventListener('resize', later);
+    return () => {
+      ro?.disconnect();
+      window.removeEventListener('resize', later);
+      if (raf) cancelAnimationFrame(raf);
+      kick.current = () => {};
+    };
+  }, [ref, on, key]);
+  // and after every redraw of the staff (a take's end brings the fingering and marks back: the systems grow in the
+  // capped box, new elements no observer watches yet) — one measure a frame at most
+  useLayoutEffect(() => kick.current());
+  return on && fit ? { ...fit, tight: tightKey === key } : null;
+}
+
+/** SPEC-PLAYBACK-VISUAL §2.4: a thin line atop the score card while a preview plays — its share of the timeline, ending
+ *  with the sound. Sticky (it stays while the staff scrolls a line) and of no height (never a scroll at 320 / 390 px). */
+function PlayProgress({ itemId }: { itemId: string }) {
+  const p = useDemoProgress(itemId);
+  if (p === null) return null;
+  return (
+    <div className="pv-progress" data-play-progress={p.toFixed(3)} aria-hidden="true">
+      <i style={{ transform: `scaleX(${p.toFixed(4)})` }} />
+    </div>
+  );
 }
 
 export function DrillStaff({ drill, fingering = false, result, beat = -1, upTo, live, lang = 'en', cue = false, prior, roles }: { lang?: Lang; drill: Drill; fingering?: boolean; result?: TakeMetrics | null; beat?: number; upTo?: number; /** Slice 5: the running take's settled notes (live marks). */ live?: LiveTake | null; /** The count-in is running: the first note head pulses. */ cue?: boolean; /** The last take of this item (its ticks, faded, under the review's). */ prior?: TakeMetrics | null; /** Note-role dots per bar of the chord chart over the staff (played notes, live). */ roles?: NoteRole[][] | null }) {
@@ -442,6 +592,9 @@ export function DrillStaff({ drill, fingering = false, result, beat = -1, upTo, 
   const bass = isBassDrill(drill);
   const shift = bass ? 12 : 0;
   const qk = qOf(drill);
+  // SPEC-PLAYBACK-VISUAL §2.2: a preview playing — the heads sounding now, lit in their hand's tone (the audio clock)
+  const soundingNow = useDemoSounding(drill.itemId);
+  const soundKeys = soundingNow?.length ? new Set(soundingNow.map((n) => `${n.midi}@${n.beat.toFixed(4)}`)) : null;
   // The upright's thumb position reads the treble clef (ABRSM Gr 8), also an octave above the sound.
   const rhClef: 'treble' | 'bass' | 'tenor' = bass ? (drill.spec.kind === 'tenor' ? 'tenor' : drill.spec.kind === 'treble' ? 'treble' : 'bass') : 'treble';
   // Ornament signs (ornaments.ts): one head with the sign stands for its written-out notes; they are marked as one group.
@@ -470,11 +623,14 @@ export function DrillStaff({ drill, fingering = false, result, beat = -1, upTo, 
   const voiced = inferVoices(drill.notes);
   const noteIndex = new Map(drill.notes.map((n, i) => [noteKey(n), i] as [string, number]));
   const rh = withOrns(voiced.filter((n) => n.hand === 'R' && (upTo === undefined || n.beat < upTo - 1e-6)));
-  const byKey = new Map<string, NoteResult>();
-  for (const r of result?.perNote ?? []) byKey.set(noteKey(r.exp), r);
-  // (by the written note itself too: a unison's two notes share a key)
-  const byExp = new Map((result?.perNote ?? []).map((r) => [r.exp, r] as const));
   const timingMs = result ? thresholds(tempoBand(result.nps)).sd * 2 : 0;
+  // Owner 2026-12-06 (the bar after every note): a take steadily behind / ahead of the click shows each note against that
+  // offset — heads, ticks and the "+110" labels alike (steadyResults; display only, the grade is never touched)
+  const perNote = result ? steadyResults(result.perNote, timingMs) : [];
+  const byKey = new Map<string, NoteResult>();
+  for (const r of perNote) byKey.set(noteKey(r.exp), r);
+  // (by the written note itself too: a unison's two notes share a key)
+  const byExp = new Map(perNote.map((r) => [r.exp, r] as const));
   /** A chord shows its worst note's mark. */
   const markFor = (n: ExpNote, ns: ExpNote[]): NoteMark => {
     if (!result) return undefined;
@@ -555,6 +711,7 @@ export function DrillStaff({ drill, fingering = false, result, beat = -1, upTo, 
   // at ~9 px instead of ~5 px.
   // Hands together on a phone: one bar a system always (two staves share the height; heads ≥ 9 px).
   const boxRef = useRef<HTMLDivElement>(null);
+  const tailRef = useRef<HTMLDivElement>(null);
   const htPhone = ht && phone();
   // Hands together on a phone: the two staves of a system share one width and line up bar for bar. Each staff reports
   // the width it was drawn at (a dense bar widens itself: NoteStaff); both are then drawn at the wider of the two (the
@@ -576,6 +733,7 @@ export function DrillStaff({ drill, fingering = false, result, beat = -1, upTo, 
   // (fitBars), drawn at that scale, the lines in view kept inside one screen's height — instead of two bars a line
   // stretched or shrunk by a height cap. A phone keeps its own layout.
   const room = useStaffRoom(boxRef, drill.itemId);
+  const phoneFit = usePhoneFit(boxRef, ht && phone(), `${drill.itemId}|${result ? 'r' : ''}`);
   const tl = hasTimeline(drill);
   const wideFit = useMemo((): (FitOut & { perQ: number; win: number }) | null => {
     if (!room || phone()) return null;
@@ -688,7 +846,9 @@ export function DrillStaff({ drill, fingering = false, result, beat = -1, upTo, 
               return { item: c.item, sym: c.sym, bar: c.bar, q: c.q, now: cur >= c.q - 1e-6 && cur < c.end - 1e-6, ...(dots?.length ? { dots } : {}) };
             })
           : undefined;
-      const now = cur >= lineStart - 0.03 && cur < lineEnd - 0.03 ? glidePos(items.map((x) => x.at), lineEnd, cur, 0) : -1;
+      // L-084 (owner: "a blue bar after the notes"): the cue stops on the line's last item at its onset and stands
+      // there — it never glides on through the last note's length into the empty staff before the line's end.
+      const now = cur >= lineStart - 0.03 && cur < lineEnd - 0.03 ? Math.min(glidePos(items.map((x) => x.at), lineEnd, cur, 0), Math.max(0, items.length - 1)) : -1;
       // Look-ahead: while playing, every line but the one being played is drawn faded.
       const ahead = beat >= 0 && !result && now < 0;
       // Played notes not in the score (§4.1): a small ✕ above this staff where they were played (hands together: the
@@ -738,6 +898,7 @@ export function DrillStaff({ drill, fingering = false, result, beat = -1, upTo, 
           win={result ? timingMs : (live?.win ?? timingMs)}
           live={lives ? { marks: items.map((x) => (x.n ? lives[idx(x.n)].mk : undefined)), devs: items.map((x) => (x.n ? lives[idx(x.n)].dev : null)) } : undefined}
           prior={priors ? { marks: items.map((x) => (x.n ? priors[idx(x.n)].mk : undefined)), devs: items.map((x) => (x.n ? priors[idx(x.n)].dev : null)) } : undefined}
+          lit={soundKeys ? items.map((x) => (x.n && groupOf(x.n, ns).some((g) => soundKeys.has(`${g.pitch}@${g.beat.toFixed(4)}`)) ? x.n.hand : undefined)) : undefined}
           cue={firstBeat !== null ? (() => { const c = items.findIndex((x) => x.n && Math.abs(x.n.beat - firstBeat) < 1e-6); return c >= 0 ? c : undefined; })() : undefined}
           meter={meter}
           timeSig={li === 0 || (windowed && li === win.from) || !!sl?.[li].bars[0].sig}
@@ -747,6 +908,17 @@ export function DrillStaff({ drill, fingering = false, result, beat = -1, upTo, 
       );
     });
   };
+  // L-087: room under the last system (a phone, hands together, while playing and on the review), so the box can page
+  // the last system to its top too — without it the scroll stopped short and the system before showed cut at the top
+  useLayoutEffect(() => {
+    const t = tailRef.current;
+    const box = boxRef.current;
+    if (!t || !box) return;
+    const sys = box.querySelectorAll<HTMLElement>(':scope > .ht-system');
+    const last = sys[sys.length - 1];
+    const h = `${last && sys.length > 1 ? Math.max(0, box.clientHeight - last.offsetHeight - 14) : 0}px`;
+    if (t.style.height !== h) t.style.height = h;
+  });
   useLayoutEffect(() => {
     const box = boxRef.current;
     if (!box) return;
@@ -762,20 +934,33 @@ export function DrillStaff({ drill, fingering = false, result, beat = -1, upTo, 
     const next = lineEl(L + 1);
     const b0 = box.getBoundingClientRect().top - box.scrollTop;
     const top = (el: HTMLElement) => el.getBoundingClientRect().top - b0 - 6;
-    // ease over the last 40% of the line (smoothstep), so the eye has the next line in place before it is due (a take
-    // reads ahead). A preview (Listen, the coach's demo) is watched, not read ahead: owner 2026-12-05, the system being
-    // played slid half out of the box while its last notes still sounded — there the glide waits for the line's last note.
-    // (read, not subscribed: the staff already redraws every frame while the beat moves)
-    const previewing = demoSounding.get()?.itemId === drill.itemId;
-    const lastQ = previewing ? drill.notes.reduce((m, n) => (bq(n) >= from - 1e-6 && bq(n) < to - 1e-6 ? Math.max(m, bq(n)) : m), from) : from;
-    const s0 = previewing ? Math.max(0.6, Math.min(0.97, to > from ? (lastQ - from) / (to - from) + 1e-3 : 0.6)) : 0.6;
-    const u = Math.min(1, Math.max(0, (f - s0) / (1 - s0)));
-    const s = u * u * (3 - 2 * u);
-    const y = next ? top(cur) + s * (top(next) - top(cur)) : top(cur);
+    const ease = (u: number) => u * u * (3 - 2 * u);
+    let y: number;
+    if (ht) {
+      // L-087 (phone, a two-octave take): the system being played is always whole in the box. The old glide over the
+      // last 40% of each line slid the system being played half out of the box (5 of 77 cursor samples off screen) and
+      // left the previous one cut at the top. Now the box pages: when it holds two systems, the new line (already in
+      // view below) glides up over the first quarter of its time while the finished one leaves; when it holds one (a
+      // phone fitted to one system), the next system comes in at the line change.
+      const prev = L > 0 ? lineEl(L - 1) : null;
+      const two = prev ? cur.getBoundingClientRect().bottom - prev.getBoundingClientRect().top + 8 <= box.clientHeight : false;
+      y = prev && two ? top(prev) + ease(Math.min(1, f / 0.25)) * (top(cur) - top(prev)) : top(cur);
+    } else {
+      // ease over the last 40% of the line (smoothstep), so the eye has the next line in place before it is due (a take
+      // reads ahead). A preview (Listen, the coach's demo) is watched, not read ahead: owner 2026-12-05, the system being
+      // played slid half out of the box while its last notes still sounded — there the glide waits for the line's last note.
+      // (read, not subscribed: the staff already redraws every frame while the beat moves)
+      const previewing = demoSounding.get()?.itemId === drill.itemId;
+      const lastQ = previewing ? drill.notes.reduce((m, n) => (bq(n) >= from - 1e-6 && bq(n) < to - 1e-6 ? Math.max(m, bq(n)) : m), from) : from;
+      const s0 = previewing ? Math.max(0.6, Math.min(0.97, to > from ? (lastQ - from) / (to - from) + 1e-3 : 0.6)) : 0.6;
+      const s = ease(Math.min(1, Math.max(0, (f - s0) / (1 - s0))));
+      y = next ? top(cur) + s * (top(next) - top(cur)) : top(cur);
+    }
     box.scrollTop = Math.max(0, Math.min(y, box.scrollHeight - box.clientHeight));
   });
   return (
-    <div ref={boxRef} className={`drill-staff ${ht ? 'ht' : ''} ${!ht && phone() && drill.notes.some((n) => n.graces?.length) ? 'graced' : ''} ${playing ? 'following' : ''} ${wideFit ? 'fitted' : ''}`} data-bars-per-line={wideFit ? (sl ? sl.map((l) => l.bars.length).join(',') : wideFit.bars) : undefined} data-staff-ss={wideFit ? wideFit.ss.toFixed(1) : undefined} data-staff-room={room ? `${room.w}x${room.h}` : undefined} style={wideFit && room ? { maxHeight: `${Math.max(140, room.h + 20)}px` } : undefined} data-now-beat={playing ? beat.toFixed(3) : undefined} data-last-onset={drill.notes.length ? Math.max(...drill.notes.map((n) => n.beat)) : 0} data-clef={rhClef} data-hands-together={ht ? 1 : undefined} data-song-chart={drill.chart?.length || undefined}>
+    <div ref={boxRef} className={`drill-staff ${ht ? 'ht' : ''} ${!ht && phone() && drill.notes.some((n) => n.graces?.length) ? 'graced' : ''} ${playing ? 'following' : ''} ${wideFit ? 'fitted' : ''}`} data-bars-per-line={wideFit ? (sl ? sl.map((l) => l.bars.length).join(',') : wideFit.bars) : undefined} data-staff-ss={wideFit ? wideFit.ss.toFixed(1) : undefined} data-staff-room={room ? `${room.w}x${room.h}` : undefined} style={wideFit && room ? { maxHeight: `${Math.max(140, room.h + 20)}px` } : phoneFit ? ({ maxHeight: `${phoneFit.h}px`, '--ht-svg': `${phoneFit.svg}px` } as React.CSSProperties) : undefined} data-ht-fit={phoneFit ? phoneFit.svg : undefined} data-fit-tight={phoneFit?.tight || room?.tight ? 1 : undefined} data-now-beat={playing ? beat.toFixed(3) : undefined} data-last-onset={drill.notes.length ? Math.max(...drill.notes.map((n) => n.beat)) : 0} data-clef={rhClef} data-hands-together={ht ? 1 : undefined} data-song-chart={drill.chart?.length || undefined}>
+      <PlayProgress itemId={drill.itemId} />
       {/* The chords over the staff: each line's symbols are drawn by its top staff, over the onsets they name (lineChords). */}
       {ht
         ? (() => {
@@ -801,6 +986,7 @@ export function DrillStaff({ drill, fingering = false, result, beat = -1, upTo, 
           })()
         : draw(rh, rhClef, paged).map((el, li) => (el ? <div className="staff-line" key={`ln${li}`} data-staff-line={li}>{el}</div> : null))}
       {!ht && lh.length > 0 && draw(lh, 'bass', paged)}
+      {htPhone && (playing || result) ? <div ref={tailRef} className="ht-tail" aria-hidden="true" /> : null}
       {paged && win.pager}
       {drill.ornaments?.length ? <OrnamentLegend drill={drill} lang={lang} /> : null}
     </div>
@@ -1065,31 +1251,48 @@ export function DrillTake({ drill, bpm, lang, onDone, onBeat, drumsOk, onDrums, 
   const startRef = useRef<(() => Promise<void>) | null>(null);
   // An open brief (a new task kind) never auto-starts: the count-in waits for Ready (owner 2026-11-24).
   const briefOpen = !!brief?.open && !drill.untimed;
+  // SPEC-PLAYBACK-VISUAL §2.5 (owner 2026-12-06, "basic squares while a passage plays, not in step with its length"): the
+  // pocket meter measures the player's own timing — while a preview of this item plays it is hidden (its place kept),
+  // the staff's playhead, lit heads and progress line carry the preview
+  const previewing = useDemoProgress(drill.itemId) !== null;
   const autoGo = autoStart && !briefOpen && !drill.untimed && !askDrums && !drumBlocked && !pianoBlocked && !midiMissing && !calNeeded;
   // Owner 2026-11-26: in a flowing run (the coach) a new task's brief is read, then the count-in starts by itself.
-  const briefAuto = !!briefAutoMs && autoStart && briefOpen && !brief?.noAuto && !drill.untimed && !askDrums && !drumBlocked && !pianoBlocked && !midiMissing && !calNeeded;
+  // Owner 2026-12-06 (Q41): about 4 s after the brief is spoken AND shown — the countdown waits for Toni's line (hold) —
+  // with a Pause on the card; never a wait for Ready. Pause (or the "About" sheet) stops it: then Ready or a note.
+  const [autoPaused, setAutoPaused] = useState(false);
+  const briefAuto = !!briefAutoMs && autoStart && briefOpen && !brief?.noAuto && !hold && !autoPaused && !drill.untimed && !askDrums && !drumBlocked && !pianoBlocked && !midiMissing && !calNeeded;
   const [autoLeft, setAutoLeft] = useState(briefAuto ? Math.ceil((briefAutoMs ?? 0) / 1000) : 0);
   const autoTimer = useRef<number | null>(null);
+  const briefAutoFired = useRef(false);
   useEffect(() => {
-    if (!briefAuto) return;
+    if (!briefAuto || briefAutoFired.current) return;
     prep.skip();
     let n = Math.ceil((briefAutoMs ?? 0) / 1000);
+    setAutoLeft(n);
     autoTimer.current = window.setInterval(() => {
       n -= 1;
       setAutoLeft(Math.max(0, n));
       if (n <= 0) {
         if (autoTimer.current !== null) window.clearInterval(autoTimer.current);
         autoTimer.current = null;
+        briefAutoFired.current = true;
         void startRef.current?.();
       }
     }, 1000);
     return () => {
       if (autoTimer.current !== null) window.clearInterval(autoTimer.current);
       autoTimer.current = null;
+      setAutoLeft(0);
     };
-    // once, on mount
+    // (again when the hold lifts; once it fired, never again on this mount)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [briefAuto]);
+  const pauseAuto = () => {
+    if (autoTimer.current !== null) window.clearInterval(autoTimer.current);
+    autoTimer.current = null;
+    setAutoLeft(0);
+    setAutoPaused(true);
+  };
   // AUDIT-THEORY-HELP-2026-12-01: the concept's "About" link, icon and sheet. Opening it cancels an auto count-in and stops a
   // running take (not graded, as Stop); while it (or its lesson) is open the take never starts on a note — Ready only after.
   const helpTarget = useMemo(() => (help === undefined ? theoryForDrill(drill) : help), [drill, help]);
@@ -1097,6 +1300,7 @@ export function DrillTake({ drill, bpm, lang, onDone, onBeat, drumsOk, onDrums, 
     if (autoTimer.current !== null) window.clearInterval(autoTimer.current);
     autoTimer.current = null;
     setAutoLeft(0);
+    setAutoPaused(true);
     if (busy) ac.current?.abort();
   });
   // A note on the keyboard (or any computer key) = Play: the count-in starts (owner 2026-11-21, hands stay on the keys);
@@ -1484,6 +1688,15 @@ export function DrillTake({ drill, bpm, lang, onDone, onBeat, drumsOk, onDrums, 
           cap?.zero(perf);
           setArm({ start: armStart, due: perf + bms(firstBeat) });
         },
+        // DEV ONLY (e2e): when beat 0 will be heard (known as the clicks are scheduled, a bar ahead) and the written onsets,
+        // so a spec can play the take on the MIDI stub in time — a first note before beat 1 included
+        import.meta.env.DEV
+          ? (heard) => {
+              const c0 = plan.clicks.find((c) => !c.silent);
+              if (!c0 || !heard.length) return;
+              (window as unknown as { __takeNow?: unknown }).__takeNow = { itemId: drill.itemId, bpm, zero: heard[0] + (plan.responseAt - c0.t) * 1000, latencyMs: cal.latencyMs, notes: drill.notes.map((n) => ({ pitch: n.pitch, hand: n.hand, beat: n.beat, dur: n.dur, at: bms(n.beat), len: bms(n.beat + n.dur) - bms(n.beat) })) };
+            }
+          : undefined,
       );
     } catch {
       /* stopped */
@@ -1566,11 +1779,11 @@ export function DrillTake({ drill, bpm, lang, onDone, onBeat, drumsOk, onDrums, 
   };
   startRef.current = start;
   return (
-    <div className="drill-take">
+    <div className="drill-take" data-previewing={previewing ? 1 : undefined}>
       {/* 0.91 (one screen): when the take is blocked without MIDI, the warning below says it — no second MIDI line. */}
       {/* Input check: the microphone strip's MIDI link says what MIDI adds (it replaced the old MIDI hint line). */}
       {brief && (phase !== 'ready' || !briefOpen || calNeeded) && <BriefLine brief={brief.brief} lang={lang} back={!!brief.compact} />}
-      {brief && phase === 'ready' && briefOpen && !askDrums && !calNeeded && <BriefCard brief={brief.brief} lang={lang} auto={autoLeft > 0 ? autoLeft : undefined} waitNote={!!brief.noAuto}>{theory.link}</BriefCard>}
+      {brief && phase === 'ready' && briefOpen && !askDrums && !calNeeded && <BriefCard brief={brief.brief} lang={lang} auto={autoLeft > 0 ? autoLeft : undefined} onPause={autoLeft > 0 ? pauseAuto : undefined} waitNote={!!brief.noAuto || autoPaused}>{theory.link}</BriefCard>}
       {checkMode && phase !== 'ready' && <InputWatchdog lang={lang} mode={checkMode} arm={arm} />}
       {drumBlocked && (
         <p className="kit-warn" data-drum-needs-kit="1">

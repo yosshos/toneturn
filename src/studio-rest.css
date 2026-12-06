@@ -397,6 +397,73 @@
 :root:root[data-theme] .finger-keys .bk.sounding {
   background: #6d4fd1;
 }
+/* SPEC-PLAYBACK-VISUAL §2.3: a sounding key as a paper sheet in its hand's tone — fill and a thin darker frame (no bar
+   along an edge: the owner read that as a held-note bar); right hand violet, left hand teal */
+:root:root[data-theme] .finger-keys .wk.sounding.r {
+  background: #e4dcff;
+  box-shadow: inset 0 0 0 1.5px #6d4fd1;
+}
+:root:root[data-theme] .finger-keys .bk.sounding.r {
+  background: #6d4fd1;
+  box-shadow: inset 0 0 0 1.5px #3b2a80;
+}
+:root:root[data-theme] .finger-keys .wk.sounding.l {
+  background: #d3f2ee;
+  box-shadow: inset 0 0 0 1.5px #0f8f80;
+}
+:root:root[data-theme] .finger-keys .bk.sounding.l {
+  background: #0f8f80;
+  box-shadow: inset 0 0 0 1.5px #075c52;
+}
+:root:root .finger-keys .wk.sounding.l .key-finger {
+  color: #075c52;
+}
+/* SPEC-PLAYBACK-VISUAL §2.2: the heads sounding in a preview, filled in the hand's tone with a thin ink line */
+:root:root .pv-layer {
+  pointer-events: none;
+}
+:root:root .pv-lit {
+  stroke: var(--ink-c, #1e1033);
+  stroke-width: 0.9;
+}
+:root:root .pv-lit.pv-r {
+  fill: #6d4fd1;
+}
+:root:root .pv-lit.pv-l {
+  fill: #0f8f80;
+}
+:root:root .pv-lit.pv-one,
+:root:root .pv-lit.pv-one rect {
+  fill: #8a5a00;
+}
+:root:root .pv-lit .pv-digit {
+  fill: #ffffff;
+  stroke: none;
+  font: 700 10px/1 var(--font);
+}
+/* SPEC-PLAYBACK-VISUAL §2.5: while a preview plays, the take's pocket meter (the player's timing: R/L window bars, the
+   beat cells, the tempo) is hidden — its place kept, so nothing moves */
+:root:root .drill-take[data-previewing] > .drill-beat.pocket {
+  visibility: hidden;
+}
+/* SPEC-PLAYBACK-VISUAL §2.4: the progress line atop the score card — sticky, of no height (never a scroll) */
+:root:root .drill-staff > .pv-progress {
+  position: sticky;
+  top: 0;
+  height: 0;
+  z-index: 3;
+  pointer-events: none;
+}
+:root:root .drill-staff > .pv-progress > i {
+  position: absolute;
+  inset-inline: 10px;
+  top: 2px;
+  height: 2px;
+  border-radius: 1px;
+  background: #6d4fd1;
+  opacity: 0.55;
+  transform-origin: left center;
+}
 :root:root .finger-keys .key-finger {
   position: absolute;
   inset-inline: 0;

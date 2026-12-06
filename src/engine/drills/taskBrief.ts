@@ -140,10 +140,24 @@ const materialOfKind = (k: string): string => {
   return `${f[2] ?? ''}|${f[4] ?? ''}|${f[f.length - 1] ?? ''}`;
 };
 
+/** What the hands do in a task kind: hands · motion · octaves (taskKindOf's fields 5, 8 and 9). */
+const shapeOfKind = (k: string): string => {
+  const f = k.split('|');
+  return `${f[5] ?? ''}|${f[8] ?? ''}|${f[9] ?? ''}`;
+};
+/**
+ * Owner 2026-12-06 (B major key session: both hands, then "you should have played the right hand alone, one octave" —
+ * "Toni never said it was right hand only"): a change of what the hands do — another hand, both hands, the motion, the
+ * number of octaves — always opens the brief, even back to a variant briefed earlier in the run, and its count-in never
+ * starts by itself after a reading pause (Ready, or a note once the brief is armed).
+ */
+export const shapeChanged = (prev: string | null, next: string): boolean => prev !== null && shapeOfKind(prev) !== shapeOfKind(next);
+
 /**
  * Does the next task open with a brief? Yes when its kind differs from the last task the player played (or saw briefed),
  * and it was not briefed already in this run (`seen`). The first task of a run counts as a change (prev = null), unless
- * the run's own intro was its brief (the caller passes that kind as `prev`).
+ * the run's own intro was its brief (the caller passes that kind as `prev`). (The take screens ask briefStateOf, which
+ * also opens a return that changes the material or what the hands do.)
  */
 export function needsBrief(prev: string | null, next: string, seen?: ReadonlySet<string>): boolean {
   if (prev === next) return false;
@@ -151,16 +165,16 @@ export function needsBrief(prev: string | null, next: string, seen?: ReadonlySet
 }
 
 /**
- * The brief a task gets (SPEC-DIAGNOSTIC-FEEDBACK B8): 'open' on a kind not briefed yet in this run (needsBrief);
- * 'compact' on a return — a kind briefed earlier in the run but not the last one played (the closing visit back to the
- * scale after a contrary item), so a return from another variant is never silent; 'none' on a repeat of the same kind.
+ * The brief a task gets (SPEC-DIAGNOSTIC-FEEDBACK B8): 'open' on a kind not briefed yet in this run (needsBrief), and on
+ * any change of hands, motion or octaves (shapeChanged, owner 2026-12-06); 'compact' on another return — a kind briefed
+ * earlier in the run but not the last one played; 'none' on a repeat of the same kind.
  */
 export function briefStateOf(prev: string | null, next: string, seen?: ReadonlySet<string>): 'open' | 'compact' | 'none' {
   if (prev === next) return 'none';
   // FIXES-FROM-PRACTICE 11 (owner 2026-12-02): a return to other MATERIAL (the LH ostinato 1-5-10 back to 1-5-8-5) is
-  // never only a compact line — he kept the previous pattern and was graded wrong. A return that changes only hands,
-  // motion or octaves of the same exercise keeps the compact line (B8).
-  if (seen?.has(next) && prev !== null && materialOfKind(prev) !== materialOfKind(next)) return 'open';
+  // never only a compact line — he kept the previous pattern and was graded wrong. Owner 2026-12-06: nor is a return that
+  // changes the hands, the motion or the octaves (this replaces B8's compact line for those).
+  if (seen?.has(next) && prev !== null && (materialOfKind(prev) !== materialOfKind(next) || shapeChanged(prev, next))) return 'open';
   return seen?.has(next) ? 'compact' : 'open';
 }
 

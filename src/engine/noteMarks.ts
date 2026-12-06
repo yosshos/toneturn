@@ -33,6 +33,32 @@ export function softTick(dev: number | null | undefined, win: number | undefined
   return dev < 0 ? 'early' : 'late';
 }
 
+/**
+ * Owner 2026-12-06 ("the blue bar that appears after the notes is still there"; 0.172 had blamed the keyboard strip):
+ * the bar was the timing tick itself — purple, just right of the head — drawn after EVERY note of a take that sat a
+ * little behind the click all through (a keyboard's or a speaker's delay, or a steady habit): the strong tick beyond the
+ * window, the faint one (B15) inside it. A steady offset is one fact about the take, said once in words (takeSpots'
+ * "Every note came late (about 120 ms)"), not a mark on each note. This is that offset: the median of the notes' offsets
+ * when at least 4 are timed, three in four lie on its side and it is beyond half the window; else 0. Marks then show
+ * each note against it (an uneven note), never the offset itself.
+ */
+export function steadyOffset(devs: readonly (number | null | undefined)[], win: number): number {
+  const ds = devs.filter((d): d is number => typeof d === 'number' && Number.isFinite(d)).sort((a, b) => a - b);
+  if (ds.length < 4) return 0;
+  const med = ds[Math.floor(ds.length / 2)];
+  if (Math.abs(med) <= Math.max(1, win) / 2) return 0;
+  const side = ds.filter((d) => Math.sign(d) === Math.sign(med)).length;
+  return side >= ds.length * 0.75 ? med : 0;
+}
+
+/** A take's per-note results with its steady offset taken off each right note's timing (display only: the grade is never
+ *  touched) — the staff's heads, ticks and "+110" labels then show each note against the take's own steadiness. */
+export function steadyResults(perNote: readonly NoteResult[], win: number): NoteResult[] {
+  const right = (r: NoteResult) => !!r.played && r.played.pitch === r.exp.pitch && typeof r.dev === 'number';
+  const lag = steadyOffset(perNote.filter(right).map((r) => r.dev), win);
+  return lag ? perNote.map((r) => (right(r) ? { ...r, dev: (r.dev as number) - lag } : r)) : perNote.slice();
+}
+
 /** Length (px) of the timing tick: 4 at the window's edge, growing to 12 at twice the window. */
 export function tickLen(dev: number, win: number): number {
   const w = Math.max(1, win);

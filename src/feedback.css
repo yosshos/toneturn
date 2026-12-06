@@ -186,19 +186,28 @@
 
 /* ---------------------------------------------------------------- the pocket meter and live marks (slice 5) */
 .drill-beat.pocket { display: flex; align-items: center; gap: 8px; width: 100%; max-width: 360px; min-height: 30px; font-size: 1rem; font-family: var(--font); }
-.pocket .pm-track { flex: 1 1 auto; min-width: 0; width: 100%; overflow: visible; }
-.pocket .pm-axis { stroke: var(--line-strong); stroke-width: 1.5; }
-.pocket .pm-win { fill: var(--card-2); stroke: var(--ink-c); stroke-width: 1.4; vector-effect: non-scaling-stroke; }
-.pocket .pm-end { fill: var(--ink-c); }
-.pocket .pm-lab { font: 700 9px var(--font); fill: var(--ink-c); }
-.pocket .pm-needle { fill: var(--teal); stroke: var(--ink-c); stroke-width: 1.3; vector-effect: non-scaling-stroke; transition: cx 120ms linear; }
-.pocket .pm-needle.early { fill: var(--tangerine); }
-.pocket .pm-needle.late { fill: var(--purple); }
-.pocket .pm-beats { display: inline-flex; gap: 3px; flex: none; }
-.pocket .pm-beats i { width: 8px; height: 12px; border: 1.5px solid var(--ink-c); border-radius: 2px; background: var(--card); }
-.pocket .pm-beats i.on { background: var(--now); }
+/* 2026-12-06 Paper (SPEC-PLAYBACK-VISUAL §6): tonal sheets, no outlines, no arrows. The beat: a sheet a beat, the beat
+   now deep violet on a darker under-layer; the pocket (only while playing): a soft sheet a hand, the window a deeper band,
+   the running mean a filled dot; "early" / "late" quiet at the ends. */
+.drill-beat.pocket { --pm-sheet: #ebe5fb; --pm-sheet-2: #ddd3f7; --pm-track: #f1edfa; --pm-on: #b9a8f2; --pm-on-2: #9c87ea; --pm-now: #6d4fd1; --pm-now-2: #4c33a6; --pm-soft-ink: #6b5f86; }
+:root:root:is([data-theme='dark'], [data-theme='contrast']) .drill-beat.pocket { --pm-sheet: #33264f; --pm-sheet-2: #45366a; --pm-track: #2a1f42; --pm-on: #7d68c9; --pm-on-2: #6652b3; --pm-now: #b9a5ff; --pm-now-2: #d6c9ff; --pm-soft-ink: #b4a8cf; }
+.pocket .pm-beats { display: inline-flex; gap: 4px; flex: none; }
+.pocket .pm-beats i { width: 14px; height: 14px; border: 0; border-radius: 5px; background: var(--pm-sheet); box-shadow: inset 0 -2px 0 var(--pm-sheet-2); }
+.pocket .pm-beats i.on { background: var(--pm-on); box-shadow: inset 0 -2px 0 var(--pm-on-2); }
+.pocket .pm-beats i.now { background: var(--pm-now); box-shadow: inset 0 -2px 0 var(--pm-now-2); }
+.pocket .pm-track { position: relative; flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 3px; padding-bottom: 10px; }
+.pocket .pm-track.pm-rest { padding: 0; }
+.pocket .pm-row { display: flex; align-items: center; gap: 4px; }
+.pocket .pm-lab { flex: none; width: 9px; font: 650 9px/1 var(--font); color: var(--pm-soft-ink); text-align: center; }
+.pocket .pm-sheet { position: relative; flex: 1 1 auto; height: 10px; border-radius: 5px; background: var(--pm-track); }
+.pocket .pm-track > .pm-row:first-child:nth-last-child(2) .pm-sheet { height: 12px; border-radius: 6px; }
+.pocket .pm-win { position: absolute; top: 0; bottom: 0; border-radius: 5px; background: var(--pm-sheet-2); }
+.pocket .pm-needle { position: absolute; top: 50%; width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 50%; background: #0f8f80; box-shadow: 0 1px 0 rgb(30 16 51 / 0.25); transition: left 120ms linear; }
+.pocket .pm-needle.early { background: #c2410c; }
+.pocket .pm-needle.late { background: var(--pm-now); }
+.pocket .pm-ends { position: absolute; inset-inline: 0; bottom: 0; display: flex; justify-content: space-between; font: 500 9px/1 var(--font); color: var(--pm-soft-ink); pointer-events: none; }
 .pocket .pm-lead { flex: none; min-width: 48px; text-align: end; font-family: var(--display); font-size: 14px; color: var(--ink); white-space: nowrap; }
-.pocket .pm-count { font-weight: 400; font-size: 1.25rem; line-height: 1; }
+.pocket .pm-count { font-weight: 600; font-size: 1.35rem; line-height: 1; color: var(--pm-now-2); }
 html[data-motion='reduced'] .pocket .pm-needle { transition: none; }
 .mk-live { pointer-events: none; }
 
@@ -261,7 +270,7 @@ html[data-motion='reduced'] .dn-cue-pulse { animation: none; }
 html[data-motion='reduced'] .dn-cue-ring { opacity: 1; }
 @media (prefers-reduced-motion: reduce) { .dn-cue-pulse { animation: none; } .dn-cue-ring { opacity: 1; } }
 /* hands together: a small chip between the R and L rows, only when they are > 30 ms apart */
-.pocket .pm-hands { flex: none; display: inline-flex; align-items: baseline; gap: 2px; padding: 0 5px; border: 1.5px solid var(--ink-c); border-radius: 8px; background: var(--card); font: 700 11px/16px var(--font); color: var(--ink); white-space: nowrap; }
+.pocket .pm-hands { flex: none; display: inline-flex; align-items: baseline; gap: 2px; padding: 0 6px; border: 0; border-radius: 8px; background: var(--pm-sheet); font: 700 11px/16px var(--font); color: var(--ink); white-space: nowrap; }
 .pocket .pm-hands b { font-variant-numeric: tabular-nums; }
 .pocket .pm-hands small { font-size: 9px; color: var(--ink-soft); }
 /* velocity bars: one a note, as tall as it was played (pp…f); a hollow outline = the level asked for; ink top = accent */
@@ -321,7 +330,7 @@ html[data-motion='reduced'] .dn-cue-ring { opacity: 1; }
    the pager, inside the score box with no inner scroll */
 /* (the staves are cropped to their music and one bar a system on a phone, so the cap no longer shrinks the heads) */
 /* 124 px: a two-octave arpeggio's LH staff with its ledger lines is 137 units tall — at 120 px its heads were 8.8 px */
-.drills-screen[data-drills='run'] .drill-staff.ht .note-staff svg { max-height: 124px; }
+.drills-screen[data-drills='run'] .drill-staff.ht .note-staff svg { max-height: var(--ht-svg, 124px); }
 /* the system spends the screen's width: the page's second gutter and the card's inner padding go (one 16 px gutter left).
    One staff with grace notes too: its lines are laid out ~280 units wide (a grace is a column) and need the same width
    for heads of 9 px (fingers-9's acciaccatura). */

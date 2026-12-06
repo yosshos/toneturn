@@ -3,7 +3,7 @@
 // really played (wrong), a dashed hollow outline (missed). A tick beside it carries timing — tangerine on the left
 // (early), purple on the right (late), longer the further off. Drawn as plain SVG over the engraved music (no redraw).
 
-import { softTick, tickLen, type NoteMark } from '../engine/noteMarks';
+import { softTick, steadyOffset, tickLen, type NoteMark } from '../engine/noteMarks';
 import '../measure.css';
 
 const NS = 'http://www.w3.org/2000/svg';
@@ -13,6 +13,20 @@ const el = (tag: string, attrs: Record<string, string | number>, cls?: string): 
   if (cls) e.setAttribute('class', cls);
   return e;
 };
+
+/** The spots with a steady offset taken off their timing (steadyOffset): early / late / ok decided again per note. */
+export function steadied(spots: readonly MarkSpot[]): MarkSpot[] {
+  const timed = spots.filter((s) => (s.mark === 'ok' || s.mark === 'early' || s.mark === 'late') && typeof s.dev === 'number');
+  const win = timed.find((s) => s.win)?.win ?? 40;
+  const lag = steadyOffset(timed.map((s) => s.dev), win);
+  if (!lag) return spots.slice();
+  return spots.map((s) => {
+    if (!timed.includes(s)) return s;
+    const dev = (s.dev as number) - lag;
+    const w = s.win ?? win;
+    return { ...s, dev, mark: Math.abs(dev) > w ? (dev < 0 ? 'early' : 'late') : 'ok' };
+  });
+}
 
 /** The studio look draws shape cues beside the colour marks (early ▸ before, late ◂ after, wrong ✕ below). */
 const studioShapes = () => typeof document !== 'undefined' && document.documentElement?.dataset?.look === 'studio';
@@ -38,10 +52,14 @@ export interface MarkSpot {
  * marks, 'mk-live' for the marks drawn while the take runs (slice 5) — a separate layer, so the engraved music is never
  * redrawn per note.
  */
-export function drawMarks(svg: SVGSVGElement | null, spots: MarkSpot[], kind: 'staff' | 'tab', layer: 'mk-layer' | 'mk-live' | 'mk-prior' = 'mk-layer'): void {
+export function drawMarks(svg: SVGSVGElement | null, spots0: MarkSpot[], kind: 'staff' | 'tab', layer: 'mk-layer' | 'mk-live' | 'mk-prior' = 'mk-layer'): void {
   if (!svg) return;
   svg.querySelector(`g.${layer}`)?.remove();
-  if (!spots.length) return;
+  if (!spots0.length) return;
+  // Owner 2026-12-06 ("the blue bar after the notes"): a take a little behind (or ahead of) the click all through is not
+  // marked note by note — each note's tick is drawn against the take's steady offset (steadyOffset), so only an uneven
+  // note carries one; the offset itself is said once in the take's line. Every staff and tab screen draws through here.
+  const spots = steadied(spots0);
   const g = el('g', { 'data-marks': spots.length }, layer);
   // The last take (§4.1 "take overlay"): only its timing ticks, faded, under this take's marks.
   if (layer === 'mk-prior') {
@@ -129,6 +147,34 @@ export function drawExtras(svg: SVGSVGElement | null, xs: number[], y: number): 
  * The count-in cue (§4.1 now-cue): the first note head pulses once (scale 1.15, no glow) while the count runs; with
  * reduced motion a static ink outline instead. Its own layer over the engraved music.
  */
+/**
+ * SPEC-PLAYBACK-VISUAL §2.2: the heads (tab digits) sounding in a preview, filled in the hand's tone for exactly as long
+ * as they sound — a layer of its own over the engraved music (never a redraw). `hand` R / L picks the tone; none = one tone.
+ */
+export function drawLit(svg: SVGSVGElement | null, spots: readonly { x: number; y: number; hw: number; text?: string; hand?: 'R' | 'L' }[], kind: 'staff' | 'tab'): void {
+  if (!svg) return;
+  svg.querySelector('g.pv-layer')?.remove();
+  if (!spots.length) return;
+  const g = el('g', { 'data-lit': spots.length }, 'pv-layer');
+  for (const s of spots) {
+    const cls = `pv-lit ${s.hand === 'L' ? 'pv-l' : s.hand === 'R' ? 'pv-r' : 'pv-one'}`;
+    if (kind === 'staff') {
+      g.appendChild(el('ellipse', { cx: s.x, cy: s.y, rx: s.hw * 1.02, ry: s.hw * 0.76, transform: `rotate(-20 ${s.x} ${s.y})` }, cls));
+    } else {
+      const w = Math.max(s.hw * 2, 13);
+      const box = el('g', {}, cls);
+      box.appendChild(el('rect', { x: s.x - w / 2, y: s.y - 6.5, width: w, height: 13, rx: 3.5 }));
+      if (s.text !== undefined) {
+        const t = el('text', { x: s.x, y: s.y + 3.6, 'text-anchor': 'middle' }, 'pv-digit');
+        t.textContent = s.text;
+        box.appendChild(t);
+      }
+      g.appendChild(box);
+    }
+  }
+  svg.appendChild(g);
+}
+
 export function drawCue(svg: SVGSVGElement | null, spot: { x: number; y: number; hw: number; text?: string } | null, kind: 'staff' | 'tab'): void {
   if (!svg) return;
   svg.querySelector('g.mk-cue')?.remove();

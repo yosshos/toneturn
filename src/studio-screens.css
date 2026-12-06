@@ -2199,3 +2199,61 @@ html[data-motion='reduced'] .stage-strip .ss-fill { transition: none; }
 :root:root .wk-week-row { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 4px 2px; border: 0; border-top: 1px solid var(--ss-line); background: transparent; color: inherit; text-align: start; cursor: pointer; font: inherit; }
 :root:root .wk-week-row-t { flex: 1 1 auto; display: flex; flex-direction: column; min-width: 0; font-size: 0.9rem; }
 :root:root .wk-week-row-t small { color: var(--ss-muted); font-size: 0.8rem; overflow-wrap: anywhere; }
+
+/* Owner 2026-12-06 (a 320×640 phone, the key session; also 390×844 with a notice in the panel): the take's sticky bottom
+   (brief line, meter, notices, Play) overlapped the hands-together system — the coach run was not a screen-tall column
+   above 760 px of height, and its paged box never shrank. On every phone the coach run is a column as tall as the screen
+   and the paged box gives up height to the panel (it scrolls inside; the playing system is scrolled into it), so the
+   panel never covers the music. Below 700 px the coach's line is two lines at most (the brief line repeats the task). */
+@media (max-width: 520px) {
+  :root:root .app:has(> .drills-screen[data-drills='run'] > .drill-run.coach-run) {
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+    max-height: 100dvh;
+  }
+  :root:root .drills-screen[data-drills='run']:has(> .drill-run.coach-run) {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    min-height: 0;
+  }
+  :root:root .drills-screen[data-drills='run'] > .drill-run.coach-run {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+  :root:root .drills-screen[data-drills='run'] > .drill-run.coach-run > * {
+    flex-shrink: 0;
+  }
+  :root:root .drills-screen[data-drills='run'] > .drill-run.coach-run > .drill-staff.ht {
+    flex-shrink: 1;
+    min-height: 96px;
+  }
+}
+@media (max-width: 520px) and (max-height: 700px) {
+  :root:root .drill-run.coach-run .coach-line {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    overflow: hidden;
+  }
+}
+/* Owner 2026-12-06 (no blank boxes): a coach bar with no line (the brief card says the task) is one row — the session
+   clock beside the buttons — not an empty grey box above the clock */
+:root:root .coach-bar.no-line {
+  flex-wrap: nowrap;
+  padding-block: 4px;
+}
+:root:root .coach-bar.no-line .coach-clock {
+  order: -1;
+  flex: 1 1 auto;
+  margin-top: 0;
+}
+/* Owner 2026-12-06 (one screen): when even a comfortable hands-together system does not fit a phone, the secondary rows
+   go — the brief's second line and the MIDI status row (usePhoneFit sets data-fit-tight) */
+:root:root .drill-run:has(> .drill-staff[data-fit-tight]) .task-brief .tb-how,
+:root:root .drill-run:has(> .drill-staff[data-fit-tight]) .drill-take .input-check {
+  display: none;
+}
