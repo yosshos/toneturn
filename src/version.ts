@@ -18,6 +18,12 @@ export interface ChangeEntry {
 /** Newest first. Keep entries short and player-facing. */
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.191.0',
+    date: '2026-12-06',
+    en: ['Tempo after a miss follows how big the miss was: one or two slips hold, a rough take drops one or two marks, under half right goes back to your last clean tempo and offers Show me (it never plays by itself)', 'Tempo after a clean take follows how good it was: timing, hands together, even fingers, even volume, dynamics and note length all count; steps shrink near your best and catch up fast to a tempo you already own', 'One tempo rule everywhere: key and topic practice, list runs, the ladder, pieces, repertoire, licks and every Slower button', 'Almost three times at one tempo steps back one mark instead of repeating forever; a miss right after a drop is not counted twice'],
+    he: ['טמפו אחרי טעות לפי גודל הטעות: טעות אחת-שתיים מחזיקות, טייק חלש מוריד סימון או שניים, פחות מחצי נכון חוזר לטמפו הנקי האחרון ומציע הראה לי (לא מתנגן מעצמו)', 'טמפו אחרי טייק נקי לפי איכותו: תזמון, יד מול יד, אחידות אצבעות, ווליום, דינמיקה ומשך הצליל; הצעד קטן ליד השיא שלך ומשלים מהר טמפו שכבר שלך', 'כלל טמפו אחד בכל מקום: לפי סולם ולפי נושא, רשימות, הסולם, יצירות, רפרטואר, ליקים וכל כפתור לאט יותר', 'שלושה כמעט באותו טמפו יורדים סימון אחד במקום לחזור בלי סוף; טעות מיד אחרי ירידה לא נספרת פעמיים'],
+  },
+  {
     version: '0.190.0',
     date: '2026-12-06',
     en: ['Key session: a short brief on every change of hands or shape, and the demo plays exactly what it says; the count-in starts by itself after the brief', 'No more lag bar after every note; the beat squares are redrawn in the Paper look and hidden while a demo plays', 'The whole hands-together system fits one phone screen; the cursor stops on the last note and pages on two-octave takes', 'A wrong note is drawn in red at its own pitch with the written note hollow, and named in the key (F sharp in C major, never G flat)', 'One short feedback line, no raw codes like (+34 more); running ahead of the click is named and does not drop the tempo', 'Green notes are never judged Not yet; Toni says one English line and finishes before the count-in', 'Piece coach: a take with a wrong note is not counted clean, that bar is listed, and the summary shows XP and streak', 'Tempo: the start uses both hands, an octave-shifted correct take or one or two slips hold the tempo, a real miss drops one metronome mark'],
