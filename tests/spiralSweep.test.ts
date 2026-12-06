@@ -476,7 +476,8 @@ describe('cold check: a learner practising daily, the same start key, clean ever
       if (st && itemPass(st, st.targetBpm ?? 0, st.targetBpm ?? 0).target) passedOn = n;
     }
     expect(passedOn, `never passed; start keys ${starts.join(' ')}`).toBeGreaterThanOrEqual(1);
-    expect(passedOn, `passed only on day ${passedOn}`).toBeLessThanOrEqual(2);
+    // SPEC-CLIMB-SYNC §9.2b: the climb is halved within 10 % of the target (near the edge) — one day later than before
+    expect(passedOn, `passed only on day ${passedOn}`).toBeLessThanOrEqual(3);
   }, 120_000);
 
   it('key session: the first rung warms up; the first take of the day of every other item is cold and recorded', () => {

@@ -18,6 +18,7 @@
 // Plans begun before the flow existed keep their progress: a chunk whose ladder has started skips stages 1–3. Pure.
 
 import { CLEAN_ACC, nextTask, recordRep, type CoachEvent, type PlanState, type RepResult, type Task } from './coach';
+import { expectedStep, missBpm } from '../drills/tempoRule';
 import type { Piece } from './score';
 
 export type StageId = 'meet' | 'probe' | 'hands' | 'rubato' | 'ladder' | 'joins' | 'music' | 'runs' | 'memory' | 'review';
@@ -280,9 +281,12 @@ export function recordPre(plan: PlanState, flow: FlowState, chunkId: string, pre
     s.hands = r.acc < HANDS_BELOW || c?.kind === 'spot';
     if (c) {
       // the read-through sets the start tempo: a rough first pass starts lower, a fluent one a little higher
-      const k = r.acc < HANDS_BELOW ? 0.9 : r.acc >= 0.98 && !r.stopped ? 1.05 : 1;
-      const tempo = Math.max(30, Math.min(Math.round(plan.target * 0.65), Math.round(c.tempo * k)));
-      pl = { ...plan, chunks: plan.chunks.map((x) => (x.id === chunkId ? { ...x, tempo: k === 1 ? x.tempo : tempo } : x)) };
+      // (§9.2b: a rough pass two of the one rule's drops lower, a fluent one an expected step higher — tempoRule)
+      const k = r.acc < HANDS_BELOW ? -1 : r.acc >= 0.98 && !r.stopped ? 1 : 0;
+      const npb = plan.npb ?? 2;
+      const moved = k < 0 ? missBpm(c.tempo, npb, { grade: 'two' }) : Math.round(c.tempo * (1 + expectedStep((c.tempo * npb) / 60)));
+      const tempo = Math.max(30, Math.min(Math.round(plan.target * 0.65), moved));
+      pl = { ...plan, chunks: plan.chunks.map((x) => (x.id === chunkId ? { ...x, tempo: k === 0 ? x.tempo : tempo } : x)) };
       ev.push({ k: 'probe', chunk: chunkId, acc: s.probe, hands: !!s.hands, tempo: pl.chunks.find((x) => x.id === chunkId)!.tempo });
     }
     return { plan: pl, flow: withChunk(flow, chunkId, s), events: ev };

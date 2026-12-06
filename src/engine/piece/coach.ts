@@ -10,6 +10,7 @@
 // Duke, Simmons & Cash 2009 (the best pianists fixed errors at once and moved on once a passage was right).
 
 import type { Piece } from './score';
+import { afterMiss, CATCH_UP, missBpm, stepCtx, tempoStep } from '../drills/tempoRule';
 
 export interface CoachOpts {
   /** Target tempo (quarter bpm). */
@@ -75,6 +76,8 @@ export interface Trouble {
 
 export interface PlanState {
   target: number;
+  /** SPEC-CLIMB-SYNC §9.2b: the piece's onsets a beat (its speed in notes a second for the one tempo step); absent = 2. */
+  npb?: number;
   backward: boolean;
   chunks: Chunk[];
   /** Base chunk ids in learning order. */
@@ -147,10 +150,23 @@ const BURST_EVERY = 8;
 /** Clean takes a new chunk / a seam needs before it is joined to what came before. */
 const JOIN_AFTER = 2;
 const r = (x: number) => Math.round(x);
-/** Step size by how close the tempo is to the target. */
-export const stepPct = (tempo: number, target: number) => (tempo < 0.7 * target ? 0.05 : tempo < 0.9 * target ? 0.03 : 0.02);
-/** The step after a clean take: the base step, larger when the take had room to spare (margin 0..1). */
-export const stepAfter = (tempo: number, target: number, margin: number) => stepPct(tempo, target) * (margin >= 0.85 ? 1.8 : margin >= 0.5 ? 1.2 : margin >= 0.2 ? 0.8 : 0.5);
+/** SPEC-CLIMB-SYNC §9.2b: notes a beat when the plan does not know the piece's (PlanState.npb). */
+const NPB_DEFAULT = 2;
+/** The piece's speed in notes a second at ♩ `tempo`. */
+const npsAt = (s: PlanState, tempo: number) => (tempo * (s.npb ?? NPB_DEFAULT)) / 60;
+/** ♩ at `nps` notes a second. */
+const bpmAt = (s: PlanState, nps: number) => (nps * 60) / (s.npb ?? NPB_DEFAULT);
+/**
+ * SPEC-CLIMB-SYNC §9.2b: the tempo after a clean take — the one tempo step (tempoRule tempoStep: stepCap × the take's
+ * quality, here its margin above the clean bar; halved near the target, never past it); the grid here is whole ♩, at
+ * least 1 ♩ up. (Was the 5 / 3 / 2 % closeness-to-target curve × the margin.)
+ */
+export function stepUpBpm(s: PlanState, tempo: number, margin: number, best = 0): number {
+  // the climb's context through the one helper (tempoRule stepCtx): the passage's best clean tempo and the target
+  const ctx = stepCtx({ cleanBpm: best }, { npb: s.npb ?? NPB_DEFAULT, now: 0, targetBpm: s.target });
+  const st = tempoStep({ verdict: 'clean', accuracy: 1, wrong: 0, missing: 0 }, { nps: npsAt(s, tempo), margin, ...ctx });
+  return Math.min(s.target, Math.max(tempo + 1, r(bpmAt(s, st.nps))));
+}
 /** A take's margin when the caller gave none: the notes' room above the clean bar (timing assumed in tolerance). */
 const marginOf = (res: RepResult) => res.margin ?? Math.max(0, Math.min(1, (res.acc - CLEAN_ACC) / (1 - CLEAN_ACC))) * 0.7;
 
@@ -237,7 +253,10 @@ export function initPlan(p: Piece, o: CoachOpts, day: string): PlanState {
   const order = chunks.map((c) => c.id);
   if (o.backward) order.reverse();
   chunks.find((c) => c.id === order[0])!.status = 'open';
-  return { target: o.target, backward: !!o.backward, chunks, order, cursor: order[0], upsInRow: 0, repsOnCursor: 0, totalUps: 0, loop: null, burst: null, warm: [], day, fullRuns: [], done: false, log: [] };
+  const beats = p.bars.reduce((a, b) => a + b.beats, 0);
+  const onsets = new Set(p.notes.map((n) => `${n.bar}:${Math.round(n.start * 48)}`)).size;
+  const npb = beats > 0 && onsets > 0 ? Math.round((onsets / beats) * 100) / 100 : undefined;
+  return { target: o.target, backward: !!o.backward, chunks, order, cursor: order[0], upsInRow: 0, repsOnCursor: 0, totalUps: 0, loop: null, burst: null, warm: [], day, fullRuns: [], done: false, log: [], ...(npb ? { npb } : {}) };
 }
 
 const byId = (s: PlanState, id: string) => s.chunks.find((c) => c.id === id)!;
@@ -300,6 +319,12 @@ export function startDay(st: PlanState, day: string): PlanState {
   return s;
 }
 
+/** §9.2b: the one rule's drops on the piece's whole-♩ grid — `one` the single drop, `two` the double (tempoRule missBpm),
+ *  at least 1 ♩ below and never under ♩30. */
+const downBpm = (s: PlanState, tempo: number, grade: 'one' | 'two'): number => Math.max(30, Math.min(tempo - 1, missBpm(tempo, s.npb ?? NPB_DEFAULT, { grade })));
+/** A start under a known tempo (a trouble bar, a spot chunk): the catch-up share of it (tempoRule CATCH_UP). */
+const underBpm = (tempo: number): number => Math.max(30, r(tempo * CATCH_UP));
+
 /** What to play next. */
 export function nextTask(s: PlanState): Task | null {
   if (s.done) {
@@ -307,7 +332,7 @@ export function nextTask(s: PlanState): Task | null {
     if (s.troubleQueue?.length) {
       const bar = s.troubleQueue[0];
       const c = s.chunks.find((x) => x.kind !== 'join' && bar >= x.from && bar <= x.to) ?? s.chunks[0];
-      return { chunk: c.id, kind: 'trouble', from: Math.max(c.from, bar - (bar > c.from ? 1 : 0)), to: bar, tempo: Math.max(30, r(s.target * 0.85)) };
+      return { chunk: c.id, kind: 'trouble', from: Math.max(c.from, bar - (bar > c.from ? 1 : 0)), to: bar, tempo: underBpm(s.target) };
     }
     const end = lastBar(s);
     const whole = s.chunks.find((x) => x.kind === 'join' && x.from === 0 && x.to === end) ?? s.chunks[0];
@@ -315,12 +340,12 @@ export function nextTask(s: PlanState): Task | null {
   }
   if (s.warm.length) {
     const c = byId(s, s.warm[0]);
-    return { chunk: c.id, kind: 'warm', from: c.from, to: c.to, tempo: Math.max(30, r(c.tempo * 0.95)) };
+    return { chunk: c.id, kind: 'warm', from: c.from, to: c.to, tempo: Math.max(30, afterMiss(c.tempo, s.npb ?? NPB_DEFAULT)) };
   }
   if (s.troubleQueue?.length) {
     const bar = s.troubleQueue[0];
     const c = s.chunks.find((x) => x.kind !== 'join' && bar >= x.from && bar <= x.to) ?? s.chunks[0];
-    return { chunk: c.id, kind: 'trouble', from: Math.max(c.from, bar - (bar > c.from ? 1 : 0)), to: bar, tempo: Math.max(30, r(Math.max(c.best, c.tempo) * 0.85)) };
+    return { chunk: c.id, kind: 'trouble', from: Math.max(c.from, bar - (bar > c.from ? 1 : 0)), to: bar, tempo: underBpm(Math.max(c.best, c.tempo)) };
   }
   if (s.loop) {
     const c = byId(s, s.loop.chunk);
@@ -380,7 +405,8 @@ export function recordRep(st: PlanState, task: Task, res: RepResult, now: Date, 
   if (task.kind === 'warm') {
     s.warm.shift();
     if (!clean) {
-      c.tempo = Math.max(30, r(c.tempo * (1 - stepPct(c.tempo, s.target))));
+      // §9.2b: the one rule's single drop (tempoRule afterMiss), whole ♩, at least 1 ♩
+      c.tempo = Math.max(30, Math.min(c.tempo - 1, afterMiss(c.tempo, s.npb ?? NPB_DEFAULT)));
       ev.push({ k: 'slower', chunk: c.id, tempo: c.tempo });
     }
     return { state: s, events: ev };
@@ -397,7 +423,7 @@ export function recordRep(st: PlanState, task: Task, res: RepResult, now: Date, 
       s.loop = null;
       ev.push({ k: 'loopDone', chunk: c.id });
       rotateIfDue(s, c, ev);
-    } else s.loop.tempo = Math.max(30, Math.min(s.loop.tempo - 1, r(s.loop.tempo * 0.95)));
+    } else s.loop.tempo = downBpm(s, s.loop.tempo, 'one');
     return { state: s, events: ev };
   }
 
@@ -419,7 +445,7 @@ export function recordRep(st: PlanState, task: Task, res: RepResult, now: Date, 
     } else {
       const m = marginOf(res);
       const from = c.tempo;
-      c.tempo = Math.min(s.target, Math.max(c.tempo + 1, r(c.tempo * (1 + stepAfter(c.tempo, s.target, m)))));
+      c.tempo = stepUpBpm(s, c.tempo, m, c.best);
       s.upsInRow++;
       s.totalUps++;
       ev.push({ k: 'stepUp', chunk: c.id, tempo: c.tempo, ...(m >= 0.85 && c.tempo - from >= 3 ? { big: true } : {}) });
@@ -433,20 +459,20 @@ export function recordRep(st: PlanState, task: Task, res: RepResult, now: Date, 
     c.fails++;
     const near = res.acc >= NEAR_ACC && !res.stopped;
     if (near && c.fails === 1) {
-      // one slip: a touch slower next time, same passage
-      c.tempo = Math.max(30, Math.min(c.tempo - 1, r(c.tempo * 0.97)));
+      // one slip: a touch slower next time, same passage (the one rule's single drop)
+      c.tempo = downBpm(s, c.tempo, 'one');
       ev.push({ k: 'ease', chunk: c.id, tempo: c.tempo });
     } else {
       c.fails = 0;
       c.downs++;
       if (res.errorBar !== null && res.errorBar !== undefined) {
         // a note problem: the bar with the error, slower, once clean
-        s.loop = { chunk: c.id, bar: Math.max(c.from, Math.min(c.to, res.errorBar)), tempo: Math.max(30, r(c.tempo * 0.9)), clean: 0, takes: 0 };
+        s.loop = { chunk: c.id, bar: Math.max(c.from, Math.min(c.to, res.errorBar)), tempo: downBpm(s, c.tempo, 'two'), clean: 0, takes: 0 };
         ev.push({ k: 'stepBack', chunk: c.id, bar: s.loop.bar, tempo: s.loop.tempo });
-        c.tempo = Math.max(30, Math.min(c.tempo - 1, r(c.tempo * 0.97)));
+        c.tempo = downBpm(s, c.tempo, 'one');
       } else {
         // a time problem across the passage: the whole passage slower
-        c.tempo = Math.max(30, Math.min(c.tempo - 1, r(c.tempo * 0.93)));
+        c.tempo = downBpm(s, c.tempo, 'two');
         ev.push({ k: 'slower', chunk: c.id, tempo: c.tempo });
       }
     }
@@ -454,7 +480,9 @@ export function recordRep(st: PlanState, task: Task, res: RepResult, now: Date, 
 
   // Whole piece at target: a clean full run counts once per day; two days → done.
   const whole = s.chunks.find((x) => x.kind === 'join' && x.from === 0 && x.to === lastBar(s));
-  if (whole && whole.id === c.id && clean && c.tempo >= s.target && gate?.fullRun !== false && !s.fullRuns.includes(s.day)) {
+  // (played at the target: the take's own tempo, not the tempo the clean take just stepped up to — §9.2b's step lands
+  // exactly on the target, so a clean run under it would otherwise count as a full run at it)
+  if (whole && whole.id === c.id && clean && task.tempo >= s.target && gate?.fullRun !== false && !s.fullRuns.includes(s.day)) {
     s.fullRuns = [...s.fullRuns, s.day];
     ev.push({ k: 'fullRun' });
     if (s.fullRuns.length >= 2) {
@@ -506,8 +534,8 @@ function openNext(s: PlanState, c: Chunk): Chunk | null {
   const next = s.order.map((id) => byId(s, id)).find((b) => b.status === 'locked');
   if (!next) return null;
   next.status = 'open';
-  if (c.best > 0) next.tempo = Math.max(next.tempo, Math.min(r(c.best * 0.9), s.target));
-  if (next.kind === 'spot' && c.best > 0) next.tempo = Math.max(30, r(next.tempo * 0.85));
+  if (c.best > 0) next.tempo = Math.max(next.tempo, Math.min(downBpm(s, c.best, 'two'), s.target));
+  if (next.kind === 'spot' && c.best > 0) next.tempo = underBpm(next.tempo);
   return next;
 }
 
@@ -520,8 +548,8 @@ function grow(s: PlanState, c: Chunk, ev: CoachEvent[]) {
     const next = base[idx + 1];
     if (next && next.status === 'locked') {
       next.status = 'open';
-      next.tempo = Math.max(next.tempo, Math.min(r(c.tempo * 0.9), s.target));
-      if (next.kind === 'spot') next.tempo = Math.max(30, r(next.tempo * 0.85));
+      next.tempo = Math.max(next.tempo, Math.min(downBpm(s, c.tempo, 'two'), s.target));
+      if (next.kind === 'spot') next.tempo = underBpm(next.tempo);
       s.cursor = next.id;
       s.upsInRow = 0;
       s.repsOnCursor = 0;

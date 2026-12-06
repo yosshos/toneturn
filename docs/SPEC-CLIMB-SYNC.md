@@ -288,6 +288,62 @@ The fixed phrase "A new exercise, so it starts from its own tempo…" is said on
 
 **No drop for 1–2 wrong notes (`slip`).** A take that is not clean only because of 1–2 wrong or missing notes (a wrong key counts once), with every other factor within "almost" and at most one hesitation, holds the tempo: "Not yet. Again." The screen adds the named fault before it ("Bar 2, E♭: you played …"). Such takes still count toward the 6 takes on one step that make today's limit, and never toward lowering the ladder's goal.
 
+### 9.2a The size of the drop follows the size of the miss (owner 2026-12-06)
+
+The owner: "2 right notes out of 17 is not the same miss as 16 out of 17", and a fast tempo deserves more forgiveness. §9.2's single mark stays as the middle grade. One pure function in tempoRule.ts (`missGrade(m, ctx)`) serves every coach: the key session, the family coach, list runs and the ladder.
+
+**Severity.** `right` is the share of written notes played right. A wrong key counts once. The share, not the count, so takes of 8 and 64 notes are judged alike. `worst` is the worst other factor (hands, evenness, timing SD, hesitations) as a multiple of its band threshold (analyze.ts `thresholds`).
+
+**Free slips** grow with speed and length: `free = max(1, round(n / 16 × k))`, k = 1 in T1–T2, 1.5 in T3–T4, 2 in T5+. This generalises §9.2's fixed "1–2 notes".
+
+| Grade | When | Tempo |
+|---|---|---|
+| hold | wrong + missing ≤ free and worst ≤ almost | held, "X wrong, again" (as `slip`) |
+| one | right ≥ 75 % | one metronome mark down (§9.2) |
+| two | 50 % ≤ right < 75 % | two marks, never below today's last clean tempo of this item |
+| reset | right < 50 % | back to today's last clean tempo of this item (or the start tempo), no gradual descent; the coach **offers** "Show me" |
+
+**"Show me" is offered, never played by itself** (owner 2026-12-06). One tap plays the demo. Playing again skips it, and the count-in comes as usual. A skilled player who slipped for a moment (the cat on the keyboard) is never made to sit through the demo. If a reset take misses again at the last clean tempo, the coach offers hands separately or no click (§3.8 floor rules). It never forces either.
+
+**Context (the grade moves one step, never more than one in total):**
+- **Above the best clean tempo** of the item: a miss there is exploration. It drops at most to today's last clean tempo, never below it.
+- **Well under a mastered tempo** (≤ 85 % of the item's reliable tempo): the first miss is held (distraction). A second miss in a row there takes its grade.
+- **The second miss in a row** at one step goes one grade harsher (hold → one → two → reset). The first miss is never escalated.
+- **The same spot twice:** the miss is in the same bar both times, and the rest of the take is clean. A spot fix on that bar (the existing weak-spot slot, PI §5.2) replaces the drop; the tempo is held.
+- **Timing only** (every note right): it drops only when evenness or hands are past the miss threshold. Drift alone holds (§9.2, L-143).
+- **Fatigue:** after ≥ 3 clean takes in the visit, 3 misses in a row with falling `right` → a short-break suggestion, not a further drop.
+- **Cold first take and warm-up:** unchanged (no drop, PI §6.2א).
+
+**Check before build:** replay the owner's calibration takes (§calibration accounts) and the Kaernbach staircase sim. The long-run clean share must stay within 75–85 %. tests/tempoRuleSweep covers every coach × grade.
+
+### 9.2b One tempo step, up and down, for every coach (owner 2026-12-06)
+
+The owner: the climb must follow how perfect the take was, the same way the drop follows how bad it was. "Perfect" includes hands together, evenness between the fingers, dynamics, volume and note length, not timing alone. The piece coach and the practice coaches must share one function, called from each context, not separate versions.
+
+**Today, three versions:** keyCoach `gradedUp`, coach.ts `climbFrom` and piece/coach.ts `stepAfter`. They have different curves, and the first two read only timing, hands and evenness.
+
+**One function:** `tempoStep(m, ctx)` in tempoRule.ts returns the next tempo. Clean takes go through the quality step below; misses go through `missGrade` (§9.2a). keyCoach, coach.ts, list runs, the ladder and the piece coach all call it. Each caller keeps only its own grid: keyCoach snaps to metronome marks, the piece coach to whole ♩.
+
+**Quality q (0..1) of a clean take.** Each factor is a score from its band threshold, using the `stepQuality` curve: 1 at ≤ 40 % of the threshold, 0.15 at the threshold. Only factors the take measured count. The factors:
+- timing SD;
+- hands together (`handsAbs`);
+- finger evenness (IOI CV);
+- volume evenness (`velSD` against `vsd`, MIDI only);
+- the take's dynamics goal when it has one (`bandHit`, crescendo slope);
+- note length against the articulation asked (`kdr`, MIDI only);
+- for pieces, the notes' room above the clean bar (judge.ts margin).
+
+q = the worst factor × 0.6 + the mean of the factors × 0.4. The worst factor leads, so one sloppy factor cannot be hidden by the rest. A wrong note or a hesitation caps q at 0.3, as today.
+
+**The step.** `stepCap(nps) × q`, with stepCap as today: 20 % at slow speeds, falling to 3.5 % at fast. Then the context factors:
+- **near the edge:** halved within 10 % of the item's best, of a ceiling or of the target (as gradedUp). This is the owner's "smaller at higher tempo": the step shrinks with absolute speed and again near one's own limit;
+- **catch-up (new):** when the tempo is ≤ 85 % of the item's reliable tempo (after the warm-up, after a break, after a reset), the cap doubles, up to the reliable tempo. A known tempo is regained in 2–3 takes, not climbed again from scratch;
+- **today's climb:** × 0.6 once today has climbed 25 %;
+- **pieces:** the piece coach's closeness-to-target curve (5 % / 3 % / 2 %) becomes this same near-the-edge factor, with the target as the edge;
+- the step is always at least one grid mark and never past the target.
+
+**Check before build:** Run the staircase sim. The long-run clean share must stay within 75–85 % with up and down together. tests/tempoRuleSweep covers every caller × quality band, and a sweep test asserts that no coach computes a tempo step outside tempoRule.ts.
+
 ### 9.3 Right notes in the wrong octave (analyze.ts, diagnose/octave.ts `wholeOctave`)
 
 A take whose only fault is a whole-take octave displacement is not a tempo problem.

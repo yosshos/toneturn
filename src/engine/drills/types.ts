@@ -1096,6 +1096,9 @@ export interface TakeMetrics {
   octave?: { shift: number; scope: 'all' | 'hand' | 'run'; hand: 'R' | 'L' | null; bar: number; line: { en: string; he: string }; /** Owner 2026-12-06: right except for this whole-take displacement (graded again moved back: clean or almost) — not clean, no tempo penalty (tempoRule noTempoPenalty); wrong / missing / accuracy are the moved-back grade's. */ only?: true };
   /** Owner 2026-12-06: not clean only on 1–2 wrong or missing notes (the rest of the take within "almost") — no tempo penalty. */
   slip?: true;
+  /** SPEC-CLIMB-SYNC §9.2a: the worst factor other than the notes (hands, evenness, timing SD, touch …) as a multiple of
+   *  its band threshold (1 = at the limit, 1.5 = the edge of "almost"); 0 = none. Read by tempoRule missGrade. */
+  worst?: number;
   /** The onset SD limit (ms) this take was graded against (tier / band / slow-tempo rules): the marks' window reads it
    *  (noteMarks markWin), so the staff and the verdict judge the time by the same number. */
   sdLim?: number;

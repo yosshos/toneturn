@@ -6,6 +6,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { TakeMetrics } from '../engine/drills/types';
 import { missLine } from '../engine/drills/coach';
+import { missBpm, missGrade } from '../engine/drills/tempoRule';
 import { tts } from './services';
 import { Icon } from './icons';
 
@@ -20,10 +21,14 @@ export const HF_OFF = typeof navigator !== 'undefined' && navigator.webdriver &&
 export type HfStep = 'raise' | 'next' | 'again' | 'slower';
 
 /**
- * What follows a take in a list run: clean → faster when the ladder climbs, else the next item; a miss → again, then
- * slower, then the next item ("we'll come back to it"). `miss` counts the misses in a row on the item (the caller's ref).
+ * What follows a take in a list run: clean → faster when the ladder climbs, else the next item; a miss → graded by the one
+ * rule (SPEC-CLIMB-SYNC §9.2a, tempoRule missGrade): a "hold" (slips within the free ones, right notes in the wrong
+ * octave, a drift with every note right) plays it again at the same tempo and never counts; a counted miss goes slower by
+ * its grade (`bpm`: tempoRule missBpm — one or two steps, a second miss in a row one grade harsher), and the third counted
+ * miss in a row moves on to the next item ("we'll come back to it"). `miss` counts the misses in a row on the item (the
+ * caller's ref); `bpm` is the take's tempo (the slower redo's tempo is computed from it).
  */
-export function hfStep(m: TakeMetrics, o: { raise: number | null; miss: { current: number }; next?: T2 | null; stay?: boolean }): { line: T2; clean: boolean; step: HfStep } {
+export function hfStep(m: TakeMetrics, o: { raise: number | null; miss: { current: number }; next?: T2 | null; stay?: boolean; bpm?: number }): { line: T2; clean: boolean; step: HfStep; bpm?: number } {
   const nextTx: T2 = o.next ? { he: ` עכשיו: ${o.next.he}.`, en: ` Now: ${o.next.en}.` } : { he: '', en: '' };
   if (m.verdict === 'clean') {
     o.miss.current = 0;
@@ -31,10 +36,16 @@ export function hfStep(m: TakeMetrics, o: { raise: number | null; miss: { curren
     if (o.stay) return { line: { he: 'נקי. עוד פעם.', en: 'Clean. Once more.' }, clean: true, step: 'again' };
     return { line: { he: `נקי.${nextTx.he}`, en: `Clean.${nextTx.en}` }, clean: true, step: 'next' };
   }
-  const n = ++o.miss.current;
   const ml = missLine(m);
-  if (n === 1) return { line: { he: `${ml.he} — שוב.`, en: `${ml.en} — again.` }, clean: false, step: 'again' };
-  if (n === 2 || o.stay) return { line: { he: `${ml.he}. לאט יותר.`, en: `${ml.en}. Slower.` }, clean: false, step: 'slower' };
+  const g = missGrade(m, { run: o.miss.current > 0 ? { id: '', run: o.miss.current, rights: [], bars: null, cleans: 0 } : null });
+  if (g.grade === 'hold') return { line: { he: `${ml.he} — שוב.`, en: `${ml.en} — again.` }, clean: false, step: 'again' };
+  const n = ++o.miss.current;
+  if (n < 3 || o.stay) {
+    const bpm0 = o.bpm ?? m.bpm;
+    const npb = m.nps > 0 && m.bpm > 0 ? (m.nps * 60) / m.bpm : 2;
+    const bpm = bpm0 > 0 ? missBpm(bpm0, npb, g) : undefined;
+    return { line: { he: `${ml.he}. לאט יותר.`, en: `${ml.en}. Slower.` }, clean: false, step: 'slower', ...(bpm !== undefined ? { bpm } : {}) };
+  }
   o.miss.current = 0;
   return { line: { he: `נחזור לזה אחר כך.${nextTx.he}`, en: `We'll come back to this.${nextTx.en}` }, clean: false, step: 'next' };
 }

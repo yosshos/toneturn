@@ -21,6 +21,7 @@ import { drillInst, type TierInst } from './tierBounds';
 import { stretchSwitches } from './switchMeasure';
 import { stageKnown } from './achievement';
 import { cleanAt, reachedOf } from './reached';
+import { stepCap } from './tempoRule';
 import { BOUNDARY_DEFAULTS } from '../registry/owner';
 
 export type StageKind = 'coord' | 'speed';
@@ -305,14 +306,8 @@ export function snapNear(bpm: number): number {
   return MAELZEL.reduce((b, m) => (Math.abs(m - bpm) < Math.abs(b - bpm) ? m : b), MAELZEL[0]);
 }
 
-/**
- * The largest tempo step at this speed (owner 2026-11-27: "clean at 60 - up 20 %; clean at 100 - not straight 20 %"):
- * 20 % up to 2 notes a second, falling smoothly with the speed - about 12 % at 3, 7 % at 5, 4 % at 8 nps (never under 3.5 %).
- * A perfect take earns all of it; how clean the take was (stepQuality) scales it (keyCoach gradedUp).
- */
-export function stepCap(nps: number): number {
-  return Math.max(0.035, Math.min(0.2, 0.2 * Math.pow(2 / Math.max(nps, 0.1), 1.16)));
-}
+/** The largest tempo step at this speed (defined in tempoRule.ts, which the ladder reads without a cycle). */
+export { stepCap };
 
 /** The same notes at another note value (eighths → quarters, 16ths → eighths, eighths → triplet eighths): every onset moved. */
 export function subDrill(drill: Drill, per: number): Drill {

@@ -6,10 +6,25 @@
 // tempo, and so do a take whose only fault is 1–2 wrong notes and a take whose only fault is a whole-take octave
 // displacement (noTempoPenalty). The same drop serves the family coach, the key session's stages, list runs and the
 // ladder's goal (ladder.ts), so a miss means the same thing everywhere. The warm-up opens a session under the working tempo
-// (SPEC-PRACTICE-INTELLIGENCE §6.2א): one take at WARM_SHARE of it. Pure.
+// (SPEC-PRACTICE-INTELLIGENCE §6.2א): one take at WARM_SHARE of it. SPEC-CLIMB-SYNC §9.2a (owner 2026-12-06): the size of
+// the drop follows the size of the miss — missGrade (hold / one / two / reset) below; the single mark is "one". §9.2b: tempoStep
+// is the one step, up and down, for every caller — the key session, the family coach, list runs and hands-free redos,
+// the ladder's goal (ladder.ts ladderUp and its lower), the piece coach, "Slower" and the bar loop (slowerBpm); callers
+// keep only their grid and clamps (tests/tempoRuleSweep.test.ts lists the games still out of scope). Pure.
 
-import { stepCap } from './stages';
-import type { TakeMetrics } from './types';
+import type { Drill, ItemState, TakeMetrics } from './types';
+import { bandOfBpm, tempoBand, thresholds } from './analyze';
+import { reachedOf } from './reached';
+
+/**
+ * The largest tempo step at this speed (owner 2026-11-27: "clean at 60 - up 20 %; clean at 100 - not straight 20 %"):
+ * 20 % up to 2 notes a second, falling smoothly with the speed - about 12 % at 3, 7 % at 5, 4 % at 8 nps (never under 3.5 %).
+ * A perfect take earns all of it; how clean the take was (stepQuality) scales it (keyCoach gradedUp). Defined here (stages.ts
+ * re-exports it) so the ladder can read the miss grade without an import cycle.
+ */
+export function stepCap(nps: number): number {
+  return Math.max(0.035, Math.min(0.2, 0.2 * Math.pow(2 / Math.max(nps, 0.1), 1.16)));
+}
 
 /** The staircase's ratio: a miss costs this many expected steps (PI §6.1; owner 2026-12-06: one, was 4). */
 export const MISS_STEPS = 1;
@@ -42,3 +57,367 @@ export const warmBpm = (work: number, floor = 30): number => Math.max(Math.min(f
  * It counts as not clean; the coaches hold the tempo as after "almost" ("X wrong, again").
  */
 export const noTempoPenalty = (m: Pick<TakeMetrics, 'verdict' | 'octave' | 'slip' | 'drift'>): boolean => m.verdict !== 'clean' && (!!m.octave?.only || !!m.slip || !!m.drift?.only);
+
+// ── SPEC-CLIMB-SYNC §9.2a (owner 2026-12-06): the size of the drop follows the size of the miss ───────────────────────────
+// "2 right notes out of 17 is not the same miss as 16 out of 17", and a fast tempo deserves more forgiveness. One pure
+// grade for every coach (the key session, the family coach, list runs, the ladder): hold / one / two / reset. §9.2's single
+// mark is the middle grade ("one").
+
+/** The grades, mildest first. */
+export const GRADES = ['hold', 'one', 'two', 'reset'] as const;
+export type MissGradeName = (typeof GRADES)[number];
+/** "one": at least this share of the written notes right (a wrong key counts once). */
+export const ONE_RIGHT = 0.75;
+/** "two": at least this share right; under it, "reset". */
+export const TWO_RIGHT = 0.5;
+/** "hold" needs every other factor within "almost" (a multiple of its band threshold, analyze.ts). */
+export const HOLD_WORST = 1.5;
+/** Well under a mastered tempo: at or under this share of the item's reliable tempo the first miss is held. */
+export const MASTERED_SHARE = 0.85;
+/** Fatigue: after this many clean takes in the visit… */
+export const FATIGUE_CLEANS = 3;
+/** …this many misses in a row with a falling share right → a short-break suggestion, not a further drop. */
+export const FATIGUE_MISSES = 3;
+
+/** The free slips at this tempo band (analyze tempoBand: T1–T2 / T3–T4 / T5+) and length: max(1, round(n / 16 × k)). */
+export function freeSlips(n: number, band: number): number {
+  const k = band <= 2 ? 1 : band <= 4 ? 1.5 : 2;
+  return Math.max(1, Math.round((Math.max(0, n) / 16) * k));
+}
+
+/**
+ * The visit's memory a coach keeps per item (the item being played now): misses in a row, their shares right, the bars of
+ * the last miss and the clean takes of the visit. A new item starts a new memory (nextMissRun).
+ */
+export interface MissRun {
+  id: string;
+  /** Misses in a row (not clean, not "almost"; the octave / drift / warm-up holds are no evidence and leave it). */
+  run: number;
+  /** The share right of those misses, oldest first (the last FATIGUE_MISSES). */
+  rights: number[];
+  /** The bars (0-based) of the last miss's wrong / missing notes; null = none known. */
+  bars: number[] | null;
+  /** Clean takes of the item in this visit. */
+  cleans: number;
+}
+
+export interface MissCtx {
+  /** The written notes of the take (default: perNote's length, else 16). */
+  n?: number;
+  /** The take's speed, notes a second (default m.nps). */
+  nps?: number;
+  /** The item's best clean speed (ever and today), nps. */
+  best?: number;
+  /** Today's last clean speed of this item, nps. */
+  lastClean?: number;
+  /** The item's reliable (reached) speed, nps. */
+  reliable?: number;
+  /** The visit's memory before this take (null: a new item). */
+  run?: MissRun | null;
+  /** The bars of this take's misses (missBars). */
+  bars?: number[] | null;
+  /** A cold first take or a warm-up: never a drop (PI §6.2א). */
+  warm?: boolean;
+}
+
+export interface MissGrade {
+  /** The grade after the context rules. */
+  grade: MissGradeName;
+  /** The grade from the take alone (its notes right, its other factors). */
+  base: MissGradeName;
+  /** Why the grade is what it is. */
+  why: 'clean' | 'almost' | 'warm' | 'octave' | 'drift' | 'free' | 'size' | 'repeat' | 'mastered' | 'spot' | 'rest';
+  /** The share of written notes played right. */
+  right: number;
+  /** The free slips this take was allowed. */
+  free: number;
+  /** No tempo below this (nps): today's last clean tempo (a "two", a "reset", any miss above the best clean). */
+  floor?: number;
+  /** "reset": back to today's last clean tempo of the item (nps); absent = the coach's start tempo. */
+  to?: number;
+  /** "reset": the coach OFFERS "Show me" (one tap plays the demo; playing again skips it). Never played by itself. */
+  showMe?: true;
+  /** A reset at (or under) today's last clean tempo: the coach may offer hands separately or no click (never forces). */
+  floorHelp?: true;
+  /** The same bar missed twice, the rest clean: a spot fix on this bar (0-based) replaces the drop; the tempo holds. */
+  spot?: number;
+  /** Fatigue: a short-break suggestion, not a further drop. */
+  rest?: true;
+  /** Counted as a miss in a row (nextMissRun). */
+  counts: boolean;
+}
+
+const gi = (g: MissGradeName): number => GRADES.indexOf(g);
+const clampG = (i: number): MissGradeName => GRADES[Math.max(0, Math.min(GRADES.length - 1, i))];
+
+/** The bars (0-based) of a take's wrong / missing written notes, in `barOf` (slice.ts barOfBeat on the drill played). */
+export function missBars(m: Partial<Pick<TakeMetrics, 'perNote'>>, barOf: (beat: number) => number): number[] {
+  const out = new Set<number>();
+  for (const r of m.perNote ?? []) if (!r.ok) out.add(barOf(r.exp.beat));
+  return [...out].sort((a, b) => a - b);
+}
+
+export type GradeMetrics = Pick<TakeMetrics, 'verdict' | 'accuracy' | 'wrong' | 'missing'> & Partial<Pick<TakeMetrics, 'hesitations' | 'nps' | 'octave' | 'slip' | 'drift' | 'worst' | 'timingFail' | 'perNote'>>;
+
+/**
+ * SPEC-CLIMB-SYNC §9.2a: the grade of a take that was not clean. Pure.
+ * - hold: wrong + missing (a wrong key once) ≤ the free slips, every other factor within "almost" — and the takes that
+ *   earn no tempo penalty (the right notes in the wrong octave, a run-away from the click with every note right);
+ * - one: ≥ 75 % of the written notes right; two: ≥ 50 %; reset: under 50 %.
+ * Context (one step at most, in total): well under a mastered tempo the first miss is one step milder; the second miss in
+ * a row one step harsher (never the first). The same bar twice (the rest clean) is a spot fix, fatigue a break — both hold.
+ */
+export function missGrade(m: GradeMetrics, ctx: MissCtx = {}): MissGrade {
+  const right = Math.max(0, Math.min(1, Number.isFinite(m.accuracy) ? m.accuracy : 0));
+  const n = ctx.n ?? (m.perNote?.length || 16);
+  const nps = ctx.nps ?? m.nps ?? 0;
+  const free = freeSlips(n, tempoBand(nps));
+  const held = (why: MissGrade['why'], base: MissGradeName = 'hold', counts = false): MissGrade => ({ grade: 'hold', base, why, right, free, counts });
+  if (m.verdict === 'clean') return held('clean');
+  if (m.verdict === 'almost') return held('almost');
+  if (ctx.warm) return held('warm');
+  if (m.octave?.only) return held('octave');
+  if (m.drift?.only) return held('drift');
+  const slips = Math.max(m.wrong ?? 0, m.missing ?? 0);
+  // analyze.ts `worst`; absent on older / synthetic metrics, a "not" take is read as past "almost" unless analyze called it
+  // a slip (the rule before §9.2a)
+  const worst = m.worst ?? (m.slip ? 1 : HOLD_WORST + 0.5);
+  // timing only (every note right): it drops only when a factor is past the miss threshold — drift alone holds (L-143)
+  const base: MissGradeName =
+    (slips <= free && worst <= HOLD_WORST + 1e-9 && ((m.hesitations ?? 0) <= 1 || slips === 0)) || !!m.slip ? 'hold' : right >= ONE_RIGHT - 1e-9 ? 'one' : right >= TWO_RIGHT - 1e-9 ? 'two' : 'reset';
+  const run = ctx.run ?? null;
+  const prior = run?.run ?? 0;
+  const bars = ctx.bars ?? null;
+  // the same spot twice: one bar both times, the rest of the take clean — a spot fix on it replaces the drop
+  if (base !== 'hold' && bars?.length === 1 && run?.bars?.length === 1 && run.bars[0] === bars[0] && prior >= 1 && worst <= 1 + 1e-9) return { ...held('spot', base, true), spot: bars[0] };
+  // fatigue: ≥ 3 clean takes in the visit, then 3 misses in a row with a falling share right — a break, not a drop
+  if (run && run.cleans >= FATIGUE_CLEANS && prior >= FATIGUE_MISSES - 1) {
+    const rs = [...run.rights.slice(-(FATIGUE_MISSES - 1)), right];
+    if (rs.length >= FATIGUE_MISSES && rs.every((x, i) => i === 0 || x < rs[i - 1] - 1e-9)) return { ...held('rest', base, true), rest: true };
+  }
+  const under = !!ctx.reliable && nps > 0 && nps <= MASTERED_SHARE * ctx.reliable + 1e-9;
+  let delta = 0;
+  let why: MissGrade['why'] = base === 'hold' ? 'free' : 'size';
+  if (under && prior === 0) delta = -1;
+  else if (prior >= 1 && !under) delta = 1;
+  const grade = clampG(gi(base) + delta);
+  if (gi(grade) < gi(base)) why = 'mastered';
+  else if (gi(grade) > gi(base)) why = 'repeat';
+  const out: MissGrade = { grade, base, why, right, free, counts: true };
+  const last = ctx.lastClean && ctx.lastClean > 0 ? ctx.lastClean : undefined;
+  const above = !!ctx.best && nps > ctx.best + 1e-6;
+  // (a last clean at or above the take's tempo leaves no room above it: the drop is not floored there)
+  if (last !== undefined && last < nps - 1e-6 && (grade === 'two' || grade === 'reset' || (above && grade !== 'hold'))) out.floor = last;
+  if (grade === 'reset') {
+    out.showMe = true;
+    if (last !== undefined) {
+      out.to = Math.min(nps, last);
+      if (nps <= last + 1e-6) out.floorHelp = true;
+    }
+  }
+  return out;
+}
+
+/** The visit's memory after a take of `itemId` graded `g` (missGrade; null for a clean / "almost" take). Pure. */
+export function nextMissRun(prev: MissRun | null | undefined, itemId: string, verdict: TakeMetrics['verdict'], g: MissGrade | null, bars: number[] | null = null): MissRun {
+  const r: MissRun = prev && prev.id === itemId ? { ...prev, rights: [...prev.rights] } : { id: itemId, run: 0, rights: [], bars: null, cleans: 0 };
+  if (verdict === 'clean') return { ...r, run: 0, rights: [], bars: null, cleans: r.cleans + 1 };
+  if (verdict === 'almost') return { ...r, run: 0, rights: [], bars: null };
+  if (!g || !g.counts) return r;
+  // a break suggested: the count starts over; a spot fix given: that bar is being worked on (not "twice" again at once)
+  if (g.rest) return { ...r, run: 0, rights: [], bars: null };
+  return { ...r, run: r.run + 1, rights: [...r.rights, g.right].slice(-FATIGUE_MISSES), bars: g.spot !== undefined ? null : bars };
+}
+
+/**
+ * The whole-♩ tempo after a graded miss (the family coach, list runs): hold — the same; one — afterMiss (one mark's share);
+ * two — twice that; reset — `to` (today's last clean), else the coach's start `start` when under the take, else two drops;
+ * never above the take. A one / two is floored at `floor` (today's last clean) and at ♩30. `npb` notes a beat.
+ */
+export function missBpm(bpm: number, npb: number, g: Pick<MissGrade, 'grade' | 'floor' | 'to'>, start?: number): number {
+  if (g.grade === 'hold') return bpm;
+  const toBpm = (nps?: number) => (nps === undefined ? undefined : Math.round((nps * 60) / Math.max(0.25, npb)));
+  const one = afterMiss(bpm, npb);
+  const two = afterMiss(one, npb);
+  let out = g.grade === 'one' ? one : two;
+  if (g.grade === 'reset') {
+    const to = toBpm(g.to) ?? (start !== undefined && start < bpm ? start : undefined);
+    out = to !== undefined ? to : two;
+  }
+  const fl = toBpm(g.floor);
+  if (fl !== undefined && g.grade !== 'reset') out = Math.max(out, fl);
+  return Math.min(bpm, out);
+}
+
+/** "Slower" (a button, a loop of the bar, a hands-free redo after a miss): two of the one rule's drops (§9.2b) — about
+ *  10 % at a slow tempo, less when fast — never under `floor`. `npb`: the drill's notes per beat (♩ × npb / 60 = nps). */
+export const slowerBpm = (bpm: number, npb = 2, floor = 30): number => Math.max(floor, missBpm(bpm, npb, { grade: 'two' }));
+
+/** The line of a graded miss that holds for a reason of its own (a spot fix, a break) or resets, EN / HE; null otherwise. */
+export function missGradeLine(g: MissGrade): { en: string; he: string } | null {
+  if (g.spot !== undefined) return { en: `Bar ${g.spot + 1} twice — that bar alone, then again`, he: `תיבה ${g.spot + 1} פעמיים — רק אותה, ואז שוב` };
+  if (g.rest) return { en: 'A short break? Resume when ready', he: 'הפסקה קצרה? ממשיכים כשמוכנים' };
+  if (g.grade === 'reset') return { en: 'Back to your last clean tempo', he: 'חוזרים לטמפו הנקי האחרון' };
+  return null;
+}
+
+// ── SPEC-CLIMB-SYNC §9.2b (owner 2026-12-06): one tempo step, up and down, for every coach ───────────────────────────────
+// "The climb must follow how perfect the take was, the same way the drop follows how bad it was." tempoStep is the one
+// function: a clean take climbs by its quality (takeQuality × stepCap, the context factors in upNps), a miss drops by its
+// grade (missGrade). Each caller keeps only its own grid (keyCoach the metronome marks, the coach and the piece whole ♩).
+
+/** The stepQuality curve: 1 at ≤ 40 % of the band threshold, falling linearly to 0.15 at the threshold. */
+const qScore = (x: number | null | undefined, lim: number): number | null => (x === null || x === undefined || !Number.isFinite(x) || !(lim > 0) ? null : Math.max(0.15, Math.min(1, 1 - ((x / lim - 0.4) / 0.6) * 0.85)));
+/** q = the worst factor × WORST_W + the mean of the factors × (1 − WORST_W): the worst one leads. */
+export const WORST_W = 0.6;
+/** A wrong note or a hesitation caps q here (as stepQuality did). */
+export const Q_CAP_FAULT = 0.3;
+
+export type QualityMetrics = Partial<Pick<TakeMetrics, 'verdict' | 'bpm' | 'nps' | 'timingSD' | 'handsAbs' | 'cvR' | 'cvL' | 'velSD' | 'vsdGraded' | 'src' | 'bandHit' | 'r2' | 'kdr' | 'hesitations' | 'wrong'>>;
+
+/**
+ * §9.2b: how perfect a clean take was, 0.15…1 (0 for a take that wasn't clean). The factors the take measured, each
+ * against its band threshold (analyze.ts `thresholds`): the timing spread, the hands together, the finger evenness (IOI
+ * CV), the volume evenness (velocity SD, MIDI, when graded), the dynamics goal (in band, the crescendo's fit), the note
+ * length against the articulation asked (MIDI) and, for pieces, the room above the clean bar (judge.ts margin, 0..1).
+ */
+export function takeQuality(m: QualityMetrics, drill?: Pick<Drill, 'startBpm' | 'goal' | 'notes' | 'beats'> | null, margin?: number): number {
+  if (m.verdict !== undefined && m.verdict !== 'clean') return 0;
+  const band = drill ? bandOfBpm(drill as Drill, m.bpm || drill.startBpm) : tempoBand(m.nps ?? 0);
+  const th = thresholds(band);
+  const goal = drill?.goal;
+  const midi = m.src !== 'mic';
+  const cv = Math.max(m.cvR ?? 0, m.cvL ?? 0);
+  const fs = [
+    qScore(m.timingSD, th.sd),
+    qScore(m.handsAbs, th.hands),
+    cv > 0 ? qScore(cv, th.cv) : null,
+    m.vsdGraded && midi ? qScore(m.velSD, th.vsd) : null,
+    m.bandHit !== null && m.bandHit !== undefined ? qScore(1 - m.bandHit, 0.15) : null,
+    goal && (goal.dynamics === 'cresc' || goal.dynamics === 'dim-cresc') && m.r2 !== null && m.r2 !== undefined ? qScore(1 - m.r2, 0.2) : null,
+    midi && m.kdr !== null && m.kdr !== undefined && goal?.articulation === 'staccato' ? qScore(m.kdr, 0.5) : null,
+    midi && m.kdr !== null && m.kdr !== undefined && goal?.articulation === 'portato' ? qScore(m.kdr < 0.6 ? 0.6 - m.kdr : m.kdr > 0.8 ? m.kdr - 0.8 : 0, 0.1) : null,
+    margin !== undefined ? 0.15 + 0.85 * Math.max(0, Math.min(1, margin)) : null,
+  ].filter((x): x is number => x !== null);
+  let q = fs.length ? WORST_W * Math.min(...fs) + (1 - WORST_W) * (fs.reduce((a, b) => a + b, 0) / fs.length) : 1;
+  if ((m.hesitations ?? 0) > 0 || (m.wrong ?? 0) > 0) q = Math.min(q, Q_CAP_FAULT);
+  return Math.round(q * 100) / 100;
+}
+
+/** The context of a climb, in notes a second: the item's best, a ceiling, the target, today's start, its reliable tempo. */
+export interface UpCtx {
+  best?: number;
+  ceil?: number;
+  target?: number;
+  /** Where today started on this item / rung: once today has climbed 25 % the step is × 0.6. */
+  start?: number;
+  /** The item's reliable (reached) tempo: at ≤ 85 % of it the cap doubles, up to it (catch-up). */
+  reliable?: number;
+}
+/** Within this share of the best, a ceiling or the target the step is halved (near the edge). */
+export const NEAR_EDGE = 0.1;
+/** …by this factor (each edge it is near: the best, a ceiling, the target). */
+export const NEAR_DAMP = 0.5;
+/** Today's climb past this share of the day's start: the step × TODAY_DAMP. */
+export const TODAY_CLIMB = 1.25;
+export const TODAY_DAMP = 0.6;
+/** Catch-up: at or under this share of the reliable tempo the cap doubles, up to the reliable tempo. */
+export const CATCH_UP = 0.85;
+
+/** An item's own ceiling estimate counts this long (SPEC-CLIMB-SYNC §2.4; the coach's and the key session's 30 days). */
+export const CEIL_FRESH_MS = 30 * 86_400_000;
+
+/** What a caller knows of the item and the session for stepCtx; ♩ values in the item's own note value. */
+export interface StepCtxIn {
+  /** ♩ × npb / 60 = nps (the drill's notes per beat). */
+  npb: number;
+  now: number;
+  /** The level's target ♩ (none above it: the climb past the target has no target edge). */
+  targetBpm?: number;
+  /** Where today started on this item (♩), for the +25 % today factor. */
+  startBpm?: number;
+  /** Session-side knowledge in nps that is sharper than the item record (the key session's rung best, a challenge
+   *  ceiling): the larger best and the lower ceiling win. */
+  bestNps?: number;
+  ceilNps?: number;
+  startNps?: number;
+  targetNps?: number;
+  /** The slowest counted miss on the item this session (nps): the catch-up never aims at a tempo missed today — once the
+   *  learner missed at or under the reliable tempo today, it isn't reliable today (no catch-up). */
+  missedNps?: number;
+}
+
+/**
+ * §9.2b, the ONE way a caller builds the climb's context (owner 2026-12-06: every caller the same context): the item's
+ * best clean (cleanBpm), its fresh ceiling estimate (`ceil`, ≤ 30 days), the target, where today started and the
+ * reliable tempo (reached.ts) — all in nps. A piece passes a chunk as `{ cleanBpm }` only.
+ */
+export function stepCtx(item: Partial<Pick<ItemState, 'cleanBpm' | 'ceil' | 'history' | 'test' | 'last'>> | undefined, o: StepCtxIn): UpCtx {
+  const k = Math.max(0.25, o.npb) / 60;
+  const pos = (x?: number) => (x !== undefined && Number.isFinite(x) && x > 0 ? x : undefined);
+  const own = pos(item?.cleanBpm ? item.cleanBpm * k : undefined);
+  const best = own && o.bestNps ? Math.max(own, o.bestNps) : own ?? pos(o.bestNps);
+  const ic = item?.ceil && o.now - Date.parse(item.ceil.at) <= CEIL_FRESH_MS ? pos(item.ceil.nps) : undefined;
+  const ceil = ic && pos(o.ceilNps) ? Math.min(ic, o.ceilNps!) : ic ?? pos(o.ceilNps);
+  const target = pos(o.targetNps) ?? pos(o.targetBpm ? o.targetBpm * k : undefined);
+  const start = pos(o.startNps) ?? pos(o.startBpm ? o.startBpm * k : undefined);
+  const rel = item && 'history' in item ? pos(reachedOf(item as ItemState, o.now) * k) : undefined;
+  const reliable = rel && pos(o.missedNps) && o.missedNps! <= rel + 1e-9 ? undefined : rel;
+  return { ...(best ? { best } : {}), ...(ceil ? { ceil } : {}), ...(target ? { target } : {}), ...(start ? { start } : {}), ...(reliable ? { reliable } : {}) };
+}
+
+/**
+ * §9.2b: the next speed (nps, off any grid) after a clean take at `at` of quality `q`: stepCap(at) × q, halved near the
+ * best / a ceiling / the target, × 0.6 once today climbed 25 %, doubled (up to the reliable tempo) when catching up from
+ * ≤ 85 % of it; never past the target. The caller snaps it to its grid (at least one mark up).
+ */
+export function upNps(at: number, q: number, o: UpCtx = {}): number {
+  const p0 = stepCap(at) * Math.max(0, Math.min(1, q));
+  let p = p0;
+  const raw = at * (1 + p0);
+  const near = (ref?: number) => !!ref && ref > 0 && Math.abs(raw - ref) / ref <= NEAR_EDGE + 1e-9;
+  if (near(o.best)) p *= NEAR_DAMP;
+  if (near(o.ceil)) p *= NEAR_DAMP;
+  if (near(o.target)) p *= NEAR_DAMP;
+  if (o.start && at >= o.start * TODAY_CLIMB) p *= TODAY_DAMP;
+  if (o.reliable && at <= CATCH_UP * o.reliable + 1e-9) p = Math.max(p, Math.min(2 * p0, o.reliable / at - 1));
+  const want = at * (1 + p);
+  return o.target && want >= o.target - 1e-9 ? o.target : want;
+}
+
+export interface StepCtx extends MissCtx, UpCtx {
+  /** The quality, when the caller measured it another way (else takeQuality(m, drill, margin)). */
+  q?: number;
+  drill?: Pick<Drill, 'startBpm' | 'goal' | 'notes' | 'beats'> | null;
+  /** Pieces: the notes' room above the clean bar (judge.ts), 0..1. */
+  margin?: number;
+}
+export interface TempoStep {
+  /** The next speed, nps, off any grid (the caller snaps it). */
+  nps: number;
+  up: boolean;
+  /** The clean take's quality (0 after a miss). */
+  q: number;
+  /** A miss's grade (§9.2a); null after a clean / "almost" take. */
+  grade: MissGrade | null;
+}
+
+/**
+ * §9.2b: THE tempo step — up after a clean take by its quality, held after "almost", down after a miss by its grade.
+ * Pure. Speeds in notes a second (`ctx.nps`, default m.nps).
+ */
+export function tempoStep(m: GradeMetrics & QualityMetrics, ctx: StepCtx = {}): TempoStep {
+  const at = ctx.nps ?? m.nps ?? 0;
+  if (m.verdict === 'clean') {
+    const q = ctx.q ?? takeQuality(m, ctx.drill, ctx.margin);
+    return { nps: upNps(at, q, ctx), up: true, q, grade: null };
+  }
+  if (m.verdict === 'almost') return { nps: at, up: false, q: 0, grade: null };
+  const g = missGrade(m, { ...ctx, nps: at });
+  const one = at * (1 - missShare(at));
+  const two = one * (1 - missShare(one));
+  let nps = g.grade === 'hold' ? at : g.grade === 'one' ? one : two;
+  if (g.grade === 'reset') nps = g.to ?? two;
+  else if (g.floor !== undefined && g.grade !== 'hold') nps = Math.max(nps, g.floor);
+  return { nps: Math.min(at, nps), up: false, q: 0, grade: g };
+}

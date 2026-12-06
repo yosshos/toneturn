@@ -6,12 +6,18 @@
 import { describe, expect, it } from 'vitest';
 import '../src/engine/topics';
 import { families, itemTargetBpm, specDrills } from '../src/engine/drills/plan';
-import { coachAfter, coachStart, coachTake, takeKindOf, type CoachBackground, type CoachTake } from '../src/engine/drills/coach';
+import { coachAfter, coachStart, coachTake, takeKindOf, type CoachBackground, type CoachNext, type CoachTake } from '../src/engine/drills/coach';
 import { applyTake, newItem } from '../src/engine/drills/ladder';
 import { withStageTake } from '../src/engine/drills/rubato';
 import { bandOfBpm, notesPerBeat, thresholds } from '../src/engine/drills/analyze';
 import { keySessionLadder } from '../src/engine/drills/stages';
-import { afterMiss, missShare, MISS_MAX, warmBpm, WARM_SHARE } from '../src/engine/drills/tempoRule';
+import fs from 'node:fs';
+import path from 'node:path';
+import { afterMiss, freeSlips, missBpm, missGrade, missShare, MISS_MAX, nextMissRun, slowerBpm, stepCap, stepCtx, takeQuality, upNps, warmBpm, WARM_SHARE, type MissGradeName, type MissRun } from '../src/engine/drills/tempoRule';
+import { stepUpBpm, type PlanState } from '../src/engine/piece/coach';
+import { missDrop } from '../src/engine/drills/keyCoach';
+import { loopBpm } from '../src/engine/drills/slice';
+import { hfStep } from '../src/ui/handsFree';
 import { DEFAULT_DRILL_SETTINGS, type Drill, type ItemState, type TakeMetrics } from '../src/engine/drills/types';
 import type { FamilyDef } from '../src/engine/drills/generate';
 
@@ -23,10 +29,15 @@ const T0 = Date.parse('2026-12-05T08:00:00');
 const scales3 = fam('scales').levels.find((l) => l.id === 'scales-3')!;
 const X: Drill = specDrills(scales3, 0, order).find((d) => d.spec.key === AB)!;
 
-type V = 'clean' | 'almost' | 'not';
+type V = 'clean' | 'almost' | 'not' | MissGradeName;
+/** The share right of a miss of each grade on a 16-note take (SPEC-CLIMB-SYNC §9.2a): 'not' is a real miss of grade "two"
+ *  (6 wrong of 16: no free slip nor "almost" can hold it; well under a mastered tempo it is one step milder, still a drop). */
+const SEV: Record<'not' | MissGradeName, { accuracy: number; wrong: number }> = { not: { accuracy: 10 / 16, wrong: 6 }, hold: { accuracy: 15 / 16, wrong: 1 }, one: { accuracy: 13 / 16, wrong: 3 }, two: { accuracy: 10 / 16, wrong: 6 }, reset: { accuracy: 2 / 16, wrong: 14 } };
 function metrics(t: CoachTake, v: V): TakeMetrics {
   const th = thresholds(bandOfBpm(t.drill, t.bpm));
-  return { verdict: v, bpm: t.bpm, nps: t.nps ?? 0, accuracy: v === 'clean' ? 1 : 0.8, wrong: v === 'not' ? 2 : 0, missing: 0, timingMean: 0, timingSD: t.stage === 'free' ? null : (v === 'clean' ? 0.5 : 1.2) * th.sd, cvR: null, cvL: null, handsMean: null, handsAbs: null, chordSpread: null, velSD: null, velMean: null, bandHit: null, slope: null, r2: null, accentGap: null, hesitations: 0 } as unknown as TakeMetrics;
+  const miss = v !== 'clean' && v !== 'almost';
+  const sev = miss ? SEV[v] : { accuracy: v === 'clean' ? 1 : 0.8, wrong: 0 };
+  return { verdict: miss ? 'not' : v, bpm: t.bpm, nps: t.nps ?? 0, accuracy: sev.accuracy, wrong: sev.wrong, missing: 0, ...(miss ? { worst: 1 } : {}), timingMean: 0, timingSD: t.stage === 'free' ? null : (v === 'clean' ? 0.5 : 1.2) * th.sd, cvR: null, cvL: null, handsMean: null, handsAbs: null, chordSpread: null, velSD: null, velMean: null, bandHit: null, slope: null, r2: null, accentGap: null, hesitations: 0 } as unknown as TakeMetrics;
 }
 
 /** The learner's history before the session: the A♭ scale both hands, two octaves (and its kind) at a share of its target. */
@@ -47,11 +58,12 @@ function profile(p: 'fresh' | 'mid' | 'advanced'): Record<string, ItemState> {
 
 type Mod = 'key' | 'topic' | 'today' | 'assign';
 const cellFam = (): FamilyDef => ({ ...fam('scales'), levels: [{ ...scales3, keys: [AB], specs: scales3.specs.slice(0, 1), level: 1 }] }) as FamilyDef;
-function entry(mod: Mod, items: Record<string, ItemState>): { f: FamilyDef; bg: CoachBackground } {
-  if (mod === 'key') return { f: keySessionLadder(P, AB, 'major', 4, items, { instrument: 'piano', now: T0 }) as FamilyDef, bg: { noProbe: true, skilled: true } };
-  if (mod === 'topic') return { f: fam('scales'), bg: { skilled: true, noProbe: true, gate: 'piano' } };
-  if (mod === 'today') return { f: cellFam(), bg: { skilled: true, noProbe: true, walk: true, resumeAt: 0 } };
-  return { f: cellFam(), bg: { skilled: true, noProbe: true, exact: true, minutes: 12 } };
+function entry(mod: Mod, items: Record<string, ItemState>, minutes?: number): { f: FamilyDef; bg: CoachBackground } {
+  const mn = minutes ? { minutes } : {};
+  if (mod === 'key') return { f: keySessionLadder(P, AB, 'major', 4, items, { instrument: 'piano', now: T0 }) as FamilyDef, bg: { noProbe: true, skilled: true, ...mn } };
+  if (mod === 'topic') return { f: fam('scales'), bg: { skilled: true, noProbe: true, gate: 'piano', ...mn } };
+  if (mod === 'today') return { f: cellFam(), bg: { skilled: true, noProbe: true, walk: true, resumeAt: 0, ...mn } };
+  return { f: cellFam(), bg: { skilled: true, noProbe: true, exact: true, minutes: minutes ?? 12 } };
 }
 
 interface Row {
@@ -59,23 +71,29 @@ interface Row {
   v: V;
   /** Notes per second as played (the key session plays in eighths / triplets: compare speeds, not ♩). */
   nps: number;
+  /** What the coach answered (SPEC-CLIMB-SYNC §9.2a: the grade, Show me offered, a break, a spot fix). */
+  nx?: CoachNext;
+  m?: TakeMetrics;
 }
-function session(mod: Mod, p: 'fresh' | 'mid' | 'advanced', player: (i: number, t: CoachTake) => V, n = 30): Row[] {
+function session(mod: Mod, p: 'fresh' | 'mid' | 'advanced', player: (i: number, t: CoachTake) => V | TakeMetrics, n = 30, minutes?: number): Row[] {
   const items = profile(p);
-  const { f, bg } = entry(mod, items);
+  const { f, bg } = entry(mod, items, minutes);
   let now = T0;
   let c = coachStart(f, items, order, now, bg);
   const rows: Row[] = [];
   for (let i = 0; i < n; i++) {
     const t = coachTake(f, c, items, order);
-    const v = t.stage === 'free' ? 'clean' : player(i, t);
-    const m = metrics(t, v);
+    const pv = t.stage === 'free' ? 'clean' : player(i, t);
+    const m = typeof pv === 'string' ? metrics(t, pv) : pv;
+    const v: V = typeof pv === 'string' ? pv : pv.verdict === 'clean' ? 'clean' : pv.verdict === 'almost' ? 'almost' : 'not';
     const d = t.drill;
     const s0 = items[d.itemId] ?? newItem(d);
     items[d.itemId] = t.stage === 'free' || t.stage === 'quarters' ? withStageTake(s0, t.stage, m) : applyTake(s0, m, t.bpm, new Date(now).toISOString(), DEFAULT_DRILL_SETTINGS, { targetBpm: itemTargetBpm(d), ...takeKindOf(t) }).state;
-    rows.push({ t, v, nps: t.stage === 'free' ? 0 : (t.nps ?? (t.bpm * notesPerBeat(d)) / 60) });
+    const row: Row = { t, v, m, nps: t.stage === 'free' ? 0 : (t.nps ?? (t.bpm * notesPerBeat(d)) / 60) };
+    rows.push(row);
     now += 45_000;
     const nx = coachAfter(f, c, t, m, items, order, now);
+    row.nx = nx;
     for (const x of nx.items ?? []) items[x.itemId] = { ...(items[x.itemId] ?? x), stages: x.stages };
     c = nx.state;
     if (nx.end) break;
@@ -110,7 +128,7 @@ describe('the one tempo rule (tempoRule.ts)', () => {
             const b = rows[i];
             if (a.v === 'clean' || a.nps <= 0 || b.nps <= 0 || b.t.drill.itemId !== a.t.drill.itemId || b.t.challenge) continue;
             expect(b.nps, `${mod}/${p} take ${i}: ${a.v} at ${a.nps.toFixed(2)} nps → ${b.nps.toFixed(2)}`).toBeLessThanOrEqual(a.nps + 1e-6);
-            if (a.v === 'not' && a.t.bpm > 30 && mod !== 'key') expect(b.nps).toBeLessThan(a.nps);
+            if (a.v === 'not' && a.t.bpm > 30 && mod !== 'key') expect(b.nps, `${mod}/${p} take ${i}: ${a.nx?.grade} miss at ${a.nps.toFixed(2)} nps`).toBeLessThan(a.nps);
           }
         });
         it('a successful session rises, and never repeats a clean take at the same tempo', () => {
@@ -136,4 +154,435 @@ describe('the one tempo rule (tempoRule.ts)', () => {
             expect(first.nps, `${mod}/${p}: first take ${first.nps.toFixed(2)} vs reached ${reached.toFixed(2)}`).toBeLessThan(reached);
           });
       });
+});
+
+// SPEC-CLIMB-SYNC §9.2a (owner 2026-12-06): the size of the drop follows the size of the miss — one pure grade (missGrade)
+// for every coach: hold / one / two / reset.
+const take17 = (right: number, extra: Partial<TakeMetrics> = {}): TakeMetrics => ({ verdict: 'not', accuracy: right / 17, wrong: 17 - right, missing: 0, hesitations: 0, nps: 2, worst: 1, ...extra }) as unknown as TakeMetrics;
+const runOf = (run: number, extra: Partial<MissRun> = {}): MissRun => ({ id: 'x', run, rights: [], bars: null, cleans: 0, ...extra });
+
+describe('missGrade: the grade follows the size of the miss (§9.2a)', () => {
+  it('16/17 right → hold; 13/17 → one; 10/17 → two; 2/17 → reset (and only reset offers Show me)', () => {
+    expect(missGrade(take17(16), { n: 17 }).grade).toBe('hold');
+    expect(missGrade(take17(13), { n: 17 }).grade).toBe('one');
+    expect(missGrade(take17(10), { n: 17 }).grade).toBe('two');
+    const r = missGrade(take17(2), { n: 17 });
+    expect(r.grade).toBe('reset');
+    expect(r.showMe).toBe(true);
+    for (const k of [16, 13, 10]) expect(missGrade(take17(k), { n: 17 }).showMe).toBeUndefined();
+  });
+  it('free slips grow with the tempo band and the length: max(1, round(n / 16 × k)), k = 1 / 1.5 / 2', () => {
+    expect(freeSlips(8, 1)).toBe(1);
+    expect(freeSlips(16, 2)).toBe(1);
+    expect(freeSlips(16, 3)).toBe(2);
+    expect(freeSlips(32, 5)).toBe(4);
+    expect(freeSlips(64, 1)).toBe(4);
+    // 3 wrong of 32 at a fast band hold; the same at a slow band is a drop
+    expect(missGrade({ ...take17(0), accuracy: 29 / 32, wrong: 3, nps: 6 } as TakeMetrics, { n: 32 }).grade).toBe('hold');
+    expect(missGrade({ ...take17(0), accuracy: 29 / 32, wrong: 3, nps: 1.5 } as TakeMetrics, { n: 32 }).grade).toBe('one');
+    // a slip within the free ones still drops when another factor is past "almost"
+    expect(missGrade(take17(16, { worst: 1.8 }), { n: 17 }).grade).toBe('one');
+  });
+  it('the takes with no tempo penalty hold: the octave, a run-away with every note right, a cold / warm-up take', () => {
+    expect(missGrade(take17(0, { octave: { shift: 12, scope: 'all', hand: null, bar: 1, line: { en: '', he: '' }, only: true } }), { n: 17 }).grade).toBe('hold');
+    expect(missGrade(take17(17, { drift: { ms: -80, dir: 'rush', only: true } }), { n: 17 }).grade).toBe('hold');
+    expect(missGrade(take17(2), { n: 17, warm: true }).grade).toBe('hold');
+    // timing only (every note right): it drops only when a factor is past the miss threshold
+    expect(missGrade(take17(17, { worst: 1.2 }), { n: 17 }).grade).toBe('hold');
+    expect(missGrade(take17(17, { worst: 2 }), { n: 17 }).grade).toBe('one');
+  });
+  it('a second miss in a row is one grade harsher; the first is never escalated; never more than one step', () => {
+    expect(missGrade(take17(16), { n: 17, run: runOf(1) }).grade).toBe('one');
+    expect(missGrade(take17(13), { n: 17, run: runOf(1) }).grade).toBe('two');
+    expect(missGrade(take17(10), { n: 17, run: runOf(1) }).grade).toBe('reset');
+    expect(missGrade(take17(2), { n: 17, run: runOf(3) }).grade).toBe('reset');
+    expect(missGrade(take17(13), { n: 17, run: runOf(0) }).grade).toBe('one');
+  });
+  it('a first miss at ≤ 85 % of the reliable tempo is held; a second one there takes its grade', () => {
+    expect(missGrade(take17(13), { n: 17, nps: 4, reliable: 5 }).grade).toBe('hold');
+    expect(missGrade(take17(13), { n: 17, nps: 4, reliable: 5, run: runOf(1) }).grade).toBe('one');
+    // above 85 %: no forgiveness
+    expect(missGrade(take17(13), { n: 17, nps: 4.5, reliable: 5 }).grade).toBe('one');
+  });
+  it('a miss above the best clean tempo drops no lower than today\'s last clean; a two never under it; a reset goes back to it', () => {
+    const above = missGrade(take17(13), { n: 17, nps: 5, best: 4.8, lastClean: 4.8 });
+    expect(above.grade).toBe('one');
+    expect(above.floor).toBe(4.8);
+    // ♩ coaches: the floor holds the one-mark drop at the last clean tempo (♩144 at 2 a beat = 4.8 nps)
+    expect(missBpm(150, 2, above)).toBe(Math.max(afterMiss(150, 2), 144));
+    const two = missGrade(take17(10), { n: 17, nps: 5, lastClean: 4.9 });
+    expect(two.floor).toBe(4.9);
+    expect(missBpm(150, 2, two)).toBe(147);
+    const reset = missGrade(take17(2), { n: 17, nps: 5, lastClean: 4 });
+    expect(reset.to).toBe(4);
+    expect(missBpm(150, 2, reset)).toBe(120);
+    // no clean take today: back to the coach's start tempo (when under the take), else two drops
+    expect(missBpm(150, 2, missGrade(take17(2), { n: 17, nps: 5 }), 100)).toBe(100);
+    expect(missBpm(150, 2, missGrade(take17(2), { n: 17, nps: 5 }))).toBe(afterMiss(afterMiss(150, 2), 2));
+    // a reset at today's last clean tempo holds it and offers the floor help (hands separately / no click)
+    const atLast = missGrade(take17(2), { n: 17, nps: 4, lastClean: 4 });
+    expect(missBpm(120, 2, atLast)).toBe(120);
+    expect(atLast.floorHelp).toBe(true);
+  });
+  it('the same bar twice (the rest clean) is a spot fix on it — the tempo holds; fatigue is a break, not a drop', () => {
+    const spot = missGrade(take17(13, { worst: 0.6 }), { n: 17, bars: [2], run: runOf(1, { bars: [2] }) });
+    expect(spot.grade).toBe('hold');
+    expect(spot.spot).toBe(2);
+    // another bar, or not the rest clean: a drop as usual
+    expect(missGrade(take17(13, { worst: 0.6 }), { n: 17, bars: [3], run: runOf(1, { bars: [2] }) }).spot).toBeUndefined();
+    expect(missGrade(take17(13, { worst: 1.3 }), { n: 17, bars: [2], run: runOf(1, { bars: [2] }) }).spot).toBeUndefined();
+    const tired = missGrade(take17(9), { n: 17, run: runOf(2, { rights: [14 / 17, 12 / 17], cleans: 3 }) });
+    expect(tired.grade).toBe('hold');
+    expect(tired.rest).toBe(true);
+    // not after 3 clean takes, or the share right not falling: no break
+    expect(missGrade(take17(9), { n: 17, run: runOf(2, { rights: [14 / 17, 12 / 17], cleans: 2 }) }).rest).toBeUndefined();
+    expect(missGrade(take17(13), { n: 17, run: runOf(2, { rights: [10 / 17, 12 / 17], cleans: 3 }) }).rest).toBeUndefined();
+  });
+  it('the visit memory: misses in a row counted, a clean or "almost" take clears them, a new item starts over', () => {
+    let r = nextMissRun(null, 'a', 'clean', null);
+    expect(r).toMatchObject({ id: 'a', cleans: 1, run: 0 });
+    r = nextMissRun(r, 'a', 'not', missGrade(take17(13), { n: 17 }), [1]);
+    expect(r).toMatchObject({ run: 1, bars: [1] });
+    expect(nextMissRun(r, 'a', 'almost', null).run).toBe(0);
+    expect(nextMissRun(r, 'b', 'not', missGrade(take17(13), { n: 17 })).run).toBe(1);
+    // the octave / drift / warm-up holds are no evidence: the run is left as it was
+    expect(nextMissRun(r, 'a', 'not', missGrade(take17(2), { n: 17, warm: true })).run).toBe(1);
+  });
+});
+
+/** The first timed take k (after `warm` timed clean takes of the same item) where a miss of grade `g` is followed by a take of
+ *  the same item — the row before, the miss and the row after. */
+function gradedMiss(mod: Mod, g: MissGradeName): { prev: Row; a: Row; b: Row } | null {
+  for (let k = 2; k < 28; k++) {
+    const rows = session(mod, 'fresh', (i) => (i === k ? g : 'clean'));
+    const a = rows[k];
+    const prev = rows[k - 1];
+    const b = rows[k + 1];
+    if (!a || !b || !prev || a.v !== g) continue;
+    if (a.t.stage !== null || a.t.challenge || a.t.warm || a.t.held || a.t.thin || prev.v !== 'clean' || prev.t.stage !== null || prev.t.challenge) continue;
+    if (prev.t.drill.itemId !== a.t.drill.itemId || b.t.drill.itemId !== a.t.drill.itemId || b.t.stage !== null || b.t.challenge) continue;
+    return { prev, a, b };
+  }
+  return null;
+}
+
+describe('every coach × grade (§9.2a)', () => {
+  for (const mod of MODS)
+    for (const g of ['hold', 'one', 'two', 'reset'] as const)
+      it(`${mod}: a "${g}" miss`, () => {
+        const r = gradedMiss(mod, g);
+        expect(r, `${mod}/${g}: a miss followed by the same item`).not.toBeNull();
+        const { prev, a, b } = r!;
+        expect(a.nx?.grade).toBe(g);
+        const npb = notesPerBeat(a.t.drill);
+        const per = a.t.play?.per ?? 1;
+        const at = a.nps;
+        const last = prev.nps;
+        if (g === 'hold') {
+          expect(b.nps, `${mod}: held`).toBeCloseTo(at, 6);
+          return;
+        }
+        expect(b.nps, `${mod}/${g}: ${at.toFixed(2)} → ${b.nps.toFixed(2)}`).toBeLessThan(at - 1e-6);
+        // never under today's last clean tempo of the item (a reset goes back to it; a two stops at it)
+        if (g !== 'one') expect(b.nps, `${mod}/${g}: floored at the last clean ${last.toFixed(2)}`).toBeGreaterThanOrEqual(Math.min(last, at) - 0.02 * at);
+        // the size: one mark (key) / one measured drop (♩ coaches); a two is more than one, or the last clean
+        const oneDown = mod === 'key' ? missDrop(at, per === 3 ? 2 : per) : (afterMiss(a.t.bpm, npb) * npb) / 60;
+        if (g === 'one') expect(b.nps).toBeGreaterThanOrEqual(oneDown - 1e-6);
+        if (g === 'two') expect(b.nps < oneDown - 1e-6 || Math.abs(b.nps - last) < 0.02 * at, `${mod}/two: ${b.nps.toFixed(2)} vs one mark ${oneDown.toFixed(2)}, last clean ${last.toFixed(2)}`).toBe(true);
+        if (g === 'reset') {
+          expect(a.nx?.showMe, `${mod}: Show me offered after a reset`).toBe(true);
+          expect(Math.abs(b.nps - last), `${mod}/reset: back to the last clean ${last.toFixed(2)}, got ${b.nps.toFixed(2)}`).toBeLessThan(0.03 * at);
+        } else expect(a.nx?.showMe).toBeUndefined();
+      });
+  it('the ladder: hold never counts toward lowering the goal; one counts one miss; two lowers at once; a reset goes back to today\'s clean', () => {
+    const d = X;
+    const at = '2026-12-05T09:00:00';
+    const base = { ...newItem(d), goalBpm: 100, cleanBpm: 90, history: [{ at: '2026-12-05T08:30:00', bpm: 90, cv: 0 }] } as ItemState;
+    const mk = (g: MissGradeName) => ({ ...metrics({ drill: d, bpm: 100, nps: (100 * notesPerBeat(d)) / 60, stage: null } as unknown as CoachTake, g) }) as TakeMetrics;
+    const hold = applyTake(base, mk('hold'), 100, at, DEFAULT_DRILL_SETTINGS);
+    expect(hold.state.fails).toBe(0);
+    expect(hold.state.goalBpm).toBe(100);
+    const one = applyTake(base, mk('one'), 100, at, DEFAULT_DRILL_SETTINGS);
+    expect(one.state.fails).toBe(1);
+    expect(one.state.goalBpm).toBe(100);
+    // the second "one" in a row is a "two": the goal lowers (♩90: today's clean, the floor of ×0.9)
+    expect(applyTake(one.state, mk('one'), 100, at, DEFAULT_DRILL_SETTINGS).state.goalBpm).toBe(90);
+    const two = applyTake(base, mk('two'), 100, at, DEFAULT_DRILL_SETTINGS);
+    expect(two.next.action).toBe('lower');
+    expect(two.state.goalBpm).toBe(90);
+    const reset = applyTake({ ...base, history: [{ at: '2026-12-05T08:30:00', bpm: 80, cv: 0 }] }, mk('reset'), 100, at, DEFAULT_DRILL_SETTINGS);
+    expect(reset.state.goalBpm).toBe(80);
+  });
+});
+
+/**
+ * The staircase check (§9.2a "Check before build", Kaernbach 1991): a simulated learner with a fixed limit — clean with a
+ * steep logistic chance around it, a miss's share right falling the further over it — plays long sessions in every coach.
+ * The long-run clean share of the timed takes is reported (the spec's band: 75–85 %).
+ */
+function mulberry(seed: number) {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+/**
+ * The learner's clean-take quality against its tempo relative to its limit (z): 1 up to Q_CURVE.r0, falling linearly to
+ * Q_CURVE.qMin at the limit (and below it past the limit) — near-limit takes are worse, which is what the quality-graded
+ * climb is for. PLACEHOLDER (2026-12-06): the owner's calibration takes (75 drill takes, 41 clean with timing) were too thin
+ * and not monotone to fit (best fit r0 0.50 / q_min 0.71 at the grid edge, RMSE 0.27, Pearson +0.41 against tempo / the
+ * item's best clean) — the conservative default r0 = 0.85, q_min = 0.3 is used; refit from calibration data.
+ */
+const Q_CURVE = { r0: 0.85, qMin: 0.3 };
+const qAt = (z: number): number => (z <= Q_CURVE.r0 ? 1 : Math.max(Q_CURVE.qMin, 1 - ((1 - Q_CURVE.qMin) * (z - Q_CURVE.r0)) / (1 - Q_CURVE.r0)));
+/** A clean take of quality q (timing alone measured): the timing SD that takeQuality reads as q (its curve inverted). */
+function cleanAt(t: CoachTake, q: number): TakeMetrics {
+  const th = thresholds(bandOfBpm(t.drill, t.bpm));
+  return { ...metrics(t, 'clean'), timingSD: (0.4 + ((1 - q) * 0.6) / 0.85) * th.sd } as TakeMetrics;
+}
+/** `flat`: every miss 13 of 16 right (grade "one": §9.2's single mark, the rule before §9.2a) — the comparison.
+ *  `curve`: clean takes follow qAt (else the fixed 0.5 × the SD threshold, q ≈ 0.86). */
+function staircaseShare(mod: Mod, seed: number, limitNps = 4, flat = false, curve = false): { share: number; n: number; z: number } {
+  const rnd = mulberry(seed);
+  let clean = 0;
+  let n = 0;
+  let zs = 0;
+  const rows = session(mod, 'mid', (_i, t) => {
+    const z = (t.nps ?? (t.bpm * notesPerBeat(t.drill)) / 60) / limitNps;
+    const pClean = 1 / (1 + Math.exp((z - 1) / 0.05));
+    if (rnd() < pClean) return curve ? cleanAt(t, qAt(z)) : 'clean';
+    const right = flat ? 13 / 16 : Math.max(0, Math.min(15 / 16, 1 - 2.5 * Math.max(0, z - 0.9) - 0.3 * rnd()));
+    const base = metrics(t, 'one');
+    return { ...base, accuracy: right, wrong: Math.round(16 * (1 - right)) } as TakeMetrics;
+  }, 400, 300);
+  for (const r of rows.slice(20)) {
+    if (r.nps <= 0 || r.t.stage !== null || r.t.challenge || r.t.warm) continue;
+    n++;
+    zs += r.nps / limitNps;
+    if (r.v === 'clean') clean++;
+  }
+  return { share: n ? clean / n : 0, n, z: n ? zs / n : 0 };
+}
+
+describe('the staircase sim (§9.2a check before build)', () => {
+  // the learner's limit at 2 notes a second: under every coach's target here, so no coach is capped by its target first
+  it('reports the long-run clean share per coach; the graded drop never lowers it against the flat single mark', () => {
+    const out: Record<string, string> = {};
+    for (const mod of MODS) {
+      const tot = { graded: { c: 0, n: 0 }, flat: { c: 0, n: 0 } };
+      for (const flat of [false, true])
+        for (const seed of [1, 2, 3, 4, 5]) {
+          const r = staircaseShare(mod, seed, 2, flat);
+          const t = flat ? tot.flat : tot.graded;
+          t.c += r.share * r.n;
+          t.n += r.n;
+        }
+      const g = tot.graded.c / Math.max(1, tot.graded.n);
+      const f = tot.flat.c / Math.max(1, tot.flat.n);
+      out[mod] = `graded ${(100 * g).toFixed(1)} % (n ${tot.graded.n}), flat ${(100 * f).toFixed(1)} %`;
+      expect(tot.graded.n, mod).toBeGreaterThan(100);
+      expect(g, `${mod}: ${out[mod]}`).toBeGreaterThanOrEqual(f - 0.02);
+    }
+    console.log('[staircase] long-run clean share (limit 2 nps):', JSON.stringify(out));
+  });
+
+  // the same learner whose clean takes get worse near its limit (Q_CURVE, a placeholder until refit from calibration
+  // data); and the climb speed: an always-clean learner whose quality falls toward the item's target, takes to reach it
+  it('with the quality curve: the long-run clean share per coach, and the takes to the target', () => {
+    const out: Record<string, string> = {};
+    for (const mod of MODS) {
+      const tot = { c: 0, n: 0 };
+      for (const seed of [1, 2, 3, 4, 5]) {
+        const r = staircaseShare(mod, seed, 2, false, true);
+        tot.c += r.share * r.n;
+        tot.n += r.n;
+      }
+      expect(tot.n, mod).toBeGreaterThan(100);
+      const climb = (['fresh', 'mid'] as const).map((pr) => {
+        const rows = session(mod, pr, (_i, t) => cleanAt(t, qAt((t.nps ?? (t.bpm * notesPerBeat(t.drill)) / 60) / ((itemTargetBpm(t.drill) * notesPerBeat(t.drill)) / 60))), 300, 300);
+        const k = rows.findIndex((r) => r.t.stage === null && r.t.bpm >= itemTargetBpm(r.t.drill) - 0.5);
+        return k < 0 ? `never(${rows.length})` : `${k + 1}`;
+      });
+      out[mod] = `clean ${(100 * tot.c / Math.max(1, tot.n)).toFixed(1)} % (n ${tot.n}); takes to target fresh ${climb[0]}, mid ${climb[1]}`;
+    }
+    console.log(`[staircase+curve r0 ${Q_CURVE.r0} q_min ${Q_CURVE.qMin}]`, JSON.stringify(out));
+  });
+});
+
+function walk(dir: string): string[] {
+  return fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(path.join(dir, e.name)) : [path.join(dir, e.name)]));
+}
+
+// SPEC-CLIMB-SYNC §9.2b (owner 2026-12-06): ONE tempo step, up and down — tempoStep in tempoRule.ts. Every caller keeps
+// only its grid; no coach computes a step of its own.
+describe('one tempo step for every coach (§9.2b)', () => {
+  // Out of scope for now (each with its reason; the test checks every one still exists, so the list stays honest).
+  // TODO(SPEC-CLIMB-SYNC §9.2b follow-up): route these through tempoStep too.
+  const OUT_OF_SCOPE: Record<string, string> = {
+    'engine/drumGames.ts': 'TODO: drum games climb by a fixed ♩ per round (a game round, not a graded take)',
+    'engine/runCatcher.ts': 'TODO: Run Catcher game speeds (a game, no take metrics)',
+    'ui/RunCatcher.tsx': 'TODO: Run Catcher game screen (a game, no take metrics)',
+    'engine/rudimentRush.ts': 'TODO: Rudiment Rush game speeds (a game, no take metrics)',
+    'engine/improvCoach.ts': 'TODO: the improv coach moves ±12 / −15 ♩ (an improvised take has no right-notes share to grade)',
+    'ui/VoiceTimed.tsx': 'TODO: the sung phrase loop has its own run ladder (SPEC-SUNG-TIME)',
+    'ui/Metronome.tsx': 'TODO: the Metronome trainer (manual ±1 ♩ and its own speed trainer, no takes)',
+  };
+  it('no coach computes a tempo step outside tempoRule.ts (callers keep only their grid and clamps)', () => {
+    const root = path.resolve(__dirname, '../src');
+    for (const f of Object.keys(OUT_OF_SCOPE)) expect(fs.existsSync(path.join(root, f)), `allow-listed ${f} exists`).toBe(true);
+    const files = walk(root).filter((f) => /\.(ts|tsx)$/.test(f) && !f.endsWith('tempoRule.ts') && !OUT_OF_SCOPE[path.relative(root, f).replace(/\\/g, '/')]);
+    const banned = [
+      // the step formulas the three old versions had: × (1 + stepCap …), the piece's 5 / 3 / 2 % curve, its margin factors
+      /\(\s*1\s*\+\s*stepCap\(/,
+      /\bstepPct\b/,
+      /\bstepAfter\b/,
+      /stepCap\([^)]*\)\s*\*\s*q\b/,
+      /1\s*-\s*missShare\(/,
+      // the fixed shares the other copies had (the coach's wave × 0.94, the piece's × 0.97 / 0.93 / 0.9, "Slower" × 0.9 …)
+      /\bWAVE_BACK\b/,
+      /(?:Math\.round|\br)\(\s*[\w.?]*(?:bpm|Bpm|tempo|best)[\w.]*\s*\*\s*(?:0\.[89]\d*|1\.0\d*)\s*\)/,
+      /setBpm\(\(\w+\)\s*=>[^;]*\*\s*0\.\d/,
+      // the climb's context assembled by hand (owner 2026-12-06: every caller builds it with tempoRule stepCtx)
+      /(?:gradedUp|climbFrom|upNps|tempoStep)\([^;]*\{\s*(?:best|ceil|reliable|start):/,
+    ];
+    // a few lines that match the patterns but are not a step after a take
+    const ALLOWED: [RegExp, RegExp, string][] = [
+      // keyCoach missDrop snaps the one rule's share to the metronome marks (its grid), not a step of its own
+      [/keyCoach\.ts$/, /const to = cur \* \(1 - missShare\(nps\)\)/, 'grid'],
+      // stages upLimit: the grid's top (one mark at least), not the step
+      [/drills[\\/]stages\.ts$/, /Math\.max\(at \* \(1 \+ stepCap\(at\)\), next/, 'grid'],
+      // a new key's start from the best of the other keys (a transfer start, no take on this key yet)
+      [/encore[\\/]phrase\.ts$/, /Math\.round\(best \* 0\.8\)/, 'transfer start'],
+      // the drill creator's start tempo from a recording (no take of the drill yet)
+      [/DrillCreator\.tsx$/, /Math\.round\(r\.bpm \* 0\.9\)/, 'creator start'],
+      // a transcribed phrase's practice tempo from the recording (content, not a step)
+      [/transcribe\.ts$/, /Math\.round\(o\.bpm \* 0\.8\)/, 'content tempo'],
+    ];
+    const bad: string[] = [];
+    for (const f of files) {
+      const src = fs.readFileSync(f, 'utf8');
+      src.split(/\r?\n/).forEach((l, i) => {
+        if (/^\s*(\/\/|\*)/.test(l)) return;
+        if (ALLOWED.some(([fr, lr]) => fr.test(f) && lr.test(l))) return;
+        if (banned.some((b) => b.test(l))) bad.push(`${path.relative(root, f)}:${i + 1}: ${l.trim().slice(0, 120)}`);
+      });
+    }
+    expect(bad, bad.join('\n')).toEqual([]);
+  });
+
+  it('stepCtx: the one context for every caller — best (the larger), ceiling (the lower, fresh only), target, today, reliable; no catch-up toward a tempo missed today', () => {
+    const now = Date.parse('2026-12-06T12:00:00Z');
+    const it0 = { ...newItem(X), cleanBpm: 90, ceil: { nps: 4, at: '2026-12-01T00:00:00Z' }, history: [{ at: '2026-12-05T10:00:00Z', bpm: 90, cv: 0 }] } as ItemState;
+    const o = stepCtx(it0, { npb: 2, now, targetBpm: 120, startBpm: 60 });
+    expect(o.best).toBeCloseTo(3, 6);
+    expect(o.ceil).toBe(4);
+    expect(o.target).toBeCloseTo(4, 6);
+    expect(o.start).toBeCloseTo(2, 6);
+    expect(o.reliable).toBeGreaterThan(0);
+    // the session's sharper knowledge: the larger best, the lower ceiling
+    expect(stepCtx(it0, { npb: 2, now, bestNps: 3.5, ceilNps: 3.8 })).toMatchObject({ best: 3.5, ceil: 3.8 });
+    // a stale ceiling (over 30 days) does not count
+    expect(stepCtx({ ...it0, ceil: { nps: 4, at: '2026-10-01T00:00:00Z' } }, { npb: 2, now }).ceil).toBeUndefined();
+    // missed today at or under the reliable tempo: it isn't reliable today (no catch-up)
+    expect(stepCtx(it0, { npb: 2, now, missedNps: o.reliable! - 0.1 }).reliable).toBeUndefined();
+    expect(stepCtx(it0, { npb: 2, now, missedNps: o.reliable! + 0.5 }).reliable).toBe(o.reliable);
+    // a piece chunk: its best only
+    expect(stepCtx({ cleanBpm: 60 }, { npb: 2, now: 0, targetBpm: 100 })).toEqual({ best: 2, target: 100 / 30 });
+  });
+
+  it('every "Slower" and miss drop is the one rule: hands-free redo, loop, ladder lower, wave back', () => {
+    // two of the one rule's drops (tempoRule missBpm "two"): about 10 % slow, less when fast, never below ♩30
+    expect(slowerBpm(60, 2)).toBe(missBpm(60, 2, { grade: 'two' }));
+    expect(slowerBpm(60, 2)).toBeLessThan(60);
+    expect(slowerBpm(60, 2)).toBeGreaterThanOrEqual(Math.round(60 * 0.9) - 1);
+    expect(slowerBpm(160, 4) / 160).toBeGreaterThan(slowerBpm(60, 2) / 60);
+    expect(slowerBpm(31, 2)).toBe(30);
+    expect(loopBpm(100, 2)).toBe(slowerBpm(100, 2));
+    // hands-free: a hold plays again at the same tempo and never counts; a counted miss goes slower by its grade
+    const miss = { current: 0 };
+    const base = { verdict: 'not', bpm: 100, nps: 100 / 30, accuracy: 0.8, wrong: 4, missing: 0, worst: 1, perNote: Array(16).fill(null) } as unknown as TakeMetrics;
+    const held = hfStep({ ...base, wrong: 1, accuracy: 0.95 } as TakeMetrics, { raise: null, miss, bpm: 100 });
+    expect([held.step, held.bpm, miss.current]).toEqual(['again', undefined, 0]);
+    const one = hfStep(base, { raise: null, miss, bpm: 100 });
+    expect([one.step, one.bpm, miss.current]).toEqual(['slower', missBpm(100, 2, { grade: 'one' }), 1]);
+    // the second counted miss in a row: one grade harsher
+    const two = hfStep(base, { raise: null, miss, bpm: 100 });
+    expect([two.step, two.bpm]).toEqual(['slower', missBpm(100, 2, { grade: 'two' })]);
+    expect(hfStep(base, { raise: null, miss, bpm: 100 }).step).toBe('next');
+  });
+
+  it('the quality: the worst factor leads (× 0.6) with the mean (× 0.4); unmeasured factors do not count; a fault caps it', () => {
+    const d = X;
+    const th = thresholds(bandOfBpm(d, 100));
+    const base = { verdict: 'clean' as const, bpm: 100, timingSD: 0.3 * th.sd, handsAbs: 0.3 * th.hands, cvR: null, cvL: null };
+    expect(takeQuality(base, d)).toBe(1);
+    // one factor at its limit (0.15), one perfect: 0.6 × 0.15 + 0.4 × 0.575
+    expect(takeQuality({ ...base, handsAbs: th.hands }, d)).toBeCloseTo(0.6 * 0.15 + 0.4 * 0.575, 2);
+    // the volume counts only when graded (MIDI), the dynamics goal when it has one
+    expect(takeQuality({ ...base, velSD: th.vsd }, d)).toBe(1);
+    expect(takeQuality({ ...base, velSD: th.vsd, vsdGraded: true }, d)).toBeLessThan(0.5);
+    expect(takeQuality({ ...base, velSD: th.vsd, vsdGraded: true, src: 'mic' }, d)).toBe(1);
+    expect(takeQuality({ ...base, bandHit: 0.85 }, d)).toBeLessThan(0.5);
+    expect(takeQuality({ ...base, wrong: 1 }, d)).toBe(0.3);
+    expect(takeQuality({ ...base, verdict: 'not' }, d)).toBe(0);
+    // pieces: the margin is a factor (1 at a perfect margin, 0.15 at the clean bar)
+    expect(takeQuality({}, null, 1)).toBe(1);
+    expect(takeQuality({}, null, 0)).toBe(0.15);
+  });
+
+  it('the up half: stepCap × q; halved near the edge; × 0.6 after +25 % today; catch-up from ≤ 85 % of the reliable tempo; never past the target', () => {
+    expect(upNps(2, 1)).toBeCloseTo(2 * (1 + stepCap(2)), 6);
+    expect(upNps(2, 0.5)).toBeCloseTo(2 * (1 + stepCap(2) * 0.5), 6);
+    // faster: a smaller share
+    expect(upNps(6, 1) / 6).toBeLessThan(upNps(2, 1) / 2);
+    expect(upNps(2, 1, { best: 2.4 })).toBeCloseTo(2 * (1 + stepCap(2) * 0.5), 6);
+    expect(upNps(2, 1, { start: 1.5 })).toBeCloseTo(2 * (1 + stepCap(2) * 0.6), 6);
+    expect(upNps(2, 1, { target: 2.1 })).toBe(2.1);
+    // catch-up: the cap doubles, up to the reliable tempo
+    expect(upNps(2, 1, { reliable: 3 })).toBeCloseTo(2 * (1 + 2 * stepCap(2)), 6);
+    expect(upNps(2, 1, { reliable: 2.5 })).toBeCloseTo(2.5, 6);
+    // above 85 % of it: no catch-up
+    expect(upNps(2, 1, { reliable: 2.2 })).toBeCloseTo(2 * (1 + stepCap(2)), 6);
+  });
+
+  // every caller × quality band: a near-perfect, a middling and an at-the-limit clean take; the climb grows with q
+  for (const mod of MODS)
+    it(`${mod}: the climb grows with the take's quality`, () => {
+      const climb = (sd: number): number | null => {
+        const rows = session(mod, 'fresh', (_i, t) => {
+          const m = metrics(t, 'clean');
+          const th = thresholds(bandOfBpm(t.drill, t.bpm));
+          return { ...m, timingSD: sd * th.sd } as TakeMetrics;
+        }, 24);
+        for (let k = 1; k < rows.length; k++) {
+          const a = rows[k - 1];
+          const b = rows[k];
+          if (a.t.stage !== null || b.t.stage !== null || a.t.challenge || b.t.challenge || a.t.warm || a.t.held || b.t.thin || a.t.drill.itemId !== b.t.drill.itemId || !(a.nps > 0)) continue;
+          return b.nps / a.nps;
+        }
+        return null;
+      };
+      const hi = climb(0.3);
+      const lo = climb(0.95);
+      expect(hi, `${mod}: a climb after a clean take`).not.toBeNull();
+      expect(lo).not.toBeNull();
+      expect(hi!, `${mod}: near-perfect ${hi} vs at the limit ${lo}`).toBeGreaterThanOrEqual(lo! - 1e-9);
+      expect(lo!).toBeGreaterThan(1);
+    });
+
+  it('the piece coach: the same step — larger with more margin, halved near the target, never past it, at least 1 ♩', () => {
+    const s = { target: 120, npb: 2 } as unknown as PlanState;
+    const big = stepUpBpm(s, 60, 1);
+    const small = stepUpBpm(s, 60, 0.1);
+    expect(big).toBeGreaterThan(small);
+    expect(small).toBeGreaterThanOrEqual(61);
+    expect(big).toBe(Math.round((upNps(2, 1, { target: 4 }) * 60) / 2));
+    expect(stepUpBpm(s, 118, 1)).toBe(120);
+    // near the target the share is halved
+    expect(stepUpBpm(s, 110, 1) - 110).toBeLessThan(Math.round(110 * stepCap((110 * 2) / 60)));
+  });
 });
