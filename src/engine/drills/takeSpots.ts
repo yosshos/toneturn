@@ -260,15 +260,23 @@ function alignPass(cols: readonly Col[], exp: readonly ExpNote[], played: readon
     if (s) for (const j of [...free]) if (s.allowed.includes(pcOf(played[j].pitch)) && s.required.includes(pcOf(played[j].pitch))) free.delete(j);
     // a near note in a written note's place: a wrong note (cheaper than a missing one and an extra)
     let cost = 0;
+    const open: number[] = [];
     for (const i of need) {
       if (done.has(i)) continue;
       const j = [...free].find((x) => Math.abs(played[x].pitch - exp[i].pitch) <= WRONG_SPAN);
       if (j !== undefined) {
         free.delete(j);
         cost += 0.6;
-      } else cost += 1;
+      } else open.push(i);
     }
-    return cost + free.size + t;
+    // the column read's wide slip (one written note still open, one played note still free, up to two octaves apart:
+    // played instead) costs what it reads as — else the alignment pushes that note into a neighbour as an extra (L-085)
+    if (open.length === 1 && free.size === 1) {
+      const j = [...free][0];
+      const d = Math.abs(played[j].pitch - exp[open[0]].pitch);
+      if (d <= 24 && d > 0) return cost + 0.6 + t;
+    }
+    return cost + open.length + free.size + t;
   };
   // the most notes one column may take: its written notes and two more (a doubled tone, a slip)
   const maxTake = (k: number) => cols[k].notes.length + 2;

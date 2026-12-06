@@ -27,7 +27,7 @@ export default defineConfig({
   },
   projects: [{ name: 'acceptance', use: { ...devices['Desktop Chrome'], viewport: { width: 390, height: 844 }, channel: 'chrome' } }],
   webServer: {
-    command: `npx vite --config e2e/acceptance/vite.acc.config.ts --port ${PORT} --strictPort`,
+    command: `npx vite --config e2e/acceptance/vite.acc.config.ts --configLoader runner --port ${PORT} --strictPort`,
     cwd: ROOT,
     url: `http://localhost:${PORT}`,
     reuseExistingServer: true,
