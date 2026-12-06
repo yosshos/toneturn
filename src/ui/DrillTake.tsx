@@ -2,6 +2,7 @@
 // both hands), then the analysis right away — verdict, the evenness strip, the velocity curve, the hands chart.
 
 import { DEVICE_ONLY_ABOVE, MIDI_IN_MS } from '../engine/latency';
+import { e2eTakeArm, e2eTakeEnd, e2eTakeZero } from './e2eTake';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { scoreInformedNotes } from '../engine/drills/pianoMic';
 import { drawnBarColumns, inferVoices, lineItems as staffLineItems, longerThan8Bars } from '../engine/staffItems';
@@ -1428,6 +1429,7 @@ export function DrillTake({ drill, bpm, lang, onDone, onBeat, drumsOk, onDrums, 
         }, 250)
       : 0;
     setPhase('count');
+    e2eTakeArm(drill, bpm, cal.latencyMs, plan.countIn);
     cap = useMidi ? beginCaptureTake({ screen: 'drill', kind: recKindNow(), itemId: drill.itemId, bpm, key: drill.keySig, latencyMs: cal.latencyMs }) : null;
     const armStart = performance.now();
     const firstBeat = drill.notes.length ? Math.min(...drill.notes.map((n) => n.beat)) : 0;
@@ -1478,6 +1480,7 @@ export function DrillTake({ drill, bpm, lang, onDone, onBeat, drumsOk, onDrums, 
         },
         (perf) => {
           zero = perf;
+          e2eTakeZero(perf);
           // the notes played just before (early on beat 1) — see onNoteH
           for (const e of preRoll.splice(0)) onNoteH(...e);
           markTakeZero(perf);
@@ -1489,6 +1492,7 @@ export function DrillTake({ drill, bpm, lang, onDone, onBeat, drumsOk, onDrums, 
       /* stopped */
     } finally {
       if (earlyT !== null) window.clearTimeout(earlyT);
+      e2eTakeEnd();
       setArm(null);
       over = true;
       cancelAnimationFrame(raf);
