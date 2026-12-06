@@ -374,6 +374,8 @@ export function takeQuality(m: QualityMetrics, drill?: Pick<Drill, 'startBpm' | 
 /** The context of a climb, in notes a second: the item's best, a ceiling, the target, today's start, its reliable tempo. */
 export interface UpCtx {
   best?: number;
+  /** The item's own best clean (nps): a step from under it, halved near the best, still wins it back. */
+  own?: number;
   ceil?: number;
   target?: number;
   /** Where today started on this item / rung: once today has climbed 25 % the step is × 0.6. */
@@ -430,12 +432,12 @@ export function stepCtx(item: Partial<Pick<ItemState, 'cleanBpm' | 'ceil' | 'his
   const start = pos(o.startNps) ?? pos(o.startBpm ? o.startBpm * k : undefined);
   const rel = item && 'history' in item ? pos(reachedOf(item as ItemState, o.now) * k) : undefined;
   const reliable = rel && pos(o.missedNps) && o.missedNps! <= rel + 1e-9 ? undefined : rel;
-  return { ...(best ? { best } : {}), ...(ceil ? { ceil } : {}), ...(target ? { target } : {}), ...(start ? { start } : {}), ...(reliable ? { reliable } : {}) };
+  return { ...(best ? { best } : {}), ...(own ? { own } : {}), ...(ceil ? { ceil } : {}), ...(target ? { target } : {}), ...(start ? { start } : {}), ...(reliable ? { reliable } : {}) };
 }
 
 /**
  * §9.2b: the next speed (nps, off any grid) after a clean take at `at` of quality `q`: stepCap(at) × q, halved near the
- * best / a ceiling / the target, × 0.6 once today climbed 25 %, doubled (up to the reliable tempo) when catching up from
+ * best (never short of the item's own best it starts under) / a ceiling / the target, × 0.6 once today climbed 25 %, doubled (up to the reliable tempo) when catching up from
  * ≤ 85 % of it; never past the target. The caller snaps it to its grid (at least one mark up).
  */
 export function upNps(at: number, q: number, o: UpCtx = {}): number {
@@ -443,10 +445,17 @@ export function upNps(at: number, q: number, o: UpCtx = {}): number {
   let p = p0;
   const raw = at * (1 + p0);
   const near = (ref?: number) => !!ref && ref > 0 && Math.abs(raw - ref) / ref <= NEAR_EDGE + 1e-9;
-  if (near(o.best)) p *= NEAR_DAMP;
   if (near(o.ceil)) p *= NEAR_DAMP;
   if (near(o.target)) p *= NEAR_DAMP;
   if (o.start && at >= o.start * TODAY_CLIMB) p *= TODAY_DAMP;
+  // near the best the step is halved, but a step from under the item's OWN best clean still wins it back: a tempo this
+  // item already played clean (a return a notch under, a drop) is not the edge — halved short of it, a spiral visit
+  // stalled on the same three takes (2026-12-07). Another item's best (a key session's rung best) is still the edge.
+  if (near(o.best)) {
+    const full = at * (1 + p);
+    p *= NEAR_DAMP;
+    if (o.own && at < o.own && full >= o.own) p = Math.max(p, o.own / at - 1);
+  }
   if (o.reliable && at <= CATCH_UP * o.reliable + 1e-9) p = Math.max(p, Math.min(2 * p0, o.reliable / at - 1));
   const want = at * (1 + p);
   return o.target && want >= o.target - 1e-9 ? o.target : want;

@@ -17,6 +17,7 @@ import type { FamilyDef, LevelDef } from '../src/engine/drills/generate';
 import { keySessionLadder } from '../src/engine/drills/stages';
 import { mergeItem } from '../src/storage/drillMerge';
 import { achieved, reachedBpm } from '../src/engine/drills/achievement';
+import { localDayOf } from '../src/engine/localDay';
 
 const order = 'fifths-up' as const;
 const P = families('piano');
@@ -449,11 +450,12 @@ function withC(items: Record<string, ItemState>): Record<string, ItemState> {
 }
 describe('cold check: a learner practising daily, the same start key, clean every day', () => {
   const dayOf = (t: number) => new Date(t).toISOString().slice(0, 10);
-  it('topic run: the start key opens with the cold check each day, records a cold take, and the item passes by day 2–3', () => {
+  /** The topic-run cold check over 4 days from `t0` (08:00 local, as the learner's morning). */
+  function coldRun(t0: number): void {
     // one level (nothing to be promoted to): the learner meets the same A♭ item first every day; C played before (the warm-up)
     const items = withC(profile('mid'));
     const f = { ...fam('scales'), levels: [fam('scales').levels[2]] } as FamilyDef;
-    const day = (n: number) => T0 + n * 86_400_000;
+    const day = (n: number) => t0 + n * 86_400_000;
     let item = '';
     let passedOn = -1;
     const starts: string[] = [];
@@ -478,7 +480,33 @@ describe('cold check: a learner practising daily, the same start key, clean ever
     expect(passedOn, `never passed; start keys ${starts.join(' ')}`).toBeGreaterThanOrEqual(1);
     // SPEC-CLIMB-SYNC §9.2b: the climb is halved within 10 % of the target (near the edge) — one day later than before
     expect(passedOn, `passed only on day ${passedOn}`).toBeLessThanOrEqual(3);
+  }
+  it('topic run: the start key opens with the cold check each day, records a cold take, and the item passes by day 2–3', () => {
+    coldRun(T0);
   }, 120_000);
+  // CI runs in UTC (2026-12-07: red only there): the day logic and the climb must not depend on the zone. The zone moves
+  // every local day boundary and the session's start (the challenge draw's seed: keyCoach chalDraw); the scenario runs
+  // in-process under each zone (Node applies a TZ set at run time; Git Bash drops a TZ with a '/' from the command line).
+  const inZone = (tz: string, f: () => void) => {
+    const was = process.env.TZ;
+    try {
+      process.env.TZ = tz;
+      const t0 = Date.parse('2026-12-05T08:00:00');
+      expect(new Date(t0).getHours(), `${tz}: the zone did not apply`).toBe(8);
+      expect(localDayOf(t0), tz).toBe('2026-12-05');
+      f();
+    } finally {
+      if (was === undefined) delete process.env.TZ;
+      else process.env.TZ = was;
+    }
+  };
+  for (const tz of ['UTC', 'Asia/Jerusalem', 'Pacific/Kiritimati'])
+    it(`topic run: the same in ${tz}`, () => inZone(tz, () => coldRun(Date.parse('2026-12-05T08:00:00'))), 120_000);
+  // KNOWN (2026-12-07, reported): in Los Angeles the challenge draw lands A♭ on its target on day 0, day 0 ends on C, so
+  // day 1 starts on C and the warm-up (every played key is in the set) is A♭ — met later that day, after its warm-up, so
+  // no cold check. Not a day-boundary bug (localDayOf is right); the in-set warm-up rule (armWarmElsewhere) needs a
+  // decision. it.fails flips red once that is fixed.
+  it.fails('topic run: the same in America/Los_Angeles (known: in-set warm-up costs the cold check)', () => inZone('America/Los_Angeles', () => coldRun(Date.parse('2026-12-05T08:00:00'))), 120_000);
 
   it('key session: the first rung warms up; the first take of the day of every other item is cold and recorded', () => {
     const items = profile('advanced');
