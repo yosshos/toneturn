@@ -4,7 +4,7 @@
 //    assignment, By key, By topic): the start tempo of the A♭ scale never goes down and stays within 10 % of the best ever.
 //  - A warm-up or lead-in take never changes the tempo reached on its item (in a session and in the ladder itself).
 //  - A visit that ends on a miss: the key's return is at or under the tempo after the miss (never the missed tempo).
-import { describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import '../src/engine/topics';
 import { families, itemTargetBpm, specDrills } from '../src/engine/drills/plan';
 import { coachAfter, coachStart, coachTake, takeKindOf, type CoachBackground, type CoachState, type CoachTake } from '../src/engine/drills/coach';
@@ -68,6 +68,9 @@ interface Row {
 }
 function session(mod: Mod, items: Record<string, ItemState>, day: number, player: (i: number, t: CoachTake, c: CoachState) => V, n = 30, ent?: { f: FamilyDef; bg: CoachBackground }): Row[] {
   let now = T0 + day * DAY;
+  // the engine reads Date.now() in places (reached tempo, achievement): the clock follows the simulated session, so the
+  // sweep does not depend on the wall clock or the zone it runs in (CI is UTC; 2026-12-06 it failed there only)
+  vi.setSystemTime(now);
   const { f, bg } = ent ?? entry(mod, items, now);
   let c = coachStart(f, items, order, now, bg);
   const rows: Row[] = [];
@@ -81,6 +84,7 @@ function session(mod: Mod, items: Record<string, ItemState>, day: number, player
     items[d.itemId] = t.stage === 'free' || t.stage === 'quarters' ? withStageTake(s0, t.stage, m) : applyTake(s0, m, t.bpm, new Date(now).toISOString(), DEFAULT_DRILL_SETTINGS, { targetBpm: itemTargetBpm(d), ...takeKindOf(t) }).state;
     rows.push({ t, v, c, before, after: reachedOf(items[d.itemId]) });
     now += 45_000;
+    vi.setSystemTime(now);
     const nx = coachAfter(f, c, t, m, items, order, now);
     for (const x of nx.items ?? []) items[x.itemId] = { ...(items[x.itemId] ?? x), stages: x.stages };
     c = nx.state;
@@ -91,6 +95,8 @@ function session(mod: Mod, items: Record<string, ItemState>, day: number, player
 const missy = (i: number): V => (i % 3 === 2 ? 'not' : i % 5 === 4 ? 'almost' : 'clean');
 
 describe('the tempo reached (reached.ts)', () => {
+  beforeAll(() => vi.useFakeTimers({ toFake: ['Date'] }));
+  afterAll(() => vi.useRealTimers());
   it('a learner past the target, five sessions, the module changing daily: the start never goes down, within 10 % of the best', () => {
     for (const player of [() => 'clean' as V, missy]) {
       const items = pastTarget();
@@ -223,7 +229,11 @@ describe('the tempo reached (reached.ts)', () => {
   it('the key session saves its warm-ups and reviews as warm takes (no evidence)', () => {
     // a rung played to its speed stage yesterday is known today: the session opens with its warm-up
     const items = pastTarget();
+    // Two sessions yesterday (08:00 and 11:00): the climb's challenge takes are drawn from the session's start time
+    // (keyCoach chalDraw), so one session reaches a speed stage or not by the luck of the draw — T0 is local time, a
+    // different instant in every zone, and in UTC the single session drew no challenge and no rung reached its stage.
     session('key', items, 0, () => 'clean', 40);
+    session('key', items, 0.125, () => 'clean', 40);
     const rows = session('key', items, 1, () => 'clean', 30);
     const warm = rows.filter((r) => r.t.warm);
     // a cold item's first take is the cold check in the warm-up's place (SPEC-SPIRAL-PRACTICE §3, review B1): a qualifying
