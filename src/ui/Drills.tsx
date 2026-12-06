@@ -2856,11 +2856,16 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
     const shownRes = res?.m ?? stageRes?.m ?? null;
     // owner 2026-12-05: the staff marks where (takeSpots), kept until the next count-in clears the result
     const markRes = res ? (res.shown ?? res.m) : stageRes ? (stageRes.shown ?? stageRes.m) : null;
+    // Owner 2026-12-06 (no blank boxes): while the brief card is open the card says the task, so the coach's line is not
+    // repeated — the bar then collapses to its clock and buttons (one row), never an empty grey box
+    const barText = cLine ? cLine.line[lang] : cDemo ? (he ? 'מקשיבים קודם…' : 'Listen first…') : cs.ks && briefFor().open ? '' : announce({ ...cTake, stage }, lang);
     const bar = (
-      <div className={`coach-bar ${cLine ? (cLine.clean ? 'ok' : cLine.clean === null ? 'void' : 'miss') : ''}`} data-coach-bar="1" data-coach-at={atTx} data-coach-takes={count.current.takes}>
-        <p className="coach-line" aria-live="polite" data-coach-line={cLine ? '1' : '0'} {...(cLine && resLine ? { 'data-diag-line': 'bar' } : {})}>
-          {cLine ? cLine.line[lang] : cDemo ? (he ? 'מקשיבים קודם…' : 'Listen first…') : cs.ks && briefFor().open ? '' : announce({ ...cTake, stage }, lang)}
-        </p>
+      <div className={`coach-bar ${cLine ? (cLine.clean ? 'ok' : cLine.clean === null ? 'void' : 'miss') : ''}${barText ? '' : ' no-line'}`} data-coach-bar="1" data-coach-at={atTx} data-coach-takes={count.current.takes}>
+        {barText ? (
+          <p className="coach-line" aria-live="polite" data-coach-line={cLine ? '1' : '0'} {...(cLine && resLine ? { 'data-diag-line': 'bar' } : {})}>
+            {barText}
+          </p>
+        ) : null}
         {cLine && !cLine.end && bandEl}
         {cLine && !cLine.end && fgEl}
         {cLine && !cLine.end && diagEl}

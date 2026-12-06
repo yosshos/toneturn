@@ -26,6 +26,9 @@ async function briefThenAutoCountIn(page: Page, re: RegExp, words: RegExp[], sho
   expect(await page.locator('[data-pocket="count"], [data-pocket="play"]').count()).toBe(0);
   await expect(brief).toContainText(/starts by itself/, { timeout: 20_000 });
   await expect(page.locator('[data-brief-pause]')).toBeVisible();
+  // no blank card (owner 2026-12-06: an empty grey box over the brief): the coach's card shows a line, or folds to one row
+  const bar = await page.locator('.coach-bar').evaluate((b) => ({ text: b.querySelector('.coach-line')?.textContent?.trim() ?? '', h: b.getBoundingClientRect().height }));
+  if (!bar.text) expect(bar.h, 'an empty coach card collapses to one row').toBeLessThanOrEqual(64);
   await page.screenshot({ path: shot });
   // the count-in starts on its own after the reading pause (nothing pressed, no note played): the card gives way to the
   // take (a synthesized take has no audible count-in, so the card leaving is the sign)

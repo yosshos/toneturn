@@ -2240,3 +2240,20 @@ html[data-motion='reduced'] .stage-strip .ss-fill { transition: none; }
     overflow: hidden;
   }
 }
+/* Owner 2026-12-06 (no blank boxes): a coach bar with no line (the brief card says the task) is one row — the session
+   clock beside the buttons — not an empty grey box above the clock */
+:root:root .coach-bar.no-line {
+  flex-wrap: nowrap;
+  padding-block: 4px;
+}
+:root:root .coach-bar.no-line .coach-clock {
+  order: -1;
+  flex: 1 1 auto;
+  margin-top: 0;
+}
+/* Owner 2026-12-06 (one screen): when even a comfortable hands-together system does not fit a phone, the secondary rows
+   go — the brief's second line and the MIDI status row (usePhoneFit sets data-fit-tight) */
+:root:root .drill-run:has(> .drill-staff[data-fit-tight]) .task-brief .tb-how,
+:root:root .drill-run:has(> .drill-staff[data-fit-tight]) .drill-take .input-check {
+  display: none;
+}
