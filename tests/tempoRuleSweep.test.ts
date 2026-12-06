@@ -330,8 +330,23 @@ function mulberry(seed: number) {
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
 }
-/** `flat`: every miss 13 of 16 right (grade "one": §9.2's single mark, the rule before §9.2a) — the comparison. */
-function staircaseShare(mod: Mod, seed: number, limitNps = 4, flat = false): { share: number; n: number; z: number } {
+/**
+ * The learner's clean-take quality against its tempo relative to its limit (z): 1 up to Q_CURVE.r0, falling linearly to
+ * Q_CURVE.qMin at the limit (and below it past the limit) — near-limit takes are worse, which is what the quality-graded
+ * climb is for. PLACEHOLDER (2026-12-06): the owner's calibration takes (75 drill takes, 41 clean with timing) were too thin
+ * and not monotone to fit (best fit r0 0.50 / q_min 0.71 at the grid edge, RMSE 0.27, Pearson +0.41 against tempo / the
+ * item's best clean) — the conservative default r0 = 0.85, q_min = 0.3 is used; refit from calibration data.
+ */
+const Q_CURVE = { r0: 0.85, qMin: 0.3 };
+const qAt = (z: number): number => (z <= Q_CURVE.r0 ? 1 : Math.max(Q_CURVE.qMin, 1 - ((1 - Q_CURVE.qMin) * (z - Q_CURVE.r0)) / (1 - Q_CURVE.r0)));
+/** A clean take of quality q (timing alone measured): the timing SD that takeQuality reads as q (its curve inverted). */
+function cleanAt(t: CoachTake, q: number): TakeMetrics {
+  const th = thresholds(bandOfBpm(t.drill, t.bpm));
+  return { ...metrics(t, 'clean'), timingSD: (0.4 + ((1 - q) * 0.6) / 0.85) * th.sd } as TakeMetrics;
+}
+/** `flat`: every miss 13 of 16 right (grade "one": §9.2's single mark, the rule before §9.2a) — the comparison.
+ *  `curve`: clean takes follow qAt (else the fixed 0.5 × the SD threshold, q ≈ 0.86). */
+function staircaseShare(mod: Mod, seed: number, limitNps = 4, flat = false, curve = false): { share: number; n: number; z: number } {
   const rnd = mulberry(seed);
   let clean = 0;
   let n = 0;
@@ -339,7 +354,7 @@ function staircaseShare(mod: Mod, seed: number, limitNps = 4, flat = false): { s
   const rows = session(mod, 'mid', (_i, t) => {
     const z = (t.nps ?? (t.bpm * notesPerBeat(t.drill)) / 60) / limitNps;
     const pClean = 1 / (1 + Math.exp((z - 1) / 0.05));
-    if (rnd() < pClean) return 'clean';
+    if (rnd() < pClean) return curve ? cleanAt(t, qAt(z)) : 'clean';
     const right = flat ? 13 / 16 : Math.max(0, Math.min(15 / 16, 1 - 2.5 * Math.max(0, z - 0.9) - 0.3 * rnd()));
     const base = metrics(t, 'one');
     return { ...base, accuracy: right, wrong: Math.round(16 * (1 - right)) } as TakeMetrics;
@@ -373,6 +388,28 @@ describe('the staircase sim (§9.2a check before build)', () => {
       expect(g, `${mod}: ${out[mod]}`).toBeGreaterThanOrEqual(f - 0.02);
     }
     console.log('[staircase] long-run clean share (limit 2 nps):', JSON.stringify(out));
+  });
+
+  // the same learner whose clean takes get worse near its limit (Q_CURVE, a placeholder until refit from calibration
+  // data); and the climb speed: an always-clean learner whose quality falls toward the item's target, takes to reach it
+  it('with the quality curve: the long-run clean share per coach, and the takes to the target', () => {
+    const out: Record<string, string> = {};
+    for (const mod of MODS) {
+      const tot = { c: 0, n: 0 };
+      for (const seed of [1, 2, 3, 4, 5]) {
+        const r = staircaseShare(mod, seed, 2, false, true);
+        tot.c += r.share * r.n;
+        tot.n += r.n;
+      }
+      expect(tot.n, mod).toBeGreaterThan(100);
+      const climb = (['fresh', 'mid'] as const).map((pr) => {
+        const rows = session(mod, pr, (_i, t) => cleanAt(t, qAt((t.nps ?? (t.bpm * notesPerBeat(t.drill)) / 60) / ((itemTargetBpm(t.drill) * notesPerBeat(t.drill)) / 60))), 300, 300);
+        const k = rows.findIndex((r) => r.t.stage === null && r.t.bpm >= itemTargetBpm(r.t.drill) - 0.5);
+        return k < 0 ? `never(${rows.length})` : `${k + 1}`;
+      });
+      out[mod] = `clean ${(100 * tot.c / Math.max(1, tot.n)).toFixed(1)} % (n ${tot.n}); takes to target fresh ${climb[0]}, mid ${climb[1]}`;
+    }
+    console.log(`[staircase+curve r0 ${Q_CURVE.r0} q_min ${Q_CURVE.qMin}]`, JSON.stringify(out));
   });
 });
 
