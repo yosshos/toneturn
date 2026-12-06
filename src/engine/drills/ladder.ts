@@ -36,7 +36,7 @@ export interface TakeOpts {
   /** A warm-up take (under the working tempo) or a lead-in (the scale before its arpeggio, at an easy tempo): no evidence
    *  of the tempo reached — it counts as a take (time, channel) but never moves the clean tempo, the goal or the pass log;
    *  history keeps it marked, only on a day with no working take (review B2, spiral 2026-12-05). */
-  kind?: 'warm' | 'lead';
+  kind?: 'warm' | 'lead' | 'loosen';
   /** SPEC-SPIRAL-PRACTICE §4.1: the take qualifies for the cold measurement — pulsed, full click, not a challenge, probe,
    *  coordination-stage or "Slower" take, a technique drill (the coach and list runs pass it). */
   coldOk?: boolean;
@@ -186,6 +186,12 @@ export function applyTake(state: ItemState, metrics: TakeMetrics, bpm: number, a
     const clean = metrics.verdict === 'clean';
     const test = { n: t0.n + 1, clean: t0.clean + (clean ? 1 : 0), sight: t0.sight + (opts.channel === 'page-sight' ? 1 : 0), fresh: t0.fresh + (opts.channel === 'ear-fresh' ? 1 : 0), bestBpm: clean ? Math.max(t0.bestBpm, Math.round(bpm)) : t0.bestBpm, at: at > t0.at ? at : t0.at };
     return { state: { ...state, test }, next: { bpm: state.goalBpm, action: 'again' }, message: { en: '', he: '' } };
+  }
+  // PI §6.2א step 1: the loosening warm-up (slow, legato) is no measured cell — time only; it never warms the item, so
+  // that day's cold check still comes (coordinator 2026-12-07)
+  if (opts.kind === 'loosen') {
+    const ms = opts.activeMs && opts.activeMs > 0 ? Math.round(opts.activeMs) : 0;
+    return { state: ms ? { ...state, activeMs: (state.activeMs ?? 0) + ms } : state, next: { bpm: state.goalBpm, action: 'again' }, message: { en: '', he: '' } };
   }
   const s: ItemState = {
     ...state,

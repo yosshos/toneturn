@@ -20,7 +20,7 @@ import { edgeMet, edgesInto, hasEdgesInto, isRows13, type PrereqEdge } from '../
 import type { OfferCtx } from '../offer/gate';
 import { achieved, climbCap, keysInProgress, reachedBpm, startBpm } from './achievement';
 import { reachedOf } from './reached';
-import { afterMiss, CATCH_UP, expectedStep, missBars, missBpm, missGrade, missGradeLine, nextMissRun, noTempoPenalty, takeQuality, stepCtx, tempoStep, warmBpm as warmOf, type MissGrade, type MissGradeName, type MissRun, type UpCtx } from './tempoRule';
+import { afterMiss, CATCH_UP, expectedStep, MIN_BPM, missBars, missBpm, missGrade, missGradeLine, nextMissRun, noTempoPenalty, takeQuality, stepCtx, tempoStep, warmBpm as warmOf, type MissGrade, type MissGradeName, type MissRun, type UpCtx } from './tempoRule';
 import { barOfBeat } from './slice';
 import { distinctKeys, returnBpm, setSizeOf, spiralDone, spiralStart, spiralTake, type Spiral, type SpiralMove } from './spiral';
 import { localDayOf } from '../localDay';
@@ -64,7 +64,7 @@ export interface CoachState {
   slower: number;
   weak: CoachSpot[];
   /** A warm-up take (the step below, a key the player knows) or a weak spot being revisited. */
-  side: (CoachSpot & { kind: 'warmup' | 'review'; spec: number }) | null;
+  side: (CoachSpot & { kind: 'warmup' | 'review'; spec: number; loose?: boolean }) | null;
   /** The step's first take: the coach plays it once before asking for it. */
   demo: boolean;
   takes: number;
@@ -164,8 +164,11 @@ export interface CoachState {
 
 /** How a coach take is saved (review B2): a warm-up (the side warm-up or the session's warm take) or a lead-in is no
  *  evidence of the tempo reached (ladder.ts TakeOpts.kind); every other take is a working take. */
-export const takeKindOf = (t: Pick<CoachTake, 'kind' | 'warm'> | null | undefined): { kind?: 'warm' | 'lead' } =>
-  !t ? {} : t.warm || t.kind === 'warmup' ? { kind: 'warm' } : t.kind === 'lead' ? { kind: 'lead' } : {};
+export const takeKindOf = (t: Pick<CoachTake, 'kind' | 'warm' | 'loose'> | null | undefined): { kind?: 'warm' | 'lead' | 'loosen' } =>
+  !t ? {} : t.loose ? { kind: 'loosen' } : t.warm || t.kind === 'warmup' ? { kind: 'warm' } : t.kind === 'lead' ? { kind: 'lead' } : {};
+
+/** PI §6.2א step 1: the loosening warm-up's tempo, this share of the item's reached tempo ("50–60 % of the reliable"). */
+export const LOOSE_SHARE = 0.55;
 
 /**
  * SPEC-SPIRAL-PRACTICE §4.1: does a coach take qualify for the cold measurement (ladder.ts TakeOpts.coldOk)? Pulsed and
@@ -249,6 +252,9 @@ export interface CoachTake {
   held?: boolean;
   /** The session's first take on a known item, played under the working tempo (tempoRule.ts warm-up). */
   warm?: boolean;
+  /** PI §6.2א step 1: the loosening warm-up — the main item slow and legato (LOOSE_SHARE of its reached tempo), no
+   *  measured cell: it never warms the item (ladder.ts TakeOpts kind 'loosen'), so its cold check still comes. */
+  loose?: boolean;
   /** SPEC-DIAGNOSTIC-FEEDBACK §5.3: the retake right after a void — traced as a normal take (never a probe / retention / review). */
   afterVoid?: boolean;
 }
@@ -415,8 +421,14 @@ function armWarmElsewhere(fam0: FamilyDef, c: CoachState, items: Record<string, 
   const here = c.keys[c.keyIdx];
   // (round-2 review) only an item the learner has played clean before, and may play: never a first meeting as a warm-up
   const played = (d: Drill) => (items[d.itemId]?.cleanBpm ?? 0) > 0;
+  // coordinator 2026-12-07 (PI §6.2 / SPIRAL §2.5): never on an item due for its cold check — the warm-up would warm it
+  // and destroy the measurement. Due = exactly when coachTake would cold-check it: cold now (ladder coldTake — no
+  // qualifying take in the last COLD_GAP, not warmed today). Played or cold-checked within the gap, or warmed: not due.
+  const at = new Date(c.startedAt).toISOString();
+  const due = (d: Drill) => !!items[d.itemId] && coldTake(items[d.itemId], at);
   const others = c.keys.filter((k) => k !== here && played(drillOf(level, c.spec, k, order)));
-  const key = others.find((k) => !c.spiral?.set.includes(String(k))) ?? others[0];
+  // 1. a key outside the spiral's set (not visited this session); 2. one in the set that is not due
+  const key = others.find((k) => !c.spiral?.set.includes(String(k))) ?? others.find((k) => !due(drillOf(level, c.spec, k, order)));
   if (key !== undefined) {
     c.side = { kind: 'warmup', step: c.step, key, spec: c.spec };
     return;
@@ -427,11 +439,13 @@ function armWarmElsewhere(fam0: FamilyDef, c: CoachState, items: Record<string, 
     const nl = levelOf(fam, c.steps[j]);
     if (!levelKeys(nl, order).includes(here)) continue;
     if (c.gate && !coachAllows(fam, nl, items, c.gate.inst, 'coach.start')) continue;
-    if (!played(drillOf(nl, 0, here, order))) continue;
+    if (!played(drillOf(nl, 0, here, order)) || due(drillOf(nl, 0, here, order))) continue;
     c.side = { kind: 'warmup', step: j, key: here, spec: 0 };
     return;
   }
-  // nothing else to warm up on: the warm take on the main item (coachTake), that day's cold check waits
+  // 3. nothing else: the main item slow and legato (PI §6.2א step 1), no measured cell — its cold check still comes.
+  // (A main item that is not due itself keeps the plain warm take on it, coachTake.)
+  if (due(main)) c.side = { kind: 'warmup', step: c.step, key: here, spec: c.spec, loose: true };
 }
 
 /**
@@ -905,6 +919,10 @@ export function coachTake(fam0: FamilyDef, c: CoachState, items: Record<string, 
     // the shared memory (achievement.ts): a notch under the tempo reached here, by whichever module reached it
     // (tempoRule.ts: a warm-up is played under the working tempo, WARM_SHARE of it)
     const start = startBpm(items, drill, targetBpmOf(level, drill));
+    if (c.side.loose) {
+      const bpm = Math.max(MIN_BPM, Math.round(LOOSE_SHARE * reachedBpm(achieved(items, drill))));
+      return { drill, level, stage: null, bpm, demo: false, kind: 'warmup', spec: c.side.spec, loose: true };
+    }
     const warmBpm = c.side.kind === 'warmup' ? warmOf(start) : start;
     return { drill, level, stage, bpm: stage === 'quarters' ? QUARTERS_BPM : warmBpm, demo: false, kind: c.side.kind, spec: c.side.spec };
   }
@@ -1072,13 +1090,15 @@ export function coachAfter(fam0: FamilyDef, c0: CoachState, take: CoachTake, m: 
   // (the cold check keeps its own rule, PI §6.2א: not clean → today starts a little lower, no grade)
   /** The coach's start tempo for this item (a "reset" with no clean take today goes back to it: missGrade ctx.start). */
   const startOf = (): number => coachTake(fam0, { ...c, at: undefined, side: null, lead: undefined }, items, order, freeOk).bpm;
+  // a warm-up (the session's warm take, a side warm-up, the loose one) is no evidence: no grade, no clean pulse, no day start
+  const warmish = !!take.warm || take.kind === 'warmup';
   const mg: MissGrade | null = timed && !clean && m.verdict !== 'almost' && !take.coldCheck
-    ? missGrade(m, { nps: tNps, best: itNow?.cleanBpm ? (itNow.cleanBpm * npbT) / 60 : undefined, lastClean: c0.lastClean?.[gid], reliable: itNow ? (reachedOf(itNow, now) * npbT) / 60 : undefined, run: c0.miss?.id === gid ? c0.miss : null, bars, warm: !!take.warm, start: (startOf() * npbT) / 60 })
+    ? missGrade(m, { nps: tNps, best: itNow?.cleanBpm ? (itNow.cleanBpm * npbT) / 60 : undefined, lastClean: c0.lastClean?.[gid], reliable: itNow ? (reachedOf(itNow, now) * npbT) / 60 : undefined, run: c0.miss?.id === gid ? c0.miss : null, bars, warm: warmish, start: (startOf() * npbT) / 60 })
     : null;
   if (timed) c.miss = nextMissRun(c0.miss, gid, m.verdict, mg, bars, tNps);
-  if (timed && clean && !take.warm) c.lastClean = { ...(c0.lastClean ?? {}), [gid]: tNps };
+  if (timed && clean && !warmish) c.lastClean = { ...(c0.lastClean ?? {}), [gid]: tNps };
   const graded = (n: CoachNext): CoachNext => (mg && mg.grade !== 'hold' ? { ...n, grade: mg.grade, ...(mg.showMe ? { showMe: true as const } : {}) } : mg ? { ...n, grade: mg.grade, ...(mg.rest ? { rest: true as const } : {}), ...(mg.spot !== undefined ? { spot: mg.spot } : {}) } : n);
-  if (timed && !take.warm && !c0.dayStart?.[gid]) c.dayStart = { ...(c0.dayStart ?? {}), [gid]: tNps };
+  if (timed && !warmish && !c0.dayStart?.[gid]) c.dayStart = { ...(c0.dayStart ?? {}), [gid]: tNps };
   if (mg && mg.counts && mg.grade !== 'hold') c.missLow = { ...(c0.missLow ?? {}), [gid]: Math.min(c0.missLow?.[gid] ?? Infinity, tNps) };
   const missedNps = (c.missLow ?? c0.missLow)?.[gid];
   /** §9.2b: the climb's context, the one helper every caller uses (tempoRule stepCtx): best, ceiling, today's start,
