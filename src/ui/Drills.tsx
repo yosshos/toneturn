@@ -214,8 +214,8 @@ import { buildKeyIndex, keySession, LENS_NAME, LENS_SHORT, LENSES, pickWeekKey, 
 import { keysInOrder } from '../engine/drills/generate';
 import type { FocusTarget } from '../engine/workout2';
 import { FAMILY_FACETS, type FacetGroup } from '../engine/drills/keyFacet';
-import { demoHeardRecently, recalledBriefs, rememberDemo, sectionMode, taskBriefOf, taskKindOf, type SiblingSpec } from '../engine/drills/taskBrief';
-import { useBriefGate, type BriefProp } from './TaskBrief';
+import { demoHeardRecently, recalledBriefs, rememberDemo, sectionMode, taskBriefOf, taskKindOf, type SiblingSpec, type TaskBrief } from '../engine/drills/taskBrief';
+import { BriefLine, useBriefGate, type BriefProp } from './TaskBrief';
 import { DRILLS_BLURB, drillAreaName, drillAreaOf, drillAreaOrder, drillCourseOf, type DrillInst } from './drillAreas';
 import { countLabel } from '../engine/levelLabel';
 import { ReportButton } from './ReportProblem';
@@ -2913,7 +2913,9 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
           {strip}
           {faded(<DrillScore drill={takeDrill} ds={ds} beat={beat} lang={lang} bpm={playBpm} />, { autoListen: false })}
           {fingerKeysOn && <FingerKeys drill={shownDrill(takeDrill, own)} beat={beat} lang={lang} preview />}
-          <CoachDemo drill={takeDrill} bpm={ksPlay ? ksPlay.bpm : stage === 'quarters' ? QUARTERS_BPM : cTake.bpm} lang={lang} onBeat={setBeat} onDone={() => (rememberDemo(drill.itemId), setBeat(-1), setCDemo(false), setAgain(true), setTake((k) => k + 1))} />
+          {/* owner 2026-12-06: the demo is the item about to be played — keyed by it (a demo never plays on into the next
+              item) and labelled with the same brief line the take shows, so the sound, the staff and the words agree */}
+          <CoachDemo key={`${drill.itemId}:demo:${take}`} drill={takeDrill} brief={briefFor().brief} bpm={ksPlay ? ksPlay.bpm : stage === 'quarters' ? QUARTERS_BPM : cTake.bpm} lang={lang} onBeat={setBeat} onDone={() => (rememberDemo(drill.itemId), setBeat(-1), setCDemo(false), setAgain(true), setTake((k) => k + 1))} />
         </div>
       );
     return (
@@ -3255,7 +3257,7 @@ const COACH_END_MS = 4000;
 const DIAG_REVIEW_MS = 12000;
 
 /** A new step: the coach plays it once (cursor running), then the take counts in. Skippable. */
-function CoachDemo({ drill, bpm, lang, onBeat, onDone }: { drill: Drill; bpm: number; lang: Lang; onBeat: (b: number) => void; onDone: () => void }) {
+function CoachDemo({ drill, brief, bpm, lang, onBeat, onDone }: { drill: Drill; /** The item's brief: its line shows while the demo plays. */ brief?: TaskBrief; bpm: number; lang: Lang; onBeat: (b: number) => void; onDone: () => void }) {
   const fin = useRef(onDone);
   fin.current = onDone;
   const ac = useRef<AbortController | null>(null);
@@ -3275,7 +3277,8 @@ function CoachDemo({ drill, bpm, lang, onBeat, onDone }: { drill: Drill; bpm: nu
     return () => (a.abort(), window.clearTimeout(guard));
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   return (
-    <div className="drill-take coach-demo" data-coach-demo="1">
+    <div className="drill-take coach-demo" data-coach-demo="1" data-demo-item={drill.itemId}>
+      {brief && <BriefLine brief={brief} lang={lang} />}
       <button type="button" className="link" onClick={() => skip.current()} data-coach-skip-demo="1">
         {lang === 'he' ? 'לדלג ולנגן' : 'Skip and play'}
       </button>

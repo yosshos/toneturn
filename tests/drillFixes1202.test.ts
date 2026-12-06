@@ -188,10 +188,11 @@ describe('11 — the scale over a left-hand ostinato: every pattern change is br
     expect(briefStateOf(a, b, new Set([a]))).toBe('open');
     // the return: seen before, but other material than the last take
     expect(briefStateOf(b, a, new Set([a, b]))).toBe('open');
-    // a return that changes only the motion of the same exercise keeps the compact line (B8)
+    // owner 2026-12-06: a return that changes the motion (or the hands, or the octaves) opens the brief too (was B8's
+    // compact line: "Toni never said it was right hand only")
     const par = taskKindOf(byId('scales:scale:0:RL:o2'));
     const con = taskKindOf(byId('scales:scale:0:RL:contrary:o2'));
-    expect(briefStateOf(con, par, new Set([par, con]))).toBe('compact');
+    expect(briefStateOf(con, par, new Set([par, con]))).toBe('open');
   });
   it('the rung rotates material; each item is briefed by its own pattern', () => {
     expect(rotatesMaterial(lvl)).toBe(true);

@@ -61,10 +61,11 @@ describe('diag-reopen', () => {
     const q = gateProp(g, b, () => {});
     expect(q.open).toBe(false);
     expect(q.noAuto).toBeUndefined();
-    // a compact return is overridden too
+    // a return that changes the motion opens (owner 2026-12-06) and waits for Ready; a reopen keeps it so
     const other = taskBriefOf(generate(S({ octaves: 2, motion: 'contrary' })), {});
     let h = gateSeen(gateSeen(gateStart(null), b.kind), other.kind);
-    expect(gateProp(h, b, () => {}).compact).toBe(true);
+    expect(gateProp(h, b, () => {}).open).toBe(true);
+    expect(gateProp(h, b, () => {}).noAuto).toBe(true);
     h = gateReopen(h, b.kind);
     expect(gateProp(h, b, () => {}).open).toBe(true);
   });

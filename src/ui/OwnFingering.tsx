@@ -106,6 +106,10 @@ export function FingerKeys({ drill, beat, lang, preview: inPreview = false }: { 
   const preview = !!sounding;
   const lit = preview ? sounding.map((x) => ({ pitch: x.midi, finger: x.finger })) : nextFingers(drill, beat);
   const fing = new Map(lit.map((x) => [x.pitch, x.finger] as const));
+  // SPEC-PLAYBACK-VISUAL §2.3: a sounding key in its hand's tone (a key both hands sound: the right hand's)
+  const handOf = new Map<number, 'r' | 'l'>();
+  if (sounding) for (const x of sounding) if (!handOf.has(x.midi) || x.hand === 'R') handOf.set(x.midi, x.hand === 'L' ? 'l' : 'r');
+  const cls = (m: number) => (fing.has(m) ? (preview ? `${on} ${handOf.get(m) ?? 'r'}` : on) : '');
   const whites: number[] = [];
   for (let m = lo; m <= hi; m++) if (!isBlack(m)) whites.push(m);
   const W = 100 / whites.length;
@@ -120,13 +124,13 @@ export function FingerKeys({ drill, beat, lang, preview: inPreview = false }: { 
   return (
     <div className={`keyboard finger-keys${preview ? ' previewing' : ''}`} dir="ltr" role="img" aria-label={label} data-next-fingers={preview ? undefined : lit.map((x) => `${x.pitch}:${x.finger}`).join(' ')} data-sounding={preview ? lit.map((x) => x.pitch).join(' ') : undefined}>
       {whites.map((m, i) => (
-        <div key={m} className={`wk ${fing.has(m) ? on : ''}`} style={{ left: `${i * W}%`, width: `${W}%` }} data-key={m}>
+        <div key={m} className={`wk ${cls(m)}`} style={{ left: `${i * W}%`, width: `${W}%` }} data-key={m}>
           {fn(m)}
         </div>
       ))}
       {whites.map((m, i) =>
         m + 1 <= hi && isBlack(m + 1) ? (
-          <div key={m + 1} className={`bk ${fing.has(m + 1) ? on : ''}`} style={{ left: `${(i + 1) * W - W * 0.32}%`, width: `${W * 0.64}%` }} data-key={m + 1}>
+          <div key={m + 1} className={`bk ${cls(m + 1)}`} style={{ left: `${(i + 1) * W - W * 0.32}%`, width: `${W * 0.64}%` }} data-key={m + 1}>
             {fn(m + 1)}
           </div>
         ) : null,

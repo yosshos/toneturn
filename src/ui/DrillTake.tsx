@@ -11,7 +11,7 @@ import type { ExpNote, NoteResult, TouchMark } from '../engine/drills/types';
 import { sungMidi, sungTolOf } from '../engine/drills/sungPitch';
 import { glidePos, NoteStaff, TabLine, type HeadMark, type NoteMark, type StaffChord } from './NoteViews';
 import { chartChords, lineChordSpots } from '../engine/chordSpots';
-import { extraIndex, markOf, worstMark } from '../engine/noteMarks';
+import { extraIndex, markOf, steadyResults, worstMark } from '../engine/noteMarks';
 import { analyzeGuitarTake, captureOptsFor, detectOnsets, onsetOptsFor, untimedPitch, type GFrame } from '../engine/drills/guitarAnalyze';
 import { isGuitarDrill } from '../engine/drills/events';
 import { bendTrace, placeMidiGuitar, type BendEvent, type ChannelNote } from '../engine/midiGuitar';
@@ -19,7 +19,7 @@ import { guitarInputPref, setGuitarInputPref } from '../speech/guitarInput';
 import { logGuitarTake } from '../engine/drills/guitarCalib';
 import { pedalDown, type PedalEvent } from '../engine/drills/pedal';
 import { piano } from './services';
-import { demoSounding } from './demoStore';
+import { demoSounding, useDemoProgress, useDemoSounding } from './demoStore';
 import { callSound, REPLAY_SLOW } from '../engine/drills/phraseDrills';
 import { midi } from '../speech/midi';
 import { InputSourceChip, MidiGuardLine, useInputDecision } from './InputSource';
@@ -204,12 +204,17 @@ export function strummedChords(ns: ExpNote[]): { beat: number; sig: string; box:
 /** Guitar / bass drill as tab (spec AJ): string / fret, technique marks above, fingers or strokes below, result colours. */
 export function DrillTab({ drill, fingering = false, picking = false, result, beat = -1, upTo, live, cue = false, prior, lang = 'en', leftHanded }: { /** For the finger row's label and the chord boxes' captions. */ lang?: 'he' | 'en'; leftHanded?: boolean; /** Slice 5: the running take's settled notes (live marks). */ live?: LiveTake | null; /** The count-in is running: the first digit pulses. */ cue?: boolean; /** The last take of this item (its ticks, faded, under the review's). */ prior?: TakeMetrics | null; drill: Drill; fingering?: boolean; picking?: boolean; result?: TakeMetrics | null; /** Beat of the running take (−1 idle): the window follows it. */ beat?: number; /** Only the notes before this beat (the written bars of a free-choice drill). */ upTo?: number }) {
   const ns = upTo === undefined ? drill.notes : drill.notes.filter((n) => n.beat < upTo - 1e-6);
-  const byKey = new Map<string, NoteResult>();
-  for (const r of result?.perNote ?? []) byKey.set(noteKey(r.exp), r);
   const timingMs = result ? thresholds(tempoBand(result.nps)).sd * 2 : 0;
+  // (a take steadily behind / ahead of the click: each digit against that offset — steadyResults, display only)
+  const perNote = result ? steadyResults(result.perNote, timingMs) : [];
+  const byKey = new Map<string, NoteResult>();
+  for (const r of perNote) byKey.set(noteKey(r.exp), r);
   const lv = result ? null : liveIndex(live);
   const pf = result ? priorFor(prior) : null;
-  const cols: { pos: { str: number; fret: number | 'x' }[]; dur: number; at: number; top?: string; bottom?: string; mark?: NoteMark; dev?: number | null; lmark?: NoteMark; ldev?: number | null; pmark?: NoteMark; pdev?: number | null }[] = [];
+  // SPEC-PLAYBACK-VISUAL §4: a preview playing — the digits sounding now, lit in one tone (the audio clock)
+  const soundingNow = useDemoSounding(drill.itemId);
+  const soundKeys = soundingNow?.length ? new Set(soundingNow.map((n) => `${n.midi}@${n.beat.toFixed(4)}`)) : null;
+  const cols: { lit?: boolean; pos: { str: number; fret: number | 'x' }[]; dur: number; at: number; top?: string; bottom?: string; mark?: NoteMark; dev?: number | null; lmark?: NoteMark; ldev?: number | null; pmark?: NoteMark; pdev?: number | null }[] = [];
   const seen = new Set<number>();
   const k = qOf(drill);
   for (const n of ns) {
@@ -232,7 +237,7 @@ export function DrillTab({ drill, fingering = false, picking = false, result, be
     const lmark = lv && lms.every((x) => x !== null) ? worstMark(lms as NoteMark[]) : undefined;
     const ldev = lmark === 'early' || lmark === 'late' ? (lv!.get(noteKey(group[lms.indexOf(lmark)]))?.dev ?? null) : null;
     const pr = pf ? pf.at(group) : null;
-    cols.push({ pos, dur: Math.max(0.25, n.dur * k), at: n.beat, top: tech, bottom, mark, dev, lmark, ldev, pmark: pr?.mk, pdev: pr?.dev ?? null });
+    cols.push({ lit: !!soundKeys && group.some((x) => soundKeys.has(`${x.pitch}@${x.beat.toFixed(4)}`)), pos, dur: Math.max(0.25, n.dur * k), at: n.beat, top: tech, bottom, mark, dev, lmark, ldev, pmark: pr?.mk, pdev: pr?.dev ?? null });
   }
   // The count-in cue: the column of the first note.
   const firstCol = cols.length ? cols.reduce((a, c) => (c.at < a.at ? c : a)) : null;
@@ -260,6 +265,7 @@ export function DrillTab({ drill, fingering = false, picking = false, result, be
   const fingerLabel = !picking && fingering && cols.some((c) => c.bottom) ? GT.fingerRow[lang] : undefined;
   return (
     <div className="drill-staff drill-tab" data-tab-lines={lines.length} {...(sl ? { 'data-tab-bars': sl.map((l) => l.bars.map((b) => b.cur).join(' ')).join(' | ') } : {})}>
+      <PlayProgress itemId={drill.itemId} />
       {ci >= 0 && <ChordPair now={chordGroups[ci].box} next={nextCi >= 0 ? chordGroups[nextCi].box : null} nowName={chordGroups[ci].name} nextName={nextCi >= 0 ? chordGroups[nextCi].name : undefined} lang={lang} leftHanded={leftHanded} />}
       {lines.slice(from, from + (ci >= 0 ? 1 : 2)).map((l, i) =>
         l.length ? (
@@ -267,7 +273,8 @@ export function DrillTab({ drill, fingering = false, picking = false, result, be
             bottomLabel={fingerLabel}
             key={from + i}
             now={beat >= 0 && !result && lineOf(beat) === from + i ? glidePos(l.map((c) => c.at), sl?.[from + i] ? sl[from + i].to / k : (from + i + 1) * perLine, beat, 0) : -1}
-            cols={l.map(({ mark: _m, at: _a, lmark: _lm, ldev: _ld, pmark: _pm, pdev: _pd, ...c }) => ({ ...c, ...(kicks.has(Math.round(_a * 1e3)) ? { kick: true } : {}) }))}
+            lit={soundKeys ? l.map((c) => (c.lit ? 'one' : undefined)) : undefined}
+            cols={l.map(({ mark: _m, at: _a, lmark: _lm, ldev: _ld, pmark: _pm, pdev: _pd, lit: _l, ...c }) => ({ ...c, ...(kicks.has(Math.round(_a * 1e3)) ? { kick: true } : {}) }))}
             live={lv ? { marks: l.map((c) => c.lmark), devs: l.map((c) => c.ldev ?? null) } : undefined}
             prior={pf ? { marks: l.map((c) => c.pmark), devs: l.map((c) => c.pdev ?? null) } : undefined}
             cue={cue && !result && firstCol && l.includes(firstCol) ? l.indexOf(firstCol) : undefined}
@@ -436,12 +443,27 @@ function useStaffRoom(ref: React.RefObject<HTMLDivElement | null>, item: string)
   return room;
 }
 
+/** SPEC-PLAYBACK-VISUAL §2.4: a thin line atop the score card while a preview plays — its share of the timeline, ending
+ *  with the sound. Sticky (it stays while the staff scrolls a line) and of no height (never a scroll at 320 / 390 px). */
+function PlayProgress({ itemId }: { itemId: string }) {
+  const p = useDemoProgress(itemId);
+  if (p === null) return null;
+  return (
+    <div className="pv-progress" data-play-progress={p.toFixed(3)} aria-hidden="true">
+      <i style={{ transform: `scaleX(${p.toFixed(4)})` }} />
+    </div>
+  );
+}
+
 export function DrillStaff({ drill, fingering = false, result, beat = -1, upTo, live, lang = 'en', cue = false, prior, roles }: { lang?: Lang; drill: Drill; fingering?: boolean; result?: TakeMetrics | null; beat?: number; upTo?: number; /** Slice 5: the running take's settled notes (live marks). */ live?: LiveTake | null; /** The count-in is running: the first note head pulses. */ cue?: boolean; /** The last take of this item (its ticks, faded, under the review's). */ prior?: TakeMetrics | null; /** Note-role dots per bar of the chord chart over the staff (played notes, live). */ roles?: NoteRole[][] | null }) {
   // B1 (0.64): bass is written in the bass clef an octave above where it sounds (standard bass notation); the
   // upright's upper register in the tenor clef. B7: eighth-note meters are drawn in eighths with an x/8 signature.
   const bass = isBassDrill(drill);
   const shift = bass ? 12 : 0;
   const qk = qOf(drill);
+  // SPEC-PLAYBACK-VISUAL §2.2: a preview playing — the heads sounding now, lit in their hand's tone (the audio clock)
+  const soundingNow = useDemoSounding(drill.itemId);
+  const soundKeys = soundingNow?.length ? new Set(soundingNow.map((n) => `${n.midi}@${n.beat.toFixed(4)}`)) : null;
   // The upright's thumb position reads the treble clef (ABRSM Gr 8), also an octave above the sound.
   const rhClef: 'treble' | 'bass' | 'tenor' = bass ? (drill.spec.kind === 'tenor' ? 'tenor' : drill.spec.kind === 'treble' ? 'treble' : 'bass') : 'treble';
   // Ornament signs (ornaments.ts): one head with the sign stands for its written-out notes; they are marked as one group.
@@ -470,11 +492,14 @@ export function DrillStaff({ drill, fingering = false, result, beat = -1, upTo, 
   const voiced = inferVoices(drill.notes);
   const noteIndex = new Map(drill.notes.map((n, i) => [noteKey(n), i] as [string, number]));
   const rh = withOrns(voiced.filter((n) => n.hand === 'R' && (upTo === undefined || n.beat < upTo - 1e-6)));
-  const byKey = new Map<string, NoteResult>();
-  for (const r of result?.perNote ?? []) byKey.set(noteKey(r.exp), r);
-  // (by the written note itself too: a unison's two notes share a key)
-  const byExp = new Map((result?.perNote ?? []).map((r) => [r.exp, r] as const));
   const timingMs = result ? thresholds(tempoBand(result.nps)).sd * 2 : 0;
+  // Owner 2026-12-06 (the bar after every note): a take steadily behind / ahead of the click shows each note against that
+  // offset — heads, ticks and the "+110" labels alike (steadyResults; display only, the grade is never touched)
+  const perNote = result ? steadyResults(result.perNote, timingMs) : [];
+  const byKey = new Map<string, NoteResult>();
+  for (const r of perNote) byKey.set(noteKey(r.exp), r);
+  // (by the written note itself too: a unison's two notes share a key)
+  const byExp = new Map(perNote.map((r) => [r.exp, r] as const));
   /** A chord shows its worst note's mark. */
   const markFor = (n: ExpNote, ns: ExpNote[]): NoteMark => {
     if (!result) return undefined;
@@ -738,6 +763,7 @@ export function DrillStaff({ drill, fingering = false, result, beat = -1, upTo, 
           win={result ? timingMs : (live?.win ?? timingMs)}
           live={lives ? { marks: items.map((x) => (x.n ? lives[idx(x.n)].mk : undefined)), devs: items.map((x) => (x.n ? lives[idx(x.n)].dev : null)) } : undefined}
           prior={priors ? { marks: items.map((x) => (x.n ? priors[idx(x.n)].mk : undefined)), devs: items.map((x) => (x.n ? priors[idx(x.n)].dev : null)) } : undefined}
+          lit={soundKeys ? items.map((x) => (x.n && groupOf(x.n, ns).some((g) => soundKeys.has(`${g.pitch}@${g.beat.toFixed(4)}`)) ? x.n.hand : undefined)) : undefined}
           cue={firstBeat !== null ? (() => { const c = items.findIndex((x) => x.n && Math.abs(x.n.beat - firstBeat) < 1e-6); return c >= 0 ? c : undefined; })() : undefined}
           meter={meter}
           timeSig={li === 0 || (windowed && li === win.from) || !!sl?.[li].bars[0].sig}
@@ -776,6 +802,7 @@ export function DrillStaff({ drill, fingering = false, result, beat = -1, upTo, 
   });
   return (
     <div ref={boxRef} className={`drill-staff ${ht ? 'ht' : ''} ${!ht && phone() && drill.notes.some((n) => n.graces?.length) ? 'graced' : ''} ${playing ? 'following' : ''} ${wideFit ? 'fitted' : ''}`} data-bars-per-line={wideFit ? (sl ? sl.map((l) => l.bars.length).join(',') : wideFit.bars) : undefined} data-staff-ss={wideFit ? wideFit.ss.toFixed(1) : undefined} data-staff-room={room ? `${room.w}x${room.h}` : undefined} style={wideFit && room ? { maxHeight: `${Math.max(140, room.h + 20)}px` } : undefined} data-now-beat={playing ? beat.toFixed(3) : undefined} data-last-onset={drill.notes.length ? Math.max(...drill.notes.map((n) => n.beat)) : 0} data-clef={rhClef} data-hands-together={ht ? 1 : undefined} data-song-chart={drill.chart?.length || undefined}>
+      <PlayProgress itemId={drill.itemId} />
       {/* The chords over the staff: each line's symbols are drawn by its top staff, over the onsets they name (lineChords). */}
       {ht
         ? (() => {
@@ -1484,6 +1511,15 @@ export function DrillTake({ drill, bpm, lang, onDone, onBeat, drumsOk, onDrums, 
           cap?.zero(perf);
           setArm({ start: armStart, due: perf + bms(firstBeat) });
         },
+        // DEV ONLY (e2e): when beat 0 will be heard (known as the clicks are scheduled, a bar ahead) and the written onsets,
+        // so a spec can play the take on the MIDI stub in time — a first note before beat 1 included
+        import.meta.env.DEV
+          ? (heard) => {
+              const c0 = plan.clicks.find((c) => !c.silent);
+              if (!c0 || !heard.length) return;
+              (window as unknown as { __takeNow?: unknown }).__takeNow = { itemId: drill.itemId, bpm, zero: heard[0] + (plan.responseAt - c0.t) * 1000, latencyMs: cal.latencyMs, notes: drill.notes.map((n) => ({ pitch: n.pitch, hand: n.hand, beat: n.beat, dur: n.dur, at: bms(n.beat), len: bms(n.beat + n.dur) - bms(n.beat) })) };
+            }
+          : undefined,
       );
     } catch {
       /* stopped */

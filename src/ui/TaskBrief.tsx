@@ -3,7 +3,7 @@
 // MIDI, armed late enough for a slow reader). During the take the same instruction stays as one compact line — it never
 // lives only in a typed narrator line that vanishes.
 import { useState, type ReactNode } from 'react';
-import { briefStateOf, recalledBriefs, rememberBrief, type BriefGlyph, type TaskBrief } from '../engine/drills/taskBrief';
+import { briefStateOf, recalledBriefs, shapeChanged, rememberBrief, type BriefGlyph, type TaskBrief } from '../engine/drills/taskBrief';
 
 type Lang = 'en' | 'he';
 
@@ -168,5 +168,7 @@ export function gateClear(s: GateState): GateState {
 }
 export function gateProp(s: GateState, b: TaskBrief, onReady: () => void): BriefProp {
   const state = s.forceOpen === b.kind ? 'open' : briefStateOf(s.last, b.kind, s.seen);
-  return { brief: b, open: state === 'open', ...(state === 'compact' ? { compact: true } : {}), ...(s.noAuto === b.kind ? { noAuto: true } : {}), onReady };
+  // owner 2026-12-06: a change of hands, motion or octaves is read, never counted in by a timer (Ready, or a note)
+  const noAuto = s.noAuto === b.kind || (state === 'open' && shapeChanged(s.last, b.kind));
+  return { brief: b, open: state === 'open', ...(state === 'compact' ? { compact: true } : {}), ...(noAuto ? { noAuto: true } : {}), onReady };
 }

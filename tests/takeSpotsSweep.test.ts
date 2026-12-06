@@ -129,7 +129,9 @@ describe('a missed take says where and what, in every piano drill kind', () => {
         // the first fault in time is the one named
         const first = ts.spots[0];
         expect(first.beat).toBe(Math.min(d.notes[p.wrong].beat, d.notes[p.missing].beat, p.late));
-        expect(spotLine(d, ts.spots, bpm)!.en).toMatch(/\(\+\d+ more\)/);
+        // the other two named, never a bare count (owner 2026-12-06: "+34 more")
+        expect(spotLine(d, ts.spots, bpm)!.en).toMatch(/\(also [^()]*(missing|for|late|extra|early)[^()]*\)$/);
+        expect(spotLine(d, ts.spots, bpm)!.en).not.toMatch(/\+\d|\d+ more/);
       });
     }
   }
@@ -155,6 +157,54 @@ describe('a missed take says where and what, in every piano drill kind', () => {
     const l = spotLine(d, takeSpots(d, m, played, 80).spots, 80)!;
     expect(l.en).toBe('Left hand missing');
     expect(l.he).toBe('יד שמאל חסרה');
+  });
+});
+
+// Owner 2026-12-06 (B major contrary motion, MIDI): "Bar 1: B is missing (+34 more)" — one slip read as dozens. The take
+// is aligned to the score in order (alignCols): a missed first note, a take a little behind the click all through, one
+// that drags, rushes or starts a beat late keeps every other note where it belongs. Sweep: every piano drill kind.
+describe('one miss stays one miss: the read follows the take, in every piano drill kind', () => {
+  const pitchFaults = (ts: ReturnType<typeof takeSpots>) => ts.spots.filter((x) => x.kind === 'wrong' || x.kind === 'missing' || x.kind === 'extra');
+  const shift = (p: PlayedNote[], f: (on: number) => number) => p.map((x) => ({ ...x, on: f(x.on), off: f(x.on) + 150 }));
+  for (const [name, pred] of KINDS) {
+    it(name, () => {
+      for (const hands of [undefined, 'RL']) {
+        const spec = specOf(pred) as Record<string, unknown>;
+        const d = generate({ ...spec, key: 11, ...(hands && spec.hands === 'R' ? { hands } : {}) } as never);
+        const bpm = 72;
+        const clean = takeOf(d, bpm, {});
+        const first = d.notes.reduce((b, n, i) => (n.beat < d.notes[b].beat || (n.beat === d.notes[b].beat && n.pitch > d.notes[b].pitch) ? i : b), 0);
+        const beatMs = 60000 / bpm;
+        const cases: [string, PlayedNote[], number][] = [
+          ['the first note missed', takeOf(d, bpm, { missing: first }), 1],
+          ['a third of a beat behind all through', shift(clean, (on) => on + beatMs * 0.33), 0],
+          ['dragging (10 % slow)', shift(clean, (on) => on / 0.9), 0],
+          ['rushing (10 % fast)', shift(clean, (on) => on / 1.1), 0],
+          ['a beat late', shift(clean, (on) => on + beatMs), 0],
+          ['the first note missed and dragging', shift(takeOf(d, bpm, { missing: first }), (on) => on / 0.9), 1],
+        ];
+        for (const [what, played, n] of cases) {
+          const m = analyzeTake(d, bpm, played);
+          const ts = takeSpots(d, m, played, bpm);
+          expect(pitchFaults(ts).length, `${name} ${hands ?? ''} ${what}: ${JSON.stringify(pitchFaults(ts).slice(0, 4))}`).toBe(n);
+          const line = spotLine(d, ts.spots, bpm);
+          if (line) expect(line.en, `${name} ${what}`).not.toMatch(/\+\d|\d+ more|\d{2,} (wrong|missing|extra)/);
+        }
+      }
+    });
+  }
+  it('the line says what the take did: behind, dragging, a beat late, the note missed', () => {
+    const d = generate({ ...specOf((k) => k === 'scale'), key: 11, hands: 'RL', motion: 'contrary', octaves: 1 } as never);
+    const bpm = 72;
+    const clean = takeOf(d, bpm, {});
+    const say = (p: PlayedNote[]) => spotLine(d, takeSpots(d, analyzeTake(d, bpm, p), p, bpm).spots, bpm)!.en;
+    expect(say(shift(clean, (on) => on + 250))).toBe('Every note came late (about 250 ms)');
+    expect(say(shift(clean, (on) => on / 0.85))).toMatch(/^You fell behind the click: \d+ ms late by bar \d$/);
+    expect(say(shift(clean, (on) => on / 1.15))).toMatch(/^You ran ahead of the click/);
+    expect(say(shift(clean, (on) => on + 60000 / bpm))).toBe('You started a beat late, then kept the tempo');
+    // the first key (both thumbs share it) left out: that one note, the rest where it belongs
+    expect(say(clean.filter((x) => x.on > 1))).toBe('Bar 1: B is missing');
+    expect(say(shift(clean.filter((x) => x.on > 1), (on) => on / 0.9))).toMatch(/^You fell behind the click: \d+ ms late by bar \d \(also B missing in bar 1\)$/);
   });
 });
 
@@ -194,7 +244,7 @@ describe('review fixes: only what the grade reads is marked', () => {
     expect(shownResult(m, ts)).toBe(m);
   });
   it('the read drops exactly the notes the grade drops (gradedInput: free hand, other hand, graces)', () => {
-    expect(src('src/engine/drills/takeSpots.ts')).toMatch(/const played = gradedInput\(drill, bpm, played0\)\.played;/);
+    expect(src('src/engine/drills/takeSpots.ts')).toMatch(/const played = gradedInput\(drill, bpm, played0\)\.played\.slice\(\)\.sort\(/);
     expect(src('src/engine/drills/analyze.ts')).toMatch(/const ga = gradedInput\(drill, bpm, played0\);/);
   });
   it('items with their own grader, or improvised, are never read (spotsApply), and Drills asks first', () => {

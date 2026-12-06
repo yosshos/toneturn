@@ -78,9 +78,10 @@ export function takeSpots(drill: Drill, m: Pick<TakeMetrics, 'nps' | 'perNote' |
   const out: TakeSpots = { spots: [], perNote: [], extras: [] };
   if (!spotsApply(drill) || !exp.length || bpm <= 0) return out;
   // exactly the notes the grade read: no free right hand, no other hand's notes, no grace notes
-  const played = gradedInput(drill, bpm, played0).played;
-  // a single line (no chords): the grade's own note alignment is right — its marks, read as spots
-  if (!exp.some((n) => n.chordId !== undefined) || !played.length) return gradeSpots(drill, m);
+  const played = gradedInput(drill, bpm, played0).played.slice().sort((x, y) => x.on - y.on);
+  // nothing played: the grade's own marks. A single line too goes through the column reading below (owner 2026-12-06):
+  // the grade's note alignment pairs by time, so a take that drags or starts a beat late came out every note "missing"
+  if (!played.length) return gradeSpots(drill, m);
   // the onset columns
   const cols: Col[] = [];
   exp.forEach((n, i) => {
@@ -89,26 +90,13 @@ export function takeSpots(drill: Drill, m: Pick<TakeMetrics, 'nps' | 'perNote' |
     c.notes.push(i);
   });
   cols.sort((a, b) => a.beat - b.beat);
-  // each played note to the nearest column (never further than a beat and a half away: a stray note is an extra)
   const beatMs = 60000 / bpm;
-  const at: number[][] = cols.map(() => []);
-  const strays: number[] = [];
-  played.forEach((p, j) => {
-    let best = -1;
-    let bd = Infinity;
-    cols.forEach((c, k) => {
-      const d = Math.abs(p.on - c.t);
-      if (d < bd - 1e-9) {
-        bd = d;
-        best = k;
-      }
-    });
-    if (best >= 0 && bd <= beatMs * 1.5) at[best].push(j);
-    else strays.push(j);
-  });
+  const sets = new Map((drill.goal.chordSets ?? []).map((s) => [s.chordId, s]));
+  // the played notes to the columns, in order (alignCols): one missed note, a take a little behind the click all through,
+  // or one that drags stays what it is — never every later note "wrong" (owner 2026-12-06: "Bar 1: B is missing (+34 more)")
+  const { at, strays } = alignCols(cols, exp, played, sets, beatMs);
   const win = Math.max(40, thresholds(tempoBand(m.nps || 1)).sd * 2);
   const meter = drill.meter || 4;
-  const sets = new Map((drill.goal.chordSets ?? []).map((s) => [s.chordId, s]));
   const res: (NoteResult | null)[] = exp.map(() => null);
   const extraJ: number[] = [...strays];
   cols.forEach((c, k) => {
@@ -125,6 +113,13 @@ export function takeSpots(drill: Drill, m: Pick<TakeMetrics, 'nps' | 'perNote' |
     for (const i of c.notes) {
       const j = [...free].find((x) => played[x].pitch === exp[i].pitch);
       if (j !== undefined) take(i, j);
+    }
+    // 1b. a unison both hands share (contrary motion starts and ends with both thumbs on the tonic) is one key on a
+    // keyboard: the twin of a matched note is matched by the same key, never "missing" (as the grade reads it)
+    for (const i of c.notes) {
+      if (res[i]) continue;
+      const twin = c.notes.find((k) => k !== i && res[k]?.played && exp[k].pitch === exp[i].pitch);
+      if (twin !== undefined) res[i] = { ...res[twin]!, exp: exp[i] };
     }
     // 2. a voicing goal: the written note's pitch class in any octave (an inversion is right)
     for (const i of c.notes) {
@@ -150,6 +145,8 @@ export function takeSpots(drill: Drill, m: Pick<TakeMetrics, 'nps' | 'perNote' |
     for (const i of c.notes) {
       if (res[i]) continue;
       res[i] = { exp: exp[i], played: null, dev: null, ok: false };
+      // a shared unison left out is one key missed, one fault
+      if (out.spots.some((x) => x.kind === 'missing' && x.col === col && x.exp?.pitch === exp[i].pitch)) continue;
       out.spots.push({ kind: 'missing', beat: c.beat, bar, col, exp: exp[i] });
     }
     for (const j of free) {
@@ -173,6 +170,132 @@ export function takeSpots(drill: Drill, m: Pick<TakeMetrics, 'nps' | 'perNote' |
     .sort((a, b) => a.on - b.on);
   sortSpots(out.spots);
   return out;
+}
+
+type ChordSet = { chordId: number; required: number[]; allowed: number[] };
+
+/**
+ * The played notes to the onset columns, in order (owner 2026-12-06, B major contrary motion: "Bar 1: B is missing (+34
+ * more)" for one slip). Each note used to go to the column nearest in time, so a take a quarter of a column behind the
+ * click all through (or one that dragged, or rushed) put every note in its neighbour's column: every column "missing"
+ * its own notes and "wrong" with the next ones — dozens of faults for one take the grade itself read as nearly right.
+ *
+ * Now an order-keeping alignment (dynamic programming over columns × played notes, both in time order): each column
+ * takes a run of consecutive played notes (possibly none), a note may be left over as an extra, and the cost is what the
+ * column's own reading would count — a written note not played (1), a near note in its place (0.6), a note that belongs
+ * nowhere (1) — plus half a fault per beat a note is off the take's own time there. Two passes: the pitches first (the
+ * time only breaking ties), which gives the take's local offset from the click column by column (a running median: a
+ * take that drifts, drags or started late keeps its shape); then the same alignment against that offset, so a note
+ * never moves to another chord two beats on for a cheaper reading (a G is not "played early" in the next chord). A column
+ * looks no further than 1½ beats plus a quarter of its time into the take (a take may drift, never jump). Pure.
+ */
+function alignCols(cols: readonly Col[], exp: readonly ExpNote[], played: readonly PlayedNote[], sets: ReadonlyMap<number, ChordSet>, beatMs: number): { at: number[][]; strays: number[] } {
+  const first = alignPass(cols, exp, played, sets, beatMs, 0.02, cols.map(() => 0));
+  // each column's offset from the click: its exact matches' mean, then a running median over ±3 columns
+  const dev: (number | null)[] = cols.map((c, k) => {
+    const ons = first.at[k].filter((j) => c.notes.some((i) => exp[i].pitch === played[j].pitch)).map((j) => played[j].on - c.t);
+    return ons.length ? ons.reduce((a, b) => a + b, 0) / ons.length : null;
+  });
+  const off = cols.map((_, k) => {
+    const near = dev.slice(Math.max(0, k - 3), k + 4).filter((x): x is number => x !== null).sort((a, b) => a - b);
+    return near.length ? near[Math.floor(near.length / 2)] : 0;
+  });
+  return alignPass(cols, exp, played, sets, beatMs, 0.5, off);
+}
+
+/** One alignment pass: `tie` faults per beat a note is off its column's time in the take (`c.t + off[k]`). */
+function alignPass(cols: readonly Col[], exp: readonly ExpNote[], played: readonly PlayedNote[], sets: ReadonlyMap<number, ChordSet>, beatMs: number, tie: number, off: readonly number[]): { at: number[][]; strays: number[] } {
+  const K = cols.length;
+  const J = played.length;
+  const reach = (c: Col, j: number) => Math.abs(played[j].on - c.t) <= beatMs * 1.5 + Math.abs(c.t) * 0.25;
+  /** What column k costs with the played notes [a, b) (Infinity: one of them is out of its reach). */
+  const colCost = (k: number, a: number, b: number): number => {
+    const c = cols[k];
+    let t = 0;
+    for (let j = a; j < b; j++) {
+      if (!reach(c, j)) return Infinity;
+      t += (tie * Math.abs(played[j].on - c.t - off[k])) / beatMs;
+    }
+    const free = new Set<number>();
+    for (let j = a; j < b; j++) free.add(j);
+    const need = c.notes.slice();
+    const done = new Set<number>();
+    // exact pitches; a unison both hands share is one key (its twin is matched by it)
+    for (const i of need) {
+      const j = [...free].find((x) => played[x].pitch === exp[i].pitch);
+      if (j !== undefined) {
+        free.delete(j);
+        done.add(i);
+      }
+    }
+    for (const i of need) if (!done.has(i) && need.some((o) => o !== i && done.has(o) && exp[o].pitch === exp[i].pitch)) done.add(i);
+    // a voicing goal: the pitch class in any octave; a doubled chord tone it allows is no fault
+    for (const i of need) {
+      const cid = exp[i].chordId;
+      if (done.has(i) || cid === undefined || !sets.has(cid)) continue;
+      const j = [...free].find((x) => pcOf(played[x].pitch) === pcOf(exp[i].pitch));
+      if (j !== undefined) {
+        free.delete(j);
+        done.add(i);
+      }
+    }
+    const cid = need.map((i) => exp[i].chordId).find((x) => x !== undefined && sets.has(x));
+    const s = cid !== undefined ? sets.get(cid) : undefined;
+    if (s) for (const j of [...free]) if (s.allowed.includes(pcOf(played[j].pitch)) && s.required.includes(pcOf(played[j].pitch))) free.delete(j);
+    // a near note in a written note's place: a wrong note (cheaper than a missing one and an extra)
+    let cost = 0;
+    for (const i of need) {
+      if (done.has(i)) continue;
+      const j = [...free].find((x) => Math.abs(played[x].pitch - exp[i].pitch) <= 2);
+      if (j !== undefined) {
+        free.delete(j);
+        cost += 0.6;
+      } else cost += 1;
+    }
+    return cost + free.size + t;
+  };
+  // the most notes one column may take: its written notes and two more (a doubled tone, a slip)
+  const maxTake = (k: number) => cols[k].notes.length + 2;
+  // D[k][j]: the least cost of the first k columns with the first j played notes; from[k][j] how it was reached
+  const D: number[][] = Array.from({ length: K + 1 }, () => new Array<number>(J + 1).fill(Infinity));
+  const from: (readonly [number, number] | null)[][] = Array.from({ length: K + 1 }, () => new Array<readonly [number, number] | null>(J + 1).fill(null));
+  D[0][0] = 0;
+  for (let k = 0; k <= K; k++)
+    for (let j = 0; j <= J; j++) {
+      const v = D[k][j];
+      if (!Number.isFinite(v)) continue;
+      // a played note left over (before the next column takes its notes): an extra
+      if (j < J && v + 1 < D[k][j + 1]) {
+        D[k][j + 1] = v + 1;
+        from[k][j + 1] = [k, j];
+      }
+      if (k === K) continue;
+      for (let n = 0; n <= maxTake(k) && j + n <= J; n++) {
+        const cc = colCost(k, j, j + n);
+        if (!Number.isFinite(cc)) break;
+        const w = v + cc;
+        if (w < D[k + 1][j + n]) {
+          D[k + 1][j + n] = w;
+          from[k + 1][j + n] = [k, j];
+        }
+      }
+    }
+  const at: number[][] = cols.map(() => []);
+  const strays: number[] = [];
+  let k = K;
+  let j = J;
+  // (every state is reachable: a column may take no notes and every note may be an extra)
+  while (k > 0 || j > 0) {
+    const f = from[k][j];
+    if (!f) break;
+    const [pk, pj] = f;
+    if (pk === k) strays.push(pj);
+    else for (let x = pj; x < j; x++) at[pk].push(x);
+    k = pk;
+    j = pj;
+  }
+  strays.sort((a, b) => a - b);
+  return { at, strays };
 }
 
 /** A hand left out: none (≤ ¼) of its notes played while the other hand played half of its own (hands together). */
@@ -288,9 +411,15 @@ export function spotLine(drill: Drill, spots: readonly Spot[], bpm: number): { e
   // where: the bar and its chord (a chart), else the bar and the beat when it is not the bar's first. Each fragment is
   // an en/he pair of its own, so the catalogs carry it ("Bar {0}, {1}") for the screen-side translation of the line.
   const where = sym ? { en: `Bar ${s.bar}, ${sym}`, he: `תיבה ${s.bar}, ${sym}` } : beatIn > 1 ? { en: `Bar ${s.bar}, beat ${beatIn}`, he: `תיבה ${s.bar}, פעמה ${beatIn}` } : { en: `Bar ${s.bar}`, he: `תיבה ${s.bar}` };
+  // Owner 2026-12-06 ("Bar 1: B is missing (+34 more)"): the rest is named by kind ("also 1 wrong, 12 late"), never a
+  // bare count; a take that ran late (or early) all through is that one fault, said once with its size.
+  const timing = spots.filter((x) => x.kind === 'late' || x.kind === 'early');
+  const cols = new Set(drill.notes.map((n) => Math.round(n.beat * 1e4))).size;
+  const drift: 'late' | 'early' | null = timing.length >= Math.max(3, Math.ceil(cols * 0.5)) && timing.every((x) => x.kind === timing[0].kind) ? (timing[0].kind as 'late' | 'early') : null;
   // a hand left out: its own missing notes are that one fault
-  const more = spots.slice(1).filter((x) => !(s.kind === 'hand' && x.kind === 'missing' && x.exp?.hand === s.hand)).length;
-  const tail = more > 0 ? { en: ` (+${more} more)`, he: ` (ועוד ${more})` } : { en: '', he: '' };
+  const rest = (drift && s.kind !== 'hand' ? spots.filter((x) => x.kind !== drift) : spots.slice(1)).filter((x) => !(s.kind === 'hand' && x.kind === 'missing' && x.exp?.hand === s.hand));
+  const tail = tailOf(drill, rest);
+  if (drift && s.kind !== 'hand') return timingLine(drift, timing, bpm, meter, tail);
   const chordy = drill.notes.some((n) => n.chordId !== undefined);
   if (s.kind === 'hand') return s.hand === 'L' ? { en: `Left hand missing${tail.en}`, he: `יד שמאל חסרה${tail.he}` } : { en: `Right hand missing${tail.en}`, he: `יד ימין חסרה${tail.he}` };
   if (s.kind === 'wrong' && s.exp && s.played !== undefined) {
@@ -324,6 +453,73 @@ export function spotLine(drill: Drill, spots: readonly Spot[], bpm: number): { e
     return big ? { en: `${who.en} came a beat early${tail.en}`, he: `${who.he}: פעמה שלמה מוקדם מדי${tail.he}` } : { en: `${who.en} came early${tail.en}`, he: `${who.he}: מוקדם מדי${tail.he}` };
   }
   return null;
+}
+
+const KIND_WORD: Record<Exclude<SpotKind, 'hand'>, (n: number) => { en: string; he: string }> = {
+  missing: (n) => ({ en: `${n} missing`, he: `${n} חסרים` }),
+  wrong: (n) => ({ en: `${n} wrong`, he: `${n} שגויים` }),
+  extra: (n) => ({ en: `${n} extra`, he: `${n} מיותרים` }),
+  late: (n) => ({ en: `${n} late`, he: `${n} מאוחרים` }),
+  early: (n) => ({ en: `${n} early`, he: `${n} מוקדמים` }),
+};
+/** One fault in a few words, for the tail: "C♯ for B in bar 2", "B missing in bar 1", "an extra D in bar 3", "chord 4 late". */
+function shortSpot(drill: Drill, x: Spot): { en: string; he: string } | null {
+  const name = (m: number) => noteName(drill, m);
+  if (x.kind === 'wrong' && x.exp && x.played !== undefined) return { en: `${name(x.played)} for ${name(x.exp.pitch)} in bar ${x.bar}`, he: `${name(x.played)} במקום ${name(x.exp.pitch)} בתיבה ${x.bar}` };
+  if (x.kind === 'missing' && x.exp) return { en: `${name(x.exp.pitch)} missing in bar ${x.bar}`, he: `חסר ${name(x.exp.pitch)} בתיבה ${x.bar}` };
+  if (x.kind === 'extra' && x.played !== undefined) return { en: `an extra ${name(x.played)} in bar ${x.bar}`, he: `${name(x.played)} מיותר בתיבה ${x.bar}` };
+  if (x.kind === 'late') return { en: `bar ${x.bar} late`, he: `תיבה ${x.bar} מאוחר` };
+  if (x.kind === 'early') return { en: `bar ${x.bar} early`, he: `תיבה ${x.bar} מוקדם` };
+  return null;
+}
+/**
+ * The faults after the first (owner 2026-12-06: never a bare "+34"): up to two named ("also C♯ for B in bar 2"), more
+ * counted by kind ("also 3 wrong, 2 missing"). Empty when there are none.
+ */
+function tailOf(drill: Drill, rest: readonly Spot[]): { en: string; he: string } {
+  const hands = rest.filter((x) => x.kind === 'hand').length;
+  const named = rest.length <= 2 && !hands ? rest.map((x) => shortSpot(drill, x)) : null;
+  const parts =
+    named && named.every((p) => p)
+      ? (named as { en: string; he: string }[])
+      : (['wrong', 'missing', 'extra', 'late', 'early'] as const)
+          .map((k) => [k, rest.filter((x) => x.kind === k).length] as const)
+          .filter(([, n]) => n > 0)
+          .map(([k, n]) => KIND_WORD[k](n));
+  if (hands) parts.unshift({ en: hands > 1 ? 'both hands missing' : 'a hand missing', he: hands > 1 ? 'שתי הידיים חסרות' : 'יד חסרה' });
+  if (!parts.length) return { en: '', he: '' };
+  return { en: ` (also ${parts.map((p) => p.en).join(', ')})`, he: ` (וגם ${parts.map((p) => p.he).join(', ')})` };
+}
+
+/**
+ * A take off the click all through, said once (owner 2026-12-06): steady ("Every note came late, about 120 ms"; a whole
+ * beat: "You started a beat late"), or drifting — falling behind ("You fell behind the click: 400 ms late by bar 4") or
+ * running ahead of it.
+ */
+function timingLine(kind: 'late' | 'early', timing: readonly Spot[], bpm: number, meter: number, tail: { en: string; he: string }): { en: string; he: string } {
+  const ord = [...timing].sort((a, b) => a.beat - b.beat);
+  const abs = (xs: readonly Spot[]) => xs.map((x) => Math.abs(x.dev ?? 0)).sort((a, b) => a - b);
+  const med = (xs: readonly Spot[]) => {
+    const v = abs(xs);
+    return v.length ? v[Math.floor(v.length / 2)] : 0;
+  };
+  const r10 = (v: number) => Math.round(v / 10) * 10;
+  const third = Math.max(1, Math.floor(ord.length / 3));
+  const head = med(ord.slice(0, third));
+  const end = med(ord.slice(-third));
+  const lastBar = Math.floor(ord[ord.length - 1].beat / meter + EPS) + 1;
+  // drifting: the last third at least 1.8× (and 120 ms) further off than the first
+  if (ord.length >= 4 && end >= head * 1.8 && end - head >= 120) {
+    const ms = r10(end);
+    return kind === 'late'
+      ? { en: `You fell behind the click: ${ms} ms late by bar ${lastBar}${tail.en}`, he: `נשארתם מאחורי הקליק: ${ms} מ״ש מאוחר עד תיבה ${lastBar}${tail.he}` }
+      : { en: `You ran ahead of the click: ${ms} ms early by bar ${lastBar}${tail.en}`, he: `רצתם לפני הקליק: ${ms} מ״ש מוקדם עד תיבה ${lastBar}${tail.he}` };
+  }
+  const ms = r10(med(ord));
+  const beatMs = 60000 / Math.max(1, bpm);
+  if (ms >= beatMs * 0.75 && ms <= beatMs * 1.25)
+    return kind === 'late' ? { en: `You started a beat late, then kept the tempo${tail.en}`, he: `התחלתם פעמה מאוחר, ואז שמרתם על הקצב${tail.he}` } : { en: `You started a beat early, then kept the tempo${tail.en}`, he: `התחלתם פעמה מוקדם, ואז שמרתם על הקצב${tail.he}` };
+  return kind === 'late' ? { en: `Every note came late (about ${ms} ms)${tail.en}`, he: `כל התווים באו מאוחר (בערך ${ms} מ״ש)${tail.he}` } : { en: `Every note came early (about ${ms} ms)${tail.en}`, he: `כל התווים באו מוקדם (בערך ${ms} מ״ש)${tail.he}` };
 }
 
 /** The result view's copy of a take: its marks from the spots (the grade itself untouched). */
