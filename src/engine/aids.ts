@@ -152,7 +152,10 @@ export function spellMidi(midi: number, key: PitchClass | null): { letter: strin
     letter = hit.letter;
     acc = hit.acc as -1 | 0 | 1;
   } else {
-    const n = (sharpKey ? SHARPS : FLATS)[pc];
+    // C major (no key, or C itself): the usual chromatic names — ♯1, ♭3, ♯4, ♭6, ♭7 (an F♯ in C, never a G♭)
+    const C_CHROM = ['C', 'C♯', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B'];
+    const inC = !key || (key.letter === 'C' && key.acc === 0);
+    const n = (inC ? C_CHROM : sharpKey ? SHARPS : FLATS)[pc];
     letter = n[0];
     acc = n.length > 1 ? (n[1] === '♯' ? 1 : -1) : 0;
   }

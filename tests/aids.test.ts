@@ -46,7 +46,11 @@ describe('visual aids (spec M)', () => {
   it('spells notes in the key and places them on the guitar in first position', () => {
     expect(spellMidi(70, pc('Eb'))).toEqual({ letter: 'B', acc: -1, octave: 4 });
     expect(spellMidi(66, pc('G'))).toEqual({ letter: 'F', acc: 1, octave: 4 });
-    expect(spellMidi(61, pc('C'))).toEqual({ letter: 'D', acc: -1, octave: 4 });
+    // C major's usual chromatic names (♯1, ♭3, ♯4, ♭6, ♭7): a slip to F♯ in C is never called G♭
+    expect(spellMidi(61, pc('C'))).toEqual({ letter: 'C', acc: 1, octave: 4 });
+    expect(spellMidi(66, pc('C'))).toEqual({ letter: 'F', acc: 1, octave: 4 });
+    expect(spellMidi(66, null)).toEqual({ letter: 'F', acc: 1, octave: 4 });
+    expect(spellMidi(70, null)).toEqual({ letter: 'B', acc: -1, octave: 4 });
     expect(guitarPosition(60)).toEqual({ str: 2, fret: 1 }); // C4 on the B string
     expect(guitarPosition(64)).toEqual({ str: 1, fret: 0 }); // open high E
     expect(guitarPosition(40)).toEqual({ str: 6, fret: 0 });
