@@ -18,6 +18,12 @@ export interface ChangeEntry {
 /** Newest first. Keep entries short and player-facing. */
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.191.1',
+    date: '2026-12-07',
+    en: ['A climb from under your own best on an item reaches that best again instead of stopping just short of it every visit'],
+    he: ['טיפוס מתחת לשיא שלך בפריט מגיע שוב לשיא, במקום להיעצר קצת לפניו בכל ביקור'],
+  },
+  {
     version: '0.191.0',
     date: '2026-12-06',
     en: ['Tempo after a miss follows how big the miss was: one or two slips hold, a rough take drops one or two marks, under half right goes back to your last clean tempo and offers Show me (it never plays by itself)', 'Tempo after a clean take follows how good it was: timing, hands together, even fingers, even volume, dynamics and note length all count; steps shrink near your best and catch up fast to a tempo you already own', 'One tempo rule everywhere: key and topic practice, list runs, the ladder, pieces, repertoire, licks and every Slower button', 'Almost three times at one tempo steps back one mark instead of repeating forever; a miss right after a drop is not counted twice'],
