@@ -491,7 +491,7 @@ describe('one tempo step for every coach (§9.2b)', () => {
     expect(stepCtx(it0, { npb: 2, now, missedNps: o.reliable! - 0.1 }).reliable).toBeUndefined();
     expect(stepCtx(it0, { npb: 2, now, missedNps: o.reliable! + 0.5 }).reliable).toBe(o.reliable);
     // a piece chunk: its best only
-    expect(stepCtx({ cleanBpm: 60 }, { npb: 2, now: 0, targetBpm: 100 })).toEqual({ best: 2, target: 100 / 30 });
+    expect(stepCtx({ cleanBpm: 60 }, { npb: 2, now: 0, targetBpm: 100 })).toEqual({ best: 2, own: 2, target: 100 / 30 });
   });
 
   it('every "Slower" and miss drop is the one rule: hands-free redo, loop, ladder lower, wave back', () => {
@@ -645,6 +645,16 @@ describe('one tempo step for every coach (§9.2b)', () => {
     // faster: a smaller share
     expect(upNps(6, 1) / 6).toBeLessThan(upNps(2, 1) / 2);
     expect(upNps(2, 1, { best: 2.4 })).toBeCloseTo(2 * (1 + stepCap(2) * 0.5), 6);
+    // a step from under the item's own best wins it back (2 → 2.4 = 2·(1+0.2): the full step reaches it)
+    expect(upNps(2, 1, { best: 2.4, own: 2.4 })).toBeCloseTo(2.4, 6);
+    expect(upNps(2, 1, { best: 2.3, own: 2.3 })).toBeCloseTo(2.3, 6);
+    // the halved step already past it: halved as before; at or over it: halved
+    expect(upNps(2, 1, { best: 2.19, own: 2.19 })).toBeCloseTo(2 * (1 + stepCap(2) * 0.5), 6);
+    expect(upNps(6, 1, { best: 6, own: 6 })).toBeCloseTo(6 * (1 + stepCap(6) * 0.5), 6);
+    // the stall it fixes (spiral, 2026-12-07): back a notch under the item's ♩74 (2 notes a beat), the climb wins it back
+    const b74 = (74 * 2) / 60;
+    expect(upNps((68 * 2) / 60, 1, { best: b74, own: b74 }) * 30).toBeGreaterThanOrEqual(74 - 1e-6);
+    expect(stepCtx({ cleanBpm: 74 }, { npb: 2, now: 0 }).own).toBeCloseTo(b74, 9);
     expect(upNps(2, 1, { start: 1.5 })).toBeCloseTo(2 * (1 + stepCap(2) * 0.6), 6);
     expect(upNps(2, 1, { target: 2.1 })).toBe(2.1);
     // catch-up: the cap doubles, up to the reliable tempo
