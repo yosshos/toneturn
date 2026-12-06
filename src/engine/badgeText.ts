@@ -8,6 +8,7 @@ import { courseOf, type CourseId } from './courses';
 import { LEVEL_WORDS, levelLabel } from './levelLabel';
 import { activeLocale } from '../i18n/translate';
 import type { BadgeDef, BadgeFamily, EarnedBadge, FactArgs, Lang, Remains, RemainsUnit } from './badgeTypes';
+import { COURSE_IDS as REGISTRY_COURSE_IDS } from './registry';
 
 /** §5.3: the shelf order of the family cards. */
 export const FAMILY_ORDER: BadgeFamily[] = ['L', 'F', 'D', 'T', 'C', 'R', 'E', 'B', 'V', 'P', 'S', 'G', 'K'];
@@ -122,7 +123,7 @@ export function badgeKicker(course: string | null | undefined, lang: Lang): stri
 /** The course an instance belongs to (its first segment, when it names a course). */
 export function instCourse(def: Pick<BadgeDef, 'courses'>, inst?: string): CourseId | null {
   const c = inst?.split(':')[0];
-  if (c && ['ear', 'keys', 'guitar', 'bass', 'drums', 'voice'].includes(c)) return c as CourseId;
+  if (c && (REGISTRY_COURSE_IDS as readonly string[]).includes(c)) return c as CourseId;
   if (Array.isArray(def.courses) && def.courses.length === 1) return def.courses[0];
   return null;
 }

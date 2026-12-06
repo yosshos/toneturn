@@ -13,6 +13,7 @@ import type { ItemState } from '../engine/drills/types';
 import { REACTION_KINDS, visibleCounts, type ReactionCounts, type ReactionKind } from '../engine/encore/gifts';
 import { paidSoFar, sharerBonuses, SHARER_BONUS_WEEK_CAP, type SharerBonus } from '../engine/encore/sharerBonus';
 import { challengeResult, isShareCode, phraseItemIds, resultChanged, shareCodeOf, type BoardRow, type ChallengeResult, type InputSource, type SharePayload, type Style, type TakeTrace, type Visibility } from '../engine/encore/community';
+import { idsIn } from '../engine/registry/owner';
 
 export const CHALLENGES_MIGRATION = '20261204000000_toneturn_phrase_challenges';
 /** Private bucket for the sharer's clip (≤ 20 s, ≤ 400 KB); read through signed URLs by who may see the phrase. */
@@ -128,7 +129,7 @@ export function phraseFromRaw(r: Raw): SharedPhrase {
     mine: !!r.mine,
     friend: !!r.friend,
     title: str(r.title),
-    instrument: (['piano', 'guitar', 'bass', 'voice'].includes(str(r.instrument)) ? r.instrument : 'piano') as LickInstrument,
+    instrument: ((idsIn('inLickInstrument') as string[]).includes(str(r.instrument)) ? r.instrument : 'piano') as LickInstrument,
     level: Math.max(1, Math.min(5, num(r.level, 1))),
     style: (r.style as Style) ?? null,
     context: str(r.context),

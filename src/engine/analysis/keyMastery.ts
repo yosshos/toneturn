@@ -6,7 +6,7 @@
 
 import { itemIdVerified } from '../verifiedContent';
 import type { FamilyId, ItemState } from '../drills/types';
-import { familyOwner, phraseItem, phraseSkill } from '../registry/owner';
+import { familyOwner, idsIn, phraseItem, phraseSkill } from '../registry/owner';
 
 export type KeyStatus = 'untried' | 'weak' | 'ok' | 'strong';
 export type KeyInstrument = 'piano' | 'guitar' | 'bass' | 'voice';
@@ -186,7 +186,7 @@ export function skillKeysByFamily(items: Record<string, ItemState>, now: number 
 export function instrumentKeys(items: Record<string, ItemState> | ItemState[], now: number | string = Date.now()): InstrumentKeys[] {
   const skills = keyMastery(items, now);
   const out: InstrumentKeys[] = [];
-  for (const inst of ['piano', 'guitar', 'bass', 'voice'] as const) {
+  for (const inst of idsIn('inKeyInstrument')) {
     const ss = skills.filter((s) => skillInstrument(s) === inst && s.tried > 0);
     if (!ss.length) continue;
     const cells: KeyCell[] = Array.from({ length: 12 }, (_, key) => {

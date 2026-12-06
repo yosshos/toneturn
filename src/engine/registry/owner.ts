@@ -240,5 +240,22 @@ export const mustInstrument = (i: InstrumentId): InstrumentId => assertOr((INSTR
 /** A regex alternation of every course id (registry order) plus the legacy ids given (§2.2.2, step 4): a registered
  *  course is in every list built from it, where a literal list answered null for a course it did not name. */
 export const courseIdAlternation = (...legacy: string[]): string => [...COURSE_IDS, ...legacy].join('|');
+/** The one stored main instrument a family is built for (FamilyDef.instruments; path.ts, step 4): no default. A list with
+ *  none, or more than one, registered stored instrument throws in dev and tests (D5). Every catalogue family today lists
+ *  exactly one (guitar 44, bass 50, drums 29), so the answer is today's. */
+export function familyInstrumentOf(instruments: readonly string[]): HubInst {
+  const own = instruments.filter((v) => {
+    const i = storedRow(v);
+    return i !== null && INSTRUMENT_DEFS[i].storedAs === i;
+  });
+  return assertOr(own.length === 1, `family instruments [${instruments.join(', ')}]: not exactly one stored instrument`, (own[0] ?? instruments[0]) as HubInst);
+}
+/** The union keys of the instruments with a flag, in registry order (step 4: the rule lists of §2.2.3 derive from here;
+ *  LICK_INSTRUMENTS = idsIn('inLickInstrument') = piano, guitar, bass, voice). */
+export function idsIn<F extends 'inLadderInst' | 'inKeyInstrument' | 'inLickInstrument'>(flag: F): IdsIn<F>[] {
+  return INSTRUMENT_IDS.filter((i) => INSTRUMENT_DEFS[i][flag]).map(unionKey) as IdsIn<F>[];
+}
+/** The Drill hubs (HubInst), in registry order: the main instruments stored under their own id (piano, guitar, bass, drums). */
+export const HUB_INSTRUMENTS: readonly HubInst[] = INSTRUMENT_IDS.filter((i) => INSTRUMENT_DEFS[i].variantOf === null && INSTRUMENT_DEFS[i].storedAs === i) as HubInst[];
 export const courseEntry = (c: CourseId): CourseEntry => COURSE_DEFS[mustCourse(c)];
 

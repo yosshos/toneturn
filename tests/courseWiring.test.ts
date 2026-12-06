@@ -950,8 +950,9 @@ const REGEX_LIST_SITES: Site[] = [
 ];
 /** Classifiers no probe can reach without vi.mock: their text is pinned (a change fails here and is reviewed with the spec). */
 const STATIC_PINS: { file: string; what: string; text: string }[] = [
-  // FamilyDef.instruments classifier: any family on another instrument becomes bass (silent default)
-  { file: 'engine/path.ts', what: 'guitarCatalog step instrument', text: "const inst = f.instruments.includes('guitar') ? 'guitar' : f.instruments.includes('drums') ? 'drums' : 'bass';" },
+  // FamilyDef.instruments classifier: R1 step 4 reads the family's one stored instrument, no default (was: any family on
+  // another instrument became bass, silently)
+  { file: 'engine/path.ts', what: 'guitarCatalog step instrument', text: 'const inst = familyInstrumentOf(f.instruments);' },
   // the raw skill segment, cast unchecked: licks:phrase:sax → 'sax' (phraseInstrument answers null for the same phrase)
   { file: 'engine/analysis/keyMastery.ts', what: 'skillInstrument', text: "return phrase !== null ? (phrase as KeyInstrument) : instrumentOf(s.family);" },
   { file: 'engine/registry/owner.ts', what: 'phraseSkill (skillInstrument)', text: "(skill.startsWith('licks:phrase:') ? skill.split(':')[2] : null)" },
@@ -1034,7 +1035,6 @@ const DECIDE = {
   'PITCH_MEMORY_COURSES': { ear: true, voice: true, keys: false, guitar: false, bass: false, drums: false },
 } satisfies Record<string, Record<CourseId, boolean>>;
 const LITERAL_LISTS: ListSite[] = [
-  { file: 'cloud/challenges.ts', anchor: 'instrument: (', name: 'challenge row instrument', rule: 'union:LickInstrument' },
   { file: 'engine/badgeCatalog.ts', anchor: 'const INSTRUMENT_COURSES: CourseId[] = ', name: 'INSTRUMENT_COURSES', decide: 'INSTRUMENT_COURSES', space: 'course', why: 'F02 and the per-channel F badges' },
   { file: 'engine/badgeCatalog.ts', anchor: 'S({ id: \'F09\', slug: \'all-twelve-keys\', family: ', name: 'badge F09 courses', decide: 'badge F09', space: 'course', why: 'SPEC-BADGES decides per badge' },
   { file: 'engine/badgeCatalog.ts', anchor: 'measure: (c) => single(minDated((', name: 'badge F09 measure', decide: 'badge F09', space: 'course', why: 'twin of F09 courses' },
@@ -1042,7 +1042,6 @@ const LITERAL_LISTS: ListSite[] = [
   { file: 'engine/badgeCatalog.ts', anchor: 'S({ id: \'P06\', slug: \'steady-piece\', family: ', name: 'badge P06 courses', decide: 'badge P06', space: 'course', why: 'SPEC-SESSION-SUMMARY §9.3: the piece coach runs in keys and guitar only' },
   { file: 'engine/badgeCatalog.ts', anchor: 'S({ id: \'F11\', slug: \'first-transcription\', fami', name: 'badge F11 courses', decide: 'badge F11', space: 'course', why: 'SPEC-BADGES decides per badge' },
   { file: 'engine/badgeCatalog.ts', anchor: 'S({ id: \'F12\', slug: \'first-lick\', family: \'F\', ', name: 'badge F12 courses', decide: 'badge F12', space: 'course', why: 'SPEC-BADGES decides per badge' },
-  { file: 'engine/badgeCatalog.ts', anchor: 'for (const l of LICKS) for (const inst of ', name: 'lick-id map (F12)', rule: 'union:LickInstrument' },
   { file: 'engine/badgeCatalog.ts', anchor: 'S({ id: \'F16\', slug: \'walking-line\', family: \'F\'', name: 'badge F16 courses', decide: 'badge F16', space: 'course', why: 'SPEC-BADGES decides per badge' },
   { file: 'engine/badgeCatalog.ts', anchor: 'S({ id: \'F19\', slug: \'first-dictation\', family: ', name: 'badge F19 courses', decide: 'badge F19', space: 'course', why: 'SPEC-BADGES decides per badge' },
   { file: 'engine/badgeCatalog.ts', anchor: 'S({ id: \'T03\', slug: \'beyond-the-target\', family', name: 'badge T03 courses', decide: 'badge T03', space: 'course', why: 'SPEC-BADGES decides per badge' },
@@ -1064,10 +1063,8 @@ const LITERAL_LISTS: ListSite[] = [
   { file: 'engine/badgeCatalog.ts', anchor: 'S({ id: \'E04\', slug: \'pitch-memory\', family: \'E\'', name: 'badge E04 courses', decide: 'badge E04', space: 'course', why: 'SPEC-BADGES decides per badge' },
   { file: 'engine/badgeCatalog.ts', anchor: 'S({ id: \'E05\', slug: \'fine-pitch\', family: \'E\', ', name: 'badge E05 courses', decide: 'badge E05', space: 'course', why: 'SPEC-BADGES decides per badge' },
   { file: 'engine/badgeCtx.ts', anchor: 'export const BADGE_COURSES: CourseId[] = ', name: 'BADGE_COURSES', rule: 'all' },
-  { file: 'engine/badgeLicks.ts', anchor: 'export const LICK_INSTRUMENTS: LickInstrument[] ', name: 'LICK_INSTRUMENTS', rule: 'union:LickInstrument' },
   { file: 'engine/badgeMigrate.ts', anchor: 'const COURSES = ', name: 'COURSES (badges v1)', content: 'one-time legacy migration: a new course has no v1 data' },
   { file: 'ui/SettingsScreen.tsx', anchor: "'keys', 'strings', 'C', 'Bb'", name: 'instrument picker (transposition)', content: 'settings.instrument: transposition choices (C, Bb, Eb, F) beside a few instruments; sax maps to Eb / Bb through the saxType sync of SPEC-SAX, so no new option' },
-  { file: 'engine/badgeText.ts', anchor: 'if (c && ', name: 'instCourse', rule: 'all' },
   { file: 'engine/channelPlan.ts', anchor: 'export const RATED_COURSES = ', name: 'RATED_COURSES', decide: 'RATED_COURSES', space: 'course', why: 'self-rated channel start (CourseStart, Settings)' },
   { file: 'engine/courses.ts', anchor: 'export const JAZZ_FOCUS_COURSES: CourseId[] = ', name: 'JAZZ_FOCUS_COURSES', rule: 'all' },
   { file: 'engine/registry/index.ts', anchor: 'export const COURSE_IDS = ', name: 'COURSE_IDS (the registry)', rule: 'all' },
@@ -1098,16 +1095,12 @@ const LITERAL_LISTS: ListSite[] = [
   { file: 'engine/repLibrary.ts', anchor: 'const TECH_COURSES: CourseId[] = ', name: 'TECH_COURSES', decide: 'TECH_COURSES', space: 'course', why: 'technique pieces in the library' },
   { file: 'engine/sessionIds.ts', anchor: 'export const SESSION_COURSES = ', name: 'SESSION_COURSES', rule: 'all' },
   { file: 'engine/snapshot.ts', anchor: 'export const CHANNEL_COURSES: ChannelCourse[] = ', name: 'CHANNEL_COURSES', decide: 'CHANNEL_COURSES', space: 'course', why: 'channel profile (snapshots, teacher view)' },
-  { file: 'engine/socialRound.ts', anchor: 'const FEED_COURSES = new Set(', name: 'FEED_COURSES', rule: 'all' },
-  { file: 'engine/styles.ts', anchor: 'const ALL: CourseId[] = ', name: 'STYLE_COURSES ALL', rule: 'all' },
   { file: 'engine/styles.ts', anchor: 'brazil: ', after: 'jazz: ALL,', name: 'STYLE_COURSES.brazil', decide: 'style brazil', space: 'course', why: 'the courses a style is offered in (CourseEntry.styles at step 7)' },
   { file: 'engine/styles.ts', anchor: 'afrocuban: ', after: 'jazz: ALL,', name: 'STYLE_COURSES.afrocuban', decide: 'style afrocuban', space: 'course', why: 'the courses a style is offered in (CourseEntry.styles at step 7)' },
   { file: 'engine/styles.ts', anchor: 'soul: ', after: 'jazz: ALL,', name: 'STYLE_COURSES.soul', decide: 'style soul', space: 'course', why: 'the courses a style is offered in (CourseEntry.styles at step 7)' },
   { file: 'engine/styles.ts', anchor: 'neworleans: ', after: 'jazz: ALL,', name: 'STYLE_COURSES.neworleans', decide: 'style neworleans', space: 'course', why: 'the courses a style is offered in (CourseEntry.styles at step 7)' },
   { file: 'engine/styles.ts', anchor: 'classical: ', after: 'jazz: ALL,', name: 'STYLE_COURSES.classical', decide: 'style classical', space: 'course', why: 'the courses a style is offered in (CourseEntry.styles at step 7)' },
   { file: 'engine/styles.ts', anchor: 'prog: ', after: 'pop: ALL,', name: 'STYLE_COURSES.prog', decide: 'style prog', space: 'course', why: 'the courses a style is offered in (CourseEntry.styles at step 7)' },
-  { file: 'engine/tasteLessons.ts', anchor: 'for (const inst of ', name: 'levelById catalogues', rule: 'union:HubInst' },
-  { file: 'engine/testPlacement.ts', anchor: 'for (const inst of ', name: 'LEVEL_FAMILY catalogues', rule: 'union:HubInst' },
   { file: 'engine/topicsInstrument.ts', anchor: 'forPlays: ', after: 'title: { en: \'Play it back\', he: \'לנגן בחזרה\' },', name: 'topic forPlays (all instruments)', content: 'intake answers incl. \'strings\' and \'winds\': already open to every instrument' },
   { file: 'engine/topicsSongs.ts', anchor: 'forPlays: ', after: 'title: { en: \'Play the song\', he: \'לנגן את השיר\'', name: 'topic forPlays (all instruments)', content: 'intake answers incl. \'strings\' and \'winds\': already open to every instrument' },
   { file: 'engine/topicsSongs.ts', anchor: 'forPlays: ', after: '// Guitar strums (StrumChoice); bass plays the r', name: 'songs topic forPlays', decide: 'songs chords topic', space: 'plays', why: 'chord-playing song topic' },
@@ -1118,8 +1111,6 @@ const LITERAL_LISTS: ListSite[] = [
   { file: 'engine/analysis/insightCards.ts', anchor: 'groove: ', name: 'APPLIES.groove', decide: 'insight groove', space: 'course', why: 'coach card applicability' },
   { file: 'engine/analysis/insightCards.ts', anchor: 'confusions: ', name: 'APPLIES.confusions', decide: 'insight confusions', space: 'course', why: 'coach card applicability' },
   { file: 'engine/analysis/insightCards.ts', anchor: '\'trouble-bars\': ', name: 'APPLIES.trouble-bars', decide: 'insight trouble-bars', space: 'course', why: 'coach card applicability' },
-  { file: 'engine/analysis/keyMastery.ts', anchor: 'for (const inst of ', name: 'instrumentKeys', rule: 'union:KeyInstrument' },
-  { file: 'engine/offer/subScan.ts', anchor: 'export function scanSpecs(insts: readonly SubIns', name: 'scanSpecs default', rule: 'union:SubInst' },
   { file: 'partner/counts.ts', anchor: 'for (const id of ', name: 'partner counts', decide: 'partner counts', space: 'inst', why: 'Open Studio counts per instrument (PartnerInstrument has voice; the loop does not)' },
   { file: 'partner/openstudio.ts', anchor: 'courses: ', name: 'Open Studio courses', content: 'the partner\'s own course catalogue, not ours' },
   { file: 'ui/App.tsx', anchor: 'const instrumentCourse = !!settings && ', name: 'instrumentCourse', rule: 'courses-with:HubInst' },

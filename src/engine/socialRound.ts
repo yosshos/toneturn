@@ -6,6 +6,7 @@ import { activityLine, badgeName } from './badgeText';
 import type { BadgeDef } from './badgeTypes';
 import { courseOf, type CourseId } from './courses';
 import { REPERTOIRE, repResults, repStatus } from './repertoire';
+import { COURSE_IDS as REGISTRY_COURSE_IDS } from './registry';
 
 type Lang = 'he' | 'en';
 
@@ -75,7 +76,7 @@ export interface ActivityPost {
   key: string;
 }
 export const STREAK_MILESTONES = [7, 14, 30, 50, 100, 200, 365];
-const FEED_COURSES = new Set(['ear', 'voice', 'keys', 'guitar', 'bass', 'drums']);
+const FEED_COURSES = new Set<string>(REGISTRY_COURSE_IDS);
 /** The server's payload rule (SOCIAL §3.4 `toneturn_activity_payload_ok`): P01–P05 at tiers III–IV (effort), or a K
  *  summit `tech:g-…` with no tier (levels). Nothing else posts. */
 export const feedBadgeOk = (id: string, tier: number | null | undefined) =>

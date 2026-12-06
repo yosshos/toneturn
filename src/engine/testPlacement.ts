@@ -18,6 +18,7 @@ import type { VoiceStrand } from './voiceLevelTest';
 import { VOICE_FAMILIES, voiceStartNow } from './voiceFamilies';
 import { VOICE_COVERAGE_ONLY, voiceAxisOf, voiceTierOf } from './voiceTier';
 import { isMeasured, isPrior, placedT, type PlacedRec } from './placedRec';
+import { HUB_INSTRUMENTS } from './registry/owner';
 
 type Instrument = NonNullable<DrillSettings['instrument']>;
 export type TestCourse = 'keys' | 'guitar' | 'bass' | 'drums' | 'voice';
@@ -26,7 +27,7 @@ export const instrumentOfCourse = (c: CourseId): Instrument | null => (c === 'ke
 // ------------------------------------------------------------------------------------------------ levels and tiers
 
 const LEVEL_FAMILY = new Map<string, FamilyId>();
-for (const inst of ['piano', 'guitar', 'bass', 'drums'] as Instrument[]) for (const f of families(inst)) for (const l of f.levels) if (!LEVEL_FAMILY.has(l.id)) LEVEL_FAMILY.set(l.id, f.id);
+for (const inst of HUB_INSTRUMENTS) for (const f of families(inst)) for (const l of f.levels) if (!LEVEL_FAMILY.has(l.id)) LEVEL_FAMILY.set(l.id, f.id);
 /** The family a level belongs to (its raw family; `drillStart` keys stay raw families). */
 export const familyOfLevel = (levelId: string): FamilyId | undefined => LEVEL_FAMILY.get(levelId);
 
