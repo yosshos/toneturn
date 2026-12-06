@@ -192,6 +192,9 @@ export const specStoredAs = (s: SpecLike, stored: HubInst): boolean => s.instrum
 export const specOnNeck = (s: SpecLike): boolean => kindOfStored(s.instrument) === 'strings-on-neck' || kindOfStored(familyPrefixStored(s.family)) === 'strings-on-neck';
 /** A family whose prefix course plays strings on a neck (`g-` / `b-`, 'g-bass' included). */
 export const familyOnNeck = (f: string): boolean => kindOfStored(familyPrefixStored(f)) === 'strings-on-neck';
+type NeckStored = { [I in InstrumentId]: (typeof INSTRUMENT_DEFS)[I]['kind'] extends 'strings-on-neck' ? NonNullable<(typeof INSTRUMENT_DEFS)[I]['storedAs']> : never }[InstrumentId];
+/** The stored strings-on-neck instrument of the family's PREFIX course (`g-` guitar, 'g-bass' too; `b-` bass), or null. */
+export const familyNeckStored = (f: string): NeckStored | null => (familyOnNeck(f) ? (familyPrefixStored(f) as NeckStored) : null);
 
 /** A family of a drum kit (its true owner's instrument is a kit: today the d- families). */
 export function isKitFamily(f: string): boolean {

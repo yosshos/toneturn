@@ -9,6 +9,7 @@
 // - vary (§4.2): an index into the kind's ordered draw table; a per-item permutation for the draw.
 
 import type { DrillSpec } from './types';
+import { familyNeckStored } from '../registry/owner';
 
 export type Dir = 1 | -1;
 export type Rule = 'next' | 'nearest';
@@ -260,7 +261,7 @@ const degTable = (degs: number[], sides: boolean): VaryEntry[] =>
 const D17 = [1, 2, 3, 4, 5, 6, 7];
 
 const instOf = (s: Pick<DrillSpec, 'family' | 'instrument'>): 'piano' | 'guitar' | 'bass' | 'drums' =>
-  s.instrument ?? (s.family.startsWith('b-') ? 'bass' : s.family.startsWith('g-') ? 'guitar' : 'piano');
+  s.instrument ?? (familyNeckStored(s.family) || 'piano'); // b- bass, g- guitar ('g-bass' too), else piano
 
 /**
  * §4.2 hasDrawTable: the kind (and option) has an ordered draw table. `sw-pair` has one on every option, `ch-vamp` only

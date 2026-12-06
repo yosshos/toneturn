@@ -24,6 +24,7 @@ import { VOICE_FAMILIES } from './voiceFamilies';
 import { TX_LEVELS } from './transcribe';
 import { COURSE_GAMES } from '../ui/courseRows';
 import { GAME_STAGE_TIERS, gameTierKey } from './badgeFacts';
+import { familyPrefixIs } from './registry/owner';
 
 // ------------------------------------------------------------------ measures
 
@@ -776,7 +777,7 @@ const SPECS: Spec[] = [
 const BOARD: Record<string, { en: string; he: string }> = { rsl: { en: 'RSL', he: 'RSL' }, trinity: { en: 'Trinity', he: 'טריניטי' }, abrsm: { en: 'ABRSM', he: 'ABRSM' }, bagrut: { en: 'Bagrut', he: 'בגרות' }, berklee: { en: 'Berklee', he: 'ברקלי' } };
 const examLevels = (): Map<string, { fam: string; level: number }[]> => {
   const tagged = new Map<string, { fam: string; level: number }[]>();
-  for (const f of guitarCatalog().filter((x) => x.id.startsWith('b-')))
+  for (const f of guitarCatalog().filter((x) => familyPrefixIs(x.id, 'bass')))
     for (const l of f.levels as { level: number; exam?: { board: string }[] }[]) for (const e of l.exam ?? []) tagged.set(e.board.toLowerCase(), [...(tagged.get(e.board.toLowerCase()) ?? []), { fam: f.id, level: l.level }]);
   return tagged;
 };

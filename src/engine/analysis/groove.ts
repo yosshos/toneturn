@@ -4,6 +4,7 @@
 // a weekly trend. Findings say *when* you rush or drag, and how steady you are. Pure.
 
 import type { Drill, TakeMetrics } from '../drills/types';
+import { familyPrefixIs } from '../registry/owner';
 
 export interface GStat {
   n: number;
@@ -101,7 +102,7 @@ export function takeGroove(drill: Drill, m: TakeMetrics): { onsets: number[]; of
 }
 
 /** Bass takes (the bass course) feed the groove fingerprint. */
-export const feedsGroove = (drill: Drill): boolean => drill.spec.family.startsWith('b-');
+export const feedsGroove = (drill: Drill): boolean => familyPrefixIs(drill.spec.family, 'bass');
 
 export interface GrooveFinding {
   kind: 'rush' | 'drag' | 'unsteady' | 'speeds-up' | 'slows-down' | 'steady';

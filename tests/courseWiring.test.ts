@@ -891,16 +891,16 @@ export function wiringGaps(courses: readonly string[], fixture: (c: string) => F
 type Status = 'runtime' | 'needs-R1' | 'static' | 'not-course';
 interface Site { file: string; fn: string; n: number; status: Status; why?: string }
 const PREFIX_SITES: Site[] = [
-  { file: 'engine/analysis/groove.ts', fn: 'feedsGroove', n: 1, status: 'runtime' },
+  { file: 'engine/analysis/groove.ts', fn: 'feedsGroove', n: 0, status: 'runtime', why: 'R1 step 3(e): engine/registry/owner.ts (familyPrefixIs / familyOnNeck / familyPrefixStored / specOnNeck / specStoredAs)' },
   { file: 'engine/analysis/keyMastery.ts', fn: 'NO_KEYS', n: 0, status: 'runtime', why: 'through instrumentOf; R1 step 3: a legacy view in engine/registry/owner.ts' },
   { file: 'engine/analysis/keyMastery.ts', fn: 'instrumentOf', n: 0, status: 'runtime', why: 'R1 step 3: a legacy view in engine/registry/owner.ts (familyOwner)' },
-  { file: 'engine/badgeCatalog.ts', fn: 'examLevels', n: 1, status: 'needs-R1', why: 'module-private, builds the bass exam badges once' },
+  { file: 'engine/badgeCatalog.ts', fn: 'examLevels', n: 0, status: 'needs-R1', why: 'module-private, builds the bass exam badges once; R1 step 3(e): engine/registry/owner.ts (familyPrefixIs / familyOnNeck / familyPrefixStored / specOnNeck / specStoredAs)' },
   { file: 'engine/badgeCtx.ts', fn: 'itemCourse', n: 0, status: 'runtime', why: 'R1 step 3: a legacy view in engine/registry/owner.ts (familyOwner)' },
   { file: 'engine/badgeCtx.ts', fn: 'parseItem', n: 0, status: 'runtime', why: 'R1 step 3: isKitFamily (engine/registry/owner.ts)' },
   { file: 'engine/channelPlan.ts', fn: 'fadeable', n: 0, status: 'runtime', why: 'R1 step 3(d): engine/registry/owner.ts (isKitFamily / specStoredAs)' },
   { file: 'engine/courseStart.ts', fn: 'DRILL_PREFIX', n: 0, status: 'runtime', why: 'through courseHasProgress; R1 step 3: a legacy view in engine/registry/owner.ts' },
   { file: 'engine/drills/bandTimeline.ts', fn: 'unisonLine', n: 0, status: 'runtime', why: 'R1 step 3(d): engine/registry/owner.ts (isKitFamily / specStoredAs)' },
-  { file: 'engine/drills/custom.ts', fn: 'customFromDrill', n: 3, status: 'runtime' },
+  { file: 'engine/drills/custom.ts', fn: 'customFromDrill', n: 0, status: 'runtime', why: 'R1 step 3(e): engine/registry/owner.ts (familyPrefixIs / familyOnNeck / familyPrefixStored / specOnNeck / specStoredAs)' },
   { file: 'engine/drills/drums.ts', fn: 'isDrumFamily', n: 0, status: 'runtime', why: 'R1 step 3(d): engine/registry/owner.ts (isKitFamily / specStoredAs)' },
   { file: 'engine/drills/drums.ts', fn: 'placeDrums', n: 0, status: 'runtime', why: 'R1 step 3(d): engine/registry/owner.ts (isKitFamily / specStoredAs)' },
   { file: 'engine/drills/events.ts', fn: 'isGuitarDrill', n: 0, status: 'runtime', why: 'R1 step 3(b): engine/registry/owner.ts (specOnNeck / specStoredAs / isKitFamily)' },
@@ -917,12 +917,12 @@ const PREFIX_SITES: Site[] = [
   { file: 'engine/drills/offerLevel.ts', fn: 'instOfFamily', n: 0, status: 'runtime', why: 'R1 step 3: a legacy view in engine/registry/owner.ts (familyOwner)' },
   { file: 'engine/drills/plan.ts', fn: 'withBassTuning', n: 0, status: 'runtime', why: 'R1 step 3(c): engine/registry/owner.ts (isKitFamily / familyOnNeck / familyPrefixIs / familyStoredAs)' },
   { file: 'engine/drills/roadmap.ts', fn: 'keyOf', n: 0, status: 'needs-R1', why: 'module-private; R1 step 3(d): engine/registry/owner.ts (isKitFamily / specStoredAs)' },
-  { file: 'engine/drills/standardRef.ts', fn: 'resolve', n: 1, status: 'not-course', why: 'content branch (bass standards by kind), not a course classifier' },
-  { file: 'engine/drills/switchLines.ts', fn: 'instOf', n: 2, status: 'needs-R1', why: 'module-private, falls back to piano' },
+  { file: 'engine/drills/standardRef.ts', fn: 'resolve', n: 0, status: 'not-course', why: 'content branch (bass standards by kind), not a course classifier; R1 step 3(e): engine/registry/owner.ts (familyPrefixIs / familyOnNeck / familyPrefixStored / specOnNeck / specStoredAs)' },
+  { file: 'engine/drills/switchLines.ts', fn: 'instOf', n: 0, status: 'needs-R1', why: 'module-private, falls back to piano; R1 step 3(e): engine/registry/owner.ts (familyPrefixIs / familyOnNeck / familyPrefixStored / specOnNeck / specStoredAs)' },
   { file: 'engine/drills/tierBounds.ts', fn: 'drillInst', n: 0, status: 'runtime', why: 'R1 step 3(b): engine/registry/owner.ts (specOnNeck / specStoredAs / isKitFamily)' },
   { file: 'engine/drills/touch.ts', fn: 'pianoTouch', n: 0, status: 'runtime', why: 'R1 step 3(b): engine/registry/owner.ts (specOnNeck / specStoredAs / isKitFamily)' },
   { file: 'engine/fingering/drums.ts', fn: 'isMixedSticking', n: 0, status: 'runtime', why: 'R1 step 3(d): engine/registry/owner.ts (isKitFamily / specStoredAs)' },
-  { file: 'engine/pathMastery.ts', fn: 'strengthenGate', n: 2, status: 'needs-R1', why: 'module-private, falls back to piano' },
+  { file: 'engine/pathMastery.ts', fn: 'strengthenGate', n: 0, status: 'needs-R1', why: 'module-private, falls back to piano; R1 step 3(e): engine/registry/owner.ts (familyPrefixIs / familyOnNeck / familyPrefixStored / specOnNeck / specStoredAs)' },
   { file: 'engine/snapshot.ts', fn: 'courseOfFamily', n: 0, status: 'runtime', why: 'R1 step 3: a legacy view in engine/registry/owner.ts (familyOwner)' },
   { file: 'engine/verifiedContent.ts', fn: 'itemIdVerified', n: 0, status: 'needs-R1', why: 'drum level-id format; answer depends on the verified list; R1 step 3: isKitFamily (engine/registry/owner.ts)' },
   { file: 'ui/DrillTake.tsx', fn: 'isBassDrill', n: 0, status: 'runtime', why: 'R1 step 3(b): engine/registry/owner.ts (specOnNeck / specStoredAs / isKitFamily)' },
@@ -1304,7 +1304,7 @@ describe('R3 course wiring: every course is handled explicitly everywhere', () =
 
   it('ratchet: the 55 family-prefix checks in src/ are exactly the inventory', () => {
     expect(sorted(countByFile(PREFIX_RE))).toEqual(sorted(sumByFile(PREFIX_SITES)));
-    expect(coverage(PREFIX_SITES).total).toBe(10); // 55 before R1 step 3; (a) moved 19 into engine/registry/owner.ts, (b) 12, (c) 8, (d) 6
+    expect(coverage(PREFIX_SITES).total).toBe(0); // 55 before R1 step 3; (a) moved 19 into engine/registry/owner.ts, (b) 12, (c) 8, (d) 6, (e) 10
   });
 
   it('ratchet: the 8 table lookups with a piano / keys / Ear fallback are exactly the inventory', () => {
@@ -1376,7 +1376,7 @@ describe('R3 course wiring: every course is handled explicitly everywhere', () =
     const all = [...PREFIX_SITES, ...FALLBACK_SITES, ...REGEX_LIST_SITES];
     for (const s of all.filter((x) => x.status === 'runtime')) expect(covered.has(`${s.file} ${s.fn}`), `${s.file} ${s.fn}`).toBe(true);
     for (const k of covered) expect(all.some((s) => `${s.file} ${s.fn}` === k), k).toBe(true);
-    expect(coverage(PREFIX_SITES)).toEqual({ total: 10, runtime: 4, static: 0, needsR1: 5, notCourse: 1 }); // before R1 step 3: 55, 44, 0, 10, 1; after 3(a): 36, 26, 0, 9, 1; 3(b): 24, 14, 0, 9, 1; 3(c): 16, 9, 0, 6, 1
+    expect(coverage(PREFIX_SITES)).toEqual({ total: 0, runtime: 0, static: 0, needsR1: 0, notCourse: 0 }); // before R1 step 3: 55, 44, 0, 10, 1; after 3(a): 36, 26, 0, 9, 1; 3(b): 24, 14, 0, 9, 1; 3(c): 16, 9, 0, 6, 1; 3(d): 10, 4, 0, 5, 1
     expect(coverage(FALLBACK_SITES)).toEqual({ total: 8, runtime: 4, static: 2, needsR1: 0, notCourse: 2 });
   });
 
