@@ -10,7 +10,7 @@ import type { CourseId } from './courses';
 const W = (s: string) => s.split(/\s+/).filter(Boolean);
 type Home = Record<string, string[]>;
 /** SM §3.1–§3.3 on the code's sections (null areas — Repertoire — are left out on purpose). */
-const FAMILY_HOME: Partial<Record<CourseId, Home>> = {
+const FAMILY_HOME: Record<CourseId, Home | null> = {
   keys: {
     technique: W('k-first scales arpeggios fingers advanced k-indep k-modes k-mmhm k-switch k-keyx'),
     tone: W('control k-pedal'),
@@ -37,6 +37,9 @@ const FAMILY_HOME: Partial<Record<CourseId, Home>> = {
     byear: W('b-ear b-phrase'),
     reading: W('b-read b-posread b-up-read'),
   },
+  ear: null,
+  voice: null,
+  drums: null,
 };
 /** SM §3.6 level moves (LEVEL_HOME), on the code's sections. */
 const LEVEL_HOME: Record<string, string> = {

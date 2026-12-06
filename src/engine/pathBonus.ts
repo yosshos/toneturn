@@ -51,7 +51,7 @@ export const BONUS_GAMES: { game: string; course: RepCourse; domain: DomainId; s
   { game: 'mirror', course: 'jazz', domain: 'pitch', skill: 'theory', sub: 'theory/harmony', difficulty: 1560, title: { en: 'Mirror', he: 'מראה' } },
 ];
 
-const PLAYS: Partial<Record<CourseId, string[]>> = { keys: ['keys', 'piano'], guitar: ['guitar'], bass: ['bass'], drums: ['drums'] };
+const PLAYS: Record<CourseId, string[] | null> = { keys: ['keys', 'piano'], guitar: ['guitar'], bass: ['bass'], drums: ['drums'], ear: null, voice: null };
 
 /** How a step of a course is placed in it (inCourse): the instrument, the jazz pack, singing. */
 function courseShape(course: RepCourse): Pick<PathStep, 'forPlays' | 'pack' | 'sung' | 'mic'> {

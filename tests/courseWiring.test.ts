@@ -387,7 +387,8 @@ export function literalKeys(src: string, name: string): string[] {
     if (depth === 1 && ch === ',') { expectKey = true; continue; }
     if (depth === 1 && expectKey && /[A-Za-z_$]/.test(ch)) {
       const m = /^([A-Za-z_$][\w$]*)\s*:/.exec(src.slice(i));
-      if (m) keys.push(m[1]);
+      // a `course: null` row (R1 step 6: a full Record with an explicit absent course) is not an entry
+      if (m && !/^\s*null\b/.test(src.slice(i + m[0].length))) keys.push(m[1]);
       expectKey = false;
       if (m) i += m[1].length - 1;
       continue;
@@ -397,7 +398,8 @@ export function literalKeys(src: string, name: string): string[] {
   return keys;
 }
 const staticKeys = (file: string, name: string) => () => literalKeys(read(file), name);
-const runtimeKeys = (t: object) => () => Object.keys(t);
+/** The keys with an entry: a `null` value is an explicit absent course (R1 step 6), not an entry. */
+const runtimeKeys = (t: object) => () => Object.entries(t).filter(([, v]) => v !== null).map(([k]) => k);
 
 const ALL: Presence = true;
 const PARTIAL_TABLES: PartialTable[] = [
@@ -1086,7 +1088,7 @@ const LITERAL_LISTS: ListSite[] = [
   { file: 'engine/path.ts', anchor: 'enclosure: { domain: \'instrument\', skill: \'instr', name: 'game enclosure forPlays', decide: 'game enclosure', space: 'plays', why: 'which instruments see the game on the path' },
   { file: 'engine/path.ts', anchor: 'call5432: { domain: \'instrument\', skill: \'instru', name: 'game call5432 forPlays', decide: 'game call5432', space: 'plays', why: 'which instruments see the game on the path' },
   { file: 'engine/path.ts', anchor: 'staffrunner: { domain: \'instrument\', skill: \'ins', name: 'game staffrunner forPlays', decide: 'game staffrunner', space: 'plays', why: 'which instruments see the game on the path' },
-  { file: 'engine/pathBonus.ts', anchor: 'const PLAYS: Partial<Record<CourseId, string[]>>', name: 'PLAYS aliases', content: 'the intake answers that mean keys (\'keys\', \'piano\'); counted by partialRecord too' },
+  { file: 'engine/pathBonus.ts', anchor: 'const PLAYS: Record<CourseId, string[] | null>', name: 'PLAYS aliases', content: 'the intake answers that mean keys (\'keys\', \'piano\'); counted by partialRecord too' },
   { file: 'engine/repertoire.ts', anchor: 'export const REP_COURSES: RepCourse[] = ', name: 'REP_COURSES', rule: 'all+jazz' },
   { file: 'engine/repLibrary.ts', anchor: 'const TECH_COURSES: CourseId[] = ', name: 'TECH_COURSES', decide: 'TECH_COURSES', space: 'course', why: 'technique pieces in the library' },
   { file: 'engine/sessionIds.ts', anchor: 'export const SESSION_COURSES = ', name: 'SESSION_COURSES', rule: 'all' },
@@ -1353,14 +1355,17 @@ describe('R3 course wiring: every course is handled explicitly everywhere', () =
     expect(file.sites.reduce((a, x) => a + x.n * x.hits, 0)).toBe(APP_RATCHETS.reduce((a, r) => a + (ceil.ceilings[r]['ui/App.tsx'] ?? 0), 0));
   });
 
-  it('ratchet: every module-level Partial<Record<CourseId, …>> table is in the inventory', () => {
+  it('ratchet: every module-level partial course table (Partial<Record<CourseId, …>>, or since R1 step 6 a full Record with null rows) is in the inventory', () => {
+    /** Full tables with a null value that were never partial (not inventory rows). */
+    const FULL_WITH_NULL = ['engine/courses.ts COURSE_PLACEMENT_SKILLS'];
     const found: string[] = [];
     for (const f of srcFiles()) {
       const rel = relative(SRC, f).replace(/\\/g, '/');
-      for (const m of textOf(f).matchAll(/^(?:export )?const ([A-Za-z_]+): (?:Readonly<)?Partial<Record<CourseId/gm)) found.push(`${rel} ${m[1]}`);
+      for (const m of textOf(f).matchAll(/^(?:export )?const ([A-Za-z_]+): (?:Readonly<)?(?:Partial<Record<CourseId|Record<CourseId, .* \| null> = )/gm)) found.push(`${rel} ${m[1]}`);
     }
-    const listed = PARTIAL_TABLES.filter((t) => !['INSTR', 'CHAIN_INSTS', 'WARM_ROTATION', 'drillPrefix'].includes(t.name)).map((t) => `${t.file} ${t.name}`);
-    expect(found.sort()).toEqual(listed.sort());
+    // JAZZ_LEG and COURSE_TILE_CATS: full Records since step 6 (every course has a row)
+    const listed = PARTIAL_TABLES.filter((t) => !['INSTR', 'drillPrefix', 'JAZZ_LEG', 'COURSE_TILE_CATS'].includes(t.name)).map((t) => `${t.file} ${t.name}`);
+    expect(found.filter((x) => !FULL_WITH_NULL.includes(x)).sort()).toEqual(listed.sort());
     expect(badgeSupplyKeys().length).toBe(BADGE_SUPPLY_ABSENT.length);
   });
 

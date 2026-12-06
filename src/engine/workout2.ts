@@ -143,11 +143,13 @@ export const WORKOUT_GAMES: Record<CourseId, string[]> = {
  * SPEC-JAZZ-FOLD: the old Jazz course's workout games, now in the course they train — rotated in while the jazz pack is
  * open there, and the whole rotation in jazz focus.
  */
-export const JAZZ_WORKOUT_GAMES: Partial<Record<CourseId, string[]>> = {
+export const JAZZ_WORKOUT_GAMES: Record<CourseId, string[] | null> = {
   ear: ['rush-voicing', 'reharm', 'holdnote', 'thirdjump', 'whichpair', 'mirror', 'crossword', 'bordercontrol'],
   keys: ['whichbrother', 'compcaller', 'guidetone', 'enclosure', 'call5432', 'bhtime'],
   guitar: ['compcaller', 'guidetone', 'enclosure', 'call5432'],
   bass: ['guidetone', 'enclosure', 'call5432', 'walkchanges'],
+  voice: null,
+  drums: null,
 };
 /** The day's game for a course (deterministic per local day; Highway without a course). `jazz`: the jazz pack is
  *  closed ('off': no jazz games), open ('on': its jazz games join the rotation) or in focus ('focus': jazz games only). */

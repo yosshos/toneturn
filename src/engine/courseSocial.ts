@@ -127,7 +127,7 @@ export interface CourseLevel {
 }
 
 /** The instrument courses rated on their own technique sub (0.66): piano, guitar, bass, drums. */
-export const COURSE_SUB: Partial<Record<CourseId, CourseSub>> = { keys: 'instrument/piano-tech', guitar: 'instrument/guitar-tech', bass: 'instrument/bass-tech', drums: 'instrument/drum-tech' };
+export const COURSE_SUB: Record<CourseId, CourseSub | null> = { keys: 'instrument/piano-tech', guitar: 'instrument/guitar-tech', bass: 'instrument/bass-tech', drums: 'instrument/drum-tech', ear: null, voice: null };
 
 /** A course's rating on the 600-1600 scale (null = not measured yet). */
 export function courseRating(course: CourseId, ratings: Ratings, courses?: CourseId[]): number | null {
@@ -229,11 +229,14 @@ export function courseFriends<T extends { relation: CourseFriendRow['relation'];
 // ---------------------------------------------------------------- duels and rooms
 
 /** The question sets that train a course (null = the course has no sets of its own: everything stays offered). */
-const COURSE_SETS: Partial<Record<CourseId, (SetKind | 'choir')[]>> = {
+const COURSE_SETS: Record<CourseId, (SetKind | 'choir')[] | null> = {
   ear: ['mixed', 'degrees', 'chords', 'intervals', 'modes', 'wrong-notes', 'truefalse', 'echo', 'beat', 'jazz'],
   voice: ['vocal-hold', 'choir', 'echo', 'intervals', 'degrees'],
   // Drums (DRUMS_AUDIT I5): rhythm only — no chords, modes or intervals in a drummer's duel.
   drums: ['beat'],
+  keys: null,
+  guitar: null,
+  bass: null,
 };
 
 /** Keep a screen's set list to the course's (in the screen's order); an instrument course keeps them all. */

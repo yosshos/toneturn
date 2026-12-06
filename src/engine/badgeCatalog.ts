@@ -93,7 +93,7 @@ function toValue(s: Spec, m: Measure | null, inst?: string): BadgeValue | null {
 
 const PIANO_FAMILIES = new Set(catalog().map((f) => f.id as string));
 const INSTRUMENT_COURSES: CourseId[] = ['keys', 'guitar', 'bass', 'drums'];
-const LICK_INST: Partial<Record<CourseId, LickInstrument>> = { keys: 'piano', guitar: 'guitar', bass: 'bass', voice: 'voice' };
+const LICK_INST: Record<CourseId, LickInstrument | null> = { keys: 'piano', guitar: 'guitar', bass: 'bass', voice: 'voice', ear: null, drums: null };
 
 const isClean = (st: ItemState): boolean => st.cleanBpm > 0;
 const itemsOf = (c: BadgeCtx, course?: string): readonly ItemView[] => (course ? c.items.filter((i) => i.course === course) : c.items);

@@ -486,12 +486,14 @@ const JAZZ_TASTES: Record<SelfReport, TasteDef> = {
 
 /** The jazz "I play well" taste of a playing course in jazz focus: a singer sings it, a pianist, bassist or guitarist
  * plays it (owner 2026-11-11: "a singer has to sing, as a player has to play"). */
-const JAZZ_WELL: Partial<Record<CourseId, TasteDef>> = {
+const JAZZ_WELL: Record<CourseId, TasteDef | null> = {
   voice: T('voice', 'well', 'Trade 2s with the band', 'חילופי שתיים עם הלהקה', 'Scat two bars, the band answers, over a swing blues.', 'סקאט של שתי תיבות, הלהקה עונה, על בלוז בסווינג.', { kind: 'vocal', level: 1510 }),
   keys: T('keys', 'well', 'Trade 4s with the band', 'חילופי ארבע עם הלהקה', 'Play four bars of a line, the band answers.', 'לנגן ארבע תיבות של קו, והלהקה עונה.', { kind: 'drills', picks: [{ level: 'k-bebop-8', items: [0] }] }),
   bass: T('bass', 'well', 'Trade 4s with the drums', 'חילופי ארבע עם התופים', 'Walk, then take four bars while the drums answer.', 'בס מהלך, ואז ארבע תיבות שלכם והתופים עונים.', { kind: 'drills', picks: [{ level: 'b-impro-14', items: [0] }] }),
   // A guitarist trades 4s on a ii–V–I (g-impro 7, option 0), judged by mic or MIDI like the guitar line drills.
   guitar: T('guitar', 'well', 'Trade 4s with the band', 'חילופי ארבע עם הלהקה', 'Play four bars of your own line on the guitar, the band answers.', 'לנגן בגיטרה ארבע תיבות של קו משלכם, והלהקה עונה.', { kind: 'drills', picks: [{ level: 'g-impro-7', match: ':op0:' }] }),
+  ear: null,
+  drums: null,
 };
 /** SPEC-JAZZ-FOLD: a course's first taste — in jazz focus, the jazz one (Ear: hear swing / guide tones / the changes;
  *  a playing course at "I play well": trade fours on the instrument, scat on the voice). */

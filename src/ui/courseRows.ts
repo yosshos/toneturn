@@ -45,8 +45,13 @@ export const COURSE_ROWS: Record<CourseId, string[]> = {
 /** A course with a Licks place (keys, guitar, bass, voice): only there do Today's licks cards show. */
 export const courseHasLicks = (course: CourseId): boolean => COURSE_ROWS[course].includes('licks');
 /** The places the jazz pack adds (the voice's scat improvising); the other jazz content sits inside the places. */
-export const JAZZ_ROWS: Partial<Record<CourseId, string[]>> = {
+export const JAZZ_ROWS: Record<CourseId, string[] | null> = {
   voice: ['improv'],
+  ear: null,
+  keys: null,
+  guitar: null,
+  bass: null,
+  drums: null,
 };
 /** The tools a course offers, in their order (navRegistry.ts: the Practice tools strip, the side menu and the menu sheet
  *  all read this). The kit has no pitch to tune or drone under. */

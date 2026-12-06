@@ -40,7 +40,7 @@ import { Icon } from './icons';
 
 type Lang = 'en' | 'he';
 type Part = 'groove' | 'lick' | 'band';
-const INST: Partial<Record<CourseId, 'piano' | 'guitar' | 'bass' | 'drums'>> = { keys: 'piano', guitar: 'guitar', bass: 'bass', drums: 'drums' };
+const INST: Record<CourseId, 'piano' | 'guitar' | 'bass' | 'drums' | null> = { keys: 'piano', guitar: 'guitar', bass: 'bass', drums: 'drums', ear: null, voice: null };
 
 /** The taste's first part: the easiest technique level of the style in the course (a groove or a comping pattern). */
 export function tasteLevel(course: CourseId, style: StyleId): LevelDef | null {

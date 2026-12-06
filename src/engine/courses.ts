@@ -116,10 +116,13 @@ export const VOICE_SHARED_LESSONS: string[] = ['degrees-135', 'notes-degrees', '
  * scales on keys and guitar) and the modes (Dorian levels, modal improvising). Same step id as in Ear, shared credit.
  * The technique level that first uses one also opens with its short lesson (mini/theoryCore.ts UNITS).
  */
-export const THEORY_SHARED_LESSONS: Partial<Record<CourseId, string[]>> = {
+export const THEORY_SHARED_LESSONS: Record<CourseId, string[] | null> = {
   keys: ['chord-numbers', 'sevenths', 'scales-mm', 'mode-colours'],
   guitar: ['chord-numbers', 'sevenths', 'scales-mm', 'mode-colours'],
   bass: ['chord-numbers', 'sevenths', 'mode-colours'],
+  ear: null,
+  voice: null,
+  drums: null,
 };
 
 /**

@@ -101,27 +101,19 @@
    "ui/Vocal.tsx": 2
   },
   "partialRecord": {
-   "content/openers.ts": 4,
-   "engine/badgeCatalog.ts": 2,
+   "content/openers.ts": 1,
+   "engine/badgeCatalog.ts": 1,
    "engine/badgeCtx.ts": 5,
    "engine/badgeTypes.ts": 1,
-   "engine/courses.ts": 5,
-   "engine/courseSections.ts": 1,
-   "engine/courseSocial.ts": 4,
-   "engine/courseStart.ts": 4,
-   "engine/daHome.ts": 1,
+   "engine/courses.ts": 4,
+   "engine/courseSocial.ts": 2,
+   "engine/courseStart.ts": 3,
    "engine/jazzFold.ts": 1,
-   "engine/pathBonus.ts": 1,
    "engine/practiceSession.ts": 4,
    "engine/practiceTime.ts": 1,
    "engine/repertoire.ts": 2,
    "engine/styleFocus.ts": 1,
-   "engine/workout2.ts": 1,
-   "storage/mySongs.ts": 1,
-   "ui/Arcade.tsx": 3,
-   "ui/courseRows.ts": 1,
-   "ui/recKeep.ts": 1,
-   "ui/StyleTaster.tsx": 1
+   "storage/mySongs.ts": 1
   },
   "asRecord": {},
   "courseCompare": {

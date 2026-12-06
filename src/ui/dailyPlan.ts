@@ -131,7 +131,7 @@ export function axisName(course: CourseId | string | undefined, axis: string, la
   return COURSE_SECTIONS[course as CourseId]?.find((x) => x.id === axis)?.name[lang] ?? (course === 'voice' ? voiceAxisDef('voice', axis)?.name : undefined) ?? axis;
 }
 
-const CHAIN_INSTS: Record<string, LadderInst> = { keys: 'piano', guitar: 'guitar', bass: 'bass' };
+const CHAIN_INSTS: Record<CourseId, LadderInst | null> = { keys: 'piano', guitar: 'guitar', bass: 'bass', ear: null, voice: null, drums: null };
 
 /**
  * The offer learner for the active course (PM §15.2, interim OG-2): the ceiling of every area is today's single tier per
@@ -249,7 +249,7 @@ export function cellAxis(course: CourseId, cell: MatrixCell): string | null {
 export const cellFam = (cell: MatrixCell): string => (cell.block === 'G' ? 'licks' : String((cell.level.specs[0] as { family?: string } | undefined)?.family ?? ''));
 
 const DOSE_FAMILY: Record<'time' | 'touch', string> = { time: 'k-rhythm', touch: 'control' };
-const WARM_ROTATION: Record<string, string[]> = { keys: ['harmony', 'comping'], guitar: ['harmony', 'rhythm'], bass: ['lines', 'groove'] };
+const WARM_ROTATION: Record<CourseId, string[] | null> = { keys: ['harmony', 'comping'], guitar: ['harmony', 'rhythm'], bass: ['lines', 'groove'], ear: null, voice: null, drums: null };
 
 /**
  * SPEC-VOICE-2 §4.4 (O3): one course's candidate source for the daily plan. `daPlan` is generic over it: it reads the
@@ -343,7 +343,7 @@ export function matrixSource(c: Ctx, focus: ReturnType<typeof focusOf>): DaSourc
       return false;
     },
     learner: () => learner,
-    warmAxis: WARM_ROTATION[c.course],
+    warmAxis: WARM_ROTATION[c.course]!, // matrixSource runs only for a course with a chain instrument, so a row
     segmentTarget: (axis, m, pick) => {
       const host = defaultHostOf(axis);
       if (host === 'sight') return { target: { kind: 'family', family: READING_FAMILY[inst], sight: true, axis: 'reading' }, picked: [] };

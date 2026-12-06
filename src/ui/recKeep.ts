@@ -62,7 +62,7 @@ export function setRecRoute(route: string, course: CourseId | null) {
 }
 
 const KIND_OF_ROUTE: Record<string, RecKind> = { licks: 'lick', pieces: 'piece', mysong: 'song', charts: 'chart', improv: 'improv', vocal: 'vocal', encore: 'phrase' };
-const INST_OF_COURSE: Partial<Record<CourseId, RecTake['instrument']>> = { keys: 'piano', guitar: 'guitar', bass: 'bass', voice: 'voice', drums: 'drums' };
+const INST_OF_COURSE: Record<CourseId, RecTake['instrument'] | null> = { keys: 'piano', guitar: 'guitar', bass: 'bass', voice: 'voice', drums: 'drums', ear: null };
 const instrumentNow = (): RecTake['instrument'] => (courseNow && INST_OF_COURSE[courseNow]) || 'piano';
 
 /** The band of a drill (drums, comping, bass line, unison, call-and-response), ms from beat 0, packed with instruments. */
