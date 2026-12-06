@@ -20,7 +20,7 @@ import { edgeMet, edgesInto, hasEdgesInto, isRows13, type PrereqEdge } from '../
 import type { OfferCtx } from '../offer/gate';
 import { achieved, climbCap, keysInProgress, reachedBpm, startBpm } from './achievement';
 import { reachedOf } from './reached';
-import { afterMiss, warmBpm as warmOf } from './tempoRule';
+import { afterMiss, noTempoPenalty, warmBpm as warmOf } from './tempoRule';
 import { distinctKeys, returnBpm, setSizeOf, spiralDone, spiralStart, spiralTake, type Spiral, type SpiralMove } from './spiral';
 import { localDayOf } from '../localDay';
 type T2 = { en: string; he: string };
@@ -472,7 +472,7 @@ function keyAxisNext(fam: FamilyDef, c0: CoachState, c: CoachState, take: CoachT
   let s = c.spiral;
   if (s.cur !== was) s = { ...s, cur: was, visitTakes: 0, visitClean: 0 };
   const stay = c.step === c0.step && c.at !== undefined ? c.at : Infinity;
-  const leftAt = Math.min(stay, take.bpm, m.verdict === 'clean' || m.verdict === 'almost' ? Infinity : afterMiss(take.bpm, notesPerBeat(take.drill)));
+  const leftAt = Math.min(stay, take.bpm, m.verdict === 'clean' || m.verdict === 'almost' || noTempoPenalty(m) ? Infinity : afterMiss(take.bpm, notesPerBeat(take.drill)));
   let mv: SpiralMove = spiralTake(s, m.verdict === 'clean', take.stage === null, leftAt, notesPerBeat(take.drill), take.spec);
   s = mv.s;
   // the coach promoted (the step's key clean at its tempo): the step passed and leaves the rotation
@@ -559,7 +559,7 @@ function spiralNext(fam0: FamilyDef, c0: CoachState, c: CoachState, take: CoachT
   // after a clean take the take itself (the climb's next tempo is not reached yet) — the lower of the two
   // (round 2 N-b: a key the coach parked after its third miss left at the drop after that miss too)
   const stay = c.keys[c.keyIdx] === was && c.at !== undefined ? c.at : Infinity;
-  const leftAt = Math.min(stay, take.bpm, m.verdict === 'clean' || m.verdict === 'almost' ? Infinity : afterMiss(take.bpm, notesPerBeat(take.drill)));
+  const leftAt = Math.min(stay, take.bpm, m.verdict === 'clean' || m.verdict === 'almost' || noTempoPenalty(m) ? Infinity : afterMiss(take.bpm, notesPerBeat(take.drill)));
   let mv: SpiralMove = spiralTake(s, m.verdict === 'clean', take.stage === null, leftAt, notesPerBeat(take.drill), take.spec);
   s = mv.s;
   // the tidy streak a challenge needs (SPEC-CLIMB-SYNC §2.1: 2 clean takes in a row of quality ≥ 0.6)
@@ -1119,7 +1119,7 @@ export function coachAfter(fam0: FamilyDef, c0: CoachState, take: CoachTake, m: 
       c.demo = true;
       return next(L.arp ? { he: `${ml.he}. עכשיו הארפג׳ שלו.`, en: `${ml.en}. Now its arpeggio.` } : { he: `${ml.he}. עכשיו התרגיל.`, en: `${ml.en}. Now the exercise.` });
     }
-    L.at = m.verdict === 'almost' ? Math.min(L.at ?? take.bpm, take.bpm) : afterMiss(take.bpm, notesPerBeat(take.drill));
+    L.at = m.verdict === 'almost' || noTempoPenalty(m) ? Math.min(L.at ?? take.bpm, take.bpm) : afterMiss(take.bpm, notesPerBeat(take.drill));
     c.lead = L;
     return next(m.verdict === 'almost' ? { he: `כמעט. ${missLine(m).he} — שוב.`, en: `Almost. ${missLine(m).en} — again.` } : { he: `${ml.he}. לאט יותר.`, en: `${ml.en}. Slower.` });
   }
@@ -1246,7 +1246,7 @@ export function coachAfter(fam0: FamilyDef, c0: CoachState, take: CoachTake, m: 
         // one tempo rule: never up after a miss or an "almost" (the wave's floor is never above the take just missed),
         // and a clean take already at or under the wave's floor climbs from there (never the same take twice)
         const back = Math.max(30, Math.round(best * WAVE_BACK));
-        c.at = !clean ? Math.min(back, m.verdict === 'almost' ? take.bpm : afterMiss(take.bpm, notesPerBeat(take.drill))) : take.bpm <= back + 0.5 ? climbFrom(take.bpm, m, take.drill, Math.max(back + 2, Math.round(targetBpmOf(level, take.drill) * OVER_MAX), climbCap(items, take.drill, targetBpmOf(level, take.drill)))) : back;
+        c.at = !clean ? Math.min(back, m.verdict === 'almost' || noTempoPenalty(m) ? take.bpm : afterMiss(take.bpm, notesPerBeat(take.drill))) : take.bpm <= back + 0.5 ? climbFrom(take.bpm, m, take.drill, Math.max(back + 2, Math.round(targetBpmOf(level, take.drill) * OVER_MAX), climbCap(items, take.drill, targetBpmOf(level, take.drill)))) : back;
         c.limit = Math.max(c.limit ?? 0, best);
         // owner 2026-11-27: a drop with no word why felt arbitrary — say what set the limit, and come back to it soon
         // owner 2026-11-27: not "your limit today" — the best so far, and the climb goes on past it
@@ -1405,12 +1405,20 @@ export function coachAfter(fam0: FamilyDef, c0: CoachState, take: CoachTake, m: 
     return next({ he: 'כמעט. קצת לאט יותר.', en: 'Almost. A little slower.' });
   }
 
+  // Owner 2026-12-06 (SPEC-CLIMB-SYNC §9): the right notes in the wrong octave, or only 1–2 wrong notes — not clean, but no
+  // tempo penalty: the same tempo again ("X wrong — again."), never slower, never parked
+  if (take.stage === null && noTempoPenalty(m)) {
+    c.run = 0;
+    const nl = missLine(m);
+    return next({ he: `${nl.he} — שוב.`, en: `${nl.en} — again.` });
+  }
+
   // A miss.
   c.misses++;
   c.run = 0;
   const ml = missLine(m);
-  // One tempo rule (tempoRule.ts, PI §6.1 weighted staircase, owner 2026-12-05): every timed miss drops by the measured
-  // amount (4 × the expected step at that speed, at most 15 %) — never the same tempo again, never up after a miss
+  // One tempo rule (tempoRule.ts, PI §6.1 weighted staircase, owner 2026-12-05; 2026-12-06: one expected step, at most
+  // 5 %): every timed miss drops by the measured amount — never the same tempo again, never up after a miss
   if (take.stage === null && c.misses < MISSES_TO_PARK) {
     c.at = afterMiss(take.bpm, notesPerBeat(take.drill));
     c.up = 0;

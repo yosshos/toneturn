@@ -89,10 +89,12 @@ const PROFILES = ['fresh', 'mid', 'advanced'] as const;
 const missy = (i: number): V => (i % 3 === 2 ? 'not' : i % 5 === 4 ? 'almost' : 'clean');
 
 describe('the one tempo rule (tempoRule.ts)', () => {
-  it('a miss drops 4 × the expected step, at most 15 %, more at slow speeds than at fast; never up', () => {
+  // owner 2026-12-06 (SPEC-CLIMB-SYNC §9): one expected step, at most 5 % (one metronome mark) — it had been 4 steps, 15 %
+  it('a miss drops one expected step, at most 5 %, more at slow speeds than at fast; never up', () => {
+    expect(MISS_MAX).toBe(0.05);
     expect(missShare(1)).toBeCloseTo(MISS_MAX, 6);
     expect(missShare(8)).toBeLessThan(missShare(4));
-    expect(missShare(8)).toBeGreaterThan(0.05);
+    expect(missShare(8)).toBeGreaterThan(0.01);
     for (const bpm of [40, 60, 92, 132, 200]) for (const npb of [1, 2, 3, 4]) expect(afterMiss(bpm, npb)).toBeLessThan(bpm);
     expect(afterMiss(30, 2)).toBe(30);
     expect(warmBpm(100)).toBe(Math.round(100 * WARM_SHARE));

@@ -1,5 +1,5 @@
 # SPEC-CLIMB-SYNC: the smart climb and drill sync (owner 2026-11-26)
-Doc status: partly superseded — §2 `newLevel` copy "That's your level now" (a tempo, not a level) → SPEC-PROGRESS-MODEL §6.17 (D1); the climb rules (§1–§3, §8) stand (2026-11-30)
+Doc status: partly superseded — §2 `newLevel` copy "That's your level now" (a tempo, not a level) → SPEC-PROGRESS-MODEL §6.17 (D1); the climb rules (§1–§3, §8) stand; §9 adds the start of a new exercise or hand, the step after a miss (one mark, never for 1–2 wrong notes) and octave-only takes (2026-12-06)
 
 The owner's words:
 
@@ -233,3 +233,74 @@ The same function now serves every stage, the speed stage included. `climbStep`,
 | 3 | ~24 % |
 | 5 | ~15 % |
 | 8 | ~10 % |
+
+## 9. Owner 2026-12-06: where a new exercise starts, the step after a miss, and right notes in the wrong octave
+
+The owner practised B major by key (piano, MIDI). When the session moved to thirds, the right hand started at ♩48 quarters ("far too slow"), the left hand at ♩88, with no visible logic. The left hand then played correctly but an octave high, and the tempo fell from ♩88 to ♩72. "Even when a drop is warranted, −16 after one take is excessive."
+
+### 9.1 The start of a new exercise or hand (`comfortStart`, stages.ts; keyCoach `comfortOf`)
+
+**Root cause.** Each hand's comfort tempo read only its own hand on the kind: the right hand's newest clean take was its first, slow coordination take in E major (♩27 eighths, passed at once and never climbed), so B major's thirds opened at 0.9 × that = ♩48 quarters, while the left hand's ♩49 gave ♩88. The 10 % rule then read the same hand's last take only, so the right hand's next item (two octaves) was held at ♩56 right after the left hand's clean ♩88.
+
+**Rule.** A clean take is a lower bound on what the player can do, so the evidence for a one-hand item is the higher of both hands':
+1. the item itself, else the same exercise in this key (achievement.ts), each hand — the higher of the two;
+2. else the kind in any key, each hand (`handPeers`, `relatedCleanNps`) — the higher of the two;
+3. the start is 0.9 × the evidence (a notch under), on the metronome marks;
+4. the player's level is a floor: 0.4 × the rung's target at their tier (`START_LEVEL_SHARE`), never more than 1.25 × the evidence (`START_LEVEL_OVER`);
+5. a hand struggling this session (a missed probe, a step back: `rungMin`) caps what the other hand or the level would set;
+6. hands together read their own evidence (never a single hand's).
+
+The flow (one mark above the last clean take of the rung) and the item's own reached tempo can still start it higher (§1, achievement.ts). The 10 % rule reads the last take of either hand on the kind.
+
+A weaker hand shows it by missing, and each miss lowers it one mark (§9.2). The right and left hand of one exercise therefore start within one step of each other unless a recorded struggle says otherwise.
+
+**The brief's line.** When a new exercise starts under the one just played (`SLOWER_SAY`, 0.8 in notes a second), the line before its tempo names the data in one short line, in the note value it is played in:
+- "Your left hand's last clean on it: ♩96 quarters — a notch under." (the other hand's evidence);
+- "Your last clean on it: ♩… — a notch under." (the hand's own);
+- "Your level puts it at ♩…." (the level floor).
+
+The fixed phrase "A new exercise, so it starts from its own tempo…" is said only when there is no evidence yet.
+
+**Returns.** A visit the spiral returns to re-enters one metronome mark under where it left (the lower of the pulse it left at and the item's last take), at its note value. The expected-step notch plus the snap down had lost two to three marks, so a 3-take visit climbing one mark a take came back to the same ♩40 → ♩44 every round, and the tempo reset on every switch.
+
+**The owner's session, before → after** (simulated on the real ladder and coach from his items; tests/keySessionBMajor1206.test.ts):
+
+| Take | Before | After |
+|---|---|---|
+| Thirds, right hand, one octave (B-1) | ♩48 quarters | ♩88 quarters ("Your left hand's last clean on it: ♩96 quarters — a notch under.") |
+| Left hand, one octave (B-2) | ♩88 quarters | ♩96 quarters (one mark above the right hand's clean take) |
+| Right hand, two octaves (B-3) | ♩56 quarters | ♩100 quarters |
+| Speed stage (B-6), visit then return | ♩40 → 44, back at ♩40 → 44, again ♩40 → 44 | ♩60 → 66, back at ♩63 (one mark under) and climbing |
+| Left hand an octave high (B-2) | "You played an octave higher … If your keyboard is shifted …", ♩88 → ♩72 | "Right notes, one octave too high. Start from B2. Again.", tempo held |
+| Two wrong notes | ♩72 → ♩60 | "Not yet. Again.", tempo held |
+| A full miss | ♩60 → limit for today | one mark: ♩96 → ♩92 |
+
+### 9.2 The step after a miss (tempoRule.ts, keyCoach `missDrop`)
+
+**Root cause.** A miss dropped 4 × the expected step (up to 15 %), and the key session then snapped down to the mark below: ♩88 × 0.85 = ♩74.8 → ♩72, two to three marks after one take.
+
+**Rule.**
+- A miss drops **one expected step** at that speed (`MISS_STEPS` 1), **never more than 5 %** (`MISS_MAX`).
+- On the metronome marks (the key session) it lands on the mark at or above the dropped tempo: exactly **one mark** down. Examples: ♩88 → ♩84, ♩120 → ♩116, ♩60 → ♩58, ♩44 → ♩42.
+- A second miss in a row at one step is the step back: another single mark.
+- The family coach and the ladder use the same share in whole ♩ (`afterMiss`: ♩88 → ♩84).
+- "Almost" holds, as before. Nothing ever rises after a miss.
+
+**No drop for 1–2 wrong notes (`slip`).** A take that is not clean only because of 1–2 wrong or missing notes (a wrong key counts once), with every other factor within "almost" and at most one hesitation, holds the tempo: "Not yet. Again." The screen adds the named fault before it ("Bar 2, E♭: you played …"). Such takes still count toward the 6 takes on one step that make today's limit, and never toward lowering the ladder's goal.
+
+### 9.3 Right notes in the wrong octave (analyze.ts, diagnose/octave.ts `wholeOctave`)
+
+A take whose only fault is a whole-take octave displacement is not a tempo problem.
+
+**Detection (MIDI only).** One hand, or every hand by the same shift, played at least 80 % of its written notes exactly ±12 or ±24 away (`OCTAVE_WHOLE_SHARE`). The take is graded again with those played notes moved back. If it is clean or almost there, the take is octave-only (`octave.only`).
+
+**What it gets.**
+- One diagnostic line naming what was played against what was written, and where to start:
+  - "Right notes, one octave too high. Start from B2."
+  - "Right notes, left hand one octave too high. Start it from B2."
+- It counts as not clean.
+- Its wrong / missing / accuracy are the moved-back grade's, so it never shows as dozens of missing notes, and the staff shows no note marks for it.
+- No tempo penalty anywhere (`noTempoPenalty`): the key session says "Not yet. Right notes, one octave too high. Start from B2. Again." at the same tempo. It is not counted on the tempo step. The family coach holds. The ladder's goal is untouched.
+
+A take that is still wrong after the move back is a real miss (§9.2). A stretch in the wrong octave (from bar n) keeps its own line and is a miss.
+

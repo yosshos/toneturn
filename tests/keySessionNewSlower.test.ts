@@ -70,11 +70,17 @@ describe('owner 2026-12-05: a new exercise that starts slower says so', () => {
       const to = rows[i];
       // the owner's case: far slower in notes a second (a design: the kind's own comfort tempo)
       expect(to.nps).toBeLessThan(from.nps * SLOWER_SAY);
-      // the line that leads into the thirds names the drop before the tempo, in both languages, and speaks it
-      expect(from.line).toContain(PHRASES.newSlower.en);
-      expect(from.he).toContain(PHRASES.newSlower.he);
-      expect(from.say).toContain(PHRASES.newSlower.en);
-      expect(from.line.indexOf(PHRASES.newSlower.en)).toBeLessThan(from.line.lastIndexOf('♩'));
+      // the line that leads into the thirds names the drop before the tempo, in both languages, and speaks it — owner
+      // 2026-12-06: with the player's own data ("Your left hand's last clean on it: ♩112 quarters — a notch under."), the
+      // fixed phrase only without any (SPEC-CLIMB-SYNC §9)
+      const why = /Your (left hand's |right hand's )?last clean on it: ♩\d+ \w+ — a notch under\./;
+      expect(from.line).toMatch(why);
+      expect(from.he).toMatch(/הנקי האחרון .*בתרגיל: .*— מעט מתחת\./);
+      expect(from.say.some((x) => why.test(x))).toBe(true);
+      expect(from.line.search(why)).toBeLessThan(from.line.lastIndexOf('♩'));
+      // owner 2026-12-06: the right hand's thirds start from the left hand's data in A♭ (♩56 eighths), not from its own slow
+      // first take (♩30 eighths: ♩54 quarters before)
+      expect(to.nps).toBeGreaterThan(1.5);
       // challenge keeps rising: on clean takes the new exercise never slows down, and it ends its visit faster than it began
       const same: typeof rows = [];
       for (let k = i; k < rows.length && rows[k].rung === to.rung; k++) if (rows[k].nps > 0) same.push(rows[k]);
@@ -89,7 +95,10 @@ describe('owner 2026-12-05: a new exercise that starts slower says so', () => {
     for (let k = 1; k < rows.length; k++) {
       const a = rows[k - 1];
       const b = rows[k];
-      if (a.rung !== b.rung && b.nps >= a.nps * SLOWER_SAY && a.nps > 0) expect(a.line).not.toContain(PHRASES.newSlower.en);
+      if (a.rung !== b.rung && b.nps >= a.nps * SLOWER_SAY && a.nps > 0) {
+        expect(a.line).not.toContain(PHRASES.newSlower.en);
+        expect(a.line).not.toMatch(/a notch under\./);
+      }
     }
   });
 });

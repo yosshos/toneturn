@@ -2193,7 +2193,8 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
     setTake((t) => t + 1);
   };
   /** Owner 2026-12-05: a missed take read again for display (takeSpots) — null for a clean one. */
-  const readSpots = (m: TakeMetrics, played: readonly PlayedNote[], clickBpm: number): TakeSpots | null => (m.verdict === 'clean' || isDrumDrill(takeDrill) || takeDrill.sung || !spotsApply(takeDrill) ? null : takeSpots(takeDrill, m, played, clickBpm));
+  // (owner 2026-12-06: an octave-only take has its one line — never dozens of marks for notes played right an octave off)
+  const readSpots = (m: TakeMetrics, played: readonly PlayedNote[], clickBpm: number): TakeSpots | null => (m.verdict === 'clean' || m.octave?.only || isDrumDrill(takeDrill) || takeDrill.sung || !spotsApply(takeDrill) ? null : takeSpots(takeDrill, m, played, clickBpm));
   /** The take with its first fault named (display only: missLine and the coach's line read it). */
   const withMistake = (m: TakeMetrics, sp: TakeSpots | null, clickBpm: number): TakeMetrics => {
     const l = sp ? spotLine(takeDrill, sp.spots, clickBpm) : null;

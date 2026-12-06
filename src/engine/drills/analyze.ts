@@ -18,7 +18,9 @@ import { micTouchGoal, type EnvFrame } from './micTouch';
 import type { PedalEvent } from './pedal';
 import { MT } from '../../i18n/measureText';
 import { measureSwitches, switchFactors, switchWhy } from './switchMeasure';
-import { octaveOff } from '../diagnose/octave';
+import { octaveOff, octaveOnlyLine, wholeOctave } from '../diagnose/octave';
+import { spellIn } from '../aids';
+import type { PitchClass } from '../pitch';
 import { specOnNeck } from '../registry/owner';
 
 const mod12 = (n: number): number => ((n % 12) + 12) % 12;
@@ -555,6 +557,14 @@ export function alongOff<T extends { pitch: number; on: number }>(drill: Drill, 
   });
 }
 
+/** A written note's name with its octave, spelled in the drill's key ("B2", "F♯3"): where an octave-only take starts. */
+function startName(drill: Pick<Drill, 'keySig' | 'sharps'>, midi: number): string {
+  const sig = drill.keySig;
+  const key = !sig || sig === 'C' ? null : { letter: sig[0] as PitchClass['letter'], acc: (sig.includes('b') ? -1 : sig.includes('#') ? 1 : 0) as PitchClass['acc'] };
+  const n = spellIn(midi, key, drill.sharps);
+  return `${n.letter}${n.acc === 1 ? '♯' : n.acc === -1 ? '♭' : ''}${n.octave}`;
+}
+
 /** Guitar / bass drills (explicit instrument, or a g-/b- family): keyboard-only messages don't apply. */
 const isFretted = (d: Drill): boolean => specOnNeck(d.spec); // instrument guitar / bass, or a g- / b- family
 
@@ -569,7 +579,7 @@ export function gradedInput(drill: Drill, bpm: number, played0: readonly PlayedN
   return absorbGraces(drill, 60000 / bpm, played1, (b) => expTimeMs(drill, b, bpm));
 }
 
-export function analyzeTake(drill: Drill, bpm: number, played0: PlayedNote[], cal?: DrillCalibration, opts: { thresholds?: { cv: number; sd: number }; mic?: boolean; voice?: boolean; /** Untimed take: notes only (voice leading: each voicing when ready). */ rubato?: boolean; /** MEASUREMENT-AUDIT G6: the take's CC64 events (any MIDI take); pedal drills are graded on them. */ pedal?: PedalEvent[]; /** G13: the take's CC67 (soft pedal) events. */ softPedal?: PedalEvent[]; /** The piano by microphone: the take's energy (micTouch.ts). */ frames?: EnvFrame[] } = {}): TakeMetrics {
+export function analyzeTake(drill: Drill, bpm: number, played0: PlayedNote[], cal?: DrillCalibration, opts: { thresholds?: { cv: number; sd: number }; mic?: boolean; voice?: boolean; /** Untimed take: notes only (voice leading: each voicing when ready). */ rubato?: boolean; /** MEASUREMENT-AUDIT G6: the take's CC64 events (any MIDI take); pedal drills are graded on them. */ pedal?: PedalEvent[]; /** G13: the take's CC67 (soft pedal) events. */ softPedal?: PedalEvent[]; /** The piano by microphone: the take's energy (micTouch.ts). */ frames?: EnvFrame[]; /** Internal: the octave-only re-grade (no second one inside it). */ octaveRegrade?: boolean } = {}): TakeMetrics {
   // Voice leading (k-vl / g-vl): the voicing chosen at each chord, graded by type + smallest motion (voiceLeadAnalyze.ts).
   // By microphone the piano can't tell which voicing was played: the take is not measured (below, like loudness goals).
   if (drill.goal.vl && !opts.mic) return analyzeVoiceLeadTake(drill, bpm, played0, { rubato: opts.rubato });
@@ -930,13 +940,15 @@ export function analyzeTake(drill: Drill, bpm: number, played0: PlayedNote[], ca
   // Factors (severity > 1 = misses the goal; ≤ 1.5 = almost).
   const F: Factor[] = [...touch.factors];
   const pct = (x: number) => r1(x * 100);
+  let noteF: Factor | null = null;
   if (wrong > 0 || missing > 0) {
     const sev = 1 + ((wrong + missing) / Math.max(1, nExp)) * 20;
-    F.push({
+    noteF = {
       sev,
       en: `${wrong} wrong, ${missing} missing`,
       he: `${wrong} שגויים, ${missing} חסרים`,
-    });
+    };
+    F.push(noteF);
   }
   if (goal.evenness) {
     const fretted = isFretted(drill);
@@ -1314,8 +1326,26 @@ export function analyzeTake(drill: Drill, bpm: number, played0: PlayedNote[], ca
   // FIXES-FROM-PRACTICE 13 (owner 2026-12-02): the right notes in another octave — one hand, a stretch, or a whole take
   // that is not a keyboard shift (accuracy above half) — get a line naming it instead of "n wrong". MIDI only: the piano
   // microphone's pitch tracker makes octave errors of its own. The verdict is unchanged.
-  const octave = octaveShift === undefined && verdict !== 'clean' && !opts.mic && !opts.voice && !drill.goal.improv ? octaveOff(exp, ok, T, played, new Set(match.filter((j, i): j is number => j !== null && ok[i])), beatMs, drill.meter || 4) : null;
+  const usedOk = new Set(match.filter((j, i): j is number => j !== null && ok[i]));
+  const octave = octaveShift === undefined && verdict !== 'clean' && !opts.mic && !opts.voice && !drill.goal.improv ? octaveOff(exp, ok, T, played, usedOk, beatMs, drill.meter || 4) : null;
   if (octave) why = octave.line;
+  // Owner 2026-12-06 (B major thirds: the left hand right but an octave high, and the tempo fell ♩88 → ♩72): a take that is
+  // right except for a whole-take octave displacement (one hand or every hand) is graded again with those notes moved back.
+  // Right there (clean or almost): one line naming it and where to start; the take stays not clean, the counts are the
+  // moved-back grade's (never "34 missing"), and the coaches hold the tempo (tempoRule noTempoPenalty). MIDI only.
+  const whole = verdict !== 'clean' && !opts.octaveRegrade && !opts.mic && !opts.voice && !drill.goal.improv ? wholeOctave(exp, ok, T, played, usedOk, beatMs) : null;
+  const regrade = (() => {
+    if (!whole) return null;
+    const moved = new Set(whole.moved.map((j) => played[j]));
+    const m2 = analyzeTake(drill, bpm, played0.map((p) => (moved.has(p) ? { ...p, pitch: p.pitch - whole.shift } : p)), cal, { ...opts, octaveRegrade: true });
+    return m2.verdict === 'clean' || m2.verdict === 'almost' ? m2 : null;
+  })();
+  const octOnly = whole && regrade ? { shift: whole.shift, scope: whole.hand ? ('hand' as const) : ('all' as const), hand: whole.hand, bar: 1, line: octaveOnlyLine(whole.shift, whole.hand, startName(drill, exp[whole.first].pitch)), only: true as const } : null;
+  if (octOnly) why = octOnly.line;
+  // Owner 2026-12-06: not clean only on 1–2 wrong or missing notes, the rest of the take within "almost": no tempo penalty
+  // (a wrong key is one wrong played note and one missing written note: the larger count is the number of slips)
+  const slips = Math.max(wrong, missing);
+  const slip = verdict === 'not' && !octOnly && slips >= 1 && slips <= 2 && hesitations <= 1 && others.every((f) => f === noteF || f.sev <= 1.5);
 
   // Pedalling drills: the changes (B5: kept per change for the marks); a clean take names the pedal.
   const pc = goal.pedal ? touch.report.pedal : undefined;
@@ -1328,9 +1358,9 @@ export function analyzeTake(drill: Drill, bpm: number, played0: PlayedNote[], ca
   return {
     bpm,
     nps,
-    accuracy,
-    wrong,
-    missing,
+    accuracy: regrade ? regrade.accuracy : accuracy,
+    wrong: regrade ? regrade.wrong : wrong,
+    missing: regrade ? regrade.missing : missing,
     timingMean,
     timingSD,
     cvR: cv.R,
@@ -1356,7 +1386,8 @@ export function analyzeTake(drill: Drill, bpm: number, played0: PlayedNote[], ca
     ...(extras.length ? { extras } : {}),
     ...(ga.graces.total ? { graces: ga.graces } : {}),
     ...(octaveShift !== undefined ? { octaveShift } : {}),
-    ...(octave ? { octave: { shift: octave.shift, scope: octave.scope, hand: octave.hand, bar: octave.bar, line: octave.line } } : octaveShift !== undefined && verdict !== 'clean' ? { octave: { shift: octaveShift, scope: 'all' as const, hand: null, bar: 1, line: why } } : {}),
+    ...(slip ? { slip: true as const } : {}),
+    ...(octOnly ? { octave: octOnly } : octave ? { octave: { shift: octave.shift, scope: octave.scope, hand: octave.hand, bar: octave.bar, line: octave.line } } : octaveShift !== undefined && verdict !== 'clean' ? { octave: { shift: octaveShift, scope: 'all' as const, hand: null, bar: 1, line: why } } : {}),
     ...(unmeasured.length ? { unmeasured } : {}),
     ...(sections ? { sections } : {}),
     ...(drill.goal.improv ? { improv } : {}),

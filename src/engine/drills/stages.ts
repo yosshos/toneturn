@@ -170,8 +170,53 @@ export const kindOrOwn = (kind: number, own: number): number => (own > 0 ? own :
  * a player's own clean tempo is never held under the tier benchmark (it kept every session at ♪54 for three days).
  */
 export function comfortNps(items: Record<string, ItemState>, key: string, npb: number, tier: number, target = Infinity, fresh = FRESH_NPS, inst: TierInst = BOUNDARY_DEFAULTS.instrumentDefault, /** The item's own last clean speed (ownCleanNps), 0 = none. */ own = 0): number {
-  const last = kindOrOwn(lastCleanNps(items, key, npb), own);
-  return r2(last > 0 ? Math.min(target, Math.max(0.6, last * COMFORT)) : Math.min(fresh, benchNps(tier, inst), target));
+  return comfortStart(items, key, npb, tier, target, fresh, inst, own).nps;
+}
+
+/**
+ * Owner 2026-12-06 (B major thirds: the right hand started at ♩48 quarters, the left at ♩88, with no visible logic): the
+ * comfort kind of a one-hand item reads BOTH hands' last clean speed on the kind (any key) and takes the higher. A clean
+ * take is a lower bound on what the player can do, so the slower hand's newest clean take — often its first, slow
+ * coordination take, passed at once and never climbed — never holds it under what the same exercise has shown; a hand
+ * that is really weaker shows it by missing, and the misses lower it (the one tempo rule). Hands together read their own.
+ */
+export function handPeers(key: string): string[] {
+  const p = key.split(':');
+  if (p[2] !== 'R' && p[2] !== 'L') return [key];
+  return [key, [p[0], p[1], p[2] === 'R' ? 'L' : 'R', ...p.slice(3)].join(':')];
+}
+/** The best of the one-hand peers' last clean speeds (handPeers), with the key it came from. */
+export function relatedCleanNps(items: Record<string, ItemState>, key: string, npb: number): { nps: number; key: string } {
+  let out = { nps: 0, key };
+  for (const k of handPeers(key)) {
+    const v = lastCleanNps(items, k, npb);
+    if (v > out.nps + 1e-9) out = { nps: v, key: k };
+  }
+  return out;
+}
+/** Owner 2026-12-06: the player's technique level sets a floor under an exercise's start: this share of the rung's target
+ *  at the player's tier, never more than START_LEVEL_OVER × the evidence (the level never jumps far past what was shown). */
+export const START_LEVEL_SHARE = 0.4;
+export const START_LEVEL_OVER = 1.25;
+/** Where a start tempo came from (the brief's "why", owner 2026-12-06): the item itself, the same hand on the kind, the
+ *  other hand on the kind, the player's level, or nothing yet (fresh). `known`: the evidence (nps) it is a notch under. */
+export interface StartWhy {
+  nps: number;
+  known: number;
+  src: 'own' | 'kind' | 'hand' | 'level' | 'fresh';
+  hand?: 'R' | 'L';
+}
+/** comfortNps with its reason: the evidence × COMFORT (a notch under), floored by the level (START_LEVEL_SHARE). */
+export function comfortStart(items: Record<string, ItemState>, key: string, npb: number, tier: number, target = Infinity, fresh = FRESH_NPS, inst: TierInst = BOUNDARY_DEFAULTS.instrumentDefault, own = 0, /** `own` is the other hand's, on the same exercise in this key. */ ownHand?: 'R' | 'L'): StartWhy {
+  const rel = relatedCleanNps(items, key, npb);
+  const last = kindOrOwn(rel.nps, own);
+  if (!(last > 0)) return { nps: r2(Math.min(fresh, benchNps(tier, inst), target)), known: 0, src: 'fresh' };
+  const hand = own > 0 ? ownHand : rel.key !== key ? (rel.key.split(':')[2] as 'R' | 'L') : undefined;
+  const src: StartWhy['src'] = hand ? 'hand' : own > 0 ? 'own' : 'kind';
+  const level = Number.isFinite(target) ? Math.min(START_LEVEL_SHARE * target, START_LEVEL_OVER * last) : 0;
+  const base = Math.max(0.6, last * COMFORT);
+  const nps = r2(Math.min(target, Math.max(base, level)));
+  return level > base + 1e-9 && nps > base + 1e-9 ? { nps, known: last, src: 'level' } : { nps, known: last, src, ...(hand && src === 'hand' ? { hand } : {}) };
 }
 
 /**

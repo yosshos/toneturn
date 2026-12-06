@@ -42,25 +42,28 @@ beforeEach(() => setGradeTier(-1));
 describe('13 — a take in another octave is named, not just "wrong"', () => {
   const d = byId('scales:scale:8:R:o1');
   const ht = byId('scales:scale:8:RL:o1');
-  it('the A♭ scale played exactly an octave lower: "an octave lower … play it an octave higher"', () => {
+  // owner 2026-12-06 (SPEC-CLIMB-SYNC §9): right except for a whole-take octave displacement — "Right notes, one octave too
+  // low. Start from …" (not clean, no tempo penalty: octave.only)
+  it('the A♭ scale played exactly an octave lower: "Right notes, one octave too low. Start from A♭4."', () => {
     const m = analyzeTake(d, 60, take(d, 60, () => -12));
     expect(m.verdict).toBe('not');
     expect(m.octave?.shift).toBe(-12);
-    expect(m.why.en).toMatch(/an octave lower than written — play it an octave higher/);
-    expect(m.why.he).toMatch(/אוקטבה נמוך מהכתוב/);
+    expect(m.octave?.only).toBe(true);
+    expect(m.why.en).toMatch(/^Right notes, one octave too low\. Start from A♭\d\.$/);
+    expect(m.why.he).toMatch(/^הצלילים נכונים, אוקטבה אחת נמוך מדי\./);
     // the coach's miss line (key session, workout, hands-free) says it too
-    expect(missLine(m).en).toMatch(/an octave lower/);
+    expect(missLine(m).en).toMatch(/one octave too low/);
   });
-  it('an octave higher: "play it an octave lower"', () => {
+  it('an octave higher: "one octave too high"', () => {
     const m = analyzeTake(d, 60, take(d, 60, () => 12));
     expect(m.octave?.shift).toBe(12);
-    expect(m.why.en).toMatch(/an octave higher than written — play it an octave lower/);
+    expect(m.why.en).toMatch(/^Right notes, one octave too high\./);
   });
   it('one hand of a hands-together take an octave off: that hand is named', () => {
     const m = analyzeTake(ht, 60, take(ht, 60, (n) => (n.hand === 'L' ? -12 : 0)));
     expect(m.verdict).toBe('not');
-    expect(m.octave).toMatchObject({ scope: 'hand', hand: 'L', shift: -12 });
-    expect(m.why.en).toBe('The left hand played an octave lower than written — play it an octave higher.');
+    expect(m.octave).toMatchObject({ scope: 'hand', hand: 'L', shift: -12, only: true });
+    expect(m.why.en).toMatch(/^Right notes, left hand one octave too low\. Start it from A♭\d\.$/);
     expect(missLine(m).en).toMatch(/left hand/);
   });
   it('the way down in the wrong octave (a stretch, from its bar)', () => {
