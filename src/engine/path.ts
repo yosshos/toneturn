@@ -40,7 +40,7 @@ import { FLOW_GAME_PREREQ, FLOW_PREREQ, LADDER_WAITS, REP_PREREQ } from './pathP
 import { REPERTOIRE, repRefs } from './repertoire';
 import { styleOfLevel, type StyleId } from './styles';
 import { isStyleUnit, pathStyleRank, type StyleFocus } from './styleFocus';
-import { familyInstrumentOf } from './registry/owner';
+import { familyInstrumentOf, PLAYING_COURSES as REGISTRY_PLAYING } from './registry/owner';
 import { localDayOf } from './localDay';
 
 // ---------------------------------------------------------------- types
@@ -592,7 +592,7 @@ export const EARLY_PREREQ_BELOW = 1150;
 /** Curriculum-flow rule 2 (owner 2026-11-19): new concepts per unit — one new idea at a time, at every level. */
 export const MAX_NEW_CONCEPTS = 1;
 /** The courses played on an instrument or the voice: their question steps follow the technique road (rule 4). */
-export const PLAYING_COURSES: CourseId[] = ['keys', 'guitar', 'bass', 'voice', 'drums'];
+export const PLAYING_COURSES: CourseId[] = REGISTRY_PLAYING;
 /** How far a bridge step's own prerequisites are followed into the other course (rule 7). */
 const BRIDGE_DEPTH = 3;
 

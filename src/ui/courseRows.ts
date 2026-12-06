@@ -2,6 +2,7 @@
 // read them without the UI).
 import { JAZZ_GAMES, type CourseId } from '../engine/courses';
 import { gameVerified } from '../engine/verifiedContent';
+import { mapCourses } from '../engine/registry/owner';
 
 /** The games each course offers (0.64, owner: every bottom-tab screen is the course's — no guitar game in piano).
  *  AUDIT-GAMES §5 (games fix): Technique left the lists (it is the Technique row), Odd-meter Echo is a mode of Groove
@@ -21,7 +22,7 @@ const ALL_COURSE_GAMES: Record<CourseId, string[]> = {
   drums: ['highway', 'land', 'groove-echo', 'polylock', 'time-lock', 'ghost-control', 'rudiment-rush', 'groove-off', 'kitread', 'namegroove', 'rebound'],
 };
 /** The games on show: hidden-until-verified games (verifiedContent.ts) left out; their routes and saved progress stay. */
-export const COURSE_GAMES: Record<CourseId, string[]> = Object.fromEntries(Object.entries(ALL_COURSE_GAMES).map(([c, gs]) => [c, gs.filter(gameVerified)])) as Record<CourseId, string[]>;
+export const COURSE_GAMES: Record<CourseId, string[]> = mapCourses(ALL_COURSE_GAMES, (gs) => gs.filter(gameVerified));
 /** SPEC-JAZZ-FOLD: a course's games for a player — the jazz games only while the jazz pack is open there. */
 export const courseGames = (course: CourseId, jazzOn: boolean): string[] => (jazzOn ? COURSE_GAMES[course] : COURSE_GAMES[course].filter((g) => !JAZZ_GAMES.includes(g)));
 /**
@@ -44,8 +45,13 @@ export const COURSE_ROWS: Record<CourseId, string[]> = {
 /** A course with a Licks place (keys, guitar, bass, voice): only there do Today's licks cards show. */
 export const courseHasLicks = (course: CourseId): boolean => COURSE_ROWS[course].includes('licks');
 /** The places the jazz pack adds (the voice's scat improvising); the other jazz content sits inside the places. */
-export const JAZZ_ROWS: Partial<Record<CourseId, string[]>> = {
+export const JAZZ_ROWS: Record<CourseId, string[] | null> = {
   voice: ['improv'],
+  ear: null,
+  keys: null,
+  guitar: null,
+  bass: null,
+  drums: null,
 };
 /** The tools a course offers, in their order (navRegistry.ts: the Practice tools strip, the side menu and the menu sheet
  *  all read this). The kit has no pitch to tune or drone under. */

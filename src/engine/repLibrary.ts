@@ -14,7 +14,7 @@ import type { StyleId } from './styles';
 import { REAL_TUNES, realTuneById, type RealTune } from '../content/realMusic';
 import { guitarStrummable, tuneChart } from './realTunes';
 import { LEGACY_JAZZ } from './courses';
-import { courseIdAlternation } from './registry/owner';
+import { courseIdAlternation, NON_KIT_COURSES } from './registry/owner';
 import { localDayOf } from './localDay';
 /** rep:<course>:<piece>: every course, and the legacy jazz course (§2.2.2). */
 const PIECE_KEY_RE = new RegExp(`^rep:(${courseIdAlternation(LEGACY_JAZZ)}):(.+)$`);
@@ -66,7 +66,7 @@ export interface LibEntry {
 }
 
 /** The jazz standards appear in these courses' lists with the jazz pack open (they play or sing over changes). */
-const STD_COURSES: CourseId[] = ['keys', 'guitar', 'bass', 'voice', 'ear'];
+const STD_COURSES: readonly CourseId[] = NON_KIT_COURSES;
 
 /** The tier a standard's changes sit in: blues forms with the progressions, the hardest (4–5 stars) as advanced. */
 export const stdTier = (s: Pick<StandardChanges, 'group' | 'level'>): RepTier => (s.group === 'blues' && s.level <= 2 ? 2 : s.level >= 4 || s.group === 'coltrane' ? 4 : 3);
@@ -231,7 +231,7 @@ export type PieceAction =
   | { k: 'transcribe' };
 
 /** The courses whose players improvise over a chart (Improvise exists for them). */
-const IMPROV_COURSES: CourseId[] = ['keys', 'guitar', 'bass', 'voice', 'ear'];
+const IMPROV_COURSES: readonly CourseId[] = NON_KIT_COURSES;
 const TECH_COURSES: CourseId[] = ['keys', 'guitar', 'bass'];
 
 /**

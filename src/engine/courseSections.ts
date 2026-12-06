@@ -21,7 +21,7 @@ export interface CourseSection {
 
 const S = (id: string, en: string, he: string, den: string, dhe: string, families: string[], timing = false): CourseSection => ({ id, name: { en, he }, desc: { en: den, he: dhe }, families, ...(timing ? { timing } : {}) });
 
-export const COURSE_SECTIONS: Partial<Record<CourseId, CourseSection[]>> = {
+export const COURSE_SECTIONS: Record<CourseId, CourseSection[] | null> = {
   keys: [
     S('technique', 'Technique', 'טכניקה', 'Scales, arpeggios, modes, fingers, hand independence', 'סולמות, ארפג׳יו, מודים, אצבעות, עצמאות הידיים', ['k-first', 'scales', 'arpeggios', 'fingers', 'advanced', 'k-indep', 'k-modes', 'k-mmhm', 'k-switch', 'k-keylick', 'k-keyx']),
     S('tone', 'Dynamics', 'דינמיקה', 'Touch, dynamics, balance, voicing the melody, pedal, phrasing', 'מגע, דינמיקה, איזון, הבלטת מנגינה, פדל, משפטים', ['control', 'k-pedal', 'k-classic']),
@@ -56,6 +56,8 @@ export const COURSE_SECTIONS: Partial<Record<CourseId, CourseSection[]>> = {
     S('form', 'Fills & form', 'מעברים וצורה', 'Fills, landings, solos over a form', 'מעברים, נחיתות, סולו על צורה', ['d-fills', 'd-trade', 'd-song', 'd-form']),
     S('reading', 'Reading & ear', 'קריאה ואוזן', 'Drum notation, syncopation, ear', 'כתב התופים, סינקופות, שמיעה', ['d-read', 'd-notation', 'd-synco', 'd-ear']),
   ],
+  ear: null,
+  voice: null,
 };
 
 const FAMILY_SETS = new Map<CourseId, ReadonlySet<string>>();

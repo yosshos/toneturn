@@ -333,9 +333,13 @@ export const PRACTICE_GROUPS: { id: 'play' | 'train' | 'study'; name: { en: stri
   { id: 'study', name: { en: 'Study', he: 'ללמוד' }, items: ['lessons', 'exams', 'puzzle'] },
 ];
 /** An instrument course's own words on shared game cards (the shared text is the piano's: Hanon, Barry Harris, MIDI). */
-const COURSE_BLURB: Partial<Record<CourseId, Record<string, { en: string; he: string }>>> = {
+const COURSE_BLURB: Record<CourseId, Record<string, { en: string; he: string }> | null> = {
   guitar: { drills: { en: 'Scales, chords, picking and legato — measured on your guitar.', he: 'סולמות, אקורדים, פריטה ולגאטו — נמדדים בגיטרה שלכם.' } },
   bass: { drills: { en: 'Grooves, scales and walking lines — measured on your bass.', he: 'גרובים, סולמות וקווי הליכה — נמדדים בבס שלכם.' } },
+  ear: null,
+  voice: null,
+  keys: null,
+  drums: null,
 };
 /** The drums course's own words on shared game cards. */
 const DRUMS_BLURB: Record<string, { en: string; he: string }> = {
@@ -350,12 +354,12 @@ const BASS_BLURB: Record<string, { en: string; he: string }> = {
   tuneup: { en: 'Tune the four bass strings by ear.', he: 'מכוונים את ארבעת מיתרי הבס בשמיעה.' },
 };
 /** The instrument tile's symbol per course. */
-const INSTRUMENT_TILE: Partial<Record<CourseId, GlyphKind>> = { drums: 'drums', bass: 'bass', guitar: 'guitar' };
+const INSTRUMENT_TILE: Record<CourseId, GlyphKind | null> = { drums: 'drums', bass: 'bass', guitar: 'guitar', ear: null, voice: null, keys: null };
 /** The weekly puzzle and the live quiz rooms are ear & theory things. */
 const COURSE_SOCIAL: CourseId[] = ['ear'];
 /** Practice tiles (0.63): a colour per row, and the game kinds each course shows as their own tiles. */
 const TILE_COLOR: Record<string, string> = { games: '#3AB8FF', repertoire: '#12C9B4', standards: '#6D28D9', lessons: '#FF8A3D', puzzle: '#A78BFA', drills: '#FFD43B', songs: '#12C9B4', pieces: '#FF5FA2', charts: '#A78BFA', improv: '#6D28D9', exams: '#FF8A3D', licks: '#6D28D9', transcribe: '#3AB8FF', mysong: '#FF8A3D' };
-const COURSE_TILE_CATS: Partial<Record<CourseId, GameCat[]>> = { ear: ['ear', 'rhythm', 'memory', 'read'], voice: ['voice'], keys: ['instrument'], guitar: ['instrument'], bass: ['instrument'], drums: ['instrument', 'rhythm'] };
+const COURSE_TILE_CATS: Record<CourseId, GameCat[]> = { ear: ['ear', 'rhythm', 'memory', 'read'], voice: ['voice'], keys: ['instrument'], guitar: ['instrument'], bass: ['instrument'], drums: ['instrument', 'rhythm'] };
 const CAT_GLYPH: Record<GameCat, GlyphKind> = { ear: 'intervals', rhythm: 'rhythm', memory: 'memory', read: 'sight', voice: 'sing', instrument: 'keys', social: 'duel' };
 /** The games list opens on the course's own category. */
 export const COURSE_GAME_CAT: Record<CourseId, GameCat> = { ear: 'ear', voice: 'voice', keys: 'instrument', guitar: 'instrument', bass: 'instrument', drums: 'instrument' };

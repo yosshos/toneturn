@@ -20,6 +20,7 @@ import { LICK_Q, chordAt, type Lick, type LickChord, type LickInstrument } from 
 import { finalHand, phraseNeck, phrasePitches, planOf, type Hand } from './phrase';
 import { neckStats, singerRange, voiceStats, type Placed, type Range } from './placement';
 import { parseChord } from '../charts';
+import { BOUNDARY_DEFAULTS } from '../registry/owner';
 
 export const PHRASE_DIFF_V = 2;
 const mod = (n: number, m = 12) => ((n % m) + m) % m;
@@ -373,7 +374,7 @@ export function tempoDemand(M: number, nps: number, inst: LickInstrument, trivia
 // ───────────────────────────── D for a phrase, a drill ─────────────────────────────
 
 /** The model's input for a phrase in a key (one hand or both), as transposed and placed (§7.4). */
-export function phraseInput(l: Lick, key: number, hand: Hand = finalHand(l), inst: LickInstrument = 'piano'): DInput {
+export function phraseInput(l: Lick, key: number, hand: Hand = finalHand(l), inst: LickInstrument = BOUNDARY_DEFAULTS.instrumentDefault): DInput {
   const p = phrasePitches(l, key, inst);
   const notes: DNote[] = [];
   if (hand !== 'L') l.notes.forEach((n, i) => notes.push({ midi: p.rh[i], beat: n[1], dur: n[2], hand: 'R' }));
@@ -459,7 +460,7 @@ export interface Difficulty {
   f: Features;
   parts: Record<keyof typeof W, number>;
 }
-export function difficultyOf(inp: DInput, bpm: number | null, inst: LickInstrument = 'piano'): Difficulty {
+export function difficultyOf(inp: DInput, bpm: number | null, inst: LickInstrument = BOUNDARY_DEFAULTS.instrumentDefault): Difficulty {
   const f = features(inp);
   const parts = materialParts(f);
   const M = material(f);
@@ -468,9 +469,9 @@ export function difficultyOf(inp: DInput, bpm: number | null, inst: LickInstrume
   const T = bpm ? tempoDemand(M, nps, inst, f.trivial) : 0;
   return { D: Math.round(clamp(700 + M + P + T, 700, 1900)), D0: Math.round(clamp(700 + M + P, 700, 1900)), M: Math.round(M), P: Math.round(P), T: Math.round(T), nps: Math.round(nps * 10) / 10, f, parts };
 }
-export const phraseDifficulty = (l: Lick, key: number, bpm: number | null, hand: Hand = finalHand(l), inst: LickInstrument = 'piano') => difficultyOf(phraseInput(l, key, hand, inst), bpm, inst);
+export const phraseDifficulty = (l: Lick, key: number, bpm: number | null, hand: Hand = finalHand(l), inst: LickInstrument = BOUNDARY_DEFAULTS.instrumentDefault) => difficultyOf(phraseInput(l, key, hand, inst), bpm, inst);
 /** The badge: D in the home key at the target tempo, and its grade (G⁻¹). */
-export function badge(l: Lick, inst: LickInstrument = 'piano'): { D: number; grade: number; d: Difficulty } {
+export function badge(l: Lick, inst: LickInstrument = BOUNDARY_DEFAULTS.instrumentDefault): { D: number; grade: number; d: Difficulty } {
   const d = phraseDifficulty(l, l.homeKey ?? 0, planOf(l).goalBpm, finalHand(l), inst);
   return { D: d.D, grade: gradeOf(d.D), d };
 }
@@ -587,7 +588,7 @@ export function novelty(l: Lick, key: number, others: { l: Lick; passed: number[
 }
 
 /** The XP preview (§10.9): a clean take at three tempi, per key at the target, and the completion bonus. */
-export function xpPreview(l: Lick, inst: LickInstrument = 'piano', keys?: number[]): { tempi: { bpm: number; xp: number }[]; perKey: { key: number; xp: number; P: number }[]; all12: number; cap: number } {
+export function xpPreview(l: Lick, inst: LickInstrument = BOUNDARY_DEFAULTS.instrumentDefault, keys?: number[]): { tempi: { bpm: number; xp: number }[]; perKey: { key: number; xp: number; P: number }[]; all12: number; cap: number } {
   const p = planOf(l);
   const home = l.homeKey ?? 0;
   const mid = Math.round((p.startBpm + p.goalBpm) / 2);

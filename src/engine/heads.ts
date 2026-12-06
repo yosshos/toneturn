@@ -11,6 +11,8 @@ import { HEADS, type Head } from '../content/heads';
 import { parseChart, type ChartChordEv } from './charts';
 import { moved, transposeTextIn, type Home } from './stdKey';
 import { QUAL, type VLChord, type VLQuality, type VLType } from './drills/voiceLead';
+import { BOUNDARY_DEFAULTS } from './registry/owner';
+import type { IdsIn } from './registry';
 
 type T2 = { en: string; he: string };
 const pc = (n: number): number => ((n % 12) + 12) % 12;
@@ -59,7 +61,7 @@ export const headBars = (h: Head): number => h.chords.split('|').length;
 
 // ───────────────────────────── a head in a key ─────────────────────────────
 
-export type HeadInstrument = 'piano' | 'guitar';
+export type HeadInstrument = IdsIn<'inHeadInstrument'>;
 
 export interface HeadIn {
   head: Head;
@@ -78,7 +80,7 @@ export interface HeadIn {
  * by octaves into the instrument's register: piano around C4–A5; guitar (sounding) inside D4–G5, so a drop-2 voicing
  * fits under it on the top four strings.
  */
-export function headIn(h: Head, tonicKey: number, inst: HeadInstrument = 'piano'): HeadIn {
+export function headIn(h: Head, tonicKey: number, inst: HeadInstrument = BOUNDARY_DEFAULTS.instrumentDefault): HeadIn {
   const ck = `${h.id}|${pc(tonicKey)}|${inst}`;
   const hit = HEAD_IN.get(ck);
   if (hit && hit.head === h) return hit;

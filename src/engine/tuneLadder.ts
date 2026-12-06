@@ -7,9 +7,10 @@
 //   bass    roots → two-feel → walking → walking with approaches → walking in all 12 keys
 
 import type { DrillSpec, FamilyId, ItemState } from './drills/types';
+import type { IdsIn } from './registry';
 
 type T2 = { en: string; he: string };
-export type LadderInst = 'piano' | 'guitar' | 'bass';
+export type LadderInst = IdsIn<'inLadderInst'>;
 export interface TuneStep {
   family: FamilyId;
   kind: string;

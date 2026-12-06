@@ -2,6 +2,7 @@
 // sounds TOGETHER with it — the lower string fretted at the 5th fret (4th for the B string), or the
 // 5th-fret / 7th-fret harmonics — so the beats are audible. Turn the peg until the beats vanish.
 // Score: the cents left per round; 8 rounds. Pure.
+import type { IdsIn } from './registry';
 
 export const ROUNDS = 8;
 /** Standard tuning, string 1 (high E) … 6 (low E), sounding MIDI. */
@@ -58,7 +59,7 @@ export function rng(seed: number): () => number {
 export const harmonicOk = (s: number, inst: TuneInst = 'guitar') => (inst === 'bass' ? s >= 1 && s <= 3 : s === 1 || s === 3 || s === 4 || s === 5);
 
 /** Final bass check: the bass course tunes a 4-string bass (G D A E, all fourths — no B-string exception). */
-export type TuneInst = 'guitar' | 'bass';
+export type TuneInst = IdsIn<'inTuneInst'>;
 export const BASS_OPEN = [43, 38, 33, 28];
 export const BASS_STRING_NAMES = ['G', 'D', 'A', 'E'];
 export const openOf = (inst: TuneInst) => (inst === 'bass' ? BASS_OPEN : OPEN);

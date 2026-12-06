@@ -8,16 +8,14 @@ import { setInstrumentCtx } from '../../engine/encore/placement';
 import { duePhrases } from '../../engine/encore/connect';
 import { phraseRank } from '../../engine/encore/phrase';
 import { Bi, StageMark, EncoreGlyph, KeyB, T, Tempo, type Lang } from './bits';
+import { BOUNDARY_DEFAULTS, courseLick, lickStored } from '../../engine/registry/owner';
 
 /** The course's instrument for Encore (as LickTrainer's lickInstrumentOf: keys → piano; Jazz → the player's own). */
 export function encoreInstOf(s: Pick<Settings, 'activeCourse' | 'instrument'>): LickInstrument {
-  const c = s.activeCourse;
-  if (c === 'guitar' || c === 'bass' || c === 'voice') return c;
-  if (c === 'keys') return 'piano';
-  return s.instrument === 'guitar' ? 'guitar' : s.instrument === 'bass' ? 'bass' : s.instrument === 'voice' ? 'voice' : 'piano';
+  return courseLick(s.activeCourse) ?? lickStored(s.instrument) ?? BOUNDARY_DEFAULTS.instrumentDefault;
 }
 
-export function EncoreTodayCard({ lang, book, items, onOpen, inst = 'piano', range }: { lang: Lang; book: LickBook | undefined; items: Record<string, ItemState>; onOpen: (hash: string) => void; /** v2: the course's instrument (its own 12-key map). */ inst?: LickInstrument; /** The singer's range (voice). */ range?: { low: number; high: number } | null }) {
+export function EncoreTodayCard({ lang, book, items, onOpen, inst = BOUNDARY_DEFAULTS.instrumentDefault, range }: { lang: Lang; book: LickBook | undefined; items: Record<string, ItemState>; onOpen: (hash: string) => void; /** v2: the course's instrument (its own 12-key map). */ inst?: LickInstrument; /** The singer's range (voice). */ range?: { low: number; high: number } | null }) {
   const he = lang === 'he';
   if (inst === 'voice') setInstrumentCtx({ range: range ?? null });
   const d = duePhrases(book, items, 'today', undefined, inst, 1)[0];

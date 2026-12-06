@@ -29,6 +29,7 @@ import { LICKS } from '../licks';
 import { TRIAD_PAIRS, pairTriads } from '../theoryPlay';
 import { spansOfVChords } from '../ruleCards';
 import { AABA_FORM, BLUES_FORM, RHYTHM_A_FORM, CHORUS_FORMS, assembleChorus, barsOf, planOf } from '../soloChorus';
+import { RANGES } from '../instrumentRanges';
 
 type T2 = { en: string; he: string };
 const t = (en: string, he: string): T2 => ({ en, he });
@@ -312,7 +313,7 @@ export const DUO_ITEMS: { form: FormId; cards: string[]; comp: 'shell' | 'rootle
   { form: 'rhythm', cards: ['guide-target', 'inside'], comp: 'rootless', name: t('Duo on rhythm changes: rootless, guide tones', 'דואו על ריתם צ׳יינג׳ס: בלי שורש, צלילים מנחים') },
 ];
 
-const REG = { piano: [60, 84], guitar: [52, 79], bass: [36, 60] } as const;
+const REG = RANGES.solo;
 type Inst = keyof typeof REG;
 const keyLabel = (key: number, minor?: boolean): string => (minor ? `${MINOR_NAMES[mod12(key)]}m` : NAMES[mod12(key)]);
 const withKey = (n: T2, key: number, minor?: boolean): T2 => t(`${n.en} · ${keyLabel(key, minor)}`, `${n.he} · ${keyLabel(key, minor)}`);

@@ -6,6 +6,7 @@ import type { CustomDrill, Drill } from './types';
 import { customToDrill, guitarTonic, tuningOfCustom } from './custom';
 import { generateGuitar } from './guitar';
 import { chordName, SONGBOOK, songChords, songNotes, songRange, type SongChord, type SongDef } from '../../content/songbook';
+import { BOUNDARY_DEFAULTS } from '../registry/owner';
 
 export type SongPart = 'melody' | 'chords' | 'both';
 
@@ -79,7 +80,7 @@ function chordTonesClose(c: SongChord): number[] {
 const bpmFor = (s: SongDef) => (s.level <= 2 ? 72 : s.level === 3 ? 80 : 88);
 
 /** The song as a creator drill for the piano (or the melody on a guitar / bass neck). */
-export function songCustom(s: SongDef, part: SongPart, instrument: 'piano' | 'guitar' | 'bass' = 'piano'): CustomDrill {
+export function songCustom(s: SongDef, part: SongPart, instrument: 'piano' | 'guitar' | 'bass' = BOUNDARY_DEFAULTS.instrumentDefault): CustomDrill {
   const mel = melodyRow(s);
   const base: CustomDrill = {
     id: `song-${s.id}-${part}-${instrument}`.slice(0, 40),
@@ -117,7 +118,7 @@ export function songCustom(s: SongDef, part: SongPart, instrument: 'piano' | 'gu
 }
 
 /** A runnable drill: piano parts and guitar melody through the creator; guitar chords as real strummed shapes. */
-export function songDrill(s: SongDef, part: SongPart, instrument: 'piano' | 'guitar' | 'bass' = 'piano'): Drill {
+export function songDrill(s: SongDef, part: SongPart, instrument: 'piano' | 'guitar' | 'bass' = BOUNDARY_DEFAULTS.instrumentDefault): Drill {
   return { ...songDrillRaw(s, part, instrument), chart: songChart(s) };
 }
 

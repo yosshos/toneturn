@@ -2,11 +2,9 @@
 // the item routes read it without loading the lick trainer).
 import type { LickInstrument } from '../engine/licks';
 import type { Settings } from '../storage/progress';
+import { BOUNDARY_DEFAULTS, courseLick, lickStored } from '../engine/registry/owner';
 
 /** The course's instrument (keys → piano, guitar, bass, voice); Jazz and Ear use the player's own instrument. */
 export function lickInstrumentOf(s: Pick<Settings, 'activeCourse' | 'instrument'>): LickInstrument {
-  const c = s.activeCourse;
-  if (c === 'keys') return 'piano';
-  if (c === 'guitar' || c === 'bass' || c === 'voice') return c;
-  return s.instrument === 'guitar' ? 'guitar' : s.instrument === 'bass' ? 'bass' : s.instrument === 'voice' ? 'voice' : 'piano';
+  return courseLick(s.activeCourse) ?? lickStored(s.instrument) ?? BOUNDARY_DEFAULTS.instrumentDefault;
 }

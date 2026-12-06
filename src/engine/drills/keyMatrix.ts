@@ -15,6 +15,7 @@ import { fsrsDue, fsrsInit, fsrsReview } from '../fsrs';
 import type { Lick } from '../licks';
 import type { StyleId } from '../styles';
 import type { StyleFocus, StyleTier } from '../styleFocus';
+import { BOUNDARY_DEFAULTS } from '../registry/owner';
 import { localDayOf } from '../localDay';
 
 export type MatrixGroup = 'major' | 'minor';
@@ -123,7 +124,7 @@ const shapeCache = new Map<string, CellShape[]>();
 
 type ShapeOpts = { jazz?: boolean; groups?: MatrixGroup[]; licks?: Lick[]; instrument?: LadderInst; focus?: StyleFocus };
 /** The ladder openKeyRungs reads when none is given (review 1, N1: one shape for "none" and its default). */
-const LADDER_DEFAULT: LadderInst = 'piano';
+const LADDER_DEFAULT: LadderInst = BOUNDARY_DEFAULTS.instrumentDefault;
 const shapeKey = (fams: FamilyDef[], tier: number, opts: ShapeOpts): string => {
   const groups = opts.groups ?? (tier >= MINOR_FROM_TIER ? ['major', 'minor'] : ['major']);
   // block G (phase 4): the pool's licks are part of the shape (an own lick's notes too: an edit rebuilds it)

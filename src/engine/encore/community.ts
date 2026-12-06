@@ -15,6 +15,7 @@ import { PASS_SHARE, PASS_TAKES, PASS_DAYS } from '../drills/ladder';
 import { assignmentOf, decodePhraseRef, encodePhraseRef, lickFromAssignment, refBytes, type PhraseAssignment } from './assign';
 import { bestTempo, daysPractised, finalHand, itemOf, keysNeeded, NPS_CEIL, onsetsPerBeat, phraseBars, phraseItemId, planOf, passedKeys, PHRASE_PREFIX, type Hand } from './phrase';
 import { ageOf } from '../privacy';
+import { BOUNDARY_DEFAULTS } from '../registry/owner';
 
 type T2 = { en: string; he: string };
 const mod = (n: number) => ((n % 12) + 12) % 12;
@@ -306,13 +307,13 @@ export function takeDigest(t: TakeTrace | null): string {
 }
 
 /** All the item ids of a phrase on an instrument (12 keys × the final hand). */
-export const phraseItemIds = (l: Lick, inst: LickInstrument = 'piano', hand: Hand = finalHand(l)): string[] => Array.from({ length: 12 }, (_, k) => phraseItemId(l, inst, k, hand));
+export const phraseItemIds = (l: Lick, inst: LickInstrument = BOUNDARY_DEFAULTS.instrumentDefault, hand: Hand = finalHand(l)): string[] => Array.from({ length: 12 }, (_, k) => phraseItemId(l, inst, k, hand));
 
 /**
  * The result from the drill engine's items (only measured takes create items) and the kept takes of the phrase.
  * null = nothing measured at tempo yet (free-time takes alone never post).
  */
-export function challengeResult(l: Lick, items: Record<string, ItemState>, inst: LickInstrument = 'piano', traces: readonly TakeTrace[] = []): ChallengeResult | null {
+export function challengeResult(l: Lick, items: Record<string, ItemState>, inst: LickInstrument = BOUNDARY_DEFAULTS.instrumentDefault, traces: readonly TakeTrace[] = []): ChallengeResult | null {
   const hand = finalHand(l);
   let takes = 0;
   let acc = 0;

@@ -16,9 +16,10 @@ import { analyzeTake } from '../drills/analyze';
 import type { GFrame } from '../drills/guitarAnalyze';
 import type { Piece, PieceHand } from './score';
 import { guitarScoreNotes } from './guitarMic';
+import type { PieceInstrumentId as RegistryPieceInstrumentId } from '../registry';
 
 type Bi = { en: string; he: string };
-export type PieceInstrumentId = 'piano' | 'guitar';
+export type PieceInstrumentId = RegistryPieceInstrumentId;
 export type TakeSrc = 'midi' | 'mic';
 
 export interface PieceInstrument {

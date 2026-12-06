@@ -21,6 +21,7 @@ import { drillInst, type TierInst } from './tierBounds';
 import { stretchSwitches } from './switchMeasure';
 import { stageKnown } from './achievement';
 import { cleanAt, reachedOf } from './reached';
+import { BOUNDARY_DEFAULTS } from '../registry/owner';
 
 export type StageKind = 'coord' | 'speed';
 export type RungWhat = 'scale' | 'thirds' | 'triads' | 'sevenths' | 'other';
@@ -94,14 +95,14 @@ export const COMFORT = 0.9;
 export const MAX_JUMP = 1.1;
 
 const clampTier = (t: number) => Math.max(0, Math.min(8, Math.round(t)));
-export const benchNps = (tier: number, inst: TierInst = 'piano') => BENCH_BY[inst][clampTier(tier)];
-export const speedNps = (tier: number, inst: TierInst = 'piano') => SPEED_BY[inst][clampTier(tier)];
-export const probeNps = (tier: number, inst: TierInst = 'piano') => Math.max(PROBE_NPS, Math.round(0.6 * benchNps(tier, inst) * 100) / 100);
+export const benchNps = (tier: number, inst: TierInst = BOUNDARY_DEFAULTS.instrumentDefault) => BENCH_BY[inst][clampTier(tier)];
+export const speedNps = (tier: number, inst: TierInst = BOUNDARY_DEFAULTS.instrumentDefault) => SPEED_BY[inst][clampTier(tier)];
+export const probeNps = (tier: number, inst: TierInst = BOUNDARY_DEFAULTS.instrumentDefault) => Math.max(PROBE_NPS, Math.round(0.6 * benchNps(tier, inst) * 100) / 100);
 /**
  * §2.5: an nps rung's target at tier t = the instrument's bench at t × the material's factor (arpeggios: piano 0.78,
  * guitar 0.8, bass 1.0; blocked octaves: piano 0.63). Piano arpeggios: T3 2.57 … T8 5.46; octaves: T5 3.0 … T8 4.41.
  */
-export const rungTargetNps = (tier: number, inst: TierInst = 'piano', factor = 1): number => r2(benchNps(tier, inst) * factor);
+export const rungTargetNps = (tier: number, inst: TierInst = BOUNDARY_DEFAULTS.instrumentDefault, factor = 1): number => r2(benchNps(tier, inst) * factor);
 const r2 = (x: number) => Math.round(x * 100) / 100;
 
 /** The exercise kind ('scales:scale', 'k-sharm:hl-3b'): the probe runs once per kind, free time once per rung. */
@@ -168,7 +169,7 @@ export const kindOrOwn = (kind: number, own: number): number => (own > 0 ? own :
  * (1.0 nps, or the scale's comfort this session for a harmonised rung), never above the tier benchmark. Owner 2026-11-26:
  * a player's own clean tempo is never held under the tier benchmark (it kept every session at ♪54 for three days).
  */
-export function comfortNps(items: Record<string, ItemState>, key: string, npb: number, tier: number, target = Infinity, fresh = FRESH_NPS, inst: TierInst = 'piano', /** The item's own last clean speed (ownCleanNps), 0 = none. */ own = 0): number {
+export function comfortNps(items: Record<string, ItemState>, key: string, npb: number, tier: number, target = Infinity, fresh = FRESH_NPS, inst: TierInst = BOUNDARY_DEFAULTS.instrumentDefault, /** The item's own last clean speed (ownCleanNps), 0 = none. */ own = 0): number {
   const last = kindOrOwn(lastCleanNps(items, key, npb), own);
   return r2(last > 0 ? Math.min(target, Math.max(0.6, last * COMFORT)) : Math.min(fresh, benchNps(tier, inst), target));
 }

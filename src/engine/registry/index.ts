@@ -27,6 +27,12 @@ interface DefBase {
   readonly inLadderInst: boolean; // LadderInst ×2, TierInst, SubInst
   readonly inKeyInstrument: boolean;
   readonly inLickInstrument: boolean;
+  // step 5 (§4.4): the rest of today's instrument unions, each from its flag
+  readonly inTuneInst: boolean; // TuneInst (tuneUp.ts)
+  readonly inNeckInstrument: boolean; // ⊆ NeckInstrument (fretboard.ts: a tuning-table type, not derived)
+  readonly inHeadInstrument: boolean; // HeadInstrument (heads.ts)
+  readonly inDrillCreatorInst: boolean; // Inst (DrillCreator.tsx, SoloChorus.tsx)
+  readonly inPartnerInstrument: boolean; // InstrumentId (partner/counts.ts)
   readonly piece: string | null; // PieceInstrumentId
 }
 export type InstrumentDef = { [K in Kind]: DefBase & { readonly kind: K; readonly itemInput: KindInput[K] } }[Kind];
@@ -52,24 +58,29 @@ export interface CourseEntry {
   readonly areas: readonly DomainId[];
   /** The skills the course's own Find my level measures; null = a sectioned test (COURSE_PLACEMENT_SKILLS, step 2). */
   readonly placementSkills: readonly SkillId[] | null;
+  // step 5 (§4.4): the course unions, each from its flag
+  readonly playbackGames: boolean; // PlaybackInst (instGames.ts), RiffInstrument (riffEcho.ts): course ids
+  readonly channel: boolean; // ChannelCourse (snapshot.ts)
+  readonly drills: boolean; // DrillCourse (drillAreas.ts)
 }
 
 export const INSTRUMENT_DEFS = {
-  piano: { kind: 'keyboard', storedAs: 'piano', variantOf: null, inLadderInst: true, inKeyInstrument: true, inLickInstrument: true, piece: 'piano', itemInput: 'keys' },
-  organ: { kind: 'keyboard', storedAs: 'piano', variantOf: 'piano', inLadderInst: false, inKeyInstrument: false, inLickInstrument: false, piece: null, itemInput: 'keys' },
-  guitar: { kind: 'strings-on-neck', storedAs: 'guitar', variantOf: null, inLadderInst: true, inKeyInstrument: true, inLickInstrument: true, piece: 'guitar', itemInput: 'guitar' },
-  bass: { kind: 'strings-on-neck', storedAs: 'bass', variantOf: null, inLadderInst: true, inKeyInstrument: true, inLickInstrument: true, piece: null, itemInput: 'guitar' },
-  upright: { kind: 'strings-on-neck', storedAs: 'bass', variantOf: 'bass', inLadderInst: false, inKeyInstrument: false, inLickInstrument: false, piece: null, itemInput: 'guitar' },
-  drums: { kind: 'kit', storedAs: 'drums', variantOf: null, inLadderInst: false, inKeyInstrument: false, inLickInstrument: false, piece: null, itemInput: 'drums' },
-  voice: { kind: 'voice', storedAs: null, variantOf: null, inLadderInst: false, inKeyInstrument: true, inLickInstrument: true, piece: null, itemInput: 'sung' },
+  piano: { inTuneInst: false, inNeckInstrument: false, inHeadInstrument: true, inDrillCreatorInst: true, inPartnerInstrument: true, kind: 'keyboard', storedAs: 'piano', variantOf: null, inLadderInst: true, inKeyInstrument: true, inLickInstrument: true, piece: 'piano', itemInput: 'keys' },
+  organ: { inTuneInst: false, inNeckInstrument: false, inHeadInstrument: false, inDrillCreatorInst: false, inPartnerInstrument: false, kind: 'keyboard', storedAs: 'piano', variantOf: 'piano', inLadderInst: false, inKeyInstrument: false, inLickInstrument: false, piece: null, itemInput: 'keys' },
+  guitar: { inTuneInst: true, inNeckInstrument: true, inHeadInstrument: true, inDrillCreatorInst: true, inPartnerInstrument: true, kind: 'strings-on-neck', storedAs: 'guitar', variantOf: null, inLadderInst: true, inKeyInstrument: true, inLickInstrument: true, piece: 'guitar', itemInput: 'guitar' },
+  bass: { inTuneInst: true, inNeckInstrument: true, inHeadInstrument: false, inDrillCreatorInst: true, inPartnerInstrument: true, kind: 'strings-on-neck', storedAs: 'bass', variantOf: null, inLadderInst: true, inKeyInstrument: true, inLickInstrument: true, piece: null, itemInput: 'guitar' },
+  upright: { inTuneInst: false, inNeckInstrument: false, inHeadInstrument: false, inDrillCreatorInst: false, inPartnerInstrument: false, kind: 'strings-on-neck', storedAs: 'bass', variantOf: 'bass', inLadderInst: false, inKeyInstrument: false, inLickInstrument: false, piece: null, itemInput: 'guitar' },
+  drums: { inTuneInst: false, inNeckInstrument: false, inHeadInstrument: false, inDrillCreatorInst: false, inPartnerInstrument: true, kind: 'kit', storedAs: 'drums', variantOf: null, inLadderInst: false, inKeyInstrument: false, inLickInstrument: false, piece: null, itemInput: 'drums' },
+  voice: { inTuneInst: false, inNeckInstrument: false, inHeadInstrument: false, inDrillCreatorInst: false, inPartnerInstrument: true, kind: 'voice', storedAs: null, variantOf: null, inLadderInst: false, inKeyInstrument: true, inLickInstrument: true, piece: null, itemInput: 'sung' },
 } as const satisfies { readonly [I in InstrumentId]: InstrumentDef };
 
 const T = (en: string, he: string): T2 => ({ en, he });
 export const COURSE_DEFS = {
   ear: { modes: [{ id: 'ear', instrument: null, name: T('Ear', 'שמיעה'), fromSetting: null }], familyPrefixes: [], familyIds: [], testCourse: false, topTier: 8, areas: ['pitch', 'time', 'memory', 'reading'],
     placementSkills: ['degrees', 'intervals', 'pitch', 'absolute', 'chords', 'cadences', 'modes', 'rhythm-dictation', 'rhythm-reading', 'tempo', 'meter', 'sequences', 'rhythm', 'form', 'notes', 'theory', 'sight', 'dictation', 'transpose', 'expression'],
+    playbackGames: false, channel: false, drills: false,
   },
-  voice: { modes: [{ id: 'voice', instrument: 'voice', name: T('Voice', 'קול'), fromSetting: null }], familyPrefixes: ['v-'], familyIds: [], testCourse: true, topTier: 7, areas: ['voice'], placementSkills: null },
+  voice: { modes: [{ id: 'voice', instrument: 'voice', name: T('Voice', 'קול'), fromSetting: null }], familyPrefixes: ['v-'], familyIds: [], testCourse: true, topTier: 7, areas: ['voice'], placementSkills: null, playbackGames: false, channel: false, drills: false },
   keys: {
     modes: [
       { id: 'piano', instrument: 'piano', name: T('Piano', 'פסנתר'), fromSetting: null },
@@ -81,8 +92,11 @@ export const COURSE_DEFS = {
     topTier: 8,
     areas: ['instrument'],
     placementSkills: null,
+    playbackGames: true,
+    channel: true,
+    drills: true,
   },
-  guitar: { modes: [{ id: 'guitar', instrument: 'guitar', name: T('Guitar', 'גיטרה'), fromSetting: null }], familyPrefixes: ['g-'], familyIds: [], testCourse: true, topTier: 8, areas: ['instrument'], placementSkills: null },
+  guitar: { modes: [{ id: 'guitar', instrument: 'guitar', name: T('Guitar', 'גיטרה'), fromSetting: null }], familyPrefixes: ['g-'], familyIds: [], testCourse: true, topTier: 8, areas: ['instrument'], placementSkills: null, playbackGames: true, channel: true, drills: true },
   bass: {
     modes: [
       { id: 'electric', instrument: 'bass', name: T('Electric bass', 'בס חשמלי'), fromSetting: null },
@@ -94,8 +108,11 @@ export const COURSE_DEFS = {
     topTier: 8,
     areas: ['instrument'],
     placementSkills: null,
+    playbackGames: true,
+    channel: true,
+    drills: true,
   },
-  drums: { modes: [{ id: 'kit', instrument: 'drums', name: T('Drum kit', 'מערכת תופים'), fromSetting: null }], familyPrefixes: ['d-'], familyIds: [], testCourse: true, topTier: 8, areas: ['instrument', 'time'], placementSkills: null },
+  drums: { modes: [{ id: 'kit', instrument: 'drums', name: T('Drum kit', 'מערכת תופים'), fromSetting: null }], familyPrefixes: ['d-'], familyIds: [], testCourse: true, topTier: 8, areas: ['instrument', 'time'], placementSkills: null, playbackGames: false, channel: true, drills: true },
 } as const satisfies { readonly [C in CourseId]: CourseEntry };
 
 /** Families with no owner course or instrument (D4): the player's own drills, transcriptions and the lick book. */
@@ -110,18 +127,19 @@ export type KnownGap = (typeof KNOWN_GAPS)[number];
 // derived unions (D7): `as const satisfies`, not an annotation, so the literal flags survive
 type Defs = typeof INSTRUMENT_DEFS;
 type CDefs = typeof COURSE_DEFS;
-type Flag = 'inLadderInst' | 'inKeyInstrument' | 'inLickInstrument';
+export type Flag = 'inLadderInst' | 'inKeyInstrument' | 'inLickInstrument' | 'inTuneInst' | 'inNeckInstrument' | 'inHeadInstrument' | 'inDrillCreatorInst' | 'inPartnerInstrument';
 /** The union key of an instrument: storedAs ?? id (voice → 'voice'; SAX sax / tenor → 'sax'). */
 export type UnionKey<I extends InstrumentId> = Defs[I]['storedAs'] extends string ? Defs[I]['storedAs'] : I;
 export type IdsIn<F extends Flag> = { [I in InstrumentId]: Defs[I][F] extends true ? UnionKey<I> : never }[InstrumentId];
-export type CourseWith<F extends 'testCourse'> = { [C in CourseId]: CDefs[C][F] extends true ? C : never }[CourseId];
+export type CourseFlag = 'testCourse' | 'playbackGames' | 'channel' | 'drills';
+export type CourseWith<F extends CourseFlag> = { [C in CourseId]: CDefs[C][F] extends true ? C : never }[CourseId];
 export type HubInst = NonNullable<Defs[InstrumentId]['storedAs']>;
 export type PieceInstrumentId = NonNullable<Defs[InstrumentId]['piece']>;
 export type ItemInput = Defs[InstrumentId]['itemInput'];
 
 /** Row rule: a variant has no union flag of its own and is stored as its main instrument. */
 type VariantOk<I extends InstrumentId> = Defs[I]['variantOf'] extends InstrumentId
-  ? [Defs[I]['inLadderInst'] | Defs[I]['inKeyInstrument'] | Defs[I]['inLickInstrument']] extends [false]
+  ? [Defs[I][Flag]] extends [false]
     ? [Defs[I]['storedAs']] extends [Defs[Defs[I]['variantOf']]['storedAs']]
       ? true
       : false
@@ -151,10 +169,18 @@ export const typeChecks: [
   Equals<CourseWith<'testCourse'>, 'keys' | 'guitar' | 'bass' | 'drums' | 'voice'>,
   Equals<PieceInstrumentId, 'piano' | 'guitar'>,
   Equals<ItemInput, 'keys' | 'guitar' | 'sung' | 'drums'>,
+  Equals<IdsIn<'inTuneInst'>, 'guitar' | 'bass'>,
+  Equals<IdsIn<'inNeckInstrument'>, 'guitar' | 'bass'>,
+  Equals<IdsIn<'inHeadInstrument'>, 'piano' | 'guitar'>,
+  Equals<IdsIn<'inDrillCreatorInst'>, 'piano' | 'guitar' | 'bass'>,
+  Equals<IdsIn<'inPartnerInstrument'>, 'piano' | 'guitar' | 'bass' | 'drums' | 'voice'>,
+  Equals<CourseWith<'playbackGames'>, 'keys' | 'guitar' | 'bass'>,
+  Equals<CourseWith<'channel'>, 'keys' | 'guitar' | 'bass' | 'drums'>,
+  Equals<CourseWith<'drills'>, 'keys' | 'guitar' | 'bass' | 'drums'>,
   Equals<AllVariantsOk, true>,
   Equals<AllMainRowsOk, true>,
   Equals<AllMainIdsOk, true>,
-] = [true, true, true, true, true, true, true, true, true, true, true];
+] = [true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true];
 
 // @ts-expect-error: a course id without a row does not compile (CR-TYPE-3)
 export const missingRow: { readonly [C in CourseId | 'sax']: CourseEntry } = COURSE_DEFS;

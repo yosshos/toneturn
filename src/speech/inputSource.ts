@@ -11,11 +11,12 @@ import { isDrumDrill, isGuitarDrill } from '../engine/drills/events';
 import { COMPUTER_KEYS_NAME } from './computerKeys';
 import { midi } from './midi';
 import { guitarInputPref } from './guitarInput';
+import type { ItemInput as RegistryItemInput } from '../engine/registry';
 
 /** The player's input preference on this device (Settings → MIDI): auto = MIDI when connected, otherwise the mic. */
 export type MidiPref = 'auto' | 'midi' | 'mic';
 /** What an item is played on, for the input decision (drums and voice keep their own rules). */
-export type ItemInput = 'keys' | 'guitar' | 'sung' | 'drums';
+export type ItemInput = RegistryItemInput;
 export type InputReason = 'connected' | 'no-keyboard' | 'unsupported' | 'pref-mic' | 'guitar-mic' | 'sung' | 'kit-mic';
 
 export interface InputState {

@@ -3,7 +3,7 @@
 // KNOWN_GAP (index.ts), marked at its branch, and fixed alone in step 13. Imports at runtime only ./index (CR-IMPORT-1);
 // never a catalogue, an adapter or a table. A prefix check here is `startsWith(<registry prefix>)`, so the R3 ratchets see
 // no course prefix outside the registry.
-import { COURSE_DEFS, COURSE_IDS, INSTRUMENT_DEFS, INSTRUMENT_IDS, UNOWNED_FAMILIES, type CourseEntry, type CourseId, type HubInst, type IdsIn, type InstrumentDef, type InstrumentId, type KnownGap } from './index';
+import { COURSE_DEFS, COURSE_IDS, INSTRUMENT_DEFS, INSTRUMENT_IDS, UNOWNED_FAMILIES, type CourseEntry, type CourseId, type Flag, type HubInst, type IdsIn, type InstrumentDef, type InstrumentId, type KnownGap } from './index';
 
 type KeyInst = IdsIn<'inKeyInstrument'>; // not keyMastery's KeyInstrument (that one derives from here)
 type Fam = { family: string };
@@ -222,6 +222,11 @@ export const BOUNDARY_DEFAULTS = {
   chainInstDefault: 'piano',
   /** A Drill instrument with no course (drillAreas.ts drillCourseOf). */
   drillCourseDefault: 'keys',
+  /** An instrument nobody gave (step 4, §2.3): the piano-first parameter defaults (`inst = …` of the Encore, ladder, tier and
+   *  lick functions) and a stored settings.instrument that is no lick / neck instrument. Today's value, named. */
+  instrumentDefault: 'piano',
+  /** A course with no sound of its own in the play-back and riff games (ear, voice, drums): the keys sound. */
+  soundCourseDefault: 'keys',
 } as const;
 
 /** D5: in development and tests an unregistered id throws; in production it is logged and passed through (today's value). */
@@ -252,10 +257,55 @@ export function familyInstrumentOf(instruments: readonly string[]): HubInst {
 }
 /** The union keys of the instruments with a flag, in registry order (step 4: the rule lists of §2.2.3 derive from here;
  *  LICK_INSTRUMENTS = idsIn('inLickInstrument') = piano, guitar, bass, voice). */
-export function idsIn<F extends 'inLadderInst' | 'inKeyInstrument' | 'inLickInstrument'>(flag: F): IdsIn<F>[] {
+export function idsIn<F extends Flag>(flag: F): IdsIn<F>[] {
   return INSTRUMENT_IDS.filter((i) => INSTRUMENT_DEFS[i][flag]).map(unionKey) as IdsIn<F>[];
 }
 /** The Drill hubs (HubInst), in registry order: the main instruments stored under their own id (piano, guitar, bass, drums). */
 export const HUB_INSTRUMENTS: readonly HubInst[] = INSTRUMENT_IDS.filter((i) => INSTRUMENT_DEFS[i].variantOf === null && INSTRUMENT_DEFS[i].storedAs === i) as HubInst[];
 export const courseEntry = (c: CourseId): CourseEntry => COURSE_DEFS[mustCourse(c)];
+/** A per-course table mapped value by value, in the table's own key order (step 6: no cast to a course record at
+ *  the call site; tsc sees a full table in and a full table out). */
+export function mapCourses<T, U>(t: { readonly [C in CourseId]: T }, f: (v: T, c: CourseId) => U): { [C in CourseId]: U } {
+  const out: Partial<{ [C in CourseId]: U }> = {};
+  for (const c of Object.keys(t) as CourseId[]) out[c] = f(t[c], c);
+  return out as { [C in CourseId]: U };
+}
+
+// ── step 4 (c): the ternary chains that classify (§2.3), each today's answer, from the registry ──
+type LickInst = IdsIn<'inLickInstrument'>;
+type NeckCourse = { [C in CourseId]: (typeof COURSE_DEFS)[C]['modes'][0]['instrument'] extends infer I ? (I extends InstrumentId ? ((typeof INSTRUMENT_DEFS)[I]['kind'] extends 'strings-on-neck' ? C : never) : never) : never }[CourseId];
+const isCourse = (c: unknown): c is CourseId => typeof c === 'string' && Object.prototype.hasOwnProperty.call(COURSE_DEFS, c);
+const LICK_KEYS: readonly string[] = idsIn('inLickInstrument');
+/** The stored instrument of a course's main mode (keys → piano, guitar, bass, drums), or null (ear, voice, jazz, unknown). */
+export const courseStored = (c: string | null | undefined): HubInst | null => (isCourse(c) ? mainStored(c) : null);
+/** The lick instrument of a course's main mode (keys → piano, guitar, bass, voice), or null (ear, drums, jazz, unknown). */
+export function courseLick(c: string | null | undefined): LickInst | null {
+  if (!isCourse(c)) return null;
+  const i = mainInstrument(c);
+  return i && INSTRUMENT_DEFS[i].inLickInstrument ? (unionKey(i) as LickInst) : null;
+}
+/** A stored value that is a lick instrument (piano, guitar, bass, voice), or null. */
+export const lickStored = (v: string | null | undefined): LickInst | null => (v != null && LICK_KEYS.includes(v) ? (v as LickInst) : null);
+/** A stored value naming a main strings-on-neck instrument (guitar, bass), or null. */
+export function neckStored(v: string | null | undefined): NeckStored | null {
+  const i = storedRow(v ?? undefined);
+  return i && INSTRUMENT_DEFS[i].kind === 'strings-on-neck' && INSTRUMENT_DEFS[i].storedAs === i ? (i as NeckStored) : null;
+}
+/** A course whose main instrument is strings on a neck (guitar, bass), or null. */
+export const neckCourse = (c: string | null | undefined): NeckCourse | null => (isCourse(c) && neckStored(courseStored(c)) ? (c as NeckCourse) : null);
+/** The item input a Drill hub listens to (piano → keys, guitar / bass → guitar, drums → drums); any other value reads the
+ *  default instrument's (keys). */
+export const hubItemInput = (v: string | null | undefined): (typeof INSTRUMENT_DEFS)[HubInst]['itemInput'] => {
+  const hub = HUB_INSTRUMENTS.find((h) => h === v);
+  return INSTRUMENT_DEFS[hub ?? BOUNDARY_DEFAULTS.instrumentDefault].itemInput;
+};
+/** Rule list `all-but-ear` (§2.2.3): the courses whose main mode plays an instrument, registry order (path.ts
+ *  PLAYING_COURSES; read with includes only). */
+export const PLAYING_COURSES: CourseId[] = COURSE_IDS.filter((c) => mainInstrument(c) !== null);
+/** Rule list `all-but-drums` (§2.2.3): the courses whose main instrument is not a kit (ear included), registry order
+ *  (repLibrary.ts STD_COURSES, IMPROV_COURSES; read with includes only). */
+export const NON_KIT_COURSES: CourseId[] = COURSE_IDS.filter((c) => {
+  const i = mainInstrument(c);
+  return i === null || INSTRUMENT_DEFS[i].kind !== 'kit';
+});
 

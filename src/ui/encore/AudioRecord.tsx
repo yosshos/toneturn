@@ -17,6 +17,7 @@ import { recordingPrefs, saveTake } from '../../storage/recordings';
 import { listenLoop } from '../listenLoop';
 import { piano } from '../services';
 import { Conf, KeyB, Tempo, type Lang } from './bits';
+import { INSTRUMENT_NAME } from '../../engine/instrumentRanges';
 
 type Head = (title: React.ReactNode, sub?: React.ReactNode, back?: () => void, extra?: React.ReactNode) => React.ReactNode;
 
@@ -26,7 +27,7 @@ const TRACE_MS = 8000;
 const nav = (path: string) => {
   location.hash = `/encore${path ? `/${path}` : ''}`;
 };
-const NAME: Record<LickInstrument, { en: string; he: string }> = { piano: { en: 'Piano', he: 'פסנתר' }, guitar: { en: 'Guitar', he: 'גיטרה' }, bass: { en: 'Bass', he: 'בס' }, voice: { en: 'Voice', he: 'קול' } };
+const NAME: Record<LickInstrument, { en: string; he: string }> = INSTRUMENT_NAME;
 const midiOf = (hz: number) => 69 + 12 * Math.log2(hz / 440);
 
 export function AudioRecordMode({ lang, head, inst, onMidi }: { lang: Lang; head: Head; inst: LickInstrument; onMidi?: () => void }) {

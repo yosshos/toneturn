@@ -439,7 +439,7 @@ export interface JazzLeg {
 const BH_SND: Snd = snd(ch([48, 60, 64, 67, 69], 0, 0.42, 0.45), ch([47, 59, 62, 65, 68], 0.45, 0.42, 0.45), ch([48, 60, 64, 67, 69], 0.9, 0.7, 0.45));
 const COMP_SND: Snd = snd(ch([53, 59, 64], 0, 0.2, 0.5), ch([53, 59, 64], 0.53, 0.3, 0.5), { p: [['ride', 0], ['ride', 0.4], ['ride', 0.53], ['ride', 0.8]] });
 const SWING_SND: Snd = { p: [['ride', 0], ['ride', 0.4], ['ride', 0.667], ['ride', 0.8], ['ride', 1.2], ['ride', 1.467]] };
-export const JAZZ_LEG: Partial<Record<CourseId, JazzLeg>> = {
+export const JAZZ_LEG: Record<CourseId, JazzLeg> = {
   ear: {
     station: { ref: { topic: 'bh-convert' }, glyph: 'sixdim', name: { he: 'הרמוניה של ג׳אז', en: 'Jazz harmony' }, desc: { he: 'בארי האריס, ריהרמוניזציה', en: 'Barry Harris, reharmonising' }, say: { he: 'ובסוף, ההרמוניה של ג׳אז: בארי האריס וריהרמוניזציה.', en: 'And at the top, jazz harmony: Barry Harris and reharmonising.' }, snd: BH_SND },
     then: { he: 'בדרך: הרמוניה בתנועה, זיכרון, גרוב וקריאה', en: 'On the way: harmony moves, memory, groove and reading' },
@@ -847,7 +847,7 @@ export const UNIT_THEMES: Record<string, UnitThemeCopy> = {
 };
 
 /** Courses whose units are mostly playing (technique / vocal families): a course-level what and a why per section. */
-export const COURSE_UNIT: Partial<Record<CourseId, { what: T2; whatSay: T2; why: Record<Section, T2> }>> = {
+export const COURSE_UNIT: Record<CourseId, { what: T2; whatSay: T2; why: Record<Section, T2> } | null> = {
   keys: {
     what: { he: 'ליד הפסנתר: טכניקה, אוזן וקריאה, קצת מכל אחד.', en: 'At the piano: technique, ear and reading, a little of each.' },
     whatSay: { he: 'ביחידה הזאת, טכניקה, אוזן וקריאה ליד הפסנתר.', en: 'This unit: technique, ear and reading at the piano.' },
@@ -898,6 +898,7 @@ export const COURSE_UNIT: Partial<Record<CourseId, { what: T2; whatSay: T2; why:
       advanced: { he: 'שליטה בקול משחררת אתכם לאלתר.', en: 'Control of your voice frees you to improvise.' },
     },
   },
+  ear: null,
 };
 
 /**
@@ -999,10 +1000,13 @@ export const TOP_UNIT_COPY: Record<TopUnit, { title: T2; what: T2; whatSay: T2; 
   },
 };
 /** The families that make a unit a top unit of its course (most of its technique steps in them). */
-const TOP_UNIT_FAMILIES: Partial<Record<CourseId, [TopUnit, RegExp][]>> = {
+const TOP_UNIT_FAMILIES: Record<CourseId, [TopUnit, RegExp][] | null> = {
   keys: [['switching', /^k-switch-[1-5]$/], ['lines-tempo', /^(k-hlfast)-/], ['harris-top', /^(k-sharm-(2[1-9]|3\d|4[0-2])|harris-(1[5-9]|2\d))$/]],
   guitar: [['lines-tempo', /^(g-hlfast)-/], ['harris-top', /^g-harris-(1[0-3]|[7-9])$/], ['sequences', /^g-(picking-1[1-3]|legato-(9|10))$/]],
   bass: [['duo', /^b-walk-2[23]$/], ['walk-top', /^(b-cadlib-[56]|b-walk-1[1368])$/]],
+  ear: null,
+  voice: null,
+  drums: null,
 };
 /** The top unit a playing course's unit is (its steps' level ids), else undefined: half or more of its level steps. */
 export function topUnitOf(course: CourseId, levelIds: readonly string[]): TopUnit | undefined {

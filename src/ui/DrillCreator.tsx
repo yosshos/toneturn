@@ -44,9 +44,10 @@ import { DrillStaff, DrillTab } from './DrillTake';
 import { piano } from './services';
 import { midi } from '../speech/midi';
 import { Icon } from './icons';
+import type { IdsIn } from '../engine/registry';
 
 type Lang = 'he' | 'en';
-type Inst = 'piano' | 'guitar' | 'bass';
+export type Inst = IdsIn<'inDrillCreatorInst'>;
 
 export interface DrillCreatorProps {
   lang: Lang;

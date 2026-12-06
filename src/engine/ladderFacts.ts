@@ -17,6 +17,7 @@ import { ladderStepById, stepCatalogue, stepStars, VOCAL_PROGRAMS, type PathFact
 import { testedLevelIds } from './drills/levelTest';
 import { voiceStartNow } from './voiceFamilies';
 import { inChannel, STEP_CHANNEL, stepChannelOf, type StepChannel } from './stepChannel';
+import { courseStored } from './registry/owner';
 
 let DIFFS: Map<string, number> | null = null;
 /** A technique level's path rating (its placement by difficulty, levelPlacement.ts / path.ts). */
@@ -55,7 +56,7 @@ export function pathGuitarAddOns(ds: Pick<DrillSettings, 'guitarAddOns' | 'guita
  */
 export function ladderFamiliesFor(course: CourseId, _ds: DrillSettings, bassTuning?: string, drumMic?: DrumMic): string[] {
   if (course === 'voice') return VOCAL_PROGRAMS.map((p) => p.id);
-  const instrument = course === 'keys' ? 'piano' : course === 'guitar' ? 'guitar' : course === 'bass' ? 'bass' : course === 'drums' ? 'drums' : null;
+  const instrument = courseStored(course);
   if (!instrument) return [];
   // The upright track only for an upright / fretless bass (BASS_AUDIT B16); its families otherwise stay in Drills.
   const upright = bassTuning === 'upright' || bassTuning === 'bass-fretless';
@@ -87,7 +88,7 @@ export function styleHiddenLevels(course: CourseId, focus: StyleFocus): string[]
   return out;
 }
 function styleHiddenUncached(course: CourseId, focus: StyleFocus): string[] {
-  const inst = course === 'keys' ? 'piano' : course === 'guitar' ? 'guitar' : course === 'bass' ? 'bass' : course === 'drums' ? 'drums' : null;
+  const inst = courseStored(course);
   if (!inst) return [];
   const fams = inst === 'piano' ? catalog() : guitarCatalog().filter((f) => f.instruments.includes(inst));
   return fams.flatMap((f) => f.levels.filter((l) => pathStyleRank(focus, styleOfLevel(l, f)) < 0).map((l) => l.id));

@@ -387,7 +387,8 @@ export function literalKeys(src: string, name: string): string[] {
     if (depth === 1 && ch === ',') { expectKey = true; continue; }
     if (depth === 1 && expectKey && /[A-Za-z_$]/.test(ch)) {
       const m = /^([A-Za-z_$][\w$]*)\s*:/.exec(src.slice(i));
-      if (m) keys.push(m[1]);
+      // a `course: null` row (R1 step 6: a full Record with an explicit absent course) is not an entry
+      if (m && !/^\s*null\b/.test(src.slice(i + m[0].length))) keys.push(m[1]);
       expectKey = false;
       if (m) i += m[1].length - 1;
       continue;
@@ -397,7 +398,8 @@ export function literalKeys(src: string, name: string): string[] {
   return keys;
 }
 const staticKeys = (file: string, name: string) => () => literalKeys(read(file), name);
-const runtimeKeys = (t: object) => () => Object.keys(t);
+/** The keys with an entry: a `null` value is an explicit absent course (R1 step 6), not an entry. */
+const runtimeKeys = (t: object) => () => Object.entries(t).filter(([, v]) => v !== null).map(([k]) => k);
 
 const ALL: Presence = true;
 const PARTIAL_TABLES: PartialTable[] = [
@@ -425,7 +427,7 @@ const PARTIAL_TABLES: PartialTable[] = [
   { file: 'ui/dailyPlan.ts', name: 'CHAIN_INSTS', keys: staticKeys('ui/dailyPlan.ts', 'CHAIN_INSTS'), decl: { ear: na('not in DA_COURSES'), voice: na('vocalSource, no ladder chain'), keys: ALL, guitar: ALL, bass: ALL, drums: na('not in DA_COURSES') } },
   { file: 'ui/dailyPlan.ts', name: 'WARM_ROTATION', keys: staticKeys('ui/dailyPlan.ts', 'WARM_ROTATION'), decl: { ear: na('not in DA_COURSES'), voice: na('vocalSource warms up itself'), keys: ALL, guitar: ALL, bass: ALL, drums: na('not in DA_COURSES') } },
 ];
-/** The inline `({ keys: …, guitar: … } as Partial<Record<CourseId, number>>)[co]!` badge supplies: a missing course is NaN. */
+/** The inline `({ ear: null, keys: …, … } satisfies Record<CourseId, number | null>)[co] ?? NaN` badge supplies: a null course is NaN (step 6). */
 const BADGE_SUPPLY_ABSENT: Record<CourseId, Presence>[] = [
   { ear: na('no licks'), voice: na('vocal programs'), keys: ALL, guitar: ALL, bass: ALL, drums: na('no licks') },
   { ear: na('no technique items'), voice: na('vocal programs'), keys: ALL, guitar: ALL, bass: ALL, drums: ALL },
@@ -436,8 +438,8 @@ const BADGE_SUPPLY_ABSENT: Record<CourseId, Presence>[] = [
 const badgeSupplyKeys = (): string[][] =>
   read('engine/badgeCatalog.ts')
     .split('\n')
-    .filter((l) => /as Partial<Record<CourseId, number>>\)\[co\]/.test(l))
-    .map((l) => [...(/\(\{([^}]*)\}\s*as Partial/.exec(l)?.[1] ?? '').matchAll(/(\w+)\s*:/g)].map((m) => m[1]));
+    .filter((l) => /satisfies Record<CourseId, number \| null>\)\[co\]/.test(l))
+    .map((l) => [...(/\(\{([^}]*)\}\s*satisfies Record<CourseId, number \| null>/.exec(l)?.[1] ?? '').matchAll(/(\w+):\s*(?!\s|null\b)/g)].map((m) => m[1]));
 
 // ───────────────────────────── local instrument unions: one decision per course (compile-time) ─────────────────────────────
 
@@ -470,8 +472,6 @@ const UNION_ROWS = {
   bass: { TestCourse: 'bass', KeyInstrument: 'bass', LadderInst: 'bass', TuneLadderInst: 'bass', TierInst: 'bass', TuneInst: 'bass', NeckInstrument: 'bass', HeadInstrument: null, PlaybackInst: 'bass', LickInstrument: 'bass', SubInst: 'bass', PieceInstrumentId: null, RiffInstrument: 'bass', ChannelCourse: 'bass', PartnerInstrument: 'bass', ItemInput: 'guitar', DrillInst: 'bass', HubInst: 'bass' },
   drums: { TestCourse: 'drums', KeyInstrument: null, LadderInst: null, TuneLadderInst: null, TierInst: null, TuneInst: null, NeckInstrument: null, HeadInstrument: null, PlaybackInst: null, LickInstrument: null, SubInst: null, PieceInstrumentId: null, RiffInstrument: null, ChannelCourse: 'drums', PartnerInstrument: 'drums', ItemInput: 'drums', DrillInst: 'drums', HubInst: 'drums' },
 } satisfies Record<CourseId, UnionRow>;
-/** Unions that cannot be imported (not exported): checked by source scan only — R1 replaces them. */
-const UNEXPORTED_UNIONS = ['ui/drillAreas.ts DrillCourse', 'ui/DrillCreator.tsx Inst', 'ui/SoloChorus.tsx Inst'];
 
 // ───────────────────────────── family classifiers: today's answers, and the named wrong ones (SPEC-COURSE-REGISTRY §2.2.1) ─────────────────────────────
 // Eight classifier columns are computed for EVERY catalogue family (owner = the catalogue it is in) and for the edge ids
@@ -677,7 +677,9 @@ const RATCHETS: Record<string, { re: RegExp; scope?: Scope }> = {
   courseKeyedLiteral: { re: /\{\s*(?:ear|voice|keys|guitar|bass|drums|piano): [^{}\n]*?, (?:ear|voice|keys|guitar|bass|drums|piano): /g, scope: 'not-audio' },
 };
 /** Reviewed raises above the base ceilings (empty: none). */
-const RAISES: { ratchet: string; file: string; to: number; why: string }[] = [];
+const RAISES: { ratchet: string; file: string; to: number; why: string }[] = [
+  { ratchet: 'courseKeyedLiteral', file: 'engine/instrumentRanges.ts', to: 4, why: 'R1 step 6: the six register tables (one per file before, six in all) become one RANGES table with a row per use; the total falls from 6 to 4' },
+];
 /** Reviewed pattern edits against the base (stale once main has the new pattern). */
 const PATTERN_CHANGES: { ratchet: string; why: string }[] = [];
 /** Reviewed new ratchets the base does not have yet (stale once main has them). */
@@ -1066,13 +1068,11 @@ const LITERAL_LISTS: ListSite[] = [
   { file: 'engine/badgeMigrate.ts', anchor: 'const COURSES = ', name: 'COURSES (badges v1)', content: 'one-time legacy migration: a new course has no v1 data' },
   { file: 'ui/SettingsScreen.tsx', anchor: "'keys', 'strings', 'C', 'Bb'", name: 'instrument picker (transposition)', content: 'settings.instrument: transposition choices (C, Bb, Eb, F) beside a few instruments; sax maps to Eb / Bb through the saxType sync of SPEC-SAX, so no new option' },
   { file: 'engine/channelPlan.ts', anchor: 'export const RATED_COURSES = ', name: 'RATED_COURSES', decide: 'RATED_COURSES', space: 'course', why: 'self-rated channel start (CourseStart, Settings)' },
-  { file: 'engine/courses.ts', anchor: 'export const JAZZ_FOCUS_COURSES: CourseId[] = ', name: 'JAZZ_FOCUS_COURSES', rule: 'all' },
   { file: 'engine/registry/index.ts', anchor: 'export const COURSE_IDS = ', name: 'COURSE_IDS (the registry)', rule: 'all' },
   { file: 'engine/registry/index.ts', anchor: 'export const INSTRUMENT_IDS = ', name: 'INSTRUMENT_IDS (the registry)', content: 'the registry\'s own instrument rows: the source every instrument union derives from (SPEC-COURSE-REGISTRY §4.1)' },
   { file: 'engine/dailyAllocation.ts', anchor: 'export const DA_COURSES: readonly CourseId[] = ', name: 'DA_COURSES', decide: 'DA_COURSES', space: 'course', why: 'daily allocation (daSource)' },
   { file: 'engine/intakeVoice.ts', anchor: 'en: { none: [\'nothing\', \'none\', \'no\'], keys: ', i: 0, name: 'spoken intake words (keys)', content: 'words a learner says for an intake answer, not ids' },
   { file: 'engine/intakeVoice.ts', anchor: 'en: { none: [\'nothing\', \'none\', \'no\'], keys: [\'p', i: 1, name: 'spoken intake words (guitar)', content: 'words a learner says for an intake answer, not ids' },
-  { file: 'engine/path.ts', anchor: 'export const PLAYING_COURSES: CourseId[] = ', name: 'PLAYING_COURSES', rule: 'all-but-ear' },
   { file: 'engine/path.ts', anchor: 'out.push({ id: `tech:${lv.id}`, kind: \'tech\', ladder: { family: f.id, level: lv.level, ref: lv.id, instrument: \'', name: 'keys technique step forPlays', decide: 'keys only', space: 'plays', why: 'the piano technique ladder on the keys path' },
   { file: 'engine/path.ts', anchor: 'else out.push({ ...base, skill: \'instrument\', su', name: 'keys question step forPlays', decide: 'keys only', space: 'plays', why: 'the keys branch of the question-step builder' },
   { file: 'engine/path.ts', anchor: '\'rush-fretboard\': { domain: \'instrument\', skill:', name: 'game rush-fretboard forPlays', decide: 'game rush-fretboard', space: 'plays', why: 'which instruments see the game on the path' },
@@ -1088,10 +1088,8 @@ const LITERAL_LISTS: ListSite[] = [
   { file: 'engine/path.ts', anchor: 'enclosure: { domain: \'instrument\', skill: \'instr', name: 'game enclosure forPlays', decide: 'game enclosure', space: 'plays', why: 'which instruments see the game on the path' },
   { file: 'engine/path.ts', anchor: 'call5432: { domain: \'instrument\', skill: \'instru', name: 'game call5432 forPlays', decide: 'game call5432', space: 'plays', why: 'which instruments see the game on the path' },
   { file: 'engine/path.ts', anchor: 'staffrunner: { domain: \'instrument\', skill: \'ins', name: 'game staffrunner forPlays', decide: 'game staffrunner', space: 'plays', why: 'which instruments see the game on the path' },
-  { file: 'engine/pathBonus.ts', anchor: 'const PLAYS: Partial<Record<CourseId, string[]>>', name: 'PLAYS aliases', content: 'the intake answers that mean keys (\'keys\', \'piano\'); counted by partialRecord too' },
+  { file: 'engine/pathBonus.ts', anchor: 'const PLAYS: Record<CourseId, string[] | null>', name: 'PLAYS aliases', content: 'the intake answers that mean keys (\'keys\', \'piano\'); counted by partialRecord too' },
   { file: 'engine/repertoire.ts', anchor: 'export const REP_COURSES: RepCourse[] = ', name: 'REP_COURSES', rule: 'all+jazz' },
-  { file: 'engine/repLibrary.ts', anchor: 'const STD_COURSES: CourseId[] = ', name: 'STD_COURSES', rule: 'all-but-drums' },
-  { file: 'engine/repLibrary.ts', anchor: 'const IMPROV_COURSES: CourseId[] = ', name: 'IMPROV_COURSES', rule: 'all-but-drums' },
   { file: 'engine/repLibrary.ts', anchor: 'const TECH_COURSES: CourseId[] = ', name: 'TECH_COURSES', decide: 'TECH_COURSES', space: 'course', why: 'technique pieces in the library' },
   { file: 'engine/sessionIds.ts', anchor: 'export const SESSION_COURSES = ', name: 'SESSION_COURSES', rule: 'all' },
   { file: 'engine/snapshot.ts', anchor: 'export const CHANNEL_COURSES: ChannelCourse[] = ', name: 'CHANNEL_COURSES', decide: 'CHANNEL_COURSES', space: 'course', why: 'channel profile (snapshots, teacher view)' },
@@ -1357,21 +1355,24 @@ describe('R3 course wiring: every course is handled explicitly everywhere', () =
     expect(file.sites.reduce((a, x) => a + x.n * x.hits, 0)).toBe(APP_RATCHETS.reduce((a, r) => a + (ceil.ceilings[r]['ui/App.tsx'] ?? 0), 0));
   });
 
-  it('ratchet: every module-level Partial<Record<CourseId, …>> table is in the inventory', () => {
+  it('ratchet: every module-level partial course table (Partial<Record<CourseId, …>>, or since R1 step 6 a full Record with null rows) is in the inventory', () => {
+    /** Full tables with a null value that were never partial (not inventory rows). */
+    const FULL_WITH_NULL = ['engine/courses.ts COURSE_PLACEMENT_SKILLS'];
     const found: string[] = [];
     for (const f of srcFiles()) {
       const rel = relative(SRC, f).replace(/\\/g, '/');
-      for (const m of textOf(f).matchAll(/^(?:export )?const ([A-Za-z_]+): (?:Readonly<)?Partial<Record<CourseId/gm)) found.push(`${rel} ${m[1]}`);
+      for (const m of textOf(f).matchAll(/^(?:export )?const ([A-Za-z_]+): (?:Readonly<)?(?:Partial<Record<CourseId|Record<CourseId, .* \| null> = )/gm)) found.push(`${rel} ${m[1]}`);
     }
-    const listed = PARTIAL_TABLES.filter((t) => !['INSTR', 'CHAIN_INSTS', 'WARM_ROTATION', 'drillPrefix'].includes(t.name)).map((t) => `${t.file} ${t.name}`);
-    expect(found.sort()).toEqual(listed.sort());
+    // JAZZ_LEG and COURSE_TILE_CATS: full Records since step 6 (every course has a row)
+    const listed = PARTIAL_TABLES.filter((t) => !['INSTR', 'drillPrefix', 'JAZZ_LEG', 'COURSE_TILE_CATS'].includes(t.name)).map((t) => `${t.file} ${t.name}`);
+    expect(found.filter((x) => !FULL_WITH_NULL.includes(x)).sort()).toEqual(listed.sort());
     expect(badgeSupplyKeys().length).toBe(BADGE_SUPPLY_ABSENT.length);
   });
 
-  it('ratchet: the unexported instrument unions are still where the inventory says (R1 removes them)', () => {
-    for (const u of UNEXPORTED_UNIONS) {
+  it('R1 step 5: no instrument or course union is a literal any more (each derives from the registry; registryTypes checks it)', () => {
+    for (const u of ['ui/drillAreas.ts DrillCourse', 'ui/DrillCreator.tsx Inst', 'ui/SoloChorus.tsx Inst']) {
       const [file, name] = u.split(' ');
-      expect(read(file), u).toMatch(new RegExp(`type ${name} = '`));
+      expect(read(file), u).not.toMatch(new RegExp(`type ${name} = '`));
     }
   });
 

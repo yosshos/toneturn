@@ -4,9 +4,10 @@
 //   guitar ABRSM Guitar 2019 speed table (quavers), T8 = grade 8 × 1.2 [E] (§2.2)
 //   bass   RSL Bass 2018: flat 100 bpm 8ths from G6 to G8, so the bands are the RSL tempo steps only (§2.3)
 import type { Drill } from './types';
-import { specStoredAs } from '../registry/owner';
+import { BOUNDARY_DEFAULTS, specStoredAs } from '../registry/owner';
+import type { IdsIn } from '../registry';
 
-export type TierInst = 'piano' | 'guitar' | 'bass';
+export type TierInst = IdsIn<'inLadderInst'>;
 
 /** Upper bounds (notes per second) of T0 … T7; at or above the last is T8. */
 const BOUNDS: Record<'piano' | 'guitar', number[]> = {
@@ -24,7 +25,7 @@ const BASS_BANDS: [number, number][] = [
   [11 / 3, 5],
 ];
 
-export function tierOfNps(nps: number, inst: TierInst = 'piano'): number {
+export function tierOfNps(nps: number, inst: TierInst = BOUNDARY_DEFAULTS.instrumentDefault): number {
   if (inst === 'bass') {
     const b = BASS_BANDS.find(([lim]) => nps < lim);
     return b ? b[1] : 8;

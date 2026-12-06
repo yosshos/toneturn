@@ -44,7 +44,7 @@ describe('courses (SPEC-COURSES)', () => {
         continue;
       }
       // 2026-11-19: the shared theory lessons (chords of the key, 7ths, scales, modes) are in Ear and the instrument courses.
-      if (s.kind === 'lesson' && Object.values(THEORY_SHARED_LESSONS).some((ls) => ls!.includes(s.lesson!))) {
+      if (s.kind === 'lesson' && Object.values(THEORY_SHARED_LESSONS).some((ls) => !!ls?.includes(s.lesson!))) {
         expect(inCourse(s, 'ear') && (['keys', 'guitar', 'bass'] as CourseId[]).every((c) => !THEORY_SHARED_LESSONS[c]?.includes(s.lesson!) || inCourse(s, c)), s.id).toBe(true);
         continue;
       }

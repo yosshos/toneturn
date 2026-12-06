@@ -7,6 +7,8 @@ import type { DynName } from './courseSocial';
 import type { NoteEvent } from './lesson';
 import { defaultGroups, parseMeter } from './drills/timeline';
 import { rng } from './topicKit';
+import { BOUNDARY_DEFAULTS, neckCourse } from './registry/owner';
+import type { CourseWith } from './registry';
 
 export interface RiffBar {
   /** Written meter, e.g. "7/8". */
@@ -30,7 +32,7 @@ export interface Riff {
   /** Displaced accents (ff): the accents sit one eighth after the group starts. */
   displaced: boolean;
 }
-export type RiffInstrument = 'bass' | 'guitar' | 'keys';
+export type RiffInstrument = CourseWith<'playbackGames'>;
 
 /** Meter choices per level (1 = mp … 4 = ff); a "+" joins two bars of different meters. */
 export const RIFF_METERS: string[][] = [
@@ -227,4 +229,4 @@ export function riffResult(s: RiffSave, input: string) {
   return { game: 'riffecho' as const, score: s.takes.reduce((a, b) => a + b, 0) * s.level, detail: { accuracy, takes: s.takes.length, input, level: s.level, rounds: s.takes.length, ...(s.tier ? { tier: s.tier } : {}) } };
 }
 /** The course's instrument for riffs (voice / ear / jazz courses play on the keys). */
-export const riffInstrument = (course: string | undefined): RiffInstrument => (course === 'bass' ? 'bass' : course === 'guitar' ? 'guitar' : 'keys');
+export const riffInstrument = (course: string | undefined): RiffInstrument => neckCourse(course) ?? BOUNDARY_DEFAULTS.soundCourseDefault;

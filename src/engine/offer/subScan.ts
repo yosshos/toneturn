@@ -14,8 +14,9 @@ import type { Drill, DrillSpec } from '../drills/types';
 import { EXPRESSIONS, PART_D_KINDS, partDEvents, sfEvents } from '../drills/harmLadder';
 import { chordsOfChart, chordsOfLick, chordsOfNotes, chordsOfText, overBassFindings, subFindings, type SubRule, type SubVerdict } from './subMaterial';
 import { idsIn } from '../registry/owner';
+import type { IdsIn } from '../registry';
 
-export type SubInst = 'piano' | 'guitar' | 'bass';
+export type SubInst = IdsIn<'inLadderInst'>;
 export interface SubSpecHit {
   inst: SubInst;
   fam: string;

@@ -5,6 +5,7 @@
 
 import type { Piece, PieceHand } from '../piece/score';
 import { find, kid, kids, parseXml, txt } from '../piece/xml';
+import { BOUNDARY_DEFAULTS } from '../registry/owner';
 
 export type IssueCode = 'empty' | 'duration' | 'span' | 'overlap' | 'unison' | 'bar-length' | 'range' | 'hand-range';
 export interface ScoreIssue {
@@ -27,7 +28,7 @@ const nm = (m: number) => `${NAMES[m % 12]}${Math.floor(m / 12) - 1}`;
 
 /** Checks on the piece model (both importers' output). On the guitar the parts are melody and bass, not two hands: a
  *  chord's stretch is the fretting hand's question (the tab places it), so the piano's hand-span check is left out. */
-export function checkPiece(p: Piece, level = 8, instrument: 'piano' | 'guitar' = 'piano'): ScoreIssue[] {
+export function checkPiece(p: Piece, level = 8, instrument: 'piano' | 'guitar' = BOUNDARY_DEFAULTS.instrumentDefault): ScoreIssue[] {
   const out: ScoreIssue[] = [];
   const barNo = (i: number) => p.bars[i]?.number ?? String(i + 1);
   if (!p.notes.length) out.push({ code: 'empty', severity: 'error', bar: '1', detail: 'the score has no notes' });

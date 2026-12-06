@@ -244,9 +244,9 @@ export function channelXp(xp: number, ch: Channel | null, profile: { ear: number
 // ───────────────────────────── the daily sight dose and the level-test checks ─────────────────────────────
 
 /** The reading family of an instrument (fresh reading material, SPEC-EAR-AND-READING §3.1). */
-export const READING_FAMILY: Record<Instrument, FamilyId> = { piano: 'k-read', guitar: 'g-reading', bass: 'b-read', drums: 'd-read' } as Record<Instrument, FamilyId>;
+export const READING_FAMILY: Record<Instrument, FamilyId> = { piano: 'k-read', guitar: 'g-reading', bass: 'b-read', drums: 'd-read' };
 /** The by-ear phrase family of an instrument (drums: none). */
-export const EAR_FAMILY: Partial<Record<Instrument, FamilyId>> = { piano: 'k-phrase', guitar: 'g-phrase', bass: 'b-phrase' } as Partial<Record<Instrument, FamilyId>>;
+export const EAR_FAMILY: Record<Instrument, FamilyId | null> = { piano: 'k-phrase', guitar: 'g-phrase', bass: 'b-phrase', drums: null };
 
 const dayIndex = (day: string): number => Math.floor(Date.parse(`${day}T12:00:00Z`) / 86400000) || 0;
 const mod12 = (k: number) => ((k % 12) + 12) % 12;
