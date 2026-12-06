@@ -169,6 +169,52 @@ export interface CoachLine extends T2 {
 
 export type LinePart = PhraseId | { bpm: number; per?: number } | T2 | null | undefined | false;
 
+/**
+ * L-127 (owner 2026-12-06, said four times): the line after a take is ONE short line — the verdict or the single most
+ * useful diagnosis, what comes next, the tempo — then the count-in; the details are on the staff, the long debrief at the
+ * session's end. At most this many words, and this many characters (one line on a 390 px phone).
+ */
+export const RESULT_WORDS = 12;
+export const RESULT_CHARS = 56;
+/** Words as a reader counts them: "♩100" is one, a dash none. */
+export const wordCount = (s: string): number => s.split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w)).length;
+/** A raw token no learner should read (L-128): "(+7 more)", "+23", a decimal beat ("beat 1.99"), an id, NaN. */
+export const RAW_TOKEN = /\(\+\d|(^|\s)\+\d+\b(?!\s?(XP|%))|\bbeats?\s+\d+\.\d|\b\d+\.\d+\s*(beats?)\b|\bNaN\b|\bundefined\b|\bnull\b|[a-z]+:[a-z0-9-]+:\d|\{\d\}/;
+
+/** One part of a result line: `must` parts always stay; the others by `pri` (lower first) while the line fits. */
+export interface FitPart {
+  l: CoachLine | null | undefined | false;
+  must?: boolean;
+  pri?: number;
+  /** A shorter form: a must's when the musts alone overrun the line (the diagnosis stays on the staff), an optional
+   *  part's when its full form does not fit. */
+  alt?: CoachLine;
+}
+/** The parts that fit the result line's budget (L-127), in their own order: every `must`, then the optional ones by
+ *  priority while the shown line stays within RESULT_WORDS words and RESULT_CHARS characters. Spoken parts follow. */
+export function fitLine(parts: FitPart[], max: { words: number; chars: number } = { words: RESULT_WORDS, chars: RESULT_CHARS }): CoachLine {
+  const xs = parts.map((p, i) => ({ ...p, i })).filter((p): p is typeof p & { l: CoachLine } => !!p.l && !!(p.l.en || p.l.he));
+  const keep = new Set(xs.filter((p) => p.must).map((p) => p.i));
+  const text = (ids: Set<number>) => xs.filter((p) => ids.has(p.i)).map((p) => p.l.en).join(' ');
+  const over = (t: string) => wordCount(t) > max.words || t.length > max.chars;
+  // the musts alone too long: their shorter forms, one at a time, until they fit
+  for (const p of xs) if (p.must && p.alt && over(text(keep))) p.l = p.alt;
+  for (const p of xs.filter((x) => !x.must).sort((a, b) => (a.pri ?? 5) - (b.pri ?? 5) || a.i - b.i)) {
+    const next = new Set([...keep, p.i]);
+    if (!over(text(next))) keep.add(p.i);
+    else if (p.alt) {
+      const full = p.l;
+      p.l = p.alt;
+      if (!over(text(next))) keep.add(p.i);
+      else p.l = full;
+    }
+  }
+  const on = xs.filter((p) => keep.has(p.i)).map((p) => p.l);
+  const out: CoachLine = { en: on.map((x) => x.en).join(' '), he: on.map((x) => x.he).join(' '), say: on.flatMap((x) => x.say ?? []), sayHe: on.flatMap((x) => x.sayHe ?? []) };
+  if (on.some((x) => x.quietHe)) out.quietHe = true;
+  return out;
+}
+
 /** Phrases (and tempi, shown as ♩n with the note value and said as words) joined into one line; a part repeated
  *  right after itself is dropped (S11). */
 export function line(...parts: LinePart[]): CoachLine {

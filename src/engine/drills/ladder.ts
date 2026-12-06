@@ -290,8 +290,9 @@ export function applyTake(state: ItemState, metrics: TakeMetrics, bpm: number, a
         he: `נקי ב-♩ ${B} — היעד היום ♩ ${goal0}`,
       };
     // owner 2026-12-06 (tempoRule noTempoPenalty, inline here: tempoRule → stages → ladder): right notes in the wrong
-    // octave, or only 1–2 wrong notes, never count toward lowering the goal — held as after "almost"
-  } else if (metrics.verdict === 'not' && !metrics.octave?.only && !metrics.slip) {
+    // octave, only 1–2 wrong notes, or a run-away from the click with every note right (L-143), never count toward
+    // lowering the goal — held as after "almost"
+  } else if (metrics.verdict === 'not' && !metrics.octave?.only && !metrics.slip && !metrics.drift?.only) {
     s.streak = 0;
     s.fails += 1;
     if (s.fails >= FAILS_TO_LOWER) {

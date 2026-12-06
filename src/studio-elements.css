@@ -18,9 +18,10 @@
 }
 /* the per-note marks on the staff / tab */
 :root:root .mk .mk-head { fill: var(--fb-ok); stroke: none; }
-:root:root .mk.wrong .mk-head { fill: var(--wrong); }
+:root:root .mk.wrong .mk-head { fill: var(--card, #fff); stroke: var(--ink-c, #1e1033); stroke-width: 1.6; }
 :root:root .mk.missed .mk-head { fill: var(--card, #fff); stroke: var(--ink-c, #1e1033); }
-:root:root .mk .mk-ghost { fill: color-mix(in srgb, var(--wrong) 40%, transparent); stroke: var(--wrong-edge); }
+:root:root .mk .mk-ghost { fill: var(--wrong); stroke: var(--wrong-edge); stroke-width: 1; }
+:root:root .mk .mk-ghost-acc { fill: var(--wrong); }
 :root:root .mk-tick { stroke: none; }
 :root:root .mk-tick.early { fill: var(--fb-early); }
 :root:root .mk-tick.late { fill: var(--fb-late); }

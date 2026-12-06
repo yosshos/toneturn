@@ -3,6 +3,7 @@
 // notes only (rubato.ts analyzeFree).
 
 import { silentTake, withSource } from './DrillTake';
+import { e2eTakeArm, e2eTakeEnd } from './e2eTake';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { recKindNow, useKeptTakes } from './recKeep';
 import { armCapture, beginCaptureTake } from '../speech/practiceCapture';
@@ -66,6 +67,7 @@ export function RubatoTake({ drill, lang, cal, onDone, onBeat, autoStart = false
     setOn(true);
     onBeat?.(0);
     const zero = performance.now();
+    e2eTakeArm(drill, 0, cal.latencyMs, 0, 'free', zero);
     setArmAt(zero);
     // SPEC-PRACTICE-CAPTURE: the microphone beside this free-time MIDI take (null when its switch is off); no tempo
     const cap = byMidi ? beginCaptureTake({ screen: 'rubato', kind: recKindNow(), itemId: drill.itemId, zeroPerf: zero, latencyMs: cal.latencyMs }) : null;
@@ -83,6 +85,7 @@ export function RubatoTake({ drill, lang, cal, onDone, onBeat, autoStart = false
     const finish = () => {
       if (finished) return;
       finished = true;
+      e2eTakeEnd();
       abort.abort();
       offMidi();
       offLost?.();

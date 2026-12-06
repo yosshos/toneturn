@@ -46,7 +46,8 @@ export function StageStrip({ view, lang }: { view: StageView; lang: Lang }) {
               {next[0].name[lang]}
             </li>
           )}
-          {more > 0 && <li className="ss-chip more">+{more}</li>}
+          {/* L-128 (owner 2026-12-06): plain words, never a bare "+3" */}
+          {more > 0 && <li className="ss-chip more" data-stage-more={more}>{he ? `עוד ${more}` : `${more} more`}</li>}
         </ol>
       )}
       {t && (

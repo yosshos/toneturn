@@ -4,6 +4,7 @@
 
 import type { Question } from './lesson';
 import type { NoteResult, TakeMetrics } from './drills/types';
+import { tempoBand, thresholds } from './drills/analyze';
 
 export type NoteMark = 'ok' | 'early' | 'late' | 'wrong' | 'missed' | 'extra' | undefined;
 
@@ -20,6 +21,17 @@ export function markOf(r: NoteResult | undefined, timingMs: number): NoteMark {
   if (!r.ok) return r.dev !== null && Math.abs(r.dev) > timingMs && r.played.pitch === r.exp.pitch ? (r.dev < 0 ? 'early' : 'late') : 'wrong';
   if (r.dev !== null && Math.abs(r.dev) > timingMs) return r.dev < 0 ? 'early' : 'late';
   return 'ok';
+}
+
+/**
+ * The marks' timing window (ms) for a graded take — the same number the verdict used (owner 2026-12-06, L-153: "every
+ * head green, yet Not yet"). A take that passed on time: twice its SD limit (B15: only the big misses are coloured). A
+ * take that missed on time: the SD limit itself, so the notes that broke it are marked early / late where they are — the
+ * staff shows the fault the line names. Older records without the limit: the tempo band's (as before).
+ */
+export function markWin(m: Pick<TakeMetrics, 'nps' | 'sdLim' | 'timingFail' | 'verdict'>): number {
+  const lim = m.sdLim ?? thresholds(tempoBand(m.nps || 1)).sd;
+  return m.timingFail && m.verdict !== 'clean' ? Math.max(20, lim) : Math.max(40, lim * 2);
 }
 
 /**

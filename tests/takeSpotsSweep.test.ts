@@ -10,6 +10,7 @@ import { catalog, generate } from '../src/engine/drills/generate';
 import { analyzeTake, expTimeMs, tempoBand, thresholds } from '../src/engine/drills/analyze';
 import { missLine } from '../src/engine/drills/coach';
 import { markOf } from '../src/engine/noteMarks';
+import { RAW_TOKEN } from '../src/engine/drills/coachPhrases';
 import { chordAt, shownResult, spotLine, spotsApply, takeSpots } from '../src/engine/drills/takeSpots';
 import type { Drill, PlayedNote } from '../src/engine/drills/types';
 
@@ -129,9 +130,8 @@ describe('a missed take says where and what, in every piano drill kind', () => {
         // the first fault in time is the one named
         const first = ts.spots[0];
         expect(first.beat).toBe(Math.min(d.notes[p.wrong].beat, d.notes[p.missing].beat, p.late));
-        // the other two named, never a bare count (owner 2026-12-06: "+34 more")
-        expect(spotLine(d, ts.spots, bpm)!.en).toMatch(/\(also [^()]*(missing|for|late|extra|early)[^()]*\)$/);
-        expect(spotLine(d, ts.spots, bpm)!.en).not.toMatch(/\+\d|\d+ more/);
+        // L-128: one fault named in plain words, never a raw "(+7 more)" (the rest is on the staff)
+        expect(spotLine(d, ts.spots, bpm)!.en).not.toMatch(RAW_TOKEN);
       });
     }
   }
@@ -143,8 +143,8 @@ describe('a missed take says where and what, in every piano drill kind', () => {
     const m = analyzeTake(d, 80, played);
     expect(m.verdict).not.toBe('clean');
     const ts = takeSpots(d, m, played, 80);
-    expect(spotLine(d, ts.spots, 80)!.en).toBe('Bar 1, E♭: you played G♭ instead of G');
-    expect(spotLine(d, ts.spots, 80)!.he).toBe('תיבה 1, E♭: ניגנת G♭ במקום G');
+    expect(spotLine(d, ts.spots, 80)!.en).toBe('Bar 1, E♭: G♭ instead of G');
+    expect(spotLine(d, ts.spots, 80)!.he).toBe('תיבה 1, E♭: G♭ במקום G');
     // the grade said "4 missing" for the whole chord; the staff now marks only the G (the other three are right)
     const shown = shownResult(m, ts);
     expect(shown.perNote.filter((r) => !r.ok).map((r) => r.exp.pitch)).toEqual([67]);
@@ -199,12 +199,12 @@ describe('one miss stays one miss: the read follows the take, in every piano dri
     const clean = takeOf(d, bpm, {});
     const say = (p: PlayedNote[]) => spotLine(d, takeSpots(d, analyzeTake(d, bpm, p), p, bpm).spots, bpm)!.en;
     expect(say(shift(clean, (on) => on + 250))).toBe('Every note came late (about 250 ms)');
-    expect(say(shift(clean, (on) => on / 0.85))).toMatch(/^You fell behind the click: \d+ ms late by bar \d$/);
+    expect(say(shift(clean, (on) => on / 0.85))).toMatch(/^You fell behind the click by bar \d$/);
     expect(say(shift(clean, (on) => on / 1.15))).toMatch(/^You ran ahead of the click/);
     expect(say(shift(clean, (on) => on + 60000 / bpm))).toBe('You started a beat late, then kept the tempo');
     // the first key (both thumbs share it) left out: that one note, the rest where it belongs
     expect(say(clean.filter((x) => x.on > 1))).toBe('Bar 1: B is missing');
-    expect(say(shift(clean.filter((x) => x.on > 1), (on) => on / 0.9))).toMatch(/^You fell behind the click: \d+ ms late by bar \d \(also B missing in bar 1\)$/);
+    expect(say(shift(clean.filter((x) => x.on > 1), (on) => on / 0.9))).toMatch(/^You fell behind the click by bar \d$/);
   });
 });
 
@@ -218,8 +218,8 @@ describe('wiring: the result view and the coach line read the spots', () => {
     expect(s).toMatch(/missLine\(mLine\)/);
     expect(s).toMatch(/result=\{res\?\.voided \? null : markRes\}/);
     expect(s).toMatch(/result=\{res\?\.voided \? null : \(res\?\.shown \?\? res\?\.m\)\}/);
-    // the key session's "Not yet." carries it too
-    expect(s).toMatch(/ksMiss && !dl\?\.voidLine \? \{ \.\.\.nx0, line: diagHead\(nx0\.line, ksMiss\) \}/);
+    // the key session names it in place of the verdict (keyCoach verdictLine, one short line: L-127)
+    expect(s).toMatch(/ks && dl\?\.gradedLine && !dl\.voidLine \? \{ \.\.\.m, mistake: /);
   });
   it('a chord is marked per head (the wrong note itself, not the chord\'s lowest head)', () => {
     expect(src('src/ui/DrillTake.tsx')).toMatch(/heads=\{result \? headMarks\(items, ns\) : undefined\}/);

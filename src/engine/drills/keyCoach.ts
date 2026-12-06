@@ -17,7 +17,7 @@ import { drillInst } from './tierBounds';
 import { coldTake, newItem, PASS_SHARE, wholeBpm } from './ladder';
 import { itemTargetBpm } from './plan';
 import { bestCleanNps, CLOSING_MIN, comfortKey, comfortStart, FRESH_NPS, handPeers, kindClean, kindOf, kindOrOwn, kindPlayed, lastCleanNps, MAELZEL, ownCleanNps, markStage, markUp, passedElsewhere, playOf, SHARE, snapDown, snapNear, stageDrill, stagePassed, stepCap, stretchTarget, subDrill, targetNps, upLimit, withStage, type StageInfo, type StartWhy } from './stages';
-import { line, PHRASES, tempoText, type CoachLine, type LinePart, type PhraseId, type T2 } from './coachPhrases';
+import { fitLine, line, PHRASES, tempoText, type CoachLine, type FitPart, type LinePart, type PhraseId, type T2 } from './coachPhrases';
 import type { CoachBackground, CoachNext, CoachState, CoachTake, FreeOk, ThinClick } from './coach';
 import { easyTake, thinLadder, thinnable, thinSay, withThin } from './coach';
 import { achieved, knownStages, reachedBpm, RETURN_SHARE } from './achievement';
@@ -833,6 +833,11 @@ const PER_PHRASE: Record<number, PhraseId> = { 1: 'quarters', 2: 'eighths', 3: '
 const HAND_PHRASE: Record<string, PhraseId> = { R: 'right', L: 'left', RL: 'both' };
 const HAND_NAME: Record<string, T2> = { R: { en: 'right hand', he: 'יד ימין' }, L: { en: 'left hand', he: 'יד שמאל' }, RL: { en: 'both hands', he: 'שתי ידיים' } };
 const OCT_PHRASE: Record<number, PhraseId> = { 1: 'oct1', 2: 'oct2', 3: 'oct3', 4: 'oct4' };
+/** A diagnosis in place of the verdict word: shown, said in English, Hebrew shown only (SPEC-DIAGNOSTIC-FEEDBACK §6.1). */
+const diagPart = (d: T2): CoachLine => {
+  const dot = (s: string) => (/[.!?]$/.test(s.trim()) ? s.trim() : `${s.trim()}.`);
+  return { en: dot(d.en), he: dot(d.he), say: [dot(d.en)], sayHe: [], quietHe: true };
+};
 const join = (...ls: (CoachLine | null | undefined)[]): CoachLine => {
   const xs = ls.filter((x): x is CoachLine => !!x && !!(x.en || x.he));
   return { en: xs.map((x) => x.en).join(' '), he: xs.map((x) => x.he).join(' '), say: xs.flatMap((x) => x.say ?? []), sayHe: xs.flatMap((x) => x.sayHe ?? []) };
@@ -898,6 +903,9 @@ const MOTION_PHRASE: Record<string, PhraseId> = { parallel: 'parallel', contrary
 const SCALE_PHRASE: Record<string, PhraseId> = { major: 'major', harmonic: 'harmonic', melodic: 'melodic', natural: 'natural' };
 /** The phrases of a variant axis (motion, scale type, swing, rhythm): a stage's entry adds them when they changed. */
 const VARIANT_PHRASES: ReadonlySet<PhraseId> = new Set<PhraseId>([...Object.values(MOTION_PHRASE), ...Object.values(SCALE_PHRASE), 'otherScale', 'swing', 'straight', 'even', 'rhythm']);
+/** L-127: the phrases that change how the next take is played (the motion, the scale, the note value, the click, free
+ *  time, a challenge, hands apart) always stay in the one short line; the rest only while it has room. */
+const HOW_PHRASES: ReadonlySet<PhraseId> = new Set<PhraseId>([...VARIANT_PHRASES, ...Object.values(PER_PHRASE), ...Object.values(CLICK_PHRASE), 'sameTempo', 'free', 'challenge', 'pulse', 'handsSep', 'tripletsAgain']);
 const scaleOf = (s: SwitchSpec): string => s.scale ?? (s.minor ? 'harmonic' : 'major');
 /** SPEC-DIAGNOSTIC-FEEDBACK B3 (rule B1): every axis that changes is said, the default too — back to parallel motion,
  *  straight eighths, even notes, another scale type, another note value. */
@@ -1609,8 +1617,17 @@ export function ksAfter(fam: FamilyDef, c0: CoachState, take: CoachTake, m: Take
   }
   const closingDue = closingV >= 0 && !ks.closing && total - elapsed <= closingMs(c);
   const timeUp = elapsed >= total;
-  // FIXES-FROM-PRACTICE 13: a take in another octave names it right after the verdict (shown; said in English)
-  const verdictLine = !clean && m.octave ? join(line(headX ?? head), { ...m.octave.line, say: [m.octave.line.en], sayHe: [] }) : line(headX ?? head);
+  // L-127 (owner 2026-12-06): a take that was not clean says the single most useful diagnosis in place of the verdict word —
+  // ran away from the click (its only fault), the octave (FIXES-FROM-PRACTICE 13), the first fault the staff marks (the
+  // screen's takeSpots line, `m.mistake`), else a run-away with other faults; shown, said in English (Hebrew shown only)
+  const diag = clean ? null : m.drift?.only ? m.why : (m.octave?.line ?? m.mistake ?? (m.drift ? m.why : null));
+  const plainHead = line(headX ?? head);
+  const verdictLine = diag ? diagPart(diag) : plainHead;
+  // its shorter form when a new stage's name and tempo need the room (the diagnosis stays marked on the staff)
+  const verdictAlt = diag ? line(m.verdict === 'almost' ? 'almost' : 'notYet') : headX ? line(clean ? PRAISE[c.takes % PRAISE.length] : head) : undefined;
+  // a missed take's verdict (or its diagnosis) always stays; a clean take's praise gives way to what comes next
+  // ("That's your best for now." already says the take missed: the bare "Not yet." before it gives way too)
+  const vPart: FitPart = clean || (limitLine && !m.drift?.only) ? { l: verdictLine, pri: 0.5, alt: verdictAlt } : { l: verdictLine, must: true, alt: verdictAlt };
   const lim = limitLine ? join(limitLine, extra ? line(extra) : null) : extra ? line(extra) : null;
   // B3: leaving a rung never says "faster" / "again" first — only the verdict, the limit, the target
   const keptDir = dir.filter((p) => p === 'target' || p === 'known' || p === 'clickAll');
@@ -1621,6 +1638,7 @@ export function ksAfter(fam: FamilyDef, c0: CoachState, take: CoachTake, m: Take
     return { state: c, line: ksSummary(fam, c, join(verdictLine, lim, line(...keptDir), fin)), end: true, items: marks, ...(ceiling ? { ceiling } : {}) };
   }
   if (leave || closingDue) {
+    // (the visit's sum-up is the end screen's; in the one line after a take only when there is room)
     const fin = visitLine(fam, c, leave === 'done', now);
     // the next visit is the spiral's; nothing else open: the same rung goes on (a coordination budget used up) or the
     // closing; under 90 s before the closing: the closing
@@ -1640,17 +1658,43 @@ export function ksAfter(fam: FamilyDef, c0: CoachState, take: CoachTake, m: Take
     // owner 2026-12-06: the reason is the player's own data in one short line ("Your left hand's last clean on it: ♩98
     // eighths — a notch under."); the fixed phrase only when there is none yet
     const why = slower && t.play ? startLine(ks.startWhy, t.play.per) : null;
-    const intro = join(line(ks.closing ? 'backScale' : again ? 'resume' : NEXT_OF[ns.what], t.probe ? 'check' : null, ks.review && !ks.coldCheck ? (ks.reviewHere ? 'reviewHere' : 'review') : ks.warmLeft > 0 && !ks.coldCheck ? 'warm' : null, ...ns.say, slower && !why ? 'newSlower' : null), why, line(t.stage === 'free' ? 'free' : { bpm: t.play?.bpm ?? t.bpm, per: t.play?.per }));
-    return { state: c, line: join(verdictLine, lim, line(...keptDir), fin, intro), end: false, items: marks, ...(ceiling ? { ceiling } : {}) };
+    // L-127: one short line — the verdict, what comes next and its tempo always; the rest (the check, the review, the
+    // stage's own phrases, why it starts slower, the limit, the visit's sum-up) while the line has room
+    const extraIntro = ks.review && !ks.coldCheck ? (ks.reviewHere ? 'reviewHere' : 'review') : ks.warmLeft > 0 && !ks.coldCheck ? 'warm' : null;
+    const out = fitLine([
+      vPart,
+      { l: lim, must: true },
+      { l: keptDir.length ? line(...keptDir) : null, pri: 3 },
+      { l: fin, pri: 7 },
+      { l: line(ks.closing ? 'backScale' : again ? 'resume' : NEXT_OF[ns.what]), must: true },
+      { l: t.probe ? line('check') : null, pri: 1 },
+      { l: extraIntro ? line(extraIntro) : null, pri: 1 },
+      ...ns.say.map((p, k) => ({ l: line(p), ...(HOW_PHRASES.has(p) ? { must: true } : { pri: 2 + k / 100 }) })),
+      { l: why ?? (slower ? line('newSlower') : null), pri: 6 },
+      { l: line(t.stage === 'free' ? 'free' : { bpm: t.play?.bpm ?? t.bpm, per: t.play?.per }), must: true },
+    ]);
+    // the reason a new exercise starts slower is shown on its brief (TaskBrief `why`); with no room in the shown line it
+    // is still said, before the tempo (owner 2026-12-05: "a new exercise that starts slower says so")
+    if (why && !out.en.includes(why.en) && why.say?.length) {
+      const say = out.say ?? [];
+      out.say = [...say.slice(0, Math.max(0, say.length - 1)), ...why.say, ...say.slice(Math.max(0, say.length - 1))];
+    }
+    return { state: c, line: out, end: false, items: marks, ...(ceiling ? { ceiling } : {}) };
   }
   maybeChallenge();
   const t = ksTake(fam, c, items, order, freeOk);
   const tail: LinePart[] = [...dir];
+  let tempoPart: LinePart = null;
   if (t.stage === 'free' && take.stage !== 'free' && !tail.includes('free')) tail.push('free');
   // the tempo once, with its note value — unless "Now in eighths." / "Triplets." just said it
   else if (t.stage === null && (tempo || (t.play && take.play && t.play.bpm !== take.play.bpm)))
-    tail.push({ bpm: t.play?.bpm ?? t.bpm, per: tail.some((p) => typeof p === 'string' && ([...Object.values(PER_PHRASE), 'tripletsAgain'] as string[]).includes(p)) ? undefined : t.play?.per });
-  return { state: c, line: join(verdictLine, lim, line(...tail)), end: false, items: marks, ...(ceiling ? { ceiling } : {}) };
+    tempoPart = { bpm: t.play?.bpm ?? t.bpm, per: tail.some((p) => typeof p === 'string' && ([...Object.values(PER_PHRASE), 'tripletsAgain'] as string[]).includes(p)) ? undefined : t.play?.per };
+  // L-127: one short line — the verdict (or the diagnosis) and the tempo always; what to do next while there is room
+  // (free time and a challenge first: they change how the next take is played)
+  // ("Target reached." is the take's result: before the praise word)
+  const pri = (p: LinePart, k: number): number => (p === 'free' || p === 'challenge' || p === 'pulse' || p === 'target' ? 0 : 1 + k / 100);
+  const out = fitLine([vPart, { l: lim, must: true }, ...tail.map((p, k) => ({ l: line(p), ...(typeof p === 'string' && HOW_PHRASES.has(p as PhraseId) ? { must: true } : { pri: pri(p, k) }) })), { l: tempoPart ? line(tempoPart) : null, must: true }]);
+  return { state: c, line: out, end: false, items: marks, ...(ceiling ? { ceiling } : {}) };
 }
 
 /** The strip above the music (§6): the rung's stages — passed, now, to come — and the speed stage's tempo bar, every tempo

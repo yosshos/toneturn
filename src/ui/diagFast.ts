@@ -9,7 +9,7 @@ import { withSideEntry } from '../engine/diagnose/credit';
 import { voidMarks } from '../engine/diagnose/void';
 import type { LadderResult } from '../engine/drills/ladder';
 import type { CoachLine } from '../engine/drills/coachPhrases';
-import { PHRASES } from '../engine/drills/coachPhrases';
+import { PHRASES, RESULT_CHARS, RESULT_WORDS, wordCount } from '../engine/drills/coachPhrases';
 import type { SiblingSpec } from '../engine/drills/taskBrief';
 import type { DrillSpec, ItemState } from '../engine/drills/types';
 
@@ -97,7 +97,13 @@ export function diagHead(l: CoachLine, d: Line): CoachLine {
   const say = l.say ? (l.say[0] === ny.en ? [...sayD, ...l.say.slice(1)] : [...sayD, ...l.say]) : undefined;
   // Hebrew: only the diagnosis part is silent (shown, never spoken); the rest of the coach's line is spoken as before
   const sayHe = l.sayHe ? (l.sayHe[0] === ny.he ? l.sayHe.slice(1) : l.sayHe) : heRest.split(/(?<=[.!?])\s+/).map((x) => x.trim()).filter(Boolean);
-  return { ...l, en: `${d.en}${enRest}`, he: `${d.he}${heRest}`, ...(say ? { say } : {}), sayHe, quietHe: true };
+  // L-127: one short line — the diagnosis and, when the whole does not fit, only the coach line's last sentence (the
+  // tempo / what comes next); the dropped middle is still said
+  const fit = (s: string) => s.length <= RESULT_CHARS && wordCount(s) <= RESULT_WORDS;
+  const lastOf = (s: string) => s.trim().split(/(?<=[.!?])\s+/).filter(Boolean).slice(-1)[0] ?? '';
+  const en = fit(`${d.en}${enRest}`) ? `${d.en}${enRest}` : fit(`${d.en} ${lastOf(enRest)}`) ? `${d.en} ${lastOf(enRest)}` : d.en;
+  const he = en === `${d.en}${enRest}` ? `${d.he}${heRest}` : en === d.en ? d.he : `${d.he} ${lastOf(heRest)}`;
+  return { ...l, en, he, ...(say ? { say } : {}), sayHe, quietHe: true };
 }
 
 /** The Hebrew a coach line speaks: a line marked `quietHe` speaks only its `sayHe` (the diagnosis part never). */

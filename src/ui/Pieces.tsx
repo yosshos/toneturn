@@ -27,7 +27,7 @@ import { noteNameIn, waitMissLine, type WaitMiss } from '../engine/piece/waitTak
 import { scoreTake } from '../engine/piece/scoreMarks';
 import { barAt, carriedBeat } from '../engine/piece/scoreCursor';
 import { restHolds, restStep, takeFeedbackParts, type RestState } from '../engine/piece/feedback';
-import { activeMinutes, addTake, creditDay, NUDGE, pieceStreak, pieceSummary, playableOf, practiseBars, slowFirstBars, ltrRuns, pushStat, resumable, sessionStartOf, statOf, streakLine, summaryWords, wantsNudge, weekOf, type PieceSession, type PieceSummaryData, type SummaryTake, type SummaryWords } from '../engine/piece/summary';
+import { activeMinutes, addTake, cleanTake, creditDay, NUDGE, pieceStreak, pieceSummary, playableOf, practiseBars, slowFirstBars, ltrRuns, pushStat, resumable, sessionStartOf, statOf, streakLine, summaryWords, wantsNudge, weekOf, type PieceSession, type PieceSummaryData, type SummaryTake, type SummaryWords } from '../engine/piece/summary';
 import { PieceSummary } from './PieceSummary';
 import { BetweenTakes } from '../engine/piece/between';
 import type { NoteMark } from '../engine/noteMarks';
@@ -281,7 +281,7 @@ export function coachLine(evs: CoachEvent[], lang: 'en' | 'he', p: Piece, plan: 
   return null;
 }
 
-export function PiecesScreen({ settings, onBack, onMinutes, openId, onLibrary, onByHeart, onPieceRun }: { settings: Settings; onBack: () => void; /** SPEC-SESSION-SUMMARY §9.3 (P06): a piece's day run that beat its record (3 days or more). */ onPieceRun?: (pieceId: string, days: number, at: string, title: { en: string; he: string }) => void; /** SPEC-BADGES B7: a clean whole-piece run from memory at the target tempo (the `piece:` badge facts). */ onByHeart?: (pieceId: string, bars: number, bpm: number) => void; /** The classical library screen. */ onLibrary?: () => void; /** `at`: when the minutes were practised (the session's last take) — they, their XP and the streak day land on that day. */ onMinutes: (minutes: number, cleanReps: number, at?: Date) => void; /** Opened on one piece (Repertoire's piece page): its practice opens at once and Back returns there. */ openId?: string | null }) {
+export function PiecesScreen({ settings, onBack, onMinutes, reward, openId, onLibrary, onByHeart, onPieceRun }: { settings: Settings; onBack: () => void; /** SPEC-SESSION-SUMMARY §9.3 (P06): a piece's day run that beat its record (3 days or more). */ onPieceRun?: (pieceId: string, days: number, at: string, title: { en: string; he: string }) => void; /** SPEC-BADGES B7: a clean whole-piece run from memory at the target tempo (the `piece:` badge facts). */ onByHeart?: (pieceId: string, bars: number, bpm: number) => void; /** The classical library screen. */ onLibrary?: () => void; /** `at`: when the minutes were practised (the session's last take) — they, their XP and the streak day land on that day. */ onMinutes: (minutes: number, cleanReps: number, at?: Date) => void; /** S-146: the XP and the day streak the session books (shown on the summary). */ reward?: (minutes: number, cleanReps: number) => { xp: number; streak: number }; /** Opened on one piece (Repertoire's piece page): its practice opens at once and Back returns there. */ openId?: string | null }) {
   const lang = settings.uiLang;
   const tx = TX[lang];
   // the course's instrument: new pieces get its adapter; its library is listed (piece/instrument.ts)
@@ -329,7 +329,7 @@ export function PiecesScreen({ settings, onBack, onMinutes, openId, onLibrary, o
     setOpen(id);
   };
   const cur = pieces?.find((p) => p.id === open);
-  if (cur) return <PiecePractice settings={settings} sp={cur} onSave={update} onBack={() => (openId && open === openId ? onBack() : setOpen(null))} onMinutes={onMinutes} onByHeart={onByHeart} onPieceRun={onPieceRun} />;
+  if (cur) return <PiecePractice settings={settings} sp={cur} onSave={update} onBack={() => (openId && open === openId ? onBack() : setOpen(null))} onMinutes={onMinutes} reward={reward} onByHeart={onByHeart} onPieceRun={onPieceRun} />;
 
   if (setup)
     return (
@@ -545,7 +545,7 @@ function StageStrip({ now, reached, memory, lang, inst }: { now: StageId; reache
   );
 }
 
-function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onPieceRun }: { settings: Settings; sp: StoredPiece; onSave: (sp: StoredPiece) => void; onBack: () => void; /** `at`: when the minutes were practised (the session's last take) — they, their XP and the streak day land on that day. */ onMinutes: (minutes: number, cleanReps: number, at?: Date) => void; onByHeart?: (pieceId: string, bars: number, bpm: number) => void; onPieceRun?: (pieceId: string, days: number, at: string, title: { en: string; he: string }) => void }) {
+function PiecePractice({ settings, sp, onSave, onBack, onMinutes, reward, onByHeart, onPieceRun }: { settings: Settings; sp: StoredPiece; onSave: (sp: StoredPiece) => void; onBack: () => void; /** `at`: when the minutes were practised (the session's last take) — they, their XP and the streak day land on that day. */ onMinutes: (minutes: number, cleanReps: number, at?: Date) => void; reward?: (minutes: number, cleanReps: number) => { xp: number; streak: number }; onByHeart?: (pieceId: string, bars: number, bpm: number) => void; onPieceRun?: (pieceId: string, days: number, at: string, title: { en: string; he: string }) => void }) {
   const lang = settings.uiLang;
   const he = lang === 'he';
   const tx = TX[lang];
@@ -724,7 +724,7 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
     const { session, inc } = addTake(x.session, take, () => sessionStartOf(opened.current, p.bars.length), pausedMs.current);
     pausedMs.current = 0;
     const today = localDay(now);
-    const days = creditDay(x.days, today, inc, take.clean);
+    const days = creditDay(x.days, today, inc, cleanTake(take));
     const st = pieceStreak(days, today);
     let bestRun = x.bestRun;
     if (st.counted && st.run > (bestRun ?? 0)) {
@@ -803,7 +803,7 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
     const lastAt = s?.takes.length ? new Date(s.takes[s.takes.length - 1].at) : new Date();
     const day = localDay(lastAt);
     const min = s ? activeMinutes(s.activeMs, s.takes.length) : 0;
-    const cleanN = s ? s.takes.filter((t) => t.clean).length : 0;
+    const cleanN = s ? s.takes.filter(cleanTake).length : 0;
     if (s?.takes.length) {
       const data = pieceSummary({ bars: p.bars.length, start: s.start, end: cur.pl, takes: s.takes, activeMs: s.activeMs });
       extra.current = { ...extra.current, sessions: pushStat(extra.current.sessions, statOf(data, day)) };
@@ -842,9 +842,9 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
     if (signal?.aborted) ac.abort();
     else signal?.addEventListener('abort', () => ac.abort(), { once: true });
     setTalking(true);
-    return lines
-      .filter((x): x is string => !!x)
-      .reduce<Promise<void>>((pr, x) => pr.then(() => (ac.signal.aborted ? undefined : tts.speak(spoken(x, lang), lang, ac.signal))), Promise.resolve())
+    // Owner 2026-12-06 (Q47): one utterance — the lines' parts back to back inside it, never "line, pause, line"
+    const xs = lines.filter((x): x is string => !!x).map((x) => spoken(x, lang));
+    return (xs.length ? tts.speak(xs.join(' '), lang, ac.signal, undefined, xs.length > 1 ? xs : undefined) : Promise.resolve())
       .catch(() => {})
       .finally(() => {
         if (speech.current === ac) setTalking(false);
@@ -1170,6 +1170,7 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
           barLabels={p.bars.map((b, i) => b.number ?? String(i + 1))}
           bars={bars}
           stale={summary.stale}
+          reward={reward && summary.data.minutes >= 1 ? reward(summary.data.minutes, summary.data.clean) : undefined}
           onPractise={!summary.stale && !plan.done && practiseBars(summary.data.weak).length ? practise : undefined}
           onDone={summary.stale ? carryOn : leave}
         />

@@ -2,16 +2,17 @@
 // both hands), then the analysis right away — verdict, the evenness strip, the velocity curve, the hands chart.
 
 import { DEVICE_ONLY_ABOVE, MIDI_IN_MS } from '../engine/latency';
+import { e2eTakeArm, e2eTakeEnd, e2eTakeZero } from './e2eTake';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { scoreInformedNotes } from '../engine/drills/pianoMic';
 import { drawnBarColumns, inferVoices, lineItems as staffLineItems, longerThan8Bars } from '../engine/staffItems';
 import type { Drill, PlayedNote, TakeMetrics, DrillCalibration } from '../engine/drills/types';
-import { analyzeTake, improvNotes, micUnmeasurable, tempoBand, thresholds } from '../engine/drills/analyze';
+import { analyzeTake, improvNotes, micUnmeasurable } from '../engine/drills/analyze';
 import type { ExpNote, NoteResult, TouchMark } from '../engine/drills/types';
 import { sungMidi, sungTolOf } from '../engine/drills/sungPitch';
 import { glidePos, NoteStaff, TabLine, type HeadMark, type NoteMark, type StaffChord } from './NoteViews';
 import { chartChords, lineChordSpots } from '../engine/chordSpots';
-import { extraIndex, markOf, steadyResults, worstMark } from '../engine/noteMarks';
+import { extraIndex, markOf, markWin, steadyResults, worstMark } from '../engine/noteMarks';
 import { analyzeGuitarTake, captureOptsFor, detectOnsets, onsetOptsFor, untimedPitch, type GFrame } from '../engine/drills/guitarAnalyze';
 import { isGuitarDrill } from '../engine/drills/events';
 import { bendTrace, placeMidiGuitar, type BendEvent, type ChannelNote } from '../engine/midiGuitar';
@@ -87,7 +88,7 @@ function priorFor(prior: TakeMetrics | null | undefined) {
   if (!prior) return null;
   const by = new Map<string, NoteResult>();
   for (const r of prior.perNote) by.set(noteKey(r.exp), r);
-  const win = thresholds(tempoBand(prior.nps)).sd * 2;
+  const win = markWin(prior);
   const at = (group: ExpNote[]): { mk: NoteMark; dev: number | null } => {
     const ms = group.map((x) => markOf(by.get(noteKey(x)), win));
     const mk = worstMark(ms);
@@ -106,7 +107,6 @@ const keyName = (sig: string) => (sig === 'C' ? null : { letter: sig[0] as 'C', 
 
 /** Staff(s) for a drill: treble for RH, bass for LH (both when hands together). Long drills show the first 2 bars per line. */
 const noteKey = (n: ExpNote) => `${n.hand}:${n.beat}:${n.pitch}`;
-const NAMES = ['C', 'C♯', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B'];
 
 const TECH_SYM: Partial<Record<NonNullable<ExpNote['technique']>, string>> = { hammer: 'h', pull: 'p', slide: '/', bend: 'b', prebend: 'pb', release: 'r', vibrato: '~', tap: 'T', harmonic: 'harm', mute: 'PM', dead: 'X', 'strum-down': '↓', 'strum-up': '↑', 'rest-stroke': 'apoy.', rasgueado: 'rasg.' };
 const STROKE_SYM: Record<string, string> = { D: '⊓', U: 'V', p: 'p', i: 'i', m: 'm', a: 'a', c: 'c' };
@@ -204,7 +204,7 @@ export function strummedChords(ns: ExpNote[]): { beat: number; sig: string; box:
 /** Guitar / bass drill as tab (spec AJ): string / fret, technique marks above, fingers or strokes below, result colours. */
 export function DrillTab({ drill, fingering = false, picking = false, result, beat = -1, upTo, live, cue = false, prior, lang = 'en', leftHanded }: { /** For the finger row's label and the chord boxes' captions. */ lang?: 'he' | 'en'; leftHanded?: boolean; /** Slice 5: the running take's settled notes (live marks). */ live?: LiveTake | null; /** The count-in is running: the first digit pulses. */ cue?: boolean; /** The last take of this item (its ticks, faded, under the review's). */ prior?: TakeMetrics | null; drill: Drill; fingering?: boolean; picking?: boolean; result?: TakeMetrics | null; /** Beat of the running take (−1 idle): the window follows it. */ beat?: number; /** Only the notes before this beat (the written bars of a free-choice drill). */ upTo?: number }) {
   const ns = upTo === undefined ? drill.notes : drill.notes.filter((n) => n.beat < upTo - 1e-6);
-  const timingMs = result ? thresholds(tempoBand(result.nps)).sd * 2 : 0;
+  const timingMs = result ? markWin(result) : 0;
   // (a take steadily behind / ahead of the click: each digit against that offset — steadyResults, display only)
   const perNote = result ? steadyResults(result.perNote, timingMs) : [];
   const byKey = new Map<string, NoteResult>();
@@ -623,7 +623,7 @@ export function DrillStaff({ drill, fingering = false, result, beat = -1, upTo, 
   const voiced = inferVoices(drill.notes);
   const noteIndex = new Map(drill.notes.map((n, i) => [noteKey(n), i] as [string, number]));
   const rh = withOrns(voiced.filter((n) => n.hand === 'R' && (upTo === undefined || n.beat < upTo - 1e-6)));
-  const timingMs = result ? thresholds(tempoBand(result.nps)).sd * 2 : 0;
+  const timingMs = result ? markWin(result) : 0;
   // Owner 2026-12-06 (the bar after every note): a take steadily behind / ahead of the click shows each note against that
   // offset — heads, ticks and the "+110" labels alike (steadyResults; display only, the grade is never touched)
   const perNote = result ? steadyResults(result.perNote, timingMs) : [];
@@ -698,9 +698,14 @@ export function DrillStaff({ drill, fingering = false, result, beat = -1, upTo, 
     const r = byKey.get(noteKey(n));
     if (!r) return '';
     // The ✕ and the ghost head are drawn on the staff; the label names the note really played.
-    if (r.played && r.played.pitch !== n.pitch) return `${NAMES[((r.played.pitch % 12) + 12) % 12]}${Math.floor(r.played.pitch / 12) - 1}`;
+    // (spelled in the key, as the coach's line names it: "G♭ instead of D" under a G♭, never an F♯ label)
+    if (r.played && r.played.pitch !== n.pitch) {
+      const sp = spellIn(r.played.pitch, k, drill.sharps);
+      return `${sp.letter}${sp.acc === 1 ? '♯' : sp.acc === -1 ? '♭' : ''}${Math.floor(r.played.pitch / 12) - 1}`;
+    }
     if (!r.played) return '';
-    if (r.dev !== null && Math.abs(r.dev) > timingMs) return `${r.dev > 0 ? '+' : '−'}${Math.round(Math.abs(r.dev))}`;
+    // L-128 (owner 2026-12-06): plain words under the head, never a raw "+62" (the tick beside it shows how far)
+    if (r.dev !== null && Math.abs(r.dev) > timingMs) return r.dev > 0 ? (lang === 'he' ? 'מאוחר' : 'late') : lang === 'he' ? 'מוקדם' : 'early';
     return '';
   };
   // Lines by bars (0.52): two bars a line, bar lines and the time signature — never a lone note on its own line.
@@ -1034,10 +1039,11 @@ export function OrnamentLegend({ drill, lang }: { drill: Drill; lang: Lang }) {
 function MarkIcon({ k }: { k: 'ok' | 'early' | 'late' | 'wrong' | 'missed' }) {
   return (
     <svg className={`mk-icon mk ${k}`} viewBox="0 0 30 14" aria-hidden="true" style={{ direction: 'ltr' }}>
-      <ellipse cx={15} cy={7} rx={5.4} ry={4} transform="rotate(-20 15 7)" className="mk-head" />
+      <ellipse cx={k === 'wrong' ? 11 : 15} cy={7} rx={5.4} ry={4} transform={`rotate(-20 ${k === 'wrong' ? 11 : 15} 7)`} className="mk-head" />
       {k === 'early' && <rect x={2} y={5.3} width={6} height={3.4} rx={1.1} className="mk-tick early" />}
       {k === 'late' && <rect x={22} y={5.3} width={6} height={3.4} rx={1.1} className="mk-tick late" />}
-      {k === 'wrong' && <path d="M11.5 3.5l7 7M18.5 3.5l-7 7" className="mk-x" />}
+      {/* a wrong note: the written head a hollow target, the note played in red beside it (as the staff draws it) */}
+      {k === 'wrong' && <ellipse cx={22} cy={5} rx={5} ry={3.7} transform="rotate(-20 22 5)" className="mk-ghost" />}
     </svg>
   );
 }
@@ -1632,6 +1638,7 @@ export function DrillTake({ drill, bpm, lang, onDone, onBeat, drumsOk, onDrums, 
         }, 250)
       : 0;
     setPhase('count');
+    e2eTakeArm(drill, bpm, cal.latencyMs, plan.countIn);
     cap = useMidi ? beginCaptureTake({ screen: 'drill', kind: recKindNow(), itemId: drill.itemId, bpm, key: drill.keySig, latencyMs: cal.latencyMs }) : null;
     const armStart = performance.now();
     const firstBeat = drill.notes.length ? Math.min(...drill.notes.map((n) => n.beat)) : 0;
@@ -1682,6 +1689,7 @@ export function DrillTake({ drill, bpm, lang, onDone, onBeat, drumsOk, onDrums, 
         },
         (perf) => {
           zero = perf;
+          e2eTakeZero(perf);
           // the notes played just before (early on beat 1) — see onNoteH
           for (const e of preRoll.splice(0)) onNoteH(...e);
           markTakeZero(perf);
@@ -1702,6 +1710,7 @@ export function DrillTake({ drill, bpm, lang, onDone, onBeat, drumsOk, onDrums, 
       /* stopped */
     } finally {
       if (earlyT !== null) window.clearTimeout(earlyT);
+      e2eTakeEnd();
       setArm(null);
       over = true;
       cancelAnimationFrame(raf);

@@ -40,6 +40,8 @@ export interface TaskCtx {
   /** Rule B1: the item played just before (the session's order is dynamic, so the comparison is at run time): a default
    *  it differs on is named on the how line — straight after swing, even notes after dotted, eighths after triplets. */
   prev?: SiblingSpec | null;
+  /** Owner 2026-12-06: why the take starts at this tempo, from the player's own data (keyCoach startLine). */
+  why?: T2 | null;
 }
 
 /** The axes of the previous item that rule B1 compares. */
@@ -57,6 +59,8 @@ export interface TaskBrief {
   hideMaterial: boolean;
   /** SPEC-DIAGNOSTIC-FEEDBACK §7.3 (Phase 1b): the variant glyph's axes (piano items), the changed ones in the accent. */
   glyph?: BriefGlyph;
+  /** Why it starts at this tempo (the player's own data), under the how line. */
+  why?: T2;
 }
 
 /** §7.3 VariantGlyph: RH / LH strips (parallel, contrary, apart, one hand), octave humps, the note group, swing. */
@@ -297,5 +301,5 @@ export function taskBriefOf(drill: Drill, ctx: TaskCtx = {}): TaskBrief {
   if (mode === 'read') parts.push({ en: 'you see it once', he: 'רואים פעם אחת' });
   const how: T2 = { en: parts.map((p) => p.en).join(' · '), he: parts.map((p) => p.he).join(' · ') };
   const glyph = drill.sung ? undefined : glyphOf(drill.spec, ctx.prev, ctx.per);
-  return { kind: taskKindOf(drill, ctx), mode, what, how, hideMaterial: mode === 'read' && !!ctx.cold, ...(glyph ? { glyph } : {}) };
+  return { kind: taskKindOf(drill, ctx), mode, what, how, hideMaterial: mode === 'read' && !!ctx.cold, ...(glyph ? { glyph } : {}), ...(ctx.why && !ctx.free ? { why: { en: ctx.why.en, he: ctx.why.he } } : {}) };
 }

@@ -97,7 +97,7 @@ import { SingAlongScreen } from './lazyScreens';
 import { absoluteLesson, modesLesson, MODE_ID_LEVELS, wrongNotesLesson } from '../engine/lesson';
 import { TrueFalseScreen } from './lazyScreens';
 import { FreezeToast, StreakSheet } from './Streak';
-import { canBuy, canBuyCosmetic, metRestDays } from '../engine/streak';
+import { canBuy, canBuyCosmetic, metRestDays, streakState } from '../engine/streak';
 import { appearanceOf, resolvedTheme } from './themes';
 import { modesLevelFor, recommendFor } from '../engine/recommend';
 import { Fragment, useCallback, useEffect, useRef, useState, useMemo, type ReactNode } from 'react';
@@ -5533,6 +5533,11 @@ export function App() {
             const id = typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`;
             const r = makeLogResult('piece', min, 0, when, id);
             void store.recordCompletion({ ...r, sessionId: `piece-${id}`, xp: xpOfChannel(Math.min(30, cleanReps * 2), 'page-known', cleanReps > 0) }, when).then(setProgress);
+          }}
+          // S-146: what the session books when it is closed (the same XP as above; the day streak with today practised)
+          reward={(_min, cleanReps) => {
+            const today = localDay(new Date());
+            return { xp: xpOfChannel(Math.min(30, cleanReps * 2), 'page-known', cleanReps > 0), streak: streakState([...streakDays(progress), today], s.purchases ?? [], today, streakInputsOf(s)).count };
           }}
         />
       )}

@@ -982,6 +982,8 @@ const TIMING_WHY = /^(Timing unsteady|One note far off the beat|RH uneven|LH une
 
 /** What a missed take missed, in a few words. */
 export function missLine(m: TakeMetrics): T2 {
+  // L-143 (owner 2026-12-06): a take that ran away from the click (and nothing else) names the rushing / dragging
+  if (m.drift?.only && m.why) return { he: m.why.he.replace(/\.$/, ''), en: m.why.en.replace(/\.$/, '') };
   // FIXES-FROM-PRACTICE 13: the right notes in another octave — say that, not "notes missed" (callers add the full stop)
   if (m.octave) return { he: m.octave.line.he.replace(/\.$/, ''), en: m.octave.line.en.replace(/\.$/, '') };
   // Owner 2026-12-05: the first fault named where and what (takeSpots.ts), never only a count
