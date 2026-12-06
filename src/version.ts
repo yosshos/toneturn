@@ -18,6 +18,12 @@ export interface ChangeEntry {
 /** Newest first. Keep entries short and player-facing. */
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.187.0',
+    date: '2026-12-06',
+    en: ['Course registry, second stage: every check of which course an exercise belongs to now reads one table (nothing changes on screen)', 'Automatic tests are green again'],
+    he: ['רישום הקורסים, שלב שני: כל בדיקה של שייכות תרגיל לקורס קוראת עכשיו מטבלה אחת (בלי שינוי במסך)', 'הבדיקות האוטומטיות עוברות שוב'],
+  },
+  {
     version: '0.186.0',
     date: '2026-12-06',
     en: ['Faster first screen: the pieces list, the classical library and the score view no longer load before Today; six screens that never split now load on demand', 'Report a problem is in the side menu on a computer too', 'Course registry, first stage: one table of courses behind the scenes, nothing changes on screen'],
