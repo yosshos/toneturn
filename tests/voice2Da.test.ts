@@ -16,7 +16,7 @@
 import { describe, expect, it } from 'vitest';
 import '../src/engine/topics';
 import { daOn, daPlan, practisedAxes, vocalBlockRef, vocalSource } from '../src/ui/dailyPlan';
-import { VOICE_DA_ON, axesOf, belowMinimum, noteCover, presetPace, projectWeek, weekStartOf, type CoverLog, type StyleGroup } from '../src/engine/dailyAllocation';
+import { VOICE_DA_ON, axesOf, belowMinimum, noteCover, paceOf, presetPace, projectWeek, weekStartOf, type CoverLog, type StyleGroup } from '../src/engine/dailyAllocation';
 import { VOICE_FAMILIES } from '../src/engine/voiceFamilies';
 import { VOICE_GAME_AXIS, voiceAxisOf } from '../src/engine/voiceTier';
 import { voicePlaced } from '../src/storage/drillStarts';
@@ -89,31 +89,13 @@ const PRESETS = ['daily', '3x', '1x'] as const;
 const NEED = { daily: 7, '3x': 3, '1x': 1 } as const;
 
 /**
- * RELEASE BLOCKER (§4.4 "if the 1× claim does not hold, DA §5.1 and the allocation are fixed, not the mechanism"): the
- * preset cells where the 7-axis plan misses DA-COV-1…3, with the measured weekly minimum. Arithmetic: the seven floors
- * (Pitch 3, Time 3, Range max(3, warm + 1), Expression 3, Harmony 3, Sight 2, Improv 3) are 20 minutes before the
- * overhead, so the pop daily preset (20 min) cannot hold every axis every day; a 15-minute session holds about four
- * floor-sized areas, ≈ 20 visits a week at 5 sessions against the 21 that 7 areas × 3 need. With the 6 axes of DA §3.3
- * (Expression out) the 3× and 1× cells hold (measured in this harness). Deciding the presets is the owner's (DA §5.1);
- * this list only shrinks.
+ * RELEASE BLOCKERS (§4.4 "if the 1× claim does not hold, DA §5.1 and the allocation are fixed, not the mechanism"): the
+ * preset cells where the 7-axis plan misses DA-COV-1…3. Empty since the owner's presets of 2026-12-06 (daily jazz / pop
+ * 25, classical 30; 3× 5 × 20; 1× 3 × 15). Before them (pop daily 20, classical daily 25, 3× 15, 1× pop 10 / else 12) 14
+ * cells were short. The smallest lengths that hold, measured here: daily jazz / pop 24, classical 26; 3× jazz / pop 17,
+ * classical 18; 1× 11 — rounded up to the 5-minute grid paceOf stores.
  */
-const COV_SHORT: Record<string, number> = {
-  'jazz|bit|3x': 2,
-  'jazz|well|3x': 2,
-  'pop|bit|daily': 5,
-  'pop|well|daily': 5,
-  'pop|bit|3x': 2,
-  'pop|well|3x': 2,
-  'pop|bit|1x': 0,
-  'pop|well|1x': 0,
-  'pop|songs|daily': 5,
-  'pop|songs|3x': 2,
-  'pop|songs|1x': 0,
-  'jazz|songs|3x': 2,
-  // classical with a song due: Repertoire is a seventh coverable area (classical has no Improvisation)
-  'classical|songs|daily': 6,
-  'classical|songs|3x': 2,
-};
+const COV_SHORT: Record<string, number> = {};
 
 describe('V2-DA-2: the voice plan in the DA harness (7 axes)', () => {
   const runs = new Map<string, SimOut>();
@@ -138,7 +120,7 @@ describe('V2-DA-2: the voice plan in the DA harness (7 axes)', () => {
   });
 
   it('the shape of every session: minutes sum to T; the warm-up first and only from Range; a game block only in its axis segment; no level twice; each block homed in its axis', () => {
-    // the presets (10–25 min) and longer days, where the game block exists (DA rule 8: from 30 min)
+    // the presets (15–30 min) and longer days, where the game block exists (DA rule 8: from 30 min)
     const all: [string, SimOut][] = [];
     for (const st of STYLES)
       for (const prof of PROFILES) {
@@ -234,10 +216,13 @@ describe('V2-DA-2: the voice plan in the DA harness (7 axes)', () => {
   });
 });
 
-describe('the release gate: the voice daily plan stays off until the owner decides the voice presets', () => {
-  it('VOICE_DA_ON is false: daOn is false for voice whatever the settings or the mic; instruments as before', () => {
-    expect(VOICE_DA_ON).toBe(false);
-    for (const s of [{}, { dailyPlan: undefined }, { dailyPlan: 'classic' as const }, { noMic: false }, { noMic: true }]) expect(daOn(s as never, 'voice')).toBe(false);
+describe('the release gate: the voice daily plan is on (owner decided the voice presets 2026-12-06)', () => {
+  it('VOICE_DA_ON is true: voice follows the instruments rule (on unless classic); instruments as before', () => {
+    expect(VOICE_DA_ON).toBe(true);
+    for (const s of [{}, { dailyPlan: undefined }, { noMic: false }, { noMic: true }]) expect(daOn(s as never, 'voice')).toBe(true);
+    expect(daOn({ dailyPlan: 'classic' }, 'voice')).toBe(false);
+    // the gate off still keeps voice on the classic workout
+    expect(daOn({}, 'voice', false)).toBe(false);
     // the instruments are unchanged by the gate
     for (const c of ['keys', 'guitar', 'bass']) {
       expect(daOn({}, c)).toBe(true);
@@ -251,17 +236,20 @@ describe('the release gate: the voice daily plan stays off until the owner decid
   });
 });
 
-describe('the presets that would hold (harness rerun 2026-12-05, for the owner decision on DA §5.1)', () => {
-  it('candidate presets: daily pop 25 / classical 30, 3x 20 x 5 every style, pop 1x 12 x 3 meet DA-COV-1…3 for every profile', () => {
-    const cells: [StyleGroup, number, number, number][] = [
-      ['pop', 7, 25, 7],
-      ['classical', 7, 30, 7],
-      ['jazz', 5, 20, 3],
-      ['pop', 5, 20, 3],
-      ['classical', 5, 20, 3],
-      ['pop', 3, 12, 1],
-    ];
-    for (const [st, n, T, need] of cells) for (const p of PROFILES) expect(minWeekly(sim(st, p, n, T, 'custom'), need), `${st} ${n}x${T} ${p.id}`).toBeGreaterThanOrEqual(need);
+describe('the voice presets (owner 2026-12-06, DA §5.1)', () => {
+  it('daily jazz / pop 25, classical 30; 3× 5 × 20; 1× 3 × 15 — each a stored pace that reads back as its preset', () => {
+    const want: Record<StyleGroup, [number, number, number]> = { jazz: [25, 20, 15], pop: [25, 20, 15], classical: [30, 20, 15] };
+    for (const st of STYLES) {
+      const [d, x3, x1] = want[st];
+      expect(presetPace('voice', st, 'daily'), st).toEqual({ label: 'daily', sessions: 7, minutes: d });
+      expect(presetPace('voice', st, '3x'), st).toEqual({ label: '3x', sessions: 5, minutes: x3 });
+      expect(presetPace('voice', st, '1x'), st).toEqual({ label: '1x', sessions: 3, minutes: x1 });
+      // choosing a preset stores it as pace + dailyMinutes (App.tsx); paceOf rounds to 5 minutes, so the preset survives
+      for (const label of PRESETS) {
+        const p = presetPace('voice', st, label);
+        expect(paceOf({ voice: p }, 'voice', st, { dailyMinutes: p.minutes, practiceDays: p.sessions }), `${st} ${label}`).toEqual(p);
+      }
+    }
   });
 });
 

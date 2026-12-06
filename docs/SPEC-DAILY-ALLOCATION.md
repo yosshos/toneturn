@@ -1,6 +1,6 @@
-# Daily allocation: every skill, at a pace the learner chooses, kept in balance across days (v16.6, 2026-12-01)
+# Daily allocation: every skill, at a pace the learner chooses, kept in balance across days (v16.7, 2026-12-06)
 
-Doc status: canonical — the daily split by skill-map axis, the balance ledger, session hosting and the Ear round's minutes; v16 applied the pending amendments of PM v12, SPEC-LEVEL-TEST, SPEC-SOCIAL and TV v32, v16.1–v16.4 fix its four review rounds, v16.5 adopts PM v12.5's final A-DA-COV block, and v16.6 restates the owner's 2026-12-01 streak rule (2026-12-01)
+Doc status: canonical — the daily split by skill-map axis, the balance ledger, session hosting and the Ear round's minutes; v16 applied the pending amendments of PM v12, SPEC-LEVEL-TEST, SPEC-SOCIAL and TV v32, v16.1–v16.4 fix its four review rounds, v16.5 adopts PM v12.5's final A-DA-COV block, v16.6 restates the owner's 2026-12-01 streak rule, and v16.7 sets the owner's voice presets of 2026-12-06 (2026-12-06)
 
 **Owner request (2026-11-29).** Today's practice (the workout and the time-first session) must be the complete answer for a learner who never browses the Practice screen.
 - It splits the chosen time by skill-map axis.
@@ -66,6 +66,12 @@ Doc status: canonical — the daily split by skill-map axis, the balance ledger,
 **What the harness measures and what it builds in.** The follower's 0.0000 in §9.8 is a consequence of the rules, not an input: planner-ended pieces count their budget (§9.1) and a planned segment that ran to its budget is fed (§11.1). The take-level model shows where that stops: a learner who ends pieces early (the near follower), the v6 "fed" rule with a slow learner (`outL8_fedv6_slow.txt`), and a replaying second device without the day clamp (`outL8_switch_surplus.txt`). The route model derives "offered" from the trigger rule and the route a learner takes that day; only the profile's route choice is an input.
 
 ---
+
+## 0b. What changed from v16.6 (owner decision 2026-12-06): changelog
+
+| Source | v16.7 change | Where |
+|---|---|---|
+| **Owner 2026-12-06** (SPEC-VOICE-2 §4.4 release gate) | The voice presets are lengthened (at most +5 min) so that each of the 7 voice areas (SPEC-VOICE-2) keeps its weekly count: **daily jazz 25 (unchanged), pop 20 → 25, classical 25 → 30; 3× 15 × 5 → 20 × 5 (every style); 1× pop 10 × 3 → 15 × 3, jazz / classical 12 × 3 → 15 × 3**. Measured in the app's harness (`tests/voice2Da.test.ts` DA-COV-1…3: `daPlan` day by day, 4 weeks, profiles new / bit / well / songs): the old presets left 14 cells short; the smallest lengths that hold are daily jazz / pop 24, classical 26; 3× jazz / pop 17, classical 18; 1× 11, rounded up to the 5-minute grid on which a pace is stored (`paceOf`; a 12 reads back as 10). With them no cell is short and the voice daily plan is on (`VOICE_DA_ON`). The other columns of the voice rows are the older measurement and are not re-run | §5.1 table |
 
 ## 0a. What changed from v16.5 (owner decision 2026-12-01): changelog
 
@@ -638,9 +644,9 @@ gate(a)     = 1 when a is coverable today, owed(a) > 0, and a's coverable practi
 | Guitar with Chord-melody | **30** | 25 | 25 | **20 × 5** | **15 × 3** |
 | Guitar classical (v9) | **30** | 30 | 25 | **20 × 5** | **15 × 3** |
 | Bass, drums | **25** | 25 | 20 | 15 × 5 | 10 × 3 |
-| Voice jazz | **25** | 20 | 20 | 15 × 5 | **12 × 3** |
-| Voice pop | **20** | 20 | 15 | 15 × 5 | 10 × 3 |
-| Voice classical | **25** | 25 | 20 | 15 × 5 | **12 × 3** |
+| Voice jazz | **25** | 20 | 20 | **20 × 5** | **15 × 3** |
+| Voice pop | **25** | 20 | 15 | **20 × 5** | **15 × 3** |
+| Voice classical | **30** | 25 | 20 | **20 × 5** | **15 × 3** |
 | Ear | **25** (Q32) | 25 | 25 | 15 × 5 | **15 × 3** (Q31) |
 | Ear exam | **20** | 20 | 15 | 15 × 5 | **12 × 3** (Q30) |
 
