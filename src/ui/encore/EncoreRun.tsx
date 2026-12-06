@@ -151,14 +151,14 @@ export function EncoreRun({
     if (lad) setBpm(Math.max(drill.startBpm, Math.min(plan.goalBpm, lad.next.bpm)));
     if (hfOn && !out.yours) {
       // a slower redo at the graded drop (§9.2a, hfStep `bpm`)
-      const redo = (slower = false, to?: number) => (setRes(null), setAgain(true), slower && to !== undefined && setBpm(Math.max(30, to)), setTake((t) => t + 1));
+      const redo = (slower = false, to?: number) => (setRes(null), setAgain(true), slower && to !== undefined && setBpm(to), setTake((t) => t + 1));
       if (st !== 'tempo') {
         // free time / quarters: the next take follows (the stage moves on by itself once it is clean)
         hfx.schedule({ en: m.verdict === 'clean' ? 'Clean.' : 'Again, no rush.', he: m.verdict === 'clean' ? 'נקי.' : 'שוב, בלי למהר.' }, m.verdict === 'clean', () => redo());
       } else {
         // the tempo ladder: faster when it climbs, the next key once this key reached the goal, else again / slower
         const atGoal = m.verdict === 'clean' && usedBpm >= plan.goalBpm - 0.5 && (next.passLog?.length ?? 0) >= 3;
-        const p = hfStep(m, { raise: lad && lad.next.action === 'raise' ? Math.min(plan.goalBpm, lad.next.bpm) : null, miss: hfx.miss, stay: !atGoal, next: atGoal ? { en: 'the next key', he: 'הסולם הבא' } : null, bpm: usedBpm });
+        const p = hfStep(m, { raise: lad && lad.next.action === 'raise' ? Math.min(plan.goalBpm, lad.next.bpm) : null, mem: hfx.miss, itemId: drill.itemId, stay: !atGoal, next: atGoal ? { en: 'the next key', he: 'הסולם הבא' } : null, bpm: usedBpm, start: drill.startBpm });
         hfx.schedule(p.line, p.clean, () => (p.step === 'next' ? nextAfter() : redo(p.step === 'slower', p.bpm)));
       }
     }
@@ -212,7 +212,7 @@ export function EncoreRun({
 
   if (loop) {
     const ld = sliceDrill(drill, loop.bar, loop.bar);
-    const lb = loopBpm(bpm, notesPerBeat(drill));
+    const lb = loopBpm(bpm, notesPerBeat(drill), drill.startBpm);
     return (
       <div className="drill-run enc-run" data-drill={drill.itemId} data-loop={loop.bar + 1}>
         {head}
@@ -282,7 +282,7 @@ export function EncoreRun({
           free={res.stage === 'free'}
           next={res.line}
           onAgain={() => (setRes(null), setAgain(true), setTake((t) => t + 1))}
-          onSlower={res.stage === 'tempo' ? () => (setRes(null), setAgain(true), setBpm((b) => slowerBpm(b, notesPerBeat(drill))), setTake((t) => t + 1)) : undefined}
+          onSlower={res.stage === 'tempo' ? () => (setRes(null), setAgain(true), setBpm((b) => slowerBpm(b, notesPerBeat(drill), drill.startBpm)), setTake((t) => t + 1)) : undefined}
           onLoop={res.stage === 'tempo' && wb !== null && bm.length > 1 ? () => setLoop({ bar: wb, res: null }) : undefined}
           loopLabel={wb !== null ? `${wb + 1}` : undefined}
           onNext={nextAfter}

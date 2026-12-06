@@ -99,7 +99,15 @@ export interface MissRun {
   bars: number[] | null;
   /** Clean takes of the item in this visit. */
   cleans: number;
+  /** The speed (nps) of the last counted miss, and the counted misses in a row at that speed: §9.2a's repeat escalation is
+   *  "the second miss in a row at one step" — a miss after the tempo changed is a first miss there. */
+  nps?: number;
+  same?: number;
 }
+
+/** Two speeds are one step (the same tempo) within this share. */
+const SAME_STEP = 0.005;
+const sameStep = (a?: number, b?: number): boolean => a !== undefined && b !== undefined && a > 0 && b > 0 && Math.abs(a - b) / b <= SAME_STEP;
 
 export interface MissCtx {
   /** The written notes of the take (default: perNote's length, else 16). */
@@ -118,6 +126,9 @@ export interface MissCtx {
   bars?: number[] | null;
   /** A cold first take or a warm-up: never a drop (PI §6.2א). */
   warm?: boolean;
+  /** The start tempo of the item today (nps; the coach's start, the run's first take): a "reset" with no clean take today
+   *  goes back to it (stepCtx's `start` spreads here). */
+  start?: number;
 }
 
 export interface MissGrade {
@@ -184,7 +195,7 @@ export function missGrade(m: GradeMetrics, ctx: MissCtx = {}): MissGrade {
   const worst = m.worst ?? (m.slip ? 1 : HOLD_WORST + 0.5);
   // timing only (every note right): it drops only when a factor is past the miss threshold — drift alone holds (L-143)
   const base: MissGradeName =
-    (slips <= free && worst <= HOLD_WORST + 1e-9 && ((m.hesitations ?? 0) <= 1 || slips === 0)) || !!m.slip ? 'hold' : right >= ONE_RIGHT - 1e-9 ? 'one' : right >= TWO_RIGHT - 1e-9 ? 'two' : 'reset';
+    slips <= free && worst <= HOLD_WORST + 1e-9 && ((m.hesitations ?? 0) <= 1 || slips === 0) ? 'hold' : right >= ONE_RIGHT - 1e-9 ? 'one' : right >= TWO_RIGHT - 1e-9 ? 'two' : 'reset';
   const run = ctx.run ?? null;
   const prior = run?.run ?? 0;
   const bars = ctx.bars ?? null;
@@ -198,8 +209,10 @@ export function missGrade(m: GradeMetrics, ctx: MissCtx = {}): MissGrade {
   const under = !!ctx.reliable && nps > 0 && nps <= MASTERED_SHARE * ctx.reliable + 1e-9;
   let delta = 0;
   let why: MissGrade['why'] = base === 'hold' ? 'free' : 'size';
+  // the repeat: the second counted miss in a row at the same step (a run from before `nps` / `same` existed counts as one)
+  const priorSame = !run ? 0 : run.nps === undefined ? prior : sameStep(run.nps, nps) ? (run.same ?? prior) : 0;
   if (under && prior === 0) delta = -1;
-  else if (prior >= 1 && !under) delta = 1;
+  else if (priorSame >= 1 && !under) delta = 1;
   const grade = clampG(gi(base) + delta);
   if (gi(grade) < gi(base)) why = 'mastered';
   else if (gi(grade) > gi(base)) why = 'repeat';
@@ -213,45 +226,99 @@ export function missGrade(m: GradeMetrics, ctx: MissCtx = {}): MissGrade {
     if (last !== undefined) {
       out.to = Math.min(nps, last);
       if (nps <= last + 1e-6) out.floorHelp = true;
-    }
+    } else if (ctx.start && ctx.start > 0 && ctx.start < nps - 1e-6) out.to = ctx.start;
   }
   return out;
 }
 
 /** The visit's memory after a take of `itemId` graded `g` (missGrade; null for a clean / "almost" take). Pure. */
-export function nextMissRun(prev: MissRun | null | undefined, itemId: string, verdict: TakeMetrics['verdict'], g: MissGrade | null, bars: number[] | null = null): MissRun {
+export function nextMissRun(prev: MissRun | null | undefined, itemId: string, verdict: TakeMetrics['verdict'], g: MissGrade | null, bars: number[] | null = null, nps?: number): MissRun {
   const r: MissRun = prev && prev.id === itemId ? { ...prev, rights: [...prev.rights] } : { id: itemId, run: 0, rights: [], bars: null, cleans: 0 };
-  if (verdict === 'clean') return { ...r, run: 0, rights: [], bars: null, cleans: r.cleans + 1 };
-  if (verdict === 'almost') return { ...r, run: 0, rights: [], bars: null };
+  const fresh = { run: 0, rights: [], bars: null, nps: undefined, same: 0 };
+  if (verdict === 'clean') return { ...r, ...fresh, cleans: r.cleans + 1 };
+  if (verdict === 'almost') return { ...r, ...fresh };
   if (!g || !g.counts) return r;
   // a break suggested: the count starts over; a spot fix given: that bar is being worked on (not "twice" again at once)
-  if (g.rest) return { ...r, run: 0, rights: [], bars: null };
-  return { ...r, run: r.run + 1, rights: [...r.rights, g.right].slice(-FATIGUE_MISSES), bars: g.spot !== undefined ? null : bars };
+  if (g.rest) return { ...r, ...fresh };
+  const same = sameStep(r.nps, nps) ? (r.same ?? 0) + 1 : 1;
+  return { ...r, run: r.run + 1, rights: [...r.rights, g.right].slice(-FATIGUE_MISSES), bars: g.spot !== undefined ? null : bars, ...(nps !== undefined ? { nps, same } : {}) };
+}
+
+/** The lowest tempo any drop goes to (♩). */
+export const MIN_BPM = 30;
+/** The floor of a drop from `bpm`: the item's start tempo (♩; at least MIN_BPM), never above the take itself. */
+export const floorBpm = (bpm: number, start?: number): number => Math.min(bpm, Math.max(MIN_BPM, start ?? MIN_BPM));
+
+/** The speed (nps) after a graded miss at `at`: hold — the same; one / two — one / two of the one rule's drops, floored at
+ *  `floor`; reset — `to` (today's last clean, else today's start), else two drops; never above `at`. Pure. */
+export function dropNps(at: number, g: Pick<MissGrade, 'grade' | 'floor' | 'to'>): number {
+  if (g.grade === 'hold') return at;
+  const one = at * (1 - missShare(at));
+  const two = one * (1 - missShare(one));
+  let nps = g.grade === 'one' ? one : two;
+  if (g.grade === 'reset') nps = g.to ?? two;
+  else if (g.floor !== undefined) nps = Math.max(nps, g.floor);
+  return Math.min(at, nps);
 }
 
 /**
  * The whole-♩ tempo after a graded miss (the family coach, list runs): hold — the same; one — afterMiss (one mark's share);
- * two — twice that; reset — `to` (today's last clean), else the coach's start `start` when under the take, else two drops;
- * never above the take. A one / two is floored at `floor` (today's last clean) and at ♩30. `npb` notes a beat.
+ * two — twice that; reset — `to` (missGrade: today's last clean, else today's start from its ctx), else two drops; never
+ * above the take. A one / two is floored at `floor` (today's last clean) and at ♩30. `npb` notes a beat.
  */
-export function missBpm(bpm: number, npb: number, g: Pick<MissGrade, 'grade' | 'floor' | 'to'>, start?: number): number {
+export function missBpm(bpm: number, npb: number, g: Pick<MissGrade, 'grade' | 'floor' | 'to'>): number {
   if (g.grade === 'hold') return bpm;
   const toBpm = (nps?: number) => (nps === undefined ? undefined : Math.round((nps * 60) / Math.max(0.25, npb)));
-  const one = afterMiss(bpm, npb);
-  const two = afterMiss(one, npb);
+  const one = afterMiss(bpm, npb, MIN_BPM);
+  const two = afterMiss(one, npb, MIN_BPM);
   let out = g.grade === 'one' ? one : two;
-  if (g.grade === 'reset') {
-    const to = toBpm(g.to) ?? (start !== undefined && start < bpm ? start : undefined);
-    out = to !== undefined ? to : two;
-  }
+  if (g.grade === 'reset') out = toBpm(g.to) ?? two;
   const fl = toBpm(g.floor);
   if (fl !== undefined && g.grade !== 'reset') out = Math.max(out, fl);
-  return Math.min(bpm, out);
+  return Math.min(bpm, Math.max(Math.min(bpm, MIN_BPM), out));
 }
 
 /** "Slower" (a button, a loop of the bar, a hands-free redo after a miss): two of the one rule's drops (§9.2b) — about
- *  10 % at a slow tempo, less when fast — never under `floor`. `npb`: the drill's notes per beat (♩ × npb / 60 = nps). */
-export const slowerBpm = (bpm: number, npb = 2, floor = 30): number => Math.max(floor, missBpm(bpm, npb, { grade: 'two' }));
+ *  10 % at a slow tempo, less when fast — never under the item's start tempo `start` (floorBpm). `npb`: the drill's notes
+ *  per beat (♩ × npb / 60 = nps). */
+export const slowerBpm = (bpm: number, npb: number, start: number | undefined): number => Math.max(floorBpm(bpm, start), missBpm(bpm, npb, { grade: 'two' }));
+
+/** "Almost" / hold takes at one tempo before the run steps back one mark (keyCoach ALMOSTS_BACK): never the same take
+ *  twice at one tempo indefinitely (owner). */
+export const HOLDS_BACK = 3;
+/** Takes in a row on one item that were not clean (holds included) before a list run moves on ("we'll come back to it"). */
+export const MOVE_ON = 3;
+/** A list run's retry memory per item (hands-free in Drills, Licks, Encore): not-clean takes in a row, holds at one tempo. */
+export interface RetryRun {
+  id: string;
+  /** Not-clean takes in a row (counted misses and holds alike): the move-on count. */
+  misses: number;
+  /** Holds ("almost", a hold grade) in a row at `bpm`. */
+  holds: number;
+  bpm: number;
+}
+/**
+ * The one retry rule for list runs (§9.2a + owner "never the same take twice at one tempo indefinitely"): a clean take
+ * clears it; a counted miss drops by its grade (missBpm); a hold plays again at the same tempo, and the HOLDS_BACK-th hold
+ * at one tempo steps back one mark; the MOVE_ON-th not-clean take in a row moves on to the next item (unless `stay`). Every
+ * drop floors at the item's start tempo (floorBpm). Pure.
+ */
+export function retryStep(prev: RetryRun | null | undefined, itemId: string, bpm: number, verdict: TakeMetrics['verdict'], g: MissGrade | null, o: { npb: number; start?: number; stay?: boolean }): { run: RetryRun | null; step: 'clean' | 'again' | 'slower' | 'back' | 'next'; bpm: number } {
+  if (verdict === 'clean') return { run: null, step: 'clean', bpm };
+  const r: RetryRun = prev && prev.id === itemId ? { ...prev } : { id: itemId, misses: 0, holds: 0, bpm };
+  r.misses += 1;
+  if (r.misses >= MOVE_ON && !o.stay) return { run: null, step: 'next', bpm };
+  const hold = verdict === 'almost' || !g || g.grade === 'hold';
+  if (hold) {
+    r.holds = Math.abs(r.bpm - bpm) < 0.5 ? r.holds + 1 : 1;
+    r.bpm = bpm;
+    if (r.holds < HOLDS_BACK) return { run: r, step: 'again', bpm };
+    const to = Math.max(floorBpm(bpm, o.start), missBpm(bpm, o.npb, { grade: 'one' }));
+    return { run: { ...r, holds: 0, bpm: to }, step: to < bpm ? 'back' : 'again', bpm: to };
+  }
+  const to = Math.max(floorBpm(bpm, o.start), missBpm(bpm, o.npb, g));
+  return { run: { ...r, holds: 0, bpm: to }, step: 'slower', bpm: to };
+}
 
 /** The line of a graded miss that holds for a reason of its own (a spot fix, a break) or resets, EN / HE; null otherwise. */
 export function missGradeLine(g: MissGrade): { en: string; he: string } | null {
@@ -414,10 +481,5 @@ export function tempoStep(m: GradeMetrics & QualityMetrics, ctx: StepCtx = {}): 
   }
   if (m.verdict === 'almost') return { nps: at, up: false, q: 0, grade: null };
   const g = missGrade(m, { ...ctx, nps: at });
-  const one = at * (1 - missShare(at));
-  const two = one * (1 - missShare(one));
-  let nps = g.grade === 'hold' ? at : g.grade === 'one' ? one : two;
-  if (g.grade === 'reset') nps = g.to ?? two;
-  else if (g.floor !== undefined && g.grade !== 'hold') nps = Math.max(nps, g.floor);
-  return { nps: Math.min(at, nps), up: false, q: 0, grade: g };
+  return { nps: dropNps(at, g), up: false, q: 0, grade: g };
 }

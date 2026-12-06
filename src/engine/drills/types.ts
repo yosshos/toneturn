@@ -1216,6 +1216,9 @@ export interface ItemState {
   streak: number;
   /** Failed sets in a row. */
   fails: number;
+  /** §9.2a: the day and the tempo (♩) of those failed takes — a new day or another tempo starts the count over (the run
+   *  semantics of tempoRule nextMissRun). */
+  failsAt?: { day: string; bpm: number };
   /** Smoothed metrics. */
   ewma: { cv: number; sd: number; vsd: number; hands: number; acc: number; /** MEASUREMENT-AUDIT G8: control score 0..1 (touch goals only). */ ctl?: number };
   takes: number;

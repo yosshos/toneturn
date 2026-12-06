@@ -138,7 +138,7 @@ export function TakeReview({
   const word = r.verdict === 'clean' ? tx.clean : r.verdict === 'almost' ? tx.almost : tx.not;
   const tend = r.time ? (r.time.tendency === 'early' ? tx.early : r.time.tendency === 'late' ? tx.late : tx.ontime) : null;
   // §9.2b: the one rule's "Slower" (tempoRule slowerBpm), at the take's own notes per beat
-  const slowerBpm = slowerOf(m.bpm, m.nps > 0 && m.bpm > 0 ? (m.nps * 60) / m.bpm : 2);
+  const slowerBpm = slowerOf(m.bpm, m.nps > 0 && m.bpm > 0 ? (m.nps * 60) / m.bpm : 2, drill?.startBpm);
   const ring = (m as TakeMetrics & { guitar?: { ring: { chords: number; full: number } | null } }).guitar?.ring ?? null;
   // §5.5: a void is no attempt at this item — no tempo advice
   const suggestion = voided

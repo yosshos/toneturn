@@ -41,7 +41,10 @@ describe('diag-show-channel', () => {
     const src = readFileSync('src/ui/Drills.tsx', 'utf8');
     expect(src).toContain('const lookedOf = (d: Drill, st0: ItemState) => lookedIds.current.has(d.itemId) || lookedToday(d.itemId) || !!st0.lookedAt;');
     expect(src).toMatch(/takeChannel\(\{ drill: d, st: st0\.takes \? st0 : undefined, [^}]*looked: lookedOf\(d, st0\) \}\) : defaultChannel\(d, st0, lookedOf\(d, st0\)\)/);
-    expect(src).toMatch(/const onShow = res && resLine && !noHear && hearable\(takeDrill\)/);
+    // SPEC-CLIMB-SYNC §9.2a: a reset also offers Show me (showOffer) — still never under noHear; every Show me is onShow
+    expect(src).toMatch(/const onShow = res && \(resLine \|\| showOffer\) && !noHear && hearable\(takeDrill\)/);
+    expect((src.match(/onShow=\{onShow\}/g) ?? []).length).toBeGreaterThanOrEqual(2);
+    expect(src).not.toMatch(/<DiagLine[^>]*onShow=\{(?!onShow\})/);
     // the level test's strand shows the line only (no Show me, no looked mark)
     const lf = src.slice(src.indexOf('const levelFast = '), src.indexOf('const rung = strand'));
     expect(lf).not.toMatch(/markLooked|lookNow|lookedIds/);

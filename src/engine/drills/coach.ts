@@ -209,7 +209,7 @@ export const thinSay = (k: ThinClick): T2 => THIN_SAY[k];
 const OVER_MAX = 1.6;
 /** After the limit with nowhere else to go: back by tempoStep's two-step drop (§9.2b, tempoRule missBpm "two"), and up
  *  again (a wave, never the same take). */
-const waveBack = (bpm: number, d: Drill): number => Math.max(30, missBpm(bpm, notesPerBeat(d), { grade: 'two' }));
+const waveBack = (bpm: number, d: Drill): number => missBpm(bpm, notesPerBeat(d), { grade: 'two' });
 
 /** Takes in the placement probe. */
 export const PROBE_TAKES = 4;
@@ -1070,20 +1070,20 @@ export function coachAfter(fam0: FamilyDef, c0: CoachState, take: CoachTake, m: 
   const bars = timed && !clean && m.perNote?.length ? missBars(m, (b) => barOfBeat(take.drill, b)) : null;
   const itNow = items[gid];
   // (the cold check keeps its own rule, PI §6.2א: not clean → today starts a little lower, no grade)
+  /** The coach's start tempo for this item (a "reset" with no clean take today goes back to it: missGrade ctx.start). */
+  const startOf = (): number => coachTake(fam0, { ...c, at: undefined, side: null, lead: undefined }, items, order, freeOk).bpm;
   const mg: MissGrade | null = timed && !clean && m.verdict !== 'almost' && !take.coldCheck
-    ? missGrade(m, { nps: tNps, best: itNow?.cleanBpm ? (itNow.cleanBpm * npbT) / 60 : undefined, lastClean: c0.lastClean?.[gid], reliable: itNow ? (reachedOf(itNow, now) * npbT) / 60 : undefined, run: c0.miss?.id === gid ? c0.miss : null, bars, warm: !!take.warm })
+    ? missGrade(m, { nps: tNps, best: itNow?.cleanBpm ? (itNow.cleanBpm * npbT) / 60 : undefined, lastClean: c0.lastClean?.[gid], reliable: itNow ? (reachedOf(itNow, now) * npbT) / 60 : undefined, run: c0.miss?.id === gid ? c0.miss : null, bars, warm: !!take.warm, start: (startOf() * npbT) / 60 })
     : null;
-  if (timed) c.miss = nextMissRun(c0.miss, gid, m.verdict, mg, bars);
+  if (timed) c.miss = nextMissRun(c0.miss, gid, m.verdict, mg, bars, tNps);
   if (timed && clean && !take.warm) c.lastClean = { ...(c0.lastClean ?? {}), [gid]: tNps };
   const graded = (n: CoachNext): CoachNext => (mg && mg.grade !== 'hold' ? { ...n, grade: mg.grade, ...(mg.showMe ? { showMe: true as const } : {}) } : mg ? { ...n, grade: mg.grade, ...(mg.rest ? { rest: true as const } : {}), ...(mg.spot !== undefined ? { spot: mg.spot } : {}) } : n);
-  /** The coach's start tempo for this item (a "reset" with no clean take today goes back to it). */
   if (timed && !take.warm && !c0.dayStart?.[gid]) c.dayStart = { ...(c0.dayStart ?? {}), [gid]: tNps };
   if (mg && mg.counts && mg.grade !== 'hold') c.missLow = { ...(c0.missLow ?? {}), [gid]: Math.min(c0.missLow?.[gid] ?? Infinity, tNps) };
   const missedNps = (c.missLow ?? c0.missLow)?.[gid];
   /** §9.2b: the climb's context, the one helper every caller uses (tempoRule stepCtx): best, ceiling, today's start,
    *  reliable; the target added where the climb is still under it. */
   const upCtx: UpCtx = stepCtx(itNow, { npb: npbT, now, startNps: (c.dayStart ?? c0.dayStart)?.[gid], missedNps });
-  const startOf = (): number => coachTake(fam0, { ...c, at: undefined, side: null, lead: undefined }, items, order, freeOk).bpm;
   const praise = PRAISE[c.takes % PRAISE.length];
   const timeUp = now - c.startedAt >= (c.minutes ?? SESSION_MIN) * 60_000;
   // The click thins as the time holds (owner 2026-11-27): THIN_EVERY clean takes at a level → the same tempo with a
@@ -1447,7 +1447,7 @@ export function coachAfter(fam0: FamilyDef, c0: CoachState, take: CoachTake, m: 
     if (c.up > 0) c.up--;
     else c.slower++;
     // one step easier: tempoStep's one-step drop (§9.2b, tempoRule missBpm "one")
-    if (c.at) c.at = Math.max(30, missBpm(take.bpm, notesPerBeat(take.drill), { grade: 'one' }));
+    if (c.at) c.at = missBpm(take.bpm, notesPerBeat(take.drill), { grade: 'one' });
     return next({ he: 'כמעט. קצת לאט יותר.', en: 'Almost. A little slower.' });
   }
 
@@ -1468,7 +1468,7 @@ export function coachAfter(fam0: FamilyDef, c0: CoachState, take: CoachTake, m: 
   // One tempo rule (tempoRule.ts, PI §6.1 weighted staircase, owner 2026-12-05; 2026-12-06: one expected step, at most
   // 5 %): every timed miss drops by the measured amount — never the same tempo again, never up after a miss
   if (take.stage === null && c.misses < MISSES_TO_PARK) {
-    c.at = mg ? missBpm(take.bpm, notesPerBeat(take.drill), mg, mg.grade === 'reset' ? startOf() : undefined) : afterMiss(take.bpm, notesPerBeat(take.drill));
+    c.at = mg ? missBpm(take.bpm, notesPerBeat(take.drill), mg) : afterMiss(take.bpm, notesPerBeat(take.drill));
     c.up = 0;
     c.slower = 0;
     if (mg?.grade === 'reset') return graded(next({ he: `${ml.he}. חוזרים לטמפו הנקי האחרון.`, en: `${ml.en}. Back to your last clean tempo.` }));
@@ -1487,7 +1487,7 @@ export function coachAfter(fam0: FamilyDef, c0: CoachState, take: CoachTake, m: 
     c.almost = 0;
     c.slower = 0;
     c.up = 0;
-    if (take.stage === null) c.at = mg ? missBpm(take.bpm, notesPerBeat(take.drill), mg, mg.grade === 'reset' ? startOf() : undefined) : afterMiss(take.bpm, notesPerBeat(take.drill));
+    if (take.stage === null) c.at = mg ? missBpm(take.bpm, notesPerBeat(take.drill), mg) : afterMiss(take.bpm, notesPerBeat(take.drill));
     return next({ he: `${ml.he}. לאט יותר, מההתחלה.`, en: `${ml.en}. Slower, from the start.` });
   }
   if (!c.weak.some((w) => w.step === c.step && w.key === key)) c.weak = [...c.weak, { step: c.step, key }];
