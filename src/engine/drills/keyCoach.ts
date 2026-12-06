@@ -16,17 +16,27 @@ import { hasRubato } from './rubato';
 import { drillInst } from './tierBounds';
 import { coldTake, newItem, PASS_SHARE, wholeBpm } from './ladder';
 import { itemTargetBpm } from './plan';
-import { bestCleanNps, CLOSING_MIN, comfortKey, comfortNps, FRESH_NPS, kindClean, kindOf, kindOrOwn, kindPlayed, lastCleanNps, MAELZEL, ownCleanNps, markStage, markUp, passedElsewhere, playOf, SHARE, snapDown, snapNear, stageDrill, stagePassed, stepCap, stretchTarget, subDrill, targetNps, upLimit, withStage, type StageInfo } from './stages';
+import { bestCleanNps, CLOSING_MIN, comfortKey, comfortStart, FRESH_NPS, handPeers, kindClean, kindOf, kindOrOwn, kindPlayed, lastCleanNps, MAELZEL, ownCleanNps, markStage, markUp, passedElsewhere, playOf, SHARE, snapDown, snapNear, stageDrill, stagePassed, stepCap, stretchTarget, subDrill, targetNps, upLimit, withStage, type StageInfo, type StartWhy } from './stages';
 import { line, PHRASES, tempoText, type CoachLine, type LinePart, type PhraseId, type T2 } from './coachPhrases';
 import type { CoachBackground, CoachNext, CoachState, CoachTake, FreeOk, ThinClick } from './coach';
 import { easyTake, thinLadder, thinnable, thinSay, withThin } from './coach';
 import { achieved, knownStages, reachedBpm, RETURN_SHARE } from './achievement';
 import { reachedOf } from './reached';
-import { missShare } from './tempoRule';
-import { returnBpm, setSizeOf, spiralAcquire, spiralDone, spiralLeave, spiralStart, spiralTake, type SlotOk, type Spiral, type SpiralMove } from './spiral';
+import { missShare, noTempoPenalty } from './tempoRule';
+import { setSizeOf, spiralAcquire, spiralDone, spiralLeave, spiralStart, spiralTake, type SlotOk, type Spiral, type SpiralMove } from './spiral';
 
-/** The pulse (notes per second) after a miss at `nps`: the one tempo rule's measured drop (tempoRule.ts). */
-const missDrop = (nps: number): number => nps * (1 - missShare(nps));
+/**
+ * The pulse (notes per second) after a miss at `nps`, played at note value `per`: the one tempo rule's measured drop
+ * (tempoRule.ts: one expected step, at most 5 %), on the metronome mark at or above the dropped tempo — exactly one mark,
+ * never a further mark below it (owner 2026-12-06: ♩88 → ♩72 after one take; snapping 15 % down to the mark below had
+ * made it up to two marks). E.g. ♩88 → ♩84, ♩120 → ♩116, ♩60 → ♩58, ♩44 → ♩42.
+ */
+export function missDrop(nps: number, per = 1): number {
+  const cur = (nps * 60) / per;
+  const to = cur * (1 - missShare(nps));
+  const mark = MAELZEL.find((m) => m >= to - 0.5 && m < cur - 0.5);
+  return ((mark ?? gridBelow(cur)) * per) / 60;
+}
 import { CROSS_RHYTHM_BRIEF, CROSS_RHYTHM_FROM_TIER, hasTripletOnsets, hasUnevenOnsets, isCrossRhythm } from './crossRhythm';
 
 type Order = DrillSettings['keyOrder'];
@@ -145,6 +155,10 @@ export interface KsState {
    *  missed ones per comfort kind, the tidy streak per rung, the pending one (the pulse to go back to), and this session's
    *  ceilings per comfort kind (the lowest missed challenge). */
   chal?: { seed: number; lastAt: number; eligible: number; had: number; fails: Record<string, number>; tidy: Record<string, number>; pending: Pulse | null; ceil: Record<string, number> };
+  /** Owner 2026-12-06: where each comfort kind's start this session came from (comfortStart), and the start of the stage
+   *  item entered last — the brief's one line when a new exercise starts under the one just played. */
+  why?: Record<string, StartWhy>;
+  startWhy?: StartWhy | null;
 }
 
 /** The best clean nps per comfort kind of the ladder's stages, in any key, now. */
@@ -342,7 +356,10 @@ function setPulse(fam: FamilyDef, c: CoachState, nps: number, per?: number, noCa
   let p = per ?? playOf(d, nps, s.sub, ks.eighths.includes(key)).per;
   if (p === 3 && (nps * 60) / 3 < MIN_BPM - 0.5) p = 2;
   if (p > 1 && s.sub && (nps * 60) / p < MIN_BPM - 0.5 && notesPerBeat(d) >= 1.99) p = (nps * 60) / 2 >= MIN_BPM - 0.5 ? 2 : 1;
-  const bpm = pulseBpm(nps, p, ks.lastBy[capKeyOf(d, s)] ?? 0, noCap);
+  // owner 2026-12-06: a one-hand item's 10 % rule reads the last take of either hand on the kind (the right hand at ♩48
+  // held its two-octave take to ♩56 right after the left hand's clean ♩88)
+  const last = Math.max(0, ...handPeers(capKeyOf(d, s)).map((k) => ks.lastBy[k] ?? 0));
+  const bpm = pulseBpm(nps, p, last, noCap);
   if (bpm !== ks.bpm || p !== ks.per) ks.stepTakes = 0;
   ks.per = p;
   ks.bpm = bpm;
@@ -379,8 +396,19 @@ function comfortOf(c: CoachState, l: LevelDef, items: Record<string, ItemState>)
       let fresh = ks.scaleComfort > 0 ? ks.scaleComfort * (npb <= 1.01 ? 0.75 : 1) : FRESH_NPS;
       fresh = Math.min(fresh, ks.rungMin[s.rung] ?? Infinity);
       // the shared memory: the item's own last clean speed, else the same exercise in this key (another module's takes)
-      const ownN = ownCleanNps(items[d.itemId], npb) || (reachedBpm(achieved(items, d)) * npb) / 60;
-      setComfort(c, s.rung, key, comfortNps(items, key, npb, s.tier, targetNps(l, d), fresh, drillInst(d), ownN));
+      const ownOf = (x: Drill) => ownCleanNps(items[x.itemId], npb) || (reachedBpm(achieved(items, x)) * npb) / 60;
+      const ownN = ownOf(d);
+      // owner 2026-12-06 (B major thirds: right hand ♩48, left hand ♩88): a one-hand item reads the other hand's tempo on
+      // the same exercise in this key too, and takes the higher (a clean take is a lower bound; the right hand's was its
+      // slow first take); then the kind in any key, both hands; the player's level under it (comfortStart)
+      const other = d.spec.hands === 'R' ? 'L' : d.spec.hands === 'L' ? 'R' : null;
+      const ownP = other ? ownOf({ ...d, itemId: d.itemId.split(':').map((x, i) => (i === 3 ? other : x)).join(':'), spec: { ...d.spec, hands: other } }) : 0;
+      const w = comfortStart(items, key, npb, s.tier, targetNps(l, d), fresh, drillInst(d), Math.max(ownN, ownP), ownP > ownN + 1e-9 ? (other as 'R' | 'L') : undefined);
+      // a hand struggling this session (a missed probe, a step back) caps what the other hand or the level would set
+      const cap = ks.rungMin[s.rung];
+      const w2 = cap !== undefined && (w.src === 'hand' || w.src === 'level') && w.nps > cap ? { ...w, nps: cap } : w;
+      ks.why = { ...(ks.why ?? {}), [key]: w2 };
+      setComfort(c, s.rung, key, w2.nps);
     }
   }
   return ks.comfort[key];
@@ -439,6 +467,10 @@ function enter(fam: FamilyDef, c: CoachState, step: number, items: Record<string
   const ownR = (achieved(items, d).ownLast * Math.max(0.25, notesPerBeat(d))) / 60;
   const ownStart = ownR > 0 ? Math.round(ownR * RETURN_SHARE * 100) / 100 : 0;
   const comfort = Math.max(cf, (s.code !== 'run' && ks.flow?.[flowKey(fam, s, d)]) || 0, ownStart);
+  // the brief's reason (owner 2026-12-06): the comfort tempo's evidence when it set the start, the item's own tempo when
+  // that did; null when the flow (one mark above the last clean take of the rung) or a given pulse set it
+  const cw = ks.why?.[comfortKey(d)];
+  ks.startWhy = at ? null : ownStart >= comfort - 1e-9 && ownStart > 0 ? { nps: ownStart, known: ownR, src: 'own' } : cw && cf >= comfort - 1e-9 ? cw : null;
   // a review at a tempo already played (the target reached) is not a jump: no 10 % cap
   // (a tempo the item itself already reached is not a jump either: no 10 % cap from the slower form played before it)
   setPulse(fam, c, at?.nps ?? comfort, at?.per, !!at?.known || (!at && ownStart > 0 && comfort <= ownStart + 1e-9));
@@ -624,11 +656,11 @@ function budgetOf(fam: FamilyDef, c: CoachState, v: number, now: number): number
 
 /**
  * A return to a visit this session (SPEC-SPIRAL-PRACTICE §2.5 / §3 re-entry): the stage and item it left on (else its first
- * open stage), a notch under where it left (`atNps`, the spiral's return) — it replaces the warm-up, the tempo is never
+ * open stage), one metronome mark under where it left (owner 2026-12-06; the spiral's own notch `_atNps` is not used) — it replaces the warm-up, the tempo is never
  * eased twice. A coordination stage re-enters at its comfort tempo. (No miss grace: the one tempo rule, owner 2026-12-05,
  * drops after every miss.)
  */
-function resumeVisit(fam: FamilyDef, c: CoachState, v: number, items: Record<string, ItemState>, now: number, atNps?: number): void {
+function resumeVisit(fam: FamilyDef, c: CoachState, v: number, items: Record<string, ItemState>, now: number, _atNps?: number): void {
   const ks = c.ks!;
   const L = ks.left?.[String(v)];
   const idx = visitSteps(fam, v);
@@ -651,9 +683,14 @@ function resumeVisit(fam: FamilyDef, c: CoachState, v: number, items: Record<str
     ks.free = false;
     return;
   }
-  const notch = returnBpm(L.nps * 60, 1) / 60;
-  const nps = Math.min(L.nps, atNps && atNps > 0 ? atNps : notch);
-  enter(fam, c, step, items, spec, { nps, per: L.per === 3 ? 2 : L.per, known: true });
+  // owner 2026-12-06 (tempo never resets on switching): one metronome mark under where it left — the lower of the pulse it
+  // left at and the item's last take — at its note value. The expected-step notch (the spiral's `atNps`, returnBpm) plus
+  // the snap to the mark below lost two to three marks, and a 3-take visit climbing one mark a take came back to the same
+  // ♩40 → ♩44 every round.
+  const per = L.per === 3 ? 2 : L.per;
+  const played = ks.lastBy[capKeyOf(stageDrill(fam.levels[step], spec), inf(fam.levels[step]))] || L.nps;
+  const nps = (gridBelow(snapNear((Math.min(L.nps, played) * 60) / per)) * per) / 60;
+  enter(fam, c, step, items, spec, { nps, per, known: true });
   ks.free = false;
 }
 
@@ -943,9 +980,28 @@ function visitLine(fam: FamilyDef, c: CoachState, done: boolean, now: number): C
   return join(out, { en: `${pick.en} ${s.long.en}.`, he: `${pick.he} ${s.long.he}.`, say: [...(pick.say ?? []), ...said.map((p) => PHRASES[p].en)], sayHe: [...(pick.sayHe ?? []), ...said.map((p) => PHRASES[p].he)] });
 }
 
+const HAND_OF: Record<'R' | 'L', T2> = { R: { en: "right hand's", he: 'של יד ימין' }, L: { en: "left hand's", he: 'של יד שמאל' } };
+/**
+ * Owner 2026-12-06: why a new exercise starts under the one just played, from the player's own data, in one short line —
+ * the evidence shown in the note value the start is played in ("Your last clean on it: ♩98 eighths — a notch under.").
+ * Null without evidence (the fixed 'newSlower' phrase then).
+ */
+export function startLine(w: StartWhy | null | undefined, per: number): CoachLine | null {
+  if (!w || w.src === 'fresh' || !(w.known > 0)) return null;
+  const b = snapNear((w.known * 60) / per);
+  const at = snapNear((w.nps * 60) / per);
+  const en = w.src === 'level' ? `Your level puts it at ${tempoText(at, per, 'en')}.` : `${w.src === 'hand' && w.hand ? `Your ${HAND_OF[w.hand].en}` : 'Your'} last clean on it: ${tempoText(b, per, 'en')} — a notch under.`;
+  const he = w.src === 'level' ? `הרמה שלך שמה אותו על ${tempoText(at, per, 'he')}.` : `הנקי האחרון ${w.src === 'hand' && w.hand ? `${HAND_OF[w.hand].he} ` : 'שלך '}בתרגיל: ${tempoText(b, per, 'he')} — מעט מתחת.`;
+  return { en, he, say: [en], sayHe: [] };
+}
+
 /** After a take: the next stage, tempo or visit, and the line (SPEC-KEY-SESSION-2 §3, §5, §6, §10). */
 export function ksAfter(fam: FamilyDef, c0: CoachState, take: CoachTake, m: TakeMetrics, items0: Record<string, ItemState>, order: Order, now: number, freeOk: FreeOk = () => true): CoachNext {
-  const verdict = m.verdict === 'clean' ? 'clean' : m.verdict === 'almost' ? 'almost' : 'miss';
+  // owner 2026-12-06 (SPEC-CLIMB-SYNC §9): right notes in the wrong octave, or only 1–2 wrong notes — not clean, no tempo
+  // penalty: held like "almost" (said as "Not yet … Again.", the octave line naming what was played)
+  const noPen = noTempoPenalty(m);
+  const octOnly = noPen && !!m.octave?.only;
+  const verdict = m.verdict === 'clean' ? 'clean' : m.verdict === 'almost' || noPen ? 'almost' : 'miss';
   const clean = verdict === 'clean';
   const ks0 = c0.ks!;
   const ks: KsState = { ...ks0, comfort: { ...ks0.comfort }, rungMin: { ...ks0.rungMin }, lastBy: { ...ks0.lastBy }, bestBy: { ...ks0.bestBy }, lastGood: { ...ks0.lastGood }, itemPulse: { ...ks0.itemPulse }, itemDone: [...ks0.itemDone], eighths: [...ks0.eighths], tripSaid: [...ks0.tripSaid], limitSaid: [...ks0.limitSaid], cleanRungs: [...ks0.cleanRungs], passed: [...ks0.passed], limited: [...ks0.limited], visitPassed: [...ks0.visitPassed], visitBests: { ...ks0.visitBests }, visited: [...ks0.visited], finished: [...ks0.finished], left: { ...(ks0.left ?? {}) }, sep: [...ks0.sep], ...(ks0.dayStart ? { dayStart: { ...ks0.dayStart } } : {}), ...(ks0.chal ? { chal: { ...ks0.chal, fails: { ...ks0.chal.fails }, tidy: { ...ks0.chal.tidy }, ceil: { ...ks0.chal.ceil } } } : {}) };
@@ -967,7 +1023,7 @@ export function ksAfter(fam: FamilyDef, c0: CoachState, take: CoachTake, m: Take
   ks.visitTakes++;
   let ceiling: CoachNext['ceiling'];
   // the line: the verdict, then what comes next — a directive, or the next stage's phrases; the tempo once, at the end
-  const head: PhraseId = clean ? PRAISE[c.takes % PRAISE.length] : verdict === 'almost' ? 'almost' : 'notYet';
+  const head: PhraseId = clean ? PRAISE[c.takes % PRAISE.length] : m.verdict === 'almost' ? 'almost' : 'notYet';
   let dir: LinePart[] = [];
   let tempo = false;
   let leave: 'done' | 'budget' | 'visit' | null = null;
@@ -1330,6 +1386,12 @@ export function ksAfter(fam: FamilyDef, c0: CoachState, take: CoachTake, m: Take
         dir = ks.nps > at + 1e-9 ? ['faster'] : ['again'];
         tempo = true;
       } else dir = clean ? ['again'] : ['noRush'];
+    } else if (noPen) {
+      // owner 2026-12-06: no tempo penalty — the same tempo again; an octave-only take is no evidence about the tempo (not
+      // counted on this step), 1–2 wrong notes are (STEP_TAKES on one step without passing is still today's limit)
+      if (octOnly) ks.stepTakes = Math.max(0, ks.stepTakes - 1);
+      if (ks.stepTakes >= STEP_TAKES) limit(s.kind === 'coord' ? here.bpm : (ks.good?.bpm ?? take.bpm));
+      else dir = ['again'];
     } else if (s.kind === 'coord') {
       // §3.6: coordination and range at the comfort tempo — two clean takes, or one easy one; no climbing. "Almost" holds
       // (three in a row: one mark back); two misses: 10 % slower; failing again after a step back = today's limit (#3)
@@ -1352,9 +1414,9 @@ export function ksAfter(fam: FamilyDef, c0: CoachState, take: CoachTake, m: Take
         // one tempo rule (tempoRule.ts): every miss drops by the measured amount; the second one is the step back
         if (ks.bad >= 2) {
           ks.bad = 0;
-          if (stepBack(Math.max(0.5, missDrop(ks.nps)), ks.per)) setComfort(c, s.rung, comfortKey(d), ks.nps, true);
+          if (stepBack(Math.max(0.5, missDrop(ks.nps, ks.per)), ks.per)) setComfort(c, s.rung, comfortKey(d), ks.nps, true);
           else if (!floorMiss()) dir = ['noRush'];
-        } else if (!(ks.bpm <= MIN_BPM && floorMiss()) && !dropTo(Math.max(0.5, missDrop(ks.nps)), ks.per)) dir = ['again'];
+        } else if (!(ks.bpm <= MIN_BPM && floorMiss()) && !dropTo(Math.max(0.5, missDrop(ks.nps, ks.per)), ks.per)) dir = ['again'];
       }
     } else {
       // §3.7–§3.8: the speed stage climbs to its target by the graded step (U3); "almost" holds; two misses at a new step go
@@ -1438,12 +1500,12 @@ export function ksAfter(fam: FamilyDef, c0: CoachState, take: CoachTake, m: Take
           ks.back = false;
           ks.good = null;
           ks.bad = 0;
-          if (stepBack(missDrop(g.nps), g.per === 3 ? 2 : g.per)) ks.start = Math.min(ks.start || ks.nps, ks.nps);
+          if (stepBack(missDrop(g.nps, g.per === 3 ? 2 : g.per), g.per === 3 ? 2 : g.per)) ks.start = Math.min(ks.start || ks.nps, ks.nps);
           else if (!floorMiss()) dir = ['noRush'];
         } else if (g && at > g.nps + 1e-6) {
           // one tempo rule (tempoRule.ts): a miss drops by the measured amount; a drop that reaches the last clean pulse
           // goes back to it (a clean take there is the limit), at once — not after a second miss at the same tempo
-          if (ks.bad >= 2 || missDrop(at) <= g.nps + 1e-6) {
+          if (ks.bad >= 2 || missDrop(at, per === 3 ? 2 : per) <= g.nps + 1e-6) {
             ks.back = true;
             ks.bad = 0;
             ks.per = g.per === 3 ? 2 : g.per;
@@ -1452,12 +1514,12 @@ export function ksAfter(fam: FamilyDef, c0: CoachState, take: CoachTake, m: Take
             ks.stepTakes = 0;
             dir = ['backTempo'];
             tempo = true;
-          } else if (!dropTo(missDrop(at), per === 3 ? 2 : per)) dir = ['again'];
+          } else if (!dropTo(missDrop(at, per === 3 ? 2 : per), per === 3 ? 2 : per)) dir = ['again'];
         } else if (ks.bad >= 2) {
           ks.bad = 0;
-          if (stepBack(missDrop(at), per === 3 ? 2 : per)) ks.start = ks.nps;
+          if (stepBack(missDrop(at, per === 3 ? 2 : per), per === 3 ? 2 : per)) ks.start = ks.nps;
           else if (!floorMiss()) dir = ['noRush'];
-        } else if (!(ks.bpm <= MIN_BPM && floorMiss()) && !dropTo(missDrop(at), per === 3 ? 2 : per)) dir = ['again'];
+        } else if (!(ks.bpm <= MIN_BPM && floorMiss()) && !dropTo(missDrop(at, per === 3 ? 2 : per), per === 3 ? 2 : per)) dir = ['again'];
       }
     }
     }
@@ -1575,7 +1637,10 @@ export function ksAfter(fam: FamilyDef, c0: CoachState, take: CoachTake, m: Take
     // clean tempo (the comfort tempo of its kind, §3.2), so a new one can start far below the one just played - said once,
     // before its tempo, so the drop reads as intended. (Notes a second: the tempi compare whatever their note values.)
     const slower = !ks.closing && !again && t.stage !== 'free' && !t.probe && !!t.nps && !!take.nps && t.nps < take.nps * SLOWER_SAY;
-    const intro = line(ks.closing ? 'backScale' : again ? 'resume' : NEXT_OF[ns.what], t.probe ? 'check' : null, ks.review && !ks.coldCheck ? (ks.reviewHere ? 'reviewHere' : 'review') : ks.warmLeft > 0 && !ks.coldCheck ? 'warm' : null, ...ns.say, slower ? 'newSlower' : null, t.stage === 'free' ? 'free' : { bpm: t.play?.bpm ?? t.bpm, per: t.play?.per });
+    // owner 2026-12-06: the reason is the player's own data in one short line ("Your left hand's last clean on it: ♩98
+    // eighths — a notch under."); the fixed phrase only when there is none yet
+    const why = slower && t.play ? startLine(ks.startWhy, t.play.per) : null;
+    const intro = join(line(ks.closing ? 'backScale' : again ? 'resume' : NEXT_OF[ns.what], t.probe ? 'check' : null, ks.review && !ks.coldCheck ? (ks.reviewHere ? 'reviewHere' : 'review') : ks.warmLeft > 0 && !ks.coldCheck ? 'warm' : null, ...ns.say, slower && !why ? 'newSlower' : null), why, line(t.stage === 'free' ? 'free' : { bpm: t.play?.bpm ?? t.bpm, per: t.play?.per }));
     return { state: c, line: join(verdictLine, lim, line(...keptDir), fin, intro), end: false, items: marks, ...(ceiling ? { ceiling } : {}) };
   }
   maybeChallenge();

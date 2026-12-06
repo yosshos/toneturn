@@ -289,7 +289,9 @@ export function applyTake(state: ItemState, metrics: TakeMetrics, bpm: number, a
         en: `Clean at ♩ ${B} — today's goal ♩ ${goal0}`,
         he: `נקי ב-♩ ${B} — היעד היום ♩ ${goal0}`,
       };
-  } else if (metrics.verdict === 'not') {
+    // owner 2026-12-06 (tempoRule noTempoPenalty, inline here: tempoRule → stages → ladder): right notes in the wrong
+    // octave, or only 1–2 wrong notes, never count toward lowering the goal — held as after "almost"
+  } else if (metrics.verdict === 'not' && !metrics.octave?.only && !metrics.slip) {
     s.streak = 0;
     s.fails += 1;
     if (s.fails >= FAILS_TO_LOWER) {
@@ -305,6 +307,12 @@ export function applyTake(state: ItemState, metrics: TakeMetrics, bpm: number, a
         en: `Not yet — again at ♩ ${goal0}`,
         he: `עוד לא — שוב ב-♩ ${goal0}`,
       };
+  } else if (metrics.verdict === 'not') {
+    s.streak = 0;
+    message = {
+      en: `Not yet — again at ♩ ${goal0}`,
+      he: `עוד לא — שוב ב-♩ ${goal0}`,
+    };
   } else {
     s.streak = 0;
     message = {

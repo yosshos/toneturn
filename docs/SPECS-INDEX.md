@@ -55,7 +55,7 @@ Counts: 30 canonical, 30 partly superseded, 5 superseded, 5 historical (70 specs
 | `SPEC-RBI-ROTATION.md` | canonical | — | rule-based improv scale rotation | — | — |
 | `SPEC-SCALE-SWITCHING.md` | canonical | v6.1 | scale and position switching ladder | — | `SPEC-DAILY-ALLOCATION.md` v16.6 |
 | `SPEC-AI.he.md` | partly superseded | — | AI coach, explain, hints (structure) | PM §6.28 | `SPEC-PROGRESS-MODEL.md` v12.18 |
-| `SPEC-CLIMB-SYNC.md` | partly superseded | — | the smart climb, challenge take, drill-history sync | PM §6.17 (copy only) | `SPEC-PROGRESS-MODEL.md` v12.18 |
+| `SPEC-CLIMB-SYNC.md` | partly superseded | — | the smart climb, challenge take, drill-history sync; §9 the start of a new exercise or hand, the step after a miss (one mark, never for 1–2 wrong notes), octave-only takes | PM §6.17 (copy only) | `SPEC-PROGRESS-MODEL.md` v12.18 |
 | `SPEC-COACH-2.md` | partly superseded | — | §5 timing tolerance, §6 Practice screen | KEY-SESSION-2; LT §3.1; PM §2.5 | `SPEC-LEVEL-TEST.md` v2.12; `SPEC-PROGRESS-MODEL.md` v12.18 |
 | `SPEC-COURSE-START.md` | partly superseded | — | the first session and taste lessons | PM §3A.4, §13 A-CS; BADGES; LT; PL; JAZZ-FOLD | `SPEC-PROGRESS-MODEL.md` v12.18; `SPEC-BADGES.md` v13.9; `SPEC-LEVEL-TEST.md` v2.12; `SPEC-PLACEMENT.md` v3.13 |
 | `SPEC-COURSES.md` | partly superseded | — | separate courses, course membership | PM §2.3, §5.0; PL; LT; JAZZ-FOLD | `SPEC-PROGRESS-MODEL.md` v12.18; `SPEC-PLACEMENT.md` v3.13; `SPEC-LEVEL-TEST.md` v2.12 |
