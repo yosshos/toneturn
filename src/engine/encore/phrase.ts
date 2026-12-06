@@ -14,6 +14,7 @@ import type { BeatNote } from './detect';
 import { tuningById } from '../fretboard';
 import { instrumentCtx, neckPlace, neckStats, singerRange, voiceOctave, type NeckResult, type Range } from './placement';
 import { suggestFingers } from './fingering';
+import { localDayOf } from '../localDay';
 
 type T2 = { en: string; he: string };
 const mod = (n: number, m = 12) => ((n % m) + m) % m;
@@ -628,9 +629,9 @@ export function daysPractised(l: Lick, items: Record<string, ItemState>, inst: L
   const days = new Set<string>();
   for (const [id, st] of Object.entries(items)) {
     if (!id.startsWith(`lick:${l.id}:${inst}:`)) continue;
-    for (const h of st.history ?? []) days.add(h.at.slice(0, 10));
-    for (const h of st.passLog ?? []) days.add(h.at.slice(0, 10));
-    if (st.last) days.add(st.last.slice(0, 10));
+    for (const h of st.history ?? []) days.add(localDayOf(h.at));
+    for (const h of st.passLog ?? []) days.add(localDayOf(h.at));
+    if (st.last) days.add(localDayOf(st.last));
   }
   return days.size;
 }

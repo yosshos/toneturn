@@ -3,6 +3,7 @@
 // Rush's best: the fastest round passed (clean or almost, sticking right), kept as counts.rushBpm. Pure.
 
 import type { Drill, ItemState } from './drills/types';
+import { localDayOf } from './localDay';
 
 export interface LevelRecord {
   /** Best clean tempo (♩) over the level's variants. */
@@ -23,7 +24,7 @@ export function levelRecord(row: Drill[], items: Record<string, ItemState | unde
     if (!st || !(st.cleanBpm > 0)) return;
     if (best && st.cleanBpm <= best.bpm) return;
     const hit = [...(st.history ?? [])].reverse().find((h) => h.bpm >= st.cleanBpm);
-    best = { bpm: st.cleanBpm, variant: i + 1, target: targetOf(d), ...(hit ? { day: hit.at.slice(0, 10) } : {}) };
+    best = { bpm: st.cleanBpm, variant: i + 1, target: targetOf(d), ...(hit ? { day: localDayOf(hit.at) } : {}) };
   });
   return best;
 }

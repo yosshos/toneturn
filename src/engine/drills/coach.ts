@@ -22,6 +22,7 @@ import { achieved, climbCap, keysInProgress, reachedBpm, startBpm } from './achi
 import { reachedOf } from './reached';
 import { afterMiss, warmBpm as warmOf } from './tempoRule';
 import { distinctKeys, returnBpm, setSizeOf, spiralDone, spiralStart, spiralTake, type Spiral, type SpiralMove } from './spiral';
+import { localDayOf } from '../localDay';
 type T2 = { en: string; he: string };
 type Order = DrillSettings['keyOrder'];
 
@@ -655,8 +656,7 @@ function ladderOf(screen: FamilyDef, p: ClassHPick): { fam: FamilyDef; step: num
  * rule counts closed keys, not keys clean at the start tempo).
  */
 function srcKeysOf(level: LevelDef, items: Record<string, ItemState>, order: Order, now: number): { keys: number[]; passed: number[] } {
-  const d0 = new Date(now);
-  const day = `${d0.getFullYear()}-${String(d0.getMonth() + 1).padStart(2, '0')}-${String(d0.getDate()).padStart(2, '0')}`;
+  const day = localDayOf(now);
   const all = levelKeys(level, order);
   const closed = (k: number) => level.specs.every((_, i) => {
     const d = drillOf(level, i, k, order);
@@ -666,7 +666,7 @@ function srcKeysOf(level: LevelDef, items: Record<string, ItemState>, order: Ord
   const earlier = (k: number) => level.specs.some((_, i) => {
     const d = drillOf(level, i, k, order);
     const s = items[d.itemId];
-    return !!s && (s.cleanBpm ?? 0) >= targetBpmOf(level, d) * 0.95 - 0.5 && (s.last ?? '').slice(0, 10) < day;
+    return !!s && (s.cleanBpm ?? 0) >= targetBpmOf(level, d) * 0.95 - 0.5 && localDayOf(s.last ?? '') < day;
   });
   const passed = all.filter(closed);
   const open = all.filter((k) => !passed.includes(k));

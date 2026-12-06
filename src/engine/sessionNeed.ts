@@ -10,6 +10,7 @@ import type { ItemState } from './drills/types';
 import { itemPass } from './drills/ladder';
 import { addDay, summarize, type PracticeLedger } from './practiceTime';
 import type { NeedSignals } from './workout2';
+import { localDayOf } from './localDay';
 
 const MIN = 60_000;
 /** Days the closeness reads back (an item not played in a month says little about today). */
@@ -37,7 +38,7 @@ const closedItem = (st: ItemState): boolean => !!st.targetBpm && itemPass(st, 0,
  */
 export function closeness(items: Record<string, ItemState>, today: string, improv?: { levels: readonly { id: string }[]; best?: Record<string, number> }): NonNullable<NeedSignals['close']> {
   const from = addDay(today, -CLOSE_DAYS);
-  const xs = Object.values(items).filter((st) => st.takes > 0 && !!st.targetBpm && (st.last ?? '').slice(0, 10) >= from);
+  const xs = Object.values(items).filter((st) => st.takes > 0 && !!st.targetBpm && localDayOf(st.last ?? '') >= from);
   const out: NonNullable<NeedSignals['close']> = {};
   if (xs.length) out.tech = xs.reduce((a, st) => a + (closedItem(st) ? 1 : Math.min(1, (st.cleanBpm ?? 0) / st.targetBpm!)), 0) / xs.length;
   const played = improv?.levels.filter((lv) => improv.best?.[lv.id] !== undefined) ?? [];

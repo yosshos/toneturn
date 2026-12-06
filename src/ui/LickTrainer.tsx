@@ -70,6 +70,7 @@ import { lickImprovChart, lickInRepertoire, TODAYS_LICK_RULES } from '../engine/
 import { STANDARD_CHANGES } from '../engine/standards';
 import type { MyChart, VocabCtx } from './Charts';
 import { ReportButton } from './ReportProblem';
+import { localDayOf } from '../engine/localDay';
 
 type Lang = 'he' | 'en';
 export type TakeFn = (state: ItemState, evs: RatingEvent[], xp: number, m?: { verdict: string; hands: string; cv: number | null }) => void;
@@ -733,7 +734,7 @@ export function LickTrainerScreen({ lang, settings, items, onSettings, onTake, o
   const styled = styleOn === 'all' || (tab !== 'all' && !CONTEXTS.some((c) => c.id === tab)) ? list : list.filter((l) => l.own || lickStyle(l) === styleOn);
   const shown = pathLevel && tab === 'all' ? [...styled.filter((l) => l.level === pathLevel), ...styled.filter((l) => l.level !== pathLevel)] : styled;
   const startReviewRun = () => {
-    const day = new Date().toISOString().slice(0, 10);
+    const day = localDayOf();
     const q = due.map((id) => {
       const l = lickById(id, own)!;
       return lickDrill(l, reviewKey(l, day), inst, opts);
@@ -855,7 +856,7 @@ function AbsorbFlow({ lang, lickId, stars, onPractise }: { lang: Lang; lickId: s
   const he = lang === 'he';
   const [all, setAll] = useState<Record<string, LickFlow>>(() => loadLickFlows());
   const [pick, setPick] = useState<LickConcept | undefined>(undefined);
-  const today = new Date().toISOString().slice(0, 10);
+  const today = localDayOf();
   const f = withKeyStars(all[lickId] ?? newLickFlow(), stars, LICK_KNOWN_STARS, today);
   const put = (nf: LickFlow) => {
     const m = { ...all, [lickId]: nf };

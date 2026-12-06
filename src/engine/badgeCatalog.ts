@@ -25,6 +25,7 @@ import { TX_LEVELS } from './transcribe';
 import { COURSE_GAMES } from '../ui/courseRows';
 import { GAME_STAGE_TIERS, gameTierKey } from './badgeFacts';
 import { familyPrefixIs, idsIn } from './registry/owner';
+import { localDayOf } from './localDay';
 
 // ------------------------------------------------------------------ measures
 
@@ -54,7 +55,7 @@ export const DRILL_ROW_CAP = 5000;
 const byAt = (a: Dated, b: Dated) => (a.at < b.at ? -1 : a.at > b.at ? 1 : (a.ev ?? '') < (b.ev ?? '') ? -1 : 1);
 const minDated = (xs: (Dated | null | undefined)[]): Dated | null => xs.filter((x): x is Dated => !!x && !!x.at).sort(byAt)[0] ?? null;
 const maxIso = (a: string, b: string): string => (a > b ? a : b);
-const day = (iso: string): string => iso.slice(0, 10);
+const day = (iso: string): string => localDayOf(iso);
 
 const tiersOf = (d: Pick<BadgeDef, 'tiers'>, inst?: string): number[] | null => {
   if (d.tiers === null) return null;

@@ -7,6 +7,7 @@ import { median, tempoBand, npsOf } from './analyze';
 export { tempoBand, npsOf, bandOfBpm } from './analyze';
 import { tallyChannel, type Channel } from './channel';
 import { hasDrawTable } from './switchLines';
+import { localDayOf } from '../localDay';
 
 export type LadderAction = 'again' | 'raise' | 'lower';
 export interface LadderResult {
@@ -64,7 +65,7 @@ const COLD_CAP = 60;
 export function coldTake(st: ItemState, at: string): boolean {
   if (st.lastQual && Date.parse(at) - Date.parse(st.lastQual) < COLD_GAP_MS) return false;
   const w = st.warmAt;
-  if (w && w.slice(0, 10) === at.slice(0, 10) && (!st.lastQual || w > st.lastQual)) return false;
+  if (w && localDayOf(w) === localDayOf(at) && (!st.lastQual || w > st.lastQual)) return false;
   return true;
 }
 
@@ -91,14 +92,14 @@ export function itemPass(st: ItemState | undefined, startBpm: number, targetBpm:
   if (!st) return { start: false, target: false, takes: 0, days: 0 };
   const all: { at: string; bpm: number; cold?: true }[] = st.passLog ?? (st.history ?? []).filter((h) => !h.kind).map((h) => ({ at: h.at, bpm: h.bpm }));
   const atT = all.filter((x) => x.bpm >= PASS_SHARE * targetBpm - 1e-9);
-  const days = new Set(atT.map((x) => x.at.slice(0, 10))).size;
+  const days = new Set(atT.map((x) => localDayOf(x.at))).size;
   let target = atT.length >= PASS_TAKES && days >= PASS_DAYS;
   // SPEC-SPIRAL-PRACTICE §4.2 (D6): a technique item measured cold (coldSince: its takes since 0.174 carry the cold mark)
   // also needs one of those clean takes cold and on a later day than the target was first reached — one session can't
   // pass an item by itself. Entries before coldSince are cold-eligible (the legacy rule); items never measured keep it.
   if (target && st.coldSince) {
-    const first = [st.firstTargetDay, ...atT.map((x) => x.at.slice(0, 10))].filter((x): x is string => !!x).sort()[0];
-    target = atT.some((x) => (x.cold || x.at < st.coldSince!) && x.at.slice(0, 10) > first);
+    const first = [st.firstTargetDay, ...atT.map((x) => localDayOf(x.at))].filter((x): x is string => !!x).sort()[0];
+    target = atT.some((x) => (x.cold || x.at < st.coldSince!) && localDayOf(x.at) > first);
   }
   const start = target || all.some((x) => x.bpm >= PASS_SHARE * startBpm - 1e-9);
   return { start, target, takes: atT.length, days };
@@ -215,9 +216,9 @@ export function applyTake(state: ItemState, metrics: TakeMetrics, bpm: number, a
     s.warmAt = at;
     // a warm-up or lead-in: no evidence (review B2) — the day's trend point only when the day has nothing else
     if (metrics.verdict === 'clean') {
-      const day = at.slice(0, 10);
+      const day = localDayOf(at);
       const lastH = s.history[s.history.length - 1];
-      if (!lastH || lastH.at.slice(0, 10) !== day) s.history.push({ at, bpm: wholeBpm(bpm, target), cv: cv ?? 0, kind: opts.kind });
+      if (!lastH || localDayOf(lastH.at) !== day) s.history.push({ at, bpm: wholeBpm(bpm, target), cv: cv ?? 0, kind: opts.kind });
       else if (lastH.kind && wholeBpm(bpm, target) > lastH.bpm) s.history[s.history.length - 1] = { at, bpm: wholeBpm(bpm, target), cv: cv ?? 0, kind: opts.kind };
       if (s.history.length > 200) s.history.splice(0, s.history.length - 200);
     }
@@ -236,14 +237,14 @@ export function applyTake(state: ItemState, metrics: TakeMetrics, bpm: number, a
     }
     s.lastQual = at;
     if (!s.coldSince) s.coldSince = at;
-    if (clean && target && bpm >= PASS_SHARE * target - 1e-9 && !s.firstTargetDay) s.firstTargetDay = at.slice(0, 10);
+    if (clean && target && bpm >= PASS_SHARE * target - 1e-9 && !s.firstTargetDay) s.firstTargetDay = localDayOf(at);
   }
 
   if (clean) {
     s.cleanBpm = Math.max(s.cleanBpm, B);
-    const day = at.slice(0, 10);
+    const day = localDayOf(at);
     const lastH = s.history[s.history.length - 1];
-    if (lastH && lastH.at.slice(0, 10) === day) {
+    if (lastH && localDayOf(lastH.at) === day) {
       // a working take replaces the day's warm-up / lead-in point whatever its tempo (review B2)
       if (B >= lastH.bpm || lastH.kind) s.history[s.history.length - 1] = { at, bpm: B, cv: cv ?? 0 };
     } else s.history.push({ at, bpm: B, cv: cv ?? 0 });
@@ -340,7 +341,7 @@ export function closedQualifyingDate(st: ItemState): string | undefined {
   for (const x of [...all].sort((a, b) => (a.at < b.at ? -1 : a.at > b.at ? 1 : 0))) {
     if (x.bpm < PASS_SHARE * st.targetBpm - 1e-9) continue;
     n += 1;
-    days.add(x.at.slice(0, 10));
+    days.add(localDayOf(x.at));
     if (n >= PASS_TAKES && days.size >= PASS_DAYS) return x.at;
   }
   return undefined;

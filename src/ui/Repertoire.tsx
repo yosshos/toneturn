@@ -36,6 +36,7 @@ import { pieceLadder } from '../engine/statusLadder';
 import type { ItemRef } from '../engine/itemAssign';
 import { isTypingTarget } from './typingTarget';
 import { ReportButton } from './ReportProblem';
+import { localDayOf } from '../engine/localDay';
 
 type Lang = 'he' | 'en';
 type Bi = { en: string; he: string };
@@ -679,7 +680,7 @@ function ListsPage({ lang, entries, memo, onBack, onOpen }: { lang: Lang; entrie
 /** One tune's memorising steps (tick each) and which list it is on. The write step opens harmonic dictation. */
 function MemoPage({ lang, id, title, memo, setMemo, onBack, onTopic }: { lang: Lang; id: string; title: string; memo: MemoState; setMemo: (m: MemoState) => void; onBack: () => void; onTopic?: (topic: string) => void }) {
   const he = lang === 'he';
-  const today = new Date().toISOString().slice(0, 10);
+  const today = localDayOf();
   const cur = memo.steps[id] ?? {};
   const list: TuneList | undefined = memo.lists[id];
   return (

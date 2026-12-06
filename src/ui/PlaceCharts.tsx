@@ -18,6 +18,7 @@ import { WeeklyRing } from './OverTimeCharts';
 import { Icon } from './icons';
 import '../progress-time.css';
 import { intlTag } from '../i18n/translate';
+import { localDayOf } from '../engine/localDay';
 
 type Lang = 'he' | 'en';
 const fmtDay = (d: string, lang: Lang) => new Date(d + 'T00:00:00Z').toLocaleDateString(intlTag(lang === 'he' ? 'he' : 'en', 'en-GB'), { day: 'numeric', month: 'short', timeZone: 'UTC' });
@@ -52,7 +53,7 @@ export function dailyMinutes(all: Record<string, Snapshot>, today: string, n = 1
 /** An item's best clean tempo per day, oldest first. */
 export function itemTempoPoints(st: Pick<ItemState, 'history'>): Point[] {
   const best = new Map<string, number>();
-  for (const h of st.history ?? []) best.set(h.at.slice(0, 10), Math.max(best.get(h.at.slice(0, 10)) ?? 0, h.bpm));
+  for (const h of st.history ?? []) best.set(localDayOf(h.at), Math.max(best.get(localDayOf(h.at)) ?? 0, h.bpm));
   return [...best.entries()].sort((a, b) => a[0].localeCompare(b[0])).map(([day, v]) => ({ day, v }));
 }
 

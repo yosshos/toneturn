@@ -11,6 +11,7 @@ import { courseFamilies, sectionOfFamily } from './courseSections';
 import type { CourseId } from './courses';
 import { familyOwner } from './registry/owner';
 import { parseBucket } from './practiceTime';
+import { localDayOf } from './localDay';
 
 export interface Snapshot {
   day: string;
@@ -116,10 +117,10 @@ export function earStatus(steps: EarStep[], day?: string): Snapshot['status'] {
   for (const s of steps) {
     const a = earAreaOfSkill(s.skill);
     if (!a) continue;
-    const first = (s.firstAt ?? s.at).slice(0, 10);
+    const first = localDayOf(s.firstAt ?? s.at);
     if (day && first > day) continue;
     // back-filled days: closed only from the step's last play (conservative), learning before
-    const st = day && s.at.slice(0, 10) > day ? 'learning' : earStepStatus(s.stars);
+    const st = day && localDayOf(s.at) > day ? 'learning' : earStepStatus(s.stars);
     (out[a] ??= {})[st] = (out[a][st] ?? 0) + 1;
   }
   return out;
@@ -167,7 +168,7 @@ export function stuckItems(items: Record<string, ItemState>): StuckItem[] {
     const target = st?.targetBpm ?? 0;
     if (!c || !target || itemStatus(st, 0, target) === 'closed') continue;
     const best = new Map<string, number>();
-    for (const h of st.history ?? []) best.set(h.at.slice(0, 10), Math.max(best.get(h.at.slice(0, 10)) ?? 0, h.bpm));
+    for (const h of st.history ?? []) best.set(localDayOf(h.at), Math.max(best.get(localDayOf(h.at)) ?? 0, h.bpm));
     const pts = [...best.entries()].sort((a, b) => a[0].localeCompare(b[0])).map(([day, bpm]) => ({ day, bpm }));
     const lastN = pts.slice(-STUCK_SESSIONS);
     if (lastN.length < STUCK_SESSIONS || lastN.some((p) => p.bpm > c.bpm + 0.5) || (st.cleanBpm ?? 0) > c.bpm + 0.5) continue;
@@ -372,8 +373,8 @@ export function closedOn(st: ItemState): string | null {
   const log = (st.passLog ?? (st.history ?? []).map((h) => ({ at: h.at, bpm: h.bpm }))).filter((x) => x.bpm >= PASS_SHARE * target - 1e-9).sort((a, b) => a.at.localeCompare(b.at));
   const days = new Set<string>();
   for (let i = 0; i < log.length; i++) {
-    days.add(log[i].at.slice(0, 10));
-    if (i + 1 >= PASS_TAKES && days.size >= PASS_DAYS) return log[i].at.slice(0, 10);
+    days.add(localDayOf(log[i].at));
+    if (i + 1 >= PASS_TAKES && days.size >= PASS_DAYS) return localDayOf(log[i].at);
   }
   return null;
 }
@@ -388,13 +389,14 @@ export function backfillSnapshots(items: Record<string, ItemState>, ledgerDays: 
     .filter((st) => st && st.takes > 0)
     .map((st) => {
       const hist = [...(st.history ?? [])].sort((a, b) => a.at.localeCompare(b.at));
-      const first = [hist[0]?.at, st.passLog?.[0]?.at, st.last].filter(Boolean).sort()[0]?.slice(0, 10) ?? null;
+      const at0 = [hist[0]?.at, st.passLog?.[0]?.at, st.last].filter((x): x is string => !!x).sort()[0];
+      const first = at0 ? localDayOf(at0) : null;
       return { st, area: areaOf(st), first, closed: closedOn(st), hist };
     })
     .filter((x) => x.first);
   const daysSet = new Set<string>(Object.keys(ledgerDays));
-  for (const x of per) for (const h of x.hist) daysSet.add(h.at.slice(0, 10));
-  for (const e of ear) (daysSet.add((e.firstAt ?? e.at).slice(0, 10)), daysSet.add(e.at.slice(0, 10)));
+  for (const x of per) for (const h of x.hist) daysSet.add(localDayOf(h.at));
+  for (const e of ear) (daysSet.add(localDayOf(e.firstAt ?? e.at)), daysSet.add(localDayOf(e.at)));
   const days = [...daysSet].filter((d) => d < until && !existing[d]).sort();
   const out: Record<string, Snapshot> = {};
   for (const day of days) {
@@ -404,7 +406,7 @@ export function backfillSnapshots(items: Record<string, ItemState>, ledgerDays: 
     for (const x of per) {
       if (x.first! > day) continue;
       const target = x.st.targetBpm ?? 0;
-      const best = Math.max(0, ...x.hist.filter((h) => h.at.slice(0, 10) <= day).map((h) => h.bpm));
+      const best = Math.max(0, ...x.hist.filter((h) => localDayOf(h.at) <= day).map((h) => h.bpm));
       const s: ItemStatus = x.closed && x.closed <= day ? 'closed' : target > 0 && best >= PASS_SHARE * target - 1e-9 ? 'almost' : 'learning';
       (status[x.area] ??= {})[s] = (status[x.area][s] ?? 0) + 1;
       if (target > 0 && s !== 'closed') (shares[x.area] ??= []).push(Math.min(1.5, best / target));
