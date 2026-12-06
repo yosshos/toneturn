@@ -6,9 +6,10 @@ import { CHORUS_FORMS, assembleChorus, barsOf, cellName, cellShort, cellsFor, ch
 import { chartOf } from '../engine/bebopVocab';
 import { Icon } from './icons';
 import { isTypingTarget } from './typingTarget';
+import type { IdsIn } from '../engine/registry';
 
 type Lang = 'en' | 'he';
-type Inst = 'piano' | 'guitar' | 'bass';
+export type Inst = IdsIn<'inDrillCreatorInst'>;
 const REG: Record<Inst, [number, number]> = { piano: [60, 84], guitar: [52, 79], bass: [36, 60] };
 const TX = {
   en: { title: 'Your chorus', bar: 'Bar', close: 'Close', save: 'Save', reset: 'Suggested', downbeats: 'Chord tone on beat 1', approaches: 'Changes reached by a step', saved: 'Saved' },

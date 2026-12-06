@@ -3,7 +3,7 @@
 // KNOWN_GAP (index.ts), marked at its branch, and fixed alone in step 13. Imports at runtime only ./index (CR-IMPORT-1);
 // never a catalogue, an adapter or a table. A prefix check here is `startsWith(<registry prefix>)`, so the R3 ratchets see
 // no course prefix outside the registry.
-import { COURSE_DEFS, COURSE_IDS, INSTRUMENT_DEFS, INSTRUMENT_IDS, UNOWNED_FAMILIES, type CourseEntry, type CourseId, type HubInst, type IdsIn, type InstrumentDef, type InstrumentId, type KnownGap } from './index';
+import { COURSE_DEFS, COURSE_IDS, INSTRUMENT_DEFS, INSTRUMENT_IDS, UNOWNED_FAMILIES, type CourseEntry, type CourseId, type Flag, type HubInst, type IdsIn, type InstrumentDef, type InstrumentId, type KnownGap } from './index';
 
 type KeyInst = IdsIn<'inKeyInstrument'>; // not keyMastery's KeyInstrument (that one derives from here)
 type Fam = { family: string };
@@ -257,7 +257,7 @@ export function familyInstrumentOf(instruments: readonly string[]): HubInst {
 }
 /** The union keys of the instruments with a flag, in registry order (step 4: the rule lists of §2.2.3 derive from here;
  *  LICK_INSTRUMENTS = idsIn('inLickInstrument') = piano, guitar, bass, voice). */
-export function idsIn<F extends 'inLadderInst' | 'inKeyInstrument' | 'inLickInstrument'>(flag: F): IdsIn<F>[] {
+export function idsIn<F extends Flag>(flag: F): IdsIn<F>[] {
   return INSTRUMENT_IDS.filter((i) => INSTRUMENT_DEFS[i][flag]).map(unionKey) as IdsIn<F>[];
 }
 /** The Drill hubs (HubInst), in registry order: the main instruments stored under their own id (piano, guitar, bass, drums). */

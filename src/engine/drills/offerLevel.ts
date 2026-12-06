@@ -17,10 +17,11 @@ import { classifyOption, rowOfClass } from './tonality';
 import { assertOffered, canOffer, stamping, type OfferCtx, type OfferItem, type OfferLearner, type OfferVerdict } from '../offer/gate';
 import { edgesInto, hasEdgesInto, isRows13, type PrereqEdge } from '../offer/graph';
 import { familyOwner } from '../registry/owner';
+import type { HubInst as RegistryHubInst } from '../registry';
 
 type Order = DrillSettings['keyOrder'];
 type Spec = LevelDef['specs'][number];
-export type HubInst = NonNullable<DrillSettings['instrument']>;
+export type HubInst = RegistryHubInst;
 
 /** v12.16: the row a spec sits on — `rowOfClass(classifyOption(fam, spec).cls)`; 'both' fits either row. */
 export function specRowOf(fam: string, sp: Spec): 'major' | 'minor' | 'both' {

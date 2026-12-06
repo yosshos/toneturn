@@ -16,8 +16,9 @@ import { tuningById } from './fretboard';
 import type { RatingEvent } from './rating';
 import { fromLeitner, fsrsInit, fsrsReview, nextInterval, type FsrsCard } from './fsrs';
 import { BOUNDARY_DEFAULTS } from './registry/owner';
+import type { IdsIn } from './registry';
 
-export type LickInstrument = 'piano' | 'guitar' | 'bass' | 'voice';
+export type LickInstrument = IdsIn<'inLickInstrument'>;
 export type LickContext = 'major-251' | 'minor-251' | 'dominant' | 'altered' | 'blues' | 'barry' | 'enclosure' | 'guide' | 'lines' | 'style';
 type T2 = { en: string; he: string };
 

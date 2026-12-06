@@ -7,9 +7,10 @@
 import { itemIdVerified } from '../verifiedContent';
 import type { FamilyId, ItemState } from '../drills/types';
 import { familyOwner, idsIn, phraseItem, phraseSkill } from '../registry/owner';
+import type { IdsIn } from '../registry';
 
 export type KeyStatus = 'untried' | 'weak' | 'ok' | 'strong';
-export type KeyInstrument = 'piano' | 'guitar' | 'bass' | 'voice';
+export type KeyInstrument = IdsIn<'inKeyInstrument'>;
 type Bi = { en: string; he: string };
 
 export interface KeyCell {

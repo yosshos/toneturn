@@ -12,6 +12,7 @@ import { parseChart, type ChartChordEv } from './charts';
 import { moved, transposeTextIn, type Home } from './stdKey';
 import { QUAL, type VLChord, type VLQuality, type VLType } from './drills/voiceLead';
 import { BOUNDARY_DEFAULTS } from './registry/owner';
+import type { IdsIn } from './registry';
 
 type T2 = { en: string; he: string };
 const pc = (n: number): number => ((n % 12) + 12) % 12;
@@ -60,7 +61,7 @@ export const headBars = (h: Head): number => h.chords.split('|').length;
 
 // ───────────────────────────── a head in a key ─────────────────────────────
 
-export type HeadInstrument = 'piano' | 'guitar';
+export type HeadInstrument = IdsIn<'inHeadInstrument'>;
 
 export interface HeadIn {
   head: Head;

@@ -23,6 +23,7 @@ import { crossesBeat, figureCell, hasTripletOnsets } from './crossRhythm';
 import { STD_LADDER } from './bassNiche2';
 import { linkReady } from './switchFamily';
 import { BOUNDARY_DEFAULTS } from '../registry/owner';
+import type { IdsIn } from '../registry';
 
 type Order = DrillSettings['keyOrder'];
 
@@ -361,7 +362,7 @@ export function styleRungs(fams: FamilyDef[], tier: number, focus?: StyleFocus, 
 }
 
 /** The instruments with a per-key ladder (drums have no keys: their 70/30 is technique / grooves, fills, trading). */
-export type LadderInst = 'piano' | 'guitar' | 'bass';
+export type LadderInst = IdsIn<'inLadderInst'>;
 export type KeyMode = 'aeolian' | 'melodic' | 'dorian' | 'phrygian' | 'lydian' | 'mixolydian' | 'locrian';
 /** The Aeolian inside every major key opens just past the first steps (SPEC-DAILY-WORKOUT §1); piano. Per instrument: LATER_MINS. */
 export const AEOLIAN_FROM_TIER = LATER_MINS.piano.aeolian;

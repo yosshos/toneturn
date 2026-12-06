@@ -4,7 +4,7 @@
 // (CR-ORDER-1), and the registry imports nothing at runtime from outside its folder (CR-IMPORT-1).
 import { describe, expect, it } from 'vitest';
 import { readdirSync, readFileSync } from 'node:fs';
-import { COURSE_DEFS, COURSE_IDS as REG_COURSE_IDS, INSTRUMENT_DEFS, INSTRUMENT_IDS, type CourseId as RegCourseId, type CourseWith, type Equals, type HubInst as RegHubInst, type IdsIn, type ItemInput as RegItemInput, type PieceInstrumentId as RegPiece } from '../src/engine/registry';
+import { COURSE_DEFS, COURSE_IDS as REG_COURSE_IDS, INSTRUMENT_DEFS, INSTRUMENT_IDS, type CourseId as RegCourseId, type CourseWith, type Equals, type HubInst as RegHubInst, type IdsIn, type Flag, type ItemInput as RegItemInput, type PieceInstrumentId as RegPiece } from '../src/engine/registry';
 import { COURSES, COURSE_IDS, type CourseId } from '../src/engine/courses';
 import type { KeyInstrument } from '../src/engine/analysis/keyMastery';
 import type { LadderInst } from '../src/engine/drills/keyIndex';
@@ -17,6 +17,16 @@ import type { DrillInst } from '../src/ui/drillAreas';
 import type { TestCourse } from '../src/engine/testPlacement';
 import type { PieceInstrumentId } from '../src/engine/piece/instrument';
 import type { ItemInput } from '../src/speech/inputSource';
+import type { TuneInst } from '../src/engine/tuneUp';
+import type { NeckInstrument } from '../src/engine/fretboard';
+import type { HeadInstrument } from '../src/engine/heads';
+import type { PlaybackInst } from '../src/engine/instGames';
+import type { RiffInstrument } from '../src/engine/riffEcho';
+import type { ChannelCourse } from '../src/engine/snapshot';
+import type { InstrumentId as PartnerInstrument } from '../src/partner/counts';
+import type { DrillCourse } from '../src/ui/drillAreas';
+import type { Inst as DrillCreatorInst } from '../src/ui/DrillCreator';
+import type { Inst as SoloChorusInst } from '../src/ui/SoloChorus';
 import { courseTopTier } from '../src/engine/drills/tiers';
 import { instrumentOfCourse } from '../src/engine/testPlacement';
 
@@ -34,9 +44,21 @@ export const unionChecks: [
   Equals<CourseWith<'testCourse'>, TestCourse>,
   Equals<RegPiece, PieceInstrumentId>,
   Equals<RegItemInput, ItemInput>,
-] = [true, true, true, true, true, true, true, true, true, true, true, true];
+  // step 5: the rest of §4.4 (the three unexported unions are exported so they can be checked here)
+  Equals<IdsIn<'inTuneInst'>, TuneInst>,
+  Equals<IdsIn<'inHeadInstrument'>, HeadInstrument>,
+  Equals<CourseWith<'playbackGames'>, PlaybackInst>,
+  Equals<CourseWith<'playbackGames'>, RiffInstrument>,
+  Equals<CourseWith<'channel'>, ChannelCourse>,
+  Equals<IdsIn<'inPartnerInstrument'>, PartnerInstrument>,
+  Equals<CourseWith<'drills'>, DrillCourse>,
+  Equals<IdsIn<'inDrillCreatorInst'>, DrillCreatorInst>,
+  Equals<IdsIn<'inDrillCreatorInst'>, SoloChorusInst>,
+  // NeckInstrument is a tuning-table type (violin, viola, cello are no registry rows): inclusion only
+  IdsIn<'inNeckInstrument'> extends NeckInstrument ? true : false,
+] = [true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true];
 
-const idsWith = (k: 'inLadderInst' | 'inKeyInstrument' | 'inLickInstrument') => INSTRUMENT_IDS.filter((i) => INSTRUMENT_DEFS[i][k]);
+const idsWith = (k: Flag) => INSTRUMENT_IDS.filter((i) => INSTRUMENT_DEFS[i][k]);
 const field = <K extends 'storedAs' | 'piece' | 'itemInput' | 'kind' | 'variantOf'>(k: K) => Object.fromEntries(INSTRUMENT_IDS.map((i) => [i, INSTRUMENT_DEFS[i][k]]));
 
 describe('registry types and flags (SPEC-COURSE-REGISTRY step 1)', () => {
@@ -51,6 +73,14 @@ describe('registry types and flags (SPEC-COURSE-REGISTRY step 1)', () => {
     expect(idsWith('inLadderInst')).toEqual(['piano', 'guitar', 'bass']);
     expect(idsWith('inKeyInstrument')).toEqual(['piano', 'guitar', 'bass', 'voice']);
     expect(idsWith('inLickInstrument')).toEqual(['piano', 'guitar', 'bass', 'voice']);
+    expect(idsWith('inTuneInst')).toEqual(['guitar', 'bass']);
+    expect(idsWith('inNeckInstrument')).toEqual(['guitar', 'bass']);
+    expect(idsWith('inHeadInstrument')).toEqual(['piano', 'guitar']);
+    expect(idsWith('inDrillCreatorInst')).toEqual(['piano', 'guitar', 'bass']);
+    expect(idsWith('inPartnerInstrument')).toEqual(['piano', 'guitar', 'bass', 'drums', 'voice']);
+    expect(REG_COURSE_IDS.filter((c) => COURSE_DEFS[c].playbackGames)).toEqual(['keys', 'guitar', 'bass']);
+    expect(REG_COURSE_IDS.filter((c) => COURSE_DEFS[c].channel)).toEqual(['keys', 'guitar', 'bass', 'drums']);
+    expect(REG_COURSE_IDS.filter((c) => COURSE_DEFS[c].drills)).toEqual(['keys', 'guitar', 'bass', 'drums']);
     expect(field('storedAs')).toEqual({ piano: 'piano', organ: 'piano', guitar: 'guitar', bass: 'bass', upright: 'bass', drums: 'drums', voice: null });
     // drums.piece: 'piano' would compile; this is where it fails
     expect(field('piece')).toEqual({ piano: 'piano', organ: null, guitar: 'guitar', bass: null, upright: null, drums: null, voice: null });

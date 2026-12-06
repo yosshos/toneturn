@@ -8,10 +8,11 @@ import { COURSE_SECTIONS, sectionOfFamily } from '../engine/courseSections';
 import { homeAxisOf } from '../engine/daHome';
 import { sectionAxisName } from './labels';
 import { BOUNDARY_DEFAULTS } from '../engine/registry/owner';
+import type { CourseWith, HubInst } from '../engine/registry';
 
 type L = { en: string; he: string };
-export type DrillInst = 'piano' | 'guitar' | 'bass' | 'drums';
-type DrillCourse = 'keys' | 'guitar' | 'bass' | 'drums';
+export type DrillInst = HubInst;
+export type DrillCourse = CourseWith<'drills'>;
 
 /** What each course's drills hold (the hub's subtitle and the Practice row), accurate to its families. */
 export const DRILLS_BLURB: Record<DrillCourse | 'voice', L> = {

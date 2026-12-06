@@ -10,8 +10,9 @@ import { TOPIC_GROUPS } from '../engine/topicGroups';
 import { MATRIX_MODES, MATRIX_OCTAVES, MATRIX_SCALES, cellRequired, scaleCoverage, type HandsMode } from '../engine/drills/scaleMatrix';
 import type { FamilyId } from '../engine/drills/types';
 import type { DepthLink } from './types';
+import type { IdsIn } from '../engine/registry';
 
-export type InstrumentId = 'piano' | 'guitar' | 'bass' | 'drums' | 'voice';
+export type InstrumentId = IdsIn<'inPartnerInstrument'>;
 export interface InstrumentDepth {
   id: InstrumentId;
   families: number;

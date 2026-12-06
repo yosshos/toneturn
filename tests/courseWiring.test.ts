@@ -470,8 +470,6 @@ const UNION_ROWS = {
   bass: { TestCourse: 'bass', KeyInstrument: 'bass', LadderInst: 'bass', TuneLadderInst: 'bass', TierInst: 'bass', TuneInst: 'bass', NeckInstrument: 'bass', HeadInstrument: null, PlaybackInst: 'bass', LickInstrument: 'bass', SubInst: 'bass', PieceInstrumentId: null, RiffInstrument: 'bass', ChannelCourse: 'bass', PartnerInstrument: 'bass', ItemInput: 'guitar', DrillInst: 'bass', HubInst: 'bass' },
   drums: { TestCourse: 'drums', KeyInstrument: null, LadderInst: null, TuneLadderInst: null, TierInst: null, TuneInst: null, NeckInstrument: null, HeadInstrument: null, PlaybackInst: null, LickInstrument: null, SubInst: null, PieceInstrumentId: null, RiffInstrument: null, ChannelCourse: 'drums', PartnerInstrument: 'drums', ItemInput: 'drums', DrillInst: 'drums', HubInst: 'drums' },
 } satisfies Record<CourseId, UnionRow>;
-/** Unions that cannot be imported (not exported): checked by source scan only — R1 replaces them. */
-const UNEXPORTED_UNIONS = ['ui/drillAreas.ts DrillCourse', 'ui/DrillCreator.tsx Inst', 'ui/SoloChorus.tsx Inst'];
 
 // ───────────────────────────── family classifiers: today's answers, and the named wrong ones (SPEC-COURSE-REGISTRY §2.2.1) ─────────────────────────────
 // Eight classifier columns are computed for EVERY catalogue family (owner = the catalogue it is in) and for the edge ids
@@ -1364,10 +1362,10 @@ describe('R3 course wiring: every course is handled explicitly everywhere', () =
     expect(badgeSupplyKeys().length).toBe(BADGE_SUPPLY_ABSENT.length);
   });
 
-  it('ratchet: the unexported instrument unions are still where the inventory says (R1 removes them)', () => {
-    for (const u of UNEXPORTED_UNIONS) {
+  it('R1 step 5: no instrument or course union is a literal any more (each derives from the registry; registryTypes checks it)', () => {
+    for (const u of ['ui/drillAreas.ts DrillCourse', 'ui/DrillCreator.tsx Inst', 'ui/SoloChorus.tsx Inst']) {
       const [file, name] = u.split(' ');
-      expect(read(file), u).toMatch(new RegExp(`type ${name} = '`));
+      expect(read(file), u).not.toMatch(new RegExp(`type ${name} = '`));
     }
   });
 

@@ -11,6 +11,7 @@ import { courseFamilies, sectionOfFamily } from './courseSections';
 import type { CourseId } from './courses';
 import { familyOwner } from './registry/owner';
 import { parseBucket } from './practiceTime';
+import type { CourseWith } from './registry';
 
 export interface Snapshot {
   day: string;
@@ -57,7 +58,7 @@ export interface Snapshot {
 }
 
 /** The instrument courses whose takes carry channels (fresh ear, sight). */
-export type ChannelCourse = 'keys' | 'guitar' | 'bass' | 'drums';
+export type ChannelCourse = CourseWith<'channel'>;
 export const CHANNEL_COURSES: ChannelCourse[] = ['keys', 'guitar', 'bass', 'drums'];
 
 /** The channel profile of each instrument course (only its own families); courses with nothing measured are left out. */

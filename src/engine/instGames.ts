@@ -10,6 +10,7 @@ import { QUALITY_INTS, type ChordQuality } from './chordRecognize';
 import { chordSymbol } from './chordFinder';
 import { rng } from './topicKit';
 import { earPhrase, phraseComp } from './phraseEar';
+import type { CourseWith } from './registry';
 
 const pc12 = (n: number): number => ((Math.round(n) % 12) + 12) % 12;
 const pick = <T,>(rnd: () => number, xs: readonly T[]): T => xs[Math.floor(rnd() * xs.length)];
@@ -86,7 +87,7 @@ export interface HearItem {
   backing?: { at: number; len: number; midi: number[] }[];
 }
 
-export type PlaybackInst = 'keys' | 'guitar' | 'bass';
+export type PlaybackInst = CourseWith<'playbackGames'>;
 /** Play It Back runs to level 9 (past ff: enclosures, the bebop scale, altered tensions); the other take games to 6. */
 export const PLAYBACK_MAX = 9;
 const clampPb = (lv: number) => Math.max(1, Math.min(PLAYBACK_MAX, Math.round(lv) || 1));

@@ -9,7 +9,7 @@
 
 import { axesOf, axisOfFamily } from './axes';
 import type { CourseId } from './courses';
-import { DEFAULT_DRILL_SETTINGS, type DrillSettings, type FamilyId } from './drills/types';
+import { DEFAULT_DRILL_SETTINGS, type FamilyId } from './drills/types';
 import { families, familyById, specDrills } from './drills/plan';
 import { itemTier, tierOfRating } from './drills/tiers';
 import { defaultStart, MIC_BLIND_FAMILIES, testedLevelIds, type Strand, type StrandState, type Verdict } from './drills/levelTest';
@@ -19,9 +19,11 @@ import { VOICE_FAMILIES, voiceStartNow } from './voiceFamilies';
 import { VOICE_COVERAGE_ONLY, voiceAxisOf, voiceTierOf } from './voiceTier';
 import { isMeasured, isPrior, placedT, type PlacedRec } from './placedRec';
 import { HUB_INSTRUMENTS } from './registry/owner';
+import type { CourseWith } from './registry';
+import type { HubInst } from './registry';
 
-type Instrument = NonNullable<DrillSettings['instrument']>;
-export type TestCourse = 'keys' | 'guitar' | 'bass' | 'drums' | 'voice';
+type Instrument = HubInst;
+export type TestCourse = CourseWith<'testCourse'>;
 export const instrumentOfCourse = (c: CourseId): Instrument | null => (c === 'keys' ? 'piano' : c === 'guitar' || c === 'bass' || c === 'drums' ? c : null);
 
 // ------------------------------------------------------------------------------------------------ levels and tiers

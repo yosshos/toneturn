@@ -8,6 +8,7 @@ import type { NoteEvent } from './lesson';
 import { defaultGroups, parseMeter } from './drills/timeline';
 import { rng } from './topicKit';
 import { BOUNDARY_DEFAULTS, neckCourse } from './registry/owner';
+import type { CourseWith } from './registry';
 
 export interface RiffBar {
   /** Written meter, e.g. "7/8". */
@@ -31,7 +32,7 @@ export interface Riff {
   /** Displaced accents (ff): the accents sit one eighth after the group starts. */
   displaced: boolean;
 }
-export type RiffInstrument = 'bass' | 'guitar' | 'keys';
+export type RiffInstrument = CourseWith<'playbackGames'>;
 
 /** Meter choices per level (1 = mp … 4 = ff); a "+" joins two bars of different meters. */
 export const RIFF_METERS: string[][] = [
