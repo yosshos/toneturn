@@ -10,6 +10,7 @@
 import type { ItemState } from './drills/types';
 import { addDay, type ItemDay, type PlateauTry } from './practiceTime';
 import { localDay } from './stats';
+import { CATCH_UP } from './drills/tempoRule';
 
 export const PLATEAU_WINDOW_DAYS = 21;
 /** Flat = the window's best is within this share of the best before it. */
@@ -154,11 +155,11 @@ export function detectPlateaus(
 /** A suggestion that paid off: the measure rose ≥ 5 % above what it was when the change was tried. */
 export const brokeThrough = (t: PlateauTry, now: number) => now >= t.base * 1.05 && now > t.base;
 
-/** A step back on the tempo ladder: the goal goes to 85 % of the clean tempo (never below ♩40); the clean record,
- * the pass log and every ✓ stay. */
+/** A step back on the tempo ladder: the goal goes to the catch-up share of the clean tempo (tempoRule CATCH_UP, 85 %;
+ * never below ♩40) — from there the climb catches up (§9.2b); the clean record, the pass log and every ✓ stay. */
 export function stepBack(st: ItemState): ItemState {
   const base = st.cleanBpm > 0 ? st.cleanBpm : st.goalBpm;
-  return { ...st, goalBpm: Math.max(40, Math.min(st.goalBpm, Math.round(base * 0.85))), streak: 0, fails: 0 };
+  return { ...st, goalBpm: Math.max(40, Math.min(st.goalBpm, Math.round(base * CATCH_UP))), streak: 0, fails: 0 };
 }
 
 /** Another key for a family: one not yet touched, else the least-practiced one (not `key`). */

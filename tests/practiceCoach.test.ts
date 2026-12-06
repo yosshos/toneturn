@@ -5,10 +5,14 @@ import { familyById } from '../src/engine/drills/plan';
 import { newItem } from '../src/engine/drills/ladder';
 import { rubatoStage, withStageTake } from '../src/engine/drills/rubato';
 import type { ItemState, TakeMetrics } from '../src/engine/drills/types';
+import { expectedStep } from '../src/engine/drills/tempoRule';
+import { notesPerBeat } from '../src/engine/drills/analyze';
 
 const fam = familyById('scales')!;
 const order = 'fifths-up' as const;
-const m = (clean: boolean): TakeMetrics => ({ verdict: clean ? 'clean' : 'retry', wrong: clean ? 0 : 1, missing: 0, hesitations: 0, accuracy: clean ? 1 : 0.9, bpm: 60 }) as unknown as TakeMetrics;
+// SPEC-CLIMB-SYNC §9.2a: a miss here is a real one (4 wrong, 80 % right: grade "one") — one wrong note is within the free
+// slips and holds the tempo
+const m = (clean: boolean): TakeMetrics => ({ verdict: clean ? 'clean' : 'retry', wrong: clean ? 0 : 4, missing: 0, hesitations: 0, accuracy: clean ? 1 : 0.8, bpm: 60 }) as unknown as TakeMetrics;
 
 /** Play one take the way the screen does: save the item state (stage take or tempo take), then ask the coach. */
 function play(c: CoachState, items: Record<string, ItemState>, clean: boolean, now = 0) {
@@ -160,13 +164,17 @@ describe('practice coach 2, stage 1 (owner 2026-11-21: "I was bored")', () => {
     expect(nextT.bpm).toBeGreaterThan(nextT.drill.startBpm);
   });
 
-  it('easy takes climb two steps at once', () => {
+  it('easy takes climb a full graded step at once (§9.2b)', () => {
     let c = coachStart(fam, {}, order, 0, { skilled: true, noProbe: true });
     let items: Record<string, ItemState> = {};
     ({ c, items } = freeFirst(c, items));
     const a = go(c, items, 'easy');
     c = a.nx.state;
-    expect(coachTake(fam, c, a.items, order).bpm).toBeGreaterThanOrEqual(Math.round(a.t.bpm * 1.12) - 1);
+    // §9.2b (2026-12-06): the climb is stepCap × the take's quality with the context factors (near the best / target it
+    // halves), no longer a fixed 2 × 6 %: an easy take climbs at least one expected step (a
+    // perfect take's step, halved here near the edge)
+    const nps = (a.t.bpm * notesPerBeat(a.t.drill)) / 60;
+    expect(coachTake(fam, c, a.items, order).bpm).toBeGreaterThanOrEqual(Math.round(a.t.bpm * (1 + expectedStep(nps))));
     expect(a.nx.line.en).toMatch(/Faster/);
   });
 

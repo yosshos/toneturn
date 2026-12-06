@@ -212,19 +212,21 @@ describe('C — a drop is small, capped, and never for 1–2 wrong notes', () =>
     // the ♩ rule of the family coach and the ladder: never more than 5 %
     for (const bpm of [40, 60, 88, 132, 200]) for (const npb of [1, 2, 4]) expect(afterMiss(bpm, npb)).toBeGreaterThanOrEqual(Math.round(bpm * (1 - MISS_MAX)));
   });
-  it('the session: a full miss at the left hand\'s ♩96 drops one mark, not 16 clicks', () => {
-    let k = -1;
-    const rows = session((n, t) => {
-      if (t.stageInfo?.code !== 'B-2' || k >= 0) return cleanM(t);
-      k = n;
-      return missM(t);
+  // SPEC-CLIMB-SYNC §9.2a: the size of the drop follows the size of the miss — ≥ 75 % right one mark, 50–75 % two
+  for (const [label, acc, wrong, marks] of [['80 % right', 0.8, 4, 1], ['60 % right', 0.6, 6, 2]] as const)
+    it(`the session: a miss at the left hand's ♩96 with ${label} drops ${marks} mark(s), not 16 clicks`, () => {
+      let k = -1;
+      const rows = session((n, t) => {
+        if (t.stageInfo?.code !== 'B-2' || k >= 0) return cleanM(t);
+        k = n;
+        return { ...missM(t), accuracy: acc, wrong } as TakeMetrics;
+      });
+      const a = rows[k];
+      const b = rows[k + 1];
+      expect(b.item).toBe(a.item);
+      expect(b.bpm).toBeLessThan(a.bpm!);
+      expect(MAELZEL.filter((m) => m < a.bpm! && m >= b.bpm!).length).toBe(marks);
     });
-    const a = rows[k];
-    const b = rows[k + 1];
-    expect(b.item).toBe(a.item);
-    expect(b.bpm).toBeLessThan(a.bpm!);
-    expect(MAELZEL.filter((m) => m < a.bpm! && m >= b.bpm!).length).toBe(1);
-  });
   it('1–2 wrong notes: graded "slip", the tempo held (the same take again), "Not yet … Again."', () => {
     let k = -1;
     let m: TakeMetrics | null = null;

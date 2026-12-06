@@ -156,7 +156,8 @@ import { FingerKeys, OwnFingeringLink } from './OwnFingering';
 import { NewBestTempo, newBestOf } from './studio/NewBestTempo';
 import { syncOwnFingering } from '../storage/analysis';
 import { ErrorMap, barMarks, worstBar } from './ErrorMap'; // slice 3: loop the spot
-import { LOOP_PASSES, loopBpm, sliceDrill } from '../engine/drills/slice';
+import { barOfBeat, LOOP_PASSES, loopBpm, sliceDrill } from '../engine/drills/slice';
+import { reachedOf } from '../engine/drills/reached';
 // Voice leading (AUDIT-CONTENT-THEORY §ה.2): the chord symbols + first voicing, the voices as lanes, the stage lessons.
 import { VoiceLeadLessons, VoiceLeadScore } from './VoiceLeadScore';
 import { ReharmStudio } from './ReharmStudio'; // AUDIT-DEPTH-3 C3: your own reharm of a head
@@ -199,7 +200,7 @@ import { ChannelStrip, type RunChan } from './ChannelStrip';
 import { keyMatrix, matrixShapeSteps, matrixSummary, projectionDays, type MatrixCell, type MatrixView } from '../engine/drills/keyMatrix';
 import { planFamily, rungMinutes, weekKeyFromMatrix, whyCounts, type PlanCell } from '../engine/drills/todayPlan';
 import { startBpm } from '../engine/drills/achievement';
-import { afterMiss, noTempoPenalty } from '../engine/drills/tempoRule';
+import { missBars, missBpm, missGrade, missGradeLine, nextMissRun, slowerBpm, type MissGrade, type MissRun } from '../engine/drills/tempoRule';
 import { coreTier, coreTierJob, dayKeyIfKept, provisionalTier, improvRootOf, keptWeekKey, matrixInst, priorTier, noteMatrixSeen, readMatrixView, saveMatrixView, setPlanAt, todayTech, type TodayTech } from './todayTech';
 import { coolingDown, itemStatus, withCeiling, type ItemStatus } from '../engine/drills/itemStatus';
 import { dayNo, keySessionLadder, subDrill } from '../engine/drills/stages';
@@ -1655,7 +1656,8 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
   const coachRef = useRef<CoachState | null>(coach ? (saved0 ? resumedState(saved0) : coachStart(coach, items, ds.keyOrder, Date.now(), coachBg)) : null);
   const freeOk = (d: Drill) => !noRubatoFor(d, atTarget);
   const [cTake, setCTake] = useState<CoachTake | null>(() => (coach && coachRef.current ? coachTake(coach, coachRef.current, items, ds.keyOrder, freeOk) : null));
-  const [cLine, setCLine] = useState<{ line: { en: string; he: string }; end: boolean; clean: boolean | null } | null>(null);
+  // SPEC-CLIMB-SYNC §9.2a: `showMe` — a reset take: the bar OFFERS Show me (never played by itself; the next count-in skips it)
+  const [cLine, setCLine] = useState<{ line: { en: string; he: string }; end: boolean; clean: boolean | null; showMe?: boolean } | null>(null);
   // SPEC-KEY-SESSION-2 §6: the stage strip as it was when the take began (it never runs ahead of the score on the result)
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const svAtTake = useMemo(() => (coach && coachRef.current && cTake ? stageView(coach, coachRef.current, { ...items, ...local.current }, cTake) : null), [cTake]);
@@ -1740,6 +1742,11 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
   // holds it; any button of the review takes over. Singing and writing items keep their buttons.
   const hfOn = !coach && !!drill && !drill.sung && !drill.write && !drill.drumWrite && !HF_OFF;
   const hfMiss = useRef(0);
+  // SPEC-CLIMB-SYNC §9.2a: a list run's miss memory (misses in a row, the bars) and today's last clean speed per item
+  const runMiss = useRef<MissRun | null>(null);
+  const runClean = useRef<Record<string, number>>({});
+  // §9.2a: the take (its `take` number) after which a reset OFFERS Show me — the next take (take + 1) skips it
+  const [runShowAt, setRunShowAt] = useState(-1);
   const [hf, setHf] = useState<{ line: { en: string; he: string }; clean: boolean | null } | null>(null);
   const [hfPaused, setHfPaused] = useState(false);
   const hfTimer = useRef<number | null>(null);
@@ -2379,6 +2386,20 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
     // the diagnosis rides on the result; its line shows when it is a fast-path one or its case is at the Line stage
     setRes({ m: withDiag(m, dg), lad, played: diagPlayed ?? _played, ...(spots ? { shown: shownResult(withDiag(mLine, dg), spots) } : {}) });
     if (coach) return coachNext(mLine, drillXp(m), dLine ? { gradedLine: dLine } : undefined);
+    // SPEC-CLIMB-SYNC §9.2a (tempoRule missGrade): a list run sizes the drop by the miss as the coaches do
+    const rNpb = Math.max(0.25, npbOf(drill));
+    const rNps = (bpm * rNpb) / 60;
+    const rBars = m.verdict === 'not' && m.perNote?.length ? missBars(m, (b) => barOfBeat(drill, b)) : null;
+    const rg: MissGrade | null = m.verdict === 'not'
+      ? missGrade(m, { nps: rNps, best: st0.cleanBpm ? (st0.cleanBpm * rNpb) / 60 : undefined, lastClean: runClean.current[drill.itemId], reliable: (reachedOf(st0) * rNpb) / 60 || undefined, run: runMiss.current?.id === drill.itemId ? runMiss.current : null, bars: rBars })
+      : null;
+    runMiss.current = nextMissRun(runMiss.current, drill.itemId, m.verdict, rg, rBars);
+    if (m.verdict === 'clean') runClean.current = { ...runClean.current, [drill.itemId]: rNps };
+    // the same bar twice: the spot fix on it — the error map's loop picks that bar (Loop the spot), the tempo holds
+    if (rg?.spot !== undefined) setSel([rg.spot, rg.spot]);
+    if (rg?.showMe) setRunShowAt(take);
+    const rHold = m.verdict === 'almost' || (m.verdict === 'not' && (!rg || rg.grade === 'hold'));
+    const rNext = (b: number) => (rHold || !rg ? b : missBpm(b, rNpb, rg));
     if (fgStop && !hfOn) setFgOfferStop(fgTd ? fgStop : null);
     if (hfOn) {
       const nextD = queue[i + 1];
@@ -2406,15 +2427,19 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
       const n = ++hfMiss.current;
       // §6.1: the diagnosis line in place of the miss line (graded as any failed take)
       const ml = dLine ? { he: dLine.he.replace(/[.]$/, ''), en: dLine.en.replace(/[.]$/, '') } : missLine(mLine);
-      // one tempo rule (tempoRule.ts): every miss drops by the measured amount, never up after a miss; "almost" holds
+      // one tempo rule (tempoRule.ts): the drop follows the size of the miss (§9.2a), never up after a miss; "almost" holds
       const almost = m.verdict === 'almost';
-      // the same tempo after a take that missed only on an octave, 1–2 slips or running away from the click (L-143)
-      const hold = almost || noTempoPenalty(m);
-      if (n <= 2) return hfSchedule(almost ? { he: `כמעט. ${ml.he} — שוב.`, en: `Almost. ${ml.en} — again.` } : hold ? { he: `${ml.he} — שוב.`, en: `${ml.en} — again.` } : n === 1 ? { he: `${ml.he}. קצת לאט יותר.`, en: `${ml.en}. A little slower.` } : { he: `${ml.he}. לאט יותר.`, en: `${ml.en}. Slower.` }, false, () => (setRes(null), setAgain(true), setBpm((b) => (hold ? b : afterMiss(b, npbOf(drill)))), setTake((t) => t + 1)), !!dLine);
+      // the same tempo after a "hold" (an octave, slips within the free ones, running away from the click, the same bar
+      // twice → its spot, a break)
+      const hold = rHold;
+      const gl = rg ? missGradeLine(rg) : null;
+      // a break suggested: the run pauses before the next count-in (Resume continues)
+      if (rg?.rest) setHfPaused(true);
+      if (n <= 2 || rg?.spot !== undefined || rg?.rest) return hfSchedule(almost ? { he: `כמעט. ${ml.he} — שוב.`, en: `Almost. ${ml.en} — again.` } : gl ? { he: `${ml.he}. ${gl.he}.`, en: `${ml.en}. ${gl.en}.` } : hold ? { he: `${ml.he} — שוב.`, en: `${ml.en} — again.` } : n === 1 && rg?.grade !== 'two' ? { he: `${ml.he}. קצת לאט יותר.`, en: `${ml.en}. A little slower.` } : { he: `${ml.he}. לאט יותר.`, en: `${ml.en}. Slower.` }, false, () => (setRes(null), setAgain(true), setBpm(rNext), setTake((t) => t + 1)), !!dLine);
       return hfSchedule({ he: `נחזור לזה אחר כך.${nextTx}`, en: `We'll come back to this.${nextTx}` }, false, () => go(i + 1, true));
     }
     // (the same rule by hand: a clean take never lowers the tempo, a miss drops by the measured amount, "almost" holds)
-    setBpm((b) => (m.verdict === 'clean' ? clampToStop(drill.itemId, Math.max(b, lad.next.bpm), fgStops.current) : m.verdict === 'almost' || noTempoPenalty(m) ? b : afterMiss(b, npbOf(drill))));
+    setBpm((b) => (m.verdict === 'clean' ? clampToStop(drill.itemId, Math.max(b, lad.next.bpm), fgStops.current) : rNext(b)));
   };
   /** SPEC-FINGERING (0.182): the train run opens on the broken spot (its first take in free time). */
   const openTrain = (stop: FingerStop, d: Drill) => {
@@ -2487,7 +2512,7 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
       local.current[ns.itemId] = ns;
       onItem?.(ns);
     }
-    setCLine({ line: nx.line, end: nx.end, clean: dl?.voidLine ? null : m.verdict === 'clean' });
+    setCLine({ line: nx.line, end: nx.end, clean: dl?.voidLine ? null : m.verdict === 'clean', ...(nx.showMe ? { showMe: true } : {}) });
     if (nx.end) setLastCoachLine(nx.line);
     // the run's place for the day: kept after every take; a run that reached its end has nothing left to continue
     if (nx.end) {
@@ -2508,6 +2533,11 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
       .catch(() => {})
       .then(() => {
         if (sp.signal.aborted) return;
+        // §9.2a fatigue: a short-break suggestion — the coach pauses here; Resume (the bar's play button) counts in
+        if (nx.rest) {
+          setCPaused(true);
+          return;
+        }
         // The result stays on the score a moment (at least ~1.8 s), then the next take counts in.
         cTimer.current = window.setTimeout(() => coachGo(), Math.max(0, COACH_REVIEW_MS - (performance.now() - t0)) + 300);
       });
@@ -2565,7 +2595,8 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
    *  notation, a sight take; the level test has its own screen). A/B on MIDI, the intended version on the mic. */
   const resLine = res ? shownLine({ diag: res.m.diag, ms: 0 }) : null;
   const resMidi = (res?.m.src ?? inputSource(drill).src) === 'midi';
-  const onShow = res && resLine && !noHear && hearable(takeDrill)
+  const showOffer = !!cLine?.showMe || runShowAt === take;
+  const onShow = res && (resLine || showOffer) && !noHear && hearable(takeDrill)
     ? async (signal: AbortSignal, onPart: (p: 'a' | 'b' | null) => void) => {
         lookNow(drill);
         // the coach waits while it plays (resume continues)
@@ -2579,7 +2610,7 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
       }
     : undefined;
   // while the hands-free bar shows the line, the review keeps only its Show me (the line once on screen)
-  const diagLineEl = res && resLine ? <DiagLine line={resLine} lang={lang} onShow={onShow} ab={resMidi} bare={!!hf} listenFirst={!voidsLeft(drill.itemId)} /> : null;
+  const diagLineEl = res && (resLine || showOffer) ? <DiagLine line={resLine ?? { en: 'Back to your last clean tempo.', he: 'חוזרים לטמפו הנקי האחרון.' }} lang={lang} onShow={onShow} ab={resMidi} bare={!!hf} listenFirst={!voidsLeft(drill.itemId)} /> : null;
   const liveOn = liveMarksOn(ds.liveMarks, { learningStep: stage !== null, cleanTakes: stateOf(drill).passLog?.length ?? (stateOf(drill).cleanBpm > 0 ? 2 : 0) });
   const stageDone = (m: TakeMetrics, st: RubatoStage, p: PlayedNote[] = []) => {
     playedSpec.current = drill.spec;
@@ -2877,7 +2908,7 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
         {cLine && !cLine.end && bandEl}
         {cLine && !cLine.end && fgEl}
         {cLine && !cLine.end && diagEl}
-        {cLine && !cLine.end && res && resLine && <DiagLine line={resLine} lang={lang} onShow={onShow} ab={resMidi} bare listenFirst={!voidsLeft(drill.itemId)} />}
+        {cLine && !cLine.end && res && (resLine || cLine.showMe) && <DiagLine line={resLine ?? cLine.line} lang={lang} onShow={onShow} ab={resMidi} bare listenFirst={!voidsLeft(drill.itemId)} />}
         <span className="coach-meta">{stepTx}</span>
         <span className="coach-btns">
           {cLine && !cLine.end && (
@@ -3006,7 +3037,7 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
   }
   if (loop) {
     const ld = sliceDrill(drill, loop.from, loop.to);
-    const lb = loopBpm(bpm);
+    const lb = loopBpm(bpm, npbOf(drill));
     const label = loop.from === loop.to ? `${loop.from + 1}` : `${loop.from + 1}–${loop.to + 1}`;
     const whole = he ? 'כל התרגיל' : 'Whole item';
     const passed = loop.passes >= LOOP_PASSES;
@@ -3188,7 +3219,7 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
             onLoop={!res.voided && loopSel && bm.length > 1 && !stage ? () => (setLoop({ from: loopSel[0], to: loopSel[1], passes: 0 }), setLoopRes(null), setAgain(true), setTake((t) => t + 1)) : undefined}
             loopLabel={loopSel ? (loopSel[0] === loopSel[1] ? `${loopSel[0] + 1}` : `${loopSel[0] + 1}–${loopSel[1] + 1}`) : undefined}
             onAgain={() => (setRes(null), setAgain(true), setTake((t) => t + 1))}
-            onSlower={() => (setRes(null), setAgain(true), setBpm((b) => Math.max(30, Math.round(b * 0.9))), setTake((t) => t + 1))}
+            onSlower={() => (setRes(null), setAgain(true), setBpm((b) => slowerBpm(b, npbOf(drill))), setTake((t) => t + 1))}
             onNext={() => go(i + 1)}
             lastTake={prior && !res.voided ? { on: ghost, onToggle: () => setGhost((g) => !g) } : undefined}
             share={atTargetTempo(res, drill) ? <LickShareButton compact lang={lang} info={{ what: 'exercise', title: drill.title[lang].split(' · ')[0], key: keyName(drill.spec.key, false).replace('b', '♭').replace('#', '♯'), bpm: Math.round(res.m.bpm || bpm), drill }} /> : undefined}

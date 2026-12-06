@@ -3,6 +3,7 @@ import { parseMidi, parseMusicXml, performanceOrder, notesIn, type Piece } from 
 import { checkPiece } from '../src/engine/library/validate';
 import { chunkDrill } from '../src/engine/piece/toDrill';
 import { barMastery, initPlan, nextTask, planProgress, recordRep, segment, startDay, type PlanState } from '../src/engine/piece/coach';
+import { missBpm } from '../src/engine/drills/tempoRule';
 
 const note = (step: string, oct: number, dur: number, extra = '') => `<note><pitch><step>${step}</step><octave>${oct}</octave></pitch><duration>${dur}</duration>${extra}</note>`;
 const XML = `<?xml version="1.0" encoding="UTF-8"?>
@@ -136,22 +137,27 @@ describe('piece coach (SPEC-PIECE §2)', () => {
     let s = initPlan(demoPiece(), { target: 100 }, '2026-11-08');
     let t = nextTask(s)!;
     expect([t.from, t.to, t.tempo]).toEqual([0, 3, 55]);
+    // SPEC-CLIMB-SYNC §9.2b (2026-12-06): the climb is tempoStep's (stepCap × the margin's quality), the drops the one
+    // rule's (one / two of tempoRule's drops, whole ♩, at least 1 ♩) — no fixed 5 / 3 / 7 / 10 % of the piece's own
+    const down = (x: number, g: 'one' | 'two') => Math.max(30, Math.min(x - 1, missBpm(x, s.npb ?? 2, { grade: g })));
     s = recordRep(s, t, { acc: 1, timingOk: true }, new Date()).state;
     t = nextTask(s)!;
-    expect(t.tempo).toBe(58); // one clean take is enough to rise (FIXES 2026-12-02 item 1)
+    expect(t.tempo).toBeGreaterThanOrEqual(58); // one clean take is enough to rise (FIXES 2026-12-02 item 1); a perfect one at least the old step
+    const up = t.tempo;
     const near = recordRep(s, t, { acc: 0.9, timingOk: true, errorBar: 2 }, new Date());
-    expect(near.events).toContainEqual({ k: 'ease', chunk: 'c0', tempo: 56 });
+    const eased = down(up, 'one');
+    expect(near.events).toContainEqual({ k: 'ease', chunk: 'c0', tempo: eased });
     s = near.state;
     t = nextTask(s)!;
-    expect(t.tempo).toBe(56); // never the same take twice at one tempo
+    expect(t.tempo).toBe(eased); // never the same take twice at one tempo
     const r = recordRep(s, t, { acc: 0.9, timingOk: true, errorBar: 2 }, new Date());
-    expect(r.events).toContainEqual({ k: 'stepBack', chunk: 'c0', bar: 2, tempo: 50 });
+    expect(r.events).toContainEqual({ k: 'stepBack', chunk: 'c0', bar: 2, tempo: down(eased, 'two') });
     const loop = nextTask(r.state)!;
-    expect([loop.kind, loop.from, loop.to, loop.tempo]).toEqual(['loop', 1, 2, 50]);
+    expect([loop.kind, loop.from, loop.to, loop.tempo]).toEqual(['loop', 1, 2, down(eased, 'two')]);
     const done = recordRep(r.state, loop, { acc: 1, timingOk: true }, new Date());
     expect(done.events).toContainEqual({ k: 'loopDone', chunk: 'c0' }); // one clean take of the bar is enough
     expect(nextTask(done.state)!.kind).toBe('chunk');
-    expect(nextTask(done.state)!.tempo).toBe(54);
+    expect(nextTask(done.state)!.tempo).toBe(down(eased, 'one'));
   });
 
   it('a simulated player who improves with practice learns the whole piece, and the plan joins chunks on the way', () => {

@@ -4,6 +4,7 @@
 
 import type { Drill } from './types';
 import { barBeats, baseMeter, timeMapOf } from './timeline';
+import { slowerBpm } from './tempoRule';
 
 /** The bars of a drill (index, first drill beat, length in drill beats), from its time map. */
 export function drillBars(drill: Drill): { index: number; start: number; beats: number }[] {
@@ -21,8 +22,9 @@ export function barOfBeat(drill: Drill, beat: number): number {
 
 const inRange = (b: number, a: number, z: number) => b >= a - 1e-6 && b < z - 1e-6;
 
-/** The loop take's tempo: 10 % under the take's, never under ♩30. */
-export const loopBpm = (bpm: number): number => Math.max(30, Math.round(bpm * 0.9));
+/** The loop take's tempo: two of the one rule's drops under the take's (§9.2b, tempoRule missBpm "two" — about 10 % at
+ *  a slow tempo, less when fast), never under ♩30. `npb`: the drill's notes per beat. */
+export const loopBpm = (bpm: number, npb = 2): number => slowerBpm(bpm, npb);
 /** Clean loop passes before "Whole item" (COURSE-FEEDBACK-UI §4.1). */
 export const LOOP_PASSES = 2;
 

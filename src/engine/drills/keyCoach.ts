@@ -11,7 +11,7 @@
 
 import type { Drill, DrillSettings, ItemState, TakeMetrics } from './types';
 import type { FamilyDef, LevelDef } from './generate';
-import { bandOfBpm, notesPerBeat, thresholds } from './analyze';
+import { notesPerBeat } from './analyze';
 import { hasRubato } from './rubato';
 import { drillInst } from './tierBounds';
 import { coldTake, newItem, PASS_SHARE, wholeBpm } from './ladder';
@@ -22,7 +22,8 @@ import type { CoachBackground, CoachNext, CoachState, CoachTake, FreeOk, ThinCli
 import { easyTake, thinLadder, thinnable, thinSay, withThin } from './coach';
 import { achieved, knownStages, reachedBpm, RETURN_SHARE } from './achievement';
 import { reachedOf } from './reached';
-import { missShare, noTempoPenalty } from './tempoRule';
+import { missBars, missGrade, missGradeLine, missShare, nextMissRun, noTempoPenalty, takeQuality, tempoStep, upNps, type MissGrade, type UpCtx } from './tempoRule';
+import { barOfBeat } from './slice';
 import { setSizeOf, spiralAcquire, spiralDone, spiralLeave, spiralStart, spiralTake, type SlotOk, type Spiral, type SpiralMove } from './spiral';
 
 /**
@@ -181,13 +182,8 @@ function bestsAt(fam: FamilyDef, items: Record<string, ItemState>): Record<strin
  * weakest of them counts. 0 for a take that wasn't clean.
  */
 export function stepQuality(m: TakeMetrics, drill: Drill): number {
-  if (m.verdict !== 'clean') return 0;
-  const th = thresholds(bandOfBpm(drill, m.bpm || drill.startBpm));
-  const score = (x: number | null | undefined, lim: number) => (x === null || x === undefined || !(lim > 0) ? 1 : Math.max(0.15, Math.min(1, 1 - ((x / lim - 0.4) / 0.6) * 0.85)));
-  const cv = Math.max(m.cvR ?? 0, m.cvL ?? 0);
-  let q = Math.min(score(m.timingSD, th.sd), score(m.handsAbs, th.hands), score(cv > 0 ? cv : null, th.cv));
-  if ((m.hesitations ?? 0) > 0 || (m.wrong ?? 0) > 0) q = Math.min(q, 0.3);
-  return Math.round(q * 100) / 100;
+  // SPEC-CLIMB-SYNC §9.2b: a thin wrapper — the one quality (timing, hands, evenness, volume, dynamics, length) is tempoRule's
+  return takeQuality(m, drill);
 }
 
 const CEIL_MS = 30 * 86_400_000;
@@ -205,16 +201,10 @@ function ceilOf(c: CoachState, d: Drill, items: Record<string, ItemState>, now: 
  * least one mark up, never more than stepCap(at), never past `target` (halved within 10 % of it, of the best or of a
  * ceiling; x 0.6 once today climbed 25 %).
  */
-export function gradedUp(at: number, per: number, q: number, o: { best?: number; ceil?: number; start?: number; target?: number }): number {
-  const capPct = stepCap(at);
-  let p = capPct * Math.max(0, Math.min(1, q));
-  const raw = at * (1 + p);
-  const near = (ref?: number) => !!ref && ref > 0 && Math.abs(raw - ref) / ref <= 0.1;
-  if (near(o.best)) p *= 0.5;
-  if (near(o.ceil)) p *= 0.5;
-  if (near(o.target)) p *= 0.5;
-  if (o.start && at >= o.start * 1.25) p *= 0.6;
-  const want = at * (1 + p);
+export function gradedUp(at: number, per: number, q: number, o: UpCtx): number {
+  // SPEC-CLIMB-SYNC §9.2b: the step itself is tempoRule's (upNps: the quality, near the edge, today's climb, catch-up);
+  // here only the grid — the metronome marks at note value `per`
+  const want = upNps(at, q, o);
   if (o.target && want >= o.target - 1e-9) return o.target;
   const cur = (at * 60) / per;
   const top = (want * 60) / per;
@@ -1005,15 +995,36 @@ export function startLine(w: StartWhy | null | undefined, per: number): CoachLin
 
 /** After a take: the next stage, tempo or visit, and the line (SPEC-KEY-SESSION-2 §3, §5, §6, §10). */
 export function ksAfter(fam: FamilyDef, c0: CoachState, take: CoachTake, m: TakeMetrics, items0: Record<string, ItemState>, order: Order, now: number, freeOk: FreeOk = () => true): CoachNext {
-  // owner 2026-12-06 (SPEC-CLIMB-SYNC §9): right notes in the wrong octave, or only 1–2 wrong notes — not clean, no tempo
-  // penalty: held like "almost" (said as "Not yet … Again.", the octave line naming what was played)
-  const noPen = noTempoPenalty(m);
+  // owner 2026-12-06 (SPEC-CLIMB-SYNC §9.2a, tempoRule missGrade): the size of the drop follows the size of the miss — the
+  // take graded once (hold / one / two / reset) in the speed it was played at, against the item's best, today's last clean
+  // pulse, its reached tempo and the visit's memory (misses in a row, the bars). A "hold" (right notes in the wrong octave,
+  // slips within the free ones, the same bar twice → its spot fix, fatigue → a break) is held like "almost"
+  const gid = take.drill.itemId;
+  const gPlay = take.play ? subDrill(take.drill, take.play.per) : take.drill;
+  const gTimed = take.stage === null;
+  const gBars = gTimed && m.verdict === 'not' && m.perNote?.length ? missBars(m, (b) => barOfBeat(gPlay, b)) : null;
+  const gIt = items0[gid];
+  const gNpb = notesPerBeat(take.drill);
+  // the item's reliable (reached) speed: a miss well under it is forgiven once (§9.2a), a climb from under it catches up (§9.2b)
+  const gRel = gIt ? (reachedOf(gIt, now) * gNpb) / 60 || undefined : undefined;
+  const mg: MissGrade | null = gTimed && m.verdict === 'not'
+    ? missGrade(m, {
+        nps: take.nps ?? m.nps,
+        best: Math.max(c0.ks!.bestBy[gid] ?? 0, gIt?.cleanBpm ? (gIt.cleanBpm * gNpb) / 60 : 0) || undefined,
+        lastClean: c0.ks!.lastGood[gid]?.nps,
+        reliable: gRel,
+        run: c0.miss?.id === gid ? c0.miss : null,
+        bars: gBars,
+        warm: c0.ks!.warmLeft > 0 || !!c0.ks!.coldCheck || !!take.warm,
+      })
+    : null;
+  const noPen = m.verdict !== 'clean' && m.verdict !== 'almost' && (mg ? mg.grade === 'hold' : noTempoPenalty(m));
   const octOnly = noPen && !!m.octave?.only;
   const verdict = m.verdict === 'clean' ? 'clean' : m.verdict === 'almost' || noPen ? 'almost' : 'miss';
   const clean = verdict === 'clean';
   const ks0 = c0.ks!;
   const ks: KsState = { ...ks0, comfort: { ...ks0.comfort }, rungMin: { ...ks0.rungMin }, lastBy: { ...ks0.lastBy }, bestBy: { ...ks0.bestBy }, lastGood: { ...ks0.lastGood }, itemPulse: { ...ks0.itemPulse }, itemDone: [...ks0.itemDone], eighths: [...ks0.eighths], tripSaid: [...ks0.tripSaid], limitSaid: [...ks0.limitSaid], cleanRungs: [...ks0.cleanRungs], passed: [...ks0.passed], limited: [...ks0.limited], visitPassed: [...ks0.visitPassed], visitBests: { ...ks0.visitBests }, visited: [...ks0.visited], finished: [...ks0.finished], left: { ...(ks0.left ?? {}) }, sep: [...ks0.sep], ...(ks0.dayStart ? { dayStart: { ...ks0.dayStart } } : {}), ...(ks0.chal ? { chal: { ...ks0.chal, fails: { ...ks0.chal.fails }, tidy: { ...ks0.chal.tidy }, ceil: { ...ks0.chal.ceil } } } : {}) };
-  const c: CoachState = { ...c0, ks, takes: c0.takes + 1, clean: c0.clean + (clean ? 1 : 0), demo: false };
+  const c: CoachState = { ...c0, ks, takes: c0.takes + 1, clean: c0.clean + (clean ? 1 : 0), demo: false, ...(gTimed ? { miss: nextMissRun(c0.miss, gid, m.verdict, mg, gBars) } : {}) };
   const items: Record<string, ItemState> = { ...items0 };
   const marks: ItemState[] = [];
   const saveMark = (st: ItemState) => {
@@ -1197,6 +1208,22 @@ export function ksAfter(fam: FamilyDef, c0: CoachState, take: CoachTake, m: Take
     }
     return false;
   };
+  /**
+   * §9.2a: the pulse after a graded miss at `x` (nps) played at `p` — "one": one mark (missDrop, §9.2); "two": two marks,
+   * never under today's last clean pulse; "reset": back to today's last clean pulse of the item (else the day's start on
+   * the rung), no gradual descent — at (or under) it the tempo holds (the screen offers Show me). Any drop above the best
+   * clean tempo stops at today's last clean pulse.
+   */
+  const gradeDrop = (x: number, p: number): number => {
+    const one = missDrop(x, p);
+    const fl = mg?.floor !== undefined ? Math.min(x, mg.floor) : 0;
+    if (!mg || mg.grade === 'one' || mg.grade === 'hold') return Math.max(one, fl);
+    const two = Math.max(missDrop(one, p), fl);
+    if (mg.grade === 'two') return two;
+    const st = ks.dayStart?.[s.rung];
+    const to = mg.to ?? (st !== undefined && st < x - 1e-6 ? st : undefined);
+    return to !== undefined ? Math.min(x, to) : two;
+  };
   /** At the lowest tempo (#5): after FLOOR_MISSES misses, both hands play hands separately once (then together again), other
    *  items one take in free time; failing after that, the coach lets it be for today. */
   const floorMiss = (): boolean => {
@@ -1311,7 +1338,8 @@ export function ksAfter(fam: FamilyDef, c0: CoachState, take: CoachTake, m: Take
     if (per >= 2 && s.sub && !ks.eighths.includes(comfortKey(d))) ks.eighths.push(comfortKey(d));
     const at = take.nps ?? 0;
     const here: Pulse = { nps: at, per, bpm: take.play?.bpm ?? take.bpm };
-    const q = stepQuality(m, d);
+    // §9.2b: the one tempo step's quality of this take (0 when not clean)
+    const q = tempoStep(m, { drill: d, nps: take.nps ?? m.nps }).q;
     const ckey = comfortKey(d);
     ks.dayStart = { ...(ks.dayStart ?? {}) };
     if (ks.dayStart[s.rung] === undefined) ks.dayStart[s.rung] = at;
@@ -1320,7 +1348,7 @@ export function ksAfter(fam: FamilyDef, c0: CoachState, take: CoachTake, m: Take
     chal.pending = null;
     chal.tidy[s.rung] = clean && q >= 0.6 ? (chal.tidy[s.rung] ?? 0) + 1 : 0;
     /** SPEC-CLIMB-SYNC §1: the graded next pulse after a clean take at `at`. */
-    const upFrom = (x: number, p: number) => gradedUp(x, p, q, { best: ks.bestAt?.[ckey], ceil: ceilOf(c, d, items, now), start: ks.dayStart![s.rung] });
+    const upFrom = (x: number, p: number) => gradedUp(x, p, q, { best: ks.bestAt?.[ckey], ceil: ceilOf(c, d, items, now), start: ks.dayStart![s.rung], reliable: gRel });
     // §2.4 (review 1): any clean take at or above a ceiling clears it (the session's and the item's)
     if (clean) {
       if ((chal.ceil[ckey] ?? Infinity) <= at + 1e-6) delete chal.ceil[ckey];
@@ -1398,8 +1426,9 @@ export function ksAfter(fam: FamilyDef, c0: CoachState, take: CoachTake, m: Take
       // owner 2026-12-06: no tempo penalty — the same tempo again; an octave-only take is no evidence about the tempo (not
       // counted on this step), 1–2 wrong notes are (STEP_TAKES on one step without passing is still today's limit)
       if (octOnly) ks.stepTakes = Math.max(0, ks.stepTakes - 1);
+      const gl = mg ? missGradeLine(mg) : null;
       if (ks.stepTakes >= STEP_TAKES) limit(s.kind === 'coord' ? here.bpm : (ks.good?.bpm ?? take.bpm));
-      else dir = ['again'];
+      else dir = gl ? [gl] : ['again'];
     } else if (s.kind === 'coord') {
       // §3.6: coordination and range at the comfort tempo — two clean takes, or one easy one; no climbing. "Almost" holds
       // (three in a row: one mark back); two misses: 10 % slower; failing again after a step back = today's limit (#3)
@@ -1422,9 +1451,9 @@ export function ksAfter(fam: FamilyDef, c0: CoachState, take: CoachTake, m: Take
         // one tempo rule (tempoRule.ts): every miss drops by the measured amount; the second one is the step back
         if (ks.bad >= 2) {
           ks.bad = 0;
-          if (stepBack(Math.max(0.5, missDrop(ks.nps, ks.per)), ks.per)) setComfort(c, s.rung, comfortKey(d), ks.nps, true);
+          if (stepBack(Math.max(0.5, gradeDrop(ks.nps, ks.per)), ks.per)) setComfort(c, s.rung, comfortKey(d), ks.nps, true);
           else if (!floorMiss()) dir = ['noRush'];
-        } else if (!(ks.bpm <= MIN_BPM && floorMiss()) && !dropTo(Math.max(0.5, missDrop(ks.nps, ks.per)), ks.per)) dir = ['again'];
+        } else if (!(ks.bpm <= MIN_BPM && floorMiss()) && !dropTo(Math.max(0.5, gradeDrop(ks.nps, ks.per)), ks.per)) dir = ['again'];
       }
     } else {
       // §3.7–§3.8: the speed stage climbs to its target by the graded step (U3); "almost" holds; two misses at a new step go
@@ -1458,11 +1487,11 @@ export function ksAfter(fam: FamilyDef, c0: CoachState, take: CoachTake, m: Take
         } else {
           // owner 2026-11-27 (SPEC-CLIMB-SYNC §1): one graded step for every stage - how clean, from what speed, near the
           // best / a ceiling / the target, after today's climb
-          const guess = at * (1 + stepCap(at) * q);
+          const guess = upNps(at, q, { reliable: gRel });
           // U7, B2: triplets only after an eighths take and at ♩40 or more
           let nextPer = canTrip(d, s) && (per === 2 || per === 3) ? (per === 2 ? 3 : 2) : playOf(d, guess, s.sub, ks.eighths.includes(comfortKey(d))).per;
           if (nextPer === 3 && (guess * 60) / 3 < MIN_BPM - 0.5) nextPer = 2;
-          const nps = gradedUp(at, nextPer, q, { best: Math.max(ks.prior, ks.bestAt?.[ckey] ?? 0) || undefined, ceil: ceilOf(c, d, items, now), start: ks.dayStart?.[s.rung], target: ks.target });
+          const nps = gradedUp(at, nextPer, q, { best: Math.max(ks.prior, ks.bestAt?.[ckey] ?? 0) || undefined, ceil: ceilOf(c, d, items, now), start: ks.dayStart?.[s.rung], target: ks.target, reliable: gRel });
           const from = c.spec;
           if (rotating) {
             // #6: this item's own tempo rises one step; the next item plays at its own
@@ -1508,12 +1537,12 @@ export function ksAfter(fam: FamilyDef, c0: CoachState, take: CoachTake, m: Take
           ks.back = false;
           ks.good = null;
           ks.bad = 0;
-          if (stepBack(missDrop(g.nps, g.per === 3 ? 2 : g.per), g.per === 3 ? 2 : g.per)) ks.start = Math.min(ks.start || ks.nps, ks.nps);
+          if (stepBack(gradeDrop(g.nps, g.per === 3 ? 2 : g.per), g.per === 3 ? 2 : g.per)) ks.start = Math.min(ks.start || ks.nps, ks.nps);
           else if (!floorMiss()) dir = ['noRush'];
         } else if (g && at > g.nps + 1e-6) {
           // one tempo rule (tempoRule.ts): a miss drops by the measured amount; a drop that reaches the last clean pulse
           // goes back to it (a clean take there is the limit), at once — not after a second miss at the same tempo
-          if (ks.bad >= 2 || missDrop(at, per === 3 ? 2 : per) <= g.nps + 1e-6) {
+          if (ks.bad >= 2 || gradeDrop(at, per === 3 ? 2 : per) <= g.nps + 1e-6) {
             ks.back = true;
             ks.bad = 0;
             ks.per = g.per === 3 ? 2 : g.per;
@@ -1522,12 +1551,12 @@ export function ksAfter(fam: FamilyDef, c0: CoachState, take: CoachTake, m: Take
             ks.stepTakes = 0;
             dir = ['backTempo'];
             tempo = true;
-          } else if (!dropTo(missDrop(at, per === 3 ? 2 : per), per === 3 ? 2 : per)) dir = ['again'];
+          } else if (!dropTo(gradeDrop(at, per === 3 ? 2 : per), per === 3 ? 2 : per)) dir = ['again'];
         } else if (ks.bad >= 2) {
           ks.bad = 0;
-          if (stepBack(missDrop(at, per === 3 ? 2 : per), per === 3 ? 2 : per)) ks.start = ks.nps;
+          if (stepBack(gradeDrop(at, per === 3 ? 2 : per), per === 3 ? 2 : per)) ks.start = ks.nps;
           else if (!floorMiss()) dir = ['noRush'];
-        } else if (!(ks.bpm <= MIN_BPM && floorMiss()) && !dropTo(missDrop(at, per === 3 ? 2 : per), per === 3 ? 2 : per)) dir = ['again'];
+        } else if (!(ks.bpm <= MIN_BPM && floorMiss()) && !dropTo(gradeDrop(at, per === 3 ? 2 : per), per === 3 ? 2 : per)) dir = ['again'];
       }
     }
     }
@@ -1615,6 +1644,8 @@ export function ksAfter(fam: FamilyDef, c0: CoachState, take: CoachTake, m: Take
     ks.spiral = sp;
     if (!leave && mv) leave = 'visit';
   }
+  // §9.2a: the grade and what the screen offers (Show me after a reset, a break, the spot fix's bar)
+  const gx = mg ? { grade: mg.grade, ...(mg.showMe ? { showMe: true as const } : {}), ...(mg.rest ? { rest: true as const } : {}), ...(mg.spot !== undefined ? { spot: mg.spot } : {}) } : {};
   const closingDue = closingV >= 0 && !ks.closing && total - elapsed <= closingMs(c);
   const timeUp = elapsed >= total;
   // L-127 (owner 2026-12-06): a take that was not clean says the single most useful diagnosis in place of the verdict word —
@@ -1635,7 +1666,7 @@ export function ksAfter(fam: FamilyDef, c0: CoachState, take: CoachTake, m: Take
   // the closing ends the session (B1): its stage passed, at today's limit, its review done, or the time is up
   if (timeUp || (ks.closing && leave)) {
     const fin = ks.closing ? null : visitLine(fam, c, leave === 'done', now);
-    return { state: c, line: ksSummary(fam, c, join(verdictLine, lim, line(...keptDir), fin)), end: true, items: marks, ...(ceiling ? { ceiling } : {}) };
+    return { state: c, line: ksSummary(fam, c, join(verdictLine, lim, line(...keptDir), fin)), end: true, items: marks, ...(ceiling ? { ceiling } : {}), ...gx };
   }
   if (leave || closingDue) {
     // (the visit's sum-up is the end screen's; in the one line after a take only when there is room)
@@ -1644,7 +1675,7 @@ export function ksAfter(fam: FamilyDef, c0: CoachState, take: CoachTake, m: Take
     // closing; under 90 s before the closing: the closing
     const spare = total - elapsed - closingMs(c);
     const nv = closingDue || spare < 90_000 ? closingV : mv?.move ? Number(mv.move) : leave !== 'done' && slotOk(fam, c, items)(String(s.visit)) ? s.visit : closingV;
-    if (nv < 0) return { state: c, line: ksSummary(fam, c, join(verdictLine, lim, line(...keptDir), fin)), end: true, items: marks, ...(ceiling ? { ceiling } : {}) };
+    if (nv < 0) return { state: c, line: ksSummary(fam, c, join(verdictLine, lim, line(...keptDir), fin)), end: true, items: marks, ...(ceiling ? { ceiling } : {}), ...gx };
     const again = ks.visited.includes(nv);
     // a return re-enters a notch under where it left (no warm-up again); a first visit opens as before
     if (again && nv !== closingV) resumeVisit(fam, c, nv, items, now, mv?.at !== undefined ? mv.at / 60 : undefined);
@@ -1679,7 +1710,7 @@ export function ksAfter(fam: FamilyDef, c0: CoachState, take: CoachTake, m: Take
       const say = out.say ?? [];
       out.say = [...say.slice(0, Math.max(0, say.length - 1)), ...why.say, ...say.slice(Math.max(0, say.length - 1))];
     }
-    return { state: c, line: out, end: false, items: marks, ...(ceiling ? { ceiling } : {}) };
+    return { state: c, line: out, end: false, items: marks, ...(ceiling ? { ceiling } : {}), ...gx };
   }
   maybeChallenge();
   const t = ksTake(fam, c, items, order, freeOk);
@@ -1694,7 +1725,7 @@ export function ksAfter(fam: FamilyDef, c0: CoachState, take: CoachTake, m: Take
   // ("Target reached." is the take's result: before the praise word)
   const pri = (p: LinePart, k: number): number => (p === 'free' || p === 'challenge' || p === 'pulse' || p === 'target' ? 0 : 1 + k / 100);
   const out = fitLine([vPart, { l: lim, must: true }, ...tail.map((p, k) => ({ l: line(p), ...(typeof p === 'string' && HOW_PHRASES.has(p as PhraseId) ? { must: true } : { pri: pri(p, k) }) })), { l: tempoPart ? line(tempoPart) : null, must: true }]);
-  return { state: c, line: out, end: false, items: marks, ...(ceiling ? { ceiling } : {}) };
+  return { state: c, line: out, end: false, items: marks, ...(ceiling ? { ceiling } : {}), ...gx };
 }
 
 /** The strip above the music (§6): the rung's stages — passed, now, to come — and the speed stage's tempo bar, every tempo

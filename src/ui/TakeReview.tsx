@@ -5,6 +5,7 @@
 import { useState, type ReactNode } from 'react';
 import type { Drill, DrillCalibration, TakeMetrics } from '../engine/drills/types';
 import { limbChips, reviewOf, type Review } from '../engine/drills/review';
+import { slowerBpm as slowerOf } from '../engine/drills/tempoRule';
 import type { DrumVoice } from '../engine/drills/types';
 
 /** Short drum names for the per-drum chips (slice 6). */
@@ -136,7 +137,8 @@ export function TakeReview({
   const [why, setWhy] = useState(false);
   const word = r.verdict === 'clean' ? tx.clean : r.verdict === 'almost' ? tx.almost : tx.not;
   const tend = r.time ? (r.time.tendency === 'early' ? tx.early : r.time.tendency === 'late' ? tx.late : tx.ontime) : null;
-  const slowerBpm = Math.max(30, Math.round(m.bpm * 0.9));
+  // §9.2b: the one rule's "Slower" (tempoRule slowerBpm), at the take's own notes per beat
+  const slowerBpm = slowerOf(m.bpm, m.nps > 0 && m.bpm > 0 ? (m.nps * 60) / m.bpm : 2);
   const ring = (m as TakeMetrics & { guitar?: { ring: { chords: number; full: number } | null } }).guitar?.ring ?? null;
   // §5.5: a void is no attempt at this item — no tempo advice
   const suggestion = voided

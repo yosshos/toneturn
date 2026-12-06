@@ -53,7 +53,9 @@ describe('stepQuality: continuous in the timing, the evenness and the hands', ()
     expect(q[0]).toBe(1);
     for (let k = 1; k < q.length; k++) expect(q[k]).toBeLessThanOrEqual(q[k - 1]);
     expect(q[4]).toBeGreaterThanOrEqual(0.15);
-    expect(stepQuality(m(5, { handsAbs: 28 }), d)).toBeLessThan(0.4);
+    // §9.2b (2026-12-06): the weakest measure leads (0.6 × worst + 0.4 × mean), no longer the minimum alone
+    expect(stepQuality(m(5, { handsAbs: 28 }), d)).toBeLessThanOrEqual(0.4);
+    expect(stepQuality(m(5, { handsAbs: 28 }), d)).toBeLessThan(stepQuality(m(5), d));
     expect(stepQuality({ ...m(5), verdict: 'almost' } as TakeMetrics, d)).toBe(0);
   });
 });

@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { catalog, generate, keysInOrder, MAJOR_FINGERING } from '../src/engine/drills/generate';
 import { analyzeTake, expTimeMs, tempoBand } from '../src/engine/drills/analyze';
-import { applyTake, familyLevel, ladderStep, newItem, todaysItems, weakness } from '../src/engine/drills/ladder';
+import { applyTake, familyLevel, ladderStep, ladderUp, newItem, todaysItems, weakness } from '../src/engine/drills/ladder';
+import { missBpm } from '../src/engine/drills/tempoRule';
 import { customToDrill, patternFromPlayed, validateCustom } from '../src/engine/drills/custom';
 import type { CustomDrill, Drill, DrillSpec, ExpNote, PlayedNote, TakeMetrics } from '../src/engine/drills/types';
 import { DEFAULT_DRILL_SETTINGS } from '../src/engine/drills/types';
@@ -527,7 +528,9 @@ describe('drills: ladder', () => {
     ...extra,
   });
 
-  it('3 clean in a row → +1 step; 2 failed → −10 %', () => {
+  // SPEC-CLIMB-SYNC §9.2b (2026-12-06): the climb after 3 clean is tempoStep's (stepCap × quality, at least ladderStep);
+  // the misses count by their grade and the drop is tempoStep's (two misses in a row: the second one grade harsher)
+  it('3 clean in a row → tempoStep up; 2 graded misses → tempoStep down', () => {
     let st = { ...newItem(d), goalBpm: 100 };
     let r = applyTake(st, take('clean'), 100, '2026-11-07T10:00:00Z');
     expect(r.next.action).toBe('again');
@@ -535,24 +538,34 @@ describe('drills: ladder', () => {
     expect(r.state.streak).toBe(2);
     r = applyTake(r.state, take('clean'), 100, '2026-11-07T10:02:00Z');
     expect(r.next.action).toBe('raise');
-    expect(r.next.bpm).toBe(104);
+    const up = ladderUp(100, take('clean'), 100);
+    expect(up).toBeGreaterThanOrEqual(104); // a perfect take climbs at least the old +4 %
+    expect(r.next.bpm).toBe(up);
     expect(r.state.cleanBpm).toBe(100);
     expect(r.state.streak).toBe(0);
-    expect(r.message.en).toBe('3 clean at ♩ 100 → ♩ 104');
+    expect(r.message.en).toBe(`3 clean at ♩ 100 → ♩ ${up}`);
     expect(r.state.history.length).toBe(1);
     expect(ladderStep(40)).toBe(2);
     // An almost breaks the streak.
-    st = r.state;
+    st = { ...r.state, goalBpm: 104 };
     r = applyTake(st, take('clean'), 104, '2026-11-08T10:00:00Z');
     r = applyTake(r.state, take('almost'), 104, '2026-11-08T10:01:00Z');
     expect(r.state.streak).toBe(0);
-    r = applyTake(r.state, take('not'), 104, '2026-11-08T10:02:00Z');
+    // a "not" with nothing past the free slips holds (never counts)
+    r = applyTake(r.state, take('not'), 104, '2026-11-08T10:01:30Z');
+    expect([r.next.action, r.state.fails]).toEqual(['again', 0]);
+    const miss = take('not', { wrong: 12, accuracy: 0.8, worst: 1 }); // past the free slips (they scale with the length)
+    r = applyTake(r.state, miss, 104, '2026-11-08T10:02:00Z');
     expect(r.next.action).toBe('again');
-    r = applyTake(r.state, take('not'), 104, '2026-11-08T10:03:00Z');
+    r = applyTake(r.state, miss, 104, '2026-11-08T10:03:00Z');
     expect(r.next.action).toBe('lower');
-    expect(r.next.bpm).toBe(94);
-    expect(r.state.takes).toBe(7);
-    expect(r.state.ewma.acc).toBeCloseTo(1, 6);
+    // the second miss in a row is one grade harsher: two drops (today's clean is the goal itself, so no floor)
+    const two = missBpm(104, (miss.nps * 60) / 104, { grade: 'two' });
+    expect(Math.abs(r.next.bpm - two)).toBeLessThanOrEqual(1);
+    expect(r.next.bpm).toBeLessThan(104);
+    expect(r.state.takes).toBe(8);
+    expect(r.state.ewma.acc).toBeLessThan(1); // the two graded misses (80 % right) count in the accuracy average
+    expect(r.state.ewma.acc).toBeGreaterThan(0.85);
   });
 
   it('a stored "continuous" setting from before is ignored (owner 2026-11-25: practice always flows)', () => {

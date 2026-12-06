@@ -1433,6 +1433,8 @@ export function analyzeTake(drill: Drill, bpm: number, played0: PlayedNote[], ca
     ...(ga.graces.total ? { graces: ga.graces } : {}),
     ...(octaveShift !== undefined ? { octaveShift } : {}),
     ...(slip ? { slip: true as const } : {}),
+    // SPEC-CLIMB-SYNC §9.2a: the worst non-note factor (tempoRule missGrade sizes the drop by it and by the notes right)
+    worst: Math.round(others.filter((f) => f !== noteF).reduce((a, f) => Math.max(a, f.sev), 0) * 100) / 100,
     sdLim: th.sd,
     ...(timingFail ? { timingFail: true as const } : {}),
     ...(drift ? { drift: { ms: Math.round(drift.ms), dir: drift.dir, only: driftOnly } } : {}),

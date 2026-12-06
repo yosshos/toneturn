@@ -8,6 +8,7 @@ export { tempoBand, npsOf, bandOfBpm } from './analyze';
 import { tallyChannel, type Channel } from './channel';
 import { hasDrawTable } from './switchLines';
 import { localDayOf } from '../localDay';
+import { missGrade, tempoStep, type MissGrade } from './tempoRule';
 
 export type LadderAction = 'again' | 'raise' | 'lower';
 export interface LadderResult {
@@ -122,7 +123,7 @@ export function wholeBpm(bpm: number, target = 0): number {
   return r;
 }
 
-/** One ladder step: ≈ 4 % of the tempo, whole bpm, at least +2. */
+/** The ladder's smallest climb (its grid): ≈ 4 % of the tempo, whole bpm, at least +2. The step itself is tempoStep's (§9.2b). */
 export function ladderStep(bpm: number): number {
   return Math.max(2, Math.round(bpm * 0.04));
 }
@@ -151,13 +152,25 @@ export function newItem(drill: Drill): ItemState {
   };
 }
 
+/** The take's notes per beat (♩ × npb / 60 = nps): from the take's own nps, else two. */
+const npbOf = (m: TakeMetrics, bpm: number): number => (m.nps > 0 && bpm > 0 ? (m.nps * 60) / bpm : 2);
+/**
+ * SPEC-CLIMB-SYNC §9.2b: the ladder's climb after its 3 clean takes — tempoStep's up half (stepCap × the take's quality,
+ * halved near the target) on the ladder's grid (whole ♩, at least ladderStep).
+ */
+export function ladderUp(base: number, m: TakeMetrics, bpm: number, target?: number): number {
+  const npb = npbOf(m, bpm);
+  const st = tempoStep({ ...m, verdict: 'clean' }, { nps: (base * npb) / 60, ...(target ? { target: (target * npb) / 60 } : {}) });
+  return Math.max(base + ladderStep(base), Math.round((st.nps * 60) / npb));
+}
+
 const worstCv = (m: TakeMetrics): number | null => {
   const xs = [m.cvR, m.cvL].filter((x): x is number => x !== null);
   return xs.length ? Math.max(...xs) : null;
 };
 
 /**
- * Apply one take: EWMAs, history, the ladder (3 clean → +1 step, 2 failed → −10 %). Practice flows on its own everywhere (owner 2026-11-25):
+ * Apply one take: EWMAs, history, the ladder (3 clean → tempoStep's climb, misses counted by their grade → tempoStep's drop, §9.2b). Practice flows on its own everywhere (owner 2026-11-25):
  * a stored "continuous" setting from before is ignored. With a
  * target tempo (opts / the item) the goal stops at the target ("level tempo reached"). A clean take at or above the
  * goal, not after "Slower", goes into the pass log (A4).
@@ -260,6 +273,7 @@ export function applyTake(state: ItemState, metrics: TakeMetrics, bpm: number, a
 
   let action: LadderAction = 'again';
   let message: { en: string; he: string };
+  let grade: MissGrade;
   if (clean) {
     s.fails = 0;
     if (atGoal) {
@@ -272,7 +286,7 @@ export function applyTake(state: ItemState, metrics: TakeMetrics, bpm: number, a
           he: `הגעתם לטמפו של השלב: ♩ ${goal0}`,
         };
       } else if (s.streak >= CLEAN_IN_A_ROW) {
-        s.goalBpm = capped(Math.max(goal0, B) + ladderStep(Math.max(goal0, B)));
+        s.goalBpm = capped(ladderUp(Math.max(goal0, B), metrics, bpm, target || undefined));
         s.streak = 0;
         action = 'raise';
         message = {
@@ -289,20 +303,30 @@ export function applyTake(state: ItemState, metrics: TakeMetrics, bpm: number, a
         en: `Clean at ♩ ${B} — today's goal ♩ ${goal0}`,
         he: `נקי ב-♩ ${B} — היעד היום ♩ ${goal0}`,
       };
-    // owner 2026-12-06 (tempoRule noTempoPenalty, inline here: tempoRule → stages → ladder): right notes in the wrong
-    // octave, only 1–2 wrong notes, or a run-away from the click with every note right (L-143), never count toward
-    // lowering the goal — held as after "almost"
-  } else if (metrics.verdict === 'not' && !metrics.octave?.only && !metrics.slip && !metrics.drift?.only) {
+    // owner 2026-12-06 (SPEC-CLIMB-SYNC §9.2a, tempoRule missGrade): the size of the miss sets the count toward lowering
+    // the goal — a "hold" (right notes in the wrong octave, slips within the free ones, a run-away from the click with every
+    // note right) never counts; "one" counts one miss, "two" two; a "reset" goes back to today's clean tempo at once
+  } else if (metrics.verdict === 'not' && (grade = missGrade(metrics, { run: s.fails > 0 ? { id: s.itemId, run: s.fails, rights: [], bars: null, cleans: 0 } : null })).grade !== 'hold') {
     s.streak = 0;
-    s.fails += 1;
+    s.fails += grade.grade === 'one' ? 1 : FAILS_TO_LOWER;
+    // today's clean tempo (the day's point in the history): a "two" never lowers under it, a "reset" goes back to it
+    const lastH = s.history[s.history.length - 1];
+    const today = lastH && !lastH.kind && localDayOf(lastH.at) === localDayOf(at) ? lastH.bpm : 0;
     if (s.fails >= FAILS_TO_LOWER) {
-      s.goalBpm = Math.max(MIN_BPM, Math.round(goal0 * 0.9));
+      // §9.2b: the drop is tempoStep's down half from the goal (one / two steps by the grade, a reset back to today's clean
+      // tempo, a "two" floored there); the ladder keeps only its whole-♩ grid and its floor
+      const npb = npbOf(metrics, bpm);
+      const prev = s.fails - (grade.grade === 'one' ? 1 : FAILS_TO_LOWER);
+      const st = tempoStep(metrics, { nps: (goal0 * npb) / 60, run: prev > 0 ? { id: s.itemId, run: prev, rights: [], bars: null, cleans: 0 } : null, ...(today > 0 ? { lastClean: (today * npb) / 60 } : {}) });
+      s.goalBpm = Math.max(MIN_BPM, Math.min(goal0 - 1, Math.round((st.nps * 60) / npb)));
       s.fails = 0;
       action = 'lower';
-      message = {
-        en: `Two misses — down to ♩ ${s.goalBpm}, then climb again`,
-        he: `שתי החמצות — יורדים ל-♩ ${s.goalBpm} ומטפסים שוב`,
-      };
+      message =
+        grade.grade === 'reset'
+          ? { en: `Back to ♩ ${s.goalBpm}, your clean tempo — then climb again`, he: `חוזרים ל-♩ ${s.goalBpm}, הטמפו הנקי — ומטפסים שוב` }
+          : grade.base === 'one'
+            ? { en: `Two misses — down to ♩ ${s.goalBpm}, then climb again`, he: `שתי החמצות — יורדים ל-♩ ${s.goalBpm} ומטפסים שוב` }
+            : { en: `Many notes missed — down to ♩ ${s.goalBpm}, then climb again`, he: `הרבה צלילים החטאו — יורדים ל-♩ ${s.goalBpm} ומטפסים שוב` };
     } else
       message = {
         en: `Not yet — again at ♩ ${goal0}`,
