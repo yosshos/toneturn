@@ -60,6 +60,7 @@ import { courseView } from '../engine/progressView';
 import { REP_REVIEW_DAYS } from '../engine/repLibrary';
 import { axisOf as voiceAxisDef } from '../engine/axes';
 import { BOUNDARY_DEFAULTS } from '../engine/registry/owner';
+import { localDayOf } from '../engine/localDay';
 
 const COVER_KEY = 'toneturn.daCover';
 export function loadCover(): CoverLog {
@@ -462,7 +463,7 @@ export function vocalSource(c: Ctx): DaSource | null {
       const axis = voiceAxisOf(ref) ?? '';
       const s: 0 | 1 | 2 = passed.has(ref) ? 2 : practised.has(ref) ? 1 : 0;
       const last = lastTake.get(ref) ?? '';
-      const due = s === 2 && axis === 'repertoire' && last ? new Date(Date.parse(last) + REP_REVIEW_DAYS * DAY_MS).toISOString().slice(0, 10) : undefined;
+      const due = s === 2 && axis === 'repertoire' && last ? localDayOf(Date.parse(last) + REP_REVIEW_DAYS * DAY_MS) : undefined;
       const closedDue = !!due && due <= c.day;
       const ok = canOffer({ kind: 'vocal', ref }, learner, s > 0 ? { ...ctx('da.coverage', 'retained'), e4: closedDue ? 'due-closed' : 'entered' } : ctx('da.coverage')).ok;
       cands.push({ ...(placed.has(ref) && s < 2 ? { placed: true } : {}), key: `vocal:${ref}`, axis, fam: f.id, rung: `vocal:${ref}`, root: -1, group: 'major', i, offered: ok && axis !== '', s, share: 0, last, minutes: VOCAL_LEVEL_MINUTES, ...(due ? { due } : {}) });

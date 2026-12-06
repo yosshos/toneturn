@@ -41,6 +41,7 @@ import { REPERTOIRE, repRefs } from './repertoire';
 import { styleOfLevel, type StyleId } from './styles';
 import { isStyleUnit, pathStyleRank, type StyleFocus } from './styleFocus';
 import { familyInstrumentOf } from './registry/owner';
+import { localDayOf } from './localDay';
 
 // ---------------------------------------------------------------- types
 
@@ -2098,7 +2099,7 @@ export function masteryStars(
   const base = Math.min(PATH_STARS_MAX, d.stars);
   // a game step is never secured and never closed by play (M1): "introduced" (pathStepStatus)
   if (base < PATH_STARS_MAX || s.kind === 'game' || (d.times ?? 1) < 2) return base;
-  const days = d.firstAt ? [d.firstAt.slice(0, 10), d.at.slice(0, 10)] : [d.at.slice(0, 10)];
+  const days = d.firstAt ? [localDayOf(d.firstAt), localDayOf(d.at)] : [localDayOf(d.at)];
   if (topicSecured({ sessionDays: days, answers: ev?.n ?? 0, ewmaAcc: ev?.ewma ?? 0 })) return MASTER_STARS;
   // Owner rule (never take away earned progress): a step closed under the pre-0.179 rule by a run before the cutoff
   // stays closed — spaced over 3 days, accurate once measured (or no / short record), at speed. New rules apply only to

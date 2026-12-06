@@ -22,6 +22,7 @@ import { BASS_STD } from './bass';
 import { crossesBeat, figureCell, hasTripletOnsets } from './crossRhythm';
 import { STD_LADDER } from './bassNiche2';
 import { linkReady } from './switchFamily';
+import { localDayOf } from '../localDay';
 
 type Order = DrillSettings['keyOrder'];
 
@@ -193,10 +194,11 @@ export function keySession(idx: KeyIndex, root: number, group: FacetGroup, items
 
 /** The ISO-ish week number of a date (Monday weeks), for the key of the week. */
 export function weekOf(now: number | string = Date.now()): string {
-  const d = new Date(typeof now === 'number' ? now : Date.parse(now));
-  const day = (d.getUTCDay() + 6) % 7;
-  const mon = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() - day);
-  return new Date(mon).toISOString().slice(0, 10);
+  // Monday of the learner's local week (the local day, then whole-day arithmetic on it)
+  const [y, m, dd] = localDayOf(now).split('-').map(Number);
+  const d = Date.UTC(y, m - 1, dd);
+  const day = (new Date(d).getUTCDay() + 6) % 7;
+  return new Date(d - day * 86_400_000).toISOString().slice(0, 10);
 }
 
 /**
@@ -899,7 +901,7 @@ export function rungWeekVisits(l: LevelDef, items: Record<string, ItemState>, no
   for (const d of rungDrills(l)) {
     const st = items[d.itemId];
     if (!st || !st.takes) continue;
-    for (const at of [...(st.history ?? []).map((h) => h.at), st.last]) if (at && weekOf(at) === wk) days.add(at.slice(0, 10));
+    for (const at of [...(st.history ?? []).map((h) => h.at), st.last]) if (at && weekOf(at) === wk) days.add(localDayOf(at));
   }
   return days.size;
 }

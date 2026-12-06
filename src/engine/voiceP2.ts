@@ -13,6 +13,7 @@ import { motifReturns, developmentScore, tradeAnswer, type PNote, type Transform
 import { improvReportBy } from './perform';
 import { voiceOnsets } from './voiceTime';
 import type { NoteEvent } from './lesson';
+import { localDayOf } from './localDay';
 
 const fold = (c: number) => ((((c + 600) % 1200) + 1200) % 1200) - 600;
 const voiced = (f: SungFrame) => !!f.hz && f.confidence >= 0.8 && f.hz > 55 && f.hz < 1400;
@@ -367,8 +368,8 @@ export interface RestTake {
  * never a score.
  */
 export function restAdvice(takes: RestTake[], now: Date): { minutes: number; tired: boolean; suggest: boolean } {
-  const day = now.toISOString().slice(0, 10);
-  const today = takes.filter((t) => t.at.slice(0, 10) === day);
+  const day = localDayOf(now);
+  const today = takes.filter((t) => localDayOf(t.at) === day);
   const minutes = Math.round(today.reduce((a, t) => a + t.secs, 0) / 60);
   const hour = today.filter((t) => now.getTime() - new Date(t.at).getTime() <= 3600_000 && t.stability !== undefined).sort((a, b) => a.at.localeCompare(b.at));
   let tired = false;

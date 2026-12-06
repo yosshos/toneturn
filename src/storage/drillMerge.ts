@@ -5,6 +5,7 @@
 
 import type { ItemState } from '../engine/drills/types';
 import { CLIMB_TIERS, climbQualifyingDate, closedQualifyingDate, earliestDate, itemClosed, overQualifyingDate, trimPassLog } from '../engine/drills/ladder';
+import { localDayOf } from '../engine/localDay';
 
 /** The ladder's own caps (ladder.ts): the history keeps 200 days, the pass log 60 takes. */
 const HISTORY_CAP = 200;
@@ -30,7 +31,7 @@ function unionLog<T extends LogRow>(a: T[] | undefined, b: T[] | undefined, cap:
 function unionDays<T extends LogRow & { kind?: string }>(a: T[] | undefined, b: T[] | undefined): T[] {
   const days = new Map<string, T>();
   for (const x of [...(a ?? []), ...(b ?? [])]) {
-    const k = String(x.at).slice(0, 10);
+    const k = localDayOf(String(x.at));
     const cur = days.get(k);
     const better = !cur || (!!cur.kind && !x.kind) || (!cur.kind === !x.kind && (x.bpm > cur.bpm || (x.bpm === cur.bpm && x.at > cur.at)));
     if (better) days.set(k, x);

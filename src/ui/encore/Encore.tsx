@@ -50,6 +50,7 @@ import { Icon } from '../icons';
 import { EmptyState } from '../EmptyState';
 import { LicksHead } from '../LicksHead';
 import { intlTag } from '../../i18n/translate';
+import { localDayOf } from '../../engine/localDay';
 
 export interface EncoreProps {
   lang: Lang;
@@ -1149,7 +1150,7 @@ function PhraseView({ lang, head, l, items, book, onDelete }: { lang: Lang; head
       </div>
       {hs.length > 1 && <Seg<Hand> value={hand} label={he ? 'ידיים' : 'Hands'} onChange={setHand} options={hs.map((h) => ({ k: h, t: h === 'R' ? (he ? 'ימין' : 'RH') : h === 'L' ? (he ? 'שמאל' : 'LH') : he ? 'יחד' : 'Both' }))} />}
       <div className="enc-card enc-mapcard">
-        <KeyMap keys={map.keys} rows={map.rows} cells={map.cells} lang={lang} minor={!!l.minor} due={due && due.due <= new Date().toISOString().slice(0, 10) ? [nk] : []} />
+        <KeyMap keys={map.keys} rows={map.rows} cells={map.cells} lang={lang} minor={!!l.minor} due={due && due.due <= localDayOf() ? [nk] : []} />
       </div>
       <div className="enc-legend">
         <span>

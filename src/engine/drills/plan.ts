@@ -15,6 +15,7 @@ import { kitLevels } from '../drumAcoustic';
 import { lickSpecDrill } from './lickRungs';
 import { focusRank, keyMastery, type SkillKeys } from '../analysis/keyMastery';
 import { familyPrefixIs } from '../registry/owner';
+import { localDayOf } from '../localDay';
 
 type Instrument = NonNullable<DrillSettings['instrument']>;
 const CAT = catalog();
@@ -416,7 +417,7 @@ export const LEVEL_DONE_STARS = 3;
 const passLogOf = (st: ItemState | undefined) => (st ? (st.passLog ?? st.history ?? []) : []);
 const couldPass = (st: ItemState | undefined): boolean => {
   const all = passLogOf(st);
-  return all.length >= PASS_TAKES && new Set(all.map((x) => x.at.slice(0, 10))).size >= PASS_DAYS;
+  return all.length >= PASS_TAKES && new Set(all.map((x) => localDayOf(x.at))).size >= PASS_DAYS;
 };
 /**
  * The item kinds ("family:kind" and its longer colon prefixes, as itemKinds) with an item that could have passed at a target: at

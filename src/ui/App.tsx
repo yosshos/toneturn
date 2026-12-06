@@ -363,6 +363,7 @@ import { otherKey, stepBack, type PlateauFinding } from '../engine/plateau';
 import { Icon } from './icons';
 import { registerLangSetter } from './langSwitch';
 import { rememberSplashPrefs } from './brand/splashDecision';
+import { localDayOf } from '../engine/localDay';
 // badge facts that name a piece by id (P06) show the title kept on this device
 setPieceTitles(pieceTitle);
 
@@ -2714,7 +2715,7 @@ export function App() {
     // the key: practice days with a take in it (any exercise), and closed when every played item in it is closed
     const inKey = Object.values(items).filter((x) => !!x && x.key === st.key && x.takes > 0);
     const keyDays = new Set<string>();
-    for (const x of inKey) for (const h of [...(x.history ?? []), ...(x.passLog ?? [])]) keyDays.add(h.at.slice(0, 10));
+    for (const x of inKey) for (const h of [...(x.history ?? []), ...(x.passLog ?? [])]) keyDays.add(localDayOf(h.at));
     const keyClosed = inKey.length > 0 && inKey.every((x) => (x.targetBpm ?? 0) > 0 && itemStatus(x, 0, x.targetBpm!) === 'closed');
     // the weaker channel (ear / reading) against the player's profile
     const chCourse = courseOfInstrument(settings ? drillSettingsOf(settings).instrument : undefined);
@@ -3696,8 +3697,8 @@ export function App() {
       before = { finished: Math.max(0, totals.finished - (rec.finished ? 1 : 0)), totalMs: Math.max(0, totals.totalMs - rec.activeMs), longestMs: totals.longestMs };
     }
     // the session's main item: the drill item played most today (its best tempo over its last takes)
-    const items = Object.values(progress.drillItems ?? {}).filter((x) => !!x && (x.history ?? []).some((h) => h.at.slice(0, 10) === r.day));
-    const main = items.sort((a, b) => (b.history ?? []).filter((h) => h.at.slice(0, 10) === r.day).length - (a.history ?? []).filter((h) => h.at.slice(0, 10) === r.day).length)[0];
+    const items = Object.values(progress.drillItems ?? {}).filter((x) => !!x && (x.history ?? []).some((h) => localDayOf(h.at) === r.day));
+    const main = items.sort((a, b) => (b.history ?? []).filter((h) => localDayOf(h.at) === r.day).length - (a.history ?? []).filter((h) => localDayOf(h.at) === r.day).length)[0];
     const fam = main ? familyById(main.family) : undefined;
     const improvement = main && fam ? { name: { he: `${fam.title.he} · ${keyNameOf(main.key)}`, en: `${fam.title.en} · ${keyNameOf(main.key)}` }, unit: 'bpm' as const, pts: (main.history ?? []).slice(-10).map((h) => ({ day: h.at.slice(0, 10), v: h.bpm })) } : undefined;
     const wins = sessionWins.current.day === r.day ? sessionWins.current : { closed: [], keys: [] };

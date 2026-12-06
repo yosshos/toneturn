@@ -8,6 +8,7 @@ import { TOPIC_GEN } from '../engine/topics';
 import { STRINGS, type Strings } from '../i18n/strings';
 import { dueReviews, lessonMastered, localDay, ratingsOf, type Progress, type Settings } from '../storage/progress';
 import { getTakeAudio, listTakes, thenAndNowOf, type RecTake } from '../storage/recordings';
+import { localDayOf } from '../engine/localDay';
 
 const fill = (s: string, v: Record<string, string | number>) => Object.entries(v).reduce((a, [k, x]) => a.replaceAll(`{${k}}`, String(x)), s);
 
@@ -173,7 +174,7 @@ export function ThenAndNow({ t, refresh }: { t: Strings; refresh: number }) {
       made.filter(Boolean).forEach((u) => URL.revokeObjectURL(u));
     };
   }, [refresh]);
-  const day = (iso: string) => iso.slice(0, 10);
+  const day = (iso: string) => localDayOf(iso);
   if (!rows.length) return <p className="field-hint">{t.thenNowEmpty}</p>;
   return (
     <ul className="then-now">

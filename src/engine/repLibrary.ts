@@ -15,6 +15,7 @@ import { REAL_TUNES, realTuneById, type RealTune } from '../content/realMusic';
 import { guitarStrummable, tuneChart } from './realTunes';
 import { LEGACY_JAZZ } from './courses';
 import { courseIdAlternation } from './registry/owner';
+import { localDayOf } from './localDay';
 /** rep:<course>:<piece>: every course, and the legacy jazz course (§2.2.2). */
 const PIECE_KEY_RE = new RegExp(`^rep:(${courseIdAlternation(LEGACY_JAZZ)}):(.+)$`);
 
@@ -310,7 +311,7 @@ export function pieceStatus(history: HistLike[] | undefined, lessons: Record<str
   const lid = repLessonId(course, id);
   const runs = (history ?? []).filter((h) => h.lessonId === lid && h.total > 0);
   const clean = runs.filter((h) => h.firstTry / h.total >= REP_LEARNED - 1e-9);
-  const days = new Set(clean.map((h) => h.completedAt.slice(0, 10)));
+  const days = new Set(clean.map((h) => localDayOf(h.completedAt)));
   if (clean.length >= PASS_TAKES && days.size >= PASS_DAYS) return 'closed';
   const l = lessons?.[lid];
   if (clean.length || (l && l.best / REP_TOTAL >= REP_LEARNED - 1e-9)) return 'almost';

@@ -15,6 +15,7 @@ import { fsrsDue, fsrsInit, fsrsReview } from '../fsrs';
 import type { Lick } from '../licks';
 import type { StyleId } from '../styles';
 import type { StyleFocus, StyleTier } from '../styleFocus';
+import { localDayOf } from '../localDay';
 
 export type MatrixGroup = 'major' | 'minor';
 export type MatrixView = 'weak' | 'key' | 'exercise';
@@ -221,9 +222,9 @@ function needOf(ds: CellDrill[], items: Record<string, ItemState>, day: string, 
  */
 export function cellDue(ds: { itemId: string; target: number }[], items: Record<string, ItemState>, last: string): string {
   const days = new Set<string>();
-  for (const d of ds) for (const p of items[d.itemId]?.passLog ?? []) if (p.bpm >= PASS_SHARE * d.target - 1e-9) days.add(p.at.slice(0, 10));
+  for (const d of ds) for (const p of items[d.itemId]?.passLog ?? []) if (p.bpm >= PASS_SHARE * d.target - 1e-9) days.add(localDayOf(p.at));
   const sorted = [...days].sort();
-  if (!sorted.length) return fsrsDue(fsrsInit(3, (last || '2000-01-01').slice(0, 10)));
+  if (!sorted.length) return fsrsDue(fsrsInit(3, localDayOf(last || '2000-01-01')));
   let c = fsrsInit(3, sorted[0]);
   for (const day of sorted.slice(1)) c = fsrsReview(c, 3, day);
   return fsrsDue(c);
